@@ -1,15 +1,22 @@
-From: Alan Shearer
-Subject: virtio_net: use user_memcpy for multicast add/remove
+From 585a1d796e6580d25a1cd6cf53d2cb440bb56201 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 28 Nov 2026 16:33:52 +0000
+Subject: [PATCH] virtio_net: use user_memcpy for multicast add/remove
 
 ETHER_ADDMULTI and ETHER_REMMULTI compared and copied the user buffer
 with memcmp/memcpy. Other ioctl cases in the same function already use
 user_memcpy. This can fault under SMAP.
 
 Copy the address into a kernel buffer first.
+---
+ .../drivers/network/ether/virtio/virtio_net.cpp   | 15 ++++++++++++---
+ 1 file changed, 12 insertions(+), 3 deletions(-)
 
---- a/src/add-ons/kernel/drivers/network/ether/virtio/virtio_net.cpp	2026-11-27 15:22:23.639211973 +0000
-+++ b/src/add-ons/kernel/drivers/network/ether/virtio/virtio_net.cpp	2026-11-27 15:22:35.947211973 +0000
-@@ -839,6 +839,7 @@
+diff --git a/src/add-ons/kernel/drivers/network/ether/virtio/virtio_net.cpp b/src/add-ons/kernel/drivers/network/ether/virtio/virtio_net.cpp
+index a647faf0..bab8f25a 100644
+--- a/src/add-ons/kernel/drivers/network/ether/virtio/virtio_net.cpp
++++ b/src/add-ons/kernel/drivers/network/ether/virtio/virtio_net.cpp
+@@ -839,6 +839,7 @@ virtio_net_ioctl(void* cookie, uint32 op, void* buffer, size_t length)
  		case ETHER_ADDMULTI:
  		{
  			uint32 i, multiCount = info->multiCount;
@@ -17,7 +24,7 @@ Copy the address into a kernel buffer first.
  			TRACE("ioctl: add multicast\n");
  
  			if ((info->features & VIRTIO_NET_F_CTRL_RX) == 0)
-@@ -847,15 +848,18 @@
+@@ -847,15 +848,18 @@ virtio_net_ioctl(void* cookie, uint32 op, void* buffer, size_t length)
  			if (multiCount == MAX_MULTI)
  				return B_ERROR;
  
@@ -38,7 +45,7 @@ Copy the address into a kernel buffer first.
  				info->multiCount++;
  			}
  			if (info->multiCount == 1) {
-@@ -868,13 +872,17 @@
+@@ -868,13 +872,17 @@ virtio_net_ioctl(void* cookie, uint32 op, void* buffer, size_t length)
  		case ETHER_REMMULTI:
  		{
  			uint32 i, multiCount = info->multiCount;
@@ -47,14 +54,21 @@ Copy the address into a kernel buffer first.
  
  			if ((info->features & VIRTIO_NET_F_CTRL_RX) == 0)
  				return B_NOT_SUPPORTED;
-+
+ 
 +			if (user_memcpy(&address, buffer, sizeof(address)) != B_OK)
 +				return B_BAD_ADDRESS;
- 
++
  			for (i = 0; i < multiCount; i++) {
 -				if (memcmp(&info->multi[i], buffer,
 +				if (memcmp(&info->multi[i], &address,
  					sizeof(info->multi[0])) == 0) {
  					break;
  				}
- 			}
+@@ -1085,3 +1093,4 @@ module_info* modules[] = {
+ 	(module_info*)&sVirtioNetDevice,
+ 	NULL
+ };
++
+-- 
+2.39.5
+

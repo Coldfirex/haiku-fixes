@@ -1,0 +1,37 @@
+From 7c156fabc4b2aba68bd6f5e62384ae9186af5886 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 28 Nov 2026 16:34:12 +0000
+Subject: [PATCH] virtio_net: timeout control queue commands
+
+virtio_net_ctrl_exec_cmd() spun forever if the host never completed
+the control command. That freezes the thread that issued the ioctl
+and kills the link.
+
+Give up after 100 ms and return B_TIMED_OUT.
+---
+ .../kernel/drivers/network/ether/virtio/virtio_net.cpp    | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/drivers/network/ether/virtio/virtio_net.cpp b/src/add-ons/kernel/drivers/network/ether/virtio/virtio_net.cpp
+index a647faf0..afd2f9a6 100644
+--- a/src/add-ons/kernel/drivers/network/ether/virtio/virtio_net.cpp
++++ b/src/add-ons/kernel/drivers/network/ether/virtio/virtio_net.cpp
+@@ -256,8 +256,14 @@ virtio_net_ctrl_exec_cmd(virtio_net_driver_info* info, int cmd, bool value)
+ 	if (status != B_OK)
+ 		return status;
+ 
+-	while (!info->virtio->queue_dequeue(info->ctrlQueue, NULL, NULL))
++	// Give up if the host never completes the control command.
++	// A stuck control queue otherwise spins forever and kills the link.
++	bigtime_t deadline = system_time() + 100000;	// 100 ms
++	while (!info->virtio->queue_dequeue(info->ctrlQueue, NULL, NULL)) {
++		if (system_time() > deadline)
++			return B_TIMED_OUT;
+ 		spin(10);
++	}
+ 
+ 	return s.ack == VIRTIO_NET_OK ? B_OK : B_IO_ERROR;
+ }
+-- 
+2.39.5
+
