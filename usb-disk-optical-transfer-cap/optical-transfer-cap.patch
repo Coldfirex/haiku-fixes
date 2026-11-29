@@ -1,0 +1,48 @@
+From 4d46efac95cf2185fa05c1fdd9af1553b8aa0387 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 29 Nov 2026 16:30:46 -0600
+Subject: [PATCH] usb_disk: limit optical transfers to 64 KiB (experimental)
+
+Playing a CSS-scrambled DVD through a USB bridge on xHCI hits reads of
+about 400 KB that fail with "Babble detected" / "Device data overrun",
+followed by a halted endpoint, a reset and four identical retries, each
+with timeouts. Playback stalls for many seconds and then repeats.
+
+Cap max_transfer_size for optical drives at 64 KiB, as a test of whether
+smaller transfers avoid the babble. This is a workaround, not a diagnosed
+fix; the underlying cause may be in the xHCI driver.
+
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+Assisted-by: Claude Sonnet 5.5
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WbGmTVpuizpkUXyRHM38fb
+---
+ src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp b/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp
+index f2a96593..f965a886 100644
+--- a/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp
++++ b/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp
+@@ -33,6 +33,7 @@
+ 
+ 
+ #define MAX_IO_BLOCKS					(256)
++#define MAX_OPTICAL_TRANSFER			(64 * 1024)
+ 
+ #define USB_DISK_DEVICE_MODULE_NAME		"drivers/disk/usb_disk/device_v1"
+ #define USB_DISK_DRIVER_MODULE_NAME		"drivers/disk/usb_disk/driver_v1"
+@@ -1010,6 +1011,10 @@ usb_disk_update_capacity(device_lun *lun)
+ 		dma_restrictions restrictions = {};
+ 		restrictions.high_address = UINT32_MAX;
+ 		restrictions.max_transfer_size = (lun->block_size * MAX_IO_BLOCKS);
++		if (lun->device_type == B_CD) {
++			restrictions.max_transfer_size = min_c(restrictions.max_transfer_size,
++				(generic_size_t)MAX_OPTICAL_TRANSFER);
++		}
+ 
+ 		DMAResource* dmaResource = new DMAResource;
+ 		result = dmaResource->Init(restrictions, lun->block_size, 1, 1);
+-- 
+2.43.0
+
