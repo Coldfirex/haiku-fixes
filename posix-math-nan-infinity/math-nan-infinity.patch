@@ -1,0 +1,40 @@
+From bc206ce4f51d2f3b43cb60e3e21fd44d1f0cf15a Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 29 Nov 2026 16:04:58 -0600
+Subject: [PATCH] posix/math.h: do not redefine NAN and INFINITY
+
+gcc's float.h already defines NAN and INFINITY. Redefining them in
+math.h with different text is a -Werror=redefinition error when both
+headers are included, as in kernel/lib/strtod.c. Only define them when
+they are not already defined.
+
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+Assisted-by: Claude Sonnet 5.5
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WbGmTVpuizpkUXyRHM38fb
+---
+ headers/posix/math.h | 8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/headers/posix/math.h b/headers/posix/math.h
+index dc3670ae..f2b1bd4a 100644
+--- a/headers/posix/math.h
++++ b/headers/posix/math.h
+@@ -47,8 +47,12 @@
+ 
+ #	define HUGE_VALF        __builtin_huge_valf()
+ #	define HUGE_VALL		__builtin_huge_vall()
+-#	define NAN              __builtin_nanf("")
+-#	define INFINITY			__builtin_inff()
++#	ifndef NAN
++#		define NAN          __builtin_nanf("")
++#	endif
++#	ifndef INFINITY
++#		define INFINITY		__builtin_inff()
++#	endif
+ #else
+ 	/* gcc2 definitions */
+ #	define	__HUGE_VAL_v	0x7ff0000000000000LL
+-- 
+2.43.0
+
