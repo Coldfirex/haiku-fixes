@@ -1,0 +1,61 @@
+From 8d737a870d584eb5a8589bc2841bf08d9d003a6e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 16:03:25 -0600
+Subject: [PATCH] kernel/util: use prototype-style definitions in inet_ntop.c
+
+inet_ntop(), inet_ntop4() and inet_ntop6() use K&R parameter lists,
+which gcc 15 rejects with -Werror=old-style-definition. Convert them to
+prototype style. No functional change.
+
+Signed-off-by: YOUR NAME <you@example.org>
+Assisted-by: Claude Sonnet 5.5
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WbGmTVpuizpkUXyRHM38fb
+---
+ src/system/kernel/util/inet_ntop.c | 16 +++-------------
+ 1 file changed, 3 insertions(+), 13 deletions(-)
+
+diff --git a/src/system/kernel/util/inet_ntop.c b/src/system/kernel/util/inet_ntop.c
+index ba3605e7..2a008a6b 100644
+--- a/src/system/kernel/util/inet_ntop.c
++++ b/src/system/kernel/util/inet_ntop.c
+@@ -54,11 +54,7 @@ static const char *inet_ntop6 __P((const u_char *src, char *dst, size_t size));
+  *	Paul Vixie, 1996.
+  */
+ const char *
+-inet_ntop(af, src, dst, size)
+-	int af;
+-	const void *src;
+-	char *dst;
+-	socklen_t size;
++inet_ntop(int af, const void *src, char *dst, socklen_t size)
+ {
+ 	switch (af) {
+ 	case AF_INET:
+@@ -84,10 +80,7 @@ inet_ntop(af, src, dst, size)
+  *	Paul Vixie, 1996.
+  */
+ static const char *
+-inet_ntop4(src, dst, size)
+-	const u_char *src;
+-	char *dst;
+-	size_t size;
++inet_ntop4(const u_char *src, char *dst, size_t size)
+ {
+ 	static const char fmt[] = "%u.%u.%u.%u";
+ 	char tmp[sizeof "255.255.255.255"];
+@@ -107,10 +100,7 @@ inet_ntop4(src, dst, size)
+  *	Paul Vixie, 1996.
+  */
+ static const char *
+-inet_ntop6(src, dst, size)
+-	const u_char *src;
+-	char *dst;
+-	size_t size;
++inet_ntop6(const u_char *src, char *dst, size_t size)
+ {
+ 	/*
+ 	 * Note that int32_t and int16_t need only be "at least" large enough
+-- 
+2.43.0
+
