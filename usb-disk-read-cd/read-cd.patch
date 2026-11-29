@@ -1,0 +1,137 @@
+From 5776633e4aed5c652e3e857ee04c863c3a30fffc Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 29 Nov 2026 17:00:05 -0600
+Subject: [PATCH] usb_disk: implement B_SCSI_READ_CD
+
+The cdda file system reads audio frames with B_SCSI_READ_CD. usb_disk
+does not handle it, so reading a track from an audio CD in a USB drive
+fails with "Not a tty" and playing it is impossible.
+
+Handle the ioctl for drives behind usb_disk by sending READ CD (0xbe) for
+CD-DA user data, with the same start/length conversion as scsi_cd. The
+data goes through a kernel bounce buffer (256 KiB max); a short transfer
+is reported as B_IO_ERROR.
+
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+Assisted-by: Claude Sonnet 5.5
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WbGmTVpuizpkUXyRHM38fb
+---
+ .../drivers/disk/usb/usb_disk/usb_disk.cpp    | 81 +++++++++++++++++++
+ .../drivers/disk/usb/usb_disk/usb_disk_scsi.h |  1 +
+ 2 files changed, 82 insertions(+)
+
+diff --git a/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp b/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp
+index f965a886..b719585a 100644
+--- a/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp
++++ b/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp
+@@ -1753,6 +1753,66 @@ usb_disk_raw_command(device_lun *lun, raw_device_command *command)
+ }
+ 
+ 
++/*!	Reads CD audio frames for the cdda file system (B_SCSI_READ_CD), like
++	scsi_cd does for SCSI/ATAPI drives. The io_lock must be held.
++*/
++static status_t
++usb_disk_read_cd(device_lun *lun, const scsi_read_cd *readCD)
++{
++	if (readCD->buffer == NULL || readCD->buffer_length <= 0
++		|| (size_t)readCD->buffer_length > USB_DISK_MAX_RAW_TRANSFER) {
++		return B_BAD_VALUE;
++	}
++
++	// The first two seconds are lead-in, as in scsi_cd.
++	uint32 msf = (readCD->start_m * 60 + readCD->start_s) * 75
++		+ readCD->start_f;
++	uint32 length = (readCD->length_m * 60 + readCD->length_s) * 75
++		+ readCD->length_f;
++	if (msf < 2 * 75 || length == 0)
++		return B_BAD_VALUE;
++	uint32 lba = msf - 2 * 75;
++
++	const bool userBuffer = IS_USER_ADDRESS(readCD->buffer);
++	if (!userBuffer && is_called_via_syscall())
++		return B_BAD_ADDRESS;
++
++	uint8 *buffer = (uint8 *)malloc(readCD->buffer_length);
++	if (buffer == NULL)
++		return B_NO_MEMORY;
++
++	uint8 commandBlock[12];
++	memset(commandBlock, 0, sizeof(commandBlock));
++	commandBlock[0] = SCSI_READ_CD_12;
++	commandBlock[1] = 1 << 2;	// expected sector type: CD-DA
++	commandBlock[2] = lba >> 24;
++	commandBlock[3] = lba >> 16;
++	commandBlock[4] = lba >> 8;
++	commandBlock[5] = lba;
++	commandBlock[6] = length >> 16;
++	commandBlock[7] = length >> 8;
++	commandBlock[8] = length;
++	commandBlock[9] = 0x10;		// user data only
++
++	size_t dataLength = readCD->buffer_length;
++	status_t result = usb_disk_operation(lun, commandBlock,
++		sizeof(commandBlock), buffer, &dataLength, true);
++	if (result == B_OK && dataLength != (size_t)readCD->buffer_length)
++		result = B_IO_ERROR;
++
++	if (result == B_OK) {
++		if (userBuffer) {
++			if (user_memcpy(readCD->buffer, buffer, dataLength) != B_OK)
++				result = B_BAD_ADDRESS;
++		} else
++			memcpy(readCD->buffer, buffer, dataLength);
++	}
++
++	free(buffer);
++	return result;
++}
++
++
+ static status_t
+ usb_disk_ioctl(void *cookie, uint32 op, void *buffer, size_t length)
+ {
+@@ -1996,6 +2056,27 @@ usb_disk_ioctl(void *cookie, uint32 op, void *buffer, size_t length)
+ 			return result;
+ 		}
+ 
++		case B_SCSI_READ_CD:
++		{
++			if (length < sizeof(scsi_read_cd))
++				return B_BUFFER_OVERFLOW;
++
++			scsi_read_cd readCD;
++			if (IS_USER_ADDRESS(buffer)) {
++				if (user_memcpy(&readCD, buffer, sizeof(readCD)) != B_OK)
++					return B_BAD_ADDRESS;
++			} else if (is_called_via_syscall()) {
++				return B_BAD_ADDRESS;
++			} else
++				memcpy(&readCD, buffer, sizeof(readCD));
++
++			status_t result = acquire_io_lock(lun->device, locker, ioLocker);
++			if (result != B_OK)
++				return result;
++
++			return usb_disk_read_cd(lun, &readCD);
++		}
++
+ 		case B_GET_DEVICE_NAME:
+ 		{
+ 			size_t nameLength = sizeof(lun->vendor_name)
+diff --git a/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk_scsi.h b/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk_scsi.h
+index cd622226..0dddc20a 100644
+--- a/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk_scsi.h
++++ b/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk_scsi.h
+@@ -20,6 +20,7 @@ typedef enum {
+ 	SCSI_READ_10 = 0x28,
+ 	SCSI_WRITE_10 = 0x2a,
+ 	SCSI_SYNCHRONIZE_CACHE_10 = 0x35,
++	SCSI_READ_CD_12 = 0xBE,
+ 	SCSI_READ_12 = 0xA8,
+ 	SCSI_WRITE_12 = 0xAA,
+ 	SCSI_READ_16 = 0x88,
+-- 
+2.43.0
+
