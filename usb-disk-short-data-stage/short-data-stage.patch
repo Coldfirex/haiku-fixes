@@ -1,31 +1,19 @@
 From 2d317fe03f145ccd90ba7e454c8e206ecd402cfd Mon Sep 17 00:00:00 2001
 From: YOUR NAME <you@example.org>
 Date: Sun, 29 Nov 2026 12:05:26 -0600
-Subject: [PATCH 1/2] usb_disk: read the CSW after a short data stage
+Subject: [PATCH] usb_disk: read the CSW after a short data stage
 
-A bulk-only command may end its data stage early with a short packet
-and still be answered with a command status wrapper (CSW).
-usb_disk_operation_bulk() only accepted that when the endpoint had
-stalled. A short transfer that completed without an error was treated
-as a transport failure: the driver did a full reset recovery, never
-read the CSW, and returned B_IO_ERROR with err_act_retry. The retry loop
-in usb_disk_bulk_rw_with_retries() then sent the same command again, up
-to four times, each time after another reset.
+A bulk-only command can end its data stage early with a short packet and
+still be answered with a CSW. usb_disk_operation_bulk() only accepted that
+after a stall; a short transfer with status B_OK was treated as a transport
+failure: reset recovery, no CSW read, B_IO_ERROR with err_act_retry, then
+up to four retries.
 
-The symptom is the pair of log lines "sending or receiving of the data
-failed: No error" and "read of N bytes failed (I/O error), retrying
-after a reset", seen when an optical drive refuses a read (an audio CD
-read as data, or a CSS-scrambled DVD sector read without
-authentication). The error text is strerror(B_OK), so the transfer
-itself reported success and only its length was short.
+Treat a short transfer like the stalled case and go on to the status
+stage. A failed command then reaches usb_disk_request_sense(), which marks
+refused reads err_act_fail, so they are not retried.
 
-Treat a short transfer with status B_OK like the stalled case and go on
-to the status stage. The residue calculation after the CSW is read
-already covers a short transfer, and a failed command now reaches
-usb_disk_request_sense(), whose sense table marks these errors
-err_act_fail, so they are no longer retried.
-
-Only the bulk-only path changes; the UFI/CBI path is left as it was.
+Only the bulk-only path changes. Not built or run on hardware.
 
 Signed-off-by: YOUR NAME <you@example.org>
 Assisted-by: Claude Sonnet 5.5
