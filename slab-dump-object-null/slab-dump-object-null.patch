@@ -1,0 +1,33 @@
+From e820f6c792e5d29d259c8e5fa84ec83479296b2a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 16:02:21 -0600
+Subject: [PATCH] kernel/slab: do not pass NULL to kprintf in dump_object_info
+
+When the slab is on none of the empty, partial or full lists, slabType
+is NULL and is printed with %s. gcc 15 rejects that with
+-Werror=format-overflow. Print "unknown" instead.
+
+Signed-off-by: YOUR NAME <you@example.org>
+Assisted-by: Claude Sonnet 5.5
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WbGmTVpuizpkUXyRHM38fb
+---
+ src/system/kernel/slab/Slab.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/system/kernel/slab/Slab.cpp b/src/system/kernel/slab/Slab.cpp
+index 49af3aa5..73cddd3a 100644
+--- a/src/system/kernel/slab/Slab.cpp
++++ b/src/system/kernel/slab/Slab.cpp
+@@ -361,7 +361,7 @@ dump_object_info(int argc, char* argv[])
+ 		slab* slab = cache->ObjectSlab(object);
+ 		const char* slabType = cache->empty.Contains(slab) ? "empty"
+ 			: cache->partial.Contains(slab) ? "partial"
+-			: cache->full.Contains(slab) ? "full" : NULL;
++			: cache->full.Contains(slab) ? "full" : "unknown";
+ 
+ 		kprintf("\tobject is in %s slab: %p\n", slabType, slab);
+ 
+-- 
+2.43.0
+
