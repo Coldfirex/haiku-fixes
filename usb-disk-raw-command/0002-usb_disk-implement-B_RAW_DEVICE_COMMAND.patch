@@ -1,0 +1,306 @@
+From a7635b36cdc866c988e75fdc3ad0d6b7cce1d725 Mon Sep 17 00:00:00 2001
+From: YOUR NAME <you@example.org>
+Date: Sun, 29 Nov 2026 15:10:15 -0600
+Subject: [PATCH 2/2] usb_disk: implement B_RAW_DEVICE_COMMAND
+
+usb_disk does not handle B_RAW_DEVICE_COMMAND, which scsi_periph-based
+CD/DVD drives support. Userland that talks to the drive directly, such as
+libdvdcss, therefore gets B_DEV_INVALID_IOCTL ("unhandled ioctl 10102")
+and cannot query the disc's copyright/CSS state or authenticate, so reads
+of scrambled sectors on a USB DVD drive are refused.
+
+Add the ioctl for bulk-only (non-UFI) devices:
+
+* The command is copied in, run once through usb_disk_operation() with a
+  kernel bounce buffer (at most 256 KiB), and the results copied back.
+* The CSW status and the sense data fetched by usb_disk_request_sense()
+  are remembered per LUN so that scsi_status, cam_status and the sense
+  buffer can be filled in like scsi_periph does. A command that the
+  device completes with CHECK CONDITION is reported through those fields
+  and the ioctl returns B_OK; only argument and memory problems are
+  returned as errors.
+* B_RAW_DEVICE_REPORT_RESIDUAL is honoured the way scsi_periph does it.
+  The timeout field is ignored.
+* usb_disk_request_sense() now zeroes its buffer before use.
+
+Not built or run on hardware as part of this change.
+
+Signed-off-by: YOUR NAME <you@example.org>
+Assisted-by: Claude Sonnet 5.5
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WbGmTVpuizpkUXyRHM38fb
+---
+ .../drivers/disk/usb/usb_disk/usb_disk.cpp    | 162 ++++++++++++++++++
+ .../drivers/disk/usb/usb_disk/usb_disk.h      |   9 +
+ .../drivers/disk/usb/usb_disk/usb_disk_scsi.h |   8 +
+ 3 files changed, 179 insertions(+)
+
+diff --git a/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp b/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp
+index f18b2e25..f2a96593 100644
+--- a/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp
++++ b/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp
+@@ -13,6 +13,7 @@
+ #include <ByteOrder.h>
+ #include <StackOrHeapArray.h>
+ #include <Drivers.h>
++#include <device/scsi.h>
+ #include <bus/USB.h>
+ 
+ #include <stdio.h>
+@@ -433,6 +434,10 @@ usb_disk_operation_bulk(device_lun *lun, uint8 *operation, size_t operationLengt
+ 	ASSERT_LOCKED_RECURSIVE(&lun->device->io_lock);
+ 
+ 	disk_device *device = lun->device;
++	if (operation[0] != SCSI_REQUEST_SENSE_6) {
++		lun->last_csw_status = USB_MASSBULK_CSW_STATUS_COMMAND_PASSED;
++		lun->last_sense_valid = false;
++	}
+ 	usb_massbulk_command_block_wrapper command;
+ 	command.signature = USB_MASSBULK_CBW_SIGNATURE;
+ 	command.tag = device->current_tag++;
+@@ -545,6 +550,9 @@ usb_disk_operation_bulk(device_lun *lun, uint8 *operation, size_t operationLengt
+ 				}
+ 			}
+ 
++			if (operation[0] != SCSI_REQUEST_SENSE_6)
++				lun->last_csw_status = status.status;
++
+ 			if (status.status == USB_MASSBULK_CSW_STATUS_COMMAND_PASSED) {
+ 				// the operation is complete and has succeeded
+ 				return B_OK;
+@@ -665,6 +673,7 @@ usb_disk_request_sense(device_lun *lun, err_act *_action)
+ 	commandBlock[4] = dataLength;
+ 
+ 	scsi_request_sense_6_parameter parameter;
++	memset(&parameter, 0, sizeof(parameter));
+ 	status_t result = B_ERROR;
+ 	for (uint32 tries = 0; tries < 3; tries++) {
+ 		result = usb_disk_operation(lun, commandBlock, 6, &parameter,
+@@ -679,6 +688,11 @@ usb_disk_request_sense(device_lun *lun, err_act *_action)
+ 		return result;
+ 	}
+ 
++	static_assert(sizeof(parameter) == USB_DISK_SENSE_SIZE,
++		"unexpected sense data size");
++	memcpy(lun->last_sense, &parameter, USB_DISK_SENSE_SIZE);
++	lun->last_sense_valid = true;
++
+ 	const char *label = NULL;
+ 	err_act action = err_act_fail;
+ 	status_t status = B_ERROR;
+@@ -1212,6 +1226,9 @@ usb_disk_attach(device_node *node, usb_device newDevice, void **cookie)
+ 		lun->media_present = true;
+ 		lun->media_changed = true;
+ 		lun->io_scheduler = NULL;
++		lun->last_csw_status = USB_MASSBULK_CSW_STATUS_COMMAND_PASSED;
++		lun->last_sense_valid = false;
++		memset(lun->last_sense, 0, sizeof(lun->last_sense));
+ 
+ 		memset(lun->vendor_name, 0, sizeof(lun->vendor_name));
+ 		memset(lun->product_name, 0, sizeof(lun->product_name));
+@@ -1614,6 +1631,123 @@ handle_media_change(device_lun *lun, MutexLocker& locker)
+ }
+ 
+ 
++/*!	Runs a command supplied by userland (B_RAW_DEVICE_COMMAND), like the
++	scsi_periph ioctl does for SCSI/ATAPI devices. The command is attempted
++	exactly once. Failures reported by the device are returned in the
++	command's status fields and sense data; only problems on our side (bad
++	arguments, no memory, bad addresses) are returned as an error.
++	The io_lock must be held.
++*/
++static status_t
++usb_disk_raw_command(device_lun *lun, raw_device_command *command)
++{
++	if (lun->device->is_ufi)
++		return B_DEV_INVALID_IOCTL;
++
++	if (command->command_length == 0
++		|| command->command_length > sizeof(command->command)
++		|| (lun->device->is_atapi
++			&& command->command_length > ATAPI_COMMAND_LENGTH)
++		|| command->data_length > USB_DISK_MAX_RAW_TRANSFER
++		|| (command->data_length != 0 && command->data == NULL)) {
++		return B_BAD_VALUE;
++	}
++
++	// The driver runs REQUEST SENSE itself after a failed command and returns
++	// the data as sense data; running it here would clobber that state.
++	if (command->command[0] == SCSI_REQUEST_SENSE_6)
++		return B_BAD_VALUE;
++
++	const bool dataIn = (command->flags & B_RAW_DEVICE_DATA_IN) != 0;
++	const bool dataOut = !dataIn && command->data_length != 0;
++	const bool userData = command->data != NULL && IS_USER_ADDRESS(command->data);
++	if (command->data != NULL && !userData && is_called_via_syscall())
++		return B_BAD_ADDRESS;
++
++	const bool userSense = command->sense_data != NULL
++		&& IS_USER_ADDRESS(command->sense_data);
++	if (command->sense_data != NULL && !userSense && is_called_via_syscall())
++		return B_BAD_ADDRESS;
++
++	// Always bounce through a kernel buffer; the transfer may block.
++	uint8 *buffer = NULL;
++	if (command->data_length != 0) {
++		buffer = (uint8 *)malloc(command->data_length);
++		if (buffer == NULL)
++			return B_NO_MEMORY;
++		if (dataOut) {
++			if (userData) {
++				if (user_memcpy(buffer, command->data, command->data_length)
++						!= B_OK) {
++					free(buffer);
++					return B_BAD_ADDRESS;
++				}
++			} else
++				memcpy(buffer, command->data, command->data_length);
++		} else
++			memset(buffer, 0, command->data_length);
++	}
++
++	uint8 commandBlock[sizeof(command->command)];
++	memcpy(commandBlock, command->command, sizeof(commandBlock));
++
++	size_t dataLength = command->data_length;
++	err_act action = err_act_ok;
++	status_t result = usb_disk_operation(lun, commandBlock,
++		command->command_length, buffer, &dataLength, dataIn, &action);
++
++	status_t status = B_OK;
++	if (result == B_OK) {
++		command->scsi_status = SCSI_DEVICE_STATUS_GOOD;
++		command->cam_status = SCSI_CAM_REQ_CMP;
++	} else if (lun->last_csw_status == USB_MASSBULK_CSW_STATUS_COMMAND_FAILED) {
++		command->scsi_status = SCSI_DEVICE_STATUS_CHECK_CONDITION;
++		command->cam_status = SCSI_CAM_REQ_CMP_ERR;
++		if (lun->last_sense_valid)
++			command->cam_status |= SCSI_CAM_AUTOSNS_VALID;
++	} else {
++		// The transfer or the transport itself failed; there is no SCSI
++		// status to report.
++		command->scsi_status = SCSI_DEVICE_STATUS_GOOD;
++		command->cam_status = (result == B_TIMED_OUT)
++			? SCSI_CAM_CMD_TIMEOUT : SCSI_CAM_REQ_CMP_ERR;
++		dataLength = 0;
++	}
++
++	size_t senseLength = 0;
++	if ((command->cam_status & SCSI_CAM_AUTOSNS_VALID) != 0
++		&& command->sense_data != NULL) {
++		senseLength = min_c(command->sense_data_length,
++			(size_t)USB_DISK_SENSE_SIZE);
++		if (userSense) {
++			if (user_memcpy(command->sense_data, lun->last_sense, senseLength)
++					!= B_OK) {
++				status = B_BAD_ADDRESS;
++			}
++		} else
++			memcpy(command->sense_data, lun->last_sense, senseLength);
++	}
++
++	if (status == B_OK && dataIn && dataLength != 0) {
++		if (userData) {
++			if (user_memcpy(command->data, buffer, dataLength) != B_OK)
++				status = B_BAD_ADDRESS;
++		} else
++			memcpy(command->data, buffer, dataLength);
++	}
++
++	free(buffer);
++
++	if ((command->flags & B_RAW_DEVICE_REPORT_RESIDUAL) != 0) {
++		// like scsi_periph, report the number of bytes actually used
++		command->data_length = dataLength;
++		command->sense_data_length = senseLength;
++	}
++
++	return status;
++}
++
++
+ static status_t
+ usb_disk_ioctl(void *cookie, uint32 op, void *buffer, size_t length)
+ {
+@@ -1829,6 +1963,34 @@ usb_disk_ioctl(void *cookie, uint32 op, void *buffer, size_t length)
+ 			return user_memcpy(buffer, &iconData, sizeof(device_icon));
+ 		}
+ 
++		case B_RAW_DEVICE_COMMAND:
++		{
++			if (length < sizeof(raw_device_command))
++				return B_BUFFER_OVERFLOW;
++
++			raw_device_command command;
++			raw_device_command *commandBuffer;
++			if (IS_USER_ADDRESS(buffer)) {
++				if (user_memcpy(&command, buffer, sizeof(command)) != B_OK)
++					return B_BAD_ADDRESS;
++				commandBuffer = &command;
++			} else if (is_called_via_syscall()) {
++				return B_BAD_ADDRESS;
++			} else
++				commandBuffer = (raw_device_command *)buffer;
++
++			status_t result = acquire_io_lock(lun->device, locker, ioLocker);
++			if (result != B_OK)
++				return result;
++
++			result = usb_disk_raw_command(lun, commandBuffer);
++			if (result == B_OK && commandBuffer == &command
++				&& user_memcpy(buffer, &command, sizeof(command)) != B_OK) {
++				result = B_BAD_ADDRESS;
++			}
++			return result;
++		}
++
+ 		case B_GET_DEVICE_NAME:
+ 		{
+ 			size_t nameLength = sizeof(lun->vendor_name)
+diff --git a/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.h b/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.h
+index 1d24ca8f..e8e71760 100644
+--- a/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.h
++++ b/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.h
+@@ -24,6 +24,9 @@
+ 
+ #define SYNC_SUPPORT_RELOAD			5
+ 
++#define USB_DISK_SENSE_SIZE			18
++#define USB_DISK_MAX_RAW_TRANSFER	(256 * 1024)
++
+ struct IOScheduler;
+ typedef struct device_lun_s device_lun;
+ 
+@@ -89,6 +92,12 @@ struct device_lun_s {
+ 	char		vendor_name[8];
+ 	char		product_name[16];
+ 	char		product_revision[4];
++
++	// outcome of the most recent command other than REQUEST SENSE, kept for
++	// B_RAW_DEVICE_COMMAND; protected by the device's io_lock
++	uint8		last_csw_status;
++	bool		last_sense_valid;
++	uint8		last_sense[USB_DISK_SENSE_SIZE];
+ };
+ 
+ 
+diff --git a/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk_scsi.h b/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk_scsi.h
+index 8570367d..cd622226 100644
+--- a/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk_scsi.h
++++ b/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk_scsi.h
+@@ -122,4 +122,12 @@ typedef enum {
+ #define SCSI_DEVICE_SPECIFIC_WRITE_PROTECT	0x80
+ #define SCSI_MODE_SENSE_DISABLE_BLOCK_DESCRIPTORS 0x08
+ 
++// values reported through B_RAW_DEVICE_COMMAND, same as scsi_periph reports
++#define SCSI_DEVICE_STATUS_GOOD				0x00
++#define SCSI_DEVICE_STATUS_CHECK_CONDITION	0x02
++#define SCSI_CAM_REQ_CMP					0x01
++#define SCSI_CAM_REQ_CMP_ERR				0x04
++#define SCSI_CAM_CMD_TIMEOUT				0x0b
++#define SCSI_CAM_AUTOSNS_VALID				0x80
++
+ #endif // _USB_DISK_SCSI_H_
+-- 
+2.43.0
+
