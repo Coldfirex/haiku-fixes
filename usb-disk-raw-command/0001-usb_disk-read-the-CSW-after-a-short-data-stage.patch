@@ -1,0 +1,62 @@
+From 2d317fe03f145ccd90ba7e454c8e206ecd402cfd Mon Sep 17 00:00:00 2001
+From: YOUR NAME <you@example.org>
+Date: Sun, 29 Nov 2026 12:05:26 -0600
+Subject: [PATCH 1/2] usb_disk: read the CSW after a short data stage
+
+A bulk-only command may end its data stage early with a short packet
+and still be answered with a command status wrapper (CSW).
+usb_disk_operation_bulk() only accepted that when the endpoint had
+stalled. A short transfer that completed without an error was treated
+as a transport failure: the driver did a full reset recovery, never
+read the CSW, and returned B_IO_ERROR with err_act_retry. The retry loop
+in usb_disk_bulk_rw_with_retries() then sent the same command again, up
+to four times, each time after another reset.
+
+The symptom is the pair of log lines "sending or receiving of the data
+failed: No error" and "read of N bytes failed (I/O error), retrying
+after a reset", seen when an optical drive refuses a read (an audio CD
+read as data, or a CSS-scrambled DVD sector read without
+authentication). The error text is strerror(B_OK), so the transfer
+itself reported success and only its length was short.
+
+Treat a short transfer with status B_OK like the stalled case and go on
+to the status stage. The residue calculation after the CSW is read
+already covers a short transfer, and a failed command now reaches
+usb_disk_request_sense(), whose sense table marks these errors
+err_act_fail, so they are no longer retried.
+
+Only the bulk-only path changes; the UFI/CBI path is left as it was.
+
+Signed-off-by: YOUR NAME <you@example.org>
+Assisted-by: Claude Sonnet 5.5
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WbGmTVpuizpkUXyRHM38fb
+---
+ .../kernel/drivers/disk/usb/usb_disk/usb_disk.cpp     | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+diff --git a/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp b/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp
+index 54d2c049..f18b2e25 100644
+--- a/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp
++++ b/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp
+@@ -483,6 +483,17 @@ usb_disk_operation_bulk(device_lun *lun, uint8 *operation, size_t operationLengt
+ 			if (device->status == B_DEV_STALLED) {
+ 				TRACE("stall while transfering data\n");
+ 				usb_disk_clear_halt(directionIn ? device->bulk_in : device->bulk_out);
++			} else if (device->status == B_OK) {
++				// The device ended the data stage early with a short packet.
++				// The Bulk-Only Transport allows this (see the Hi/Ho cases in
++				// the "Data Transport" section of the specification); the
++				// device then sends the command status wrapper, which says
++				// whether the command passed or failed. A reset here would
++				// throw that status away, and the retry in
++				// usb_disk_bulk_rw_with_retries() would send the same
++				// command again, so go on to the status stage instead.
++				TRACE("short data transfer: %" B_PRIuSIZE " of %" B_PRIuSIZE
++					" bytes\n", transferedData, *dataLength);
+ 			} else {
+ 				TRACE_ALWAYS("sending or receiving of the data failed: %s\n",
+ 					strerror(device->status));
+-- 
+2.43.0
+
