@@ -1,14 +1,8 @@
-# usb_disk: B_RAW_DEVICE_COMMAND
+usb_disk: B_RAW_DEVICE_COMMAND
 
-Handle ioctl 10102 so libdvdcss can talk to a USB DVD drive (copyright
-check, CSS auth). Applies on its own; does not need usb-disk-short-data-stage.
+usb_disk answers ioctl 10102 with "unhandled", so libdvdcss cannot check
+copyright or authenticate and a pressed DVD will not play. This adds the
+ioctl for bulk-only devices, like scsi_periph has.
 
-Symptom: DVD movie mounts, VLC/libdvdcss cannot play it; syslog shows
-`usb_disk: unhandled ioctl 10102` and libdvdcss says
-"could not get copyright information".
-
-Tester: `make && ./rawcmd_test /dev/disk/usb/0/0/raw`
-
-UFI devices untouched, `timeout` ignored, transfers capped at 256 KiB.
-Overlay: `~/config/non-packaged/add-ons/kernel/drivers/disk/usb_disk`
-(path inferred; confirm it loaded). Steps follow GUEST-WORKFLOW.md.
+Independent of usb-disk-short-data-stage. Test this one first.
+Tester: make && ./rawcmd_test /dev/disk/usb/0/0/raw
