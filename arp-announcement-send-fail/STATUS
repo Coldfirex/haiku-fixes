@@ -1,0 +1,18 @@
+local
+
+RenkuOS only (not for Haiku). Follow-up to import-haiku-arp: the imported
+announcement code in arp_set_local_entry() ignored send_data()'s result,
+so a failed send leaked the buffer. Free it on failure.
+
+Depends on import-haiku-arp (the announcement code comes with it).
+Branch: Coldfirex/Source arp-announcement-send-fail (764964e), on top of
+import-haiku-arp. Open the PR after the import is merged; until then
+GitHub shows the import's 4 commits as well.
+
+Tested 2026-11-30 on the Proxmox VM (virtio_net):
+  builds with -Werror
+  debug builds forcing the announcement send to fail at boot:
+    import only:  buffer not freed (leak)
+    import + fix: buffer freed, no KDL, VM works normally
+  final build: announcement still sent at boot (tcpdump on the laptop),
+    normal ARP 3/3 both directions, failed lookups removed on time
