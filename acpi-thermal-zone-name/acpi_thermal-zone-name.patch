@@ -1,4 +1,4 @@
-From 2c6491f3174a6642b0e608549e762eb05e67e3fa Mon Sep 17 00:00:00 2001
+From f0b75f658b49ffbefb9bdb7286c6d76ddb689f57 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Mon, 30 Nov 2026 05:48:52 +0000
 Subject: [PATCH] acpi_thermal: fall back to the ACPI name when _STR is missing
@@ -15,14 +15,14 @@ Also fix the _STR path: the name was copied with a size equal to its
 length, so the last character was dropped. A _STR that returned no
 object or an unexpected type was not handled.
 
+Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
  .../drivers/power/acpi_thermal/acpi_thermal.c | 103 +++++++++++++-----
  1 file changed, 73 insertions(+), 30 deletions(-)
 
 diff --git a/src/add-ons/kernel/drivers/power/acpi_thermal/acpi_thermal.c b/src/add-ons/kernel/drivers/power/acpi_thermal/acpi_thermal.c
-index 26207c7..ab47d4d 100644
+index 26207c79..ab47d4dd 100644
 --- a/src/add-ons/kernel/drivers/power/acpi_thermal/acpi_thermal.c
 +++ b/src/add-ons/kernel/drivers/power/acpi_thermal/acpi_thermal.c
 @@ -39,6 +39,7 @@ typedef struct acpi_ns_device_info {
