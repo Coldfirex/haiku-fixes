@@ -26,7 +26,6 @@ holding one finished and one unfinished entry, then quit it:
 - Patched, option on: the finished entry was removed, the unfinished one kept.
 - Patched, box ticked in the Settings window and applied: the setting was
   saved and the finished entry removed on quit.
-
-Not tested: quitting with a download actually in progress (it goes through
-the confirmation alert first). The removal only touches entries that are
-finished.
+- Patched, option on, a download still in progress at quit: the
+  confirmation alert appears; after choosing Quit and restarting, the
+  interrupted download is still listed, with Restart and Remove.
