@@ -9,7 +9,7 @@ firmware leaves it out of thermal zones. Every call then failed with
 B_ERROR and logged "could not get zone name: General system error",
 which ActivityMonitor triggers each time it starts.
 
-Return the zone's ACPI name (e.g. "THM" for \_TZ_.THM_) when _STR is
+Return the zone's ACPI name (e.g. "THM" for `\_TZ_.THM_`) when _STR is
 missing or unusable, without logging.
 
 Also fix the _STR path: the name was copied with a size equal to its
