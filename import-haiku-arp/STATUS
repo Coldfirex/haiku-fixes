@@ -7,7 +7,7 @@ rows in a separate docs commit):
               (our Gerrit 11789)
   2cb66f4e2f  arp: send ARP gratuitious announcement ... (#20358, Houdoin)
   af754c7c26  arp: Unify request buffer preparation. (Cavalier, follow-up)
-Branch: Coldfirex/Source import-haiku-arp (d9c014c), on RenkuOS main b70572c.
+Branch: Coldfirex/Source import-haiku-arp (9af3c28), on RenkuOS main b70572c.
 All three picked without conflicts. Resulting arp.cpp equals Haiku master
 except RenkuOS's own changes (local-address override, ioctl checks).
 
@@ -25,3 +25,8 @@ arp-announcement-send-fail/ (imports go in
 verbatim): arp_set_local_entry() ignores send_data()'s result for the
 announcement, so a failed send leaks the buffer (same pattern as #765).
 Candidate for a separate RenkuOS commit and a Haiku Gerrit change.
+
+2026-11-30: ledger row for 6c10ad5bd4 corrected before review. It said
+failed lookups leaked; they do not (the last retry sends the buffer itself).
+Only deleting or flushing an entry while it resolves (arp -d, arp -F) does.
+Ledger commit amended (now 9af3c28), branches force-pushed; code unchanged.
