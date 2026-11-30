@@ -1,4 +1,4 @@
-From 948de96fc7dbd71b20301c757cad0c464ebaa2c3 Mon Sep 17 00:00:00 2001
+From 88be4eb3b419ca83149f1f279d8faaf856e82f10 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sun, 29 Nov 2026 15:10:15 -0600
 Subject: [PATCH 2/3] usb_disk: implement B_RAW_DEVICE_COMMAND
@@ -24,13 +24,13 @@ Assisted-by: Claude Sonnet 5.5
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01WbGmTVpuizpkUXyRHM38fb
 ---
- .../drivers/disk/usb/usb_disk/usb_disk.cpp    | 163 ++++++++++++++++++
+ .../drivers/disk/usb/usb_disk/usb_disk.cpp    | 162 ++++++++++++++++++
  .../drivers/disk/usb/usb_disk/usb_disk.h      |   9 +
  .../drivers/disk/usb/usb_disk/usb_disk_scsi.h |   8 +
- 3 files changed, 180 insertions(+)
+ 3 files changed, 179 insertions(+)
 
 diff --git a/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp b/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp
-index f18b2e25..ea100337 100644
+index f18b2e25..bcf55fb0 100644
 --- a/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp
 +++ b/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp
 @@ -13,6 +13,7 @@
@@ -70,19 +70,18 @@ index f18b2e25..ea100337 100644
  	status_t result = B_ERROR;
  	for (uint32 tries = 0; tries < 3; tries++) {
  		result = usb_disk_operation(lun, commandBlock, 6, &parameter,
-@@ -679,6 +688,11 @@ usb_disk_request_sense(device_lun *lun, err_act *_action)
+@@ -679,6 +688,10 @@ usb_disk_request_sense(device_lun *lun, err_act *_action)
  		return result;
  	}
  
-+	static_assert(sizeof(parameter) == USB_DISK_SENSE_SIZE,
-+		"unexpected sense data size");
++	STATIC_ASSERT(sizeof(parameter) == USB_DISK_SENSE_SIZE);
 +	memcpy(lun->last_sense, &parameter, USB_DISK_SENSE_SIZE);
 +	lun->last_sense_valid = true;
 +
  	const char *label = NULL;
  	err_act action = err_act_fail;
  	status_t status = B_ERROR;
-@@ -1212,6 +1226,9 @@ usb_disk_attach(device_node *node, usb_device newDevice, void **cookie)
+@@ -1212,6 +1225,9 @@ usb_disk_attach(device_node *node, usb_device newDevice, void **cookie)
  		lun->media_present = true;
  		lun->media_changed = true;
  		lun->io_scheduler = NULL;
@@ -92,7 +91,7 @@ index f18b2e25..ea100337 100644
  
  		memset(lun->vendor_name, 0, sizeof(lun->vendor_name));
  		memset(lun->product_name, 0, sizeof(lun->product_name));
-@@ -1614,6 +1631,124 @@ handle_media_change(device_lun *lun, MutexLocker& locker)
+@@ -1614,6 +1630,124 @@ handle_media_change(device_lun *lun, MutexLocker& locker)
  }
  
  
@@ -217,7 +216,7 @@ index f18b2e25..ea100337 100644
  static status_t
  usb_disk_ioctl(void *cookie, uint32 op, void *buffer, size_t length)
  {
-@@ -1829,6 +1964,34 @@ usb_disk_ioctl(void *cookie, uint32 op, void *buffer, size_t length)
+@@ -1829,6 +1963,34 @@ usb_disk_ioctl(void *cookie, uint32 op, void *buffer, size_t length)
  			return user_memcpy(buffer, &iconData, sizeof(device_icon));
  		}
  
