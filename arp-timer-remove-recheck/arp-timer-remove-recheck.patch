@@ -1,0 +1,49 @@
+From 784e22e531c64d4d598d1260b8798abcd68d7215 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 30 Nov 2026 14:24:30 -0600
+Subject: [PATCH] arp: don't remove an entry that was updated while its timer
+ ran
+
+arp_timer() reads timer_state before it takes sCacheLock. If
+arp_update_entry() makes the entry permanent or local, or restarts its
+stale timer, while a removal is already running, cancel_timer() does
+nothing (a running timer is no longer scheduled), and the timer then
+deletes the entry that was just updated.
+
+Check again once the lock is held: remove the entry only if it is still
+in a removal state and its timer has not been set again.
+
+Reported by dcbeckman in the review of RenkuOS PR 769.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/network/datalink_protocols/arp/arp.cpp    | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp b/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp
+index 8a54c60d..617ae455 100644
+--- a/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp
++++ b/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp
+@@ -726,6 +726,18 @@ arp_timer(struct net_timer *timer, void *data)
+ 				break;
+ 			}
+ 
++			// The state was read before the lock was taken. If the entry was
++			// updated in the meantime it is no longer due for removal: making
++			// it permanent or local resets the state, and restarting its timer
++			// schedules it again (the timer thread sets due to -1 before it
++			// calls us). cancel_timer() does not stop a timer that is already
++			// running, so this is the only place to notice.
++			if ((entry->timer_state != ARP_STATE_REMOVE_FAILED
++					&& entry->timer_state != ARP_STATE_STALE)
++				|| entry->timer.due > 0) {
++				break;
++			}
++
+ 			sCache->Remove(entry);
+ 			locker.Unlock();
+ 
+-- 
+2.56.1.windows.1
+

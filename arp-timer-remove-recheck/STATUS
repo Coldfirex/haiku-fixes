@@ -1,0 +1,28 @@
+local
+
+RenkuOS only. Race reported by dcbeckman in the review of RenkuOS PR 769:
+arp_timer() reads timer_state before it takes sCacheLock, and
+cancel_timer() does not stop a timer that is already running. A removal
+that is waiting for the lock then deletes an entry that arp_update_entry()
+has just made permanent or local, or whose stale timer it has just
+restarted. Fix: once the lock is held, remove only if the entry is still in
+a removal state and its timer has not been set again (due > 0; the timer
+thread sets due to -1 before calling the hook). A first draft also skipped
+PERMANENT/LOCAL entries; dropped, because arp -d on a permanent entry
+goes through the same path and could no longer delete it.
+
+Branch: Coldfirex/Source arp-timer-remove-recheck (784e22e5), on RenkuOS
+main 7d8dfd00. Applies cleanly together with #765, #766, #769 and #771.
+
+Tested 2026-11-30 on the Proxmox VM (virtio_net), laptop as peer, with
+hold-removal.debug.diff (the removal of the test host waits 4 s before
+taking the lock; the entry is re-set during the wait):
+  stock:  entry updated during the hold, then deleted anyway
+  fixed:  entry kept; log "removal skipped, the entry was updated"
+  both, and the final build: arp -d still deletes an ordinary and a
+    permanent entry
+  final build: normal ARP 3/3 both directions; failed-lookup rejects
+    still expire on time; builds with -Werror
+Not tested: the made-permanent path directly (needs #769, which makes an
+existing entry permanent); it resets timer_state, which the same check
+catches.
