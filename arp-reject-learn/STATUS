@@ -3,3 +3,22 @@ local
 #18816. 2026-11-30: the header write-back is now its own patch
 (arp-reply-header/). Making an entry permanent also cancels its pending
 reject/stale timer. Tester: arp_reject_learn.c.
+
+Reviewed and tested 2026-11-30 on the Proxmox VM (virtio_net), laptop as
+the peer. Not fixed in RenkuOS main (b70572c) or Haiku master; #18816 is
+still open. RenkuOS-only as written: the new else hangs off RenkuOS's
+makeLocal block, which Haiku does not have. Unrelated to 6c10ad5 (request
+buffer freed in the destructor, Gerrit 11789; in Haiku, NOT in RenkuOS)
+and 2cb66f4 (gratuitous ARP, #20358; in Haiku, not in RenkuOS).
+                               stock            patched
+  tester (arp -s path)         fails            "reject lifted"
+  temp reject, then packet     stays reject,    valid, ping both ways
+                               ping fails
+  permanent reject, packet     stays            stays (correct)
+  temp reject, then arp -s     ignored, reject  permanent valid, survives 25 s
+  normal ARP resolve           -                3/3 both directions
+Likely also explains #18816 part 1: a packet during the 20 s reject
+replaces the timer with the 30 min stale timer and keeps REJECT (by code
+reading; not reproduced, the test rejects were created via the syscall).
+Tester Makefile does not build on a stock install (needs private
+headers generic_syscall_defs.h / syscalls.h).
