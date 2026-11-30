@@ -12,6 +12,16 @@ The commits are one logical change: make an optical drive behind `usb_disk` usab
 276 changed lines, one file plus two small headers, all under
 `src/add-ons/kernel/drivers/disk/usb/usb_disk/`.
 
+## Summary
+
+Three separate fixes to get a USB DVD drive working with DVDs and audio CDs. DVDs play correctly in VLC. Audio CDs play through but are a bit glitchy (I think this is a deeper xHCI issue).
+
+- `usb-disk-short-data-stage`: a fix to stop the endpoint wedging when a drive returns less data than asked for.
+- `usb-disk-raw-command`: adds the `B_RAW_DEVICE_COMMAND` ioctl that DVD playback needs.
+- `usb-disk-read-cd`: adds `B_SCSI_READ_CD` so audio CDs now work. I suspect I have some drive read errors which might be hardware related, but not confirmed yet.
+
+All tested with an HL-DT-ST DVDRAM GP65NB60 PF00 on a Dell XPS 15 9650.
+
 ## What and why
 
 A USB DVD writer would not mount or play discs.
@@ -26,7 +36,7 @@ A USB DVD writer would not mount or play discs.
 ## Hardware
 
 - Drive: HL-DT-ST DVDRAM GP65NB60, behind a MediaTek USB bridge, USB ID 0e8d:1887
-- Host: Intel xHCI, PCI ID 8086:a12f
+- Host: Dell XPS 15 9650, Intel xHCI, PCI ID 8086:a12f
 - Also checked: a Seagate BUP Slim USB drive (bfs volume)
 - Built on RenkuOS main at c789852c, x86_64
 
