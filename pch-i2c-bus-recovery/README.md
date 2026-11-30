@@ -33,7 +33,8 @@ Only one file changes in the build: the `pch_i2c` kernel add-on.
 The patch is against **RenkuOS/Source** (34e90a6). It does not apply to
 upstream Haiku, whose `pch_i2c.cpp` is different.
 
-Not tested on hardware yet.
+Tested on the XPS 15 9560 on 2026-11-30: it fixes the dead touchpad.
+See "Hardware result" below.
 
 ## Build
 
@@ -124,6 +125,30 @@ What to look for:
 Either way, save the `raw intr stat` values and the `init_bus()` lines
 from boot (`grep init_bus /var/log/syslog`). They say why the first read
 timed out, which this patch does not fix.
+
+## Hardware result
+
+XPS 15 9560, RenkuOS hrev60072+1418, i7-7700HQ. Unplugging the AC
+cable reproduces the hang every time.
+
+| | stock `pch_i2c` | patched `pch_i2c` |
+|---|---|---|
+| after AC unplug | one read timeout, then `Device not ready` ~9x/s until reboot | 42 read timeouts in one burst, each recovered, then quiet |
+| touchpad | dead until reboot | kept working |
+
+The `bus stuck ... recovering` path never ran; recovering right after
+the read timeout was enough.
+
+Why the reads time out is still open:
+
+- The trigger is AC unplug itself, not the scheduler switch. On the
+  patched boot the scheduler was already in power saving mode from
+  boot, with no errors, and unplugging still caused the burst.
+- Every timeout is mid-report (e.g. 13 of 58 bytes left). Raw intr stat
+  is `0x500` (ACTIVITY | START_DET), sometimes with RX_FULL or TX_EMPTY
+  (`0x504`, `0x510`, `0x514`): the transfer started and never finished.
+  That fits the touchpad or its rail glitching during the switch to
+  battery. The burst then stops by itself.
 
 ## Remove
 
