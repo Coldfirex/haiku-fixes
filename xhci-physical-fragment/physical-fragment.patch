@@ -1,7 +1,7 @@
-From 87fea60b65099dfa7f0de5e25ac08bd3cce6eddc Mon Sep 17 00:00:00 2001
+From f4728de1a6beaeec6f8be8b98e2fab090cf2e148 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sun, 29 Nov 2026 20:38:35 -0600
-Subject: [PATCH] xhci: keep physical bulk TDs within the current fragment
+Subject: xhci: keep physical bulk TDs within the current fragment
 
 SubmitNormalRequest() built the TD for a physical transfer from every
 vector, ignoring USB_MAX_FRAGMENT_SIZE (384 KiB). FinishTransfers()
@@ -15,37 +15,42 @@ transfers, so DVD reads of about 400 KB end in Babble, a halted
 endpoint, resets and retries. Disks with 512-byte blocks stay at
 128 KiB and never fragment.
 
-Build only the current fragment, skip emptied vectors, and do not let
-a TRB cross a 64 KiB boundary (XHCI 1.2 6.4.1.1). Also print the slot,
+Build only the current fragment and skip emptied vectors. Do not let a
+TRB cross a 64 KiB boundary (XHCI 1.2 6.4.1.1), and once a TRB has been
+cut short there or at the end of a vector, end the next one at the
+following max_burst_payload boundary of the TD, so that TRBs never cross
+one (TD Fragment rule, 4.11.7.1). Also print the slot,
 endpoint and completion code when a transfer event matches no TD.
 
+Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01WbGmTV177YAFk64JeMbM7s
 ---
- src/add-ons/kernel/busses/usb/xhci.cpp | 49 ++++++++++++++++++++++----
- 1 file changed, 42 insertions(+), 7 deletions(-)
+ src/add-ons/kernel/busses/usb/xhci.cpp | 55 ++++++++++++++++++++++----
+ 1 file changed, 48 insertions(+), 7 deletions(-)
 
 diff --git a/src/add-ons/kernel/busses/usb/xhci.cpp b/src/add-ons/kernel/busses/usb/xhci.cpp
-index 0822951..9329b22 100644
+index 0822951..42c52cf 100644
 --- a/src/add-ons/kernel/busses/usb/xhci.cpp
 +++ b/src/add-ons/kernel/busses/usb/xhci.cpp
-@@ -495,6 +495,23 @@ xhci_error_string(uint32 error)
+@@ -495,6 +495,26 @@ xhci_error_string(uint32 error)
  }
  
  
 +/*!	Length of the next Normal TRB of a physical transfer, starting at
-+	\a address with \a vecLeft bytes left in its vector and \a fragmentLeft
-+	left in the fragment. A TRB stays within one max_burst_payload (TD
-+	Fragment rule) and must not cross a 64 KiB boundary (XHCI 1.2 § 4.11.7.1,
-+	§ 6.4.1.1).
++	\a address, \a tdOffset bytes into the TD, with \a vecLeft bytes left
++	in its vector and \a fragmentLeft left in the fragment. A TRB must not
++	cross a max_burst_payload boundary of the TD (TD Fragment rule, XHCI 1.2
++	§ 4.11.7.1) nor a 64 KiB boundary in memory (§ 6.4.1.1). Once a TRB has
++	been cut short at a vector end or a 64 KiB boundary, the following ones
++	are cut at the next max_burst_payload boundary to line up again.
 +*/
 +static generic_size_t
-+xhci_physical_trb_length(generic_addr_t address, generic_size_t vecLeft,
-+	generic_size_t fragmentLeft, generic_size_t maxBurstPayload)
++xhci_physical_trb_length(generic_addr_t address, generic_size_t tdOffset,
++	generic_size_t vecLeft, generic_size_t fragmentLeft,
++	generic_size_t maxBurstPayload)
 +{
 +	generic_size_t length = min_c(vecLeft, fragmentLeft);
-+	length = min_c(length, maxBurstPayload);
++	length = min_c(length, maxBurstPayload - tdOffset % maxBurstPayload);
 +	const generic_size_t toBoundary = 0x10000 - (address & 0xffff);
 +	return min_c(length, toBoundary);
 +}
@@ -54,7 +59,7 @@ index 0822951..9329b22 100644
  static status_t
  xhci_error_status(uint32 error, bool directionIn)
  {
-@@ -1279,15 +1296,29 @@ XHCI::SubmitNormalRequest(Transfer *transfer)
+@@ -1279,15 +1299,31 @@ XHCI::SubmitNormalRequest(Transfer *transfer)
  		trbSize = 0;
  		trbCount = 0;
  
@@ -75,8 +80,10 @@ index 0822951..9329b22 100644
 +			generic_size_t offset = 0;
 +			while (offset < transferVec[i].length && left > 0) {
 +				generic_size_t length = xhci_physical_trb_length(
-+					transferVec[i].base + offset, transferVec[i].length - offset,
-+					left, endpoint->max_burst_payload);
++					transferVec[i].base + offset,
++					transfer->FragmentLength() - left,
++					transferVec[i].length - offset, left,
++					endpoint->max_burst_payload);
 +				offset += length;
 +				left -= length;
 +				trbCount++;
@@ -87,7 +94,7 @@ index 0822951..9329b22 100644
  	}
  
  	// Isochronous packets may differ in size, but WriteDescriptor() and
-@@ -1321,10 +1352,12 @@ XHCI::SubmitNormalRequest(Transfer *transfer)
+@@ -1321,10 +1357,13 @@ XHCI::SubmitNormalRequest(Transfer *transfer)
  				trbLength = (remaining < trbSize) ? remaining : trbSize;
  			}
  		} else {
@@ -98,12 +105,13 @@ index 0822951..9329b22 100644
 -			if (trbLength > endpoint->max_burst_payload)
 -				trbLength = endpoint->max_burst_payload;
 +			trbLength = xhci_physical_trb_length(address,
++				transfer->FragmentLength() - remaining,
 +				transferVec->length - transferVecOffset, remaining,
 +				endpoint->max_burst_payload);
  
  			transferVecOffset += trbLength;
  			if (transferVecOffset == transferVec->length) {
-@@ -3266,7 +3299,9 @@ XHCI::HandleTransferComplete(xhci_trb* trb)
+@@ -3266,7 +3305,9 @@ XHCI::HandleTransferComplete(xhci_trb* trb)
  		return;
  	}
  
@@ -114,6 +122,3 @@ index 0822951..9329b22 100644
  }
  
  
--- 
-2.43.0
-

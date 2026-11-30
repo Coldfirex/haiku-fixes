@@ -1,0 +1,56 @@
+From d96fea85c655f1652056a7dfe3ce57da86bcd5a4 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 30 Nov 2026 05:30:26 -0600
+Subject: arp: write the reply header back into the buffer
+
+handle_arp_request() turns the received request into the reply by
+changing the ARP header in place and sending the same buffer back. The
+header comes from a NetBufferHeaderReader, which works on a copy when
+the header is not contiguous in the buffer. In that case the changes
+were lost and the request went out again unchanged instead of a reply.
+
+Pass the reader to handle_arp_request() and Sync() it before sending.
+Sync() writes only when the reader holds a copy.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/network/datalink_protocols/arp/arp.cpp      | 10 ++++++++--
+ 1 file changed, 8 insertions(+), 2 deletions(-)
+
+diff --git a/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp b/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp
+index 8a54c60..18b8c44 100644
+--- a/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp
++++ b/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp
+@@ -578,8 +578,11 @@ arp_update_local(arp_protocol* protocol)
+ 
+ 
+ static status_t
+-handle_arp_request(net_buffer *buffer, arp_header &header)
++handle_arp_request(net_buffer *buffer,
++	NetBufferHeaderReader<arp_header> &bufferHeader)
+ {
++	arp_header &header = bufferHeader.Data();
++
+ 	MutexLocker locker(sCacheLock);
+ 
+ 	if (!sIgnoreReplies) {
+@@ -620,6 +623,9 @@ handle_arp_request(net_buffer *buffer, arp_header &header)
+ 	buffer->msg_flags = 0;
+ 		// make sure this won't be a broadcast message
+ 
++	// The header may be a copy if it was not contiguous in the buffer.
++	bufferHeader.Sync();
++
+ 	gBufferModule->trim(buffer, sizeof(arp_header));
+ 	return entry->protocol->next->module->send_data(entry->protocol->next,
+ 		buffer);
+@@ -671,7 +677,7 @@ arp_receive(void *cookie, net_device *device, net_buffer *buffer)
+ 	switch (opcode) {
+ 		case ARP_OPCODE_REQUEST:
+ 			TRACE(("  got ARP request\n"));
+-			if (handle_arp_request(buffer, header) == B_OK) {
++			if (handle_arp_request(buffer, bufferHeader) == B_OK) {
+ 				// the function will take care of the buffer if everything
+ 				// went well
+ 				return B_OK;

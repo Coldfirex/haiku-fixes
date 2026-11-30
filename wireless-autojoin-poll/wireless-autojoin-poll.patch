@@ -1,50 +1,157 @@
-From: Alan Shearer <alan@example.com>
-Date: Thu, 22 Oct 2026 14:50:00 -0500
-Subject: [PATCH] net_server: poll for scan results to start auto-join
+From 32a93929b375099e317d6d609a5040cfe430ed06 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 30 Nov 2026 05:41:43 -0600
+Subject: net_server: look for scan results to start auto-join at boot
 
-The WLAN_SCANNED notification is not always delivered, so the
-auto-join path never runs on boot. Request a scan and then check
-the results directly.
+A wireless device auto-joins a known network when it reports a finished
+scan (B_NETWORK_WLAN_SCANNED). That notification is not always delivered
+at boot, and then nothing joins until the user opens the network menu.
 
+If a wireless device has no link when the AutoconfigLooper starts,
+request a scan and check the results 3 seconds later with a one-shot
+BMessageRunner, without blocking the looper. If there are any, start an
+auto-join through the same path as the scan notification, which now
+lives in _AutoJoinNetwork(), so the in-flight check and kAutoJoinTimeout
+also cover this attempt.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- src/servers/net/AutoconfigLooper.cpp | 22 ++++++++++++++++++++++
- 1 file changed, 22 insertions(+)
+ src/servers/net/AutoconfigLooper.cpp | 78 +++++++++++++++++++++-------
+ src/servers/net/AutoconfigLooper.h   |  2 +
+ 2 files changed, 62 insertions(+), 18 deletions(-)
 
 diff --git a/src/servers/net/AutoconfigLooper.cpp b/src/servers/net/AutoconfigLooper.cpp
+index 92290c4..9f92116 100644
 --- a/src/servers/net/AutoconfigLooper.cpp
 +++ b/src/servers/net/AutoconfigLooper.cpp
-@@ -18,6 +18,7 @@
+@@ -18,6 +18,8 @@
+ #include <sys/socket.h>
  #include <sys/sockio.h>
  
- #include <NetworkInterface.h>
++#include <MessageRunner.h>
 +#include <NetworkDevice.h>
+ #include <NetworkInterface.h>
  #include <NetworkNotifications.h>
  
- #include "DHCPClient.h"
-@@ -120,8 +121,29 @@ AutoconfigLooper::_ReadyToRun()
+@@ -26,8 +28,11 @@
+ 
+ 
+ static const uint32 kMsgReadyToRun = 'rdyr';
++static const uint32 kMsgCheckScanResults = 'ckss';
+ static const bigtime_t kAutoJoinTimeout = 30000000LL;
+ 	// 30 seconds
++static const bigtime_t kScanResultsDelay = 3000000LL;
++	// 3 seconds
+ 
+ 
+ AutoconfigLooper::AutoconfigLooper(BMessenger target, const char* device)
+@@ -147,7 +152,57 @@ AutoconfigLooper::_ReadyToRun()
  		// Also make sure we don't spuriously try to configure again from
  		// a link changed notification that might race us.
  		fLastMediaStatus |= IFM_ACTIVE;
 +		return;
  	}
 +
-+	// No link yet. The WLAN_SCANNED notification does not always
-+	// arrive, so request a scan and check the results ourselves.
++	// No link yet. A wireless device auto-joins when it reports a finished
++	// scan, but that notification is not always delivered at boot, so ask
++	// for a scan and look at the results ourselves a little later.
 +	BNetworkDevice device(fDevice.String());
 +	if (!device.IsWireless())
 +		return;
 +
 +	device.Scan(false);
-+	snooze(3000000);
++	BMessage check(kMsgCheckScanResults);
++	BMessageRunner::StartSending(BMessenger(this), &check, kScanResultsDelay,
++		1);
++}
 +
++
++void
++AutoconfigLooper::_AutoJoinNetwork()
++{
++	if ((fLastMediaStatus & IFM_ACTIVE) != 0
++		|| (fJoiningNetwork
++			&& system_time() - fJoinStarted < kAutoJoinTimeout)) {
++		// We already have a link or are already joining.
++		return;
++	}
++
++	// One attempt in flight; if it has not produced a link within
++	// kAutoJoinTimeout (wrong network, supplicant gave up, ...),
++	// the next scan notification retries.
++	fJoiningNetwork = true;
++	fJoinStarted = system_time();
++
++	BMessage message(kMsgAutoJoinNetwork);
++	message.AddString("device", fDevice);
++	fTarget.SendMessage(&message);
++}
++
++
++void
++AutoconfigLooper::_CheckScanResults()
++{
++	BNetworkDevice device(fDevice.String());
 +	wireless_network* networks = NULL;
 +	uint32 count = 0;
-+	if (device.GetNetworks(networks, count) == B_OK && count > 0) {
-+		BMessage message(kMsgAutoJoinNetwork);
-+		message.AddString("device", fDevice);
-+		fTarget.SendMessage(&message);
-+		delete[] networks;
-+	}
++	if (device.GetNetworks(networks, count) != B_OK)
++		return;
++	delete[] networks;
++
++	if (count > 0)
++		_AutoJoinNetwork();
  }
  
  
+@@ -199,25 +254,8 @@ AutoconfigLooper::_NetworkMonitorNotification(BMessage* message)
+ 		}
+ 
+ 		case B_NETWORK_WLAN_SCANNED:
+-		{
+-			if ((fLastMediaStatus & IFM_ACTIVE) != 0
+-				|| (fJoiningNetwork
+-					&& system_time() - fJoinStarted < kAutoJoinTimeout)) {
+-				// We already have a link or are already joining.
+-				break;
+-			}
+-
+-			// One attempt in flight; if it has not produced a link within
+-			// kAutoJoinTimeout (wrong network, supplicant gave up, ...),
+-			// the next scan notification retries.
+-			fJoiningNetwork = true;
+-			fJoinStarted = system_time();
+-
+-			BMessage message(kMsgAutoJoinNetwork);
+-			message.AddString("device", fDevice);
+-			fTarget.SendMessage(&message);
++			_AutoJoinNetwork();
+ 			break;
+-		}
+ 	}
+ }
+ 
+@@ -230,6 +268,10 @@ AutoconfigLooper::MessageReceived(BMessage* message)
+ 			_ReadyToRun();
+ 			break;
+ 
++		case kMsgCheckScanResults:
++			_CheckScanResults();
++			break;
++
+ 		case kMsgAutoConfigureFailed:
+ 			_ConfigureIPv4Failed();
+ 			break;
+diff --git a/src/servers/net/AutoconfigLooper.h b/src/servers/net/AutoconfigLooper.h
+index 0d086c8..ff18cd3 100644
+--- a/src/servers/net/AutoconfigLooper.h
++++ b/src/servers/net/AutoconfigLooper.h
+@@ -32,6 +32,8 @@ private:
+ 			void				_ConfigureIPv4Failed();
+ 			void				_ReadyToRun();
+ 			void				_NetworkMonitorNotification(BMessage* message);
++			void				_AutoJoinNetwork();
++			void				_CheckScanResults();
+ 
+ 			BMessenger			fTarget;
+ 			BString				fDevice;

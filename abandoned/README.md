@@ -11,3 +11,5 @@ Do not re-push. Do not `git apply` these on current master.
 | ipv6-error-received | never submitted | Same as ipv4-error-received. |
 | mediaplayer-stop-uninit | never submitted | #18714 fixed by [11966](https://review.haiku-os.org/c/haiku/+/11966) (nipos). Their version is different. |
 | mouse-usb-device-not-ready | never submitted | B_DEV_NOT_READY means the device was removed; retrying leaks the watcher, fd and HIDDevice and cannot revive it. |
+| wifi-ssid-group | never submitted | Superseded: RenkuOS merges same-name networks (WirelessNetworkMenuItem::MergeSameName). |
+| wireless-autojoin-retry | never submitted | Superseded: RenkuOS retries auto-join after kAutoJoinTimeout. |

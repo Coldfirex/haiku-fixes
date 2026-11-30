@@ -1,12 +1,12 @@
-ACPI video brightness keys.
+ACPI video brightness keys: kernel driver.
 
-Kernel driver installs a notify handler on devices that have _BCL
-(for example \_SB_.PCI0.GFX0.LCD_). On 0x86/0x87 it publishes
-/dev/power/acpi_video/0.
+acpi_video installs a notify handler on ACPI devices that have _BCL (for
+example \_SB_.PCI0.GFX0.LCD_). On 0x86/0x87 it publishes the value at
+/dev/power/acpi_video/<n>. Added to src/add-ons/kernel/drivers/power and
+the regular image.
 
-Userspace helper waits on that device and calls screenmode -b.
+The brightness change itself is power-daemon-brightness-keys/. The old
+screenmode helper is gone.
 
 Overlay path:
 ~/config/non-packaged/add-ons/kernel/drivers/power/acpi_video
-
-Not Gerrit yet.

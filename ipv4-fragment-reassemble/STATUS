@@ -1,0 +1,6 @@
+local
+
+2026-11-30: range check moved before the packet lookup (a new packet
+only gets its timeout with its first fragment, so an early return left it
+in the hash). On merge failure the caller's buffer is also taken off the
+list, fixing a double free that was already there.

@@ -1,8 +1,8 @@
-ProcessController no longer owns the scheduler mode.
+ProcessController: stop saving and restoring the scheduler mode.
 
-The Power saving menu item used to call set_scheduler_mode() and save
-that in ProcessController's own settings. power_daemon is the only
-thing that should apply the mode now.
+The saved mode was put back at every login and overrode power_daemon
+(power-daemon-scheduler) and the LidMonitor. The "Power saving" menu
+item still switches the mode for the running session; it is just no
+longer remembered.
 
-The menu item launches application/x-vnd.Haiku-Power. Apply
-power-preferences first, or the menu item has nothing to open.
+Independent of the other power patches.

@@ -1,21 +1,61 @@
-From: Alan Shearer
-Subject: ipv4: drop leftover multicast route and interface refs
+From 931b6e5013884050b286763006ef57a06a41c66b Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 30 Nov 2026 05:32:06 -0600
+Subject: ipv4: fix multicast interface reference counting
 
-get_multicast_interface() looks up a route and never releases
-it. The join/leave helpers look up an interface and never
-release that either. There are already TODOs on both.
+get_multicast_interface() looked up a route and returned its interface
+without releasing the route or referencing the interface, and the
+helpers that take an interface from get_interface() or
+get_interface_with_address() never released it. Both carry a
+"this is broken and leaks references" TODO.
 
-Hold our own interface ref, release the route, and release
-the interface when the helper returns.
+Those leaked references were also what kept the interface of a
+multicast group alive: MulticastGroupInterface stores the interface
+pointer, uses it to leave the group, and has no reference of its own.
 
+Let each group take its own interface reference when it is created and
+drop it when it is destroyed, after leaving the group. With that,
+get_multicast_interface() returns a referenced interface and releases
+the route, and the membership helpers release the interface when they
+are done.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp | 16 ++++++++++------
- 1 file changed, 10 insertions(+), 6 deletions(-)
+ .../kernel/network/protocols/ipv4/ipv4.cpp    | 34 +++++++++++++++----
+ .../network/protocols/ipv4/multicast.cpp      | 12 ++++++-
+ .../kernel/network/protocols/ipv4/multicast.h |  2 ++
+ 3 files changed, 41 insertions(+), 7 deletions(-)
 
 diff --git a/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp b/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp
+index 4125380..30c851f 100644
 --- a/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp
 +++ b/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp
-@@ -997,14 +997,16 @@
+@@ -897,6 +897,23 @@ IPv4Multicast::JoinGroup(IPv4GroupInterface* state)
+ }
+ 
+ 
++/*!	A group keeps a reference to the interface it was joined on for as long
++	as it exists; its socket can outlive the caller's reference.
++*/
++net_interface*
++IPv4Multicast::AcquireInterface(net_interface* interface)
++{
++	return sDatalinkModule->get_interface(sDomain, interface->index);
++}
++
++
++void
++IPv4Multicast::ReleaseInterface(net_interface* interface)
++{
++	sDatalinkModule->put_interface(interface);
++}
++
++
+ status_t
+ IPv4Multicast::LeaveGroup(IPv4GroupInterface* state)
+ {
+@@ -997,14 +1014,16 @@ generic_to_ipv4(int option)
  static net_interface*
  get_multicast_interface(ipv4_protocol* protocol, const in_addr* address)
  {
@@ -34,7 +74,7 @@ diff --git a/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp b/src/add-ons/ke
  }
  
  
-@@ -1025,8 +1027,10 @@
+@@ -1025,8 +1044,10 @@ ipv4_delta_membership(ipv4_protocol* protocol, int option,
  	if (interface == NULL)
  		return B_DEVICE_NOT_FOUND;
  
@@ -46,7 +86,7 @@ diff --git a/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp b/src/add-ons/ke
  }
  
  
-@@ -1041,7 +1045,6 @@
+@@ -1041,7 +1062,6 @@ ipv4_generic_delta_membership(ipv4_protocol* protocol, int option,
  
  	const in_addr* groupAddr = &((const sockaddr_in*)_groupAddr)->sin_addr;
  
@@ -54,7 +94,7 @@ diff --git a/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp b/src/add-ons/ke
  	net_interface* interface;
  	if (index == 0)
  		interface = get_multicast_interface(protocol, groupAddr);
-@@ -1055,7 +1058,9 @@
+@@ -1055,8 +1075,10 @@ ipv4_generic_delta_membership(ipv4_protocol* protocol, int option,
  	if (_sourceAddr != NULL)
  		sourceAddr = &((const sockaddr_in*)_sourceAddr)->sin_addr;
  
@@ -66,3 +106,55 @@ diff --git a/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp b/src/add-ons/ke
 +	return status;
  }
  
+ 
+diff --git a/src/add-ons/kernel/network/protocols/ipv4/multicast.cpp b/src/add-ons/kernel/network/protocols/ipv4/multicast.cpp
+index 94a87cf..c16143d 100644
+--- a/src/add-ons/kernel/network/protocols/ipv4/multicast.cpp
++++ b/src/add-ons/kernel/network/protocols/ipv4/multicast.cpp
+@@ -34,15 +34,20 @@ MulticastGroupInterface<Addressing>::MulticastGroupInterface(Filter *parent,
+ 	:
+ 	fParent(parent),
+ 	fMulticastAddress(address),
+-	fInterface(interface)
++	fInterface(Addressing::AcquireInterface(interface))
+ {
++	// fInterface is NULL if the interface is going away; GetState() checks.
+ }
+ 
+ 
+ template<typename Addressing>
+ MulticastGroupInterface<Addressing>::~MulticastGroupInterface()
+ {
++	if (fInterface == NULL)
++		return;
++
+ 	Clear();
++	Addressing::ReleaseInterface(fInterface);
+ }
+ 
+ 
+@@ -181,6 +186,11 @@ MulticastFilter<Addressing>::GetState(const AddressType &groupAddress,
+ 		state = new (nothrow) GroupInterface(this, groupAddress, interface);
+ 		if (state == NULL)
+ 			return B_NO_MEMORY;
++		if (state->Interface() == NULL) {
++			delete state;
++			state = NULL;
++			return B_DEVICE_NOT_FOUND;
++		}
+ 
+ 		status_t status = fStates.Insert(state);
+ 		if (status < B_OK) {
+diff --git a/src/add-ons/kernel/network/protocols/ipv4/multicast.h b/src/add-ons/kernel/network/protocols/ipv4/multicast.h
+index 1a9b1a8..fd36482 100644
+--- a/src/add-ons/kernel/network/protocols/ipv4/multicast.h
++++ b/src/add-ons/kernel/network/protocols/ipv4/multicast.h
+@@ -35,6 +35,8 @@ struct IPv4Multicast {
+ 
+ 	static status_t JoinGroup(GroupInterface *);
+ 	static status_t LeaveGroup(GroupInterface *);
++	static net_interface *AcquireInterface(net_interface *);
++	static void ReleaseInterface(net_interface *);
+ 
+ 	static const in_addr &AddressFromSockAddr(const sockaddr *sockaddr)
+ 		{ return ((const sockaddr_in *)sockaddr)->sin_addr; }

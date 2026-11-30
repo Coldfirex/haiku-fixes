@@ -20,7 +20,7 @@ Three separate fixes to get a USB DVD drive working with DVDs and audio CDs. DVD
 - `usb-disk-raw-command`: adds the `B_RAW_DEVICE_COMMAND` ioctl that DVD playback needs.
 - `usb-disk-read-cd`: adds `B_SCSI_READ_CD` so audio CDs now work. I suspect I have some drive read errors which might be hardware related, but not confirmed yet.
 
-All tested with an HL-DT-ST DVDRAM GP65NB60 PF00 on a Dell XPS 15 9650.
+All tested with an HL-DT-ST DVDRAM GP65NB60 PF00 on a Dell XPS 15 9560.
 
 ## What and why
 
@@ -36,7 +36,7 @@ A USB DVD writer would not mount or play discs.
 ## Hardware
 
 - Drive: HL-DT-ST DVDRAM GP65NB60, behind a MediaTek USB bridge, USB ID 0e8d:1887
-- Host: Dell XPS 15 9650, Intel xHCI, PCI ID 8086:a12f
+- Host: Dell XPS 15 9560, Intel xHCI, PCI ID 8086:a12f
 - Also checked: a Seagate BUP Slim USB drive (bfs volume)
 - Built on RenkuOS main at c789852c, x86_64
 

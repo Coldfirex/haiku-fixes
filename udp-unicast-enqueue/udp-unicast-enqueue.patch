@@ -1,53 +1,63 @@
-From: Alan Shearer
-Subject: udp: enqueue the incoming buffer on unicast instead of cloning
+From 38e913dbeb6c4b9744f5acd273d5e84a4f6dbca3 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 30 Nov 2026 05:30:11 -0600
+Subject: udp: queue the incoming buffer itself for unicast delivery
 
-Unicast demux has one matching endpoint. StoreData always EnqueueClone()s
-the already-deframed datagram; ReceiveData then frees the original. That
-is a full net_buffer clone on every localhost / unicast packet.
+A unicast datagram is delivered to exactly one endpoint, but StoreData()
+always EnqueueClone()s it and ReceiveData() then frees the original.
+That is a full net_buffer copy for every unicast and localhost datagram.
 
-Enqueue the incoming buffer and transfer ownership. Broadcast and
-DeliverData still clone: they can fan out to more than one socket.
+Enqueue the buffer itself in _DemuxUnicast(), and free it there if the
+socket queue is full. Broadcast delivery still clones it for each
+matching socket, so ReceiveData() frees the original only for a
+broadcast. Whether it was a broadcast is noted before the demux: once
+queued, a unicast buffer may already have been read and freed by the
+receiving thread.
 
-If the socket FIFO is full, Enqueue does not take the buffer. Free it in
-_DemuxUnicast so ReceiveData does not double-free on the success path.
+https://dev.haiku-os.org/ticket/18730
 
-Ticket: https://dev.haiku-os.org/ticket/18730
-
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- src/add-ons/kernel/network/protocols/udp/udp.cpp | 16 +++++++++++++---
- 1 file changed, 13 insertions(+), 3 deletions(-)
+ src/add-ons/kernel/network/protocols/udp/udp.cpp | 14 ++++++++++++--
+ 1 file changed, 12 insertions(+), 2 deletions(-)
 
 diff --git a/src/add-ons/kernel/network/protocols/udp/udp.cpp b/src/add-ons/kernel/network/protocols/udp/udp.cpp
+index 8a0e381..3c24cb6 100644
 --- a/src/add-ons/kernel/network/protocols/udp/udp.cpp
 +++ b/src/add-ons/kernel/network/protocols/udp/udp.cpp
-@@ -626,7 +626,14 @@
+@@ -632,7 +632,11 @@ UdpDomainSupport::_DemuxUnicast(net_buffer* buffer)
  		return B_NAME_NOT_FOUND;
  	}
  
 -	endpoint->StoreData(buffer);
-+	// Unicast has a single recipient. Hand the already-deframed buffer
-+	// to the socket queue instead of cloning it. Enqueue takes ownership
-+	// only on success.
-+	status_t status = endpoint->Enqueue(buffer);
-+	if (status != B_OK)
++	// A unicast datagram has a single recipient: hand the buffer itself to
++	// the socket instead of a clone. Enqueue() only takes it on success.
++	if (endpoint->Enqueue(buffer) != B_OK)
 +		gBufferModule->free(buffer);
 +
  	return B_OK;
  }
  
+@@ -759,6 +763,10 @@ UdpEndpointManager::ReceiveData(net_buffer *buffer)
+ 		return status;
+ 	}
  
-@@ -762,8 +769,12 @@
++	// On success, a unicast buffer belongs to the socket queue and may
++	// already have been read and freed, so decide this before the demux.
++	const bool broadcast = (buffer->msg_flags & MSG_BCAST) != 0;
++
+ 	status = domainSupport->DemuxIncomingBuffer(buffer);
+ 	if (status != B_OK) {
+ 		TRACE_EPM("  ReceiveData(): no endpoint.");
+@@ -768,7 +776,9 @@ UdpEndpointManager::ReceiveData(net_buffer *buffer)
  		return B_ERROR;
  	}
  
 -	gBufferModule->free(buffer);
--	return B_OK;
-+	// Broadcast still clones inside StoreData; free the original here.
-+	// Unicast Enqueue already took or freed the buffer in _DemuxUnicast.
-+	if ((buffer->msg_flags & MSG_BCAST) != 0)
++	// Broadcast delivery cloned the buffer for each socket.
++	if (broadcast)
 +		gBufferModule->free(buffer);
-+
-+	return B_OK;
+ 	return B_OK;
  }
- 
  

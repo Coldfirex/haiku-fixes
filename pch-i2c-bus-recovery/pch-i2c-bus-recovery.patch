@@ -1,7 +1,7 @@
-From f5f26f77adfa847a484868d7de2c40e95b7e6994 Mon Sep 17 00:00:00 2001
+From 28f4247bf2b761f4a0eb8d3445f92052448c83ec Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sun, 29 Nov 2026 20:36:59 -0600
-Subject: [PATCH] pch_i2c: recover the bus after a timed-out transfer
+Subject: pch_i2c: recover the bus after a timed-out transfer
 
 When a read timed out, exec_command_unlocked() returned with the
 remaining read commands still queued and no STOP sent. The DesignWare
@@ -16,8 +16,7 @@ __i2c_dw_disable(). Call it after a read or STOP_DET timeout, and when a
 new transfer finds the bus still active. Also log the raw interrupt
 status when a read times out, to show why the device went quiet.
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01WbGmTTESFVrey1JpG4vTCD
+Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
  src/add-ons/kernel/busses/i2c/pch/pch_i2c.cpp | 52 +++++++++++++++++--
@@ -121,6 +120,3 @@ index a2d68a7..0cf2c39 100644
  #define PCH_IC_STATUS			0x70
  #define PCH_IC_STATUS_ACTIVITY		0x1
  #define PCH_IC_TXFLR			0x74
--- 
-2.43.0
-

@@ -1,24 +1,31 @@
-From: Alan Shearer
-Subject: arp: undo handler register if init fails
+From 342643f8b634065708fa9ea104deb4181cb6373b Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 30 Nov 2026 05:28:11 -0600
+Subject: arp: unregister handlers if init fails; drop entries on uninit
 
-Init registers the ARP handler, then the IPv4 handler, then
-allocates the protocol. If a later step fails, the handlers
-are left registered.
+arp_init_protocol() registers the ARP handler, then the IPv4 handler,
+then allocates the protocol. If a later step failed, the handlers that
+were already registered stayed registered.
 
-Uninit also deleted the protocol while cache entries still
-pointed at it.
+arp_uninit_protocol() deleted the protocol while cache entries created
+through it (arp_start_resolve(), the local entries) still pointed at it.
+A later timer or reply then used the freed protocol.
 
-Unregister the handlers if init fails. On uninit, remove
-cache entries that belong to this protocol.
+Unregister the handlers again when init fails. On uninit, unregister
+the handlers first, then remove and delete every cache entry that
+belongs to this protocol, the same way arp_remove_local_entry() does.
 
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp | 41 +++++++++++++++++++++++++++++++----------
- 1 file changed, 31 insertions(+), 10 deletions(-)
+ .../network/datalink_protocols/arp/arp.cpp    | 40 ++++++++++++++++++-
+ 1 file changed, 38 insertions(+), 2 deletions(-)
 
 diff --git a/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp b/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp
+index 8a54c60..7d8a4a0 100644
 --- a/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp
 +++ b/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp
-@@ -534,6 +534,32 @@
+@@ -546,6 +546,30 @@ arp_remove_local(arp_protocol* protocol)
  }
  
  
@@ -41,7 +48,7 @@ diff --git a/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp b/src/add
 +		delete entry;
 +		locker.Lock();
 +
-+		iterator = AddressCache::Iterator(sCache);
++		iterator.Rewind();
 +	}
 +}
 +
@@ -49,7 +56,8 @@ diff --git a/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp b/src/add
  /*!	Creates permanent local entries for all addresses of the interface belonging
  	to this protocol.
  	Returns an error if no entry could be added.
-@@ -986,11 +1012,19 @@
+@@ -1008,12 +1032,20 @@ arp_init_protocol(net_interface* interface, net_domain* domain,
+ 
  	status = sStackModule->register_domain_device_handler(
  		interface->device, B_NET_FRAME_TYPE(IFT_ETHER, ETHER_TYPE_IP), domain);
 -	if (status != B_OK)
@@ -71,12 +79,14 @@ diff --git a/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp b/src/add
  
  	memset(&protocol->hardware_address, 0, sizeof(sockaddr_dl));
  	protocol->local_address = 0;
-@@ -1003,6 +1037,8 @@
- status_t
- arp_uninit_protocol(net_datalink_protocol *protocol)
- {
+@@ -1031,6 +1063,10 @@ arp_uninit_protocol(net_datalink_protocol *protocol)
+ 	sStackModule->unregister_device_handler(protocol->interface->device,
+ 		B_NET_FRAME_TYPE(IFT_ETHER, ETHER_TYPE_IP));
+ 
++	// Cache entries keep a pointer to the protocol; remove them before it
++	// goes away. The handlers are gone, so no reply can add one back.
 +	arp_remove_protocol_entries((arp_protocol*)protocol);
 +
- 	sStackModule->unregister_device_handler(protocol->interface->device,
- 		B_NET_FRAME_TYPE(IFT_ETHER, ETHER_TYPE_ARP));
- 	sStackModule->unregister_device_handler(protocol->interface->device,
+ 	delete protocol;
+ 	return B_OK;
+ }

@@ -1,6 +1,8 @@
 # syslog-remote-forward
 
-Optional RFC 3164 UDP forwarder in `syslog_daemon`. Off unless
+Optional RFC 3164 UDP forwarder in `syslog_daemon`. The patch adds
+`remote_output.{h,cpp}`, the Jamfile entry (links `network`) and the
+`init_remote_output()` call. Off unless
 `syslog_server` is set. Not a syslog server.
 
 Default install still writes only `/boot/system/var/log/syslog`.

@@ -1,50 +1,54 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From a9cbfbfd87c572bc98e41809611156aa72d1d842 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
-Date: Tue, 6 Oct 2026 13:40:00 -0500
-Subject: [PATCH] power_daemon: set scheduler mode from AC state
+Date: Mon, 30 Nov 2026 05:43:10 -0600
+Subject: power_daemon: set the scheduler mode from the AC state
 
-Read /boot/system/settings/power_daemon. If power saving on battery
-is on, switch to power saving when AC is offline. Switch back to
-low latency when AC is online, unless keep power saving on AC is set.
+Add an optional policy, off by default: use power saving on battery,
+and switch back to low latency on AC unless power saving is to be kept
+there too. It is read from ~/config/settings/power_daemon, the file that
+already holds lid_closed_low_power:
 
-Apply that at startup, on an AC read, and when the preferences app
-sends 'PwRl'. No AC device means leave the mode alone. The option
-stays off until the settings file says otherwise.
+	power_saving_on_battery true
+	keep_power_saving_on_ac false
 
+ACMonitor caches the adapter status it reads, at start and on every
+change, as reading the device again elsewhere would clear its
+"updated" state for the monitor. The policy is applied at start, on an
+AC change, and when the preferences send 'PwRl'. Without an AC adapter
+device (no ACPI0003), it does nothing.
+
+While the lid is closed, LidMonitor owns the scheduler mode: the policy
+is not applied then, and the LidMonitor applies it again when the lid
+opens, after restoring the mode it saved, so an AC change while the lid
+was closed is not lost. This replaces the "ac status 1" printf.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
  src/servers/power/Jamfile            |  1 +
- src/servers/power/ac_monitor.cpp     | 23 +++++++++++++++++----
- src/servers/power/ac_monitor.h       |  2 ++
- src/servers/power/power_daemon.cpp   | 32 +++++++++++++++++++++++++++--
- src/servers/power/power_settings.cpp | 49 ++++++++++++++++++++++++++++++++++++++++++++
- src/servers/power/power_settings.h   | 20 ++++++++++++++++++
- 6 files changed, 121 insertions(+), 6 deletions(-)
+ src/servers/power/ac_monitor.cpp     | 15 +++--
+ src/servers/power/lid_monitor.cpp    |  7 +++
+ src/servers/power/power_daemon.cpp   | 21 +++++++
+ src/servers/power/power_settings.cpp | 83 ++++++++++++++++++++++++++++
+ src/servers/power/power_settings.h   | 25 +++++++++
+ 6 files changed, 148 insertions(+), 4 deletions(-)
  create mode 100644 src/servers/power/power_settings.cpp
  create mode 100644 src/servers/power/power_settings.h
 
 diff --git a/src/servers/power/Jamfile b/src/servers/power/Jamfile
+index 21b3d78..d66f5a5 100644
 --- a/src/servers/power/Jamfile
 +++ b/src/servers/power/Jamfile
-@@ -4,6 +4,7 @@ UsePrivateHeaders app ;
- Application power_daemon :
- 	ac_monitor.cpp
+@@ -9,6 +9,7 @@ Application power_daemon :
+ 	brightness_monitor.cpp
  	lid_monitor.cpp
-+	power_settings.cpp
  	power_daemon.cpp
++	power_settings.cpp
  	power_button_monitor.cpp
  	;
-diff --git a/src/servers/power/ac_monitor.h b/src/servers/power/ac_monitor.h
---- a/src/servers/power/ac_monitor.h
-+++ b/src/servers/power/ac_monitor.h
-@@ -8,6 +8,8 @@ class ACMonitor : public PowerMonitor {
- 	virtual ~ACMonitor();
  
- 	virtual void HandleEvent(int fd);
-+			status_t ReadStatus(uint8* status);
- 
- 	virtual const std::set<int>& FDs() const { return fFDs; }
- private:
 diff --git a/src/servers/power/ac_monitor.cpp b/src/servers/power/ac_monitor.cpp
+index 342ded9..108e160 100644
 --- a/src/servers/power/ac_monitor.cpp
 +++ b/src/servers/power/ac_monitor.cpp
 @@ -7,6 +7,7 @@
@@ -55,188 +59,234 @@ diff --git a/src/servers/power/ac_monitor.cpp b/src/servers/power/ac_monitor.cpp
  
  #include <Messenger.h>
  #include <Roster.h>
-@@ -32,12 +33,26 @@ ACMonitor::~ACMonitor()
- void
- ACMonitor::HandleEvent(int fd)
+@@ -17,8 +18,14 @@
+ ACMonitor::ACMonitor()
  {
--	uint8 status;
--	if (read(fd, &status, 1) != 1)
--		return;
--
+ 	int fd = open("/dev/power/acpi_ac/0", O_RDONLY);
+-	if (fd > 0)
+-		fFDs.insert(fd);
++	if (fd < 0)
++		return;
++
++	fFDs.insert(fd);
++
++	uint8 status;
++	if (read(fd, &status, 1) == 1)
++		set_ac_status(status);
+ }
+ 
+ 
+@@ -36,6 +43,6 @@ ACMonitor::HandleEvent(int fd)
+ 	if (read(fd, &status, 1) != 1)
+ 		return;
+ 
 -	if (status == 1)
 -		printf("ac status 1\n");
-+	uint8 status = 0;
-+	if (ReadStatus(&status) != B_OK)
-+		return;
-+
-+	apply_scheduler_for_ac(status);
-+}
-+
-+
-+status_t
-+ACMonitor::ReadStatus(uint8* status)
-+{
-+	if (status == NULL || fFDs.empty())
-+		return B_ERROR;
-+
-+	int fd = *fFDs.begin();
-+	if (read(fd, status, 1) != 1)
-+		return B_ERROR;
-+
-+	return B_OK;
++	set_ac_status(status);
++	apply_power_settings();
  }
-diff --git a/src/servers/power/power_settings.h b/src/servers/power/power_settings.h
-new file mode 100644
---- /dev/null
-+++ b/src/servers/power/power_settings.h
-@@ -0,0 +1,20 @@
-+/*
-+ * Copyright 2026, Alan Shearer, sakison@gmail.com
-+ * Distributed under the terms of the MIT License.
-+ */
-+#ifndef POWER_SETTINGS_H
-+#define POWER_SETTINGS_H
-+
-+
-+#include <SupportDefs.h>
-+
-+
-+// Same code the Power preferences app sends.
-+enum {
-+	kMsgReloadPowerSettings = 'PwRl'
-+};
-+
-+
-+void apply_scheduler_for_ac(uint8 acStatus);
-+
-+#endif
-diff --git a/src/servers/power/power_settings.cpp b/src/servers/power/power_settings.cpp
-new file mode 100644
---- /dev/null
-+++ b/src/servers/power/power_settings.cpp
-@@ -0,0 +1,49 @@
-+/*
-+ * Copyright 2026, Alan Shearer, sakison@gmail.com
-+ * Distributed under the terms of the MIT License.
-+ */
-+
-+
+diff --git a/src/servers/power/lid_monitor.cpp b/src/servers/power/lid_monitor.cpp
+index 4447365..8897a81 100644
+--- a/src/servers/power/lid_monitor.cpp
++++ b/src/servers/power/lid_monitor.cpp
+@@ -8,6 +8,7 @@
+ 
+ 
+ #include "lid_monitor.h"
 +#include "power_settings.h"
-+
-+#include <File.h>
-+#include <FindDirectory.h>
-+#include <Message.h>
-+#include <Path.h>
-+
-+#include <scheduler.h>
-+
-+
-+static const char* kSettingsFile = "power_daemon";
-+
-+
-+void
-+apply_scheduler_for_ac(uint8 acStatus)
-+{
-+	bool onBattery = false;
-+	bool keepOnAc = false;
-+
-+	BPath path;
-+	if (find_directory(B_SYSTEM_SETTINGS_DIRECTORY, &path) != B_OK)
-+		return;
-+	path.Append(kSettingsFile);
-+
-+	BFile file(path.Path(), B_READ_ONLY);
-+	if (file.InitCheck() != B_OK)
-+		return;
-+
-+	BMessage settings;
-+	if (settings.Unflatten(&file) != B_OK)
-+		return;
-+
-+	if (settings.FindBool("on_battery", &onBattery) != B_OK || !onBattery)
-+		return;
-+
-+	settings.FindBool("keep_on_ac", &keepOnAc);
-+
-+	// status 1 is AC online. Same check as the old ac status printf.
-+	int32 mode = SCHEDULER_MODE_POWER_SAVING;
-+	if (acStatus == 1 && !keepOnAc)
-+		mode = SCHEDULER_MODE_LOW_LATENCY;
-+
-+	if (get_scheduler_mode() != mode)
-+		set_scheduler_mode(mode);
-+}
+ 
+ #include <Accelerant.h>
+ #include <FindDirectory.h>
+@@ -130,6 +131,9 @@ LidMonitor::_LidClosed()
+ {
+ 	set_screen_power(false);
+ 
++	// An AC change must not take the scheduler out of power saving while
++	// the lid is closed.
++	set_lid_closed(true);
+ 	fSchedulerMode = get_scheduler_mode();
+ 	set_scheduler_mode(SCHEDULER_MODE_POWER_SAVING);
+ 
+@@ -162,6 +166,9 @@ LidMonitor::_LidOpened()
+ 		set_scheduler_mode(fSchedulerMode);
+ 		fSchedulerMode = -1;
+ 	}
++	// The AC state may have changed while the lid was closed.
++	set_lid_closed(false);
++	apply_power_settings();
+ 
+ 	// the network server joins the known networks again, and asks for an
+ 	// address, as at boot
 diff --git a/src/servers/power/power_daemon.cpp b/src/servers/power/power_daemon.cpp
+index e94e552..70d10a1 100644
 --- a/src/servers/power/power_daemon.cpp
 +++ b/src/servers/power/power_daemon.cpp
-@@ -8,6 +8,7 @@
- #include "ac_monitor.h"
+@@ -11,6 +11,7 @@
+ #include "brightness_monitor.h"
  #include "lid_monitor.h"
  #include "power_button_monitor.h"
 +#include "power_settings.h"
  
  #include <Server.h>
  
-@@ -18,6 +19,7 @@ class PowerManagementDaemon : public BServer {
+@@ -21,6 +22,9 @@ class PowerManagementDaemon : public BServer {
  public:
  								PowerManagementDaemon();
  	virtual 					~PowerManagementDaemon();
++
 +	virtual	void				MessageReceived(BMessage* message);
++
  private:
  			void				_EventLoop();
  	static	status_t			_EventLooper(void *arg);
-@@ -26,6 +28,7 @@ private:
- 			PowerMonitor*		fPowerMonitors[3];
- 			uint32				fMonitorCount;
+@@ -73,6 +77,8 @@ PowerManagementDaemon::PowerManagementDaemon()
+ 	else
+ 		delete brightnessMonitor;
  
-+			ACMonitor*			fACMonitor;
- 			bool				fQuitRequested;
- };
- 
-@@ -40,7 +43,8 @@ int
- PowerManagementDaemon::PowerManagementDaemon()
- 	:
- 	BServer("application/x-vnd.Haiku-powermanagement", false, NULL),
--	fMonitorCount(0),
-+	fMonitorCount(0),
-+	fACMonitor(NULL),
- 	fQuitRequested(false)
- {
- 	PowerMonitor* powerButtonMonitor = new PowerButtonMonitor;
-@@ -56,10 +60,18 @@ PowerManagementDaemon::PowerManagementDaemon()
- 		delete lidMonitor;
- 
- 	PowerMonitor* acMonitor = new ACMonitor;
--	if (acMonitor->FDs().size() > 0)
-+	if (acMonitor->FDs().size() > 0) {
- 		fPowerMonitors[fMonitorCount++] = acMonitor;
--	else
-+		fACMonitor = static_cast<ACMonitor*>(acMonitor);
-+		uint8 status = 0;
-+		if (fACMonitor->ReadStatus(&status) == B_OK)
-+			apply_scheduler_for_ac(status);
-+	} else
- 		delete acMonitor;
- 
++	apply_power_settings();
++
  	fEventThread = spawn_thread(_EventLooper, "_power_daemon_event_loop_",
  		B_NORMAL_PRIORITY, this);
-@@ -80,6 +92,18 @@ PowerManagementDaemon::~PowerManagementDaemon()
+ 	if (fEventThread < B_OK)
+@@ -95,6 +101,21 @@ PowerManagementDaemon::~PowerManagementDaemon()
  }
  
  
 +void
 +PowerManagementDaemon::MessageReceived(BMessage* message)
 +{
-+	if (message->what == kMsgReloadPowerSettings && fACMonitor != NULL) {
-+		uint8 status = 0;
-+		if (fACMonitor->ReadStatus(&status) == B_OK)
-+			apply_scheduler_for_ac(status);
-+		return;
++	switch (message->what) {
++		case kMsgReloadPowerSettings:
++			apply_power_settings();
++			break;
++
++		default:
++			BServer::MessageReceived(message);
++			break;
 +	}
-+	BServer::MessageReceived(message);
 +}
 +
 +
  status_t
  PowerManagementDaemon::_EventLooper(void* arg)
  {
+diff --git a/src/servers/power/power_settings.cpp b/src/servers/power/power_settings.cpp
+new file mode 100644
+index 0000000..6e569b0
+--- /dev/null
++++ b/src/servers/power/power_settings.cpp
+@@ -0,0 +1,83 @@
++/*
++ * Copyright 2026, Alan Shearer, sakison@gmail.com.
++ * Distributed under the terms of the MIT License.
++ * SPDX-License-Identifier: MIT
++ */
++
++
++#include "power_settings.h"
++
++#include <FindDirectory.h>
++#include <Path.h>
++
++#include <driver_settings.h>
++#include <scheduler.h>
++#include <syslog.h>
++
++
++// The same file as the LidMonitor's settings. The Power preferences write
++// "power_saving_on_battery" and "keep_power_saving_on_ac" to it.
++static const char* kSettingsFile = "power_daemon";
++
++// The AC adapter status as last read by the ACMonitor: -1 while unknown
++// (no ACPI0003 device), else 1 when online. Kept here rather than read
++// again, as reading the device clears its "updated" state for every
++// reader.
++static int32 sACStatus = -1;
++static int32 sLidClosed = 0;
++
++
++void
++set_ac_status(uint8 status)
++{
++	atomic_set(&sACStatus, status);
++}
++
++
++void
++set_lid_closed(bool closed)
++{
++	atomic_set(&sLidClosed, closed ? 1 : 0);
++}
++
++
++/*!	Sets the scheduler mode for the AC state, if the settings ask for it:
++	power saving on battery, and low latency on AC unless power saving is
++	to be kept there too. Does nothing without an AC adapter device, and
++	while the lid is closed: the LidMonitor owns the mode then, and calls
++	this again when the lid opens.
++*/
++void
++apply_power_settings()
++{
++	int32 acStatus = atomic_get(&sACStatus);
++	if (acStatus < 0 || atomic_get(&sLidClosed) != 0)
++		return;
++
++	BPath path;
++	if (find_directory(B_USER_SETTINGS_DIRECTORY, &path) != B_OK
++		|| path.Append(kSettingsFile) != B_OK) {
++		return;
++	}
++
++	void* settings = load_driver_settings(path.Path());
++	if (settings == NULL)
++		return;
++	bool onBattery = get_driver_boolean_parameter(settings,
++		"power_saving_on_battery", false, true);
++	bool keepOnAC = get_driver_boolean_parameter(settings,
++		"keep_power_saving_on_ac", false, true);
++	unload_driver_settings(settings);
++
++	if (!onBattery)
++		return;
++
++	int32 mode = acStatus == 1 && !keepOnAC
++		? SCHEDULER_MODE_LOW_LATENCY : SCHEDULER_MODE_POWER_SAVING;
++	if (get_scheduler_mode() != mode) {
++		set_scheduler_mode(mode);
++		syslog(LOG_INFO, "power_daemon: %s, scheduler mode %s\n",
++			acStatus == 1 ? "on AC" : "on battery",
++			mode == SCHEDULER_MODE_LOW_LATENCY ? "low latency" : "power saving");
++	}
++}
+diff --git a/src/servers/power/power_settings.h b/src/servers/power/power_settings.h
+new file mode 100644
+index 0000000..096e76c
+--- /dev/null
++++ b/src/servers/power/power_settings.h
+@@ -0,0 +1,25 @@
++/*
++ * Copyright 2026, Alan Shearer, sakison@gmail.com.
++ * Distributed under the terms of the MIT License.
++ * SPDX-License-Identifier: MIT
++ */
++#ifndef _POWER_SETTINGS_H
++#define _POWER_SETTINGS_H
++
++
++#include <SupportDefs.h>
++
++
++// Sent by the Power preferences after they saved the settings. The same
++// value is defined in src/preferences/power/PowerWindow.h.
++enum {
++	kMsgReloadPowerSettings = 'PwRl'
++};
++
++
++void	set_ac_status(uint8 status);
++void	set_lid_closed(bool closed);
++void	apply_power_settings();
++
++
++#endif // _POWER_SETTINGS_H
