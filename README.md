@@ -50,6 +50,7 @@ intel-extreme-extra-modes/ scaled modes on high-DPI internal panels
 usb-disk-short-data-stage/ usb-disk-raw-command/ usb-disk-read-cd/ USB DVD series
 pch-i2c-bus-recovery/    touchpad dead after an I2C read timeout (XPS 15 9560, tested)
 acpi-thermal-zone-name/  ACPI name fallback when thermal zone has no _STR
+import-haiku-arp/        import Haiku arp 6c10ad5bd4, 2cb66f4e2f, af754c7c26
 ```
 
 Reviewed against RenkuOS/Source main on 2026-11-27. These were regenerated so they apply cleanly:
