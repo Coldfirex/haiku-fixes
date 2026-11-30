@@ -1,7 +1,7 @@
-From a7635b36cdc866c988e75fdc3ad0d6b7cce1d725 Mon Sep 17 00:00:00 2001
+From 948de96fc7dbd71b20301c757cad0c464ebaa2c3 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sun, 29 Nov 2026 15:10:15 -0600
-Subject: [PATCH] usb_disk: implement B_RAW_DEVICE_COMMAND
+Subject: [PATCH 2/3] usb_disk: implement B_RAW_DEVICE_COMMAND
 
 usb_disk returns B_DEV_INVALID_IOCTL for B_RAW_DEVICE_COMMAND, which
 scsi_periph drives support. On a USB DVD drive libdvdcss then fails its
@@ -14,20 +14,23 @@ scsi_periph. CHECK CONDITION is reported in those fields and the ioctl
 returns B_OK. Bulk-only devices only; timeout is ignored.
 
 Remember the CSW status and sense data per LUN, and zero the sense buffer
-in usb_disk_request_sense(). Not built or run on hardware.
+in usb_disk_request_sense().
+
+Tested with a USB DVD writer: libdvdcss reads the copyright information and
+plays CSS DVDs.
 
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 Assisted-by: Claude Sonnet 5.5
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01WbGmTVpuizpkUXyRHM38fb
 ---
- .../drivers/disk/usb/usb_disk/usb_disk.cpp    | 162 ++++++++++++++++++
+ .../drivers/disk/usb/usb_disk/usb_disk.cpp    | 163 ++++++++++++++++++
  .../drivers/disk/usb/usb_disk/usb_disk.h      |   9 +
  .../drivers/disk/usb/usb_disk/usb_disk_scsi.h |   8 +
- 3 files changed, 179 insertions(+)
+ 3 files changed, 180 insertions(+)
 
 diff --git a/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp b/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp
-index f18b2e25..f2a96593 100644
+index f18b2e25..ea100337 100644
 --- a/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp
 +++ b/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp
 @@ -13,6 +13,7 @@
@@ -89,7 +92,7 @@ index f18b2e25..f2a96593 100644
  
  		memset(lun->vendor_name, 0, sizeof(lun->vendor_name));
  		memset(lun->product_name, 0, sizeof(lun->product_name));
-@@ -1614,6 +1631,123 @@ handle_media_change(device_lun *lun, MutexLocker& locker)
+@@ -1614,6 +1631,124 @@ handle_media_change(device_lun *lun, MutexLocker& locker)
  }
  
  
@@ -122,7 +125,8 @@ index f18b2e25..f2a96593 100644
 +
 +	const bool dataIn = (command->flags & B_RAW_DEVICE_DATA_IN) != 0;
 +	const bool dataOut = !dataIn && command->data_length != 0;
-+	const bool userData = command->data != NULL && IS_USER_ADDRESS(command->data);
++	const bool userData = command->data != NULL
++		&& IS_USER_ADDRESS(command->data);
 +	if (command->data != NULL && !userData && is_called_via_syscall())
 +		return B_BAD_ADDRESS;
 +
@@ -213,7 +217,7 @@ index f18b2e25..f2a96593 100644
  static status_t
  usb_disk_ioctl(void *cookie, uint32 op, void *buffer, size_t length)
  {
-@@ -1829,6 +1963,34 @@ usb_disk_ioctl(void *cookie, uint32 op, void *buffer, size_t length)
+@@ -1829,6 +1964,34 @@ usb_disk_ioctl(void *cookie, uint32 op, void *buffer, size_t length)
  			return user_memcpy(buffer, &iconData, sizeof(device_icon));
  		}
  

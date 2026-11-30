@@ -1,7 +1,7 @@
-From 5776633e4aed5c652e3e857ee04c863c3a30fffc Mon Sep 17 00:00:00 2001
+From b3d673bd4285044fddb47c051a276c5ceca72349 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sun, 29 Nov 2026 17:00:05 -0600
-Subject: [PATCH] usb_disk: implement B_SCSI_READ_CD
+Subject: [PATCH 3/3] usb_disk: implement B_SCSI_READ_CD
 
 The cdda file system reads audio frames with B_SCSI_READ_CD. usb_disk
 does not handle it, so reading a track from an audio CD in a USB drive
@@ -12,20 +12,22 @@ CD-DA user data, with the same start/length conversion as scsi_cd. The
 data goes through a kernel bounce buffer (256 KiB max); a short transfer
 is reported as B_IO_ERROR.
 
+Tested with audio CDs in a USB DVD writer: tracks play and copy.
+
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 Assisted-by: Claude Sonnet 5.5
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01WbGmTVpuizpkUXyRHM38fb
 ---
- .../drivers/disk/usb/usb_disk/usb_disk.cpp    | 81 +++++++++++++++++++
+ .../drivers/disk/usb/usb_disk/usb_disk.cpp    | 85 +++++++++++++++++++
  .../drivers/disk/usb/usb_disk/usb_disk_scsi.h |  1 +
- 2 files changed, 82 insertions(+)
+ 2 files changed, 86 insertions(+)
 
 diff --git a/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp b/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp
-index f965a886..b719585a 100644
+index ea100337..fc3b57ec 100644
 --- a/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp
 +++ b/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp
-@@ -1753,6 +1753,66 @@ usb_disk_raw_command(device_lun *lun, raw_device_command *command)
+@@ -1749,6 +1749,70 @@ usb_disk_raw_command(device_lun *lun, raw_device_command *command)
  }
  
  
@@ -48,6 +50,10 @@ index f965a886..b719585a 100644
 +	if (msf < 2 * 75 || length == 0)
 +		return B_BAD_VALUE;
 +	uint32 lba = msf - 2 * 75;
++
++	// The buffer must hold exactly the frames asked for (2352 bytes each).
++	if ((uint64)length * 2352 != (uint64)readCD->buffer_length)
++		return B_BAD_VALUE;
 +
 +	const bool userBuffer = IS_USER_ADDRESS(readCD->buffer);
 +	if (!userBuffer && is_called_via_syscall())
@@ -92,7 +98,7 @@ index f965a886..b719585a 100644
  static status_t
  usb_disk_ioctl(void *cookie, uint32 op, void *buffer, size_t length)
  {
-@@ -1996,6 +2056,27 @@ usb_disk_ioctl(void *cookie, uint32 op, void *buffer, size_t length)
+@@ -1992,6 +2056,27 @@ usb_disk_ioctl(void *cookie, uint32 op, void *buffer, size_t length)
  			return result;
  		}
  
