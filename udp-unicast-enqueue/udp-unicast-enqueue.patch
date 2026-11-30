@@ -1,11 +1,12 @@
-From 38e913dbeb6c4b9744f5acd273d5e84a4f6dbca3 Mon Sep 17 00:00:00 2001
+From 4f1614fb71f7be3937ae41b44d249cdd9900cda4 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Mon, 30 Nov 2026 05:30:11 -0600
-Subject: udp: queue the incoming buffer itself for unicast delivery
+Subject: [PATCH] udp: queue the incoming buffer itself for unicast delivery
 
 A unicast datagram is delivered to exactly one endpoint, but StoreData()
 always EnqueueClone()s it and ReceiveData() then frees the original.
-That is a full net_buffer copy for every unicast and localhost datagram.
+That is a new net_buffer (sharing the data) for every unicast and
+localhost datagram.
 
 Enqueue the buffer itself in _DemuxUnicast(), and free it there if the
 socket queue is full. Broadcast delivery still clones it for each
@@ -23,7 +24,7 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  1 file changed, 12 insertions(+), 2 deletions(-)
 
 diff --git a/src/add-ons/kernel/network/protocols/udp/udp.cpp b/src/add-ons/kernel/network/protocols/udp/udp.cpp
-index 8a0e381..3c24cb6 100644
+index 8a0e381d..3c24cb66 100644
 --- a/src/add-ons/kernel/network/protocols/udp/udp.cpp
 +++ b/src/add-ons/kernel/network/protocols/udp/udp.cpp
 @@ -632,7 +632,11 @@ UdpDomainSupport::_DemuxUnicast(net_buffer* buffer)
@@ -61,3 +62,6 @@ index 8a0e381..3c24cb6 100644
  	return B_OK;
  }
  
+-- 
+2.56.1.windows.1
+

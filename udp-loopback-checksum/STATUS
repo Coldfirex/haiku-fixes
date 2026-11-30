@@ -29,3 +29,9 @@ reader starves. Stock has the same weakness, just under the threshold.
 Not a bug in the patch, but #18730 is about localhost iperf3 -u numbers, and
 an unlimited run (-b 0) is exactly this case. Decide before submitting:
 document it, or look at the receive-side drop path first.
+
+2026-11-30: paired with udp-unicast-enqueue, which removes the receive-side
+cost; together the 60 KB flood recovers to ~1700 MB/s (stock ~1958, this
+patch alone ~200) and paced CPU use drops 71% -> 45%. Submit as the second
+commit of branch Coldfirex/Source udp-loopback-18730; PR.md is in
+udp-unicast-enqueue/.

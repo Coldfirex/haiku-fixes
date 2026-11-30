@@ -1,7 +1,7 @@
-From d4e851158eb22ba058599645ab6a918300ad0c77 Mon Sep 17 00:00:00 2001
+From 9273837ae13091ef269ff5e8e88fe15f66400f8c Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Mon, 30 Nov 2026 05:28:17 -0600
-Subject: udp: skip the software checksum on loopback routes
+Subject: [PATCH] udp: skip the software checksum on loopback routes
 
 SendRoutedData() always walks the whole datagram to compute the UDP
 checksum and then sets NET_BUFFER_L4_CHECKSUM_VALID. On a loopback route
@@ -23,10 +23,10 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  1 file changed, 15 insertions(+), 5 deletions(-)
 
 diff --git a/src/add-ons/kernel/network/protocols/udp/udp.cpp b/src/add-ons/kernel/network/protocols/udp/udp.cpp
-index 8a0e381..3065a0c 100644
+index 3c24cb66..874d816d 100644
 --- a/src/add-ons/kernel/network/protocols/udp/udp.cpp
 +++ b/src/add-ons/kernel/network/protocols/udp/udp.cpp
-@@ -1083,12 +1083,22 @@ UdpEndpoint::SendRoutedData(net_buffer *buffer, net_route *route)
+@@ -1093,12 +1093,22 @@ UdpEndpoint::SendRoutedData(net_buffer *buffer, net_route *route)
  
  	header.Sync();
  
@@ -54,3 +54,6 @@ index 8a0e381..3065a0c 100644
  	buffer->buffer_flags |= NET_BUFFER_L4_CHECKSUM_VALID;
  
  	return next->module->send_routed_data(next, route, buffer);
+-- 
+2.56.1.windows.1
+
