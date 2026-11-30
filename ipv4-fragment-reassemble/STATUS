@@ -4,3 +4,21 @@ local
 only gets its timeout with its first fragment, so an early return left it
 in the hash). On merge failure the caller's buffer is also taken off the
 list, fixing a double free that was already there.
+
+Reviewed and tested 2026-11-30 on the Proxmox VM; not fixed in RenkuOS main
+or Haiku master. Applies to main. The merge-failure fix is right in all three
+cases (into the caller's buffer, after it, before it; stock leaks in all and
+double-frees in the last). Note: ipv4_receive_data() never checks
+total_length >= header length, so in stock a fragment with total_length 10
+gets an end of ~65534 in 16 bits; but it also trims the buffer to 10 bytes
+first, and the result is dropped later. Over loopback (crafted with
+IP_HDRINCL; the Wi-Fi/bridge path drops the invalid packet) both stock and
+patched delivered nothing and did not crash: hardening, no visible stock bug.
+Tests, patched: fragmented pings 3000/20000/60000 and the largest legal
+65507 both ways (no off-by-one at IP_MAXPACKET); fragments arriving in
+reverse order reassembled correctly. Debug build (no early merge in
+AddFragment, first 3 Reassemble merges forced to fail): cases "into" and
+"before" hit, packets dropped cleanly, no KDL, everything after worked;
+case "after" not hit (a completing offset-0 fragment is appended at the
+tail). Ready for RenkuOS; suggest saying in the message that the receive
+path drops such packets later anyway.
