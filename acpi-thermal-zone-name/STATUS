@@ -1,0 +1,20 @@
+local
+
+Not on Gerrit yet.
+
+acpi_thermal B_GET_DEVICE_NAME only tried _STR, which most firmware
+leaves out of thermal zones. Every ActivityMonitor start logged
+"acpi_thermal: could not get zone name: General system error".
+Laptop zone is \_TZ_.THM_ with only _CRT and _TMP.
+
+Fix returns the ACPI name ("THM") when _STR is missing, without a log
+line. Also fixes the _STR path dropping the last character, and a
+NULL/unknown-type _STR return.
+
+Tested on the laptop (RenkuOS hrev60072+1418) with thermal_name:
+  packaged: name -> error General system error, logged
+  overlay:  name -> "THM" (256 and 4 byte buffers), nothing logged,
+            temperatures unchanged (107.0 / 25.0 C)
+_STR path not exercised: no firmware here provides it.
+Base: RenkuOS/Source main 998d8d30f1.
+Branch: Coldfirex/Source acpi-thermal-zone-name (not a PR yet).
