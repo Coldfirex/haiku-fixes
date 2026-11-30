@@ -1,7 +1,7 @@
-From e55a190efa10e397dec85fd5fcb21d9bdee02033 Mon Sep 17 00:00:00 2001
+From 449a69f17ba7defae75e0e988a85fe0ddfe491e3 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Mon, 30 Nov 2026 05:30:45 -0600
-Subject: arp: lift a temporary reject once the address is learned
+Subject: [PATCH] arp: lift a temporary reject once the address is learned
 
 When resolving an address fails, its entry is marked ARP_FLAG_REJECT for
 ARP_REJECT_TIMEOUT. arp_update_entry() never cleared that flag on an
@@ -14,7 +14,10 @@ REJECT flags. When the entry becomes permanent, cancel its timer as is
 already done for a local entry, so a pending reject or stale timeout
 does not delete it.
 
-This covers the "packet from the host" part of #18816.
+This covers the "packet from the host" part of #18816. It probably
+also explains the other part, rejects that never expire: a packet from
+the host during the 20 second reject replaced the removal timer with the
+30 minute stale timer and kept REJECT set.
 
 https://dev.haiku-os.org/ticket/18816
 
@@ -54,3 +57,6 @@ index 8a54c60..b68391c 100644
  		}
  
  		entry->hardware_address = *hardwareAddress;
+-- 
+2.56.1.windows.1
+

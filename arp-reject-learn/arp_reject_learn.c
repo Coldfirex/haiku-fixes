@@ -26,8 +26,13 @@
 #include <string.h>
 
 #ifdef __HAIKU__
-#	include <generic_syscall_defs.h>
-#	include <syscalls.h>
+#	include <SupportDefs.h>
+
+	// From the private headers generic_syscall_defs.h and syscalls.h, so
+	// that this builds on a plain install. The function is in libroot.
+#	define B_SYSCALL_INFO	0x80000000
+	extern status_t _kern_generic_syscall(const char* subsystem,
+		uint32 function, void* buffer, size_t bufferSize);
 #else
 #	include <stdint.h>
 	typedef int32_t status_t;
