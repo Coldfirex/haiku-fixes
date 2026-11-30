@@ -49,6 +49,7 @@ touchpad-multifinger-liftoff/ no pointer jump after a multi-finger gesture
 intel-extreme-extra-modes/ scaled modes on high-DPI internal panels
 usb-disk-short-data-stage/ usb-disk-raw-command/ usb-disk-read-cd/ USB DVD series
 pch-i2c-bus-recovery/    touchpad dead after an I2C read timeout (XPS 15 9560)
+acpi-thermal-zone-name/  ACPI name fallback when thermal zone has no _STR
 ```
 
 Reviewed against RenkuOS/Source main on 2026-11-27. These were regenerated so they apply cleanly:
