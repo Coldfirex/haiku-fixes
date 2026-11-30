@@ -26,13 +26,13 @@ power-preferences/       battery power saving checkboxes
 power-daemon-scheduler/  apply scheduler mode from the AC adapter (on brightness-keys)
 power-daemon-brightness-keys/ brightness keys via acpi_video in power_daemon
 acpi-video-brightness/   acpi_video driver: _BCL 0x86/0x87 notifications
-tcp-spawn-abort/         listen-queue child leak when _Spawn fails
+tcp-spawn-abort/         listen-queue child leak when _Spawn fails (RenkuOS #783)
 abandoned/touchpad-drag-wide-contact/ width check was not the cause
 udp-unicast-enqueue/     #18730 enqueue incoming unicast buffer (no clone)
 udp-loopback-checksum/   #18730 skip TX checksum if route is IFF_LOOPBACK
 arp-protocol-teardown/   handler leak on init fail; UAF on uninit
 ipv4-multicast-refs/     group holds its own interface ref; drop the leaks
-ipv4-fragment-reassemble/ 32-bit fragment end; no leak/double free on merge fail
+ipv4-fragment-reassemble/ 32-bit fragment end; no leak/double free on merge fail (RenkuOS #784)
 network-prefs-gateway-fallback/ #1 keep saved gateway in the IPv4 field
 net-server-reapply-gateway/     #1 restore static default route on IFF_UP
 syslog-remote-forward/   optional RFC 3164 UDP client in syslog_daemon
