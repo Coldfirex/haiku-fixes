@@ -1,19 +1,26 @@
-From 48eeb7c187bd4db17646495c94603e434fe167a1 Mon Sep 17 00:00:00 2001
+From a87b3b4a42d5564bdb58cfbe6473b035455f636b Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Mon, 30 Nov 2026 05:31:16 -0600
-Subject: ipv4: check fragment ranges in 32 bits; keep buffers on merge failure
+Subject: [PATCH] ipv4: check fragment ranges in 32 bits; keep buffers on merge
+ failure
 
 reassemble_fragments() computed the end of a fragment in 16 bits:
 
 	end = start + TotalLength() - HeaderLength()
 
-With an offset near 65528 that wraps, so a bogus fragment either fails
-the start >= end check or corrupts fBytesLeft and IsComplete(). Compute
+With an offset near 65528, or a total length shorter than the header,
+that wraps, so a bogus fragment either fails the start >= end check or
+corrupts fBytesLeft and IsComplete(). Compute
 start and end in 32 bits and reject a fragment that ends past
 IP_MAXPACKET, or whose total length is shorter than its header. Do that
 before the packet is looked up: a new packet only gets its timeout with
-its first fragment, and returning between the two left it in the hash
-forever.
+its first fragment, and returning between the two would leave it in the
+hash forever.
+
+ipv4_receive_data() does not check that the total length covers the
+header, but it trims the buffer to that length first, so such a packet
+is dropped further on anyway. The check keeps the reassembly state
+consistent and rejects the fragment up front.
 
 FragmentPacket::Reassemble() takes each buffer off the list before
 merging it. merge() frees neither buffer on failure, but the error was
@@ -30,7 +37,7 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  1 file changed, 33 insertions(+), 9 deletions(-)
 
 diff --git a/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp b/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp
-index 4125380..b57f2bd 100644
+index 41253809..b57f2bd1 100644
 --- a/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp
 +++ b/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp
 @@ -418,11 +418,25 @@ FragmentPacket::Reassemble(net_buffer* to)
@@ -105,3 +112,6 @@ index 4125380..b57f2bd 100644
  	if (status != B_OK)
  		return status;
  
+-- 
+2.56.1.windows.1
+
