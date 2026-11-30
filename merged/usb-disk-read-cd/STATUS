@@ -14,3 +14,10 @@ submitter: Coldfirex
 hrev:
 haiku-commit:
 note: Built and run on RenkuOS c789852c with the other three usb_disk patches (re-tested after adding the buffer length check). Audio CD mounts, tracks play in VLC and copy with cp, no unhandled ioctl 10208. Drive (GP65NB60) reports 3/11/00 Unrecovered read error on about 1 in 1000 frames, at different frames each run, on 2 discs, at chunk 6 and 27, at 4x, 1x and full speed, single cable direct to laptop. Not driver related (raw READ CD via cdread_test fails the same). Likely drive CD-laser or media marginal; unconfirmed. Retried reads can return slightly different data, so rips are not bit-exact.
+note-correction: 2026-11-30. The "about 1 in 1000 audio frames fails with
+  3/11/00" errors were NOT the drive or discs. Bisected on the laptop
+  (Speak Now Disc 1, track 1, copied twice): #759 alone 161-163 s, 26-28
+  errors, copies differ (2 runs); + #773 151 s, 28 errors; + 80a036df10
+  (dcbeckman, #774: poll with TEST UNIT READY instead of START STOP UNIT)
+  30 s, 0 errors, identical. Posted on RenkuOS PR 774 and as a correction
+  on PR 759.
