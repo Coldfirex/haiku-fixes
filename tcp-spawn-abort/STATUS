@@ -1,0 +1,17 @@
+local
+
+Reviewed and tested 2026-11-30 on the Proxmox VM; not fixed in RenkuOS main
+(ed9da2c3) or Haiku master (_Spawn still has the TODO). Applies to main.
+Review: lock order matches spawn_pending_socket(); ~TCPEndpoint() unbinds a
+child that BindChild() had bound; Unbind() of an unbound child is a no-op;
+put_endpoint_manager() is a no-op; a new endpoint starts CLOSED with no
+manager. Optional hardening: hold a socket reference across _Spawn() and the
+State() check (no path found that frees the child in between).
+Debug build failing the first 6 spawns for port 9999 (alternately at
+BindChild and, after a bind, at _PrepareSendPath), listener backlog 2,
+12 connects to 127.0.0.1:9999:
+  stock:   4 forced failures fill the queue (limit 3); all 12 connects time
+           out, also after the failures stop
+  patched: all 6 forced failures, then attempts 3-12 connect; a second run
+           12/12; no "bound endpoint not in hash"
+Final build: 12/12 locally, laptop -> VM TCP fine. Ready for RenkuOS.
