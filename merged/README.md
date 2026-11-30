@@ -40,5 +40,9 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | usb-disk-read-cd | [759](https://github.com/RenkuOS/Source/pull/759) | `7d8dfd00` | usb_disk: implement B_SCSI_READ_CD |
 | usb-disk-series | [759](https://github.com/RenkuOS/Source/pull/759) | `7d8dfd00` | PR description for the three above |
 | import-haiku-arp | [771](https://github.com/RenkuOS/Source/pull/771) | `ed9da2c3` | arp: import Haiku 6c10ad5bd4, 2cb66f4e2f, af754c7c26 (+ ledger) |
+| arp-queued-send | [765](https://github.com/RenkuOS/Source/pull/765) | `ffd75ce8` | arp: free queued packets the device did not take |
+| arp-reply-header | [766](https://github.com/RenkuOS/Source/pull/766) | `01ba9e2f` | arp: write the reply header back into the buffer |
+| syslog-message-truncation | [767](https://github.com/RenkuOS/Source/pull/767) | `e3851dac` | libroot: fix syslog truncation stack overflow |
+| arp-reject-learn | [769](https://github.com/RenkuOS/Source/pull/769) | `0a874d8c` | arp: lift a temporary reject once the address is learned |
 
 Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (not submitted).
