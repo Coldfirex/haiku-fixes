@@ -1,0 +1,34 @@
+diff --git a/src/add-ons/kernel/drivers/network/ether/virtio/virtio_net.cpp b/src/add-ons/kernel/drivers/network/ether/virtio/virtio_net.cpp
+index 553e1cdb..7e2a3f2a 100644
+--- a/src/add-ons/kernel/drivers/network/ether/virtio/virtio_net.cpp
++++ b/src/add-ons/kernel/drivers/network/ether/virtio/virtio_net.cpp
+@@ -241,9 +241,12 @@ virtio_net_ctrl_exec_cmd(virtio_net_driver_info* info, int cmd, bool value)
+ 	// A command that timed out earlier is still owned by the host and
+ 	// still points at ctrlCmd. Reclaim it before reusing the buffer.
+ 	if (info->ctrlPending) {
+-		if (!info->virtio->queue_dequeue(info->ctrlQueue, NULL, NULL))
++		if (!info->virtio->queue_dequeue(info->ctrlQueue, NULL, NULL)) {
++			dprintf("virtio_net: DEBUG ctrl still pending, B_BUSY\n");
+ 			return B_BUSY;
++		}
+ 		info->ctrlPending = false;
++		dprintf("virtio_net: DEBUG reclaimed timed-out ctrl command\n");
+ 	}
+ 
+ 	if (!info->virtio->queue_is_empty(info->ctrlQueue))
+@@ -271,6 +274,15 @@ virtio_net_ctrl_exec_cmd(virtio_net_driver_info* info, int cmd, bool value)
+ 	if (status != B_OK)
+ 		return status;
+ 
++	// DEBUG ONLY: fake a timeout on the first control command after boot.
++	static int32 sForceTimeout = 1;
++	if (sForceTimeout > 0) {
++		sForceTimeout--;
++		info->ctrlPending = true;
++		dprintf("virtio_net: DEBUG forced ctrl timeout (cmd %d)\n", cmd);
++		return B_TIMED_OUT;
++	}
++
+ 	// Give up if the host never completes the control command. The
+ 	// request stays queued; the next call dequeues it first.
+ 	bigtime_t deadline = system_time() + 100000;	// 100 ms
