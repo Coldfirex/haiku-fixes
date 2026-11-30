@@ -1,4 +1,4 @@
-From d322368aeafc0c65b402bd80e30ddefd7b3707bd Mon Sep 17 00:00:00 2001
+From 849b43a3e5fe9d127bc383305febdb523c7b0fdc Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sat, 28 Nov 2026 16:34:12 +0000
 Subject: [PATCH] virtio_net: timeout control queue commands
@@ -15,13 +15,14 @@ call dequeues it before reusing the buffer, or returns B_BUSY if the
 host still has not completed it. A mutex serializes callers now that
 the buffer is shared.
 
+Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
  .../network/ether/virtio/virtio_net.cpp       | 66 +++++++++++++------
  1 file changed, 46 insertions(+), 20 deletions(-)
 
 diff --git a/src/add-ons/kernel/drivers/network/ether/virtio/virtio_net.cpp b/src/add-ons/kernel/drivers/network/ether/virtio/virtio_net.cpp
-index a647faf0..553e1cdb 100644
+index bab8f25a..f3f49b4d 100644
 --- a/src/add-ons/kernel/drivers/network/ether/virtio/virtio_net.cpp
 +++ b/src/add-ons/kernel/drivers/network/ether/virtio/virtio_net.cpp
 @@ -58,6 +58,15 @@ struct BufInfo : DoublyLinkedListLinkImpl<BufInfo> {
@@ -142,5 +143,5 @@ index a647faf0..553e1cdb 100644
  	while (true) {
  		BufInfo* buf = info->txFreeList.RemoveHead();
 -- 
-2.43.0
+2.56.1.windows.1
 
