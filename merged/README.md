@@ -44,5 +44,6 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | arp-reply-header | [766](https://github.com/RenkuOS/Source/pull/766) | `01ba9e2f` | arp: write the reply header back into the buffer |
 | syslog-message-truncation | [767](https://github.com/RenkuOS/Source/pull/767) | `e3851dac` | libroot: fix syslog truncation stack overflow |
 | arp-reject-learn | [769](https://github.com/RenkuOS/Source/pull/769) | `0a874d8c` | arp: lift a temporary reject once the address is learned |
+| webpositive-clear-downloads-on-exit | [768](https://github.com/RenkuOS/Source/pull/768) | `330ddfa0` | WebPositive: add an option to remove finished downloads on exit |
 
 Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (not submitted).

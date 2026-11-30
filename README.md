@@ -37,7 +37,6 @@ network-prefs-gateway-fallback/ #1 keep saved gateway in the IPv4 field
 net-server-reapply-gateway/     #1 restore static default route on IFF_UP
 syslog-remote-forward/   optional RFC 3164 UDP client in syslog_daemon
 wireless-autojoin-poll/  poll for scan results when WLAN_SCANNED is missing
-webpositive-clear-downloads-on-exit/ option to remove finished downloads on exit (RenkuOS #768)
 virtio-net-ctrl-timeout/      100 ms deadline on control queue commands
 i2c-hid-extended-irq/    plain IRQ as input-ready line (RenkuOS #702)
 xhci-physical-fragment/  physical bulk TDs past 384 KiB (DVD Babble)
