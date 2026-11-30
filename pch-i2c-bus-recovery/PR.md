@@ -13,7 +13,7 @@ stays dead until reboot (seen on a Dell XPS 15 9560).
 
 Add recover_bus(), which aborts the transfer through IC_ENABLE.ABORT and
 disables the controller to flush both FIFOs, as Linux does in
-__i2c_dw_disable(). Call it after a read or STOP_DET timeout, and when a
+`__i2c_dw_disable()`. Call it after a read or STOP_DET timeout, and when a
 new transfer finds the bus still active. Also log the raw interrupt
 status when a read times out, to show why the device went quiet.
 
