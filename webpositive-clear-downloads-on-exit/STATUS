@@ -1,1 +1,18 @@
 local
+
+Tested 2026-11-30 on the Proxmox VM (hrev60072+1366). Patch applies to
+RenkuOS/Source main b70572c; the touched files are identical there.
+Built against the system libraries. Each run seeded the Downloads list
+with one finished entry (value 100, file present) and one unfinished
+entry (value 42), launched WebPositive, then quit it with hey:
+  packaged:                 both entries kept
+  patched, option unset:    both kept (default unchanged)
+  patched, option off:      both kept
+  patched, option on:       finished removed, unfinished kept
+  patched, ticked in the Settings window + Apply (via hey):
+                            saved as true, finished removed, unfinished kept
+Removal runs after every point where quitting can still be cancelled
+(downloads-in-progress alert, window QuitRequested()), and the list is
+saved straight away. The unset run writes the key as false, like the
+other settings (the window's constructor applies all of them).
+Not tested: a download actually in progress at quit.
