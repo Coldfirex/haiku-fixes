@@ -1,0 +1,25 @@
+--- a/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp
++++ b/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp
+@@ -719,6 +719,13 @@
+ 			// the entry has aged so much that we're going to remove it
+ 			TRACE(("  remove ARP entry %p!\n", entry));
+ 
++			// DEBUG ONLY: hold a removal of the test host before taking the
++			// lock, so an update can run in the window.
++			if (entry->protocol_address == htonl(0xc0a8fa82)) {
++				dprintf("arp: DEBUG removal of test host waiting 4 s before the lock\n");
++				snooze(4000000);
++			}
++
+ 			MutexLocker locker(sCacheLock);
+ 			if ((entry->flags & ARP_FLAG_REMOVED) != 0) {
+ 				// The entry has already been removed, and is about to be
+@@ -735,6 +742,8 @@
+ 			if ((entry->timer_state != ARP_STATE_REMOVE_FAILED
+ 					&& entry->timer_state != ARP_STATE_STALE)
+ 				|| entry->timer.due > 0) {
++				dprintf("arp: DEBUG removal skipped, the entry was updated (state %d, due %lld)\n",
++					(int)entry->timer_state, (long long)entry->timer.due);
+ 				break;
+ 			}
+ 
