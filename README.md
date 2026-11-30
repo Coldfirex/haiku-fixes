@@ -47,8 +47,8 @@ i2c-hid-extended-irq/    plain IRQ as input-ready line (RenkuOS #702)
 xhci-physical-fragment/  physical bulk TDs past 384 KiB (DVD Babble)
 touchpad-multifinger-liftoff/ no pointer jump after a multi-finger gesture
 intel-extreme-extra-modes/ scaled modes on high-DPI internal panels
-pch-i2c-bus-recovery/    touchpad dead after an I2C read timeout (XPS 15 9560, tested)
-acpi-thermal-zone-name/  ACPI name fallback when thermal zone has no _STR
+pch-i2c-bus-recovery/    touchpad dead after an I2C read timeout (XPS 15 9560, tested) (RenkuOS #779)
+acpi-thermal-zone-name/  ACPI name fallback when thermal zone has no _STR (RenkuOS #780)
 import-haiku-arp/        import Haiku arp 6c10ad5bd4, 2cb66f4e2f, af754c7c26 (RenkuOS #771)
 arp-announcement-send-fail/ free the announcement buffer on send failure (after import-haiku-arp) (RenkuOS #772, draft until #771)
 arp-timer-remove-recheck/ removal timer deletes an entry updated while it waited (from #769 review)
