@@ -31,7 +31,7 @@ abandoned/touchpad-drag-wide-contact/ width check was not the cause
 udp-unicast-enqueue/     #18730 enqueue incoming unicast buffer (no clone)
 udp-loopback-checksum/   #18730 skip TX checksum if route is IFF_LOOPBACK
 arp-queued-send/         free queued packets when MarkValid's send fails (RenkuOS #765)
-arp-reject-learn/        #18816 reject never cleared on learn (not 11789)
+arp-reject-learn/        #18816 reject never cleared on learn (not 11789) (RenkuOS #769)
 arp-reply-header/        ARP reply lost when the header was not contiguous (RenkuOS #766)
 arp-protocol-teardown/   handler leak on init fail; UAF on uninit
 ipv4-multicast-refs/     group holds its own interface ref; drop the leaks
