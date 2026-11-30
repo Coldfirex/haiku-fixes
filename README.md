@@ -41,7 +41,7 @@ net-server-reapply-gateway/     #1 restore static default route on IFF_UP
 syslog-remote-forward/   optional RFC 3164 UDP client in syslog_daemon
 syslog-message-truncation/ stack overflow on long syslog messages (RenkuOS #767)
 wireless-autojoin-poll/  poll for scan results when WLAN_SCANNED is missing
-webpositive-clear-downloads-on-exit/ option to remove finished downloads on exit
+webpositive-clear-downloads-on-exit/ option to remove finished downloads on exit (RenkuOS #768)
 virtio-net-ctrl-timeout/      100 ms deadline on control queue commands
 i2c-hid-extended-irq/    plain IRQ as input-ready line (RenkuOS #702)
 xhci-physical-fragment/  physical bulk TDs past 384 KiB (DVD Babble)
