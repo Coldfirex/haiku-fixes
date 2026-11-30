@@ -1,0 +1,39 @@
+From 764964e4d6e5fade5930911a5a47540a857a7768 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 30 Nov 2026 11:28:54 -0600
+Subject: [PATCH] arp: free the announcement buffer when sending it fails
+
+arp_set_local_entry() sends a gratuitous ARP announcement when an
+address is set (imported from Haiku, 2cb66f4e2f). send_data() only
+takes ownership of the buffer on success, but the result was ignored,
+so the buffer leaked whenever the announcement could not be sent. Free
+it on failure, like arp_timer() does for the request buffer.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp | 8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp b/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp
+index d66bb6ab..0d528241 100644
+--- a/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp
++++ b/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp
+@@ -503,8 +503,12 @@ arp_set_local_entry(arp_protocol* protocol, const sockaddr* local)
+ 		// Gratuitous ARP Announcement
+ 		net_buffer* buffer = arp_prepare_request(protocol->interface->device,
+ 			inetAddress, inetAddress);
+-		if (buffer != NULL)
+-			protocol->next->module->send_data(protocol->next, buffer);
++		if (buffer != NULL) {
++			status_t status = protocol->next->module->send_data(protocol->next,
++				buffer);
++			if (status < B_OK)
++				gBufferModule->free(buffer);
++		}
+ 	}
+ 
+ 	arp_entry* entry;
+-- 
+2.56.1.windows.1
+
