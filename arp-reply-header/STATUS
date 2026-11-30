@@ -3,3 +3,12 @@ local
 Split out of arp-reject-learn 2026-11-30. handle_arp_request() changed a
 copy of the header when it was not contiguous, so the reply went out as
 the original request. Uses NetBufferHeaderReader::Sync().
+
+Tested 2026-11-30 on the Proxmox VM (virtio_net, hrev60072+1366), against
+RenkuOS/Source main 998d8d3. A debug build split ARP requests from the
+laptop after 14 bytes, so the header reader had to use its copy
+(direct_access: General system error):
+  stock:   request sent back unchanged; laptop entry for the VM "reject",
+           ping 0/3
+  patched: real reply; laptop resolves the VM, ping 3/3
+Patch alone, no debug: laptop resolves the VM, ping 3/3.
