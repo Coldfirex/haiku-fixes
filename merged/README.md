@@ -30,4 +30,10 @@ Nothing from this series is still open on Gerrit.
 | mail-utils-typos | [12067](https://review.haiku-os.org/c/haiku/+/12067) | `f0b22698` | mail_utils: fix spelling in error messages |
 | icon-o-matic-typos | [12068](https://review.haiku-os.org/c/haiku/+/12068) | `e7e87385` | icon-o-matic: fix spelling in exception message |
 
-Move a folder here only after Gerrit status is **merged** (not submitted).
+Merged in RenkuOS/Source (not Haiku Gerrit):
+
+| Folder | RenkuOS PR | Merge | Subject |
+|---|---|---|---|
+| virtio-net-addmulti-user-memcpy | [717](https://github.com/RenkuOS/Source/pull/717) | `affd57c7` | virtio_net: use user_memcpy for multicast add/remove |
+
+Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (not submitted).

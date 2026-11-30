@@ -41,7 +41,6 @@ wireless-autojoin-retry/ #18238 retry auto-join if the first scan misses
 wireless-autojoin-poll/  poll for scan results when WLAN_SCANNED is missing
 webpositive-clear-downloads-on-exit/ option to remove finished downloads on exit
 wifi-ssid-group/         show each SSID once (strongest signal) in the menus
-virtio-net-addmulti-user-memcpy/ ETHER_ADDMULTI/REMMULTI user buffer copy
 virtio-net-ctrl-timeout/      100 ms deadline on control queue commands
 mouse-usb-device-not-ready/ keep mouse watcher alive on B_DEVICE_NOT_READY
 i2c-hid-extended-irq/    use EXTENDED_IRQ as input-ready line (RenkuOS #702)
@@ -50,7 +49,7 @@ i2c-hid-extended-irq/    use EXTENDED_IRQ as input-ready line (RenkuOS #702)
 Reviewed against RenkuOS/Source main on 2026-11-27. These were regenerated so they apply cleanly:
 
 - tcp-spawn-abort
-- virtio-net-addmulti-user-memcpy
+- virtio-net-addmulti-user-memcpy (since merged, RenkuOS PR 717)
 virtio-net-ctrl-timeout/      100 ms deadline on control queue commands
 - arp-queued-send
 - syslog-message-truncation
