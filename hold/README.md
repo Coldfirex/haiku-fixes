@@ -14,6 +14,7 @@ Not merged. Do not `gerrit.sh` these. `work.sh` should ignore this tree.
 | virtio-net-interrupt-uninit | queue_setup_interrupt always returns B_OK |
 | virtio-rx-freelist | RX re-queue after dequeue is not B_BUSY |
 | net-server-interface-network | interfaces network block; users write wireless_networks |
+| processcontroller-scheduler-settings | only with the power_daemon scheduler policy; alone it loses the saved mode |
 
 Device-manager is supposed to have a parent when these run. No QEMU
 repro. Move back to the repo root only after a real fail is shown.
