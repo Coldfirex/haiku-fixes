@@ -1,0 +1,26 @@
+local
+
+Import of three Haiku ARP commits into RenkuOS, per UPSTREAM.md
+(git cherry-pick -x, original authors kept, Signed-off-by added, ledger
+rows in a separate docs commit):
+  6c10ad5bd4  arp: free request_buffer when the cache entry is destroyed
+              (our Gerrit 11789)
+  2cb66f4e2f  arp: send ARP gratuitious announcement ... (#20358, Houdoin)
+  af754c7c26  arp: Unify request buffer preparation. (Cavalier, follow-up)
+Branch: Coldfirex/Source import-haiku-arp (d9c014c), on RenkuOS main b70572c.
+All three picked without conflicts. Resulting arp.cpp equals Haiku master
+except RenkuOS's own changes (local-address override, ioctl checks).
+
+Tested 2026-11-30 on the Proxmox VM (virtio_net), laptop as peer:
+  builds with -Werror
+  boot capture on the laptop (tcpdump): packaged sends no announcement;
+    imported sends "who-has .133 tell .133" once at boot
+  5 failed lookups: rejects removed on time; 30 rounds of arp -d while
+    resolving: no crash, nothing logged
+  normal ARP resolve both directions 3/3
+  #765, #766 and arp-reject-learn apply cleanly before or after it
+
+Upstream bug carried in by the import, not fixed here (imports go in
+verbatim): arp_set_local_entry() ignores send_data()'s result for the
+announcement, so a failed send leaks the buffer (same pattern as #765).
+Candidate for a separate RenkuOS commit and a Haiku Gerrit change.
