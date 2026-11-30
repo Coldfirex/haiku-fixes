@@ -30,15 +30,16 @@ tcp-spawn-abort/         listen-queue child leak when _Spawn fails
 abandoned/touchpad-drag-wide-contact/ width check was not the cause
 udp-unicast-enqueue/     #18730 enqueue incoming unicast buffer (no clone)
 udp-loopback-checksum/   #18730 skip TX checksum if route is IFF_LOOPBACK
-arp-queued-send/         free queued packets when MarkValid's send fails
+arp-queued-send/         free queued packets when MarkValid's send fails (RenkuOS #765)
 arp-reject-learn/        #18816 reject never cleared on learn (not 11789)
-arp-reply-header/        ARP reply lost when the header was not contiguous
+arp-reply-header/        ARP reply lost when the header was not contiguous (RenkuOS #766)
 arp-protocol-teardown/   handler leak on init fail; UAF on uninit
 ipv4-multicast-refs/     group holds its own interface ref; drop the leaks
 ipv4-fragment-reassemble/ 32-bit fragment end; no leak/double free on merge fail
 network-prefs-gateway-fallback/ #1 keep saved gateway in the IPv4 field
 net-server-reapply-gateway/     #1 restore static default route on IFF_UP
 syslog-remote-forward/   optional RFC 3164 UDP client in syslog_daemon
+syslog-message-truncation/ stack overflow on long syslog messages (RenkuOS #767)
 wireless-autojoin-poll/  poll for scan results when WLAN_SCANNED is missing
 webpositive-clear-downloads-on-exit/ option to remove finished downloads on exit
 virtio-net-ctrl-timeout/      100 ms deadline on control queue commands
