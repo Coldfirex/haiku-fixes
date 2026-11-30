@@ -50,7 +50,7 @@ intel-extreme-extra-modes/ scaled modes on high-DPI internal panels
 usb-disk-short-data-stage/ usb-disk-raw-command/ usb-disk-read-cd/ USB DVD series
 pch-i2c-bus-recovery/    touchpad dead after an I2C read timeout (XPS 15 9560, tested)
 acpi-thermal-zone-name/  ACPI name fallback when thermal zone has no _STR
-import-haiku-arp/        import Haiku arp 6c10ad5bd4, 2cb66f4e2f, af754c7c26
+import-haiku-arp/        import Haiku arp 6c10ad5bd4, 2cb66f4e2f, af754c7c26 (RenkuOS #771)
 arp-announcement-send-fail/ free the announcement buffer on send failure (after import-haiku-arp)
 ```
 
