@@ -11,10 +11,9 @@ route. Address and mask come back on `up` because they live on the
 interface object; the gateway does not. The box goes blank. Apply then
 writes `interfaces` without a `gateway` line.
 
-This patch:
-
-- Shows the saved static gateway when the live lookup fails.
-- On Static Apply, keeps the previous saved gateway if the field is empty.
+This patch shows the saved static gateway when the live lookup fails.
+Apply then writes it back. Clearing the field still removes the gateway
+(an earlier version kept the old gateway on an empty field; dropped).
 
 Jam target: `Network` (`src/preferences/network`). Userspace. No kernel
 overlay. Restart Network preferences after install.

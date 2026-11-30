@@ -1,17 +1,38 @@
-From: Alan Shearer
-Subject: tcp: abort the child if _Spawn fails
+From 8d8a1274fd657617a1876504c144182fd679f462 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 30 Nov 2026 05:06:58 -0600
+Subject: tcp: abort the spawned child if _Spawn() fails
 
-The new socket is already on the pending connection queue when
-_Spawn runs. If open, bind, the send path, or the SYN-ACK fails,
-we just return DROP and leave that child sitting there.
+spawn_pending_socket() puts the new socket on the listener's pending
+queue before _Spawn() runs. If ProtocolSocket::Open(), BindChild() or
+_PrepareSendPath() then fails, _Spawn() returns DROP and the child stays
+on that queue until the listener is closed. It never becomes connected,
+so accept() never takes it, but it still counts in child_count. Once
+enough of them pile up (a BindChild() failure for an address that is
+already in use, for example), spawn_pending_socket() refuses every new
+connection with ENOBUFS.
 
-_Spawn has a TODO for proper error handling. This is that handling.
-Set CLOSED on the later failures and trace the state change.
-After _Spawn returns, abort the socket if it is CLOSED.
+Set CLOSED on the bind and send path failures (Open() failing leaves the
+initial CLOSED state) and resolve the TODO. _ListenReceive() aborts the
+child when it comes back CLOSED. That has to happen after _Spawn() has
+released the child's lock: the parent's reference is the only one, so
+set_aborted() deletes the endpoint.
 
---- a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp	2026-11-27 15:22:23.639211973 +0000
-+++ b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp	2026-11-27 15:22:28.367211973 +0000
-@@ -1620,7 +1620,6 @@
+A failed SYN-ACK send is not changed. The retransmit timer is armed for
+it and gives up on the half-open connection after
+TCP_MAX_SYN_ACKNOWLEDGE_RETRANSMITS.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/network/protocols/tcp/TCPEndpoint.cpp    | 13 ++++++++++---
+ 1 file changed, 10 insertions(+), 3 deletions(-)
+
+diff --git a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
+index ae22fed..eb1c721 100644
+--- a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
++++ b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
+@@ -1620,7 +1620,6 @@ TCPEndpoint::_Spawn(TCPEndpoint* parent, tcp_segment_header& segment,
  	// Reset local address, so we don't end up with an invalid address in case of failure
  	(*LocalAddress())->sa_len = 0;
  
@@ -19,7 +40,7 @@ After _Spawn returns, abort the socket if it is CLOSED.
  	if (ProtocolSocket::Open() != B_OK) {
  		T(Error(this, "opening failed", __LINE__));
  		return DROP;
-@@ -1633,10 +1632,14 @@
+@@ -1633,10 +1632,14 @@ TCPEndpoint::_Spawn(TCPEndpoint* parent, tcp_segment_header& segment,
  
  	if (fManager->BindChild(this, buffer->destination) != B_OK) {
  		T(Error(this, "binding failed", __LINE__));
@@ -34,7 +55,7 @@ After _Spawn returns, abort the socket if it is CLOSED.
  		return DROP;
  	}
  
-@@ -1694,8 +1697,12 @@
+@@ -1694,8 +1697,12 @@ TCPEndpoint::_ListenReceive(tcp_segment_header& segment, net_buffer* buffer)
  		return DROP;
  	}
  

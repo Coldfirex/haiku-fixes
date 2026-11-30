@@ -1,0 +1,17 @@
+abandoned
+
+Never submitted. Wrong fix; do not re-push.
+
+B_DEV_NOT_READY from MS_READ is the "device removed" signal, not a
+transfer error. hid_shared turns USB transfer/CRC errors into B_BUSY and
+retries them in the driver. MouseInputDevice ignores B_ENTRY_REMOVED on
+purpose and removes a mouse when its watcher exits on that error.
+
+Retrying it keeps an unplugged mouse's watcher looping forever with the
+fd open, so usb_hid never frees the HIDDevice. It cannot revive the
+device either: HIDDevice::fRemoved is never cleared.
+
+"Mouse device exiting, Device not ready" means the USB stack saw a
+disconnect. Look at xHCI / hub resets on the XPS 15 9560 instead.
+
+Reviewed against RenkuOS/Source 998d8d3 on 2026-11-30.
