@@ -39,5 +39,6 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | usb-disk-raw-command | [759](https://github.com/RenkuOS/Source/pull/759) | `7d8dfd00` | usb_disk: implement B_RAW_DEVICE_COMMAND |
 | usb-disk-read-cd | [759](https://github.com/RenkuOS/Source/pull/759) | `7d8dfd00` | usb_disk: implement B_SCSI_READ_CD |
 | usb-disk-series | [759](https://github.com/RenkuOS/Source/pull/759) | `7d8dfd00` | PR description for the three above |
+| import-haiku-arp | [771](https://github.com/RenkuOS/Source/pull/771) | `ed9da2c3` | arp: import Haiku 6c10ad5bd4, 2cb66f4e2f, af754c7c26 (+ ledger) |
 
 Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (not submitted).
