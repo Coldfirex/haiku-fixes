@@ -1,7 +1,7 @@
-From 351e4b6f970dd1c796e6e77d4389c84e137b324c Mon Sep 17 00:00:00 2001
+From 5e5c340125f176ec1bbd6d78d5fa75acdd9b2d8e Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sun, 29 Nov 2026 17:00:05 -0600
-Subject: [PATCH 3/3] usb_disk: implement B_SCSI_READ_CD
+Subject: usb_disk: implement B_SCSI_READ_CD
 
 The cdda file system reads audio frames with B_SCSI_READ_CD. usb_disk
 does not handle it, so reading a track from an audio CD in a USB drive
@@ -14,20 +14,19 @@ is reported as B_IO_ERROR.
 
 Tested with audio CDs in a USB DVD writer: tracks play and copy.
 
-Signed-off-by: Alan Shearer <sakison@gmail.com>
 Assisted-by: Claude Sonnet 5.5
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01WbGmTVpuizpkUXyRHM38fb
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- .../drivers/disk/usb/usb_disk/usb_disk.cpp    | 85 +++++++++++++++++++
+ .../drivers/disk/usb/usb_disk/usb_disk.cpp    | 88 +++++++++++++++++++
  .../drivers/disk/usb/usb_disk/usb_disk_scsi.h |  1 +
- 2 files changed, 86 insertions(+)
+ 2 files changed, 89 insertions(+)
 
 diff --git a/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp b/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp
-index bcf55fb0..0bf03245 100644
+index 992cf6c..e234d53 100644
 --- a/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp
 +++ b/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp
-@@ -1748,6 +1748,70 @@ usb_disk_raw_command(device_lun *lun, raw_device_command *command)
+@@ -1749,6 +1749,73 @@ usb_disk_raw_command(device_lun *lun, raw_device_command *command)
  }
  
  
@@ -37,6 +36,9 @@ index bcf55fb0..0bf03245 100644
 +static status_t
 +usb_disk_read_cd(device_lun *lun, const scsi_read_cd *readCD)
 +{
++	if (lun->device->is_ufi)
++		return B_DEV_INVALID_IOCTL;
++
 +	if (readCD->buffer == NULL || readCD->buffer_length <= 0
 +		|| (size_t)readCD->buffer_length > USB_DISK_MAX_RAW_TRANSFER) {
 +		return B_BAD_VALUE;
@@ -98,7 +100,7 @@ index bcf55fb0..0bf03245 100644
  static status_t
  usb_disk_ioctl(void *cookie, uint32 op, void *buffer, size_t length)
  {
-@@ -1991,6 +2055,27 @@ usb_disk_ioctl(void *cookie, uint32 op, void *buffer, size_t length)
+@@ -1992,6 +2059,27 @@ usb_disk_ioctl(void *cookie, uint32 op, void *buffer, size_t length)
  			return result;
  		}
  
@@ -127,7 +129,7 @@ index bcf55fb0..0bf03245 100644
  		{
  			size_t nameLength = sizeof(lun->vendor_name)
 diff --git a/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk_scsi.h b/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk_scsi.h
-index cd622226..0dddc20a 100644
+index f7c6bca..8508216 100644
 --- a/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk_scsi.h
 +++ b/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk_scsi.h
 @@ -20,6 +20,7 @@ typedef enum {
@@ -138,6 +140,3 @@ index cd622226..0dddc20a 100644
  	SCSI_READ_12 = 0xA8,
  	SCSI_WRITE_12 = 0xAA,
  	SCSI_READ_16 = 0x88,
--- 
-2.43.0
-

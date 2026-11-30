@@ -1,67 +1,92 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From ddd129975dfac00942250107888fd8feaba8c715 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
-Date: Tue, 6 Oct 2026 13:40:00 -0500
-Subject: [PATCH] Power: preferences window for battery power saving
+Date: Mon, 30 Nov 2026 05:43:37 -0600
+Subject: Power: add preferences for the battery power saving policy
 
-Add a Power preferences app with two checkboxes. It writes
-/boot/system/settings/power_daemon and asks power_daemon to reload.
-It does not change the scheduler mode itself.
+Add a Power preferences app with two check boxes, "Power saving on
+battery" and "Keep power saving on AC", for the policy power_daemon
+applies. It stores them as power_saving_on_battery and
+keep_power_saving_on_ac in ~/config/settings/power_daemon, keeping the
+other lines of that file (such as lid_closed_low_power), and asks
+power_daemon to apply them again. It does not set the scheduler mode
+itself.
 
-Power saving on battery is off unless the user turns it on.
-Keep power saving on AC stays in power saving after the adapter is
-plugged back in.
+Both are off by default, so nothing changes until the user turns the
+policy on. The app is added to the regular image.
 
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
+ build/jam/images/definitions/regular  |   1 +
  src/preferences/Jamfile               |   1 +
- src/preferences/power/Jamfile         |  16 +++
- src/preferences/power/Power.rdef      |  14 +++
- src/preferences/power/PowerApp.cpp    |  48 ++++++++
- src/preferences/power/PowerWindow.cpp | 160 ++++++++++++++++++++++++++
- src/preferences/power/PowerWindow.h   |  36 ++++++
- 6 files changed, 275 insertions(+)
+ src/preferences/power/Jamfile         |  14 ++
+ src/preferences/power/Power.rdef      |  21 +++
+ src/preferences/power/PowerApp.cpp    |  37 ++++++
+ src/preferences/power/PowerWindow.cpp | 176 ++++++++++++++++++++++++++
+ src/preferences/power/PowerWindow.h   |  40 ++++++
+ 7 files changed, 290 insertions(+)
  create mode 100644 src/preferences/power/Jamfile
  create mode 100644 src/preferences/power/Power.rdef
  create mode 100644 src/preferences/power/PowerApp.cpp
  create mode 100644 src/preferences/power/PowerWindow.cpp
  create mode 100644 src/preferences/power/PowerWindow.h
 
+diff --git a/build/jam/images/definitions/regular b/build/jam/images/definitions/regular
+index 826668d..763e5e0 100644
+--- a/build/jam/images/definitions/regular
++++ b/build/jam/images/definitions/regular
+@@ -82,6 +82,7 @@ SYSTEM_PREFERENCES += [ FFilterByBuildFeatures
+ 	DataTranslations
+ 	E-mail
+ 	Media
++	Power
+ 	Printers
+ 	Repositories
+ 	ScreenSaver
 diff --git a/src/preferences/Jamfile b/src/preferences/Jamfile
-index 1111111..2222222 100644
+index b913663..7e6d9df 100644
 --- a/src/preferences/Jamfile
 +++ b/src/preferences/Jamfile
-@@ -1,3 +1,4 @@
+@@ -14,6 +14,7 @@ SubInclude HAIKU_TOP src preferences mail ;
+ SubInclude HAIKU_TOP src preferences media ;
+ SubInclude HAIKU_TOP src preferences network ;
+ SubInclude HAIKU_TOP src preferences notifications ;
 +SubInclude HAIKU_TOP src preferences power ;
+ SubInclude HAIKU_TOP src preferences printers ;
  SubInclude HAIKU_TOP src preferences repositories ;
  SubInclude HAIKU_TOP src preferences screen ;
- SubInclude HAIKU_TOP src preferences screensaver ;
 diff --git a/src/preferences/power/Jamfile b/src/preferences/power/Jamfile
 new file mode 100644
-index 0000000..1111111
+index 0000000..2f856b1
 --- /dev/null
 +++ b/src/preferences/power/Jamfile
-@@ -0,0 +1,16 @@
+@@ -0,0 +1,14 @@
 +SubDir HAIKU_TOP src preferences power ;
 +
 +Application Power :
 +	PowerApp.cpp
 +	PowerWindow.cpp
-+	: be translation [ TargetLibsupc++ ] localestub
++	: be localestub [ TargetLibsupc++ ]
 +	: Power.rdef
 +	;
 +
 +DoCatalogs Power :
 +	x-vnd.Haiku-Power
 +	:
-+	PowerApp.cpp
 +	PowerWindow.cpp
 +	;
-+
 diff --git a/src/preferences/power/Power.rdef b/src/preferences/power/Power.rdef
 new file mode 100644
-index 0000000..1111111
+index 0000000..1cd9afd
 --- /dev/null
 +++ b/src/preferences/power/Power.rdef
-@@ -0,0 +1,14 @@
+@@ -0,0 +1,21 @@
++/*
++ * Copyright 2026, Alan Shearer, sakison@gmail.com.
++ * Distributed under the terms of the MIT License.
++ * SPDX-License-Identifier: MIT
++ */
++
 +resource app_signature "application/x-vnd.Haiku-Power";
 +
 +resource app_name_catalog_entry "x-vnd.Haiku-Power:System name:Power";
@@ -79,24 +104,20 @@ index 0000000..1111111
 +resource app_flags B_SINGLE_LAUNCH;
 diff --git a/src/preferences/power/PowerApp.cpp b/src/preferences/power/PowerApp.cpp
 new file mode 100644
-index 0000000..1111111
+index 0000000..da44fbb
 --- /dev/null
 +++ b/src/preferences/power/PowerApp.cpp
-@@ -0,0 +1,48 @@
+@@ -0,0 +1,37 @@
 +/*
-+ * Copyright 2026, Alan Shearer, sakison@gmail.com
++ * Copyright 2026, Alan Shearer, sakison@gmail.com.
 + * Distributed under the terms of the MIT License.
++ * SPDX-License-Identifier: MIT
 + */
 +
 +
 +#include "PowerWindow.h"
 +
 +#include <Application.h>
-+#include <Catalog.h>
-+
-+
-+#undef B_TRANSLATION_CONTEXT
-+#define B_TRANSLATION_CONTEXT "Power"
 +
 +
 +static const char* kSignature = "application/x-vnd.Haiku-Power";
@@ -124,65 +145,21 @@ index 0000000..1111111
 +	app.Run();
 +	return 0;
 +}
-diff --git a/src/preferences/power/PowerWindow.h b/src/preferences/power/PowerWindow.h
-new file mode 100644
-index 0000000..1111111
---- /dev/null
-+++ b/src/preferences/power/PowerWindow.h
-@@ -0,0 +1,36 @@
-+/*
-+ * Copyright 2026, Alan Shearer, sakison@gmail.com
-+ * Distributed under the terms of the MIT License.
-+ */
-+#ifndef POWER_WINDOW_H
-+#define POWER_WINDOW_H
-+
-+
-+#include <Window.h>
-+
-+
-+class BCheckBox;
-+
-+
-+// Same code power_daemon handles. Do not change it on one side only.
-+enum {
-+	kMsgReloadPowerSettings = 'PwRl'
-+};
-+
-+
-+class PowerWindow : public BWindow {
-+public:
-+							PowerWindow();
-+	virtual					~PowerWindow();
-+
-+	virtual	void			MessageReceived(BMessage* message);
-+	virtual	bool			QuitRequested();
-+
-+private:
-+			void			_LoadSettings();
-+			void			_SaveSettings();
-+			void			_UpdateEnabled();
-+
-+			BCheckBox*		fOnBattery;
-+			BCheckBox*		fKeepOnAc;
-+};
-+
-+#endif
 diff --git a/src/preferences/power/PowerWindow.cpp b/src/preferences/power/PowerWindow.cpp
 new file mode 100644
-index 0000000..1111111
+index 0000000..aa6d2af
 --- /dev/null
 +++ b/src/preferences/power/PowerWindow.cpp
-@@ -0,0 +1,160 @@
+@@ -0,0 +1,176 @@
 +/*
-+ * Copyright 2026, Alan Shearer, sakison@gmail.com
++ * Copyright 2026, Alan Shearer, sakison@gmail.com.
 + * Distributed under the terms of the MIT License.
++ * SPDX-License-Identifier: MIT
 + */
 +
 +
 +#include "PowerWindow.h"
 +
-+#include <Button.h>
 +#include <Catalog.h>
 +#include <CheckBox.h>
 +#include <File.h>
@@ -190,14 +167,22 @@ index 0000000..1111111
 +#include <LayoutBuilder.h>
 +#include <Messenger.h>
 +#include <Path.h>
++#include <String.h>
++#include <StringList.h>
 +#include <StringView.h>
++
++#include <driver_settings.h>
 +
 +
 +#undef B_TRANSLATION_CONTEXT
 +#define B_TRANSLATION_CONTEXT "Power"
 +
 +
++// ~/config/settings/power_daemon also holds settings of power_daemon that
++// are not shown here; they are kept when the file is written.
 +static const char* kSettingsFile = "power_daemon";
++static const char* kOnBatteryKey = "power_saving_on_battery";
++static const char* kKeepOnACKey = "keep_power_saving_on_ac";
 +static const uint32 kMsgOnBattery = 'OnBt';
 +static const uint32 kMsgKeepOnAc = 'KpAc';
 +
@@ -265,41 +250,71 @@ index 0000000..1111111
 +PowerWindow::_LoadSettings()
 +{
 +	bool onBattery = false;
-+	bool keepOnAc = false;
++	bool keepOnAC = false;
 +
 +	BPath path;
-+	if (find_directory(B_SYSTEM_SETTINGS_DIRECTORY, &path) == B_OK) {
-+		path.Append(kSettingsFile);
-+		BFile file(path.Path(), B_READ_ONLY);
-+		BMessage settings;
-+		if (file.InitCheck() == B_OK && settings.Unflatten(&file) == B_OK) {
-+			settings.FindBool("on_battery", &onBattery);
-+			settings.FindBool("keep_on_ac", &keepOnAc);
++	if (find_directory(B_USER_SETTINGS_DIRECTORY, &path) == B_OK
++		&& path.Append(kSettingsFile) == B_OK) {
++		void* settings = load_driver_settings(path.Path());
++		if (settings != NULL) {
++			onBattery = get_driver_boolean_parameter(settings, kOnBatteryKey,
++				false, true);
++			keepOnAC = get_driver_boolean_parameter(settings, kKeepOnACKey,
++				false, true);
++			unload_driver_settings(settings);
 +		}
 +	}
 +
 +	fOnBattery->SetValue(onBattery ? B_CONTROL_ON : B_CONTROL_OFF);
-+	fKeepOnAc->SetValue(keepOnAc ? B_CONTROL_ON : B_CONTROL_OFF);
++	fKeepOnAc->SetValue(keepOnAC ? B_CONTROL_ON : B_CONTROL_OFF);
 +}
 +
 +
++/*!	Writes our two settings, and keeps every other line of the file. */
 +void
 +PowerWindow::_SaveSettings()
 +{
-+	BMessage settings;
-+	settings.AddBool("on_battery", fOnBattery->Value() == B_CONTROL_ON);
-+	settings.AddBool("keep_on_ac", fKeepOnAc->Value() == B_CONTROL_ON);
-+
 +	BPath path;
-+	if (find_directory(B_SYSTEM_SETTINGS_DIRECTORY, &path) != B_OK)
++	if (find_directory(B_USER_SETTINGS_DIRECTORY, &path, true) != B_OK
++		|| path.Append(kSettingsFile) != B_OK) {
 +		return;
-+	path.Append(kSettingsFile);
++	}
 +
-+	BFile file(path.Path(), B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE);
-+	if (file.InitCheck() != B_OK)
++	BStringList lines;
++	BFile file(path.Path(), B_READ_ONLY);
++	off_t size;
++	if (file.InitCheck() == B_OK && file.GetSize(&size) == B_OK
++		&& size > 0 && size < 65536) {
++		BString text;
++		char* buffer = text.LockBuffer(size);
++		ssize_t bytesRead = buffer != NULL ? file.Read(buffer, size) : -1;
++		text.UnlockBuffer(bytesRead > 0 ? bytesRead : 0);
++		text.Split("\n", false, lines);
++	}
++	file.Unset();
++
++	BString contents;
++	for (int32 i = 0; i < lines.CountStrings(); i++) {
++		BString line = lines.StringAt(i);
++		BString key = line;
++		key.Trim();
++		if (key.StartsWith(kOnBatteryKey) || key.StartsWith(kKeepOnACKey))
++			continue;
++		if (i == lines.CountStrings() - 1 && line.IsEmpty())
++			break;
++		contents << line << "\n";
++	}
++	contents << kOnBatteryKey << " "
++		<< (fOnBattery->Value() == B_CONTROL_ON ? "true" : "false") << "\n";
++	contents << kKeepOnACKey << " "
++		<< (fKeepOnAc->Value() == B_CONTROL_ON ? "true" : "false") << "\n";
++
++	if (file.SetTo(path.Path(), B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE)
++			!= B_OK
++		|| file.Write(contents.String(), contents.Length())
++			!= contents.Length()) {
 +		return;
-+	if (settings.Flatten(&file) != B_OK)
-+		return;
++	}
 +
 +	BMessenger daemon("application/x-vnd.Haiku-powermanagement");
 +	if (daemon.IsValid())
@@ -312,3 +327,49 @@ index 0000000..1111111
 +{
 +	fKeepOnAc->SetEnabled(fOnBattery->Value() == B_CONTROL_ON);
 +}
+diff --git a/src/preferences/power/PowerWindow.h b/src/preferences/power/PowerWindow.h
+new file mode 100644
+index 0000000..8739387
+--- /dev/null
++++ b/src/preferences/power/PowerWindow.h
+@@ -0,0 +1,40 @@
++/*
++ * Copyright 2026, Alan Shearer, sakison@gmail.com.
++ * Distributed under the terms of the MIT License.
++ * SPDX-License-Identifier: MIT
++ */
++#ifndef POWER_WINDOW_H
++#define POWER_WINDOW_H
++
++
++#include <Window.h>
++
++
++class BCheckBox;
++
++
++// Asks power_daemon to apply the settings again; the same value is defined
++// in src/servers/power/power_settings.h.
++enum {
++	kMsgReloadPowerSettings = 'PwRl'
++};
++
++
++class PowerWindow : public BWindow {
++public:
++							PowerWindow();
++	virtual					~PowerWindow();
++
++	virtual	void			MessageReceived(BMessage* message);
++	virtual	bool			QuitRequested();
++
++private:
++			void			_LoadSettings();
++			void			_SaveSettings();
++			void			_UpdateEnabled();
++
++			BCheckBox*		fOnBattery;
++			BCheckBox*		fKeepOnAc;
++};
++
++#endif

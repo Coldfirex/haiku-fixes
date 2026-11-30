@@ -2,13 +2,14 @@
 arp-protocol-teardown	arp		init-fail / uninit path; rebuild only
 arp-queued-send	arp		MarkValid send-fail; rebuild only
 arp-reject-learn	arp	arp_reject_learn		needs IPv4 ethernet
+arp-reply-header	arp		reply from non-contiguous header; rebuild only
 icmp-error-reply	icmp		error-reply leak; rebuild only
 ipv4-error-received	ipv4		error_received early free; rebuild only
 ipv6-error-received	ipv6		error_received early free; rebuild only
 tcp-error-received	tcp		error_received free; rebuild only
 ipv4-fragment-reassemble	ipv4		rebuild only
 ipv4-multicast-filter	ipv4	ipv4_multicast_filter		setsockopt Unblock/Drop
-ipv4-multicast-refs	ipv4	ipv4_multicast_filter		put_route/put_interface
+ipv4-multicast-refs	ipv4	ipv4_multicast_filter		group interface ref; join, remove iface, close
 ipv4-multicast-if	ipv4		IP_MULTICAST_IF dtor free; rebuild only
 tcp-spawn-abort	tcp		listen _Spawn fail; rebuild only
 udp-deliverdata	udp	udp_deliverdata_leak	60	watch used pages
@@ -36,3 +37,13 @@ virtio-net-ctrl-timeout	virtio_net		ctrl timeout; force-timeout.debug.diff exerc
 usb-disk-series					PR.md draft for submitting short-data-stage, raw-command, read-cd in that order (no cap)
 xhci-physical-fragment	xhci			fragmented physical bulk TDs; test with optical-transfer-cap removed
 pch-i2c-bus-recovery	pch_i2c			XPS 15 9560 touchpad; RenkuOS only; watch syslog
+i2c-hid-extended-irq	i2c_hid			XPS 15 9560 touchpad; watch syslog for "input ready: using"
+touchpad-multifinger-liftoff	mouse			two-finger scroll then lift
+intel-extreme-extra-modes	intel_extreme.accelerant			4K internal panel; Screen prefs
+wireless-autojoin-poll	net_server			boot with saved WLAN
+acpi-battery-source-log	acpi_battery			plug/unplug, watch syslog
+acpi-video-brightness	acpi_video			brightness keys; needs power-daemon-brightness-keys
+power-daemon-brightness-keys	power_daemon			brightness keys
+power-daemon-scheduler	power_daemon			needs ACPI0003 AC device
+power-preferences	Power			after power-daemon-scheduler
+processcontroller-scheduler-settings	ProcessController			mode not restored at login

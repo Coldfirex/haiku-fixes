@@ -1,15 +1,22 @@
-i2c_hid: support EXTENDED_IRQ as input-ready line
+i2c_hid: use a plain interrupt as input-ready line
 
-Some trackpads (Dell XPS 15 9560) put an Extended IRQ resource in
-_CRS instead of a GPIO interrupt. InputReadyLine only looked for the
-GPIO type, so Init failed, fInputReady stayed NULL, and the driver
-re-read the input register forever.
+InputReadyLine only looked for a GPIO interrupt in _CRS. Some touchpads
+(Dell XPS 15 9560) have an Interrupt or Extended Interrupt resource
+instead, so Init() failed and the driver read the input register on
+every poll, getting the last report again when none was ready.
 
-Add a second walker for ACPI_RESOURCE_TYPE_EXTENDED_IRQ. When one is
-found, install an interrupt handler that sets a flag. IsAsserted
-returns and clears that flag. The existing loop in MaybeScheduleTransfer
-then only reads when a report is actually ready.
+When the caller allows it, fall back to such a resource if it is not
+shared and not routed through another controller. The I/O APIC pin is
+configured as _CRS describes it, and the handler only notes that the
+line was asserted. A level-triggered line stays asserted until the
+report has been read over I2C, which cannot be done in the handler, so
+the handler masks it and EndRead() unmasks it after the read; if
+another report is ready, the interrupt fires again right away. For an
+edge-triggered line, BeginRead() clears the flag before the read, so an
+edge during the read counts as the next report.
 
-The GPIO pad path is unchanged.
+i2c_hid opts in and calls BeginRead() and EndRead() around reading an
+input report. i2c_elan, which shares InputReadyLine, is unchanged.
 
-See https://github.com/RenkuOS/Source/issues/702
+https://github.com/RenkuOS/Source/issues/702
+

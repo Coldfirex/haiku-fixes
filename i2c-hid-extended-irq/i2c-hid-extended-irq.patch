@@ -1,151 +1,305 @@
---- a/src/add-ons/kernel/drivers/input/i2c_hid/InputReadyLine.h
-+++ b/src/add-ons/kernel/drivers/input/i2c_hid/InputReadyLine.h
-@@ -23,13 +23,20 @@
- 			status_t			Init(acpi_module_info* acpi,
- 								acpi_handle device);
+From 7fa5b55f74300c5bd4b1cfae250a712e8a3ee04f Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 30 Nov 2026 05:40:09 -0600
+Subject: i2c_hid: use a plain interrupt as input-ready line
+
+InputReadyLine only looked for a GPIO interrupt in _CRS. Some touchpads
+(Dell XPS 15 9560) have an Interrupt or Extended Interrupt resource
+instead, so Init() failed and the driver read the input register on
+every poll, getting the last report again when none was ready.
+
+When the caller allows it, fall back to such a resource if it is not
+shared and not routed through another controller. The I/O APIC pin is
+configured as _CRS describes it, and the handler only notes that the
+line was asserted. A level-triggered line stays asserted until the
+report has been read over I2C, which cannot be done in the handler, so
+the handler masks it and EndRead() unmasks it after the read; if
+another report is ready, the interrupt fires again right away. For an
+edge-triggered line, BeginRead() clears the flag before the read, so an
+edge during the read counts as the next report.
+
+i2c_hid opts in and calls BeginRead() and EndRead() around reading an
+input report. i2c_elan, which shares InputReadyLine, is unchanged.
+
+https://github.com/RenkuOS/Source/issues/702
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/drivers/input/i2c_hid/Driver.cpp   |   3 +-
+ .../drivers/input/i2c_hid/HIDDevice.cpp       |   6 +
+ .../drivers/input/i2c_hid/InputReadyLine.cpp  | 149 +++++++++++++++++-
+ .../drivers/input/i2c_hid/InputReadyLine.h    |  19 ++-
+ 4 files changed, 172 insertions(+), 5 deletions(-)
+
+diff --git a/src/add-ons/kernel/drivers/input/i2c_hid/Driver.cpp b/src/add-ons/kernel/drivers/input/i2c_hid/Driver.cpp
+index f616de1..12fefcf 100644
+--- a/src/add-ons/kernel/drivers/input/i2c_hid/Driver.cpp
++++ b/src/add-ons/kernel/drivers/input/i2c_hid/Driver.cpp
+@@ -384,7 +384,8 @@ i2c_hid_init_driver(device_node *node, void **driverCookie)
+ 			&handlePointer, false) == B_OK) {
+ 		inputReady = new(std::nothrow) InputReadyLine;
+ 		if (inputReady != NULL
+-			&& inputReady->Init(gACPI, (acpi_handle)handlePointer) != B_OK) {
++			&& inputReady->Init(gACPI, (acpi_handle)handlePointer, true)
++				!= B_OK) {
+ 			delete inputReady;
+ 			inputReady = NULL;
+ 		}
+diff --git a/src/add-ons/kernel/drivers/input/i2c_hid/HIDDevice.cpp b/src/add-ons/kernel/drivers/input/i2c_hid/HIDDevice.cpp
+index 00b1739..02ec7ec 100644
+--- a/src/add-ons/kernel/drivers/input/i2c_hid/HIDDevice.cpp
++++ b/src/add-ons/kernel/drivers/input/i2c_hid/HIDDevice.cpp
+@@ -278,8 +278,14 @@ HIDDevice::MaybeScheduleTransfer(HIDReport *report)
+ 		}
+ 	}
  
--			bool				IsAsserted() const;
-+			bool				IsAsserted();
- 
-+			friend int32 input_ready_interrupt(void* data);
- private:
- 			area_id				fArea;
- 			volatile uint32*	fPadConfig;
- 			uint32				fStateMask;
- 			bool				fActiveLow;
-+
-+			// Interrupt path used when the device has an EXTENDED_IRQ
-+			// resource instead of a GPIO interrupt. See RenkuOS #702.
-+			bool				fUsingInterrupt;
-+			int32				fIrq;
-+			int32				fAsserted;
- };
- 
- 
++	const bool useInputReady = fInputReady != NULL
++		&& report->Type() == HID_REPORT_TYPE_INPUT;
++	if (useInputReady)
++		fInputReady->BeginRead();
+ 	status_t status = _FetchBuffer((uint8*)&fDescriptor.wInputRegister,
+ 		sizeof(fDescriptor.wInputRegister), fTransferBuffer, fDescriptor.wMaxInputLength);
++	if (useInputReady)
++		fInputReady->EndRead();
+ 	if (status != B_OK) {
+ 		atomic_set(&fTransferScheduled, 0);
+ 		ERROR("failed to fetch HID report\n");
+diff --git a/src/add-ons/kernel/drivers/input/i2c_hid/InputReadyLine.cpp b/src/add-ons/kernel/drivers/input/i2c_hid/InputReadyLine.cpp
+index c1fe5ca..5a115f2 100644
 --- a/src/add-ons/kernel/drivers/input/i2c_hid/InputReadyLine.cpp
 +++ b/src/add-ons/kernel/drivers/input/i2c_hid/InputReadyLine.cpp
-@@ -121,6 +121,13 @@
- 	uint8	polarity;
- };
+@@ -9,6 +9,8 @@
+ 
+ #include <KernelExport.h>
+ 
++#include <arch/int.h>
++
+ #include <stdlib.h>
+ #include <string.h>
+ 
+@@ -150,6 +152,48 @@ find_gpio_interrupt(ACPI_RESOURCE* resource, void* context)
+ }
+ 
  
 +struct extended_irq {
 +	bool	found;
 +	int32	irq;
 +	uint8	triggering;
 +	uint8	polarity;
++	uint8	shareable;
 +};
 +
- struct controller_memory {
- 	uint32	count;
- 	uint32	base[MAX_COMMUNITIES];
-@@ -151,6 +158,34 @@
- 
- 
- static acpi_status
++
++static acpi_status
 +find_extended_irq(ACPI_RESOURCE* resource, void* context)
 +{
-+	extended_irq* irq = static_cast<extended_irq*>(context);
-+	if (irq->found || resource->Type != ACPI_RESOURCE_TYPE_EXTENDED_IRQ)
++	extended_irq* irq = (extended_irq*)context;
++	if (irq->found)
 +		return AE_OK;
 +
-+	ACPI_RESOURCE_EXTENDED_IRQ& ext = resource->Data.ExtendedIrq;
-+	if (ext.InterruptCount == 0)
-+		return AE_OK;
++	if (resource->Type == ACPI_RESOURCE_TYPE_EXTENDED_IRQ) {
++		const ACPI_RESOURCE_EXTENDED_IRQ& data = resource->Data.ExtendedIrq;
++		// With a resource source, the number belongs to another interrupt
++		// controller and is not a global system interrupt.
++		if (data.InterruptCount == 0 || data.ResourceSource.StringLength != 0)
++			return AE_OK;
++		irq->irq = data.Interrupts[0];
++		irq->triggering = data.Triggering;
++		irq->polarity = data.Polarity;
++		irq->shareable = data.Shareable;
++		irq->found = true;
++	} else if (resource->Type == ACPI_RESOURCE_TYPE_IRQ) {
++		const ACPI_RESOURCE_IRQ& data = resource->Data.Irq;
++		if (data.InterruptCount == 0)
++			return AE_OK;
++		irq->irq = data.Interrupts[0];
++		irq->triggering = data.Triggering;
++		irq->polarity = data.Polarity;
++		irq->shareable = data.Shareable;
++		irq->found = true;
++	}
 +
-+	irq->irq = ext.Interrupts[0];
-+	irq->triggering = ext.Triggering;
-+	irq->polarity = ext.Polarity;
-+	irq->found = true;
 +	return AE_OK;
 +}
 +
 +
-+int32
-+input_ready_interrupt(void* data)
-+{
-+	InputReadyLine* line = static_cast<InputReadyLine*>(data);
-+	line->fAsserted = 1;
-+	return B_HANDLED_INTERRUPT;
-+}
-+
-+
-+static acpi_status
+ static acpi_status
  find_controller_memory(ACPI_RESOURCE* resource, void* context)
  {
- 	controller_memory* memory = (controller_memory*)context;
-@@ -195,7 +230,10 @@
+@@ -195,7 +239,10 @@ InputReadyLine::InputReadyLine()
  	fArea(-1),
  	fPadConfig(NULL),
  	fStateMask(PADCFG0_GPIORXSTATE),
 -	fActiveLow(true)
 +	fActiveLow(true),
-+	fUsingInterrupt(false),
 +	fIrq(-1),
++	fLevelTriggered(false),
 +	fAsserted(0)
  {
  }
  
-@@ -204,16 +242,45 @@
+@@ -204,16 +251,23 @@ InputReadyLine::~InputReadyLine()
  {
  	if (fArea >= 0)
  		delete_area(fArea);
-+	if (fUsingInterrupt && fIrq >= 0)
-+		remove_io_interrupt_handler(fIrq, input_ready_interrupt, this);
++	if (fIrq >= 0)
++		remove_io_interrupt_handler(fIrq, &_Interrupt, this);
  }
  
  
  status_t
- InputReadyLine::Init(acpi_module_info* acpi, acpi_handle device)
+-InputReadyLine::Init(acpi_module_info* acpi, acpi_handle device)
++InputReadyLine::Init(acpi_module_info* acpi, acpi_handle device,
++	bool allowInterrupt)
  {
--	gpio_interrupt interrupt = {};
-+	gpio_interrupt interrupt;
-+	memset(&interrupt, 0, sizeof(interrupt));
+ 	gpio_interrupt interrupt = {};
  	if (acpi->walk_resources(device, (char*)"_CRS", find_gpio_interrupt,
  			&interrupt) != B_OK || !interrupt.found) {
 -		return B_ENTRY_NOT_FOUND;
-+		// No GPIO interrupt. Try an Extended IRQ resource. Some trackpads
-+		// (XPS 15 9560) only have this. See RenkuOS #702.
-+		extended_irq ext;
-+		memset(&ext, 0, sizeof(ext));
-+		if (acpi->walk_resources(device, (char*)"_CRS", find_extended_irq,
-+				&ext) != B_OK || !ext.found)
++		// Some devices (the touchpad of a Dell XPS 15 9560) have a plain
++		// interrupt instead of a GPIO one.
++		if (!allowInterrupt)
 +			return B_ENTRY_NOT_FOUND;
-+
-+		if (ext.triggering != ACPI_LEVEL_SENSITIVE
-+			&& ext.triggering != ACPI_EDGE_SENSITIVE) {
-+			TRACE_ALWAYS("IRQ %" B_PRId32 " has bad trigger\n", ext.irq);
-+			return B_NOT_SUPPORTED;
-+		}
-+
-+		status_t status = install_io_interrupt_handler(ext.irq,
-+			input_ready_interrupt, this, 0);
-+		if (status != B_OK) {
-+			TRACE_ALWAYS("install IRQ %" B_PRId32 " failed: %s\n",
-+				ext.irq, strerror(status));
-+			return status;
-+		}
-+
-+		fUsingInterrupt = true;
-+		fIrq = ext.irq;
-+		fActiveLow = ext.polarity == ACPI_ACTIVE_LOW;
-+		TRACE_ALWAYS("using IRQ %" B_PRId32 "\n", ext.irq);
-+		return B_OK;
++		return _InitInterrupt(acpi, device);
  	}
  
  	// The line must stay asserted while a report is ready.
-@@ -336,8 +403,14 @@
+@@ -335,9 +389,98 @@ InputReadyLine::Init(acpi_module_info* acpi, acpi_handle device)
+ }
  
  
- bool
--InputReadyLine::IsAsserted() const
-+InputReadyLine::IsAsserted()
- {
-+	if (fUsingInterrupt) {
-+		// Handler sets the flag. Clear it so we only see the edge once.
-+		int32 was = atomic_and(&fAsserted, 0);
-+		return was != 0;
++/*!	Uses an Interrupt or Extended Interrupt resource as the line. The
++	handler only notes that the line was asserted; a level-triggered line is
++	masked until EndRead(), as it stays asserted until the report has been
++	read over I2C, which cannot be done in the handler. The line must not be
++	shared: the handler cannot tell whether the device raised it.
++*/
++status_t
++InputReadyLine::_InitInterrupt(acpi_module_info* acpi, acpi_handle device)
++{
++	extended_irq irq = {};
++	if (acpi->walk_resources(device, (char*)"_CRS", find_extended_irq, &irq)
++			!= B_OK || !irq.found) {
++		return B_ENTRY_NOT_FOUND;
 +	}
++
++	if (irq.shareable != ACPI_EXCLUSIVE) {
++		TRACE_ALWAYS("IRQ %" B_PRId32 " is shared\n", irq.irq);
++		return B_NOT_SUPPORTED;
++	}
++
++	if (irq.polarity != ACPI_ACTIVE_LOW && irq.polarity != ACPI_ACTIVE_HIGH) {
++		TRACE_ALWAYS("IRQ %" B_PRId32 " has an unsupported polarity\n",
++			irq.irq);
++		return B_NOT_SUPPORTED;
++	}
++
++	// Program the I/O APIC pin as _CRS describes it; the default for its
++	// number need not match.
++	fLevelTriggered = irq.triggering == ACPI_LEVEL_SENSITIVE;
++	const bool activeLow = irq.polarity == ACPI_ACTIVE_LOW;
++	if (fLevelTriggered) {
++		arch_int_configure_io_interrupt(irq.irq, B_LEVEL_TRIGGERED,
++			activeLow ? B_LOW_ACTIVE_POLARITY : B_HIGH_ACTIVE_POLARITY);
++	} else {
++		arch_int_configure_io_interrupt(irq.irq, B_EDGE_TRIGGERED,
++			activeLow ? B_FALLING_EDGE_POLARITY : B_RISING_EDGE_POLARITY);
++	}
++
++	// The handler may run as soon as it is installed.
++	fIrq = irq.irq;
++	status_t status = install_io_interrupt_handler(fIrq, &_Interrupt, this, 0);
++	if (status != B_OK) {
++		TRACE_ALWAYS("installing IRQ %" B_PRId32 " failed: %s\n", fIrq,
++			strerror(status));
++		fIrq = -1;
++		return status;
++	}
++
++	TRACE_ALWAYS("using %s-triggered IRQ %" B_PRId32 "\n",
++		fLevelTriggered ? "level" : "edge", fIrq);
++	return B_OK;
++}
++
++
++/*static*/ int32
++InputReadyLine::_Interrupt(void* data)
++{
++	InputReadyLine* line = (InputReadyLine*)data;
++	if (line->fLevelTriggered)
++		arch_int_disable_io_interrupt(line->fIrq);
++	atomic_set(&line->fAsserted, 1);
++	return B_HANDLED_INTERRUPT;
++}
++
++
++void
++InputReadyLine::BeginRead()
++{
++	// An edge that arrives during the read is the next report.
++	if (fIrq >= 0 && !fLevelTriggered)
++		atomic_set(&fAsserted, 0);
++}
++
++
++void
++InputReadyLine::EndRead()
++{
++	// If the device has another report ready, the line is still asserted
++	// and the interrupt fires again as soon as it is unmasked.
++	if (fIrq >= 0 && fLevelTriggered) {
++		atomic_set(&fAsserted, 0);
++		arch_int_enable_io_interrupt(fIrq);
++	}
++}
++
++
+ bool
+ InputReadyLine::IsAsserted() const
+ {
++	if (fIrq >= 0)
++		return fAsserted != 0;
 +
  	bool high = (*fPadConfig & fStateMask) != 0;
  	return high != fActiveLow;
  }
+diff --git a/src/add-ons/kernel/drivers/input/i2c_hid/InputReadyLine.h b/src/add-ons/kernel/drivers/input/i2c_hid/InputReadyLine.h
+index 0558fa5..68d6334 100644
+--- a/src/add-ons/kernel/drivers/input/i2c_hid/InputReadyLine.h
++++ b/src/add-ons/kernel/drivers/input/i2c_hid/InputReadyLine.h
+@@ -20,16 +20,33 @@ public:
+ 								InputReadyLine();
+ 								~InputReadyLine();
+ 
++			// With allowInterrupt, a device without a GPIO interrupt may
++			// use a plain one, which requires BeginRead() and EndRead().
+ 			status_t			Init(acpi_module_info* acpi,
+-									acpi_handle device);
++									acpi_handle device,
++									bool allowInterrupt = false);
+ 
+ 			bool				IsAsserted() const;
+ 
++			// For a line that is an interrupt rather than a GPIO pad: call
++			// BeginRead() before reading the input register, and EndRead()
++			// after it, whether the read worked or not.
++			void				BeginRead();
++			void				EndRead();
++
+ private:
++			status_t			_InitInterrupt(acpi_module_info* acpi,
++									acpi_handle device);
++	static	int32				_Interrupt(void* data);
++
+ 			area_id				fArea;
+ 			volatile uint32*	fPadConfig;
+ 			uint32				fStateMask;
+ 			bool				fActiveLow;
++
++			int32				fIrq;
++			bool				fLevelTriggered;
++			int32				fAsserted;
+ };
+ 
+ 

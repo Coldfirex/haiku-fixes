@@ -1,0 +1,201 @@
+From d4be87e8a1825d433964e1e67b851b810c294534 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 30 Nov 2026 05:46:47 -0600
+Subject: power_daemon: change the brightness with the brightness keys
+
+The acpi_video driver publishes the brightness key notifications of the
+ACPI video output devices. Watch them in power_daemon, next to the lid
+and AC monitors, and raise or lower the brightness of the main screen
+by 5% through BScreen::SetBrightness(). The keys do not go below 5%, so
+they cannot turn the backlight off.
+
+Without an acpi_video device, nothing changes.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/servers/power/Jamfile                |  1 +
+ src/servers/power/brightness_monitor.cpp | 92 ++++++++++++++++++++++++
+ src/servers/power/brightness_monitor.h   | 27 +++++++
+ src/servers/power/power_daemon.cpp       |  9 ++-
+ 4 files changed, 128 insertions(+), 1 deletion(-)
+ create mode 100644 src/servers/power/brightness_monitor.cpp
+ create mode 100644 src/servers/power/brightness_monitor.h
+
+diff --git a/src/servers/power/Jamfile b/src/servers/power/Jamfile
+index 6cacf90..21b3d78 100644
+--- a/src/servers/power/Jamfile
++++ b/src/servers/power/Jamfile
+@@ -6,6 +6,7 @@ AddResources power_daemon : power_daemon.rdef ;
+ 
+ Application power_daemon :
+ 	ac_monitor.cpp
++	brightness_monitor.cpp
+ 	lid_monitor.cpp
+ 	power_daemon.cpp
+ 	power_button_monitor.cpp
+diff --git a/src/servers/power/brightness_monitor.cpp b/src/servers/power/brightness_monitor.cpp
+new file mode 100644
+index 0000000..7457cf9
+--- /dev/null
++++ b/src/servers/power/brightness_monitor.cpp
+@@ -0,0 +1,92 @@
++/*
++ * Copyright 2026, Alan Shearer, sakison@gmail.com.
++ * Distributed under the terms of the MIT License.
++ * SPDX-License-Identifier: MIT
++ */
++
++
++#include "brightness_monitor.h"
++
++#include <Screen.h>
++#include <Server.h>
++#include <String.h>
++
++#include <dirent.h>
++#include <fcntl.h>
++#include <unistd.h>
++
++
++// acpi_video publishes power/acpi_video/<n>: a uint32 with the last ACPI
++// notification of an output device, readable when there is a new one
++static const char* const kVideoDevices = "/dev/power/acpi_video";
++
++static const uint32 kBrightnessUp = 0x86;
++static const uint32 kBrightnessDown = 0x87;
++
++static const float kBrightnessStep = 0.05f;
++static const float kMinimumBrightness = 0.05f;
++	// do not turn the backlight off with the keys
++
++
++BrightnessMonitor::BrightnessMonitor()
++{
++	DIR* dir = opendir(kVideoDevices);
++	if (dir == NULL)
++		return;
++
++	dirent* entry;
++	while ((entry = readdir(dir)) != NULL) {
++		if (entry->d_name[0] == '.')
++			continue;
++		BString path;
++		path.SetToFormat("%s/%s", kVideoDevices, entry->d_name);
++		int fd = open(path.String(), O_RDONLY);
++		if (fd >= 0)
++			fFDs.insert(fd);
++	}
++	closedir(dir);
++}
++
++
++BrightnessMonitor::~BrightnessMonitor()
++{
++	for (std::set<int>::iterator it = fFDs.begin(); it != fFDs.end(); ++it)
++		close(*it);
++}
++
++
++void
++BrightnessMonitor::HandleEvent(int fd)
++{
++	uint32 notification;
++	if (read(fd, &notification, sizeof(notification))
++			!= (ssize_t)sizeof(notification)) {
++		return;
++	}
++
++	float step;
++	if (notification == kBrightnessUp)
++		step = kBrightnessStep;
++	else if (notification == kBrightnessDown)
++		step = -kBrightnessStep;
++	else
++		return;
++
++	// The daemon starts without a connection to the app_server, which may
++	// not run yet then: it connects the first time.
++	BServer* server = dynamic_cast<BServer*>(be_app);
++	if (server == NULL || server->InitGUIContext() != B_OK)
++		return;
++
++	BScreen screen(B_MAIN_SCREEN_ID);
++	float brightness;
++	if (!screen.IsValid() || screen.GetBrightness(&brightness) != B_OK)
++		return;
++
++	brightness += step;
++	if (brightness < kMinimumBrightness)
++		brightness = kMinimumBrightness;
++	else if (brightness > 1.0f)
++		brightness = 1.0f;
++	screen.SetBrightness(brightness);
++}
+diff --git a/src/servers/power/brightness_monitor.h b/src/servers/power/brightness_monitor.h
+new file mode 100644
+index 0000000..efe4db3
+--- /dev/null
++++ b/src/servers/power/brightness_monitor.h
+@@ -0,0 +1,27 @@
++/*
++ * Copyright 2026, Alan Shearer, sakison@gmail.com.
++ * Distributed under the terms of the MIT License.
++ * SPDX-License-Identifier: MIT
++ */
++#ifndef _BRIGHTNESS_MONITOR_H
++#define _BRIGHTNESS_MONITOR_H
++
++
++#include "power_monitor.h"
++
++
++class BrightnessMonitor : public PowerMonitor {
++public:
++								BrightnessMonitor();
++	virtual	 					~BrightnessMonitor();
++
++	virtual	void				HandleEvent(int fd);
++
++	virtual	const std::set<int>&
++								FDs() const { return fFDs; }
++private:
++			std::set<int>		fFDs;
++};
++
++
++#endif // _BRIGHTNESS_MONITOR_H
+diff --git a/src/servers/power/power_daemon.cpp b/src/servers/power/power_daemon.cpp
+index 3fb4f66..e94e552 100644
+--- a/src/servers/power/power_daemon.cpp
++++ b/src/servers/power/power_daemon.cpp
+@@ -8,6 +8,7 @@
+ 
+ 
+ #include "ac_monitor.h"
++#include "brightness_monitor.h"
+ #include "lid_monitor.h"
+ #include "power_button_monitor.h"
+ 
+@@ -25,7 +26,7 @@ private:
+ 	static	status_t			_EventLooper(void *arg);
+ 
+ 			thread_id			fEventThread;
+-			PowerMonitor*		fPowerMonitors[3];
++			PowerMonitor*		fPowerMonitors[4];
+ 			uint32				fMonitorCount;
+ 
+ 			bool				fQuitRequested;
+@@ -66,6 +67,12 @@ PowerManagementDaemon::PowerManagementDaemon()
+ 	else
+ 		delete acMonitor;
+ 
++	PowerMonitor* brightnessMonitor = new BrightnessMonitor;
++	if (brightnessMonitor->FDs().size() > 0)
++		fPowerMonitors[fMonitorCount++] = brightnessMonitor;
++	else
++		delete brightnessMonitor;
++
+ 	fEventThread = spawn_thread(_EventLooper, "_power_daemon_event_loop_",
+ 		B_NORMAL_PRIORITY, this);
+ 	if (fEventThread < B_OK)

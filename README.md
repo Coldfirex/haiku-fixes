@@ -23,7 +23,9 @@ Not submitted (repo root). Nothing in this list is on Gerrit:
 ```
 acpi-battery-source-log/ log on battery when there is no ACPI0003 AC device
 power-preferences/       battery power saving checkboxes
-power-daemon-scheduler/  apply scheduler mode from the AC adapter
+power-daemon-scheduler/  apply scheduler mode from the AC adapter (on brightness-keys)
+power-daemon-brightness-keys/ brightness keys via acpi_video in power_daemon
+acpi-video-brightness/   acpi_video driver: _BCL 0x86/0x87 notifications
 processcontroller-scheduler-settings/ stop saving scheduler_mode
 tcp-spawn-abort/         listen-queue child leak when _Spawn fails
 abandoned/touchpad-drag-wide-contact/ width check was not the cause
@@ -31,18 +33,21 @@ udp-unicast-enqueue/     #18730 enqueue incoming unicast buffer (no clone)
 udp-loopback-checksum/   #18730 skip TX checksum if route is IFF_LOOPBACK
 arp-queued-send/         free queued packets when MarkValid's send fails
 arp-reject-learn/        #18816 reject never cleared on learn (not 11789)
+arp-reply-header/        ARP reply lost when the header was not contiguous
 arp-protocol-teardown/   handler leak on init fail; UAF on uninit
-ipv4-multicast-refs/     put_route/put_interface on membership wrappers
-ipv4-fragment-reassemble/ 32-bit fragment end; restore buffers on merge fail
+ipv4-multicast-refs/     group holds its own interface ref; drop the leaks
+ipv4-fragment-reassemble/ 32-bit fragment end; no leak/double free on merge fail
 network-prefs-gateway-fallback/ #1 keep saved gateway in the IPv4 field
 net-server-reapply-gateway/     #1 restore static default route on IFF_UP
 syslog-remote-forward/   optional RFC 3164 UDP client in syslog_daemon
-wireless-autojoin-retry/ #18238 retry auto-join if the first scan misses
 wireless-autojoin-poll/  poll for scan results when WLAN_SCANNED is missing
 webpositive-clear-downloads-on-exit/ option to remove finished downloads on exit
-wifi-ssid-group/         show each SSID once (strongest signal) in the menus
 virtio-net-ctrl-timeout/      100 ms deadline on control queue commands
-i2c-hid-extended-irq/    use EXTENDED_IRQ as input-ready line (RenkuOS #702)
+i2c-hid-extended-irq/    plain IRQ as input-ready line (RenkuOS #702)
+xhci-physical-fragment/  physical bulk TDs past 384 KiB (DVD Babble)
+touchpad-multifinger-liftoff/ no pointer jump after a multi-finger gesture
+intel-extreme-extra-modes/ scaled modes on high-DPI internal panels
+usb-disk-short-data-stage/ usb-disk-raw-command/ usb-disk-read-cd/ USB DVD series
 pch-i2c-bus-recovery/    touchpad dead after an I2C read timeout (XPS 15 9560)
 ```
 
@@ -66,6 +71,24 @@ with `git format-patch` (git am clean, Signed-off-by + Assisted-by):
   clearing the gateway)
 - net-server-reapply-gateway (no code change, no offsets)
 - webpositive-clear-downloads-on-exit (shorter message constant)
+
+Second pass the same day, every other root patch (gcc 15 fixes left
+alone). All regenerated with `git format-patch -k` and checked with
+`git am` on 998d8d3; see each STATUS for what changed:
+
+- arp-protocol-teardown, arp-reject-learn (split: arp-reply-header),
+  udp-unicast-enqueue (use-after-free fixed), udp-loopback-checksum,
+  ipv4-multicast-refs (group holds a reference), ipv4-fragment-reassemble
+  (double free, stale packet), xhci-physical-fragment (TD Fragment rule),
+  i2c-hid-extended-irq (level IRQ masked), touchpad-multifinger-liftoff,
+  intel-extreme-extra-modes (internal panel only), wireless-autojoin-poll
+  (non-blocking), acpi-battery-source-log, pch-i2c-bus-recovery,
+  usb-disk-* (raw-command uses <bus/SCSI.h>), power-daemon-scheduler and
+  power-preferences (user settings file, lid), processcontroller (keeps
+  the toggle), syslog-remote-forward (integration patch),
+  acpi-video-brightness (in-tree driver) + power-daemon-brightness-keys.
+- wifi-ssid-group and wireless-autojoin-retry moved to abandoned/
+  (superseded by RenkuOS).
 
 `ipv4-multicast-filter/` at the repo root is a leftover pointer. The record is `merged/ipv4-multicast-filter/` (11850).
 

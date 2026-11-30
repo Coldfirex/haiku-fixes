@@ -1,0 +1,7 @@
+local
+
+2026-11-30: each MulticastGroupInterface now holds its own interface
+reference (IPv4Multicast::AcquireInterface/ReleaseInterface), taken when
+the group is created and dropped after it left the group. Before, the
+leaked references were what kept the interface alive; dropping them alone
+was a use-after-free. IPv6 has the same TODO and is not changed here.

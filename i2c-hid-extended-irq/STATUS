@@ -1,7 +1,12 @@
 local
 
-Real fix for the case where the trackpad _CRS has an Extended IRQ
-instead of a GPIO interrupt. Installs an interrupt handler and sets a
-flag so the existing wait in MaybeScheduleTransfer is used. GPIO path
-is left alone. Needs a test on the XPS 15 9560. Not Gerrit yet.
+Plain Interrupt / Extended Interrupt as input-ready line when there is no
+GPIO interrupt (XPS 15 9560 touchpad). Reworked 2026-11-30: a
+level-triggered line is masked in the handler and unmasked after the
+report is read (the first version stormed). The I/O APIC pin is set up
+from _CRS. Shared or controller-routed IRQs are refused. Opt-in through
+Init(..., true); i2c_elan is unchanged.
+
+Uses the kernel-private arch_int_{enable,disable,configure}_io_interrupt();
+a reviewer may ask for a public API. Not built or tested on hardware.
 See RenkuOS/Source#702.

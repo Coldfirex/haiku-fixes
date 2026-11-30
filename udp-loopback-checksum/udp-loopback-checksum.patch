@@ -1,29 +1,32 @@
-From: Alan Shearer
-Subject: udp: skip software TX checksum when the route is loopback
+From d4e851158eb22ba058599645ab6a918300ad0c77 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 30 Nov 2026 05:28:17 -0600
+Subject: udp: skip the software checksum on loopback routes
 
-SendRoutedData always walks the datagram to compute the UDP
-pseudo-header checksum, then sets NET_BUFFER_L4_CHECKSUM_VALID so the
-receive path will skip verification.
+SendRoutedData() always walks the whole datagram to compute the UDP
+checksum and then sets NET_BUFFER_L4_CHECKSUM_VALID. On a loopback route
+the packet never leaves the host: the loopback device hands the same
+buffer back to the receive path, and Deframe() does not verify the
+checksum when that flag is set. The computation is pure CPU and shows up
+in localhost UDP benchmarks such as "iperf3 -u".
 
-On loopback the packet never leaves the host. The software checksum is
-pure CPU and shows up on localhost iperf3 -u. If the route's interface
-has IFF_LOOPBACK, leave udp_checksum at the 0 already written before
-Sync() and only set L4_VALID. Deframe already skips the check when that
-flag is set.
+If the route's interface has IFF_LOOPBACK, leave the checksum field at 0
+and only set the flag. A raw socket or capture on the loopback interface
+sees a zero checksum, which IPv4 allows and IPv6 does not.
 
-IPv6 UDP requires a non-zero checksum on the wire; loopback is not on
-the wire. The L4_VALID flag is what the local Deframe path consults.
+https://dev.haiku-os.org/ticket/18730
 
-Ticket: https://dev.haiku-os.org/ticket/18730
-
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- src/add-ons/kernel/network/protocols/udp/udp.cpp | 19 +++++++++++++++----
- 1 file changed, 15 insertions(+), 4 deletions(-)
+ .../kernel/network/protocols/udp/udp.cpp      | 20 ++++++++++++++-----
+ 1 file changed, 15 insertions(+), 5 deletions(-)
 
 diff --git a/src/add-ons/kernel/network/protocols/udp/udp.cpp b/src/add-ons/kernel/network/protocols/udp/udp.cpp
+index 8a0e381..3065a0c 100644
 --- a/src/add-ons/kernel/network/protocols/udp/udp.cpp
 +++ b/src/add-ons/kernel/network/protocols/udp/udp.cpp
-@@ -1078,12 +1078,23 @@
+@@ -1083,12 +1083,22 @@ UdpEndpoint::SendRoutedData(net_buffer *buffer, net_route *route)
  
  	header.Sync();
  
@@ -31,8 +34,6 @@ diff --git a/src/add-ons/kernel/network/protocols/udp/udp.cpp b/src/add-ons/kern
 -		gBufferModule, buffer, IPPROTO_UDP);
 -	if (calculatedChecksum == 0)
 -		calculatedChecksum = 0xffff;
--
--	*UDPChecksumField(buffer) = calculatedChecksum;
 +	// Packet never leaves the host on loopback. udp_checksum is already 0
 +	// from the prepend; Deframe honors NET_BUFFER_L4_CHECKSUM_VALID on RX.
 +	const bool loopback = route != NULL
@@ -48,8 +49,8 @@ diff --git a/src/add-ons/kernel/network/protocols/udp/udp.cpp b/src/add-ons/kern
 +
 +		*UDPChecksumField(buffer) = calculatedChecksum;
 +	}
-+
+ 
+-	*UDPChecksumField(buffer) = calculatedChecksum;
  	buffer->buffer_flags |= NET_BUFFER_L4_CHECKSUM_VALID;
  
  	return next->module->send_routed_data(next, route, buffer);
- }

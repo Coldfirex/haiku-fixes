@@ -1,59 +1,74 @@
-From: Alan Shearer
-Subject: ipv4: reject wrapped fragment ranges; keep buffers on merge fail
+From 48eeb7c187bd4db17646495c94603e434fe167a1 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 30 Nov 2026 05:31:16 -0600
+Subject: ipv4: check fragment ranges in 32 bits; keep buffers on merge failure
 
-reassemble_fragments() computes the fragment end in uint16:
+reassemble_fragments() computed the end of a fragment in 16 bits:
 
 	end = start + TotalLength() - HeaderLength()
 
-start can be 65528. The add wraps, so a bogus packet either looks like
-start >= end (harmless B_BAD_DATA) or corrupts fBytesLeft / IsComplete().
-Compute the range in 32 bits and reject anything past IP_MAXPACKET.
+With an offset near 65528 that wraps, so a bogus fragment either fails
+the start >= end check or corrupts fBytesLeft and IsComplete(). Compute
+start and end in 32 bits and reject a fragment that ends past
+IP_MAXPACKET, or whose total length is shorter than its header. Do that
+before the packet is looked up: a new packet only gets its timeout with
+its first fragment, and returning between the two left it in the hash
+forever.
 
-FragmentPacket::Reassemble() RemoveHead()s each buffer before merge().
-merge() does not free either buffer on ENOBUFS, but the failure path
-just returned, so those buffers were not on fFragments when the
-packet was deleted. Put every buffer except the caller-owned `to`
-back on the list. Only update the accumulator after a successful merge
-into `to`.
+FragmentPacket::Reassemble() takes each buffer off the list before
+merging it. merge() frees neither buffer on failure, but the error was
+returned with those buffers off the list, so deleting the packet did not
+free them. And if the caller's buffer had not been taken off the list
+yet, deleting the packet freed it while the caller freed it again. Put
+every taken buffer except the caller's back on the list, and take the
+caller's off it, before returning the error.
 
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp | 36 +++++++++++++++++++++---
- 1 file changed, 32 insertions(+), 4 deletions(-)
+ .../kernel/network/protocols/ipv4/ipv4.cpp    | 42 +++++++++++++++----
+ 1 file changed, 33 insertions(+), 9 deletions(-)
 
 diff --git a/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp b/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp
+index 4125380..b57f2bd 100644
 --- a/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp
 +++ b/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp
-@@ -418,11 +418,22 @@
+@@ -418,11 +418,25 @@ FragmentPacket::Reassemble(net_buffer* to)
  			status_t status;
  			if (to == fragment) {
  				status = gBufferModule->merge(fragment, buffer, false);
 -				buffer = fragment;
--			} else
-+				if (status != B_OK) {
-+					if (buffer != to)
-+						fFragments.Add(buffer);
-+					return status;
-+				}
-+				buffer = fragment;
-+			} else {
++				if (status == B_OK)
++					buffer = fragment;
+ 			} else
  				status = gBufferModule->merge(buffer, fragment, true);
 -			if (status != B_OK)
--				return status;
-+				if (status != B_OK) {
-+					if (buffer != to)
-+						fFragments.Add(buffer);
-+					if (fragment != to)
-+						fFragments.Add(fragment);
-+					return status;
-+				}
++
++			if (status != B_OK) {
++				// merge() frees neither buffer on failure. Put the ones we
++				// took back on the list, so that deleting the packet frees
++				// them, except for "to", which the caller frees. If "to"
++				// has not been taken yet, take it off the list for the
++				// same reason.
++				if (buffer != to)
++					fFragments.Add(buffer);
++				if (fragment != to)
++					fFragments.Add(fragment);
++				if (buffer != to && fragment != to)
++					fFragments.Remove(to);
+ 				return status;
 +			}
  		} else
  			buffer = fragment;
  	}
-@@ -569,15 +584,22 @@
- 	uint16 fragmentOffset = header.FragmentOffset();
--	uint16 start = (fragmentOffset & IP_FRAGMENT_OFFSET_MASK) << 3;
--	uint16 end = start + header.TotalLength() - header.HeaderLength();
+@@ -542,6 +556,20 @@ reassemble_fragments(const ipv4_header &header, net_buffer** _buffer)
+ 	net_buffer* buffer = *_buffer;
+ 	status_t status;
+ 
++	uint16 fragmentOffset = header.FragmentOffset();
++	// Computed in 32 bits: in 16 bits, start + length wraps for an offset
++	// near the end of the 64 KiB range. Checked before a packet is created,
++	// as a new packet only gets its timeout with its first fragment.
 +	uint32 start = (uint32)(fragmentOffset & IP_FRAGMENT_OFFSET_MASK) << 3;
 +	uint32 headerLength = header.HeaderLength();
 +	uint32 totalLength = header.TotalLength();
@@ -62,8 +77,20 @@ diff --git a/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp b/src/add-ons/ke
 +	uint32 end = start + (totalLength - headerLength);
 +	if (start >= end || end > IP_MAXPACKET)
 +		return B_BAD_DATA;
- 	bool lastFragment = (fragmentOffset & IP_MORE_FRAGMENTS) == 0;
++	bool lastFragment = (fragmentOffset & IP_MORE_FRAGMENTS) == 0;
++
+ 	struct ipv4_packet_key key;
+ 	key.source = (in_addr_t)header.source;
+ 	key.destination = (in_addr_t)header.destination;
+@@ -566,19 +594,15 @@ reassemble_fragments(const ipv4_header &header, net_buffer** _buffer)
+ 		}
+ 	}
  
+-	uint16 fragmentOffset = header.FragmentOffset();
+-	uint16 start = (fragmentOffset & IP_FRAGMENT_OFFSET_MASK) << 3;
+-	uint16 end = start + header.TotalLength() - header.HeaderLength();
+-	bool lastFragment = (fragmentOffset & IP_MORE_FRAGMENTS) == 0;
+-
  	TRACE("   Received IPv4 %sfragment of size %d, offset %d.",
 -		lastFragment ? "last ": "", end - start, start);
 +		lastFragment ? "last ": "", (int)(end - start), (int)start);
@@ -77,3 +104,4 @@ diff --git a/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp b/src/add-ons/ke
 +		lastFragment);
  	if (status != B_OK)
  		return status;
+ 

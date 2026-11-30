@@ -1,34 +1,37 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From 4a43ebad4e05d6c7d100aedd18cb96b3d3778693 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
-Date: Tue, 6 Oct 2026 13:40:00 -0500
-Subject: [PATCH] ProcessController: stop saving the scheduler mode
+Date: Mon, 30 Nov 2026 05:43:51 -0600
+Subject: ProcessController: do not save and restore the scheduler mode
 
-The saved mode belongs in Power preferences. ProcessController was
-putting scheduler_mode back on startup, which fights power_daemon.
+ProcessController saved the scheduler mode when it quit and set it back
+when it started. With power_daemon setting the mode from the AC state,
+and LidMonitor while the lid is closed, that restore overrode them at
+every login with whatever mode was current at the last logout.
 
-Drop the load and save. The menu item opens the Power preferences
-app instead of calling set_scheduler_mode().
+Drop the saving and the restore. The "Power saving" menu item still
+switches the mode for the running session.
 
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- src/apps/processcontroller/ProcessController.cpp | 31 +-----------------------
- src/apps/processcontroller/ProcessController.h   |  2 --
- 2 files changed, 1 insertion(+), 32 deletions(-)
+ .../processcontroller/ProcessController.cpp   | 27 -------------------
+ .../processcontroller/ProcessController.h     |  2 --
+ 2 files changed, 29 deletions(-)
 
-diff --git a/src/apps/processcontroller/ProcessController.h b/src/apps/processcontroller/ProcessController.h
---- a/src/apps/processcontroller/ProcessController.h
-+++ b/src/apps/processcontroller/ProcessController.h
-@@ -48,8 +48,6 @@ class ProcessController : public BView {
- 		void			Init();
- 		void			_HandleDebugRequest(team_id team, thread_id thread);
--		void			_LoadSettings();
--		void			_SaveSettings();
- 
- 		const int32		kCPUCount;
- 		bool			fTemp;
 diff --git a/src/apps/processcontroller/ProcessController.cpp b/src/apps/processcontroller/ProcessController.cpp
+index e19fb59..0997482 100644
 --- a/src/apps/processcontroller/ProcessController.cpp
 +++ b/src/apps/processcontroller/ProcessController.cpp
-@@ -250,8 +250,6 @@ ProcessController::Init()
+@@ -232,8 +232,6 @@ ProcessController::~ProcessController()
+ 		}
+ 	}
+ 
+-	_SaveSettings();
+-
+ 	delete fMessageRunner;
+ 	gPCView = NULL;
+ 
+@@ -254,8 +252,6 @@ ProcessController::Init()
  	fMessageRunner = NULL;
  	fLastMemoryHeight = 0;
  	fPrevTime = 0;
@@ -37,7 +40,7 @@ diff --git a/src/apps/processcontroller/ProcessController.cpp b/src/apps/process
  }
  
  
-@@ -270,24 +268,6 @@ ProcessController::~ProcessController()
+@@ -277,27 +273,6 @@ ProcessController::_HandleDebugRequest(team_id team, thread_id thread)
  }
  
  
@@ -65,30 +68,25 @@ diff --git a/src/apps/processcontroller/ProcessController.cpp b/src/apps/process
  ProcessController*
  ProcessController::Instantiate(BMessage *data)
  {
-@@ -500,14 +480,7 @@ ProcessController::MessageReceived(BMessage *message)
- 
- 		case 'Schd':
- 		{
--			BMenuItem* source;
--			if (message->FindPointer("source", (void**)&source) != B_OK)
--				break;
--
--			if (!source->IsMarked())
--				set_scheduler_mode(SCHEDULER_MODE_POWER_SAVING);
--			else
--				set_scheduler_mode(SCHEDULER_MODE_LOW_LATENCY);
+@@ -510,8 +485,6 @@ ProcessController::MessageReceived(BMessage *message)
+ 				set_scheduler_mode(SCHEDULER_MODE_POWER_SAVING);
+ 			else
+ 				set_scheduler_mode(SCHEDULER_MODE_LOW_LATENCY);
 -
 -			_SaveSettings();
-+			be_roster->Launch("application/x-vnd.Haiku-Power");
  			break;
  		}
  
-@@ -875,8 +848,7 @@ thread_popup()
- 	// Scheduler modes
- 	BMessage* msg = new BMessage('Schd');
--	item = new BMenuItem(B_TRANSLATE("Power saving"), msg);
--	item->SetMarked((uint32)get_scheduler_mode() == SCHEDULER_MODE_POWER_SAVING);
-+	item = new BMenuItem(B_TRANSLATE("Power preferences" B_UTF8_ELLIPSIS), msg);
- 	item->SetTarget(gPCView);
- 	addtopbottom(item);
- 	addtopbottom(new BSeparatorItem());
+diff --git a/src/apps/processcontroller/ProcessController.h b/src/apps/processcontroller/ProcessController.h
+index 29a0383..3ec6b80 100644
+--- a/src/apps/processcontroller/ProcessController.h
++++ b/src/apps/processcontroller/ProcessController.h
+@@ -47,8 +47,6 @@ class ProcessController : public BView {
+ 	private:
+ 		void			Init();
+ 		void			_HandleDebugRequest(team_id team, thread_id thread);
+-		void			_LoadSettings();
+-		void			_SaveSettings();
+ 
+ 		const int32		kCPUCount;
+ 		bool			fTemp;
