@@ -35,5 +35,9 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | Folder | RenkuOS PR | Merge | Subject |
 |---|---|---|---|
 | virtio-net-addmulti-user-memcpy | [717](https://github.com/RenkuOS/Source/pull/717) | `affd57c7` | virtio_net: use user_memcpy for multicast add/remove |
+| usb-disk-short-data-stage | [759](https://github.com/RenkuOS/Source/pull/759) | `7d8dfd00` | usb_disk: read the CSW after a short data stage |
+| usb-disk-raw-command | [759](https://github.com/RenkuOS/Source/pull/759) | `7d8dfd00` | usb_disk: implement B_RAW_DEVICE_COMMAND |
+| usb-disk-read-cd | [759](https://github.com/RenkuOS/Source/pull/759) | `7d8dfd00` | usb_disk: implement B_SCSI_READ_CD |
+| usb-disk-series | [759](https://github.com/RenkuOS/Source/pull/759) | `7d8dfd00` | PR description for the three above |
 
 Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (not submitted).
