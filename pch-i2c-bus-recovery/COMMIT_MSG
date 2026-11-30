@@ -1,0 +1,14 @@
+pch_i2c: recover the bus after a timed-out transfer
+
+When a read timed out, exec_command_unlocked() returned with the
+remaining read commands still queued and no STOP sent. The DesignWare
+controller then holds SCL low waiting for more commands (MST_ON_HOLD)
+and IC_STATUS keeps reporting activity, so every later transfer gave up
+with B_BUSY. i2c_hid turns that into B_DEV_NOT_READY and the touchpad
+stays dead until reboot (seen on a Dell XPS 15 9560).
+
+Add recover_bus(), which aborts the transfer through IC_ENABLE.ABORT and
+disables the controller to flush both FIFOs, as Linux does in
+__i2c_dw_disable(). Call it after a read or STOP_DET timeout, and when a
+new transfer finds the bus still active. Also log the raw interrupt
+status when a read times out, to show why the device went quiet.

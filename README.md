@@ -44,6 +44,7 @@ wifi-ssid-group/         show each SSID once (strongest signal) in the menus
 virtio-net-ctrl-timeout/      100 ms deadline on control queue commands
 mouse-usb-device-not-ready/ keep mouse watcher alive on B_DEVICE_NOT_READY
 i2c-hid-extended-irq/    use EXTENDED_IRQ as input-ready line (RenkuOS #702)
+pch-i2c-bus-recovery/    touchpad dead after an I2C read timeout (XPS 15 9560)
 ```
 
 Reviewed against RenkuOS/Source main on 2026-11-27. These were regenerated so they apply cleanly:
