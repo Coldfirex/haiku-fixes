@@ -1,0 +1,17 @@
+local
+Not Gerrit yet.
+
+ProcessController was saving scheduler_mode and putting it back on
+startup. That fights power_daemon. This drops the save and the startup
+apply. The menu item opens the Power preferences app instead of
+flipping the mode.
+
+The live checkmark is gone. The preferences app owns the two options.
+Needs power-preferences for the menu item to open anything.
+
+On hold since 2026-11-30. Only makes sense together with
+power-daemon-scheduler and power-preferences: on its own it just stops
+remembering the mode across reboots, and on the XPS 15 9560 (no ACPI0003
+AC device) nothing else would set it. This is the original 6 Oct version
+(menu item opens the Power preferences); it no longer applies cleanly to
+RenkuOS main and needs a rebase if it comes back.

@@ -26,7 +26,6 @@ power-preferences/       battery power saving checkboxes
 power-daemon-scheduler/  apply scheduler mode from the AC adapter (on brightness-keys)
 power-daemon-brightness-keys/ brightness keys via acpi_video in power_daemon
 acpi-video-brightness/   acpi_video driver: _BCL 0x86/0x87 notifications
-processcontroller-scheduler-settings/ stop saving scheduler_mode
 tcp-spawn-abort/         listen-queue child leak when _Spawn fails
 abandoned/touchpad-drag-wide-contact/ width check was not the cause
 udp-unicast-enqueue/     #18730 enqueue incoming unicast buffer (no clone)
@@ -85,8 +84,7 @@ alone). All regenerated with `git format-patch -k` and checked with
   intel-extreme-extra-modes (internal panel only), wireless-autojoin-poll
   (non-blocking), acpi-battery-source-log, pch-i2c-bus-recovery,
   usb-disk-* (raw-command uses <bus/SCSI.h>), power-daemon-scheduler and
-  power-preferences (user settings file, lid), processcontroller (keeps
-  the toggle), syslog-remote-forward (integration patch),
+  power-preferences (user settings file, lid), syslog-remote-forward (integration patch),
   acpi-video-brightness (in-tree driver) + power-daemon-brightness-keys.
 - wifi-ssid-group and wireless-autojoin-retry moved to abandoned/
   (superseded by RenkuOS).
@@ -102,6 +100,7 @@ hold/virtio-scsi-controller-get-driver/
 hold/virtio-net-interrupt-uninit/
 hold/virtio-rx-freelist/
 hold/net-server-interface-network/  interfaces network name read from parent
+hold/processcontroller-scheduler-settings/ only with the power_daemon policy
 ```
 
 Merged upstream lives under [`merged/`](merged/README.md).
