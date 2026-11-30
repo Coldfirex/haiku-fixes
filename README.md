@@ -29,7 +29,7 @@ tcp-spawn-abort/         listen-queue child leak when _Spawn fails
 abandoned/touchpad-drag-wide-contact/ width check was not the cause
 udp-unicast-enqueue/     #18730 enqueue incoming unicast buffer (no clone)
 udp-loopback-checksum/   #18730 skip TX checksum if route is IFF_LOOPBACK
-arp-queued-send/         MarkValid NULL protocol KDL + send-fail leak
+arp-queued-send/         free queued packets when MarkValid's send fails
 arp-reject-learn/        #18816 reject never cleared on learn (not 11789)
 arp-protocol-teardown/   handler leak on init fail; UAF on uninit
 ipv4-multicast-refs/     put_route/put_interface on membership wrappers
@@ -42,7 +42,6 @@ wireless-autojoin-poll/  poll for scan results when WLAN_SCANNED is missing
 webpositive-clear-downloads-on-exit/ option to remove finished downloads on exit
 wifi-ssid-group/         show each SSID once (strongest signal) in the menus
 virtio-net-ctrl-timeout/      100 ms deadline on control queue commands
-mouse-usb-device-not-ready/ keep mouse watcher alive on B_DEVICE_NOT_READY
 i2c-hid-extended-irq/    use EXTENDED_IRQ as input-ready line (RenkuOS #702)
 pch-i2c-bus-recovery/    touchpad dead after an I2C read timeout (XPS 15 9560)
 ```
@@ -56,6 +55,17 @@ virtio-net-ctrl-timeout/      100 ms deadline on control queue commands
 - syslog-message-truncation
 
 The rest of the active list still matches current RenkuOS with only trivial offsets.
+
+Re-reviewed against RenkuOS/Source 998d8d3 on 2026-11-30 and regenerated
+with `git format-patch` (git am clean, Signed-off-by + Assisted-by):
+
+- syslog-message-truncation (dead else branch removed)
+- tcp-spawn-abort (commit message: SYN-ACK failure is not touched)
+- arp-queued-send (unreachable NULL-protocol guard dropped)
+- network-prefs-gateway-fallback (Apply hunk dropped; it blocked
+  clearing the gateway)
+- net-server-reapply-gateway (no code change, no offsets)
+- webpositive-clear-downloads-on-exit (shorter message constant)
 
 `ipv4-multicast-filter/` at the repo root is a leftover pointer. The record is `merged/ipv4-multicast-filter/` (11850).
 
@@ -80,6 +90,7 @@ abandoned/ipv4-error-received/        never submitted; consumer already frees on
 abandoned/ipv6-error-received/        never submitted; consumer already frees on error
 abandoned/mediaplayer-stop-uninit/    #18714 fixed by Gerrit 11966 (nipos)
 abandoned/i2c-hid-no-ready-poll/      temporary snooze; real fix is i2c-hid-extended-irq
+abandoned/mouse-usb-device-not-ready/ B_DEV_NOT_READY means removed; retry would leak
 ```
 
 ```

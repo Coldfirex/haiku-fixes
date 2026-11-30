@@ -1,23 +1,34 @@
-From: Alan Shearer
-Subject: net_server: restore static default route when the interface goes up
+From c0eee017a0744d279afdfa29661102d3772458e2 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 30 Nov 2026 05:07:16 -0600
+Subject: net_server: restore static default route when interface goes up
 
-ifconfig down invalidates every route on the interface, including
-RTF_DEFAULT. ifconfig up only rebuilds the host and subnet routes from
-InterfaceAddress. The saved gateway lives in the interfaces file and is
-installed only from _ConfigureInterface (boot, settings write, or a new
-/dev/net node). IFF_UP is not one of those paths.
+Taking an interface down (ifconfig down) invalidates all of its routes,
+including the default route. Bringing it up again only recreates the
+host and subnet routes of its addresses. The gateway from the interface
+settings is only installed by _ConfigureInterface(), which runs at boot,
+when the settings change or when a new device appears, but not when
+IFF_UP is set again.
 
-Watch B_NETWORK_INTERFACE_CHANGED. On a down-to-up transition, if the
-profile is static and still has a gateway, add that default route again.
-Leave DHCP / auto_config alone.
+Watch B_NETWORK_INTERFACE_CHANGED, and when an interface goes from down
+to up, add the default route again for every static address in its
+settings that has a gateway. Auto-configured (DHCP) addresses are left
+alone.
 
 https://dev.haiku-os.org/ticket/9695
 https://dev.haiku-os.org/ticket/16349
 
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/servers/net/NetServer.cpp | 65 +++++++++++++++++++++++++++++++++++
+ 1 file changed, 65 insertions(+)
+
 diff --git a/src/servers/net/NetServer.cpp b/src/servers/net/NetServer.cpp
+index db51286..6889020 100644
 --- a/src/servers/net/NetServer.cpp
 +++ b/src/servers/net/NetServer.cpp
-@@ -93,6 +93,7 @@
+@@ -93,6 +93,7 @@ private:
  			void				_BringUpInterfaces();
  			void				_StartServices();
  			status_t			_HandleDeviceMonitor(BMessage* message);
@@ -25,7 +36,7 @@ diff --git a/src/servers/net/NetServer.cpp b/src/servers/net/NetServer.cpp
  
  			status_t			_AutoJoinNetwork(const BMessage& message);
  			status_t			_JoinNetwork(const BMessage& message,
-@@ -149,6 +150,7 @@
+@@ -150,6 +151,7 @@ NetServer::NetServer(status_t& error)
  NetServer::~NetServer()
  {
  	BPrivate::BPathMonitor::StopWatching("/dev/net", this);
@@ -33,7 +44,7 @@ diff --git a/src/servers/net/NetServer.cpp b/src/servers/net/NetServer.cpp
  }
  
  
-@@ -161,6 +163,8 @@
+@@ -162,6 +164,8 @@ NetServer::ReadyToRun()
  
  	BPrivate::BPathMonitor::StartWatching("/dev/net",
  		B_WATCH_FILES_ONLY | B_WATCH_RECURSIVELY, this);
@@ -42,7 +53,7 @@ diff --git a/src/servers/net/NetServer.cpp b/src/servers/net/NetServer.cpp
  }
  
  
-@@ -296,6 +300,27 @@
+@@ -299,6 +303,27 @@ NetServer::MessageReceived(BMessage* message)
  			break;
  		}
  
@@ -70,7 +81,7 @@ diff --git a/src/servers/net/NetServer.cpp b/src/servers/net/NetServer.cpp
  		default:
  			BApplication::MessageReceived(message);
  			return;
-@@ -917,6 +942,46 @@
+@@ -920,6 +945,46 @@ NetServer::_StartServices()
  }
  
  

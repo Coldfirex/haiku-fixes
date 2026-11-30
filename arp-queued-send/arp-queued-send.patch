@@ -1,26 +1,25 @@
-From: Alan Shearer
-Subject: arp: free queued packets if send fails
+From bb6b1c1084f1334d90cfdff31db2bb89f1e19f4a Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 30 Nov 2026 05:07:03 -0600
+Subject: arp: free queued packets the device did not take
 
-When the MAC is known we send the packets that were waiting.
-If send_data fails it does not take the buffer, so free it.
+When an entry is resolved, MarkValid() sends the packets that were
+queued while waiting for the reply. send_data() only takes ownership of
+the buffer on success, but the result was ignored, so every packet that
+failed to go out at that point leaked. Free it on failure, like
+arp_timer() does for the request buffer.
 
-If there is no protocol, just drop the queue.
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
 
---- a/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp	2026-11-27 15:22:23.639211973 +0000
-+++ b/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp	2026-11-27 15:22:44.271211973 +0000
-@@ -339,6 +339,11 @@
- 
- 	flags = (flags & ~ARP_FLAG_REJECT) | ARP_FLAG_VALID;
- 
-+	if (protocol == NULL || protocol->next == NULL) {
-+		ClearQueue();
-+		return;
-+	}
-+
- 	BufferList::Iterator iterator = queue.GetIterator();
- 	while (iterator.HasNext()) {
- 		net_buffer *buffer = iterator.Next();
-@@ -348,7 +353,10 @@
+diff --git a/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp b/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp
+index 8a54c60..9908681 100644
+--- a/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp
++++ b/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp
+@@ -348,7 +348,10 @@ arp_entry::MarkValid()
  
  		memcpy(buffer->destination, &hardware_address,
  			hardware_address.sdl_len);

@@ -5,5 +5,5 @@ the formatted syslog message is longer than the 2048-byte stack buffer.
 vsnprintf returns the would-be length, and the old else branch indexes
 past the end of the buffer.
 
-The patch clamps the length first so the newline logic stays inside the
-buffer. Easy to hit from any application that logs a long string.
+The patch clamps the length to what vsnprintf wrote, so the newline
+always fits and the out-of-range branch is gone. Easy to hit from any application that logs a long string.

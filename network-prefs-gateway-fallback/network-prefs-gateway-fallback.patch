@@ -1,60 +1,49 @@
-From: Alan Shearer
-Subject: Network prefs: keep saved gateway when live default route is gone
+From 474788ccede9728b4336380c262f2786228f4b93 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 30 Nov 2026 05:07:11 -0600
+Subject: Network: show the saved gateway when there is no default route
 
-InterfaceAddressView fills Gateway from GetDefaultGateway() on the live
-routing table. ifconfig down deletes that route; the interfaces file
-still has the static gateway. The field goes blank, and Apply writes
-the empty value back (GetMessage omits an unset gateway).
+InterfaceAddressView fills the Gateway field from the live routing
+table. Taking the interface down (ifconfig down) deletes its default
+route, and bringing it up again does not restore it, while the address
+and netmask stay on the interface. The field is then empty, and pressing
+Apply writes the interface settings back without the static gateway.
 
-If the live lookup fails, show the saved BNetworkInterfaceAddressSettings
-gateway. On Apply in Static mode, keep the previous saved gateway when
-the field is empty instead of dropping it.
+If there is no default route, show the gateway from the saved settings
+instead. Apply then keeps it, while clearing the field still removes it.
+This does not restore the route itself; that is up to net_server.
 
-Does not restore the live default route. That is net_server.
-
-Coldfirex/haiku-fixes#1
 https://dev.haiku-os.org/ticket/9695
 https://dev.haiku-os.org/ticket/16349
 
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/preferences/network/InterfaceAddressView.cpp | 14 ++++++++++++--
+ 1 file changed, 12 insertions(+), 2 deletions(-)
+
 diff --git a/src/preferences/network/InterfaceAddressView.cpp b/src/preferences/network/InterfaceAddressView.cpp
+index 44bf8e2..62b1436 100644
 --- a/src/preferences/network/InterfaceAddressView.cpp
 +++ b/src/preferences/network/InterfaceAddressView.cpp
-@@ -241,8 +241,18 @@
+@@ -241,8 +241,18 @@ InterfaceAddressView::_UpdateFields()
  	BNetworkAddress gateway;
  	if (fInterface.GetDefaultGateway(fFamily, gateway) == B_OK)
  		fGatewayField->SetText(gateway.ToString());
 -	else
 -		fGatewayField->SetText(NULL);
 +	else {
-+		// Live table has no default route. ifconfig down drops it;
-+		// the saved profile may still have a static gateway.
-+		BNetworkInterfaceSettings saved(interfaceSettings);
-+		int32 savedIndex = saved.FindFirstAddress(fFamily);
++		// Taking the interface down removes its default route, but the
++		// saved configuration may still have a static gateway.
++		BNetworkInterfaceSettings settings(interfaceSettings);
++		int32 savedIndex = settings.FindFirstAddress(fFamily);
 +		if (savedIndex >= 0
-+			&& !saved.AddressAt(savedIndex).Gateway().IsEmpty()) {
++			&& !settings.AddressAt(savedIndex).Gateway().IsEmpty()) {
 +			fGatewayField->SetText(
-+				saved.AddressAt(savedIndex).Gateway().ToString());
++				settings.AddressAt(savedIndex).Gateway().ToString());
 +		} else
 +			fGatewayField->SetText(NULL);
 +	}
  }
  
- 
-@@ -322,6 +332,8 @@
- 	settings.SetFamily(fFamily);
- 	settings.SetAutoConfigure(mode == kModeAuto);
- 
-+	BNetworkAddress previousGateway = settings.Gateway();
-+
- 	settings.Address().Unset();
- 	settings.Mask().Unset();
- 	settings.Peer().Unset();
-@@ -332,6 +344,8 @@
- 		_SetAddress(settings.Address(), fAddressField->Text());
- 		_SetAddress(settings.Mask(), fNetmaskField->Text());
- 		_SetAddress(settings.Gateway(), fGatewayField->Text());
-+		if (settings.Gateway().IsEmpty() && !previousGateway.IsEmpty())
-+			settings.Gateway() = previousGateway;
- 	}
- }
  
