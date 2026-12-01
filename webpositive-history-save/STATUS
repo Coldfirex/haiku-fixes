@@ -1,0 +1,42 @@
+state: ready (branch webpositive-history-save, bc3edeb2, on RenkuOS main 75329bf3; not pushed)
+
+The whole BrowsingHistory file was rewritten from the window thread on
+every page load and redirect (UPDATE_HISTORY from HaikuWebKit), with a
+truncate-then-write, and repeat visits were found by walking the list.
+
+Change (BrowsingHistory.cpp/.h, BrowserApp.cpp):
+* Saves are coalesced: a page visit marks the history dirty and a
+  one-shot BMessageRunner (5 s) sends MSG_SAVE_BROWSING_HISTORY to
+  be_app, which calls SaveIfNeeded(). Writes happen at most once per
+  5 s, from the app thread. Clear() and SetMaxHistoryItemAge() still
+  save at once.
+* Write BrowsingHistory.tmp, Sync(), rename over the old file. On any
+  failure the temp file is removed and the old file kept.
+* Repeat URLs found through HashMap<HashString, BrowsingHistoryItem*>.
+  New URLs still walk the list for the (broken, unchanged) insertion
+  order; see TODO.md.
+* Destructor saves only if a save is pending.
+
+Found along the way (pre-existing, fixed here): a second launch of the
+binary that only forwards its arguments to the running instance never
+loads the history, and its static BrowsingHistory destructor wrote an
+empty history on exit. Stock hides it by rewriting right after every
+load; with coalesced saves the empty file would sit on disk for 5 s.
+
+Tested 2026-12-01 on the Proxmox VM, x86_64, built from RenkuOS main
+webpositive sources + this patch (and with url-paste-lock on top);
+-Werror build clean. Settings backed up and restored around each run.
+  5 page loads 0.6 s apart: stock rewrites the file 5 times (and it is
+    briefly empty after each second launch); patched: 0 writes during
+    the loads, one write ~5 s later with all 6 URLs; no .tmp left
+  load a page, quit within 5 s: the page is saved on quit
+  32-bit: -m32 -fsyntax-only with the real flags and -Werror, clean
+    (pointer/long 4 bytes confirmed). Not linked or run on 32-bit.
+  checkstyle.py: no violations on added lines; git diff --check clean
+Not tested: crash or power loss during the write itself.
+
+Crash on quit seen while testing (team 6582, report on the VM desktop):
+HaikuWebKit worker, HTML5 audio and HTTP threads still running after
+main() returned; not this patch. See TODO.md.
+
+PR draft: PR.md.

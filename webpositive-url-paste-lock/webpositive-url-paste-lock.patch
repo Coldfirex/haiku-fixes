@@ -1,0 +1,50 @@
+From 1bdef1c1060ce55c1b37d45216443be3bceed988 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 1 Dec 2026 05:35:32 -0600
+Subject: [PATCH] WebPositive: keep pasted URL input from being replaced
+
+Typing in the URL bar locks it so that page loads don't replace the
+text, but edits that don't go through KeyDown() (paste, cut, clear and
+drops) didn't, so a load in progress could overwrite a pasted URL.
+Lock the input after any message that changes the text while the
+URL bar has focus.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/apps/webpositive/URLInputGroup.cpp | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/src/apps/webpositive/URLInputGroup.cpp b/src/apps/webpositive/URLInputGroup.cpp
+index c887cda8..97214954 100644
+--- a/src/apps/webpositive/URLInputGroup.cpp
++++ b/src/apps/webpositive/URLInputGroup.cpp
+@@ -195,6 +195,11 @@ URLInputGroup::URLTextView::~URLTextView()
+ void
+ URLInputGroup::URLTextView::MessageReceived(BMessage* message)
+ {
++	// Edits that don't come through KeyDown() (paste, cut, clear, drops)
++	// must lock the URL input as well, or a page load in progress
++	// replaces what the user entered.
++	BString previousText = Text();
++
+ 	switch (message->what) {
+ 		case MSG_CLEAR:
+ 			SetText("");
+@@ -204,6 +209,13 @@ URLInputGroup::URLTextView::MessageReceived(BMessage* message)
+ 			BTextView::MessageReceived(message);
+ 			break;
+ 	}
++
++	if (IsFocus() && !fURLInputGroup->IsURLInputLocked()
++		&& previousText != Text()) {
++		fURLInputGroup->MarkAsInvalid(false);
++		fURLInputGroup->Invalidate();
++		fURLInputGroup->LockURLInput();
++	}
+ }
+ 
+ 
+-- 
+2.56.1.windows.1
+

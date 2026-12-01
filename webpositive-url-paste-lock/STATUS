@@ -1,0 +1,26 @@
+state: ready (branch webpositive-url-paste-lock, 1bdef1c1, on RenkuOS main 75329bf3; not pushed)
+
+Typing in the URL bar locks it (URLTextView::KeyDown ->
+LockURLInput()), and URLInputGroup::SetText() ignores page-load updates
+while locked. Paste, cut, clear (context menu) and drops come in as
+messages, not KeyDown, so they did not lock it, and LoadNegotiating /
+LoadCommitted / LoadFinished / UpdateGlobalHistory could replace a
+pasted URL during a load.
+
+Change (URLInputGroup.cpp): URLTextView::MessageReceived() locks the
+input when a message changed the text while the URL bar has focus, the
+same way KeyDown() does. Unlocking is unchanged (focus lost, Escape).
+
+Same as typed text: after paste + Enter the bar stays locked until
+focus leaves it, so a redirect's final URL shows once you click into
+the page. Stock behaviour for typing; not changed here.
+
+Tested 2026-12-01 on the Proxmox VM, x86_64, built from RenkuOS main
+webpositive sources + this patch (alone and with history-save);
+-Werror build clean; 32-bit -m32 type check clean; checkstyle clean on
+added lines.
+By hand (contributor): typing in the address bar fine.
+2026-12-01: pasted a URL during a load by hand on the VM (contributor):
+the pasted text stays.
+
+PR draft: PR.md.
