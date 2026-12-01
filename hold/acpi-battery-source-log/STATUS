@@ -1,0 +1,17 @@
+state: hold
+No /dev/power/acpi_ac/0 on this laptop. Firmware has no ACPI0003,
+so acpi_ac never loads. Plug and unplug only change the battery.
+
+Log in acpi_battery when the discharging bit changes. Skip an empty
+slot. dprintf goes to syslog. Not the ac-adapter-log patch.
+
+Not Gerrit yet. Kernel driver. Needs an overlay and a reboot.
+Do not apply on a machine that should be tested with ac-adapter-log.
+
+2026-11-30: ON HOLD. ReadBatteryStatus() turns "discharging, rate 0" into
+BATTERY_NOT_CHARGING (0x08), and this patch only looks at the discharging
+bit, so a momentary rate of 0 after unplug would log "on AC" while on
+battery (on battery / on AC / on battery for one unplug). Fix before use:
+ignore rate-0 readings and keep the last known source. Never tested on the
+laptop with real plug/unplug. Not redundant with Gerrit 12047 (merged
+power_daemon AC log, needs ACPI0003; the XPS has none).
