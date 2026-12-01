@@ -28,7 +28,7 @@ power-daemon-brightness-keys/ brightness keys via acpi_video in power_daemon
 acpi-video-brightness/   acpi_video driver: _BCL 0x86/0x87 notifications
 tcp-spawn-abort/         listen-queue child leak when _Spawn fails (RenkuOS #783)
 abandoned/touchpad-drag-wide-contact/ width check was not the cause
-udp-unicast-enqueue/     #18730 enqueue incoming unicast buffer (no clone)
+udp-unicast-enqueue/     #18730 enqueue incoming unicast buffer (no clone) (RenkuOS #790)
 udp-loopback-checksum/   #18730 skip TX checksum if route is IFF_LOOPBACK
 arp-protocol-teardown/   handler leak on init fail; UAF on uninit
 ipv4-multicast-refs/     group holds its own interface ref; drop the leaks
