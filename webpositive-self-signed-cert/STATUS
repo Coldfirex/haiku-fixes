@@ -1,0 +1,32 @@
+state: investigated, not started (fix belongs in HaikuWebKit, not RenkuOS/Source)
+
+Reported as "WebPositive cannot open a site on a custom port", e.g. the
+Proxmox UI at https://192.168.250.240:8006. The port is not the problem:
+Proxmox uses a self-signed certificate and WebPositive refuses it with
+"SSL peer certificate or SSH remote key was not OK" (libcurl's
+CURLE_PEER_FAILED_VERIFICATION text), with no way to continue.
+
+Checked 2026-12-01 on the VM (haikuwebkit 1.10.0-2, libWebKitLegacy links
+libcurl):
+  curl https://192.168.250.240:8006/      exit 60 (certificate)
+  curl -k https://192.168.250.240:8006/   HTTP 200 (TLS 1.3)
+  http://...:8006/ answers 301 to https, so it ends the same way
+
+Why there is no "continue anyway" prompt: HaikuWebKit moved to the curl
+network backend. FrameLoaderClientHaiku::dispatchDidReceiveInvalidCertificate()
+(sends SSL_CERT_ERROR, waits for "continue") is still there but nothing calls
+it any more; CurlResourceHandleDelegate::curlDidFailWithError() just reports
+the failure. ResourceHandle::setHostAllowsAnyHTTPSCertificate(), which would
+let a host through (CurlSSLHandle::allowAnyHTTPSCertificatesForHost), is
+compiled only for OS(WINDOWS).
+
+A fix: in HaikuWebKit, on a certificate error ask the client (the existing
+SSL_CERT_ERROR message) and, if accepted, allow that host and retry; plus
+the matching dialog in WebPositive. RenkuOS ships HaikuWebKit from
+RenkuOSPorts haiku-libs/haikuwebkit (recipe 1.10.0 + patchsets), so the
+WebKit part would be a new patch there. Building HaikuWebKit is large (hours,
+many GB); not yet checked whether the VM can.
+
+Workaround meanwhile: give Proxmox a certificate WebPositive trusts (ACME /
+Let's Encrypt in the Proxmox UI, or a certificate from a CA added to the
+system's trusted certificates).
