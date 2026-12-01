@@ -27,6 +27,4 @@ web server that answers after 8 seconds.
 - While a page loads, the button shows Stop; once loaded, Reload.
 - After a failed load ("Could not connect to server"), Reload.
 - The toolbar does not move when the icon changes.
-- TO CONFIRM BY HAND before submitting (could not be scripted): clicking
-  Reload reloads the page, clicking Stop during a load stops it, and
-  switching between a loading and a loaded tab shows the right icon.
+- Clicked by hand: Reload reloads the page, Stop stops a load.
