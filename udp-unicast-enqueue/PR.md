@@ -1,59 +1,42 @@
 # DRAFT pull request description (edit before use; the contributor writes the final text)
 
-Title: udp: cheaper localhost datagrams (#18730)
+Title: udp: queue the incoming buffer itself for unicast delivery
 
-Target: RenkuOS/Source `main`. Two commits, `udp.cpp` only, in this order:
-
-1. `udp: queue the incoming buffer itself for unicast delivery`
-2. `udp: skip the software checksum on loopback routes`
-
-The order matters: the second makes the sender cheaper, and without the
-first the receive side then cannot keep up with a flood (see below).
-
-https://dev.haiku-os.org/ticket/18730
-
-## 1. Queue the incoming buffer itself for unicast delivery
+Target: RenkuOS/Source `main`. One commit, `udp.cpp` only.
 
 A unicast datagram is delivered to exactly one endpoint, but StoreData()
 always EnqueueClone()s it and ReceiveData() then frees the original. That
 is a new net_buffer (sharing the data) for every unicast and localhost
-datagram. Enqueue the buffer itself in _DemuxUnicast(), and free it there if
-the socket queue is full. Broadcast delivery still clones it for each
-matching socket, so ReceiveData() frees the original only for a broadcast.
-Whether it was a broadcast is noted before the demux: once queued, a unicast
-buffer may already have been read and freed by the receiving thread.
+datagram.
 
-## 2. Skip the software checksum on loopback routes
+Enqueue the buffer itself in _DemuxUnicast(), and free it there if the
+socket queue is full. Broadcast delivery still clones it for each matching
+socket, so ReceiveData() frees the original only for a broadcast. Whether it
+was a broadcast is noted before the demux: once queued, a unicast buffer may
+already have been read and freed by the receiving thread.
 
-SendRoutedData() always walks the whole datagram to compute the UDP
-checksum and then sets NET_BUFFER_L4_CHECKSUM_VALID. On a loopback route the
-packet never leaves the host, and Deframe() does not verify the checksum when
-that flag is set. If the route's interface has IFF_LOOPBACK, leave the
-checksum field at 0 and only set the flag. A raw socket or capture on the
-loopback interface sees a zero checksum, which IPv4 allows and IPv6 does not.
+https://dev.haiku-os.org/ticket/18730
 
 ## How this was tested
 
-Proxmox/QEMU VM (2 vCPUs), x86_64; one sender and one receiver thread over
-127.0.0.1. All four builds are from the same tree.
+Proxmox/QEMU VM (2 vCPUs), x86_64, iperf3 3.14 over 127.0.0.1, 10 s per
+run; received rate (loss). Both builds are from the same tree.
 
-| | Unpatched | 1 only | 2 only | 1 + 2 |
-|---|---|---|---|---|
-| Paced 1500 MB/s, 60 KB: CPU idle | 28.5% | 30.9% | 49.9% | 54.6% |
-| Flood, 60 KB: sent / received MB/s | 1999 / 1958 | 2011 / 1994 | 1563 / 194 | 3954 / ~1700 |
-| Flood, 1472 B: received MB/s | 49.7 | 61 | 44 | 56 |
+| | Unpatched | Patched |
+|---|---|---|
+| 60 KB, paced 8 Gbit/s, default buffer | 5.73 Gbit/s (28%) | 6.29 Gbit/s (21%) |
+| 60 KB, paced 12 Gbit/s, default buffer | 8.35 Gbit/s (30%) | 9.15 Gbit/s (24%) |
+| 60 KB, flood, default buffer | 7.38 Gbit/s (51%) | 8.93 Gbit/s (40%) |
+| 60 KB, flood, `-w 1M` | 13.7 Gbit/s (4.9%) | 15.0 Gbit/s (1.1%) |
+| 60 KB, paced 12 Gbit/s, `-w 1M` | 11.4 Gbit/s (4.7%) | 11.6 Gbit/s (3.4%) |
+| 1472 B, flood | 334-362 Mbit/s | 359-363 Mbit/s |
 
-At a fixed rate both together nearly halve the CPU used (71% to 45%). Under
-an unlimited flood of 60 KB datagrams they deliver about 12% less than
-unpatched: the sender is twice as fast and still outruns the receiver a
-little. With the checksum change alone, the receive side livelocks (most of
-the time goes into allocating and dropping buffers), which is why the
-first commit comes first.
+Correctness: 300 datagrams of 1 to 65000 bytes over 127.0.0.1 and ::1 all
+intact; a full receive queue (1000 datagrams into a 64 KiB buffer, then read
+back) intact; 4 threads reading one flooded socket for 5 s, no corrupt
+datagram; a broadcast from another host reaching two sockets on the same
+port, 20 of 20 each; no KDL.
 
-Correctness, on every build: 300 datagrams of 1 to 65000 bytes over
-127.0.0.1 and ::1 all intact; a full receive queue (1000 datagrams into a
-64 KiB buffer, then read back) intact; 4 threads reading one flooded socket
-for 5 s, no corrupt datagram; a broadcast from another host reaching two
-sockets on the same port, 20 of 20 each; no KDL.
-
-Not tested: iperf3 itself (not available on the test system).
+Tested on main 4935b7ed. main has since gained two unrelated udp.cpp
+changes (an ICMP error mapping and the ancillary-data protocol fix); the
+diff of this commit is identical.
