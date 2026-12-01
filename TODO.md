@@ -52,3 +52,26 @@ group_source_req is larger, so MCAST_JOIN_GROUP, MCAST_LEAVE_GROUP and the
 source variants (RFC 3678) can never be used from userland, IPv4 and IPv6.
 Same in Haiku master; _user_getsockopt has the same limit. Likely fix:
 raise the limit to at least sizeof(struct group_source_req).
+
+## HaikuWebKit: synchronous XMLHttpRequest can freeze WebPositive for good
+
+Found 2026-12-01 on the VM (haikuwebkit 1.10.0-2) with
+https://mmatechnical.com/download-test-files/ open: the page loads, then a
+script timer sends a synchronous XHR and WebPositive stops responding
+(cannot navigate or quit; kill -9 needed). Backtrace of the app thread,
+which is WebKit's main thread:
+
+    BApplication::Run -> RunLoop timer -> DOMTimer::fired -> JS
+    -> XMLHttpRequest::send -> ThreadableLoader::loadResourceSynchronously
+    -> FrameLoader::loadResourceSynchronously
+    -> ResourceHandle::platformLoadResourceSynchronously
+    -> ParkingLot / pthread_cond_wait   (never returns)
+
+The window thread is idle in its looper and curlThread is idle in
+curl_multi_poll, so the request is not in progress. The wait is the loop in
+Source/WebCore/platform/network/curl/ResourceHandleCurl.cpp:
+`do { waitForMessage(); task(); } while (!killed && !cancelledOrClientless)`,
+with no timeout. Something the request needs is probably queued for the
+main thread (which is the one waiting) instead of the synchronous client's
+message queue. Not WebPositive and not related to webpositive-reload-button.
+Not investigated further. Fix would be a HaikuWebKit patch (RenkuOSPorts).
