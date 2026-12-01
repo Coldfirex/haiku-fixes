@@ -29,11 +29,11 @@ tcp-spawn-abort/         listen-queue child leak when _Spawn fails (RenkuOS #783
 abandoned/touchpad-drag-wide-contact/ width check was not the cause
 udp-unicast-enqueue/     #18730 enqueue incoming unicast buffer (no clone) (RenkuOS #790)
 udp-loopback-checksum/   #18730 skip TX checksum if route is IFF_LOOPBACK
-arp-protocol-teardown/   handler leak on init fail; UAF on uninit (ready, tested)
+arp-protocol-teardown/   handler leak on init fail; UAF on uninit (RenkuOS #793)
 ipv4-multicast-refs/     group holds its own interface ref; drop the leaks
 ipv4-fragment-reassemble/ 32-bit fragment end; no leak/double free on merge fail (RenkuOS #784)
-network-prefs-gateway-fallback/ #1 keep saved gateway in the IPv4 field (ready, one PR with net-server)
-net-server-reapply-gateway/     #1 restore static default route on IFF_UP (ready, tested)
+network-prefs-gateway-fallback/ #1 keep saved gateway in the IPv4 field (RenkuOS #794)
+net-server-reapply-gateway/     #1 restore static default route on IFF_UP (RenkuOS #794)
 syslog-remote-forward/   optional RFC 3164 UDP client in syslog_daemon
 wireless-autojoin-poll/  poll for scan results when WLAN_SCANNED is missing
 virtio-net-ctrl-timeout/      100 ms deadline on control queue commands
