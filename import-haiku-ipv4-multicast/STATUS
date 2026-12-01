@@ -1,0 +1,24 @@
+state: ready (branch Coldfirex/Source ipv4-multicast-imports, 2001a5ac, on main c8667a33)
+
+Import of seven Haiku IPv4 multicast commits into RenkuOS, per UPSTREAM.md.
+Applied as Haiku's own patches (git am: author and date kept) with the
+"(cherry picked from commit ...)" line that -x writes, plus Signed-off-by;
+the ledger rows are in a separate docs commit:
+  8d43504781  initialize MulticastGroupInterface filter mode (our Gerrit 11791)
+  04c75f4b79  free IP_MULTICAST_IF address in destructor (our Gerrit 11827)
+  533cec96bc  Acquire multicast lock in setsockopt (Cavalier, Gerrit 11883)
+  0d904b7833  Avoid leaking route references (Cavalier, Gerrit 11884)
+  5f092542b6  Check that the mutex is locked only in IPv4Multicast (11896)
+  be5f346940  Clear multicast states with the lock held (Cavalier, #20386)
+  e6ecc742c1  UnblockSource/DropSSM must remove the source (our Gerrit 11850)
+All applied without conflicts. ipv4/multicast.cpp, multicast.h, ipv4.cpp and
+ipv6/multicast.cpp are now identical to Haiku master.
+
+Tested 2026-11-30 on the Proxmox VM (ipv4 module overlay):
+  ipv4_multicast_filter (ipv4-multicast-filter/): stock main fails ("second
+    UNBLOCK succeeded"), with the imports it passes
+  joins by address and by route work; no KDL/assert in syslog
+  Known, unchanged by the import: an interface used for a multicast join
+  leaks a reference, so after ifconfig --delete it can never be re-added
+  (stock and imports alike); fixed by ipv4-multicast-refs on top.
+PR draft: PR.md. ipv4-multicast-refs depends on this PR.
