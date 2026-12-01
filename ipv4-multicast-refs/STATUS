@@ -5,3 +5,24 @@ reference (IPv4Multicast::AcquireInterface/ReleaseInterface), taken when
 the group is created and dropped after it left the group. Before, the
 leaked references were what kept the interface alive; dropping them alone
 was a use-after-free. IPv6 has the same TODO and is not changed here.
+
+2026-11-30, IN PROGRESS (not ready, not tested yet):
+- RenkuOS main lacks 7 Haiku ipv4 commits (8d43504781, 04c75f4b79,
+  533cec96bc, 0d904b7833, 5f092542b6, be5f346940, e6ecc742c1; three are
+  ours). Imported verbatim + ledger commit: branch Coldfirex/Source
+  ipv4-multicast-imports (2001a5ac). Files now == Haiku master.
+- 0d904b7833 already does this patch's get_multicast_interface() hunk.
+- Rebased fix on top: branch ipv4-multicast-refs (8d97be68). After
+  533cec96/be5f3469 groups die under sMulticastGroupsLock; dropping the
+  last interface ref there runs ~Interface -> arp uninit ->
+  unregister_device_handler (device receive_lock), while the receive path
+  takes receive_lock -> sMulticastGroupsLock (ABBA). Fix: MulticastGroupsLocker
+  queues released refs and puts them after unlocking.
+- Built on VM (~/mc): ipv4.main, ipv4.imports, ipv4.refs, arp_probe
+  (#793 arp + uninit log), mcastref (join 3 ways, hold, close), mc_filter.
+  Laptop ~/mc/mcflood floods a group (33799/33801 received: works).
+- Left: MCAST_JOIN_GROUP returns EINVAL on stock for every index (find out
+  why: test bug or real bug); multicast loopback not received on stock.
+  Then per build: join, ifconfig --delete, re-add (expect: main/imports
+  never re-add, refs only after socket close; uninit logged at close),
+  plus close under laptop flood (refs: no hang). Then PR drafts.
