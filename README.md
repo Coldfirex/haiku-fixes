@@ -100,6 +100,8 @@ hold/processcontroller-scheduler-settings/ only with the power_daemon policy
 hold/acpi-battery-source-log/ on-battery log; rate-0 reading logs the wrong source
 ```
 
+Known issues found while testing, no patch yet: [`TODO.md`](TODO.md).
+
 Merged upstream lives under [`merged/`](merged/README.md).
 Abandoned changes live under [`abandoned/`](abandoned/README.md):
 
