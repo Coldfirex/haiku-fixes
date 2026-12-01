@@ -21,7 +21,6 @@ Submitted, not merged:
 Not submitted (repo root). Nothing in this list is on Gerrit:
 
 ```
-acpi-battery-source-log/ log on battery when there is no ACPI0003 AC device
 power-preferences/       battery power saving checkboxes
 power-daemon-scheduler/  apply scheduler mode from the AC adapter (on brightness-keys)
 power-daemon-brightness-keys/ brightness keys via acpi_video in power_daemon
@@ -98,6 +97,7 @@ hold/virtio-net-interrupt-uninit/
 hold/virtio-rx-freelist/
 hold/net-server-interface-network/  interfaces network name read from parent
 hold/processcontroller-scheduler-settings/ only with the power_daemon policy
+hold/acpi-battery-source-log/ on-battery log; rate-0 reading logs the wrong source
 ```
 
 Merged upstream lives under [`merged/`](merged/README.md).
