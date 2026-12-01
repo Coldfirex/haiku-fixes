@@ -19,3 +19,12 @@ the default 64 KiB receive buffer and with -w 1M (table in PR.md). Branch:
 Coldfirex/Source udp-unicast-enqueue (91482bb3), on main c790894a; same diff
 as tested (main gained two unrelated udp.cpp imports). The earlier branch
 udp-loopback-18730 (both commits) is superseded.
+
+Retested 2026-11-30 on current main (c790894a, with main's net_protocol.h for
+the new B_NET_ERROR_UNREACH_BEYONDSCOPE): the branch's exact udp.cpp vs main's
+unpatched udp.cpp. Correctness suite all pass on both (0 corrupt, no KDL);
+DHCP at boot fine with the patch. iperf3, received (default buffer / -w 1M):
+  60 KB flood        7.31 / 15.5  ->  9.12 / 15.9 Gbit/s
+  60 KB 8 Gbit/s     5.63 / 7.95  ->  6.22 / 7.94
+  60 KB 12 Gbit/s    8.49 / 11.4  ->  9.23 / 11.7
+  1472 B flood       367 / 335    ->  357 / 368 Mbit/s
