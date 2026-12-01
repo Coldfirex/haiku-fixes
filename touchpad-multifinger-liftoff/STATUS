@@ -3,3 +3,35 @@ local
 Rebased 2026-11-30 (movement_maker moved ~200 lines). Finger count now
 also reads the Synaptics fingerWidth values, so PS/2 pads are covered.
 Not tested on hardware.
+
+2026-12-01, before submitting:
+
+Haiku fixed the main case upstream: 26202f749c "input: Prevent touchpad
+cursor jumping after 2 finger scroll" (Nathan Patrizi, 27 Nov 2026,
+Gerrit 13305, reviewed by waddlesplash). It calls StartNewMovment() when
+a two-finger scroll ends. RenkuOS main (48eae609) does not have it; its
+_CheckScrollingToMovement() is laid out differently, so the Haiku diff
+does not apply as-is (same three lines go in the
+"if (!isSideScrollingV && !isSideScrollingH)" branch).
+
+This patch covers more: a restart on any finger-count change (which
+includes the upstream fix), and the finger left after a multi-finger
+gesture does not move the pointer until all are lifted. That second part
+is a behavior choice a reviewer may question; Haiku did not do it.
+
+Options:
+1. Lead with this patch. Say in the PR that it supersedes Haiku
+   26202f749c, so it is not imported again later, and justify the
+   lingering-finger behavior.
+2. One PR, two commits (preferred): import 26202f749c first
+   (cherry-pick -x, provenance trailers like import-haiku-arp), then this
+   patch on top for the extra cases. The second commit can be dropped
+   without losing the fix.
+3. Import 26202f749c only and keep this patch for later.
+
+Testing: none of this runs on the XPS 15 9560. Its I2C HID touchpad does
+not answer MS_IS_TOUCHPAD, so input_server treats it as a plain mouse and
+TouchpadMovement is never used. Needs a PS/2 touchpad (Synaptics, likely
+Elantech/ALPS) or a tester with one, or say "untested" in the PR.
+Matters on the XPS only after i2c-hid-extended-irq (#702) and a patch
+that makes HID touchpads answer MS_IS_TOUCHPAD.
