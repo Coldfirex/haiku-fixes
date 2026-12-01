@@ -75,3 +75,43 @@ with no timeout. Something the request needs is probably queued for the
 main thread (which is the one waiting) instead of the synchronous client's
 message queue. Not WebPositive and not related to webpositive-reload-button.
 Not investigated further. Fix would be a HaikuWebKit patch (RenkuOSPorts).
+
+## WebPositive: crash on quit with media or workers running (HaikuWebKit)
+
+Seen 2026-12-01 on the Proxmox VM, WebPositive from webpositive-history-save
+(not caused by it: no WebPositive frames). Report:
+`~/Desktop/WebPositive-6582-debug-01-12-2026-11-39-02.report` on the VM.
+
+Main thread already in `_kern_exit_team` (main() returned, static
+destructors ran). Still running, and crashing on freed library state:
+
+- "WebCore: Worker": DOMTimer -> JSC GC -> RunLoop::TimerBase::start ->
+  BBlockCache::Get -> pthread_mutex_lock (segment violation)
+- "HTML5 Audio control": SoundPlayNode::FillNextBuffer ->
+  BBufferGroup::RequestBuffer -> SharedBufferList::Lock (segment violation)
+- "BUrlProtocol.HTTP": unsymbolized (segment violation)
+
+About 30 media threads (video decoders, H.264, audio control) were still
+alive although every window and tab had been closed. HaikuWebKit should
+stop workers, media players and network threads in page teardown or
+BWebPage::ShutdownOnce(). Not yet checked whether stock crashes the same
+way (likely: page with video or a worker open, then quit).
+
+## WebPositive: saved logins wiped by a second launch or any quit
+
+CredentialsStorage.cpp: both static instances save in their destructor
+without checking fPersistent or fSettingsLoaded. A process that never
+needed a login (normal quit with no auth prompt, or a second launch that
+only forwards its arguments) writes an empty CredentialsStorage; the
+session-only instance also writes "don't remember" logins to the same
+file first. Seen 2026-12-01: the file was rewritten as an empty BMessage
+by a forwarding second launch. Fix: save only from the persistent
+instance, only if loaded and changed (same as webpositive-history-save).
+
+## WebPositive: history order is undefined
+
+BrowsingHistoryItem::operator< is `date < || url <` (not a strict weak
+ordering) and _AddItem inserts at the last index where item < existing,
+so the list order is arbitrary. Anything that assumes it is sorted (the
+old autocomplete grouping) is unreliable. Left alone in
+webpositive-history-save.
