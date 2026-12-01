@@ -63,10 +63,17 @@ HasDefaultVia(const char* gateway)
 	if (pipe == NULL)
 		return 0;
 
+	/* route prints the default route as "0.0.0.0 0.0.0.0 <gateway> D..." */
 	while (fgets(line, (int)sizeof(line), pipe) != NULL) {
-		if (strstr(line, "default") == NULL)
+		char destination[64];
+		char mask[64];
+		char via[64];
+
+		if (sscanf(line, "%63s %63s %63s", destination, mask, via) != 3)
 			continue;
-		if (strstr(line, gateway) != NULL) {
+		if (strcmp(destination, "0.0.0.0") == 0
+			&& strcmp(mask, "0.0.0.0") == 0
+			&& strcmp(via, gateway) == 0) {
 			found = 1;
 			break;
 		}

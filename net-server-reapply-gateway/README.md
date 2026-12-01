@@ -1,6 +1,6 @@
 # net_server: restore static default route on IFF_UP
 
-Status: **local**. Coldfirex/haiku-fixes#1. Related: Haiku #9695 / #16349.
+Status: **ready** (with network-prefs-gateway-fallback, branch network-static-gateway). Coldfirex/haiku-fixes#1. Related: Haiku #9695 / #16349.
 
 Pair with `network-prefs-gateway-fallback/` so the Network panel does
 not show or persist a blank Gateway field.

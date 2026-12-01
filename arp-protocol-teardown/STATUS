@@ -1,4 +1,11 @@
-local
+state: ready (branch Coldfirex/Source arp-protocol-teardown, ee564e81, on main c8667a33)
 
 2026-11-30: handlers are unregistered before the cache entries are
 removed on uninit, and the loop uses Iterator::Rewind().
+
+2026-11-30, tested on the Proxmox VM (main's arp.cpp, both builds with a
+log probe and a forced failure of the 2nd init): ifconfig --delete while
+an address is resolving. Unpatched: 2 entries left pointing at the freed
+protocol, VM hard-locked within a second (2 of 2). Patched: entries
+removed first, interface removed, forced init failure then retry works.
+Commit message now states both consequences. PR draft: PR.md.

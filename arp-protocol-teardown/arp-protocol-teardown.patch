@@ -1,15 +1,20 @@
-From 342643f8b634065708fa9ea104deb4181cb6373b Mon Sep 17 00:00:00 2001
+From ee564e81e1e43cce3443b6a7689ddea1af396a30 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Mon, 30 Nov 2026 05:28:11 -0600
-Subject: arp: unregister handlers if init fails; drop entries on uninit
+Subject: [PATCH] arp: unregister handlers if init fails; drop entries on
+ uninit
 
 arp_init_protocol() registers the ARP handler, then the IPv4 handler,
 then allocates the protocol. If a later step failed, the handlers that
-were already registered stayed registered.
+were already registered stayed registered. register_device_handler()
+refuses a type that is already registered, so every later attempt to
+set up IPv4 on that device failed as well.
 
 arp_uninit_protocol() deleted the protocol while cache entries created
 through it (arp_start_resolve(), the local entries) still pointed at it.
-A later timer or reply then used the freed protocol.
+A later timer or reply then used the freed protocol. Removing an
+interface (ifconfig --delete) while an address was still being resolved
+locked up a QEMU VM within a second.
 
 Unregister the handlers again when init fails. On uninit, unregister
 the handlers first, then remove and delete every cache entry that
@@ -22,10 +27,10 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  1 file changed, 38 insertions(+), 2 deletions(-)
 
 diff --git a/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp b/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp
-index 8a54c60..7d8a4a0 100644
+index 3dcd07fd..feef55ad 100644
 --- a/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp
 +++ b/src/add-ons/kernel/network/datalink_protocols/arp/arp.cpp
-@@ -546,6 +546,30 @@ arp_remove_local(arp_protocol* protocol)
+@@ -604,6 +604,30 @@ arp_remove_local(arp_protocol* protocol)
  }
  
  
@@ -56,7 +61,7 @@ index 8a54c60..7d8a4a0 100644
  /*!	Creates permanent local entries for all addresses of the interface belonging
  	to this protocol.
  	Returns an error if no entry could be added.
-@@ -1008,12 +1032,20 @@ arp_init_protocol(net_interface* interface, net_domain* domain,
+@@ -1033,12 +1057,20 @@ arp_init_protocol(net_interface* interface, net_domain* domain,
  
  	status = sStackModule->register_domain_device_handler(
  		interface->device, B_NET_FRAME_TYPE(IFT_ETHER, ETHER_TYPE_IP), domain);
@@ -79,7 +84,7 @@ index 8a54c60..7d8a4a0 100644
  
  	memset(&protocol->hardware_address, 0, sizeof(sockaddr_dl));
  	protocol->local_address = 0;
-@@ -1031,6 +1063,10 @@ arp_uninit_protocol(net_datalink_protocol *protocol)
+@@ -1056,6 +1088,10 @@ arp_uninit_protocol(net_datalink_protocol *protocol)
  	sStackModule->unregister_device_handler(protocol->interface->device,
  		B_NET_FRAME_TYPE(IFT_ETHER, ETHER_TYPE_IP));
  
@@ -90,3 +95,6 @@ index 8a54c60..7d8a4a0 100644
  	delete protocol;
  	return B_OK;
  }
+-- 
+2.56.1.windows.1
+
