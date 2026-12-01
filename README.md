@@ -32,7 +32,7 @@ udp-loopback-checksum/   #18730 skip TX checksum if route is IFF_LOOPBACK
 arp-protocol-teardown/   handler leak on init fail; UAF on uninit (RenkuOS #793)
 import-haiku-ipv4-multicast/ seven Haiku ipv4 multicast commits (RenkuOS #801)
 ipv4-multicast-refs/     group holds its own interface ref; drop the leaks (RenkuOS #802, needs #801)
-webpositive-reload-button/ Stop button becomes Reload when idle (ready)
+webpositive-reload-button/ Stop button becomes Reload when idle (RenkuOS #803)
 webpositive-self-signed-cert/ no way to accept a self-signed cert (investigated; HaikuWebKit)
 ipv4-fragment-reassemble/ 32-bit fragment end; no leak/double free on merge fail (RenkuOS #784)
 network-prefs-gateway-fallback/ #1 keep saved gateway in the IPv4 field (RenkuOS #794)
