@@ -1,37 +1,85 @@
-From 931b6e5013884050b286763006ef57a06a41c66b Mon Sep 17 00:00:00 2001
+From 8d97be68750a46499f0672d8e2a5efb690496ca9 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
-Date: Mon, 30 Nov 2026 05:32:06 -0600
-Subject: ipv4: fix multicast interface reference counting
+Date: Mon, 30 Nov 2026 22:12:58 -0600
+Subject: [PATCH] ipv4: release multicast interface references
 
-get_multicast_interface() looked up a route and returned its interface
-without releasing the route or referencing the interface, and the
-helpers that take an interface from get_interface() or
-get_interface_with_address() never released it. Both carry a
-"this is broken and leaks references" TODO.
+get_multicast_interface() returns a referenced interface, as do
+get_interface() and get_interface_with_address(), but the membership
+helpers never released it, as the remaining "this is broken and leaks
+references" TODO says. Every join or leave leaked one reference, so an
+interface that had been used for multicast was never freed after it was
+removed.
 
 Those leaked references were also what kept the interface of a
 multicast group alive: MulticastGroupInterface stores the interface
 pointer, uses it to leave the group, and has no reference of its own.
 
 Let each group take its own interface reference when it is created and
-drop it when it is destroyed, after leaving the group. With that,
-get_multicast_interface() returns a referenced interface and releases
-the route, and the membership helpers release the interface when they
-are done.
+drop it when it is destroyed, after leaving the group, and release the
+helpers' references when they are done.
+
+Groups are created and destroyed with sMulticastGroupsLock held, and
+releasing the last reference destroys the interface, which unregisters
+its device handlers under the device's receive lock. The receive path
+takes sMulticastGroupsLock with that lock held, so the references are
+released by a MulticastGroupsLocker after it unlocks.
 
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- .../kernel/network/protocols/ipv4/ipv4.cpp    | 34 +++++++++++++++----
- .../network/protocols/ipv4/multicast.cpp      | 12 ++++++-
- .../kernel/network/protocols/ipv4/multicast.h |  2 ++
- 3 files changed, 41 insertions(+), 7 deletions(-)
+ .../kernel/network/protocols/ipv4/ipv4.cpp    | 89 +++++++++++++++++--
+ .../network/protocols/ipv4/multicast.cpp      | 12 ++-
+ .../kernel/network/protocols/ipv4/multicast.h |  2 +
+ 3 files changed, 93 insertions(+), 10 deletions(-)
 
 diff --git a/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp b/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp
-index 4125380..30c851f 100644
+index 54e2481a..caf6d620 100644
 --- a/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp
 +++ b/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp
-@@ -897,6 +897,23 @@ IPv4Multicast::JoinGroup(IPv4GroupInterface* state)
+@@ -212,6 +212,42 @@ static mutex sMulticastGroupsLock;
+ typedef MultiHashTable<MulticastStateHash> MulticastState;
+ static MulticastState* sMulticastState;
+ 
++struct PendingInterfaceRelease {
++	net_interface*				interface;
++	PendingInterfaceRelease*	next;
++};
++
++static PendingInterfaceRelease* sPendingInterfaceReleases;
++
++
++/*!	Locks sMulticastGroupsLock, and releases the interface references that
++	multicast groups gave up while it was held once it is unlocked again.
++	Releasing the last reference destroys the interface, which unregisters
++	its device handlers and so takes the device's receive lock; the receive
++	path takes sMulticastGroupsLock while holding that lock.
++*/
++class MulticastGroupsLocker {
++public:
++	MulticastGroupsLocker()
++	{
++		mutex_lock(&sMulticastGroupsLock);
++	}
++
++	~MulticastGroupsLocker()
++	{
++		PendingInterfaceRelease* pending = sPendingInterfaceReleases;
++		sPendingInterfaceReleases = NULL;
++		mutex_unlock(&sMulticastGroupsLock);
++
++		while (pending != NULL) {
++			PendingInterfaceRelease* next = pending->next;
++			sDatalinkModule->put_interface(pending->interface);
++			delete pending;
++			pending = next;
++		}
++	}
++};
++
+ static net_protocol_module_info* sReceivingProtocol[256];
+ static mutex sReceivingProtocolLock;
+ 
+@@ -907,6 +943,38 @@ IPv4Multicast::LeaveGroup(IPv4GroupInterface* state)
  }
  
  
@@ -45,48 +93,44 @@ index 4125380..30c851f 100644
 +}
 +
 +
++/*!	Gives up an interface reference while sMulticastGroupsLock is held; it
++	is released when the MulticastGroupsLocker unlocks.
++*/
 +void
 +IPv4Multicast::ReleaseInterface(net_interface* interface)
 +{
-+	sDatalinkModule->put_interface(interface);
++	ASSERT_LOCKED_MUTEX(&sMulticastGroupsLock);
++
++	PendingInterfaceRelease* pending
++		= new(std::nothrow) PendingInterfaceRelease;
++	if (pending == NULL) {
++		// This is only a problem if it is the last reference.
++		sDatalinkModule->put_interface(interface);
++		return;
++	}
++
++	pending->interface = interface;
++	pending->next = sPendingInterfaceReleases;
++	sPendingInterfaceReleases = pending;
 +}
 +
 +
- status_t
- IPv4Multicast::LeaveGroup(IPv4GroupInterface* state)
- {
-@@ -997,14 +1014,16 @@ generic_to_ipv4(int option)
- static net_interface*
- get_multicast_interface(ipv4_protocol* protocol, const in_addr* address)
- {
--	// TODO: this is broken and leaks references
- 	sockaddr_in groupAddr;
- 	net_route* route = sDatalinkModule->get_route(sDomain,
- 		fill_sockaddr_in(&groupAddr, address ? address->s_addr : INADDR_ANY));
- 	if (route == NULL)
- 		return NULL;
- 
--	return route->interface_address->interface;
-+	net_interface* interface = sDatalinkModule->get_interface(sDomain,
-+		route->interface_address->interface->index);
-+	sDatalinkModule->put_route(sDomain, route);
-+	return interface;
- }
- 
- 
-@@ -1025,8 +1044,10 @@ ipv4_delta_membership(ipv4_protocol* protocol, int option,
+ static status_t
+ ipv4_delta_group(IPv4GroupInterface* group, int option,
+ 	net_interface* interface, const in_addr* sourceAddr)
+@@ -1025,8 +1093,10 @@ ipv4_delta_membership(ipv4_protocol* protocol, int option,
  	if (interface == NULL)
  		return B_DEVICE_NOT_FOUND;
  
 -	return ipv4_delta_membership(protocol, option, interface,
 +	status_t status = ipv4_delta_membership(protocol, option, interface,
  		groupAddr, sourceAddr);
-+	sDatalinkModule->put_interface(interface);
++	IPv4Multicast::ReleaseInterface(interface);
 +	return status;
  }
  
  
-@@ -1041,7 +1062,6 @@ ipv4_generic_delta_membership(ipv4_protocol* protocol, int option,
+@@ -1041,7 +1111,6 @@ ipv4_generic_delta_membership(ipv4_protocol* protocol, int option,
  
  	const in_addr* groupAddr = &((const sockaddr_in*)_groupAddr)->sin_addr;
  
@@ -94,7 +138,7 @@ index 4125380..30c851f 100644
  	net_interface* interface;
  	if (index == 0)
  		interface = get_multicast_interface(protocol, groupAddr);
-@@ -1055,8 +1075,10 @@ ipv4_generic_delta_membership(ipv4_protocol* protocol, int option,
+@@ -1055,8 +1124,10 @@ ipv4_generic_delta_membership(ipv4_protocol* protocol, int option,
  	if (_sourceAddr != NULL)
  		sourceAddr = &((const sockaddr_in*)_sourceAddr)->sin_addr;
  
@@ -102,21 +146,67 @@ index 4125380..30c851f 100644
 -		groupAddr, sourceAddr);
 +	status_t status = ipv4_delta_membership(protocol, generic_to_ipv4(option),
 +		interface, groupAddr, sourceAddr);
-+	sDatalinkModule->put_interface(interface);
++	IPv4Multicast::ReleaseInterface(interface);
 +	return status;
  }
  
  
+@@ -1097,7 +1168,7 @@ ipv4_protocol::~ipv4_protocol()
+ 	delete raw;
+ 	delete multicast_address;
+ 
+-	MutexLocker _(sMulticastGroupsLock);
++	MulticastGroupsLocker _;
+ 	multicast_filter.ClearStates();
+ }
+ 
+@@ -1403,7 +1474,7 @@ ipv4_setsockopt(net_protocol* _protocol, int level, int option,
+ 			if (user_memcpy(&mreq, value, sizeof(ip_mreq)) != B_OK)
+ 				return B_BAD_ADDRESS;
+ 
+-			MutexLocker _(sMulticastGroupsLock);
++			MulticastGroupsLocker _;
+ 			return ipv4_delta_membership(protocol, option, &mreq.imr_interface,
+ 				&mreq.imr_multiaddr, NULL);
+ 		}
+@@ -1419,7 +1490,7 @@ ipv4_setsockopt(net_protocol* _protocol, int level, int option,
+ 			if (user_memcpy(&mreq, value, sizeof(ip_mreq_source)) != B_OK)
+ 				return B_BAD_ADDRESS;
+ 
+-			MutexLocker _(sMulticastGroupsLock);
++			MulticastGroupsLocker _;
+ 			return ipv4_delta_membership(protocol, option, &mreq.imr_interface,
+ 				&mreq.imr_multiaddr, &mreq.imr_sourceaddr);
+ 		}
+@@ -1432,7 +1503,7 @@ ipv4_setsockopt(net_protocol* _protocol, int level, int option,
+ 			if (user_memcpy(&greq, value, sizeof(group_req)) != B_OK)
+ 				return B_BAD_ADDRESS;
+ 
+-			MutexLocker _(sMulticastGroupsLock);
++			MulticastGroupsLocker _;
+ 			return ipv4_generic_delta_membership(protocol, option,
+ 				greq.gr_interface, &greq.gr_group, NULL);
+ 		}
+@@ -1448,7 +1519,7 @@ ipv4_setsockopt(net_protocol* _protocol, int level, int option,
+ 			if (user_memcpy(&greq, value, sizeof(group_source_req)) != B_OK)
+ 				return B_BAD_ADDRESS;
+ 
+-			MutexLocker _(sMulticastGroupsLock);
++			MulticastGroupsLocker _;
+ 			return ipv4_generic_delta_membership(protocol, option,
+ 				greq.gsr_interface, &greq.gsr_group, &greq.gsr_source);
+ 		}
 diff --git a/src/add-ons/kernel/network/protocols/ipv4/multicast.cpp b/src/add-ons/kernel/network/protocols/ipv4/multicast.cpp
-index 94a87cf..c16143d 100644
+index bc134a99..99b63729 100644
 --- a/src/add-ons/kernel/network/protocols/ipv4/multicast.cpp
 +++ b/src/add-ons/kernel/network/protocols/ipv4/multicast.cpp
-@@ -34,15 +34,20 @@ MulticastGroupInterface<Addressing>::MulticastGroupInterface(Filter *parent,
+@@ -34,16 +34,21 @@ MulticastGroupInterface<Addressing>::MulticastGroupInterface(Filter *parent,
  	:
  	fParent(parent),
  	fMulticastAddress(address),
--	fInterface(interface)
-+	fInterface(Addressing::AcquireInterface(interface))
+-	fInterface(interface),
++	fInterface(Addressing::AcquireInterface(interface)),
+ 	fFilterMode(kInclude)
  {
 +	// fInterface is NULL if the interface is going away; GetState() checks.
  }
@@ -133,7 +223,7 @@ index 94a87cf..c16143d 100644
  }
  
  
-@@ -181,6 +186,11 @@ MulticastFilter<Addressing>::GetState(const AddressType &groupAddress,
+@@ -176,6 +181,11 @@ MulticastFilter<Addressing>::GetState(const AddressType &groupAddress,
  		state = new (nothrow) GroupInterface(this, groupAddress, interface);
  		if (state == NULL)
  			return B_NO_MEMORY;
@@ -146,7 +236,7 @@ index 94a87cf..c16143d 100644
  		status_t status = fStates.Insert(state);
  		if (status < B_OK) {
 diff --git a/src/add-ons/kernel/network/protocols/ipv4/multicast.h b/src/add-ons/kernel/network/protocols/ipv4/multicast.h
-index 1a9b1a8..fd36482 100644
+index f2e8f6c9..bb56974f 100644
 --- a/src/add-ons/kernel/network/protocols/ipv4/multicast.h
 +++ b/src/add-ons/kernel/network/protocols/ipv4/multicast.h
 @@ -35,6 +35,8 @@ struct IPv4Multicast {
@@ -158,3 +248,6 @@ index 1a9b1a8..fd36482 100644
  
  	static const in_addr &AddressFromSockAddr(const sockaddr *sockaddr)
  		{ return ((const sockaddr_in *)sockaddr)->sin_addr; }
+-- 
+2.56.1.windows.1
+

@@ -41,3 +41,14 @@ DHCP_OFFER and DHCP_ACK were received, then "DHCP status = Bad port ID",
 a retry, and net_server spun. Restarting net_server 10 times did not
 reproduce it. Probably not the deadlock above: that one leaves the
 threads waiting, not spinning. Not investigated (on request).
+
+## setsockopt: MCAST_* options always fail with EINVAL
+
+Found 2026-11-30 while testing ipv4-multicast-refs. _user_setsockopt()
+(src/system/kernel/fs/socket.cpp) copies the value into a
+MAX_SOCKET_OPTION_LENGTH (128) byte buffer and returns B_BAD_VALUE for
+anything longer. struct group_req is 136 bytes on x86_64 and
+group_source_req is larger, so MCAST_JOIN_GROUP, MCAST_LEAVE_GROUP and the
+source variants (RFC 3678) can never be used from userland, IPv4 and IPv6.
+Same in Haiku master; _user_getsockopt has the same limit. Likely fix:
+raise the limit to at least sizeof(struct group_source_req).
