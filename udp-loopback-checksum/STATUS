@@ -35,3 +35,10 @@ cost; together the 60 KB flood recovers to ~1700 MB/s (stock ~1958, this
 patch alone ~200) and paced CPU use drops 71% -> 45%. Submit as the second
 commit of branch Coldfirex/Source udp-loopback-18730; PR.md is in
 udp-unicast-enqueue/.
+
+2026-11-30, iperf3: ON HOLD. With Haiku's default 65535-byte receive buffer
+(one 60 KB datagram), the faster sender overflows it more often: 60 KB at
+8 Gbit/s, received 5.73 (unpatched) vs 1.45 (this alone) vs 2.14 Gbit/s
+(with udp-unicast-enqueue). With -w 1M it is fine at 8 Gbit/s (7.94, sender
+CPU halved) but loses more at 12 Gbit/s (9.85 vs 11.4). Revisit if the
+default UDP receive buffer grows, or submit with that trade-off stated.
