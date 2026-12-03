@@ -47,5 +47,6 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | webpositive-clear-downloads-on-exit | [768](https://github.com/RenkuOS/Source/pull/768) | `330ddfa0` | WebPositive: add an option to remove finished downloads on exit |
 | intel-extreme-extra-modes | [703](https://github.com/RenkuOS/Source/pull/703) | `f6455442` | intel_extreme: offer intermediate modes on high-DPI panels |
 | arp-announcement-send-fail | [772](https://github.com/RenkuOS/Source/pull/772) | `0b386334` | arp: free the announcement buffer when sending it fails |
+| arp-timer-remove-recheck | [778](https://github.com/RenkuOS/Source/pull/778) | `6ca99e5` | arp: don't remove an entry that was updated while its timer |
 
 Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (not submitted).

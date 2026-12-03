@@ -47,7 +47,6 @@ xhci-physical-fragment/  physical bulk TDs past 384 KiB (DVD Babble)
 touchpad-multifinger-liftoff/ no pointer jump after a multi-finger gesture
 pch-i2c-bus-recovery/    touchpad dead after an I2C read timeout (XPS 15 9560, tested) (RenkuOS #779)
 acpi-thermal-zone-name/  ACPI name fallback when thermal zone has no _STR (RenkuOS #780)
-arp-timer-remove-recheck/ removal timer deletes an entry updated while it waited (from #769 review) (RenkuOS #778)
 ```
 
 Reviewed against RenkuOS/Source main on 2026-11-27. These were regenerated so they apply cleanly:
