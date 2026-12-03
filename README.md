@@ -32,9 +32,6 @@ udp-loopback-checksum/   #18730 skip TX checksum if route is IFF_LOOPBACK
 arp-protocol-teardown/   handler leak on init fail; UAF on uninit (RenkuOS #793)
 import-haiku-ipv4-multicast/ seven Haiku ipv4 multicast commits (RenkuOS #801)
 ipv4-multicast-refs/     group holds its own interface ref; drop the leaks (RenkuOS #802, needs #801)
-webpositive-reload-button/ Stop button becomes Reload when idle (RenkuOS #803)
-webpositive-history-save/ save history at most every 5 s, atomically; no empty history from a second launch (RenkuOS #809)
-webpositive-url-paste-lock/ paste/cut/drop lock the URL bar like typing does (RenkuOS #810)
 webpositive-self-signed-cert/ no way to accept a self-signed cert (investigated; HaikuWebKit)
 ipv4-fragment-reassemble/ 32-bit fragment end; no leak/double free on merge fail (RenkuOS #784)
 network-prefs-gateway-fallback/ #1 keep saved gateway in the IPv4 field (RenkuOS #794)
@@ -46,7 +43,6 @@ i2c-hid-extended-irq/    plain IRQ as input-ready line (RenkuOS #702)
 xhci-physical-fragment/  physical bulk TDs past 384 KiB (DVD Babble)
 touchpad-multifinger-liftoff/ no pointer jump after a multi-finger gesture
 pch-i2c-bus-recovery/    touchpad dead after an I2C read timeout (XPS 15 9560, tested) (RenkuOS #779)
-acpi-thermal-zone-name/  ACPI name fallback when thermal zone has no _STR (RenkuOS #780)
 ```
 
 Reviewed against RenkuOS/Source main on 2026-11-27. These were regenerated so they apply cleanly:

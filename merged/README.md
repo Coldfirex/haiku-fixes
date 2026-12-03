@@ -48,5 +48,9 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | intel-extreme-extra-modes | [703](https://github.com/RenkuOS/Source/pull/703) | `f6455442` | intel_extreme: offer intermediate modes on high-DPI panels |
 | arp-announcement-send-fail | [772](https://github.com/RenkuOS/Source/pull/772) | `0b386334` | arp: free the announcement buffer when sending it fails |
 | arp-timer-remove-recheck | [778](https://github.com/RenkuOS/Source/pull/778) | `6ca99e5` | arp: don't remove an entry that was updated while its timer |
+| acpi-thermal-zone-name | [780](https://github.com/RenkuOS/Source/pull/780) | `29fa9a1` | acpi_thermal: fall back to the ACPI name when _STR is missing |
+| webpositive-reload-button | [803](https://github.com/RenkuOS/Source/pull/803) | `6e2a352` | WebPositive: reload button |
+| webpositive-history-save | [809](https://github.com/RenkuOS/Source/pull/809) | `083242a` | WebPositive: save browsing history less often and safely |
+| webpositive-url-paste-lock | [810](https://github.com/RenkuOS/Source/pull/810) | `7c369db` | WebPositive: keep pasted URL input from being replaced |
 
 Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (not submitted).
