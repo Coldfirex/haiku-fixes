@@ -13,7 +13,7 @@
  #include <kernel.h>
  #include <smp.h>
  #include <thread.h>
-@@ -535,6 +537,38 @@
+@@ -574,6 +576,48 @@
  }
  
  
@@ -21,13 +21,23 @@
 +// completions for that long, as if the controller had stopped responding;
 +// "nvme_stall reset" until the controller is reset (like a controller that
 +// only a reset revives), "nvme_stall 0" ends a stall.
++// "nvme_stall failreset" is like "reset", but the reset then fails (the
++// controller is marked failed first, as a failed reset leaves it).
 +static bigtime_t sStallUntil = 0;
++static bool sFailReset = false;
 +
 +static int
 +cmd_nvme_stall(int argc, char** argv)
 +{
 +	if (argc != 2) {
 +		print_debugger_command_usage(argv[0]);
++		return 0;
++	}
++	sFailReset = false;
++	if (strcmp(argv[1], "failreset") == 0) {
++		sStallUntil = B_INFINITE_TIMEOUT;
++		sFailReset = true;
++		kprintf("nvme_disk: ignoring completions; the next reset fails\n");
 +		return 0;
 +	}
 +	if (strcmp(argv[1], "reset") == 0) {
@@ -52,16 +62,30 @@
  /*!	Resets the controller after a command did not complete in time, unless
  	another thread has already reset it since \a resetCount was read.
  	Returns whether the controller was reset (or found failed) by this call.
-@@ -549,6 +583,8 @@
- 		return false;
+@@ -592,6 +636,13 @@
+ 	atomic_add(&info->reset_count, 1);
  
  	TRACE_ERROR("command timed out, resetting the controller\n");
 +	sStallUntil = 0;
 +		// TEST BUILD ONLY: the reset revives the "stalled" controller
++	if (sFailReset) {
++		// TEST BUILD ONLY: simulate a failed reset
++		sFailReset = false;
++		info->ctrlr->failed = true;
++	}
  	if (nvme_ctrlr_reset_hung(info->ctrlr) != 0) {
  		TRACE_ERROR("controller reset failed!\n");
  	} else {
-@@ -585,7 +621,7 @@
+@@ -605,6 +656,8 @@
+ 			nvme_qpair_poll(info->qpairs[i].qpair, 0);
+ 
+ 		set_controller_features(info);
++		TRACE_ALWAYS("TEST: features set again (coalescing %d, apst table %d)\n",
++			info->interrupt_coalescing_set, info->apst_table != NULL);
+ 	}
+ 
+ 	atomic_add(&info->reset_count, 1);
+@@ -642,7 +695,7 @@
  	while (status == EINPROGRESS) {
  		info->interrupt.Add(&entry);
  
@@ -70,7 +94,7 @@
  
  		if (status != EINPROGRESS)
  			return;
-@@ -609,7 +645,7 @@
+@@ -666,7 +719,7 @@
  			}
  		}
  
@@ -79,7 +103,7 @@
  
  		if (status != EINPROGRESS || system_time() < deadline)
  			continue;
-@@ -1285,6 +1321,13 @@
+@@ -1342,6 +1395,13 @@
  {
  	CALLED();
  

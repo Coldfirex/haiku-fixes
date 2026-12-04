@@ -1,6 +1,6 @@
-From f06db5ee7e394bb4276cd43c8e480207849a3970 Mon Sep 17 00:00:00 2001
+From 4ae54d359f45a0d772f302ed4b7055f2563768d4 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
-Date: Fri, 4 Dec 2026 12:00:50 -0600
+Date: Fri, 4 Dec 2026 12:49:55 -0600
 Subject: [PATCH] nvme_disk: reset the controller when a command times out
 
 A controller that stops posting completions hangs nvme_disk for good:
@@ -10,28 +10,41 @@ overflows after about 22 waits). Everything that touches the disk
 hangs with it.
 
 Give each command 30 s. When the deadline passes, reset the controller
-through the new nvme_ctrlr_reset_hung() in libnvme; a per-device lock
-and reset counter make concurrent waiters reset only once, and if a
-reset already failed, whatever was submitted since is failed. After a
-reset, poll every queue pair, so that libnvme re-enables it and aborts
-the old commands before anything is resubmitted. I/O requests and
-flushes that failed because of the reset are resubmitted once; trim is
-not. The old path that failed the commands after 4 timeouts without a
-reset (a late completion could then land in a reused request) is gone.
+through the new nvme_ctrlr_reset_hung() in libnvme. A per-device lock
+makes concurrent waiters reset only once; if a reset already failed,
+whatever was submitted since is failed. After the reset:
+
+- every queue pair is polled, so that libnvme re-enables it and aborts
+  the old commands before anything is resubmitted;
+- the features the driver set at init (interrupt coalescing, the APST
+  table) are set again, since a reset returns them to their defaults.
+
+I/O requests and flushes that failed because of a reset are submitted
+once more; trim is not. The reset count is bumped when a reset starts
+and when it ends, and the resubmit check waits for a reset in progress,
+so a request that overlapped a reset in any way is resubmitted. The
+old path that failed the commands after 4 timeouts without a reset (a
+late completion could then land in a reused request) is gone.
 
 Tested on a VM with a QEMU NVMe disk and a test-only debugger command
-that makes the driver ignore completions: the stock driver was still
-hung after 150 s; with this change, writes, reads and a timed 40 s
-stall recovered in 31-33 s with intact data, and so did 20 rounds of
-4 writers and a reader running during the stall (100/100 checksums).
+that makes the driver ignore completions. The stock driver was still
+hung after 150 s. With this change:
+- 1 write and 3 reads during a stall: recovered in 31-36 s, data
+  intact;
+- 60 rounds of 1-6 writers plus a reader, cycling through stalls that
+  need a reset, a 45 s stall, a 10 s stall and no stall: no data
+  mismatch, a reset exactly when one was needed and none otherwise;
+- a full-disk fstrim: no reset;
+- a reset that fails (simulated): no hang, the I/O fails after 32 s and
+  later I/O fails at once.
 
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
  .../kernel/drivers/disk/nvme/libnvme/nvme.h   |  18 ++
- .../drivers/disk/nvme/libnvme/nvme_ctrlr.c    |  26 +++
- .../kernel/drivers/disk/nvme/nvme_disk.cpp    | 169 ++++++++++++++----
- 3 files changed, 174 insertions(+), 39 deletions(-)
+ .../drivers/disk/nvme/libnvme/nvme_ctrlr.c    |  26 ++
+ .../kernel/drivers/disk/nvme/nvme_disk.cpp    | 242 ++++++++++++++----
+ 3 files changed, 236 insertions(+), 50 deletions(-)
 
 diff --git a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme.h b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme.h
 index 52b29c128..c32dde4e6 100644
@@ -100,7 +113,7 @@ index 100525728..894f0733f 100644
   * Get a controller feature.
   */
 diff --git a/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp b/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp
-index 094ae46a6..048c0cf7e 100644
+index af948b411..5fa7af6ce 100644
 --- a/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp
 +++ b/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp
 @@ -41,6 +41,10 @@ extern "C" {
@@ -114,17 +127,56 @@ index 094ae46a6..048c0cf7e 100644
  
  static const uint8 kDriveIcon[] = {
  	0x6e, 0x63, 0x69, 0x66, 0x08, 0x03, 0x01, 0x00, 0x00, 0x02, 0x00, 0x16,
-@@ -126,6 +130,9 @@ typedef struct {
+@@ -126,6 +130,15 @@ typedef struct {
  	ConditionVariable		interrupt;
  	int32					polling;
  
 +	mutex					reset_lock;
 +	int32					reset_count;
 +
++	// features set at init, and again after a controller reset
++	bool					interrupt_coalescing_set;
++	uint32					interrupt_coalescing;
++	uint64*					apst_table;
++	bool					apst_enable;
++
  	struct qpair_info {
  		struct nvme_qpair*	qpair;
  	}						qpairs[NVME_MAX_QPAIRS];
-@@ -296,6 +303,8 @@ nvme_disk_init_device(void* _info, void** _cookie)
+@@ -180,6 +193,32 @@ nvme_disk_set_capacity(nvme_disk_driver_info* info, uint64 capacity,
+ static int32 nvme_interrupt_handler(void* _info);
+ 
+ 
++/*!	Sets the controller features the driver uses: once at init, and again
++	after a controller reset, which returns them to their defaults.
++	Returns the result of setting the APST table (0 if there is none).
++*/
++static int
++set_controller_features(nvme_disk_driver_info* info)
++{
++	if (info->interrupt_coalescing_set) {
++		nvme_ctrlr_set_feature(info->ctrlr, false,
++			NVME_FEAT_INTERRUPT_COALESCING, info->interrupt_coalescing,
++			0, 0, 0, 0, NULL, 0, NULL);
++	}
++
++	if (info->apst_table == NULL)
++		return 0;
++
++	int err = nvme_ctrlr_set_feature(info->ctrlr, false,
++		NVME_FEAT_AUTONOMOUS_POWER_STATE_TRANSITION,
++		info->apst_enable ? 1 : 0, 0, 0, 0, 0, info->apst_table,
++		32 * sizeof(uint64), NULL);
++	if (err != 0)
++		TRACE_ERROR("failed to set apst table!\n");
++	return err;
++}
++
++
+ static status_t
+ nvme_disk_init_device(void* _info, void** _cookie)
+ {
+@@ -296,12 +335,18 @@ nvme_disk_init_device(void* _info, void** _cookie)
  		info->polling = 0;
  	}
  	info->interrupt.Init(info, "nvme_disk interrupt");
@@ -132,8 +184,44 @@ index 094ae46a6..048c0cf7e 100644
 +	info->reset_count = 0;
  	install_io_interrupt_handler(irq, nvme_interrupt_handler, (void*)info, B_NO_HANDLED_INFO);
  
++	info->interrupt_coalescing_set = false;
++	info->apst_table = NULL;
++	info->apst_enable = false;
++
  	if (info->ctrlr->feature_supported[NVME_FEAT_INTERRUPT_COALESCING]) {
-@@ -450,6 +459,7 @@ nvme_disk_uninit_device(void* _cookie)
+ 		uint32 microseconds = 16, threshold = 32;
+-		nvme_ctrlr_set_feature(info->ctrlr, false, NVME_FEAT_INTERRUPT_COALESCING,
+-			((microseconds / 100) << 8) | threshold, 0, 0, 0, 0, NULL, 0, NULL);
++		info->interrupt_coalescing = ((microseconds / 100) << 8) | threshold;
++		info->interrupt_coalescing_set = true;
+ 	}
+ 
+ 	if (info->ctrlr->feature_supported[NVME_FEAT_AUTONOMOUS_POWER_STATE_TRANSITION]) {
+@@ -367,18 +412,14 @@ nvme_disk_init_device(void* _info, void** _cookie)
+ 				TRACE_ALWAYS("\t=> apst disabled for this controller (quirk)\n");
+ 				enableAPST = false;
+ 			}
+-			int err = nvme_ctrlr_set_feature(info->ctrlr, false,
+-				NVME_FEAT_AUTONOMOUS_POWER_STATE_TRANSITION,
+-				enableAPST ? 1 : 0, 0, 0, 0, 0, table, tableSize, NULL);
+-			if (err != 0)
+-				TRACE_ERROR("failed to set apst table!\n");
+-			else
+-				TRACE_ALWAYS("\t=> feature apst table set\n");
+-
+-			free(table);
++			info->apst_table = table;
++			info->apst_enable = enableAPST;
+ 		}
+ 	}
+ 
++	if (set_controller_features(info) == 0 && info->apst_table != NULL)
++		TRACE_ALWAYS("\t=> feature apst table set\n");
++
+ 	// allocate qpairs
+ 	uint32 try_qpairs = cstat->io_qpairs;
+ 	try_qpairs = min_c(try_qpairs, NVME_MAX_QPAIRS);
+@@ -456,9 +497,11 @@ nvme_disk_uninit_device(void* _cookie)
  		nvme_interrupt_handler, (void*)info);
  
  	rw_lock_destroy(&info->rounded_write_lock);
@@ -141,7 +229,11 @@ index 094ae46a6..048c0cf7e 100644
  
  	nvme_ns_close(info->ns);
  	nvme_ctrlr_close(info->ctrlr);
-@@ -525,13 +535,53 @@ io_finished_callback(status_t* status, const struct nvme_cpl* cpl)
++	free(info->apst_table);
+ 
+ 	// TODO: Deallocate MSI(-X).
+ 	// TODO: Deallocate PCI.
+@@ -531,13 +574,71 @@ io_finished_callback(status_t* status, const struct nvme_cpl* cpl)
  }
  
  
@@ -158,6 +250,10 @@ index 094ae46a6..048c0cf7e 100644
 +	if (atomic_get(&info->reset_count) != resetCount)
 +		return false;
 +
++	// The count is odd while a reset is in progress, so a request that was
++	// pending or submitted at any time during the reset sees it changed.
++	atomic_add(&info->reset_count, 1);
++
 +	TRACE_ERROR("command timed out, resetting the controller\n");
 +	if (nvme_ctrlr_reset_hung(info->ctrlr) != 0) {
 +		TRACE_ERROR("controller reset failed!\n");
@@ -170,10 +266,24 @@ index 094ae46a6..048c0cf7e 100644
 +		// its request is resubmitted.
 +		for (uint32 i = 0; i < info->qpair_count; i++)
 +			nvme_qpair_poll(info->qpairs[i].qpair, 0);
++
++		set_controller_features(info);
 +	}
 +
 +	atomic_add(&info->reset_count, 1);
 +	return true;
++}
++
++
++/*!	Returns whether the controller was reset (or a reset began) after
++	\a resetCount was read. Waits for a reset in progress to finish first, so
++	that a request it aborted is not resubmitted before the reset is done.
++*/
++static bool
++was_reset_since(nvme_disk_driver_info* info, int32 resetCount)
++{
++	MutexLocker locker(info->reset_lock);
++	return atomic_get(&info->reset_count) != resetCount;
 +}
 +
 +
@@ -196,7 +306,7 @@ index 094ae46a6..048c0cf7e 100644
  	while (status == EINPROGRESS) {
  		info->interrupt.Add(&entry);
  
-@@ -543,7 +593,8 @@ await_status(nvme_disk_driver_info* info, struct nvme_qpair* qpair, status_t& st
+@@ -549,7 +650,8 @@ await_status(nvme_disk_driver_info* info, struct nvme_qpair* qpair, status_t& st
  		if (info->polling > 0) {
  			entry.Wait(B_RELATIVE_TIMEOUT, min_c(5 * 1000 * 1000,
  				(1 << timeouts) * 1000));
@@ -206,7 +316,7 @@ index 094ae46a6..048c0cf7e 100644
  		} else if (entry.Wait(B_RELATIVE_TIMEOUT, 5 * 1000 * 1000) != B_OK) {
  			// This should never happen, as we are woken up on every interrupt
  			// no matter the qpair or transfer within; so if it does occur,
-@@ -551,11 +602,6 @@ await_status(nvme_disk_driver_info* info, struct nvme_qpair* qpair, status_t& st
+@@ -557,11 +659,6 @@ await_status(nvme_disk_driver_info* info, struct nvme_qpair* qpair, status_t& st
  			// generate interrupts at all.
  
  			TRACE_ERROR("timed out waiting for interrupt!\n");
@@ -218,7 +328,7 @@ index 094ae46a6..048c0cf7e 100644
  
  			info->polling++;
  			if (info->polling > 0) {
-@@ -564,6 +610,25 @@ await_status(nvme_disk_driver_info* info, struct nvme_qpair* qpair, status_t& st
+@@ -570,6 +667,25 @@ await_status(nvme_disk_driver_info* info, struct nvme_qpair* qpair, status_t& st
  		}
  
  		nvme_qpair_poll(qpair, 0);
@@ -244,7 +354,7 @@ index 094ae46a6..048c0cf7e 100644
  	}
  }
  
-@@ -621,31 +686,47 @@ ior_next_sge(nvme_io_request* request, uint64_t* address, uint32_t* length)
+@@ -627,31 +743,47 @@ ior_next_sge(nvme_io_request* request, uint64_t* address, uint32_t* length)
  static status_t
  do_nvme_io_request(nvme_disk_driver_info* info, nvme_io_request* request)
  {
@@ -300,7 +410,7 @@ index 094ae46a6..048c0cf7e 100644
 +		await_status(info, qpinfo->qpair, request->status, resetCount);
 +
 +		if (request->status != B_OK && attempt == 0
-+			&& atomic_get(&info->reset_count) != resetCount) {
++			&& was_reset_since(info, resetCount)) {
 +			// The controller was reset while the request was pending, which
 +			// aborted it: submit it once more. (Reads and writes of the same
 +			// data can safely be repeated.)
@@ -315,7 +425,7 @@ index 094ae46a6..048c0cf7e 100644
  
  	if (request->status != B_OK) {
  		TRACE_ERROR("%s at LBA %" B_PRIdOFF " of %" B_PRIuSIZE
-@@ -987,16 +1068,25 @@ static status_t
+@@ -993,16 +1125,25 @@ static status_t
  nvme_disk_flush(nvme_disk_driver_info* info)
  {
  	CALLED();
@@ -342,14 +452,14 @@ index 094ae46a6..048c0cf7e 100644
 +
 +		// a flush aborted by a controller reset is simply repeated
 +		if (status != B_OK && attempt == 0
-+			&& atomic_get(&info->reset_count) != resetCount)
++			&& was_reset_since(info, resetCount))
 +			continue;
 +		return status;
 +	}
  }
  
  
-@@ -1056,13 +1146,14 @@ nvme_disk_trim(nvme_disk_driver_info* info, fs_trim_data* trimData)
+@@ -1062,13 +1203,14 @@ nvme_disk_trim(nvme_disk_driver_info* info, fs_trim_data* trimData)
  		trimmingSize += length;
  	}
  

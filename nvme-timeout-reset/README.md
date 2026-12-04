@@ -1,33 +1,29 @@
-nvme_disk: reset the controller when a command times out, then resubmit once
+nvme_disk: reset the controller when a command times out (v3)
 
-A controller that stops posting completions hangs nvme_disk forever: after the
-first 5 s interrupt timeout await_status() switches to polling and polls without
-a deadline (and its backoff (1 << timeouts) overflows after ~22 waits). The old
-4-timeout failure path completed the commands without a reset, so a late
-completion could land in a reused request.
+The commit message in nvme-timeout-reset.patch describes the change and
+its test results. Based on nvme-no-apst-quirk (RenkuOS #956) and
+nvme-ctrlr-reset-unused-qpairs; submit after #956 is merged, as one PR
+with the libnvme fix as the first commit.
 
-- 30 s deadline per command (NVME_COMMAND_TIMEOUT); polling backoff capped.
-- On the deadline: reset the controller once (per-device reset_lock and
-  reset_count, so concurrent waiters reset only once) through the new
-  nvme_ctrlr_reset_hung() in libnvme; if a reset already failed, fail what has
-  been submitted since.
-- After the reset, poll every qpair so libnvme re-enables it and aborts the old
-  commands *before* anything is resubmitted.
-- I/O requests and flushes that failed because of a reset are resubmitted once;
-  trim is not.
+History:
+- v1: timeout, reset, resubmit once. First run panicked in libnvme
+  (nvme-ctrlr-reset-unused-qpairs fixes that).
+- v2: also sets the init features again after a reset.
+- v3: the reset count is bumped at the start and end of a reset, and the
+  resubmit check waits for a reset in progress. v2's read test lost a
+  write: the reset aborted it before bumping the count, and the waiter
+  checked in between (v1 had the same race, narrower).
 
-Needs nvme-ctrlr-reset-unused-qpairs first.
+Test files (VM 108, QEMU NVMe scratch disk "nvmtest01"):
+- nvme-stall.debug.diff (on top of the patch) / nvme-stall-stock.debug.diff
+  (on the stock driver): KDL command nvme_stall reset|failreset|<s>|0.
+- kdlcmd.c runs a KDL command from a shell; nvtest.sh single test,
+  nvsoak.sh / nvsoak2.sh soaks, nvtrim.sh full-disk fstrim, nvfail.sh
+  failed reset.
+- evidence-v1/v2/v3-*.txt: the runs.
 
-Test (VM 108, x86_64, QEMU NVMe scratch disk; nvme-stall*.debug.diff add a KDL
-command "nvme_stall reset|<s>|0" that ignores completions; nvtest.sh, nvsoak.sh,
-kdlcmd.c drive it):
-- stock + stall: 256 MB write still hung after 150 s; finished when the stall
-  was lifted by hand.
-- fix + stall: 3 writes, 1 read, 1 timed 40 s stall: each recovered in 31-33 s
-  (one reset, 1-2 resubmissions), md5 OK (evidence-vm108.txt).
-- concurrent soak, 20 rounds of 4 writers + 1 cold reader during the stall:
-  all rounds 32-33 s, 100/100 md5 OK (evidence-vm108-soak.txt).
-- x86_64 builds with 0 errors and the stock 12 warnings. (nvme does not build
-  on x86 at all, stock included.)
-Not covered: a reset on real hardware; the reset-failure path (QEMU always
-resets successfully).
+Not yet: a reset on real hardware (SK hynix PC300 in the laptop,
+planned with the user present).
+Open question, not from this change: after a failed reset, dd sees the
+errors as short transfers (ENOSPC on write, 0 bytes on read) although the
+driver fails the IORequest with B_DEV_NOT_READY.

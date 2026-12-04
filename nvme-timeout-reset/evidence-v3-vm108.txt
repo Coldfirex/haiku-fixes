@@ -1,0 +1,146 @@
+2026-12-04 12:20:43 vm108-nvme3
+kernel 561452ad ok
+clone changes before: 0
+build prod: errors 0 warnings 12
+build test: errors 0 warnings 12
+clone changes after: 0
+orig package kernel 561452ad
+packaged test -13 driver 75a0be54
+    upgrade package haiku-r1~beta6_hrev60072_1366-1 to r1~beta6_hrev60072_1366-13 from local file
+kernel 561452ad ok
+KERN: nvme_disk: TEST: features set again (coalescing 1, apst table 0)
+KERN: nvme_disk: TEST: features set again (coalescing 1, apst table 0)
+KERN: nvme_disk: TEST: features set again (coalescing 1, apst table 0)
+KERN: nvme_disk: TEST: features set again (coalescing 1, apst table 0)
+### single tests
+v3-write: write completed in 33 s
+v3-write:         1 [33mnvme_disk:[0m command timed out, resetting the controller
+v3-write:         1 [33mnvme_disk:[0m timed out waiting for interrupt!
+v3-write:         1 initial commands: nvme_stall reset; continue
+v3-write:         1 libnvme (CRITICAL): Resetting controller
+v3-write:         1 nvme_disk: TEST: features set again (coalescing 1, apst table 0)
+v3-write:         1 nvme_disk: controller reset
+v3-write:         1 nvme_disk: ignoring completions until a controller reset
+v3-write:         1 nvme_disk: resubmitting read at LBA n of n blocks after a controller reset
+v3-write:         1 nvme_disk: switching to polling mode, performance will be affected!
+v3-write: data OK (md5 matches)
+v3-read-1: read completed in 31 s
+v3-read-1:         1 [33mnvme_disk:[0m command timed out, resetting the controller
+v3-read-1:         2 [33mnvme_disk:[0m timed out waiting for interrupt!
+v3-read-1:         1 initial commands: nvme_stall reset; continue
+v3-read-1:         1 libnvme (CRITICAL): Resetting controller
+v3-read-1:         1 nvme_disk: TEST: features set again (coalescing 1, apst table 0)
+v3-read-1:         1 nvme_disk: controller reset
+v3-read-1:         1 nvme_disk: ignoring completions until a controller reset
+v3-read-1:         1 nvme_disk: resubmitting read at LBA n of n blocks after a controller reset
+v3-read-1:         1 nvme_disk: resubmitting write at LBA n of n blocks after a controller reset
+v3-read-1:         2 nvme_disk: switching to polling mode, performance will be affected!
+v3-read-1: data OK (md5 matches)
+v3-read-2: read completed in 33 s
+v3-read-2:         1 [33mnvme_disk:[0m command timed out, resetting the controller
+v3-read-2:         2 [33mnvme_disk:[0m timed out waiting for interrupt!
+v3-read-2:         1 initial commands: nvme_stall reset; continue
+v3-read-2:         1 libnvme (CRITICAL): Resetting controller
+v3-read-2:         1 nvme_disk: TEST: features set again (coalescing 1, apst table 0)
+v3-read-2:         1 nvme_disk: controller reset
+v3-read-2:         1 nvme_disk: ignoring completions until a controller reset
+v3-read-2:         1 nvme_disk: resubmitting read at LBA n of n blocks after a controller reset
+v3-read-2:         1 nvme_disk: resubmitting write at LBA n of n blocks after a controller reset
+v3-read-2:         2 nvme_disk: switching to polling mode, performance will be affected!
+v3-read-2: data OK (md5 matches)
+v3-read-3: read completed in 36 s
+v3-read-3:         1 [33mnvme_disk:[0m command timed out, resetting the controller
+v3-read-3:         2 [33mnvme_disk:[0m timed out waiting for interrupt!
+v3-read-3:         1 initial commands: nvme_stall reset; continue
+v3-read-3:         1 libnvme (CRITICAL): Resetting controller
+v3-read-3:         1 nvme_disk: TEST: features set again (coalescing 1, apst table 0)
+v3-read-3:         1 nvme_disk: controller reset
+v3-read-3:         1 nvme_disk: ignoring completions until a controller reset
+v3-read-3:         1 nvme_disk: resubmitting read at LBA n of n blocks after a controller reset
+v3-read-3:         1 nvme_disk: resubmitting write at LBA n of n blocks after a controller reset
+v3-read-3:         2 nvme_disk: switching to polling mode, performance will be affected!
+v3-read-3: data OK (md5 matches)
+### soak2
+round 1 (reset, 2 writers): 33 s, resets 1 (expected 1), features 1, resubmitted 1, errors 0, md5 3/3
+round 2 (10, 3 writers): 11 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 4/4
+round 3 (45, 4 writers): 33 s, resets 1 (expected 1), features 1, resubmitted 1, errors 0, md5 5/5
+round 4 (none, 5 writers): 2 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 6/6
+round 5 (reset, 6 writers): 33 s, resets 1 (expected 1), features 1, resubmitted 1, errors 0, md5 7/7
+round 6 (10, 1 writers): 11 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 2/2
+round 7 (45, 2 writers): 31 s, resets 1 (expected 1), features 1, resubmitted 1, errors 0, md5 3/3
+round 8 (none, 3 writers): 1 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 4/4
+round 9 (reset, 4 writers): 33 s, resets 1 (expected 1), features 1, resubmitted 1, errors 0, md5 5/5
+round 10 (10, 5 writers): 13 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 6/6
+round 11 (45, 6 writers): 33 s, resets 1 (expected 1), features 1, resubmitted 1, errors 0, md5 7/7
+round 12 (none, 1 writers): 1 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 2/2
+round 13 (reset, 2 writers): 31 s, resets 1 (expected 1), features 1, resubmitted 1, errors 0, md5 3/3
+round 14 (10, 3 writers): 11 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 4/4
+round 15 (45, 4 writers): 32 s, resets 1 (expected 1), features 1, resubmitted 1, errors 0, md5 5/5
+round 16 (none, 5 writers): 2 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 6/6
+round 17 (reset, 6 writers): 32 s, resets 1 (expected 1), features 1, resubmitted 1, errors 0, md5 7/7
+round 18 (10, 1 writers): 11 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 2/2
+round 19 (45, 2 writers): 32 s, resets 1 (expected 1), features 1, resubmitted 1, errors 0, md5 3/3
+round 20 (none, 3 writers): 1 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 4/4
+round 21 (reset, 4 writers): 32 s, resets 1 (expected 1), features 1, resubmitted 1, errors 0, md5 5/5
+round 22 (10, 5 writers): 12 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 6/6
+round 23 (45, 6 writers): 33 s, resets 1 (expected 1), features 1, resubmitted 1, errors 0, md5 7/7
+round 24 (none, 1 writers): 1 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 2/2
+round 25 (reset, 2 writers): 32 s, resets 1 (expected 1), features 1, resubmitted 1, errors 0, md5 3/3
+round 26 (10, 3 writers): 11 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 4/4
+round 27 (45, 4 writers): 33 s, resets 1 (expected 1), features 1, resubmitted 1, errors 0, md5 5/5
+round 28 (none, 5 writers): 3 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 6/6
+round 29 (reset, 6 writers): 33 s, resets 1 (expected 1), features 1, resubmitted 1, errors 0, md5 7/7
+round 30 (10, 1 writers): 11 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 2/2
+round 31 (45, 2 writers): 31 s, resets 1 (expected 1), features 1, resubmitted 1, errors 0, md5 3/3
+round 32 (none, 3 writers): 1 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 4/4
+round 33 (reset, 4 writers): 32 s, resets 1 (expected 1), features 1, resubmitted 1, errors 0, md5 5/5
+round 34 (10, 5 writers): 12 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 6/6
+round 35 (45, 6 writers): 32 s, resets 1 (expected 1), features 1, resubmitted 1, errors 0, md5 7/7
+round 36 (none, 1 writers): 1 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 2/2
+round 37 (reset, 2 writers): 32 s, resets 1 (expected 1), features 1, resubmitted 2, errors 0, md5 3/3
+round 38 (10, 3 writers): 11 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 4/4
+round 39 (45, 4 writers): 33 s, resets 1 (expected 1), features 1, resubmitted 1, errors 0, md5 5/5
+round 40 (none, 5 writers): 2 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 6/6
+round 41 (reset, 6 writers): 33 s, resets 1 (expected 1), features 1, resubmitted 1, errors 0, md5 7/7
+round 42 (10, 1 writers): 11 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 2/2
+round 43 (45, 2 writers): 31 s, resets 1 (expected 1), features 1, resubmitted 1, errors 0, md5 3/3
+round 44 (none, 3 writers): 1 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 4/4
+round 45 (reset, 4 writers): 32 s, resets 1 (expected 1), features 1, resubmitted 1, errors 0, md5 5/5
+round 46 (10, 5 writers): 12 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 6/6
+round 47 (45, 6 writers): 32 s, resets 1 (expected 1), features 1, resubmitted 1, errors 0, md5 7/7
+round 48 (none, 1 writers): 1 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 2/2
+round 49 (reset, 2 writers): 32 s, resets 1 (expected 1), features 1, resubmitted 1, errors 0, md5 3/3
+round 50 (10, 3 writers): 11 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 4/4
+round 51 (45, 4 writers): 33 s, resets 1 (expected 1), features 1, resubmitted 1, errors 0, md5 5/5
+round 52 (none, 5 writers): 2 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 6/6
+round 53 (reset, 6 writers): 33 s, resets 1 (expected 1), features 1, resubmitted 1, errors 0, md5 7/7
+round 54 (10, 1 writers): 11 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 2/2
+round 55 (45, 2 writers): 31 s, resets 1 (expected 1), features 1, resubmitted 1, errors 0, md5 3/3
+round 56 (none, 3 writers): 1 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 4/4
+round 57 (reset, 4 writers): 33 s, resets 1 (expected 1), features 1, resubmitted 1, errors 0, md5 5/5
+round 58 (10, 5 writers): 13 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 6/6
+round 59 (45, 6 writers): 32 s, resets 1 (expected 1), features 1, resubmitted 1, errors 0, md5 7/7
+round 60 (none, 1 writers): 1 s, resets 0 (expected 0), features 0, resubmitted 0, errors 0, md5 2/2
+soak2: 60 rounds, 0 with data mismatches, 0 unexpected
+### trim
+trim: filled with 31 files
+trim: fstrim exit 0 in 0 s (Answer [yes/NO]: Trimmed 8580730880 bytes (7.99 GiB) from device.), resets 0
+### failed reset
+fail: dd returned after 32 s: dd: error writing '/dev/disk/nvme/0/raw': No space left on device 1+0 records in 0+0 records out 0 bytes copied, 30.4965 s, 0.0 kB/s exit 1 
+fail: later read exit 0 after 0 s: 0+0 records in
+      2 KERN: [33mnvme_disk:[0m I/O failed: Device not accessible
+      1 KERN: [33mnvme_disk:[0m attempt to queue read I/O at LBA n of n blocks failed!
+      1 KERN: [33mnvme_disk:[0m attempt to queue write I/O at LBA n of n blocks failed!
+      1 KERN: [33mnvme_disk:[0m command timed out, resetting the controller
+      1 KERN: [33mnvme_disk:[0m controller reset failed!
+      1 KERN: [33mnvme_disk:[0m timed out waiting for interrupt!
+      1 KERN: libnvme (ERROR): Initialize AER failed
+      1 KERN: nvme_disk: ignoring completions for 0 s
+      1 KERN: nvme_disk: ignoring completions; the next reset fails
+      1 KERN: nvme_disk: resubmitting write at LBA n of n blocks after a controller reset
+      1 KERN: nvme_disk: switching to polling mode, performance will be affected!
+### restore the original package
+    upgrade package haiku-r1~beta6_hrev60072_1366-13 to r1~beta6_hrev60072_1366-1 from local file
+kernel 561452ad ok
+c1ce2e40
+2026-12-04 12:49:30 done
