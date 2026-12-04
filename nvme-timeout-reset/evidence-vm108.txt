@@ -1,0 +1,81 @@
+2026-12-04 10:42:52 vm108-nvme
+kernel 561452ad ok
+clone changes before: 0
+build before: errors 0
+build after: errors 0
+clone changes after: 0
+kdlcmd built
+orig package kernel 561452ad
+packaged before -10 driver 737b1aed
+packaged after -11 driver a6bd33bf
+### BEFORE: stock driver + stall command (-10)
+    upgrade package haiku-r1~beta6_hrev60072_1366-11 to r1~beta6_hrev60072_1366-10 from local file
+kernel 561452ad ok
+before-write: write NOT DONE after 150 s: hung; ending the stall (nvme_stall 0)
+before-write: completed 155 s after the start, once the stall was ended
+before-write:         1 [33mnvme_disk:[0m timed out waiting for interrupt!
+before-write:         2 initial commands: nvme_stall 0; continue
+before-write:         1 initial commands: nvme_stall reset; continue
+before-write:         2 nvme_disk: ignoring completions for 0 s
+before-write:         1 nvme_disk: ignoring completions until a controller reset
+before-write:         1 nvme_disk: switching to polling mode, performance will be affected!
+before-write: data OK (md5 matches)
+### AFTER: reset fix + stall command (-11)
+    upgrade package haiku-r1~beta6_hrev60072_1366-10 to r1~beta6_hrev60072_1366-11 from local file
+kernel 561452ad ok
+after-write-1: write completed in 33 s
+after-write-1:         1 [33mnvme_disk:[0m command timed out, resetting the controller
+after-write-1:         1 [33mnvme_disk:[0m timed out waiting for interrupt!
+after-write-1:         1 initial commands: nvme_stall reset; continue
+after-write-1:         1 libnvme (CRITICAL): Resetting controller
+after-write-1:         1 nvme_disk: controller reset
+after-write-1:         1 nvme_disk: ignoring completions until a controller reset
+after-write-1:         1 nvme_disk: resubmitting read at LBA n of n blocks after a controller reset
+after-write-1:         1 nvme_disk: switching to polling mode, performance will be affected!
+after-write-1: data OK (md5 matches)
+after-write-2: write completed in 32 s
+after-write-2:         1 [33mnvme_disk:[0m command timed out, resetting the controller
+after-write-2:         1 [33mnvme_disk:[0m timed out waiting for interrupt!
+after-write-2:         1 initial commands: nvme_stall reset; continue
+after-write-2:         1 libnvme (CRITICAL): Resetting controller
+after-write-2:         1 nvme_disk: controller reset
+after-write-2:         1 nvme_disk: ignoring completions until a controller reset
+after-write-2:         1 nvme_disk: resubmitting read at LBA n of n blocks after a controller reset
+after-write-2:         1 nvme_disk: switching to polling mode, performance will be affected!
+after-write-2: data OK (md5 matches)
+after-write-3: write completed in 32 s
+after-write-3:         1 [33mnvme_disk:[0m command timed out, resetting the controller
+after-write-3:         1 [33mnvme_disk:[0m timed out waiting for interrupt!
+after-write-3:         1 initial commands: nvme_stall reset; continue
+after-write-3:         1 libnvme (CRITICAL): Resetting controller
+after-write-3:         1 nvme_disk: controller reset
+after-write-3:         1 nvme_disk: ignoring completions until a controller reset
+after-write-3:         1 nvme_disk: resubmitting read at LBA n of n blocks after a controller reset
+after-write-3:         1 nvme_disk: switching to polling mode, performance will be affected!
+after-write-3: data OK (md5 matches)
+after-read: read completed in 31 s
+after-read:         1 [33mnvme_disk:[0m command timed out, resetting the controller
+after-read:         2 [33mnvme_disk:[0m timed out waiting for interrupt!
+after-read:         1 initial commands: nvme_stall reset; continue
+after-read:         1 libnvme (CRITICAL): Resetting controller
+after-read:         1 nvme_disk: controller reset
+after-read:         1 nvme_disk: ignoring completions until a controller reset
+after-read:         1 nvme_disk: resubmitting read at LBA n of n blocks after a controller reset
+after-read:         1 nvme_disk: resubmitting write at LBA n of n blocks after a controller reset
+after-read:         2 nvme_disk: switching to polling mode, performance will be affected!
+after-read: data OK (md5 matches)
+after-timed40: write completed in 32 s
+after-timed40:         1 [33mnvme_disk:[0m command timed out, resetting the controller
+after-timed40:         1 [33mnvme_disk:[0m timed out waiting for interrupt!
+after-timed40:         1 initial commands: nvme_stall 40; continue
+after-timed40:         1 libnvme (CRITICAL): Resetting controller
+after-timed40:         1 nvme_disk: controller reset
+after-timed40:         1 nvme_disk: ignoring completions for 40 s
+after-timed40:         1 nvme_disk: resubmitting read at LBA n of n blocks after a controller reset
+after-timed40:         1 nvme_disk: switching to polling mode, performance will be affected!
+after-timed40: data OK (md5 matches)
+### restore the original package
+    upgrade package haiku-r1~beta6_hrev60072_1366-11 to r1~beta6_hrev60072_1366-1 from local file
+kernel 561452ad ok
+c1ce2e40
+2026-12-04 10:55:38 done
