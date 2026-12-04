@@ -1,6 +1,37 @@
+From 22b02a60b6bdb95aa851f96b7139e14f8e1ec0f2 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Fri, 4 Dec 2026 12:00:48 -0600
+Subject: [PATCH] libnvme: only disable and fail the I/O queue pairs that are
+ in use
+
+nvme_ctrlr_reset() and nvme_ctrlr_fail() loop over every entry of
+ctrlr->ioq. That array is allocated for the controller's maximum
+number of queue pairs (64 on QEMU), but only the queue pairs the driver
+takes are constructed; in the others qpair->ctrlr is NULL, and
+nvme_qpair_disable() dereferences it:
+
+  PANIC: vm_page_fault: unhandled page fault in kernel space at 0x18
+    nvme_qpair_disable + 0x2c <- nvme_ctrlr_reset + 0x64
+
+Walk ctrlr->active_io_qpairs instead, the list nvme_ctrlr_reset()
+already uses to re-create the queues. (nvme_ctrlr_detach() has the same
+loop, but nvme_qpair_destroy() returns early when qpair->ctrlr is NULL.)
+
+The stock nvme_disk never resets the controller, so this was not
+reachable; a timeout reset in nvme_disk makes it so. Found that way on
+a VM with a QEMU NVMe disk; with this fix, 25 resets without a panic.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../drivers/disk/nvme/libnvme/nvme_ctrlr.c      | 17 ++++++++++-------
+ 1 file changed, 10 insertions(+), 7 deletions(-)
+
+diff --git a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_ctrlr.c b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_ctrlr.c
+index 7b5e5792f..100525728 100644
 --- a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_ctrlr.c
 +++ b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_ctrlr.c
-@@ -841,14 +841,18 @@
+@@ -841,14 +841,18 @@ static int nvme_ctrlr_unmap_bars(struct nvme_ctrlr *ctrlr)
   */
  static void nvme_ctrlr_fail(struct nvme_ctrlr *ctrlr)
  {
@@ -23,7 +54,7 @@
  }
  
  /*
-@@ -990,7 +994,6 @@
+@@ -990,7 +994,6 @@ static int nvme_ctrlr_init(struct nvme_ctrlr *ctrlr)
  static int nvme_ctrlr_reset(struct nvme_ctrlr *ctrlr)
  {
  	struct nvme_qpair *qpair;
@@ -31,7 +62,7 @@
  
  	if (ctrlr->resetting || ctrlr->failed)
  		/*
-@@ -1004,8 +1007,8 @@
+@@ -1004,8 +1007,8 @@ static int nvme_ctrlr_reset(struct nvme_ctrlr *ctrlr)
  
  	/* Disable all queues before disabling the controller hardware. */
  	nvme_qpair_disable(&ctrlr->adminq);
@@ -42,3 +73,6 @@
  
  	/* Set the state back to INIT to cause a full hardware reset. */
  	nvme_ctrlr_set_state(ctrlr, NVME_CTRLR_STATE_INIT,
+-- 
+2.56.1.windows.1
+
