@@ -1,0 +1,43 @@
+-rw-r--r-- 1 user root 90675 Dec  4 10:40 /var/log/previous_syslog
+1747
+901:publish device: node 0xffffffff8213d160, path disk/nvme/0/raw, module drivers/disk/nvme_disk/device_v1
+1021:nvme_disk: attached to NVMe device "QEMU NVMe Ctrl (nvmtest01)"
+1022:nvme_disk: 	maximum transfer size: 524288
+1023:nvme_disk: 	qpair count: 64
+1024:nvme_disk: namespace 0
+1025:nvme_disk: 	block size: 512, stripe size: 0
+1030:nvme_disk: using MSI-X
+1144:device 0: /dev/disk/nvme/0/raw
+1158:  name:              QEMU NVMe Ctrl
+1268:bfs: mounted "RenkuOS" (root node at 524288, device = /dev/disk/scsi/1/0/0/1)
+1649:bfs: mounted "nvtest" (root node at 524288, device = /dev/disk/nvme/0/raw)
+1677:initial commands: nvme_stall reset; continue
+1678:nvme_disk: ignoring completions until a controller reset
+1679:[33mnvme_disk:[0m timed out waiting for interrupt!
+1680:[33mnvme_disk:[0m timed out waiting for interrupt!
+1681:nvme_disk: switching to polling mode, performance will be affected!
+1682:[33mnvme_disk:[0m command timed out, resetting the controller
+1683:libnvme (CRITICAL): Resetting controller
+1685:PANIC: vm_page_fault: unhandled page fault in kernel space at 0x18, ip 0xffffffff81625e7c
+1698: 4 ffffffff819d7d40 (+ 240) ffffffff800be687   <kernel_x86_64> panic + 0xb7
+1710: 8 ffffffff819d8190 (+ 216) ffffffff81625e7c   <nvme_disk> nvme_qpair_disable + 0x2c
+1711: 9 ffffffff819d81d0 (+  64) ffffffff81622c04   <nvme_disk> nvme_ctrlr_reset + 0x64
+1712:10 ffffffff819d8200 (+  48) ffffffff8162331e   <nvme_disk> nvme_ctrlr_reset_hung + 0x3e
+1713:11 ffffffff819d8290 (+ 144) ffffffff8161ee18   <nvme_disk> await_status(nvme_disk_driver_info*, nvme_qpair*, int&, int) + 0x208
+1714:12 ffffffff819d82e0 (+  80) ffffffff8161ef43   <nvme_disk> do_nvme_io_request(nvme_disk_driver_info*, nvme_io_request*) + 0xb3
+1715:13 ffffffff819d8460 (+ 384) ffffffff8161fcea   <nvme_disk> do_io(nvme_disk_handle*, IORequest*) + 0x6fa
+1716:14 ffffffff819d84e0 (+ 128) ffffffff81620208   <nvme_disk> nvme_disk_io(void*, IORequest*) + 0x1e8
+1717:15 ffffffff819d8640 (+ 352) ffffffff81620538   <nvme_disk> nvme_disk_read(void*, long, void*, unsigned long*) + 0x88
+...
+ r10 0x1a4                 r11 0x202                 r12 0x1
+ r13 0x601                 r14 0x7f14ca1296f7        r15 0x1
+ rip 0x1761ec6db4c         rsp 0x7f14ca127ec8     rflags 0x202
+ vector: 0x63, error code: 0x0
+31 00007f14ca127f30 (+   0) 000001761ec6db4c   </boot/system/lib/libroot.so> _kern_open + 0x0c
+32 00007f14ca127f60 (+  48) 00000070a8c5f8fe   </boot/system/bin/dd> fd_reopen + 0x1e
+33 00007f14ca127fa0 (+  64) 00000070a8c5e8c3   </boot/system/bin/dd> usage (nearest) + 0x893
+34 00007f14ca1280c0 (+ 288) 00000070a8c5cc46   </boot/system/bin/dd> main + 0x1526
+35 00007f14ca1280f0 (+  48) 00000070a8c5d6fe   </boot/system/bin/dd> _start + 0x3e
+36 00007f14ca128120 (+  48) 0000010a49ca7535   </boot/system/runtime_loader> runtime_loader + 0x115
+37 0000000000000000 (+   0) 00007fffff541258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
