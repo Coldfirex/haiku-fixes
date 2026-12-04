@@ -1,35 +1,69 @@
+From d01d385cb14e99d7fa7a7d092aff39da0effc1a0 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Fri, 4 Dec 2026 11:45:36 -0600
+Subject: [PATCH] nvme_disk: add a quirk to keep APST off on the SK hynix PC300
+
+With Autonomous Power State Transitions enabled, the SK hynix PC300
+(1c5c:1285) stops answering after heavy writes: no completion and no
+interrupt (the interrupt count stops moving in KDL). nvme_disk then
+switches to polling and waits forever, and everything that touches the
+disk hangs. The APST table nvme_disk sets moves the drive to PS4 after
+100 ms idle.
+
+Add NVME_QUIRK_NO_APST and set it for this drive. With the quirk,
+nvme_disk sets the APST feature with enable = 0.
+
+Tested on a Dell XPS 15 9560 with this drive, 1 GB write plus a package
+build per cycle (about half the cycles hung before): APST forced off,
+10/10 cycles clean; this patch, quirk matched ("apst disabled for this
+controller (quirk)"), 3/3 cycles clean.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/drivers/disk/nvme/libnvme/nvme_internal.h      | 6 ++++++
+ .../kernel/drivers/disk/nvme/libnvme/nvme_quirks.c        | 5 +++++
+ src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp        | 8 +++++++-
+ 3 files changed, 18 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_internal.h b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_internal.h
+index 46a09177d..085b73e8e 100644
 --- a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_internal.h
 +++ b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_internal.h
-@@ -91,6 +91,12 @@
+@@ -90,6 +90,12 @@
+  */
  #define NVME_QUIRK_DELAY_AFTER_RDY	0x8
  
- /*
++/*
 + * Some controllers stop completing commands after autonomous power state
 + * transitions: do not enable APST on them.
 + */
 +#define NVME_QUIRK_NO_APST		0x10
 +
-+/*
+ /*
   * Queues may consist of a contiguous block of physical
   * memory or optionally a non-contiguous set of physical
-  * memory pages (defined by a Physical Region Pages List)
+diff --git a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_quirks.c b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_quirks.c
+index 4689370d8..b06cf8784 100644
 --- a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_quirks.c
 +++ b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_quirks.c
-@@ -73,6 +73,11 @@
+@@ -72,6 +72,11 @@ static const struct nvme_quirk nvme_quirks[] = {
+ 		{ NVME_PCI_VID_INTEL, 0x0953, NVME_PCI_VID_INTEL, 0x370d },
  		NVME_QUIRK_DELAY_AFTER_RDY
  	},
- 	{
++	{
 +		/* SK hynix PC300: hangs with APST (all I/O stops, no interrupts) */
 +		{ 0x1c5c, 0x1285, NVME_PCI_ANY_ID, NVME_PCI_ANY_ID },
 +		NVME_QUIRK_NO_APST
 +	},
-+	{
+ 	{
  		{ 0x0000, 0x0000, 0x0000, 0x0000 },
  		0
- 	}
+diff --git a/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp b/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp
+index 094ae46a6..af948b411 100644
 --- a/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp
 +++ b/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp
-@@ -361,9 +361,15 @@
+@@ -361,9 +361,15 @@ nvme_disk_init_device(void* _info, void** _cookie)
  				TRACE_ALWAYS("\t%" B_PRIx64 " %" B_PRIx64" %" B_PRIx64" %" B_PRIx64 "\n",
  					table[i * 4], table[i * 4 + 1], table[i * 4 + 2], table[i * 4 + 3]);
  			}
@@ -46,3 +80,6 @@
  			if (err != 0)
  				TRACE_ERROR("failed to set apst table!\n");
  			else
+-- 
+2.56.1.windows.1
+
