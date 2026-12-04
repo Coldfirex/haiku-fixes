@@ -1,0 +1,48 @@
+--- a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_internal.h
++++ b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_internal.h
+@@ -91,6 +91,12 @@
+ #define NVME_QUIRK_DELAY_AFTER_RDY	0x8
+ 
+ /*
++ * Some controllers stop completing commands after autonomous power state
++ * transitions: do not enable APST on them.
++ */
++#define NVME_QUIRK_NO_APST		0x10
++
++/*
+  * Queues may consist of a contiguous block of physical
+  * memory or optionally a non-contiguous set of physical
+  * memory pages (defined by a Physical Region Pages List)
+--- a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_quirks.c
++++ b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_quirks.c
+@@ -73,6 +73,11 @@
+ 		NVME_QUIRK_DELAY_AFTER_RDY
+ 	},
+ 	{
++		/* SK hynix PC300: hangs with APST (all I/O stops, no interrupts) */
++		{ 0x1c5c, 0x1285, NVME_PCI_ANY_ID, NVME_PCI_ANY_ID },
++		NVME_QUIRK_NO_APST
++	},
++	{
+ 		{ 0x0000, 0x0000, 0x0000, 0x0000 },
+ 		0
+ 	}
+--- a/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp
++++ b/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp
+@@ -361,9 +361,15 @@
+ 				TRACE_ALWAYS("\t%" B_PRIx64 " %" B_PRIx64" %" B_PRIx64" %" B_PRIx64 "\n",
+ 					table[i * 4], table[i * 4 + 1], table[i * 4 + 2], table[i * 4 + 3]);
+ 			}
++			bool enableAPST = firstStateSet || secondStateSet;
++			if ((info->ctrlr->quirks & NVME_QUIRK_NO_APST) != 0) {
++				// the controller hangs with APST; make sure it is off
++				TRACE_ALWAYS("\t=> apst disabled for this controller (quirk)\n");
++				enableAPST = false;
++			}
+ 			int err = nvme_ctrlr_set_feature(info->ctrlr, false,
+ 				NVME_FEAT_AUTONOMOUS_POWER_STATE_TRANSITION,
+-				(firstStateSet || secondStateSet) ? 1 : 0, 0, 0, 0, 0, table, tableSize, NULL);
++				enableAPST ? 1 : 0, 0, 0, 0, 0, table, tableSize, NULL);
+ 			if (err != 0)
+ 				TRACE_ERROR("failed to set apst table!\n");
+ 			else
