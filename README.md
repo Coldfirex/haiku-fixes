@@ -43,6 +43,7 @@ i2c-hid-extended-irq/    plain IRQ as input-ready line (RenkuOS #702)
 xhci-physical-fragment/  physical bulk TDs past 384 KiB (DVD Babble)
 touchpad-multifinger-liftoff/ no pointer jump after a multi-finger gesture
 pch-i2c-bus-recovery/    touchpad dead after an I2C read timeout (XPS 15 9560, tested) (RenkuOS #779)
+nvme-ctrlr-reset-unused-qpairs/ libnvme reset/fail touched unconstructed qpairs (NULL deref)
 ```
 
 Reviewed against RenkuOS/Source main on 2026-11-27. These were regenerated so they apply cleanly:
