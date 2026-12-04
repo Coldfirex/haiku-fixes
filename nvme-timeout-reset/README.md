@@ -22,8 +22,8 @@ Test files (VM 108, QEMU NVMe scratch disk "nvmtest01"):
   failed reset.
 - evidence-v1/v2/v3-*.txt: the runs.
 
-Not yet: a reset on real hardware (SK hynix PC300 in the laptop,
-planned with the user present).
+Real hardware: SK hynix PC300 (laptop system disk), 5 resets, data intact
+(evidence-v3-laptop*.txt; try1 stopped after its good round 1 on a script bug).
 Open question, not from this change: after a failed reset, dd sees the
 errors as short transfers (ENOSPC on write, 0 bytes on read) although the
 driver fails the IORequest with B_DEV_NOT_READY.

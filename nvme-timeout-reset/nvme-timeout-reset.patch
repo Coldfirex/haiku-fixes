@@ -1,4 +1,4 @@
-From 4ae54d359f45a0d772f302ed4b7055f2563768d4 Mon Sep 17 00:00:00 2001
+From 0be4cb7965ecccd4bfb9d6bfc4b3084a4567085a Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Fri, 4 Dec 2026 12:49:55 -0600
 Subject: [PATCH] nvme_disk: reset the controller when a command times out
@@ -37,6 +37,11 @@ hung after 150 s. With this change:
 - a full-disk fstrim: no reset;
 - a reset that fails (simulated): no hang, the I/O fails after 32 s and
   later I/O fails at once.
+
+On real hardware (SK hynix PC300, the system disk of a Dell XPS 15
+9560), 5 stalls during raw reads and a write: each reset the controller
+in 30-43 s, the pending reads and writes were resubmitted, and the
+written data read back intact.
 
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
