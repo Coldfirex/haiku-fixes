@@ -1,8 +1,8 @@
 #!/bin/bash
 # lapreset.sh prep|test: NVMe reset fix v3 on the real SK hynix PC300 (OS disk). prep (no laptop change): build -19 = laptop original package + v3 test driver on VM 108, copy it and kdlcmd to the laptop. test (USER PRESENT ONLY): install -19, reboot, 3 raw-read rounds + 1 write round with "nvme_stall reset" (one real controller reset each), restore.
-S=/c/Users/Alan/AppData/Local/Temp/claude/ca7dd5780012f1f0/6fd6e46e-2c50-4c23-87e4-b7a3508b9f30/scratchpad
-export SSH_ASKPASS=$S/askpass.sh SSH_ASKPASS_REQUIRE=force DISPLAY=:0
-OUT=$S/t15585/lap/lapreset-$1.txt; H=192.168.250.130; D=/dev/disk/usb/0/0/raw; LD=$S/t15585/lap
+S=${S:?set S to the work directory}
+# ssh authentication: set up keys or SSH_ASKPASS yourself
+OUT=$S/t15585/lap/lapreset-$1.txt; H=${LAPTOP:?laptop address}; D=/dev/disk/usb/0/0/raw; LD=$S/t15585/lap
 lap() { timeout ${T:-900} ssh -o LogLevel=ERROR -o ServerAliveInterval=30 -o ConnectTimeout=8 user@$H "$@" </dev/null; }
 kcheck() { k=$(lap 'md5sum /boot/system/kernel_x86_64' | cut -c1-8); [ "$k" = "$1" ] || { echo "running kernel $k, expected $1; stopping" >> $OUT; exit 1; }; echo "kernel $k ok" >> $OUT; }
 pkg() { r=$(lap '. /boot/system/boot/SetupEnvironment; pkgman install -y $HOME/t15585/kpkg/'"$1"' 2>&1'); echo "$r" | grep -i "upgrade\|error\|fail" >> $OUT; echo "$r" | grep -qi "upgrade package" || { echo "install of $1 failed; stopping" >> $OUT; exit 1; }; }
@@ -14,7 +14,7 @@ boottime() { T=20 lap 'shutdown -r -q' >/dev/null 2>&1; sleep 25; for i in $(seq
 echo "$(date '+%F %T') lapapst4 (kernel log stream: $STREAM)" > $OUT
 stream_start
 kcheck eaec3364
-V=192.168.250.133
+V=${BUILDVM:?build VM address}
 vm() { timeout ${T:-900} ssh -o LogLevel=ERROR -o ServerAliveInterval=30 -o ConnectTimeout=8 user@$V "$@" </dev/null; }
 W=$LD/apst; PK=haiku-r1~beta6_hrev60072_1418-19-x86_64.hpkg
 echo "$(date '+%F %T') lapreset $1" > $OUT
