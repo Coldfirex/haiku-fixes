@@ -45,8 +45,8 @@ touchpad-multifinger-liftoff/ no pointer jump after a multi-finger gesture
 pch-i2c-bus-recovery/    touchpad dead after an I2C read timeout (XPS 15 9560, tested) (RenkuOS #779)
 nvme-ctrlr-reset-unused-qpairs/ libnvme reset/fail touched unconstructed qpairs (NULL deref)
 nvme-timeout-reset/      30 s command timeout, controller reset, resubmit once (needs nvme-ctrlr-reset-unused-qpairs)
-page-writer-fair-quota/  #15585 slow USB writes stall other disks (modified-page quota)
-nvme-no-apst-quirk/      APST off for SK hynix PC300: drive stops answering (laptop hangs)
+page-writer-fair-quota/  #15585 slow USB writes stall other disks (modified-page quota) (RenkuOS #960)
+nvme-no-apst-quirk/      APST off for SK hynix PC300: drive stops answering (laptop hangs) (RenkuOS #956)
 ```
 
 Reviewed against RenkuOS/Source main on 2026-11-27. These were regenerated so they apply cleanly:
