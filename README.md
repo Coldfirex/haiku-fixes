@@ -12,11 +12,8 @@ Stock numbers are taken *before* any file is copied into
 Patches follow the Haiku coding guidelines:
 https://www.haiku-os.org/development/coding-guidelines/
 
-Submitted, not merged:
-
-```
-(none)
-```
+Status folders: [`submitted/`](submitted/README.md) (open PR, not merged),
+[`merged/`](merged/README.md), `hold/`, `abandoned/`. Not submitted: repo root (list below).
 
 Not submitted (repo root). Nothing in this list is on Gerrit:
 
@@ -27,24 +24,13 @@ power-daemon-brightness-keys/ brightness keys via acpi_video in power_daemon
 acpi-video-brightness/   acpi_video driver: _BCL 0x86/0x87 notifications
 abandoned/touchpad-drag-wide-contact/ width check was not the cause
 udp-loopback-checksum/   #18730 skip TX checksum if route is IFF_LOOPBACK
-arp-protocol-teardown/   handler leak on init fail; UAF on uninit (RenkuOS #793)
-import-haiku-ipv4-multicast/ seven Haiku ipv4 multicast commits (RenkuOS #801)
-ipv4-multicast-refs/     group holds its own interface ref; drop the leaks (RenkuOS #802, needs #801)
 webpositive-self-signed-cert/ no way to accept a self-signed cert (investigated; HaikuWebKit)
-network-prefs-gateway-fallback/ #1 keep saved gateway in the IPv4 field (RenkuOS #794)
-net-server-reapply-gateway/     #1 restore static default route on IFF_UP (RenkuOS #794)
 syslog-remote-forward/   optional RFC 3164 UDP client in syslog_daemon
 wireless-autojoin-poll/  poll for scan results when WLAN_SCANNED is missing
 i2c-hid-extended-irq/    plain IRQ as input-ready line (RenkuOS #702)
-xhci-physical-fragment/  physical bulk TDs past 384 KiB (DVD Babble)
 touchpad-multifinger-liftoff/ no pointer jump after a multi-finger gesture
-pch-i2c-bus-recovery/    touchpad dead after an I2C read timeout (XPS 15 9560, tested) (RenkuOS #779)
 nvme-ctrlr-reset-unused-qpairs/ libnvme reset/fail touched unconstructed qpairs (NULL deref)
 nvme-timeout-reset/      30 s command timeout, controller reset, resubmit once (v3; needs #956 + nvme-ctrlr-reset-unused-qpairs)
-page-writer-fair-quota/  #15585 slow USB writes stall other disks (modified-page quota) (RenkuOS #960)
-nvme-no-apst-quirk/      APST off for SK hynix PC300: drive stops answering (laptop hangs) (RenkuOS #956)
-nvme-firmware-revision/  B_GET_DEVICE_FIRMWARE_REVISION; driveinfo shows name/serial/firmware
-bfs-log-wrap/            BFS journal: entry filling the log or ending at its end (log_end == log size)
 ```
 
 Reviewed against RenkuOS/Source main on 2026-11-27. These were regenerated so they apply cleanly:
