@@ -1,26 +1,30 @@
-From 3b74ffc8e901d90bdf36ce452e936777f074cc49 Mon Sep 17 00:00:00 2001
+From e12a4003c89fad9ed70b6c5a2c8b8a4f959244e3 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
-Date: Mon, 30 Nov 2026 05:46:18 -0600
-Subject: acpi_video: publish the brightness key notifications
+Date: Sat, 5 Dec 2026 17:11:08 -0600
+Subject: acpi_video: send the brightness keys of ACPI video outputs
 
-The brightness keys of many laptops do not produce key codes; the
-firmware notifies the ACPI video output device (the one with _BCL, for
-example \_SB.PCI0.GFX0.LCD) with 0x86 (up) or 0x87 (down) instead, and
-nothing handled that.
+The brightness keys of many laptops produce no scan code; the firmware
+notifies the ACPI video output device (the one with _BCL, for example
+\_SB.PCI0.GFX0.LCD) with 0x86 (increase) or 0x87 (decrease) instead,
+and nothing handled that.
 
-Add a driver for ACPI devices that have _BCL. It installs a notify
-handler and publishes power/acpi_video/<n>: a read returns the last
-notification as a uint32, and select() reports a new one, like
-acpi_lid does for the lid. Acting on it is left to power_daemon.
+Add a driver for ACPI devices that have _BCL. It publishes a keyboard
+device, input/keyboard/acpi_video/<n>, that sends the Brightness Up and
+Down keys of a USB keyboard for these notifications, like thinkpad_hkey
+and sony_snc do for their hotkeys, so the Shortcuts preferences (by
+default "screenmode -b +0.1" and "-0.1") change the brightness. It also
+calls _DOS of the video adapter with bit 2 set, so that the firmware
+leaves changing the brightness to the system instead of changing it
+too, and resets it when the driver is unloaded.
 
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
  build/jam/images/definitions/regular          |   1 +
  src/add-ons/kernel/drivers/power/Jamfile      |   1 +
- .../kernel/drivers/power/acpi_video/Jamfile   |   7 +
- .../drivers/power/acpi_video/acpi_video.cpp   | 317 ++++++++++++++++++
- 4 files changed, 326 insertions(+)
+ .../kernel/drivers/power/acpi_video/Jamfile   |   8 +
+ .../drivers/power/acpi_video/acpi_video.cpp   | 471 ++++++++++++++++++
+ 4 files changed, 481 insertions(+)
  create mode 100644 src/add-ons/kernel/drivers/power/acpi_video/Jamfile
  create mode 100644 src/add-ons/kernel/drivers/power/acpi_video/acpi_video.cpp
 
@@ -50,12 +54,13 @@ index 6fb0eceff..d519df20e 100644
  SubInclude HAIKU_TOP src add-ons kernel drivers power intel_energy ;
 diff --git a/src/add-ons/kernel/drivers/power/acpi_video/Jamfile b/src/add-ons/kernel/drivers/power/acpi_video/Jamfile
 new file mode 100644
-index 000000000..9354af8d8
+index 000000000..890a1b7f0
 --- /dev/null
 +++ b/src/add-ons/kernel/drivers/power/acpi_video/Jamfile
-@@ -0,0 +1,7 @@
+@@ -0,0 +1,8 @@
 +SubDir HAIKU_TOP src add-ons kernel drivers power acpi_video ;
 +
++UsePrivateHeaders input ;
 +UsePrivateKernelHeaders ;
 +
 +KernelAddon acpi_video :
@@ -63,79 +68,178 @@ index 000000000..9354af8d8
 +	;
 diff --git a/src/add-ons/kernel/drivers/power/acpi_video/acpi_video.cpp b/src/add-ons/kernel/drivers/power/acpi_video/acpi_video.cpp
 new file mode 100644
-index 000000000..05a534022
+index 000000000..c75f0e052
 --- /dev/null
 +++ b/src/add-ons/kernel/drivers/power/acpi_video/acpi_video.cpp
-@@ -0,0 +1,317 @@
+@@ -0,0 +1,471 @@
 +/*
 + * Copyright 2026, Alan Shearer, sakison@gmail.com.
 + * Distributed under the terms of the MIT License.
++ *
 + * SPDX-License-Identifier: MIT
++ *
++ * Brightness keys of ACPI video output devices (the ones with _BCL, for
++ * example \_SB.PCI0.GFX0.LCD): on many laptops these keys produce no scan
++ * code, and the firmware notifies the output device with 0x86 (increase) or
++ * 0x87 (decrease) instead (ACPI 6.5, appendix B.6). They are published as a
++ * keyboard device (/dev/input/keyboard/acpi_video/<n>) that sends the
++ * Brightness Up and Down keys of a USB keyboard, like thinkpad_hkey and
++ * sony_snc do; what the keys do is left to user space (the Shortcuts
++ * preferences run "screenmode -b +0.1" and "-0.1" by default).
++ *
++ * The parent video adapter's _DOS is called with bit 2 set, which tells the
++ * firmware that the system changes the brightness itself, so that it does
++ * not change it as well. The key queue and keyboard device follow
++ * thinkpad_hkey.
 + */
 +
 +
-+/*!	ACPI video output devices (those with _BCL) are notified with 0x86 and
-+	0x87 when the brightness keys are pressed. Publishes them as
-+	power/acpi_video/<n>: a uint32 with the last notification, readable when
-+	there is a new one. power_daemon changes the brightness.
-+*/
-+
++#include <ACPI.h>
++#include <usb/USB_hid.h>
++#include <usb/USB_hid_page_consumer.h>
++#include <keyboard_mouse_driver.h>
++#include <kernel.h>
 +
 +#include <stdio.h>
-+#include <string.h>
 +#include <stdlib.h>
-+
-+#include <KernelExport.h>
-+#include <device_manager.h>
-+
-+#include <ACPI.h>
-+#include <fs/select_sync_pool.h>
++#include <string.h>
 +
 +
-+#define ACPI_VIDEO_MODULE_NAME "drivers/power/acpi_video/driver_v1"
-+#define ACPI_VIDEO_DEVICE_MODULE_NAME "drivers/power/acpi_video/device_v1"
-+#define ACPI_VIDEO_BASENAME "power/acpi_video/%d"
-+#define ACPI_VIDEO_PATHID_GENERATOR "acpi_video/path_id"
++#define ACPI_VIDEO_MODULE_NAME				"drivers/power/acpi_video/driver_v1"
++#define ACPI_VIDEO_KEYBOARD_MODULE_NAME		"drivers/power/acpi_video/keyboard_v1"
++#define ACPI_VIDEO_KEYBOARD_BASENAME		"input/keyboard/acpi_video/%d"
++#define ACPI_VIDEO_PATHID_GENERATOR			"acpi_video/path_id"
 +
-+#define ACPI_VIDEO_NOTIFY_INC	0x86
-+#define ACPI_VIDEO_NOTIFY_DEC	0x87
++#define ACPI_VIDEO_NOTIFY_INC_BRIGHTNESS	0x86
++#define ACPI_VIDEO_NOTIFY_DEC_BRIGHTNESS	0x87
 +
++// _DOS argument: bits 1:0 = 0 leave output switching to the firmware, bit 2
++// = 1 the firmware must not change the brightness on a brightness key
++#define ACPI_VIDEO_DOS_OS_BRIGHTNESS		(1 << 2)
 +
-+struct acpi_video_device {
-+	device_node*				node;
-+	acpi_device_module_info*	acpi;
-+	acpi_device					acpi_cookie;
-+	uint32						last_notify;
-+	bool						updated;
-+	select_sync_pool*			select_pool;
-+};
++#define KEY_QUEUE_SIZE						16
++
++#define CONSUMER_KEY(usage) \
++	(((uint32)B_HID_USAGE_PAGE_CONSUMER << 16) | (uint32)(usage))
++
++//#define TRACE_ACPI_VIDEO
++#ifdef TRACE_ACPI_VIDEO
++#	define TRACE(x...) dprintf("acpi_video: " x)
++#else
++#	define TRACE(x...)
++#endif
++#define ERROR(x...) dprintf("acpi_video: " x)
 +
 +
 +static device_manager_info* sDeviceManager;
 +
 +
-+static void
-+acpi_video_notify_handler(acpi_handle device, uint32 value, void* context)
++typedef struct acpi_video_device {
++	device_node*			node;
++	acpi_device_module_info* acpi;
++	acpi_device				acpi_cookie;
++	bool					notify_installed;
++	bool					dos_set;
++
++	sem_id					lock;
++		// protects the key queue; only taken in thread context (the ACPI
++		// notify handler runs in a DPC thread)
++	sem_id					key_sem;
++		// released once per queued key; readers re-check the queue
++	raw_key_info			keys[KEY_QUEUE_SIZE];
++	uint32					key_head;
++	uint32					key_count;
++} acpi_video_device;
++
++
++typedef struct acpi_video_cookie {
++	acpi_video_device*		device;
++	volatile bool			closed;
++} acpi_video_cookie;
++
++
++/*!	Calls _DOS of the video adapter, the parent of the output device.
++*/
++static status_t
++acpi_video_set_dos(acpi_video_device* device, uint32 value)
 +{
-+	acpi_video_device* info = (acpi_video_device*)context;
-+	if (value != ACPI_VIDEO_NOTIFY_INC && value != ACPI_VIDEO_NOTIFY_DEC)
-+		return;
++	acpi_object_type argument;
++	argument.object_type = ACPI_TYPE_INTEGER;
++	argument.integer.integer = value;
 +
-+	info->last_notify = value;
-+	info->updated = true;
-+	dprintf("acpi_video: notify 0x%" B_PRIx32 "\n", value);
++	acpi_objects arguments;
++	arguments.count = 1;
++	arguments.pointer = &argument;
 +
-+	if (info->select_pool != NULL)
-+		notify_select_event_pool(info->select_pool, B_SELECT_READ);
++	return device->acpi->evaluate_method(device->acpi_cookie, "^_DOS",
++		&arguments, NULL);
 +}
 +
 +
-+// #pragma mark - device module API
++//	#pragma mark - key queue
++
++
++static void
++acpi_video_queue_key(acpi_video_device* device, uint32 key, bool down,
++	bigtime_t when)
++{
++	if (acquire_sem(device->lock) != B_OK)
++		return;
++
++	if (device->key_count == KEY_QUEUE_SIZE) {
++		// drop the oldest key
++		device->key_head = (device->key_head + 1) % KEY_QUEUE_SIZE;
++		device->key_count--;
++	}
++
++	raw_key_info& info
++		= device->keys[(device->key_head + device->key_count) % KEY_QUEUE_SIZE];
++	info.timestamp = when;
++	info.keycode = key;
++	info.is_keydown = down;
++	device->key_count++;
++
++	release_sem_etc(device->lock, 1, B_DO_NOT_RESCHEDULE);
++	release_sem_etc(device->key_sem, 1, B_DO_NOT_RESCHEDULE);
++}
++
++
++static void
++acpi_video_notify_handler(acpi_handle _device, uint32 value, void* context)
++{
++	acpi_video_device* device = (acpi_video_device*)context;
++
++	uint32 key;
++	switch (value) {
++		case ACPI_VIDEO_NOTIFY_INC_BRIGHTNESS:
++			key = CONSUMER_KEY(B_HID_UID_CON_DISPLAY_BRIGHTNESS_INCREMENT);
++			break;
++		case ACPI_VIDEO_NOTIFY_DEC_BRIGHTNESS:
++			key = CONSUMER_KEY(B_HID_UID_CON_DISPLAY_BRIGHTNESS_DECREMENT);
++			break;
++		default:
++			// 0x88 (cycle), 0x89 (zero) and 0x8a (display off) have no
++			// matching HID usage
++			TRACE("ignoring notification %#" B_PRIx32 "\n", value);
++			return;
++	}
++
++	TRACE("notification %#" B_PRIx32 "\n", value);
++
++	// the firmware reports a key once; send a press and a release
++	bigtime_t when = system_time();
++	acpi_video_queue_key(device, key, true, when);
++	acpi_video_queue_key(device, key, false, when);
++}
++
++
++//	#pragma mark - keyboard device module API
++
 +
 +static status_t
-+acpi_video_init_device(void* driverCookie, void** _cookie)
++acpi_video_init_device(void* driverCookie, void** cookie)
 +{
-+	*_cookie = driverCookie;
++	*cookie = driverCookie;
 +	return B_OK;
 +}
 +
@@ -147,16 +251,26 @@ index 000000000..05a534022
 +
 +
 +static status_t
-+acpi_video_open(void* _cookie, const char* path, int flags, void** cookie)
++acpi_video_open(void* _device, const char* path, int openMode, void** _cookie)
 +{
-+	*cookie = _cookie;
++	acpi_video_cookie* cookie = (acpi_video_cookie*)calloc(1, sizeof(*cookie));
++	if (cookie == NULL)
++		return B_NO_MEMORY;
++
++	cookie->device = (acpi_video_device*)_device;
++	*_cookie = cookie;
 +	return B_OK;
 +}
 +
 +
 +static status_t
-+acpi_video_close(void* cookie)
++acpi_video_close(void* _cookie)
 +{
++	acpi_video_cookie* cookie = (acpi_video_cookie*)_cookie;
++
++	// Wake up a reader blocked in KB_READ; it loops and sees the flag.
++	cookie->closed = true;
++	release_sem(cookie->device->key_sem);
 +	return B_OK;
 +}
 +
@@ -164,103 +278,117 @@ index 000000000..05a534022
 +static status_t
 +acpi_video_free(void* cookie)
 +{
++	free(cookie);
 +	return B_OK;
 +}
 +
 +
 +static status_t
-+acpi_video_read(void* cookie, off_t position, void* buffer, size_t* numBytes)
++acpi_video_read_key(acpi_video_cookie* cookie, void* buffer, size_t length)
 +{
-+	acpi_video_device* info = (acpi_video_device*)cookie;
-+	if (*numBytes < sizeof(uint32))
-+		return B_BUFFER_OVERFLOW;
++	acpi_video_device* device = cookie->device;
 +
-+	uint32 value = info->last_notify;
-+	if (user_memcpy(buffer, &value, sizeof(value)) != B_OK)
-+		return B_BAD_ADDRESS;
++	if (buffer == NULL || length < sizeof(raw_key_info)
++		|| !IS_USER_ADDRESS(buffer)) {
++		return B_BAD_VALUE;
++	}
 +
-+	info->last_notify = 0;
-+	info->updated = false;
-+	*numBytes = sizeof(value);
-+	return B_OK;
++	while (true) {
++		if (cookie->closed)
++			return B_FILE_ERROR;
++
++		status_t status = acquire_sem(device->lock);
++		if (status != B_OK)
++			return status;
++
++		if (device->key_count > 0) {
++			raw_key_info info = device->keys[device->key_head];
++			device->key_head = (device->key_head + 1) % KEY_QUEUE_SIZE;
++			device->key_count--;
++			release_sem(device->lock);
++
++			return user_memcpy(buffer, &info, sizeof(info));
++		}
++		release_sem(device->lock);
++
++		status = acquire_sem_etc(device->key_sem, 1, B_CAN_INTERRUPT, 0);
++		if (status != B_OK)
++			return status;
++	}
++}
++
++
++static status_t
++acpi_video_read(void* cookie, off_t position, void* buffer, size_t* _length)
++{
++	*_length = 0;
++	return B_NOT_ALLOWED;
 +}
 +
 +
 +static status_t
 +acpi_video_write(void* cookie, off_t position, const void* buffer,
-+	size_t* numBytes)
++	size_t* _length)
 +{
-+	*numBytes = 0;
-+	return B_ERROR;
++	*_length = 0;
++	return B_NOT_ALLOWED;
 +}
 +
 +
 +static status_t
-+acpi_video_control(void* cookie, uint32 op, void* arg, size_t len)
++acpi_video_control(void* cookie, uint32 op, void* arg, size_t length)
 +{
-+	return B_ERROR;
++	switch (op) {
++		case KB_READ:
++			return acpi_video_read_key((acpi_video_cookie*)cookie, arg, length);
++
++		case KB_SET_LEDS:
++		case KB_SET_KEY_REPEATING:
++		case KB_SET_KEY_NONREPEATING:
++		case KB_SET_KEY_REPEAT_RATE:
++		case KB_SET_KEY_REPEAT_DELAY:
++			// no LEDs, and every key is a press and a release
++			return B_OK;
++	}
++
++	return B_DEV_INVALID_IOCTL;
 +}
 +
 +
-+static status_t
-+acpi_video_select(void* _cookie, uint8 event, selectsync* sync)
-+{
-+	acpi_video_device* info = (acpi_video_device*)_cookie;
-+	if (event != B_SELECT_READ)
-+		return B_BAD_VALUE;
++//	#pragma mark - driver module API
 +
-+	status_t error = add_select_sync_pool_entry(&info->select_pool, sync, event);
-+	if (error != B_OK)
-+		return error;
-+
-+	if (info->updated)
-+		notify_select_event(sync, event);
-+
-+	return B_OK;
-+}
-+
-+
-+static status_t
-+acpi_video_deselect(void* _cookie, uint8 event, selectsync* sync)
-+{
-+	acpi_video_device* info = (acpi_video_device*)_cookie;
-+	if (event != B_SELECT_READ)
-+		return B_BAD_VALUE;
-+
-+	return remove_select_sync_pool_entry(&info->select_pool, sync, event);
-+}
-+
-+
-+// #pragma mark - driver module API
 +
 +static float
 +acpi_video_support(device_node* parent)
 +{
-+	const char* bus = NULL;
-+	if (sDeviceManager->get_attr_string(parent, B_DEVICE_BUS, &bus, false) != B_OK
-+		|| strcmp(bus, "acpi") != 0)
-+		return 0.0f;
++	const char* bus;
++	if (sDeviceManager->get_attr_string(parent, B_DEVICE_BUS, &bus, false)
++			!= B_OK || strcmp(bus, "acpi") != 0) {
++		return 0.0;
++	}
 +
 +	uint32 deviceType;
 +	if (sDeviceManager->get_attr_uint32(parent, ACPI_DEVICE_TYPE_ITEM,
 +			&deviceType, false) != B_OK
-+		|| deviceType != ACPI_TYPE_DEVICE)
-+		return 0.0f;
++		|| deviceType != ACPI_TYPE_DEVICE) {
++		return 0.0;
++	}
 +
-+	// only devices that have _BCL
-+	acpi_device_module_info* acpi = NULL;
++	// only video output devices that control a backlight have _BCL
++	acpi_device_module_info* acpi;
 +	acpi_device cookie;
-+	sDeviceManager->get_driver(parent, (driver_module_info**)&acpi,
-+		(void**)&cookie);
-+	if (acpi == NULL)
-+		return 0.0f;
++	if (sDeviceManager->get_driver(parent, (driver_module_info**)&acpi,
++			(void**)&cookie) != B_OK) {
++		return 0.0;
++	}
 +
 +	acpi_data result;
 +	result.pointer = NULL;
 +	result.length = ACPI_ALLOCATE_BUFFER;
 +	status_t status = acpi->evaluate_method(cookie, "_BCL", NULL, &result);
 +	free(result.pointer);
-+	return status == B_OK ? 0.6f : 0.0f;
++
++	return status == B_OK ? 0.6 : 0.0;
 +}
 +
 +
@@ -268,68 +396,99 @@ index 000000000..05a534022
 +acpi_video_register_device(device_node* node)
 +{
 +	device_attr attrs[] = {
-+		{ B_DEVICE_PRETTY_NAME, B_STRING_TYPE, { .string = "ACPI Video" } },
++		{ B_DEVICE_PRETTY_NAME, B_STRING_TYPE,
++			{ .string = "ACPI video brightness keys" }},
++		// keep the notify handler installed even when nobody has the device
++		// open, so that firmware events are never left unhandled
++		{ B_DEVICE_FLAGS, B_UINT32_TYPE, { .ui32 = B_KEEP_DRIVER_LOADED }},
 +		{ NULL }
 +	};
++
 +	return sDeviceManager->register_node(node, ACPI_VIDEO_MODULE_NAME,
 +		attrs, NULL, NULL);
 +}
 +
 +
 +static status_t
-+acpi_video_init_driver(device_node* node, void** _cookie)
++acpi_video_init_driver(device_node* node, void** _driverCookie)
 +{
-+	acpi_video_device* info = (acpi_video_device*)calloc(1, sizeof(*info));
-+	if (info == NULL)
++	acpi_video_device* device
++		= (acpi_video_device*)calloc(1, sizeof(acpi_video_device));
++	if (device == NULL)
 +		return B_NO_MEMORY;
 +
-+	info->node = node;
-+
-+	device_node* parent = sDeviceManager->get_parent_node(node);
-+	sDeviceManager->get_driver(parent, (driver_module_info**)&info->acpi,
-+		(void**)&info->acpi_cookie);
-+	sDeviceManager->put_node(parent);
-+
-+	info->last_notify = 0;
-+	info->updated = false;
-+	info->select_pool = NULL;
-+
-+	status_t status = info->acpi->install_notify_handler(info->acpi_cookie,
-+		ACPI_DEVICE_NOTIFY, acpi_video_notify_handler, info);
-+	if (status != B_OK) {
-+		dprintf("acpi_video: install_notify_handler failed\n");
-+		free(info);
-+		return status;
++	device->node = node;
++	device->lock = create_sem(1, "acpi_video lock");
++	device->key_sem = create_sem(0, "acpi_video keys");
++	if (device->lock < 0 || device->key_sem < 0) {
++		delete_sem(device->lock);
++		delete_sem(device->key_sem);
++		free(device);
++		return B_NO_MORE_SEMS;
 +	}
 +
-+	*_cookie = info;
++	device_node* parent = sDeviceManager->get_parent_node(node);
++	sDeviceManager->get_driver(parent, (driver_module_info**)&device->acpi,
++		(void**)&device->acpi_cookie);
++	sDeviceManager->put_node(parent);
++
++	status_t status = device->acpi->install_notify_handler(
++		device->acpi_cookie, ACPI_DEVICE_NOTIFY, acpi_video_notify_handler,
++		device);
++	if (status != B_OK) {
++		ERROR("could not install notify handler: %s\n", strerror(status));
++		delete_sem(device->key_sem);
++		delete_sem(device->lock);
++		free(device);
++		return status;
++	}
++	device->notify_installed = true;
++
++	device->dos_set
++		= acpi_video_set_dos(device, ACPI_VIDEO_DOS_OS_BRIGHTNESS) == B_OK;
++	dprintf("acpi_video: brightness keys published%s\n",
++		device->dos_set ? "" : " (no _DOS on the video adapter)");
++
++	*_driverCookie = device;
 +	return B_OK;
 +}
 +
 +
 +static void
-+acpi_video_uninit_driver(void* _cookie)
++acpi_video_uninit_driver(void* driverCookie)
 +{
-+	acpi_video_device* info = (acpi_video_device*)_cookie;
-+	info->acpi->remove_notify_handler(info->acpi_cookie,
-+		ACPI_DEVICE_NOTIFY, acpi_video_notify_handler);
-+	free(info);
++	acpi_video_device* device = (acpi_video_device*)driverCookie;
++
++	if (device->dos_set)
++		acpi_video_set_dos(device, 0);
++
++	if (device->notify_installed) {
++		device->acpi->remove_notify_handler(device->acpi_cookie,
++			ACPI_DEVICE_NOTIFY, acpi_video_notify_handler);
++	}
++
++	delete_sem(device->key_sem);
++	delete_sem(device->lock);
++	free(device);
 +}
 +
 +
 +static status_t
 +acpi_video_register_child_devices(void* driverCookie)
 +{
-+	acpi_video_device* info = (acpi_video_device*)driverCookie;
-+	int pathId = sDeviceManager->create_id(ACPI_VIDEO_PATHID_GENERATOR);
-+	if (pathId < 0)
++	acpi_video_device* device = (acpi_video_device*)driverCookie;
++
++	int pathID = sDeviceManager->create_id(ACPI_VIDEO_PATHID_GENERATOR);
++	if (pathID < 0) {
++		ERROR("could not create a path ID\n");
 +		return B_ERROR;
++	}
 +
 +	char name[B_DEV_NAME_LENGTH];
-+	snprintf(name, sizeof(name), ACPI_VIDEO_BASENAME, pathId);
++	snprintf(name, sizeof(name), ACPI_VIDEO_KEYBOARD_BASENAME, pathID);
 +
-+	return sDeviceManager->publish_device(info->node, name,
-+		ACPI_VIDEO_DEVICE_MODULE_NAME);
++	return sDeviceManager->publish_device(device->node, name,
++		ACPI_VIDEO_KEYBOARD_MODULE_NAME);
 +}
 +
 +
@@ -339,7 +498,7 @@ index 000000000..05a534022
 +};
 +
 +
-+static driver_module_info sAcpiVideoDriver = {
++static driver_module_info sAcpiVideoDriverModule = {
 +	{
 +		ACPI_VIDEO_MODULE_NAME,
 +		0,
@@ -352,36 +511,36 @@ index 000000000..05a534022
 +	acpi_video_uninit_driver,
 +	acpi_video_register_child_devices,
 +	NULL,	// rescan
-+	NULL	// removed
++	NULL,	// removed
 +};
 +
 +
-+static device_module_info sAcpiVideoDevice = {
++static struct device_module_info sAcpiVideoKeyboardModule = {
 +	{
-+		ACPI_VIDEO_DEVICE_MODULE_NAME,
++		ACPI_VIDEO_KEYBOARD_MODULE_NAME,
 +		0,
 +		NULL
 +	},
 +
 +	acpi_video_init_device,
 +	acpi_video_uninit_device,
-+	NULL,
++	NULL,	// removed
 +
 +	acpi_video_open,
 +	acpi_video_close,
 +	acpi_video_free,
 +	acpi_video_read,
 +	acpi_video_write,
-+	NULL,
++	NULL,	// io
 +	acpi_video_control,
-+	acpi_video_select,
-+	acpi_video_deselect
++	NULL,	// select
++	NULL	// deselect
 +};
 +
 +
 +module_info* modules[] = {
-+	(module_info*)&sAcpiVideoDriver,
-+	(module_info*)&sAcpiVideoDevice,
++	(module_info*)&sAcpiVideoDriverModule,
++	(module_info*)&sAcpiVideoKeyboardModule,
 +	NULL
 +};
 -- 

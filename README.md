@@ -20,7 +20,6 @@ Not submitted (repo root). Nothing in this list is on Gerrit:
 ```
 power-preferences/       battery power saving checkboxes
 power-daemon-scheduler/  apply scheduler mode from the AC adapter (on brightness-keys)
-power-daemon-brightness-keys/ brightness keys via acpi_video in power_daemon
 acpi-video-brightness/   acpi_video driver: _BCL 0x86/0x87 notifications
 abandoned/touchpad-drag-wide-contact/ width check was not the cause
 udp-loopback-checksum/   #18730 skip TX checksum if route is IFF_LOOPBACK

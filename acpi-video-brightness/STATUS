@@ -1,4 +1,4 @@
-local
+local (reworked to keyboard device; tested on XPS 15 9560; ready to submit)
 
 Not tested on hardware in this form. Pair with power-daemon-brightness-keys.
 
@@ -15,3 +15,16 @@ Up/Down keys (thinkpad_hkey, sony_snc), which Shortcuts maps to
 for power_daemon (power-daemon-brightness-keys). A reviewer will likely
 ask for the thinkpad_hkey pattern; if reworked that way,
 power-daemon-brightness-keys is no longer needed.
+
+2026-12-05 rework (local branch acpi-video-keys, on main 47ac8a0f0):
+acpi_video now publishes input/keyboard/acpi_video/<n> and sends the HID
+consumer Brightness Up/Down keys for 0x86/0x87, like thinkpad_hkey and
+sony_snc; Shortcuts runs "screenmode -b +-0.1". Calls the adapter's
+^_DOS with bit 2 (OS handles brightness), 0 on unload.
+power-daemon-brightness-keys is no longer needed (abandoned).
+Tested on the XPS 15 9560 (GFX0._DOS, GFX0.LCD._BCL, BRT6 notifies LCD
+0x86/0x87), driver as a non-packaged overlay on the -44 system: one
+device published, _DOS accepted, brightness keys change the brightness
+through Shortcuts (user: "screen brightness works now"). 0 warnings.
+Note: installs whose shortcuts_settings predate main's default brightness
+shortcuts (807c8d9d4) must add the two shortcuts by hand.
