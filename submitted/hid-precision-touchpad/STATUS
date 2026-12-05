@@ -1,0 +1,20 @@
+state: submitted (RenkuOS PR #1019, 2026-12-05; fork branch i2c-hid-touchpad a0c7e5c03, on top of i2c-hid-extended-irq 11337517c = PR #1010). Depends on #1010; rebase once it is merged.
+
+New hid_shared TouchpadProtocolHandler: switches a Precision Touchpad
+(digitizer Touch Pad collection) to touchpad mode (Device Mode 3) and
+publishes it in input/touchpad/ with MS_IS_TOUCHPAD / MS_READ_TOUCHPAD,
+so input_server's touchpad support (two-finger scroll, taps, prefs)
+works. Clickpad buttons and taps as in i2c_elan; drags with the thumb
+holding the pad follow the moving finger (re-anchor with one untouched
+frame, button held); contacts released after 100 ms without a report.
+
+Test, laptop (XPS 15 9560, Synaptics 06cb:7a13, 5 contacts, clickpad;
+descriptor in xps9560-ptp-descriptor.txt), built from main 47ac8a0f0 +
+#1010 + this patch (+ local gcc 15 build fixes, not part of the patch):
+  -62..-65  pointer speed fixed (skip unchanged frames); drags down/left
+            stopped early (thumb-pressed position clamped at edge);
+            -65 re-anchored every frame and broke all drags
+  -66       anchor/re-anchor fixed: "everything appears to be working"
+            (user): scroll, point, tap, click (2-finger/corner), drag
+  -67       clean build of the submitted commit, confirmed working
+usb_hid, bluetooth_hid and hyperv_hid build.
