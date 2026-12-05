@@ -1,12 +1,23 @@
-local
+state: tested on hardware (XPS 15 9560), ready; local branch i2c-hid-extended-irq-v2 f7d248538 on RenkuOS main 47ac8a0f0; not pushed, no PR
+issue: https://github.com/RenkuOS/Source/issues/702 (KevinAdams05 asked for _CRS, listdev, test result on 12-03)
 
-Plain Interrupt / Extended Interrupt as input-ready line when there is no
-GPIO interrupt (XPS 15 9560 touchpad). Reworked 2026-11-30: a
-level-triggered line is masked in the handler and unmasked after the
-report is read (the first version stormed). The I/O APIC pin is set up
-from _CRS. Shared or controller-routed IRQs are refused. Opt-in through
-Init(..., true); i2c_elan is unchanged.
+2026-12-05 v2, rebased onto main 47ac8a0f0 (has #805/#807: plain input read,
+input thread). BeginRead()/EndRead() now wrap the one read in _FetchInput().
+x86 only (arch_int_configure_io_interrupt() exists only there), as the
+reviewer asked. Fix found on hardware: EndRead() must call
+arch_int_enable_io_interrupt() with interrupts disabled (v2 first build
+panicked: "acquire_spinlock with interrupts enabled" in
+ioapic_enable_io_interrupt from HIDDevice::_FetchInput at boot).
 
-Uses the kernel-private arch_int_{enable,disable,configure}_io_interrupt();
-a reviewer may ask for a public API. Not built or tested on hardware.
-See RenkuOS/Source#702.
+Test, laptop (XPS 15 9560, hrev60072+1418 system with only i2c_hid replaced,
+built from main + 3 local gcc 15 build fixes), CPU time of the touchpad
+threads over 30 s with the touchpad untouched:
+  stock i2c_hid (0f7b8d8a)        15.7 s   cursor runs on after lift
+  main 47ac8a0f0 (7edf878f)       16.1 s / 16.4 s (without old overlays)
+                                           same runaway (user)
+  main + this patch (ed664021)     0.05 s  "input ready: using level-triggered
+                                           IRQ 51"; trackpad works fully and
+                                           correctly (user)
+_CRS of TPD0 (xps9560-tpd0-crs.dsl): I2cSerialBusV2 0x20 on I2C0 plus
+GpioInt if SDM0 == 0, else a plain Interrupt (Level, ActiveLow,
+ExclusiveAndWake); this machine takes the Interrupt branch.
