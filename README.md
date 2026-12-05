@@ -27,8 +27,6 @@ udp-loopback-checksum/   #18730 skip TX checksum if route is IFF_LOOPBACK
 webpositive-self-signed-cert/ no way to accept a self-signed cert (investigated; HaikuWebKit)
 syslog-remote-forward/   optional RFC 3164 UDP client in syslog_daemon
 wireless-autojoin-poll/  poll for scan results when WLAN_SCANNED is missing
-nvme-ctrlr-reset-unused-qpairs/ libnvme reset/fail touched unconstructed qpairs (NULL deref)
-nvme-timeout-reset/      30 s command timeout, controller reset, resubmit once (v3; needs #956 + nvme-ctrlr-reset-unused-qpairs)
 ```
 
 Reviewed against RenkuOS/Source main on 2026-11-27. These were regenerated so they apply cleanly:
