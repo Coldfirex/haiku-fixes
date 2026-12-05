@@ -1,4 +1,4 @@
-From a8083814832405a7d36beece630319b9f73cba84 Mon Sep 17 00:00:00 2001
+From 716d71cb0a9a8546592bd7c1fec2c912f61dfd5c Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Wed, 2 Dec 2026 09:36:54 -0600
 Subject: [PATCH] bfs: don't commit half updated indices when the disk is full
@@ -34,10 +34,10 @@ x86_64, normal and full disk): no change from stock.
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- src/add-ons/kernel/file_systems/bfs/Inode.cpp | 43 +++++++++++++---
+ src/add-ons/kernel/file_systems/bfs/Inode.cpp | 43 ++++++++++++---
  src/add-ons/kernel/file_systems/bfs/Inode.h   |  3 ++
- .../file_systems/bfs/kernel_interface.cpp     | 49 ++++++++++++++++---
- 3 files changed, 80 insertions(+), 15 deletions(-)
+ .../file_systems/bfs/kernel_interface.cpp     | 52 +++++++++++++++----
+ 3 files changed, 82 insertions(+), 16 deletions(-)
 
 diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
 index 90331781c..d8b732fc1 100644
@@ -139,7 +139,7 @@ index a38d54ca9..0f55ced15 100644
  				// the correct keys from the indices
  
 diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
-index c756205fb..f0d63dacd 100644
+index c756205fb..6f500767c 100644
 --- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
 +++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
 @@ -920,7 +920,9 @@ bfs_write_stat(fs_volume* _volume, fs_vnode* _node, const struct stat* stat,
@@ -177,7 +177,7 @@ index c756205fb..f0d63dacd 100644
  		}
  	}
  
-@@ -1528,21 +1535,47 @@ bfs_free_cookie(fs_volume* _volume, fs_vnode* _node, void* _cookie)
+@@ -1528,21 +1535,48 @@ bfs_free_cookie(fs_volume* _volume, fs_vnode* _node, void* _cookie)
  				// we still want this transaction to succeed
  				status = B_OK;
  			}
@@ -187,14 +187,16 @@ index c756205fb..f0d63dacd 100644
 +			// disk is full)
 +			if ((inode->OldSize() != inode->Size()
 +					|| inode->OldLastModified() != inode->LastModified())
-+				&& transaction.Done() == B_OK
-+				&& transaction.Start(volume, inode->BlockNumber()) == B_OK) {
-+				inode->WriteLockInTransaction(transaction);
++				&& transaction.Done() == B_OK) {
++				status = transaction.Start(volume, inode->BlockNumber());
++				if (status == B_OK)
++					inode->WriteLockInTransaction(transaction);
 +			}
  		}
- 		if (inode->OldSize() != inode->Size()) {
+-		if (inode->OldSize() != inode->Size()) {
 -			if (inode->InSizeIndex())
 -				index.UpdateSize(transaction, inode);
++		if (status == B_OK && inode->OldSize() != inode->Size()) {
 +			if (inode->InSizeIndex()) {
 +				status = index.UpdateSize(transaction, inode);
 +				if (status == B_BAD_INDEX)
