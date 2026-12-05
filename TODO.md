@@ -127,9 +127,12 @@ and the volume cannot be unmounted. 19 such errors in one syslog. Probably
 in the xhci stall/halt recovery (the TD is dropped or not completed).
 Evidence: laptop ~/t15585/evidence-usb-xhci-hang.txt.
 Repro attempt 2026-12-04: fsstall loop plus a 2 GB dd write loop on
-/fstest (stock bfs; load started by another session), 3 h, 0 XHCI errors. Difference from 12-01: the drive is now on another port
-(/dev/disk/usb/0; it was usb/7 = hub 2 port 17). Extended to a 9 h
-overnight run (t15585/lap/xhwatch9.sh).
+/fstest (stock bfs; load started by another session), then extended
+to 9 h overnight (to 2026-12-05 06:40): 12 h in all, 0 XHCI errors, no
+stall. Same physical port as 12-01 (hub 2 port 17, SuperSpeed, bus node
+/dev/bus/usb/0/17); only the disk node changed (usb/7 -> usb/0). So the
+fsstall + dd load alone does not trigger it; 12-01 also had the fsync
+patch and more concurrent fsync-heavy I/O. Not reproduced; left open.
 
 ## BFS: panic after a journal write error ("last transaction still open")
 
