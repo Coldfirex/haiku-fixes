@@ -47,6 +47,10 @@ nvme-ctrlr-reset-unused-qpairs/ libnvme reset/fail touched unconstructed qpairs 
 nvme-timeout-reset/      30 s command timeout, controller reset, resubmit once (v3; needs #956 + nvme-ctrlr-reset-unused-qpairs)
 page-writer-fair-quota/  #15585 slow USB writes stall other disks (modified-page quota) (RenkuOS #960)
 nvme-no-apst-quirk/      APST off for SK hynix PC300: drive stops answering (laptop hangs) (RenkuOS #956)
+fs-shell-fixes/          bfs_shell: atomic_get_and_set typo; touch and fd 0 (import of upstream 749198b, #20525)
+block-cache-test-build/  block_cache_test builds and passes again (test only)
+nvme-firmware-revision/  B_GET_DEVICE_FIRMWARE_REVISION; driveinfo shows name/serial/firmware
+bfs-log-wrap/            BFS journal: entry filling the log or ending at its end (log_end == log size)
 ```
 
 Reviewed against RenkuOS/Source main on 2026-11-27. These were regenerated so they apply cleanly:
