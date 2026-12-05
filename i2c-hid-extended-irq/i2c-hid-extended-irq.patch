@@ -1,4 +1,4 @@
-From f7d248538c0aa6280260d66b43a715124f40dee3 Mon Sep 17 00:00:00 2001
+From 11337517ca328a64aa42c4b9906a8eeaa4f87a0d Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sat, 5 Dec 2026 11:43:11 -0600
 Subject: [PATCH] i2c_hid: use a plain interrupt as input-ready line
@@ -24,6 +24,14 @@ which shares InputReadyLine, is unchanged. The fallback is x86 only, as
 arch_int_configure_io_interrupt() is not implemented elsewhere.
 
 https://github.com/RenkuOS/Source/issues/702
+
+Test: Dell XPS 15 9560 (touchpad TPD0 at 0x20 on the PCH I2C0 controller,
+_CRS with a level-triggered, active-low Interrupt), i2c_hid built from
+main with and without this change; CPU time of the touchpad threads over
+30 s with the touchpad untouched:
+- without: 16.1 s; the pointer keeps moving after the finger is lifted
+- with: 0.05 s, "input ready: using level-triggered IRQ 51"; pointer
+  movement, tap, click and scrolling work normally
 
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
