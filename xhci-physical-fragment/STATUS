@@ -1,4 +1,4 @@
-state: local
+state: built and USB-disk regression tested on the laptop (2026-12-05); DVD test (the actual fix) not done
 gerrit:
 change-id:
 topic: xhci
@@ -13,4 +13,15 @@ merged:
 submitter:
 hrev:
 haiku-commit:
-note: Not built or run. 2026-11-30: TRBs are also cut at the next max_burst_payload boundary of the TD after a short one (TD Fragment rule); trb_split_check.py checks both loops agree and no TRB crosses a 64 KiB or MBP boundary. Test with the 64 KiB cap removed; expect no Babble on DVD playback.
+note: 2026-11-30: TRBs are also cut at the next max_burst_payload boundary of the TD after a short one (TD Fragment rule); trb_split_check.py checks both loops agree and no TRB crosses a 64 KiB or MBP boundary. Test with the 64 KiB cap removed; expect no Babble on DVD playback.
+2026-12-05 laptop (XPS 15 9560), Seagate Backup Plus Slim on hub 2 port 17 (SuperSpeed), stock kernel.
+usb bus manager + xhci both built from RenkuOS main 570a9d627 (main changed class Hub, which
+XHCIRootHub derives from, so the installed a44e58706a usb module was not mixed with them);
+A = unpatched (xhci cd423212), B = patched (fd6248ab), test packages -31/-32, stock restored after.
+  3 x (2 GiB write, remount, md5 of 9 files):  A all match, 40-43 s / 54-55 s;  B all match, 40-43 s / 54 s
+  raw read 4 GiB, bs 1 MiB / 8 MiB:             A 30 / 31 s;  B 31 / 31 s
+  fsstall 2000:                                 A max 0.22 s, 0 > 1 s;  B max 0.22 s, 0 > 1 s
+  syslog (babble, transfer error, TRB not found, usb_disk / xhci errors): 0 on both
+A disk never sends transfers over 384 KiB (512-byte blocks), so this only shows the patch does
+not break normal bulk I/O. Next: GP65NB60 DVD, usb_disk without the 64 KiB cap, A vs B, Babble count.
+Patch rebased onto main: src branch xhci-physical-fragment (2d35674ff); laptop test files t15585/lap/xhci/.

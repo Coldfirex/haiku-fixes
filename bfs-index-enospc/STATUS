@@ -1,4 +1,4 @@
-state: ready on main (fork branch bfs-index-enospc, a80838148); soaks, crash campaigns, boot-disk tests done; PR to be opened by you
+state: v2 716d71cb0 (local branch bfs-index-enospc-v2) tested; fork branch bfs-index-enospc still a80838148 (v1): force-push it to v2 before the PR; PR to be opened by you
 bfs-index-enospc, commit 782ddbda, on top of bfs-fsync-durable but independent of it;
 local only, not pushed)
 
@@ -139,3 +139,19 @@ reboots + checkfs, a few resets), then the PR.
   fixed: 2 of 6. Pre-existing, not caused by this change (TODO: "size/last_modified index behind
   the inode after a crash"). Both VMs rolled back to stock, snapshots deleted.
 => boot-disk tests passed on x86 and x86_64. Ready for the PR.
+
+2026-12-05 v2: 716d71cb0 (local branch bfs-index-enospc-v2; bfs-index-enospc.patch regenerated).
+Review found a bug in v1 (a80838148): in bfs_free_cookie(), after committing the trim, a
+failed transaction.Start() (cache_start_transaction() can return B_NO_MEMORY) let the size /
+last_modified index updates run with no transaction (Transaction::ID() dereferences a NULL
+journal). v2: the Start() result goes into status, and the index updates are skipped (and
+retried on the next close) when it fails. 5 lines; same commit message.
+60-min full-disk soak, v2 (bfsidxm2), stock kernels (evidence-vm108-v2.txt, evidence-vm109-v2.txt):
+  x86_64 VM 108: checkfs 0/0/0 errors=0; 0 "Could not find value", 0 invalid b+tree, 0 "Oh no";
+                 verify 784 checked, 0 BAD; 109 "Could not update the indices" (index update
+                 failed on close with the disk full, transaction aborted: the intended path)
+  x86    VM 109: same, 118 "Could not update the indices"
+  Used-blocks drift still present (+19 / +16, the separate pre-existing bug).
+The changed lines only matter when Start() fails, which the soak cannot provoke; the
+crash campaigns and boot-disk tests of v1 still apply (no other change).
+To do before the PR: git push --force-with-lease=bfs-index-enospc:a80838148 fork bfs-index-enospc-v2:bfs-index-enospc
