@@ -13,3 +13,4 @@ Do not re-push. Do not `git apply` these on current master.
 | mouse-usb-device-not-ready | never submitted | B_DEV_NOT_READY means the device was removed; retrying leaks the watcher, fd and HIDDevice and cannot revive it. |
 | wifi-ssid-group | never submitted | Superseded: RenkuOS merges same-name networks (WirelessNetworkMenuItem::MergeSameName). |
 | wireless-autojoin-retry | never submitted | Superseded: RenkuOS retries auto-join after kAutoJoinTimeout. |
+| usb-disk-optical-transfer-cap | never submitted | Superseded: the DVD Babble is an xhci bug, fixed in xhci-physical-fragment (RenkuOS PR 995); no usb_disk transfer cap needed. |
