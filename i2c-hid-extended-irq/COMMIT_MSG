@@ -16,7 +16,12 @@ edge-triggered line, BeginRead() clears the flag before the read, so an
 edge during the read counts as the next report.
 
 i2c_hid opts in and calls BeginRead() and EndRead() around reading an
-input report. i2c_elan, which shares InputReadyLine, is unchanged.
+input report, in _FetchInput(), the one place that reads them. i2c_elan,
+which shares InputReadyLine, is unchanged. The fallback is x86 only, as
+arch_int_configure_io_interrupt() is not implemented elsewhere.
 
 https://github.com/RenkuOS/Source/issues/702
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
 
