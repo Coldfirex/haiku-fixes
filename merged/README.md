@@ -57,5 +57,6 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | ipv4-fragment-reassemble | [784](https://github.com/RenkuOS/Source/pull/784) | `40b4de98` | ipv4: check fragment ranges in 32 bits; keep buffers on merge |
 | udp-unicast-enqueue | [790](https://github.com/RenkuOS/Source/pull/790) | `4495c61c` | udp: queue the incoming buffer itself for unicast delivery |
 | fs-shell-fixes | [983](https://github.com/RenkuOS/Source/pull/983) | `c7160596` | fs_shell: fix the atomic_get_and_set() wrapper macro |
+| block-cache-test-build | [980](https://github.com/RenkuOS/Source/pull/980) | `f4b2d68d` | tests: make block_cache_test build and pass again |
 
 Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (not submitted).
