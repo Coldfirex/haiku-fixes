@@ -19,3 +19,5 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | nvme-firmware-revision | [982](https://github.com/RenkuOS/Source/pull/982) | nvme_disk: report the firmware revision | |
 | bfs-index-enospc | [994](https://github.com/RenkuOS/Source/pull/994) | bfs: don't commit half updated indices when the disk is full | |
 | xhci-physical-fragment | [995](https://github.com/RenkuOS/Source/pull/995) | xhci: keep physical bulk TDs within the current fragment | |
+| i2c-hid-extended-irq | [1010](https://github.com/RenkuOS/Source/pull/1010) | i2c_hid: use a plain interrupt as input-ready line | issue 702 |
+| hid-precision-touchpad | [1019](https://github.com/RenkuOS/Source/pull/1019) | hid_shared: add a protocol handler for Precision Touchpads | depends on #1010 |
