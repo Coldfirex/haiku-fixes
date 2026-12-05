@@ -1,10 +1,10 @@
-state: built and USB-disk regression tested on the laptop (2026-12-05); DVD test (the actual fix) not done
+state: tested on hardware (laptop, USB DVD + USB disk), fixes the DVD Babble; local branch xhci-physical-fragment 76d2df5b2 on main b123b8286; not pushed, no PR
 gerrit:
 change-id:
 topic: xhci
 branch: RenkuOS/Source main (34e90a6)
 patchset:
-commit:
+commit: 76d2df5b2 (src branch xhci-physical-fragment, on RenkuOS main b123b8286)
 subject: xhci: keep physical bulk TDs within the current fragment
 bug:
 submitted:
@@ -25,3 +25,17 @@ A = unpatched (xhci cd423212), B = patched (fd6248ab), test packages -31/-32, st
 A disk never sends transfers over 384 KiB (512-byte blocks), so this only shows the patch does
 not break normal bulk I/O. Next: GP65NB60 DVD, usb_disk without the 64 KiB cap, A vs B, Babble count.
 Patch rebased onto main: src branch xhci-physical-fragment (2d35674ff); laptop test files t15585/lap/xhci/.
+2026-12-05 DVD test, laptop, USB DVD writer MediaTek 0e8d:1887 (bus node 0/1), stock usb_disk (no 64 KiB cap),
+packages -31 (A, main) / -32 (B, main + patch), raw dd reads, stock restored after.
+Run 1 (1 GiB reads) hit CSS-scrambled sectors at 254 MiB on both (video DVD; "Read of scrambled sector
+without authentication") - confounded; still A: 3 Babble/overrun, pass 2 read 0 bytes; B: 0, pass 2 OK.
+Run 2, first 240 MiB only, 3 passes bs=1M (512 KiB transfers) + 1 pass bs=64K:
+  A: pass 1 OK 123 s; passes 2, 3: 0 bytes (I/O error); 5 Babble, 5 "Device data overrun",
+     5 "recovered halted endpoint", 14 TRB not found, resets/retries
+  B: passes 1-3 OK, 121-124 s each (2.0-2.1 MB/s); 64K pass 124 s; syslog: 0 errors of any kind
+=> the patch fixes the DVD Babble; usb-disk-optical-transfer-cap (workaround) is not needed with it.
+New "TRB not found" detail (B, run 1): all were "Stopped (length invalid)" events after endpoint resets.
+Note: A's sequence (error -> recovered halted endpoint -> TRB not found) looks like the 12-01 XHCI
+hang on the Seagate (Stall instead of Babble); not shown to be the same cause (512-byte-block disks
+should never exceed 384 KiB).
+Evidence: t15585/lap/xhci/lapdvd.txt, lapdvd-run1-css.txt, laptop ~/t15585/xh2/syslog-dvd{A,B}.txt.

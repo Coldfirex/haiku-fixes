@@ -1,7 +1,7 @@
-From f4728de1a6beaeec6f8be8b98e2fab090cf2e148 Mon Sep 17 00:00:00 2001
+From 76d2df5b26fc80d5924c14caa1a4c45797cc436b Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sun, 29 Nov 2026 20:38:35 -0600
-Subject: xhci: keep physical bulk TDs within the current fragment
+Subject: [PATCH] xhci: keep physical bulk TDs within the current fragment
 
 SubmitNormalRequest() built the TD for a physical transfer from every
 vector, ignoring USB_MAX_FRAGMENT_SIZE (384 KiB). FinishTransfers()
@@ -22,6 +22,18 @@ following max_burst_payload boundary of the TD, so that TRBs never cross
 one (TD Fragment rule, 4.11.7.1). Also print the slot,
 endpoint and completion code when a transfer event matches no TD.
 
+Test: XPS 15 9560 (Intel xHCI), USB DVD writer (MediaTek 0e8d:1887),
+usb bus manager and xhci built from main, with and without this change;
+raw reads of the first 240 MiB of a DVD with 1 MiB reads (512 KiB
+transfers), three passes each:
+- before: 5 "Babble detected" / "Device data overrun", halted endpoint
+  recovered 5 times, resets; passes 2 and 3 read 0 bytes
+- after: all three passes complete (2.0-2.1 MB/s), no transfer errors,
+  no resets
+USB hard disk (512-byte blocks), before and after: 3 x 2 GiB written,
+remounted and compared, 4 GiB raw reads: same data, same speed, no
+errors.
+
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
@@ -29,10 +41,10 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  1 file changed, 48 insertions(+), 7 deletions(-)
 
 diff --git a/src/add-ons/kernel/busses/usb/xhci.cpp b/src/add-ons/kernel/busses/usb/xhci.cpp
-index 0822951..42c52cf 100644
+index ebf207faa..ff8bfbaeb 100644
 --- a/src/add-ons/kernel/busses/usb/xhci.cpp
 +++ b/src/add-ons/kernel/busses/usb/xhci.cpp
-@@ -495,6 +495,26 @@ xhci_error_string(uint32 error)
+@@ -567,6 +567,26 @@ xhci_error_string(uint32 error)
  }
  
  
@@ -59,7 +71,7 @@ index 0822951..42c52cf 100644
  static status_t
  xhci_error_status(uint32 error, bool directionIn)
  {
-@@ -1279,15 +1299,31 @@ XHCI::SubmitNormalRequest(Transfer *transfer)
+@@ -1351,15 +1371,31 @@ XHCI::SubmitNormalRequest(Transfer *transfer)
  		trbSize = 0;
  		trbCount = 0;
  
@@ -94,7 +106,7 @@ index 0822951..42c52cf 100644
  	}
  
  	// Isochronous packets may differ in size, but WriteDescriptor() and
-@@ -1321,10 +1357,13 @@ XHCI::SubmitNormalRequest(Transfer *transfer)
+@@ -1393,10 +1429,13 @@ XHCI::SubmitNormalRequest(Transfer *transfer)
  				trbLength = (remaining < trbSize) ? remaining : trbSize;
  			}
  		} else {
@@ -111,7 +123,7 @@ index 0822951..42c52cf 100644
  
  			transferVecOffset += trbLength;
  			if (transferVecOffset == transferVec->length) {
-@@ -3266,7 +3305,9 @@ XHCI::HandleTransferComplete(xhci_trb* trb)
+@@ -3355,7 +3394,9 @@ XHCI::HandleTransferComplete(xhci_trb* trb)
  		return;
  	}
  
@@ -122,3 +134,6 @@ index 0822951..42c52cf 100644
  }
  
  
+-- 
+2.56.1.windows.1
+
