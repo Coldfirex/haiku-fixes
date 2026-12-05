@@ -196,3 +196,19 @@ each time. With a durable fsync() that made deleting many files ~30x
 slower on BFS (worked around in bfs-fsync-durable: no log write for
 nodes without open descriptors). Looks unintended for the parent; worth
 asking upstream.
+
+## BFS: size/last_modified index behind the inode after a crash
+
+Seen 2026-12-05 on VM 108 (x86_64) during boot-disk tests, stock bfs and
+with bfs-index-enospc alike: after a hard reset and the journal replay of
+/boot, "Could not find value in index "size"!" and the same for
+"last_modified" in about 1 of 3 replays (stock 2 of 7, fixed 2 of 6).
+checkfs -c stays clean (it does not compare index entries with the
+inodes). Likely cause (code reading, not verified): a growing file's new
+size is committed with each write transaction, but the size and
+last_modified indices are only updated on close (bfs_free_cookie), using
+the old value kept in memory. A crash while the file is open leaves the
+inode ahead of its index entry; the next update after replay looks for a
+value that is not in the index. Harmless message, but the index is stale
+for that file (queries by size/last_modified can miss it) until it is
+updated. Evidence: hf/bfs-index-enospc/evidence-vm108-resetctl-stock.txt.

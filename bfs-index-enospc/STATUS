@@ -1,4 +1,4 @@
-state: ready on main (fork branch bfs-index-enospc, a80838148); boot-disk test pending, then PR
+state: ready on main (fork branch bfs-index-enospc, a80838148); soaks, crash campaigns, boot-disk tests done; PR to be opened by you
 bfs-index-enospc, commit 782ddbda, on top of bfs-fsync-durable but independent of it;
 local only, not pushed)
 
@@ -128,3 +128,14 @@ reboots + checkfs, a few resets), then the PR.
   syslog: the 2 "Could not find value" lines predate the test (top of syslog, from the stock
   control soak; still there after the rollback). Rolled back: stock md5s verified, snapshot deleted.
   VM 108 (x86_64) boot test: waiting for the VM (other session).
+2026-12-05 BOOT-DISK TEST x86_64 (VM 108, evidence-vm108-boot.txt; snapshot, rolled back after):
+  fixed bfs 9dcb0e4f as the boot fs; same workload as VM 109 (kernel rebuild 0 errors, 5 file
+  rounds, 3 package cycles, 3 reboots, 3 hard resets). checkfs -c /boot after every step:
+  0/0/1095/ errors=0, identical to stock (0/0/1095/ errors=0 measured after the rollback).
+  Syslog: one "Could not find value in index size/last_modified" pair right after the journal
+  replay that followed reset 2 (first run: likewise once, lines lost to the rollback; rerun saved
+  the logs). CONTROL with stock bfs (evidence-vm108-resetctl-stock.txt): 6 hard resets, the same
+  pair after reset 4 and in the boot after the rollback (also a crash replay) = 2 of 7 replays;
+  fixed: 2 of 6. Pre-existing, not caused by this change (TODO: "size/last_modified index behind
+  the inode after a crash"). Both VMs rolled back to stock, snapshots deleted.
+=> boot-disk tests passed on x86 and x86_64. Ready for the PR.

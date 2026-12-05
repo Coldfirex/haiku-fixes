@@ -1,0 +1,50 @@
+2026-12-05 02:13:01 vm108 idxboot: bfs-index-enospc as the boot file system
+02:13:02 kernel 561452ad, boot bfs f3b480e2
+02:13:03 syslog bfs lines (baseline, stock): /var/log/syslog.1 1796473690: 3:KERN: bfs: KERN: Could not find value in index "size"!|5:KERN: bfs: KERN: Could not find value in index "last_modified"!| /var/log/syslog 1796479982: 811:KERN: bfs: Could not find value in index "size"!|812:KERN: bfs: Could not find value in index "last_modified"!| 
+02:13:03 ### build unrenamed bfs + package
+bfs dir restored: 0
+build errors: 0
+bfs-boot md5 9dcb0e4f
+version	r1~beta6_hrev60072_1366-30
+----- Package Info ----------------
+header size:                     80
+heap size:                 41492122
+TOC size:                    609548
+package attributes size:       1508
+total size:                41492202
+-----------------------------------
+packaged 41492202
+    upgrade package haiku-r1~beta6_hrev60072_1366-1 to r1~beta6_hrev60072_1366-30 from local file
+02:15:48 booted; boot bfs 9dcb0e4f (expect 9dcb0e4f)
+02:16:34 checkfs /boot (first boot): 0/0/1095/ errors=0
+02:16:34 ### workload on /boot
+kernel rebuild exit 0 in 96 s, errors 0
+round 1: files 2348, attrs on 2348, query hits 1370, 49 s
+round 2: files 2348, attrs on 2348, query hits 1370, 48 s
+round 3: files 2348, attrs on 2348, query hits 1370, 47 s
+round 4: files 2348, attrs on 2348, query hits 1370, 48 s
+round 5: files 2348, attrs on 2348, query hits 1370, 47 s
+package cycle 1 ok 41480556
+package cycle 2 ok 41480666
+package cycle 3 ok 41480494
+02:26:07 syslog bfs lines (after workload): /var/log/syslog.1 1796480094: 811:KERN: bfs: Could not find value in index "size"!|812:KERN: bfs: Could not find value in index "last_modified"!| /var/log/syslog 1796480765:  
+02:26:08 checkfs /boot (after workload): 0/0/1095/ errors=0
+02:26:08 ### 3 clean reboots
+02:30:11 checkfs /boot (after 3 reboots): 0/0/1095/ errors=0
+02:30:11 ### 3 hard resets during file churn
+02:30:53 reset 1 after 42 s
+02:31:59 syslog bfs lines (after reset 1): /var/log/syslog.1 1796480094: 811:KERN: bfs: Could not find value in index "size"!|812:KERN: bfs: Could not find value in index "last_modified"!| /var/log/syslog 1796481115:  
+02:32:48 checkfs /boot (after reset 1): 0/0/1095/ errors=0
+02:33:24 reset 2 after 35 s
+02:34:30 syslog bfs lines (after reset 2): /var/log/syslog.1 1796481213:  /var/log/syslog 1796481265: 2870:KERN: bfs: Could not find value in index "size"!|2872:KERN: Could not find value in index "last_modified"!| 
+02:35:17 checkfs /boot (after reset 2): 0/0/1095/ errors=0
+02:35:38 reset 3 after 20 s
+02:36:44 syslog bfs lines (after reset 3): /var/log/syslog.1 1796481213:  /var/log/syslog 1796481398: 2870:KERN: bfs: Could not find value in index "size"!|2872:KERN: Could not find value in index "last_modified"!| 
+02:37:30 checkfs /boot (after reset 3): 0/0/1095/ errors=0
+02:37:32 checkfs /boot (end): 0/0/1095/ errors=0
+02:37:32 ### restore
+02:37:33 saved syslogs: syslog syslog.1 
+02:37:33 rolling back to snapshot pre-bfsidx-boot
+02:39:30 after rollback: kernel 561452ad (stock 561452ad), bfs f3b480e2 (stock f3b480e2)
+02:39:45 snapshot deleted: 0 left
+02:39:45 done
