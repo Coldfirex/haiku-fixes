@@ -120,3 +120,11 @@ Tests on main (evidence-vm108-main.txt, evidence-vm109-main.txt, stock kernels):
   durable); rerun in CHECKONLY mode like the split patches.
 Next: boot-disk test (fixed bfs as the boot fs on both VMs, Proxmox snapshot, build + installs +
 reboots + checkfs, a few resets), then the PR.
+2026-12-05 BOOT-DISK TEST x86 (VM 109, evidence-vm109-boot.txt; Proxmox snapshot, rolled back after):
+  fixed bfs (cdf5d3a9, unrenamed, in a copy of the stock haiku package) as the boot fs.
+  kernel rebuild on /boot (0 errors), 5 rounds cp/addattr(~2350 files)/query/rm of src/apps,
+  3 package extract/create cycles, 3 clean reboots, 3 hard resets during cp+addattr churn.
+  checkfs -c /boot after every step: 0/0/32/ errors=0 (same as stock before: 0/0/32/ errors=0).
+  syslog: the 2 "Could not find value" lines predate the test (top of syslog, from the stock
+  control soak; still there after the rollback). Rolled back: stock md5s verified, snapshot deleted.
+  VM 108 (x86_64) boot test: waiting for the VM (other session).
