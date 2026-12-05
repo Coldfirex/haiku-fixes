@@ -70,8 +70,6 @@ alone). All regenerated with `git format-patch -k` and checked with
 - wifi-ssid-group and wireless-autojoin-retry moved to abandoned/
   (superseded by RenkuOS).
 
-`ipv4-multicast-filter/` at the repo root is a leftover pointer. The record is `merged/ipv4-multicast-filter/` (11850).
-
 Do-not-submit locals live under [`hold/`](hold/README.md):
 
 ```
