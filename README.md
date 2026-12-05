@@ -38,7 +38,6 @@ network-prefs-gateway-fallback/ #1 keep saved gateway in the IPv4 field (RenkuOS
 net-server-reapply-gateway/     #1 restore static default route on IFF_UP (RenkuOS #794)
 syslog-remote-forward/   optional RFC 3164 UDP client in syslog_daemon
 wireless-autojoin-poll/  poll for scan results when WLAN_SCANNED is missing
-virtio-net-ctrl-timeout/      100 ms deadline on control queue commands
 i2c-hid-extended-irq/    plain IRQ as input-ready line (RenkuOS #702)
 xhci-physical-fragment/  physical bulk TDs past 384 KiB (DVD Babble)
 touchpad-multifinger-liftoff/ no pointer jump after a multi-finger gesture
@@ -57,7 +56,6 @@ Reviewed against RenkuOS/Source main on 2026-11-27. These were regenerated so th
 
 - tcp-spawn-abort
 - virtio-net-addmulti-user-memcpy (since merged, RenkuOS PR 717)
-virtio-net-ctrl-timeout/      100 ms deadline on control queue commands
 - arp-queued-send
 - syslog-message-truncation
 
