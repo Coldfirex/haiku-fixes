@@ -28,3 +28,15 @@ baseline, see evidence-campaigns.txt:
   the freeing transaction is in the log; fixed later in the fsync series,
   fcbafad80), not caused by this change.
 Upstream Haiku has the same bugs.
+
+Review follow-up (dcbeckman, 2026-12-05; commit 03c0d4e94, pushed after the
+user's OK):
+1. ReplayLog() refuses a zero-length log (B_BAD_DATA) before any modulo, so
+   Volume::Mount() mounts such a disk read-only instead of dividing by zero.
+2. ">=" also for the post-detach size check and CurrentTransactionTooLarge().
+Test bfs_zero_log_test.sh (16 MB image, superblock log length set to 0;
+mount, ls, unmount), laptop, 3 runs each (evidence-review-zero-log-laptop.txt):
+- stock main: mounts read-write, crashes at unmount (block cache panic)
+- log wrap change alone: crashes at mount (division by zero)
+- with the follow-up: mounts read-only, unmounts cleanly
+bfs_log_wrap_test.sh still passes with the follow-up.
