@@ -1,3 +1,17 @@
 local
 
 Not tested on hardware in this form. Pair with power-daemon-brightness-keys.
+
+2026-12-05: refreshed onto RenkuOS main 47ac8a0f0 (local branch
+acpi-video-brightness). Only change: acpi_video added to the power driver
+list after main's new sony_snc / thinkpad_hkey entries. Driver code
+unchanged. Compiles on main (laptop, 0 errors, 0 warnings in
+acpi_video.cpp). Still not tested on hardware.
+
+Design note before submitting: main now handles hotkey ACPI notifications
+by publishing a keyboard device that sends HID consumer Brightness
+Up/Down keys (thinkpad_hkey, sony_snc), which Shortcuts maps to
+"screenmode -b +-0.1". This driver instead publishes power/acpi_video/<n>
+for power_daemon (power-daemon-brightness-keys). A reviewer will likely
+ask for the thinkpad_hkey pattern; if reworked that way,
+power-daemon-brightness-keys is no longer needed.
