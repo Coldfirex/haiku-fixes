@@ -214,4 +214,4 @@ the old value kept in memory. A crash while the file is open leaves the
 inode ahead of its index entry; the next update after replay looks for a
 value that is not in the index. Harmless message, but the index is stale
 for that file (queries by size/last_modified can miss it) until it is
-updated. Evidence: hf/bfs-index-enospc/evidence-vm108-resetctl-stock.txt.
+updated. Evidence: hf/submitted/bfs-index-enospc/evidence-vm108-resetctl-stock.txt.
