@@ -1,0 +1,139 @@
+From 95e73d262d94eafa9b733e260e5db5c1fdb3672d Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 3 Dec 2026 10:48:04 -0600
+Subject: [PATCH] tests: make block_cache_test build and pass again
+
+block_cache_test #includes the kernel's block_cache.cpp and had not kept
+up with it:
+- block_cache.cpp includes IORequest.h (block prefetching): add the
+  device_manager header directory.
+- block_cache::lock is an rw_lock now: use WriteLocker.
+- the block hash is a BOpenHashTable now: use hash.Lookup().
+- BlockWriter writes runs of blocks with writev_pos(): redirect it like
+  write_pos() and check each block of the run.
+- the prefetcher's IORequest/do_fd_io() are kernel-only: add stubs that
+  panic if used (no test prefetches), and link libsupc++ for the RTTI of
+  IORequest.
+
+Before: does not compile. After: all 10 tests pass (x86_64, gcc 15).
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/tests/system/kernel/cache/Jamfile         |  3 +-
+ .../system/kernel/cache/block_cache_test.cpp  | 53 +++++++++++++++++--
+ 2 files changed, 52 insertions(+), 4 deletions(-)
+
+diff --git a/src/tests/system/kernel/cache/Jamfile b/src/tests/system/kernel/cache/Jamfile
+index 82fc29663..7c67f671a 100644
+--- a/src/tests/system/kernel/cache/Jamfile
++++ b/src/tests/system/kernel/cache/Jamfile
+@@ -6,6 +6,7 @@ UsePrivateKernelHeaders ;
+ SEARCH_SOURCE += [ FDirName $(HAIKU_TOP) src system kernel cache ] ;
+ SEARCH_SOURCE += [ FDirName $(HAIKU_TOP) src system kernel util ] ;
+ UseHeaders [ FDirName $(HAIKU_TOP) src system kernel cache ] ;
++UseHeaders [ FDirName $(HAIKU_TOP) src system kernel device_manager ] ;
+ 
+ StdBinCommands
+ 	cache_control.cpp
+@@ -16,7 +17,7 @@ SimpleTest file_cache_resize_races_test :
+ 
+ SimpleTest block_cache_test :
+ 	block_cache_test.cpp
+-	: libkernelland_emu.so ;
++	: libkernelland_emu.so [ TargetLibsupc++ ] ;
+ 
+ SimpleTest file_map_test :
+ 	file_map_test.cpp
+diff --git a/src/tests/system/kernel/cache/block_cache_test.cpp b/src/tests/system/kernel/cache/block_cache_test.cpp
+index 474794cd3..e4cb818aa 100644
+--- a/src/tests/system/kernel/cache/block_cache_test.cpp
++++ b/src/tests/system/kernel/cache/block_cache_test.cpp
+@@ -6,9 +6,39 @@
+ 
+ #define write_pos	block_cache_write_pos
+ #define read_pos	block_cache_read_pos
++#define writev_pos	block_cache_writev_pos
+ 
+ #include "block_cache.cpp"
+ 
++
++// block_cache.cpp's prefetcher uses the kernel I/O request API. These tests
++// never prefetch, so the API only has to link; any use is a test failure.
++IORequestChunk::IORequestChunk() {}
++IORequestChunk::~IORequestChunk() {}
++IORequest::IORequest() { panic("IORequest used in block_cache_test"); }
++IORequest::~IORequest() {}
++
++status_t
++IORequest::Init(off_t, generic_size_t, generic_size_t, const generic_io_vec*,
++	size_t, generic_size_t, bool, uint32)
++{
++	panic("IORequest::Init() used in block_cache_test");
++	return B_NOT_SUPPORTED;
++}
++
++void
++IORequest::SetFinishedCallback(io_request_finished_callback, void*)
++{
++	panic("IORequest::SetFinishedCallback() used in block_cache_test");
++}
++
++status_t
++do_fd_io(int, io_request*)
++{
++	panic("do_fd_io() used in block_cache_test");
++	return B_NOT_SUPPORTED;
++}
++
+ #undef write_pos
+ #undef read_pos
+ 
+@@ -147,6 +177,23 @@ block_cache_read_pos(int fd, off_t offset, void* buffer, size_t size)
+ }
+ 
+ 
++ssize_t
++block_cache_writev_pos(int fd, off_t offset, const struct iovec* vecs,
++	int count)
++{
++	// BlockWriter writes runs of blocks at once: check them block by block
++	ssize_t total = 0;
++	for (int i = 0; i < count; i++) {
++		for (size_t done = 0; done < vecs[i].iov_len; done += gBlockSize) {
++			block_cache_write_pos(fd, offset + total,
++				(uint8*)vecs[i].iov_base + done, gBlockSize);
++			total += gBlockSize;
++		}
++	}
++	return total;
++}
++
++
+ void
+ init_test_blocks()
+ {
+@@ -163,7 +210,7 @@ void
+ test_transaction(int32 id, int32 numBlocks, int32 numMainBlocks,
+ 	int32 numSubBlocks, int32 line)
+ {
+-	MutexLocker locker(&gCache->lock);
++	WriteLocker locker(&gCache->lock);
+ 	cache_transaction* transaction = lookup_transaction(gCache, id);
+ 
+ 	if (numBlocks != transaction->num_blocks) {
+@@ -187,9 +234,9 @@ test_blocks(off_t number, int32 count, int32 line)
+ 	printf("  %ld\n", gSubTest++);
+ 
+ 	for (int32 i = 0; i < count; i++, number++) {
+-		MutexLocker locker(&gCache->lock);
++		WriteLocker locker(&gCache->lock);
+ 
+-		cached_block* block = (cached_block*)hash_lookup(gCache->hash, &number);
++		cached_block* block = gCache->hash.Lookup(number);
+ 		if (block == NULL) {
+ 			if (gBlocks[number].present)
+ 				error(line, "Block %lld not found!", number);
+-- 
+2.56.1.windows.1
+

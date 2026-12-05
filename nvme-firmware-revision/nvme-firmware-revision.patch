@@ -1,0 +1,220 @@
+From 45e0e63e122228fdf89f6d7355c2db53fece3037 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Fri, 4 Dec 2026 15:24:41 -0600
+Subject: [PATCH 1/2] nvme_disk: report the firmware revision
+ (B_GET_DEVICE_FIRMWARE_REVISION)
+
+There was no way to find out which firmware an NVMe drive runs, short of
+booting another OS. That matters when a drive misbehaves: fixes and
+quirks often depend on the firmware revision.
+
+Add B_GET_DEVICE_FIRMWARE_REVISION to the disk ioctls, next to
+B_GET_DEVICE_SERIAL_NUMBER (appended, so existing values do not
+change), and answer it in nvme_disk. libnvme's nvme_ctrlr_stat() now
+returns the revision trimmed and terminated, like the serial and model
+numbers. nvme_disk also logs it when it attaches.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ headers/os/drivers/Drivers.h                           |  1 +
+ src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme.c    |  5 ++++-
+ src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme.h    | 10 ++++++++++
+ .../kernel/drivers/disk/nvme/libnvme/nvme_spec.h       |  7 ++++++-
+ src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp     |  8 ++++++++
+ 5 files changed, 29 insertions(+), 2 deletions(-)
+
+diff --git a/headers/os/drivers/Drivers.h b/headers/os/drivers/Drivers.h
+index e0f1fb6bc..1282e6f34 100644
+--- a/headers/os/drivers/Drivers.h
++++ b/headers/os/drivers/Drivers.h
+@@ -108,6 +108,7 @@ enum {
+ 	B_GET_DEVICE_NAME,				/* get name, string buffer */
+ 	B_TRIM_DEVICE,					/* trims blocks, see fs_trim_data */
+ 	B_GET_DEVICE_SERIAL_NUMBER,		/* get SN (or any other UUID), string buffer */
++	B_GET_DEVICE_FIRMWARE_REVISION,	/* get firmware revision, string buffer */
+ 
+ 	B_GET_NEXT_OPEN_DEVICE = 1000,	/* obsolete, will be removed */
+ 	B_ADD_FIXED_DRIVER,				/* obsolete, will be removed */
+diff --git a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme.c b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme.c
+index 2b0fc565a..d4780a476 100644
+--- a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme.c
++++ b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme.c
+@@ -259,15 +259,18 @@ int nvme_ctrlr_stat(struct nvme_ctrlr *ctrlr, struct nvme_ctrlr_stat *cstat)
+ 
+ 	memset(cstat, 0, sizeof(struct nvme_ctrlr_stat));
+ 
+-	/* Controller serial and model number */
++	/* Controller serial and model number, firmware revision */
+ 	strncpy(cstat->sn, (char *)ctrlr->cdata.sn,
+ 		NVME_SERIAL_NUMBER_LENGTH - 1);
+ 	strncpy(cstat->mn, (char *)ctrlr->cdata.mn,
+ 		NVME_MODEL_NUMBER_LENGTH - 1);
++	strncpy(cstat->fr, (char *)ctrlr->cdata.fr,
++		NVME_FIRMWARE_REVISION_LENGTH - 1);
+ 
+ 	/* Remove heading and trailling spaces */
+ 	nvme_str_trim(cstat->sn);
+ 	nvme_str_trim(cstat->mn);
++	nvme_str_trim(cstat->fr);
+ 
+ 	/* PCI device info */
+ 	cstat->vendor_id = pdev->vendor_id;
+diff --git a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme.h b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme.h
+index 52b29c128..ffca04f2b 100644
+--- a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme.h
++++ b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme.h
+@@ -226,6 +226,11 @@ struct nvme_register_data {
+  */
+ #define NVME_MODEL_NUMBER_LENGTH	NVME_MODEL_NUMBER_CHARACTERS + 1
+ 
++/**
++ * Length of the string for the firmware revision
++ */
++#define NVME_FIRMWARE_REVISION_LENGTH	NVME_FIRMWARE_REVISION_CHARACTERS + 1
++
+ /**
+  * @brief Controller information
+  */
+@@ -291,6 +296,11 @@ struct nvme_ctrlr_stat {
+ 	 */
+ 	char			mn[NVME_MODEL_NUMBER_LENGTH];
+ 
++	/**
++	 * Firmware revision
++	 */
++	char			fr[NVME_FIRMWARE_REVISION_LENGTH];
++
+ 	/**
+ 	 * Maximum transfer size.
+ 	 */
+diff --git a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_spec.h b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_spec.h
+index 173c798e7..ca50a3699 100644
+--- a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_spec.h
++++ b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_spec.h
+@@ -63,6 +63,11 @@
+  */
+ #define NVME_MODEL_NUMBER_CHARACTERS	40
+ 
++/*
++ * Number of characters in the firmware revision.
++ */
++#define NVME_FIRMWARE_REVISION_CHARACTERS	8
++
+ /*
+  * Indicates the maximum number of range sets that may be specified
+  * in the dataset mangement command.
+@@ -1022,7 +1027,7 @@ struct __attribute__((packed)) nvme_ctrlr_data {
+ 	/*
+ 	 * Firmware revision.
+ 	 */
+-	uint8_t			fr[8];
++	uint8_t			fr[NVME_FIRMWARE_REVISION_CHARACTERS];
+ 
+ 	/*
+ 	 * Recommended arbitration burst.
+diff --git a/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp b/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp
+index 094ae46a6..acae19023 100644
+--- a/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp
++++ b/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp
+@@ -110,6 +110,7 @@ typedef struct {
+ 	struct nvme_ns*			ns;
+ 	char					model_number[NVME_MODEL_NUMBER_LENGTH];
+ 	char					serial_number[NVME_SERIAL_NUMBER_LENGTH];
++	char					firmware_revision[NVME_FIRMWARE_REVISION_LENGTH];
+ 	uint64					capacity;
+ 	uint32					block_size;
+ 	uint32					max_io_blocks;
+@@ -234,6 +235,7 @@ nvme_disk_init_device(void* _info, void** _cookie)
+ 	}
+ 
+ 	TRACE_ALWAYS("attached to NVMe device \"%s (%s)\"\n", cstat->mn, cstat->sn);
++	TRACE_ALWAYS("\tfirmware revision: %s\n", cstat->fr);
+ 	TRACE_ALWAYS("\tmaximum transfer size: %" B_PRIuSIZE "\n", cstat->max_xfer_size);
+ 	TRACE_ALWAYS("\tqpair count: %d\n", cstat->io_qpairs);
+ 
+@@ -241,6 +243,8 @@ nvme_disk_init_device(void* _info, void** _cookie)
+ 	// Identify fields are padded with spaces and have no terminator.
+ 	strlcpy(info->model_number, cstat->mn, sizeof(info->model_number));
+ 	strlcpy(info->serial_number, cstat->sn, sizeof(info->serial_number));
++	strlcpy(info->firmware_revision, cstat->fr,
++		sizeof(info->firmware_revision));
+ 
+ 	// TODO: export more than just the first namespace!
+ 	info->ns = nvme_ns_open(info->ctrlr, cstat->ns_ids[0]);
+@@ -1113,6 +1117,10 @@ nvme_disk_ioctl(void* cookie, uint32 op, void* buffer, size_t length)
+ 			return user_strlcpy((char*)buffer, info->serial_number, length) >= 0
+ 				? B_OK : B_BAD_ADDRESS;
+ 
++		case B_GET_DEVICE_FIRMWARE_REVISION:
++			return user_strlcpy((char*)buffer, info->firmware_revision, length)
++				>= 0 ? B_OK : B_BAD_ADDRESS;
++
+ 		case B_GET_ICON_NAME:
+ 			return user_strlcpy((char*)buffer, "devices/drive-harddisk",
+ 				B_FILE_NAME_LENGTH);
+-- 
+2.56.1.windows.1
+
+
+From 61a9d3441437f7e467f14d36a3762b186446819a Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Fri, 4 Dec 2026 15:24:42 -0600
+Subject: [PATCH 2/2] driveinfo: print the drive's name, serial number and
+ firmware revision
+
+Ask the driver with B_GET_DEVICE_NAME, B_GET_DEVICE_SERIAL_NUMBER and
+B_GET_DEVICE_FIRMWARE_REVISION, and print what it reports; drivers that
+do not support one of them just leave its line out.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/bin/driveinfo.c | 24 ++++++++++++++++++++++++
+ 1 file changed, 24 insertions(+)
+
+diff --git a/src/bin/driveinfo.c b/src/bin/driveinfo.c
+index eca37eb59..0062e7935 100644
+--- a/src/bin/driveinfo.c
++++ b/src/bin/driveinfo.c
+@@ -86,6 +86,26 @@ static void dump_partition(int dev)
+ 	printf("device:\t%s\n", partition.device);
+ }
+ 
++#ifdef __HAIKU__
++static void dump_identity_string(int dev, int op, const char *label)
++{
++	char buffer[256];
++	if (ioctl(dev, op, buffer, sizeof(buffer)) < 0)
++		return;
++		/* not every driver reports these */
++	buffer[sizeof(buffer) - 1] = '\0';
++	printf("%s:\t%s\n", label, buffer);
++}
++
++static void dump_identity(int dev)
++{
++	dump_identity_string(dev, B_GET_DEVICE_NAME, "name");
++	dump_identity_string(dev, B_GET_DEVICE_SERIAL_NUMBER, "serial number");
++	dump_identity_string(dev, B_GET_DEVICE_FIRMWARE_REVISION,
++		"firmware revision");
++}
++#endif
++
+ static void dump_misc(int dev)
+ {
+ 	char path[B_PATH_NAME_LENGTH];
+@@ -115,6 +135,10 @@ int main(int argc, char **argv)
+ 		perror("open");
+ 		return 1;
+ 	}
++#ifdef __HAIKU__
++	dump_identity(dev);
++	puts("");
++#endif
+ 	dump_dev_size(dev);
+ 	puts("");
+ 	dump_bios_id(dev);
+-- 
+2.56.1.windows.1
+

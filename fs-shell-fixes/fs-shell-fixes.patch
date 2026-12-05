@@ -1,0 +1,104 @@
+From 97a2b6258aa2c153c665b20d620042d061ed6a20 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Fri, 4 Dec 2026 15:45:48 -0600
+Subject: [PATCH 1/3] fs_shell: fix the atomic_get_and_set() wrapper macro
+
+fssh_api_wrapper.h defined atomic_get_and_Set (capital S), so file
+system code built for fs_shell (bfs_shell, the image build tool) failed
+to compile as soon as it called atomic_get_and_set(). Nothing built for
+fs_shell calls it yet. The typo is inherited from Haiku, where it is
+still present.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ headers/private/fs_shell/fssh_api_wrapper.h | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/headers/private/fs_shell/fssh_api_wrapper.h b/headers/private/fs_shell/fssh_api_wrapper.h
+index 06ab98f2c..22d68276b 100644
+--- a/headers/private/fs_shell/fssh_api_wrapper.h
++++ b/headers/private/fs_shell/fssh_api_wrapper.h
+@@ -58,7 +58,7 @@
+ // #pragma mark - fssh_atomic.h
+ 
+ #define atomic_set			fssh_atomic_set
+-#define atomic_get_and_Set	fssh_atomic_get_and_set
++#define atomic_get_and_set	fssh_atomic_get_and_set
+ #define atomic_test_and_set	fssh_atomic_test_and_set
+ #define atomic_add			fssh_atomic_add
+ #define atomic_and			fssh_atomic_and
+-- 
+2.56.1.windows.1
+
+
+From fa4cc51725c6262c6eac2afdc17dde212c909b4c Mon Sep 17 00:00:00 2001
+From: rogan297 <rogelioernesto_3@hotmail.com>
+Date: Thu, 26 Nov 2026 08:42:27 -0300
+Subject: [PATCH 2/3] fs_shell: fix create_file() rejecting fd 0
+
+_kern_open() returns an fd and the first fd is 0. Therefore, create_file() treated fd_or_error <= 0 as an error (reported in #20525).
+
+Now, with the fix, create_file() only treats fd_or_error < 0 as an error and _kern_close() is reached again, so the fd is not leaked, the volume unmounts cleanly and the data is not lost.
+
+Tested with bfs_shell on Linux:
+
+* touch, single file: exit 0, file present after remount
+* touch, two files: exit 0
+* mkdir: exit 0
+* touch + sync: exit 0
+
+Change-Id: I46afa1cf0fc53403ccc5aa0a33b98a29fc3fb1d7
+Reviewed-on: https://review.haiku-os.org/c/haiku/+/13276
+Haiku-Format: Haiku-format Bot <no-reply+haikuformatbot@haiku-os.org>
+Tested-by: Commit checker robot <no-reply+buildbot@haiku-os.org>
+Reviewed-by: waddlesplash <waddlesplash@gmail.com>
+(cherry picked from commit 749198b508613a3671751fa5c7915ff5776f2b3e)
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/tools/fs_shell/fssh.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/tools/fs_shell/fssh.cpp b/src/tools/fs_shell/fssh.cpp
+index a1a6941c7..24bd0dad6 100644
+--- a/src/tools/fs_shell/fssh.cpp
++++ b/src/tools/fs_shell/fssh.cpp
+@@ -434,7 +434,7 @@ create_file(const char* path)
+ 
+ 	// create the file
+ 	int fd_or_error = _kern_open(-1, path, FSSH_O_CREAT, 0);
+-	if (fd_or_error <= 0) {
++	if (fd_or_error < 0) {
+ 		fprintf(stderr, "Error: Failed to make file \"%s\": %s\n", path,
+ 			fssh_strerror(fd_or_error));
+ 		return fd_or_error;
+-- 
+2.56.1.windows.1
+
+
+From 595b072c1eb88c81b28203c625eacbd0214aaff6 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Fri, 4 Dec 2026 17:06:18 -0600
+Subject: [PATCH 3/3] docs: record the fs_shell touch import in the ledger
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ UPSTREAM.md | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/UPSTREAM.md b/UPSTREAM.md
+index 46db87b56..44aebc50f 100644
+--- a/UPSTREAM.md
++++ b/UPSTREAM.md
+@@ -46,6 +46,7 @@ before it's imported, never cherry-picked verbatim, and the rework is named in i
+ | 2026-12-01 | `31add1ce44` | usb: give ehci/uhci/ohci a spinlock per controller instance. | OHCI's interrupt handler serialised on a function-static spinlock shared by every OHCI controller in the machine, so each one spun on an unrelated controller's lock with interrupts disabled. OHCI part only: EHCI and UHCI got the same change here in #37 (`698d1c3159`) |
+ | 2026-12-01 | `82df65071e` | usb: process only hub descriptor requests as class | Fixes upstream #20399: every descriptor request to a hub went out as a class request, so a hub's device, configuration and string descriptors were asked for with the wrong request type |
+ | 2026-12-01 | `aec85863ef` | ehci: fix the alignment check | The iTD/siTD alignment check tested a single bit, so a misaligned physical base could pass. It now tests the whole 32-byte alignment |
++| 2026-12-04 | `749198b508` | fs_shell: fix create_file() rejecting fd 0 | Fixes upstream #20525: `touch` in bfs_shell treated file descriptor 0 as an error, so the first file created (nothing else is open there) was reported as failed ("No error") and never closed, and the volume could then not be unmounted ("Device/File/Resource busy"). Found while testing BFS journal fixes with bfs_shell |
+ 
+ ## Declined
+ 
+-- 
+2.56.1.windows.1
+
