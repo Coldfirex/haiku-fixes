@@ -14,3 +14,4 @@ Do not re-push. Do not `git apply` these on current master.
 | wifi-ssid-group | never submitted | Superseded: RenkuOS merges same-name networks (WirelessNetworkMenuItem::MergeSameName). |
 | wireless-autojoin-retry | never submitted | Superseded: RenkuOS retries auto-join after kAutoJoinTimeout. |
 | usb-disk-optical-transfer-cap | never submitted | Superseded: the DVD Babble is an xhci bug, fixed in xhci-physical-fragment (RenkuOS PR 995); no usb_disk transfer cap needed. |
+| touchpad-multifinger-liftoff | never submitted | Superseded: RenkuOS main has the Haiku fix 188da55f7 (restart movement after 2-finger scroll); no jump seen on the XPS 15 9560 with PR 1019. The remaining extras were a behavior choice Haiku did not make. |
