@@ -1,0 +1,42 @@
+From 69e5b93b76d32ec9b1a343ac87a7e9cbdd667735 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 5 Dec 2026 06:58:10 -0600
+Subject: [PATCH 2/2] kernel/vm: keep the measured page write duration at least
+ 1 us
+
+A device that writes into its own cache can finish a run so fast that
+the integer division by the page count gives 0 us per page. The queue's
+estimate is then 0, which leaves it unlimited, the same as the
+unmeasured state the previous commit fixes. Clamp the measurement to at
+least 1 us.
+
+Suggested by dcbeckman in the review of RenkuOS PR 960.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/vm/vm_page_writer.cpp | 8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/src/system/kernel/vm/vm_page_writer.cpp b/src/system/kernel/vm/vm_page_writer.cpp
+index 110d65864..4dde289b5 100644
+--- a/src/system/kernel/vm/vm_page_writer.cpp
++++ b/src/system/kernel/vm/vm_page_writer.cpp
+@@ -738,8 +738,12 @@ ModifiedPageQueue::_PageWriter()
+ 		else
+ 			pagesSinceLastSuccessfulWrite = 0;
+ 
+-		if (failedPages == 0 && numPages >= 8)
+-			fLastAveragePageWriteDuration = (system_time() - runStart) / numPages;
++		if (failedPages == 0 && numPages >= 8) {
++			// At least 1 us: a device writing into its cache could measure
++			// 0, and a queue with an estimate of 0 would never wait
++			fLastAveragePageWriteDuration
++				= max_c((system_time() - runStart) / numPages, 1);
++		}
+ 
+ 		if (!IsOverQuota())
+ 			sUnderQuotaCondition.NotifyAll();
+-- 
+2.56.1.windows.1
+

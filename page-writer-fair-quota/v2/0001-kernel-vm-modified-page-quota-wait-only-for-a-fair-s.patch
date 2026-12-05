@@ -1,0 +1,140 @@
+From 0044fed609f40db588bc349185f8df292925bcb9 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Fri, 4 Dec 2026 11:45:38 -0600
+Subject: [PATCH 1/2] kernel/vm: modified-page quota: wait only for a fair
+ share of the global quota
+
+Writing a lot to a slow device (a USB stick) stalls small writes on
+every other disk: a 1-byte create on the NVMe system volume waited up to
+31 s in ModifiedPageQueue::WaitIfOverQuota() while sync flushed the
+stick (#15585). Two problems in the per-device quota:
+
+1. IsOverQuota() is true for every queue when the sum over all devices
+   exceeds the global quota, so one slow device's backlog makes all
+   devices wait until it drains. Now, over the global quota, a queue only
+   waits if it holds at least its fair share of it (its estimate times
+   the number of queues with modified pages >= the global estimate). A
+   fast device with little to write no longer waits for a slow one;
+   equally busy devices still all wait.
+
+2. fLastAveragePageWriteDuration starts at 0, so a device's estimate is
+   0 until its first measured write run and it is not limited at all
+   (2 GB were accepted in 6 s right after boot, then took 38 s to sync).
+   Assume 1 ms per page (about 4 MB/s) until it is measured.
+
+~ModifiedPageQueue() now also withdraws what the queue last reported
+from the global totals; they were left behind when a queue went away.
+
+Tested on a Dell XPS 15 9560 (fresh boot, 2 GB dd to a USB stick plus
+sync, timing 1-byte creates on the NVMe volume every 100 ms): longest
+NVMe stall 31491, 30152, 32824, 15380 ms before, 1 ms in all 4 runs
+after. Boot time unchanged (17.7 s vs 17.4 s mean). BFS crash/fsync
+campaigns 60/60 on x86 and 60/60 on x86_64.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/vm/ModifiedPageQueue.h |  2 ++
+ src/system/kernel/vm/vm_page_writer.cpp  | 41 +++++++++++++++++++-----
+ 2 files changed, 35 insertions(+), 8 deletions(-)
+
+diff --git a/src/system/kernel/vm/ModifiedPageQueue.h b/src/system/kernel/vm/ModifiedPageQueue.h
+index 7c95db650..3e40d5ade 100644
+--- a/src/system/kernel/vm/ModifiedPageQueue.h
++++ b/src/system/kernel/vm/ModifiedPageQueue.h
+@@ -39,6 +39,8 @@ private:
+ private:
+ 	static	ConditionVariable	sUnderQuotaCondition;
+ 	static	int64				sGlobalModifiedCount;
++	static	int32				sActiveQueueCount;
++									// queues with modified pages, as last reported
+ 			int64				fLastReportedModifiedCount = 0;
+ 
+ 	static	bigtime_t			sGlobalEstimatedWriteDuration;
+diff --git a/src/system/kernel/vm/vm_page_writer.cpp b/src/system/kernel/vm/vm_page_writer.cpp
+index dd8106579..110d65864 100644
+--- a/src/system/kernel/vm/vm_page_writer.cpp
++++ b/src/system/kernel/vm/vm_page_writer.cpp
+@@ -49,9 +49,14 @@
+ #define PAGES_FLUSH_DURATION_LOCAL_QUOTA		(3 * 1000 * 1000)
+ #define PAGES_FLUSH_DURATION_GLOBAL_QUOTA		(5 * 1000 * 1000)
+ 	// target maximum time needed to write out all modified pages, in one & all queues
++#define PAGE_WRITE_DURATION_UNMEASURED			1000
++	// assumed time to write a page (in microseconds) until a device's write
++	// speed has been measured (about 4 MB/s): before that, the quota would not
++	// limit its modified pages at all
+ 
+ ConditionVariable ModifiedPageQueue::sUnderQuotaCondition;
+ int64 ModifiedPageQueue::sGlobalModifiedCount = 0;
++int32 ModifiedPageQueue::sActiveQueueCount = 0;
+ bigtime_t ModifiedPageQueue::sGlobalEstimatedWriteDuration = -1;
+ 
+ 
+@@ -937,12 +942,21 @@ vm_page_schedule_write_page_range(struct VMCache *cache, uint32 firstPage,
+ ModifiedPageQueue::~ModifiedPageQueue()
+ {
+ 	thread_id writerThread = fWriterThread;
+-	if (writerThread < 0)
+-		return;
++	if (writerThread >= 0) {
++		fWriterThread = -1;
++		fPageWriterCondition.WakeUp();
++		wait_for_thread(writerThread, NULL);
++	}
+ 
+-	fWriterThread = -1;
+-	fPageWriterCondition.WakeUp();
+-	wait_for_thread(writerThread, NULL);
++	// withdraw what this queue last reported to the global quota
++	InterruptsSpinLocker _(fLock);
++	atomic_add64(&sGlobalModifiedCount, -fLastReportedModifiedCount);
++	atomic_add64(&sGlobalEstimatedWriteDuration,
++		-fLastReportedEstimatedWriteDuration);
++	if (fLastReportedModifiedCount != 0)
++		atomic_add(&sActiveQueueCount, -1);
++	fLastReportedModifiedCount = 0;
++	fLastReportedEstimatedWriteDuration = 0;
+ }
+ 
+ 
+@@ -955,7 +969,7 @@ ModifiedPageQueue::StartWriter(const char* name)
+ 	}
+ 
+ 	fPageWriterCondition.Init("pgwr");
+-	fLastAveragePageWriteDuration = 0;
++	fLastAveragePageWriteDuration = PAGE_WRITE_DURATION_UNMEASURED;
+ 
+ 	char threadName[B_OS_NAME_LENGTH];
+ 	snprintf(threadName, sizeof(threadName), "page writer: %s", name);
+@@ -976,6 +990,8 @@ ModifiedPageQueue::IsOverQuota(page_num_t additionalPages)
+ 	bigtime_t estimatedWriteDuration = (fCount * fLastAveragePageWriteDuration);
+ 	if ((int64)fCount != fLastReportedModifiedCount
+ 			|| estimatedWriteDuration != fLastReportedEstimatedWriteDuration) {
++		if ((fCount == 0) != (fLastReportedModifiedCount == 0))
++			atomic_add(&sActiveQueueCount, fCount != 0 ? 1 : -1);
+ 		atomic_add64(&sGlobalModifiedCount, fCount - fLastReportedModifiedCount);
+ 		fLastReportedModifiedCount = fCount;
+ 
+@@ -989,8 +1005,17 @@ ModifiedPageQueue::IsOverQuota(page_num_t additionalPages)
+ 			> PAGES_FLUSH_DURATION_LOCAL_QUOTA)
+ 		return true;
+ 
+-	return ((atomic_get64(&sGlobalEstimatedWriteDuration) + additionalPagesDuration)
+-		> PAGES_FLUSH_DURATION_GLOBAL_QUOTA);
++	bigtime_t globalDuration = atomic_get64(&sGlobalEstimatedWriteDuration);
++	if ((globalDuration + additionalPagesDuration)
++			<= PAGES_FLUSH_DURATION_GLOBAL_QUOTA)
++		return false;
++
++	// The global quota is exceeded. Only make this queue wait if it holds at
++	// least its fair share of that: a fast device with little to write must
++	// not wait until a slow one has written back all its pages.
++	int32 activeQueues = max_c(atomic_get(&sActiveQueueCount), 1);
++	return (estimatedWriteDuration + additionalPagesDuration) * activeQueues
++		>= globalDuration;
+ }
+ 
+ 
+-- 
+2.56.1.windows.1
+
