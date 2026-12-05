@@ -1,0 +1,31 @@
+2026-12-04 21:33:44 vm108 idxm: bfs-index-enospc on main 9cf526773 (2937ac24b) vs main
+kernel 561452ad
+built /boot/home/t15585/build/bfsmainm (294760 bytes)
+installed bfsmainm ee405b7d
+built /boot/home/t15585/build/bfsidxm (295912 bytes)
+installed bfsidxm 9b76f147
+== 21:34:11 60-min full-disk soak bfsmainm
+soak: bfsmainm 60 min, 16 workers, 106940 bulk rounds, free<4MiB in 356 of 357 samples, min free 0 blocks
+checkfs bfsmainm: 0/0/2/ errors=1
+verify: verify: 0 manifests, 0 files tracked, 0 checked, 0 in doubt, 0 BAD
+checkfs stock: 0/0/2/ errors=1
+syslog: 354 "Could not find value", 0 "invalid b+tree", 2 "Oh no"
+KERN: bfs: KERN: volume reports 2097136 used blocks, correct is 2097127
+== 22:34:51 60-min full-disk soak bfsidxm
+soak: bfsidxm 60 min, 16 workers, 98784 bulk rounds, free<4MiB in 356 of 357 samples, min free 0 blocks
+checkfs bfsidxm: 0/0/0/ errors=0
+verify: verify: 16 manifests, 30724 files tracked, 784 checked, 0 in doubt, 0 BAD
+checkfs stock: 0/0/0/ errors=0
+syslog: 0 "Could not find value", 0 "invalid b+tree", 0 "Oh no"
+KERN: bfs: volume reports 2097142 used blocks, correct is 2097127
+== 23:35:48 crash campaigns bfsidxm
+== idxm-64-normal.txt: 0 OK, 1 FAIL
+2026-12-04 23:37:21 iter 1 delay 17s +60085 records: VERIFY 1 FAIL records=60085 replay_lines=2031 checkfs=0/0/0/ cferr=0 used=4 verify: 1 manifests, 18057 files tracked, 10012 checked, 0 in doubt, 77 BAD
+stopping on failure
+2026-12-04 23:37:21 done
+== 2026-12-04 23:38:09 rerun crash campaigns in CHECKONLY mode (the first run verified data, which fails on main for stock too)
+== c-bfsidxm-64-normal.txt: 20 clean, 0 stopped on corruption, 21 iterations
+== c-bfsidxm-64-full.txt: 0 clean, 1 stopped on corruption, 1 iterations
+== c-bfsmain-64-normal.txt: 20 clean, 0 stopped on corruption, 20 iterations
+== c-bfsmain-64-full.txt: 0 clean, 1 stopped on corruption, 1 iterations
+2026-12-05 00:33:28 done

@@ -115,3 +115,84 @@ ordering) and _AddItem inserts at the last index where item < existing,
 so the list order is arbitrary. Anything that assumes it is sorted (the
 old autocomplete grouping) is unreliable. Left alone in
 webpositive-history-save.
+
+## XHCI: lost transfer after an endpoint stall hangs usb_disk I/O forever
+
+Seen 2026-12-01 on the laptop (XPS 15 9560) with the Seagate Backup Plus
+Slim (0bc2:ab26) during fsync-heavy testing: "transfer error on slot 12
+endpoint 3: Stall", "recovered halted endpoint 3", then "TRB 0x... was not
+found in the endpoint!". The waiting I/O never completes: a process stays
+blocked on the "usb_disk callback notify" semaphore (1 h+, unkillable),
+and the volume cannot be unmounted. 19 such errors in one syslog. Probably
+in the xhci stall/halt recovery (the TD is dropped or not completed).
+Evidence: laptop ~/t15585/evidence-usb-xhci-hang.txt.
+Repro attempt 2026-12-04: fsstall loop plus a 2 GB dd write loop on
+/fstest (stock bfs; load started by another session), 3 h, 0 XHCI errors. Difference from 12-01: the drive is now on another port
+(/dev/disk/usb/0; it was usb/7 = hub 2 port 17). Extended to a 9 h
+overnight run (t15585/lap/xhwatch9.sh).
+
+## BFS: panic after a journal write error ("last transaction still open")
+
+Seen 2026-12-01 on the laptop when the stuck USB disk (see the XHCI entry)
+was unplugged: PANIC: last transaction (20440) still open! in
+cache_start_transaction <- Journal::Lock <- Transaction::Start <-
+bfs_unlink (thread fsstall). Photos of KDL: ~/.claude/downloads on the
+Windows box (PXL_20261201_152506558.jpg, PXL_20261201_152547251.jpg).
+Cause (RenkuOS main Journal.cpp): _WriteTransactionToLog() returns early
+on errors (B_IO_ERROR when block_cache_get() fails, B_NO_MEMORY) before
+cache_end_transaction(). A transaction big enough to be written at once
+never raised fUnwrittenTransactions, so the next Journal::Lock() calls
+cache_start_transaction() with the old one still open -> panic. Related:
+a failed writev_pos() of the log only FATAL()s and then updates the
+superblock as if the entry were on disk. A journal I/O error should end
+the transaction (or abort it) and switch the volume to read-only.
+Not caused by the fsync patch (module was bfsfsync, but fsstall never
+calls fsync; this path is unchanged stock code).
+
+## BFS: index B+trees corrupted when the disk fills up
+
+Found 2026-12-02 in full-disk soaks (60 min, 16 fsload workers + bulk
+create/delete, 64 MiB left free) on both test VMs. Stock BFS (renamed
+module, RenkuOS 55c23a13) does it too, every run: checkfs reports
+"last_modified (inode = 4294), invalid b+tree", syslog has dozens of
+"Could not find value in index "last_modified"/"size"!" and
+"Oh no, value ... not found in fragments of node ...". Files and data
+verify fine; only the indices break. Likely: index updates that fail with
+B_DEVICE_FULL (B+tree node allocation) leave the tree or the in-memory
+state out of step with the aborted transaction. Evidence on the 32-bit VM
+(192.168.250.136): ~/t15585/crash/evidence/soak-bfsstock-full; repro:
+~/t15585/crash/soak.sh bfsstock 60 16 64.
+
+## BFS: stale data from deleted files after a crash
+
+Found 2026-12-01 in crash tests for #15585 (fsload harness): a file
+written shortly before a crash can come back with blocks holding old
+contents of deleted files. Metadata is journaled, file data is written in
+place with no ordering against the transaction that allocated the blocks,
+so after replay the file owns blocks whose new data never reached the
+disk. Privacy issue as well as corruption. bfs-fsync-durable (deferred
+frees) only stops freed blocks from being reused before the free is
+logged; it does not order new data before the allocating transaction.
+Fix would be ext4-style "ordered" mode: write a transaction's newly
+allocated data blocks before its log entry.
+
+## BFS: used-blocks count drifts after aborted transactions
+
+Seen in full-disk soaks, stock included: mount reports "volume reports N
+used blocks, correct is M" (off by a few blocks on stock). AllocationGroup
+counters and superblock used_blocks are updated in memory and not
+restored when a transaction is aborted (see the TODO in
+AllocationGroup::Allocate()). Harmless (corrected at mount), but statfs is
+slightly wrong until then.
+
+## VFS: every unlink() frees the parent directory's vnode
+
+common_unlink() (src/system/kernel/fs/vfs.cpp) releases the directory
+vnode with dec_vnode_ref_count(vnode.Detach(), true, false), i.e.
+alwaysFree = true (from bc46fb3e, "vnode undertaker", 2026-08-06). So a
+directory that is not otherwise referenced is freed and read back after
+every unlink, and free_vnode() calls the file system's fsync() for it
+each time. With a durable fsync() that made deleting many files ~30x
+slower on BFS (worked around in bfs-fsync-durable: no log write for
+nodes without open descriptors). Looks unintended for the parent; worth
+asking upstream.

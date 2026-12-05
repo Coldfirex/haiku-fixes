@@ -1,0 +1,122 @@
+state: ready on main (fork branch bfs-index-enospc, a80838148); boot-disk test pending, then PR
+bfs-index-enospc, commit 782ddbda, on top of bfs-fsync-durable but independent of it;
+local only, not pushed)
+
+Problem (TODO.md "BFS: index B+trees corrupted when the disk fills up"):
+stock BFS breaks its indices in every full-disk soak: checkfs
+"last_modified (inode = 4294), invalid b+tree", syslog "Could not find
+value in index", "Oh no, value ... not found in fragments". 32-bit repro,
+stock, 20 min: 422 index errors (t15585/crash/idx-repro1.*).
+
+Cause: index updates can fail with B_DEVICE_FULL (a B+tree insertion has
+to split a node but cannot allocate one, possibly after changing lower
+levels already). The error was ignored and the transaction committed in:
+  Inode::Create()           size + last_modified ("will not be harmed")
+  bfs_free_cookie()         size + last_modified on close
+  bfs_write_stat()          size + last_modified
+  bfs_rename()              name
+  Inode::WriteAttribute()   attribute index
+  Inode::RemoveAttribute()  attribute index
+A clean failure leaves the index without the entry -> "Could not find
+value" at the next update; a failure in the middle of a split leaves a
+broken B+tree.
+
+Fix: these operations now fail and their transaction is aborted
+(B_BAD_INDEX, "no such index", is still ignored). On close, trimming the
+preallocation is committed on its own first, so it still frees space;
+the index update is retried on the next close. Fixup: Inode keeps the
+old size/last_modified (fOldSize/fOldLastModified, which Index updates
+change) at the start of a transaction and restores them on abort, or the
+in-memory values no longer match the index.
+
+Testing (32-bit VM 109, soak.sh 20 min, 16 workers, 64 MiB free):
+  stock:    checkfs errors=1 (invalid b+tree), 422 "Could not find value"
+  bfsidx1:  checkfs errors=0, 1 "Could not find value" (the in-memory
+            old size, fixed in the fixup), 5 index updates failed cleanly
+  bfsidx2:  checkfs errors=0, 0 "Could not find value", 6 index updates
+            failed cleanly, verify 0 BAD (used-blocks drift of 3 = #5, separate)
+60 min, bfsidx2, 16 workers, disk full most of the time (t15585/crash/idx60-*):
+  x86_64 (VM 108): checkfs errors=0, 0 "Could not find value", 309 index
+            updates failed cleanly, verify 0 BAD
+  x86 (VM 109):    checkfs errors=0, 0 "Could not find value", 262 index
+            updates failed cleanly, verify 0 BAD
+  Both still show the used-blocks drift (#5: +18 and +7 blocks), which is
+  a separate bug, not caused by this change.
+Note: "bulk rounds" in soak output is not throughput: rounds fail fast
+while the disk is full, so it tracks time spent full (2..170k for the
+same build).
+
+To do: crash campaigns, a version rebased onto
+plain upstream (it does not need the fsync series) for submission.
+
+2026-12-02: rebased onto 9c3a7f4c (busy runs fix), no conflicts: now
+70b8b7fc (old head kept as bfs-index-enospc-pre-rebase). 32-bit crash
+campaigns (bfsidx3, normal + full disk) running on VM 109.
+32-bit crash campaigns, bfsidx3 (70b8b7fc): normal 40/40, full disk 40/40.
+64-bit campaigns (VM 108) and a 60-min full-disk soak (VM 109) running.
+60-min soak, 32-bit, bfsidx3 (16 workers, free<4MiB in 314/359 samples):
+checkfs bfsidx3 and stock 0/0/0 errors=0; verify 21325 tracked, 947
+checked, 0 in doubt, 0 BAD (t15585/crash/idx60-x86-bfsidx3.txt). Drift
+(#5) number still to extract from the VM logs.
+Control evidence: every full-disk 60-min soak WITHOUT this fix shows the
+"last_modified ... invalid b+tree" checkfs error (bfsstock, bfsfsync10,
+bfsfsync11b, bfsstall4); with it (bfsidx2, bfsidx3) 0 errors.
+64-bit crash campaigns, bfsidx3 (VM 108): normal 40/40, full disk 40/40.
+(1 slow boot after reset at iter 29, re-reset, verified OK: the
+occasional post-reset boot hang seen in many earlier campaigns, also with
+stock bfs.) #3 now crash-tested on both arches; 64-bit soak running.
+60-min soak, 64-bit, bfsidx3 (free<4MiB in 348/357 samples): checkfs
+bfsidx3 and stock 0/0/0 errors=0; verify 22743 tracked, 0 in doubt,
+0 BAD. #3 rebased fix: crash campaigns + soak clean on both arches.
+Small-log (512-block log) 32-bit crash campaign, bfsidx3: 40/40. 64-bit running.
+Small-log 64-bit crash campaign, bfsidx3: 40/40.
+
+2026-12-03 #5 drift measured (60-min full-disk soak, bfsidx3, STOCK kernels,
+syslog captured; crash/drift60-*.txt): mount-time BlockAllocator check says
+  x86    (VM 109): "volume reports 2097138 used blocks, correct is 2097117" (+21)
+  x86_64 (VM 108): "volume reports 2097136 used blocks, correct is 2097102" (+34)
+checkfs 0/0/0 errors=0, verify 0 BAD on both: the bitmap is right, only the
+superblock's used_blocks counter over-counts (fixed up silently at mount).
+
+2026-12-03 #5 CAUSE (code reading, branch bfs-index-enospc): aborting a
+(sub-)transaction restores the block bitmap (block cache), but the super
+block's used_blocks is an in-memory counter (written by WriteSuperBlock()
+outside the journal) that kept the aborted changes. AllocateBlocks() adds
+bestLength and nothing takes it back on abort (DiscardPendingFrees() only
+corrects pending frees; immediate frees would under-count). Full disk =
+frequent aborts = drift.
+FIX candidate: local branch bfs-index-enospc-drift, 0d453e858 "bfs: restore
+the used blocks count when a transaction is aborted" (Journal snapshots
+UsedBlocks() at (sub-)transaction start next to fPendingFreesAtStart, and
+restores it on abort). 9 lines. Test module bfsidx4.
+Related, not fixed: AllocationGroup in-memory stats (fFreeBits, fFirstFree,
+fLargest*) are not reverted on abort either (rebuilt at mount); may cause
+early ENOSPC/odd placement until remount.
+2026-12-03 #5 baseline, STOCK bfs, same 60-min soak, x86_64 (crash/drift60-x64-stockbfs.txt):
+  "volume reports 2097138 used blocks, correct is 2097128" (+10), checkfs errors=1
+  (the #3 index problem), verify 0 BAD. => the drift is pre-existing in stock bfs.
+2026-12-03 bfsidx4 (0d453e858 drift fix), x86 VM 109, stock kernel (crash/vm109-idx4.txt):
+  60-min full-disk soak: NO "used blocks ... correct is" line (was +21 with bfsidx3),
+  checkfs 0/0/0 errors=0, verify 0 BAD; crash campaigns normal 20/20, full 20/20.
+2026-12-03 bfsidx4 (0d453e858), x64 VM 108 (crash/vm108-idx4.txt): 60-min full-disk soak
+  NO "used blocks" line (was +34 with bfsidx3), checkfs 0/0/0 errors=0, verify 0 BAD;
+  crash campaigns normal 20/20, full 20/20. -> drift fix passes on both architectures.
+
+2026-12-05 SUBMISSION VERSION on plain RenkuOS main 9cf526773: a80838148 (local branch
+bfs-index-enospc-main = idx-main-test; fork branch bfs-index-enospc; patch: bfs-index-enospc.patch).
+Same code as 70b8b7fcd (cherry-picked with no conflicts); message rewritten with test evidence.
+Without the drift fix (0d453e858 depends on the fsync series; separate change later).
+Tests on main (evidence-vm108-main.txt, evidence-vm109-main.txt, stock kernels):
+  60-min full-disk soak    main (bfsmainm)                         fix (bfsidxm)
+  x86_64 VM 108            checkfs errors=1, 354 "Could not find"   errors=0, 0, verify 0 BAD
+  x86    VM 109            checkfs errors=1, 55 "Could not find"    errors=0, 0, verify 0 BAD
+  (main soaks: verify ran on 0 manifests, so no data comparison for main; used-blocks drift in both)
+  CHECKONLY crash campaigns (split/c-bfsidxm-*), vs main (split/c-bfsmain-*):
+  x86_64 normal 20/20 clean (main 20/20); full disk stopped on corruption at iter 1 (main: iter 1)
+  x86    normal 20/20 clean (main 20/20); full disk stopped on corruption at iter 2 (main: iter 2)
+  Full-disk corruption is stock (every split patch and main stop after 1-2 runs: freed blocks reused
+  while the log may replay them; fixed by the fsync series' deferred frees, not by this change).
+  Note: the first campaign run verified data, which fails on main for stock too (fsync not
+  durable); rerun in CHECKONLY mode like the split patches.
+Next: boot-disk test (fixed bfs as the boot fs on both VMs, Proxmox snapshot, build + installs +
+reboots + checkfs, a few resets), then the PR.

@@ -1,0 +1,235 @@
+From a8083814832405a7d36beece630319b9f73cba84 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 2 Dec 2026 09:36:54 -0600
+Subject: [PATCH] bfs: don't commit half updated indices when the disk is full
+
+Index updates can fail when the disk is full: a B+tree insertion then
+may have to split a node, but cannot allocate a new one. The failure
+was ignored in several places, and the transaction was committed
+anyway: Inode::Create() for the size and last_modified indices,
+bfs_free_cookie() and bfs_write_stat() for size and last_modified,
+bfs_rename() for the name index, and Inode::WriteAttribute() and
+RemoveAttribute() for attribute indices. Depending on where the
+insertion failed, the index then lacked the entry, which led to
+"Could not find value in index" later, or ended up with a damaged
+B+tree that checkfs reports as invalid.
+
+Now these operations fail, and their transaction is aborted. When
+closing a file, trimming its preallocated blocks is committed first on
+its own, so that it still frees the space; the indices are then
+updated again on the next close. The inode also restores the old size
+and last_modified time it keeps for the indices when a transaction is
+aborted, or they would no longer match the reverted index.
+
+Test: 60 minute soak on a 4 GiB volume kept full (16 writer processes
+plus bulk create/delete, less than 4 MiB free most of the time), then
+checkfs and the syslog:
+- x86_64, before: checkfs 1 error, 354 "Could not find value in index"
+  after: checkfs 0 errors, 0 index messages, all file data verified
+- x86, before: checkfs 1 error, 55 "Could not find value in index"
+  after: checkfs 0 errors, 0 index messages, all file data verified
+Crash campaigns (hard reset during writes, replay, checkfs; x86 and
+x86_64, normal and full disk): no change from stock.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Inode.cpp | 43 +++++++++++++---
+ src/add-ons/kernel/file_systems/bfs/Inode.h   |  3 ++
+ .../file_systems/bfs/kernel_interface.cpp     | 49 ++++++++++++++++---
+ 3 files changed, 80 insertions(+), 15 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index 90331781c..d8b732fc1 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -490,6 +490,11 @@ Inode::WriteLockInTransaction(Transaction& transaction)
+ 	rw_lock_write_lock(&Lock());
+ 	Node().flags |= HOST_ENDIAN_TO_BFS_INT32(INODE_IN_TRANSACTION);
+ 
++	// The index updates in the transaction change these, so they must be
++	// restored if it is aborted (see TransactionDone())
++	fTransactionOldSize = fOldSize;
++	fTransactionOldLastModified = fOldLastModified;
++
+ 	transaction.AddListener(this);
+ }
+ 
+@@ -1249,8 +1254,10 @@ Inode::WriteAttribute(Transaction& transaction, const char* name, int32 type,
+ 		// initializing the index failed - it will just update the live
+ 		// queries in this case
+ 		if (pos < length || (uint64)pos < (uint64)oldLength) {
+-			index.Update(transaction, name, type, oldData, oldLength,
++			status = index.Update(transaction, name, type, oldData, oldLength,
+ 				indexBuffer, length, this);
++			if (status == B_BAD_INDEX)
++				status = B_OK;
+ 		}
+ 	}
+ 
+@@ -1284,8 +1291,10 @@ Inode::RemoveAttribute(Transaction& transaction, const char* name)
+ 			uint32 length = smallData->DataSize();
+ 			if (length > MAX_INDEX_KEY_LENGTH)
+ 				length = MAX_INDEX_KEY_LENGTH;
+-			index.Update(transaction, name, smallData->Type(),
++			status = index.Update(transaction, name, smallData->Type(),
+ 				smallData->Data(), length, NULL, 0, this);
++			if (status != B_OK && status != B_BAD_INDEX)
++				return status;
+ 		}
+ 	}
+ 
+@@ -2575,6 +2584,10 @@ Inode::TransactionDone(bool success)
+ 		// Revert any changes made to the cached bfs_inode
+ 		// TODO: return code gets eaten
+ 		UpdateNodeFromDisk();
++
++		// The indices are reverted as well
++		fOldSize = fTransactionOldSize;
++		fOldLastModified = fTransactionOldLastModified;
+ 	}
+ }
+ 
+@@ -2883,12 +2896,28 @@ Inode::Create(Transaction& transaction, Inode* parent, const char* name,
+ 	inode->UpdateOldLastModified();
+ 
+ 	// The "size" & "last_modified" indices don't contain directories.
+-	// If adding to these indices fails, the inode creation will not be
+-	// harmed; they are considered less important than the "name" index.
++	// If adding to them fails (because the disk is full, for example), the
++	// creation must fail, too: a failed B+tree insertion may leave the index
++	// half changed, so the transaction must not be committed, and an inode
++	// missing from its indices could not be updated there later.
++	status_t indexStatus = B_OK;
+ 	if (inode->InSizeIndex())
+-		index.InsertSize(transaction, inode);
+-	if (inode->InLastModifiedIndex())
+-		index.InsertLastModified(transaction, inode);
++		indexStatus = index.InsertSize(transaction, inode);
++	if ((indexStatus == B_OK || indexStatus == B_BAD_INDEX)
++		&& inode->InLastModifiedIndex()) {
++		indexStatus = index.InsertLastModified(transaction, inode);
++	}
++	if (indexStatus != B_OK && indexStatus != B_BAD_INDEX) {
++		// As above; the transaction will be aborted
++		if (inode->InNameIndex() && name != NULL)
++			index.RemoveName(transaction, name, inode);
++		if (tree)
++			tree->Remove(transaction, name, inode->ID());
++		else if (parent != NULL && (mode & S_ATTR_DIR) != 0)
++			parent->Node().attributes.SetTo(0, 0, 0);
++
++		RETURN_ERROR(indexStatus);
++	}
+ 
+ 	if (inode->NeedsFileCache()) {
+ 		inode->SetFileCache(file_cache_create(volume->ID(), inode->ID(),
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.h b/src/add-ons/kernel/file_systems/bfs/Inode.h
+index a38d54ca9..0f55ced15 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.h
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.h
+@@ -277,6 +277,9 @@ private:
+ 
+ 			off_t				fOldSize;
+ 			off_t				fOldLastModified;
++			off_t				fTransactionOldSize;
++			off_t				fTransactionOldLastModified;
++									// restored when the transaction is aborted
+ 				// we need those values to ensure we will remove
+ 				// the correct keys from the indices
+ 
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index c756205fb..f0d63dacd 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -920,7 +920,9 @@ bfs_write_stat(fs_volume* _volume, fs_vnode* _node, const struct stat* stat,
+ 
+ 		if (!inode->IsDeleted()) {
+ 			Index index(volume);
+-			index.UpdateSize(transaction, inode);
++			status = index.UpdateSize(transaction, inode);
++			if (status != B_OK && status != B_BAD_INDEX)
++				return status;
+ 
+ 			updateChangeTime = updateModificationTime = true;
+ 		}
+@@ -963,7 +965,10 @@ bfs_write_stat(fs_volume* _volume, fs_vnode* _node, const struct stat* stat,
+ 		} else if (!inode->IsDeleted()) {
+ 			// Index::UpdateLastModified() will set the new time in the inode
+ 			Index index(volume);
+-			index.UpdateLastModified(transaction, inode, newTime);
++			status_t status = index.UpdateLastModified(transaction, inode,
++				newTime);
++			if (status != B_OK && status != B_BAD_INDEX)
++				return status;
+ 		}
+ 	}
+ 
+@@ -1281,8 +1286,10 @@ bfs_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 		status = inode->SetName(transaction, newName);
+ 		if (status == B_OK) {
+ 			Index index(volume);
+-			index.UpdateName(transaction, oldName, newName, inode,
++			status = index.UpdateName(transaction, oldName, newName, inode,
+ 				false /* we'll notify live queries when finished */);
++			if (status == B_BAD_INDEX)
++				status = B_OK;
+ 		}
+ 	}
+ 
+@@ -1528,21 +1535,47 @@ bfs_free_cookie(fs_volume* _volume, fs_vnode* _node, void* _cookie)
+ 				// we still want this transaction to succeed
+ 				status = B_OK;
+ 			}
++
++			// Trimming frees blocks: commit it on its own, so that it is not
++			// undone if updating the indices fails below (as it can when the
++			// disk is full)
++			if ((inode->OldSize() != inode->Size()
++					|| inode->OldLastModified() != inode->LastModified())
++				&& transaction.Done() == B_OK
++				&& transaction.Start(volume, inode->BlockNumber()) == B_OK) {
++				inode->WriteLockInTransaction(transaction);
++			}
+ 		}
+ 		if (inode->OldSize() != inode->Size()) {
+-			if (inode->InSizeIndex())
+-				index.UpdateSize(transaction, inode);
++			if (inode->InSizeIndex()) {
++				status = index.UpdateSize(transaction, inode);
++				if (status == B_BAD_INDEX)
++					status = B_OK;
++			}
+ 			changedSize = true;
+ 		}
+-		if (inode->OldLastModified() != inode->LastModified()) {
++		if (status == B_OK
++			&& inode->OldLastModified() != inode->LastModified()) {
+ 			if (inode->InLastModifiedIndex()) {
+-				index.UpdateLastModified(transaction, inode,
++				status = index.UpdateLastModified(transaction, inode,
+ 					inode->LastModified());
++				if (status == B_BAD_INDEX)
++					status = B_OK;
+ 			}
+ 			changedTime = true;
+ 
+ 			// updating the index doesn't write back the inode
+-			inode->WriteBack(transaction);
++			if (status == B_OK)
++				status = inode->WriteBack(transaction);
++		}
++
++		if (status != B_OK) {
++			// A failed B+tree update can leave the index half changed, so
++			// the transaction must not be committed; the indices are updated
++			// again when the file is closed the next time.
++			FATAL(("Could not update the indices of inode %" B_PRIdINO ": %s\n",
++				inode->ID(), strerror(status)));
++			changedSize = changedTime = false;
+ 		}
+ 
+ 		if (changedSize || changedTime) {
+-- 
+2.56.1.windows.1
+
