@@ -53,5 +53,9 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | webpositive-reload-button | [803](https://github.com/RenkuOS/Source/pull/803) | `6e2a352` | WebPositive: reload button |
 | webpositive-history-save | [809](https://github.com/RenkuOS/Source/pull/809) | `083242a` | WebPositive: save browsing history less often and safely |
 | webpositive-url-paste-lock | [810](https://github.com/RenkuOS/Source/pull/810) | `7c369db` | WebPositive: keep pasted URL input from being replaced |
+| tcp-spawn-abort | [783](https://github.com/RenkuOS/Source/pull/783) | `db14653c` | tcp: abort the spawned child if _Spawn() fails |
+| ipv4-fragment-reassemble | [784](https://github.com/RenkuOS/Source/pull/784) | `40b4de98` | ipv4: check fragment ranges in 32 bits; keep buffers on merge |
+| udp-unicast-enqueue | [790](https://github.com/RenkuOS/Source/pull/790) | `4495c61c` | udp: queue the incoming buffer itself for unicast delivery |
+| fs-shell-fixes | [983](https://github.com/RenkuOS/Source/pull/983) | `c7160596` | fs_shell: fix the atomic_get_and_set() wrapper macro |
 
 Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (not submitted).
