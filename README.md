@@ -22,7 +22,6 @@ power-preferences/       battery power saving checkboxes
 power-daemon-scheduler/  apply scheduler mode from the AC adapter (on brightness-keys)
 acpi-video-brightness/   acpi_video driver: _BCL 0x86/0x87 notifications
 abandoned/touchpad-drag-wide-contact/ width check was not the cause
-webpositive-self-signed-cert/ no way to accept a self-signed cert (investigated; HaikuWebKit)
 syslog-remote-forward/   optional RFC 3164 UDP client in syslog_daemon
 wireless-autojoin-poll/  poll for scan results when WLAN_SCANNED is missing
 ```
@@ -75,6 +74,7 @@ hold/virtio-rx-freelist/
 hold/net-server-interface-network/  interfaces network name read from parent
 hold/processcontroller-scheduler-settings/ only with the power_daemon policy
 hold/acpi-battery-source-log/ on-battery log; rate-0 reading logs the wrong source
+hold/webpositive-self-signed-cert/ no self-signed cert prompt; fix belongs in HaikuWebKit
 ```
 
 Known issues found while testing, no patch yet: [`TODO.md`](TODO.md).
