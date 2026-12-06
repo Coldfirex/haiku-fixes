@@ -24,7 +24,6 @@ acpi-video-brightness/   acpi_video driver: _BCL 0x86/0x87 notifications
 abandoned/touchpad-drag-wide-contact/ width check was not the cause
 syslog-remote-forward/   optional RFC 3164 UDP client in syslog_daemon
 wireless-autojoin-poll/  poll for scan results when WLAN_SCANNED is missing
-xhci-controller-gone/    vanished (Thunderbolt) xHCI: stop phantom-port loop, remove devices
 ```
 
 Reviewed against RenkuOS/Source main on 2026-11-27. These were regenerated so they apply cleanly:
