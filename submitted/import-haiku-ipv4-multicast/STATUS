@@ -22,3 +22,17 @@ Tested 2026-11-30 on the Proxmox VM (ipv4 module overlay):
   leaks a reference, so after ifconfig --delete it can never be re-added
   (stock and imports alike); fixed by ipv4-multicast-refs on top.
 PR draft: PR.md. ipv4-multicast-refs depends on this PR.
+
+2026-12-06: PR 801 conflicted with main after #971 (bound socket
+buffers, multicast and fragment memory), which already carries our
+filter-mode init and UnblockSource/DropSSM fixes and reworked the group
+interface/route references. Merged main into the branch (750ff178c, on
+top of the maintainer's merge 285f60dd6): conflicts resolved to main's
+code (initializers, DropSSM leaves on ReturnState, get_multicast_interface
+with NULL checks); the imported locking changes and ClearStates() stay.
+Net change vs main: ipv4.cpp locking + IP_MULTICAST_IF free, ClearStates,
+IPv6 UnblockSource/DropSSM, UPSTREAM.md rows. Tested on the x86_64 VM
+(KDEBUG kernel), main vs merged: source-filter test pass/pass; 120 s
+stress (4 threads join/leave/close with groups joined, sender to the
+groups): ~745k socket cycles each, 0 errors, 0 panics/asserts.
+GitHub: mergeable again.
