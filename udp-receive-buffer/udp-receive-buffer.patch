@@ -1,0 +1,52 @@
+From bdc79c6760cc0efb34c41d3d77e5890b147575c1 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 6 Dec 2026 09:44:45 -0600
+Subject: udp: default to a 128 KB receive buffer
+
+The generic 64 KB socket receive buffer holds a single 60000-byte
+datagram: everything that arrives before the reader has picked it up
+is dropped with ENOBUFS. Raise the UDP default to 128 KB, unless the
+socket already has more. Linux defaults to about 208 KB for the same
+reason. SO_RCVBUF still sets any other size.
+
+Loopback iperf3 -u -l 60000 (receiver Gbit/s, loss; two runs each),
+before -> after:
+  x86_64 VM,   -b 0:  7.5-7.8 (56-59%) -> 10.3-10.6 (40-41%)
+  x86_64 VM,   -b 8G: 4.8-5.0 (37-40%) -> 6.6 (17%)
+  x86_gcc2 VM, -b 0:  9.8 (37%) -> 13.8 (16%)
+  x86_gcc2 VM, -b 8G: 6.3-6.4 (20-22%) -> 7.3 (8-9%)
+  bare-metal x86_64 laptop: unchanged (17.7, under 1% loss)
+With SO_RCVBUF set by the application (-w 1M) nothing changes.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/network/protocols/udp/udp.cpp | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/src/add-ons/kernel/network/protocols/udp/udp.cpp b/src/add-ons/kernel/network/protocols/udp/udp.cpp
+index 5bfb866cd..03425d6ba 100644
+--- a/src/add-ons/kernel/network/protocols/udp/udp.cpp
++++ b/src/add-ons/kernel/network/protocols/udp/udp.cpp
+@@ -1207,11 +1207,18 @@ UdpEndpoint::Dump() const
+ 
+ // #pragma mark - protocol interface
+ 
++static const size_t kDefaultReceiveBufferSize = 128 * 1024;
++
+ 
+ net_protocol *
+ udp_init_protocol(net_socket *socket)
+ {
+ 	socket->protocol = IPPROTO_UDP;
++	// The generic 64 KB default holds a single large datagram: anything that
++	// arrives before the reader picked it up is dropped. Linux defaults to
++	// about 208 KB for the same reason.
++	if (socket->receive.buffer_size < kDefaultReceiveBufferSize)
++		socket->receive.buffer_size = kDefaultReceiveBufferSize;
+ 
+ 	UdpEndpoint *endpoint = new (std::nothrow) UdpEndpoint(socket);
+ 	if (endpoint == NULL || endpoint->InitCheck() < B_OK) {
+-- 
+2.56.1.windows.1
+
