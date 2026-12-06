@@ -1,0 +1,204 @@
+From 7099b325c2fc68d95732a5e79c045278d56807ae Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 6 Dec 2026 09:44:43 -0600
+Subject: tcp: don't count window updates as duplicate acknowledgements
+
+_Receive() stored the advertised window in fSendWindow before it checked
+whether the segment is a duplicate acknowledgement, so the "window
+unchanged" condition always held. A pure window update (no data, same
+acknowledgement number) was then counted as a duplicate ACK, and three
+of them triggered a fast retransmit of data the peer already had. This
+happens whenever the receiver opens its window while the sender has
+data in flight, which is the normal case for a bulk transfer.
+
+RFC 5681 (section 2) only counts an acknowledgement as duplicate if it
+leaves the advertised window unchanged: compare against the old window.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
+index ff9a5a846..fd14e772d 100644
+--- a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
++++ b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
+@@ -1956,6 +1956,9 @@ TCPEndpoint::_Receive(tcp_segment_header& segment, net_buffer* buffer)
+ 		action |= SEND_QUEUED;
+ 	}
+ 
++	// a duplicate acknowledgement must not change the window (RFC 5681)
++	const bool windowChanged = advertisedWindow != fSendWindow;
++
+ 	fSendWindow = advertisedWindow;
+ 	if (advertisedWindow > fSendMaxWindow)
+ 		fSendMaxWindow = advertisedWindow;
+@@ -1971,7 +1974,7 @@ TCPEndpoint::_Receive(tcp_segment_header& segment, net_buffer* buffer)
+ 			return DROP | IMMEDIATE_ACKNOWLEDGE;
+ 
+ 		if (segment.acknowledge == fSendUnacknowledged) {
+-			if (buffer->size == 0 && advertisedWindow == fSendWindow
++			if (buffer->size == 0 && !windowChanged
+ 				&& (segment.flags & TCP_FLAG_FINISH) == 0 && fSendUnacknowledged != fSendMax) {
+ 				TRACE("Receive(): duplicate ack!");
+ 				_DuplicateAcknowledge(segment);
+-- 
+2.56.1.windows.1
+
+
+From 11ad97fc6d1e35181cef7e12544853a0970f7c75 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 6 Dec 2026 09:44:44 -0600
+Subject: tcp: send a window update once the window opens by one MSS
+
+_ShouldSendSegment() waited until the window could grow by twice the
+maximum segment size (or half the receive buffer). RFC 1122, 4.2.3.3
+specifies min(RCV.BUFF/2, Eff.snd.MSS). With a 64 KB MSS (loopback),
+twice the MSS is 128 KB: with a 256 KB buffer a sender that waits for
+the window hears late that space is free again.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp | 7 ++++---
+ 1 file changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
+index fd14e772d..66fa80969 100644
+--- a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
++++ b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
+@@ -2384,9 +2384,10 @@ TCPEndpoint::_ShouldSendSegment(tcp_segment_header& segment, uint32 length,
+ 		if (fReceiveNext == (fReceiveMaxAdvertised + 1))
+ 			window = 0;
+ 
+-		// if we can advertise a window larger than twice the maximum segment
+-		// size, or half the maximum buffer size we send a window update
+-		if (window >= (fReceiveMaxSegmentSize << 1)
++		// if the window opened by at least the maximum segment size, or half
++		// the maximum buffer size, we send a window update (RFC 1122,
++		// 4.2.3.3: min(RCV.BUFF/2, Eff.snd.MSS))
++		if (window >= fReceiveMaxSegmentSize
+ 			|| window >= (socket->receive.buffer_size >> 1))
+ 			return true;
+ 	}
+-- 
+2.56.1.windows.1
+
+
+From a5847a5099f98b9ce662d1de8058ddefb0dd2a68 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 6 Dec 2026 09:44:44 -0600
+Subject: tcp: no wrapped window in the read-side window update check
+
+ReadData() computed the remaining advertised window as
+fReceiveMaxAdvertised - fReceiveNext. When the peer is past the
+advertised edge (we accept what fits into the queue, and the advertised
+window is rounded down to the window scale), or the FIN used one more
+sequence number, this wraps around to nearly 4 GB. The existing special
+case only covered fReceiveNext == fReceiveMaxAdvertised + 1. The window
+update after a read was then skipped, so the peer learned about the
+freed space only from a later acknowledgement.
+
+Treat any fReceiveNext at or past the advertised edge as no window left.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/network/protocols/tcp/TCPEndpoint.cpp       | 10 +++++++---
+ 1 file changed, 7 insertions(+), 3 deletions(-)
+
+diff --git a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
+index 66fa80969..bd63b5fbe 100644
+--- a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
++++ b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
+@@ -1071,9 +1071,13 @@ TCPEndpoint::ReadData(size_t numBytes, uint32 flags, net_buffer** _buffer)
+ 		// Only send if there's less than half the window size remaining.
+ 		// TODO: This should use fReceiveWindow but that stays constant at present
+ 		// due to another TODO.
+-		uint32 windowSizeRemaining = (fReceiveMaxAdvertised - fReceiveNext).Number();
+-		if (fReceiveNext == (fReceiveMaxAdvertised + 1))
+-			windowSizeRemaining = 0;
++		// The peer may have sent past the advertised edge (we accept what
++		// fits into the queue, and the advertised window is rounded down to
++		// the window shift), or the FIN took one more sequence number: then
++		// no window is left, instead of a wrapped-around huge one.
++		uint32 windowSizeRemaining = 0;
++		if (fReceiveNext < fReceiveMaxAdvertised)
++			windowSizeRemaining = (fReceiveMaxAdvertised - fReceiveNext).Number();
+ 		if (windowSizeRemaining <= (fReceiveQueue.Size() / 2))
+ 			_SendAcknowledge();
+ 	}
+-- 
+2.56.1.windows.1
+
+
+From d7e2b2ed594a246739cd5e71d2c5a2d6b8294e1f Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 6 Dec 2026 09:44:44 -0600
+Subject: tcp: short delayed acknowledgement timeout on local routes
+
+On a local route (loopback, or an address of this machine), the delayed
+ACK timer still waits 100 ms. The receiver acknowledges every second
+full segment immediately, but on loopback a segment carries 65483 data
+bytes with timestamps against a 65495-byte MSS, so it acknowledges only
+every third one, and the rest of a burst waits for the timer. A sender
+blocked on its full send buffer (iperf3 -w sets SO_SNDBUF as well) then
+idles for 100 ms per round: iperf3 -w 512K over loopback dropped from
+10-13 Gbit/s to 3-6 Gbit/s.
+
+The round trip on a local route takes microseconds, so use a 500 us
+timeout there. Routes to other machines keep the 100 ms timeout, and
+the immediate ACK every second segment is unchanged. Acknowledging on
+every read instead also fixes the stall, but sends about 1.9 ACKs per
+segment and caps throughput with large windows; this sends about 0.7.
+
+Loopback iperf3 (10 s, receiver Gbit/s, two runs each), with the three
+previous changes, before -> after:
+  x86_64 VM:    -w 256K 11.4-11.6 -> 12.1-13.2, -w 512K 5.1 -> 11.2-13.7,
+                -w 1M 10.0-10.1 -> 12.0-13.7, -w 2M 12.4-12.9 -> 12.8-13.7
+  x86_gcc2 VM:  -w 256K..2M 11.1-12.4 -> 13.2-13.4
+  bare-metal x86_64 laptop: unchanged (14.2-14.5, sender CPU-bound)
+Default socket buffers are unchanged (about 5 Gbit/s x86_64, 4.4-4.8
+x86_gcc2). VM-to-VM over virtio (main and patched on either end, both
+directions) is unchanged.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp | 6 ++++++
+ src/add-ons/kernel/network/protocols/tcp/tcp.h           | 1 +
+ 2 files changed, 7 insertions(+)
+
+diff --git a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
+index bd63b5fbe..d55214a9a 100644
+--- a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
++++ b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
+@@ -1188,6 +1188,12 @@ TCPEndpoint::DelayedAcknowledge()
+ 	// "SHOULD" be for at least every second full-size segment. (RFC 5681 § 4.2)
+ 
+ 	bigtime_t delay = TCP_DELAYED_ACKNOWLEDGE_TIMEOUT;
++	if (IsLocal()) {
++		// The round trip on a local route takes microseconds: holding an
++		// acknowledgement back for the full timeout only stalls a sender
++		// that waits for it, for instance on a full send buffer.
++		delay = TCP_LOCAL_DELAYED_ACKNOWLEDGE_TIMEOUT;
++	}
+ 	if ((fReceiveNext - fLastAcknowledgeSent) >= (fReceiveMaxSegmentSize * 2)) {
+ 		// Trigger an immediate timeout rather than invoking Send directly,
+ 		// allowing multiple invocations to be coalesced.
+diff --git a/src/add-ons/kernel/network/protocols/tcp/tcp.h b/src/add-ons/kernel/network/protocols/tcp/tcp.h
+index f0033c8a4..828246b75 100644
+--- a/src/add-ons/kernel/network/protocols/tcp/tcp.h
++++ b/src/add-ons/kernel/network/protocols/tcp/tcp.h
+@@ -182,6 +182,7 @@ operator==(tcp_sequence a, tcp_sequence b)
+ 
+ #define TCP_CONNECTION_TIMEOUT			75000000	// 75 secs
+ #define TCP_DELAYED_ACKNOWLEDGE_TIMEOUT	100000		// 100 msecs
++#define TCP_LOCAL_DELAYED_ACKNOWLEDGE_TIMEOUT	500	// 500 usecs
+ #define TCP_DEFAULT_MAX_SEGMENT_SIZE	536
+ #define TCP_MAX_WINDOW					65535
+ #define TCP_MAX_SEGMENT_LIFETIME		60000000	// 60 secs
+-- 
+2.56.1.windows.1
+

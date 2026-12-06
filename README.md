@@ -22,7 +22,9 @@ power-preferences/       battery power saving checkboxes
 power-daemon-scheduler/  apply scheduler mode from the AC adapter (on brightness-keys)
 acpi-video-brightness/   acpi_video driver: _BCL 0x86/0x87 notifications
 abandoned/touchpad-drag-wide-contact/ width check was not the cause
-udp-loopback-checksum/   #18730 skip TX checksum if route is IFF_LOOPBACK
+tcp-local-throughput/    dup-ACK + window update fixes, 500 us delayed ACK on local routes
+udp-receive-buffer/      128 KB default UDP receive buffer
+udp-bind-connected/      connect a 2nd UDP socket beside a connected one (iperf3 -u -P)
 webpositive-self-signed-cert/ no way to accept a self-signed cert (investigated; HaikuWebKit)
 syslog-remote-forward/   optional RFC 3164 UDP client in syslog_daemon
 wireless-autojoin-poll/  poll for scan results when WLAN_SCANNED is missing
@@ -86,6 +88,7 @@ Abandoned changes live under [`abandoned/`](abandoned/README.md):
 ```
 abandoned/virtio-block-blksize-zero/  Gerrit 11833 (spec has no blk_size==0 fallback)
 abandoned/udp-receiveerror/           never submitted; consumer already frees on error
+abandoned/udp-loopback-checksum/      never submitted; makes loopback UDP worse (sender floods receiver)
 abandoned/ipv4-error-received/        never submitted; consumer already frees on error
 abandoned/ipv6-error-received/        never submitted; consumer already frees on error
 abandoned/mediaplayer-stop-uninit/    #18714 fixed by Gerrit 11966 (nipos)

@@ -1,0 +1,55 @@
+From fcda0cfecd7edf5df3a89d6885d08c7e5eef0f70 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 6 Dec 2026 09:59:50 -0600
+Subject: udp: allow a connected endpoint beside another on the same address
+
+A UDP server that serves several clients from one port connects the
+socket that received a client's first datagram, hands it to that
+client, binds a fresh socket to the port with SO_REUSEADDR, and connects
+that one to the next client. iperf3 does this for parallel UDP streams.
+
+Binding the fresh socket works, but connecting it fails with
+EADDRINUSE: connect() binds the socket to the specific local address
+(127.0.0.1:port), _Bind() finds the first connected socket on that very
+address and requires SO_REUSEPORT on both. So "iperf3 -u -P 2" failed
+with "unable to accept stream connection: Address already in use".
+
+Skip that requirement when the other endpoint is connected: datagrams
+from its peer are delivered to it first, so the new socket cannot take
+any of them away. Unconnected sockets on the same address still need
+SO_REUSEPORT, as before.
+
+Tested with a loopback test program (19 checks): on main, connecting
+the second socket fails and the second client's datagrams never reach
+it; with this change both connected sockets get exactly their own
+peer's datagrams, and unconnected duplicates are still refused, with
+and without SO_REUSEADDR. "iperf3 -u -P 2" works.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/network/protocols/udp/udp.cpp | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/network/protocols/udp/udp.cpp b/src/add-ons/kernel/network/protocols/udp/udp.cpp
+index 5bfb866cd..3c27c8531 100644
+--- a/src/add-ons/kernel/network/protocols/udp/udp.cpp
++++ b/src/add-ons/kernel/network/protocols/udp/udp.cpp
+@@ -479,8 +479,13 @@ UdpDomainSupport::_Bind(UdpEndpoint *endpoint, const sockaddr *address)
+ 				|| (socketOptions & (SO_REUSEADDR | SO_REUSEPORT)) == 0)
+ 				return EADDRINUSE;
+ 
+-			// if both addresses are the same, SO_REUSEPORT is required:
++			// if both addresses are the same, SO_REUSEPORT is required --
++			// unless the other endpoint is connected: datagrams from its peer
++			// are delivered to it first, so it cannot lose any to us. This is
++			// how a server hands a connected socket to a client and binds a
++			// fresh one for the next (iperf3 does this for parallel streams).
+ 			if (otherEndpoint->LocalAddress().EqualTo(address, false)
++				&& otherEndpoint->PeerAddress().IsEmpty(true)
+ 				&& ((otherEndpoint->Socket()->options & SO_REUSEPORT) == 0
+ 					|| (socketOptions & SO_REUSEPORT) == 0))
+ 				return EADDRINUSE;
+-- 
+2.56.1.windows.1
+
