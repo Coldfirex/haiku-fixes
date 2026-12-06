@@ -22,9 +22,6 @@ power-preferences/       battery power saving checkboxes
 power-daemon-scheduler/  apply scheduler mode from the AC adapter (on brightness-keys)
 acpi-video-brightness/   acpi_video driver: _BCL 0x86/0x87 notifications
 abandoned/touchpad-drag-wide-contact/ width check was not the cause
-tcp-local-throughput/    dup-ACK + window update fixes, 500 us delayed ACK on local routes
-udp-receive-buffer/      128 KB default UDP receive buffer
-udp-bind-connected/      connect a 2nd UDP socket beside a connected one (iperf3 -u -P)
 webpositive-self-signed-cert/ no way to accept a self-signed cert (investigated; HaikuWebKit)
 syslog-remote-forward/   optional RFC 3164 UDP client in syslog_daemon
 wireless-autojoin-poll/  poll for scan results when WLAN_SCANNED is missing
