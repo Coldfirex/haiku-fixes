@@ -1,0 +1,13 @@
+state: fix written and tested on the laptop (XPS 15 9560, Alpine Ridge USB-C);
+not submitted. Branch xhci-controller-gone (034342d48) on RenkuOS main
+0f0692116, local only, not pushed.
+
+Tests 2026-12-06 (laptop, package haiku-i701-46/-47 = -45 + fixed xhci):
+  1 mounted idle unplug: clean removal, volume unmounted, log quiet
+  2 replug after: nothing, no errors (no PCI hotplug)
+  3 unplug during dd writes: USB removal clean; then BFS page writer spins
+    on refused writes and kill -9 of dd panics "last transaction (3) still
+    open!" in cache_start_transaction <- Journal::Lock <- bfs_free_cookie:
+    the known bug fixed by bfs-journal-ioerror (not this patch)
+  4 unmounted unplug: clean removal
+QEMU cannot model it (unmapped MMIO reads 0, not all ones).
