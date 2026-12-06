@@ -14,8 +14,21 @@ the limits added in #971.
 
 ## How this was tested
 
-Loopback iperf3, 10 s per test, main and this change alternating, two
-runs each, receiver Gbit/s with loss in brackets:
+The plain command, `iperf3 -s` and `iperf3 -c 127.0.0.1 -u -b 0` (no
+other options; iperf3 picks 65495-byte datagrams on loopback), x86_64
+VM, main and this change alternating, 6 runs each:
+
+| | Main | Patched |
+|---|---|---|
+| Received | 7.74-8.06 Gbit/s | 10.4-10.8 Gbit/s |
+| Loss | 53-57% | 40-42% |
+| Sent | ~18 Gbit/s | ~18 Gbit/s |
+
+The 64 KB buffer holds one such datagram, 128 KB holds two. The sender
+is unchanged; the gain is all on the receiving side.
+
+More sizes and machines, loopback iperf3, 10 s per test, main and this
+change alternating, two runs each, receiver Gbit/s with loss in brackets:
 
 | Test | x86_64 VM main | x86_64 VM patched | x86_gcc2 VM main | x86_gcc2 VM patched | Laptop main | Laptop patched |
 |---|---|---|---|---|---|---|
