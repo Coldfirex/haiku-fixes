@@ -1,0 +1,41 @@
+From c1d694db63f79b687a2232bfb7194db8bab519bf Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 7 Dec 2026 15:40:24 -0600
+Subject: [PATCH] libnvme: return nanoseconds from nvme_time_nsec() on Haiku
+
+nvme_time_nsec() returned system_time(), which is in microseconds, so
+nvme_time_msec() returned seconds. The controller state timeout, its
+only user, therefore waited 1000 times too long: the CSTS.RDY waits in
+nvme_ctrlr_init() last CAP.TO x 500 s instead of CAP.TO x 500 ms
+(CAP.TO is in 500 ms units, NVMe Base Specification 2.3, p. 80). If a
+controller does not become ready again after nvme_ctrlr_reset(), the
+reset spins on CSTS with ctrlr->lock and the reset lock held for hours
+(about 2.8 h for CAP.TO = 20), and all I/O waits behind it.
+
+Multiply by 1000. The same code is in Haiku.
+
+Reported by KevinAdams05 in the review of RenkuOS PR 1020.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_common.h | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_common.h b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_common.h
+index 2b3f549bf..f0e045923 100644
+--- a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_common.h
++++ b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_common.h
+@@ -166,7 +166,8 @@ extern ssize_t nvme_dev_get_blocklen(int fd);
+ static inline unsigned long long nvme_time_nsec(void)
+ {
+ #ifdef __HAIKU__
+-	return (unsigned long long)system_time();
++	// system_time() is in microseconds
++	return (unsigned long long)system_time() * 1000;
+ #else
+ 	struct timespec ts;
+ 
+-- 
+2.56.1.windows.1
+
