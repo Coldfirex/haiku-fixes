@@ -1,0 +1,326 @@
+state: in testing (branch bfs-fsync-durable, local only; not pushed)
+
+fsync() on BFS does not make data durable. bfs_fsync() -> Inode::Sync()
+only does file_cache_sync() for files (and, for directories, writes the
+blocks the block cache may write, which excludes blocks of unwritten
+journal transactions). The inode size, block allocation and directory
+entries stay in the journal's current transaction, which BFS batches up to
+half the log and writes when idle for 2 s or full. A crash in that window
+loses everything after the last log write, even if fsync() returned.
+POSIX requires fsync() to make the metadata needed to read the data back
+durable; ext4 (jbd2 commit) and XFS (log force) both do.
+Same code in haiku/master (Inode::Sync at line 2623 there).
+
+Proof, 2026-12-01, test VM (Proxmox/QEMU, RenkuOS hrev60072+1366):
+  durtest: 200 appends each followed by fsync, then 200 new files each
+  followed by fsync(file) + fsync(dir); every number printed to the test
+  driver on another machine as soon as fsync returned; then an instant
+  reset (crash_reset driver: triple fault, no sync).
+    packaged bfs, /boot:          0/200 lines, 0/200 files after reboot
+    stock (renamed) on a volume:  0/200, 0/200; checkfs clean
+    with the fix:                 200/200, 200/200; checkfs clean
+  fsload crash harness (4 workers: create/rename-over/append/attr/delete,
+  records streamed off the VM once durable), one crash, stock:
+    317 BAD: 139 missing, 86 wrong size/content (append/rewrite undone),
+    65 deleted files back, 27 attributes reverted; checkfs clean.
+
+Fix: Journal::FlushLog() (writes the current transaction to the log, which
+already ends with B_FLUSH_DRIVE_CACHE); bfs_fsync() calls it after
+Inode::Sync(). 3 files, +23 -1.
+
+Cost, USB 2.5" HDD (Seagate Backup Plus Slim) on the laptop:
+  append + fsync:            stock 0.4 ms (not durable) -> 77 ms median
+  create + fsync file + dir: stock 0.4 ms -> 154 ms median
+  The dir fsync also writes the directory blocks in place now, which the
+  log already covers; skipping Inode::Sync() for inodes without a file
+  cache should halve that. Not done yet.
+
+Testing still to do before submission (filesystem: test a lot):
+  - 100-cycle crash campaign with the fix (running)
+  - non-fsync workloads unchanged (running)
+  - concurrency + soak, small (512-block) log, full disk, -Werror + 32-bit
+
+2026-12-01, crash campaign (fsload, VM, instant resets):
+  fix alone (bfsfsync): 10 cycles OK, cycle 11 corrupted: checkfs 4797
+    blocks already set, 2586 could be freed, invalid name/size/
+    last_modified index b+trees, 188 bad inodes; 89 bad files.
+    Evidence: VM ~/t15585/evidence-fsync-iter11/ (image after replay).
+  stock (bfsstock), checkfs-only: 40 cycles, no structural corruption
+    (a few leaked blocks each time). So the fix triggers the corruption:
+    it writes the log far more often, which hits two existing journal
+    races that stock rarely does:
+    1. the superblock's log end was written before the log entry was
+       flushed (a crash can leave a log end covering garbage);
+    2. a new entry was added to fEntries only after LogEnd() included it,
+       with a drive cache flush in between; if the previous entry finished
+       writing back in that window, _TransactionWritten() saw no next
+       entry and set log start = log end, skipping the new entry (neither
+       replayed nor complete on disk after a crash).
+  Fixed in a second commit (flush before the superblock; publish entry +
+  log end, and write the superblock in _TransactionWritten(), under
+  fEntriesLock). bfsfsync2: durtest 200/200, 200/200; 100-cycle campaign
+  running.
+  Not proven yet that these races caused cycle 11 (the image was only
+  kept after replay); the campaign result is the test.
+
+2026-12-01, later:
+  bfsfsync2 (fix + 2 race fixes): corrupted at cycle 5.
+  bfsfsync3 (+ flush before moving the log start): corrupted at cycle 3.
+  Same workload with bfsfsync3 and no crash: clean (checkfs 0/0/0, 0 BAD).
+  Pre-replay image of fsync3 cycle 3 (VM ~/t15585/evidence-fsync3-iter3-
+  prereplay.img): superblock DIRTY, log 3374..3281 (4003/4096 used), 338
+  run arrays that chain exactly from log start to log end (tools:
+  build/logwalk.c, build/logblock.c). The "names don't match" inodes are
+  rename-over targets: directory entry "...-f408" points to an inode whose
+  name is still "...-f408.tmp", and that inode block is in no log entry.
+  bfs_rename() does it all in one transaction, so a transaction was
+  half-written in place and its log entry already behind the log start.
+  OPEN: real BFS ordering bug, or an artefact of the test rig? The crash
+  volume is an image file on /boot (stock BFS); its "drive flush" is
+  fsync() of that file. If that fsync can return before all pages are
+  on disk, the inner volume's flushes are not real barriers. Next step:
+  run the campaign on a real second virtual disk (needs a Proxmox storage
+  permission for the token), stock vs fix, same workload.
+
+2026-12-01, real second virtual disk (SATA, 4 GiB, Proxmox):
+  bfsfsync3: corrupted on cycle 1 (112 "blocks already set", 19 "names
+    don't match", invalid name/size b+trees). So not an image-file artefact.
+  stock (bfsstock), checkfs-only, 40 cycles, journal replayed in about half
+    of them: no structural corruption (only leaked blocks, up to 130).
+    Content checks fail as expected (stock fsync is not durable).
+  => the corruption is caused by the fsync patch series, not pre-existing.
+  Next: bisect on the real disk (bfsfsync = fsync change alone).
+  bfsfsync (fsync change alone) on the real disk: 3 cycles OK, then stopped
+    in favour of testing the cause found below.
+
+  Probable cause: two existing journal bugs, rare with stock's ~2000-block
+  entries but frequent with fsync's 5-20-block entries:
+  1. a log entry may fill the log exactly (checks use "> FreeLogBlocks()").
+     Then log end == log start, which means "empty": a crash replays
+     nothing, and FreeLogBlocks() reports the whole log free, so the next
+     entries overwrite entries still pending -> half-applied transactions.
+     (ReplayLog() even has a TODO about a pending transaction the size of
+     the log.)
+  2. an entry ending exactly at the end of the log stores log_end ==
+     fLogSize instead of 0. ReplayLog() wraps start to 0 and never meets
+     fLogSize, so it replays stale entries in place until a run array fails
+     the check (stale inode/bitmap blocks), then marks the volume read-only.
+  Fix (bfsfsync4): keep one log block free (">=" in _WriteTransactionToLog
+  and _TransactionDone, too-large limit fLogSize - 1), store log_end modulo
+  fLogSize, compare modulo in ReplayLog() for disks written before. Also
+  fixes ReplayLog() setting LogStart() through HOST_ENDIAN_TO_BFS_INT64.
+  40-cycle real-disk campaign running.
+
+2026-12-01, bfsfsync4 real disk, full verify: cycles 1-5 OK (0 BAD), cycle 6:
+  checkfs clean, 1 BAD: w1-r261129-f609 (durable C, 1452 bytes gen 0;
+  rename-over by .tmp pending) has 1452 bytes of other data. Its data block
+  1744687 already held that data before replay, and is in no log entry.
+  The data is w4-r448681-f628 gen 0 offset 0: worker 4's next file after its
+  last recorded one, created when the crash hit (size 0 after replay).
+  => separate, pre-existing BFS bug: a freed block is reused at once, before
+  the transaction that freed it is on disk. rename() freed f609's block in
+  memory, f628 got it, and its data was written in place (fsync writes data
+  before the log; the page writer can do the same any time). The crash lost
+  both metadata changes, so the old f609 owns the block again, with f628's
+  data. Same in stock (its content checks fail for other reasons anyway).
+  ext4 avoids it by not allocating blocks freed in an uncommitted
+  transaction (jbd2 b_committed_data). Fix idea for BFS: BlockAllocator keeps
+  runs freed since the last log write and skips them; Journal clears that
+  list once the transaction is in the log.
+  Structural (checkfs-only) 40-cycle campaign of bfsfsync4 running.
+
+  Fix for freed-block reuse (bfsfsync5, uncommitted, +188 -18):
+  BlockAllocator::Free() records the run (used_blocks drops at once, so
+  statfs/free checks are unchanged); Journal::_WriteTransactionToLog()
+  applies the pending runs to the bitmap in the transaction it is about to
+  write (not when a sub-transaction is detached; then they wait for the
+  next write). So a freed block becomes allocatable only once the change
+  that freed it is in the log, and the bitmap change is in the same entry
+  (no leak on crash). Journal::Lock() remembers the pending count at each
+  (sub-)transaction start; an abort discards the runs freed since (matches
+  what the block cache undoes). AllocateBlocks() applies the pending runs
+  and retries when the disk is otherwise full (old behaviour, last resort).
+  Compiles with the kernel flags + -Werror (x86_64, laptop). Not yet run.
+  Open: bitmap blocks are added at write time, so the transaction size
+  checks no longer see them (same total as before, only later).
+
+2026-12-01, results:
+  bfsfsync4, real disk, checkfs-only 40 cycles: all clean (checkfs 0/0/0,
+    and the content checks passed too: 65961 files, 0 BAD). Two cycles
+    needed a Proxmox reset because the VM did not come back after the crash.
+  bfsfsync5 (journal fix + deferred frees), real disk, full verify, 40 cycles:
+    all OK, checkfs 0/0/0 every time (not even leaked blocks, which stock
+    always has a few of), 65071 files checked, 0 BAD.
+  Test gap found: verify.sh replays the log with the stock bfs, so the new
+    ReplayLog() was never run. Scripts now take RFS=<variant> for replay.
+    (Also: mkfs -t <variant> picks the disk system by pretty name, so all
+    variants formatted with stock bfs; harmless, no variant changes mkfs.)
+  Small log: shrinklog.sh patches a fresh volume's log_blocks.length to 512
+    and checkfs frees the rest. bfsfsync5, 512-block log, replay with
+    bfsfsync5: 40-cycle campaign running.
+  -> bfsfsync5, 512-block log, replay with bfsfsync5: 40/40 OK, checkfs
+     0/0/0 every cycle, 59313 files checked, 0 BAD; the log was replayed in
+     36 of 40 cycles (33-478 replay lines each), no replay errors.
+
+2026-12-01, USB drive (laptop) found with an unreplayable log: last written
+  by bfsfsync (fsync change alone, no race fixes) at 08:49 when the xHCI
+  hang forced unplugging it. Superblock DIRTY, log 2799..2925; entries of
+  9 blocks chain to 2916, where the header is missing: 2916..2925 still hold
+  stale data from the previous pass through the log (an inode copy, mode
+  0644). So the superblock's log end reached the disk but the entry did not
+  = race 1 above (log end written before the entry was flushed), or the
+  drive lost its cache on unplug. Stock mount: "Log entry has broken
+  header", volume read-only; not repairable by checkfs. Evidence: laptop
+  ~/t15585/evidence-usb-prereplay-head.img (first 160 MiB: superblock,
+  bitmap, whole log). Volume reformatted (scratch) for the benchmarks.
+  bfsfsync5, real disk filled to 64 MiB free (refilled whenever >60% used,
+    so every cycle), replay with bfsfsync5: 40/40 OK, checkfs 0/0/0, 0 BAD;
+    98-99% used after every crash.
+
+2026-12-01, performance regression found on the laptop USB drive (benches
+  with fsstall/mkfiles, 10000 files, stock = bfsstock):
+  1. Deletes ~30x slower since the first fsync commit (bfsfsync: 714 s per
+     5000 vs 3.8 s). Cause: the VFS calls fsync() from free_vnode() for every
+     non-removed vnode it frees, and common_unlink() releases the directory
+     vnode with alwaysFree=true (vnode undertaker, upstream bc46fb3e), so
+     every unlink() fsyncs the directory = one log write + drive flush each.
+     (Also worth reporting upstream: freeing the parent directory vnode on
+     every unlink looks unintended.)
+     Fix: Inode counts open cookies (open/create/open_dir/attr open+create,
+     released in the free_cookie hooks); bfs_fsync() skips the log write when
+     the count is 0 (the VFS freeing an unused vnode; Sync() already wrote the
+     caches back). A real fsync() always has an open descriptor. FlushLog()
+     reports whether it wrote; if not and file data was written since, the
+     drive cache is flushed explicitly. (An earlier per-inode change-sequence
+     approach was dropped: every delete still dirtied the directory.)
+  2. Creates ~6x slower since bfsfsync5 (deferred frees): 39-42 s vs 4-7 s.
+     Cause: BFS preallocates blocks for new files and trims them on close;
+     deferring those frees spread new files across the disk. Fix (bfsfsync9):
+     the allocator remembers the blocks allocated since the last log write
+     (a bitmap per allocation group, dropped when the log is written); those
+     have no owner in the state the log describes and are freed at once.
+  bfsfsync9 vs stock, 3 runs: create 6.2-6.6 s vs 5.6-6.6 s, delete
+    9.0-11.5 s vs 9.1-12.1 s. fsync() is ~100 ms on USB (stock: 0.4 ms, as
+    it writes neither the log nor flushes the drive). checkfs clean.
+  bfsfsync9 crash campaigns (normal / 512-block log / full disk, replay with
+    bfsfsync9) running on the x86_64 VM.
+
+2026-12-01, 32-bit: VM 109 "RenkuOS-32" (x86_gcc2 hybrid),
+  4 GiB crash disk. Tree at 55c23a13 configured with --target-arch x86_gcc2
+  --target-arch x86. Build notes: needs python3.x_x86, wget inet4_only (no
+  IPv6 route), SetupEnvironment sourced in ssh sessions (empty LIBRARY_PATH
+  breaks jam actions), and a local UserBuildConfig with -Wno-error for
+  src/system/kernel only (VM has gcc 15, tree expects 13). bfsfsync9 builds
+  for 32-bit without new warnings (bfs keeps -Werror). Resets via Proxmox
+  API. Smoke test 3/3 OK; three 40-cycle campaigns running.
+
+2026-12-02, results:
+  32-bit (VM 109) bfsfsync9, replay with bfsfsync9: normal 40/40, 512-block
+    log 40/40, full disk (98% used) 40/40; checkfs 0/0/0 every cycle, 0 BAD.
+    durtest (reset via Proxmox right after the last fsync returned):
+    bfsfsync9 6x 200/200 appends + 200/200 files (3x stock replay, 3x own
+    replay); stock control: 0/200 and 0/200.
+  64-bit (VM 108) bfsfsync9, replay with bfsfsync9: normal 40/40, 512-block
+    log 40/40, full disk 40/40 (98-99% used); checkfs 0/0/0, 0 BAD; ~124000
+    files checked in total. The log was replayed in 100 of 120 cycles.
+    3 cycles needed a Proxmox reset (VM did not come back), as before.
+  Local commits on bfs-fsync-durable (not pushed): 59f35c59 log full/wrap,
+    fcbafad8 deferred frees, 1827e33c batch allocations, 869924b3 fsync
+    gating; each builds alone (x86_64, -Werror); HEAD == tested bfsfsync9.
+  Laptop USB bench5, 50000 files: 100 dirs: create 46.0 vs 44.2 s, delete
+    31.3 vs 27.7 s (stock); 1 dir: create equal (~38 s), delete 186-195 s vs
+    141-179 s (4 runs each, ~+19%), and twice the >100 ms stalls (~56 vs
+    ~29). Timing-only variants: without the drive flush in
+    _TransactionWritten() (f115e6db) the stall count is back to stock (29);
+    immediate frees or flushing outside fEntriesLock change nothing beyond
+    the noise. So the remaining cost is that flush, which is required for
+    correctness (one extra flush per written-back log entry). Possible later
+    optimization: move log_start lazily (write it with the next log_end
+    update, and only force it when the log space is needed).
+  durtest x86_64 bfsfsync9: 3x 200/200 + 200/200. Soak normal (60 min, 16
+    workers) 32/64-bit: checkfs 0/0/0, 0 BAD.
+
+2026-12-02, full-disk soak (60 min, 16 workers + bulk churn, 64 MiB free)
+  found a block leak in bfsfsync9 (= fcbafad8): checkfs "6384 blocks could
+  be freed" (32-bit) / 6797 (64-bit) after clean unmount, mount reported
+  "volume reports 2090922 used blocks, correct is 2097136". Stock control:
+  0 could be freed. Cause: AllocateBlocks()' device-full fallback applied
+  the pending frees in the current transaction and dropped them from the
+  list; when that transaction was aborted (common at ENOSPC) the bitmap
+  bits came back and nothing freed them again. Fix (bfsfsync10, commit
+  fb7aeddd): applied runs stay at the head of the list until the log
+  write / next sub-transaction start; an abort makes them pending again.
+  bfsfsync10 full-disk soak, both archs: 0/0/0 could be freed.
+  Not ours: every full-disk soak, stock included, ends with checkfs
+  "last_modified (inode = 4294), invalid b+tree" and many "Could not find
+  value in index last_modified/size" (+ "Oh no, value ... not found in
+  fragments") in syslog: stock BFS index B+trees break when allocations
+  fail at ENOSPC. Worth its own ticket. Evidence: crash/evidence/ on both
+  VMs (soak-bfsstock-full on 32-bit).
+  Crash campaigns for bfsfsync10 running (64-bit full+normal, 32-bit all 3).
+  (VM 109 sits on a slower host disk than VM 108: ~300-1000 records per crash cycle vs ~5000-9000, fewer soak bulk rounds; expected, not a regression.)
+  bfsfsync10 (HEAD fb7aeddd) results:
+    x86_64 crash campaigns, replay with bfsfsync10: full disk 40/40 (99%
+      used), normal 40/40; checkfs 0/0/0 every cycle, 0 BAD.
+    32-bit crash campaigns: full 40/40, normal 40/40, 512-block log 40/40;
+      checkfs 0/0/0, 0 BAD. durtest 3x 200/200 + 200/200 (own replay).
+    Full-disk soaks both archs: no leak (only the stock index error).
+    Laptop USB 10000 files: create 6.5-6.9 s (stock 5.0-5.6), delete
+      10.6-11.0 s (stock 10.5-11.7); fsync ~100 ms; checkfs clean.
+    x86_64 512-block log 40/40 (checkfs 0/0/0, 0 BAD); durtest 3x 200/200 + 200/200. All planned tests done for bfsfsync10.
+
+2026-12-02, NEW BUG found by the full-disk crash campaign (VM 108, patched
+  block cache kernel, bfsfsync10, iter 13; t15585/crash/kchunk64-fsync10-full.txt):
+  1 BAD file: last 2 KB block of an fsynced append has 162 bytes of foreign
+  data + zeros. The correct data WAS on disk before replay (pre-replay image,
+  block 1832850 = 27:63378); the replay wrote an old logged metadata image of
+  27:63378 ("replay block run 27:63378:1 in log at 1310") over it.
+  Cause: a block freed as metadata is reused for file data (not journaled)
+  while an older log entry still holding its metadata image is in the log
+  (log_start not yet past it). Replay writes the old image over the data.
+  ext3 solves this with revoke records; BFS has none. Stock BFS reuses freed
+  blocks immediately, so stock has this bug too (masked in our stock
+  campaigns by fsync not being durable at all). Our deferred frees make the
+  blocks reusable once the FREEING transaction is in the log, which is not
+  enough: the OLDER entries with the block's image must be retired too. And
+  the B_DEVICE_FULL fallback in AllocateBlocks() applies pending frees right
+  away, which is why only full-disk campaigns hit it.
+  Not caused by the kernel change (mechanism is pure BFS); the patched kernel
+  may change the odds via write-back timing. 32-bit full-disk on the same
+  kernel: 40/40.
+  Fix direction: freed runs become reusable only after log_start has moved
+  past the transaction that freed them (all older entries retired); at
+  ENOSPC, flush the log and write back (retire) before applying frees,
+  instead of applying them directly.
+  bfsfsync11 (uncommitted, diff in t15585/build/bfsfsync11.diff):
+    - "busy" runs: every freed run that may have been metadata is tracked
+      (per-group bitmap + list) from the moment it is free in the bitmap
+      until the log entry holding the free is retired, i.e. the log start
+      has moved past it AND that superblock write has been flushed (log
+      entries get sequence numbers; Journal::RetiredBelow()).
+    - file data allocations (Allocate() for non-directories) skip busy
+      blocks; metadata may use them (it is logged and replayed after the
+      old copy).
+    - runs allocated for file data since the last log write are still freed
+      at once (trimmed preallocation), without being busy.
+    - ENOSPC: the in-transaction fallback (apply pending frees) is kept for
+      metadata only. bfs_write() retries once after FlushLogAndBlocks() when
+      the allocator has delayed frees (ext4 does the same: force a commit
+      and retry).
+    Not covered: ftruncate() growing a file at ENOSPC gets no retry.
+  Testing: 20 min full-disk soaks, then 40-cycle full-disk + normal crash
+  campaigns on both VMs (patched block cache kernel): running.
+  bfsfsync11 results (patched block cache kernel on both VMs):
+    full-disk crash campaigns: x86_64 40/40, x86 40/40 + 78/78 (stopped by
+    the harness's "too few records" check after a 3 s cycle on the slow
+    disk; threshold now scales with the delay); normal 40/40 both.
+    checkfs 0/0/0 every cycle, 0 BAD. 20 min full-disk soaks: 0 BAD (the
+    index errors there are the separate index bug, fixed on
+    bfs-index-enospc, not in this branch).
+  Committed: 9c3a7f4c on bfs-fsync-durable (local, not pushed), with a
+  NULL-journal guard in _PruneBusyRuns() added after the runs (rebuilt
+  on both arches, no warnings). bfs-journal-ioerror and bfs-15585-stalls
+  are based on fb7aeddd and need a rebase onto it.
+  Still to measure: speed on the laptop USB stick (data allocations skip
+  busy blocks; ENOSPC retry does a full write-back).
+2026-12-05: VM 108 ~/t15585/evidence-realdisk-fsync3-iter1-prereplay.img, evidence-fsync3-iter3-prereplay.img and evidence-fsync-iter11/ deleted with the user's OK (disk full); conclusions above are kept.

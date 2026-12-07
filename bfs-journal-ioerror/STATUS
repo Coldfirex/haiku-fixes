@@ -1,0 +1,128 @@
+state: fix written and fault-injection tested on x86_64; crash campaigns and
+32-bit not run yet (branch bfs-journal-ioerror, commit 75c890c6, on top of
+bfs-fsync-durable; local only, not pushed)
+
+Problem (TODO.md "BFS: panic after a journal write error"): when the
+journal cannot write a transaction to the log, _WriteTransactionToLog()
+returns early and leaves the transaction open; Journal::Unlock() then
+returns without unlocking, and the next transaction panics ("last
+transaction still open", seen on the laptop when a stuck USB disk was
+unplugged). A failed writev of the log is only FATAL()ed, and the
+superblock is then updated to cover the broken entry, so a crash before
+write-back would replay garbage over metadata.
+
+Fix (one commit; the unsquashed steps are on bfs-journal-ioerror-unsquashed):
+- A transaction that cannot be logged is kept OPEN: the block cache never
+  writes back blocks of an open transaction, so none of its changes reach
+  the disk. It cannot be aborted: earlier batched changes were already
+  reported done and may have published inodes (aborting panics in
+  InodeAllocator's listener - tried, v1).
+- The volume switches to read-only (new VOLUME_JOURNAL_FAILED flag);
+  Journal::Lock() refuses new transactions; the superblock only covers log
+  entries that were written.
+- Transaction::Done() still succeeds for the change that hit the failure
+  (callers cannot undo a published inode - reporting it leaked the vnode
+  and blocked unmount, v2); fsync() (FlushLog) returns the I/O error;
+  sync/unmount (FlushLogAndBlocks) succeed, because fs_unmount() gives up
+  when syncing fails (v3).
+- File data still in the file cache is written back after the failure:
+  refused page writes stay modified forever and hung the VM (v4). Safe
+  because with deferred frees (bfs-fsync-durable) the data can only land
+  in blocks that are the file's on disk, or free there. => this commit
+  depends on the fsync series.
+- At unmount the open transaction is aborted before block_cache_delete()
+  (which panics on blocks still in a transaction, v5); the InodeAllocator
+  abort check gets the volume instead of a freed inode and tolerates it.
+- A single change too large for the log is still aborted (as before).
+
+Testing (x86_64 VM 108, test-only ioctl 56750 that fails the next N log
+writev()s / superblock writes; injection patch: t15585/ioerr/addinject.pl,
+not part of the commit; harness t15585/ioerr/ioerr.sh: 2000 files synced
+as baseline, writer creating 20000 more, inject, sync, unmount, remount
+with a normal module, checkfs):
+  bfsioerr6i, 1 log error:        read-only, unmount OK, 2000/2000 baseline,
+                                  7584 later files, checkfs 0/0/0
+  bfsioerr6i, 1 superblock error: same, 9477 later files, checkfs 0/0/0
+  bfsioerr6i, 3 log errors:       same, 11368 later files, checkfs 0/0/0
+  control (bfsfsync10 + injection): no panic in this path, but it ignores
+  the error ("could not write log area"), keeps writing, and the superblock
+  points at the broken entry - silent; only a crash before write-back
+  would show it. The panic path from the laptop (block_cache_get failure)
+  is not covered by this injection; the fix handles it the same way.
+  Results: t15585/ioerr/fixed-6.txt; earlier versions fixed-1..5.
+
+Still to do before calling it ready:
+- the regular crash campaigns (crashloop.sh / crashloop32.sh) and a soak,
+  to show no change without errors
+- 32-bit build + injection run
+- injection of a block_cache_get() failure (the laptop's path), and a
+  crash right after an injected error (control vs fix: replay must be
+  clean with the fix)
+- the "volume flags" grep in ioerr.sh matches anything with "Ro"; use fs
+  info flags instead
+
+2026-12-02: rebased onto 9c3a7f4c (busy runs fix): bfs-journal-ioerror is
+now fc248df8 (old head kept as bfs-journal-ioerror-pre-rebase). Conflicts
+in Journal.cpp only (constructor; the entry's sequence number is assigned
+where the entry is published, i.e. after the superblock write succeeded;
+_FlushLog flushBlocks only when status OK, then promote retired entries).
+32-bit (VM 109, x86_gcc2 hybrid) injection test, build bfsioerr7i (rebased
+branch + test-only injection), remount with bfsfsync11b:
+  1 log error:        read-only switch, unmount OK, pre 2000/2000, checkfs 0/0/0
+  1 superblock error: read-only switch, unmount OK, pre 2000/2000, checkfs 0/0/0
+  3 log errors:       read-only switch, unmount OK, pre 2000/2000, checkfs 0/0/0
+(t15585/ioerr/x86-ioerr7i.txt). Still to do: crash right after an error,
+block_cache_get failure injection.
+64-bit (VM 108, x86_64, unthrottled) with the rebased branch (bfsioerr7i):
+same three cases, all pass (read-only switch, unmount OK, pre 2000/2000,
+checkfs 0/0/0). Rebased #2 fix now verified on both architectures.
+Crash right after the error (32-bit, VM 109, t15585/ioerr/ioerrcrash*.sh):
+inject, wait for the read-only switch, hard reset via Proxmox with the
+volume still mounted, replay with bfsfsync11b. 3 cases x 2 reps = 6/6 PASS:
+pre 2000/2000, every file created before the error kept (7584 / 5692),
+checkfs 0/0/0, unmount OK. Still to do: same on 64-bit, block_cache_get
+failure injection.
+Crash right after the error, 64-bit (VM 108, t15585/ioerr/x64-ioerrcrash.txt):
+6/6 PASS (pre 2000/2000, checkfs 0/0/0, unmount OK). Now covered on both
+arches. Remaining: block_cache_get failure injection.
+block_cache_get() failure injection (the laptop's panic path), 32-bit,
+bfsioerr8i = fc248df8 + t15585/ioerr/addinject.pl + addinject2.pl (third
+ioctl counter, bfsinject 4th arg; t15585/ioerr/x86-getinject.txt):
+  1 failure: injection fired, read-only, 2000/2000, checkfs 0/0/0, PASS
+  3 failures: same, PASS
+  crash right after 1 failure, 2 reps: replay clean, 2000/2000, PASS
+Control on the code before this fix (9c3a7f4c + same injection, bfsctl8i)
+running (x86-getinject-control.txt).
+  CONTROL (bfsctl8i, code before the fix, same single injected
+  block_cache_get failure): the VM went down within seconds (ssh reset,
+  unresponsive, needed a hard reset; panic text did not reach syslog).
+  After the reset the volume replayed clean (2000/2000, checkfs 0/0/0),
+  i.e. the damage is the machine going down, as on the laptop.
+  => direct before/after evidence for the fix on its original path.
+  #2 test plan now complete on 32-bit; 64-bit get-injection still to run.
+64-bit block_cache_get injection (VM 108, x64-getinject.txt): 1 and 3
+failures, crash after 1 failure x2: all PASS. Error-injection test plan
+complete on both arches. Still running: crash campaigns + soak WITHOUT
+injection for the rebased branch (bfsioerr9), 32-bit on VM 109, 64-bit
+on VM 108.
+
+2026-12-03 NO-INJECTION REGRESSION CHECK, bfsioerr9 = fc248df8 (x86_gcc2 hybrid, VM 109):
+  normal crash campaign 40/40 OK, full-disk crash campaign 40/40 OK.
+  60-min full-disk soak (16 workers, free<4MiB in 316 of 359 samples):
+  verify 0 BAD (1604 files checked); checkfs 0/0/0, only error is the known
+  #3 "last_modified (inode = 4294), invalid b+tree" (this branch has no #3
+  fix; seen in every soak without it). => no regression from the #2 fix.
+  x86_64 (VM 108): normal 40/40 OK; full + soak running.
+  x86_64 (VM 108), bfsioerr9: normal 40/40 OK, full-disk 40/40 OK
+  (normal campaign restarted once after a pause; the first 13 cycles were
+  also OK, kept in ioerr9-64-normal-part1.txt). 60-min full-disk soak:
+  verify 0 BAD (784 checked), checkfs 0/0/0, only the known #3
+  last_modified error (variant and stock). Bulk rounds 98224 vs 510 on
+  32-bit: not yet explained (probably the bulk writer failing fast on a
+  full disk; unverified).
+  => #2 no-injection regression check complete on both architectures.
+
+2026-12-03: re-confirmed on STOCK kernels (earlier campaigns ran on the
+leftover chunks test kernels f3c28e15 / 976459a6):
+  VM 108 x86_64 stock 561452ad: bfsioerr9 normal 20/20, full 20/20 (crash/vm108-stock2.txt)
+  VM 109 x86    stock 746cf97c: bfsioerr9 normal 20/20, full 20/20 (crash/vm109-stock2.txt)

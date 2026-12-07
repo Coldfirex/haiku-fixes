@@ -1,0 +1,107 @@
+--- a/src/tools/fs_shell/partition_support.h
++++ b/src/tools/fs_shell/partition_support.h
+@@ -22,6 +22,10 @@
+ int		restricted_file_restrict_io(int fd, fssh_off_t& pos, fssh_off_t size);
+ void	restricted_file_restrict_stat(struct fssh_stat* st);
+ 
++// for testing file systems: make device writes fail
++void	set_failing_writes(int32_t count);
++bool	inject_write_failure();
++
+ 
+ }	// namespace FSShell
+ 
+--- a/src/tools/fs_shell/partition_support.cpp
++++ b/src/tools/fs_shell/partition_support.cpp
+@@ -172,6 +172,36 @@
+ }
+ 
+ 
++// #pragma mark - write failure injection (for testing)
++
++
++static int32_t sFailingWrites = 0;
++
++
++/*!	The next \a count device writes fail with an I/O error; -1 makes all of
++	them fail, 0 ends it. Lets tests check how a file system copes with a
++	device that stops accepting writes.
++*/
++void
++set_failing_writes(int32_t count)
++{
++	sFailingWrites = count;
++}
++
++
++/*!	Returns whether the current write must fail; sets errno if so. */
++bool
++inject_write_failure()
++{
++	if (sFailingWrites == 0)
++		return false;
++	if (sFailingWrites > 0)
++		sFailingWrites--;
++	errno = EIO;
++	return true;
++}
++
++
+ }	// namespace FSShell
+ 
+ 
+--- a/src/tools/fs_shell/unistd.cpp
++++ b/src/tools/fs_shell/unistd.cpp
+@@ -420,6 +420,8 @@
+ fssh_ssize_t
+ fssh_write_pos(int fd, fssh_off_t pos, const void *buffer, fssh_size_t count)
+ {
++	if (FSShell::inject_write_failure())
++		return -1;
+ 	if (FSShell::restricted_file_restrict_io(fd, pos, count) < 0)
+ 		return -1;
+ #if defined(__HAIKU__)
+--- a/src/tools/fs_shell/uio.cpp
++++ b/src/tools/fs_shell/uio.cpp
+@@ -110,6 +110,9 @@
+ fssh_ssize_t
+ fssh_writev_pos(int fd, fssh_off_t pos, const struct fssh_iovec *vec, int count)
+ {
++	if (FSShell::inject_write_failure())
++		return -1;
++
+ 	struct iovec systemVecs[kMaxIOVecs];
+ 	if (!prepare_iovecs(vec, count, systemVecs))
+ 		return -1;
+--- a/src/tools/fs_shell/fssh.cpp
++++ b/src/tools/fs_shell/fssh.cpp
+@@ -1304,6 +1304,21 @@
+ 
+ 
+ static fssh_status_t
++command_fail_writes(int argc, const char* const* argv)
++{
++	if (argc != 2) {
++		fprintf(stderr, "Usage: %s <count>\n"
++			"The next <count> device writes fail with an I/O error; -1 makes all\n"
++			"of them fail, 0 ends it. For testing file systems.\n", argv[0]);
++		return FSSH_B_BAD_VALUE;
++	}
++
++	set_failing_writes(strtol(argv[1], NULL, 0));
++	return FSSH_B_OK;
++}
++
++
++static fssh_status_t
+ command_sync(int argc, const char* const* argv)
+ {
+ 	fssh_status_t error = _kern_sync();
+@@ -1608,6 +1623,7 @@
+ 		command_chmod,		"chmod",		"change file permissions",
+ 		command_cp,			"cp",			"copy files and directories",
+ 		command_cat,		"cat",			"concatenate file(s) to stdout",
++		command_fail_writes,	"fail_writes",	"make device writes fail (for testing)",
+ 		command_help,		"help",			"list supported commands",
+ 		command_info,		"info",			"prints volume informations",
+ 		command_ioctl,		"ioctl",		"ioctl() on root, for FS debugging only",

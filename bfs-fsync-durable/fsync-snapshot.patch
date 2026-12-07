@@ -1,0 +1,128 @@
+--- a/src/tools/fs_shell/fssh.cpp
++++ b/src/tools/fs_shell/fssh.cpp
+@@ -53,6 +53,10 @@
+ 
+ static mode_t sUmask = 0022;
+ 
++// TEST ONLY (fsync durability test): the device image of the session
++static const char* sDevice = NULL;
++fssh_status_t _kern_fsync(int fd);
++
+ 
+ static fssh_status_t
+ init_kernel()
+@@ -1303,6 +1307,97 @@
+ }
+ 
+ 
++// TEST ONLY: fsync_cp <host file> <file>: copy a host file into the volume,
++// fsync() it, and close it.
++static fssh_status_t
++command_fsync_cp(int argc, const char* const* argv)
++{
++	if (argc != 3) {
++		fprintf(stderr, "Usage: %s <host file> <file>\n", argv[0]);
++		return FSSH_B_BAD_VALUE;
++	}
++
++	FILE* source = fopen(argv[1], "rb");
++	if (source == NULL) {
++		fprintf(stderr, "Error: cannot open host file \"%s\"\n", argv[1]);
++		return FSSH_B_ENTRY_NOT_FOUND;
++	}
++
++	int fd = _kern_open(-1, argv[2],
++		FSSH_O_CREAT | FSSH_O_WRONLY | FSSH_O_TRUNC, 0644);
++	if (fd < 0) {
++		fclose(source);
++		fprintf(stderr, "Error: cannot create \"%s\": %s\n", argv[2],
++			fssh_strerror(fd));
++		return fd;
++	}
++
++	char buffer[65536];
++	fssh_off_t pos = 0;
++	fssh_status_t status = FSSH_B_OK;
++	size_t bytes;
++	while ((bytes = fread(buffer, 1, sizeof(buffer), source)) > 0) {
++		fssh_ssize_t written = _kern_write(fd, pos, buffer, bytes);
++		if (written < 0 || (size_t)written != bytes) {
++			status = written < 0 ? (fssh_status_t)written : FSSH_B_IO_ERROR;
++			break;
++		}
++		pos += bytes;
++	}
++	fclose(source);
++
++	if (status == FSSH_B_OK)
++		status = _kern_fsync(fd);
++	_kern_close(fd);
++
++	if (status != FSSH_B_OK) {
++		fprintf(stderr, "Error: fsync_cp \"%s\": %s\n", argv[2],
++			fssh_strerror(status));
++	} else
++		printf("fsynced %s (%lld bytes)\n", argv[2], (long long)pos);
++	return status;
++}
++
++
++// TEST ONLY: snapshot <host file>: copy the device image as it is on disk
++// right now, without syncing anything: what a crash at this moment leaves.
++static fssh_status_t
++command_snapshot(int argc, const char* const* argv)
++{
++	if (argc != 2 || sDevice == NULL) {
++		fprintf(stderr, "Usage: %s <host file>\n", argv[0]);
++		return FSSH_B_BAD_VALUE;
++	}
++
++	FILE* source = fopen(sDevice, "rb");
++	FILE* target = fopen(argv[1], "wb");
++	if (source == NULL || target == NULL) {
++		if (source != NULL)
++			fclose(source);
++		if (target != NULL)
++			fclose(target);
++		fprintf(stderr, "Error: snapshot: cannot open the image files\n");
++		return FSSH_B_IO_ERROR;
++	}
++
++	char buffer[65536];
++	size_t bytes;
++	fssh_status_t status = FSSH_B_OK;
++	while ((bytes = fread(buffer, 1, sizeof(buffer), source)) > 0) {
++		if (fwrite(buffer, 1, bytes, target) != bytes) {
++			status = FSSH_B_IO_ERROR;
++			break;
++		}
++	}
++	fclose(source);
++	if (fclose(target) != 0)
++		status = FSSH_B_IO_ERROR;
++	if (status == FSSH_B_OK)
++		printf("snapshot written to %s\n", argv[1]);
++	return status;
++}
++
++
+ static fssh_status_t
+ command_sync(int argc, const char* const* argv)
+ {
+@@ -1622,6 +1717,8 @@
+ 		command_sync,		"sync",			"syncs the file system",
+ 		command_touch,		"touch",		"create empty file",
+ 		command_listattr,	"listattr",		"lists the name of all attributes",
++		command_fsync_cp,	"fsync_cp",		"copy a host file in and fsync it (testing)",
++		command_snapshot,	"snapshot",		"copy the device image as on disk now (testing)",
+ 		NULL
+ 	);
+ }
+@@ -1862,6 +1959,7 @@
+ standard_session(const char* device, const char* fsName, bool interactive)
+ {
+ 	// mount FS
++	sDevice = device;
+ 	fssh_dev_t fsDev = _kern_mount(kMountPoint, device, fsName, 0, NULL, 0);
+ 	if (fsDev < 0) {
+ 		fprintf(stderr, "Error: Mounting FS failed: %s\n",

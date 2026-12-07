@@ -1,0 +1,110 @@
+From da067ab4dc1b7b5a3659565296d17112aed5114f Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 1 Dec 2026 09:02:17 -0600
+Subject: [PATCH] bfs: fix journal races that can make replay skip or misread a
+ log entry
+
+* The superblock's log end was written before the log entry itself was
+  flushed, so a crash could leave a log end covering data that never
+  reached the disk. Flush the drive cache before updating it.
+* A new entry was only added to the entry list after the log end (in
+  memory and on disk) included it, with a drive cache flush in between.
+  If the previous entry finished writing back in that window,
+  _TransactionWritten() saw no next entry and moved the log start to the
+  log end, past the new entry, which then was neither replayed nor
+  complete on disk after a crash. Publish the entry and the log end
+  together under fEntriesLock, and write the superblock under that lock
+  in _TransactionWritten() too, so the two writers cannot interleave.
+
+Test: a debug build reports when _TransactionWritten() moves the log start
+to the log end while that log end already includes an entry that is not
+in the list yet (and not written back), i.e. the entry a crash would
+lose; a 300 ms pause before the entry is published widens the window.
+Under 4 file system load workers, 13 runs of 120 s each: before, 7 hits
+(x86_64); after, 0. Crash campaigns (x86, x86_64): no change from stock.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/file_systems/bfs/Journal.cpp       | 36 ++++++++++++-------
+ 1 file changed, 24 insertions(+), 12 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+index acbde9d25..3965b87bc 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+@@ -673,11 +673,10 @@ Journal::_TransactionWritten(int32 transactionID, int32 event, void* _logEntry)
+ 
+ 	journal->fUsed -= logEntry->Length();
+ 	journal->fEntries.Remove(logEntry);
+-	mutex_unlock(&journal->fEntriesLock);
+-
+-	delete logEntry;
+ 
+ 	// update the superblock, and change the disk's state, if necessary
++	// (still under fEntriesLock, so that this cannot interleave with
++	// _WriteTransactionToLog() publishing a new entry)
+ 
+ 	if (update) {
+ 		if (superBlock.log_start == superBlock.log_end)
+@@ -691,6 +690,9 @@ Journal::_TransactionWritten(int32 transactionID, int32 event, void* _logEntry)
+ 
+ 		journal->fVolume->LogStart() = superBlock.LogStart();
+ 	}
++	mutex_unlock(&journal->fEntriesLock);
++
++	delete logEntry;
+ }
+ 
+ 
+@@ -878,7 +880,22 @@ Journal::_WriteTransactionToLog()
+ 	logEntry->SetTransactionID(fTransactionID);
+ #endif
+ 
+-	// Update the log end pointer in the superblock
++	// The log entry must be on disk before the superblock points to it,
++	// or a crash could leave a log end that covers garbage, which would then
++	// be "replayed". If that call fails, we can't do anything about it anyway.
++	ioctl(fVolume->Device(), B_FLUSH_DRIVE_CACHE);
++
++	// Update the log end pointer in the superblock. Add the entry to the
++	// list at the same time, under the lock _TransactionWritten() holds: it
++	// moves the log start to the next listed entry, or to the log end if
++	// there is none, so the entry must never be missing from the list once
++	// the log end includes it, or the log start could skip over it.
++	// Holding the lock also keeps the superblock writes from both places
++	// from overlapping.
++
++	mutex_lock(&fEntriesLock);
++	fEntries.Add(logEntry);
++	fUsed += logEntry->Length();
+ 
+ 	fVolume->SuperBlock().flags = SUPER_BLOCK_DISK_DIRTY;
+ 	fVolume->SuperBlock().log_end = HOST_ENDIAN_TO_BFS_INT64(logPosition);
+@@ -887,20 +904,15 @@ Journal::_WriteTransactionToLog()
+ 
+ 	fVolume->LogEnd() = logPosition;
+ 	T(LogEntry(logEntry, fVolume->LogEnd(), true));
++	mutex_unlock(&fEntriesLock);
+ 
+-	// We need to flush the drives own cache here to ensure
+-	// disk consistency.
+-	// If that call fails, we can't do anything about it anyway
++	// The superblock must be on disk before any block of this transaction
++	// is written back in place (that can start once it has ended).
+ 	ioctl(fVolume->Device(), B_FLUSH_DRIVE_CACHE);
+ 
+ 	// at this point, we can finally end the transaction - we're in
+ 	// a guaranteed valid state
+ 
+-	mutex_lock(&fEntriesLock);
+-	fEntries.Add(logEntry);
+-	fUsed += logEntry->Length();
+-	mutex_unlock(&fEntriesLock);
+-
+ 	if (detached) {
+ 		fTransactionID = cache_detach_sub_transaction(fVolume->BlockCache(),
+ 			fTransactionID, _TransactionWritten, logEntry);
+-- 
+2.56.1.windows.1
+
