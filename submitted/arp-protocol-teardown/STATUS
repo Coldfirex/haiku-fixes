@@ -9,3 +9,8 @@ an address is resolving. Unpatched: 2 entries left pointing at the freed
 protocol, VM hard-locked within a second (2 of 2). Patched: entries
 removed first, interface removed, forced init failure then retry works.
 Commit message now states both consequences. PR draft: PR.md.
+2026-12-07: KevinAdams05 review: arp_timer()'s request branch read entry->protocol twice without sCacheLock while
+arp_remove_protocol_entries() may set it to NULL (ifconfig --delete during resolution). Follow-up commit 7dcc6d8ef
+"arp: read the entry's protocol once in the request timer" (atomic_pointer_get() into a local; comment in
+arp_uninit_protocol() reworded as suggested) pushed to the PR branch (normal push, 2 commits; patch in v2/).
+arp.o compiles clean (laptop, GCC 15.3). Reply comment to be posted by the user.
