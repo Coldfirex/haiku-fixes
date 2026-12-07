@@ -1,0 +1,188 @@
+From f4f5c94a02595ad9c676260b370052b8caf12c89 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 7 Dec 2026 16:34:01 -0600
+Subject: [PATCH] libroot: don't let brk() and sbrk() resize other areas
+
+brk() and sbrk() treated every area that directly follows the app's
+data segment as part of it: the program break was the end of the last
+such area, and moving the break resized or deleted it. An area that is
+only adjacent by chance, such as the runtime loader's debug area, the
+malloc heap or an mmap() mapping, was therefore resized, handed out as
+heap, and resized or deleted again when the break went back down. On
+32-bit x86, where the space after the data segment is often taken,
+stress-ng's brk stressor fails: after "sbrk(-page)" the last word below
+the break no longer holds the value written there ("brk shrink page at
+... contains incorrect check value 0x0"). A test that grows and shrinks
+the break, as the stressor does, loses data in 1 of 3 runs on x86_gcc2,
+once the break reaches the runtime loader's _rld_debug_ area.
+
+Count only the areas that start within the app image's data, as
+get_image_info() reports it, which still covers a bss that the runtime
+loader put in an area of its own. Growing into an area that is not
+part of the data segment now fails with ENOMEM. This drops the use the
+file comment allowed, of extending the data segment with create_area().
+
+Linux never moves the break into another mapping (brk() fails if the
+new break would overlap one). brk() and sbrk() are no longer in POSIX;
+SUSv2 specifies ENOMEM when "the requested change would allocate more
+space than allowed".
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/libroot/posix/unistd/brk.c | 57 +++++++++++++++++++--------
+ 1 file changed, 40 insertions(+), 17 deletions(-)
+
+diff --git a/src/system/libroot/posix/unistd/brk.c b/src/system/libroot/posix/unistd/brk.c
+index abc6e0cc8..33dd7af3b 100644
+--- a/src/system/libroot/posix/unistd/brk.c
++++ b/src/system/libroot/posix/unistd/brk.c
+@@ -17,12 +17,11 @@
+  *
+  * An ELF executable may contain multiple writable segments that make up a
+  * program's data segment, each of which may be placed by Haiku's \c
+- * runtime_loader in either one or two areas in memory. Additionally, nothing
+- * stops a program from adding onto its data segment directly using \c
+- * create_area.  For these reasons this implementation avoids making
+- * assumptions about the process' data segment except that it is contiguous.
+- * \c brk and \c sbrk will function correctly regardless of the number of
+- * (adjacent) areas used to hold the process' data.
++ * runtime_loader in either one or two areas in memory. \c brk and \c sbrk
++ * therefore treat the data segment as the contiguous set of areas that start
++ * within the app image's data, as \c get_image_info reports it. Any other area
++ * that happens to follow it, such as one the runtime loader, \c malloc or
++ * \c mmap placed there, ends the data segment and is never resized or deleted.
+  *
+  * Note this implementation never creates new areas; its operation is limited
+  * to expanding, contracting or deleting areas as necessary.
+@@ -46,10 +45,12 @@
+  *
+  * \param base_area_info A pointer to an \c area_info structure to receive
+  *                       information about the area.
++ * \param data_end Receives the end of the app image's data as loaded. Only
++ *                 areas that start below it belong to the data segment.
+  * \return \c B_OK on success; \c B_BAD_VALUE otherwise.
+  */
+ static status_t
+-get_data_segment_base_area_info(area_info *base_area_info)
++get_data_segment_base_area_info(area_info *base_area_info, addr_t *data_end)
+ {
+ 	status_t result = B_ERROR;
+ 	bool app_image_found = false;
+@@ -64,6 +65,7 @@ get_data_segment_base_area_info(area_info *base_area_info)
+ 		if (i_info.type == B_APP_IMAGE) {
+ 			app_image_found = true;
+ 
++			*data_end = (addr_t)i_info.data + i_info.data_size;
+ 			result = get_area_info(area_for(i_info.data), base_area_info);
+ 		}
+ 	}
+@@ -72,6 +74,22 @@ get_data_segment_base_area_info(area_info *base_area_info)
+ }
+ 
+ 
++/*!
++ * Returns the area that directly follows \a a_info in the data segment, or
++ * \c B_ERROR if \a a_info is the segment's last area. An area that starts at or
++ * above \a data_end is not part of the data segment, even if it is adjacent.
++ */
++static area_id
++next_data_segment_area(const area_info *a_info, addr_t data_end)
++{
++	addr_t next_address = (addr_t)a_info->address + a_info->size;
++	if (next_address >= data_end)
++		return B_ERROR;
++
++	return area_for((void *)next_address);
++}
++
++
+ /*!
+  * Checks whether a proposed new program break would be valid given the
+  * resource limits imposed on the calling process.
+@@ -131,10 +149,12 @@ resize_area_to_address(area_info *a_info, void *address)
+  * \param base_area_info An \c area_info structure corresponding to the base
+  *                       (lowest in memory) area of the contiguous set of areas
+  *                       that hold the calling process' data segment.
++ * \param data_end The end of the app image's data, from
++ *                 \c get_data_segment_base_area_info.
+  * \return 0 on success; -1 otherwise.
+  */
+ static int
+-brk_internal(void *addr, area_info *base_area_info)
++brk_internal(void *addr, area_info *base_area_info, addr_t data_end)
+ {
+ 	int result = 0;
+ 
+@@ -142,13 +162,14 @@ brk_internal(void *addr, area_info *base_area_info)
+ 	area_id next_area;
+ 	area_info next_area_info;
+ 
+-	/* First, recursively process the next (higher) adjacent area, if any */
++	/* First, recursively process the next (higher) area of the data segment,
++	 * if any */
+ 	next_area_address = (uint8_t *)base_area_info->address
+ 		+ base_area_info->size;
+-	next_area = area_for(next_area_address);
++	next_area = next_data_segment_area(base_area_info, data_end);
+ 	if (next_area != B_ERROR) {
+ 		result = get_area_info(next_area, &next_area_info) == B_OK ?
+-			brk_internal(addr, &next_area_info) : -1;
++			brk_internal(addr, &next_area_info, data_end) : -1;
+ 	} else {
+ 		/* This is the highest ("last") area in the data segment, so any
+ 		 * increase in size needs to occur on this area */
+@@ -190,11 +211,12 @@ brk(void *addr)
+ 	int result = -1;
+ 
+ 	area_info base_area_info;
++	addr_t data_end;
+ 
+-	if (get_data_segment_base_area_info(&base_area_info) == B_OK
++	if (get_data_segment_base_area_info(&base_area_info, &data_end) == B_OK
+ 		&& addr > base_area_info.address
+ 		&& program_break_within_resource_limits(addr, base_area_info.address))
+-		result = brk_internal(addr, &base_area_info);
++		result = brk_internal(addr, &base_area_info, data_end);
+ 
+ 	if (result == -1)
+ 		__set_errno(ENOMEM);
+@@ -220,6 +242,7 @@ sbrk(intptr_t increment)
+ 	void *result = NULL;
+ 
+ 	area_info base_area_info;
++	addr_t data_end;
+ 
+ 	area_id next_area;
+ 	area_info next_area_info;
+@@ -227,15 +250,14 @@ sbrk(intptr_t increment)
+ 	uint8_t *program_break;
+ 	uint8_t *new_program_break;
+ 
+-	if (get_data_segment_base_area_info(&base_area_info) == B_OK) {
++	if (get_data_segment_base_area_info(&base_area_info, &data_end) == B_OK) {
+ 		/* Find the current program break, which will be the memory address
+ 		 * just past the end of the highest ("last") of the areas that hold the
+ 		 * data segment */
+ 		next_area = base_area_info.area;
+ 		do {
+ 			if (get_area_info(next_area, &next_area_info) == B_OK) {
+-				next_area = area_for((uint8_t *)(next_area_info.address)
+-					+ next_area_info.size);
++				next_area = next_data_segment_area(&next_area_info, data_end);
+ 			} else {
+ 				result = (void *)-1;
+ 			}
+@@ -252,7 +274,8 @@ sbrk(intptr_t increment)
+ 			if (increment == 0
+ 				|| (program_break_within_resource_limits(new_program_break,
+ 						base_area_info.address)
+-					&& brk_internal(new_program_break, &base_area_info) == 0))
++					&& brk_internal(new_program_break, &base_area_info,
++						data_end) == 0))
+ 				result = program_break;
+ 			else
+ 				result = (void *)-1;
+-- 
+2.56.1.windows.1
+

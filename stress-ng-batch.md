@@ -20,6 +20,7 @@ opened until the user approves the whole set.
 | kernel-fork-tls-user-memcpy | resources (OOM) panic | stock 3/4 panic, fixed 0/28 |
 | kernel-vfs-publish-vnode-cleanup | resources (OOM) pipe() panic | 0/28 with the fix |
 | kernel-mlock-no-file-wiring | mmaptorture WiredCount ASSERT | stock: mlockrace 3/3 panic; fixed: queued |
+| libroot-brk-foreign-area | brk (32-bit) | brkcheck: stock 1/3 data loss, fixed 0/3 (ENOMEM); stress-ng run pending |
 | vfs-chroot-not-directory | chroot (F) | compiles; final gate |
 
 ## Testing still to do
@@ -35,7 +36,7 @@ opened until the user approves the whole set.
 - (fixed: kernel-mlock-no-file-wiring) WiredCount ASSERT: mlock() wires file pages before failing EINVAL; test queued
 - msyncmany hang (VM 109 stock 2027), mmapmany hang (VM 108)
 - sigfpe (32-bit); sigsegv = stress-ng expectation (see below); sigxfsz = RLIMIT_FSIZE not implemented (feature gap, see below)
-- brk shrink check value (32-bit), bigheap SIGSEGV (VM 108)
+- bigheap SIGSEGV (VM 108); brk = fixed (libroot-brk-foreign-area)
 - category F (VM 109, stock 2027): close = stress-ng bug, NOT RenkuOS: stress_close_func() has int fds[MAX_CLOSE_FDS=65536] (256 KiB) on a pthread stack; RenkuOS default USER_STACK_SIZE is 256 KiB (Linux 8 MiB, FreeBSD 2 MiB) -> stack overflow, SEGV_MAPERR in the stack area (strace -t -T on laptop). Fix belongs in stress-ng (heap array or pthread_attr_setstacksize); propose upstream with the stress-ng upgrade. rlimit (setrlimit RLIMIT_AS EINVAL: limit not supported); syscall. chroot: fixed (vfs-chroot-not-directory)
 - transient ld ENOSPC on VM 108 /boot with 62 GB free (3 sightings; BFS?)
 - lockbus once on VM 109 (3/3 reruns pass; watch)
