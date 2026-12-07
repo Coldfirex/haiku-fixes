@@ -1,0 +1,39 @@
+# stress-ng batch
+
+User decision 2026-12-07: run every remaining stress-ng test first, then send all PRs from stress-ng (and bugs found while
+running it) together. Each fix has a folder here (format-patch on RenkuOS main, STATUS, README). Nothing is pushed or
+opened until the user approves the whole set.
+
+## Fixes (all rebased on main 3e5fc810b, 2026-12-07)
+
+| Folder | Found by | Tested |
+|---|---|---|
+| tcp-send-autosize | netperf / bulk TCP (Haiku #15886) | laptop + VMs |
+| unix-stream-full-send | sockpair | sockpair passes; stock 2027 still fails (lap-2027, vm109-2027) |
+| udp-sendto-any | udp | udp passes; stock 2027 still fails |
+| libroot-abort-reraise | sigabrt | abort_signal_test; sigabrt passes |
+| pty-open-not-session-leader (2 commits) | pty | pty_open_test; pty passes |
+| tty-tcdrain-break (2 commits) | pty | tty_termios_test |
+| kernel-bitmap-highest-set | madvise/mlock panic | VM 108 runs, BitmapTest |
+| kernel-vm-unmap-writeback | msyncmany/mmapmany hang | msm 32768: 107 s -> 0.13 s; durability 3/3 |
+| kernel-file-cache-gap-race | mmaptorture InsertPage panic | gaprace: stock 3/3 panic, fixed 4/4 clean |
+| kernel-fork-tls-user-memcpy | resources (OOM) panic | stock 3/4 panic, fixed 0/28 |
+| kernel-vfs-publish-vnode-cleanup | resources (OOM) pipe() panic | 0/28 with the fix |
+
+## Testing still to do
+- [ ] VM 108: categories A-G on stock 2027 (rerun on the new base)
+- [ ] VM 108 + VM 109: category F on stock 2027 (in a snapshot) -- VM 109 running
+- [ ] laptop: C, D (first run on real hardware) -- running
+- [ ] WiredCount ASSERT (VMCache.cpp _FreePageRange): stock 2027 + 85c27c4f6, mmaptorture x12 -- running
+- [ ] Final gate: one build with ALL fixes on the current base, every category on VM 108, VM 109 and the laptop (A-C, G),
+      plus the crash stressors that stock skips (madvise mlock mlockmany mmaptorture filerace)
+
+## Open failures (no fix yet)
+- reserve_pages ASSERT waiter.requested == waiter.reserved (mmapmany; pre-existing on stock 2027)
+- WiredCount ASSERT on truncate (mmaptorture; classification running)
+- msyncmany hang (VM 109 stock 2027), mmapmany hang (VM 108)
+- sigxfsz (both), sigsegv wrong fault address (laptop), sigfpe (32-bit)
+- brk shrink check value (32-bit), bigheap SIGSEGV (VM 108)
+- category F: 4 of 11 fail on both VMs (old base; rerun pending)
+- transient ld ENOSPC on VM 108 /boot with 62 GB free (3 sightings; BFS?)
+- lockbus once on VM 109 (3/3 reruns pass; watch)

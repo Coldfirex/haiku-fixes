@@ -1,0 +1,175 @@
+From 5765953b8c8d5620b5551dd4db12d8b5e7377fc3 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 6 Dec 2026 16:12:02 -0600
+Subject: [PATCH] tcp: grow the send buffer with the connection
+
+Everything in flight stays in the send queue until it is acknowledged, so
+the queue's size bounds the data in flight. It was fixed at the socket
+default of 64 KiB unless the application set SO_SNDBUF, which caps a bulk
+sender at 64 KiB per round trip: 13 Mbit/s at 40 ms, 7.5 Mbit/s at 70 ms,
+however fast the path. hrev57910 made the receive side grow with the
+connection; this is the send side (Haiku ticket 15886).
+
+On an acknowledgment, double the send buffer when it is what limited the
+connection: the data in flight filled most of it, while both the
+congestion window and the peer's window would have allowed more. At most
+once per round trip, up to 4 MiB, and not under memory pressure. A larger
+limit costs nothing by itself; the queue only holds what the application
+has written. SO_SNDBUF turns it off, and a connection accepted from a
+listening socket keeps that choice.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../network/protocols/tcp/TCPEndpoint.cpp     | 66 ++++++++++++++++++-
+ .../network/protocols/tcp/TCPEndpoint.h       |  2 +
+ 2 files changed, 66 insertions(+), 2 deletions(-)
+
+diff --git a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
+index ff9a5a846..157bc1b73 100644
+--- a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
++++ b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
+@@ -331,9 +331,14 @@ enum {
+ 	FLAG_WAS_ESTABLISHED		= 0x1000,
+ 		// this connection reached ESTABLISHED; only then does a send() once
+ 		// it is CLOSED fail with the pending error or EPIPE, not ENOTCONN
+-	FLAG_DELETING				= 0x2000
++	FLAG_DELETING				= 0x2000,
++	FLAG_AUTO_SEND_BUFFER_SIZE	= 0x4000
++		// the send buffer grows with the connection (no SO_SNDBUF set)
+ };
+ 
++static const size_t kMaxAutoSendBufferSize = 4 * 1024 * 1024;
++	// the most the send buffer grows to by itself (like Linux's tcp_wmem)
++
+ 
+ static const int kTimestampFactor = 1000;
+ 	// conversion factor between usec system time and msec tcp time
+@@ -452,11 +457,13 @@ TCPEndpoint::TCPEndpoint(net_socket* socket)
+ 	fRetransmitTimeout(TCP_SYN_RETRANSMIT_TIMEOUT),
+ 	fRetransmitInitialCount(0),
+ 	fReceivedTimestamp(0),
++	fSendSizingTimestamp(0),
+ 	fCongestionWindow(0),
+ 	fSlowStartThreshold(0),
+ 	fState(CLOSED),
+ 	fFlags(FLAG_OPTION_WINDOW_SCALE | FLAG_OPTION_TIMESTAMP
+-		| FLAG_OPTION_SACK_PERMITTED | FLAG_AUTO_RECEIVE_BUFFER_SIZE)
++		| FLAG_OPTION_SACK_PERMITTED | FLAG_AUTO_RECEIVE_BUFFER_SIZE
++		| FLAG_AUTO_SEND_BUFFER_SIZE)
+ {
+ 	// TODO: to be replaced with a real read/write locking strategy!
+ 	mutex_init(&fLock, "tcp lock");
+@@ -1099,6 +1106,7 @@ TCPEndpoint::SetSendBufferSize(size_t length)
+ {
+ 	MutexLocker _(fLock);
+ 	fSendQueue.SetMaxBytes(length);
++	fFlags &= ~FLAG_AUTO_SEND_BUFFER_SIZE;
+ 	return B_OK;
+ }
+ 
+@@ -1486,6 +1494,53 @@ TCPEndpoint::_UpdateReceiveBuffer()
+ }
+ 
+ 
++/*!	Grows the send buffer when it, and not the network, is what limits the
++	connection: everything that may be in flight has to stay in the send queue
++	until it is acknowledged, so with the default 64 KiB a connection never has
++	more than 64 KiB in flight, and an upload cannot go faster than 64 KiB per
++	round trip (about 26 Mbit/s at 20 ms), however fast the path is.
++
++	\a flightSize is the data that was in flight when this acknowledgment came.
++	The buffer grows (at most doubling, at most once per round trip) only when
++	that filled most of the queue while both the congestion window and the
++	peer's window would have allowed more. A larger limit costs no memory by
++	itself: the queue only holds what the application has written.
++*/
++void
++TCPEndpoint::_UpdateSendBuffer(uint32 flightSize)
++{
++	if ((fFlags & FLAG_AUTO_SEND_BUFFER_SIZE) == 0 || fSmoothedRoundTripTime <= 0)
++		return;
++
++	const size_t size = fSendQueue.Size();
++	if (size >= kMaxAutoSendBufferSize)
++		return;
++
++	// The queue limited what was in flight ...
++	if (flightSize < size - size / 4)
++		return;
++
++	// ... and neither window did.
++	if (min_c(fCongestionWindow, fSendWindow) <= flightSize)
++		return;
++
++	if (fSendSizingTimestamp != 0
++		&& tcp_diff_timestamp(fSendSizingTimestamp)
++			< (uint32)fSmoothedRoundTripTime) {
++		return;
++	}
++
++	// TODO: add low_resource hook to reduce buffer sizes.
++	if (low_resource_state(B_KERNEL_RESOURCE_MEMORY) != B_NO_LOW_RESOURCE)
++		return;
++
++	fSendSizingTimestamp = tcp_now();
++	const size_t newSize = min_c(size * 2, kMaxAutoSendBufferSize);
++	fSendQueue.SetMaxBytes(newSize);
++	TRACE("TCPEndpoint: updated send buffer size to %" B_PRIuSIZE "\n", newSize);
++}
++
++
+ ssize_t
+ TCPEndpoint::_AvailableData() const
+ {
+@@ -1647,6 +1702,9 @@ TCPEndpoint::_Spawn(TCPEndpoint* parent, tcp_segment_header& segment,
+ 
+ 	fOptions = parent->fOptions;
+ 	fAcceptSemaphore = parent->fAcceptSemaphore;
++	// an SO_SNDBUF set on the listening socket applies to its connections
++	fFlags = (fFlags & ~FLAG_AUTO_SEND_BUFFER_SIZE)
++		| (parent->fFlags & FLAG_AUTO_SEND_BUFFER_SIZE);
+ 
+ 	_PrepareReceivePath(segment);
+ 
+@@ -2727,6 +2785,8 @@ TCPEndpoint::_Acknowledged(tcp_segment_header& segment)
+ 	ASSERT(fSendUnacknowledged <= segment.acknowledge);
+ 
+ 	if (fSendUnacknowledged < segment.acknowledge) {
++		const uint32 previousFlightSize
++			= (fSendMax - fSendUnacknowledged).Number();
+ 		fSendQueue.RemoveUntil(segment.acknowledge);
+ 
+ 		uint32 bytesAcknowledged = segment.acknowledge - fSendUnacknowledged.Number();
+@@ -2792,6 +2852,8 @@ TCPEndpoint::_Acknowledged(tcp_segment_header& segment)
+ 			T(TimerSet(this, "retransmit", fRetransmitTimeout));
+ 		}
+ 
++		_UpdateSendBuffer(previousFlightSize);
++
+ 		if (is_writable(fState)) {
+ 			// notify threads waiting on the socket to become writable again
+ 			fSendCondition.NotifyAll();
+diff --git a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.h b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.h
+index c5fc60113..38ab8b7e7 100644
+--- a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.h
++++ b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.h
+@@ -106,6 +106,7 @@ private:
+ 			void		_UpdateTimestamps(tcp_segment_header& segment,
+ 							size_t segmentLength);
+ 			void		_UpdateReceiveBuffer();
++			void		_UpdateSendBuffer(uint32 flightSize);
+ 			void		_MarkEstablished();
+ 			status_t	_WaitForEstablished(MutexLocker& lock,
+ 							bigtime_t timeout);
+@@ -189,6 +190,7 @@ private:
+ 
+ 	tcp_sequence	fReceiveSizingReference;
+ 	uint32			fReceiveSizingTimestamp;
++	uint32			fSendSizingTimestamp;
+ 
+ 	uint32			fCongestionWindow;
+ 	uint32			fSlowStartThreshold;
+-- 
+2.56.1.windows.1
+

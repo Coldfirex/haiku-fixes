@@ -1,0 +1,104 @@
+From f2a6df28554c7f5ef942e8f3ae7d2bc051d55325 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 7 Dec 2026 14:59:43 -0600
+Subject: [PATCH] kernel/vm: write back only the unmapped area's modified pages
+
+delete_area() wrote back a non-temporary cache with WriteModified(),
+which scans every page of the whole cache and, for each page that is not
+in the modified queue, asks the translation map of every one of its
+mappings whether it was written (vm_test_map_modification()). With many
+mappings of one file that is O(pages * mappings) per munmap(), and
+O(n^2) to unmap them all: 32768 shared mappings of one page took 107 s
+to munmap() and 104 s when the process exited without unmapping.
+
+UnmapArea() has already moved the area's modified flags into its pages.
+So write back only the area's range, and only pages already marked
+modified (new markedOnly parameter of
+vm_page_write_modified_page_range()). Pages still mapped elsewhere are
+written when those mappings go, or by the page writer.
+
+Found with stress-ng 0.21.04 msyncmany/mmapmany (hangs past their 30 s
+timeout). With this change the 32768-mapping case takes 0.13 s to
+munmap() and 0.2 s on exit. Durability: write through a shared mapping,
+munmap(), hard reset: 64 of 64 pages on disk, 3 of 3 runs, the same as
+the stock kernel.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ headers/private/kernel/vm/vm_page.h     |  2 +-
+ src/system/kernel/vm/vm.cpp             | 16 ++++++++++++++--
+ src/system/kernel/vm/vm_page_writer.cpp |  7 +++++--
+ 3 files changed, 20 insertions(+), 5 deletions(-)
+
+diff --git a/headers/private/kernel/vm/vm_page.h b/headers/private/kernel/vm/vm_page.h
+index 8f7d474ec..e9c789298 100644
+--- a/headers/private/kernel/vm/vm_page.h
++++ b/headers/private/kernel/vm/vm_page.h
+@@ -56,7 +56,7 @@ void vm_page_get_stats(system_info *info);
+ phys_addr_t vm_page_max_address();
+ 
+ status_t vm_page_write_modified_page_range(struct VMCache *cache,
+-	uint32 firstPage, uint32 endPage);
++	uint32 firstPage, uint32 endPage, bool markedOnly = false);
+ status_t vm_page_write_modified_pages(struct VMCache *cache);
+ void vm_page_schedule_write_page(struct vm_page *page);
+ void vm_page_schedule_write_page_range(struct VMCache *cache,
+diff --git a/src/system/kernel/vm/vm.cpp b/src/system/kernel/vm/vm.cpp
+index f4416fe35..6ed5b9cd4 100644
+--- a/src/system/kernel/vm/vm.cpp
++++ b/src/system/kernel/vm/vm.cpp
+@@ -2801,8 +2801,20 @@ delete_area(VMAddressSpace* addressSpace, VMArea* area,
+ 			deletingAddressSpace, ignoreTopCachePageFlags);
+ 	}
+ 
+-	if (!area->cache->temporary)
+-		area->cache->WriteModified();
++	if (!area->cache->temporary) {
++		// UnmapArea() has moved the area's modified flags to its pages, so
++		// write back only the area's range, and only the pages marked
++		// modified. Pages still mapped elsewhere are written when those
++		// mappings go, or by the page writer. Asking every mapping of every
++		// page of the whole cache made each unmap cost O(pages * mappings).
++		VMCache* cache = area->cache;
++		cache->Lock();
++		vm_page_write_modified_page_range(cache,
++			area->cache_offset >> PAGE_SHIFT,
++			(area->cache_offset + area->Size() + B_PAGE_SIZE - 1) >> PAGE_SHIFT,
++			true);
++		cache->Unlock();
++	}
+ 
+ 	uint32 allocationFlags = addressSpace == VMAddressSpace::Kernel()
+ 		? HEAP_DONT_WAIT_FOR_MEMORY | HEAP_DONT_LOCK_KERNEL_SPACE : 0;
+diff --git a/src/system/kernel/vm/vm_page_writer.cpp b/src/system/kernel/vm/vm_page_writer.cpp
+index bc8cff2df..cc6f09d50 100644
+--- a/src/system/kernel/vm/vm_page_writer.cpp
++++ b/src/system/kernel/vm/vm_page_writer.cpp
+@@ -770,10 +770,12 @@ ModifiedPageQueue::_WriterThreadEntry(void* _this)
+ 	\param firstPage Offset (in page size units) of the first page in the range.
+ 	\param endPage End offset (in page size units) of the page range. The page
+ 		at this offset is not included.
++	\param markedOnly Write only pages already known to be modified, without
++		asking the translation maps of all their mappings.
+ */
+ status_t
+ vm_page_write_modified_page_range(struct VMCache* cache, uint32 firstPage,
+-	uint32 endPage)
++	uint32 endPage, bool markedOnly)
+ {
+ 	static const int32 kMaxPages = 256;
+ 	int32 maxPages = cache->MaxPagesPerWrite();
+@@ -821,7 +823,8 @@ vm_page_write_modified_page_range(struct VMCache* cache, uint32 firstPage,
+ 		if (page != NULL) {
+ 			if (page->busy
+ 				|| (page->State() != PAGE_STATE_MODIFIED
+-					&& !vm_test_map_modification(page))) {
++					&& (markedOnly ? !page->modified
++						: !vm_test_map_modification(page)))) {
+ 				page = NULL;
+ 			}
+ 		}
+-- 
+2.56.1.windows.1
+

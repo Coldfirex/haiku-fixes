@@ -1,0 +1,124 @@
+From 4b980edf9b4b57ca816f06341e7917deb9f81d19 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 7 Dec 2026 02:16:37 -0600
+Subject: [PATCH 2/2] tty: make tcflush() succeed on a pty, and reject invalid
+ selectors
+
+tcflush() (TCFLSH) emptied the queues it was asked to, then also asked
+the driver to flush its own buffers, and failed when the driver did not
+handle that (TTYFLUSH). The pty driver has no buffers of its own and
+handles no service requests, so tcflush() always failed on a pty, even
+though the queues had been flushed. Let the driver's flush be optional.
+
+Also reject a queue selector other than TCIFLUSH, TCOFLUSH or TCIOFLUSH
+with EINVAL, as POSIX requires (it used to fail with B_ERROR on a pty,
+or flush nothing and succeed on other ttys). Linux and FreeBSD fail with
+EINVAL as well.
+
+Found with stress-ng 0.21.04 "pty" ("tcflush TCIFLUSH on follower pty
+failed"). tty_termios_test now checks that tcflush(TCIFLUSH) discards
+queued input, that tcflush(TCOFLUSH) discards output the other side has
+not read, that an invalid selector fails with EINVAL, and that the pty
+still works afterwards.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/generic/tty/tty.cpp        | 12 ++++--
+ .../kernel/drivers/tty/tty_termios_test.cpp   | 43 +++++++++++++++++++
+ 2 files changed, 51 insertions(+), 4 deletions(-)
+
+diff --git a/src/add-ons/kernel/generic/tty/tty.cpp b/src/add-ons/kernel/generic/tty/tty.cpp
+index 94264556d..45a53625c 100644
+--- a/src/add-ons/kernel/generic/tty/tty.cpp
++++ b/src/add-ons/kernel/generic/tty/tty.cpp
+@@ -1970,6 +1970,9 @@ tty_control(tty_cookie* cookie, uint32 op, void* buffer, size_t length)
+ 		case TCFLSH:
+ 		{
+ 			int value = (int)(uintptr_t)buffer;
++			if (value == 0 || (value & ~TCIOFLUSH) != 0)
++				return B_BAD_VALUE;
++
+ 			if (value & TCOFLUSH) {
+ 				struct tty* otherTTY = cookie->other_tty;
+ 				if (otherTTY->open_count <= 0)
+@@ -1981,10 +1984,11 @@ tty_control(tty_cookie* cookie, uint32 op, void* buffer, size_t length)
+ 			if (value & TCIFLUSH)
+ 				clear_line_buffer(tty->input_buffer);
+ 
+-			if (tty->service_func(tty, TTYFLUSH, &value, sizeof(value)))
+-				return B_OK;
+-
+-			return B_ERROR;
++			// Let the driver flush its own buffers as well; a driver without
++			// any (like the pty one) doesn't handle TTYFLUSH, and the queues
++			// have been flushed all the same.
++			tty->service_func(tty, TTYFLUSH, &value, sizeof(value));
++			return B_OK;
+ 		}
+ 
+ 		case TIOCEXCL:
+diff --git a/src/tests/add-ons/kernel/drivers/tty/tty_termios_test.cpp b/src/tests/add-ons/kernel/drivers/tty/tty_termios_test.cpp
+index 775ea3de6..2f34df58f 100644
+--- a/src/tests/add-ons/kernel/drivers/tty/tty_termios_test.cpp
++++ b/src/tests/add-ons/kernel/drivers/tty/tty_termios_test.cpp
+@@ -42,6 +42,19 @@ transfer(int from, int to)
+ }
+ 
+ 
++/*!	Whether anything can be read from \a fd right now. */
++static bool
++has_data(int fd)
++{
++	int flags = fcntl(fd, F_GETFL);
++	fcntl(fd, F_SETFL, flags | O_NONBLOCK);
++	char buffer[64];
++	ssize_t got = read(fd, buffer, sizeof(buffer));
++	fcntl(fd, F_SETFL, flags);
++	return got > 0;
++}
++
++
+ int
+ main()
+ {
+@@ -82,6 +95,36 @@ main()
+ 			"default VSTART ^Q, VSTOP ^S", detail);
+ 	}
+ 
++	// tcflush(): queued data is discarded, and the call succeeds even though
++	// the pty driver has no buffers of its own to flush.
++	write(leader, "zz\n", 3);
++	result = tcflush(follower, TCIFLUSH);
++	bool queued = has_data(follower);
++	snprintf(detail, sizeof(detail), "returned %d (%s), then %s", result,
++		result == 0 ? "ok" : strerror(errno),
++		queued ? "data still queued" : "nothing queued");
++	check(result == 0 && !queued,
++		"tcflush(TCIFLUSH) on the follower", detail);
++
++	tcflush(leader, TCIFLUSH);
++		// discard the echo of everything written to the follower so far
++	write(follower, "yy\n", 3);
++	result = tcflush(follower, TCOFLUSH);
++	queued = has_data(leader);
++	snprintf(detail, sizeof(detail), "returned %d (%s), then %s", result,
++		result == 0 ? "ok" : strerror(errno),
++		queued ? "data still queued" : "nothing queued");
++	check(result == 0 && !queued,
++		"tcflush(TCOFLUSH) on the follower", detail);
++
++	result = tcflush(follower, 0);
++	snprintf(detail, sizeof(detail), "returned %d (%s)", result,
++		result == 0 ? "ok" : strerror(errno));
++	check(result == -1 && errno == EINVAL,
++		"tcflush() with an invalid queue selector fails with EINVAL", detail);
++
++	check(transfer(follower, leader), "follower to leader after tcflush()");
++
+ 	// A pty has no line to send a break on; just report what happens.
+ 	result = tcsendbreak(follower, 0);
+ 	printf("INFO tcsendbreak() on the follower returned %d (%s)\n", result,
+-- 
+2.56.1.windows.1
+

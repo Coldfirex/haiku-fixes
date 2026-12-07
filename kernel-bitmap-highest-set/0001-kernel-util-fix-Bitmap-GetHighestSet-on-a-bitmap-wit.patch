@@ -1,0 +1,122 @@
+From b84cb19269feacbcbea6acf5baabd5c5ea3817c0 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 7 Dec 2026 02:57:03 -0600
+Subject: [PATCH] kernel/util: fix Bitmap::GetHighestSet() on a bitmap with no
+ bit set
+
+GetHighestSet() walked down the elements with an unsigned index, so
+"i >= 0" was always true and "i < 0" never: on a bitmap without any bit
+set it read on below fBits[0] until it found a non-zero word. Usually
+that returned a wrong index (some heap word before the array); when the
+array started a page and the page before it was not mapped, it caused a
+kernel page fault.
+
+VMAnonymousCache::SetCanSwapPages() calls it after munlock() clears
+pages, to free fNoSwapPages once no page is locked any more, so a
+program that unlocked all of its locked memory could panic the kernel:
+
+  PANIC: vm_page_fault: unhandled page fault in kernel space at
+    0xffffffffa1b8fff8, ip 0xffffffff8013880c
+  BKernel::Bitmap::GetHighestSet const() + 0x1c
+  user_set_memory_swappable(void const*, unsigned long, bool) + 0x28d
+  ... _kern_munlock (stress-ng)
+
+(fBits started at 0xffffffffa1b90000.) Otherwise the wrong result
+kept fNoSwapPages allocated, and the pages it covered unswappable.
+
+Use a signed index. The same code is in Haiku.
+
+Found with stress-ng 0.21.04: running "vm vm-addr vm-segv vma bigheap
+brk env madvise" (2 instances, 30 s each) panicked an x86_64 VM in
+"madvise" 2 of 2 times; with this change, 2 of 2 runs of the sequence
+and further mlock, mlockmany and madvise runs passed without a panic.
+BitmapTest gains GetHighestSet() tests for an empty bitmap, one whose
+set bits were all cleared, and bits in different elements.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/util/Bitmap.cpp           |  3 +-
+ src/tests/system/kernel/util/BitmapTest.cpp | 49 +++++++++++++++++++++
+ 2 files changed, 51 insertions(+), 1 deletion(-)
+
+diff --git a/src/system/kernel/util/Bitmap.cpp b/src/system/kernel/util/Bitmap.cpp
+index 0a11af94b..eb301b261 100644
+--- a/src/system/kernel/util/Bitmap.cpp
++++ b/src/system/kernel/util/Bitmap.cpp
+@@ -134,7 +134,8 @@ Bitmap::GetLowestContiguousClear(size_t count, size_t fromIndex) const
+ ssize_t
+ Bitmap::GetHighestSet() const
+ {
+-	size_t i = fElementsCount - 1;
++	// signed: the loop has to be able to step below 0
++	ssize_t i = (ssize_t)fElementsCount - 1;
+ 	while (i >= 0 && fBits[i] == 0)
+ 		i--;
+ 
+diff --git a/src/tests/system/kernel/util/BitmapTest.cpp b/src/tests/system/kernel/util/BitmapTest.cpp
+index b7e659a72..e198d45a8 100644
+--- a/src/tests/system/kernel/util/BitmapTest.cpp
++++ b/src/tests/system/kernel/util/BitmapTest.cpp
+@@ -17,9 +17,58 @@ class BitmapTest : public CppUnit::TestFixture {
+ 	CPPUNIT_TEST(Shift_CorrectBitSet);
+ 	CPPUNIT_TEST(Multielement_Shift_CorrectBitSet);
+ 	CPPUNIT_TEST(Resize_CorrectBitSet);
++	CPPUNIT_TEST(GetHighestSet_Empty);
++	CPPUNIT_TEST(GetHighestSet_AllCleared);
++	CPPUNIT_TEST(GetHighestSet_Multielement);
+ 	CPPUNIT_TEST_SUITE_END();
+ 
+ public:
++	void GetHighestSet_Empty()
++	{
++		BKernel::Bitmap bitmap(20);
++		CPPUNIT_ASSERT_EQUAL((ssize_t)-1, bitmap.GetHighestSet());
++
++		BKernel::Bitmap large(1000);
++		CPPUNIT_ASSERT_EQUAL((ssize_t)-1, large.GetHighestSet());
++	}
++
++	void GetHighestSet_AllCleared()
++	{
++		// as VMAnonymousCache::SetCanSwapPages() does on munlock()
++		BKernel::Bitmap bitmap(300);
++		bitmap.Set(5);
++		bitmap.Set(250);
++		CPPUNIT_ASSERT_EQUAL((ssize_t)250, bitmap.GetHighestSet());
++
++		bitmap.Clear(250);
++		CPPUNIT_ASSERT_EQUAL((ssize_t)5, bitmap.GetHighestSet());
++
++		bitmap.Clear(5);
++		CPPUNIT_ASSERT_EQUAL((ssize_t)-1, bitmap.GetHighestSet());
++	}
++
++	void GetHighestSet_Multielement()
++	{
++		BKernel::Bitmap bitmap(200);
++		bitmap.Set(0);
++		CPPUNIT_ASSERT_EQUAL((ssize_t)0, bitmap.GetHighestSet());
++
++		bitmap.Set(31);
++		CPPUNIT_ASSERT_EQUAL((ssize_t)31, bitmap.GetHighestSet());
++
++		bitmap.Set(32);
++		CPPUNIT_ASSERT_EQUAL((ssize_t)32, bitmap.GetHighestSet());
++
++		bitmap.Set(63);
++		CPPUNIT_ASSERT_EQUAL((ssize_t)63, bitmap.GetHighestSet());
++
++		bitmap.Set(64);
++		CPPUNIT_ASSERT_EQUAL((ssize_t)64, bitmap.GetHighestSet());
++
++		bitmap.Set(199);
++		CPPUNIT_ASSERT_EQUAL((ssize_t)199, bitmap.GetHighestSet());
++	}
++
+ 	void Shift_CorrectBitSet()
+ 	{
+ 		BKernel::Bitmap bitmap(20);
+-- 
+2.56.1.windows.1
+
