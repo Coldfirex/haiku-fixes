@@ -23,7 +23,7 @@ the system.
 `stress-ng --resources 8 --fork 8 --vm 2 --vm-bytes 90% --timeout 180s`, VM 108 (x86_64, 4 GiB), hrev60072_2027:
 - stock kernel: 3 of 4 runs panicked in enter_userspace() (results/forktls2.txt; first seen with `--resources` alone).
 - with the fix (+ kernel-vfs-publish-vnode-cleanup): 0 panics in 8 runs; the syslog shows 14 "Failed to reserve"
-  events survived; stress-ng exits 2 (EXIT_NO_RESOURCE) or 0. 20-run soak: see STATUS.
+  events survived; stress-ng exits 2 (EXIT_NO_RESOURCE) or 0. 20-run soak: 0 panics, 50 "Failed to reserve" events survived; 3 runs where stress-ng itself did not finish in 220 s, VM up throughout.
 
 ## Standards and other OSes
 - POSIX.1-2017 fork(): may fail with [EAGAIN] or [ENOMEM] when resources are short; nothing allows the system to stop.
