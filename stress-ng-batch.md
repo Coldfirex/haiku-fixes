@@ -63,3 +63,7 @@ opened until the user approves the whole set.
   TCIOFF/TCION = send STOP/START char). POSIX.1-2017 tcflow(). RenkuOS tty has no output-stop state or IXON flow control:
   feature gap, decide with the user (with RLIMIT_FSIZE / RLIMIT_AS).
 - laptop gate A (all fixes): PASS 17, FAIL 1 (pty tcflow), 0 panics; stock 2027 had 3 failures (sockpair, udp, pty).
+- VM 108 stock 2027 rerun (sng2027c, done 17:20): A 15/3, B 20/3, C 19/0, D 26/1 (+mmapmany, msyncmany hangs), E 32/0,
+  F 6/4 (close, rlimit, chroot, syscall), G 76/1 (lockbus); 0 panics. resources: children SIGSEGV (3 of 256) -- expected
+  to be the fork TLS bug (kernel-fork-tls-user-memcpy); check in the gate. syscall output lost with the F rollback; the
+  gate F runs keep it.
