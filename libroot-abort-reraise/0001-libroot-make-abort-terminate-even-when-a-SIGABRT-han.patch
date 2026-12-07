@@ -1,0 +1,235 @@
+From d8b05bb42ff9bd0f1acf621567c3ea0577aba31a Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 7 Dec 2026 00:57:15 -0600
+Subject: [PATCH] libroot: make abort() terminate even when a SIGABRT handler
+ returns
+
+abort() raised SIGABRT once and then called exit(EXIT_FAILURE). When a
+SIGABRT handler returned, or SIGABRT was blocked or ignored, the process
+therefore exited normally with status 1 (and ran atexit handlers and
+flushed stdio buffers inherited from its parent, which duplicated a
+parent's output after fork()).
+
+POSIX requires abort() to cause abnormal process termination unless
+SIGABRT is caught and the handler does not return. Do as FreeBSD's libc
+does: unblock SIGABRT and raise it, so an installed handler runs; if that
+returns, restore the default action, unblock SIGABRT again and raise it
+once more. glibc likewise resets SIGABRT to SIG_DFL and re-raises it.
+
+Found with stress-ng 0.21.04 "sigabrt" ("child did not abort as
+expected"), which now passes. Adds abort_signal_test, which checks a
+handler that returns, one that restores SIG_DFL, SIGABRT blocked, and
+SIGABRT ignored: all four ended with exit status 1 before, and are
+terminated by SIGABRT now.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/libroot/posix/stdlib/exit.cpp      |  21 ++-
+ src/tests/system/libroot/posix/Jamfile        |   1 +
+ .../libroot/posix/abort_signal_test.cpp       | 141 ++++++++++++++++++
+ 3 files changed, 162 insertions(+), 1 deletion(-)
+ create mode 100644 src/tests/system/libroot/posix/abort_signal_test.cpp
+
+diff --git a/src/system/libroot/posix/stdlib/exit.cpp b/src/system/libroot/posix/stdlib/exit.cpp
+index c81000c8a..7149525fb 100644
+--- a/src/system/libroot/posix/stdlib/exit.cpp
++++ b/src/system/libroot/posix/stdlib/exit.cpp
+@@ -15,6 +15,7 @@
+ #include <signal.h>
+ #include <stdio.h>
+ #include <stdlib.h>
++#include <unistd.h>
+ 
+ #include <new>
+ 
+@@ -295,8 +296,26 @@ abort()
+ 		debugger("abort() called");
+ 	}
+ 
++	// SIGABRT being blocked must not keep it from being delivered.
++	sigset_t abortSet;
++	sigemptyset(&abortSet);
++	sigaddset(&abortSet, SIGABRT);
++	sigprocmask(SIG_UNBLOCK, &abortSet, NULL);
++
++	raise(SIGABRT);
++
++	// The handler returned, or SIGABRT is ignored: abort() must still
++	// terminate the process abnormally (POSIX). Restore the default action
++	// and raise SIGABRT again, as glibc and FreeBSD do.
++	struct sigaction defaultAction = {};
++	defaultAction.sa_handler = SIG_DFL;
++	sigemptyset(&defaultAction.sa_mask);
++	sigaction(SIGABRT, &defaultAction, NULL);
++	sigprocmask(SIG_UNBLOCK, &abortSet, NULL);
+ 	raise(SIGABRT);
+-	exit(EXIT_FAILURE);
++
++	// Not reached.
++	_exit(EXIT_FAILURE);
+ }
+ 
+ 
+diff --git a/src/tests/system/libroot/posix/Jamfile b/src/tests/system/libroot/posix/Jamfile
+index eabc4a011..7af73a61c 100644
+--- a/src/tests/system/libroot/posix/Jamfile
++++ b/src/tests/system/libroot/posix/Jamfile
+@@ -10,6 +10,7 @@ TARGET_WARNING_C++FLAGS_$(TARGET_PACKAGING_ARCH)
+ 
+ # POSIX/libc tests
+ SimpleTest abort_test : abort_test.cpp ;
++SimpleTest abort_signal_test : abort_signal_test.cpp ;
+ SimpleTest SyslogTest : SyslogTest.cpp ;
+ SimpleTest brk_test : brk_test.c ;
+ SimpleTest calloc_test : calloc_test.c ;
+diff --git a/src/tests/system/libroot/posix/abort_signal_test.cpp b/src/tests/system/libroot/posix/abort_signal_test.cpp
+new file mode 100644
+index 000000000..fa8575937
+--- /dev/null
++++ b/src/tests/system/libroot/posix/abort_signal_test.cpp
+@@ -0,0 +1,141 @@
++/*
++ * Copyright 2026, Alan Shearer, sakison@gmail.com.
++ * Distributed under the terms of the MIT License.
++ */
++
++
++/*!	abort() must terminate the process with SIGABRT even when a SIGABRT
++	handler returns, SIGABRT is blocked, or it is ignored (POSIX abort()).
++	Each case runs in a child; the parent checks how the child ended and how
++	often its handler was called (the handler writes a byte to a pipe).
++*/
++
++
++#include <signal.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <sys/wait.h>
++#include <unistd.h>
++
++
++static int sHandlerPipe = -1;
++
++
++static void
++returning_handler(int)
++{
++	write(sHandlerPipe, "h", 1);
++}
++
++
++static void
++resetting_handler(int)
++{
++	// as stress-ng's sigabrt stressor does
++	write(sHandlerPipe, "h", 1);
++	signal(SIGABRT, SIG_DFL);
++}
++
++
++static void
++set_handler(void (*handler)(int))
++{
++	struct sigaction action = {};
++	action.sa_handler = handler;
++	sigemptyset(&action.sa_mask);
++	sigaction(SIGABRT, &action, NULL);
++}
++
++
++static void setup_returning() { set_handler(returning_handler); }
++static void setup_resetting() { set_handler(resetting_handler); }
++static void setup_ignored() { set_handler(SIG_IGN); }
++
++
++static void
++setup_blocked()
++{
++	set_handler(returning_handler);
++	sigset_t set;
++	sigemptyset(&set);
++	sigaddset(&set, SIGABRT);
++	sigprocmask(SIG_BLOCK, &set, NULL);
++}
++
++
++static bool
++run_case(const char* name, void (*setup)(), int expectedCalls)
++{
++	int pipeFDs[2];
++	if (pipe(pipeFDs) != 0) {
++		printf("FAIL %s: pipe failed\n", name);
++		return false;
++	}
++
++	fflush(stdout);
++	pid_t child = fork();
++	if (child < 0) {
++		printf("FAIL %s: fork failed\n", name);
++		return false;
++	}
++	if (child == 0) {
++		close(pipeFDs[0]);
++		sHandlerPipe = pipeFDs[1];
++		setup();
++		abort();
++		_exit(42);
++	}
++	close(pipeFDs[1]);
++
++	int status;
++	if (waitpid(child, &status, 0) != child) {
++		printf("FAIL %s: waitpid failed\n", name);
++		close(pipeFDs[0]);
++		return false;
++	}
++
++	char buffer[16];
++	ssize_t calls = read(pipeFDs[0], buffer, sizeof(buffer));
++	close(pipeFDs[0]);
++	if (calls < 0)
++		calls = 0;
++
++	bool ok = true;
++	if (!WIFSIGNALED(status) || WTERMSIG(status) != SIGABRT) {
++		ok = false;
++		if (WIFEXITED(status)) {
++			printf("FAIL %s: exited normally with status %d\n", name,
++				WEXITSTATUS(status));
++		} else if (WIFSIGNALED(status)) {
++			printf("FAIL %s: terminated by signal %d (%s)\n", name,
++				WTERMSIG(status), strsignal(WTERMSIG(status)));
++		} else
++			printf("FAIL %s: status %#x\n", name, status);
++	}
++	if (calls != expectedCalls) {
++		ok = false;
++		printf("FAIL %s: handler called %zd times, expected %d\n", name,
++			calls, expectedCalls);
++	}
++	if (ok) {
++		printf("PASS %s: terminated by SIGABRT, handler called %zd times\n",
++			name, calls);
++	}
++	return ok;
++}
++
++
++int
++main()
++{
++	int failed = 0;
++	failed += !run_case("handler that returns", setup_returning, 1);
++	failed += !run_case("handler that restores SIG_DFL", setup_resetting, 1);
++	failed += !run_case("SIGABRT blocked, handler installed", setup_blocked,
++		1);
++	failed += !run_case("SIGABRT ignored", setup_ignored, 0);
++
++	printf("%d failed\n", failed);
++	return failed != 0;
++}
+-- 
+2.56.1.windows.1
+

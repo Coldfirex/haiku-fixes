@@ -1,0 +1,58 @@
+From b5e07a6c90f60f17e9ecbf65a3c1257e09f727d9 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 7 Dec 2026 14:59:59 -0600
+Subject: [PATCH] file_cache: write the pending gap before waiting for the
+ modified quota
+
+do_cache_io() collects a run of pages missing from the cache (the gap)
+and fills it with satisfy_cache_io() when it reaches a cached page or
+the end. Every 32 pages it waits in WaitIfOverQuota() with the cache
+unlocked. Meanwhile a page fault through a shared mapping of the same
+file can insert a page into that gap; write_to_cache() then inserts a
+second page at the same offset:
+
+  PANIC: VMCache::InsertPage(): there's already page 0x... with cache
+    offset 14588 in cache 0x...; inserting page 0x...
+
+Write the pages collected so far before unlocking, as is already done
+when a cached page ends the gap.
+
+Found with stress-ng 0.21.04 mmaptorture (1 of 12 crashes on a kernel
+with the other fixes). Reproducer: shrink and grow a 64 MiB file with
+write() while 2 threads fault in a shared mapping of it: the stock
+kernel panicked 3 of 3 times (2 VMs) within 200 s; with this change
+4 of 4 runs of 110 s (about 3600 rounds each) passed. The quota wait
+came with de0a0420a.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/cache/file_cache.cpp | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/src/system/kernel/cache/file_cache.cpp b/src/system/kernel/cache/file_cache.cpp
+index e5e4adf8e..b764ed5cc 100644
+--- a/src/system/kernel/cache/file_cache.cpp
++++ b/src/system/kernel/cache/file_cache.cpp
+@@ -848,6 +848,18 @@ do_cache_io(void* _cacheRef, void* cookie, off_t offset, addr_t buffer,
+ 						toModified++;
+ 				}
+ 
++				// The wait unlocks the cache. Write the pages we found missing
++				// so far first: a page fault through a mapping of the file
++				// could insert a page among them meanwhile, and
++				// write_to_cache() would then insert a second page at that
++				// offset.
++				status = satisfy_cache_io(ref, cookie, function, offset,
++					buffer, useBuffer, pageOffset, bytesLeft, reservePages,
++					lastOffset, lastBuffer, lastPageOffset, lastLeft,
++					lastReservedPages, &reservation);
++				if (status != B_OK)
++					return partial(status);
++
+ 				locker.Unlock();
+ 				status = modifiedQueue->WaitIfOverQuota(toModified, 0, B_CAN_INTERRUPT);
+ 				locker.Lock();
+-- 
+2.56.1.windows.1
+

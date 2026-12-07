@@ -1,0 +1,214 @@
+From af487533aca0bea1ea446e6003fa7704db29663d Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 7 Dec 2026 01:11:04 -0600
+Subject: [PATCH 1/2] pty: let a process that is not a session leader open a
+ pty follower
+
+Opening a pty follower without O_NOCTTY failed with B_NOT_ALLOWED when
+the caller was not a session leader. POSIX open() and the General
+Terminal Interface only say that such an open does not make the terminal
+the controlling terminal; the open itself succeeds. Linux opens the tty
+and simply skips acquiring it (tty_open_proc_set_tty() only acts for a
+session leader without a controlling tty, on a tty without a session);
+FreeBSD never assigns a controlling tty on open at all (TIOCSCTTY does).
+
+Now a process that is not a session leader, or opens a tty that already
+belongs to a session, opens it without acquiring it. A session leader
+opening a tty without a session still acquires it as before.
+
+Found with stress-ng 0.21.04 "pty" ("open /dev/tt/p1 failed ...
+Operation not allowed"). Adds pty_open_test, which checks the open with
+and without O_NOCTTY, by a session leader and by another process, and
+whether the tty became the controlling tty.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/drivers/pty/driver.cpp     |  25 ++--
+ src/tests/add-ons/kernel/drivers/tty/Jamfile  |   1 +
+ .../kernel/drivers/tty/pty_open_test.cpp      | 127 ++++++++++++++++++
+ 3 files changed, 137 insertions(+), 16 deletions(-)
+ create mode 100644 src/tests/add-ons/kernel/drivers/tty/pty_open_test.cpp
+
+diff --git a/src/add-ons/kernel/drivers/pty/driver.cpp b/src/add-ons/kernel/drivers/pty/driver.cpp
+index 18cfb93d6..cbfa091f0 100644
+--- a/src/add-ons/kernel/drivers/pty/driver.cpp
++++ b/src/add-ons/kernel/drivers/pty/driver.cpp
+@@ -280,22 +280,15 @@ slave_open(const char *name, uint32 flags, void **_cookie)
+ 	pid_t processID = getpid();
+ 	pid_t sessionID = getsid(processID);
+ 
+-	if (gSlaveTTYs[index]->open_count == 0) {
+-		// We only allow session leaders to open the tty initially.
+-		if (makeControllingTTY && processID != sessionID)
+-			return B_NOT_ALLOWED;
+-	} else if (makeControllingTTY) {
+-		// If already open, we allow only processes from the same session
+-		// to open the tty again while becoming controlling tty
+-		pid_t ttySession = gSlaveTTYs[index]->settings->session_id;
+-		if (ttySession >= 0) {
+-			makeControllingTTY = false;
+-		} else {
+-			// The tty is not associated with a session yet. The process needs
+-			// to be a session leader.
+-			if (makeControllingTTY && processID != sessionID)
+-				return B_NOT_ALLOWED;
+-		}
++	// Only a session leader can acquire a controlling tty, and only one that
++	// is not associated with a session yet. Anyone else still opens the tty,
++	// it just doesn't become their controlling tty (POSIX open(), "General
++	// Terminal Interface: The Controlling Terminal").
++	if (makeControllingTTY && processID != sessionID)
++		makeControllingTTY = false;
++	if (makeControllingTTY && gSlaveTTYs[index]->open_count != 0
++		&& gSlaveTTYs[index]->settings->session_id >= 0) {
++		makeControllingTTY = false;
+ 	}
+ 
+ 	if (gSlaveTTYs[index]->open_count == 0) {
+diff --git a/src/tests/add-ons/kernel/drivers/tty/Jamfile b/src/tests/add-ons/kernel/drivers/tty/Jamfile
+index 7b28f4627..419eef41a 100644
+--- a/src/tests/add-ons/kernel/drivers/tty/Jamfile
++++ b/src/tests/add-ons/kernel/drivers/tty/Jamfile
+@@ -4,4 +4,5 @@ UsePrivateHeaders [ FDirName kernel ] ;
+ 
+ SimpleTest tty-test : tty-test.cpp : libroot.so [ TargetLibstdc++ ] ;
+ SimpleTest posix_openpt_test : posix_openpt_test.cpp : libroot.so ;
++SimpleTest pty_open_test : pty_open_test.cpp : libroot.so ;
+ 
+diff --git a/src/tests/add-ons/kernel/drivers/tty/pty_open_test.cpp b/src/tests/add-ons/kernel/drivers/tty/pty_open_test.cpp
+new file mode 100644
+index 000000000..01d06d504
+--- /dev/null
++++ b/src/tests/add-ons/kernel/drivers/tty/pty_open_test.cpp
+@@ -0,0 +1,127 @@
++/*
++ * Copyright 2026, Alan Shearer, sakison@gmail.com.
++ * Distributed under the terms of the MIT License.
++ */
++
++
++/*!	Opening a pty follower without O_NOCTTY must succeed for a process that
++	is not a session leader; the tty just must not become its controlling
++	tty. A session leader opening it acquires it as its controlling tty.
++*/
++
++
++#include <errno.h>
++#include <fcntl.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <sys/wait.h>
++#include <termios.h>
++#include <unistd.h>
++
++
++static int
++open_leader(char* followerName, size_t size)
++{
++	int leader = posix_openpt(O_RDWR | O_NOCTTY);
++	if (leader < 0)
++		return -1;
++	if (grantpt(leader) != 0 || unlockpt(leader) != 0
++		|| ptsname_r(leader, followerName, size) != 0) {
++		close(leader);
++		return -1;
++	}
++	return leader;
++}
++
++
++/*!	Runs in a child: 0 = pass. */
++static int
++check_open(bool sessionLeader, int flags, bool expectControlling)
++{
++	if (sessionLeader && setsid() < 0) {
++		printf("  setsid failed: %s\n", strerror(errno));
++		return 1;
++	}
++
++	char name[64];
++	int leader = open_leader(name, sizeof(name));
++	if (leader < 0) {
++		printf("  opening the leader failed: %s\n", strerror(errno));
++		return 1;
++	}
++
++	int follower = open(name, O_RDWR | flags);
++	if (follower < 0) {
++		printf("  open %s failed: %s\n", name, strerror(errno));
++		return 1;
++	}
++
++	// the pair works
++	if (write(follower, "x", 1) != 1) {
++		printf("  write to the follower failed: %s\n", strerror(errno));
++		return 1;
++	}
++	char c = 0;
++	if (read(leader, &c, 1) != 1 || c != 'x') {
++		printf("  read from the leader failed: %s\n", strerror(errno));
++		return 1;
++	}
++
++	pid_t ttySession = tcgetsid(follower);
++	bool controlling = ttySession >= 0 && ttySession == getsid(0);
++	if (controlling != expectControlling) {
++		printf("  controlling tty: %s, expected %s (tcgetsid %d, session %d)\n",
++			controlling ? "yes" : "no", expectControlling ? "yes" : "no",
++			(int)ttySession, (int)getsid(0));
++		return 1;
++	}
++
++	// a second open by the same process works as well
++	int again = open(name, O_RDWR | flags);
++	if (again < 0) {
++		printf("  second open failed: %s\n", strerror(errno));
++		return 1;
++	}
++
++	close(again);
++	close(follower);
++	close(leader);
++	return 0;
++}
++
++
++static bool
++run(const char* name, bool sessionLeader, int flags, bool expectControlling)
++{
++	fflush(stdout);
++	pid_t child = fork();
++	if (child < 0)
++		return false;
++	if (child == 0)
++		_exit(check_open(sessionLeader, flags, expectControlling));
++
++	int status;
++	bool ok = waitpid(child, &status, 0) == child && WIFEXITED(status)
++		&& WEXITSTATUS(status) == 0;
++	printf("%s %s\n", ok ? "PASS" : "FAIL", name);
++	return ok;
++}
++
++
++int
++main()
++{
++	int failed = 0;
++	failed += !run("not a session leader, without O_NOCTTY: opens, "
++		"not controlling", false, 0, false);
++	failed += !run("not a session leader, O_NOCTTY: opens, not controlling",
++		false, O_NOCTTY, false);
++	failed += !run("session leader, without O_NOCTTY: opens, controlling",
++		true, 0, true);
++	failed += !run("session leader, O_NOCTTY: opens, not controlling", true,
++		O_NOCTTY, false);
++
++	printf("%d failed\n", failed);
++	return failed != 0;
++}
+-- 
+2.56.1.windows.1
+

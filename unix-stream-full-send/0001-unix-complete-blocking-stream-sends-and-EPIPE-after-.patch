@@ -1,0 +1,153 @@
+From 7f344b168dd7487e9cf3b58d0eee78b015e752cd Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 6 Dec 2026 17:37:01 -0600
+Subject: [PATCH] unix: complete blocking stream sends, and EPIPE after the
+ peer closed
+
+A blocking send on an AF_UNIX stream socket returned as soon as any of
+the data fit into the peer's FIFO: a 4 MiB write() returned 65535. POSIX
+send() "shall block until space is available", and Linux
+(unix_stream_sendmsg(): "while (sent < len)") and FreeBSD
+(uipc_sosend_stream_or_seqpacket()) queue all of it before returning,
+returning a partial count only on a signal, timeout or error. Programs that
+write fixed-size records on blocking sockets lose their framing otherwise.
+Send the rest piece by piece in Send(), so that readers, select() and
+poll() are notified in between, as before. Non-blocking sends and
+SOCK_SEQPACKET are unchanged.
+
+Once the peer had closed the connection, a send failed with ENOTCONN on
+an accepted or socketpair() socket, or with EBADF when the peer closed
+during a blocked send, and shutdown() failed with EPIPE. A send now fails
+with EPIPE, as on Linux and FreeBSD and as POSIX specifies for a
+connection-mode socket that is no longer connected; EBADF stays for our
+own socket having been closed. shutdown() fails with ENOTCONN, as on
+FreeBSD (Linux returns 0); EPIPE is not among its POSIX errors.
+
+Found by stress-ng's sockpair stressor (stress-ng --sockpair 2 --verify):
+"socket_pair read error detected, failed to read expected data", then
+"write failed ... (Bad file descriptor)" and "shutdown failed ... (Broken
+pipe)". It passes with this change.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../protocols/unix/UnixStreamEndpoint.cpp     | 58 ++++++++++++++++++-
+ .../protocols/unix/UnixStreamEndpoint.h       |  3 +
+ 2 files changed, 60 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/network/protocols/unix/UnixStreamEndpoint.cpp b/src/add-ons/kernel/network/protocols/unix/UnixStreamEndpoint.cpp
+index eed6e9db8..a3ad7e15b 100644
+--- a/src/add-ons/kernel/network/protocols/unix/UnixStreamEndpoint.cpp
++++ b/src/add-ons/kernel/network/protocols/unix/UnixStreamEndpoint.cpp
+@@ -7,6 +7,8 @@
+ #include "UnixStreamEndpoint.h"
+ 
+ #include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
+ #include <sys/stat.h>
+ 
+ #include <AutoDeleter.h>
+@@ -399,6 +401,51 @@ UnixStreamEndpoint::Send(const iovec* vecs, size_t vecCount,
+ 			timeout = gStackModule->set_syscall_restart_timeout(socket->send.timeout);
+ 	}
+ 
++	size_t totalSize = 0;
++	for (size_t i = 0; i < vecCount; i++)
++		totalSize += vecs[i].iov_len;
++
++	ssize_t result = _SendChunk(vecs, vecCount, ancillaryData, timeout);
++	if (result <= 0 || (size_t)result >= totalSize || timeout == 0 || fAtomic)
++		return result;
++
++	// A blocking send returns only once all of the data has been queued, or
++	// on a signal, timeout or error, as POSIX specifies and other systems do.
++	// The FIFO returns as soon as some of it fits; send the rest piece by
++	// piece, so that the reader is notified in between.
++	iovec* remaining = (iovec*)malloc(sizeof(iovec) * vecCount);
++	if (remaining == NULL)
++		return result;
++	MemoryDeleter remainingDeleter(remaining);
++
++	size_t sent = result;
++	while (sent < totalSize) {
++		// the vectors past what has been sent
++		size_t skip = sent;
++		size_t first = 0;
++		while (skip >= vecs[first].iov_len) {
++			skip -= vecs[first].iov_len;
++			first++;
++		}
++		size_t count = vecCount - first;
++		memcpy(remaining, vecs + first, sizeof(iovec) * count);
++		remaining[0].iov_base = (uint8*)remaining[0].iov_base + skip;
++		remaining[0].iov_len -= skip;
++
++		result = _SendChunk(remaining, count, NULL, timeout);
++		if (result <= 0)
++			break;
++		sent += result;
++	}
++
++	return sent;
++}
++
++
++ssize_t
++UnixStreamEndpoint::_SendChunk(const iovec* vecs, size_t vecCount,
++	ancillary_data_container* ancillaryData, bigtime_t timeout)
++{
+ 	UnixStreamEndpointLocker locker(this);
+ 
+ 	BReference<UnixStreamEndpoint> peerReference;
+@@ -454,9 +501,12 @@ UnixStreamEndpoint::Send(const iovec* vecs, size_t vecCount,
+ 				// Note: Linux and Solaris also send a SIGPIPE, but according
+ 				// the send() specification that shouldn't be done.
+ 				result = EPIPE;
+-			} else {
++			} else if (fState == unix_stream_endpoint_state::Closed) {
+ 				// The FD has been closed.
+ 				result = EBADF;
++			} else {
++				// The peer closed the connection.
++				result = EPIPE;
+ 			}
+ 			break;
+ 		case EPIPE:
+@@ -683,6 +733,11 @@ UnixStreamEndpoint::Shutdown(int direction)
+ 	UnixStreamEndpointLocker peerLocker;
+ 
+ 	status_t error = _LockConnectedEndpoints(locker, peerLocker);
++	if (error == EPIPE) {
++		// The peer closed the connection; EPIPE is no error shutdown()
++		// returns.
++		RETURN_ERROR(ENOTCONN);
++	}
+ 	if (error != B_OK)
+ 		RETURN_ERROR(error);
+ 
+@@ -727,6 +782,7 @@ UnixStreamEndpoint::_Spawn(UnixStreamEndpoint* connectingEndpoint,
+ 	fCredentials = listeningEndpoint->fCredentials;
+ 
+ 	fState = unix_stream_endpoint_state::Connected;
++	fWasConnected = true;
+ 
+ 	gSocketModule->set_connected(Socket());
+ }
+diff --git a/src/add-ons/kernel/network/protocols/unix/UnixStreamEndpoint.h b/src/add-ons/kernel/network/protocols/unix/UnixStreamEndpoint.h
+index 2a702b1b2..285afc532 100644
+--- a/src/add-ons/kernel/network/protocols/unix/UnixStreamEndpoint.h
++++ b/src/add-ons/kernel/network/protocols/unix/UnixStreamEndpoint.h
+@@ -76,6 +76,9 @@ private:
+ 			void				_Disconnect();
+ 			status_t			_LockConnectedEndpoints(UnixStreamEndpointLocker& locker,
+ 									UnixStreamEndpointLocker& peerLocker);
++			ssize_t				_SendChunk(const iovec* vecs, size_t vecCount,
++									ancillary_data_container* ancillaryData,
++									bigtime_t timeout);
+ 
+ 			status_t			_Unbind();
+ 
+-- 
+2.56.1.windows.1
+

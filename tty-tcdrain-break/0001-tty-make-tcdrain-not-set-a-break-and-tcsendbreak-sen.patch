@@ -1,0 +1,214 @@
+From 6118074bf01563ba49bd9d4eb2e3646ba187b611 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 7 Dec 2026 02:12:27 -0600
+Subject: [PATCH 1/2] tty: make tcdrain() not set a break, and tcsendbreak()
+ send one
+
+libroot implements tcdrain() as TCSBRK with a non-zero argument and
+tcsendbreak() as TCSBRK with zero (the BeOS convention, documented in
+termios.c). The tty module instead used the argument as the new break
+state: tcdrain() turned the break on (and left it on, on a serial port)
+and failed with B_ERROR on a pty, which has no break; tcsendbreak() only
+turned the break off and never sent one.
+
+Now TCSBRK with a non-zero argument returns at once: written data is
+handed on to the driver, or to the other side of a pty, as it is
+written, so there is nothing queued in the module to wait for. On a pty
+that is all tcdrain() needs, as on Linux, whose pty driver has nothing
+in its buffer to wait for either. (A serial driver's TTYOSYNC could tell
+whether its transmitter is empty, but its result cannot tell "not empty"
+from "not supported", so it is not used here.) TCSBRK with zero holds
+the line in break state for 0.25 s, the duration POSIX suggests and
+Linux uses, and fails, as before, if the driver has no break.
+
+Also correct the default VSTART and VSTOP characters, which were
+swapped: VSTART is ^Q and VSTOP ^S. ssh passes these to the remote
+side's terminal, where "stty -a" showed "start = ^S; stop = ^Q".
+
+Found with stress-ng 0.21.04 "pty" ("tcdrain on follower pty failed").
+Adds tty_termios_test, which checks tcdrain() on both sides of a pty,
+that the pair still works afterwards, and the VSTART/VSTOP defaults.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/generic/tty/tty.cpp        | 39 ++++++--
+ src/tests/add-ons/kernel/drivers/tty/Jamfile  |  1 +
+ .../kernel/drivers/tty/tty_termios_test.cpp   | 94 +++++++++++++++++++
+ 3 files changed, 124 insertions(+), 10 deletions(-)
+ create mode 100644 src/tests/add-ons/kernel/drivers/tty/tty_termios_test.cpp
+
+diff --git a/src/add-ons/kernel/generic/tty/tty.cpp b/src/add-ons/kernel/generic/tty/tty.cpp
+index d142198e2..94264556d 100644
+--- a/src/add-ons/kernel/generic/tty/tty.cpp
++++ b/src/add-ons/kernel/generic/tty/tty.cpp
+@@ -773,8 +773,8 @@ reset_termios(struct termios& termios)
+ 	termios.c_cc[VEOF] = CTRL('D');
+ 	termios.c_cc[VEOL] = '\0';
+ 	termios.c_cc[VEOL2] = '\0';
+-	termios.c_cc[VSTART] = CTRL('S');
+-	termios.c_cc[VSTOP] = CTRL('Q');
++	termios.c_cc[VSTART] = CTRL('Q');
++	termios.c_cc[VSTOP] = CTRL('S');
+ 	termios.c_cc[VSUSP] = CTRL('Z');
+ }
+ 
+@@ -1930,18 +1930,37 @@ tty_control(tty_cookie* cookie, uint32 op, void* buffer, size_t length)
+ 
+ 		case TIOCSBRK:
+ 		case TIOCCBRK:
++		{
++			bool set = op == TIOCSBRK;
++			if (tty->service_func(tty, TTYSETBREAK, &set, sizeof(set)))
++				return B_OK;
++
++			return B_ERROR;
++		}
++
+ 		case TCSBRK:
+ 		{
+-			bool set;
+-			if (op == TIOCSBRK)
+-				set = true;
+-			else if (op == TIOCCBRK)
+-				set = false;
+-			else {
+-				int value = (int)(uintptr_t)buffer;
+-				set = value != 0;
++			// A non-zero argument means tcdrain(), zero tcsendbreak() (see
++			// libroot's termios.c).
++			if ((int)(uintptr_t)buffer != 0) {
++				// Wait until the output has been transmitted: written data
++				// is handed on to the driver (or to the other side of a pty)
++				// as it is written, so there is nothing queued here to wait
++				// for.
++				return B_OK;
+ 			}
+ 
++			// Send a break: hold the line in break state for 0.25 s, as
++			// POSIX suggests (and Linux does) for a duration of 0.
++			bool set = true;
++			if (!tty->service_func(tty, TTYSETBREAK, &set, sizeof(set)))
++				return B_ERROR;
++
++			locker.Unlock();
++			snooze(250000);
++			locker.Lock();
++
++			set = false;
+ 			if (tty->service_func(tty, TTYSETBREAK, &set, sizeof(set)))
+ 				return B_OK;
+ 
+diff --git a/src/tests/add-ons/kernel/drivers/tty/Jamfile b/src/tests/add-ons/kernel/drivers/tty/Jamfile
+index 7b28f4627..769d6da1e 100644
+--- a/src/tests/add-ons/kernel/drivers/tty/Jamfile
++++ b/src/tests/add-ons/kernel/drivers/tty/Jamfile
+@@ -4,4 +4,5 @@ UsePrivateHeaders [ FDirName kernel ] ;
+ 
+ SimpleTest tty-test : tty-test.cpp : libroot.so [ TargetLibstdc++ ] ;
+ SimpleTest posix_openpt_test : posix_openpt_test.cpp : libroot.so ;
++SimpleTest tty_termios_test : tty_termios_test.cpp : libroot.so ;
+ 
+diff --git a/src/tests/add-ons/kernel/drivers/tty/tty_termios_test.cpp b/src/tests/add-ons/kernel/drivers/tty/tty_termios_test.cpp
+new file mode 100644
+index 000000000..775ea3de6
+--- /dev/null
++++ b/src/tests/add-ons/kernel/drivers/tty/tty_termios_test.cpp
+@@ -0,0 +1,94 @@
++/*
++ * Copyright 2026, Alan Shearer, sakison@gmail.com.
++ * Distributed under the terms of the MIT License.
++ */
++
++
++/*!	termios basics on a pty pair: tcdrain() succeeds on both ends and leaves
++	the pair working, and the default VSTART/VSTOP characters are ^Q/^S.
++*/
++
++
++#include <errno.h>
++#include <fcntl.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <termios.h>
++#include <unistd.h>
++
++
++static int sFailed;
++
++
++static void
++check(bool ok, const char* what, const char* detail = "")
++{
++	printf("%s %s%s%s\n", ok ? "PASS" : "FAIL", what, detail[0] ? ": " : "",
++		detail);
++	if (!ok)
++		sFailed++;
++}
++
++
++static bool
++transfer(int from, int to)
++{
++	if (write(from, "ab\n", 3) != 3)
++		return false;
++	char buffer[16];
++	ssize_t got = read(to, buffer, sizeof(buffer));
++	return got > 0 && buffer[0] == 'a';
++}
++
++
++int
++main()
++{
++	int leader = posix_openpt(O_RDWR | O_NOCTTY);
++	char name[64];
++	if (leader < 0 || grantpt(leader) != 0 || unlockpt(leader) != 0
++		|| ptsname_r(leader, name, sizeof(name)) != 0) {
++		printf("FAIL opening a pty: %s\n", strerror(errno));
++		return 1;
++	}
++	int follower = open(name, O_RDWR | O_NOCTTY);
++	if (follower < 0) {
++		printf("FAIL open %s: %s\n", name, strerror(errno));
++		return 1;
++	}
++
++	char detail[128];
++	int result = tcdrain(follower);
++	snprintf(detail, sizeof(detail), "returned %d (%s)", result,
++		result == 0 ? "ok" : strerror(errno));
++	check(result == 0, "tcdrain() on the follower", detail);
++
++	result = tcdrain(leader);
++	snprintf(detail, sizeof(detail), "returned %d (%s)", result,
++		result == 0 ? "ok" : strerror(errno));
++	check(result == 0, "tcdrain() on the leader", detail);
++
++	check(transfer(follower, leader), "follower to leader after tcdrain()");
++	check(transfer(leader, follower), "leader to follower after tcdrain()");
++
++	struct termios attributes;
++	if (tcgetattr(follower, &attributes) != 0) {
++		check(false, "tcgetattr()", strerror(errno));
++	} else {
++		snprintf(detail, sizeof(detail), "VSTART %#x, VSTOP %#x",
++			attributes.c_cc[VSTART], attributes.c_cc[VSTOP]);
++		check(attributes.c_cc[VSTART] == 0x11 && attributes.c_cc[VSTOP] == 0x13,
++			"default VSTART ^Q, VSTOP ^S", detail);
++	}
++
++	// A pty has no line to send a break on; just report what happens.
++	result = tcsendbreak(follower, 0);
++	printf("INFO tcsendbreak() on the follower returned %d (%s)\n", result,
++		result == 0 ? "ok" : strerror(errno));
++
++	close(follower);
++	close(leader);
++	printf("%d failed\n", sFailed);
++	return sFailed != 0;
++}
+-- 
+2.56.1.windows.1
+

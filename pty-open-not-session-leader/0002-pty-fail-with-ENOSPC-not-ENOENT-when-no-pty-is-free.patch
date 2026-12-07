@@ -1,0 +1,91 @@
+From 4df6fc87bf70aee7ab45832b89cd4a262ae91e60 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 7 Dec 2026 01:14:00 -0600
+Subject: [PATCH 2/2] pty: fail with ENOSPC, not ENOENT, when no pty is free
+
+Opening /dev/ptmx while all 64 ptys were in use failed with ENOENT,
+which says that /dev/ptmx does not exist. Fail with ENOSPC instead, as
+Linux does (devpts_new_index() returns -ENOSPC when the pty limit is
+reached); FreeBSD's posix_openpt() returns EAGAIN in that case.
+
+Found with stress-ng 0.21.04 "pty", which opens ptys until it runs out
+and expects ENOSPC, ENOMEM, EIO or EMFILE when it does. pty_open_test now
+also opens ptys until none is left, expects ENOSPC, and checks that one
+can be opened again after closing them.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/drivers/pty/driver.cpp     |  2 +-
+ .../kernel/drivers/tty/pty_open_test.cpp      | 35 +++++++++++++++++++
+ 2 files changed, 36 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/drivers/pty/driver.cpp b/src/add-ons/kernel/drivers/pty/driver.cpp
+index cbfa091f0..c521ab538 100644
+--- a/src/add-ons/kernel/drivers/pty/driver.cpp
++++ b/src/add-ons/kernel/drivers/pty/driver.cpp
+@@ -216,7 +216,7 @@ master_open(const char *name, uint32 flags, void **_cookie)
+ 				break;
+ 		}
+ 		if (index >= (int32)kNumTTYs)
+-			return ENOENT;
++			return ENOSPC;
+ 	} else if (gMasterTTYs[index] != NULL && gMasterTTYs[index]->ref_count != 0) {
+ 		// we're already open!
+ 		return B_BUSY;
+diff --git a/src/tests/add-ons/kernel/drivers/tty/pty_open_test.cpp b/src/tests/add-ons/kernel/drivers/tty/pty_open_test.cpp
+index 01d06d504..2e0e5ae16 100644
+--- a/src/tests/add-ons/kernel/drivers/tty/pty_open_test.cpp
++++ b/src/tests/add-ons/kernel/drivers/tty/pty_open_test.cpp
+@@ -109,6 +109,40 @@ run(const char* name, bool sessionLeader, int flags, bool expectControlling)
+ }
+ 
+ 
++/*!	Opens leaders until none is left: that must fail with ENOSPC (as on
++	Linux), not with an error that says /dev/ptmx does not exist; after
++	closing them, opening one works again.
++*/
++static bool
++check_exhaustion()
++{
++	int leaders[1024];
++	int count = 0;
++	int error = 0;
++	while (count < 1024) {
++		int fd = posix_openpt(O_RDWR | O_NOCTTY);
++		if (fd < 0) {
++			error = errno;
++			break;
++		}
++		leaders[count++] = fd;
++	}
++	for (int i = 0; i < count; i++)
++		close(leaders[i]);
++
++	int again = posix_openpt(O_RDWR | O_NOCTTY);
++	if (again >= 0)
++		close(again);
++
++	bool ok = error == ENOSPC && again >= 0;
++	printf("%s all ptys in use: %d opened, then %s; after closing them, "
++		"open %s\n", ok ? "PASS" : "FAIL", count,
++		error != 0 ? strerror(error) : "no failure",
++		again >= 0 ? "works" : "fails");
++	return ok;
++}
++
++
+ int
+ main()
+ {
+@@ -121,6 +155,7 @@ main()
+ 		true, 0, true);
+ 	failed += !run("session leader, O_NOCTTY: opens, not controlling", true,
+ 		O_NOCTTY, false);
++	failed += !check_exhaustion();
+ 
+ 	printf("%d failed\n", failed);
+ 	return failed != 0;
+-- 
+2.56.1.windows.1
+
