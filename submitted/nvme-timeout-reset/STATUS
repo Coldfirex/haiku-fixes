@@ -14,3 +14,9 @@ submitter:
 hrev:
 haiku-commit:
 note: v3. Submit after RenkuOS #956 merges, as one PR with nvme-ctrlr-reset-unused-qpairs first. Do not send until you say so.
+2026-12-07: KevinAdams05 review (changes needed, 0/1): handshake/resubmission sound, tested on a Phison E12 (stall ->
+reset after 30.5 s, data intact; 10 resets in a row OK). Asked: fix libnvme's clock (nvme_time_nsec() returned
+system_time() in us, so state timeouts were 1000x too long -> reset could spin for hours with locks held) and add the PC300
+PCI ID 1c5c:1285 to the description. Local commit c1d694db6 "libnvme: return nanoseconds from nvme_time_nsec() on Haiku"
+(branch nvme-1020-review on fork/nvme-timeout-reset; patch in v2/); nvme_ctrlr.o compiles (laptop). NOT pushed yet:
+waiting for the user's OK. Description edit (PCI ID) is for the user.
