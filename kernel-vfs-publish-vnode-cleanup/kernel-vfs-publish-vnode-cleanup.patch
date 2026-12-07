@@ -1,0 +1,72 @@
+From 35ccff0a7bc217c649f5d5fb513c7c5445c351a9 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 7 Dec 2026 14:07:44 -0600
+Subject: [PATCH] vfs: fix the cleanup when publish_vnode() fails to create sub
+ vnodes
+
+If creating a sub vnode or the special (FIFO) sub node failed,
+publish_vnode() walked up from subVolume, the last layer it had tried,
+with "while (subVolume->super_volume != volume)". On a volume without
+layers, subVolume is the volume itself and its super_volume is NULL, so
+the loop dereferenced NULL. That is the case for pipe(): the pipe's node
+lives on rootfs, and create_fifo_vnode() fails when memory is short:
+
+  PANIC: vm_page_fault: unhandled page fault in kernel space at 0x18
+  publish_vnode() <- rootfs_create_special_node() <- _user_create_pipe()
+
+(0x18 is fs_volume::ops.) With layers, the loop also never deleted the
+deepest layer's sub vnode when only the special sub node failed.
+
+Remember the deepest layer whose sub vnode was created, and delete the
+sub vnodes from there up to, but not including, the volume.
+
+Seen with stress-ng --resources 8 --fork 8 --vm 2 --vm-bytes 90%.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/fs/vfs.cpp | 21 +++++++++++----------
+ 1 file changed, 11 insertions(+), 10 deletions(-)
+
+diff --git a/src/system/kernel/fs/vfs.cpp b/src/system/kernel/fs/vfs.cpp
+index 00f8e10ca..c7f7e945b 100644
+--- a/src/system/kernel/fs/vfs.cpp
++++ b/src/system/kernel/fs/vfs.cpp
+@@ -3831,13 +3831,14 @@ restart:
+ 	if (volume->sub_volume != NULL || publishSpecialSubNode) {
+ 		locker.Unlock();
+ 
+-		fs_volume* subVolume = volume;
+-		if (volume->sub_volume != NULL) {
+-			while (status == B_OK && subVolume->sub_volume != NULL) {
+-				subVolume = subVolume->sub_volume;
+-				status = subVolume->ops->create_sub_vnode(subVolume, vnodeID,
+-					vnode);
+-			}
++		// the deepest layer whose sub vnode has been created
++		fs_volume* lastCreated = volume;
++		while (status == B_OK && lastCreated->sub_volume != NULL) {
++			fs_volume* subVolume = lastCreated->sub_volume;
++			status = subVolume->ops->create_sub_vnode(subVolume, vnodeID,
++				vnode);
++			if (status == B_OK)
++				lastCreated = subVolume;
+ 		}
+ 
+ 		if (status == B_OK && publishSpecialSubNode)
+@@ -3845,9 +3846,9 @@ restart:
+ 
+ 		if (status != B_OK) {
+ 			// error -- clean up the created sub vnodes
+-			while (subVolume->super_volume != volume) {
+-				subVolume = subVolume->super_volume;
+-				subVolume->ops->delete_sub_vnode(subVolume, vnode);
++			while (lastCreated != volume) {
++				lastCreated->ops->delete_sub_vnode(lastCreated, vnode);
++				lastCreated = lastCreated->super_volume;
+ 			}
+ 		}
+ 
+-- 
+2.56.1.windows.1
+
