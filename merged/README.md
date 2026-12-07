@@ -58,5 +58,7 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | udp-unicast-enqueue | [790](https://github.com/RenkuOS/Source/pull/790) | `4495c61c` | udp: queue the incoming buffer itself for unicast delivery |
 | fs-shell-fixes | [983](https://github.com/RenkuOS/Source/pull/983) | `c7160596` | fs_shell: fix the atomic_get_and_set() wrapper macro |
 | block-cache-test-build | [980](https://github.com/RenkuOS/Source/pull/980) | `f4b2d68d` | tests: make block_cache_test build and pass again |
+| network-prefs-gateway-fallback | [794](https://github.com/RenkuOS/Source/pull/794) | `554ffdee` | network: keep the static gateway across interface down/up (with net-server-reapply-gateway) |
+| net-server-reapply-gateway | [794](https://github.com/RenkuOS/Source/pull/794) | `554ffdee` | net_server: restore static default route when interface goes up |
 
 Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (not submitted).
