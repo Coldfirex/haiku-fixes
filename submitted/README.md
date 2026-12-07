@@ -11,9 +11,7 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | arp-protocol-teardown | [793](https://github.com/RenkuOS/Source/pull/793) | arp: unregister handlers if init fails; drop entries on uninit | |
 | import-haiku-ipv4-multicast | [801](https://github.com/RenkuOS/Source/pull/801) | Upstream Haiku imports: ipv4 multicast (seven commits) | |
 | ipv4-multicast-refs | [802](https://github.com/RenkuOS/Source/pull/802) | ipv4: release multicast interface references | needs 801 merged first |
-| nvme-no-apst-quirk | [956](https://github.com/RenkuOS/Source/pull/956) | nvme_disk: add a quirk to keep APST off on the SK hynix PC300 | approved |
 | bfs-log-wrap | [981](https://github.com/RenkuOS/Source/pull/981) | bfs: fix log entries that fill the log or end at its end | |
-| nvme-firmware-revision | [982](https://github.com/RenkuOS/Source/pull/982) | nvme_disk: report the firmware revision | |
 | bfs-index-enospc | [994](https://github.com/RenkuOS/Source/pull/994) | bfs: don't commit half updated indices when the disk is full | |
 | xhci-physical-fragment | [995](https://github.com/RenkuOS/Source/pull/995) | xhci: keep physical bulk TDs within the current fragment | |
 | i2c-hid-extended-irq | [1010](https://github.com/RenkuOS/Source/pull/1010) | i2c_hid: use a plain interrupt as input-ready line | issue 702 |
