@@ -19,7 +19,7 @@ opened until the user approves the whole set.
 | kernel-file-cache-gap-race | mmaptorture InsertPage panic | gaprace: stock 3/3 panic, fixed 4/4 clean |
 | kernel-fork-tls-user-memcpy | resources (OOM) panic | stock 3/4 panic, fixed 0/28 |
 | kernel-vfs-publish-vnode-cleanup | resources (OOM) pipe() panic | 0/28 with the fix |
-| kernel-mlock-no-file-wiring | mmaptorture WiredCount ASSERT | stock: mlockrace 3/3 panic; fixed: queued |
+| kernel-mlock-no-file-wiring | mmaptorture WiredCount ASSERT | stock: mlockrace 3/3 panic; fixed: queued ; fixed: mlockrace 0/4, mmaptorture 12/12 |
 | libroot-brk-foreign-area | brk (32-bit) | brkcheck: stock 1/3 data loss, fixed 0/3 (ENOMEM); stress-ng run pending |
 | vfs-chroot-not-directory | chroot (F) | compiles; final gate |
 
