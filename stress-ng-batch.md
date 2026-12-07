@@ -22,8 +22,8 @@ opened until the user approves the whole set.
 
 ## Testing still to do
 - [ ] VM 108: categories A-G on stock 2027 (rerun on the new base)
-- [ ] VM 108 + VM 109: category F on stock 2027 (in a snapshot) -- VM 109 running
-- [ ] laptop: C, D (first run on real hardware) -- running
+- [ ] VM 108: category F on stock 2027 (in a snapshot). VM 109 done: same 4 failures as old base (close, rlimit, chroot, syscall)
+- [x] laptop: C 19/0, D 28/0 (msyncmany hang only), no panics
 - [ ] WiredCount ASSERT (VMCache.cpp _FreePageRange): stock 2027 + 85c27c4f6, mmaptorture x12 -- running
 - [ ] Final gate: one build with ALL fixes on the current base, every category on VM 108, VM 109 and the laptop (A-C, G),
       plus the crash stressors that stock skips (madvise mlock mlockmany mmaptorture filerace)
@@ -34,6 +34,6 @@ opened until the user approves the whole set.
 - msyncmany hang (VM 109 stock 2027), mmapmany hang (VM 108)
 - sigxfsz (both), sigsegv wrong fault address (laptop), sigfpe (32-bit)
 - brk shrink check value (32-bit), bigheap SIGSEGV (VM 108)
-- category F: 4 of 11 fail on both VMs (old base; rerun pending)
+- category F (VM 109, stock 2027): close; rlimit (setrlimit RLIMIT_AS EINVAL); chroot (expected ENOTDIR); syscall
 - transient ld ENOSPC on VM 108 /boot with 62 GB free (3 sightings; BFS?)
 - lockbus once on VM 109 (3/3 reruns pass; watch)
