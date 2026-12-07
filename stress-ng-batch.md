@@ -58,3 +58,8 @@ opened until the user approves the whole set.
 - syscall (VM 109): passed with --timeout 20s (failed earlier at 15s, no fail line): recheck for flakiness.
 - Final gate started 2026-12-07: laptop haiku 2027-3 (all 14 fixes, x86_64) categories A B C D G; VM 109 gate build (x86_gcc2)
   in progress. sigfpe/bigheap/reserve_pages still open, so the gate is re-run if more fixes land.
+- pty tcflow (laptop gate A, the one A failure left: "tcflow TCOOFF on follower pty failed ... Invalid Argument"): tty.cpp
+  ignores TCXONC ("even Linux doesn't handle it" -- wrong: Linux n_tty_ioctl does TCOOFF/TCOON = stop/start output,
+  TCIOFF/TCION = send STOP/START char). POSIX.1-2017 tcflow(). RenkuOS tty has no output-stop state or IXON flow control:
+  feature gap, decide with the user (with RLIMIT_FSIZE / RLIMIT_AS).
+- laptop gate A (all fixes): PASS 17, FAIL 1 (pty tcflow), 0 panics; stock 2027 had 3 failures (sockpair, udp, pty).
