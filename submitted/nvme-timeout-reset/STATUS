@@ -1,4 +1,4 @@
-state: submitted (RenkuOS PR #1020, 2026-12-05, commit 2 of 2; fork branch nvme-timeout-reset 0be4cb796, on #956 d01d385cb; merge after #956)
+state: submitted (RenkuOS PR #1020, 2026-12-05, commit 2 of 2; fork branch nvme-timeout-reset c1d694db6 (3 commits), on #956 d01d385cb; merge after #956)
 gerrit:
 change-id:
 topic: nvme
@@ -18,8 +18,8 @@ note: v3. Submit after RenkuOS #956 merges, as one PR with nvme-ctrlr-reset-unus
 reset after 30.5 s, data intact; 10 resets in a row OK). Asked: fix libnvme's clock (nvme_time_nsec() returned
 system_time() in us, so state timeouts were 1000x too long -> reset could spin for hours with locks held) and add the PC300
 PCI ID 1c5c:1285 to the description. Local commit c1d694db6 "libnvme: return nanoseconds from nvme_time_nsec() on Haiku"
-(branch nvme-1020-review on fork/nvme-timeout-reset; patch in v2/); nvme_ctrlr.o compiles (laptop). NOT pushed yet:
-waiting for the user's OK. Description edit (PCI ID) is for the user.
+(branch nvme-1020-review on fork/nvme-timeout-reset; patch in v2/); nvme_ctrlr.o compiles (laptop). pushed 2026-12-07 (0be4cb796..c1d694db6).
+Description edit (PCI ID 1c5c:1285) is for the user.
 2026-12-07 laptop test (PC300 1c5c:1285 boot drive, 956 + 1020 + clock fix + test-only hooks): CAP.TO = 255 -> ready timeout
 127.5 s (was ~35 h). 3 warm + 1 cold boot: ready ~6-7 ms after enable. 5 resets (test ioctl) under read/copy load: ~18 ms
 each, all checksums OK, no timeouts. Stock restored. Log: t15585/nvt/nvtest.txt.
