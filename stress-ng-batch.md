@@ -36,6 +36,11 @@ opened until the user approves the whole set.
 - msyncmany hang (VM 109 stock 2027), mmapmany hang (VM 108)
 - sigxfsz (both), sigsegv wrong fault address (laptop), sigfpe (32-bit)
 - brk shrink check value (32-bit), bigheap SIGSEGV (VM 108)
-- category F (VM 109, stock 2027): close (stressor SIGSEGV at start, 32-bit); rlimit (setrlimit RLIMIT_AS EINVAL: limit not supported); syscall. chroot: fixed (vfs-chroot-not-directory)
+- category F (VM 109, stock 2027): close = stress-ng bug, NOT RenkuOS: stress_close_func() has int fds[MAX_CLOSE_FDS=65536] (256 KiB) on a pthread stack; RenkuOS default USER_STACK_SIZE is 256 KiB (Linux 8 MiB, FreeBSD 2 MiB) -> stack overflow, SEGV_MAPERR in the stack area (strace -t -T on laptop). Fix belongs in stress-ng (heap array or pthread_attr_setstacksize); propose upstream with the stress-ng upgrade. rlimit (setrlimit RLIMIT_AS EINVAL: limit not supported); syscall. chroot: fixed (vfs-chroot-not-directory)
 - transient ld ENOSPC on VM 108 /boot with 62 GB free (3 sightings; BFS?)
 - lockbus once on VM 109 (3/3 reruns pass; watch)
+
+## Not RenkuOS bugs / feature gaps (for the record, no PR in this batch)
+- close: stress-ng stack overflow (see above); candidate stress-ng upstream patch.
+- rlimit: setrlimit(RLIMIT_AS) returns EINVAL: RenkuOS has no address-space limit. POSIX.1-2017 lists RLIMIT_AS; implementing it is
+  feature work (enforce in VMAddressSpace reservations), not a bug fix. Decide with the user whether to take it on.
