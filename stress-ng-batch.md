@@ -34,7 +34,7 @@ opened until the user approves the whole set.
 - reserve_pages ASSERT waiter.requested == waiter.reserved (mmapmany; pre-existing on stock 2027)
 - (fixed: kernel-mlock-no-file-wiring) WiredCount ASSERT: mlock() wires file pages before failing EINVAL; test queued
 - msyncmany hang (VM 109 stock 2027), mmapmany hang (VM 108)
-- sigxfsz (both), sigsegv wrong fault address (laptop), sigfpe (32-bit)
+- sigsegv wrong fault address (laptop), sigfpe (32-bit); sigxfsz = RLIMIT_FSIZE not implemented (feature gap, see below)
 - brk shrink check value (32-bit), bigheap SIGSEGV (VM 108)
 - category F (VM 109, stock 2027): close = stress-ng bug, NOT RenkuOS: stress_close_func() has int fds[MAX_CLOSE_FDS=65536] (256 KiB) on a pthread stack; RenkuOS default USER_STACK_SIZE is 256 KiB (Linux 8 MiB, FreeBSD 2 MiB) -> stack overflow, SEGV_MAPERR in the stack area (strace -t -T on laptop). Fix belongs in stress-ng (heap array or pthread_attr_setstacksize); propose upstream with the stress-ng upgrade. rlimit (setrlimit RLIMIT_AS EINVAL: limit not supported); syscall. chroot: fixed (vfs-chroot-not-directory)
 - transient ld ENOSPC on VM 108 /boot with 62 GB free (3 sightings; BFS?)
@@ -44,3 +44,8 @@ opened until the user approves the whole set.
 - close: stress-ng stack overflow (see above); candidate stress-ng upstream patch.
 - rlimit: setrlimit(RLIMIT_AS) returns EINVAL: RenkuOS has no address-space limit. POSIX.1-2017 lists RLIMIT_AS; implementing it is
   feature work (enforce in VMAddressSpace reservations), not a bug fix. Decide with the user whether to take it on.
+- sigxfsz: setrlimit(RLIMIT_FSIZE) returns EINVAL: common_setrlimit() (thread.cpp) accepts only NOFILE, NOVMON and CORE 0/0;
+  getrlimit reports FSIZE as RLIM_INFINITY. No file size limit, so no SIGXFSZ/EFBIG. POSIX.1-2017 write(): "an attempt to
+  write at or beyond the limit ... SIGXFSZ ... [EFBIG]", partial write up to the limit. Linux/FreeBSD implement it.
+  Feature: per-team limit, inherited by fork()/kept by exec(), checked in write/pwrite/writev and extending ftruncate.
+  Decide with the user (together with RLIMIT_AS).
