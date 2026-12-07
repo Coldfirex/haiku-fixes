@@ -19,7 +19,7 @@ then returns the error.
 ## Test (stress-ng)
 Seen once in 6 runs of `stress-ng --resources 8 --fork 8 --vm 2 --vm-bytes 90%` on VM 108 (hrev60072_2027 with only
 kernel-fork-tls-user-memcpy, i.e. stock VFS code; results/prev-forktls2-fixed-3.txt). With both fixes: 0 panics in 8
-runs; 20-run soak: see STATUS. stress-ng --resources creates pipes, message queues etc. until allocation fails.
+runs; 20-run soak: 0 panics, 50 "Failed to reserve" events survived; 3 runs where stress-ng itself did not finish in 220 s, VM up throughout. stress-ng --resources creates pipes, message queues etc. until allocation fails.
 
 ## Standards and other OSes
 - POSIX.1-2017 pipe(): fails with [EMFILE] or [ENFILE]; an allocation failure must be an error return, not a crash.
