@@ -19,18 +19,19 @@ opened until the user approves the whole set.
 | kernel-file-cache-gap-race | mmaptorture InsertPage panic | gaprace: stock 3/3 panic, fixed 4/4 clean |
 | kernel-fork-tls-user-memcpy | resources (OOM) panic | stock 3/4 panic, fixed 0/28 |
 | kernel-vfs-publish-vnode-cleanup | resources (OOM) pipe() panic | 0/28 with the fix |
+| kernel-mlock-no-file-wiring | mmaptorture WiredCount ASSERT | stock: mlockrace 3/3 panic; fixed: queued |
 
 ## Testing still to do
 - [ ] VM 108: categories A-G on stock 2027 (rerun on the new base)
 - [ ] VM 108: category F on stock 2027 (in a snapshot). VM 109 done: same 4 failures as old base (close, rlimit, chroot, syscall)
 - [x] laptop: C 19/0, D 28/0 (msyncmany hang only), no panics
-- [ ] WiredCount ASSERT (VMCache.cpp _FreePageRange): stock 2027 + 85c27c4f6, mmaptorture x12 -- running
+- [x] WiredCount ASSERT: pre-existing (stock+85c27c4f6 2 of 9); cause found, reproduced (mlockrace 3/3), fix kernel-mlock-no-file-wiring
 - [ ] Final gate: one build with ALL fixes on the current base, every category on VM 108, VM 109 and the laptop (A-C, G),
       plus the crash stressors that stock skips (madvise mlock mlockmany mmaptorture filerace)
 
 ## Open failures (no fix yet)
 - reserve_pages ASSERT waiter.requested == waiter.reserved (mmapmany; pre-existing on stock 2027)
-- WiredCount ASSERT on truncate (mmaptorture; classification running)
+- (fixed: kernel-mlock-no-file-wiring) WiredCount ASSERT: mlock() wires file pages before failing EINVAL; test queued
 - msyncmany hang (VM 109 stock 2027), mmapmany hang (VM 108)
 - sigxfsz (both), sigsegv wrong fault address (laptop), sigfpe (32-bit)
 - brk shrink check value (32-bit), bigheap SIGSEGV (VM 108)
