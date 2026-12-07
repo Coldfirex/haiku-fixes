@@ -1,0 +1,68 @@
+From 96d627231f99a0da032b69ac48d29f05b70501f9 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 7 Dec 2026 12:24:39 -0600
+Subject: [PATCH] kernel: don't fault on the fork()ed thread's TLS without a
+ handler
+
+A fork()ed thread's TLS page is still shared copy-on-write with the
+parent. enter_userspace() updated two of its slots by plain stores
+between arch_cpu_enable_user_access() and arch_cpu_disable_user_access(),
+so if the copy fails because memory is short, the fault is an unhandled
+page fault in kernel space and the kernel panics:
+
+  VMAnonymousCache::Fault(): Failed to reserve 4096 bytes of RAM.
+  vm_page_fault: vm_soft_fault returned error 'Out of memory' ...
+  PANIC: vm_page_fault: unhandled page fault in kernel space at <TLS>
+  ... enter_userspace() <- common_thread_entry()
+
+Seen with stress-ng --resources (it fork()s while it exhausts memory).
+Use user_memcpy(), as the non-fork path already does: the copy then
+fails, enter_userspace() returns B_BAD_ADDRESS, and the child thread
+exits instead of taking the system down.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/thread.cpp | 25 +++++++++++++++++++------
+ 1 file changed, 19 insertions(+), 6 deletions(-)
+
+diff --git a/src/system/kernel/thread.cpp b/src/system/kernel/thread.cpp
+index b0fa4f13e..6dad66b6e 100644
+--- a/src/system/kernel/thread.cpp
++++ b/src/system/kernel/thread.cpp
+@@ -773,13 +773,26 @@ enter_userspace(Thread* thread, UserThreadEntryArguments* args)
+ 	} else {
+ 		// This is a fork()ed thread.
+ 
+-		// Update select TLS values, do not clear the whole array.
+-		arch_cpu_enable_user_access();
++		// Update select TLS values, do not clear the whole array. The TLS
++		// page is still shared copy-on-write with the parent, and the fault
++		// that copies it fails when memory is short. Go through
++		// user_memcpy(), so that this fails the thread instead of being an
++		// unhandled page fault in kernel space.
+ 		addr_t* userTls = (addr_t*)thread->user_local_storage;
+-		ASSERT(userTls[TLS_BASE_ADDRESS_SLOT] == thread->user_local_storage);
+-		userTls[TLS_THREAD_ID_SLOT] = tls[TLS_THREAD_ID_SLOT];
+-		userTls[TLS_USER_THREAD_SLOT] = tls[TLS_USER_THREAD_SLOT];
+-		arch_cpu_disable_user_access();
++#if KDEBUG
++		addr_t base;
++		if (user_memcpy(&base, &userTls[TLS_BASE_ADDRESS_SLOT], sizeof(base))
++				== B_OK) {
++			ASSERT(base == thread->user_local_storage);
++		}
++#endif
++		if (user_memcpy(&userTls[TLS_THREAD_ID_SLOT], &tls[TLS_THREAD_ID_SLOT],
++				sizeof(addr_t)) != B_OK
++			|| user_memcpy(&userTls[TLS_USER_THREAD_SLOT],
++				&tls[TLS_USER_THREAD_SLOT], sizeof(addr_t)) != B_OK) {
++			free(args->forkArgs);
++			return B_BAD_ADDRESS;
++		}
+ 
+ 		// Copy the fork args onto the stack and free them.
+ 		arch_fork_arg archArgs = *args->forkArgs;
+-- 
+2.56.1.windows.1
+
