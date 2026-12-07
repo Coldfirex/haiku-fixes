@@ -60,5 +60,6 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | block-cache-test-build | [980](https://github.com/RenkuOS/Source/pull/980) | `f4b2d68d` | tests: make block_cache_test build and pass again |
 | network-prefs-gateway-fallback | [794](https://github.com/RenkuOS/Source/pull/794) | `554ffdee` | network: keep the static gateway across interface down/up (with net-server-reapply-gateway) |
 | net-server-reapply-gateway | [794](https://github.com/RenkuOS/Source/pull/794) | `554ffdee` | net_server: restore static default route when interface goes up |
+| page-writer-fair-quota | [960](https://github.com/RenkuOS/Source/pull/960) | `f7b42c5c` | kernel/vm: modified-page quota: wait only for a fair share of the global quota (with the 1 us write-duration follow-up) |
 
 Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (not submitted).

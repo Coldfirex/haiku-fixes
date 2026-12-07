@@ -12,7 +12,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | import-haiku-ipv4-multicast | [801](https://github.com/RenkuOS/Source/pull/801) | Upstream Haiku imports: ipv4 multicast (seven commits) | |
 | ipv4-multicast-refs | [802](https://github.com/RenkuOS/Source/pull/802) | ipv4: release multicast interface references | needs 801 merged first |
 | nvme-no-apst-quirk | [956](https://github.com/RenkuOS/Source/pull/956) | nvme_disk: add a quirk to keep APST off on the SK hynix PC300 | approved |
-| page-writer-fair-quota | [960](https://github.com/RenkuOS/Source/pull/960) | kernel/vm: modified-page quota: wait only for a fair share of the global quota | |
 | bfs-log-wrap | [981](https://github.com/RenkuOS/Source/pull/981) | bfs: fix log entries that fill the log or end at its end | |
 | nvme-firmware-revision | [982](https://github.com/RenkuOS/Source/pull/982) | nvme_disk: report the firmware revision | |
 | bfs-index-enospc | [994](https://github.com/RenkuOS/Source/pull/994) | bfs: don't commit half updated indices when the disk is full | |
