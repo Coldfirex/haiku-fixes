@@ -20,6 +20,7 @@ opened until the user approves the whole set.
 | kernel-fork-tls-user-memcpy | resources (OOM) panic | stock 3/4 panic, fixed 0/28 |
 | kernel-vfs-publish-vnode-cleanup | resources (OOM) pipe() panic | 0/28 with the fix |
 | kernel-mlock-no-file-wiring | mmaptorture WiredCount ASSERT | stock: mlockrace 3/3 panic; fixed: queued |
+| vfs-chroot-not-directory | chroot (F) | compiles; final gate |
 
 ## Testing still to do
 - [ ] VM 108: categories A-G on stock 2027 (rerun on the new base)
@@ -35,6 +36,6 @@ opened until the user approves the whole set.
 - msyncmany hang (VM 109 stock 2027), mmapmany hang (VM 108)
 - sigxfsz (both), sigsegv wrong fault address (laptop), sigfpe (32-bit)
 - brk shrink check value (32-bit), bigheap SIGSEGV (VM 108)
-- category F (VM 109, stock 2027): close; rlimit (setrlimit RLIMIT_AS EINVAL); chroot (expected ENOTDIR); syscall
+- category F (VM 109, stock 2027): close (stressor SIGSEGV at start, 32-bit); rlimit (setrlimit RLIMIT_AS EINVAL: limit not supported); syscall. chroot: fixed (vfs-chroot-not-directory)
 - transient ld ENOSPC on VM 108 /boot with 62 GB free (3 sightings; BFS?)
 - lockbus once on VM 109 (3/3 reruns pass; watch)
