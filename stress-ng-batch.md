@@ -34,7 +34,7 @@ opened until the user approves the whole set.
 - reserve_pages ASSERT waiter.requested == waiter.reserved (mmapmany; pre-existing on stock 2027)
 - (fixed: kernel-mlock-no-file-wiring) WiredCount ASSERT: mlock() wires file pages before failing EINVAL; test queued
 - msyncmany hang (VM 109 stock 2027), mmapmany hang (VM 108)
-- sigsegv wrong fault address (laptop), sigfpe (32-bit); sigxfsz = RLIMIT_FSIZE not implemented (feature gap, see below)
+- sigfpe (32-bit); sigsegv = stress-ng expectation (see below); sigxfsz = RLIMIT_FSIZE not implemented (feature gap, see below)
 - brk shrink check value (32-bit), bigheap SIGSEGV (VM 108)
 - category F (VM 109, stock 2027): close = stress-ng bug, NOT RenkuOS: stress_close_func() has int fds[MAX_CLOSE_FDS=65536] (256 KiB) on a pthread stack; RenkuOS default USER_STACK_SIZE is 256 KiB (Linux 8 MiB, FreeBSD 2 MiB) -> stack overflow, SEGV_MAPERR in the stack area (strace -t -T on laptop). Fix belongs in stress-ng (heap array or pthread_attr_setstacksize); propose upstream with the stress-ng upgrade. rlimit (setrlimit RLIMIT_AS EINVAL: limit not supported); syscall. chroot: fixed (vfs-chroot-not-directory)
 - transient ld ENOSPC on VM 108 /boot with 62 GB free (3 sightings; BFS?)
@@ -49,3 +49,8 @@ opened until the user approves the whole set.
   write at or beyond the limit ... SIGXFSZ ... [EFBIG]", partial write up to the limit. Linux/FreeBSD implement it.
   Feature: per-team limit, inherited by fork()/kept by exec(), checked in write/pwrite/writev and extending ftruncate.
   Decide with the user (together with RLIMIT_AS).
+- sigsegv (x86_64): stress-ng touches non-canonical addresses (0x8000..., 0x1000...): that is a #GP, not a page fault, and
+  the CPU gives no fault address. RenkuOS (arch_int.cpp x86_unexpected_exception) sends SIGILL/ILL_PRVOPC with si_addr = ip,
+  which is POSIX-consistent (for SIGILL si_addr is the faulting instruction). Linux sends SIGSEGV, si_code SI_KERNEL (128),
+  si_addr NULL, which stress-ng skips. stress-ng applies its data-address check to SIGILL too: stress-ng expectation, not a
+  RenkuOS bug. Optional behaviour change (SIGSEGV for a #GP from a memory access, as Linux) -- ask the user.
