@@ -26,6 +26,17 @@ syslog-remote-forward/   optional RFC 3164 UDP client in syslog_daemon
 wireless-autojoin-poll/  poll for scan results when WLAN_SCANNED is missing
 ```
 
+BFS (submission order and rules: [`bfs-submission-plan.md`](bfs-submission-plan.md); tests: [`unit-test-plan.md`](unit-test-plan.md)):
+
+```
+bfs-fsync-durable/          fsync() makes data durable; crash + boot-disk tested, waits for PR 981
+bfs-journal-ioerror/        journal write errors; x86_64 fault injection only, on bfs-fsync-durable
+bfs-journal-replay-races/   flush before writing the log end, entry-list race; split out of the fsync series, on main
+bfs-log-flush-before-start/ flush the drive cache before moving the log start; split out of the fsync series, on main
+bfs-journal-stalls-15585/   #15585 stalls: cause, measurements, local fixes; paused 2026-12-05
+upstream-notes/             questions for upstream before any patch (VFS unlink, NVMe flush hang)
+```
+
 Reviewed against RenkuOS/Source main on 2026-11-27. These were regenerated so they apply cleanly:
 
 - tcp-spawn-abort

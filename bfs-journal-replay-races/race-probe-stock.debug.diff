@@ -1,0 +1,59 @@
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+@@ -640,6 +640,11 @@
+ 	the log start pointer as needed. Note, the transactions may not be
+ 	completed in the order they were written.
+ */
++// RACE PROBE (debug only): the entry the log end was last moved to include,
++// until it has been written back
++static void* volatile sUnlisted = NULL;
++
++
+ /*static*/ void
+ Journal::_TransactionWritten(int32 transactionID, int32 event, void* _logEntry)
+ {
+@@ -662,6 +667,18 @@
+ 			superBlock.log_start = HOST_ENDIAN_TO_BFS_INT64(next->Start()
+ 				% journal->fLogSize);
+ 		} else {
++			if (sUnlisted != NULL && sUnlisted != logEntry) {
++				bool listed = false;
++				for (LogEntry* entry = journal->fEntries.First(); entry != NULL;
++						entry = journal->fEntries.GetNext(entry)) {
++					if (entry == sUnlisted)
++						listed = true;
++				}
++				if (!listed) {
++					dprintf("bfs RACE: log start moves past an entry that is not listed yet (log end %u)\n",
++						(unsigned)(journal->fVolume->LogEnd() % journal->fLogSize));
++				}
++			}
+ 			superBlock.log_start = HOST_ENDIAN_TO_BFS_INT64(
+ 				journal->fVolume->LogEnd());
+ 		}
+@@ -673,6 +690,8 @@
+ 
+ 	journal->fUsed -= logEntry->Length();
+ 	journal->fEntries.Remove(logEntry);
++	if (sUnlisted == logEntry)
++		sUnlisted = NULL;
+ 	mutex_unlock(&journal->fEntriesLock);
+ 
+ 	delete logEntry;
+@@ -886,6 +905,7 @@
+ 	status = fVolume->WriteSuperBlock();
+ 
+ 	fVolume->LogEnd() = logPosition;
++	sUnlisted = logEntry;
+ 	T(LogEntry(logEntry, fVolume->LogEnd(), true));
+ 
+ 	// We need to flush the drives own cache here to ensure
+@@ -896,6 +916,8 @@
+ 	// at this point, we can finally end the transaction - we're in
+ 	// a guaranteed valid state
+ 
++	snooze(300000);
++		// RACE WINDOW (debug only)
+ 	mutex_lock(&fEntriesLock);
+ 	fEntries.Add(logEntry);
+ 	fUsed += logEntry->Length();

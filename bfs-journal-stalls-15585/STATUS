@@ -1,0 +1,717 @@
+state: paused, remaining stalls accepted for now (decision 2026-12-05; Haiku #15585; branches bfs-15585-*, block-cache-txn-lock, local only)
+
+Ticket: multi-second I/O stalls while creating/deleting many small files,
+worst on USB and HDDs. Cause confirmed: when the BFS journal log cannot
+fit the next transaction, Journal::_TransactionDone() / _WriteTransaction-
+ToLog() call cache_sync_transaction(cache, fTransactionID), which writes
+back every block of every earlier transaction (the whole log), on the
+calling thread, holding the journal lock. Logged on the VM:
+  "log full while batching: need 15, free 8 -> 4096 of 4096, sync 666 ms"
+The 8 MB log (4096 x 2 KiB on volumes > 1 GB) only ever holds two
+half-log batches, so this happens every other batch.
+
+Other file systems: jbd2 checkpoints only the oldest transaction until
+enough space is free (jbd2_log_do_checkpoint); XFS's xfsaild keeps >= 25%
+of the log free in the background (xfs_ail_calc_push_target); ext4's
+journal is 64 MB-1 GB (BFS: 8 MB).
+
+Measured with fsstall (per-op latency + log fill from the superblock),
+laptop USB HDD, 50000 files over 100 dirs, 3 runs each:
+                      stock+logging        bfsfix3 (oldest only + bg reclaim at 25%)
+  create total        45.1/45.2/43.8 s     42.2/43.0/42.4 s
+  create >100 ms      65/52/70             46/55/36
+  create max          2.87/2.96/3.20 s     2.69/2.97/2.77 s
+  full-log syncs      31 each (2.7-3.0 s)  0 (no foreground syncs at all)
+Quarter-size batches (bfsfix) were worse: log write cost is mostly per
+write (flush), so twice the writes doubled log time. Kept half batches.
+Remaining max stalls (~2.7 s) are not journal syncs: candidates are the
+log write itself (up to 1.7 s with the drive-cache flush) and waits on
+busy blocks. Next to investigate.
+
+Side findings: after a crash, a file written shortly before can contain
+stale data from deleted files (metadata journaled, data not ordered).
+After a crash, checkfs can report a few "blocks could be freed" (leak,
+probably preallocation of files open at the crash).
+
+== 2026-12-02: where the remaining 2.7-3 s stalls come from ==
+Instrumented builds (branch bfs-15585-stalls, commits 40054051 + 753b8354,
+investigation only; dprintf of every wait > 50 ms, matched against fsstall's
+per-op times; laptop USB stick, 50000 files in 100 dirs). Every stall > 1 s
+is two waits in a row:
+ 1. the creating thread writes a full batch to the log itself: ~2045 blocks
+    (4 MB, half the log) + drive flushes: 0.1-2.0 s
+ 2. the next file operation then waits 1-2.7 s, ending exactly when the
+    background write-back of that batch (cache_sync_transaction) ends.
+    None of the BFS-side timers fire (journal lock, inode locks, block
+    gets, WriteAt phases): the wait is in the block cache. TransactionLocker
+    (block_cache.cpp:~360) waits until busy_writing_count == 0, i.e. until
+    NO block of the cache is being written, and cache_start_transaction /
+    start_sub_transaction / end / detach all take it. cache_sync_transaction
+    puts the whole transaction into one unlimited BlockWriter batch
+    (line 3119), so a transaction start waits for the entire batch. Stock
+    does the same (it syncs on the app thread instead).
+
+Tried: smaller batches (fMaxTransactionSize = log/8 = 512 blocks), 2 runs each:
+  stock       create 44.6-45.2 s, max 2.9-3.5 s; delete 27.7-30.6 s
+  bfsstall2   create 45.3-46.1 s, max 3.0-3.1 s; delete 28.7-28.8 s
+  log/8       create 135.8-136.1 s, max 0.97 s; delete 132-134 s
+-> worst case < 1 s, but 3x slower (4x more log writes, each with drive
+flushes at ~100 ms on this stick). Rejected. Note the stall branch as it is
+does not beat stock on worst case in this test either.
+
+Real fix candidates (kernel block cache, affects every file system):
+ a) cache_sync_transaction writes in bounded chunks (the periodic writer
+    already uses BlockWriter(cache, 64)), releasing TransactionLocker
+    between chunks, so transactions can start after each chunk;
+ b) TransactionLocker only waits for blocks it actually needs (those of
+    the transaction being changed), not for every busy block.
+(a) is small. Testing either needs a custom kernel on the laptop (its boot
+disk is the NVMe, which is off limits without the user's OK) or a VM
+(no USB-speed disk there; could throttle the crash disk in Proxmox).
+
+== 2026-12-02: kernel fix (a) under test on the VMs ==
+src branch block-cache-sync-chunks, commit e1ddd281 (on 75329bf3; one hunk
+in cache_sync_transaction(): BlockWriter(cache, 256), and on a full run
+write it and loop instead of adding more). Patch also at
+t15585/build/block-cache-chunks.patch. block_cache.cpp is identical in the
+trees the VMs run (+1366 and +1418), so the same patch applies to both.
+Installed as a test haiku package ("-2", only kernel_<arch> replaced;
+summary says "test kernel"); the previous package state is kept, so it can
+be booted again from the boot menu ("select previous state"):
+  VM 108 x86_64: running, kernel md5 976459a6...; backup state
+    state_2026-11-30_18:28:00
+  VM 109 x86:    running, kernel md5 f3c28e15...; backup state
+    state_2026-12-01_21:09:41
+  Control kernels (same tree, unpatched) in ~/t15585/build/kernel-base.
+Running: 40-cycle crash campaigns on both VMs: stock bfs normal,
+bfsfsync10 normal, bfsfsync10 full disk (t15585/crash/kchunk{64,32}-*).
+Next: stall timing on a throttled VM disk (control vs patched kernel),
+then the laptop.
+  Kernel campaign results: fsync series (bfsfsync10/11) on the patched
+  kernel 40/40 normal on both VMs; the one full-disk failure (cycle 13,
+  x86_64) was a BFS replay bug, not the kernel (see bfs-fsync-durable/
+  STATUS; fixed in 9c3a7f4c); with the fix full disk 40/40 + 40/40 + 78/78.
+  Rebased bfs-15585-stalls onto 9c3a7f4c: now 616c1097 (the stall commit
+  only; the two "investigation only" instrumentation commits were left out,
+  they are on bfs-15585-stalls-pre-rebase). Builds on x86 (bfsstall4);
+  40-cycle 32-bit crash campaign running.
+  VM stall bench (VM 108, crash disk throttled in Proxmox to 10 MB/s, 150
+  write IOPS, much harsher than the USB stick: ~364 s per 50000 creates vs
+  45 s on the stick): patched kernel, stock BFS and bfsfsync11b, 2 runs each:
+  max create stall 1.7-5.0 s, ~207 creates > 1 s. Control kernel run 1:
+  max 12.3 s, 192 > 1 s. Remaining control runs pending.
+  Round 1 complete (control run 4: max 1.74 s, 199 > 1 s). Both big outliers
+  (patched 5.0 s, control 12.3 s) were the FIRST run after a boot; all later
+  runs peaked at 1.7-2.1 s on either kernel. Per the user: report cold
+  (first run after boot) and warm runs separately, both matter. Planned:
+  N reboot-then-one-run cycles per kernel for cold numbers; laptop runs
+  with the same cold/warm split. Round 2 (looser throttle 1200 IOPS /
+  20 MB/s, stock BFS): run 1 per kernel = cold, run 2 = warm.
+  Round 2 (throttle 1200 write IOPS / 20 MB/s, ~51 s per 50000 creates,
+  stock BFS), longest create stall cold / warm:
+    patched  0.86 / 1.49 s (>1 s: 0 / 1)
+    control  2.22 / 1.14 s (>1 s: 1 / 1)
+  No clear difference: Proxmox throttling limits bandwidth and IOPS but not
+  flush latency or slow scattered writes, so a 2000-block write-back takes
+  ~0.2 s here (sorted, merged) and never stalls much even on the control
+  kernel. VM can show stability (40/40 campaigns on both arches), not the
+  stall effect. -> laptop. Laptop runs +1418 x86_64: building control and
+  patched kernels from a44e5870 on VM 108 (tree moved back to 55c23a13
+  afterwards). Stall branch rebased: 32-bit normal campaign 40/40; full
+  disk running.
+
+2026-12-02 LAPTOP RESULT (real USB stick, +1418 x86_64, stock bfs module,
+50000 files / 100 dirs; t15585/lap/lapkernel2.txt):
+  original kernel eaec3364 (1 cold, 2 warm) + control rebuild 5dcb1c96
+  (3 cold, 2 warm): create 40.8-44.5 s, >1 s 2-6, max 1.7-3.2 s;
+  delete 24-26 s, >1 s 0-1.
+  patched 256-block runs d6bc3172 (3 cold, 2 warm): create 47.5-50.3 s,
+  >1 s 7-14, max 3.1-3.4 s; delete 33-35 s, >1 s 8-11.
+  => the bounded-sync kernel change as written is WORSE on real hardware:
+  each 256-block run is sorted/merged separately, so the device gets
+  smaller scattered writes; throughput drops ~10-40% and >1 s stalls
+  roughly double. Max stall unchanged (~3 s). Cold vs warm: no
+  difference on real hardware. DO NOT SUBMIT block-cache-sync-chunks.
+  Next: same bench with 2048-block runs (cheap: run size or approach?).
+  If also worse, rethink: keep one sorted batch but let new transactions
+  start while it is written, or move the fix up into BFS (the log flusher
+  writing back in the background already exists on bfs-15585-stalls).
+  First attempt of this job was broken (pkg path expanded locally; an
+  orphaned copy kept running after stop) - see lapkernel-attempt1.txt;
+  its runs were relabelled original-* after checking the kernel md5.
+  Laptop did NOT come back after the final reboot onto the original
+  package (haiku ...1418-1, installed with pkgman; no USB I/O was running).
+  Off the network (no ARP) since ~22:20. Needs a manual look: if it is
+  stuck, power-cycle; if the boot fails, pick the previous state in the
+  boot menu. Queued laptop jobs (lapbfs.sh, lap2048.sh) stand down without
+  a clean restore line.
+  Stall branch rebased (616c1097): 32-bit full-disk campaign 40/40 too.
+  Stall branch rebased (616c1097), 64-bit VM 108: normal 40/40, full disk
+  40/40. With 32-bit: 160/160 crash cycles clean across both arches.
+  60-min full-disk soak, 32-bit, bfsstall4: verify 20432 tracked, 0 BAD;
+  checkfs 0/0/0 but 1 error "last_modified (inode = 4294), invalid b+tree"
+  (variant and stock). That is the #3 index bug (fixed on
+  bfs-index-enospc, not in this branch): stock, bfsfsync10 and bfsfsync11b
+  show the same in full-disk soaks; bfsidx3 shows 0. Not caused by this
+  branch. Small-log (512-block log) 32-bit campaign running next.
+  Laptop hang: the boot after reinstalling the original package (~22:20)
+  hung on the boot splash with all icons done (last "rocket" stage, i.e.
+  userland start). User power-cycled ~02:40; it booted fine on the
+  original package/kernel (eaec3364). syslog has nothing from the hung
+  boot (syslog starts after that stage); the shutdown before it looked
+  normal. Not BFS-related as far as visible.
+
+2026-12-03 LAPTOP, original kernel, BFS-level fix (bfsstall4 = 616c1097
+module) vs stock (t15585/lap/lapbfs.txt): bfsstall4 3 cold + 2 warm:
+create 42.8-44.7 s, >1 s 2-5, max 1.7-3.0 s; stock (2 warm today + 8
+runs yesterday): 40.8-44.5 s, >1 s 2-9, max 1.7-3.2 s. No measurable
+difference on the stick; bfsstall4 has more 100 ms waits (63-83 vs
+51-70). checkfs clean, both reboots fine. NOTE: this stick + 100-dir
+workload barely triggers the bug (stock only 2-9 stalls >1 s); the
+commit's numbers were from a USB hard disk (31 stalls of ~3 s). The ~3 s
+max stall left on every variant is the open "what do they wait on" item.
+Running: 2048-block-run kernel (7f240ecb) on the laptop.
+  Small-log (512-block log) 32-bit crash campaign, bfsstall4: 40/40.
+  2048-block runs (kernel 7f240ecb), laptop, 3 cold + 2 warm: create
+  44.2-46.3 s, >1 s 5-6, max 3.0-3.5 s; delete 26.6-28.9 s. Slightly worse
+  than stock, better than 256. => kernel chunking approach dropped.
+  Open question: chunking did not lower the ~3 s worst case at all, so the
+  long wait is either not (only) the TransactionLocker wait, or the stick
+  itself takes ~3 s for a write/flush. Investigation branches (do not
+  submit): block-cache-stall-timing (7f4bee01: logs every block cache wait
+  > 200 ms: lock vs busy blocks, per-write device time, whole
+  cache_sync_transaction) and block-cache-stall-timing-chunks (414c5a12,
+  + the 256-block change). Building both for +1418, then laptop runs with
+  the logged waits per run (t15585/lap/laptiming.sh, kbench/*-cache.txt).
+
+2026-12-03 TIMING KERNEL RESULT (laptop, stock bfs, kernel 6c8ec299 =
+block-cache-stall-timing, 1 cold + 2 warm; kbench/timing-*-cache.txt):
+  create 43.3-43.9 s, max 2.5-3.0 s (same as stock: timing costs nothing).
+  Block cache waits > 200 ms per run:
+  - TransactionLocker: 2-7 per run, 0.2-0.6 s each, ALWAYS "0 ms for the
+    lock, then N ms for 64 busy blocks": that is the periodic block writer
+    (BlockWriter(cache, 64)), not cache_sync_transaction. Never > 0.6 s.
+  - single device writes: 0-2 per run > 200 ms, max 0.23 s.
+  - cache_sync_transaction (write-back of one log batch, ~2045 blocks):
+    ~31 per run, 0.25-1.4 s typically, 2-3 per run 2.5-3.0 s. Those match
+    the ~3 s worst-case stalls. Made of many small scattered writes, each
+    fast.
+  => The worst stall is NOT lock contention: it is the thread that needs log
+  space doing the batch write-back itself (stock syncs on the caller). The
+  log is 4096 blocks and a batch ~2045, so only two batches fit; the third
+  must wait for the first one's write-back. On the stick that write-back
+  sometimes takes ~3 s. This is why kernel chunking could not help.
+  Candidate directions (not tried yet): more batches in the log (smaller
+  transactions than log/2 but larger than the log/8 that tripled the
+  flush cost, e.g. log/4), or a larger log; and/or start the background
+  write-back earlier (bfsstall4 starts at 3/4 free, which with 2 batches
+  per log is right after the first batch).
+  Timing + 256-block runs (kernel 17adc553): same lock waits (0.2-0.4 s),
+  but write-backs now take up to 15 runs and the slow ones grow to
+  2-3.3 s; create 47.8-49.1 s, deletes 34 s. Confirms: chunking makes the
+  slow part slower and does not touch the cause.
+  Next test (queued, t15585/lap/lapbatch.sh): BFS batch size, stall
+  branch with fMaxTransactionSize = log/4 - 5 (bfsstall5) and log/3 - 5
+  (bfsstall6), vs bfsstall4 (log/2) and stock, original kernel.
+
+2026-12-03 BATCH SIZE (laptop, original kernel, t15585/lap/lapbatch.txt):
+  bfsstall5 (log/4): create 75.5-77.8 s, max 1.5-1.7 s, >1 s 8-14; delete 57 s
+  bfsstall6 (log/3): create 49.9 s,      max 2.4 s,     >1 s 6;    delete 36 s
+  bfsstall4 (log/2): create 43.7 s,      max 3.1 s,     >1 s 3;    delete 25 s
+  stock     (log/2): create 44.3 s,      max 2.8 s,     >1 s 8;    delete 27 s
+  => worst stall scales with batch size (confirms: one batch's write-back),
+  but each log write costs a drive flush (~100 ms on the stick), so smaller
+  batches cost throughput heavily. No acceptable point on this curve.
+  Better direction (needs a design decision): keep large batches but fit
+  more of them in the log (larger log, set at mkfs time), or avoid having
+  to write back the oldest batch before its log space can be reused.
+
+2026-12-03 LARGER LOG TEST (laptop, t15585/lap/lapbiglog4.txt, 4 KB blocks):
+  Baseline, default log 4096 blocks (16 MB), 50000 creates / deletes:
+    stock     33-34 s, max 1.7-2.6 s | 24-27 s, max 2.1-2.4 s
+    bfsstall7 36-37 s, max 2.7-3.3 s | 28-31 s, max 1.7-3.8 s
+  (2 KB blocks on this 2 TB disk leave only ~4500 free blocks in group 0,
+   so a larger log does not fit there; 4 KB blocks were used.)
+  Growing the log in place (test ioctl -> Journal::MoveLog, new log at block
+  20282) DEADLOCKED checkfs on the next mount. Not a stall-fix problem, but
+  two latent upstream issues, low priority, note only:
+   - BlockAllocator::_Initialize() assumes [0, log end) is all reserved;
+     MoveLog() accepts any start in group 0, so a moved log leaves a gap
+     that _Initialize treats as "not reserved" and starts a Transaction.
+   - Lock order: _Initialize holds the allocator lock and then waits for
+     the journal (Transaction); checkfs (StartChecking) holds the journal
+     (FlushLogAndLockJournal) and then waits for the allocator lock. If
+     checkfs runs right after mount while _Initialize needs a transaction
+     -> deadlock (reads work, every write hangs). USB was fine (raw read OK).
+  Next: format with bfsstall8 (log 16384 at mkfs time, right after the
+  bitmap) instead of moving the log. lapbiglog5.sh.
+
+2026-12-03 WHY 616c1097 (background write-back) DID NOT HELP ON THE STICK:
+  From the timing kernel (laptiming.txt): stock commits a log batch about
+  every 1.4 s (31-32 batch write-backs per 43 s run). Write-backs take
+  0.25-1.4 s, but 2-3 per run take 2.5-3.0 s. With a 2-batch log, the
+  background write-back has only ~1 batch interval (~1.4 s) of slack: enough
+  for normal write-backs, not for the 3 s ones, so the next writer still
+  waits ~1.5 s. 616c1097 already implements "write back early in the
+  background"; the missing piece is slack.
+  PREDICTION for bfsstall8 (616c1097 + batch cap + 64 MB log, ~8 batches,
+  ~10 s slack): >1 s create stalls drop to ~0, with throughput unchanged,
+  as long as the stick keeps up on average. If stalls remain, the stick
+  cannot keep up on average and only throttling (spreading the wait) helps.
+  Prepared: bfsstall8b (64 MB) and bfsstall9 (128 MB), with a distinct
+  pretty name so mkfs cannot pick stock BFS; built on VM 108 after its
+  campaigns (t15585/lap/build89.sh).
+  UPDATE 2026-12-03 07:05: after the power-cycle, mounting that volume with
+  STOCK bfs (hrev60072+1418) hit "PANIC: blocks already set!" in
+  AllocationGroup::Allocate <- BlockAllocator::_Initialize ("bfs block
+  allocator" thread). _Initialize tries to reserve all of [0, log end) in one
+  go; with a gap after a moved log, part of that range is already in use, and
+  Allocate panics. Photos: t15585/evidence/PXL_20261203_1251*.jpg.
+  => MoveLog() can leave a volume that stock BFS panics on at mount. Upstream
+  note (low priority): MoveLog should only allow a log directly after the
+  bitmap, or _Initialize should check/reserve only bitmap + log blocks.
+  mkfs cannot format with a test module (userland validator only knows stock
+  BFS): test builds now format via a test ioctl (t15585/lap/addfmt.pl).
+
+2026-12-03 128 MB LOG CRASH SAFETY (VM 109, x86_gcc2 hybrid, bfsstall9f, crash/vm109-biglog2.txt):
+  Formatted via the test ioctl: log 32768 blocks (2 KB blocks), checkfs clean.
+  Crash campaign, replay by STOCK bfs: 20/20 OK. Replay by bfsstall9f: 20/20 OK.
+  => existing Haiku replays a larger log after a crash; no compat problem seen.
+  Full disk (FILLLEAVE=64), 128 MB log, replay by STOCK bfs: 20/20 OK (crash/vm109-biglog3.txt).
+
+2026-12-03 LARGER LOG, REAL TEST (laptop, lap/lapbiglog7.txt; formatted via test ioctl, 4 KB blocks, log size verified, checkfs clean throughout):
+  stock, 16 MB log:       create 40.2 s, max 2.4 s, >1 s: 5
+  bfsstall8f, 64 MB log:  create 40.8-45.2 s, max 2.8-3.6 s, >1 s: 4-7 (3 warm + 1 cold)
+  stock, 64 MB log:       create 39.2 s, max 4.0 s, >1 s: 9 (stock batch = log/2, 4x larger)
+  bfsstall9f, 128 MB log: create 35.3-35.7 s, max 2.7-3.0 s, >1 s: 1-2 (2 warm)
+  => PREDICTION FAILED: ~3 s worst-case stalls remain at every log size. A
+  128 MB log gives ~12% throughput and fewer >1 s stalls, but log space is
+  not what the worst stalls wait on. Hypothesis: they wait on blocks that are
+  busy being written back (hot metadata: directory nodes, bitmap). If so,
+  the fix direction is not to wait on a block under write-back (e.g. jbd2-
+  style frozen copies), not log sizing. Next: timing kernel + bfsstall8f
+  (lap/lapstall-t.sh) to classify the waits.
+  x86_64 (VM 108) 128 MB log, stock replay: replay_lines read 0 after cycle 1.
+  Cause: harness. A large replay logs one syslog line per block, the syslog
+  rotates (512 KB), and verify.sh's "tail -n +<old line count>" then prints
+  nothing. Replays did happen (syslog.1 full of "replay block run" lines).
+  Pass/fail is unaffected (checkfs + manifest verify). verify.sh now reads
+  syslog.1 too (installed on VM 108 at cycle ~11).
+
+2026-12-03 WHAT THE REMAINING ~3 s STALLS WAIT ON (timing kernel + bfsstall8f, 64 MB log; lap/lapstall-t.txt, lap/kbench-*-cache.txt):
+  With the big log, waits >1 s are no longer log write-back but
+  "transaction lock: 0 ms for the lock, then 1598/1788/2686 ms for 64 busy
+  blocks": TransactionLocking::Lock() waits until NO block of the whole
+  cache is being written. The periodic writer writes 64 blocks per run; on
+  the stick such a run takes up to 2.7 s, and every transaction start waits.
+  The same wait also makes 616c1097's "background" write-back block
+  everyone: "359 ms for 1681 busy blocks", "1047 ms for 1809 busy blocks".
+  Stock on the 64 MB log: 6 of 9 waits are still log write-back (4x batch).
+  History: the cache-wide wait came with 4ea83177ff (Axel Dörfler, 2010,
+  BlockWriter / busy_writing): before it, the whole cache was locked during
+  write-back; waiting for all in-flight writes kept that guarantee simply.
+  Options: (A) wait only for blocks a transaction touches (per-block waits
+  exist) - core semantics change, needs maintainer input; (B) bound each
+  write run in time (adaptive run size from last_block_write_duration,
+  ~100 ms target) - no semantics change. Trying B first:
+  branch block-cache-stall-bounded d9bda480 (on timing+chunks, investigation
+  only), job lap/lapbounded.sh (kernel -7 + bfsstall9f 128 MB, + stock 16 MB).
+  32-bit 60-min full-disk soak, 128 MB log (bfsstall9f): verify 0 BAD (1328
+  checked); checkfs only the known #3 last_modified error. (crash/biglog9-soak60-x86.txt)
+
+2026-12-03 NOTE: both VMs were still running the 2026-12-02 chunks test kernel
+(VM 109 f3c28e15, VM 108 976459a6) during today's crash campaigns, including
+all #2 (bfsioerr9) and 128 MB log runs. That kernel only changes how
+cache_sync_transaction() splits its writes; not expected to affect BFS
+results, but #2 evidence should be re-confirmed on the stock kernel.
+Bounded kernel staging (user decision 2026-12-03): VM 109 -> VM 108 -> laptop.
+VM 109 job crash/vm109-bounded.sh ends by restoring the original package (-1).
+  x86_64 (VM 108), 128 MB log, replay by STOCK bfs: normal 20/20 OK, full disk 20/20 OK (crash/vm108-biglog.txt).
+  CORRECTION 2026-12-03 09:50 (lap/lapbig9more.txt, original kernel): 3 more
+  bfsstall9f 128 MB runs: create 41.1-43.6 s, max 1.6-3.2 s, >1 s: 3-7. The
+  earlier "~12% faster, >1 s: 1-2" (2 runs) was noise. A larger log alone
+  gives no reliable benefit on this stick; stock 16 MB re-runs follow.
+  Bounded kernel (d9bda480) built for x86 (kernel md5 20abada8, package -8),
+  boots on VM 109. First campaign wrongly used STOCK bfs, which fails
+  durability verification by design (fsync bug; same as kchunk32-bfs-normal
+  on 12-02): crash/bounded-32-STOCKBFS-expected-fail.txt, not a kernel
+  result. One difference to note: checkfs said "2 blocks could be freed"
+  there (kchunk32 stock: 0). Rerun with bfsfsync10 normal/full + bfsstall9f:
+  crash/vm109-bounded2.sh. VM 109 restored to stock package -1 (746cf97c).
+  Same-day comparison, original kernel, 4 KB blocks (lap/lapbig9more.txt):
+    bfsstall9f 128 MB log x3: create 41.1-43.6 s, max 1.6-3.2 s, >1 s 3-7; delete 33.5-34.8 s
+    stock      16 MB log  x3: create 41.4-42.6 s, max 2.7-3.2 s, >1 s 3-7; delete 29.4-31.2 s
+  => no benefit from the larger log or 616c1097 (delete even ~10% slower).
+  The stall is the block-cache wait, which neither changes.
+  Baseline for the bounded kernel, stock mkfs defaults (2 KB, 8 MB log), stock
+  bfs, original kernel x3 (lap/lapdefault.txt): create 40.3-45.4 s, max
+  2.7-3.2 s, >1 s 6-9; delete 25.6-28.5 s, max 0.9-1.7 s, >1 s 0-4.
+  Cold baseline, same setup x2 (lap/lapdefcold.txt): create 43.0-43.8 s, max
+  2.9-3.0 s, >1 s 5-6; delete 24.2-24.8 s, max 0.8-0.9 s, >1 s 0.
+
+2026-12-03 UNIT TEST FINDS A HOLE IN THE CHUNKED SYNC; WAITER HANDOFF ADDED
+  New block_cache_test case (slow emulated device, 1 ms/block, 1024-block
+  transaction synced in a thread, then cache_start_transaction()):
+    stock:                  waits for 1024/1024 blocks (~1035 ms) -> FAIL
+    chunks + bounded runs:  waits for 1024/1024 blocks (~1042 ms) -> FAIL
+    + waiter handoff:       waits for 256/1024 blocks (256-263 ms), 20/20 PASS
+  Cause: the waiting thread is woken when a run's blocks are done, but
+  cache_sync_transaction() re-takes the lock for the next run before the
+  waiter queues for it (kernel and kernelland_emu rw_lock behave alike:
+  handoff only to an already queued waiter). So chunking alone does not
+  help a synchronous sync of a big transaction (it does bound the
+  periodic writer's runs). Fix: TransactionLocking::Lock() counts threads
+  that had to wait; cache_sync_transaction() lets them in before the next
+  run. Branch block-cache-stall-handoff 05eda6ee3 (on d9bda480; kernel
+  version with timing); fix-only file t15585/lap/block_cache-fixwait.cpp.
+  Tests: branch block-cache-test-repair 2fda7039a (repair) + 0942f2437 (new test).
+  VM 108 #2 re-check on the STOCK kernel: bfsioerr9 normal 20/20, full 20/20.
+  VM 109 d9bda480 kernel: fsync10 normal 20/20, full 20/20 (big9 running).
+  Next: vm109-handoff.sh (32-bit unit test, kernel -9, campaigns),
+  vm108-prep.sh (64-bit unit test, build handoff kernels only).
+  NOTE 2026-12-03: VM 108's ~/Desktop/sources/haiku (55c23a13) carries
+  uncommitted edits (headers/posix/math.h, virtio_net.cpp, slab/Slab.cpp,
+  util/inet_ntop.c; all mtime 09:29 VM time, likely carried by the
+  stash/checkout/stash-pop build recipe). Left untouched. Earlier VM 108
+  test kernels built in that tree (976459a6, ...) probably included them.
+  From now on VM 108 kernels come from a fresh clone ~/t15585/ut/src.
+  VM 109's tree (a44e5870) is clean.
+  Explained: stock RenkuOS kernel does not build with gcc 15.3 (Slab.cpp
+  -Werror=format-overflow at dump_object_info). VM 108's tree edits match
+  our local build-fix patches hf/slab-dump-object-null,
+  hf/kernel-inet-ntop-prototypes, hf/posix-math-nan-infinity (+ virtio-net,
+  not in the kernel binary). Clean-clone kernels are now built as
+  stock + those 3 patches (reference) and + block_cache-handoff.cpp (test).
+  64-bit build bug in d9bda480: "last_block_write_duration * 2 * runBlocks"
+  is unsigned on x86_64 (size_t), min_c() then fails -Werror=sign-compare.
+  32-bit built fine (size_t 32 bits). Fixed with a bigtime_t cast:
+  block-cache-stall-handoff f2a592138. (So the d9bda480 kernel was only
+  ever built/tested on x86.)
+  Laptop clean-clone kernels (a44e5870 + 3 build-fix patches): reference
+  2ed33b42, handoff 394c5c94 (~/t15585/build/kernel-clean1418-*). Not installed.
+  VM 109 x86, d9bda480 kernel (bounded runs, no handoff), 20 cycles each:
+  bfsfsync10 normal 20/20, full 20/20, bfsstall9f 128 MB log 20/20.
+  VM 109 back on stock package -1 (746cf97c). vm109-handoff.sh starts now.
+  block_cache_test x86_64, second tree (VM 108 fresh clone 55c23a13, crash/vm108-prep2.txt):
+    stock 0/10 pass (1053-1060 ms, 1024/1024 blocks), fix+handoff 10/10 pass (262-264 ms, 256/1024).
+  32-bit: kernel tests are not built on the gcc2-hybrid primary arch
+  (src/tests/system/Jamfile skips them for legacy gcc). Running instead in a
+  pure x86 clone on VM 109 (setarch x86, HOST_PYTHON=python3.15,
+  gcc 15): crash/vm109-ut32.txt. The handoff kernel + campaigns on VM 109
+  wait for that result.
+  32-bit unit test, pure x86 route: configures (setarch x86, HOST_PYTHON)
+  but the build needs gcc_syslibs_devel-5.4.0_2016_06_04-4-x86 from the
+  HaikuPorts build-package server: 404 (pure-x86 package list in
+  build/jam/repositories/HaikuPorts/x86 is stale). Next try: build the test
+  for the hybrid's secondary arch (MultiArchSubDirSetup x86) in a clone.
+  VM 109 meanwhile: crash/vm109-handoff2.sh (kernel -9 + campaigns).
+  VM 108 clean-clone kernels (55c23a13 + 3 build fixes): reference d3ae074e,
+  handoff 7b64fdfb (~/t15585/build/kernel-clean1366-*). Install + campaigns
+  queued behind VM 109: crash/vm108-handoff.sh (package -5).
+  VM 109 handoff kernel 74e10be8 (x86, package -9) boots; campaigns running.
+  NOTE: VM 109's main tree has an untracked build/jam/UserBuildConfig that
+  builds src/system/kernel with -Wno-error (gcc 15 vs expected gcc 13). The
+  32-bit handoff build log shows 0 warnings in block_cache.cpp, so nothing
+  was hidden. 32-bit unit test queued after the campaigns:
+  crash/vm109-ut32b.sh (harness Jamfiles t15585/lap/ut32/, secondary arch x86).
+  VM 109 x86, handoff kernel 74e10be8: bfsfsync10 normal 20/20, full 20/20,
+  bfsstall9f 128 MB log 20/20 (crash/vm109-handoff2.txt). Restored to stock 746cf97c.
+  block_cache_test 32-bit (VM 109 clone, x86 secondary arch of the gcc2
+  hybrid, ELF 32-bit i386, harness Jamfiles t15585/lap/ut32/; crash/vm109-ut32b.txt):
+    stock 0/10 pass (1049-1055 ms, 1024/1024), fix+handoff 10/10 pass (262-264 ms, 256/1024).
+  New/changed code compiles without warnings on x86 and x86_64.
+  => Unit test: fails on stock, passes with the fix, on 3 trees/2 archs.
+  Note for submission: upstream's test Jamfiles skip kernel tests on
+  gcc2-primary builds, so upstream CI would only run it on 64-bit/pure-x86.
+  VM 108 x86_64, clean-clone handoff kernel 7b64fdfb (package -5):
+  bfsfsync10 normal 20/20, full 20/20, bfsstall9f 128 MB log 20/20
+  (crash/vm108-handoff.txt). Handoff kernel crash-tested on both arches.
+
+2026-12-03 ~14:04 CST: LAPTOP SYSTEM-VOLUME WRITE DEADLOCK (stock kernel eaec3364, stock bfs, NVMe /boot)
+  During "package create -C x haiku-...-7-x86_64.hpkg" (new file, 6.7 MB written when it hung, in
+  ~/t15585/kpkg, after 50 s of compression): all writes to /boot hang
+  (echo > /tmp/t1 hangs; stat of other files in ~/t15585/kpkg hangs; ls ~ works).
+  No progress over 2+ min: package thread 9810 wait, UTime 50220/KTime 351
+  unchanged; block notifier/writer KTime 614, bfs log flusher 49, nvme page
+  writer 261: all unchanged. USB stick not mounted. Looks like a deadlock,
+  not I/O slowness (no writes in flight). Needs KDL stack traces
+  (threads/bt of 9810, 22, 37, 30) to know more. Laptop left as is; my
+  laphandoff.sh job stopped. Bench NOT run.
+  KDL (photo PXL_20261203_214359144.jpg): NOT a BFS/block cache deadlock.
+    thread 9810 (package): waiting on cvar "nvme"
+    thread 37 (bfs log flusher): Journal::_WriteTransactionToLog -> ioctl
+      -> nvme_disk_ioctl -> await_status(nvme_qpair) (B_FLUSH_DRIVE_CACHE)
+    threads 22 (block writer) and 30 (nvme page writer): idle.
+  => an NVMe command (the log flush) never completed; everything else
+  queued behind BFS's journal. See hf/upstream-notes/nvme-flush-hang.md.
+
+2026-12-03 SUBMISSION CANDIDATE (block_cache-fixwait.cpp = chunks + bounded runs
++ waiter handoff + bigtime_t cast, NO timing code; only diff to the handoff
+kernel is the STALL_REPORT instrumentation):
+  x86_64 VM 108 kernel 6b4051c6 (clean clone 55c23a13 + 3 build fixes, package -6):
+    bfsfsync10 normal 20/20, full 20/20, bfsstall9f 128 MB log 20/20 (crash/vm108-clean.txt)
+  x86 VM 109 kernel 4308e254 (package -10): fsync10 normal 20/20, full 20/20,
+    big9 128 MB log 20/20 (crash/vm109-clean.txt); restored to stock 746cf97c
+
+2026-12-03 LAPTOP BENCH, reference (-7, 2ed33b42) vs handoff (-8, 394c5c94 = chunks
++ bounded runs + handoff + timing), stock bfs, stick formatted with mkfs
+defaults (2 KB blocks, 4096-block log), 50000 creates + deletes, cold1, warm1-3,
+reboot, cold2 (t15585/lap/laphandoff2.txt, kbench-hof-*-cache.txt):
+               create s     create max   >1 s    delete s     delete max
+  reference    42.4-45.0    2.79-3.15    5-9     24.1-28.3    0.91-2.54
+  handoff      45.7-48.2    2.99-3.66    6-7     29.0-32.2    1.99-2.45
+=> NO improvement on real hardware: worst case unchanged (~3 s), >1 s count
+unchanged, and 7-15% slower (smaller scattered write runs). Cold = warm.
+The handoff kernel's own timing: per run only 1-2 transaction-lock waits
+> 200 ms (vs the 1-2.7 s TransactionLocker waits found before), while the
+app still sees 6-7 ops > 1 s. So the handoff removed the block-cache wait,
+but the stall moved somewhere else (not timed by the block cache: BFS
+journal/log write in the caller thread, see wait #1 above, or the drive).
+CONCLUSION: do not submit the block-cache stall change (chunks/bounded/
+handoff), despite it passing all crash campaigns and the unit test. The
+crash-tested clean kernel and the unit test are kept for reference.
+Next (needs a decision): one combined instrumented run (BFS-side timers
+from bfs-15585-stalls + handoff kernel timing) to find the new wait.
+
+2026-12-03 WHERE THE STALLS ARE (laptop, stick with mkfs defaults: 2 KB blocks,
+4096-block log; bfsjt = stock bfs a44e5870 + journal timers with thread and
+end time, t15585/lap/lapjt.sh, jtmatch.sh, jt/*). Original kernel, 2 runs:
+every op > 1 s (6-7 per run) is in the benchmark's OWN thread:
+  1. _TransactionDone() -> _WriteTransactionToLog(): log entry write 0.1 s
+     (sometimes up to 1.9 s), drive flush 0.05-0.13 s, total 0.2-0.7 s;
+  2. then the next _TransactionDone() finds "size > FreeLogBlocks()" and
+     calls cache_sync_transaction() synchronously: 0.2-2.8 s, writing back
+     the whole previous batch (~2000 scattered blocks) to free log space.
+     The op's duration matches (2) closely; there are ~31 such syncs per
+     50000 creates.
+No journal-lock waits > 50 ms, no other thread involved. This is why the
+block-cache handoff did not help: the time is the caller's own synchronous
+write-back, not a lock it waits for. Direction: free log space before the
+log is full, in the background (616c1097 tried; re-check why it did not
+help on the stick: write-back throughput vs the rate the log fills), or
+bound the sync the caller does.
+Handoff kernel -8, same module, 3 runs (create 45.6-46.5 s, max 2.66-2.89 s,
+5-6 ops > 1 s): same pattern - the caller's own log write and "log full
+while batching" cache_sync_transaction (up to 2.8 s). Some slow ops show only
+a ~0.13 s log write in the journal timers: the rest is untimed (32-36 block
+cache waits > 200 ms per run, mostly the sync runs). Laptop restored to
+eaec3364, stick clean (lapjt.txt).
+
+2026-12-03 bfsjt2 = 616c1097 (background log reclaim) + timers, ORIGINAL kernel, 3 runs
+(create 37.9-41.9 s, max 3.1-3.3 s, 2-6 ops > 1 s; lapjt2.txt):
+  - the caller never syncs for log space any more (0 "caller frees" waits);
+  - every op > 1 s ends ~0.2-0.3 s after the log flusher's background
+    cache_sync_transaction of one entry (2.1-2.9 s) ends, and the benchmark
+    thread is in no journal timer meanwhile: it waits in the block cache
+    (TransactionLocker: busy_writing_count == 0) for the background write-back.
+=> each change alone only moves the wait: background reclaim -> caller waits on
+the block cache transaction lock; block-cache handoff -> caller does the sync
+itself. COMBINATION (616c1097 + handoff kernel) is the next test (lapjt3).
+
+2026-12-03 COMBINATION bfsjt2 (616c1097) under handoff kernel -8, 3 runs (lapjt3.txt):
+  create 43.2-48.1 s, max 2.13-2.69 s, >1 s 6-9, >100 ms 87-95 (!), delete 33 s.
+  vs 616c alone (37.9-41.9 s, max 3.1-3.3 s, >1 s 2-6, >100 ms 50-60).
+  => worst case a bit lower, but more slow ops and slower: NOT a fix.
+  Why: the slow ops still coincide with the background reclaim; the block cache
+  timing shows ~30 TransactionLocker waits per run of 0.8-2.6 s "for 168-256
+  busy blocks (1 wait)": ONE bounded write run of 256 blocks takes up to 2.6 s
+  on the stick (scattered 2 KB writes), far above the 100 ms target -
+  bounded_write_run()'s estimate (last_block_write_duration) is wrong for this
+  device, and the handoff only helps between runs.
+ROOT CONSTRAINT: TransactionLocker waits for busy_writing_count == 0 (no block
+of the whole cache being written). As long as that holds, any write-back -
+caller's or background - makes the next transaction wait for the run in flight.
+Options: (A) wait only for the blocks the new transaction touches (the original
+"option A"; needs maintainer input: why does a transaction start need an idle
+cache?), (B) much smaller runs (costs throughput: chunks test showed 10-40%
+worse), (C) a time-based run bound measured per run, not per block.
+
+2026-12-03 OPTION A, code reading (block_cache.cpp at a44e5870; history is one
+squashed import, so the rule's reason is not recorded):
+WHY the idle-cache rule: BlockWriter::Write() drops cache->lock while writing and
+reads each block's data via _Data(): original_data if the block still belongs
+to a previous transaction, else current_data. Transaction operations that swap
+or free those buffers (end, detach, abort, discard) must not run under an
+in-flight write of the SAME block. _BlockDone() re-takes the lock, so all
+bookkeeping (lists, counts, busy flags) is already lock-protected.
+The rule is coarser than needed - TransactionLocker is taken by:
+  touches no block buffer (lock alone suffices):
+    cache_start_transaction (new struct + hash insert), cache_add/remove_
+    transaction_listener, cache_blocks_in_[main_|sub_]transaction,
+    cache_next_block_in_transaction (block numbers only),
+    cache_has_block_in_transaction
+  touches only open-transaction blocks' parent_data pointer:
+    cache_start_sub_transaction (discard path asserts previous_transaction ==
+    NULL, and such a block cannot be busy: CanBeWritten() needs
+    previous_transaction != NULL or transaction == NULL)
+  frees/swaps buffers of the transaction's own blocks (needs a wait, but only
+  for ITS busy blocks): cache_end_transaction (also writes the previous
+  version of its blocks first), cache_detach_sub_transaction,
+  cache_abort_[sub_]transaction, block_cache_discard, cache_sync_transaction.
+BFS calls per transaction: Journal::Lock -> cache_start_sub_transaction (most
+batched ones) or cache_start_transaction, + cache_add_transaction_listener;
+_TransactionDone -> cache_blocks_in_* (via _TransactionSize); log write ->
+cache_end/detach. So today every transaction start waits for any in-flight
+write-back of unrelated, older blocks: exactly the stall measured.
+DESIGN A (to implement + test):
+  1. the first two groups take only rw_lock_write_lock(&cache->lock);
+  2. the third group waits until none of the transaction's own blocks is
+     busy_writing (per-transaction busy_writing_count already exists for
+     previous transactions; add the same for the blocks of the open
+     transaction, or iterate its blocks), not for the whole cache.
+Risks to check: notify_transaction_listeners() hooks run under the lock in
+start_sub (BFS's TRANSACTION_ENDED/IDLE hooks); block_cache_get_writable()
+already waits per block for busy blocks (unchanged); cache_sync_transaction
+loops. Tests: block_cache_test "Start transaction during sync" (should pass
+without the handoff), crash campaigns, laptop bench with 616c1097.
+
+2026-12-03 STEP 1 (84fa429fe, block-cache-txn-lock: transaction start/listeners/
+counts take only the cache lock). block_cache_test: stock 0/5 (transaction starts
+after ~1030 ms, all 1024 blocks written), step 1 5/5 (0 ms, 1 block written).
+Laptop kernel af71dd10 (-9), stick mkfs defaults (laptxl.txt):
+  stock bfs (bfsjt):  create 41.3-43.8 s, max 2.82-3.03 s, >1 s 4-10  (unchanged:
+                      the caller still syncs itself when the log is full)
+  616c (bfsjt2):      create 38.8-41.1 s, max 3.30 / 0.44 / 3.00 s, >1 s 4 / 0 / 4
+  -> one run with NO op > 1 s (first time), two still ~3 s. Slow ops still end
+  ~0.2 s after a background reclaim sync, after the caller's own log write is
+  done: the remaining wait is get_writable() on a block that is in the batch
+  being written (wait_for_busy_writing_block): BlockWriter::Write() unmarks ALL
+  blocks only after the WHOLE batch is written, so a hot block (bitmap,
+  directory) waits for the batch (2-3 s), not for its own write. (The handoff
+  kernel's timing had logged "waiting for block N to be written" up to 1.9 s.)
+STEP 1b (same strategy): BlockWriter::Write() calls _BlockDone() per merged write
+group (re-taking the lock briefly), so a block is usable as soon as it is on
+disk. New test "Change a written block during sync" (512 non-contiguous blocks,
+get_writable(block 0) during the sync). Files: t15585/lap/block_cache-txl2.cpp,
+block_cache_test.cpp; unit test running (ut-txl2.txt).
+  ut-txl2.txt: stock 0/5 (test 11 fails), step 1 0/5 (new test 12 fails: block 0
+  writable only after ~517 ms = all 512 blocks), step 1+1b 5/5 (all 12 tests).
+  Local commits on block-cache-txn-lock: ca4af3ff5 (test), d9bcf4798 (1b).
+  Laptop bench with the 1b kernel (-10): laptxl2.txt.
+  laptxl2 (1b bench) did NOT run: laptop NVMe hang (second occurrence) during
+  packaging, before install; see upstream-notes/nvme-flush-hang.md. Package -10 truncated: do not use.
+  laptxl2 rerun 21:19 stopped: clone .git/index corrupted by the hang (repaired). Rerun again.
+2026-12-03 STEP 1b bench (kernel 47732d36, laptxl2.txt): no change. stock 2.95-3.03 s
+  max, >1 s 8-9; 616c max 2.63/2.96/2.99 s, >1 s 2/6/2. Slow ops still end ~0.2-0.3 s
+  after the background reclaim's whole sync (2.5-2.9 s). Cause: BlockWriter::Add()
+  marks EVERY block of the batch busy when collecting (the sync adds the whole
+  oldest transaction); get_writable() of a hot block waits until ITS write, which
+  for a block late in the sorted batch is near the end. 1b only helps early blocks.
+STEP 1c (d2aa6872e, test 5823b0741; t15585/lap/block_cache-txl3.cpp): no wait at all
+  for a block written for an earlier transaction: the writer writes original_data
+  when present; if current_data is being written, it becomes original_data and the
+  transaction gets a copy. _WriteBlocks() reads _Data() under the cache lock so the
+  swap is atomic for the writer. New test 13 checks no wait, the WRITTEN value is the
+  earlier transaction's (read after the simulated write delay), the new change
+  survives, abort restores. ut-txl3.txt: 1+1b 0/5 (test 13 waits ~517 ms), 1+1b+1c
+  5/5 (13 tests). Laptop bench running (laptxl3.txt, -11).
+!! STEP 1c v1 (d2aa6872e, kernel cfc27804) CORRUPTS: laptxl3 616c runs: syslog "bfs: invalid
+  node ... Bad data" (directory B+tree nodes), run 3 stopped after 3 ops. Cause: v1 moved
+  current_data to a new buffer; BFS (CachedBlock/CachedNode) gets the block, calls
+  block_cache_make_writable() and keeps writing through the pointer it already has, i.e.
+  into the buffer being written / the undo data. The cache API requires data not to move.
+  Kept only as branch block-cache-1c-bad; test 13 now catches it ("data moved", 5/5).
+STEP 1c v2 (801e2ba66, test 325d1e37d; block_cache-txl4.cpp): current_data never moves.
+  A busy block of an earlier transaction gets no wait if it already has original_data
+  (written instead) or if its data was not chosen for writing yet (new data_in_flight
+  flag, set by _WriteBlocks() under the cache lock): then current is copied to
+  original_data under the lock, which the writer writes. Blocks in flight wait for
+  their own group (1b). ut-txl4.txt: 1+1b 0/5, v1 0/5 (data moved), v2 5/5.
+  Laptop bench laptxl4 (-12) with a syslog corruption count. Crash campaigns needed.
+STEP 1 x86 crash campaigns (VM 109, kernel 72b05be4, vm109-txl.txt): fsync10 normal 20/20,
+  full 20/20, big9 normal 20/20.
+STEP 1+1b x64 crash campaigns (VM 108, kernel fe89d368, vm108-txl2.txt): fsync10 normal
+  20/20, full 20/20, big9 normal 20/20.
+  laptxl4 (1c v2 bench) did NOT run: NVMe hang #3 during packaging (before install).
+STEP 1+1b+1c v2 x86 crash campaigns (VM 109, kernel 7487672a, vm109-txl4.txt): fsync10 normal 20/20, full 20/20, big9 normal 20/20.
+STEP 1+1b+1c v2 x86 60-min full-disk soak (VM 109, kernel 7487672a, bfsidx4; vm109-soak-txl4.txt): checkfs 0/0/0 errors=0 (both), verify 0 BAD, 0 corruption/assert/panic lines in syslog.
+STEP 1+1b+1c v2 x64 crash campaigns (VM 108, kernel 59c02032, vm108-txl4.txt): fsync10 normal 20/20, full 20/20, big9 normal 20/20.
+STEP 1+1b+1c v2 x64 60-min full-disk soak (VM 108, kernel 59c02032, bfsidx4; vm108-soak-txl4.txt): checkfs 0/0/0 errors=0 (both), verify 0 BAD, 0 corruption/assert/panic lines. -> 1c v2: crash 60/60 + clean soak on BOTH architectures; only the laptop stick bench is missing.
+2026-12-04 STEP 1+1b+1c v2 laptop bench (kernel 05a8acb5, laptxl5.txt), no corruption messages:
+  stock 2.68-3.07 s max (unchanged); 616c max 1.10 / 3.37 / 2.80 s, >1 s 1/5/4 (create).
+  -> NO real benefit. Slow ops still end ~0.2-0.3 s after a background reclaim sync
+  (1.7-2.8 s). Two patterns: (a) the caller's own log write is slow (1.5-1.8 s "writing
+  the log entry") while the reclaim write-back occupies the stick: device contention;
+  (b) short log write, then a wait until the reclaim ends: probably blocks in the
+  write run in flight (runs merge up to IOV_MAX = 1024 contiguous blocks = 2 MB, ~1-2 s
+  on the stick) or reads queued behind the write-back. Block-cache whole-write waits
+  are gone (unit tests), but the stick's throughput (~4 MB reclaim = ~3 s) means any
+  caller I/O during a reclaim waits. Further progress needs a strategy decision
+  (smaller/continuous reclaim, I/O priority for log writes and reads, or accept).
+2026-12-04 CROSS-DISK PROBE (lap/lapprobe.txt; nvprobe: create+write+unlink a tiny file on the
+  NVMe boot volume every 100 ms during the 50000-file stick bench): idle max 1 ms; original
+  kernel max 547/208 ms (>100 ms 10/8, >1 s 0); 1+1b+1c stock bfs 382/394 ms; 1+1b+1c 616c
+  221/227 ms (>100 ms 17/21). stat() 0 ms throughout. => the metadata workload leaks only
+  sub-second delays to the other disk; it does not reproduce the ticket's cross-disk
+  freeze. Next: large sequential file writes (dirty page pressure) with the probe.
+2026-12-04 CROSS-DISK STALL REPRODUCED (lap/lapbig.txt, original kernel eaec3364, right after a
+  fresh boot): 2 GB dd to the stick returned in 6 s (page cache), sync then took 39 s; the
+  NVMe probe (create+write+unlink in ~/t15585/probe) blocked 31.8 s, from ~8 s to 40 s.
+  Repeats on the same boot: dd throttled to ~50 s, sync 3-4 s, probe max 15-26 ms: no stall.
+  -> trigger: a lot of dirty file data on the slow device, then a flush. fs_sync() drops
+  sVnodeLock before WriteModified(), so it is not that lock in the obvious way.
+  Capture: nvprobe NVPROBE_KDL=1 watchdog enters KDL via _kern_kernel_debugger with
+  "@!bt <probe>; bt <sync/dd/page writers/block notifier/log flushers>; continue" at a
+  >3 s stall (lap/lapkdl.sh, output from the syslog into lap/jt/kdl-syslog-*.txt).
+2026-12-04 CROSS-DISK STALL ROOT CAUSE (lap/lapkdl.txt, lap/jt/kdl-syslog-1.txt; reproduced again:
+  dd 6 s, sync 39 s, NVMe probe 31.8 s). KDL backtrace of the stuck NVMe writer:
+  bfs_write -> Inode::WriteAt -> cache_io -> do_cache_io -> ModifiedPageQueue::WaitIfOverQuota.
+  sync was in fs_sync -> VMCache::WriteModified -> vfs_write_pages (the stick's 2 GB).
+  vm_page_writer.cpp:972 IsOverQuota(): over if this device's estimated flush time >
+  LOCAL quota (3 s) OR the SUM over all devices > GLOBAL quota (5 s). The stick's backlog
+  alone (~40 s estimated) puts every device over the global quota, so a 1-byte write to
+  the NVMe volume waits on the global sUnderQuotaCondition until the stick drains.
+  Second bug: fLastAveragePageWriteDuration starts at 0 (vm_page_writer.cpp:958), so a
+  device's estimate is 0 until its first measured write run: right after boot/mount 2 GB
+  of dirty data are accepted without any throttling (dd returned in 6 s), and the
+  backlog is only discovered when it is flushed. Later runs (estimate known): dd
+  throttled to ~50 s at the local quota, no cross-disk stall.
+  Code: de0a0420a / 3bfaa9129 (Augustin Cavalier, 2026-04-14, upstream Haiku: modified
+  page quotas, per-KDiskDevice modified queues and page writers).
+  Fix candidates (VM, not BFS): (1) a queue under its own local quota does not wait for
+  the global one (or only for its proportional share, as Linux per-BDI dirty limits);
+  (2) before a device's write speed is measured, cap its modified pages (e.g. a few
+  tens of MB) instead of treating the estimate as 0.
+2026-12-04 PAGE-WRITER FIX TEST (lap/laptpw.txt), interrupted by NVMe hang #4 while packaging
+  the second kernel. fix1 kernel 7f42205b: fresh boot dd 41 s / sync 3 s (dd was throttled:
+  the trigger did not occur), same boot dd 34 s / sync 5 s, probe max 1 ms both. Inconclusive.
+  !! the fix1 and fix2 kernels have the SAME md5 (7f42205b): a build did not pick up its
+  vm_page_writer.cpp; check before trusting fix1's result. Laptop left on package -13.
+2026-12-04 PAGE-WRITER FIX, final version (t15585/lap/vm_page_writer-final.cpp, ModifiedPageQueue-final.h):
+  (1) over the global quota, a queue waits only if it holds at least its fair share
+      (own estimate * active queues >= global estimate); new sActiveQueueCount = queues with
+      modified pages as last reported. Fast disk with a small backlog never waits for a slow
+      one; N equally busy disks all wait (bounded for any N; a fixed 1/4 share was unbounded
+      for 5+ disks).
+  (2) PAGE_WRITE_DURATION_UNMEASURED 1000 us/page (~4 MB/s) until the first measured run:
+      ~12 MB backlog before measurement instead of unlimited.
+  (+) ~ModifiedPageQueue() withdraws the queue's last reported count/duration from the global
+      totals (pre-existing leak when a device's queue goes away; needed for the new counter).
+  VM build + crash campaigns running: vm109-pw.sh (32-bit), vm108-pw.sh (64-bit).
+  Laptop validation (fresh-boot 2 GB dd + sync + NVMe probe, boot-time comparison) waits for
+  the laptop reboot; the identical fix1/fix2 kernel md5 (7f42205b) must be explained first.
+2026-12-04 PAGE-WRITER FINAL FIX, VM crash campaigns: 32-bit VM 109 (kernel 37ea84b1) 60/60 OK
+  (fsync10 normal/full, big9 normal); 64-bit VM 108 (ee3cb1cd) 60/60 OK. One VM 108 reboot
+  timeout (Proxmox reset, iteration 20 of big9): same as seen with the stock kernel
+  (ioerr9-64stock), not fix-related. Both VMs restored to stock.
+  Laptop test not run: NVMe hang 5 during packaging (see upstream-notes/nvme-flush-hang.md).
+2026-12-04 LAPTOP RESULT, page-writer final fix (laptpw3; both packages APST off, built on VM 108):
+  orig  fresh: dd 6 s, sync 38 s, NVMe probe max 31491 ms | same-boot: dd 35 s, sync 4 s, 9 ms
+  fix   fresh: dd 40 s, sync 3 s, NVMe probe max 1 ms     | same-boot: dd 34 s, sync 4 s, 3 ms
+  Boot to ssh: orig 16.4/17.6/16.5 (+17.5 restore), fix 17.6/17.8/17.4: within noise.
+  Cross-disk stall gone on the fresh boot. Repeat x3 alternating: laptpw4.
+  laptpw4 repeats (fresh boot each, alternating, APST off):
+    orig  r1-r3: dd 7/6/40 s, sync 37/38/4 s, NVMe probe max 30152 / 32824 / 15380 ms
+    fix   r1-r3: dd 40/40/40 s, sync 3/4/4 s, NVMe probe max 1 / 1 / 1 ms
+  Fresh-boot NVMe stall: orig 4 of 4 runs (15-33 s), fix 0 of 4 (max 1 ms).
+  Boot to ssh, all runs: orig 16.4 17.6 16.5 17.5 17.9 17.3 17.6 17.6 (n=8, 16.4-17.9);
+    fix 17.6 17.8 17.4 17.4 17.7 24.6 (n=6; one 24.6 s outlier, cause not captured).
+  lapboot (5 alternating boots each): orig 17.8 17.8 17.7 17.2 17.8 (mean 17.7);
+    fix 17.7 17.4 17.4 16.9 17.4 (mean 17.4). All runs together: orig n=13, 16.4-17.9 s;
+    fix n=11, 10 of them 16.9-17.8 s plus the single 24.6 s outlier (not repeated).
+  Conclusion: no boot-time cost from the page-writer fix.
+
+2026-12-05 DECISION: remaining 1-3 s stalls on slow USB media (device contention during the
+~4 MB journal reclaim write-back) accepted for now. Not pursued: smaller/continuous reclaim,
+I/O priority. block-cache-txn-lock (steps 1/1b/1c v2) stays local: tested clean (unit tests,
+crash 60/60 and soaks on both arches) but no measurable gain on the stick.
