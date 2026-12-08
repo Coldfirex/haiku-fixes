@@ -78,3 +78,13 @@ opened until the user approves the whole set.
   open, sigxfsz gap), C 19/0, D 32/0, E 33/0, F 7/3 (close, rlimit, syscall -> kernel-cpu-timer-disarmed), G 77/0;
   0 panics (F's 304 "panic/KDL" lines are "vm_soft_fault: va not covered by area" from bad-address tests, as on stock).
   Rolled back, snapshot deleted.
+- VM 108 GATE DONE (x86_64, haiku-gate 2027-3, 14 fixes, no timer fix): A 17/1 (pty tcflow), B 21/2 (sigsegv, sigxfsz),
+  C 19/0, D 32/0, E 33/0, F 7/3 (close, rlimit, syscall = timer fix not in this package), G 76/1 (lockbus, fails on stock
+  too, VM only); VM stayed up, no panic (the "34 panic/KDL lines" in D is stress-ng's counter, which includes the benign
+  "vm_soft_fault ... not covered by area" messages). bigheap x10: stock 7/10 SIGSEGV, gate 3/10 -> bigheap still open.
+  Rolled back, snapshot deleted.
+- sigfpe (32-bit): FIXED, headers-x86-fenv-mxcsr; stress-ng 0.21.04 rebuilt with the fixed header 5/5 pass (stock header 0/2).
+- 2026-12-07 laptop: two NVMe hangs on the stock base (no #956/#1020), second forced reset left 33 cross-linked files +
+  1 unreadable inode (evidence t15585/laphang). Building on VM 108: all fixes + NVMe commits (haiku-all 2027-6) and
+  stock + NVMe (haiku-nvbase 2027-5) for the laptop.
+- close: still present in stress-ng 0.22.02 and master (2026-12-03): int fds[65536] on a default-attribute pthread stack.
