@@ -1,4 +1,4 @@
-From a278e1cdd498dc7cdacfcfff16ccfa86151f5fdd Mon Sep 17 00:00:00 2001
+From 57236f54d9dab7a40947491ef75f57d1d2981bb4 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Mon, 7 Dec 2026 02:12:27 -0600
 Subject: [PATCH 1/2] tty: make tcdrain() not set a break, and tcsendbreak()
@@ -40,7 +40,7 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  create mode 100644 src/tests/add-ons/kernel/drivers/tty/tty_termios_test.cpp
 
 diff --git a/src/add-ons/kernel/generic/tty/tty.cpp b/src/add-ons/kernel/generic/tty/tty.cpp
-index d142198e..b8d97d26 100644
+index d142198e2..b8d97d265 100644
 --- a/src/add-ons/kernel/generic/tty/tty.cpp
 +++ b/src/add-ons/kernel/generic/tty/tty.cpp
 @@ -773,8 +773,8 @@ reset_termios(struct termios& termios)
@@ -105,18 +105,18 @@ index d142198e..b8d97d26 100644
  				return B_OK;
  
 diff --git a/src/tests/add-ons/kernel/drivers/tty/Jamfile b/src/tests/add-ons/kernel/drivers/tty/Jamfile
-index 7b28f462..769d6da1 100644
+index 419eef41a..47d109dfe 100644
 --- a/src/tests/add-ons/kernel/drivers/tty/Jamfile
 +++ b/src/tests/add-ons/kernel/drivers/tty/Jamfile
-@@ -4,4 +4,5 @@ UsePrivateHeaders [ FDirName kernel ] ;
- 
+@@ -5,4 +5,5 @@ UsePrivateHeaders [ FDirName kernel ] ;
  SimpleTest tty-test : tty-test.cpp : libroot.so [ TargetLibstdc++ ] ;
  SimpleTest posix_openpt_test : posix_openpt_test.cpp : libroot.so ;
+ SimpleTest pty_open_test : pty_open_test.cpp : libroot.so ;
 +SimpleTest tty_termios_test : tty_termios_test.cpp : libroot.so ;
  
 diff --git a/src/tests/add-ons/kernel/drivers/tty/tty_termios_test.cpp b/src/tests/add-ons/kernel/drivers/tty/tty_termios_test.cpp
 new file mode 100644
-index 00000000..775ea3de
+index 000000000..775ea3de6
 --- /dev/null
 +++ b/src/tests/add-ons/kernel/drivers/tty/tty_termios_test.cpp
 @@ -0,0 +1,94 @@
