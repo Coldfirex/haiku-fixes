@@ -120,3 +120,11 @@ opened until the user approves the whole set.
   file contents, in the main process of a heavily forking program under memory pressure. The no-swap cache's Write()
   fails, so the page writer cannot clean such a page. relocheck2.c (bigheap-like children + parent checks own table and
   libroot's stdout every 100 ms) running in a snapshot.
+- 2026-12-07 22:4x bigheap SIGSEGV vs swap (VM 108, 2027-9): swap OFF -> bigheap 0/10 SIGSEGV (1 rc=2); swap ON -> 3/10 (earlier
+  7/20). Strong lead: upstream PR #966 (merged 2026-12-07, after our base), b6af0864 "count swap slots merged into an existing
+  swap block": slots adopted in _MergeSwapPages() lost -> swapped-out page of a forked parent's data segment reads back as
+  file contents. Testing #966 on top of the batch (swaptest108.sh). Also: relocheck2 with swap on hung VM 108 twice (no panic
+  logged) on 2027-9 -- check whether #966 cures that too.
+- VM 109 wide tests on haiku-all 2027-6 (x86_gcc2): repro OK, iperf3 358/0, fs churn 5/5 same, random mix 90 rounds 5 fail
+  (lockbus x2 = known on stock; alarm x2, pipeherd verification x1 = baseline on stock running), 5 reboots OK, 0 panics
+  ("panic lines" counted boot-time "kernel debugger extension" messages).
