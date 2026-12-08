@@ -34,3 +34,27 @@ ReleaseInterface() and the helpers' put_interface() through the deferred list; a
 (e.g. at group creation) so the nothrow fallback cannot release under the lock. Testing asked for: multicast
 join/leave loop while the interface is removed (ifconfig delete on a test interface or USB NIC unplug) with
 multicast traffic arriving, and whether the interface is freed afterwards.
+
+2026-12-08 v2 (after 12akakor's review): rebased on main 361919cc as one commit c0f6a748a (local wt802,
+branch ipv4-multicast-refs-v2); fork tip still v1 8d97be687 -- force-push pending the user's OK.
+- Kept main's AcquireInterface() (index-reuse check); it now takes the InterfaceRelease node too.
+- MulticastGroupsLocker in both helpers and ~ipv4_protocol; ReleaseInterface() queues; helpers' put after unlock.
+- Node preallocated in GetState() before AcquireInterface(); group owns it; no nothrow fallback.
+- Extra: IP_MULTICAST_IF released get_interface_with_address() under the lock -> check moved before locking.
+Completeness review:
+- Every group delete: GetState error paths, ReturnState/_ReturnState, ClearStates (~ipv4_protocol): all
+  under MulticastGroupsLocker. deliver_multicast keeps MutexLocker (never deletes groups).
+- Error paths: AcquireInterface failure frees/queues the node; GroupInterface alloc failure queues it;
+  Insert/JoinGroup failures delete the state -> destructor queues. Helpers put on every path.
+- Locks: no put_interface under sMulticastGroupsLock left (grep'd every put/ReleaseInterface).
+- 32/64-bit: compiled x86_64 and x86_gcc2 (build802.sh); no warnings added.
+- IPv6 has its own multicast code, not touched (possible follow-up). TCP sockets hold no groups.
+- Style: tabs, 80 cols, doc comments.
+Tests (evidence-v2.txt): flood 2000 pps + 8-thread always-leave loop + 3 deletes: v2 3/3 clean (9/9 freed),
+main 2/3 (one run 0/3 freed, re-add failed). No flood, half closed while joined: both 3/3 clean. Deadlock
+not reproduced on main.
+Found (pre-existing, also on main, not in this PR): close while joined + traffic -> GPF in deliver_multicast
+(UDP endpoint freed before ~ipv4_protocol removes groups; uninit_domain_protocols is top-down), screenshot
+kdl-close-while-joined.jpg; separate PR to write. Flood-only: removed interface occasionally not freed (1/4
+main, once v2 not from fresh boot).
+Files: PR.md (v2 body), reply-v2.md (review reply), ipv4-multicast-refs.patch (v2).
