@@ -128,3 +128,9 @@ opened until the user approves the whole set.
 - VM 109 wide tests on haiku-all 2027-6 (x86_gcc2): repro OK, iperf3 358/0, fs churn 5/5 same, random mix 90 rounds 5 fail
   (lockbus x2 = known on stock; alarm x2, pipeherd verification x1 = baseline on stock running), 5 reboots OK, 0 panics
   ("panic lines" counted boot-time "kernel debugger extension" messages).
+- 2026-12-07 23:08 PR #966 (upstream swap accounting, 5 kernel commits) on top of the batch (haiku-all3 2027-10, VM 108,
+  swap on): bigheap 20/20 rc=0 (before: 3/10 and 7/20 SIGSEGV); relocheck2 idle 3/3, no hangs. => the bigheap SIGSEGV is the
+  swap-slot loss fixed upstream by b6af0864; nothing of ours to submit; note it in the batch write-up (needs base update).
+- VM 109 stock baseline of the mix failures: alarm (sleep/alarm($RANDOM)) fails 2/5 in mixes on stock too (0/5 alone):
+  pre-existing, timing under load. pipeherd verification failed once on stock too (with hdd/mmapcow/udp): pre-existing,
+  open (feature-gaps/follow-up). udp sendto EDESTADDRREQ 5/5 on stock, not seen with the batch (fixed by batch udp patch).
