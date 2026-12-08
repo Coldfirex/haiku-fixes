@@ -67,3 +67,8 @@ opened until the user approves the whole set.
   F 6/4 (close, rlimit, chroot, syscall), G 76/1 (lockbus); 0 panics. resources: children SIGSEGV (3 of 256) -- expected
   to be the fork TLS bug (kernel-fork-tls-user-memcpy); check in the gate. syscall output lost with the F rollback; the
   gate F runs keep it.
+- LAPTOP GATE DONE (haiku 2027-3, all 14 fixes, nothing skipped): A 17/1 (pty tcflow gap), B 21/2 (sigsegv = stress-ng
+  expectation, sigxfsz = no RLIMIT_FSIZE), C 19/0, D 32/0 (madvise mlock mlockmany mmaptorture filerace all pass, no
+  msyncmany hang), G 78/0; 0 panics. Restored to stock 2027-1.
+- bigheap (VM 108, 2027): parent stress-ng SIGSEGV (rc 139): stock 6/10, all-fixes 3/10 -> separate bug, not fixed by the
+  batch; reproducible, investigate.
