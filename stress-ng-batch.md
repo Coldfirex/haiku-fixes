@@ -154,3 +154,5 @@ opened until the user approves the whole set.
 - 2026-12-08 VM 109 all6 2027-17 full regression: madvise panic (-> kernel-vm-mlock-wired-range-race), otherwise as gate
   (pty, sigfpe, sigxfsz, close, rlimit; lockbus 1/2 as on VM 108; syscall now passes). D rerun with the fix: gate109c.sh.
 - 2026-12-08 stock resources panic on VM 108 = enter_userspace fork TLS fault, already fixed by kernel-fork-tls-user-memcpy.
+- Open (low): stress-ng resources instance killed by SIGSEGV under memory exhaustion (all7 1/5, all5 gate 2/2): a page fault
+  that cannot get memory gives SIGSEGV; Linux OOM-kills (SIGKILL) or SIGBUS. Not a panic; look at later with RLIMIT/OOM gaps.

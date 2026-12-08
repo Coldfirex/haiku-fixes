@@ -12,3 +12,8 @@ fix: VMAreaWiredRange::wiring set while lock_memory_etc() walks the pages; Unwir
   POSIX mlock/munlock; Linux VM_LOCKED per VMA; FreeBSD vm_map_wire MAP_ENTRY_IN_TRANSITION.
 reproducer: mlockrace.c (4 threads mlock/munlock + 1 MADV_FREE).
 test: mlock108.sh (VM 108): prove repro on all5, then all7 2027-18: mlockrace x10, madvise x10, mlock x3, resources x5.
+2026-12-08 04:53-05:16 VM 108 (mlock108.sh), rolled back:
+  all5 2027-16 (no fix): mlockrace 60 s 4 threads 16 pages: GPF panic in run 1, vm_area_get_locked_cache <- lock_memory_etc.
+  all7 2027-18 (all5 + fix): mlockrace x10 (2-16 threads, 1-256 pages, ~650k mlock/munlock pairs each): 0 errors;
+  stress-ng madvise 2 x10 pass, mlock 2 x3 pass, resources 2: 4/5 pass, 1 instance SIGSEGV under memory exhaustion
+  (not a kernel panic; open issue below); 0 PANIC lines.
