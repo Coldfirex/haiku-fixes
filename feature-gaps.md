@@ -12,3 +12,13 @@ section "Not RenkuOS bugs / feature gaps".
 
 Also to revisit (see the stress-ng upgrade plan): stressors stress-ng itself skips on RenkuOS (timer, timerfd, clock) and
 the upstream __HAIKU__ exclusions, once stress-ng is updated to the latest release.
+
+## Follow-ups from the stress-ng batch review (2026-12-08)
+- tcdrain() on a serial port does not wait for queued output / transmitter empty (TODO in tty.cpp TCSBRK; TTYOSYNC
+  result ambiguous; pty service funcs return false for every op). Test needs a serial port on a VM.
+- tcsendbreak() on a pty fails (TTYSETBREAK unhandled); Linux returns 0 when a driver has no break support.
+- open() of a tty / TIOCSCTTY can give a session a second controlling tty; POSIX/Linux only when it has none. Needs
+  the team's controlling-tty pointer reference-counted or cleared on close first.
+- mlock() of a file mapping returns EINVAL (Linux/FreeBSD allow it).
+- user_set_memory_swappable() returns without unlock_memory_etc() if AddressSpaceReadLocker::SetTo fails
+  (practically unreachable for the current team).

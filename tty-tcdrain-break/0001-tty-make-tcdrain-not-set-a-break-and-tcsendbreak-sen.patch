@@ -1,4 +1,4 @@
-From 6118074bf01563ba49bd9d4eb2e3646ba187b611 Mon Sep 17 00:00:00 2001
+From a278e1cdd498dc7cdacfcfff16ccfa86151f5fdd Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Mon, 7 Dec 2026 02:12:27 -0600
 Subject: [PATCH 1/2] tty: make tcdrain() not set a break, and tcsendbreak()
@@ -11,15 +11,16 @@ state: tcdrain() turned the break on (and left it on, on a serial port)
 and failed with B_ERROR on a pty, which has no break; tcsendbreak() only
 turned the break off and never sent one.
 
-Now TCSBRK with a non-zero argument returns at once: written data is
-handed on to the driver, or to the other side of a pty, as it is
-written, so there is nothing queued in the module to wait for. On a pty
-that is all tcdrain() needs, as on Linux, whose pty driver has nothing
-in its buffer to wait for either. (A serial driver's TTYOSYNC could tell
-whether its transmitter is empty, but its result cannot tell "not empty"
-from "not supported", so it is not used here.) TCSBRK with zero holds
-the line in break state for 0.25 s, the duration POSIX suggests and
-Linux uses, and fails, as before, if the driver has no break.
+Now TCSBRK with a non-zero argument returns at once. On a pty that is all
+tcdrain() needs: written data is handed to the other side as it is
+written, and Linux's pty driver has nothing to wait for either. On a
+serial port tcdrain() should also wait until the driver has taken the
+queued output (it reads it in its interrupt handler) and its transmitter
+is empty; that is left as a TODO, as TTYOSYNC's result cannot tell "not
+empty" from "not supported". It is no regression: tcdrain() did not
+wait before either. TCSBRK with zero holds the line in break state for
+0.25 s, the duration POSIX suggests and Linux uses, and fails, as
+before, if the driver has no break.
 
 Also correct the default VSTART and VSTOP characters, which were
 swapped: VSTART is ^Q and VSTOP ^S. ssh passes these to the remote
@@ -32,14 +33,14 @@ that the pair still works afterwards, and the VSTART/VSTOP defaults.
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- src/add-ons/kernel/generic/tty/tty.cpp        | 39 ++++++--
+ src/add-ons/kernel/generic/tty/tty.cpp        | 43 +++++++--
  src/tests/add-ons/kernel/drivers/tty/Jamfile  |  1 +
  .../kernel/drivers/tty/tty_termios_test.cpp   | 94 +++++++++++++++++++
- 3 files changed, 124 insertions(+), 10 deletions(-)
+ 3 files changed, 128 insertions(+), 10 deletions(-)
  create mode 100644 src/tests/add-ons/kernel/drivers/tty/tty_termios_test.cpp
 
 diff --git a/src/add-ons/kernel/generic/tty/tty.cpp b/src/add-ons/kernel/generic/tty/tty.cpp
-index d142198e2..94264556d 100644
+index d142198e..b8d97d26 100644
 --- a/src/add-ons/kernel/generic/tty/tty.cpp
 +++ b/src/add-ons/kernel/generic/tty/tty.cpp
 @@ -773,8 +773,8 @@ reset_termios(struct termios& termios)
@@ -53,7 +54,7 @@ index d142198e2..94264556d 100644
  	termios.c_cc[VSUSP] = CTRL('Z');
  }
  
-@@ -1930,18 +1930,37 @@ tty_control(tty_cookie* cookie, uint32 op, void* buffer, size_t length)
+@@ -1930,18 +1930,41 @@ tty_control(tty_cookie* cookie, uint32 op, void* buffer, size_t length)
  
  		case TIOCSBRK:
  		case TIOCCBRK:
@@ -78,10 +79,14 @@ index d142198e2..94264556d 100644
 +			// A non-zero argument means tcdrain(), zero tcsendbreak() (see
 +			// libroot's termios.c).
 +			if ((int)(uintptr_t)buffer != 0) {
-+				// Wait until the output has been transmitted: written data
-+				// is handed on to the driver (or to the other side of a pty)
-+				// as it is written, so there is nothing queued here to wait
-+				// for.
++				// Wait until the output has been transmitted. On a pty,
++				// written data is handed to the other side as it is written,
++				// so there is nothing to wait for (as on Linux).
++				// TODO: On a serial port, wait until the driver has taken the
++				// queued output (it reads it in its interrupt handler) and
++				// its transmitter is empty. TTYOSYNC cannot be used for the
++				// latter as it is: its result does not tell "not empty" from
++				// "not supported".
 +				return B_OK;
  			}
  
@@ -100,7 +105,7 @@ index d142198e2..94264556d 100644
  				return B_OK;
  
 diff --git a/src/tests/add-ons/kernel/drivers/tty/Jamfile b/src/tests/add-ons/kernel/drivers/tty/Jamfile
-index 7b28f4627..769d6da1e 100644
+index 7b28f462..769d6da1 100644
 --- a/src/tests/add-ons/kernel/drivers/tty/Jamfile
 +++ b/src/tests/add-ons/kernel/drivers/tty/Jamfile
 @@ -4,4 +4,5 @@ UsePrivateHeaders [ FDirName kernel ] ;
@@ -111,7 +116,7 @@ index 7b28f4627..769d6da1e 100644
  
 diff --git a/src/tests/add-ons/kernel/drivers/tty/tty_termios_test.cpp b/src/tests/add-ons/kernel/drivers/tty/tty_termios_test.cpp
 new file mode 100644
-index 000000000..775ea3de6
+index 00000000..775ea3de
 --- /dev/null
 +++ b/src/tests/add-ons/kernel/drivers/tty/tty_termios_test.cpp
 @@ -0,0 +1,94 @@
