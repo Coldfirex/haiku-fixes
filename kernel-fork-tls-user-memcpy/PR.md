@@ -7,21 +7,16 @@ Branch: Coldfirex/Source `kernel-fork-tls-user-memcpy`. Part of the stress-ng ba
 
 ### kernel: don't fault on the fork()ed thread's TLS without a handler
 
-A fork()ed thread's TLS page is still shared copy-on-write with the
-parent. enter_userspace() updated two of its slots by plain stores
-between arch_cpu_enable_user_access() and arch_cpu_disable_user_access(),
-so if the copy fails because memory is short, the fault is an unhandled
-page fault in kernel space and the kernel panics:
+A fork()ed thread's TLS page is still shared copy-on-write with the parent. enter_userspace() updated two of its slots by plain stores between arch_cpu_enable_user_access() and arch_cpu_disable_user_access(), so if the copy fails because memory is short, the fault is an unhandled page fault in kernel space and the kernel panics:
 
-  VMAnonymousCache::Fault(): Failed to reserve 4096 bytes of RAM.
-  vm_page_fault: vm_soft_fault returned error 'Out of memory' ...
-  PANIC: vm_page_fault: unhandled page fault in kernel space at <TLS>
-  ... enter_userspace() <- common_thread_entry()
+```
+VMAnonymousCache::Fault(): Failed to reserve 4096 bytes of RAM.
+vm_page_fault: vm_soft_fault returned error 'Out of memory' ...
+PANIC: vm_page_fault: unhandled page fault in kernel space at <TLS>
+... enter_userspace() <- common_thread_entry()
+```
 
-Seen with stress-ng --resources (it fork()s while it exhausts memory).
-Use user_memcpy(), as the non-fork path already does: the copy then
-fails, enter_userspace() returns B_BAD_ADDRESS, and the child thread
-exits instead of taking the system down.
+Seen with stress-ng --resources (it fork()s while it exhausts memory). Use user_memcpy(), as the non-fork path already does: the copy then fails, enter_userspace() returns B_BAD_ADDRESS, and the child thread exits instead of taking the system down.
 
 
 ## How this was tested
