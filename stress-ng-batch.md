@@ -23,6 +23,7 @@ opened until the user approves the whole set.
 | libroot-brk-foreign-area | brk (32-bit) | brkcheck: stock 1/3 data loss, fixed 0/3 (ENOMEM); stress-ng run pending |
 | kernel-cpu-timer-disarmed | syscall: SIGPROF from getitimer 1 us | laptop: syscall stock 0/3, fixed 3/3; itimer.c clean |
 | headers-x86-fenv-mxcsr | sigfpe (32-bit): stack smash | fenvclear.c stock aborts, fixed clean; stress-ng rebuild testing |
+| kernel-vm-reserve-pages-wakeup | bigheap: reserve_pages ASSERT panic | stale mutex wake-up found with a debug kernel; fixed kernel testing |
 | vfs-chroot-not-directory | chroot (F) | compiles; final gate |
 
 ## Testing still to do

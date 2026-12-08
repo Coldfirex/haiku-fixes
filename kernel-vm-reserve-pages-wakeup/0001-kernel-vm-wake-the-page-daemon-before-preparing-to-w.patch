@@ -1,0 +1,64 @@
+From f4e74511b999d4014465ebb9274e0dcce4df8b10 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 7 Dec 2026 21:26:19 -0600
+Subject: [PATCH] kernel/vm: wake the page daemon before preparing to wait for
+ pages
+
+reserve_pages() called sPageDaemonCondition.WakeUp() between
+thread_prepare_to_block() and thread_block(). WakeUp() locks the
+BinarySemaphore's mutex; when the page daemon held it (Wait() and
+ClearActivated() take it too), the reserving thread blocked on the mutex,
+which used up the wait it had prepared. The mutex hand-off woke it with
+B_OK, and the following thread_block() returned at once: the reservation
+was unsatisfied and the waiter, a local variable, was still in
+sPageReservationWaiters.
+
+With KDEBUG this is "ASSERT FAILED: waiter.requested == waiter.reserved"
+in reserve_pages(). Without it, reserve_pages() returns as if the pages
+were reserved, and a later wake_up_page_reservation_waiters() writes to
+the waiter in a stack frame that no longer exists.
+
+It happens only when memory runs short (the first thread to wait wakes
+the daemon). stress-ng --bigheap 2 --timeout 30s on a 2-CPU VM panicked
+once in 6 to 8 runs. A debug kernel showed the waiter waking with B_OK,
+unsatisfied and still at the head of the list, unblocked from
+_mutex_unlock().
+
+Wake the daemon first, still under sPageDeficitLock. That lock order is
+safe: the BinarySemaphore's mutex is held only inside its own methods,
+which take no other lock. low_resource() stays in the window: with a
+relative timeout of 0 it does not wait.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/vm/vm_page.cpp | 10 +++++++---
+ 1 file changed, 7 insertions(+), 3 deletions(-)
+
+diff --git a/src/system/kernel/vm/vm_page.cpp b/src/system/kernel/vm/vm_page.cpp
+index 6541b88b..bbfd99b9 100644
+--- a/src/system/kernel/vm/vm_page.cpp
++++ b/src/system/kernel/vm/vm_page.cpp
+@@ -2408,12 +2408,16 @@ reserve_pages(uint32 missing, int priority, bool dontWait)
+ 
+ 		sPageReservationWaiters.InsertBefore(otherWaiter, &waiter);
+ 
+-		thread_prepare_to_block(waiter.thread, 0, THREAD_BLOCK_TYPE_OTHER,
+-			"waiting for pages");
+-
++		// Wake the page daemon before preparing to block: WakeUp() locks a
++		// mutex, and blocking on it in between would use up our prepared wait.
++		// thread_block() would then return at once, with the reservation
++		// unsatisfied and the waiter still in the list.
+ 		if (notifyDaemon)
+ 			sPageDaemonCondition.WakeUp();
+ 
++		thread_prepare_to_block(waiter.thread, 0, THREAD_BLOCK_TYPE_OTHER,
++			"waiting for pages");
++
+ 		pageDeficitLocker.Unlock();
+ 
+ 		low_resource(B_KERNEL_RESOURCE_PAGES, missing, B_RELATIVE_TIMEOUT, 0);
+-- 
+2.56.1.windows.1
+
