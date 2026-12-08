@@ -14,3 +14,9 @@ submitter:
 hrev:
 haiku-commit:
 note: Part of the stress-ng batch (see stress-ng-batch.md); to be sent together with the others once all testing is done, with the user's OK.
+
+review (2026-12-08, completeness):
+- vecs is a kernel copy (prepare_userland_msghdr / single-buffer send), so copying the iovec array is safe. Timeout is
+  absolute (set_syscall_restart_timeout), so the whole send stays bounded by SO_SNDTIMEO. Zero-length iovecs skipped
+  correctly; partial count returned on signal/timeout/error, as POSIX and Linux. fWasConnected exists in the base.
+  No findings.

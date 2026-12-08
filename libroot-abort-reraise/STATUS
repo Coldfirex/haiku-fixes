@@ -14,3 +14,8 @@ submitter:
 hrev:
 haiku-commit:
 note: Part of the stress-ng batch (see stress-ng-batch.md); to be sent together with the others once all testing is done, with the user's OK.
+
+review (2026-12-08, completeness):
+- Matches glibc/FreeBSD (unblock, raise, restore SIG_DFL, raise again); _exit, not exit, so no atexit handlers run on
+  abort (POSIX). Multi-threaded: another thread could reinstall a handler between sigaction and raise - same as glibc.
+  No findings.
