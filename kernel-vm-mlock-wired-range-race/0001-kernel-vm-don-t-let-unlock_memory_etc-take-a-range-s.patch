@@ -1,0 +1,141 @@
+From cb36fdc142ba4cd31b76fac5c39dea12282cdb7a Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 8 Dec 2026 04:41:29 -0600
+Subject: [PATCH] kernel/vm: don't let unlock_memory_etc() take a range still
+ being wired
+
+unlock_memory_etc() finds the wired range to remove by base, size and
+writable alone (VMArea::Unwire(base, size, writable)). lock_memory_etc()
+adds its range before it wires the pages and drops all locks whenever it
+has to fault a page in. If another thread calls unlock_memory_etc() for
+the same range meanwhile, it can take the first thread's range instead
+of its own: it removes it, sets range->area to NULL and frees it. The
+first thread then reads range->area after vm_soft_fault() and panics in
+vm_area_get_locked_cache() (NULL on x86_64, freed memory on x86), and
+the second thread's own range stays on the area for good, so a later
+munmap() of the range waits forever.
+
+mlock() and munlock() both go through user_set_memory_swappable(), which
+calls lock_memory_etc() and unlock_memory_etc() for the range, so two
+threads that mlock()/munlock() the same pages while they are not mapped
+are enough. stress-ng --madvise does this (with MADV_FREE dropping the
+pages) and panics within seconds:
+
+  PANIC: vm_page_fault: unhandled page fault in kernel space at 0x50
+    vm_area_get_locked_cache + 0x30
+    lock_memory_etc + 0x3dd
+    user_set_memory_swappable + 0x175
+
+Mark a range as being wired while lock_memory_etc() walks its pages, and
+make Unwire(base, size, writable) skip such ranges. A caller of
+unlock_memory_etc() always balances a completed lock_memory_etc(), so a
+complete matching range always exists, and complete ranges with the same
+attributes are interchangeable.
+
+POSIX mlock()/munlock() locks do not nest and munlock() unlocks the range
+whatever other threads do; concurrent calls on one range must not crash.
+Linux keeps no per-call range (VM_LOCKED on the VMA, under mmap_lock).
+FreeBSD's vm_map_wire() marks the entries MAP_ENTRY_IN_TRANSITION while
+it faults pages in, and vm_map_unwire() waits for or skips such entries,
+the same idea as here.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ headers/private/kernel/vm/VMArea.h | 6 +++++-
+ src/system/kernel/vm/VMArea.cpp    | 8 +++++---
+ src/system/kernel/vm/vm.cpp        | 7 +++++++
+ 3 files changed, 17 insertions(+), 4 deletions(-)
+
+diff --git a/headers/private/kernel/vm/VMArea.h b/headers/private/kernel/vm/VMArea.h
+index e280976f..7fbc30c7 100644
+--- a/headers/private/kernel/vm/VMArea.h
++++ b/headers/private/kernel/vm/VMArea.h
+@@ -43,6 +43,8 @@ struct VMAreaWiredRange : SinglyLinkedListLinkImpl<VMAreaWiredRange> {
+ 	size_t					size;
+ 	bool					writable;
+ 	bool					implicit;	// range created automatically
++	bool					wiring;
++		// lock_memory_etc() is still wiring the range's pages
+ 	VMAreaUnwiredWaiterList	waiters;
+ 
+ 	VMAreaWiredRange()
+@@ -55,7 +57,8 @@ struct VMAreaWiredRange : SinglyLinkedListLinkImpl<VMAreaWiredRange> {
+ 		base(base),
+ 		size(size),
+ 		writable(writable),
+-		implicit(implicit)
++		implicit(implicit),
++		wiring(false)
+ 	{
+ 	}
+ 
+@@ -66,6 +69,7 @@ struct VMAreaWiredRange : SinglyLinkedListLinkImpl<VMAreaWiredRange> {
+ 		this->size = size;
+ 		this->writable = writable;
+ 		this->implicit = implicit;
++		this->wiring = false;
+ 	}
+ 
+ 	bool IntersectsWith(addr_t base, size_t size) const
+diff --git a/src/system/kernel/vm/VMArea.cpp b/src/system/kernel/vm/VMArea.cpp
+index 79ca5f5d..3cf8cff8 100644
+--- a/src/system/kernel/vm/VMArea.cpp
++++ b/src/system/kernel/vm/VMArea.cpp
+@@ -140,7 +140,9 @@ VMArea::Unwire(VMAreaWiredRange* range)
+ 
+ 	Must balance a previous Wire() call. The first implicit range with matching
+ 	\a base, \a size, and \a writable attributes is removed and returned. It's
+-	waiters are woken up as well.
++	waiters are woken up as well. A range that lock_memory_etc() is still
++	wiring is skipped: it belongs to another thread's lock_memory_etc() of the
++	same range, which still uses it. The caller's own range is complete.
+ 	The area's top cache must be locked.
+ */
+ VMAreaWiredRange*
+@@ -148,8 +150,8 @@ VMArea::Unwire(addr_t base, size_t size, bool writable)
+ {
+ 	for (VMAreaWiredRangeList::ConstIterator it = fWiredRanges.GetIterator();
+ 			VMAreaWiredRange* range = it.Next();) {
+-		if (range->implicit && range->base == base && range->size == size
+-				&& range->writable == writable) {
++		if (range->implicit && !range->wiring && range->base == base
++				&& range->size == size && range->writable == writable) {
+ 			Unwire(range);
+ 			return range;
+ 		}
+diff --git a/src/system/kernel/vm/vm.cpp b/src/system/kernel/vm/vm.cpp
+index a8a93510..f79b3e0c 100644
+--- a/src/system/kernel/vm/vm.cpp
++++ b/src/system/kernel/vm/vm.cpp
+@@ -5188,6 +5188,11 @@ lock_memory_etc(team_id team, void* address, size_t numBytes, uint32 flags)
+ 			continue;
+ 		}
+ 
++		// We may unlock everything below to fault pages in. Until all pages
++		// are wired, an unlock_memory_etc() of the same range from another
++		// thread must not take this range for its own and free it.
++		range->wiring = true;
++
+ 		// Lock the area's cache chain and the translation map. Needed to look
+ 		// up pages and play with their wired count.
+ 		cacheChainLocker.LockAllSourceCaches();
+@@ -5233,6 +5238,7 @@ lock_memory_etc(team_id team, void* address, size_t numBytes, uint32 flags)
+ 		map->Unlock();
+ 
+ 		if (error == B_OK) {
++			range->wiring = false;
+ 			cacheChainLocker.Unlock();
+ 		} else {
+ 			// An error occurred, so abort right here. If the current address
+@@ -5246,6 +5252,7 @@ lock_memory_etc(team_id team, void* address, size_t numBytes, uint32 flags)
+ 			} else {
+ 				// remove the part we couldn't wire before bailing out with unlock_memory_etc()
+ 				range->size -= areaEnd - nextAddress;
++				range->wiring = false;
+ 				cacheChainLocker.Unlock();
+ 			}
+ 
+-- 
+2.56.1.windows.1
+
