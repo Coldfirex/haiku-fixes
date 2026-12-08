@@ -3,3 +3,6 @@ branch: kernel-cpu-timer-disarmed on upstream/main 89f26d020
 commit: e93a8716
 test: stress-ng --syscall 2 (instance killed by SIGPROF on stock, every VM and the laptop); itimer.c: stock dies of SIGPROF
   at once (getitimer(ITIMER_VIRTUAL/PROF) on a fresh process = 1 us). Fixed kernel: laptop test running (timertest.sh).
+2026-12-07 laptop (real hardware), haiku-all 2027-6 (all batch fixes + NVMe, built on VM 108): itimer.c PROF/VIRTUAL value 0
+  when disarmed, 3,000,000 get/set rounds, no stray signal; stress-ng syscall x3 (2 instances) 3/3 pass (stock 0/3, SIGPROF);
+  itimer/sigq/alarm pass, timer/timerfd/clock skipped by stress-ng as on stock; 0 panics.

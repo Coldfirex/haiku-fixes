@@ -21,7 +21,7 @@ opened until the user approves the whole set.
 | kernel-vfs-publish-vnode-cleanup | resources (OOM) pipe() panic | 0/28 with the fix |
 | kernel-mlock-no-file-wiring | mmaptorture WiredCount ASSERT | stock: mlockrace 3/3 panic; fixed: mlockrace 0/4, mmaptorture 12/12 |
 | libroot-brk-foreign-area | brk (32-bit) | brkcheck: stock 1/3 data loss, fixed 0/3 (ENOMEM); stress-ng run pending |
-| kernel-cpu-timer-disarmed | syscall (F): SIGPROF | itimer.c stock dies at once; fixed: testing |
+| kernel-cpu-timer-disarmed | syscall: SIGPROF from getitimer 1 us | laptop: syscall stock 0/3, fixed 3/3; itimer.c clean |
 | headers-x86-fenv-mxcsr | sigfpe (32-bit): stack smash | fenvclear.c stock aborts, fixed clean; stress-ng rebuild testing |
 | vfs-chroot-not-directory | chroot (F) | compiles; final gate |
 
