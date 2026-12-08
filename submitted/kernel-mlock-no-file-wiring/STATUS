@@ -1,0 +1,30 @@
+submitted: RenkuOS/Source PR 1088 (2026-12-08), branch Coldfirex/Source kernel-mlock-no-file-wiring
+state: local (stress-ng batch)
+gerrit:
+change-id:
+topic: stress-ng
+branch: RenkuOS/Source main (3e5fc810b)
+patchset:
+commit: edc4bb039 (local branch kernel-mlock-no-file-wiring)
+subject: kernel/vm: don't wire a file mapping's pages in mlock() only to fail
+bug:
+submitted:
+code-review:
+merged:
+submitter:
+hrev:
+haiku-commit:
+note: WiredCount ASSERT. Stock (+85c27c4f6) 2 of 9 mmaptorture; mlockrace.c on stock VM 109: 3 of 3 panics within 30 s. vm.o compiles clean. Fixed-kernel test queued on VM 108 (mlockfix.sh). Same code in Haiku master.
+2026-12-07 VM 108 (kernel 85c27c4f6 + bitmap + gap + mlock fix): mlockrace 4 x 120 s: 0 panics (~25 M mlock EINVAL, ~2 M
+truncate rounds); stress-ng mmaptorture 12/12 passed; WiredCount 0, panic lines 0. Stock VM 109: mlockrace 3/3 panics.
+
+review (2026-12-08, completeness):
+- The pre-check releases the address space lock before lock_memory_etc(), so a concurrent mmap(MAP_FIXED) replacing the
+  range with a file mapping in between could still wire file pages briefly (then EINVAL and unlock as before the
+  patch): needs a racing MAP_FIXED from another thread, far narrower than the truncate race fixed. Behaviour note:
+  mlock() of a file mapping returns EINVAL as before; Linux and FreeBSD allow it (feature gap, not changed here).
+  Mention both in the PR description. No code change.
+
+2026-12-08: branch Coldfirex/Source kernel-mlock-no-file-wiring pushed (on main 398eb8004), PR not opened yet. Build check of the whole batch on main
+  398eb8004: x86_64 clean (kernel, libroot, tty/pty/tcp/udp/unix, tests; no warnings in patched files); x86_gcc2 kernel and
+  modules clean, libroot brk.c/fenv.c compiled by hand (tree-wide gcc2 libroot flag issue, see upstream-notes).

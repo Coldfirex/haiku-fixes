@@ -1,0 +1,25 @@
+submitted: RenkuOS/Source PR 1087 (2026-12-08), branch Coldfirex/Source kernel-vfs-publish-vnode-cleanup
+state: local (stress-ng batch)
+gerrit:
+change-id:
+topic: vfs
+branch: RenkuOS/Source main (3e5fc810b)
+patchset:
+commit: acedb758b (local branch kernel-vfs-publish-vnode-cleanup, 1 commit(s), rebased 2026-12-07)
+subject: vfs: fix the cleanup when publish_vnode() fails to create sub vnodes
+bug:
+submitted:
+code-review:
+merged:
+submitter:
+hrev:
+haiku-commit:
+note: Same loop in Haiku master. Tested 2026-12-07 on VM 108 with kernel-fork-tls-user-memcpy. Soak 2026-12-07: 20 runs, 0 panics, 50 OOM reservation failures survived (3 runs: stress-ng did not finish within 220 s, VM up and answering). Not sent; waiting for the user's OK.
+
+review (2026-12-08, completeness):
+- Cleanup now deletes exactly the layers whose create_sub_vnode succeeded, deepest first, and never the base layer
+  (the caller frees it). create_special_sub_node failure also unwinds all created layers. No findings.
+
+2026-12-08: branch Coldfirex/Source kernel-vfs-publish-vnode-cleanup pushed (on main 398eb8004), PR not opened yet. Build check of the whole batch on main
+  398eb8004: x86_64 clean (kernel, libroot, tty/pty/tcp/udp/unix, tests; no warnings in patched files); x86_gcc2 kernel and
+  modules clean, libroot brk.c/fenv.c compiled by hand (tree-wide gcc2 libroot flag issue, see upstream-notes).

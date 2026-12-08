@@ -1,0 +1,20 @@
+submitted: RenkuOS/Source PR 1092 (2026-12-08), branch Coldfirex/Source kernel-vm-reserve-pages-wakeup
+state: local (stress-ng batch)
+branch: kernel-vm-reserve-pages-wakeup on upstream/main
+commit: f4e74511
+test: stress-ng --bigheap 2 --timeout 30s --verify on VM 108 (x86_64, 2 CPUs), all-fixes kernel: ASSERT panic in 1 of 6-8
+  runs (3 panics seen 2026-12-07). Fixed kernel (with the debug hooks): resvtest.sh running (20 runs).
+todo: clean all-fixes + this kernel: bigheap x20 and the D-vm-mem category; check upstream Haiku.
+2026-12-07 21:30-21:41 VM 108, all fixes + this fix (+ debug hooks): bigheap x20: 0 RESV-DBG (unsatisfied wake-ups), 0 ASSERT
+  panics (before: panics in ~1 of 7 runs, unsatisfied wake-ups in 3 of ~25). bigheap SIGSEGV still 7/20: separate bug.
+2026-12-07 22:04-22:25 VM 108, clean all-fixes + this fix (haiku-all2 2027-9, md5 9082c229, no debug code): bigheap x10: 0 panics
+  (3 silent SIGSEGV = separate bigheap bug); stress-ng category D-vm-mem: PASS 32, FAIL 0, SKIP 3; 0 panic/KDL lines.
+
+review (2026-12-08, completeness):
+- The only call left between thread_prepare_to_block() and thread_block() is low_resource(..., B_RELATIVE_TIMEOUT, 0):
+  with timeout 0 it does not wait on its condition variable, only release_sem() (never blocks), so the prepared wait
+  cannot be consumed again. sPageDeficitLock is a mutex; WakeUp() was already called under it before the patch. No findings.
+
+2026-12-08: branch Coldfirex/Source kernel-vm-reserve-pages-wakeup pushed (on main 398eb8004), PR not opened yet. Build check of the whole batch on main
+  398eb8004: x86_64 clean (kernel, libroot, tty/pty/tcp/udp/unix, tests; no warnings in patched files); x86_gcc2 kernel and
+  modules clean, libroot brk.c/fenv.c compiled by hand (tree-wide gcc2 libroot flag issue, see upstream-notes).

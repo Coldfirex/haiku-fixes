@@ -1,0 +1,16 @@
+submitted: RenkuOS/Source PR 1089 (2026-12-08), branch Coldfirex/Source libroot-brk-foreign-area
+state: local (stress-ng batch)
+branch: libroot-brk-foreign-area on upstream/main 89f26d020
+commit: f4f5c94a0
+test: stress-ng --brk (32-bit, VM 109); brkcheck.c: stock 1/3 runs MISMATCH (data lost when the break reaches _rld_debug_);
+  patched brk.c compiled into the test: 0/3, sbrk fails with ENOMEM at the foreign area. Real stress-ng run with the
+  gate libroot: pending (gate109build).
+
+review (2026-12-08, completeness):
+- brk and sbrk both walk areas through next_data_segment_area(); data_end = image data + data_size (includes bss), so
+  the runtime loader's second (bss) area, which starts below it, is still part of the segment; an area at or above it
+  is never resized or deleted. No findings.
+
+2026-12-08: branch Coldfirex/Source libroot-brk-foreign-area pushed (on main 398eb8004), PR not opened yet. Build check of the whole batch on main
+  398eb8004: x86_64 clean (kernel, libroot, tty/pty/tcp/udp/unix, tests; no warnings in patched files); x86_gcc2 kernel and
+  modules clean, libroot brk.c/fenv.c compiled by hand (tree-wide gcc2 libroot flag issue, see upstream-notes).
