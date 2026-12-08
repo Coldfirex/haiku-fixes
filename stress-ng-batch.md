@@ -104,3 +104,11 @@ opened until the user approves the whole set.
   0x41830 looks like an unrelocated PIE pointer (the value stored in the file). relocheck.c (64 KiB of relocated
   pointers, forks every second, sleeps; run during bigheap) stayed intact 5/5: simple "COW page re-read from the file"
   not reproduced. Next: area names of ip and address (debug kernel v3, running).
+- reserve_pages race CONFIRMED (debug kernel v2, VM 108, 21:02 and 21:08): a waiter woke from thread_block() with status
+  B_OK, unsatisfied (requested 5, reserved 1 / 3) and STILL the head of sPageReservationWaiters. Once a later
+  wake_up_page_reservation_waiters() completed it between the dprintf and the ASSERT (no panic); once it panicked. In
+  vm_page.cpp a waiter is only thread_unblock()ed after being satisfied and removed, so another subsystem unblocks the
+  thread with B_OK (a stale wake-up from an earlier mutex/rw_lock/condition-variable wait). Debug kernel v3 records the
+  caller of thread_unblock_locked() in the thread (running).
+- bigheap area names were missing in v2: addresses 0x1/0x41830 are below USER_BASE, so vm_page_fault() never fetched the
+  address space (the "DMZ" branch). v3 uses VMAddressSpace::GetCurrent() in the hook.
