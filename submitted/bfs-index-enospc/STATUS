@@ -155,3 +155,24 @@ retried on the next close) when it fails. 5 lines; same commit message.
 The changed lines only matter when Start() fails, which the soak cannot provoke; the
 crash campaigns and boot-disk tests of v1 still apply (no other change).
 Fork branch bfs-index-enospc force-pushed to v2 716d71cb0 on 2026-12-05 (over a80838148).
+
+2026-12-08 REVIEW (KevinAdams05, changes needed): rebase on #715 (merged 919dee2f8 the same day), and treat a key
+the index refuses as too short like B_BAD_INDEX. With #715, BPlusTree::Insert() returns B_BAD_VALUE for such a key;
+v2 passed that up, so the attribute write failed with EINVAL (#715's bfs_index_key_size_test: "short: Invalid Argument").
+v3 49def790b (local branch bfs-index-enospc-v3, worktree wtidx): rebased on main 919dee2f8 without conflicts;
+Index::Update() maps B_BAD_VALUE from Insert() to B_OK (6 lines, same as #715 does for Remove() and in checkfs),
+and a commit-message paragraph about it. bfs-index-enospc.patch regenerated.
+Completeness review: Index::Update() is the only path that passes attribute bytes to an index tree; name, size and
+last_modified always use full-size keys. Insert() can also return B_BAD_VALUE from CachedNode::Allocate() (tree
+without stream) or a block-allocator range check; neither is a disk-full case, and #715 already maps B_BAD_VALUE
+the same way in Remove() and checkfs. x86 and x86_64 tested; arm64 not.
+Tests (evidence-vm108-v3.txt, evidence-vm109-v3.txt; renamed modules on /crashvol, stock kernels):
+  bfs_index_key_size_test     main 919dee2f8   v2 rebased (c8f6d74e4)            v3 (49def790b)
+  x86_64 VM 108               PASS             FAIL "short: Invalid Argument"   PASS
+  x86    VM 109               PASS             FAIL "short: Invalid Argument"   PASS
+  (fresh volume each, checkfs with stock bfs clean after every run)
+  60-min full-disk soak v3:   x86_64: checkfs 0/0/0 errors=0 (variant and stock), verify 784 checked 0 BAD,
+                              0 "Could not find value", 0 invalid b+tree, 70 "Could not update the indices";
+                              x86: same, 72. Used-blocks drift +10/+13 (separate pre-existing bug).
+First attempt (vmidxm3.sh) invalid: script pre-created the test dir and the volume was still held by Tracker;
+rerun vmidxm3b.sh fixed both. Reply to the review: reply-v3.md. Waiting for the user's OK to force-push v3.

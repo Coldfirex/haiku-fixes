@@ -1,0 +1,35 @@
+2026-12-08 10:35:24 vm108 idxm3b: PR 994 v3 49def790b on main 919dee2f8
+== 10:35:25 key-size test, bfs715
+setup: fresh volume on /dev/disk/scsi/0/0/0/raw
+entries on fresh volume: 0
+indexed: 200 hits, 0 duplicates (expected 200, 0)
+after deleting all files: 0 hits (expected 0)
+after reusing the inodes: 200 hits, 0 duplicates (expected 200, 0)
+syslog: 0 new "Could not find value" lines (expected 0)
+PASS
+kstest exit 0 (4 ok lines)
+checkfs (stock bfs): 0 error lines
+== 10:35:28 key-size test, bfsidxr
+setup: fresh volume on /dev/disk/scsi/0/0/0/raw
+entries on fresh volume: 0
+/crashvol/ks/short: Invalid Argument
+kstest exit 1 (0 ok lines)
+checkfs (stock bfs): 0 error lines
+== 10:35:31 key-size test, bfsidxm3
+setup: fresh volume on /dev/disk/scsi/0/0/0/raw
+entries on fresh volume: 0
+indexed: 200 hits, 0 duplicates (expected 200, 0)
+after deleting all files: 0 hits (expected 0)
+after reusing the inodes: 200 hits, 0 duplicates (expected 200, 0)
+syslog: 0 new "Could not find value" lines (expected 0)
+PASS
+kstest exit 0 (4 ok lines)
+checkfs (stock bfs): 0 error lines
+== 10:35:33 60-min full-disk soak bfsidxm3
+soak: bfsidxm3 60 min, 16 workers, 108095 bulk rounds, free<4MiB in 356 of 357 samples, min free 0 blocks
+checkfs bfsidxm3: 0/0/0/ errors=0
+verify: verify: 16 manifests, 30105 files tracked, 784 checked, 0 in doubt, 0 BAD
+checkfs stock: 0/0/0/ errors=0
+syslog: 0 "Could not find value", 0 "invalid b+tree", 0 "Oh no", 70 "Could not update the indices"
+KERN: bfs: volume reports 2096114 used blocks, correct is 2096104
+2026-12-08 11:36:09 done

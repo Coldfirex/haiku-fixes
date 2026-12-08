@@ -1,4 +1,4 @@
-From 716d71cb0a9a8546592bd7c1fec2c912f61dfd5c Mon Sep 17 00:00:00 2001
+From 49def790bb4d09d23c44eb6e2b7e07f49640a66d Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Wed, 2 Dec 2026 09:36:54 -0600
 Subject: [PATCH] bfs: don't commit half updated indices when the disk is full
@@ -21,6 +21,12 @@ updated again on the next close. The inode also restores the old size
 and last_modified time it keeps for the indices when a transaction is
 aborted, or they would no longer match the reverted index.
 
+A value too short for a fixed-size index is not an error: the tree
+refuses it (B_BAD_VALUE, since "bfs: keep keys shorter than the index
+type out of index trees"), and Index::Update() now returns B_OK for
+it, so the value is just not indexed and the write still succeeds, as
+it did before this change.
+
 Test: 60 minute soak on a 4 GiB volume kept full (16 writer processes
 plus bulk create/delete, less than 4 MiB free most of the time), then
 checkfs and the syslog:
@@ -34,11 +40,29 @@ x86_64, normal and full disk): no change from stock.
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
+ src/add-ons/kernel/file_systems/bfs/Index.cpp |  6 +++
  src/add-ons/kernel/file_systems/bfs/Inode.cpp | 43 ++++++++++++---
  src/add-ons/kernel/file_systems/bfs/Inode.h   |  3 ++
  .../file_systems/bfs/kernel_interface.cpp     | 52 +++++++++++++++----
- 3 files changed, 82 insertions(+), 16 deletions(-)
+ 4 files changed, 88 insertions(+), 16 deletions(-)
 
+diff --git a/src/add-ons/kernel/file_systems/bfs/Index.cpp b/src/add-ons/kernel/file_systems/bfs/Index.cpp
+index 77a1ce897..15e644612 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Index.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Index.cpp
+@@ -279,6 +279,12 @@ Index::Update(Transaction& transaction, const char* name, int32 type,
+ 	if (newKey != NULL) {
+ 		status = tree->Insert(transaction, (const uint8*)newKey, newLength,
+ 			inode->ID());
++		if (status == B_BAD_VALUE) {
++			// Too short for this index (see BPlusTree::_IsValidKeyLength()):
++			// not indexed, like a value of a type that has no index. The
++			// write itself must not fail for it.
++			status = B_OK;
++		}
+ 	}
+ 
+ 	RETURN_ERROR(status);
 diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
 index 90331781c..d8b732fc1 100644
 --- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
