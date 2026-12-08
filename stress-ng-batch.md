@@ -113,3 +113,10 @@ opened until the user approves the whole set.
   caller of thread_unblock_locked() in the thread (running).
 - bigheap area names were missing in v2: addresses 0x1/0x41830 are below USER_BASE, so vm_page_fault() never fetched the
   address space (the "DMZ" branch). v3 uses VMAddressSpace::GetCurrent() in the hook.
+- bigheap SIGSEGV (separate from the reserve_pages race, 7/20 with that fixed): stress-ng's main process reads through a
+  NULL FILE*: libroot fwrite() +0x78984 "testb $0x80,0x1(%rcx)" (stream NULL) or jumps to 0x41830; its handler then faults
+  in fileno(NULL) (+0x743c0). Relocated pointers in a data segment hold 0 in the file (RELA addend in the table), so a
+  NULL stdout/log FILE* and a raw 0x41830 both look like a modified private page of a data segment reverting to its
+  file contents, in the main process of a heavily forking program under memory pressure. The no-swap cache's Write()
+  fails, so the page writer cannot clean such a page. relocheck2.c (bigheap-like children + parent checks own table and
+  libroot's stdout every 100 ms) running in a snapshot.
