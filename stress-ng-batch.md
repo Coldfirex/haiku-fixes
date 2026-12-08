@@ -143,3 +143,6 @@ opened until the user approves the whole set.
 - ipv4/ipv6 raw close panic: 3/10 on stock VM 108. Debug ipv4 module: raw not in list (list empty), no free-without-close,
   no double open => two concurrent ipv4_close() of one socket from two close() syscalls. rawdbg2 (FD-DBG in close_fd)
   running to tell one descriptor closed twice from two descriptors for one socket.
+- 2026-12-08 VM 109 amended fifo fix (2027-14): pipe/fifo/sigpipe/pipeherd x3 all pass; splice/tee skipped; 0 panics.
+- 2026-12-08 VM 108 regression of haiku-all5 2027-16 (batch + reserve-pages + PR 966 + fifo 0d2aa2ce + dup fix), running:
+  bigheap 10/10 rc=0; A 17/1 (pty tcflow, as before), B 21/2 (sigsegv, sigxfsz, as before), C 19/0.
