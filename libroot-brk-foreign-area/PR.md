@@ -37,3 +37,5 @@ space than allowed".
 stress-ng `brk` (32-bit, x86_gcc2): stock loses data when the break reaches another area (brkcheck 1/3); patched 0/3, sbrk() returns ENOMEM instead. stress-ng brk x3 passes.
 
 Whole batch (this and the other stress-ng fixes): full stress-ng regression (all categories) on x86_64 and x86_gcc2 VMs, no panics, only known failures; laptop (x86_64, real hardware): every stressor alone, 111 random mix rounds, 10 reboots. Built on main 398eb8004 for x86_64 and x86_gcc2.
+
+Assisted-by: Claude Opus 5.5

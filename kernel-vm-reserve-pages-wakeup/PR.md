@@ -38,3 +38,5 @@ relative timeout of 0 it does not wait.
 stress-ng `bigheap`: reserve_pages() ASSERT panic; found with a debug kernel (stale mutex wake-up). Patched: bigheap 10/10 on both VMs, no panic.
 
 Whole batch (this and the other stress-ng fixes): full stress-ng regression (all categories) on x86_64 and x86_gcc2 VMs, no panics, only known failures; laptop (x86_64, real hardware): every stressor alone, 111 random mix rounds, 10 reboots. Built on main 398eb8004 for x86_64 and x86_gcc2.
+
+Assisted-by: Claude Opus 5.5

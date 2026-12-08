@@ -28,3 +28,5 @@ listening socket keeps that choice.
 Bulk TCP upload (netperf/iperf3) on the laptop and both VMs: the send buffer now grows past 64 KiB, so a fast path is no longer limited to 64 KiB per round trip (Haiku #15886). Setting SO_SNDBUF still turns growth off.
 
 Whole batch (this and the other stress-ng fixes): full stress-ng regression (all categories) on x86_64 and x86_gcc2 VMs, no panics, only known failures; laptop (x86_64, real hardware): every stressor alone, 111 random mix rounds, 10 reboots. Built on main 398eb8004 for x86_64 and x86_gcc2.
+
+Assisted-by: Claude Opus 5.5

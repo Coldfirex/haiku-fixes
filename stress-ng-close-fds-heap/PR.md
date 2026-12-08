@@ -24,3 +24,5 @@ RenkuOS (Haiku-based, 256 KiB default pthread stack), x86_64 VM, `stress-ng --cl
 |---|---|---|
 | master | 0/10 pass (SIGSEGV) | 0/10 pass |
 | master + this | 10/10 pass | 10/10 pass |
+
+Assisted-by: Claude Opus 5.5

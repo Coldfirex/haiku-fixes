@@ -44,3 +44,5 @@ already looks up and inserts under one lock.
 stress-ng `close`: stock VM 108 panicked 3/10 (ipv4 raw close twice, after dup() of a descriptor being closed); patched 0/20; dup, fcntl, pipeherd pass.
 
 Whole batch (this and the other stress-ng fixes): full stress-ng regression (all categories) on x86_64 and x86_gcc2 VMs, no panics, only known failures; laptop (x86_64, real hardware): every stressor alone, 111 random mix rounds, 10 reboots. Built on main 398eb8004 for x86_64 and x86_gcc2.
+
+Assisted-by: Claude Opus 5.5

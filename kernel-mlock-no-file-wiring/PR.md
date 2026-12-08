@@ -40,3 +40,5 @@ Whole batch (this and the other stress-ng fixes): full stress-ng regression (all
 ## Known limits
 
 The check runs before lock_memory_etc() without holding the address space lock, so a concurrent mmap(MAP_FIXED) from another thread could still briefly wire file pages (then EINVAL and unlock, as before). mlock() of a file mapping still returns EINVAL; Linux and FreeBSD allow it (feature gap).
+
+Assisted-by: Claude Opus 5.5
