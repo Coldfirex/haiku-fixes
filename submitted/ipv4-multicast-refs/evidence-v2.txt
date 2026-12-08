@@ -1,0 +1,117 @@
+PR 802 v2 test evidence, VM 108 x86_64, 2026-12-08. ipv4.main md5 fd04b7a35f8d, ipv4.v2 e12da5401560.
+
+== Flood 2000 pps, mcloop 8 threads always-leave, 3 deletes (runF)
+== step-F1-v2.log
+=== step run F1-v2 loop=1 deletes=3 ipv4 e12da5401560
+mcloop started
+delete 1: exit 0
+re-add 1: ok
+delete 2: exit 0
+re-add 2: ok
+delete 3: exit 0
+re-add 3: ok
+mcloop: 8 threads, 36653 rounds: 10949 joined both, 25704 join failed, 35855 left then closed, 0 closed while joined, 88967 datagrams received
+network: up; ping: 2 packets received
+arp teardowns: 3; KDL/PANIC/ASSERT: 0
+=== done ok=1
+KERN: arptest: uninit_protocol 0xffffffff8220d0e0 for interface /dev/net/virtio/0
+KERN: arptest: uninit_protocol 0xffffffff8220c420 for interface /dev/net/virtio/0
+KERN: arptest: uninit_protocol 0xffffffff8220f360 for interface /dev/net/virtio/0
+== step-F2-main.log
+=== step run F2-main loop=1 deletes=3 ipv4 fd04b7a35f8d
+mcloop started
+delete 1: exit 0
+re-add 1: FAILED
+delete 2: exit 0
+re-add 2: FAILED
+delete 3: exit 0
+re-add 3: FAILED
+mcloop: 8 threads, 12678 rounds: 10811 joined both, 1867 join failed, 10811 left then closed, 0 closed while joined, 27047 datagrams received
+network: LOST; ping: 
+arp teardowns: 0; KDL/PANIC/ASSERT: 0
+=== done ok=0
+== step-F3-v2.log
+=== step run F3-v2 loop=1 deletes=3 ipv4 e12da5401560
+mcloop started
+delete 1: exit 0
+re-add 1: ok
+delete 2: exit 0
+re-add 2: ok
+delete 3: exit 0
+re-add 3: ok
+mcloop: 8 threads, 34974 rounds: 10336 joined both, 24638 join failed, 34194 left then closed, 0 closed while joined, 84887 datagrams received
+network: up; ping: 2 packets received
+arp teardowns: 3; KDL/PANIC/ASSERT: 0
+=== done ok=1
+KERN: arptest: uninit_protocol 0xffffffff8220d6e0 for interface /dev/net/virtio/0
+KERN: arptest: uninit_protocol 0xffffffff8220db60 for interface /dev/net/virtio/0
+KERN: arptest: uninit_protocol 0xffffffff8220cf60 for interface /dev/net/virtio/0
+== step-F4-main.log
+=== step run F4-main loop=1 deletes=3 ipv4 fd04b7a35f8d
+mcloop started
+delete 1: exit 0
+re-add 1: ok
+delete 2: exit 0
+re-add 2: ok
+delete 3: exit 0
+re-add 3: ok
+mcloop: 8 threads, 39451 rounds: 11281 joined both, 28170 join failed, 38672 left then closed, 0 closed while joined, 96554 datagrams received
+network: up; ping: 2 packets received
+arp teardowns: 3; KDL/PANIC/ASSERT: 0
+=== done ok=1
+KERN: arptest: uninit_protocol 0xffffffff8220d1a0 for interface /dev/net/virtio/0
+KERN: arptest: uninit_protocol 0xffffffff82207380 for interface /dev/net/virtio/0
+KERN: arptest: uninit_protocol 0xffffffff8220cf00 for interface /dev/net/virtio/0
+== step-F5-v2.log
+=== step run F5-v2 loop=1 deletes=3 ipv4 e12da5401560
+mcloop started
+delete 1: exit 0
+re-add 1: ok
+delete 2: exit 0
+re-add 2: ok
+delete 3: exit 0
+re-add 3: ok
+mcloop: 8 threads, 38237 rounds: 11074 joined both, 27163 join failed, 37452 left then closed, 0 closed while joined, 93134 datagrams received
+network: up; ping: 2 packets received
+arp teardowns: 3; KDL/PANIC/ASSERT: 0
+=== done ok=1
+KERN: arptest: uninit_protocol 0xffffffff8220d980 for interface /dev/net/virtio/0
+KERN: arptest: uninit_protocol 0xffffffff8220f360 for interface /dev/net/virtio/0
+KERN: arptest: uninit_protocol 0xffffffff82200b40 for interface /dev/net/virtio/0
+== step-F6-main.log
+=== step run F6-main loop=1 deletes=3 ipv4 fd04b7a35f8d
+mcloop started
+delete 1: exit 0
+re-add 1: ok
+delete 2: exit 0
+re-add 2: ok
+delete 3: exit 0
+re-add 3: ok
+mcloop: 8 threads, 40504 rounds: 11465 joined both, 29039 join failed, 39755 left then closed, 0 closed while joined, 99057 datagrams received
+network: up; ping: 2 packets received
+arp teardowns: 3; KDL/PANIC/ASSERT: 0
+=== done ok=1
+KERN: arptest: uninit_protocol 0xffffffff82207da0 for interface /dev/net/virtio/0
+KERN: arptest: uninit_protocol 0xffffffff8220dc20 for interface /dev/net/virtio/0
+KERN: arptest: uninit_protocol 0xffffffff8220e340 for interface /dev/net/virtio/0
+
+== No flood, half closed while joined, 3 deletes (runA)
+A1-main: mcloop: 8 threads, 2308 rounds: 409 joined both, 1899 join failed, 772 left then closed, 780 closed while joined, 0 datagrams received network: up; ping: 2 packets received arp teardowns: 3; KDL/PANIC/ASSERT: 0 
+A2-v2: mcloop: 8 threads, 2182 rounds: 391 joined both, 1791 join failed, 708 left then closed, 716 closed while joined, 0 datagrams received network: up; ping: 2 packets received arp teardowns: 3; KDL/PANIC/ASSERT: 0 
+A3-main: mcloop: 8 threads, 2330 rounds: 405 joined both, 1925 join failed, 781 left then closed, 784 closed while joined, 0 datagrams received network: up; ping: 2 packets received arp teardowns: 3; KDL/PANIC/ASSERT: 0 
+A4-v2: mcloop: 8 threads, 2235 rounds: 381 joined both, 1854 join failed, 720 left then closed, 723 closed while joined, 0 datagrams received network: up; ping: 2 packets received arp teardowns: 3; KDL/PANIC/ASSERT: 0 
+A5-main: mcloop: 8 threads, 2255 rounds: 417 joined both, 1838 join failed, 734 left then closed, 733 closed while joined, 0 datagrams received network: up; ping: 2 packets received arp teardowns: 3; KDL/PANIC/ASSERT: 0 
+A6-v2: mcloop: 8 threads, 2224 rounds: 383 joined both, 1841 join failed, 729 left then closed, 740 closed while joined, 0 datagrams received network: up; ping: 2 packets received arp teardowns: 3; KDL/PANIC/ASSERT: 0 
+17:53:41 done
+
+== Flood only, no multicast sockets, 2 deletes (runB, fresh boots)
+B1-v2 (flood sent 1851356): 22:04:14 re-add 1: ok 22:04:24 re-add 2: ok 22:04:28 network: up; ping: 2 packets received 22:04:28 arp teardowns: 2; KDL/PANIC/ASSERT: 0 
+B2-main (flood sent 1993778): 22:05:36 re-add 1: ok 22:05:46 re-add 2: ok 22:05:50 network: up; ping: 2 packets received 22:05:50 arp teardowns: 2; KDL/PANIC/ASSERT: 0 
+B3-v2 (flood sent 2019057): 22:06:58 re-add 1: ok 22:07:08 re-add 2: ok 22:07:13 network: up; ping: 2 packets received 22:07:13 arp teardowns: 2; KDL/PANIC/ASSERT: 0 
+B4-main (flood sent 1978508): 22:08:20 re-add 1: ok 22:08:30 re-add 2: ok 22:08:34 network: up; ping: 2 packets received 22:08:34 arp teardowns: 2; KDL/PANIC/ASSERT: 0 
+B5-v2 (flood sent 1986934): 22:09:42 re-add 1: ok 22:09:52 re-add 2: ok 22:09:56 network: up; ping: 2 packets received 22:09:56 arp teardowns: 2; KDL/PANIC/ASSERT: 0 
+B6-main (flood sent 2109306): 22:11:04 re-add 1: FAILED 22:11:14 re-add 2: FAILED 22:11:48 network: LOST; ping:  22:11:48 arp teardowns: 0; KDL/PANIC/ASSERT: 0 
+16:12:20 done
+
+== Close-while-joined under traffic: KDL on main (screenshot s108-G.jpg)
+PANIC: General Protection Exception, thread /dev/net/virtio/0 consumer: deliver_multicast+0x23c (cmp 0x8(%r10),%rbx; r10=0xdeadbeefdeadbeef) <- ipv4_receive_data+0xb35 <- device_consumer_thread

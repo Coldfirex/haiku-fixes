@@ -1,55 +1,41 @@
-# DRAFT pull request description (edit before use; the contributor writes the final text)
+# Pull request description (v2, after review)
 
-Title: ipv4: release multicast interface references
+Title: ipv4: release multicast interface references outside the groups lock
 
-Target: RenkuOS/Source `main`. One commit on top of the ipv4 multicast
-imports PR, which must be merged first.
-Branch: Coldfirex/Source `ipv4-multicast-refs`.
+Target: RenkuOS/Source `main`. One commit on main 361919cc.
+Branch: Coldfirex/Source `ipv4-multicast-refs` (force-push replaces v1).
 
-get_multicast_interface() returns a referenced interface (since Haiku's
-`0d904b7833`), as do get_interface() and get_interface_with_address(), but
-the membership helpers never released it. Every join or leave leaked one
-reference, so an interface that had been used for multicast was never freed
-after it was removed, and could not be added again until reboot.
+Multicast groups hold a reference to their interface (#971), and the membership helpers hold one while they work. Several of these were released with sMulticastGroupsLock held: when a group was deleted, when AcquireInterface() found the index reused, in the helpers (whose callers took the lock), and in IP_MULTICAST_IF. Releasing the last reference destroys the interface, which unregisters its device handlers under the device's receive lock, while deliver_multicast() takes sMulticastGroupsLock with that receive lock held: a lock order inversion whenever the interface had already been removed.
 
-Those leaked references were also what kept the interface of a multicast
-group alive: MulticastGroupInterface stores the interface pointer, uses it
-to leave the group, and has no reference of its own.
-
-Each group now takes its own interface reference when it is created and
-drops it when it is destroyed, after leaving the group; the helpers release
-theirs when they are done.
-
-Groups are created and destroyed with sMulticastGroupsLock held. Releasing
-the last reference destroys the interface, which unregisters its device
-handlers under the device's receive lock, while the receive path takes
-sMulticastGroupsLock with that lock held. So the references are released by
-a MulticastGroupsLocker right after it unlocks.
+This adds MulticastGroupsLocker, used wherever a group can be deleted. Groups no longer release their reference directly; ReleaseInterface() queues it, and the locker releases the queue after unlocking. The queue entry is allocated before the group takes its reference (in GetState(), when the group is created), so giving it up cannot fail and there is no fallback that releases under the lock. The helpers take the locker themselves and release their own reference after it unlocks, and IP_MULTICAST_IF checks the address before taking the lock. Main's AcquireInterface(), with its index-reuse check, is kept.
 
 ## How this was tested
 
-Proxmox/QEMU VM, x86_64. ipv4 built from main, from the imports branch and
-from this branch; the ARP module logged when an interface was destroyed.
+Proxmox/QEMU VM (VM 108), x86_64, virtio-net. ipv4 built from main 361919cc and from this branch, installed in turn in non-packaged; the ARP module logged each time an interface was destroyed (its uninit_protocol), so a removed interface could be seen to be freed. Every run starts from a fresh boot. Builds also checked on x86_gcc2.
 
-Test: a socket joins two groups on the virtio interface (by address and by
-route), the interface is removed with `ifconfig --delete`, re-added while
-the socket is open, then again after it closed.
+The test: 8 threads join two groups in a loop (239.1.2.3 by interface address, 239.1.2.4 by route), receive for up to 250 ms, then leave and close. While it runs, the interface is removed with `ifconfig --delete /dev/net/virtio/0` and re-added 4 s later, 3 times. At the end the network is checked (re-add, route, ping).
 
-| | main | imports only | this PR |
-|---|---|---|---|
-| Removed interface destroyed | never | never | when the socket closes |
-| Re-add after the socket closed | fails (40 s) | fails (40 s) | works at once |
+With another host sending 2000 datagrams/s to 239.1.2.3 (about 90,000 delivered per run):
 
-This PR: 16 of 16 runs clean, and 2 of 2 with another host flooding the
-group while the socket closed. One earlier run, right after a flood run
-while the flooding machine became unreachable, did not free the interface
-within 8 s; it did not happen again in the 16 later runs.
+| | runs | removed interfaces freed | re-add / network | KDL |
+|---|---|---|---|---|
+| main | 3 | 6 of 9 | failed in 1 run | 0 |
+| this PR | 3 | 9 of 9 | ok | 0 |
 
-While an open socket still holds a group on a removed interface, the
-interface cannot be re-added (its handlers are still registered); it can
-once the socket is closed.
+Without traffic, closing half of the sockets while still joined (about 730 per run):
 
-Join by interface index (MCAST_JOIN_GROUP) could not be tested from
-userland: the setsockopt syscall caps option values at 128 bytes and
-struct group_req is 136, so every MCAST_* option fails with EINVAL
-(separate issue).
+| | runs | removed interfaces freed | re-add / network | KDL |
+|---|---|---|---|---|
+| main | 3 | 9 of 9 | ok | 0 |
+| this PR | 3 | 9 of 9 | ok | 0 |
+
+The deadlock itself did not reproduce on main in these runs; the window is between the last release and a delivery on the same device.
+
+Two problems found while testing exist on main as well, and are not changed here:
+
+- Closing a socket that is still joined while datagrams for the group arrive panics in deliver_multicast() (General Protection Exception, the walk of `socket->first_protocol` reads 0xdeadbeefdeadbeef). On close the stack uninits the protocols top-down, so the UDP endpoint is freed before ~ipv4_protocol removes the socket's groups, and a delivery in between follows the freed protocol. Reproduced with one thread on main. The flood test above therefore always leaves before closing. Separate PR to follow.
+- Under a flood, a removed interface is now and then not freed even with no multicast socket open (1 of 4 such runs on main; once on this branch, in a run started without a reboot right after another test, and 0 of 3 from fresh boots); the failing main run in the first table may be the same thing.
+
+Join by interface index (MCAST_JOIN_GROUP) cannot be tested from userland: the setsockopt syscall caps option values at 128 bytes and struct group_req is 136, so every MCAST_* option fails with EINVAL (separate issue).
+
+Assisted-by: Claude Opus 5.5
