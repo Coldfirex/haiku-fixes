@@ -1,4 +1,4 @@
-From 4b980edf9b4b57ca816f06341e7917deb9f81d19 Mon Sep 17 00:00:00 2001
+From 872c56890f0fbade2c657531714b61f5d197d443 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Mon, 7 Dec 2026 02:16:37 -0600
 Subject: [PATCH 2/2] tty: make tcflush() succeed on a pty, and reject invalid
@@ -29,10 +29,10 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  2 files changed, 51 insertions(+), 4 deletions(-)
 
 diff --git a/src/add-ons/kernel/generic/tty/tty.cpp b/src/add-ons/kernel/generic/tty/tty.cpp
-index 94264556d..45a53625c 100644
+index b8d97d26..f58944b6 100644
 --- a/src/add-ons/kernel/generic/tty/tty.cpp
 +++ b/src/add-ons/kernel/generic/tty/tty.cpp
-@@ -1970,6 +1970,9 @@ tty_control(tty_cookie* cookie, uint32 op, void* buffer, size_t length)
+@@ -1974,6 +1974,9 @@ tty_control(tty_cookie* cookie, uint32 op, void* buffer, size_t length)
  		case TCFLSH:
  		{
  			int value = (int)(uintptr_t)buffer;
@@ -42,7 +42,7 @@ index 94264556d..45a53625c 100644
  			if (value & TCOFLUSH) {
  				struct tty* otherTTY = cookie->other_tty;
  				if (otherTTY->open_count <= 0)
-@@ -1981,10 +1984,11 @@ tty_control(tty_cookie* cookie, uint32 op, void* buffer, size_t length)
+@@ -1985,10 +1988,11 @@ tty_control(tty_cookie* cookie, uint32 op, void* buffer, size_t length)
  			if (value & TCIFLUSH)
  				clear_line_buffer(tty->input_buffer);
  
@@ -59,7 +59,7 @@ index 94264556d..45a53625c 100644
  
  		case TIOCEXCL:
 diff --git a/src/tests/add-ons/kernel/drivers/tty/tty_termios_test.cpp b/src/tests/add-ons/kernel/drivers/tty/tty_termios_test.cpp
-index 775ea3de6..2f34df58f 100644
+index 775ea3de..2f34df58 100644
 --- a/src/tests/add-ons/kernel/drivers/tty/tty_termios_test.cpp
 +++ b/src/tests/add-ons/kernel/drivers/tty/tty_termios_test.cpp
 @@ -42,6 +42,19 @@ transfer(int from, int to)
