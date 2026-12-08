@@ -134,3 +134,4 @@ opened until the user approves the whole set.
 - VM 109 stock baseline of the mix failures: alarm (sleep/alarm($RANDOM)) fails 2/5 in mixes on stock too (0/5 alone):
   pre-existing, timing under load. pipeherd verification failed once on stock too (with hdd/mmapcow/udp): pre-existing,
   open (feature-gaps/follow-up). udp sendto EDESTADDRREQ 5/5 on stock, not seen with the batch (fixed by batch udp patch).
+- 2026-12-07 23:27 batch + PR #966 (2027-10): D-vm-mem PASS 32, FAIL 0, SKIP 3; 0 panics. Rolled back, snapshot deleted.
