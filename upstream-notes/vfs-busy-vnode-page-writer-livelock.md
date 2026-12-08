@@ -10,3 +10,8 @@ The message is get_vnode(canWait = false) returning B_BUSY: the page writer retr
 while the remover presumably holds mutex 0x82960bd4 and waits on pages the writer cannot finish.
 Possibly related to ticket 15585 (stalls). Treat as BFS/VFS work (heavy stress testing before any patch).
 Evidence: t15585/fifofix/vm109-fixed-2-prev.txt, vm109-stock-9-prev.txt; holder capture: vnodestall109.sh.
+
+2026-12-08 02:31-02:51 capture attempt: fresh snapshot of stock VM 109, pipeherd 2 + hdd 2 x20: no hang (all exited in 60 s).
+Hangs so far came after a long run series (earlier runs leave hdd files / less free space?): stock 2 hangs (run 9 of a series
+after other tests; mix), amended fifo fix 1 (run 9). Intermittent; holder of mutex 0x82960bd4 still unknown. Next time: start
+from a part-full disk, keep KDL commands "mutex 0x82960bd4", "bt 8", "bt 51", "bt 15" ready (vnodestall109.sh).
