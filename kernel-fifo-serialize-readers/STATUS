@@ -10,3 +10,7 @@ test: fifotest108.sh queued (stock rate x86_64, fixed: pipeherd 4 x10, pipeherd 
   "vnode busy" livelock); stock: same runs exit on time. Cause: NotifyReadDone() woke the next reader only if data was left,
   so a reader now waiting for its turn slept through EOF. Amended (0d2aa2ce): always notify the next request.
   Retest vm109fifo3.sh (2027-14) queued.
+2026-12-08 02:06-02:27 VM 109 amended fix (2027-14): pipeherd 4 0/10 vfail (stock 6/10); pipeherd 2 + hdd 2: runs 1-7 rc=0 in
+  60 s, 0 vfail; run 8 killed, run 9 VM hung = same point as stock (stock: runs 1-7 ok, 8 killed, 9 hung) -> the pre-existing
+  busy-vnode livelock (upstream-notes/vfs-busy-vnode-page-writer-livelock.md), not the fix. VM 108 (all5 2027-16):
+  pipeherd 4 x5 rc=0 in 60 s. TODO: pipe/fifo/sigpipe on VM 109 (not run: VM hung).
