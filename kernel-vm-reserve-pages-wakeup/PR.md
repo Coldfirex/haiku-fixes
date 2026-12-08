@@ -7,30 +7,13 @@ Branch: Coldfirex/Source `kernel-vm-reserve-pages-wakeup`. Part of the stress-ng
 
 ### kernel/vm: wake the page daemon before preparing to wait for pages
 
-reserve_pages() called sPageDaemonCondition.WakeUp() between
-thread_prepare_to_block() and thread_block(). WakeUp() locks the
-BinarySemaphore's mutex; when the page daemon held it (Wait() and
-ClearActivated() take it too), the reserving thread blocked on the mutex,
-which used up the wait it had prepared. The mutex hand-off woke it with
-B_OK, and the following thread_block() returned at once: the reservation
-was unsatisfied and the waiter, a local variable, was still in
-sPageReservationWaiters.
+reserve_pages() called sPageDaemonCondition.WakeUp() between thread_prepare_to_block() and thread_block(). WakeUp() locks the BinarySemaphore's mutex; when the page daemon held it (Wait() and ClearActivated() take it too), the reserving thread blocked on the mutex, which used up the wait it had prepared. The mutex hand-off woke it with B_OK, and the following thread_block() returned at once: the reservation was unsatisfied and the waiter, a local variable, was still in sPageReservationWaiters.
 
-With KDEBUG this is "ASSERT FAILED: waiter.requested == waiter.reserved"
-in reserve_pages(). Without it, reserve_pages() returns as if the pages
-were reserved, and a later wake_up_page_reservation_waiters() writes to
-the waiter in a stack frame that no longer exists.
+With KDEBUG this is "ASSERT FAILED: waiter.requested == waiter.reserved" in reserve_pages(). Without it, reserve_pages() returns as if the pages were reserved, and a later wake_up_page_reservation_waiters() writes to the waiter in a stack frame that no longer exists.
 
-It happens only when memory runs short (the first thread to wait wakes
-the daemon). stress-ng --bigheap 2 --timeout 30s on a 2-CPU VM panicked
-once in 6 to 8 runs. A debug kernel showed the waiter waking with B_OK,
-unsatisfied and still at the head of the list, unblocked from
-_mutex_unlock().
+It happens only when memory runs short (the first thread to wait wakes the daemon). stress-ng --bigheap 2 --timeout 30s on a 2-CPU VM panicked once in 6 to 8 runs. A debug kernel showed the waiter waking with B_OK, unsatisfied and still at the head of the list, unblocked from _mutex_unlock().
 
-Wake the daemon first, still under sPageDeficitLock. That lock order is
-safe: the BinarySemaphore's mutex is held only inside its own methods,
-which take no other lock. low_resource() stays in the window: with a
-relative timeout of 0 it does not wait.
+Wake the daemon first, still under sPageDeficitLock. That lock order is safe: the BinarySemaphore's mutex is held only inside its own methods, which take no other lock. low_resource() stays in the window: with a relative timeout of 0 it does not wait.
 
 
 ## How this was tested

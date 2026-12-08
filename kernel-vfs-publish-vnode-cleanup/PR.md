@@ -7,21 +7,16 @@ Branch: Coldfirex/Source `kernel-vfs-publish-vnode-cleanup`. Part of the stress-
 
 ### vfs: fix the cleanup when publish_vnode() fails to create sub vnodes
 
-If creating a sub vnode or the special (FIFO) sub node failed,
-publish_vnode() walked up from subVolume, the last layer it had tried,
-with "while (subVolume->super_volume != volume)". On a volume without
-layers, subVolume is the volume itself and its super_volume is NULL, so
-the loop dereferenced NULL. That is the case for pipe(): the pipe's node
-lives on rootfs, and create_fifo_vnode() fails when memory is short:
+If creating a sub vnode or the special (FIFO) sub node failed, publish_vnode() walked up from subVolume, the last layer it had tried, with "while (subVolume->super_volume != volume)". On a volume without layers, subVolume is the volume itself and its super_volume is NULL, so the loop dereferenced NULL. That is the case for pipe(): the pipe's node lives on rootfs, and create_fifo_vnode() fails when memory is short:
 
-  PANIC: vm_page_fault: unhandled page fault in kernel space at 0x18
-  publish_vnode() <- rootfs_create_special_node() <- _user_create_pipe()
+```
+PANIC: vm_page_fault: unhandled page fault in kernel space at 0x18
+publish_vnode() <- rootfs_create_special_node() <- _user_create_pipe()
+```
 
-(0x18 is fs_volume::ops.) With layers, the loop also never deleted the
-deepest layer's sub vnode when only the special sub node failed.
+(0x18 is fs_volume::ops.) With layers, the loop also never deleted the deepest layer's sub vnode when only the special sub node failed.
 
-Remember the deepest layer whose sub vnode was created, and delete the
-sub vnodes from there up to, but not including, the volume.
+Remember the deepest layer whose sub vnode was created, and delete the sub vnodes from there up to, but not including, the volume.
 
 Seen with stress-ng --resources 8 --fork 8 --vm 2 --vm-bytes 90%.
 

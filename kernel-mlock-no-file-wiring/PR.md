@@ -7,28 +7,17 @@ Branch: Coldfirex/Source `kernel-mlock-no-file-wiring`. Part of the stress-ng ba
 
 ### kernel/vm: don't wire a file mapping's pages in mlock() only to fail
 
-mlock() and munlock() (user_set_memory_swappable()) wired the whole
-range with lock_memory_etc() first and only then looked at the areas'
-caches: anything but an anonymous cache fails with EINVAL. For a
-MAP_SHARED file mapping that meant faulting in and wiring pages of the
-file cache for the duration of a call that was going to fail anyway. A
-truncate of the file in that window frees the pages beyond the new end,
-and VMCache::_FreePageRange() finds one still wired:
+mlock() and munlock() (user_set_memory_swappable()) wired the whole range with lock_memory_etc() first and only then looked at the areas' caches: anything but an anonymous cache fails with EINVAL. For a MAP_SHARED file mapping that meant faulting in and wiring pages of the file cache for the duration of a call that was going to fail anyway. A truncate of the file in that window frees the pages beyond the new end, and VMCache::_FreePageRange() finds one still wired:
 
-  PANIC: ASSERT FAILED (VMCache.cpp:1147): page->WiredCount() == 0
-  VMCache::_FreePageRange() <- VMCache::Resize() <- file_cache_set_size()
-  <- _user_write_stat() (ftruncate)
+```
+PANIC: ASSERT FAILED (VMCache.cpp:1147): page->WiredCount() == 0
+VMCache::_FreePageRange() <- VMCache::Resize() <- file_cache_set_size()
+<- _user_write_stat() (ftruncate)
+```
 
-Check the cache types before wiring, and fail with EINVAL without
-touching the pages. The check after wiring stays, for areas replaced in
-between. (_FreePageRange() has a TODO about temporarily wired pages in
-general; this removes the way stress-ng reaches it.)
+Check the cache types before wiring, and fail with EINVAL without touching the pages. The check after wiring stays, for areas replaced in between. (_FreePageRange() has a TODO about temporarily wired pages in general; this removes the way stress-ng reaches it.)
 
-Found with stress-ng 0.21.04 mmaptorture, which mlock()s single pages
-of MAP_SHARED file mappings while it truncates the file: 2 of 9 runs on
-a stock kernel with 85c27c4f6 hit the assertion. Reproducer: two threads
-mlock()/munlock() pages of a shared file mapping while a third shrinks
-and grows the file; the stock kernel panicked 3 of 3 times within 30 s.
+Found with stress-ng 0.21.04 mmaptorture, which mlock()s single pages of MAP_SHARED file mappings while it truncates the file: 2 of 9 runs on a stock kernel with 85c27c4f6 hit the assertion. Reproducer: two threads mlock()/munlock() pages of a shared file mapping while a third shrinks and grows the file; the stock kernel panicked 3 of 3 times within 30 s.
 
 
 ## How this was tested
