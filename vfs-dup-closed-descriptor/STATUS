@@ -12,3 +12,8 @@ test: dupfix108.sh running (debug build: expect no FD-DBG; clean all5 2027-16: c
   debug build (fix + FD-DBG/RAW-DBG checks, 2027-15): stress-ng --close 2 x10: all pass, 0 panics (before: FD-DBG 3/3 runs).
   clean haiku-all5 2027-16 (batch + reserve-pages + PR 966 + fifo 0d2aa2ce + this fix): close x20 all pass, 0 panics
   (stock: 3/10 panics); dup x3, fcntl x3 pass; pipeherd 4 x5 rc=0 in 60 s; 0 PANIC lines.
+
+review (2026-12-08, completeness):
+- Callers: dup(), fcntl F_DUPFD/_CLOEXEC/_CLOFORK, dup_foreign_fd use dup_fd_etc; new_fd* callers (open paths) keep plain
+  increment. dup2()/dup3 checked: reads fds[oldfd] and increments under the context write lock that close takes, so it
+  cannot see a closed descriptor - no change needed. Error path: put_fd on failure unchanged. No findings.

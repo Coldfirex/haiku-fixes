@@ -7,3 +7,6 @@ test: closetest108.sh (VM 108, master vs master+patch, --close 2, default and --
 note (separate, not in this patch): close_range() and the fallback loop cover only FDS_TO_DUP (8) fds from FDS_START, so with
   --close-fds > 8 the remaining dup2()ed fds are left open each iteration; check with upstream / possible 2nd patch.
 trailers: Signed-off-by + Co-Authored-By (Claude) -- confirm what the user wants on external projects before sending.
+
+review (2026-12-08, completeness):
+- fds indexed up to max(close_fds, FDS_TO_DUP): matches the calloc size; freed on the single exit path. No findings.

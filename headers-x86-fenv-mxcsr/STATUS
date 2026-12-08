@@ -6,3 +6,7 @@ test: stress-ng --sigfpe (32-bit; aborts at once in __stack_chk_fail on stock, e
   stock header aborts (kernel backtrace clear.isra.0 -> __stack_chk_fail_local), fixed header 1000 calls clean.
   stress-ng rebuilt with the fixed header: running (fenvtest.sh).
 note: a header fix; apps (stress-ng package) must be rebuilt to pick it up.
+
+review (2026-12-08, completeness):
+- All other stmxcsr sites checked: x86 fenv.h (int), x86_64 fenv.h (uint32_t), libroot x86/x86_64 fenv.c (int/uint32_t),
+  kernel arch_int.cpp, x86/64 cpu.h, nvmm (uint32). feclearexcept was the only 16-bit store. No findings.
