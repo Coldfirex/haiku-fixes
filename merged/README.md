@@ -63,5 +63,7 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | page-writer-fair-quota | [960](https://github.com/RenkuOS/Source/pull/960) | `f7b42c5c` | kernel/vm: modified-page quota: wait only for a fair share of the global quota (with the 1 us write-duration follow-up) |
 | nvme-no-apst-quirk | [956](https://github.com/RenkuOS/Source/pull/956) | `6a491474` | nvme_disk: add a quirk to keep APST off on the SK hynix PC300 |
 | nvme-firmware-revision | [982](https://github.com/RenkuOS/Source/pull/982) | `89f26d02` | nvme_disk: report the firmware revision |
+| nvme-ctrlr-reset-unused-qpairs | [1020](https://github.com/RenkuOS/Source/pull/1020) | `f6a3ea1e` | libnvme: only disable and fail the I/O queue pairs that are in use |
+| nvme-timeout-reset | [1020](https://github.com/RenkuOS/Source/pull/1020) | `f6a3ea1e` | nvme_disk: reset the controller when a command times out |
 
 Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (not submitted).

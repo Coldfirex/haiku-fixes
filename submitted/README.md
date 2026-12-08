@@ -16,8 +16,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | xhci-physical-fragment | [995](https://github.com/RenkuOS/Source/pull/995) | xhci: keep physical bulk TDs within the current fragment | |
 | i2c-hid-extended-irq | [1010](https://github.com/RenkuOS/Source/pull/1010) | i2c_hid: use a plain interrupt as input-ready line | issue 702 |
 | hid-precision-touchpad | [1019](https://github.com/RenkuOS/Source/pull/1019) | hid_shared: add a protocol handler for Precision Touchpads | depends on #1010 |
-| nvme-ctrlr-reset-unused-qpairs | [1020](https://github.com/RenkuOS/Source/pull/1020) | libnvme: only disable and fail the I/O queue pairs that are in use | commit 1 of 1020 |
-| nvme-timeout-reset | [1020](https://github.com/RenkuOS/Source/pull/1020) | nvme_disk: reset the controller when a command times out | depends on #956 |
 | udp-bind-connected | [1039](https://github.com/RenkuOS/Source/pull/1039) | udp: allow a connected endpoint beside another on the same address |  |
 | udp-receive-buffer | [1040](https://github.com/RenkuOS/Source/pull/1040) | udp: default to a 128 KB receive buffer |  |
 | tcp-local-throughput | [1041](https://github.com/RenkuOS/Source/pull/1041) | tcp: fix window update handling, short delayed ACK on local routes | 4 commits |
