@@ -17,3 +17,9 @@ note: Part of the stress-ng batch (see stress-ng-batch.md); to be sent together 
 2026-12-07 side benefit (laptop, ~26 processes, both right after a reboot, gate 2027-3 = all batch fixes): /bin/true x2000
 3674 -> 3234 ms (-12%, ~0.22 ms per process: delete_area() no longer scans whole library/executable file caches on every
 exit); gcc -c x300 15745 -> 15396 ms (-2%, within noise). Grows with the number of processes mapping the same libraries.
+
+review (2026-12-08, completeness):
+- Cache is locked around vm_page_write_modified_page_range (required); range = the area's cache_offset span, rounded
+  up. markedOnly is used only from delete_area, after UnmapArea() transferred the modified bits; other callers keep
+  the default (false). Pages still mapped elsewhere stay modified for their own unmap or the page writer (msync and
+  durability 3/3 tested). No findings.
