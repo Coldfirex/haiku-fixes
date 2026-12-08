@@ -1,0 +1,14 @@
+state: local (stress-ng batch)
+branch: kernel-vm-mlock-wired-range-race on 0f0692116, commit cb36fdc1 (independent; combines with kernel-mlock-no-file-wiring)
+found by: stress-ng --madvise 2 (D-vm-mem). Pre-existing upstream (the range->area re-read is upstream 962d652e, in the base);
+  hidden on stock behind the Bitmap::GetHighestSet panic that the batch fixes.
+  2026-12-08 03:49 VM 109 all6 regression: PANIC vm_page_fault at 0xdeadbf2f, vm_area_get_locked_cache <- lock_memory_etc
+    <- user_set_memory_swappable (freed range, x86).
+  2026-12-08 04:34 laptop all5 2027-16, madvise alone run 2: PANIC at 0x50, same stack (range->area NULL, x86_64), user photos
+    PXL_20261208_103644635.jpg / 103656228.jpg.
+cause: unlock_memory_etc() -> VMArea::Unwire(base, size, writable) takes the first matching range, which can be another
+  thread's lock_memory_etc() range still faulting pages in (all locks dropped); it is removed, area set NULL, freed.
+fix: VMAreaWiredRange::wiring set while lock_memory_etc() walks the pages; Unwire(base,...) skips such ranges.
+  POSIX mlock/munlock; Linux VM_LOCKED per VMA; FreeBSD vm_map_wire MAP_ENTRY_IN_TRANSITION.
+reproducer: mlockrace.c (4 threads mlock/munlock + 1 MADV_FREE).
+test: mlock108.sh (VM 108): prove repro on all5, then all7 2027-18: mlockrace x10, madvise x10, mlock x3, resources x5.
