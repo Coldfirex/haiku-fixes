@@ -40,7 +40,7 @@ opened until the user approves the whole set.
 - sigfpe (32-bit): = x86 fenv.h feclearexcept() stores 32-bit MXCSR into a short, fixed (headers-x86-fenv-mxcsr)
 - bigheap SIGSEGV (VM 108); brk = fixed (libroot-brk-foreign-area)
 - category F (VM 109, stock 2027): close = stress-ng bug, NOT RenkuOS: stress_close_func() has int fds[MAX_CLOSE_FDS=65536] (256 KiB) on a pthread stack; RenkuOS default USER_STACK_SIZE is 256 KiB (Linux 8 MiB, FreeBSD 2 MiB) -> stack overflow, SEGV_MAPERR in the stack area (strace -t -T on laptop). Fix belongs in stress-ng (heap array or pthread_attr_setstacksize); propose upstream with the stress-ng upgrade. rlimit (setrlimit RLIMIT_AS EINVAL: limit not supported); syscall. chroot: fixed (vfs-chroot-not-directory)
-- transient ld ENOSPC on VM 108 /boot with 62 GB free (4 sightings; BFS?). 4th: 2026-12-07 20:4x, "ld: final link failed: No space left on device" merging kernel_core.o (ld -r), 61.4 GiB free; the retry succeeded.
+- transient ld ENOSPC on VM 108 /boot with 62 GB free (5 sightings; BFS?). 5th: 2026-12-07 ~21:10, same step (first kernel_core.o ld -r merge after recompiling signal.o + vm.o), retry OK -> reproducible enough to investigate. 4th: 2026-12-07 20:4x, "ld: final link failed: No space left on device" merging kernel_core.o (ld -r), 61.4 GiB free; the retry succeeded.
 - lockbus once on VM 109 (3/3 reruns pass; watch)
 
 ## Not RenkuOS bugs / feature gaps (for the record, no PR in this batch)
@@ -97,3 +97,10 @@ opened until the user approves the whole set.
 - bigheap SIGSEGV: stress-ng's own SIGSEGV handler never runs and the kernel logs nothing (user faults are not logged,
   logFaults = !isUser). Side finding: handle_signals() ignores setup_signal_frame()'s result; on failure the signal is
   dropped with its mask applied (Linux: force_sigsegv). Waiting for the debug kernel.
+- bigheap root cause narrowed (debug kernel, VM 108, 2026-12-07 20:49): stress-ng's MAIN process (not a stressor)
+  takes a genuine fault on a bad pointer -- run 2: execute at 0x41830, run 3: read of 0x1 -- then its SIGSEGV handler
+  faults again reading 0x1 (SIGSEGV blocked in the handler -> forced -> team killed, silently). `timeout` dies of the
+  re-raised signal. No RESV-DBG (no spurious reservation wake) in those runs: separate from the reserve_pages race.
+  0x41830 looks like an unrelocated PIE pointer (the value stored in the file). relocheck.c (64 KiB of relocated
+  pointers, forks every second, sleeps; run during bigheap) stayed intact 5/5: simple "COW page re-read from the file"
+  not reproduced. Next: area names of ip and address (debug kernel v3, running).
