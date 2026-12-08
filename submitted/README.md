@@ -37,4 +37,3 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | kernel-fifo-serialize-readers | [1094](https://github.com/RenkuOS/Source/pull/1094) | kernel/fifo: really serialize readers | stress-ng batch |
 | vfs-dup-closed-descriptor | [1095](https://github.com/RenkuOS/Source/pull/1095) | vfs: don't let dup() reopen a descriptor that was closed meanwhile | stress-ng batch |
 | kernel-vm-mlock-wired-range-race | [1096](https://github.com/RenkuOS/Source/pull/1096) | kernel/vm: don't let unlock_memory_etc() take a range still being wired | stress-ng batch |
-| stress-ng-close-fds-heap | [701](https://github.com/ColinIanKing/stress-ng/pull/701) | stress-close: allocate the fds array instead of using the stack | stress-ng batch; stress-ng upstream (ColinIanKing), not RenkuOS |

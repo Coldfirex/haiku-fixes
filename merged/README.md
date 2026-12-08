@@ -69,4 +69,10 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | arp-protocol-teardown | [793](https://github.com/RenkuOS/Source/pull/793) | `49198d35` | arp: unregister handlers if init fails; drop entries on uninit |
 | import-haiku-ipv4-multicast | [801](https://github.com/RenkuOS/Source/pull/801) | `361919cc` | Upstream Haiku imports: ipv4 multicast (seven commits) |
 
+Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
+
+| Folder | PR | Upstream commit | Subject |
+|---|---|---|---|
+| stress-ng-close-fds-heap | [stress-ng 701](https://github.com/ColinIanKing/stress-ng/pull/701) (closed) | `c069afde` | stress-close: allocate fds from the heap and not on the stack |
+
 Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (not submitted).
