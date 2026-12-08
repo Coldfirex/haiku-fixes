@@ -1,0 +1,110 @@
+From 484b7b8461bd4fb3a287b9fb790070d7b8e0083c Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 8 Dec 2026 00:00:55 -0600
+Subject: [PATCH] kernel/fifo: really serialize readers
+
+fifo_read() queues a ReadRequest, and ReadDataFromBuffer() is meant to
+let only the first request in the queue read, because
+RingBuffer::Read() takes no lock and supports a single reader only.
+But a ReadRequest starts out notified, so for a request that is not
+first WaitForReadRequest() returned B_OK at once, and the reader went
+on to read alongside the first one.
+
+Two concurrent RingBuffer::Read()s can corrupt the buffer: a reader
+that sampled fWriteHead before another reader consumed data and a
+writer added more sees fReadHead past its readEnd, takes that for a
+wrap-around, and moves fReadHead over bytes nobody has written. It also
+moved the read head by the requested length, not by the bytes it
+found readable. Readers then get data shifted from the record
+boundaries, though each write of at most PIPE_BUF bytes went in
+atomically.
+
+stress-ng --pipeherd 4 --verify (many processes passing one 12- or
+16-byte record around one pipe) fails its check 6 of 10 runs on a
+2-CPU VM: "verification check failed, got 0x16f2d967, expected
+0x16f2d95f", i.e. the check field holds counter bytes.
+
+POSIX requires writes of up to PIPE_BUF bytes to be atomic (write(),
+"Write requests of {PIPE_BUF} bytes or less shall not be interleaved
+with data from other processes"); Linux (pipe->mutex) and the BSDs
+(PIPE_LOCK) serialize readers of a pipe.
+
+Wait until the request is first: clear the notified flag and check
+again before waiting, so the notification sent to the new first
+request (NotifyReadDone(), NotifyBytesWritten()) is not missed. Check
+under fReadRequestsLock. And advance the read head by the bytes
+actually read.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/fs/fifo.cpp | 25 ++++++++++++++++++++++---
+ 1 file changed, 22 insertions(+), 3 deletions(-)
+
+diff --git a/src/system/kernel/fs/fifo.cpp b/src/system/kernel/fs/fifo.cpp
+index b366315c..ec738428 100644
+--- a/src/system/kernel/fs/fifo.cpp
++++ b/src/system/kernel/fs/fifo.cpp
+@@ -194,6 +194,7 @@ public:
+ 
+ 			void				AddReadRequest(ReadRequest& request);
+ 			void				RemoveReadRequest(ReadRequest& request);
++			bool				IsFirstReadRequest(ReadRequest& request);
+ 			status_t			WaitForReadRequest(ReadRequest& request);
+ 
+ 			void				NotifyBytesRead(bool wasFull, size_t bytes);
+@@ -387,7 +388,7 @@ RingBuffer::Read(void* data, size_t length, bool isUser, bool* wasFull)
+ 
+ 		// move the read head forwards
+ 		if ((uint32)atomic_test_and_set((int32*)&fReadHead,
+-				(readHead + length) % fBufferSize, readHead) == readHead)
++				(readHead + readable) % fBufferSize, readHead) == readHead)
+ 			break;
+ 
+ 		readable = 0;
+@@ -603,15 +604,25 @@ Inode::ReadDataFromBuffer(void* data, size_t* _length, bool nonBlocking,
+ 	size_t dataSize = *_length;
+ 	*_length = 0;
+ 
+-	// wait until our request is first in queue
++	// wait until our request is first in queue: RingBuffer::Read() supports
++	// only one reader at a time
+ 	status_t error;
+-	if (fReadRequests.Head() != &request) {
++	while (!IsFirstReadRequest(request)) {
+ 		if (nonBlocking)
+ 			return B_WOULD_BLOCK;
+ 
+ 		TRACE("Inode %p::%s(): wait for request %p to become the first "
+ 			"request.\n", this, __FUNCTION__, &request);
+ 
++		// A request starts out notified, so WaitForReadRequest() would return
++		// at once. Clear that first, then check again, so that the
++		// notification sent to the new first request is not missed.
++		request.SetNotified(false);
++		if (IsFirstReadRequest(request)) {
++			request.SetNotified(true);
++			break;
++		}
++
+ 		error = WaitForReadRequest(request);
+ 		if (error != B_OK)
+ 			return error;
+@@ -679,6 +690,14 @@ Inode::RemoveReadRequest(ReadRequest& request)
+ }
+ 
+ 
++bool
++Inode::IsFirstReadRequest(ReadRequest& request)
++{
++	InterruptsSpinLocker _(fReadRequestsLock);
++	return fReadRequests.Head() == &request;
++}
++
++
+ status_t
+ Inode::WaitForReadRequest(ReadRequest& request)
+ {
+-- 
+2.56.1.windows.1
+

@@ -1,0 +1,8 @@
+state: local (stress-ng batch)
+branch: kernel-fifo-serialize-readers on upstream/main, commit 484b7b84
+found by: stress-ng --pipeherd (verification check failed, check field holds counter bytes). VM 109 stock (x86_gcc2, 32-bit
+  stress-ng): pipeherd 4 -> 6/10 fail; pipeherd 2 + hdd 2 -> 5/10; pipeherd 2 + mmapcow 2 -> 2/10; mix 1/10.
+cause: ReadRequest starts notified -> non-first readers never wait -> concurrent lock-free RingBuffer::Read(); stale readEnd
+  taken as wrap-around + read head advanced by requested length, not readable -> records shifted.
+POSIX write() PIPE_BUF atomicity; Linux pipe->mutex, BSD PIPE_LOCK serialize readers.
+test: fifotest108.sh queued (stock rate x86_64, fixed: pipeherd 4 x10, pipeherd 2+hdd 2 x10, A-net-ipc); then VM 109 (x86_gcc2).
