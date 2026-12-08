@@ -24,3 +24,13 @@ One earlier failure (no teardown within 8 s, right after a flood run when
 the laptop went down) was not reproduced. tcpdump on the interface also
 holds a reference while it runs (expected).
 MCAST_JOIN_GROUP cannot be tested from userland (see TODO.md). PR draft: PR.md.
+
+2026-12-08: PR 801 merged (361919cc). PR 802 now conflicts: before 801 merged, main was merged into its
+branch (750ff178c), bringing #971 (14cf2510, wainohito), which already gives each group its own interface
+reference (AcquireInterface/ReleaseInterface, with an index-reuse check) and releases the helpers' references.
+Review (12akakor, issuecomment-7531489246): rebase on main and reduce to the part main lacks, put_interface()
+outside sMulticastGroupsLock: keep main's AcquireInterface(); keep MulticastGroupsLocker and route main's
+ReleaseInterface() and the helpers' put_interface() through the deferred list; allocate the list node up front
+(e.g. at group creation) so the nothrow fallback cannot release under the lock. Testing asked for: multicast
+join/leave loop while the interface is removed (ifconfig delete on a test interface or USB NIC unplug) with
+multicast traffic arriving, and whether the interface is freed afterwards.

@@ -7,8 +7,7 @@ Not yet submitted: repo root. On hold: `../hold/`.
 
 | Folder | RenkuOS PR | Subject | Notes |
 |---|---|---|---|
-| import-haiku-ipv4-multicast | [801](https://github.com/RenkuOS/Source/pull/801) | Upstream Haiku imports: ipv4 multicast (seven commits) | |
-| ipv4-multicast-refs | [802](https://github.com/RenkuOS/Source/pull/802) | ipv4: release multicast interface references | needs 801 merged first |
+| ipv4-multicast-refs | [802](https://github.com/RenkuOS/Source/pull/802) | ipv4: release multicast interface references | 801 merged; review 2026-12-08: rebase on main (#971 overlaps), reduce to deferred put_interface |
 | bfs-log-wrap | [981](https://github.com/RenkuOS/Source/pull/981) | bfs: fix log entries that fill the log or end at its end | |
 | bfs-index-enospc | [994](https://github.com/RenkuOS/Source/pull/994) | bfs: don't commit half updated indices when the disk is full | |
 | xhci-physical-fragment | [995](https://github.com/RenkuOS/Source/pull/995) | xhci: keep physical bulk TDs within the current fragment | |
