@@ -151,3 +151,6 @@ opened until the user approves the whole set.
   netbench x3 ok, netsoak 29/194 jumbo UDP -P 2 timeouts (needs nvbase baseline), fs churn 5/5 same, selfbuild libiconv error.
 - 2026-12-08 VM 108 all5 2027-16 full regression A-G: no panics; same fails as the gate run except syscall now passes and
   resources failed 2/2 (stock: failed 1/2 once, hung twice) -> res108.sh comparing stock vs all5. Laptop: lapwide2.sh on all5.
+- 2026-12-08 VM 109 all6 2027-17 full regression: madvise panic (-> kernel-vm-mlock-wired-range-race), otherwise as gate
+  (pty, sigfpe, sigxfsz, close, rlimit; lockbus 1/2 as on VM 108; syscall now passes). D rerun with the fix: gate109c.sh.
+- 2026-12-08 stock resources panic on VM 108 = enter_userspace fork TLS fault, already fixed by kernel-fork-tls-user-memcpy.
