@@ -67,5 +67,6 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | nvme-timeout-reset | [1020](https://github.com/RenkuOS/Source/pull/1020) | `f6a3ea1e` | nvme_disk: reset the controller when a command times out |
 | pch-i2c-bus-recovery | [779](https://github.com/RenkuOS/Source/pull/779) | `fc649f06` | pch_i2c: recover the bus after a timed-out transfer |
 | arp-protocol-teardown | [793](https://github.com/RenkuOS/Source/pull/793) | `49198d35` | arp: unregister handlers if init fails; drop entries on uninit |
+| import-haiku-ipv4-multicast | [801](https://github.com/RenkuOS/Source/pull/801) | `361919cc` | Upstream Haiku imports: ipv4 multicast (seven commits) |
 
 Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (not submitted).
