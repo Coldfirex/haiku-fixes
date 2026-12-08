@@ -17,3 +17,7 @@ review (2026-12-08, completeness):
 - Callers: dup(), fcntl F_DUPFD/_CLOEXEC/_CLOFORK, dup_foreign_fd use dup_fd_etc; new_fd* callers (open paths) keep plain
   increment. dup2()/dup3 checked: reads fds[oldfd] and increments under the context write lock that close takes, so it
   cannot see a closed descriptor - no change needed. Error path: put_fd on failure unchanged. No findings.
+
+2026-12-08: branch Coldfirex/Source vfs-dup-closed-descriptor pushed (on main 398eb8004), PR not opened yet. Build check of the whole batch on main
+  398eb8004: x86_64 clean (kernel, libroot, tty/pty/tcp/udp/unix, tests; no warnings in patched files); x86_gcc2 kernel and
+  modules clean, libroot brk.c/fenv.c compiled by hand (tree-wide gcc2 libroot flag issue, see upstream-notes).

@@ -13,3 +13,7 @@ review (2026-12-08, completeness):
 - The only call left between thread_prepare_to_block() and thread_block() is low_resource(..., B_RELATIVE_TIMEOUT, 0):
   with timeout 0 it does not wait on its condition variable, only release_sem() (never blocks), so the prepared wait
   cannot be consumed again. sPageDeficitLock is a mutex; WakeUp() was already called under it before the patch. No findings.
+
+2026-12-08: branch Coldfirex/Source kernel-vm-reserve-pages-wakeup pushed (on main 398eb8004), PR not opened yet. Build check of the whole batch on main
+  398eb8004: x86_64 clean (kernel, libroot, tty/pty/tcp/udp/unix, tests; no warnings in patched files); x86_gcc2 kernel and
+  modules clean, libroot brk.c/fenv.c compiled by hand (tree-wide gcc2 libroot flag issue, see upstream-notes).
