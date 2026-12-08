@@ -1,0 +1,69 @@
+From b85699b21321364f13c642e1522bb86e9969b980 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 7 Dec 2026 23:18:03 -0600
+Subject: [PATCH] stress-close: allocate the fds array instead of using the
+ stack
+
+stress_close_func() runs in a pthread created with default attributes
+but kept int fds[MAX_CLOSE_FDS] on its stack: 256 KiB, plus the rest
+of the frame. That is more than the default pthread stack on some
+systems (musl: 128 KiB; Haiku: 256 KiB), so the thread overflows its
+stack and the stressor dies with SIGSEGV even with the default
+--close-fds 8.
+
+Allocate the array once, sized for the number of fds actually used,
+and free it when the thread finishes.
+
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ stress-close.c | 12 +++++++++++-
+ 1 file changed, 11 insertions(+), 1 deletion(-)
+
+diff --git a/stress-close.c b/stress-close.c
+index 257c2aa64..1f6c1a2fd 100644
+--- a/stress-close.c
++++ b/stress-close.c
+@@ -217,6 +217,7 @@ static void *stress_close_func(void *arg)
+ 	const pid_t mypid = getpid();
+ #endif
+ 	int close_fds = DEFAULT_CLOSE_FDS;
++	int *fds;
+ 
+ 	if (!stress_setting_get("close-fds", &close_fds)) {
+ 		if (g_opt_flags & OPT_FLAGS_MINIMIZE)
+@@ -225,6 +226,15 @@ static void *stress_close_func(void *arg)
+ 			close_fds = MAX_CLOSE_FDS;
+ 	}
+ 
++	/*
++	 *  MAX_CLOSE_FDS ints (256 KiB) do not fit on the stack of a
++	 *  pthread with default attributes on all systems (128 KiB on
++	 *  musl, 256 KiB on Haiku), so allocate the array
++	 */
++	fds = (int *)calloc((size_t)STRESS_MAXIMUM(close_fds, FDS_TO_DUP), sizeof(*fds));
++	if (!fds)
++		return &g_nowt;
++
+ 	/*
+ 	 *  Block all signals, let controlling thread
+ 	 *  handle these
+@@ -239,7 +249,6 @@ static void *stress_close_func(void *arg)
+ 	while (stress_continue(args)) {
+ 		const uint64_t delay =
+ 			stress_close_max_delay_us ? stress_mwc64modn(stress_close_max_delay_us) : 0;
+-		int fds[MAX_CLOSE_FDS];
+ 		int i;
+ 		int ret;
+ 		int flag;
+@@ -331,6 +340,7 @@ static void *stress_close_func(void *arg)
+ 		if (valid_fd >= 0)
+ 			VOID_RET(int, close(valid_fd));
+ 	}
++	free(fds);
+ 
+ 	return &g_nowt;
+ }
+-- 
+2.56.1.windows.1
+
