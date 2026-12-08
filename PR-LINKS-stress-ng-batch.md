@@ -3,7 +3,7 @@
 Branches pushed to Coldfirex/Source, rebased on RenkuOS main 398eb8004. Text for each: <folder>/PR.md. Open pty before tty (tty is stacked on it).
 
 1. [pty-open-not-session-leader](https://github.com/RenkuOS/Source/compare/main...Coldfirex:Source:pty-open-not-session-leader?expand=1) -- pty: let a process that is not a session leader open a pty follower
-2. [tty-tcdrain-break](https://github.com/RenkuOS/Source/compare/main...Coldfirex:Source:tty-tcdrain-break?expand=1) -- pty: let a process that is not a session leader open a pty follower
+2. [tty-tcdrain-break](https://github.com/RenkuOS/Source/compare/main...Coldfirex:Source:tty-tcdrain-break?expand=1) -- tty: make tcdrain() not set a break, and tcsendbreak() send one (stacked on 1)
 3. [tcp-send-autosize](https://github.com/RenkuOS/Source/compare/main...Coldfirex:Source:tcp-send-autosize?expand=1) -- tcp: grow the send buffer with the connection
 4. [unix-stream-full-send](https://github.com/RenkuOS/Source/compare/main...Coldfirex:Source:unix-stream-full-send?expand=1) -- unix: complete blocking stream sends, and EPIPE after the peer closed
 5. [udp-sendto-any](https://github.com/RenkuOS/Source/compare/main...Coldfirex:Source:udp-sendto-any?expand=1) -- udp: send to INADDR_ANY as to the loopback address
