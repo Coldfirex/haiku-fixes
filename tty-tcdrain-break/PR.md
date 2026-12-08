@@ -1,6 +1,6 @@
 # DRAFT pull request description (edit before use; the contributor writes the final text)
 
-Title: tty: make tcdrain() not set a break, and tcsendbreak() send one (and 1 more)
+Title: tty: fix tcdrain(), tcsendbreak() and tcflush()
 
 Target: RenkuOS/Source `main`. 2 commit(s), 3 files changed, 179 insertions(+), 14 deletions(-).
 Branch: Coldfirex/Source `tty-tcdrain-break`. Part of the stress-ng batch.
