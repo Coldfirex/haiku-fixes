@@ -1,0 +1,38 @@
+submitted: RenkuOS/Source PR 1078 (2026-12-08), branch Coldfirex/Source tty-tcdrain-break
+state: local (stress-ng batch)
+gerrit:
+change-id:
+topic: stress-ng
+branch: RenkuOS/Source main (3e5fc810b)
+patchset:
+commit: 4b980edf9 (local branch tty-tcdrain-break, 2 commit(s))
+subject: tty: make tcdrain() not set a break, and tcsendbreak() send one
+bug:
+submitted:
+code-review:
+merged:
+submitter:
+hrev:
+haiku-commit:
+note: Part of the stress-ng batch (see stress-ng-batch.md); to be sent together with the others once all testing is done, with the user's OK.
+
+review (2026-12-08, completeness):
+- FINDING: TCSBRK tcdrain comment says nothing is queued in the tty layer. True for ptys (Linux pty tcdrain also returns
+  at once), but NOT for serial ports: pc_serial/usb_serial pull output from the paired tty's buffer in their
+  interrupt (tty_read on the device cookie), so tcdrain can return while data is still queued, and the UART FIFO
+  (TTYOSYNC, never called by the tty layer) may still be sending. Before the patch tcdrain sent a break instead, so no
+  regression, but the comment is wrong. pty service funcs return false for every op, so a TTYOSYNC poll cannot be
+  used as-is.
+- Pre-existing, not changed: tcsendbreak on a pty fails (TTYSETBREAK unhandled -> B_ERROR); Linux returns 0 when a
+  driver has no break support.
+- TCFLSH: TCIFLUSH/TCOFLUSH are bit flags in Haiku (1/2/3), so the new validity check is right.
+- Decision pending (user): correct the comment + TODO, or implement a real drain.
+- Decision (user, 2026-12-08): correct the comment, TODO for serial ports, follow-up. Done: commit 1 comment and message
+  rewritten (a278e1cd), commit 2 replayed (872c5689); code diff vs tested version is comment lines only, so test
+  results stand. Old head kept as branch tty-tcdrain-break-pre-review. PR description: mention the serial TODO.
+- 2026-12-08: rebased onto main 398eb8004 and stacked on pty-open-not-session-leader (both add a SimpleTest line to
+  src/tests/add-ons/kernel/drivers/tty/Jamfile; resolved by keeping both). Patches here are relative to that branch.
+
+2026-12-08: branch Coldfirex/Source tty-tcdrain-break pushed (on main 398eb8004), PR not opened yet. Build check of the whole batch on main
+  398eb8004: x86_64 clean (kernel, libroot, tty/pty/tcp/udp/unix, tests; no warnings in patched files); x86_gcc2 kernel and
+  modules clean, libroot brk.c/fenv.c compiled by hand (tree-wide gcc2 libroot flag issue, see upstream-notes).

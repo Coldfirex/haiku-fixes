@@ -1,0 +1,17 @@
+submitted: ColinIanKing/stress-ng PR 701 (2026-12-08), branch Coldfirex/stress-ng close-fds-heap
+state: local (stress-ng batch, upstream = ColinIanKing/stress-ng, not RenkuOS)
+branch: close-fds-heap on origin/master 2fd537288 (2026-12-08), commit b85699b21 (local clone ext/stress-ng)
+bug: stress_close_func() pthread (default attrs) has int fds[65536] = 256 KiB on its stack; RenkuOS default thread stack
+  256 KiB, musl 128 KiB -> SIGSEGV with default options. Still in 0.22.02 and master.
+fix: calloc(max(close_fds, FDS_TO_DUP)) once per thread, free at exit.
+test: closetest108.sh (VM 108, master vs master+patch, --close 2, default and --close-fds 65536, x5) queued.
+note (separate, not in this patch): close_range() and the fallback loop cover only FDS_TO_DUP (8) fds from FDS_START, so with
+  --close-fds > 8 the remaining dup2()ed fds are left open each iteration; check with upstream / possible 2nd patch.
+trailers: Signed-off-by + Co-Authored-By (Claude) -- confirm what the user wants on external projects before sending.
+
+review (2026-12-08, completeness):
+- fds indexed up to max(close_fds, FDS_TO_DUP): matches the calloc size; freed on the single exit path. No findings.
+- 2026-12-08 close108b (VM 108, all7 kernel): master --close 2 x10 fails 10/10 (default and --close-fds 65536); patched
+  passes 10/10 + 10/10; 0 panics. Rolled back, snapshot deleted.
+
+2026-12-08: branch Coldfirex/stress-ng close-fds-heap pushed (on master a1730eb8b), trailers Assisted-by + Signed-off-by; PR not opened yet.

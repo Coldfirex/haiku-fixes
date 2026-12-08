@@ -18,3 +18,24 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | udp-receive-buffer | [1040](https://github.com/RenkuOS/Source/pull/1040) | udp: default to a 128 KB receive buffer |  |
 | tcp-local-throughput | [1041](https://github.com/RenkuOS/Source/pull/1041) | tcp: fix window update handling, short delayed ACK on local routes | 4 commits |
 | xhci-controller-gone | [1043](https://github.com/RenkuOS/Source/pull/1043) | xhci: handle a controller that has left the bus |  |
+| pty-open-not-session-leader | [1077](https://github.com/RenkuOS/Source/pull/1077) | pty: let a process that is not a session leader open a pty follower | stress-ng batch |
+| tty-tcdrain-break | [1078](https://github.com/RenkuOS/Source/pull/1078) | tty: make tcdrain() not set a break, and tcsendbreak() send one | stress-ng batch; stacked on #1077 |
+| tcp-send-autosize | [1079](https://github.com/RenkuOS/Source/pull/1079) | tcp: grow the send buffer with the connection | stress-ng batch |
+| unix-stream-full-send | [1080](https://github.com/RenkuOS/Source/pull/1080) | unix: complete blocking stream sends, and EPIPE after the peer closed | stress-ng batch |
+| udp-sendto-any | [1081](https://github.com/RenkuOS/Source/pull/1081) | udp: send to INADDR_ANY as to the loopback address | stress-ng batch |
+| libroot-abort-reraise | [1082](https://github.com/RenkuOS/Source/pull/1082) | libroot: make abort() terminate even when a SIGABRT handler returns | stress-ng batch |
+| kernel-bitmap-highest-set | [1083](https://github.com/RenkuOS/Source/pull/1083) | kernel/util: fix Bitmap::GetHighestSet() on a bitmap with no bit set | stress-ng batch |
+| kernel-vm-unmap-writeback | [1084](https://github.com/RenkuOS/Source/pull/1084) | kernel/vm: write back only the unmapped area's modified pages | stress-ng batch |
+| kernel-file-cache-gap-race | [1085](https://github.com/RenkuOS/Source/pull/1085) | file_cache: write the pending gap before waiting for the modified quota | stress-ng batch |
+| kernel-fork-tls-user-memcpy | [1086](https://github.com/RenkuOS/Source/pull/1086) | kernel: don't fault on the fork()ed thread's TLS without a handler | stress-ng batch |
+| kernel-vfs-publish-vnode-cleanup | [1087](https://github.com/RenkuOS/Source/pull/1087) | vfs: fix the cleanup when publish_vnode() fails to create sub vnodes | stress-ng batch |
+| kernel-mlock-no-file-wiring | [1088](https://github.com/RenkuOS/Source/pull/1088) | kernel/vm: don't wire a file mapping's pages in mlock() only to fail | stress-ng batch |
+| libroot-brk-foreign-area | [1089](https://github.com/RenkuOS/Source/pull/1089) | libroot: don't let brk() and sbrk() resize other areas | stress-ng batch |
+| kernel-cpu-timer-disarmed | [1090](https://github.com/RenkuOS/Source/pull/1090) | kernel: report unarmed CPU-time timers as disarmed | stress-ng batch |
+| headers-x86-fenv-mxcsr | [1091](https://github.com/RenkuOS/Source/pull/1091) | headers: store MXCSR into a 32-bit variable in x86 feclearexcept() | stress-ng batch |
+| kernel-vm-reserve-pages-wakeup | [1092](https://github.com/RenkuOS/Source/pull/1092) | kernel/vm: wake the page daemon before preparing to wait for pages | stress-ng batch |
+| vfs-chroot-not-directory | [1093](https://github.com/RenkuOS/Source/pull/1093) | vfs: chroot() to something that is not a directory fails with ENOTDIR | stress-ng batch |
+| kernel-fifo-serialize-readers | [1094](https://github.com/RenkuOS/Source/pull/1094) | kernel/fifo: really serialize readers | stress-ng batch |
+| vfs-dup-closed-descriptor | [1095](https://github.com/RenkuOS/Source/pull/1095) | vfs: don't let dup() reopen a descriptor that was closed meanwhile | stress-ng batch |
+| kernel-vm-mlock-wired-range-race | [1096](https://github.com/RenkuOS/Source/pull/1096) | kernel/vm: don't let unlock_memory_etc() take a range still being wired | stress-ng batch |
+| stress-ng-close-fds-heap | [701](https://github.com/ColinIanKing/stress-ng/pull/701) | stress-close: allocate the fds array instead of using the stack | stress-ng batch; stress-ng upstream (ColinIanKing), not RenkuOS |
