@@ -1,0 +1,166 @@
+From f362b9b7278c1d11b83349ddbdf11fd64d512971 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 8 Dec 2026 01:50:07 -0600
+Subject: [PATCH] vfs: don't let dup() reopen a descriptor that was closed
+ meanwhile
+
+dup(), fcntl(F_DUPFD) and dup_foreign_fd() look a descriptor up with
+get_fd(), drop the I/O context lock, and insert it into a new slot with
+new_fd(), which increments its open count. If another thread close()s
+the old FD in between, the open count drops to 0 and the close hook
+runs; new_fd() then raised the count to 1 again and published the
+closed descriptor. Closing the new FD ran the close hook a second time.
+
+For a raw IPv4 or IPv6 socket that is
+"ASSERT FAILED (DoublyLinkedList.h): fFirst != NULL && fLast != NULL
+..." in ipv4_close()/ipv6_close(): the second close removes the raw
+socket from sRawSockets again (the first close already deleted it).
+For a file, the file system's close hook is called twice for one
+cookie.
+
+Found with the stress-ng close stressor (once its own stack overflow is
+fixed), which dup()s the FD it races close() on from several threads:
+on a 2-CPU VM, 3 panics in 10 runs of --close 2. A debug check in
+close_fd() saw the close hook of one descriptor run twice in every run,
+within seconds.
+
+POSIX dup() returns a new FD for the same open file description, and
+fails with EBADF if fildes is not a valid open file descriptor: a dup()
+racing with close() may fail, but must not hand out a closed
+description. Linux installs a new reference to the struct file, which
+is released only when the last reference goes (fget()/fd_install());
+FreeBSD's dup does the same with its file references (fhold()).
+
+Insert duplicates with dup_fd_etc(), which increments the open count
+only while it is not 0, and fails with B_FILE_ERROR otherwise. dup2()
+already looks up and inserts under one lock.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ headers/private/kernel/fs/fd.h |  2 ++
+ src/system/kernel/fs/fd.cpp    | 51 ++++++++++++++++++++++++++++------
+ src/system/kernel/fs/vfs.cpp   |  2 +-
+ 3 files changed, 45 insertions(+), 10 deletions(-)
+
+diff --git a/headers/private/kernel/fs/fd.h b/headers/private/kernel/fs/fd.h
+index adc68123..3d52bf0d 100644
+--- a/headers/private/kernel/fs/fd.h
++++ b/headers/private/kernel/fs/fd.h
+@@ -76,6 +76,8 @@ extern struct file_descriptor *alloc_fd(void);
+ extern int new_fd_etc(struct io_context *, struct file_descriptor *,
+ 	int firstIndex);
+ extern int new_fd(struct io_context *, struct file_descriptor *);
++extern int dup_fd_etc(struct io_context *, struct file_descriptor *,
++	int firstIndex);
+ extern struct file_descriptor *get_fd(const struct io_context *, int);
+ extern struct file_descriptor *get_open_fd(const struct io_context *, int);
+ extern void close_fd(struct io_context *context,
+diff --git a/src/system/kernel/fs/fd.cpp b/src/system/kernel/fs/fd.cpp
+index fc3fbcb4..4094fb0d 100644
+--- a/src/system/kernel/fs/fd.cpp
++++ b/src/system/kernel/fs/fd.cpp
+@@ -134,12 +134,9 @@ fd_set_close_on_fork(struct io_context* context, int fd, bool closeFD)
+ }
+ 
+ 
+-/*!	Searches a free slot in the FD table of the provided I/O context, and
+-	inserts the specified descriptor into it.
+-*/
+-int
+-new_fd_etc(struct io_context* context, struct file_descriptor* descriptor,
+-	int firstIndex)
++static int
++insert_fd(struct io_context* context, struct file_descriptor* descriptor,
++	int firstIndex, bool duplicate)
+ {
+ 	int fd = -1;
+ 	uint32 i;
+@@ -158,16 +155,52 @@ new_fd_etc(struct io_context* context, struct file_descriptor* descriptor,
+ 	if (fd < 0)
+ 		return B_NO_MORE_FDS;
+ 
++	if (duplicate) {
++		// The descriptor was looked up without holding the lock of its
++		// slot, so it may have been closed since: its close hook has run
++		// once its open count dropped to 0, and it must not be opened again.
++		int32 openCount;
++		do {
++			openCount = atomic_get(&descriptor->open_count);
++			if (openCount <= 0)
++				return B_FILE_ERROR;
++		} while (atomic_test_and_set(&descriptor->open_count, openCount + 1,
++			openCount) != openCount);
++	} else
++		atomic_add(&descriptor->open_count, 1);
++
+ 	TFD(NewFD(context, fd, descriptor));
+ 
+ 	context->fds[fd] = descriptor;
+ 	context->num_used_fds++;
+-	atomic_add(&descriptor->open_count, 1);
+ 
+ 	return fd;
+ }
+ 
+ 
++/*!	Searches a free slot in the FD table of the provided I/O context, and
++	inserts the specified descriptor into it.
++*/
++int
++new_fd_etc(struct io_context* context, struct file_descriptor* descriptor,
++	int firstIndex)
++{
++	return insert_fd(context, descriptor, firstIndex, false);
++}
++
++
++/*!	Like new_fd_etc(), for an open descriptor that is to be duplicated
++	(dup(), fcntl(F_DUPFD)): fails with \c B_FILE_ERROR if the descriptor has
++	been closed since it was looked up.
++*/
++int
++dup_fd_etc(struct io_context* context, struct file_descriptor* descriptor,
++	int firstIndex)
++{
++	return insert_fd(context, descriptor, firstIndex, true);
++}
++
++
+ int
+ new_fd(struct io_context* context, struct file_descriptor* descriptor)
+ {
+@@ -375,7 +408,7 @@ dup_fd(int fd, bool kernel)
+ 		return B_FILE_ERROR;
+ 
+ 	// now put the fd in place
+-	status = new_fd(context, descriptor);
++	status = dup_fd_etc(context, descriptor, 0);
+ 	if (status < 0) {
+ 		put_fd(descriptor);
+ 	} else {
+@@ -481,7 +514,7 @@ dup_foreign_fd(team_id fromTeam, int fd, bool kernel)
+ 	FileDescriptorPutter descriptorPutter(descriptor);
+ 
+ 	// create a new FD in the target I/O context
+-	int result = new_fd(get_current_io_context(kernel), descriptor);
++	int result = dup_fd_etc(get_current_io_context(kernel), descriptor, 0);
+ 	if (result >= 0) {
+ 		// the descriptor reference belongs to the slot, now
+ 		descriptorPutter.Detach();
+diff --git a/src/system/kernel/fs/vfs.cpp b/src/system/kernel/fs/vfs.cpp
+index 00f8e10c..58de3190 100644
+--- a/src/system/kernel/fs/vfs.cpp
++++ b/src/system/kernel/fs/vfs.cpp
+@@ -6460,7 +6460,7 @@ common_fcntl(int fd, int op, size_t argument, bool kernel)
+ 		case F_DUPFD_CLOFORK:
+ 		{
+ 			WriteLocker contextLocker(context->lock);
+-			status = new_fd_etc(context, descriptor.Get(), (int)argument);
++			status = dup_fd_etc(context, descriptor.Get(), (int)argument);
+ 			if (status >= 0) {
+ 				if (op == F_DUPFD_CLOEXEC)
+ 					fd_set_close_on_exec(context, status, true);
+-- 
+2.56.1.windows.1
+

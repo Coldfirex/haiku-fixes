@@ -1,0 +1,10 @@
+state: local (stress-ng batch)
+branch: vfs-dup-closed-descriptor on upstream/main, commit f362b9b7
+found by: stress-ng close (with the close-fds-heap stress-ng patch): PANIC ASSERT DoublyLinkedList in ipv4_close()/ipv6_close()
+  3/10 runs on stock VM 108. Debug: ipv4 raw not in list (two closes of one socket); FD-DBG in close_fd(): close hook of one
+  descriptor (sFileOps, i.e. files too) run twice in 3/3 runs within seconds.
+cause: dup_fd()/F_DUPFD/dup_foreign_fd(): get_fd() then new_fd() without the lock; a close() in between runs the close hook,
+  new_fd() reopens (open_count 0 -> 1) the closed descriptor; closing the dup runs the close hook again.
+fix: dup_fd_etc() increments open_count only while != 0 (B_FILE_ERROR otherwise). POSIX dup() EBADF; Linux fget/fd_install,
+  FreeBSD fhold.
+test: dupfix108.sh running (debug build: expect no FD-DBG; clean all5 2027-16: close x20, dup, fcntl, pipeherd).
