@@ -1,6 +1,6 @@
 # DRAFT pull request description (edit before use; the contributor writes the final text)
 
-Title: pty: let a process that is not a session leader open a pty follower (and 1 more)
+Title: pty: let non-session-leaders open a follower; ENOSPC when no pty is free
 
 Target: RenkuOS/Source `main`. 2 commit(s), 3 files changed, 173 insertions(+), 17 deletions(-).
 Branch: Coldfirex/Source `pty-open-not-session-leader`. Part of the stress-ng batch.
