@@ -162,3 +162,11 @@ opened until the user approves the whole set.
 - 2026-12-08 laptop all7 2027-18 (lapwide3): every stressor alone x2 (incl. madvise), crash round x5, random mix rounds 1-81
   ok except 27 (timeout), 46 (rc=2), 54 (rc=3); round 82 (pipeherd + hdd) hung = pre-existing busy-vnode livelock
   (upstream-notes/vfs-busy-vnode-page-writer-livelock.md). lapwide4: 30 min more mix without the pipeherd+hdd pair, 10 reboots.
+- 2026-12-08 laptop all7 lapwide4: 30 more mix rounds (pipeherd+hdd pair excluded), 1 not rc 0 (lockbus 1/1 failed, as on
+  the VMs); 10 reboots all back on 2027-18, 0 panics (the script's "panic lines" counts were the 5 "kernel debugger
+  extension ... loaded" boot lines per boot, a grep false positive). Laptop stays on all7.
+- 2026-12-08 final A-G regression on the exact final kernels (VM 108 all7, VM 109 all8): 0 panics on both; only known
+  fails: close (needs the stress-ng patch), pty (tcflow gap), rlimit + sigxfsz (RLIMIT gaps), sigsegv (108), sigfpe
+  (109), lockbus 1/2 (both). Identical between the two VMs except sigsegv/sigfpe.
+- 2026-12-08 completeness review of all 21 patches: recorded in each STATUS; changes: mlock-race field rename (build
+  checked), tty tcdrain comment/message (comment only). Follow-ups in feature-gaps.md.
