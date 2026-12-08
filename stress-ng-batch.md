@@ -159,3 +159,6 @@ opened until the user approves the whole set.
 - 2026-12-08 laptop nvbase 2027-5 (stock + NVMe) 30 min loopback netsoak: 194 runs, 29 timeouts = identical to the batch
   kernel 2027-6 (15x UDP -l 8972 -P 2, 14x UDP -b 2G -l 60000 --bidir) -> pre-existing UDP loopback stalls, not the batch.
   checkfs -c /boot: 0 errors, 2049 blocks could be freed (leaked by the hard resets).
+- 2026-12-08 laptop all7 2027-18 (lapwide3): every stressor alone x2 (incl. madvise), crash round x5, random mix rounds 1-81
+  ok except 27 (timeout), 46 (rc=2), 54 (rc=3); round 82 (pipeherd + hdd) hung = pre-existing busy-vnode livelock
+  (upstream-notes/vfs-busy-vnode-page-writer-livelock.md). lapwide4: 30 min more mix without the pipeherd+hdd pair, 10 reboots.
