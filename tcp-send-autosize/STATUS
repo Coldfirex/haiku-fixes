@@ -14,3 +14,8 @@ submitter:
 hrev:
 haiku-commit:
 note: Part of the stress-ng batch (see stress-ng-batch.md); to be sent together with the others once all testing is done, with the user's OK.
+
+review (2026-12-08, completeness):
+- Timestamp/RTT units match _UpdateReceiveBuffer (tcp_now ms vs fSmoothedRoundTripTime). SO_SNDBUF (SetSendBufferSize)
+  turns growth off; a listener's setting is inherited by _Spawn. Endpoints are not reused, so fSendSizingTimestamp needs
+  no reset. Grows at most once per RTT, capped at 4 MiB, skipped under memory pressure. No findings.

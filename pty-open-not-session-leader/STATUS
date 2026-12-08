@@ -14,3 +14,9 @@ submitter:
 hrev:
 haiku-commit:
 note: Part of the stress-ng batch (see stress-ng-batch.md); to be sent together with the others once all testing is done, with the user's OK.
+
+review (2026-12-08, completeness):
+- Pre-existing, not changed: slave_open (and TIOCSCTTY) make the tty the controlling tty even if the session already has
+  one; POSIX/Linux only allow it when it has none. A proper check needs the team's controlling-tty pointer to be
+  reference-counted or cleared on close (it is not; see the NOTE at TIOCSCTTY), so it is a separate change: follow-up,
+  mention in the PR description. ENOSPC on no free pty matches Linux devpts. No code change.

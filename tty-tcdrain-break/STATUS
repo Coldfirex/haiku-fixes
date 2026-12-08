@@ -14,3 +14,15 @@ submitter:
 hrev:
 haiku-commit:
 note: Part of the stress-ng batch (see stress-ng-batch.md); to be sent together with the others once all testing is done, with the user's OK.
+
+review (2026-12-08, completeness):
+- FINDING: TCSBRK tcdrain comment says nothing is queued in the tty layer. True for ptys (Linux pty tcdrain also returns
+  at once), but NOT for serial ports: pc_serial/usb_serial pull output from the paired tty's buffer in their
+  interrupt (tty_read on the device cookie), so tcdrain can return while data is still queued, and the UART FIFO
+  (TTYOSYNC, never called by the tty layer) may still be sending. Before the patch tcdrain sent a break instead, so no
+  regression, but the comment is wrong. pty service funcs return false for every op, so a TTYOSYNC poll cannot be
+  used as-is.
+- Pre-existing, not changed: tcsendbreak on a pty fails (TTYSETBREAK unhandled -> B_ERROR); Linux returns 0 when a
+  driver has no break support.
+- TCFLSH: TCIFLUSH/TCOFLUSH are bit flags in Haiku (1/2/3), so the new validity check is right.
+- Decision pending (user): correct the comment + TODO, or implement a real drain.
