@@ -7,8 +7,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 
 | Folder | RenkuOS PR | Subject | Notes |
 |---|---|---|---|
-| pch-i2c-bus-recovery | [779](https://github.com/RenkuOS/Source/pull/779) | pch_i2c: recover the bus after a timed-out transfer | |
-| arp-protocol-teardown | [793](https://github.com/RenkuOS/Source/pull/793) | arp: unregister handlers if init fails; drop entries on uninit | |
 | import-haiku-ipv4-multicast | [801](https://github.com/RenkuOS/Source/pull/801) | Upstream Haiku imports: ipv4 multicast (seven commits) | |
 | ipv4-multicast-refs | [802](https://github.com/RenkuOS/Source/pull/802) | ipv4: release multicast interface references | needs 801 merged first |
 | bfs-log-wrap | [981](https://github.com/RenkuOS/Source/pull/981) | bfs: fix log entries that fill the log or end at its end | |
