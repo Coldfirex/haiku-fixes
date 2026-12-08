@@ -73,3 +73,7 @@ opened until the user approves the whole set.
   msyncmany hang), G 78/0; 0 panics. Restored to stock 2027-1.
 - bigheap (VM 108, 2027): parent stress-ng SIGSEGV (rc 139): stock 6/10, all-fixes 3/10 -> separate bug, not fixed by the
   batch; reproducible, investigate.
+- VM 109 GATE DONE (x86_gcc2, haiku + haiku_x86 2027-3, all 14 fixes): brk 3/3 pass; A 17/1 (pty tcflow), B 21/2 (sigfpe
+  open, sigxfsz gap), C 19/0, D 32/0, E 33/0, F 7/3 (close, rlimit, syscall -> kernel-cpu-timer-disarmed), G 77/0;
+  0 panics (F's 304 "panic/KDL" lines are "vm_soft_fault: va not covered by area" from bad-address tests, as on stock).
+  Rolled back, snapshot deleted.
