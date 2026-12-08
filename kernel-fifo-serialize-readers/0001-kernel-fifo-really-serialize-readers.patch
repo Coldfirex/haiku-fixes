@@ -1,4 +1,4 @@
-From 484b7b8461bd4fb3a287b9fb790070d7b8e0083c Mon Sep 17 00:00:00 2001
+From 0d2aa2cebe7ae653306f003af4ab4fa8f2a59a7a Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Tue, 8 Dec 2026 00:00:55 -0600
 Subject: [PATCH] kernel/fifo: really serialize readers
@@ -33,16 +33,19 @@ Wait until the request is first: clear the notified flag and check
 again before waiting, so the notification sent to the new first
 request (NotifyReadDone(), NotifyBytesWritten()) is not missed. Check
 under fReadRequestsLock. And advance the read head by the bytes
-actually read.
+actually read. NotifyReadDone() now always notifies the next request,
+which becomes first: before, it did so only if data was left, and a
+reader that now waits for its turn would sleep through end-of-file
+when the last writer had closed.
 
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- src/system/kernel/fs/fifo.cpp | 25 ++++++++++++++++++++++---
- 1 file changed, 22 insertions(+), 3 deletions(-)
+ src/system/kernel/fs/fifo.cpp | 37 ++++++++++++++++++++++++++---------
+ 1 file changed, 28 insertions(+), 9 deletions(-)
 
 diff --git a/src/system/kernel/fs/fifo.cpp b/src/system/kernel/fs/fifo.cpp
-index b366315c..ec738428 100644
+index b366315c..1495cfed 100644
 --- a/src/system/kernel/fs/fifo.cpp
 +++ b/src/system/kernel/fs/fifo.cpp
 @@ -194,6 +194,7 @@ public:
@@ -105,6 +108,25 @@ index b366315c..ec738428 100644
  status_t
  Inode::WaitForReadRequest(ReadRequest& request)
  {
+@@ -738,12 +757,12 @@ Inode::NotifyBytesRead(bool wasFull, size_t bytes)
+ void
+ Inode::NotifyReadDone()
+ {
+-	// notify next reader, if there's still something to be read
+-	if (fBuffer.Readable() > 0) {
+-		InterruptsSpinLocker _(fReadRequestsLock);
+-		if (ReadRequest* request = fReadRequests.First())
+-			request->Notify();
+-	}
++	// Notify the next reader: it is now the first request, and waits for that
++	// in ReadDataFromBuffer() even if there is nothing to be read (it must
++	// then see that the last writer is gone, or wait for data itself).
++	InterruptsSpinLocker _(fReadRequestsLock);
++	if (ReadRequest* request = fReadRequests.First())
++		request->Notify();
+ }
+ 
+ 
 -- 
 2.56.1.windows.1
 

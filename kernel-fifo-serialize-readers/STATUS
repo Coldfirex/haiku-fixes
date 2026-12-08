@@ -6,3 +6,7 @@ cause: ReadRequest starts notified -> non-first readers never wait -> concurrent
   taken as wrap-around + read head advanced by requested length, not readable -> records shifted.
 POSIX write() PIPE_BUF atomicity; Linux pipe->mutex, BSD PIPE_LOCK serialize readers.
 test: fifotest108.sh queued (stock rate x86_64, fixed: pipeherd 4 x10, pipeherd 2+hdd 2 x10, A-net-ipc); then VM 109 (x86_gcc2).
+2026-12-08 01:3x first version (484b7b84) HUNG pipeherd 2 + hdd 2 on VM 109 and VM 108 (stress-ng never exits; secondary VFS
+  "vnode busy" livelock); stock: same runs exit on time. Cause: NotifyReadDone() woke the next reader only if data was left,
+  so a reader now waiting for its turn slept through EOF. Amended (0d2aa2ce): always notify the next request.
+  Retest vm109fifo3.sh (2027-14) queued.
