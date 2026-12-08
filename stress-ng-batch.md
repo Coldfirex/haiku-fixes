@@ -21,6 +21,7 @@ opened until the user approves the whole set.
 | kernel-vfs-publish-vnode-cleanup | resources (OOM) pipe() panic | 0/28 with the fix |
 | kernel-mlock-no-file-wiring | mmaptorture WiredCount ASSERT | stock: mlockrace 3/3 panic; fixed: mlockrace 0/4, mmaptorture 12/12 |
 | libroot-brk-foreign-area | brk (32-bit) | brkcheck: stock 1/3 data loss, fixed 0/3 (ENOMEM); stress-ng run pending |
+| kernel-cpu-timer-disarmed | syscall (F): SIGPROF | itimer.c stock dies at once; fixed: testing |
 | vfs-chroot-not-directory | chroot (F) | compiles; final gate |
 
 ## Testing still to do
@@ -55,7 +56,7 @@ opened until the user approves the whole set.
   which is POSIX-consistent (for SIGILL si_addr is the faulting instruction). Linux sends SIGSEGV, si_code SI_KERNEL (128),
   si_addr NULL, which stress-ng skips. stress-ng applies its data-address check to SIGILL too: stress-ng expectation, not a
   RenkuOS bug. Optional behaviour change (SIGSEGV for a #GP from a memory access, as Linux) -- ask the user.
-- syscall (VM 109): passed with --timeout 20s (failed earlier at 15s, no fail line): recheck for flakiness.
+- syscall: = getitimer() of a disarmed CPU timer returns 1 us, fixed (kernel-cpu-timer-disarmed)
 - Final gate started 2026-12-07: laptop haiku 2027-3 (all 14 fixes, x86_64) categories A B C D G; VM 109 gate build (x86_gcc2)
   in progress. sigfpe/bigheap/reserve_pages still open, so the gate is re-run if more fixes land.
 - pty tcflow (laptop gate A, the one A failure left: "tcflow TCOOFF on follower pty failed ... Invalid Argument"): tty.cpp

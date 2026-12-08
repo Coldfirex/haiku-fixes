@@ -1,0 +1,289 @@
+From e93a871660d0d4a60c37835267469bce0aecf549 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 7 Dec 2026 18:52:22 -0600
+Subject: [PATCH] kernel: report unarmed CPU-time timers as disarmed
+
+The CPU-time timers (ITIMER_VIRTUAL, ITIMER_PROF and timers on
+CLOCK_PROCESS_CPUTIME_ID or a thread's CPU-time clock) took a non-NULL
+team or thread as "armed": GetInfo() reported fNextTime minus the
+current CPU time whether or not the timer was set. fNextTime starts at
+0 and keeps its value after a one-shot timer fired, so a timer that was
+never armed, or had expired, read as overdue, which _user_get_timer()
+turns into 1 us. getitimer(ITIMER_PROF) on a fresh process returned
+it_value = 1 us, and writing that value back with setitimer() armed
+the timer: stress-ng's syscall stressor, which does exactly that,
+dies of SIGPROF ("terminated on signal 24 'SIGPROF'"); a loop of
+getitimer()/setitimer() with the same value does too, at once.
+Schedule() had the opposite problem for the old value: it reported the
+timer as disarmed whenever its kernel timer was not scheduled, which
+for these timers also happens while none of the team's (or the
+thread's) threads is running.
+
+Use fNextTime == B_INFINITE_TIMEOUT as "not armed", as Schedule()
+already sets for a disarm: initialize it so, set it when a one-shot
+timer fires, and test it in GetInfo(), in Schedule() for the old value,
+and in TimeWarped().
+
+POSIX.1-2017 getitimer()/timer_gettime(): a disarmed timer reads as
+zero, and it_value of a one-shot timer is zero once it has expired.
+Linux and FreeBSD return zero for both.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/UserTimer.cpp | 124 +++++++++++++++++++++-----------
+ 1 file changed, 81 insertions(+), 43 deletions(-)
+
+diff --git a/src/system/kernel/UserTimer.cpp b/src/system/kernel/UserTimer.cpp
+index f0e276fc..6f7ce00c 100644
+--- a/src/system/kernel/UserTimer.cpp
++++ b/src/system/kernel/UserTimer.cpp
+@@ -502,6 +502,9 @@ TeamTimeUserTimer::TeamTimeUserTimer(Team* team)
+ {
+ 	if (fTeam != NULL)
+ 		fTeam->AcquireReference();
++
++	// not armed
++	fNextTime = B_INFINITE_TIMEOUT;
+ }
+ 
+ 
+@@ -528,12 +531,9 @@ TeamTimeUserTimer::Schedule(bigtime_t nextTime, bigtime_t interval,
+ 
+ 	bigtime_t now = fTeam->CPUTime(false);
+ 
+-	// Cancel the old timer, if still scheduled, and get the previous values.
+-	if (fScheduled) {
+-		fScheduled = false;
+-		cancel_timer(&fTimer);
+-		fTeam->UserTimerDeactivated(this);
+-
++	// Get the previous values. The timer is armed as long as fNextTime is set,
++	// even while its kernel timer is not scheduled (no thread is running).
++	if (fNextTime != B_INFINITE_TIMEOUT) {
+ 		_oldRemainingTime = fNextTime - now;
+ 		_oldInterval = fInterval;
+ 	} else {
+@@ -541,6 +541,13 @@ TeamTimeUserTimer::Schedule(bigtime_t nextTime, bigtime_t interval,
+ 		_oldInterval = 0;
+ 	}
+ 
++	// Cancel the old timer, if still scheduled.
++	if (fScheduled) {
++		fScheduled = false;
++		cancel_timer(&fTimer);
++		fTeam->UserTimerDeactivated(this);
++	}
++
+ 	// schedule the new timer
+ 	fNextTime = nextTime;
+ 	fInterval = interval;
+@@ -574,14 +581,18 @@ TeamTimeUserTimer::GetInfo(bigtime_t& _remainingTime, bigtime_t& _interval,
+ {
+ 	if (fTeam != NULL) {
+ 		InterruptsSpinLocker timeLocker(fTeam->time_lock);
+-		_remainingTime = fNextTime - fTeam->CPUTime(false);
+-		_interval = fInterval;
+-		_overrunCount = fOverrunCount;
+-	} else {
+-		_remainingTime = B_INFINITE_TIMEOUT;
+-		_interval = 0;
+-		_overrunCount = fOverrunCount;
++		if (fNextTime != B_INFINITE_TIMEOUT) {
++			_remainingTime = fNextTime - fTeam->CPUTime(false);
++			_interval = fInterval;
++			_overrunCount = fOverrunCount;
++			return;
++		}
+ 	}
++
++	// not armed (or the team/thread is gone)
++	_remainingTime = B_INFINITE_TIMEOUT;
++	_interval = 0;
++	_overrunCount = fOverrunCount;
+ }
+ 
+ 
+@@ -636,7 +647,8 @@ TeamTimeUserTimer::Update(Thread* unscheduledThread, Thread* lockedThread)
+ void
+ TeamTimeUserTimer::TimeWarped(bigtime_t changedBy)
+ {
+-	if (fTeam == NULL || changedBy == 0)
++	if (fTeam == NULL || changedBy == 0
++		|| fNextTime == B_INFINITE_TIMEOUT)
+ 		return;
+ 
+ 	// If this is a relative timer, adjust fNextTime by the value the clock has
+@@ -668,7 +680,8 @@ TeamTimeUserTimer::HandleTimer()
+ 	if (fInterval != 0) {
+ 		UpdatePeriodicStartTime();
+ 		_Update(NULL, false);
+-	}
++	} else
++		fNextTime = B_INFINITE_TIMEOUT;
+ }
+ 
+ 
+@@ -742,6 +755,9 @@ TeamUserTimeUserTimer::TeamUserTimeUserTimer(Team* team)
+ {
+ 	if (fTeam != NULL)
+ 		fTeam->AcquireReference();
++
++	// not armed
++	fNextTime = B_INFINITE_TIMEOUT;
+ }
+ 
+ 
+@@ -768,12 +784,9 @@ TeamUserTimeUserTimer::Schedule(bigtime_t nextTime, bigtime_t interval,
+ 
+ 	bigtime_t now = fTeam->UserCPUTime();
+ 
+-	// Cancel the old timer, if still active, and get the previous values.
+-	if (fScheduled) {
+-		fScheduled = false;
+-		cancel_timer(&fTimer);
+-		fTeam->UserTimerDeactivated(this);
+-
++	// Get the previous values. The timer is armed as long as fNextTime is set,
++	// even while its kernel timer is not scheduled (no thread is running).
++	if (fNextTime != B_INFINITE_TIMEOUT) {
+ 		_oldRemainingTime = fNextTime - now;
+ 		_oldInterval = fInterval;
+ 	} else {
+@@ -781,6 +794,13 @@ TeamUserTimeUserTimer::Schedule(bigtime_t nextTime, bigtime_t interval,
+ 		_oldInterval = 0;
+ 	}
+ 
++	// Cancel the old timer, if still scheduled.
++	if (fScheduled) {
++		fScheduled = false;
++		cancel_timer(&fTimer);
++		fTeam->UserTimerDeactivated(this);
++	}
++
+ 	// schedule the new timer
+ 	fNextTime = nextTime;
+ 	fInterval = interval;
+@@ -812,14 +832,18 @@ TeamUserTimeUserTimer::GetInfo(bigtime_t& _remainingTime, bigtime_t& _interval,
+ {
+ 	if (fTeam != NULL) {
+ 		InterruptsSpinLocker timeLocker(fTeam->time_lock);
+-		_remainingTime = fNextTime - fTeam->UserCPUTime();
+-		_interval = fInterval;
+-		_overrunCount = fOverrunCount;
+-	} else {
+-		_remainingTime = B_INFINITE_TIMEOUT;
+-		_interval = 0;
+-		_overrunCount = fOverrunCount;
++		if (fNextTime != B_INFINITE_TIMEOUT) {
++			_remainingTime = fNextTime - fTeam->UserCPUTime();
++			_interval = fInterval;
++			_overrunCount = fOverrunCount;
++			return;
++		}
+ 	}
++
++	// not armed (or the team/thread is gone)
++	_remainingTime = B_INFINITE_TIMEOUT;
++	_interval = 0;
++	_overrunCount = fOverrunCount;
+ }
+ 
+ 
+@@ -861,6 +885,7 @@ TeamUserTimeUserTimer::Check()
+ 	// the event time.
+ 	if (fInterval == 0) {
+ 		fTeam->UserTimerDeactivated(this);
++		fNextTime = B_INFINITE_TIMEOUT;
+ 		return;
+ 	}
+ 
+@@ -883,6 +908,9 @@ ThreadTimeUserTimer::ThreadTimeUserTimer(Thread* thread)
+ {
+ 	if (fThread != NULL)
+ 		fThread->AcquireReference();
++
++	// not armed
++	fNextTime = B_INFINITE_TIMEOUT;
+ }
+ 
+ 
+@@ -909,12 +937,9 @@ ThreadTimeUserTimer::Schedule(bigtime_t nextTime, bigtime_t interval,
+ 
+ 	bigtime_t now = fThread->CPUTime(false);
+ 
+-	// Cancel the old timer, if still scheduled, and get the previous values.
+-	if (fScheduled) {
+-		fScheduled = false;
+-		cancel_timer(&fTimer);
+-		fThread->UserTimerDeactivated(this);
+-
++	// Get the previous values. The timer is armed as long as fNextTime is set,
++	// even while its kernel timer is not scheduled (no thread is running).
++	if (fNextTime != B_INFINITE_TIMEOUT) {
+ 		_oldRemainingTime = fNextTime - now;
+ 		_oldInterval = fInterval;
+ 	} else {
+@@ -922,6 +947,13 @@ ThreadTimeUserTimer::Schedule(bigtime_t nextTime, bigtime_t interval,
+ 		_oldInterval = 0;
+ 	}
+ 
++	// Cancel the old timer, if still scheduled.
++	if (fScheduled) {
++		fScheduled = false;
++		cancel_timer(&fTimer);
++		fThread->UserTimerDeactivated(this);
++	}
++
+ 	// schedule the new timer
+ 	fNextTime = nextTime;
+ 	fInterval = interval;
+@@ -956,14 +988,18 @@ ThreadTimeUserTimer::GetInfo(bigtime_t& _remainingTime, bigtime_t& _interval,
+ {
+ 	if (fThread != NULL) {
+ 		InterruptsSpinLocker timeLocker(fThread->time_lock);
+-		_remainingTime = fNextTime - fThread->CPUTime(false);
+-		_interval = fInterval;
+-		_overrunCount = fOverrunCount;
+-	} else {
+-		_remainingTime = B_INFINITE_TIMEOUT;
+-		_interval = 0;
+-		_overrunCount = fOverrunCount;
++		if (fNextTime != B_INFINITE_TIMEOUT) {
++			_remainingTime = fNextTime - fThread->CPUTime(false);
++			_interval = fInterval;
++			_overrunCount = fOverrunCount;
++			return;
++		}
+ 	}
++
++	// not armed (or the team/thread is gone)
++	_remainingTime = B_INFINITE_TIMEOUT;
++	_interval = 0;
++	_overrunCount = fOverrunCount;
+ }
+ 
+ 
+@@ -1062,7 +1098,8 @@ ThreadTimeUserTimer::Stop()
+ void
+ ThreadTimeUserTimer::TimeWarped(bigtime_t changedBy)
+ {
+-	if (fThread == NULL || changedBy == 0)
++	if (fThread == NULL || changedBy == 0
++		|| fNextTime == B_INFINITE_TIMEOUT)
+ 		return;
+ 
+ 	// If this is a relative timer, adjust fNextTime by the value the clock has
+@@ -1096,7 +1133,8 @@ ThreadTimeUserTimer::HandleTimer()
+ 	if (fInterval > 0) {
+ 		UpdatePeriodicStartTime();
+ 		Start();
+-	}
++	} else
++		fNextTime = B_INFINITE_TIMEOUT;
+ }
+ 
+ 
+-- 
+2.56.1.windows.1
+
