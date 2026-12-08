@@ -15,3 +15,10 @@ review (2026-12-08, completeness):
   passes 10/10 + 10/10; 0 panics. Rolled back, snapshot deleted.
 
 2026-12-08: branch Coldfirex/stress-ng close-fds-heap pushed (on master a1730eb8b), trailers Assisted-by + Signed-off-by; PR not opened yet.
+
+2026-12-08: PR 701 closed without merging. The maintainer fixed the bug himself in stress-ng commit
+c069afde1e660d91cc26a18e11dfc7914e0ac079 ("stress-close: allocate fds from the heap and not on the stack"):
+the fds arrays are allocated in the main startup phase, so an allocation failure gets proper error exit
+handling. Bug fixed upstream; our patch is superseded. Recorded under merged/ (fixed upstream, not our commit).
+Follow-up: when stress-ng is updated on the test machines (stress-ng upgrade plan), drop our local patch
+and confirm --close 2 --verify passes with c069afde.
