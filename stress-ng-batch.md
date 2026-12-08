@@ -146,3 +146,8 @@ opened until the user approves the whole set.
 - 2026-12-08 VM 109 amended fifo fix (2027-14): pipe/fifo/sigpipe/pipeherd x3 all pass; splice/tee skipped; 0 panics.
 - 2026-12-08 VM 108 regression of haiku-all5 2027-16 (batch + reserve-pages + PR 966 + fifo 0d2aa2ce + dup fix), running:
   bigheap 10/10 rc=0; A 17/1 (pty tcflow, as before), B 21/2 (sigsegv, sigxfsz, as before), C 19/0.
+- 2026-12-07 21:03 laptop on haiku-all 2027-6 (old batch, before reserve-pages/fifo/dup fixes) hung hard in random-mix round 1
+  (crc fma vecwide session funccall madvise), within seconds; user power-cycled 04:20, no previous_syslog. Earlier lapwide steps:
+  netbench x3 ok, netsoak 29/194 jumbo UDP -P 2 timeouts (needs nvbase baseline), fs churn 5/5 same, selfbuild libiconv error.
+- 2026-12-08 VM 108 all5 2027-16 full regression A-G: no panics; same fails as the gate run except syscall now passes and
+  resources failed 2/2 (stock: failed 1/2 once, hung twice) -> res108.sh comparing stock vs all5. Laptop: lapwide2.sh on all5.
