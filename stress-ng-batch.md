@@ -135,3 +135,11 @@ opened until the user approves the whole set.
   pre-existing, timing under load. pipeherd verification failed once on stock too (with hdd/mmapcow/udp): pre-existing,
   open (feature-gaps/follow-up). udp sendto EDESTADDRREQ 5/5 on stock, not seen with the batch (fixed by batch udp patch).
 - 2026-12-07 23:27 batch + PR #966 (2027-10): D-vm-mem PASS 32, FAIL 0, SKIP 3; 0 panics. Rolled back, snapshot deleted.
+- 2026-12-08 01:xx kernel-fifo-serialize-readers: VM 109 (x86_gcc2) pipeherd 4 0/10 vfail (stock 6/10); VM 108 x86_64 does not
+  reproduce (stock 0/10). pipeherd 2 + hdd 2 on the fixed kernel: stress-ng did not exit (killed at 100 s), VM hung on both
+  VMs. KDL (VM 109): NOT fifo -- syslog floods "vnode 3:3193935 is busy!" (2 vnodes, hdd temp files); both page writers
+  running, vnode undertaker / stress-ng / mkdir waiting on one mutex 0x82960bd4 (VFS livelock). Stock comparison running;
+  whether the fifo fix makes it more likely is open. Evidence t15585/fifofix/vm109-fixed-2-prev.txt.
+- ipv4/ipv6 raw close panic: 3/10 on stock VM 108. Debug ipv4 module: raw not in list (list empty), no free-without-close,
+  no double open => two concurrent ipv4_close() of one socket from two close() syscalls. rawdbg2 (FD-DBG in close_fd)
+  running to tell one descriptor closed twice from two descriptors for one socket.
