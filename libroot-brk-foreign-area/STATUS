@@ -4,3 +4,8 @@ commit: f4f5c94a0
 test: stress-ng --brk (32-bit, VM 109); brkcheck.c: stock 1/3 runs MISMATCH (data lost when the break reaches _rld_debug_);
   patched brk.c compiled into the test: 0/3, sbrk fails with ENOMEM at the foreign area. Real stress-ng run with the
   gate libroot: pending (gate109build).
+
+review (2026-12-08, completeness):
+- brk and sbrk both walk areas through next_data_segment_area(); data_end = image data + data_size (includes bss), so
+  the runtime loader's second (bss) area, which starts below it, is still part of the segment; an area at or above it
+  is never resized or deleted. No findings.

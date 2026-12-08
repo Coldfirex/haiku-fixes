@@ -19,3 +19,11 @@ test: mlock108.sh (VM 108): prove repro on all5, then all7 2027-18: mlockrace x1
   (not a kernel panic; open issue below); 0 PANIC lines.
 2026-12-08 05:24-05:42 VM 109 all8 2027-19 (x86_gcc2: all6 + fix): brk x3 pass; D-vm-mem PASS 32 FAIL 0 SKIP 3 (madvise, mlock
   pass; same as the gate run), 0 panics; rolled back.
+
+review (2026-12-08, completeness):
+- Unwire(base,size,writable) is the only matching remover; TransferWiredRanges moves the range object, so the flag
+  follows an area split. User mlock/munlock (user_set_memory_swappable) always pair their own lock_memory_etc with
+  unlock_memory_etc in one call, so skipping an in-progress range cannot leave an unlock without its own range (no new
+  'no such range' panic). Change: field renamed wiring -> wiringInProgress (VMArea already has a 'wiring' member);
+  kernel build check on VM 108 running. Pre-existing, not ours: user_set_memory_swappable returns without
+  unlock_memory_etc if AddressSpaceReadLocker::SetTo fails (current team; practically unreachable) - upstream note.

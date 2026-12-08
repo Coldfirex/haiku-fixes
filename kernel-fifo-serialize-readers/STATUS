@@ -14,3 +14,8 @@ test: fifotest108.sh queued (stock rate x86_64, fixed: pipeherd 4 x10, pipeherd 
   60 s, 0 vfail; run 8 killed, run 9 VM hung = same point as stock (stock: runs 1-7 ok, 8 killed, 9 hung) -> the pre-existing
   busy-vnode livelock (upstream-notes/vfs-busy-vnode-page-writer-livelock.md), not the fix. VM 108 (all5 2027-16):
   pipeherd 4 x5 rc=0 in 60 s. TODO: pipe/fifo/sigpipe on VM 109 (not run: VM hung).
+
+review (2026-12-08, completeness):
+- RingBuffer::Read: head advanced by length instead of the clamped readable byte count - fix correct. RingBuffer::Write
+  checked: clamps length to writeAvailable under fWriteLock before advancing - no sibling bug. Wait loop: clears the
+  notification then re-checks first-in-queue, so a NotifyReadDone() wake-up cannot be lost. No findings.

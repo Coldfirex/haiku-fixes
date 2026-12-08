@@ -6,3 +6,8 @@ test: stress-ng --syscall 2 (instance killed by SIGPROF on stock, every VM and t
 2026-12-07 laptop (real hardware), haiku-all 2027-6 (all batch fixes + NVMe, built on VM 108): itimer.c PROF/VIRTUAL value 0
   when disarmed, 3,000,000 get/set rounds, no stray signal; stress-ng syscall x3 (2 instances) 3/3 pass (stock 0/3, SIGPROF);
   itimer/sigq/alarm pass, timer/timerfd/clock skipped by stress-ng as on stock; 0 panics.
+
+review (2026-12-08, completeness):
+- All three CPU-time timer classes (team, team user, thread) changed alike: ctor, Schedule, GetInfo, one-shot expiry
+  (HandleTimer / Check), TimeWarped. Deactivate() has no callers. Wall-clock SystemTimeUserTimer keeps fScheduled: it is
+  always scheduled while armed, so it does not have the bug. No findings.

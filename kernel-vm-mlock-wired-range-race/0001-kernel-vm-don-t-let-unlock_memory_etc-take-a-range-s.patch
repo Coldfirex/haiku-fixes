@@ -1,4 +1,4 @@
-From cb36fdc142ba4cd31b76fac5c39dea12282cdb7a Mon Sep 17 00:00:00 2001
+From c547dda100f1f01d789a08f6854825ccc52b20c7 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Tue, 8 Dec 2026 04:41:29 -0600
 Subject: [PATCH] kernel/vm: don't let unlock_memory_etc() take a range still
@@ -48,14 +48,14 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  3 files changed, 17 insertions(+), 4 deletions(-)
 
 diff --git a/headers/private/kernel/vm/VMArea.h b/headers/private/kernel/vm/VMArea.h
-index e280976f..7fbc30c7 100644
+index e280976f..d654e764 100644
 --- a/headers/private/kernel/vm/VMArea.h
 +++ b/headers/private/kernel/vm/VMArea.h
 @@ -43,6 +43,8 @@ struct VMAreaWiredRange : SinglyLinkedListLinkImpl<VMAreaWiredRange> {
  	size_t					size;
  	bool					writable;
  	bool					implicit;	// range created automatically
-+	bool					wiring;
++	bool					wiringInProgress;
 +		// lock_memory_etc() is still wiring the range's pages
  	VMAreaUnwiredWaiterList	waiters;
  
@@ -66,7 +66,7 @@ index e280976f..7fbc30c7 100644
  		writable(writable),
 -		implicit(implicit)
 +		implicit(implicit),
-+		wiring(false)
++		wiringInProgress(false)
  	{
  	}
  
@@ -74,12 +74,12 @@ index e280976f..7fbc30c7 100644
  		this->size = size;
  		this->writable = writable;
  		this->implicit = implicit;
-+		this->wiring = false;
++		this->wiringInProgress = false;
  	}
  
  	bool IntersectsWith(addr_t base, size_t size) const
 diff --git a/src/system/kernel/vm/VMArea.cpp b/src/system/kernel/vm/VMArea.cpp
-index 79ca5f5d..3cf8cff8 100644
+index 79ca5f5d..ced58676 100644
 --- a/src/system/kernel/vm/VMArea.cpp
 +++ b/src/system/kernel/vm/VMArea.cpp
 @@ -140,7 +140,9 @@ VMArea::Unwire(VMAreaWiredRange* range)
@@ -99,13 +99,13 @@ index 79ca5f5d..3cf8cff8 100644
  			VMAreaWiredRange* range = it.Next();) {
 -		if (range->implicit && range->base == base && range->size == size
 -				&& range->writable == writable) {
-+		if (range->implicit && !range->wiring && range->base == base
++		if (range->implicit && !range->wiringInProgress && range->base == base
 +				&& range->size == size && range->writable == writable) {
  			Unwire(range);
  			return range;
  		}
 diff --git a/src/system/kernel/vm/vm.cpp b/src/system/kernel/vm/vm.cpp
-index a8a93510..f79b3e0c 100644
+index a8a93510..1b9a6f5a 100644
 --- a/src/system/kernel/vm/vm.cpp
 +++ b/src/system/kernel/vm/vm.cpp
 @@ -5188,6 +5188,11 @@ lock_memory_etc(team_id team, void* address, size_t numBytes, uint32 flags)
@@ -115,7 +115,7 @@ index a8a93510..f79b3e0c 100644
 +		// We may unlock everything below to fault pages in. Until all pages
 +		// are wired, an unlock_memory_etc() of the same range from another
 +		// thread must not take this range for its own and free it.
-+		range->wiring = true;
++		range->wiringInProgress = true;
 +
  		// Lock the area's cache chain and the translation map. Needed to look
  		// up pages and play with their wired count.
@@ -124,7 +124,7 @@ index a8a93510..f79b3e0c 100644
  		map->Unlock();
  
  		if (error == B_OK) {
-+			range->wiring = false;
++			range->wiringInProgress = false;
  			cacheChainLocker.Unlock();
  		} else {
  			// An error occurred, so abort right here. If the current address
@@ -132,7 +132,7 @@ index a8a93510..f79b3e0c 100644
  			} else {
  				// remove the part we couldn't wire before bailing out with unlock_memory_etc()
  				range->size -= areaEnd - nextAddress;
-+				range->wiring = false;
++				range->wiringInProgress = false;
  				cacheChainLocker.Unlock();
  			}
  
