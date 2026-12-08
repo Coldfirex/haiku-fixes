@@ -156,3 +156,6 @@ opened until the user approves the whole set.
 - 2026-12-08 stock resources panic on VM 108 = enter_userspace fork TLS fault, already fixed by kernel-fork-tls-user-memcpy.
 - Open (low): stress-ng resources instance killed by SIGSEGV under memory exhaustion (all7 1/5, all5 gate 2/2): a page fault
   that cannot get memory gives SIGSEGV; Linux OOM-kills (SIGKILL) or SIGBUS. Not a panic; look at later with RLIMIT/OOM gaps.
+- 2026-12-08 laptop nvbase 2027-5 (stock + NVMe) 30 min loopback netsoak: 194 runs, 29 timeouts = identical to the batch
+  kernel 2027-6 (15x UDP -l 8972 -P 2, 14x UDP -b 2G -l 60000 --bidir) -> pre-existing UDP loopback stalls, not the batch.
+  checkfs -c /boot: 0 errors, 2049 blocks could be freed (leaked by the hard resets).
