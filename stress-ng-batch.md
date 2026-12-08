@@ -88,3 +88,12 @@ opened until the user approves the whole set.
   1 unreadable inode (evidence t15585/laphang). Building on VM 108: all fixes + NVMe commits (haiku-all 2027-6) and
   stock + NVMe (haiku-nvbase 2027-5) for the laptop.
 - close: still present in stress-ng 0.22.02 and master (2026-12-03): int fds[65536] on a default-attribute pthread stack.
+- 2026-12-07 20:33 VM 108, all fixes (2027-6 kernel), bigheap run 7: PANIC "ASSERT FAILED vm_page.cpp:2422: waiter.requested ==
+  waiter.reserved" in reserve_pages() <- vm_soft_fault <- user page fault (stress-ng). = the open reserve_pages race, now
+  reproducible with bigheap. A reservation waiter returned from thread_block() unsatisfied (still on the waiter list, on
+  its stack). Every thread_unblock() of a waiter in vm_page.cpp happens only when it is satisfied and the wait is not
+  interruptible, so something else wakes it. Debug kernel (RESV-DBG: wake status + counters; SEGV-DBG: silent SIGSEGV
+  kills) running in a snapshot (bhdbg2.sh). Backtrace: upstream-notes/reserve-pages-assert-bigheap-panic.txt.
+- bigheap SIGSEGV: stress-ng's own SIGSEGV handler never runs and the kernel logs nothing (user faults are not logged,
+  logFaults = !isUser). Side finding: handle_signals() ignores setup_signal_frame()'s result; on failure the signal is
+  dropped with its mask applied (Linux: force_sigsegv). Waiting for the debug kernel.

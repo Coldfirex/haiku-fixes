@@ -1,0 +1,37 @@
+low resource pages: critical -> warning
+Last message repeated 2 times.
+low resource pages: critical -> normal
+Last message repeated 4 times.
+PANIC: ASSERT FAILED (../src/system/kernel/vm/vm_page.cpp:2422): waiter.requested == waiter.reserved
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 574 "stress-ng" running on CPU 1
+stack trace for thread 574 "stress-ng"
+    kernel stack: 0xffffffff81bc8000 to 0xffffffff81bcd000
+      user stack: 0x00007fb67d4d7000 to 0x00007fb6814d7000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81bcc9f0 (+  32) ffffffff8016bdfb   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff81bcca40 (+  80) ffffffff800be350   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff81bccaa0 (+  96) ffffffff800bfb24   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x114
+ 3 ffffffff81bccb00 (+  96) ffffffff800bff36   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff81bccc00 (+ 256) ffffffff800c031c   <kernel_x86_64> panic + 0xac
+ 5 ffffffff81bccc80 (+ 128) ffffffff80154f21   <kernel_x86_64> reserve_pages(unsigned int, int, bool) + 0x2d1
+ 6 ffffffff81bccde0 (+ 352) ffffffff8014451e   <kernel_x86_64> vm_soft_fault(VMAddressSpace*, unsigned long, bool, bool, bool, vm_page**) + 0xce
+ 7 ffffffff81bcced0 (+ 240) ffffffff8014f4e5   <kernel_x86_64> vm_page_fault(unsigned long, unsigned long, bool, bool, bool, unsigned long*) + 0x275
+ 8 ffffffff81bccf20 (+  80) ffffffff8017b2ce   <kernel_x86_64> x86_page_fault_exception + 0x13e
+ 9 ffffffff81bccf38 (+  24) ffffffff8016da8c   <kernel_x86_64> intr_bottom_user + 0xd7
+user iframe at 0xffffffff81bccf38 (end = 0xffffffff81bcd000)
+ rax 0xa1c8237000          rbx 0xa1c8239000          rcx 0x1000
+ rdx 0xffffffffffffffff    rsi 0xa14de39000          rdi 0xa14de39000
+ rbp 0x7fb6814d6270         r8 0xa14dd83a60           r9 0xa14dda45b0
+ r10 0x1                   r11 0xce14038740          r12 0x0
+ r13 0x20                  r14 0xa1c8229000          r15 0xa14de39000
+ rip 0x13d5e2b9788         rsp 0x7fb6814d61d0     rflags 0x10203
+ vector: 0xe, error code: 0x6
+10 00007fb6814d6270 (+   0) 0000013d5e2b9788   40606:stress-ng_seg0rx@0x0000013d5e221000 + 0x98788
+11 00007fb6814d6310 (+ 160) 0000013d5e2a3b5d   40606:stress-ng_seg0rx@0x0000013d5e221000 + 0x82b5d
+12 00007fb6814d6400 (+ 240) 0000013d5e401116   40606:stress-ng_seg0rx@0x0000013d5e221000 + 0x1e0116
+13 00007fb6814d6960 (+1376) 0000013d5e295653   40606:stress-ng_seg0rx@0x0000013d5e221000 + 0x74653
+14 00007fb6814d6990 (+  48) 0000013d5e29718e   40606:stress-ng_seg0rx@0x0000013d5e221000 + 0x7618e
+15 00007fb6814d69c0 (+  48) 000000de1f0d9975   40602:runtime_loader_seg0rx@0x000000de1f0c9000 + 0x10975
+16 0000000000000000 (+   0) 00007fff65b8e258   <commpage> commpage_thread_exit + 0x00
