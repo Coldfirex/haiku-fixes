@@ -48,3 +48,5 @@ the same idea as here.
 stress-ng `madvise` panic (vm_area_get_locked_cache on a freed range). New mlockrace reproducer (4 threads mlock/munlock, 1 thread madvise MADV_FREE): stock panics in run 1; patched mlockrace x10, madvise 10/10, mlock 3/3 clean on VM 108; D (VM/memory) category clean on VM 109.
 
 Whole batch (this and the other stress-ng fixes): full stress-ng regression (all categories) on x86_64 and x86_gcc2 VMs, no panics, only known failures; laptop (x86_64, real hardware): every stressor alone, 111 random mix rounds, 10 reboots. Built on main 398eb8004 for x86_64 and x86_gcc2.
+
+Assisted-by: Claude Opus 5.5

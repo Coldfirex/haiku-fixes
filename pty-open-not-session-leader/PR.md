@@ -47,3 +47,5 @@ Whole batch (this and the other stress-ng fixes): full stress-ng regression (all
 ## Known limits
 
 Pre-existing, not changed: opening a tty (or TIOCSCTTY) can give a session that already has a controlling tty a second one; that needs the team's controlling-tty pointer reference-counted first.
+
+Assisted-by: Claude Opus 5.5

@@ -25,3 +25,5 @@ address required)"; it passes with this change.
 stress-ng `udp`: sendto() to INADDR_ANY failed with EDESTADDRREQ 5/5 on stock, passes with this change.
 
 Whole batch (this and the other stress-ng fixes): full stress-ng regression (all categories) on x86_64 and x86_gcc2 VMs, no panics, only known failures; laptop (x86_64, real hardware): every stressor alone, 111 random mix rounds, 10 reboots. Built on main 398eb8004 for x86_64 and x86_gcc2.
+
+Assisted-by: Claude Opus 5.5

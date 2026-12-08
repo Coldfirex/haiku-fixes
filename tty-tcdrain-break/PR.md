@@ -64,3 +64,5 @@ Whole batch (this and the other stress-ng fixes): full stress-ng regression (all
 ## Known limits
 
 tcdrain() on a serial port still does not wait for queued output or the transmitter (TODO in the code; TTYOSYNC's result cannot tell "not empty" from "not supported"). No regression: it did not wait before either. tcsendbreak() on a pty still fails (pre-existing).
+
+Assisted-by: Claude Opus 5.5

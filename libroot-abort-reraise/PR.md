@@ -31,3 +31,5 @@ terminated by SIGABRT now.
 New `abort_signal_test` (handler that returns, handler that restores SIG_DFL, SIGABRT blocked, SIGABRT ignored): all four terminate with SIGABRT. stress-ng `sigabrt` passes.
 
 Whole batch (this and the other stress-ng fixes): full stress-ng regression (all categories) on x86_64 and x86_gcc2 VMs, no panics, only known failures; laptop (x86_64, real hardware): every stressor alone, 111 random mix rounds, 10 reboots. Built on main 398eb8004 for x86_64 and x86_gcc2.
+
+Assisted-by: Claude Opus 5.5
