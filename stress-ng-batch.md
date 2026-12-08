@@ -40,7 +40,7 @@ opened until the user approves the whole set.
 - sigfpe (32-bit): = x86 fenv.h feclearexcept() stores 32-bit MXCSR into a short, fixed (headers-x86-fenv-mxcsr)
 - bigheap SIGSEGV (VM 108); brk = fixed (libroot-brk-foreign-area)
 - category F (VM 109, stock 2027): close = stress-ng bug, NOT RenkuOS: stress_close_func() has int fds[MAX_CLOSE_FDS=65536] (256 KiB) on a pthread stack; RenkuOS default USER_STACK_SIZE is 256 KiB (Linux 8 MiB, FreeBSD 2 MiB) -> stack overflow, SEGV_MAPERR in the stack area (strace -t -T on laptop). Fix belongs in stress-ng (heap array or pthread_attr_setstacksize); propose upstream with the stress-ng upgrade. rlimit (setrlimit RLIMIT_AS EINVAL: limit not supported); syscall. chroot: fixed (vfs-chroot-not-directory)
-- transient ld ENOSPC on VM 108 /boot with 62 GB free (3 sightings; BFS?)
+- transient ld ENOSPC on VM 108 /boot with 62 GB free (4 sightings; BFS?). 4th: 2026-12-07 20:4x, "ld: final link failed: No space left on device" merging kernel_core.o (ld -r), 61.4 GiB free; the retry succeeded.
 - lockbus once on VM 109 (3/3 reruns pass; watch)
 
 ## Not RenkuOS bugs / feature gaps (for the record, no PR in this batch)
