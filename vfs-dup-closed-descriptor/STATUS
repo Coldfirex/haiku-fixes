@@ -8,3 +8,7 @@ cause: dup_fd()/F_DUPFD/dup_foreign_fd(): get_fd() then new_fd() without the loc
 fix: dup_fd_etc() increments open_count only while != 0 (B_FILE_ERROR otherwise). POSIX dup() EBADF; Linux fget/fd_install,
   FreeBSD fhold.
 test: dupfix108.sh running (debug build: expect no FD-DBG; clean all5 2027-16: close x20, dup, fcntl, pipeherd).
+2026-12-08 01:55-02:20 VM 108 (dupfix108.sh), all rolled back:
+  debug build (fix + FD-DBG/RAW-DBG checks, 2027-15): stress-ng --close 2 x10: all pass, 0 panics (before: FD-DBG 3/3 runs).
+  clean haiku-all5 2027-16 (batch + reserve-pages + PR 966 + fifo 0d2aa2ce + this fix): close x20 all pass, 0 panics
+  (stock: 3/10 panics); dup x3, fcntl x3 pass; pipeherd 4 x5 rc=0 in 60 s; 0 PANIC lines.
