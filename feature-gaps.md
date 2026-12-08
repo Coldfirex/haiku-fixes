@@ -1,0 +1,14 @@
+# RenkuOS feature gaps found by stress-ng (to come back to after the stress-ng batch)
+
+Recorded 2026-12-07 at the user's request. Not bugs: missing POSIX features. Details and evidence: stress-ng-batch.md,
+section "Not RenkuOS bugs / feature gaps".
+
+| Gap | stress-ng test | Standard | Other OSes | Where it would go |
+|---|---|---|---|---|
+| RLIMIT_FSIZE: no file-size limit, so no SIGXFSZ / EFBIG | sigxfsz | POSIX.1-2017 setrlimit(), write() | Linux, FreeBSD, macOS | common_setrlimit() (thread.cpp); per-team limit inherited by fork/exec; checked in write/pwrite/writev and extending ftruncate |
+| RLIMIT_AS: no address-space limit (setrlimit EINVAL) | rlimit | POSIX.1-2017 setrlimit() | Linux, FreeBSD (RLIMIT_VMEM) | VMAddressSpace reservations |
+| tcflow() / TCXONC and IXON output flow control on ttys | pty | POSIX.1-2017 tcflow(), termios IXON | Linux n_tty_ioctl, FreeBSD tty | tty.cpp: output-stop state, START/STOP chars |
+| Optional: SIGSEGV instead of SIGILL for a #GP from a memory access (non-canonical address) | sigsegv (x86_64) | either is POSIX-consistent | Linux sends SIGSEGV SI_KERNEL | arch_int.cpp x86_unexpected_exception |
+
+Also to revisit (see the stress-ng upgrade plan): stressors stress-ng itself skips on RenkuOS (timer, timerfd, clock) and
+the upstream __HAIKU__ exclusions, once stress-ng is updated to the latest release.
