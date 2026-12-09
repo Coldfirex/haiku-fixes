@@ -21,3 +21,15 @@ threads over 30 s with the touchpad untouched:
 _CRS of TPD0 (xps9560-tpd0-crs.dsl): I2cSerialBusV2 0x20 on I2C0 plus
 GpioInt if SDM0 == 0, else a plain Interrupt (Level, ActiveLow,
 ExclusiveAndWake); this machine takes the Interrupt branch.
+
+2026-12-09 v3 (review by 12akakor): x86 part of _InitInterrupt() in #if ... #else ... #endif (arm64 must not reference
+arch_int_configure_io_interrupt()); an edge-triggered line starts out asserted (one read at start; edge before the
+handler was installed is lost). Commit cad288ead on branch i2c-hid-extended-irq-v3 (worktree wt1010), on 47ac8a0f0.
+Not pushed. Completeness: level path unchanged; on non-x86 _InitInterrupt() returns B_NOT_SUPPORTED after the
+resource checks, nothing else references the x86 function (_Interrupt/EndRead use arch_int_enable/disable_io_interrupt,
+which all architectures have). Empty first read gives a zero-length report, handled in _FetchInput().
+Build: x86_64 jam (VM 108), no new warnings; nm: arch_int_configure_io_interrupt referenced on x86_64 as before.
+arm64 not built here (arm64 CI fails on every open PR on 2026-12-09, unrelated).
+Laptop (XPS 15 9560, all7 kernel 2027-18 whose system i2c_hid lacks this PR): v3 non-packaged, reboot:
+"input ready: using level-triggered IRQ 51", loaded from ~/config/non-packaged (listimage), idle 30 s: 34 ms CPU.
+Pointer/tap/scroll check by the user: pending. Remove the non-packaged driver after.
