@@ -1,0 +1,44 @@
+mediaplayer-audit: code audit of src/apps/mediaplayer (RenkuOS main c15bc09d6), 2026-12-09
+No patches yet. Open RenkuOS PR touching MediaPlayer: #1128 (media keys; MainWin/MainApp) - avoid overlapping it.
+Read: playlist file readers, FileReadWrite, Playlist import, SubTitlesSRT, MediaTrackAudioSupplier (incl. the
+read-ahead from 9423bf0f5), Proxy suppliers, Controller (SetTo, track selection), audio adapter chain
+(AudioAdapter, AudioChannelConverter, AudioResampler), ImageTrackVideoSupplier, MainWin message handling.
+Not read in depth: PlaybackManager, VideoConsumer/Producer timing, InfoWin, PlaylistListView/ListViews UI.
+
+TESTED on VM 108 (stock MediaPlayer, mptest.sh: 3-entry playlists, count via hey "count PlaylistTrack"):
+ lf.m3u 3/3 | nonl.m3u (no newline after last line) 2/3 | crlf.m3u 0 (entries with "\r", open fails, "error"
+ alert) | sub/rel.m3u (relative paths) 0 (resolved against MediaPlayer's cwd, "error" alert) | Müsik/lf.m3u 0
+ ("Nothing to Play": not recognised as a playlist) | lf.pls 3/3 | crlf.pls 0 ("Nothing to Play": header check fails)
+
+Findings, most important first:
+1. CRLF playlists (m3u, pls) do not load. FileReadWrite::Next() keeps the "\r"; PlsReader compares the first
+   line with "[playlist]". Tested.
+2. Relative entries in m3u/pls are resolved against MediaPlayer's working directory, not the playlist's folder
+   (PlaylistFileReader::_AppendItemToPlaylist: BPath(entry)). Tested.
+3. A playlist whose path contains non-ASCII characters is not recognised: _IdentifyType compares FindLast()
+   (byte offset) with CountChars() (UTF-8 characters). ".M3U"/".PLS" in upper case are not recognised either. Tested
+   (non-ASCII).
+4. The last entry is dropped when the file does not end with a newline: Next() returns false for the final
+   partial line, the readers stop. Tested.
+5. Audio track switch to a track with a different channel count: Controller::SelectAudioTrack() keeps the node's
+   format, so AudioAdapter converts. AudioChannelConverter's convert(): 3+ channels -> 2 advances the input by
+   outChannels instead of inChannels (garbled, plays a third of each buffer); 2 -> 6 and other pairs have no
+   case at all, the output buffer is never written. E.g. a film with 5.1 and a 2.0 commentary track. Code only.
+6. SRT: the last subtitle is dropped when the file does not end with a newline (state EXPECT_TEXT at the end is
+   never flushed). ReadLines: LockBuffer() result not checked, Decode() result not checked. Code only.
+7. ImageTrackVideoSupplier::ReadFrame copies bytes_per_row * line_count of the node's format from the bitmap:
+   switching the video track to a cover image of another size (or a non-32-bit bitmap) reads past the bitmap.
+   Rare. Code only.
+8. PlsReader: line[equalIndex - 1] and the digit scan read line[-1] for lines starting with "=" or digits. Minor.
+9. AudioResampler::Read: inBuffer leaked when the source read fails; sampleSize is B_AUDIO_SIZE_MASK (15)
+   instead of the sample size (4x over-allocation); allocates in the real-time thread. AudioChannelConverter
+   allocates per Read, unchecked. Minor.
+10. MediaTrackAudioSupplier: _ReadCachedFrames backward loop uses i++ (only checks one buffer);
+    _GetBuffersFor truncates frame positions to int32. Pre-existing, minor; read-ahead itself looks correct.
+11. MSG_PLAYLIST_ITEM_ADDED carries a raw PlaylistItem pointer without a reference (MSG_CONTROLLER_FILE_CHANGED
+    passes one). Minor.
+Dead code: Playlist::AppendItems "add" path (callers always replace), FileReadWrite encoding conversion
+(no caller sets an encoding; would not NUL-terminate).
+
+Suggested PRs: (a) playlist readers 1-4 + 8 (PlaylistFileReader.cpp, FileReadWrite.cpp); (b) channel
+converter 5; (c) SRT 6. 7, 9-11 optional.
