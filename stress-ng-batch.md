@@ -155,12 +155,12 @@ opened until the user approves the whole set.
   (pty, sigfpe, sigxfsz, close, rlimit; lockbus 1/2 as on VM 108; syscall now passes). D rerun with the fix: gate109c.sh.
 - 2026-12-08 stock resources panic on VM 108 = enter_userspace fork TLS fault, already fixed by kernel-fork-tls-user-memcpy.
 - Open (2026-12-09, laptop on all7 2027-18): app_server thread of a killed ShowImage (25-Res.jpeg, 1.7 GB reduced
-  bitmap) spun in the kernel for > 10 min: system profiler 100% in delete_area -> vm_delete_area -> VMCache::Delete(),
-  1 sample in vm_page_free_etc (so not freeing; page tree loop?). New GUI apps hung (app_server lock), listarea on
+  bitmap) spun in the kernel for ~25 min (~1300 s kernel time), then finished on its own (no reboot): system profiler 100% in delete_area -> vm_delete_area -> VMCache::Delete(),
+  1 sample in vm_page_free_etc (time goes elsewhere in the page loop; why ~1000x slow is unknown). New GUI apps hung (app_server lock), listarea on
   app_server hung. Before: 24 runs of touching 30 GB anonymous memory (swap in use), a 1.7 GB clipboard copy attempt
   and kill -9 of ShowImage instances. Not reproduced on VM 108 stock (1-2 GB BBitmap + 3 GB pressure + kill -9).
   Stock or batch patch: unknown (none of the batch patches touches VMCache::Delete; unmap-writeback only changes
-  non-temporary caches in delete_area). Needs a KDL bt of the thread or a repro on all7 vs stock.
+  non-temporary caches in delete_area). Needs a repro (all7 vs stock) with a profile of the slow delete.
 - Open (low): stress-ng resources instance killed by SIGSEGV under memory exhaustion (all7 1/5, all5 gate 2/2): a page fault
   that cannot get memory gives SIGSEGV; Linux OOM-kills (SIGKILL) or SIGBUS. Not a panic; look at later with RLIMIT/OOM gaps.
 - 2026-12-08 laptop nvbase 2027-5 (stock + NVMe) 30 min loopback netsoak: 194 runs, 29 timeouts = identical to the batch
