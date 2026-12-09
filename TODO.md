@@ -215,3 +215,15 @@ inode ahead of its index entry; the next update after replay looks for a
 value that is not in the index. Harmless message, but the index is stale
 for that file (queries by size/last_modified can miss it) until it is
 updated. Evidence: hf/submitted/bfs-index-enospc/evidence-vm108-resetctl-stock.txt.
+
+## IPv6 multicast (found 2026-12-08 during PR 802 v2 review)
+- ipv6_protocol never calls multicast_filter.ClearStates(): groups of a closed IPv6 socket stay in
+  sMulticastState, so later IPv6 multicast to that group walks a freed socket (use-after-free).
+- ipv6_delta_membership(index) leaks the get_interface() reference on every join/leave (IPv4 fixed by #971).
+- IPV6_MULTICAST_IF releases under no lock but stores without sMulticastGroupsLock; setsockopt joins take no lock.
+- Same deliver_multicast first_protocol walk as IPv4 (close-while-joined crash) once states are cleared.
+- Plan: one IPv6 PR mirroring #971 + PR 802 + udp-free-multicast, after those merge.
+## Interface not freed under a multicast flood (no multicast sockets)
+- 1 of 4 flood-only runs on main (VM 108, 2026-12-08): removed virtio interface never torn down, re-add fails
+  "General system error", network lost. Not group references. Investigate later (buffers holding
+  interface_address refs?).
