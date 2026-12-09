@@ -19,6 +19,10 @@ Write the pages collected so far before unlocking, as is already done when a cac
 Found with stress-ng 0.21.04 mmaptorture (1 of 12 crashes on a kernel with the other fixes). Reproducer: shrink and grow a 64 MiB file with write() while 2 threads fault in a shared mapping of it: the stock kernel panicked 3 of 3 times (2 VMs) within 200 s; with this change 4 of 4 runs of 110 s (about 3600 rounds each) passed. The quota wait came with de0a0420a.
 
 
+## Revert plan
+
+Revert 4c75ae0. Nothing else depends on it.
+
 ## How this was tested
 
 stress-ng `mmaptorture` InsertPage panic. Targeted reproducer: stock panics 3/3, patched 0/4; mmaptorture 12/12 clean.
