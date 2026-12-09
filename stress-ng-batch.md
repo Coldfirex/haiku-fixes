@@ -157,7 +157,7 @@ opened until the user approves the whole set.
 - Open (2026-12-09, laptop on all7 2027-18): app_server thread of a killed ShowImage (25-Res.jpeg, 1.7 GB reduced
   bitmap) spun in the kernel for ~25 min (~1300 s kernel time), then finished on its own (no reboot): system profiler 100% in delete_area -> vm_delete_area -> VMCache::Delete(),
   1 sample in vm_page_free_etc (time goes elsewhere in the page loop; why ~1000x slow is unknown). New GUI apps hung (app_server lock), listarea on
-  app_server hung. Before: 24 runs of touching 30 GB anonymous memory (swap in use), a 1.7 GB clipboard copy attempt
+  app_server hung. Before: 24 runs of touching 30 GB anonymous memory (swap in use), ShowImage with the 1.7 GB bitmap quit via scripting
   and kill -9 of ShowImage instances. Not reproduced on VM 108 stock (1-2 GB BBitmap + 3 GB pressure + kill -9).
   Stock or batch patch: unknown (none of the batch patches touches VMCache::Delete; unmap-writeback only changes
   non-temporary caches in delete_area). Needs a repro (all7 vs stock) with a profile of the slow delete.
