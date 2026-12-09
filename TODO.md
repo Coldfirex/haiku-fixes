@@ -227,3 +227,6 @@ updated. Evidence: hf/submitted/bfs-index-enospc/evidence-vm108-resetctl-stock.t
 - 1 of 4 flood-only runs on main (VM 108, 2026-12-08): removed virtio interface never torn down, re-add fails
   "General system error", network lost. Not group references. Investigate later (buffers holding
   interface_address refs?).
+- Clue (C5/F2/B6 syslogs): failing runs log exactly one 'virtio_net: acquire_sem(rxDone) failed (Bad semaphore ID)'
+  (device closed) and then no teardown; later deletes have no effect, joins keep working. Removal gets stuck after
+  the device close. Next: Alt+SysRq+D via Proxmox sendkey + vga=std screenshot (snap108.sh) for thread backtraces.

@@ -1,0 +1,18 @@
+Close-while-joined test, VM 108 x86_64, 2026-12-08. ipv4.main fd04b7a35f8d, ipv4.v2 (PR 802) e12da5401560, ipv4.cj e2f49edea74e + udp.cj 30d82409a9e3 (this patch).
+Flood 2000 pps to 239.1.2.3; mcloop 8 threads, default mode (half the sockets closed while joined); 3 x ifconfig --delete/re-add.
+
+C1-main [pkg:udp np:ipv4 ]: NO RESULT (hung/KDL); last step: ?; resetting
+   after reset, step log: === step run C1-main loop=1 deletes=3 ipv4 fd04b7a35f8d mcloop started 
+C2-cj [np:udp np:ipv4 ]: mcloop: 8 threads, 36650 rounds: 10655 joined both, 25995 join failed, 17924 left then closed, 17937 closed while joined, 89522 datagrams received network: up; ping: 2 packets received arp teardowns: 3; KDL/PANIC/ASSERT: 0 
+C3-v2 [pkg:udp np:ipv4 ]: NO RESULT (hung/KDL); last step: ?; resetting
+   after reset, step log: === step run C3-v2 loop=1 deletes=3 ipv4 e12da5401560 
+C4-cj [np:udp np:ipv4 ]: mcloop: 8 threads, 38302 rounds: 11558 joined both, 26744 join failed, 18762 left then closed, 18773 closed while joined, 93776 datagrams received network: up; ping: 2 packets received arp teardowns: 3; KDL/PANIC/ASSERT: 0 
+C5-cj [np:udp np:ipv4 ]: re-add 1: FAILED re-add 2: FAILED re-add 3: FAILED mcloop: 8 threads, 12991 rounds: 11144 joined both, 1847 join failed, 5570 left then closed, 5574 closed while joined, 27884 datagrams received network: LOST; ping:  arp teardowns: 0; KDL/PANIC/ASSERT: 0 
+C6-cj [np:udp np:ipv4 ]: mcloop: 8 threads, 38022 rounds: 11357 joined both, 26665 join failed, 18615 left then closed, 18617 closed while joined, 92667 datagrams received network: up; ping: 2 packets received arp teardowns: 3; KDL/PANIC/ASSERT: 0 
+19:59:59 done
+
+KDL on main (kdl-main.jpg): PANIC General Protection Exception in thread /dev/net/virtio/0 consumer
+  deliver_multicast+0x23c: cmp 0x8(%r10),%rbx  (protocol->module, r10 = 0xdeadbeefdeadbeef: next of the freed UDP endpoint)
+  <- ipv4_receive_data+0xb35 <- device_consumer_thread
+
+C5-cj: no KDL; interface removal stuck after the first delete (1 rxDone, 0 teardowns), same as F2-main / B6-main: pre-existing, see hf TODO.
