@@ -68,6 +68,9 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | pch-i2c-bus-recovery | [779](https://github.com/RenkuOS/Source/pull/779) | `fc649f06` | pch_i2c: recover the bus after a timed-out transfer |
 | arp-protocol-teardown | [793](https://github.com/RenkuOS/Source/pull/793) | `49198d35` | arp: unregister handlers if init fails; drop entries on uninit |
 | import-haiku-ipv4-multicast | [801](https://github.com/RenkuOS/Source/pull/801) | `361919cc` | Upstream Haiku imports: ipv4 multicast (seven commits) |
+| headers-x86-fenv-mxcsr | [1091](https://github.com/RenkuOS/Source/pull/1091) | `3ddefe40` | headers: store MXCSR into a 32-bit variable in x86 feclearexcept() |
+| jpeg-translator-read-buffer | [1122](https://github.com/RenkuOS/Source/pull/1122) | `13a9e976` | JPEGTranslator: read the input in 64 KB pieces |
+| showimage-preload-after-show | [1123](https://github.com/RenkuOS/Source/pull/1123) | `83e8cc7b` | ShowImage: preload the neighbours after the image is shown |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 
