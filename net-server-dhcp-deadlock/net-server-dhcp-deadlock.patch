@@ -1,0 +1,117 @@
+From 31310f915871d68855fb15e18f44a047510cabea Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 9 Dec 2026 15:10:58 -0600
+Subject: [PATCH] net_server: do not wait for replies in the DHCP negotiator
+
+A change of the interface settings while DHCP was still negotiating
+could hang net_server. NetServer quit the device's AutoconfigLooper
+from its own looper thread and waited. The AutoconfigLooper waited
+in ~DHCPClient for the negotiator thread. The negotiator had got its
+lease and sent the interface configuration to NetServer with
+SendMessage() and waited for a reply that never came. When the
+negotiator was already in SendMessage(), NetServer blocked in Lock()
+on the AutoconfigLooper instead, which the negotiator held. After
+that, net_server ignored all settings changes, and anything that sent
+it a message and waited for a reply hung too (Network preferences,
+hey).
+
+Send the interface and resolver configuration without waiting for
+the reply, and not at all once the client has been asked to quit.
+The replies were not used: fStatus was overwritten with the result of
+the send.
+
+The message can now reach NetServer after the device has been
+configured anew, for example with a static address. Drop an
+auto-configuration message whose sender is no longer the device's
+AutoconfigLooper, so that an old lease cannot replace the new
+settings. The link-local fallback in AutoconfigLooper gives itself as
+the reply target, so that the check also works for it.
+
+The negotiator thread came with Haiku 39c7c29e69. Haiku ticket #11396
+describes the older form of this hang.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/servers/net/AutoconfigLooper.cpp |  2 +-
+ src/servers/net/DHCPClient.cpp       | 20 +++++++++++++-------
+ src/servers/net/NetServer.cpp        |  7 +++++++
+ 3 files changed, 21 insertions(+), 8 deletions(-)
+
+diff --git a/src/servers/net/AutoconfigLooper.cpp b/src/servers/net/AutoconfigLooper.cpp
+index 4bfd07321f..1ce94a429f 100644
+--- a/src/servers/net/AutoconfigLooper.cpp
++++ b/src/servers/net/AutoconfigLooper.cpp
+@@ -138,7 +138,7 @@ AutoconfigLooper::_ConfigureIPv4Failed()
+ 	address.AddString("address", string);
+ 	message.AddMessage("address", &address);
+ 
+-	fTarget.SendMessage(&message);
++	fTarget.SendMessage(&message, this);
+ }
+ 
+ 
+diff --git a/src/servers/net/DHCPClient.cpp b/src/servers/net/DHCPClient.cpp
+index bd1d53794c..9e4038a8ad 100644
+--- a/src/servers/net/DHCPClient.cpp
++++ b/src/servers/net/DHCPClient.cpp
+@@ -744,18 +744,20 @@ DHCPClient::_Negotiate()
+ 		return status;
+ 	}
+ 
++	// If we were asked to quit, the interface is being configured anew.
++	if (fNegotiateThread == -1)
++		return status;
++
++	// Do not wait for the replies: the server may be waiting for our looper
++	// to quit, and our looper waits for this thread.
++
+ 	// configure interface
+-	BMessage reply;
+-	status = Target().SendMessage(&fConfiguration, &reply);
+-	if (status == B_OK)
+-		status = reply.FindInt32("status", &fStatus);
++	status = Target().SendMessage(&fConfiguration, this);
+ 
+ 	// configure resolver
+-	reply.MakeEmpty();
+ 	fResolverConfiguration.AddString("device", Device());
+-	status = Target().SendMessage(&fResolverConfiguration, &reply);
+ 	if (status == B_OK)
+-		status = reply.FindInt32("status", &fStatus);
++		status = Target().SendMessage(&fResolverConfiguration, this);
+ 	return status;
+ }
+ 
+@@ -1231,6 +1233,10 @@ DHCPClient::MessageReceived(BMessage* message)
+ 			Start();
+ 			break;
+ 
++		case B_REPLY:
++			// the server's replies to the configuration messages
++			break;
++
+ 		default:
+ 			BHandler::MessageReceived(message);
+ 			break;
+diff --git a/src/servers/net/NetServer.cpp b/src/servers/net/NetServer.cpp
+index 0b775f5a98..118e03a6dc 100644
+--- a/src/servers/net/NetServer.cpp
++++ b/src/servers/net/NetServer.cpp
+@@ -508,6 +508,13 @@ NetServer::_ConfigureInterface(BMessage& message)
+ 	bool autoConfigured = false;
+ 	if (message.FindBool("auto_configured", &autoConfigured) == B_OK
+ 			&& autoConfigured) {
++		// The auto-configuration client does not wait for the reply. Ignore
++		// its message if the interface has been configured anew since.
++		BLooper* looper = NULL;
++		message.ReturnAddress().Target(&looper);
++		if (looper == NULL || looper != _LooperForDevice(name))
++			return B_INTERRUPTED;
++
+ 		flags |= IFF_AUTO_CONFIGURED;
+ 	} else {
+ 		_QuitLooperForDevice(name);
+-- 
+2.56.1.windows.1
+

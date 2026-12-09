@@ -1,0 +1,42 @@
+net-server-dhcp-deadlock: net_server hangs when the interface settings change while DHCP is negotiating
+Branch net-server-dhcp-deadlock (Coldfirex/Source, local only), commit 31310f915 on RenkuOS main c15bc09d6.
+Not pushed, no PR. TODO.md entry "net_server: deadlock when the interface profile changes during DHCP".
+
+Cause: DHCPClient::_Negotiate() (negotiator thread, AutoconfigLooper locked) sends kMsgConfigureInterface and
+kMsgConfigureResolver to NetServer with SendMessage(&reply). A settings change makes NetServer call
+_QuitLooperForDevice() from its looper thread: Quit() waits for the AutoconfigLooper, whose ~DHCPClient waits for the
+negotiator, which waits for NetServer's reply. Variant: negotiator already in SendMessage() holding the
+AutoconfigLooper lock, NetServer blocked in Lock(). Came with Haiku 39c7c29e69 (2025-11-27). Haiku #11396 is the older form.
+
+Fix: send both messages with the DHCPClient as reply handler (replies ignored, B_REPLY case added); skip them when
+fNegotiateThread == -1. NetServer::_ConfigureInterface() drops an auto_configured message whose
+ReturnAddress() looper is not the device's current AutoconfigLooper (stale lease after a new profile). The link-local
+fallback in AutoconfigLooper::_ConfigureIPv4Failed() now passes itself as reply target so it passes that check.
+
+Completeness review (2026-12-09):
+- Siblings: no other synchronous SendMessage() from the negotiator or AutoconfigLooper to NetServer (grep
+  src/servers/net). The other fTarget.SendMessage (kMsgAutoJoinNetwork) has no reply and no auto_configured.
+- Senders of auto_configured kMsgConfigureInterface: DHCPClient and AutoconfigLooper only (libnetapi's
+  BNetworkInterface does not set it), both now carry their looper as return address.
+- Error paths: lease obtained but client quitting -> returns B_OK, fStatus B_OK, destructor sends DHCP RELEASE (lease
+  never applied; correct). Interface send failing -> resolver not sent (before: sent anyway; server gone in that case).
+- Replies were unused before: _NegotiatorThread overwrote fStatus with _Negotiate()'s return (send status).
+- Locks: negotiator still holds the AutoconfigLooper lock while posting; an async send blocks only if NetServer's
+  port (200) is full. Not addressed.
+- Stale resolver message: not filtered (same as before: a static profile never resets the resolver either).
+- 32/64-bit: no type changes. x86_64 build clean (VM 108); x86_gcc2 compile clean (VM 109 gatesrc).
+- Overlap: open PR #947 changes the same DHCPClient.cpp hunk (adds resolver fields) and ~DHCPClient (withdrawal message,
+  which this check does not affect: kMsgConfigureResolver is not filtered) and adds _QuitLooperForDevice() calls;
+  #945 rewrites _ConfigureInterface() around the new check. Small textual conflicts either way.
+
+Tests (VM 108, x86_64, net_server built from allsrc 398eb8004, net dir = main; swapped in at runtime; ndtest.sh):
+  A = original repro (static profile without gateway, 6 s, DHCP profile), B = DHCP profile rewritten 10 times at
+  random 0-3 s intervals, C = DHCP profile then static profile after 0-3 s (static must win). Liveness: hey
+  application/x-vnd.haiku-net_server getsuites within 5 s.
+- main: A hung 3 of 3 (net_server does not answer, DHCP never configures the interface).
+- fix: A 5/5, B 5/5, C 5/5 (answers, auto-configured after A/B, static with gateway after C).
+- Not shown by the test: whether C hit the stale-message drop (no instrumentation); the link-local fallback path
+  (needs DHCP to fail) not exercised.
+- First run's liveness check used application/x-vnd.Haiku-net_server (capital H), which hey never finds: its "NO"
+  results were void; rerun with the right signature (results above).
+- Side effect on the VM: DHCP moved VM 108 from .133 to .128 (server avoids .133 after the static .133 test profile).
