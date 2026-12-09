@@ -40,4 +40,5 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | showimage-cache-race | [1118](https://github.com/RenkuOS/Source/pull/1118) | ShowImage: fix use-after-free of a freshly loaded cache entry | showimage audit |
 | showimage-mimetype-leak | [1119](https://github.com/RenkuOS/Source/pull/1119) | ShowImage: do not leak a BMimeType for every image shown | showimage audit; rebase after #1120 if that merges first |
 | showimage-large-images | [1120](https://github.com/RenkuOS/Source/pull/1120) | ShowImage, JPEGTranslator: open pictures too large for a BBitmap | app_server 16-bit scaler seam is a separate TODO |
+| net-server-dhcp-deadlock | [1130](https://github.com/RenkuOS/Source/pull/1130) | net_server: do not wait for replies in the DHCP negotiator | TODO.md deadlock; overlaps #947, #945 |
 | appserver-wide-scale | [1124](https://github.com/RenkuOS/Source/pull/1124) | app_server: draw scaled bitmaps wider than 16384 pixels correctly | seam seen with #1120 reduced images |
