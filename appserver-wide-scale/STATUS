@@ -1,0 +1,24 @@
+appserver-wide-scale: app_server draws scaled bitmaps wider than 16384 px with a vertical seam
+Branch appserver-wide-scale (Coldfirex/Source, local only), commit 99b213853 on cbbcaf51c (merges cleanly with main f3f17144c;
+Painter unchanged on main since the base). Found while testing PR 1120 (reduced 19,006 px wide images). Not pushed, no PR.
+
+Cause: FilterInfo::index (bilinear) and xIndices (nearest neighbor) are uint16 and held the byte offset column * 4, which
+wraps for source columns > 16383. Fix: store the column, multiply by 4 at use (nasm: shl ecx, 2 after the movzx).
+Limit becomes 65536 columns (rows already were pixel indices in uint16, so the same 65536 limit applies to them).
+
+Completeness review (2026-12-09): every fWeightsX[].index / xIndices[] use updated (BilinearDefault 4, LowFilterRatio 2,
+BilinearSimd 3 C++ + nasm, NearestNeighbor 1); fWeightsY[].index is a row for row_ptr(), unchanged; no users outside
+bitmap_painter (git grep FilterInfo/fWeightsX/xIndices/bilinear_scale_xloop). Stack tables unchanged in size. 32/64-bit: nasm
+only used on 32-bit x86 (gSIMDFlags MMX+SSE); both tested. Wider than 65536: still wraps (as rows always did); not addressed.
+
+Tests (astest.cpp: offscreen BView, source columns encode x; asrun.sh: 16 seam cases + 192 hash cases):
+- x86_64 VM 108 (2026-12-09 morning): main 9 WRONG (all > 16384 px wide, both filters), fix 0 WRONG; 192 hashes identical
+  main/fix/packaged. (main run used an earlier astest without the ramp check; verdicts the same.)
+- x86_gcc2 VM 109: app_server built from gatesrc (398eb8004 + batch, bitmap_painter clean) as is and with the patch; fix
+  binary has 0f b7 0c 82 c1 e1 02 (movzx + new shl) in bilinear_scale_xloop_mmxsse, main does not. Booted each via
+  user_launch override: main 9 WRONG, fix 0 WRONG; 192 hashes identical main/fix.
+- Speed (astest bench, 3 rounds, ms): x86_64 bilinear 5-8 % slower with the fix (1920x1080->3000x2000: 15.30/15.37 ->
+  16.54/16.54; 4000x3000->1920x1080: 5.77/5.78 -> 6.23/6.06), nearest unchanged. x86_gcc2 bilinear (nasm) 0-4 %, nearest
+  2-11 % (VM noise level). TODO before PR: x86_64 codegen comparison of the BilinearDefault/LowFilterRatio loops.
+VM 109 build note: gatesrc build/jam/UserBuildConfig adds -Wno-error=incompatible-pointer-types to libroot (gcc 15), which
+gcc2 rejects; asbuild109.sh moves it aside during the build.

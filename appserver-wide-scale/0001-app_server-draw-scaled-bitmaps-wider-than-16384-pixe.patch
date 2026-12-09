@@ -1,0 +1,164 @@
+From 99b213853320475c1fae7fc2d7434bc239cc13ce Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 9 Dec 2026 03:40:53 -0600
+Subject: [PATCH] app_server: draw scaled bitmaps wider than 16384 pixels
+ correctly
+
+The bilinear and nearest neighbor scalers keep, for every destination
+column, the source column as a byte offset (column * 4) in a uint16, so
+it wraps around for source columns beyond 16383. Scaled bitmaps wider
+than 16384 pixels were drawn with the columns to the right of that
+taken from the left part of the bitmap, showing as a vertical seam.
+
+Store the column itself and multiply by 4 where it is used, as the rows
+already are. This raises the limit to 65536 pixels without making the
+tables, which are on the stack, any larger.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../bitmap_painter/DrawBitmapBilinear.h       | 22 +++++++++----------
+ .../DrawBitmapNearestNeighbor.h               |  4 +---
+ .../painter_bilinear_scale.nasm               |  1 +
+ 3 files changed, 12 insertions(+), 15 deletions(-)
+
+diff --git a/src/servers/app/drawing/Painter/bitmap_painter/DrawBitmapBilinear.h b/src/servers/app/drawing/Painter/bitmap_painter/DrawBitmapBilinear.h
+index d4769e4f23..e668667123 100644
+--- a/src/servers/app/drawing/Painter/bitmap_painter/DrawBitmapBilinear.h
++++ b/src/servers/app/drawing/Painter/bitmap_painter/DrawBitmapBilinear.h
+@@ -28,7 +28,7 @@ namespace BitmapPainterPrivate {
+ 
+ 
+ struct FilterInfo {
+-	uint16 index;	// index into source bitmap row/column
++	uint16 index;	// pixel index into source bitmap row/column
+ 	uint16 weight;	// weight of the pixel at index [0..255]
+ };
+ 
+@@ -302,7 +302,7 @@ struct BilinearDefault :
+ 			uint8* d = this->fDestination;
+ 
+ 			for (int32 x = xIndexL; x <= xIndexMax; x++) {
+-				const uint8* s = src + this->fWeightsX[x].index;
++				const uint8* s = src + this->fWeightsX[x].index * 4;
+ 
+ 				// calculate the weighted sum of all four
+ 				// interpolated pixels
+@@ -321,7 +321,7 @@ struct BilinearDefault :
+ 			}
+ 			// last column of pixels if necessary
+ 			if (xIndexMax < xIndexR && this->fSource->height() > 1) {
+-				const uint8* s = src + this->fWeightsX[xIndexR].index;
++				const uint8* s = src + this->fWeightsX[xIndexR].index * 4;
+ 				const uint8* sBottom = s + this->fSourceBytesPerRow;
+ 
+ 				uint32 t[4];
+@@ -342,7 +342,7 @@ struct BilinearDefault :
+ 
+ 		if (yMax < y2) {
+ 			for (int32 x = xIndexL; x <= xIndexMax; x++) {
+-				const uint8* s = src + this->fWeightsX[x].index;
++				const uint8* s = src + this->fWeightsX[x].index * 4;
+ 				const uint16 wLeft = this->fWeightsX[x].weight;
+ 				const uint16 wRight = 255 - wLeft;
+ 				uint32 t[4];
+@@ -353,7 +353,7 @@ struct BilinearDefault :
+ 
+ 		// pixel in bottom right corner if necessary
+ 		if (yMax < y2 && xIndexMax < xIndexR) {
+-			const uint8* s = src + this->fWeightsX[xIndexR].index;
++			const uint8* s = src + this->fWeightsX[xIndexR].index * 4;
+ 			uint32 t[4] = {s[0], s[1], s[2], s[3]};
+ 			DrawMode::Blend(d, &t[0]);
+ 		}
+@@ -384,7 +384,7 @@ struct BilinearLowFilterRatio :
+ 
+ 			if (wTop == 255) {
+ 				for (int32 x = xIndexL; x <= xIndexR; x++) {
+-					const uint8* s = src + fWeightsX[x].index;
++					const uint8* s = src + fWeightsX[x].index * 4;
+ 					// This case is important to prevent out
+ 					// of bounds access at bottom edge of the source
+ 					// bitmap. If the scale is low and integer, it will
+@@ -407,7 +407,7 @@ struct BilinearLowFilterRatio :
+ 				}
+ 			} else {
+ 				for (int32 x = xIndexL; x <= xIndexR; x++) {
+-					const uint8* s = src + fWeightsX[x].index;
++					const uint8* s = src + fWeightsX[x].index * 4;
+ 					if (fWeightsX[x].weight == 255) {
+ 						// Prevent out of bounds access on the right
+ 						// edge or simply speed up.
+@@ -484,7 +484,7 @@ struct BilinearSimd : DrawBitmapBilinearOptimized<BilinearSimd> {
+ 
+ 			// last column of pixels if necessary
+ 			if (xIndexMax < xIndexR) {
+-				const uint8* s = src + fWeightsX[xIndexR].index;
++				const uint8* s = src + fWeightsX[xIndexR].index * 4;
+ 				const uint8* sBottom = s + fSourceBytesPerRow;
+ 				d[0] = (s[0] * wTop + sBottom[0] * wBottom) >> 8;
+ 				d[1] = (s[1] * wTop + sBottom[1] * wBottom) >> 8;
+@@ -502,7 +502,7 @@ struct BilinearSimd : DrawBitmapBilinearOptimized<BilinearSimd> {
+ 
+ 		if (yMax < y2) {
+ 			for (int32 x = xIndexL; x <= xIndexMax; x++) {
+-				const uint8* s = src + fWeightsX[x].index;
++				const uint8* s = src + fWeightsX[x].index * 4;
+ 				const uint16 wLeft = fWeightsX[x].weight;
+ 				const uint16 wRight = 255 - wLeft;
+ 				d[0] = (s[0] * wLeft + s[4] * wRight) >> 8;
+@@ -514,7 +514,7 @@ struct BilinearSimd : DrawBitmapBilinearOptimized<BilinearSimd> {
+ 
+ 		// pixel in bottom right corner if necessary
+ 		if (yMax < y2 && xIndexMax < xIndexR) {
+-			const uint8* s = src + fWeightsX[xIndexR].index;
++			const uint8* s = src + fWeightsX[xIndexR].index * 4;
+ 			*(uint32*)d = *(uint32*)s;
+ 		}
+ 	}
+@@ -600,8 +600,6 @@ struct DrawBitmapBilinear {
+ 				255 - (uint16)((index - filterData.fWeightsX[i].index) * 255);
+ 			// handle cropped source bitmap
+ 			filterData.fWeightsX[i].index += xBitmapShift;
+-			// precompute index for 32 bit pixels
+-			filterData.fWeightsX[i].index *= 4;
+ 		}
+ 
+ 		for (uint32 i = 0; i < dstHeight; i++) {
+diff --git a/src/servers/app/drawing/Painter/bitmap_painter/DrawBitmapNearestNeighbor.h b/src/servers/app/drawing/Painter/bitmap_painter/DrawBitmapNearestNeighbor.h
+index e004ba211b..929b6de5d2 100644
+--- a/src/servers/app/drawing/Painter/bitmap_painter/DrawBitmapNearestNeighbor.h
++++ b/src/servers/app/drawing/Painter/bitmap_painter/DrawBitmapNearestNeighbor.h
+@@ -36,7 +36,7 @@ struct DrawBitmapNearestNeighborCopy {
+ 			uint32* d = (uint32*)dst;
+ 
+ 			for (int32 x = rows.xIndexL; x <= rows.xIndexR; x++) {
+-				*d = *(uint32*)(src + rows.xIndices[x]);
++				*d = *(uint32*)(src + rows.xIndices[x] * 4);
+ 				d++;
+ 			}
+ 			dst += rows.dstBPR;
+@@ -95,8 +95,6 @@ struct DrawBitmapNearestNeighborCopy {
+ 			xIndices[i] = index;
+ 			// handle cropped source bitmap
+ 			xIndices[i] += xBitmapShift;
+-			// precompute index for 32 bit pixels
+-			xIndices[i] *= 4;
+ 		}
+ 
+ 		for (uint32 i = 0; i < dstHeight; i++) {
+diff --git a/src/servers/app/drawing/Painter/bitmap_painter/painter_bilinear_scale.nasm b/src/servers/app/drawing/Painter/bitmap_painter/painter_bilinear_scale.nasm
+index 5d1df94c00..c5b0ab2fb8 100644
+--- a/src/servers/app/drawing/Painter/bitmap_painter/painter_bilinear_scale.nasm
++++ b/src/servers/app/drawing/Painter/bitmap_painter/painter_bilinear_scale.nasm
+@@ -168,6 +168,7 @@ ALIGN 16
+ 	pshufw		mm0, mm0, 00000000b	; #pW# lW lW lW lW
+ 	psubw		mm1, mm0			; #pW# rW rW rW rW
+ 	movzx	ecx, WORD [edx + eax*4] ; xWeights + x*4 -> FilterInfo[x].index
++	shl		ecx, 2	; pixel index -> offset of the 32 bit pixel
+ 	pxor		mm3, mm3	; clear before use
+ 	mov		ebx, ecx
+ 	; process top and bottom pixels, interleave instructions to avoid latencies
+-- 
+2.56.1.windows.1
+
