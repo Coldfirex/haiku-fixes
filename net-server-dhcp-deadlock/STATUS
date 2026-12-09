@@ -40,3 +40,13 @@ Tests (VM 108, x86_64, net_server built from allsrc 398eb8004, net dir = main; s
 - First run's liveness check used application/x-vnd.Haiku-net_server (capital H), which hey never finds: its "NO"
   results were void; rerun with the right signature (results above).
 - Side effect on the VM: DHCP moved VM 108 from .133 to .128 (server avoids .133 after the static .133 test profile).
+
+Follow-up tests 2026-12-09 (VM 108, ndtest2.sh, test-only builds from test-*.diff, results in ndtest2-results.txt):
+- Link-local fallback (test-fail.diff: DHCP always times out): main 3/3 and fix 3/3 get 169.254.0.57,
+  auto-configured, net_server answers. With the fix the fallback message is "accepted" every round; in round 3 an
+  older looper's fallback was also "dropped stale" first (that looper had been quit by the profile rewrite).
+- Forced stale message (test-pause.diff: negotiator sleeps 3 s before sending; static profile written in the pause):
+  fix 5/5 static .133 kept, "dropped stale" logged 5/5. Same build without the NetServer check: the old lease
+  replaced the static settings 3 of 5 (.128 auto-configured); the 2 others the static write came too late.
+- So both notes from the first run are covered; the port-full case stays as noted.
+VM 108 left on the static .133 profile (user's choice), packaged net_server.

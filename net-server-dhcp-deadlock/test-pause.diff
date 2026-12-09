@@ -1,0 +1,13 @@
+diff --git a/src/servers/net/DHCPClient.cpp b/src/servers/net/DHCPClient.cpp
+index 9e4038a8ad..ca95035ef6 100644
+--- a/src/servers/net/DHCPClient.cpp
++++ b/src/servers/net/DHCPClient.cpp
+@@ -750,6 +750,8 @@ DHCPClient::_Negotiate()
+ 
+ 	// Do not wait for the replies: the server may be waiting for our looper
+ 	// to quit, and our looper waits for this thread.
++	syslog(LOG_INFO, "%s: DHCP test: sending configuration in 3 s\n", Device());
++	snooze(3000000);
+ 
+ 	// configure interface
+ 	status = Target().SendMessage(&fConfiguration, this);

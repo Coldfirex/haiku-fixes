@@ -1,0 +1,19 @@
+diff --git a/src/servers/net/NetServer.cpp b/src/servers/net/NetServer.cpp
+index 118e03a6dc..0253671560 100644
+--- a/src/servers/net/NetServer.cpp
++++ b/src/servers/net/NetServer.cpp
+@@ -512,8 +512,13 @@ NetServer::_ConfigureInterface(BMessage& message)
+ 		// its message if the interface has been configured anew since.
+ 		BLooper* looper = NULL;
+ 		message.ReturnAddress().Target(&looper);
+-		if (looper == NULL || looper != _LooperForDevice(name))
++		if (looper == NULL || looper != _LooperForDevice(name)) {
++			syslog(LOG_INFO, "net_server test: dropped stale auto-config "
++				"for %s\n", name);
+ 			return B_INTERRUPTED;
++		}
++		syslog(LOG_INFO, "net_server test: accepted auto-config for %s\n",
++			name);
+ 
+ 		flags |= IFF_AUTO_CONFIGURED;
+ 	} else {
