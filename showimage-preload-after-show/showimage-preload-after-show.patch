@@ -1,0 +1,100 @@
+From caf7b37cff917db39698f2f9dbe86483e7fd6366 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 9 Dec 2026 07:21:34 -0600
+Subject: [PATCH] ShowImage: preload the neighbours after the image is shown
+
+_LoadImage() queued the requested image and then at once the two next
+and one previous image. They are decoded by separate threads, so on a
+slow disk all of them read at the same time. Opening a 1 MB photo from
+a USB hard disk next to a 48 and a 12 megapixel photo took 0.59 s,
+against 0.24 s for the same photo alone in its folder (#12205); with
+fewer CPUs the preloads also took CPU time from it.
+
+Start the preloads when the requested image has arrived instead.
+Stepping through images still finds the next one loaded, as long as
+the user looks at each image for longer than it takes to decode the
+next.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/apps/showimage/ShowImageWindow.cpp | 22 +++++++++++++++++-----
+ src/apps/showimage/ShowImageWindow.h   |  2 ++
+ 2 files changed, 19 insertions(+), 5 deletions(-)
+
+diff --git a/src/apps/showimage/ShowImageWindow.cpp b/src/apps/showimage/ShowImageWindow.cpp
+index f0bdab5b66..0b8d9dfa67 100644
+--- a/src/apps/showimage/ShowImageWindow.cpp
++++ b/src/apps/showimage/ShowImageWindow.cpp
+@@ -131,6 +131,7 @@ ShowImageWindow::ShowImageWindow(BRect frame, const entry_ref& ref,
+ 	fImageView(NULL),
+ 	fStatusView(NULL),
+ 	fProgressWindow(new ProgressWindow()),
++	fPreloadForward(true),
+ 	fModified(false),
+ 	fFullScreen(false),
+ 	fShowCaption(true),
+@@ -691,6 +692,8 @@ ShowImageWindow::MessageReceived(BMessage* message)
+ 			// Set width and height attributes of the currently showed file.
+ 			// This should only be a temporary solution.
+ 			_SaveWidthAndHeight();
++
++			_PreloadNeighbours();
+ 			break;
+ 		}
+ 
+@@ -1332,17 +1335,26 @@ ShowImageWindow::_LoadImage(bool forward)
+ 
+ 	fProgressWindow->Start(this);
+ 
++	// The neighbours are preloaded once this image is shown, so that they
++	// do not compete with it for the disk.
++	fPreloadForward = forward;
++
++	return B_OK;
++}
++
++
++void
++ShowImageWindow::_PreloadNeighbours()
++{
+ 	// Preload previous/next images - two in the navigation direction, one
+ 	// in the opposite direction.
+ 
+ 	entry_ref nextRef = fNavigator.CurrentRef();
+-	if (_PreloadImage(forward, nextRef))
+-		_PreloadImage(forward, nextRef);
++	if (_PreloadImage(fPreloadForward, nextRef))
++		_PreloadImage(fPreloadForward, nextRef);
+ 
+ 	entry_ref previousRef = fNavigator.CurrentRef();
+-	_PreloadImage(!forward, previousRef);
+-
+-	return B_OK;
++	_PreloadImage(!fPreloadForward, previousRef);
+ }
+ 
+ 
+diff --git a/src/apps/showimage/ShowImageWindow.h b/src/apps/showimage/ShowImageWindow.h
+index 7f1f15dcdb..bb2973d948 100644
+--- a/src/apps/showimage/ShowImageWindow.h
++++ b/src/apps/showimage/ShowImageWindow.h
+@@ -95,6 +95,7 @@ private:
+ 									// Handle save file panel message
+ 			bool				_ClosePrompt();
+ 			status_t			_LoadImage(bool forward = true);
++			void				_PreloadNeighbours();
+ 			bool				_PreloadImage(bool forward, entry_ref& ref);
+ 			void				_ToggleFullScreen();
+ 			void				_ApplySettings();
+@@ -136,6 +137,7 @@ private:
+ 			ShowImageView*		fImageView;
+ 			ShowImageStatusView* fStatusView;
+ 			ProgressWindow*		fProgressWindow;
++			bool				fPreloadForward;
+ 			bool				fModified;
+ 			bool				fFullScreen;
+ 			bool				fShowCaption;
+-- 
+2.56.1.windows.1
+

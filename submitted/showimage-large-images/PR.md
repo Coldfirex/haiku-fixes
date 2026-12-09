@@ -25,7 +25,7 @@ Not fixed here: app_server draws scaled bitmaps wider than 16,384 pixels wrongly
 
 ## How this was tested
 
-ThinkPad laptop, x86_64, 31 GiB; this ShowImage and JPEGTranslator (non-packaged) against the installed system. A test program decodes files through a chosen translator add-on, the way ShowImage does, and hashes the pixels.
+Dell XPS 15 9560 laptop, x86_64, 31 GiB; this ShowImage and JPEGTranslator (non-packaged) against the installed system. A test program decodes files through a chosen translator add-on, the way ShowImage does, and hashes the pixels.
 
 | test | result |
 |---|---|
