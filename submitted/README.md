@@ -32,7 +32,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | kernel-mlock-no-file-wiring | [1088](https://github.com/RenkuOS/Source/pull/1088) | kernel/vm: don't wire a file mapping's pages in mlock() only to fail | stress-ng batch |
 | libroot-brk-foreign-area | [1089](https://github.com/RenkuOS/Source/pull/1089) | libroot: don't let brk() and sbrk() resize other areas | stress-ng batch |
 | kernel-cpu-timer-disarmed | [1090](https://github.com/RenkuOS/Source/pull/1090) | kernel: report unarmed CPU-time timers as disarmed | stress-ng batch |
-| headers-x86-fenv-mxcsr | [1091](https://github.com/RenkuOS/Source/pull/1091) | headers: store MXCSR into a 32-bit variable in x86 feclearexcept() | stress-ng batch |
 | kernel-vm-reserve-pages-wakeup | [1092](https://github.com/RenkuOS/Source/pull/1092) | kernel/vm: wake the page daemon before preparing to wait for pages | stress-ng batch |
 | vfs-chroot-not-directory | [1093](https://github.com/RenkuOS/Source/pull/1093) | vfs: chroot() to something that is not a directory fails with ENOTDIR | stress-ng batch |
 | kernel-fifo-serialize-readers | [1094](https://github.com/RenkuOS/Source/pull/1094) | kernel/fifo: really serialize readers | stress-ng batch |
@@ -41,6 +40,4 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | showimage-cache-race | [1118](https://github.com/RenkuOS/Source/pull/1118) | ShowImage: fix use-after-free of a freshly loaded cache entry | showimage audit |
 | showimage-mimetype-leak | [1119](https://github.com/RenkuOS/Source/pull/1119) | ShowImage: do not leak a BMimeType for every image shown | showimage audit; rebase after #1120 if that merges first |
 | showimage-large-images | [1120](https://github.com/RenkuOS/Source/pull/1120) | ShowImage, JPEGTranslator: open pictures too large for a BBitmap | app_server 16-bit scaler seam is a separate TODO |
-| jpeg-translator-read-buffer | [1122](https://github.com/RenkuOS/Source/pull/1122) | JPEGTranslator: read the input in 64 KB pieces | #12205; other translators and kernel read-ahead are TODO |
-| showimage-preload-after-show | [1123](https://github.com/RenkuOS/Source/pull/1123) | ShowImage: preload the neighbours after the image is shown | #12205 |
 | appserver-wide-scale | [1124](https://github.com/RenkuOS/Source/pull/1124) | app_server: draw scaled bitmaps wider than 16384 pixels correctly | seam seen with #1120 reduced images |
