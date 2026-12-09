@@ -4,7 +4,7 @@ Found while testing other fixes. No patch yet.
 
 ## net_server: deadlock when the interface profile changes during DHCP
 
-FIXED 2026-12-09: patch in net-server-dhcp-deadlock/ (tested on VM 108; branch pushed, PR link ready).
+FIXED 2026-12-09: patch in net-server-dhcp-deadlock/ (submitted as PR 1130; hf submitted/net-server-dhcp-deadlock).
 
 Seen 2026-11-30 on the Proxmox VM, RenkuOS main c8667a33. Stock and
 patched net_server (net-server-reapply-gateway) both hang the same way;
