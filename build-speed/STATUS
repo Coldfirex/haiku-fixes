@@ -1,0 +1,32 @@
+build-speed: where RenkuOS build time goes (laptop, i7-7700HQ 4C/8T, 32 GB, NVMe; RenkuOS d68de421 tree nvsrc)
+2026-12-09, first pass. Measurements only, no change made.
+
+Kernel (kernel_x86_64, 336 targets), clean: -j8 24-25 s (user 153 s, sys 8-9 s), -j4 29 s (user 96 s), -j1 91 s
+(user 85 s). -j8 is only 15% faster than -j4: 4 cores with hyperthreading (user time rises 85 -> 153 s). Rebuild
+after touching vm.cpp 6.3 s; no-change rebuild 3.6 s (jam's fixed cost, same for libroot/libbe targets).
+=> the kernel builds fast; it is not where build time goes.
+
+System-wide profile of a clean -j8 kernel build (profile -S -k, 162 CPU-s): cc1plus+cc1 79%, libroot 8.8%
+(omalloc/ofree 2.8%, __mutex_lock/unlock 1.2% in single-threaded compilers, memset 0.9%), kernel 5.2% (page faults,
+mapping, object cache: process start/exit), runtime_loader 4.2% (elf_hash, find_symbol, strcmp, relocate_rela),
+jam 1.4%, as 0.6%.
+
+Per-process cost: /bin/true 1 ms, sh -c true 2 ms, gcc -c on an empty C file 34 ms, g++ 36 ms, g++ with <map>
+<string> 363 ms. Profile of 20 empty gcc -c: runtime_loader 35%, kernel 28%, cc1 29%.
+Cause of the loader cost: every binary checked (cc1, as, gcc, libroot, libbe, libstdc++, libgcc_s, jam) has only a
+SysV DT_HASH (runtime_loader supports DT_GNU_HASH but nothing is linked with it), and the loader binds every symbol
+at load (no lazy binding). cc1 has 70,596 GLOB_DAT/JUMP_SLOT relocations (libbe 15,253): ~10 ms per compiler start.
+This also costs every application start, not just builds.
+
+jam no-op 3.6 s: 64% in jam, 33% libroot; hashitem 28% (hash table itself is fine: resizes, load 1/3; cost is call
+count on long path keys), var_expand 13%, strcmp/malloc. No simple fix.
+
+Candidates (not started):
+1. Link with --hash-style=gnu (or both) by default in the Haiku gcc specs / build rules: bloom filter skips images
+   that do not define a symbol. Toolchain/ports change; benefits all programs. Measure on cc1 first (relink).
+2. Bind locally what can be bound locally: build gcc's cc1/cc1plus with -fno-semantic-interposition /
+   -Bsymbolic-functions (ports recipe), so 70k self-references need no lookup. Big win for compiler start only.
+3. Lazy binding of JUMP_SLOT relocations in runtime_loader: largest general win, largest risk.
+4. malloc: why __mutex_lock/unlock in single-threaded compilers (1.2%), and memset in the free path (junk filling?).
+5. ccache for our patch-swap rebuilds (touching a dir after restoring it recompiles identical files).
+Kernel-side 5.2% (fault/map at exec): look at it after 1-3 (fault-around is already in TODO).
