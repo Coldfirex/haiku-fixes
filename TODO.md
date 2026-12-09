@@ -297,6 +297,8 @@ updated. Evidence: hf/submitted/bfs-index-enospc/evidence-vm108-resetctl-stock.t
 
 ## Build: look into making compiles faster
 
+First pass 2026-12-09: see build-speed/STATUS (kernel builds in 25 s; OS overhead ~14%: runtime_loader eager binding with SysV hash, malloc locks, exec faults; jam fixed 3.6 s).
+
 Requested 2026-12-09. Look for ways to speed up RenkuOS builds on the test
 machines (VM 108/109, laptop), for instance the kernel if it matters:
 jam -j level vs CPU count, ccache or similar, precompiled headers, -O level
