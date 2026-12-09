@@ -22,7 +22,7 @@ The fix adds the entry to the cache in the same locked section as the notificati
 
 ## How this was tested
 
-ThinkPad laptop, x86_64. ShowImage from main and from this branch, both with the same test-only instrumentation (not part of this PR): a 300 ms snooze between _RetrieveImage() and locking again, and the cache limited to 2 entries so that every load purges. Run under the guarded heap (`LD_PRELOAD=libroot_debug.so MALLOC_DEBUG=g`), on a folder of 40 JPEGs (1809 × 2000 and 3617 × 4000), going forward through all of them and back, one image every 0.4 s.
+Dell XPS 15 9560 laptop, x86_64. ShowImage from main and from this branch, both with the same test-only instrumentation (not part of this PR): a 300 ms snooze between _RetrieveImage() and locking again, and the cache limited to 2 entries so that every load purges. Run under the guarded heap (`LD_PRELOAD=libroot_debug.so MALLOC_DEBUG=g`), on a folder of 40 JPEGs (1809 × 2000 and 3617 × 4000), going forward through all of them and back, one image every 0.4 s.
 
 | | rounds | crashes |
 |---|---|---|

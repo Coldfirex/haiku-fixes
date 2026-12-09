@@ -1,0 +1,36 @@
+From 81b2b716d56da75cf851f418c834a7df8fc3e9c1 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 9 Dec 2026 07:21:02 -0600
+Subject: [PATCH] JPEGTranslator: read the input in 64 KB pieces
+
+The source manager read the file 4 KB at a time. On a USB hard disk
+with an empty file cache that made a 6.7 MB photo take 1.24 s to read,
+against 0.19 s with 64 KB reads; a 1 MB photo took 184 ms instead of
+29 ms. Opening a picture in ShowImage from such a disk spends most of
+its time there (#12205).
+
+The buffer is allocated once per decompressor, so the larger size costs
+60 KB more memory while a JPEG is read.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/translators/jpeg/be_jdatasrc.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/add-ons/translators/jpeg/be_jdatasrc.cpp b/src/add-ons/translators/jpeg/be_jdatasrc.cpp
+index 2ba7bbe24a..ca5bb7969b 100644
+--- a/src/add-ons/translators/jpeg/be_jdatasrc.cpp
++++ b/src/add-ons/translators/jpeg/be_jdatasrc.cpp
+@@ -60,7 +60,7 @@ typedef struct {
+ 
+ typedef be_source_mgr * be_src_ptr;
+ 
+-#define INPUT_BUF_SIZE  4096	/* choose an efficiently fread'able size */
++#define INPUT_BUF_SIZE  65536	/* large reads: small ones are slow on USB disks */
+ 
+ 
+ /*
+-- 
+2.56.1.windows.1
+

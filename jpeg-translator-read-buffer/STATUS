@@ -1,0 +1,35 @@
+jpeg-translator-read-buffer: JPEGTranslator reads its input 4 KB at a time; slow on USB disks (ShowImage #12205 investigation, 2026-12-09).
+2026-12-09: commit 81b2b716d on branch jpeg-translator-read-buffer (worktree wtsi), on upstream/main cbbcaf51c. Not pushed.
+
+Cause: be_jdatasrc.cpp INPUT_BUF_SIZE 4096; every fill_input_buffer() is one BFile::Read() of 4 KB. With an empty file
+cache each such read is a separate disk request (no read-ahead for small sequential reads). Cold reads (rdtest):
+  USB HDD (Seagate fstest)  1 MB file: 4 KB 184 ms, 64 KB 29 ms, 1 MB 26 ms; 6.7 MB file: 1236 / 192 / 172 ms
+  NVMe (laptop /boot)       6.7 MB file: 4 KB 234 ms, 64 KB 2.9 ms
+
+Completeness review:
+- Siblings: be_jpeg_stdio_src() is the only source manager and Translate()'s decompress path (JPEGTranslator.cpp:1056)
+  its only user. Identify() reads the header itself. be_jdatadst.cpp (OUTPUT_BUF_SIZE 4096) is the write side: writes
+  go to the file cache and are flushed later, not changed here.
+- Memory: the buffer is alloc_small(JPOOL_PERMANENT) once per decompressor, 64 KB instead of 4 KB; freed with it.
+  libjpeg's small pool takes a request of this size (limit MAX_ALLOC_CHUNK, 1e9).
+- Over-read: the decoder may read up to 64 KB (was 4 KB) past the end of the JPEG data in the stream. Nothing reads
+  the stream after Translate() (the BPositionIO is the caller's; the position afterwards was never defined).
+- Error paths unchanged (short read / EOF handling in be_fill_input_buffer()).
+- 32/64-bit: no type change. x86_64 built (g++ -O2, VM 108); x86_gcc2: be_jdatasrc.cpp compiled with gcc 2.95.3 (VM 109), no warnings.
+- Other translators read in small pieces too (GIF 1 byte at a time, PNG per libpng chunk); not changed here. The
+  general fix is read-ahead in the kernel file cache (TODO).
+- Haiku has the same code.
+
+Tests (laptop Dell XPS 15 9560, x86_64; ShowImage trace builds of main and showimage-preload-after-show; translator
+built from main as is (4 KB) and with this change (64 KB), same flags; opening p065.jpg (1 MB, 2 MP; neighbours 48 and
+12 MP) and the same photo alone, 3 runs each, cold cache):
+  USB HDD (remount before each run), total ms:   with neighbours        alone
+    main                                          615 597 583            221 236 235
+    64 KB reads                                   196 189 187            117 115 116
+    preload after show                            260 259 260            248 235 253
+    both                                          147 159 152            116 135 120
+  NVMe (30 GB touched before each run; ~200 ms of each total is ShowImage's own cold start), decode ms:
+    main 59-66 / 57-60; 64 KB 45-52 / 28-30; preload after show 47-48 / 57-59; both 28-29 / 28-29
+- Pixels: hashes identical with 4 KB and 64 KB (VM 108) for 5 JPEGs: baseline 1809x2000 with EXIF, baseline 12 MP and
+  2 MP, progressive 12 MP, progressive 1809x2000 with restart markers (re-encoded with libjpeg, mkprog.cpp).
+Evidence: evidence-usb.txt, evidence-nvme.txt, evidence-hash.txt.

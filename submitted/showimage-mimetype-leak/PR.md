@@ -13,7 +13,7 @@ Haiku has the same code.
 
 ## How this was tested
 
-ThinkPad laptop, x86_64, guarded heap (`MALLOC_DEBUG=g`). ShowImage from main and from this branch: after the first image and after browsing 20 images, File > Open with lists the same applications (WebPositive for JPEG); quitting works; no debugger calls.
+Dell XPS 15 9560 laptop, x86_64, guarded heap (`MALLOC_DEBUG=g`). ShowImage from main and from this branch: after the first image and after browsing 20 images, File > Open with lists the same applications (WebPositive for JPEG); quitting works; no debugger calls.
 
 Built on x86_64 and x86_gcc2.
 

@@ -1,0 +1,29 @@
+showimage-preload-after-show: ShowImage preloads the neighbours at the same time as the requested image (#12205 investigation, 2026-12-09).
+2026-12-09: commit caf7b37cf on branch showimage-preload-after-show (worktree wtsi), on upstream/main cbbcaf51c. Not pushed.
+Test copy with the timing trace: branch sitrace-preload (LOCAL ONLY, never PR).
+
+Cause: _LoadImage() queued the requested image, then at once the next two and the previous one. Each runs in its own
+loader thread (cpu_count - 1), so on a slow disk all of them read together, and with few CPUs they also compete for
+CPU. The requested image is still decoded first (queue order is not the problem, #11968), but slower.
+
+Completeness review:
+- Callers: every _LoadImage() (open, next/prev/first/last, page change, slide show, reload) now sets fPreloadForward;
+  the preloads start in kMsgImageCacheImageLoaded after the image is accepted (SetImage OK, after
+  _SaveWidthAndHeight()). Old images that are ignored (ref/page != current) start no preloads; their own
+  _LoadImage() already set the direction for the image that will arrive.
+- Error path: a load error (SetImage failed) starts no preloads (the first image: the window quits; a later one: the
+  error is shown and the next step preloads again).
+- Cache hit: RetrieveImage() notifies at once; the preloads start when that message arrives, a few ms later.
+- Locks: _PreloadNeighbours() runs in the window thread like _LoadImage() did; RetrieveImage() takes fLocker only.
+- fPreloadForward initialised (true) in the constructor.
+- Merges cleanly with each of PRs 1118, 1119 and 1120 (checked 2026-12-09; 1119 and 1120 conflict with each other,
+  known, 1119 is rebased after 1120).
+- 32/64-bit: no types involved. x86_64 (VM 108) and x86_gcc2 (VM 109) jam builds of all ShowImage objects, no warnings.
+- Haiku has the same code.
+
+Tests:
+- Stepping (VM 108, 2 CPUs, x86_64; 16 photos, every third 12 MP, others 2 MP; 15 x next; trace builds of main and
+  this change; 2 rounds each; default threads and SI_CPUS=4): wait 0 ms total 802-839 vs 822-854 ms (default),
+  798-827 vs 757-763 ms (4 threads, slowest step 188-195 vs 133-134 ms); wait 400/1500 ms: every step <= 18 ms,
+  both. No regression. evidence-next-vm108.txt.
+- USB HDD cold opens: see jpeg-translator-read-buffer/STATUS (combined table).
