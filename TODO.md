@@ -292,3 +292,12 @@ updated. Evidence: hf/submitted/bfs-index-enospc/evidence-vm108-resetctl-stock.t
 - ShowImageWindow::_LoadError shows strerror_l(status) alone: "Invalid argument" for a missing file or a too-large
   picture, no file name. Map the common codes (entry not found, no translator/unsupported, B_NO_MEMORY/too large,
   I/O error, permission) to clear messages with the file name; keep strerror as fallback. Localized strings.
+
+## Build: look into making compiles faster
+
+Requested 2026-12-09. Look for ways to speed up RenkuOS builds on the test
+machines (VM 108/109, laptop), for instance the kernel if it matters:
+jam -j level vs CPU count, ccache or similar, precompiled headers, -O level
+and debug info for test builds, generated/ on a faster disk or tmpfs, and
+where the time actually goes (measure a clean and an incremental kernel
+build first). Not started.
