@@ -1,5 +1,5 @@
 appserver-wide-scale: app_server draws scaled bitmaps wider than 16384 px with a vertical seam
-Branch appserver-wide-scale (Coldfirex/Source, local only), commit 99b213853 on cbbcaf51c (merges cleanly with main f3f17144c;
+Branch appserver-wide-scale (Coldfirex/Source, local only), commit d7227deb0 (v2; v1 99b213853) on cbbcaf51c (merges cleanly with main f3f17144c;
 Painter unchanged on main since the base). Found while testing PR 1120 (reduced 19,006 px wide images). Not pushed, no PR.
 
 Cause: FilterInfo::index (bilinear) and xIndices (nearest neighbor) are uint16 and held the byte offset column * 4, which
@@ -19,6 +19,14 @@ Tests (astest.cpp: offscreen BView, source columns encode x; asrun.sh: 16 seam c
   user_launch override: main 9 WRONG, fix 0 WRONG; 192 hashes identical main/fix.
 - Speed (astest bench, 3 rounds, ms): x86_64 bilinear 5-8 % slower with the fix (1920x1080->3000x2000: 15.30/15.37 ->
   16.54/16.54; 4000x3000->1920x1080: 5.77/5.78 -> 6.23/6.06), nearest unchanged. x86_gcc2 bilinear (nasm) 0-4 %, nearest
-  2-11 % (VM noise level). TODO before PR: x86_64 codegen comparison of the BilinearDefault/LowFilterRatio loops.
+  2-11 % (VM noise level).
+
+v2 (2026-12-09): codegen comparison, x86_64 (codegen-x86_64-*.txt, BilinearDefault<Rgb, Copy>::DrawToClipRect): v1 added
+"shl $2; cltq" per pixel (uint16 promoted to int, int product sign-extended to 64 bit). (size_t)index * 4 folds into
+"lea (%rbx,%rax,4)" like main. Bench (bench2-x86_64-*, 3 rounds, same boot order): bilinear 1920x1080->3000x2000 main
+15.25/15.21/15.46, v1 16.41/16.80/16.41, v2 15.07/14.95/15.13; 4000x3000->1920x1080 main 5.69/5.65/6.44, v1 6.46/6.32/6.00,
+v2 5.80/5.71/5.96. v2 seam 0 WRONG, 192 hashes identical to main. x86_gcc2: v2 app_server md5-identical to v1 (size_t is
+32 bit there), boot test again 0 WRONG, hashes identical. One continuation line (82 columns) wrapped; tested build differs
+only in that wrap.
 VM 109 build note: gatesrc build/jam/UserBuildConfig adds -Wno-error=incompatible-pointer-types to libroot (gcc 15), which
 gcc2 rejects; asbuild109.sh moves it aside during the build.
