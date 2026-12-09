@@ -1,0 +1,20 @@
+udp-free-multicast: fix for the close-while-joined panic found while testing PR 802 v2.
+2026-12-08: commit 1d4589aa2 on branch udp-free-multicast (local worktree wtcj), stacked on PR 802 (c0f6a748a).
+Not pushed. PR to open after the user's OK, marked "stacked on #802".
+
+Completeness review:
+- Siblings: only UDP has a deliver_data hook among protocols over ipv4 (tcp/icmp: deliver_multicast returns
+  early, module->deliver_data == NULL). Raw ipv4 sockets have ipv4 on top: socket_free calls ipv4_free
+  directly, which now also clears groups (harmless; raw handled in ipv4_close). UDP over IPv6 calls
+  ipv6_free (no-op); IPv6 multicast never clears states at all -> separate IPv6 PR (hf TODO).
+- Fallback: ~ipv4_protocol still ClearStates() for sockets never freed (socket creation failure paths).
+- Error paths: udp_free returns Free()'s status; ipv4_free always B_OK. next is always set for UDP.
+- Locks: ipv4_free takes MulticastGroupsLocker (PR 802) with no other stack lock held; UdpEndpoint::Free's
+  manager lock is released before. deliver_multicast holds sMulticastGroupsLock, so after ClearStates no
+  delivery can reach the endpoint.
+- 32/64-bit: built x86_64 (VM 108) and x86_gcc2 (VM 109), no warnings.
+- Interaction: PR 1081 (udp-sendto-any) changes UdpEndpoint::SendData; this hunk applies on top cleanly.
+- Style: tabs, comments, 80 cols.
+Tests (evidence.txt): main 1/1 and PR 802 alone 1/1 hang (KDL) within seconds; with this patch 4/4 no KDL,
+3 fully clean (~18,000 sockets closed while joined, ~90,000 datagrams delivered per run), 1 hit the
+pre-existing stuck interface removal.

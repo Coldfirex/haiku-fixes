@@ -1,0 +1,73 @@
+From 1d4589aa26170c730522f0a6475e898c95a4475d Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 8 Dec 2026 19:38:44 -0600
+Subject: [PATCH] udp: let ipv4 leave a socket's multicast groups when it is
+ freed
+
+Closing a UDP socket that is still a member of a multicast group can
+panic in deliver_multicast() if a datagram for the group arrives at the
+same time (General Protection Exception, reading 0xdeadbeefdeadbeef).
+
+The protocols of a socket are uninitialized from the top of the chain,
+so the UDP endpoint is deleted before ipv4_protocol, whose destructor is
+what removes the socket's groups. A delivery in between finds a group
+that is still registered and walks socket->first_protocol into the
+freed endpoint.
+
+Nothing told the ipv4 protocol earlier that the socket was going away:
+udp_free() did not pass the call on. Now it does, and ipv4_free() leaves
+the socket's groups, before any protocol of the socket is uninitialized.
+The destructor still clears them for sockets that are never freed.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp | 10 +++++++++-
+ src/add-ons/kernel/network/protocols/udp/udp.cpp   |  9 ++++++++-
+ 2 files changed, 17 insertions(+), 2 deletions(-)
+
+diff --git a/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp b/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp
+index 8f6cb5829..b10ff5b01 100644
+--- a/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp
++++ b/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp
+@@ -1333,8 +1333,16 @@ ipv4_close(net_protocol* _protocol)
+ 
+ 
+ status_t
+-ipv4_free(net_protocol* protocol)
++ipv4_free(net_protocol* _protocol)
+ {
++	ipv4_protocol* protocol = (ipv4_protocol*)_protocol;
++
++	// Leave the socket's multicast groups now. The protocols above this one
++	// are uninitialized first, and deliver_multicast() would reach them
++	// through a group that is still registered.
++	MulticastGroupsLocker _;
++	protocol->multicast_filter.ClearStates();
++
+ 	return B_OK;
+ }
+ 
+diff --git a/src/add-ons/kernel/network/protocols/udp/udp.cpp b/src/add-ons/kernel/network/protocols/udp/udp.cpp
+index 5bfb866cd..74efb6012 100644
+--- a/src/add-ons/kernel/network/protocols/udp/udp.cpp
++++ b/src/add-ons/kernel/network/protocols/udp/udp.cpp
+@@ -1248,7 +1248,14 @@ udp_close(net_protocol *protocol)
+ status_t
+ udp_free(net_protocol *protocol)
+ {
+-	return ((UdpEndpoint *)protocol)->Free();
++	status_t status = ((UdpEndpoint *)protocol)->Free();
++
++	// Let the network layer drop what it keeps for the socket, such as its
++	// multicast groups: the protocols are uninitialized from the top, so
++	// this endpoint is gone before the layer below is.
++	protocol->next->module->free(protocol->next);
++
++	return status;
+ }
+ 
+ 
+-- 
+2.56.1.windows.1
+
