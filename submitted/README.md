@@ -43,3 +43,4 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | showimage-large-images | [1120](https://github.com/RenkuOS/Source/pull/1120) | ShowImage, JPEGTranslator: open pictures too large for a BBitmap | app_server 16-bit scaler seam is a separate TODO |
 | jpeg-translator-read-buffer | [1122](https://github.com/RenkuOS/Source/pull/1122) | JPEGTranslator: read the input in 64 KB pieces | #12205; other translators and kernel read-ahead are TODO |
 | showimage-preload-after-show | [1123](https://github.com/RenkuOS/Source/pull/1123) | ShowImage: preload the neighbours after the image is shown | #12205 |
+| appserver-wide-scale | [1124](https://github.com/RenkuOS/Source/pull/1124) | app_server: draw scaled bitmaps wider than 16384 pixels correctly | seam seen with #1120 reduced images |
