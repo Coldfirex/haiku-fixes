@@ -239,3 +239,17 @@ updated. Evidence: hf/submitted/bfs-index-enospc/evidence-vm108-resetctl-stock.t
 - submitted/showimage-large-images/crash-rotate-unrelated.report: filter threads segfault, app thread in
   SelectionBox::Draw without the lock. User clicked rotate while the test script quit/relaunched ShowImage. 3 targeted
   repro runs clean. Candidate cause: ImageCache purge race (submitted/showimage-cache-race, PR 1118).
+## ShowImage open/next timing (measured 2026-12-09, laptop i7-7700HQ, libjpeg-turbo 3.1.4.1, files in cache)
+- Cold open: 2 MP 0.1 s, 12 MP 0.27 s, 48 MP 0.8 s. App start ~50 ms; JPEG decode is most of it (~100 Mpx/s,
+  single thread, SIMD active); ShowImage's own window work ~4 ms; first draw 15/38/78 ms (2/12/48 MP).
+- Next image: <= 50 ms when preloaded; stepping faster than one decode per picture waits for the decode (by design).
+- Possible improvements, none done:
+  - JPEGTranslator: ask libjpeg-turbo for BGRX directly instead of RGB + own conversion (translate is 10-13% slower
+    than raw libjpeg; raw BGRA output costs ~3%).
+  - First draw of a new big bitmap: app_server's first touch of the memory (2nd draw ~4 ms). Kernel soft-fault cost
+    per page; a fault-around (map neighbouring resident pages) would help every app. Needs its own investigation.
+  - Decode at screen size first (bitmap:maxPixels from the large-images PR): only ~25-35% faster, entropy decoding
+    dominates. EXIF thumbnail as instant preview would be the bigger win for huge photos.
+  - Unexplained: ~1 in 10 48 MP decodes inside ShowImage take 2x (1.3 s); not seen in a standalone decode loop.
+- Not measured: cold disk cache, other formats (PNG/WebP/...), slower machines. Tickets #12205/#11968 not read
+  (dev.haiku-os.org blocks automated fetches).
