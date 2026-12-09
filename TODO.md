@@ -2,6 +2,15 @@
 
 Found while testing other fixes. No patch yet.
 
+## MediaPlayer: a second video stream is selected but not shown
+
+Seen 2026-12-09 on the laptop, RenkuOS main 4fc9da25f (stock MediaPlayer and with the
+mediaplayer-video-track-size fix). green2.mkv: stream 0 320x240 testsrc, stream 1 640x480 green
+(made with ffmpeg on VM 101, recipe in mediaplayer-audit/STATUS). Video > Track 2 (mpsend 10001):
+the log shows a new MediaTrackVideoSupplier (_SwitchFormat), but the picture keeps showing stream 0.
+Not investigated: BMediaTrack index vs. stream mapping in the ffmpeg reader, or the producer/proxy
+keeping the old supplier's frames. Needed to runtime-test the decoded path of the track-size fix.
+
 ## net_server: deadlock when the interface profile changes during DHCP
 
 FIXED 2026-12-09: patch in net-server-dhcp-deadlock/ (submitted as PR 1130; hf submitted/net-server-dhcp-deadlock).

@@ -1,0 +1,161 @@
+From d808c12422e04eb0ee975a99ec3737740c6053ec Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 9 Dec 2026 16:50:49 -0600
+Subject: [PATCH] MediaPlayer: fix converting between channel counts
+
+When an audio track with another channel count than the first one is
+selected, AudioAdapter converts it to the format the nodes were
+connected with. AudioChannelConverter got most cases wrong:
+
+* Stereo to mono cast the sum of both samples back to the sample type
+  before halving it, so loud passages of integer formats wrapped around
+  (20000 + 20000 became -12768).
+* More than two channels to stereo advanced the input by the number of
+  output channels, so it mixed samples of different frames.
+* Every other combination, e.g. stereo to 5.1 or 5.1 to mono, did not
+  write the output buffer at all.
+
+Handle any channel counts: mono is copied to every output channel, any
+input is averaged for mono output, and otherwise the channels both
+formats have are kept and the remaining ones are silent. The input
+buffer allocation is checked now.
+
+AudioAdapter dereferenced a NULL source when allocating one of the
+converters failed.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../audio/AudioAdapter.cpp                    |  4 +-
+ .../audio/AudioChannelConverter.cpp           | 81 ++++++++++---------
+ 2 files changed, 46 insertions(+), 39 deletions(-)
+
+diff --git a/src/apps/mediaplayer/media_node_framework/audio/AudioAdapter.cpp b/src/apps/mediaplayer/media_node_framework/audio/AudioAdapter.cpp
+index c66ee5d7a5..61d51e30da 100644
+--- a/src/apps/mediaplayer/media_node_framework/audio/AudioAdapter.cpp
++++ b/src/apps/mediaplayer/media_node_framework/audio/AudioAdapter.cpp
+@@ -47,7 +47,7 @@ AudioAdapter::AudioAdapter(AudioReader* source, const media_format& format)
+ 			source = fFormatConverter;
+ 		}
+ 
+-		if (fFormat.u.raw_audio.frame_rate != 0
++		if (source != NULL && fFormat.u.raw_audio.frame_rate != 0
+ 			&& fFormat.u.raw_audio.frame_rate
+ 				!= source->Format().u.raw_audio.frame_rate) {
+ 			TRACE("AudioAdapter() - using resampler (%.1f -> %.1f)\n",
+@@ -58,7 +58,7 @@ AudioAdapter::AudioAdapter(AudioReader* source, const media_format& format)
+ 			source = fResampler;
+ 		}
+ 
+-		if (fFormat.u.raw_audio.channel_count != 0
++		if (source != NULL && fFormat.u.raw_audio.channel_count != 0
+ 			&& fFormat.u.raw_audio.channel_count
+ 				!= source->Format().u.raw_audio.channel_count) {
+ 			TRACE("AudioAdapter() - using channel converter (%ld -> %ld)\n",
+diff --git a/src/apps/mediaplayer/media_node_framework/audio/AudioChannelConverter.cpp b/src/apps/mediaplayer/media_node_framework/audio/AudioChannelConverter.cpp
+index b8c510d766..7e5022dbaa 100644
+--- a/src/apps/mediaplayer/media_node_framework/audio/AudioChannelConverter.cpp
++++ b/src/apps/mediaplayer/media_node_framework/audio/AudioChannelConverter.cpp
+@@ -21,48 +21,53 @@ using std::nothrow;
+ #endif
+ 
+ 
++template<typename Type>
++static inline Type
++silence()
++{
++	return 0;
++}
++
++
++template<>
++inline uint8
++silence<uint8>()
++{
++	// unsigned 8 bit samples are centered around 128
++	return 128;
++}
++
++
+ template<typename Type, typename BigType>
+ static void
+ convert(Type* inBuffer, Type* outBuffer, int32 inChannels, int32 outChannels,
+-	int32 frames)
++	int64 frames)
+ {
+-	// TODO: more conversions!
+-	switch (inChannels) {
+-		case 0:
+-			break;
+-		case 1:
+-			switch (outChannels) {
+-				case 2:
+-					for (int32 i = 0; i < frames; i++) {
+-						*outBuffer++ = *inBuffer;
+-						*outBuffer++ = *inBuffer++;
+-					}
+-					break;
+-			}
+-			break;
+-		case 2:
+-			switch (outChannels) {
+-				case 1:
+-					for (int32 i = 0; i < frames; i++) {
+-						*outBuffer++
+-							= (Type)((BigType)inBuffer[0] + inBuffer[1]) / 2;
+-						inBuffer += 2;
+-					}
+-					break;
++	if (inChannels <= 0 || outChannels <= 0)
++		return;
++
++	for (int64 i = 0; i < frames; i++) {
++		if (inChannels == 1) {
++			// mono goes to every channel
++			for (int32 c = 0; c < outChannels; c++)
++				outBuffer[c] = inBuffer[0];
++		} else if (outChannels == 1) {
++			// mix all channels down to mono
++			BigType sum = 0;
++			for (int32 c = 0; c < inChannels; c++)
++				sum += inBuffer[c];
++			outBuffer[0] = (Type)(sum / inChannels);
++		} else {
++			// keep the channels both formats have, silence the others
++			// TODO: mix the other channels (center, surround) into the
++			// front channels when there are fewer output channels
++			for (int32 c = 0; c < outChannels; c++) {
++				outBuffer[c] = c < inChannels
++					? inBuffer[c] : silence<Type>();
+ 			}
+-			break;
+-		default:
+-			switch (outChannels) {
+-				case 2:
+-					for (int32 i = 0; i < frames; i++) {
+-						outBuffer[0] = inBuffer[0];
+-						outBuffer[1] = inBuffer[1];
+-						inBuffer += outChannels;
+-						outBuffer += 2;
+-					}
+-					break;
+-			}
+-			break;
++		}
++		inBuffer += inChannels;
++		outBuffer += outChannels;
+ 	}
+ }
+ 
+@@ -109,6 +114,8 @@ AudioChannelConverter::Read(void* outBuffer, int64 pos, int64 frames)
+ 		& media_raw_audio_format::B_AUDIO_SIZE_MASK;
+ 	int32 inFrameSize = inSampleSize * inChannels;
+ 	uint8* inBuffer = new (nothrow) uint8[inFrameSize * frames];
++	if (inBuffer == NULL)
++		return B_NO_MEMORY;
+ 
+ 	TRACE("   fSource->Read()\n");
+ 	status_t ret = fSource->Read(inBuffer, pos, frames);
+-- 
+2.56.1.windows.1
+

@@ -64,3 +64,15 @@ Checked and fine: NewWindow/PlaylistFileReader/command allocations (checked by c
 drag-and-drop "list" pointer only compared; drop indices validated by the commands; float divisions by
 frame rate/duration cannot trap and SelectVideoTrack defaults a zero rate to 25; ConvertTo/FromSource
 paths; Controller's track supplier deletion order (SetSupplier(NULL) before delete).
+
+2026-12-09 fixes (user: "fix all four, start with the playlist readers"), local branches, not pushed:
+ (a) ../mediaplayer-playlist-readers  e2d2445e29  findings 1-4, 8 + pls Length written in seconds (new, tested)
+ (b) ../mediaplayer-channel-converter d808c12422  finding 5 + stereo->mono wraparound (new, unit-tested), 15
+ (c) ../mediaplayer-srt-leaks         e458f10d2f  findings 6, 14
+ (d) ../mediaplayer-video-track-size  800ed8664f  findings 7, 12
+New observations during testing:
+ - Selecting a second video stream (green2.mkv: 320x240 + 640x480) creates the new supplier but the picture keeps
+   showing stream 0, with main and with (d). Not investigated (BMediaTrack/ffmpeg reader stream mapping?).
+ - "VideoConsumer::CreateBuffers ... Out of memory" in every log is the overlay attempt failing on hardware
+   without overlay; NodeManager then retries without overlay and video plays. Not a bug (stdout is lost when the
+   app is killed, so the retry message was missing at first).

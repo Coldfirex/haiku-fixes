@@ -1,0 +1,175 @@
+From 800ed8664fe0b64e21a1ded7897685f3d758f291 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 9 Dec 2026 17:07:11 -0600
+Subject: [PATCH] MediaPlayer: do not write past the video buffers on a track
+ switch
+
+The video buffers are created once, with the size of the video track
+the nodes were connected with. Selecting another video track of the
+same file does not reconnect them, but the frames of the new track were
+decoded at that track's size into these buffers:
+
+* MediaTrackVideoSupplier decoded a larger track past the end of the
+  buffer, and switched the decoder's format again for every frame,
+  since the rows stayed wider than requested.
+* ImageTrackVideoSupplier, used for a cover image shown as an
+  additional video track, copied the size of the buffer from the
+  bitmap, reading past the end of a smaller image.
+
+If the decoded frame does not fit, decode it into a buffer of its own
+and copy the part that fits. Copy images row by row, clipped to both
+sizes, with the uncovered part black, and only if both are 32 bit RGB.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../supplier/ImageTrackVideoSupplier.cpp      | 25 +++++++++-
+ .../supplier/MediaTrackVideoSupplier.cpp      | 46 +++++++++++++++++--
+ .../supplier/MediaTrackVideoSupplier.h        |  3 ++
+ 3 files changed, 69 insertions(+), 5 deletions(-)
+
+diff --git a/src/apps/mediaplayer/supplier/ImageTrackVideoSupplier.cpp b/src/apps/mediaplayer/supplier/ImageTrackVideoSupplier.cpp
+index eba3b7eab8..656b84ddf5 100644
+--- a/src/apps/mediaplayer/supplier/ImageTrackVideoSupplier.cpp
++++ b/src/apps/mediaplayer/supplier/ImageTrackVideoSupplier.cpp
+@@ -88,8 +88,29 @@ status_t
+ ImageTrackVideoSupplier::ReadFrame(void* buffer, bigtime_t* performanceTime,
+ 	const media_raw_video_format& format, bool& wasCached)
+ {
+-	uint32	size = format.display.bytes_per_row * format.display.line_count;
+-	memcpy(buffer, fBitmap->Bits(), size);
++	// The buffer has the format the nodes were connected with, which is not
++	// the size of the image when the image was selected as another video
++	// track: copy the part that fits.
++	color_space bitmapSpace = fBitmap->ColorSpace();
++	if ((format.display.format != B_RGB32 && format.display.format != B_RGBA32)
++		|| (bitmapSpace != B_RGB32 && bitmapSpace != B_RGBA32)) {
++		return B_MISMATCHED_VALUES;
++	}
++
++	uint32 lines = min_c(format.display.line_count,
++		(uint32)fBitmap->Bounds().IntegerHeight() + 1);
++	uint32 bitmapBytesPerRow = fBitmap->BytesPerRow();
++	uint32 rowBytes = min_c(format.display.bytes_per_row, bitmapBytesPerRow);
++	if (lines < format.display.line_count
++		|| rowBytes < format.display.bytes_per_row) {
++		// the image does not cover the whole frame, the rest is black
++		memset(buffer, 0, (size_t)format.display.bytes_per_row
++			* format.display.line_count);
++	}
++	for (uint32 line = 0; line < lines; line++) {
++		memcpy((uint8*)buffer + line * format.display.bytes_per_row,
++			(uint8*)fBitmap->Bits() + line * bitmapBytesPerRow, rowBytes);
++	}
+ 	return B_OK;
+ }
+ 
+diff --git a/src/apps/mediaplayer/supplier/MediaTrackVideoSupplier.cpp b/src/apps/mediaplayer/supplier/MediaTrackVideoSupplier.cpp
+index 2a236aa58d..c8b817a69d 100644
+--- a/src/apps/mediaplayer/supplier/MediaTrackVideoSupplier.cpp
++++ b/src/apps/mediaplayer/supplier/MediaTrackVideoSupplier.cpp
+@@ -36,7 +36,9 @@ MediaTrackVideoSupplier::MediaTrackVideoSupplier(BMediaTrack* track,
+ 	fTrackIndex(trackIndex),
+ 
+ 	fCachedFrame(NULL),
+-	fCachedFrameSize(0)
++	fCachedFrameSize(0),
++	fFitBuffer(NULL),
++	fFitBufferSize(0)
+ {
+ 	if (!fVideoTrack) {
+ 		printf("MediaTrackVideoSupplier() - no video track\n");
+@@ -59,6 +61,7 @@ MediaTrackVideoSupplier::MediaTrackVideoSupplier(BMediaTrack* track,
+ MediaTrackVideoSupplier::~MediaTrackVideoSupplier()
+ {
+ 	delete[] fCachedFrame;
++	delete[] fFitBuffer;
+ }
+ 
+ 
+@@ -99,10 +102,12 @@ MediaTrackVideoSupplier::ReadFrame(void* buffer, bigtime_t* performanceTime,
+ 	const bool singleFrame = fVideoTrack->CountFrames() < 2;
+ 
+ 	status_t ret = B_OK;
++	// Rows may stay wider than requested, when the track is wider than the
++	// format the nodes were connected with: switching would not change that.
+ 	if (format.display.format
+ 			!= fFormat.u.raw_video.display.format
+ 		|| fFormat.u.raw_video.display.bytes_per_row
+-			!= format.display.bytes_per_row) {
++			< format.display.bytes_per_row) {
+ 		ret = _SwitchFormat(format.display.format,
+ 			format.display.bytes_per_row);
+ 		if (ret < B_OK) {
+@@ -124,11 +129,45 @@ MediaTrackVideoSupplier::ReadFrame(void* buffer, bigtime_t* performanceTime,
+ 		return B_OK;
+ 	}
+ 
++	// The frame is decoded at the size of the track. The buffer has the size
++	// of the format the nodes were connected with, which can be smaller,
++	// e.g. after switching to another video track of the same file. Then
++	// decode into a buffer of our own and copy the part that fits.
++	// TODO: reconnect the nodes with the new size instead.
++	const media_video_display_info& decoded = fFormat.u.raw_video.display;
++	const bool fits = decoded.bytes_per_row == format.display.bytes_per_row
++		&& decoded.line_count <= format.display.line_count;
++	void* target = buffer;
++	if (!fits) {
++		size_t decodedSize = (size_t)decoded.bytes_per_row
++			* decoded.line_count;
++		if (fFitBufferSize < decodedSize) {
++			delete[] fFitBuffer;
++			fFitBuffer = new(nothrow) uint8[decodedSize];
++			if (fFitBuffer == NULL) {
++				fFitBufferSize = 0;
++				return B_NO_MEMORY;
++			}
++			fFitBufferSize = decodedSize;
++		}
++		target = fFitBuffer;
++	}
++
+ 	// read a frame
+ 	int64 frameCount = 1;
+ 	// TODO: how does this work for interlaced video (field count > 1)?
+ 	media_header mediaHeader;
+-	ret = fVideoTrack->ReadFrames(buffer, &frameCount, &mediaHeader);
++	ret = fVideoTrack->ReadFrames(target, &frameCount, &mediaHeader);
++
++	if (!fits && ret == B_OK) {
++		uint32 lines = min_c(decoded.line_count, format.display.line_count);
++		uint32 rowBytes = min_c(decoded.bytes_per_row,
++			format.display.bytes_per_row);
++		for (uint32 line = 0; line < lines; line++) {
++			memcpy((uint8*)buffer + line * format.display.bytes_per_row,
++				fFitBuffer + line * decoded.bytes_per_row, rowBytes);
++		}
++	}
+ 
+ 	if (ret < B_OK && ret != B_LAST_BUFFER_ERROR) {
+ 		fprintf(stderr, "MediaTrackVideoSupplier::ReadFrame() - "
+@@ -305,6 +344,7 @@ MediaTrackVideoSupplier::_SwitchFormat(color_space format, uint32 bytesPerRow)
+ {
+ 	// A cached frame was decoded in a previous format
+ 	delete[] fCachedFrame;
++	delete[] fFitBuffer;
+ 	fCachedFrame = NULL;
+ 	fCachedFrameSize = 0;
+ 
+diff --git a/src/apps/mediaplayer/supplier/MediaTrackVideoSupplier.h b/src/apps/mediaplayer/supplier/MediaTrackVideoSupplier.h
+index 89eda5e00b..c441e7b51b 100644
+--- a/src/apps/mediaplayer/supplier/MediaTrackVideoSupplier.h
++++ b/src/apps/mediaplayer/supplier/MediaTrackVideoSupplier.h
+@@ -64,6 +64,9 @@ class MediaTrackVideoSupplier : public VideoTrackSupplier {
+ 
+ 			uint8*				fCachedFrame;
+ 			size_t				fCachedFrameSize;
++
++			uint8*				fFitBuffer;
++			size_t				fFitBufferSize;
+ };
+ 
+ #endif // MEDIA_TRACK_VIDEO_SUPPLIER_H
+-- 
+2.56.1.windows.1
+
