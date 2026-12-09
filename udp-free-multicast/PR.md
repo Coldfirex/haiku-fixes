@@ -5,6 +5,8 @@ Title: udp: let ipv4 leave a socket's multicast groups when it is freed
 Target: RenkuOS/Source `main`. Stacked on #802 (uses its MulticastGroupsLocker); only the last commit is new.
 Branch: Coldfirex/Source `udp-free-multicast`.
 
+Stacked on #802 (it uses MulticastGroupsLocker from there); only the last commit, "udp: let ipv4 leave a socket's multicast groups when it is freed", is new here.
+
 Closing a UDP socket that is still a member of a multicast group can panic in deliver_multicast() if a datagram for the group arrives at the same time:
 
 ```
