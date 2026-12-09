@@ -34,6 +34,41 @@ reply for (configuring the interface and the resolver).
 Note: `Debugger -s` (save report) kills the team when it exits; use the
 CLI and answer "r" (resume) at quit.
 
+Analysis (2026-12-09, RenkuOS main c15bc09d63; code unchanged since c8667a33):
+
+- The cycle comes from Haiku 39c7c29e69 (2025-11-27, "Run DHCP negotiation
+  on a separate thread to fix hangs", fixes #18037), imported unchanged.
+- DHCPClient::_Negotiate() runs with the AutoconfigLooper locked (it only
+  unlocks around recvfrom()) and ends with two synchronous
+  Target().SendMessage(..., &reply) calls to the NetServer looper.
+- ~DHCPClient sets fNegotiateThread = -1 and waits for the thread, but the
+  success path of _Negotiate() never checks fNegotiateThread (only the
+  failure path does), so a negotiator that was in recvfrom() goes on to the
+  synchronous sends while the main thread waits in BLooper::Quit().
+- Second form of the same cycle: if the negotiator is already in
+  SendMessage() (looper locked), the main thread blocks in Lock() in
+  _QuitLooperForDevice() instead of Quit(). Checking fNegotiateThread alone
+  does not fix this one.
+- Fix direction: no synchronous reply to the NetServer looper from the
+  negotiator. Send kMsgConfigureInterface / kMsgConfigureResolver with the
+  DHCPClient as reply handler and set fStatus in MessageReceived, and skip
+  them when fNegotiateThread == -1. Destructor's lease release uses fStatus,
+  so set it to B_OK only on the configure reply.
+- Upstream: Haiku ticket #11396 ("[Network] hangs after clicking Renegotiate
+  several times", open, R1.1) is the pre-2025 form (looper locked in
+  negotiation, main in _QuitLooperForDevice). No Haiku master or Gerrit
+  change after 39c7c29e69 touches it (open net_server changes: 8908, 7259,
+  7637, 7286; none relevant).
+- RenkuOS: no merged or open PR fixes it. Related open PRs:
+  #947 (IPv6 SLAAC/DHCPv6) adds _QuitLooperForDevice() to
+  _DisableInterface() and _RemoveInterface() (more ways to hit it) and an
+  async withdrawal message in ~DHCPClient (harmless); a fix conflicts with
+  its DHCPClient.cpp hunks. #945 rewrites _ConfigureInterface() (conflict,
+  keeps the _QuitLooperForDevice call). #1059 (virtio_net link state)
+  makes link-down removals reachable on the VM, but that path runs
+  ~DHCPClient on the looper thread with main free, so it does not deadlock.
+  Merged #794 / 106115498c and #881 do not touch the path.
+
 ## net_server: no address at boot, one CPU at 100%
 
 Seen once on 2026-11-30 on the VM with the udp-unicast-enqueue overlay.
