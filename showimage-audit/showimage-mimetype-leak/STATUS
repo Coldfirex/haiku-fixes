@@ -1,0 +1,15 @@
+showimage-mimetype-leak: ShowImageWindow leaked a BMimeType per image shown, and its print settings (found in the ShowImage audit, 2026-12-08).
+2026-12-08: commit f928fc338 on branch showimage-mimetype-leak (worktree wtsi), on upstream/main cbbcaf51c. Not pushed.
+
+Completeness review:
+- Users of fMimeType: _UpdateOpenWithMenu() (menu bar and the popup menu) only; now &fMimeType. Before the first
+  image the object is uninitialized: GetSupportingApps() fails -> empty menu (old code: uninitialized pointer, but the
+  window is not shown before the first image, so unreachable).
+- Other leaks of the same kind in the window: fPrintSettings (now deleted in the destructor); fSavePanel is deleted on
+  B_CANCEL and QuitRequested refuses while it is open; fSlideShowRunner deleted by _StopSlideShow(); fProgressWindow quit.
+- Header: <MimeType.h> included instead of the forward declaration (value member).
+- 32/64-bit: x86_64 (VM 108) and x86_gcc2 (VM 109) jam builds, no warnings.
+- Conflicts textually with showimage-large-images (adjacent lines next to fMimeType in ShowImageWindow.h/.cpp):
+  whichever merges second needs a trivial rebase.
+- Haiku has the same code (haiku/master 2026-12-07).
+2026-12-08: branch pushed to the fork (user's go-ahead: audit, test, create pr); PR link in PR-LINK.txt, not opened.

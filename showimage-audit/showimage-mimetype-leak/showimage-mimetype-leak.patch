@@ -1,0 +1,80 @@
+From f928fc33859fa1321a6d047225a7f02255519ab4 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 8 Dec 2026 21:36:33 -0600
+Subject: [PATCH] ShowImage: do not leak a BMimeType for every image shown
+
+The window allocated a new BMimeType each time an image was loaded and
+never deleted it, nor the last one. Keep it as a member object instead.
+This also removes the uninitialized pointer before the first image.
+
+Also delete the print settings with the window.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/apps/showimage/ShowImageWindow.cpp | 5 +++--
+ src/apps/showimage/ShowImageWindow.h   | 4 ++--
+ 2 files changed, 5 insertions(+), 4 deletions(-)
+
+diff --git a/src/apps/showimage/ShowImageWindow.cpp b/src/apps/showimage/ShowImageWindow.cpp
+index f0bdab5b6..0511e6a1e 100644
+--- a/src/apps/showimage/ShowImageWindow.cpp
++++ b/src/apps/showimage/ShowImageWindow.cpp
+@@ -299,6 +299,7 @@ ShowImageWindow::~ShowImageWindow()
+ 	fProgressWindow->Quit();
+ 
+ 	_StopSlideShow();
++	delete fPrintSettings;
+ }
+ 
+ 
+@@ -385,7 +386,7 @@ ShowImageWindow::_BuildViewMenu(BMenu* menu, bool popupMenu)
+ void
+ ShowImageWindow::_UpdateOpenWithMenu(BMenu* menu)
+ {
+-	update_supporting_apps_menu(menu, fMimeType, MSG_OPEN_WITH, this);
++	update_supporting_apps_menu(menu, &fMimeType, MSG_OPEN_WITH, this);
+ }
+ 
+ 
+@@ -685,7 +686,7 @@ ShowImageWindow::MessageReceived(BMessage* message)
+ 				Show();
+ 			}
+ 
+-			fMimeType = new BMimeType(message->FindString("mime"));
++			fMimeType.SetTo(message->FindString("mime"));
+ 			_UpdateOpenWithMenu(fOpenWithMenu);
+ 			_UpdateRatingMenu();
+ 			// Set width and height attributes of the currently showed file.
+diff --git a/src/apps/showimage/ShowImageWindow.h b/src/apps/showimage/ShowImageWindow.h
+index 7f1f15dcd..53fa205dd 100644
+--- a/src/apps/showimage/ShowImageWindow.h
++++ b/src/apps/showimage/ShowImageWindow.h
+@@ -11,6 +11,7 @@
+ #define SHOW_IMAGE_WINDOW_H
+ 
+ 
++#include <MimeType.h>
+ #include <NumberFormat.h>
+ #include <ToolBar.h>
+ #include <Window.h>
+@@ -25,7 +26,6 @@ class BMenuBar;
+ class BMenuItem;
+ class BMessageRunner;
+ class BMessageRunner;
+-class BMimeType;
+ class BScrollBar;
+ class ProgressWindow;
+ class ShowImageView;
+@@ -145,7 +145,7 @@ private:
+ 			PrintOptions		fPrintOptions;
+ 
+ 			BString				fImageType;
+-			BMimeType*			fMimeType;
++			BMimeType			fMimeType;
+ 
+ 			BMessageRunner*		fSlideShowRunner;
+ 			bigtime_t			fSlideShowDelay;
+-- 
+2.56.1.windows.1
+

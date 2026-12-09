@@ -1,0 +1,17 @@
+showimage-cache-race: use-after-free of a freshly loaded ImageCache entry (found in the ShowImage audit, 2026-12-08).
+2026-12-08: commit 6f5e14d27 on branch showimage-cache-race (worktree wtsi), on upstream/main cbbcaf51c. Not pushed.
+
+Completeness review:
+- Siblings: the only other path that hands out entries is RetrieveImage() (cache hit) -> _NotifyTarget(), already under
+  fLocker for the whole time. _RetrieveImage() had no other caller.
+- Purge in _AddToCache() can never remove the new entry: it is the tail of fCacheEntriesByAge and the loop stops at
+  size <= 2. Code moved unchanged except the loop variable (oldest) so the parameter is not overwritten.
+- Error paths: _RetrieveImage() failure returns before *_entry is set (deleter frees it): cacheEntry stays NULL, not added.
+- Locks: one lock (fLocker), held for insert + purge + queue erase + notify; no other lock taken inside (SendMessage to
+  a window does not block on the window lock). Stop() unchanged.
+- Ordering: a RetrieveImage() for the same ref while the worker is between steps now finds it in fQueueMap (listener
+  added, notified in the same section) instead of in the cache; both end with the window notified once.
+- 32/64-bit: x86_64 (VM 108) and x86_gcc2 (VM 109) jam builds, no warnings.
+- Merges cleanly with showimage-large-images and showimage-mimetype-leak.
+- Haiku has the same code (haiku/master 2026-12-07).
+2026-12-08: branch pushed to the fork (user's go-ahead: audit, test, create pr); PR link in PR-LINK.txt, not opened.
