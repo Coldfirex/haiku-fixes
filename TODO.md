@@ -253,3 +253,7 @@ updated. Evidence: hf/submitted/bfs-index-enospc/evidence-vm108-resetctl-stock.t
   - Unexplained: ~1 in 10 48 MP decodes inside ShowImage take 2x (1.3 s); not seen in a standalone decode loop.
 - Not measured: cold disk cache, other formats (PNG/WebP/...), slower machines. Tickets #12205/#11968 not read
   (dev.haiku-os.org blocks automated fetches).
+## ShowImage: load errors show only strerror() (noted 2026-12-09, user request)
+- ShowImageWindow::_LoadError shows strerror_l(status) alone: "Invalid argument" for a missing file or a too-large
+  picture, no file name. Map the common codes (entry not found, no translator/unsupported, B_NO_MEMORY/too large,
+  I/O error, permission) to clear messages with the file name; keep strerror as fallback. Localized strings.
