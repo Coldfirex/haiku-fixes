@@ -26,9 +26,13 @@ Use a signed index. The same code is in Haiku.
 Found with stress-ng 0.21.04: running "vm vm-addr vm-segv vma bigheap brk env madvise" (2 instances, 30 s each) panicked an x86_64 VM in "madvise" 2 of 2 times; with this change, 2 of 2 runs of the sequence and further mlock, mlockmany and madvise runs passed without a panic. BitmapTest gains GetHighestSet() tests for an empty bitmap, one whose set bits were all cleared, and bits in different elements.
 
 
+## Revert plan
+
+Revert a152344. Nothing else depends on it.
+
 ## How this was tested
 
-BitmapTest unit tests (empty, all cleared, multi-element). Was found as a panic in stress-ng `madvise`/`mlock` on VM 108; none since.
+BitmapTest unit tests (empty, all cleared, multi-element), run on an x86_64 VM: `jam -q libkernelutilstest.so UnitTester`, then `UnitTester BitmapTest` in generated/tests/haiku/x86_64/haiku/unittests (with `LIBRARY_PATH=$PWD/lib:/boot/system/lib`). With this change all 7 BitmapTest cases pass; with the old Bitmap.cpp, GetHighestSet_Empty and GetHighestSet_AllCleared fail (they get -25 and -188 instead of -1). Was found as a panic in stress-ng `madvise`/`mlock` on VM 108; none since.
 
 Whole batch (this and the other stress-ng fixes): full stress-ng regression (all categories) on x86_64 and x86_gcc2 VMs, no panics, only known failures; laptop (x86_64, real hardware): every stressor alone, 111 random mix rounds, 10 reboots. Built on main 398eb8004 for x86_64 and x86_gcc2.
 
