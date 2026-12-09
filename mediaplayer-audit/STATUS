@@ -42,3 +42,25 @@ Dead code: Playlist::AppendItems "add" path (callers always replace), FileReadWr
 
 Suggested PRs: (a) playlist readers 1-4 + 8 (PlaylistFileReader.cpp, FileReadWrite.cpp); (b) channel
 converter 5; (c) SRT 6. 7, 9-11 optional.
+
+2026-12-09 second pass: crashes, NULL dereferences, leaks (user asked).
+Method: every new(nothrow) and its caller; every pointer taken from a BMessage; divisions by durations/rates;
+members allocated with new and their teardown; buffer sizes versus copy sizes.
+12. Heap overflow: switching to a video track of a larger resolution in the same file. VideoProducer's
+    BBufferGroup is sized once from the connected format (first track); SelectVideoTrack only swaps the
+    supplier, _SwitchFormat decodes at the new track's width x height into those buffers. Same root as 7
+    (cover image). Needs a file with two video tracks of different sizes. Code only. Fix: renegotiate/
+    reconnect on a size change, or refuse the switch.
+13. Use-after-free race on closing MediaPlayer: ~PlaylistWindow deletes its views and command stack, then
+    asks DurationListener (own looper) to quit asynchronously; ~MainWin then deletes the playlist. Queued
+    MSG_PLAYLIST_ITEM_ADDED carry raw item pointers (finding 11) and _UpdateTotalDuration locks the
+    window being destroyed. mpquit.sh (400 fresh files, quit after 1/2/3/5 s, 21 runs): no crash, not
+    reproduced - durations of the small test file are too fast to build a backlog. Code only.
+14. Leaks per main window: fPlaylistObserver, fControllerObserver (MainWin never deletes them);
+    PlaylistListView::fDropContextMenu (BPopUpMenu never deleted). Small, once per window.
+15. AudioAdapter: if an inner converter allocation fails, source becomes NULL and the next stage calls
+    source->Format() -> NULL dereference. Out-of-memory only.
+Checked and fine: NewWindow/PlaylistFileReader/command allocations (checked by callers or InitCheck);
+drag-and-drop "list" pointer only compared; drop indices validated by the commands; float divisions by
+frame rate/duration cannot trap and SelectVideoTrack defaults a zero rate to 25; ConvertTo/FromSource
+paths; Controller's track supplier deletion order (SetSupplier(NULL) before delete).
