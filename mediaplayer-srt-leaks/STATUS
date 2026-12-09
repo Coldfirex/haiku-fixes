@@ -1,0 +1,29 @@
+mediaplayer-srt-leaks: last SRT subtitle dropped; unchecked decode; small per-window leaks
+Branch mediaplayer-srt-leaks (local, not pushed), commit e458f10d2f on RenkuOS main 4fc9da25f.
+Found by the MediaPlayer audit (../mediaplayer-audit/STATUS findings 6, 14). Not pushed, no PR yet.
+
+Changes: SubTitlesSRT adds the pending subtitle at the end of the file (state EXPECT_TEXT); helper _AddSubTitle();
+ReadLines() checks LockBuffer() and the decoder (InitCheck/Decode) and falls back to the raw file text.
+MainWin deletes fControllerObserver and fPlaylistObserver at the end of its destructor; PlaylistListView deletes
+fDropContextMenu.
+
+Completeness review (2026-12-09):
+- SRT: an entry cut after its time code (no text at all) is added with empty text, same as an entry followed by an
+  empty line was before. Files ending with "\n" split into a trailing "" which already flushed; unchanged.
+- Decode fallback: before, a failed Decode() left content with decodedLength bytes of uninitialised buffer.
+- Observer deletion: after wait_for_thread() on the Controller looper and after delete fPlaylist, so neither can
+  call the observers any more; the observers are not BHandlers and own nothing the window still uses. Queued
+  messages they posted target the window (being destroyed), not the observers. PlaylistListView already deletes
+  its own observers the same way.
+- fDropContextMenu: created in the constructor, only used through Go() synchronously, never attached.
+- Not addressed (audit finding 13): DurationListener race on window close; not reproduced.
+- Builds: x86_64 clean (VM 108); x86_gcc2 clean (VM 109). Merges cleanly with #1128 (also MainWin) and the
+  other branches.
+
+TESTED (VM 108, srt_test.cpp: SubTitlesSRT.cpp of main and of the fix compiled with g++ -lbe, SubTitleAt() at
+1.5/3.5/5.5 s):
+ nonl.srt (no final newline)  main: first | -          | -        fix: first | last line | -
+ crlf.srt (3 entries, CRLF)   main: first | second | third       fix: same
+ latin1.srt ("café")          main: café | end | -               fix: same
+Leaks: by review only (small, once per window).
+Destructor smoke test (VM 108): open lf.m3u, play in every 2nd run, hey quit; 10 of 10 clean exits (rc 0).

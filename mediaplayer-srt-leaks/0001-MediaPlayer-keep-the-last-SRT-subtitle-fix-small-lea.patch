@@ -1,0 +1,133 @@
+From e458f10d2f5c151fa2a25f33e790622938017d1a Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 9 Dec 2026 16:50:51 -0600
+Subject: [PATCH] MediaPlayer: keep the last SRT subtitle, fix small leaks
+
+SubTitlesSRT dropped the last subtitle when the file does not end with
+an empty line. It also did not check the buffer for the decoded text,
+and ignored decoding errors. Then use the file as it is.
+
+MainWin never deleted its PlaylistObserver and ControllerObserver, and
+PlaylistListView never deleted its drop context menu. They are deleted
+when nothing can use them anymore.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/apps/mediaplayer/MainWin.cpp              |  4 +++
+ .../mediaplayer/playlist/PlaylistListView.cpp |  1 +
+ .../mediaplayer/supplier/SubTitlesSRT.cpp     | 35 +++++++++++++++----
+ src/apps/mediaplayer/supplier/SubTitlesSRT.h  |  1 +
+ 4 files changed, 34 insertions(+), 7 deletions(-)
+
+diff --git a/src/apps/mediaplayer/MainWin.cpp b/src/apps/mediaplayer/MainWin.cpp
+index 2de857a85d..c46e06e2cb 100644
+--- a/src/apps/mediaplayer/MainWin.cpp
++++ b/src/apps/mediaplayer/MainWin.cpp
+@@ -411,6 +411,10 @@ MainWin::~MainWin()
+ 	fController->PostMessage(B_QUIT_REQUESTED);
+ 	status_t exitValue;
+ 	wait_for_thread(controllerThread, &exitValue);
++
++	// Nothing can notify the observers anymore
++	delete fControllerObserver;
++	delete fPlaylistObserver;
+ }
+ 
+ 
+diff --git a/src/apps/mediaplayer/playlist/PlaylistListView.cpp b/src/apps/mediaplayer/playlist/PlaylistListView.cpp
+index b3fe60ef52..4c039c19e0 100644
+--- a/src/apps/mediaplayer/playlist/PlaylistListView.cpp
++++ b/src/apps/mediaplayer/playlist/PlaylistListView.cpp
+@@ -258,6 +258,7 @@ PlaylistListView::~PlaylistListView()
+ 	delete fPlaylistObserver;
+ 	fController->RemoveListener(fControllerObserver);
+ 	delete fControllerObserver;
++	delete fDropContextMenu;
+ }
+ 
+ 
+diff --git a/src/apps/mediaplayer/supplier/SubTitlesSRT.cpp b/src/apps/mediaplayer/supplier/SubTitlesSRT.cpp
+index 649674c7b9..3220b18771 100644
+--- a/src/apps/mediaplayer/supplier/SubTitlesSRT.cpp
++++ b/src/apps/mediaplayer/supplier/SubTitlesSRT.cpp
+@@ -41,9 +41,17 @@ ReadLines(BFile* file, BStringList& lines)
+ 	size_t decodedLength = size * 4;
+ 	BString content;
+ 	char* decoded = content.LockBuffer(decodedLength);
++	if (decoded == NULL)
++		return;
+ 	size_t consumed = size;
+-	decoder.Decode(buffer.Get(), consumed, decoded, decodedLength);
+-	content.UnlockBuffer(decodedLength);
++	if (decoder.InitCheck() != B_OK
++		|| decoder.Decode(buffer.Get(), consumed, decoded, decodedLength)
++			!= B_OK) {
++		// Use the file as it is, it is most likely UTF-8 already
++		content.UnlockBuffer(0);
++		content.SetTo(buffer.Get(), size);
++	} else
++		content.UnlockBuffer(decodedLength);
+ 
+ 	content.Split("\n", false, lines);
+ }
+@@ -141,12 +149,8 @@ SubTitlesSRT::SubTitlesSRT(BFile* file, const char* name)
+ 
+ 			case EXPECT_TEXT:
+ 				if (line.IsEmpty()) {
+-					int32 index = _IndexFor(subTitle.startTime);
+-					SubTitle* clone = new(std::nothrow) SubTitle(subTitle);
+-					if (clone == NULL || !fSubTitles.AddItem(clone, index)) {
+-						delete clone;
++					if (!_AddSubTitle(subTitle))
+ 						return;
+-					}
+ 					subTitle.text = "";
+ 					subTitle.placement = BPoint(-1, -1);
+ 					subTitle.startTime = 0;
+@@ -159,6 +163,10 @@ SubTitlesSRT::SubTitlesSRT(BFile* file, const char* name)
+ 				break;
+ 		}
+ 	}
++
++	// The last subtitle may not be followed by an empty line
++	if (state == EXPECT_TEXT)
++		_AddSubTitle(subTitle);
+ }
+ 
+ 
+@@ -187,6 +195,19 @@ SubTitlesSRT::SubTitleAt(bigtime_t time) const
+ }
+ 
+ 
++bool
++SubTitlesSRT::_AddSubTitle(const SubTitle& subTitle)
++{
++	int32 index = _IndexFor(subTitle.startTime);
++	SubTitle* clone = new(std::nothrow) SubTitle(subTitle);
++	if (clone == NULL || !fSubTitles.AddItem(clone, index)) {
++		delete clone;
++		return false;
++	}
++	return true;
++}
++
++
+ int32
+ SubTitlesSRT::_IndexFor(bigtime_t startTime) const
+ {
+diff --git a/src/apps/mediaplayer/supplier/SubTitlesSRT.h b/src/apps/mediaplayer/supplier/SubTitlesSRT.h
+index 95d90eaa0c..f412b2a32c 100644
+--- a/src/apps/mediaplayer/supplier/SubTitlesSRT.h
++++ b/src/apps/mediaplayer/supplier/SubTitlesSRT.h
+@@ -23,6 +23,7 @@ public:
+ 	virtual	const SubTitle*		SubTitleAt(bigtime_t time) const;
+ 
+ private:
++			bool				_AddSubTitle(const SubTitle& subTitle);
+ 			int32				_IndexFor(bigtime_t startTime) const;
+ 
+ 			BString				fName;
+-- 
+2.56.1.windows.1
+

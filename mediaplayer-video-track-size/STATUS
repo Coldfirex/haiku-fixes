@@ -1,0 +1,38 @@
+mediaplayer-video-track-size: switching to a video track of another size writes/reads past the video buffers
+Branch mediaplayer-video-track-size (local, not pushed), commit 800ed8664f on RenkuOS main 4fc9da25f.
+Found by the MediaPlayer audit (../mediaplayer-audit/STATUS findings 7, 12). Not pushed, no PR yet.
+
+Cause: VideoProducer's buffers (and VideoConsumer's bitmaps) are sized once from the connected format (first
+video track). Controller::SelectVideoTrack() only swaps the supplier. MediaTrackVideoSupplier::_SwitchFormat()
+decodes at the track's own width/height (bytes_per_row = max(requested, needed)): a larger track is decoded past
+the buffer end, and since its rows stay wider, ReadFrame() re-ran _SwitchFormat() on every frame.
+ImageTrackVideoSupplier::ReadFrame() memcpy'd bytes_per_row * line_count of the connected format out of the
+bitmap: over-read for a smaller image.
+
+Fix: MediaTrackVideoSupplier: switch format only when the rows are narrower than requested; if the decoded frame
+does not fit (row size differs or more lines), decode into an own buffer (fFitBuffer, grown as needed, freed in
+the destructor) and copy the rows/bytes that fit. ImageTrackVideoSupplier: copy row by row clipped to both sizes,
+black where the image does not reach, only for 32 bit RGB on both sides (else B_MISMATCHED_VALUES -> the producer
+sends a black frame).
+TODO left in code: reconnect the nodes with the new size instead of cropping.
+
+Completeness review (2026-12-09):
+- Cached single frame (cover art in the file, a1cd4d7f06): cached from the target buffer after fitting, size of
+  the connected format -> consistent. _SwitchFormat() still drops it.
+- Smaller/shorter track: fits (same rows after switch), lower rows keep older content (pre-existing).
+- Error paths: fit buffer allocation failure -> B_NO_MEMORY -> producer sends black frame.
+- Producer side unchanged: it requests buffers of the connected size and passes fConnectedFormat.
+- Other VideoTrackSupplier implementations: only these two.
+- 32/64-bit: size_t for byte counts; uint32 lines/rows.
+- Builds: x86_64 clean (VM 108); x86_gcc2 clean (VM 109). Merges cleanly with #1128 and the other branches.
+
+TESTED (laptop .130, real display; mpshot.sh: play, screenshot, switch with mpsend, check scripting answers):
+- smallimg.mkv (320x240 video + smallimg.png 64x48 bound as video track 1), switch to track 1:
+  main: red stripes on black (main-smallimg-track1.png) - 320x240x4 bytes read from a 12 KB bitmap.
+  fix: red 64x48 at top left, rest black (fix-smallimg-track1.png).
+- bigimg.mkv (+ 1920x1080 bigimg.png): fix shows the image's top left part (fix-bigimg-track1.png).
+- All runs, main and fix: MediaPlayer kept answering after every switch (smallimg, bigimg, twovideo, green2).
+- NOT exercised: the decoded-track path. A second video stream of another size (green2.mkv: 320x240 testsrc +
+  640x480 green) is selected (a new supplier and _SwitchFormat appear in the log) but the picture keeps showing
+  stream 0 with main and with this fix, so the large decode never reached the buffers in a visible way. Separate
+  issue, see ../mediaplayer-audit/STATUS. The fit path is covered by review only.
