@@ -238,4 +238,4 @@ updated. Evidence: hf/submitted/bfs-index-enospc/evidence-vm108-resetctl-stock.t
 ## ShowImage: unreproduced crash while rotating a 2 GB bitmap (2026-12-08)
 - submitted/showimage-large-images/crash-rotate-unrelated.report: filter threads segfault, app thread in
   SelectionBox::Draw without the lock. User clicked rotate while the test script quit/relaunched ShowImage. 3 targeted
-  repro runs clean. Candidate cause: ImageCache purge race (see showimage-audit).
+  repro runs clean. Candidate cause: ImageCache purge race (submitted/showimage-cache-race, PR 1118).

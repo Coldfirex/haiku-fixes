@@ -38,3 +38,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | kernel-fifo-serialize-readers | [1094](https://github.com/RenkuOS/Source/pull/1094) | kernel/fifo: really serialize readers | stress-ng batch |
 | vfs-dup-closed-descriptor | [1095](https://github.com/RenkuOS/Source/pull/1095) | vfs: don't let dup() reopen a descriptor that was closed meanwhile | stress-ng batch |
 | kernel-vm-mlock-wired-range-race | [1096](https://github.com/RenkuOS/Source/pull/1096) | kernel/vm: don't let unlock_memory_etc() take a range still being wired | stress-ng batch |
+| showimage-cache-race | [1118](https://github.com/RenkuOS/Source/pull/1118) | ShowImage: fix use-after-free of a freshly loaded cache entry | showimage audit |
+| showimage-mimetype-leak | [1119](https://github.com/RenkuOS/Source/pull/1119) | ShowImage: do not leak a BMimeType for every image shown | showimage audit; rebase after #1120 if that merges first |
+| showimage-large-images | [1120](https://github.com/RenkuOS/Source/pull/1120) | ShowImage, JPEGTranslator: open pictures too large for a BBitmap | app_server 16-bit scaler seam is a separate TODO |

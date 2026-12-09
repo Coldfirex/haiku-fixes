@@ -5,9 +5,9 @@ operations, selection copy/drag, resize, save), Filter (FilterThread/ImageProces
 ShowImageApp (pulse, quit), ImageFileNavigator (folder navigation, trash).
 
 Fixed (each its own branch from upstream/main, pushed to the fork, PR-LINK.txt ready, not opened):
-- showimage-cache-race: use-after-free of a freshly loaded cache entry (purged by another loader thread between
+- submitted/showimage-cache-race (PR 1118): use-after-free of a freshly loaded cache entry (purged by another loader thread between
   _RetrieveImage() and _NotifyListeners()). Reproduced on main with a widened window + guarded heap.
-- showimage-mimetype-leak: new BMimeType per image shown, never deleted (also uninitialized before the first image);
+- submitted/showimage-mimetype-leak (PR 1119): new BMimeType per image shown, never deleted (also uninitialized before the first image);
   print settings not deleted with the window.
 
 Checked, not bugs:
