@@ -18,6 +18,10 @@ POSIX dup() returns a new FD for the same open file description, and fails with 
 Insert duplicates with dup_fd_etc(), which increments the open count only while it is not 0, and fails with B_FILE_ERROR otherwise. dup2() already looks up and inserts under one lock.
 
 
+## Revert plan
+
+Revert fae5e87. Nothing else depends on it.
+
 ## How this was tested
 
 stress-ng `close`: stock VM 108 panicked 3/10 (ipv4 raw close twice, after dup() of a descriptor being closed); patched 0/20; dup, fcntl, pipeherd pass.
