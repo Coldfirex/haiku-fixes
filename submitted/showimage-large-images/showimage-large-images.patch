@@ -1,0 +1,337 @@
+From c520b1be4796f680a52667e056e6cb7177a29106 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 8 Dec 2026 21:30:59 -0600
+Subject: [PATCH 1/2] JPEGTranslator: decode a reduced image when asked to
+
+A caller that cannot take a bitmap larger than some number of pixels
+can now say so with "bitmap:maxPixels" (int64) in the ioExtension
+message. If the image is larger, the translator lets libjpeg decode it
+scaled by the largest factor M/8 that fits, and reports the size of
+the full image in "bitmap:fullWidth" and "bitmap:fullHeight" (int32,
+in the orientation of the output). Callers that do not set the field
+get the full image as before.
+
+Also compute the size of the bitmap data in 64 bits. For images of
+more than 2^31 bytes it overflowed the int32, and the translator wrote
+a header with a wrong data size; now it fails with B_NO_MEMORY before
+writing anything, as the offsets into the image are int32 as well.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../translators/jpeg/JPEGTranslator.cpp       | 36 +++++++++++++++++--
+ 1 file changed, 34 insertions(+), 2 deletions(-)
+
+diff --git a/src/add-ons/translators/jpeg/JPEGTranslator.cpp b/src/add-ons/translators/jpeg/JPEGTranslator.cpp
+index da08acd87..dd1e25a04 100644
+--- a/src/add-ons/translators/jpeg/JPEGTranslator.cpp
++++ b/src/add-ons/translators/jpeg/JPEGTranslator.cpp
+@@ -32,6 +32,7 @@ EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ 
+ #include "JPEGTranslator.h"
+ 
++#include <stdint.h>
+ #include <syslog.h>
+ 
+ #include <Alignment.h>
+@@ -1131,6 +1132,24 @@ JPEGTranslator::Decompress(BPositionIO* in, BPositionIO* out,
+ 		}
+ 	}
+ 
++	// If the caller cannot take a bitmap of more than "bitmap:maxPixels"
++	// pixels, decode a reduced image (libjpeg scales by M/8), and report the
++	// size of the full image in "bitmap:fullWidth" and "bitmap:fullHeight".
++	bool reduced = false;
++	int64 maxPixels;
++	if (ioExtension != NULL
++		&& ioExtension->FindInt64("bitmap:maxPixels", &maxPixels) == B_OK
++		&& maxPixels > 0
++		&& (int64)cinfo.image_width * cinfo.image_height > maxPixels) {
++		cinfo.scale_denom = 8;
++		for (cinfo.scale_num = 7; cinfo.scale_num > 1; cinfo.scale_num--) {
++			jpeg_calc_output_dimensions(&cinfo);
++			if ((int64)cinfo.output_width * cinfo.output_height <= maxPixels)
++				break;
++		}
++		reduced = true;
++	}
++
+ 	// Initialize decompression
+ 	jpeg_start_decompress(&cinfo);
+ 
+@@ -1148,6 +1167,15 @@ JPEGTranslator::Decompress(BPositionIO* in, BPositionIO* out,
+ 	int32 outputWidth = orientation > 4 ? cinfo.output_height : cinfo.output_width;
+ 	int32 outputHeight = orientation > 4 ? cinfo.output_width : cinfo.output_height;
+ 
++	if (reduced) {
++		ioExtension->RemoveName("bitmap:fullWidth");
++		ioExtension->RemoveName("bitmap:fullHeight");
++		ioExtension->AddInt32("bitmap:fullWidth",
++			orientation > 4 ? cinfo.image_height : cinfo.image_width);
++		ioExtension->AddInt32("bitmap:fullHeight",
++			orientation > 4 ? cinfo.image_width : cinfo.image_height);
++	}
++
+ 	int32 destOffset = dest_index(outputWidth, outputHeight,
+ 		0, 0, orientation) * outColorComponents;
+ 	int32 xStep = dest_index(outputWidth, outputHeight,
+@@ -1168,8 +1196,12 @@ printf("destOffset = %ld, xStep = %ld, yStep = %ld, input: %ld x %ld, output: %l
+ 	// Bytes count in one line of image (scanline)
+ 	int32 inRowBytes = cinfo.output_width * cinfo.output_components;
+ 	int32 rowBytes = (bounds.IntegerWidth() + 1) * outColorComponents;
+-	int32 dataSize = cinfo.output_width * cinfo.output_height
+-		* outColorComponents;
++	uint64 fullDataSize = (uint64)rowBytes * (bounds.IntegerHeight() + 1);
++	if (fullDataSize > INT32_MAX) {
++		// the offsets into the image below are int32
++		return Error((j_common_ptr)&cinfo, B_NO_MEMORY);
++	}
++	ssize_t dataSize = (ssize_t)fullDataSize;
+ 
+ 	// Fill out the B_TRANSLATOR_BITMAP's header
+ 	TranslatorBitmap header;
+-- 
+2.56.1.windows.1
+
+
+From 68585baeee0253d029588712171c7245016443ed Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 8 Dec 2026 21:30:59 -0600
+Subject: [PATCH 2/2] ShowImage: open pictures too large for a BBitmap
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+A BBitmap cannot have more than INT_MAX / 4 pixels (about 537
+megapixels), so ShowImage failed to open larger pictures with
+"Invalid argument". Ask the translator for a reduced image of at most
+that size instead ("bitmap:maxPixels"); the JPEG translator supports
+this.
+
+When the image is reduced, the status bar shows its size and the size
+of the picture ("19,006 × 22,637, reduced from 21,721 × 25,870"), the
+Media:Width and Media:Height attributes get the size of the picture,
+and "Save as" is disabled, as it would save the reduced image.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/apps/showimage/ImageCache.cpp      | 17 ++++++++
+ src/apps/showimage/ImageCache.h        |  3 ++
+ src/apps/showimage/ShowImageWindow.cpp | 58 ++++++++++++++++++++++++++
+ src/apps/showimage/ShowImageWindow.h   |  6 +++
+ 4 files changed, 84 insertions(+)
+
+diff --git a/src/apps/showimage/ImageCache.cpp b/src/apps/showimage/ImageCache.cpp
+index e60de51c3..31bab4c88 100644
+--- a/src/apps/showimage/ImageCache.cpp
++++ b/src/apps/showimage/ImageCache.cpp
+@@ -6,6 +6,7 @@
+ 
+ #include "ImageCache.h"
+ 
++#include <limits.h>
+ #include <new>
+ 
+ #include <Autolock.h>
+@@ -21,6 +22,10 @@
+ #include "ShowImageConstants.h"
+ 
+ 
++// BBitmap refuses bitmaps of more than about this many pixels
++static const int64 kMaxBitmapPixels = INT_MAX / 4;
++
++
+ //#define TRACE_CACHE
+ #undef TRACE
+ #ifdef TRACE_CACHE
+@@ -255,6 +260,11 @@ ImageCache::_RetrieveImage(QueueEntry* queueEntry, CacheEntry** _entry)
+ 
+ 	// Translate image data and create a new ShowImage window
+ 
++	// let the translator decode a reduced image of a picture too large
++	// for a BBitmap (if it can)
++	if (ioExtension.AddInt64("bitmap:maxPixels", kMaxBitmapPixels) != B_OK)
++		return B_NO_MEMORY;
++
+ 	BBitmapStream outstream;
+ 
+ 	status = roster->Identify(&file, &ioExtension, &info, 0, NULL,
+@@ -281,6 +291,8 @@ ImageCache::_RetrieveImage(QueueEntry* queueEntry, CacheEntry** _entry)
+ 	entry->bitmap = bitmap;
+ 	entry->type = info.name;
+ 	entry->mimeType = info.MIME;
++	entry->fullWidth = ioExtension.GetInt32("bitmap:fullWidth", 0);
++	entry->fullHeight = ioExtension.GetInt32("bitmap:fullHeight", 0);
+ 
+ 	// get the number of documents (pages) if it has been supplied
+ 	int32 documentCount = 0;
+@@ -376,4 +388,9 @@ ImageCache::_BuildNotification(CacheEntry* entry, BMessage& message)
+ 	message.AddInt32("pageCount", entry->pageCount);
+ 	message.AddPointer("bitmap", (void*)entry->bitmap);
+ 	message.AddPointer("bitmapOwner", (void*)entry->bitmapOwner);
++	if (entry->fullWidth > 0 && entry->fullHeight > 0) {
++		// the bitmap is a reduced image of a larger picture
++		message.AddInt32("fullWidth", entry->fullWidth);
++		message.AddInt32("fullHeight", entry->fullHeight);
++	}
+ }
+diff --git a/src/apps/showimage/ImageCache.h b/src/apps/showimage/ImageCache.h
+index b06a6446a..1944537a6 100644
+--- a/src/apps/showimage/ImageCache.h
++++ b/src/apps/showimage/ImageCache.h
+@@ -48,6 +48,9 @@ struct CacheEntry : DoublyLinkedListLinkImpl<CacheEntry> {
+ 	BitmapOwner*			bitmapOwner;
+ 	BString					type;
+ 	BString					mimeType;
++	int32					fullWidth;
++	int32					fullHeight;
++		// size of the picture if bitmap is a reduced image of it, else 0
+ };
+ 
+ 
+diff --git a/src/apps/showimage/ShowImageWindow.cpp b/src/apps/showimage/ShowImageWindow.cpp
+index f0bdab5b6..3b0bb80de 100644
+--- a/src/apps/showimage/ShowImageWindow.cpp
++++ b/src/apps/showimage/ShowImageWindow.cpp
+@@ -127,6 +127,7 @@ ShowImageWindow::ShowImageWindow(BRect frame, const entry_ref& ref,
+ 	fBrowseMenu(NULL),
+ 	fGoToPageMenu(NULL),
+ 	fSlideShowDelayMenu(NULL),
++	fSaveAsMenu(NULL),
+ 	fToolBar(NULL),
+ 	fImageView(NULL),
+ 	fStatusView(NULL),
+@@ -136,6 +137,8 @@ ShowImageWindow::ShowImageWindow(BRect frame, const entry_ref& ref,
+ 	fShowCaption(true),
+ 	fShowToolBar(true),
+ 	fPrintSettings(NULL),
++	fFullWidth(0),
++	fFullHeight(0),
+ 	fSlideShowRunner(NULL),
+ 	fSlideShowDelay(kDefaultSlideShowDelay)
+ {
+@@ -430,6 +433,7 @@ ShowImageWindow::_AddMenus(BMenuBar* bar)
+ 		// Fill Save As submenu with all types that can be converted
+ 		// to from the Be bitmap image format
+ 	menu->AddItem(menuSaveAs);
++	fSaveAsMenu = menuSaveAs;
+ 	_AddItemMenu(menu, B_TRANSLATE("Move to Trash"), kMsgDeleteCurrentFile, 'T', 0, this);
+ 	_AddItemMenu(menu, B_TRANSLATE("Use as background" B_UTF8_ELLIPSIS),
+ 		MSG_DESKTOP_BACKGROUND, 0, 0, this);
+@@ -675,6 +679,13 @@ ShowImageWindow::MessageReceived(BMessage* message)
+ 				break;
+ 			}
+ 
++			// the size of the picture, if the bitmap is a reduced image of it
++			fFullWidth = message->GetInt32("fullWidth", 0);
++			fFullHeight = message->GetInt32("fullHeight", 0);
++			if (fSaveAsMenu != NULL)
++				fSaveAsMenu->SetEnabled(fFullWidth == 0);
++					// saving would write the reduced image, not the picture
++
+ 			fImageType = message->FindString("type");
+ 			fNavigator.SetTo(ref, page, pageCount);
+ 
+@@ -1150,6 +1161,15 @@ ShowImageWindow::_UpdateStatusText(const BMessage* message)
+ 		fNumberFormat.Format(width, bounds.IntegerWidth() + 1);
+ 		fNumberFormat.Format(height, bounds.IntegerHeight() + 1);
+ 		frameText.SetToFormat("%s × %s", width.String(), height.String());
++		int32 fullWidthValue, fullHeightValue;
++		if (_FullImageSize(fullWidthValue, fullHeightValue)) {
++			BString fullWidth, fullHeight;
++			fNumberFormat.Format(fullWidth, fullWidthValue);
++			fNumberFormat.Format(fullHeight, fullHeightValue);
++			frameText.SetToFormat(B_TRANSLATE("%s × %s, reduced from %s × %s"),
++				width.String(), height.String(), fullWidth.String(),
++				fullHeight.String());
++		}
+ 	}
+ 
+ 	BString currentPage, pageCount, pages;
+@@ -1164,6 +1184,43 @@ ShowImageWindow::_UpdateStatusText(const BMessage* message)
+ }
+ 
+ 
++/*!	If the bitmap is a reduced image of the picture, returns the size of the
++	picture, in the orientation the bitmap currently has (it may have been
++	rotated since it was loaded). Otherwise leaves \a width and \a height
++	unchanged and returns false.
++*/
++bool
++ShowImageWindow::_FullImageSize(int32& width, int32& height) const
++{
++	if (fFullWidth <= 0 || fFullHeight <= 0 || fImageView->Bitmap() == NULL)
++		return false;
++
++	BRect bounds = fImageView->Bitmap()->Bounds();
++	int64 bitmapWidth = bounds.IntegerWidth() + 1;
++	int64 bitmapHeight = bounds.IntegerHeight() + 1;
++
++	// The bitmap is scaled by the same factor in both directions, so the
++	// pairing of sides with the closer ratios tells whether it was rotated.
++	int64 sameDifference = bitmapWidth * fFullHeight
++		- bitmapHeight * fFullWidth;
++	int64 swappedDifference = bitmapWidth * fFullWidth
++		- bitmapHeight * fFullHeight;
++	if (sameDifference < 0)
++		sameDifference = -sameDifference;
++	if (swappedDifference < 0)
++		swappedDifference = -swappedDifference;
++
++	if (swappedDifference < sameDifference) {
++		width = fFullHeight;
++		height = fFullWidth;
++	} else {
++		width = fFullWidth;
++		height = fFullHeight;
++	}
++	return true;
++}
++
++
+ void
+ ShowImageWindow::_LoadError(const entry_ref& ref, status_t status)
+ {
+@@ -1628,6 +1685,7 @@ ShowImageWindow::_SaveWidthAndHeight()
+ 	BRect bounds = fImageView->Bitmap()->Bounds();
+ 	int32 width = bounds.IntegerWidth() + 1;
+ 	int32 height = bounds.IntegerHeight() + 1;
++	_FullImageSize(width, height);
+ 
+ 	BNode node(&fNavigator.CurrentRef());
+ 	if (node.InitCheck() != B_OK)
+diff --git a/src/apps/showimage/ShowImageWindow.h b/src/apps/showimage/ShowImageWindow.h
+index 7f1f15dcd..003fd8fd8 100644
+--- a/src/apps/showimage/ShowImageWindow.h
++++ b/src/apps/showimage/ShowImageWindow.h
+@@ -88,6 +88,8 @@ private:
+ 			void				_MarkSlideShowDelay(bigtime_t delay);
+ 
+ 			void				_UpdateStatusText(const BMessage* message);
++			bool				_FullImageSize(int32& width,
++									int32& height) const;
+ 			void				_LoadError(const entry_ref& ref, status_t status);
+ 			void				_SaveAs(BMessage* message);
+ 									// Handle Save As submenu choice
+@@ -127,6 +129,7 @@ private:
+ 			BMenu*				fSlideShowDelayMenu;
+ 			BMenu*				fRatingMenu;
+ 			BMenu*	 			fOpenWithMenu;
++			BMenu*				fSaveAsMenu;
+ 			BMenuItem*			fResetRatingItem;
+ 			BNumberFormat		fNumberFormat;
+ 			BToolBar*			fToolBar;
+@@ -146,6 +149,9 @@ private:
+ 
+ 			BString				fImageType;
+ 			BMimeType*			fMimeType;
++			int32				fFullWidth;
++			int32				fFullHeight;
++				// size of the picture if the bitmap is a reduced image of it
+ 
+ 			BMessageRunner*		fSlideShowRunner;
+ 			bigtime_t			fSlideShowDelay;
+-- 
+2.56.1.windows.1
+

@@ -1,0 +1,26 @@
+showimage-large-images: ShowImage could not open JPEGs over ~537 Mpx (BBitmap limit INT_MAX/4) - user's 25-Cropped.jpeg / 25-Res.jpeg.
+2026-12-08: commits c520b1be4 (JPEGTranslator) and 68585baee (ShowImage) on branch showimage-large-images (worktree wtsi), on upstream/main cbbcaf51c.
+Tested on base 73fcd61de; rebased cleanly onto cbbcaf51c (upstream changed only EXIF bounds checks in the same directory, 463a42070).
+
+Completeness review:
+- Siblings: only JPEGTranslator honours bitmap:maxPixels; other translators ignore it (same failure as before). Other
+  callers of the JPEG translator (BTranslationUtils, Tracker thumbnails, WebPositive...) do not set it: unchanged output.
+- Translator error paths: libjpeg errors in jpeg_calc_output_dimensions longjmp to DerivedTranslate's setjmp (B_ERROR).
+  Lossless JPEG: libjpeg-turbo ignores scaling -> full size -> same BBitmap failure as before.
+  dataSize: 64-bit, capped at INT32_MAX because destOffset/xStep/yStep (dest_index * components) are int32; the
+  ShowImage limit (INT_MAX/4 px * 4 B) stays below. needAll (rotated EXIF) buffers the whole image once more (alloc_large) - unchanged.
+- Orientation: fullWidth/Height swapped for orientation > 4 like outputWidth/Height; verified pixel-exact for 3, 6, 8 full and reduced.
+- ShowImage: full size paired with the bitmap's current shape (_FullImageSize, ratio test), so rotate/flip in the view and
+  ShowImage:orientation applied at load stay right without tracking operations. Save as disabled (menu); drag-out is only for
+  selections (crop, like Copy) - left enabled. Print prints the reduced bitmap (fine at print resolutions). Media:Width/Height
+  use the full size (in the bitmap's orientation, as before).
+- Locks: none added. Messages: new fields only on ImageCache notifications (private to ShowImage).
+- 32/64-bit: x86_64 jam build (VM 108) and x86_gcc2 jam compile of the changed files (VM 109), no warnings.
+- Style: tabs, 80 columns, checked.
+Tests: evidence.txt (translator jt tests, ShowImage UI tests, rotation stress).
+
+Unrelated finding during testing: one ShowImage crash (crash-rotate-unrelated.report) while the user clicked rotate and the
+test script quit/relaunched ShowImage at the same time: segfaults in ImageProcessor/FilterThread, app thread in
+SelectionBox::Draw without the window lock. Not reproduced in 3 targeted runs; code not touched by this change. See the
+ShowImage audit (hf TODO / showimage-audit).
+Separate: app_server seam for scaled bitmaps wider than 16384 px (DrawBitmapBilinear.h FilterInfo::index uint16) - hf TODO.

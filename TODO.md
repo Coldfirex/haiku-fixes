@@ -230,3 +230,12 @@ updated. Evidence: hf/submitted/bfs-index-enospc/evidence-vm108-resetctl-stock.t
 - Clue (C5/F2/B6 syslogs): failing runs log exactly one 'virtio_net: acquire_sem(rxDone) failed (Bad semaphore ID)'
   (device closed) and then no teardown; later deletes have no effect, joins keep working. Removal gets stuck after
   the device close. Next: Alt+SysRq+D via Proxmox sendkey + vga=std screenshot (snap108.sh) for thread backtraces.
+## app_server: scaled bitmaps wider than 16384 px drawn wrong (found 2026-12-08, ShowImage large images)
+- DrawBitmapBilinear.h FilterInfo::index is uint16 (and the byte index *4 is stored in it); DrawBitmapNearestNeighbor.h
+  xIndices/yIndices uint16; painter_bilinear_scale.nasm reads WORD index (32-bit x86 only). Visible as a vertical seam/black
+  gap in ShowImage for 19006/21329-px-wide bitmaps. Fix: widen to uint32 + nasm movzx->mov. Test on VM 108 (app_server
+  swap restarts the desktop); app_server needs libbe built (VM 108 tree: libiconv build error).
+## ShowImage: unreproduced crash while rotating a 2 GB bitmap (2026-12-08)
+- submitted/showimage-large-images/crash-rotate-unrelated.report: filter threads segfault, app thread in
+  SelectionBox::Draw without the lock. User clicked rotate while the test script quit/relaunched ShowImage. 3 targeted
+  repro runs clean. Candidate cause: ImageCache purge race (see showimage-audit).
