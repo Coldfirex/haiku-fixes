@@ -1,0 +1,87 @@
+Translator tests on the laptop (x86_64, i7-7700HQ, 31 GiB), jt = decode with a chosen translator add-on, hash the pixels:
+
+== 1. small files, no key: old vs new must hash the same
+1809x2000.jpg: No error, 1809x2000, no full size reported, 0.1 s, hash 70d73c734d96cd6a
+STScI-01M91239P2E7R443PXVB8R7Y3H.jpg: No error, 3617x4000, no full size reported, 0.4 s, hash c681c901baa40fd9
+12.5-Res.jpg: No error, 12188x13478, no full size reported, 4.4 s, hash 1fab65df4ed973c9
+1809x2000.jpg: No error, 1809x2000, no full size reported, 0.1 s, hash 70d73c734d96cd6a
+STScI-01M91239P2E7R443PXVB8R7Y3H.jpg: No error, 3617x4000, no full size reported, 0.4 s, hash c681c901baa40fd9
+12.5-Res.jpg: No error, 12188x13478, no full size reported, 4.4 s, hash 1fab65df4ed973c9
+== 2. small files with ShowImage's key: still full size, same hash, no full size reported
+1809x2000.jpg: No error, 1809x2000, no full size reported, 0.1 s, hash 70d73c734d96cd6a
+STScI-01M91239P2E7R443PXVB8R7Y3H.jpg: No error, 3617x4000, no full size reported, 0.4 s, hash c681c901baa40fd9
+12.5-Res.jpg: No error, 12188x13478, no full size reported, 4.3 s, hash 1fab65df4ed973c9
+== 3. huge files, no key (other apps): old and new both refuse
+bitmap bounds is much too large: BRect(0.0, 0.0, 21720.0, 25869.0)
+bitmap bounds is much too large: BRect(0.0, 0.0, 24375.0, 26954.0)
+25-Cropped.jpeg: Invalid Argument, 0.0 s
+25-Res.jpeg: Invalid Argument, 0.0 s
+25-Cropped.jpeg: Out of memory, 0.0 s
+25-Res.jpeg: Out of memory, 0.0 s
+== 4. huge files with key
+25-Cropped.jpeg: No error, 19006x22637, full 21721x25870, 7.0 s, hash 33d31aa9295d9b49
+25-Res.jpeg: No error, 21329x23586, full 24376x26955, 19.0 s, hash 07af84003569382e
+== 5. EXIF orientations, full size and reduced (key 1000000 forces 4/8)
+-- orientation 3, maxPixels 0
+1809x2000.jpg: No error, 1809x2000, no full size reported, 0.1 s
+/tmp/rot3.jpg: No error, 1809x2000, no full size reported, 0.1 s
+  B = A identity: 3524024 of 3618000 pixels differ
+  B = A rotate 180: 0 of 3618000 pixels differ
+-- orientation 6, maxPixels 0
+1809x2000.jpg: No error, 1809x2000, no full size reported, 0.1 s
+/tmp/rot6.jpg: No error, 2000x1809, no full size reported, 0.1 s
+  B = A rotate 90 cw: 0 of 3618000 pixels differ
+  B = A rotate 90 ccw: 3524024 of 3618000 pixels differ
+-- orientation 8, maxPixels 0
+1809x2000.jpg: No error, 1809x2000, no full size reported, 0.1 s
+/tmp/rot8.jpg: No error, 2000x1809, no full size reported, 0.1 s
+  B = A rotate 90 cw: 3524024 of 3618000 pixels differ
+  B = A rotate 90 ccw: 0 of 3618000 pixels differ
+-- orientation 3, maxPixels 1000000
+1809x2000.jpg: No error, 905x1000, full 1809x2000, 0.1 s
+/tmp/rot3.jpg: No error, 905x1000, full 1809x2000, 0.1 s
+  B = A identity: 878728 of 905000 pixels differ
+  B = A rotate 180: 0 of 905000 pixels differ
+-- orientation 6, maxPixels 1000000
+1809x2000.jpg: No error, 905x1000, full 1809x2000, 0.1 s
+/tmp/rot6.jpg: No error, 1000x905, full 2000x1809, 0.1 s
+  B = A rotate 90 cw: 0 of 905000 pixels differ
+  B = A rotate 90 ccw: 878728 of 905000 pixels differ
+-- orientation 8, maxPixels 1000000
+1809x2000.jpg: No error, 905x1000, full 1809x2000, 0.2 s
+/tmp/rot8.jpg: No error, 1000x905, full 2000x1809, 0.2 s
+  B = A rotate 90 cw: 878728 of 905000 pixels differ
+  B = A rotate 90 ccw: 0 of 905000 pixels differ
+== 6. other keys: tiny limit (forces 1/8), negative
+1809x2000.jpg: No error, 227x250, full 1809x2000, 0.1 s, hash af439f212e262f3f
+1809x2000.jpg: No error, 1809x2000, no full size reported, 0.1 s, hash 70d73c734d96cd6a
+done
+
+ShowImage UI tests (uitest.sh, scripted with hey, screenshots checked):
+== A. 25-Res.jpeg
+  title:  "/boot/home/large/25-Res.jpeg"
+  Save as enabled: FALSE
+  Media: 24376 x 26955
+== B. rotate clockwise
+  title:  "/boot/home/large/25-Res.jpeg"
+  Save as enabled: FALSE
+== C. rotate back
+  title:  "/boot/home/large/25-Res.jpeg"
+  Save as enabled: FALSE
+  orientation attr left: catattr: "25-Res.jpeg", attribute "ShowImage:orientation": N
+== D. 25-Cropped.jpeg with ShowImage:orientation=1 (rotated at load)
+  title:  "/boot/home/large/25-Cropped.jpeg"
+  Save as enabled: FALSE
+  Media: 25870 x 21721
+== E. small 1809x2000.jpg
+  title:  "/boot/home/large/1809x2000.jpg"
+  Save as enabled: TRUE
+  Media: 1809 x 2000
+done
+  status bar A: 21,329 × 23,586, reduced from 24,376 × 26,955
+  status bar B (rotated): 23,586 × 21,329, reduced from 26,955 × 24,376
+
+Rotation stress (rotrepro.sh/rotrepro3.sh, new build, 25-Res.jpeg): two sequential rotations; quit during rotation; 3 queued rotations + quit + relaunch: 0 crashes.
+Earlier crash (ShowImage-1395 report): user clicking rotate while the test script quit/relaunched ShowImage; in ImageProcessor/FilterThread + 'Looper must be locked' from SelectionBox::Draw in the app thread; not reproduced; code not touched by this change.
+
+gcc2 (VM 109, x86_gcc2): JPEGTranslator.cpp, ImageCache.cpp, ShowImageWindow.cpp compile with jam/-Wall, no warnings. x86_64 (VM 108): jam, no warnings.
