@@ -1,0 +1,14 @@
+diff --git a/src/servers/net/DHCPClient.cpp b/src/servers/net/DHCPClient.cpp
+index 9e4038a8ad..fc869ffd5d 100644
+--- a/src/servers/net/DHCPClient.cpp
++++ b/src/servers/net/DHCPClient.cpp
+@@ -714,6 +714,9 @@ DHCPClient::_Negotiate()
+ 	bigtime_t previousLeaseTime = fLeaseTime;
+ 
+ 	status_t status = B_OK;
++	// TEST: DHCP always fails
++	state = BOUND;
++	status = B_TIMED_OUT;
+ 	while (state != BOUND && fNegotiateThread != -1) {
+ 		status = _StateTransition(socket, state);
+ 		if (status != B_OK && (state == SELECTING || state == REBOOTING))

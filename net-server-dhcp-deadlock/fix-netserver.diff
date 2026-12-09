@@ -1,0 +1,18 @@
+diff --git a/src/servers/net/NetServer.cpp b/src/servers/net/NetServer.cpp
+index 0b775f5a98..118e03a6dc 100644
+--- a/src/servers/net/NetServer.cpp
++++ b/src/servers/net/NetServer.cpp
+@@ -508,6 +508,13 @@ NetServer::_ConfigureInterface(BMessage& message)
+ 	bool autoConfigured = false;
+ 	if (message.FindBool("auto_configured", &autoConfigured) == B_OK
+ 			&& autoConfigured) {
++		// The auto-configuration client does not wait for the reply. Ignore
++		// its message if the interface has been configured anew since.
++		BLooper* looper = NULL;
++		message.ReturnAddress().Target(&looper);
++		if (looper == NULL || looper != _LooperForDevice(name))
++			return B_INTERRUPTED;
++
+ 		flags |= IFF_AUTO_CONFIGURED;
+ 	} else {
+ 		_QuitLooperForDevice(name);

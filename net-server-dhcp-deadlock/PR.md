@@ -45,6 +45,9 @@ After each case: `hey application/x-vnd.haiku-net_server getsuites` must answer 
 
 With this PR, the interface was auto-configured after A and B, and static with its gateway after C. Also builds with x86_gcc2.
 
-Not covered: the link-local fallback, which needs DHCP to fail. The test also can't show whether case C actually hit the stale-message drop.
+Two more checks with test-only builds (not part of this PR):
+
+- **Link-local fallback:** with DHCP forced to fail, main and this PR both configure 169.254.0.57, 3 of 3, and net_server keeps answering.
+- **Late message:** a 3 s pause was added before the DHCP thread sends its configuration, and a static profile written during it. With this PR the static settings stayed 5 of 5 and the late message was dropped each time. Without the new check in NetServer, the old lease replaced the static settings 3 of 5.
 
 Assisted-by: Claude Opus 5.5
