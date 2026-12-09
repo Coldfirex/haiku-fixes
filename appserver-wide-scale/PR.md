@@ -11,6 +11,10 @@ This stores the column itself and multiplies by 4 where it is used, as is alread
 
 The offset is computed as `size_t` so that the multiplication becomes part of the address calculation. As `int` it cost a shift and a sign extension per pixel, which made bilinear scaling about 7% slower on x86_64.
 
+## Revert plan
+
+Revert d7227de. Nothing else depends on it.
+
 ## How this was tested
 
 A test program draws, through an offscreen BView, a source bitmap whose pixels encode their own column, scaled down to 1000 to 1600 columns with both filters, and checks that every destination column comes from the right source column. On x86_64 (VM) and x86_gcc2 (VM, so the nasm routine is used), app_server from main and from this branch, each booted in turn:
