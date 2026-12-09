@@ -23,6 +23,10 @@ Mark a range as being wired while lock_memory_etc() walks its pages, and make Un
 POSIX mlock()/munlock() locks do not nest and munlock() unlocks the range whatever other threads do; concurrent calls on one range must not crash. Linux keeps no per-call range (VM_LOCKED on the VMA, under mmap_lock). FreeBSD's vm_map_wire() marks the entries MAP_ENTRY_IN_TRANSITION while it faults pages in, and vm_map_unwire() waits for or skips such entries, the same idea as here.
 
 
+## Revert plan
+
+Revert a50e757 (and the test commit efeb91d with it, since the test panics a kernel without the fix). Nothing else depends on the `wiringInProgress` flag.
+
 ## How this was tested
 
 stress-ng `madvise` panic (vm_area_get_locked_cache on a freed range). New mlockrace reproducer (4 threads mlock/munlock, 1 thread madvise MADV_FREE): stock panics in run 1; patched mlockrace x10, madvise 10/10, mlock 3/3 clean on VM 108; D (VM/memory) category clean on VM 109.
