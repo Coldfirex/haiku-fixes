@@ -52,3 +52,4 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | ffmpeg-audio-frame-format | [1153](https://github.com/RenkuOS/Source/pull/1153) | ffmpeg: set the sample format and channel layout of audio frames to encode | audio encoding; planar formats, drain, #18233 follow |
 | ffmpeg-audio-planar | [1154](https://github.com/RenkuOS/Source/pull/1154) | ffmpeg: convert audio for encoders that take another sample format | audio encoding; depends on #1153 |
 | ffmpeg-codec-header | [1156](https://github.com/RenkuOS/Source/pull/1156) | media: pass the encoder's codec header data to the writer | Trac #18233; depends on #1154 |
+| ffmpeg-encoder-drain | [1157](https://github.com/RenkuOS/Source/pull/1157) | media: drain the encoder when a track is finished | audio encoding; depends on #1156 |
