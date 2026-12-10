@@ -68,3 +68,17 @@ Test tools (VM 108 ~/mct): mcgen.cpp (writes test media), mcprobe.cpp (decodes e
 mcrefs.cpp (sends B_REFS_RECEIVED), mcrun.sh (drives MediaConverter with hey: format/codec menus, selection,
 start/end text, quality message, convert/cancel, waits for the end, closes alerts, probes the output),
 mcbase.sh (test cases), mccombo.sh (codec combinations), mcbuild108.sh / g2mc.sh (builds, tree restored).
+
+UPSTREAM CHECK (2026-12-10)
+haiku/haiku master 91410713bc compared with RenkuOS main 4fc9da25f9:
+- src/apps/mediaconverter, MediaFile.cpp, MediaTrack.cpp and MediaEncoder.cpp
+  are identical in both. None of the 9 fixes (7 ready, 2 held) is upstream.
+  Gerrit has no open MediaConverter change, Trac has no ticket for any of
+  them, and RenkuOS/Source has no other MediaConverter PR.
+- ffmpeg add-on: AVCodecEncoder and AVFormatWriter are identical, and
+  RenkuOS has all of upstream's 2026 ffmpeg fixes. Only AVCodecDecoder.* and
+  CpuCapabilities.cpp differ. The audio-encoding failure is also in upstream
+  and is known there as Trac #9616 and #18233 (both open). See TODO.md.
+- Trac #12334 is background for minor-fixes 0004; see that STATUS.
+- Possibly related, not ours: Trac #14330 (open, "Mediaconverter: sometimes
+  creates two tracks" after changing the output format).

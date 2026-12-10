@@ -16,3 +16,18 @@ TESTED VM 108: multi-track file: main waited for the alert (script closed it), f
  Output folder removed (mcdir.sh): main waited for "Selected directory not found"; fix wrote to /boot/home at once.
  Read-only add of 3 system sounds: main stopped answering scripting (app thread in Go()); fix: no alert, 3 items,
  output folder /boot/home. B_REFS_RECEIVED to the window: 2 files added on main and fix. 32-bit: VM 109 x86_gcc2 build clean, same results (results/x86-v2/res-minor.txt, res-dir.txt).
+
+UPSTREAM CHECK (2026-12-10): not fixed in upstream Haiku.
+- src/apps/mediaconverter is identical (same git tree hash) in haiku/haiku
+  master 91410713bc (2026-12-09) and RenkuOS main. The last upstream change
+  there is 7eab6b486e (2024-05-03), which RenkuOS already has.
+- Gerrit (review.haiku-os.org) has no open change for src/apps/mediaconverter.
+- Trac: no open or fixed ticket for this bug (Applications/MediaConverter
+  plus a summary search for "mediaconverter").
+- RenkuOS/Source: no other PR touches MediaConverter.
+- Trac #12334 ("does not check for read only target directory", fixed) added
+  the read-only check whose alert commit 0004 changes. 0004 keeps the check,
+  so nothing is ever written to a read-only folder. It only stops the
+  synchronous alert per added file and keeps the current output folder.
+  Upstream has no other fix for this. The PR.md can mention #12334 as
+  background.
