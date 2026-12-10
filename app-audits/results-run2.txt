@@ -1,0 +1,98 @@
+stsend ok
+== CodyCam: which port FtpClient connects to (fake server on 21 and on 5376 = 21 byte-swapped)
+-- fake server on port 21
+Connect: 0 (RAM 10812 -> 10920 KiB)
+ftp: child exited 2
+-- fake server on port 5376
+220 ready
+USER user
+331 password
+PASS <suppressed>  (real password sent)
+230 logged in
+Connect: 1 (RAM 10812 -> 10988 KiB)
+CWD up
+250 ok
+ChangeDir: 1
+TYPE I
+200 ok
+PASV
+227 Entering Passive Mode (127,0,0,1,157,43)
+PutFile: 0
+RNFR temp
+500 ?
+MoveFile: 0
+ftp: child exited 0
+   server: got: USER user
+   server: got: PASS ***
+   server: got: CWD up
+   server: got: TYPE I
+   server: got: PASV
+   server: got: RNFR temp
+
+== CodyCam: server closes during a multi-line greeting (port 5376)
+220-Welcome
+220-Welcome
+
+220-Welcome
+
+
+220-Welcome
+
+
+
+220-Welcome
+
+
+[... the same reply repeated with ever more blank lines, 74 million lines in 20 s, until alarm() ended the client ...]
+
+
+
+
+ftp: child killed by signal 14 (Alarm)
+
+== StyledEdit: message leak per selection
+team 273720: RAM 14236 KiB -> 14580 KiB after 1000 messages
+team 273720: RAM 14580 KiB -> 31816 KiB after 50000 messages
+appaud2.sh: line 26: 273720 Killed (by death)          StyledEdit $A/st/a.txt > /dev/null 2>&1
+
+== StyledEdit: Replace all in all windows
+team 273748: RAM 14480 KiB -> 14504 KiB after 1 messages
+   4.0 s  0.00 CPUs  | w>StyledEdit: Open 0% | w>a.txt 0% | w>b.txt 0%
+   5.0 s  0.00 CPUs  | w>StyledEdit: Open 0% | w>a.txt 0% | w>b.txt 0%
+total 0.04 CPU s over 5.0 s wall = 0.01 CPUs average, peak 0.00; threads: | StyledEdit 0.04 s | w>StyledEdit: Open 0.00 s | w>a.txt 0.00 s | w>b.txt 0.00 s
+appaud2.sh: line 33: 273748 Killed (by death)          StyledEdit $A/st/a.txt $A/st/b.txt > /dev/null 2>&1
+
+== Expander: file name with $(...) in a .gz
+PWNED
+dest
+plain
+x
+x$(touch PWNED).gz
+
+== Expander: .gz and .bz2 with a destination folder
+source folder:
+a
+a.gz
+b
+b.bz2
+dest
+plain
+destination folder:
+
+== Expander: .gz rule with a space in the path (the rule's command, run as Expander runs it)
+cmd: gunzip -c "/boot/home/appaud/ex/gz test/my file.gz" > `echo "/boot/home/appaud/ex/gz test/my file.gz" | sed 's/.gz$//g'`
+exit 0
+
+== Expander: settings file with a long name length
+backed up settings
+new Expander crashes: 1
+KERN: debug_server: Thread 273894 of /boot/system/apps/Expander entered the debugger: General protection fault
+appaud2.sh: line 64: 273894 Killed (by death)          Expander > /dev/null 2>&1
+settings restored
+
+== Expander: zip with 20000 files, unzip alone vs Expander
+unzip -q: 11241 ms
+unzip (listing to /dev/null): 11235 ms
+Expander: 42610 ms (incl. 2 s start), files: 20000
+
+== done
