@@ -78,6 +78,10 @@ applies on RenkuOS: the ffmpeg add-on enabled multi-threaded decoding in 2024 (1
 threads (AVCodecContext thread_count/thread_type in AVCodecEncoder) and MediaConverter itself (one converter
 thread, one file at a time) may still use a single core. Measure CPU use during a conversion on the laptop
 (4 cores) before changing anything.
+2026-12-10 CHECKED (laptop, stock): still applies - see mediaconverter-audit/trac-checks.md. Encoding 1.00 CPU of
+8; a MediaConverter conversion 1.05 CPUs; a 4-file batch runs serially (4x time); 4 parallel encodes give ~3.4x
+throughput. AVCodecEncoder never sets thread_count (FFmpeg default 1; #11212's closure reason is wrong).
+Options: (a) encoder thread_count/thread_type (video, every app), (b) parallel files in MediaConverter.
 
 ## Media Kit: update the system FFmpeg to the latest release (user request, 2026-12-10)
 
