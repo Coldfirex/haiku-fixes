@@ -5,6 +5,12 @@ Found while testing other fixes. No patch yet.
 ## App audits: StyledEdit, Expander, CodyCam (2026-12-10, app-audits/README.md)
 codycam-settings-window, stylededit-find-window, stylededit-message-leaks submitted as #1178, #1179, #1180. expander-gz-rule #1192 and expander-settings #1193 submitted. expander-output #1195 submitted. netaddress-service-port #1197 submitted. codycam-sftp ready, not pushed. Next: CodyCam FTP reply loop.
 
+## libnetapi audit (requested 2026-12-10)
+Full code audit of src/kits/network/libnetapi (BNetAddress/BNetEndpoint/BNetBuffer R5 API, BUrl, BNetworkAddress,
+BNetworkInterface/Roster/Device, NetworkSettings, BSecureSocket/BSocket/BDatagramSocket, BHttp* / services kit if
+in-tree). Found so far: BNetAddress::SetTo(host, proto, service) double byte swap (#1197); NetAddressTest
+sizeof==52 check fails on 64-bit (32-bit R5 size). Same method as app audits: read, test on VM 108, check upstream.
+
 ## Media Kit: audio encoding fails with every encoder (ffmpeg add-on)
 
 Seen 2026-12-10 on VM 108 (RenkuOS main 4fc9da25f, FFmpeg 6.1 / libavcodec 60.31) during the MediaConverter
