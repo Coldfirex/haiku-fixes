@@ -1,0 +1,35 @@
+state: ready, NOT pushed (fork branch ffmpeg-decoder-drain, from RenkuOS main 7a85356a83). Depends on
+ media-chunkcache-end (merge first). Independent of the encoder PRs.
+ffmpeg-decoder-drain: AVCodecDecoder never drained FFmpeg's audio decoder at the end of the stream; frame-threaded
+ FLAC decoder lost its last frame (2 s: 87552 of 88200; < 1 block: no audio). TODO audio item 2b.
+Commit 776c490da0, 2 files, +35. Design follows the video path (_FlushOneVideoFrameFromDecoderBuffer).
+ Tried and dropped (v2, 1b0fdca266): remember the end of chunks and not ask the reader again - halved but did not
+ remove the "Out of memory" (the FIRST read at the end can already fail in the chunk cache), so the real fix is
+ media-chunkcache-end; the simpler v1 is kept.
+Completeness review:
+- Siblings: video already drains; audio path only change. SeekedTo(): avcodec_flush_buffers() resets the draining
+  state (tested: reading works after seek to 0 and to the middle after the end).
+- Callers: _DecodeNextAudioFrame() breaks on B_LAST_BUFFER_ERROR with samples, returns it without; the drained
+  frames come back as B_OK chunks first. Negotiation (_NegotiateAudioOutputFormat) decodes the first chunk: a
+  single-frame stream now negotiates from the drained frame (0.01 s FLAC readable).
+- Repeated calls after the end: send NULL returns AVERROR_EOF (ignored), receive returns AVERROR_EOF -> B_LAST.
+- nb_samples <= 0 guarded. fDecodedDataBuffer unref'd before receive, offset reset (as the decode path).
+- 32/64-bit: x86_64, x86_gcc2, x86 builds and tests.
+- Style: tabs, < 80 columns, doc comment like the neighbours.
+REVIEW.md check (2026-12-10): class "media kit" (§3: 1 area maintainer; smoke + relevant stress). Smoke: 43-file read
+ regression (stock vs fixed) x86_64; mcseek (end, re-read, seek 0, seek middle) on 7 files x86_64 and 6 on
+ gcc2/x86; FLAC counts gcc2/x86; suite. Stress: 200 repeated short-file reads per arch; 600 s FLAC. Size 35 lines.
+ Signed-off-by + Assisted-by; Revert plan + How this was tested; dependency stated.
+TESTED (2026-12-10), results/x86_64/decdrain-108.txt, chunkcache-108.txt, results/x86-gcc2-decdrain.txt (v2 run; v1
+ gcc2 numbers below):
+ x86_64 reads stock -> fixed: FLAC 0.01 s none -> 441; 0.5 s 18432 -> 22050; 2 s mkv/ogg/wav 87552 -> 88200; 600 s
+ 26459136 -> 26460000; peak/rms/440 Hz = input. All other 37 files identical (AAC, AC-3, raw WAV, a*.wav,
+ mpmedia mkv, system sounds Ogg Vorbis + WAV). FLAC 3.3 s: 142848 in that run = the chunk-cache race (mcachk hides
+ the read error); mcseek 20/20 145530 with and without the fix afterwards.
+ gcc2 v1: FLAC 2 s 88200, 0.5 s ogg 22050, 0.01 s 440 (mcgen_g2 length); AAC/twoaudio/Startup.ogg unchanged; x86
+ same. Repeated reads (25 x 8 files): v1 stock libmedia 56/200 OOM, with chunk cache fix 0/200 (gcc2); x86_64 58 /
+ 0; x86 (v2) 25/100 without the fix.
+ Suite (x86_64, with chunk cache libmedia): 15 cases identical to res-all.txt.
+UPSTREAM CHECK (2026-12-10): haiku/haiku master 91410713bc: only the video path sends a NULL packet; audio not
+ drained. Not fixed upstream.
+Tools: ../mediaconverter-audit/{mcseek.cpp,mcchunk.cpp,dec-t.sh,dec109.sh,dec109b.sh,cc109.sh,dec2-109.sh,cc108.sh}.

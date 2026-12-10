@@ -1,0 +1,92 @@
+From 776c490da0a6d6a1a79cec92c046e2658b8f0dec Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 10 Dec 2026 09:04:59 -0600
+Subject: [PATCH] ffmpeg: drain the audio decoder at the end of the stream
+
+When there were no more chunks, AVCodecDecoder returned
+B_LAST_BUFFER_ERROR without telling FFmpeg's audio decoder that the
+stream ended, so the frames the decoder still held were lost. The FLAC
+decoder is frame-threaded and holds at least one frame back: the last
+frame of every FLAC stream was lost (2 s of audio read as 87552 of 88200
+frames), and a stream of a single frame read as no audio at all. The
+video path already drains its decoder (_FlushOneVideoFrameFromDecoderBuffer).
+
+Once there are no more chunks, _DecodeNextAudioFrameChunk() now sends the
+decoder an empty packet and returns the frames it still holds, one per
+call, until it has none. SeekedTo() already resets the decoder with
+avcodec_flush_buffers(), which ends the draining state.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../media/plugins/ffmpeg/AVCodecDecoder.cpp   | 34 +++++++++++++++++++
+ .../media/plugins/ffmpeg/AVCodecDecoder.h     |  1 +
+ 2 files changed, 35 insertions(+)
+
+diff --git a/src/add-ons/media/plugins/ffmpeg/AVCodecDecoder.cpp b/src/add-ons/media/plugins/ffmpeg/AVCodecDecoder.cpp
+index 8a5233c7d7..73f013e26c 100644
+--- a/src/add-ons/media/plugins/ffmpeg/AVCodecDecoder.cpp
++++ b/src/add-ons/media/plugins/ffmpeg/AVCodecDecoder.cpp
+@@ -1154,6 +1154,8 @@ AVCodecDecoder::_DecodeNextAudioFrameChunk()
+ 	while (fDecodedDataBufferSize == 0) {
+ 		status_t loadingChunkStatus
+ 			= _LoadNextChunkIfNeededAndAssignStartTime();
++		if (loadingChunkStatus == B_LAST_BUFFER_ERROR)
++			return _FlushAudioFramesFromDecoderBuffer();
+ 		if (loadingChunkStatus != B_OK)
+ 			return loadingChunkStatus;
+ 
+@@ -1184,6 +1186,38 @@ AVCodecDecoder::_DecodeNextAudioFrameChunk()
+ }
+ 
+ 
++/*!	\brief Gets the audio frames the decoder still holds once there are no
++		more chunks, and stores the next of them in the fDecodedDataBuffer.
++
++	Some decoders hold decoded frames back, frame-threaded ones (FLAC, for
++	example) at least one per thread. Without this, the end of the stream
++	would be lost.
++
++	\returns B_OK One more chunk of audio frames is in fDecodedDataBuffer.
++	\returns B_LAST_BUFFER_ERROR The decoder holds no more audio frames.
++*/
++status_t
++AVCodecDecoder::_FlushAudioFramesFromDecoderBuffer()
++{
++	assert(fDecodedDataBufferSize == 0);
++
++	// Tell the decoder that no more data follows. After the first time,
++	// this fails with AVERROR_EOF, which changes nothing.
++	avcodec_send_packet(fCodecContext, NULL);
++
++	av_frame_unref(fDecodedDataBuffer);
++	fDecodedDataBufferOffset = 0;
++
++	if (avcodec_receive_frame(fCodecContext, fDecodedDataBuffer) != 0
++		|| fDecodedDataBuffer->nb_samples <= 0) {
++		return B_LAST_BUFFER_ERROR;
++	}
++
++	fDecodedDataBufferSize = fDecodedDataBuffer->nb_samples;
++	return B_OK;
++}
++
++
+ /*!	\brief Tries to decode at least one audio frame and store it in the
+ 		fDecodedDataBuffer.
+ 
+diff --git a/src/add-ons/media/plugins/ffmpeg/AVCodecDecoder.h b/src/add-ons/media/plugins/ffmpeg/AVCodecDecoder.h
+index e2949f1859..eb3752d1d8 100644
+--- a/src/add-ons/media/plugins/ffmpeg/AVCodecDecoder.h
++++ b/src/add-ons/media/plugins/ffmpeg/AVCodecDecoder.h
+@@ -91,6 +91,7 @@ private:
+ 			void		_MoveAudioFramesToRawDecodedAudioAndUpdateStartTimes();
+ 			status_t	_DecodeNextAudioFrameChunk();
+ 			status_t	_DecodeSomeAudioFramesIntoEmptyDecodedDataBuffer();
++			status_t	_FlushAudioFramesFromDecoderBuffer();
+ 			void		_UpdateMediaHeaderForAudioFrame();
+ 
+ 			status_t	_DecodeNextVideoFrame();
+-- 
+2.56.1.windows.2
+
