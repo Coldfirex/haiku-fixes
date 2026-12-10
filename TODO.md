@@ -69,6 +69,7 @@ ffmpeg-codec-header) are in, re-test both tickets on RenkuOS and note the result
   2026-12-10: submitted as PR #1163 media-encoder-file-kinds (WAV/Ogg Audio no longer offer video; independent) and
   PR #1164 ffmpeg-lossy-audio (Vorbis + MP3, MP3 files writable; on #1160). Left: Opus (needs resampling to 48 kHz),
   Theora in Ogg Video (video encoders don't pass their codec header), MP3 in AVI (family).
+  2026-12-10: video codec header ready, not pushed: ffmpeg-video-codec-header (Theora in ogv/mkv/avi; on #1164).
 
 ## MediaConverter: check whether Haiku Trac #11657 is still an issue (user request, 2026-12-10)
 

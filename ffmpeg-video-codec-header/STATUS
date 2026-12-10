@@ -1,0 +1,24 @@
+state: ready, NOT pushed (fork branch ffmpeg-video-codec-header). Stacked on ffmpeg-lossy-audio (#1164) on #1160 on
+ #1157 on #1156 on #1154 on #1153. Follow-up of #1156 for video (Theora in Ogg Video / Matroska / AVI).
+Commit 4ec1896d84, 1 file (AVCodecEncoder.cpp), +23 -24.
+Completeness review:
+- Siblings: the audio path from #1156 now covers video; frame size track info stays audio-only (video frame_size 0
+  anyway). Encode() still opens lazily if _Setup()'s open failed (returns B_NO_INIT as before).
+- Re-open: _Setup() runs on SetUp() and on every parameter change (SetQuality/SetEncodeParameters): each makes a
+  new context; _OpenCodecIfNeeded() now av_frame_unref()s fFrame first (old code would av_frame_get_buffer over
+  existing buffers = leak on every re-open), and keeps fFrame->pts (set to 0 by _Setup(), incremented per frame).
+  Audio unaffected (audio path unrefs fFrame per Encode anyway).
+- Open failures now happen at SetUp time (e.g. DV 320x240 "no DV profile"): same files/errors as before.
+- Not done: AV_CODEC_FLAG_GLOBAL_HEADER for muxers with AVFMT_GLOBALHEADER (MPEG-4/H.264 CodecPrivate in mkv/mp4);
+  needs the writer's format flags in the encoder; would change existing files. Possible follow-up.
+- 32/64-bit: int64_t pts; built x86_64, gcc2, x86.
+- Style: tabs, < 80 columns.
+REVIEW.md check (2026-12-10): class "media add-on" (§3: 1 area maintainer; smoke + regression). Smoke: format x
+ video encoder matrix with byte compare (vh-t.sh), A/V Theora, MediaConverter Ogg Video; 32-bit before/after.
+ Regression: suite identical; non-Theora files byte-identical. Size 47 lines. Signed-off-by + Assisted-by;
+ Revert plan + How this was tested; stacked PR says which commit.
+TESTED (2026-12-10), results/x86_64/video-header-108.txt, results/x86-gcc2-video-header.txt, suite-all-vh.txt:
+ see PR.md. mkv diffs = random UID region (43-44 B; same build twice gives 44). gcc2 ogv Vorbis read-back 88576 vs
+ x86 88640: reader side, not this change.
+UPSTREAM CHECK (2026-12-10): haiku/haiku master 91410713bc AVCodecEncoder never passes extradata (no audio either).
+ Not fixed upstream.
