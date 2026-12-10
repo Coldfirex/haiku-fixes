@@ -17,6 +17,24 @@ builds the AVStream by hand and never gets the encoder's codec parameters via av
 "several of the encoding formats" fail). The only open Gerrit changes on the encoder are 12985 (video aspect ratio)
 and 10830 (ffmpeg 8 build), and neither touches audio. Cite #9616/#18233 in any fix.
 
+## Media Kit: update the system FFmpeg to the latest release (user request, 2026-12-10)
+
+The system uses FFmpeg 6.1 (libavcodec 60.31; HaikuPorts ffmpeg6-6.1.5-2, and ffmpeg6_x86 on x86_gcc2, see
+build/jam/repositories/HaikuPorts/*). Update to the newest FFmpeg release (check its version first) and port the
+ffmpeg media add-on (src/add-ons/media/plugins/ffmpeg) to its API. Expect substantial work: removed or deprecated
+APIs (old channel layout fields, AVCodecContext/AVStream fields, frame/packet helpers, the encode/decode loops), so
+plan it as a series of small commits, each building and tested, not one big change.
+Starting points:
+- Haiku Gerrit 10830 "ffmpeg: fix build with ffmpeg 8" (open since 2026-04, NOT_READY; about 20 lines in
+  AVCodecEncoder.cpp and AVFormatWriter.*). This is only the build fix.
+- Haiku Trac #14408 "ffmpeg addon: update to latest API" (open, R1/beta7), with a list of old calls to replace.
+- Do it together with the audio-encoding entry above. #18233 (the writer should get its stream parameters from the
+  encoder with avcodec_parameters_from_context) is the same kind of API work.
+Needs: a HaikuPorts recipe or package for the new FFmpeg (both Tier 1 targets: x86_64 primary, x86_gcc2 secondary
+x86); a build-package bump in the repositories files; tests that decode and encode on both targets with MediaPlayer
+and MediaConverter (hf mediaconverter-audit tools: mcgen, mcprobe, mcrun.sh); and checking other users of the
+FFmpeg libraries in the image (packages linked against ffmpeg6).
+
 ## MediaPlayer: a second video stream is selected but not shown
 
 Seen 2026-12-09 on the laptop, RenkuOS main 4fc9da25f (stock MediaPlayer and with the
