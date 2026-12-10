@@ -86,6 +86,10 @@ Options: (a) encoder thread_count/thread_type (video, every app), (b) parallel f
 +12-16% size). (b) parallel files in MediaConverter still open; also possible: threaded color conversion (sws).
 
 ## Media Kit: update the system FFmpeg to the latest release (user request, 2026-12-10)
+2026-12-10: test coverage reviewed first (media-test-coverage.md): the suite covers encoding and MediaConverter
+well but not decoding real-world files, seeking, timing/metadata, damaged files or MediaPlayer, and has no
+baseline/compare. Proposed: differential harness + FATE corpus + crash catching before the update.
+
 
 The system uses FFmpeg 6.1 (libavcodec 60.31; HaikuPorts ffmpeg6-6.1.5-2, and ffmpeg6_x86 on x86_gcc2, see
 build/jam/repositories/HaikuPorts/*). Update to the newest FFmpeg release (check its version first) and port the
