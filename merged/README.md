@@ -75,6 +75,9 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | xhci-physical-fragment | [995](https://github.com/RenkuOS/Source/pull/995) | `f35c36d3` | xhci: keep physical bulk TDs within the current fragment |
 | showimage-cache-race | [1118](https://github.com/RenkuOS/Source/pull/1118) | `e07c2f69` | ShowImage: fix use-after-free of a freshly loaded cache entry |
 | showimage-mimetype-leak | [1119](https://github.com/RenkuOS/Source/pull/1119) | `3bc9026b` | ShowImage: do not leak a BMimeType for every image shown |
+| kernel-file-cache-gap-race | [1085](https://github.com/RenkuOS/Source/pull/1085) | `e0871b16` | file_cache: write the pending gap before waiting for the modified quota |
+| vfs-dup-closed-descriptor | [1095](https://github.com/RenkuOS/Source/pull/1095) | `f0779957` | vfs: don't let dup() reopen a descriptor that was closed meanwhile |
+| kernel-vm-mlock-wired-range-race | [1096](https://github.com/RenkuOS/Source/pull/1096) | `62520d86` | kernel/vm: don't let unlock_memory_etc() take a range still being wired |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 
