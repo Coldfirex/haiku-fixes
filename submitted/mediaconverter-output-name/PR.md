@@ -3,7 +3,7 @@
 Title: MediaConverter: keep the extension when making the output name unique
 
 Target: RenkuOS/Source `main`.
-Branch: Coldfirex/Source `mediaconverter-output-name` (not pushed yet).
+Branch: Coldfirex/Source `mediaconverter-output-name` (PR #1147).
 
 When the output file name was taken, `_CreateOutputFile()` added " 1", " 2", ... after the extension. Converting `clip.mkv` to Matroska in the same folder gave `clip.mkv 1`, which Tracker and other apps don't recognize by its extension. The number now goes before the extension: `clip 1.mkv`.
 

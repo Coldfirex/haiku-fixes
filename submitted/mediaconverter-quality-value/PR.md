@@ -3,7 +3,7 @@
 Title: MediaConverter: use the quality slider values
 
 Target: RenkuOS/Source `main`.
-Branch: Coldfirex/Source `mediaconverter-quality-value` (not pushed yet).
+Branch: Coldfirex/Source `mediaconverter-quality-value` (PR #1145).
 
 The audio and video quality slider handlers stored `value / 100.0` cast to an integer, which is 0 for 1–99 and 1 for 100. `_UpdateLabels()` did the same to the initial 75 when the window was built. `_ConvertFile()` then passed `quality / 100.0` to `SetQuality()`, so the encoder got 0.0 or 0.01.
 

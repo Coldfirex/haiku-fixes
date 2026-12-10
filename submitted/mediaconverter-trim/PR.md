@@ -3,7 +3,7 @@
 Title: MediaConverter: apply start/end times to the selected file only
 
 Target: RenkuOS/Source `main`.
-Branch: Coldfirex/Source `mediaconverter-trim` (not pushed yet). Based on `mediaconverter-convert-errors` ("MediaConverter: handle failed and cancelled conversions", to be merged first): only the last commit belongs to this PR. It needs the error handling of that PR because it ends the read loops on `B_LAST_BUFFER_ERROR` and returns errors from them.
+Branch: Coldfirex/Source `mediaconverter-trim` (PR #1151). Based on `mediaconverter-convert-errors` ("MediaConverter: handle failed and cancelled conversions", to be merged first): only the last commit belongs to this PR. It needs the error handling of that PR because it ends the read loops on `B_LAST_BUFFER_ERROR` and returns errors from them.
 
 The start and end time fields show the selected file's values; selecting a file fills in its length. But `_RunConvert()` read the fields once and used them for every file in the list. With a 4-second file selected, every other file was cut to 4 seconds. For a file with few key frames, the result was an unreadable file.
 
