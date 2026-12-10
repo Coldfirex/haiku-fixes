@@ -1,0 +1,18 @@
+state: ready, not pushed (waiting for the user)
+mediaconverter-minor-fixes: 4 independent small commits (leaked forwarded messages, blocking alerts in the converter thread,
+ file-info sample size/frame rate, alert per file from a read-only folder)
+Branch mediaconverter-minor-fixes: 5f6d089feb, 0122bb0042, e4bce3e126, 8e5a45acfd on main 4fc9da25f. Audit low-severity items.
+
+Completeness review:
+- 0001: both DetachCurrentMessage() sites (window B_REFS_RECEIVED, app CONVERSION_DONE); no other detaches in the app.
+- 0002: both Go() calls in the converter thread made asynchronous (multi-track, "Selected directory not found",
+  the latter found while writing this review). Remaining synchronous ones: refs error alert (app thread, after
+  adding unreadable files), launch error (window), _SetOutputFolder (window; see 0004), MediaEncoderWindow::Go for
+  encoders with a parameter view (none of the ffmpeg encoders has one). Left alone.
+- 0003: plural format kept; interlace 0 -> field_rate. Untested (no test file has interlace 0).
+- 0004: access(W_OK) on the source folder; on a read-only folder the current output folder is kept and shown.
+REVIEW.md check (2026-12-10): class Userland app (§3: 1 area reviewer, smoke pass); size 17 lines; trailers present; PR.md Revert plan + How this was tested; both Tier 1 builds clean; §9.4 checked (0001).
+TESTED VM 108: multi-track file: main waited for the alert (script closed it), fix finished in 1 s, alert still shown.
+ Output folder removed (mcdir.sh): main waited for "Selected directory not found"; fix wrote to /boot/home at once.
+ Read-only add of 3 system sounds: main stopped answering scripting (app thread in Go()); fix: no alert, 3 items,
+ output folder /boot/home. B_REFS_RECEIVED to the window: 2 files added on main and fix. 32-bit: VM 109 x86_gcc2 build clean, same results (results/x86-v2/res-minor.txt, res-dir.txt).

@@ -1,0 +1,74 @@
+From 0f40202ad81352ec36e55dc0f3b97a9609eb7a09 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 9 Dec 2026 20:51:58 -0600
+Subject: [PATCH] MediaConverter: keep the extension when making the output
+ name unique
+
+When the output name was taken, _CreateOutputFile() appended " 1",
+" 2", ... after the extension. Converting clip.mkv to Matroska gave
+"clip.mkv 1", which Tracker and other apps don't recognize by its
+extension. Put the number before the extension: "clip 1.mkv".
+
+A name that starts with its only dot (".hidden") is now kept whole
+instead of becoming ".mkv", and a format without an extension no longer
+gets a trailing dot.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/apps/mediaconverter/MediaConverterApp.cpp | 31 ++++++++++---------
+ 1 file changed, 16 insertions(+), 15 deletions(-)
+
+diff --git a/src/apps/mediaconverter/MediaConverterApp.cpp b/src/apps/mediaconverter/MediaConverterApp.cpp
+index 02b4c9b197..16388c6e5f 100644
+--- a/src/apps/mediaconverter/MediaConverterApp.cpp
++++ b/src/apps/mediaconverter/MediaConverterApp.cpp
+@@ -196,15 +196,18 @@ BEntry
+ MediaConverterApp::_CreateOutputFile(BDirectory directory,
+ 	entry_ref* ref, media_file_format* outputFormat)
+ {
+-	BString name(ref->name);
+-	// create output file name
+-	int32 extIndex = name.FindLast('.');
+-	if (extIndex != B_ERROR)
+-		name.Truncate(extIndex + 1);
+-	else
+-		name.Append(".");
++	// create output file name: the input's name with the format's extension
++	BString baseName(ref->name);
++	int32 extIndex = baseName.FindLast('.');
++	if (extIndex > 0)
++		baseName.Truncate(extIndex);
+ 
+-	name.Append(outputFormat->file_extension);
++	BString extension;
++	if (outputFormat->file_extension[0] != '\0')
++		extension << "." << outputFormat->file_extension;
++
++	BString name(baseName);
++	name << extension;
+ 
+ 	BEntry directoryEntry;
+ 	directory.GetEntry(&directoryEntry);
+@@ -222,13 +225,11 @@ MediaConverterApp::_CreateOutputFile(BDirectory directory,
+ 	BEntry outEntry;
+ 
+ 	if (inEntry.InitCheck() == B_OK) {
+-		// ensure that output name is unique
+-		int32 len = name.Length();
+-		int32 i = 1;
+-		while (directory.Contains(name.String())) {
+-			name.Truncate(len);
+-			name << " " << i;
+-			i++;
++		// ensure that output name is unique; the number goes before the
++		// extension, so the file keeps it
++		for (int32 i = 1; directory.Contains(name.String()); i++) {
++			name = baseName;
++			name << " " << i << extension;
+ 		}
+ 		outEntry.SetTo(&directory, name.String());
+ 	}
+-- 
+2.56.1.windows.2
+

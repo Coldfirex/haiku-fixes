@@ -2,6 +2,15 @@
 
 Found while testing other fixes. No patch yet.
 
+## Media Kit: audio encoding fails with every encoder (ffmpeg add-on)
+
+Seen 2026-12-10 on VM 108 (RenkuOS main 4fc9da25f, FFmpeg 6.1 / libavcodec 60.31) during the MediaConverter
+audit. A 16-bit PCM WAV (mediaconverter-audit/mkwav.c) converted to WAV/raw audio gives "Error writing audio
+frames: General system error" and a 78-byte file; Matroska FLAC/raw the same; Matroska AC-3 "Initialization
+failed". mcgen (BMediaFile writer, no MediaConverter) fails the same way. Suspect AVCodecEncoder::_EncodeAudio():
+avcodec_send_frame() returns an error; the AVFrame has nb_samples/data but no format, ch_layout or sample_rate.
+Not investigated. Blocks hold/mediaconverter-default-codecs and end-to-end tests of MediaConverter's audio paths.
+
 ## MediaPlayer: a second video stream is selected but not shown
 
 Seen 2026-12-09 on the laptop, RenkuOS main 4fc9da25f (stock MediaPlayer and with the

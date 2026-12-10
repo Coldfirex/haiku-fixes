@@ -1,0 +1,916 @@
+diff --git a/src/apps/mediaconverter/MediaConverterApp.cpp b/src/apps/mediaconverter/MediaConverterApp.cpp
+index 02b4c9b197..ad454d4ba8 100644
+--- a/src/apps/mediaconverter/MediaConverterApp.cpp
++++ b/src/apps/mediaconverter/MediaConverterApp.cpp
+@@ -34,6 +34,17 @@
+ const char APP_SIGNATURE[] = "application/x-vnd.Haiku-MediaConverter";
+ 
+ 
++static int32
++progress_percent(bigtime_t time, bigtime_t start, bigtime_t stop)
++{
++	if (stop <= start)
++		return 0;
++
++	int64 percent = (time - start) * 100 / (stop - start);
++	return (int32)max_c(0, min_c(100, percent));
++}
++
++
+ MediaConverterApp::MediaConverterApp()
+ 	:
+ 	BApplication(APP_SIGNATURE),
+@@ -84,7 +95,6 @@ MediaConverterApp::MessageReceived(BMessage *msg)
+ 		case CONVERSION_DONE_MESSAGE:
+ 			fCancel = false;
+ 			fConverting = false;
+-			DetachCurrentMessage();
+ 			BMessenger(fWin).SendMessage(msg);
+ 			break;
+ 
+@@ -196,15 +206,18 @@ BEntry
+ MediaConverterApp::_CreateOutputFile(BDirectory directory,
+ 	entry_ref* ref, media_file_format* outputFormat)
+ {
+-	BString name(ref->name);
+-	// create output file name
+-	int32 extIndex = name.FindLast('.');
+-	if (extIndex != B_ERROR)
+-		name.Truncate(extIndex + 1);
+-	else
+-		name.Append(".");
++	// create output file name: the input's name with the format's extension
++	BString baseName(ref->name);
++	int32 extIndex = baseName.FindLast('.');
++	if (extIndex > 0)
++		baseName.Truncate(extIndex);
+ 
+-	name.Append(outputFormat->file_extension);
++	BString extension;
++	if (outputFormat->file_extension[0] != '\0')
++		extension << "." << outputFormat->file_extension;
++
++	BString name(baseName);
++	name << extension;
+ 
+ 	BEntry directoryEntry;
+ 	directory.GetEntry(&directoryEntry);
+@@ -214,7 +227,7 @@ MediaConverterApp::_CreateOutputFile(BDirectory directory,
+ 				"Defaulting to /boot/home"),
+ 			B_TRANSLATE("OK"));
+ 		alert->SetFlags(alert->Flags() | B_CLOSE_ON_ESCAPE);
+-		alert->Go();
++		alert->Go(NULL);
+ 		directory.SetTo("/boot/home");
+ 	}
+ 
+@@ -222,13 +235,11 @@ MediaConverterApp::_CreateOutputFile(BDirectory directory,
+ 	BEntry outEntry;
+ 
+ 	if (inEntry.InitCheck() == B_OK) {
+-		// ensure that output name is unique
+-		int32 len = name.Length();
+-		int32 i = 1;
+-		while (directory.Contains(name.String())) {
+-			name.Truncate(len);
+-			name << " " << i;
+-			i++;
++		// ensure that output name is unique; the number goes before the
++		// extension, so the file keeps it
++		for (int32 i = 1; directory.Contains(name.String()); i++) {
++			name = baseName;
++			name << " " << i << extension;
+ 		}
+ 		outEntry.SetTo(&directory, name.String());
+ 	}
+@@ -249,101 +260,117 @@ MediaConverterApp::_RunConvertEntry(void* castToMediaConverterApp)
+ void
+ MediaConverterApp::_RunConvert()
+ {
+-	bigtime_t start = 0;
+-	bigtime_t end = 0;
++	// The start and end times belong to the file that is selected
++	entry_ref trimRef;
++	bigtime_t trimStart = 0;
++	bigtime_t trimEnd = 0;
++	bool trim = false;
+ 	int32 audioQuality = 75;
+ 	int32 videoQuality = 75;
+ 
+ 	if (fWin->Lock()) {
+-		char *a;
+-		start = strtoimax(fWin->StartDuration(), &a, 0) * 1000;
+-		end = strtoimax(fWin->EndDuration(), &a, 0) * 1000;
++		trim = fWin->GetTrim(&trimRef, &trimStart, &trimEnd);
+ 		audioQuality = fWin->AudioQuality();
+ 		videoQuality = fWin->VideoQuality();
+ 		fWin->Unlock();
+ 	}
+ 
+ 	int32 srcIndex = 0;
+-
+-	BMediaFile *inFile(NULL), *outFile(NULL);
+-	BEntry outEntry;
+-	entry_ref inRef;
+-	entry_ref outRef;
+-	BPath path;
+-	BString name;
++	int32 failed = 0;
+ 
+ 	while (!fCancel) {
++		BMediaFile* inFile = NULL;
++		entry_ref inRef;
++		media_codec_info* audioCodec = NULL;
++		media_codec_info* videoCodec = NULL;
++		media_file_format* fileFormat = NULL;
++		BDirectory directory;
++
++		if (!fWin->Lock())
++			break;
++		status_t r = fWin->GetSourceFileAt(srcIndex, &inFile, &inRef);
++		if (r == B_OK) {
++			fWin->GetSelectedFormatInfo(&fileFormat, &audioCodec,
++				&videoCodec);
++			directory = fWin->OutputDirectory();
++		}
++		fWin->Unlock();
++
++		if (r != B_OK) {
++			// no more files
++			break;
++		}
++
++		BEntry outEntry;
++		if (fileFormat != NULL)
++			outEntry = _CreateOutputFile(directory, &inRef, fileFormat);
++
++		// display file name
++		BPath path;
++		BString name(inRef.name);
++		if (outEntry.GetPath(&path) == B_OK)
++			name = path.Leaf();
++
++		BMediaFile* outFile = NULL;
++		if (outEntry.InitCheck() == B_OK) {
++			entry_ref outRef;
++			outEntry.GetRef(&outRef);
++			outFile = new(std::nothrow) BMediaFile(&outRef, fileFormat);
++			if (outFile != NULL && outFile->InitCheck() != B_OK) {
++				delete outFile;
++				outFile = NULL;
++			}
++		}
++
++		BString message(outFile != NULL
++			? B_TRANSLATE("Output file '%filename' created")
++			: B_TRANSLATE("Error creating '%filename'"));
++		message.ReplaceAll("%filename", name);
+ 		if (fWin->Lock()) {
+-			status_t r = fWin->GetSourceFileAt(srcIndex, &inFile, &inRef);
+-			if (r == B_OK) {
+-				media_codec_info* audioCodec;
+-				media_codec_info* videoCodec;
+-				media_file_format* fileFormat;
+-				fWin->GetSelectedFormatInfo(&fileFormat, &audioCodec,
+-					&videoCodec);
+-				BDirectory directory = fWin->OutputDirectory();
+-				fWin->Unlock();
+-				outEntry = _CreateOutputFile(directory, &inRef, fileFormat);
+-
+-				// display file name
+-
+-				outEntry.GetPath(&path);
+-				name.SetTo(path.Leaf());
+-
+-				if (outEntry.InitCheck() == B_OK) {
+-					entry_ref outRef;
+-					outEntry.GetRef(&outRef);
+-					outFile = new BMediaFile(&outRef, fileFormat);
+-
+-					BString tmp(
+-						B_TRANSLATE("Output file '%filename' created"));
+-					tmp.ReplaceAll("%filename", name);
+-					name = tmp;
+-				} else {
+-					BString tmp(B_TRANSLATE("Error creating '%filename'"));
+-					tmp.ReplaceAll("%filename", name);
+-					name = tmp;
+-				}
++			fWin->SetFileMessage(message.String());
++			fWin->Unlock();
++		}
+ 
+-				if (fWin->Lock()) {
+-					fWin->SetFileMessage(name.String());
+-					fWin->Unlock();
+-				}
++		if (outFile != NULL) {
++			bigtime_t start = 0;
++			bigtime_t end = 0;
++			if (trim && inRef == trimRef) {
++				start = trimStart;
++				end = trimEnd;
++			}
++			// _ConvertFile() deletes outFile
++			r = _ConvertFile(inFile, outFile, audioCodec, videoCodec,
++				audioQuality, videoQuality, start, end);
++		} else
++			r = B_ERROR;
++
++		if (r == B_OK) {
++			// set mime
++			update_mime_info(path.Path(), false, false, false);
++		} else if (outEntry.InitCheck() == B_OK) {
++			// don't leave an incomplete file behind
++			outEntry.Remove();
++		}
+ 
+-				if (outFile != NULL) {
+-					r = _ConvertFile(inFile, outFile, audioCodec, videoCodec,
+-						audioQuality, videoQuality, start, end);
+-
+-					// set mime
+-					update_mime_info(path.Path(), false, false, false);
+-
+-					fWin->Lock();
+-					if (r == B_OK) {
+-						fWin->RemoveSourceFile(srcIndex);
+-					} else {
+-						srcIndex++;
+-						BString error(
+-							B_TRANSLATE("Error converting '%filename'"));
+-						error.ReplaceAll("%filename", inRef.name);
+-						fWin->SetStatusMessage(error.String());
+-					}
+-					fWin->Unlock();
+-				}
+-			} else {
+-				srcIndex++;
+-				BString error(
+-					B_TRANSLATE("Error converting '%filename'"));
++		if (!fWin->Lock())
++			break;
++		if (r == B_OK) {
++			fWin->RemoveSourceFile(srcIndex);
++		} else {
++			srcIndex++;
++			if (r != B_CANCELED) {
++				failed++;
++				BString error(B_TRANSLATE("Error converting '%filename'"));
+ 				error.ReplaceAll("%filename", inRef.name);
+ 				fWin->SetStatusMessage(error.String());
+-				fWin->Unlock();
+-				break;
+ 			}
+-		} else {
+-			break;
+ 		}
++		fWin->Unlock();
+ 	}
+ 
+-	BMessenger(this).SendMessage(CONVERSION_DONE_MESSAGE);
++	BMessage done(CONVERSION_DONE_MESSAGE);
++	done.AddInt32("failed", failed);
++	BMessenger(this).SendMessage(&done);
+ }
+ 
+ 
+@@ -375,8 +402,6 @@ MediaConverterApp::_ConvertFile(BMediaFile* inFile, BMediaFile* outFile,
+ 	uint8* audioBuffer = NULL;
+ 
+ 	// gather the necessary format information and construct output tracks
+-	int64 videoFrameCount = 0;
+-	int64 audioFrameCount = 0;
+ 
+ 	status_t ret = B_OK;
+ 	bool multiTrack = false;
+@@ -399,7 +424,6 @@ MediaConverterApp::_ConvertFile(BMediaFile* inFile, BMediaFile* outFile,
+ 			raf = &(outAudFormat.u.raw_audio);
+ 			inTrack->DecodedFormat(&outAudFormat);
+ 
+-			audioBuffer = new uint8[raf->buffer_size];
+ //			audioFrameSize = (raf->format & media_raw_audio_format::B_AUDIO_SIZE_MASK)
+ //			audioFrameSize = (raf->format & 0xf) * raf->channel_count;
+ 			outAudTrack = outFile->CreateTrack(&outAudFormat, audioCodec);
+@@ -408,6 +432,13 @@ MediaConverterApp::_ConvertFile(BMediaFile* inFile, BMediaFile* outFile,
+ 			// made some changes to it...
+ 			inTrack->DecodedFormat(&outAudFormat);
+ 
++			// Allocate the buffer for the format the decoder will deliver
++			audioBuffer = new(std::nothrow) uint8[raf->buffer_size];
++			if (audioBuffer == NULL) {
++				ret = B_NO_MEMORY;
++				break;
++			}
++
+ 			if (outAudTrack != NULL) {
+ 				if (outAudTrack->SetQuality(audioQuality / 100.0f) != B_OK
+ 					&& fWin->Lock()) {
+@@ -417,6 +448,8 @@ MediaConverterApp::_ConvertFile(BMediaFile* inFile, BMediaFile* outFile,
+ 				}
+ 			} else {
+ 				SetStatusMessage(B_TRANSLATE("Error creating track."));
++				ret = B_ERROR;
++				break;
+ 			}
+ 
+ 		} else if (inFormat.IsVideo() && (videoCodec != NULL)) {
+@@ -458,8 +491,14 @@ MediaConverterApp::_ConvertFile(BMediaFile* inFile, BMediaFile* outFile,
+ 					= inFormat.u.raw_video.pixel_height_aspect;
+ 			}
+ 
+-			videoBuffer = new (std::nothrow) uint8[height
++			// The decoder may not use the size asked for: allocate the
++			// buffer for what it will deliver
++			videoBuffer = new(std::nothrow) uint8[rvf->display.line_count
+ 				* rvf->display.bytes_per_row];
++			if (videoBuffer == NULL) {
++				ret = B_NO_MEMORY;
++				break;
++			}
+ 			outVidTrack = outFile->CreateTrack(&outVidFormat, videoCodec);
+ 
+ 			if (outVidTrack != NULL) {
+@@ -486,7 +525,7 @@ MediaConverterApp::_ConvertFile(BMediaFile* inFile, BMediaFile* outFile,
+ 					videoQualitySupport
+ 						= B_TRANSLATE("Video using parameters form settings");
+ 				} else if (outVidTrack->SetQuality(videoQuality / 100.0f)
+-					>= B_OK) {
++					!= B_OK) {
+ 					videoQualitySupport
+ 						= B_TRANSLATE("Video quality not supported");
+ 				}
+@@ -497,6 +536,8 @@ MediaConverterApp::_ConvertFile(BMediaFile* inFile, BMediaFile* outFile,
+ 				}
+ 			} else {
+ 				SetStatusMessage(B_TRANSLATE("Error creating video."));
++				ret = B_ERROR;
++				break;
+ 			}
+ 		} else {
+ 			//  didn't do anything with the track
+@@ -516,7 +557,8 @@ MediaConverterApp::_ConvertFile(BMediaFile* inFile, BMediaFile* outFile,
+ 		B_TRANSLATE("The file has multiple audio or video tracks, only the first one of each will "
+ 			"be converted."),
+ 		B_TRANSLATE("Understood"), NULL, NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+-		alert->Go();
++		alert->Go(NULL);
++			// don't stop the conversion until the user clicks it
+ 	}
+ 
+ 	if (fCancel) {
+@@ -526,54 +568,62 @@ MediaConverterApp::_ConvertFile(BMediaFile* inFile, BMediaFile* outFile,
+ 		ret = B_CANCELED;
+ 	}
+ 
++	if (ret == B_OK)
++		ret = outFile->CommitHeader();
++
+ 	if (ret < B_OK) {
++		if (inVidTrack != NULL)
++			inFile->ReleaseTrack(inVidTrack);
++		if (inAudTrack != NULL)
++			inFile->ReleaseTrack(inAudTrack);
+ 		delete[] audioBuffer;
+ 		delete[] videoBuffer;
+ 		delete outFile;
+ 		return ret;
+ 	}
+ 
+-	outFile->CommitHeader();
+ 	// this is where you would call outFile->AddCopyright(...)
+ 
+ 	int64 framesRead;
+ 	media_header mh;
+ 	int32 lastPercent, currPercent;
+-	float completePercent;
+ 	BString status;
+ 
+-	int64 start;
+-	int64 end;
+-	int32 stat = 0;
++	if (endDuration != 0 && endDuration <= startDuration) {
++		// not a valid range: convert the whole file
++		startDuration = 0;
++		endDuration = 0;
++	}
+ 
+ 	// read video from source and write to destination, if necessary
+ 	if (outVidTrack != NULL) {
+ 		lastPercent = -1;
+-		videoFrameCount = inVidTrack->CountFrames();
+-		if (endDuration == 0 || endDuration < startDuration) {
+-			start = 0;
+-			end = videoFrameCount;
+-		} else {
+-			inVidTrack->SeekToTime(&endDuration, stat);
+-			end = inVidTrack->CurrentFrame();
+-			inVidTrack->SeekToTime(&startDuration, stat);
+-			start = inVidTrack->CurrentFrame();
+-			if (end > videoFrameCount)
+-				end =  videoFrameCount;
+-			if (start > end)
+-				start = 0;
+-		}
+-
+-		framesRead = 0;
+-		for (int64 i = start; (i < end) && !fCancel; i += framesRead) {
+-			if ((ret = inVidTrack->ReadFrames(videoBuffer, &framesRead,
+-					&mh)) != B_OK) {
++		bigtime_t stop = endDuration > 0 ? endDuration : inVidTrack->Duration();
++		// This goes to the key frame before the start time. The frames up to
++		// the start time are decoded, but not written. Seek also for a start
++		// time of 0: the track may have been read already.
++		bigtime_t seekTime = startDuration;
++		inVidTrack->SeekToTime(&seekTime);
++
++		// Read until the end of the track: CountFrames() is only an
++		// estimate for some formats.
++		for (int64 i = 0; !fCancel; i += framesRead) {
++			ret = inVidTrack->ReadFrames(videoBuffer, &framesRead, &mh);
++			if (ret == B_LAST_BUFFER_ERROR) {
++				ret = B_OK;
++				break;
++			}
++			if (ret != B_OK) {
+ 				fprintf(stderr, "Error reading video frame %" B_PRId64 ": %s\n", i, strerror(ret));
+ 				status.SetToFormat(B_TRANSLATE("Error read video frame %" B_PRId64), i);
+ 				SetStatusMessage(status.String());
+ 
+ 				break;
+ 			}
++			if (endDuration > 0 && mh.start_time >= endDuration)
++				break;
++			if (mh.start_time < startDuration)
++				continue;
+ 
+ 			if ((ret = outVidTrack->WriteFrames(videoBuffer, framesRead,
+ 					mh.u.encoded_video.field_flags)) != B_OK) {
+@@ -583,8 +633,7 @@ MediaConverterApp::_ConvertFile(BMediaFile* inFile, BMediaFile* outFile,
+ 
+ 				break;
+ 			}
+-			completePercent = (float)(i - start) / (float)(end - start) * 100;
+-			currPercent = (int32)completePercent;
++			currPercent = progress_percent(mh.start_time, startDuration, stop);
+ 			if (currPercent > lastPercent) {
+ 				lastPercent = currPercent;
+ 				BString data;
+@@ -602,46 +651,61 @@ MediaConverterApp::_ConvertFile(BMediaFile* inFile, BMediaFile* outFile,
+ 		inFile->ReleaseTrack(inVidTrack);
+ 	}
+ 
++	// the audio track must not hide an error of the video track
++	status_t videoResult = ret;
++
+ 	// read audio from source and write to destination, if necessary
+ 	if (outAudTrack != NULL) {
+ 		lastPercent = -1;
+-
+-		audioFrameCount =  inAudTrack->CountFrames();
+-
+-		if (endDuration == 0 || endDuration < startDuration) {
+-			start = 0;
+-			end = audioFrameCount;
+-		} else {
+-			inAudTrack->SeekToTime(&endDuration, stat);
+-			end = inAudTrack->CurrentFrame();
+-			inAudTrack->SeekToTime(&startDuration, stat);
+-			start = inAudTrack->CurrentFrame();
+-			if (end > audioFrameCount)
+-				end = audioFrameCount;
+-			if (start > end)
+-				start = 0;
+-		}
+-
+-		for (int64 i = start; (i < end) && !fCancel; i += framesRead) {
+-			if ((ret = inAudTrack->ReadFrames(audioBuffer, &framesRead,
+-				&mh)) != B_OK) {
++		bigtime_t stop = endDuration > 0 ? endDuration : inAudTrack->Duration();
++		bigtime_t seekTime = startDuration;
++		inAudTrack->SeekToTime(&seekTime);
++
++		// To cut at the start and end times inside a buffer
++		size_t frameSize = (raf->format
++			& media_raw_audio_format::B_AUDIO_SIZE_MASK) * raf->channel_count;
++		double framesPerMicrosecond = raf->frame_rate / 1000000.0;
++
++		for (int64 i = 0; !fCancel; i += framesRead) {
++			ret = inAudTrack->ReadFrames(audioBuffer, &framesRead, &mh);
++			if (ret == B_LAST_BUFFER_ERROR) {
++				ret = B_OK;
++				break;
++			}
++			if (ret != B_OK) {
+ 				fprintf(stderr, "Error reading audio frames: %s\n", strerror(ret));
+ 				status.SetToFormat(B_TRANSLATE("Error read audio frame %" B_PRId64), i);
+ 				SetStatusMessage(status.String());
+ 
+ 				break;
+ 			}
++			if (endDuration > 0 && mh.start_time >= endDuration)
++				break;
++
++			int64 first = 0;
++			int64 count = framesRead;
++			if (mh.start_time < startDuration) {
++				first = (int64)((startDuration - mh.start_time)
++					* framesPerMicrosecond);
++			}
++			if (endDuration > 0) {
++				int64 last = (int64)((endDuration - mh.start_time)
++					* framesPerMicrosecond);
++				if (last < count)
++					count = last;
++			}
++			if (first >= count)
++				continue;
+ 
+-			if ((ret = outAudTrack->WriteFrames(audioBuffer,
+-				framesRead)) != B_OK) {
++			if ((ret = outAudTrack->WriteFrames(audioBuffer + first * frameSize,
++				count - first)) != B_OK) {
+ 				fprintf(stderr, "Error writing audio frames: %s\n",	strerror(ret));
+ 				status.SetToFormat(B_TRANSLATE("Error writing audio frame %" B_PRId64), i);
+ 				SetStatusMessage(status.String());
+ 
+ 				break;
+ 			}
+-			completePercent = (float)(i - start) / (float)(end - start) * 100;
+-			currPercent = (int32)completePercent;
++			currPercent = progress_percent(mh.start_time, startDuration, stop);
+ 			if (currPercent > lastPercent) {
+ 				lastPercent = currPercent;
+ 				BString data;
+@@ -660,12 +724,21 @@ MediaConverterApp::_ConvertFile(BMediaFile* inFile, BMediaFile* outFile,
+ 
+ 	}
+ 
+-	outFile->CloseFile();
++	status_t closeResult = outFile->CloseFile();
+ 	delete outFile;
+ 
+ 	delete[] videoBuffer;
+ 	delete[] audioBuffer;
+ 
++	if (ret == B_OK)
++		ret = closeResult;
++	if (videoResult != B_OK)
++		ret = videoResult;
++	if (ret == B_OK && fCancel) {
++		// the file is incomplete
++		ret = B_CANCELED;
++	}
++
+ 	return ret;
+ }
+ 
+diff --git a/src/apps/mediaconverter/MediaConverterWindow.cpp b/src/apps/mediaconverter/MediaConverterWindow.cpp
+index 9252cc3572..81b526c356 100644
+--- a/src/apps/mediaconverter/MediaConverterWindow.cpp
++++ b/src/apps/mediaconverter/MediaConverterWindow.cpp
+@@ -8,6 +8,7 @@
+ #include "MediaConverterWindow.h"
+ 
+ #include <stdio.h>
++#include <stdlib.h>
+ #include <string.h>
+ #include <unistd.h>
+ 
+@@ -32,6 +33,7 @@
+ #include <ScrollBar.h>
+ #include <ScrollView.h>
+ #include <Slider.h>
++#include <StringFormat.h>
+ #include <StringView.h>
+ #include <TextControl.h>
+ 
+@@ -357,8 +359,19 @@ MediaConverterWindow::MessageReceived(BMessage* message)
+ 
+ 		case CONVERSION_DONE_MESSAGE:
+ 		{
+-			SetStatusMessage(fCancelling ? B_TRANSLATE("Conversion cancelled")
+-				: B_TRANSLATE("Conversion completed"));
++			int32 failed = message->GetInt32("failed", 0);
++			if (fCancelling)
++				SetStatusMessage(B_TRANSLATE("Conversion cancelled"));
++			else if (failed > 0) {
++				static BStringFormat format(B_TRANSLATE("{0, plural, "
++					"one{Conversion completed, # file could not be converted} "
++					"other{Conversion completed, # files could not be "
++					"converted}}"));
++				BString text;
++				format.Format(text, failed);
++				SetStatusMessage(text.String());
++			} else
++				SetStatusMessage(B_TRANSLATE("Conversion completed"));
+ 			fConverting = false;
+ 			fCancelling = false;
+ 			bool enable = CountSourceFiles() > 0;
+@@ -430,8 +443,6 @@ MediaConverterWindow::MessageReceived(BMessage* message)
+ 
+ 		case B_REFS_RECEIVED:
+ 			// Media Files Seleced by Open Panel
+-			DetachCurrentMessage();
+-			message->what = B_REFS_RECEIVED;
+ 			BMessenger(be_app).SendMessage(message);
+ 			// fall through
+ 
+@@ -501,7 +512,7 @@ MediaConverterWindow::MessageReceived(BMessage* message)
+ 
+ 			buffer.SetToFormat(B_TRANSLATE("Video quality: %s"), data.String());
+ 			fVideoQualitySlider->SetLabel(buffer.String());
+-			fVideoQuality = (int)percentValue;
++			fVideoQuality = value;
+ 			break;
+ 		}
+ 
+@@ -518,7 +529,7 @@ MediaConverterWindow::MessageReceived(BMessage* message)
+ 
+ 			buffer.SetToFormat(B_TRANSLATE("Audio quality: %s"), data.String());
+ 			fAudioQualitySlider->SetLabel(buffer.String());
+-			fAudioQuality = (int)percentValue;
++			fAudioQuality = value;
+ 			break;
+ 		}
+ 
+@@ -583,6 +594,7 @@ MediaConverterWindow::BuildAudioVideoMenus()
+ 	media_codec_info codec_info;
+ 	int32 cookie = 0;
+ 	CodecMenuItem* cmi;
++	CodecMenuItem* firstCodec = NULL;
+ 
+ 	// add available audio encoders to menu
+ 	format.type = B_MEDIA_RAW_AUDIO;
+@@ -599,6 +611,8 @@ MediaConverterWindow::BuildAudioVideoMenus()
+ 
+ 		cmi = new CodecMenuItem(&codec_info, AUDIO_CODEC_SELECT_MESSAGE);
+ 		menu->AddItem(cmi);
++		if (firstCodec == NULL)
++			firstCodec = cmi;
+ 		// reset media format struct
+ /*
+ 		format.type = B_MEDIA_RAW_AUDIO;
+@@ -606,8 +620,8 @@ MediaConverterWindow::BuildAudioVideoMenus()
+ */
+ 	}
+ 
+-	// mark first audio encoder
+-	item = menu->ItemAt(0);
++	// mark the first audio encoder, not "No audio"
++	item = firstCodec;
+ 	if (item != NULL) {
+ 		fAudioMenu->SetEnabled(fEnabled);
+ 		fAudioQualitySlider->SetEnabled(fEnabled);
+@@ -628,6 +642,7 @@ MediaConverterWindow::BuildAudioVideoMenus()
+ 		delete item;
+ 
+ 	separator = true;
++	firstCodec = NULL;
+ 
+ 	// construct a generic video format.  Some of these parameters
+ 	// seem silly, but are needed for R4.5.x, which is more picky
+@@ -655,10 +670,12 @@ MediaConverterWindow::BuildAudioVideoMenus()
+ 
+ 		cmi = new CodecMenuItem(&codec_info, VIDEO_CODEC_SELECT_MESSAGE);
+ 		menu->AddItem(cmi);
++		if (firstCodec == NULL)
++			firstCodec = cmi;
+ 	}
+ 
+-	// mark first video encoder
+-	item = menu->ItemAt(0);
++	// mark the first video encoder, not "No video"
++	item = firstCodec;
+ 	if (item != NULL) {
+ 		fVideoMenu->SetEnabled(fEnabled);
+ 		fVideoQualitySlider->SetEnabled(fEnabled);
+@@ -753,9 +770,14 @@ MediaConverterWindow::AddSourceFile(BMediaFile* file, const entry_ref& ref)
+ 		return false;
+ 
+ 	if (!fOutputDirSpecified) {
++		// Follow the source file's folder only if it can be written to.
++		// Otherwise keep the current output folder: _SetOutputFolder()
++		// would show an alert for every file added from such a folder.
+ 		BEntry entry(&ref);
+ 		entry.GetParent(&entry);
+-		_SetOutputFolder(entry);
++		BPath path;
++		if (entry.GetPath(&path) == B_OK && access(path.Path(), W_OK) == 0)
++			_SetOutputFolder(entry);
+ 	}
+ 
+ 	return true;
+@@ -809,7 +831,7 @@ MediaConverterWindow::SourceFileSelectionChanged()
+ 
+ 	BString duration;
+ 	if (enabled) {
+-		fInfoView->Update(file, &ref);
++		fInfoView->Update(&ref);
+ 		// HACK: get the fInfoView to update the duration "synchronously"
+ 		UpdateIfNeeded();
+ 		duration << fInfoView->Duration() / 1000;
+@@ -819,6 +841,7 @@ MediaConverterWindow::SourceFileSelectionChanged()
+ 	// update duration text controls
+ 	fStartDurationTC->SetText("0");
+ 	fEndDurationTC->SetText(duration.String());
++	fFullEndText = duration;
+ }
+ 
+ 
+@@ -850,17 +873,30 @@ MediaConverterWindow::IsEnabled()
+ }
+ 
+ 
+-const char*
+-MediaConverterWindow::StartDuration() const
++/*!	Returns the selected file and the start and end times (in microseconds)
++	the user chose for it; an end time of 0 means "to the end of the file".
++	Returns false if no file is selected.
++*/
++bool
++MediaConverterWindow::GetTrim(entry_ref* ref, bigtime_t* _start,
++	bigtime_t* _end)
+ {
+-	return fStartDurationTC->Text();
+-}
++	BMediaFile* file;
++	if (GetSourceFileAt(fListView->CurrentSelection(), &file, ref) != B_OK)
++		return false;
+ 
++	int64 start = strtoll(fStartDurationTC->Text(), NULL, 10);
++	int64 end = strtoll(fEndDurationTC->Text(), NULL, 10);
++	if (fFullEndText == fEndDurationTC->Text()) {
++		// This is the length of the file, as filled in when it was
++		// selected. It is rounded down to milliseconds, so use the end of
++		// the file instead of cutting off its last frame.
++		end = 0;
++	}
+ 
+-const char*
+-MediaConverterWindow::EndDuration() const
+-{
+-	return fEndDurationTC->Text();
++	*_start = max_c(start, 0) * 1000;
++	*_end = max_c(end, 0) * 1000;
++	return true;
+ }
+ 
+ 
+@@ -943,7 +979,6 @@ MediaConverterWindow::_UpdateLabels()
+ 			data.SetToFormat("%d%%", (int8)fVideoQuality);
+ 
+ 		buffer.SetToFormat(B_TRANSLATE("Video quality: %s"), data.String());
+-		fVideoQuality = (int)percentValue;
+ 		fVideoQualitySlider->SetLabel(buffer.String());
+ 		fVideoQualitySlider->SetLimitLabels(B_TRANSLATE("Low"), B_TRANSLATE("High"));
+ 	}
+@@ -958,7 +993,6 @@ MediaConverterWindow::_UpdateLabels()
+ 		}
+ 
+ 		buffer.SetToFormat(B_TRANSLATE("Audio quality: %s"), data.String());
+-		fAudioQuality = (int)percentValue;
+ 		fAudioQualitySlider->SetLabel(buffer.String());
+ 		fAudioQualitySlider->SetLimitLabels(B_TRANSLATE("Low"), B_TRANSLATE("High"));
+ 	}
+diff --git a/src/apps/mediaconverter/MediaConverterWindow.h b/src/apps/mediaconverter/MediaConverterWindow.h
+index 3319214c44..8f4b20ceba 100644
+--- a/src/apps/mediaconverter/MediaConverterWindow.h
++++ b/src/apps/mediaconverter/MediaConverterWindow.h
+@@ -8,8 +8,10 @@
+ 
+ 
+ #include <Directory.h>
++#include <Entry.h>
+ #include <MediaDefs.h>
+ #include <MediaFormats.h>
++#include <String.h>
+ #include <Window.h>
+ 
+ 
+@@ -59,8 +61,8 @@ public:
+ 			void				SetEnabled(bool enabled, bool convertEnabled);
+ 			bool				IsEnabled();
+ 
+-			const char*			StartDuration() const;
+-			const char*			EndDuration() const;
++			bool				GetTrim(entry_ref* ref, bigtime_t* start,
++									bigtime_t* end);
+ 
+ 			int32				AudioQuality() const
+ 									{ return fAudioQuality; }
+@@ -101,6 +103,7 @@ private:
+ 			BStringView*		fOutputFolder;
+ 			BTextControl*		fStartDurationTC;
+ 			BTextControl*		fEndDurationTC;
++			BString				fFullEndText;
+ 
+ 			BSlider*			fVideoQualitySlider;
+ 			BSlider*			fAudioQualitySlider;
+diff --git a/src/apps/mediaconverter/MediaFileInfo.cpp b/src/apps/mediaconverter/MediaFileInfo.cpp
+index dd7962f5c2..eba7831a66 100644
+--- a/src/apps/mediaconverter/MediaFileInfo.cpp
++++ b/src/apps/mediaconverter/MediaFileInfo.cpp
+@@ -79,7 +79,8 @@ MediaFileInfo::LoadInfo(BMediaFile* file)
+ 				B_TRANSLATE_COMMENT("%u × %u, %.2ffps", "Width × Height, fps;"
+ 				"The '×' is the Unicode multiplication sign U+00D7"),
+ 				(unsigned)format.Width(), (unsigned)format.Height(),
+-				rvf->field_rate / rvf->interlace);
++				rvf->interlace > 0
++					? rvf->field_rate / rvf->interlace : rvf->field_rate);
+ 
+ 			details << " / ";
+ 			frameFormat.Format(details, videoFrames);
+@@ -101,7 +102,6 @@ MediaFileInfo::LoadInfo(BMediaFile* file)
+ 				static BStringFormat bitFormat(
+ 					B_TRANSLATE("{0, plural, one{# bit} other{# bits}}"));
+ 				bitFormat.Format(details, bytesPerSample * 8);
+-				details.SetToFormat(B_TRANSLATE("%d bit "), bytesPerSample * 8);
+ 			} else {
+ 				static BStringFormat bitFormat(
+ 					B_TRANSLATE("{0, plural, one{# byte} other{# bytes}}"));
+diff --git a/src/apps/mediaconverter/MediaFileInfoView.cpp b/src/apps/mediaconverter/MediaFileInfoView.cpp
+index aa84411089..9b305cb6f1 100644
+--- a/src/apps/mediaconverter/MediaFileInfoView.cpp
++++ b/src/apps/mediaconverter/MediaFileInfoView.cpp
+@@ -25,7 +25,7 @@ MediaFileInfoView::MediaFileInfoView()
+ 	BView("MediaFileInfoView", B_WILL_DRAW | B_SUPPORTS_LAYOUT),
+ 	fMinMaxValid(false),
+ 	fRef(),
+-	fMediaFile(NULL)
++	fHasFile(false)
+ {
+ 	SetFont(be_plain_font);
+ }
+@@ -47,7 +47,7 @@ MediaFileInfoView::Draw(BRect /*update*/)
+ 	GetFontHeight(&fh);
+ 	BPoint labelStart(kSpacing, fh.ascent + fh.leading + 1);
+ 
+-	if (fMediaFile == NULL) {
++	if (!fHasFile) {
+ 		DrawString(B_TRANSLATE("No file selected"), labelStart);
+ 		return;
+ 	}
+@@ -148,16 +148,26 @@ MediaFileInfoView::AttachedToWindow()
+ 
+ 
+ void 
+-MediaFileInfoView::Update(BMediaFile* file, entry_ref* ref)
++MediaFileInfoView::Update(const entry_ref* ref)
+ {
+-	if (fMediaFile == file)
++	if (ref != NULL ? fHasFile && fRef == *ref : !fHasFile)
+ 		return;
+ 
+-	fMediaFile = file;
++	fHasFile = ref != NULL;
+ 
+-	if (file != NULL && ref != NULL) {
++	if (ref != NULL) {
+ 		fRef = *ref;
+-		status_t result = fInfo.LoadInfo(file);
++
++		// Read the file with a BMediaFile of our own. The one in the file
++		// list may be in use by the converter thread, and LoadInfo()
++		// releases the tracks it looks at.
++		BMediaFile file(ref);
++		status_t result = file.InitCheck();
++		if (result == B_OK)
++			result = fInfo.LoadInfo(&file);
++		else
++			fInfo.LoadInfo(NULL);
++				// clears the info of the previous file
+ 		if (result != B_OK) {
+ 			BString error(B_TRANSLATE("An error has occurred reading the "
+ 				"file info.\n\nError : "));
+@@ -210,7 +220,7 @@ MediaFileInfoView::_ValidateMinMax()
+ 	bold.SetFace(B_BOLD_FACE);
+ 	fMinSize.Set(0, 0);
+ 
+-	if (fMediaFile == NULL) {
++	if (!fHasFile) {
+ 		fMinSize.width =  fNoFileLabelWidth + kSpacing * 2;
+ 		fMinSize.height = fLineHeight + kSpacing;
+ 		return;
+diff --git a/src/apps/mediaconverter/MediaFileInfoView.h b/src/apps/mediaconverter/MediaFileInfoView.h
+index c2042082ba..d6fd072ed9 100644
+--- a/src/apps/mediaconverter/MediaFileInfoView.h
++++ b/src/apps/mediaconverter/MediaFileInfoView.h
+@@ -34,7 +34,7 @@ class MediaFileInfoView : public BView {
+ 	virtual void				AttachedToWindow();
+ 
+ 	public:
+-			void				Update(BMediaFile* file, entry_ref* ref);
++			void				Update(const entry_ref* ref);
+ 			bigtime_t			Duration() const
+ 									{ return fInfo.useconds; }
+ 
+@@ -51,7 +51,7 @@ class MediaFileInfoView : public BView {
+ 			float				fNoFileLabelWidth;
+ 			float				fLineHeight;
+ 			entry_ref			fRef;
+-			BMediaFile*			fMediaFile;
++			bool				fHasFile;
+ 			MediaFileInfo		fInfo;
+ };
+ 

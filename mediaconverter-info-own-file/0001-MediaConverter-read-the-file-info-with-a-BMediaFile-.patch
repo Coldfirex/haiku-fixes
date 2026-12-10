@@ -1,0 +1,132 @@
+From 9cac4d323b76bc6ad65669b6b9e9abe10b838711 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 9 Dec 2026 20:51:29 -0600
+Subject: [PATCH] MediaConverter: read the file info with a BMediaFile of its
+ own
+
+Selecting a file in the list loads its info with MediaFileInfo::
+LoadInfo(), which gets each track with TrackAt(), calls
+DecodedFormat() on it and then ReleaseTrack(). It did this on the
+BMediaFile stored in the list item, the same object the converter
+thread reads from. TrackAt() returns the cached BMediaTrack, so
+selecting the file that is being converted (after selecting another
+one) changed the decoded format of the track under the converter and
+then deleted it while the converter was still reading it.
+
+The list stays clickable during a conversion, so this only needs two
+clicks.
+
+MediaFileInfoView now opens its own BMediaFile from the entry_ref, and
+compares refs instead of BMediaFile pointers to see whether the file
+changed. This also clears the info of the previous file when the new
+one can't be opened.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../mediaconverter/MediaConverterWindow.cpp   |  2 +-
+ src/apps/mediaconverter/MediaFileInfoView.cpp | 26 +++++++++++++------
+ src/apps/mediaconverter/MediaFileInfoView.h   |  4 +--
+ 3 files changed, 21 insertions(+), 11 deletions(-)
+
+diff --git a/src/apps/mediaconverter/MediaConverterWindow.cpp b/src/apps/mediaconverter/MediaConverterWindow.cpp
+index 9252cc3572..94fca3ae7b 100644
+--- a/src/apps/mediaconverter/MediaConverterWindow.cpp
++++ b/src/apps/mediaconverter/MediaConverterWindow.cpp
+@@ -809,7 +809,7 @@ MediaConverterWindow::SourceFileSelectionChanged()
+ 
+ 	BString duration;
+ 	if (enabled) {
+-		fInfoView->Update(file, &ref);
++		fInfoView->Update(&ref);
+ 		// HACK: get the fInfoView to update the duration "synchronously"
+ 		UpdateIfNeeded();
+ 		duration << fInfoView->Duration() / 1000;
+diff --git a/src/apps/mediaconverter/MediaFileInfoView.cpp b/src/apps/mediaconverter/MediaFileInfoView.cpp
+index aa84411089..9b305cb6f1 100644
+--- a/src/apps/mediaconverter/MediaFileInfoView.cpp
++++ b/src/apps/mediaconverter/MediaFileInfoView.cpp
+@@ -25,7 +25,7 @@ MediaFileInfoView::MediaFileInfoView()
+ 	BView("MediaFileInfoView", B_WILL_DRAW | B_SUPPORTS_LAYOUT),
+ 	fMinMaxValid(false),
+ 	fRef(),
+-	fMediaFile(NULL)
++	fHasFile(false)
+ {
+ 	SetFont(be_plain_font);
+ }
+@@ -47,7 +47,7 @@ MediaFileInfoView::Draw(BRect /*update*/)
+ 	GetFontHeight(&fh);
+ 	BPoint labelStart(kSpacing, fh.ascent + fh.leading + 1);
+ 
+-	if (fMediaFile == NULL) {
++	if (!fHasFile) {
+ 		DrawString(B_TRANSLATE("No file selected"), labelStart);
+ 		return;
+ 	}
+@@ -148,16 +148,26 @@ MediaFileInfoView::AttachedToWindow()
+ 
+ 
+ void 
+-MediaFileInfoView::Update(BMediaFile* file, entry_ref* ref)
++MediaFileInfoView::Update(const entry_ref* ref)
+ {
+-	if (fMediaFile == file)
++	if (ref != NULL ? fHasFile && fRef == *ref : !fHasFile)
+ 		return;
+ 
+-	fMediaFile = file;
++	fHasFile = ref != NULL;
+ 
+-	if (file != NULL && ref != NULL) {
++	if (ref != NULL) {
+ 		fRef = *ref;
+-		status_t result = fInfo.LoadInfo(file);
++
++		// Read the file with a BMediaFile of our own. The one in the file
++		// list may be in use by the converter thread, and LoadInfo()
++		// releases the tracks it looks at.
++		BMediaFile file(ref);
++		status_t result = file.InitCheck();
++		if (result == B_OK)
++			result = fInfo.LoadInfo(&file);
++		else
++			fInfo.LoadInfo(NULL);
++				// clears the info of the previous file
+ 		if (result != B_OK) {
+ 			BString error(B_TRANSLATE("An error has occurred reading the "
+ 				"file info.\n\nError : "));
+@@ -210,7 +220,7 @@ MediaFileInfoView::_ValidateMinMax()
+ 	bold.SetFace(B_BOLD_FACE);
+ 	fMinSize.Set(0, 0);
+ 
+-	if (fMediaFile == NULL) {
++	if (!fHasFile) {
+ 		fMinSize.width =  fNoFileLabelWidth + kSpacing * 2;
+ 		fMinSize.height = fLineHeight + kSpacing;
+ 		return;
+diff --git a/src/apps/mediaconverter/MediaFileInfoView.h b/src/apps/mediaconverter/MediaFileInfoView.h
+index c2042082ba..d6fd072ed9 100644
+--- a/src/apps/mediaconverter/MediaFileInfoView.h
++++ b/src/apps/mediaconverter/MediaFileInfoView.h
+@@ -34,7 +34,7 @@ class MediaFileInfoView : public BView {
+ 	virtual void				AttachedToWindow();
+ 
+ 	public:
+-			void				Update(BMediaFile* file, entry_ref* ref);
++			void				Update(const entry_ref* ref);
+ 			bigtime_t			Duration() const
+ 									{ return fInfo.useconds; }
+ 
+@@ -51,7 +51,7 @@ class MediaFileInfoView : public BView {
+ 			float				fNoFileLabelWidth;
+ 			float				fLineHeight;
+ 			entry_ref			fRef;
+-			BMediaFile*			fMediaFile;
++			bool				fHasFile;
+ 			MediaFileInfo		fInfo;
+ };
+ 
+-- 
+2.56.1.windows.2
+

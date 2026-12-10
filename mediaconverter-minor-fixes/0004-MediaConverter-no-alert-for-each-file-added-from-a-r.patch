@@ -1,0 +1,45 @@
+From 8e5a45acfd31d1992224fec71e2e426f2f44684e Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 9 Dec 2026 21:04:32 -0600
+Subject: [PATCH 4/4] MediaConverter: no alert for each file added from a
+ read-only folder
+
+Until an output folder is chosen, adding a file makes its folder the
+output folder. If that folder can't be written to (a read-only volume,
+or /boot/system), _SetOutputFolder() showed an alert and fell back to
+/boot/home, once for every file added. The alert's synchronous Go()
+ran in the application thread while it held the window's lock, so the
+main window could not redraw until each alert was closed.
+
+Only follow the source folder when it can be written to; otherwise
+keep the current output folder, which the window shows.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/apps/mediaconverter/MediaConverterWindow.cpp | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/src/apps/mediaconverter/MediaConverterWindow.cpp b/src/apps/mediaconverter/MediaConverterWindow.cpp
+index 6b98d41d0a..3267e8fe0f 100644
+--- a/src/apps/mediaconverter/MediaConverterWindow.cpp
++++ b/src/apps/mediaconverter/MediaConverterWindow.cpp
+@@ -751,9 +751,14 @@ MediaConverterWindow::AddSourceFile(BMediaFile* file, const entry_ref& ref)
+ 		return false;
+ 
+ 	if (!fOutputDirSpecified) {
++		// Follow the source file's folder only if it can be written to.
++		// Otherwise keep the current output folder: _SetOutputFolder()
++		// would show an alert for every file added from such a folder.
+ 		BEntry entry(&ref);
+ 		entry.GetParent(&entry);
+-		_SetOutputFolder(entry);
++		BPath path;
++		if (entry.GetPath(&path) == B_OK && access(path.Path(), W_OK) == 0)
++			_SetOutputFolder(entry);
+ 	}
+ 
+ 	return true;
+-- 
+2.56.1.windows.2
+

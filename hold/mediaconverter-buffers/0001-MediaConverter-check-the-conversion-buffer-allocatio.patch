@@ -1,0 +1,71 @@
+From 643c76d98eb846acf96215dfc1fdabd92b1b640c Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 9 Dec 2026 20:52:42 -0600
+Subject: [PATCH] MediaConverter: check the conversion buffer allocations
+
+The audio buffer was allocated with a throwing new before the encoder
+had renegotiated the decoded format, and the video buffer with
+new(std::nothrow) but never checked. The video buffer was sized from
+the requested height instead of the line count of the format the
+decoder agreed to.
+
+Allocate the audio buffer after the second DecodedFormat(), size the
+video buffer from the decoded format, and fail the file with
+B_NO_MEMORY when an allocation fails.
+
+With the decoders and encoders tested (Vorbis, PCM, H.264 and MPEG-4
+input; FLAC, AC-3, raw audio, MPEG-4 and Theora output), the
+renegotiated buffer_size and line_count were always the ones asked
+for, so this only guards against other add-ons and low memory.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/apps/mediaconverter/MediaConverterApp.cpp | 16 ++++++++++++++--
+ 1 file changed, 14 insertions(+), 2 deletions(-)
+
+diff --git a/src/apps/mediaconverter/MediaConverterApp.cpp b/src/apps/mediaconverter/MediaConverterApp.cpp
+index 02b4c9b197..0163c5c45b 100644
+--- a/src/apps/mediaconverter/MediaConverterApp.cpp
++++ b/src/apps/mediaconverter/MediaConverterApp.cpp
+@@ -399,7 +399,6 @@ MediaConverterApp::_ConvertFile(BMediaFile* inFile, BMediaFile* outFile,
+ 			raf = &(outAudFormat.u.raw_audio);
+ 			inTrack->DecodedFormat(&outAudFormat);
+ 
+-			audioBuffer = new uint8[raf->buffer_size];
+ //			audioFrameSize = (raf->format & media_raw_audio_format::B_AUDIO_SIZE_MASK)
+ //			audioFrameSize = (raf->format & 0xf) * raf->channel_count;
+ 			outAudTrack = outFile->CreateTrack(&outAudFormat, audioCodec);
+@@ -408,6 +407,13 @@ MediaConverterApp::_ConvertFile(BMediaFile* inFile, BMediaFile* outFile,
+ 			// made some changes to it...
+ 			inTrack->DecodedFormat(&outAudFormat);
+ 
++			// Allocate the buffer for the format the decoder will deliver
++			audioBuffer = new(std::nothrow) uint8[raf->buffer_size];
++			if (audioBuffer == NULL) {
++				ret = B_NO_MEMORY;
++				break;
++			}
++
+ 			if (outAudTrack != NULL) {
+ 				if (outAudTrack->SetQuality(audioQuality / 100.0f) != B_OK
+ 					&& fWin->Lock()) {
+@@ -458,8 +464,14 @@ MediaConverterApp::_ConvertFile(BMediaFile* inFile, BMediaFile* outFile,
+ 					= inFormat.u.raw_video.pixel_height_aspect;
+ 			}
+ 
+-			videoBuffer = new (std::nothrow) uint8[height
++			// The decoder may not use the size asked for: allocate the
++			// buffer for what it will deliver
++			videoBuffer = new(std::nothrow) uint8[rvf->display.line_count
+ 				* rvf->display.bytes_per_row];
++			if (videoBuffer == NULL) {
++				ret = B_NO_MEMORY;
++				break;
++			}
+ 			outVidTrack = outFile->CreateTrack(&outVidFormat, videoCodec);
+ 
+ 			if (outVidTrack != NULL) {
+-- 
+2.56.1.windows.2
+
