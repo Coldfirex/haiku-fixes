@@ -1,0 +1,12 @@
+state: ready, NOT pushed (fork branch codycam-ftp-reply 681c8130d7, from upstream/main c661e7e8e8; independent).
+Audit finding C4. Commit 681c8130d7: FtpClient.cpp.
+Tests (VM 108, test-results.txt): multiline-close loop (71.8 M lines) -> clean failure; short-close abort -> clean
+failure; normal multi-line greeting still works.
+Completeness review:
+- _GetReplyLine is called only from _GetReply (3 places). IAC/telnet handling unchanged.
+- A final line without "\n" before close now counts as no reply (connection closed) - servers end every line
+  with CRLF (RFC 959), so no valid reply is lost.
+- outCode initialised; codeType then 4 (421) on failure as before.
+- gcc2: std::string size(), nothing new.
+REVIEW.md check (2026-12-10): userland app, size ~12 lines, before/after table, Revert plan, sign-off.
+UPSTREAM CHECK (2026-12-10): haiku master 91410713bc same code. Not fixed.

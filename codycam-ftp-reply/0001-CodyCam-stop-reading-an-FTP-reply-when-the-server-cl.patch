@@ -1,0 +1,66 @@
+From 681c8130d7632caf029c4120957bfae9a8275fca Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 10 Dec 2026 17:19:52 -0600
+Subject: [PATCH] CodyCam: stop reading an FTP reply when the server closes
+
+FtpClient::_GetReplyLine() returned true when the connection was closed,
+with an empty line. When that happened in the middle of a multi-line
+reply (RFC 959 4.2), _GetReply() waited for the closing "nnn " line
+forever, printing the whole reply again for every empty line: a server
+that sent "220-Welcome" and closed the connection had CodyCam print 74
+million lines in 20 seconds.
+
+Report a line only when it was complete. Also print each line of a
+reply once, do not look at line[3] of lines shorter than that, and do
+not compare an unset reply code when the first line already failed.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/apps/codycam/FtpClient.cpp | 11 ++++++++---
+ 1 file changed, 8 insertions(+), 3 deletions(-)
+
+diff --git a/src/apps/codycam/FtpClient.cpp b/src/apps/codycam/FtpClient.cpp
+index da8a308b70..88598947da 100644
+--- a/src/apps/codycam/FtpClient.cpp
++++ b/src/apps/codycam/FtpClient.cpp
+@@ -518,6 +518,8 @@ FtpClient::_GetReplyLine(string& line)
+ 				}
+ 			}
+ 		}
++		// a line the connection closed in the middle of is no reply
++		rc = done;
+ 	}
+ 
+ 	return rc;
+@@ -530,6 +532,8 @@ FtpClient::_GetReply(string& outString, int& outCode, int& codeType)
+ 	bool rc = false;
+ 	string line, tempString;
+ 
++	outCode = 0;
++
+ 	//
+ 	// comment from the ncftp source:
+ 	//
+@@ -555,14 +559,15 @@ FtpClient::_GetReply(string& outString, int& outCode, int& codeType)
+ 		tempString = line.substr(0, 3);
+ 		outCode = atoi(tempString.c_str());
+ 
+-		if (line[3] == '-') {
++		if (line.size() > 3 && line[3] == '-') {
+ 			rc = _GetReplyLine(line);
+ 			while (rc == true) {
+ 				outString += line;
+-				puts(outString.c_str());
++				puts(line.c_str());
+ 				outString += '\n';
+ 				// we're done with nnn when we get to a "nnn blahblahblah"
+-				if ((line.find(tempString) == 0) && line[3] == ' ')
++				if (line.find(tempString) == 0 && line.size() > 3
++					&& line[3] == ' ')
+ 					break;
+ 
+ 				rc = _GetReplyLine(line);
+-- 
+2.56.1.windows.2
+

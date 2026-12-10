@@ -3,7 +3,7 @@
 Found while testing other fixes. No patch yet.
 
 ## App audits: StyledEdit, Expander, CodyCam (2026-12-10, app-audits/README.md)
-codycam-settings-window, stylededit-find-window, stylededit-message-leaks submitted as #1178, #1179, #1180. expander-gz-rule #1192 and expander-settings #1193 submitted. expander-output #1195 submitted. netaddress-service-port #1197 submitted. codycam-sftp #1198 submitted. Next: CodyCam FTP reply loop.
+codycam-settings-window, stylededit-find-window, stylededit-message-leaks submitted as #1178, #1179, #1180. expander-gz-rule #1192 and expander-settings #1193 submitted. expander-output #1195 submitted. netaddress-service-port #1197 submitted. codycam-sftp #1198 submitted. codycam-ftp-reply ready, not pushed. App audit fixes done (rest: minor code-reading findings in app-audits/README.md).
 
 ## libnetapi audit (requested 2026-12-10)
 Full code audit of src/kits/network/libnetapi (BNetAddress/BNetEndpoint/BNetBuffer R5 API, BUrl, BNetworkAddress,
