@@ -9,9 +9,7 @@ Not yet submitted: repo root. On hold: `../hold/`.
 |---|---|---|---|
 | ipv4-multicast-refs | [802](https://github.com/RenkuOS/Source/pull/802) | ipv4: release multicast interface references outside the groups lock | v2 pushed c0f6a748a (rebased, deferred release); reply posted; found close-while-joined GPF (separate) |
 | udp-free-multicast | [1114](https://github.com/RenkuOS/Source/pull/1114) | udp: let ipv4 leave a socket's multicast groups when it is freed | stacked on #802; close-while-joined panic fix |
-| bfs-log-wrap | [981](https://github.com/RenkuOS/Source/pull/981) | bfs: fix log entries that fill the log or end at its end | |
 | bfs-index-enospc | [994](https://github.com/RenkuOS/Source/pull/994) | bfs: don't commit half updated indices when the disk is full | |
-| xhci-physical-fragment | [995](https://github.com/RenkuOS/Source/pull/995) | xhci: keep physical bulk TDs within the current fragment | |
 | i2c-hid-extended-irq | [1010](https://github.com/RenkuOS/Source/pull/1010) | i2c_hid: use a plain interrupt as input-ready line | issue 702 |
 | hid-precision-touchpad | [1019](https://github.com/RenkuOS/Source/pull/1019) | hid_shared: add a protocol handler for Precision Touchpads | depends on #1010 |
 | udp-bind-connected | [1039](https://github.com/RenkuOS/Source/pull/1039) | udp: allow a connected endpoint beside another on the same address |  |
@@ -37,8 +35,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | kernel-fifo-serialize-readers | [1094](https://github.com/RenkuOS/Source/pull/1094) | kernel/fifo: really serialize readers | stress-ng batch |
 | vfs-dup-closed-descriptor | [1095](https://github.com/RenkuOS/Source/pull/1095) | vfs: don't let dup() reopen a descriptor that was closed meanwhile | stress-ng batch |
 | kernel-vm-mlock-wired-range-race | [1096](https://github.com/RenkuOS/Source/pull/1096) | kernel/vm: don't let unlock_memory_etc() take a range still being wired | stress-ng batch |
-| showimage-cache-race | [1118](https://github.com/RenkuOS/Source/pull/1118) | ShowImage: fix use-after-free of a freshly loaded cache entry | showimage audit |
-| showimage-mimetype-leak | [1119](https://github.com/RenkuOS/Source/pull/1119) | ShowImage: do not leak a BMimeType for every image shown | showimage audit; rebase after #1120 if that merges first |
 | showimage-large-images | [1120](https://github.com/RenkuOS/Source/pull/1120) | ShowImage, JPEGTranslator: open pictures too large for a BBitmap | app_server 16-bit scaler seam is a separate TODO |
 | net-server-dhcp-deadlock | [1130](https://github.com/RenkuOS/Source/pull/1130) | net_server: do not wait for replies in the DHCP negotiator | TODO.md deadlock; overlaps #947, #945 |
 | appserver-wide-scale | [1124](https://github.com/RenkuOS/Source/pull/1124) | app_server: draw scaled bitmaps wider than 16384 pixels correctly | seam seen with #1120 reduced images |

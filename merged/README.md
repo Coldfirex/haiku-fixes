@@ -71,6 +71,10 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | headers-x86-fenv-mxcsr | [1091](https://github.com/RenkuOS/Source/pull/1091) | `3ddefe40` | headers: store MXCSR into a 32-bit variable in x86 feclearexcept() |
 | jpeg-translator-read-buffer | [1122](https://github.com/RenkuOS/Source/pull/1122) | `13a9e976` | JPEGTranslator: read the input in 64 KB pieces |
 | showimage-preload-after-show | [1123](https://github.com/RenkuOS/Source/pull/1123) | `83e8cc7b` | ShowImage: preload the neighbours after the image is shown |
+| bfs-log-wrap | [981](https://github.com/RenkuOS/Source/pull/981) | `f6e18c64` | bfs: fix log entries that fill the log or end at its end |
+| xhci-physical-fragment | [995](https://github.com/RenkuOS/Source/pull/995) | `f35c36d3` | xhci: keep physical bulk TDs within the current fragment |
+| showimage-cache-race | [1118](https://github.com/RenkuOS/Source/pull/1118) | `e07c2f69` | ShowImage: fix use-after-free of a freshly loaded cache entry |
+| showimage-mimetype-leak | [1119](https://github.com/RenkuOS/Source/pull/1119) | `3bc9026b` | ShowImage: do not leak a BMimeType for every image shown |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 
