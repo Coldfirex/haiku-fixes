@@ -44,6 +44,11 @@ mediaconverter-audit/results/aenc-matrix.txt. Still broken, each a separate chan
     B_NO_MEMORY instead of B_LAST_BUFFER_ERROR at the end of a stream when its cache was empty).
  4. Minor: one avcodec_receive_packet() per sent frame; writer offers FLAC for dv/mpg muxers that reject it;
     AVI + FLAC writes ~1 MB of zeros after idx1.
+    2026-12-10: AVI + FLAC FIXED in ffmpeg-audio-frame-size (not pushed yet; writer never set codecpar->frame_size,
+    AVI muxer filled gaps with one empty chunk per sample). (a) one receive per send: no encoder offered returns
+    more than one packet per frame - left. (b) avformat_query_codec() cannot tell for dv/mpeg/ogg (returns
+    "unknown"), so filtering needs a per-muxer table or a plugin API writer query - left; the error shows at the
+    first write.
 
 ## Media Kit: check whether the audio PRs help or resolve Haiku Trac #9616 and #14330 (user request, 2026-12-10)
 
