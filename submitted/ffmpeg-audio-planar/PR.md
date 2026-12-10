@@ -3,7 +3,7 @@
 Title: ffmpeg: convert audio for encoders that take another sample format
 
 Target: RenkuOS/Source `main`.
-Branch: Coldfirex/Source `ffmpeg-audio-planar` (not pushed yet). Based on #1153 ("ffmpeg: set the sample format and channel layout of audio frames to encode"), which should be merged first. Only the last commit belongs to this PR. Without #1153 no audio encoder works at all, so this change could not be tested on its own.
+Branch: Coldfirex/Source `ffmpeg-audio-planar` (PR #1154). Based on #1153 ("ffmpeg: set the sample format and channel layout of audio frames to encode"), which should be merged first. Only the last commit belongs to this PR. Without #1153 no audio encoder works at all, so this change could not be tested on its own.
 
 AAC and AC-3 cannot be used to write audio: `BMediaFile::CreateTrack()` succeeds, but the first `WriteFrames()` fails with "Initialization failed". Their FFmpeg encoders only take planar samples (32-bit float, one plane per channel). `AVFormatWriter` looked for the caller's sample format in the codec's list. If the format wasn't there, it switched the caller to the first format in the list. It had no case for planar formats, so it returned `B_MEDIA_BAD_FORMAT` for them.
 
