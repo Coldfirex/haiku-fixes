@@ -50,3 +50,4 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | mediaconverter-convert-errors | [1150](https://github.com/RenkuOS/Source/pull/1150) | MediaConverter: handle failed and cancelled conversions | mediaconverter audit |
 | mediaconverter-trim | [1151](https://github.com/RenkuOS/Source/pull/1151) | MediaConverter: apply start/end times to the selected file only | mediaconverter audit; depends on #1150 |
 | ffmpeg-audio-frame-format | [1153](https://github.com/RenkuOS/Source/pull/1153) | ffmpeg: set the sample format and channel layout of audio frames to encode | audio encoding; planar formats, drain, #18233 follow |
+| ffmpeg-audio-planar | [1154](https://github.com/RenkuOS/Source/pull/1154) | ffmpeg: convert audio for encoders that take another sample format | audio encoding; depends on #1153 |
