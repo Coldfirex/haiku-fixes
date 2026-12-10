@@ -12,6 +12,7 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | stylededit-message-leaks | [1180](https://github.com/RenkuOS/Source/pull/1180) | StyledEdit: fix message leaks and an uninitialized flag | branch stylededit-status-leak; app audit |
 | expander-gz-rule | [1192](https://github.com/RenkuOS/Source/pull/1192) | Expander: expand .gz and .bz2 into the destination folder (from Haiku) | upstream import bf3938dd4a; command injection; app audit |
 | expander-settings | [1193](https://github.com/RenkuOS/Source/pull/1193) | Expander: do not overflow the name buffer reading the settings | app audit |
+| expander-output | [1195](https://github.com/RenkuOS/Source/pull/1195) | Expander: read the command's output as fast as it comes | 42 s -> 19 s for 20000 files; app audit |
 | ipv4-multicast-refs | [802](https://github.com/RenkuOS/Source/pull/802) | ipv4: release multicast interface references outside the groups lock | v2 pushed c0f6a748a (rebased, deferred release); reply posted; found close-while-joined GPF (separate) |
 | udp-free-multicast | [1114](https://github.com/RenkuOS/Source/pull/1114) | udp: let ipv4 leave a socket's multicast groups when it is freed | stacked on #802; close-while-joined panic fix |
 | bfs-index-enospc | [994](https://github.com/RenkuOS/Source/pull/994) | bfs: don't commit half updated indices when the disk is full | |
