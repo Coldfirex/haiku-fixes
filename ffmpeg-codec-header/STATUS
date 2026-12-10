@@ -1,0 +1,63 @@
+state: ready, NOT pushed (fork branch ffmpeg-codec-header). Stacked on ffmpeg-audio-planar (#1154) on
+ ffmpeg-audio-frame-format (#1153): merge those first.
+ffmpeg-codec-header: Haiku Trac #18233 - FLAC in Matroska/Ogg and AAC in Matroska failed (no codec header data at
+ avformat_write_header). Branch ffmpeg-codec-header (worktree wtmc), commit 63948a542b on 24381c27f7.
+6 files, +80 -2. TODO.md audio item 3.
+
+Design: encoder->writer channel through the existing private plugin API. ChunkWriter::AddTrackInfo() (virtual,
+ default B_NOT_SUPPORTED; MediaExtractorChunkWriter -> MediaWriter::AddTrackInfo(stream)); Encoder::WriteTrackInfo()
+ (non-virtual). AVCodecEncoder opens audio codecs at the end of _Setup() and sends extradata with private code
+ 'ffxd' (EncoderTable.h); AVFormatWriter stores it in codecpar->extradata (padded, av_mallocz) before the header.
+ Rejected: writer defers the header (would buffer packets); writer opens a throwaway codec (duplicate setup,
+ can differ from the real encoder); a BMediaFile::CommitHeader hook via Encoder::Perform (more API surface).
+
+Completeness review:
+- Siblings: video encoders unchanged (still opened lazily; H.264/MPEG-4 global headers in Matroska/MP4 are a
+  possible follow-up - not reported failing). Decoder untouched.
+- Callers: BMediaTrack ctor -> Encoder::SetUp -> _Setup (chunk writer is set before, in MediaWriter::CreateEncoder);
+  SetQuality -> SetEncodeParameters -> _Setup again (only while fFramesWritten == 0) -> new context, opened again,
+  new extradata replaces the old one (av_freep first). MediaConverter order CreateTrack -> SetQuality ->
+  CommitHeader verified; both quality extremes tested.
+- Re-setup: _Setup() now sets fCodecInitStatus = CODEC_INIT_NEEDED for its new context (before, a second _Setup
+  after an open would have kept CODEC_INIT_DONE for an unopened context - latent, nothing opened early before).
+- Error paths: open failure -> CODEC_INIT_FAILED, Encode() fails as before. WriteTrackInfo errors ignored on
+  purpose (writers that do not need/accept the data). Writer: NULL data with size, size > INT_MAX - padding ->
+  B_BAD_VALUE; alloc failure -> B_NO_MEMORY; after the header (fCodecOpened) -> B_NOT_ALLOWED. Other track info
+  codes keep the old path (fHeaderError check, B_NOT_SUPPORTED).
+- Locks: StreamCookie::AddTrackInfo under fStreamLock (as WriteChunk); fCodecOpened read unlocked like the other
+  writer entry points; called from the app thread before CommitHeader.
+- Lifetime: extradata owned by codecpar, freed by avformat_free_context (avcodec_parameters_free).
+- ABI: ChunkWriter vtable grows at the end - private header, only libmedia implements/creates it. New libmedia +
+  old add-on: works (tested). New add-on + old libmedia: add-on fails to load (unresolved WriteTrackInfo) - same
+  package, so not a deployment case; noted in PR.md.
+- FLAC STREAMINFO is updated by the encoder at the end (md5, total samples) - not propagated (header written);
+  files decode fine; same as FFmpeg CLI without seekable output. Matroska muxer can take
+  AV_PKT_DATA_NEW_EXTRADATA at the trailer - possible follow-up together with the drain (TODO item 2).
+- 32/64-bit: size_t -> int guarded; x86_64, x86_gcc2, x86 tested.
+- Style: tabs, < 80 columns, comments say why.
+REVIEW.md check (2026-12-10): class "media kit" (§3: 1 area maintainer; smoke + relevant stress run). Smoke:
+ format x encoder matrix with signal check on 3 builds + MediaConverter conversions (x86_64 + gcc2) + suite.
+ Stress: aestress-hdr.sh (600 s FLAC/AAC Matroska with 15000 video frames, 600 s FLAC Ogg, 400 short encodes,
+ compatibility). Size 82 changed lines (< 400). Touches private Media Kit API (no public header) - called out in
+ PR.md. Signed-off-by + Assisted-by; Revert plan + How this was tested in PR.md; stacked PR says which commit.
+TESTED (2026-12-10):
+ Matrix (aenc.sh) + mcachk, x86_64: mkv FLAC 25467 B 82944 fr 0.2441/0.1726/440.0 Hz; ogg/ogv FLAC 25096 B same;
+ mkv AAC 32665 B 87040 fr 0.2505/0.1713/434.7; mkv AC-3, wav/avi/mkv raw + FLAC, wav/avi/mpg AC-3 unchanged vs
+ #1154. Still failing (not this PR): mpg AAC ("Unsupported audio codec", FFmpeg mpeg muxer), mpg FLAC, dv *,
+ ogg/ogv AC-3. gcc2: same (mkv FLAC 25465, mkv AAC 32696 0.2503/434.7, ogg FLAC 25094). x86 (mcgen gcc 15):
+ mkv FLAC/AAC/AC-3, ogg FLAC, wav FLAC written, frame counts as x86_64.
+ MediaConverter_all x86_64: twoaudio.mkv -> mkv MPEG-4+FLAC (suite av/multi) and MPEG-4+AAC: 500 video fr, audio
+ 0.1218/0.0844/440.0 (FLAC), 0.1247/0.0843/439.5 (AAC) = input; AAC at quality 10/100: 937867 / 1161237 B.
+ MediaConverter_main gcc2 (test libmedia via ~/mct/bin/lib): a10.wav -> WAV raw 441000 fr, mkv FLAC 433152 fr
+ 440.0 Hz, mkv AAC 439296 fr 438.9 Hz, peaks = input.
+ Suite (results/x86_64/suite-all-hdr.txt) vs suite-all-planar.txt: batch-sel, av, multi now "Conversion completed"
+ (were "1 file could not be converted"); other 12 identical.
+ Stress (results/x86_64/stress-hdr.txt): 600 s mkv FLAC / mkv AAC with 15000 MPEG-4 frames, 600 s ogg FLAC:
+ 440.0 Hz, input level, 15000 frames; 200 x 2 short encodes 0 failures; syslog crash lines 34 -> 34.
+ Compatibility: new libmedia + system add-on: video OK; raw audio fails as before #1153 (expected).
+UPSTREAM CHECK (2026-12-10): haiku/haiku master 91410713bc: ChunkWriter has only WriteChunk, StreamCookie::
+ AddTrackInfo is the B_NOT_SUPPORTED stub, no extradata in AVFormatWriter; Trac #18233 open. Not fixed upstream.
+Test notes: on VM 109 LIBRARY_PATH did not work for MediaConverter (runtime_loader could not find libstdc++.r4.so
+ for the test libmedia); putting libmedia.so in ~/mct/bin/lib (%A/lib) worked. aenc.sh <tag> deletes ~/mct/aenc/<tag>,
+ so build output must not share the tag name.
+Tools: ../mediaconverter-audit/{mkbuild.sh,aestress-hdr.sh,h32b.sh,h32c.sh,aenc.sh,mcachk.cpp}.
