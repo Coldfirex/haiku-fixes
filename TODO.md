@@ -26,7 +26,7 @@ mediaconverter-audit/results/aenc-matrix.txt. Still broken, each a separate chan
  2. No encoder drain at the end: BMediaTrack::Flush() calls only the writer; the FIFO remainder and the encoder's
     delayed packets are lost (FLAC: up to 2 blocks; also video encoders with delay). Needs a Media Kit path from
     Flush()/Close() to the encoder (Encoder::Perform or similar) and a real drain (send NULL frame, receive all).
-    FIXED 2026-12-10 in ffmpeg-encoder-drain (hf ffmpeg-encoder-drain/, not pushed yet): Encoder::Flush() from
+    FIXED 2026-12-10 in PR #1157 (hf submitted/ffmpeg-encoder-drain): Encoder::Flush() from
     BMediaTrack::Flush()/BMediaFile::CloseFile(); AC-3/AAC complete, FLAC written complete (reader: 2b).
  3. #18233: avformat_write_header() runs in CommitHeader() before the encoder opens its codec, so containers that
     need codec header data (FLAC in Matroska/Ogg, AAC in Matroska/MP4) fail. Needs codec open before the header and

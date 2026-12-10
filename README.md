@@ -31,7 +31,7 @@ Media Kit: audio encoding fix submitted as PR #1153 (submitted/ffmpeg-audio-fram
 Media Kit: planar sample formats (AC-3/AAC) submitted as PR #1154, depends on #1153 (submitted/ffmpeg-audio-planar).
 Media Kit: codec header data for the writer (Haiku Trac #18233) submitted as PR #1156, depends on #1154
 (submitted/ffmpeg-codec-header).
-Media Kit: encoder drain at the end of a track ready, not pushed (ffmpeg-encoder-drain/, stacked on #1156).
+Media Kit: encoder drain at the end of a track submitted as PR #1157, depends on #1156 (submitted/ffmpeg-encoder-drain).
 
 BFS (submission order and rules: [`bfs-submission-plan.md`](bfs-submission-plan.md); tests: [`unit-test-plan.md`](unit-test-plan.md)):
 
