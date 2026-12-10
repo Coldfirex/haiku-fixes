@@ -89,6 +89,7 @@ Options: (a) encoder thread_count/thread_type (video, every app), (b) parallel f
 2026-12-10: test coverage reviewed first (media-test-coverage.md): the suite covers encoding and MediaConverter
 well but not decoding real-world files, seeking, timing/metadata, damaged files or MediaPlayer, and has no
 baseline/compare. Proposed: differential harness + FATE corpus + crash catching before the update.
+Discussion draft for the team: ffmpeg-update-discussion.md (+ -LINK.txt, prefilled Proposal issue). Not posted.
 
 
 The system uses FFmpeg 6.1 (libavcodec 60.31; HaikuPorts ffmpeg6-6.1.5-2, and ffmpeg6_x86 on x86_gcc2, see
