@@ -1,6 +1,6 @@
 # ffmpeg: drain the audio decoder at the end of the stream
 
-**Depends on the chunk cache PR ("media: return the reader's error when the chunk cache is empty"); merge that first.** Without it, the drain asks for a chunk after the end of the stream, and that read often returns "Out of memory" instead of "Last buffer".
+**Depends on #1158** ("media: return the reader's error when the chunk cache is empty"); merge that first. Without it, the drain asks for a chunk after the end of the stream, and that read often returns "Out of memory" instead of "Last buffer".
 
 Reading a FLAC file loses its last frame. Two seconds of audio (88200 frames) read as 87552 frames, and a FLAC stream shorter than one block (4608 samples, about 0.1 s) reads as no audio at all. FFmpeg's FLAC decoder is frame-threaded, so it holds decoded frames back. When there were no more chunks, `AVCodecDecoder` returned `B_LAST_BUFFER_ERROR` without telling the decoder that the stream had ended, and the frames it still held were lost. The video path already drains its decoder (`_FlushOneVideoFrameFromDecoderBuffer()`). Upstream Haiku has the same code.
 

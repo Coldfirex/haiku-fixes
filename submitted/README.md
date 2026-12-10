@@ -53,3 +53,5 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | ffmpeg-audio-planar | [1154](https://github.com/RenkuOS/Source/pull/1154) | ffmpeg: convert audio for encoders that take another sample format | audio encoding; depends on #1153 |
 | ffmpeg-codec-header | [1156](https://github.com/RenkuOS/Source/pull/1156) | media: pass the encoder's codec header data to the writer | Trac #18233; depends on #1154 |
 | ffmpeg-encoder-drain | [1157](https://github.com/RenkuOS/Source/pull/1157) | media: drain the encoder when a track is finished | audio encoding; depends on #1156 |
+| media-chunkcache-end | [1158](https://github.com/RenkuOS/Source/pull/1158) | media: return the reader's error when the chunk cache is empty | end of stream "Out of memory"; independent |
+| ffmpeg-decoder-drain | [1159](https://github.com/RenkuOS/Source/pull/1159) | ffmpeg: drain the audio decoder at the end of the stream | FLAC last frame on reading; depends on #1158 |

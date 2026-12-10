@@ -8,7 +8,7 @@ When a stream's chunk cache is empty, `ChunkCache::NextChunk()` reads the next c
 
 This matters for decoders that drain at the end of a stream. They ask for chunks again after the end, so they hit the empty-cache path every time:
 - The ffmpeg add-on's video path drains already.
-- The audio path does with the follow-up decoder-drain PR.
+- The audio path does with the decoder-drain PR #1159.
 
 ## Revert plan
 

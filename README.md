@@ -32,8 +32,8 @@ Media Kit: planar sample formats (AC-3/AAC) submitted as PR #1154, depends on #1
 Media Kit: codec header data for the writer (Haiku Trac #18233) submitted as PR #1156, depends on #1154
 (submitted/ffmpeg-codec-header).
 Media Kit: encoder drain at the end of a track submitted as PR #1157, depends on #1156 (submitted/ffmpeg-encoder-drain).
-Media Kit: decoder drain (FLAC last frame) and chunk cache end-of-stream fix ready, not pushed
-(ffmpeg-decoder-drain/ depends on media-chunkcache-end/; both from main).
+Media Kit: chunk cache end-of-stream fix PR #1158 and decoder drain (FLAC last frame) PR #1159, depends on #1158
+(submitted/media-chunkcache-end, submitted/ffmpeg-decoder-drain; both from main).
 
 BFS (submission order and rules: [`bfs-submission-plan.md`](bfs-submission-plan.md); tests: [`unit-test-plan.md`](unit-test-plan.md)):
 
