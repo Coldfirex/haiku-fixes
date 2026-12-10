@@ -1,0 +1,49 @@
+From 8efab3512a9190a51467b9323ec7c2f9e256c332 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 9 Dec 2026 17:50:01 -0600
+Subject: [PATCH 2/2] MediaPlayer: keep the video supplier if selecting a track
+ fails
+
+Controller::SelectVideoTrack() handed the current VideoTrackSupplier to
+an ObjectDeleter before creating the new one. When creating it failed,
+the current supplier was deleted, but the ProxyVideoSupplier kept
+using it: the video producer's thread then called into the destroyed
+object ("pure virtual method called", or a segment violation).
+
+Creating the supplier fails e.g. when switching back to the first video
+stream of a file with two video streams. Create the new supplier first,
+and keep the current one if that fails.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/apps/mediaplayer/Controller.cpp | 10 +++++++---
+ 1 file changed, 7 insertions(+), 3 deletions(-)
+
+diff --git a/src/apps/mediaplayer/Controller.cpp b/src/apps/mediaplayer/Controller.cpp
+index 5bb9cc189e..1db1465d8a 100644
+--- a/src/apps/mediaplayer/Controller.cpp
++++ b/src/apps/mediaplayer/Controller.cpp
+@@ -529,12 +529,16 @@ Controller::SelectVideoTrack(int n)
+ 	if (fItem == NULL || !fItem->HasTrackSupplier())
+ 		return B_NO_INIT;
+ 
+-	ObjectDeleter<VideoTrackSupplier> deleter(fVideoTrackSupplier);
+-	fVideoTrackSupplier
++	// Keep the current supplier if the new one cannot be created: the video
++	// producer still reads from it.
++	VideoTrackSupplier* supplier
+ 		= fItem->GetTrackSupplier()->CreateVideoTrackForIndex(n);
+-	if (fVideoTrackSupplier == NULL)
++	if (supplier == NULL)
+ 		return B_BAD_INDEX;
+ 
++	ObjectDeleter<VideoTrackSupplier> deleter(fVideoTrackSupplier);
++	fVideoTrackSupplier = supplier;
++
+ 	bigtime_t a = fAudioTrackSupplier ? fAudioTrackSupplier->Duration() : 0;
+ 	bigtime_t v = fVideoTrackSupplier->Duration();
+ 	fDuration = max_c(a, v);
+-- 
+2.56.1.windows.1
+

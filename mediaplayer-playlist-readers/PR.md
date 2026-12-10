@@ -53,6 +53,6 @@ The blank-line case loaded 4 items on main: a line with only spaces became an en
 
 For a pls with `Length1=5` and `Length2=-1`, `catattr Media:Length` on the files showed `5` and `-1` on main. With this PR it showed `5000000`, and for the second file the real duration that MediaPlayer computed itself.
 
-Also builds with x86_gcc2, without warnings.
+The same tests were run again with MediaPlayer built for x86_gcc2 (32-bit), on a 32-bit Proxmox VM. Every case gave the same result as on x86_64. For the second file in the Length test, the computed duration was 606258 µs.
 
 Assisted-by: Claude Opus 5.5
