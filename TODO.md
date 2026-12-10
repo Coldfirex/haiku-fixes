@@ -32,6 +32,18 @@ mediaconverter-audit/results/aenc-matrix.txt. Still broken, each a separate chan
  4. Minor: one avcodec_receive_packet() per sent frame; writer offers FLAC for dv/mpg muxers that reject it;
     AVI + FLAC writes ~1 MB of zeros after idx1.
 
+## Media Kit: check whether the audio PRs help or resolve Haiku Trac #9616 and #14330 (user request, 2026-12-10)
+
+After #1153 (frame format), #1154 (planar formats) and the codec header data change (#18233, branch
+ffmpeg-codec-header) are in, re-test both tickets on RenkuOS and note the result (and comment upstream if useful).
+- #9616 "MediaConverter doesn't convert to OGG or MP3 and converts to WAV with video": FLAC in Ogg works with
+  the header data change (tested 2026-12-10). Still to check: no Vorbis or MP3 encoder is offered at all (the
+  FFmpeg build or EncoderTable may lack them; native vorbis is experimental); the "WAV with video" part
+  (does MediaConverter write a video track into WAV, or does the reader show one?).
+- #14330 "Mediaconverter: sometimes creates two tracks" (convert, change the output format, convert again; also
+  BeScreenCapture): no obvious link to these changes. Try to reproduce with mcrun.sh (two conversions in one
+  MediaConverter session with different formats) on main and with the PRs.
+
 ## MediaConverter: check whether Haiku Trac #11657 is still an issue (user request, 2026-12-10)
 
 #11657 "MediaConverter could use more CPU cores" (open, Applications/MediaConverter). Check whether it still
