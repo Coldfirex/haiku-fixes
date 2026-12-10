@@ -1,0 +1,99 @@
+build-ek1 x86_64 jam rc 0
+184723 /boot/home/mct/aenc/build-ek1/ffmpeg
+1106551 /boot/home/mct/aenc/build-ek1/lib/libmedia.so
+tree dirty: 0
+== stock
+avi	audio	flac|ac3|	7arg:flac|ac3|
+avi	video	mpeg4|theora|mjpeg|	7arg:mpeg4|theora|mjpeg|
+dv	audio	flac|ac3|	7arg:flac|ac3|
+dv	video	mpeg4|theora|mjpeg|	7arg:mpeg4|theora|mjpeg|
+mkv	audio	flac|aac|pcm|ac3|	7arg:flac|aac|pcm|ac3|
+mkv	video	mpeg4|mpeg1video|mpeg2video|theora|dvvideo|mjpeg|	7arg:mpeg4|mpeg1video|mpeg2video|theora|dvvideo|mjpeg|
+mpg	audio	flac|aac|ac3|	7arg:flac|aac|ac3|
+mpg	video	mpeg4|mpeg1video|mpeg2video|theora|mjpeg|	7arg:mpeg4|mpeg1video|mpeg2video|theora|mjpeg|
+ogg	audio	flac|ac3|	7arg:flac|ac3|
+ogg	video	mpeg4|theora|dvvideo|mjpeg|	7arg:mpeg4|theora|dvvideo|mjpeg|
+ogv	audio	flac|ac3|	7arg:flac|ac3|
+ogv	video	mpeg4|theora|dvvideo|mjpeg|	7arg:mpeg4|theora|dvvideo|mjpeg|
+wav	audio	flac|pcm|ac3|	7arg:flac|pcm|ac3|
+wav	video	mpeg4|theora|mjpeg|	7arg:mpeg4|theora|mjpeg|
+NULL file format, audio: 4 encoders
+== patched
+avi	audio	flac|ac3|	7arg:flac|ac3|
+avi	video	mpeg4|theora|mjpeg|	7arg:mpeg4|theora|mjpeg|
+dv	audio	flac|ac3|	7arg:flac|ac3|
+dv	video	mpeg4|theora|mjpeg|	7arg:mpeg4|theora|mjpeg|
+mkv	audio	flac|aac|pcm|ac3|	7arg:flac|aac|pcm|ac3|
+mkv	video	mpeg4|mpeg1video|mpeg2video|theora|dvvideo|mjpeg|	7arg:mpeg4|mpeg1video|mpeg2video|theora|dvvideo|mjpeg|
+mpg	audio	flac|aac|ac3|	7arg:flac|aac|ac3|
+mpg	video	mpeg4|mpeg1video|mpeg2video|theora|mjpeg|	7arg:mpeg4|mpeg1video|mpeg2video|theora|mjpeg|
+ogg	audio	flac|ac3|	7arg:flac|ac3|
+ogg	video		7arg:
+ogv	audio	flac|ac3|	7arg:flac|ac3|
+ogv	video	mpeg4|theora|dvvideo|mjpeg|	7arg:mpeg4|theora|dvvideo|mjpeg|
+wav	audio	flac|pcm|ac3|	7arg:flac|pcm|ac3|
+wav	video		7arg:
+NULL file format, audio: 4 encoders
+=== MediaConverter (stock app, test libmedia)
+  WARN: could not mark 'MPEG-4 video' in menu 2: Index not in range for the data set (error 0x80000003)
+case ek-WAV: inputs: twoaudio.mkv
+  format='WAV Format' audio='Free Lossless Audio Codec (FLAC)' video='None available' start=0 end=0
+  sliders: 'Video quality: 75%' 'Audio quality: 75%'
+  alert: 'Multi-track file detected' (closed by the script)
+  status after 2 s: 'Conversion completed'; file line: 'Output file 'twoaudio.wav' created'
+  list items left: 1; sliders now: 'Video quality: 75%' 'Audio quality: 75%'
+  out: twoaudio.wav: 92 bytes, 1 tracks
+  log:       1 Error writing audio frames: General system error
+  WARN: could not mark 'MPEG-4 video' in menu 2: Index not in range for the data set (error 0x80000003)
+case ek-Ogg: inputs: twoaudio.mkv
+  format='Ogg Audio (Xiph.Org Foundation)' audio='Free Lossless Audio Codec (FLAC)' video='None available' start=0 end=0
+  sliders: 'Video quality: 75%' 'Audio quality: 75%'
+  alert: 'Multi-track file detected' (closed by the script)
+  status after 2 s: 'Conversion completed'; file line: 'Output file 'twoaudio.ogg' created'
+  list items left: 1; sliders now: 'Video quality: 75%' 'Audio quality: 75%'
+  out: twoaudio.ogg: open failed: No handler
+  log:       1 Error writing audio frames: General system error
+  log:       1 [ogg @ 0xbf438ef000] No extradata present
+case ek-Mat: inputs: twoaudio.mkv
+  format='Matroska movie' audio='Free Lossless Audio Codec (FLAC)' video='MPEG-4 video' start=0 end=0
+  sliders: 'Video quality: 75%' 'Audio quality: 75%'
+  status after 1 s: 'Conversion completed'; file line: 'Output file 'twoaudio.mkv 1' created'
+  list items left: 1; sliders now: 'Video quality not supported' 'Audio quality: 75%'
+  out: twoaudio.mkv 1: open failed: No handler
+  log:       1 Error writing audio frames: General system error
+  log:       1 Error writing video frame 0: General system error
+plugins left: 0
+build-ek2 x86_64 jam rc 0
+187859 /boot/home/mct/aenc/build-ek2/ffmpeg
+1106839 /boot/home/mct/aenc/build-ek2/lib/libmedia.so
+tree dirty: 0
+##### main + this change
+case ek-wavraw: inputs: twoaudio.mkv
+  format='WAV Format' audio='Raw audio' video='None available' start=0 end=0
+  sliders: 'Video quality: 75%' 'Audio quality: 75%'
+  alert: 'Multi-track file detected' (closed by the script)
+  status after 2 s: 'Conversion completed'; file line: 'Output file 'twoaudio.wav' created'
+  list items left: 1; sliders now: 'Video quality: 75%' 'Audio quality: 75%'
+  out: twoaudio.wav: 114 bytes, 1 tracks
+  log:       1 Error writing audio frames: General system error
+/boot/home/mct/run/ek-wavraw/twoaudio.wav: no audio track decodable as float
+##### audio stack + this change
+case ek2-WAV: inputs: twoaudio.mkv
+  format='WAV Format' audio='Free Lossless Audio Codec (FLAC)' video='None available' start=0 end=0
+  sliders: 'Video quality: 75%' 'Audio quality: 75%'
+  alert: 'Multi-track file detected' (closed by the script)
+  status after 2 s: 'Conversion completed'; file line: 'Output file 'twoaudio.wav' created'
+  list items left: 1; sliders now: 'Video quality: 75%' 'Audio quality: 75%'
+  out: twoaudio.wav: 236460 bytes, 1 tracks
+/boot/home/mct/run/ek2-WAV/twoaudio.wav: track 0, 880128 frames, 19.958 s
+  ch0: peak 0.1218, rms 0.0844, 440.0 Hz
+case ek2-Ogg: inputs: twoaudio.mkv
+  format='Ogg Audio (Xiph.Org Foundation)' audio='Free Lossless Audio Codec (FLAC)' video='None available' start=0 end=0
+  sliders: 'Video quality: 75%' 'Audio quality: 75%'
+  alert: 'Multi-track file detected' (closed by the script)
+  status after 2 s: 'Conversion completed'; file line: 'Output file 'twoaudio.ogg' created'
+  list items left: 1; sliders now: 'Video quality: 75%' 'Audio quality: 75%'
+  out: twoaudio.ogg: 237987 bytes, 1 tracks
+/boot/home/mct/run/ek2-Ogg/twoaudio.ogg: track 0, 880128 frames, 19.958 s
+  ch0: peak 0.1218, rms 0.0844, 440.0 Hz
+plugins left: 0
