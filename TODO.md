@@ -82,7 +82,7 @@ thread, one file at a time) may still use a single core. Measure CPU use during 
 8; a MediaConverter conversion 1.05 CPUs; a 4-file batch runs serially (4x time); 4 parallel encodes give ~3.4x
 throughput. AVCodecEncoder never sets thread_count (FFmpeg default 1; #11212's closure reason is wrong).
 Options: (a) encoder thread_count/thread_type (video, every app), (b) parallel files in MediaConverter.
-2026-12-10 (a) ready, not pushed: ffmpeg-encoder-threads (slice threads; 1.3-1.5x faster, same quality; MJPEG
+2026-12-10 (a) submitted as PR #1168 (ffmpeg-encoder-threads) (slice threads; 1.3-1.5x faster, same quality; MJPEG
 +12-16% size). (b) parallel files in MediaConverter still open; also possible: threaded color conversion (sws).
 
 ## Media Kit: update the system FFmpeg to the latest release (user request, 2026-12-10)
