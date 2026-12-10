@@ -1,0 +1,110 @@
+From 3359f5a1559a9c64fd28c1531aa8408822e7bbd8 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 10 Dec 2026 14:44:03 -0600
+Subject: [PATCH] StyledEdit: fix message leaks and an uninitialized flag
+
+StyledEditView::_UpdateStatus() allocated a BMessage for every status
+update, after each insertion, deletion and selection change, and never
+deleted it: SendMessage() sends a copy. 50000 selection changes grew
+StyledEdit by 17 MB. Use a message on the stack.
+
+RefsReceived() leaked the selection message it passes to OpenDocument(),
+which only posts a copy; SearchAllWindows() leaked its message too.
+
+SearchAllWindows() also started at CountWindows(), one past the last
+window, and sent to windows that are not documents (the file panels).
+
+"Replace all" read the "allwindows" flag into an uninitialized bool;
+the message SearchAllWindows() forwards to each window does not have
+it, so a window could forward it again. Default to false.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/apps/stylededit/StyledEditApp.cpp    |  1 +
+ src/apps/stylededit/StyledEditView.cpp   | 10 ++++-----
+ src/apps/stylededit/StyledEditWindow.cpp | 27 ++++++++++--------------
+ 3 files changed, 17 insertions(+), 21 deletions(-)
+
+diff --git a/src/apps/stylededit/StyledEditApp.cpp b/src/apps/stylededit/StyledEditApp.cpp
+index de023a2628..f9725f4255 100644
+--- a/src/apps/stylededit/StyledEditApp.cpp
++++ b/src/apps/stylededit/StyledEditApp.cpp
+@@ -309,6 +309,7 @@ StyledEditApp::RefsReceived(BMessage* message)
+ 		}
+ 
+ 		OpenDocument(&ref, selection);
++		delete selection;
+ 		index++;
+ 	}
+ }
+diff --git a/src/apps/stylededit/StyledEditView.cpp b/src/apps/stylededit/StyledEditView.cpp
+index 8c96fc277e..128900cd01 100644
+--- a/src/apps/stylededit/StyledEditView.cpp
++++ b/src/apps/stylededit/StyledEditView.cpp
+@@ -235,9 +235,9 @@ StyledEditView::_UpdateStatus()
+ 		}
+ 	}
+ 
+-	BMessage* message = new BMessage(UPDATE_STATUS);
+-	message->AddInt32("line", line + 1);
+-	message->AddInt32("column", column);
+-	message->AddString("encoding", fEncoding.String());
+-	fMessenger->SendMessage(message);
++	BMessage message(UPDATE_STATUS);
++	message.AddInt32("line", line + 1);
++	message.AddInt32("column", column);
++	message.AddString("encoding", fEncoding.String());
++	fMessenger->SendMessage(&message);
+ }
+diff --git a/src/apps/stylededit/StyledEditWindow.cpp b/src/apps/stylededit/StyledEditWindow.cpp
+index bae08ce883..ef95b21bff 100644
+--- a/src/apps/stylededit/StyledEditWindow.cpp
++++ b/src/apps/stylededit/StyledEditWindow.cpp
+@@ -327,8 +327,7 @@ StyledEditWindow::MessageReceived(BMessage* message)
+ 			message->FindString("FindText", &fStringToFind);
+ 			message->FindString("ReplaceText", &fReplaceString);
+ 
+-			bool allWindows;
+-			message->FindBool("allwindows", &allWindows);
++			bool allWindows = message->GetBool("allwindows", false);
+ 
+ 			fFindAgainItem->SetEnabled(true);
+ 			fReplaceSameItem->SetEnabled(true);
+@@ -1084,23 +1083,19 @@ void
+ StyledEditWindow::SearchAllWindows(BString find, BString replace,
+ 	bool caseSensitive)
+ {
+-	int32 numWindows;
+-	numWindows = be_app->CountWindows();
++	BMessage message(MSG_REPLACE_ALL);
++	message.AddString("FindText", find);
++	message.AddString("ReplaceText", replace);
++	message.AddBool("casesens", caseSensitive);
+ 
+-	BMessage* message;
+-	message= new BMessage(MSG_REPLACE_ALL);
+-	message->AddString("FindText", find);
+-	message->AddString("ReplaceText", replace);
+-	message->AddBool("casesens", caseSensitive);
+-
+-	while (numWindows >= 0) {
+-		StyledEditWindow* window = dynamic_cast<StyledEditWindow *>(
+-			be_app->WindowAt(numWindows));
++	for (int32 i = be_app->CountWindows() - 1; i >= 0; i--) {
++		StyledEditWindow* window = dynamic_cast<StyledEditWindow*>(
++			be_app->WindowAt(i));
++		if (window == NULL)
++			continue;
+ 
+ 		BMessenger messenger(window);
+-		messenger.SendMessage(message);
+-
+-		numWindows--;
++		messenger.SendMessage(&message);
+ 	}
+ }
+ 
+-- 
+2.56.1.windows.2
+

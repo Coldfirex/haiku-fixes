@@ -3,7 +3,7 @@
 Found while testing other fixes. No patch yet.
 
 ## App audits: StyledEdit, Expander, CodyCam (2026-12-10, app-audits/README.md)
-codycam-settings-window ready (user confirmed). Next: fixes for the confirmed findings (StyledEdit Find window UAF +
+codycam-settings-window, stylededit-find-window, stylededit-message-leaks ready (not pushed). Next: fixes for the confirmed findings (StyledEdit Find window UAF +
 status leak; Expander settings overflow + output throttle + import haiku bf3938dd4a; CodyCam FTP port (libnetapi
 BNetAddress::SetTo service), SFTP host parse, kill(-1), FTP reply loop).
 

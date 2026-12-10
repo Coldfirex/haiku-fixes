@@ -1,0 +1,15 @@
+state: ready, NOT pushed (fork branch stylededit-find-window 092b82b954, from upstream/main c661e7e8e8; independent).
+Audit finding (app-audits/README.md): Find window of a closed document -> use-after-free (guarded heap crash).
+Commit 092b82b954: FindWindow/ReplaceWindow .cpp/.h, StyledEditWindow .cpp/.h, +19 -10.
+Tests (VM 108, g++ builds of main and branch, stfix.sh/stfunc.sh): crash 1 -> 0; Find via Find window and Replace all
+in all windows give the same saved text as main.
+Completeness review:
+- Both sibling windows (Find, Replace) changed the same way; every fHandler use replaced (ctor, QuitRequested,
+  _SendMessage).
+- Find/Replace hidden (MSG_HIDE_WINDOW) not quit: still closed by Quit() through the messenger. Their own Quit
+  sends MSG_*_WINDOW_QUIT to the document, which clears fFindWindow/fReplaceWindow; if the document is gone the
+  send fails harmlessly.
+- Messenger to a window that already quit: SendMessage returns B_BAD_PORT_ID, no access.
+- No lock-order issue: asynchronous sends only. gcc2: BMessenger by value, nothing new in syntax.
+REVIEW.md check (2026-12-10): userland app class, size 29 lines, smoke + before/after numbers, Revert plan, sign-off.
+UPSTREAM CHECK (2026-12-10): haiku master 91410713bc same code (FindWindow.cpp last changed 85ce138557, 2013). Not fixed.
