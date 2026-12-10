@@ -42,3 +42,7 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | showimage-large-images | [1120](https://github.com/RenkuOS/Source/pull/1120) | ShowImage, JPEGTranslator: open pictures too large for a BBitmap | app_server 16-bit scaler seam is a separate TODO |
 | net-server-dhcp-deadlock | [1130](https://github.com/RenkuOS/Source/pull/1130) | net_server: do not wait for replies in the DHCP negotiator | TODO.md deadlock; overlaps #947, #945 |
 | appserver-wide-scale | [1124](https://github.com/RenkuOS/Source/pull/1124) | app_server: draw scaled bitmaps wider than 16384 pixels correctly | seam seen with #1120 reduced images |
+| mediaplayer-playlist-readers | [1132](https://github.com/RenkuOS/Source/pull/1132) | MediaPlayer: fix reading m3u and pls playlists | mediaplayer audit |
+| mediaplayer-channel-converter | [1133](https://github.com/RenkuOS/Source/pull/1133) | MediaPlayer: fix converting between channel counts | mediaplayer audit |
+| mediaplayer-srt-leaks | [1134](https://github.com/RenkuOS/Source/pull/1134) | MediaPlayer: keep the last SRT subtitle, fix small leaks | mediaplayer audit |
+| mediaplayer-video-track-size | [1135](https://github.com/RenkuOS/Source/pull/1135) | MediaPlayer: fix crashes when switching video tracks | mediaplayer audit |
