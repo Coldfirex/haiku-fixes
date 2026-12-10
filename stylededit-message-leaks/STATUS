@@ -1,0 +1,14 @@
+state: ready, NOT pushed (fork branch stylededit-status-leak 3359f5a155, from upstream/main c661e7e8e8; independent
+of stylededit-find-window, both touch StyledEditWindow.cpp in different functions, merge cleanly either order).
+Audit findings: _UpdateStatus leak (confirmed), RefsReceived selection leak, SearchAllWindows leak/off-by-one,
+uninitialized allWindows.
+Commit 3359f5a155: StyledEditApp/View/Window .cpp, +17 -21.
+Tests (VM 108): RAM after 1000/50000 SelectAll: main 14596/31820 KiB, branch 14268/14268 KiB. Replace all in all
+windows and Find via the Find window: same saved text as main.
+Completeness review:
+- All `new BMessage` in stylededit checked: menus/controls own theirs; fSaveMessage, print settings owned;
+  SAVE_THEN_QUIT (QuitRequested) leak left for a separate change (behaviour, not only a leak: audit S4).
+- selection deleted after OpenDocument on all paths (OpenDocument never keeps it, posts a copy or returns early).
+- GetBool exists in BMessage (Haiku API); gcc2-compatible.
+REVIEW.md check (2026-12-10): userland app class, size 38 lines, before/after numbers, Revert plan, sign-off.
+UPSTREAM CHECK (2026-12-10): haiku master 91410713bc same code (StyledEditView.cpp:239, StyledEditWindow.cpp:330). Not fixed.

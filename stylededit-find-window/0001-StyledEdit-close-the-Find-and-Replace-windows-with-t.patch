@@ -1,0 +1,181 @@
+From 092b82b954c61b36ed397e73bef6f916bee4215c Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 10 Dec 2026 14:43:23 -0600
+Subject: [PATCH] StyledEdit: close the Find and Replace windows with their
+ document
+
+The Find and Replace windows kept a plain pointer to the document
+window and posted to its looper through it. When the document was
+closed, they stayed open (or hidden) and the next search or
+replacement used the deleted window: with the guarded heap, "Find"
+after closing the document stopped StyledEdit with an access to freed
+memory.
+
+Send to the document through a BMessenger, and close both windows when
+the document quits.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/apps/stylededit/FindWindow.cpp       | 7 +++----
+ src/apps/stylededit/FindWindow.h         | 3 ++-
+ src/apps/stylededit/ReplaceWindow.cpp    | 7 +++----
+ src/apps/stylededit/ReplaceWindow.h      | 3 ++-
+ src/apps/stylededit/StyledEditWindow.cpp | 7 +++++++
+ src/apps/stylededit/StyledEditWindow.h   | 2 ++
+ 6 files changed, 19 insertions(+), 10 deletions(-)
+
+diff --git a/src/apps/stylededit/FindWindow.cpp b/src/apps/stylededit/FindWindow.cpp
+index a8f4fc7d5b..797de8b37f 100644
+--- a/src/apps/stylededit/FindWindow.cpp
++++ b/src/apps/stylededit/FindWindow.cpp
+@@ -61,7 +61,7 @@ FindWindow::FindWindow(BRect frame, BHandler* _handler, BString* searchString,
+ 	);
+ 
+ 	fSearchButton->MakeDefault(true);
+-	fHandler = _handler;
++	fTarget = BMessenger(_handler);
+ 
+ 	const char* text = searchString->String();
+ 
+@@ -113,8 +113,7 @@ FindWindow::DispatchMessage(BMessage* message, BHandler* handler)
+ bool
+ FindWindow::QuitRequested()
+ {
+-	BMessenger messenger(fHandler);
+-	messenger.SendMessage(MSG_FIND_WINDOW_QUIT);
++	fTarget.SendMessage(MSG_FIND_WINDOW_QUIT);
+ 
+ 	return true;
+ }
+@@ -141,7 +140,7 @@ FindWindow::_SendMessage()
+ 	message.AddBool("wrap", fWrapBox->Value() == B_CONTROL_ON);
+ 	message.AddBool("backsearch", fBackSearchBox->Value() == B_CONTROL_ON);
+ 
+-	fHandler->Looper()->PostMessage(&message, fHandler);
++	fTarget.SendMessage(&message);
+ 
+ 	PostMessage(MSG_HIDE_WINDOW);
+ }
+diff --git a/src/apps/stylededit/FindWindow.h b/src/apps/stylededit/FindWindow.h
+index c6a2e17e08..7331606545 100644
+--- a/src/apps/stylededit/FindWindow.h
++++ b/src/apps/stylededit/FindWindow.h
+@@ -10,6 +10,7 @@
+ #define FIND_WINDOW_H
+ 
+ 
++#include <Messenger.h>
+ #include <Window.h>
+ 
+ 
+@@ -39,7 +40,7 @@ class FindWindow : public BWindow {
+ 		BButton			*fCancelButton;
+ 		BButton			*fSearchButton;
+ 
+-		BHandler		*fHandler;
++		BMessenger		fTarget;
+ };
+ 
+ #endif	// FIND_WINDOW_H
+diff --git a/src/apps/stylededit/ReplaceWindow.cpp b/src/apps/stylededit/ReplaceWindow.cpp
+index 5702280c55..4905b0238a 100644
+--- a/src/apps/stylededit/ReplaceWindow.cpp
++++ b/src/apps/stylededit/ReplaceWindow.cpp
+@@ -77,7 +77,7 @@ ReplaceWindow::ReplaceWindow(BRect frame, BHandler* _handler,
+ 
+ 	fReplaceButton->MakeDefault(true);
+ 
+-	fHandler = _handler;
++	fTarget = BMessenger(_handler);
+ 
+ 	const char* searchtext = searchString->String();
+ 	const char* replacetext = replaceString->String();
+@@ -160,8 +160,7 @@ ReplaceWindow::DispatchMessage(BMessage* message, BHandler* handler)
+ bool
+ ReplaceWindow::QuitRequested()
+ {
+-	BMessenger messenger(fHandler);
+-	messenger.SendMessage(MSG_REPLACE_WINDOW_QUIT);
++	fTarget.SendMessage(MSG_REPLACE_WINDOW_QUIT);
+ 
+ 	return true;
+ }
+@@ -190,7 +189,7 @@ ReplaceWindow::_SendMessage(uint32 what)
+ 	message.AddBool("backsearch", fBackSearchBox->Value() == B_CONTROL_ON);
+ 	message.AddBool("allwindows", fAllWindowsBox->Value() == B_CONTROL_ON);
+ 
+-	fHandler->Looper()->PostMessage(&message, fHandler);
++	fTarget.SendMessage(&message);
+ 
+ 	PostMessage(MSG_HIDE_WINDOW);
+ }
+diff --git a/src/apps/stylededit/ReplaceWindow.h b/src/apps/stylededit/ReplaceWindow.h
+index 10607836d6..ed4c865038 100644
+--- a/src/apps/stylededit/ReplaceWindow.h
++++ b/src/apps/stylededit/ReplaceWindow.h
+@@ -10,6 +10,7 @@
+ #define REPLACE_WINDOW_H
+ 
+ 
++#include <Messenger.h>
+ #include <Window.h>
+ 
+ 
+@@ -45,7 +46,7 @@ class ReplaceWindow : public BWindow {
+ 		BButton			*fReplaceButton;
+ 		BButton			*fReplaceAllButton;
+ 		BButton			*fCancelButton;
+-		BHandler		*fHandler;
++		BMessenger		fTarget;
+ 		bool			fUIchange;
+ };
+ 
+diff --git a/src/apps/stylededit/StyledEditWindow.cpp b/src/apps/stylededit/StyledEditWindow.cpp
+index bae08ce883..5fc4b78705 100644
+--- a/src/apps/stylededit/StyledEditWindow.cpp
++++ b/src/apps/stylededit/StyledEditWindow.cpp
+@@ -111,6 +111,11 @@ StyledEditWindow::Quit()
+ {
+ 	_SwitchNodeMonitor(false);
+ 
++	// The Find and Replace windows work on this document only. They may
++	// have quit already, so do not touch them directly.
++	fFindWindowMessenger.SendMessage(B_QUIT_REQUESTED);
++	fReplaceWindowMessenger.SendMessage(B_QUIT_REQUESTED);
++
+ 	_SaveAttrs();
+ 	if (StyledEditApp* app = dynamic_cast<StyledEditApp*>(be_app))
+ 		app->CloseDocument();
+@@ -242,6 +247,7 @@ StyledEditWindow::MessageReceived(BMessage* message)
+ 
+ 				fFindWindow = new FindWindow(findWindowFrame, this,
+ 					&fStringToFind, fCaseSensitive, fWrapAround, fBackSearch);
++				fFindWindowMessenger = BMessenger(fFindWindow);
+ 				fFindWindow->Show();
+ 
+ 			} else if (fFindWindow->IsHidden())
+@@ -291,6 +297,7 @@ StyledEditWindow::MessageReceived(BMessage* message)
+ 				fReplaceWindow = new ReplaceWindow(replaceWindowFrame, this,
+ 					&fStringToFind, &fReplaceString, fCaseSensitive,
+ 					fWrapAround, fBackSearch);
++				fReplaceWindowMessenger = BMessenger(fReplaceWindow);
+ 				fReplaceWindow->Show();
+ 
+ 			} else if (fReplaceWindow->IsHidden())
+diff --git a/src/apps/stylededit/StyledEditWindow.h b/src/apps/stylededit/StyledEditWindow.h
+index c0cde7bf4f..1b9c0a7c1e 100644
+--- a/src/apps/stylededit/StyledEditWindow.h
++++ b/src/apps/stylededit/StyledEditWindow.h
+@@ -172,6 +172,8 @@ private:
+ 
+ 			BWindow*			fFindWindow;
+ 			BWindow*			fReplaceWindow;
++			BMessenger			fFindWindowMessenger;
++			BMessenger			fReplaceWindowMessenger;
+ };
+ 
+ 
+-- 
+2.56.1.windows.2
+
