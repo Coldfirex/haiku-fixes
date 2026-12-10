@@ -1,0 +1,284 @@
+From 915eeaebd240410a65e92b3a026a540a3ed8977b Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 10 Dec 2026 08:18:28 -0600
+Subject: [PATCH] media: drain the encoder when a track is finished
+
+AVCodecEncoder buffers audio in a FIFO until it has a whole codec frame,
+and FFmpeg's encoders hold packets back (FLAC one block, AAC its priming
+frames). Nothing ever told the encoder that the stream ended:
+BMediaTrack::Flush() only flushed the writer. So the end of every encoded
+audio track was lost: up to two FLAC blocks (about 0.2 s), and the last
+frames of AC-3 and AAC.
+
+Encoder gets a virtual Flush(), in the slot of _ReservedEncoder1(). The
+old symbol stays, so encoder add-ons built before still load; called
+through the old slot it returns B_OK like the default Flush().
+BMediaTrack::Flush() flushes the encoder before the writer, and
+BMediaFile::CloseFile() flushes the encoders of all tracks before it
+closes the writer, for applications that do not call Flush(). A second
+Flush() does nothing.
+
+AVCodecEncoder::Flush() encodes what is left in the FIFO as a last short
+frame (FFmpeg pads it for codecs that need whole frames), then drains the
+codec and writes every packet it still holds. Encode() fails with
+B_NOT_ALLOWED afterwards. Video encoders are not drained: the ones the
+add-on offers do not hold frames back as it sets them up.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ headers/private/media/EncoderPlugin.h         |  6 +-
+ .../media/plugins/ffmpeg/AVCodecEncoder.cpp   | 80 ++++++++++++++++++-
+ .../media/plugins/ffmpeg/AVCodecEncoder.h     |  6 +-
+ src/kits/media/EncoderPlugin.cpp              | 28 ++++++-
+ src/kits/media/MediaFile.cpp                  | 15 +++-
+ src/kits/media/MediaTrack.cpp                 |  8 ++
+ 6 files changed, 136 insertions(+), 7 deletions(-)
+
+diff --git a/headers/private/media/EncoderPlugin.h b/headers/private/media/EncoderPlugin.h
+index f95eb55142..d2e6b130a8 100644
+--- a/headers/private/media/EncoderPlugin.h
++++ b/headers/private/media/EncoderPlugin.h
+@@ -90,6 +90,11 @@ public:
+ 
+ 	virtual status_t			Perform(perform_code code, void* data);
+ 
++	// Called after the last Encode(): writes out what the encoder still
++	// holds (a partial audio frame, delayed packets). Encode() may fail
++	// afterwards. Calling it more than once does nothing.
++	virtual	status_t			Flush();
++
+ private:
+ 			ChunkWriter*		fChunkWriter;
+ 
+@@ -101,7 +106,6 @@ private:
+ 	// FBC padding
+ 			uint32				fReserved[20];
+ 
+-	virtual void				_ReservedEncoder1();
+ 	virtual void				_ReservedEncoder2();
+ 	virtual void				_ReservedEncoder3();
+ 	virtual void				_ReservedEncoder4();
+diff --git a/src/add-ons/media/plugins/ffmpeg/AVCodecEncoder.cpp b/src/add-ons/media/plugins/ffmpeg/AVCodecEncoder.cpp
+index bed5e68223..b6f15224b8 100644
+--- a/src/add-ons/media/plugins/ffmpeg/AVCodecEncoder.cpp
++++ b/src/add-ons/media/plugins/ffmpeg/AVCodecEncoder.cpp
+@@ -48,7 +48,8 @@ AVCodecEncoder::AVCodecEncoder(uint32 codecID, int bitRateScale)
+ 	fFrame(av_frame_alloc()),
+ 	fSwsContext(NULL),
+ 	fSwrContext(NULL),
+-	fFramesWritten(0)
++	fFramesWritten(0),
++	fFlushed(false)
+ {
+ 	TRACE("AVCodecEncoder::AVCodecEncoder()\n");
+ 	_Init();
+@@ -236,6 +237,10 @@ AVCodecEncoder::Encode(const void* buffer, int64 frameCount,
+ 	if (!_OpenCodecIfNeeded())
+ 		return B_NO_INIT;
+ 
++	// A drained codec takes no more frames
++	if (fFlushed)
++		return B_NOT_ALLOWED;
++
+ 	if (fInputFormat.type == B_MEDIA_RAW_AUDIO)
+ 		return _EncodeAudio(buffer, frameCount, info);
+ 	else if (fInputFormat.type == B_MEDIA_RAW_VIDEO)
+@@ -245,6 +250,78 @@ AVCodecEncoder::Encode(const void* buffer, int64 frameCount,
+ }
+ 
+ 
++status_t
++AVCodecEncoder::Flush()
++{
++	TRACE("AVCodecEncoder::Flush()\n");
++
++	// Video encoders are not drained yet: those in the encoder table do not
++	// hold frames back as they are set up here.
++	if (fFlushed || fInputFormat.type != B_MEDIA_RAW_AUDIO
++		|| fCodecInitStatus != CODEC_INIT_DONE) {
++		return B_OK;
++	}
++	fFlushed = true;
++
++	media_encode_info info;
++
++	// Encode the samples left in the FIFO, less than one codec frame, as a
++	// last short frame. FFmpeg pads it for codecs that need full frames.
++	if (fCodecContext->frame_size > 1) {
++		size_t inputFrameSize = (fInputFormat.u.raw_audio.format
++				& media_raw_audio_format::B_AUDIO_SIZE_MASK)
++			* fInputFormat.u.raw_audio.channel_count;
++#if LIBAVCODEC_VERSION_MAJOR >= 60
++		size_t left = av_fifo_can_read(fAudioFifo);
++#else
++		size_t left = av_fifo_size(fAudioFifo);
++#endif
++		int64 frameCount = left / inputFrameSize;
++		if (frameCount > 0) {
++			size_t bufferSize = frameCount * inputFrameSize;
++			uint8* buffer = new(std::nothrow) uint8[bufferSize];
++			if (buffer == NULL)
++				return B_NO_MEMORY;
++#if LIBAVCODEC_VERSION_MAJOR >= 60
++			av_fifo_read(fAudioFifo, buffer, bufferSize);
++#else
++			av_fifo_generic_read(fAudioFifo, buffer, bufferSize, NULL);
++#endif
++			status_t status = _EncodeAudio(buffer, bufferSize, frameCount,
++				&info);
++			delete[] buffer;
++			if (status != B_OK)
++				return status;
++		}
++	}
++
++	// Drain the codec: write every packet it still holds.
++	if (avcodec_send_frame(fCodecContext, NULL) < 0)
++		return B_ERROR;
++
++	AVPacket* packet = av_packet_alloc();
++	if (packet == NULL)
++		return B_NO_MEMORY;
++
++	status_t status = B_OK;
++	int result;
++	while ((result = avcodec_receive_packet(fCodecContext, packet)) == 0) {
++		info.start_time = packet->pts;
++		info.flags = (packet->flags & AV_PKT_FLAG_KEY) != 0
++			? B_MEDIA_KEY_FRAME : 0;
++		status = WriteChunk(packet->data, packet->size, &info);
++		av_packet_unref(packet);
++		if (status != B_OK)
++			break;
++	}
++	av_packet_free(&packet);
++
++	if (status == B_OK && result != AVERROR_EOF)
++		status = B_ERROR;
++	return status;
++}
++
++
+ // #pragma mark -
+ 
+ 
+@@ -293,6 +370,7 @@ AVCodecEncoder::_Setup()
+ 		return B_NO_INIT;
+ 	// A new context, which has to be opened again
+ 	fCodecInitStatus = CODEC_INIT_NEEDED;
++	fFlushed = false;
+ 
+ 	if (fInputFormat.type == B_MEDIA_RAW_VIDEO) {
+ 		TRACE("  B_MEDIA_RAW_VIDEO\n");
+diff --git a/src/add-ons/media/plugins/ffmpeg/AVCodecEncoder.h b/src/add-ons/media/plugins/ffmpeg/AVCodecEncoder.h
+index b746ab3b84..69a8f00237 100644
+--- a/src/add-ons/media/plugins/ffmpeg/AVCodecEncoder.h
++++ b/src/add-ons/media/plugins/ffmpeg/AVCodecEncoder.h
+@@ -42,9 +42,8 @@ public:
+ 	virtual status_t			Encode(const void* buffer, int64 frameCount,
+ 									media_encode_info* info);
+ 
+-	// TODO: Turns out we need Flush() after all. We buffer encoded audio
+-	// in a FIFO, since the user suggested buffer size may not fit the
+-	// codec buffer size.
++	// Encodes what is left in the audio FIFO and drains the codec.
++	virtual	status_t			Flush();
+ 
+ private:
+ 			void				_Init();
+@@ -99,6 +98,7 @@ private:
+ 			SwrContext*			fSwrContext;
+ 
+ 			int64				fFramesWritten;
++			bool				fFlushed;
+ 
+ 			uint8*				fChunkBuffer;
+ };
+diff --git a/src/kits/media/EncoderPlugin.cpp b/src/kits/media/EncoderPlugin.cpp
+index 21c796ecef..018fd402d5 100644
+--- a/src/kits/media/EncoderPlugin.cpp
++++ b/src/kits/media/EncoderPlugin.cpp
+@@ -118,7 +118,33 @@ Encoder::Perform(perform_code code, void* data)
+ }
+ 
+ 
+-void Encoder::_ReservedEncoder1() {}
++status_t
++Encoder::Flush()
++{
++	return B_OK;
++}
++
++
++// Flush() took the virtual slot of _ReservedEncoder1(). Encoder add-ons
++// built before refer to the old symbol in their vtables and would not load
++// without it. Called in place of Flush(), it does what Flush() does.
++extern "C" {
++#if __GNUC__ == 2
++	status_t _ReservedEncoder1__Q38BPrivate5media7Encoder(Encoder* encoder);
++	status_t _ReservedEncoder1__Q38BPrivate5media7Encoder(Encoder* encoder)
++	{
++		return B_OK;
++	}
++#else
++	status_t _ZN8BPrivate5media7Encoder17_ReservedEncoder1Ev(Encoder* encoder);
++	status_t _ZN8BPrivate5media7Encoder17_ReservedEncoder1Ev(Encoder* encoder)
++	{
++		return B_OK;
++	}
++#endif
++}
++
++
+ void Encoder::_ReservedEncoder2() {}
+ void Encoder::_ReservedEncoder3() {}
+ void Encoder::_ReservedEncoder4() {}
+diff --git a/src/kits/media/MediaFile.cpp b/src/kits/media/MediaFile.cpp
+index 0a6ba56b06..1904806c3d 100644
+--- a/src/kits/media/MediaFile.cpp
++++ b/src/kits/media/MediaFile.cpp
+@@ -376,7 +376,20 @@ BMediaFile::CloseFile()
+ 	if (fWriter == NULL)
+ 		return B_NO_INIT;
+ 
+-	return fWriter->Close();
++	// Write out what the encoders still hold, for tracks whose Flush() was
++	// not called (a second Flush() does nothing).
++	status_t status = B_OK;
++	for (int32 i = 0; i < fTrackNum; i++) {
++		BMediaTrack* track = fTrackList[i];
++		if (track == NULL || track->fEncoder == NULL)
++			continue;
++		status_t flushStatus = track->fEncoder->Flush();
++		if (status == B_OK)
++			status = flushStatus;
++	}
++
++	status_t closeStatus = fWriter->Close();
++	return closeStatus != B_OK ? closeStatus : status;
+ }
+ 
+ // This is for controlling file format parameters
+diff --git a/src/kits/media/MediaTrack.cpp b/src/kits/media/MediaTrack.cpp
+index a654608be6..a0aa358c6f 100644
+--- a/src/kits/media/MediaTrack.cpp
++++ b/src/kits/media/MediaTrack.cpp
+@@ -688,6 +688,14 @@ BMediaTrack::Flush()
+ 	if (fWriter == NULL)
+ 		return B_NO_INIT;
+ 
++	// The encoder may still hold data (the last partial audio frame,
++	// delayed packets); it has to reach the writer first.
++	if (fEncoder != NULL) {
++		status_t status = fEncoder->Flush();
++		if (status != B_OK)
++			return status;
++	}
++
+ 	return fWriter->Flush();
+ }
+ 
+-- 
+2.56.1.windows.2
+

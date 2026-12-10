@@ -1,0 +1,48 @@
+state: ready, NOT pushed (fork branch ffmpeg-encoder-drain). Stacked on ffmpeg-codec-header (#1156) on #1154 on #1153.
+ffmpeg-encoder-drain: end of every encoded audio track lost (FIFO remainder + codec-delayed packets never written).
+Branch ffmpeg-encoder-drain (worktree wtmc), commit 915eeaebd2 on 63948a542b. 6 files, +136 -7. TODO audio item 2.
+
+Design: Encoder::Flush() virtual in the _ReservedEncoder1 slot (vtable layout unchanged); old symbol kept as
+ extern "C" alias returning B_OK (gcc2 _ReservedEncoder1__Q38BPrivate5media7Encoder, Itanium
+ _ZN8BPrivate5media7Encoder17_ReservedEncoder1Ev) - first build without it: stock system add-on failed to load
+ ("resolve symbol ... _ReservedEncoder1Ev"). Called from BMediaTrack::Flush() (before writer Flush) and
+ BMediaFile::CloseFile() (all tracks, before writer Close; BMediaFile is a friend of BMediaTrack). Rejected:
+ Encoder::Perform code (Flush is a natural API; slot reuse is the usual Haiku way); drain in ~BMediaTrack (runs after
+ CloseFile wrote the trailer).
+Completeness review:
+- Siblings: video not drained (encoder table codecs have no delay as set up: 15000/15000 frames); comment in Flush.
+  Decoder-side drain missing too (FLAC frame threads) - separate, TODO 2b.
+- Callers: MediaConverter Flush()es each track then CloseFile() (second Flush no-op, tested); apps that only
+  CloseFile() (NOFLUSH test) give identical files; ReleaseTrack() before CloseFile() still loses the end (unusual,
+  noted). BMediaTrack::Flush() now may return an encoder error before the writer flush.
+- Return values: CloseFile() returns the first encoder flush error if the writer closes fine (before: writer's only).
+  AVFormatWriter::Flush() is still a B_NOT_SUPPORTED stub, so BMediaTrack::Flush() keeps returning that (unchanged).
+- Error paths: FIFO remainder alloc failure -> B_NO_MEMORY; send NULL failure -> B_ERROR; WriteChunk failure stops
+  the loop; receive ending in anything but EOF -> B_ERROR. fFlushed set first, so a failed drain is not retried
+  (FFmpeg would refuse a second NULL frame).
+- State: fFlushed reset in _Setup() (new context); Encode() after Flush -> B_NOT_ALLOWED (tested).
+- Short last frame: FFmpeg pads for codecs without SMALL_LAST_FRAME (AC-3), FLAC/AAC take it (encode.c 6.1).
+- 32/64-bit: x86_64, x86_gcc2, x86 builds; both symbol manglings checked with nm (64: 12 matches; gcc2: 2).
+- Style: tabs, < 80 columns; memset of media_encode_info removed (has a ctor; -Wclass-memaccess).
+REVIEW.md check (2026-12-10): class "media kit" (§3: 1 area maintainer; smoke + relevant stress). Smoke: per-codec
+ Flush/CloseFile matrix + odd lengths + write-after-Flush + old add-on compat on x86_64 and gcc2, MediaConverter
+ (x86_64 + gcc2), suite. Stress: aestress-drain.sh (600 s AC-3/AAC/FLAC mkv + 15000 video, 3 x 300 random lengths).
+ Size 143 lines (< 400). Private plugin API + FBC slot reuse called out in PR.md. Signed-off-by + Assisted-by;
+ Revert plan + How this was tested; stacked PR says which commit.
+TESTED (2026-12-10), results/x86_64/drain-108.txt, results/x86-gcc2-drain.txt, suite-all-drain.txt:
+ 2 s (88200): AC-3 wav/avi/mkv 89088 (was 87552), AAC mkv 90112 (was 87040), FLAC wav/mkv/ogg 87552 read (was
+ 82944; file has 20 frames, last 648 samples - verified header blocksize-1 0x0287), raw 88200. Flush and
+ CloseFile-only identical sizes. gcc2 and x86 same counts.
+ Odd lengths mkv: 0.01 s AC-3 1536 / AAC 2048 / FLAC unreadable (reader); 0.5 s 23040/23552/18432; 3.3 s
+ 145920/147456/142848. WriteFrames after Flush: "Operation not allowed".
+ Old add-on + new libmedia: loads (no resolve error), video written, x86_64 and gcc2.
+ MediaConverter_all: a10.wav -> WAV AC-3 442368 fr 438.6 Hz 0.2443; twoaudio.mkv -> mkv MPEG-4+FLAC 880128 fr
+ (was 875520) 440.0 Hz; -> MPEG-4+AAC 883712 fr 439.1 Hz; 500 video fr. gcc2 MediaConverter_main WAV AC-3 same.
+ Suite vs suite-all-hdr.txt: identical except FLAC cases +4608 frames.
+ Stress: 600 s mkv + 15000 MPEG-4: AC-3 26460672, AAC 26461184, FLAC 26459136 frames, 440.0 Hz; 300 random-length
+ encodes per codec 0 failures; FLAC 5 (rerun: 1) "unexpected" = inputs < 4608 samples (reader drops the only,
+ short frame); syslog crash lines 34 -> 34.
+UPSTREAM CHECK (2026-12-10): haiku/haiku master 91410713bc: BMediaTrack::Flush() writer only, _ReservedEncoder1
+ unused, AVCodecEncoder.h "TODO: Turns out we need Flush() after all". Not fixed upstream.
+Tools: ../mediaconverter-audit/{drain-t.sh,drain108.sh,drain109.sh,aestress-drain.sh,flacmm.sh,mcgen.cpp (MCGEN_NOFLUSH,
+ MCGEN_WRITEAFTER)}.

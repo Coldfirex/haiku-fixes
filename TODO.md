@@ -26,11 +26,20 @@ mediaconverter-audit/results/aenc-matrix.txt. Still broken, each a separate chan
  2. No encoder drain at the end: BMediaTrack::Flush() calls only the writer; the FIFO remainder and the encoder's
     delayed packets are lost (FLAC: up to 2 blocks; also video encoders with delay). Needs a Media Kit path from
     Flush()/Close() to the encoder (Encoder::Perform or similar) and a real drain (send NULL frame, receive all).
+    FIXED 2026-12-10 in ffmpeg-encoder-drain (hf ffmpeg-encoder-drain/, not pushed yet): Encoder::Flush() from
+    BMediaTrack::Flush()/BMediaFile::CloseFile(); AC-3/AAC complete, FLAC written complete (reader: 2b).
  3. #18233: avformat_write_header() runs in CommitHeader() before the encoder opens its codec, so containers that
     need codec header data (FLAC in Matroska/Ogg, AAC in Matroska/MP4) fail. Needs codec open before the header and
     a way to pass extradata to the writer (StreamCookie::AddTrackInfo() is a stub).
     FIXED 2026-12-10 in PR #1156 (hf submitted/ffmpeg-codec-header): FLAC in Matroska/Ogg and AAC
     in Matroska work. AAC in MPEG is an FFmpeg muxer limit (mpeg-ps takes no AAC).
+ 2b. Decoder side (found 2026-12-10 while testing the drain): AVCodecDecoder never drains FFmpeg's audio decoder
+    at the end of the stream (_DecodeNextAudioFrameChunk returns B_LAST_BUFFER_ERROR from
+    _LoadNextChunkIfNeededAndAssignStartTime without avcodec_send_packet(NULL)). Frame-threaded decoders hold
+    frames back, so FLAC loses its last frame on reading (file has 20 FLAC frames incl. a 648-sample last one,
+    reader returns 19 x 4608 = 87552 of 88200; a 0.01 s FLAC file reads as no audio). AC-3/AAC decoders are not
+    frame-threaded and read complete. Fix: at the end of chunks send a NULL packet once and receive until EOF.
+    Check the video path the same way.
  4. Minor: one avcodec_receive_packet() per sent frame; writer offers FLAC for dv/mpg muxers that reject it;
     AVI + FLAC writes ~1 MB of zeros after idx1.
 
