@@ -10,6 +10,9 @@ Full code audit of src/kits/network/libnetapi (BNetAddress/BNetEndpoint/BNetBuff
 BNetworkInterface/Roster/Device, NetworkSettings, BSecureSocket/BSocket/BDatagramSocket, BHttp* / services kit if
 in-tree). Found so far: BNetAddress::SetTo(host, proto, service) double byte swap (#1197); NetAddressTest
 sizeof==52 check fails on 64-bit (32-bit R5 size). Same method as app audits: read, test on VM 108, check upstream.
+AUDIT DONE 2026-12-10: libnetapi-audit/README.md. 13 bugs confirmed by test, 2 upstream Haiku fixes missing
+(e6705d2831 DNS cache expiry; ReadExactly part of 54e0bf0d0b), ~15 code-read findings. 7 proposed small PRs, not
+started until the user picks. (BUrl and the services kit are not in libnetapi any more; not audited.)
 
 ## Media Kit: audio encoding fails with every encoder (ffmpeg add-on)
 
