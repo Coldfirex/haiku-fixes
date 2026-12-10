@@ -40,6 +40,8 @@ mediaconverter-audit/results/aenc-matrix.txt. Still broken, each a separate chan
     reader returns 19 x 4608 = 87552 of 88200; a 0.01 s FLAC file reads as no audio). AC-3/AAC decoders are not
     frame-threaded and read complete. Fix: at the end of chunks send a NULL packet once and receive until EOF.
     Check the video path the same way.
+    FIXED 2026-12-10 in ffmpeg-decoder-drain (not pushed yet), which needs media-chunkcache-end (ChunkCache returned
+    B_NO_MEMORY instead of B_LAST_BUFFER_ERROR at the end of a stream when its cache was empty).
  4. Minor: one avcodec_receive_packet() per sent frame; writer offers FLAC for dv/mpg muxers that reject it;
     AVI + FLAC writes ~1 MB of zeros after idx1.
 

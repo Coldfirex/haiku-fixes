@@ -1,0 +1,64 @@
+From 83c752c2c50fe78b2ec3ad710b2590962dfdc430 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 10 Dec 2026 09:05:11 -0600
+Subject: [PATCH] media: return the reader's error when the chunk cache is
+ empty
+
+When a stream's chunk cache was empty, ChunkCache::NextChunk() read the
+next chunk directly. If the reader returned an error, B_LAST_BUFFER_ERROR
+at the end of the stream, ReadNextChunk() queued a chunk with that status
+but returned false, and NextChunk() returned NULL, which
+MediaExtractor::GetNextChunk() reports as B_NO_MEMORY. Whether a decoder
+saw "Last buffer" or "Out of memory" at the end of a stream depended on
+whether the extractor thread had already queued the last chunk: reading
+short streams failed with "Out of memory" now and then.
+
+NextChunk() now returns the chunk ReadNextChunk() queued, whatever its
+status, and NULL only if no chunk could be allocated.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/media/ChunkCache.cpp | 22 ++++++++++++----------
+ 1 file changed, 12 insertions(+), 10 deletions(-)
+
+diff --git a/src/kits/media/ChunkCache.cpp b/src/kits/media/ChunkCache.cpp
+index 6e0222c322..eb352cfc29 100644
+--- a/src/kits/media/ChunkCache.cpp
++++ b/src/kits/media/ChunkCache.cpp
+@@ -74,20 +74,22 @@ ChunkCache::NextChunk(Reader* reader, void* cookie)
+ {
+ 	ASSERT(IsLocked());
+ 
+-	chunk_buffer* chunk = NULL;
+-
+ 	if (fChunkCache.empty()) {
+ 		TRACE("ChunkCache is empty, going direct to reader\n");
+-		if (ReadNextChunk(reader, cookie)) {
+-			return NextChunk(reader, cookie);
+-		}
+-	} else {
+-		chunk = fChunkCache.front();
+-		fChunkCache.pop();
+-		
+-		release_sem(fWaitSem);
++		// ReadNextChunk() also queues a chunk carrying the reader's error,
++		// B_LAST_BUFFER_ERROR at the end of the stream, which has to reach
++		// the caller as well. The cache stays empty only if no chunk could
++		// be allocated.
++		ReadNextChunk(reader, cookie);
++		if (fChunkCache.empty())
++			return NULL;
+ 	}
+ 
++	chunk_buffer* chunk = fChunkCache.front();
++	fChunkCache.pop();
++
++	release_sem(fWaitSem);
++
+ 	return chunk;
+ }
+ 
+-- 
+2.56.1.windows.2
+
