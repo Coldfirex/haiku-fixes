@@ -3,7 +3,7 @@
 Title: MediaConverter: read the file info with a BMediaFile of its own
 
 Target: RenkuOS/Source `main`.
-Branch: Coldfirex/Source `mediaconverter-info-own-file` (not pushed yet).
+Branch: Coldfirex/Source `mediaconverter-info-own-file` (PR #1149).
 
 When a file in the list is selected, the info view loads its details with `MediaFileInfo::LoadInfo()`, which takes each track with `TrackAt()`, calls `DecodedFormat()` on it and then `ReleaseTrack()`. It did this on the `BMediaFile` stored in the list item, the same object the converter thread reads from. `TrackAt()` returns the cached `BMediaTrack`, so selecting the file being converted (after selecting another one) changed the decoded format of the track under the converter and then deleted it while the converter was still reading it.
 

@@ -42,3 +42,10 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | mediaplayer-channel-converter | [1133](https://github.com/RenkuOS/Source/pull/1133) | MediaPlayer: fix converting between channel counts | mediaplayer audit |
 | mediaplayer-srt-leaks | [1134](https://github.com/RenkuOS/Source/pull/1134) | MediaPlayer: keep the last SRT subtitle, fix small leaks | mediaplayer audit |
 | mediaplayer-video-track-size | [1135](https://github.com/RenkuOS/Source/pull/1135) | MediaPlayer: fix crashes when switching video tracks | mediaplayer audit |
+| mediaconverter-quality-value | [1145](https://github.com/RenkuOS/Source/pull/1145) | MediaConverter: use the quality slider values | mediaconverter audit |
+| mediaconverter-video-quality-label | [1146](https://github.com/RenkuOS/Source/pull/1146) | MediaConverter: fix the inverted "Video quality not supported" check | mediaconverter audit |
+| mediaconverter-output-name | [1147](https://github.com/RenkuOS/Source/pull/1147) | MediaConverter: keep the extension when making the output name unique | mediaconverter audit |
+| mediaconverter-minor-fixes | [1148](https://github.com/RenkuOS/Source/pull/1148) | MediaConverter: small fixes (leaked messages, blocking alerts, file info) | mediaconverter audit |
+| mediaconverter-info-own-file | [1149](https://github.com/RenkuOS/Source/pull/1149) | MediaConverter: read the file info with a BMediaFile of its own | mediaconverter audit |
+| mediaconverter-convert-errors | [1150](https://github.com/RenkuOS/Source/pull/1150) | MediaConverter: handle failed and cancelled conversions | mediaconverter audit |
+| mediaconverter-trim | [1151](https://github.com/RenkuOS/Source/pull/1151) | MediaConverter: apply start/end times to the selected file only | mediaconverter audit; depends on #1150 |

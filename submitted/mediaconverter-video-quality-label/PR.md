@@ -3,7 +3,7 @@
 Title: MediaConverter: fix the inverted "Video quality not supported" check
 
 Target: RenkuOS/Source `main`.
-Branch: Coldfirex/Source `mediaconverter-video-quality-label` (not pushed yet).
+Branch: Coldfirex/Source `mediaconverter-video-quality-label` (PR #1146).
 
 After it creates the video track, MediaConverter calls `SetQuality()` and shows "Video quality not supported" in place of the slider label if that fails. The check was the wrong way round (`>= B_OK`), so the label changed after every conversion where the encoder accepted the quality, and stayed that way until the slider was moved. The audio track already does this check correctly.
 

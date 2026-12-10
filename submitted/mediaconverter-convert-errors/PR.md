@@ -3,7 +3,7 @@
 Title: MediaConverter: handle failed and cancelled conversions
 
 Target: RenkuOS/Source `main`.
-Branch: Coldfirex/Source `mediaconverter-convert-errors` (not pushed yet).
+Branch: Coldfirex/Source `mediaconverter-convert-errors` (PR #1150).
 
 MediaConverter reported "Conversion completed" and removed the file from the list in many cases where nothing usable was written:
 

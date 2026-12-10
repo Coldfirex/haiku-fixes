@@ -3,7 +3,7 @@
 Title: MediaConverter: small fixes (leaked messages, blocking alerts, file info)
 
 Target: RenkuOS/Source `main`.
-Branch: Coldfirex/Source `mediaconverter-minor-fixes` (not pushed yet). Four independent commits, each of which can be reverted on its own.
+Branch: Coldfirex/Source `mediaconverter-minor-fixes` (PR #1148). Four independent commits, each of which can be reverted on its own.
 
 1. **Don't leak forwarded messages.** The window detached the `B_REFS_RECEIVED` message from the open panel, and the application detached `CONVERSION_DONE_MESSAGE`, before forwarding them with `BMessenger::SendMessage()`. That sends a copy, so the detached messages were never deleted. They are now forwarded without detaching.
 2. **Don't wait for alerts in the converter thread.** "Multi-track file detected" (a file with more than one audio or video track) and "Selected directory not found" (the output folder went away) were shown with a synchronous `Go()` in the converter thread. The conversion stopped until someone clicked the button: an unattended batch stopped at the first such file, and Cancel did nothing in the meantime. Both alerts are now shown without waiting, and the conversion continues as it did after the click.
