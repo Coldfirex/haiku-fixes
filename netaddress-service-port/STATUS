@@ -1,0 +1,15 @@
+state: ready, NOT pushed (fork branch netaddress-service-port 8da8076a59, from upstream/main c661e7e8e8; independent).
+Audit finding C3 (app-audits/README.md, CodyCam FTP connects to 5376). Commit 8da8076a59: NetAddress.cpp +2 -1,
+NetAddressTest.cpp +6.
+Tests (VM 108, test-results.txt): FtpClient connects to 21 instead of 5376; NetAddressTest new case fails on main
+("expected port 21 - got 5376"), passes on branch (with the pre-existing 32-bit sizeof check skipped).
+Completeness review:
+- Other s_port users in src/kits/network: NetworkSettings.cpp:1473 already ntohs(). Constructor
+  BNetAddress(host, protocol, service) calls SetTo(): covered.
+- Callers in tree: only CodyCam FtpClient.cpp:148 (control connection; the data connection at :637 uses SetTo(sockaddr_in)). Ipp/DNSQuery/cddb use numeric ports.
+- ABI: no change (body only). Big-endian (none supported today) was correct before and stays correct.
+- 32/64-bit: unsigned short both; gcc2: ntohs available (netinet/in.h already included).
+- NetAddressTest sizeof == 52 fails on 64-bit regardless: noted in PR, not fixed here.
+REVIEW.md check (2026-12-10): kit change (libnetapi) - one public method's behaviour; size 9 lines; test added;
+Revert plan; sign-off.
+UPSTREAM CHECK (2026-12-10): haiku master 91410713bc same code (NetAddress.cpp:463). Not fixed.
