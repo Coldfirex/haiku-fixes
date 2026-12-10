@@ -77,7 +77,10 @@ main(int argc, char** argv)
 		return 1;
 	}
 
-	const int w = 320, h = 240;
+	// MCGEN_SIZE=<w>x<h>: video size (default 320x240)
+	int w = 320, h = 240;
+	if (getenv("MCGEN_SIZE") != NULL)
+		sscanf(getenv("MCGEN_SIZE"), "%dx%d", &w, &h);
 	BMediaTrack* vTrack = NULL;
 	BMediaTrack* aTrack = NULL;
 	media_format vFormat, aFormat;

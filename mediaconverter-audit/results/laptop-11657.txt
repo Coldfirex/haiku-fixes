@@ -1,0 +1,57 @@
+=== run 1 (lap11657.sh; MediaConverter steps failed: CRLF scripts)
+== 1. mcgen: encode 30 s 1280x720 MPEG-4 + AC-3 (encoder alone)
+audio WriteFrames: Initialization failed
+wall 4.393373000 s
+team 81721 (mcgen), 8 CPUs
+total 4.02 CPU s over 4.0 s wall = 1.00 CPUs average, peak 1.00; threads: | mcgen 4.02 s
+total 4.02 CPU s over 4.0 s wall = 1.00 CPUs average, peak 1.00; threads: | mcgen 4.02 s
+BMediaTrack::ReadFrames: decoder returned error 0x80004007 (Last buffer)
+/boot/home/mct/src/hd.mkv: 24631724 bytes, 2 tracks
+  track 0: video MPEG-4 part 2, CountFrames 0, Duration 0 us, decoded 743 frames in 743 reads, last start 29680000 us (e
+== 2. MediaConverter: hd.mkv -> mkv MPEG-4 + AC-3
+grep: /boot/home/mct/cpu/2-mc.txt: No such file or directory
+grep: /boot/home/mct/cpu/2-mc.txt: No such file or directory
+== 3. MediaConverter batch: 4 files
+grep: /boot/home/mct/cpu/3-batch.txt: No such file or directory
+== 4. encodes: 1 alone, then 4 in parallel (same work as 4 files)
+1 encode: 4.612227000 s
+4 encodes in parallel: 5.351342000 s
+== 5. audio: 10 min AC-3 mkv -> WAV raw audio (MediaConverter)
+audio WriteFrames: Initialization failed
+grep: /boot/home/mct/cpu/5-wav.txt: No such file or directory
+=== run 2 (broken input: stock AC-3 failed)
+mcrun.sh: Bourne-Again shell script, ASCII text executable
+== 2. MediaConverter: hd.mkv -> mkv MPEG-4, 1 file
+  status after 1 s: 'Conversion completed'; file line: 'Output file 'hd.mkv 1' created'
+  out: hd.mkv 1: open failed: No handler
+team 81889 (mct/bin/MediaConverter), 8 CPUs
+total 0.10 CPU s over 1.0 s wall = 0.10 CPUs average, peak 0.00; threads: | MediaConverter 0.05 s | w>MediaConverter 0.04 s
+== 3. MediaConverter batch: 4 files
+  status after 1 s: 'Conversion completed'; file line: 'Output file 'hd4.mkv 1' created'
+team 82210 (mct/bin/MediaConverter), 8 CPUs
+total 0.12 CPU s over 1.0 s wall = 0.12 CPUs average, peak 0.00; threads: | MediaConverter 0.07 s | w>MediaConverter 0.05 s
+== 4b. decode alone (mcprobe video track of hd.mkv)
+  track 0: video MPEG-4 part 2, CountFrames 0, Duration 0 us, decoded 743 frames in 743 reads, last start 2968
+team 82582 (mcprobe), 8 CPUs
+total 0.26 CPU s over 49.0 s wall = 0.01 CPUs average, peak 0.00; threads: | mcprobe 0.23 s | media extractor thread 0.03 s | team 82582 debug task 0.00 s
+=== run 3 (video-only input)
+wrote /boot/home/mct/src/hd.mkv: 750 video frames @ 25.00 fps, 0.00 s audio
+BMediaTrack::ReadFrames: decoder returned error 0x80004007 (Last buffer)
+/boot/home/mct/src/hd.mkv: 24869247 bytes, 1 tracks
+  track 0: video MPEG-4 part 2, CountFrames 749, Duration 29960000 us, decoded 750 frames in 750 reads, last s
+== 2. MediaConverter: hd.mkv -> mkv MPEG-4, 1 file
+  status after 5 s: 'Conversion completed'; file line: 'Output file 'hd.mkv 1' created'
+  out: hd.mkv 1: 23829511 bytes, 1 tracks
+  out:   track 0: video MPEG-4 part 2, CountFrames 748, Duration 29920000 us, decoded 749 frames in 749 reads, last start 29920000 us (end: 
+team 82686 (mct/bin/MediaConverter), 8 CPUs
+total 5.27 CPU s over 5.0 s wall = 1.05 CPUs average, peak 1.33; threads: | converter thread 3.76 s | av:mpeg4:df4 0.11 s | av:mpeg4:df0 0.11 s | av:mpeg4:df6 0.11 s | av:mpeg4:df3 0.11 s | av:mpeg4:df2 0.11 s
+   3.0 s  1.31 CPUs  | converter thread 95% | av:mpeg4:df6 3% | av:mpeg4:df2 3% | av:mpeg4:df7 3% | av:mpeg4:df3 3%
+total 5.27 CPU s over 5.0 s wall = 1.05 CPUs average, peak 1.33; threads: | converter thread 3.76 s | av:mpeg4:df4 0.11 s | av:mpeg4:df0 0.11 s | av:mpeg4:df6 0.11 s | av:mpeg4:df3 0.11 s | av:mpeg4:df2 0.11 s
+== 3. MediaConverter batch: 4 files
+  status after 20 s: 'Conversion completed'; file line: 'Output file 'hd4.mkv 1' created'
+team 83095 (mct/bin/MediaConverter), 8 CPUs
+total 24.17 CPU s over 22.0 s wall = 1.10 CPUs average, peak 1.33; threads: | converter thread 17.91 s | av:mpeg4:df3 0.14 s | av:mpeg4:df2 0.14 s | av:mpeg4:df6 0.13 s | av:mpeg4:df7 0.13 s | av:mpeg4:df4 0.13 s
+== 4b. decode alone (mcprobe video track of hd.mkv)
+  track 0: video MPEG-4 part 2, CountFrames 749, Duration 29960000 us, decoded 750 frames in 750 reads, last s
+team 83855 (mcprobe), 8 CPUs
+total 0.00 CPU s over 0.0 s wall = -nan CPUs average, peak 0.00; threads:
