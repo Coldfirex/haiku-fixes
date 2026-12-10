@@ -1,0 +1,15 @@
+state: ready, NOT pushed (fork branch codycam-settings-window 564a0b9ce6, from upstream/main 0979bbbbbc; independent).
+User report 2026-12-10: video settings window needs scrolling far to the right. User confirmed the fix on the laptop
+(~/cctest/new/CodyCam, g++ build): "the new settings window fits now".
+Commit 564a0b9ce6: CodyCam.cpp/.h +31 -6.
+Completeness review:
+- Other hosts of BMediaTheme::ViewFor: Media preferences (layout + hint rect, fine), Cortex ParameterWindow and
+  MediaNodeControlApp (own sizing, not touched).
+- B_MEDIA_WEB_CHANGED: the new view is added to the layout by AddChild(); window size kept (user may have resized).
+  fView NULL after a failed GetParameterWebFor (was dangling).
+- 90% screen cap: windows wider than the screen (mixer) still scroll, but the window can be resized.
+- No conflict with open CodyCam PRs #1053/#1055 (atomozero): they do not touch ControlWindow.
+- gcc2: CodyCam.cpp compiles with 2.95.3 (std::min from <algorithm>); 32/64-bit: floats only.
+REVIEW.md check (2026-12-10): class "userland app" (§3: 1 area reviewer, smoke pass). Smoke: user with camera +
+ ctlwin numbers. Size 37 lines. Signed-off-by + Assisted-by; Revert plan + How this was tested.
+UPSTREAM CHECK (2026-12-10): haiku master 91410713bc ControlWindow identical to ours before the fix. Not fixed.

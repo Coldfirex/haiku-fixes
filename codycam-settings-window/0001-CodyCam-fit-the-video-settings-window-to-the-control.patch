@@ -1,0 +1,125 @@
+From 564a0b9ce60a3b3b71fb2f19d6101101a4d525bd Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 10 Dec 2026 14:41:29 -0600
+Subject: [PATCH] CodyCam: fit the video settings window to the controls
+
+The "Video settings" window had no layout and took the size of the
+controls view, which the media theme makes 600 x 400 pixels for windows
+without a layout. Controls wider than that could only be scrolled to,
+and making the window bigger did not help: the view kept its size.
+
+Give the window a layout, and open it at the size the controls need, as
+far as 90% of the screen allows. It can be resized, and the controls
+follow.
+
+When the parameter web changes and the new one cannot be had, fView
+was left pointing at the deleted view, to be removed and deleted again
+on the next change. Clear it.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/apps/codycam/CodyCam.cpp | 35 +++++++++++++++++++++++++++++------
+ src/apps/codycam/CodyCam.h   |  2 ++
+ 2 files changed, 31 insertions(+), 6 deletions(-)
+
+diff --git a/src/apps/codycam/CodyCam.cpp b/src/apps/codycam/CodyCam.cpp
+index 126a2f2787..951cb5a98a 100644
+--- a/src/apps/codycam/CodyCam.cpp
++++ b/src/apps/codycam/CodyCam.cpp
+@@ -11,6 +11,8 @@
+ #include <string.h>
+ #include <unistd.h>
+ 
++#include <algorithm>
++
+ #include <Alert.h>
+ #include <Button.h>
+ #include <Catalog.h>
+@@ -28,6 +30,7 @@
+ #include <PopUpMenu.h>
+ #include <Roster.h>
+ #include <scheduler.h>
++#include <Screen.h>
+ #include <TabView.h>
+ #include <TextControl.h>
+ #include <TimeSource.h>
+@@ -1266,14 +1269,15 @@ VideoWindow::SetVideoEnabled(bool enabled)
+ ControlWindow::ControlWindow(BView* controls,
+ 	media_node node)
+ 	:
+-	BWindow(controls->Bounds().OffsetToSelf(100, 100),
+-		B_TRANSLATE("Video settings"), B_TITLED_WINDOW,
+-		B_ASYNCHRONOUS_CONTROLS)
++	BWindow(BRect(100, 100, 500, 400), B_TRANSLATE("Video settings"),
++		B_TITLED_WINDOW, B_ASYNCHRONOUS_CONTROLS | B_AUTO_UPDATE_SIZE_LIMITS)
+ {
+ 	fView = controls;
+ 	fNode = node;
+ 
++	SetLayout(new BGroupLayout(B_VERTICAL));
+ 	AddChild(fView);
++	_FitToControls();
+ }
+ 
+ 
+@@ -1293,14 +1297,18 @@ ControlWindow::MessageReceived(BMessage* message)
+ 			if (tabView)
+ 				tabNum = tabView->Selection();
+ 
+-			RemoveChild(fView);
+-			delete fView;
++			if (fView != NULL) {
++				RemoveChild(fView);
++				delete fView;
++				fView = NULL;
++			}
+ 
+ 			err = BMediaRoster::Roster()->GetParameterWebFor(fNode, &web);
+ 
+ 			if (err >= B_OK && web != NULL) {
+ 				fView = BMediaTheme::ViewFor(web);
+-				AddChild(fView);
++				if (fView != NULL)
++					AddChild(fView);
+ 
+ 				// Another tab view?  Restore previous selection
+ 				if (tabNum > 0) {
+@@ -1327,6 +1335,21 @@ ControlWindow::QuitRequested()
+ }
+ 
+ 
++/*!	The media theme makes the controls 600 x 400 pixels, for windows without
++	a layout, and scrolls the rest. Show all of them instead, as far as the
++	screen allows; what does not fit can still be scrolled to.
++*/
++void
++ControlWindow::_FitToControls()
++{
++	BSize size = GetLayout()->PreferredSize();
++	BRect screen = BScreen(this).Frame();
++	ResizeTo(std::min(size.width, screen.Width() * 0.9f),
++		std::min(size.height, screen.Height() * 0.9f));
++	MoveOnScreen(B_MOVE_IF_PARTIALLY_OFFSCREEN);
++}
++
++
+ //	#pragma mark -
+ 
+ 
+diff --git a/src/apps/codycam/CodyCam.h b/src/apps/codycam/CodyCam.h
+index bbe2cbd198..eecdb8809a 100644
+--- a/src/apps/codycam/CodyCam.h
++++ b/src/apps/codycam/CodyCam.h
+@@ -229,6 +229,8 @@ public:
+ 			bool			QuitRequested();
+ 
+ private:
++			void			_FitToControls();
++
+ 			BView*			fView;
+ 			media_node		fNode;
+ };
+-- 
+2.56.1.windows.2
+
