@@ -1,0 +1,21 @@
+state: ready, NOT pushed (fork branch ffmpeg-encoder-threads, from upstream/main 7a85356a83; independent). Trac #11657 (a).
+ffmpeg-encoder-threads: AVCodecEncoder video: thread_count = cpu_count, thread_type = FF_THREAD_SLICE.
+Commit e61e34355b, 1 file, +9.
+Completeness review:
+- Sibling: AVCodecDecoder sets thread_count = cpu_count (no thread_type -> FFmpeg default frame|slice).
+- Frame threading deliberately off: encoder frame threads add delay = cpu_count frames; video path is not drained
+  (#1157 drains audio only) -> lost tail frames. Slice threads add no delay (same frame counts verified).
+- Audio untouched (none of the offered audio encoders thread).
+- Caps: mpegvideo_enc reduces nb_slices > MAX_THREADS (32) or > mb_height with a warning; DV/MJPEG slice threads
+  fine. Merges cleanly with the stack (#1165 edits other parts of _Setup).
+- 32/64-bit: plain ints; built x86_64, gcc2, x86.
+- #11212 comment 9 (distorted output with FFmpeg 0.10): not seen - PSNR identical per encoder on 3 archs.
+- Cost: sizes +0.3..+3.9% (MPEG), MJPEG +11.6% (laptop) / +16% (2 CPUs, VM 109).
+REVIEW.md check (2026-12-10): class "media add-on" (§3: 1 area maintainer; smoke + regression). Smoke: per-encoder
+ time/CPU/size/PSNR (mcpsnr.cpp, mccpu.cpp, lapth.sh), MediaConverter conversion; 32-bit PSNR. Regression: suite
+ (statuses/frame counts as res-all; MPEG-4 sizes +0.9%; res-all predates the audio-fail case). Size 9 lines.
+ Signed-off-by + Assisted-by; Revert plan + How this was tested.
+TESTED (2026-12-10), results/laptop-encoder-threads.txt, results/x86-gcc2-encoder-threads.txt, suite-all-th.txt.
+ Laptop: test add-on in ~/config/non-packaged, stock libmedia (laptop main of Dec 8). See PR.md table.
+UPSTREAM CHECK (2026-12-10): haiku/haiku master 91410713bc AVCodecEncoder sets no thread_count; Gerrit 58 (2018,
+ thread_count for the encoder) abandoned. Not fixed upstream.
