@@ -29,7 +29,7 @@ mediaconverter-audit/results/aenc-matrix.txt. Still broken, each a separate chan
  3. #18233: avformat_write_header() runs in CommitHeader() before the encoder opens its codec, so containers that
     need codec header data (FLAC in Matroska/Ogg, AAC in Matroska/MP4) fail. Needs codec open before the header and
     a way to pass extradata to the writer (StreamCookie::AddTrackInfo() is a stub).
-    FIXED 2026-12-10 in ffmpeg-codec-header (hf ffmpeg-codec-header/, not pushed yet): FLAC in Matroska/Ogg and AAC
+    FIXED 2026-12-10 in PR #1156 (hf submitted/ffmpeg-codec-header): FLAC in Matroska/Ogg and AAC
     in Matroska work. AAC in MPEG is an FFmpeg muxer limit (mpeg-ps takes no AAC).
  4. Minor: one avcodec_receive_packet() per sent frame; writer offers FLAC for dv/mpg muxers that reject it;
     AVI + FLAC writes ~1 MB of zeros after idx1.
