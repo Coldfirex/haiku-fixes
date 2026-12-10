@@ -1,0 +1,56 @@
+From 8da8076a592314b7b9fbb09ff3deb47a856439e2 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 10 Dec 2026 17:13:19 -0600
+Subject: [PATCH] libnetapi: use the service's port in host byte order in
+ BNetAddress
+
+BNetAddress::SetTo(host, protocol, service) passed the s_port of the
+service entry, which is in network byte order, to SetTo(host, port),
+which takes the port in host byte order and converts it. On a little
+endian machine "ftp" became port 5376 instead of 21, so CodyCam, the
+only user in the tree, could not connect to any FTP server.
+
+Convert it with ntohs(), as NetworkSettings does, and check the service
+form in NetAddressTest.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetapi/NetAddress.cpp | 3 ++-
+ src/tests/kits/net/NetAddressTest.cpp     | 6 ++++++
+ 2 files changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/src/kits/network/libnetapi/NetAddress.cpp b/src/kits/network/libnetapi/NetAddress.cpp
+index 734363cbee..d1bcd9a61d 100644
+--- a/src/kits/network/libnetapi/NetAddress.cpp
++++ b/src/kits/network/libnetapi/NetAddress.cpp
+@@ -460,7 +460,8 @@ BNetAddress::SetTo(const char* hostname, const char* protocol,
+ 	if (serviceEntry == NULL)
+ 		return B_ERROR;
+ 
+-	return SetTo(hostname, serviceEntry->s_port);
++	// s_port is in network byte order, SetTo() takes it in host order
++	return SetTo(hostname, ntohs(serviceEntry->s_port));
+ }
+ 
+ 
+diff --git a/src/tests/kits/net/NetAddressTest.cpp b/src/tests/kits/net/NetAddressTest.cpp
+index 84dbcb9987..a4706bb4cf 100644
+--- a/src/tests/kits/net/NetAddressTest.cpp
++++ b/src/tests/kits/net/NetAddressTest.cpp
+@@ -88,6 +88,12 @@ main(int argc, const char* const* argv)
+ 	netAddr.SetTo(sockaddr);
+ 	checkNetAddr(netAddr, htonl(0x7F000001), htons(54321));
+ 
++	if (netAddr.SetTo("localhost", "tcp", "ftp") != B_OK) {
++		fprintf(stderr, "failed to set localhost address for tcp/ftp\n");
++		exit(1);
++	}
++	checkNetAddr(netAddr, htonl(0x7F000001), htons(21));
++
+ 	printf("Everything went fine.\n");
+ 	
+ 	return 0;
+-- 
+2.56.1.windows.2
+
