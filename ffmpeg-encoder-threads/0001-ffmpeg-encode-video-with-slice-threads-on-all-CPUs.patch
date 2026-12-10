@@ -1,0 +1,47 @@
+From e61e34355ba446e1ac1bd5110a651b4ffba8ca70 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 10 Dec 2026 12:31:34 -0600
+Subject: [PATCH] ffmpeg: encode video with slice threads on all CPUs
+
+AVCodecEncoder never set a thread count, so FFmpeg encoded on one
+thread, its library default (only the ffmpeg tool asks for "auto"). A
+MediaConverter conversion used about one CPU on an 8-thread machine.
+The decoder already uses all CPUs.
+
+Set thread_count to the CPU count for video, with slice threading:
+MPEG-1, MPEG-2, MPEG-4, MJPEG and DV split each frame into slices
+encoded in parallel. Frame threading is left off: it holds frames back,
+and video encoders are not drained at the end of the stream.
+
+Part of Haiku Trac #11657; #11212 was closed on the assumption that
+FFmpeg did this by itself.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/media/plugins/ffmpeg/AVCodecEncoder.cpp | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/src/add-ons/media/plugins/ffmpeg/AVCodecEncoder.cpp b/src/add-ons/media/plugins/ffmpeg/AVCodecEncoder.cpp
+index 901fcfb347..ef1d1e06ab 100644
+--- a/src/add-ons/media/plugins/ffmpeg/AVCodecEncoder.cpp
++++ b/src/add-ons/media/plugins/ffmpeg/AVCodecEncoder.cpp
+@@ -309,6 +309,15 @@ AVCodecEncoder::_Setup()
+ 		fCodecContext->height = fInputFormat.u.raw_video.display.line_count;
+ 		fCodecContext->gop_size = 12;
+ 
++		// Let the encoders that can (MPEG-1/2/4, MJPEG, DV) split each frame
++		// into slices encoded on all CPUs; FFmpeg's default is one thread.
++		// Not frame threading: it holds frames back, and video encoders are
++		// not drained at the end of the stream.
++		system_info info;
++		get_system_info(&info);
++		fCodecContext->thread_count = info.cpu_count;
++		fCodecContext->thread_type = FF_THREAD_SLICE;
++
+ 		// TODO: Fix pixel format or setup conversion method...
+ 		if (fCodec->pix_fmts != NULL) {
+ 			for (int i = 0; fCodec->pix_fmts[i] != AV_PIX_FMT_NONE; i++) {
+-- 
+2.56.1.windows.2
+
