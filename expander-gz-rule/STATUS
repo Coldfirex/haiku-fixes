@@ -1,0 +1,14 @@
+state: ready, NOT pushed (fork branch expander-gz-rule 63ce3bb893, from upstream/main c661e7e8e8; independent).
+Upstream import of haiku bf3938dd4a (Philippe Houdoin, 2026-09-28, #19935 #7800), applied unchanged (git am -3,
+clean); author kept; message + "(cherry picked from haiku commit bf3938dd4a, master 91410713bc)" + Signed-off-by.
+Audit finding E1 (app-audits/README.md): $(...) injection, destination ignored, spaces.
+Tests (VM 108, g++ builds of main and branch, exfix.sh): injection YES -> no; dest empty -> a/b with content;
+spaced paths work; .tar.gz unchanged.
+Completeness review:
+- Other rules with backticks/pipes: none left in ExpanderRules.cpp defaults after the patch.
+- User rules file (~/config/settings/expander.rules) can still contain old %s rules: %s still supported (alias).
+- Upstream follow-ups to bf3938dd4a in haiku master 91410713bc touching src/apps/expander: checked below.
+REVIEW.md check (2026-12-10): upstream import (MergeFromUpstream), userland app; before/after numbers, Revert plan.
+UPSTREAM CHECK: this IS the upstream fix.
+Upstream commits to src/apps/expander after bf3938dd4a: 2 9e76032901 Expander: Fix Expand/Show contents control enabling logic;f4c07c6f84 Expander: Enable controls only if valid destination and source are given;
+Those 2 follow-ups only change when the Expand/Show contents controls are enabled (ExpanderWindow), not the rules: separate import if wanted.
