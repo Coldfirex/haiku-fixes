@@ -78,6 +78,7 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | kernel-file-cache-gap-race | [1085](https://github.com/RenkuOS/Source/pull/1085) | `e0871b16` | file_cache: write the pending gap before waiting for the modified quota |
 | vfs-dup-closed-descriptor | [1095](https://github.com/RenkuOS/Source/pull/1095) | `f0779957` | vfs: don't let dup() reopen a descriptor that was closed meanwhile |
 | kernel-vm-mlock-wired-range-race | [1096](https://github.com/RenkuOS/Source/pull/1096) | `62520d86` | kernel/vm: don't let unlock_memory_etc() take a range still being wired |
+| i2c-hid-extended-irq | [1010](https://github.com/RenkuOS/Source/pull/1010) | `8263f158` | i2c_hid: use a plain interrupt as input-ready line |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 
