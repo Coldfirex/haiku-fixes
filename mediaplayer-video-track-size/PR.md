@@ -26,7 +26,7 @@ A second video stream still isn't displayed after this PR: its decoder returns "
 
 ## Revert plan
 
-Revert both commits, 800ed86 and b849207. They don't depend on each other and nothing else depends on them.
+Revert both commits, 800ed86 and 8efab35. They don't depend on each other and nothing else depends on them.
 
 ## How this was tested
 

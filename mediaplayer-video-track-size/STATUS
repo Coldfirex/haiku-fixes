@@ -1,5 +1,5 @@
 mediaplayer-video-track-size: crashes when switching video tracks (buffer size; deleted supplier)
-Branch mediaplayer-video-track-size (local, not pushed), commits 800ed8664f + b8492070aa on RenkuOS main 4fc9da25f.
+Branch mediaplayer-video-track-size (local, not pushed), commits 800ed8664f + 8efab3512a on RenkuOS main 4fc9da25f.
 Found by the MediaPlayer audit (../mediaplayer-audit/STATUS findings 7, 12); the second bug was found while testing
 on x86_gcc2. Not pushed, no PR yet.
 
@@ -9,7 +9,7 @@ SelectVideoTrack() only swaps the supplier. MediaTrackVideoSupplier::_SwitchForm
 on every frame. ImageTrackVideoSupplier::ReadFrame() memcpy'd the connected frame size out of the bitmap.
 Fix: switch only if rows narrower than requested; decode into fFitBuffer when the frame does not fit and copy the
 fitting rows; images copied row by row, clipped, rest black, only RGB32/RGBA32 (else B_MISMATCHED_VALUES -> black).
-Bug 2 (b8492070aa): SelectVideoTrack() put the current supplier into an ObjectDeleter before creating the new one;
+Bug 2 (8efab3512a): SelectVideoTrack() put the current supplier into an ObjectDeleter before creating the new one;
 if CreateVideoTrackForIndex() fails, the supplier still set in ProxyVideoSupplier was deleted -> producer thread
 "pure virtual method called" in ProxyVideoSupplier::FillBuffer(). Fix: create first, keep current on failure.
 Creation fails when switching back to stream 0 of a two-stream file (test build with a stderr line in the failure
