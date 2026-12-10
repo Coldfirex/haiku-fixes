@@ -15,6 +15,7 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | expander-output | [1195](https://github.com/RenkuOS/Source/pull/1195) | Expander: read the command's output as fast as it comes | 42 s -> 19 s for 20000 files; app audit |
 | netaddress-service-port | [1197](https://github.com/RenkuOS/Source/pull/1197) | libnetapi: use the service's port in host byte order in BNetAddress | CodyCam FTP port 5376 -> 21; app audit |
 | codycam-sftp | [1198](https://github.com/RenkuOS/Source/pull/1198) | CodyCam: fix the SFTP host name and deleting an unused SFTP client | kill(-1) self-kill; app audit |
+| codycam-ftp-reply | [1199](https://github.com/RenkuOS/Source/pull/1199) | CodyCam: stop reading an FTP reply when the server closes | endless loop / short-line abort; app audit |
 | ipv4-multicast-refs | [802](https://github.com/RenkuOS/Source/pull/802) | ipv4: release multicast interface references outside the groups lock | v2 pushed c0f6a748a (rebased, deferred release); reply posted; found close-while-joined GPF (separate) |
 | udp-free-multicast | [1114](https://github.com/RenkuOS/Source/pull/1114) | udp: let ipv4 leave a socket's multicast groups when it is freed | stacked on #802; close-while-joined panic fix |
 | bfs-index-enospc | [994](https://github.com/RenkuOS/Source/pull/994) | bfs: don't commit half updated indices when the disk is full | |
