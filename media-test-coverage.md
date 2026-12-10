@@ -77,3 +77,31 @@ E. MediaPlayer smoke test by scripting: open each corpus file, play a few second
 F. Performance and leaks, smaller: decode speed per codec (mccpu), open/close loop with memory watch.
 
 Order: A-C are the core; D is mostly wiring; E and F are optional but cheap once A exists.
+
+## Integration with the system's existing tests (2026-12-10)
+
+What exists in the tree and CI today:
+- src/tests/kits/media: libmediatest.so, a CppUnit add-on run by UnitTester (built with "jam unittests",
+  not shipped in images). It holds 7 small fixtures (MediaFormats iteration, buffers, time codes...); nothing
+  reads, decodes, seeks or writes a file. The other media tests are manual demos (play MP3, MPEG-2 -> PNG).
+- CI (pr-gate, nightly, test-build via image.yml) builds x86_64, x86_gcc2h and arm64 and boots each image in
+  QEMU (TCG). boot-check.sh only watches the serial log for the banner, failure markers and an optional
+  REQUIRE string. No test runs inside the booted system.
+
+Proposed layers:
+1. In-tree CppUnit round-trip tests in libmediatest.so (no corpus): write files with BMediaFile/BMediaTrack
+   for each writable format and encoder (mcgen's patterns), read them back and assert frame counts, durations,
+   PSNR / audio level and pitch above thresholds, seek results (mcseek), end-of-stream (mcchunk), header data.
+   Deterministic, all architectures, must build with gcc2. Small separate PRs; each gives later media PRs a
+   named regression run (REVIEW.md §3 "smoke pass + relevant stress run").
+2. src/tests/kits/media/mediatest (SimpleTest): the differential decode tool (layer A of the proposal),
+   corpus outside the tree, run on the test machines before and after the FFmpeg update. Per-architecture
+   baselines; exact checksums only for bit-exact decoders, tolerances (PSNR, max error) for float audio and
+   SIMD-dependent conversion.
+3. Later, a CI job (proposal to the group, not pr-gate at first): a nightly/manual workflow that adds the
+   unit tests, mediatest and a small corpus to a test image (second disk), boots it in QEMU, runs them from a
+   boot script and prints "MEDIATEST PASS"/failures to the serial log with debug_printf(); boot-check.sh's
+   REQUIRE gates on it. CI corpus: short clips generated on the Linux runner with its own ffmpeg (testsrc /
+   sine into H.264, HEVC, VP9, AV1, Opus, AAC... in MP4/MKV/WebM/TS), so no licence question; baselines made in
+   that QEMU environment. FATE samples stay a local/nightly extra, cached.
+Order: 1 first (independent, reviewable), 2 for the FFmpeg update, 3 once 1-2 are stable.
