@@ -55,3 +55,4 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | ffmpeg-encoder-drain | [1157](https://github.com/RenkuOS/Source/pull/1157) | media: drain the encoder when a track is finished | audio encoding; depends on #1156 |
 | media-chunkcache-end | [1158](https://github.com/RenkuOS/Source/pull/1158) | media: return the reader's error when the chunk cache is empty | end of stream "Out of memory"; independent |
 | ffmpeg-decoder-drain | [1159](https://github.com/RenkuOS/Source/pull/1159) | ffmpeg: drain the audio decoder at the end of the stream | FLAC last frame on reading; depends on #1158 |
+| ffmpeg-audio-frame-size | [1160](https://github.com/RenkuOS/Source/pull/1160) | ffmpeg: give the writer the audio encoder's frame size | AVI + FLAC size; depends on #1157 |
