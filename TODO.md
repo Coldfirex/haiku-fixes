@@ -17,8 +17,8 @@ builds the AVStream by hand and never gets the encoder's codec parameters via av
 "several of the encoding formats" fail). The only open Gerrit changes on the encoder are 12985 (video aspect ratio)
 and 10830 (ffmpeg 8 build), and neither touches audio. Cite #9616/#18233 in any fix.
 2026-12-10 investigated. Root cause of the "General system error": av_frame_unref() clears the frame's format and
-channel layout, and avcodec_send_frame() then cannot copy the samples (EINVAL). Fixed in ffmpeg-audio-frame-format/
-(ready, not pushed): raw audio (WAV, Matroska) and FLAC (WAV, AVI) now work. Format x encoder matrix:
+channel layout, and avcodec_send_frame() then cannot copy the samples (EINVAL). Fixed in submitted/ffmpeg-audio-frame-format/ (PR #1153)
+: raw audio (WAV, Matroska) and FLAC (WAV, AVI) now work. Format x encoder matrix:
 mediaconverter-audit/results/aenc-matrix.txt. Still broken, each a separate change, in suggested order:
  1. Planar-only encoders (AAC, AC-3, and Vorbis/MP3/Opus if offered): AVFormatWriter's sample format switch has no
     planar cases -> B_MEDIA_BAD_FORMAT -> "Initialization failed". Needs: accept planar formats and deinterleave

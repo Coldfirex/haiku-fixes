@@ -3,7 +3,7 @@
 Title: ffmpeg: set the sample format and channel layout of audio frames to encode
 
 Target: RenkuOS/Source `main`.
-Branch: Coldfirex/Source `ffmpeg-audio-frame-format` (not pushed yet).
+Branch: Coldfirex/Source `ffmpeg-audio-frame-format` (PR #1153).
 
 Writing audio fails with every encoder in the ffmpeg media add-on: `BMediaTrack::WriteFrames()` returns "General system error" and the file is left with only its header. MediaConverter shows "Conversion completed" anyway, so for example a WAV converted to WAV is 78 bytes.
 

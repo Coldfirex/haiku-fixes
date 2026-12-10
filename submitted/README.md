@@ -49,3 +49,4 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | mediaconverter-info-own-file | [1149](https://github.com/RenkuOS/Source/pull/1149) | MediaConverter: read the file info with a BMediaFile of its own | mediaconverter audit |
 | mediaconverter-convert-errors | [1150](https://github.com/RenkuOS/Source/pull/1150) | MediaConverter: handle failed and cancelled conversions | mediaconverter audit |
 | mediaconverter-trim | [1151](https://github.com/RenkuOS/Source/pull/1151) | MediaConverter: apply start/end times to the selected file only | mediaconverter audit; depends on #1150 |
+| ffmpeg-audio-frame-format | [1153](https://github.com/RenkuOS/Source/pull/1153) | ffmpeg: set the sample format and channel layout of audio frames to encode | audio encoding; planar formats, drain, #18233 follow |
