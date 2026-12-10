@@ -1,0 +1,81 @@
+From cf262b033f92bc3593220cf8fb6dbaf501b9a1e6 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 10 Dec 2026 11:37:27 -0600
+Subject: [PATCH] ffmpeg: offer Vorbis and MP3 encoders, and write MP3 files
+
+The add-on offered no lossy audio encoder for Ogg or MP3, the main open
+part of Haiku Trac #9616. The system FFmpeg has both libvorbis and
+libmp3lame, so offer them: Vorbis for Ogg (and Matroska), MP3 for MPEG
+and the MP3 file format (and Matroska), which was only readable until
+now.
+
+Vorbis needs the encoder's codec header in the file, which the writer
+gets since "media: pass the encoder's codec header data to the
+writer". FFmpeg's own Vorbis encoder is experimental; it picks
+libvorbis.
+
+Opus is left out: libopus only takes 48 kHz and a few lower rates, and
+the encoder doesn't resample yet.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../media/plugins/ffmpeg/EncoderTable.cpp     | 28 +++++++++++++++++++
+ .../media/plugins/ffmpeg/MuxerTable.cpp       |  2 +-
+ 2 files changed, 29 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/media/plugins/ffmpeg/EncoderTable.cpp b/src/add-ons/media/plugins/ffmpeg/EncoderTable.cpp
+index d71e7e3cb2..ef48f19786 100644
+--- a/src/add-ons/media/plugins/ffmpeg/EncoderTable.cpp
++++ b/src/add-ons/media/plugins/ffmpeg/EncoderTable.cpp
+@@ -141,6 +141,34 @@ const EncoderDescription gEncoderTable[] = {
+ 		B_MEDIA_ENCODED_AUDIO,
+ 		10
+ 	},
++	// FFmpeg picks libvorbis for this; its own Vorbis encoder is experimental.
++	{
++		{
++			"Vorbis",
++			"vorbis",
++			0,
++			AV_CODEC_ID_VORBIS,
++			{ 0 }
++		},
++		B_MISC_FORMAT_FAMILY,
++		B_MEDIA_RAW_AUDIO,
++		B_MEDIA_ENCODED_AUDIO,
++		10
++	},
++	// Encoded by libmp3lame.
++	{
++		{
++			"MPEG Layer 3 (MP3)",
++			"mp3",
++			0,
++			AV_CODEC_ID_MP3,
++			{ 0 }
++		},
++		B_MPEG_FORMAT_FAMILY,
++		B_MEDIA_RAW_AUDIO,
++		B_MEDIA_ENCODED_AUDIO,
++		10
++	},
+ #if 0
+ 	{
+ 		{
+diff --git a/src/add-ons/media/plugins/ffmpeg/MuxerTable.cpp b/src/add-ons/media/plugins/ffmpeg/MuxerTable.cpp
+index 891af2caac..b642522b36 100644
+--- a/src/add-ons/media/plugins/ffmpeg/MuxerTable.cpp
++++ b/src/add-ons/media/plugins/ffmpeg/MuxerTable.cpp
+@@ -160,7 +160,7 @@ const media_file_format gMuxerTable[] = {
+ 		{ 0 }
+ 	},
+ 	{
+-		media_file_format::B_READABLE
++		media_file_format::B_WRITABLE | media_file_format::B_READABLE
+ 			| media_file_format::B_KNOWS_RAW_AUDIO
+ 			| media_file_format::B_KNOWS_ENCODED_AUDIO,
+ 		{ 0 },
+-- 
+2.56.1.windows.2
+

@@ -1,0 +1,25 @@
+state: ready, NOT pushed (fork branch ffmpeg-lossy-audio). Stacked on ffmpeg-audio-frame-size (#1160) on #1157 on #1156
+ on #1154 on #1153. Trac #9616 "no Vorbis or MP3 output".
+ffmpeg-lossy-audio: EncoderTable gains Vorbis (B_MISC family: ogg, ogv, mkv) and MP3 (B_MPEG: mpg, mp3, mkv);
+ MuxerTable "MPEG Layer 3" becomes B_WRITABLE.
+Commit cf262b033f, 2 files, +41 -1.
+Completeness review:
+- Encoder choice: avcodec_find_encoder(VORBIS) -> libvorbis (native is EXPERIMENTAL, skipped by find_codec);
+  MP3 -> libmp3lame (only MP3 encoder). Both in libavcodec.so.60 on x86_64, x86_gcc2 (primary) and x86.
+- Sample format/rate: libvorbis fltp, libmp3lame s16p/fltp/s32p -> swr path from #1154. 44.1 kHz fine for both.
+- Bit rate: rawBitRate/10*quality snapped to kBitRates (32k-640k); MP3 max 320k OK; 16-bit stereo 75% -> 112k.
+- Header data: Vorbis extradata via #1156 (mkv CodecPrivate, Ogg headers); MP3 needs none.
+- Opus tried and dropped: libopus "Specified sample rate 44100 is not supported" (needs resampling + format renegotiation).
+- Known limits (PR text): mp3 file lists flac/aac/ac3 which the muxer rejects at first write (TODO item 4b);
+  AVI not offered MP3 (family); MP3 read-back keeps encoder delay (reader ignores skip samples).
+- Ogg Video Theora+Vorbis fails on Theora "No extradata present": video encoders don't pass codec header yet
+  (pre-existing, Theora already offered). Follow-up: video codec header.
+- 32/64-bit: tables only; x86_64, gcc2, x86 built and written; identical sizes/decodes.
+- Style: tabs, entries like the existing ones, comments.
+REVIEW.md check (2026-12-10): class "media kit / add-on" (§3: 1 area maintainer; smoke + regression). Smoke:
+ lists, format x encoder writes + decode on 3 archs, A/V, MediaConverter conversions. Regression: suite identical.
+ Size 42 lines. Signed-off-by + Assisted-by; Revert plan + How this was tested; stacked PR says which commit.
+TESTED (2026-12-10), results/x86_64/lossy-108.txt, results/x86-gcc2-lossy.txt, suite-all-la.txt: see PR.md table.
+ MediaConverter_all twoaudio.mkv: Ogg Audio Vorbis 54784 B 882240 fr 439.9 Hz; MP3 561259 B 883584 fr 439.2 Hz;
+ mkv MPEG-4+Vorbis 911133 B 500 video fr. With video selected Ogg Audio/MP3 fail (fixed by media-encoder-file-kinds).
+UPSTREAM CHECK (2026-12-10): haiku/haiku master 91410713bc EncoderTable has no Vorbis/MP3, MP3 not writable.
