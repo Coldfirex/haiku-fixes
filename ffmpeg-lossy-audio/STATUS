@@ -2,7 +2,8 @@ state: ready, NOT pushed (fork branch ffmpeg-lossy-audio). Stacked on ffmpeg-aud
  on #1154 on #1153. Trac #9616 "no Vorbis or MP3 output".
 ffmpeg-lossy-audio: EncoderTable gains Vorbis (B_MISC family: ogg, ogv, mkv) and MP3 (B_MPEG: mpg, mp3, mkv);
  MuxerTable "MPEG Layer 3" becomes B_WRITABLE.
-Commit cf262b033f, 2 files, +41 -1.
+Commit 6b742a4b8c, 2 files, +27 -25 (adds 2 entries, removes the 2 dead #if 0 MP3/Vorbis entries with
+ old CODEC_ID names; the #if 0 removal changes no compiled code, so the tested build (cf262b033f) still holds).
 Completeness review:
 - Encoder choice: avcodec_find_encoder(VORBIS) -> libvorbis (native is EXPERIMENTAL, skipped by find_codec);
   MP3 -> libmp3lame (only MP3 encoder). Both in libavcodec.so.60 on x86_64, x86_gcc2 (primary) and x86.

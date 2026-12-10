@@ -8,6 +8,8 @@ The ffmpeg add-on offered no lossy audio encoder for Ogg or MP3. That's the main
 
 Opus is left out: libopus only accepts 48 kHz and a few lower rates, and the encoder doesn't resample yet.
 
+The disabled (`#if 0`) MP3 and Vorbis entries, which use codec IDs that no longer exist, are removed.
+
 Known limits, all already present for other codecs:
 - The MP3 file format lists FLAC, AAC and AC-3 too, because encoders are matched to formats only by family. FFmpeg refuses them at the first write ("Exactly one MP3 audio stream is required"). FLAC in DV or MPEG behaves the same way today.
 - AVI isn't offered MP3, because AVI is a different format family.
