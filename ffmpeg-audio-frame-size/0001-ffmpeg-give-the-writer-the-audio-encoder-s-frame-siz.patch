@@ -1,0 +1,119 @@
+From 96d0dcc7f2865417285ebdac94a313f4132aa43d Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 10 Dec 2026 09:46:53 -0600
+Subject: [PATCH] ffmpeg: give the writer the audio encoder's frame size
+
+FFmpeg's AVI muxer derives an audio stream's time base from the codec's
+frame size, which the writer never set. For codecs whose frame duration
+FFmpeg cannot tell from the codec alone, like FLAC, the time base fell
+back to one sample, and the muxer filled the gap between two packets
+with an empty chunk per sample. 2 s of FLAC in AVI took 2 MB, 87582
+chunks for 20 FLAC frames, nearly all of them in the index; 10 s of
+MPEG-4 video with FLAC took 11.4 MB.
+
+AVCodecEncoder now passes the opened codec's frame size with a second
+private track info code, and AVFormatWriter stores it in the stream's
+codec parameters before the header, as FFmpeg does with
+avcodec_parameters_from_context().
+
+With a time base of one FLAC frame, the packet the FLAC encoder emits
+when it is drained, which carries only side data (its final STREAMINFO)
+and is timed at the end of the stream, got the time stamp of the short
+last frame, and the AVI muxer refused it. The drain now skips packets
+without data; the writer takes no side data anyway.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../media/plugins/ffmpeg/AVCodecEncoder.cpp   | 22 ++++++++++++++++---
+ .../media/plugins/ffmpeg/AVFormatWriter.cpp   | 12 +++++++++-
+ .../media/plugins/ffmpeg/EncoderTable.h       |  3 +++
+ 3 files changed, 33 insertions(+), 4 deletions(-)
+
+diff --git a/src/add-ons/media/plugins/ffmpeg/AVCodecEncoder.cpp b/src/add-ons/media/plugins/ffmpeg/AVCodecEncoder.cpp
+index b6f15224b8..ba79a0a949 100644
+--- a/src/add-ons/media/plugins/ffmpeg/AVCodecEncoder.cpp
++++ b/src/add-ons/media/plugins/ffmpeg/AVCodecEncoder.cpp
+@@ -306,6 +306,13 @@ AVCodecEncoder::Flush()
+ 	status_t status = B_OK;
+ 	int result;
+ 	while ((result = avcodec_receive_packet(fCodecContext, packet)) == 0) {
++		if (packet->size == 0) {
++			// FLAC ends with a packet that only carries side data (its
++			// final STREAMINFO), timed at the end of the stream; the writer
++			// takes no side data, and muxers like AVI refuse its time stamp.
++			av_packet_unref(packet);
++			continue;
++		}
+ 		info.start_time = packet->pts;
+ 		info.flags = (packet->flags & AV_PKT_FLAG_KEY) != 0
+ 			? B_MEDIA_KEY_FRAME : 0;
+@@ -580,9 +587,18 @@ AVCodecEncoder::_Setup()
+ 		// which the writer writes before the first Encode(). A parameter
+ 		// change runs this again and passes the new data. If the codec
+ 		// cannot be opened, Encode() fails, as before.
+-		if (_OpenCodecIfNeeded() && fCodecContext->extradata_size > 0) {
+-			WriteTrackInfo(kCodecHeaderTrackInfo, fCodecContext->extradata,
+-				fCodecContext->extradata_size);
++		if (_OpenCodecIfNeeded()) {
++			if (fCodecContext->extradata_size > 0) {
++				WriteTrackInfo(kCodecHeaderTrackInfo, fCodecContext->extradata,
++					fCodecContext->extradata_size);
++			}
++			// Some file formats derive the stream's time base from it, and
++			// it is not fixed for every codec (FLAC).
++			if (fCodecContext->frame_size > 0) {
++				WriteTrackInfo(kCodecFrameSizeTrackInfo,
++					&fCodecContext->frame_size,
++					sizeof(fCodecContext->frame_size));
++			}
+ 		}
+ 		return B_OK;
+ 	}
+diff --git a/src/add-ons/media/plugins/ffmpeg/AVFormatWriter.cpp b/src/add-ons/media/plugins/ffmpeg/AVFormatWriter.cpp
+index 30a7eac081..c373aca83c 100644
+--- a/src/add-ons/media/plugins/ffmpeg/AVFormatWriter.cpp
++++ b/src/add-ons/media/plugins/ffmpeg/AVFormatWriter.cpp
+@@ -337,6 +337,16 @@ AVFormatWriter::StreamCookie::AddTrackInfo(uint32 code,
+ 
+ 	BAutolock _(fStreamLock);
+ 
++	if (code == kCodecFrameSizeTrackInfo) {
++		// The encoder's frame size. The AVI muxer derives the stream's time
++		// base from it; without it, FLAC got a time base of one sample and
++		// an empty chunk for every sample between two packets.
++		if (data == NULL || size != sizeof(int) || *(const int*)data < 0)
++			return B_BAD_VALUE;
++		fStream->codecpar->frame_size = *(const int*)data;
++		return B_OK;
++	}
++
+ 	if (code != kCodecHeaderTrackInfo)
+ 		return B_NOT_SUPPORTED;
+ 
+@@ -577,7 +587,7 @@ AVFormatWriter::AddTrackInfo(void* _cookie, uint32 code,
+ 
+ 	StreamCookie* cookie = reinterpret_cast<StreamCookie*>(_cookie);
+ 
+-	if (code == kCodecHeaderTrackInfo) {
++	if (code == kCodecHeaderTrackInfo || code == kCodecFrameSizeTrackInfo) {
+ 		// Goes into the file header, so it is only taken before that is
+ 		// written.
+ 		if (fCodecOpened)
+diff --git a/src/add-ons/media/plugins/ffmpeg/EncoderTable.h b/src/add-ons/media/plugins/ffmpeg/EncoderTable.h
+index 844297c2be..60226d0025 100644
+--- a/src/add-ons/media/plugins/ffmpeg/EncoderTable.h
++++ b/src/add-ons/media/plugins/ffmpeg/EncoderTable.h
+@@ -28,6 +28,9 @@ struct EncoderDescription {
+ // Track info code with which AVCodecEncoder passes its codec's header data
+ // (AVCodecContext::extradata) to AVFormatWriter for the file header.
+ static const uint32 kCodecHeaderTrackInfo = 'ffxd';
++// Track info code with which AVCodecEncoder passes its audio codec's frame
++// size (AVCodecContext::frame_size, an int) to AVFormatWriter.
++static const uint32 kCodecFrameSizeTrackInfo = 'ffxf';
+ 
+ 
+ extern const EncoderDescription gEncoderTable[];
+-- 
+2.56.1.windows.2
+

@@ -1,0 +1,33 @@
+state: ready, NOT pushed (fork branch ffmpeg-audio-frame-size). Stacked on ffmpeg-encoder-drain (#1157) on #1156 on #1154
+ on #1153. TODO audio item 4 (AVI + FLAC zeros).
+ffmpeg-audio-frame-size: AVI + FLAC files huge (one empty chunk per sample between packets) because codecpar->frame_size
+ was never set; avienc ff_parse_specific_params falls back to 1/sample_rate when av_get_audio_frame_duration2() is 0
+ (FLAC) and avi_write_packet fills dts gaps with empty packets when block_align == 0.
+Commit 96d0dcc7f2 on 915eeaebd2, 3 files, +33 -4.
+Completeness review:
+- Siblings: frame_size sent for every opened audio codec (AC-3 1536, AAC 1024, FLAC 4608, PCM 0 -> not sent); FFmpeg
+  CLI sets the same via avcodec_parameters_from_context. All other matrix files same size and decode (x86_64, gcc2).
+  Video unchanged (time base from field rate already).
+- Empty-packet skip: only FLAC emits a side-data-only packet at the drain (flacenc flush, AV_PKT_DATA_NEW_EXTRADATA);
+  WriteChunk passes no side data, so nothing is lost (Matroska could rewrite STREAMINFO from it - possible follow-up
+  with a side-data path). Found with the v1 build on gcc2: "non monotonically increasing dts 19 >= 19" +
+  Flush() "General system error"; v2 clean on x86_64 and gcc2.
+- Writer: size/NULL/negative checked; only before the header (B_NOT_ALLOWED after), under fStreamLock.
+- 32/64-bit: int frame_size, sizeof(int) both sides; x86_64, gcc2, x86 (v1) built.
+- Style: tabs, < 80 columns.
+REVIEW.md check (2026-12-10): class "media kit" (§3: 1 area maintainer; smoke + relevant stress). Smoke: format x
+ encoder matrix sizes + decode + RIFF chunk list (rifflist.c) on x86_64 and gcc2; MediaConverter AVI conversion;
+ suite. Stress: covered by the #1157 runs (unchanged paths) + 10 s A/V AVI. Size 37 lines. Signed-off-by +
+ Assisted-by; Revert plan + How this was tested; stacked PR says which commit.
+TESTED (2026-12-10), results/x86_64/framesize-108.txt, results/x86-gcc2-framesize.txt, suite-all-fs2.txt:
+ avi FLAC 2 s 2132764 B / 87582 chunks -> 31276 B / 20 chunks; avi MPEG-4+FLAC 10 s 11440300 B / 438154 -> 932908 B /
+ 346; avi AC-3 39378 unchanged; wav/mkv/ogg FLAC, mkv AAC/AC-3, raw: same sizes, same decode (87552 FLAC = reader,
+ #1159). gcc2 same (31274 B). AVI header CountFrames 442368 (packets x 4608, as ffmpeg CLI).
+ MediaConverter_all twoaudio.mkv -> AVI MPEG-4+FLAC: 1110688 B, 692 chunks, 500 video fr, audio 0.1218/0.0844/440.0.
+ Suite: identical to suite-all-drain.txt.
+UPSTREAM CHECK (2026-12-10): haiku/haiku master 91410713bc AVFormatWriter never sets frame_size. Not fixed upstream.
+Not done from item 4: (a) one receive per send - no encoder offered returns more than one packet per frame; no
+ observable effect, left. (b) FLAC/AC-3 offered for muxers that refuse them - avformat_query_codec() answers
+ AVERROR_PATCHWELCOME (unknown) for dv/mpeg/ogg (no query_codec, no codec_tag), so it cannot filter; needs a
+ per-muxer table or a writer query in the plugin API; the error does show at the first write. Left.
+Tools: ../mediaconverter-audit/{rifflist.c,fs-t.sh,fs109.sh,fs2.sh}.
