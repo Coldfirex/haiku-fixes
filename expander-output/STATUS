@@ -1,0 +1,12 @@
+state: ready, NOT pushed (fork branch expander-output 64b7bb1500, from upstream/main c661e7e8e8; touches
+ExpanderThread.cpp like expander-gz-rule (#?), different function: git merge-tree clean both ways).
+Audit finding E3. Commit 64b7bb1500: ExpanderThread.cpp +25 -18.
+Tests (VM 108, exout.sh): 20000-file zip 42.3 s -> 19.4 s, 20000 files both; password zip prompt shown both.
+Completeness review:
+- Non-blocking streams: fgets returns NULL on EAGAIN as before; feof checked after the stdout drain as before.
+- Window side unchanged: 'outp' handler loops over all "output" strings; batches still <= 50 lines.
+- Busy loop: only while data keeps coming; idle wait unchanged (100 ms).
+- stderr: still one line per pass (alerts suspend the command per line); a stderr line now also skips the sleep.
+- 'outp' MakeEmpty() keeps what. gcc2: nothing new.
+REVIEW.md check (2026-12-10): userland app, size 43 lines, before/after numbers, Revert plan, sign-off.
+UPSTREAM CHECK (2026-12-10): haiku master 91410713bc same code (ExpanderThread.cpp: 50 lines + snooze(100000)). Not fixed.

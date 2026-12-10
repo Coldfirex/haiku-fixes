@@ -1,0 +1,86 @@
+From 64b7bb1500103d230f7b0c27e4e2cfff43d7bb07 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 10 Dec 2026 17:06:43 -0600
+Subject: [PATCH] Expander: read the command's output as fast as it comes
+
+ExpanderThread read at most 50 lines of the command's output, then
+slept 100 ms, so Expander could not show more than 500 lines a second.
+Expanding a zip of 20000 files took 42 s, unzip alone 13 s.
+
+Read all output there is, sent to the window in messages of up to 50
+lines as before, and sleep only when there was none. Error lines are
+still read one at a time, since each one can stop the command for an
+alert. The zip now takes 19 s.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/apps/expander/ExpanderThread.cpp | 43 ++++++++++++++++------------
+ 1 file changed, 25 insertions(+), 18 deletions(-)
+
+diff --git a/src/apps/expander/ExpanderThread.cpp b/src/apps/expander/ExpanderThread.cpp
+index a37f0c900e..002b318d73 100644
+--- a/src/apps/expander/ExpanderThread.cpp
++++ b/src/apps/expander/ExpanderThread.cpp
+@@ -109,33 +109,40 @@ ExpanderThread::ExecuteUnit(void)
+ 	// read output and error from command
+ 	// send it to window
+ 
++	// Read everything there is, in messages of up to 50 lines, and only
++	// wait when there was nothing: reading 50 lines every 100 ms made
++	// large archives take several times longer than the command itself.
++	bool readSomething = false;
+ 	BMessage message('outp');
+-	bool outputAdded = false;
+-	for (int32 i = 0; i < 50; i++) {
+-		char* output_string = fgets(fExpanderOutputBuffer , LINE_MAX,
+-			fExpanderOutput);
+-		if (output_string == NULL)
+-			break;
+-
+-		message.AddString("output", output_string);
+-		outputAdded = true;
++	int32 lines = 0;
++	while (fgets(fExpanderOutputBuffer, LINE_MAX, fExpanderOutput) != NULL) {
++		message.AddString("output", fExpanderOutputBuffer);
++		readSomething = true;
++		if (++lines == 50) {
++			fWindowMessenger->SendMessage(&message);
++			message.MakeEmpty();
++			lines = 0;
++		}
+ 	}
+-	if (outputAdded)
++	if (lines > 0)
+ 		fWindowMessenger->SendMessage(&message);
+ 
+ 	if (feof(fExpanderOutput))
+ 		return EOF;
+ 
+-	char* error_string = fgets(fExpanderOutputBuffer, LINE_MAX,
+-		fExpanderError);
+-	if (error_string != NULL && strcmp(error_string, "\n")) {
+-		BMessage message('errp');
+-		message.AddString("error", error_string);
+-		fWindowMessenger->SendMessage(&message);
++	// one error line at a time: each one can stop the command for an alert
++	if (fgets(fExpanderOutputBuffer, LINE_MAX, fExpanderError) != NULL) {
++		readSomething = true;
++		if (strcmp(fExpanderOutputBuffer, "\n") != 0) {
++			BMessage error('errp');
++			error.AddString("error", fExpanderOutputBuffer);
++			fWindowMessenger->SendMessage(&error);
++		}
+ 	}
+ 
+-	// streams are non blocking, sleep every 100ms
+-	snooze(100000);
++	// the streams are non-blocking
++	if (!readSomething)
++		snooze(100000);
+ 
+ 	return B_OK;
+ }
+-- 
+2.56.1.windows.2
+
