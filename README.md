@@ -29,6 +29,8 @@ wireless-autojoin-poll/  poll for scan results when WLAN_SCANNED is missing
 MediaConverter: fixes submitted as PRs #1145-#1151 (in submitted/); audit and test tools: [`mediaconverter-audit/STATUS`](mediaconverter-audit/STATUS).
 Media Kit: audio encoding fix submitted as PR #1153 (submitted/ffmpeg-audio-frame-format); remaining audio issues in TODO.md.
 Media Kit: planar sample formats (AC-3/AAC) submitted as PR #1154, depends on #1153 (submitted/ffmpeg-audio-planar).
+Media Kit: codec header data for the writer (Haiku Trac #18233; FLAC in Matroska/Ogg, AAC in Matroska) ready, not
+pushed (ffmpeg-codec-header/, stacked on #1154).
 
 BFS (submission order and rules: [`bfs-submission-plan.md`](bfs-submission-plan.md); tests: [`unit-test-plan.md`](unit-test-plan.md)):
 

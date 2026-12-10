@@ -1,0 +1,219 @@
+From 63948a542b515d02c0b8d743b77d85cf8c868cb9 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 10 Dec 2026 07:33:24 -0600
+Subject: [PATCH] media: pass the encoder's codec header data to the writer
+
+Some file formats store codec header data in their header: Matroska needs
+the FLAC STREAMINFO and the AAC AudioSpecificConfig, Ogg the FLAC
+STREAMINFO. FFmpeg's encoders create this data when they are opened, but
+AVCodecEncoder opened its codec on the first Encode(), after
+BMediaFile::CommitHeader() had written the file header, and there was no
+way for an encoder to pass anything to the writer but chunks. So FLAC in
+Matroska and Ogg and AAC in Matroska failed ("Error parsing AAC
+extradata", "General system error"). This is Haiku Trac #18233.
+
+Media Kit (private API): ChunkWriter gets AddTrackInfo(), which the
+MediaWriter's chunk writer forwards to MediaWriter::AddTrackInfo() for its
+stream, and Encoder gets WriteTrackInfo(), which calls it. Only libmedia
+implements ChunkWriter, and the new Encoder method is not virtual.
+
+ffmpeg add-on: AVCodecEncoder opens audio codecs at the end of _Setup(),
+which SetUp() and SetEncodeParameters() call, and passes the codec's
+extradata with a private track info code. AVFormatWriter stores it in the
+stream's codec parameters if the header is not written yet. A failure to
+open the codec is still reported by Encode(). _Setup() now also marks the
+new codec context as not opened. Video encoders are unchanged.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ headers/private/media/EncoderPlugin.h         |  9 +++++
+ .../media/plugins/ffmpeg/AVCodecEncoder.cpp   | 15 ++++++++
+ .../media/plugins/ffmpeg/AVFormatWriter.cpp   | 36 +++++++++++++++++--
+ .../media/plugins/ffmpeg/EncoderTable.h       |  5 +++
+ src/kits/media/EncoderPlugin.cpp              | 11 ++++++
+ src/kits/media/MediaWriter.cpp                |  6 ++++
+ 6 files changed, 80 insertions(+), 2 deletions(-)
+
+diff --git a/headers/private/media/EncoderPlugin.h b/headers/private/media/EncoderPlugin.h
+index 8aa655a33d..f95eb55142 100644
+--- a/headers/private/media/EncoderPlugin.h
++++ b/headers/private/media/EncoderPlugin.h
+@@ -22,6 +22,9 @@ public:
+ 	virtual	status_t			WriteChunk(const void* chunkBuffer,
+ 									size_t chunkSize,
+ 									media_encode_info* encodeInfo) = 0;
++	virtual	status_t			AddTrackInfo(uint32 code, const void* data,
++									size_t size, uint32 flags)
++										{ return B_NOT_SUPPORTED; }
+ };
+ 
+ 
+@@ -77,6 +80,12 @@ public:
+ 									size_t chunkSize,
+ 									media_encode_info* encodeInfo);
+ 
++	// Passes track info to the writer of the encoder's stream, for example
++	// codec header data the file format needs in its header. The writer
++	// must get it before its CommitHeader().
++			status_t			WriteTrackInfo(uint32 code, const void* data,
++									size_t size, uint32 flags = 0);
++
+ 			void				SetChunkWriter(ChunkWriter* writer);
+ 
+ 	virtual status_t			Perform(perform_code code, void* data);
+diff --git a/src/add-ons/media/plugins/ffmpeg/AVCodecEncoder.cpp b/src/add-ons/media/plugins/ffmpeg/AVCodecEncoder.cpp
+index fba4a8b0fa..bed5e68223 100644
+--- a/src/add-ons/media/plugins/ffmpeg/AVCodecEncoder.cpp
++++ b/src/add-ons/media/plugins/ffmpeg/AVCodecEncoder.cpp
+@@ -291,6 +291,8 @@ AVCodecEncoder::_Setup()
+ 	fCodecContext = avcodec_alloc_context3(fCodec);
+ 	if (fCodecContext == NULL)
+ 		return B_NO_INIT;
++	// A new context, which has to be opened again
++	fCodecInitStatus = CODEC_INIT_NEEDED;
+ 
+ 	if (fInputFormat.type == B_MEDIA_RAW_VIDEO) {
+ 		TRACE("  B_MEDIA_RAW_VIDEO\n");
+@@ -494,6 +496,19 @@ AVCodecEncoder::_Setup()
+ 		fCodecContext->mb_decision = 2;
+ 	}
+ 
++	if (fInputFormat.type == B_MEDIA_RAW_AUDIO) {
++		// Open audio codecs now: some file formats store the codec's header
++		// data (FLAC STREAMINFO, AAC AudioSpecificConfig) in their header,
++		// which the writer writes before the first Encode(). A parameter
++		// change runs this again and passes the new data. If the codec
++		// cannot be opened, Encode() fails, as before.
++		if (_OpenCodecIfNeeded() && fCodecContext->extradata_size > 0) {
++			WriteTrackInfo(kCodecHeaderTrackInfo, fCodecContext->extradata,
++				fCodecContext->extradata_size);
++		}
++		return B_OK;
++	}
++
+ 	// Unfortunately, we may fail later, when we try to open the codec
+ 	// for real... but we need to delay this because we still allow
+ 	// parameter/quality changes.
+diff --git a/src/add-ons/media/plugins/ffmpeg/AVFormatWriter.cpp b/src/add-ons/media/plugins/ffmpeg/AVFormatWriter.cpp
+index e8bfdb911f..30a7eac081 100644
+--- a/src/add-ons/media/plugins/ffmpeg/AVFormatWriter.cpp
++++ b/src/add-ons/media/plugins/ffmpeg/AVFormatWriter.cpp
+@@ -6,6 +6,7 @@
+ 
+ #include "AVFormatWriter.h"
+ 
++#include <limits.h>
+ #include <stdio.h>
+ #include <string.h>
+ #include <stdlib.h>
+@@ -336,7 +337,29 @@ AVFormatWriter::StreamCookie::AddTrackInfo(uint32 code,
+ 
+ 	BAutolock _(fStreamLock);
+ 
+-	return B_NOT_SUPPORTED;
++	if (code != kCodecHeaderTrackInfo)
++		return B_NOT_SUPPORTED;
++
++	// The encoder's codec header data, which some file formats store in
++	// their header (FLAC and AAC in Matroska, FLAC in Ogg, ...).
++	if ((data == NULL && size > 0)
++		|| size > (size_t)INT_MAX - AV_INPUT_BUFFER_PADDING_SIZE) {
++		return B_BAD_VALUE;
++	}
++
++	uint8_t* extradata = NULL;
++	if (size > 0) {
++		extradata = (uint8_t*)av_mallocz(size + AV_INPUT_BUFFER_PADDING_SIZE);
++		if (extradata == NULL)
++			return B_NO_MEMORY;
++		memcpy(extradata, data, size);
++	}
++
++	av_freep(&fStream->codecpar->extradata);
++	fStream->codecpar->extradata = extradata;
++	fStream->codecpar->extradata_size = (int)size;
++
++	return B_OK;
+ }
+ 
+ 
+@@ -552,10 +575,19 @@ AVFormatWriter::AddTrackInfo(void* _cookie, uint32 code,
+ 	TRACE("AVFormatWriter::AddTrackInfo(%" B_PRIu32 ", %p, %ld, %" B_PRIu32 ")\n",
+ 		code, data, size, flags);
+ 
++	StreamCookie* cookie = reinterpret_cast<StreamCookie*>(_cookie);
++
++	if (code == kCodecHeaderTrackInfo) {
++		// Goes into the file header, so it is only taken before that is
++		// written.
++		if (fCodecOpened)
++			return B_NOT_ALLOWED;
++		return cookie->AddTrackInfo(code, data, size, flags);
++	}
++
+ 	if (fHeaderError != 0)
+ 		return B_ERROR;
+ 
+-	StreamCookie* cookie = reinterpret_cast<StreamCookie*>(_cookie);
+ 	return cookie->AddTrackInfo(code, data, size, flags);
+ }
+ 
+diff --git a/src/add-ons/media/plugins/ffmpeg/EncoderTable.h b/src/add-ons/media/plugins/ffmpeg/EncoderTable.h
+index f70ef88c5b..844297c2be 100644
+--- a/src/add-ons/media/plugins/ffmpeg/EncoderTable.h
++++ b/src/add-ons/media/plugins/ffmpeg/EncoderTable.h
+@@ -25,6 +25,11 @@ struct EncoderDescription {
+ };
+ 
+ 
++// Track info code with which AVCodecEncoder passes its codec's header data
++// (AVCodecContext::extradata) to AVFormatWriter for the file header.
++static const uint32 kCodecHeaderTrackInfo = 'ffxd';
++
++
+ extern const EncoderDescription gEncoderTable[];
+ extern const size_t gEncoderCount;
+ 
+diff --git a/src/kits/media/EncoderPlugin.cpp b/src/kits/media/EncoderPlugin.cpp
+index 8851feb032..21c796ecef 100644
+--- a/src/kits/media/EncoderPlugin.cpp
++++ b/src/kits/media/EncoderPlugin.cpp
+@@ -89,6 +89,17 @@ Encoder::WriteChunk(const void* chunkBuffer, size_t chunkSize,
+ }
+ 
+ 
++status_t
++Encoder::WriteTrackInfo(uint32 code, const void* data, size_t size,
++	uint32 flags)
++{
++	if (fChunkWriter == NULL)
++		return B_NO_INIT;
++
++	return fChunkWriter->AddTrackInfo(code, data, size, flags);
++}
++
++
+ void
+ Encoder::SetChunkWriter(ChunkWriter* writer)
+ {
+diff --git a/src/kits/media/MediaWriter.cpp b/src/kits/media/MediaWriter.cpp
+index 994795498b..56704b0b75 100644
+--- a/src/kits/media/MediaWriter.cpp
++++ b/src/kits/media/MediaWriter.cpp
+@@ -35,6 +35,12 @@ public:
+ 			encodeInfo);
+ 	}
+ 
++	virtual status_t AddTrackInfo(uint32 code, const void* data, size_t size,
++		uint32 flags)
++	{
++		return fWriter->AddTrackInfo(fStreamIndex, code, data, size, flags);
++	}
++
+ private:
+ 	MediaWriter*	fWriter;
+ 	int32			fStreamIndex;
+-- 
+2.56.1.windows.2
+
