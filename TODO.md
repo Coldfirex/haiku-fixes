@@ -32,6 +32,14 @@ mediaconverter-audit/results/aenc-matrix.txt. Still broken, each a separate chan
  4. Minor: one avcodec_receive_packet() per sent frame; writer offers FLAC for dv/mpg muxers that reject it;
     AVI + FLAC writes ~1 MB of zeros after idx1.
 
+## MediaConverter: check whether Haiku Trac #11657 is still an issue (user request, 2026-12-10)
+
+#11657 "MediaConverter could use more CPU cores" (open, Applications/MediaConverter). Check whether it still
+applies on RenkuOS: the ffmpeg add-on enabled multi-threaded decoding in 2024 (1f09e28c68), but encoding
+threads (AVCodecContext thread_count/thread_type in AVCodecEncoder) and MediaConverter itself (one converter
+thread, one file at a time) may still use a single core. Measure CPU use during a conversion on the laptop
+(4 cores) before changing anything.
+
 ## Media Kit: update the system FFmpeg to the latest release (user request, 2026-12-10)
 
 The system uses FFmpeg 6.1 (libavcodec 60.31; HaikuPorts ffmpeg6-6.1.5-2, and ffmpeg6_x86 on x86_gcc2, see
