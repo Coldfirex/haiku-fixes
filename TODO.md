@@ -20,7 +20,7 @@ and 10830 (ffmpeg 8 build), and neither touches audio. Cite #9616/#18233 in any 
 channel layout, and avcodec_send_frame() then cannot copy the samples (EINVAL). Fixed in submitted/ffmpeg-audio-frame-format/ (PR #1153)
 : raw audio (WAV, Matroska) and FLAC (WAV, AVI) now work. Format x encoder matrix:
 mediaconverter-audit/results/aenc-matrix.txt. Still broken, each a separate change, in suggested order:
- 1. Planar-only encoders (AAC, AC-3, and Vorbis/MP3/Opus if offered): AVFormatWriter's sample format switch has no
+ 1. [FIXED in ffmpeg-audio-planar/, ready, stacked on #1153: AC-3 works; AAC then blocked by 3.] Planar-only encoders (AAC, AC-3, and Vorbis/MP3/Opus if offered): AVFormatWriter's sample format switch has no
     planar cases -> B_MEDIA_BAD_FORMAT -> "Initialization failed". Needs: accept planar formats and deinterleave
     in AVCodecEncoder (or use libswresample).
  2. No encoder drain at the end: BMediaTrack::Flush() calls only the writer; the FIFO remainder and the encoder's
