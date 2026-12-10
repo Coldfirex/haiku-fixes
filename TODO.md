@@ -3,7 +3,7 @@
 Found while testing other fixes. No patch yet.
 
 ## App audits: StyledEdit, Expander, CodyCam (2026-12-10, app-audits/README.md)
-codycam-settings-window, stylededit-find-window, stylededit-message-leaks submitted as #1178, #1179, #1180. expander-gz-rule (upstream import) and expander-settings pushed to fork, PRs to open. expander-output ready, not pushed. Next: CodyCam FTP port (libnetapi
+codycam-settings-window, stylededit-find-window, stylededit-message-leaks submitted as #1178, #1179, #1180. expander-gz-rule #1192 and expander-settings #1193 submitted. expander-output pushed, PR to open. Next: CodyCam FTP port (libnetapi
 BNetAddress::SetTo service), SFTP host parse, kill(-1), FTP reply loop).
 
 ## Media Kit: audio encoding fails with every encoder (ffmpeg add-on)
