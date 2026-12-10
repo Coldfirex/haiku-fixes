@@ -1,0 +1,28 @@
+diff --git a/src/apps/mediaconverter/MediaConverterApp.cpp b/src/apps/mediaconverter/MediaConverterApp.cpp
+index 02b4c9b197..19b61e43c0 100644
+--- a/src/apps/mediaconverter/MediaConverterApp.cpp
++++ b/src/apps/mediaconverter/MediaConverterApp.cpp
+@@ -398,6 +398,7 @@ MediaConverterApp::_ConvertFile(BMediaFile* inFile, BMediaFile* outFile,
+ 			outAudFormat.type = B_MEDIA_RAW_AUDIO;
+ 			raf = &(outAudFormat.u.raw_audio);
+ 			inTrack->DecodedFormat(&outAudFormat);
++			fprintf(stderr, "PROBE audio buffer_size before CreateTrack: %u fmt 0x%x ch %u\n", (unsigned)raf->buffer_size, (unsigned)raf->format, (unsigned)raf->channel_count);
+ 
+ 			audioBuffer = new uint8[raf->buffer_size];
+ //			audioFrameSize = (raf->format & media_raw_audio_format::B_AUDIO_SIZE_MASK)
+@@ -407,6 +408,7 @@ MediaConverterApp::_ConvertFile(BMediaFile* inFile, BMediaFile* outFile,
+ 			// Negociate the format with the inTrack again in case the codec
+ 			// made some changes to it...
+ 			inTrack->DecodedFormat(&outAudFormat);
++			fprintf(stderr, "PROBE audio buffer_size after renegotiation: %u fmt 0x%x ch %u\n", (unsigned)raf->buffer_size, (unsigned)raf->format, (unsigned)raf->channel_count);
+ 
+ 			if (outAudTrack != NULL) {
+ 				if (outAudTrack->SetQuality(audioQuality / 100.0f) != B_OK
+@@ -458,6 +460,7 @@ MediaConverterApp::_ConvertFile(BMediaFile* inFile, BMediaFile* outFile,
+ 					= inFormat.u.raw_video.pixel_height_aspect;
+ 			}
+ 
++			fprintf(stderr, "PROBE video encoded %dx%d decoded line_count %u bytes_per_row %u\n", (int)width, (int)height, (unsigned)rvf->display.line_count, (unsigned)rvf->display.bytes_per_row);
+ 			videoBuffer = new (std::nothrow) uint8[height
+ 				* rvf->display.bytes_per_row];
+ 			outVidTrack = outFile->CreateTrack(&outVidFormat, videoCodec);

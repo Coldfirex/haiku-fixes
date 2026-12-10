@@ -1,0 +1,18 @@
+Trim accuracy, VM 108 x86_64, input v100.mkv (100 frames, 25 fps, frame N shows index N; mcprobe reads it back)
+selection = the file, Matroska / MPEG-4 video. "mcgen frames a..b" = first..last source frame in the output.
+expected: 1000 ms- = frames 25..99 (75); 1000-3000 = 25..74 (50); 0-2000 = 0..49 (50)
+
+== main -S 1000            decoded 74 frames, mcgen frames 24..97
+== main -S 1000 -E 3000    decoded 48 frames, mcgen frames 24..70
+== main -S 0 -E 2000       decoded 48 frames, mcgen frames 0..47
+== trim -S 1000            decoded 75 frames, mcgen frames 25..99
+== trim -S 1000 -E 3000    decoded 50 frames, mcgen frames 25..74
+== trim -S 0 -E 2000       decoded 50 frames, mcgen frames 0..49
+== all  (same as trim for all three)
+
+Selected file, full range (end field unchanged):
+  main: 98 frames 0..97 (sel-full); without a selection 99 frames 0..98
+  trim (first version, seek only when start > 0): 98 frames, first frame grey (index 127):
+       the info view had read the same BMediaFile's track, conversion started mid-stream
+  trim (seek always, 8d8412a694): 100 frames 0..99
+  all: 100 frames 0..99

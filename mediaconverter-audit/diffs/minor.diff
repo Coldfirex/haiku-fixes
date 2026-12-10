@@ -1,0 +1,82 @@
+diff --git a/src/apps/mediaconverter/MediaConverterApp.cpp b/src/apps/mediaconverter/MediaConverterApp.cpp
+index 02b4c9b197..8decb7ec5d 100644
+--- a/src/apps/mediaconverter/MediaConverterApp.cpp
++++ b/src/apps/mediaconverter/MediaConverterApp.cpp
+@@ -84,7 +84,6 @@ MediaConverterApp::MessageReceived(BMessage *msg)
+ 		case CONVERSION_DONE_MESSAGE:
+ 			fCancel = false;
+ 			fConverting = false;
+-			DetachCurrentMessage();
+ 			BMessenger(fWin).SendMessage(msg);
+ 			break;
+ 
+@@ -214,7 +213,7 @@ MediaConverterApp::_CreateOutputFile(BDirectory directory,
+ 				"Defaulting to /boot/home"),
+ 			B_TRANSLATE("OK"));
+ 		alert->SetFlags(alert->Flags() | B_CLOSE_ON_ESCAPE);
+-		alert->Go();
++		alert->Go(NULL);
+ 		directory.SetTo("/boot/home");
+ 	}
+ 
+@@ -516,7 +515,8 @@ MediaConverterApp::_ConvertFile(BMediaFile* inFile, BMediaFile* outFile,
+ 		B_TRANSLATE("The file has multiple audio or video tracks, only the first one of each will "
+ 			"be converted."),
+ 		B_TRANSLATE("Understood"), NULL, NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+-		alert->Go();
++		alert->Go(NULL);
++			// don't stop the conversion until the user clicks it
+ 	}
+ 
+ 	if (fCancel) {
+diff --git a/src/apps/mediaconverter/MediaConverterWindow.cpp b/src/apps/mediaconverter/MediaConverterWindow.cpp
+index 9252cc3572..3267e8fe0f 100644
+--- a/src/apps/mediaconverter/MediaConverterWindow.cpp
++++ b/src/apps/mediaconverter/MediaConverterWindow.cpp
+@@ -430,8 +430,6 @@ MediaConverterWindow::MessageReceived(BMessage* message)
+ 
+ 		case B_REFS_RECEIVED:
+ 			// Media Files Seleced by Open Panel
+-			DetachCurrentMessage();
+-			message->what = B_REFS_RECEIVED;
+ 			BMessenger(be_app).SendMessage(message);
+ 			// fall through
+ 
+@@ -753,9 +751,14 @@ MediaConverterWindow::AddSourceFile(BMediaFile* file, const entry_ref& ref)
+ 		return false;
+ 
+ 	if (!fOutputDirSpecified) {
++		// Follow the source file's folder only if it can be written to.
++		// Otherwise keep the current output folder: _SetOutputFolder()
++		// would show an alert for every file added from such a folder.
+ 		BEntry entry(&ref);
+ 		entry.GetParent(&entry);
+-		_SetOutputFolder(entry);
++		BPath path;
++		if (entry.GetPath(&path) == B_OK && access(path.Path(), W_OK) == 0)
++			_SetOutputFolder(entry);
+ 	}
+ 
+ 	return true;
+diff --git a/src/apps/mediaconverter/MediaFileInfo.cpp b/src/apps/mediaconverter/MediaFileInfo.cpp
+index dd7962f5c2..eba7831a66 100644
+--- a/src/apps/mediaconverter/MediaFileInfo.cpp
++++ b/src/apps/mediaconverter/MediaFileInfo.cpp
+@@ -79,7 +79,8 @@ MediaFileInfo::LoadInfo(BMediaFile* file)
+ 				B_TRANSLATE_COMMENT("%u × %u, %.2ffps", "Width × Height, fps;"
+ 				"The '×' is the Unicode multiplication sign U+00D7"),
+ 				(unsigned)format.Width(), (unsigned)format.Height(),
+-				rvf->field_rate / rvf->interlace);
++				rvf->interlace > 0
++					? rvf->field_rate / rvf->interlace : rvf->field_rate);
+ 
+ 			details << " / ";
+ 			frameFormat.Format(details, videoFrames);
+@@ -101,7 +102,6 @@ MediaFileInfo::LoadInfo(BMediaFile* file)
+ 				static BStringFormat bitFormat(
+ 					B_TRANSLATE("{0, plural, one{# bit} other{# bits}}"));
+ 				bitFormat.Format(details, bytesPerSample * 8);
+-				details.SetToFormat(B_TRANSLATE("%d bit "), bytesPerSample * 8);
+ 			} else {
+ 				static BStringFormat bitFormat(
+ 					B_TRANSLATE("{0, plural, one{# byte} other{# bytes}}"));

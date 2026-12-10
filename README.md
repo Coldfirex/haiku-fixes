@@ -26,6 +26,19 @@ syslog-remote-forward/   optional RFC 3164 UDP client in syslog_daemon
 wireless-autojoin-poll/  poll for scan results when WLAN_SCANNED is missing
 ```
 
+MediaConverter (audit and test tools: [`mediaconverter-audit/STATUS`](mediaconverter-audit/STATUS)).
+Branches local, not pushed; PR-LINK.txt in each folder works once the branch is pushed:
+
+```
+mediaconverter-quality-value/       quality sliders had no effect (100% gave the lowest quality)
+mediaconverter-video-quality-label/ "Video quality not supported" shown on success
+mediaconverter-output-name/         "clip.mkv 1" -> "clip 1.mkv"
+mediaconverter-minor-fixes/         4 small commits: leaks, blocking alerts, file info, read-only folder
+mediaconverter-info-own-file/       info view freed the converter's track (abort / truncated output)
+mediaconverter-convert-errors/      failures and cancel reported as success, broken files kept
+mediaconverter-trim/                start/end applied to every file; frames lost (on convert-errors)
+```
+
 BFS (submission order and rules: [`bfs-submission-plan.md`](bfs-submission-plan.md); tests: [`unit-test-plan.md`](unit-test-plan.md)):
 
 ```
@@ -86,6 +99,8 @@ hold/net-server-interface-network/  interfaces network name read from parent
 hold/processcontroller-scheduler-settings/ only with the power_daemon policy
 hold/acpi-battery-source-log/ on-battery log; rate-0 reading logs the wrong source
 hold/webpositive-self-signed-cert/ no self-signed cert prompt; fix belongs in HaikuWebKit
+hold/mediaconverter-default-codecs/ waits for working audio encoding (TODO.md)
+hold/mediaconverter-buffers/  defensive only; buffer sizes never changed in tests
 ```
 
 Known issues found while testing, no patch yet: [`TODO.md`](TODO.md).

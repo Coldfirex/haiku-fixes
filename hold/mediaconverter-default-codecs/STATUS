@@ -1,0 +1,7 @@
+state: HOLD until audio encoding works (ffmpeg add-on). Code is right; the effect today is bad.
+mediaconverter-default-codecs: mark the first encoder instead of "No audio"/"No video". Commit 74218f5311.
+Evidence (VM 108): defaults on a video-only file: main writes an unreadable AVI ("no tracks found"); this branch
+ writes a playable AVI (100 frames). But for files with audio the default audio codec is now FLAC (Matroska) or
+ FLAC/AC-3 (AVI), and audio encoding fails with every encoder on this RenkuOS version, so default conversions of
+ files with audio fail (with convert-errors: reported, no output) instead of silently dropping the audio.
+Alternative if wanted sooner: default only the video codec (keep "No audio").

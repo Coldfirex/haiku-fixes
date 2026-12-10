@@ -1,0 +1,10 @@
+state: ready, not pushed (waiting for the user)
+mediaconverter-output-name: "clip.mkv 1" -> "clip 1.mkv"; ".hidden" no longer becomes ".mkv"
+Branch mediaconverter-output-name, commit 0f40202ad8 on main 4fc9da25f. Audit finding 10.
+
+Completeness review: baseName cut at the last dot only when it is not the first character; extension added only when
+ the format has one; numbering loop starts at 1 like before; BString only, no buffers.
+REVIEW.md check (2026-12-10): class Userland app (§3: 1 area reviewer, smoke pass); size 31 lines; trailers present; PR.md Revert plan + How this was tested; both Tier 1 builds clean; §9: n/a.
+TESTED VM 108: v100.mkv -> "v100 1.mkv" (main "v100.mkv 1"), twoaudio.mkv, a10.wav likewise; .hid -> ".hid.mkv"
+ (main ".mkv"); clip.v2.mkv -> "clip.v2 1.mkv" (main "clip.v2.mkv 1"). Format without extension: by review only.
+ 32-bit: VM 109 x86_gcc2 build clean, same results (results/x86, results/x86-v2).

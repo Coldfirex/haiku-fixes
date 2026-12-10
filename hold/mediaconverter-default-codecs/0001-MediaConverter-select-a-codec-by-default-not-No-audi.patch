@@ -1,0 +1,79 @@
+From 74218f531136b6abcc8d6c14e4e96bf42af5efd0 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 9 Dec 2026 21:05:12 -0600
+Subject: [PATCH] MediaConverter: select a codec by default, not "No audio"/"No
+ video"
+
+BuildAudioVideoMenus() meant to mark the first encoder of each menu,
+but marked item 0, which is "No audio" or "No video". With the default
+format (AVI), converting a file without changing the menus wrote no
+track at all and left an empty, unreadable file, which the window
+reported as "Conversion completed".
+
+Mark the first encoder instead. "No audio" and "No video" are still
+in the menus for the user to choose.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/apps/mediaconverter/MediaConverterWindow.cpp | 14 ++++++++++----
+ 1 file changed, 10 insertions(+), 4 deletions(-)
+
+diff --git a/src/apps/mediaconverter/MediaConverterWindow.cpp b/src/apps/mediaconverter/MediaConverterWindow.cpp
+index 9252cc3572..c495fc7557 100644
+--- a/src/apps/mediaconverter/MediaConverterWindow.cpp
++++ b/src/apps/mediaconverter/MediaConverterWindow.cpp
+@@ -583,6 +583,7 @@ MediaConverterWindow::BuildAudioVideoMenus()
+ 	media_codec_info codec_info;
+ 	int32 cookie = 0;
+ 	CodecMenuItem* cmi;
++	CodecMenuItem* firstCodec = NULL;
+ 
+ 	// add available audio encoders to menu
+ 	format.type = B_MEDIA_RAW_AUDIO;
+@@ -599,6 +600,8 @@ MediaConverterWindow::BuildAudioVideoMenus()
+ 
+ 		cmi = new CodecMenuItem(&codec_info, AUDIO_CODEC_SELECT_MESSAGE);
+ 		menu->AddItem(cmi);
++		if (firstCodec == NULL)
++			firstCodec = cmi;
+ 		// reset media format struct
+ /*
+ 		format.type = B_MEDIA_RAW_AUDIO;
+@@ -606,8 +609,8 @@ MediaConverterWindow::BuildAudioVideoMenus()
+ */
+ 	}
+ 
+-	// mark first audio encoder
+-	item = menu->ItemAt(0);
++	// mark the first audio encoder, not "No audio"
++	item = firstCodec;
+ 	if (item != NULL) {
+ 		fAudioMenu->SetEnabled(fEnabled);
+ 		fAudioQualitySlider->SetEnabled(fEnabled);
+@@ -628,6 +631,7 @@ MediaConverterWindow::BuildAudioVideoMenus()
+ 		delete item;
+ 
+ 	separator = true;
++	firstCodec = NULL;
+ 
+ 	// construct a generic video format.  Some of these parameters
+ 	// seem silly, but are needed for R4.5.x, which is more picky
+@@ -655,10 +659,12 @@ MediaConverterWindow::BuildAudioVideoMenus()
+ 
+ 		cmi = new CodecMenuItem(&codec_info, VIDEO_CODEC_SELECT_MESSAGE);
+ 		menu->AddItem(cmi);
++		if (firstCodec == NULL)
++			firstCodec = cmi;
+ 	}
+ 
+-	// mark first video encoder
+-	item = menu->ItemAt(0);
++	// mark the first video encoder, not "No video"
++	item = firstCodec;
+ 	if (item != NULL) {
+ 		fVideoMenu->SetEnabled(fEnabled);
+ 		fVideoQualitySlider->SetEnabled(fEnabled);
+-- 
+2.56.1.windows.2
+

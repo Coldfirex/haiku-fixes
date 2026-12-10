@@ -1,0 +1,49 @@
+From 0122bb0042008442a2b2e14fd621eebe608dba8a Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 9 Dec 2026 21:04:01 -0600
+Subject: [PATCH 2/4] MediaConverter: don't wait for alerts in the converter
+ thread
+
+When a file has more than one audio or video track, _ConvertFile()
+showed the "Multi-track file detected" alert with a synchronous Go().
+_CreateOutputFile() did the same with "Selected directory not found"
+when the output folder had gone away. Both run in the converter
+thread, so the conversion stopped until the user clicked the button:
+a batch left to run unattended stopped at the first such file, and
+the Cancel button did nothing meanwhile.
+
+Show these alerts without waiting for them. The conversion goes on
+as it did after the click: with the first tracks, or into /boot/home.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/apps/mediaconverter/MediaConverterApp.cpp | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/src/apps/mediaconverter/MediaConverterApp.cpp b/src/apps/mediaconverter/MediaConverterApp.cpp
+index 7799458a6f..8decb7ec5d 100644
+--- a/src/apps/mediaconverter/MediaConverterApp.cpp
++++ b/src/apps/mediaconverter/MediaConverterApp.cpp
+@@ -213,7 +213,7 @@ MediaConverterApp::_CreateOutputFile(BDirectory directory,
+ 				"Defaulting to /boot/home"),
+ 			B_TRANSLATE("OK"));
+ 		alert->SetFlags(alert->Flags() | B_CLOSE_ON_ESCAPE);
+-		alert->Go();
++		alert->Go(NULL);
+ 		directory.SetTo("/boot/home");
+ 	}
+ 
+@@ -515,7 +515,8 @@ MediaConverterApp::_ConvertFile(BMediaFile* inFile, BMediaFile* outFile,
+ 		B_TRANSLATE("The file has multiple audio or video tracks, only the first one of each will "
+ 			"be converted."),
+ 		B_TRANSLATE("Understood"), NULL, NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+-		alert->Go();
++		alert->Go(NULL);
++			// don't stop the conversion until the user clicks it
+ 	}
+ 
+ 	if (fCancel) {
+-- 
+2.56.1.windows.2
+

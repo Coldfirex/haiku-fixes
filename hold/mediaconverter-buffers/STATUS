@@ -1,0 +1,7 @@
+state: HOLD (defensive only, not reproduced). Recommend not submitting on its own; could ride along if a reviewer wants it.
+mediaconverter-buffers: allocate the audio buffer after renegotiation, size the video buffer from the decoded format,
+ check both allocations. Commit 643c76d98e on main 4fc9da25f. Audit finding (buffer sizing).
+Evidence (VM 108, main + PROBE prints, results/x86_64/res-bufprobe.txt): Vorbis/PCM/H.264/MPEG-4 input to
+ FLAC/AC-3/raw/MPEG-4/Theora: buffer_size 4096 before and after renegotiation (format float->short for FLAC, same
+ size); line_count always == requested height. No overflow on the tested add-ons.
+Builds: x86_64 + x86_gcc2 clean; suite identical to main.

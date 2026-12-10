@@ -1,0 +1,35 @@
+From e8edc0bb96b2f4c0a45e223cbad8aff753797696 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 9 Dec 2026 20:45:03 -0600
+Subject: [PATCH] MediaConverter: fix the inverted "Video quality not
+ supported" check
+
+After creating the video track, _ConvertFile() showed "Video quality
+not supported" when SetQuality() returned B_OK or more, that is when
+the encoder accepted the quality. The audio track does this check the
+right way round.
+
+Show the message only when SetQuality() fails.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/apps/mediaconverter/MediaConverterApp.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/apps/mediaconverter/MediaConverterApp.cpp b/src/apps/mediaconverter/MediaConverterApp.cpp
+index 02b4c9b197..35d25d1ca0 100644
+--- a/src/apps/mediaconverter/MediaConverterApp.cpp
++++ b/src/apps/mediaconverter/MediaConverterApp.cpp
+@@ -486,7 +486,7 @@ MediaConverterApp::_ConvertFile(BMediaFile* inFile, BMediaFile* outFile,
+ 					videoQualitySupport
+ 						= B_TRANSLATE("Video using parameters form settings");
+ 				} else if (outVidTrack->SetQuality(videoQuality / 100.0f)
+-					>= B_OK) {
++					!= B_OK) {
+ 					videoQualitySupport
+ 						= B_TRANSLATE("Video quality not supported");
+ 				}
+-- 
+2.56.1.windows.2
+

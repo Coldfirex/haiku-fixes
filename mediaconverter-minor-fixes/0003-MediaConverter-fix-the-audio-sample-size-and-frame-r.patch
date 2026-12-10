@@ -1,0 +1,45 @@
+From e4bce3e126e773e1cda49dea0c73859e84d464d7 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 9 Dec 2026 21:04:08 -0600
+Subject: [PATCH 3/4] MediaConverter: fix the audio sample size and frame rate
+ in the file info
+
+LoadInfo() formatted the sample size with the plural-aware "# bit(s)"
+format, then overwrote the result with the older untranslated-plural
+"%d bit " string, so the plural form was never used. Drop the
+overwrite.
+
+The frame rate was field_rate / interlace; a decoder that leaves
+interlace at 0 showed "inf fps". Use the field rate as is then.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/apps/mediaconverter/MediaFileInfo.cpp | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/src/apps/mediaconverter/MediaFileInfo.cpp b/src/apps/mediaconverter/MediaFileInfo.cpp
+index dd7962f5c2..eba7831a66 100644
+--- a/src/apps/mediaconverter/MediaFileInfo.cpp
++++ b/src/apps/mediaconverter/MediaFileInfo.cpp
+@@ -79,7 +79,8 @@ MediaFileInfo::LoadInfo(BMediaFile* file)
+ 				B_TRANSLATE_COMMENT("%u × %u, %.2ffps", "Width × Height, fps;"
+ 				"The '×' is the Unicode multiplication sign U+00D7"),
+ 				(unsigned)format.Width(), (unsigned)format.Height(),
+-				rvf->field_rate / rvf->interlace);
++				rvf->interlace > 0
++					? rvf->field_rate / rvf->interlace : rvf->field_rate);
+ 
+ 			details << " / ";
+ 			frameFormat.Format(details, videoFrames);
+@@ -101,7 +102,6 @@ MediaFileInfo::LoadInfo(BMediaFile* file)
+ 				static BStringFormat bitFormat(
+ 					B_TRANSLATE("{0, plural, one{# bit} other{# bits}}"));
+ 				bitFormat.Format(details, bytesPerSample * 8);
+-				details.SetToFormat(B_TRANSLATE("%d bit "), bytesPerSample * 8);
+ 			} else {
+ 				static BStringFormat bitFormat(
+ 					B_TRANSLATE("{0, plural, one{# byte} other{# bytes}}"));
+-- 
+2.56.1.windows.2
+

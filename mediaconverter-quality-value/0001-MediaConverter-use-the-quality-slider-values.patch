@@ -1,0 +1,64 @@
+From a3b598a0d67868a01025476ee8dab8876b68faae Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 9 Dec 2026 20:44:51 -0600
+Subject: [PATCH] MediaConverter: use the quality slider values
+
+The audio and video quality handlers stored value / 100.0 cast to int,
+which is 0 for 1-99 and 1 for 100. _UpdateLabels() did the same to the
+initial 75 when the window was built. _ConvertFile() then passed
+quality / 100.0 to SetQuality(), so the encoder got 0.0 or 0.01.
+
+The ffmpeg encoder treats 0.0 as "use the default" (1.0), so every
+slider position gave the highest quality, except 100%, which set the
+bitrate to 1% of the normal one.
+
+Store the slider value itself, and leave the stored values alone when
+only the labels are updated.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/apps/mediaconverter/MediaConverterWindow.cpp | 6 ++----
+ 1 file changed, 2 insertions(+), 4 deletions(-)
+
+diff --git a/src/apps/mediaconverter/MediaConverterWindow.cpp b/src/apps/mediaconverter/MediaConverterWindow.cpp
+index 9252cc3572..05df4609f9 100644
+--- a/src/apps/mediaconverter/MediaConverterWindow.cpp
++++ b/src/apps/mediaconverter/MediaConverterWindow.cpp
+@@ -501,7 +501,7 @@ MediaConverterWindow::MessageReceived(BMessage* message)
+ 
+ 			buffer.SetToFormat(B_TRANSLATE("Video quality: %s"), data.String());
+ 			fVideoQualitySlider->SetLabel(buffer.String());
+-			fVideoQuality = (int)percentValue;
++			fVideoQuality = value;
+ 			break;
+ 		}
+ 
+@@ -518,7 +518,7 @@ MediaConverterWindow::MessageReceived(BMessage* message)
+ 
+ 			buffer.SetToFormat(B_TRANSLATE("Audio quality: %s"), data.String());
+ 			fAudioQualitySlider->SetLabel(buffer.String());
+-			fAudioQuality = (int)percentValue;
++			fAudioQuality = value;
+ 			break;
+ 		}
+ 
+@@ -943,7 +943,6 @@ MediaConverterWindow::_UpdateLabels()
+ 			data.SetToFormat("%d%%", (int8)fVideoQuality);
+ 
+ 		buffer.SetToFormat(B_TRANSLATE("Video quality: %s"), data.String());
+-		fVideoQuality = (int)percentValue;
+ 		fVideoQualitySlider->SetLabel(buffer.String());
+ 		fVideoQualitySlider->SetLimitLabels(B_TRANSLATE("Low"), B_TRANSLATE("High"));
+ 	}
+@@ -958,7 +957,6 @@ MediaConverterWindow::_UpdateLabels()
+ 		}
+ 
+ 		buffer.SetToFormat(B_TRANSLATE("Audio quality: %s"), data.String());
+-		fAudioQuality = (int)percentValue;
+ 		fAudioQualitySlider->SetLabel(buffer.String());
+ 		fAudioQualitySlider->SetLimitLabels(B_TRANSLATE("Low"), B_TRANSLATE("High"));
+ 	}
+-- 
+2.56.1.windows.2
+

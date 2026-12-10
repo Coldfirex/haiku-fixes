@@ -1,0 +1,70 @@
+mediaconverter-audit: code audit of src/apps/mediaconverter (RenkuOS main 4fc9da25f9), 2026-12-09
+User: "do a code audit on MediaConverter", then "go through all issues in your preferred order" (fix them).
+No open RenkuOS PR touches src/apps/mediaconverter (gh pr list, 2026-12-09).
+
+OUTCOME (2026-12-10). Nothing pushed, no PRs opened: the user decides. Folders with patch + PR.md + STATUS:
+ ready:  ../mediaconverter-quality-value (3), ../mediaconverter-video-quality-label (7),
+         ../mediaconverter-convert-errors (4, 5, 9), ../mediaconverter-trim (2, 6; stacked on convert-errors),
+         ../mediaconverter-info-own-file (1), ../mediaconverter-output-name (10), ../mediaconverter-minor-fixes (low)
+ hold:   ../hold/mediaconverter-default-codecs (8: right, but a default audio codec hits the broken audio encoder),
+         ../hold/mediaconverter-buffers (11: defensive only, probe showed no size change with the tested add-ons)
+ Suggested order: quality-value, video-quality-label, output-name, minor-fixes, info-own-file, convert-errors, trim.
+ All branches merge cleanly together (mediaconverter-all-test); the combined build passed the suite 3x identically.
+ Results: results/x86_64 (VM 108), results/x86 + results/x86-v2 (VM 109 gcc2), trim-frames.txt.
+Read: all 13 files (MediaConverterApp, MediaConverterWindow, MediaFileInfo, MediaFileInfoView, MediaFileListView,
+MediaEncoderWindow, headers, Jamfile, rdef). Checked against: BMediaFile::TrackAt/ReleaseTrack (track cache),
+BMediaTrack::SetQuality/SeekToTime, ffmpeg AVCodecEncoder (quality 0.0 = default 1.0, bitrate * quality, gop 12),
+AVFormatReader::Seek (no direction flag = backward), MediaPlayer ArgvReceived.
+
+Findings (audit numbering), the branch that fixes each:
+ 1. Selecting the file being converted (after selecting another one) runs LoadInfo() on the converter's own
+    BMediaFile: TrackAt() returns the cached track, DecodedFormat() changes it, ReleaseTrack() deletes it while the
+    converter thread reads it. -> mediaconverter-info-own-file
+ 2. Start/end fields (filled with the SELECTED file's length) were applied to every file of the batch.
+    -> mediaconverter-trim
+ 3. Quality sliders stored value/100 cast to int (0 or 1): encoder got 0.0 (= ffmpeg default, max) or 0.01 at 100%.
+    -> mediaconverter-quality-value
+ 4. outFile kept across iterations (deleted by _ConvertFile) -> stale pointer when a later output entry fails; with
+    the first file, endless retry of the same file; BMediaFile InitCheck unchecked. -> mediaconverter-convert-errors
+ 5. Video write error hidden by audio track's result; file removed from list as converted. -> convert-errors
+ 6. Trim in frames via SeekToTime (backward to key frame) lost the end of the file; without a selection CountFrames()
+    (an estimate, 1 short for Matroska) dropped the last frame; audio used the video-adjusted times. -> trim
+ 7. "Video quality not supported" shown when SetQuality() SUCCEEDED (>= B_OK). -> mediaconverter-video-quality-label
+ 8. Default codecs were "No audio"/"No video" (ItemAt(0)): default conversion = "no tracks found". -> default-codecs
+ 9. Incomplete output left on disk after errors/cancel; cancel mid-file kept the cut file and removed the source from
+    the list; window always said "Conversion completed". -> convert-errors
+10. Unique name suffix after the extension ("clip.mkv 1"). -> mediaconverter-output-name
+11. Audio buffer sized before the format was renegotiated; video buffer from the encoded height, unchecked nothrow.
+    -> mediaconverter-buffers
+Low:
+ - leaked detached messages (B_REFS_RECEIVED from open panel, CONVERSION_DONE) -> minor-fixes 0001
+ - multi-track and "directory not found" alerts: synchronous Go() in the converter thread stop a batch -> minor 0002
+   (found while testing: it blocked the scripted test)
+ - MediaFileInfo: plural "# bits" overwritten by "%d bit "; field_rate/interlace with interlace 0 -> minor-fixes 0003
+ - alert per file added from a read-only folder, shown from the app thread holding the window lock -> minor 0004
+ - NOT CHANGED: LanguageChanged() unreachable (#if B_BEOS_VERSION <= B_BEOS_VERSION_6 never true): dead code, no bug.
+ - NOT CHANGED: Preview passes "-pos <ms>" which MediaPlayer ignores (ArgvReceived skips non-existent files):
+   harmless; a real fix is a feature (MediaPlayer start position).
+ - NOT CHANGED: MediaEncoderWindow reads fQuitSem after Show(): no encoder implements ParameterView(), path is dead.
+ - NOT CHANGED: typo "parameters form settings" (dead path above; changing the key would drop translations).
+ - NOT CHANGED: BuildAudioVideoMenus NULL format item: only reachable with no writable file format at all.
+ - NOT CHANGED: list "disabled" during conversion still allows selection and re-enables sliders/time fields; with
+   info-own-file selecting is safe, values are read when the conversion starts.
+New during testing (not MediaConverter):
+ - AUDIO ENCODING IS BROKEN in the ffmpeg add-on (FFmpeg 6.1, libavcodec 60.31) with every encoder tried:
+   16-bit PCM WAV (mkwav.c) -> WAV raw: "Error writing audio frames: General system error", 78-byte header only;
+   -> Matroska FLAC / raw: same error; -> Matroska AC-3: "Initialization failed"; -> AVI FLAC: same, 5664 bytes.
+   Vorbis (float) input: same. mcgen (no MediaConverter involved) fails the same way. On main MediaConverter
+   reports all of these as "Conversion completed". Likely AVCodecEncoder::_EncodeAudio(): avcodec_send_frame()
+   fails (result != 0 -> B_ERROR); the AVFrame gets nb_samples and data but no format/ch_layout/sample_rate,
+   which FFmpeg 6 checks. Not verified: separate investigation, TODO.
+ - Files with audio that do get written (AVI + FLAC from earlier runs): decoding their audio never returns.
+ - Window: a missing input file (ref to a non-existent entry) shows "Error loading a file" with a synchronous Go()
+   in the app thread (blocks scripting until closed). Left alone, same class as minor 0004.
+Not reproducible here: the output-creation failure path of finding 4: removing the output folder makes the window
+ fall back to /boot/home ("Selected directory not found", made asynchronous in minor 0002) before it is reached.
+
+Test tools (VM 108 ~/mct): mcgen.cpp (writes test media), mcprobe.cpp (decodes every track, counts frames),
+mcrefs.cpp (sends B_REFS_RECEIVED), mcrun.sh (drives MediaConverter with hey: format/codec menus, selection,
+start/end text, quality message, convert/cancel, waits for the end, closes alerts, probes the output),
+mcbase.sh (test cases), mccombo.sh (codec combinations), mcbuild108.sh / g2mc.sh (builds, tree restored).
