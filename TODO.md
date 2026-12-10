@@ -61,6 +61,11 @@ ffmpeg-codec-header) are in, re-test both tickets on RenkuOS and note the result
 - #14330 "Mediaconverter: sometimes creates two tracks" (convert, change the output format, convert again; also
   BeScreenCapture): no obvious link to these changes. Try to reproduce with mcrun.sh (two conversions in one
   MediaConverter session with different formats) on main and with the PRs.
+  2026-12-10 CHECKED, see mediaconverter-audit/trac-checks.md. #14330: not reproduced (stock or patched, 7 format
+  changes in one session, always 1 or 2 tracks); suggest asking the reporter for a sample. #9616: Vorbis/MP3/Opus
+  encoders exist in the system FFmpeg but EncoderTable offers none (follow-up: add them); WAV and "Ogg Audio" still
+  offer video codecs and then fail (follow-up: get_next_encoder() honours B_KNOWS_ENCODED_VIDEO/AUDIO, and fix the
+  audio/ogg muxer flags); Matroska playability elsewhere fixed by #1156.
 
 ## MediaConverter: check whether Haiku Trac #11657 is still an issue (user request, 2026-12-10)
 
