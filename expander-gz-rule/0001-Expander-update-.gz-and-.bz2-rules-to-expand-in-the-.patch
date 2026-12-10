@@ -1,0 +1,217 @@
+From 63ce3bb893a8941744ea7f71c5d9782fc49882f9 Mon Sep 17 00:00:00 2001
+From: Philippe Houdoin <philippe.houdoin@gmail.com>
+Date: Mon, 28 Sep 2026 13:15:20 +0200
+Subject: [PATCH] Expander: update .gz and .bz2 rules to expand in the selected
+ destination folder.
+
+Fixes #19935 and #7800.
+
+In order to add more flexibility without falling into shell shenanigans
+or similar black magic, I've introduced the following new
+placeholders in rules commands:
+- %input_file%             full path to input file, alias for old %s
+- %input_dir%              full path of input file's parent dir
+- %input_basename%         input file basename
+- %input_basename_noext%   %input_basename% but without extension
+- %output_dir%             full path to destinarion dir
+- %output_file%            = %output_dir%/%input_basename_noext%
+
+Values of placeholders are escaped and wrapped in double quotes,
+except if the placeholder name ends with %xxxx|noquote%
+
+(cherry picked from haiku commit bf3938dd4a, master 91410713bc)
+Reviewed-on: https://review.haiku-os.org/c/haiku/+/11872
+
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/apps/expander/ExpanderRules.cpp  |  19 ++++-
+ src/apps/expander/ExpanderThread.cpp | 112 ++++++++++++++++++++++++---
+ src/apps/expander/ExpanderThread.h   |   3 +
+ 3 files changed, 121 insertions(+), 13 deletions(-)
+
+diff --git a/src/apps/expander/ExpanderRules.cpp b/src/apps/expander/ExpanderRules.cpp
+index 91eeada6ff..62d627692c 100644
+--- a/src/apps/expander/ExpanderRules.cpp
++++ b/src/apps/expander/ExpanderRules.cpp
+@@ -47,15 +47,26 @@ ExpanderRules::ExpanderRules()
+ 	// built-ins can be overridden, if the files contain matching rules.
+ 	_LoadRulesFiles();
+ 
++	// Supported placeholders in rule listing and expand commands:
++	// - %input_file%           The full path of input file. Same as good old %s placeholder
++	// - %input_dir%            The full path of input file's parent directory
++	// - %input_basename%       The filename
++	// - %input_basename_noext% The input filename, without extension, if any
++	// - %output_dir%           The full path to destination directory
++	// - %output_file%          = %output_dir%/%input_basename_noext%
++	//
++	// Values of placeholders are escaped and wrapped in double quote,
++	// except if the placeholder name ends with %xxxxxx|noquote%
++
+ 	_AddRule("", ".tar.gz", "tar -ztvf %s", "tar -zxf %s");
+ 	_AddRule("", ".tar.bz2", "tar -jtvf %s", "tar -jxf %s");
+ 	_AddRule("", ".tar.Z", "tar -Ztvf %s", "tar -Zxf %s");
+ 	_AddRule("", ".tgz", "tar -ztvf %s", "tar -zxf %s");
+ 	_AddRule("application/x-tar", ".tar", "tar -tvf %s", "tar -xf %s");
+-	_AddRule("application/x-gzip", ".gz", "echo %s | sed 's/.gz$//g'",
+-		"gunzip -c %s > `echo %s | sed 's/.gz$//g'`");
+-	_AddRule("application/x-bzip2", ".bz2", "echo %s | sed 's/.bz2$//g'",
+-		"bunzip2 -k %s");
++	_AddRule("application/x-gzip", ".gz", "echo %input_basename_noext%",
++		"gunzip -kc %s > %output_file%");
++	_AddRule("application/x-bzip2", ".bz2", "echo %input_basename_noext%",
++		"bunzip2 -kc %s > %output_file%");
+ 	_AddRule("application/zip", ".zip", "unzip -l %s", "unzip -o %s");
+ 	_AddRule("application/x-zip-compressed", ".zip", "unzip -l %s",
+ 		"unzip -o %s");
+diff --git a/src/apps/expander/ExpanderThread.cpp b/src/apps/expander/ExpanderThread.cpp
+index a37f0c900e..d98bf907cc 100644
+--- a/src/apps/expander/ExpanderThread.cpp
++++ b/src/apps/expander/ExpanderThread.cpp
+@@ -51,6 +51,9 @@ ExpanderThread::ThreadStartup()
+ 	entry_ref destRef;
+ 	BString cmd;
+ 
++	if ((status = GetDataStore()->FindString("cmd", &cmd)) != B_OK)
++		return status;
++
+ 	if ((status = GetDataStore()->FindRef("srcRef", &srcRef)) != B_OK)
+ 		return status;
+ 
+@@ -59,15 +62,7 @@ ExpanderThread::ThreadStartup()
+ 		chdir(path.Path());
+ 	}
+ 
+-	if ((status = GetDataStore()->FindString("cmd", &cmd)) != B_OK)
+-		return status;
+-
+-	BPath path(&srcRef);
+-	BString pathString(path.Path());
+-	pathString.CharacterEscape("\\\"$`", '\\');
+-	pathString.Prepend("\"");
+-	pathString.Append("\"");
+-	cmd.ReplaceAll("%s", pathString.String());
++	ReplacePlaceHolders(cmd, srcRef, destRef);
+ 
+ 	int32 argc = 3;
+ 	const char** argv = new const char * [argc + 1];
+@@ -330,3 +325,102 @@ ExpanderThread::WaitOnExternalExpander()
+ 	else
+ 		return status;
+ }
++
++
++// #pragma mark -
++
++
++/* static */ void
++ExpanderThread::ReplacePlaceHolders(BString& cmd, const entry_ref& srcRef, const entry_ref& destRef)
++{
++	const struct {
++		int id;
++		const char* name;
++	} kPlaceHolders[] = {
++		{ 0, "input_file" },			// full path to input file
++		{ 1, "input_dir" },				// full path of input file's parent dir
++		{ 2, "input_basename" },		// with extension
++		{ 3, "input_basename_noext" },  // without extension
++		{ 4, "output_dir" },  			// full path to destination dir
++		{ 5, "output_file" }			// = output_dir/input_basename_noext
++	};
++	// each %placeHolder% has the following variant:
++	// - %placeHolder|noquote%, for a value NOT in double quote
++
++	BPath inputFile(&srcRef);
++	BPath inputDir;
++	inputFile.GetParent(&inputDir);
++
++	BPath outputDir(&destRef);
++
++	BString placeHolder;
++	BString value;
++
++	bool quote;
++	for (uint32 i = 0; i < B_COUNT_OF(kPlaceHolders); i++) {
++
++		quote = true;
++
++		placeHolder.SetToFormat("%%%s%%", kPlaceHolders[i].name);
++		if (cmd.FindFirst(placeHolder) == B_ERROR) {
++			placeHolder.SetToFormat("%%%s|noquote%%", kPlaceHolders[i].name);
++			if (cmd.FindFirst(placeHolder) == B_ERROR)
++				continue; // let's try next place holder
++			quote = false;
++		}
++
++		switch (kPlaceHolders[i].id) {
++			case 0: // input_file
++			{
++				value.SetTo(inputFile.Path());
++				break;
++			}
++			case 1: // input_dir
++			{
++				value.SetTo(inputDir.Path());
++				break;
++			}
++			case 2: // input_basename
++			{
++				value.SetTo(inputFile.Leaf());
++				break;
++			}
++			case 3: // input_basename_noext
++			{
++				value.SetTo(inputFile.Leaf());
++				int32 extensionPos = value.FindLast('.');
++				if (extensionPos != B_ERROR)
++					value.Remove(extensionPos, value.Length() - extensionPos);
++				break;
++			}
++			case 4: // output_dir
++			{
++				value.SetTo(outputDir.Path());
++				break;
++			}
++			case 5: // output_file
++			{
++				value.SetToFormat("%s/%s", outputDir.Path(), inputFile.Leaf());
++				int32 extensionPos = value.FindLast('.');
++				if (extensionPos != B_ERROR)
++					value.Remove(extensionPos, value.Length() - extensionPos);
++				break;
++			}
++		}
++
++		if (quote) {
++			value.CharacterEscape("\\\"$`", '\\');
++			value.Prepend("\"");
++			value.Append("\"");
++		}
++
++		cmd.ReplaceAll(placeHolder.String(), value.String());
++	}
++
++	// last but not least, the good 'old %s input file default placeholder
++	value.SetTo(inputFile.Path());
++	value.CharacterEscape("\\\"$`", '\\');
++	value.Prepend("\"");
++	value.Append("\"");
++	cmd.ReplaceAll("%s", value.String());
++}
+diff --git a/src/apps/expander/ExpanderThread.h b/src/apps/expander/ExpanderThread.h
+index 05abb82295..fba76dcceb 100644
+--- a/src/apps/expander/ExpanderThread.h
++++ b/src/apps/expander/ExpanderThread.h
+@@ -49,6 +49,9 @@ private:
+ 									int& in, int& out, int& err,
+ 									const char** envp = (const char**)environ);
+ 
++	static void 				ReplacePlaceHolders(BString& cmd, const entry_ref& srcRef,
++									const entry_ref& destRef);
++
+ 			BMessenger*			fWindowMessenger;
+ 
+ 			thread_id			fThreadId;
+-- 
+2.56.1.windows.2
+
