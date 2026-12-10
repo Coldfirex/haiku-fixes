@@ -10,6 +10,12 @@ frames: General system error" and a 78-byte file; Matroska FLAC/raw the same; Ma
 failed". mcgen (BMediaFile writer, no MediaConverter) fails the same way. Suspect AVCodecEncoder::_EncodeAudio():
 avcodec_send_frame() returns an error; the AVFrame has nb_samples/data but no format, ch_layout or sample_rate.
 Not investigated. Blocks hold/mediaconverter-default-codecs and end-to-end tests of MediaConverter's audio paths.
+Upstream (checked 2026-12-10): not fixed. AVCodecEncoder.cpp and AVFormatWriter.cpp are byte-identical in haiku/haiku
+master 91410713bc and RenkuOS main, and all of upstream's 2026 ffmpeg fixes are in RenkuOS. Known upstream as Trac
+#9616 (open, 2013: MediaConverter OGG/MP3 output gives a few-KB file) and #18233 (open, pulkomandy: AVFormatWriter
+builds the AVStream by hand and never gets the encoder's codec parameters via avcodec_parameters_from_context, so
+"several of the encoding formats" fail). The only open Gerrit changes on the encoder are 12985 (video aspect ratio)
+and 10830 (ffmpeg 8 build), and neither touches audio. Cite #9616/#18233 in any fix.
 
 ## MediaPlayer: a second video stream is selected but not shown
 

@@ -5,3 +5,16 @@ Evidence (VM 108): defaults on a video-only file: main writes an unreadable AVI 
  FLAC/AC-3 (AVI), and audio encoding fails with every encoder on this RenkuOS version, so default conversions of
  files with audio fail (with convert-errors: reported, no output) instead of silently dropping the audio.
 Alternative if wanted sooner: default only the video codec (keep "No audio").
+
+UPSTREAM CHECK (2026-12-10): not fixed in upstream Haiku.
+- src/apps/mediaconverter is identical (same git tree hash) in haiku/haiku
+  master 91410713bc (2026-12-09) and RenkuOS main. The last upstream change
+  there is 7eab6b486e (2024-05-03), which RenkuOS already has.
+- Gerrit (review.haiku-os.org) has no open change for src/apps/mediaconverter.
+- Trac: no open or fixed ticket for this bug (Applications/MediaConverter
+  plus a summary search for "mediaconverter").
+- RenkuOS/Source: no other PR touches MediaConverter.
+- The audio-encoding failure that holds this patch is known upstream: Trac
+  #9616 (open: OGG/MP3 output gives a tiny file) and #18233 (open: the
+  ffmpeg writer never gets the encoder's codec parameters). Upstream has not
+  fixed either. See the TODO.md entry.
