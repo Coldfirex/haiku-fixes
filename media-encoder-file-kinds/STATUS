@@ -1,0 +1,23 @@
+state: ready, NOT pushed (fork branch media-encoder-file-kinds, from upstream/main 7a85356a83; independent).
+media-encoder-file-kinds: get_next_encoder() offered video encoders for audio-only file formats (WAV, Ogg Audio);
+ conversions to them from video files failed. Trac #9616 "converts to WAV with video" part.
+Commit 82e5a2708c, 2 files, +34 -9.
+Completeness review:
+- Siblings: both get_next_encoder(fileFormat, ...) variants; the cookie-only variant has no file format. The
+  TODO comment in both removed. Raw output types (none offered now) not filtered.
+- Compatibility: file formats declaring neither B_KNOWS_ENCODED_* (third-party writers that never set them) and
+  NULL file format: unchanged. Only writer is the ffmpeg add-on; its writable entries: avi/dv/mkv/mpg/ogv VA,
+  ogg (was VA -> A), wav A. Reader capabilities come from AVFormatReader (own flags), not affected.
+- MediaConverter with no video encoders: menu shows "None available" (existing path), conversion writes audio.
+- 32/64-bit: no types involved; x86_64, gcc2, x86 built; lister on x86_64 and x86.
+- Style: tabs, < 80 columns, static helper.
+REVIEW.md check (2026-12-10): class "media kit" (§3: 1 area maintainer; smoke + relevant regression). Smoke:
+ encoder lists for every writable format (mclsenc2.cpp), MediaConverter conversions to WAV/Ogg Audio/Matroska.
+ Regression: suite identical. Size 43 lines. Signed-off-by + Assisted-by; Revert plan + How this was tested.
+TESTED (2026-12-10), results/x86_64/encoder-kinds-108.txt, results/x86-encoder-kinds.txt, suite-all-ek2.txt:
+ lists: wav/ogg video empty, all else identical to stock (x86_64, x86); NULL file format 4 audio encoders.
+ MediaConverter (system binary, test libmedia): WAV/Ogg Audio video menu "None available"; with #1153-#1160 too:
+ twoaudio.mkv -> WAV FLAC 236460 B and Ogg Audio FLAC 237987 B, 1 track each, 880128 fr, 0.1218/0.0844/440.0.
+ On main alone the float-input audio write fails (stock bug, #1153). Suite identical to suite-all-fs2.txt.
+UPSTREAM CHECK (2026-12-10): haiku/haiku master 91410713bc has the same TODO in both get_next_encoder() and
+ the same Ogg Audio flags. Not fixed upstream.

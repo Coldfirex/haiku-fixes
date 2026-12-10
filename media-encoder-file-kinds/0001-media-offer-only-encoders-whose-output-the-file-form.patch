@@ -1,0 +1,125 @@
+From 82e5a2708cdedeff4ecc79957ed0a78d582ac355 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 10 Dec 2026 11:28:12 -0600
+Subject: [PATCH] media: offer only encoders whose output the file format can
+ hold
+
+get_next_encoder() matched encoders to a file format only by format
+family, so applications were offered video encoders for audio-only file
+formats. MediaConverter offered MPEG-4 and others for WAV and Ogg Audio,
+and converting a video file to either then failed in FFmpeg ("WAVE files
+have exactly one stream", "Unsupported codec id"), where it should have
+written the audio alone.
+
+Both get_next_encoder() variants now also skip an encoder whose output,
+encoded audio or encoded video, the file format does not declare with
+B_KNOWS_ENCODED_AUDIO or B_KNOWS_ENCODED_VIDEO, as the old TODO there
+suggested. A file format that declares neither is not filtered, as
+before, and neither is a call without a file format.
+
+The ffmpeg add-on's "Ogg Audio" format claimed encoded video; only "Ogg
+Video" holds it.
+
+Part of Haiku Trac #9616 ("converts to WAV with video").
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../media/plugins/ffmpeg/MuxerTable.cpp       |  1 -
+ src/kits/media/MediaFormats.cpp               | 42 +++++++++++++++----
+ 2 files changed, 34 insertions(+), 9 deletions(-)
+
+diff --git a/src/add-ons/media/plugins/ffmpeg/MuxerTable.cpp b/src/add-ons/media/plugins/ffmpeg/MuxerTable.cpp
+index 891af2caac..377787e3af 100644
+--- a/src/add-ons/media/plugins/ffmpeg/MuxerTable.cpp
++++ b/src/add-ons/media/plugins/ffmpeg/MuxerTable.cpp
+@@ -262,7 +262,6 @@ const media_file_format gMuxerTable[] = {
+ // for it specifically.
+ 	{
+ 		media_file_format::B_WRITABLE | media_file_format::B_READABLE
+-			| media_file_format::B_KNOWS_ENCODED_VIDEO
+ 			| media_file_format::B_KNOWS_ENCODED_AUDIO,
+ 		{ 0 },
+ 		B_MISC_FORMAT_FAMILY,
+diff --git a/src/kits/media/MediaFormats.cpp b/src/kits/media/MediaFormats.cpp
+index 48f52236c0..28692e6c52 100644
+--- a/src/kits/media/MediaFormats.cpp
++++ b/src/kits/media/MediaFormats.cpp
+@@ -29,15 +29,39 @@ static BObjectList<meta_format> sFormats;
+ static bigtime_t sLastFormatsUpdate;
+ 
+ 
++// Whether a file of the given format can hold what an encoder writing the
++// given format produces. A file format that declares neither kind of encoded
++// data is not filtered, as before.
++static bool
++file_format_takes(const media_file_format* fileFormat,
++	const media_format& encoderOutput)
++{
++	if (fileFormat == NULL)
++		return true;
++
++	const uint32 kinds = media_file_format::B_KNOWS_ENCODED_AUDIO
++		| media_file_format::B_KNOWS_ENCODED_VIDEO;
++	if ((fileFormat->capabilities & kinds) == 0)
++		return true;
++
++	switch (encoderOutput.type) {
++		case B_MEDIA_ENCODED_AUDIO:
++			return (fileFormat->capabilities
++				& media_file_format::B_KNOWS_ENCODED_AUDIO) != 0;
++		case B_MEDIA_ENCODED_VIDEO:
++			return (fileFormat->capabilities
++				& media_file_format::B_KNOWS_ENCODED_VIDEO) != 0;
++		default:
++			return true;
++	}
++}
++
++
+ status_t
+ get_next_encoder(int32* cookie, const media_file_format* fileFormat,
+ 	const media_format* inputFormat, media_format* _outputFormat,
+ 	media_codec_info* _codecInfo)
+ {
+-	// TODO: If fileFormat is provided (existing apps also pass NULL),
+-	// we could at least check fileFormat->capabilities against
+-	// outputFormat->type without even contacting the server.
+-
+ 	if (cookie == NULL || inputFormat == NULL || _codecInfo == NULL)
+ 		return B_BAD_VALUE;
+ 
+@@ -62,6 +86,9 @@ get_next_encoder(int32* cookie, const media_file_format* fileFormat,
+ 			continue;
+ 		}
+ 
++		if (!file_format_takes(fileFormat, candidateOutputFormat))
++			continue;
++
+ 		if (!candidateInputFormat.Matches(inputFormat))
+ 			continue;
+ 
+@@ -82,10 +109,6 @@ get_next_encoder(int32* cookie, const media_file_format* fileFormat,
+ 	media_codec_info* _codecInfo, media_format* _acceptedInputFormat,
+ 	media_format* _acceptedOutputFormat)
+ {
+-	// TODO: If fileFormat is provided (existing apps also pass NULL),
+-	// we could at least check fileFormat->capabilities against
+-	// outputFormat->type without even contacting the server.
+-
+ 	if (cookie == NULL || inputFormat == NULL || outputFormat == NULL
+ 		|| _codecInfo == NULL) {
+ 		return B_BAD_VALUE;
+@@ -112,6 +135,9 @@ get_next_encoder(int32* cookie, const media_file_format* fileFormat,
+ 			continue;
+ 		}
+ 
++		if (!file_format_takes(fileFormat, candidateOutputFormat))
++			continue;
++
+ 		if (!candidateInputFormat.Matches(inputFormat)
+ 			|| !candidateOutputFormat.Matches(outputFormat)) {
+ 			continue;
+-- 
+2.56.1.windows.2
+
