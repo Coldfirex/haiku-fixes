@@ -1,0 +1,41 @@
+### ./nltest2 netbuf-bytes
+payload 100 (flattened 205, stack path): buffer bytes EQUAL the flattened message; first 4 bytes 'HMF1'
+payload 4000 (flattened 4105, heap path): buffer bytes DIFFER from the flattened message; first 4 bytes ''
+(exit 0)
+### ./nltest2 unflatten32
+Unflatten 32 bytes with ss_len 255: No error, Length() 255
+(exit 0)
+### ./nltest2 v6
+AF_INET6 ::1            InitCheck No error, ToString(true) ::1
+AF_INET6 [::1]          InitCheck Invalid Argument, ToString(true) ::1
+AF_INET6 [::1]:8080     InitCheck Invalid Argument, ToString(true) ::1
+AF_INET6 [fe80::1]:22   InitCheck Invalid Argument, ToString(true) ::1
+(exit 0)
+### ./nltest2 stale
+good: 10.1.2.3:99
+failed lookup: InitCheck Invalid Argument, Family 182, ToString(true) ""
+(exit 0)
+### ./nltest linkparse 116
+116 octets: SetTo No error, LinkLevelAddressLength 116
+  HostName() = "83" (input was 347 chars)
+  deleted ok
+(exit 0)
+### ./nltest linkparse 117
+117 octets: SetTo No error, LinkLevelAddressLength 117
+  HostName() = "84" (input was 350 chars)
+  deleted ok
+(exit 0)
+### ./nltest sockmsg 16384
+   16384 byte message: SendMessage No error, receiver No error, received 16384 bytes
+(exit 0)
+### ./nltest sockmsg 32768
+   32768 byte message: SendMessage No error, receiver No error, received 32768 bytes
+(exit 0)
+### ./nltest sockmsg 49152
+   49152 byte message: SendMessage No error, receiver No error, received 49152 bytes
+(exit 0)
+### ./nltest sockmsg 65536
+   65536 byte message: SendMessage No error, receiver Operation canceled, received 0 bytes
+(exit 0)
+### sockmsg 1048576 with SIGPIPE shown
+(exit 135 = signal 7; kill -l: PIPE)

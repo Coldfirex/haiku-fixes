@@ -1,0 +1,82 @@
+### nltest netbuf-msg
+payload 100: flattened 205, AppendMessage No error, buffer size 205
+  RemoveMessage General system error, what WRONG, payload match NO
+payload 4000: flattened 4105, AppendMessage No error, buffer size 4105
+  RemoveMessage General system error, what WRONG, payload match NO
+(exit 0)
+### nltest netbuf-archive
+buffer Size() 5, BytesRemaining() 59
+Archive No error, archived bytes 59 (want 5), has class no
+Instantiate -> NULL
+(exit 0)
+### nltest netaddr-archive
+Archive No error, has class no
+Instantiate -> NULL
+empty archive, memory filled 0x00: InitCheck B_OK (wrong)
+empty archive, memory filled 0xff: InitCheck error (right)
+(exit 0)
+### nltest prefix
+inet6 /48 -> ffff:ffff:ffff:: -> PrefixLength 48
+inet6 /52 -> ffff:ffff:ffff:f000:: -> PrefixLength 48
+inet6 /60 -> ffff:ffff:ffff:fff0:: -> PrefixLength 56
+inet6 /63 -> ffff:ffff:ffff:fffe:: -> PrefixLength 56
+inet6 /64 -> ffff:ffff:ffff:ffff:: -> PrefixLength 64
+inet6 /126 -> ffff:ffff:ffff:ffff:ffff:ffff:ffff:fffc -> PrefixLength 120
+inet6 /128 -> ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff -> PrefixLength 128
+inet /20 -> 255.255.240.0 -> PrefixLength 20
+(exit 0)
+### nltest linkparse 6
+6 octets: SetTo No error, LinkLevelAddressLength 6
+  HostName() = "15" (input was 17 chars)
+  deleted ok
+(exit 0)
+### nltest linkparse 20
+20 octets: SetTo No error, LinkLevelAddressLength 20
+  HostName() = "23" (input was 59 chars)
+  deleted ok
+(exit 0)
+### nltest linkparse 128
+128 octets: SetTo No error, LinkLevelAddressLength 128
+/boot/home/nltest/nltest.sh: line 9: 278709 Killed (by death)          timeout -s KILL 30 ./nltest "$@"
+(exit 137)
+### guarded heap: nltest linkparse 128
+128 octets: SetTo No error, LinkLevelAddressLength 128
+/boot/home/nltest/nltest.sh: line 14: 278715 Killed (by death)          LD_PRELOAD=libroot_debug.so MALLOC_DEBUG=g timeout -s KILL 30 ./nltest "$@"
+(exit 137)
+### nltest unflatten
+Unflatten 16 bytes with ss_len 255: Invalid Argument, Length() 255, FlattenedSize() 255 (sockaddr_storage is 128)
+  operator= copied 255 bytes into a 128 byte field
+  deleted ok
+(exit 0)
+### guarded heap: nltest unflatten
+Unflatten 16 bytes with ss_len 255: Invalid Argument, Length() 255, FlattenedSize() 255 (sockaddr_storage is 128)
+flags: used guard
+allocation size: 152
+allocation base: 0x1a1cb7bf60
+alignment: 16
+allocating thread: 278724
+freeing thread: -1
+/boot/home/nltest/nltest.sh: line 14: 278723 Killed (by death)          LD_PRELOAD=libroot_debug.so MALLOC_DEBUG=g timeout -s KILL 30 ./nltest "$@"
+(exit 137)
+### nltest less
+a(6 bytes) < b(8 bytes): true, b < a: true (both true = not a strict ordering)
+(exit 0)
+### nltest sockmsg 1024
+    1024 byte message: SendMessage No error, receiver No error, received 1024 bytes
+(exit 0)
+### nltest sockmsg 65536
+   65536 byte message: SendMessage No error, receiver Operation canceled, received 0 bytes
+(exit 0)
+### nltest sockmsg 1048576
+(exit 135)
+### nltest sockmsg 8388608
+(exit 135)
+### nltest endpoint-bind
+second Bind(40724): General system error, Error() -2147483635 = "Initialization failed" (want EADDRINUSE = "Address already in use")
+(exit 0)
+### nltest bracket
+127.0.0.1:8080   InitCheck No error, ToString(true) 127.0.0.1:8080
+[::1]:8080       InitCheck General system error, ToString(true) 127.0.0.1:8080
+[::1]            InitCheck General system error, ToString(true) 127.0.0.1:8080
+::1              InitCheck General system error, ToString(true) 127.0.0.1:8080
+(exit 0)
