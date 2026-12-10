@@ -1,0 +1,281 @@
+From 24381c27f7d7a16e251b12202022b3afe44abdab Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 10 Dec 2026 06:58:20 -0600
+Subject: [PATCH] ffmpeg: convert audio for encoders that take another sample
+ format
+
+Many audio encoders only take planar samples (AAC and AC-3 take only
+32-bit float planar). AVFormatWriter looked for the caller's sample format
+in the codec's list and, if it was not there, switched the caller to the
+first format of the list. It had no case for planar formats, so for AAC
+and AC-3 it returned B_MEDIA_BAD_FORMAT and the encoder could not be set
+up ("Initialization failed"). When it did switch the format (16-bit for
+FLAC with float input), callers had to adapt their buffers to the new
+format; MediaConverter re-negotiates the decoder but keeps the buffer it
+allocated for the first format.
+
+Do the conversion in AVCodecEncoder instead. encoder_sample_format()
+picks the caller's format if the codec takes it, otherwise its planar
+variant, otherwise the codec's first format. If that is not the caller's
+format, _Setup() creates a libswresample context, and _EncodeAudio()
+converts each buffer into a buffer of the frame's own. The writer keeps the
+caller's format and only records the codec's format in the stream. Codecs
+that do not list their sample formats are given the caller's format; the
+writer used to read their NULL list.
+
+With this, AC-3 is written to WAV, AVI, Matroska and MPEG files. AAC
+still fails in Matroska and MPEG: those muxers need the codec's header
+data, which the writer does not get (Haiku Trac #18233).
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../media/plugins/ffmpeg/AVCodecEncoder.cpp   | 46 ++++++++++++++++---
+ .../media/plugins/ffmpeg/AVCodecEncoder.h     |  4 ++
+ .../media/plugins/ffmpeg/AVFormatWriter.cpp   | 45 ++----------------
+ .../media/plugins/ffmpeg/EncoderTable.cpp     | 26 +++++++++++
+ .../media/plugins/ffmpeg/EncoderTable.h       |  2 +
+ 5 files changed, 76 insertions(+), 47 deletions(-)
+
+diff --git a/src/add-ons/media/plugins/ffmpeg/AVCodecEncoder.cpp b/src/add-ons/media/plugins/ffmpeg/AVCodecEncoder.cpp
+index daae6914ec..fba4a8b0fa 100644
+--- a/src/add-ons/media/plugins/ffmpeg/AVCodecEncoder.cpp
++++ b/src/add-ons/media/plugins/ffmpeg/AVCodecEncoder.cpp
+@@ -47,6 +47,7 @@ AVCodecEncoder::AVCodecEncoder(uint32 codecID, int bitRateScale)
+ 	fCodecInitStatus(CODEC_INIT_NEEDED),
+ 	fFrame(av_frame_alloc()),
+ 	fSwsContext(NULL),
++	fSwrContext(NULL),
+ 	fFramesWritten(0)
+ {
+ 	TRACE("AVCodecEncoder::AVCodecEncoder()\n");
+@@ -82,6 +83,7 @@ AVCodecEncoder::~AVCodecEncoder()
+ 
+ 	if (fSwsContext != NULL)
+ 		sws_freeContext(fSwsContext);
++	swr_free(&fSwrContext);
+ 
+ #if LIBAVCODEC_VERSION_MAJOR >= 60
+ 	av_fifo_freep2(&fAudioFifo);
+@@ -284,6 +286,7 @@ AVCodecEncoder::_Setup()
+ 		sws_freeContext(fSwsContext);
+ 		fSwsContext = NULL;
+ 	}
++	swr_free(&fSwrContext);
+ 
+ 	fCodecContext = avcodec_alloc_context3(fCodec);
+ 	if (fCodecContext == NULL)
+@@ -362,21 +365,22 @@ AVCodecEncoder::_Setup()
+ 		rawBitRate = fCodecContext->sample_rate * get_channel_count(fCodecContext)
+ 			* (fInputFormat.u.raw_audio.format & media_raw_audio_format::B_AUDIO_SIZE_MASK) * 8;
+ 		// sample format
++		AVSampleFormat inputSampleFormat;
+ 		switch (fInputFormat.u.raw_audio.format) {
+ 			case media_raw_audio_format::B_AUDIO_FLOAT:
+-				fCodecContext->sample_fmt = AV_SAMPLE_FMT_FLT;
++				inputSampleFormat = AV_SAMPLE_FMT_FLT;
+ 				break;
+ 			case media_raw_audio_format::B_AUDIO_DOUBLE:
+-				fCodecContext->sample_fmt = AV_SAMPLE_FMT_DBL;
++				inputSampleFormat = AV_SAMPLE_FMT_DBL;
+ 				break;
+ 			case media_raw_audio_format::B_AUDIO_INT:
+-				fCodecContext->sample_fmt = AV_SAMPLE_FMT_S32;
++				inputSampleFormat = AV_SAMPLE_FMT_S32;
+ 				break;
+ 			case media_raw_audio_format::B_AUDIO_SHORT:
+-				fCodecContext->sample_fmt = AV_SAMPLE_FMT_S16;
++				inputSampleFormat = AV_SAMPLE_FMT_S16;
+ 				break;
+ 			case media_raw_audio_format::B_AUDIO_UCHAR:
+-				fCodecContext->sample_fmt = AV_SAMPLE_FMT_U8;
++				inputSampleFormat = AV_SAMPLE_FMT_U8;
+ 				break;
+ 
+ 			case media_raw_audio_format::B_AUDIO_CHAR:
+@@ -384,6 +388,8 @@ AVCodecEncoder::_Setup()
+ 				return B_MEDIA_BAD_FORMAT;
+ 				break;
+ 		}
++		fCodecContext->sample_fmt = encoder_sample_format(fCodec,
++			inputSampleFormat);
+ #if LIBAVCODEC_VERSION_MAJOR >= 60
+ 		if (fInputFormat.u.raw_audio.channel_mask == 0) {
+ 			// guess the channel mask...
+@@ -429,6 +435,19 @@ AVCodecEncoder::_Setup()
+ 			fCodecContext->channel_layout = fInputFormat.u.raw_audio.channel_mask;
+ 		}
+ #endif
++
++		if (fCodecContext->sample_fmt != inputSampleFormat) {
++			// The codec does not take the samples as they come (AAC and
++			// AC-3, for example, only take planar ones): convert them.
++			if (swr_alloc_set_opts2(&fSwrContext, &fCodecContext->ch_layout,
++					fCodecContext->sample_fmt, fCodecContext->sample_rate,
++					&fCodecContext->ch_layout, inputSampleFormat,
++					fCodecContext->sample_rate, 0, NULL) < 0
++				|| swr_init(fSwrContext) < 0) {
++				swr_free(&fSwrContext);
++				return B_NO_INIT;
++			}
++		}
+ 	} else {
+ 		TRACE("  UNSUPPORTED MEDIA TYPE!\n");
+ 		return B_NOT_SUPPORTED;
+@@ -616,8 +635,21 @@ AVCodecEncoder::_EncodeAudio(const uint8* buffer, size_t bufferSize,
+ #endif
+ 		fFrame->nb_samples = frameCount;
+ 
+-		int count = avcodec_fill_audio_frame(fFrame, get_channel_count(fCodecContext),
+-			fCodecContext->sample_fmt, (const uint8_t*)buffer, bufferSize, 1);
++		int count;
++		if (fSwrContext != NULL) {
++			// Convert the samples into a buffer of the frame's own.
++			count = av_frame_get_buffer(fFrame, 0);
++			if (count == 0) {
++				count = swr_convert(fSwrContext, fFrame->extended_data,
++					frameCount, &buffer, frameCount);
++				if (count != frameCount)
++					count = -1;
++			}
++		} else {
++			count = avcodec_fill_audio_frame(fFrame,
++				get_channel_count(fCodecContext), fCodecContext->sample_fmt,
++				(const uint8_t*)buffer, bufferSize, 1);
++		}
+ 
+ 		if (count < 0) {
+ 			TRACE("  avcodec_encode_audio() failed filling data: %d\n", count);
+diff --git a/src/add-ons/media/plugins/ffmpeg/AVCodecEncoder.h b/src/add-ons/media/plugins/ffmpeg/AVCodecEncoder.h
+index 794d0827cb..b746ab3b84 100644
+--- a/src/add-ons/media/plugins/ffmpeg/AVCodecEncoder.h
++++ b/src/add-ons/media/plugins/ffmpeg/AVCodecEncoder.h
+@@ -10,6 +10,7 @@
+ 
+ extern "C" {
+ 	#include "avcodec.h"
++	#include "swresample.h"
+ 	#include "swscale.h"
+ 	#include "libavutil/fifo.h"
+ }
+@@ -93,6 +94,9 @@ private:
+ #else
+ 			AVFifoBuffer*		fAudioFifo;
+ #endif
++			// Converts the samples when the codec does not take them as
++			// they come (many only take planar formats).
++			SwrContext*			fSwrContext;
+ 
+ 			int64				fFramesWritten;
+ 
+diff --git a/src/add-ons/media/plugins/ffmpeg/AVFormatWriter.cpp b/src/add-ons/media/plugins/ffmpeg/AVFormatWriter.cpp
+index ca31ed04cf..e8bfdb911f 100644
+--- a/src/add-ons/media/plugins/ffmpeg/AVFormatWriter.cpp
++++ b/src/add-ons/media/plugins/ffmpeg/AVFormatWriter.cpp
+@@ -199,51 +199,16 @@ AVFormatWriter::StreamCookie::Init(media_format* format,
+ 				break;
+ 		}
+ 
+-		// Now negociate the actual format with the encoder
+-		// First check if the requested format is acceptable
++		// The encoder converts the samples into a format its codec takes
++		// (see AVCodecEncoder::_Setup()), so the caller keeps its format.
++		// The stream gets the format the codec is given.
+ 		const AVCodec* codec = avcodec_find_encoder(fStream->codecpar->codec_id);
+ 
+ 		if (codec == NULL)
+ 			return B_MEDIA_BAD_FORMAT;
+ 
+-		const enum AVSampleFormat *p = codec->sample_fmts;
+-		for (; *p != -1; p++) {
+-			if (*p == fStream->codecpar->format)
+-				break;
+-		}
+-		// If not, force one of the acceptable ones
+-		if (*p == -1) {
+-			fStream->codecpar->format = codec->sample_fmts[0];
+-
+-			// And finally set the format struct to the accepted format. It is
+-			// then up to the caller to make sure we get data matching that
+-			// format.
+-			switch (fStream->codecpar->format) {
+-				case AV_SAMPLE_FMT_FLT:
+-					format->u.raw_audio.format
+-						= media_raw_audio_format::B_AUDIO_FLOAT;
+-					break;
+-				case AV_SAMPLE_FMT_DBL:
+-					format->u.raw_audio.format
+-						= media_raw_audio_format::B_AUDIO_DOUBLE;
+-					break;
+-				case AV_SAMPLE_FMT_S32:
+-					format->u.raw_audio.format
+-						= media_raw_audio_format::B_AUDIO_INT;
+-					break;
+-				case AV_SAMPLE_FMT_S16:
+-					format->u.raw_audio.format
+-						= media_raw_audio_format::B_AUDIO_SHORT;
+-					break;
+-				case AV_SAMPLE_FMT_U8:
+-					format->u.raw_audio.format
+-						= media_raw_audio_format::B_AUDIO_UCHAR;
+-					break;
+-				default:
+-					return B_MEDIA_BAD_FORMAT;
+-					break;
+-			}
+-		}
++		fStream->codecpar->format = encoder_sample_format(codec,
++			(AVSampleFormat)fStream->codecpar->format);
+ 
+ #if LIBAVCODEC_VERSION_MAJOR >= 60
+ 		if (format->u.raw_audio.channel_mask == 0) {
+diff --git a/src/add-ons/media/plugins/ffmpeg/EncoderTable.cpp b/src/add-ons/media/plugins/ffmpeg/EncoderTable.cpp
+index d0987b5ffe..d71e7e3cb2 100644
+--- a/src/add-ons/media/plugins/ffmpeg/EncoderTable.cpp
++++ b/src/add-ons/media/plugins/ffmpeg/EncoderTable.cpp
+@@ -280,3 +280,29 @@ raw_audio_codec_id_for(const media_format& format)
+ 
+ 
+ 
++
++
++/*!	Returns the sample format in which the encoder \a codec should be given
++	audio that comes in the packed format \a input: \a input itself if the
++	codec takes it, otherwise its planar variant if the codec takes that,
++	otherwise the first format the codec takes. Codecs that do not list their
++	formats get \a input.
++*/
++AVSampleFormat
++encoder_sample_format(const AVCodec* codec, AVSampleFormat input)
++{
++	if (codec == NULL || codec->sample_fmts == NULL)
++		return input;
++
++	AVSampleFormat planar = av_get_planar_sample_fmt(input);
++	bool takesPlanar = false;
++	for (const AVSampleFormat* format = codec->sample_fmts;
++			*format != AV_SAMPLE_FMT_NONE; format++) {
++		if (*format == input)
++			return input;
++		if (*format == planar)
++			takesPlanar = true;
++	}
++
++	return takesPlanar ? planar : codec->sample_fmts[0];
++}
+diff --git a/src/add-ons/media/plugins/ffmpeg/EncoderTable.h b/src/add-ons/media/plugins/ffmpeg/EncoderTable.h
+index 0ebe50d4f9..f70ef88c5b 100644
+--- a/src/add-ons/media/plugins/ffmpeg/EncoderTable.h
++++ b/src/add-ons/media/plugins/ffmpeg/EncoderTable.h
+@@ -29,6 +29,8 @@ extern const EncoderDescription gEncoderTable[];
+ extern const size_t gEncoderCount;
+ 
+ CodecID raw_audio_codec_id_for(const media_format& format);
++AVSampleFormat encoder_sample_format(const AVCodec* codec,
++	AVSampleFormat input);
+ 
+ 
+ #endif // ENCODER_TABLE_H
+-- 
+2.56.1.windows.2
+
