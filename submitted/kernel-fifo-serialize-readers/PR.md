@@ -18,6 +18,10 @@ POSIX requires writes of up to PIPE_BUF bytes to be atomic (write(), "Write requ
 Wait until the request is first: clear the notified flag and check again before waiting, so the notification sent to the new first request (NotifyReadDone(), NotifyBytesWritten()) is not missed. Check under fReadRequestsLock. And advance the read head by the bytes actually read. NotifyReadDone() now always notifies the next request, which becomes first: before, it did so only if data was left, and a reader that now waits for its turn would sleep through end-of-file when the last writer had closed.
 
 
+## Revert plan
+
+Revert 87f969a. It changes only `src/system/kernel/fs/fifo.cpp`, and no other change depends on it. Reverting brings back the interleaved reads seen with concurrent readers of one pipe (`stress-ng --pipeherd 4 --verify` failing about 6 of 10 runs), with no API or ABI effect.
+
 ## How this was tested
 
 stress-ng `pipeherd` (32-bit, VM 109): stock 6/10 runs fail verification, patched 0/10; pipe, fifo, sigpipe, pipeherd x3 pass.
