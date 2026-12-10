@@ -1,0 +1,43 @@
+From 4d359151ef7b62d8498ec62c84aa9e3d301bc9de Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 10 Dec 2026 15:49:08 -0600
+Subject: [PATCH] Expander: do not overflow the name buffer reading the
+ settings
+
+The settings file holds the destination folder's name with its length
+in front. The length was only checked after the name had been read into
+a B_FILE_NAME_LENGTH buffer on the stack, so a damaged settings file
+(length 4000) crashed Expander at start with a general protection
+fault.
+
+Check the length before reading. A settings file with a longer name is
+ignored as a whole, like any other one that cannot be read: Expander
+starts with its default settings.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/apps/expander/ExpanderSettings.cpp | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/src/apps/expander/ExpanderSettings.cpp b/src/apps/expander/ExpanderSettings.cpp
+index 308437db99..b549d42566 100644
+--- a/src/apps/expander/ExpanderSettings.cpp
++++ b/src/apps/expander/ExpanderSettings.cpp
+@@ -106,11 +106,12 @@ ExpanderSettings::ExpanderSettings()
+ 		&& read_data(file, ref.device)
+ 		&& read_data(file, ref.directory)
+ 		&& read_data(file, nameSize)
++		&& nameSize < B_FILE_NAME_LENGTH
+ 		&& (nameSize <= 0 || file.Read(name, nameSize) == nameSize)
+ 		&& read_data(file, openDestinationFolder)
+ 		&& read_data(file, showContentsListing)
+ 		&& read_data(file, position)) {	
+-		if (nameSize > 0 && nameSize < B_FILE_NAME_LENGTH) {
++		if (nameSize > 0) {
+ 			name[nameSize] = '\0';
+ 			ref.set_name(name);
+ 		}
+-- 
+2.56.1.windows.2
+
