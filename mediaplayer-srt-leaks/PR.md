@@ -29,6 +29,6 @@ Revert e458f10. Nothing else depends on it.
 
 To exercise the destructor change, MediaPlayer with this PR opened a playlist and was quit through scripting 10 times, half of them while playing. It exited cleanly every time.
 
-Also builds with x86_gcc2, without warnings.
+On a 32-bit Proxmox VM, the test program built with gcc2 and with gcc 15 gave the same results. With MediaPlayer built for x86_gcc2, the 10-run quit test also ended with 10 of 10 clean exits.
 
 Assisted-by: Claude Opus 5.5

@@ -42,6 +42,6 @@ Revert d808c12. Nothing else depends on it.
 
 - **MediaPlayer.** On a laptop, x86_64: a file with stereo, 5.1 and mono audio tracks was played while switching tracks 1, 2, 0, 1, with main and with this PR, 2 runs each. MediaPlayer kept running and answering scripting throughout.
 
-Also builds with x86_gcc2, without warnings.
+Both 32-bit tests were run on a 32-bit Proxmox VM. The unit test, built with gcc2 and with gcc 15 (`setarch x86`), gave the same results. MediaPlayer, built for x86_gcc2, ran the same track-switching test 2 times each with main and with this PR, and kept running every time. Neither build logged a crash.
 
 Assisted-by: Claude Opus 5.5
