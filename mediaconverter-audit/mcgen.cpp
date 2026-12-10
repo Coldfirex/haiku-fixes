@@ -65,7 +65,10 @@ main(int argc, char** argv)
 		return 1;
 	}
 
-	BFile(argv[1], B_CREATE_FILE | B_ERASE_FILE | B_WRITE_ONLY);
+	{
+		// named, so that gcc2 can parse it
+		BFile create(argv[1], B_CREATE_FILE | B_ERASE_FILE | B_WRITE_ONLY);
+	}
 	entry_ref ref;
 	get_ref_for_path(argv[1], &ref);
 	BMediaFile file(&ref, &mff);

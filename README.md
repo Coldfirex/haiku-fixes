@@ -27,6 +27,7 @@ wireless-autojoin-poll/  poll for scan results when WLAN_SCANNED is missing
 ```
 
 MediaConverter: fixes submitted as PRs #1145-#1151 (in submitted/); audit and test tools: [`mediaconverter-audit/STATUS`](mediaconverter-audit/STATUS).
+Media Kit: [`ffmpeg-audio-frame-format/`](ffmpeg-audio-frame-format/STATUS) audio encoding failed with every encoder; ready, branch not pushed.
 
 BFS (submission order and rules: [`bfs-submission-plan.md`](bfs-submission-plan.md); tests: [`unit-test-plan.md`](unit-test-plan.md)):
 
