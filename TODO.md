@@ -66,8 +66,8 @@ ffmpeg-codec-header) are in, re-test both tickets on RenkuOS and note the result
   encoders exist in the system FFmpeg but EncoderTable offers none (follow-up: add them); WAV and "Ogg Audio" still
   offer video codecs and then fail (follow-up: get_next_encoder() honours B_KNOWS_ENCODED_VIDEO/AUDIO, and fix the
   audio/ogg muxer flags); Matroska playability elsewhere fixed by #1156.
-  2026-12-10: ready, not pushed: media-encoder-file-kinds (WAV/Ogg Audio no longer offer video; independent) and
-  ffmpeg-lossy-audio (Vorbis + MP3, MP3 files writable; on #1160). Left: Opus (needs resampling to 48 kHz),
+  2026-12-10: submitted as PR #1163 media-encoder-file-kinds (WAV/Ogg Audio no longer offer video; independent) and
+  PR #1164 ffmpeg-lossy-audio (Vorbis + MP3, MP3 files writable; on #1160). Left: Opus (needs resampling to 48 kHz),
   Theora in Ogg Video (video encoders don't pass their codec header), MP3 in AVI (family).
 
 ## MediaConverter: check whether Haiku Trac #11657 is still an issue (user request, 2026-12-10)
