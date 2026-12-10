@@ -167,9 +167,21 @@ main(int argc, char** argv)
 			}
 			done += n;
 		}
-		aTrack->Flush();
+		// MCGEN_NOFLUSH: leave the drain to CloseFile(); MCGEN_WRITEAFTER: try
+		// one more WriteFrames() after Flush() and print its result.
+		if (getenv("MCGEN_NOFLUSH") == NULL) {
+			status_t fs = aTrack->Flush();
+			if (fs != B_OK)
+				fprintf(stderr, "audio Flush: %s\n", strerror(fs));
+			if (getenv("MCGEN_WRITEAFTER") != NULL) {
+				fprintf(stderr, "WriteFrames after Flush: %s\n",
+					strerror(aTrack->WriteFrames(buf, 1024)));
+			}
+		}
 	}
-	file.CloseFile();
+	status_t cs = file.CloseFile();
+	if (cs != B_OK)
+		fprintf(stderr, "CloseFile: %s\n", strerror(cs));
 	printf("wrote %s: %d video frames @ %.2f fps, %.2f s audio\n", argv[1],
 		frames, fps, audioSeconds);
 	return 0;
