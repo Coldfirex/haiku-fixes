@@ -1,0 +1,39 @@
+ffmpeg add-on audio encoding, 2026-12-10. aenc.sh: mcgen writes 2 s of 16-bit stereo 44.1 kHz audio with every
+writable format x audio encoder (mclsenc), mcprobe decodes it. main = system plugin (RenkuOS main, same ffmpeg
+add-on source as 398eb80047); fix = branch ffmpeg-audio-frame-format (843ab4d363) installed as a test plugin
+in ~/config/non-packaged/add-ons[/x86]/media/plugins/ffmpeg.
+
+x86_64 (VM 108), x86_gcc2 primary plugin (VM 109, gcc2 mcgen) and x86 secondary plugin (VM 109, gcc 15 mcgen)
+gave the same results:
+
+format encoder    main                                      fix
+avi    FLAC       General system error, 5656 B              written; decodes 82944 of 88200 frames (*); 2021124 B (**)
+avi    AC-3       Initialization failed                     same (planar only)
+dv     FLAC       General system error                      same (writer)
+dv     AC-3       Initialization failed                     same
+mkv    FLAC       General system error, 0 B                 same (no FLAC header data for Matroska, #18233)
+mkv    AAC        Initialization failed                     same (planar only)
+mkv    Raw audio  General system error, 480 B, unreadable   written, 353933 B, decodes all 88200 frames
+mkv    AC-3       Initialization failed                     same
+mpg    FLAC/AAC/AC-3  errors                                same
+ogg    FLAC       General system error                      same
+ogg    AC-3       Initialization failed                     same
+ogv    FLAC/AC-3  errors                                    same
+wav    FLAC       General system error, 92 B                written, 24864 B, decodes 82944 of 88200 frames (*)
+wav    Raw audio  General system error, 78 B (header only)  written, 352878 B (= 44 + 2 s x 176400), all 88200 frames
+wav    AC-3       Initialization failed                     same
+
+(*) FLAC loses the end: one 4608-frame block stays inside the encoder and the partial last block in the FIFO,
+    because nothing drains the encoder (BMediaTrack::Flush() only reaches the writer). Separate issue.
+(**) AVI + FLAC: idx1 and about 1 MB of zeros after the data; FLAC in AVI is non-standard. Not investigated.
+
+Video + audio (mcgen 50 frames MPEG-4 + 2 s): mkv + Raw audio: 50 video frames, 88200 audio frames.
+MediaConverter (stock binary MediaConverter_main) with the fix plugin:
+ a10.wav (10 s) -> WAV Raw audio: 1764078 B, 441000 frames (main: "Conversion completed" but 78-byte file).
+   Same on x86_gcc2.
+ twoaudio.mkv -> Matroska MPEG-4 + Raw audio: 500 video frames, 880640 audio frames (MediaConverter_all with
+   PRs 1145-1151: 882240, the trim fix keeps the tail).
+
+Stress (aestress.sh, VM 108, fix plugin): 600 s raw WAV / raw mkv / mkv with 15000 MPEG-4 frames: all
+26460000 audio frames (and 15000 video frames) decode; 600 s FLAC WAV: 26454528 frames (drain issue above);
+200 x (2 s raw WAV + 2 s FLAC WAV): 0 failures, raw size always 352878; syslog crash lines 30 before, 30 after.

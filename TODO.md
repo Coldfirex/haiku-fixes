@@ -16,6 +16,21 @@ master 91410713bc and RenkuOS main, and all of upstream's 2026 ffmpeg fixes are 
 builds the AVStream by hand and never gets the encoder's codec parameters via avcodec_parameters_from_context, so
 "several of the encoding formats" fail). The only open Gerrit changes on the encoder are 12985 (video aspect ratio)
 and 10830 (ffmpeg 8 build), and neither touches audio. Cite #9616/#18233 in any fix.
+2026-12-10 investigated. Root cause of the "General system error": av_frame_unref() clears the frame's format and
+channel layout, and avcodec_send_frame() then cannot copy the samples (EINVAL). Fixed in ffmpeg-audio-frame-format/
+(ready, not pushed): raw audio (WAV, Matroska) and FLAC (WAV, AVI) now work. Format x encoder matrix:
+mediaconverter-audit/results/aenc-matrix.txt. Still broken, each a separate change, in suggested order:
+ 1. Planar-only encoders (AAC, AC-3, and Vorbis/MP3/Opus if offered): AVFormatWriter's sample format switch has no
+    planar cases -> B_MEDIA_BAD_FORMAT -> "Initialization failed". Needs: accept planar formats and deinterleave
+    in AVCodecEncoder (or use libswresample).
+ 2. No encoder drain at the end: BMediaTrack::Flush() calls only the writer; the FIFO remainder and the encoder's
+    delayed packets are lost (FLAC: up to 2 blocks; also video encoders with delay). Needs a Media Kit path from
+    Flush()/Close() to the encoder (Encoder::Perform or similar) and a real drain (send NULL frame, receive all).
+ 3. #18233: avformat_write_header() runs in CommitHeader() before the encoder opens its codec, so containers that
+    need codec header data (FLAC in Matroska/Ogg, AAC in Matroska/MP4) fail. Needs codec open before the header and
+    a way to pass extradata to the writer (StreamCookie::AddTrackInfo() is a stub).
+ 4. Minor: one avcodec_receive_packet() per sent frame; writer offers FLAC for dv/mpg muxers that reject it;
+    AVI + FLAC writes ~1 MB of zeros after idx1.
 
 ## Media Kit: update the system FFmpeg to the latest release (user request, 2026-12-10)
 
