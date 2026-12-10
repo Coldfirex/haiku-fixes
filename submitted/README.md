@@ -56,3 +56,5 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | media-chunkcache-end | [1158](https://github.com/RenkuOS/Source/pull/1158) | media: return the reader's error when the chunk cache is empty | end of stream "Out of memory"; independent |
 | ffmpeg-decoder-drain | [1159](https://github.com/RenkuOS/Source/pull/1159) | ffmpeg: drain the audio decoder at the end of the stream | FLAC last frame on reading; depends on #1158 |
 | ffmpeg-audio-frame-size | [1160](https://github.com/RenkuOS/Source/pull/1160) | ffmpeg: give the writer the audio encoder's frame size | AVI + FLAC size; depends on #1157 |
+| media-encoder-file-kinds | [1163](https://github.com/RenkuOS/Source/pull/1163) | media: offer only encoders whose output the file format can hold | Trac #9616 WAV/Ogg Audio with video; independent |
+| ffmpeg-lossy-audio | [1164](https://github.com/RenkuOS/Source/pull/1164) | ffmpeg: offer Vorbis and MP3 encoders, and write MP3 files | Trac #9616 Vorbis/MP3; depends on #1160 |
