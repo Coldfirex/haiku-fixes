@@ -117,6 +117,13 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | expander-gz-rule | [1192](https://github.com/RenkuOS/Source/pull/1192) | `c7defe42` | Expander: expand .gz and .bz2 into the destination folder (from Haiku) |
 | udp-receive-buffer | [1040](https://github.com/RenkuOS/Source/pull/1040) | `e79e0768` | udp: default to a 128 KB receive buffer |
 | netapi-proxy-route-checks | [1217](https://github.com/RenkuOS/Source/pull/1217) | `fb4aada3` | libnetapi: proxy CONNECT host and route source checks |
+| netapi-socketmessenger-io | [1205](https://github.com/RenkuOS/Source/pull/1205) | `7139167e` | libnetapi: make BSocketMessenger work with large messages, several senders and a connected peer |
+| netapi-address-bounds | [1206](https://github.com/RenkuOS/Source/pull/1206) | `12f5c6e4` | libnetapi: bound BNetworkAddress lengths |
+| netapi-prefix-length | [1207](https://github.com/RenkuOS/Source/pull/1207) | `f510fcaa` | libnetapi: fix IPv6 PrefixLength and link-level operator< |
+| netapi-ipv6-brackets | [1208](https://github.com/RenkuOS/Source/pull/1208) | `38da25a0` | libnetapi: accept bracketed IPv6 addresses in the resolver |
+| netapi-settings-disabled | [1209](https://github.com/RenkuOS/Source/pull/1209) | `a294c42a` | libnetapi: honour "disabled" for network services |
+| netapi-addresstest-size | [1218](https://github.com/RenkuOS/Source/pull/1218) | `db858592` | NetAddressTest: check BNetAddress's R5 size on 32-bit only |
+| netapi-socketmessenger-size | [1219](https://github.com/RenkuOS/Source/pull/1219) | `647b2b74` | libnetapi: bound the size of BSocketMessenger messages |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 
