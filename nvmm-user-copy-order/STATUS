@@ -1,4 +1,4 @@
-state: testing (branch nvmm-user-copy-order, c7d65fae17, on main c7defe4247; not pushed)
+state: ready (branch nvmm-user-copy-order, c7d65fae17, on main c7defe4247)
 Found by the DragonFly toyvirt/smallkern demo (nvmm-audit/test/dfly-port): toyvirt hides NX with
   NVMM_VCPU_CONF_CPUID, smallkern still saw it ("[!] PG_NX is enabled!"). nvmm-audit/test/cpuidmask.c then showed
   that no CPUID mask or exit ever took effect, and that the configure ioctl changed the caller's structure.
@@ -26,4 +26,11 @@ Tests (laptop .130, LAB kernel = main c7defe4247 + PRs #1223-#1227 + kernel PRs 
     mach info nvcpus 2 nram 12288).
   toyvirt/smallkern: LAB "[!] PG_NX is enabled!"; U output identical to the upstream README (PG_NX disabled,
     #UD, injected #GP/NMI/interrupt, NMI blocking, shutdown after six traps).
-  real VMs / perf / kvm-unit-tests: pending.
+  real VMs (U): 2 boot+workload+poweroff, 2 SIGKILL mid-workload, 3 VMs at once: ok. LAB: 2 boot, 3 at once ok.
+  perf, 4 vCPUs, U vs LAB: boot 10 vs 9 s, fork 0.43 vs 0.44 s, serial 2.55 vs 2.55 s, sha256 256 MB 2.86 vs
+    2.80 s: no change (QEMU sees no difference).
+  kvm-unit-tests 1ec8933 (QEMU 8.2.2 -accel nvmm): U and LAB identical (see nvmm-audit/README.md).
+REVIEW.md: §1 Signed-off-by + Assisted-by, no foreign code; §2 6 lines; §3 driver: real hardware (Dell XPS 15
+  9560, i7-7700HQ, CPUID 906E9, VMX + EPT; no PCI ID); §9 untrusted input: the change is what makes the user
+  pointers be read as user memory (user_memcpy checks them either way). Revert plan in PR.md. 32-bit N/A
+  (NVMM x86_64 only). In-tree test: not added (needs a VM guest; cpuidmask.c kept in hf nvmm-audit/test).

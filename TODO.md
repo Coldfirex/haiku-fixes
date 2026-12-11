@@ -50,12 +50,18 @@ Submitted (submitted/nvmm-*), merge order matters (#1223 before #1227):
 - #1226 nvmm-fpu-without-xsave: panic on CPUs without XSAVE (simulated test).
 - #1227 nvmm-return-on-signals: Haiku 9541654f92 cherry-pick. Only AFTER cpuid-hide-crystal (alone it halves guest speed).
 Haiku 9708742299 not needed (RenkuOS fixed the race in 75322b3ca0, #148).
+READY, not yet submitted: nvmm-user-copy-order (finding 6): every NVMM user-memory copy went the wrong way (kernel heap/stack
+leak to user space; CPUID masks/exits, TPR exits, NVMM_CTL_MACH_INFO never worked). Branch pushed; link in the session.
 Not for submission alone: nvmm-ept-flush-reset (correct, no measurable effect).
 Later (performance.md): x86_cstates latency-aware state choice (core; 56 us -> 5.5 us wakeups when blocked);
 runtime_loader __tls_get_addr fast path (8.6 ns extra per access); nvmm_vcpu_stop() (NetBSD libnvmm v2) so
 QEMU kicks vCPUs without signals; os_ipi_kickall() to only the machine's CPUs; 2 MB EPT pages; BFS small-append
 cost (2.7 us). Robustness PR from the code-read list in README (unchecked allocations, new/free mismatch, etc.).
-Laptop: restored 13:49 (original haiku 2027-18, no override); qemu 8.2.2 left installed; ~/nvmm workspace kept.
+From kvm-unit-tests (README "Second round"): libnvmm emulator has no ADD (a guest ADD on device memory aborts
+QEMU); unknown MSRs read 0 instead of #GP; s3 test fails after the S3 wake (unexplained, not finding 6).
+Tools kept: nvmm-audit/test/dfly-port (calc-vm, toyvirt, smallkern), cpuidmask.c, kut.sh (kvm-unit-tests runner).
+Laptop: restored 15:13 (original haiku 2027-18, no override, no debug_server rule); qemu 8.2.2 left installed;
+~/nvmm workspace kept (kvm-unit-tests in ~/nvmm/kut, demo port in ~/nvmm/dfly).
 
 
 ## libnetapi audit (requested 2026-12-10)
