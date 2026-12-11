@@ -3,7 +3,7 @@
 Found while testing other fixes. No patch yet.
 
 ## App audits: StyledEdit, Expander, CodyCam (2026-12-10, app-audits/README.md)
-codycam-settings-window, stylededit-find-window, stylededit-message-leaks submitted as #1178, #1179, #1180. expander-gz-rule #1192 and expander-settings #1193 submitted. expander-output #1195 submitted. netaddress-service-port #1197 submitted. codycam-sftp #1198 submitted. codycam-ftp-reply #1199 submitted. App audit fixes done (rest: minor code-reading findings in app-audits/README.md).
+codycam-settings-window, stylededit-find-window, stylededit-message-leaks submitted as #1178, #1179, #1180. expander-gz-rule #1192 and expander-settings #1193 submitted. expander-output #1195 submitted. netaddress-service-port #1197 merged. codycam-sftp #1198 submitted. codycam-ftp-reply #1199 submitted. App audit fixes done (rest: minor code-reading findings in app-audits/README.md).
 
 ## Haiku tickets to look at (added 2026-12-10, user request)
 #18139 https://dev.haiku-os.org/ticket/18139
@@ -12,6 +12,7 @@ codycam-settings-window, stylededit-find-window, stylededit-message-leaks submit
 #16635 https://dev.haiku-os.org/ticket/16635
 #13411 https://dev.haiku-os.org/ticket/13411
 #16319 https://dev.haiku-os.org/ticket/16319
+#17231 https://dev.haiku-os.org/ticket/17231 "DriveSetup: Ability to use keyboard only to install" (added 2026-12-11)
 Not yet read: dev.haiku-os.org blocks automated fetches (Anubis bot check), so read each in a browser when
 picking it up. For each: check whether RenkuOS has the bug and whether Haiku has fixed it since.
 
