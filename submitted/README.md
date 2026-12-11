@@ -55,3 +55,8 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | ffmpeg-lossy-audio | [1164](https://github.com/RenkuOS/Source/pull/1164) | ffmpeg: offer Vorbis and MP3 encoders, and write MP3 files | Trac #9616 Vorbis/MP3; depends on #1160 |
 | ffmpeg-video-codec-header | [1165](https://github.com/RenkuOS/Source/pull/1165) | ffmpeg: pass video encoders' codec header to the writer too | Theora in ogv/mkv/avi; depends on #1164 |
 | ffmpeg-encoder-threads | [1168](https://github.com/RenkuOS/Source/pull/1168) | ffmpeg: encode video with slice threads on all CPUs | Trac #11657 (a); independent |
+| nvmm-cpuid-hide-crystal | [1223](https://github.com/RenkuOS/Source/pull/1223) | nvmm: don't pass the host's crystal clock leaf to VMX guests | guest APIC timer storm; big real-guest speedup; merge before #1227; NVMM audit |
+| nvmm-vmobj-map-lock-order | [1224](https://github.com/RenkuOS/Source/pull/1224) | nvmm: lock the address space before the cache in os_vmobj_map() | unkillable deadlock any app can trigger; NVMM audit |
+| nvmm-vmspace-destroy-leak | [1225](https://github.com/RenkuOS/Source/pull/1225) | nvmm: free the guest address space when a machine is destroyed | ~4.3 pages + heap per destroyed machine; NVMM audit |
+| nvmm-fpu-without-xsave | [1226](https://github.com/RenkuOS/Source/pull/1226) | nvmm: save the guest FPU with FXSAVE on CPUs without XSAVE | panic on CPUs without XSAVE (simulated test); NVMM audit |
+| nvmm-return-on-signals | [1227](https://github.com/RenkuOS/Source/pull/1227) | nvmm: Stop executing the guest CPU if signals are pending. | Haiku 9541654f92 cherry-pick; merge after #1223; NVMM audit |

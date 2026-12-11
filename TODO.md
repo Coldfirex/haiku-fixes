@@ -41,14 +41,14 @@ Priority order (proposal):
 Tools: own harnesses like fuzz.cpp first (gcc2-buildable); check whether a coverage-guided fuzzer (libFuzzer/AFL++
 with sanitizers) builds for x86_64 RenkuOS for targets 1, 2, 6 and 8, or run those parsers on Linux via the
 host build tools where they compile there (hpkg, BMessage format, driver_settings).
-## NVMM Haiku-glue audit (requested 2026-12-10; testing DONE 2026-12-11, PRs ready, not pushed)
+## NVMM Haiku-glue audit (requested 2026-12-10; 5 PRs submitted 2026-12-11: #1223-#1227)
 Record: nvmm-audit/README.md (findings), nvmm-audit/performance.md (bottlenecks), nvmm-audit/results/.
-Ready (each has patch, STATUS, PR.md), submit in this order:
-- nvmm-cpuid-hide-crystal: guest APIC timer storm (CPUID leaf 0x15) - big real-guest speedup. FIRST.
-- nvmm-vmobj-map-lock-order: unkillable deadlock (any app can trigger).
-- nvmm-vmspace-destroy-leak: ~4.3 pages + heap per destroyed machine.
-- nvmm-fpu-without-xsave: panic on CPUs without XSAVE (simulated test).
-- nvmm-return-on-signals: Haiku 9541654f92 cherry-pick. Only AFTER cpuid-hide-crystal (alone it halves guest speed).
+Submitted (submitted/nvmm-*), merge order matters (#1223 before #1227):
+- #1223 nvmm-cpuid-hide-crystal: guest APIC timer storm (CPUID leaf 0x15) - big real-guest speedup. FIRST.
+- #1224 nvmm-vmobj-map-lock-order: unkillable deadlock (any app can trigger).
+- #1225 nvmm-vmspace-destroy-leak: ~4.3 pages + heap per destroyed machine.
+- #1226 nvmm-fpu-without-xsave: panic on CPUs without XSAVE (simulated test).
+- #1227 nvmm-return-on-signals: Haiku 9541654f92 cherry-pick. Only AFTER cpuid-hide-crystal (alone it halves guest speed).
 Haiku 9708742299 not needed (RenkuOS fixed the race in 75322b3ca0, #148).
 Not for submission alone: nvmm-ept-flush-reset (correct, no measurable effect).
 Later (performance.md): x86_cstates latency-aware state choice (core; 56 us -> 5.5 us wakeups when blocked);
