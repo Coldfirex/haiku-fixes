@@ -50,8 +50,8 @@ Submitted (submitted/nvmm-*), merge order matters (#1223 before #1227):
 - #1226 nvmm-fpu-without-xsave: panic on CPUs without XSAVE (simulated test).
 - #1227 nvmm-return-on-signals: Haiku 9541654f92 cherry-pick. Only AFTER cpuid-hide-crystal (alone it halves guest speed).
 Haiku 9708742299 not needed (RenkuOS fixed the race in 75322b3ca0, #148).
-READY, not yet submitted: nvmm-user-copy-order (finding 6): every NVMM user-memory copy went the wrong way (kernel heap/stack
-leak to user space; CPUID masks/exits, TPR exits, NVMM_CTL_MACH_INFO never worked). Branch pushed; link in the session.
+- #1234 nvmm-user-copy-order (finding 6): every NVMM user-memory copy went the wrong way (kernel heap/stack
+leak to user space; CPUID masks/exits, TPR exits, NVMM_CTL_MACH_INFO never worked). Submitted 2026-12-11.
 Not for submission alone: nvmm-ept-flush-reset (correct, no measurable effect).
 Later (performance.md): x86_cstates latency-aware state choice (core; 56 us -> 5.5 us wakeups when blocked);
 runtime_loader __tls_get_addr fast path (8.6 ns extra per access); nvmm_vcpu_stop() (NetBSD libnvmm v2) so

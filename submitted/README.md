@@ -50,3 +50,4 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | nvmm-vmspace-destroy-leak | [1225](https://github.com/RenkuOS/Source/pull/1225) | nvmm: free the guest address space when a machine is destroyed | ~4.3 pages + heap per destroyed machine; NVMM audit |
 | nvmm-fpu-without-xsave | [1226](https://github.com/RenkuOS/Source/pull/1226) | nvmm: save the guest FPU with FXSAVE on CPUs without XSAVE | panic on CPUs without XSAVE (simulated test); NVMM audit |
 | nvmm-return-on-signals | [1227](https://github.com/RenkuOS/Source/pull/1227) | nvmm: Stop executing the guest CPU if signals are pending. | Haiku 9541654f92 cherry-pick; merge after #1223; NVMM audit |
+| nvmm-user-copy-order | [1234](https://github.com/RenkuOS/Source/pull/1234) | nvmm: copy to and from user memory in the right direction | kernel heap/stack leak; CPUID/TPR configuration never worked; NVMM audit |
