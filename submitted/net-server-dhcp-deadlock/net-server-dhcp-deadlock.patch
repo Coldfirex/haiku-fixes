@@ -1,31 +1,33 @@
-From 31310f915871d68855fb15e18f44a047510cabea Mon Sep 17 00:00:00 2001
+From 267a4328f7c2cae037f03b22671a81954d2a53ba Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Wed, 9 Dec 2026 15:10:58 -0600
 Subject: [PATCH] net_server: do not wait for replies in the DHCP negotiator
 
 A change of the interface settings while DHCP was still negotiating
-could hang net_server. NetServer quit the device's AutoconfigLooper
-from its own looper thread and waited. The AutoconfigLooper waited
-in ~DHCPClient for the negotiator thread. The negotiator had got its
-lease and sent the interface configuration to NetServer with
-SendMessage() and waited for a reply that never came. When the
-negotiator was already in SendMessage(), NetServer blocked in Lock()
-on the AutoconfigLooper instead, which the negotiator held. After
-that, net_server ignored all settings changes, and anything that sent
-it a message and waited for a reply hung too (Network preferences,
-hey).
+could hang net_server. NetServer quit the device's AutoconfigLooper from
+its own looper thread and waited. The AutoconfigLooper waited in
+~DHCPClient for the negotiator thread. The negotiator had got its lease
+and sent the interface configuration to NetServer with SendMessage() and
+waited for a reply that never came. When the negotiator was already in
+SendMessage(), NetServer blocked in Lock() on the AutoconfigLooper
+instead, which the negotiator held. After that, net_server ignored all
+settings changes, and anything that sent it a message and waited for a
+reply hung too (Network preferences, hey).
 
-Send the interface and resolver configuration without waiting for
-the reply, and not at all once the client has been asked to quit.
-The replies were not used: fStatus was overwritten with the result of
-the send.
+Send the interface and resolver configuration without waiting for the
+reply, and not at all once the client has been asked to quit. The
+replies were not used: fStatus was overwritten with the result of the
+send.
 
-The message can now reach NetServer after the device has been
-configured anew, for example with a static address. Drop an
-auto-configuration message whose sender is no longer the device's
-AutoconfigLooper, so that an old lease cannot replace the new
-settings. The link-local fallback in AutoconfigLooper gives itself as
-the reply target, so that the check also works for it.
+The message can now reach NetServer after the device has been configured
+anew, for example with a static address. Drop a message, interface or
+resolver, that names an AutoconfigLooper as its reply target when that
+looper is no longer the device's, so that an old lease cannot replace
+the new settings or the name servers in resolv.conf. The link-local
+fallback in AutoconfigLooper gives itself as the reply target, so that
+the check also works for it. Messages sent without a reply target, such
+as the DHCPv6 and SLAAC resolver updates and the clients' resolver
+withdrawals, reply to net_server itself and are accepted as before.
 
 The negotiator thread came with Haiku 39c7c29e69. Haiku ticket #11396
 describes the older form of this hang.
@@ -34,15 +36,15 @@ Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
  src/servers/net/AutoconfigLooper.cpp |  2 +-
- src/servers/net/DHCPClient.cpp       | 20 +++++++++++++-------
- src/servers/net/NetServer.cpp        |  7 +++++++
- 3 files changed, 21 insertions(+), 8 deletions(-)
+ src/servers/net/DHCPClient.cpp       | 20 +++++++++++------
+ src/servers/net/NetServer.cpp        | 32 +++++++++++++++++++++++++++-
+ 3 files changed, 45 insertions(+), 9 deletions(-)
 
 diff --git a/src/servers/net/AutoconfigLooper.cpp b/src/servers/net/AutoconfigLooper.cpp
-index 4bfd07321f..1ce94a429f 100644
+index d14e5b2b99..cbcf6ebf1a 100644
 --- a/src/servers/net/AutoconfigLooper.cpp
 +++ b/src/servers/net/AutoconfigLooper.cpp
-@@ -138,7 +138,7 @@ AutoconfigLooper::_ConfigureIPv4Failed()
+@@ -186,7 +186,7 @@ AutoconfigLooper::_ConfigureIPv4Failed()
  	address.AddString("address", string);
  	message.AddMessage("address", &address);
  
@@ -52,10 +54,10 @@ index 4bfd07321f..1ce94a429f 100644
  
  
 diff --git a/src/servers/net/DHCPClient.cpp b/src/servers/net/DHCPClient.cpp
-index bd1d53794c..9e4038a8ad 100644
+index a076772725..77765609fb 100644
 --- a/src/servers/net/DHCPClient.cpp
 +++ b/src/servers/net/DHCPClient.cpp
-@@ -744,18 +744,20 @@ DHCPClient::_Negotiate()
+@@ -751,21 +751,23 @@ DHCPClient::_Negotiate()
  		return status;
  	}
  
@@ -76,6 +78,9 @@ index bd1d53794c..9e4038a8ad 100644
  	// configure resolver
 -	reply.MakeEmpty();
  	fResolverConfiguration.AddString("device", Device());
+ 	fResolverConfiguration.AddString(kResolverFieldSource,
+ 		kResolverSourceDHCPv4);
+ 	fResolverConfiguration.AddBool(kResolverFieldActive, true);
 -	status = Target().SendMessage(&fResolverConfiguration, &reply);
  	if (status == B_OK)
 -		status = reply.FindInt32("status", &fStatus);
@@ -83,7 +88,7 @@ index bd1d53794c..9e4038a8ad 100644
  	return status;
  }
  
-@@ -1231,6 +1233,10 @@ DHCPClient::MessageReceived(BMessage* message)
+@@ -1241,6 +1243,10 @@ DHCPClient::MessageReceived(BMessage* message)
  			Start();
  			break;
  
@@ -95,23 +100,69 @@ index bd1d53794c..9e4038a8ad 100644
  			BHandler::MessageReceived(message);
  			break;
 diff --git a/src/servers/net/NetServer.cpp b/src/servers/net/NetServer.cpp
-index 0b775f5a98..118e03a6dc 100644
+index 9434155335..beadff22ee 100644
 --- a/src/servers/net/NetServer.cpp
 +++ b/src/servers/net/NetServer.cpp
-@@ -508,6 +508,13 @@ NetServer::_ConfigureInterface(BMessage& message)
+@@ -120,6 +120,8 @@ private:
+ 			void				_ClearResolverInterface(const char* device);
+ 			bool				_QuitLooperForDevice(const char* device);
+ 			AutoconfigLooper*	_LooperForDevice(const char* device);
++			bool				_IsFromLooperForDevice(const BMessage& message,
++									const char* device);
+ 			status_t			_ConfigureDevice(const char* path);
+ 			void				_ConfigureDevices(const char* path,
+ 									BStringList& devicesAlreadyConfigured,
+@@ -255,7 +257,13 @@ NetServer::MessageReceived(BMessage* message)
+ 
+ 		case kMsgConfigureResolver:
+ 		{
+-			status_t status = _ConfigureResolver(*message);
++			// The auto-configuration client does not wait for the reply.
++			// Ignore its message if the interface has been configured anew
++			// since.
++			status_t status = B_INTERRUPTED;
++			if (_IsFromLooperForDevice(*message,
++					message->GetString("device", "")))
++				status = _ConfigureResolver(*message);
+ 
+ 			BMessage reply(B_REPLY);
+ 			reply.AddInt32("status", status);
+@@ -548,6 +556,11 @@ NetServer::_ConfigureInterface(BMessage& message)
  	bool autoConfigured = false;
  	if (message.FindBool("auto_configured", &autoConfigured) == B_OK
  			&& autoConfigured) {
 +		// The auto-configuration client does not wait for the reply. Ignore
 +		// its message if the interface has been configured anew since.
-+		BLooper* looper = NULL;
-+		message.ReturnAddress().Target(&looper);
-+		if (looper == NULL || looper != _LooperForDevice(name))
++		if (!_IsFromLooperForDevice(message, name))
 +			return B_INTERRUPTED;
 +
  		flags |= IFF_AUTO_CONFIGURED;
  	} else {
  		_QuitLooperForDevice(name);
+@@ -1070,6 +1083,23 @@ NetServer::_LooperForDevice(const char* device)
+ }
+ 
+ 
++/*!	Returns whether \a message may configure \a device. The DHCPv4 client
++	does not wait for the reply to its configuration, and names its looper as
++	the reply target instead: such a message is only accepted from the
++	auto-configuration looper currently in charge of \a device. Messages sent
++	without a reply target (resolver updates and withdrawals) reply to
++	net_server itself, and are always accepted.
++*/
++bool
++NetServer::_IsFromLooperForDevice(const BMessage& message, const char* device)
++{
++	BLooper* looper = NULL;
++	message.ReturnAddress().Target(&looper);
++	return looper == this || (looper != NULL
++		&& looper == _LooperForDevice(device));
++}
++
++
+ status_t
+ NetServer::_ConfigureDevice(const char* device)
+ {
 -- 
-2.56.1.windows.1
+2.56.1.windows.2
 
