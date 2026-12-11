@@ -1,0 +1,39 @@
+state: submitted (RenkuOS PR #1133, 2026-12-09; fork branch mediaplayer-channel-converter)
+mediaplayer-channel-converter: AudioChannelConverter garbles or skips most channel conversions
+Branch mediaplayer-channel-converter (pushed to Coldfirex/Source), commit d808c12422 on RenkuOS main 4fc9da25f.
+Found by the MediaPlayer audit (../../mediaplayer-audit/STATUS findings 5, 15). Submitted: RenkuOS PR #1133 (2026-12-09).
+
+When used: Controller::SelectAudioTrack() keeps the node's connected format; ProxyAudioSupplier::SetSupplier()
+builds AudioAdapter(track, connected format), which adds AudioChannelConverter if the channel counts differ
+(e.g. film with 5.1 main track and stereo commentary, or a mono track).
+Bugs: 2->1 cast the sum to the sample type before /2 (int16 20000+20000 -> -12768); N>2->2 advanced input by
+outChannels; every other pair (2->6, 1->6, 6->1, ...) never wrote the output. Unchecked input allocation.
+AudioAdapter: a failed converter allocation made source NULL and the next stage dereferenced it.
+
+Completeness review (2026-12-09):
+- All five sample formats go through the same template; silence is 128 for B_AUDIO_UCHAR, 0 otherwise.
+  Mono downmix sums in BigType (int16->int32, int32->int64, uint8->uint16, int8->int16, float): no overflow for
+  up to 256 channels of 8 bit.
+- N>2 -> 2 keeps the first two channels (front left/right) as before; centre/surround are not mixed in (TODO in
+  code; needs the channel mask, media_multi_audio_format::channel_mask is not filled reliably).
+- Other readers in the chain (AudioFormatConverter, AudioResampler) not touched; resampler's own issues (leak on
+  read error, B_AUDIO_SIZE_MASK as sample size) are audit finding 9, left for a separate change.
+- AudioAdapter: on allocation failure fFinalConverter becomes NULL -> InitCheck() B_NO_INIT -> Read fails cleanly.
+- 32/64-bit: frames now int64 in convert() (was int32 parameter fed an int64).
+- Builds: x86_64 clean (VM 108); x86_gcc2 clean (VM 109). Merges cleanly with #1128 and the other three branches.
+
+TESTED:
+- convert_test.cpp (VM 108, g++): the convert() template extracted from old and new source, fixed sample data.
+  old: 7 of 8 cases wrong (2->1 int16 loud gave -12768/7768; 2->1 uint8 97; 6->2 returned 1 2 3 4 5 6 instead of
+  1 2 11 12 21 22; 2->6, 2->4, 6->1, 1->6 left the output untouched). new: 8 of 8 correct.
+- Laptop (.130, real audio), twoaudio.mkv (stereo, 5.1, mono vorbis tracks): playing, switching 801/802/800/801
+  (audio track 1, 2, 0, 1) via mpsend, 2 runs each for main and fix: MediaPlayer kept answering in all steps.
+  The converter has no runtime logging, so correctness rests on the unit test.
+32-bit (2026-12-09, VM 109): convert_test with gcc2 2.95.3 and gcc 15.3 (setarch x86): identical to x86_64 (old 7 of
+ 8 wrong, new 8 of 8). MediaPlayer x86_gcc2 twoaudio switch test 2 runs each main/fix: alive in all steps, no
+ debug_server entries. Build clean, no warnings.
+
+Review round 2026-12-11: review asked only for an in-tree test (plus, on #1134, why two fixes share a PR; on #1159,
+merge after #1158). In-tree tests are optional now; replied with the out-of-tree evidence and a follow-up offer.
+No code change.
+2026-12-11 MERGED (https://github.com/RenkuOS/Source/pull/1133, cdc459ec)
