@@ -17,3 +17,23 @@ Tests: no CPU without XSAVE available. Xt = this fix plus a test-only change mak
   Stock with a 0 mask panics by construction (default: panic); not run, to keep the laptop out of KDL.
 review 2026-12-11 (12akakor, approve; non-blocking: run on real Nehalem/Phenom): no such hardware. Nested test planned on VM 108 with -cpu Nehalem,+vmx (VMX, no XSAVE); setting Proxmox args needs root, the user will set them. Reply pending the result.
 2026-12-11 MERGED (https://github.com/RenkuOS/Source/pull/1226, dacd137b)
+
+Nested test on a CPU without XSAVE, 2026-12-11 (after merge), VM 108 under Proxmox
+QEMU 11.1, args -cpu <model>,+vmx (set by the user as root), snapshot rolled back after:
+- -cpu Nehalem,+vmx: NVMM refuses the CPU at load ("proc-based-ctls2 requirements
+  not satisfied"). The VMX backend needs EPT, VPID and unrestricted guest
+  (VMX_PROCBASED_CTLS2_ONE); unrestricted guest arrived with Westmere. So on
+  Intel this bug only reaches Westmere, not Nehalem. The PR text's "Nehalem"
+  is wrong (merged, so corrected in a PR comment).
+- -cpu Westmere,+vmx (VMX, no XSAVE, CPUID 0x82b82223): driver loads.
+  - stock hrev60072 driver: io_assist -> PANIC "nvmm restore_fpu: unimplemented
+    xsave_features state" in vmx_vcpu_run (westmere/stock-panic-*.jpg).
+  - driver from pkg/haiku-nvmmLAB.hpkg: same panic. That package's driver is
+    a stale variant A (md5 23bbe775, built 10:40, before #1226), NOT the LAB
+    build (725211dc). Laptop LAB tests were unaffected: they always loaded the
+    driver through use.sh. (westmere/olddriver-panic-*.jpg)
+  - driver U (main + #1223-#1227 + #1234, md5 e612c470) via use.sh, LAB kernel:
+    io_assist all passed, mem_assist all passed, calc-vm 50/50, cpuidmask ok,
+    nvstress life 1251 machines / 4 threads (kernel areas +0),
+    toyvirt+smallkern runs to "Machine execution successful" with the same
+    injected events as on the laptop. Logs in westmere/.
