@@ -1,0 +1,42 @@
+23:04:30 start
+23:04:47 snapshot taken
+== stock
+tcp module: /boot/system/add-ons/kernel/network/protocols/tcp
+FAIL connecting side, SHUT_RD: a thread waiting in select() wakes up (returned 0 after 2.80 s)
+FAIL connecting side, SHUT_RD: a thread waiting in poll() wakes up (returned 0 after 2.80 s)
+FAIL connecting side, SHUT_RD: a thread waiting in recv() wakes up (returned -1 after 2.80 s)
+FAIL connecting side, SHUT_RDWR: a thread waiting in select() wakes up (returned 0 after 2.80 s)
+FAIL connecting side, SHUT_RDWR: a thread waiting in poll() wakes up (returned 0 after 2.80 s)
+FAIL connecting side, SHUT_RDWR: a thread waiting in recv() wakes up (returned -1 after 2.80 s)
+FAIL accepted side, SHUT_RD: a thread waiting in select() wakes up (returned 0 after 2.80 s)
+FAIL   and a later select() reports it readable at once
+FAIL accepted side, SHUT_RD: a thread waiting in poll() wakes up (returned 0 after 2.80 s)
+FAIL accepted side, SHUT_RD: a thread waiting in recv() wakes up (returned -1 after 2.80 s)
+FAIL accepted side, SHUT_RDWR: a thread waiting in select() wakes up (returned 0 after 2.80 s)
+FAIL   and a later select() reports it readable at once
+FAIL accepted side, SHUT_RDWR: a thread waiting in poll() wakes up (returned 0 after 2.80 s)
+FAIL accepted side, SHUT_RDWR: a thread waiting in recv() wakes up (returned -1 after 2.80 s)
+14 failure(s)
+  thread 1231 "sockmsgdiag": state 1, sem -1 ""
+  thread 1232 "server": state 6, sem 6489 "thread_1234_retcode_sem"
+  thread 1234 "Message Reader": state 6, sem 6494 "select"
+round 0: received 1048576 of 1048576
+    0.000 s client InitCheck: No error
+    0.005 s server Accept: No error
+    0.005 s server messenger InitCheck: No error
+    0.008 s client SendMessage: No error
+    0.009 s server ReceiveMessage: No error
+   30.009 s wait for server: Operation timed out
+   30.009 s client destroyed: No error
+20 rounds of 1048576 bytes: STALLED or short
+(smd exit 0)
+installed fixed
+== fixed module
+tcp module: /boot/system/non-packaged/add-ons/kernel/network/protocols/tcp
+0 failure(s)
+300 rounds of 1048576 bytes: all received
+(smd exit 0)
+23:06:55 rolling back
+23:08:51 after rollback: ls: cannot access '/boot/system/non-packaged/add-ons/kernel/network/protocols/tcp': No such file or directory
+23:09:12 snapshot left: 0; snapshots: "name":"pre-base-update-claude" "name":"current" 
+23:09:12 done
