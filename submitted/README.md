@@ -7,10 +7,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 
 | Folder | RenkuOS PR | Subject | Notes |
 |---|---|---|---|
-| codycam-settings-window | [1178](https://github.com/RenkuOS/Source/pull/1178) | CodyCam: fit the video settings window to the controls | user confirmed with camera; app audit |
-| stylededit-find-window | [1179](https://github.com/RenkuOS/Source/pull/1179) | StyledEdit: close the Find and Replace windows with their document | use-after-free; app audit |
-| stylededit-message-leaks | [1180](https://github.com/RenkuOS/Source/pull/1180) | StyledEdit: fix message leaks and an uninitialized flag | branch stylededit-status-leak; app audit |
-| expander-gz-rule | [1192](https://github.com/RenkuOS/Source/pull/1192) | Expander: expand .gz and .bz2 into the destination folder (from Haiku) | upstream import bf3938dd4a; command injection; app audit |
 | expander-settings | [1193](https://github.com/RenkuOS/Source/pull/1193) | Expander: do not overflow the name buffer reading the settings | app audit |
 | expander-output | [1195](https://github.com/RenkuOS/Source/pull/1195) | Expander: read the command's output as fast as it comes | 42 s -> 19 s for 20000 files; app audit |
 | codycam-ftp-reply | [1199](https://github.com/RenkuOS/Source/pull/1199) | CodyCam: stop reading an FTP reply when the server closes | endless loop / short-line abort; app audit |
@@ -34,7 +30,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | bfs-index-enospc | [994](https://github.com/RenkuOS/Source/pull/994) | bfs: don't commit half updated indices when the disk is full | |
 | hid-precision-touchpad | [1019](https://github.com/RenkuOS/Source/pull/1019) | hid_shared: add a protocol handler for Precision Touchpads | depends on #1010 |
 | udp-bind-connected | [1039](https://github.com/RenkuOS/Source/pull/1039) | udp: allow a connected endpoint beside another on the same address |  |
-| udp-receive-buffer | [1040](https://github.com/RenkuOS/Source/pull/1040) | udp: default to a 128 KB receive buffer |  |
 | tcp-local-throughput | [1041](https://github.com/RenkuOS/Source/pull/1041) | tcp: fix window update handling, short delayed ACK on local routes | 4 commits |
 | xhci-controller-gone | [1043](https://github.com/RenkuOS/Source/pull/1043) | xhci: handle a controller that has left the bus |  |
 | libroot-abort-reraise | [1082](https://github.com/RenkuOS/Source/pull/1082) | libroot: make abort() terminate even when a SIGABRT handler returns | stress-ng batch |
@@ -49,12 +44,7 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | vfs-chroot-not-directory | [1093](https://github.com/RenkuOS/Source/pull/1093) | vfs: chroot() to something that is not a directory fails with ENOTDIR | stress-ng batch |
 | kernel-fifo-serialize-readers | [1094](https://github.com/RenkuOS/Source/pull/1094) | kernel/fifo: really serialize readers | stress-ng batch |
 | net-server-dhcp-deadlock | [1130](https://github.com/RenkuOS/Source/pull/1130) | net_server: do not wait for replies in the DHCP negotiator | TODO.md deadlock; overlaps #947, #945 |
-| ffmpeg-encoder-drain | [1157](https://github.com/RenkuOS/Source/pull/1157) | media: drain the encoder when a track is finished | audio encoding; depends on #1156 |
 | ffmpeg-decoder-drain | [1159](https://github.com/RenkuOS/Source/pull/1159) | ffmpeg: drain the audio decoder at the end of the stream | FLAC last frame on reading; depends on #1158 |
-| ffmpeg-audio-frame-size | [1160](https://github.com/RenkuOS/Source/pull/1160) | ffmpeg: give the writer the audio encoder's frame size | AVI + FLAC size; depends on #1157 |
-| ffmpeg-lossy-audio | [1164](https://github.com/RenkuOS/Source/pull/1164) | ffmpeg: offer Vorbis and MP3 encoders, and write MP3 files | Trac #9616 Vorbis/MP3; depends on #1160 |
-| ffmpeg-video-codec-header | [1165](https://github.com/RenkuOS/Source/pull/1165) | ffmpeg: pass video encoders' codec header to the writer too | Theora in ogv/mkv/avi; depends on #1164 |
-| ffmpeg-encoder-threads | [1168](https://github.com/RenkuOS/Source/pull/1168) | ffmpeg: encode video with slice threads on all CPUs | Trac #11657 (a); independent |
 | nvmm-cpuid-hide-crystal | [1223](https://github.com/RenkuOS/Source/pull/1223) | nvmm: don't pass the host's crystal clock leaf to VMX guests | guest APIC timer storm; big real-guest speedup; merge before #1227; NVMM audit |
 | nvmm-vmobj-map-lock-order | [1224](https://github.com/RenkuOS/Source/pull/1224) | nvmm: lock the address space before the cache in os_vmobj_map() | unkillable deadlock any app can trigger; NVMM audit |
 | nvmm-vmspace-destroy-leak | [1225](https://github.com/RenkuOS/Source/pull/1225) | nvmm: free the guest address space when a machine is destroyed | ~4.3 pages + heap per destroyed machine; NVMM audit |

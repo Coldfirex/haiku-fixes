@@ -106,6 +106,16 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | ffmpeg-audio-frame-format | [1153](https://github.com/RenkuOS/Source/pull/1153) | `9f084a06` | ffmpeg: set the sample format and channel layout of audio frames to encode |
 | media-chunkcache-end | [1158](https://github.com/RenkuOS/Source/pull/1158) | `2c4f6241` | media: return the reader's error when the chunk cache is empty |
 | contributors-coldfirex | [1222](https://github.com/RenkuOS/Source/pull/1222) | `1596289d` | Add Alan Shearer to contributors list |
+| ffmpeg-encoder-drain | [1157](https://github.com/RenkuOS/Source/pull/1157) | `93e34834` | media: drain the encoder when a track is finished |
+| ffmpeg-audio-frame-size | [1160](https://github.com/RenkuOS/Source/pull/1160) | `c9f9a361` | ffmpeg: give the writer the audio encoder's frame size |
+| ffmpeg-lossy-audio | [1164](https://github.com/RenkuOS/Source/pull/1164) | `a465c43f` | ffmpeg: offer Vorbis and MP3 encoders, and write MP3 files |
+| ffmpeg-video-codec-header | [1165](https://github.com/RenkuOS/Source/pull/1165) | `b2603b75` | ffmpeg: pass video encoders' codec header to the writer too |
+| ffmpeg-encoder-threads | [1168](https://github.com/RenkuOS/Source/pull/1168) | `ea96853d` | ffmpeg: encode video with slice threads on all CPUs |
+| codycam-settings-window | [1178](https://github.com/RenkuOS/Source/pull/1178) | `ca99cbf9` | CodyCam: fit the video settings window to the controls |
+| stylededit-find-window | [1179](https://github.com/RenkuOS/Source/pull/1179) | `243a4f19` | StyledEdit: close the Find and Replace windows with their document |
+| stylededit-message-leaks | [1180](https://github.com/RenkuOS/Source/pull/1180) | `c695fe8c` | StyledEdit: fix message leaks and an uninitialized flag |
+| expander-gz-rule | [1192](https://github.com/RenkuOS/Source/pull/1192) | `c7defe42` | Expander: expand .gz and .bz2 into the destination folder (from Haiku) |
+| udp-receive-buffer | [1040](https://github.com/RenkuOS/Source/pull/1040) | `e79e0768` | udp: default to a 128 KB receive buffer |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 
