@@ -1,0 +1,81 @@
+22:41:53 start
+22:42:00 build fixed: compile+link exit 0 4d66a9cf restored: 0 changes 
+22:42:16 prep: built /boot/home/nltest32/lib-gcc2-fixed/libbnetapi.so 323875 bytes gcc2 fixed lib has the shutdown call /boot/home/abt/tcp_reset_send_test.cpp:20: atomic: No such file or directory built /boot/home/nltest32/lib-x86-fixed/libbnetapi.so 316436 bytes x86 fixed lib has the shutdown call /boot/home/abt/smd-gcc2 /boot/home/abt/smd-x86 /boot/home/abt/tcp_connection_test-gcc2 /boot/home/abt/tcp_reset_send_test-x86  
+22:42:33 snapshot taken
+== stock, gcc2
+tcp module: /boot/system/add-ons/kernel/network/protocols/tcp
+bash: line 1:   738 Killed (by death)          timeout -s KILL 120 ./$t-gcc2 > $t.out 2>&1
+tcp_connection_test exit 137: child: 119: connected to server: 0x7f000001:40010, local port: 420
+tcp_reset_send_test exit 127: timeout: failed to run command './tcp_reset_send_test-gcc2': No such file or directory
+  thread 747 "smd-gcc2": state 1, sem -1 ""
+  thread 754 "server": state 6, sem 3924 "thread_756_retcode_sem"
+  thread 756 "Message Reader": state 6, sem 3928 "select"
+round 2: received 1048576 of 1048576
+    0.000 s client InitCheck: No error
+    0.000 s server Accept: No error
+    0.000 s server messenger InitCheck: No error
+    0.001 s client SendMessage: No error
+    0.002 s server ReceiveMessage: No error
+   30.001 s wait for server: Operation timed out
+   30.001 s client destroyed: No error
+3 rounds of 1048576 bytes: STALLED or short
+(smd exit 0)
+== stock, x86
+tcp module: /boot/system/add-ons/kernel/network/protocols/tcp
+bash: line 1:   765 Killed (by death)          timeout -s KILL 120 ./$t-x86 > $t.out 2>&1
+tcp_connection_test exit 137: child: 119: connected to server: 0x7f000001:42211, local port: 442
+tcp_reset_send_test exit 0: all checks passed
+  thread 775 "smd-x86": state 1, sem -1 ""
+  thread 779 "server": state 6, sem 4079 "thread_781_retcode_sem"
+  thread 781 "Message Reader": state 6, sem 4084 "select"
+round 1: received 1048576 of 1048576
+    0.000 s client InitCheck: No error
+    0.000 s server Accept: No error
+    0.000 s server messenger InitCheck: No error
+    0.002 s client SendMessage: No error
+    0.002 s server ReceiveMessage: No error
+   30.002 s wait for server: Operation timed out
+   30.002 s client destroyed: No error
+3 rounds of 1048576 bytes: STALLED or short
+(smd exit 0)
+installed fixed
+== fixed module, gcc2
+tcp module: /boot/system/non-packaged/add-ons/kernel/network/protocols/tcp
+bash: line 1:   385 Killed (by death)          timeout -s KILL 120 ./$t-gcc2 > $t.out 2>&1
+tcp_connection_test exit 137: child: 119: connected to server: 0x7f000001:40008, local port: 422
+tcp_reset_send_test exit 127: timeout: failed to run command './tcp_reset_send_test-gcc2': No such file or directory
+  thread 394 "smd-gcc2": state 1, sem -1 ""
+  thread 416 "server": state 6, sem 2433 "thread_418_retcode_sem"
+  thread 418 "Message Reader": state 6, sem 2438 "select"
+round 7: received 1048576 of 1048576
+    0.000 s client InitCheck: No error
+    0.000 s server Accept: No error
+    0.000 s server messenger InitCheck: No error
+    0.001 s client SendMessage: No error
+    0.002 s server ReceiveMessage: No error
+   30.002 s wait for server: Operation timed out
+   30.002 s client destroyed: No error
+200 rounds of 1048576 bytes: STALLED or short
+(smd exit 0)
+== fixed module, x86
+tcp module: /boot/system/non-packaged/add-ons/kernel/network/protocols/tcp
+bash: line 1:   427 Killed (by death)          timeout -s KILL 120 ./$t-x86 > $t.out 2>&1
+tcp_connection_test exit 137: child: 119: connected to server: 0x7f000001:42560, local port: 444
+tcp_reset_send_test exit 0: all checks passed
+  thread 437 "smd-x86": state 1, sem -1 ""
+  thread 453 "server": state 6, sem 2674 "thread_455_retcode_sem"
+  thread 455 "Message Reader": state 6, sem 2678 "select"
+round 5: received 1048576 of 1048576
+    0.000 s client InitCheck: No error
+    0.000 s server Accept: No error
+    0.000 s server messenger InitCheck: No error
+    0.001 s client SendMessage: No error
+    0.002 s server ReceiveMessage: No error
+   30.001 s wait for server: Operation timed out
+   30.001 s client destroyed: No error
+200 rounds of 1048576 bytes: STALLED or short
+(smd exit 0)
+22:53:35 rolling back
+22:55:32 after rollback: ls: cannot access '/boot/system/non-packaged/add-ons/kernel/network/protocols/tcp': No such file or directory
+22:55:52 snapshot left: 0; snapshots: "name":"pre-base-update-claude" "name":"current" 
+22:55:52 done

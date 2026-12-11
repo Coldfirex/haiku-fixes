@@ -1,0 +1,51 @@
+22:55:59 start
+22:56:07 build fixed: compile+link exit 0 4d66a9cf restored: 0 changes 
+22:56:22 prep: built /boot/home/nltest32/lib-gcc2-fixed/libbnetapi.so 323875 bytes gcc2 fixed lib has the shutdown call /boot/home/abt/tcp_reset_send_test.cpp:20: atomic: No such file or directory built /boot/home/nltest32/lib-x86-fixed/libbnetapi.so 316436 bytes x86 fixed lib has the shutdown call /boot/home/abt/smd-gcc2 /boot/home/abt/smd-x86 /boot/home/abt/tcp_connection_test-gcc2 /boot/home/abt/tcp_reset_send_test-x86  
+22:56:39 snapshot taken
+== stock, gcc2
+tcp module: /boot/system/add-ons/kernel/network/protocols/tcp
+tcp_reset_send_test exit 127: timeout: failed to run command './tcp_reset_send_test-gcc2': No such file or directory
+  thread 742 "smd-gcc2": state 1, sem -1 ""
+  thread 743 "server": state 6, sem 3864 "thread_745_retcode_sem"
+  thread 745 "Message Reader": state 6, sem 3868 "select"
+round 0: received 1048576 of 1048576
+    0.000 s client InitCheck: No error
+    0.000 s server Accept: No error
+    0.001 s server messenger InitCheck: No error
+    0.004 s client SendMessage: No error
+    0.005 s server ReceiveMessage: No error
+   30.004 s wait for server: Operation timed out
+   30.004 s client destroyed: No error
+20 rounds of 1048576 bytes: STALLED or short
+(smd exit 0)
+== stock, x86
+tcp module: /boot/system/add-ons/kernel/network/protocols/tcp
+tcp_reset_send_test exit 0: all checks passed
+  thread 760 "smd-x86": state 1, sem -1 ""
+  thread 761 "server": state 6, sem 3981 "thread_763_retcode_sem"
+  thread 763 "Message Reader": state 6, sem 3986 "select"
+round 0: received 1048576 of 1048576
+    0.000 s client InitCheck: No error
+    0.004 s server Accept: No error
+    0.004 s server messenger InitCheck: No error
+    0.007 s client SendMessage: No error
+    0.008 s server ReceiveMessage: No error
+   30.007 s wait for server: Operation timed out
+   30.007 s client destroyed: No error
+20 rounds of 1048576 bytes: STALLED or short
+(smd exit 0)
+installed fixed
+== fixed module, gcc2
+tcp module: /boot/system/non-packaged/add-ons/kernel/network/protocols/tcp
+tcp_reset_send_test exit 127: timeout: failed to run command './tcp_reset_send_test-gcc2': No such file or directory
+300 rounds of 1048576 bytes: all received
+(smd exit 0)
+== fixed module, x86
+tcp module: /boot/system/non-packaged/add-ons/kernel/network/protocols/tcp
+tcp_reset_send_test exit 0: all checks passed
+300 rounds of 1048576 bytes: all received
+(smd exit 0)
+22:58:41 rolling back
+23:00:38 after rollback: ls: cannot access '/boot/system/non-packaged/add-ons/kernel/network/protocols/tcp': No such file or directory
+23:00:59 snapshot left: 0; snapshots: "name":"pre-base-update-claude" "name":"current" 
+23:00:59 done
