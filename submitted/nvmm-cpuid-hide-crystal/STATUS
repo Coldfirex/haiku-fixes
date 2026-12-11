@@ -19,3 +19,9 @@ Tests (laptop, kernel from main 5aaed4d862; Alpine 3.25 virt ISO, QEMU 8.2.2 -ac
   serial 4.4 -> 2.6 s. LOC at the end of the run 63k-172k per vCPU -> 3.6k-6.6k.
   C: 2 boot+workload+poweroff ok. ALL+C: 3 boot, 3 SIGKILL mid-workload ok, hvasize ok.
   Needed BEFORE nvmm-return-on-signals (S alone + storm = guests ~2x slower, see its STATUS).
+review 2026-12-11 (12akakor, approve; non-blocking: boot a RenkuOS guest): done 15:38 on the laptop, LAB kernel
+  (main c7defe4247 + #1223-#1227 + kernel PRs) + driver U (+#1234): RenkuOS nightly build00116 x86_64 ISO (sha256
+  fbbfa687...) under QEMU 8.2.2 -accel nvmm, 2 vCPUs, 2 GB: boots to the Welcome/installer screen in < 100 s, both
+  CPUs up. With leaf 0x15 zeroed the kernel calibrates the TSC against the HPET: conversion factor 1533894 =
+  2^32*10^6/f -> f = 2.800 GHz (host TSC 2799.9 MHz). APIC timer measured at 1000119071 Hz (QEMU's 1 GHz).
+  Evidence: nvmm-audit/results/U/renkuos-guest (serial log, screenshot).

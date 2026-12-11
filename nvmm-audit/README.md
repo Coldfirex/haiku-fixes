@@ -107,8 +107,14 @@ ok. Results in results/LAB, LAB2 (LAB driver), U.
       bt/xchg/movzx). A guest doing ADD on device memory kills QEMU.
     - msr/msr64: 1035 "expected #GP, got none": unknown MSRs read as 0 and
       ignore writes instead of faulting.
-  - NVMM only, not yet explained: s3 (guest reports failure after the S3
-    wake; same with LAB, so not finding 6).
+  - NVMM only: s3 (guest reports failure after the S3
+    wake; same with LAB, so not finding 6). Cause: QEMU 8.2 nvmm-all.c with
+    libnvmm v1 (no nvmm_vcpu_stop) kicks itself with a signal whose handler
+    runs before nvmm_vcpu_run(), so nothing is pending and the vCPU re-enters
+    the guest after a stop request (here the S3 outw) until the next exit;
+    the guest writes the flag the test checks. Same race delays every QEMU
+    stop (pause, reset, suspend). Fix = libnvmm v2 nvmm_vcpu_stop() (comm
+    page stop flag + NVMM_VCPU_EXIT_STOPPED), already on the TODO list.
   - not run: tests that need -cpu host, KVM PV features, nested VMX/SVM,
     hyperv, PMU.
 
