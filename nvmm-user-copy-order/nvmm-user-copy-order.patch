@@ -1,0 +1,49 @@
+From c7d65fae17137dd0cbc5ad5d284ca31351161ad7 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Fri, 11 Dec 2026 14:29:36 -0600
+Subject: [PATCH] nvmm: copy to and from user memory in the right direction
+
+NetBSD's copyin() and copyout() take the source address first, Haiku's
+user_memcpy() takes the destination first, but os_copy_from_user and
+os_copy_to_user were defined as plain user_memcpy. Every copy went
+the wrong way:
+
+- NVMM_IOC_VCPU_CONFIGURE wrote its uninitialized kernel buffer over
+  the caller's configuration, then applied that buffer. CPUID masks,
+  CPUID exits and TPR exits never took effect, the ioctl still returned
+  success, and the caller got kernel heap contents back.
+- NVMM_IOC_CTL (NVMM_CTL_MACH_INFO) wrote its uninitialized kernel stack
+  structure to the caller, and never returned the answer.
+- NVMM_IOC_MACH_CONFIGURE would do the same, but has no operation on
+  x86 yet.
+
+Swap the arguments in the Haiku definitions.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/drivers/nvmm/nvmm_os.h | 8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/src/add-ons/kernel/drivers/nvmm/nvmm_os.h b/src/add-ons/kernel/drivers/nvmm/nvmm_os.h
+index 0487548476..5084e95bd2 100644
+--- a/src/add-ons/kernel/drivers/nvmm/nvmm_os.h
++++ b/src/add-ons/kernel/drivers/nvmm/nvmm_os.h
+@@ -378,8 +378,12 @@ bool os_preempt_disabled();
+ #define os_copy_from_user	copyin
+ #define os_copy_to_user		copyout
+ #elif defined(__HAIKU__)
+-#define os_copy_from_user	user_memcpy
+-#define os_copy_to_user		user_memcpy
++/*
++ * copyin() and copyout() take the source first, user_memcpy() takes the
++ * destination first.
++ */
++#define os_copy_from_user(uaddr, kaddr, len)	user_memcpy(kaddr, uaddr, len)
++#define os_copy_to_user(kaddr, uaddr, len)	user_memcpy(uaddr, kaddr, len)
+ #endif
+ 
+ /* Vmspace. */
+-- 
+2.56.1.windows.2
+

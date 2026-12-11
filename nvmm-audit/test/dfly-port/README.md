@@ -30,7 +30,18 @@ other tests in this folder do; edit `NV` to point elsewhere.
 - smallkern is built with `-mno-sse`: gcc 15 clears small structures with SSE
   stores, and smallkern runs with CR0.TS set and no IDT until `main()` has
   set them up, so the first SSE store triple-faults the guest. Its FPU test
-  (a float in `trap()`) then uses the x87.
+  (a float in `trap()`) then uses the x87, so `build.sh` compiles a copy of
+  `main.c` with an `fninit` after its `clts()`: the x87 reset state has every
+  exception unmasked, and the first `fadd` would raise #MF, re-enter `trap()`
+  and raise it again until the stack runs into the page tables.
+
+## Results on RenkuOS (2026-12-11, i7-7700HQ, VMX)
+
+- calc-vm: 200 of 200 correct.
+- toyvirt/smallkern: identical to `demo/README.txt` once NVMM copies its
+  ioctl structures the right way (nvmm-user-copy-order). Before that fix the
+  guest reported "[!] PG_NX is enabled!": toyvirt's CPUID mask never reached
+  the kernel.
 
 ## Related tests here
 

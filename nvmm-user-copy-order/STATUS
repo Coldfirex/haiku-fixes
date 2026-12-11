@@ -1,0 +1,29 @@
+state: testing (branch nvmm-user-copy-order, c7d65fae17, on main c7defe4247; not pushed)
+Found by the DragonFly toyvirt/smallkern demo (nvmm-audit/test/dfly-port): toyvirt hides NX with
+  NVMM_VCPU_CONF_CPUID, smallkern still saw it ("[!] PG_NX is enabled!"). nvmm-audit/test/cpuidmask.c then showed
+  that no CPUID mask or exit ever took effect, and that the configure ioctl changed the caller's structure.
+Cause: nvmm_os.h mapped os_copy_from_user/os_copy_to_user (NetBSD copyin/copyout order: source, destination) to
+  plain user_memcpy (destination, source). All four call sites in nvmm.c copied the wrong way:
+  - nvmm_vcpu_configure (NVMM_IOC_VCPU_CONFIGURE): uninitialized kernel heap (os_mem_alloc = malloc) written over
+    the caller's conf, then that garbage applied to the vCPU. CPUID masks/exits and TPR exit_changes never worked;
+    QEMU's settings for both were silently replaced by heap contents. Kernel heap leak to user space (40 bytes CPUID,
+    4 bytes TPR, per call).
+  - nvmm_ctl_mach_info (NVMM_IOC_CTL): uninitialized kernel stack struct written to the caller, then the reply read
+    back from user memory instead of written to it. Kernel stack leak; ctl answered EINVAL/ENOENT (garbage machid).
+  - nvmm_machine_configure: same, but x86 has no machine conf ops (mach_conf_sizes NULL), always EINVAL first.
+Fix: give the Haiku macros parameters and swap them. 6 lines.
+review: siblings: every other Haiku mapping in nvmm_os.h checked (locks, mem, atomics, cpu, assert): same order on
+  both sides. nvmm_haiku.cpp's own user_memcpy calls (ioctl args in/out) are in the right order. Error values:
+  user_memcpy returns B_BAD_ADDRESS (negative), the rest of the driver returns Haiku errno (negative): consistent.
+  No other os_copy_* users. 80 columns (line 370 is longer, pre-existing). Comment says why. 32-bit N/A (x86_64 only).
+  Side note, not changed: an O_WRONLY open makes the caller the NVMM root owner; /dev/misc/nvmm is 0644 uid 0, so
+  only uid 0 can, as on NetBSD (device permissions).
+Upstream Haiku: master has the same two #defines (nvmm_os.h lines 381-382).
+Tests (laptop .130, LAB kernel = main c7defe4247 + PRs #1223-#1227 + kernel PRs 1083/1084/1086/1087/1088/1092/1094;
+  driver LAB vs U = LAB + this change):
+  cpuidmask: LAB FAIL (masks and exit ignored, conf changed by the kernel in 4 of 4 calls, nvmm_ctl EINVAL);
+    U ok (del XD 24100800 -> 24000800, set bit0, leaf 1 del SSE, exit answered by the VMM, conf unchanged 4/4,
+    mach info nvcpus 2 nram 12288).
+  toyvirt/smallkern: LAB "[!] PG_NX is enabled!"; U output identical to the upstream README (PG_NX disabled,
+    #UD, injected #GP/NMI/interrupt, NMI blocking, shutdown after six traps).
+  real VMs / perf / kvm-unit-tests: pending.
