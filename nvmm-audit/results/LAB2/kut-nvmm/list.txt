@@ -1,0 +1,88 @@
+x2apic|apic.flat|2|-cpu qemu64,+x2apic,+tsc-deadline,+kvm-pv-ipi|||30|x86_64|
+xapic|apic.flat|2|-cpu qemu64,-x2apic,+tsc-deadline,+kvm-pv-ipi|||60|x86_64|
+ioapic|ioapic.flat|4|-cpu qemu64,+x2apic||||x86_64|
+cmpxchg8b|cmpxchg8b.flat||||||i386|
+smptest|smptest.flat|2||||||
+smptest3|smptest.flat|3||||||
+vmexit_cpuid|vmexit.flat|||'cpuid'||||
+vmexit_vmcall|vmexit.flat|||'vmcall'||||
+vmexit_mov_from_cr8|vmexit.flat|||'mov_from_cr8'||||
+vmexit_mov_to_cr8|vmexit.flat|||'mov_to_cr8'||||
+vmexit_inl_pmtimer|vmexit.flat|||'inl_from_pmtimer'||||
+vmexit_ipi|vmexit.flat|2|-machine pit=off|'ipi'||||
+vmexit_ipi_halt|vmexit.flat|2||'ipi_halt'||||
+vmexit_ple_round_robin|vmexit.flat|||'ple_round_robin'||||
+vmexit_tscdeadline|vmexit.flat||-cpu qemu64,+x2apic,+tsc-deadline|tscdeadline||||
+vmexit_tscdeadline_immed|vmexit.flat||-cpu qemu64,+x2apic,+tsc-deadline|tscdeadline_immed||||
+vmexit_cr0_wp|vmexit.flat|2||'toggle_cr0_wp'||||
+vmexit_cr4_pge|vmexit.flat|2||'toggle_cr4_pge'||||
+access|access_test.flat||-cpu max,host-phys-bits||||x86_64|
+access_fep|access_test.flat||-cpu max,host-phys-bits|force_emulation||240|x86_64|
+access-reduced-maxphyaddr|access_test.flat||-cpu IvyBridge,phys-bits=36,host-phys-bits=off||||x86_64|/sys/module/kvm_intel/parameters/allow_smaller_maxphyaddr=Y
+smap|smap.flat||-cpu max|||||
+pku|pku.flat||-cpu max||||x86_64|
+pks|pks.flat||-cpu max||||x86_64|
+asyncpf|asyncpf.flat||-cpu host -m 2048|||||
+emulator|emulator.flat|||||||
+eventinj|eventinj.flat|||||||
+hypercall|hypercall.flat|||||||
+idt_test|idt_test.flat||||||x86_64|
+memory|memory.flat||-cpu max||||x86_64|
+msr|msr.flat||-cpu max,vendor=GenuineIntel,pmu=off|||||
+msr64|msr.flat||-cpu qemu64,vendor=GenuineIntel||||x86_64|
+pmu|pmu.flat||-cpu max||kvm|||/sys/module/kvm/parameters/enable_pmu=Y /proc/sys/kernel/nmi_watchdog=0
+pmu_lbr|pmu_lbr.flat||-cpu host,migratable=no||kvm||x86_64|/sys/module/kvm/parameters/enable_pmu=Y /proc/sys/kernel/nmi_watchdog=0 /sys/module/kvm/parameters/ignore_msrs=N
+pmu_pebs|pmu_pebs.flat||-cpu host,migratable=no||kvm||x86_64|/sys/module/kvm/parameters/enable_pmu=Y /proc/sys/kernel/nmi_watchdog=0
+vmware_backdoors|vmware_backdoors.flat||-machine vmport=on -cpu max||kvm||x86_64|/sys/module/kvm/parameters/enable_vmware_backdoor=Y
+realmode|realmode.flat|||||||
+s3|s3.flat|||||||
+setjmp|setjmp.flat|||||||
+sieve|sieve.flat|||||180||
+syscall|syscall.flat||-cpu Opteron_G1,vendor=AuthenticAMD||||x86_64|
+tsc|tsc.flat||-cpu max|||||
+tsc_adjust|tsc_adjust.flat||-cpu max|||||
+xsave|xsave.flat||-cpu max||||x86_64|
+rmap_chain|rmap_chain.flat||||||x86_64|
+svm|svm.flat|2|-cpu max,+svm -m 4g|"-pause_filter_test -svm_unsupported_instruction_intercept_test"|||x86_64|
+svm_unsupported_instruction_intercept_test|svm.flat||-cpu max,+svm,-rdtscp,-xsave,-invpcid,-skinit|"svm_unsupported_instruction_intercept_test"||||
+svm_no_npt|svm.flat|2|-cpu max,+svm,-npt -m 4g|"-pause_filter_test -svm_unsupported_instruction_intercept_test"|||x86_64|
+svm_pause_filter|svm.flat||-cpu max,+svm -overcommit cpu-pm=on -m 4g|pause_filter_test|||x86_64|
+svm_npt|svm_npt.flat|2|-cpu max,+svm -m 4g||||x86_64|
+taskswitch|taskswitch.flat||||||i386|
+taskswitch2|taskswitch2.flat||||||i386|
+kvmclock_test|kvmclock_test.flat|2||"10000000 `date +%s`"||||
+pcid-enabled|pcid.flat||-cpu qemu64,+pcid,+invpcid||||x86_64|
+pcid-disabled|pcid.flat||-cpu qemu64,-pcid,-invpcid||||x86_64|
+pcid-asymmetric|pcid.flat||-cpu qemu64,-pcid,+invpcid||||x86_64|
+rdpru|rdpru.flat||-cpu max||||x86_64|
+umip|umip.flat||-cpu qemu64,+umip|||||
+la57|la57.flat||-cpu max,host-phys-bits|||||
+vmx|vmx.flat||-cpu max,+vmx|"-exit_monitor_from_l2_test -ept_access* -vmx_smp* -vmx_vmcs_shadow_test -atomic_switch_overflow_msrs_test -vmx_init_signal_test -vmx_apic_passthrough_tpr_threshold_test -apic_reg_virt_test -virt_x2apic_mode_test -vmx_pf_exception_test -vmx_pf_exception_forced_emulation_test -vmx_pf_no_vpid_test -vmx_pf_invvpid_test -vmx_pf_vpid_test -vmx_basic_vid_test -vmx_eoi_virt_test -vmx_posted_interrupts_test"|||x86_64|
+ept|vmx.flat||-cpu max,host-phys-bits,+vmx,-vmx-mbec -m 2560|"ept_access*"|||x86_64|
+ept-mbec|vmx.flat||-cpu Skylake-Server,host-phys-bits,+vmx,+vmx-mbec -m 2560|"ept_access*"|||x86_64|
+vmx_eoi_bitmap_ioapic_scan|vmx.flat|2|-cpu max,+vmx -m 2048|vmx_eoi_bitmap_ioapic_scan_test|||x86_64|
+vmx_hlt_with_rvi_test|vmx.flat||-cpu max,+vmx|vmx_hlt_with_rvi_test||10|x86_64|
+vmx_apicv_test|vmx.flat||-cpu max,+vmx|"apic_reg_virt_test virt_x2apic_mode_test vmx_basic_vid_test vmx_eoi_virt_test"||30|x86_64|
+vmx_posted_intr_test|vmx.flat|2|-cpu max,+vmx|"vmx_posted_interrupts_test"||10|x86_64|
+vmx_apic_passthrough_thread|vmx.flat|2|-cpu max,+vmx -m 2048|vmx_apic_passthrough_thread_test|||x86_64|
+vmx_init_signal_test|vmx.flat|2|-cpu max,+vmx -m 2048|vmx_init_signal_test||10|x86_64|
+vmx_sipi_signal_test|vmx.flat|2|-cpu max,+vmx -m 2048|vmx_sipi_signal_test||10|x86_64|
+vmx_apic_passthrough_tpr_threshold_test|vmx.flat||-cpu max,+vmx -m 2048|vmx_apic_passthrough_tpr_threshold_test||10|x86_64|
+vmx_vmcs_shadow_test|vmx.flat||-cpu max,+vmx|vmx_vmcs_shadow_test||180|x86_64|
+vmx_pf_exception_test|vmx.flat||-cpu max,+vmx|"vmx_pf_exception_test"|||x86_64|
+vmx_pf_exception_test_fep|vmx.flat||-cpu max,+vmx,-pku|"vmx_pf_exception_forced_emulation_test"||240|x86_64|
+vmx_pf_vpid_test|vmx.flat||-cpu max,+vmx,-pku|"vmx_pf_vpid_test"||240|x86_64|
+vmx_pf_invvpid_test|vmx.flat||-cpu max,+vmx,-pku|"vmx_pf_invvpid_test"||240|x86_64|
+vmx_pf_no_vpid_test|vmx.flat||-cpu max,+vmx,-pku|"vmx_pf_no_vpid_test"||240|x86_64|
+vmx_pf_exception_test_reduced_maxphyaddr|vmx.flat||-cpu IvyBridge,phys-bits=36,host-phys-bits=off,+vmx|"vmx_pf_exception_test"|||x86_64|/sys/module/kvm_intel/parameters/allow_smaller_maxphyaddr=Y
+debug|debug.flat||-cpu host||||x86_64|
+hyperv_synic|hyperv_synic.flat|2|-cpu host,hv_passthrough -device hyperv-testdev|||||
+hyperv_connections|hyperv_connections.flat|2|-cpu host,hv_passthrough -device hyperv-testdev|||||
+hyperv_stimer|hyperv_stimer.flat|2|-cpu host,hv_passthrough|||||
+hyperv_stimer_direct|hyperv_stimer.flat|2|-cpu host,hv_passthrough|direct||||
+hyperv_clock|hyperv_clock.flat|2|-cpu host,hv_passthrough||||x86_64|/sys/devices/system/clocksource/clocksource0/current_clocksource=tsc
+intel_iommu|intel-iommu.flat|4|-M q35,kernel-irqchip=split -device intel-iommu,intremap=on,eim=off -device edu|||30|x86_64|
+tsx-ctrl|tsx-ctrl.flat||-cpu max|||||
+cet|cet.flat|2|-m 2048 -cpu host||kvm||x86_64|
+lam|lam.flat||-cpu max||kvm||x86_64|
+apic_sparse|apic.flat|1,maxcpus=256|-M q35 -cpu qemu64,+x2apic,+tsc-deadline,+kvm-pv-ipi -device qemu64-x86_64-cpu,apic-id=255 -append 'pv_ipi_sparse'|||30|x86_64|

@@ -68,6 +68,49 @@ VMX + EPT), as the user decided on 2026-12-10.
    1 GHz: timers fire ~42x early, ~9700 timer exits/s idle. Fix: zero the
    leaf. Real guests: fork+exec 3x faster, serial 2.4x, boot 13-15 -> 10 s.
    Branch nvmm-cpuid-hide-crystal. Found by the performance work below.
+6. **Every user-memory copy goes the wrong way.** nvmm_os.h maps the NetBSD
+   copyin/copyout (source first) to user_memcpy (destination first). VCPU
+   configure writes uninitialized kernel heap over the caller's structure and
+   applies that garbage (CPUID masks/exits, TPR exits never worked; kernel heap
+   leak); NVMM_CTL_MACH_INFO leaks kernel stack and fails. Haiku master has
+   the same lines. Found by the DragonFly toyvirt demo, proven by
+   test/cpuidmask.c. Branch nvmm-user-copy-order. No visible change for QEMU
+   guests (kvm-unit-tests and timings identical with and without it).
+
+## Second round (2026-12-11 afternoon): ported tools, kvm-unit-tests
+
+Kernel "LAB" = main c7defe4247 + NVMM PRs #1223-#1227 + kernel PRs #1083
+#1084 #1086 #1087 #1088 #1092 #1094; driver LAB, and U = LAB + finding 6.
+LAB sanity (assists, sig 5 us, close, life, maplock2, 2 VM boots, 2 kills)
+ok. Results in results/LAB, LAB2 (LAB driver), U.
+
+- DragonFly calc-vm / toyvirt / smallkern, ported in test/dfly-port: calc-vm
+  200/200; toyvirt+smallkern identical to upstream on U (LAB: NX not hidden,
+  finding 6).
+- kvm-unit-tests 1ec8933 under QEMU 8.2.2, test/kut.sh, NVMM (LAB and U give
+  the same results) against TCG on the same machine:
+  - pass on NVMM: smptest, smptest3, access, smap, eventinj, idt_test, memory,
+    realmode, setjmp, sieve, xsave (299), rmap_chain, pcid (3), rdpru, umip,
+    la57, intel_iommu, all vmexit_* except vmcall (cpuid 4790 cycles, IPI
+    ~51000, mov to/from cr8 ~3570, inl pmtimer 9408). Several of these time
+    out or fail under TCG.
+  - fail under TCG as well (test newer than QEMU 8.2, or KVM-specific):
+    xapic, x2apic ("APIC should be fully enabled by startup code"), ioapic
+    (hangs after its checks), apic_sparse, hypercall, vmexit_vmcall.
+  - NVMM only, expected: syscall (compat-mode SYSCALL with an AMD vendor
+    string; Intel hardware #UDs, KVM emulates it); apic_sparse (APIC id 255
+    used as the vCPU number, NVMM_MAX_VCPUS is 128, as on NetBSD); pku/pks
+    (no PKU on Kaby Lake); tsc (NVMM hides RDTSCP, as on NetBSD).
+  - NVMM only, limitations shared with NetBSD:
+    - emulator: QEMU aborts with "Mem Assist Failed": libnvmm's instruction
+      emulator has no ADD (it has or/and/xor/sub/cmp/test/mov/movs/stos/lods/
+      bt/xchg/movzx). A guest doing ADD on device memory kills QEMU.
+    - msr/msr64: 1035 "expected #GP, got none": unknown MSRs read as 0 and
+      ignore writes instead of faulting.
+  - NVMM only, not yet explained: s3 (guest reports failure after the S3
+    wake; same with LAB, so not finding 6).
+  - not run: tests that need -cpu host, KVM PV features, nested VMX/SVM,
+    hyperv, PMU.
 
 Performance work (real guests under QEMU, host-only benchmarks, profiles), with
 core RenkuOS bottlenecks (C-state choice, TLS lookups, BFS small appends) and
@@ -100,7 +143,11 @@ prof.sh.
   vm_unmap_address_range() rounds up to pages.
 - nvmm_open_hook(): O_WRONLY opens get nvmm_root_owner (may control every
   machine). On NetBSD the device node's permissions limit that to root;
-  check /dev/misc/nvmm permissions on RenkuOS (crw-r--r--, owner user).
+  on RenkuOS /dev/misc/nvmm is crw-r--r-- owned by uid 0, so the same holds
+  (checked 2026-12-11).
+- toyvirt port: smallkern's set_sys_gdt() does `&gdt64_start + slotoff` on a
+  `uint64_t **`, writing the TSS descriptor 192 bytes past the GDT (into
+  tmpstk, unused by then). Upstream demo bug, harmless, not ours.
 
 ## Test results
 

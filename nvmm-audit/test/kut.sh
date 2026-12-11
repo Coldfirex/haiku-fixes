@@ -21,12 +21,12 @@ while IFS='|' read -r name file smp qp targs accel to arch check; do
 	smp=${smp:-1}; case $smp in *'$'*) smp=$(nproc);; esac
 	to=${to:-90}; to=${to%s}
 	targs=$(echo "$targs" | sed "s/^'//; s/'\$//")
-	log=$R/$name.log
+	log=$R/$name.log; rm -f $log $log.err
 	start=$(date +%s)
 	if [ -n "$targs" ]; then
-		eval qemu-system-x86_64 -nodefaults -accel $A -device pc-testdev -device isa-debug-exit,iobase=0xf4,iosize=0x4 -vnc none -serial stdio -device pci-testdev -kernel $K/x86/$file -smp $smp $qp -append "\"$targs\"" > $log 2>&1 < /dev/null &
+		eval qemu-system-x86_64 -nodefaults -accel $A -device pc-testdev -device isa-debug-exit,iobase=0xf4,iosize=0x4 -vnc none -serial file:$log -device pci-testdev -kernel $K/x86/$file -smp $smp $qp -append "\"$targs\"" > $log.err 2>&1 < /dev/null &
 	else
-		eval qemu-system-x86_64 -nodefaults -accel $A -device pc-testdev -device isa-debug-exit,iobase=0xf4,iosize=0x4 -vnc none -serial stdio -device pci-testdev -kernel $K/x86/$file -smp $smp $qp > $log 2>&1 < /dev/null &
+		eval qemu-system-x86_64 -nodefaults -accel $A -device pc-testdev -device isa-debug-exit,iobase=0xf4,iosize=0x4 -vnc none -serial file:$log -device pci-testdev -kernel $K/x86/$file -smp $smp $qp > $log.err 2>&1 < /dev/null &
 	fi
 	pid=$!
 	while kill -0 $pid 2>/dev/null && [ $(( $(date +%s) - start )) -lt $to ]; do sleep 1; done
@@ -36,13 +36,21 @@ while IFS='|' read -r name file smp qp targs accel to arch check; do
 	else
 		wait $pid; rc=$?
 		sum=$(tr -d '\r' < $log | grep -E '^SUMMARY:' | tail -1)
-		if [ -n "$sum" ]; then
-			if [ $rc -eq 1 ]; then res="PASS"; elif [ $rc -eq 155 ] || echo "$sum" | grep -q 'skipped' && ! echo "$sum" | grep -q 'unexpected'; then res="SKIP"; else res="FAIL rc=$rc"; fi
-			res="$res: $sum"
+		last=$(cat $log.err $log 2>/dev/null | tr -d "\r" | grep -v "^$" | tail -1 | cut -c1-120)
+		if [ -z "$sum" ] && grep -q "^qemu-system-x86_64: " $log.err 2>/dev/null && ! grep -q "Abort" $log.err; then
+			res="NOTRUN: $(grep "^qemu-system-x86_64: " $log.err | head -1 | cut -c1-120)"
+		elif grep -q "Abort" $log.err 2>/dev/null; then
+			res="QEMU-ABORT: $(grep -v "^NetBSD\|^Abort" $log.err | tr -d "\r" | head -1 | cut -c1-120)"
+		elif [ $rc -eq 1 ] && echo "$sum" | grep -q "skipped" && ! echo "$sum" | grep -qE "[0-9]+ unexpected|[0-9]+ failed"; then
+			res="PASS: $sum"
+		elif [ $rc -eq 1 ]; then
+			res="PASS: ${sum:-$last}"
+		elif [ $rc -eq 155 ] || [ $rc -eq 77 ]; then
+			res="SKIP: ${sum:-$last}"
 		else
-			res="ERROR rc=$rc: $(tr -d '\r' < $log | grep -v '^$' | tail -1 | cut -c1-120)"
+			res="FAIL rc=$rc: ${sum:-$last}"
 		fi
 	fi
 	echo "$name $res ($(( $(date +%s) - start )) s)" >> $OUT
 done < $R/list.txt
-echo "DONE: $(grep -c ' PASS' $OUT) pass, $(grep -c ' FAIL' $OUT) fail, $(grep -c ' SKIP' $OUT) skip, $(grep -c ' ERROR' $OUT) error, $(grep -c ' TIMEOUT' $OUT) timeout" >> $OUT
+echo "DONE: $(grep -c " PASS" $OUT) pass, $(grep -c " FAIL" $OUT) fail, $(grep -c " SKIP" $OUT) skip, $(grep -c " QEMU-ABORT" $OUT) qemu-abort, $(grep -c " NOTRUN" $OUT) notrun, $(grep -c " TIMEOUT" $OUT) timeout" >> $OUT
