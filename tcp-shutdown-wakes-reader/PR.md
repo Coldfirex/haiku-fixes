@@ -1,4 +1,5 @@
-tcp: wake readers on shutdown(SHUT_RD)
+Title: tcp: wake readers on shutdown(SHUT_RD)
+Branch: tcp-shutdown-wakes-reader
 
 `shutdown(SHUT_RD)` / `shutdown(SHUT_RDWR)` on a TCP socket only set `FLAG_NO_RECEIVE`. A thread already waiting in `select()`, `poll()` or `recv()` for that socket was not woken, and on an accepted socket a later `select()` never reported it readable either: `_AvailableData()` only reports the end of the stream when `FLAG_CAN_NOTIFY` is set, which `Connect()` and `Listen()` set but spawned (accepted) endpoints never get. While the peer kept its end open, the waiter slept until its timeout, or forever.
 
@@ -6,7 +7,7 @@ Linux, FreeBSD and macOS make the socket readable at once (`recv()` returns 0). 
 
 This change notifies the reader in `Shutdown()`, and reports the end of the stream from `_AvailableData()` once reading is shut down and the receive queue is empty.
 
-Found while stress-testing libnetapi: `BSocketMessenger`'s destructor waits for its reader thread, which never woke (a separate libnetapi change also stops it before closing the socket). Haiku master has the same code.
+Found while stress-testing libnetapi: `BSocketMessenger`'s destructor waits for its reader thread, which never woke (the libnetapi PR "make BSocketMessenger work with large messages, several senders and a connected peer" also stops it before closing the socket, and needs this one). Haiku master has the same code.
 
 Adds `src/tests/system/network/tcp_shutdown_select_test.cpp`.
 
@@ -14,7 +15,7 @@ Known difference from Linux: after SHUT_RD alone, `poll()` also reports POLLHUP 
 
 ## Revert plan
 
-Revert the commit. Nothing else depends on it in the tree; readers waiting on a socket that is shut down for reading then sleep until their timeout again, and the libnetapi BSocketMessenger change can hang its destructor again.
+Revert a1d1bb507f. Nothing else depends on it in the tree; readers waiting on a socket that is shut down for reading then sleep until their timeout again, and the libnetapi BSocketMessenger change can hang its destructor again.
 
 ## How this was tested
 

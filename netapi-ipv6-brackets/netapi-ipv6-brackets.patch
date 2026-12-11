@@ -1,0 +1,139 @@
+From 9ebe9e6650d15697249a537eceb7a191808a28c2 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 10 Dec 2026 17:58:16 -0600
+Subject: [PATCH] libnetapi: accept bracketed IPv6 addresses in the resolver
+
+strip_port() recognises "[address]:port" and removes the port, but the
+brackets stayed on the host, so getaddrinfo() rejected "[::1]:8080",
+"[fe80::1]:22" and plain "[::1]" with EAI_NONAME, and BNetworkAddress
+failed with B_BAD_VALUE. Remove the brackets before resolving, as RFC
+3986 section 3.2.2 writes them only to separate the address from a port.
+An empty port ("host:") now falls back to the given service instead of
+dropping it.
+
+Adds NetworkAddressBracketTest (src/tests/kits/net).
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../libnetapi/NetworkAddressResolver.cpp      | 12 +++-
+ src/tests/kits/net/Jamfile                    |  3 +
+ .../kits/net/NetworkAddressBracketTest.cpp    | 68 +++++++++++++++++++
+ 3 files changed, 82 insertions(+), 1 deletion(-)
+ create mode 100644 src/tests/kits/net/NetworkAddressBracketTest.cpp
+
+diff --git a/src/kits/network/libnetapi/NetworkAddressResolver.cpp b/src/kits/network/libnetapi/NetworkAddressResolver.cpp
+index 683445b11a..0d8f5a9b40 100644
+--- a/src/kits/network/libnetapi/NetworkAddressResolver.cpp
++++ b/src/kits/network/libnetapi/NetworkAddressResolver.cpp
+@@ -152,8 +152,18 @@ BNetworkAddressResolver::SetTo(int family, const char* host,
+ 	BString hostString(host);
+ 
+ 	BString portString;
+-	if (!strip_port(hostString, portString) && service != NULL)
++	if ((!strip_port(hostString, portString) || portString.Length() == 0)
++		&& service != NULL) {
+ 		portString = service;
++	}
++
++	// "[address]" is how an IPv6 address is written next to a port (RFC 3986
++	// section 3.2.2); getaddrinfo() only accepts the bare address.
++	if (hostString.Length() > 2 && hostString.ByteAt(0) == '['
++		&& hostString.ByteAt(hostString.Length() - 1) == ']') {
++		hostString.Truncate(hostString.Length() - 1);
++		hostString.Remove(0, 1);
++	}
+ 
+ 	// Resolve address
+ 
+diff --git a/src/tests/kits/net/Jamfile b/src/tests/kits/net/Jamfile
+index 9ace0b217e..4b820f483d 100644
+--- a/src/tests/kits/net/Jamfile
++++ b/src/tests/kits/net/Jamfile
+@@ -10,6 +10,9 @@ SimpleTest NetEndpointTest : NetEndpointTest.cpp
+ 
+ SimpleTest wlan_test : wlan_test.cpp : $(TARGET_NETWORK_LIBS) bnetapi be [ TargetLibstdc++ ] ;
+ 
++SimpleTest NetworkAddressBracketTest : NetworkAddressBracketTest.cpp
++	: $(TARGET_NETWORK_LIBS) $(HAIKU_NETAPI_LIB) be ;
++
+ SubInclude HAIKU_TOP src tests kits net cookie ;
+ HaikuSubInclude libnetapi ;
+ SubInclude HAIKU_TOP src tests kits net netservices2 ;
+diff --git a/src/tests/kits/net/NetworkAddressBracketTest.cpp b/src/tests/kits/net/NetworkAddressBracketTest.cpp
+new file mode 100644
+index 0000000000..d1fd01c736
+--- /dev/null
++++ b/src/tests/kits/net/NetworkAddressBracketTest.cpp
+@@ -0,0 +1,68 @@
++/*
++ * Copyright 2026, Alan Shearer, sakison@gmail.com.
++ * SPDX-License-Identifier: MIT
++ */
++
++/*!	BNetworkAddress and BNetworkAddressResolver accept an IPv6 address in
++	brackets, with or without a port ("[::1]:8080", "[::1]"), as URLs write it
++	(RFC 3986 section 3.2.2), and "host:" with an empty port falls back to the
++	given port. Only numeric addresses are used, so no name server is needed.
++	B_UNCONFIGURED_ADDRESS_FAMILIES lets it run without IPv6 configured.
++*/
++
++
++#include <stdio.h>
++#include <string.h>
++
++#include <NetworkAddress.h>
++#include <String.h>
++
++
++static int sFailures = 0;
++
++
++static void
++check(bool ok, const char* what)
++{
++	printf("%s %s\n", ok ? "ok  " : "FAIL", what);
++	if (!ok)
++		sFailures++;
++}
++
++
++static void
++test(int family, const char* host, uint16 port, const char* expected,
++	uint32 flags = B_UNCONFIGURED_ADDRESS_FAMILIES)
++{
++	BNetworkAddress address(family, host, port, flags);
++	BString string = address.InitCheck() == B_OK
++		? address.ToString(true) : BString("(none)");
++	char what[160];
++	snprintf(what, sizeof(what), "%-8s \"%s\", port %u: %s, \"%s\"",
++		family == AF_INET6 ? "AF_INET6" : family == AF_INET ? "AF_INET"
++			: "any", host, port, strerror(address.InitCheck()),
++		string.String());
++	check(address.InitCheck() == B_OK && string == expected, what);
++}
++
++
++int
++main()
++{
++	test(AF_INET6, "[::1]:8080", 0, "[::1]:8080");
++	test(AF_INET6, "[::1]", 0, "::1");
++	test(AF_INET6, "[::1]", 99, "[::1]:99");
++	test(AF_INET6, "[fe80::1]:22", 0, "[fe80::1]:22");
++	test(AF_UNSPEC, "[::1]:8080", 0, "[::1]:8080");
++
++	// What already worked must keep working.
++	test(AF_INET6, "::1", 0, "::1");
++	test(AF_INET, "127.0.0.1:8080", 0, "127.0.0.1:8080");
++	test(AF_INET, "127.0.0.1", 80, "127.0.0.1:80");
++
++	// An empty port falls back to the given one.
++	test(AF_INET, "127.0.0.1:", 99, "127.0.0.1:99");
++
++	printf("%d failure(s)\n", sFailures);
++	return sFailures == 0 ? 0 : 1;
++}
+-- 
+2.56.1.windows.2
+

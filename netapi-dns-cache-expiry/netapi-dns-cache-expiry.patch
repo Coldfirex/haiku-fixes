@@ -1,0 +1,96 @@
+From bf7c5dc66a239762e40434b18f3ca8a03acc29f8 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?J=C3=A9r=C3=B4me=20Duval?= <jerome.duval@gmail.com>
+Date: Tue, 8 Dec 2026 22:56:26 +0100
+Subject: [PATCH] libbnetapi: NetworkAddressResolver now checks too old cached
+ entries
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+fix a TODO, tested with StreamRadio
+
+Problem discovered via jmgasper
+
+Change-Id: I6fbdd2ee890f1001176ac4dd86b29f609d97514e
+Reviewed-on: https://review.haiku-os.org/c/haiku/+/13525
+Reviewed-by: Jérôme Duval <jerome.duval@gmail.com>
+
+(cherry picked from haiku commit e6705d2831, master 91410713bc)
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ headers/os/net/NetworkAddressResolver.h              |  4 +++-
+ .../network/libnetapi/NetworkAddressResolver.cpp     | 12 +++++++++---
+ 2 files changed, 12 insertions(+), 4 deletions(-)
+
+diff --git a/headers/os/net/NetworkAddressResolver.h b/headers/os/net/NetworkAddressResolver.h
+index 9c42d38722..feebd86de4 100644
+--- a/headers/os/net/NetworkAddressResolver.h
++++ b/headers/os/net/NetworkAddressResolver.h
+@@ -76,7 +76,7 @@ public:
+ private:
+ 			addrinfo*			fInfo;
+ 			status_t			fStatus;
+-
++	static const bigtime_t		kCacheEntryLifetime;
+ 
+ 	struct CacheEntry {
+ 		CacheEntry(int family, const char* address, const char* service,
+@@ -86,6 +86,7 @@ private:
+ 			fAddress(address),
+ 			fService(service),
+ 			fFlags(flags),
++			fExpiresAfter(system_time() + kCacheEntryLifetime),
+ 			fResolver(resolver, false)
+ 		{
+ 		}
+@@ -100,6 +101,7 @@ private:
+ 		BString fAddress;
+ 		BString fService;
+ 		uint32 fFlags;
++		bigtime_t fExpiresAfter;
+ 
+ 		BReference<const BNetworkAddressResolver> fResolver;
+ 	};
+diff --git a/src/kits/network/libnetapi/NetworkAddressResolver.cpp b/src/kits/network/libnetapi/NetworkAddressResolver.cpp
+index 683445b11a..968abe7e95 100644
+--- a/src/kits/network/libnetapi/NetworkAddressResolver.cpp
++++ b/src/kits/network/libnetapi/NetworkAddressResolver.cpp
+@@ -14,6 +14,10 @@
+ #include <NetworkAddress.h>
+ 
+ 
++const bigtime_t BNetworkAddressResolver::kCacheEntryLifetime = 60 * 1000000LL;
++	// after this much the cache entry gets discarded as too old
++
++
+ static bool
+ strip_port(BString& host, BString& port)
+ {
+@@ -308,9 +312,11 @@ BNetworkAddressResolver::Resolve(int family, const char* address,
+ 	for (int i = 0; i < sCacheMap.CountItems(); i++) {
+ 		CacheEntry* entry = sCacheMap.ItemAt(i);
+ 		if (entry->Matches(family, address, service, flags)) {
++			if (entry->fExpiresAfter < system_time()) {
++				delete sCacheMap.RemoveItemAt(i);
++				break;
++			}
+ 			// This entry is now the MRU, move to end of list.
+-			// TODO if the item is old (more than 1 minute), it should be
+-			// dropped and a new request made.
+ 			sCacheMap.MoveItem(i, sCacheMap.CountItems());
+ 			return entry->fResolver;
+ 		}
+@@ -328,7 +334,7 @@ BNetworkAddressResolver::Resolve(int family, const char* address,
+ 			service, flags, resolver);
+ 
+ 		locker.Lock();
+-		// TODO adjust capacity. Chrome uses 256 entries with a timeout of
++		// Adjust capacity. Chrome uses 256 entries with a timeout of
+ 		// 1 minute, IE uses 1000 entries with a timeout of 30 seconds.
+ 		if (sCacheMap.CountItems() > 255)
+ 			delete sCacheMap.RemoveItemAt(0);
+-- 
+2.56.1.windows.2
+

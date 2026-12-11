@@ -1,0 +1,261 @@
+From c543a07c05ea74cd27d4e0caed0d245646267eea Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 10 Dec 2026 17:59:14 -0600
+Subject: [PATCH 1/3] libnetapi: BSocketMessenger reads and writes whole
+ messages
+
+_SendMessage() and _ReadMessage() made one Write() and one Read() call
+per message. TCP hands a large message over in pieces, so a message of
+64 KB or more failed with B_MISMATCHED_VALUES, the reader thread exited
+and closed the socket, and a sender still writing a 1 MB message was
+killed by SIGPIPE. Use WriteExactly() and ReadExactly(), as Haiku did in
+54e0bf0d0b, keeping the check for a non-positive size, and pass the size
+to Unflatten() (Haiku 287a6d7459).
+
+Two smaller bugs in the same file:
+- When spawn_thread() failed, the constructor called exit_thread(),
+  which ends the calling thread, not the one that was never created.
+- _WaitForMessage() did "timeout -= system_time()" after an
+  interruption, turning the remaining relative timeout into a large
+  negative number. It now waits for what is left of the original
+  timeout.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../network/libnetapi/SocketMessenger.cpp     | 51 ++++++++-----------
+ 1 file changed, 21 insertions(+), 30 deletions(-)
+
+diff --git a/src/kits/network/libnetapi/SocketMessenger.cpp b/src/kits/network/libnetapi/SocketMessenger.cpp
+index 61232c58ee..2d84f772a9 100644
+--- a/src/kits/network/libnetapi/SocketMessenger.cpp
++++ b/src/kits/network/libnetapi/SocketMessenger.cpp
+@@ -112,10 +112,9 @@ BSocketMessenger::BSocketMessenger(const BSocket& socket)
+ 
+ 	fPrivateData->fReplyReader = spawn_thread(&_MessageReader,
+ 		"Message Reader", B_NORMAL_PRIORITY, this);
+-	if (fPrivateData->fReplyReader < 0)
++	if (fPrivateData->fReplyReader < 0) {
++		// Nothing was spawned; exit_thread() here would end the caller.
+ 		fInitStatus = fPrivateData->fReplyReader;
+-	if (fInitStatus != B_OK) {
+-		exit_thread(fPrivateData->fReplyReader);
+ 		fPrivateData->fReplyReader = -1;
+ 		return;
+ 	}
+@@ -283,20 +282,18 @@ BSocketMessenger::_Init()
+ status_t
+ BSocketMessenger::_WaitForMessage(bigtime_t timeout)
+ {
++	const bigtime_t deadline = timeout != B_INFINITE_TIMEOUT
++		? system_time() + timeout : B_INFINITE_TIMEOUT;
+ 	for (;;) {
+ 		status_t error = acquire_sem_etc(fPrivateData->fMessageWaiters, 1,
+ 			B_RELATIVE_TIMEOUT, timeout);
+-		if (error == B_INTERRUPTED) {
+-			if (timeout != B_INFINITE_TIMEOUT)
+-				timeout -= system_time();
+-			continue;
+-		}
+-		if (error != B_OK)
++		if (error != B_INTERRUPTED)
+ 			return error;
+-		break;
+-	}
+ 
+-	return B_OK;
++		// Wait only for what is left of the original timeout.
++		if (timeout != B_INFINITE_TIMEOUT)
++			timeout = max_c(deadline - system_time(), 0);
++	}
+ }
+ 
+ 
+@@ -317,11 +314,9 @@ BSocketMessenger::_SendMessage(const BMessage& message)
+ 	if (error != B_OK)
+ 		return error;
+ 
+-	ssize_t size = fSocket.Write(buffer, totalSize);
+-	if (size < 0)
+-		return size;
+-
+-	return B_OK;
++	// A stream socket may accept less than asked for; a partly sent message
++	// would leave the peer out of step.
++	return fSocket.WriteExactly(buffer, totalSize);
+ }
+ 
+ 
+@@ -332,13 +327,12 @@ BSocketMessenger::_ReadMessage(BMessage& _message)
+ 	if (error != B_OK)
+ 		return error;
+ 
++	// A stream socket delivers a large message in several pieces, so read
++	// until the whole header and message have arrived.
+ 	ssize_t size = 0;
+-	ssize_t readSize = fSocket.Read(&size, sizeof(ssize_t));
+-	if (readSize < 0)
+-		return readSize;
+-
+-	if (readSize != sizeof(ssize_t))
+-		return B_BAD_VALUE;
++	error = fSocket.ReadExactly(&size, sizeof(ssize_t));
++	if (error != B_OK)
++		return error;
+ 
+ 	if (size <= 0)
+ 		return B_MISMATCHED_VALUES;
+@@ -348,14 +342,11 @@ BSocketMessenger::_ReadMessage(BMessage& _message)
+ 		return B_NO_MEMORY;
+ 
+ 	ArrayDeleter<char> bufferDeleter(buffer);
+-	readSize = fSocket.Read(buffer, size);
+-	if (readSize < 0)
+-		return readSize;
+-
+-	if (readSize != size)
+-		return B_MISMATCHED_VALUES;
++	error = fSocket.ReadExactly(buffer, size);
++	if (error != B_OK)
++		return error;
+ 
+-	return _message.Unflatten(buffer);
++	return _message.Unflatten(buffer, size);
+ }
+ 
+ 
+-- 
+2.56.1.windows.2
+
+
+From 2826009b5a9d4b45af52f086c2c4a212595f84c4 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 10 Dec 2026 20:03:46 -0600
+Subject: [PATCH 2/3] libnetapi: serialise BSocketMessenger sends
+
+BSocketMessenger supports several threads sending at once (reply IDs
+come from an atomic counter and replies go into a synchronized map),
+but nothing kept one message's bytes together on the stream: two
+threads' writes could interleave, and the peer then read a corrupt
+message and dropped the connection. A single write() of a large
+buffer is not atomic on a stream socket either, so this also happened
+before WriteExactly().
+
+Hold a lock in the private data around the write. The private struct
+is not in the public header, so the class layout is unchanged.
+
+Found with a soak test (one shared BSocketMessenger, N sender threads,
+checksummed replies): 4 senders x 4 MB, 8 x 64 KB and 16 x 8 KB gave
+392, 1583 and 4385 errors without the lock and 0 with it.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetapi/SocketMessenger.cpp | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/src/kits/network/libnetapi/SocketMessenger.cpp b/src/kits/network/libnetapi/SocketMessenger.cpp
+index 2d84f772a9..2e03dff315 100644
+--- a/src/kits/network/libnetapi/SocketMessenger.cpp
++++ b/src/kits/network/libnetapi/SocketMessenger.cpp
+@@ -6,6 +6,7 @@
+ 
+ #include <SocketMessenger.h>
+ 
++#include <Locker.h>
+ #include <Message.h>
+ #include <MessageQueue.h>
+ #include <Messenger.h>
+@@ -35,6 +36,7 @@ struct BSocketMessenger::Private {
+ 			thread_id			fReplyReader;
+ 			ReplyMessageMap		fReceivedReplies;
+ 			BMessageQueue		fReceivedMessages;
++			BLocker				fSendLock;
+ 			int64				fReplyIDCounter;
+ };
+ 
+@@ -45,6 +47,7 @@ BSocketMessenger::Private::Private()
+ 	fReplyReader(-1),
+ 	fReceivedReplies(),
+ 	fReceivedMessages(),
++	fSendLock("socket messenger send"),
+ 	fReplyIDCounter(0)
+ {
+ }
+@@ -315,7 +318,9 @@ BSocketMessenger::_SendMessage(const BMessage& message)
+ 		return error;
+ 
+ 	// A stream socket may accept less than asked for; a partly sent message
+-	// would leave the peer out of step.
++	// would leave the peer out of step. Several threads may send at once, so
++	// keep each message's bytes together on the stream.
++	AutoLocker<BLocker> sendLocker(fPrivateData->fSendLock);
+ 	return fSocket.WriteExactly(buffer, totalSize);
+ }
+ 
+-- 
+2.56.1.windows.2
+
+
+From 7efae5fbb8a8bc5a683562da2dad2405ee6c62a0 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 10 Dec 2026 22:36:34 -0600
+Subject: [PATCH 3/3] libnetapi: stop BSocketMessenger's reader before closing
+ its socket
+
+Unset() closed the socket and then waited for the reader thread. That
+could hang the destructor for good in two ways while the peer kept the
+connection open:
+
+- The reader waits in WaitForReadable(), and closing a descriptor does
+  not wake a thread waiting for it in poll() (POSIX leaves that open;
+  Linux does not either).
+- A reader that had just handed over a message and got back to
+  WaitForReadable() after the close polled descriptor -1, which poll()
+  ignores, so it waited with nothing to wake it.
+
+Shut the socket down first, which makes it readable (end of stream),
+wait for the reader, and only then close it.
+
+Needs the TCP stack to wake readers on shutdown(SHUT_RD) ("tcp: wake
+readers on shutdown(SHUT_RD)"); before that, it still hangs.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetapi/SocketMessenger.cpp | 11 ++++++++++-
+ 1 file changed, 10 insertions(+), 1 deletion(-)
+
+diff --git a/src/kits/network/libnetapi/SocketMessenger.cpp b/src/kits/network/libnetapi/SocketMessenger.cpp
+index 2e03dff315..7735a2b05c 100644
+--- a/src/kits/network/libnetapi/SocketMessenger.cpp
++++ b/src/kits/network/libnetapi/SocketMessenger.cpp
+@@ -6,6 +6,8 @@
+ 
+ #include <SocketMessenger.h>
+ 
++#include <sys/socket.h>
++
+ #include <Locker.h>
+ #include <Message.h>
+ #include <MessageQueue.h>
+@@ -140,8 +142,15 @@ BSocketMessenger::Unset()
+ 	if (fPrivateData == NULL)
+ 		return;
+ 
+-	fSocket.Disconnect();
++	// Stop the reader before closing the socket. Closing it does not wake
++	// a reader waiting in WaitForReadable() (POSIX leaves that open), and a
++	// reader that gets there after the close would poll descriptor -1, which
++	// poll() ignores, and wait forever. Shutting the socket down makes it
++	// readable (end of stream), so the reader returns.
++	if (fSocket.Socket() >= 0)
++		shutdown(fSocket.Socket(), SHUT_RDWR);
+ 	wait_for_thread(fPrivateData->fReplyReader, NULL);
++	fSocket.Disconnect();
+ 	fPrivateData->fReplyReader = -1;
+ 	fPrivateData->ClearMessages();
+ 
+-- 
+2.56.1.windows.2
+

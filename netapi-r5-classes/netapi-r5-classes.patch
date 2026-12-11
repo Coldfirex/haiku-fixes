@@ -1,0 +1,375 @@
+From e8debcfb4e74b9a45b2347991db5ca5ce53a1180 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 10 Dec 2026 18:00:54 -0600
+Subject: [PATCH] libnetapi: fix BNetBuffer, BNetAddress and BNetEndpoint round
+ trips
+
+These BeOS R5 compatibility classes had several bugs that kept their
+basic operations from ever working:
+
+- BNetBuffer::AppendMessage() appended the address of its heap pointer
+  instead of the flattened data for messages over 2048 bytes, and
+  ignored Flatten() errors.
+- BNetBuffer::RemoveMessage() expected a B_MESSAGE_TYPE code and a size
+  in front of the message, which AppendMessage() never writes and
+  Haiku's flattened format does not start with, so it always failed. It
+  also read 8 bytes without checking that the buffer held them. It now
+  unflattens from a BMemoryIO over the buffered data, which reads only
+  what the message uses, and removes those bytes.
+- BNetBuffer::Archive() archived BytesRemaining() (the free space)
+  instead of Size(), and neither it nor BNetAddress::Archive() called
+  BArchivable::Archive(), so Instantiate() always returned NULL.
+- BNetAddress(BMessage*) left fInit unset when a field was missing, so
+  InitCheck() could report B_OK for an empty archive.
+- BNetEndpoint::Bind() stored errno and then called Close(), which
+  reset it to B_NO_INIT; Error() now reports the bind error, as Connect()
+  and Listen() already do. BNetEndpoint(BMessage*) did not initialise
+  fType.
+
+Adds NetR5ClassesTest (src/tests/kits/net).
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetapi/NetAddress.cpp  |   6 +
+ src/kits/network/libnetapi/NetBuffer.cpp   |  54 ++++---
+ src/kits/network/libnetapi/NetEndpoint.cpp |   8 +-
+ src/tests/kits/net/Jamfile                 |   3 +
+ src/tests/kits/net/NetR5ClassesTest.cpp    | 161 +++++++++++++++++++++
+ 5 files changed, 206 insertions(+), 26 deletions(-)
+ create mode 100644 src/tests/kits/net/NetR5ClassesTest.cpp
+
+diff --git a/src/kits/network/libnetapi/NetAddress.cpp b/src/kits/network/libnetapi/NetAddress.cpp
+index 734363cbee..49332145a1 100644
+--- a/src/kits/network/libnetapi/NetAddress.cpp
++++ b/src/kits/network/libnetapi/NetAddress.cpp
+@@ -78,6 +78,8 @@ BNetAddress::BNetAddress(const BNetAddress& other)
+ 
+ 
+ BNetAddress::BNetAddress(BMessage* archive)
++	:
++	fInit(B_NO_INIT)
+ {
+ 	int16 int16value;
+ 	if (archive->FindInt16("bnaddr_family", &int16value) != B_OK)
+@@ -274,6 +276,10 @@ status_t BNetAddress::Archive(BMessage* into, bool deep) const
+ 	if (fInit != B_OK)
+ 		return B_NO_INIT;
+ 
++	// The class name lets Instantiate() accept the archive.
++	if (BArchivable::Archive(into, deep) != B_OK)
++		return B_ERROR;
++
+ 	if (into->AddInt16("bnaddr_family", fFamily) != B_OK)
+ 		return B_ERROR;
+ 
+diff --git a/src/kits/network/libnetapi/NetBuffer.cpp b/src/kits/network/libnetapi/NetBuffer.cpp
+index ce036db3ca..3e0f1373da 100644
+--- a/src/kits/network/libnetapi/NetBuffer.cpp
++++ b/src/kits/network/libnetapi/NetBuffer.cpp
+@@ -8,6 +8,7 @@
+  */
+ 
+ #include <ByteOrder.h>
++#include <DataIO.h>
+ #include <Message.h>
+ #include <TypeConstants.h>
+ 
+@@ -83,10 +84,13 @@ BNetBuffer::Archive(BMessage* into, bool deep) const
+ 	if (fInit != B_OK)
+ 		return B_NO_INIT;
+ 
+-	status_t result = into->AddData("buffer", B_RAW_TYPE, fImpl->Data(),
+-		fImpl->BytesRemaining());
++	// The class name lets Instantiate() accept the archive.
++	status_t result = BArchivable::Archive(into, deep);
++	if (result != B_OK)
++		return result;
+ 
+-	return result;
++	// Archive the data the buffer holds, not its free space.
++	return into->AddData("buffer", B_RAW_TYPE, fImpl->Data(), fImpl->Size());
+ }
+ 
+ 
+@@ -218,13 +222,15 @@ BNetBuffer::AppendMessage(const BMessage& data)
+ 		if (flattenedData == NULL)
+ 			return B_NO_MEMORY;
+ 
+-		if (data.Flatten(flattenedData, dataSize) == B_OK)
+-			result = AppendData((const void*)&flattenedData, dataSize);
++		result = data.Flatten(flattenedData, dataSize);
++		if (result == B_OK)
++			result = AppendData(flattenedData, dataSize);
+ 
+ 		delete[] flattenedData;
+ 	} else {
+-		if (data.Flatten(stackFlattenedData, dataSize) == B_OK)
+-			result = AppendData((const void*)&stackFlattenedData, dataSize);
++		result = data.Flatten(stackFlattenedData, dataSize);
++		if (result == B_OK)
++			result = AppendData(stackFlattenedData, dataSize);
+ 	}
+ 
+ 	return result;
+@@ -359,25 +365,25 @@ BNetBuffer::RemoveMessage(BMessage& data)
+ 	if (fInit != B_OK)
+ 		return B_NO_INIT;
+ 
+-	unsigned char* bufferPtr = fImpl->Data();
+-
+-	if (*(int32*)bufferPtr != B_MESSAGE_TYPE)
+-		return B_ERROR;
+-
+-	bufferPtr += sizeof(int32);
+-	int32 dataSize = *(int32*)bufferPtr;
+-
+-	char* flattenedData = new (std::nothrow) char[dataSize];
+-	if (flattenedData == NULL)
+-		return B_NO_MEMORY;
+-
+-	status_t result = RemoveData(flattenedData, dataSize);
+-	if (result == B_OK)
+-		result = data.Unflatten(flattenedData);
++	// The buffer starts with a message as AppendMessage() flattened it.
++	// Unflatten it from a stream, which reads only what the message uses and
++	// never more than the buffer holds, then drop those bytes.
++	BMemoryIO input(fImpl->Data(), fImpl->Size());
++	status_t result = data.Unflatten(&input);
++	if (result != B_OK)
++		return result;
+ 
+-	delete[] flattenedData;
++	off_t used = input.Position();
++	char discard[256];
++	while (used > 0) {
++		ssize_t bytesRead = fImpl->Read(discard,
++			min_c(used, (off_t)sizeof(discard)));
++		if (bytesRead <= 0)
++			return bytesRead < 0 ? (status_t)bytesRead : B_ERROR;
++		used -= bytesRead;
++	}
+ 
+-	return result;
++	return B_OK;
+ }
+ 
+ 
+diff --git a/src/kits/network/libnetapi/NetEndpoint.cpp b/src/kits/network/libnetapi/NetEndpoint.cpp
+index fa8a529b4a..9cc6e38142 100644
+--- a/src/kits/network/libnetapi/NetEndpoint.cpp
++++ b/src/kits/network/libnetapi/NetEndpoint.cpp
+@@ -48,6 +48,7 @@ BNetEndpoint::BNetEndpoint(BMessage* archive)
+ 	:
+ 	fStatus(B_NO_INIT),
+ 	fFamily(AF_INET),
++	fType(SOCK_STREAM),
+ 	fProtocol(0),
+ 	fSocket(-1),
+ 	fTimeout(B_INFINITE_TIMEOUT)
+@@ -354,16 +355,19 @@ BNetEndpoint::Bind(const BNetAddress& address)
+ 	if (status != B_OK)
+ 		return status;
+ 
++	// Close() resets fStatus, so set the error after it, as Connect() does.
+ 	if (bind(fSocket, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
+-		fStatus = errno;
++		status_t error = errno;
+ 		Close();
++		fStatus = error;
+ 		return B_ERROR;
+ 	}
+ 
+ 	socklen_t addrSize = sizeof(addr);
+ 	if (getsockname(fSocket, (struct sockaddr *)&addr, &addrSize) < 0) {
+-		fStatus = errno;
++		status_t error = errno;
+ 		Close();
++		fStatus = error;
+ 		return B_ERROR;
+ 	}
+ 
+diff --git a/src/tests/kits/net/Jamfile b/src/tests/kits/net/Jamfile
+index 9ace0b217e..3acd4f1425 100644
+--- a/src/tests/kits/net/Jamfile
++++ b/src/tests/kits/net/Jamfile
+@@ -8,6 +8,9 @@ SimpleTest NetAddressTest : NetAddressTest.cpp
+ SimpleTest NetEndpointTest : NetEndpointTest.cpp
+ 	: $(TARGET_NETWORK_LIBS) $(HAIKU_NETAPI_LIB) be [ TargetLibsupc++ ] ;
+ 
++SimpleTest NetR5ClassesTest : NetR5ClassesTest.cpp
++	: $(TARGET_NETWORK_LIBS) $(HAIKU_NETAPI_LIB) be [ TargetLibsupc++ ] ;
++
+ SimpleTest wlan_test : wlan_test.cpp : $(TARGET_NETWORK_LIBS) bnetapi be [ TargetLibstdc++ ] ;
+ 
+ SubInclude HAIKU_TOP src tests kits net cookie ;
+diff --git a/src/tests/kits/net/NetR5ClassesTest.cpp b/src/tests/kits/net/NetR5ClassesTest.cpp
+new file mode 100644
+index 0000000000..c8e6750aab
+--- /dev/null
++++ b/src/tests/kits/net/NetR5ClassesTest.cpp
+@@ -0,0 +1,161 @@
++/*
++ * Copyright 2026, Alan Shearer, sakison@gmail.com.
++ * SPDX-License-Identifier: MIT
++ */
++
++/*!	The BeOS R5 compatibility classes BNetBuffer, BNetAddress and BNetEndpoint:
++	messages round-trip through a BNetBuffer (also over 2048 bytes), archives
++	can be instantiated again, an empty archive does not give a valid address,
++	and BNetEndpoint::Error() reports why Bind() failed.
++*/
++
++
++#include <errno.h>
++#include <new>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++
++#include <Message.h>
++#include <NetAddress.h>
++#include <NetBuffer.h>
++#include <NetEndpoint.h>
++#include <String.h>
++
++
++static int sFailures = 0;
++
++
++static void
++check(bool ok, const char* what)
++{
++	printf("%s %s\n", ok ? "ok  " : "FAIL", what);
++	if (!ok)
++		sFailures++;
++}
++
++
++static void
++test_message(int size)
++{
++	BMessage in('TEST');
++	BString payload;
++	payload.SetTo('x', size);
++	in.AddString("payload", payload);
++
++	BNetBuffer buffer;
++	status_t appended = buffer.AppendMessage(in);
++	buffer.AppendInt32(0x12345678);
++		// data after the message must stay in the buffer
++
++	ssize_t flatSize = in.FlattenedSize();
++	char* flat = (char*)malloc(flatSize);
++	in.Flatten(flat, flatSize);
++	bool sameBytes = buffer.Size() == (size_t)flatSize + 4
++		&& memcmp(buffer.Data(), flat, flatSize) == 0;
++	free(flat);
++
++	char what[128];
++	snprintf(what, sizeof(what), "a %d byte message: AppendMessage() %s, the"
++		" buffer holds the flattened message", (int)flatSize,
++		strerror(appended));
++	check(appended == B_OK && sameBytes, what);
++
++	BMessage out;
++	BString got;
++	status_t removed = buffer.RemoveMessage(out);
++	out.FindString("payload", &got);
++	snprintf(what, sizeof(what), "  RemoveMessage() %s gives it back",
++		strerror(removed));
++	check(removed == B_OK && out.what == 'TEST' && got == payload, what);
++
++	int32 after = 0;
++	check(buffer.RemoveInt32(after) == B_OK && after == 0x12345678,
++		"  and leaves the data after it");
++}
++
++
++static void
++test_archives()
++{
++	BNetBuffer buffer(64);
++	buffer.AppendData("hello", 5);
++	BMessage archive;
++	const void* data = NULL;
++	ssize_t size = 0;
++	check(buffer.Archive(&archive) == B_OK
++			&& archive.FindData("buffer", B_RAW_TYPE, &data, &size) == B_OK
++			&& size == 5 && memcmp(data, "hello", 5) == 0,
++		"BNetBuffer::Archive() stores the 5 buffered bytes");
++	BArchivable* object = instantiate_object(&archive);
++	BNetBuffer* copy = dynamic_cast<BNetBuffer*>(object);
++	check(copy != NULL && copy->Size() == 5
++			&& memcmp(copy->Data(), "hello", 5) == 0,
++		"  and instantiate_object() gives the buffer back");
++	delete object;
++
++	BNetAddress address("127.0.0.1", 80);
++	BMessage addressArchive;
++	check(address.Archive(&addressArchive) == B_OK,
++		"BNetAddress::Archive() works");
++	object = instantiate_object(&addressArchive);
++	BNetAddress* addressCopy = dynamic_cast<BNetAddress*>(object);
++	unsigned short port = 0;
++	in_addr inAddress;
++	check(addressCopy != NULL && addressCopy->InitCheck() == B_OK
++			&& addressCopy->GetAddr(inAddress, &port) == B_OK && port == 80
++			&& inAddress.s_addr == htonl(INADDR_LOOPBACK),
++		"  and instantiate_object() gives 127.0.0.1:80 back");
++	delete object;
++
++	// An empty archive must not give a valid address, whatever the memory
++	// held before.
++	BMessage empty;
++	for (int fill = 0; fill < 2; fill++) {
++		void* memory = malloc(sizeof(BNetAddress));
++		memset(memory, fill == 0 ? 0 : 0xff, sizeof(BNetAddress));
++		BNetAddress* fromEmpty = new(memory) BNetAddress(&empty);
++		char what[96];
++		snprintf(what, sizeof(what), "BNetAddress from an empty archive is"
++			" not valid (memory was 0x%02x)", fill == 0 ? 0 : 0xff);
++		check(fromEmpty->InitCheck() != B_OK, what);
++		fromEmpty->~BNetAddress();
++		free(memory);
++	}
++}
++
++
++static void
++test_bind_error()
++{
++	BNetEndpoint first;
++	if (first.Bind(0) != B_OK) {
++		check(false, "bind a first endpoint");
++		return;
++	}
++	first.Listen();
++	unsigned short port = 0;
++	in_addr address;
++	first.LocalAddr().GetAddr(address, &port);
++
++	BNetEndpoint second;
++	status_t status = second.Bind(port);
++	char what[128];
++	snprintf(what, sizeof(what), "a second Bind() to port %u fails, and"
++		" Error() says why (%d, \"%s\")", port, second.Error(),
++		second.ErrorStr());
++	check(status != B_OK && second.Error() == EADDRINUSE, what);
++}
++
++
++int
++main()
++{
++	test_message(100);
++	test_message(4000);
++	test_archives();
++	test_bind_error();
++
++	printf("%d failure(s)\n", sFailures);
++	return sFailures == 0 ? 0 : 1;
++}
+-- 
+2.56.1.windows.2
+

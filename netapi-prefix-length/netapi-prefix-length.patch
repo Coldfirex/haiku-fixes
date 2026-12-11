@@ -1,0 +1,138 @@
+From fdc474a05b1be236ef8346aaa96e25182128bcc2 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 10 Dec 2026 17:52:36 -0600
+Subject: [PATCH] libnetapi: fix IPv6 PrefixLength and link-level operator<
+
+BNetworkAddress::PrefixLength() tested the bits of each IPv6 mask byte
+from the least significant end, so a byte that is only partly set
+counted as zero: /52 was reported as 48, /60 as 56, /126 as 120. This
+shows up in ifconfig, route and NetworkStatus. Test from the most
+significant bit down, as the IPv4 branch does.
+
+operator< for AF_LINK addresses returned true for both a shorter and a
+longer address, so a < b and b < a could both be true. Return false
+when this address is longer.
+
+Adds NetworkAddressPrefixTest (src/tests/kits/net).
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetapi/NetworkAddress.cpp |  4 +-
+ src/tests/kits/net/Jamfile                    |  3 +
+ .../kits/net/NetworkAddressPrefixTest.cpp     | 67 +++++++++++++++++++
+ 3 files changed, 72 insertions(+), 2 deletions(-)
+ create mode 100644 src/tests/kits/net/NetworkAddressPrefixTest.cpp
+
+diff --git a/src/kits/network/libnetapi/NetworkAddress.cpp b/src/kits/network/libnetapi/NetworkAddress.cpp
+index e2d98067da..a95359ea77 100644
+--- a/src/kits/network/libnetapi/NetworkAddress.cpp
++++ b/src/kits/network/libnetapi/NetworkAddress.cpp
+@@ -872,7 +872,7 @@ BNetworkAddress::PrefixLength() const
+ 			ssize_t result = 0;
+ 			for (uint8 i = 0; i < sizeof(in6_addr); i++) {
+ 				for (uint8 j = 0; j < 8; j++) {
+-					if (!(mask.sin6_addr.s6_addr[i] & (1 << j)))
++					if (!(mask.sin6_addr.s6_addr[i] & (0x80 >> j)))
+ 						return result;
+ 					result++;
+ 				}
+@@ -1216,7 +1216,7 @@ BNetworkAddress::operator<(const BNetworkAddress& other) const
+ 			if (LinkLevelAddressLength() < other.LinkLevelAddressLength())
+ 				return true;
+ 			if (LinkLevelAddressLength() > other.LinkLevelAddressLength())
+-				return true;
++				return false;
+ 
+ 			// TODO: could compare index, and name, too
+ 			compare = memcmp(LinkLevelAddress(), other.LinkLevelAddress(),
+diff --git a/src/tests/kits/net/Jamfile b/src/tests/kits/net/Jamfile
+index 9ace0b217e..63f58ff4db 100644
+--- a/src/tests/kits/net/Jamfile
++++ b/src/tests/kits/net/Jamfile
+@@ -2,6 +2,9 @@ SubDir HAIKU_TOP src tests kits net ;
+ 
+ SimpleTest link_echo : link_echo.cpp : $(TARGET_NETWORK_LIBS) bnetapi be ;
+ 
++SimpleTest NetworkAddressPrefixTest : NetworkAddressPrefixTest.cpp
++	: $(TARGET_NETWORK_LIBS) $(HAIKU_NETAPI_LIB) be ;
++
+ SimpleTest NetAddressTest : NetAddressTest.cpp
+ 	: $(TARGET_NETWORK_LIBS) $(HAIKU_NETAPI_LIB) ;
+ 
+diff --git a/src/tests/kits/net/NetworkAddressPrefixTest.cpp b/src/tests/kits/net/NetworkAddressPrefixTest.cpp
+new file mode 100644
+index 0000000000..3f35e51e96
+--- /dev/null
++++ b/src/tests/kits/net/NetworkAddressPrefixTest.cpp
+@@ -0,0 +1,67 @@
++/*
++ * Copyright 2026, Alan Shearer, sakison@gmail.com.
++ * SPDX-License-Identifier: MIT
++ */
++
++/*!	BNetworkAddress::PrefixLength() must count every set bit of an IPv6 mask,
++	also in a byte that is only partly set (/52 used to come out as 48), and
++	operator< must be a strict ordering for link level addresses of different
++	lengths.
++*/
++
++
++#include <stdio.h>
++
++#include <NetworkAddress.h>
++
++
++static int sFailures = 0;
++
++
++static void
++check(bool ok, const char* what)
++{
++	printf("%s %s\n", ok ? "ok  " : "FAIL", what);
++	if (!ok)
++		sFailures++;
++}
++
++
++int
++main()
++{
++	const int lengths[] = { 0, 1, 7, 8, 48, 52, 60, 63, 64, 100, 126, 127,
++		128 };
++	for (size_t i = 0; i < sizeof(lengths) / sizeof(lengths[0]); i++) {
++		BNetworkAddress mask;
++		mask.SetToMask(AF_INET6, lengths[i]);
++		char what[96];
++		snprintf(what, sizeof(what), "AF_INET6 mask /%d: PrefixLength() %d",
++			lengths[i], (int)mask.PrefixLength());
++		check(mask.PrefixLength() == lengths[i], what);
++	}
++
++	const int lengths4[] = { 0, 8, 20, 31, 32 };
++	for (size_t i = 0; i < sizeof(lengths4) / sizeof(lengths4[0]); i++) {
++		BNetworkAddress mask;
++		mask.SetToMask(AF_INET, lengths4[i]);
++		char what[96];
++		snprintf(what, sizeof(what), "AF_INET mask /%d: PrefixLength() %d",
++			lengths4[i], (int)mask.PrefixLength());
++		check(mask.PrefixLength() == lengths4[i], what);
++	}
++
++	const uint8 six[6] = { 1, 2, 3, 4, 5, 6 };
++	const uint8 eight[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
++	BNetworkAddress shorter;
++	BNetworkAddress longer;
++	shorter.SetToLinkLevel(six, sizeof(six));
++	longer.SetToLinkLevel(eight, sizeof(eight));
++	check(shorter < longer, "link level: 6 byte address < 8 byte address");
++	check(!(longer < shorter),
++		"link level: 8 byte address is not < 6 byte address");
++	check(!(shorter < shorter), "link level: an address is not < itself");
++
++	printf("%d failure(s)\n", sFailures);
++	return sFailures == 0 ? 0 : 1;
++}
+-- 
+2.56.1.windows.2
+
