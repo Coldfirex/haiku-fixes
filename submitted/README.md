@@ -49,9 +49,7 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | kernel-vm-reserve-pages-wakeup | [1092](https://github.com/RenkuOS/Source/pull/1092) | kernel/vm: wake the page daemon before preparing to wait for pages | stress-ng batch |
 | vfs-chroot-not-directory | [1093](https://github.com/RenkuOS/Source/pull/1093) | vfs: chroot() to something that is not a directory fails with ENOTDIR | stress-ng batch |
 | kernel-fifo-serialize-readers | [1094](https://github.com/RenkuOS/Source/pull/1094) | kernel/fifo: really serialize readers | stress-ng batch |
-| showimage-large-images | [1120](https://github.com/RenkuOS/Source/pull/1120) | ShowImage, JPEGTranslator: open pictures too large for a BBitmap | app_server 16-bit scaler seam is a separate TODO |
 | net-server-dhcp-deadlock | [1130](https://github.com/RenkuOS/Source/pull/1130) | net_server: do not wait for replies in the DHCP negotiator | TODO.md deadlock; overlaps #947, #945 |
-| appserver-wide-scale | [1124](https://github.com/RenkuOS/Source/pull/1124) | app_server: draw scaled bitmaps wider than 16384 pixels correctly | seam seen with #1120 reduced images |
 | mediaplayer-playlist-readers | [1132](https://github.com/RenkuOS/Source/pull/1132) | MediaPlayer: fix reading m3u and pls playlists | mediaplayer audit |
 | mediaplayer-channel-converter | [1133](https://github.com/RenkuOS/Source/pull/1133) | MediaPlayer: fix converting between channel counts | mediaplayer audit |
 | mediaplayer-srt-leaks | [1134](https://github.com/RenkuOS/Source/pull/1134) | MediaPlayer: keep the last SRT subtitle, fix small leaks | mediaplayer audit |
