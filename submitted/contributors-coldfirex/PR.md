@@ -5,7 +5,7 @@ Adds me to the contributors list for the About screen: GitHub user Coldfirex, sh
 
 ## Revert plan
 
-Revert 3233d0b. Nothing depends on it.
+Revert c3042b9. Nothing depends on it.
 
 ## How this was tested
 
