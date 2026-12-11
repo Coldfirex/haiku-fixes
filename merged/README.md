@@ -81,6 +81,8 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | i2c-hid-extended-irq | [1010](https://github.com/RenkuOS/Source/pull/1010) | `8263f158` | i2c_hid: use a plain interrupt as input-ready line |
 | media-encoder-file-kinds | [1163](https://github.com/RenkuOS/Source/pull/1163) | `c156e67f` | media: offer only encoders whose output the file format can hold |
 | netaddress-service-port | [1197](https://github.com/RenkuOS/Source/pull/1197) | `69a2c9e4` | libnetapi: use the service's port in host byte order in BNetAddress |
+| ipv4-multicast-refs | [802](https://github.com/RenkuOS/Source/pull/802) | `406df628` | ipv4: release multicast interface references outside the groups lock |
+| codycam-sftp | [1198](https://github.com/RenkuOS/Source/pull/1198) | `3aed6e55` | CodyCam: fix the SFTP host name and deleting an unused SFTP client |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 
