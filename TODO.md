@@ -58,7 +58,7 @@ runtime_loader __tls_get_addr fast path (8.6 ns extra per access); nvmm_vcpu_sto
 QEMU kicks vCPUs without signals; os_ipi_kickall() to only the machine's CPUs; 2 MB EPT pages; BFS small-append
 cost (2.7 us). Robustness PR from the code-read list in README (unchecked allocations, new/free mismatch, etc.).
 From kvm-unit-tests (README "Second round"): libnvmm emulator has no ADD (a guest ADD on device memory aborts
-QEMU); unknown MSRs read 0 instead of #GP; s3 test fails after the S3 wake (unexplained, not finding 6).
+QEMU); unknown MSRs read 0 instead of #GP; s3 test fails because libnvmm is v1 (no nvmm_vcpu_stop): QEMU re-enters the guest after a stop request (README).
 Tools kept: nvmm-audit/test/dfly-port (calc-vm, toyvirt, smallkern), cpuidmask.c, kut.sh (kvm-unit-tests runner).
 Laptop: restored 15:13 (original haiku 2027-18, no override, no debug_server rule); qemu 8.2.2 left installed;
 ~/nvmm workspace kept (kvm-unit-tests in ~/nvmm/kut, demo port in ~/nvmm/dfly).
