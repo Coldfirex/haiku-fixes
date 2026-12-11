@@ -24,6 +24,12 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | netapi-dns-cache-expiry | [1211](https://github.com/RenkuOS/Source/pull/1211) | libbnetapi: NetworkAddressResolver checks for too old cached entries | cherry-pick of Haiku e6705d2831; libnetapi audit |
 | netapi-securesocket-copy | [1212](https://github.com/RenkuOS/Source/pull/1212) | libnetapi: don't share the TLS session in BSecureSocket's copy | libnetapi audit code-read item |
 | netapi-wireless-network | [1213](https://github.com/RenkuOS/Source/pull/1213) | libnetapi: fix wireless_network flags and SSID copies | libnetapi audit code-read items |
+| netapi-persistent-network-cookie | [1214](https://github.com/RenkuOS/Source/pull/1214) | libnetapi: advance the cookie in GetNextPersistentNetwork() | libnetapi audit item 1 |
+| netapi-abstractsocket-copy | [1215](https://github.com/RenkuOS/Source/pull/1215) | libnetapi: fix BAbstractSocket's copy constructor | libnetapi audit item 2 |
+| netapi-device-scan | [1216](https://github.com/RenkuOS/Source/pull/1216) | libnetapi: time out BNetworkDevice::Scan() waits | libnetapi audit item 3 |
+| netapi-proxy-route-checks | [1217](https://github.com/RenkuOS/Source/pull/1217) | libnetapi: proxy CONNECT host and route source checks | libnetapi audit items 6+7 |
+| netapi-addresstest-size | [1218](https://github.com/RenkuOS/Source/pull/1218) | NetAddressTest: check BNetAddress's R5 size on 32-bit only | libnetapi audit item 9; test only |
+| netapi-socketmessenger-size | [1219](https://github.com/RenkuOS/Source/pull/1219) | libnetapi: bound the size of BSocketMessenger messages | libnetapi audit item 5; stacked on #1205 |
 | udp-free-multicast | [1114](https://github.com/RenkuOS/Source/pull/1114) | udp: let ipv4 leave a socket's multicast groups when it is freed | stacked on #802; close-while-joined panic fix |
 | bfs-index-enospc | [994](https://github.com/RenkuOS/Source/pull/994) | bfs: don't commit half updated indices when the disk is full | |
 | hid-precision-touchpad | [1019](https://github.com/RenkuOS/Source/pull/1019) | hid_shared: add a protocol handler for Precision Touchpads | depends on #1010 |
