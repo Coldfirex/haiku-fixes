@@ -1,8 +1,8 @@
 # Expander: shell command injection through rule placeholders
 
 Status: fixed in RenkuOS PR #1192 (commit "Expander: substitute rule
-placeholders in one pass", 399337a774). Not reported to Haiku yet.
-Haiku master (91410713bc) has the same code.
+placeholders in one pass", 399337a774). Haiku master (91410713bc)
+has the same code; not reported. Kept as a record.
 
 ## What happens
 
@@ -28,9 +28,3 @@ built with stubs, `echo %s %output_file%` run with /bin/sh):
 old code 3 failures (command runs; spliced path; `.../my`), new code 0,
 on x86_64, x86_gcc2 (gcc 2.95.3) and x86 (gcc 15).
 
-## For an upstream report
-
-- Haiku ticket: Expander, "rule placeholders are substituted again inside
-  file names (command injection)".
-- Cite bf3938dd4a (the .gz/.bz2 rules that use %output_file%) and the
-  RenkuOS fix as a possible patch.
