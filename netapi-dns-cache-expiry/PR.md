@@ -1,29 +1,23 @@
 Title: libbnetapi: NetworkAddressResolver checks for too old cached entries
 Branch: netapi-dns-cache-expiry
 
-fix a TODO, tested with StreamRadio
+A cherry-pick of Haiku's fix (haiku commit e6705d2831, reviewed at review.haiku-os.org/c/haiku/+/13525, by Jérôme Duval).
 
-Problem discovered via jmgasper
+`BNetworkAddressResolver::Resolve()` keeps the last few lookups in a small cache, and a TODO said old entries should be dropped. They never were: a host whose address changed kept resolving to the old address until the program was restarted (StreamRadio hit this). Each cache entry now records when it was made, and an entry older than 60 seconds (`kCacheEntryLifetime`) is removed and looked up again.
 
-Change-Id: I6fbdd2ee890f1001176ac4dd86b29f609d97514e Reviewed-on: https://review.haiku-os.org/c/haiku/+/13525 Reviewed-by: Jérôme Duval <jerome.duval@gmail.com>
-
-(cherry picked from haiku commit e6705d2831, master 91410713bc)
-
-Assisted-by: Claude Opus 5.5 Signed-off-by: Alan Shearer <sakison@gmail.com>
-
-A cherry-pick of Haiku's fix, reviewed there (review.haiku-os.org/c/haiku/+/13525): cached host entries older than their time to live are looked up again instead of being used for ever.
+The new constant is a static member of `BNetworkAddressResolver` in the public header: one new exported symbol, no change to the class layout.
 
 ## Revert plan
 
-Revert bf7c5dc66a. Nothing depends on it; cached entries are used for ever again.
+Revert bf7c5dc66a. Nothing depends on it; cached lookups are used until the program exits again.
 
 ## How this was tested
 
-Built into the combined libnetapi library described above (all seven branches), which passes all the new libnetapi tests and the audit suite (addresses, resolver, messenger, R5 classes, fuzzer) on x86_64 and on x86_gcc2 with both compilers. This commit was not tested on its own.
+Built into libbnetapi.so together with the six other libnetapi PRs, and run against the libnetapi audit suite (addresses, resolver, messenger, R5 classes, fuzzer) and the new libnetapi tests on an x86_64 VM and on an x86_gcc2 VM (gcc 2.95.3 and the x86 secondary architecture with gcc 15): all pass. This commit was not tested on its own.
 
 ## Known limits
 
-No test for the expiry itself: it needs a host whose address changes while a program keeps running past the cache lifetime (editing the system hosts file or a name server, then waiting), which a program can't set up on its own.
+No test for the expiry itself: it needs a host whose address changes while a program keeps running for more than a minute (editing the system hosts file or a name server, then waiting), which a test program can't set up on its own.
 
 Assisted-by: Claude Opus 5.5
 
