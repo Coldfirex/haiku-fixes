@@ -1,0 +1,154 @@
+From 5713a2ba619ad90e87c30cee281e04ff228ccbb5 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 10 Dec 2026 17:59:34 -0600
+Subject: [PATCH] libnetapi: honour "disabled" for network services
+
+BNetworkServiceSettings(const BMessage&) never read the "disabled"
+field, so IsEnabled() was always true and net_server (Services.cpp)
+started a service even with "disabled true" in
+/boot/system/settings/network/services. GetMessage() already writes the
+field, so a disabled service also could not survive a load and save.
+
+Two small fixes in the same file:
+- kInterfaceNetworkTemplate had no {0, NULL, NULL} terminator, so
+  DriverSettingsMessageAdapter walked past the end of the array when
+  looking up a parameter in an interface's "network" block.
+- A saved wireless network's MAC was formatted with "%2x", writing
+  " a" instead of "0a".
+
+Adds NetworkServiceSettingsTest (src/tests/kits/net).
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../network/libnetapi/NetworkSettings.cpp     |  4 +-
+ src/tests/kits/net/Jamfile                    |  5 ++
+ .../kits/net/NetworkServiceSettingsTest.cpp   | 72 +++++++++++++++++++
+ 3 files changed, 80 insertions(+), 1 deletion(-)
+ create mode 100644 src/tests/kits/net/NetworkServiceSettingsTest.cpp
+
+diff --git a/src/kits/network/libnetapi/NetworkSettings.cpp b/src/kits/network/libnetapi/NetworkSettings.cpp
+index 21fc389dc0..5b7dd0bf8a 100644
+--- a/src/kits/network/libnetapi/NetworkSettings.cpp
++++ b/src/kits/network/libnetapi/NetworkSettings.cpp
+@@ -72,6 +72,7 @@ const static settings_template kInterfaceAddressTemplate[] = {
+ const static settings_template kInterfaceNetworkTemplate[] = {
+ 	{B_STRING_TYPE, "name", NULL, true},
+ 	{B_STRING_TYPE, "mac", NULL},
++	{0, NULL, NULL}
+ };
+ 
+ const static settings_template kInterfaceTemplate[] = {
+@@ -710,7 +711,7 @@ BNetworkSettings::_ConvertNetworkToSettings(BMessage& message)
+ 			if (index > 0)
+ 				formatted.Append(":");
+ 			char buffer[3];
+-			snprintf(buffer, sizeof(buffer), "%2x", macAddress[index]);
++			snprintf(buffer, sizeof(buffer), "%02x", macAddress[index]);
+ 			formatted.Append(buffer, sizeof(buffer));
+ 
+ 			if (macAddress[index] != 0)
+@@ -1481,6 +1482,7 @@ BNetworkServiceSettings::BNetworkServiceSettings(const BMessage& message)
+ 		fType = type_for_protocol(fProtocol);
+ 
+ 	fStandAlone = message.GetBool("stand_alone");
++	fEnabled = !message.GetBool("disabled", false);
+ 
+ 	const char* argument;
+ 	for (int i = 0; message.FindString("launch", i, &argument) == B_OK; i++) {
+diff --git a/src/tests/kits/net/Jamfile b/src/tests/kits/net/Jamfile
+index 9ace0b217e..1e32ff7035 100644
+--- a/src/tests/kits/net/Jamfile
++++ b/src/tests/kits/net/Jamfile
+@@ -1,5 +1,10 @@
+ SubDir HAIKU_TOP src tests kits net ;
+ 
++UseHeaders [ FDirName $(HAIKU_TOP) headers os add-ons network_settings ] : true ;
++
++SimpleTest NetworkServiceSettingsTest : NetworkServiceSettingsTest.cpp
++	: $(TARGET_NETWORK_LIBS) $(HAIKU_NETAPI_LIB) be [ TargetLibstdc++ ] ;
++
+ SimpleTest link_echo : link_echo.cpp : $(TARGET_NETWORK_LIBS) bnetapi be ;
+ 
+ SimpleTest NetAddressTest : NetAddressTest.cpp
+diff --git a/src/tests/kits/net/NetworkServiceSettingsTest.cpp b/src/tests/kits/net/NetworkServiceSettingsTest.cpp
+new file mode 100644
+index 0000000000..f9f53138b3
+--- /dev/null
++++ b/src/tests/kits/net/NetworkServiceSettingsTest.cpp
+@@ -0,0 +1,72 @@
++/*
++ * Copyright 2026, Alan Shearer, sakison@gmail.com.
++ * SPDX-License-Identifier: MIT
++ */
++
++/*!	BNetworkServiceSettings must read the "disabled" field of a service's
++	settings message, so net_server does not start a service that is set to
++	"disabled true", and so the setting survives a load and save.
++*/
++
++
++#include <stdio.h>
++
++#include <Message.h>
++#include <NetworkSettings.h>
++
++
++using BNetworkKit::BNetworkServiceSettings;
++
++
++static int sFailures = 0;
++
++
++static void
++check(bool ok, const char* what)
++{
++	printf("%s %s\n", ok ? "ok  " : "FAIL", what);
++	if (!ok)
++		sFailures++;
++}
++
++
++static BMessage
++service_message(const char* disabled)
++{
++	BMessage message;
++	message.AddString("name", "telnet");
++	message.AddString("launch", "/bin/login");
++	BMessage address;
++	address.AddString("family", "inet");
++	address.AddString("protocol", "tcp");
++	address.AddInt32("port", 23);
++	message.AddMessage("address", &address);
++	if (disabled != NULL)
++		message.AddBool("disabled", disabled[0] == 't');
++	return message;
++}
++
++
++int
++main()
++{
++	BNetworkServiceSettings enabled(service_message(NULL));
++	check(enabled.IsEnabled(), "a service without \"disabled\" is enabled");
++
++	BNetworkServiceSettings disabled(service_message("true"));
++	check(!disabled.IsEnabled(), "a service with \"disabled true\" is not"
++		" enabled");
++
++	BNetworkServiceSettings notDisabled(service_message("false"));
++	check(notDisabled.IsEnabled(),
++		"a service with \"disabled false\" is enabled");
++
++	BMessage saved;
++	check(disabled.GetMessage(saved) == B_OK, "GetMessage() works");
++	BNetworkServiceSettings reloaded(saved);
++	check(!reloaded.IsEnabled(),
++		"a disabled service stays disabled after a save and load");
++
++	printf("%d failure(s)\n", sFailures);
++	return sFailures == 0 ? 0 : 1;
++}
+-- 
+2.56.1.windows.2
+

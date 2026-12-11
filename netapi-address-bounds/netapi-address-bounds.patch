@@ -1,0 +1,401 @@
+From 7ce758e5bc58fb572ed53673bbae9e5af438ea40 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 10 Dec 2026 17:57:54 -0600
+Subject: [PATCH] libnetapi: bound BNetworkAddress lengths
+
+Unflatten() trusted the ss_len byte of the flattened data. With 32 bytes
+whose ss_len is 255 it returned B_OK and Length() 255, after which
+operator= copied 255 bytes into the 128-byte sockaddr_storage and
+Flatten() read 255 bytes out of it. net_server unflattens such addresses
+from messages any application can send. Unflatten() now rejects an
+ss_len larger than the data given, and an AF_LINK address whose name,
+address and selector lengths do not fit inside its own ss_len, and
+leaves the object unset on failure. Length() never reports more than
+the storage holds, and SetTo(const sockaddr&, size_t) copies at most
+that much. operator= copies the whole storage, as the copy constructor
+does, so no stale bytes are left behind. LinkLevelInterface() and
+LinkLevelAddressLength() never report more than fits in the storage,
+whatever the length fields say.
+
+_ParseLinkAddress() accepted up to 128 octets, but only 116 fit after
+the sockaddr_dl header: 117 to 124 octets overwrote fStatus, and 125 or
+more overwrote the fHostName pointer (ifconfig <device> list|join with
+a long hex string crashes). It now rejects more than 116 octets,
+including longer input that it used to truncate silently, and keeps the
+input string as the host name instead of the last octet.
+SetToLinkLevel() limits the length the same way.
+
+The constructors that resolve a host name left fAddress uninitialised
+when the lookup failed, so Family() and ToString() returned garbage.
+They now start from Unset().
+
+Found by fuzzing BNetworkAddress (random Unflatten, SetTo and
+SetToLinkLevel input, guarded heap) on x86_64 and x86_gcc2: the first
+version of this change still let an AF_LINK address with ss_len 2 claim
+a 16 byte address.
+
+Adds NetworkAddressBoundsTest (src/tests/kits/net).
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetapi/NetworkAddress.cpp |  67 ++++++--
+ src/tests/kits/net/Jamfile                    |   3 +
+ .../kits/net/NetworkAddressBoundsTest.cpp     | 153 ++++++++++++++++++
+ 3 files changed, 212 insertions(+), 11 deletions(-)
+ create mode 100644 src/tests/kits/net/NetworkAddressBoundsTest.cpp
+
+diff --git a/src/kits/network/libnetapi/NetworkAddress.cpp b/src/kits/network/libnetapi/NetworkAddress.cpp
+index e2d98067da..8094fd793a 100644
+--- a/src/kits/network/libnetapi/NetworkAddress.cpp
++++ b/src/kits/network/libnetapi/NetworkAddress.cpp
+@@ -12,6 +12,7 @@
+ #include <arpa/inet.h>
+ #include <ctype.h>
+ #include <errno.h>
++#include <stddef.h>
+ #include <netinet/in.h>
+ #include <stdio.h>
+ #include <sys/sockio.h>
+@@ -38,6 +39,12 @@ addr_bitcount(uint32 bitfield)
+ #endif
+ 
+ 
++// The most link level address bytes that fit into a sockaddr_storage after
++// the sockaddr_dl header.
++static const size_t kMaxLinkAddressLength = sizeof(sockaddr_storage)
++	- offsetof(sockaddr_dl, sdl_data);
++
++
+ static uint8
+ from_hex(char hex)
+ {
+@@ -59,6 +66,8 @@ BNetworkAddress::BNetworkAddress()
+ 
+ BNetworkAddress::BNetworkAddress(const char* host, uint16 port, uint32 flags)
+ {
++	// SetTo() leaves the address untouched when the lookup fails
++	Unset();
+ 	fStatus = SetTo(host, port, flags);
+ }
+ 
+@@ -66,6 +75,7 @@ BNetworkAddress::BNetworkAddress(const char* host, uint16 port, uint32 flags)
+ BNetworkAddress::BNetworkAddress(const char* host, const char* service,
+ 	uint32 flags)
+ {
++	Unset();
+ 	fStatus = SetTo(host, service, flags);
+ }
+ 
+@@ -73,6 +83,7 @@ BNetworkAddress::BNetworkAddress(const char* host, const char* service,
+ BNetworkAddress::BNetworkAddress(int family, const char* host, uint16 port,
+ 	uint32 flags)
+ {
++	Unset();
+ 	fStatus = SetTo(family, host, port, flags);
+ }
+ 
+@@ -80,6 +91,7 @@ BNetworkAddress::BNetworkAddress(int family, const char* host, uint16 port,
+ BNetworkAddress::BNetworkAddress(int family, const char* host,
+ 	const char* service, uint32 flags)
+ {
++	Unset();
+ 	fStatus = SetTo(family, host, service, flags);
+ }
+ 
+@@ -305,6 +317,9 @@ BNetworkAddress::SetTo(const sockaddr& address, size_t length)
+ 		return;
+ 	}
+ 
++	if (length > sizeof(fAddress))
++		length = sizeof(fAddress);
++
+ 	memcpy(&fAddress, &address, length);
+ 	fAddress.ss_len = length;
+ 	fStatus = B_OK;
+@@ -538,6 +553,9 @@ BNetworkAddress::SetToLinkLevel(const uint8* address, size_t length)
+ 	sockaddr_dl& link = (sockaddr_dl&)fAddress;
+ 	memset(&link, 0, sizeof(sockaddr_dl));
+ 
++	if (length > kMaxLinkAddressLength)
++		length = kMaxLinkAddressLength;
++
+ 	link.sdl_family = AF_LINK;
+ 	link.sdl_alen = length;
+ 	memcpy(LLADDR(&link), address, length);
+@@ -637,7 +655,9 @@ BNetworkAddress::Port() const
+ size_t
+ BNetworkAddress::Length() const
+ {
+-	return fAddress.ss_len;
++	// ss_len can be set by anyone holding SockAddr(); never report more than
++	// the storage holds.
++	return min_c(fAddress.ss_len, sizeof(fAddress));
+ }
+ 
+ 
+@@ -902,7 +922,8 @@ BNetworkAddress::LinkLevelInterface() const
+ 		return "";
+ 
+ 	BString name;
+-	name.SetTo((const char*)address.sdl_data, address.sdl_nlen);
++	name.SetTo((const char*)address.sdl_data,
++		min_c((size_t)address.sdl_nlen, kMaxLinkAddressLength));
+ 
+ 	return name;
+ }
+@@ -932,7 +953,11 @@ BNetworkAddress::LinkLevelAddress() const
+ size_t
+ BNetworkAddress::LinkLevelAddressLength() const
+ {
+-	return ((sockaddr_dl&)fAddress).sdl_alen;
++	// Never report more than fits after the name in the storage, whatever
++	// the length fields say.
++	const sockaddr_dl& link = (const sockaddr_dl&)fAddress;
++	size_t nameLength = min_c((size_t)link.sdl_nlen, kMaxLinkAddressLength);
++	return min_c((size_t)link.sdl_alen, kMaxLinkAddressLength - nameLength);
+ }
+ 
+ 
+@@ -1144,11 +1169,25 @@ BNetworkAddress::Unflatten(type_code code, const void* buffer, ssize_t size)
+ 	if (!AllowsTypeCode(code))
+ 		return fStatus = B_BAD_TYPE;
+ 
+-	memcpy(&fAddress, buffer, min_c(size, (ssize_t)sizeof(fAddress)));
+-
+-	// check if this can contain a valid address
+-	if (fAddress.ss_family != AF_UNSPEC && size < (ssize_t)sizeof(sockaddr))
++	ssize_t length = min_c(size, (ssize_t)sizeof(fAddress));
++	memcpy(&fAddress, buffer, length);
++
++	// Check that this can contain a valid address: the length field must not
++	// claim more than was given, and a link address's own length fields must
++	// fit inside the length field.
++	size_t addressLength = fAddress.ss_len;
++	bool valid = addressLength <= (size_t)length
++		&& (fAddress.ss_family == AF_UNSPEC
++			|| size >= (ssize_t)sizeof(sockaddr));
++	if (valid && fAddress.ss_family == AF_LINK) {
++		const sockaddr_dl& link = (const sockaddr_dl&)fAddress;
++		valid = offsetof(sockaddr_dl, sdl_data) + link.sdl_nlen
++			+ link.sdl_alen + link.sdl_slen <= addressLength;
++	}
++	if (!valid) {
++		Unset();
+ 		return fStatus = B_BAD_VALUE;
++	}
+ 
+ 	return fStatus = B_OK;
+ }
+@@ -1160,7 +1199,10 @@ BNetworkAddress::Unflatten(type_code code, const void* buffer, ssize_t size)
+ BNetworkAddress&
+ BNetworkAddress::operator=(const BNetworkAddress& other)
+ {
+-	memcpy(&fAddress, &other.fAddress, other.fAddress.ss_len);
++	// Copy all of the storage, as the copy constructor does: copying only
++	// Length() bytes would leave stale bytes behind that the family's own
++	// length fields may still point into.
++	fAddress = other.fAddress;
+ 	fHostName = other.fHostName;
+ 	fStatus = other.fStatus;
+ 
+@@ -1278,9 +1320,12 @@ BNetworkAddress::_ParseLinkAddress(const char* address)
+ 	if (address == NULL)
+ 		return B_BAD_VALUE;
+ 
+-	uint8 linkAddress[128];
++	const char* text = address;
++	uint8 linkAddress[kMaxLinkAddressLength];
+ 	uint32 length = 0;
+-	while (length < sizeof(linkAddress)) {
++	while (true) {
++		if (length == sizeof(linkAddress))
++			return B_BAD_VALUE;
+ 		if (!isxdigit(address[0]) || !isxdigit(address[1]))
+ 			return B_BAD_VALUE;
+ 
+@@ -1295,7 +1340,7 @@ BNetworkAddress::_ParseLinkAddress(const char* address)
+ 		address += 3;
+ 	}
+ 
+-	fHostName = address;
++	fHostName = text;
+ 
+ 	SetToLinkLevel(linkAddress, length);
+ 	return B_OK;
+diff --git a/src/tests/kits/net/Jamfile b/src/tests/kits/net/Jamfile
+index 9ace0b217e..0f58be787b 100644
+--- a/src/tests/kits/net/Jamfile
++++ b/src/tests/kits/net/Jamfile
+@@ -5,6 +5,9 @@ SimpleTest link_echo : link_echo.cpp : $(TARGET_NETWORK_LIBS) bnetapi be ;
+ SimpleTest NetAddressTest : NetAddressTest.cpp
+ 	: $(TARGET_NETWORK_LIBS) $(HAIKU_NETAPI_LIB) ;
+ 
++SimpleTest NetworkAddressBoundsTest : NetworkAddressBoundsTest.cpp
++	: $(TARGET_NETWORK_LIBS) $(HAIKU_NETAPI_LIB) be ;
++
+ SimpleTest NetEndpointTest : NetEndpointTest.cpp
+ 	: $(TARGET_NETWORK_LIBS) $(HAIKU_NETAPI_LIB) be [ TargetLibsupc++ ] ;
+ 
+diff --git a/src/tests/kits/net/NetworkAddressBoundsTest.cpp b/src/tests/kits/net/NetworkAddressBoundsTest.cpp
+new file mode 100644
+index 0000000000..8297e8fe07
+--- /dev/null
++++ b/src/tests/kits/net/NetworkAddressBoundsTest.cpp
+@@ -0,0 +1,153 @@
++/*
++ * Copyright 2026, Alan Shearer, sakison@gmail.com.
++ * SPDX-License-Identifier: MIT
++ */
++
++/*!	BNetworkAddress must never claim, copy or parse more than its
++	sockaddr_storage holds: Unflatten() rejects a length field larger than the
++	data, and an AF_LINK address whose own lengths do not fit; a link level
++	address string longer than fits is rejected and the host name is the whole
++	input; a constructor whose lookup fails leaves the address unset.
++	Run it with libroot_debug.so and MALLOC_DEBUG=g to catch overruns.
++*/
++
++
++#include <stddef.h>
++#include <stdio.h>
++#include <string.h>
++
++#include <net/if_dl.h>
++#include <sys/socket.h>
++
++#include <NetworkAddress.h>
++#include <String.h>
++#include <TypeConstants.h>
++
++
++static int sFailures = 0;
++
++
++static void
++check(bool ok, const char* what)
++{
++	printf("%s %s\n", ok ? "ok  " : "FAIL", what);
++	if (!ok)
++		sFailures++;
++}
++
++
++static void
++test_unflatten_length(size_t size)
++{
++	uint8 raw[sizeof(sockaddr_storage)];
++	memset(raw, 0, sizeof(raw));
++	raw[0] = 255;
++		// ss_len, more than the data and the storage
++	raw[1] = AF_INET;
++
++	BNetworkAddress address;
++	status_t status = address.Unflatten(B_NETWORK_ADDRESS_TYPE, raw, size);
++	char what[128];
++	snprintf(what, sizeof(what), "Unflatten() of %d bytes with ss_len 255 is"
++		" rejected (%s, Length() %d)", (int)size, strerror(status),
++		(int)address.Length());
++	check(status != B_OK, what);
++	check(address.Length() <= sizeof(sockaddr_storage),
++		"  and Length() stays within the storage");
++
++	BNetworkAddress copy;
++	copy = address;
++	check(copy.Length() == address.Length(), "  and it copies safely");
++}
++
++
++static void
++test_unflatten_link()
++{
++	// An AF_LINK address whose ss_len covers only the header, but whose
++	// sdl_alen claims 16 bytes after it.
++	uint8 raw[sizeof(sockaddr_storage)];
++	memset(raw, 0, sizeof(raw));
++	sockaddr_dl& link = *(sockaddr_dl*)raw;
++	link.sdl_len = 2;
++	link.sdl_family = AF_LINK;
++	link.sdl_alen = 16;
++
++	BNetworkAddress address;
++	status_t status = address.Unflatten(B_NETWORK_ADDRESS_TYPE, raw,
++		sizeof(raw));
++	char what[128];
++	snprintf(what, sizeof(what), "Unflatten() of an AF_LINK address with"
++		" ss_len 2 and sdl_alen 16 is rejected (%s)", strerror(status));
++	check(status != B_OK, what);
++	check(address.LinkLevelAddressLength() + offsetof(sockaddr_dl, sdl_data)
++			<= sizeof(sockaddr_storage),
++		"  and LinkLevelAddressLength() stays within the storage");
++
++	// A valid one still works.
++	const uint8 mac[6] = { 0x00, 0x1b, 0x21, 0x0a, 0xbc, 0xde };
++	BNetworkAddress good;
++	good.SetToLinkLevel(mac, sizeof(mac));
++	char flat[sizeof(sockaddr_storage)];
++	good.Flatten(flat, sizeof(flat));
++	BNetworkAddress back;
++	check(back.Unflatten(B_NETWORK_ADDRESS_TYPE, flat, good.FlattenedSize())
++			== B_OK && back == good,
++		"a valid AF_LINK address survives Flatten() and Unflatten()");
++}
++
++
++static void
++test_link_string(int octets, bool accepted)
++{
++	BString text;
++	for (int i = 0; i < octets; i++) {
++		char hex[4];
++		snprintf(hex, sizeof(hex), i > 0 ? ":%02x" : "%02x", (i + 16) & 0xff);
++		text << hex;
++	}
++
++	BNetworkAddress* address = new BNetworkAddress;
++	status_t status = address->SetTo(AF_LINK, text.String(), (uint16)0);
++	char what[128];
++	snprintf(what, sizeof(what), "AF_LINK string of %d octets is %s (%s,"
++		" length %d)", octets, accepted ? "accepted" : "rejected",
++		strerror(status), (int)address->LinkLevelAddressLength());
++	check((status == B_OK) == accepted
++		&& (!accepted || (int)address->LinkLevelAddressLength() == octets),
++		what);
++	if (accepted) {
++		check(address->HostName() == text,
++			"  and HostName() is the whole input");
++	}
++	delete address;
++}
++
++
++int
++main()
++{
++	setvbuf(stdout, NULL, _IONBF, 0);
++		// the unfixed library can hang or crash part way
++
++	test_unflatten_length(16);
++	test_unflatten_length(32);
++	test_unflatten_length(sizeof(sockaddr_storage));
++	test_unflatten_link();
++
++	const size_t maxOctets = sizeof(sockaddr_storage)
++		- offsetof(sockaddr_dl, sdl_data);
++	test_link_string(6, true);
++	test_link_string(maxOctets, true);
++	test_link_string(maxOctets + 1, false);
++	test_link_string(125, false);
++	test_link_string(200, false);
++
++	BNetworkAddress failed(AF_INET, "not an address", 7,
++		B_NO_ADDRESS_RESOLUTION);
++	check(failed.InitCheck() != B_OK && failed.Family() == AF_UNSPEC,
++		"a constructor whose lookup fails leaves the address unset");
++
++	printf("%d failure(s)\n", sFailures);
++	return sFailures == 0 ? 0 : 1;
++}
+-- 
+2.56.1.windows.2
+
