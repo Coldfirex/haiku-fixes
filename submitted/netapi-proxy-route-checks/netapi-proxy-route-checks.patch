@@ -1,25 +1,63 @@
-From 7eee2a44d1cb5c4bbd33931086d0da7ad6ed5a7a Mon Sep 17 00:00:00 2001
+From 877cba1cd38c070534f6da2a4d472b0055c0d76d Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
-Date: Fri, 11 Dec 2026 09:32:08 -0600
-Subject: [PATCH] libnetapi: proxy CONNECT host and route source checks
+Date: Fri, 11 Dec 2026 14:47:58 -0600
+Subject: [PATCH 1/2] libnetapi: send an address in BProxySecureSocket's
+ CONNECT
 
-Two small robustness fixes:
-
-- BProxySecureSocket::Connect() sent "CONNECT <host name>:<port>", so
-  a peer given as an address, which has no host name, became
-  "CONNECT :443". Use the address in that case, and put an IPv6
-  address in brackets, as a CONNECT request needs.
-- BNetworkAddress::ResolveForDestination() copied the route's source
-  address without checking it. The kernel leaves it NULL when the
-  route's interface address has no local address. Return
-  B_ENTRY_NOT_FOUND then, and copy only the address' own length.
+BProxySecureSocket::Connect() sent "CONNECT <host name>:<port>", so a
+peer given as an address, which has no host name, became
+"CONNECT :443". Use the address in that case, and put an IPv6 address
+in brackets, as a CONNECT request needs.
 
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- src/kits/network/libnetapi/NetworkAddress.cpp    | 10 ++++++++--
  src/kits/network/libnetapi/ProxySecureSocket.cpp | 10 +++++++++-
- 2 files changed, 17 insertions(+), 3 deletions(-)
+ 1 file changed, 9 insertions(+), 1 deletion(-)
+
+diff --git a/src/kits/network/libnetapi/ProxySecureSocket.cpp b/src/kits/network/libnetapi/ProxySecureSocket.cpp
+index 4e35f502dc..31675bce79 100644
+--- a/src/kits/network/libnetapi/ProxySecureSocket.cpp
++++ b/src/kits/network/libnetapi/ProxySecureSocket.cpp
+@@ -52,9 +52,17 @@ BProxySecureSocket::Connect(const BNetworkAddress& peer, bigtime_t timeout)
+ 	if (status != B_OK)
+ 		return status;
+ 
++	// A peer given as an address has no host name; use the address then.
++	// IPv6 addresses need brackets in front of the port.
++	BString host = peer.HostName();
++	if (host.IsEmpty())
++		host = peer.ToString(false);
++	if (host.FindFirst(':') >= 0 && host[0] != '[')
++		host.Prepend("[").Append("]");
++
+ 	BString connectRequest;
+ 	connectRequest.SetToFormat("CONNECT %s:%d HTTP/1.0\r\n\r\n",
+-		peer.HostName().String(), peer.Port());
++		host.String(), peer.Port());
+ 	for (size_t offset = 0; offset < static_cast<size_t>(connectRequest.Length());) {
+ 		ssize_t written = BSocket::Write(connectRequest.String() + offset,
+ 			connectRequest.Length() - offset);
+-- 
+2.56.1.windows.2
+
+
+From ac471478bf112bae49057b32c383e92fd8c1061f Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Fri, 11 Dec 2026 14:47:59 -0600
+Subject: [PATCH 2/2] libnetapi: check the route source in
+ ResolveForDestination()
+
+BNetworkAddress::ResolveForDestination() copied the route's source
+address without checking it. The kernel leaves it NULL when the
+route's interface address has no local address. Return
+B_ENTRY_NOT_FOUND then, and copy only the address' own length.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetapi/NetworkAddress.cpp | 10 ++++++++--
+ 1 file changed, 8 insertions(+), 2 deletions(-)
 
 diff --git a/src/kits/network/libnetapi/NetworkAddress.cpp b/src/kits/network/libnetapi/NetworkAddress.cpp
 index e2d98067da..9f2a81973d 100644
@@ -46,29 +84,6 @@ index e2d98067da..9f2a81973d 100644
  	return B_OK;
  }
  
-diff --git a/src/kits/network/libnetapi/ProxySecureSocket.cpp b/src/kits/network/libnetapi/ProxySecureSocket.cpp
-index 4e35f502dc..31675bce79 100644
---- a/src/kits/network/libnetapi/ProxySecureSocket.cpp
-+++ b/src/kits/network/libnetapi/ProxySecureSocket.cpp
-@@ -52,9 +52,17 @@ BProxySecureSocket::Connect(const BNetworkAddress& peer, bigtime_t timeout)
- 	if (status != B_OK)
- 		return status;
- 
-+	// A peer given as an address has no host name; use the address then.
-+	// IPv6 addresses need brackets in front of the port.
-+	BString host = peer.HostName();
-+	if (host.IsEmpty())
-+		host = peer.ToString(false);
-+	if (host.FindFirst(':') >= 0 && host[0] != '[')
-+		host.Prepend("[").Append("]");
-+
- 	BString connectRequest;
- 	connectRequest.SetToFormat("CONNECT %s:%d HTTP/1.0\r\n\r\n",
--		peer.HostName().String(), peer.Port());
-+		host.String(), peer.Port());
- 	for (size_t offset = 0; offset < static_cast<size_t>(connectRequest.Length());) {
- 		ssize_t written = BSocket::Write(connectRequest.String() + offset,
- 			connectRequest.Length() - offset);
 -- 
 2.56.1.windows.2
 

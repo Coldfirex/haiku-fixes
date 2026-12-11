@@ -13,7 +13,7 @@ Revert fdc474a05b. Nothing depends on it; partly set IPv6 masks are reported too
 
 ## How this was tested
 
-New `NetworkAddressPrefixTest` (IPv6 masks /0 to /128, IPv4 masks, link-level ordering). Built libbnetapi.so from main and from main with all seven libnetapi branches applied (each test checks only its own change), the same way for both, and chose it per run with LIBRARY_PATH; nothing was installed. Systems: x86_64 VM (gcc 15) and x86_gcc2 VM (test and library built with gcc 2.95.3, and again for the x86 secondary architecture with gcc 15).
+New `NetworkAddressPrefixTest` (IPv6 masks /0 to /128, IPv4 masks, link-level ordering). Built libbnetapi.so from main (ba4356ca6d, this branch's base) and from main plus only this commit, the same way for both, and chose it per run with LIBRARY_PATH; nothing was installed. (A first run used a library with all seven pending libnetapi branches applied; it gave the same results.) Systems: x86_64 VM (gcc 15) and x86_gcc2 VM (test and library built with gcc 2.95.3, and again for the x86 secondary architecture with gcc 15).
 
 | Build | main | this change |
 |---|---|---|

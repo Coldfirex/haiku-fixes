@@ -1,4 +1,4 @@
-From 9ebe9e6650d15697249a537eceb7a191808a28c2 Mon Sep 17 00:00:00 2001
+From 48e0839238110f44a15e0c8c55fa8fdc6508b9b5 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Thu, 10 Dec 2026 17:58:16 -0600
 Subject: [PATCH] libnetapi: accept bracketed IPv6 addresses in the resolver
@@ -11,22 +11,25 @@ failed with B_BAD_VALUE. Remove the brackets before resolving, as RFC
 An empty port ("host:") now falls back to the given service instead of
 dropping it.
 
+Only an IPv6 address (one containing a ':') loses its brackets: RFC 3986
+allows them around IP literals only, so "[127.0.0.1]" is still refused.
+
 Adds NetworkAddressBracketTest (src/tests/kits/net).
 
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- .../libnetapi/NetworkAddressResolver.cpp      | 12 +++-
+ .../libnetapi/NetworkAddressResolver.cpp      | 14 ++-
  src/tests/kits/net/Jamfile                    |  3 +
- .../kits/net/NetworkAddressBracketTest.cpp    | 68 +++++++++++++++++++
- 3 files changed, 82 insertions(+), 1 deletion(-)
+ .../kits/net/NetworkAddressBracketTest.cpp    | 86 +++++++++++++++++++
+ 3 files changed, 102 insertions(+), 1 deletion(-)
  create mode 100644 src/tests/kits/net/NetworkAddressBracketTest.cpp
 
 diff --git a/src/kits/network/libnetapi/NetworkAddressResolver.cpp b/src/kits/network/libnetapi/NetworkAddressResolver.cpp
-index 683445b11a..0d8f5a9b40 100644
+index 683445b11a..ae2098b616 100644
 --- a/src/kits/network/libnetapi/NetworkAddressResolver.cpp
 +++ b/src/kits/network/libnetapi/NetworkAddressResolver.cpp
-@@ -152,8 +152,18 @@ BNetworkAddressResolver::SetTo(int family, const char* host,
+@@ -152,8 +152,20 @@ BNetworkAddressResolver::SetTo(int family, const char* host,
  	BString hostString(host);
  
  	BString portString;
@@ -37,9 +40,11 @@ index 683445b11a..0d8f5a9b40 100644
 +	}
 +
 +	// "[address]" is how an IPv6 address is written next to a port (RFC 3986
-+	// section 3.2.2); getaddrinfo() only accepts the bare address.
++	// section 3.2.2); getaddrinfo() only accepts the bare address. Only an
++	// IPv6 address (it contains a ':') may be written that way.
 +	if (hostString.Length() > 2 && hostString.ByteAt(0) == '['
-+		&& hostString.ByteAt(hostString.Length() - 1) == ']') {
++		&& hostString.ByteAt(hostString.Length() - 1) == ']'
++		&& hostString.FindFirst(':') >= 0) {
 +		hostString.Truncate(hostString.Length() - 1);
 +		hostString.Remove(0, 1);
 +	}
@@ -62,10 +67,10 @@ index 9ace0b217e..4b820f483d 100644
  SubInclude HAIKU_TOP src tests kits net netservices2 ;
 diff --git a/src/tests/kits/net/NetworkAddressBracketTest.cpp b/src/tests/kits/net/NetworkAddressBracketTest.cpp
 new file mode 100644
-index 0000000000..d1fd01c736
+index 0000000000..c2b6925607
 --- /dev/null
 +++ b/src/tests/kits/net/NetworkAddressBracketTest.cpp
-@@ -0,0 +1,68 @@
+@@ -0,0 +1,86 @@
 +/*
 + * Copyright 2026, Alan Shearer, sakison@gmail.com.
 + * SPDX-License-Identifier: MIT
@@ -74,7 +79,8 @@ index 0000000000..d1fd01c736
 +/*!	BNetworkAddress and BNetworkAddressResolver accept an IPv6 address in
 +	brackets, with or without a port ("[::1]:8080", "[::1]"), as URLs write it
 +	(RFC 3986 section 3.2.2), and "host:" with an empty port falls back to the
-+	given port. Only numeric addresses are used, so no name server is needed.
++	given port. Brackets around anything but an IPv6 address are refused.
++	Only numeric addresses are used, so no name server is needed.
 +	B_UNCONFIGURED_ADDRESS_FAMILIES lets it run without IPv6 configured.
 +*/
 +
@@ -114,6 +120,18 @@ index 0000000000..d1fd01c736
 +}
 +
 +
++static void
++test_rejected(int family, const char* host, uint16 port)
++{
++	BNetworkAddress address(family, host, port, B_NO_ADDRESS_RESOLUTION);
++	char what[160];
++	snprintf(what, sizeof(what), "%-8s \"%s\", port %u is rejected: %s",
++		family == AF_INET ? "AF_INET" : "any", host, port,
++		strerror(address.InitCheck()));
++	check(address.InitCheck() != B_OK, what);
++}
++
++
 +int
 +main()
 +{
@@ -127,6 +145,11 @@ index 0000000000..d1fd01c736
 +	test(AF_INET6, "::1", 0, "::1");
 +	test(AF_INET, "127.0.0.1:8080", 0, "127.0.0.1:8080");
 +	test(AF_INET, "127.0.0.1", 80, "127.0.0.1:80");
++
++	// Brackets are only for IPv6 addresses (RFC 3986 section 3.2.2).
++	test_rejected(AF_INET, "[127.0.0.1]", 80);
++	test_rejected(AF_INET, "[127.0.0.1]:8080", 0);
++	test_rejected(AF_UNSPEC, "[127.0.0.1]", 80);
 +
 +	// An empty port falls back to the given one.
 +	test(AF_INET, "127.0.0.1:", 99, "127.0.0.1:99");

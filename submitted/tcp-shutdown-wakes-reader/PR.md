@@ -15,11 +15,11 @@ Known difference from Linux: after SHUT_RD alone, `poll()` also reports POLLHUP 
 
 ## Revert plan
 
-Revert a1d1bb507f. Nothing else depends on it in the tree; readers waiting on a socket that is shut down for reading then sleep until their timeout again, and the libnetapi BSocketMessenger change can hang its destructor again.
+Revert 01b4e89bd0. Nothing else depends on it in the tree; readers waiting on a socket that is shut down for reading then sleep until their timeout again, and the libnetapi BSocketMessenger change can hang its destructor again.
 
 ## How this was tested
 
-`tcp_shutdown_select_test` (14 checks: connecting and accepted side × SHUT_RD/SHUT_RDWR × waiter in select/poll/recv, plus a later select):
+`tcp_shutdown_select_test` (16 checks: 12 wake-ups, connecting and accepted side × SHUT_RD/SHUT_RDWR × waiter in select/poll/recv, plus a later select() after each select() waiter; on the connecting side that later select() already passes with the stock module, hence 14 failures):
 
 | System | Test build | Stock tcp module | This change |
 |---|---|---|---|
@@ -28,6 +28,8 @@ Revert a1d1bb507f. Nothing else depends on it in the tree; readers waiting on a 
 | x86_gcc2 VM | gcc 15 (x86) | 14 failures | pass |
 
 Each module was built from this change and installed in non-packaged inside a Proxmox snapshot (rolled back after). Also on both VMs: a BSocketMessenger loop (1 MiB message, messenger destroyed while the peer stays connected) with the fixed libbnetapi: stock module stalls in the first round; with this change 300/300 rounds on x86_64 and on x86_gcc2 with both compilers; `tcp_reset_send_test` passes with both modules.
+
+Re-run after the review (the test now also checks that its sockets and thread were set up), again in a snapshot with the module installed: 14 failures with the stock module and pass with this change on x86_64, and on x86_gcc2 with both compilers.
 
 Assisted-by: Claude Opus 5.5
 
