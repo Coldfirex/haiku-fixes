@@ -37,7 +37,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | udp-receive-buffer | [1040](https://github.com/RenkuOS/Source/pull/1040) | udp: default to a 128 KB receive buffer |  |
 | tcp-local-throughput | [1041](https://github.com/RenkuOS/Source/pull/1041) | tcp: fix window update handling, short delayed ACK on local routes | 4 commits |
 | xhci-controller-gone | [1043](https://github.com/RenkuOS/Source/pull/1043) | xhci: handle a controller that has left the bus |  |
-| tcp-send-autosize | [1079](https://github.com/RenkuOS/Source/pull/1079) | tcp: grow the send buffer with the connection | stress-ng batch |
 | libroot-abort-reraise | [1082](https://github.com/RenkuOS/Source/pull/1082) | libroot: make abort() terminate even when a SIGABRT handler returns | stress-ng batch |
 | kernel-bitmap-highest-set | [1083](https://github.com/RenkuOS/Source/pull/1083) | kernel/util: fix Bitmap::GetHighestSet() on a bitmap with no bit set | stress-ng batch |
 | kernel-vm-unmap-writeback | [1084](https://github.com/RenkuOS/Source/pull/1084) | kernel/vm: write back only the unmapped area's modified pages | stress-ng batch |
@@ -50,22 +49,7 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | vfs-chroot-not-directory | [1093](https://github.com/RenkuOS/Source/pull/1093) | vfs: chroot() to something that is not a directory fails with ENOTDIR | stress-ng batch |
 | kernel-fifo-serialize-readers | [1094](https://github.com/RenkuOS/Source/pull/1094) | kernel/fifo: really serialize readers | stress-ng batch |
 | net-server-dhcp-deadlock | [1130](https://github.com/RenkuOS/Source/pull/1130) | net_server: do not wait for replies in the DHCP negotiator | TODO.md deadlock; overlaps #947, #945 |
-| mediaplayer-playlist-readers | [1132](https://github.com/RenkuOS/Source/pull/1132) | MediaPlayer: fix reading m3u and pls playlists | mediaplayer audit |
-| mediaplayer-channel-converter | [1133](https://github.com/RenkuOS/Source/pull/1133) | MediaPlayer: fix converting between channel counts | mediaplayer audit |
-| mediaplayer-srt-leaks | [1134](https://github.com/RenkuOS/Source/pull/1134) | MediaPlayer: keep the last SRT subtitle, fix small leaks | mediaplayer audit |
-| mediaplayer-video-track-size | [1135](https://github.com/RenkuOS/Source/pull/1135) | MediaPlayer: fix crashes when switching video tracks | mediaplayer audit |
-| mediaconverter-quality-value | [1145](https://github.com/RenkuOS/Source/pull/1145) | MediaConverter: use the quality slider values | mediaconverter audit |
-| mediaconverter-video-quality-label | [1146](https://github.com/RenkuOS/Source/pull/1146) | MediaConverter: fix the inverted "Video quality not supported" check | mediaconverter audit |
-| mediaconverter-output-name | [1147](https://github.com/RenkuOS/Source/pull/1147) | MediaConverter: keep the extension when making the output name unique | mediaconverter audit |
-| mediaconverter-minor-fixes | [1148](https://github.com/RenkuOS/Source/pull/1148) | MediaConverter: small fixes (leaked messages, blocking alerts, file info) | mediaconverter audit |
-| mediaconverter-info-own-file | [1149](https://github.com/RenkuOS/Source/pull/1149) | MediaConverter: read the file info with a BMediaFile of its own | mediaconverter audit |
-| mediaconverter-convert-errors | [1150](https://github.com/RenkuOS/Source/pull/1150) | MediaConverter: handle failed and cancelled conversions | mediaconverter audit |
-| mediaconverter-trim | [1151](https://github.com/RenkuOS/Source/pull/1151) | MediaConverter: apply start/end times to the selected file only | mediaconverter audit; depends on #1150 |
-| ffmpeg-audio-frame-format | [1153](https://github.com/RenkuOS/Source/pull/1153) | ffmpeg: set the sample format and channel layout of audio frames to encode | audio encoding; planar formats, drain, #18233 follow |
-| ffmpeg-audio-planar | [1154](https://github.com/RenkuOS/Source/pull/1154) | ffmpeg: convert audio for encoders that take another sample format | audio encoding; depends on #1153 |
-| ffmpeg-codec-header | [1156](https://github.com/RenkuOS/Source/pull/1156) | media: pass the encoder's codec header data to the writer | Trac #18233; depends on #1154 |
 | ffmpeg-encoder-drain | [1157](https://github.com/RenkuOS/Source/pull/1157) | media: drain the encoder when a track is finished | audio encoding; depends on #1156 |
-| media-chunkcache-end | [1158](https://github.com/RenkuOS/Source/pull/1158) | media: return the reader's error when the chunk cache is empty | end of stream "Out of memory"; independent |
 | ffmpeg-decoder-drain | [1159](https://github.com/RenkuOS/Source/pull/1159) | ffmpeg: drain the audio decoder at the end of the stream | FLAC last frame on reading; depends on #1158 |
 | ffmpeg-audio-frame-size | [1160](https://github.com/RenkuOS/Source/pull/1160) | ffmpeg: give the writer the audio encoder's frame size | AVI + FLAC size; depends on #1157 |
 | ffmpeg-lossy-audio | [1164](https://github.com/RenkuOS/Source/pull/1164) | ffmpeg: offer Vorbis and MP3 encoders, and write MP3 files | Trac #9616 Vorbis/MP3; depends on #1160 |

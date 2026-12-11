@@ -27,13 +27,13 @@ wireless-autojoin-poll/  poll for scan results when WLAN_SCANNED is missing
 ```
 
 MediaConverter: fixes submitted as PRs #1145-#1151 (in submitted/); audit and test tools: [`mediaconverter-audit/STATUS`](mediaconverter-audit/STATUS).
-Media Kit: audio encoding fix submitted as PR #1153 (submitted/ffmpeg-audio-frame-format); remaining audio issues in TODO.md.
-Media Kit: planar sample formats (AC-3/AAC) submitted as PR #1154, depends on #1153 (submitted/ffmpeg-audio-planar).
-Media Kit: codec header data for the writer (Haiku Trac #18233) submitted as PR #1156, depends on #1154
-(submitted/ffmpeg-codec-header).
+Media Kit: audio encoding fix merged as PR #1153 (merged/ffmpeg-audio-frame-format); remaining audio issues in TODO.md.
+Media Kit: planar sample formats (AC-3/AAC) merged as PR #1154, depends on #1153 (merged/ffmpeg-audio-planar).
+Media Kit: codec header data for the writer (Haiku Trac #18233) merged as PR #1156, depends on #1154
+(merged/ffmpeg-codec-header).
 Media Kit: encoder drain at the end of a track submitted as PR #1157, depends on #1156 (submitted/ffmpeg-encoder-drain).
 Media Kit: chunk cache end-of-stream fix PR #1158 and decoder drain (FLAC last frame) PR #1159, depends on #1158
-(submitted/media-chunkcache-end, submitted/ffmpeg-decoder-drain; both from main).
+(merged/media-chunkcache-end, submitted/ffmpeg-decoder-drain; both from main).
 Media Kit: audio frame size for the writer (AVI + FLAC 2 MB -> 31 KB) submitted as PR #1160, depends on #1157 (submitted/ffmpeg-audio-frame-size).
 
 BFS (submission order and rules: [`bfs-submission-plan.md`](bfs-submission-plan.md); tests: [`unit-test-plan.md`](unit-test-plan.md)):

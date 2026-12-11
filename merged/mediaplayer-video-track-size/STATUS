@@ -1,0 +1,50 @@
+state: submitted (RenkuOS PR #1135, 2026-12-09; fork branch mediaplayer-video-track-size)
+mediaplayer-video-track-size: crashes when switching video tracks (buffer size; deleted supplier)
+Branch mediaplayer-video-track-size (pushed to Coldfirex/Source), commits 800ed8664f + 8efab3512a on RenkuOS main 4fc9da25f.
+Found by the MediaPlayer audit (../../mediaplayer-audit/STATUS findings 7, 12); the second bug was found while testing
+on x86_gcc2. Submitted: RenkuOS PR #1135 (2026-12-09).
+
+Bug 1 (800ed8664f): VideoProducer's buffers / VideoConsumer's bitmaps are sized once from the connected format.
+SelectVideoTrack() only swaps the supplier. MediaTrackVideoSupplier::_SwitchFormat() decodes at the track's size
+(bytes_per_row = max(requested, needed)): larger stream decoded past the buffer; rows stay wider -> _SwitchFormat()
+on every frame. ImageTrackVideoSupplier::ReadFrame() memcpy'd the connected frame size out of the bitmap.
+Fix: switch only if rows narrower than requested; decode into fFitBuffer when the frame does not fit and copy the
+fitting rows; images copied row by row, clipped, rest black, only RGB32/RGBA32 (else B_MISMATCHED_VALUES -> black).
+Bug 2 (8efab3512a): SelectVideoTrack() put the current supplier into an ObjectDeleter before creating the new one;
+if CreateVideoTrackForIndex() fails, the supplier still set in ProxyVideoSupplier was deleted -> producer thread
+"pure virtual method called" in ProxyVideoSupplier::FillBuffer(). Fix: create first, keep current on failure.
+Creation fails when switching back to stream 0 of a two-stream file (test build with a stderr line in the failure
+branch: "SelectVideoTrack(0) failed" every run). Audio path (SelectAudioTrack) detaches first: not affected.
+
+Completeness review (2026-12-09):
+- Cached single frame (a1cd4d7f06): cached from the fitted target buffer, connected size -> consistent.
+- Smaller/shorter track fits; lower rows keep older content (pre-existing).
+- Fit buffer allocation failure -> B_NO_MEMORY -> producer sends a black frame.
+- Only two VideoTrackSupplier implementations; producer side unchanged.
+- SelectVideoTrack failure now leaves fVideoTrackSupplier, duration and frame rate unchanged; the menu mark
+  (_NotifyVideoTrackChanged) is not sent, so the menu keeps the old mark.
+- 32/64-bit: size_t byte counts, uint32 rows. Builds: x86_64 clean (VM 108), x86_gcc2 clean (VM 109), no warnings.
+- Merges cleanly with #1128 and the other three MediaPlayer branches.
+
+TESTED (mpcrash.sh: play, switch to track 1 and back with mpsend, quit; crash = new debug_server line in syslog;
+4 runs per file):
+ file        x86_64 main  x86_64 fix(800ed86 only)  x86_64 final  x86_gcc2 main  x86_gcc2 800ed86 only  x86_gcc2 final
+ smallimg    0            0                         0             4 SEGV         0                      0
+ bigimg      0            0                         0             0              0                      0
+ green2      0            0                         0             4 SEGV         4 pure virtual         0
+ twovideo    2 SEGV       0                         0             4 SEGV         3 pure virtual         0
+x86_64 on the laptop (.130), x86_gcc2 on VM 109. Screenshots (x86_64): main-smallimg-track1.png (stripes from the
+over-read), fix-smallimg-track1.png, fix-bigimg-track1.png.
+Still open (TODO.md): the second video stream is never shown; its decoder returns B_LAST_BUFFER_ERROR every frame.
+Earlier liveness-only checks (hey answering) missed crashes: only the producer thread stops in the debugger.
+
+Review round 2026-12-11 (PR #1135, blocker stale fFitBuffer, minor stale lines):
+- Folded into commit 1: _SwitchFormat() resets fFitBuffer/fFitBufferSize; clear_uncovered() fills what a smaller
+  decoded frame leaves (YCbCr422 Y16/C128, zero for RGB spaces, other spaces untouched), fits or not. New hashes
+  920e564dc1, ce608df58f. Pushed with lease on 8efab3512a.
+- Completeness: destructor now frees a valid or NULL pointer; clear covers both short lines and narrow rows; 32/64:
+  size_t row offsets. Compiles x86_64, gcc2, x86.
+- Tests (VM 109 gcc2, mpcrash.sh): 1135v2 0/4 crashes on all 4 files; double switch (1->0->1->0) vtfinal 0/4 and
+  1135v2 0/4 on green2/twovideo. Stale-pointer path needs a colour space change mid-stream: by review only.
+- REVIEW.md: unchanged scope; Revert plan hashes updated. Reply 7618780117.
+2026-12-11 MERGED (https://github.com/RenkuOS/Source/pull/1135, 3dd65fb2)

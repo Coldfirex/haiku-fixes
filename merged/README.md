@@ -89,6 +89,22 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | udp-sendto-any | [1081](https://github.com/RenkuOS/Source/pull/1081) | `4217f370` | udp: send to INADDR_ANY as to the loopback address |
 | showimage-large-images | [1120](https://github.com/RenkuOS/Source/pull/1120) | `3200a822` | ShowImage, JPEGTranslator: open pictures too large for a BBitmap |
 | appserver-wide-scale | [1127](https://github.com/RenkuOS/Source/pull/1127) | `c03e7433` | app_server: draw scaled bitmaps wider than 16384 pixels correctly |
+| mediaconverter-info-own-file | [1149](https://github.com/RenkuOS/Source/pull/1149) | `2828d380` | MediaConverter: read the file info with a BMediaFile of its own |
+| mediaconverter-minor-fixes | [1148](https://github.com/RenkuOS/Source/pull/1148) | `c517caa2` | MediaConverter: small fixes (leaked messages, blocking alerts, file info) |
+| mediaconverter-output-name | [1147](https://github.com/RenkuOS/Source/pull/1147) | `1169c1c2` | MediaConverter: keep the extension when making the output name unique |
+| tcp-send-autosize | [1079](https://github.com/RenkuOS/Source/pull/1079) | `7bc874b3` | tcp: grow the send buffer with the connection |
+| mediaplayer-playlist-readers | [1132](https://github.com/RenkuOS/Source/pull/1132) | `1a62f57e` | MediaPlayer: fix reading m3u and pls playlists |
+| mediaplayer-channel-converter | [1133](https://github.com/RenkuOS/Source/pull/1133) | `cdc459ec` | MediaPlayer: fix converting between channel counts |
+| mediaplayer-srt-leaks | [1134](https://github.com/RenkuOS/Source/pull/1134) | `631841b3` | MediaPlayer: keep the last SRT subtitle, fix small leaks |
+| mediaplayer-video-track-size | [1135](https://github.com/RenkuOS/Source/pull/1135) | `3dd65fb2` | MediaPlayer: fix crashes when switching video tracks |
+| mediaconverter-quality-value | [1145](https://github.com/RenkuOS/Source/pull/1145) | `0a943492` | MediaConverter: use the quality slider values |
+| mediaconverter-video-quality-label | [1146](https://github.com/RenkuOS/Source/pull/1146) | `72aaba95` | MediaConverter: fix the inverted "Video quality not supported" check |
+| ffmpeg-audio-planar | [1154](https://github.com/RenkuOS/Source/pull/1154) | `5897e655` | ffmpeg: convert audio for encoders that take another sample format |
+| ffmpeg-codec-header | [1156](https://github.com/RenkuOS/Source/pull/1156) | `5f460447` | media: pass the encoder's codec header data to the writer |
+| mediaconverter-convert-errors | [1150](https://github.com/RenkuOS/Source/pull/1150) | `1131c6d3` | MediaConverter: handle failed and cancelled conversions |
+| mediaconverter-trim | [1151](https://github.com/RenkuOS/Source/pull/1151) | `64856031` | MediaConverter: apply start/end times to the selected file only |
+| ffmpeg-audio-frame-format | [1153](https://github.com/RenkuOS/Source/pull/1153) | `9f084a06` | ffmpeg: set the sample format and channel layout of audio frames to encode |
+| media-chunkcache-end | [1158](https://github.com/RenkuOS/Source/pull/1158) | `2c4f6241` | media: return the reader's error when the chunk cache is empty |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 

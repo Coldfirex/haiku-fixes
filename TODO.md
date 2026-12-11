@@ -84,10 +84,10 @@ builds the AVStream by hand and never gets the encoder's codec parameters via av
 "several of the encoding formats" fail). The only open Gerrit changes on the encoder are 12985 (video aspect ratio)
 and 10830 (ffmpeg 8 build), and neither touches audio. Cite #9616/#18233 in any fix.
 2026-12-10 investigated. Root cause of the "General system error": av_frame_unref() clears the frame's format and
-channel layout, and avcodec_send_frame() then cannot copy the samples (EINVAL). Fixed in submitted/ffmpeg-audio-frame-format/ (PR #1153)
+channel layout, and avcodec_send_frame() then cannot copy the samples (EINVAL). Fixed in merged/ffmpeg-audio-frame-format/ (PR #1153)
 : raw audio (WAV, Matroska) and FLAC (WAV, AVI) now work. Format x encoder matrix:
 mediaconverter-audit/results/aenc-matrix.txt. Still broken, each a separate change, in suggested order:
- 1. [FIXED: PR #1154 (submitted/ffmpeg-audio-planar), depends on #1153: AC-3 works; AAC then blocked by 3.] Planar-only encoders (AAC, AC-3, and Vorbis/MP3/Opus if offered): AVFormatWriter's sample format switch has no
+ 1. [FIXED: PR #1154 (merged/ffmpeg-audio-planar), depends on #1153: AC-3 works; AAC then blocked by 3.] Planar-only encoders (AAC, AC-3, and Vorbis/MP3/Opus if offered): AVFormatWriter's sample format switch has no
     planar cases -> B_MEDIA_BAD_FORMAT -> "Initialization failed". Needs: accept planar formats and deinterleave
     in AVCodecEncoder (or use libswresample).
  2. No encoder drain at the end: BMediaTrack::Flush() calls only the writer; the FIFO remainder and the encoder's
@@ -98,7 +98,7 @@ mediaconverter-audit/results/aenc-matrix.txt. Still broken, each a separate chan
  3. #18233: avformat_write_header() runs in CommitHeader() before the encoder opens its codec, so containers that
     need codec header data (FLAC in Matroska/Ogg, AAC in Matroska/MP4) fail. Needs codec open before the header and
     a way to pass extradata to the writer (StreamCookie::AddTrackInfo() is a stub).
-    FIXED 2026-12-10 in PR #1156 (hf submitted/ffmpeg-codec-header): FLAC in Matroska/Ogg and AAC
+    FIXED 2026-12-10 in PR #1156 (hf merged/ffmpeg-codec-header): FLAC in Matroska/Ogg and AAC
     in Matroska work. AAC in MPEG is an FFmpeg muxer limit (mpeg-ps takes no AAC).
  2b. Decoder side (found 2026-12-10 while testing the drain): AVCodecDecoder never drains FFmpeg's audio decoder
     at the end of the stream (_DecodeNextAudioFrameChunk returns B_LAST_BUFFER_ERROR from

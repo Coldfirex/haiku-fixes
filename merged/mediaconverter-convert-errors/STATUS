@@ -1,0 +1,29 @@
+state: submitted (RenkuOS PR #1150, 2026-12-10; fork branch mediaconverter-convert-errors). mediaconverter-trim is stacked on it.
+mediaconverter-convert-errors: failures/cancel reported as success, broken output kept, stale outFile, endless retry
+Branch mediaconverter-convert-errors, commit 1131c6d3ab on main 4fc9da25f. Audit findings 2 (status), 5, 8, 9.
+
+Completeness review:
+- _RunConvert: every iteration has its own inFile/outFile/outEntry; GetSourceFileAt failure = normal end (break);
+  fileFormat NULL (no format marked) -> fails the file; BMediaFile nothrow + InitCheck.
+- _ConvertFile: every CreateTrack failure, CommitHeader, CloseFile, video write error and cancel propagate;
+  early-return path now also releases inVidTrack/inAudTrack (outFile and buffers were already deleted there).
+- Failed or cancelled output removed with outEntry.Remove() after the BMediaFile is deleted; update_mime_info only on success.
+- B_CANCELED does not count as failed; the cancelled file stays in the list (it was not converted).
+- Window: CONVERSION_DONE "failed" count with BStringFormat plural; old status overwrite removed.
+- Not reproduced: output-creation failure (window falls back to /boot/home when the folder is gone); by review.
+- File line still says "Output file '...' created" for a file that is removed later; status line carries the failure.
+REVIEW.md check (2026-12-10): class Userland app (§3: 1 area reviewer, smoke pass); size 189 lines; trailers present; PR.md Revert plan + How this was tested; x86_64 + x86_gcc2 clean; §9.1 error paths
+ read first (above); §9.4 lifetimes: outFile owned per iteration, deleted once in _ConvertFile.
+TESTED VM 108 x86_64: defaults / FLAC-fail / WAV-raw-fail / cancel: main "Conversion completed" + broken files kept
+ (cancel: 1602-frame partial kept, source dropped); fix: "1 file could not be converted", no output, source kept.
+ 32-bit: VM 109 x86_gcc2 build clean, same results (results/x86, results/x86-v2).
+
+UPSTREAM CHECK (2026-12-10): not fixed in upstream Haiku.
+- src/apps/mediaconverter is identical (same git tree hash) in haiku/haiku
+  master 91410713bc (2026-12-09) and RenkuOS main. The last upstream change
+  there is 7eab6b486e (2024-05-03), which RenkuOS already has.
+- Gerrit (review.haiku-os.org) has no open change for src/apps/mediaconverter.
+- Trac: no open or fixed ticket for this bug (Applications/MediaConverter
+  plus a summary search for "mediaconverter").
+- RenkuOS/Source: no other PR touches MediaConverter.
+2026-12-11 MERGED (https://github.com/RenkuOS/Source/pull/1150, 1131c6d3)
