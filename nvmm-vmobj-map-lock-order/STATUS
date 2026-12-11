@@ -1,0 +1,25 @@
+state: ready, not pushed (branch nvmm-vmobj-map-lock-order, 964f44a427, on main 5aaed4d862)
+NVMM audit finding 1 (nvmm-audit/README.md). Deadlock between os_vmobj_map() (cache, then address space write lock)
+  and vm_soft_fault() (address space read lock, then cache).
+Fix: write-lock the address space first, then the cache; unlock the address space if cache->Lock() fails; unlock
+  in reverse order. The old code also returned with the cache locked when WriteLock() failed.
+review: siblings in the glue checked: os_vmobj_rel() locks the cache, takes a reference, unlocks, then locks the
+  address space (no nesting, fine); os_vmobj_unmap() and os_vmspace_fault() take only the address space lock;
+  os_vmspace_destroy() only the translation map lock. vm_map_cache() needs both locks held (its doc comment) and
+  may drop the cache lock temporarily with the address space held, as vm.cpp's own callers do. All error paths
+  release both locks. No 32/64-bit types. 80 columns checked. Comment says why.
+REVIEW.md: §1 Signed-off-by + Assisted-by, no foreign code; §2 14 lines; §3 driver class: real hardware (Dell XPS
+  15 9560, Intel i7-7700HQ, CPUID 906E9, VMX + EPT; NVMM has no PCI ID); §9 lock order is the fix itself;
+  revert plan in PR.md. 32-bit: N/A, NVMM is x86_64 only (nvmm@x86_64 in build/jam/packages/Haiku; the
+  x86_gcc2h image doesn't build it). No in-tree test (optional; nvstress needs threads + timing, kept in hf).
+Upstream Haiku: master 111999048f has the same code.
+Tests (laptop; kernel + driver from main 5aaed4d862, driver variants as non-packaged overrides, see nvmm-audit/README.md):
+  stock: nvstress maplock2 -> 5 threads stuck < 1 s, unkillable (still there 5 s after SIGKILL), NVMM unusable
+  until reboot (2 of 2 on the packaged system and the tree kernel, plus once with the corrected test).
+  L: maplock2 120 s ok (~8 M alias maps); maplock, assist (52), preempt_race ok.
+  LV: full suite ok; 30 min soak (maplock2 15 min: 1.47 M runs, 1.70 M remaps; 24 life+killmap rounds) ok.
+  ALL (L+V+S+X): full suite ok; 30 min soak ok (maplock2 15 min: 1.31 M runs, 1.70 M remaps; 24 rounds).
+  Real guests (Alpine 3.25, QEMU 8.2.2 -accel nvmm, 4 vCPUs): ALL 5 boot+workload+poweroff, 5 SIGKILL
+  mid-workload, 3 VMs at once ok; ALL+C 3+3 ok. Stock (A) passes the same real-guest runs (no deadlock in
+  normal QEMU use).
+  hvasize on ALL+C: unaligned/0 sizes EINVAL, 2 GB and 4 GB+4 KB ok, >= 64 GB ENOMEM, no crash.

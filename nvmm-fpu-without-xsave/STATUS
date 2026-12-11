@@ -1,0 +1,17 @@
+state: ready, not pushed (branch nvmm-fpu-without-xsave, 3fe3625bae, on main 5aaed4d862)
+NVMM audit finding 3 (code read). haiku_get_xsave_mask() returns 0 without XSAVE; haiku_save_fpu() and
+  haiku_restore_fpu() panic on any mask but x87 and x87|SSE, so the first vCPU run on a CPU with VMX/EPT or
+  SVM/NPT but no XSAVE (Nehalem, Westmere, AMD family 10h) panics.
+Fix: mask 0 uses FXSAVE/FXRSTOR (fall-through to the x87|SSE case), like NetBSD's fpu_area_save/restore without
+  XSAVE.
+review: host XCR0 reads/writes in both backends are already skipped for a 0 mask (vmx_xcr0_mask/svm_xcr0_mask);
+  guest XSETBV is refused (val & ~xcr0_valid); leaf 0xd passes host values through for a 0 mask (unchanged
+  NVMM behaviour). gxsave is 64-byte aligned (FXSAVE needs 16). x86_64 always has FXSR. The fall-through has
+  only a comment, so no -Wimplicit-fallthrough. 80 columns checked.
+REVIEW.md: driver class, real hardware below; the no-XSAVE CPU is simulated (stated in the PR). 32-bit N/A.
+Upstream Haiku: master has the same code.
+Tests: no CPU without XSAVE available. Xt = this fix plus a test-only change making haiku_get_xsave_mask()
+  return 0 (guest CPUID leaf 0xd.0 eax 0x1f = host values, proving the 0 mask; X/ALL report 0x3):
+  nvstress fpu (2 guests, host reads guest xmm0 and sets xmm1 at each exit, host FPU use between runs):
+  Xt 6.35 M rounds, 0 mismatches; X 6.06 M; stock (S) 6.18 M. assist 52, sig, preempt_race ok on Xt.
+  Stock with a 0 mask panics by construction (default: panic); not run, to keep the laptop out of KDL.

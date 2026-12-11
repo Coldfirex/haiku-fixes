@@ -1,0 +1,1086 @@
+
+profiling results for summary "all" (1):
+  tick interval:  250 us
+  total ticks:    138707 (34676750 us)
+  expected ticks: 3566 (missed -135141)
+  unknown ticks:  0 (0 us,   0.00%)
+  dropped ticks:  0 (0 us,   0.00%)
+  samples/tick:   13.6
+
+        hits     unknown    image
+  ------------------------------------------------------------------------------
+          18           0      135 /boot/system/lib/libroot-addon-icu.so
+       89956          94      131 /boot/system/non-packaged/add-ons/kernel/drivers/dev/misc/nvmm
+           1           0       40 /boot/system/lib/libstdc++.so.6.0.34
+      138358         135       32 /boot/system/lib/libroot.so
+           1           0       26 /boot/system/lib/libgcrypt.so.20.7.2
+           1           0        7 /boot/system/lib/libgnutls.so.30.40.3
+      138844         148        1 /boot/system/bin/qemu-system-x86_64
+      127585           5        4 /boot/system/lib/libnvmm.so
+         515           3       20 /boot/system/lib/libglib-2.0.so.0.9000.1
+      110816          53       60 kernel_x86_64
+          18           0       44 /boot/system/lib/libicuuc.so.74.1
+      138757          25        2 commpage
+           1           0        5 /boot/system/lib/libpixman-1.so.0.46.4
+          22           0       21 /boot/system/lib/libslirp.so.0.4.0
+        7714          10       73 bfs
+           2           0       48 /boot/system/lib/libtextencoding.so
+          20           1       42 /boot/system/lib/libicui18n.so.74.1
+           1           0       36 /boot/system/lib/libtasn1.so.6.6.3
+           7           0        9 /boot/system/lib/libbe.so
+        7881           0        3 /boot/system/runtime_loader
+           1           0       19 /boot/system/lib/libgobject-2.0.so.0.9000.1
+
+        hits       in us    in %   image  function
+  ------------------------------------------------------------------------------
+      138542    34635500   99.88       2  commpage_thread_exit
+      135438    33859500   97.64       1  qemu_thread_start
+      135438    33859500   97.64      32  pthread_thread_entry(void*, void*)
+      135153    33788250   97.44       1  qemu_nvmm_cpu_thread_fn
+      134003    33500750   96.61       1  nvmm_vcpu_exec
+      110580    27645000   79.72      60  x86_64_syscall_entry
+       97790    24447500   70.50       4  nvmm_vcpu_run
+       97441    24360250   70.25      32  _kern_ioctl
+       92238    23059500   66.50      60  _user_ioctl
+       91801    22950250   66.18      60  fd_ioctl(bool, int, unsigned int, void*, unsigned long)
+       89824    22456000   64.76     131  nvmm_control_hook(void*, unsigned int, void*, unsigned long)
+       88448    22112000   63.77     131  nvmm_ioctl
+       85866    21466500   61.90     131  vmx_vcpu_run
+       24251     6062750   17.48       4  nvmm_assist_io
+       23808     5952000   17.16       1  nvmm_io_callback
+       15264     3816000   11.00       1  address_space_write
+       14928     3732000   10.76       1  flatview_write
+       14562     3640500   10.50       1  flatview_write_continue
+       14289     3572250   10.30       1  access_with_adjusted_size
+       12954     3238500    9.34       1  memory_region_dispatch_write
+       12794     3198500    9.22       1  memory_region_write_accessor
+       11799     2949750    8.51       1  address_space_read_full
+       10623     2655750    7.66       1  serial_xmit
+        9763     2440750    7.04       1  flatview_read
+        9512     2378000    6.86       1  qemu_chr_write
+        9484     2371000    6.84       1  qemu_chr_write_buffer
+        8942     2235500    6.45       1  io_channel_send_full
+        8796     2199000    6.34       1  qio_channel_file_writev
+        8702     2175500    6.27      32  _kern_writev
+        8149     2037250    5.87       1  flatview_read_continue
+        8058     2014500    5.81      60  common_user_vector_io(int, long, iovec const*, unsigned long, bool)
+        7928     1982000    5.72      60  common_vector_io(int, long, iovec const*, unsigned long, bool, bool)
+        7700     1925000    5.55      73  bfs_write(fs_volume*, fs_vnode*, void*, long, void const*, unsigned long*)
+        7046     1761500    5.08      73  Inode::WriteAt(Transaction&, long, unsigned char const*, unsigned long*) [clone .localalias]
+        5060     1265000    3.65       1  qemu_mutex_lock_iothread_impl
+        5039     1259750    3.63       4  nvmm_assist_mem
+        4460     1115000    3.22       1  qemu_mutex_unlock_impl
+        4453     1113250    3.21       1  prepare_mmio_access
+        4390     1097500    3.16       3  get_tls_address(unsigned int, unsigned long)
+        4309     1077250    3.11       1  qemu_mutex_lock_impl
+        4241     1060250    3.06       1  pthread_mutex_unlock
+        3895      973750    2.81       1  nvmm_mem_callback
+        3516      879000    2.53       1  pthread_mutex_lock
+        3455      863750    2.49      32  _kern_mutex_unblock
+        3171      792750    2.29      60  _user_mutex_unblock
+        3104      776000    2.24       3  runtime_loader
+        3089      772250    2.23       1  _start
+        2981      745250    2.15       1  qemu_default_main
+        2978      744500    2.15       1  qemu_main_loop
+        2950      737500    2.13       1  main_loop_wait
+        2903      725750    2.09      60  user_mutex_unblock(UserMutexEntry*, int*, unsigned int, bool)
+        2536      634000    1.83       3  DynamicThreadVector::operator[](unsigned int)
+        2437      609250    1.76      60  ConditionVariable::_Notify(bool, int)
+        2378      594500    1.71      73  Inode::WriteBack(Transaction&) [clone .localalias]
+        2180      545000    1.57       1  get_iothread_locked
+        1928      482000    1.39      60  rw_lock_write_lock
+        1879      469750    1.35      32  _kern_mutex_lock
+        1864      466000    1.34      60  _mutex_lock(mutex*, void*)
+        1839      459750    1.33      60  block_cache_get_writable_etc
+        1793      448250    1.29      60  cache_io(void*, void*, long, unsigned long, unsigned long*, bool)
+        1773      443250    1.28      60  _rw_lock_write_unlock
+        1757      439250    1.27       1  memory_region_dispatch_read
+        1748      437000    1.26       1  qemu_poll_ns
+        1714      428500    1.24      32  _kern_poll
+        1698      424500    1.22      60  do_cache_io(void*, void*, long, unsigned long, unsigned long*, bool)
+        1695      423750    1.22       1  qemu_mutex_unlock_iothread
+        1676      419000    1.21      60  _user_poll
+        1654      413500    1.19      60  common_poll(pollfd*, unsigned long, long, unsigned long const*, bool)
+        1645      411250    1.19      73  Transaction::Start(Volume*, long)
+        1632      408000    1.18      73  Journal::Lock(Transaction*, bool)
+        1589      397250    1.15       1  ioapic_service
+        1564      391000    1.13      60  user_memcpy
+        1524      381000    1.10       1  set_iothread_locked
+        1415      353750    1.02       1  flatview_translate
+        1406      351500    1.01       1  address_space_stl_le
+        1379      344750    0.99      32  __pthread_mutex_lock(_pthread_mutex*, unsigned int, long)
+        1340      335000    0.97       1  object_dynamic_cast_assert
+        1339      334750    0.97      60  _mutex_unlock(mutex*)
+        1326      331500    0.96      60  get_writable_cached_block((anonymous namespace)::block_cache*, long, int, bool, void**)
+        1314      328500    0.95       1  flatview_do_translate.isra.0
+        1288      322000    0.93      60  object_cache_alloc
+        1232      308000    0.89     131  vmx_vcpu_getstate
+        1180      295000    0.85       1  get_ptr_rcu_reader
+        1166      291500    0.84     131  vmx_vmcs_enter.isra.0
+        1166      291500    0.84      60  cache_start_sub_transaction
+        1127      281750    0.81       1  apic_bus_deliver
+        1094      273500    0.79      60  _user_mutex_lock
+        1082      270500    0.78      60  bool (anonymous namespace)::user_access<(anonymous namespace)::arch_cpu_user_memcpy(void*, void const*, unsigned long)::{lambda()#1}>((anonymous namespace)::arch_cpu_user_memcpy(void*, void const*, unsigned long)::{lambda()#1})
+        1053      263250    0.76       1  apic_deliver_irq
+        1015      253750    0.73       1  memory_region_read_accessor
+        1004      251000    0.72      60  get_fd
+         916      229000    0.66       1  cpus_kick_thread
+         908      227000    0.65       1  pthread_kill
+         900      225000    0.65      60  deselect_fd
+         892      223000    0.64      32  _kern_send_signal
+         846      211500    0.61       2  commpage_signal_handler
+         845      211250    0.61      32  pthread_mutex_unlock
+         831      207750    0.60      60  thread_at_kernel_exit
+         814      203500    0.59      60  handle_signals
+         809      202250    0.58       1  address_space_translate_internal
+         797      199250    0.57      60  _user_send_signal
+         792      198000    0.57     131  vmx_vcpu_getstate_seg
+         788      197000    0.57      60  send_signal_internal(int, unsigned int, sigval, unsigned int)
+         761      190250    0.55      60  send_signal_to_thread_id
+         744      186000    0.54      60  fifo::fifo_deselect(fs_volume*, fs_vnode*, void*, unsigned char, selectsync*)
+         698      174500    0.50     131  vmx_vcpu_setstate
+         697      174250    0.50      60  send_signal_to_thread
+         694      173500    0.50      32  __tls_get_addr
+         681      170250    0.49      60  put_fd
+         680      170000    0.49       1  gsi_handler
+         654      163500    0.47       3  TLSBlockTemplates::Get()
+         613      153250    0.44      60  get_user_mutex_entry(user_mutex_context*, unsigned long, bool, bool)
+         611      152750    0.44       4  read_guest_memory
+         558      139500    0.40       1  qemu_cond_wait_impl
+         553      138250    0.40       1  pthread_cond_wait
+         551      137750    0.40      32  pthread_cond_wait
+         546      136500    0.39      60  select_fd
+         511      127750    0.37      73  Inode::SetFileSize(Transaction&, long) [clone .localalias]
+         509      127250    0.37       1  portio_read
+         498      124500    0.36      73  Journal::Unlock(Transaction*, bool)
+         496      124000    0.36       4  x86_gva_to_gpa
+         488      122000    0.35      60  (anonymous namespace)::block_cache::FreeBlockParentData((anonymous namespace)::cached_block*)
+         487      121750    0.35      60  object_cache_free
+         475      118750    0.34      60  memcpy
+         471      117750    0.34      32  _kern_mutex_switch_lock
+         470      117500    0.34       1  pic_irq_request
+         466      116500    0.34       1  cpu_get_apic_tpr
+         435      108750    0.31     131  os_vmspace_fault
+         429      107250    0.31       1  memory_access_size
+         415      103750    0.30      60  notify_transaction_listeners((anonymous namespace)::block_cache*, (anonymous namespace)::cache_transaction*, int)
+         414      103500    0.30       4  nvmm_vcpu_getstate
+         385       96250    0.28       1  serial_ioport_write
+         371       92750    0.27      60  user_atomic_or(int*, int, bool)
+         361       90250    0.26     131  vmx_vmcs_leave.isra.0
+         358       89500    0.26      60  file_select(file_descriptor*, unsigned char, selectsync*)
+         350       87500    0.25      32  __ioctl
+         349       87250    0.25      60  fifo::Inode::Select(unsigned char, selectsync*, int)
+         348       87000    0.25     131  os_preempt_enable
+         342       85500    0.25      60  cache_add_transaction_listener
+         340       85000    0.25       1  cpu_get_clock
+         329       82250    0.24      60  object_depot_obtain
+         323       80750    0.23      60  block_cache_put
+         313       78250    0.23      60  BReferenceable::ReleaseReference()
+         306       76500    0.22      60  object_depot_store
+         306       76500    0.22     131  nvmm_machine_get
+         301       75250    0.22       1  ide_data_readw
+         297       74250    0.21      60  bool (anonymous namespace)::user_access<user_atomic_or(int*, int, bool)::{lambda()#1}>(user_atomic_or(int*, int, bool)::{lambda()#1})
+         297       74250    0.21       1  cpu_get_clock_locked
+         291       72750    0.21      60  delete_notification((anonymous namespace)::cache_notification*)
+         283       70750    0.20       1  object_class_dynamic_cast_assert
+         282       70500    0.20      60  common_user_io(int, long, void*, unsigned long, bool)
+         279       69750    0.20      60  reserve_pages(file_cache_ref*, vm_page_reservation*, unsigned long, bool)
+         269       67250    0.19      60  put_cached_block((anonymous namespace)::block_cache*, (anonymous namespace)::cached_block*, BPrivate::AutoLocker<rw_lock, BPrivate::ReadWriteLockWriteLocking>*)
+         268       67000    0.19      60  vm_soft_fault(VMAddressSpace*, unsigned long, bool, bool, bool, vm_page**)
+         264       66000    0.19       1  qemu_clock_run_all_timers
+         261       65250    0.19       1  timerlist_run_timers
+         255       63750    0.18      60  remove_select_sync_pool_entry
+         253       63250    0.18      60  file_cache_set_size
+         245       61250    0.18       1  apic_accept_pic_intr
+         244       61000    0.18       1  worker_thread
+         242       60500    0.17      60  block_free(void*, unsigned int) [clone .part.0]
+         242       60500    0.17      60  __system_time_rdtscp()
+         237       59250    0.17      60  low_resource_state
+         236       59000    0.17       3  tls_address
+         231       57750    0.17      60  recursive_lock_lock
+         230       57500    0.17      60  _user_restore_signal_frame
+         226       56500    0.16       3  TLSBlockTemplates::GetGeneration(unsigned int) const
+         213       53250    0.15      32  _kern_sigsuspend
+         213       53250    0.15       1  qemu_coroutine_self
+         213       53250    0.15       1  coroutine_bootstrap
+         210       52500    0.15       1  blk_aio_read_entry
+         210       52500    0.15      60  user_mutex_prepare_to_lock(UserMutexEntry*, int*, bool)
+         204       51000    0.15       1  qemu_bh_schedule
+         202       50500    0.15      73  Transaction::NotifyListeners(bool) [clone .localalias]
+         199       49750    0.14      73  Inode::WriteLockInTransaction(Transaction&) [clone .localalias]
+         198       49500    0.14      73  Journal::_TransactionDone(bool)
+         196       49000    0.14       1  apic_timer
+         191       47750    0.14      32  _kern_write
+         190       47500    0.14      60  devfs_ioctl(fs_volume*, fs_vnode*, void*, unsigned int, void*, unsigned long)
+         190       47500    0.14       1  event_notifier_set
+         189       47250    0.14      73  Journal::_TransactionSize() const [clone .localalias]
+         188       47000    0.14      60  MemoryManager::FreeRawOrReturnCache(void*, unsigned int)
+         187       46750    0.13     131  os_preempt_disable
+         184       46000    0.13       1  phys_page_find
+         180       45000    0.13      32  find_thread
+         178       44500    0.13      32  __system_time_rdtscp()
+         178       44500    0.13      60  ModifiedPageQueue::WaitIfOverQuota(unsigned long, long, unsigned int)
+         175       43750    0.13       1  qemu_cond_broadcast
+         171       42750    0.12      60  ModifiedPageQueue::IsOverQuota(unsigned long)
+         171       42750    0.12       4  write_guest_memory.constprop.0
+         170       42500    0.12      60  fifo::fifo_write(fs_volume*, fs_vnode*, void*, long, void const*, unsigned long*)
+         166       41500    0.12      60  user_mutex_switch_lock(int*, unsigned int, int*, char const*, unsigned int, long) [clone .isra.0]
+         166       41500    0.12      60  fifo::Inode::Write(void const*, unsigned long*, bool, bool)
+         166       41500    0.12       1  memory_region_access_valid
+         166       41500    0.12      60  cache_blocks_in_transaction
+         166       41500    0.12       1  qemu_cpu_kick
+         165       41250    0.12      20  g_main_context_check
+         165       41250    0.12       1  apic_mem_write
+         159       39750    0.11      60  fifo::Inode::NotifyBytesWritten(bool)
+         159       39750    0.11       1  apic_update_irq
+         159       39750    0.11       1  hpet_ram_read
+         159       39750    0.11       1  pthread_cond_broadcast
+         156       39000    0.11      32  memcpy
+         142       35500    0.10      60  notify_select_event_pool
+         141       35250    0.10      60  release_sem_etc
+         140       35000    0.10      20  g_main_context_dispatch
+         139       34750    0.10      32  _kern_read
+         137       34250    0.10      20  g_main_context_check_unlocked
+         136       34000    0.10       1  serial_ioport_read
+         133       33250    0.10      20  g_main_dispatch
+         129       32250    0.09      60  _rw_lock_read_unlock
+         127       31750    0.09      60  add_transaction_listener((anonymous namespace)::block_cache*, (anonymous namespace)::cache_transaction*, int, void (*)(int, int, void*), void*) [clone .isra.0]
+         126       31500    0.09       1  aio_ctx_dispatch
+         121       30250    0.09       1  aio_dispatch
+         117       29250    0.08      60  file_map_set_size
+         115       28750    0.08      60  VMUserAddressSpace::LookupArea(unsigned long) const
+         115       28750    0.08      60  VMCache::LookupPage(long)
+         115       28750    0.08       1  process_queued_cpu_work
+         113       28250    0.08      60  arch_setup_signal_frame
+         112       28000    0.08      60  BKernel::Signal::LastReferenceReleased()
+         108       27000    0.08       1  main
+         108       27000    0.08       1  qemu_init
+         105       26250    0.08      60  put_vnode
+         103       25750    0.07      60  put_user_mutex_entry(user_mutex_context*, UserMutexEntry*)
+         103       25750    0.07       1  ide_buffered_readv_cb
+         103       25750    0.07      60  add_select_sync_pool_entry
+         102       25500    0.07      60  create_select_sync(int, wait_for_objects_sync*&)
+         101       25250    0.07      60  user_debug_post_syscall
+         100       25000    0.07      60  acquire_vnode
+          98       24500    0.07       1  qemu_set_irq
+          98       24500    0.07       1  cpu_thread_is_idle
+          95       23750    0.07      60  smp_get_current_cpu
+          92       23000    0.07      20  g_main_context_prepare
+          92       23000    0.07       1  cpu_get_pic_interrupt
+          89       22250    0.06       1  blk_co_do_preadv_part
+          88       22000    0.06       1  adjust_endianness.isra.0
+          88       22000    0.06      60  vm_page_requeue
+          86       21500    0.06      60  intr_bottom_user
+          85       21250    0.06       1  aio_dispatch_handler
+          85       21250    0.06      60  BKernel::Signal::CreateQueuable(BKernel::Signal const&, bool, BKernel::Signal*&)
+          85       21250    0.06       1  qio_channel_writev_full
+          85       21250    0.06       1  event_notifier_test_and_clear
+          84       21000    0.06      73  Inode::RemovedFromTransaction() [clone .localalias]
+          82       20500    0.06      60  vm_page_allocate_page
+          82       20500    0.06       1  nvmm_ipi_signal
+          81       20250    0.06      32  _to_positive_error
+          81       20250    0.06       1  qmp_x_exit_preconfig
+          81       20250    0.06      20  g_main_context_prepare_unlocked
+          80       20000    0.06     131  os_preempt_disabled
+          80       20000    0.06      60  arch_restore_signal_frame
+          79       19750    0.06       1  bdrv_co_preadv_part
+          79       19750    0.06       1  apic_get_interrupt
+          76       19000    0.05      32  cond_wait(_pthread_cond*, _pthread_mutex*, unsigned int, long)
+          75       18750    0.05       1  bdrv_aligned_preadv
+          75       18750    0.05       1  bdrv_driver_preadv
+          74       18500    0.05      60  x86_page_fault_exception
+          74       18500    0.05      32  clock_gettime
+          74       18500    0.05       1  cpus_get_virtual_clock
+          74       18500    0.05       1  qemu_clock_get_ns
+          73       18250    0.05      60  AVLTree<VMUserAreaTreeDefinition>::CompareKeyNode(void const*, AVLTreeNode const*)
+          72       18000    0.05      60  create_sem_etc
+          71       17750    0.05      32  pthread_mutex_lock
+          71       17750    0.05      60  dec_vnode_ref_count(vnode*, bool, bool) [clone .isra.0]
+          70       17500    0.05       1  pic_set_irq
+          70       17500    0.05      60  ConditionVariable::Add(ConditionVariableEntry*)
+          68       17000    0.05       1  ide_buffered_readv
+          65       16250    0.05      60  wait_for_objects_sync::~wait_for_objects_sync()
+          65       16250    0.05       1  ide_atapi_cmd_read_dma_cb
+          65       16250    0.05       1  machine_run_board_init
+          64       16000    0.05      60  BPrivate::AbstractModuleDevice::Control(void*, int, void*, unsigned long)
+          63       15750    0.05      60  ConditionVariableEntry::Wait(unsigned int, long)
+          63       15750    0.05       1  pc_init1.constprop.0
+          62       15500    0.04       1  x86_cpu_has_work
+          60       15000    0.04      60  BKernel::Thread::Get(int)
+          60       15000    0.04       1  ioapic_stat_update_irq
+          59       14750    0.04     131  os_cpuset_isset
+          59       14750    0.04       1  qemu_thread_is_self
+          59       14750    0.04       1  raw_co_prw.isra.0
+          58       14500    0.04       1  handle_aiocb_rw
+          57       14250    0.04       1  thread_pool_submit_co
+          57       14250    0.04       1  handle_aiocb_rw_linear
+          56       14000    0.04       1  pic_stat_update_irq
+          56       14000    0.04       1  blk_aio_preadv
+          55       13750    0.04      60  delete_sem_internal(int, bool)
+          55       13750    0.04       1  thread_pool_submit_aio
+          55       13750    0.04      32  pthread_self
+          55       13750    0.04       1  blk_aio_prwv
+          54       13500    0.04       1  ide_atapi_cmd_reply_end
+          54       13500    0.04      60  user_debug_pre_syscall
+          53       13250    0.04       1  qemu_chr_has_feature
+          53       13250    0.04      20  g_source_iter_next
+          53       13250    0.04       1  aio_co_enter
+          53       13250    0.04      20  g_mutex_lock
+          52       13000    0.04       1  timerlistgroup_deadline_ns
+          52       13000    0.04       1  bmdma_rw_buf
+          52       13000    0.04      60  rw_lock_wait(rw_lock*, bool, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&)
+          51       12750    0.04      60  get_cached_block((anonymous namespace)::block_cache*, long, bool*, bool, (anonymous namespace)::cached_block**)
+          50       12500    0.04       1  object_property_set
+          50       12500    0.04       1  object_property_set_qobject
+          50       12500    0.04       4  nvmm_vcpu_inject
+          49       12250    0.04       1  object_property_set_bool
+          49       12250    0.04       1  pthread_cond_signal
+          49       12250    0.04       1  qemu_cond_timedwait_impl
+          49       12250    0.04       1  qemu_cond_signal
+          49       12250    0.04       1  device_set_realized
+          49       12250    0.04       1  property_set_bool
+          48       12000    0.03       1  qdev_realize_and_unref
+          48       12000    0.03       1  qemu_cond_timedwait_ts
+          47       11750    0.03      60  vm_page_fault(unsigned long, unsigned long, bool, bool, bool, unsigned long*)
+          46       11500    0.03      32  writev
+          45       11250    0.03      60  user_atomic_and(int*, int, bool)
+          45       11250    0.03       1  object_get_class
+          45       11250    0.03     131  os_curcpu_idt
+          45       11250    0.03       1  timer_mod_ns
+          44       11000    0.03      60  fifo::fifo_read(fs_volume*, fs_vnode*, void*, long, void*, unsigned long*)
+          43       10750    0.03       1  cpu_exec_start
+          43       10750    0.03      60  map_page(VMArea*, vm_page*, unsigned long, unsigned int, vm_page_reservation*)
+          42       10500    0.03      32  void (anonymous namespace)::copy_small<1ul>(unsigned char*, unsigned char const*)
+          41       10250    0.03       1  timerlist_deadline_ns
+          39        9750    0.03      20  g_mutex_unlock
+          39        9750    0.03       1  memory_region_transaction_commit
+          38        9500    0.03       1  fifo8_push
+          38        9500    0.03       1  cpu_exec_end
+          37        9250    0.03      32  system_time
+          37        9250    0.03       1  aio_ctx_check
+          37        9250    0.03      60  bool (anonymous namespace)::user_access<user_atomic_and(int*, int, bool)::{lambda()#1}>(user_atomic_and(int*, int, bool)::{lambda()#1})
+          37        9250    0.03     131  os_return_needed
+          35        8750    0.03       1  generate_memory_topology
+          35        8750    0.03      60  VMCache::Unlock(bool)
+          34        8500    0.02       1  ioapic_set_irq
+          34        8500    0.02       1  fifo8_pop
+          33        8250    0.02       1  pci_qdev_realize
+          33        8250    0.02      60  HashedObjectCache::ObjectSlab(void*) const
+          33        8250    0.02       1  apic_get_tpr
+          33        8250    0.02       1  aio_bh_poll
+          31        7750    0.02      32  memset
+          31        7750    0.02       1  apic_set_irq
+          31        7750    0.02      60  vm_area_get_locked_cache
+          31        7750    0.02      60  _rw_lock_read_lock
+          31        7750    0.02       1  notifier_list_notify
+          30        7500    0.02       1  fd_chr_write
+          30        7500    0.02       1  x86_cpu_pending_interrupt
+          30        7500    0.02      32  omalloc
+          30        7500    0.02      32  free
+          29        7250    0.02       1  cpu_interrupt
+          29        7250    0.02      60  common_ioctl(file_descriptor*, unsigned long, void*, unsigned long)
+          29        7250    0.02      60  AVLTreeBase::FindClosest(void const*, bool) const
+          29        7250    0.02      60  reserve_pages(unsigned int, int, bool)
+          28        7000    0.02       1  cpu_reset_interrupt
+          28        7000    0.02       1  pci_piix_realize
+          28        7000    0.02       1  pthread_cond_timedwait
+          28        7000    0.02      32  ppoll
+          28        7000    0.02      32  pthread_cond_clockwait
+          27        6750    0.02       1  ide_ioport_read
+          26        6500    0.02      60  free
+          26        6500    0.02       1  flatview_add_to_dispatch
+          26        6500    0.02       1  mux_chr_write
+          26        6500    0.02      60  X86VMTranslationMap::Lock()
+          25        6250    0.02      32  tls_get
+          25        6250    0.02       1  cpu_physical_memory_rw
+          25        6250    0.02       1  apic_get_delivery_bitmask
+          24        6000    0.02       1  io_watch_poll_prepare
+          24        6000    0.02      32  gmtime_r
+          23        5750    0.02      60  fifo::Inode::ReadDataFromBuffer(void*, unsigned long*, bool, bool, fifo::ReadRequest&)
+          23        5750    0.02       1  kvm_report_irq_delivered
+          22        5500    0.02       1  qemu_wait_io_event_common
+          22        5500    0.02      60  mutex_switch_from_read_lock
+          22        5500    0.02       1  serial_update_irq
+          22        5500    0.02     131  os_mtx_lock
+          21        5250    0.02     131  haiku_get_cpu_struct
+          21        5250    0.02      32  ofree.constprop.0
+          21        5250    0.02      20  g_main_context_acquire
+          21        5250    0.02      20  g_source_ref
+          21        5250    0.02      20  g_source_unref_internal
+          21        5250    0.02       1  qemu_get_timedate
+          21        5250    0.02     131  vmx_vcpu_inject
+          21        5250    0.02       1  rtc_realizefn
+          20        5000    0.01      60  X86PhysicalPageMapper::MemcpyToPhysical(unsigned long, void const*, unsigned long, bool)
+          20        5000    0.01      60  VMCache::Resize(long, int)
+          20        5000    0.01      60  _kern_getresuid
+          20        5000    0.01       1  cpu_get_current_apic
+          19        4750    0.01       1  thread_pool_completion_bh
+          19        4750    0.01      20  g_malloc0
+          19        4750    0.01      32  gettimeofday
+          18        4500    0.01      60  (anonymous namespace)::LegacyDevice::Control(void*, int, void*, unsigned long)
+          18        4500    0.01       1  object_class_get_list
+          18        4500    0.01       1  runstate_check
+          18        4500    0.01       1  object_class_foreach
+          18        4500    0.01      20  g_hash_table_foreach
+          18        4500    0.01       1  address_space_rw
+          18        4500    0.01       1  fd_chr_read_poll
+          18        4500    0.01       1  apic_poll_irq
+          18        4500    0.01       1  object_class_foreach_tramp
+          17        4250    0.01      42  icu_74::GregorianCalendar::GregorianCalendar(icu_74::TimeZone const&, icu_74::Locale const&, UErrorCode&)
+          17        4250    0.01     135  BPrivate::Libroot::ICULocaleBackend::Gmtime(long const*, tm*)
+          17        4250    0.01      60  rw_lock_destroy
+          17        4250    0.01      42  icu_74::Calendar::Calendar(icu_74::TimeZone const&, icu_74::Locale const&, UErrorCode&)
+          17        4250    0.01      60  fifo::RingBuffer::Read(void*, unsigned long, bool, bool*)
+          17        4250    0.01      60  void (anonymous namespace)::copy_small<1ul>(unsigned char*, unsigned char const*)
+          17        4250    0.01      60  vm_memcpy_to_physical
+          17        4250    0.01       1  acpi_build
+          17        4250    0.01     135  BPrivate::Libroot::ICUTimeConversion::Gmtime(long const*, tm*)
+          17        4250    0.01     135  BPrivate::Libroot::ICUTimeConversion::_FillTmValues(icu_74::TimeZone const*, long const*, tm*)
+          16        4000    0.01       1  qdev_machine_creation_done
+          16        4000    0.01      42  icu_74::Calendar::setWeekData(icu_74::Locale const&, char const*, UErrorCode&) [clone .localalias]
+          16        4000    0.01      60  BReferenceable::AcquireReference()
+          16        4000    0.01      44  icu_74::Locale::minimizeSubtags(bool, UErrorCode&)
+          16        4000    0.01      44  ulocimp_minimizeSubtags_74.localalias
+          15        3750    0.01      32  pthread_testcancel
+          15        3750    0.01      32  calloc
+          15        3750    0.01      60  recursive_lock_get_recursion
+          15        3750    0.01      60  notify_select_events
+          15        3750    0.01      32  __mutex_unlock
+          15        3750    0.01      60  setjmp
+          15        3750    0.01      60  put_cached_block((anonymous namespace)::block_cache*, long, BPrivate::AutoLocker<rw_lock, BPrivate::ReadWriteLockWriteLocking>*)
+          15        3750    0.01      60  memset
+          15        3750    0.01       1  qemu_vmstop_requested
+          15        3750    0.01      44  icu_74::XLikelySubtags::initLikelySubtags(UErrorCode&)
+          15        3750    0.01      44  icu_74::XLikelySubtags::getSingleton(UErrorCode&)
+          14        3500    0.01      21  slirp_pollfds_poll
+          14        3500    0.01       1  pci_default_write_config
+          14        3500    0.01      60  file_write(file_descriptor*, long, void const*, unsigned long*)
+          14        3500    0.01       1  qdev_get_machine
+          14        3500    0.01       1  register_subpage
+          13        3250    0.01      60  vm_page_unreserve_pages
+          13        3250    0.01       3  load_program
+          13        3250    0.01       1  block_account_one_io
+          13        3250    0.01       1  memory_region_set_dirty
+          13        3250    0.01      60  file_deselect(file_descriptor*, unsigned char, selectsync*)
+          13        3250    0.01      60  find_thread
+          13        3250    0.01      60  X86VMTranslationMapEPT::Query(unsigned long, unsigned long*, unsigned int*)
+          13        3250    0.01      60  ObjectCache::ReturnObjectToSlab(slab*, void*, unsigned int)
+          13        3250    0.01      44  icu_74::XLikelySubtagsData::load(UErrorCode&)
+          13        3250    0.01       1  qemu_coroutine_create
+          13        3250    0.01       1  aio_pending
+          12        3000    0.01       1  type_initialize
+          12        3000    0.01       3  init_dependencies(image_t*, bool) [clone .constprop.0]
+          12        3000    0.01      32  malloc
+          12        3000    0.01       1  qemu_mutex_iothread_locked
+          12        3000    0.01       1  qemu_cpu_is_self
+          12        3000    0.01       1  cd_read_sector_cb
+          12        3000    0.01      44  icu_74::XLikelySubtagsData::readLSREncodedStrings(icu_74::ResourceTable const&, char const*, icu_74::ResourceValue&, icu_74::ResourceArray const&, icu_74::LocalMemory<int>&, int&, UErrorCode&)
+          12        3000    0.01      60  x86_get_current_iframe
+          11        2750    0.01       1  pic_update_irq
+          11        2750    0.01       1  fw_cfg_select.isra.0
+          11        2750    0.01      44  icu_74::UniqueCharStrings::addByValue(icu_74::UnicodeString, UErrorCode&)
+          11        2750    0.01       1  pci_update_mappings
+          11        2750    0.01       1  fw_cfg_dma_transfer
+          11        2750    0.01      60  X86VMTranslationMapEPT::Map(unsigned long, unsigned long, unsigned int, unsigned int, vm_page_reservation*)
+          11        2750    0.01       1  iov_from_buf_full
+          11        2750    0.01      32  pthread_once
+          11        2750    0.01       1  acpi_build_update
+          10        2500    0.01       1  blk_is_inserted
+          10        2500    0.01      60  BKernel::Team::Get(int)
+          10        2500    0.01      20  g_malloc
+          10        2500    0.01       1  mux_chr_can_read
+           9        2250    0.01     131  haiku_get_current_thread_id
+           9        2250    0.01       1  bmdma_cmd_writeb
+           9        2250    0.01      32  realloc
+           9        2250    0.01       1  ide_atapi_cmd
+           9        2250    0.01      20  g_realloc
+           9        2250    0.01      32  find
+           9        2250    0.01       1  qemu_coroutine_new
+           9        2250    0.01      32  pthread_kill
+           9        2250    0.01       1  timer_mod
+           9        2250    0.01       1  phys_page_set_level
+           9        2250    0.01       1  aio_ctx_prepare
+           8        2000    0.01      60  real_time_clock_usecs
+           8        2000    0.01       1  qemu_chr_fe_write
+           8        2000    0.01       3  resolve_symbol
+           8        2000    0.01      60  low_resource_state_no_update(unsigned int)
+           8        2000    0.01       1  pc_machine_done
+           8        2000    0.01       3  find_symbol(image_t*, SymbolLookupInfo const&)
+           8        2000    0.01       3  load_library
+           8        2000    0.01      60  malloc
+           8        2000    0.01       1  acpi_setup
+           8        2000    0.01       3  relocate_dependencies(image_t*)
+           8        2000    0.01      73  Transaction::AddListener(TransactionListener*)
+           8        2000    0.01      60  fifo::Inode::AddReadRequest(fifo::ReadRequest&)
+           8        2000    0.01      60  fifo::Inode::RemoveReadRequest(fifo::ReadRequest&)
+           8        2000    0.01       1  aio_compute_timeout
+           8        2000    0.01       3  relocate_rela(image_t*, image_t*, Elf64_Rela*, unsigned long, SymbolLookupCache*)
+           8        2000    0.01       1  qemu_lockcnt_inc
+           7        1750    0.01       1  acpi_pm_tmr_read
+           7        1750    0.01      60  slab_free_etc(void*, unsigned int)
+           7        1750    0.01       1  aio_co_wake
+           7        1750    0.01       1  pc_basic_device_init
+           7        1750    0.01       1  runstate_is_running
+           7        1750    0.01      32  __arch_get_system_time_offset
+           7        1750    0.01      32  pthread_cond_broadcast
+           7        1750    0.01      32  pthread_getspecific
+           7        1750    0.01      20  g_main_context_query
+           7        1750    0.01       1  apic_get_ppr
+           7        1750    0.01     131  haiku_smp_get_current_cpu
+           7        1750    0.01       1  type_initialize_interface
+           7        1750    0.01      60  mutex_unlock
+           6        1500    0.00      21  slirp_pollfds_fill
+           6        1500    0.00      60  file_cache_write
+           6        1500    0.00      60  ConditionVariable::Init(void const*, char const*)
+           6        1500    0.00       1  qemu_chr_be_can_write
+           6        1500    0.00      60  slab_memalign_etc(unsigned long, unsigned long, unsigned int)
+           6        1500    0.00      32  void (anonymous namespace)::copy_sse<2ul>(long long __vector(2)*, long long __vector(2) const*)
+           6        1500    0.00      32  __mutex_lock
+           6        1500    0.00       1  pci_nic_init_nofail
+           6        1500    0.00      32  tzset
+           6        1500    0.00      60  mutex_lock
+           6        1500    0.00       1  object_class_dynamic_cast
+           6        1500    0.00       4  gpr_advance_address
+           6        1500    0.00      20  g_hash_table_lookup
+           6        1500    0.00       1  tracked_request_end
+           6        1500    0.00       1  object_new_with_type
+           6        1500    0.00       1  pc_nic_init
+           6        1500    0.00       1  qemu_aio_coroutine_enter
+           6        1500    0.00       1  init_pam
+           6        1500    0.00       1  qemu_event_reset
+           6        1500    0.00       1  pci_create_simple
+           6        1500    0.00       1  qio_channel_fd_source_check
+           6        1500    0.00      44  _uhash_find(UHashtable const*, UElement, int)
+           6        1500    0.00       1  pc_vga_init
+           6        1500    0.00       1  i440fx_pcihost_realize
+           6        1500    0.00       3  strcmp
+           5        1250    0.00      60  size_to_index(unsigned long)
+           5        1250    0.00       1  object_initialize_with_type
+           5        1250    0.00       1  cpu_work_list_empty
+           5        1250    0.00      60  VMCache::InsertPage(vm_page*, long)
+           5        1250    0.00       4  nvmm_vcpu_setstate
+           5        1250    0.00       1  e1000_write_config
+           5        1250    0.00      60  page_queue_for(vm_page*, unsigned char)
+           5        1250    0.00       1  apic_local_deliver
+           5        1250    0.00       1  phys_page_compact
+           5        1250    0.00       1  qemu_system_reset
+           5        1250    0.00      20  g_thread_self
+           5        1250    0.00       4  x86_func_mov
+           5        1250    0.00       1  qemu_get_nic_models
+           5        1250    0.00       1  qemu_init_subsystems
+           5        1250    0.00       1  portio_list_add_1
+           5        1250    0.00      32  dlopen
+           5        1250    0.00      73  Inode::_GrowStream(Transaction&, long) [clone .localalias]
+           5        1250    0.00       3  find_undefined_symbol_global(image_t*, image_t*, SymbolLookupInfo const&, image_t**)
+           5        1250    0.00      60  call_single_cpu(unsigned int, void (*)(void*, int), void*, bool)
+           5        1250    0.00      60  smp_send_ici
+           5        1250    0.00       1  pc_machine_reset
+           5        1250    0.00       1  device_class_set_props
+           5        1250    0.00      32  BPrivate::Libroot::LoadBackend()
+           5        1250    0.00      60  check_max_fds(int) [clone .part.0]
+           5        1250    0.00       1  blk_check_byte_request
+           5        1250    0.00      32  BPrivate::Libroot::LoadFunctions()
+           5        1250    0.00       1  blk_co_is_available
+           5        1250    0.00      32  BPrivate::Libroot::LocaleBackend::LoadBackend()
+           5        1250    0.00       1  object_resolve_path_type
+           5        1250    0.00       1  object_resolve_partial_path
+           5        1250    0.00       1  qemu_devices_reset
+           5        1250    0.00      32  BPrivate::Libroot::LocaleBackend::CreateBackend(BPrivate::Libroot::LocaleBackend*&)
+           5        1250    0.00      60  system_time
+           5        1250    0.00       9  __initialize_locale_kit()
+           5        1250    0.00      60  ConditionVariableEntry::ConditionVariableEntry()
+           4        1000    0.00      20  g_array_set_size
+           4        1000    0.00      60  AddressSpaceReadLocker::AddressSpaceReadLocker(VMAddressSpace*, bool)
+           4        1000    0.00      32  strlen
+           4        1000    0.00      21  if_start
+           4        1000    0.00       1  type_new
+           4        1000    0.00       1  aio_notify_accept
+           4        1000    0.00       1  qemu_try_memalign
+           4        1000    0.00       1  qemu_memalign
+           4        1000    0.00      60  fifo::Inode::NotifyBytesRead(bool, unsigned long)
+           4        1000    0.00       1  build_append_pcihp_slots
+           4        1000    0.00       1  get_my_aiocontext
+           4        1000    0.00      60  delete_area(VMAddressSpace*, VMArea*, bool, bool)
+           4        1000    0.00      32  real_time_clock_usecs
+           4        1000    0.00      32  void (anonymous namespace)::copy_small<4ul>(unsigned char*, unsigned char const*)
+           4        1000    0.00       1  fifo8_is_empty
+           4        1000    0.00       1  blk_dev_has_tray
+           4        1000    0.00       9  BLocaleRoster::BLocaleRoster()
+           4        1000    0.00      44  uhash_puti_74
+           4        1000    0.00      60  fifo::RingBuffer::Write(void const*, unsigned long, unsigned long, bool, bool*)
+           4        1000    0.00       1  pci_std_vga_realize
+           4        1000    0.00       1  qemu_clock_use_for_deadline
+           4        1000    0.00      60  void (anonymous namespace)::copy_sse<2ul>(long long __vector(2)*, long long __vector(2) const*)
+           4        1000    0.00       9  BPrivate::LocaleRosterData::LocaleRosterData(BLanguage const&, BFormattingConventions const&)
+           4        1000    0.00       9  BPrivate::InitializeLocaleRoster()
+           4        1000    0.00      44  uhash_geti_74
+           4        1000    0.00       9  BPrivate::MutableLocaleRoster::Default()
+           4        1000    0.00      32  posix_memalign
+           4        1000    0.00       1  qemu_alloc_stack
+           4        1000    0.00      44  _uhash_put(UHashtable*, UElement, UElement, signed char, UErrorCode*)
+           4        1000    0.00       1  qemu_in_coroutine
+           4        1000    0.00      60  vm_unmap_address_range(VMAddressSpace*, unsigned long, unsigned long, bool)
+           4        1000    0.00      32  map
+           4        1000    0.00      32  unmap
+           4        1000    0.00       1  isa_register_ioport
+           4        1000    0.00      32  __allocate_pages
+           3         750    0.00       4  nvmm_gpa_unmap
+           3         750    0.00       1  rtc_update_time
+           3         750    0.00      20  g_array_maybe_expand
+           3         750    0.00       4  segment_check
+           3         750    0.00       1  render_memory_region
+           3         750    0.00      60  team_get_kernel_team_id
+           3         750    0.00       1  pci_piix_ide_realize
+           3         750    0.00      60  void (anonymous namespace)::copy_sse<3ul>(long long __vector(2)*, long long __vector(2) const*)
+           3         750    0.00      60  VMVnodeCache::ModifiedQueue()
+           3         750    0.00      60  switch_sem_etc
+           3         750    0.00      60  acquire_sem_etc
+           3         750    0.00      60  X86VMTranslationMapEPT::UnmapPages(VMArea*, unsigned long, unsigned long, bool, bool)
+           3         750    0.00      32  vasprintf
+           3         750    0.00      60  smp_broadcast_ici
+           3         750    0.00      32  _kern_map_file
+           3         750    0.00      32  tls_address
+           3         750    0.00      60  fifo::fifo_select(fs_volume*, fs_vnode*, void*, unsigned char, selectsync*)
+           3         750    0.00      60  recursive_lock_unlock
+           3         750    0.00       1  free_aml_allocator
+           3         750    0.00       1  build_append_namestring.constprop.0
+           3         750    0.00       1  build_append_namestringv
+           3         750    0.00      60  AddressSpaceReadLocker::Unlock()
+           3         750    0.00      60  vm_map_cache(VMAddressSpace*, VMCache*, long, char const*, unsigned long, int, int, int, int, unsigned int, virtual_address_restrictions const*, bool, VMArea**, void**)
+           3         750    0.00      60  vm_page_reserve_pages
+           3         750    0.00      60  BReferenceable::~BReferenceable()
+           3         750    0.00      20  g_vasprintf
+           3         750    0.00      20  g_strdup_printf
+           3         750    0.00      20  g_strdup_vprintf
+           3         750    0.00       1  pic_get_irq
+           3         750    0.00       1  isa_register_portio_list
+           3         750    0.00      20  g_main_context_query_unlocked
+           3         750    0.00      20  g_hash_table_iter_next
+           3         750    0.00      20  g_ptr_array_foreach
+           3         750    0.00      60  _user_map_file
+           3         750    0.00      60  _vm_map_file(int, char const*, void**, unsigned int, unsigned long, unsigned int, unsigned int, bool, int, long, bool)
+           3         750    0.00      60  vm_create_anonymous_area
+           3         750    0.00      20  g_array_append_vals
+           3         750    0.00      60  operator delete(void*, unsigned long)
+           3         750    0.00       1  qemu_event_set
+           3         750    0.00       1  address_space_set_flatview
+           3         750    0.00       1  address_space_update_topology_pass
+           3         750    0.00       3  arch_relocate_image
+           3         750    0.00       1  qemu_get_current_aio_context
+           3         750    0.00       1  x86_cpu_new
+           3         750    0.00       1  pc_memory_init
+           3         750    0.00     131  os_vmobj_unmap
+           3         750    0.00       1  x86_cpus_init
+           3         750    0.00       1  bdrv_graph_co_rdlock
+           3         750    0.00       1  net_slirp_clock_get_ns
+           3         750    0.00       1  qemu_lockcnt_dec
+           3         750    0.00       1  qemu_opts_foreach
+           3         750    0.00       1  apic_mem_read
+           3         750    0.00       1  bitmap_set_atomic
+           3         750    0.00       1  bdrv_pad_request.part.0
+           3         750    0.00       1  io_channel_send
+           3         750    0.00       3  export_load_add_on(char const*, unsigned int)
+           3         750    0.00       1  fifo8_is_full
+           3         750    0.00       1  portio_list_add
+           3         750    0.00       9  BPrivate::LocaleRosterData::_Initialize()
+           3         750    0.00       1  nvmm_region_del
+           3         750    0.00       1  apic_sync_vapic
+           3         750    0.00       1  aio_prepare
+           3         750    0.00       1  nvmm_process_section
+           3         750    0.00       1  timer_del
+           3         750    0.00       1  replay_mutex_lock
+           3         750    0.00       3  find_undefined_symbol_add_on(image_t*, image_t*, SymbolLookupInfo const&, image_t**)
+           3         750    0.00       9  BPrivate::LocaleRosterData::_InitializeCatalogAddOns()
+           3         750    0.00       1  cpu_is_stopped
+           2         500    0.00       1  qdev_new
+           2         500    0.00      60  write_to_cache(file_cache_ref*, void*, long, int, unsigned long, unsigned long, bool, vm_page_reservation*, unsigned long)
+           2         500    0.00       1  x86_bios_rom_init
+           2         500    0.00      60  X86VMTranslationMap::Unlock()
+           2         500    0.00       1  ide_status_read
+           2         500    0.00      60  __setjmp_save_sigs
+           2         500    0.00      32  exit
+           2         500    0.00       1  build_piix4_pci0_int
+           2         500    0.00       1  i8257_dma_init
+           2         500    0.00       1  i8257_realize
+           2         500    0.00       1  nvmm_kick_vcpu_thread
+           2         500    0.00      60  strlcpy
+           2         500    0.00       1  vga_init
+           2         500    0.00       1  ide_transfer_start_norecurse
+           2         500    0.00       1  type_get_parent
+           2         500    0.00      32  strcmp
+           2         500    0.00       1  bdrv_open
+           2         500    0.00       1  object_property_add_alias
+           2         500    0.00       1  object_class_property_set_description
+           2         500    0.00       1  do_run_on_cpu
+           2         500    0.00       1  object_property_try_add_child
+           2         500    0.00       1  pc_system_firmware_init
+           2         500    0.00       1  pc_i8259_create
+           2         500    0.00       1  blockdev_init
+           2         500    0.00       1  drive_new
+           2         500    0.00       1  aml_append
+           2         500    0.00      60  rw_lock_init
+           2         500    0.00      32  siglongjmp
+           2         500    0.00       1  bdrv_open_inherit
+           2         500    0.00      60  X86VMTranslationMap64Bit::Map(unsigned long, unsigned long, unsigned int, unsigned int, vm_page_reservation*)
+           2         500    0.00       1  aml_if
+           2         500    0.00       1  object_property_try_add
+           2         500    0.00      60  delete_sem
+           2         500    0.00       1  acpi_add_rom_blob
+           2         500    0.00       1  build_cpus_aml
+           2         500    0.00       1  object_class_property_add
+           2         500    0.00       1  piix4_pm_realize
+           2         500    0.00      60  thread_block
+           2         500    0.00      60  X86PagingMethodEPT::PageTableForAddress(unsigned long*, unsigned long, bool, bool, vm_page_reservation*, TranslationMapPhysicalPageMapper*, int&)
+           2         500    0.00       1  blk_new_open
+           2         500    0.00       1  object_unref
+           2         500    0.00       1  bdrv_inc_in_flight
+           2         500    0.00      32  (anonymous namespace)::PagesAllocator::_Insert(void*, unsigned long)
+           2         500    0.00       1  qdev_connect_gpio_out_named
+           2         500    0.00       1  rom_set_mr
+           2         500    0.00      32  pread
+           2         500    0.00      60  AddressSpaceReadLocker::~AddressSpaceReadLocker()
+           2         500    0.00       1  rom_add_blob
+           2         500    0.00      20  g_ptr_array_maybe_expand
+           2         500    0.00      20  g_main_context_default
+           2         500    0.00       1  vreport
+           2         500    0.00      20  g_str_hash
+           2         500    0.00       1  error_report
+           2         500    0.00       1  qemu_lockcnt_lock
+           2         500    0.00      20  g_hash_table_insert_node
+           2         500    0.00      20  g_hash_table_resize
+           2         500    0.00       1  qemu_lockcnt_inc_and_unlock
+           2         500    0.00       1  qemu_aio_get
+           2         500    0.00      32  strchrnul
+           2         500    0.00       1  aio_notify
+           2         500    0.00       1  qemu_ram_alloc_internal
+           2         500    0.00      32  _IO_vfprintf
+           2         500    0.00       1  cpu_can_run
+           2         500    0.00       1  set_alloc_pool_size
+           2         500    0.00       1  qemu_coroutine_switch
+           2         500    0.00       1  thread_pool_co_cb
+           2         500    0.00      32  send_signal
+           2         500    0.00       1  memory_region_init_io
+           2         500    0.00      44  icu_74::UMemory::operator delete(void*)
+           2         500    0.00       1  __divti3
+           2         500    0.00      44  icu_74::UMemory::operator new(unsigned long)
+           2         500    0.00       1  cmos_ioport_read
+           2         500    0.00       1  flatview_insert
+           2         500    0.00       1  check_update_timer
+           2         500    0.00      32  pthread_equal
+           2         500    0.00       1  net_slirp_poll_notify
+           2         500    0.00     131  os_ipi_unicast
+           2         500    0.00       1  i8259_init_chip
+           2         500    0.00       1  drive_init_func
+           2         500    0.00      20  g_strdup
+           2         500    0.00       1  bmdma_irq
+           2         500    0.00       1  i8259_init
+           2         500    0.00       1  apic_next_timer
+           2         500    0.00      20  g_strsplit
+           2         500    0.00       1  pic_common_realize
+           2         500    0.00      60  BReferenceable::BReferenceable()
+           1         250    0.00      19  type_node_any_new_W
+           1         250    0.00     131  x86_get_cpuid2
+           1         250    0.00       9  BPrivate::MutableLocaleRoster::LoadCatalog(entry_ref const&, char const*, int) const
+           1         250    0.00       3  terminate_program
+           1         250    0.00       9  BPrivate::MutableLocaleRoster::LoadSystemCatalog(BCatalog*) const
+           1         250    0.00      19  _g_value_types_init
+           1         250    0.00       9  BAppFileInfo::SetTo(BFile*)
+           1         250    0.00      60  VMArea::VMArea(VMAddressSpace*, unsigned int, unsigned int)
+           1         250    0.00      19  type_node_fundamental_new_W
+           1         250    0.00      19  g_type_register_fundamental
+           1         250    0.00      60  VMAreas::Insert(VMArea*)
+           1         250    0.00      32  _errnop
+           1         250    0.00      32  BPrivate::Libroot::GetCurrentLocaleBackend()
+           1         250    0.00      32  BPrivate::Libroot::GetCurrentThreadLocale()
+           1         250    0.00      60  MultiAddressSpaceLocker::Unlock() [clone .part.0]
+           1         250    0.00       1  memory_region_get_dirty_log_mask
+           1         250    0.00      60  _user_set_memory_protection
+           1         250    0.00       3  match_symbol(image_t const*, SymbolLookupInfo const&, unsigned int, match_result&)
+           1         250    0.00      44  icu_74::UnicodeString::UnicodeString(icu_74::UnicodeString const&)
+           1         250    0.00     135  BPrivate::Libroot::ICULocaleBackend::TZSet(char const*, char const*)
+           1         250    0.00       9  BPrivate::Storage::ResourceFile::_ReadInfoTable(BPrivate::Storage::resource_parse_info&)
+           1         250    0.00     135  BPrivate::Libroot::ICUTimeConversion::TZSet(char const*, char const*)
+           1         250    0.00      60  set_page_state(vm_page*, int)
+           1         250    0.00      60  AddressSpaceReadLocker::Lock()
+           1         250    0.00       9  BPrivate::Storage::ResourceFile::_ReadResourceInfo(BPrivate::Storage::resource_parse_info&, BPrivate::Storage::MemArea const&, resource_info const*, unsigned int, bool*)
+           1         250    0.00       9  BPrivate::Storage::ResourceFile::InitContainer(BPrivate::Storage::ResourcesContainer&)
+           1         250    0.00      60  MultiAddressSpaceLocker::Unset()
+           1         250    0.00      60  MultiAddressSpaceLocker::~MultiAddressSpaceLocker()
+           1         250    0.00      60  VMAnonymousCache::Fault(VMAddressSpace*, long)
+           1         250    0.00       3  _kern_set_area_protection
+           1         250    0.00      19  gobject_init_ctor
+           1         250    0.00       9  BPath::BPath()
+           1         250    0.00       9  BResources::SetTo(BFile const*, bool)
+           1         250    0.00       9  BMimeType::IsInstalled() const
+           1         250    0.00     131  os_vmobj_map(haiku_vmspace*, unsigned long*, unsigned long, haiku_vmobj*, long, bool, bool, bool, int, int) [clone .isra.0]
+           1         250    0.00       9  BPrivate::Storage::Mime::default_database_location()
+           1         250    0.00      60  VMAnonymousNoSwapCache::StoreHasPage(long)
+           1         250    0.00      32  fcntl
+           1         250    0.00       3  call_term_functions(image_t*)
+           1         250    0.00       9  BAppFileInfo::BAppFileInfo(BFile*)
+           1         250    0.00      48  _GLOBAL__sub_I_character_sets.cpp
+           1         250    0.00      40  std::locale::_S_initialize_once()
+           1         250    0.00      44  icu_74::CharString::appendInvariantChars(char16_t const*, int, UErrorCode&)
+           1         250    0.00      44  icu_74::CharString::ensureCapacity(int, int, UErrorCode&) [clone .localalias]
+           1         250    0.00      40  std::locale::_Impl::_Impl(unsigned long)
+           1         250    0.00      40  std::ios_base_library_init()
+           1         250    0.00      44  icu_74::CharStringByteSink::Append(char const*, int)
+           1         250    0.00      40  _GLOBAL__sub_I.00090_globals_io.cc
+           1         250    0.00      32  _kern_get_timezone
+           1         250    0.00      44  icu_74::CharString::append(char const*, int, UErrorCode&)
+           1         250    0.00      60  BReferenceable::LastReferenceReleased()
+           1         250    0.00      48  BPrivate::MIBenumArrayInitializer::~MIBenumArrayInitializer()
+           1         250    0.00      42  icu_74::Collator::makeInstance(icu_74::Locale const&, UErrorCode&) [clone .localalias]
+           1         250    0.00      42  icu_74::Collator::createInstance(icu_74::Locale const&, UErrorCode&) [clone .localalias]
+           1         250    0.00      42  icu_74::CollationRoot::load(char const*, UErrorCode&)
+           1         250    0.00      42  icu_74::CollationRoot::getRootCacheEntry(UErrorCode&)
+           1         250    0.00      42  icu_74::TimeZone::getDisplayName(signed char, icu_74::TimeZone::EDisplayType, icu_74::Locale const&, icu_74::UnicodeString&) const
+           1         250    0.00      42  icu_74::TimeZoneNamesDelegate::TimeZoneNamesDelegate(icu_74::Locale const&, UErrorCode&)
+           1         250    0.00       5  pixman_image_composite
+           1         250    0.00      44  icu_74::UnicodeString::cloneArrayIfNeeded(int, int, signed char, int**, signed char)
+           1         250    0.00      44  icu_74::UnicodeString::UnicodeString(char const*, int, icu_74::UnicodeString::EInvariant)
+           1         250    0.00      44  _canonicalize(char const*, icu_74::ByteSink&, unsigned int, UErrorCode*)
+           1         250    0.00      44  _getVariant(char const*, char, icu_74::ByteSink&, signed char)
+           1         250    0.00      44  (anonymous namespace)::init_resb_result(UResourceDataEntry*, unsigned int, char const*, int, UResourceDataEntry*, char const*, int, UResourceBundle*, UErrorCode*)
+           1         250    0.00      44  ures_getByKey_74.localalias
+           1         250    0.00      32  _kern_open
+           1         250    0.00      32  _kern_get_next_image_info
+           1         250    0.00      32  _kern_set_memory_protection
+           1         250    0.00      44  _uhash_rehash(UHashtable*, UErrorCode*)
+           1         250    0.00      44  icu_74::LSR::operator=(icu_74::LSR&&)
+           1         250    0.00      32  _kern_set_signal_stack
+           1         250    0.00      32  on_exit_thread
+           1         250    0.00      40  std::ctype<wchar_t>::_M_initialize_ctype()
+           1         250    0.00      40  std::locale::locale()
+           1         250    0.00      40  std::locale::_S_initialize()
+           1         250    0.00      60  X86VMTranslationMap64Bit::Query(unsigned long, unsigned long*, unsigned int*)
+           1         250    0.00       9  BPrivate::DefaultCatalog::SetSignature(entry_ref const&)
+           1         250    0.00       9  BPrivate::DefaultCatalog::DefaultCatalog(entry_ref const&, char const*, unsigned int)
+           1         250    0.00      60  X86PagingMethodEPT::PutPageTableEntryInTable(unsigned long*, unsigned long, unsigned int, unsigned int, bool)
+           1         250    0.00      60  X86PagingMethodEPT::PageTableEntryForAddress(unsigned long*, unsigned long, bool, bool, vm_page_reservation*, TranslationMapPhysicalPageMapper*, int&)
+           1         250    0.00       9  BPrivate::DefaultCatalog::Instantiate(entry_ref const&, char const*, unsigned int)
+           1         250    0.00      60  X86PagingMethodEPT::PageDirectoryEntryForAddress(unsigned long*, unsigned long, bool, bool, vm_page_reservation*, TranslationMapPhysicalPageMapper*, int&)
+           1         250    0.00       9  SetupCatalogBasics()
+           1         250    0.00      60  X86PagingMethodEPT::PageDirectoryForAddress(unsigned long*, unsigned long, bool, bool, vm_page_reservation*, TranslationMapPhysicalPageMapper*, int&)
+           1         250    0.00       9  BCollator::BCollator()
+           1         250    0.00       9  BLocale::BLocale(BLanguage const*, BFormattingConventions const*)
+           1         250    0.00      60  x86_64_sanitize_user_fpu_state
+           1         250    0.00       9  BLocaleRoster::_GetCatalog(BCatalog*, int*)
+           1         250    0.00      32  __setjmp_save_sigs
+           1         250    0.00      32  __longjmp_return
+           1         250    0.00       9  BPrivate::CatalogAddOnInfo::MakeSureItsLoaded()
+           1         250    0.00      60  get_current_cpuid
+           1         250    0.00      60  x86_get_stack_frame
+           1         250    0.00      42  icu_74::CollationLoader::loadTailoring(icu_74::Locale const&, UErrorCode&)
+           1         250    0.00      42  icu_74::TimeZoneNames::createInstance(icu_74::Locale const&, UErrorCode&)
+           1         250    0.00      42  icu_74::TimeZoneNamesImpl::_getAvailableMetaZoneIDs(icu_74::UnicodeString const&, UErrorCode&) [clone .localalias]
+           1         250    0.00      60  strlen
+           1         250    0.00      42  icu_74::TimeZoneNamesImpl::loadStrings(icu_74::UnicodeString const&, UErrorCode&)
+           1         250    0.00      42  icu_74::TimeZoneNamesImpl::initialize(icu_74::Locale const&, UErrorCode&)
+           1         250    0.00      42  icu_74::TimeZoneNamesImpl::TimeZoneNamesImpl(icu_74::Locale const&, UErrorCode&)
+           1         250    0.00      32  __init_once
+           1         250    0.00      60  X86PhysicalPageMapper::MemsetPhysical(unsigned long, int, unsigned long)
+           1         250    0.00      60  AVLTree<VMAreasTreeDefinition>::CompareNodes(AVLTreeNode const*, AVLTreeNode const*)
+           1         250    0.00      42  icu_74::ZoneMeta::createMetazoneMappings(icu_74::UnicodeString const&)
+           1         250    0.00      42  icu_74::ZoneMeta::getMetazoneMappings(icu_74::UnicodeString const&) [clone .localalias]
+           1         250    0.00      36  asn1_find_node
+           1         250    0.00      36  _asn1_check_identifier
+           1         250    0.00      60  arch_rtc_get_system_time_offset
+           1         250    0.00      36  asn1_array2tree
+           1         250    0.00       9  BCatalog::SetTo(entry_ref const&, char const*, unsigned int)
+           1         250    0.00       1  fw_cfg_arch_create
+           1         250    0.00       1  replay_save_instructions
+           1         250    0.00       1  aio_free_deleted_handlers
+           1         250    0.00       1  qdict_del
+           1         250    0.00       1  qdict_clone_shallow
+           1         250    0.00       1  qdict_new
+           1         250    0.00       1  qentry_destroy.constprop.0
+           1         250    0.00       1  qmp_register_command
+           1         250    0.00       1  qapi_free_Netdev
+           1         250    0.00       1  error_vprintf
+           1         250    0.00       1  monitor_cur
+           1         250    0.00       1  nvmm_ram_block_added
+           1         250    0.00       1  nvmm_init_vcpu
+           1         250    0.00       1  replay_mutex_unlock
+           1         250    0.00       1  pc_i440fx_6_1_machine_options
+           1         250    0.00       1  pc_i440fx_4_0_machine_options
+           1         250    0.00       1  pc_i440fx_3_1_machine_options
+           1         250    0.00       1  pc_i440fx_2_11_machine_options
+           1         250    0.00       1  raw_co_preadv
+           1         250    0.00       1  pc_machine_v2_10_class_init
+           1         250    0.00       1  vmmouse_realizefn
+           1         250    0.00       1  bdrv_init_padding
+           1         250    0.00       1  bdrv_dec_in_flight
+           1         250    0.00       1  bdrv_padding_finalize
+           1         250    0.00       1  blk_get_stats
+           1         250    0.00       1  qemu_timer_notify_cb
+           1         250    0.00       1  pit_get_next_transition_time
+           1         250    0.00       1  pit_irq_timer_update.part.0
+           1         250    0.00       1  qemu_timeout_ns_to_ms
+           1         250    0.00       1  usb_hub_register_types
+           1         250    0.00       1  virtio_pci_class_init
+           1         250    0.00       1  cpu_synchronize_all_post_reset
+           1         250    0.00       1  cpu_synchronize_all_post_init
+           1         250    0.00       1  get_ptr_alloc_pool
+           1         250    0.00       1  qemu_init_main_loop
+           1         250    0.00       1  qemu_get_aio_context
+           1         250    0.00       1  notify_event_cb
+           1         250    0.00       1  blk_bs
+           1         250    0.00       1  qemu_bh_cancel
+           1         250    0.00       1  qemu_opts_absorb_qdict
+           1         250    0.00       1  error_setg_internal
+           1         250    0.00       1  error_setv
+           1         250    0.00       1  qemu_cleanup
+           1         250    0.00       1  module_call_init
+           1         250    0.00       1  ram_backend_memory_alloc
+           1         250    0.00       1  host_memory_backend_memory_complete
+           1         250    0.00       1  migration_shutdown
+           1         250    0.00       1  vmstate_register_with_alias_id
+           1         250    0.00       1  replay_checkpoint
+           1         250    0.00       1  virtio_net_pci_instance_init
+           1         250    0.00       1  resettable_reset
+           1         250    0.00       1  resettable_assert_reset
+           1         250    0.00       1  resettable_phase_hold
+           1         250    0.00       1  x86_cpu_register_types
+           1         250    0.00       1  x86_cpu_initfn
+           1         250    0.00       1  device_reset_child_foreach
+           1         250    0.00       1  qdev_alias_all_properties
+           1         250    0.00       1  bus_reset_child_foreach
+           1         250    0.00       1  qmp_init_marshal
+           1         250    0.00       1  address_space_write_rom
+           1         250    0.00       1  apic_get_current_count
+           1         250    0.00       1  virtio_register_types
+           1         250    0.00       1  property_release_alias
+           1         250    0.00       1  memory_region_get_flatview_root
+           1         250    0.00       1  memory_region_initfn
+           1         250    0.00       1  qemu_ram_alloc_resizeable
+           1         250    0.00       1  qemu_ram_alloc
+           1         250    0.00       1  ram_block_add
+           1         250    0.00       1  qemu_flush_coalesced_mmio_buffer
+           1         250    0.00       1  invalidate_and_set_dirty
+           1         250    0.00       1  memory_region_init
+           1         250    0.00       1  phys_section_add
+           1         250    0.00       1  memory_region_init_ram_flags_nomigrate
+           1         250    0.00       1  memory_region_init_resizeable_ram
+           1         250    0.00       1  object_property_find_err
+           1         250    0.00       1  bdrv_open_child_bs
+           1         250    0.00       1  bdrv_co_is_inserted.localalias
+           1         250    0.00       1  bdrv_opt_mem_align
+           1         250    0.00       1  qio_channel_fd_source_prepare
+           1         250    0.00       1  user_creatable_complete
+           1         250    0.00       1  object_property_set_link
+           1         250    0.00       1  object_property_add_link
+           1         250    0.00       1  object_property_set_int
+           1         250    0.00       1  build_iqcr_method
+           1         250    0.00       1  object_property_set_str
+           1         250    0.00       1  build_append_pci_dsm_func0_common
+           1         250    0.00       1  hpet_handle_legacy_irq
+           1         250    0.00       1  object_property_add
+           1         250    0.00       1  object_property_find
+           1         250    0.00       1  object_class_property_find
+           1         250    0.00       1  object_class_property_iter_init
+           1         250    0.00       1  object_property_iter_next
+           1         250    0.00       1  object_class_get_list_sorted
+           1         250    0.00       1  build_x86_acpi_pci_hotplug
+           1         250    0.00       1  acpi_get_pm_info
+           1         250    0.00       1  object_dynamic_cast
+           1         250    0.00       1  aml_pci_device_dsm
+           1         250    0.00       1  type_register
+           1         250    0.00       1  build_append_int
+           1         250    0.00      60  _user_mutex_switch_lock
+           1         250    0.00      26  global_init.part.0
+           1         250    0.00      26  _gcry_check_version
+           1         250    0.00      26  check_fips_system_setting
+           1         250    0.00      26  _gcry_initialize_fips_mode
+           1         250    0.00       7  lib_init
+           1         250    0.00       7  _gnutls_global_init
+           1         250    0.00       1  monitor_init_qmp_commands
+           1         250    0.00       1  init_qemuio_commands
+           1         250    0.00       1  qemu_create_placeholder_surface
+           1         250    0.00       1  graphic_console_init
+           1         250    0.00       1  aml_free
+           1         250    0.00      32  insert.constprop.0
+           1         250    0.00       1  build_opcode_2arg_dst
+           1         250    0.00       1  aml_int
+           1         250    0.00       1  aml_name_decl
+           1         250    0.00       1  aml_lless
+           1         250    0.00       1  aml_call5
+           1         250    0.00       1  aml_method
+           1         250    0.00       1  legacy_acpi_cpu_hotplug_init
+           1         250    0.00       1  pcspk_realizefn
+           1         250    0.00       1  fdctrl_init_drives
+           1         250    0.00       1  pflash_cfi01_class_init
+           1         250    0.00       1  parallel_hds_isa_init
+           1         250    0.00      32  _IO_no_init
+           1         250    0.00      60  vm_set_area_protection
+           1         250    0.00      32  stpcpy
+           1         250    0.00      60  operator new[](unsigned long, std::nothrow_t const&)
+           1         250    0.00      60  operator new(unsigned long, std::nothrow_t const&)
+           1         250    0.00      60  AVLTreeBase::Insert(AVLTreeNode*)
+           1         250    0.00      32  strchr
+           1         250    0.00      32  strstr
+           1         250    0.00      32  new_do_write
+           1         250    0.00      32  _IO_file_write
+           1         250    0.00      32  _IO_file_xsputn
+           1         250    0.00      32  _IO_file_open
+           1         250    0.00       1  parallel_isa_realizefn
+           1         250    0.00      60  _user_open
+           1         250    0.00      32  __fopen_internal
+           1         250    0.00      32  __vsnprintf
+           1         250    0.00      32  __snprintf
+           1         250    0.00      32  buffered_vfprintf
+           1         250    0.00      32  read
+           1         250    0.00      60  _user_writev
+           1         250    0.00      32  write
+           1         250    0.00      32  __wcrtomb
+           1         250    0.00      32  wctob
+           1         250    0.00      32  (anonymous namespace)::PagesAllocator::_Use((anonymous namespace)::PagesAllocator::FreeChunk*, unsigned long)
+           1         250    0.00       1  fw_cfg_find
+           1         250    0.00       1  isa_create_simple
+           1         250    0.00       1  e1000_reset_hold
+           1         250    0.00       1  nvme_ns_class_init
+           1         250    0.00      20  g_hash_table_add
+           1         250    0.00      20  g_hash_table_insert
+           1         250    0.00      20  g_hash_table_new_full
+           1         250    0.00      20  g_ptr_array_add
+           1         250    0.00      20  g_ptr_array_new
+           1         250    0.00      20  g_array_sized_new
+           1         250    0.00      20  array_free
+           1         250    0.00       4  nvmm_hva_map
+           1         250    0.00       1  fw_cfg_init_io_dma
+           1         250    0.00      20  g_slice_free_chain_with_offset
+           1         250    0.00       1  fw_cfg_common_realize
+           1         250    0.00       1  fw_cfg_io_realize
+           1         250    0.00       1  pcibus_get_dev_path
+           1         250    0.00       1  pci_new
+           1         250    0.00       1  pci_init_bus_master
+           1         250    0.00       1  pcibus_machine_done
+           1         250    0.00       1  qcrypto_init
+           1         250    0.00       1  timerlistgroup_run_timers
+           1         250    0.00       1  qemu_clock_run_timers
+           1         250    0.00       1  sdhci_pci_class_init
+           1         250    0.00       1  hpet_realize
+           1         250    0.00      60  VMVnodeCache::Commit(long, int)
+           1         250    0.00       1  fw_path_provider_register_types
+           1         250    0.00       1  qdev_init_gpio_out_named
+           1         250    0.00       1  rom_reset
+           1         250    0.00       1  load_image_size
+           1         250    0.00      60  create_sem
+           1         250    0.00       1  ram_block_notify_add
+           1         250    0.00       1  sysbus_connect_irq
+           1         250    0.00      60  _user_get_next_image_info
+           1         250    0.00      60  _get_next_image_info
+           1         250    0.00       1  pci_std_vga_mmio_region_init
+           1         250    0.00       1  vga_update_memory_access
+           1         250    0.00      60  vm_memset_physical
+           1         250    0.00       1  vga_mem_writeb
+           1         250    0.00       1  ide_data_readl
+           1         250    0.00       1  ide_get_sector
+           1         250    0.00       1  ide_bus_set_irq
+           1         250    0.00       1  cmd_get_event_status_notification
+           1         250    0.00       1  kbd_read_data
+           1         250    0.00       1  i8042_realizefn
+           1         250    0.00      20  g_unix_set_fd_nonblocking
+           1         250    0.00      20  g_private_get
+           1         250    0.00       1  kbd_write_data
+           1         250    0.00      20  g_slist_append

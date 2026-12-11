@@ -1,0 +1,46 @@
+From 8830c56a88117c4d75fa15c9cbd335ca5ffc9901 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Fri, 11 Dec 2026 10:38:51 -0600
+Subject: [PATCH] nvmm: free the guest address space when a machine is
+ destroyed
+
+os_vmspace_destroy() dropped its reference with Put(). Put() deletes an
+address space only if it finds it in the table of team address spaces,
+but the guest address space (ID -1) was never added there. So the
+VMVirtualAddressSpace, its EPT/RVI translation map and the map's page
+tables leaked with every destroyed machine, about 17 KB of memory and
+5 KB of kernel heap each.
+
+Call RemoveAndPut() so its areas are deleted (as Haiku does since
+da51075c78), then delete the address space, which nothing else
+references any more.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/drivers/nvmm/nvmm_haiku.cpp | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/drivers/nvmm/nvmm_haiku.cpp b/src/add-ons/kernel/drivers/nvmm/nvmm_haiku.cpp
+index 0b11d35930..5e6ea6735a 100644
+--- a/src/add-ons/kernel/drivers/nvmm/nvmm_haiku.cpp
++++ b/src/add-ons/kernel/drivers/nvmm/nvmm_haiku.cpp
+@@ -445,7 +445,14 @@ os_vmspace_destroy(os_vmspace_t *vm)
+ 		map->Unlock();
+ 	}
+ 
+-	vm->address_space->Put();
++	// RemoveAndPut() deletes the areas, but Put() deletes only an address
++	// space that it finds in the table of team address spaces, and this one
++	// (ID -1) was never put there. Nobody else holds a reference any more,
++	// so delete it here; that also frees its translation map.
++	VMAddressSpace* addressSpace = vm->address_space;
++	addressSpace->RemoveAndPut();
++	ASSERT(addressSpace->RefCount() == 0);
++	delete addressSpace;
+ 	os_mem_free(vm, sizeof(os_vmspace_t));
+ }
+ 
+-- 
+2.56.1.windows.2
+

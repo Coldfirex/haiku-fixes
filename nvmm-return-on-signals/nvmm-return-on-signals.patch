@@ -1,0 +1,41 @@
+From 7eddd8a94c27b996e5b63c90779b175d88314905 Mon Sep 17 00:00:00 2001
+From: Augustin Cavalier <waddlesplash@gmail.com>
+Date: Tue, 29 Sep 2026 18:52:38 -0400
+Subject: [PATCH] nvmm: Stop executing the guest CPU if signals are pending.
+
+The host application will probably want to process them.
+(However, we don't currently send an ICI when sending a
+signal, so there may still be delays before signals are
+actually processed.)
+
+On a boot of Haiku in QEMU with NVMM (nested), we hit this case
+over 3000 times.
+
+Problem was noticed by X512.
+
+(cherry picked from haiku commit 9541654f92, master 111999048f)
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/drivers/nvmm/nvmm_haiku.cpp | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/drivers/nvmm/nvmm_haiku.cpp b/src/add-ons/kernel/drivers/nvmm/nvmm_haiku.cpp
+index 0b11d35930..19b2793527 100644
+--- a/src/add-ons/kernel/drivers/nvmm/nvmm_haiku.cpp
++++ b/src/add-ons/kernel/drivers/nvmm/nvmm_haiku.cpp
+@@ -226,7 +226,9 @@ os_preempt_disabled()
+ extern "C" bool
+ os_return_needed()
+ {
+-	return thread_get_current_thread()->cpu->invoke_scheduler;
++	Thread* thread = thread_get_current_thread();
++	return thread->cpu->invoke_scheduler
++		|| (thread->flags & THREAD_FLAGS_SIGNALS_PENDING) != 0;
+ }
+ 
+ 
+-- 
+2.56.1.windows.2
+

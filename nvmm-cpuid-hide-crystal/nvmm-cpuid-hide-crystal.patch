@@ -1,0 +1,48 @@
+From 56c9aaef9847f545310ad9f6545a4254a99baa01 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Fri, 11 Dec 2026 12:48:21 -0600
+Subject: [PATCH] nvmm: don't pass the host's crystal clock leaf to VMX guests
+
+CPUID leaf 0x15 went to the guest unchanged. When it reports a crystal
+clock, Linux sets its local APIC timer frequency from it (24 MHz on
+this laptop's Kaby Lake) instead of measuring the timer, but the local
+APIC is emulated by the virtual machine monitor, at its own rate (QEMU:
+1 GHz). Every timer the guest set fired some 40 times too early, and
+the guest reprogrammed it again and again: an idle Alpine guest under
+QEMU took about 9700 local timer interrupts a second, each one an exit
+to QEMU, instead of about 120.
+
+Return zeroes for the leaf, so the guest calibrates the timer.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/drivers/nvmm/x86/nvmm_x86_vmx.c | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/src/add-ons/kernel/drivers/nvmm/x86/nvmm_x86_vmx.c b/src/add-ons/kernel/drivers/nvmm/x86/nvmm_x86_vmx.c
+index 6908c66300..55fd9488f8 100644
+--- a/src/add-ons/kernel/drivers/nvmm/x86/nvmm_x86_vmx.c
++++ b/src/add-ons/kernel/drivers/nvmm/x86/nvmm_x86_vmx.c
+@@ -1474,6 +1474,18 @@ vmx_inkernel_handle_cpuid(struct nvmm_machine *mach, struct nvmm_cpu *vcpu,
+ 		cpudata->gprs[NVMM_X64_GPR_RDX] = 0;
+ 		break;
+ 	case 0x00000015: /* TSC and Nominal Core Crystal Clock Information */
++		/*
++		 * Linux sets its local APIC timer to the host's crystal clock
++		 * when this leaf has one, but the virtual machine monitor
++		 * emulates that timer at a rate of its own: the guest's timers
++		 * then fire far too early, again and again. Report no crystal,
++		 * so the guest measures the timer instead.
++		 */
++		cpudata->gprs[NVMM_X64_GPR_RAX] = 0;
++		cpudata->gprs[NVMM_X64_GPR_RBX] = 0;
++		cpudata->gprs[NVMM_X64_GPR_RCX] = 0;
++		cpudata->gprs[NVMM_X64_GPR_RDX] = 0;
++		break;
+ 	case 0x00000016: /* Processor Frequency Information */
+ 		break;
+ 
+-- 
+2.56.1.windows.2
+

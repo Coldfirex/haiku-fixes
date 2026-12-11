@@ -1,0 +1,16 @@
+state: ready, not pushed (branch nvmm-return-on-signals, 7eddd8a94c, on main 5aaed4d862)
+Cherry-pick of Haiku 9541654f92 (author Augustin Cavalier): os_return_needed() also returns when the thread has
+  signals pending, so vcpu_run goes back to user space to handle them.
+review: THREAD_FLAGS_SIGNALS_PENDING is set by the signal code for the target thread; os_return_needed() is
+  called by the VMX/SVM run loops between guest entries with interrupts on; returning early gives
+  NVMM_VCPU_EXIT_NONE, which callers already handle (they rerun). Haiku's own caveat stays: no ICI on signal,
+  so delivery waits for the next guest exit (timer). Applies cleanly.
+REVIEW.md: upstream cherry-pick into an inherited file (§1.3 grandfathered), trailers added. 32-bit N/A.
+Tests: sig (50 signals to a thread running a spinning guest; the test now spins instead of
+  snooze(100), which had hidden the latency): stock mean 2.7 ms, worst 3.0 ms; ALL mean 5 us, worst 24 us;
+  ALL+C with x86_cstates blocked mean 4 us, worst 9 us. (Earlier "105 us" = the old test's polling floor.) SIGKILL of a child
+  running a guest: stock worst 4.3-5.2 ms, S/ALL ~1.0 ms. assist 52 ok.
+  DEPENDS ON nvmm-cpuid-hide-crystal: real guests (Alpine, QEMU, 4 vCPUs) with S alone are ~2x slower than
+  stock (sha256 256 MB 2.6 s vs 1.5 s, 1000 fork+exec 2.97 s vs 1.37 s), because the APIC timer storm makes
+  QEMU signal vCPUs thousands of times a second and S turns each into an exit. With C: no cost (C only vs
+  ALL+C equal within noise). Merge C first.
