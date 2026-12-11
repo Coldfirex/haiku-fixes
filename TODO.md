@@ -3,7 +3,7 @@
 Found while testing other fixes. No patch yet.
 
 ## App audits: StyledEdit, Expander, CodyCam (2026-12-10, app-audits/README.md)
-codycam-settings-window, stylededit-find-window, stylededit-message-leaks submitted as #1178, #1179, #1180. expander-gz-rule #1192 and expander-settings #1193 submitted. expander-output #1195 submitted. netaddress-service-port #1197 merged. codycam-sftp #1198 submitted. codycam-ftp-reply #1199 submitted. App audit fixes done (rest: minor code-reading findings in app-audits/README.md).
+codycam-settings-window, stylededit-find-window, stylededit-message-leaks submitted as #1178, #1179, #1180. expander-gz-rule #1192 and expander-settings #1193 submitted. expander-output #1195 submitted. netaddress-service-port #1197 merged. codycam-sftp #1198 merged. codycam-ftp-reply #1199 submitted. App audit fixes done (rest: minor code-reading findings in app-audits/README.md).
 
 ## Haiku tickets to look at (added 2026-12-10, user request)
 #18139 https://dev.haiku-os.org/ticket/18139
