@@ -15,6 +15,31 @@ codycam-settings-window, stylededit-find-window, stylededit-message-leaks submit
 Not yet read: dev.haiku-os.org blocks automated fetches (Anubis bot check), so read each in a browser when
 picking it up. For each: check whether RenkuOS has the bug and whether Haiku has fixed it since.
 
+## Fuzz the most important parts of the system (requested 2026-12-10)
+Why: the libnetapi fuzzer (hf/libnetapi-audit/stress/fuzz.cpp) found a bounds gap in a fix that every targeted
+test passed (gcc2, seed 7, iteration 25753). Same method elsewhere, highest exposure first: code that parses
+data from files, the network or other apps. One harness per target, seeded and reproducible (log the seed and
+the failing input), guarded heap (LD_PRELOAD=libroot_debug.so MALLOC_DEBUG=g) for userland, timeouts for hangs,
+crash inputs kept as regression cases. Run on x86_64 AND VM 109 (gcc2 + x86 secondary). Each bug found goes the
+normal way: own small fix, completeness review, REVIEW.md, upstream Haiku check, tests in STATUS.
+Priority order (proposal):
+ 1. BMessage::Unflatten (every app, every IPC message; also old R5 formats) and BArchivable instantiation.
+ 2. Package Kit: .hpkg / .hpkr readers (packagefs mounts them in the kernel; pkgman reads downloaded repos).
+ 3. Kernel file systems from disk images: BFS first (crafted image mounted on a scratch VM/USB, never a boot
+    disk), then FAT, ext2, ISO9660/UDF, NTFS; plus attribute/index/query parsing. Kernel crashes: VM 108/109
+    snapshots, KDL output captured.
+ 4. Syscalls and ioctls: random arguments from an unprivileged team (fds, ioctl codes, sizes, user pointers),
+    starting with network sockets, /dev/misc and the tty layer.
+ 5. Network stack: malformed IPv4/IPv6/TCP/UDP/ICMP packets (raw sockets from VM 101, packetdrill-style), DHCP
+    and DNS replies (net_server, resolver), ARP/NDP.
+ 6. Media: ffmpeg extractor/decoder add-ons and Translators (PNG, JPEG, GIF, BMP, TIFF, WebP...) via
+    BTranslationUtils and BMediaFile; ties in with the media test plan corpus (media-test-coverage.md).
+ 7. runtime_loader ELF parsing (crafted executables/libraries), resource files (BResources), fonts (FreeType
+    via app_server: crash takes down the desktop, so VM only).
+ 8. Text formats: driver_settings, BUrl, network/services settings, Terminal escape sequences, Expander archives.
+Tools: own harnesses like fuzz.cpp first (gcc2-buildable); check whether a coverage-guided fuzzer (libFuzzer/AFL++
+with sanitizers) builds for x86_64 RenkuOS for targets 1, 2, 6 and 8, or run those parsers on Linux via the
+host build tools where they compile there (hpkg, BMessage format, driver_settings).
 ## NVMM Haiku-glue audit (requested 2026-12-10; after the libnetapi work)
 Audit the Haiku-specific code around NVMM, not the imported NVMM reference implementation itself:
 nvmm_haiku.cpp (832 lines), nvmm_os.h (569; NetBSD kernel API -> Haiku mappings), VMVirtualAddressSpace.*,
