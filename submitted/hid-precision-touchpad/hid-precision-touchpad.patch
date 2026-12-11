@@ -1,7 +1,7 @@
-From a0c7e5c032ec1faf6467af0307f57c45a5125ce8 Mon Sep 17 00:00:00 2001
+From 869c70abfbb050a252b883e6cd5f13521e6b9640 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sat, 5 Dec 2026 13:27:49 -0600
-Subject: hid_shared: add a protocol handler for Precision Touchpads
+Subject: [PATCH] hid_shared: add a protocol handler for Precision Touchpads
 
 A Windows Precision Touchpad (a digitizer touch pad collection reporting
 its contacts) was only published as a mouse and a tablet: i2c_hid put it
@@ -11,9 +11,10 @@ scrolling, tapping, the touchpad preferences) never saw it.
 TouchpadProtocolHandler switches such a device to touchpad mode and
 publishes it in input/touchpad/, serving MS_IS_TOUCHPAD and
 MS_READ_TOUCHPAD like the PS/2, SMBus and Elan I2C touchpad drivers. If
-the mode cannot be set, the device is left to the other handlers as
-before. The tablet handler no longer takes a touch pad collection that
-this handler took.
+the mode cannot be set, or no handler can be added after it was, the
+device is left to the other handlers in mouse mode as before. The
+tablet handler no longer takes a touch pad collection that this handler
+took.
 
 It reads the contacts in parallel and hybrid mode, leaves out contacts
 without confidence (palms), and keeps each contact in a slot while it is
@@ -31,44 +32,38 @@ i2c_hid; as Linux does for these devices, contacts are released after
 100 ms without a report. Unchanged frames are not passed on, as
 movement_maker drops what it gathered of a movement on them.
 
-HIDReportItem gets a Maximum() accessor. The new file is added to
-usb_hid, i2c_hid, bluetooth_hid and hyperv_hid.
+HIDReportItem gets a Maximum() accessor. Only i2c_hid builds the handler
+(HID_TOUCHPAD_PROTOCOL_HANDLER): usb_hid sends every report as an output
+report, so the Device Mode feature report would go out with the wrong
+type, and no USB Precision Touchpad has been tested; bluetooth_hid and
+hyperv_hid cannot send reports at all.
 
 Tested on a Dell XPS 15 9560 (Synaptics I2C HID touchpad 06cb:7a13,
 5 contacts, clickpad), with "i2c_hid: use a plain interrupt as
 input-ready line": the touchpad is published as one, two finger
 scrolling, pointing, tapping, clicking (also with two fingers or in the
 corner) and dragging with the thumb pressing the pad work in all
-directions. usb_hid, bluetooth_hid and hyperv_hid build.
+directions. usb_hid, bluetooth_hid and hyperv_hid build without it.
+Rebuilt on main 0979bbbbbc with the i2c_hid-only handler and the mouse
+mode fallback and retested on the same laptop: the touchpad is published
+and all of the above still works. x86_64 and x86_gcc2 builds of all four
+drivers are clean.
 
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- .../drivers/input/bluetooth_hid/Jamfile       |   1 +
  .../drivers/input/hid_shared/HIDReportItem.h  |   1 +
- .../input/hid_shared/ProtocolHandler.cpp      |   8 +-
- .../hid_shared/TouchpadProtocolHandler.cpp    | 832 ++++++++++++++++++
- .../hid_shared/TouchpadProtocolHandler.h      | 127 +++
- .../kernel/drivers/input/hyperv_hid/Jamfile   |   1 +
+ .../input/hid_shared/ProtocolHandler.cpp      |  11 +
+ .../hid_shared/TouchpadProtocolHandler.cpp    | 840 ++++++++++++++++++
+ .../hid_shared/TouchpadProtocolHandler.h      | 129 +++
  .../drivers/input/i2c_hid/HIDDevice.cpp       |   6 +-
- .../kernel/drivers/input/i2c_hid/Jamfile      |   1 +
- .../kernel/drivers/input/usb_hid/Jamfile      |   1 +
- 9 files changed, 974 insertions(+), 4 deletions(-)
+ .../kernel/drivers/input/i2c_hid/Jamfile      |   5 +
+ 6 files changed, 989 insertions(+), 3 deletions(-)
  create mode 100644 src/add-ons/kernel/drivers/input/hid_shared/TouchpadProtocolHandler.cpp
  create mode 100644 src/add-ons/kernel/drivers/input/hid_shared/TouchpadProtocolHandler.h
 
-diff --git a/src/add-ons/kernel/drivers/input/bluetooth_hid/Jamfile b/src/add-ons/kernel/drivers/input/bluetooth_hid/Jamfile
-index 0afb97664..a055732ad 100644
---- a/src/add-ons/kernel/drivers/input/bluetooth_hid/Jamfile
-+++ b/src/add-ons/kernel/drivers/input/bluetooth_hid/Jamfile
-@@ -27,4 +27,5 @@ KernelAddon bluetooth_hid :
- 	MouseProtocolHandler.cpp
- 	MouseReportDecoder.cpp
- 	TabletProtocolHandler.cpp
-+	TouchpadProtocolHandler.cpp
- ;
 diff --git a/src/add-ons/kernel/drivers/input/hid_shared/HIDReportItem.h b/src/add-ons/kernel/drivers/input/hid_shared/HIDReportItem.h
-index b77f4be52..8b81614b9 100644
+index b77f4be524..8b81614b93 100644
 --- a/src/add-ons/kernel/drivers/input/hid_shared/HIDReportItem.h
 +++ b/src/add-ons/kernel/drivers/input/hid_shared/HIDReportItem.h
 @@ -24,6 +24,7 @@ public:
@@ -80,40 +75,45 @@ index b77f4be52..8b81614b9 100644
  		uint16					UsagePage();
  		uint16					UsageID();
 diff --git a/src/add-ons/kernel/drivers/input/hid_shared/ProtocolHandler.cpp b/src/add-ons/kernel/drivers/input/hid_shared/ProtocolHandler.cpp
-index 610845d23..c6a9122ce 100644
+index 610845d234..a06b35ceb5 100644
 --- a/src/add-ons/kernel/drivers/input/hid_shared/ProtocolHandler.cpp
 +++ b/src/add-ons/kernel/drivers/input/hid_shared/ProtocolHandler.cpp
-@@ -19,6 +19,7 @@
+@@ -19,6 +19,9 @@
  #include "KeyboardProtocolHandler.h"
  #include "MouseProtocolHandler.h"
  #include "TabletProtocolHandler.h"
-+#include "TouchpadProtocolHandler.h"
++#ifdef HID_TOUCHPAD_PROTOCOL_HANDLER
++#	include "TouchpadProtocolHandler.h"
++#endif
  
  
  ProtocolHandler::ProtocolHandler(HIDDevice *device, const char *basePath,
-@@ -96,7 +97,12 @@ ProtocolHandler::AddHandlers(HIDDevice &device, ProtocolHandler *&handlerList,
+@@ -96,6 +99,14 @@ ProtocolHandler::AddHandlers(HIDDevice &device, ProtocolHandler *&handlerList,
  		KeyboardProtocolHandler::AddHandlers(device, *collection, handlerList);
  		JoystickProtocolHandler::AddHandlers(device, *collection, handlerList);
  		MouseProtocolHandler::AddHandlers(device, *collection, handlerList);
--		TabletProtocolHandler::AddHandlers(device, *collection, handlerList);
++#ifdef HID_TOUCHPAD_PROTOCOL_HANDLER
 +		// A touchpad is a digitizer too; the tablet handler would follow only
 +		// one of its contacts.
-+		if (!TouchpadProtocolHandler::AddHandlers(device, *collection,
++		if (TouchpadProtocolHandler::AddHandlers(device, *collection,
 +				handlerList)) {
-+			TabletProtocolHandler::AddHandlers(device, *collection, handlerList);
++			continue;
 +		}
++#endif
+ 		TabletProtocolHandler::AddHandlers(device, *collection, handlerList);
  	}
  
- 	handlerCount = 0;
 diff --git a/src/add-ons/kernel/drivers/input/hid_shared/TouchpadProtocolHandler.cpp b/src/add-ons/kernel/drivers/input/hid_shared/TouchpadProtocolHandler.cpp
 new file mode 100644
-index 000000000..8b9891130
+index 0000000000..21fbaefd32
 --- /dev/null
 +++ b/src/add-ons/kernel/drivers/input/hid_shared/TouchpadProtocolHandler.cpp
-@@ -0,0 +1,832 @@
+@@ -0,0 +1,840 @@
 +/*
 + * Copyright 2026, Alan Shearer, sakison@gmail.com.
 + * Distributed under the terms of the MIT license.
++ *
++ * SPDX-License-Identifier: MIT
 + */
 +
 +
@@ -135,8 +135,9 @@ index 000000000..8b9891130
 +#include <usb/USB_hid.h>
 +
 +
-+// The device mode a Precision Touchpad reports its contacts in; 0 is mouse
-+// mode.
++// The device modes of a Precision Touchpad: it reports its contacts only in
++// touchpad mode.
++static const uint32 kMouseDeviceMode = 0;
 +static const uint32 kTouchpadDeviceMode = 3;
 +
 +// A Precision Touchpad sends reports at its scan rate for as long as a
@@ -259,7 +260,7 @@ index 000000000..8b9891130
 +		// The contacts are only reported in touchpad mode. Without it, the
 +		// device stays a mouse, and the other handlers take it.
 +		if (!modeSet) {
-+			if (!_SetTouchpadMode(device)) {
++			if (!_SetDeviceMode(device, kTouchpadDeviceMode)) {
 +				TRACE_ALWAYS("touchpad: cannot switch to touchpad mode, "
 +					"using the device as a mouse\n");
 +				return false;
@@ -320,6 +321,11 @@ index 000000000..8b9891130
 +		handlerList = handler;
 +		added = true;
 +	}
++
++	// The other handlers take the device if this one could not: it only
++	// reports as a mouse in mouse mode.
++	if (modeSet && !added)
++		_SetDeviceMode(device, kMouseDeviceMode);
 +
 +	return added;
 +}
@@ -386,7 +392,7 @@ index 000000000..8b9891130
 +
 +
 +/*static*/ bool
-+TouchpadProtocolHandler::_SetTouchpadMode(HIDDevice& device)
++TouchpadProtocolHandler::_SetDeviceMode(HIDDevice& device, uint32 mode)
 +{
 +	HIDParser& parser = device.Parser();
 +	for (uint32 i = 0; i < parser.CountReports(HID_REPORT_TYPE_FEATURE); i++) {
@@ -396,7 +402,7 @@ index 000000000..8b9891130
 +		if (deviceMode == NULL)
 +			continue;
 +
-+		deviceMode->SetData(kTouchpadDeviceMode);
++		deviceMode->SetData(mode);
 +		status_t status = report->SendReport();
 +		if (status != B_OK) {
 +			TRACE_ALWAYS("touchpad: setting the device mode failed: %s\n",
@@ -945,13 +951,15 @@ index 000000000..8b9891130
 +}
 diff --git a/src/add-ons/kernel/drivers/input/hid_shared/TouchpadProtocolHandler.h b/src/add-ons/kernel/drivers/input/hid_shared/TouchpadProtocolHandler.h
 new file mode 100644
-index 000000000..ca8fcc28f
+index 0000000000..31347de4a4
 --- /dev/null
 +++ b/src/add-ons/kernel/drivers/input/hid_shared/TouchpadProtocolHandler.h
-@@ -0,0 +1,127 @@
+@@ -0,0 +1,129 @@
 +/*
 + * Copyright 2026, Alan Shearer, sakison@gmail.com.
 + * Distributed under the terms of the MIT license.
++ *
++ * SPDX-License-Identifier: MIT
 + */
 +#ifndef HID_TOUCHPAD_PROTOCOL_HANDLER_H
 +#define HID_TOUCHPAD_PROTOCOL_HANDLER_H
@@ -1008,7 +1016,7 @@ index 000000000..ca8fcc28f
 +	static	bool				_FindFingers(HIDReport& report,
 +									HIDCollection& collection,
 +									finger_items* fingers, uint32& count);
-+	static	bool				_SetTouchpadMode(HIDDevice& device);
++	static	bool				_SetDeviceMode(HIDDevice& device, uint32 mode);
 +
 +			status_t			_ReadMovement(touchpad_movement* movement,
 +									bigtime_t timeout, uint32* cookie);
@@ -1076,18 +1084,8 @@ index 000000000..ca8fcc28f
 +
 +
 +#endif // HID_TOUCHPAD_PROTOCOL_HANDLER_H
-diff --git a/src/add-ons/kernel/drivers/input/hyperv_hid/Jamfile b/src/add-ons/kernel/drivers/input/hyperv_hid/Jamfile
-index 5e3c7ad4f..8212fa70c 100644
---- a/src/add-ons/kernel/drivers/input/hyperv_hid/Jamfile
-+++ b/src/add-ons/kernel/drivers/input/hyperv_hid/Jamfile
-@@ -25,4 +25,5 @@ KernelAddon hyperv_hid :
- 	MouseProtocolHandler.cpp
- 	MouseReportDecoder.cpp
- 	TabletProtocolHandler.cpp
-+	TouchpadProtocolHandler.cpp
- ;
 diff --git a/src/add-ons/kernel/drivers/input/i2c_hid/HIDDevice.cpp b/src/add-ons/kernel/drivers/input/i2c_hid/HIDDevice.cpp
-index 5a9810d67..ca8b9e3b0 100644
+index 5a9810d67b..ca8b9e3b0d 100644
 --- a/src/add-ons/kernel/drivers/input/i2c_hid/HIDDevice.cpp
 +++ b/src/add-ons/kernel/drivers/input/i2c_hid/HIDDevice.cpp
 @@ -138,9 +138,9 @@ HIDDevice::HIDDevice(uint16 descriptorAddress, i2c_device_interface* i2c,
@@ -1104,25 +1102,26 @@ index 5a9810d67..ca8b9e3b0 100644
  			B_HID_UID_DIG_DEVICE_MODE);
  
 diff --git a/src/add-ons/kernel/drivers/input/i2c_hid/Jamfile b/src/add-ons/kernel/drivers/input/i2c_hid/Jamfile
-index cf7bdcf98..b0e568d06 100644
+index cf7bdcf980..c02413a194 100644
 --- a/src/add-ons/kernel/drivers/input/i2c_hid/Jamfile
 +++ b/src/add-ons/kernel/drivers/input/i2c_hid/Jamfile
-@@ -31,4 +31,5 @@ KernelAddon i2c_hid :
- 	MouseProtocolHandler.cpp
- 	MouseReportDecoder.cpp
- 	TabletProtocolHandler.cpp
-+	TouchpadProtocolHandler.cpp
- ;
-diff --git a/src/add-ons/kernel/drivers/input/usb_hid/Jamfile b/src/add-ons/kernel/drivers/input/usb_hid/Jamfile
-index 199780996..8cb0d1c85 100644
---- a/src/add-ons/kernel/drivers/input/usb_hid/Jamfile
-+++ b/src/add-ons/kernel/drivers/input/usb_hid/Jamfile
-@@ -29,4 +29,5 @@ KernelAddon usb_hid :
+@@ -2,6 +2,10 @@ SubDir HAIKU_TOP src add-ons kernel drivers input i2c_hid ;
+ 
+ SubDirC++Flags -fno-rtti ;
+ 
++# Precision Touchpads: only tested over I2C so far. usb_hid would also need
++# its SendReport() to send feature reports as such.
++SubDirC++Flags -DHID_TOUCHPAD_PROTOCOL_HANDLER ;
++
+ SubDirSysHdrs $(HAIKU_TOP) headers os drivers ;
+ SubDirSysHdrs $(HAIKU_TOP) src add-ons kernel drivers input hid_shared ;
+ UsePrivateHeaders [ FDirName kernel util ] input drivers device i2c ;
+@@ -31,4 +35,5 @@ KernelAddon i2c_hid :
  	MouseProtocolHandler.cpp
  	MouseReportDecoder.cpp
  	TabletProtocolHandler.cpp
 +	TouchpadProtocolHandler.cpp
  ;
 -- 
-2.56.1.windows.1
+2.56.1.windows.2
 

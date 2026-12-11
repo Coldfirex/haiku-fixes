@@ -20,3 +20,25 @@ descriptor in xps9560-ptp-descriptor.txt), built from main 47ac8a0f0 +
   -67       clean build of the submitted commit, confirmed working
 usb_hid, bluetooth_hid and hyperv_hid build.
 Revert plan added to the PR description 2026-12-10 (user asked; text in revert-plans-2026-12-10/1019.txt): Revert 25a8b9c8f. Nothing else depends on it. Precision Touchpads on I2C HID are then again published only as a mouse and a tablet, without input_server's touchpad features.
+
+2026-12-10 automated review (CodeReviewer via DruSatori, FAIL_REVIEW): 2 blockers (no SPDX line in the two new files),
+1 major (usb_hid SendReport always sends 0x200 = Output, so the Device Mode feature write is mistyped on USB; untested),
+1 minor (mode left at touchpad when every handler allocation fails). All four verified against the code and valid.
+Fix (user approved the plan), amended locally as 869c70abfb in scratchpad/wt1019 (detached; not pushed yet):
+SPDX lines; _SetTouchpadMode -> _SetDeviceMode(device, mode), mouse mode (0) restored when modeSet && !added;
+handler only where HID_TOUCHPAD_PROTOCOL_HANDLER is defined, defined only in i2c_hid's Jamfile; Jamfile additions
+to usb_hid/bluetooth_hid/hyperv_hid dropped. Delta: review-fixes-2026-12-10.diff (+28 -12); PR now 6 files +989 -3.
+Tests: laptop i2c_hid from 0979bbbbbc + PR + fixes (lapptp3.sh), non-packaged in place of the PR 1010 v3 driver
+(backup ~/t15585/ptp3/i2c_hid.pr1010v3), reboot: "touchpad: report 3, 5 contacts, 1228x928, 1 button", published at
+input/touchpad/i2c/0; user: "trackpad still seems to work fully". x86_64: i2c_hid 29 Touchpad symbols, usb/bt/hyperv 0,
+no new warnings. 32-bit: VM 109 ~/Desktop/sources/haiku (restored), gcc2: all four build, i2c_hid 29 symbols, others 0
+(first i2c_hid try failed with ENOSPC in a host-tool ld -r while the libnetapi suite ran; /boot had 64 GiB free;
+retry alone clean).
+Completeness review: sibling handlers unaffected (Tablet still called when the touchpad handler declines; continue is
+the last statement of the loop); error path: restore result ignored on purpose (nothing more to do, logged by
+_SetDeviceMode); no locks involved (AddHandlers runs single-threaded at device setup); 32/64-bit: no size-dependent
+code changed; style: Haiku #ifdef/# include indentation, comment wrapped at 80. REVIEW.md: one logical change, under
+1,000 lines, testing section updated with hardware identity, revert plan updated to the new hash. Upstream Haiku: no
+equivalent handler upstream (new RenkuOS code).
+Pending: user OK to force-push (lease 25a8b9c8fc), update the PR description (PR.md), post review-reply-2026-12-10.md;
+then restore the PR 1010 v3 i2c_hid on the laptop (or keep this build until merge).
