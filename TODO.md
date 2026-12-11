@@ -483,3 +483,15 @@ jam -j level vs CPU count, ccache or similar, precompiled headers, -O level
 and debug info for test builds, generated/ on a faster disk or tmpfs, and
 where the time actually goes (measure a clean and an incremental kernel
 build first). Not started.
+
+## mlock() on MAP_PRIVATE file mappings still panics (found 2026-12-11, PR 1088 review)
+PR 1088 stops lock_memory_etc() wiring file pages of shared mappings; the
+MAP_PRIVATE route (copy-on-write file pages) still panics on stock and with
+1088 under src/tests/system/kernel/mlock_truncate_race_test.c private mode
+(VM 108: WiredCount panic, once a GPF in vm_area_get_locked_cache). 1088's
+vm.cpp comment marks it TODO. Separate fix and PR; stress-test like BFS.
+
+## Laptop .130 went off the network 2026-12-10 ~21:58
+During a jam build check (no -q). ping: host unreachable. Needs a physical
+look/reboot; then rerun the x86_64 build checks for PRs 1080 (unrelated
+-Werror in Slab.cpp/stringlist.c on that clone) and the tcp shutdown branch.
