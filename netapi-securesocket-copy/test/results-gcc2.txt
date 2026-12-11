@@ -1,0 +1,52 @@
+gcc2 stock 320521
+gcc2 fixed 320521
+gcc2 stock/fixed symbol diff: 6
+ C source, ASCII text
+installed/stock diff: 6
+################ gcc2
+======== stock
+### env LIBRARY_PATH=/boot/home/ssc/b-gcc2/stock:/boot/system/lib LD_PRELOAD=libroot_debug.so MALLOC_DEBUG=g ./sscopy-47714 unconnected
+(exit 137)
+### env LIBRARY_PATH=/boot/home/ssc/b-gcc2/stock:/boot/system/lib LD_PRELOAD=libroot_debug.so MALLOC_DEBUG=g ./sscopy-47714 proxy
+(exit 137)
+### env LIBRARY_PATH=/boot/home/ssc/b-gcc2/stock:/boot/system/lib LD_PRELOAD=libroot_debug.so MALLOC_DEBUG=g ./sscopy-47714 connected 47714
+connect: No error
+original before copy: write 7, reply "321cba"
+copy InitCheck No error, IsConnected 1
+copy deleted
+flags:
+allocation size: 3888
+allocation base: 0xf0e80d0
+alignment: 8
+allocating thread: 12840
+freeing thread: 12840
+(exit 137)
+======== fixed
+### env LIBRARY_PATH=/boot/home/ssc/b-gcc2/fixed:/boot/system/lib LD_PRELOAD=libroot_debug.so MALLOC_DEBUG=g ./sscopy-47714 unconnected
+copy InitCheck No error, IsConnected 0
+copy deleted
+original deleted
+(exit 0)
+### env LIBRARY_PATH=/boot/home/ssc/b-gcc2/fixed:/boot/system/lib LD_PRELOAD=libroot_debug.so MALLOC_DEBUG=g ./sscopy-47714 proxy
+proxy copy deleted
+proxy original deleted
+(exit 0)
+### env LIBRARY_PATH=/boot/home/ssc/b-gcc2/fixed:/boot/system/lib LD_PRELOAD=libroot_debug.so MALLOC_DEBUG=g ./sscopy-47714 connected 47714
+connect: No error
+original before copy: write 7, reply "321cba"
+copy InitCheck No error, IsConnected 0
+copy deleted
+original after copy deleted: write 7, reply "321cba"
+copy connect: No error
+copy on its own connection: write 7, reply "321cba"
+original still: write 7, reply "321cba"
+PASS (0 failures)
+(exit 0)
+KERN: debug_server: Thread 12824 of ./sscopy-47714 unconnected entered the debugger: Debugger call: `generic segfault'
+KERN:   (0x762cddd8)  0x17857a4  </boot/system/lib/libcrypto.so.3> CRYPTO_set_ex_data + 0x18
+KERN:   (0x762ce0a8)  0x2047ede  </boot/system/lib/libssl.so.3> SSL_set_ex_data + 0x2a
+KERN:   (0x762ce0d8)  0x1c0d6ca  </boot/home/ssc/b-gcc2/stock/libbnetapi.so> __13BSecureSocketRC13BSecureSocket + 0xba
+KERN: debug_server: Thread 12832 of ./sscopy-47714 proxy entered the debugger: Debugger call: `generic segfault'
+KERN:   (0x757f9a68)  0x1f557a4  </boot/system/lib/libcrypto.so.3> CRYPTO_set_ex_data + 0x18
+KERN:   (0x757f9d38)  0x238aede  </boot/system/lib/libssl.so.3> SSL_set_ex_data + 0x2a
+KERN:   (0x757f9d68)  0x12936ca  </boot/home/ssc/b-gcc2/stock/libbnetapi.so> __13BSecureSocketRC13BSecureSocket + 0xba
