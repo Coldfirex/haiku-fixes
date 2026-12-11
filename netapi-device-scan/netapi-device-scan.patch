@@ -1,0 +1,78 @@
+From e5b05abb8656d4c15d97f18ad2194c441c52d048 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Fri, 11 Dec 2026 09:31:06 -0600
+Subject: [PATCH] libnetapi: don't wait forever in BNetworkDevice::Scan()
+
+Scan(true, ...) waited for the driver's "scan done" notification with
+no timeout, so a driver that never sent one blocked the caller for
+good; "ifconfig <device> scan" uses this. Wait at most 30 seconds, then
+ask the listener to quit and return B_TIMED_OUT.
+
+When the interface had to be brought up first and that failed, the
+listener looper was never deleted and kept watching the network.
+Delete it on that path too.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetapi/NetworkDevice.cpp | 29 ++++++++++++++++++--
+ 1 file changed, 26 insertions(+), 3 deletions(-)
+
+diff --git a/src/kits/network/libnetapi/NetworkDevice.cpp b/src/kits/network/libnetapi/NetworkDevice.cpp
+index b3beebdf04..27c775928b 100644
+--- a/src/kits/network/libnetapi/NetworkDevice.cpp
++++ b/src/kits/network/libnetapi/NetworkDevice.cpp
+@@ -37,6 +37,10 @@ extern "C" {
+ namespace {
+ 
+ 
++// How long Scan(true, ...) waits for the driver to finish a scan.
++static const bigtime_t kScanTimeout = 30000000;
++
++
+ struct ie_data {
+ 	uint8	type;
+ 	uint8	length;
+@@ -803,8 +807,10 @@ BNetworkDevice::Scan(bool wait, bool forceRescan)
+ 		struct ieee80211req dummy;
+ 		status = set_80211(Name(), IEEE80211_IOC_HAIKU_COMPAT_WLAN_UP, &dummy,
+ 			sizeof(dummy));
+-		if (status != B_OK)
++		if (status != B_OK) {
++			delete listener;
+ 			return status;
++		}
+ 
+ 		status = set_80211(Name(), IEEE80211_IOC_SCAN_REQ, &request,
+ 			sizeof(request));
+@@ -823,8 +829,25 @@ BNetworkDevice::Scan(bool wait, bool forceRescan)
+ 		return status;
+ 	}
+ 
+-	while (wait_for_thread(listener->Run(), NULL) == B_INTERRUPTED)
+-		;
++	// Wait for the scan to finish, but not forever: a driver that never
++	// reports the end of the scan would block the caller for good.
++	// The messenger is made before Run(), as the listener deletes itself
++	// when the scan is done.
++	BMessenger messenger(listener);
++	thread_id thread = listener->Run();
++	bigtime_t deadline = system_time() + kScanTimeout;
++	status_t waitStatus;
++	do {
++		waitStatus = wait_for_thread_etc(thread, B_ABSOLUTE_TIMEOUT,
++			deadline, NULL);
++	} while (waitStatus == B_INTERRUPTED);
++
++	if (waitStatus == B_TIMED_OUT) {
++		messenger.SendMessage(B_QUIT_REQUESTED);
++		while (wait_for_thread(thread, NULL) == B_INTERRUPTED)
++			;
++		return B_TIMED_OUT;
++	}
+ 	return B_OK;
+ }
+ 
+-- 
+2.56.1.windows.2
+

@@ -1,0 +1,52 @@
+From c13168ff4a07d470906dedfff1030185c15822dc Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Fri, 11 Dec 2026 09:29:54 -0600
+Subject: [PATCH] libnetapi: advance the cookie in GetNextPersistentNetwork()
+
+BNetworkRoster::GetNextPersistentNetwork() asked net_server for the
+network at *cookie but never advanced the cookie, unlike
+GetNextInterface(). net_server only increments its own copy of the
+index, so a loop over the saved networks got the first one forever.
+
+Advance the cookie after a network was returned, reject a NULL cookie
+like GetNextInterface() does, and drop an unused local.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetapi/NetworkRoster.cpp | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/src/kits/network/libnetapi/NetworkRoster.cpp b/src/kits/network/libnetapi/NetworkRoster.cpp
+index b090be85b9..9603a568c7 100644
+--- a/src/kits/network/libnetapi/NetworkRoster.cpp
++++ b/src/kits/network/libnetapi/NetworkRoster.cpp
+@@ -175,6 +175,9 @@ status_t
+ BNetworkRoster::GetNextPersistentNetwork(uint32* cookie,
+ 	wireless_network& network) const
+ {
++	if (cookie == NULL)
++		return B_BAD_VALUE;
++
+ 	BMessenger networkServer(kNetServerSignature);
+ 	BMessage message(kMsgGetPersistentNetwork);
+ 	message.AddInt32("index", (int32)*cookie);
+@@ -201,7 +204,6 @@ BNetworkRoster::GetNextPersistentNetwork(uint32* cookie,
+ 	memset(network.name, 0, sizeof(network.name));
+ 	strlcpy(network.name, networkName.String(), sizeof(network.name));
+ 
+-	BNetworkAddress address;
+ 	if (networkMessage.FindFlat("address", &network.address) != B_OK)
+ 		network.address.Unset();
+ 
+@@ -224,6 +226,7 @@ BNetworkRoster::GetNextPersistentNetwork(uint32* cookie,
+ 	if (networkMessage.FindUInt32("key_mode", &network.key_mode) != B_OK)
+ 		network.key_mode = B_KEY_MODE_NONE;
+ 
++	(*cookie)++;
+ 	return B_OK;
+ }
+ 
+-- 
+2.56.1.windows.2
+

@@ -1,0 +1,18 @@
+2026-12-11 pushed to fork (7eee2a44d1, on upstream/main dca6339011); PR not yet opened - PR-LINK.txt ready.
+Audit items 6 + 7 (one PR, per user).
+Fix: ProxySecureSocket CONNECT uses peer.ToString(false) when HostName() is empty, brackets an IPv6 literal.
+  ResolveForDestination closes the socket first, returns B_ENTRY_NOT_FOUND for a NULL route->source (kernel
+  fill_route_entry copies interface_address->local, which can be NULL), zeroes fAddress and copies
+  min(sa_len, sizeof(sockaddr_storage)).
+Completeness: other route->source uses are in BNetworkRoute, which handles NULL. HostName() also feeds SNI in
+  _SetupConnect (Known limits, unchanged). #1206 touches NetworkAddress.cpp elsewhere (no overlap in this function).
+REVIEW.md: intake bug fix from the libnetapi audit, small single-purpose change, tests below, Assisted-by +
+  Signed-off-by, 80 cols checked. No in-tree test (optional per user 2026-12-11; would need net_server/driver fakes).
+Upstream Haiku: master 111999048f has the same code in both places.
+Tests (test/: nl2.cpp, nl2fake.cpp preloaded first, mk.sh builds stock + per-branch libbnetapi.so from LF git archives,
+  run.sh, segv.sh). Guarded heap, LIBRARY_PATH. x86_64 VM 108, gcc2 + x86 (setarch) VM 109.
+  Stock CONNECT :443 for sockaddr-built IPv4/IPv6 peers; fixed 127.0.0.1:443 / [::1]:443; named peer unchanged.
+  Route without source: stock crash (SIGSEGV x86_64; gcc2/x86 debug_server), fixed B_ENTRY_NOT_FOUND. Real route:
+  same source on both. Same on all 3 builds; symbols unchanged.
+  Side observation: BNetworkAddress(AF_INET6, "::1", 443) has InitCheck B_ERROR on both VMs (no IPv6 configured?);
+  not in this PR.

@@ -1,0 +1,53 @@
+From ff81e8c521e3345860752be292903bc64c31fc7f Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Fri, 11 Dec 2026 09:33:26 -0600
+Subject: [PATCH] libnetapi: bound the size of BSocketMessenger messages
+
+BSocketMessenger allocated whatever message size the peer sent in the
+message header, so a peer could make it allocate as much memory as the
+system would give it, and then never send the data. Refuse messages
+larger than 64 MiB: reading one fails like a malformed header does, and
+sending one fails with B_BUFFER_OVERFLOW before anything is written.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetapi/SocketMessenger.cpp | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/src/kits/network/libnetapi/SocketMessenger.cpp b/src/kits/network/libnetapi/SocketMessenger.cpp
+index 7735a2b05c..c619df6a6d 100644
+--- a/src/kits/network/libnetapi/SocketMessenger.cpp
++++ b/src/kits/network/libnetapi/SocketMessenger.cpp
+@@ -21,6 +21,10 @@
+ static const char* kReplySenderIDField = "socket_messenger:sender_reply_id";
+ static const char* kReplyReceiverIDField = "socket_messenger:reply_id";
+ 
++// The largest message sent or accepted. The size on the wire comes from
++// the peer, so it is checked before anything is allocated for it.
++static const ssize_t kMaxMessageSize = 64 * 1024 * 1024;
++
+ 
+ // #pragma mark - BSocketMessenger::Private
+ 
+@@ -313,6 +317,8 @@ status_t
+ BSocketMessenger::_SendMessage(const BMessage& message)
+ {
+ 	ssize_t flatSize = message.FlattenedSize();
++	if (flatSize > kMaxMessageSize)
++		return B_BUFFER_OVERFLOW;
+ 	ssize_t totalSize = flatSize + sizeof(ssize_t);
+ 
+ 	char* buffer = new(std::nothrow) char[totalSize];
+@@ -348,7 +354,7 @@ BSocketMessenger::_ReadMessage(BMessage& _message)
+ 	if (error != B_OK)
+ 		return error;
+ 
+-	if (size <= 0)
++	if (size <= 0 || size > kMaxMessageSize)
+ 		return B_MISMATCHED_VALUES;
+ 
+ 	char* buffer = new(std::nothrow) char[size];
+-- 
+2.56.1.windows.2
+

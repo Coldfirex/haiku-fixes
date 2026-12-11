@@ -1,0 +1,108 @@
+### [stock] persist
+add nl2-test-a: No error
+add nl2-test-b: No error
+call 1: "nl2-test-a" (cookie now 0)
+call 2: "nl2-test-a" (cookie now 0)
+call 3: "nl2-test-a" (cookie now 0)
+call 4: "nl2-test-a" (cookie now 0)
+call 5: "nl2-test-a" (cookie now 0)
+call 6: "nl2-test-a" (cookie now 0)
+6 networks returned in 6 calls
+(exit 0)
+### [stock] persist-null
+run.sh: line 18: 10217 Killed (by death)          timeout -s KILL 45 $P env LIBRARY_PATH=$B/$v:$SYSLIB LD_PRELOAD="$B/libnl2fake.so libroot_debug.so" MALLOC_DEBUG=g ./nl2 "$@" > $B/out.txt 2>&1
+(exit 137)
+### [cookie] persist
+add nl2-test-a: No error
+add nl2-test-b: No error
+call 1: "nl2-test-a" (cookie now 1)
+call 2: "nl2-test-b" (cookie now 2)
+call 3: Index not in range for the data set (cookie 2)
+2 networks returned in 6 calls
+(exit 0)
+### [cookie] persist-null
+GetNextPersistentNetwork(NULL): Invalid Argument
+(exit 0)
+wireless_networks after the test: 0 bytes; removing (it did not exist before)
+network settings unchanged
+### [stock] copy
+fresh socket: InitCheck Initialization failed; copy: InitCheck Bad file descriptor
+bound socket: Bind No error, IsBound 1
+copy over 0x00: IsBound 0, Listen Initialization failed
+copy over 0xff: IsBound 255, Listen No error
+(exit 0)
+### [abstract] copy
+fresh socket: InitCheck Initialization failed; copy: InitCheck Initialization failed
+bound socket: Bind No error, IsBound 1
+copy over 0x00: IsBound 1, Listen No error
+copy over 0xff: IsBound 1, Listen No error
+(exit 0)
+### [stock] scan-hang
+run.sh: line 18: 10260 Killed (by death)          timeout -s KILL 45 $P env LIBRARY_PATH=$B/$v:$SYSLIB LD_PRELOAD="$B/libnl2fake.so libroot_debug.so" MALLOC_DEBUG=g ./nl2 "$@" > $B/out.txt 2>&1
+(exit 137)
+### [stock] scan-leak
+Scan(true): I/O error after 0.0 s; ports +1
+(exit 0)
+### [scan] scan-hang
+Scan(true): Operation timed out after 30.0 s; ports +0
+(exit 0)
+### [scan] scan-leak
+Scan(true): I/O error after 0.0 s; ports +0
+(exit 0)
+### [stock] proxy
+IPv4 peer from a sockaddr (host name "", InitCheck No error):
+  proxy got: "CONNECT :443 HTTP/1.0"
+  Connect: Invalid Argument
+IPv6 peer from a sockaddr (host name "", InitCheck No error):
+  proxy got: "CONNECT :443 HTTP/1.0"
+  Connect: Invalid Argument
+IPv6 peer from "::1" (host name "", InitCheck General system error):
+  proxy got: "CONNECT :0 HTTP/1.0"
+  Connect: Invalid Argument
+peer from "localhost" (host name "localhost", InitCheck No error):
+  proxy got: "CONNECT localhost:443 HTTP/1.0"
+  Connect: Invalid Argument
+(exit 0)
+### [stock] route-null
+run.sh: line 18: 10301 Killed (by death)          timeout -s KILL 45 $P env LIBRARY_PATH=$B/$v:$SYSLIB LD_PRELOAD="$B/libnl2fake.so libroot_debug.so" MALLOC_DEBUG=g ./nl2 "$@" > $B/out.txt 2>&1
+(exit 137)
+### [stock] route-real
+ResolveForDestination: No error, source 192.168.250.133:8080
+(exit 0)
+### [proxy] proxy
+IPv4 peer from a sockaddr (host name "", InitCheck No error):
+  proxy got: "CONNECT 127.0.0.1:443 HTTP/1.0"
+  Connect: Invalid Argument
+IPv6 peer from a sockaddr (host name "", InitCheck No error):
+  proxy got: "CONNECT [::1]:443 HTTP/1.0"
+  Connect: Invalid Argument
+IPv6 peer from "::1" (host name "", InitCheck General system error):
+  proxy got: "CONNECT :0 HTTP/1.0"
+  Connect: Invalid Argument
+peer from "localhost" (host name "localhost", InitCheck No error):
+  proxy got: "CONNECT localhost:443 HTTP/1.0"
+  Connect: Invalid Argument
+(exit 0)
+### [proxy] route-null
+ResolveForDestination: No such file or directory, source 0.0.0.0:8080
+(exit 0)
+### [proxy] route-real
+ResolveForDestination: No error, source 192.168.250.133:8080
+(exit 0)
+### [smbase] msg-big
+1 GiB announced: areas +1024 MiB after 1.5 s
+(exit 0)
+### [smbase] msg-send
+send 8 MiB of data: No error, peer received 8388713 bytes
+send 65 MiB of data: No error, peer received 68157545 bytes
+(exit 0)
+### [smsize] msg-big
+1 GiB announced: areas +0 MiB after 1.5 s
+(exit 0)
+### [smsize] msg-send
+send 8 MiB of data: No error, peer received 8388713 bytes
+send 65 MiB of data: Value too large for defined type, peer received 0 bytes
+(exit 0)
+### NetAddressTest (main vs branch)
+[stock] expected sizeof(netAddr) to be 52 - is 56
+[test] Everything went fine.
