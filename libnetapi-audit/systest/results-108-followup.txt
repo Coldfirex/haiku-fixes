@@ -1,0 +1,24 @@
+--- ifconfig loop with stock libbnetapi:
+	inet6 addr: fd00:3::1, Prefix Length: 56
+--- ifconfig loop with fixed libbnetapi:
+	inet6 addr: fd00:3::1, Prefix Length: 63
+--- route (IPv6 part), fixed:
+IPv6 routing table:
+                            Destination                                     Gateway Flags  Interface
+                              fd00:3::1                                           - --HL-- loop
+                               fd00:3::/63                                        - ------ loop
+
+ifconfig: Could not delete address fd00:1::1 from interface loop: Invalid Argument
+ifconfig: Could not delete address fd00:2::1 from interface loop: Invalid Argument
+--- after removal:
+--- pkgman refresh with fixed libbnetapi:
+Validating checksum for spritz-depot-x86_64 ...
+Fetching repository-cache from https://spritzdepot.desktoponfire.com/repo/x86_64/current ...
+Validating checksum for spritz-depot-x86_64 ...
+Activating repository cache for spritz-depot-x86_64 ...
+(exit 0)
+--- SocketMessenger soak with fixed:
+soak: 4 senders x 150 messages up to 4194304 bytes: 0 errors, 600 served, 24.2 s
+mid-message disconnect: server noticed and returned
+soak: 16 senders x 300 messages up to 8192 bytes: 0 errors, 4800 served, 0.8 s
+mid-message disconnect: server noticed and returned

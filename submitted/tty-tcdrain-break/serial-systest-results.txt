@@ -1,0 +1,65 @@
+[21:41:48] VM 108 serial test, PR 1078
+built
+15ace895
+c6152578
+[21:41:50] snapshot tty-serial-test
+"exitstatus":"OK"
+[21:41:51] kernel serial debug output off (pc_serial skips the debug port), add serial0 (socket), cold boot
+
+serial_debug_output false
+{"data":null}
+"serial0":"socket"
+"exitstatus":"OK"
+"exitstatus":"OK"
+total 0
+drwxr-xr-x 1 user root      0 Dec 11 03:42 .
+drwxr-xr-x 1 user root      0 Dec 10 21:42 ..
+crw-r--r-- 1 user root      0 Dec 11 03:42 pc_serial0
+[21:42:44] phase: stock tty module
+tty module: /boot/system/add-ons/kernel/generic/tty
+device: /dev/ports/pc_serial0
+device /dev/ports/pc_serial0
+write before                       -> 38 of 38 bytes (327 us)
+tcdrain()                          -> 0 (24 us)
+write after tcdrain                -> 38 of 38 bytes (310 us)
+tcsendbreak(0)                     -> 0 (11 us)
+write after tcsendbreak            -> 38 of 38 bytes (387 us)
+tcflush(TCIFLUSH)                  -> 0 (13 us)
+tcflush(TCOFLUSH)                  -> 0 (9 us)
+tcflush(TCIOFLUSH)                 -> 0 (9 us)
+tcflush(42) (invalid, want EINVAL) -> 0 (8 us)
+write after tcflush                -> 38 of 38 bytes (336 us)
+tcdrain() again                    -> 0 (12 us)
+0 failure(s)
+[21:42:44] install the PR's tty module (non-packaged) and reboot
+installed
+[21:43:45] phase: PR 1078 tty module
+tty module: /boot/system/non-packaged/add-ons/kernel/generic/tty
+device: /dev/ports/pc_serial0
+device /dev/ports/pc_serial0
+write before                       -> 38 of 38 bytes (494 us)
+tcdrain()                          -> 0 (2 us)
+write after tcdrain                -> 38 of 38 bytes (440 us)
+tcsendbreak(0)                     -> 0 (250068 us)
+write after tcsendbreak            -> 38 of 38 bytes (479 us)
+tcflush(TCIFLUSH)                  -> 0 (14 us)
+tcflush(TCOFLUSH)                  -> 0 (9 us)
+tcflush(TCIOFLUSH)                 -> 0 (9 us)
+tcflush(42) (invalid, want EINVAL) -> -1, Invalid Argument (1 us)
+write after tcflush                -> 38 of 38 bytes (436 us)
+tcdrain() again                    -> 0 (1 us)
+0 failure(s)
+[21:43:46] pty check with the PR module (tty_termios-style): openpty + tcdrain + tcflush
+p0
+p1
+[21:43:46] roll back to tty-serial-test
+"exitstatus":"OK"
+"exitstatus":"OK"
+[21:44:43] VM back after rollback
+serial0 entries in config after rollback: 0
+ls: cannot access '/boot/system/non-packaged/add-ons/kernel/generic/tty': No such file or directory
+[21:44:43] delete snapshot tty-serial-test
+"exitstatus":"OK"
+"name":"pre-base-update-claude"
+"name":"current"
+[21:44:44] done
