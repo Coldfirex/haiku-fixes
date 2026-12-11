@@ -1,0 +1,14 @@
+2026-12-11 pushed to fork (ff81e8c521, stacked on fork/netapi-socketmessenger-io 7efae5fbb8 = #1205); PR not yet opened - PR-LINK.txt ready.
+Audit item 5 (user: size cap only; leave the wire format, document it; stack on #1205).
+Fix: kMaxMessageSize 64 MiB; _ReadMessage rejects size <= 0 or > cap with B_MISMATCHED_VALUES (as before for bad
+  headers); _SendMessage returns B_BUFFER_OVERFLOW above the cap before writing.
+Completeness: the only size read from the wire in libnetapi messaging; ssize_t wire size (32/64-bit mismatch) kept
+  and documented in PR text + Known limits. When #1205 merges: rebase onto upstream/main from the fork head.
+REVIEW.md: intake bug fix from the libnetapi audit, small single-purpose change, tests below, Assisted-by +
+  Signed-off-by, 80 cols checked. No in-tree test (optional per user 2026-12-11; would need net_server/driver fakes).
+Upstream Haiku: master 111999048f allocates the peer's size unchecked (BStackOrHeapArray).
+Tests (test/: nl2.cpp, nl2fake.cpp preloaded first, mk.sh builds stock + per-branch libbnetapi.so from LF git archives,
+  run.sh, segv.sh). Guarded heap, LIBRARY_PATH. x86_64 VM 108, gcc2 + x86 (setarch) VM 109.
+  Baseline is #1205's branch. 1 GiB announced: +1024 MiB areas vs +0. 8 MiB send works on both; 65 MiB send works
+  on baseline, B_BUFFER_OVERFLOW and 0 bytes on fixed. Same on all 3 builds. Symbols: one AutoLocker template
+  instance differs from main on x86_64/x86, from #1205 itself; none from this commit.

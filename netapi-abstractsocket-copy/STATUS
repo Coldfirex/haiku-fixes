@@ -1,0 +1,13 @@
+2026-12-11 pushed to fork (a2406734f6, on upstream/main dca6339011); PR not yet opened - PR-LINK.txt ready.
+Audit item 2.
+Fix: copy fIsBound; dup() only if other.fSocket >= 0 (else keep the original's init status); on dup failure clear
+  fIsBound/fIsConnected/fIsListening.
+Completeness: BSocket and BDatagramSocket copy constructors chain to this one; BSecureSocket copy is #1212 (calls
+  BSocket(other)); no operator= declared anywhere in the hierarchy. No locks, no 32/64-bit types.
+REVIEW.md: intake bug fix from the libnetapi audit, small single-purpose change, tests below, Assisted-by +
+  Signed-off-by, 80 cols checked. No in-tree test (optional per user 2026-12-11; would need net_server/driver fakes).
+Upstream Haiku: master 111999048f has the same code (no fIsBound, unconditional dup).
+Tests (test/: nl2.cpp, nl2fake.cpp preloaded first, mk.sh builds stock + per-branch libbnetapi.so from LF git archives,
+  run.sh, segv.sh). Guarded heap, LIBRARY_PATH. x86_64 VM 108, gcc2 + x86 (setarch) VM 109.
+  Placement-new copies over 0x00 and 0xff memory. Stock: unopened copy EBADF; bound copy IsBound 0/255, Listen
+  fails over 0x00. Fixed: B_NO_INIT kept; IsBound 1, Listen OK both fills. Same on all 3 builds; symbols unchanged.

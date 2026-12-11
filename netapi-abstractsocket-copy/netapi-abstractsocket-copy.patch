@@ -1,0 +1,55 @@
+From a2406734f6bf16ec8d401ab74f4860ed46ef5d15 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Fri, 11 Dec 2026 09:30:16 -0600
+Subject: [PATCH] libnetapi: copy BAbstractSocket's bound state, and unopened
+ sockets
+
+BAbstractSocket's copy constructor did not initialise fIsBound, so a
+copy's IsBound(), and Listen() which checks it, depended on whatever
+was in memory. It also called dup() on the descriptor even when the
+socket had never been opened, so a copy of a fresh BSocket or
+BDatagramSocket failed InitCheck() with "Bad file descriptor".
+
+Copy fIsBound, and only duplicate a descriptor that exists. If dup()
+fails, the copy is marked not bound, connected or listening.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetapi/AbstractSocket.cpp | 15 ++++++++++++---
+ 1 file changed, 12 insertions(+), 3 deletions(-)
+
+diff --git a/src/kits/network/libnetapi/AbstractSocket.cpp b/src/kits/network/libnetapi/AbstractSocket.cpp
+index 6365b143d2..b1e3970599 100644
+--- a/src/kits/network/libnetapi/AbstractSocket.cpp
++++ b/src/kits/network/libnetapi/AbstractSocket.cpp
+@@ -37,14 +37,23 @@ BAbstractSocket::BAbstractSocket()
+ BAbstractSocket::BAbstractSocket(const BAbstractSocket& other)
+ 	:
+ 	fInitStatus(other.fInitStatus),
++	fSocket(-1),
+ 	fLocal(other.fLocal),
+ 	fPeer(other.fPeer),
++	fIsBound(other.fIsBound),
+ 	fIsConnected(other.fIsConnected),
+ 	fIsListening(other.fIsListening)
+ {
+-	fSocket = dup(other.fSocket);
+-	if (fSocket < 0)
+-		fInitStatus = errno;
++	// A socket that was never opened has nothing to duplicate.
++	if (other.fSocket >= 0) {
++		fSocket = dup(other.fSocket);
++		if (fSocket < 0) {
++			fInitStatus = errno;
++			fIsBound = false;
++			fIsConnected = false;
++			fIsListening = false;
++		}
++	}
+ }
+ 
+ 
+-- 
+2.56.1.windows.2
+

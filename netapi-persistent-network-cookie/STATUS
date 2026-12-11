@@ -1,0 +1,15 @@
+2026-12-11 pushed to fork (c13168ff4a, on upstream/main dca6339011); PR not yet opened - PR-LINK.txt ready.
+Audit item 1 (user picked 1,2,3,5,6,7,9 on 2026-12-11).
+Fix: (*cookie)++ on success; NULL cookie -> B_BAD_VALUE (as GetNextInterface); unused BNetworkAddress local removed.
+Completeness: net_server's handler indexes BNetworkSettings::GetNextNetwork and returns B_BAD_INDEX past the end, so
+  the client only needs to advance. No callers in RenkuOS or Haiku. Sibling GetNextInterface already advances.
+  No locks, no 32/64-bit types.
+REVIEW.md: intake bug fix from the libnetapi audit, small single-purpose change, tests below, Assisted-by +
+  Signed-off-by, 80 cols checked. No in-tree test (optional per user 2026-12-11; would need net_server/driver fakes).
+Upstream Haiku: master 111999048f has the same code (cookie never advanced).
+Tests (test/: nl2.cpp, nl2fake.cpp preloaded first, mk.sh builds stock + per-branch libbnetapi.so from LF git archives,
+  run.sh, segv.sh). Guarded heap, LIBRARY_PATH. x86_64 VM 108, gcc2 + x86 (setarch) VM 109.
+  Stock: 6 calls -> nl2-test-a x6, cookie 0; NULL cookie crash (SIGSEGV on x86_64; gcc2/x86 team stops in
+  debug_server). Fixed: a, b, then B_BAD_INDEX; NULL -> B_BAD_VALUE. Settings: net_server leaves an empty
+  wireless_networks file when none existed; run.sh removes it and diff -r shows the settings unchanged.
+  Symbols unchanged on all 3 builds.

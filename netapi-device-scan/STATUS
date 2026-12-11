@@ -1,0 +1,16 @@
+2026-12-11 pushed to fork (e5b05abb86, on upstream/main dca6339011); PR not yet opened - PR-LINK.txt ready.
+Audit item 3.
+Fix: wait_for_thread_etc with a 30 s absolute deadline (retry on B_INTERRUPTED); on timeout send B_QUIT_REQUESTED
+  via a BMessenger taken before Run() and wait for the thread; return B_TIMED_OUT. delete listener on the
+  WLAN_UP-failure early return.
+Completeness: only waiting call in NetworkDevice (ifconfig scan uses Scan(true, true); NetworkStatus and the Network
+  preflet use Scan(false, false), unchanged). Listener deleted on every early return before Run(); after Run() the
+  looper deletes itself on quit. No 32/64-bit types.
+REVIEW.md: intake bug fix from the libnetapi audit, small single-purpose change, tests below, Assisted-by +
+  Signed-off-by, 80 cols checked. No in-tree test (optional per user 2026-12-11; would need net_server/driver fakes).
+Upstream Haiku: master 111999048f has the same code.
+Tests (test/: nl2.cpp, nl2fake.cpp preloaded first, mk.sh builds stock + per-branch libbnetapi.so from LF git archives,
+  run.sh, segv.sh). Guarded heap, LIBRARY_PATH. x86_64 VM 108, gcc2 + x86 (setarch) VM 109.
+  Fake __ioctl: SCAN_REQ succeeds with no notification -> stock still waiting when killed at 45 s, fixed B_TIMED_OUT
+  after 30.0 s, ports +0. SCAN_REQ ENXIO + WLAN_UP EIO -> both B_IO_ERROR, stock ports +1, fixed +0. Same on all 3
+  builds. Symbols unchanged (gcc2: anonymous-namespace suffixes only).
