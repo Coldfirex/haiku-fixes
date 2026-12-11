@@ -56,6 +56,8 @@ QEMU); unknown MSRs read 0 instead of #GP; s3 test fails because libnvmm is v1 (
 the guest after a stop request (README).
 Tools kept: nvmm-audit/test/dfly-port (calc-vm, toyvirt, smallkern), cpuidmask.c, kut.sh (kvm-unit-tests runner).
 Laptop: qemu 8.2.2 left installed; ~/nvmm workspace kept (kvm-unit-tests in ~/nvmm/kut, demo port in ~/nvmm/dfly).
+Before reusing laptop ~/nvmm/pkg/haiku-nvmmLAB.hpkg: its nvmm driver is stale variant A (md5 23bbe775, pre-#1226), not LAB;
+rebuild it or load the driver with use.sh. VM 108 also has the ~/nvmm test kit.
 
 ## libnetapi audit: leftovers (libnetapi-audit/README.md)
 - Resolver cache MoveItem(i, CountItems()) one-liner (cache is FIFO, not LRU, audit item 4): waits until #1211 merges.
