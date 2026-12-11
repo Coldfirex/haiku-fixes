@@ -3,9 +3,11 @@ Branch: nvmm-return-on-signals
 
 This is Haiku's 9541654f92, unchanged apart from the trailers.
 
+Note: the upstream commit message says no ICI is sent when a signal is sent. That doesn't hold in RenkuOS: `signal_interrupt_thread()` sends one to a running target thread (`call_single_cpu()`), so the guest exits at once.
+
 `os_return_needed()` decides when the vCPU run loop goes back to user space. It only did that when the scheduler wanted the CPU, so a signal sent to a thread running a guest waited until the next reschedule. With this change it also returns when the thread has signals pending. The signal code already interrupts the CPU of a running target thread (`signal_interrupt_thread()`), which makes the guest exit, so the signal is handled within microseconds.
 
-**Merge this after "nvmm: don't pass the host's crystal clock leaf to VMX guests" (CPUID leaf 0x15), not before.** QEMU kicks vCPU threads with signals. Without that fix, Linux guests run their APIC timer about 40 times too fast, and QEMU signals the vCPUs thousands of times a second. Main ignores most of those signals until the next reschedule. With this change each one becomes an exit to QEMU, and guests ran at about half speed (second table). With the CPUID fix in, this change costs nothing measurable.
+**Merge this after #1223 ("nvmm: don't pass the host's crystal clock leaf to VMX guests", CPUID leaf 0x15), not before.** QEMU kicks vCPU threads with signals. Without that fix, Linux guests run their APIC timer about 40 times too fast, and QEMU signals the vCPUs thousands of times a second. Main ignores most of those signals until the next reschedule. With this change each one becomes an exit to QEMU, and guests ran at about half speed (second table). With the CPUID fix in, this change costs nothing measurable.
 
 ## Revert plan
 
