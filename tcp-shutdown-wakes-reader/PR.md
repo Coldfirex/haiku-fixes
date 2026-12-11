@@ -22,11 +22,11 @@ Revert the commit. Nothing else depends on it in the tree; readers waiting on a 
 
 | System | Test build | Stock tcp module | This change |
 |---|---|---|---|
-| x86_64 VM | gcc 15 | 14 failures | not yet run (see below) |
+| x86_64 VM | gcc 15 | 14 failures | pass |
 | x86_gcc2 VM | gcc 2.95.3 | 14 failures | pass |
 | x86_gcc2 VM | gcc 15 (x86) | 14 failures | pass |
 
-The 32-bit module was built from this change and installed in non-packaged inside a Proxmox snapshot (rolled back after). Also on that VM: a BSocketMessenger loop (1 MiB message, messenger destroyed while the peer stays connected) with the fixed libbnetapi: stock module stalls in the first round, with this change 300/300 rounds on both compilers; `tcp_reset_send_test` passes with both modules.
+Each module was built from this change and installed in non-packaged inside a Proxmox snapshot (rolled back after). Also on both VMs: a BSocketMessenger loop (1 MiB message, messenger destroyed while the peer stays connected) with the fixed libbnetapi: stock module stalls in the first round; with this change 300/300 rounds on x86_64 and on x86_gcc2 with both compilers; `tcp_reset_send_test` passes with both modules.
 
 Assisted-by: Claude Opus 5.5
 
