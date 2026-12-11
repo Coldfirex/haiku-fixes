@@ -37,3 +37,13 @@ x86_64 on the laptop (.130), x86_gcc2 on VM 109. Screenshots (x86_64): main-smal
 over-read), fix-smallimg-track1.png, fix-bigimg-track1.png.
 Still open (TODO.md): the second video stream is never shown; its decoder returns B_LAST_BUFFER_ERROR every frame.
 Earlier liveness-only checks (hey answering) missed crashes: only the producer thread stops in the debugger.
+
+Review round 2026-12-11 (PR #1135, blocker stale fFitBuffer, minor stale lines):
+- Folded into commit 1: _SwitchFormat() resets fFitBuffer/fFitBufferSize; clear_uncovered() fills what a smaller
+  decoded frame leaves (YCbCr422 Y16/C128, zero for RGB spaces, other spaces untouched), fits or not. New hashes
+  920e564dc1, ce608df58f. Pushed with lease on 8efab3512a.
+- Completeness: destructor now frees a valid or NULL pointer; clear covers both short lines and narrow rows; 32/64:
+  size_t row offsets. Compiles x86_64, gcc2, x86.
+- Tests (VM 109 gcc2, mpcrash.sh): 1135v2 0/4 crashes on all 4 files; double switch (1->0->1->0) vtfinal 0/4 and
+  1135v2 0/4 on green2/twovideo. Stale-pointer path needs a colour space change mid-stream: by review only.
+- REVIEW.md: unchanged scope; Revert plan hashes updated. Reply 7618780117.

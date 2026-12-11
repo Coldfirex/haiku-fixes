@@ -13,3 +13,15 @@ UPSTREAM CHECK: this IS the upstream fix.
 Upstream commits to src/apps/expander after bf3938dd4a: 2 9e76032901 Expander: Fix Expand/Show contents control enabling logic;f4c07c6f84 Expander: Enable controls only if valid destination and source are given;
 Those 2 follow-ups only change when the Expand/Show contents controls are enabled (ExpanderWindow), not the rules: separate import if wanted.
 CI (2026-12-10): all 7 checks pass (build+boot arm64/x86_64/x86_gcc2h, policy).
+
+Review round 2026-12-11 (PR #1192, review FAIL: blocker injection, major output_file, minor subject):
+- New 2nd commit 399337a774 "Expander: substitute rule placeholders in one pass": ReplacePlaceHolders() is one
+  left-to-right pass, values never rescanned; %output_file% strips the extension from the leaf only. Cherry-pick
+  subject shortened (1a9762cbe2), upstream subject kept in the body. Pushed with lease on 63ce3bb893.
+- Completeness: all 6 placeholders + |noquote% + legacy %s go through the one pass; quoted_for_shell escapes \ " $ `
+  as before; no other caller of ReplacePlaceHolders (grep). 80 cols ok.
+- REVIEW.md: userland app, 2 commits, Revert plan updated (both hashes), before/after table, sign-off.
+- Upstream: haiku master has the same injection -> report upstream (upstream-notes).
+- Tests: harness (rphtest.cpp, old vs new ReplacePlaceHolders, /bin/sh): old 3 FAIL (x%s;touch PWNED;#.gz runs touch;
+  data -> my.dir gives .../my), new 0 FAIL; x86_64, gcc2, x86. ExpanderThread.cpp compiles gcc2 + x86.
+- Reply posted (issuecomment-7617760646).
