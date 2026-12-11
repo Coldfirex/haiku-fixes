@@ -1,4 +1,4 @@
-From 5765953b8c8d5620b5551dd4db12d8b5e7377fc3 Mon Sep 17 00:00:00 2001
+From 7b1453cd3e2ba3d93e2433dc0b1a50c46af1130c Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sun, 6 Dec 2026 16:12:02 -0600
 Subject: [PATCH] tcp: grow the send buffer with the connection
@@ -26,16 +26,17 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  2 files changed, 66 insertions(+), 2 deletions(-)
 
 diff --git a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
-index ff9a5a846..157bc1b73 100644
+index 1e0c976227..e03965423e 100644
 --- a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
 +++ b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
-@@ -331,9 +331,14 @@ enum {
- 	FLAG_WAS_ESTABLISHED		= 0x1000,
+@@ -334,10 +334,15 @@ enum {
  		// this connection reached ESTABLISHED; only then does a send() once
  		// it is CLOSED fail with the pending error or EPIPE, not ENOTCONN
--	FLAG_DELETING				= 0x2000
-+	FLAG_DELETING				= 0x2000,
-+	FLAG_AUTO_SEND_BUFFER_SIZE	= 0x4000
+ 	FLAG_DELETING				= 0x2000,
+-	FLAG_POLICY_PENDING			= 0x4000
++	FLAG_POLICY_PENDING			= 0x4000,
+ 		// connect()'s SYN waits for the connection policy to decide
++	FLAG_AUTO_SEND_BUFFER_SIZE	= 0x8000
 +		// the send buffer grows with the connection (no SO_SNDBUF set)
  };
  
@@ -45,9 +46,9 @@ index ff9a5a846..157bc1b73 100644
  
  static const int kTimestampFactor = 1000;
  	// conversion factor between usec system time and msec tcp time
-@@ -452,11 +457,13 @@ TCPEndpoint::TCPEndpoint(net_socket* socket)
- 	fRetransmitTimeout(TCP_SYN_RETRANSMIT_TIMEOUT),
- 	fRetransmitInitialCount(0),
+@@ -458,11 +463,13 @@ TCPEndpoint::TCPEndpoint(net_socket* socket)
+ 	fPolicyTeam(-1),
+ 	fPolicyRecheck(0),
  	fReceivedTimestamp(0),
 +	fSendSizingTimestamp(0),
  	fCongestionWindow(0),
@@ -60,7 +61,7 @@ index ff9a5a846..157bc1b73 100644
  {
  	// TODO: to be replaced with a real read/write locking strategy!
  	mutex_init(&fLock, "tcp lock");
-@@ -1099,6 +1106,7 @@ TCPEndpoint::SetSendBufferSize(size_t length)
+@@ -1124,6 +1131,7 @@ TCPEndpoint::SetSendBufferSize(size_t length)
  {
  	MutexLocker _(fLock);
  	fSendQueue.SetMaxBytes(length);
@@ -68,7 +69,7 @@ index ff9a5a846..157bc1b73 100644
  	return B_OK;
  }
  
-@@ -1486,6 +1494,53 @@ TCPEndpoint::_UpdateReceiveBuffer()
+@@ -1511,6 +1519,53 @@ TCPEndpoint::_UpdateReceiveBuffer()
  }
  
  
@@ -122,7 +123,7 @@ index ff9a5a846..157bc1b73 100644
  ssize_t
  TCPEndpoint::_AvailableData() const
  {
-@@ -1647,6 +1702,9 @@ TCPEndpoint::_Spawn(TCPEndpoint* parent, tcp_segment_header& segment,
+@@ -1672,6 +1727,9 @@ TCPEndpoint::_Spawn(TCPEndpoint* parent, tcp_segment_header& segment,
  
  	fOptions = parent->fOptions;
  	fAcceptSemaphore = parent->fAcceptSemaphore;
@@ -132,7 +133,7 @@ index ff9a5a846..157bc1b73 100644
  
  	_PrepareReceivePath(segment);
  
-@@ -2727,6 +2785,8 @@ TCPEndpoint::_Acknowledged(tcp_segment_header& segment)
+@@ -2816,6 +2874,8 @@ TCPEndpoint::_Acknowledged(tcp_segment_header& segment)
  	ASSERT(fSendUnacknowledged <= segment.acknowledge);
  
  	if (fSendUnacknowledged < segment.acknowledge) {
@@ -141,7 +142,7 @@ index ff9a5a846..157bc1b73 100644
  		fSendQueue.RemoveUntil(segment.acknowledge);
  
  		uint32 bytesAcknowledged = segment.acknowledge - fSendUnacknowledged.Number();
-@@ -2792,6 +2852,8 @@ TCPEndpoint::_Acknowledged(tcp_segment_header& segment)
+@@ -2881,6 +2941,8 @@ TCPEndpoint::_Acknowledged(tcp_segment_header& segment)
  			T(TimerSet(this, "retransmit", fRetransmitTimeout));
  		}
  
@@ -151,10 +152,10 @@ index ff9a5a846..157bc1b73 100644
  			// notify threads waiting on the socket to become writable again
  			fSendCondition.NotifyAll();
 diff --git a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.h b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.h
-index c5fc60113..38ab8b7e7 100644
+index 0ef10f8263..7139bd2b31 100644
 --- a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.h
 +++ b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.h
-@@ -106,6 +106,7 @@ private:
+@@ -107,6 +107,7 @@ private:
  			void		_UpdateTimestamps(tcp_segment_header& segment,
  							size_t segmentLength);
  			void		_UpdateReceiveBuffer();
@@ -162,7 +163,7 @@ index c5fc60113..38ab8b7e7 100644
  			void		_MarkEstablished();
  			status_t	_WaitForEstablished(MutexLocker& lock,
  							bigtime_t timeout);
-@@ -189,6 +190,7 @@ private:
+@@ -194,6 +195,7 @@ private:
  
  	tcp_sequence	fReceiveSizingReference;
  	uint32			fReceiveSizingTimestamp;
@@ -171,5 +172,5 @@ index c5fc60113..38ab8b7e7 100644
  	uint32			fCongestionWindow;
  	uint32			fSlowStartThreshold;
 -- 
-2.56.1.windows.1
+2.56.1.windows.2
 

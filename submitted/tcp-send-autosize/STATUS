@@ -27,3 +27,12 @@ review (2026-12-08, completeness):
 Revert plan added to the PR description 2026-12-10 (user asked; text in revert-plans-2026-12-10/1079.txt): Revert e90327c22. Nothing else depends on it. The TCP send buffer then again stays at the 64 KiB socket default unless the application sets SO_SNDBUF.
 
 2026-12-11 CodeReviewer round (DruSatori, comments of 2026-12-10): PR 1079: CodeReviewer PASS, no action.
+2026-12-11 REBASED onto upstream/main 76084d6c50 (merge conflict). Only conflict: the TCPEndpoint fFlags enum - main's
+  connection-policy work (#net/policy-hooks) took 0x4000 for FLAG_POLICY_PENDING, the same bit as
+  FLAG_AUTO_SEND_BUFFER_SIZE. Resolved by giving FLAG_AUTO_SEND_BUFFER_SIZE 0x8000 (fFlags is uint32); patch otherwise
+  line-for-line identical. Checked main's TIME_WAIT reopen (05c3de63c8): a retired endpoint hands the SYN to the
+  listener, whose spawned endpoint inherits the flag as before; no other interaction. Build check of the rebased tcp
+  module (headers + network delta applied to a 398eb80047 worktree, jam's own compile commands): x86_64 VM 108 and
+  x86_gcc2 VM 109 4/4 objects, no warnings. Not runtime-tested after the rebase: the VMs' installed stack predates
+  main's policy hooks; only the flag value changed from the tested version.
+  Force-pushed 7b1453cd3e (lease on e90327c227); GitHub reports MERGEABLE.
