@@ -74,7 +74,7 @@ AUDIT DONE 2026-12-10: libnetapi-audit/README.md. 13 bugs confirmed by test, 2 u
 kit are not in libnetapi any more; not audited.)
 ALL SUBMITTED 2026-12-11: #1204 (tcp shutdown wake, needed by #1205) and #1205-#1219 (rows in submitted/README.md).
 Still open, both waiting on merges:
- - #1219 is stacked on #1205: when #1205 merges, rebase onto main from the fork head, force-push with a lease.
+ - DONE 2026-12-11: #1205 and #1219 merged together (no rebase needed). Merged so far: 1205-1209, 1217-1219.
  - Resolver cache MoveItem(i, CountItems()) one-liner (cache is FIFO, not LRU): waits until #1211 merges.
 
 ## Media Kit: audio encoding fails with every encoder (ffmpeg add-on)
