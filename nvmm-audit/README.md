@@ -158,3 +158,5 @@ prof.sh.
 ## Test results
 
 See `results/` (copied from the laptop) and the STATUS of each fix folder.
+
+2026-12-11: laptop ~/nvmm/pkg/haiku-nvmmLAB.hpkg rebuilt as rev 94 with the LAB driver (725211dc; the rev 93 build had stale variant A, 23bbe775). Verified on the laptop: kernel 0d05b49f + driver 725211dc load, io_assist/mem_assist pass, cpuidmask fails as LAB should (no #1234). Copy also on VM 108 ~/nvmm/pkg.
