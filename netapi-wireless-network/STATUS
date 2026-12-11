@@ -1,0 +1,19 @@
+2026-12-11 pushed to fork (be43269137, on upstream/main ba4356ca6d); PR not yet opened - PR-LINK.txt ready.
+From the libnetapi audit's code-read list (NetworkDevice fill_wireless_network flags |=, get_station networkName
+uninitialised, SSIDs cut to 31 chars).
+Fix: flags = instead of |=; get_station uses get_ssid_from_ie()'s result before comparing names; new copy_ssid()
+  (length-bounded memcpy + NUL) for all four SSID copies (parse_ie, get_ssid_from_ie, get_scan_results,
+  get_scan_result). get_ssid_from_ie takes the buffer size.
+Completeness: all SSID copy sites changed (grep: remaining strlcpy calls copy NUL-terminated names); scan variant
+  already assigned flags; name[32] (public API) keeps the 31-char limit (Known limits); IE length bytes still
+  trusted (kernel data, Known limits). No locking, no 32/64-bit types.
+REVIEW.md: intake bug fix, 1 file +25 -13, tests below, Assisted-by + Signed-off-by, 80 cols. No in-tree test
+  (needs a fake 802.11 driver reply; optional per user 2026-12-11).
+Upstream Haiku: master 111999048f NetworkDevice.cpp identical to RenkuOS main (same bugs).
+Tests (test/: wlnet.cpp, wlfake.cpp preloaded FIRST - before libroot_debug.so, which has its own __ioctl; on gcc2
+  an __ioctl in the executable is not used; LD_PRELOAD is space-separated). Guarded heap, LIBRARY_PATH, stock vs
+  fixed from LF git archive. x86_64 VM 108, gcc2 + x86 VM 109: stock flags 0xffffffff, noname matched 1/8 shifts,
+  longssid + scan guarded-heap stop in strlen (strlcpy over-read to the end of the 64 KB buffer; in the first
+  x86_64 run even the unfilled buffer had no NUL); fixed: flags 0, no match, 31-char names. Symbols unchanged.
+  Laptop AX200 (associated, WPA2), read-only queries: stock and fixed identical (9 scan results; associated network
+  by address and name). The driver answers from scan results, so the station path isn't exercised there.
