@@ -1,0 +1,340 @@
+14:51:10 start
+################ phase 1, gcc2
+======== 1204: tcp_shutdown_select_test, installed tcp module /boot/system/add-ons/kernel/network/protocols/tcp
+### [base] ./tsst
+FAIL accepted side, SHUT_RDWR: a thread waiting in poll() wakes up (returned 0 after 2.80 s)
+FAIL accepted side, SHUT_RDWR: a thread waiting in recv() wakes up (returned -1 after 2.80 s)
+14 failure(s)
+(exit 1)
+======== 1206: NetworkAddressBoundsTest
+### [base, guarded heap] ./test-bounds
+ok   Unflatten() of 16 bytes with ss_len 255 is rejected (Invalid Argument, Length() 255)
+FAIL   and Length() stays within the storage
+ok     and it copies safely
+flags:
+(exit 137)
+### [bounds, guarded heap] ./test-bounds
+ok   Unflatten() of 16 bytes with ss_len 255 is rejected (Invalid Argument, Length() 2)
+ok     and Length() stays within the storage
+ok     and it copies safely
+ok   Unflatten() of 32 bytes with ss_len 255 is rejected (Invalid Argument, Length() 2)
+ok     and Length() stays within the storage
+ok     and it copies safely
+ok   Unflatten() of 128 bytes with ss_len 255 is rejected (Invalid Argument, Length() 2)
+ok     and Length() stays within the storage
+ok     and it copies safely
+ok   Unflatten() of an AF_LINK address with ss_len 2 and sdl_alen 16 is rejected (Invalid Argument)
+ok     and LinkLevelAddressLength() stays within the storage
+ok   a valid AF_LINK address survives Flatten() and Unflatten()
+ok   Equals() of two addresses with ss_len 255 compares within the storage
+ok   AF_LINK string of 6 octets is accepted (No error, length 6)
+ok     and HostName() is the whole input
+ok   AF_LINK string of 116 octets is accepted (No error, length 116)
+ok     and HostName() is the whole input
+ok   AF_LINK string of 117 octets is rejected (Invalid Argument, length 0)
+ok   AF_LINK string of 125 octets is rejected (Invalid Argument, length 0)
+ok   AF_LINK string of 200 octets is rejected (Invalid Argument, length 0)
+ok   a constructor whose lookup fails leaves the address unset
+0 failure(s)
+(exit 0)
+======== 1207: NetworkAddressPrefixTest, main vs main + this commit only
+### [base] ./test-prefix
+ok   link level: 6 byte address < 8 byte address
+FAIL link level: 8 byte address is not < 6 byte address
+ok   link level: an address is not < itself
+9 failure(s)
+(exit 1)
+### [prefix] ./test-prefix
+ok   link level: 6 byte address < 8 byte address
+ok   link level: 8 byte address is not < 6 byte address
+ok   link level: an address is not < itself
+0 failure(s)
+(exit 0)
+======== 1208: NetworkAddressBracketTest
+### [base] ./test-brackets
+FAIL AF_INET6 "[::1]:8080", port 0: General system error, "(none)"
+FAIL AF_INET6 "[::1]", port 0: General system error, "(none)"
+FAIL AF_INET6 "[::1]", port 99: General system error, "(none)"
+FAIL AF_INET6 "[fe80::1]:22", port 0: General system error, "(none)"
+FAIL any      "[::1]:8080", port 0: General system error, "(none)"
+ok   AF_INET6 "::1", port 0: No error, "::1"
+ok   AF_INET  "127.0.0.1:8080", port 0: No error, "127.0.0.1:8080"
+ok   AF_INET  "127.0.0.1", port 80: No error, "127.0.0.1:80"
+ok   AF_INET  "[127.0.0.1]", port 80 is rejected: Invalid Argument
+ok   AF_INET  "[127.0.0.1]:8080", port 0 is rejected: Invalid Argument
+ok   any      "[127.0.0.1]", port 80 is rejected: Invalid Argument
+FAIL AF_INET  "127.0.0.1:", port 99: No error, "127.0.0.1"
+6 failure(s)
+(exit 1)
+### [brackets] ./test-brackets
+ok   AF_INET6 "[::1]:8080", port 0: No error, "[::1]:8080"
+ok   AF_INET6 "[::1]", port 0: No error, "::1"
+ok   AF_INET6 "[::1]", port 99: No error, "[::1]:99"
+ok   AF_INET6 "[fe80::1]:22", port 0: No error, "[fe80::1]:22"
+ok   any      "[::1]:8080", port 0: No error, "[::1]:8080"
+ok   AF_INET6 "::1", port 0: No error, "::1"
+ok   AF_INET  "127.0.0.1:8080", port 0: No error, "127.0.0.1:8080"
+ok   AF_INET  "127.0.0.1", port 80: No error, "127.0.0.1:80"
+ok   AF_INET  "[127.0.0.1]", port 80 is rejected: Invalid Argument
+ok   AF_INET  "[127.0.0.1]:8080", port 0 is rejected: Invalid Argument
+ok   any      "[127.0.0.1]", port 80 is rejected: Invalid Argument
+ok   AF_INET  "127.0.0.1:", port 99: No error, "127.0.0.1:99"
+0 failure(s)
+(exit 0)
+======== 1205: messages of 64 KiB and 1 MiB
+### [base] ./nltest sockmsg 65536
+   65536 byte message: SendMessage No error, receiver Operation canceled, received 0 bytes
+(exit 0)
+### [base] ./nltest sockmsg 1048576
+(exit 135)
+### [sm] ./nltest sockmsg 65536
+(exit 137)
+### [sm] ./nltest sockmsg 1048576
+(exit 137)
+======== 1205: soak, one messenger, several senders, checksummed replies
+### [base] ./smsoak 4 60 2097152
+soak: 4 senders x 60 messages up to 2097152 bytes: 236 errors, 4 served, 0.6 s
+server: connection 1 ended: Operation canceled
+mid-message disconnect: server noticed and returned
+(exit 1)
+### [base] ./smsoak 8 200 65536
+soak: 8 senders x 200 messages up to 65536 bytes: 1586 errors, 14 served, 0.1 s
+server: connection 1 ended: Operation canceled
+mid-message disconnect: server noticed and returned
+(exit 1)
+### [base] ./smsoak 16 300 8192
+soak: 16 senders x 300 messages up to 8192 bytes: 231 errors, 4572 served, 60.8 s
+server: connection 1 ended: Operation canceled
+mid-message disconnect: server noticed and returned
+(exit 1)
+### [sm] ./smsoak 4 60 2097152
+soak: 4 senders x 60 messages up to 2097152 bytes: 0 errors, 240 served, 1.8 s
+server: connection 1 ended: Operation canceled
+mid-message disconnect: server noticed and returned
+(exit 0)
+### [sm] ./smsoak 8 200 65536
+soak: 8 senders x 200 messages up to 65536 bytes: 0 errors, 1600 served, 0.3 s
+server: connection 1 ended: Operation canceled
+mid-message disconnect: server noticed and returned
+(exit 0)
+### [sm] ./smsoak 16 300 8192
+soak: 16 senders x 300 messages up to 8192 bytes: 0 errors, 4800 served, 0.8 s
+server: connection 1 ended: Operation canceled
+mid-message disconnect: server noticed and returned
+(exit 0)
+======== 1219: size cap (1205 alone vs 1205 + 1219)
+### [sm] nl2 msg-big
+1 GiB announced: areas +1024 MiB after 1.5 s
+(exit 0)
+### [sm] nl2 msg-send
+send 8 MiB of data: No error, peer received 8388709 bytes
+send 65 MiB of data: No error, peer received 68157541 bytes
+(exit 0)
+### [smsize] nl2 msg-big
+1 GiB announced: areas +0 MiB after 1.5 s
+(exit 0)
+### [smsize] nl2 msg-send
+send 8 MiB of data: No error, peer received 8388709 bytes
+send 65 MiB of data: Value too large for defined type, peer received 0 bytes
+(exit 0)
+################ phase 1, x86
+======== 1204: tcp_shutdown_select_test, installed tcp module /boot/system/add-ons/kernel/network/protocols/tcp
+### [base] ./tsst
+FAIL accepted side, SHUT_RDWR: a thread waiting in poll() wakes up (returned 0 after 2.80 s)
+FAIL accepted side, SHUT_RDWR: a thread waiting in recv() wakes up (returned -1 after 2.80 s)
+14 failure(s)
+(exit 1)
+======== 1206: NetworkAddressBoundsTest
+### [base, guarded heap] ./test-bounds
+ok   Unflatten() of 16 bytes with ss_len 255 is rejected (Invalid Argument, Length() 255)
+FAIL   and Length() stays within the storage
+ok     and it copies safely
+flags:
+(exit 137)
+### [bounds, guarded heap] ./test-bounds
+ok   Unflatten() of 16 bytes with ss_len 255 is rejected (Invalid Argument, Length() 2)
+ok     and Length() stays within the storage
+ok     and it copies safely
+ok   Unflatten() of 32 bytes with ss_len 255 is rejected (Invalid Argument, Length() 2)
+ok     and Length() stays within the storage
+ok     and it copies safely
+ok   Unflatten() of 128 bytes with ss_len 255 is rejected (Invalid Argument, Length() 2)
+ok     and Length() stays within the storage
+ok     and it copies safely
+ok   Unflatten() of an AF_LINK address with ss_len 2 and sdl_alen 16 is rejected (Invalid Argument)
+ok     and LinkLevelAddressLength() stays within the storage
+ok   a valid AF_LINK address survives Flatten() and Unflatten()
+ok   Equals() of two addresses with ss_len 255 compares within the storage
+ok   AF_LINK string of 6 octets is accepted (No error, length 6)
+ok     and HostName() is the whole input
+ok   AF_LINK string of 116 octets is accepted (No error, length 116)
+ok     and HostName() is the whole input
+ok   AF_LINK string of 117 octets is rejected (Invalid Argument, length 0)
+ok   AF_LINK string of 125 octets is rejected (Invalid Argument, length 0)
+ok   AF_LINK string of 200 octets is rejected (Invalid Argument, length 0)
+ok   a constructor whose lookup fails leaves the address unset
+0 failure(s)
+(exit 0)
+======== 1207: NetworkAddressPrefixTest, main vs main + this commit only
+### [base] ./test-prefix
+ok   link level: 6 byte address < 8 byte address
+FAIL link level: 8 byte address is not < 6 byte address
+ok   link level: an address is not < itself
+9 failure(s)
+(exit 1)
+### [prefix] ./test-prefix
+ok   link level: 6 byte address < 8 byte address
+ok   link level: 8 byte address is not < 6 byte address
+ok   link level: an address is not < itself
+0 failure(s)
+(exit 0)
+======== 1208: NetworkAddressBracketTest
+### [base] ./test-brackets
+FAIL AF_INET6 "[::1]:8080", port 0: General system error, "(none)"
+FAIL AF_INET6 "[::1]", port 0: General system error, "(none)"
+FAIL AF_INET6 "[::1]", port 99: General system error, "(none)"
+FAIL AF_INET6 "[fe80::1]:22", port 0: General system error, "(none)"
+FAIL any      "[::1]:8080", port 0: General system error, "(none)"
+ok   AF_INET6 "::1", port 0: No error, "::1"
+ok   AF_INET  "127.0.0.1:8080", port 0: No error, "127.0.0.1:8080"
+ok   AF_INET  "127.0.0.1", port 80: No error, "127.0.0.1:80"
+ok   AF_INET  "[127.0.0.1]", port 80 is rejected: Invalid Argument
+ok   AF_INET  "[127.0.0.1]:8080", port 0 is rejected: Invalid Argument
+ok   any      "[127.0.0.1]", port 80 is rejected: Invalid Argument
+FAIL AF_INET  "127.0.0.1:", port 99: No error, "127.0.0.1"
+6 failure(s)
+(exit 1)
+### [brackets] ./test-brackets
+ok   AF_INET6 "[::1]:8080", port 0: No error, "[::1]:8080"
+ok   AF_INET6 "[::1]", port 0: No error, "::1"
+ok   AF_INET6 "[::1]", port 99: No error, "[::1]:99"
+ok   AF_INET6 "[fe80::1]:22", port 0: No error, "[fe80::1]:22"
+ok   any      "[::1]:8080", port 0: No error, "[::1]:8080"
+ok   AF_INET6 "::1", port 0: No error, "::1"
+ok   AF_INET  "127.0.0.1:8080", port 0: No error, "127.0.0.1:8080"
+ok   AF_INET  "127.0.0.1", port 80: No error, "127.0.0.1:80"
+ok   AF_INET  "[127.0.0.1]", port 80 is rejected: Invalid Argument
+ok   AF_INET  "[127.0.0.1]:8080", port 0 is rejected: Invalid Argument
+ok   any      "[127.0.0.1]", port 80 is rejected: Invalid Argument
+ok   AF_INET  "127.0.0.1:", port 99: No error, "127.0.0.1:99"
+0 failure(s)
+(exit 0)
+======== 1205: messages of 64 KiB and 1 MiB
+### [base] ./nltest sockmsg 65536
+   65536 byte message: SendMessage No error, receiver Operation canceled, received 0 bytes
+(exit 0)
+### [base] ./nltest sockmsg 1048576
+(exit 135)
+### [sm] ./nltest sockmsg 65536
+(exit 137)
+### [sm] ./nltest sockmsg 1048576
+(exit 137)
+======== 1205: soak, one messenger, several senders, checksummed replies
+### [base] ./smsoak 4 60 2097152
+soak: 4 senders x 60 messages up to 2097152 bytes: 236 errors, 4 served, 0.5 s
+server: connection 1 ended: Operation canceled
+mid-message disconnect: server noticed and returned
+(exit 1)
+### [base] ./smsoak 8 200 65536
+server: connection 0 ended: Operation timed out
+server: connection 1 ended: Operation canceled
+mid-message disconnect: server noticed and returned
+(exit 1)
+### [base] ./smsoak 16 300 8192
+soak: 16 senders x 300 messages up to 8192 bytes: 141 errors, 4666 served, 60.8 s
+server: connection 1 ended: Operation canceled
+mid-message disconnect: server noticed and returned
+(exit 1)
+### [sm] ./smsoak 4 60 2097152
+soak: 4 senders x 60 messages up to 2097152 bytes: 0 errors, 240 served, 1.5 s
+server: connection 1 ended: Operation canceled
+mid-message disconnect: server noticed and returned
+(exit 0)
+### [sm] ./smsoak 8 200 65536
+soak: 8 senders x 200 messages up to 65536 bytes: 0 errors, 1600 served, 0.3 s
+server: connection 1 ended: Operation canceled
+mid-message disconnect: server noticed and returned
+(exit 0)
+### [sm] ./smsoak 16 300 8192
+soak: 16 senders x 300 messages up to 8192 bytes: 0 errors, 4800 served, 0.8 s
+server: connection 1 ended: Operation canceled
+mid-message disconnect: server noticed and returned
+(exit 0)
+======== 1219: size cap (1205 alone vs 1205 + 1219)
+### [sm] nl2 msg-big
+1 GiB announced: areas +1024 MiB after 1.5 s
+(exit 0)
+### [sm] nl2 msg-send
+send 8 MiB of data: No error, peer received 8388709 bytes
+send 65 MiB of data: No error, peer received 68157541 bytes
+(exit 0)
+### [smsize] nl2 msg-big
+1 GiB announced: areas +0 MiB after 1.5 s
+(exit 0)
+### [smsize] nl2 msg-send
+send 8 MiB of data: No error, peer received 8388709 bytes
+send 65 MiB of data: Value too large for defined type, peer received 0 bytes
+(exit 0)
+15:01:38 snapshot taken
+installed fixed tcp module
+################ phase 2 (fixed tcp module), gcc2
+======== tcp module: /boot/system/non-packaged/add-ons/kernel/network/protocols/tcp
+======== 1204: tcp_shutdown_select_test
+### [base] ./tsst
+ok   accepted side, SHUT_RDWR: a thread waiting in poll() wakes up (returned 1 after 0.00 s)
+ok   accepted side, SHUT_RDWR: a thread waiting in recv() wakes up (returned 0 after 0.00 s)
+0 failure(s)
+(exit 0)
+======== 1205: destroy the messenger while the peer stays connected, 1 MiB
+### [base] ./sockmsgdiag 1048576 20
+    0.000 s server messenger InitCheck: No error
+    0.002 s server ReceiveMessage: Operation canceled
+    0.003 s client SendMessage: Broken pipe
+    0.003 s wait for server: No error
+    0.003 s client destroyed: No error
+20 rounds of 1048576 bytes: STALLED or short
+(exit 1)
+### [sm] ./sockmsgdiag 1048576 300
+300 rounds of 1048576 bytes: all received
+(exit 0)
+### [smsize] ./sockmsgdiag 1048576 300
+300 rounds of 1048576 bytes: all received
+(exit 0)
+### [base] ./nltest sockmsg 1048576
+(exit 135)
+### [sm] ./nltest sockmsg 1048576
+ 1048576 byte message: SendMessage No error, receiver No error, received 1048576 bytes
+(exit 0)
+################ phase 2 (fixed tcp module), x86
+======== tcp module: /boot/system/non-packaged/add-ons/kernel/network/protocols/tcp
+======== 1204: tcp_shutdown_select_test
+### [base] ./tsst
+ok   accepted side, SHUT_RDWR: a thread waiting in poll() wakes up (returned 1 after 0.00 s)
+ok   accepted side, SHUT_RDWR: a thread waiting in recv() wakes up (returned 0 after 0.00 s)
+0 failure(s)
+(exit 0)
+======== 1205: destroy the messenger while the peer stays connected, 1 MiB
+### [base] ./sockmsgdiag 1048576 20
+    0.003 s server messenger InitCheck: No error
+    0.007 s client SendMessage: Broken pipe
+    0.007 s server ReceiveMessage: Operation canceled
+    0.008 s wait for server: No error
+    0.008 s client destroyed: No error
+20 rounds of 1048576 bytes: STALLED or short
+(exit 1)
+### [sm] ./sockmsgdiag 1048576 300
+300 rounds of 1048576 bytes: all received
+(exit 0)
+### [smsize] ./sockmsgdiag 1048576 300
+300 rounds of 1048576 bytes: all received
+(exit 0)
+### [base] ./nltest sockmsg 1048576
+ 1048576 byte message: SendMessage Connection reset by peer, receiver Operation canceled, received 0 bytes
+(exit 0)
+### [sm] ./nltest sockmsg 1048576
+ 1048576 byte message: SendMessage No error, receiver No error, received 1048576 bytes
+(exit 0)
+15:02:44 rolling back
+15:04:41 after rollback: ls: cannot access '/boot/system/non-packaged/add-ons/kernel/network/protocols/tcp': No such file or directory
+15:05:02 snapshot left: 0; snapshots: "name":"pre-base-update-claude" "name":"current" 
+15:05:02 done

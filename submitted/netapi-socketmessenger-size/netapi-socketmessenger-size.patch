@@ -1,4 +1,4 @@
-From ff81e8c521e3345860752be292903bc64c31fc7f Mon Sep 17 00:00:00 2001
+From 65828ad68d29c952c6652afbedba0081c4196193 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Fri, 11 Dec 2026 09:33:26 -0600
 Subject: [PATCH] libnetapi: bound the size of BSocketMessenger messages
@@ -16,7 +16,7 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  1 file changed, 7 insertions(+), 1 deletion(-)
 
 diff --git a/src/kits/network/libnetapi/SocketMessenger.cpp b/src/kits/network/libnetapi/SocketMessenger.cpp
-index 7735a2b05c..c619df6a6d 100644
+index 44175cb5a9..a409c05c0c 100644
 --- a/src/kits/network/libnetapi/SocketMessenger.cpp
 +++ b/src/kits/network/libnetapi/SocketMessenger.cpp
 @@ -21,6 +21,10 @@
@@ -30,7 +30,7 @@ index 7735a2b05c..c619df6a6d 100644
  
  // #pragma mark - BSocketMessenger::Private
  
-@@ -313,6 +317,8 @@ status_t
+@@ -323,6 +327,8 @@ status_t
  BSocketMessenger::_SendMessage(const BMessage& message)
  {
  	ssize_t flatSize = message.FlattenedSize();
@@ -39,7 +39,7 @@ index 7735a2b05c..c619df6a6d 100644
  	ssize_t totalSize = flatSize + sizeof(ssize_t);
  
  	char* buffer = new(std::nothrow) char[totalSize];
-@@ -348,7 +354,7 @@ BSocketMessenger::_ReadMessage(BMessage& _message)
+@@ -358,7 +364,7 @@ BSocketMessenger::_ReadMessage(BMessage& _message)
  	if (error != B_OK)
  		return error;
  

@@ -1,4 +1,4 @@
-From a1d1bb507fe12effef33759290a448bafb19d978 Mon Sep 17 00:00:00 2001
+From 01b4e89bd095f063371cd4164d9a3d73930ade1f Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Thu, 10 Dec 2026 22:36:25 -0600
 Subject: [PATCH] tcp: wake readers on shutdown(SHUT_RD)
@@ -28,8 +28,8 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
  .../network/protocols/tcp/TCPEndpoint.cpp     |  10 +-
  src/tests/system/network/Jamfile              |   3 +
- .../network/tcp_shutdown_select_test.cpp      | 173 ++++++++++++++++++
- 3 files changed, 185 insertions(+), 1 deletion(-)
+ .../network/tcp_shutdown_select_test.cpp      | 188 ++++++++++++++++++
+ 3 files changed, 200 insertions(+), 1 deletion(-)
  create mode 100644 src/tests/system/network/tcp_shutdown_select_test.cpp
 
 diff --git a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
@@ -77,10 +77,10 @@ index 1e79642e25..bc4028695e 100644
  
 diff --git a/src/tests/system/network/tcp_shutdown_select_test.cpp b/src/tests/system/network/tcp_shutdown_select_test.cpp
 new file mode 100644
-index 0000000000..4253c8f8ca
+index 0000000000..2ea0381b41
 --- /dev/null
 +++ b/src/tests/system/network/tcp_shutdown_select_test.cpp
-@@ -0,0 +1,173 @@
+@@ -0,0 +1,188 @@
 +/*
 + * Copyright 2026, Alan Shearer, sakison@gmail.com.
 + * SPDX-License-Identifier: MIT
@@ -133,6 +133,8 @@ index 0000000000..4253c8f8ca
 +	socklen_t length = sizeof(address);
 +
 +	int listener = socket(AF_INET, SOCK_STREAM, 0);
++	if (listener < 0)
++		return false;
 +	if (bind(listener, (sockaddr*)&address, sizeof(address)) != 0
 +		|| listen(listener, 1) != 0
 +		|| getsockname(listener, (sockaddr*)&address, &length) != 0) {
@@ -140,6 +142,10 @@ index 0000000000..4253c8f8ca
 +		return false;
 +	}
 +	client = socket(AF_INET, SOCK_STREAM, 0);
++	if (client < 0) {
++		close(listener);
++		return false;
++	}
 +	if (connect(client, (sockaddr*)&address, sizeof(address)) != 0) {
 +		close(client);
 +		close(listener);
@@ -147,7 +153,11 @@ index 0000000000..4253c8f8ca
 +	}
 +	server = accept(listener, NULL, NULL);
 +	close(listener);
-+	return server >= 0;
++	if (server < 0) {
++		close(client);
++		return false;
++	}
++	return true;
 +}
 +
 +
@@ -207,7 +217,12 @@ index 0000000000..4253c8f8ca
 +
 +	waiter_args args = { sock, kind, -2 };
 +	pthread_t thread;
-+	pthread_create(&thread, NULL, waiter, &args);
++	if (pthread_create(&thread, NULL, waiter, &args) != 0) {
++		check(false, "start the waiting thread");
++		close(client);
++		close(server);
++		return;
++	}
 +	usleep(200000);
 +
 +	struct timeval start, end;

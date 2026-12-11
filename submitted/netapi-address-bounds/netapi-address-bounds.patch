@@ -1,4 +1,4 @@
-From 7ce758e5bc58fb572ed53673bbae9e5af438ea40 Mon Sep 17 00:00:00 2001
+From 87d822b352e06b239c86b7adacacb1ae0e73de41 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Thu, 10 Dec 2026 17:57:54 -0600
 Subject: [PATCH] libnetapi: bound BNetworkAddress lengths
@@ -15,7 +15,8 @@ the storage holds, and SetTo(const sockaddr&, size_t) copies at most
 that much. operator= copies the whole storage, as the copy constructor
 does, so no stale bytes are left behind. LinkLevelInterface() and
 LinkLevelAddressLength() never report more than fits in the storage,
-whatever the length fields say.
+whatever the length fields say, and Equals() compares no more than
+Length() bytes.
 
 _ParseLinkAddress() accepted up to 128 octets, but only 116 fit after
 the sockaddr_dl header: 117 to 124 octets overwrote fStatus, and 125 or
@@ -39,24 +40,24 @@ Adds NetworkAddressBoundsTest (src/tests/kits/net).
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- src/kits/network/libnetapi/NetworkAddress.cpp |  67 ++++++--
+ src/kits/network/libnetapi/NetworkAddress.cpp |  69 +++++--
  src/tests/kits/net/Jamfile                    |   3 +
- .../kits/net/NetworkAddressBoundsTest.cpp     | 153 ++++++++++++++++++
- 3 files changed, 212 insertions(+), 11 deletions(-)
+ .../kits/net/NetworkAddressBoundsTest.cpp     | 176 ++++++++++++++++++
+ 3 files changed, 236 insertions(+), 12 deletions(-)
  create mode 100644 src/tests/kits/net/NetworkAddressBoundsTest.cpp
 
 diff --git a/src/kits/network/libnetapi/NetworkAddress.cpp b/src/kits/network/libnetapi/NetworkAddress.cpp
-index e2d98067da..8094fd793a 100644
+index e2d98067da..b6f9df0bb6 100644
 --- a/src/kits/network/libnetapi/NetworkAddress.cpp
 +++ b/src/kits/network/libnetapi/NetworkAddress.cpp
-@@ -12,6 +12,7 @@
- #include <arpa/inet.h>
+@@ -13,6 +13,7 @@
  #include <ctype.h>
  #include <errno.h>
-+#include <stddef.h>
  #include <netinet/in.h>
++#include <stddef.h>
  #include <stdio.h>
  #include <sys/sockio.h>
+ 
 @@ -38,6 +39,12 @@ addr_bitcount(uint32 bitfield)
  #endif
  
@@ -157,6 +158,15 @@ index e2d98067da..8094fd793a 100644
  }
  
  
+@@ -1095,7 +1120,7 @@ BNetworkAddress::Equals(const BNetworkAddress& other, bool includePort) const
+ 			if (fAddress.ss_len != other.fAddress.ss_len)
+ 				return false;
+ 
+-			return memcmp(&fAddress, &other.fAddress, fAddress.ss_len) == 0;
++			return memcmp(&fAddress, &other.fAddress, Length()) == 0;
+ 	}
+ }
+ 
 @@ -1144,11 +1169,25 @@ BNetworkAddress::Unflatten(type_code code, const void* buffer, ssize_t size)
  	if (!AllowsTypeCode(code))
  		return fStatus = B_BAD_TYPE;
@@ -239,10 +249,10 @@ index 9ace0b217e..0f58be787b 100644
  
 diff --git a/src/tests/kits/net/NetworkAddressBoundsTest.cpp b/src/tests/kits/net/NetworkAddressBoundsTest.cpp
 new file mode 100644
-index 0000000000..8297e8fe07
+index 0000000000..e5a21e57b6
 --- /dev/null
 +++ b/src/tests/kits/net/NetworkAddressBoundsTest.cpp
-@@ -0,0 +1,153 @@
+@@ -0,0 +1,176 @@
 +/*
 + * Copyright 2026, Alan Shearer, sakison@gmail.com.
 + * SPDX-License-Identifier: MIT
@@ -252,7 +262,8 @@ index 0000000000..8297e8fe07
 +	sockaddr_storage holds: Unflatten() rejects a length field larger than the
 +	data, and an AF_LINK address whose own lengths do not fit; a link level
 +	address string longer than fits is rejected and the host name is the whole
-+	input; a constructor whose lookup fails leaves the address unset.
++	input; a constructor whose lookup fails leaves the address unset;
++	Equals() compares no more than the storage.
 +	Run it with libroot_debug.so and MALLOC_DEBUG=g to catch overruns.
 +*/
 +
@@ -369,6 +380,27 @@ index 0000000000..8297e8fe07
 +}
 +
 +
++static void
++test_equals_length()
++{
++	// The writable sockaddr lets a caller set any length. On the heap, so
++	// that the guarded heap catches a comparison past the storage.
++	BNetworkAddress* first = new BNetworkAddress;
++	BNetworkAddress* second = new BNetworkAddress;
++	BNetworkAddress* addresses[] = { first, second };
++	for (int i = 0; i < 2; i++) {
++		sockaddr& address = *addresses[i];
++		address.sa_len = 255;
++		address.sa_family = AF_UNIX;
++	}
++	check(first->Equals(*second),
++		"Equals() of two addresses with ss_len 255 compares within the"
++		" storage");
++	delete first;
++	delete second;
++}
++
++
 +int
 +main()
 +{
@@ -379,6 +411,7 @@ index 0000000000..8297e8fe07
 +	test_unflatten_length(32);
 +	test_unflatten_length(sizeof(sockaddr_storage));
 +	test_unflatten_link();
++	test_equals_length();
 +
 +	const size_t maxOctets = sizeof(sockaddr_storage)
 +		- offsetof(sockaddr_dl, sdl_data);

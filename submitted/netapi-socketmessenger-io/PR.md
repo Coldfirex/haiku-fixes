@@ -28,11 +28,13 @@ Unset() closed the socket and then waited for the reader thread. That could hang
 
 Shut the socket down first, which makes it readable (end of stream), wait for the reader, and only then close it.
 
+A reader that ends by itself (peer gone, bad message) closes the socket too. That close and the check before `shutdown()` happen under a lock, so `Unset()` cannot shut down a descriptor that the reader has just closed and another thread has been given again. A messenger made from a `BSocket` shares the connection with it (through a duplicate of its descriptor), so destroying the messenger also ends that connection for the `BSocket`; the comment in `Unset()` says so.
+
 Needs the TCP stack to wake readers on shutdown(SHUT_RD) ("tcp: wake readers on shutdown(SHUT_RD)"); before that, it still hangs.
 
 ## Revert plan
 
-Revert c543a07c05, 2826009b5a, 7efae5fbb8. Revert all three together or only the last (the first two do not depend on it). Large messages then fail again, concurrent sends can corrupt the stream, and the destructor can hang.
+Revert c543a07c05, 2826009b5a, 7139167eda. Revert all three together or only the last (the first two do not depend on it). Large messages then fail again, concurrent sends can corrupt the stream, and the destructor can hang.
 
 ## How this was tested
 
@@ -44,6 +46,8 @@ No in-tree test: the destructor case only passes once the TCP stack wakes reader
 | Soak: one messenger, 4×4 MB, 8×64 KB, 16×8 KB senders with checksummed replies | 392, 1583, 4385 errors | 0 |
 | Destroy the messenger while the peer stays connected, 1 MiB message, repeated (with the TCP fix) | stalls in the first round | 300/300 rounds on x86_64, and on x86_gcc2 with both compilers |
 | Same, with the TCP fix but the first version of the last commit (socket closed before the reader stopped) | stalls in the first round | stalls at round 5 to 7: the second race, which the last commit fixes |
+
+Re-run after the review (socket lock added to the last commit), this time with each library built from main alone or from this branch alone, on x86_64 and on x86_gcc2 with both compilers: the soak gave 0 errors with this change (main: 236, about 1590, and 141 to 4054 errors), and the destroy loop with the TCP fix installed (in a Proxmox snapshot, rolled back after) passed 300/300 rounds on all three builds, where main stalls or ends short in the first round. Exported symbols: unchanged on gcc2; on gcc 15 one extra weak symbol, the inline `AutoLocker<BLocker>::Unlock()` used by the send lock.
 
 ## Known limits
 

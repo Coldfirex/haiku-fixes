@@ -197,7 +197,7 @@ index 2d84f772a9..2e03dff315 100644
 2.56.1.windows.2
 
 
-From 7efae5fbb8a8bc5a683562da2dad2405ee6c62a0 Mon Sep 17 00:00:00 2001
+From 7139167edadc371df9b51fa3bcff083bdf520abe Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Thu, 10 Dec 2026 22:36:34 -0600
 Subject: [PATCH 3/3] libnetapi: stop BSocketMessenger's reader before closing
@@ -217,17 +217,24 @@ connection open:
 Shut the socket down first, which makes it readable (end of stream),
 wait for the reader, and only then close it.
 
+A reader that ends by itself (peer gone, bad message) closes the socket
+too. Do that and the check before shutdown() under a lock, so Unset()
+cannot shut down a descriptor that the reader has just closed and
+another thread has been given again. A messenger made from a BSocket
+shares the connection with it, so this also ends that connection for
+the BSocket; say so in the comment.
+
 Needs the TCP stack to wake readers on shutdown(SHUT_RD) ("tcp: wake
 readers on shutdown(SHUT_RD)"); before that, it still hangs.
 
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- src/kits/network/libnetapi/SocketMessenger.cpp | 11 ++++++++++-
- 1 file changed, 10 insertions(+), 1 deletion(-)
+ .../network/libnetapi/SocketMessenger.cpp     | 24 ++++++++++++++++++-
+ 1 file changed, 23 insertions(+), 1 deletion(-)
 
 diff --git a/src/kits/network/libnetapi/SocketMessenger.cpp b/src/kits/network/libnetapi/SocketMessenger.cpp
-index 2e03dff315..7735a2b05c 100644
+index 2e03dff315..44175cb5a9 100644
 --- a/src/kits/network/libnetapi/SocketMessenger.cpp
 +++ b/src/kits/network/libnetapi/SocketMessenger.cpp
 @@ -6,6 +6,8 @@
@@ -239,7 +246,23 @@ index 2e03dff315..7735a2b05c 100644
  #include <Locker.h>
  #include <Message.h>
  #include <MessageQueue.h>
-@@ -140,8 +142,15 @@ BSocketMessenger::Unset()
+@@ -37,6 +39,7 @@ struct BSocketMessenger::Private {
+ 			ReplyMessageMap		fReceivedReplies;
+ 			BMessageQueue		fReceivedMessages;
+ 			BLocker				fSendLock;
++			BLocker				fSocketLock;
+ 			int64				fReplyIDCounter;
+ };
+ 
+@@ -48,6 +51,7 @@ BSocketMessenger::Private::Private()
+ 	fReceivedReplies(),
+ 	fReceivedMessages(),
+ 	fSendLock("socket messenger send"),
++	fSocketLock("socket messenger socket"),
+ 	fReplyIDCounter(0)
+ {
+ }
+@@ -140,8 +144,23 @@ BSocketMessenger::Unset()
  	if (fPrivateData == NULL)
  		return;
  
@@ -249,13 +272,32 @@ index 2e03dff315..7735a2b05c 100644
 +	// reader that gets there after the close would poll descriptor -1, which
 +	// poll() ignores, and wait forever. Shutting the socket down makes it
 +	// readable (end of stream), so the reader returns.
++	//
++	// The lock keeps a reader that is closing the socket itself from
++	// doing so between the check and the shutdown(), which could then hit
++	// another socket given the same descriptor. A messenger made from a
++	// BSocket shares the connection with it (through a duplicate of its
++	// descriptor), so this ends that connection for the BSocket too.
++	fPrivateData->fSocketLock.Lock();
 +	if (fSocket.Socket() >= 0)
 +		shutdown(fSocket.Socket(), SHUT_RDWR);
++	fPrivateData->fSocketLock.Unlock();
  	wait_for_thread(fPrivateData->fReplyReader, NULL);
 +	fSocket.Disconnect();
  	fPrivateData->fReplyReader = -1;
  	fPrivateData->ClearMessages();
  
+@@ -415,7 +434,10 @@ BSocketMessenger::_MessageReader(void* arg)
+ 
+ 	// if we exit our message loop, ensure everybody wakes up and knows
+ 	// we're no longer receiving messages.
++	// Under the socket lock: see Unset().
++	data->fSocketLock.Lock();
+ 	messenger->fSocket.Disconnect();
++	data->fSocketLock.Unlock();
+ 	release_sem_etc(data->fMessageWaiters, 1, B_RELEASE_ALL);
+ 	return error;
+ }
 -- 
 2.56.1.windows.2
 

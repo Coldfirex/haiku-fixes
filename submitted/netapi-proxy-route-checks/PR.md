@@ -1,7 +1,7 @@
 Title: libnetapi: proxy CONNECT host and route source checks
 Branch: netapi-proxy-route-checks
 
-Two small robustness fixes:
+Two small robustness fixes, one commit each:
 
 - **Proxy CONNECT without a host name.** `BProxySecureSocket::Connect()` sent `CONNECT <host name>:<port>`. A peer built from an address rather than a name has no host name, so the proxy got `CONNECT :443`. The address is used in that case, in brackets for IPv6 as the request form needs.
 - **Route without a source address.** `BNetworkAddress::ResolveForDestination()` copied the route's source address without checking it. The stack leaves it NULL when the route's interface address has no local address. It now returns `B_ENTRY_NOT_FOUND` then, and copies only the address's own length.
@@ -10,7 +10,7 @@ Haiku master has the same code.
 
 ## Revert plan
 
-Revert 7eee2a4. Nothing depends on it.
+Revert 877cba1cd3 (the CONNECT host) and ac471478bf (the route source) together, or either one alone: they are independent. Nothing depends on them.
 
 ## How this was tested
 
