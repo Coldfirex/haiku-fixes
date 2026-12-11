@@ -11,10 +11,9 @@ log() { echo "$(date +%T) $*" >> $O; }
 waitboot() { sleep 40; for k in $(seq 1 60); do timeout 15 $S/vm109.sh true >/dev/null 2>&1 </dev/null && { sleep 15; return 0; }; sleep 5; done; return 1; }
 snapcount() { $PVE GET /nodes/pve/qemu/$N/snapshot | grep -c "\"name\":\"$SNAP\""; }
 : > $O; log "start"
-while ! grep -q "^done$" $S/hf/libnetapi-audit/build32/sockmsg-x86-rerun.txt 2>/dev/null; do sleep 20; done
-scp -q $D/1039-v1.diff $D/1039-v2.diff $D/udp_bind_connected_test.cpp user@$H:abt/ </dev/null
+scp -q $D/udp1039-build.sh $D/1039-v1.diff $D/1039-v2.diff $D/udp_bind_connected_test.cpp user@$H:abt/ </dev/null
 for v in v1 v2; do
-	log "build $v: $(T=3000 r "cd /boot/home/Desktop/sources/haiku || exit 1; ORIG=\$(git rev-parse HEAD); git apply ~/abt/1039-$v.diff || exit 1; (cd generated; jam -q udp > ~/abt/udp-$v-jam.log 2>&1; echo jam \$?); f=\$(find generated/objects -path '*protocols/udp/udp' -type f -newer ~/abt/1039-$v.diff | head -1); echo \$f; [ -n \"\$f\" ] && cp \$f ~/abt/udp-$v && md5sum ~/abt/udp-$v | cut -c1-8; git checkout -q -- . && git checkout -q --detach \$ORIG; echo restored \$(git status --short --untracked-files=no | wc -l) \$(git rev-parse --short=10 HEAD)" | tr '\n' ' ')"
+	log "build $v: $(T=900 r "bash ~/abt/udp1039-build.sh $v" | tr '\n' ' ')"
 done
 r 'test -f ~/abt/udp-v1 && test -f ~/abt/udp-v2 && echo both' | grep -q "^both" || { log "modules missing; stopping"; exit 1; }
 log "test build: $(r 'cd ~/abt && g++ -Wall -Wno-multichar -o ubc-gcc2 udp_bind_connected_test.cpp -lnetwork 2>&1 | head -3; setarch x86 g++ -Wall -Wextra -o ubc-x86 udp_bind_connected_test.cpp -lnetwork 2>&1 | head -3; ls ubc-gcc2 ubc-x86 | tr "\n" " "')"
