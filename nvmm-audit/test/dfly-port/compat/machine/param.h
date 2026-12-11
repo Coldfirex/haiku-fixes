@@ -1,0 +1,4 @@
+#ifndef COMPAT_MACHINE_PARAM_H
+#define COMPAT_MACHINE_PARAM_H
+#define UPAGES		4
+#endif
