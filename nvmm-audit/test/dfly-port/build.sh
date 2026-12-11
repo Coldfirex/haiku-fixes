@@ -10,6 +10,11 @@ F="-g -std=c99 -Wall -mno-red-zone -ffreestanding -nostdinc -isystem $GI -I$D/co
 # -mno-sse: gcc 15 clears small structures with SSE stores, which fault (#NM) before
 # smallkern clears CR0.TS (locore sets it) and before it has an IDT: the guest triple-faults.
 # The guest FPU test (a float in trap()) then runs on the x87.
-for s in console.c main.c locore.S trap.S; do gcc $F -c -o $O/sk/${s%.*}.o $D/demo/smallkern/$s; done
+# main.c gets an fninit after its clts(): with -mno-sse the float in trap() is x87, and the
+# x87 reset state has every exception unmasked, so the first fadd would raise #MF in a loop.
+sed "s/^\tclts();/\tclts(); __asm__ volatile(\"fninit\");/" $D/demo/smallkern/main.c > $O/sk/main.c
+grep -q fninit $O/sk/main.c || { echo "build.sh: fninit not inserted" >&2; exit 1; }
+for s in console.c locore.S trap.S; do gcc $F -c -o $O/sk/${s%.*}.o $D/demo/smallkern/$s; done
+gcc $F -I$D/demo/smallkern -c -o $O/sk/main.o $O/sk/main.c
 ld -o $O/smallkern -X -z max-page-size=0x100000 -Ttext 0x100000 -T $D/demo/smallkern/smallkern.ldscript $O/sk/*.o
 file $O/smallkern 2>/dev/null || true
