@@ -1,0 +1,107 @@
+# NVMM Haiku-glue audit (started 2026-12-11)
+
+Scope (TODO.md): the Haiku-specific code around NVMM, not the imported
+reference implementation: nvmm_haiku.cpp, nvmm_os.h, VMVirtualAddressSpace.*,
+include/machine/*, plus Haiku's edits inside the imported files.
+Base: RenkuOS main 5aaed4d862. Testing on the laptop only (Intel i7-7700HQ,
+VMX + EPT), as the user decided on 2026-12-10.
+
+## Test setup (laptop)
+
+- `~/nvmm/tree`: own clone of main 5aaed4d8, configured with `../configure`,
+  `jam -q -j6 kernel_x86_64 nvmm`. Variants of the driver in `~/nvmm/bin/<v>/nvmm`:
+  A = stock, L = lock-order fix, V = address-space leak fix, LV = both.
+- Test system package `haiku-nvmmA` = the installed haiku 2027-18 package with
+  kernel_x86_64 from the tree and the stock driver (revision 91). Driver
+  variants go in as non-packaged overrides (`use.sh <v>`, reboots).
+  Restore: `pkgman install ~/nvmm/pkg/orig-haiku-2027-18.hpkg` (md5 de043fee),
+  `use.sh none`, reboot.
+- Tests: the in-tree tests (src/tests/add-ons/kernel/drivers/nvmm: io_assist,
+  mem_assist, preempt_race) built by hand against libnvmm, and
+  `test/nvstress.c` (sig, kill, close, maplock, maplock2, life, killmap,
+  hvasize). `test/run.sh <variant> <suites>` runs them, logs in
+  `~/nvmm/results/<variant>/`.
+
+## Upstream Haiku NVMM commits RenkuOS doesn't have
+
+| Haiku | What | RenkuOS |
+|---|---|---|
+| 9708742299 | disable interrupts before touching thread->cpu in os_preempt_* (Haiku #20224) | Not needed: RenkuOS fixed the same race another way, a per-thread count (75322b3ca0, RenkuOS #148). The TODO's "first: import 9708742299" is dropped. |
+| da51075c78 | RemoveAndPut() instead of Put() in os_vmspace_destroy (Haiku #20428) | Missing. Not enough by itself; see finding 2. |
+| 9541654f92 | os_return_needed() also returns when signals are pending | Missing. Measured on the laptop: signals reach a thread running a spinning guest in 2.7 ms mean, 3.0 ms worst (the run returns at every scheduler quantum), and SIGKILL takes 5 ms. Worth importing as its own small PR (latency only, not a hang). |
+
+## Findings
+
+1. **Deadlock: os_vmobj_map() locks the cache before the address space.**
+   vm_soft_fault() read-locks the address space, then locks the area's cache
+   (vm_area_get_locked_cache). os_vmobj_map() locks the vmobj cache, then
+   write-locks the address space. A guest fault on guest RAM (os_vmspace_fault)
+   while another thread maps the same hva range at another GPA deadlocks both.
+   Same for a host thread touching the hva range. Found by nvstress maplock2:
+   on stock (packaged driver and main) every thread of the test team
+   hangs within the first second, unkillable (SIGKILL doesn't remove the team),
+   and every later NVMM user hangs too (machine_create write-locks every
+   machine slot); only a reboot helps. Any unprivileged app can do this.
+   Fix: lock the address space first; also unlock it if the cache lock fails
+   (the old code left the cache locked when WriteLock() failed).
+   Branch nvmm-vmobj-map-lock-order.
+2. **Leak: a destroyed machine's address space is never freed.**
+   os_vmspace_destroy() calls Put(). Put() deletes an address space only by
+   looking its ID up in sAddressSpaceTable, but VMVirtualAddressSpace has ID -1
+   and was never inserted, so the object, its EPT translation map and the
+   map's page tables leak. nvstress life: ~4.2 pages (17 KB) of RAM and ~4.7 KB
+   of kernel heap per machine, still gone after the process exits (+8073 pages
+   for 1922 machines; linear). Haiku's da51075c78 (RemoveAndPut) deletes the
+   areas, but RemoveAndPut() ends in the same Put(), so Haiku still leaks the
+   object. Fix: RemoveAndPut(), then delete the address space.
+   Branch nvmm-vmspace-destroy-leak.
+3. **Panic on CPUs without XSAVE.** haiku_get_xsave_mask() returns 0 there, and
+   haiku_save_fpu()/haiku_restore_fpu() panic on any mask but x87 and x87|SSE:
+   the first vCPU run on Nehalem/Westmere/AMD 10h panics. Fix: FXSAVE/FXRSTOR
+   for a 0 mask. Tested with a test-only hook forcing the 0 mask (no such CPU).
+   Branch nvmm-fpu-without-xsave.
+4. **Signals wait for a reschedule.** Haiku's 9541654f92 (os_return_needed()
+   also checks pending signals), cherry-picked: 2.7 ms -> 5 us. Must merge
+   after finding 5, or real guests get ~2x slower. Branch nvmm-return-on-signals.
+5. **Guest APIC timer storm (CPUID leaf 0x15 passed through).** Linux takes
+   its APIC timer rate from the host crystal (24 MHz) while QEMU emulates
+   1 GHz: timers fire ~42x early, ~9700 timer exits/s idle. Fix: zero the
+   leaf. Real guests: fork+exec 3x faster, serial 2.4x, boot 13-15 -> 10 s.
+   Branch nvmm-cpuid-hide-crystal. Found by the performance work below.
+
+Performance work (real guests under QEMU, host-only benchmarks, profiles), with
+core RenkuOS bottlenecks (C-state choice, TLS lookups, BFS small appends) and
+the unsubmitted EPT/RVI Flush() fix (branch nvmm-ept-flush-reset):
+see performance.md.
+
+Real guests: Alpine Linux 3.25 under QEMU 8.2.2 -accel nvmm (installed on the
+laptop from HaikuPorts): test/vmtest.sh, vmperf.sh, vmperf2.sh, vmcmd.sh,
+prof.sh.
+
+
+## Code-read findings, not yet tested
+
+- os_vmspace_create(): `new(std::nothrow)` translation map used without a
+  NULL check (SetFlushCallback on NULL).
+- nvmm.c (imported) never checks os_mem_alloc/os_mem_zalloc/os_vmspace_create/
+  os_vmobj_create results: on NetBSD they use KM_SLEEP and can't fail; Haiku
+  maps them to malloc/calloc. nvmm_machine_create (mach->vm, commvmobj),
+  nvmm_hva_map (hmapping->vmobj, user-sized), machine/vcpu configure, the
+  machdata allocations in the VMX/SVM backends.
+- os_vmobj_create(): page count kept in int32 (`size / PAGE_SIZE`), so a large
+  hva_map size truncates. nvstress hvasize (ALL+C): 0/unaligned EINVAL,
+  2 GB and 4 GB+4 KB ok, 64 GB and more ENOMEM, no crash; the cast is still
+  wrong past 2^31 pages (8 TB), unreachable today.
+- nvmm_control_hook(): BStackOrHeapArray result not checked (len is at most
+  IOCPARM_MAX, so only under memory pressure).
+- os_cpuset_init() uses `new`, os_cpuset_destroy() uses free().
+- ilog2() macro lacks outer parentheses; both users are safe today.
+- os_vmobj_unmap() passes `end - start - 1` as the size; harmless because
+  vm_unmap_address_range() rounds up to pages.
+- nvmm_open_hook(): O_WRONLY opens get nvmm_root_owner (may control every
+  machine). On NetBSD the device node's permissions limit that to root;
+  check /dev/misc/nvmm permissions on RenkuOS (crw-r--r--, owner user).
+
+## Test results
+
+See `results/` (copied from the laptop) and the STATUS of each fix folder.

@@ -41,20 +41,22 @@ Priority order (proposal):
 Tools: own harnesses like fuzz.cpp first (gcc2-buildable); check whether a coverage-guided fuzzer (libFuzzer/AFL++
 with sanitizers) builds for x86_64 RenkuOS for targets 1, 2, 6 and 8, or run those parsers on Linux via the
 host build tools where they compile there (hpkg, BMessage format, driver_settings).
-## NVMM Haiku-glue audit (requested 2026-12-10; next up: libnetapi PRs all submitted)
-Audit the Haiku-specific code around NVMM, not the imported NVMM reference implementation itself:
-nvmm_haiku.cpp (832 lines), nvmm_os.h (569; NetBSD kernel API -> Haiku mappings), VMVirtualAddressSpace.*,
-include/machine/*, the cpu.h preemption hook, Jamfiles/packaging, plus Haiku's own edits inside the imported
-files (diff nvmm.c, nvmm_x86_*.c, libnvmm*.c against the NVMM reference implementation).
-Look for: VM/vCPU lifetime (close vs ioctl, team death), lock/preemption/interrupt mapping semantics, vCPU
-thread CPU migration (class of Haiku 9708742299), guest memory areas (wiring, unmap vs running vCPU, cleanup
-on app death), ioctl bounds checks, FPU/register save/restore, error-path leaks.
-First: import Haiku 9708742299 (NVMM: disable interrupts before touching thread->cpu) as its own small PR.
-Testing: LAPTOP ONLY (user decision 2026-12-10; no nested virt on VM 108). Build and run the in-tree tests
-(src/tests/add-ons/kernel/drivers/nvmm: h_io_assist, h_mem_assist, h_preempt_race) as a baseline, then stress:
-parallel VM/vCPU create/destroy, kill the owner mid-run, map/unmap guest memory while running, vCPU migration,
-malformed ioctls; QEMU with NVMM acceleration if HaikuPorts' QEMU supports it. 32-bit: N/A (x86_64 only),
-but confirm x86_gcc2h builds exclude it cleanly. Laptop test kernels are pre-approved.
+## NVMM Haiku-glue audit (requested 2026-12-10; testing DONE 2026-12-11, PRs ready, not pushed)
+Record: nvmm-audit/README.md (findings), nvmm-audit/performance.md (bottlenecks), nvmm-audit/results/.
+Ready (each has patch, STATUS, PR.md), submit in this order:
+- nvmm-cpuid-hide-crystal: guest APIC timer storm (CPUID leaf 0x15) - big real-guest speedup. FIRST.
+- nvmm-vmobj-map-lock-order: unkillable deadlock (any app can trigger).
+- nvmm-vmspace-destroy-leak: ~4.3 pages + heap per destroyed machine.
+- nvmm-fpu-without-xsave: panic on CPUs without XSAVE (simulated test).
+- nvmm-return-on-signals: Haiku 9541654f92 cherry-pick. Only AFTER cpuid-hide-crystal (alone it halves guest speed).
+Haiku 9708742299 not needed (RenkuOS fixed the race in 75322b3ca0, #148).
+Not for submission alone: nvmm-ept-flush-reset (correct, no measurable effect).
+Later (performance.md): x86_cstates latency-aware state choice (core; 56 us -> 5.5 us wakeups when blocked);
+runtime_loader __tls_get_addr fast path (8.6 ns extra per access); nvmm_vcpu_stop() (NetBSD libnvmm v2) so
+QEMU kicks vCPUs without signals; os_ipi_kickall() to only the machine's CPUs; 2 MB EPT pages; BFS small-append
+cost (2.7 us). Robustness PR from the code-read list in README (unchecked allocations, new/free mismatch, etc.).
+Laptop: restored 13:49 (original haiku 2027-18, no override); qemu 8.2.2 left installed; ~/nvmm workspace kept.
+
 
 ## libnetapi audit (requested 2026-12-10)
 Full code audit of src/kits/network/libnetapi (BNetAddress/BNetEndpoint/BNetBuffer R5 API, BUrl, BNetworkAddress,

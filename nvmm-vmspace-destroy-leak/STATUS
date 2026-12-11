@@ -1,0 +1,17 @@
+state: ready, not pushed (branch nvmm-vmspace-destroy-leak, 8830c56a88, on main 5aaed4d862)
+NVMM audit finding 2. Put() deletes an address space only via sAddressSpaceTable; the guest VMVirtualAddressSpace
+  (ID -1) is never in it, so it leaked with its translation map and page tables on every machine destroy.
+Fix: RemoveAndPut() (as Haiku da51075c78, which deletes the areas), then delete the address space; ASSERT the
+  reference count is 0.
+review: references: created with 1; vm_soft_fault's AddressSpaceReadLocker(.., true) and os_vmobj_rel take and
+  drop their own; machine destroy runs under the machine write lock, so no vCPU or map call is in flight; the
+  vmobj releases after os_vmspace_destroy() find no guest areas any more (RemoveAndPut deleted them and released
+  their cache references). os_vmspace_create()'s error paths delete the map before an address space exists.
+  ~VMAddressSpace deletes fTranslationMap (flush callback cleared before). NVMM-level vmobj ref_count is not
+  involved (os_vmobj_ref is never called; guest mappings hold cache references). 80 columns checked.
+REVIEW.md: as nvmm-vmobj-map-lock-order (driver class, real hardware, §9 lifetimes is the fix). 32-bit N/A.
+Upstream Haiku: master has RemoveAndPut() but not the delete, so it still leaks the object and map.
+Tests: stock life (1904 machines): +8175 used pages after exit, +9768 KB kernel area RAM (linear: 1922 machines
+  on the packaged system +8073). V: -28 pages, +300 KB. LV: -54/+172 KB; killmap 50 kills +13 pages; 30 min
+  soak: memory rose once (caches) then flat over 3+3 further rounds (-295 pages). ALL: 30 min soak +5052 pages / +9 MB kernel area RAM (same one-time
+  cache rise); real-guest batches after it: +126 (5 boots), +754 (5 kills), +591 (3 VMs at once) pages.

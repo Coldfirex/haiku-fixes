@@ -1,0 +1,55 @@
+From 8f4ed49f00d8b607b142d50cd27870c4e17e5d11 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Fri, 11 Dec 2026 12:25:56 -0600
+Subject: [PATCH] kernel/x86: reset the invalid page count in the EPT/RVI
+ Flush()
+
+X86VMTranslationMapEPT::Flush() and X86VMTranslationMapRVI::Flush()
+called the NVMM flush callback whenever pages had been invalidated, but
+unlike X86VMTranslationMap::Flush() never reset fInvalidPagesCount. So
+every further Flush() under the same lock called it again: UnmapPages()
+flushes once per page table, and Unlock() flushes once more. Each call
+makes NVMM kick every CPU with a synchronous IPI, so unmapping a large
+guest range sent many of them for nothing.
+
+Reset the count after the callback, as the base class does.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/arch/x86/paging/nested/X86VMTranslationMapEPT.cpp  | 4 ++++
+ .../kernel/arch/x86/paging/nested/X86VMTranslationMapRVI.cpp  | 3 +++
+ 2 files changed, 7 insertions(+)
+
+diff --git a/src/system/kernel/arch/x86/paging/nested/X86VMTranslationMapEPT.cpp b/src/system/kernel/arch/x86/paging/nested/X86VMTranslationMapEPT.cpp
+index 28a4271283..2ca64d04bd 100644
+--- a/src/system/kernel/arch/x86/paging/nested/X86VMTranslationMapEPT.cpp
++++ b/src/system/kernel/arch/x86/paging/nested/X86VMTranslationMapEPT.cpp
+@@ -167,6 +167,10 @@ X86VMTranslationMapEPT::Flush()
+ 
+ 	if (fFlushCallback != NULL && *fFlushCallback != NULL)
+ 		(*fFlushCallback)(fFlushCallbackArg);
++
++	// Like X86VMTranslationMap::Flush(): the pages are invalidated now, so a
++	// later Flush() under the same lock must not kick every CPU again.
++	fInvalidPagesCount = 0;
+ }
+ 
+ 
+diff --git a/src/system/kernel/arch/x86/paging/nested/X86VMTranslationMapRVI.cpp b/src/system/kernel/arch/x86/paging/nested/X86VMTranslationMapRVI.cpp
+index 2fb9591d1f..9b8b5601fa 100644
+--- a/src/system/kernel/arch/x86/paging/nested/X86VMTranslationMapRVI.cpp
++++ b/src/system/kernel/arch/x86/paging/nested/X86VMTranslationMapRVI.cpp
+@@ -64,6 +64,9 @@ X86VMTranslationMapRVI::Flush()
+ 
+ 	if (fFlushCallback != NULL && *fFlushCallback != NULL)
+ 		(*fFlushCallback)(fFlushCallbackArg);
++
++	// see X86VMTranslationMapEPT::Flush()
++	fInvalidPagesCount = 0;
+ }
+ 
+ 
+-- 
+2.56.1.windows.2
+

@@ -1,0 +1,21 @@
+state: ready, not pushed (branch nvmm-cpuid-hide-crystal, 56c9aaef98, on main 5aaed4d862)
+Found by the NVMM performance work (nvmm-audit/performance.md, finding 1). NVMM passed CPUID leaf 0x15 through; Linux
+  sets lapic_timer_period from the crystal (native_calibrate_tsc(): "lapic_timer_period = crystal_khz * 1000 / HZ")
+  and skips calibration, but QEMU emulates the LAPIC timer at 1 GHz. Guest /proc/timer_list: lapic mult 6420976 =
+  1.495 MHz (24 MHz / 16) vs QEMU's 62.5 MHz: timers fire ~42x early -> ~9700 LOC interrupts/s idle (each an exit to
+  QEMU). Fixed: mult 268439750 = 62.5 MHz, ~123 LOC/s idle.
+Fix: zero leaf 0x15 in vmx_inkernel_handle_cpuid(); leaf 0x16 (frequency info) still passed through, Linux only uses
+  it for the crystal when 0x15 has eax/ebx. QEMU's own CPUID settings (NVMM_VCPU_CONF_CPUID) still apply after it.
+review: SVM: AMD has no leaf 0x15, svm_cpuid_max_basic stays below it; nothing to change. Other guests: no crystal
+  info -> they calibrate (Linux does, measured: TSC refined 2799.9 MHz either way); Haiku guests use their own
+  calibration. 80 columns, comment says why. 12 lines.
+REVIEW.md: §1 Signed-off-by + Assisted-by, no foreign code; §2 12 lines; §3 driver class: real hardware (Dell XPS 15
+  9560, i7-7700HQ, CPUID 906E9, VMX + EPT; no PCI ID); §9 untrusted input n/a (guest gets less info). Revert plan in
+  PR.md. 32-bit N/A (NVMM x86_64 only).
+Upstream Haiku: master 2093b94ac0 has the same pass-through.
+Tests (laptop, kernel from main 5aaed4d862; Alpine 3.25 virt ISO, QEMU 8.2.2 -accel nvmm, 1 GB):
+  stock A vs C only (4 vCPUs): boot 13-15 -> 10 s; 1000 fork+exec 1.37 -> 0.40-0.42 s; 200 x (fork + usleep 1 ms)
+  0.58 -> 0.33-0.35 s; 20000 serial lines 6.0 -> 2.5 s; sha256 256 MB 1.5 -> 1.45 s. 1 vCPU: fork 0.22 -> 0.22,
+  serial 4.4 -> 2.6 s. LOC at the end of the run 63k-172k per vCPU -> 3.6k-6.6k.
+  C: 2 boot+workload+poweroff ok. ALL+C: 3 boot, 3 SIGKILL mid-workload ok, hvasize ok.
+  Needed BEFORE nvmm-return-on-signals (S alone + storm = guests ~2x slower, see its STATUS).
