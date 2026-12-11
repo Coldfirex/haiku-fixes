@@ -9,7 +9,7 @@ Adds NetworkAddressBracketTest (src/tests/kits/net).
 
 ## Revert plan
 
-Revert 48e0839238. Nothing depends on it; bracketed IPv6 addresses fail to resolve again.
+Revert a6944baa41. Nothing depends on it; bracketed IPv6 addresses fail to resolve again.
 
 ## How this was tested
 
@@ -22,6 +22,8 @@ New `NetworkAddressBracketTest` (`[::1]:8080`, `[::1]`, `[fe80::1]:22`, AF_UNSPE
 | x86_gcc2, x86 | 6 failures | pass |
 
 The three `[127.0.0.1]` cases pass on main too (it refuses every bracketed form); they check that this change keeps refusing them. Results are the same as the first run, which used a library with all seven pending libnetapi branches applied.
+
+Rebased onto main c7defe4247 (2026-12-11; the only conflict was the test Jamfile). The code is unchanged.
 
 Assisted-by: Claude Opus 5.5
 

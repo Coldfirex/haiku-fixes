@@ -9,7 +9,7 @@ Adds NetworkAddressPrefixTest (src/tests/kits/net).
 
 ## Revert plan
 
-Revert fdc474a05b. Nothing depends on it; partly set IPv6 masks are reported too short again.
+Revert 62b67ae067. Nothing depends on it; partly set IPv6 masks are reported too short again.
 
 ## How this was tested
 
@@ -21,6 +21,7 @@ New `NetworkAddressPrefixTest` (IPv6 masks /0 to /128, IPv4 masks, link-level or
 | x86_gcc2, gcc2 | 9 failures | pass |
 | x86_gcc2, x86 | 9 failures | pass |
 
+Rebased onto main c7defe4247 (2026-12-11; the only conflict was the test Jamfile). The code is unchanged.
 Assisted-by: Claude Opus 5.5
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
