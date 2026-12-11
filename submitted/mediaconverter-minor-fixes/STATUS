@@ -31,3 +31,12 @@ UPSTREAM CHECK (2026-12-10): not fixed in upstream Haiku.
   synchronous alert per added file and keeps the current output folder.
   Upstream has no other fix for this. The PR.md can mention #12334 as
   background.
+
+Review round 2026-12-11 (PR #1148, minor subject 73 chars, minor N identical alerts):
+- e4bce3e subject -> "MediaConverter: fix sample size and frame rate in file info" (c0f808a3ab). Alerts once per run:
+  fDirectoryAlertShown/fMultiTrackAlertShown reset at the start of _RunConvert() (converter thread only), folded into
+  d095f5c159. Head 28a01c0c0b, lease on 8e5a45acfd.
+- Completeness: both async alerts covered; flags touched only by the converter thread; no 32/64-bit types.
+- Tests VM 108 x86_64 (mconce.sh, 3 copies of v100.mkv / twovideo.mkv): first version 3 Error / 3 Multi-track alerts,
+  now 1 / 1; all files converted. First attempt hung on an unrelated "Error loading a file" alert for unsupported
+  inputs (test setup). Compile x86_64/gcc2/x86 (cc3.sh). Reply 7620147176.

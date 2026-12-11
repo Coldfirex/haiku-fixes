@@ -24,3 +24,11 @@ TESTED (2026-12-10), results/x86_64/lossy-108.txt, results/x86-gcc2-lossy.txt, s
  MediaConverter_all twoaudio.mkv: Ogg Audio Vorbis 54784 B 882240 fr 439.9 Hz; MP3 561259 B 883584 fr 439.2 Hz;
  mkv MPEG-4+Vorbis 911133 B 500 video fr. With video selected Ogg Audio/MP3 fail (fixed by media-encoder-file-kinds).
 UPSTREAM CHECK (2026-12-10): haiku/haiku master 91410713bc EncoderTable has no Vorbis/MP3, MP3 not writable.
+
+Review round 2026-12-11 (PR #1164, minor MP3 offered other encoders, minor libmp3lame > 48 kHz):
+- MP3 first in gEncoderTable (also first for MPEG/Matroska); AVFormatWriter StreamCookie::Init refuses non-MP3 codecs
+  for the mp3 muxer (avformat_query_codec: mp3 muxer answers -1 for all codecs in FFmpeg 6.1, probed with qc.c);
+  AVCodecEncoder::_Setup refuses unlisted sample rates (supported_samplerates / avcodec_get_supported_config >= 61.13),
+  fCodec NULL-guarded. Commit c59aab584b (lease on 6b742a4b8c).
+- Tests (stk-t.sh): encoder order MP3;FLAC;AAC;AC-3 (was FLAC;AAC;AC-3;MP3); MP3 44.1/48 kHz same sizes/decode;
+  FLAC/AAC/AC-3 refused at track creation; 96 kHz refused at setup. x86_64, gcc2, x86. Reply 7620214089.
