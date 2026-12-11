@@ -16,5 +16,5 @@ for v in stock fix; do
 	L=$(find generated -name libmediaplayertest.so -type f | head -1)
 	echo "UnitTester=$U lib=$L"
 	D=$(dirname $U); mkdir -p $D/lib; cp $L $D/lib/ 2>/dev/null
-	(cd $D && ./UnitTester -list 2>&1 | grep -i -m3 "mediaplayer\|FileReadWrite"; ./UnitTester FileReadWriteTest 2>&1 | tail -25)
+	(cd $D && ./UnitTester -list 2>&1 | grep -i -m3 "mediaplayer\|FileReadWrite"; T=$(./UnitTester -list 2>&1 | grep -o -m1 "[0-9]*FileReadWriteTest"); ./UnitTester $T 2>&1 | tail -25)
 done

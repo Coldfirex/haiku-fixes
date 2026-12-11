@@ -46,3 +46,11 @@ UPSTREAM CHECK (2026-12-10): haiku/haiku master 91410713bc: BMediaTrack::Flush()
  unused, AVCodecEncoder.h "TODO: Turns out we need Flush() after all". Not fixed upstream.
 Tools: ../mediaconverter-audit/{drain-t.sh,drain108.sh,drain109.sh,aestress-drain.sh,flacmm.sh,mcgen.cpp (MCGEN_NOFLUSH,
  MCGEN_WRITEAFTER)}.
+
+Review round 2026-12-11 (PR #1157, major test (declined, optional), minor ReleaseTrack, minor B_IF_GCC_2):
+- ~BMediaTrack flushes the encoder when fWriter != NULL (covers ReleaseTrack, ReleaseAllTracks, delete without
+  CloseFile; tracks are deleted before the writer in _UnInit; second Flush() no-op). Stub now
+  extern "C" status_t B_IF_GCC_2(...)(Encoder*) with <binary_compatibility/Global.h> (first try lacked the include:
+  gcc2/x86 build failed, caught by stk-t.sh). Commit 93e3483422 (lease on 915eeaebd2); stack rebased on new 1153/1154.
+- Tests (stk-t.sh, mcgen MCGEN_RELEASE): release-before-close frames before/after FLAC 82944/87552, AAC 87040/90112,
+  AC-3 87552/89088, MP3 84096/89856 = Flush/CloseFile values; x86_64, gcc2, x86 identical. Reply 7620213645.

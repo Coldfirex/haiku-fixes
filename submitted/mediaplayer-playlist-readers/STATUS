@@ -40,3 +40,10 @@ TESTED (VM 108, mptest2.sh, 3-entry playlists, count via hey "count PlaylistTrac
  len.pls Media:Length     a=5 b=-1   a=5000000 b=606258 (computed)
 32-bit (2026-12-09, VM 109 x86_gcc2, binaries from g2mp.sh): mptest2.sh gave the identical table for main and fix;
  len.pls main a=5 b=-1, fix a=5000000 b=606258. Build clean, no warnings.
+
+Review round 2026-12-11 (PR #1132, blocker FileReadWriteTest broken, major tests, minor strtoll overflow):
+- FileReadWriteTest harness compares line lists (new Next() contract); new cases CRLF, BOM, BOM-only, last line
+  without ending, CRLF across the 4096-byte buffer. PlsReader ignores LengthN > INT64_MAX/1000000. Amended ->
+  c3c1f564aa (lease on e2d2445e29).
+- Tests: UnitTester (ut.sh) main FileReadWrite + new tests 5/10 FAIL, PR all pass, x86_64 (allsrc) and x86_gcc2
+  (gatesrc; gcc2 test name is 17FileReadWriteTest). Sources compile x86 too. Reply 7620313361.
