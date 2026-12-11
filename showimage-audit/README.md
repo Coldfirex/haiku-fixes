@@ -23,7 +23,7 @@ Noted, minor (not fixed):
 - FolderNavigator::FindNextImage(): current file missing from the list -> BinarySearchIndex -1 -> "next" restarts
   at the first image.
 - A window that quits before handling kMsgImageCacheImageLoaded keeps the bitmap reference taken for it (leak).
-- Unreproduced crash while the user rotated and the test script quit/relaunched (submitted/showimage-large-images/
+- Unreproduced crash while the user rotated and the test script quit/relaunched (merged/showimage-large-images/
   crash-rotate-unrelated.report). The cache race above is a plausible cause (window drawing/rotating a freed bitmap).
 
 Separate: app_server 16-bit scaler index (hf TODO).

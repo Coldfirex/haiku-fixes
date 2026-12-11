@@ -87,6 +87,8 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | tty-tcdrain-break | [1078](https://github.com/RenkuOS/Source/pull/1078) | `5aaed4d8` | tty: make tcdrain() not set a break, and tcsendbreak() send one |
 | unix-stream-full-send | [1080](https://github.com/RenkuOS/Source/pull/1080) | `27a08a2b` | unix: complete blocking stream sends, and EPIPE after the peer closed |
 | udp-sendto-any | [1081](https://github.com/RenkuOS/Source/pull/1081) | `4217f370` | udp: send to INADDR_ANY as to the loopback address |
+| showimage-large-images | [1120](https://github.com/RenkuOS/Source/pull/1120) | `3200a822` | ShowImage, JPEGTranslator: open pictures too large for a BBitmap |
+| appserver-wide-scale | [1127](https://github.com/RenkuOS/Source/pull/1127) | `c03e7433` | app_server: draw scaled bitmaps wider than 16384 pixels correctly |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 

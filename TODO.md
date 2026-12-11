@@ -455,7 +455,7 @@ updated. Evidence: hf/submitted/bfs-index-enospc/evidence-vm108-resetctl-stock.t
   gap in ShowImage for 19006/21329-px-wide bitmaps. Fix: widen to uint32 + nasm movzx->mov. Test on VM 108 (app_server
   swap restarts the desktop); app_server needs libbe built (VM 108 tree: libiconv build error).
 ## ShowImage: unreproduced crash while rotating a 2 GB bitmap (2026-12-08)
-- submitted/showimage-large-images/crash-rotate-unrelated.report: filter threads segfault, app thread in
+- merged/showimage-large-images/crash-rotate-unrelated.report: filter threads segfault, app thread in
   SelectionBox::Draw without the lock. User clicked rotate while the test script quit/relaunched ShowImage. 3 targeted
   repro runs clean. Candidate cause: ImageCache purge race (submitted/showimage-cache-race, PR 1118).
 ## ShowImage open/next timing (measured 2026-12-09, laptop i7-7700HQ, libjpeg-turbo 3.1.4.1, files in cache)
