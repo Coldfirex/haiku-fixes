@@ -105,3 +105,11 @@ Proposed layers:
    sine into H.264, HEVC, VP9, AV1, Opus, AAC... in MP4/MKV/WebM/TS), so no licence question; baselines made in
    that QEMU environment. FATE samples stay a local/nightly extra, cached.
 Order: 1 first (independent, reviewable), 2 for the FFmpeg update, 3 once 1-2 are stable.
+
+## Tickets to cover in the test plan
+
+- Haiku #12963 https://dev.haiku-os.org/ticket/12963 (added 2026-12-10, user request). Not read yet:
+  dev.haiku-os.org blocks automated fetches (Anubis bot check), so read it in a browser. Then turn its
+  reproduction into a case in the plan: a layer 1 round-trip test if it can be generated, otherwise a
+  corpus file plus a mediatest/MediaPlayer step (layers 2/E). Check whether RenkuOS still shows it and
+  whether Haiku has fixed it.
