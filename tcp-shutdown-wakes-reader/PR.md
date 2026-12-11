@@ -1,0 +1,33 @@
+tcp: wake readers on shutdown(SHUT_RD)
+
+`shutdown(SHUT_RD)` / `shutdown(SHUT_RDWR)` on a TCP socket only set `FLAG_NO_RECEIVE`. A thread already waiting in `select()`, `poll()` or `recv()` for that socket was not woken, and on an accepted socket a later `select()` never reported it readable either: `_AvailableData()` only reports the end of the stream when `FLAG_CAN_NOTIFY` is set, which `Connect()` and `Listen()` set but spawned (accepted) endpoints never get. While the peer kept its end open, the waiter slept until its timeout, or forever.
+
+Linux, FreeBSD and macOS make the socket readable at once (`recv()` returns 0). POSIX `shutdown()`: SHUT_RD disables further receive operations. AF_UNIX stream sockets in RenkuOS already behave that way.
+
+This change notifies the reader in `Shutdown()`, and reports the end of the stream from `_AvailableData()` once reading is shut down and the receive queue is empty.
+
+Found while stress-testing libnetapi: `BSocketMessenger`'s destructor waits for its reader thread, which never woke (a separate libnetapi change also stops it before closing the socket). Haiku master has the same code.
+
+Adds `src/tests/system/network/tcp_shutdown_select_test.cpp`.
+
+Known difference from Linux: after SHUT_RD alone, `poll()` also reports POLLHUP here (the stack's B_SELECT_DISCONNECTED for a negative read count); Linux reports POLLIN|POLLRDHUP.
+
+## Revert plan
+
+Revert the commit. Nothing else depends on it in the tree; readers waiting on a socket that is shut down for reading then sleep until their timeout again, and the libnetapi BSocketMessenger change can hang its destructor again.
+
+## How this was tested
+
+`tcp_shutdown_select_test` (14 checks: connecting and accepted side × SHUT_RD/SHUT_RDWR × waiter in select/poll/recv, plus a later select):
+
+| System | Test build | Stock tcp module | This change |
+|---|---|---|---|
+| x86_64 VM | gcc 15 | 14 failures | not yet run (see below) |
+| x86_gcc2 VM | gcc 2.95.3 | 14 failures | pass |
+| x86_gcc2 VM | gcc 15 (x86) | 14 failures | pass |
+
+The 32-bit module was built from this change and installed in non-packaged inside a Proxmox snapshot (rolled back after). Also on that VM: a BSocketMessenger loop (1 MiB message, messenger destroyed while the peer stays connected) with the fixed libbnetapi: stock module stalls in the first round, with this change 300/300 rounds on both compilers; `tcp_reset_send_test` passes with both modules.
+
+Assisted-by: Claude Opus 5.5
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)

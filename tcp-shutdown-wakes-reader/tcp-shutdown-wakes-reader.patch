@@ -1,0 +1,259 @@
+From a1d1bb507fe12effef33759290a448bafb19d978 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 10 Dec 2026 22:36:25 -0600
+Subject: [PATCH] tcp: wake readers on shutdown(SHUT_RD)
+
+shutdown(SHUT_RD) or shutdown(SHUT_RDWR) only set FLAG_NO_RECEIVE. A
+thread already waiting in select(), poll() or recv() for the socket was
+not woken, and on an accepted socket select() never reported it readable
+afterwards either, because _AvailableData() only reported the end of the
+stream when FLAG_CAN_NOTIFY was set, which connect() and listen() set
+but accepted endpoints never get. While the peer kept its end open, the
+waiter slept until its timeout, or forever.
+
+Linux, FreeBSD and macOS all make the socket readable at once (recv()
+returns 0); POSIX says that after SHUT_RD further receptions are
+disallowed. AF_UNIX stream sockets here already behave that way.
+
+Notify the reader in Shutdown(), and report the end of the stream from
+_AvailableData() once reading is shut down and the queue is empty.
+
+BSocketMessenger hit this: its destructor waits for its reader thread,
+which sits in select() and never wakes while the peer is connected.
+
+Adds tcp_shutdown_select_test.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../network/protocols/tcp/TCPEndpoint.cpp     |  10 +-
+ src/tests/system/network/Jamfile              |   3 +
+ .../network/tcp_shutdown_select_test.cpp      | 173 ++++++++++++++++++
+ 3 files changed, 185 insertions(+), 1 deletion(-)
+ create mode 100644 src/tests/system/network/tcp_shutdown_select_test.cpp
+
+diff --git a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
+index 553d9c29e0..808a65572d 100644
+--- a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
++++ b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
+@@ -824,8 +824,12 @@ TCPEndpoint::Shutdown(int direction)
+ 	TRACE("Shutdown(%i)", direction);
+ 	T(APICall(this, "shutdown"));
+ 
+-	if (direction == SHUT_RD || direction == SHUT_RDWR)
++	if (direction == SHUT_RD || direction == SHUT_RDWR) {
+ 		fFlags |= FLAG_NO_RECEIVE;
++		// Wake anyone waiting to read: recv() now returns the end of the
++		// stream, and select() and poll() report the socket readable.
++		_NotifyReader();
++	}
+ 
+ 	if (direction == SHUT_WR || direction == SHUT_RDWR) {
+ 		// TODO: That's not correct. After read/write shutting down the socket
+@@ -1499,6 +1503,10 @@ TCPEndpoint::_AvailableData() const
+ 
+ 	ssize_t availableData = fReceiveQueue.Available();
+ 
++	// Reading was shut down: once the queue is empty, that is the end of
++	// the stream, also on an accepted socket (which has no FLAG_CAN_NOTIFY).
++	if (availableData == 0 && (fFlags & FLAG_NO_RECEIVE) != 0)
++		return ESHUTDOWN;
+ 	if (availableData == 0 && !_ShouldReceive() && (fFlags & FLAG_CAN_NOTIFY) != 0)
+ 		return ENOTCONN;
+ 	if (availableData == 0 && (fState == FINISH_RECEIVED || fState == WAIT_FOR_FINISH_ACKNOWLEDGE))
+diff --git a/src/tests/system/network/Jamfile b/src/tests/system/network/Jamfile
+index 1e79642e25..bc4028695e 100644
+--- a/src/tests/system/network/Jamfile
++++ b/src/tests/system/network/Jamfile
+@@ -30,6 +30,9 @@ SimpleTest tcp_connection_test : tcp_connection_test.cpp
+ SimpleTest tcp_reset_send_test : tcp_reset_send_test.cpp
+ 	: $(TARGET_NETWORK_LIBS) ;
+ 
++SimpleTest tcp_shutdown_select_test : tcp_shutdown_select_test.cpp
++	: $(TARGET_NETWORK_LIBS) ;
++
+ SimpleTest test4 : test4.c
+ 	: $(TARGET_NETWORK_LIBS) ;
+ 
+diff --git a/src/tests/system/network/tcp_shutdown_select_test.cpp b/src/tests/system/network/tcp_shutdown_select_test.cpp
+new file mode 100644
+index 0000000000..4253c8f8ca
+--- /dev/null
++++ b/src/tests/system/network/tcp_shutdown_select_test.cpp
+@@ -0,0 +1,173 @@
++/*
++ * Copyright 2026, Alan Shearer, sakison@gmail.com.
++ * SPDX-License-Identifier: MIT
++ */
++
++/*!	After shutdown(SHUT_RD) or shutdown(SHUT_RDWR) of a connected TCP socket,
++	reading it gives the end of the stream at once, as on Linux and the BSDs:
++	a thread waiting for it in select() or poll() wakes up, one blocked in
++	recv() returns 0, and a later select() reports it readable right away.
++	This must hold on the connecting and on the accepted side, while the peer
++	keeps its end open. BSocketMessenger relies on it to stop its reader
++	thread.
++*/
++
++
++#include <errno.h>
++#include <poll.h>
++#include <pthread.h>
++#include <stdio.h>
++#include <string.h>
++
++#include <arpa/inet.h>
++#include <netinet/in.h>
++#include <sys/select.h>
++#include <sys/socket.h>
++#include <sys/time.h>
++#include <unistd.h>
++
++
++static int sFailures = 0;
++
++
++static void
++check(bool ok, const char* what)
++{
++	printf("%s %s\n", ok ? "ok  " : "FAIL", what);
++	if (!ok)
++		sFailures++;
++}
++
++
++static bool
++connected_pair(int& client, int& server)
++{
++	sockaddr_in address;
++	memset(&address, 0, sizeof(address));
++	address.sin_len = sizeof(address);
++	address.sin_family = AF_INET;
++	address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
++	socklen_t length = sizeof(address);
++
++	int listener = socket(AF_INET, SOCK_STREAM, 0);
++	if (bind(listener, (sockaddr*)&address, sizeof(address)) != 0
++		|| listen(listener, 1) != 0
++		|| getsockname(listener, (sockaddr*)&address, &length) != 0) {
++		close(listener);
++		return false;
++	}
++	client = socket(AF_INET, SOCK_STREAM, 0);
++	if (connect(client, (sockaddr*)&address, sizeof(address)) != 0) {
++		close(client);
++		close(listener);
++		return false;
++	}
++	server = accept(listener, NULL, NULL);
++	close(listener);
++	return server >= 0;
++}
++
++
++enum wait_kind {
++	WAIT_SELECT,
++	WAIT_POLL,
++	WAIT_RECV
++};
++
++
++struct waiter_args {
++	int			socket;
++	wait_kind	kind;
++	int			result;
++};
++
++
++static void*
++waiter(void* data)
++{
++	waiter_args* args = (waiter_args*)data;
++	if (args->kind == WAIT_SELECT) {
++		fd_set set;
++		FD_ZERO(&set);
++		FD_SET(args->socket, &set);
++		struct timeval timeout = { 3, 0 };
++		args->result = select(args->socket + 1, &set, NULL, NULL, &timeout);
++	} else if (args->kind == WAIT_POLL) {
++		struct pollfd pollFD = { args->socket, POLLIN, 0 };
++		args->result = poll(&pollFD, 1, 3000);
++	} else {
++		struct timeval timeout = { 3, 0 };
++		setsockopt(args->socket, SOL_SOCKET, SO_RCVTIMEO, &timeout,
++			sizeof(timeout));
++		char buffer[16];
++		args->result = recv(args->socket, buffer, sizeof(buffer), 0);
++	}
++	return NULL;
++}
++
++
++static void
++test_wake(bool acceptedSide, int how, wait_kind kind)
++{
++	static const char* kKinds[] = { "select()", "poll()", "recv()" };
++	char what[160];
++	snprintf(what, sizeof(what), "%s side, %s: a thread waiting in %s",
++		acceptedSide ? "accepted" : "connecting",
++		how == SHUT_RD ? "SHUT_RD" : "SHUT_RDWR", kKinds[kind]);
++
++	int client, server;
++	if (!connected_pair(client, server)) {
++		check(false, "set up a connected pair");
++		return;
++	}
++	int sock = acceptedSide ? server : client;
++
++	waiter_args args = { sock, kind, -2 };
++	pthread_t thread;
++	pthread_create(&thread, NULL, waiter, &args);
++	usleep(200000);
++
++	struct timeval start, end;
++	gettimeofday(&start, NULL);
++	shutdown(sock, how);
++	pthread_join(thread, NULL);
++	gettimeofday(&end, NULL);
++	double seconds = (end.tv_sec - start.tv_sec)
++		+ (end.tv_usec - start.tv_usec) / 1e6;
++
++	// select() and poll() return 1 (readable), recv() returns 0 (end).
++	bool woken = seconds < 2 && args.result == (kind == WAIT_RECV ? 0 : 1);
++	snprintf(what + strlen(what), sizeof(what) - strlen(what),
++		" wakes up (returned %d after %.2f s)", args.result, seconds);
++	check(woken, what);
++
++	// A later select() must not block either.
++	fd_set set;
++	FD_ZERO(&set);
++	FD_SET(sock, &set);
++	struct timeval timeout = { 1, 0 };
++	if (kind == WAIT_SELECT) {
++		check(select(sock + 1, &set, NULL, NULL, &timeout) == 1,
++			"  and a later select() reports it readable at once");
++	}
++
++	close(client);
++	close(server);
++}
++
++
++int
++main()
++{
++	const int hows[] = { SHUT_RD, SHUT_RDWR };
++	for (int side = 0; side < 2; side++) {
++		for (int how = 0; how < 2; how++) {
++			test_wake(side == 1, hows[how], WAIT_SELECT);
++			test_wake(side == 1, hows[how], WAIT_POLL);
++			test_wake(side == 1, hows[how], WAIT_RECV);
++		}
++	}
++
++	printf("%d failure(s)\n", sFailures);
++	return sFailures == 0 ? 0 : 1;
++}
+-- 
+2.56.1.windows.2
+

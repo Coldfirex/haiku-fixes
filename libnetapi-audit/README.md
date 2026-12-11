@@ -84,3 +84,5 @@ Not bugs (checked):
 7. **BNetBuffer/BNetAddress/BNetEndpoint: fix message, archive and bind-error round trips** (#8–#12). Test: `netbuf-msg`, `netbuf-archive`, `netaddr-archive`, `endpoint-bind`.
 
 Each fix gets the usual completeness review, REVIEW.md check and STATUS entry before any PR.
+
+2026-12-11: sockmsg 1 MiB hang solved. Two causes: (1) TCP shutdown(SHUT_RD) did not wake readers (kernel; hf/tcp-shutdown-wakes-reader), (2) BSocketMessenger::Unset() closed the socket before the reader stopped, so a late reader polled fd -1 forever. netapi-socketmessenger-io now has 3 commits (c543a07c05, 2826009b5a, 7efae5fbb8). With both fixes: 300/300 rounds gcc2 and x86 on VM 109; with only the kernel fix stalls at round 5-7.
