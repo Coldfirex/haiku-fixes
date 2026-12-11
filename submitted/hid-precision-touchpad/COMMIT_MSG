@@ -8,9 +8,10 @@ scrolling, tapping, the touchpad preferences) never saw it.
 TouchpadProtocolHandler switches such a device to touchpad mode and
 publishes it in input/touchpad/, serving MS_IS_TOUCHPAD and
 MS_READ_TOUCHPAD like the PS/2, SMBus and Elan I2C touchpad drivers. If
-the mode cannot be set, the device is left to the other handlers as
-before. The tablet handler no longer takes a touch pad collection that
-this handler took.
+the mode cannot be set, or no handler can be added after it was, the
+device is left to the other handlers in mouse mode as before. The
+tablet handler no longer takes a touch pad collection that this handler
+took.
 
 It reads the contacts in parallel and hybrid mode, leaves out contacts
 without confidence (palms), and keeps each contact in a slot while it is
@@ -28,15 +29,22 @@ i2c_hid; as Linux does for these devices, contacts are released after
 100 ms without a report. Unchanged frames are not passed on, as
 movement_maker drops what it gathered of a movement on them.
 
-HIDReportItem gets a Maximum() accessor. The new file is added to
-usb_hid, i2c_hid, bluetooth_hid and hyperv_hid.
+HIDReportItem gets a Maximum() accessor. Only i2c_hid builds the handler
+(HID_TOUCHPAD_PROTOCOL_HANDLER): usb_hid sends every report as an output
+report, so the Device Mode feature report would go out with the wrong
+type, and no USB Precision Touchpad has been tested; bluetooth_hid and
+hyperv_hid cannot send reports at all.
 
 Tested on a Dell XPS 15 9560 (Synaptics I2C HID touchpad 06cb:7a13,
 5 contacts, clickpad), with "i2c_hid: use a plain interrupt as
 input-ready line": the touchpad is published as one, two finger
 scrolling, pointing, tapping, clicking (also with two fingers or in the
 corner) and dragging with the thumb pressing the pad work in all
-directions. usb_hid, bluetooth_hid and hyperv_hid build.
+directions. usb_hid, bluetooth_hid and hyperv_hid build without it.
+Rebuilt on main 0979bbbbbc with the i2c_hid-only handler and the mouse
+mode fallback and retested on the same laptop: the touchpad is published
+and all of the above still works. x86_64 and x86_gcc2 builds of all four
+drivers are clean.
 
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
