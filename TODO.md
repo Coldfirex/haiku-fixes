@@ -5,10 +5,15 @@ Found while testing other fixes. No patch yet.
 ## App audits: StyledEdit, Expander, CodyCam (2026-12-10, app-audits/README.md)
 codycam-settings-window, stylededit-find-window, stylededit-message-leaks submitted as #1178, #1179, #1180. expander-gz-rule #1192 and expander-settings #1193 submitted. expander-output #1195 submitted. netaddress-service-port #1197 submitted. codycam-sftp #1198 submitted. codycam-ftp-reply #1199 submitted. App audit fixes done (rest: minor code-reading findings in app-audits/README.md).
 
-## Haiku ticket #18139 (added 2026-12-10, user request)
-https://dev.haiku-os.org/ticket/18139. Not yet read: dev.haiku-os.org blocks automated fetches (Anubis
-bot check), so read it in a browser when picking this up. Then check whether RenkuOS has the bug, and
-whether Haiku has fixed it since.
+## Haiku tickets to look at (added 2026-12-10, user request)
+#18139 https://dev.haiku-os.org/ticket/18139
+#18165 https://dev.haiku-os.org/ticket/18165
+#7995  https://dev.haiku-os.org/ticket/7995
+#16635 https://dev.haiku-os.org/ticket/16635
+#13411 https://dev.haiku-os.org/ticket/13411
+#16319 https://dev.haiku-os.org/ticket/16319
+Not yet read: dev.haiku-os.org blocks automated fetches (Anubis bot check), so read each in a browser when
+picking it up. For each: check whether RenkuOS has the bug and whether Haiku has fixed it since.
 
 ## libnetapi audit (requested 2026-12-10)
 Full code audit of src/kits/network/libnetapi (BNetAddress/BNetEndpoint/BNetBuffer R5 API, BUrl, BNetworkAddress,
