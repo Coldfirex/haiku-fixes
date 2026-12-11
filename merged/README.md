@@ -116,6 +116,7 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | stylededit-message-leaks | [1180](https://github.com/RenkuOS/Source/pull/1180) | `c695fe8c` | StyledEdit: fix message leaks and an uninitialized flag |
 | expander-gz-rule | [1192](https://github.com/RenkuOS/Source/pull/1192) | `c7defe42` | Expander: expand .gz and .bz2 into the destination folder (from Haiku) |
 | udp-receive-buffer | [1040](https://github.com/RenkuOS/Source/pull/1040) | `e79e0768` | udp: default to a 128 KB receive buffer |
+| netapi-proxy-route-checks | [1217](https://github.com/RenkuOS/Source/pull/1217) | `fb4aada3` | libnetapi: proxy CONNECT host and route source checks |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 

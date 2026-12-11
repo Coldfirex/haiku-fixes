@@ -23,7 +23,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | netapi-persistent-network-cookie | [1214](https://github.com/RenkuOS/Source/pull/1214) | libnetapi: advance the cookie in GetNextPersistentNetwork() | libnetapi audit item 1 |
 | netapi-abstractsocket-copy | [1215](https://github.com/RenkuOS/Source/pull/1215) | libnetapi: fix BAbstractSocket's copy constructor | libnetapi audit item 2 |
 | netapi-device-scan | [1216](https://github.com/RenkuOS/Source/pull/1216) | libnetapi: time out BNetworkDevice::Scan() waits | libnetapi audit item 3 |
-| netapi-proxy-route-checks | [1217](https://github.com/RenkuOS/Source/pull/1217) | libnetapi: proxy CONNECT host and route source checks | libnetapi audit items 6+7 |
 | netapi-addresstest-size | [1218](https://github.com/RenkuOS/Source/pull/1218) | NetAddressTest: check BNetAddress's R5 size on 32-bit only | libnetapi audit item 9; test only |
 | netapi-socketmessenger-size | [1219](https://github.com/RenkuOS/Source/pull/1219) | libnetapi: bound the size of BSocketMessenger messages | libnetapi audit item 5; stacked on #1205 |
 | udp-free-multicast | [1114](https://github.com/RenkuOS/Source/pull/1114) | udp: let ipv4 leave a socket's multicast groups when it is freed | stacked on #802; close-while-joined panic fix |
