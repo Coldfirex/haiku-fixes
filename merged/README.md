@@ -105,6 +105,7 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | mediaconverter-trim | [1151](https://github.com/RenkuOS/Source/pull/1151) | `64856031` | MediaConverter: apply start/end times to the selected file only |
 | ffmpeg-audio-frame-format | [1153](https://github.com/RenkuOS/Source/pull/1153) | `9f084a06` | ffmpeg: set the sample format and channel layout of audio frames to encode |
 | media-chunkcache-end | [1158](https://github.com/RenkuOS/Source/pull/1158) | `2c4f6241` | media: return the reader's error when the chunk cache is empty |
+| contributors-coldfirex | [1222](https://github.com/RenkuOS/Source/pull/1222) | `1596289d` | Add Alan Shearer to contributors list |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 
