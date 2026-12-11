@@ -1,0 +1,230 @@
+
+################ stock library
+loaded: /boot/home/nltest/build/stock/lib/libbnetapi.so, has kCacheEntryLifetime: no (stock)
+======== targeted tests
+### ./nltest netbuf-msg
+payload 100: flattened 205, AppendMessage No error, buffer size 205
+  RemoveMessage General system error, what WRONG, payload match NO
+payload 4000: flattened 4105, AppendMessage No error, buffer size 4105
+  RemoveMessage General system error, what WRONG, payload match NO
+(exit 0)
+### ./nltest netbuf-archive
+buffer Size() 5, BytesRemaining() 59
+Archive No error, archived bytes 59 (want 5), has class no
+Instantiate -> NULL
+(exit 0)
+### ./nltest netaddr-archive
+Archive No error, has class no
+Instantiate -> NULL
+empty archive, memory filled 0x00: InitCheck B_OK (wrong)
+empty archive, memory filled 0xff: InitCheck error (right)
+(exit 0)
+### ./nltest prefix
+inet6 /48 -> ffff:ffff:ffff:: -> PrefixLength 48
+inet6 /52 -> ffff:ffff:ffff:f000:: -> PrefixLength 48
+inet6 /60 -> ffff:ffff:ffff:fff0:: -> PrefixLength 56
+inet6 /63 -> ffff:ffff:ffff:fffe:: -> PrefixLength 56
+inet6 /64 -> ffff:ffff:ffff:ffff:: -> PrefixLength 64
+inet6 /126 -> ffff:ffff:ffff:ffff:ffff:ffff:ffff:fffc -> PrefixLength 120
+inet6 /128 -> ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff -> PrefixLength 128
+inet /20 -> 255.255.240.0 -> PrefixLength 20
+(exit 0)
+### ./nltest less
+a(6 bytes) < b(8 bytes): true, b < a: true (both true = not a strict ordering)
+(exit 0)
+### ./nltest endpoint-bind
+second Bind(40942): General system error, Error() -2147483635 = "Initialization failed" (want EADDRINUSE = "Address already in use")
+(exit 0)
+### ./nltest bracket
+127.0.0.1:8080   InitCheck No error, ToString(true) 127.0.0.1:8080
+[::1]:8080       InitCheck General system error, ToString(true) 127.0.0.1:8080
+[::1]            InitCheck General system error, ToString(true) 127.0.0.1:8080
+::1              InitCheck General system error, ToString(true) 127.0.0.1:8080
+(exit 0)
+### ./nltest linkparse 6
+6 octets: SetTo No error, LinkLevelAddressLength 6
+  HostName() = "15" (input was 17 chars)
+  deleted ok
+(exit 0)
+### ./nltest linkparse 116
+116 octets: SetTo No error, LinkLevelAddressLength 116
+  HostName() = "83" (input was 347 chars)
+  deleted ok
+(exit 0)
+### ./nltest linkparse 117
+117 octets: SetTo No error, LinkLevelAddressLength 117
+  HostName() = "84" (input was 350 chars)
+  deleted ok
+(exit 0)
+### ./nltest linkparse 125
+125 octets: SetTo No error, LinkLevelAddressLength 125
+  HostName() = "le/" (input was 374 chars)
+/boot/home/nltest/stress/suite.sh: line 15: 279840 Killed (by death)          timeout -s KILL ${T:-60} "$@"
+(exit 137)
+### ./nltest linkparse 128
+128 octets: SetTo No error, LinkLevelAddressLength 128
+/boot/home/nltest/stress/suite.sh: line 15: 279846 Killed (by death)          timeout -s KILL ${T:-60} "$@"
+(exit 137)
+### guarded heap: ./nltest linkparse 128
+128 octets: SetTo No error, LinkLevelAddressLength 128
+/boot/home/nltest/stress/suite.sh: line 16: 279852 Killed (by death)          LD_PRELOAD=libroot_debug.so MALLOC_DEBUG=g timeout -s KILL ${T:-60} "$@"
+(exit 137)
+### ./nltest unflatten
+Unflatten 16 bytes with ss_len 255: Invalid Argument, Length() 255, FlattenedSize() 255 (sockaddr_storage is 128)
+  operator= copied 255 bytes into a 128 byte field
+  deleted ok
+(exit 0)
+### guarded heap: ./nltest unflatten
+Unflatten 16 bytes with ss_len 255: Invalid Argument, Length() 255, FlattenedSize() 255 (sockaddr_storage is 128)
+flags: used guard
+allocation size: 152
+allocation base: 0xc20a7fbf60
+alignment: 16
+allocating thread: 279861
+freeing thread: -1
+/boot/home/nltest/stress/suite.sh: line 16: 279860 Killed (by death)          LD_PRELOAD=libroot_debug.so MALLOC_DEBUG=g timeout -s KILL ${T:-60} "$@"
+(exit 137)
+### ./nltest sockmsg 1024
+    1024 byte message: SendMessage No error, receiver No error, received 1024 bytes
+(exit 0)
+### ./nltest sockmsg 65536
+   65536 byte message: SendMessage No error, receiver Operation canceled, received 0 bytes
+(exit 0)
+### ./nltest sockmsg 1048576
+(exit 135)
+### ./nltest sockmsg 8388608
+(exit 135)
+### ./nltest2 netbuf-bytes
+payload 100 (flattened 205, stack path): buffer bytes EQUAL the flattened message; first 4 bytes 'HMF1'
+payload 4000 (flattened 4105, heap path): buffer bytes DIFFER from the flattened message; first 4 bytes ''
+(exit 0)
+### ./nltest2 unflatten32
+Unflatten 32 bytes with ss_len 255: No error, Length() 255
+(exit 0)
+### ./nltest2 v6
+AF_INET6 ::1            InitCheck No error, ToString(true) ::1
+AF_INET6 [::1]          InitCheck Invalid Argument, ToString(true) ::1
+AF_INET6 [::1]:8080     InitCheck Invalid Argument, ToString(true) ::1
+AF_INET6 [fe80::1]:22   InitCheck Invalid Argument, ToString(true) ::1
+(exit 0)
+### ./nltest2 stale
+good: 10.1.2.3:99
+failed lookup: InitCheck Invalid Argument, Family 45, ToString(true) ""
+(exit 0)
+### ./nltest3
+service with disabled=true: InitCheck B_OK, IsEnabled() true (wrong)
+GetMessage writes disabled: no
+(exit 0)
+======== fuzz (guarded heap)
+### guarded heap: ./fuzz 100000 1
+/boot/home/nltest/stress/suite.sh: line 16: 279896 Killed (by death)          LD_PRELOAD=libroot_debug.so MALLOC_DEBUG=g timeout -s KILL ${T:-60} "$@"
+(exit 137)
+### guarded heap: ./fuzz 100000 2
+/boot/home/nltest/stress/suite.sh: line 16: 279902 Killed (by death)          LD_PRELOAD=libroot_debug.so MALLOC_DEBUG=g timeout -s KILL ${T:-60} "$@"
+(exit 137)
+### guarded heap: ./fuzz 100000 3
+/boot/home/nltest/stress/suite.sh: line 16: 279908 Killed (by death)          LD_PRELOAD=libroot_debug.so MALLOC_DEBUG=g timeout -s KILL ${T:-60} "$@"
+(exit 137)
+======== resolver concurrency
+### ./dnsconc 150
+WRONG: 10.1.125.1:1381 -> 10.1.125.1:1381 (No error)
+WRONG: 10.1.251.3:1507 -> 10.1.251.3:1507 (No error)
+WRONG: 10.1.251.3:1507 -> 10.1.251.3:1507 (No error)
+dnsconc: 150 s, 589392 lookups, 1178784 wrong answers
+(exit 1)
+### guarded heap: ./dnsconc 75
+WRONG: 10.1.251.3:1507 -> 10.1.251.3:1507 (No error)
+WRONG: 10.1.124.1:1380 -> 10.1.124.1:1380 (No error)
+dnsconc: 75 s, 6957 lookups, 13914 wrong answers
+(exit 1)
+======== SocketMessenger soak
+### ./smsoak 4 100 4194304
+sender 2 message 1 (1184949 bytes): Connection reset by peer, reply size -1
+server: connection 0 ended: Operation canceled
+sender 4 message 1 (2516994 bytes): Bad file descriptor, reply size -1
+sender 1 message 1 (2616078 bytes): Bad file descriptor, reply size -1
+sender 4 message 2 (1028523 bytes): Bad file descriptor, reply size -1
+sender 3 message 1 (3948123 bytes): Bad file descriptor, reply size -1
+sender 3 message 2 (513503 bytes): Bad file descriptor, reply size -1
+sender 3 message 3 (493973 bytes): Bad file descriptor, reply size -1
+sender 2 message 2 (4192788 bytes): Bad file descriptor, reply size -1
+sender 4 message 3 (2617735 bytes): Bad file descriptor, reply size -1
+sender 1 message 2 (3677769 bytes): Bad file descriptor, reply size -1
+sender 2 message 3 (2564516 bytes): Bad file descriptor, reply size -1
+sender 1 message 3 (440755 bytes): Bad file descriptor, reply size -1
+soak: 4 senders x 100 messages up to 4194304 bytes: 396 errors, 4 served, 10.9 s
+server: connection 1 ended: Operation canceled
+mid-message disconnect: server noticed and returned
+(exit 1)
+### ./smsoak 8 200 65536
+sender 1 message 1 (60174 bytes): Connection reset by peer, reply size -1
+sender 1 message 2 (7753 bytes): Broken pipe, reply size -1
+sender 6 message 3 (49513 bytes): Broken pipe, reply size -1
+sender 6 message 4 (9350 bytes): Broken pipe, reply size -1
+sender 5 message 3 (22904 bytes): Broken pipe, reply size -1
+sender 3 message 2 (54751 bytes): Broken pipe, reply size -1
+server: connection 0 ended: Operation canceled
+sender 8 message 2 (8408 bytes): Operation canceled, reply size -1
+sender 4 message 2 (45483 bytes): Operation canceled, reply size -1
+sender 2 message 2 (64020 bytes): Operation canceled, reply size -1
+sender 7 message 1 (58613 bytes): Broken pipe, reply size -1
+sender 6 message 5 (37574 bytes): Bad file descriptor, reply size -1
+sender 5 message 4 (4098 bytes): Bad file descriptor, reply size -1
+sender 3 message 3 (35221 bytes): Bad file descriptor, reply size -1
+sender 2 message 3 (8612 bytes): Bad file descriptor, reply size -1
+sender 4 message 3 (61831 bytes): Bad file descriptor, reply size -1
+sender 4 message 4 (64382 bytes): Bad file descriptor, reply size -1
+sender 7 message 2 (17677 bytes): Bad file descriptor, reply size -1
+sender 5 message 5 (52550 bytes): Bad file descriptor, reply size -1
+sender 2 message 4 (53878 bytes): Bad file descriptor, reply size -1
+sender 7 message 3 (10586 bytes): Bad file descriptor, reply size -1
+sender 3 message 4 (59130 bytes): Bad file descriptor, reply size -1
+sender 1 message 3 (47539 bytes): Bad file descriptor, reply size -1
+sender 8 message 3 (37195 bytes): Bad file descriptor, reply size -1
+sender 8 message 4 (19853 bytes): Bad file descriptor, reply size -1
+soak: 8 senders x 200 messages up to 65536 bytes: 1584 errors, 17 served, 0.1 s
+server: connection 1 ended: Operation canceled
+mid-message disconnect: server noticed and returned
+(exit 1)
+
+################ fixed library
+loaded: /boot/home/nltest/build/fixed/lib/libbnetapi.so, has kCacheEntryLifetime: yes (fixed)
+======== targeted tests
+### ./nltest netbuf-msg
+payload 100: flattened 205, AppendMessage No error, buffer size 205
+  RemoveMessage No error, what ok, payload match yes
+payload 4000: flattened 4105, AppendMessage No error, buffer size 4105
+  RemoveMessage No error, what ok, payload match yes
+(exit 0)
+### ./nltest netbuf-archive
+buffer Size() 5, BytesRemaining() 59
+Archive No error, archived bytes 5 (want 5), has class yes
+Instantiate -> object
+(exit 0)
+### ./nltest netaddr-archive
+Archive No error, has class yes
+Instantiate -> object
+empty archive, memory filled 0x00: InitCheck error (right)
+empty archive, memory filled 0xff: InitCheck error (right)
+(exit 0)
+### ./nltest prefix
+inet6 /48 -> ffff:ffff:ffff:: -> PrefixLength 48
+inet6 /52 -> ffff:ffff:ffff:f000:: -> PrefixLength 52
+inet6 /60 -> ffff:ffff:ffff:fff0:: -> PrefixLength 60
+inet6 /63 -> ffff:ffff:ffff:fffe:: -> PrefixLength 63
+inet6 /64 -> ffff:ffff:ffff:ffff:: -> PrefixLength 64
+inet6 /126 -> ffff:ffff:ffff:ffff:ffff:ffff:ffff:fffc -> PrefixLength 126
+inet6 /128 -> ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff -> PrefixLength 128
+inet /20 -> 255.255.240.0 -> PrefixLength 20
+(exit 0)
+### ./nltest less
+a(6 bytes) < b(8 bytes): true, b < a: false (both true = not a strict ordering)
+(exit 0)
+### ./nltest endpoint-bind
+second Bind(41220): General system error, Error() -2147454954 = "Address already in use" (want EADDRINUSE = "Address already in use")
+(exit 0)
+### ./nltest bracket
+127.0.0.1:8080   InitCheck No error, ToString(true) 127.0.0.1:8080
+[::1]:8080       InitCheck General system error, ToString(true) 
+[::1]            InitCheck General system error, ToString(true) 
+::1              InitCheck General system error, ToString(true) 

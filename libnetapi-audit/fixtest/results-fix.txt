@@ -1,0 +1,44 @@
+===== PrefixLength / operator< with the fix
+### ./nltest-fix prefix
+inet6 /48 -> ffff:ffff:ffff:: -> PrefixLength 48
+inet6 /52 -> ffff:ffff:ffff:f000:: -> PrefixLength 52
+inet6 /60 -> ffff:ffff:ffff:fff0:: -> PrefixLength 60
+inet6 /63 -> ffff:ffff:ffff:fffe:: -> PrefixLength 63
+inet6 /64 -> ffff:ffff:ffff:ffff:: -> PrefixLength 64
+inet6 /126 -> ffff:ffff:ffff:ffff:ffff:ffff:ffff:fffc -> PrefixLength 126
+inet6 /128 -> ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff -> PrefixLength 128
+inet /20 -> 255.255.240.0 -> PrefixLength 20
+(exit 0)
+### ./nltest-fix less
+a(6 bytes) < b(8 bytes): true, b < a: false (both true = not a strict ordering)
+(exit 0)
+===== regression: the other BNetworkAddress tests with the fix
+### ./nltest-fix bracket
+127.0.0.1:8080   InitCheck No error, ToString(true) 127.0.0.1:8080
+[::1]:8080       InitCheck General system error, ToString(true) 127.0.0.1:8080
+[::1]            InitCheck General system error, ToString(true) 127.0.0.1:8080
+::1              InitCheck General system error, ToString(true) 127.0.0.1:8080
+/boot/home/nltest/fix/fixtest.sh: line 12: 278895 Killed (by death)          timeout -s KILL 30 "$@"
+(exit 137)
+### ./nltest-fix linkparse 6
+6 octets: SetTo No error, LinkLevelAddressLength 6
+  HostName() = "15" (input was 17 chars)
+  deleted ok
+(exit 0)
+### ./nltest-fix endpoint-bind
+second Bind(40888): General system error, Error() -2147483635 = "Initialization failed" (want EADDRINUSE = "Address already in use")
+(exit 0)
+### ./nltest-fix sockmsg 1024
+    1024 byte message: SendMessage No error, receiver No error, received 1024 bytes
+(exit 0)
+### ./nltest-fix sockmsg 49152
+   49152 byte message: SendMessage No error, receiver No error, received 49152 bytes
+(exit 0)
+===== DNS cache: dnsexp-stock
+t=0:                         10.11.12.1
+t=5 (hosts changed at t=2):  10.11.12.1
+t=66:                        10.11.12.1
+===== DNS cache: dnsexp-fix
+t=0:                         10.11.12.1
+t=5 (hosts changed at t=2):  10.11.12.1
+t=66:                        10.11.12.2

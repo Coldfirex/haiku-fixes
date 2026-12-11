@@ -1,0 +1,248 @@
+[20:06:19] VM 108 system test
+resolve built
+[20:06:20] sync + snapshot libnetapi-systest
+"exitstatus":"OK"
+[20:06:22] phase: stock
+======== check: stock (Fri Dec 11 02:05:44 CST 2026)
+--- libbnetapi in use:
+  net_server (team 3309): /boot/system/lib/libbnetapi.so
+  Deskbar (team 149): /boot/system/lib/libbnetapi.so
+  launch_daemon (team 67): /boot/system/lib/libbnetapi.so
+--- test IPv6 address on loop (fd00:1::1/52, fd00:2::1/126):
+usage: ifconfig [<interface> [<address family>] [<address> [<mask>] | auto-config] [<option/flags>...]]
+       ifconfig --delete <interface> [...]
+       ifconfig <interface> [scan|join|leave] [<network> [<password>]]
+
+Where <option> can be the following:
+  netmask <addr>     - networking subnet mask
+  prefixlen <number> - subnet mask length in bits
+  broadcast <addr>   - set broadcast address
+  peer <addr>        - ppp-peer address
+  mtu <bytes>        - maximal transfer unit
+  metric <number>    - metric number to use (defaults to 0)
+  media <media>      - media type to use (defaults to auto)
+For Ethernet <media> can be one of: 10baseT 100baseTX 1000baseT 1000baseSX 10GbaseT 10GbaseSR 10GbaseLR 10GbaseLRM 10GbaseCR 
+For Wireless Ethernet <media> can be one of: 802.11a 802.11b 802.11g 802.11 FH 802.11n(a) 802.11n(g) 802.11ac 
+For All <media> can be one of: auto 
+And <flags> can be: up, down, [-]promisc, [-]allmulti, [-]bcast, [-]ht, loopback
+If you specify "auto-config" instead of an address, it will be configured automatically.
+
+Example:
+	ifconfig loop 127.0.0.1 255.0.0.0 up
+usage: ifconfig [<interface> [<address family>] [<address> [<mask>] | auto-config] [<option/flags>...]]
+       ifconfig --delete <interface> [...]
+       ifconfig <interface> [scan|join|leave] [<network> [<password>]]
+
+Where <option> can be the following:
+  netmask <addr>     - networking subnet mask
+  prefixlen <number> - subnet mask length in bits
+  broadcast <addr>   - set broadcast address
+  peer <addr>        - ppp-peer address
+  mtu <bytes>        - maximal transfer unit
+  metric <number>    - metric number to use (defaults to 0)
+  media <media>      - media type to use (defaults to auto)
+For Ethernet <media> can be one of: 10baseT 100baseTX 1000baseT 1000baseSX 10GbaseT 10GbaseSR 10GbaseLR 10GbaseLRM 10GbaseCR 
+For Wireless Ethernet <media> can be one of: 802.11a 802.11b 802.11g 802.11 FH 802.11n(a) 802.11n(g) 802.11ac 
+For All <media> can be one of: auto 
+And <flags> can be: up, down, [-]promisc, [-]allmulti, [-]bcast, [-]ht, loopback
+If you specify "auto-config" instead of an address, it will be configured automatically.
+
+Example:
+	ifconfig loop 127.0.0.1 255.0.0.0 up
+	inet6 addr: ::1, Prefix Length: 128
+--- ifconfig (all):
+loop	Hardware type: Local Loopback, Address: none
+	inet addr: 127.0.0.1, Mask: 255.0.0.0
+	inet6 addr: ::1, Prefix Length: 128
+	MTU: 65536, Metric: 0, up loopback link
+	Collisions: 0
+
+/dev/net/virtio/0
+	Hardware type: Ethernet, Address: bc:24:11:7c:00:cc
+	Media type: 10 GBit, 10GBASE-T
+	inet addr: 192.168.250.133, Bcast: 192.168.250.255, Mask: 255.255.255.0
+	MTU: 1486, Metric: 0, up broadcast link
+	Collisions: 0
+
+--- route:
+IPv4 routing table:
+    Destination         Netmask         Gateway Flags  Interface
+      127.0.0.1               -               - --HL-- loop
+192.168.250.133               -               - --HL-- /dev/net/virtio/0
+  192.168.250.0   255.255.255.0               - ------ /dev/net/virtio/0
+      127.0.0.0       255.0.0.0               - ------ loop
+        0.0.0.0         0.0.0.0 192.168.250.254 D----- /dev/net/virtio/0
+
+IPv6 routing table:
+                            Destination                                     Gateway Flags  Interface
+                                    ::1                                           - --HL-- loop
+                                    ::1/128                                       - ------ loop
+
+--- services: ssh reachable = this script runs over ssh; net_server services:
+  /bin/sshd
+  /packages/openssh-10.6p2-2/.self/lib/openssh/sshd-auth
+  /packages/openssh-10.6p2-2/.self/lib/openssh/sshd-session
+  /packages/openssh-10.6p2-2/.self/lib/openssh/sshd-session
+--- DNS: getent-style lookups through BNetworkAddress:
+  localhost              No error 127.0.0.1:80
+  github.com             No error 140.82.113.4:80
+  haiku-os.org           No error 18.208.88.157:80
+  nonexistent.invalid    General system error 
+--- pkgman refresh (DNS + HTTPS through the network kit):
+Usage: pkgman refresh [<repo-name> ...]
+Refreshes all or just the given repositories.
+
+(exit 0)
+--- net_server restart x3:
+  net_server running: 1
+  net_server running: 1
+  net_server running: 1
+  interfaces with inet addr after restarts: 2
+2 packets transmitted, 2 packets received, 0.0% packet loss
+round-trip min/avg/max/stddev = 6.957/8.290/9.624/1.334 ms
+--- crashes in syslog since boot:
+KERN: debug_server: Thread 280345 of ./nltest linkparse 128 entered the debugger: Debugger call: `generic segfault'
+KERN: debug_server: Thread 280353 of ./nltest unflatten entered the debugger: Debugger call: `thread 280353 tried accessing address 0x63b49c005f which is a guard page (base: 0x63b49bff60, size: 152, alignment: 16, allocat'
+KERN: debug_server: Thread 280389 of ./fuzz 100000 1 entered the debugger: Debugger call: `thread 280389 tried accessing address 0x4c2d84c029 which is a guard page (base: 0x4c2d84bf60, size: 152, alignment: 16, allocat'
+KERN: debug_server: Thread 280395 of ./fuzz 100000 2 entered the debugger: Debugger call: `thread 280395 tried accessing address 0x6f8e4ad055 which is a guard page (base: 0x6f8e4acf60, size: 152, alignment: 16, allocat'
+KERN: debug_server: Thread 280401 of ./fuzz 100000 3 entered the debugger: Debugger call: `thread 280401 tried accessing address 0xdb4f3ec014 which is a guard page (base: 0xdb4f3ebf60, size: 152, alignment: 16, allocat'
+__DONE__
+--- port 7777 listener with "disabled true" (stock):
+  sockets on 7777: 1 (service STARTED)
+  services file restored
+__DONE__
+[20:07:45] install fixed library and reboot
+installed -rwxr-xr-x 1 user root 336176 Dec 11 02:07 /boot/system/non-packaged/lib/libbnetapi.so
+[20:08:48] back up after reboot
+[20:08:48] phase: fixed
+======== check: fixed (Fri Dec 11 02:08:38 CST 2026)
+--- libbnetapi in use:
+  net_server (team 75): /boot/system/non-packaged/lib/libbnetapi.so
+  Deskbar (team 148): /boot/system/lib/libbnetapi.so
+  launch_daemon (team 67): /boot/system/non-packaged/lib/libbnetapi.so
+--- test IPv6 address on loop (fd00:1::1/52, fd00:2::1/126):
+usage: ifconfig [<interface> [<address family>] [<address> [<mask>] | auto-config] [<option/flags>...]]
+       ifconfig --delete <interface> [...]
+       ifconfig <interface> [scan|join|leave] [<network> [<password>]]
+
+Where <option> can be the following:
+  netmask <addr>     - networking subnet mask
+  prefixlen <number> - subnet mask length in bits
+  broadcast <addr>   - set broadcast address
+  peer <addr>        - ppp-peer address
+  mtu <bytes>        - maximal transfer unit
+  metric <number>    - metric number to use (defaults to 0)
+  media <media>      - media type to use (defaults to auto)
+For Ethernet <media> can be one of: 10baseT 100baseTX 1000baseT 1000baseSX 10GbaseT 10GbaseSR 10GbaseLR 10GbaseLRM 10GbaseCR 
+For Wireless Ethernet <media> can be one of: 802.11a 802.11b 802.11g 802.11 FH 802.11n(a) 802.11n(g) 802.11ac 
+For All <media> can be one of: auto 
+And <flags> can be: up, down, [-]promisc, [-]allmulti, [-]bcast, [-]ht, loopback
+If you specify "auto-config" instead of an address, it will be configured automatically.
+
+Example:
+	ifconfig loop 127.0.0.1 255.0.0.0 up
+usage: ifconfig [<interface> [<address family>] [<address> [<mask>] | auto-config] [<option/flags>...]]
+       ifconfig --delete <interface> [...]
+       ifconfig <interface> [scan|join|leave] [<network> [<password>]]
+
+Where <option> can be the following:
+  netmask <addr>     - networking subnet mask
+  prefixlen <number> - subnet mask length in bits
+  broadcast <addr>   - set broadcast address
+  peer <addr>        - ppp-peer address
+  mtu <bytes>        - maximal transfer unit
+  metric <number>    - metric number to use (defaults to 0)
+  media <media>      - media type to use (defaults to auto)
+For Ethernet <media> can be one of: 10baseT 100baseTX 1000baseT 1000baseSX 10GbaseT 10GbaseSR 10GbaseLR 10GbaseLRM 10GbaseCR 
+For Wireless Ethernet <media> can be one of: 802.11a 802.11b 802.11g 802.11 FH 802.11n(a) 802.11n(g) 802.11ac 
+For All <media> can be one of: auto 
+And <flags> can be: up, down, [-]promisc, [-]allmulti, [-]bcast, [-]ht, loopback
+If you specify "auto-config" instead of an address, it will be configured automatically.
+
+Example:
+	ifconfig loop 127.0.0.1 255.0.0.0 up
+	inet6 addr: ::1, Prefix Length: 128
+--- ifconfig (all):
+/dev/net/virtio/0
+	Hardware type: Ethernet, Address: bc:24:11:7c:00:cc
+	Media type: 10 GBit, 10GBASE-T
+	inet addr: 192.168.250.133, Bcast: 192.168.250.255, Mask: 255.255.255.0
+	MTU: 1486, Metric: 0, up broadcast link
+	Collisions: 0
+
+loop	Hardware type: Local Loopback, Address: none
+	inet addr: 127.0.0.1, Mask: 255.0.0.0
+	inet6 addr: ::1, Prefix Length: 128
+	MTU: 65536, Metric: 0, up loopback link
+	Collisions: 0
+
+--- route:
+IPv4 routing table:
+    Destination         Netmask         Gateway Flags  Interface
+192.168.250.133               -               - --HL-- /dev/net/virtio/0
+      127.0.0.1               -               - --HL-- loop
+  192.168.250.0   255.255.255.0               - ------ /dev/net/virtio/0
+      127.0.0.0       255.0.0.0               - ------ loop
+        0.0.0.0         0.0.0.0 192.168.250.254 D----- /dev/net/virtio/0
+
+IPv6 routing table:
+                            Destination                                     Gateway Flags  Interface
+                                    ::1                                           - --HL-- loop
+                                    ::1/128                                       - ------ loop
+
+--- services: ssh reachable = this script runs over ssh; net_server services:
+  /bin/sshd
+  /packages/openssh-10.6p2-2/.self/lib/openssh/sshd-session
+  /packages/openssh-10.6p2-2/.self/lib/openssh/sshd-session
+--- DNS: getent-style lookups through BNetworkAddress:
+  localhost              No error 127.0.0.1:80
+  github.com             No error 140.82.114.3:80
+  haiku-os.org           No error 98.84.224.111:80
+  nonexistent.invalid    General system error 
+--- pkgman refresh (DNS + HTTPS through the network kit):
+Usage: pkgman refresh [<repo-name> ...]
+Refreshes all or just the given repositories.
+
+(exit 0)
+--- net_server restart x3:
+  net_server running: 2
+  net_server running: 1
+  net_server running: 1
+  interfaces with inet addr after restarts: 2
+2 packets transmitted, 2 packets received, 0.0% packet loss
+round-trip min/avg/max/stddev = 6.443/6.697/6.950/0.253 ms
+--- crashes in syslog since boot:
+KERN: debug_server: Thread 280353 of ./nltest unflatten entered the debugger: Debugger call: `thread 280353 tried accessing address 0x63b49c005f which is a guard page (base: 0x63b49bff60, size: 152, alignment: 16, allocat'
+KERN: debug_server: Thread 280389 of ./fuzz 100000 1 entered the debugger: Debugger call: `thread 280389 tried accessing address 0x4c2d84c029 which is a guard page (base: 0x4c2d84bf60, size: 152, alignment: 16, allocat'
+KERN: debug_server: Thread 280395 of ./fuzz 100000 2 entered the debugger: Debugger call: `thread 280395 tried accessing address 0x6f8e4ad055 which is a guard page (base: 0x6f8e4acf60, size: 152, alignment: 16, allocat'
+KERN: debug_server: Thread 280401 of ./fuzz 100000 3 entered the debugger: Debugger call: `thread 280401 tried accessing address 0xdb4f3ec014 which is a guard page (base: 0xdb4f3ebf60, size: 152, alignment: 16, allocat'
+KERN:   content name:      crashvol
+__DONE__
+--- port 7777 listener with "disabled true" (fixed):
+  sockets on 7777: 0 (not started)
+  services file restored
+__DONE__
+dnsconc: 600 s, 2194386 lookups, 0 wrong answers
+server: connection 1 ended: Operation canceled
+mid-message disconnect: server noticed and returned
+soak: 0 rounds of ifconfig/route/lookup, net_server restarted every 50
+  net_server running: 1
+--- crashes in syslog:
+KERN: debug_server: Thread 280353 of ./nltest unflatten entered the debugger: Debugger call: `thread 280353 tried accessing address 0x63b49c005f which is a guard page (base: 0x63b49bff60, size: 152, alignment: 16, allocat'
+KERN: debug_server: Thread 280389 of ./fuzz 100000 1 entered the debugger: Debugger call: `thread 280389 tried accessing address 0x4c2d84c029 which is a guard page (base: 0x4c2d84bf60, size: 152, alignment: 16, allocat'
+KERN: debug_server: Thread 280395 of ./fuzz 100000 2 entered the debugger: Debugger call: `thread 280395 tried accessing address 0x6f8e4ad055 which is a guard page (base: 0x6f8e4acf60, size: 152, alignment: 16, allocat'
+KERN: debug_server: Thread 280401 of ./fuzz 100000 3 entered the debugger: Debugger call: `thread 280401 tried accessing address 0xdb4f3ec014 which is a guard page (base: 0xdb4f3ebf60, size: 152, alignment: 16, allocat'
+KERN:   content name:      crashvol
+__DONE__
+[20:30:34] roll back to libnetapi-systest
+"exitstatus":"OK"
+"status":"stopped"
+"exitstatus":"OK"
+[20:31:52] VM back after rollback
+ls: cannot access '/boot/system/non-packaged/lib/libbnetapi.so': No such file or directory
+ls: cannot access '/boot/system/non-packaged/lib/x86/libbnetapi.so': No such file or directory
+[20:31:53] delete snapshot libnetapi-systest
+"exitstatus":"OK"
+"name":"pre-base-update-claude"
+"name":"current"
+[20:31:54] done
