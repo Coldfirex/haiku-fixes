@@ -59,3 +59,29 @@ Review round 2026-12-11 (PR #1130, minor stale resolver message):
 - Tests VM 108 x86_64 (ndtest3.sh, 3 s pause + static profile + resolv.conf marker): first version 0/5 marker kept
   (old lease's name servers written), now 5/5 kept, static .133 + gateway; ndtest4.sh plain DHCP still writes
   resolv.conf 3/3. gcc2 jam net_server rc 0 (gatesrc); x86 compile of the 3 files ok. Reply 7618785491.
+
+2026-12-11 REBASED onto upstream/main d0ddcb3db6 (conflict). Main had added IPv6 SLAAC, DHCPv6 and DAD clients and
+  per-interface resolver state (1b68f9f066, 20bd486d0b).
+- Text conflict, DHCPClient::_Negotiate(): main added kResolverFieldSource=DHCPv4 + kResolverFieldActive=true to the
+  resolver message and kept the blocking send. Kept main's two fields, dropped the blocking send (PR's async send).
+- Semantic conflict (no text conflict): the PR's NetServer check accepted only messages whose reply target is the
+  device's current AutoconfigLooper. On main, DHCPv6 and SLAAC resolver updates and all three clients' withdrawals
+  (active=false, sent from the client destructors) use SendMessage() without a reply handler, so their return address
+  is be_app_messenger = net_server itself (Message.cpp: invalid replyTo -> be_app_messenger). The strict check would
+  have dropped all of them (no IPv6 DNS, nothing ever withdrawn). The earlier note "Only DHCPClient sends the resolver
+  message" no longer holds.
+  Fix: _IsFromLooperForDevice() also accepts looper == this (no reply target). Messages naming a looper (DHCPv4's
+  async configuration, the link-local fallback) must still name the current one; a quit looper is not found
+  (Target() -> LooperForPort -> NULL) and is dropped as before. Commit message amended to say so.
+- Force-pushed 267a4328f7 (lease on 3533136fcd); GitHub MERGEABLE.
+- Tests (rebase-2026-12-11/): net_server built from current main and from the branch with allsrc's own jam compile
+  commands in a temporary worktree (nothing written to allsrc), swapped in at runtime on VM 108 x86_64.
+  ndtest.sh: main hung 3 of 4 cases (B1, A2); branch A 5/5, B 5/5, C 5/5.
+  Withdrawal (wtest.sh; generated-style resolv.conf marker, since main never replaces a manually owned file):
+  main and branch 3/3 write the DHCP servers and withdraw them on the static profile; "strict" (branch with the
+  original check) keeps the DHCP servers after the static switch, and its stale state then blocks later rewrites
+  (W2/W3 marker kept). x86_gcc2 VM 109: both variants compile (8/8, no warnings) and link. net_server is
+  primary-arch only on the hybrid.
+- VM 108 left on the packaged net_server, static .133, resolv.conf restored.
+- PR.md here rebuilt from the live description: bullet 2 (reply-target wording), revert plan 267a432, rebase test
+  paragraph. Not yet on GitHub (asked the user).
