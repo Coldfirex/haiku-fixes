@@ -37,11 +37,7 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | udp-receive-buffer | [1040](https://github.com/RenkuOS/Source/pull/1040) | udp: default to a 128 KB receive buffer |  |
 | tcp-local-throughput | [1041](https://github.com/RenkuOS/Source/pull/1041) | tcp: fix window update handling, short delayed ACK on local routes | 4 commits |
 | xhci-controller-gone | [1043](https://github.com/RenkuOS/Source/pull/1043) | xhci: handle a controller that has left the bus |  |
-| pty-open-not-session-leader | [1077](https://github.com/RenkuOS/Source/pull/1077) | pty: let a process that is not a session leader open a pty follower | stress-ng batch |
-| tty-tcdrain-break | [1078](https://github.com/RenkuOS/Source/pull/1078) | tty: make tcdrain() not set a break, and tcsendbreak() send one | stress-ng batch; stacked on #1077 |
 | tcp-send-autosize | [1079](https://github.com/RenkuOS/Source/pull/1079) | tcp: grow the send buffer with the connection | stress-ng batch |
-| unix-stream-full-send | [1080](https://github.com/RenkuOS/Source/pull/1080) | unix: complete blocking stream sends, and EPIPE after the peer closed | stress-ng batch |
-| udp-sendto-any | [1081](https://github.com/RenkuOS/Source/pull/1081) | udp: send to INADDR_ANY as to the loopback address | stress-ng batch |
 | libroot-abort-reraise | [1082](https://github.com/RenkuOS/Source/pull/1082) | libroot: make abort() terminate even when a SIGABRT handler returns | stress-ng batch |
 | kernel-bitmap-highest-set | [1083](https://github.com/RenkuOS/Source/pull/1083) | kernel/util: fix Bitmap::GetHighestSet() on a bitmap with no bit set | stress-ng batch |
 | kernel-vm-unmap-writeback | [1084](https://github.com/RenkuOS/Source/pull/1084) | kernel/vm: write back only the unmapped area's modified pages | stress-ng batch |

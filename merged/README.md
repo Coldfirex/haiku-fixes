@@ -83,6 +83,10 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | netaddress-service-port | [1197](https://github.com/RenkuOS/Source/pull/1197) | `69a2c9e4` | libnetapi: use the service's port in host byte order in BNetAddress |
 | ipv4-multicast-refs | [802](https://github.com/RenkuOS/Source/pull/802) | `406df628` | ipv4: release multicast interface references outside the groups lock |
 | codycam-sftp | [1198](https://github.com/RenkuOS/Source/pull/1198) | `3aed6e55` | CodyCam: fix the SFTP host name and deleting an unused SFTP client |
+| pty-open-not-session-leader | [1077](https://github.com/RenkuOS/Source/pull/1077) | `39f13073` | pty: let a process that is not a session leader open a pty follower |
+| tty-tcdrain-break | [1078](https://github.com/RenkuOS/Source/pull/1078) | `5aaed4d8` | tty: make tcdrain() not set a break, and tcsendbreak() send one |
+| unix-stream-full-send | [1080](https://github.com/RenkuOS/Source/pull/1080) | `27a08a2b` | unix: complete blocking stream sends, and EPIPE after the peer closed |
+| udp-sendto-any | [1081](https://github.com/RenkuOS/Source/pull/1081) | `4217f370` | udp: send to INADDR_ANY as to the loopback address |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 
