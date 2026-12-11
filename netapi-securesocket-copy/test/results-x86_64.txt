@@ -1,0 +1,46 @@
+======== stock
+### env LIBRARY_PATH=/boot/home/ssc/build/stock:/boot/system/lib LD_PRELOAD=libroot_debug.so MALLOC_DEBUG=g ./sscopy-47710 unconnected
+(exit 137)
+### env LIBRARY_PATH=/boot/home/ssc/build/stock:/boot/system/lib LD_PRELOAD=libroot_debug.so MALLOC_DEBUG=g ./sscopy-47710 proxy
+(exit 137)
+### env LIBRARY_PATH=/boot/home/ssc/build/stock:/boot/system/lib LD_PRELOAD=libroot_debug.so MALLOC_DEBUG=g ./sscopy-47710 connected 47710
+connect: No error
+original before copy: write 7, reply "321cba"
+copy InitCheck No error, IsConnected 1
+copy deleted
+flags:
+allocation size: 5576
+allocation base: 0x1afb94e6a30
+alignment: 16
+allocating thread: 8470
+freeing thread: 8470
+(exit 137)
+======== fixed
+### env LIBRARY_PATH=/boot/home/ssc/build/fixed:/boot/system/lib LD_PRELOAD=libroot_debug.so MALLOC_DEBUG=g ./sscopy-47710 unconnected
+copy InitCheck No error, IsConnected 0
+copy deleted
+original deleted
+(exit 0)
+### env LIBRARY_PATH=/boot/home/ssc/build/fixed:/boot/system/lib LD_PRELOAD=libroot_debug.so MALLOC_DEBUG=g ./sscopy-47710 proxy
+proxy copy deleted
+proxy original deleted
+(exit 0)
+### env LIBRARY_PATH=/boot/home/ssc/build/fixed:/boot/system/lib LD_PRELOAD=libroot_debug.so MALLOC_DEBUG=g ./sscopy-47710 connected 47710
+connect: No error
+original before copy: write 7, reply "321cba"
+copy InitCheck No error, IsConnected 0
+copy deleted
+original after copy deleted: write 7, reply "321cba"
+copy connect: No error
+copy on its own connection: write 7, reply "321cba"
+original still: write 7, reply "321cba"
+PASS (0 failures)
+(exit 0)
+KERN: debug_server: Thread 8470 of ./sscopy-47710 connected 47710 entered the debugger: Debugger call: `thread 8470 tried accessing address 0x1afb94e6a30 which is not allocated (base: 0x1afb94e6a30, size: 5576, alignment: 16, alloc'
+KERN: stack trace, current PC 0x1b66be52f69  </boot/system/lib/libroot_debug.so> _kern_debugger + 0x9:
+KERN:   (0x7ff00f71af30)  0x1b66bee05ce  </boot/system/lib/libroot_debug.so> _ZL29guarded_heap_segfault_handleriP11__siginfo_tPv + 0x14e
+KERN:   (0x7ff00f71af90)  0x7fffff6d123e  <commpage> commpage_signal_handler + 0x2e
+KERN:   (0x7ff00f71afb0)  0x5c8cb7dbd6  </boot/system/lib/libssl.so.3> ssl_write_internal + 0x26
+KERN:   (0x7ff00f71b530)  0x5c8cb7deca  </boot/system/lib/libssl.so.3> SSL_write + 0x1a
+KERN:   (0x7ff00f71b550)  0x6e760b7a3e  </boot/home/ssc/build/stock/libbnetapi.so> _ZN13BSecureSocket5WriteEPKvm + 0x8e
+KERN:   (0x7ff00f71b580)  0x14ff75c4e7d  </boot/home/ssc/sscopy-47710> _ZL10round_tripR13BSecureSocketPKc + 0x58

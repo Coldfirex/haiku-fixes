@@ -1,0 +1,55 @@
+From 791f55127b2a5bef9d0ddafdc230b5f1674fddf9 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Fri, 11 Dec 2026 07:47:51 -0600
+Subject: [PATCH] libnetapi: don't share the TLS session in BSecureSocket's
+ copy
+
+The copy constructor copied the Private object member by member, so
+the copy and the original held the same SSL and BIO pointers. Whichever
+was destroyed first freed them, and the second freed them again:
+copying a connected socket and deleting the copy left the original
+with a freed session, and even copying an unconnected socket freed its
+BIO twice. A TODO in the code already said this could not work.
+
+A TLS session cannot be duplicated, so the copy now gets its own SSL
+state and starts out disconnected, closing the descriptor that
+BAbstractSocket duplicated for it. It can be connected on its own.
+BProxySecureSocket's copy constructor goes through the same code.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetapi/SecureSocket.cpp | 16 ++++++----------
+ 1 file changed, 6 insertions(+), 10 deletions(-)
+
+diff --git a/src/kits/network/libnetapi/SecureSocket.cpp b/src/kits/network/libnetapi/SecureSocket.cpp
+index 9be4f08468..9efd0484f2 100644
+--- a/src/kits/network/libnetapi/SecureSocket.cpp
++++ b/src/kits/network/libnetapi/SecureSocket.cpp
+@@ -396,17 +396,13 @@ BSecureSocket::BSecureSocket(const BNetworkAddress& peer, bigtime_t timeout)
+ 
+ BSecureSocket::BSecureSocket(const BSecureSocket& other)
+ 	:
+-	BSocket(other)
++	BSocket(other),
++	fPrivate(new(std::nothrow) BSecureSocket::Private())
+ {
+-	fPrivate = new(std::nothrow) BSecureSocket::Private(*other.fPrivate);
+-		// TODO: this won't work this way! - write working copy constructor for
+-		// Private.
+-
+-	if (fPrivate != NULL)
+-		SSL_set_ex_data(fPrivate->fSSL, Private::sDataIndex, this);
+-	else
+-		fInitStatus = B_NO_MEMORY;
+-
++	// A TLS session cannot be shared or duplicated, so the copy gets its
++	// own SSL state and starts out disconnected; Connect() it to use it.
++	BSocket::Disconnect();
++	fInitStatus = fPrivate != NULL ? fPrivate->InitCheck() : B_NO_MEMORY;
+ }
+ 
+ 
+-- 
+2.56.1.windows.2
+

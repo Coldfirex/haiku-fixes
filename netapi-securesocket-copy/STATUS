@@ -1,0 +1,15 @@
+2026-12-11 pushed to fork (791f55127b, on upstream/main ba4356ca6d); PR not yet opened - PR-LINK.txt ready.
+From the libnetapi audit's code-read list ("BSecureSocket copy constructor copies Private, sharing fSSL/fBIO").
+Fix: copy gets a fresh Private, BSocket::Disconnect() closes the dup'd fd, fInitStatus from Private::InitCheck().
+Completeness: BProxySecureSocket copy goes through it (tested); no-SSL stub copy ctor unaffected; Read/Write/
+  WaitForReadable/Disconnect on the copy see IsConnected() false; fPrivate NULL -> B_NO_MEMORY, delete NULL ok.
+  Left (Known limits): implicit operator= still shares fPrivate (needs header change); IsListening() survives
+  Disconnect() in every socket class. BAbstractSocket copy issues (fIsBound, dup(-1)) are a separate next fix.
+REVIEW.md: intake bug fix, 1 file +6 -10, tests below, Assisted-by + Signed-off-by, 80 cols. In-tree test not
+  added (connected case needs a TLS server; optional per user 2026-12-11).
+Upstream Haiku: master 111999048f has the same copy constructor and TODO (7b4598838a didn't touch it).
+Tests (test/: sscopy.cpp, ssc.sh, mklib108/109.sh; guarded heap, LIBRARY_PATH, stock vs fixed lib from git archive):
+  x86_64 VM 108, gcc2 + x86 VM 109: stock unconnected + proxy copy segfault in SSL_set_ex_data (copy ctor);
+  connected: guarded heap stops the original's next SSL_write (5576/3884/3888-byte SSL freed with the copy).
+  Fixed: all pass (copy disconnected, original round-trips, copy connects to 2nd s_server). Symbols unchanged
+  (gcc2 shows 6 random anonymous-namespace suffixes only). gcc2 needed LF sources (git archive gave CRLF).
