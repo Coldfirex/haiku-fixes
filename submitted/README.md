@@ -37,9 +37,4 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | kernel-fifo-serialize-readers | [1094](https://github.com/RenkuOS/Source/pull/1094) | kernel/fifo: really serialize readers | stress-ng batch |
 | net-server-dhcp-deadlock | [1130](https://github.com/RenkuOS/Source/pull/1130) | net_server: do not wait for replies in the DHCP negotiator | TODO.md deadlock; overlaps #947, #945 |
 | ffmpeg-decoder-drain | [1159](https://github.com/RenkuOS/Source/pull/1159) | ffmpeg: drain the audio decoder at the end of the stream | FLAC last frame on reading; depends on #1158 |
-| nvmm-cpuid-hide-crystal | [1223](https://github.com/RenkuOS/Source/pull/1223) | nvmm: don't pass the host's crystal clock leaf to VMX guests | guest APIC timer storm; big real-guest speedup; merge before #1227; NVMM audit |
-| nvmm-vmobj-map-lock-order | [1224](https://github.com/RenkuOS/Source/pull/1224) | nvmm: lock the address space before the cache in os_vmobj_map() | unkillable deadlock any app can trigger; NVMM audit |
-| nvmm-vmspace-destroy-leak | [1225](https://github.com/RenkuOS/Source/pull/1225) | nvmm: free the guest address space when a machine is destroyed | ~4.3 pages + heap per destroyed machine; NVMM audit |
-| nvmm-fpu-without-xsave | [1226](https://github.com/RenkuOS/Source/pull/1226) | nvmm: save the guest FPU with FXSAVE on CPUs without XSAVE | panic on CPUs without XSAVE (simulated test); NVMM audit |
-| nvmm-return-on-signals | [1227](https://github.com/RenkuOS/Source/pull/1227) | nvmm: Stop executing the guest CPU if signals are pending. | Haiku 9541654f92 cherry-pick; merge after #1223; NVMM audit |
 | nvmm-user-copy-order | [1234](https://github.com/RenkuOS/Source/pull/1234) | nvmm: copy to and from user memory in the right direction | kernel heap/stack leak; CPUID/TPR configuration never worked; NVMM audit |

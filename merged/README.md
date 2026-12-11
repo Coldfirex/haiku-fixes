@@ -124,6 +124,11 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | netapi-settings-disabled | [1209](https://github.com/RenkuOS/Source/pull/1209) | `a294c42a` | libnetapi: honour "disabled" for network services |
 | netapi-addresstest-size | [1218](https://github.com/RenkuOS/Source/pull/1218) | `db858592` | NetAddressTest: check BNetAddress's R5 size on 32-bit only |
 | netapi-socketmessenger-size | [1219](https://github.com/RenkuOS/Source/pull/1219) | `647b2b74` | libnetapi: bound the size of BSocketMessenger messages |
+| nvmm-cpuid-hide-crystal | [1223](https://github.com/RenkuOS/Source/pull/1223) | `d360a01e` | nvmm: don't pass the host's crystal clock leaf to VMX guests |
+| nvmm-vmobj-map-lock-order | [1224](https://github.com/RenkuOS/Source/pull/1224) | `fefaf4ff` | nvmm: lock the address space before the cache in os_vmobj_map() |
+| nvmm-vmspace-destroy-leak | [1225](https://github.com/RenkuOS/Source/pull/1225) | `6d1c2e86` | nvmm: free the guest address space when a machine is destroyed |
+| nvmm-fpu-without-xsave | [1226](https://github.com/RenkuOS/Source/pull/1226) | `dacd137b` | nvmm: save the guest FPU with FXSAVE on CPUs without XSAVE |
+| nvmm-return-on-signals | [1227](https://github.com/RenkuOS/Source/pull/1227) | `0e4b47a7` | nvmm: Stop executing the guest CPU if signals are pending. |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 

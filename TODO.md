@@ -41,9 +41,9 @@ Priority order (proposal):
 Tools: own harnesses like fuzz.cpp first (gcc2-buildable); check whether a coverage-guided fuzzer (libFuzzer/AFL++
 with sanitizers) builds for x86_64 RenkuOS for targets 1, 2, 6 and 8, or run those parsers on Linux via the
 host build tools where they compile there (hpkg, BMessage format, driver_settings).
-## NVMM Haiku-glue audit (requested 2026-12-10; 5 PRs submitted 2026-12-11: #1223-#1227)
+## NVMM Haiku-glue audit (requested 2026-12-10; #1223-#1227 MERGED 2026-12-11; #1234 open)
 Record: nvmm-audit/README.md (findings), nvmm-audit/performance.md (bottlenecks), nvmm-audit/results/.
-Submitted (submitted/nvmm-*), merge order matters (#1223 before #1227):
+Merged 2026-12-11 (merged/nvmm-*):
 - #1223 nvmm-cpuid-hide-crystal: guest APIC timer storm (CPUID leaf 0x15) - big real-guest speedup. FIRST.
 - #1224 nvmm-vmobj-map-lock-order: unkillable deadlock (any app can trigger).
 - #1225 nvmm-vmspace-destroy-leak: ~4.3 pages + heap per destroyed machine.
