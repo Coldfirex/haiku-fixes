@@ -13,9 +13,16 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | expander-gz-rule | [1192](https://github.com/RenkuOS/Source/pull/1192) | Expander: expand .gz and .bz2 into the destination folder (from Haiku) | upstream import bf3938dd4a; command injection; app audit |
 | expander-settings | [1193](https://github.com/RenkuOS/Source/pull/1193) | Expander: do not overflow the name buffer reading the settings | app audit |
 | expander-output | [1195](https://github.com/RenkuOS/Source/pull/1195) | Expander: read the command's output as fast as it comes | 42 s -> 19 s for 20000 files; app audit |
-| netaddress-service-port | [1197](https://github.com/RenkuOS/Source/pull/1197) | libnetapi: use the service's port in host byte order in BNetAddress | CodyCam FTP port 5376 -> 21; app audit |
 | codycam-sftp | [1198](https://github.com/RenkuOS/Source/pull/1198) | CodyCam: fix the SFTP host name and deleting an unused SFTP client | kill(-1) self-kill; app audit |
 | codycam-ftp-reply | [1199](https://github.com/RenkuOS/Source/pull/1199) | CodyCam: stop reading an FTP reply when the server closes | endless loop / short-line abort; app audit |
+| tcp-shutdown-wakes-reader | [1204](https://github.com/RenkuOS/Source/pull/1204) | tcp: wake readers on shutdown(SHUT_RD) | kernel; found by libnetapi stress; needed by #1205 |
+| netapi-socketmessenger-io | [1205](https://github.com/RenkuOS/Source/pull/1205) | libnetapi: make BSocketMessenger work with large messages, several senders and a connected peer | 3 commits; last needs #1204; libnetapi audit |
+| netapi-address-bounds | [1206](https://github.com/RenkuOS/Source/pull/1206) | libnetapi: bound BNetworkAddress lengths | heap overrun, fuzzer-found; libnetapi audit |
+| netapi-prefix-length | [1207](https://github.com/RenkuOS/Source/pull/1207) | libnetapi: fix IPv6 PrefixLength and link-level operator< | libnetapi audit |
+| netapi-ipv6-brackets | [1208](https://github.com/RenkuOS/Source/pull/1208) | libnetapi: accept bracketed IPv6 addresses in the resolver | libnetapi audit |
+| netapi-settings-disabled | [1209](https://github.com/RenkuOS/Source/pull/1209) | libnetapi: honour "disabled" for network services | libnetapi audit |
+| netapi-r5-classes | [1210](https://github.com/RenkuOS/Source/pull/1210) | libnetapi: fix BNetBuffer, BNetAddress and BNetEndpoint round trips | libnetapi audit |
+| netapi-dns-cache-expiry | [1211](https://github.com/RenkuOS/Source/pull/1211) | libbnetapi: NetworkAddressResolver checks for too old cached entries | cherry-pick of Haiku e6705d2831; libnetapi audit |
 | ipv4-multicast-refs | [802](https://github.com/RenkuOS/Source/pull/802) | ipv4: release multicast interface references outside the groups lock | v2 pushed c0f6a748a (rebased, deferred release); reply posted; found close-while-joined GPF (separate) |
 | udp-free-multicast | [1114](https://github.com/RenkuOS/Source/pull/1114) | udp: let ipv4 leave a socket's multicast groups when it is freed | stacked on #802; close-while-joined panic fix |
 | bfs-index-enospc | [994](https://github.com/RenkuOS/Source/pull/994) | bfs: don't commit half updated indices when the disk is full | |
@@ -61,7 +68,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | media-chunkcache-end | [1158](https://github.com/RenkuOS/Source/pull/1158) | media: return the reader's error when the chunk cache is empty | end of stream "Out of memory"; independent |
 | ffmpeg-decoder-drain | [1159](https://github.com/RenkuOS/Source/pull/1159) | ffmpeg: drain the audio decoder at the end of the stream | FLAC last frame on reading; depends on #1158 |
 | ffmpeg-audio-frame-size | [1160](https://github.com/RenkuOS/Source/pull/1160) | ffmpeg: give the writer the audio encoder's frame size | AVI + FLAC size; depends on #1157 |
-| media-encoder-file-kinds | [1163](https://github.com/RenkuOS/Source/pull/1163) | media: offer only encoders whose output the file format can hold | Trac #9616 WAV/Ogg Audio with video; independent |
 | ffmpeg-lossy-audio | [1164](https://github.com/RenkuOS/Source/pull/1164) | ffmpeg: offer Vorbis and MP3 encoders, and write MP3 files | Trac #9616 Vorbis/MP3; depends on #1160 |
 | ffmpeg-video-codec-header | [1165](https://github.com/RenkuOS/Source/pull/1165) | ffmpeg: pass video encoders' codec header to the writer too | Theora in ogv/mkv/avi; depends on #1164 |
 | ffmpeg-encoder-threads | [1168](https://github.com/RenkuOS/Source/pull/1168) | ffmpeg: encode video with slice threads on all CPUs | Trac #11657 (a); independent |

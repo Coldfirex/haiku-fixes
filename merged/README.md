@@ -79,6 +79,8 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | vfs-dup-closed-descriptor | [1095](https://github.com/RenkuOS/Source/pull/1095) | `f0779957` | vfs: don't let dup() reopen a descriptor that was closed meanwhile |
 | kernel-vm-mlock-wired-range-race | [1096](https://github.com/RenkuOS/Source/pull/1096) | `62520d86` | kernel/vm: don't let unlock_memory_etc() take a range still being wired |
 | i2c-hid-extended-irq | [1010](https://github.com/RenkuOS/Source/pull/1010) | `8263f158` | i2c_hid: use a plain interrupt as input-ready line |
+| media-encoder-file-kinds | [1163](https://github.com/RenkuOS/Source/pull/1163) | `c156e67f` | media: offer only encoders whose output the file format can hold |
+| netaddress-service-port | [1197](https://github.com/RenkuOS/Source/pull/1197) | `69a2c9e4` | libnetapi: use the service's port in host byte order in BNetAddress |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 
