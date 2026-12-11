@@ -26,6 +26,12 @@
 	                   guest xmm registers survive exits; host reads and sets
 	                   them (FXSAVE/XSAVE path)
 	  hvasize          nvmm_hva_map with odd sizes
+	  exitbench [secs] I/O exits per second
+	  mmiobench [secs] guest reads from a GPA with no memory: EPT exits
+	                   that go to user space (MMIO), per second
+	  touchbench [rounds]
+	                   guest touches 128 pages of fresh RAM per round: cost
+	                   of an EPT fault that the kernel resolves
 */
 
 
@@ -883,6 +889,138 @@ test_exitbench(int seconds)
 }
 
 
+// #pragma mark - mmiobench
+
+
+/*
+ *	mov ax, 0xa000 ; mov ds, ax
+ *	l: mov al, [0] ; jmp l   (GPA 0xa0000 has no memory: every read exits)
+ */
+static const uint8_t kMmioProg[] = {
+	0xb8, 0x00, 0xa0,
+	0x8e, 0xd8,
+	0xa0, 0x00, 0x00,
+	0xeb, 0xfb,
+};
+
+
+static int
+test_mmiobench(int seconds)
+{
+	struct guest g;
+	guest_init(&g, kMmioProg, sizeof(kMmioProg), false);
+
+	int64 exits = 0, other = 0;
+	bigtime_t start = system_time();
+	bigtime_t end = start + (bigtime_t)seconds * 1000000;
+	while (system_time() < end) {
+		for (int i = 0; i < 1000; i++) {
+			int r = guest_run(&g);
+			if (r < 0 && errno != EINTR)
+				err(1, "vcpu_run");
+			if (r != NVMM_VCPU_EXIT_MEMORY) {
+				other++;
+				continue;
+			}
+			if (g.vcpu.exit->u.mem.gpa != 0xa0000)
+				errx(1, "mmiobench: exit at GPA %#llx",
+					(unsigned long long)g.vcpu.exit->u.mem.gpa);
+			/* the EPT exit provides the GPRs: no ioctl */
+			if (nvmm_vcpu_getstate(&g.mach, &g.vcpu, NVMM_X64_STATE_GPRS)
+					== -1)
+				err(1, "nvmm_vcpu_getstate");
+			g.vcpu.state->gprs[NVMM_X64_GPR_RIP] += 3;
+			if (nvmm_vcpu_setstate(&g.mach, &g.vcpu, NVMM_X64_STATE_GPRS)
+					== -1)
+				err(1, "nvmm_vcpu_setstate");
+			exits++;
+		}
+	}
+	bigtime_t took = system_time() - start;
+	printf("mmiobench: %lld MMIO exits in %.2f s: %.0f exits/s, %.2f us per"
+		" round trip (%lld other exits)\n", (long long)exits, took / 1e6,
+		exits / (took / 1e6), (double)took / exits, (long long)other);
+	nvmm_machine_destroy(&g.mach);
+	return 0;
+}
+
+
+// #pragma mark - touchbench
+
+
+/*
+ *	kToucher, with "out 0x10, al" in place of "inc al": one pass over the
+ *	128 pages at 0x10000-0x8ffff, then an I/O exit.
+ */
+static const uint8_t kTouchPass[] = {
+	0xbb, 0x00, 0x10,
+	0x8e, 0xc3,
+	0x26, 0xa2, 0x00, 0x00,
+	0x81, 0xc3, 0x00, 0x01,
+	0x81, 0xfb, 0x00, 0x90,
+	0x72, 0xf0,
+	0xe6, 0x10,
+	0xeb, 0xe9,
+};
+
+
+static int
+test_touchbench(int rounds)
+{
+	struct guest g;
+	guest_init(&g, kTouchPass, sizeof(kTouchPass), false);
+
+	const int pages = RAM_SIZE / PAGE_SIZE;
+	bigtime_t inGuest = 0, remap = 0;
+	int64 memExits = 0;
+	for (int round = 0; round < rounds; round++) {
+		bigtime_t t0 = system_time();
+		uint8_t* ram = mmap(NULL, RAM_SIZE, PROT_READ | PROT_WRITE,
+			MAP_ANON | MAP_PRIVATE, -1, 0);
+		if (ram == MAP_FAILED)
+			err(1, "mmap");
+		if (nvmm_hva_map(&g.mach, (uintptr_t)ram, RAM_SIZE) == -1)
+			err(1, "nvmm_hva_map");
+		if (nvmm_gpa_map(&g.mach, (uintptr_t)ram, RAM_GPA, RAM_SIZE,
+				PROT_READ | PROT_WRITE) == -1)
+			err(1, "nvmm_gpa_map");
+		if (nvmm_vcpu_getstate(&g.mach, &g.vcpu, NVMM_X64_STATE_GPRS) == -1)
+			err(1, "nvmm_vcpu_getstate");
+		g.vcpu.state->gprs[NVMM_X64_GPR_RIP] = CODE_GPA;
+		if (nvmm_vcpu_setstate(&g.mach, &g.vcpu, NVMM_X64_STATE_GPRS) == -1)
+			err(1, "nvmm_vcpu_setstate");
+
+		bigtime_t t1 = system_time();
+		while (true) {
+			int r = guest_run(&g);
+			if (r < 0 && errno != EINTR)
+				err(1, "vcpu_run");
+			if (r == NVMM_VCPU_EXIT_IO)
+				break;
+			if (r == NVMM_VCPU_EXIT_MEMORY)
+				memExits++;
+		}
+		bigtime_t t2 = system_time();
+
+		if (nvmm_gpa_unmap(&g.mach, (uintptr_t)ram, RAM_GPA, RAM_SIZE) == -1)
+			err(1, "nvmm_gpa_unmap");
+		if (nvmm_hva_unmap(&g.mach, (uintptr_t)ram, RAM_SIZE) == -1)
+			err(1, "nvmm_hva_unmap");
+		munmap(ram, RAM_SIZE);
+		bigtime_t t3 = system_time();
+
+		inGuest += t2 - t1;
+		remap += (t1 - t0) + (t3 - t2);
+	}
+	printf("touchbench: %d rounds of %d fresh pages: %.3f us per page in the"
+		" guest, %.1f us per round to map and unmap (%lld memory exits)\n",
+		rounds, pages, (double)inGuest / ((int64)rounds * pages),
+		(double)remap / rounds, (long long)memExits);
+	nvmm_machine_destroy(&g.mach);
+	return 0;
+}
+
+
 int
 main(int argc, char** argv)
 {
@@ -929,6 +1067,10 @@ main(int argc, char** argv)
 		return test_cpuid();
 	if (strcmp(t, "exitbench") == 0)
 		return test_exitbench(a1 ? a1 : 10);
+	if (strcmp(t, "mmiobench") == 0)
+		return test_mmiobench(a1 ? a1 : 10);
+	if (strcmp(t, "touchbench") == 0)
+		return test_touchbench(a1 ? a1 : 2000);
 	if (strcmp(t, "hvasize") == 0)
 		return test_hvasize();
 	fprintf(stderr, "unknown test %s\n", t);
