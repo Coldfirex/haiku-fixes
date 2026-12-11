@@ -30,7 +30,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | netapi-proxy-route-checks | [1217](https://github.com/RenkuOS/Source/pull/1217) | libnetapi: proxy CONNECT host and route source checks | libnetapi audit items 6+7 |
 | netapi-addresstest-size | [1218](https://github.com/RenkuOS/Source/pull/1218) | NetAddressTest: check BNetAddress's R5 size on 32-bit only | libnetapi audit item 9; test only |
 | netapi-socketmessenger-size | [1219](https://github.com/RenkuOS/Source/pull/1219) | libnetapi: bound the size of BSocketMessenger messages | libnetapi audit item 5; stacked on #1205 |
-| contributors-coldfirex | [1222](https://github.com/RenkuOS/Source/pull/1222) | Add Alan Shearer to contributors list | contributors.md (About screen), user request |
 | udp-free-multicast | [1114](https://github.com/RenkuOS/Source/pull/1114) | udp: let ipv4 leave a socket's multicast groups when it is freed | stacked on #802; close-while-joined panic fix |
 | bfs-index-enospc | [994](https://github.com/RenkuOS/Source/pull/994) | bfs: don't commit half updated indices when the disk is full | |
 | hid-precision-touchpad | [1019](https://github.com/RenkuOS/Source/pull/1019) | hid_shared: add a protocol handler for Precision Touchpads | depends on #1010 |
