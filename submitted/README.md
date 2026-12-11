@@ -32,7 +32,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | kernel-mlock-no-file-wiring | [1088](https://github.com/RenkuOS/Source/pull/1088) | kernel/vm: don't wire a file mapping's pages in mlock() only to fail | stress-ng batch |
 | libroot-brk-foreign-area | [1089](https://github.com/RenkuOS/Source/pull/1089) | libroot: don't let brk() and sbrk() resize other areas | stress-ng batch |
 | kernel-cpu-timer-disarmed | [1090](https://github.com/RenkuOS/Source/pull/1090) | kernel: report unarmed CPU-time timers as disarmed | stress-ng batch |
-| kernel-vm-reserve-pages-wakeup | [1092](https://github.com/RenkuOS/Source/pull/1092) | kernel/vm: wake the page daemon before preparing to wait for pages | stress-ng batch |
 | vfs-chroot-not-directory | [1093](https://github.com/RenkuOS/Source/pull/1093) | vfs: chroot() to something that is not a directory fails with ENOTDIR | stress-ng batch |
 | kernel-fifo-serialize-readers | [1094](https://github.com/RenkuOS/Source/pull/1094) | kernel/fifo: really serialize readers | stress-ng batch |
 | net-server-dhcp-deadlock | [1130](https://github.com/RenkuOS/Source/pull/1130) | net_server: do not wait for replies in the DHCP negotiator | TODO.md deadlock; overlaps #947, #945 |
