@@ -41,7 +41,7 @@ Priority order (proposal):
 Tools: own harnesses like fuzz.cpp first (gcc2-buildable); check whether a coverage-guided fuzzer (libFuzzer/AFL++
 with sanitizers) builds for x86_64 RenkuOS for targets 1, 2, 6 and 8, or run those parsers on Linux via the
 host build tools where they compile there (hpkg, BMessage format, driver_settings).
-## NVMM Haiku-glue audit (requested 2026-12-10; after the libnetapi work)
+## NVMM Haiku-glue audit (requested 2026-12-10; next up: libnetapi PRs all submitted)
 Audit the Haiku-specific code around NVMM, not the imported NVMM reference implementation itself:
 nvmm_haiku.cpp (832 lines), nvmm_os.h (569; NetBSD kernel API -> Haiku mappings), VMVirtualAddressSpace.*,
 include/machine/*, the cpu.h preemption hook, Jamfiles/packaging, plus Haiku's own edits inside the imported
@@ -62,8 +62,12 @@ BNetworkInterface/Roster/Device, NetworkSettings, BSecureSocket/BSocket/BDatagra
 in-tree). Found so far: BNetAddress::SetTo(host, proto, service) double byte swap (#1197); NetAddressTest
 sizeof==52 check fails on 64-bit (32-bit R5 size). Same method as app audits: read, test on VM 108, check upstream.
 AUDIT DONE 2026-12-10: libnetapi-audit/README.md. 13 bugs confirmed by test, 2 upstream Haiku fixes missing
-(e6705d2831 DNS cache expiry; ReadExactly part of 54e0bf0d0b), ~15 code-read findings. 7 proposed small PRs, not
-started until the user picks. (BUrl and the services kit are not in libnetapi any more; not audited.)
+(e6705d2831 DNS cache expiry; ReadExactly part of 54e0bf0d0b), ~15 code-read findings. (BUrl and the services
+kit are not in libnetapi any more; not audited.)
+ALL SUBMITTED 2026-12-11: #1204 (tcp shutdown wake, needed by #1205) and #1205-#1219 (rows in submitted/README.md).
+Still open, both waiting on merges:
+ - #1219 is stacked on #1205: when #1205 merges, rebase onto main from the fork head, force-push with a lease.
+ - Resolver cache MoveItem(i, CountItems()) one-liner (cache is FIFO, not LRU): waits until #1211 merges.
 
 ## Media Kit: audio encoding fails with every encoder (ffmpeg add-on)
 
