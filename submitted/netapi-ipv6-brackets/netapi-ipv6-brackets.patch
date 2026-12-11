@@ -1,4 +1,4 @@
-From 48e0839238110f44a15e0c8c55fa8fdc6508b9b5 Mon Sep 17 00:00:00 2001
+From a6944baa418794cef10ff57b5b190a13acd9856a Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Thu, 10 Dec 2026 17:58:16 -0600
 Subject: [PATCH] libnetapi: accept bracketed IPv6 addresses in the resolver
@@ -26,10 +26,10 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  create mode 100644 src/tests/kits/net/NetworkAddressBracketTest.cpp
 
 diff --git a/src/kits/network/libnetapi/NetworkAddressResolver.cpp b/src/kits/network/libnetapi/NetworkAddressResolver.cpp
-index 683445b11a..ae2098b616 100644
+index 968abe7e95..2afbce604a 100644
 --- a/src/kits/network/libnetapi/NetworkAddressResolver.cpp
 +++ b/src/kits/network/libnetapi/NetworkAddressResolver.cpp
-@@ -152,8 +152,20 @@ BNetworkAddressResolver::SetTo(int family, const char* host,
+@@ -156,8 +156,20 @@ BNetworkAddressResolver::SetTo(int family, const char* host,
  	BString hostString(host);
  
  	BString portString;
@@ -52,12 +52,12 @@ index 683445b11a..ae2098b616 100644
  	// Resolve address
  
 diff --git a/src/tests/kits/net/Jamfile b/src/tests/kits/net/Jamfile
-index 9ace0b217e..4b820f483d 100644
+index ab6bda23ec..a352bb8f0d 100644
 --- a/src/tests/kits/net/Jamfile
 +++ b/src/tests/kits/net/Jamfile
-@@ -10,6 +10,9 @@ SimpleTest NetEndpointTest : NetEndpointTest.cpp
- 
- SimpleTest wlan_test : wlan_test.cpp : $(TARGET_NETWORK_LIBS) bnetapi be [ TargetLibstdc++ ] ;
+@@ -19,6 +19,9 @@ SimpleTest http_request_timeout_test : http_request_timeout_test.cpp
+ 	: be libnetservices.a $(TARGET_NETWORK_LIBS) $(HAIKU_NETAPI_LIB)
+ 	[ TargetLibstdc++ ] ;
  
 +SimpleTest NetworkAddressBracketTest : NetworkAddressBracketTest.cpp
 +	: $(TARGET_NETWORK_LIBS) $(HAIKU_NETAPI_LIB) be ;

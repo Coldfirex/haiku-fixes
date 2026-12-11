@@ -1,4 +1,4 @@
-From 01b4e89bd095f063371cd4164d9a3d73930ade1f Mon Sep 17 00:00:00 2001
+From f0d848431c097b088087d415369444e4bbb01d17 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Thu, 10 Dec 2026 22:36:25 -0600
 Subject: [PATCH] tcp: wake readers on shutdown(SHUT_RD)
@@ -33,10 +33,10 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  create mode 100644 src/tests/system/network/tcp_shutdown_select_test.cpp
 
 diff --git a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
-index 553d9c29e0..808a65572d 100644
+index 92b2bc3616..ace8f9dce8 100644
 --- a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
 +++ b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
-@@ -824,8 +824,12 @@ TCPEndpoint::Shutdown(int direction)
+@@ -856,8 +856,12 @@ TCPEndpoint::Shutdown(int direction)
  	TRACE("Shutdown(%i)", direction);
  	T(APICall(this, "shutdown"));
  
@@ -50,7 +50,7 @@ index 553d9c29e0..808a65572d 100644
  
  	if (direction == SHUT_WR || direction == SHUT_RDWR) {
  		// TODO: That's not correct. After read/write shutting down the socket
-@@ -1499,6 +1503,10 @@ TCPEndpoint::_AvailableData() const
+@@ -1589,6 +1593,10 @@ TCPEndpoint::_AvailableData() const
  
  	ssize_t availableData = fReceiveQueue.Available();
  
@@ -62,11 +62,11 @@ index 553d9c29e0..808a65572d 100644
  		return ENOTCONN;
  	if (availableData == 0 && (fState == FINISH_RECEIVED || fState == WAIT_FOR_FINISH_ACKNOWLEDGE))
 diff --git a/src/tests/system/network/Jamfile b/src/tests/system/network/Jamfile
-index 1e79642e25..bc4028695e 100644
+index ac074ace24..f58be6b5de 100644
 --- a/src/tests/system/network/Jamfile
 +++ b/src/tests/system/network/Jamfile
-@@ -30,6 +30,9 @@ SimpleTest tcp_connection_test : tcp_connection_test.cpp
- SimpleTest tcp_reset_send_test : tcp_reset_send_test.cpp
+@@ -37,6 +37,9 @@ SimpleTest tcp_reset_send_test : tcp_reset_send_test.cpp
+ SimpleTest tcp_reset_recv_test : tcp_reset_recv_test.cpp
  	: $(TARGET_NETWORK_LIBS) ;
  
 +SimpleTest tcp_shutdown_select_test : tcp_shutdown_select_test.cpp

@@ -15,7 +15,7 @@ Known difference from Linux: after SHUT_RD alone, `poll()` also reports POLLHUP 
 
 ## Revert plan
 
-Revert 01b4e89bd0. Nothing else depends on it in the tree; readers waiting on a socket that is shut down for reading then sleep until their timeout again, and the libnetapi BSocketMessenger change can hang its destructor again.
+Revert f0d848431c. Nothing else depends on it in the tree; readers waiting on a socket that is shut down for reading then sleep until their timeout again, and the libnetapi BSocketMessenger change can hang its destructor again.
 
 ## How this was tested
 
@@ -30,6 +30,8 @@ Revert 01b4e89bd0. Nothing else depends on it in the tree; readers waiting on a 
 Each module was built from this change and installed in non-packaged inside a Proxmox snapshot (rolled back after). Also on both VMs: a BSocketMessenger loop (1 MiB message, messenger destroyed while the peer stays connected) with the fixed libbnetapi: stock module stalls in the first round; with this change 300/300 rounds on x86_64 and on x86_gcc2 with both compilers; `tcp_reset_send_test` passes with both modules.
 
 Re-run after the review (the test now also checks that its sockets and thread were set up), again in a snapshot with the module installed: 14 failures with the stock module and pass with this change on x86_64, and on x86_gcc2 with both compilers.
+
+Rebased onto main c7defe4247 (2026-12-11; the only conflict was the Jamfile, where main had added tcp_reset_recv_test). The TCP change is the same; main's reset wake-up in ReadData() is in a different place. The rebased module builds without warnings on x86_64 and x86_gcc2.
 
 Assisted-by: Claude Opus 5.5
 
