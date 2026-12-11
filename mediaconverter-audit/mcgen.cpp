@@ -7,6 +7,9 @@
  * ext picks the file format by extension (mkv, avi, ...). videoFrames 0 = no
  * video track, audioSeconds 0 = no audio track. Codec names are substrings of
  * the encoder's pretty name (default "MPEG-4" and "AC-3").
+ * Environment: MCGEN_SIZE=WxH, MCGEN_RATE=<Hz>, MCGEN_NOFLUSH (drain in
+ * CloseFile()), MCGEN_WRITEAFTER, MCGEN_RELEASE (ReleaseTrack() before
+ * CloseFile(), with MCGEN_NOFLUSH), MCGEN_LIST (print the encoders offered).
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -28,6 +31,9 @@ find_encoder(media_file_format* mff, media_format* in, const char* name,
 	int32 cookie = 0;
 	media_format outFormat;
 	while (get_next_encoder(&cookie, mff, in, &outFormat, out) == B_OK) {
+		// MCGEN_LIST: print the encoders in the order they are offered
+		if (getenv("MCGEN_LIST") != NULL)
+			printf("encoder: %s\n", out->pretty_name);
 		if (strstr(out->pretty_name, name) != NULL)
 			return true;
 	}
@@ -110,7 +116,9 @@ main(int argc, char** argv)
 			return 1;
 		}
 	}
-	const float rate = 44100;
+	// MCGEN_RATE: audio sample rate (default 44100)
+	const float rate = getenv("MCGEN_RATE") != NULL
+		? atof(getenv("MCGEN_RATE")) : 44100;
 	if (audioSeconds > 0) {
 		aFormat.Clear();
 		aFormat.type = B_MEDIA_RAW_AUDIO;
@@ -180,6 +188,14 @@ main(int argc, char** argv)
 				fprintf(stderr, "WriteFrames after Flush: %s\n",
 					strerror(aTrack->WriteFrames(buf, 1024)));
 			}
+		}
+		// MCGEN_RELEASE (with MCGEN_NOFLUSH): release the track before
+		// CloseFile(), without Flush().
+		if (getenv("MCGEN_RELEASE") != NULL) {
+			status_t rs = file.ReleaseTrack(aTrack);
+			if (rs != B_OK)
+				fprintf(stderr, "ReleaseTrack: %s\n", strerror(rs));
+			aTrack = NULL;
 		}
 	}
 	status_t cs = file.CloseFile();

@@ -28,3 +28,7 @@ review (2026-12-08, completeness):
 Revert plan added to the PR description 2026-12-10 (user asked; text in revert-plans-2026-12-10/1080.txt): Revert 02e745789. Nothing else depends on it. Blocking sends on an AF_UNIX stream socket then again return after a partial write, and sends after the peer closed again fail with ENOTCONN or EBADF instead of EPIPE.
 
 2026-12-11 CodeReviewer round (DruSatori, comments of 2026-12-10): PR 1080. Findings: no regression test; child recheck in _LockConnectedEndpoints returned ENOTCONN. Fixed: unix_stream_send_test.cpp (+Jamfile): 4 MiB blocking send with slow reader, EPIPE after peer close, shutdown ENOTCONN, socketpair + accepted socket. Stock VM 109 gcc2/x86: 4 failures (send returns 65535; ENOTCONN); laptop batch build: pass. Recheck returns fWasConnected ? EPIPE : ENOTCONN (callers checked: Shutdown maps EPIPE->ENOTCONN; others pass the error on or test B_OK). Build check: x86_gcc2 unix + test clean (review-round-2026-12-11/1080-buildcheck.txt); x86_64 jam check incomplete (laptop clone hits unrelated -Werror failures in Slab.cpp/stringlist.c, then the laptop went off the network). Amended d5a846bcab, force-pushed with lease (02e7457893). Reply issuecomment-7609426846.
+
+2026-12-11: laptop (.130) x86_64 build check of #1080: UnixStreamEndpoint.o, unix.o, unix_stream_send_test.o compile
+clean; the module link stopped on base-tree -Werror failures unrelated to the PR (Slab.cpp, inet_ntop.c, strtod.c,
+stringlist.c old-style definitions). The laptop crash during the previous attempt left no syslog trace.
