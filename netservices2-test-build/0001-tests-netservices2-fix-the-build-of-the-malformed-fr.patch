@@ -1,0 +1,43 @@
+From f0c998e61028ac90a025dd43f1346e9be1ff20fd Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 12:20:50 -0600
+Subject: [PATCH] tests/netservices2: fix the build of the malformed framing
+ test
+
+MalformedFramingTest compared a std::string_view with a const char*
+in CPPUNIT_ASSERT_EQUAL, which needs both arguments to have the same
+type, so HttpProtocolTest.cpp did not compile and the netservices2 test
+add-on could not be built. Compare the BString with "x" instead, as the
+other body checks in this file do.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/tests/kits/net/netservices2/HttpProtocolTest.cpp | 5 ++---
+ 1 file changed, 2 insertions(+), 3 deletions(-)
+
+diff --git a/src/tests/kits/net/netservices2/HttpProtocolTest.cpp b/src/tests/kits/net/netservices2/HttpProtocolTest.cpp
+index 9ac6f91cf3..c7452d5349 100644
+--- a/src/tests/kits/net/netservices2/HttpProtocolTest.cpp
++++ b/src/tests/kits/net/netservices2/HttpProtocolTest.cpp
+@@ -850,15 +850,14 @@ HttpIntegrationTest::MalformedFramingTest()
+ 		BUrl(fTestServer.BaseUrl(), BString("/malformed/valid-chunked")));
+ 	auto result = fSession.Execute(std::move(request));
+ 	CPPUNIT_ASSERT(result.Body().text.has_value());
+-	CPPUNIT_ASSERT_EQUAL(std::string_view("x"), result.Body().text.value().String());
++	CPPUNIT_ASSERT(result.Body().text.value() == "x");
+ 
+ 	auto chunkedContentLengthRequest = BHttpRequest(
+ 		BUrl(fTestServer.BaseUrl(), BString("/valid/chunked-with-content-length")));
+ 	auto chunkedContentLengthResult
+ 		= fSession.Execute(std::move(chunkedContentLengthRequest));
+ 	CPPUNIT_ASSERT(chunkedContentLengthResult.Body().text.has_value());
+-	CPPUNIT_ASSERT_EQUAL(std::string_view("x"),
+-		chunkedContentLengthResult.Body().text.value().String());
++	CPPUNIT_ASSERT(chunkedContentLengthResult.Body().text.value() == "x");
+ }
+ 
+ 
+-- 
+2.56.1.windows.2
+

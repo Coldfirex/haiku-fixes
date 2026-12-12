@@ -94,7 +94,7 @@ VM 108 also has the ~/nvmm test kit.
 - About 15 code-read findings in the README, not started.
 
 ## BUrl and Services Kit audit (services-kit-audit/README.md, started 2026-12-12)
-- B38: netservices2 unit test add-on does not compile on main (README); small test-only fix, then run the add-on.
+- Running the netservices2 test add-on (B38 fix + B26 lines) needs python3 + a jam build of UnitTester on a VM: ask the user first.
 - Next fixes (README "Fixes"): B1/B6/B27 encoding, legacy HttpRequest (S5, B8, S2, S4,
   B9), B14, cookies, credential scoping, libnetservices2 parser. Each: completeness review + REVIEW.md check.
 - Check whether HaikuWebKit still reads the BUrlContext cookie jar (decides S1/S9/B12 impact on WebPositive).
