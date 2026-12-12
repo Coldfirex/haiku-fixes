@@ -282,7 +282,7 @@ S13), the libnetservices2 parser (B18-B21), then the rest.
 | build (3aaa0b4fa4) | libnetservices2-serializer-types | libnetservices2-serializer-types | pushed, PR link ready |
 | S12 (+ int8 limit, below) | libnetservices2-redirect-limit | libnetservices2-redirect-limit | pushed, PR link ready |
 | B22 | libnetservices2-result-sem | libnetservices2-result-sem | pushed, PR link ready |
-| B26 | libnetservices2-field-move | libnetservices2-field-move | local; unit test lines still to be built |
+| B26 | libnetservices2-field-move | libnetservices2-field-move | pushed, PR link ready (unit test compiles; add-on not runnable, B38) |
 
 Found while fixing S12: `fRemainingRedirects` was an `int8`, so a
 SetMaxRedirections() limit of 128-255 was negative and no redirect was
@@ -293,3 +293,12 @@ Test harness: build.sh and build-ns2.sh take `FIX=<dir>` to build with fixed
 sources laid over the shipped ones (out-<arch>-<dir>, ns2-<arch>-<dir>);
 run.sh takes the fix name as a second argument. New tests: sktest notfound
 (B36), nstest redironce.
+
+B38 (RenkuOS-only, found 2026-12-12 while building the B26 unit test):
+src/tests/kits/net/netservices2/HttpProtocolTest.cpp does not compile on
+main. Two `CPPUNIT_ASSERT_EQUAL(std::string_view("x"), ...text.value().String())`
+lines in the chunked-body tests compare a string_view with a const char*
+(gcc 15: "invalid initialization of reference of type 'const char* const&'").
+They came in with 2e7652d0d2 and af9f7c296b (Dec 2-3); Haiku master doesn't have
+those tests. So the netservices2 test add-on can't be built or run. Fix:
+wrap the right-hand side in std::string_view(...).
