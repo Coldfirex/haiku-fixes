@@ -57,6 +57,10 @@ host build tools where they compile there (hpkg, BMessage format, driver_setting
   (fCode = sCStateCount * 0x10), not by C-state; with a gap (the Skylake
   0x5e quirk drops C5/C6) C7 is entered with the C5 hint. Confirm from
   CPUID leaf 5 on the laptop/VMs and the Intel SDM before a fix.
+  Laptop (Kaby Lake 0x9e) leaf 5 EDX=0x11142120: MWAIT states 1-7 all
+  present, no gap, so hints are right there; the bug needs a gap (the
+  0x5e quirk, or a CPU whose leaf 5 skips a state). Needs a model-0x5e
+  machine, or a test that fakes the leaf-5 value, to show it.
 - Method as for the other audits: read, write targeted stress tests
   (stress-ng --cpu-sched/--affinity/--yield, IPI storms, hotplug-less
   pin/unpin churn), test on the laptop and VM 108/109 (32-bit too).
