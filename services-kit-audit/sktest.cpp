@@ -383,6 +383,21 @@ test_cookieleak()
 static BUrlProtocolListener sUploadListener;
 
 
+class DebugListener : public BUrlProtocolListener {
+public:
+	virtual void DebugMessage(BUrlRequest*, BUrlProtocolDebugMessage type,
+		const char* text)
+	{
+		printf("  [debug %d] %s\n", (int)type, text);
+	}
+};
+static DebugListener sDebugListener;
+static BUrlProtocolListener* debug_listener()
+{
+	return getenv("SKDEBUG") != NULL ? &sDebugListener : NULL;
+}
+
+
 static int
 test_status12()
 {
@@ -408,7 +423,7 @@ test_loop401()
 	BMallocIO output;
 	BUrlContext* context = new BUrlContext();
 	BUrlRequest* request = BUrlProtocolRoster::MakeRequest(
-		BUrl(url_for("/").String(), false), &output, NULL, context);
+		BUrl(url_for("/").String(), false), &output, debug_listener(), context);
 	BHttpRequest* http = dynamic_cast<BHttpRequest*>(request);
 	http->SetUserName("u");
 	http->SetPassword("wrong");
@@ -443,7 +458,8 @@ test_credredirect()
 	BMallocIO output;
 	BUrlContext* context = new BUrlContext();
 	BUrlRequest* request = BUrlProtocolRoster::MakeRequest(
-		BUrl(url_for("/a").String(), false), &output, NULL, context);
+		BUrl(url_for("/a").String(), false), &output, debug_listener(),
+		context);
 	BHttpRequest* http = dynamic_cast<BHttpRequest*>(request);
 	http->SetUserName("origuser");
 	http->SetPassword("origpass");
