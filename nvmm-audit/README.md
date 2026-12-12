@@ -45,6 +45,7 @@ VMX + EPT), as the user decided on 2026-12-10.
   XCR0/CR4/EFER, CPUID/XSETBV and libnvmm page-walker work. Version numbers clash (NetBSD kern v2
   = stop; reference kern v2/v3 = comm page in kernel, comm_size). Our files differ from NetBSD's
   by 850-1550 lines each.
+- Sync survey of the 8 post-2026-11-18 DragonFly commits started, then dropped (user, 2026-12-12).
 - Policy: sync from DragonFly's tree (the public reference); port NetBSD-only pieces
   (nvmm_vcpu_stop, possibly XSAVE-beyond-SSE, VMCS_EXIT_REASON fix) by hand.
 
