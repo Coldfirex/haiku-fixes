@@ -1,0 +1,10 @@
+state: pushed, branch libnetservices2-basic-base64, commit 57b977b4da on main f3139561f5
+subject: libnetservices2: use the standard base64 alphabet for Basic auth
+found: services-kit-audit B27 (code read, nstest b64auth).
+upstream Haiku: same in master 9421b2cc49.
+review (2026-12-12, completeness): the only base64 code in libnetservices2 (no decoder); only caller is
+  BHttpRequest's Basic Authorization header. In-tree BasicAuthTest uses walter:secret (no 62/63 symbols,
+  unaffected). int8 -> int32 as in the legacy fix.
+tests: nstest b64 (new) + b64auth + whole ns2 suite (15 tests) stock vs fix, x86 (VM 109), x86_64 (VM 108).
+  Only b64/b64auth lines change. gcc2 n/a (C++17).
+REVIEW.md: §1 trailers; §2 2 lines; §9 integer width. Revert plan in PR.md.

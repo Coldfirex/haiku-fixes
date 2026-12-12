@@ -6,6 +6,7 @@
  */
 
 #include <arpa/inet.h>
+#include <ctype.h>
 #include <netinet/in.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -237,6 +238,30 @@ test_urlenc()
 	BString in("a\xc3\xa9\n");	// "a", U+00E9 in UTF-8, newline
 	hexdump("UrlEncode(\"a\\xc3\\xa9\\n\")", BUrl::UrlEncode(in, true, false));
 	printf("expected: a%%C3%%A9%%0A\n");
+
+	// Every byte 1-255: the output must be unreserved ASCII or %XX with two
+	// upper-case hex digits (RFC 3986 2.1, 2.3), and decode back.
+	BString all;
+	for (int c = 1; c < 256; c++)
+		all << (char)c;
+	BString encoded = BUrl::UrlEncode(all, true, false);
+	int bad = 0;
+	for (int32 i = 0; i < encoded.Length(); i++) {
+		char c = encoded[i];
+		if (c == '%') {
+			if (i + 2 >= encoded.Length() || !isxdigit(encoded[i + 1])
+				|| !isxdigit(encoded[i + 2]) || islower(encoded[i + 1])
+				|| islower(encoded[i + 2]))
+				bad++;
+			i += 2;
+		} else if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')
+				|| (c >= '0' && c <= '9') || strchr("-._~", c) != NULL))
+			bad++;
+	}
+	BString decoded = BUrl::UrlDecode(encoded, true);
+	printf("bytes 1-255: encoded length %" B_PRId32 " (expected 633), %d bad "
+		"sequences, decodes back: %s\n", encoded.Length(), bad,
+		decoded == all ? "yes" : "no");
 	return 0;
 }
 
@@ -295,7 +320,27 @@ test_b64()
 	BString enc = BHttpAuthentication::Base64Encode(longInput);
 	int32 firstPad = enc.FindFirst('=');
 	printf("257 bytes: encoded length %" B_PRId32 ", first '=' at %" B_PRId32
-		" (expected length 344, first '=' at 342)\n", enc.Length(), firstPad);
+		" (expected length 344, first '=' at 343)\n", enc.Length(), firstPad);
+
+	// Round trip for lengths 0-299 (bytes 1-255, no NUL: BString)
+	int failed = 0;
+	int firstFailed = -1;
+	for (int length = 0; length < 300; length++) {
+		BString input;
+		for (int i = 0; i < length; i++)
+			input << (char)(1 + (i * 37 + length) % 255);
+		BString back = BHttpAuthentication::Base64Decode(
+			BHttpAuthentication::Base64Encode(input));
+		if (back != input || back.Length() != input.Length()) {
+			if (failed++ == 0)
+				firstFailed = length;
+		}
+	}
+	printf("round trip, lengths 0-299: %d failed (first: %d)\n", failed,
+		firstFailed);
+	hexdump("Base64Decode(\"dTr7/w==\")",
+		BHttpAuthentication::Base64Decode("dTr7/w=="));
+	printf("expected: u:\\xfb\\xff (4 bytes)\n");
 	return 0;
 }
 

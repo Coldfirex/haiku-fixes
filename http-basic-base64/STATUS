@@ -1,0 +1,16 @@
+state: pushed, branch http-basic-base64, commit ced3dc3dec on main f3139561f5
+subject: libnetservices: use the standard base64 alphabet for Basic auth
+found: services-kit-audit B6 (code read, sktest b64).
+upstream Haiku: same in master 9421b2cc49.
+review (2026-12-12, completeness):
+- siblings: Base64Decode shares the table (alphabet follows); added an invalid-character check (FindFirst -1).
+  Padding in decode: BString::Append(out, 3) stops at the NUL that padding leaves, so no extra bytes (checked:
+  Base64Decode("dTr7/w==") is 4 bytes). libnetservices2 copy fixed separately (libnetservices2-basic-base64).
+  Digest auth (B7) does not use base64.
+- callers: Basic auth only (_BasicResponse); HaikuDepot uses Bearer tokens, unaffected. Base64Decode: no callers.
+- int8 -> int32: wrong padding when the length left = 1 or 2 mod 256 (>= 257 bytes); round trip fails from 257.
+- 32/64-bit, locks: n/a. Style: tabs, Haiku brace style.
+- other OSes: RFC 7617 §2 / 4648 §4; curl, browsers, servers all use "+/".
+tests: sktest b64 + whole suite stock vs fix on gcc2, x86 (VM 109), x86_64 (VM 108): results-*.txt.
+  Only the b64 lines change.
+REVIEW.md: §1 trailers; §2 ~10 lines; §3 kit; §9 integer width (int8). Revert plan in PR.md.

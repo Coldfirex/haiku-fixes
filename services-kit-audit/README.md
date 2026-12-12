@@ -34,7 +34,7 @@ stock `libnetservices.a`, with the same result. Output: `results-x86.txt`.
 | B1 | urlenc | `UrlEncode("a\xc3\xa9\n")` = `a%FFFF%FFFF%A` (expected `a%C3%A9%0A`) |
 | B2 | longproto | scheme of 100 chars valid; 200 and 300 chars: IsValid() false |
 | S10, B4 | authat | `http://a@b.example@c.example/` → host `b.example`; port 65616 accepted; `:80abc` → 80; `:99999999999` → 2147483647; all IsValid() |
-| B6 | b64 | `~~~` → `fn5-` (expected `fn5+`), `u:\xfb\xff` → `dTr7_w==` (expected `dTr7/w==`); 257 bytes: first `=` at 2 instead of 342 |
+| B6 | b64 | `~~~` → `fn5-` (expected `fn5+`), `u:\xfb\xff` → `dTr7_w==` (expected `dTr7/w==`); 257 bytes: first `=` at 2 instead of 343 |
 | S1 | cookies, securecookie | host-only cookie from example.com returned for sub.example.com; Secure cookies returned for http://; on the wire, `Cookie: sec=1` (Secure) sent over http:// |
 | S9 | cookies, securecookie | `Secure` cookie set from an http:// response is stored and sent back |
 | B12 | cookies | `p=1; Path=/account` not returned for /account, returned for /account/x |
@@ -128,7 +128,7 @@ the guarded heap and debug_server holds it.
 | B3 | BUrl::SetUrlString(url, encode) | The result of `UrlEncode()` is thrown away, so `encode` (the default for `BUrl(const char*)`) does nothing. Probably keep the behaviour and fix the docs. | same |
 | B4 | BUrl::SetAuthority | Port parsed with `atoi`, no range check: `:65616` becomes port 80 in BNetworkAddress (uint16), overflow is undefined. Trailing junk after the digits is ignored. | same |
 | B5 | BUrl::IDNAToAscii/IDNAToUnicode | Only `err` is checked, not `IDNAInfo::hasErrors()`, so invalid labels pass. Uses UTS #46 transitional processing (flags 0): `faß.de` becomes `fass.de`; browsers use non-transitional. A NULL converter is not checked. | same |
-| B6 | BHttpAuthentication::Base64Encode | Uses the base64url alphabet (`-_`) instead of RFC 4648 §4 (`+/`), so Basic credentials whose encoding contains 62/63 are wrong. `int8 remaining` breaks padding for strings over 127 bytes. | same |
+| B6 | BHttpAuthentication::Base64Encode | Uses the base64url alphabet (`-_`) instead of RFC 4648 §4 (`+/`), so Basic credentials whose encoding contains 62/63 are wrong. `int8 remaining` puts padding in the middle for input of 257 bytes or more when the length left is 1 or 2 more than a multiple of 256 (tested: round trip fails from 257 bytes). | same |
 | B7 | BHttpAuthentication Digest | cnonce = MD5(opaque), fixed and predictable (RFC 7616 §3.4: random). Without qop, `uri` is not sent and the response uses the qop form (RFC 2069 form needed). `uri` is the path without the query. | same |
 | B8 | HttpRequest::_SendPostData | Multipart file upload calls `fListener->UploadProgress()` without a NULL check (crash with no listener) and passes the chunk size, not the total sent. | same |
 | B9 | HttpRequest receive loop | A chunked response that ends (EOF) before the last 0-size chunk returns B_OK: truncated data is reported as success. curl reports "transfer closed with outstanding read data". | same |
@@ -303,3 +303,15 @@ lines in the chunked-body tests compare a string_view with a const char*
 They came in with 2e7652d0d2 and af9f7c296b (Dec 2-3); Haiku master doesn't have
 those tests. So the netservices2 test add-on can't be built or run. Fix:
 wrap the right-hand side in std::string_view(...).
+
+Encoding fixes (2026-12-12):
+
+| Finding | hf folder / branch | State |
+|---|---|---|
+| B1 | url-encode-bytes | pushed, PR link ready (tested with urltest: main Url.h + Url.cpp, since the installed libbe has an older BUrl layout) |
+| B6 | http-basic-base64 | pushed, PR link ready |
+| B27 | libnetservices2-basic-base64 | pushed, PR link ready |
+
+Correction: the B6/B27 int8 padding bug starts at 257 bytes (length left
+1 or 2 more than a multiple of 256), not at 128; and 257 bytes correctly
+have one `=` at 343, not 342 as first written in the test.

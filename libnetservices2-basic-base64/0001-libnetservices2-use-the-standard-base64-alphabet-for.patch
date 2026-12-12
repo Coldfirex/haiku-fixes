@@ -1,0 +1,45 @@
+From 57b977b4dadaf36ac1afe5ab7a9774cadbc1082c Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 12:28:58 -0600
+Subject: [PATCH] libnetservices2: use the standard base64 alphabet for Basic
+ auth
+
+encode_to_base64(), used for the Basic Authorization header, had the
+same URL-safe alphabet ("-_" instead of "+/", RFC 4648 section 4) and
+int8 remaining length as the legacy BHttpAuthentication::Base64Encode().
+Credentials whose encoding contains 62 or 63 were sent wrong
+("u:\xfb\xff" as "dTr7_w==" instead of "dTr7/w=="), and input of 257
+bytes or more got padding in the middle when the length left was 1 or 2
+more than a multiple of 256.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetservices2/NetServicesMisc.cpp | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/src/kits/network/libnetservices2/NetServicesMisc.cpp b/src/kits/network/libnetservices2/NetServicesMisc.cpp
+index d9d95775e8..db749a00cb 100644
+--- a/src/kits/network/libnetservices2/NetServicesMisc.cpp
++++ b/src/kits/network/libnetservices2/NetServicesMisc.cpp
+@@ -175,7 +175,7 @@ BNetworkRequestError::CustomMessage() const noexcept
+ 
+ 
+ static const char* kBase64Symbols
+-	= "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
++	= "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+ 
+ 
+ BString
+@@ -187,7 +187,7 @@ encode_to_base64(const BString& string)
+ 	while (tmpString.Length()) {
+ 		char in[3] = {0, 0, 0};
+ 		char out[4] = {0, 0, 0, 0};
+-		int8 remaining = tmpString.Length();
++		int32 remaining = tmpString.Length();
+ 
+ 		tmpString.MoveInto(in, 0, 3);
+ 
+-- 
+2.56.1.windows.2
+

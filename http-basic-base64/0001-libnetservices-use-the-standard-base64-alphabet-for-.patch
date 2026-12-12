@@ -1,0 +1,68 @@
+From ced3dc3decf894a4c9016aab40c119bf63ac41eb Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 12:28:58 -0600
+Subject: [PATCH] libnetservices: use the standard base64 alphabet for Basic
+ auth
+
+BHttpAuthentication::Base64Encode() used the URL-safe alphabet ("-_"
+for 62 and 63) instead of the standard one ("+/", RFC 4648 section 4)
+that Basic authentication uses (RFC 7617 section 2), so credentials
+whose encoding contains those two characters were sent wrong and
+rejected: "u:\xfb\xff" became "dTr7_w==" instead of "dTr7/w==".
+
+The remaining length was kept in an int8, so input of 257 bytes or more
+got padding in the middle whenever the length left was 1 or 2 more than
+a multiple of 256. Use an int32.
+
+Base64Decode() shares the alphabet. It now also returns an empty string
+for a character outside the alphabet, as it already did for a length
+that is not a multiple of 4, instead of decoding the -1 from
+FindFirst() as data.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../network/libnetservices/HttpAuthentication.cpp   | 13 +++++++++----
+ 1 file changed, 9 insertions(+), 4 deletions(-)
+
+diff --git a/src/kits/network/libnetservices/HttpAuthentication.cpp b/src/kits/network/libnetservices/HttpAuthentication.cpp
+index b877b4b186..45095a3897 100644
+--- a/src/kits/network/libnetservices/HttpAuthentication.cpp
++++ b/src/kits/network/libnetservices/HttpAuthentication.cpp
+@@ -36,7 +36,7 @@ extern "C" {
+ #endif
+ 
+ static const char* kBase64Symbols
+-	= "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
++	= "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+ 
+ 
+ BHttpAuthentication::BHttpAuthentication()
+@@ -331,7 +331,7 @@ BHttpAuthentication::Base64Encode(const BString& string)
+ 	while (tmpString.Length()) {
+ 		char in[3] = { 0, 0, 0 };
+ 		char out[4] = { 0, 0, 0, 0 };
+-		int8 remaining = tmpString.Length();
++		int32 remaining = tmpString.Length();
+ 
+ 		tmpString.MoveInto(in, 0, 3);
+ 
+@@ -382,8 +382,13 @@ BHttpAuthentication::Base64Decode(const BString& string)
+ 		for (int i = 0; i < 4; i++) {
+ 			if (in[i] == '=')
+ 				in[i] = 0;
+-			else
+-				in[i] = base64Reverse.FindFirst(in[i], 0);
++			else {
++				int32 index = base64Reverse.FindFirst(in[i], 0);
++				if (index < 0)
++					return BString();
++						// not a base64 character
++				in[i] = index;
++			}
+ 		}
+ 
+ 		out[0] = (in[0] << 2) | ((in[1] & 0x30) >> 4);
+-- 
+2.56.1.windows.2
+

@@ -1,0 +1,32 @@
+### gcc2 stock: urltest
+UrlEncode("a\xc3\xa9\n") (13 bytes): a%FFFF%FFFF%A
+expected: a%C3%A9%0A
+UrlEncode("a b/c", non-strict) (7 bytes): a+b%2Fc
+expected: a+b%2Fc
+UrlEncode("a b/c", directory) (7 bytes): a%20b/c
+expected: a%20b/c
+bytes 1-255: encoded length 874 (expected 633), 8 bad sequences, decodes back: no
+### gcc2 fix: urltest
+UrlEncode("a\xc3\xa9\n") (10 bytes): a%C3%A9%0A
+expected: a%C3%A9%0A
+UrlEncode("a b/c", non-strict) (7 bytes): a+b%2Fc
+expected: a+b%2Fc
+UrlEncode("a b/c", directory) (7 bytes): a%20b/c
+expected: a%20b/c
+bytes 1-255: encoded length 633 (expected 633), 0 bad sequences, decodes back: yes
+### x86 stock: urltest
+UrlEncode("a\xc3\xa9\n") (13 bytes): a%FFFF%FFFF%A
+expected: a%C3%A9%0A
+UrlEncode("a b/c", non-strict) (7 bytes): a+b%2Fc
+expected: a+b%2Fc
+UrlEncode("a b/c", directory) (7 bytes): a%20b/c
+expected: a%20b/c
+bytes 1-255: encoded length 874 (expected 633), 8 bad sequences, decodes back: no
+### x86 fix: urltest
+UrlEncode("a\xc3\xa9\n") (10 bytes): a%C3%A9%0A
+expected: a%C3%A9%0A
+UrlEncode("a b/c", non-strict) (7 bytes): a+b%2Fc
+expected: a+b%2Fc
+UrlEncode("a b/c", directory) (7 bytes): a%20b/c
+expected: a%20b/c
+bytes 1-255: encoded length 633 (expected 633), 0 bad sequences, decodes back: yes

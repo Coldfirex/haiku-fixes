@@ -30,6 +30,7 @@
 #include <HttpResult.h>
 #include <HttpSession.h>
 #include <HttpTime.h>
+#include <NetServicesDefs.h>
 
 #include <locale.h>
 
@@ -253,7 +254,7 @@ main(int argc, char** argv)
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s redirloop|shortbody|longheader|emptyvalue|"
 			"early103|semleak|authredirect|b64auth|movefield|stall|\n"
-			"longurl|bigzip|locale|redironce\n", argv[0]);
+			"longurl|bigzip|locale|redironce|b64\n", argv[0]);
 		return 1;
 	}
 	setvbuf(stdout, NULL, _IOLBF, 0);
@@ -351,6 +352,21 @@ main(int argc, char** argv)
 			label.SetToFormat("one redirect, limit %u", limit);
 			report(label.String(), result, 5000000);
 		}
+	} else if (strcmp(t, "b64") == 0) {
+		// B27: encode_to_base64() directly
+		const char* inputs[] = {"~~~", "u:\xfb\xff", "Aladdin:open sesame"};
+		for (const char* input : inputs) {
+			printf("encode_to_base64(\"%s\") = %s\n", input,
+				encode_to_base64(input).String());
+		}
+		printf("expected: fn5+ dTr7/w== QWxhZGRpbjpvcGVuIHNlc2FtZQ==\n");
+		BString longInput;
+		for (int i = 0; i < 257; i++)
+			longInput << 'a';
+		BString enc = encode_to_base64(longInput);
+		printf("257 bytes: encoded length %" B_PRId32 ", first '=' at %" B_PRId32
+			" (expected length 344, first '=' at 343)\n", enc.Length(),
+			enc.FindFirst('='));
 	} else if (strcmp(t, "movefield") == 0) {
 		// B26: move assignment of a field
 		BHttpFields::Field a("X-Test", "value");

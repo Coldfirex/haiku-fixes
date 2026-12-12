@@ -1,0 +1,18 @@
+state: pushed, branch url-encode-bytes, commit 4c094fef42 on main f3139561f5
+subject: BUrl: percent-encode every byte as two hex digits
+found: services-kit-audit B1 (code read, sktest urlenc).
+upstream Haiku: same in master 9421b2cc49 ("%X" on a char).
+review (2026-12-12, completeness):
+- siblings: _DoUrlDecodeChunk reads two hex digits with strtol and is right; isxdigit() there gets a signed
+  char (Haiku's ctype table covers -128..255, so defined; left alone). _IsUnreserved() is only used by the
+  encoder, so making it ASCII-only changes nothing else. Other isalnum() uses (_IsProtocolValid, host/scheme
+  checks) are validation, not encoding: not touched.
+- buffer: hexString[3] with "%02X" of a uint8 is always 2 digits + NUL.
+- callers: BHttpForm (legacy, x-www-form-urlencoded bodies). BUrl::SetUrlString(encode) discards the result
+  (B3, separate). Locks/32-64: n/a. libbe ABI: none (no header change).
+- other OSes: curl_easy_escape ("%%%02X"), Python urllib.parse.quote: same output.
+tests: urltest (built with main's Url.h + main or fixed Url.cpp, since the installed libbe has an older BUrl
+  layout), gcc2 + x86 (VM 109), x86_64 (VM 108): results-*.txt. main: a%FFFF%FFFF%A, 874 bytes, 8 bad, no round
+  trip; fix: a%C3%A9%0A, 633 bytes, 0 bad, round trip ok; +, / handling unchanged.
+REVIEW.md: §1 trailers; §2 ~10 lines; §3 libbe (support kit), not a §4 path; §9 integer width (signed char
+  sign extension is the bug), untrusted input n/a. Revert plan in PR.md.

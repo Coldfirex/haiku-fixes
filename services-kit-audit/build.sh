@@ -23,6 +23,18 @@ for arch in "$@"; do
 			-o $out/$b.o > $out/$b.err 2>&1 \
 			|| { echo "$arch: compile FAILED $b"; grep -i error $out/$b.err | head -5; fail=1; }
 	done
+	# FIX sources that are not libnetservices files (e.g. libbe's Url.cpp):
+	# linked into sktest directly, ahead of the shared library copy.
+	if [ -n "$FIX" ]; then
+		for f in $FIX/*.cpp; do
+			b=$(basename $f .cpp)
+			[ -f $W/src/src/kits/network/libnetservices/$b.cpp ] && continue
+			echo "$arch: adding $f"
+			$run g++ -c -O1 -g -Wno-multichar $INC -I$W/src/headers/private/locale $f \
+				-o $out/fix-$b.o > $out/fix-$b.err 2>&1 \
+				|| { echo "$arch: compile FAILED $b"; grep -i error $out/fix-$b.err | head -5; fail=1; }
+		done
+	fi
 	[ $fail = 0 ] || continue
 	$run g++ -o $out/sktest $out/*.o -lshared -lbe -lbnetapi -lnetwork -lcrypto -lssl -lz \
 		2>&1 | head -15
