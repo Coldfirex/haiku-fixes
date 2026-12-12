@@ -1,0 +1,81 @@
+## build (bv6.sh)
+base: f3139561 Merge pull request #1216 from Coldfirex/netapi-devi
+A tree: 5c937eb0 ipv4, ipv6: guard against socket destruction in deliver_multi; probe lines: 1
+A jam rc=1; don't know how to make notifications don't know how to make policy 
+A modules: datalink_protocols/arp datalink_protocols/ethernet_frame datalink_protocols/ipv6_datagram datalink_protocols/loopback_frame devices/ethernet devices/loopback devices/tunnel protocols/icmp protocols/icmp6 protocols/ipv4 protocols/ipv6 protocols/tcp protocols/udp protocols/unix stack 
+B tree: 4ae05dee ipv6: release multicast interface references outside the grou; probe lines: 1
+B jam rc=1; don't know how to make notifications don't know how to make policy 
+B modules: datalink_protocols/arp datalink_protocols/ethernet_frame datalink_protocols/ipv6_datagram datalink_protocols/loopback_frame devices/ethernet devices/loopback devices/tunnel protocols/icmp protocols/icmp6 protocols/ipv4 protocols/ipv6 protocols/tcp protocols/udp protocols/unix stack 
+differs: ./protocols/ipv6
+=== bv6 done
+
+## run (ipv6mc108.sh), stopped after 2 rounds
+12:13:09 start; kernel hrev60072+2027 Dec  6 2026 14:0
+12:13:10 pre: READY
+12:13:26 snapshot taken
+12:14:18 1-A: modules from non-packaged: 11 96d58d
+12:19:11 1-A: NO RESULT (flood sent 100000 errors 0); warm reset
+12:20:03   last step: 18:15:30 === done ok=0; 
+12:20:55 2-B: modules from non-packaged: 12 a77e7b
+12:25:49 2-B: NO RESULT (flood sent 99980 errors 0); warm reset
+12:26:41   last step: 18:22:07 === done ok=0; 
+## step-1-A.log
+18:14:20 === step run 1-A deletes=3 ipv6 b2721e198ed4
+18:14:20 ipv6: 	inet6 addr: fd00:250::133, Bcast: --, Prefix Length: 64 
+18:14:20 mcloop6 started
+18:14:26 delete 1: start
+18:14:26 delete 1: exit 0
+18:14:30 re-add 1: start
+18:14:30 re-add 1: FAILED
+18:14:36 delete 2: start
+18:14:36 delete 2: exit 0
+18:14:40 re-add 2: start
+18:14:40 re-add 2: FAILED
+18:14:46 delete 3: start
+18:14:46 delete 3: exit 0
+18:14:50 re-add 3: start
+18:14:50 re-add 3: FAILED
+18:14:56 mcloop6: 8 threads, 10002 rounds: 8087 joined both, 1915 join failed, 0 route joins, 8088 left then closed, 0 closed while joined, 20154 datagrams received
+18:15:30 network: LOST; ping: 
+18:15:30 arp teardowns: 0; KDL/PANIC/ASSERT: 0
+18:15:30 === done ok=0
+## step-2-B.log
+18:20:57 === step run 2-B deletes=3 ipv6 11f3730e0bbd
+18:20:57 ipv6: 	inet6 addr: fd00:250::133, Bcast: --, Prefix Length: 64 
+18:20:57 mcloop6 started
+18:21:03 delete 1: start
+18:21:03 delete 1: exit 0
+18:21:07 re-add 1: start
+18:21:07 re-add 1: FAILED
+18:21:13 delete 2: start
+18:21:13 delete 2: exit 0
+18:21:17 re-add 2: start
+18:21:17 re-add 2: FAILED
+18:21:23 delete 3: start
+18:21:24 delete 3: exit 0
+18:21:28 re-add 3: start
+18:21:28 re-add 3: FAILED
+18:21:33 mcloop6: 8 threads, 9325 rounds: 7461 joined both, 1864 join failed, 0 route joins, 7461 left then closed, 0 closed while joined, 18552 datagrams received
+18:22:07 network: LOST; ping: 
+18:22:07 arp teardowns: 0; KDL/PANIC/ASSERT: 0
+18:22:07 === done ok=0
+## ctl-C1.log
+18:27:06 === ctl C1 v6=0
+18:27:10 delete: exit 0
+18:27:14 re-add: ok=1 after 1 tries
+18:27:14 arp teardowns: 1
+18:27:14 === done ok=1
+## ctl-C2.log
+18:27:58 === ctl C2 v6=1
+18:27:58 ipv6: 	inet6 addr: fd00:250::133, Bcast: --, Prefix Length: 64
+18:28:01 delete: exit 0
+18:28:25 re-add: ok=0 after 10 tries
+18:28:25 arp teardowns: 0
+18:28:25 === done ok=0
+## ctl-C2stock.log
+18:34:45 === ctl C2stock v6=1
+18:34:45 ipv6: 	inet6 addr: fd00:250::133, Bcast: --, Prefix Length: 64
+18:34:48 delete: exit 0
+18:35:13 re-add: ok=0 after 10 tries
+18:35:13 arp teardowns: 0
+18:35:13 === done ok=0

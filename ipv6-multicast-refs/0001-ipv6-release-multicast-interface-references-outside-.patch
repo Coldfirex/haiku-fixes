@@ -1,0 +1,248 @@
+From 5076a87e89ede2bfeabf366fcae6e8cf83e6364e Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 08:38:24 -0600
+Subject: [PATCH] ipv6: release multicast interface references outside the
+ groups lock
+
+Since baa5890da2 IPv6 multicast groups hold a reference to their
+interface, and give it up when they are deleted, which happens with
+sMulticastGroupsLock held (leaving a group, closing the socket, and
+when AcquireInterface() finds the index reused). Releasing the last
+reference destroys the interface, which unregisters its device
+handlers under the device's receive lock, while deliver_multicast()
+takes sMulticastGroupsLock with that receive lock held: a lock order
+inversion whenever the interface had already been removed.
+
+Port the IPv4 fix (c0f6a748ac): MulticastGroupsLocker is used wherever
+a group can be deleted; ReleaseInterface() queues the reference, and
+the locker releases the queue after unlocking. The queue entry is
+allocated before the group takes its reference, so giving it up cannot
+fail. ipv6_delta_membership() already releases its own reference after
+the lock is dropped.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/network/protocols/ipv6/ipv6.cpp    | 58 +++++++++++++++++--
+ .../network/protocols/ipv6/multicast.cpp      | 23 +++++---
+ .../kernel/network/protocols/ipv6/multicast.h | 23 ++++++--
+ 3 files changed, 87 insertions(+), 17 deletions(-)
+
+diff --git a/src/add-ons/kernel/network/protocols/ipv6/ipv6.cpp b/src/add-ons/kernel/network/protocols/ipv6/ipv6.cpp
+index 6dbd08e998..5667717d2e 100644
+--- a/src/add-ons/kernel/network/protocols/ipv6/ipv6.cpp
++++ b/src/add-ons/kernel/network/protocols/ipv6/ipv6.cpp
+@@ -245,6 +245,38 @@ static mutex sMulticastGroupsLock;
+ typedef MultiHashTable<MulticastStateHash> MulticastState;
+ static MulticastState* sMulticastState;
+ 
++static IPv6Multicast::InterfaceRelease* sPendingInterfaceReleases;
++
++
++/*!	Locks sMulticastGroupsLock, and releases the interface references that
++	multicast groups gave up while it was held once it is unlocked again.
++	Releasing the last reference destroys the interface, which unregisters
++	its device handlers and so takes the device's receive lock, while
++	deliver_multicast() takes sMulticastGroupsLock with that lock held.
++	Use it wherever a group can be deleted.
++*/
++class MulticastGroupsLocker {
++public:
++	MulticastGroupsLocker()
++	{
++		mutex_lock(&sMulticastGroupsLock);
++	}
++
++	~MulticastGroupsLocker()
++	{
++		IPv6Multicast::InterfaceRelease* release = sPendingInterfaceReleases;
++		sPendingInterfaceReleases = NULL;
++		mutex_unlock(&sMulticastGroupsLock);
++
++		while (release != NULL) {
++			IPv6Multicast::InterfaceRelease* next = release->next;
++			sDatalinkModule->put_interface(release->interface);
++			delete release;
++			release = next;
++		}
++	}
++};
++
+ static net_protocol_module_info* sReceivingProtocol[256];
+ static mutex sReceivingProtocolLock;
+ 
+@@ -1005,13 +1037,19 @@ IPv6Multicast::LeaveGroup(IPv6GroupInterface* state)
+ 
+ 
+ net_interface*
+-IPv6Multicast::AcquireInterface(net_interface* interface)
++IPv6Multicast::AcquireInterface(net_interface* interface,
++	InterfaceRelease* release)
+ {
++	ASSERT_LOCKED_MUTEX(&sMulticastGroupsLock);
++
+ 	net_interface* acquired = sDatalinkModule->get_interface(sDomain,
+ 		interface->index);
+ 	if (acquired != interface) {
+ 		// the interface is going away, or the index has been reused
+-		sDatalinkModule->put_interface(acquired);
++		if (acquired != NULL)
++			ReleaseInterface(acquired, release);
++		else
++			delete release;
+ 		return NULL;
+ 	}
+ 
+@@ -1019,10 +1057,18 @@ IPv6Multicast::AcquireInterface(net_interface* interface)
+ }
+ 
+ 
++/*!	Gives up an interface reference. It is released, and \a release freed,
++	when the MulticastGroupsLocker that holds sMulticastGroupsLock unlocks.
++*/
+ void
+-IPv6Multicast::ReleaseInterface(net_interface* interface)
++IPv6Multicast::ReleaseInterface(net_interface* interface,
++	InterfaceRelease* release)
+ {
+-	sDatalinkModule->put_interface(interface);
++	ASSERT_LOCKED_MUTEX(&sMulticastGroupsLock);
++
++	release->interface = interface;
++	release->next = sPendingInterfaceReleases;
++	sPendingInterfaceReleases = release;
+ }
+ 
+ 
+@@ -1067,7 +1113,7 @@ ipv6_delta_membership(ipv6_protocol* protocol, int option,
+ 	net_interface* interface, const in6_addr* groupAddr,
+ 	const in6_addr* sourceAddr)
+ {
+-	MutexLocker _(sMulticastGroupsLock);
++	MulticastGroupsLocker _;
+ 
+ 	IPv6MulticastFilter &filter = protocol->multicast_filter;
+ 	IPv6GroupInterface* state = NULL;
+@@ -1229,7 +1275,7 @@ ipv6_protocol::~ipv6_protocol()
+ 	delete raw;
+ 	delete multicast_address;
+ 
+-	MutexLocker _(sMulticastGroupsLock);
++	MulticastGroupsLocker _;
+ 	multicast_filter.ClearStates();
+ }
+ 
+diff --git a/src/add-ons/kernel/network/protocols/ipv6/multicast.cpp b/src/add-ons/kernel/network/protocols/ipv6/multicast.cpp
+index eb110cebcd..677a54e4f7 100644
+--- a/src/add-ons/kernel/network/protocols/ipv6/multicast.cpp
++++ b/src/add-ons/kernel/network/protocols/ipv6/multicast.cpp
+@@ -24,11 +24,13 @@ using std::nothrow;
+ 
+ template<typename Addressing>
+ MulticastGroupInterface<Addressing>::MulticastGroupInterface(Filter *parent,
+-	const AddressType &address, net_interface *interface)
++	const AddressType &address, net_interface *interface,
++	typename Addressing::InterfaceRelease *interfaceRelease)
+ 	:
+ 	fParent(parent),
+ 	fMulticastAddress(address),
+ 	fInterface(interface),
++	fInterfaceRelease(interfaceRelease),
+ 	fFilterMode(kInclude),
+ 	fJoined(false),
+ 	fLink(NULL),
+@@ -37,13 +39,14 @@ MulticastGroupInterface<Addressing>::MulticastGroupInterface(Filter *parent,
+ }
+ 
+ 
+-/*!	The group owns the reference to its interface it was constructed with.
++/*!	The group owns the reference to its interface it was constructed with,
++	and the InterfaceRelease that gives it up.
+ */
+ template<typename Addressing>
+ MulticastGroupInterface<Addressing>::~MulticastGroupInterface()
+ {
+ 	Clear();
+-	Addressing::ReleaseInterface(fInterface);
++	Addressing::ReleaseInterface(fInterface, fInterfaceRelease);
+ }
+ 
+ 
+@@ -185,16 +188,22 @@ MulticastFilter<Addressing>::GetState(const AddressType &groupAddress,
+ 		if ((int32)fStates.CountElements() >= kMaxMulticastGroupsPerSocket)
+ 			return ENOBUFS;
+ 
+-		// the group keeps its own reference to the interface
++		// the group keeps its own reference to the interface; what gives
++		// it up is allocated first, so that releasing it cannot fail
++		typename Addressing::InterfaceRelease *release
++			= new (nothrow) typename Addressing::InterfaceRelease;
++		if (release == NULL)
++			return B_NO_MEMORY;
++
+ 		net_interface *groupInterface
+-			= Addressing::AcquireInterface(interface);
++			= Addressing::AcquireInterface(interface, release);
+ 		if (groupInterface == NULL)
+ 			return B_DEVICE_NOT_FOUND;
+ 
+ 		state = new (nothrow) GroupInterface(this, groupAddress,
+-			groupInterface);
++			groupInterface, release);
+ 		if (state == NULL) {
+-			Addressing::ReleaseInterface(groupInterface);
++			Addressing::ReleaseInterface(groupInterface, release);
+ 			return B_NO_MEMORY;
+ 		}
+ 
+diff --git a/src/add-ons/kernel/network/protocols/ipv6/multicast.h b/src/add-ons/kernel/network/protocols/ipv6/multicast.h
+index a5969b05ad..de7caaff87 100644
+--- a/src/add-ons/kernel/network/protocols/ipv6/multicast.h
++++ b/src/add-ons/kernel/network/protocols/ipv6/multicast.h
+@@ -45,9 +45,22 @@ struct IPv6Multicast {
+ 	static status_t JoinGroup(GroupInterface *);
+ 	static status_t LeaveGroup(GroupInterface *);
+ 
+-	// Returns a new reference to the given interface, or NULL
+-	static net_interface *AcquireInterface(net_interface *interface);
+-	static void ReleaseInterface(net_interface *interface);
++	// A reference to an interface that is released after
++	// sMulticastGroupsLock is unlocked; see MulticastGroupsLocker in
++	// ipv6.cpp. Allocated before the reference is taken, so that giving
++	// it up cannot fail.
++	struct InterfaceRelease {
++		net_interface *interface;
++		InterfaceRelease *next;
++	};
++
++	// Returns a new reference to the given interface, or NULL. Takes over
++	// \a release in either case: on success it belongs to the reference.
++	static net_interface *AcquireInterface(net_interface *interface,
++		InterfaceRelease *release);
++	// Called with sMulticastGroupsLock held
++	static void ReleaseInterface(net_interface *interface,
++		InterfaceRelease *release);
+ 
+ 	static const in6_addr &AddressFromSockAddr(const sockaddr *sockaddr)
+ 		{ return ((const sockaddr_in6 *)sockaddr)->sin6_addr; }
+@@ -156,7 +169,8 @@ public:
+ 	};
+ 
+ 	MulticastGroupInterface(Filter *parent, const AddressType &address,
+-		net_interface *interface);
++		net_interface *interface,
++		typename Addressing::InterfaceRelease *interfaceRelease);
+ 	~MulticastGroupInterface();
+ 
+ 	Filter *Parent() const { return fParent; }
+@@ -207,6 +221,7 @@ private:
+ 	Filter *fParent;
+ 	AddressType fMulticastAddress;
+ 	net_interface *fInterface;
++	typename Addressing::InterfaceRelease *fInterfaceRelease;
+ 	FilterMode fFilterMode;
+ 	bool fJoined;
+ 	AddressSet fAddresses;
+-- 
+2.56.1.windows.2
+

@@ -322,11 +322,14 @@ updated. Evidence: hf/submitted/bfs-index-enospc/evidence-vm108-resetctl-stock.t
 Already done by others: janos-szenfner on main (dce7d495f0 ref leak, baa5890da2 template sync incl. ClearStates in
 the destructor, b46e1f100c) and open PR #1183 (deliver_multicast socket refs, IPv4+IPv6 = the close-while-joined
 use-after-free). Open janos PRs in the same file: #1194 (RFC 3678 joins), #1129 (MCAST_* option size).
-- Lock order (port of c0f6a748ac): WRITTEN, branch ipv6-multicast-refs e4f4f0cd89 on main a9dd97a717 (3 files,
-  +87/-17). Since baa5890da2 groups own interface refs and drop them under sMulticastGroupsLock. Not yet built or
-  tested. Test plan: like merged/ipv4-multicast-refs (mcastref joins, ifconfig --delete under an IPv6 multicast
-  flood from VM 101, join/leave loop), with #1183 + #1194 merged in for the test; x86_64 + gcc2 build. Expect
-  conflicts with #1194/#1183 in ipv6.cpp: rebase on whichever merges first.
+- Lock order (port of c0f6a748ac): BLOCKED, see ipv6-multicast-refs/STATUS. Branch 5076a87e89 on main, builds
+  x86_64 + gcc2. VM 108 test: an inet6 address alone makes ifconfig --delete leave the interface unfreeable (stock
+  and main), so the deadlock path is unreachable. Fix that first (next item), then rerun the kit.
+- NEW (2026-12-12): NDP never leaves its solicited-node group on interface delete: SetDown() marks the interface
+  busy, ipv6_datalink_down() leaves by index, get_interface() refuses busy interfaces -> group keeps its interface
+  reference, interface never freed, re-add fails, network lost until reboot. Stock and main, Haiku same. Fix idea:
+  leave by interface pointer (an ipv6 module call that takes net_interface*), or let ndp_remove_local run before
+  SetBusy. Test: ctl.sh C2 (inet6 address, delete, re-add) must succeed.
 - NEW (2026-12-12): IP_MULTICAST_IF / IPV6_MULTICAST_IF: setsockopt deletes protocol->multicast_address while
   the send path (ipv4_send_routed_data / ipv6 send) reads it without any lock -> use-after-free if a send races
   the option change on the same socket. IPv4 takes sMulticastGroupsLock in setsockopt only, which protects

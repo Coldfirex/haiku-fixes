@@ -1,0 +1,28 @@
+state: BLOCKED (runtime test impossible until the NDP leave bug below is fixed). Branch ipv6-multicast-refs 5076a87e89
+  on main f3139561f5 (cherry-pick of e4f4f0cd89, identical). Not pushed.
+What: port of c0f6a748ac (IPv4, merged in #802) to IPv6: interface references that multicast groups give up under
+  sMulticastGroupsLock are released after it is unlocked (MulticastGroupsLocker), because destroying the interface
+  takes the device receive lock, which deliver_multicast() holds while taking sMulticastGroupsLock.
+Builds: x86_gcc2 kernel_x86 + ipv6 OK (earlier, on a9dd97a717); x86_64 all network modules OK on VM 108 (bv6.sh).
+2026-12-12 VM 108 test (snapshot, main network modules in non-packaged; A = main + #1183, B = A + this):
+  IPv6 flood from the PC (ff12::1:3/4, 2000 pps), mcloop6 8 threads join/leave, 3 x ifconfig --delete + re-add.
+  A and B: no panic, but the interface is NEVER freed (0 arp teardowns), every re-add fails "General system error",
+  network lost until reset. Delivery works (~20 k datagrams received per run).
+  Controls, no multicast at all: C1 IPv4 only: freed, re-add ok. C2 with an inet6 address: never freed, on main
+  modules AND on the stock 2027-1 modules (no test modules loaded). So it is pre-existing and not about sockets.
+NEW BUG (cause, by code reading): ifconfig --delete -> remove_interface() -> Interface::SetDown() marks the interface
+  busy, then calls each datalink's interface_down. ipv6_datagram's ipv6_datalink_down() -> ndp_remove_local() ->
+  IPV6_LEAVE_GROUP on its internal socket by interface INDEX -> ipv6 get_interface(domain, index) returns NULL for a
+  busy interface -> the solicited-node group is never left. That group holds an interface reference (since
+  baa5890da2; on stock the join leaked one), so the interface is never destroyed; RemoveAddresses() afterwards does
+  not leave either (change_address only acts while IFF_UP). Haiku master has the same code.
+  Consequence for this patch: the deadlock needs the interface to be destroyed while a group goes away; with an
+  IPv6 address the interface is never destroyed, so the lock-order path cannot be reached at runtime today.
+  The patch stays correct (mechanical port of the merged IPv4 fix); fix the NDP leave first, then rerun this kit.
+Review (completeness, 2026-12-12): every group delete (ipv6_delta_membership, ~ipv6_protocol/ClearStates,
+  AcquireInterface index reuse) under MulticastGroupsLocker; deliver_multicast never deletes groups (MutexLocker ok);
+  node allocated before AcquireInterface (no failing release); ipv6_delta_membership's own put is after unlock.
+  Note with #1183: its deferred release_socket() can destroy a closing socket in the receive path (receive_lock
+  is recursive, so no self-deadlock; handler list changed while the reader walks it - rare, #1183's design).
+Overlap: janos-szenfner #1183 / #1194 / #1129 touch ipv6.cpp; both of ours apply together (tested A/B build).
+Kit: bv6.sh (VM build), ipv6mc108.sh (snapshot run), mcstep6.sh, mcloop6.c, pcflood6.ps1, ctl.sh; results-vm108.txt.
