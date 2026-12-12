@@ -187,3 +187,19 @@ prof.sh.
 See `results/` (copied from the laptop) and the STATUS of each fix folder.
 
 2026-12-11: laptop ~/nvmm/pkg/haiku-nvmmLAB.hpkg rebuilt as rev 94 with the LAB driver (725211dc; the rev 93 build had stale variant A, 23bbe775). Verified on the laptop: kernel 0d05b49f + driver 725211dc load, io_assist/mem_assist pass, cpuidmask fails as LAB should (no #1234). Copy also on VM 108 ~/nvmm/pkg.
+
+## Laptop test setup: driver overrides (learned 2026-12-12)
+
+- A non-packaged nvmm override is not enough: after the driver unloads,
+  devfs can reload the packaged copy instead (a killmap deadlock on
+  2027-18 + "U" turned out to be the stock packaged driver: its
+  os_vmobj_map return offset +0x7b matched only the packaged binary).
+  Hide the packaged copy with /boot/system/settings/packages:
+  `Package haiku { BlockedEntries { add-ons/kernel/drivers/bin/nvmm
+  add-ons/kernel/drivers/dev/misc/nvmm } }`, then reboot.
+- A driver must run on the kernel it was built against: U (LAB tree) on the
+  stock 2027-18 kernel panicked at once (EPT UnmapPages -> smp_broadcast_ici
+  called a NULL function, SMEP violation at 0x0).
+- So: earlier "override on stock kernel" results may have run the stock
+  driver. Results taken on the haiku-nvmm* packages (LAB/P) used the
+  driver from the matching package or tree.
