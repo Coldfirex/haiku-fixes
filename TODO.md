@@ -373,3 +373,13 @@ on x86_64). Open work, in order:
 - Package/repo signing: Haiku repos are minisign-signed (Ed25519) but pkgman never verifies; RenkuOS repos unsigned.
   Step 1 verify repo.minisig in the package kit (OpenSSL can do it, see pqc-review), step 2 add a hybrid
   ML-DSA signature. SAVED FOR LATER (user 2026-12-12: "no, save for later"); plan in pqc-review/STATUS.
+
+## Kernel RNG (found by the PQC session 2026-12-12; kernel area = nvmm-audit session; nothing decided)
+Details: pqc-review/STATUS ("RNG note"). Checked 2026-12-12: both true on main.
+- secure_get_random() (src/system/kernel/util/Random.cpp) is a simplified MD4 over counter, system_time,
+  thread id, cpu, real_time_clock and previous output, with no entropy pool. It picks the stack-protector canary
+  and user ASLR (VMUserAddressSpace.cpp). Haiku same (to check).
+- Yarrow's only built-in entropy is thread_yield timing + system_time; hardware sources are only virtio-rng,
+  AMD CCP and JH7110. No RDRAND/RDSEED use (arch_cpu.cpp only names the feature bit).
+Suggested order, if the user wants it: RDRAND/RDSEED as an extra entropy source -> secure_get_random() from the
+CSPRNG -> Yarrow to ChaCha20. Each a separate small change with its own tests.
