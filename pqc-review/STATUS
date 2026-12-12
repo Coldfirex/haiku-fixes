@@ -139,3 +139,11 @@ RECOMMENDED ORDER (small, independent, lowest risk first)
 - openssh_x86 package build: draft recipe now also sets REPLACES="openssh" on x86_gcc2 (haikuporter supports
   REPLACES and CONFLICTS, RecipeAttributes.py). First haikuporter run on VM 109 failed: no python3 installed.
   Queued: install python3 on VM 109 once services-kit (ce2dc8) releases its booking, build, then remove it again.
+- 2026-12-12: Haiku's repo signing key = haiku/infrastructure concourse/minisign.pub, key id F95B2E46C5B77DCF,
+  RWTPfbfFRi5b+T02aw733p5dp/UI/1Z946YWBInmkPmBlx2Zy1Vyw9kP (same key the website gives for release ISOs).
+  haikuports/master/x86_64/current/repo.minisig carries that key id. VERIFIED with the openssl CLI only
+  (Ed25519 over BLAKE2b-512 of repo, plus the global signature over sig||trusted comment): both "Signature
+  Verified Successfully"; one changed byte in repo -> "Signature Verification Failure". Script:
+  repo-signing/verify-minisig-openssl.sh. => package kit verification needs no new library: EVP Ed25519 +
+  BLAKE2b-512 from the libcrypto RenkuOS already ships. A PQ second signature (ML-DSA-65) would use the same
+  EVP_DigestVerify path.
