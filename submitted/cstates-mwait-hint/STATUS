@@ -1,0 +1,25 @@
+state: ready, not submitted (branch cstates-mwait-hint, a2651f3cd6, on main a9dd97a717)
+Found 2026-12-12 reading x86_cstates.cpp for the performance.md C-state section (SMP/scheduler audit lead).
+Cause: init_cstates(): fCode = sCStateCount * 0x10 (list position) instead of (i - 1) << 4 (MWAIT C-state
+  field = state - 1, SDM). Wrong once leaf 5 has a gap; the model-0x5e quirk (d59339ff6c, "same as Linux")
+  makes one: clears states 5/6 (C8/C9), so state 7 (C10, 0x60) is entered with 0x40 (C8).
+Fix: (i - 1) << 4, with a comment.
+review: users of fCode: cstates_idle() (fCode | subState; sub-state field is bits 3:0, unchanged) and the
+  deep-idle-blocked fallback + cstates_wait() (sCStates[0] = shallowest available state, hint still right).
+  Printed names already use i. AMD: leaf 5 has no gap in practice; any gap is now handled the same way.
+  Not changed (separate questions for the audit): the quirk itself is unconditional (Linux disables C8/C9
+  on SKL only with PC10 off or SGX on, as far as I know) and covers one model; latency-blind state choice.
+  80 columns ok, comment accurate. 32/64-bit: same file.
+Upstream Haiku: master has the same line (checked 2026-12-12). RenkuOS: no PR touching it.
+Tests: cstnum.c (loop copy with faked leaf 5, run on VM 108): old vs new hints, table in PR.md.
+  Laptop .130 (i7-7700HQ, model 0x9e, leaf 5 EDX 0x11142120, no gap): before = stock 2027-18 (kernel
+  4512a6e2); after = haiku-cstfix.hpkg (2027-18 + kernel_x86_64 + x86_cstates from main a9dd97a717 + fix,
+  rev 97; kernel 76867104, module 81d4c384, listimage + syslog checked). hostwake 3 x 2000 at 0.2/2/5 ms:
+  same within noise (hostwake-before.txt / -after.txt). Laptop restored to 2027-18.
+  Side finding, not this change: "signal to spinning thread" 3.9 ms on the 2027-18 kernel vs 2.2 us on the
+  main kernel (and 2 us in performance.md earlier): see TODO.
+32-bit: x86_cstates (x86_gcc2, VM 109) builds, exit 0 (buildcheck-x86_gcc2.txt). Not run on 32-bit (VMs
+  have no MWAIT).
+REVIEW.md: §1 Signed-off-by + Assisted-by, no foreign code; §2 one line, one bug; §3 real hardware for no
+  regression, the fixed case only by the loop copy (no 0x5e hardware), said in PR.md; §9 n/a. Revert plan
+  in PR.md. In-tree test: not added (cstnum.c is a copy of the loop, not the driver).

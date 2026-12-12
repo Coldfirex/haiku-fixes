@@ -1,0 +1,44 @@
+From a2651f3cd6918bd814201b82455f20ad5fa0899a Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 08:05:23 -0600
+Subject: [PATCH] x86_cstates: give each C-state its own MWAIT hint
+
+init_cstates() numbered the MWAIT hints by the state's position in its
+own list (0x00, 0x10, 0x20, ...) instead of by the C-state: CPUID leaf 5
+EDX bits 4n+3:4n count the sub-states of MWAIT C-state n, whose hint has
+n - 1 in bits 7:4. The two only match while no state is missing.
+
+The Skylake quirk removes states 5 and 6 (C8 and C9 on these CPUs), so
+on model 0x5e the deepest state, 7 (C10, hint 0x60), was entered with
+hint 0x40, which is C8: the state the quirk is meant to avoid, while C10
+was never used. On a CPU whose leaf 5 skips a state, every state after
+the gap got the hint of a shallower one.
+
+Use (i - 1) << 4, as the SDM defines it. Nothing changes on CPUs whose
+leaf 5 has no gap.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/power/cpuidle/x86_cstates/x86_cstates.cpp | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/power/cpuidle/x86_cstates/x86_cstates.cpp b/src/add-ons/kernel/power/cpuidle/x86_cstates/x86_cstates.cpp
+index c48c0abb6d..2fd542701f 100644
+--- a/src/add-ons/kernel/power/cpuidle/x86_cstates/x86_cstates.cpp
++++ b/src/add-ons/kernel/power/cpuidle/x86_cstates/x86_cstates.cpp
+@@ -192,7 +192,10 @@ init_cstates()
+ 					", C%" B_PRId32, i);
+ 		}
+ 
+-		sCStates[sCStateCount].fCode = sCStateCount * 0x10;
++		// The MWAIT hint names the C-state itself (bits 7:4 = state - 1),
++		// not its position in this list, which differs once a state is
++		// missing.
++		sCStates[sCStateCount].fCode = (i - 1) << 4;
+ 		sCStates[sCStateCount].fSubStatesCount = subStates;
+ 		sCStateCount++;
+ 	}
+-- 
+2.56.1.windows.2
+
