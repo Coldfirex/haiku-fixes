@@ -23,6 +23,7 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | kernel-fork-tls-user-memcpy | [1086](https://github.com/RenkuOS/Source/pull/1086) | kernel: don't fault on the fork()ed thread's TLS without a handler | stress-ng batch |
 | kernel-vfs-publish-vnode-cleanup | [1087](https://github.com/RenkuOS/Source/pull/1087) | vfs: fix the cleanup when publish_vnode() fails to create sub vnodes | stress-ng batch |
 | kernel-mlock-no-file-wiring | [1088](https://github.com/RenkuOS/Source/pull/1088) | kernel/vm: don't wire a file mapping's pages in mlock() only to fail | stress-ng batch |
+| mlock-private-cow | [1273](https://github.com/RenkuOS/Source/pull/1273) | kernel/vm: copy a private mapping's pages before mlock() wires them | follow-up to #1088 review; depends on #1088 |
 | libroot-brk-foreign-area | [1089](https://github.com/RenkuOS/Source/pull/1089) | libroot: don't let brk() and sbrk() resize other areas | stress-ng batch |
 | kernel-cpu-timer-disarmed | [1090](https://github.com/RenkuOS/Source/pull/1090) | kernel: report unarmed CPU-time timers as disarmed | stress-ng batch |
 | vfs-chroot-not-directory | [1093](https://github.com/RenkuOS/Source/pull/1093) | vfs: chroot() to something that is not a directory fails with ENOTDIR | stress-ng batch |
