@@ -50,7 +50,7 @@ host build tools where they compile there (hpkg, BMessage format, driver_setting
   pinning, cpufreq/cpuidle hooks), thread.cpp sleep/wake paths.
 - Known leads: priority-1 spinners delay priority-10 wakeups
   (nvmm-audit/performance.md); x86_cstates latency choices (KDL reboot fix: #1263).
-- Found so far: ICI pool assert under a signal storm (submitted/smp-ici-wait-irqs-off).
+- Found so far: ICI pool assert under a signal storm (#1275); wake-up penalty cycle (#1274).
   Open: KDL `cpu N` prints "PANIC: -1/8 CPUs are not trapped in the kernel
   debugger!" every time (photos PXL_20261212_165236672 ff). Cosmetic: after a
   hand-over the new CPU is still counted in sCPUsTrapped (it runs the debugger
