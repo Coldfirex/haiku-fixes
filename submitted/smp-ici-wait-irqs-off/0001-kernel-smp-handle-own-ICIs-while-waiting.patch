@@ -1,0 +1,121 @@
+From 0a27ec51bec0fb88ff04b330e76fcb6b356cb59e Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 10:59:16 -0600
+Subject: [PATCH] kernel/smp: handle own ICIs while waiting for a message with
+ interrupts off
+
+find_free_message() waits for a free ICI message with interrupts enabled,
+so that this CPU keeps processing the ICIs that free messages, and asserts
+that. Since signals interrupt running threads with an ICI, it is also
+called with interrupts disabled: send_signal_to_thread_locked() holds the
+team's signal_lock when signal_interrupt_thread() calls call_single_cpu().
+When several threads signal running threads quickly, the message pool
+(4 per CPU) runs out, and the sender hits the assertion: an unprivileged
+program panics KDEBUG kernels. Without the assertion the CPU would spin
+with interrupts off, and never get a message back if the ones in use are
+queued for it.
+
+If interrupts are already disabled, wait the way
+find_free_message_interrupts_disabled() does: process this CPU's pending
+ICIs while spinning. That function moves up so it can be called.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/smp.cpp | 66 ++++++++++++++++++++++-----------------
+ 1 file changed, 38 insertions(+), 28 deletions(-)
+
+diff --git a/src/system/kernel/smp.cpp b/src/system/kernel/smp.cpp
+index 40a5b02213..3ad5b573cb 100644
+--- a/src/system/kernel/smp.cpp
++++ b/src/system/kernel/smp.cpp
+@@ -589,6 +589,34 @@ release_read_seqlock(seqlock* lock, uint32 count)
+ }
+ 
+ 
++/*!	Similar to find_free_message(), but expects the interrupts to be disabled
++	already.
++*/
++static void
++find_free_message_interrupts_disabled(int32 currentCPU,
++	struct smp_msg** _message)
++{
++	TRACE("find_free_message_interrupts_disabled: entry\n");
++
++	acquire_write_spinlock_cpu(currentCPU, &sFreeMessageSpinlock);
++	while (sFreeMessageCount <= 0) {
++		release_write_spinlock(&sFreeMessageSpinlock);
++		process_all_pending_ici(currentCPU);
++		cpu_pause();
++		acquire_write_spinlock_cpu(currentCPU, &sFreeMessageSpinlock);
++	}
++
++	*_message = sFreeMessages;
++	sFreeMessages = (*_message)->next;
++	sFreeMessageCount--;
++
++	release_write_spinlock(&sFreeMessageSpinlock);
++
++	TRACE("find_free_message_interrupts_disabled: returning msg %p\n",
++		*_message);
++}
++
++
+ /*!	Finds a free message and gets it.
+ 	NOTE: has side effect of disabling interrupts
+ 	return value is the former interrupt state
+@@ -600,6 +628,16 @@ find_free_message(struct smp_msg** msg)
+ 
+ 	cpu_status state;
+ 
++	if (!are_interrupts_enabled()) {
++		// The caller already has interrupts off (for example, a signal
++		// sent with signal_lock held). The ICIs that free messages can't
++		// interrupt us then, so handle our own while we wait, or this CPU
++		// waits forever on messages queued for it.
++		state = disable_interrupts();
++		find_free_message_interrupts_disabled(smp_get_current_cpu(), msg);
++		return state;
++	}
++
+ retry:
+ 	while (sFreeMessageCount <= 0) {
+ 		ASSERT(are_interrupts_enabled());
+@@ -629,34 +667,6 @@ retry:
+ }
+ 
+ 
+-/*!	Similar to find_free_message(), but expects the interrupts to be disabled
+-	already.
+-*/
+-static void
+-find_free_message_interrupts_disabled(int32 currentCPU,
+-	struct smp_msg** _message)
+-{
+-	TRACE("find_free_message_interrupts_disabled: entry\n");
+-
+-	acquire_write_spinlock_cpu(currentCPU, &sFreeMessageSpinlock);
+-	while (sFreeMessageCount <= 0) {
+-		release_write_spinlock(&sFreeMessageSpinlock);
+-		process_all_pending_ici(currentCPU);
+-		cpu_pause();
+-		acquire_write_spinlock_cpu(currentCPU, &sFreeMessageSpinlock);
+-	}
+-
+-	*_message = sFreeMessages;
+-	sFreeMessages = (*_message)->next;
+-	sFreeMessageCount--;
+-
+-	release_write_spinlock(&sFreeMessageSpinlock);
+-
+-	TRACE("find_free_message_interrupts_disabled: returning msg %p\n",
+-		*_message);
+-}
+-
+-
+ static void
+ return_free_message(struct smp_msg* msg)
+ {
+-- 
+2.56.1.windows.2
+

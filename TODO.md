@@ -52,6 +52,14 @@ host build tools where they compile there (hpkg, BMessage format, driver_setting
   pinning, cpufreq/cpuidle hooks), thread.cpp sleep/wake paths.
 - Known leads: priority-1 spinners delay priority-10 wakeups
   (nvmm-audit/performance.md); x86_cstates latency choices (KDL reboot fix: #1263).
+- Found so far: ICI pool assert under a signal storm (submitted/smp-ici-wait-irqs-off).
+  Open: KDL `cpu N` prints "PANIC: -1/8 CPUs are not trapped in the kernel
+  debugger!" every time (photos PXL_20261212_165236672 ff). Cosmetic: after a
+  hand-over the new CPU is still counted in sCPUsTrapped (it runs the debugger
+  from debug_trap_cpu_in_kdl), so kernel_debugger_loop() sees 8, expects 7;
+  expected count should add 1 when sCPUTrapped[cpu] (debug.cpp:875);
+  invoke_smp_msg() gets haltCPU NULL in the multicast-self and !sICIEnabled
+  broadcast paths (NULL deref if the message is SMP_MSG_CPU_HALT).
 - Method as for the other audits: read, write targeted stress tests
   (stress-ng --cpu-sched/--affinity/--yield, IPI storms, hotplug-less
   pin/unpin churn), test on the laptop and VM 108/109 (32-bit too).

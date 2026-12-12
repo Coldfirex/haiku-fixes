@@ -1,0 +1,41 @@
+state: ready 2026-12-12 (branch smp-ici-wait-irqs-off, 0a27ec51be, on main f3139561f5), PR link in PR-LINK.txt
+Found 2026-12-12 in the SMP/scheduler audit: reading smp.cpp, then smp-audit/sigstorm.c (`sigstorm 20 4 4`:
+  4 threads spinning, 4 threads pthread_kill(SIGUSR1) at random spinners) on the laptop with kernel from
+  main a9dd97a717 (haiku-cstfix, rev 97) -> KDL within seconds.
+KDL (photos PXL_20261212_164016027 .. 165430399): PANIC: ASSERT FAILED (smp.cpp:605): are_interrupts_enabled()
+  CPU 1, thread "sigstorm pthread": find_free_message <- smp_send_ici <- call_single_cpu <-
+  send_signal_to_thread_locked <- send_signal_to_thread <- send_signal_to_thread_id <- send_signal_internal
+  <- _user_send_signal. `ici`: all mailboxes empty (the other CPUs drained them entering KDL via
+  smp_intercpu_interrupt_handler -> process_pending_ici -> debug_trap_cpu_in_kdl). CPU 2: second sender in
+  acquire_spinlock (signal_lock) -> process_pending_ici. CPU 0: sigstorm thread at kernel exit. CPU 6: ACPI
+  battery ioctl. CPU 7: idle (cstates_idle).
+Cause: the assertion only runs while sFreeMessageCount <= 0, so the pool (MSG_ALLOCATE_PER_CPU 4 x 8 = 32)
+  was empty while the caller had interrupts off. signal_interrupt_thread() (4cf76aa924, Haiku 2278a36b28,
+  in RenkuOS since the 2026-12-07 merge) calls call_single_cpu() with team->signal_lock held. Signal ICIs
+  are not deduplicated (reschedule ICIs are: invoke_scheduler flag), so a few senders empty the pool.
+  KDEBUG_LEVEL defaults to 2 (kernel_debug_config.h), so ASSERT is live in normal builds: any unprivileged
+  program can panic the machine. With ASSERT off the CPU spins with interrupts off and never gets a
+  message back if the ones in use are queued for it.
+Fix: find_free_message(): if interrupts are already off, disable_interrupts() (to return the state) and
+  wait in find_free_message_interrupts_disabled(), which processes this CPU's pending ICIs while it
+  spins. That function moves above find_free_message(). Interrupts-enabled path unchanged.
+review: callers of find_free_message(): smp_send_ici, smp_send_multicast_ici, smp_broadcast_ici; all now
+  safe with interrupts off. Interrupts-off callers found: signal.cpp signal_interrupt_thread (signal_lock),
+  scheduler.cpp:138 enqueue and :640 cpu disable (scheduler locks; dedup keeps those to 1 per CPU, but they
+  share the pool with signal ICIs). Processing own ICIs while holding a spinlock is existing practice:
+  acquire_spinlock / acquire_write_spinlock_cpu do it while spinning, the SYNC wait in smp_send_ici does it,
+  and smp_send_multicast_ici_interrupts_disabled uses find_free_message_interrupts_disabled.
+  smp_get_current_cpu() is safe there (interrupts off; call_single_cpu also pins).
+  80 cols, comment accurate, no CRLF. 32/64-bit: same file, no arch code.
+  Not changed (separate audit items): pool size; KDL "cpu N" prints "PANIC: -1/8 CPUs are not trapped".
+Upstream Haiku: master 9421b2cc49 has the same find_free_message and the same call_single_cpu in
+  signal_interrupt_thread (checked 2026-12-12). RenkuOS: no PR touching smp.cpp.
+32-bit: kernel_x86 (x86_gcc2, VM 109) builds, exit 0, no warnings in smp.cpp (buildcheck-x86_gcc2.txt).
+Tests (laptop .130, i7-7700HQ, 8 CPUs): before = haiku-cstfix (2027-18 + main a9dd97a717 kernel 76867104):
+  `sigstorm 20 4 4` -> KDL within seconds (above). After = haiku-smpfix.hpkg (2027-18 + kernel_x86_64 +
+  x86_cstates from main f3139561f5 + fix + TEST counter commit, rev 98, kernel dfafd4ef): sigstorm 60/4/4,
+  60/8/8, 120/16/16, 300/8/32 all "RESULT: done", kernel alive; counter logged empty-pool irqs-off waits up
+  to #64 (64-127 hits); no panic/assert in syslog (sigstorm-after.txt). Laptop restored to 2027-18 (4512a6e2).
+REVIEW.md: §1 Signed-off-by + Assisted-by, no foreign code; §2 one function, one bug (plus moving the helper
+  above it); §3 reproduced on real hardware before/after, 32-bit build; §9 n/a. Revert plan in PR.md.
+  In-tree test: not added (reproducer panics the machine on an unfixed kernel; sigstorm.c kept here).
