@@ -292,13 +292,19 @@ value that is not in the index. Harmless message, but the index is stale
 for that file (queries by size/last_modified can miss it) until it is
 updated. Evidence: hf/submitted/bfs-index-enospc/evidence-vm108-resetctl-stock.txt.
 
-## IPv6 multicast (found 2026-12-08 during PR 802 v2 review)
-- ipv6_protocol never calls multicast_filter.ClearStates(): groups of a closed IPv6 socket stay in
-  sMulticastState, so later IPv6 multicast to that group walks a freed socket (use-after-free).
-- ipv6_delta_membership(index) leaks the get_interface() reference on every join/leave (IPv4 fixed by #971).
-- IPV6_MULTICAST_IF releases under no lock but stores without sMulticastGroupsLock; setsockopt joins take no lock.
-- Same deliver_multicast first_protocol walk as IPv4 (close-while-joined crash) once states are cleared.
-- Plan: one IPv6 PR mirroring #971 + #802 (both merged) + udp-free-multicast (#1114, open); start after #1114 merges.
+## IPv6 multicast (found 2026-12-08 during PR 802 v2 review; re-scoped 2026-12-12)
+Already done by others: janos-szenfner on main (dce7d495f0 ref leak, baa5890da2 template sync incl. ClearStates in
+the destructor, b46e1f100c) and open PR #1183 (deliver_multicast socket refs, IPv4+IPv6 = the close-while-joined
+use-after-free). Open janos PRs in the same file: #1194 (RFC 3678 joins), #1129 (MCAST_* option size).
+- Lock order (port of c0f6a748ac): WRITTEN, branch ipv6-multicast-refs e4f4f0cd89 on main a9dd97a717 (3 files,
+  +87/-17). Since baa5890da2 groups own interface refs and drop them under sMulticastGroupsLock. Not yet built or
+  tested. Test plan: like merged/ipv4-multicast-refs (mcastref joins, ifconfig --delete under an IPv6 multicast
+  flood from VM 101, join/leave loop), with #1183 + #1194 merged in for the test; x86_64 + gcc2 build. Expect
+  conflicts with #1194/#1183 in ipv6.cpp: rebase on whichever merges first.
+- NEW (2026-12-12): IP_MULTICAST_IF / IPV6_MULTICAST_IF: setsockopt deletes protocol->multicast_address while
+  the send path (ipv4_send_routed_data / ipv6 send) reads it without any lock -> use-after-free if a send races
+  the option change on the same socket. IPv4 takes sMulticastGroupsLock in setsockopt only, which protects
+  nothing. Both stacks; not started. Check first whether the socket layer serializes send vs setsockopt.
 
 ## Interface not freed under a multicast flood (no multicast sockets)
 - 1 of 4 flood-only runs on main (VM 108, 2026-12-08): removed virtio interface never torn down, re-add fails
@@ -336,11 +342,13 @@ Other ideas not yet tried: jam -j level vs CPU count, ccache, precompiled header
 test builds, generated/ on a faster disk or tmpfs.
 
 ## mlock() on MAP_PRIVATE file mappings still panics (found 2026-12-11, PR 1088 review)
-PR 1088 stops lock_memory_etc() wiring file pages of shared mappings; the
-MAP_PRIVATE route (copy-on-write file pages) still panics on stock and with
-1088 under src/tests/system/kernel/mlock_truncate_race_test.c private mode
-(VM 108: WiredCount panic, once a GPF in vm_area_get_locked_cache). 1088's
-vm.cpp comment marks it TODO. Separate fix and PR; stress-test like BFS.
+Fix WRITTEN 2026-12-12: branch mlock-private-cow 513c3f03d2 on PR 1088 (b24faef494). Per area: a copy-on-write
+area is wired for writing (copies the pages into its own cache first, like Linux mlock FOLL_WRITE), a read-only
+one is not wired; munlock() no longer wires. Test kit in the audits-left scratchpad (mlock/: mlockcow108.sh,
+mlockcow_check.c): VM 108 kernel build from 0f06921162 + both patches, test package 2027-91 inside snapshot
+mlock-cow-test, private 3x120 s + shared 2x60 s + stress-ng. Not run yet (waiting for a VM 108 booking OK).
+To verify before PR: the commit message's claim that mlock() after fork() didn't protect COW pages before.
+Stacked on #1088: submit after it merges. Stress-test like BFS (memory: fs patches need heavy stress testing).
 
 ## Post-quantum cryptography support (user request, 2026-12-12)
 Look into PQC support in RenkuOS. Starting point: Ubuntu's early-preview PQC PPA for 24.04 LTS,
