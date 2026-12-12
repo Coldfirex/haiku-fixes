@@ -26,7 +26,10 @@ FINDINGS
    - Verified: `openssl s_client` on both VMs negotiates X25519MLKEM768 with renkuos.freemyip.com and
      eu.hpkg.haiku-os.org; renkuports.druware.com does too (checked from Windows). So package downloads
      (FetchFileJob -> BHttpRequest -> BSecureSocket) are already PQ-hybrid on the wire.
-   - Still to do: confirm with a BSecureSocket client itself (e.g. SSLKEYLOGFILE/TRACE build, or a packet
+   - Verified with BSecureSocket itself (2026-12-12, VM 108): ~/pqc/sstest.cpp (BSecureSocket Connect + HEAD to
+     renkuos.freemyip.com, 200 OK) under tcpdump; the ClientHello key_share extension (00 33, len 0x04ea)
+     offers group 0x11ec = X25519MLKEM768 (1256-byte share list = hybrid + X25519). No code change needed.
+   - (was: confirm with a BSecureSocket client itself (e.g. SSLKEYLOGFILE/TRACE build, or a packet
      capture of pkgman refresh) rather than the openssl CLI. Watch out: if anyone ever adds
      SSL_CTX_set1_groups_list() to SecureSocket.cpp, it must keep X25519MLKEM768 first.
    - curl 8.23.0 on VM 108 links OpenSSL 3.5.9, so it inherits the same default. (curl is not installed on VM 109.)
@@ -87,7 +90,7 @@ FINDINGS
 RECOMMENDED ORDER (small, independent, lowest risk first)
   1. x86_gcc2 OpenSSH PQ kex: option (a) now, (b) as the real fix. Test on VM 109 against VM 108 and Ubuntu
      VM 101 (`ssh -v` shows "kex: algorithm: mlkem768..." and no PQ warning).
-  2. Prove BSecureSocket/pkgman really negotiate X25519MLKEM768 (capture or key log). No code change expected.
+  2. DONE: BSecureSocket offers X25519MLKEM768 (tcpdump of ClientHello, VM 108).
   3. riscv64 openssl3 >= 3.5 (port update).
   4. Design doc for hybrid Ed25519 + ML-DSA repo signing (needs your go-ahead before any code).
   5. Later: Yarrow -> ChaCha20 RNG; libtelnet legacy crypto removal.

@@ -373,6 +373,5 @@ First-pass review done: pqc-review/STATUS (TLS already hybrid X25519MLKEM768 on 
 on x86_64). Open work, in order:
 - x86_gcc2 OpenSSH has no PQ kex (gcc2 compiles out mlkem768x25519/sntrup761): default KexAlgorithms with
   mlkem768nistp256-sha256 first, then build with the modern compiler. HaikuPorts recipe; test VM 109 <-> 108/101.
-- Prove BSecureSocket/pkgman negotiate X25519MLKEM768 (key log or capture).
 - riscv64: openssl3 3.0.14 -> >= 3.5.
 - Package/repo signing does not exist at all: design hybrid Ed25519 + ML-DSA repo signing (needs go-ahead).
