@@ -109,3 +109,14 @@ RECOMMENDED ORDER (small, independent, lowest risk first)
   HaikuPorts recipe + RenkuOS image package name.
 - Next: prototype on VM 109 (setarch x86 build of openssh-10.6p2 in ~/pqc, no install), check config.h has
   VARIABLE_DECLARATION_AFTER_CODE, `./ssh -Q kex` lists mlkem768x25519-sha256, and a connection to VM 108 uses it.
+- PROVEN on VM 109 (2026-12-12): openssh-10.6p2 built in ~/pqc/openssh-10.6p2 with `setarch x86` (gcc 15.3.0,
+  against openssl3_x86 3.5.9 + zlib_x86 headers/libs already installed): configure=0, make=0; config.h has
+  VARIABLE_DECLARATION_AFTER_CODE 1 and VARIABLE_LENGTH_ARRAYS 1; `./ssh -Q kex` now lists
+  mlkem768x25519-sha256, sntrup761x25519-sha512(@openssh.com), mlkem768nistp256-sha256; `./ssh -v` to VM 108
+  negotiated "kex: algorithm: mlkem768x25519-sha256". Nothing installed. Build log ~/pqc/make.log, conf ~/pqc/conf.log.
+- Next: (1) find where the x86_gcc2 openssh package RenkuOS uses comes from (HaikuPorts eu.hpkg vs renkuos/renkuports
+  repos) and so where the recipe change goes; (2) write the recipe change (ARCHITECTURES="all !x86_gcc2",
+  SECONDARY_ARCHITECTURES="x86", commandBinDir=$prefix/bin on gcc2, deps with $secondaryArchSuffix) and the
+  RenkuOS DefaultBuildProfiles change (openssh_x86 on x86_gcc2); (3) build the package with haikuporter on VM 109,
+  install + test sshd/ssh both ways (VM 109 <-> VM 108), check sshd_keymaker post-install and the
+  settings/ssh paths, then restore stock.
