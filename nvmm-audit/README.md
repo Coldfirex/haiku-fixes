@@ -203,3 +203,14 @@ See `results/` (copied from the laptop) and the STATUS of each fix folder.
 - So: earlier "override on stock kernel" results may have run the stock
   driver. Results taken on the haiku-nvmm* packages (LAB/P) used the
   driver from the matching package or tree.
+
+## killmap "kernel area leak": not a leak (checked 2026-12-12)
+
+- Earlier "+17 kernel areas" after killmap (LAB + U) was first-use cost:
+  with a fresh boot, round 1 adds the driver images (nvmm/mem/poke
+  text+data), 8 os_contigpa_zalloc_area (per-CPU), and kernel stack cache
+  growth. Later rounds: +0 areas (5 x 20 kills on haiku-nvmmP + U, driver
+  verified with listimage and the packaged copy blocked).
+- nvstress killmap now keeps /dev/misc/nvmm open and warms up with one
+  killed child before the snapshot: 4 x 20 kills, +0 areas each, no
+  unkillable child.
