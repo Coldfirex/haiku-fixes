@@ -375,7 +375,9 @@ on x86_64). Open work, in order:
   Step 1 verify repo.minisig in the package kit (OpenSSL can do it, see pqc-review), step 2 add a hybrid
   ML-DSA signature. SAVED FOR LATER (user 2026-12-12: "no, save for later"); plan in pqc-review/STATUS.
 
-## Kernel RNG (found by the PQC session 2026-12-12; kernel area = nvmm-audit session; nothing decided)
+## Kernel RNG (found by the PQC session 2026-12-12; kernel area = nvmm-audit session)
+User 2026-12-12 "do 1 and 2": both ready (submitted/rng-yarrow-hardware-seed, submitted/rng-secure-random-sources,
+the second depends on the first; evidence in kernel-rng/). Left: (3) Yarrow -> ChaCha20, not requested.
 Details: pqc-review/STATUS ("RNG note"). Checked 2026-12-12: both true on main.
 - secure_get_random() (src/system/kernel/util/Random.cpp) is a simplified MD4 over counter, system_time,
   thread id, cpu, real_time_clock and previous output, with no entropy pool. It picks the stack-protector canary

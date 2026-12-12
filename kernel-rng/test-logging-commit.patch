@@ -1,0 +1,46 @@
+From 7709781757385152234e50fa6b6c34df50e62e31 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 13:50:26 -0600
+Subject: [PATCH] TEST ONLY: log secure_random_value and
+ secure_random_add_entropy
+
+---
+ src/system/kernel/util/Random.cpp | 15 +++++++++++++++
+ 1 file changed, 15 insertions(+)
+
+diff --git a/src/system/kernel/util/Random.cpp b/src/system/kernel/util/Random.cpp
+index ca90e52cd6..bb4b85ef2b 100644
+--- a/src/system/kernel/util/Random.cpp
++++ b/src/system/kernel/util/Random.cpp
+@@ -227,6 +227,15 @@ secure_random_value()
+ 	data[7] = sSecureLast;
+ 
+ 	uint32 random = hash(data);
++
++	// TEST ONLY
++	static int32 sTestCalls = 0;
++	int32 n = atomic_add(&sTestCalls, 1) + 1;
++	if ((n & (n - 1)) == 0) {
++		dprintf("rngtest: secure_random_value #%" B_PRId32 ": rdrand %#"
++			B_PRIx32 ", pool %#" B_PRIx32 " %#" B_PRIx32 ", result %#" B_PRIx32
++			"\n", n, hardware, sSecurePool[0], sSecurePool[1], random);
++	}
+ 	sSecureLast = random;
+ 	return random;
+ }
+@@ -255,6 +264,12 @@ secure_random_add_entropy(uint64 value)
+ 
+ 	sSecurePool[0] = first;
+ 	sSecurePool[1] = second;
++
++	// TEST ONLY
++	static int32 sTestAdds = 0;
++	int32 n = atomic_add(&sTestAdds, 1) + 1;
++	if ((n & (n - 1)) == 0)
++		dprintf("rngtest: secure_random_add_entropy #%" B_PRId32 "\n", n);
+ }
+ 
+ 
+-- 
+2.56.1.windows.2
+

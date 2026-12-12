@@ -1,0 +1,152 @@
+From c10d3a00efea4503d0e30403c9605f5eadb4224d Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 13:49:53 -0600
+Subject: [PATCH] kernel: mix real randomness into secure_get_random()
+
+secure_random_value(), behind secure_get_random(), hashes a counter,
+system_time(), the thread ID, the CPU number, real_time_clock() and its own
+and the other generators' previous outputs. Most of that can be guessed or
+narrowed down, and nothing in it is entropy. It picks the kernel's stack
+protector value, the user address space randomization, arc4random() of the
+FreeBSD network compatibility layer and tunnel MAC addresses.
+
+Mix in a value from RDRAND in every call where the CPU has it, from the
+first one on (stack_protector_init(), before any module is loaded). One
+RDRAND per call matches the 32 bits a call returns, and is cheaper than
+RDSEED, which stays for seeding Yarrow.
+
+Add secure_random_add_entropy() to fold further values into a small pool
+that every call mixes in, and let the random driver feed it: 4 outputs of
+Yarrow when it starts, one at each reseed after reading, and every value
+from a hardware entropy source (virtio-rng, AMD CCP, JH7110). So machines
+without the instructions get real randomness once the driver is up.
+
+The function stays lock-free and never blocks, as callers run with
+interrupts disabled or with the address space locked.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ headers/private/kernel/util/Random.h          |  2 +
+ .../kernel/bus_managers/random/yarrow_rng.cpp |  6 +++
+ src/system/kernel/util/Random.cpp             | 42 ++++++++++++++++++-
+ 3 files changed, 48 insertions(+), 2 deletions(-)
+
+diff --git a/headers/private/kernel/util/Random.h b/headers/private/kernel/util/Random.h
+index a8c00dc4ad..76ca0c94fa 100644
+--- a/headers/private/kernel/util/Random.h
++++ b/headers/private/kernel/util/Random.h
+@@ -29,6 +29,8 @@ unsigned int	fast_random_value(void);
+ unsigned int	random_value(void);
+ unsigned int	secure_random_value(void);
+ 
++void			secure_random_add_entropy(uint64 value);
++
+ bool			hardware_random_value(uint64* _value);
+ 
+ #ifdef __cplusplus
+diff --git a/src/add-ons/kernel/bus_managers/random/yarrow_rng.cpp b/src/add-ons/kernel/bus_managers/random/yarrow_rng.cpp
+index c15e286771..c1109be2f1 100644
+--- a/src/add-ons/kernel/bus_managers/random/yarrow_rng.cpp
++++ b/src/add-ons/kernel/bus_managers/random/yarrow_rng.cpp
+@@ -306,6 +306,10 @@ yarrow_init()
+ 	if (sRandomEnv == NULL)
+ 		return B_NO_MEMORY;
+ 
++	// The kernel's secure_get_random() has no generator of its own.
++	for (int i = 0; i < 4; i++)
++		secure_random_add_entropy(chrand(sRandomEnv));
++
+ 	uint64 value;
+ 	dprintf("random: %s\n", hardware_random_value(&value)
+ 		? "seeded from the CPU's random number instructions"
+@@ -334,6 +338,7 @@ yarrow_rng_read(void* cookie, void *_buffer, size_t *_numBytes)
+ 	if (sRandomCount >= NK/8) {
+ 		sRandomCount = 0;
+ 		reseed(sRandomEnv, 1);
++		secure_random_add_entropy(chrand(sRandomEnv));
+ 	}
+ 
+ 	/* ToDo: Yes, i know this is not the way we should do it. What we really should do is
+@@ -380,4 +385,5 @@ yarrow_enqueue_randomness(const uint64 value)
+ {
+ 	CALLED();
+ 	chseed(sRandomEnv, value);
++	secure_random_add_entropy(value);
+ }
+diff --git a/src/system/kernel/util/Random.cpp b/src/system/kernel/util/Random.cpp
+index 0fa60b6d6e..ca90e52cd6 100644
+--- a/src/system/kernel/util/Random.cpp
++++ b/src/system/kernel/util/Random.cpp
+@@ -21,6 +21,8 @@
+ static uint32	sFastLast	= 0;
+ static uint32	sLast		= 0;
+ static uint32	sSecureLast	= 0;
++static uint32	sSecurePool[2];
++	// entropy from secure_random_add_entropy()
+ 
+ 
+ #ifdef HARDWARE_RANDOM_X86
+@@ -204,14 +206,24 @@ secure_random_value()
+ {
+ 	static int32 count = 0;
+ 
++	// The other inputs can be guessed, so mix in the CPU's random number
++	// generator (from the first call, which picks the stack protector's
++	// value) and what the random driver passed in once it was up. One RDRAND
++	// is enough for 32 bits of result, and much cheaper than RDSEED.
++	uint32 hardware = 0;
++#ifdef HARDWARE_RANDOM_X86
++	if (hardware_random_works())
++		hardware_random32(hardware, false);
++#endif
++
+ 	uint32 data[8];
+ 	data[0] = atomic_add(&count, 1);
+ 	data[1] = system_time();
+ 	data[2] = find_thread(NULL);
+ 	data[3] = smp_get_current_cpu();
+ 	data[4] = real_time_clock();
+-	data[5] = sFastLast;
+-	data[6] = sLast;
++	data[5] = sFastLast ^ sSecurePool[0] ^ hardware;
++	data[6] = sLast ^ sSecurePool[1];
+ 	data[7] = sSecureLast;
+ 
+ 	uint32 random = hash(data);
+@@ -220,6 +232,32 @@ secure_random_value()
+ }
+ 
+ 
++/*!	Mixes \a value into the state of secure_random_value(). The random driver
++	passes values from its generator and from hardware entropy sources.
++	Doesn't block or lock: like above, a concurrent update may get lost.
++*/
++void
++secure_random_add_entropy(uint64 value)
++{
++	uint32 data[8];
++	data[0] = sSecurePool[0];
++	data[1] = sSecurePool[1];
++	data[2] = (uint32)value;
++	data[3] = (uint32)(value >> 32);
++	data[4] = system_time();
++	data[5] = sSecureLast;
++	data[6] = 0;
++	data[7] = 0;
++
++	uint32 first = hash(data);
++	data[7] = 1;
++	uint32 second = hash(data);
++
++	sSecurePool[0] = first;
++	sSecurePool[1] = second;
++}
++
++
+ /*!	Gets 64 bits from the CPU's random number instructions, if it has working
+ 	ones. Never blocks. Meant to be mixed with other sources, not used alone.
+ */
+-- 
+2.56.1.windows.2
+

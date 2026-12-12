@@ -1,0 +1,26 @@
+state: ready 2026-12-12 (branch rng-secure-random-sources, c10d3a00ef on c61aeea8b8 = rng-yarrow-hardware-seed)
+Depends on rng-yarrow-hardware-seed (submit after it; PR text says so).
+Origin: as rng-yarrow-hardware-seed. Haiku master same Random.cpp.
+Change: secure_random_value() mixes one RDRAND (hardware_random32(.., false)) per call + a 2-word pool;
+  secure_random_add_entropy() folds values into the pool (two MD4-ish hashes); random driver feeds it:
+  4 Yarrow outputs at init, 1 per reseed in read, every enqueued hardware-source value.
+First version (two hardware_random_value() = RDSEED-first, 4 instructions per call) cost +0.4 us per mmap
+  pair; replaced by one RDRAND (+0.3 us, 2 calls per 64-bit address). laptop-run1-first-version.txt.
+Completeness review:
+- Callers (stack_protector, VMUserAddressSpace, freebsd libkern arc4random, tunnel): interfaces unchanged.
+- Context: called with interrupts off / address space locked: no locks, no blocking, no allocation; RDRAND ok.
+- Stack protector: secure_random_value already had a local array and returns before the guard is set;
+  stack_protector_init untouched.
+- Races: pool/static state updated without locks like before (comment); lost updates harmless.
+- Module -> kernel symbols (hardware_random_value, secure_random_add_entropy): random module loaded fine
+  (laptop, VM 108), /dev/random + /dev/urandom present.
+- No RDRAND and no source: before the driver = old behaviour (said in PR); after = Yarrow outputs.
+- 32/64-bit: uint32 values only; gcc2 build ok.
+- Style: 80 cols, no CRLF, comments accurate.
+Tests (kernel-rng/): laptop: call #1 (stack protector) with RDRAND value, pool fed before app_server, ~4.2M
+  calls, ASLR 300/300 distinct per column, cost table (mmap +0.3 us single-thread; 8 threads and spawn within
+  noise). VM 108 (x86_64, no RDRAND/virtio-rng): pool fed by Yarrow after driver start, ASLR 200/200.
+32-bit: gcc2 kernel_x86 + random build exit 0 (buildcheck-x86_gcc2.txt).
+  VM 109 boot of the PR code (snapshot, rolled back, deleted): boots, ASLR 200/195/197/171 vs stock 200/194-198/196-200/180-182 (32-bit, repeats expected).
+REVIEW.md: §1 trailers ok; §2 small (~50 lines); §3 hardware + VM with instrumentation, cost measured; §9 n/a.
+  Revert plan in PR.md. In-tree test: not added (kernel boot needed).
