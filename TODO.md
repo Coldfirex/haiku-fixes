@@ -370,4 +370,6 @@ Reference: Linux 7.5 faster builds, https://www.phoronix.com/news/Linux-7.5-Fast
 First-pass review done: pqc-review/STATUS (TLS already hybrid X25519MLKEM768 on x86_64/x86_gcc2/arm64; SSH PQ
 on x86_64). Open work, in order:
 - riscv64: openssl3 3.0.14 -> >= 3.5.
-- Package/repo signing does not exist at all: design hybrid Ed25519 + ML-DSA repo signing (needs go-ahead).
+- Package/repo signing: Haiku repos are minisign-signed (Ed25519) but pkgman never verifies; RenkuOS repos unsigned.
+  Step 1 verify repo.minisig in the package kit (OpenSSL can do it, see pqc-review), step 2 add a hybrid
+  ML-DSA signature. Needs go-ahead.
