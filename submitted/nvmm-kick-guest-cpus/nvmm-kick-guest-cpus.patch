@@ -1,0 +1,220 @@
+From 1ab639046ac97697b34ddecf1854b4c8b522b2ef Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Fri, 11 Dec 2026 17:09:09 -0600
+Subject: [PATCH] nvmm: kick only the CPUs running the guest when its EPT/NPT
+ changes
+
+When the nested page tables of a machine change, the TLB flush callback
+bumps the machine's hTLB generation and kicks CPUs out of the guest, so
+that each vCPU loop sees the new generation and flushes before it enters
+the guest again. On Haiku the kick was call_all_cpus_sync(): every CPU in
+the system was interrupted, and the caller waited for all of them, idle
+ones in deep C-states included.
+
+Only CPUs that are running one of the machine's vCPUs need the interrupt.
+A CPU that isn't flushes anyway when a vCPU next enters the guest on it,
+since it then reads the new generation. So the vCPU loops now mark their
+CPU in a set in the machine's address space, with interrupts disabled,
+before reading the generation, and clear it after the guest exits.
+os_ipi_kick() interrupts only the marked CPUs other than the current one,
+and still waits for them. Both sides use locked atomic operations, so the
+flush either sees the CPU in the set or the vCPU loop sees the new
+generation.
+
+NetBSD and DragonFly keep their behaviour: the new hooks are empty there
+and os_ipi_kick() is os_ipi_kickall().
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/drivers/nvmm/nvmm_haiku.cpp        | 49 +++++++++++++++++++
+ src/add-ons/kernel/drivers/nvmm/nvmm_os.h     | 20 ++++++--
+ .../kernel/drivers/nvmm/x86/nvmm_x86_svm.c    | 10 ++--
+ .../kernel/drivers/nvmm/x86/nvmm_x86_vmx.c    | 10 ++--
+ 4 files changed, 76 insertions(+), 13 deletions(-)
+
+diff --git a/src/add-ons/kernel/drivers/nvmm/nvmm_haiku.cpp b/src/add-ons/kernel/drivers/nvmm/nvmm_haiku.cpp
+index 13d47eb04b..af98f38438 100644
+--- a/src/add-ons/kernel/drivers/nvmm/nvmm_haiku.cpp
++++ b/src/add-ons/kernel/drivers/nvmm/nvmm_haiku.cpp
+@@ -325,6 +325,8 @@ struct haiku_vmobj {
+ struct haiku_vmspace {
+ 	VMAddressSpace *address_space;
+ 	struct pmap pmap;
++	CPUSet guest_cpus;
++		// CPUs that may be running one of the machine's vCPUs
+ };
+ 
+ 
+@@ -483,6 +485,53 @@ os_vmspace_fault(os_vmspace_t *vm, vaddr_t va, vm_prot_t prot)
+ }
+ 
+ 
++extern "C" void
++os_vmspace_guest_enter(os_vmspace_t *vm, int cpu)
++{
++	// atomic_or() is a full barrier: os_ipi_kick() either sees this CPU, or
++	// the vCPU loop sees the new hTLB generation it reads after this.
++	vm->guest_cpus.SetBitAtomic(cpu);
++}
++
++
++extern "C" void
++os_vmspace_guest_leave(os_vmspace_t *vm, int cpu)
++{
++	vm->guest_cpus.ClearBitAtomic(cpu);
++}
++
++
++extern "C" void
++os_ipi_kick(os_vmspace_t *vm)
++{
++	// Interrupt the CPUs running the machine's guest, so that they exit and
++	// see the new hTLB generation. Waiting for them, like the
++	// call_all_cpus_sync() this replaces, means no CPU still uses the old
++	// mappings when we return. The current CPU runs no guest, and CPUs that
++	// don't run it pick up the new generation when they enter it.
++	Thread* thread = thread_get_current_thread();
++	thread_pin_to_current_cpu(thread);
++
++	CPUSet cpus;
++	int32 currentCPU = smp_get_current_cpu();
++	int32 cpuCount = smp_get_num_cpus();
++	bool any = false;
++	for (int32 i = 0; i < cpuCount; i++) {
++		if (i != currentCPU && vm->guest_cpus.GetBitAtomic(i)) {
++			cpus.SetBit(i);
++			any = true;
++		}
++	}
++
++	if (any) {
++		smp_multicast_ici(cpus, SMP_MSG_CALL_FUNCTION, 0, 0, 0, NULL,
++			SMP_MSG_FLAG_SYNC);
++	}
++
++	thread_unpin_from_current_cpu(thread);
++}
++
++
+ extern "C" struct pmap*
+ os_vmspace_pmap(os_vmspace_t *vm)
+ {
+diff --git a/src/add-ons/kernel/drivers/nvmm/nvmm_os.h b/src/add-ons/kernel/drivers/nvmm/nvmm_os.h
+index 0487548476..2aa8bfceba 100644
+--- a/src/add-ons/kernel/drivers/nvmm/nvmm_os.h
++++ b/src/add-ons/kernel/drivers/nvmm/nvmm_os.h
+@@ -505,6 +505,10 @@ os_ipi_kickall(void)
+ 	pmap_tlb_shootdown(pmap_kernel(), -1, PTE_G, TLBSHOOT_NVMM);
+ }
+ 
++#define os_vmspace_guest_enter(vm, cpu)	/* nothing */
++#define os_vmspace_guest_leave(vm, cpu)	/* nothing */
++#define os_ipi_kick(vm)			os_ipi_kickall()
++
+ #elif defined(__DragonFly__)
+ 
+ #include <sys/thread2.h>
+@@ -539,6 +543,9 @@ os_ipi_broadcast(void (*func)(void *), void *arg)
+ #define curlwp_bind()		((int)0)
+ #define curlwp_bindx(bound)	/* nothing */
+ 
++#define os_vmspace_guest_enter(vm, cpu)	/* nothing */
++#define os_vmspace_guest_leave(vm, cpu)	/* nothing */
++
+ #elif defined(__HAIKU__)
+ 
+ #include <drivers/KernelExport.h>
+@@ -552,11 +559,14 @@ os_ipi_broadcast(void (*func)(void *, int), void *arg)
+ 	call_all_cpus_sync(func, arg);
+ }
+ 
+-static inline void
+-os_ipi_kickall(void)
+-{
+-	os_ipi_broadcast(NULL, NULL);
+-}
++/*
++ * A vCPU loop marks its CPU while it may be running the guest, with
++ * interrupts disabled from before it reads the hTLB generation until after
++ * the guest exits. os_ipi_kick() interrupts only the marked CPUs.
++ */
++void os_vmspace_guest_enter(os_vmspace_t *vm, int cpu);
++void os_vmspace_guest_leave(os_vmspace_t *vm, int cpu);
++void os_ipi_kick(os_vmspace_t *vm);
+ 
+ int haiku_thread_pin();
+ void haiku_thread_unpin();
+diff --git a/src/add-ons/kernel/drivers/nvmm/x86/nvmm_x86_svm.c b/src/add-ons/kernel/drivers/nvmm/x86/nvmm_x86_svm.c
+index 0177a2d14c..7a71ebe663 100644
+--- a/src/add-ons/kernel/drivers/nvmm/x86/nvmm_x86_svm.c
++++ b/src/add-ons/kernel/drivers/nvmm/x86/nvmm_x86_svm.c
+@@ -1676,11 +1676,13 @@ svm_vcpu_run(struct nvmm_machine *mach, struct nvmm_cpu *vcpu,
+ 		}
+ 
+ 		svm_clgi();
++		os_vmspace_guest_enter(mach->vm, hcpu);
+ 		svm_vcpu_guest_fpu_enter(vcpu);
+ 		machgen = svm_htlb_flush(mach, cpudata);
+ 		svm_vmrun(cpudata->vmcb_pa, cpudata->gprs, hgdt);
+ 		svm_htlb_flush_ack(cpudata, machgen);
+ 		svm_vcpu_guest_fpu_leave(vcpu);
++		os_vmspace_guest_leave(mach->vm, hcpu);
+ 		svm_stgi();
+ 
+ 		svm_vmcb_cache_default(vmcb);
+@@ -2592,11 +2594,11 @@ svm_tlb_flush(struct pmap *pm)
+ 	os_atomic_inc_64(&machdata->mach_htlb_gen);
+ 
+ 	/*
+-	 * Send a dummy IPI to each CPU. The IPIs cause #VMEXITs. Afterwards the
+-	 * VCPU loops will see that their 'vcpu_htlb_gen' is out of sync, and
+-	 * will each flush their own TLB.
++	 * Send a dummy IPI to each CPU running the guest. The IPIs cause
++	 * #VMEXITs. Afterwards the VCPU loops will see that their
++	 * 'vcpu_htlb_gen' is out of sync, and will each flush their own TLB.
+ 	 */
+-	os_ipi_kickall();
++	os_ipi_kick(mach->vm);
+ }
+ #endif
+ 
+diff --git a/src/add-ons/kernel/drivers/nvmm/x86/nvmm_x86_vmx.c b/src/add-ons/kernel/drivers/nvmm/x86/nvmm_x86_vmx.c
+index 55fd9488f8..ad1add0f13 100644
+--- a/src/add-ons/kernel/drivers/nvmm/x86/nvmm_x86_vmx.c
++++ b/src/add-ons/kernel/drivers/nvmm/x86/nvmm_x86_vmx.c
+@@ -2333,6 +2333,7 @@ vmx_vcpu_run(struct nvmm_machine *mach, struct nvmm_cpu *vcpu,
+ 		}
+ 
+ 		vmx_cli();
++		os_vmspace_guest_enter(mach->vm, hcpu);
+ 		vmx_vcpu_guest_fpu_enter(vcpu);
+ 		machgen = vmx_htlb_flush(mach, cpudata);
+ 		x86_set_cr2(cpudata->gcr2);
+@@ -2344,6 +2345,7 @@ vmx_vcpu_run(struct nvmm_machine *mach, struct nvmm_cpu *vcpu,
+ 		cpudata->gcr2 = x86_get_cr2();
+ 		vmx_htlb_flush_ack(cpudata, machgen);
+ 		vmx_vcpu_guest_fpu_leave(vcpu);
++		os_vmspace_guest_leave(mach->vm, hcpu);
+ 		vmx_sti();
+ 
+ 		if (__predict_false(ret != 0)) {
+@@ -3231,11 +3233,11 @@ vmx_tlb_flush(struct pmap *pm)
+ 	os_atomic_inc_64(&machdata->mach_htlb_gen);
+ 
+ 	/*
+-	 * Send a dummy IPI to each CPU. The IPIs cause #VMEXITs. Afterwards the
+-	 * VCPU loops will see that their 'vcpu_htlb_gen' is out of sync, and
+-	 * will each flush their own TLB.
++	 * Send a dummy IPI to each CPU running the guest. The IPIs cause
++	 * #VMEXITs. Afterwards the VCPU loops will see that their
++	 * 'vcpu_htlb_gen' is out of sync, and will each flush their own TLB.
+ 	 */
+-	os_ipi_kickall();
++	os_ipi_kick(mach->vm);
+ }
+ #endif
+ 
+-- 
+2.56.1.windows.2
+
