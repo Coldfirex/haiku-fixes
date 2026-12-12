@@ -614,11 +614,33 @@ test_killmap(int count)
 {
 	int64 pages0, bytes0;
 	int32 areas0;
+
+	/* Keep the driver loaded (a plain open, not libnvmm: the children
+	 * call nvmm_init() themselves) and let one child warm up, so the
+	 * driver image, its per-CPU areas and the kernel stack cache don't
+	 * count as a leak. */
+	int keep = open("/dev/misc/nvmm", O_RDONLY | O_CLOEXEC);
+	if (keep < 0)
+		err(1, "open /dev/misc/nvmm");
+	pid_t warm = fork();
+	if (warm == 0) {
+		close(keep);
+		if (nvmm_init() == -1)
+			err(1, "nvmm_init");
+		test_maplock(0, true, true);
+		_exit(0);
+	}
+	snooze(300000);
+	kill(warm, SIGKILL);
+	waitpid(warm, NULL, 0);
+	snooze(500000);
 	kernel_usage(&pages0, &areas0, &bytes0);
 
 	for (int i = 0; i < count; i++) {
 		pid_t child = fork();
 		if (child == 0) {
+			/* find_nvmm_fd() must find the child's own descriptor */
+			close(keep);
 			if (nvmm_init() == -1)
 				err(1, "nvmm_init");
 			test_maplock(0, true, true);
