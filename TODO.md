@@ -372,4 +372,4 @@ on x86_64). Open work, in order:
 - riscv64: openssl3 3.0.14 -> >= 3.5.
 - Package/repo signing: Haiku repos are minisign-signed (Ed25519) but pkgman never verifies; RenkuOS repos unsigned.
   Step 1 verify repo.minisig in the package kit (OpenSSL can do it, see pqc-review), step 2 add a hybrid
-  ML-DSA signature. Needs go-ahead.
+  ML-DSA signature. SAVED FOR LATER (user 2026-12-12: "no, save for later"); plan in pqc-review/STATUS.

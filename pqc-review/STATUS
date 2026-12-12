@@ -155,3 +155,10 @@ RECOMMENDED ORDER (small, independent, lowest risk first)
 2026-12-12 13:30 USER DECISION: "I told you earlier to not worry about the 32bit ssh pqc" -> x86_gcc2 OpenSSH PQ
 work DROPPED. The drafts in openssh-gcc2/ and the findings above stay as a record only; no package build, no PR.
 VM 109 ~/pqc removed, nothing was installed there.
+- 2026-12-12 USER DECISION: repo signature verification "no, save for later". Plan when resumed: fetch repo.minisig
+  in RefreshRepositoryRequest, verify Ed25519/BLAKE2b-512 + global sig via libcrypto, reject older timestamps
+  (replay), optional per-repo trusted key(s) in the repository config (Haiku key F95B2E46C5B77DCF in the
+  haiku/haikuports defaults), verify only where a key is configured (RenkuOS repos unsigned -> warning),
+  parse the .minisig strictly (renkuports.druware.com returns HTML 200 for missing files). Package downloads are
+  already checked against the per-package checksums in the repo file (ValidateChecksumJob), so signing the repo
+  covers every package.
