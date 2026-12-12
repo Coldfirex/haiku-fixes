@@ -52,7 +52,7 @@ host build tools where they compile there (hpkg, BMessage format, driver_setting
   shootdown), src/system/kernel/scheduler/ (load balancing, priorities,
   pinning, cpufreq/cpuidle hooks), thread.cpp sleep/wake paths.
 - Known leads: priority-1 spinners delay priority-10 wakeups
-  (nvmm-audit/performance.md); x86_cstates latency choices; KDL reboot bug.
+  (nvmm-audit/performance.md); x86_cstates latency choices (KDL reboot fix: #1263).
 - Suspected bug: x86_cstates numbers MWAIT hints by list position
   (fCode = sCStateCount * 0x10), not by C-state; with a gap (the Skylake
   0x5e quirk drops C5/C6) C7 is entered with the C5 hint. Confirm from
@@ -71,18 +71,6 @@ host build tools where they compile there (hpkg, BMessage format, driver_setting
 - Method as for the other audits: read, write targeted stress tests
   (stress-ng --cpu-sched/--affinity/--yield, IPI storms, hotplug-less
   pin/unpin churn), test on the laptop and VM 108/109 (32-bit too).
-
-## KDL: "reboot" panics instead of rebooting (found 2026-12-12, laptop)
-
-- arch_cpu_shutdown() (src/system/kernel/arch/x86/arch_cpu.cpp:1806): ACPI is
-  skipped in KDL, then interrupts off, keyboard-controller reset, then
-  `snooze(500000)` with interrupts disabled. KDEBUG panics
-  ("common_snooze_etc(): called with interrupts disabled, timeout 500000",
-  check from c054900882); a thread can't sleep in KDL anyway, so
-  x86_reboot() is never reached. Photo: PXL_20261212_130645142.jpg.
-- Checked 2026-12-12: haiku/haiku master still has the snooze(); no RenkuOS PR.
-- Fix idea: spin(500000) instead of snooze(). First check RenkuOS PRs and
-  haiku/haiku for an existing fix; test KDL reboot on the laptop and VM 108/109.
 
 ## NVMM: follow-ups (nvmm-audit/README.md, performance.md; #1234 nvmm-user-copy-order is submitted)
 Not for submission alone: nvmm-ept-flush-reset (correct, no measurable effect).
