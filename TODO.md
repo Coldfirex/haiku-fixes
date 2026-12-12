@@ -25,6 +25,9 @@ crash inputs kept as regression cases. Run on x86_64 AND VM 109 (gcc2 + x86 seco
 normal way: own small fix, completeness review, REVIEW.md, upstream Haiku check, tests in STATUS.
 Priority order (proposal):
  1. BMessage::Unflatten (every app, every IPC message; also old R5 formats) and BArchivable instantiation.
+    IN PROGRESS 2026-12-12 (nvmm-audit): fuzz/bmessage/ (harness, findings). 3 fixes on branches
+    bmessage-validate-field-layout, bmessage-validate-converted, dano-message-64bit; 32-bit runs pending.
+    BArchivable instantiation not started.
  2. Package Kit: .hpkg / .hpkr readers (packagefs mounts them in the kernel; pkgman reads downloaded repos).
  3. Kernel file systems from disk images: BFS first (crafted image mounted on a scratch VM/USB, never a boot
     disk), then FAT, ext2, ISO9660/UDF, NTFS; plus attribute/index/query parsing. Kernel crashes: VM 108/109
@@ -250,6 +253,16 @@ errors, no stall. Same physical port as 12-01 (hub 2 port 17,
 SuperSpeed). So the fsstall + dd load alone does not trigger it; 12-01
 also had the fsync patch and more concurrent fsync-heavy I/O. Not
 reproduced; left open.
+
+## BFS: transient "No space left on device" with 64 GB free (VM 109)
+
+Seen 2026-12-12 by nvmm-audit, twice, in `jam -j2` builds in Desktop/sources/haiku on VM 109 (x86_gcc2,
+stock 2027-1, /boot 79.9 GiB, 63.7 GiB free, no file size limit): `ld -r` for
+objects/haiku_host/x86/release/build/libbe/icon/icon_kit.o (49 objects, 394872 bytes) failed with
+"final link failed: No space left on device". The same command run by hand a minute later wrote the file
+both to ~ and to the build directory. Not investigated. Lead: BFS returning B_DEVICE_FULL when the
+journal log is full instead of waiting for it to drain (would fit the stalls of #15585); or something
+else filling /boot for a moment. Logs: VM 109 ~/fuzz32/jam-stock.log, ~/sched32-jam.log (first attempt).
 
 ## BFS: panic after a journal write error ("last transaction still open")
 
