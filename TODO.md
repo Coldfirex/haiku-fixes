@@ -49,7 +49,7 @@ host build tools where they compile there (hpkg, BMessage format, driver_setting
 Not for submission alone: nvmm-ept-flush-reset (correct, no measurable effect).
 Submitted: #1261 nvmm-nested-protect, #1262 nvmm-kick-guest-cpus (move to merged/ when merged).
 DragonFly sync survey (README "Where NVMM comes from"): 6efc7857c3 comm page leak + 4d91abea9f XSAVE refactor +
-8d0618b8c0 PSL->RFLAGS apply (scratchpad DFS.patch), not yet compiled; rest are DragonFly-only.
+8d0618b8c0 PSL->RFLAGS apply (nvmm-audit/dfly-sync-2026-12-uncompiled.patch), not yet compiled; rest are DragonFly-only.
 Unexplained: 4-vCPU Alpine fork 1.3 s on the Dec 8 nightly kernel (2027-18) vs 0.45 s on the LAB kernel, same
 driver U: find which change. killmap sometimes leaves kernel areas +17 / ~400 KB (LAB + U, twice; +0 on K):
 leak? Not checkable on the 2027-18 nightly: its driver predates the merged lock-order fix and killmap deadlocks.
