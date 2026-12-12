@@ -283,7 +283,7 @@ S13), the libnetservices2 parser (B18-B21), then the rest.
 | S12 (+ int8 limit, below) | libnetservices2-redirect-limit | libnetservices2-redirect-limit | pushed, PR link ready |
 | B22 | libnetservices2-result-sem | libnetservices2-result-sem | pushed, PR link ready |
 | B26 | libnetservices2-field-move | libnetservices2-field-move | pushed, PR link ready (unit test compiles; add-on not runnable, B38) |
-| B38 | netservices2-test-build | netservices2-test-build | pushed, PR link ready (compile-checked; tests not run) |
+| B38 | submitted/netservices2-test-build | netservices2-test-build | PR #1276 (compile-checked; tests not run) |
 
 Found while fixing S12: `fRemainingRedirects` was an `int8`, so a
 SetMaxRedirections() limit of 128-255 was negative and no redirect was
