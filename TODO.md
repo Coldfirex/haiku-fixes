@@ -47,9 +47,14 @@ host build tools where they compile there (hpkg, BMessage format, driver_setting
 
 ## NVMM: follow-ups (nvmm-audit/README.md, performance.md; #1234 nvmm-user-copy-order is submitted)
 Not for submission alone: nvmm-ept-flush-reset (correct, no measurable effect).
+Ready: submitted/nvmm-nested-protect (host panic when 2 vCPUs fault on one page): push + PR link.
+In progress: nvmm-kick-guest-cpus (os_ipi_kickall -> only CPUs running the guest; branch 1ab639046a, maplock
++17%): rebase on nvmm-nested-protect, kickrace on K, correctness batch, then PR.
+Unexplained: 4-vCPU Alpine fork 1.3 s on the Dec 8 nightly kernel (2027-18) vs 0.45 s on the LAB kernel, same
+driver U: find which change. killmap leaves kernel areas +17 / ~400 KB (seen on two kernels): leak?
 Later (performance.md): x86_cstates latency-aware state choice (core; 56 us -> 5.5 us wakeups when blocked);
 runtime_loader __tls_get_addr fast path (8.6 ns extra per access); nvmm_vcpu_stop() (NetBSD libnvmm v2) so
-QEMU kicks vCPUs without signals; os_ipi_kickall() to only the machine's CPUs; 2 MB EPT pages; BFS small-append
+QEMU kicks vCPUs without signals; 2 MB EPT pages; BFS small-append
 cost (2.7 us). Robustness PR from the code-read list in README (unchecked allocations, new/free mismatch, etc.).
 From kvm-unit-tests (README "Second round"): libnvmm emulator has no ADD (a guest ADD on device memory aborts
 QEMU); unknown MSRs read 0 instead of #GP; s3 test fails because libnvmm is v1 (no nvmm_vcpu_stop): QEMU re-enters
