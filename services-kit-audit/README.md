@@ -58,7 +58,8 @@ still crashes on the over-read.
 | B36 | BHttpRequest constructors / _ResetOptions | `fOptStopOnError` (a 1-bit field) is never initialised, so it holds whatever the heap had. When it reads as set, every response with status >= 400 sets fQuit, drops the body and returns B_INTERRUPTED instead of the result (a 404 is not reported as B_RESOURCE_NOT_FOUND). It changes between builds and runs: set on VM 108 x86_64 (every time, 3/3 runs), clear on VM 109. The debug listener shows the request ending right after "Status line received: Code 401". Affects every in-tree caller that doesn't call SetStopOnError() (Package Kit FetchFileJob, HaikuDepot, websearchfs). One-line fix: initialise it to false in _ResetOptions. | same (since 78b1442051) |
 
 libnetservices2 (`nstest.cpp`, built by `build-ns2.sh` with gnu++17, so x86
-and x86_64 only; output `results-ns2-x86.txt`):
+and x86_64 only; output `results-ns2-x86.txt` and `results-ns2-x86_64.txt`;
+every result is the same on VM 108 x86_64):
 
 | # | Test | Result (VM 109, x86) |
 |---|---|---|
@@ -74,10 +75,10 @@ and x86_64 only; output `results-ns2-x86.txt`):
 | B25 | stall | server sends headers and 2 of 10 body bytes, then stops; SetTimeout(2 s): still not completed after 15 s |
 | B19 | longurl | request side: a 9000-byte path fails with "No capacity left in buffer to append data" (curl and browsers send URLs well past 8 KiB) |
 | B28 | bigzip | gzip body streamed to a BDataIO target (not memory): 63 MiB decompressed OK; 65 and 70 MiB fail with "Decompressed HTTP response body exceeds the maximum supported size" after 64 MiB is written. RenkuOS-only regression |
+| B35 | locale | `Sun, 06 Nov 1994 08:49:37 GMT` parses under the C locale; after `setlocale(LC_ALL, "de_DE.UTF-8")` or `fr_FR.UTF-8` parse_http_time() throws "does not match the expected format" (the legacy BHttpTime switches to POSIX first and is not affected) |
 
-Not tested: B23 (cancel/new-request race in one round), B24 (an
-uncaught throw in the session threads needs a socket or wait failure), B35
-(needs a non-English locale for strptime).
+Not tested: B23 (cancel/new-request race in one round) and B24 (an
+uncaught throw in the session threads needs a socket or wait failure).
 
 Build note: RenkuOS main lacks Haiku 3aaa0b4fa4 ("libnetservices2: missing
 type in HttpSerializer.h", adds `#include <sys/types.h>`); with gcc 15 the

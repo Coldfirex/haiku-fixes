@@ -29,6 +29,9 @@
 #include <HttpRequest.h>
 #include <HttpResult.h>
 #include <HttpSession.h>
+#include <HttpTime.h>
+
+#include <locale.h>
 
 using namespace BPrivate::Network;
 
@@ -248,7 +251,7 @@ main(int argc, char** argv)
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s redirloop|shortbody|longheader|emptyvalue|"
 			"early103|semleak|authredirect|b64auth|movefield|stall|\n"
-			"longurl|bigzip\n", argv[0]);
+			"longurl|bigzip|locale\n", argv[0]);
 		return 1;
 	}
 	setvbuf(stdout, NULL, _IOLBF, 0);
@@ -317,6 +320,23 @@ main(int argc, char** argv)
 		BHttpResult result = session.Execute(std::move(request));
 		report(t, result, 5000000);
 		printf("server saw:\n%s", sLog.String());
+	} else if (strcmp(t, "locale") == 0) {
+		// B35: parse an IMF-fixdate under the C locale and under de_DE
+		const char* date = "Sun, 06 Nov 1994 08:49:37 GMT";
+		const char* locales[] = {"C", "de_DE.UTF-8", "fr_FR.UTF-8"};
+		for (const char* name : locales) {
+			const char* set = setlocale(LC_ALL, name);
+			try {
+				BDateTime parsed = parse_http_time(date);
+				printf("locale %s (setlocale %s): parsed %04d-%02d-%02d\n", name,
+					set != NULL ? "ok" : "failed", parsed.Date().Year(),
+					parsed.Date().Month(), parsed.Date().Day());
+			} catch (const BError& e) {
+				printf("locale %s (setlocale %s): error: %s\n", name,
+					set != NULL ? "ok" : "failed", e.DebugMessage().String());
+			}
+		}
+		setlocale(LC_ALL, "C");
 	} else if (strcmp(t, "movefield") == 0) {
 		// B26: move assignment of a field
 		BHttpFields::Field a("X-Test", "value");
