@@ -81,7 +81,10 @@ VM 108 also has the ~/nvmm test kit.
 - About 15 code-read findings in the README, not started.
 
 ## BUrl and Services Kit audit (services-kit-audit/README.md, started 2026-12-12)
-- Finish code reading (GopherRequest, HttpForm, HttpTime, listeners, libnetservices2), then test harnesses on VM 108/109.
+- x86_64 run of sktest/nstest on VM 108 (after audits-left releases it).
+- Propose fix order (README Plan) and write the fixes; each gets the completeness review + REVIEW.md check.
+- Cherry-pick candidate: Haiku 3aaa0b4fa4 (HttpSerializer.h sys/types.h).
+- Check whether HaikuWebKit still reads the BUrlContext cookie jar (decides S1/S9/B12 impact on WebPositive).
 
 ## Media Kit (ffmpeg add-on): encoder leftovers
 Background: mediaconverter-audit/results/aenc-matrix.txt, mediaconverter-audit/trac-checks.md.
