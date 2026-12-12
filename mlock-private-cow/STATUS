@@ -21,4 +21,9 @@ The GPFs are NOT a new bug: it is the wired-range race fixed by PR 1096 (merged/
   unlocked longer, so it showed 2 of 3. Main has it; PR 1088 (base older than 1096) needs a rebase on main.
 Retest set (mlock/p2 in the audits-left scratchpad): 0f06921162 + a50e7579d0 (#1096) + a1523446cd (#1083 Bitmap,
   open; SetCanSwapPages uses GetHighestSet) + 1088 + fix, package 2027-92; stress-ng crash log now kept.
+Try 3 (2026-12-12, base + #1096 + #1083 + 1088 + fix): private race 3 x 120 s CLEAN (~1.5 M mlock, ~3 M truncates
+  each), shared 2 x 60 s clean, mlockcow_check PASS. stress-ng (--mlock 2 --mmaptorture 2 --mlockmany 1, 180 s): panic
+  NULL in PageWriteTransfer::Schedule <- vm_page_write_modified_page_range <- VMCache::WriteModified <- delete_area
+  (team exit), after "Failed to write page" lines: that is the bug fixed by 85c27c4f69 (atomozero, on main, not in
+  base 0f06921162). Not mlock. Try 4 set (mlock/p3): + 85c27c4f69 first.
 Also still to verify: the commit message claim that mlock() after fork() left COW pages swappable.
