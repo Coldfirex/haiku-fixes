@@ -7,7 +7,9 @@ NVMM copies some ioctl structures in and out of user memory with `os_copy_from_u
 - `NVMM_IOC_CTL` (`NVMM_CTL_MACH_INFO`) wrote its uninitialized kernel stack structure to the caller, then read the reply back from user memory instead of writing it there. The caller got kernel stack contents and the call failed.
 - `NVMM_IOC_MACH_CONFIGURE` has the same problem, but x86 has no machine configuration operations yet, so it always returns EINVAL before the copy.
 
-This change gives the Haiku macros parameters and swaps them. The ioctl argument copies in `nvmm_haiku.cpp`, which call `user_memcpy()` directly, were already right.
+The first commit gives the Haiku macros parameters and swaps them. The ioctl argument copies in `nvmm_haiku.cpp`, which call `user_memcpy()` directly, were already right.
+
+The second commit (from review) makes the two helpers inline functions that return `B_BAD_ADDRESS` unless `IS_USER_ADDRESS(uaddr)`. `user_memcpy()` only rejects ranges that cross the user/kernel boundary, and `args->conf` and `args->data` come straight from the caller, so with the direction fixed a caller could have made `NVMM_IOC_VCPU_CONFIGURE` read kernel memory and `NVMM_IOC_CTL` write the reply to a kernel address. NetBSD's `copyin()` and `copyout()` refuse such addresses. NVMM has no in-kernel callers. `nvmm_control_hook()` in `nvmm_haiku.cpp` has the same missing check on the ioctl argument pointer (pre-existing); that will be a separate pull request.
 
 It was found with the DragonFly BSD NVMM demo (toyvirt, a toy VMM, running smallkern): toyvirt hides the NX bit from the guest with a CPUID mask, and smallkern still saw NX.
 
@@ -15,7 +17,7 @@ Haiku master has the same code.
 
 ## Revert plan
 
-Revert the commit. Nothing depends on it. QEMU's guests behaved the same with and without it in every test below.
+Revert both commits, the second first (it changes the lines the first one added). Reverting only the second one would let callers pass kernel addresses again. Nothing depends on them. QEMU's guests behaved the same with and without it in every test below.
 
 ## How this was tested
 
@@ -35,6 +37,16 @@ A small test program (`cpuidmask.c`, kept with the audit notes) runs a real-mode
 The DragonFly BSD NVMM demo, built on RenkuOS: without the change smallkern reports "PG_NX is enabled!"; with it, the output matches the expected output in the demo's README line for line (NX hidden, #UD, injected #GP, NMI and interrupt, NMI blocking, shutdown after six traps). calc-vm: 200 of 200 runs correct.
 
 Real guests: Alpine Linux 3.25 (`alpine-virt` ISO) under QEMU 8.2.2 from HaikuPorts, `-accel nvmm`, 4 vCPUs, 1 GB. With the change: 2 boot + workload + poweroff runs, 2 runs killed with SIGKILL mid-workload, and 3 VMs at once, all ok. Timings with and without the change were the same (boot 9-10 s, 1000 fork+exec 0.43 s, 20000 serial console lines 2.55 s). kvm-unit-tests (1ec8933) under QEMU `-accel nvmm`: the same results with and without the change.
+
+The user address check (second commit), on the same laptop with the same kernel (`haiku-nvmmP` package), the driver with only the first commit vs. with both. A second test program (`kaddr.c`, kept with the audit notes) passes the kernel text address (`0xffffffff80000000`, `kernel_x86_64_text`) where a user pointer belongs, then repeats the calls with user addresses:
+
+| | first commit only | both commits |
+|---|---|---|
+| `NVMM_IOC_VCPU_CONFIGURE`, `conf` = kernel address | EINVAL (kernel memory read, then rejected as a configuration) | EFAULT, nothing read |
+| `NVMM_IOC_CTL` (`NVMM_CTL_MACH_INFO`), `data` = kernel address | EINVAL (kernel memory read as the request) | EFAULT, nothing read |
+| the same two calls with user addresses | ok | ok |
+
+`cpuidmask` with both commits: the same results as in the table above (masks, exit, configuration unchanged 0 of 4, 2 vCPUs, 12288 bytes).
 
 32-bit: not applicable. NVMM is built and packaged for x86_64 only.
 
