@@ -9,3 +9,9 @@ Open points before a PR:
   (and repositories/HaikuPorts/x86_gcc2 / RenkuPorts lists).
 - sshd_keymaker.sh: mldsa44-ed25519 host key fails today on gcc2 (ML-DSA compiled out); works after this change.
 - fix_openssh_config_paths.sh regexes now match openssh_x86-* and lib/x86/openssh (tested with sed on sample lines).
+- RenkuOS/Source draft (vs origin/main f3139561f5): renkuos-source-DefaultBuildProfiles.diff, 3 profiles,
+  "openssh" -> "!gcc2 @{ openssh }@ gcc2 @{ openssh_x86@secondary_x86 }@" (same pattern as nano/p7zip/python3.14).
+  DEPENDENCY: the x86_gcc2 image only reads build/jam/repositories/HaikuPorts/x86_gcc2 (RenkuPorts list is
+  arm64-only), so openssh_x86 has to be in a repo the image build reads: either the recipe change also goes to
+  haikuports/haikuports (then the HaikuPorts x86_gcc2 list gets openssh_x86), or RenkuOS adds a RenkuPorts
+  x86_gcc2 repository list. Decide with the user before any PR.
