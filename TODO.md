@@ -45,6 +45,22 @@ Tools: own harnesses like fuzz.cpp first (gcc2-buildable); check whether a cover
 with sanitizers) builds for x86_64 RenkuOS for targets 1, 2, 6 and 8, or run those parsers on Linux via the
 host build tools where they compile there (hpkg, BMessage format, driver_settings).
 
+## Audit the SMP and scheduler code (user request, 2026-12-12)
+
+- Scope: src/system/kernel/smp.cpp (ICI/IPI paths, smp_*_ici, call_all_cpus,
+  the deadlock/timeout handling), arch/x86 SMP bits (APIC IPIs, TLB
+  shootdown), src/system/kernel/scheduler/ (load balancing, priorities,
+  pinning, cpufreq/cpuidle hooks), thread.cpp sleep/wake paths.
+- Known leads: priority-1 spinners delay priority-10 wakeups
+  (nvmm-audit/performance.md); x86_cstates latency choices; KDL reboot bug.
+- Suspected bug: x86_cstates numbers MWAIT hints by list position
+  (fCode = sCStateCount * 0x10), not by C-state; with a gap (the Skylake
+  0x5e quirk drops C5/C6) C7 is entered with the C5 hint. Confirm from
+  CPUID leaf 5 on the laptop/VMs and the Intel SDM before a fix.
+- Method as for the other audits: read, write targeted stress tests
+  (stress-ng --cpu-sched/--affinity/--yield, IPI storms, hotplug-less
+  pin/unpin churn), test on the laptop and VM 108/109 (32-bit too).
+
 ## KDL: "reboot" panics instead of rebooting (found 2026-12-12, laptop)
 
 - arch_cpu_shutdown() (src/system/kernel/arch/x86/arch_cpu.cpp:1806): ACPI is
