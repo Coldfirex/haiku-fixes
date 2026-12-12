@@ -324,7 +324,7 @@ the destructor, b46e1f100c) and open PR #1183 (deliver_multicast socket refs, IP
 use-after-free). Open janos PRs in the same file: #1194 (RFC 3678 joins), #1129 (MCAST_* option size).
 - Lock order (port of c0f6a748ac): TESTED, stacked on the NDP fix (ipv6-multicast-refs/STATUS). PR after the
   NDP fix PR is up (depends on it).
-- NDP leave on interface delete: FIXED + TESTED, ipv6-leave-busy-interface/ (b288ee6cfa). Ready for PR.
+- NDP leave on interface delete: FIXED + TESTED, pushed (b288ee6cfa); PR link in ipv6-leave-busy-interface/PR-LINK.txt.
 - NEW (2026-12-12): virtio_net reopen hang: after ifconfig --delete freed the interface, the re-add hung in the
   virtio device reopen (no MSI-X line, syslog stops, no panic), 1 of ~22 reopens on VM 108 under an IPv6 flood.
   ipv6-leave-busy-interface/results-vm108.txt (4-L). Not started; needs a KDL look (bt of ifconfig) next time.
