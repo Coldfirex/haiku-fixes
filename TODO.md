@@ -4,9 +4,8 @@ Only what is still to do. Finished work is in merged/; submitted PRs are in subm
 
 ## App audits: leftovers (app-audits/README.md)
 - Minor code-reading findings listed in app-audits/README.md (StyledEdit, Expander, CodyCam). Not started.
-- CodyCam FtpClient (noted by atomozero in the #1199 review, 2026-12-11): fControl->Receive(&c, 1) reads one
-  byte into an int (only works on little-endian CPUs); "case EOF:" in the IAC switch can never match a byte;
-  the Receive() calls after an IAC don't check their return values. Not started; separate PR from #1199.
+- CodyCam FtpClient Telnet fix (#1199 review): READY in codycam-ftp-iac/ (stock 6/11, fix 11/11 on x86_64 and
+  gcc2); submit after #1199 merges (rebase on main first).
 
 ## Haiku tickets to look at (added 2026-12-10, user request)
 #18139 https://dev.haiku-os.org/ticket/18139
