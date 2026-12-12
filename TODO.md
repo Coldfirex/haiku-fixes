@@ -50,7 +50,7 @@ host build tools where they compile there (hpkg, BMessage format, driver_setting
   pinning, cpufreq/cpuidle hooks), thread.cpp sleep/wake paths.
 - Known leads: priority-1 spinners delay priority-10 wakeups
   (nvmm-audit/performance.md); x86_cstates latency choices (KDL reboot fix: #1263).
-- Found so far: ICI pool assert under a signal storm (#1275); wake-up penalty cycle (#1274); x86 TLB invalidation context skipped for foreign flushes (#1281). Power saving choose_core NULL candidate (no repro), load/cpufreq read OK: see smp-audit/README.md.
+- Found so far: ICI pool assert under a signal storm (#1275); wake-up penalty cycle (#1274); x86 TLB invalidation context skipped for foreign flushes (#1281); latency core index (#1296); set_scheduler_mode root check (#1297). Power saving choose_core NULL candidate (no repro), load/cpufreq read OK: see smp-audit/README.md.
   Open: KDL `cpu N` prints "PANIC: -1/8 CPUs are not trapped in the kernel
   debugger!" every time (photos PXL_20261212_165236672 ff). Cosmetic: after a
   hand-over the new CPU is still counted in sCPUsTrapped (it runs the debugger
@@ -65,7 +65,7 @@ host build tools where they compile there (hpkg, BMessage format, driver_setting
   minimal_quantum for priority < 120. smp-audit/latest.c: 1M calls, all 100 us,
   no panic (laptop, stock 2027-18). Low impact; fix = get_random<uint32>, formula
   intent unclear. _user_set_scheduler_mode() has no root check (set_cpu_enabled has).
-  -> both fixed, ready: submitted/sched-latency-core-index, submitted/sched-mode-root-check (priority
+  -> both fixed, submitted as #1296 (core index) and #1297 (root check) (priority
   formula left alone).
   low_latency.cpp rebalance_irqs(): uses other->CPUHeap()->PeekRoot() before
   ASSERT(other != NULL), and reads that core's CPU heap without its lock (minor).
