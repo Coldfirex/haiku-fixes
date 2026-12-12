@@ -315,3 +315,16 @@ Encoding fixes (2026-12-12):
 Correction: the B6/B27 int8 padding bug starts at 257 bytes (length left
 1 or 2 more than a multiple of 256), not at 128; and 257 bytes correctly
 have one `=` at 343, not 342 as first written in the test.
+
+Legacy HttpRequest fixes (2026-12-12), tested on gcc2, x86, x86_64 (each alone,
+all five together; S2 also on top of B36 for x86_64):
+
+| Finding | hf folder / branch | State |
+|---|---|---|
+| S5 | http-status-line-short | pushed, PR link ready |
+| B8 | http-upload-progress | pushed, PR link ready |
+| S2 | http-auth-retry-limit | pushed, PR link ready (x86_64 needs B36 to show it: 3881 -> 2 requests) |
+| S4 | http-referer-strip | pushed, PR link ready (https->http part untested: no TLS test server) |
+| B9 | http-chunked-truncated | pushed, PR link ready |
+
+New sktest tests: chunkok, uploadbig, uploadbiglistener; loop401 prints the status.

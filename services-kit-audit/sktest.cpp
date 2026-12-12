@@ -106,6 +106,9 @@ answer(int fd, const BString& request)
 	} else if (strcmp(sMode, "chunktrunc") == 0) {
 		reply = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n"
 			"5\r\nhello\r\n";
+	} else if (strcmp(sMode, "chunkok") == 0) {
+		reply = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n"
+			"5\r\nhello\r\n6\r\n world\r\n0\r\n\r\n";
 	} else if (strcmp(sMode, "notfound") == 0) {
 		reply = "HTTP/1.1 404 Not Found\r\nContent-Length: 8\r\n\r\nnotfound";
 	} else if (strcmp(sMode, "securecookie") == 0) {
@@ -427,7 +430,18 @@ test_cookieleak()
 // #pragma mark - HTTP tests
 
 
-static BUrlProtocolListener sUploadListener;
+// Records every UploadProgress() call (B8).
+class UploadListener : public BUrlProtocolListener {
+public:
+	virtual void UploadProgress(BUrlRequest*, off_t bytesSent,
+		off_t bytesTotal)
+	{
+		fCalls << " " << bytesSent << "/" << bytesTotal;
+	}
+
+	BString fCalls;
+};
+static UploadListener sUploadListener;
 
 
 class DebugListener : public BUrlProtocolListener {
@@ -475,8 +489,10 @@ test_loop401()
 	http->SetUserName("u");
 	http->SetPassword("wrong");
 	status_t s = run_request(request, 5000000);
-	printf("request after 5 s: %s; server saw %" B_PRId32 " requests\n",
-		strerror(s), sConnections);
+	printf("request after 5 s: %s, status %" B_PRId32 "; server saw %" B_PRId32
+		" requests\n", strerror(s),
+		dynamic_cast<const BHttpResult&>(request->Result()).StatusCode(),
+		sConnections);
 	delete request;
 	return 0;
 }
@@ -530,6 +546,23 @@ test_chunktrunc()
 	status_t s = run_request(request, 10000000);
 	printf("chunked response without the last chunk: request %s, "
 		"%zu bytes delivered\n", strerror(s), output.BufferLength());
+	delete request;
+	return 0;
+}
+
+
+// A complete chunked response (two chunks and the last chunk): must still
+// end with B_OK and all 11 bytes (checks B9 does not break normal use).
+static int
+test_chunkok()
+{
+	start_server("chunkok");
+	BMallocIO output;
+	BUrlRequest* request = BUrlProtocolRoster::MakeRequest(
+		BUrl(url_for("/").String(), false), &output);
+	status_t s = run_request(request, 10000000);
+	printf("complete chunked response: request %s, %zu bytes delivered\n",
+		strerror(s), output.BufferLength());
 	delete request;
 	return 0;
 }
@@ -613,12 +646,13 @@ test_devnull()
 
 
 static int
-test_upload(bool withListener)
+test_upload(bool withListener, int32 size)
 {
 	start_server("upload");
 	const char* path = "/tmp/sktest-upload.txt";
 	BFile file(path, B_CREATE_FILE | B_ERASE_FILE | B_WRITE_ONLY);
-	file.Write("hello\n", 6);
+	for (int32 i = 0; i < size; i++)
+		file.Write(&"hello\n"[i % 6], 1);
 	file.Unset();
 
 	BHttpForm form;
@@ -630,8 +664,10 @@ test_upload(bool withListener)
 		withListener ? &sUploadListener : NULL);
 	dynamic_cast<BHttpRequest*>(request)->SetPostFields(form);
 	status_t s = run_request(request, 10000000);
-	printf("multipart file upload %s a listener: %s\n",
-		withListener ? "with" : "without", strerror(s));
+	printf("multipart file upload of %" B_PRId32 " bytes %s a listener: %s\n",
+		size, withListener ? "with" : "without", strerror(s));
+	if (withListener)
+		printf("UploadProgress calls:%s\n", sUploadListener.fCalls.String());
 	delete request;
 	return 0;
 }
@@ -643,7 +679,8 @@ main(int argc, char** argv)
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s urlenc|longproto|authat|b64|cookies|"
 			"cookieleak|status12|loop401|referer|credredirect|chunktrunc|"
-			"securecookie|devnull|upload|uploadlistener|notfound\n", argv[0]);
+			"chunkok|securecookie|devnull|upload|uploadlistener|uploadbig|"
+			"uploadbiglistener|notfound\n", argv[0]);
 		return 1;
 	}
 	setvbuf(stdout, NULL, _IOLBF, 0);
@@ -661,8 +698,11 @@ main(int argc, char** argv)
 	if (!strcmp(t, "chunktrunc")) return test_chunktrunc();
 	if (!strcmp(t, "securecookie")) return test_securecookie();
 	if (!strcmp(t, "devnull")) return test_devnull();
-	if (!strcmp(t, "upload")) return test_upload(false);
-	if (!strcmp(t, "uploadlistener")) return test_upload(true);
+	if (!strcmp(t, "chunkok")) return test_chunkok();
+	if (!strcmp(t, "upload")) return test_upload(false, 6);
+	if (!strcmp(t, "uploadlistener")) return test_upload(true, 6);
+	if (!strcmp(t, "uploadbig")) return test_upload(false, 10000);
+	if (!strcmp(t, "uploadbiglistener")) return test_upload(true, 10000);
 	if (!strcmp(t, "notfound")) return test_notfound();
 	fprintf(stderr, "unknown test %s\n", t);
 	return 1;

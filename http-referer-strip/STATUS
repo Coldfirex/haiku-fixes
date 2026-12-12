@@ -1,0 +1,16 @@
+state: pushed, branch http-referer-strip, commit be6d75ec08 on main f3139561f5
+subject: libnetservices: keep credentials and fragment out of the Referer
+found: services-kit-audit S4 (sktest referer).
+review (2026-12-12, completeness):
+- siblings: only automatic Referer changed; SetReferrer() with auto off is sent as given (app's choice).
+  Fragment removed by length from UrlString() (SetFragment("") would leave a trailing '#').
+- https->http: IStartsWith("https:") (schemes are case-insensitive, RFC 3986 §3.1); not tested (no TLS test
+  server), stated in PR.md.
+- locks: none. 32/64-bit: n/a. Style: static helper, lower_case name as for file-local functions; 80 cols.
+- other OSes: browsers and curl --referer ";auto" strip userinfo/fragment and drop https->http (RFC 9110 §10.1.3).
+REVIEW.md (fetched 2026-12-12): §1.1 Signed-off-by, §1.2 Assisted-by; §1.3 no foreign code; §1.4 testing
+  section (before/after, both Tier 1 targets incl. gcc2); §2 one file, small; §3 kit, smoke pass + test given; not a §4
+  path; §9: no ABI change (no header touched), no new lifetimes. Revert plan in PR.md.
+tests: sktest suite (19 tests + 2 guarded-heap runs) stock vs fix vs all five HttpRequest fixes together, gcc2 + x86
+  (VM 109) and x86_64 (VM 108): results-stock-*.txt / results-fix-*.txt. Only the intended lines differ.
+upstream Haiku: same code in master (README "same" column).

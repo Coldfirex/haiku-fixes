@@ -1,0 +1,44 @@
+From 0ea316bc886a1ae1b2a3668315cc6c95ad3bd933 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 13:16:33 -0600
+Subject: [PATCH] libnetservices: fail a chunked response cut before its last
+ chunk
+
+When the connection closed in the middle of a chunked response, before
+the last (0 size) chunk, the request ended with B_OK and the data
+received so far, so a truncated download looked complete. The check at
+end of stream only covered responses with a Content-Length.
+
+A chunked body is complete only with its last chunk (RFC 9112 section
+7.1). End the request with B_IO_ERROR when the stream ends before it,
+as is already done for a short Content-Length body. curl fails the same
+way ("transfer closed with outstanding read data remaining"), and so
+does libnetservices2.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetservices/HttpRequest.cpp | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/src/kits/network/libnetservices/HttpRequest.cpp b/src/kits/network/libnetservices/HttpRequest.cpp
+index 984dacea70..eee642f041 100644
+--- a/src/kits/network/libnetservices/HttpRequest.cpp
++++ b/src/kits/network/libnetservices/HttpRequest.cpp
+@@ -640,6 +640,13 @@ BHttpRequest::_MakeRequest()
+ 					readError = B_IO_ERROR;
+ 					break;
+ 				}
++				// A chunked transfer must end with its last (0 size) chunk
++				// (RFC 9112 section 7.1); without it the data is truncated.
++				if (readByChunks
++					&& fRequestStatus < kRequestContentReceived) {
++					readError = B_IO_ERROR;
++					break;
++				}
+ 				receiveEnd = true;
+ 			}
+ 
+-- 
+2.56.1.windows.2
+

@@ -1,0 +1,167 @@
+### x86: sktest urlenc
+UrlEncode("a\xc3\xa9\n") (13 bytes): a%FFFF%FFFF%A
+expected: a%C3%A9%0A
+bytes 1-255: encoded length 874 (expected 633), 8 bad sequences, decodes back: no
+(exit 0)
+### x86: sktest longproto
+scheme length 100: HasProtocol 1, IsValid 1
+scheme length 200: HasProtocol 1, IsValid 0
+scheme length 300: HasProtocol 1, IsValid 0
+(exit 0)
+### x86: sktest authat
+http://a@b.example@c.example/ -> user 'a' host 'b.example' port 0 valid 1
+http://good.example!evil/ -> user '' host 'good.example' port 0 valid 1
+http://h.example:65616/ -> user '' host 'h.example' port 65616 valid 1
+http://h.example:80abc/ -> user '' host 'h.example' port 80 valid 1
+http://h.example:99999999999/ -> user '' host 'h.example' port 2147483647 valid 1
+(exit 0)
+### x86: sktest b64
+Base64Encode("~~~") = fn5-
+Base64Encode("u:ûÿ") = dTr7_w==
+Base64Encode("Aladdin:open sesame") = QWxhZGRpbjpvcGVuIHNlc2FtZQ==
+expected: fn5+ dTr7/w== QWxhZGRpbjpvcGVuIHNlc2FtZQ==
+257 bytes: encoded length 344, first '=' at 2 (expected length 344, first '=' at 343)
+round trip, lengths 0-299: 28 failed (first: 257)
+Base64Decode("dTr7/w==") (4 bytes): u:\xfb\xff
+expected: u:\xfb\xff (4 bytes)
+(exit 0)
+### x86: sktest cookies
+add hostonly=1 from http://example.com/: No error
+add sec=1; Secure from https://example.com/: No error
+add httpsec=1; Secure from http://example.com/: No error
+add p=1; Path=/account from http://example.com/account: No error
+  cookies for http://example.com/: hostonly=1(secure=0 hostonly=1 validForUrl=1) sec=1(secure=1 hostonly=1 validForUrl=0) httpsec=1(secure=1 hostonly=1 validForUrl=0)
+  cookies for http://sub.example.com/: hostonly=1(secure=0 hostonly=1 validForUrl=0) sec=1(secure=1 hostonly=1 validForUrl=0) httpsec=1(secure=1 hostonly=1 validForUrl=0)
+  cookies for http://example.com/account: hostonly=1(secure=0 hostonly=1 validForUrl=1) sec=1(secure=1 hostonly=1 validForUrl=0) httpsec=1(secure=1 hostonly=1 validForUrl=0)
+  cookies for http://example.com/account/x: p=1(secure=0 hostonly=1 validForUrl=1) hostonly=1(secure=0 hostonly=1 validForUrl=1) sec=1(secure=1 hostonly=1 validForUrl=0) httpsec=1(secure=1 hostonly=1 validForUrl=0)
+(exit 0)
+### x86: sktest cookieleak
+round 0: 20000 replacements of one cookie, team RAM +4832 KiB
+round 1: 20000 replacements of one cookie, team RAM +4688 KiB
+round 2: 20000 replacements of one cookie, team RAM +4976 KiB
+cookies in jar: 1
+(exit 0)
+### x86: sktest status12
+request: No error, status 200
+status text (2 bytes): ng
+(exit 0)
+### x86 guarded heap: sktest longproto
+scheme length 100: HasProtocol 1, IsValid 1
+scheme length 200: HasProtocol 1, IsValid 0
+scheme length 300: HasProtocol 1, IsValid 0
+(exit 0)
+### x86 guarded heap: sktest status12
+flags: used guard
+allocation size: 21
+allocation base: 0x532cfe0
+alignment: 16
+allocating thread: 36326
+freeing thread: -1
+run.sh: line 12: 36323 Killed (by death)          $run env LD_PRELOAD=libroot_debug.so MALLOC_DEBUG=g timeout -s KILL 40 $B "$@"
+(exit 137)
+### x86: sktest loop401
+request after 5 s: Operation timed out, status 401; server saw 3975 requests
+(exit 0)
+### x86: sktest referer
+request http://user:secret@127.0.0.1:39196/a#frag: No error
+server saw 2 connection(s)
+--- request 1
+GET /a HTTP/1.1
+Host: 127.0.0.1:39196
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+
+--- request 2
+GET /b HTTP/1.1
+Host: 127.0.0.1:39196
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+Referer: http://user:secret@127.0.0.1:39196/a#frag
+
+(exit 0)
+### x86: sktest credredirect
+request to 127.0.0.1 with credentials, redirected to localhost: No error
+server saw 3 connection(s)
+--- request 1
+GET /a HTTP/1.1
+Host: 127.0.0.1:39257
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+
+--- request 2
+GET /b HTTP/1.1
+Host: localhost:39257
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+Referer: http://127.0.0.1:39257/a
+
+--- request 3
+GET /b HTTP/1.1
+Host: localhost:39257
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+Referer: http://localhost:39257/b
+Authorization: Basic b3JpZ3VzZXI6b3JpZ3Bhc3M=
+
+(Basic b3JpZ3VzZXI6b3JpZ3Bhc3M= is origuser:origpass)
+(exit 0)
+### x86: sktest chunktrunc
+chunked response without the last chunk: request I/O error, 5 bytes delivered
+(exit 0)
+### x86: sktest chunkok
+complete chunked response: request No error, 11 bytes delivered
+(exit 0)
+### x86: sktest securecookie
+request 0: No error
+request 1: No error
+server saw 2 connection(s)
+--- request 1
+GET /set HTTP/1.1
+Host: 127.0.0.1:39385
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+
+--- request 2
+GET /get HTTP/1.1
+Host: 127.0.0.1:39385
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+Cookie: sec=1
+
+(exit 0)
+### x86: sktest devnull
+sktest: /boot/home/ska/src/src/kits/network/libnetservices/FileRequest.cpp:124:virtual status_t BPrivate::Network::BFileRequest::_ProtocolLoop(): node.IsDirectory()
+run.sh: line 7: 36356 Killed (by death)          $run timeout -s KILL 40 $B "$@"
+(exit 137)
+### x86: sktest upload
+run.sh: line 7: 36363 Killed (by death)          $run timeout -s KILL 40 $B "$@"
+(exit 137)
+### x86: sktest uploadlistener
+multipart file upload of 6 bytes with a listener: No error
+UploadProgress calls: 0/6
+(exit 0)
+### x86: sktest uploadbig
+run.sh: line 7: 36375 Killed (by death)          $run timeout -s KILL 40 $B "$@"
+(exit 137)
+### x86: sktest uploadbiglistener
+multipart file upload of 10000 bytes with a listener: No error
+UploadProgress calls: 4096/10000 1808/10000 0/10000
+(exit 0)
+### x86: sktest notfound
+heap filled with 0xff: 10/10 requests got B_RESOURCE_NOT_FOUND, 404 and the 8-byte body (first: request Resource not found, code 404, 8 bytes)
+heap filled with 0x00: 10/10 requests got B_RESOURCE_NOT_FOUND, 404 and the 8-byte body (first: request Resource not found, code 404, 8 bytes)
+(exit 0)

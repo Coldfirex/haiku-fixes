@@ -17,4 +17,4 @@ g() {
 for x in urlenc longproto authat b64 cookies cookieleak status12; do t $x; done
 g longproto
 g status12
-for x in loop401 referer credredirect chunktrunc securecookie devnull upload uploadlistener notfound; do t $x; done
+for x in loop401 referer credredirect chunktrunc chunkok securecookie devnull upload uploadlistener uploadbig uploadbiglistener notfound; do t $x; done

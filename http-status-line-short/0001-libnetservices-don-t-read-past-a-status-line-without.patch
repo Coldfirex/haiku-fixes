@@ -1,0 +1,43 @@
+From b8a91977407a1ba30a4adbfc1eead5f4f973bd04 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 13:14:45 -0600
+Subject: [PATCH] libnetservices: don't read past a status line without a
+ reason phrase
+
+_ParseStatus() accepted a status line of 12 characters or more and
+then copied the reason phrase from offset 13 with a length of
+Length() - 13. For "HTTP/1.1 200", which has no reason phrase (it is
+optional, RFC 9112 section 4), that length is -1, and BString::SetTo()
+then reads on past the end of the line: heap over-read, garbage status
+text, and a crash under the guarded heap.
+
+Only copy the reason phrase when there is one, and clear the status
+text otherwise, so a retried request does not keep the old one.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetservices/HttpRequest.cpp | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/src/kits/network/libnetservices/HttpRequest.cpp b/src/kits/network/libnetservices/HttpRequest.cpp
+index 984dacea70..b158c736ea 100644
+--- a/src/kits/network/libnetservices/HttpRequest.cpp
++++ b/src/kits/network/libnetservices/HttpRequest.cpp
+@@ -909,7 +909,12 @@ BHttpRequest::_ParseStatus()
+ 	statusLine.CopyInto(statusCodeStr, 9, 3);
+ 	_SetResultStatusCode(atoi(statusCodeStr.String()));
+ 
+-	statusLine.CopyInto(_ResultStatusText(), 13, statusLine.Length() - 13);
++	// The reason phrase is optional (RFC 9112 section 4): "HTTP/1.1 200"
++	// has none.
++	if (statusLine.Length() > 13)
++		statusLine.CopyInto(_ResultStatusText(), 13, statusLine.Length() - 13);
++	else
++		_ResultStatusText().Truncate(0);
+ 
+ 	_EmitDebug(B_URL_PROTOCOL_DEBUG_TEXT, "Status line received: Code %d (%s)",
+ 		atoi(statusCodeStr.String()), _ResultStatusText().String());
+-- 
+2.56.1.windows.2
+
