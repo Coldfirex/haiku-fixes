@@ -46,3 +46,23 @@ one-line fix (`if (core != NULL && useMask && ...)`), not PR-ready without a
 reproduction or instrumentation. psmask.c uses _kern_set_thread_affinity()
 because the 2027-18 libroot has no pthread_setaffinity_np(); build with
 `setarch x86 gcc` on VM 109 (gcc2 is C89).
+
+## Load tracking and cpufreq hooks (2026-12-12, read, no PR)
+
+- load_tracking.h compute_load(): `int32 newLoad = measureActiveTime * kMaxLoad`
+  truncates the int64 product to int32 once more than ~2.1 s of active time
+  is measured at once. Not reachable in practice: CPU and thread loads are
+  recomputed at every reschedule (quantum <= 20 ms, real-time threads too),
+  IRQ handler time is tiny. Haiku master same. Cosmetic fix only.
+- CPUEntry::_RequestPerformanceLevel / intel_pstates: runs on the CPU itself
+  with interrupts off; per-CPU entries; 50 ms minimal interval. OK.
+  With HWP (laptop i7-7700HQ) increase_cpu_performance() returns
+  B_NOT_SUPPORTED, so gTrackCPULoad is false and the hardware decides; low
+  latency mode sets EPP 0 (full performance), power saving 0x80 (Linux's
+  balance_performance). The EPB branch under sHWPActive is dead (sHWPActive
+  needs EPP). Design notes, not bugs.
+- amd_pstates: CPPC only, increase/decrease not supported; all CPUs write the
+  same values to the shared sHWP* globals in set_normal_pstate (benign).
+- Mode switch: cpu_set_scheduler_mode() runs after
+  scheduler_set_operation_mode() returned, outside the scheduler locks, so
+  call_all_cpus() there is fine.
