@@ -69,6 +69,13 @@ host build tools where they compile there (hpkg, BMessage format, driver_setting
   ASSERT(other != NULL), and reads that core's CPU heap without its lock (minor).
   Read and found OK: thread block/unblock/timeout (cancel_timer waits for a running
   hook), signal interrupt locking, ChooseNextThread, ChooseCoreAndCPU.
+  arch_smp.cpp: arch_smp_send_ici() / arch_smp_send_broadcast_ici() write the
+  x2APIC ICR (WRMSR) after only sfence; multicast has sfence+lfence since
+  46b8479173 (its comment says WRMSR needs the load fence; Linux
+  weak_wrmsr_fence = mfence;lfence). Effect if hit: target finds empty mailbox,
+  message waits for its next interrupt (delay, no hang). x2APIC only under a
+  hypervisor (VM exit serializes) or if firmware enabled it. Candidate one-line
+  fix (add memory_read_barrier()); no reproduction, so not PR-ready.
 - Method as for the other audits: read, write targeted stress tests
   (stress-ng --cpu-sched/--affinity/--yield, IPI storms, hotplug-less
   pin/unpin churn), test on the laptop and VM 108/109 (32-bit too).
