@@ -377,7 +377,7 @@ on x86_64). Open work, in order:
 
 ## Kernel RNG (found by the PQC session 2026-12-12; kernel area = nvmm-audit session)
 User 2026-12-12 "do 1 and 2": submitted as #1288 (Yarrow RDSEED/RDRAND) and #1289 (secure_get_random(), depends on
-#1288); evidence in kernel-rng/. Left: (3) Yarrow -> ChaCha20, not requested.
+#1288); evidence in kernel-rng/. Left: (3) Yarrow -> ChaCha20: SAVED FOR LATER (user 2026-12-12).
 Details: pqc-review/STATUS ("RNG note"). Checked 2026-12-12: both true on main.
 - secure_get_random() (src/system/kernel/util/Random.cpp) is a simplified MD4 over counter, system_time,
   thread id, cpu, real_time_clock and previous output, with no entropy pool. It picks the stack-protector canary
