@@ -1,0 +1,77 @@
+commit 75fd7848fee4eb5760f4071cad3e924bcb671c25
+Author: Alan Shearer <sakison@gmail.com>
+Date:   Sat Dec 12 12:33:30 2026 -0600
+
+    TEST ONLY: log foreign user-map flushes and context-skipped invalidations
+
+diff --git a/src/system/kernel/arch/x86/arch_cpu.cpp b/src/system/kernel/arch/x86/arch_cpu.cpp
+index 1c2adbf5ac..dde2bc097d 100644
+--- a/src/system/kernel/arch/x86/arch_cpu.cpp
++++ b/src/system/kernel/arch/x86/arch_cpu.cpp
+@@ -1754,8 +1754,15 @@ arch_cpu_init_post_modules(kernel_args* args)
+ void
+ arch_cpu_user_tlb_invalidate(intptr_t context)
+ {
+-	if (context != 0 && (intptr_t)x86_read_cr3() != context)
++	if (context != 0 && (intptr_t)x86_read_cr3() != context) {
++		static int32 sSkipped = 0;	// TEST ONLY
++		int32 n = atomic_add(&sSkipped, 1) + 1;
++		if ((n & (n - 1)) == 0)
++			dprintf("tlbtest: user skip #%" B_PRId32 ": context %#" B_PRIxADDR
++				" own cr3 %#" B_PRIxADDR "\n", n, (addr_t)context,
++				(addr_t)x86_read_cr3());
+ 		return;
++	}
+ 
+ 	x86_write_cr3(x86_read_cr3());
+ }
+@@ -1792,8 +1799,15 @@ arch_cpu_invalidate_tlb_range(intptr_t context, addr_t start, addr_t end)
+ void
+ arch_cpu_invalidate_tlb_list(intptr_t context, addr_t pages[], int num_pages)
+ {
+-	if (context != 0 && (intptr_t)x86_read_cr3() != context)
++	if (context != 0 && (intptr_t)x86_read_cr3() != context) {
++		static int32 sSkipped = 0;	// TEST ONLY
++		int32 n = atomic_add(&sSkipped, 1) + 1;
++		if ((n & (n - 1)) == 0)
++			dprintf("tlbtest: list skip #%" B_PRId32 ": context %#" B_PRIxADDR
++				" own cr3 %#" B_PRIxADDR "\n", n, (addr_t)context,
++				(addr_t)x86_read_cr3());
+ 		return;
++	}
+ 
+ 	for (int i = 0; i < num_pages; i++)
+ 		invalidate_TLB(pages[i]);
+diff --git a/src/system/kernel/arch/x86/paging/X86VMTranslationMap.cpp b/src/system/kernel/arch/x86/paging/X86VMTranslationMap.cpp
+index 2408e12762..92c2f1b18d 100644
+--- a/src/system/kernel/arch/x86/paging/X86VMTranslationMap.cpp
++++ b/src/system/kernel/arch/x86/paging/X86VMTranslationMap.cpp
+@@ -98,10 +98,24 @@ X86VMTranslationMap::Flush()
+ 	Thread* thread = thread_get_current_thread();
+ 	thread_pin_to_current_cpu(thread);
+ 
+-	// A CPU skips the invalidation unless its CR3 is the context (see
+-	// arch_cpu_invalidate_tlb_list()), so pass this map's page directory:
+-	// the CPUs that run the map have it in CR3. The current CPU need not,
+-	// the page daemon for example flushes the maps of other teams.
++	// TEST ONLY: user map flushed from another address space while other
++	// CPUs run it?
++	if (!fIsKernelMap
++		&& (phys_addr_t)x86_read_cr3() != PagingStructures()->pgdir_phys) {
++		CPUSet others = PagingStructures()->active_on_cpus;
++		others.ClearBit(smp_get_current_cpu());
++		if (!others.IsEmpty()) {
++			static int32 sForeign = 0;
++			int32 n = atomic_add(&sForeign, 1) + 1;
++			if ((n & (n - 1)) == 0) {
++				dprintf("tlbtest: foreign flush #%" B_PRId32 " of map cr3 %#"
++					B_PRIxPHYSADDR " from cr3 %#" B_PRIxADDR " by %s, %"
++					B_PRId32 " pages\n", n, PagingStructures()->pgdir_phys,
++					(addr_t)x86_read_cr3(), thread->name, fInvalidPagesCount);
++			}
++		}
++	}
++
+ 	const intptr_t context = (intptr_t)PagingStructures()->pgdir_phys;
+ 
+ 	if (fInvalidPagesCount > PAGE_INVALIDATE_CACHE_SIZE) {

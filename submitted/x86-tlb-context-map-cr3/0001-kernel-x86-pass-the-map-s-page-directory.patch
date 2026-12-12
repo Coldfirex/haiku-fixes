@@ -1,0 +1,65 @@
+From 78addc6e8189fa74e23bcdc88499d1a71faa8742 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 12:38:57 -0600
+Subject: [PATCH] kernel/x86: pass the map's page directory as TLB invalidation
+ context
+
+Since 3214eedc80 a CPU that gets a user TLB invalidation ICI skips it
+unless its CR3 equals the context, so that CPUs that have switched to
+another address space meanwhile do no needless work.
+X86VMTranslationMap::Flush() passes x86_read_cr3() as the context: the
+CR3 of the CPU doing the flush, not the page directory of the map being
+flushed. These differ whenever a map is flushed from another address
+space: the page daemon (kernel team) clearing accessed flags or
+unmapping pages of user teams, or a team truncating a file that another
+team has mapped. Then exactly the CPUs that run the map skip the
+invalidation and keep stale TLB entries for pages that were unmapped,
+and may already be freed and reused.
+
+Pass the map's own page directory (pgdir_phys, what those CPUs have in
+CR3) instead.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/arch/x86/paging/X86VMTranslationMap.cpp     | 10 ++++++++--
+ 1 file changed, 8 insertions(+), 2 deletions(-)
+
+diff --git a/src/system/kernel/arch/x86/paging/X86VMTranslationMap.cpp b/src/system/kernel/arch/x86/paging/X86VMTranslationMap.cpp
+index 3bd8b89ece..2408e12762 100644
+--- a/src/system/kernel/arch/x86/paging/X86VMTranslationMap.cpp
++++ b/src/system/kernel/arch/x86/paging/X86VMTranslationMap.cpp
+@@ -98,6 +98,12 @@ X86VMTranslationMap::Flush()
+ 	Thread* thread = thread_get_current_thread();
+ 	thread_pin_to_current_cpu(thread);
+ 
++	// A CPU skips the invalidation unless its CR3 is the context (see
++	// arch_cpu_invalidate_tlb_list()), so pass this map's page directory:
++	// the CPUs that run the map have it in CR3. The current CPU need not,
++	// the page daemon for example flushes the maps of other teams.
++	const intptr_t context = (intptr_t)PagingStructures()->pgdir_phys;
++
+ 	if (fInvalidPagesCount > PAGE_INVALIDATE_CACHE_SIZE) {
+ 		// invalidate all pages
+ 		TRACE("flush_tmap: %d pages to invalidate, invalidate all\n",
+@@ -107,7 +113,7 @@ X86VMTranslationMap::Flush()
+ 			smp_broadcast_ici(SMP_MSG_GLOBAL_INVALIDATE_PAGES, 0, 0, 0,
+ 				NULL, SMP_MSG_FLAG_SYNC);
+ 		} else {
+-			InvalidateUserTLB(PagingStructures()->active_on_cpus, x86_read_cr3());
++			InvalidateUserTLB(PagingStructures()->active_on_cpus, context);
+ 		}
+ 	} else {
+ 		TRACE("flush_tmap: %d pages to invalidate, invalidate list\n",
+@@ -118,7 +124,7 @@ X86VMTranslationMap::Flush()
+ 				0, (addr_t)fInvalidPages, fInvalidPagesCount, NULL,
+ 				SMP_MSG_FLAG_SYNC);
+ 		} else {
+-			InvalidateTLBList(PagingStructures()->active_on_cpus, x86_read_cr3(),
++			InvalidateTLBList(PagingStructures()->active_on_cpus, context,
+ 				fInvalidPages, fInvalidPagesCount);
+ 		}
+ 	}
+-- 
+2.56.1.windows.2
+

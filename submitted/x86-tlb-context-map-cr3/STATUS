@@ -1,0 +1,29 @@
+state: ready 2026-12-12 (branch x86-tlb-context-map-cr3, 78addc6e81, on main f3139561f5)
+Found 2026-12-12 in the SMP/scheduler audit (TLB shootdown part).
+Cause: 3214eedc80 (Haiku, 2026-02; in RenkuOS via 68a8443336 2026-09-16) makes receivers skip user TLB
+  invalidations unless CR3 == context; X86VMTranslationMap::Flush() passes x86_read_cr3() (flusher's CR3),
+  not the map's pgdir_phys. Wrong whenever a map is flushed from another address space (page daemon,
+  truncate of a file mapped elsewhere, vm_remove_all_page_mappings from any other team/kernel thread):
+  the CPUs that run the map skip.
+Fix: context = PagingStructures()->pgdir_phys (what x86_swap_pgdir() loads; == CR3 of CPUs in
+  active_on_cpus). Comment explains.
+review: only two x86_read_cr3() context uses (both in Flush). Local-CPU paths in InvalidateUserTLB /
+  InvalidateTLBList: current CPU in active_on_cpus => its CR3 == pgdir_phys, still flushes. Kernel map:
+  broadcast with context 0, unchanged. Physical page mapper: context 0. 32-bit/PAE: same Flush();
+  pgdir_phys is the PD/PDPT loaded into CR3 (PDPT < 4 GB), intptr_t cast fine. PCID not used (feature
+  flag only). Context switch sets active bit and loads CR3 with interrupts off, so an ICI can't land in
+  between. 80 cols (tabs 4), no CRLF.
+Upstream Haiku: master 9421b2cc49 same Flush and same skip (checked 2026-12-12).
+Tests (laptop .130): tlbstale.c (truncate of a file mapped by another team; read-only) faulted correctly
+  on stock, main and fixed kernels (masked by other flushes), so evidence is logging: test-logging-commit
+  .patch (foreign flushes on sender, context skips on receiver). before-logging.txt (haiku-tlb rev 100,
+  main + ICI fix + logging, kernel b2ff128f): skips with context = kernel CR3 0x1332000 on CPUs whose CR3
+  is the flushed map; tlbstale: skip with child's CR3 on the parent's CPU. after-logging.txt
+  (haiku-tlbfix rev 101, main + fix + logging, kernel 321c68a6): all skips have context = a map's
+  pgdir and own CR3 != context; per-boot count from syslog.1: before 6 logged wrong-context skip lines
+  (>= 32 skips), after 0. Laptop restored to 2027-18 (4512a6e2).
+  Not shown: actual stale-data read (the reader's TLB was cleared by other flushes in time).
+32-bit: kernel_x86 (x86_gcc2, VM 109) builds, exit 0 (buildcheck-x86_gcc2.txt). Not run on 32-bit.
+REVIEW.md: §1 Signed-off-by + Assisted-by, no foreign code; §2 two lines + comment; §3 real hardware
+  before/after with instrumentation, the limits said in PR.md; §9 n/a. Revert plan in PR.md. In-tree
+  test: not added (needs kernel instrumentation; tlbstale.c kept here).
