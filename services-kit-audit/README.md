@@ -16,8 +16,39 @@ chunked framing before Content-Length (af9f7c296b), BUrl string regeneration
 (3bd07d5efa), the request timeout fix (a7fec2e513), and libnetservices2
 HttpParser hardening.
 
-Status: code reading in progress. Nothing below is confirmed by a test yet.
-Test harnesses run on VM 108/109 (book them in COORDINATION.md first).
+Status: code reading done. 16 legacy-kit findings confirmed by test on
+VM 109 x86 (gcc 15); gcc2 and x86_64 (VM 108) runs to follow. The
+libnetservices2 findings (part 2) are not tested yet.
+
+## Confirmed by test
+
+Test program `sktest.cpp` (built by `build.sh`, run by `run.sh`): it
+compiles libnetservices from RenkuOS main a9dd97a717 together with the
+tests, and has its own HTTP server on 127.0.0.1 that logs what the client
+sends. devnull, upload and status12 were also run against the installed
+stock `libnetservices.a`, with the same result. Output: `results-x86.txt`.
+
+| # | Test | Result (VM 109, x86) |
+|---|---|---|
+| B1 | urlenc | `UrlEncode("a\xc3\xa9\n")` = `a%FFFF%FFFF%A` (expected `a%C3%A9%0A`) |
+| B2 | longproto | scheme of 100 chars valid; 200 and 300 chars: IsValid() false |
+| S10, B4 | authat | `http://a@b.example@c.example/` → host `b.example`; port 65616 accepted; `:80abc` → 80; `:99999999999` → 2147483647; all IsValid() |
+| B6 | b64 | `~~~` → `fn5-` (expected `fn5+`), `u:\xfb\xff` → `dTr7_w==` (expected `dTr7/w==`); 257 bytes: first `=` at 2 instead of 342 |
+| S1 | cookies, securecookie | host-only cookie from example.com returned for sub.example.com; Secure cookies returned for http://; on the wire, `Cookie: sec=1` (Secure) sent over http:// |
+| S9 | cookies, securecookie | `Secure` cookie set from an http:// response is stored and sent back |
+| B12 | cookies | `p=1; Path=/account` not returned for /account, returned for /account/x |
+| B13 | cookieleak | 20000 replacements of one cookie: +4.7 MiB each round (~240 bytes per replacement), jar holds 1 cookie |
+| S5 | status12 | status line `HTTP/1.1 200`: status text is 2 bytes of heap garbage (`ng`); under the guarded heap the read hits the guard page after a 21-byte allocation and the team crashes |
+| S2 | loop401 | SetUserName + a server that always answers 401: 3942 requests in 5 s, still running until stopped |
+| S4 | referer | after a redirect: `Referer: http://user:secret@127.0.0.1:PORT/a#frag` |
+| S3 | credredirect | credentials set for 127.0.0.1, redirect to localhost, which answers 401: client sends `Authorization: Basic b3JpZ3VzZXI6b3JpZ3Bhc3M=` (origuser:origpass) to localhost |
+| B9 | chunktrunc | chunked response without the final 0 chunk: request B_OK, 5 bytes |
+| B14 | devnull | `file:///dev/null`: `assert(node.IsDirectory())` fires and aborts the application; the stock release library has asserts enabled too, so the code-read "infinite loop" is in practice an abort |
+| B8 | upload, uploadlistener | multipart file upload with no listener crashes; the same upload with a listener succeeds |
+
+Test harness notes: `MALLOC_DEBUG=g` must be set inside `setarch x86`
+(`setarch x86 env LD_PRELOAD=...`), otherwise setarch itself crashes under
+the guarded heap and debug_server holds it.
 
 ## Files read in full
 
@@ -26,11 +57,11 @@ Test harnesses run on VM 108/109 (book them in COORDINATION.md first).
   HttpAuthentication.cpp, NetworkCookie.cpp, NetworkCookieJar.cpp,
   UrlContext.cpp, DataRequest.cpp, FileRequest.cpp, UrlRequest.cpp
 
-To do: GopherRequest, HttpForm, HttpTime, HttpResult, UrlResult,
-Geolocation, the listener classes, UrlProtocolRoster,
-UrlSynchronousRequest; all of libnetservices2.
+- Part 2 (read by a background agent, same rules): GopherRequest, HttpForm,
+  HttpTime, HttpResult, UrlResult, Geolocation, the listener classes,
+  UrlProtocolRoster, UrlSynchronousRequest; all of libnetservices2; callers.
 
-## Findings by code reading (to be tested)
+## Findings by code reading (see the table above for test results)
 
 "Haiku" = the same code is in Haiku master.
 
@@ -66,7 +97,7 @@ UrlSynchronousRequest; all of libnetservices2.
 | B11 | HttpRequest | A whole chunk is buffered in memory before it is written out (twice: fInputBuffer and the temp buffer); headers have no size or count limit. A server can make the client allocate large amounts. | same (RenkuOS caps chunk size at SSIZE_MAX-2) |
 | B12 | BNetworkCookie::IsValidForPath | The request path is cut back to its directory first, so a cookie with Path=/account is not sent to /account (RFC 6265 §5.1.4 path-match). | same |
 | B13 | NetworkCookieJar::AddCookie | The replaced cookie is removed from the list but never deleted (leak per cookie update). No per-domain or total cookie limit. operator= leaks the old lists. | same |
-| B14 | BFileRequest::_ProtocolLoop | For a node that is neither file nor directory (`file:///dev/null`, a FIFO) BDirectory fails, GetNextEntry() returns B_NO_INIT forever, and the loop writes entries without end, with an uninitialised `name` buffer. | same |
+| B14 | BFileRequest::_ProtocolLoop | **Tested: assert(node.IsDirectory()) aborts the application (asserts are on in release builds).** By code: for a node that is neither file nor directory (`file:///dev/null`, a FIFO) BDirectory fails, GetNextEntry() returns B_NO_INIT forever, and the loop writes entries without end, with an uninitialised `name` buffer. | same |
 | B15 | BFileRequest | The URL path is not percent-decoded (`%20` paths fail). A read calls update_mime_info() on the file. | same |
 | B16 | BDataRequest | Non-base64 data: URLs are not percent-decoded (RFC 2397). | same |
 | B17 | BNetworkRequest::_ProtocolSetup | Installs an empty SIGUSR1 handler for the whole team, replacing the application's own handler (existing TODO). | same |
@@ -78,6 +109,116 @@ with an empty name; Base64Decode does not reject invalid characters;
 redirect `--maxRedirs > 0` allows 7, not 8; 308 is not followed; FileRequest
 directory listing does not escape CR/LF/TAB in file names (EPLF);
 UrlRequest sets fRunning = false before RequestCompleted() runs.
+
+## Code read, part 2 (S11-S16, B18-B35)
+
+### Part 2: likely security relevant
+
+| # | Where | Finding | Haiku |
+|---|---|---|---|
+| S11 | GopherRequest::_ParseInput | Gopher menus are turned into HTML, and `_HTMLEscapeString` escapes only `& < >`, not `"`, so a selector or host breaks out of `href="..."` (attribute injection). Worse, the `h` item's `URL:` link and the telnet/tn3270/cso links are built *after* escaping, so they go in raw: `URL:javascript:...` or `"><script>` from a gopher server lands in the page as is. Only matters if a browser renders BGopherRequest output (no in-tree user; HaikuWebKit to check). | same |
+| S12 | libnetservices2 HttpSession::Request(Request&, Redirect) | `fRemainingRedirects = original.fRemainingRedirects--;` is a post-decrement: the new request gets the old count, and the decrement goes to the dying original. The redirect limit never counts down, so A→B→A redirects loop forever. | same |
+| S13 | libnetservices2 HttpRequest::SerializeHeaderTo + redirect | The Basic `Authorization` header (SetAuthentication) and all optional fields are re-sent after every redirect, to any host and from https to http. curl drops credentials on a cross-host redirect; RFC 9110 §15.4 leaves it to the client, and browsers strip `Authorization` cross-origin. Same class as S3. | same |
+| S14 | libnetservices UrlProtocolAsynchronousListener::MessageReceived | The dispatching listener stores the IP as `"url:hostIp"`, but the asynchronous listener reads `"url:ip"`. FindString fails and `HostnameResolved(caller, ip)` gets an uninitialised `const char*`: a crash, or a garbage read, in any subclass that uses the argument. No in-tree users. | same |
+| S15 | HttpForm::_GetMultipartHeader | Field names and file names go into `Content-Disposition: ...name="..."; filename="..."` without escaping `"`, CR or LF (a BFS file name can contain them). That lets the multipart part headers be injected. RFC 7578 §4.2 requires escaping/percent-encoding. The boundary is 16 digits from `srand(time(NULL))`, so it is predictable (RFC 2046 §5.1.1), and it reseeds the application's own rand(). | same |
+| S16 | Both kits: BUrl setters → request line | `SerializeHeaderTo` / `_SerializeRequest` write `Url().Path()` and `Request()` unchanged. BUrl only rejects CR/LF/space when it *parses* a string; `SetPath()`/`SetRequest()`/`SetHost()` accept anything, so an app that builds a BUrl from untrusted parts can inject CRLF into the request line or Host header (request splitting). BUrl::IsValid() does not check these characters. | same |
+
+### Part 2: bugs
+
+| # | Where | Finding | Haiku |
+|---|---|---|---|
+| B18 | libnetservices2 HttpSerializer::Serialize | If the request body BDataIO hits EOF before the declared size, `ReadFrom` returns 0, nothing changes state, and the `while (!finishing)` loop spins forever in the session's single data thread, so every request in that BHttpSession stalls. | same |
+| B19 | libnetservices2 HttpBuffer (8 KiB fixed) + HttpSession | `kMaxHeaderLineSize` (64 KiB) is defined but never used. The receive buffer has a fixed 8 KiB capacity. If one status or header line is longer than the free space, `ReadFrom` calls `Read(ptr, 0)`; that returns 0 and is treated as EOF, so the response fails with "incomplete header section". Long CSP or Set-Cookie lines are real. The request side throws if the serialized request headers exceed 8 KiB (long URLs). | same |
+| B20 | libnetservices2 HttpFields `validate_value_string` | An empty field value (`X-Foo:`) or a value with an HTAB inside throws InvalidInput, which fails the whole response. RFC 9110 §5.5 allows both. | same |
+| B21 | libnetservices2 HttpParser | 1xx responses (100 Continue, 103 Early Hints) are treated as the final response (existing TODO). With 103 and no Content-Length, the real response becomes the body. RFC 9110 §15.2: a client must accept 1xx responses before the final one. | same |
+| B22 | libnetservices2 HttpResultPrivate | `data_wait = create_sem(...)` is never deleted (there is no destructor), so each request leaks one kernel semaphore for the life of the team. | same |
+| B23 | libnetservices2 HttpSession DataThreadFunc, Cancel | Cancel finds the object_wait_info slot by walking `connectionMap` (ordered by fd), but the new requests in that round were `push_back`ed in arrival order. If a cancel and a new request arrive in the same round, the wrong request can be cancelled. | same |
+| B24 | libnetservices2 HttpSession threads | `throw BRuntimeError/BSystemError` from ControlThreadFunc/DataThreadFunc (for example "Socket was deleted", "Invalid state", or wait_for_objects failing) is not caught, so std::terminate aborts the whole application. | same |
+| B25 | libnetservices2 HttpSession | After the connection is set non-blocking there is no read timeout (SetTimeout only covers connect), so a server that stalls holds the request forever. Connect is blocking in the single control thread, so one slow host delays every new request. | same |
+| B26 | libnetservices2 HttpFields::Field move assignment | `fValue = std::move(other.fValue); fValue = std::string_view();` clears its *own* value: after a move-assign, Value() is empty (and `other.fValue` keeps its view). | same |
+| B27 | NetServicesMisc encode_to_base64 | Same base64url alphabet and `int8 remaining` bug as B6, so libnetservices2 Basic auth is also wrong for some credentials. | same |
+| B28 | libnetservices2 HttpBodyDecompression (RenkuOS-only) | The new 64 MiB `kMaximumDecompressedBodySize` cap fails any legitimate gzip response that inflates beyond 64 MiB. That is a regression risk for large compressed downloads; it should probably apply only when the body goes to memory (no bodyTarget). | RenkuOS-only |
+| B29 | HttpForm::_ExtractNameValuePair | `int16` indexes: a form string over 32767 bytes wraps the `&`/`=` positions negative, giving bad CopyInto offsets, and `*index = firstAmpersand + 1` can go backwards (infinite loop). Repeated field names are dropped (std::map). | same |
+| B30 | HttpTime (legacy) ToString | The `B_HTTP_TIME_FORMAT_*` enum does not match the 8-entry `kDateFormats` table. RFC1123 (0) prints without "GMT" (RFC 9110 §5.6.7 IMF-fixdate requires it); RFC1036 (2) prints the no-timezone RFC850 form; ASCTIME (3) prints RFC850. HaikuDepot sends `If-Modified-Since` with FORMAT_COOKIE (1), which is correct. | same |
+| B31 | Cookie expiry via BDateTime | `BDateTime::Time_t()` uses mktime (local time) but `SetTime_t()` is plain UTC arithmetic, so `BNetworkCookie::ExpirationDate()` is off by the UTC offset. The netscape-format Flatten/Unflatten in NetworkCookieJar shifts each cookie by the offset on every save/load. (Expiry checks themselves compare UTC fields with UTC fields and are fine.) Also `BDateTime::operator!=` uses `&&` (libbe, outside scope). | same |
+| B32 | GopherRequest::_ParseInput footer | The footer write is guarded by `fListener != NULL` but writes to `fOutput`: a NULL `fOutput` with a listener crashes; with no listener the footer is never written. The movie item closes with `</audio>`. | same |
+| B33 | Geolocation | The helper listener locks the mutex in ConnectionOpened and unlocks it in RequestCompleted. A failed connect means an unlock without a lock (UB); a redirect or 401 retry calls ConnectionOpened twice, a relock on the same thread (deadlock). `BJson::Parse` reads the reply buffer as a C string without a terminator (heap over-read). Country() does `length -= 2` without a check. The User-Agent names Haiku and its mailing list. No in-tree callers. | same |
+| B34 | UrlSynchronousRequest | Every callback prints to stdout unconditionally (`#define PRINT(x) printf x`). WaitUntilCompletion busy-waits on a non-atomic bool. No in-tree callers. | same |
+| B35 | libnetservices2 HttpTime::_Parse | strptime runs in the current locale (the legacy class switches to POSIX first), so `%a`/`%b` may fail under non-English locales. Only used by API callers. | same |
+
+Minor, recorded only: Gopher `new char[bytesRead]` then `RemoveData(Size())`
+relies on both being equal; the GopherRequest socket is created in the
+constructor and reused; the dispatching listener's BytesWritten is an int32;
+HttpSession B_EVENT_DISCONNECTED does not release the control semaphore;
+GetHost() uses port 0 for both http and https; HttpParser recognises
+Content-Encoding case-sensitively; a chunked response with Content-Length
+is accepted (RFC 9112 §6.3 says it ought to be treated as an error).
+
+Checked, not bugs: the RenkuOS HttpParser hardening (status line,
+Content-Length, chunk-size, single `chunked` Transfer-Encoding) looks
+correct. Libnetservices2 truncated chunked/fixed bodies are reported
+("Unexpected end of data"), unlike legacy B9. Reserved request field names
+are compared case-insensitively (no `host:` bypass). HttpResult::Length
+rejects signs and junk.
+
+## Impact on in-tree callers
+
+In-tree request senders all use the legacy kit (libnetservices.a); nothing
+in-tree uses libnetservices2, BHttpForm, Gopher, Geolocation, the
+asynchronous/dispatching listeners or BUrlSynchronousRequest.
+
+- **Package Kit FetchFileJob** (pkgman, SoftwareUpdater, HaikuDepot
+  installs): `MakeRequest` with the default context (gDefaultContext), a
+  listener, `SetTimeout`, `SetRangeStart` for resume, and redirects on (8).
+  No credentials. Affected: B9 (a truncated chunked download is reported as
+  success; checksum checks, where the repo provides them, are the backstop),
+  B10, B11, S5 (status-line over-read from a malicious or MITM server; with
+  http repos that is anyone on the path), redirect https→http downgrade
+  allowed, and S1 (cookies from any server share gDefaultContext in the
+  process).
+- **HaikuDepot**: `WebAppInterface::_SendJsonRequest` uses its own
+  BUrlContext per request and adds a **Bearer token** with
+  `context.AddAuthentication(url, ...)`, following redirects by default.
+  S6 applies: the token is keyed by host+path with no scheme or port, so a
+  redirect to `http://` on the same host and path prefix sends the token in
+  clear text. A cross-host redirect does not get the token (the lookup is by
+  host). `AbstractServerProcess::DownloadToLocalFile` sets
+  `SetMaxRedirections(0)` and follows Location itself (301/302/303 only),
+  re-using the default context. B30 does not apply (it uses FORMAT_COOKIE).
+- **http_streamer (MediaPlayer etc. on http URLs)**: default context, the
+  listener is also the output, `SetStopOnError(true)`. A malicious media
+  server reaches S5, B9, B10 and B11 (a large chunk is buffered whole).
+- **websearchfs**: `MakeRequest(url, &output, NULL)`, no listener, default
+  context; S5/B9-B11 reachable from the search server.
+- **WebPositive**: page loads go through HaikuWebKit's curl backend with its
+  own cookie file (`CURL_COOKIE_JAR_PATH`). BNetworkCookieJar is only used
+  for the BUrlContext, the archived "Cookies" setting and CookieWindow. So
+  S1/S8/S9/B12 matter for WebPositive only if HaikuWebKit still consults
+  the BUrlContext jar (to check in HaikuWebKit). B13 (leak) and B31 (expiry
+  shift) affect the saved archive only if the netscape Flatten path is used
+  (it uses Archive, so B31 does not apply there).
+- S2/S3 (the 401 loop and credentials sent to a redirect target) need
+  `SetUserName()`: no in-tree caller sets it, so it is API exposure only
+  (third-party apps).
+- B1 (UTF-8 percent-encoding) reaches in-tree code only through
+  `BHttpForm::RawData()` (no in-tree users); B14 (`file:///dev/null` loop)
+  through any MakeRequest caller given a user-supplied file: URL.
+
+## Most important from part 2
+
+1. S12: the libnetservices2 redirect limit never decrements, so redirect
+   loops are endless (a one-character fix, also in Haiku).
+2. B18: a short request body spins the libnetservices2 data thread forever.
+3. S11: gopher listings are not escaped (`"` and raw `URL:` links), so a
+   gopher server can inject script, if anything renders them.
+4. S14: async listener HostnameResolved gets an uninitialised pointer
+   (`url:ip` vs `url:hostIp`).
+5. S13/S6 in practice: HaikuDepot's Bearer token can go out over http on a
+   same-host https→http redirect; libnetservices2 re-sends Authorization on
+   any redirect.
+6. B19/B20/B21: libnetservices2 fails on header lines over 8 KiB, on empty
+   header values, and on 1xx interim responses.
+7. B22: one leaked semaphore per libnetservices2 request.
 
 ## Plan
 

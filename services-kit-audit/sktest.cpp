@@ -1,0 +1,564 @@
+/*
+ * Services Kit / BUrl audit tests (services-kit-audit/README.md).
+ * Usage: sktest <test>   (see main() for the list)
+ * HTTP tests start a small server thread on 127.0.0.1 that answers
+ * according to the test and logs every request it gets.
+ */
+
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
+#include <DataIO.h>
+#include <File.h>
+#include <OS.h>
+#include <Path.h>
+#include <String.h>
+#include <Url.h>
+
+#include <HttpAuthentication.h>
+#include <HttpForm.h>
+#include <HttpRequest.h>
+#include <HttpResult.h>
+#include <NetworkCookie.h>
+#include <NetworkCookieJar.h>
+#include <UrlContext.h>
+#include <UrlProtocolRoster.h>
+#include <UrlRequest.h>
+
+using namespace BPrivate::Network;
+
+
+// #pragma mark - helpers
+
+
+static void
+hexdump(const char* label, const BString& s)
+{
+	printf("%s (%" B_PRId32 " bytes): ", label, s.Length());
+	for (int32 i = 0; i < s.Length(); i++) {
+		unsigned char c = s.ByteAt(i);
+		if (c >= 0x20 && c < 0x7f && c != '\\')
+			putchar(c);
+		else
+			printf("\\x%02x", c);
+	}
+	putchar('\n');
+}
+
+
+// #pragma mark - test server
+
+
+static int sPort;
+static const char* sMode;
+static int32 sConnections;
+static BString sLog;
+static sem_id sLogLock;
+
+
+static void
+log_request(const BString& request)
+{
+	acquire_sem(sLogLock);
+	sLog << "--- request " << sConnections << "\n" << request;
+	release_sem(sLogLock);
+}
+
+
+static void
+answer(int fd, const BString& request)
+{
+	BString reply;
+	BString path;
+	int32 sp1 = request.FindFirst(' ');
+	int32 sp2 = request.FindFirst(' ', sp1 + 1);
+	request.CopyInto(path, sp1 + 1, sp2 - sp1 - 1);
+
+	if (strcmp(sMode, "status12") == 0) {
+		reply = "HTTP/1.1 200\r\nContent-Length: 2\r\n\r\nok";
+	} else if (strcmp(sMode, "loop401") == 0) {
+		reply = "HTTP/1.1 401 Unauthorized\r\n"
+			"WWW-Authenticate: Basic realm=\"x\"\r\n"
+			"Content-Length: 0\r\n\r\n";
+	} else if (strcmp(sMode, "referer") == 0) {
+		if (path == "/a") {
+			reply = "HTTP/1.1 302 Found\r\nLocation: /b\r\n"
+				"Content-Length: 0\r\n\r\n";
+		} else
+			reply = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok";
+	} else if (strcmp(sMode, "credredirect") == 0) {
+		if (path == "/a") {
+			reply.SetToFormat("HTTP/1.1 302 Found\r\n"
+				"Location: http://localhost:%d/b\r\n"
+				"Content-Length: 0\r\n\r\n", sPort);
+		} else if (request.IFindFirst("\nAuthorization:") < 0) {
+			reply = "HTTP/1.1 401 Unauthorized\r\n"
+				"WWW-Authenticate: Basic realm=\"other\"\r\n"
+				"Content-Length: 0\r\n\r\n";
+		} else
+			reply = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok";
+	} else if (strcmp(sMode, "chunktrunc") == 0) {
+		reply = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n"
+			"5\r\nhello\r\n";
+	} else if (strcmp(sMode, "securecookie") == 0) {
+		if (path == "/set") {
+			reply = "HTTP/1.1 200 OK\r\n"
+				"Set-Cookie: sec=1; Secure; Path=/\r\n"
+				"Content-Length: 2\r\n\r\nok";
+		} else
+			reply = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok";
+	} else {
+		reply = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok";
+	}
+
+	send(fd, reply.String(), reply.Length(), 0);
+}
+
+
+static status_t
+server_thread(void* data)
+{
+	int listenFd = (int)(addr_t)data;
+	while (true) {
+		int fd = accept(listenFd, NULL, NULL);
+		if (fd < 0)
+			return B_OK;
+		atomic_add(&sConnections, 1);
+
+		BString request;
+		char buffer[4096];
+		while (request.FindFirst("\r\n\r\n") < 0) {
+			ssize_t n = recv(fd, buffer, sizeof(buffer), 0);
+			if (n <= 0)
+				break;
+			request.Append(buffer, n);
+		}
+		// Read a request body if one was announced.
+		int32 cl = request.IFindFirst("\nContent-Length:");
+		if (cl >= 0) {
+			int32 len = atoi(request.String() + cl + 16);
+			int32 have = request.Length() - (request.FindFirst("\r\n\r\n") + 4);
+			while (have < len) {
+				ssize_t n = recv(fd, buffer, sizeof(buffer), 0);
+				if (n <= 0)
+					break;
+				have += n;
+			}
+		}
+		log_request(request);
+		answer(fd, request);
+		shutdown(fd, SHUT_RDWR);
+		close(fd);
+	}
+}
+
+
+static void
+start_server(const char* mode)
+{
+	sMode = mode;
+	sLogLock = create_sem(1, "log");
+	int fd = socket(AF_INET, SOCK_STREAM, 0);
+	int one = 1;
+	setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+	sockaddr_in addr;
+	memset(&addr, 0, sizeof(addr));
+	addr.sin_len = sizeof(addr);
+	addr.sin_family = AF_INET;
+	addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+	addr.sin_port = 0;
+	if (bind(fd, (sockaddr*)&addr, sizeof(addr)) != 0 || listen(fd, 8) != 0) {
+		perror("server");
+		exit(2);
+	}
+	socklen_t len = sizeof(addr);
+	getsockname(fd, (sockaddr*)&addr, &len);
+	sPort = ntohs(addr.sin_port);
+	resume_thread(spawn_thread(server_thread, "server", B_NORMAL_PRIORITY,
+		(void*)(addr_t)fd));
+}
+
+
+static void
+print_log()
+{
+	acquire_sem(sLogLock);
+	printf("server saw %" B_PRId32 " connection(s)\n%s", sConnections,
+		sLog.String());
+	release_sem(sLogLock);
+}
+
+
+// Runs a request; returns the thread's status, or B_TIMED_OUT (after
+// stopping it) when it does not finish within the timeout.
+static status_t
+run_request(BUrlRequest* request, bigtime_t timeout)
+{
+	thread_id thread = request->Run();
+	bigtime_t end = system_time() + timeout;
+	while (request->IsRunning() && system_time() < end)
+		snooze(20000);
+	if (request->IsRunning()) {
+		request->Stop();
+		status_t s;
+		wait_for_thread(thread, &s);
+		return B_TIMED_OUT;
+	}
+	status_t s;
+	wait_for_thread(thread, &s);
+	return request->Status();
+}
+
+
+static BString
+url_for(const char* path, const char* userInfo = NULL)
+{
+	BString url("http://");
+	if (userInfo != NULL)
+		url << userInfo << '@';
+	url << "127.0.0.1:" << sPort << path;
+	return url;
+}
+
+
+// #pragma mark - BUrl tests
+
+
+static int
+test_urlenc()
+{
+	BString in("a\xc3\xa9\n");	// "a", U+00E9 in UTF-8, newline
+	hexdump("UrlEncode(\"a\\xc3\\xa9\\n\")", BUrl::UrlEncode(in, true, false));
+	printf("expected: a%%C3%%A9%%0A\n");
+	return 0;
+}
+
+
+static int
+test_longproto()
+{
+	for (int len = 100; len <= 300; len += 100) {
+		BString s;
+		for (int i = 0; i < len; i++)
+			s << 'a';
+		s << "://example.com/";
+		BUrl url(s.String(), false);
+		printf("scheme length %d: HasProtocol %d, IsValid %d\n", len,
+			url.HasProtocol(), url.IsValid());
+	}
+	return 0;
+}
+
+
+static int
+test_authat()
+{
+	const char* urls[] = {
+		"http://a@b.example@c.example/",
+		"http://good.example!evil/",
+		"http://h.example:65616/",
+		"http://h.example:80abc/",
+		"http://h.example:99999999999/",
+		NULL
+	};
+	for (int i = 0; urls[i] != NULL; i++) {
+		BUrl url(urls[i], false);
+		printf("%s -> user '%s' host '%s' port %d valid %d\n", urls[i],
+			url.UserName().String(), url.Host().String(), url.Port(),
+			url.IsValid());
+	}
+	return 0;
+}
+
+
+static int
+test_b64()
+{
+	const char* inputs[] = { "~~~", "u:\xfb\xff", "Aladdin:open sesame",
+		NULL };
+	for (int i = 0; inputs[i] != NULL; i++) {
+		printf("Base64Encode(\"%s\") = %s\n", inputs[i],
+			BHttpAuthentication::Base64Encode(inputs[i]).String());
+	}
+	printf("expected: fn5+ dTr7/w== QWxhZGRpbjpvcGVuIHNlc2FtZQ==\n");
+	// > 127 bytes, length % 256 == 1 (257 bytes)
+	BString longInput;
+	for (int i = 0; i < 257; i++)
+		longInput << 'a';
+	BString enc = BHttpAuthentication::Base64Encode(longInput);
+	int32 firstPad = enc.FindFirst('=');
+	printf("257 bytes: encoded length %" B_PRId32 ", first '=' at %" B_PRId32
+		" (expected length 344, first '=' at 342)\n", enc.Length(), firstPad);
+	return 0;
+}
+
+
+// #pragma mark - cookie jar tests
+
+
+static void
+list_cookies(BNetworkCookieJar& jar, const char* url)
+{
+	printf("  cookies for %s:", url);
+	BNetworkCookieJar::UrlIterator it = jar.GetUrlIterator(BUrl(url, false));
+	const BNetworkCookie* c;
+	int n = 0;
+	while ((c = it.Next()) != NULL) {
+		printf(" %s(secure=%d hostonly=%d validForUrl=%d)",
+			c->RawCookie(false).String(), c->Secure(), c->IsHostOnly(),
+			c->IsValidForUrl(BUrl(url, false)));
+		n++;
+	}
+	printf("%s\n", n == 0 ? " none" : "");
+}
+
+
+static int
+test_cookies()
+{
+	BNetworkCookieJar jar;
+	status_t s;
+
+	s = jar.AddCookie("hostonly=1", BUrl("http://example.com/", false));
+	printf("add hostonly=1 from http://example.com/: %s\n", strerror(s));
+	s = jar.AddCookie("sec=1; Secure", BUrl("https://example.com/", false));
+	printf("add sec=1; Secure from https://example.com/: %s\n", strerror(s));
+	s = jar.AddCookie("httpsec=1; Secure", BUrl("http://example.com/", false));
+	printf("add httpsec=1; Secure from http://example.com/: %s\n",
+		strerror(s));
+	s = jar.AddCookie("p=1; Path=/account",
+		BUrl("http://example.com/account", false));
+	printf("add p=1; Path=/account from http://example.com/account: %s\n",
+		strerror(s));
+
+	list_cookies(jar, "http://example.com/");
+	list_cookies(jar, "http://sub.example.com/");
+	list_cookies(jar, "http://example.com/account");
+	list_cookies(jar, "http://example.com/account/x");
+	return 0;
+}
+
+
+// The replaced cookie is removed from the list but not deleted: count the
+// heap growth over many replacements.
+static int
+test_cookieleak()
+{
+	BNetworkCookieJar jar;
+	BUrl url("http://example.com/", false);
+	for (int round = 0; round < 3; round++) {
+		area_info info;
+		ssize_t cookie = 0;
+		size_t before = 0;
+		while (get_next_area_info(B_CURRENT_TEAM, &cookie, &info) == B_OK)
+			before += info.ram_size;
+		for (int i = 0; i < 20000; i++) {
+			BString v;
+			v.SetToFormat("c=%d", i);
+			jar.AddCookie(v, url);
+		}
+		cookie = 0;
+		size_t after = 0;
+		while (get_next_area_info(B_CURRENT_TEAM, &cookie, &info) == B_OK)
+			after += info.ram_size;
+		printf("round %d: 20000 replacements of one cookie, team RAM +%zu KiB\n",
+			round, (after - before) / 1024);
+	}
+	int n = 0;
+	for (BNetworkCookieJar::Iterator it = jar.GetIterator(); it.Next() != NULL;)
+		n++;
+	printf("cookies in jar: %d\n", n);
+	return 0;
+}
+
+
+// #pragma mark - HTTP tests
+
+
+static BUrlProtocolListener sUploadListener;
+
+
+static int
+test_status12()
+{
+	start_server("status12");
+	BMallocIO output;
+	BUrlRequest* request = BUrlProtocolRoster::MakeRequest(
+		BUrl(url_for("/").String(), false), &output);
+	status_t s = run_request(request, 10000000);
+	const BHttpResult& result
+		= dynamic_cast<const BHttpResult&>(request->Result());
+	printf("request: %s, status %" B_PRId32 "\n", strerror(s),
+		result.StatusCode());
+	hexdump("status text", result.StatusText());
+	delete request;
+	return 0;
+}
+
+
+static int
+test_loop401()
+{
+	start_server("loop401");
+	BMallocIO output;
+	BUrlContext* context = new BUrlContext();
+	BUrlRequest* request = BUrlProtocolRoster::MakeRequest(
+		BUrl(url_for("/").String(), false), &output, NULL, context);
+	BHttpRequest* http = dynamic_cast<BHttpRequest*>(request);
+	http->SetUserName("u");
+	http->SetPassword("wrong");
+	status_t s = run_request(request, 5000000);
+	printf("request after 5 s: %s; server saw %" B_PRId32 " requests\n",
+		strerror(s), sConnections);
+	delete request;
+	return 0;
+}
+
+
+static int
+test_referer()
+{
+	start_server("referer");
+	BMallocIO output;
+	BString url = url_for("/a#frag", "user:secret");
+	BUrlRequest* request = BUrlProtocolRoster::MakeRequest(
+		BUrl(url.String(), false), &output);
+	status_t s = run_request(request, 10000000);
+	printf("request %s: %s\n", url.String(), strerror(s));
+	print_log();
+	delete request;
+	return 0;
+}
+
+
+static int
+test_credredirect()
+{
+	start_server("credredirect");
+	BMallocIO output;
+	BUrlContext* context = new BUrlContext();
+	BUrlRequest* request = BUrlProtocolRoster::MakeRequest(
+		BUrl(url_for("/a").String(), false), &output, NULL, context);
+	BHttpRequest* http = dynamic_cast<BHttpRequest*>(request);
+	http->SetUserName("origuser");
+	http->SetPassword("origpass");
+	status_t s = run_request(request, 10000000);
+	printf("request to 127.0.0.1 with credentials, redirected to localhost: "
+		"%s\n", strerror(s));
+	print_log();
+	printf("(Basic b3JpZ3VzZXI6b3JpZ3Bhc3M= is origuser:origpass)\n");
+	delete request;
+	return 0;
+}
+
+
+static int
+test_chunktrunc()
+{
+	start_server("chunktrunc");
+	BMallocIO output;
+	BUrlRequest* request = BUrlProtocolRoster::MakeRequest(
+		BUrl(url_for("/").String(), false), &output);
+	status_t s = run_request(request, 10000000);
+	printf("chunked response without the last chunk: request %s, "
+		"%zu bytes delivered\n", strerror(s), output.BufferLength());
+	delete request;
+	return 0;
+}
+
+
+static int
+test_securecookie()
+{
+	start_server("securecookie");
+	BUrlContext* context = new BUrlContext();
+	for (int i = 0; i < 2; i++) {
+		BMallocIO output;
+		BUrlRequest* request = BUrlProtocolRoster::MakeRequest(
+			BUrl(url_for(i == 0 ? "/set" : "/get").String(), false), &output,
+			NULL, context);
+		status_t s = run_request(request, 10000000);
+		printf("request %d: %s\n", i, strerror(s));
+		delete request;
+	}
+	print_log();
+	return 0;
+}
+
+
+static int
+test_devnull()
+{
+	BMallocIO output;
+	BUrlRequest* request = BUrlProtocolRoster::MakeRequest(
+		BUrl("file:///dev/null", false), &output);
+	status_t s = run_request(request, 3000000);
+	printf("file:///dev/null after 3 s: %s, %zu bytes of output\n",
+		strerror(s), output.BufferLength());
+	BString head((const char*)output.Buffer(),
+		output.BufferLength() < 64 ? output.BufferLength() : 64);
+	hexdump("first bytes", head);
+	delete request;
+	return 0;
+}
+
+
+static int
+test_upload(bool withListener)
+{
+	start_server("upload");
+	const char* path = "/tmp/sktest-upload.txt";
+	BFile file(path, B_CREATE_FILE | B_ERASE_FILE | B_WRITE_ONLY);
+	file.Write("hello\n", 6);
+	file.Unset();
+
+	BHttpForm form;
+	form.AddFile("f", BPath(path));
+	form.SetFormType(B_HTTP_FORM_MULTIPART);
+	BMallocIO output;
+	BUrlRequest* request = BUrlProtocolRoster::MakeRequest(
+		BUrl(url_for("/up").String(), false), &output,
+		withListener ? &sUploadListener : NULL);
+	dynamic_cast<BHttpRequest*>(request)->SetPostFields(form);
+	status_t s = run_request(request, 10000000);
+	printf("multipart file upload %s a listener: %s\n",
+		withListener ? "with" : "without", strerror(s));
+	delete request;
+	return 0;
+}
+
+
+int
+main(int argc, char** argv)
+{
+	if (argc < 2) {
+		fprintf(stderr, "usage: %s urlenc|longproto|authat|b64|cookies|"
+			"cookieleak|status12|loop401|referer|credredirect|chunktrunc|"
+			"securecookie|devnull|upload\n", argv[0]);
+		return 1;
+	}
+	setvbuf(stdout, NULL, _IOLBF, 0);
+	const char* t = argv[1];
+	if (!strcmp(t, "urlenc")) return test_urlenc();
+	if (!strcmp(t, "longproto")) return test_longproto();
+	if (!strcmp(t, "authat")) return test_authat();
+	if (!strcmp(t, "b64")) return test_b64();
+	if (!strcmp(t, "cookies")) return test_cookies();
+	if (!strcmp(t, "cookieleak")) return test_cookieleak();
+	if (!strcmp(t, "status12")) return test_status12();
+	if (!strcmp(t, "loop401")) return test_loop401();
+	if (!strcmp(t, "referer")) return test_referer();
+	if (!strcmp(t, "credredirect")) return test_credredirect();
+	if (!strcmp(t, "chunktrunc")) return test_chunktrunc();
+	if (!strcmp(t, "securecookie")) return test_securecookie();
+	if (!strcmp(t, "devnull")) return test_devnull();
+	if (!strcmp(t, "upload")) return test_upload(false);
+	if (!strcmp(t, "uploadlistener")) return test_upload(true);
+	fprintf(stderr, "unknown test %s\n", t);
+	return 1;
+}
