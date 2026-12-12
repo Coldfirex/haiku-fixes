@@ -1,4 +1,4 @@
-state: in progress, NOT ready. Branch mlock-private-cow 513c3f03d2 on PR #1088 (b24faef494). Needs a second fix
+state: in progress, NOT ready. Branch mlock-private-cow 513c3f03d2 on PR #1088 (b24faef494).
   retest pending with PR 1096 in the base (see below).
 Bug (PR 1088 review, TODO): mlock() of a MAP_PRIVATE file mapping wires the file cache's pages below the private
   area's anonymous cache; a truncate meanwhile frees a still-wired page: ASSERT page->WiredCount() == 0 in
@@ -13,12 +13,12 @@ Results (results-vm108.txt, VM 108, base 0f06921162 = installed 2027-1):
          fork). Private race 3 x 120 s: 1 clean (1.5 M mlock, 2.9 M truncates), 2 GPF. Shared 2 x 60 s clean.
          stress-ng --mlock 2 --mmaptorture 2 --mlockmany 1: VM went down (syslog lost in the rollback; rerun with
          previous_syslog capture before rollback).
-  No WiredCount assert with the fix; the GPFs are a different bug:
+  No WiredCount assert with the fix.
 The GPFs are NOT a new bug: it is the wired-range race fixed by PR 1096 (merged/kernel-vm-mlock-wired-range-race,
   a50e7579d0 on main, merged 12-10): unlock_memory_etc() -> VMArea::Unwire(base, size, writable) took another
   thread's range still being wired; rdi = 0xdeadbeef in vm_area_get_locked_cache <- lock_memory_etc + 0x3dd.
   The test base 0f06921162 (= installed 2027-1) predates it, and the write fault (page copy) keeps the range
-  unlocked longer, so it showed 2 of 3. Main and PR 1088's rebase have it.
+  unlocked longer, so it showed 2 of 3. Main has it; PR 1088 (base older than 1096) needs a rebase on main.
 Retest set (mlock/p2 in the audits-left scratchpad): 0f06921162 + a50e7579d0 (#1096) + a1523446cd (#1083 Bitmap,
   open; SetCanSwapPages uses GetHighestSet) + 1088 + fix, package 2027-92; stress-ng crash log now kept.
 Also still to verify: the commit message claim that mlock() after fork() left COW pages swappable.
