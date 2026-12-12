@@ -1,0 +1,18 @@
+state: local, branch http-stop-on-error-init (fix/http-stop-on-error-init locally), commit 28d0ddea01 on main f3139561f5
+subject: libnetservices: initialize the HTTP stop-on-error option
+found: services-kit-audit B36 (x86_64 sktest run: requests ended right after "Status line received: Code 401").
+upstream Haiku: same in master 9421b2cc49 (field added uninitialized in 78b1442051, 2020).
+review (2026-12-12, completeness):
+- siblings: every other option bit/field in _ResetOptions() is set (FollowLocation, DiscardData, DisableListener,
+  AutoReferer, SetCookies); fOptInputData/size and range start/end are set in both constructors' init lists.
+  Both constructors (url, copy) call _ResetOptions(); the copy constructor resets options (existing behaviour, kept).
+- error paths, locks: none involved. 32/64-bit: a bool bit field. Style: one line, tabs.
+- callers: FetchFileJob, WebAppInterface, websearchfs rely on the default (now false, as documented);
+  HTTPMediaIO sets true, AbstractServerProcess sets false explicitly.
+- other OSes: n/a (an uninitialized field); curl's --fail is off by default, same as the documented default here.
+tests: sktest notfound (new), whole sktest suite stock vs fix on gcc2, x86 (VM 109) and x86_64 (VM 108):
+  results-stock-*.txt / results-fix-*.txt. x86_64 0xff 6/10 -> 10/10, 0x00 9/10 -> 10/10; gcc2 0xff 0/10 -> 10/10;
+  x86 10/10 both. Only other diffs: x86_64 loop401/credredirect now run past the first 401 (were cut short by B36).
+REVIEW.md (fetched 2026-12-12): §1.1 Signed-off-by, §1.2 Assisted-by; §1.3 no foreign code; §1.4 testing
+  section (before/after, both Tier 1 targets incl. gcc2); §2 1 line; §3 kit, smoke pass + test given; not a §4
+  path; §9: lifetimes/ABI unchanged (private member). Revert plan in PR.md.

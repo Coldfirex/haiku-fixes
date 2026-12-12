@@ -1,0 +1,49 @@
+From 8318b5f7354a5e2e5270b4582e3dda2fef4bf006 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 11:56:53 -0600
+Subject: [PATCH] libnetservices2: delete the result semaphore with the result
+
+HttpResultPrivate creates a semaphore for every request and nothing
+deleted it, so each request left a kernel semaphore behind for the
+life of the team: 200 requests, 200 semaphores.
+
+Delete it in a destructor. The object is shared between the result and
+the session's request through a shared_ptr, so it goes when both are
+done with it. Copying it is now not allowed, as a copy would delete the
+same semaphore twice.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetservices2/HttpResultPrivate.h | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/src/kits/network/libnetservices2/HttpResultPrivate.h b/src/kits/network/libnetservices2/HttpResultPrivate.h
+index f347855306..1fe1d9c68e 100644
+--- a/src/kits/network/libnetservices2/HttpResultPrivate.h
++++ b/src/kits/network/libnetservices2/HttpResultPrivate.h
+@@ -46,6 +46,8 @@ struct HttpResultPrivate {
+ 
+ 	// Utility functions
+ 								HttpResultPrivate(int32 identifier);
++								HttpResultPrivate(const HttpResultPrivate&) = delete;
++								~HttpResultPrivate();
+ 			int32				GetStatusAtomic();
+ 			bool				CanCancel();
+ 			void				SetCancel();
+@@ -68,6 +70,12 @@ inline HttpResultPrivate::HttpResultPrivate(int32 identifier)
+ }
+ 
+ 
++inline HttpResultPrivate::~HttpResultPrivate()
++{
++	delete_sem(data_wait);
++}
++
++
+ inline int32
+ HttpResultPrivate::GetStatusAtomic()
+ {
+-- 
+2.56.1.windows.2
+

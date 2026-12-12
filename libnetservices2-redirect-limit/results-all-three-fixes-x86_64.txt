@@ -1,0 +1,67 @@
+### x86_64-ns2all: nstest redirloop
+A->B->A redirects, limit 3: status 302 HTTP/1.1 302 Found, body '' (server saw 4 connections)
+(exit 0)
+### x86_64-ns2all: nstest shortbody
+second request after a 10-byte body declared as 100: not completed after 5 s (server saw 1 connections)
+short-body request: not completed after 1 s (server saw 1 connections)
+thread 'http:data': 999 ms CPU in the last second
+(exit 0)
+### x86_64-ns2all: nstest longheader
+longheader: error: [bool BPrivate::Network::BHttpSession::Request::ReceiveResult()] Protocol error
+	Additional Info: Response did not include a complete header section (server saw 1 connections)
+(exit 0)
+### x86_64-ns2all: nstest emptyvalue
+emptyvalue: error: [BPrivate::Network::BHttpFields::Field::Field(BString&)] Invalid format or unsupported characters in input	 
+ (server saw 1 connections)
+(exit 0)
+### x86_64-ns2all: nstest early103
+early103: status 103 HTTP/1.1 103 Early Hints, body 'HTTP/1.1 200 OK
+Content-Length: 2
+
+ok' (server saw 1 connections)
+(exit 0)
+### x86_64-ns2all: nstest semleak
+semaphores: 7 before, 7 after 200 completed requests
+(exit 0)
+### x86_64-ns2all: nstest authredirect
+authredirect: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 2 connections)
+server saw:
+  request 1: Host 127.0.0.1:2680, Authorization Basic b3JpZ3VzZXI6b3JpZ3Bhc3M=
+  request 2: Host localhost:2680, Authorization Basic b3JpZ3VzZXI6b3JpZ3Bhc3M=
+(exit 0)
+### x86_64-ns2all: nstest b64auth
+b64auth: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 1 connections)
+server saw:
+  request 1: Host 127.0.0.1:2732, Authorization Basic dTr7_w==
+(exit 0)
+### x86_64-ns2all: nstest movefield
+move-assigned: name 'X-Test' value 'value' (expected 'value')
+move-constructed: value 'value'
+(exit 0)
+### x86_64-ns2all: nstest stall
+stalled body, timeout 2 s: not completed after 15 s (server saw 1 connections)
+(exit 0)
+### x86_64-ns2all: nstest longurl
+9000-byte path: error: [BPrivate::Network::HttpBuffer& BPrivate::Network::HttpBuffer::operator<<(const std::string_view&)] Protocol error
+	Additional Info: No capacity left in buffer to append data. (server saw 1 connections)
+(exit 0)
+### x86_64-ns2all: nstest bigzip
+70 MiB gzip body to a BDataIO target: error: [virtual ssize_t BPrivate::Network::HttpBodyDecompression::OutputStream::Write(const void*, size_t)] Protocol error
+	Additional Info: Decompressed HTTP response body exceeds the maximum supported size (server saw 1 connections)
+bytes written to the target: 67108864
+(exit 0)
+### x86_64-ns2all: nstest locale
+locale C (setlocale ok): parsed 1994-11-06
+locale de_DE.UTF-8 (setlocale ok): error: [void BPrivate::Network::BHttpTime::_Parse(const BString&)] The HTTP timestamp string does not match the expected format:	 Sun, 06 Nov 1994 08:49:37 GMT
+
+locale fr_FR.UTF-8 (setlocale ok): error: [void BPrivate::Network::BHttpTime::_Parse(const BString&)] The HTTP timestamp string does not match the expected format:	 Sun, 06 Nov 1994 08:49:37 GMT
+
+(exit 0)
+### x86_64-ns2all: nstest redironce
+one redirect, limit 1: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 2 connections)
+one redirect, limit 3: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 4 connections)
+one redirect, limit 127: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 6 connections)
+one redirect, limit 128: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 8 connections)
+one redirect, limit 200: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 10 connections)
+one redirect, limit 255: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 12 connections)
+(exit 0)

@@ -105,6 +105,8 @@ answer(int fd, const BString& request)
 	} else if (strcmp(sMode, "chunktrunc") == 0) {
 		reply = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n"
 			"5\r\nhello\r\n";
+	} else if (strcmp(sMode, "notfound") == 0) {
+		reply = "HTTP/1.1 404 Not Found\r\nContent-Length: 8\r\n\r\nnotfound";
 	} else if (strcmp(sMode, "securecookie") == 0) {
 		if (path == "/set") {
 			reply = "HTTP/1.1 200 OK\r\n"
@@ -488,6 +490,47 @@ test_chunktrunc()
 }
 
 
+// B36: a 404 with a body, without SetStopOnError(). The request should
+// end with B_RESOURCE_NOT_FOUND, report code 404 and deliver the 8-byte
+// body (not B_INTERRUPTED with no body). Before each
+// request a freed block of the object's size is filled with 0xff (or 0x00),
+// so an uninitialised option bit reads the same way on every build.
+static int
+test_notfound()
+{
+	start_server("notfound");
+	const int fills[] = {0xff, 0x00};
+	for (int f = 0; f < 2; f++) {
+		int fill = fills[f];
+		int good = 0;
+		BString first;
+		for (int i = 0; i < 10; i++) {
+			void* block = malloc(sizeof(BHttpRequest));
+			memset(block, fill, sizeof(BHttpRequest));
+			free(block);
+			BMallocIO output;
+			BUrlRequest* request = BUrlProtocolRoster::MakeRequest(
+				BUrl(url_for("/missing").String(), false), &output);
+			status_t s = run_request(request, 10000000);
+			int32 code = dynamic_cast<const BHttpResult&>(
+				request->Result()).StatusCode();
+			if (s == B_RESOURCE_NOT_FOUND && code == 404
+				&& output.BufferLength() == 8)
+				good++;
+			if (i == 0) {
+				first.SetToFormat("request %s, code %" B_PRId32 ", %zu bytes",
+					strerror(s), code, output.BufferLength());
+			}
+			delete request;
+		}
+		printf("heap filled with 0x%02x: %d/10 requests got "
+			"B_RESOURCE_NOT_FOUND, 404 and the 8-byte body (first: %s)\n",
+			fill, good, first.String());
+	}
+	return 0;
+}
+
+
 static int
 test_securecookie()
 {
@@ -555,7 +598,7 @@ main(int argc, char** argv)
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s urlenc|longproto|authat|b64|cookies|"
 			"cookieleak|status12|loop401|referer|credredirect|chunktrunc|"
-			"securecookie|devnull|upload\n", argv[0]);
+			"securecookie|devnull|upload|uploadlistener|notfound\n", argv[0]);
 		return 1;
 	}
 	setvbuf(stdout, NULL, _IOLBF, 0);
@@ -575,6 +618,7 @@ main(int argc, char** argv)
 	if (!strcmp(t, "devnull")) return test_devnull();
 	if (!strcmp(t, "upload")) return test_upload(false);
 	if (!strcmp(t, "uploadlistener")) return test_upload(true);
+	if (!strcmp(t, "notfound")) return test_notfound();
 	fprintf(stderr, "unknown test %s\n", t);
 	return 1;
 }

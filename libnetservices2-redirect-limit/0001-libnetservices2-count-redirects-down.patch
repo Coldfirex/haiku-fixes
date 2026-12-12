@@ -1,0 +1,46 @@
+From 667bcdc5ccb2a578fac813907c88c406d59fe784 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 11:56:50 -0600
+Subject: [PATCH] libnetservices2: count redirects down
+
+The request made for a redirect took its remaining redirect count from
+the original with a post-decrement, so it got the same count and only
+the original request, which is about to be dropped, was decremented.
+The limit set with SetMaxRedirections() was never reached, and a
+redirect loop (A -> B -> A) never ended.
+
+Give the new request one less than the original. The counter is also
+made uint8 like MaxRedirections(): as an int8, a limit of 128 or more
+was negative and no redirect was followed at all.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetservices2/HttpSession.cpp | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/src/kits/network/libnetservices2/HttpSession.cpp b/src/kits/network/libnetservices2/HttpSession.cpp
+index 41e83d78de..1fd397ec02 100644
+--- a/src/kits/network/libnetservices2/HttpSession.cpp
++++ b/src/kits/network/libnetservices2/HttpSession.cpp
+@@ -114,7 +114,7 @@ private:
+ 
+ 	// Redirection
+ 	bool fMightRedirect = false;
+-	int8 fRemainingRedirects;
++	uint8 fRemainingRedirects;
+ 
+ 	// Connection counter
+ 	std::unique_ptr<int32, CounterDeleter> fConnectionCounter;
+@@ -690,7 +690,7 @@ BHttpSession::Request::Request(Request& original, const BHttpSession::Redirect&
+ 		fRequest.ClearRequestBody();
+ 	}
+ 
+-	fRemainingRedirects = original.fRemainingRedirects--;
++	fRemainingRedirects = original.fRemainingRedirects - 1;
+ 
+ 	// inform the parser when we do a HEAD request, so not to expect content
+ 	if (fRequest.Method() == BHttpMethod::Head)
+-- 
+2.56.1.windows.2
+

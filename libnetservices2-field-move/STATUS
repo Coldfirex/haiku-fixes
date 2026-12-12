@@ -1,0 +1,13 @@
+state: local, branch libnetservices2-field-move, commit ff17c593a3 on main f3139561f5
+subject: libnetservices2: keep the value when move-assigning an HTTP field
+found: services-kit-audit B26 (code read, nstest movefield).
+upstream Haiku: same in master 9421b2cc49.
+review (2026-12-12, completeness):
+- siblings: move constructor, copy constructor and copy assignment are right; FieldName move ops fine.
+  BHttpFields move ops move the std::list (no Field move-assign). Moved-from Field keeps fRawField engaged, so
+  IsEmpty() is false on it (existing, same for the move constructor; not changed here).
+- 32/64-bit, locks: n/a. Style: one line.
+tests: nstest movefield (value '' -> 'value'), whole ns2 suite as in libnetservices2-redirect-limit; x86 + x86_64.
+  Unit test lines added to HttpProtocolTest.cpp: NOT built or run yet (services kit test add-on not built).
+REVIEW.md: §1 trailers; §2 1 line + 9 test lines; §1.4 testing section states the unit test was not run.
+  Revert plan in PR.md.

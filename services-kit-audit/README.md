@@ -268,3 +268,28 @@ asynchronous/dispatching listeners or BUrlSynchronousRequest.
    BFileRequest on /dev/null (B14).
 3. Check HaikuWebKit's use of BNetworkCookieJar (WebPositive) for S1.
 4. Proposed fixes, lowest risk first, after the results.
+
+## Fixes (2026-12-12)
+
+Order agreed with the user: B36, the 3aaa0b4fa4 cherry-pick, the small
+libnetservices2 fixes, then B1/B6/B27 encoding, legacy HttpRequest (S5, B8,
+S2, S4, B9), B14, cookies (S1, S9, B12, B13), credential scoping (S3, S6,
+S13), the libnetservices2 parser (B18-B21), then the rest.
+
+| Finding | hf folder | Branch (Coldfirex/Source) | State |
+|---|---|---|---|
+| B36 | http-stop-on-error-init | http-stop-on-error-init | pushed, PR link ready |
+| build (3aaa0b4fa4) | libnetservices2-serializer-types | libnetservices2-serializer-types | pushed, PR link ready |
+| S12 (+ int8 limit, below) | libnetservices2-redirect-limit | libnetservices2-redirect-limit | pushed, PR link ready |
+| B22 | libnetservices2-result-sem | libnetservices2-result-sem | pushed, PR link ready |
+| B26 | libnetservices2-field-move | libnetservices2-field-move | local; unit test lines still to be built |
+
+Found while fixing S12: `fRemainingRedirects` was an `int8`, so a
+SetMaxRedirections() limit of 128-255 was negative and no redirect was
+followed at all (nstest redironce: limits 128, 200, 255 return the 302).
+Fixed in the same commit (uint8). Haiku has the same.
+
+Test harness: build.sh and build-ns2.sh take `FIX=<dir>` to build with fixed
+sources laid over the shipped ones (out-<arch>-<dir>, ns2-<arch>-<dir>);
+run.sh takes the fix name as a second argument. New tests: sktest notfound
+(B36), nstest redironce.

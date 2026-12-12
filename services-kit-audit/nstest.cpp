@@ -121,6 +121,8 @@ answer(int fd, const BString& request)
 		send(fd, reply.String(), reply.Length(), 0);
 		send(fd, body.data(), body.size(), 0);
 		return;
+	} else if (strcmp(sMode, "redironce") == 0 && path == "/a") {
+		reply = "HTTP/1.1 302 Found\r\nLocation: /b\r\nContent-Length: 0\r\n\r\n";
 	} else if (strcmp(sMode, "early103") == 0) {
 		reply = "HTTP/1.1 103 Early Hints\r\nLink: </s.css>; rel=preload\r\n\r\n"
 			"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok";
@@ -251,7 +253,7 @@ main(int argc, char** argv)
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s redirloop|shortbody|longheader|emptyvalue|"
 			"early103|semleak|authredirect|b64auth|movefield|stall|\n"
-			"longurl|bigzip|locale\n", argv[0]);
+			"longurl|bigzip|locale|redironce\n", argv[0]);
 		return 1;
 	}
 	setvbuf(stdout, NULL, _IOLBF, 0);
@@ -337,6 +339,18 @@ main(int argc, char** argv)
 			}
 		}
 		setlocale(LC_ALL, "C");
+	} else if (strcmp(t, "redironce") == 0) {
+		// /a redirects once to /b; the redirect should be followed with
+		// any limit of 1 or more (int8 counter: 128..255 were negative)
+		const uint8 limits[] = {1, 3, 127, 128, 200, 255};
+		for (uint8 limit : limits) {
+			BHttpRequest request(url_for("/a"));
+			request.SetMaxRedirections(limit);
+			BHttpResult result = session.Execute(std::move(request));
+			BString label;
+			label.SetToFormat("one redirect, limit %u", limit);
+			report(label.String(), result, 5000000);
+		}
 	} else if (strcmp(t, "movefield") == 0) {
 		// B26: move assignment of a field
 		BHttpFields::Field a("X-Test", "value");

@@ -1,7 +1,8 @@
 #!/bin/bash
 # Run every sktest test for one build: run.sh <arch>   (gcc2, x86, x86_64)
 arch=$1
-B=~/ska/out-$arch/sktest
+B=~/ska/out-$arch${2:+-$2}/sktest
+# run.sh <arch> [fix name]: the build made with FIX=~/ska/<fix name>
 case $arch in x86) run="setarch x86" ;; *) run="" ;; esac
 t() {
 	echo "### $arch: sktest $*"
@@ -16,4 +17,4 @@ g() {
 for x in urlenc longproto authat b64 cookies cookieleak status12; do t $x; done
 g longproto
 g status12
-for x in loop401 referer credredirect chunktrunc securecookie devnull upload uploadlistener; do t $x; done
+for x in loop401 referer credredirect chunktrunc securecookie devnull upload uploadlistener notfound; do t $x; done

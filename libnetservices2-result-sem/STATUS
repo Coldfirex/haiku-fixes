@@ -1,0 +1,14 @@
+state: local, branch libnetservices2-result-sem, commit 8318b5f735 on main f3139561f5
+subject: libnetservices2: delete the result semaphore with the result
+found: services-kit-audit B22 (code read, nstest semleak).
+upstream Haiku: same in master 9421b2cc49 (no delete_sem anywhere in HttpResultPrivate.h).
+review (2026-12-12, completeness):
+- lifetime: only made by std::make_shared in HttpSession::Request; held by BHttpResult and the Request; waiters
+  (BHttpResult::Status/Fields/Body) hold the shared_ptr while in acquire_sem, so the sem outlives them.
+- copy constructor deleted (a copy would double-delete); nothing copied it (const member already blocked
+  assignment). Constructor throw path: sem not created, no destructor runs - fine.
+- other per-request kernel objects: none (sockets are closed by the Request). Locks: none added.
+- 32/64-bit: sem_id. Style: Haiku inline style as in the file.
+tests: nstest semleak 7 -> 207 stock, 7 -> 8 with this alone (7 with all three); whole ns2 suite as in
+  libnetservices2-redirect-limit. x86 + x86_64; gcc2 n/a.
+REVIEW.md: §1 trailers; §2 ~10 lines; §9 lifetimes (shared_ptr, no double delete). Revert plan in PR.md.

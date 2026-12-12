@@ -1,0 +1,36 @@
+From 28d0ddea01fe9b4dbc832a9b63bce4273a4693b6 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 11:49:11 -0600
+Subject: [PATCH] libnetservices: initialize the HTTP stop-on-error option
+
+BHttpRequest::_ResetOptions() set every option except fOptStopOnError,
+a one-bit field, so it held whatever was on the heap. When it read as
+set, every response with a status of 400 or above stopped the request:
+the body was dropped and the request ended with B_INTERRUPTED instead
+of the result (a 404 did not give B_RESOURCE_NOT_FOUND). It changed
+between builds and runs; it was set every time on an x86_64 VM.
+
+Default it to false, as documented for SetStopOnError(). Both
+constructors call _ResetOptions().
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetservices/HttpRequest.cpp | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/src/kits/network/libnetservices/HttpRequest.cpp b/src/kits/network/libnetservices/HttpRequest.cpp
+index 984dacea70..636b710552 100644
+--- a/src/kits/network/libnetservices/HttpRequest.cpp
++++ b/src/kits/network/libnetservices/HttpRequest.cpp
+@@ -393,6 +393,7 @@ BHttpRequest::_ResetOptions()
+ 	fOptPostFields = NULL;
+ 	fOptSetCookies = true;
+ 	fOptDiscardData = false;
++	fOptStopOnError = false;
+ 	fOptDisableListener = false;
+ 	fOptAutoReferer = true;
+ }
+-- 
+2.56.1.windows.2
+

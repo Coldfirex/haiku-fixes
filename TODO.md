@@ -94,9 +94,8 @@ VM 108 also has the ~/nvmm test kit.
 - About 15 code-read findings in the README, not started.
 
 ## BUrl and Services Kit audit (services-kit-audit/README.md, started 2026-12-12)
-- B36 (fOptStopOnError uninitialised) goes first in the fix order: one line, affects every in-tree caller.
-- Propose fix order (README Plan) and write the fixes; each gets the completeness review + REVIEW.md check.
-- Cherry-pick candidate: Haiku 3aaa0b4fa4 (HttpSerializer.h sys/types.h).
+- Next fixes (README "Fixes"): B26 unit test build, then B1/B6/B27 encoding, legacy HttpRequest (S5, B8, S2, S4,
+  B9), B14, cookies, credential scoping, libnetservices2 parser. Each: completeness review + REVIEW.md check.
 - Check whether HaikuWebKit still reads the BUrlContext cookie jar (decides S1/S9/B12 impact on WebPositive).
 
 ## Media Kit (ffmpeg add-on): encoder leftovers
