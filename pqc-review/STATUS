@@ -94,3 +94,18 @@ RECOMMENDED ORDER (small, independent, lowest risk first)
   3. riscv64 openssl3 >= 3.5 (port update).
   4. Design doc for hybrid Ed25519 + ML-DSA repo signing (needs your go-ahead before any code).
   5. Later: Yarrow -> ChaCha20 RNG; libtelnet legacy crypto removal.
+
+2026-12-12 follow-up: x86_gcc2 OpenSSH
+- Option (a) (config default mlkem768nistp256-sha256) does NOT work: stock OpenSSH servers do not offer it.
+  From VM 109 with -o KexAlgorithms=mlkem768nistp256-sha256: "no matching key exchange method" against
+  VM 108 (x86_64 OpenSSH 10.6p2 offers mlkem768x25519, sntrup761x25519, curve25519, ecdh) and against VM 109's
+  own sshd. It would only help gcc2<->gcc2. Dropped.
+- Option (b) is the fix, and HaikuPorts already has the pattern: git and nano recipes use
+  ARCHITECTURES="all !x86_gcc2", SECONDARY_ARCHITECTURES="x86", commandBinDir=$prefix/bin on x86_gcc2
+  (gcc 15 build, commands still in /bin). openssh-10.6p2.recipe today has ARCHITECTURES="all" and no secondary.
+  Its deps exist as x86 secondaries in the x86_gcc2 repo: openssl3_x86 3.5.7, libedit_x86, zlib_x86.
+- RenkuOS side: build/jam/DefaultBuildProfiles adds "openssh" by name (lines 98, 156, 234); on x86_gcc2 it
+  would need openssh_x86 (plus the repositories/HaikuPorts/x86_gcc2 package list). So the fix is two changes:
+  HaikuPorts recipe + RenkuOS image package name.
+- Next: prototype on VM 109 (setarch x86 build of openssh-10.6p2 in ~/pqc, no install), check config.h has
+  VARIABLE_DECLARATION_AFTER_CODE, `./ssh -Q kex` lists mlkem768x25519-sha256, and a connection to VM 108 uses it.
