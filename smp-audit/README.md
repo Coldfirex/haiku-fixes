@@ -1,0 +1,33 @@
+# SMP / scheduler audit notes (2026-12-12)
+
+## Woken priority-10 thread waits behind priority-1 spinners (every 10th wake)
+
+Cause: ThreadData::GoesAway() / HasQuantumEnded() add 1 to fAdditionalPenalty on every
+sleep (since 093c220267 "scheduler: Improve latencies", 2014-01-16; before, only CPU-bound
+threads got it). Effective priority = priority - fPriorityPenalty - (fAdditionalPenalty %
+effective), so a sleeping priority-10 thread cycles 10, 9, ..., 1. CancelPenalty() (on wake
+after > base_quantum/2 of sleep) clears only fPriorityPenalty. At effective 1 it ties with
+priority-1 threads and waits up to their quantum (5 ms in low latency mode). Haiku same.
+
+priowake.c (laptop, 8 priority-1 spinners, 2000 wakeups of a priority-10 sleeper):
+stock 2027-18: slow (>500 us) wakeups at gaps of exactly 10 (80 of 134 gaps; rest mostly
+multiples of 10), worst 2.8-4.9 ms (priowake-stock-2027-18.txt).
+
+Experiment (penalty-experiment.patch, 3rd commit): CancelPenalty() also clears
+fAdditionalPenalty. Before = main f3139561f5 + ICI fix (dfafd4ef), after = same + experiment
+(f31145f6), penalty-experiment.txt:
+
+| test | before | after |
+|---|---|---|
+| priowake 2 ms gap: mean / worst / >500 us | 78 us / 2507 us / 122 | 2 us / 656 us / 1 |
+| priowake 5 ms gap | 137 us / 4520 us / 160 | 5 us / 1488 us / 7 |
+| priowake no spinners | 38 / 182 us | 30 / 408 us (noise) |
+| fairness 8x prio10 900/100 us + 8 prio5 hogs | 38.2% / 60.3% | 35.2% / 63.3% |
+| fairness 8x prio10 9000/1000 us | 60.7% / 38.4% | 87.1% / 12.3% |
+| fairness 4x prio10 900/100 us | 23.7% / 74.7% | 22.7% / 75.6% |
+| fairness 8x prio10 200/2000 us | 8.2% / 90.4% | 9.1% / 89.6% |
+
+(fairness: CPU share of the priority-10 threads / of the priority-5 hogs.)
+Trade-off: threads that sleep > 0.5 ms between bursts now keep full priority, so the
+9000/1000 case takes the CPU it asks for from lower-priority hogs (12% left). Threads with
+short sleeps (CPU-bound demotion via fPriorityPenalty) unchanged. Policy decision: ask user.
