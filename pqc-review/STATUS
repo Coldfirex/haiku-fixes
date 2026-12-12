@@ -120,3 +120,22 @@ RECOMMENDED ORDER (small, independent, lowest risk first)
   RenkuOS DefaultBuildProfiles change (openssh_x86 on x86_gcc2); (3) build the package with haikuporter on VM 109,
   install + test sshd/ssh both ways (VM 109 <-> VM 108), check sshd_keymaker post-install and the
   settings/ssh paths, then restore stock.
+
+2026-12-12 follow-up: package/repo signing (corrects finding 3)
+- haikuporter can already sign repos: --sign-package-repository-privkey-file -> minisign -Sm repo -> repo.minisig
+  (PackageRepository.py; minisign = Ed25519). Haiku's own repos ARE signed: eu.hpkg.haiku-os.org
+  haiku/master/x86_64/current/repo.minisig and haikuports/.../repo.minisig exist ("signature from minisign secret
+  key", trusted comment timestamp + file:repo, hashed).
+- RenkuOS never checks it: no "minisig"/"minisign" anywhere in RenkuOS/Source origin/main; pkgman fetches repo +
+  repo.sha256 only. renkuos.freemyip.com/repo/<arch> has no repo.minisig (404). renkuports.druware.com answers
+  ANY missing path (repo.minisig, repo.sig) with its HTML front page and HTTP 200: a client that checks
+  for a signature must not treat 200 as "signature present" (parse it), and the server would be better
+  returning 404.
+- So the path is: (1) classical first: verify repo.minisig in the package kit (RefreshRepositoryRequest) against
+  public keys shipped in the image, sign RenkuOS's own repos the same way; (2) PQ later: minisign has no PQ
+  mode, so add a second, hybrid signature (Ed25519 + ML-DSA-65 via OpenSSL 3.5, or SLH-DSA) next to repo.minisig,
+  verified alongside it. Step (1) is useful today on its own (it closes "a compromised mirror = arbitrary
+  packages") and gives the key distribution that (2) reuses.
+- openssh_x86 package build: draft recipe now also sets REPLACES="openssh" on x86_gcc2 (haikuporter supports
+  REPLACES and CONFLICTS, RecipeAttributes.py). First haikuporter run on VM 109 failed: no python3 installed.
+  Queued: install python3 on VM 109 once services-kit (ce2dc8) releases its booking, build, then remove it again.
