@@ -362,7 +362,7 @@ hf mlock-private-cow/ (STATUS, results-vm108.txt). Tested as 513c3f03d2. VM 108,
 85c27c4f69 + #1096 + #1083 + 1088 + fix: private race 3 x 120 s and shared 2 x 60 s clean (stock panics within 95 s),
 behaviour check unchanged; gcc2 kernel_x86 builds. stress-ng mlock stressors hang the VM out of memory with and without
 the fix (RLIMIT_MEMLOCK gap, feature-gaps.md). #1088 rebased + force-pushed 2026-12-12; this branch 9f6d9654aa on it.
-Next: push the branch to the fork and open the PR (depends on #1088) when the user says go.
+Pushed to the fork 2026-12-12 (9f6d9654aa); PR link in mlock-private-cow/PR-LINK.txt, not opened yet.
 
 ## Post-quantum cryptography support (user request, 2026-12-12)
 Look into PQC support in RenkuOS. Starting point: Ubuntu's early-preview PQC PPA for 24.04 LTS,
