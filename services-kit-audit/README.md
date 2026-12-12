@@ -17,7 +17,8 @@ chunked framing before Content-Length (af9f7c296b), BUrl string regeneration
 HttpParser hardening.
 
 Status: code reading done. 16 legacy-kit findings confirmed by test on
-VM 109 x86 (gcc 15); gcc2 and x86_64 (VM 108) runs to follow. The
+VM 109, both x86 (gcc 15) and gcc2, with identical results (results-x86.txt,
+results-gcc2.txt); the x86_64 run on VM 108 follows. The
 libnetservices2 findings (part 2) are not tested yet.
 
 ## Confirmed by test
