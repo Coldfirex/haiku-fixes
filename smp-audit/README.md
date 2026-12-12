@@ -31,3 +31,18 @@ fAdditionalPenalty. Before = main f3139561f5 + ICI fix (dfafd4ef), after = same 
 Trade-off: threads that sleep > 0.5 ms between bursts now keep full priority, so the
 9000/1000 case takes the CPU it asks for from lower-priority hogs (12% left). Threads with
 short sleeps (CPU-bound demotion via fPriorityPenalty) unchanged. Policy decision: ask user.
+
+## Power saving mode: choose_core() NULL check (2026-12-12, not reproduced)
+
+power_saving.cpp choose_core(): when the small task core is full and no core
+in gCoreLoadHeap matches the thread's CPU mask, `core = choose_idle_core()` may
+return NULL (no package with an idle core and gIdlePackageList empty), and the
+next line dereferences it (`core->CPUMask()`) when the thread has a mask.
+Reached on wake-up after > 100 ms sleep (cache expired) with every core above
+kHighLoad. psmask.c (power saving mode, 2x/8x CPUs hogs, CPU-pinned threads
+that sleep 150 ms) ran 30 s and 60 s on VM 109 (2 CPUs, gcc2) without a panic:
+the cores apparently never all reached the high-load heap there. Candidate
+one-line fix (`if (core != NULL && useMask && ...)`), not PR-ready without a
+reproduction or instrumentation. psmask.c uses _kern_set_thread_affinity()
+because the 2027-18 libroot has no pthread_setaffinity_np(); build with
+`setarch x86 gcc` on VM 109 (gcc2 is C89).
