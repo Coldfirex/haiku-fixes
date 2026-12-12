@@ -100,7 +100,6 @@ Laptop: qemu 8.2.2 left installed; ~/nvmm workspace kept (kvm-unit-tests in ~/nv
 VM 108 also has the ~/nvmm test kit.
 
 ## libnetapi audit: leftovers (libnetapi-audit/README.md)
-- Resolver cache LRU one-liner (audit item 4): pushed to fork 2026-12-12; open the PR (netapi-resolver-cache-lru/PR-LINK.txt), then move to submitted/.
 - Audit items 8 and 10: on hold (user's choice, 2026-12-11).
 - About 15 code-read findings in the README, not started.
 

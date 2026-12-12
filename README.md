@@ -24,7 +24,6 @@ acpi-video-brightness/   acpi_video driver: _BCL 0x86/0x87 notifications
 abandoned/touchpad-drag-wide-contact/ width check was not the cause
 syslog-remote-forward/   optional RFC 3164 UDP client in syslog_daemon
 wireless-autojoin-poll/  poll for scan results when WLAN_SCANNED is missing
-netapi-resolver-cache-lru/ resolver cache LRU one-liner (libnetapi audit item 4); pushed, PR to open
 ```
 
 MediaConverter: fixes submitted as PRs #1145-#1151 (in submitted/); audit and test tools: [`mediaconverter-audit/STATUS`](mediaconverter-audit/STATUS).
