@@ -21,8 +21,8 @@ The failure is a test bug (B39): MalformedFramingTest asks for
 responses table for paths starting with /malformed/, so it got the generic
 reply. libnetservices2 frames that response correctly: nstest chunkcl (same
 bytes, own server) gets body "x" (x86_64). Fix: testserver.py dispatches
-/valid/ too; local commit 470f6a2eae on netservices2-test-build (#1276 branch),
-not pushed (user to decide: add to #1276 or separate PR). The test and the
+/valid/ too; commit 470f6a2eae pushed to #1276 (user decision),
+PR title/body updated to "make the malformed framing test build and pass". The test and the
 path came with af9f7c296b (RenkuOS only).
 
 The libnetservices2 fixes change no unit-test result (none of them is covered

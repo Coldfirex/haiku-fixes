@@ -11,7 +11,7 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | expander-output | [1195](https://github.com/RenkuOS/Source/pull/1195) | Expander: read the command's output as fast as it comes | 42 s -> 19 s for 20000 files; app audit |
 | tcp-shutdown-wakes-reader | [1204](https://github.com/RenkuOS/Source/pull/1204) | tcp: wake readers on shutdown(SHUT_RD) | kernel; found by libnetapi stress; needed by #1205 |
 | codycam-ftp-iac | [1272](https://github.com/RenkuOS/Source/pull/1272) | CodyCam: read Telnet commands in FTP replies byte by byte | follow-up to #1199 review (atomozero); app audit |
-| netservices2-test-build | [1276](https://github.com/RenkuOS/Source/pull/1276) | tests/netservices2: fix the build of the malformed framing test | services kit audit B38; needed to build the B26 unit test lines |
+| netservices2-test-build | [1276](https://github.com/RenkuOS/Source/pull/1276) | tests/netservices2: make the malformed framing test build and pass | services kit audit B38; needed to build the B26 unit test lines |
 | url-encode-bytes | [1282](https://github.com/RenkuOS/Source/pull/1282) | BUrl: percent-encode every byte as two hex digits | services kit audit B1 |
 | http-basic-base64 | [1283](https://github.com/RenkuOS/Source/pull/1283) | libnetservices: use the standard base64 alphabet for Basic auth | services kit audit B6 |
 | libnetservices2-basic-base64 | [1284](https://github.com/RenkuOS/Source/pull/1284) | libnetservices2: use the standard base64 alphabet for Basic auth | services kit audit B27 |

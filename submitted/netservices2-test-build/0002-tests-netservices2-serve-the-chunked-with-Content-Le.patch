@@ -1,0 +1,34 @@
+From 470f6a2eae3bf256036ec615e03faf211083e383 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 16:30:40 -0600
+Subject: [PATCH 2/2] tests/netservices2: serve the chunked-with-Content-Length
+ test response
+
+MalformedFramingTest requests /valid/chunked-with-content-length, but the
+test server only sends the raw responses of _malformed_response() for
+paths starting with /malformed/. That path got the server's generic
+answer instead, so the test failed although libnetservices2 frames the
+response correctly. Serve /valid/ paths from the same table.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/tests/kits/net/netservices2/testserver.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/tests/kits/net/netservices2/testserver.py b/src/tests/kits/net/netservices2/testserver.py
+index 04ca37e251..e28afbf808 100644
+--- a/src/tests/kits/net/netservices2/testserver.py
++++ b/src/tests/kits/net/netservices2/testserver.py
+@@ -71,7 +71,7 @@ class RequestHandler(http.server.BaseHTTPRequestHandler):
+     behaved.
+     """
+     def do_GET(self, write_response=True):
+-        if self.path.startswith('/malformed/'):
++        if self.path.startswith(('/malformed/', '/valid/')):
+             self._malformed_response()
+             return
+ 
+-- 
+2.56.1.windows.2
+

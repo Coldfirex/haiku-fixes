@@ -104,7 +104,7 @@ VM 108 also has the ~/nvmm test kit.
 - About 15 code-read findings in the README, not started.
 
 ## BUrl and Services Kit audit (services-kit-audit/README.md, started 2026-12-12)
-- B39 (testserver.py /valid/ dispatch, local commit 470f6a2eae): user to decide, add to #1276 or separate PR.
+
 - Next fixes (README "Fixes"):
   B14, cookies, credential scoping, libnetservices2 parser. Each: completeness review + REVIEW.md check.
 - Check whether HaikuWebKit still reads the BUrlContext cookie jar (decides S1/S9/B12 impact on WebPositive).
