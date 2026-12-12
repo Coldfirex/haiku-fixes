@@ -145,10 +145,33 @@ skips invalidation. Correct but not worth a PR alone; kept unsubmitted.
 ## Other improvement areas (not done)
 
 - nvmm_vcpu_stop() (NetBSD libnvmm v2 + comm page stop flag): QEMU kicks without signals.
-- os_ipi_kickall() kicks every CPU, also ones not running this machine's vCPUs (NetBSD
-  comment: "probably too expensive").
-- os_vmspace_fault() read-locks the address space for LookupArea() before vm_soft_fault()
-  locks it again: two lock round trips per EPT fault.
 - 2 MB EPT mappings for guest RAM.
 - no `arat` in guest CPUID (leaf 6 zeroed). Low value: guests idle with HLT, the HPET
   broadcast device stayed unused (next_event never) in /proc/timer_list.
+
+## 2026-12-11: kick only guest CPUs (item 2) and the EPT fault pre-check (item 3)
+
+Laptop, LAB kernel (rev 94) unless noted; drivers U (main + #1223-#1227 + #1234), K (U +
+os_ipi_kick: only CPUs running the machine's vCPUs, branch nvmm-kick-guest-cpus), F (U with the
+LookupArea() pre-check in os_vmspace_fault() removed), U2 (U again).
+
+| | U | K | F | U2 |
+|---|---|---|---|---|
+| exit (us) | 2.6 | 2.6 | 2.6 | 2.6 |
+| mmio exit (us) | 2.70 | 2.71-2.74 | 2.74-2.76 | 2.70-2.73 |
+| fresh page fault (us/page) | 3.31-3.33 | 3.12-3.16 | 3.29-3.34 | 3.30-3.33 |
+| maplock 30 s remaps | 2.006M | 2.336M | 1.750M | 2.001M |
+| Alpine 4 vCPU boot / fork / sha | 10-12 s / 0.45-0.48 / 1.5 | same | same | same |
+
+Item 3: no change. Without the pre-check, faults on GPAs with no area (MMIO, LAPIC) go through
+vm_soft_fault() and its locking, and maplock's guest runs collapsed (5517 in 30 s). The pre-check
+stays; the double lock is cheap next to the rest of the fault.
+
+Item 2: submitted/nvmm-kick-guest-cpus (+18% maplock, kicks within us; Alpine unchanged). On the
+fixed kernel (rev 95, nvmm-nested-protect): maplock U 1.995M, K 2.355M; kickrace mean latency at
+2/4/7 vCPUs U 8.2/27.7/91.5 us, K 8.9/19.4/120.5 us, and 3.8-4.0 ms with the kick disabled.
+
+The kickrace test (nvstress) found a host panic first: submitted/nvmm-nested-protect.
+
+Open: the Dec 8 nightly kernel (2027-18) + driver U gives 4-vCPU Alpine boot 15 s and fork
+1.27-1.36 s, against 0.45 s on the LAB kernel: cause unknown (TODO).

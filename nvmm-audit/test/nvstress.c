@@ -1214,7 +1214,9 @@ test_kickrace(int seconds, int vcpus)
 		remaps ? (double)total / remaps : 0.0, (long long)worst,
 		(long long)late, KICK_LATE_US, (long long)missing,
 		(long long)regressions);
-	bool ok = regressions == 0 && missing == 0;
+	/* without kicks a vCPU sees the change at its next timer exit, ms later:
+	   then nearly every remap is late; with them a few percent are */
+	bool ok = regressions == 0 && missing == 0 && late * 5 <= remaps;
 	printf("RESULT: %s\n", ok ? "ok" : "FAIL");
 	nvmm_machine_destroy(&g.mach);
 	return ok ? 0 : 1;
