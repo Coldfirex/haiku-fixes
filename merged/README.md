@@ -122,6 +122,14 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | netapi-prefix-length | [1207](https://github.com/RenkuOS/Source/pull/1207) | `f510fcaa` | libnetapi: fix IPv6 PrefixLength and link-level operator< |
 | netapi-ipv6-brackets | [1208](https://github.com/RenkuOS/Source/pull/1208) | `38da25a0` | libnetapi: accept bracketed IPv6 addresses in the resolver |
 | netapi-settings-disabled | [1209](https://github.com/RenkuOS/Source/pull/1209) | `a294c42a` | libnetapi: honour "disabled" for network services |
+| codycam-ftp-reply | [1199](https://github.com/RenkuOS/Source/pull/1199) | `1076ec56` | CodyCam: stop reading an FTP reply when the server closes |
+| netapi-r5-classes | [1210](https://github.com/RenkuOS/Source/pull/1210) | `cee14460` | libnetapi: fix BNetBuffer, BNetAddress and BNetEndpoint round trips |
+| netapi-dns-cache-expiry | [1211](https://github.com/RenkuOS/Source/pull/1211) | `988d6d72` | libbnetapi: NetworkAddressResolver checks for too old cached entries |
+| netapi-securesocket-copy | [1212](https://github.com/RenkuOS/Source/pull/1212) | `84444240` | libnetapi: don't share the TLS session in BSecureSocket's copy |
+| netapi-wireless-network | [1213](https://github.com/RenkuOS/Source/pull/1213) | `7be99329` | libnetapi: fix wireless_network flags and SSID copies |
+| netapi-persistent-network-cookie | [1214](https://github.com/RenkuOS/Source/pull/1214) | `e53c6f37` | libnetapi: advance the cookie in GetNextPersistentNetwork() |
+| netapi-abstractsocket-copy | [1215](https://github.com/RenkuOS/Source/pull/1215) | `6bda1fa9` | libnetapi: fix BAbstractSocket's copy constructor |
+| netapi-device-scan | [1216](https://github.com/RenkuOS/Source/pull/1216) | `f3139561` | libnetapi: time out BNetworkDevice::Scan() waits |
 | netapi-addresstest-size | [1218](https://github.com/RenkuOS/Source/pull/1218) | `db858592` | NetAddressTest: check BNetAddress's R5 size on 32-bit only |
 | netapi-socketmessenger-size | [1219](https://github.com/RenkuOS/Source/pull/1219) | `647b2b74` | libnetapi: bound the size of BSocketMessenger messages |
 | nvmm-cpuid-hide-crystal | [1223](https://github.com/RenkuOS/Source/pull/1223) | `d360a01e` | nvmm: don't pass the host's crystal clock leaf to VMX guests |

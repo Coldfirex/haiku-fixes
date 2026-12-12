@@ -5,7 +5,7 @@ Only what is still to do. Finished work is in merged/; submitted PRs are in subm
 ## App audits: leftovers (app-audits/README.md)
 - Minor code-reading findings listed in app-audits/README.md (StyledEdit, Expander, CodyCam). Not started.
 - CodyCam FtpClient Telnet fix (#1199 review): READY in codycam-ftp-iac/ (stock 6/11, fix 11/11 on x86_64 and
-  gcc2); submit after #1199 merges (rebase on main first).
+  gcc2); #1199 merged 2026-12-12, ready to submit (rebase on main first).
 
 ## Haiku tickets to look at (added 2026-12-10, user request)
 #18139 https://dev.haiku-os.org/ticket/18139
@@ -76,7 +76,7 @@ Laptop: qemu 8.2.2 left installed; ~/nvmm workspace kept (kvm-unit-tests in ~/nv
 VM 108 also has the ~/nvmm test kit.
 
 ## libnetapi audit: leftovers (libnetapi-audit/README.md)
-- Resolver cache MoveItem(i, CountItems()) one-liner (cache is FIFO, not LRU, audit item 4): waits until #1211 merges.
+- Resolver cache MoveItem(i, CountItems()) one-liner (cache is FIFO, not LRU, audit item 4): #1211 merged 2026-12-12, can be done now.
 - Audit items 8 and 10: on hold (user's choice, 2026-12-11).
 - About 15 code-read findings in the README, not started.
 

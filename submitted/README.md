@@ -9,15 +9,7 @@ Not yet submitted: repo root. On hold: `../hold/`.
 |---|---|---|---|
 | expander-settings | [1193](https://github.com/RenkuOS/Source/pull/1193) | Expander: do not overflow the name buffer reading the settings | app audit |
 | expander-output | [1195](https://github.com/RenkuOS/Source/pull/1195) | Expander: read the command's output as fast as it comes | 42 s -> 19 s for 20000 files; app audit |
-| codycam-ftp-reply | [1199](https://github.com/RenkuOS/Source/pull/1199) | CodyCam: stop reading an FTP reply when the server closes | endless loop / short-line abort; app audit |
 | tcp-shutdown-wakes-reader | [1204](https://github.com/RenkuOS/Source/pull/1204) | tcp: wake readers on shutdown(SHUT_RD) | kernel; found by libnetapi stress; needed by #1205 |
-| netapi-r5-classes | [1210](https://github.com/RenkuOS/Source/pull/1210) | libnetapi: fix BNetBuffer, BNetAddress and BNetEndpoint round trips | libnetapi audit |
-| netapi-dns-cache-expiry | [1211](https://github.com/RenkuOS/Source/pull/1211) | libbnetapi: NetworkAddressResolver checks for too old cached entries | cherry-pick of Haiku e6705d2831; libnetapi audit |
-| netapi-securesocket-copy | [1212](https://github.com/RenkuOS/Source/pull/1212) | libnetapi: don't share the TLS session in BSecureSocket's copy | libnetapi audit code-read item |
-| netapi-wireless-network | [1213](https://github.com/RenkuOS/Source/pull/1213) | libnetapi: fix wireless_network flags and SSID copies | libnetapi audit code-read items |
-| netapi-persistent-network-cookie | [1214](https://github.com/RenkuOS/Source/pull/1214) | libnetapi: advance the cookie in GetNextPersistentNetwork() | libnetapi audit item 1 |
-| netapi-abstractsocket-copy | [1215](https://github.com/RenkuOS/Source/pull/1215) | libnetapi: fix BAbstractSocket's copy constructor | libnetapi audit item 2 |
-| netapi-device-scan | [1216](https://github.com/RenkuOS/Source/pull/1216) | libnetapi: time out BNetworkDevice::Scan() waits | libnetapi audit item 3 |
 | udp-free-multicast | [1114](https://github.com/RenkuOS/Source/pull/1114) | udp: let ipv4 leave a socket's multicast groups when it is freed | stacked on #802; close-while-joined panic fix |
 | bfs-index-enospc | [994](https://github.com/RenkuOS/Source/pull/994) | bfs: don't commit half updated indices when the disk is full | |
 | hid-precision-touchpad | [1019](https://github.com/RenkuOS/Source/pull/1019) | hid_shared: add a protocol handler for Precision Touchpads | depends on #1010 |
