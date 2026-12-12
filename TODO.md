@@ -366,6 +366,7 @@ SysV hash, malloc locks, exec faults; jam fixed 3.6 s). Full build profiled too.
 candidate 1 (relink cc1 with GNU hash / local binding, measure on the laptop; tree ~/t15585/benchsrc kept).
 Other ideas not yet tried: jam -j level vs CPU count, ccache, precompiled headers, -O level and debug info for
 test builds, generated/ on a faster disk or tmpfs.
+Reference: Linux 7.5 faster builds, https://www.phoronix.com/news/Linux-7.5-Faster-Builds
 
 ## Post-quantum cryptography support (user request, 2026-12-12)
 Look into PQC support in RenkuOS. Starting point: Ubuntu's early-preview PQC PPA for 24.04 LTS,
