@@ -1,4 +1,5 @@
-state: tested (x86_64 VM 108 + gcc2 build), waiting for #1088. Branch mlock-private-cow 513c3f03d2 on PR #1088 (b24faef494).
+state: READY, not submitted (needs the user's go). Branch mlock-private-cow 9f6d9654aa on rebased #1088 62a3e59baf on main
+  f3139561f5 (#1088 force-pushed with lease 2026-12-12, b24faef494 -> 62a3e59baf). Not pushed to the fork yet.
 Bug (PR 1088 review, TODO): mlock() of a MAP_PRIVATE file mapping wires the file cache's pages below the private
   area's anonymous cache; a truncate meanwhile frees a still-wired page: ASSERT page->WiredCount() == 0 in
   VMCache::_FreePageRange().
@@ -37,3 +38,17 @@ fork() claim in the commit message: holds by code reading (not tested). VMAnonym
   no-swap bitmap of the cache that holds the page (page writer calls it on the page's own cache); after fork() a COW
   area's pages stay in the shared lower cache until written, so mlock() marking only the top cache (and wiring read-only,
   no copy) left them swappable. With the fix they are copied into the top cache, where the bit applies.
+Tested code = submitted code: lock_memory_etc, unlock_memory_etc, user_set_memory_swappable, VMArea::Unwire and
+  vm_page_write_modified_page_range are identical between the tested tree (0f06921162 + p3) and 9f6d9654aa; other
+  vm.cpp changes since the base (discard_area_range checks, signal-frame range checks) don't touch these paths.
+  Bitmap.cpp differs (#1083 still open; SetCanSwapPages -> GetHighestSet, same exposure as stock).
+review (completeness, 2026-12-12): siblings: other lock_memory_etc() users that read-wire private file mappings
+  (driver I/O on user buffers) keep the generic _FreePageRange TODO -> Known limits in PR.md. Error paths: lock error
+  -> break before marking that area; SetCanSwapPages error -> unwire then break; earlier areas stay marked (partial,
+  POSIX unspecified, Linux same) -> Known limits. Locks: address space lock never held across lock_memory_etc (it
+  takes it itself); area re-looked-up after wiring, end clamped to it. 32/64: gcc2 kernel_x86 builds. 80 cols ok,
+  comments accurate (#1088's TODO comment and test comment updated).
+Upstream Haiku: master vm.cpp (last commit 251b436c45, 2026-12-11) still wires the whole range read-only: same bug.
+REVIEW.md: §1 Signed-off-by + Assisted-by, no foreign code; §2 one function, one logical change (+82/-43), stacked on
+  #1088 (stated in PR.md); §3 kernel VM: race test before/after, behaviour check, stress-ng, comparison run, gcc2
+  build; §9 n/a (no untrusted input beyond syscall args, already range-checked). Revert plan in PR.md.
