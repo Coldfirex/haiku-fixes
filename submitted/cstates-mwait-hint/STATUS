@@ -17,7 +17,9 @@ Tests: cstnum.c (loop copy with faked leaf 5, run on VM 108): old vs new hints, 
   rev 97; kernel 76867104, module 81d4c384, listimage + syslog checked). hostwake 3 x 2000 at 0.2/2/5 ms:
   same within noise (hostwake-before.txt / -after.txt). Laptop restored to 2027-18.
   Side finding, not this change: "signal to spinning thread" 3.9 ms on the 2027-18 kernel vs 2.2 us on the
-  main kernel (and 2 us in performance.md earlier): see TODO.
+  main kernel (and 2 us in performance.md earlier): explained, already on main: 4cf76aa924 "kernel/signal:
+  Send ICIs for faster signal delivery" (Haiku 2278a36b28) came in with the 2026-12-07 upstream merge,
+  after the 2027-18 nightly; before it a running thread saw a signal only at its next interrupt/syscall.
 32-bit: x86_cstates (x86_gcc2, VM 109) builds, exit 0 (buildcheck-x86_gcc2.txt). Not run on 32-bit (VMs
   have no MWAIT).
 REVIEW.md: §1 Signed-off-by + Assisted-by, no foreign code; §2 one line, one bug; §3 real hardware for no
