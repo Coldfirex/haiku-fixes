@@ -69,6 +69,7 @@ host build tools where they compile there (hpkg, BMessage format, driver_setting
   ("common_snooze_etc(): called with interrupts disabled, timeout 500000",
   check from c054900882); a thread can't sleep in KDL anyway, so
   x86_reboot() is never reached. Photo: PXL_20261212_130645142.jpg.
+- Checked 2026-12-12: haiku/haiku master still has the snooze(); no RenkuOS PR.
 - Fix idea: spin(500000) instead of snooze(). First check RenkuOS PRs and
   haiku/haiku for an existing fix; test KDL reboot on the laptop and VM 108/109.
 
