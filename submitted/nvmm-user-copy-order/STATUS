@@ -1,4 +1,4 @@
-state: submitted 2026-12-11 as RenkuOS PR #1234 (branch nvmm-user-copy-order, c7d65fae17, on main c7defe4247)
+state: submitted 2026-12-11 as RenkuOS PR #1234 (branch nvmm-user-copy-order, c7d65fae17, on main c7defe4247); review follow-up 156e0448be pushed 2026-12-12
 Found by the DragonFly toyvirt/smallkern demo (nvmm-audit/test/dfly-port): toyvirt hides NX with
   NVMM_VCPU_CONF_CPUID, smallkern still saw it ("[!] PG_NX is enabled!"). nvmm-audit/test/cpuidmask.c then showed
   that no CPUID mask or exit ever took effect, and that the configure ioctl changed the caller's structure.
@@ -32,5 +32,28 @@ Tests (laptop .130, LAB kernel = main c7defe4247 + PRs #1223-#1227 + kernel PRs 
   kvm-unit-tests 1ec8933 (QEMU 8.2.2 -accel nvmm): U and LAB identical (see nvmm-audit/README.md).
 REVIEW.md: §1 Signed-off-by + Assisted-by, no foreign code; §2 6 lines; §3 driver: real hardware (Dell XPS 15
   9560, i7-7700HQ, CPUID 906E9, VMX + EPT; no PCI ID); §9 untrusted input: the change is what makes the user
-  pointers be read as user memory (user_memcpy checks them either way). Revert plan in PR.md. 32-bit N/A
+  pointers be read as user memory (correction 2026-12-12: user_memcpy does NOT check that they are user addresses, see the review round below). Revert plan in PR.md. 32-bit N/A
   (NVMM x86_64 only). In-tree test: not added (needs a VM guest; cpuidmask.c kept in hf nvmm-audit/test).
+Review round 1 (2026-12-12, 12akakor, collaborator, "using Kevin's review.md"): correct; asked for
+  IS_USER_ADDRESS(uaddr) in both helpers (user_memcpy only rejects ranges crossing the user/kernel boundary, so
+  with the direction fixed a caller could read kernel memory through VCPU_CONFIGURE and write the MACH_INFO reply
+  to a kernel address). Follow-up, separate PR: nvmm_control_hook() (nvmm_haiku.cpp) is missing the same check (TODO.md).
+  Fix: 156e0448be "nvmm: only copy to and from user addresses": os_copy_from_user/os_copy_to_user become static
+  inline functions returning B_BAD_ADDRESS unless IS_USER_ADDRESS(uaddr); nvmm_os.h includes <kernel.h>.
+  Replied on the PR 2026-12-12 (Coldfirex); PR description updated (second commit, revert plan, kaddr table).
+  review: siblings: the only other user copies in the driver are nvmm_control_hook's two user_memcpy calls (the
+  follow-up). All four os_copy_* callers only test for non-zero, so B_BAD_ADDRESS is fine. Single evaluation of
+  the arguments (functions, not macros). Start-address check only, as asked; a range that starts in user space
+  and runs into the kernel is still rejected by user_memcpy (validate_memory_range). kernel.h builds from C
+  (other C drivers include it). Built with no new warnings (the vmx/svm/nvmm_haiku warnings are pre-existing).
+  80 columns. Comment says why. 32-bit N/A (NVMM x86_64 only).
+  Tests (laptop .130, haiku-nvmmP rev 95 = LAB kernel a33c55be, packaged nvmm blocked with BlockedEntries,
+  listimage confirmed the override loaded; driver U = first commit, UC = both, built from ~/nvmm/tree nvmm-lab):
+  kaddr (nvmm-audit/test/kaddr.c; kernel_x86_64_text 0xffffffff80000000 as conf / data):
+    U: VCPU_CONFIGURE EINVAL, CTL MACH_INFO EINVAL (kernel memory read, rejected later) -> FAIL
+    UC: both EFAULT before any copy; user-address calls ok -> ok
+  cpuidmask UC: ok (del XD 24100800 -> 24000800, set bit0, leaf 1 del SSE, exit 12345678, conf changed 0 of 4,
+    mach info nvcpus 2 nram 12288).
+  Laptop restored afterwards (stock 2027-18 4512a6e2, no override, no settings/packages).
+  REVIEW.md: §1 Signed-off-by + Assisted-by; §2 small (18+/3-); §3 real hardware as above; §9 untrusted input:
+  this commit is the user-pointer validation. Revert plan updated in PR.md.

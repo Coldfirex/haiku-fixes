@@ -1,7 +1,7 @@
 From c7d65fae17137dd0cbc5ad5d284ca31351161ad7 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Fri, 11 Dec 2026 14:29:36 -0600
-Subject: [PATCH] nvmm: copy to and from user memory in the right direction
+Subject: [PATCH 1/2] nvmm: copy to and from user memory in the right direction
 
 NetBSD's copyin() and copyout() take the source address first, Haiku's
 user_memcpy() takes the destination first, but os_copy_from_user and
@@ -41,6 +41,72 @@ index 0487548476..5084e95bd2 100644
 + */
 +#define os_copy_from_user(uaddr, kaddr, len)	user_memcpy(kaddr, uaddr, len)
 +#define os_copy_to_user(kaddr, uaddr, len)	user_memcpy(uaddr, kaddr, len)
+ #endif
+ 
+ /* Vmspace. */
+-- 
+2.56.1.windows.2
+
+
+From 156e0448beeca261f32487753220a8595f2f69f3 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 06:37:24 -0600
+Subject: [PATCH 2/2] nvmm: only copy to and from user addresses
+
+user_memcpy() does not check that an address is a user address; it only
+rejects ranges that cross the user/kernel boundary. NVMM passes
+addresses from the ioctl argument (args->conf, args->data) straight to
+os_copy_from_user() and os_copy_to_user(), so a caller could make
+NVMM_IOC_VCPU_CONFIGURE read kernel memory and NVMM_IOC_CTL write to a
+kernel address. NetBSD's copyin() and copyout() reject such addresses.
+
+Make the two Haiku helpers inline functions that return B_BAD_ADDRESS
+for an address that is not a user address. NVMM has no in-kernel
+callers.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/drivers/nvmm/nvmm_os.h | 21 ++++++++++++++++++---
+ 1 file changed, 18 insertions(+), 3 deletions(-)
+
+diff --git a/src/add-ons/kernel/drivers/nvmm/nvmm_os.h b/src/add-ons/kernel/drivers/nvmm/nvmm_os.h
+index 5084e95bd2..90fba493ab 100644
+--- a/src/add-ons/kernel/drivers/nvmm/nvmm_os.h
++++ b/src/add-ons/kernel/drivers/nvmm/nvmm_os.h
+@@ -59,6 +59,7 @@
+ #include <sys/cdefs.h>
+ #include <Drivers.h>
+ #include <interrupts.h>
++#include <kernel.h>
+ #include <kernel/lock.h>
+ #include <SupportDefs.h>
+ #include <stdlib.h>
+@@ -380,10 +381,24 @@ bool os_preempt_disabled();
+ #elif defined(__HAIKU__)
+ /*
+  * copyin() and copyout() take the source first, user_memcpy() takes the
+- * destination first.
++ * destination first. user_memcpy() also accepts kernel addresses, so check
++ * that the caller's address is a user address, as copyin() and copyout() do.
+  */
+-#define os_copy_from_user(uaddr, kaddr, len)	user_memcpy(kaddr, uaddr, len)
+-#define os_copy_to_user(kaddr, uaddr, len)	user_memcpy(uaddr, kaddr, len)
++static inline int
++os_copy_from_user(const void *uaddr, void *kaddr, size_t len)
++{
++	if (!IS_USER_ADDRESS(uaddr))
++		return B_BAD_ADDRESS;
++	return user_memcpy(kaddr, uaddr, len);
++}
++
++static inline int
++os_copy_to_user(const void *kaddr, void *uaddr, size_t len)
++{
++	if (!IS_USER_ADDRESS(uaddr))
++		return B_BAD_ADDRESS;
++	return user_memcpy(uaddr, kaddr, len);
++}
  #endif
  
  /* Vmspace. */
