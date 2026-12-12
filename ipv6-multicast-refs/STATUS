@@ -1,5 +1,5 @@
-state: BLOCKED (runtime test impossible until the NDP leave bug below is fixed). Branch ipv6-multicast-refs 5076a87e89
-  on main f3139561f5 (cherry-pick of e4f4f0cd89, identical). Not pushed.
+state: TESTED, stacked on ipv6-leave-busy-interface. Branch ipv6-multicast-refs d16a810a00 on b288ee6cfa (main
+  f3139561f5); ipv6_leave_group() also uses MulticastGroupsLocker. Not pushed.
 What: port of c0f6a748ac (IPv4, merged in #802) to IPv6: interface references that multicast groups give up under
   sMulticastGroupsLock are released after it is unlocked (MulticastGroupsLocker), because destroying the interface
   takes the device receive lock, which deliver_multicast() holds while taking sMulticastGroupsLock.
@@ -26,3 +26,8 @@ Review (completeness, 2026-12-12): every group delete (ipv6_delta_membership, ~i
   is recursive, so no self-deadlock; handler list changed while the reader walks it - rare, #1183's design).
 Overlap: janos-szenfner #1183 / #1194 / #1129 touch ipv6.cpp; both of ours apply together (tested A/B build).
 Kit: bv6.sh (VM build), ipv6mc108.sh (snapshot run), mcstep6.sh, mcloop6.c, pcflood6.ps1, ctl.sh; results-vm108.txt.
+2026-12-12 rerun with the NDP fix underneath (ipv6-leave-busy-interface/results-vm108.txt): L = main + #1183 + NDP
+  fix + this: flood + 8-thread join/leave + 3 deletes 2/2 clean (3/3 interfaces freed, re-add ok, 0 panics), C2 ok;
+  one round lost to a virtio reopen hang after a correct teardown (not this code). The deadlock itself was not
+  reproduced (as for IPv4 on main); the test shows the patch frees interfaces with no regression under load.
+  gcc2: ipv6 module builds with both patches.

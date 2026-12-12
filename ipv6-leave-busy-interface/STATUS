@@ -1,4 +1,4 @@
-state: TESTING. Branch ipv6-leave-busy-interface b288ee6cfa on main f3139561f5 (3 files, +46/-1). Not pushed.
+state: TESTED (x86_64 VM 108 + gcc2 build). Branch ipv6-leave-busy-interface b288ee6cfa on main f3139561f5 (3 files, +46/-1). Not pushed.
 Bug (found 2026-12-12 while testing ipv6-multicast-refs, see that STATUS): ifconfig --delete on an interface with an
   IPv6 address never frees it; re-add fails ("General system error"), network lost until reboot. Stock 2027-1 and
   main. Cause: SetDown() marks the interface busy, ndp_remove_local() leaves its solicited-node groups by index,
@@ -17,3 +17,21 @@ Stacking: ipv6-multicast-refs (lock-order) now goes on top of this one (d16a810a
 Test plan (VM 108, snapshot ipv6-ndp-test, ipv6ndp108.sh): N = main + #1183 + this, L = N + lock-order; per round
   ctl.sh C2 (inet6 address, delete, re-add; failed on stock and main) then flood + mcloop6 + 3 deletes; N L x3.
   gcc2: ipv6 module on VM 109 (b109.sh).
+2026-12-12 VM 108 results (ipv6ndp108.sh, snapshot rolled back + deleted after):
+  C2 (inet6 address, delete, re-add, no multicast): before the fix FAILED on stock and main (never freed); with it
+  5/5 rounds freed (arp teardown) and re-added at once (6th: see 4-L).
+  Flood rounds (2000 pps IPv6 multicast from the PC, mcloop6 8 threads ~30 k join/leave rounds, 3 deletes):
+  N (main + #1183 + this) 3/3 and L (+ lock-order) 2/2: 3/3 teardowns each, every re-add ok, network up,
+  KDL/PANIC/ASSERT 0; ~72-80 k datagrams delivered per round. Before the fix: 0 teardowns, network lost (A/B runs).
+  4-L: C2's interface WAS freed (teardown logged), then the re-add hung in the virtio NIC reopen (no "virtio_pci:
+  using MSI-X" line, syslog stops, no panic) -> warm reset. Separate virtio_net close/reopen issue (TODO), not this
+  fix: 1 of ~22 reopens. Not seen in the IPv4-only runs before because IPv6 interfaces were never freed.
+gcc2: ipv6 module builds (VM 109, ipv6.o + multicast.o rebuilt, no warnings).
+Review (completeness): only IPV6_LEAVE_GROUP with a non-zero index takes the new path; join and index 0 unchanged.
+  Locks: sMulticastGroupsLock taken in ipv6_leave_group like ipv6_delta_membership; state found and dropped under
+  it; the group's own reference keeps state->Interface() valid. Error paths: no state -> B_DEVICE_NOT_FOUND as
+  before. With the lock-order patch on top, ipv6_leave_group uses MulticastGroupsLocker (d16a810a00). 32/64 ok.
+  Behaviour change: a socket can leave after its interface was removed (Linux does too). MCAST_LEAVE_GROUP (#1194,
+  open) uses its own path - note for janos when either merges.
+REVIEW.md: Signed-off-by + Assisted-by; one logical change, 46 lines; §3 network stack: before/after on VM, stress
+  (flood + 8-thread loop), gcc2 build; no new file (no SPDX); Haiku has the same code.

@@ -322,14 +322,12 @@ updated. Evidence: hf/submitted/bfs-index-enospc/evidence-vm108-resetctl-stock.t
 Already done by others: janos-szenfner on main (dce7d495f0 ref leak, baa5890da2 template sync incl. ClearStates in
 the destructor, b46e1f100c) and open PR #1183 (deliver_multicast socket refs, IPv4+IPv6 = the close-while-joined
 use-after-free). Open janos PRs in the same file: #1194 (RFC 3678 joins), #1129 (MCAST_* option size).
-- Lock order (port of c0f6a748ac): BLOCKED, see ipv6-multicast-refs/STATUS. Branch 5076a87e89 on main, builds
-  x86_64 + gcc2. VM 108 test: an inet6 address alone makes ifconfig --delete leave the interface unfreeable (stock
-  and main), so the deadlock path is unreachable. Fix that first (next item), then rerun the kit.
-- NEW (2026-12-12): NDP never leaves its solicited-node group on interface delete: SetDown() marks the interface
-  busy, ipv6_datalink_down() leaves by index, get_interface() refuses busy interfaces -> group keeps its interface
-  reference, interface never freed, re-add fails, network lost until reboot. Stock and main, Haiku same. Fix idea:
-  leave by interface pointer (an ipv6 module call that takes net_interface*), or let ndp_remove_local run before
-  SetBusy. Test: ctl.sh C2 (inet6 address, delete, re-add) must succeed.
+- Lock order (port of c0f6a748ac): TESTED, stacked on the NDP fix (ipv6-multicast-refs/STATUS). PR after the
+  NDP fix PR is up (depends on it).
+- NDP leave on interface delete: FIXED + TESTED, ipv6-leave-busy-interface/ (b288ee6cfa). Ready for PR.
+- NEW (2026-12-12): virtio_net reopen hang: after ifconfig --delete freed the interface, the re-add hung in the
+  virtio device reopen (no MSI-X line, syslog stops, no panic), 1 of ~22 reopens on VM 108 under an IPv6 flood.
+  ipv6-leave-busy-interface/results-vm108.txt (4-L). Not started; needs a KDL look (bt of ifconfig) next time.
 - NEW (2026-12-12): IP_MULTICAST_IF / IPV6_MULTICAST_IF: setsockopt deletes protocol->multicast_address while
   the send path (ipv4_send_routed_data / ipv6 send) reads it without any lock -> use-after-free if a send races
   the option change on the same socket. IPv4 takes sMulticastGroupsLock in setsockopt only, which protects
