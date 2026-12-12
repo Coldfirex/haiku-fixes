@@ -1,0 +1,21 @@
+state: TESTED. Branch ipv4-multicast-if-getsockopt e59220fa6b on main f3139561f5 (ipv4.cpp, +13/-10).
+Bug (TODO item "IP_MULTICAST_IF / IPV6_MULTICAST_IF", found 2026-12-12): setsockopt(IP_MULTICAST_IF) frees the old
+  address under sMulticastGroupsLock; getsockopt(IP_MULTICAST_IF) read protocol->multicast_address unlocked ->
+  copies freed kernel memory to userland. The socket layer does not serialize option calls (net_socket.cpp
+  socket_setsockopt/socket_send take no socket lock).
+Existing work check (2026-12-12): RenkuOS PRs/issues for IP_MULTICAST_IF, IPV6_MULTICAST_IF, multicast_address,
+  multicast interface, MULTICAST_IF; main log -S multicast_address.
+  - IPv4 send path: covered by idumych's open #1112 (copies the address under the lock, removes the old branch).
+  - IPv6 (setsockopt frees unlocked, ipv6_send_data reads unlocked): issue #1142 (idumych, open, no PR) plans the
+    IPv6 hook + the same locking after #1112. Left to #1142 by decision (user OK 2026-12-12).
+  - IPv4 getsockopt: NOT covered -> this fix. Applies with #1112 in either order (merge test, no conflict).
+  Haiku master: same unlocked getsockopt read.
+Tests (VM 108; results-vm108.txt): mcif_race (1 thread sets the option to an address and back, 3 read it):
+  stock 2027-1: 3/3 runs ~10 M of ~150 M reads returned freed memory (0xdeadbeef fill).
+  Snapshot, main network modules: M (main) 4/4 runs 7.8-8.9 M bad values; F (main + fix) 4/4 runs 0 bad values;
+  0 KDL/PANIC/ASSERT. In this tight loop throughput drops (~1.9 M reads instead of ~165 M per 30 s): readers and
+  setter now share the global sMulticastGroupsLock (the setter already took it).
+gcc2: ipv4 module builds (VM 109, ipv4.o fresh, no warnings in ipv4.cpp).
+Review: lock scope = struct copy only; user_memcpy after unlock (no fault under the lock); INADDR_ANY default kept;
+  length/type checks unchanged and before locking; no other unlocked reader in ipv4 besides the send path (#1112).
+  REVIEW.md: Signed-off-by + Assisted-by, one logical change, 23 lines, §3 before/after on VM, gcc2 build.

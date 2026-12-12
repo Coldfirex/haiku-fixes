@@ -325,7 +325,8 @@ use-after-free). Open janos PRs in the same file: #1194 (RFC 3678 joins), #1129 
 - NEW (2026-12-12): virtio_net reopen hang: after ifconfig --delete freed the interface, the re-add hung in the
   virtio device reopen (no MSI-X line, syslog stops, no panic), 1 of ~22 reopens on VM 108 under an IPv6 flood.
   ipv6-leave-busy-interface/results-vm108.txt (4-L). Not started; needs a KDL look (bt of ifconfig) next time.
-- NEW (2026-12-12): IP_MULTICAST_IF / IPV6_MULTICAST_IF: setsockopt deletes protocol->multicast_address while
+- IP_MULTICAST_IF / IPV6_MULTICAST_IF (2026-12-12): IPv4 getsockopt fixed + tested (ipv4-multicast-if-getsockopt/);
+  IPv4 send = #1112 (idumych), IPv6 = issue #1142 (wait for #1112). Original note: setsockopt deletes protocol->multicast_address while
   the send path (ipv4_send_routed_data / ipv6 send) reads it without any lock -> use-after-free if a send races
   the option change on the same socket. IPv4 takes sMulticastGroupsLock in setsockopt only, which protects
   nothing. Both stacks; not started. Check first whether the socket layer serializes send vs setsockopt.

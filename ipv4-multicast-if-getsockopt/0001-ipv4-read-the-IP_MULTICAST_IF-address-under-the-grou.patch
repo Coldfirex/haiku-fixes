@@ -1,0 +1,56 @@
+From e59220fa6bb0d40fe1cf09065992a986894a9bcc Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 13:30:09 -0600
+Subject: [PATCH] ipv4: read the IP_MULTICAST_IF address under the groups lock
+
+setsockopt(IP_MULTICAST_IF) frees the socket's previous multicast
+interface address with sMulticastGroupsLock held, but getsockopt()
+read it without the lock. A getsockopt() racing a setsockopt() on the
+same socket could copy freed memory to userland. The socket layer does
+not serialize option calls on one socket.
+
+Copy the address under the lock, and copy it to userland after
+unlocking.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/network/protocols/ipv4/ipv4.cpp    | 21 +++++++++++--------
+ 1 file changed, 12 insertions(+), 9 deletions(-)
+
+diff --git a/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp b/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp
+index 3dbaf8f703..88d471311c 100644
+--- a/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp
++++ b/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp
+@@ -1411,16 +1411,19 @@ ipv4_getsockopt(net_protocol* _protocol, int level, int option, void* value,
+ 				return B_BAD_VALUE;
+ 			if (!isDgramOrRaw)
+ 				return B_NOT_SUPPORTED;
+-			struct sockaddr_in defaultAddress;
+-			defaultAddress.sin_addr.s_addr = htonl(INADDR_ANY);
+-			struct sockaddr_in* address =
+-				(struct sockaddr_in*)protocol->multicast_address;
+-			if (address == NULL)
+-				address = &defaultAddress;
+-			if (user_memcpy(value, &address->sin_addr, sizeof(struct in_addr))
+-					!= B_OK) {
+-				return B_BAD_ADDRESS;
++			// setsockopt() frees the address with sMulticastGroupsLock held,
++			// so only copy it under the lock
++			struct in_addr address;
++			address.s_addr = htonl(INADDR_ANY);
++			{
++				MutexLocker _(sMulticastGroupsLock);
++				if (protocol->multicast_address != NULL) {
++					address = ((struct sockaddr_in*)
++						protocol->multicast_address)->sin_addr;
++				}
+ 			}
++			if (user_memcpy(value, &address, sizeof(struct in_addr)) != B_OK)
++				return B_BAD_ADDRESS;
+ 			return B_OK;
+ 		}
+ 		if (option == IP_MULTICAST_TTL) {
+-- 
+2.56.1.windows.2
+

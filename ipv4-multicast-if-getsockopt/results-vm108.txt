@@ -1,0 +1,37 @@
+## stock 2027-1 (userland run, no install)
+3 x 30 s, 1 setter + 3 readers: 10744208 / 10754247 / 10017112 bad values of ~150 M reads (first 0xefbeadde)
+
+## build (bv8.sh)
+base: f3139561 Merge pull request #1216 from Coldfirex/netapi-devi
+M tree: f3139561 Merge pull request #1216 from Coldfirex/netapi-device-scan; probe lines: 1
+M jam rc=1; don't know how to make notifications don't know how to make policy 
+M modules: datalink_protocols/arp datalink_protocols/ethernet_frame datalink_protocols/ipv6_datagram datalink_protocols/loopback_frame devices/ethernet devices/loopback devices/tunnel protocols/icmp protocols/icmp6 protocols/ipv4 protocols/ipv6 protocols/tcp protocols/udp protocols/unix stack 
+F tree: a706d668 ipv4: read the IP_MULTICAST_IF address under the groups lock; probe lines: 1
+F jam rc=1; don't know how to make notifications don't know how to make policy 
+F modules: datalink_protocols/arp datalink_protocols/ethernet_frame datalink_protocols/ipv6_datagram datalink_protocols/loopback_frame devices/ethernet devices/loopback devices/tunnel protocols/icmp protocols/icmp6 protocols/ipv4 protocols/ipv6 protocols/tcp protocols/udp protocols/unix stack 
+differs: ./protocols/ipv4
+=== bv6 done
+
+## snapshot run (ipv4mcif108.sh)
+13:42:13 start; kernel hrev60072+2027 Dec  6 2026 14:0
+13:42:14 pre: READY
+13:42:30 snapshot taken
+13:43:22 1-M: modules from non-packaged: 11 8bbbe6e6 
+13:43:52 1-M race 1: mcif_race: 28935412 sets, 170757382 reads, 0 errors, 8884598 bad values (first 0xefbeadde) rc=1
+13:44:23 1-M race 2: mcif_race: 26107666 sets, 162407883 reads, 0 errors, 7949253 bad values (first 0xefbeadde) rc=1
+13:44:23 1-M syslog KDL/PANIC/ASSERT: 0
+13:45:15 2-F: modules from non-packaged: 11 d518334c 
+13:45:45 2-F race 1: mcif_race: 636332 sets, 1917633 reads, 0 errors, 0 bad values rc=0
+13:46:16 2-F race 2: mcif_race: 643138 sets, 1912158 reads, 0 errors, 0 bad values rc=0
+13:46:16 2-F syslog KDL/PANIC/ASSERT: 0
+13:47:08 3-M: modules from non-packaged: 12 8bbbe6e6 
+13:47:38 3-M race 1: mcif_race: 26873856 sets, 163895149 reads, 0 errors, 7816781 bad values (first 0xefbeadde) rc=1
+13:48:09 3-M race 2: mcif_race: 26826188 sets, 162549304 reads, 0 errors, 8280233 bad values (first 0xefbeadde) rc=1
+13:48:09 3-M syslog KDL/PANIC/ASSERT: 0
+13:49:02 4-F: modules from non-packaged: 11 d518334c 
+13:49:32 4-F race 1: mcif_race: 624268 sets, 1869253 reads, 0 errors, 0 bad values rc=0
+13:50:02 4-F race 2: mcif_race: 604696 sets, 1837610 reads, 0 errors, 0 bad values rc=0
+13:50:03 4-F syslog KDL/PANIC/ASSERT: 0
+13:50:03 rolling back
+13:52:16 rolled back; kernel hrev60072+2027 Dec  6 2026 14:0; non-packaged network files: 0 (0 = clean); snapshot left: 0
+13:52:16 done
