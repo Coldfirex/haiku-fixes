@@ -1,0 +1,35 @@
+From 6691be349db95f36c42a6771a8b9df62bfdd6a1e Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 16:21:28 -0600
+Subject: [PATCH] scheduler: don't pick a negative core in
+ estimate_max_scheduling_latency()
+
+For a thread that has no core yet (spawned, never run),
+_user_estimate_max_scheduling_latency() picks a random core with
+get_random<int32>() % gCoreCount. The random value is negative half the
+time, and so is the remainder, so on machines with more than one core it
+reads a CoreEntry before the start of gCoreEntries. Use an unsigned
+random value.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/scheduler/scheduler.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/system/kernel/scheduler/scheduler.cpp b/src/system/kernel/scheduler/scheduler.cpp
+index 3f9ee1dc44..81d1f7b1ce 100644
+--- a/src/system/kernel/scheduler/scheduler.cpp
++++ b/src/system/kernel/scheduler/scheduler.cpp
+@@ -871,7 +871,7 @@ _user_estimate_max_scheduling_latency(thread_id id)
+ 	ThreadData* threadData = thread->scheduler_data;
+ 	CoreEntry* core = threadData->Core();
+ 	if (core == NULL)
+-		core = &gCoreEntries[get_random<int32>() % gCoreCount];
++		core = &gCoreEntries[get_random<uint32>() % (uint32)gCoreCount];
+ 
+ 	int32 threadCount = core->ThreadCount();
+ 	if (core->CPUCount() > 0)
+-- 
+2.56.1.windows.2
+

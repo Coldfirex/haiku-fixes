@@ -1,0 +1,60 @@
+ 22:35:03  up  2:11,  0 users,  load average: 1.72, 1.81, 1.12
+built
+2e32c7aed74a0c84cb76640100492a77  haiku-sched32.hpkg
+cba3264ed18004f8c9fb8bb71327df65  c/kernel_x86
+new kernel cba3264e
+=== STOCK 32-bit
+euid 0, mode 0
+root: set 1 -> No error, mode now 1
+root: set 0 -> No error, mode now 0
+root: set 7 (invalid) -> Invalid Argument
+child: euid 1000, get mode 0
+child: set 1 -> No error, mode now 1
+RESULT: FAIL (mode 0)
+never-run thread, 200000 calls:
+  100 us: 200000
+own thread: 100 us
+RESULT: done
+snapshot: {"data":"UPID:pve:0008A253:06E131F9:6B1DCCDC:qmsnapshot:109:
+"name":"sched-claude" "name":"pre-base-update-claude" "name":"current" 
+A reboot is necessary to complete the installation process.
+up with kernel cba3264e
+=== FIXED 32-bit
+euid 0, mode 0
+root: set 1 -> No error, mode now 1
+root: set 0 -> No error, mode now 0
+root: set 7 (invalid) -> Invalid Argument
+child: euid 1000, get mode 0
+child: set 1 -> Permission denied, mode now 0
+RESULT: PASS (mode 0)
+never-run thread, 200000 calls:
+  100 us: 200000
+own thread: 100 us
+RESULT: done
+never-run thread, 200000 calls:
+  100 us: 200000
+own thread: 100 us
+RESULT: done
+60:KERN: schedtest: 2048 calls, 2 cores, old index negative 529, new index out of range 0
+61:KERN: schedtest: 4096 calls, 2 cores, old index negative 1052, new index out of range 0
+62:KERN: schedtest: 8192 calls, 2 cores, old index negative 2070, new index out of range 0
+63:KERN: schedtest: 16384 calls, 2 cores, old index negative 4106, new index out of range 0
+64:KERN: schedtest: 32768 calls, 2 cores, old index negative 8277, new index out of range 0
+65:KERN: schedtest: 65536 calls, 2 cores, old index negative 16464, new index out of range 0
+66:KERN: schedtest: 131072 calls, 2 cores, old index negative 32793, new index out of range 0
+67:KERN: schedtest: 262144 calls, 2 cores, old index negative 65909, new index out of range 0
+CPU #0: "QEMU Virtual CPU version 2.5+"
+CPU #1: "QEMU Virtual CPU version 2.5+"
+rollback: {"data":"UPID:pve:0008A43D:06E15B5B:6B1DCD45:qmrollback:109:
+status after rollback: "status":"stopped"
+up with kernel 3da4451b
+delete snapshot: {"data":"UPID:pve:0008A73C:06E1969D:6B1DCDDD:qmdelsnapshot:1
+"name":"pre-base-update-claude" "name":"current" 
+/bin/python3
+/boot/home/al109
+/boot/home/ska
+latest
+latest.c
+schedmode
+schedmode.c
+ALL-DONE

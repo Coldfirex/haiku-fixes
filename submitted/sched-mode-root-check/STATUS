@@ -1,0 +1,24 @@
+state: ready 2026-12-12 (branch sched-mode-root-check, 3639a75dd0, on main f3139561f5)
+Origin: SMP/scheduler audit (smp-audit/README.md, TODO SMP section); user 2026-12-12 "yes, do the two scheduler fixes".
+Existing work: none in RenkuOS PRs (open/merged: set_scheduler_mode, scheduler_mode) or main's log;
+  Haiku master 9421b2cc49 same _user_set_scheduler_mode (checked 2026-12-12).
+Bug: _user_set_scheduler_mode() has no caller check; any uid can switch the system scheduler mode (and through
+  cpu_set_scheduler_mode the cpufreq/cpuidle policies). _user_set_cpu_enabled() checks geteuid() != 0.
+Fix: geteuid() != 0 -> B_PERMISSION_DENIED, before anything else. get_scheduler_mode stays open.
+review: callers: ProcessController (menu + restore at start), power_daemon lid_monitor; both uid 0 on a standard
+  install (ps uid column on the laptop: power_daemon uid 0; launch/system has no user setting). Kernel callers of
+  scheduler_set_operation_mode unaffected (syscall only). syscall_filter lists only get/estimate in BASIC, so
+  sandboxed teams already couldn't set it. Other system-wide kernel syscalls (rtc, syslog, profiler, debugger,
+  cpu enable, vfs) already check geteuid. geteuid() available via existing includes (builds x86_64 + gcc2).
+  80 cols, no CRLF, tabs.
+REVIEW.md: §1 Signed-off-by + Assisted-by, no foreign code; §2 two lines; §3 real hardware before/after (stock:
+  uid 1000 child switched the laptop to power saving; fixed: B_PERMISSION_DENIED, mode unchanged; root still
+  switches both ways); §9 n/a. Revert plan in PR.md. In-tree test: not added (needs root + setuid and changes
+  global state); test program smp-audit/schedmode.c kept here.
+Tests (laptop .130): smp-audit/schedmode.c on stock 2027-18 (4512a6e2) and haiku-sched (rev 105, 4f15b496);
+  smp-audit/sched-fixes-laptop.txt. Laptop restored to 2027-18.
+32-bit: VM 109 (x86_gcc2, 2 cores): kernel_x86 gcc2 build of main + both fixes + TEST commit, jam 0, no scheduler.cpp warnings
+  (needs LIBRARY_PATH + SetupEnvironment in non-interactive ssh, else rc fails -> kernel.rsrc -> no relink).
+  Snapshot boot (kernel cba3264e): schedmode stock FAIL / fixed PASS (uid 1000 B_PERMISSION_DENIED); latest 200k x2,
+  old index negative 65909/262144, new out of range 0, no panic. Rolled back to 3da4451b, snapshot deleted, python3 kept.
+  smp-audit/sched-fixes-vm109-32bit.txt.
