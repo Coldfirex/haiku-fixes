@@ -47,7 +47,7 @@ host build tools where they compile there (hpkg, BMessage format, driver_setting
 
 ## NVMM: follow-ups (nvmm-audit/README.md, performance.md; #1234 nvmm-user-copy-order is submitted)
 Not for submission alone: nvmm-ept-flush-reset (correct, no measurable effect).
-To open (user): submitted/nvmm-nested-protect then submitted/nvmm-kick-guest-cpus (both pushed; PR-LINK.txt in each).
+#1261 nvmm-nested-protect submitted. To open (user): submitted/nvmm-kick-guest-cpus (pushed; link in PR-LINK.txt).
 Unexplained: 4-vCPU Alpine fork 1.3 s on the Dec 8 nightly kernel (2027-18) vs 0.45 s on the LAB kernel, same
 driver U: find which change. killmap sometimes leaves kernel areas +17 / ~400 KB (LAB + U, twice; +0 on K):
 leak? Not checkable on the 2027-18 nightly: its driver predates the merged lock-order fix and killmap deadlocks.
