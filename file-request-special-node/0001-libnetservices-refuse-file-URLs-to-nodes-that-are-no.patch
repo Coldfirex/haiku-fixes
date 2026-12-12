@@ -1,0 +1,68 @@
+From 45a296033fc015ff8a7b41c1d9440901128e97f2 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 16:45:51 -0600
+Subject: [PATCH] libnetservices: refuse file: URLs to nodes that are not files
+ or folders
+
+BFileRequest served a regular file, and asserted that anything else was
+a directory. For a device, FIFO or socket (file:///dev/null) the assert
+fired and aborted the application, since asserts are enabled in release
+builds. Without the assert, BDirectory would fail to open, and the
+listing loop, which only stopped on B_ENTRY_NOT_FOUND, would write
+entries without end.
+
+Return B_NOT_SUPPORTED for such nodes, check that the directory opened,
+and stop the listing on any GetNextEntry() error.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetservices/FileRequest.cpp | 14 ++++++++++----
+ 1 file changed, 10 insertions(+), 4 deletions(-)
+
+diff --git a/src/kits/network/libnetservices/FileRequest.cpp b/src/kits/network/libnetservices/FileRequest.cpp
+index 113e193968..5222778778 100644
+--- a/src/kits/network/libnetservices/FileRequest.cpp
++++ b/src/kits/network/libnetservices/FileRequest.cpp
+@@ -7,7 +7,6 @@
+  */
+ 
+ 
+-#include <assert.h>
+ #include <stdlib.h>
+ 
+ #include <Directory.h>
+@@ -117,12 +116,19 @@ BFileRequest::_ProtocolLoop()
+ 	node_ref ref;
+ 	status_t error = node.GetNodeRef(&ref);
+ 
+-	// Stop here, and don't hit the assert below, if the file doesn't exist.
++	// Stop here if the file doesn't exist.
+ 	if (error != B_OK)
+ 		return error;
+ 
+-	assert(node.IsDirectory());
++	// Only files and directories are served: reading a device or FIFO
++	// may never end (file:///dev/zero), and it has nothing to list.
++	if (!node.IsDirectory())
++		return B_NOT_SUPPORTED;
++
+ 	BDirectory directory(&ref);
++	error = directory.InitCheck();
++	if (error != B_OK)
++		return error;
+ 
+ 	fResult.SetContentType("application/x-ftp-directory; charset=utf-8");
+ 		// This tells WebKit to use its FTP directory rendering code.
+@@ -146,7 +152,7 @@ BFileRequest::_ProtocolLoop()
+ 
+ 		char name[B_FILE_NAME_LENGTH];
+ 		BEntry entry;
+-		while (!fQuit && directory.GetNextEntry(&entry) != B_ENTRY_NOT_FOUND) {
++		while (!fQuit && directory.GetNextEntry(&entry) == B_OK) {
+ 			// We read directories using the EPLF (Easily Parsed List Format)
+ 			// This happens to be one of the formats that WebKit can understand,
+ 			// and it is not too hard to parse or generate.
+-- 
+2.56.1.windows.2
+

@@ -328,3 +328,5 @@ all five together; S2 also on top of B36 for x86_64):
 | B9 | submitted/http-chunked-truncated | PR #1295 |
 
 New sktest tests: chunkok, uploadbig, uploadbiglistener; loop401 prints the status.
+
+| B14 | file-request-special-node | pushed, PR link ready (sktest fileurl: special nodes assert -> B_NOT_SUPPORTED; dir/file/missing unchanged) |

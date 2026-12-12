@@ -645,6 +645,31 @@ test_devnull()
 }
 
 
+// B14 regression check: file: URLs that must still work (a regular file, a
+// directory listing) and other special nodes. Each runs in its own process
+// (sktest fileurl <url>), as an abort would end the whole run.
+static int
+test_fileurl(const char* url)
+{
+	BMallocIO output;
+	BUrlRequest* request = BUrlProtocolRoster::MakeRequest(BUrl(url, false),
+		&output);
+	status_t s = run_request(request, 3000000);
+	printf("%s: %s, %zu bytes", url, strerror(s), output.BufferLength());
+	BString text((const char*)output.Buffer(), output.BufferLength());
+	int32 lines = 0;
+	for (int32 i = 0; i < text.Length(); i++) {
+		if (text[i] == '\n')
+			lines++;
+	}
+	if (text.StartsWith("+/,\t..\r\n"))
+		printf(", directory listing of %" B_PRId32 " lines", lines);
+	printf("\n");
+	delete request;
+	return 0;
+}
+
+
 static int
 test_upload(bool withListener, int32 size)
 {
@@ -680,7 +705,7 @@ main(int argc, char** argv)
 		fprintf(stderr, "usage: %s urlenc|longproto|authat|b64|cookies|"
 			"cookieleak|status12|loop401|referer|credredirect|chunktrunc|"
 			"chunkok|securecookie|devnull|upload|uploadlistener|uploadbig|"
-			"uploadbiglistener|notfound\n", argv[0]);
+			"uploadbiglistener|notfound|fileurl <url>\n", argv[0]);
 		return 1;
 	}
 	setvbuf(stdout, NULL, _IOLBF, 0);
@@ -698,6 +723,7 @@ main(int argc, char** argv)
 	if (!strcmp(t, "chunktrunc")) return test_chunktrunc();
 	if (!strcmp(t, "securecookie")) return test_securecookie();
 	if (!strcmp(t, "devnull")) return test_devnull();
+	if (!strcmp(t, "fileurl") && argc > 2) return test_fileurl(argv[2]);
 	if (!strcmp(t, "chunkok")) return test_chunkok();
 	if (!strcmp(t, "upload")) return test_upload(false, 6);
 	if (!strcmp(t, "uploadlistener")) return test_upload(true, 6);

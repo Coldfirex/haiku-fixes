@@ -1,0 +1,19 @@
+state: pushed, branch file-request-special-node, commit 45a296033f on main f3139561f5
+subject: libnetservices: refuse file: URLs to nodes that are not files or folders
+found: services-kit-audit B14 (sktest devnull: assert aborts).
+existing work: no RenkuOS PR mentions FileRequest; main's last change to the file is 1d242620b4 (BUrl encoding).
+upstream Haiku: same code in master (README "same" column).
+review (2026-12-12, completeness):
+- siblings: regular file path unchanged (BFile InitCheck, GetSize, short read -> error). Symlinks are traversed
+  first (BEntry traverse), so a link to /dev/null is refused too. Missing node: GetNodeRef error, as before.
+- error paths: BDirectory InitCheck now checked; listing stops on any GetNextEntry error (previously only on
+  B_ENTRY_NOT_FOUND -> endless loop with an unset name buffer).
+- assert.h include dropped (no other assert in the file).
+- locks: none. 32/64-bit: n/a. Style: tabs, 80 cols.
+- other OSes: curl reads devices as streams (file:///dev/zero never ends); this change refuses them instead.
+tests: sktest fileurl (new) for /dev/null, /dev/zero, a FIFO, a directory, a file, a missing file; whole sktest suite
+  stock vs fix on gcc2 + x86 (VM 109) and x86_64 (VM 108): results-stock-*.txt / results-fix-*.txt. Only the four
+  special-node runs differ (assert -> B_NOT_SUPPORTED).
+REVIEW.md (fetched 2026-12-12): §1.1 Signed-off-by, §1.2 Assisted-by; §1.3 no foreign code; §1.4 testing
+  section (before/after, both Tier 1 targets incl. gcc2); §2 one file, small; §3 kit, smoke pass + test given; not a §4
+  path; §9: no ABI change (no header touched). Revert plan in PR.md.

@@ -18,3 +18,8 @@ for x in urlenc longproto authat b64 cookies cookieleak status12; do t $x; done
 g longproto
 g status12
 for x in loop401 referer credredirect chunktrunc chunkok securecookie devnull upload uploadlistener uploadbig uploadbiglistener notfound; do t $x; done
+# B14: file: URLs (each its own process: an abort ends only that run)
+mkdir -p /tmp/sktest-dir && echo a > /tmp/sktest-dir/a && echo b > /tmp/sktest-dir/b
+mkfifo /tmp/sktest-fifo 2>/dev/null
+echo hello > /tmp/sktest-file
+for u in file:///dev/null file:///dev/zero file:///tmp/sktest-fifo file:///tmp/sktest-dir file:///tmp/sktest-file file:///tmp/sktest-missing; do t fileurl $u; done

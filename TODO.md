@@ -108,7 +108,7 @@ VM 108 also has the ~/nvmm test kit.
 ## BUrl and Services Kit audit (services-kit-audit/README.md, started 2026-12-12)
 
 - Next fixes (README "Fixes"):
-  B14, cookies, credential scoping, libnetservices2 parser. Each: completeness review + REVIEW.md check.
+  cookies, credential scoping, libnetservices2 parser. Each: completeness review + REVIEW.md check.
 - Check whether HaikuWebKit still reads the BUrlContext cookie jar (decides S1/S9/B12 impact on WebPositive).
 
 ## Media Kit (ffmpeg add-on): encoder leftovers
