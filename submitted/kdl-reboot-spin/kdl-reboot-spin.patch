@@ -1,0 +1,41 @@
+From 3bbeacbf96e07101e96d55093608494f0bb3d0e9 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 07:27:27 -0600
+Subject: [PATCH] kernel/x86: busy-wait after the keyboard controller reset
+
+arch_cpu_shutdown() falls back to resetting the machine through the
+keyboard controller with interrupts disabled, then waits 0.5 s with
+snooze(). snooze() must not be called with interrupts disabled: KDEBUG
+kernels panic ("common_snooze_etc(): called with interrupts disabled"),
+and in the kernel debugger, where ACPI is skipped and this path always
+runs, no thread can sleep. So the "reboot" debugger command panicked on
+machines where the controller reset doesn't take effect at once, and
+x86_reboot() was never tried.
+
+Busy-wait with spin() instead.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/arch/x86/arch_cpu.cpp | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/src/system/kernel/arch/x86/arch_cpu.cpp b/src/system/kernel/arch/x86/arch_cpu.cpp
+index 1c2adbf5ac..fef9867757 100644
+--- a/src/system/kernel/arch/x86/arch_cpu.cpp
++++ b/src/system/kernel/arch/x86/arch_cpu.cpp
+@@ -1819,8 +1819,9 @@ arch_cpu_shutdown(bool rebootSystem)
+ 	// try to reset the system using the keyboard controller
+ 	out8(0xfe, 0x64);
+ 
+-	// Give some time to the controller to do its job (0.5s)
+-	snooze(500000);
++	// Give some time to the controller to do its job (0.5s). Busy-wait:
++	// interrupts are off, and this also runs in the kernel debugger.
++	spin(500000);
+ 
+ 	// if that didn't help, try it this way
+ 	x86_reboot();
+-- 
+2.56.1.windows.2
+

@@ -1,0 +1,22 @@
+state: ready, not submitted (branch kdl-reboot-spin, 3bbeacbf96, on main a9dd97a717; not pushed yet)
+Found 2026-12-12 on the laptop while debugging an NVMM deadlock: KDL "reboot" -> PANIC: common_snooze_etc():
+  called with interrupts disabled, timeout 500000 <- arch_cpu_shutdown <- cmd_reboot (photo
+  .claude/downloads/PXL_20261212_130645142.jpg).
+Cause: arch_cpu_shutdown() (arch/x86/arch_cpu.cpp): acpi_shutdown() returns early in KDL, then interrupts off,
+  out8(0xfe, 0x64), snooze(500000), x86_reboot(). snooze() with interrupts off panics on KDEBUG (check from
+  c054900882, 2019) and can't sleep in KDL anyway. On the laptop the KBC reset doesn't act within the window.
+Fix: spin(500000) (timer.cpp: busy-wait on system_time(), fine with interrupts off and in KDL).
+review: siblings: no other snooze() in arch_cpu_shutdown of any arch; apm_shutdown (32-bit) has none;
+  x86_reboot (32/64 arch.S) is a triple fault, no waiting. arch_debug_snooze() exists (KDL-only, mwaitx/tpause)
+  but spin() also serves the non-KDL path (ACPI reboot failed on a KDEBUG kernel), so spin. Error paths: no
+  change; restore_interrupts still reached if both resets fail. Locks: none. 32/64-bit: same file for both.
+  80 columns ok, comment accurate.
+Upstream Haiku: master has the same snooze() (checked 2026-12-12). No RenkuOS PR for it.
+Tests (laptop .130, i7-7700HQ): stock 2027-18 kernel: KDL reboot panics (above). haiku-kdlfix.hpkg (2027-18 +
+  kernel_x86_64 from main a9dd97a717 + this fix, rev 96, kernel 2d7cb71d; objdump: spin then x86_reboot):
+  KDL reboot reboots at once; Deskbar reboot ok (user tested both). Laptop restored to 2027-18 afterwards.
+  VMs can't show the bug (QEMU's KBC reset always works, so the wait is never reached).
+32-bit: kernel_x86 (x86_gcc2, VM 109) builds, exit 0, no warnings in arch_cpu.cpp (buildcheck-x86_gcc2.txt).
+  Not boot-tested on 32-bit (same code; VMs never reach it).
+REVIEW.md: §1 Signed-off-by + Assisted-by, no foreign code; §2 one line, one bug; §3 real hardware, before and
+  after; §9 n/a (no untrusted input). Revert plan in PR.md. In-tree test: not feasible (needs a reboot).
