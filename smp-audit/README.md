@@ -20,7 +20,7 @@ fAdditionalPenalty. Before = main f3139561f5 + ICI fix (dfafd4ef), after = same 
 | test | before | after |
 |---|---|---|
 | priowake 2 ms gap: mean / worst / >500 us | 78 us / 2507 us / 122 | 2 us / 656 us / 1 |
-| priowake 5 ms gap | 137 us / 4520 us / 160 | 5 us / 1488 us / 7 |
+| priowake 5 ms gap | 137 us / 4520 us / 160 | 5 us / 1488 us / 4 |
 | priowake no spinners | 38 / 182 us | 30 / 408 us (noise) |
 | fairness 8x prio10 900/100 us + 8 prio5 hogs | 38.2% / 60.3% | 35.2% / 63.3% |
 | fairness 8x prio10 9000/1000 us | 60.7% / 38.4% | 87.1% / 12.3% |
