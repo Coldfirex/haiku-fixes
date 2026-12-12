@@ -1,0 +1,80 @@
+From fc7c4b666e97ded947be11b3c95c55dfea7b7d61 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 16:27:43 -0600
+Subject: [PATCH] kernel/vm: mark every area of the range in mlock()'s second
+ pass
+
+user_set_memory_swappable() drops the address space lock between
+looking an area up (and wiring it) and marking its pages. If another
+thread split, shrank or replaced the area meanwhile (mmap(MAP_FIXED),
+munmap(), resize_area()), only the area now at areaStart was marked
+and the rest of [areaStart, areaEnd) was skipped: mlock() returned
+B_OK with those pages still swappable, munlock() left them unswappable,
+and a gap or a non-anonymous area there was not reported.
+
+Visit every area that now lies in the range instead, as the code
+before the change did.
+
+Reported by dcbeckman in the review of #1273.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/vm/vm.cpp | 26 ++++++++++++++++----------
+ 1 file changed, 16 insertions(+), 10 deletions(-)
+
+diff --git a/src/system/kernel/vm/vm.cpp b/src/system/kernel/vm/vm.cpp
+index bc8052f039..61191488cd 100644
+--- a/src/system/kernel/vm/vm.cpp
++++ b/src/system/kernel/vm/vm.cpp
+@@ -6566,15 +6566,22 @@ user_set_memory_swappable(const void* _address, size_t size, bool swappable)
+ 		}
+ 
+ 		{
++			// The areas may have changed while we didn't hold the lock: the
++			// one at areaStart may have been split, shrunk or replaced. So
++			// visit every area that now lies in [areaStart, areaEnd).
+ 			AddressSpaceReadLocker addressSpaceLocker;
+ 			error = addressSpaceLocker.SetTo(team_get_current_team_id());
+-			VMArea* area = error == B_OK
+-				? addressSpaceLocker.AddressSpace()->LookupArea(areaStart)
+-				: NULL;
+-			if (error == B_OK && area == NULL)
+-				error = B_BAD_ADDRESS;
++			addr_t position = areaStart;
++			while (error == B_OK && position != areaEnd) {
++				VMArea* area
++					= addressSpaceLocker.AddressSpace()->LookupArea(position);
++				if (area == NULL) {
++					error = B_BAD_ADDRESS;
++					break;
++				}
++				const addr_t end = std::min(areaEnd,
++					area->Base() + area->Size());
+ 
+-			if (area != NULL) {
+ 				VMCacheChainLocker cacheChainLocker(
+ 					vm_area_get_locked_cache(area));
+ 				VMAnonymousCache* anonCache = NULL;
+@@ -6584,15 +6591,14 @@ user_set_memory_swappable(const void* _address, size_t size, bool swappable)
+ 				} else if ((anonCache
+ 						= dynamic_cast<VMAnonymousCache*>(area->cache))
+ 							!= NULL) {
+-					// the area may have changed while we didn't hold the lock
+-					const addr_t end = std::min(areaEnd,
+-						area->Base() + area->Size());
+ 					error = anonCache->SetCanSwapPages(
+-						areaStart - area->Base(), end - areaStart, swappable);
++						position - area->Base(), end - position, swappable);
+ 				} else {
+ 					// Some other cache type? We cannot affect anything here.
+ 					error = EINVAL;
+ 				}
++
++				position = end;
+ 			}
+ 		}
+ 
+-- 
+2.56.1.windows.2
+

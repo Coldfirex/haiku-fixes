@@ -52,3 +52,17 @@ Upstream Haiku: master vm.cpp (last commit 251b436c45, 2026-12-11) still wires t
 REVIEW.md: §1 Signed-off-by + Assisted-by, no foreign code; §2 one function, one logical change (+82/-43), stacked on
   #1088 (stated in PR.md); §3 kernel VM: race test before/after, behaviour check, stress-ng, comparison run, gcc2
   build; §9 n/a (no untrusted input beyond syscall args, already range-checked). Revert plan in PR.md.
+Review 2026-12-12 (dcbeckman, CHANGES_REQUESTED on 9f6d9654aa): between the two AddressSpaceReadLocker blocks the
+  area at areaStart can be split/shrunk/replaced; the second block marked only the area now at areaStart and jumped
+  to areaEnd -> [end, areaEnd) skipped (mlock B_OK with pages swappable, munlock leaves no-swap bits, gap/file area
+  not reported). Verified by reading 9f6d9654aa (vm.cpp ~6570-6610); main and #1088 loop over every area.
+  Routed by comments-2b00d5 with a draft. Fix fc7c4b666e (0006-*.patch, separate commit on the PR head, not pushed):
+  second block loops LookupArea(position) over [areaStart, areaEnd), B_BAD_ADDRESS on a gap, SetCanSwapPages per
+  area, position = clamped end (always advances: the area found contains position). One loop covers munlock too.
+  Review: each pass takes and drops its cache chain lock; same offset formula as main; error paths unchanged
+  (unwire, then break); a new private area found in the second pass is marked but was not wired (wiring only
+  faults pages in; the mark is what mlock promises). 80 cols ok.
+  Test (mlockrev108.sh, pending VM 108): try-5 set + fix; new mlock_split_race (gap / file / anon replacement of 8
+  middle pages while mlock/munlock run): no panic, only 0/ENOMEM/EFAULT/EINVAL. It cannot observe the skipped range
+  itself (timing-dependent); the finding rests on the code reading. Plus mlockcow_check, private/shared races. gcc2
+  vm.cpp compile on VM 109 pending.
