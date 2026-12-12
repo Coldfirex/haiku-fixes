@@ -357,12 +357,12 @@ candidate 1 (relink cc1 with GNU hash / local binding, measure on the laptop; tr
 Other ideas not yet tried: jam -j level vs CPU count, ccache, precompiled headers, -O level and debug info for
 test builds, generated/ on a faster disk or tmpfs.
 
-## mlock() on MAP_PRIVATE file mappings (PR 1088 review): fix tested, waits for #1088
+## mlock() on MAP_PRIVATE file mappings (PR 1088 review): READY (mlock-private-cow/, on rebased #1088 62a3e59baf)
 hf mlock-private-cow/ (STATUS, results-vm108.txt). Branch mlock-private-cow 513c3f03d2 on PR 1088. VM 108, base +
 85c27c4f69 + #1096 + #1083 + 1088 + fix: private race 3 x 120 s and shared 2 x 60 s clean (stock panics within 95 s),
 behaviour check unchanged; gcc2 kernel_x86 builds. stress-ng mlock stressors hang the VM out of memory with and without
-the fix (RLIMIT_MEMLOCK gap, feature-gaps.md). Next: #1088 needs a rebase on main (its base predates #1096); then
-rebase this on it, rerun the race test, PR.
+the fix (RLIMIT_MEMLOCK gap, feature-gaps.md). #1088 rebased + force-pushed 2026-12-12; this branch 9f6d9654aa on it.
+Next: push the branch to the fork and open the PR (depends on #1088) when the user says go.
 
 ## Post-quantum cryptography support (user request, 2026-12-12)
 Look into PQC support in RenkuOS. Starting point: Ubuntu's early-preview PQC PPA for 24.04 LTS,
