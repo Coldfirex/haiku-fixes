@@ -65,6 +65,10 @@ host build tools where they compile there (hpkg, BMessage format, driver_setting
   minimal_quantum for priority < 120. smp-audit/latest.c: 1M calls, all 100 us,
   no panic (laptop, stock 2027-18). Low impact; fix = get_random<uint32>, formula
   intent unclear. _user_set_scheduler_mode() has no root check (set_cpu_enabled has).
+  low_latency.cpp rebalance_irqs(): uses other->CPUHeap()->PeekRoot() before
+  ASSERT(other != NULL), and reads that core's CPU heap without its lock (minor).
+  Read and found OK: thread block/unblock/timeout (cancel_timer waits for a running
+  hook), signal interrupt locking, ChooseNextThread, ChooseCoreAndCPU.
 - Method as for the other audits: read, write targeted stress tests
   (stress-ng --cpu-sched/--affinity/--yield, IPI storms, hotplug-less
   pin/unpin churn), test on the laptop and VM 108/109 (32-bit too).
