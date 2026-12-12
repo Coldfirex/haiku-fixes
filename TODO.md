@@ -68,6 +68,11 @@ host build tools where they compile there (hpkg, BMessage format, driver_setting
   C8, the state the quirk disables; C10 is never used. Proxmox test: Intel
   host, would need root args (-cpu Skylake-Client,+invtsc -overcommit
   cpu-pm=on) and host turbostat to see the real state.
+  Confirmed 2026-12-12 by smp-audit/cstnum.c (the init loop with faked leaf 5,
+  run on VM 108): with the 0x5e quirk, state 7 gets hint 0x40 instead of 0x60;
+  with a natural gap every state after it is shifted. Fix: fCode = (i - 1) << 4.
+  No change where leaf 5 has no gap (the laptop), so testable there only for
+  "no regression"; no 0x5e hardware here.
 - Method as for the other audits: read, write targeted stress tests
   (stress-ng --cpu-sched/--affinity/--yield, IPI storms, hotplug-less
   pin/unpin churn), test on the laptop and VM 108/109 (32-bit too).
