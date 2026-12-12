@@ -1,0 +1,41 @@
+state: ready, not submitted (branch nvmm-nested-protect, fd170a9098, on main a294c42a31; local, not pushed)
+Found by nvmm-audit/test/nvstress.c kickrace (written to test the planned "kick only guest CPUs" change): 4 vCPUs
+  spinning on one guest page that another thread remaps. On the LAB kernel + driver U it panicked the laptop
+  within the 10 s run (photos .claude/downloads/PXL_20261212_031410611.jpg, _031732548.jpg):
+  PANIC: ASSERT UNREACHABLE X86VMTranslationMapEPT.cpp:441 <- Protect <- vm_soft_fault <- os_vmspace_fault <-
+  nvmm_ioctl (vcpu run), thread "nvstress pthread".
+Cause: vm_soft_fault() calls map->ProtectPage() when the page it resolved is already mapped at the address (vm.cpp
+  ~4223). Two vCPUs faulting on the same GPA at once: the first maps, the second hits ProtectPage. EPT and RVI
+  Protect() were ASSERT_UNREACHABLE stubs (EPT since 099de13932, RVI since be817ba080). Pre-existing
+  on main and in Haiku master; any SMP guest can hit it, rarely (Alpine 4-vCPU runs never did).
+Fix: EPT Protect() modelled on X86VMTranslationMap64Bit::Protect (atomic test-and-set loop, keeps A/D, replaces
+  R/W/X + memory type bits); invalidates only entries that changed (the race case changes nothing, so no flush).
+  RVI Protect() = 64-bit Protect with B_EXECUTE_AREA added, as RVI Map() does. paging.h: EPT_PTE_MEMORY_TYPE_MASK.
+review: siblings: the other EPT stub Unmap(start,end) is only called by vm_init.cpp on the kernel map, unreachable
+  for guests; all other VMTranslationMap virtuals are implemented for EPT; RVI inherits the rest from 64-bit.
+  Other ProtectArea/ProtectPage callers (set_area_protection, fork/copy, mprotect) now also work on guest spaces
+  instead of panicking. Locking: callers hold map->Lock() as for the 64-bit map, which takes no lock in Protect
+  either; ThreadCPUPinner for the page mapper as in Query/ClearFlags. Invalidate: InvalidatePage -> Flush() ->
+  NVMM's flush callback bumps the hTLB generation and kicks (as for Unmap). Flags: EPT_PTE_PRESENT is the R bit;
+  Map() sets R always, W/X from B_WRITE_AREA/B_EXECUTE_AREA, IGNORE_PAT + memory type: Protect produces the same
+  bits as Map() for the same attributes (IGNORE_PAT kept from the old entry). RVI: 64-bit Protect handles
+  B_USER_PROTECTION the same way 64-bit Map does, so the bits match Map(). 80 columns ok (tab 4). Comments
+  accurate. 32-bit N/A (paging/nested built only for x86_64, arch/x86/Jamfile). AMD half built, not run.
+Upstream Haiku: master has the same stubs.
+Tests (laptop .130; kernel = LAB tree (main c7defe4247 + #1223-#1227 + #1234 + kernel PRs 1083/1084/1086/1087/
+  1088/1092/1094) + this change = haiku-nvmmP.hpkg rev 95, kernel a33c55be; driver U e612c470;
+  results ~/nvmm/results/P-protect):
+  without: kickrace 10 4 -> panic above (first run).
+  with: kickrace 10 4 ok (26551 remaps); 300 4 ok (764317 remaps); 120 2 ok (327561); 120 7 ok (265807, 91.5 us
+    mean, 0 missing); 0 regressions (stale tags) in all. 300 8 reported FAIL: 2 tags not seen within 50 ms,
+    6.5 ms mean, 0 regressions: 8 vCPU threads + the remap thread on 8 CPUs, so the latency was the scheduler;
+    nvstress now refuses vcpus >= CPU count.
+  io_assist, mem_assist, cpuidmask ok; life 60 s ok (kernel areas +0); maplock2 120 ok; killmap 20: kernel areas
+    +17 / +336 KB (seen before this change too: an earlier run gave +17 / +480 KB; noted, not this change);
+    fpu 30 ok; preempt_race ok; touchbench 3.302 us/page (U before: 3.31-3.33).
+  vmtest boot 2 (boot 9-10 s), kill 2, multi (3 VMs): ok. vmperf2 4 in P-protect/vmperf2.txt.
+REVIEW.md: §1 Signed-off-by + Assisted-by, no foreign code (pattern from the in-tree 64-bit Protect); §2 ~70
+  lines, one bug; §3 real hardware (Dell XPS 15 9560, i7-7700HQ, CPUID 906E9, VMX + EPT); AMD untested, said in
+  PR.md; §9 not untrusted input as such, but a user process (any NVMM user with 2+ vCPUs) could panic the host:
+  fixed. Revert plan in PR.md. 32-bit N/A. In-tree test: not added (needs VMX/SVM and a guest; kickrace kept in
+  hf nvmm-audit/test/nvstress.c).
