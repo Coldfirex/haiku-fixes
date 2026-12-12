@@ -4,8 +4,6 @@ Only what is still to do. Finished work is in merged/; submitted PRs are in subm
 
 ## App audits: leftovers (app-audits/README.md)
 - Minor code-reading findings listed in app-audits/README.md (StyledEdit, Expander, CodyCam). Not started.
-- CodyCam FtpClient Telnet fix (#1199 review): pushed to fork 2026-12-12, PR link in codycam-ftp-iac/PR-LINK.txt;
-  open the PR, then move the folder to submitted/.
 
 ## Haiku tickets to look at (added 2026-12-10, user request)
 #18139 https://dev.haiku-os.org/ticket/18139
