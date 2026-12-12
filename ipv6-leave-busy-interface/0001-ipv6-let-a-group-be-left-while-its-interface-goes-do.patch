@@ -1,0 +1,122 @@
+From b288ee6cfa9cdd443105366d093319d498d4721d Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 12:46:28 -0600
+Subject: [PATCH] ipv6: let a group be left while its interface goes down
+
+ifconfig --delete on an interface with an IPv6 address left it
+allocated forever: re-adding it failed, and the network stayed down
+until a reboot.
+
+remove_interface() calls Interface::SetDown(), which marks the
+interface busy and then takes each datalink down. ipv6_datagram's
+ndp_remove_local() leaves the solicited-node groups of the interface's
+addresses there, with IPV6_LEAVE_GROUP and the interface index. That
+looks the interface up with get_interface(), which refuses a busy
+interface, so the leave failed. The group keeps a reference to the
+interface, and nothing else leaves it later: the interface could never
+be freed.
+
+Leaving needs only the group, which still holds its interface. When
+the index gives no interface, find the group by index and leave it
+through that interface. A socket can now also leave a group after its
+interface was removed, as on Linux.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/network/protocols/ipv6/ipv6.cpp    | 31 ++++++++++++++++++-
+ .../network/protocols/ipv6/multicast.cpp      | 14 +++++++++
+ .../kernel/network/protocols/ipv6/multicast.h |  2 ++
+ 3 files changed, 46 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/network/protocols/ipv6/ipv6.cpp b/src/add-ons/kernel/network/protocols/ipv6/ipv6.cpp
+index 6dbd08e998..1e04de861f 100644
+--- a/src/add-ons/kernel/network/protocols/ipv6/ipv6.cpp
++++ b/src/add-ons/kernel/network/protocols/ipv6/ipv6.cpp
+@@ -1095,6 +1095,29 @@ ipv6_delta_membership(ipv6_protocol* protocol, int option,
+ }
+ 
+ 
++/*!	Leaves the group \a protocol joined on the interface with the given
++	index, using the interface the group holds. It works when that index no
++	longer gives an interface: while it goes down (ndp_remove_local() leaves
++	the solicited-node groups then) or after it was removed.
++*/
++static status_t
++ipv6_leave_group(ipv6_protocol* protocol, uint32 interfaceIndex,
++	const in6_addr* groupAddr)
++{
++	MutexLocker _(sMulticastGroupsLock);
++
++	IPv6MulticastFilter &filter = protocol->multicast_filter;
++	IPv6GroupInterface* state = filter.FindState(*groupAddr, interfaceIndex);
++	if (state == NULL)
++		return B_DEVICE_NOT_FOUND;
++
++	status_t status = ipv6_delta_group(state, IPV6_LEAVE_GROUP,
++		state->Interface(), NULL);
++	filter.ReturnState(state);
++	return status;
++}
++
++
+ static net_interface*
+ get_multicast_interface(const in6_addr* groupAddr)
+ {
+@@ -1129,8 +1152,14 @@ ipv6_delta_membership(ipv6_protocol* protocol, int option,
+ 	else
+ 		interface = sDatalinkModule->get_interface(sDomain, interfaceIndex);
+ 
+-	if (interface == NULL)
++	if (interface == NULL) {
++		// get_interface() refuses an interface that is going down, so a
++		// group joined on it could never be left, and its reference would
++		// keep the interface from being freed
++		if (option == IPV6_LEAVE_GROUP && interfaceIndex != 0)
++			return ipv6_leave_group(protocol, interfaceIndex, groupAddr);
+ 		return B_DEVICE_NOT_FOUND;
++	}
+ 
+ 	status_t status = ipv6_delta_membership(protocol, option, interface,
+ 		groupAddr, sourceAddr);
+diff --git a/src/add-ons/kernel/network/protocols/ipv6/multicast.cpp b/src/add-ons/kernel/network/protocols/ipv6/multicast.cpp
+index eb110cebcd..5db6c11b85 100644
+--- a/src/add-ons/kernel/network/protocols/ipv6/multicast.cpp
++++ b/src/add-ons/kernel/network/protocols/ipv6/multicast.cpp
+@@ -219,6 +219,20 @@ MulticastFilter<Addressing>::GetState(const AddressType &groupAddress,
+ }
+ 
+ 
++/*!	Returns the group this filter joined on the interface with the given
++	index, without looking the interface up: it works while the interface
++	is going down or after it was removed, as the group still holds a
++	reference to it.
++*/
++template<typename Addressing>
++typename MulticastFilter<Addressing>::GroupInterface *
++MulticastFilter<Addressing>::FindState(const AddressType &groupAddress,
++	uint32 interfaceIndex)
++{
++	return fStates.Lookup(std::make_pair(&groupAddress, interfaceIndex));
++}
++
++
+ template<typename Addressing> void
+ MulticastFilter<Addressing>::ReturnState(GroupInterface *state)
+ {
+diff --git a/src/add-ons/kernel/network/protocols/ipv6/multicast.h b/src/add-ons/kernel/network/protocols/ipv6/multicast.h
+index a5969b05ad..c10d727f1c 100644
+--- a/src/add-ons/kernel/network/protocols/ipv6/multicast.h
++++ b/src/add-ons/kernel/network/protocols/ipv6/multicast.h
+@@ -228,6 +228,8 @@ public:
+ 
+ 	status_t GetState(const AddressType &groupAddress,
+ 		net_interface *interface, GroupInterface* &state, bool create);
++	GroupInterface *FindState(const AddressType &groupAddress,
++		uint32 interfaceIndex);
+ 	void ReturnState(GroupInterface *state);
+ 	void ClearStates();
+ 
+-- 
+2.56.1.windows.2
+

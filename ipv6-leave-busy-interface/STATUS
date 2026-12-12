@@ -1,0 +1,19 @@
+state: TESTING. Branch ipv6-leave-busy-interface b288ee6cfa on main f3139561f5 (3 files, +46/-1). Not pushed.
+Bug (found 2026-12-12 while testing ipv6-multicast-refs, see that STATUS): ifconfig --delete on an interface with an
+  IPv6 address never frees it; re-add fails ("General system error"), network lost until reboot. Stock 2027-1 and
+  main. Cause: SetDown() marks the interface busy, ndp_remove_local() leaves its solicited-node groups by index,
+  get_interface() refuses busy interfaces -> leave fails -> the group's interface reference is never dropped.
+Fix: when the index gives no interface, IPV6_LEAVE_GROUP finds the group by index (new MulticastFilter::FindState)
+  and leaves it through the interface the group holds. Also lets a socket leave after its interface was removed
+  (Linux ipv6_sock_mc_drop() also finds the membership by ifindex without the device).
+Existing work check (2026-12-12, per the check-PRs rule): RenkuOS/Source open + draft + merged PRs and issues,
+  searched for ipv6_datagram, NDP, solicited, SetDown, IsBusy, remove_interface, ifconfig --delete, interface
+  reference, ipv6 multicast, ndp_remove_local; plus main's log for ipv6_datagram and stack/interfaces.cpp since
+  2026-10: NOT fixed or reported. Same files, other changes: janos-szenfner #1251 (ipv6_datagram init rollback),
+  #946 and #1268 (interfaces.cpp: on-demand IPv6 datalinks up, source selection), #1183/#1194 (ipv6.cpp). Haiku
+  master: same code (get_interface IsBusy check, ndp_remove_local leave by index).
+Stacking: ipv6-multicast-refs (lock-order) now goes on top of this one (d16a810a00), and converts the new
+  ipv6_leave_group() to MulticastGroupsLocker too.
+Test plan (VM 108, snapshot ipv6-ndp-test, ipv6ndp108.sh): N = main + #1183 + this, L = N + lock-order; per round
+  ctl.sh C2 (inet6 address, delete, re-add; failed on stock and main) then flood + mcloop6 + 3 deletes; N L x3.
+  gcc2: ipv6 module on VM 109 (b109.sh).
