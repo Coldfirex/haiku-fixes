@@ -53,9 +53,6 @@ host build tools where they compile there (hpkg, BMessage format, driver_setting
   pinning, cpufreq/cpuidle hooks), thread.cpp sleep/wake paths.
 - Known leads: priority-1 spinners delay priority-10 wakeups
   (nvmm-audit/performance.md); x86_cstates latency choices (KDL reboot fix: #1263).
-- Signal to a spinning thread: 3.9 ms on the 2027-18 nightly kernel, 2.2 us on main a9dd97a717 (hostwake,
-  2026-12-12, submitted/cstates-mwait-hint/hostwake-*.txt). Find what changed between them (fixed on main
-  already, or a timing difference?), and whether Haiku has it.
 - Method as for the other audits: read, write targeted stress tests
   (stress-ng --cpu-sched/--affinity/--yield, IPI storms, hotplug-less
   pin/unpin churn), test on the laptop and VM 108/109 (32-bit too).
