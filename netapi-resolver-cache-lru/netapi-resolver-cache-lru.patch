@@ -1,0 +1,36 @@
+From 3ed14d7ed3e8e01fd303092eb91f237b8abde2ed Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 11:58:08 -0600
+Subject: [PATCH] libnetapi: make the resolver cache really LRU
+
+On a cache hit, BNetworkAddressResolver::Resolve() moves the entry to
+the end of the list, so that the oldest entry is the least recently
+used one when the full cache drops item 0. It moved it to CountItems(),
+which BList::MoveItem() refuses as out of range, so the entry stayed
+where it was and the cache evicted in insertion order (FIFO): a name
+looked up all the time was dropped every 256 new names.
+
+Move it to the last index instead.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetapi/NetworkAddressResolver.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/kits/network/libnetapi/NetworkAddressResolver.cpp b/src/kits/network/libnetapi/NetworkAddressResolver.cpp
+index 2afbce604a..7c24c178be 100644
+--- a/src/kits/network/libnetapi/NetworkAddressResolver.cpp
++++ b/src/kits/network/libnetapi/NetworkAddressResolver.cpp
+@@ -329,7 +329,7 @@ BNetworkAddressResolver::Resolve(int family, const char* address,
+ 				break;
+ 			}
+ 			// This entry is now the MRU, move to end of list.
+-			sCacheMap.MoveItem(i, sCacheMap.CountItems());
++			sCacheMap.MoveItem(i, sCacheMap.CountItems() - 1);
+ 			return entry->fResolver;
+ 		}
+ 	}
+-- 
+2.56.1.windows.2
+

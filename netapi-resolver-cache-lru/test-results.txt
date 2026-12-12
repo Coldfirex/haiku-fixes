@@ -1,0 +1,87 @@
+# VM 108, x86_64 (gcc 15)
+
+######## x86_64
+stock-built: 789 symbols, diff vs installed: 8 lines
+fixed-built: 789 symbols, diff vs installed: 8 lines
+--- x86_64, installed library:
+full cache, port 1 hit: yes
+after one eviction: port 2 kept, port 1 evicted
+FAIL: cache is FIFO
+exit 1
+--- x86_64, stock library:
+full cache, port 1 hit: yes
+after one eviction: port 2 kept, port 1 evicted
+FAIL: cache is FIFO
+exit 1
+--- x86_64, fixed library:
+full cache, port 1 hit: yes
+after one eviction: port 2 evicted, port 1 kept
+PASS: cache is LRU
+exit 0
+--- dnsconc 90 s, stock
+dnsconc: 90 s, 314913 lookups, 0 wrong answers
+exit 0
+--- dnsconc 90 s, fixed
+dnsconc: 90 s, 319938 lookups, 0 wrong answers
+exit 0
+
+# VM 109, x86_gcc2 hybrid (gcc2 primary, x86 gcc 15 via setarch)
+
+######## gcc2
+stock-built: 723 symbols, diff vs installed: 5 lines
+fixed-built: 723 symbols, diff vs installed: 5 lines
+--- gcc2, installed library:
+full cache, port 1 hit: yes
+after one eviction: port 2 kept, port 1 evicted
+FAIL: cache is FIFO
+exit 1
+--- gcc2, stock library:
+full cache, port 1 hit: yes
+after one eviction: port 2 kept, port 1 evicted
+FAIL: cache is FIFO
+exit 1
+--- gcc2, fixed library:
+full cache, port 1 hit: yes
+after one eviction: port 2 evicted, port 1 kept
+PASS: cache is LRU
+exit 0
+
+######## x86
+stock-built: 790 symbols, diff vs installed: 8 lines
+fixed-built: 790 symbols, diff vs installed: 8 lines
+--- x86, installed library:
+runtime_loader: Cannot open file libstdc++.r4.so (needed by /boot/system/bin/setarch): No such file or directory
+exit 3
+--- x86, stock library:
+full cache, port 1 hit: yes
+after one eviction: port 2 kept, port 1 evicted
+FAIL: cache is FIFO
+exit 1
+--- x86, fixed library:
+full cache, port 1 hit: yes
+after one eviction: port 2 evicted, port 1 kept
+PASS: cache is LRU
+exit 0
+--- dnsconc 90 s, gcc2 stock
+dnsconc: 90 s, 256754 lookups, 0 wrong answers
+exit 0
+--- dnsconc 90 s, gcc2 fixed
+dnsconc: 90 s, 257165 lookups, 0 wrong answers
+exit 0
+--- dnsconc 90 s, x86 stock
+runtime_loader: Cannot open file libstdc++.r4.so (needed by /boot/system/bin/setarch): No such file or directory
+exit 3
+--- dnsconc 90 s, x86 fixed
+runtime_loader: Cannot open file libstdc++.r4.so (needed by /boot/system/bin/setarch): No such file or directory
+exit 3
+--- x86, installed library:
+full cache, port 1 hit: yes
+after one eviction: port 2 kept, port 1 evicted
+FAIL: cache is FIFO
+exit 1
+--- dnsconc 90 s, x86 stock
+dnsconc: 90 s, 262255 lookups, 0 wrong answers
+exit 0
+--- dnsconc 90 s, x86 fixed
+dnsconc: 90 s, 236162 lookups, 0 wrong answers
+exit 0

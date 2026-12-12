@@ -1,0 +1,17 @@
+state: ready, not pushed. Branch netapi-resolver-cache-lru 3ed14d7ed3 on upstream/main f3139561f5 (local only).
+Audit item 4 (libnetapi-audit/README.md): Resolve() cache hit did MoveItem(i, CountItems()), which BList::MoveItem
+  refuses (to >= count), so the "move to MRU" was a no-op and the 256-entry cache evicted FIFO. Fix: CountItems() - 1.
+  Waited for #1211 (same loop); #1211 merged 2026-12-12.
+Upstream Haiku: master NetworkAddressResolver.cpp:320 has the same line.
+review: siblings: the only MoveItem(..., CountItems()) in RenkuOS src/headers and in Haiku's network kit. Error
+  paths: MoveItem's bool is ignored as before; with i < count the move now always succeeds. Locks: under
+  sCacheLock as before. 32/64-bit: int32 index, no size change; tested on both. Style: one line, 80 cols; the
+  existing "move to end of list" comment is now accurate. Other OSes: not comparable (a libnetapi-private
+  cache; the intent, LRU, is stated in the code's own comment).
+REVIEW.md: §1 Signed-off-by + Assisted-by, own code; §2 one line, one change; §3 before/after test on both Tier 1
+  targets; §9 no new input handling.
+Tests (test-results.txt, test/lrutest.cpp, test/rclru.sh): VM 108 x86_64 + VM 109 gcc2 and x86: installed and
+  stock-built FIFO, fixed-built LRU. dnsconc (libnetapi-audit/stress) 90 s, 16 threads, 600 names: 0 wrong, no
+  crash, stock and fixed, all three. Stock/fixed exported symbols identical (gcc2 differs only in anonymous-
+  namespace names that embed the build path). Nothing installed; VMs booked/released in COORDINATION.md.
+In-tree test: not added (needs >256 resolves in one process and pointer identity; the hf test is enough).
