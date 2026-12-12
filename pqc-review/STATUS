@@ -162,3 +162,18 @@ VM 109 ~/pqc removed, nothing was installed there.
   parse the .minisig strictly (renkuports.druware.com returns HTML 200 for missing files). Package downloads are
   already checked against the per-package checksums in the repo file (ValidateChecksumJob), so signing the repo
   covers every package.
+
+2026-12-12 RNG note (user asked whether replacing Yarrow is dangerous; no work decided)
+- Yarrow (bus_managers/random/yarrow_rng.cpp) feeds /dev/random, /dev/urandom, getentropy() (libroot
+  getentropy.c -> RANDOM_GET_ENTROPY), so arc4random, OpenSSL, SSH, TLS. Entropy: thread_yield() timing +
+  system_time() in reseed(); hardware input only via queue_randomness from virtio-rng, AMD CCP, JH7110 TRNG.
+  No RDRAND/RDSEED anywhere in the kernel (only nvmm guest CPUID masks).
+- Kernel secure_get_random() (util/Random.cpp secure_random_value) is NOT Yarrow: simplified-MD4 hash of
+  counter, system_time, thread id, cpu, real_time_clock and previous outputs. Used for the kernel stack
+  protector canary (kernel/lib/stack_protector.cpp) and user address-space randomization
+  (vm/VMUserAddressSpace.cpp:478), tunnel MACs. Not shown exploitable, but no entropy pool behind it.
+- Risk of an RNG replacement: silent failure (predictable output, all tests pass), early-boot availability
+  (canary set before the module loads), blocking reads at startup, many consumers, 32/64-bit.
+- Safer order: (1) add RDRAND/RDSEED as an extra queue_randomness source; (2) secure_get_random() draws from the
+  CSPRNG once it is ready; (3) only then Yarrow -> ChaCha20 with known-answer tests + boot tests on all machines.
+  Kernel area: told the kernel-audit session (alan-be, a47bc2).
