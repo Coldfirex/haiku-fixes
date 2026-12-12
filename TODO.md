@@ -53,26 +53,9 @@ host build tools where they compile there (hpkg, BMessage format, driver_setting
   pinning, cpufreq/cpuidle hooks), thread.cpp sleep/wake paths.
 - Known leads: priority-1 spinners delay priority-10 wakeups
   (nvmm-audit/performance.md); x86_cstates latency choices (KDL reboot fix: #1263).
-- Suspected bug: x86_cstates numbers MWAIT hints by list position
-  (fCode = sCStateCount * 0x10), not by C-state; with a gap (the Skylake
-  0x5e quirk drops C5/C6) C7 is entered with the C5 hint. Confirm from
-  CPUID leaf 5 on the laptop/VMs and the Intel SDM before a fix.
-  Laptop (Kaby Lake 0x9e) leaf 5 EDX=0x11142120: MWAIT states 1-7 all
-  present, no gap, so hints are right there; the bug needs a gap (the
-  0x5e quirk, or a CPU whose leaf 5 skips a state). Needs a model-0x5e
-  machine, or a test that fakes the leaf-5 value, to show it.
-  Mapping (Linux intel_idle skl_cstates): MWAIT nibbles 1-7 = C1, C3, C6,
-  C7s, C8, C9, C10 (hints 0x00-0x60). The 0x5e quirk clears nibbles 5-6
-  (C8/C9, as Linux does only with PC10 off or SGX on), leaving 5 entries
-  numbered 0x00-0x40: the deepest, meant as C10 (0x60), is sent as 0x40 =
-  C8, the state the quirk disables; C10 is never used. Proxmox test: Intel
-  host, would need root args (-cpu Skylake-Client,+invtsc -overcommit
-  cpu-pm=on) and host turbostat to see the real state.
-  Confirmed 2026-12-12 by smp-audit/cstnum.c (the init loop with faked leaf 5,
-  run on VM 108): with the 0x5e quirk, state 7 gets hint 0x40 instead of 0x60;
-  with a natural gap every state after it is shifted. Fix: fCode = (i - 1) << 4.
-  No change where leaf 5 has no gap (the laptop), so testable there only for
-  "no regression"; no 0x5e hardware here.
+- Signal to a spinning thread: 3.9 ms on the 2027-18 nightly kernel, 2.2 us on main a9dd97a717 (hostwake,
+  2026-12-12, submitted/cstates-mwait-hint/hostwake-*.txt). Find what changed between them (fixed on main
+  already, or a timing difference?), and whether Haiku has it.
 - Method as for the other audits: read, write targeted stress tests
   (stress-ng --cpu-sched/--affinity/--yield, IPI storms, hotplug-less
   pin/unpin churn), test on the laptop and VM 108/109 (32-bit too).
