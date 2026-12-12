@@ -78,7 +78,10 @@ VM 108 also has the ~/nvmm test kit.
 ## libnetapi audit: leftovers (libnetapi-audit/README.md)
 - Resolver cache MoveItem(i, CountItems()) one-liner (cache is FIFO, not LRU, audit item 4): waits until #1211 merges.
 - Audit items 8 and 10: on hold (user's choice, 2026-12-11).
-- About 15 code-read findings in the README, not started. BUrl and the services kit were not audited.
+- About 15 code-read findings in the README, not started.
+
+## BUrl and Services Kit audit (services-kit-audit/README.md, started 2026-12-12)
+- Finish code reading (GopherRequest, HttpForm, HttpTime, listeners, libnetservices2), then test harnesses on VM 108/109.
 
 ## Media Kit (ffmpeg add-on): encoder leftovers
 Background: mediaconverter-audit/results/aenc-matrix.txt, mediaconverter-audit/trac-checks.md.
