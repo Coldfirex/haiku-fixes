@@ -345,7 +345,7 @@ Other ideas not yet tried: jam -j level vs CPU count, ccache, precompiled header
 test builds, generated/ on a faster disk or tmpfs.
 
 ## mlock() on MAP_PRIVATE file mappings still panics (found 2026-12-11, PR 1088 review)
-Fix WRITTEN 2026-12-12: branch mlock-private-cow 513c3f03d2 on PR 1088 (b24faef494). Per area: a copy-on-write
+Fix WRITTEN 2026-12-12 (hf mlock-private-cow/, STATUS has the results): branch mlock-private-cow 513c3f03d2 on PR 1088 (b24faef494). Per area: a copy-on-write
 area is wired for writing (copies the pages into its own cache first, like Linux mlock FOLL_WRITE), a read-only
 one is not wired; munlock() no longer wires. Test kit in the audits-left scratchpad (mlock/: mlockcow108.sh,
 mlockcow_check.c): VM 108 kernel build from 0f06921162 + both patches, test package 2027-91 inside snapshot
