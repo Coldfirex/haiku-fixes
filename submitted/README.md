@@ -38,3 +38,4 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | net-server-dhcp-deadlock | [1130](https://github.com/RenkuOS/Source/pull/1130) | net_server: do not wait for replies in the DHCP negotiator | TODO.md deadlock; overlaps #947, #945 |
 | ffmpeg-decoder-drain | [1159](https://github.com/RenkuOS/Source/pull/1159) | ffmpeg: drain the audio decoder at the end of the stream | FLAC last frame on reading; depends on #1158 |
 | nvmm-user-copy-order | [1234](https://github.com/RenkuOS/Source/pull/1234) | nvmm: copy to and from user memory in the right direction | kernel heap/stack leak; CPUID/TPR configuration never worked; NVMM audit |
+| ipv4-multicast-if-getsockopt | [1290](https://github.com/RenkuOS/Source/pull/1290) | ipv4: read the IP_MULTICAST_IF address under the groups lock | getsockopt use-after-free; send path = #1112, IPv6 = issue #1142 |
