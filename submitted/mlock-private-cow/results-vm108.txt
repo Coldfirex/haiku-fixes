@@ -282,3 +282,28 @@ Last message repeated 8 times.
 Last message repeated 8 times.
 Last message repeated 8 times.
 Last message repeated 7 times.
+
+## review fix run (mlockrev108.sh, 2026-12-12)
+16:34:25 start; kernel hrev60072+2027 Dec  6 2026 14:0
+16:34:36 tree: 01d919eb kernel/vm: mark every area of the range in mlock()'s second pass 4c019464 kernel/vm: copy a private mapping's pages before mlock() wires them f09a05a4 kernel/vm: don't wire a file mapping's pages in mlock() only to fail db7fa10e kernel/util: fix Bitmap::GetHighestSet() on a bitmap with no bit set 2f9294d8 kernel/vm: don't let unlock_memory_etc() take a range still being wired 68140a32 kernel/vm: do not write a page the cache removed meanwhile 
+16:34:59 build: jam 0 
+16:36:35 repack: version	r1~beta6_hrev60072_2027-95 adc48963 4e2a602d  
+16:36:36 tests build: mlock_split_race mlock_truncate_race_test mlockcow_check 
+16:36:56 stock mlock_split_race 20 s: mlock_split_race: 678661 calls: 292700 ok, 92999 ENOMEM/EFAULT, 292962 EINVAL, 0 other; final mlock 0 munlock 0 rc=0 
+16:36:56 stock mlockcow_check: private rw: mlock() = 0                                    ok|private rw: mapping shows the file's data                  ok|private rw: write to the mapping stays private             ok|private rw: munlock()                                      ok|private ro: mlock() = 0                                    ok|private ro: mapping shows the file's data                  ok|private ro: munlock()                                      ok|shared rw: mlock() = -1 (Invalid Argument)                 ok|anonymous: mlock()                                         ok|anonymous: data kept                                       ok|anonymous: munlock()                                       ok|forked child: mlock()/munlock() of copy-on-write memory    ok|forked child: its write stays in the child                 ok|PASS: 0 failure(s)|
+16:37:13 snapshot taken
+16:37:20 install: [system] Done. A reboot is necessary to complete the installation process. 
+16:38:11 running: hrev60072+2027 Dec 12 2026 22:3 haiku-r1~beta6_hrev60072_2027-95-x86_64.hpkg 
+16:38:12 fixed mlockcow_check: private rw: mlock() = 0                                    ok|private rw: mapping shows the file's data                  ok|private rw: write to the mapping stays private             ok|private rw: munlock()                                      ok|private ro: mlock() = 0                                    ok|private ro: mapping shows the file's data                  ok|private ro: munlock()                                      ok|shared rw: mlock() = -1 (Invalid Argument)                 ok|anonymous: mlock()                                         ok|anonymous: data kept                                       ok|anonymous: munlock()                                       ok|forked child: mlock()/munlock() of copy-on-write memory    ok|forked child: its write stays in the child                 ok|PASS: 0 failure(s)|
+16:40:23 split #1: mlock_split_race: 33826685 calls: 604155 ok, 20630141 ENOMEM/EFAULT, 12592389 EINVAL, 0 other; final mlock 0 munlock 0 rc=0
+16:42:34 split #2: mlock_split_race: 36454927 calls: 648108 ok, 22323571 ENOMEM/EFAULT, 13483248 EINVAL, 0 other; final mlock 0 munlock 0 rc=0
+16:44:45 split #3: mlock_split_race: 34101022 calls: 593224 ok, 20929462 ENOMEM/EFAULT, 12578336 EINVAL, 0 other; final mlock 0 munlock 0 rc=0
+16:47:01 private #1: mlock_truncate_race_test: MAP_PRIVATE mapping, 120 s: mlock() succeeded 1408023, EINVAL 0, other errors 0; 2752983 truncate rounds; no panic rc=0
+16:49:17 private #2: mlock_truncate_race_test: MAP_PRIVATE mapping, 120 s: mlock() succeeded 1488149, EINVAL 0, other errors 0; 2900957 truncate rounds; no panic rc=0
+16:51:32 private #3: mlock_truncate_race_test: MAP_PRIVATE mapping, 120 s: mlock() succeeded 1502386, EINVAL 0, other errors 0; 2893716 truncate rounds; no panic rc=0
+16:52:48 shared #1: mlock_truncate_race_test: MAP_SHARED mapping, 60 s: mlock() succeeded 0, EINVAL 3366641, other errors 0; 266557 truncate rounds; no panic rc=0
+16:54:04 shared #2: mlock_truncate_race_test: MAP_SHARED mapping, 60 s: mlock() succeeded 0, EINVAL 3324116, other errors 0; 269354 truncate rounds; no panic rc=0
+16:54:04 syslog panics/asserts since boot: 0
+16:54:05 rolling back
+16:56:17 rolled back; kernel hrev60072+2027 Dec  6 2026 14:0; snapshot left: 0
+16:56:17 done

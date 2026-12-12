@@ -62,7 +62,13 @@ Review 2026-12-12 (dcbeckman, CHANGES_REQUESTED on 9f6d9654aa): between the two 
   Review: each pass takes and drops its cache chain lock; same offset formula as main; error paths unchanged
   (unwire, then break); a new private area found in the second pass is marked but was not wired (wiring only
   faults pages in; the mark is what mlock promises). 80 cols ok.
-  Test (mlockrev108.sh, pending VM 108): try-5 set + fix; new mlock_split_race (gap / file / anon replacement of 8
+  Test (mlockrev108.sh, VM 108, DONE 2026-12-12): try-5 set + fix; new mlock_split_race (gap / file / anon replacement of 8
   middle pages while mlock/munlock run): no panic, only 0/ENOMEM/EFAULT/EINVAL. It cannot observe the skipped range
   itself (timing-dependent); the finding rests on the code reading. Plus mlockcow_check, private/shared races. gcc2
-  vm.cpp compile on VM 109 pending.
+  vm.cpp compile on VM 109: kernel_x86 builds, vm.o fresh, no warnings.
+  Results: fixed kernel (2027-95, kernel md5 4e2a602d): mlockcow_check PASS; split 3 x 120 s ~34 M calls each, 0
+  unexpected errors, final mlock/munlock 0; private 3 x 120 s ~1.4-1.5 M mlock / ~2.8-2.9 M truncates, clean;
+  shared 2 x 60 s EINVAL only, clean; 0 PANIC/ASSERT in syslog. Stock split 20 s clean too (its counts are not
+  comparable: stock wires before checking; #1088's pre-check rejects gaps/file areas first, so calls fail faster).
+  VM 108 rolled back, snapshot deleted. Next: push fc7c4b666e to the PR branch (plain push, no force) + reply
+  (REVIEW-REPLY.md), both with the user's OK.
