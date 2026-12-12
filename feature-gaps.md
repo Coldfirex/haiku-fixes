@@ -7,6 +7,7 @@ section "Not RenkuOS bugs / feature gaps".
 |---|---|---|---|---|
 | RLIMIT_FSIZE: no file-size limit, so no SIGXFSZ / EFBIG | sigxfsz | POSIX.1-2017 setrlimit(), write() | Linux, FreeBSD, macOS | common_setrlimit() (thread.cpp); per-team limit inherited by fork/exec; checked in write/pwrite/writev and extending ftruncate |
 | RLIMIT_AS: no address-space limit (setrlimit EINVAL) | rlimit | POSIX.1-2017 setrlimit() | Linux, FreeBSD (RLIMIT_VMEM) | VMAddressSpace reservations |
+| RLIMIT_MEMLOCK: no locked-memory limit, so any process can mlock() all RAM (VM 108 hangs at "low resource pages: critical" under stress-ng --mlock/--mlockmany, with and without the mlock-private-cow fix, 2026-12-12) | mlock, mlockmany | POSIX.1-2017 setrlimit() (RLIMIT_MEMLOCK is an XSI/BSD extension; mlock() EAGAIN/ENOMEM) | Linux (64 KiB default for unprivileged), FreeBSD, macOS | common_setrlimit() (thread.cpp); count wired/no-swap pages per team in user_set_memory_swappable() |
 | tcflow() / TCXONC and IXON output flow control on ttys | pty | POSIX.1-2017 tcflow(), termios IXON | Linux n_tty_ioctl, FreeBSD tty | tty.cpp: output-stop state, START/STOP chars |
 | Optional: SIGSEGV instead of SIGILL for a #GP from a memory access (non-canonical address) | sigsegv (x86_64) | either is POSIX-consistent | Linux sends SIGSEGV SI_KERNEL | arch_int.cpp x86_unexpected_exception |
 

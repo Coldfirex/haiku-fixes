@@ -1,5 +1,4 @@
-state: in progress, NOT ready. Branch mlock-private-cow 513c3f03d2 on PR #1088 (b24faef494).
-  retest pending with PR 1096 in the base (see below).
+state: tested (x86_64 VM 108 + gcc2 build), waiting for #1088. Branch mlock-private-cow 513c3f03d2 on PR #1088 (b24faef494).
 Bug (PR 1088 review, TODO): mlock() of a MAP_PRIVATE file mapping wires the file cache's pages below the private
   area's anonymous cache; a truncate meanwhile frees a still-wired page: ASSERT page->WiredCount() == 0 in
   VMCache::_FreePageRange().
@@ -30,7 +29,10 @@ Try 4 was invalid (patch copy path; ran a stock-built kernel): stock baseline, a
   GPF x1). Try 5 (base + 85c27c4f69 + #1096 + #1083 + 1088 + fix): private 3 x 120 s and shared 2 x 60 s CLEAN,
   mlockcow_check PASS. stress-ng --mlock 2 --mmaptorture 2 --mlockmany 1: no panic, VM out of memory ("low resource
   pages: critical", then unresponsive). No RLIMIT_MEMLOCK in RenkuOS, so mlock stressors can lock all RAM. The fix may
-  add to it (copied private pages are no-swap). Comparison run without the fix pending (mlockcmp108.sh, set p4).
+  add to it (copied private pages are no-swap). Comparison without the fix (same set minus the fix, 2027-94): the
+  same out-of-memory hang, no panic (28 vs 39 "critical" lines). Not caused by the fix; RLIMIT_MEMLOCK gap
+  (feature-gaps.md). Fix is DONE testing on x86_64; next: rebase onto main once #1088 is rebased/merged (1088 base
+  predates #1096), re-run the race test on the rebased kernel, then PR (stacked on 1088).
 fork() claim in the commit message: holds by code reading (not tested). VMAnonymousCache::CanWritePage() checks the
   no-swap bitmap of the cache that holds the page (page writer calls it on the page's own cache); after fork() a COW
   area's pages stay in the shared lower cache until written, so mlock() marking only the top cache (and wiring read-only,

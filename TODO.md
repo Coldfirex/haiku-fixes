@@ -352,14 +352,12 @@ candidate 1 (relink cc1 with GNU hash / local binding, measure on the laptop; tr
 Other ideas not yet tried: jam -j level vs CPU count, ccache, precompiled headers, -O level and debug info for
 test builds, generated/ on a faster disk or tmpfs.
 
-## mlock() on MAP_PRIVATE file mappings still panics (found 2026-12-11, PR 1088 review)
-Fix WRITTEN 2026-12-12 (hf mlock-private-cow/, STATUS has the results): branch mlock-private-cow 513c3f03d2 on PR 1088 (b24faef494). Per area: a copy-on-write
-area is wired for writing (copies the pages into its own cache first, like Linux mlock FOLL_WRITE), a read-only
-one is not wired; munlock() no longer wires. Test kit in the audits-left scratchpad (mlock/: mlockcow108.sh,
-mlockcow_check.c): VM 108 kernel build from 0f06921162 + both patches, test package 2027-91 inside snapshot
-mlock-cow-test, private 3x120 s + shared 2x60 s + stress-ng. Not run yet (waiting for a VM 108 booking OK).
-To verify before PR: the commit message's claim that mlock() after fork() didn't protect COW pages before.
-Stacked on #1088: submit after it merges. Stress-test like BFS (memory: fs patches need heavy stress testing).
+## mlock() on MAP_PRIVATE file mappings (PR 1088 review): fix tested, waits for #1088
+hf mlock-private-cow/ (STATUS, results-vm108.txt). Branch mlock-private-cow 513c3f03d2 on PR 1088. VM 108, base +
+85c27c4f69 + #1096 + #1083 + 1088 + fix: private race 3 x 120 s and shared 2 x 60 s clean (stock panics within 95 s),
+behaviour check unchanged; gcc2 kernel_x86 builds. stress-ng mlock stressors hang the VM out of memory with and without
+the fix (RLIMIT_MEMLOCK gap, feature-gaps.md). Next: #1088 needs a rebase on main (its base predates #1096); then
+rebase this on it, rerun the race test, PR.
 
 ## Post-quantum cryptography support (user request, 2026-12-12)
 Look into PQC support in RenkuOS. Starting point: Ubuntu's early-preview PQC PPA for 24.04 LTS,

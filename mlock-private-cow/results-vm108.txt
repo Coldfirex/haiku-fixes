@@ -248,3 +248,37 @@ Last message repeated 6 times.
 Last message repeated 4 times.
 Last message repeated 4 times.
 Last message repeated 2 times.
+
+## comparison: same set WITHOUT the fix (2027-94), stress-ng only
+11:10:29 start; kernel hrev60072+2027 Dec  6 2026 14:0
+11:10:49 tree: 8dc70270 kernel/vm: don't wire a file mapping's pages in mlock() only to fail 98c91c2c kernel/util: fix Bitmap::GetHighestSet() on a bitmap with no bit set eb413358 kernel/vm: don't let unlock_memory_etc() take a range still being wired eca2f2b1 kernel/vm: do not write a page the cache removed meanwhile 0f069211 usb: split the extra transactions out of the max packet size (#986) 
+11:11:23 build: jam 0 
+11:13:17 repack: version	r1~beta6_hrev60072_2027-94 1f938e06 48a6d72b  
+11:13:18 tests build: mlock_truncate_race_test mlockcow_check 
+11:13:19 stock mlockcow_check: private rw: mlock() = 0                                    ok|private rw: mapping shows the file's data                  ok|private rw: write to the mapping stays private             ok|private rw: munlock()                                      ok|private ro: mlock() = 0                                    ok|private ro: mapping shows the file's data                  ok|private ro: munlock()                                      ok|shared rw: mlock() = -1 (Invalid Argument)                 ok|anonymous: mlock()                                         ok|anonymous: data kept                                       ok|anonymous: munlock()                                       ok|forked child: mlock()/munlock() of copy-on-write memory    ok|forked child: its write stays in the child                 ok|PASS: 0 failure(s)|
+11:13:19 stress-ng: /boot/system/bin/stress-ng
+11:13:35 snapshot taken
+11:13:42 install: [system] Done. A reboot is necessary to complete the installation process. 
+11:14:33 running: hrev60072+2027 Dec 12 2026 14:4 haiku-r1~beta6_hrev60072_2027-94-x86_64.hpkg 
+11:14:34 fixed mlockcow_check: private rw: mlock() = 0                                    ok|private rw: mapping shows the file's data                  ok|private rw: write to the mapping stays private             ok|private rw: munlock()                                      ok|private ro: mlock() = 0                                    ok|private ro: mapping shows the file's data                  ok|private ro: munlock()                                      ok|shared rw: mlock() = -1 (Invalid Argument)                 ok|anonymous: mlock()                                         ok|anonymous: data kept                                       ok|anonymous: munlock()                                       ok|forked child: mlock()/munlock() of copy-on-write memory    ok|forked child: its write stays in the child                 ok|PASS: 0 failure(s)|
+11:14:34 comparison run: no race tests
+11:29:34 stress-ng: 
+11:30:35 MACHINE DOWN after stress-ng; warm reset
+11:31:26   
+11:31:26 syslog panics/asserts since boot: 0
+11:31:26 rolling back
+11:33:38 rolled back; kernel hrev60072+2027 Dec  6 2026 14:0; snapshot left: 0
+11:33:38 done
+## comparison stress-ng log tail
+Last message repeated 6 times.
+Last message repeated 8 times.
+Last message repeated 8 times.
+Last message repeated 8 times.
+Last message repeated 8 times.
+Last message repeated 8 times.
+Last message repeated 8 times.
+Last message repeated 7 times.
+Last message repeated 8 times.
+Last message repeated 8 times.
+Last message repeated 8 times.
+Last message repeated 7 times.
