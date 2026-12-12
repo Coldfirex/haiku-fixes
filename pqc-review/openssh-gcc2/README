@@ -1,0 +1,11 @@
+openssh-gcc2: build OpenSSH for x86_gcc2 with the x86 secondary compiler (gcc 15) so the PQ kex
+(mlkem768x25519-sha256, sntrup761x25519-sha512) and ML-DSA host keys are compiled in.
+Target repo: RenkuOS/RenkuOSPorts net-misc/openssh (same recipe as HaikuPorts today).
+orig/ = RenkuOSPorts main (2026-12-12), new/ = draft. Prototype proof: ../STATUS (VM 109, 2026-12-12).
+Open points before a PR:
+- package rename on gcc2: openssh -> openssh_x86, both PROVIDE cmd:ssh etc. Existing gcc2 installs need a clean
+  upgrade path (check haikuporter REPLACES/CONFLICTS support; test pkgman full-sync on VM 109).
+- RenkuOS/Source build/jam/DefaultBuildProfiles adds "openssh" by name: x86_gcc2 needs openssh_x86
+  (and repositories/HaikuPorts/x86_gcc2 / RenkuPorts lists).
+- sshd_keymaker.sh: mldsa44-ed25519 host key fails today on gcc2 (ML-DSA compiled out); works after this change.
+- fix_openssh_config_paths.sh regexes now match openssh_x86-* and lib/x86/openssh (tested with sed on sample lines).
