@@ -1,5 +1,5 @@
 ### x86: nstest redirloop
-A->B->A redirects, limit 3: not completed after 5 s (server saw 3920 connections)
+A->B->A redirects, limit 3: not completed after 5 s (server saw 3924 connections)
 (exit 0)
 ### x86: nstest shortbody
 second request after a 10-byte body declared as 100: not completed after 5 s (server saw 1 connections)
@@ -22,4 +22,31 @@ ok' (server saw 1 connections)
 (exit 0)
 ### x86: nstest semleak
 semaphores: 7 before, 207 after 200 completed requests
+(exit 0)
+### x86: nstest authredirect
+authredirect: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 2 connections)
+server saw:
+  request 1: Host 127.0.0.1:50698, Authorization Basic b3JpZ3VzZXI6b3JpZ3Bhc3M=
+  request 2: Host localhost:50698, Authorization Basic b3JpZ3VzZXI6b3JpZ3Bhc3M=
+(exit 0)
+### x86: nstest b64auth
+b64auth: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 1 connections)
+server saw:
+  request 1: Host 127.0.0.1:50760, Authorization Basic dTr7_w==
+(exit 0)
+### x86: nstest movefield
+move-assigned: name 'X-Test' value '' (expected 'value')
+move-constructed: value 'value'
+(exit 0)
+### x86: nstest stall
+stalled body, timeout 2 s: not completed after 15 s (server saw 1 connections)
+(exit 0)
+### x86: nstest longurl
+9000-byte path: error: [BPrivate::Network::HttpBuffer& BPrivate::Network::HttpBuffer::operator<<(const std::string_view&)] Protocol error
+	Additional Info: No capacity left in buffer to append data. (server saw 1 connections)
+(exit 0)
+### x86: nstest bigzip
+70 MiB gzip body to a BDataIO target: error: [virtual ssize_t BPrivate::Network::HttpBodyDecompression::OutputStream::Write(const void*, size_t)] Protocol error
+	Additional Info: Decompressed HTTP response body exceeds the maximum supported size (server saw 1 connections)
+bytes written to the target: 67108864
 (exit 0)

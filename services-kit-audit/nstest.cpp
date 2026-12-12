@@ -14,6 +14,9 @@
 #include <unistd.h>
 
 #include <memory>
+#include <string>
+
+#include <zlib.h>
 
 #include <DataIO.h>
 #include <OS.h>
@@ -21,6 +24,7 @@
 #include <Url.h>
 
 #include <ErrorsExt.h>
+#include <ExclusiveBorrow.h>
 #include <HttpFields.h>
 #include <HttpRequest.h>
 #include <HttpResult.h>
@@ -32,6 +36,54 @@ using namespace BPrivate::Network;
 static int sPort;
 static const char* sMode;
 static int32 sConnections;
+static BString sLog;
+static int sZipMiB = 70;
+	// "Host / Authorization" of each request the server saw
+
+
+static BString
+header_value(const BString& request, const char* name)
+{
+	BString key;
+	key << "\r\n" << name << ": ";
+	int32 start = request.IFindFirst(key);
+	if (start < 0)
+		return "(none)";
+	start += key.Length();
+	BString value;
+	request.CopyInto(value, start, request.FindFirst("\r\n", start) - start);
+	return value;
+}
+
+
+// gzip stream of size zero bytes
+static std::string
+make_gzip(size_t size)
+{
+	z_stream z;
+	memset(&z, 0, sizeof(z));
+	deflateInit2(&z, 9, Z_DEFLATED, 31, 8, Z_DEFAULT_STRATEGY);
+	static char zeros[65536];
+	static char out[65536];
+	std::string result;
+	size_t left = size;
+	int flush;
+	do {
+		size_t n = left < sizeof(zeros) ? left : sizeof(zeros);
+		left -= n;
+		flush = left == 0 ? Z_FINISH : Z_NO_FLUSH;
+		z.next_in = (Bytef*)zeros;
+		z.avail_in = n;
+		do {
+			z.next_out = (Bytef*)out;
+			z.avail_out = sizeof(out);
+			deflate(&z, flush);
+			result.append(out, sizeof(out) - z.avail_out);
+		} while (z.avail_out == 0);
+	} while (flush != Z_FINISH);
+	deflateEnd(&z);
+	return result;
+}
 
 
 static void
@@ -54,6 +106,18 @@ answer(int fd, const BString& request)
 			<< "\r\nContent-Length: 2\r\n\r\nok";
 	} else if (strcmp(sMode, "emptyvalue") == 0) {
 		reply = "HTTP/1.1 200 OK\r\nX-Empty:\r\nContent-Length: 2\r\n\r\nok";
+	} else if (strcmp(sMode, "authredirect") == 0 && path == "/start") {
+		reply.SetToFormat("HTTP/1.1 302 Found\r\n"
+			"Location: http://localhost:%d/target\r\n"
+			"Content-Length: 0\r\n\r\n", sPort);
+	} else if (strcmp(sMode, "bigzip") == 0) {
+		// sZipMiB MiB of zeros, gzip compressed
+		std::string body = make_gzip(sZipMiB * 1024 * 1024);
+		reply.SetToFormat("HTTP/1.1 200 OK\r\nContent-Encoding: gzip\r\n"
+			"Content-Length: %zu\r\n\r\n", body.size());
+		send(fd, reply.String(), reply.Length(), 0);
+		send(fd, body.data(), body.size(), 0);
+		return;
 	} else if (strcmp(sMode, "early103") == 0) {
 		reply = "HTTP/1.1 103 Early Hints\r\nLink: </s.css>; rel=preload\r\n\r\n"
 			"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok";
@@ -80,6 +144,17 @@ server_thread(void* data)
 			if (n <= 0)
 				break;
 			request.Append(buffer, n);
+		}
+		sLog << "  request " << sConnections << ": Host "
+			<< header_value(request, "Host") << ", Authorization "
+			<< header_value(request, "Authorization") << "\n";
+		if (strcmp(sMode, "stall") == 0) {
+			// Headers and 2 of 10 body bytes, then nothing for 30 s.
+			const char* part = "HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nok";
+			send(fd, part, strlen(part), 0);
+			snooze(30000000);
+			close(fd);
+			continue;
 		}
 		if (strcmp(sMode, "shortbody") == 0) {
 			// Never answer the first (short body) request: the client
@@ -172,7 +247,8 @@ main(int argc, char** argv)
 {
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s redirloop|shortbody|longheader|emptyvalue|"
-			"early103|semleak\n", argv[0]);
+			"early103|semleak|authredirect|b64auth|movefield|stall|\n"
+			"longurl|bigzip\n", argv[0]);
 		return 1;
 	}
 	setvbuf(stdout, NULL, _IOLBF, 0);
@@ -229,6 +305,80 @@ main(int argc, char** argv)
 		}
 		printf("semaphores: %" B_PRId32 " before, %" B_PRId32
 			" after 200 completed requests\n", before, count_sems());
+	} else if (strcmp(t, "authredirect") == 0 || strcmp(t, "b64auth") == 0) {
+		// S13: credentials after a cross-host redirect (127.0.0.1 ->
+		// localhost). B27: "u:\xfb\xff" must encode as dTr7/w== (RFC 4648 §4).
+		bool redirect = strcmp(t, "authredirect") == 0;
+		BHttpRequest request(url_for(redirect ? "/start" : "/"));
+		if (redirect)
+			request.SetAuthentication({"origuser", "origpass"});
+		else
+			request.SetAuthentication({"u", "\xfb\xff"});
+		BHttpResult result = session.Execute(std::move(request));
+		report(t, result, 5000000);
+		printf("server saw:\n%s", sLog.String());
+	} else if (strcmp(t, "movefield") == 0) {
+		// B26: move assignment of a field
+		BHttpFields::Field a("X-Test", "value");
+		BHttpFields::Field b;
+		b = std::move(a);
+		BHttpFields::Field d("X-Test", "value");
+		BHttpFields::Field e(std::move(d));
+		printf("move-assigned: name '%.*s' value '%.*s' (expected 'value')\n",
+			(int)b.Name().operator std::string_view().size(),
+			b.Name().operator std::string_view().data(),
+			(int)b.Value().size(), b.Value().data());
+		printf("move-constructed: value '%.*s'\n", (int)e.Value().size(),
+			e.Value().data());
+	} else if (strcmp(t, "stall") == 0) {
+		// B25: a server that stops sending after part of the body,
+		// with SetTimeout(2 s)
+		BHttpRequest request(url_for("/"));
+		request.SetTimeout(2000000);
+		bigtime_t start = system_time();
+		BHttpResult result = session.Execute(std::move(request));
+		report("stalled body, timeout 2 s", result, 15000000);
+		if (result.IsCompleted())
+			printf("completed after %" B_PRId64 " ms\n",
+				(system_time() - start) / 1000);
+		fflush(stdout);
+		_exit(0);
+	} else if (strcmp(t, "longurl") == 0) {
+		// B19, request side: a 9000-byte path
+		BString path("/");
+		for (int i = 0; i < 9000; i++)
+			path << 'p';
+		BHttpRequest request(url_for(path.String()));
+		try {
+			BHttpResult result = session.Execute(std::move(request));
+			report("9000-byte path", result, 5000000);
+		} catch (const BError& e) {
+			printf("9000-byte path: Execute threw: %s\n",
+				e.DebugMessage().String());
+		}
+	} else if (strcmp(t, "bigzip") == 0) {
+		// B28: a gzip body (default 70 MiB) streamed to a target that
+		// discards it. Usage: nstest bigzip [MiB]
+		if (argc > 2)
+			sZipMiB = atoi(argv[2]);
+		class CountingIO : public BDataIO {
+		public:
+			ssize_t Write(const void*, size_t size) override
+			{
+				total += size;
+				return size;
+			}
+			off_t total = 0;
+		};
+		CountingIO* counter = new CountingIO;
+		BExclusiveBorrow<BDataIO> target(counter);
+		BHttpRequest request(url_for("/"));
+		BHttpResult result = session.Execute(std::move(request),
+			BBorrow<BDataIO>(target));
+		BString label;
+		label.SetToFormat("%d MiB gzip body to a BDataIO target", sZipMiB);
+		report(label.String(), result, 30000000);
+		printf("bytes written to the target: %" B_PRIdOFF "\n", counter->total);
 	} else {
 		BHttpRequest request(url_for("/"));
 		BHttpResult result = session.Execute(std::move(request));

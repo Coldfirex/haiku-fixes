@@ -68,6 +68,16 @@ and x86_64 only; output `results-ns2-x86.txt`):
 | B20 | emptyvalue | `X-Empty:` header: "Invalid format or unsupported characters in input" |
 | B21 | early103 | a 103 Early Hints before the 200: result is status 103, and the whole 200 response becomes the body |
 | B22 | semleak | 200 completed requests: 7 → 207 semaphores |
+| S13 | authredirect | SetAuthentication(origuser, origpass), 302 from 127.0.0.1 to localhost: `Authorization: Basic b3JpZ3VzZXI6b3JpZ3Bhc3M=` sent to both hosts |
+| B27 | b64auth | user `u`, password `\xfb\xff`: `Authorization: Basic dTr7_w==` (RFC 4648 §4: `dTr7/w==`) |
+| B26 | movefield | after `b = std::move(a)`: name `X-Test`, value empty (move construction keeps the value) |
+| B25 | stall | server sends headers and 2 of 10 body bytes, then stops; SetTimeout(2 s): still not completed after 15 s |
+| B19 | longurl | request side: a 9000-byte path fails with "No capacity left in buffer to append data" (curl and browsers send URLs well past 8 KiB) |
+| B28 | bigzip | gzip body streamed to a BDataIO target (not memory): 63 MiB decompressed OK; 65 and 70 MiB fail with "Decompressed HTTP response body exceeds the maximum supported size" after 64 MiB is written. RenkuOS-only regression |
+
+Not tested: B23 (cancel/new-request race in one round), B24 (an
+uncaught throw in the session threads needs a socket or wait failure), B35
+(needs a non-English locale for strptime).
 
 Build note: RenkuOS main lacks Haiku 3aaa0b4fa4 ("libnetservices2: missing
 type in HttpSerializer.h", adds `#include <sys/types.h>`); with gcc 15 the
