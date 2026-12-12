@@ -1,0 +1,25 @@
+state: ready 2026-12-12 (branch sched-cancel-additional-penalty, ce4d1223f9, on main f3139561f5); user chose "PR the tested reset" after the trade-off was explained
+Found 2026-12-12 in the SMP/scheduler audit, chasing the performance.md lead "priority-1 spinners delay
+  priority-10 wakeups" (smp-audit/README.md).
+Cause: GoesAway()/HasQuantumEnded() add 1 to fAdditionalPenalty at every sleep (093c220267, 2014; before
+  only CPU-bound threads got it); effective = priority - fPriorityPenalty - fAdditionalPenalty % effective;
+  CancelPenalty() (wake after > base_quantum/2 sleep, and set_thread_priority) cleared only
+  fPriorityPenalty -> sleeper cycles P..1, ties with running lower-priority threads every P-th wake.
+Fix: CancelPenalty() also clears fAdditionalPenalty; oldPenalty includes it so the effective priority
+  is recomputed. Comment explains why.
+review: callers of CancelPenalty: scheduler_enqueue_in_run_queue (ShouldCancelPenalty: core != NULL and
+  slept > base_quantum/2), scheduler_set_thread_priority (reset at new priority: fine). fAdditionalPenalty
+  other users: HasQuantumEnded, GoesAway, _ComputeEffectivePriority, Init (inherits creator's), Dump.
+  Real-time and idle threads: _ComputeEffectivePriority ignores penalties for them, no change.
+  ShouldCancelPenalty false for short sleeps -> CPU-bound demotion unchanged (fairness rows 1-2).
+  Trade-off (fairness row 4) stated in PR.md. User asked "something 12% slower?": explained it is the
+  low-priority share in that one case, not a general slowdown. 80 cols, no CRLF. Header only, no arch code.
+Upstream Haiku: master 9421b2cc49 same CancelPenalty (checked 2026-12-12).
+Tests (laptop .130): priowake.c / fairness.c; stock 2027-18 (4512a6e2), before = haiku-smpfix (main
+  f3139561f5 + ICI fix + test counter, dfafd4ef), after = haiku-pen (same + experiment commit with the
+  same code change, f31145f6). priowake-15-vs-10.txt, priowake-fairness-1-vs-10.txt. Laptop restored to
+  2027-18. Tested code = experiment commit (identical logic; only the comment differs from ce4d1223f9).
+REVIEW.md: §1 Signed-off-by + Assisted-by, no foreign code; §2 one function; §3 before/after on real
+  hardware, trade-off measured and stated; §9 n/a. Revert plan in PR.md. In-tree test: not added (timing
+  test on a loaded machine, not suitable for CI); test programs kept here.
+32-bit: kernel_x86 (x86_gcc2, VM 109) builds, exit 0, no warnings (buildcheck-x86_gcc2.txt). Not run on 32-bit (timing tests need the 8-CPU laptop; same header, no arch code).

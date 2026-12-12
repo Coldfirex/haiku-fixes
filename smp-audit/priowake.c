@@ -5,6 +5,7 @@
  * Prints the latency distribution, the indices of slow wake-ups (> 500 us)
  * and the gaps between them, to test whether slow ones are periodic.
  * Usage: priowake [wakeups] [spinners (default: CPU count)] [gap us]
+ *	[sleeper priority (10)] [spinner priority (1)]
  */
 #include <OS.h>
 #include <stdio.h>
@@ -13,6 +14,7 @@
 static sem_id sSem;
 static volatile bigtime_t sReleased;
 static volatile int sStop;
+static int sSpinPrio = 1, sSleepPrio = 10;
 static bigtime_t* sLat;
 static int sCount;
 
@@ -42,15 +44,17 @@ main(int argc, char** argv)
 	sCount = argc > 1 ? atoi(argv[1]) : 2000;
 	int spinners = argc > 2 ? atoi(argv[2]) : (int)info.cpu_count;
 	bigtime_t gap = argc > 3 ? atoll(argv[3]) : 2000;
+	if (argc > 4) sSleepPrio = atoi(argv[4]);
+	if (argc > 5) sSpinPrio = atoi(argv[5]);
 	sLat = calloc(sCount, sizeof(bigtime_t));
 	sSem = create_sem(0, "priowake");
 
 	thread_id spin[64];
 	for (int i = 0; i < spinners && i < 64; i++) {
-		spin[i] = spawn_thread(spinner, "spinner", 1, NULL);
+		spin[i] = spawn_thread(spinner, "spinner", sSpinPrio, NULL);
 		resume_thread(spin[i]);
 	}
-	thread_id s = spawn_thread(sleeper, "sleeper", 10, NULL);
+	thread_id s = spawn_thread(sleeper, "sleeper", sSleepPrio, NULL);
 	resume_thread(s);
 	set_thread_priority(find_thread(NULL), 20);
 	snooze(100000);
@@ -73,8 +77,8 @@ main(int argc, char** argv)
 		sum += l; if (l > worst) worst = l;
 		buckets[l < 50 ? 0 : l < 200 ? 1 : l < 500 ? 2 : l < 2000 ? 3 : 4]++;
 	}
-	printf("%d wakeups, %d spinners, gap %lld us: mean %lld us, worst %lld us\n",
-		sCount, spinners, (long long)gap, (long long)(sum / sCount),
+	printf("%d wakeups (prio %d), %d spinners (prio %d), gap %lld us: mean %lld us, worst %lld us\n",
+		sCount, sSleepPrio, spinners, sSpinPrio, (long long)gap, (long long)(sum / sCount),
 		(long long)worst);
 	printf("  <50 us %ld, <200 %ld, <500 %ld, <2000 %ld, >=2000 %ld\n",
 		buckets[0], buckets[1], buckets[2], buckets[3], buckets[4]);

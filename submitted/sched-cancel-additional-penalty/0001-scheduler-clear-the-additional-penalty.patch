@@ -1,0 +1,46 @@
+From ce4d1223f987dfa66eed942f26901cf6ff7f97f0 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 12:06:43 -0600
+Subject: [PATCH] scheduler: clear the additional penalty with the priority
+ penalty
+
+Since 093c220267 every sleep adds one to a thread's fAdditionalPenalty,
+and the effective priority is lowered by that count modulo the priority.
+CancelPenalty(), called when a thread wakes after sleeping more than half
+a base quantum, clears only fPriorityPenalty. So a priority 10 thread that
+sleeps a lot wakes at effective priority 10, 9, ..., 1 in turn, and every
+tenth time it ties with or ranks below lower priority threads: with
+priority 1 threads busy on all CPUs it then waits up to their quantum
+(5 ms) before it runs.
+
+Clear fAdditionalPenalty in CancelPenalty() too. Threads that sleep only
+briefly between bursts (CPU-bound) keep both penalties as before.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/scheduler/scheduler_thread.h | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/src/system/kernel/scheduler/scheduler_thread.h b/src/system/kernel/scheduler/scheduler_thread.h
+index 916f77cb77..bfa7c1cea5 100644
+--- a/src/system/kernel/scheduler/scheduler_thread.h
++++ b/src/system/kernel/scheduler/scheduler_thread.h
+@@ -248,8 +248,13 @@ ThreadData::CancelPenalty()
+ {
+ 	SCHEDULER_ENTER_FUNCTION();
+ 
+-	int32 oldPenalty = fPriorityPenalty;
++	// The additional penalty grows by one at every sleep and lowers the
++	// effective priority by its remainder, so it has to go too: otherwise a
++	// thread that sleeps a lot wakes at every priority down to 1 in turn, and
++	// then waits behind lower priority threads.
++	int32 oldPenalty = fPriorityPenalty + fAdditionalPenalty;
+ 	fPriorityPenalty = 0;
++	fAdditionalPenalty = 0;
+ 
+ 	if (oldPenalty != 0) {
+ 		TRACE("cancelling thread %ld penalty\n", fThread->id);
+-- 
+2.56.1.windows.2
+
