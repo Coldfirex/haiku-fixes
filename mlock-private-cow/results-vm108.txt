@@ -168,3 +168,83 @@ user iframe at 0xffffffff81bdbf30 (end = 0xffffffff81bdbff8)
  rdx 0x7f63d84316d5        rsi 0x1e1d3c70bc8         rdi 0x0
  rbp 0x7f63d8431720         r8 0x2525252525252525     r9 0x8080808080808080
  r10 0x17fd                r11 0x246                 r12 0x1e1d3c86228
+
+## try 4 (INVALID: patches not copied, stock-built kernel = stock baseline)
+10:02:02 start; kernel hrev60072+2027 Dec  6 2026 14:0
+10:02:22 tree: fatal: could not open '/boot/home/al/p3/0*.patch' for reading: No such file or directory
+10:02:52 build: jam 0 
+10:04:25 repack: version	r1~beta6_hrev60072_2027-93 aa0e3c9c d1a3bb76  
+10:04:27 tests build: mlock_truncate_race_test mlockcow_check 
+10:04:27 stock mlockcow_check: private rw: mlock() = 0                                    ok|private rw: mapping shows the file's data                  ok|private rw: write to the mapping stays private             ok|private rw: munlock()                                      ok|private ro: mlock() = 0                                    ok|private ro: mapping shows the file's data                  ok|private ro: munlock()                                      ok|shared rw: mlock() = -1 (Invalid Argument)                 ok|anonymous: mlock()                                         ok|anonymous: data kept                                       ok|anonymous: munlock()                                       ok|forked child: mlock()/munlock() of copy-on-write memory    ok|forked child: its write stays in the child                 ok|PASS: 0 failure(s)|
+10:04:28 stress-ng: /boot/system/bin/stress-ng
+10:04:44 snapshot taken
+10:04:51 install: [system] Done. A reboot is necessary to complete the installation process. 
+10:05:42 running: hrev60072+2027 Dec 12 2026 14:4 haiku-r1~beta6_hrev60072_2027-93-x86_64.hpkg 
+10:05:43 fixed mlockcow_check: private rw: mlock() = 0                                    ok|private rw: mapping shows the file's data                  ok|private rw: write to the mapping stays private             ok|private rw: munlock()                                      ok|private ro: mlock() = 0                                    ok|private ro: mapping shows the file's data                  ok|private ro: munlock()                                      ok|shared rw: mlock() = -1 (Invalid Argument)                 ok|anonymous: mlock()                                         ok|anonymous: data kept                                       ok|anonymous: munlock()                                       ok|forked child: mlock()/munlock() of copy-on-write memory    ok|forked child: its write stays in the child                 ok|PASS: 0 failure(s)|
+10:07:18 private #1: MACHINE DOWN after 95 s; warm reset
+10:08:09   PANIC: ASSERT FAILED (../src/system/kernel/vm/VMCache.cpp:1147): page->WiredCount() == 0
+10:09:44 private #2: MACHINE DOWN after 95 s; warm reset
+10:10:35   PANIC: ASSERT FAILED (../src/system/kernel/vm/VMCache.cpp:1147): page->WiredCount() == 0
+10:12:10 private #3: MACHINE DOWN after 95 s; warm reset
+10:13:01   PANIC: ASSERT FAILED (../src/system/kernel/vm/VMCache.cpp:1147): page->WiredCount() == 0
+10:14:36 shared #1: MACHINE DOWN after 95 s; warm reset
+10:15:27   PANIC: ASSERT FAILED (../src/system/kernel/vm/VMCache.cpp:1147): page->WiredCount() == 0
+10:17:02 shared #2: MACHINE DOWN after 95 s; warm reset
+10:17:53   PANIC: Unexpected exception "General Protection Exception" occurred in kernel mode! Error code: 0x0
+10:32:54 stress-ng: 
+10:33:54 MACHINE DOWN after stress-ng; warm reset
+10:34:45   PANIC: vm_page_fault: unhandled page fault in kernel space at 0x0, ip 0xffffffff80158c00
+10:34:46 syslog panics/asserts since boot: 0
+10:34:46 rolling back
+10:36:58 rolled back; kernel hrev60072+2027 Dec  6 2026 14:0; snapshot left: 0
+10:36:58 done
+## try 5 (base + 85c27c4f69 + #1096 + #1083 + 1088 + fix)
+10:37:24 start; kernel hrev60072+2027 Dec  6 2026 14:0
+10:37:44 tree: 728cee61 kernel/vm: copy a private mapping's pages before mlock() wires them 38dcb3f3 kernel/vm: don't wire a file mapping's pages in mlock() only to fail da38ab1a kernel/util: fix Bitmap::GetHighestSet() on a bitmap with no bit set a6e1e689 kernel/vm: don't let unlock_memory_etc() take a range still being wired 1d6676fc kernel/vm: do not write a page the cache removed meanwhile 
+10:38:13 build: jam 0 
+10:39:49 repack: version	r1~beta6_hrev60072_2027-93 1123acf6 3fcef8e3  
+10:39:50 tests build: mlock_truncate_race_test mlockcow_check 
+10:39:50 stock mlockcow_check: private rw: mlock() = 0                                    ok|private rw: mapping shows the file's data                  ok|private rw: write to the mapping stays private             ok|private rw: munlock()                                      ok|private ro: mlock() = 0                                    ok|private ro: mapping shows the file's data                  ok|private ro: munlock()                                      ok|shared rw: mlock() = -1 (Invalid Argument)                 ok|anonymous: mlock()                                         ok|anonymous: data kept                                       ok|anonymous: munlock()                                       ok|forked child: mlock()/munlock() of copy-on-write memory    ok|forked child: its write stays in the child                 ok|PASS: 0 failure(s)|
+10:39:51 stress-ng: /boot/system/bin/stress-ng
+10:40:07 snapshot taken
+10:40:14 install: [system] Done. A reboot is necessary to complete the installation process. 
+10:41:06 running: hrev60072+2027 Dec 12 2026 14:4 haiku-r1~beta6_hrev60072_2027-93-x86_64.hpkg 
+10:41:06 fixed mlockcow_check: private rw: mlock() = 0                                    ok|private rw: mapping shows the file's data                  ok|private rw: write to the mapping stays private             ok|private rw: munlock()                                      ok|private ro: mlock() = 0                                    ok|private ro: mapping shows the file's data                  ok|private ro: munlock()                                      ok|shared rw: mlock() = -1 (Invalid Argument)                 ok|anonymous: mlock()                                         ok|anonymous: data kept                                       ok|anonymous: munlock()                                       ok|forked child: mlock()/munlock() of copy-on-write memory    ok|forked child: its write stays in the child                 ok|PASS: 0 failure(s)|
+10:43:22 private #1: mlock_truncate_race_test: MAP_PRIVATE mapping, 120 s: mlock() succeeded 1507904, EINVAL 0, other errors 0; 2956767 truncate rounds; no panic rc=0
+10:45:38 private #2: mlock_truncate_race_test: MAP_PRIVATE mapping, 120 s: mlock() succeeded 1522893, EINVAL 0, other errors 0; 2928408 truncate rounds; no panic rc=0
+10:47:54 private #3: mlock_truncate_race_test: MAP_PRIVATE mapping, 120 s: mlock() succeeded 1495755, EINVAL 0, other errors 0; 2973311 truncate rounds; no panic rc=0
+10:49:09 shared #1: mlock_truncate_race_test: MAP_SHARED mapping, 60 s: mlock() succeeded 0, EINVAL 3370468, other errors 0; 269181 truncate rounds; no panic rc=0
+10:50:25 shared #2: mlock_truncate_race_test: MAP_SHARED mapping, 60 s: mlock() succeeded 0, EINVAL 3245103, other errors 0; 258805 truncate rounds; no panic rc=0
+11:05:25 stress-ng: 
+11:06:26 MACHINE DOWN after stress-ng; warm reset
+11:07:17   
+11:07:17 syslog panics/asserts since boot: 0
+11:07:18 rolling back
+11:09:30 rolled back; kernel hrev60072+2027 Dec  6 2026 14:0; snapshot left: 0
+11:09:30 done
+## try 5 stress-ng log tail (no panic; out of memory)
+Last message repeated 7 times.
+low resource pages: critical -> note
+Last message repeated 6 times.
+Last message repeated 5 times.
+Last message repeated 6 times.
+Last message repeated 6 times.
+Last message repeated 2 times.
+Last message repeated 4 times.
+Last message repeated 6 times.
+Last message repeated 6 times.
+low resource pages: critical -> note
+Last message repeated 6 times.
+Last message repeated 6 times.
+Last message repeated 5 times.
+Last message repeated 6 times.
+Last message repeated 7 times.
+low resource pages: critical -> note
+Last message repeated 6 times.
+Last message repeated 7 times.
+Last message repeated 5 times.
+Last message repeated 5 times.
+Last message repeated 6 times.
+Last message repeated 4 times.
+Last message repeated 4 times.
+Last message repeated 2 times.

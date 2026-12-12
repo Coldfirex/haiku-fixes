@@ -26,6 +26,11 @@ Try 3 (2026-12-12, base + #1096 + #1083 + 1088 + fix): private race 3 x 120 s CL
   NULL in PageWriteTransfer::Schedule <- vm_page_write_modified_page_range <- VMCache::WriteModified <- delete_area
   (team exit), after "Failed to write page" lines: that is the bug fixed by 85c27c4f69 (atomozero, on main, not in
   base 0f06921162). Not mlock. Try 4 set (mlock/p3): + 85c27c4f69 first.
+Try 4 was invalid (patch copy path; ran a stock-built kernel): stock baseline, all 5 race runs panicked (WiredCount x4,
+  GPF x1). Try 5 (base + 85c27c4f69 + #1096 + #1083 + 1088 + fix): private 3 x 120 s and shared 2 x 60 s CLEAN,
+  mlockcow_check PASS. stress-ng --mlock 2 --mmaptorture 2 --mlockmany 1: no panic, VM out of memory ("low resource
+  pages: critical", then unresponsive). No RLIMIT_MEMLOCK in RenkuOS, so mlock stressors can lock all RAM. The fix may
+  add to it (copied private pages are no-swap). Comparison run without the fix pending (mlockcmp108.sh, set p4).
 fork() claim in the commit message: holds by code reading (not tested). VMAnonymousCache::CanWritePage() checks the
   no-swap bitmap of the cache that holds the page (page writer calls it on the page's own cache); after fork() a COW
   area's pages stay in the shared lower cache until written, so mlock() marking only the top cache (and wiring read-only,
