@@ -17,9 +17,9 @@ chunked framing before Content-Length (af9f7c296b), BUrl string regeneration
 HttpParser hardening.
 
 Status: code reading done. 16 legacy-kit findings confirmed by test on
-VM 109, both x86 (gcc 15) and gcc2, with identical results (results-x86.txt,
-results-gcc2.txt); the x86_64 run on VM 108 follows. The
-six libnetservices2 findings are confirmed on VM 109 x86 too (below).
+VM 109 (x86 with gcc 15, and gcc2) and VM 108 (x86_64), same results on all three except B36 (results-x86.txt,
+results-gcc2.txt, results-x86_64.txt). The
+six libnetservices2 findings are confirmed on x86 and x86_64 too (below).
 
 ## Confirmed by test
 
@@ -46,6 +46,16 @@ stock `libnetservices.a`, with the same result. Output: `results-x86.txt`.
 | B9 | chunktrunc | chunked response without the final 0 chunk: request B_OK, 5 bytes |
 | B14 | devnull | `file:///dev/null`: `assert(node.IsDirectory())` fires and aborts the application; the stock release library has asserts enabled too, so the code-read "infinite loop" is in practice an abort |
 | B8 | upload, uploadlistener | multipart file upload with no listener crashes; the same upload with a listener succeeds |
+
+x86_64 (VM 108, `results-x86_64.txt`): every result above is the same,
+except loop401 and credredirect. There the request stops with
+B_INTERRUPTED right after the 401 status line, because of B36 below. The
+status12 text is empty instead of garbage there; the guarded-heap run
+still crashes on the over-read.
+
+| # | Where | Finding (found by the x86_64 run) | Haiku |
+|---|---|---|---|
+| B36 | BHttpRequest constructors / _ResetOptions | `fOptStopOnError` (a 1-bit field) is never initialised, so it holds whatever the heap had. When it reads as set, every response with status >= 400 sets fQuit, drops the body and returns B_INTERRUPTED instead of the result (a 404 is not reported as B_RESOURCE_NOT_FOUND). It changes between builds and runs: set on VM 108 x86_64 (every time, 3/3 runs), clear on VM 109. The debug listener shows the request ending right after "Status line received: Code 401". Affects every in-tree caller that doesn't call SetStopOnError() (Package Kit FetchFileJob, HaikuDepot, websearchfs). One-line fix: initialise it to false in _ResetOptions. | same (since 78b1442051) |
 
 libnetservices2 (`nstest.cpp`, built by `build-ns2.sh` with gnu++17, so x86
 and x86_64 only; output `results-ns2-x86.txt`):

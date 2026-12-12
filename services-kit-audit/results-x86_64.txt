@@ -1,0 +1,167 @@
+### x86_64: sktest urlenc
+UrlEncode("a\xc3\xa9\n") (13 bytes): a%FFFF%FFFF%A
+expected: a%C3%A9%0A
+(exit 0)
+### x86_64: sktest longproto
+scheme length 100: HasProtocol 1, IsValid 1
+scheme length 200: HasProtocol 1, IsValid 0
+scheme length 300: HasProtocol 1, IsValid 0
+(exit 0)
+### x86_64: sktest authat
+http://a@b.example@c.example/ -> user 'a' host 'b.example' port 0 valid 1
+http://good.example!evil/ -> user '' host 'good.example' port 0 valid 1
+http://h.example:65616/ -> user '' host 'h.example' port 65616 valid 1
+http://h.example:80abc/ -> user '' host 'h.example' port 80 valid 1
+http://h.example:99999999999/ -> user '' host 'h.example' port 1215752191 valid 1
+(exit 0)
+### x86_64: sktest b64
+Base64Encode("~~~") = fn5-
+Base64Encode("u:ûÿ") = dTr7_w==
+Base64Encode("Aladdin:open sesame") = QWxhZGRpbjpvcGVuIHNlc2FtZQ==
+expected: fn5+ dTr7/w== QWxhZGRpbjpvcGVuIHNlc2FtZQ==
+257 bytes: encoded length 344, first '=' at 2 (expected length 344, first '=' at 342)
+(exit 0)
+### x86_64: sktest cookies
+add hostonly=1 from http://example.com/: No error
+add sec=1; Secure from https://example.com/: No error
+add httpsec=1; Secure from http://example.com/: No error
+add p=1; Path=/account from http://example.com/account: No error
+  cookies for http://example.com/: hostonly=1(secure=0 hostonly=1 validForUrl=1) sec=1(secure=1 hostonly=1 validForUrl=0) httpsec=1(secure=1 hostonly=1 validForUrl=0)
+  cookies for http://sub.example.com/: hostonly=1(secure=0 hostonly=1 validForUrl=0) sec=1(secure=1 hostonly=1 validForUrl=0) httpsec=1(secure=1 hostonly=1 validForUrl=0)
+  cookies for http://example.com/account: hostonly=1(secure=0 hostonly=1 validForUrl=1) sec=1(secure=1 hostonly=1 validForUrl=0) httpsec=1(secure=1 hostonly=1 validForUrl=0)
+  cookies for http://example.com/account/x: p=1(secure=0 hostonly=1 validForUrl=1) hostonly=1(secure=0 hostonly=1 validForUrl=1) sec=1(secure=1 hostonly=1 validForUrl=0) httpsec=1(secure=1 hostonly=1 validForUrl=0)
+(exit 0)
+### x86_64: sktest cookieleak
+round 0: 20000 replacements of one cookie, team RAM +5880 KiB
+round 1: 20000 replacements of one cookie, team RAM +5768 KiB
+round 2: 20000 replacements of one cookie, team RAM +6060 KiB
+cookies in jar: 1
+(exit 0)
+### x86_64: sktest status12
+request: No error, status 200
+status text (0 bytes): 
+(exit 0)
+### x86_64 guarded heap: sktest longproto
+scheme length 100: HasProtocol 1, IsValid 1
+scheme length 200: HasProtocol 1, IsValid 0
+scheme length 300: HasProtocol 1, IsValid 0
+(exit 0)
+### x86_64 guarded heap: sktest status12
+flags: used guard
+allocation size: 21
+allocation base: 0xd5bc35afe0
+alignment: 16
+allocating thread: 686
+freeing thread: -1
+/boot/home/ska/run.sh: line 11:   683 Killed (by death)          $run env LD_PRELOAD=libroot_debug.so MALLOC_DEBUG=g timeout -s KILL 40 $B "$@"
+(exit 137)
+### x86_64: sktest loop401
+request after 5 s: Interrupted system call; server saw 1 requests
+(exit 0)
+### x86_64: sktest referer
+request http://user:secret@127.0.0.1:40091/a#frag: No error
+server saw 2 connection(s)
+--- request 1
+GET /a HTTP/1.1
+Host: 127.0.0.1:40091
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+
+--- request 2
+GET /b HTTP/1.1
+Host: 127.0.0.1:40091
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+Referer: http://user:secret@127.0.0.1:40091/a#frag
+
+(exit 0)
+### x86_64: sktest credredirect
+request to 127.0.0.1 with credentials, redirected to localhost: Interrupted system call
+server saw 2 connection(s)
+--- request 1
+GET /a HTTP/1.1
+Host: 127.0.0.1:40159
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+
+--- request 2
+GET /b HTTP/1.1
+Host: localhost:40159
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+Referer: http://127.0.0.1:40159/a
+
+(Basic b3JpZ3VzZXI6b3JpZ3Bhc3M= is origuser:origpass)
+(exit 0)
+### x86_64: sktest chunktrunc
+chunked response without the last chunk: request No error, 5 bytes delivered
+(exit 0)
+### x86_64: sktest securecookie
+request 0: No error
+request 1: No error
+server saw 2 connection(s)
+--- request 1
+GET /set HTTP/1.1
+Host: 127.0.0.1:40243
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+
+--- request 2
+GET /get HTTP/1.1
+Host: 127.0.0.1:40243
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+Cookie: sec=1
+
+(exit 0)
+### x86_64: sktest devnull
+sktest: /boot/home/ska/src/src/kits/network/libnetservices/FileRequest.cpp:124:virtual status_t BPrivate::Network::BFileRequest::_ProtocolLoop(): node.IsDirectory()
+/boot/home/ska/run.sh: line 6:   713 Killed (by death)          $run timeout -s KILL 40 $B "$@"
+(exit 137)
+### x86_64: sktest upload
+/boot/home/ska/run.sh: line 6:   720 Killed (by death)          $run timeout -s KILL 40 $B "$@"
+(exit 137)
+### x86_64: sktest uploadlistener
+multipart file upload with a listener: No error
+(exit 0)
+### x86_64: nstest redirloop
+A->B->A redirects, limit 3: not completed after 5 s (server saw 3885 connections)
+(exit 0)
+### x86_64: nstest shortbody
+second request after a 10-byte body declared as 100: not completed after 5 s (server saw 1 connections)
+short-body request: not completed after 1 s (server saw 1 connections)
+thread 'http:data': 999 ms CPU in the last second
+(exit 0)
+### x86_64: nstest longheader
+longheader: error: [bool BPrivate::Network::BHttpSession::Request::ReceiveResult()] Protocol error
+	Additional Info: Response did not include a complete header section (server saw 1 connections)
+(exit 0)
+### x86_64: nstest emptyvalue
+emptyvalue: error: [BPrivate::Network::BHttpFields::Field::Field(BString&)] Invalid format or unsupported characters in input	 
+ (server saw 1 connections)
+(exit 0)
+### x86_64: nstest early103
+early103: status 103 HTTP/1.1 103 Early Hints, body 'HTTP/1.1 200 OK
+Content-Length: 2
+
+ok' (server saw 1 connections)
+(exit 0)
+### x86_64: nstest semleak
+semaphores: 7 before, 207 after 200 completed requests
+(exit 0)
+  [debug 0] Request sent.
+  [debug 0] Status line received: Code 401 (Unauthorized)
+request after 5 s: Interrupted system call; server saw 1 requests
+0
