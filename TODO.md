@@ -369,8 +369,10 @@ test builds, generated/ on a faster disk or tmpfs.
 Reference: Linux 7.5 faster builds, https://www.phoronix.com/news/Linux-7.5-Faster-Builds
 
 ## Post-quantum cryptography support (user request, 2026-12-12)
-Look into PQC support in RenkuOS. Starting point: Ubuntu's early-preview PQC PPA for 24.04 LTS,
-https://discourse.ubuntu.com/t/early-preview-post-quantum-cryptography-ppa-for-ubuntu-24-04-lts-noble/93084
-(read it first: which packages and algorithms it covers). Then check what RenkuOS ships (OpenSSL, OpenSSH,
-GnuTLS and other TLS users in the system and HaikuPorts) and which of those already have, or could enable,
-ML-KEM / ML-DSA and hybrid key exchange. Not started.
+First-pass review done: pqc-review/STATUS (TLS already hybrid X25519MLKEM768 on x86_64/x86_gcc2/arm64; SSH PQ
+on x86_64). Open work, in order:
+- x86_gcc2 OpenSSH has no PQ kex (gcc2 compiles out mlkem768x25519/sntrup761): default KexAlgorithms with
+  mlkem768nistp256-sha256 first, then build with the modern compiler. HaikuPorts recipe; test VM 109 <-> 108/101.
+- Prove BSecureSocket/pkgman negotiate X25519MLKEM768 (key log or capture).
+- riscv64: openssl3 3.0.14 -> >= 3.5.
+- Package/repo signing does not exist at all: design hybrid Ed25519 + ML-DSA repo signing (needs go-ahead).
