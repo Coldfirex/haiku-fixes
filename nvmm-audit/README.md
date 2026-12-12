@@ -22,6 +22,32 @@ VMX + EPT), as the user decided on 2026-12-10.
   hvasize). `test/run.sh <variant> <suites>` runs them, logs in
   `~/nvmm/results/<variant>/`.
 
+## Where NVMM comes from (checked 2026-12-12)
+
+- Written by Maxime Villard in NetBSD (2018-2020; his last NetBSD commit 2020-09-08). His page
+  https://m00nbsd.net/4e0798b7f2620c965d0dd9d6a7a2f296.html (m00nbsd.net = the domain in the
+  copyright lines; page created 2018, updated 2025-10) says "NVMM development was then moved to
+  GitHub" and links only DragonFly's tree for source:
+  - https://github.com/DragonFlyBSD/DragonFlyBSD/tree/master/sys/dev/virtual/nvmm
+  - https://github.com/DragonFlyBSD/DragonFlyBSD/tree/master/lib/libnvmm
+  - https://github.com/DragonFlyBSD/DragonFlyBSD/tree/master/test/testcases/libnvmm
+- The "NVMM Reference Implementation" (Maxime's own tree; no public repo found) reaches the public
+  through DragonFly: Aaron LI (Weitian Li) commits batches with "Obtained-from: NVMM Reference
+  Implementation". Haiku imported the same code: 8b7bc49ce0 (2024-05, "Import NVMM code from
+  DragonFlyBSD", byte-identical to DragonFly then), 44e8f636b1 (2026-08-31) and fa787595 =
+  RenkuOS 34c74e759d (2026-11-13) "from the upstream Reference Implementation". Our tree after
+  34c74e759d equals DragonFly 02283a7a71 (2026-11-18) apart from DragonFly-only #ifdef blocks
+  (nvmm.c 0 lines differ, vmx 71, svm 170), so Haiku got that batch 5 days before DragonFly.
+- NetBSD's tree is a separate fork maintained by others since 2020 (riastradh, nia, reinoud,
+  yamt): it has nvmm_vcpu_stop() (libnvmm v2 / kernel v2, reinoud 2021, race fix 2026-08),
+  suspend/resume, XSAVE beyond x87/SSE (2026-07), #CP, VMCS_EXIT_REASON-after-failed-entry fix;
+  it lacks the reference's 2026 OS-independence, event-injection, CR0.NE, dynamic
+  XCR0/CR4/EFER, CPUID/XSETBV and libnvmm page-walker work. Version numbers clash (NetBSD kern v2
+  = stop; reference kern v2/v3 = comm page in kernel, comm_size). Our files differ from NetBSD's
+  by 850-1550 lines each.
+- Policy: sync from DragonFly's tree (the public reference); port NetBSD-only pieces
+  (nvmm_vcpu_stop, possibly XSAVE-beyond-SSE, VMCS_EXIT_REASON fix) by hand.
+
 ## Upstream Haiku NVMM commits RenkuOS doesn't have
 
 | Haiku | What | RenkuOS |
