@@ -321,10 +321,10 @@ all five together; S2 also on top of B36 for x86_64):
 
 | Finding | hf folder / branch | State |
 |---|---|---|
-| S5 | http-status-line-short | pushed, PR link ready |
-| B8 | http-upload-progress | pushed, PR link ready |
-| S2 | http-auth-retry-limit | pushed, PR link ready (x86_64 needs B36 to show it: 3881 -> 2 requests) |
-| S4 | http-referer-strip | pushed, PR link ready (https->http part untested: no TLS test server) |
-| B9 | http-chunked-truncated | pushed, PR link ready |
+| S5 | submitted/http-status-line-short | PR #1291 |
+| B8 | submitted/http-upload-progress | PR #1292 |
+| S2 | submitted/http-auth-retry-limit | PR #1293 (x86_64 needs B36 to show it: 3881 -> 2 requests) |
+| S4 | submitted/http-referer-strip | PR #1294 (https->http part untested: no TLS test server) |
+| B9 | submitted/http-chunked-truncated | PR #1295 |
 
 New sktest tests: chunkok, uploadbig, uploadbiglistener; loop401 prints the status.

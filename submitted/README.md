@@ -15,6 +15,11 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | url-encode-bytes | [1282](https://github.com/RenkuOS/Source/pull/1282) | BUrl: percent-encode every byte as two hex digits | services kit audit B1 |
 | http-basic-base64 | [1283](https://github.com/RenkuOS/Source/pull/1283) | libnetservices: use the standard base64 alphabet for Basic auth | services kit audit B6 |
 | libnetservices2-basic-base64 | [1284](https://github.com/RenkuOS/Source/pull/1284) | libnetservices2: use the standard base64 alphabet for Basic auth | services kit audit B27 |
+| http-status-line-short | [1291](https://github.com/RenkuOS/Source/pull/1291) | libnetservices: don't read past a status line without a reason phrase | services kit audit S5 |
+| http-upload-progress | [1292](https://github.com/RenkuOS/Source/pull/1292) | libnetservices: only report upload progress to a listener | services kit audit B8 |
+| http-auth-retry-limit | [1293](https://github.com/RenkuOS/Source/pull/1293) | libnetservices: retry a 401 with credentials only once | services kit audit S2 |
+| http-referer-strip | [1294](https://github.com/RenkuOS/Source/pull/1294) | libnetservices: keep credentials and fragment out of the Referer | services kit audit S4 |
+| http-chunked-truncated | [1295](https://github.com/RenkuOS/Source/pull/1295) | libnetservices: fail a chunked response cut before its last chunk | services kit audit B9 |
 | netapi-resolver-cache-lru | [1277](https://github.com/RenkuOS/Source/pull/1277) | libnetapi: make the resolver cache really LRU | libnetapi audit item 4 |
 | udp-free-multicast | [1114](https://github.com/RenkuOS/Source/pull/1114) | udp: let ipv4 leave a socket's multicast groups when it is freed | stacked on #802; close-while-joined panic fix |
 | bfs-index-enospc | [994](https://github.com/RenkuOS/Source/pull/994) | bfs: don't commit half updated indices when the disk is full | |
