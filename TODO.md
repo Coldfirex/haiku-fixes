@@ -58,6 +58,13 @@ host build tools where they compile there (hpkg, BMessage format, driver_setting
   expected count should add 1 when sCPUTrapped[cpu] (debug.cpp:875);
   invoke_smp_msg() gets haltCPU NULL in the multicast-self and !sICIEnabled
   broadcast paths (NULL deref if the message is SMP_MSG_CPU_HALT).
+  _user_estimate_max_scheduling_latency() (scheduler.cpp:874, since 2013, Haiku
+  same): get_random<int32>() % gCoreCount is negative half the time -> reads
+  gCoreEntries[-1..-3] for a thread with no core (spawned, never resumed);
+  and threadCount -= threadCount * 120 / priority makes the result always
+  minimal_quantum for priority < 120. smp-audit/latest.c: 1M calls, all 100 us,
+  no panic (laptop, stock 2027-18). Low impact; fix = get_random<uint32>, formula
+  intent unclear. _user_set_scheduler_mode() has no root check (set_cpu_enabled has).
 - Method as for the other audits: read, write targeted stress tests
   (stress-ng --cpu-sched/--affinity/--yield, IPI storms, hotplug-less
   pin/unpin churn), test on the laptop and VM 108/109 (32-bit too).
