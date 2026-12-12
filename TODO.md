@@ -75,9 +75,9 @@ host build tools where they compile there (hpkg, BMessage format, driver_setting
 ## NVMM: follow-ups (nvmm-audit/README.md, performance.md; #1234 nvmm-user-copy-order is submitted)
 Not for submission alone: nvmm-ept-flush-reset (correct, no measurable effect).
 Submitted: #1261 nvmm-nested-protect, #1262 nvmm-kick-guest-cpus (move to merged/ when merged).
-Unexplained: 4-vCPU Alpine fork 1.3 s on the Dec 8 nightly kernel (2027-18) vs 0.45 s on the LAB kernel, same
-driver U: find which change. killmap sometimes leaves kernel areas +17 / ~400 KB (LAB + U, twice; +0 on K):
-leak? Not checkable on the 2027-18 nightly: its driver predates the merged lock-order fix and killmap deadlocks.
+Unexplained: 4-vCPU Alpine fork 1.3 s on the Dec 8 nightly kernel (2027-18) vs 0.45 s on the LAB kernel. That
+"2027-18 + U" run almost surely used the stock packaged driver (U panics on that kernel; README "driver
+overrides"), so compare stock driver vs U on matching kernels before hunting a kernel change.
 Later (performance.md): x86_cstates latency-aware state choice (core; 56 us -> 5.5 us wakeups when blocked);
 runtime_loader __tls_get_addr fast path (8.6 ns extra per access); nvmm_vcpu_stop() (NetBSD libnvmm v2; QEMU still signals,
 but a kick can no longer be lost: s3 fix, IPI latency); 2 MB EPT pages; BFS small-append
