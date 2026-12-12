@@ -61,6 +61,13 @@ host build tools where they compile there (hpkg, BMessage format, driver_setting
   present, no gap, so hints are right there; the bug needs a gap (the
   0x5e quirk, or a CPU whose leaf 5 skips a state). Needs a model-0x5e
   machine, or a test that fakes the leaf-5 value, to show it.
+  Mapping (Linux intel_idle skl_cstates): MWAIT nibbles 1-7 = C1, C3, C6,
+  C7s, C8, C9, C10 (hints 0x00-0x60). The 0x5e quirk clears nibbles 5-6
+  (C8/C9, as Linux does only with PC10 off or SGX on), leaving 5 entries
+  numbered 0x00-0x40: the deepest, meant as C10 (0x60), is sent as 0x40 =
+  C8, the state the quirk disables; C10 is never used. Proxmox test: Intel
+  host, would need root args (-cpu Skylake-Client,+invtsc -overcommit
+  cpu-pm=on) and host turbostat to see the real state.
 - Method as for the other audits: read, write targeted stress tests
   (stress-ng --cpu-sched/--affinity/--yield, IPI storms, hotplug-less
   pin/unpin churn), test on the laptop and VM 108/109 (32-bit too).
