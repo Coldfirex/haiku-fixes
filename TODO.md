@@ -49,7 +49,8 @@ host build tools where they compile there (hpkg, BMessage format, driver_setting
 Not for submission alone: nvmm-ept-flush-reset (correct, no measurable effect).
 To open (user): submitted/nvmm-nested-protect then submitted/nvmm-kick-guest-cpus (both pushed; PR-LINK.txt in each).
 Unexplained: 4-vCPU Alpine fork 1.3 s on the Dec 8 nightly kernel (2027-18) vs 0.45 s on the LAB kernel, same
-driver U: find which change. killmap leaves kernel areas +17 / ~400 KB (seen on two kernels): leak?
+driver U: find which change. killmap sometimes leaves kernel areas +17 / ~400 KB (LAB + U, twice; +0 on K):
+leak? Not checkable on the 2027-18 nightly: its driver predates the merged lock-order fix and killmap deadlocks.
 Later (performance.md): x86_cstates latency-aware state choice (core; 56 us -> 5.5 us wakeups when blocked);
 runtime_loader __tls_get_addr fast path (8.6 ns extra per access); nvmm_vcpu_stop() (NetBSD libnvmm v2) so
 QEMU kicks vCPUs without signals; 2 MB EPT pages; BFS small-append
