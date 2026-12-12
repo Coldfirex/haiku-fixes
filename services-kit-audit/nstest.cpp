@@ -171,6 +171,17 @@ server_thread(void* data)
 				continue;
 			}
 		}
+		if (strcmp(sMode, "chunkcl") == 0) {
+			// Chunked body "x" with a Content-Length that does not match
+			// (the unit test's /valid/chunked-with-content-length). Like the
+			// test's Python server, keep the connection open afterwards.
+			const char* r = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n"
+				"Content-Length: 99\r\n\r\n1\r\nx\r\n0\r\n\r\n";
+			send(fd, r, strlen(r), 0);
+			snooze(3000000);
+			close(fd);
+			continue;
+		}
 		answer(fd, request);
 		shutdown(fd, SHUT_RDWR);
 		close(fd);
@@ -254,7 +265,7 @@ main(int argc, char** argv)
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s redirloop|shortbody|longheader|emptyvalue|"
 			"early103|semleak|authredirect|b64auth|movefield|stall|\n"
-			"longurl|bigzip|locale|redironce|b64\n", argv[0]);
+			"longurl|bigzip|locale|redironce|b64|chunkcl\n", argv[0]);
 		return 1;
 	}
 	setvbuf(stdout, NULL, _IOLBF, 0);
@@ -262,7 +273,27 @@ main(int argc, char** argv)
 	start_server(t);
 	BHttpSession session;
 
-	if (strcmp(t, "redirloop") == 0) {
+	if (strcmp(t, "chunkcl") == 0) {
+		BHttpRequest request(url_for("/"));
+		BHttpResult result = session.Execute(std::move(request));
+		bigtime_t start = system_time();
+		try {
+			const BHttpBody& body = result.Body();
+			printf("chunked + Content-Length 99: after %" B_PRId64 " ms, ",
+				(system_time() - start) / 1000);
+			if (body.text) {
+				printf("body %" B_PRId32 " bytes:", body.text->Length());
+				for (int32 i = 0; i < body.text->Length(); i++)
+					printf(" %02x", (uint8)body.text->String()[i]);
+				printf("\n");
+			} else
+				printf("no body text\n");
+		} catch (const BError& e) {
+			printf("chunked + Content-Length 99: after %" B_PRId64 " ms, "
+				"error: %s\n", (system_time() - start) / 1000,
+				e.DebugMessage().String());
+		}
+	} else if (strcmp(t, "redirloop") == 0) {
 		BHttpRequest request(url_for("/a"));
 		request.SetMaxRedirections(3);
 		BHttpResult result = session.Execute(std::move(request));
