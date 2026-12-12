@@ -45,6 +45,17 @@ Tools: own harnesses like fuzz.cpp first (gcc2-buildable); check whether a cover
 with sanitizers) builds for x86_64 RenkuOS for targets 1, 2, 6 and 8, or run those parsers on Linux via the
 host build tools where they compile there (hpkg, BMessage format, driver_settings).
 
+## KDL: "reboot" panics instead of rebooting (found 2026-12-12, laptop)
+
+- arch_cpu_shutdown() (src/system/kernel/arch/x86/arch_cpu.cpp:1806): ACPI is
+  skipped in KDL, then interrupts off, keyboard-controller reset, then
+  `snooze(500000)` with interrupts disabled. KDEBUG panics
+  ("common_snooze_etc(): called with interrupts disabled, timeout 500000",
+  check from c054900882); a thread can't sleep in KDL anyway, so
+  x86_reboot() is never reached. Photo: PXL_20261212_130645142.jpg.
+- Fix idea: spin(500000) instead of snooze(). First check RenkuOS PRs and
+  haiku/haiku for an existing fix; test KDL reboot on the laptop and VM 108/109.
+
 ## NVMM: follow-ups (nvmm-audit/README.md, performance.md; #1234 nvmm-user-copy-order is submitted)
 Not for submission alone: nvmm-ept-flush-reset (correct, no measurable effect).
 Submitted: #1261 nvmm-nested-protect, #1262 nvmm-kick-guest-cpus (move to merged/ when merged).
