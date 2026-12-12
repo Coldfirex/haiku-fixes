@@ -1,0 +1,56 @@
+# VM 108 (x86_64, gcc 15.3) and VM 109 (x86_gcc2, gcc 2.95.3), 2026-12-12
+# stock = PR 1199 head e767e13d15; fix = 261bb74e37 on top of it
+## vm8
+== stock
+will             returned true , line "220 ab", answered "\xff\xfe\x01"  PASS
+do               returned true , line "yz", answered "\xff\xfcx"  FAIL
+wont             returned true , line "q", answered "\xff\xfe\x05"  FAIL
+dont             returned true , line "", answered "\xff\xfcr"  FAIL
+iac-iac          returned true , line "a\xffb", answered ""  PASS
+nop              returned true , line "a\xf1b", answered ""  FAIL
+bare-0xec        returned true , line "a", answered ""  FAIL
+iac-eof          returned true , line "ab", answered ""  PASS
+close-after-iac  returned false, line "a\xff", answered ""  PASS
+close-after-do   returned false, line "a", answered ""  PASS
+close-mid-line   returned false, line "220 partial", answered ""  PASS
+6 of 11 cases passed
+== fix
+will             returned true , line "220 ab", answered "\xff\xfe\x01"  PASS
+do               returned true , line "xyz", answered "\xff\xfc\x03"  PASS
+wont             returned true , line "q", answered ""  PASS
+dont             returned true , line "r", answered ""  PASS
+iac-iac          returned true , line "a\xffb", answered ""  PASS
+nop              returned true , line "ab", answered ""  PASS
+bare-0xec        returned true , line "a\xecb", answered ""  PASS
+iac-eof          returned true , line "ab", answered ""  PASS
+close-after-iac  returned false, line "a", answered ""  PASS
+close-after-do   returned false, line "a", answered ""  PASS
+close-mid-line   returned false, line "220 partial", answered ""  PASS
+11 of 11 cases passed
+## vm9
+== stock
+will             returned true , line "220 ab", answered "\xff\xfe\x01"  PASS
+do               returned true , line "yz", answered "\xff\xfcx"  FAIL
+wont             returned true , line "q", answered "\xff\xfe\x05"  FAIL
+dont             returned true , line "", answered "\xff\xfcr"  FAIL
+iac-iac          returned true , line "a\xffb", answered ""  PASS
+nop              returned true , line "a\xf1b", answered ""  FAIL
+bare-0xec        returned true , line "a", answered ""  FAIL
+iac-eof          returned true , line "ab", answered ""  PASS
+close-after-iac  returned false, line "a\xff", answered ""  PASS
+close-after-do   returned false, line "a", answered ""  PASS
+close-mid-line   returned false, line "220 partial", answered ""  PASS
+6 of 11 cases passed
+== fix
+will             returned true , line "220 ab", answered "\xff\xfe\x01"  PASS
+do               returned true , line "xyz", answered "\xff\xfc\x03"  PASS
+wont             returned true , line "q", answered ""  PASS
+dont             returned true , line "r", answered ""  PASS
+iac-iac          returned true , line "a\xffb", answered ""  PASS
+nop              returned true , line "ab", answered ""  PASS
+bare-0xec        returned true , line "a\xecb", answered ""  PASS
+iac-eof          returned true , line "ab", answered ""  PASS
+close-after-iac  returned false, line "a", answered ""  PASS
+close-after-do   returned false, line "a", answered ""  PASS
+close-mid-line   returned false, line "220 partial", answered ""  PASS
+11 of 11 cases passed

@@ -1,0 +1,168 @@
+From 261bb74e37a9d555ea68fe7101697fc54fd68704 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 08:26:13 -0600
+Subject: [PATCH] CodyCam: read Telnet commands in FTP replies byte by byte
+
+_GetReplyLine() read every byte into an int with Receive(&c, 1), so
+only the low byte was set: this works on little-endian CPUs only. The
+"case EOF:" there could never match a received byte, and none of the
+Receive() calls after an IAC checked whether a byte arrived, so a
+closed connection left a stale value to act on.
+
+Read into an unsigned char through _ReceiveByte() and treat a failed
+read as the connection closing. While at it, follow RFC 854:
+
+- DO and DONT take one option byte; the old code read two, which
+  dropped the first character after the command.
+- WONT and DONT are not answered: we never enable an option, and a
+  request for the state we are already in must not be acknowledged.
+- IAC IAC is the data byte 255; other commands (NOP, GA...) carry no
+  data and no longer end up in the reply text.
+- A bare 0xEC (Telnet EOF without IAC) is ordinary data; it ended the
+  line before, which breaks UTF-8 replies (RFC 2640).
+
+Reported in the review of #1199.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/apps/codycam/FtpClient.cpp | 87 +++++++++++++++++++++-------------
+ src/apps/codycam/FtpClient.h   |  1 +
+ 2 files changed, 55 insertions(+), 33 deletions(-)
+
+diff --git a/src/apps/codycam/FtpClient.cpp b/src/apps/codycam/FtpClient.cpp
+index 88598947da..7f7c7ad232 100644
+--- a/src/apps/codycam/FtpClient.cpp
++++ b/src/apps/codycam/FtpClient.cpp
+@@ -467,55 +467,69 @@ bool
+ FtpClient::_GetReplyLine(string& line)
+ {
+ 	bool rc = false;
+-	int c = 0;
++	unsigned char c = 0;
+ 	bool done = false;
++	bool closed = false;
+ 
+ 	line = "";
+ 		// Thanks to Stephen van Egmond for catching a bug here
+ 
+ 	if (fControl != NULL) {
+ 		rc = true;
+-		while (done == false && fControl->Receive(&c, 1) > 0) {
+-			if (c == EOF || c == xEOF || c == '\n') {
++		while (!done && !closed) {
++			if (!_ReceiveByte(c)) {
++				closed = true;
++			} else if (c == '\n') {
+ 				done = true;
+-			} else {
+-				if (c == IAC) {
+-					fControl->Receive(&c, 1);
+-					switch (c) {
+-						unsigned char treply[3];
+-						case WILL:
+-						case WONT:
+-							fControl->Receive(&c, 1);
+-							treply[0] = IAC;
+-							treply[1] = DONT;
+-							treply[2] = c;
+-							fControl->Send(treply, 3);
++			} else if (c == IAC) {
++				// A Telnet command (RFC 854). WILL, WONT, DO and DONT are
++				// followed by an option byte; IAC IAC is the data byte 255.
++				unsigned char command;
++				unsigned char option;
++				if (!_ReceiveByte(command)) {
++					closed = true;
++					continue;
++				}
++				switch (command) {
++					case WILL:
++					case DO:
++					{
++						if (!_ReceiveByte(option)) {
++							closed = true;
++							break;
++						}
++						// refuse every option
++						unsigned char reply[3];
++						reply[0] = IAC;
++						reply[1] = command == WILL ? DONT : WONT;
++						reply[2] = option;
++						fControl->Send(reply, 3);
+ 						break;
++					}
+ 
+-						case DO:
+-						case DONT:
+-							fControl->Receive(&c, 1);
+-							fControl->Receive(&c, 1);
+-							treply[0] = IAC;
+-							treply[1] = WONT;
+-							treply[2] = c;
+-							fControl->Send(treply, 3);
++					case WONT:
++					case DONT:
++						// We never enable an option, so there is nothing to
++						// answer: RFC 854 says not to acknowledge a request
++						// for the state we are already in.
++						if (!_ReceiveByte(option))
++							closed = true;
+ 						break;
+ 
+-						case EOF:
+-						case xEOF:
+-							done = true;
++					case xEOF:
++						done = true;
+ 						break;
+ 
+-						default:
+-							line += c;
++					case IAC:
++						line += (char)IAC;
++						break;
++
++					default:
++						// NOP, GA and the other commands carry no data
+ 						break;
+-					}
+-				} else {
+-					// normal char
+-					if (c != '\r')
+-						line += c;
+ 				}
++			} else if (c != '\r') {
++				line += (char)c;
+ 			}
+ 		}
+ 		// a line the connection closed in the middle of is no reply
+@@ -526,6 +540,13 @@ FtpClient::_GetReplyLine(string& line)
+ }
+ 
+ 
++bool
++FtpClient::_ReceiveByte(unsigned char& byte)
++{
++	return fControl->Receive(&byte, 1) == 1;
++}
++
++
+ bool
+ FtpClient::_GetReply(string& outString, int& outCode, int& codeType)
+ {
+diff --git a/src/apps/codycam/FtpClient.h b/src/apps/codycam/FtpClient.h
+index faffc2816c..63c86534a5 100644
+--- a/src/apps/codycam/FtpClient.h
++++ b/src/apps/codycam/FtpClient.h
+@@ -71,6 +71,7 @@ protected:
+ 			bool 				_GetReply(string& outString, int& outCode,
+ 									int& codeType);
+ 			bool 				_GetReplyLine(string& line);
++			bool 				_ReceiveByte(unsigned char& byte);
+ 			bool 				_OpenDataConnection();
+ 			bool 				_AcceptDataConnection();
+ 
+-- 
+2.56.1.windows.2
+

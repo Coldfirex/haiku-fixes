@@ -1,0 +1,30 @@
+state: ready, not submitted. Stacked on RenkuOS PR #1199 (codycam-ftp-reply): same function, so it goes up after
+  #1199 merges (rebase on main then). Branch codycam-ftp-iac, 261bb74e37, on 1199 head e767e13d15.
+Found: atomozero's review of #1199 (2026-12-11): Receive(&c, 1) into an int (low byte only, little-endian only);
+  "case EOF:" can never match a byte; no return checks on the Receive() calls after IAC.
+Also found while fixing (same function, RFC 854):
+  - DO/DONT read two bytes after the command: the option and then the first byte of the text that follows,
+    which was also answered as an option (stock "do" case: answers IAC WONT 'x', line "yz").
+  - WONT/DONT were answered (IAC DONT/WONT): RFC 854 says don't acknowledge a request for the state we are
+    already in. Harmless with a sane server, can loop with a strict peer.
+  - Other commands (NOP 0xf1, GA...) were added to the reply text.
+  - A bare 0xec (Telnet EOF without IAC) ended the line: breaks UTF-8 replies (RFC 2640).
+Fix: unsigned char, _ReceiveByte() helper (Receive == 1), a failed read = closed (rc false, as #1199 does for
+  a line cut short). WILL -> DONT, DO -> WONT, one option byte each; WONT/DONT: read the option, no answer;
+  IAC IAC -> data 255; IAC EOF ends the line; other commands dropped. 55+/33-, C++98 (gcc2).
+review: siblings: the only Telnet parsing in CodyCam (data channel reads are raw buffers; SftpClient spawns
+  sftp). Error paths: every read checked, no partial reply sent on a short read (option read before Send).
+  Locks: none. 32/64-bit: unsigned char, no size assumptions; built and run on both. Style: 80 cols, tabs,
+  Haiku case-brace style; comments accurate. Other OSes: Linux/BSD ftp(1) (ftp.c getreply()) do the same:
+  WILL/WONT -> DONT, DO/DONT -> WONT; they also answer WONT/DONT, which RFC 854/1143 discourage.
+Upstream Haiku: master _GetReplyLine() unchanged (last FtpClient commit 6b48b59daf, 2020); same bugs there.
+Tests: ftpiac.cpp (fake server in a forked child on 127.0.0.1, 11 byte sequences, checks the returned line
+  AND the bytes answered; 5 s alarm for hangs). ftpiac-results.txt:
+  VM 108 x86_64 gcc 15.3: stock 6/11, fix 11/11.  VM 109 x86_gcc2 gcc 2.95.3: stock 6/11, fix 11/11.
+  Stock fails: do, wont, dont, nop, bare-0xec (as described above). Endianness itself can't be shown on x86;
+  the int is gone.
+  Not run: CodyCam GUI upload against a real FTP server (the harness calls the same function; #1199's
+  ftpfake.py modes still apply).
+REVIEW.md: §1 Signed-off-by + Assisted-by, no foreign code; §2 one function, one logical change (Telnet
+  command handling), ~90 lines; §3 before/after test on both Tier 1 targets; §9 untrusted input (server
+  bytes): every read checked, no buffer, bounded. Revert plan in PR.md.
