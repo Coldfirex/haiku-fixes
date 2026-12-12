@@ -1,0 +1,93 @@
+pqc-review: what RenkuOS needs to be post-quantum (PQC) ready
+2026-12-12, first pass. Survey only, no change made.
+
+Sources: RenkuOS origin/main f3139561f5 (build/jam/repositories, src/kits/network, src/kits/package,
+src/add-ons/kernel/bus_managers/random); read-only probes on VM 108 (x86_64) and VM 109 (x86_gcc2), both
+hrev60072+2027 with OpenSSL 3.5.9 and OpenSSH 10.6p2; TLS probes of the repo servers from Windows (OpenSSL 4.1.0);
+HaikuPorts net-misc/openssh/openssh-10.6p2.recipe; openssh-portable configure.ac + defines.h.
+Reference: Ubuntu's PQC preview PPA (2026-12-11, ppa:canonical-foundations/noble-pq) ships OpenSSL 3.5 first
+(ML-KEM, ML-DSA, SLH-DSA; X25519MLKEM768 preferred by default in TLS 1.3); OpenSSH 10 and GnuTLS are next,
+Nettle/libsodium undecided. It says nothing about certificates, package signing or the kernel.
+=> On x86_64, RenkuOS is already where Ubuntu's PPA is (or ahead of it, OpenSSH 10.6 included).
+
+THREAT MODEL IN ONE LINE
+"Harvest now, decrypt later" hits key exchange today (TLS, SSH, Wi-Fi), so that comes first. Signatures
+(certificates, package signing) only matter once a quantum computer exists, so they can be planned now and
+deployed later. Symmetric crypto and hashes with 256-bit strength are fine.
+
+FINDINGS
+
+1. TLS (BSecureSocket, libnetservices, libnetservices2, package kit downloads, curl): DONE on x86_64/x86_gcc2/arm64
+   - OpenSSL 3.5.7 in the x86_64/x86_gcc2 repo files (3.5.9 installed on the VMs, 3.5.9 for arm64): has ML-KEM,
+     ML-DSA, SLH-DSA, X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024.
+   - SecureSocket.cpp _CreateContext() sets min TLS 1.2 and a TLS1.2 cipher list, but no groups
+     (no SSL_CTX_set1_groups), so OpenSSL's default list applies: X25519MLKEM768 first. The openssl.cnf in the
+     package sets no system_default groups either.
+   - Verified: `openssl s_client` on both VMs negotiates X25519MLKEM768 with renkuos.freemyip.com and
+     eu.hpkg.haiku-os.org; renkuports.druware.com does too (checked from Windows). So package downloads
+     (FetchFileJob -> BHttpRequest -> BSecureSocket) are already PQ-hybrid on the wire.
+   - Still to do: confirm with a BSecureSocket client itself (e.g. SSLKEYLOGFILE/TRACE build, or a packet
+     capture of pkgman refresh) rather than the openssl CLI. Watch out: if anyone ever adds
+     SSL_CTX_set1_groups_list() to SecureSocket.cpp, it must keep X25519MLKEM768 first.
+   - curl 8.23.0 on VM 108 links OpenSSL 3.5.9, so it inherits the same default. (curl is not installed on VM 109.)
+
+2. SSH: DONE on x86_64; GAP on x86_gcc2 (this is the first fix candidate)
+   - x86_64 OpenSSH 10.6p2: default KexAlgorithms start with mlkem768x25519-sha256,sntrup761x25519-sha512.
+   - x86_gcc2 OpenSSH 10.6p2-2: `ssh -Q kex` has neither mlkem768x25519-sha256 nor sntrup761x25519; `sshd -T`
+     KexAlgorithms = curve25519-sha256,...,ecdh-sha2-nistp521 (no PQ at all). Connecting to VM 109 prints
+     OpenSSH's "connection is not using a post-quantum key exchange algorithm" warning.
+   - Cause: openssh-portable defines.h:997 enables USE_SNTRUP761X25519, USE_MLKEM768X25519 and USE_MLDSA only if
+     configure finds VARIABLE_LENGTH_ARRAYS and VARIABLE_DECLARATION_AFTER_CODE. The x86_gcc2 package is built
+     with gcc 2.95, which rejects C99 declarations after code, so all three are compiled out (ML-DSA host keys
+     too). mlkem768nistp256-sha256 survives because it goes through OpenSSL.
+   - Fix options, lowest risk first:
+     a) HaikuPorts recipe: ship a default `KexAlgorithms mlkem768nistp256-sha256,<stock list>` in the x86_gcc2
+        ssh_config/sshd_config. Config only. Gives a PQ hybrid with peers that have OpenSSH >= 10.0; others fall
+        back to curve25519 as now.
+     b) Recipe: build the x86_gcc2 openssh with the modern compiler (C-only program, so no C++ ABI issue);
+        needs checking that HaikuPorts allows that for a primary-arch gcc2 package and that it links/runs.
+     c) Patch openssh's sntrup761/libcrux sources for C89. Large, upstream won't want it. Not recommended.
+   - This is a HaikuPorts recipe change, not a RenkuOS/Source change. Check whether RenkuPorts carries its own
+     openssh recipe (RenkuOS/RenkuPorts net-misc/openssh returned 404 via the API) before choosing where to fix.
+
+3. Package and repository signing: NOTHING TO MIGRATE, BECAUSE THERE IS NONE (largest item, needs your decision)
+   - The package kit has no signatures: trust = HTTPS to the repo server + repo.sha256
+     (RefreshRepositoryRequest.cpp, ChecksumAccessors.cpp). No GPG/minisign/Ed25519 anywhere in src/kits/package,
+     src/bin/pkgman or src/servers/package.
+   - Today that is already weaker than classical distros (a compromised mirror or server = arbitrary packages).
+     Being PQC ready here means designing signing from the start: sign the repo file (and so every hpkg checksum
+     it lists) with a hybrid Ed25519 + ML-DSA-65 key, or SLH-DSA (hash-based, slow but very conservative; fine
+     for one signature per repo build). OpenSSL 3.5 already provides both.
+   - Design questions: key storage on the build/repo servers, key rotation and revocation, where the public key
+     lives on the image (/system/data/...), what happens to unsigned third-party repos, and HaikuPorts
+     coordination (eu.hpkg.haiku-os.org is Haiku-run).
+
+4. WebPKI certificates (ca_root_certificates 2026_07_16): NOT ACTIONABLE YET
+   - All servers checked sign with ECDSA P-256 or RSA-PSS. No PQ or composite roots are in public trust stores
+     yet. Nothing for RenkuOS to do except keep ca_root_certificates current. BCertificate::SignatureAlgorithm()
+     uses X509_get_signature_info + NID names, so ML-DSA certs should just show their OID name (to verify
+     once there is a test cert: one openssl req -x509 -newkey mldsa65 cert, fetched by a BSecureSocket client).
+
+5. Other architectures
+   - riscv64: OpenSSL 3.0.14 (no ML-KEM, no PQ TLS), OpenSSH 9.8p1 (has sntrup761x25519 by default, so SSH is
+     PQ). Needs the openssl3 package update to >= 3.5.
+   - x86 (non-gcc2) repo file lists only 2015-2017 packages (OpenSSL 1.0.2k, OpenSSH 7.4p1, GnuTLS 3.4/3.5).
+     Probably dead; if it still builds anything, it has no PQ and no supported crypto at all.
+
+6. Smaller crypto debt (not PQ blockers, worth listing)
+   - Kernel RNG: bus_managers/random/yarrow_rng.cpp is Yarrow (1998-2000) built on Tiger-160. Symmetric, so not
+     a quantum problem, but old; Linux/FreeBSD moved to ChaCha20-based designs. Separate project.
+   - libssh2 1.11.1 (curl's SCP/SFTP backend) has no PQ kex. Wait for upstream.
+   - src/libs/libtelnet: DES and Kerberos 4 code (enc_des.c, krb4encpwd.c, pk.c). Legacy; candidate for removal.
+   - HttpAuthentication.cpp uses MD5 for HTTP Digest (protocol-mandated, leave it).
+   - wpa_supplicant 2.11 (WPA2/WPA3-SAE): elliptic-curve based, no IEEE PQ standard exists yet. Nothing to do.
+   - nettle 3.7.3 (old, no ML-KEM); libgcrypt 1.12.2 (has ML-KEM). Only matter if something in the image uses
+     them for key exchange; check which packages depend on them.
+
+RECOMMENDED ORDER (small, independent, lowest risk first)
+  1. x86_gcc2 OpenSSH PQ kex: option (a) now, (b) as the real fix. Test on VM 109 against VM 108 and Ubuntu
+     VM 101 (`ssh -v` shows "kex: algorithm: mlkem768..." and no PQ warning).
+  2. Prove BSecureSocket/pkgman really negotiate X25519MLKEM768 (capture or key log). No code change expected.
+  3. riscv64 openssl3 >= 3.5 (port update).
+  4. Design doc for hybrid Ed25519 + ML-DSA repo signing (needs your go-ahead before any code).
+  5. Later: Yarrow -> ChaCha20 RNG; libtelnet legacy crypto removal.
