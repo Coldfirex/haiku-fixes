@@ -79,3 +79,5 @@ memory, with and without this change (no panic). There is no
 x86_gcc2: `kernel_x86` builds with gcc 2.95.3, no warnings in vm.cpp.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+Assisted-by: Claude Opus 5.5
