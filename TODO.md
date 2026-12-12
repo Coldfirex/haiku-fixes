@@ -369,7 +369,5 @@ Reference: Linux 7.5 faster builds, https://www.phoronix.com/news/Linux-7.5-Fast
 ## Post-quantum cryptography support (user request, 2026-12-12)
 First-pass review done: pqc-review/STATUS (TLS already hybrid X25519MLKEM768 on x86_64/x86_gcc2/arm64; SSH PQ
 on x86_64). Open work, in order:
-- x86_gcc2 OpenSSH has no PQ kex (gcc2 compiles out mlkem768x25519/sntrup761). gcc 15 (x86 secondary) build PROVEN
-  on VM 109 (negotiates mlkem768x25519). Next: recipe + DefaultBuildProfiles change (openssh_x86), package test.
 - riscv64: openssl3 3.0.14 -> >= 3.5.
 - Package/repo signing does not exist at all: design hybrid Ed25519 + ML-DSA repo signing (needs go-ahead).
