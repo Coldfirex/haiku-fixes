@@ -19,7 +19,7 @@ HttpParser hardening.
 Status: code reading done. 16 legacy-kit findings confirmed by test on
 VM 109, both x86 (gcc 15) and gcc2, with identical results (results-x86.txt,
 results-gcc2.txt); the x86_64 run on VM 108 follows. The
-libnetservices2 findings (part 2) are not tested yet.
+six libnetservices2 findings are confirmed on VM 109 x86 too (below).
 
 ## Confirmed by test
 
@@ -46,6 +46,23 @@ stock `libnetservices.a`, with the same result. Output: `results-x86.txt`.
 | B9 | chunktrunc | chunked response without the final 0 chunk: request B_OK, 5 bytes |
 | B14 | devnull | `file:///dev/null`: `assert(node.IsDirectory())` fires and aborts the application; the stock release library has asserts enabled too, so the code-read "infinite loop" is in practice an abort |
 | B8 | upload, uploadlistener | multipart file upload with no listener crashes; the same upload with a listener succeeds |
+
+libnetservices2 (`nstest.cpp`, built by `build-ns2.sh` with gnu++17, so x86
+and x86_64 only; output `results-ns2-x86.txt`):
+
+| # | Test | Result (VM 109, x86) |
+|---|---|---|
+| S12 | redirloop | /a → /b → /a with SetMaxRedirections(3): 3920 requests in 5 s, never completes |
+| B18 | shortbody | 10-byte body declared as 100: the `http:data` thread uses 999 ms CPU per second; a second request in the same session is never sent (server saw 1 connection) |
+| B19 | longheader | one 9000-byte header line: "Response did not include a complete header section" |
+| B20 | emptyvalue | `X-Empty:` header: "Invalid format or unsupported characters in input" |
+| B21 | early103 | a 103 Early Hints before the 200: result is status 103, and the whole 200 response becomes the body |
+| B22 | semleak | 200 completed requests: 7 → 207 semaphores |
+
+Build note: RenkuOS main lacks Haiku 3aaa0b4fa4 ("libnetservices2: missing
+type in HttpSerializer.h", adds `#include <sys/types.h>`); with gcc 15 the
+file does not compile outside the jam build. build-ns2.sh works around it
+with `-include sys/types.h`. Cherry-pick candidate.
 
 Test harness notes: `MALLOC_DEBUG=g` must be set inside `setarch x86`
 (`setarch x86 env LD_PRELOAD=...`), otherwise setarch itself crashes under
