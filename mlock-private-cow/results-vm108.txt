@@ -1,0 +1,100 @@
+# VM 108 x86_64, 2026-12-12. try 1 = stock kernel (build failed, ran on stock); try 2 = 0f06921162 + 1088 + fix (2027-91)
+## try 1 (stock)
+08:41:51 start; kernel hrev60072+2027 Dec  6 2026 14:0
+08:42:32 tree: 5b549643 kernel/vm: copy a private mapping's pages before mlock() wires them 4083113f kernel/vm: don't wire a file mapping's pages in mlock() only to fail 0f069211 usb: split the extra transactions out of the max packet size (#986) 
+08:44:29 build: conf 0 jam 1 ../src/system/kernel/slab/Slab.cpp:366:41: error: '%s' directive argument is null [-Werror=format-overflow=] ../src/system/kernel/util/inet_ntop.c:110:1: error: old-style function definition [-Werror=old-style-definition] ../src/system/kernel/util/inet_ntop.c:57:1: error: old-style function definition [-Werror=old-style-definition] ../src/system/kernel/util/inet_ntop.c:87:1: error: old-style function definition [-Werror=old-style-definition] 
+08:44:29 repack: AMBIGUOUS [] 
+08:44:30 tests build: mlock_truncate_race_test mlockcow_check 
+08:44:31 stock mlockcow_check: private rw: mlock() = 0                                    ok|private rw: mapping shows the file's data                  ok|private rw: write to the mapping stays private             ok|private rw: munlock()                                      ok|private ro: mlock() = 0                                    ok|private ro: mapping shows the file's data                  ok|private ro: munlock()                                      ok|shared rw: mlock() = -1 (Invalid Argument)                 ok|anonymous: mlock()                                         ok|anonymous: data kept                                       ok|anonymous: munlock()                                       ok|forked child: mlock()/munlock() of copy-on-write memory    ok|forked child: its write stays in the child                 ok|PASS: 0 failure(s)|
+08:44:31 stress-ng: /boot/system/bin/stress-ng
+08:44:47 snapshot taken
+08:44:54 install: Validating checksum for spritz-depot-x86_64...done. 
+08:45:45 running: hrev60072+2027 Dec  6 2026 14:0 haiku-r1~beta6_hrev60072_2027-1-x86_64.hpkg 
+08:45:46 fixed mlockcow_check: private rw: mlock() = 0                                    ok|private rw: mapping shows the file's data                  ok|private rw: write to the mapping stays private             ok|private rw: munlock()                                      ok|private ro: mlock() = 0                                    ok|private ro: mapping shows the file's data                  ok|private ro: munlock()                                      ok|shared rw: mlock() = -1 (Invalid Argument)                 ok|anonymous: mlock()                                         ok|anonymous: data kept                                       ok|anonymous: munlock()                                       ok|forked child: mlock()/munlock() of copy-on-write memory    ok|forked child: its write stays in the child                 ok|PASS: 0 failure(s)|
+08:47:21 private #1: MACHINE DOWN after 95 s; warm reset
+08:48:12   PANIC: ASSERT FAILED (../src/system/kernel/vm/VMCache.cpp:1147): page->WiredCount() == 0
+## try 2 (fix)
+08:51:33 start; kernel hrev60072+2027 Dec  6 2026 14:0
+08:51:52 tree: ab455b77 kernel/vm: copy a private mapping's pages before mlock() wires them 56c53cb8 kernel/vm: don't wire a file mapping's pages in mlock() only to fail 0f069211 usb: split the extra transactions out of the max packet size (#986) 
+08:52:41 build: jam 0 
+08:54:36 repack: version	r1~beta6_hrev60072_2027-91 ed06d45e da895cdd  
+08:54:37 tests build: mlock_truncate_race_test mlockcow_check 
+08:54:38 stock mlockcow_check: private rw: mlock() = 0                                    ok|private rw: mapping shows the file's data                  ok|private rw: write to the mapping stays private             ok|private rw: munlock()                                      ok|private ro: mlock() = 0                                    ok|private ro: mapping shows the file's data                  ok|private ro: munlock()                                      ok|shared rw: mlock() = -1 (Invalid Argument)                 ok|anonymous: mlock()                                         ok|anonymous: data kept                                       ok|anonymous: munlock()                                       ok|forked child: mlock()/munlock() of copy-on-write memory    ok|forked child: its write stays in the child                 ok|PASS: 0 failure(s)|
+08:54:38 stress-ng: /boot/system/bin/stress-ng
+08:54:55 snapshot taken
+08:55:02 install: [system] Done. A reboot is necessary to complete the installation process. 
+08:55:53 running: hrev60072+2027 Dec 12 2026 14:4 haiku-r1~beta6_hrev60072_2027-91-x86_64.hpkg 
+08:55:54 fixed mlockcow_check: private rw: mlock() = 0                                    ok|private rw: mapping shows the file's data                  ok|private rw: write to the mapping stays private             ok|private rw: munlock()                                      ok|private ro: mlock() = 0                                    ok|private ro: mapping shows the file's data                  ok|private ro: munlock()                                      ok|shared rw: mlock() = -1 (Invalid Argument)                 ok|anonymous: mlock()                                         ok|anonymous: data kept                                       ok|anonymous: munlock()                                       ok|forked child: mlock()/munlock() of copy-on-write memory    ok|forked child: its write stays in the child                 ok|PASS: 0 failure(s)|
+08:57:29 private #1: MACHINE DOWN after 95 s; warm reset
+08:58:20   PANIC: Unexpected exception "General Protection Exception" occurred in kernel mode! Error code: 0x0
+09:00:36 private #2: mlock_truncate_race_test: MAP_PRIVATE mapping, 120 s: mlock() succeeded 1516818, EINVAL 0, other errors 0; 2911053 truncate rounds; no panic rc=0
+09:02:11 private #3: MACHINE DOWN after 95 s; warm reset
+09:03:02   PANIC: Unexpected exception "General Protection Exception" occurred in kernel mode! Error code: 0x0
+09:04:18 shared #1: mlock_truncate_race_test: MAP_SHARED mapping, 60 s: mlock() succeeded 0, EINVAL 3351067, other errors 0; 269367 truncate rounds; no panic rc=0
+09:05:34 shared #2: mlock_truncate_race_test: MAP_SHARED mapping, 60 s: mlock() succeeded 0, EINVAL 3315799, other errors 0; 266684 truncate rounds; no panic rc=0
+09:20:34 stress-ng: 
+09:21:35 MACHINE DOWN after stress-ng
+09:21:45 syslog panics/asserts since boot: ssh: connect to host 192.168.250.133 port 22: Connection timed out
+09:21:45 rolling back
+09:23:57 rolled back; kernel hrev60072+2027 Dec  6 2026 14:0; snapshot left: 0
+09:23:57 done
+## GPF backtrace (try 2, private #1)
+ALPS not supported: 10 00 64
+ps2: probe_mouse Extended PS/2 mouse found
+ps2: devfs_publish_device input/mouse/ps2/intelli_0, status = 0x00000000
+ps2: devfs_publish_device input/keyboard/at/0, status = 0x00000000
+loaded driver /boot/system/add-ons/kernel/drivers/dev/input/bluetooth_hid
+AddOnManager::_RegisterAddOn(): InitCheck() in "/boot/system/add-ons/input_server/devices/virtio" returned No such file or directory
+ps2: keyboard found
+loaded driver /boot/system/add-ons/kernel/drivers/dev/bus/usb_raw
+loaded driver /boot/system/add-ons/kernel/drivers/dev/audio/hmulti/usb_audio
+sis7018:init_hardware:ver:2.0.2
+pci_reserve_device(0, 27, 0, hda)
+HDA: Detected controller @ PCI:0:27:0, IRQ:16, type 8086/293e (1af4/1100)
+loaded driver /boot/system/add-ons/kernel/drivers/dev/audio/hmulti/hda
+emuxki: init_hardware()
+echo3g: init_hardware()
+echo3g: no card found
+auvia: init_hardware()
+auich: init_hardware()
+hda: enabling PCI bus mastering
+allocate_io_interrupt_vectors: allocated 1 vectors starting from 34
+msi_allocate_vectors: allocated 1 vectors starting from 34
+msi enabled: 0x0081
+hda: using MSI vector 34
+hda: DMA snooping: no
+hda: HDA v1.0, O:4/I:4/B:0, #SDO:1, 64bit:yes
+hda: bad codec status
+msi_free_vectors: freeing 1 vectors starting from 34
+free_io_interrupt_vectors: freeing 1 vectors starting from 34
+hda: ERROR: No such device(80007007)
+register_domain(9, unix)
+PANIC: Unexpected exception "General Protection Exception" occurred in kernel mode! Error code: 0x0
+
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 444 "mlock_truncate_race_test pthrea" running on CPU 1
+stack trace for thread 444 "mlock_truncate_race_test pthrea"
+    kernel stack: 0xffffffff81baf000 to 0xffffffff81bb4000
+      user stack: 0x00007f933ebf1000 to 0x00007f933ec31000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81bb3810 (+  32) ffffffff8016bd7b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff81bb3860 (+  80) ffffffff800be1d0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff81bb38c0 (+  96) ffffffff800bf9a4   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x114
+ 3 ffffffff81bb3920 (+  96) ffffffff800bfdb6   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff81bb3a20 (+ 256) ffffffff800c019c   <kernel_x86_64> panic + 0xac
+ 5 ffffffff81bb3af0 (+ 208) ffffffff8017b80f   <kernel_x86_64> x86_unexpected_exception + 0x2ff
+ 6 ffffffff81bb3d08 (+ 536) ffffffff8016d8fc   <kernel_x86_64> intr_bottom + 0x80
+kernel iframe at 0xffffffff81bb3d08 (end = 0xffffffff81bb3dd0)
+ rax 0x0                   rbx 0xffffffff9e2d6d20    rcx 0xffffffff9d656690
+ rdx 0x0                   rsi 0xffffffff9e2d6db0    rdi 0xdeadbeefdeadbeef
+ rbp 0xffffffff81bb3de0     r8 0x0                    r9 0xffffff0025c38000
+ r10 0x0                   r11 0xffffffff9de7d2a8    r12 0xdeadbeefdeadbeef
+ r13 0x0                   r14 0x0                   r15 0xdeadbeefdeadbeef
+ rip 0xffffffff801426d0    rsp 0xffffffff81bb3dd0 rflags 0x10293
+ vector: 0xd, error code: 0x0
+ 7 ffffffff81bb3de0 (+ 216) ffffffff801426d0   <kernel_x86_64> vm_area_get_locked_cache + 0x30
+ 8 ffffffff81bb3eb0 (+ 208) ffffffff8014702d   <kernel_x86_64> lock_memory_etc + 0x3dd
+ 9 ffffffff81bb3f20 (+ 112) ffffffff801476a6   <kernel_x86_64> user_set_memory_swappable(void const*, unsigned long, bool) + 0x236
+10 ffffffff81bb3f30 (+  16) ffffffff8016dc21   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81bb3f30 (end = 0xffffffff81bb3ff8)
