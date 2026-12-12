@@ -87,6 +87,8 @@ host build tools where they compile there (hpkg, BMessage format, driver_setting
 ## NVMM: follow-ups (nvmm-audit/README.md, performance.md; #1234 nvmm-user-copy-order is submitted)
 Not for submission alone: nvmm-ept-flush-reset (correct, no measurable effect).
 Submitted: #1261 nvmm-nested-protect, #1262 nvmm-kick-guest-cpus (move to merged/ when merged).
+#1234 review (12akakor, 2026-12-12): nvmm_control_hook() passes the caller's data pointer to user_memcpy() without
+IS_USER_ADDRESS() too (pre-existing). Separate PR, after #1234 (which adds the check to os_copy_from/to_user).
 Unexplained: 4-vCPU Alpine fork 1.3 s on the Dec 8 nightly kernel (2027-18) vs 0.45 s on the LAB kernel. That
 "2027-18 + U" run almost surely used the stock packaged driver (U panics on that kernel; README "driver
 overrides"), so compare stock driver vs U on matching kernels before hunting a kernel change.
@@ -364,3 +366,10 @@ MAP_PRIVATE route (copy-on-write file pages) still panics on stock and with
 1088 under src/tests/system/kernel/mlock_truncate_race_test.c private mode
 (VM 108: WiredCount panic, once a GPF in vm_area_get_locked_cache). 1088's
 vm.cpp comment marks it TODO. Separate fix and PR; stress-test like BFS.
+
+## Post-quantum cryptography support (user request, 2026-12-12)
+Look into PQC support in RenkuOS. Starting point: Ubuntu's early-preview PQC PPA for 24.04 LTS,
+https://discourse.ubuntu.com/t/early-preview-post-quantum-cryptography-ppa-for-ubuntu-24-04-lts-noble/93084
+(read it first: which packages and algorithms it covers). Then check what RenkuOS ships (OpenSSL, OpenSSH,
+GnuTLS and other TLS users in the system and HaikuPorts) and which of those already have, or could enable,
+ML-KEM / ML-DSA and hybrid key exchange. Not started.
