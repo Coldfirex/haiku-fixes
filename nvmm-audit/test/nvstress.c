@@ -32,6 +32,11 @@
 	  touchbench [rounds]
 	                   guest touches 128 pages of fresh RAM per round: cost
 	                   of an EPT fault that the kernel resolves
+	  kickrace [secs [vcpus]]
+	                   vCPUs spin reading one guest page while another thread
+	                   remaps it to pages with new tags: each vCPU must see
+	                   the new tag at once (TLB flush kicks reach every CPU
+	                   running the guest), and never an older one again
 */
 
 
@@ -1021,6 +1026,201 @@ test_touchbench(int rounds)
 }
 
 
+// #pragma mark - kickrace
+
+
+/*
+ *	mov bx, 0x1000 ; mov es, bx ; xor cx, cx
+ *	l: mov ax, es:[0] ; cmp ax, cx ; je l
+ *	   mov cx, ax ; out 0x10, ax ; jmp l
+ *	Spins in the guest while the word at GPA 0x10000 stays the same, and
+ *	reports each new value with an I/O exit.
+ */
+static const uint8_t kKickProg[] = {
+	0xbb, 0x00, 0x10,
+	0x8e, 0xc3,
+	0x31, 0xc9,
+	0x26, 0xa1, 0x00, 0x00,
+	0x39, 0xc8,
+	0x74, 0xf8,
+	0x89, 0xc1,
+	0xe7, 0x10,
+	0xeb, 0xf2,
+};
+
+#define KICK_MAX_VCPUS	8
+#define KICK_LATE_US	500
+
+struct kick_vcpu {
+	struct guest*		g;
+	struct nvmm_vcpu	vcpu;
+	int					id;
+	volatile int32		seen;		/* newest tag reported */
+	int64				reports;
+	int64				regressions;	/* tag older than one seen before */
+};
+
+static volatile int32 sKickTag;		/* tag of the current mapping */
+
+
+static void*
+kick_vcpu_thread(void* arg)
+{
+	struct kick_vcpu* k = arg;
+	struct nvmm_machine* mach = &k->g->mach;
+	while (!sStop) {
+		if (nvmm_vcpu_run(mach, &k->vcpu) == -1) {
+			if (errno == EINTR)
+				continue;
+			sRunError = errno;
+			break;
+		}
+		struct nvmm_vcpu_exit* exit = k->vcpu.exit;
+		if (exit->reason != NVMM_VCPU_EXIT_IO)
+			continue;	/* EPT fault while unmapped, interrupt: run again */
+		if (nvmm_vcpu_getstate(mach, &k->vcpu, NVMM_X64_STATE_GPRS) == -1)
+			err(1, "nvmm_vcpu_getstate");
+		int32 tag = (int32)(k->vcpu.state->gprs[NVMM_X64_GPR_RAX] & 0xffff);
+		k->vcpu.state->gprs[NVMM_X64_GPR_RIP] = exit->u.io.npc;
+		if (nvmm_vcpu_setstate(mach, &k->vcpu, NVMM_X64_STATE_GPRS) == -1)
+			err(1, "nvmm_vcpu_setstate");
+		k->reports++;
+		/* tags wrap at 16 bits; compare the difference */
+		if ((int16)(tag - k->seen) < 0)
+			k->regressions++;
+		else
+			k->seen = tag;
+	}
+	return NULL;
+}
+
+
+static int
+test_kickrace(int seconds, int vcpus)
+{
+	if (vcpus < 1 || vcpus > KICK_MAX_VCPUS)
+		errx(1, "kickrace: 1 to %d vCPUs", KICK_MAX_VCPUS);
+	/* the vCPU threads and the remapping thread each need a CPU of their
+	   own, or the latencies measure the scheduler */
+	system_info info;
+	get_system_info(&info);
+	if (vcpus >= (int)info.cpu_count)
+		errx(1, "kickrace: at most %d vCPUs on %d CPUs",
+			(int)info.cpu_count - 1, (int)info.cpu_count);
+
+	struct guest g;
+	guest_init(&g, kKickProg, sizeof(kKickProg), false);
+
+	uint8_t* pages[2];
+	for (int i = 0; i < 2; i++) {
+		pages[i] = mmap(NULL, PAGE_SIZE, PROT_READ | PROT_WRITE,
+			MAP_ANON | MAP_PRIVATE, -1, 0);
+		if (pages[i] == MAP_FAILED)
+			err(1, "mmap");
+		memset(pages[i], 0, PAGE_SIZE);
+		if (nvmm_hva_map(&g.mach, (uintptr_t)pages[i], PAGE_SIZE) == -1)
+			err(1, "nvmm_hva_map");
+	}
+	int current = 0;
+	sKickTag = 1;
+	*(volatile uint16_t*)pages[current] = 1;
+	if (nvmm_gpa_map(&g.mach, (uintptr_t)pages[current], RAM_GPA, PAGE_SIZE,
+			PROT_READ | PROT_WRITE) == -1)
+		err(1, "nvmm_gpa_map");
+
+	struct kick_vcpu k[KICK_MAX_VCPUS];
+	pthread_t threads[KICK_MAX_VCPUS];
+	memset(k, 0, sizeof(k));
+	for (int i = 0; i < vcpus; i++) {
+		k[i].g = &g;
+		k[i].id = i;
+		if (i == 0)
+			k[i].vcpu = g.vcpu;
+		else {
+			if (nvmm_vcpu_create(&g.mach, i, &k[i].vcpu) == -1)
+				err(1, "nvmm_vcpu_create");
+			if (nvmm_vcpu_getstate(&g.mach, &k[i].vcpu, NVMM_X64_STATE_ALL)
+					== -1)
+				err(1, "nvmm_vcpu_getstate");
+			struct nvmm_x64_state* state = k[i].vcpu.state;
+			state->segs[NVMM_X64_SEG_CS].selector = 0;
+			state->segs[NVMM_X64_SEG_CS].base = 0;
+			state->gprs[NVMM_X64_GPR_RIP] = CODE_GPA;
+			if (nvmm_vcpu_setstate(&g.mach, &k[i].vcpu, NVMM_X64_STATE_ALL)
+					== -1)
+				err(1, "nvmm_vcpu_setstate");
+		}
+		pthread_create(&threads[i], NULL, kick_vcpu_thread, &k[i]);
+	}
+
+	/* let every vCPU report tag 1 */
+	snooze(100000);
+
+	int64 remaps = 0, late = 0, missing = 0;
+	bigtime_t worst = 0, total = 0;
+	bigtime_t end = system_time() + (bigtime_t)seconds * 1000000;
+	while (system_time() < end && sRunError == 0) {
+		int next = 1 - current;
+		int32 tag = sKickTag + 1;
+		*(volatile uint16_t*)pages[next] = (uint16_t)tag;
+		if (nvmm_gpa_unmap(&g.mach, (uintptr_t)pages[current], RAM_GPA,
+				PAGE_SIZE) == -1)
+			err(1, "nvmm_gpa_unmap");
+		if (nvmm_gpa_map(&g.mach, (uintptr_t)pages[next], RAM_GPA, PAGE_SIZE,
+				PROT_READ | PROT_WRITE) == -1)
+			err(1, "nvmm_gpa_map");
+		bigtime_t done = system_time();
+		atomic_set(&sKickTag, tag);
+		current = next;
+		remaps++;
+
+		/* every vCPU should report the new tag within microseconds */
+		bigtime_t slowest = 0;
+		for (int i = 0; i < vcpus; i++) {
+			while ((int16)(k[i].seen - (tag & 0xffff)) < 0
+				&& system_time() - done < 50000 && sRunError == 0)
+				;
+			bigtime_t took = system_time() - done;
+			if ((int16)(k[i].seen - (tag & 0xffff)) < 0)
+				missing++;
+			if (took > slowest)
+				slowest = took;
+		}
+		total += slowest;
+		if (slowest > worst)
+			worst = slowest;
+		if (slowest > KICK_LATE_US)
+			late++;
+		snooze(200 + remaps % 300);
+	}
+
+	/* change the word once more, so every vCPU exits and sees sStop */
+	sStop = true;
+	__sync_synchronize();
+	*(volatile uint16_t*)pages[current] = (uint16_t)(sKickTag + 1);
+	int64 reports = 0, regressions = 0;
+	for (int i = 0; i < vcpus; i++) {
+		pthread_join(threads[i], NULL);
+		reports += k[i].reports;
+		regressions += k[i].regressions;
+	}
+	if (sRunError != 0)
+		errx(1, "vcpu_run: %s", strerror(sRunError));
+
+	printf("kickrace: %d vCPUs, %lld remaps, %lld reports: all vCPUs saw the"
+		" new tag after %.1f us mean, %lld us worst; %lld remaps over %d us,"
+		" %lld never seen within 50 ms; %lld regressions\n",
+		vcpus, (long long)remaps, (long long)reports,
+		remaps ? (double)total / remaps : 0.0, (long long)worst,
+		(long long)late, KICK_LATE_US, (long long)missing,
+		(long long)regressions);
+	bool ok = regressions == 0 && missing == 0;
+	printf("RESULT: %s\n", ok ? "ok" : "FAIL");
+	nvmm_machine_destroy(&g.mach);
+	return ok ? 0 : 1;
+}
+
+
 int
 main(int argc, char** argv)
 {
@@ -1071,6 +1271,8 @@ main(int argc, char** argv)
 		return test_mmiobench(a1 ? a1 : 10);
 	if (strcmp(t, "touchbench") == 0)
 		return test_touchbench(a1 ? a1 : 2000);
+	if (strcmp(t, "kickrace") == 0)
+		return test_kickrace(a1 ? a1 : 30, a2 ? a2 : 4);
 	if (strcmp(t, "hvasize") == 0)
 		return test_hvasize();
 	fprintf(stderr, "unknown test %s\n", t);
