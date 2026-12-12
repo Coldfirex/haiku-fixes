@@ -28,4 +28,4 @@ A test program, `ftpiac`, calls `_GetReplyLine()` against a fake server on 127.0
 
 The stock failures are do, wont, dont, nop and bare-0xec, as described above. The endianness problem itself can't be shown on x86, but the `int` is gone.
 
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
+Assisted-by: Claude Opus 5.5
