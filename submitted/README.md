@@ -12,6 +12,9 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | tcp-shutdown-wakes-reader | [1204](https://github.com/RenkuOS/Source/pull/1204) | tcp: wake readers on shutdown(SHUT_RD) | kernel; found by libnetapi stress; needed by #1205 |
 | codycam-ftp-iac | [1272](https://github.com/RenkuOS/Source/pull/1272) | CodyCam: read Telnet commands in FTP replies byte by byte | follow-up to #1199 review (atomozero); app audit |
 | netservices2-test-build | [1276](https://github.com/RenkuOS/Source/pull/1276) | tests/netservices2: fix the build of the malformed framing test | services kit audit B38; needed to build the B26 unit test lines |
+| libnetservices2-basic-base64 | [1284](https://github.com/RenkuOS/Source/pull/1284) | libnetservices2 |  use the standard base64 alphabet for Basic auth:services kit audit B27 |
+| http-basic-base64 | [1283](https://github.com/RenkuOS/Source/pull/1283) | libnetservices |  use the standard base64 alphabet for Basic auth:services kit audit B6 |
+| url-encode-bytes | [1282](https://github.com/RenkuOS/Source/pull/1282) | BUrl |  percent-encode every byte as two hex digits:services kit audit B1 |
 | netapi-resolver-cache-lru | [1277](https://github.com/RenkuOS/Source/pull/1277) | libnetapi: make the resolver cache really LRU | libnetapi audit item 4 |
 | udp-free-multicast | [1114](https://github.com/RenkuOS/Source/pull/1114) | udp: let ipv4 leave a socket's multicast groups when it is freed | stacked on #802; close-while-joined panic fix |
 | bfs-index-enospc | [994](https://github.com/RenkuOS/Source/pull/994) | bfs: don't commit half updated indices when the disk is full | |

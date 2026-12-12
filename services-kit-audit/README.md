@@ -308,9 +308,9 @@ Encoding fixes (2026-12-12):
 
 | Finding | hf folder / branch | State |
 |---|---|---|
-| B1 | url-encode-bytes | pushed, PR link ready (tested with urltest: main Url.h + Url.cpp, since the installed libbe has an older BUrl layout) |
-| B6 | http-basic-base64 | pushed, PR link ready |
-| B27 | libnetservices2-basic-base64 | pushed, PR link ready |
+| B1 | submitted/url-encode-bytes | PR #1282 (tested with urltest: main Url.h + Url.cpp, since the installed libbe has an older BUrl layout) |
+| B6 | submitted/http-basic-base64 | PR #1283 |
+| B27 | submitted/libnetservices2-basic-base64 | PR #1284 |
 
 Correction: the B6/B27 int8 padding bug starts at 257 bytes (length left
 1 or 2 more than a multiple of 256), not at 128; and 257 bytes correctly
