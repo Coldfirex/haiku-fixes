@@ -170,6 +170,22 @@ server_thread(void* data)
 
 		BString request;
 		char buffer[4096];
+		if (strcmp(sMode, "gopherfooter") == 0) {
+			// B32: a movie item, then another item.
+			while (request.FindFirst("\r\n") < 0) {
+				ssize_t n = recv(fd, buffer, sizeof(buffer), 0);
+				if (n <= 0)
+					break;
+				request.Append(buffer, n);
+			}
+			BString menu;
+			menu << ";film\t/f.mpg\t127.0.0.1\t" << sPort << "\r\n"
+				"0after\t/a.txt\t127.0.0.1\t" << sPort << "\r\n.\r\n";
+			send(fd, menu.String(), menu.Length(), 0);
+			shutdown(fd, SHUT_RDWR);
+			close(fd);
+			continue;
+		}
 		if (strcmp(sMode, "gopherhtml") == 0) {
 			// S11: one hostile item per escaping gap.
 			while (request.FindFirst("\r\n") < 0) {
@@ -878,6 +894,61 @@ test_chunktrunc()
 }
 
 
+// B32: the end of a Gopher menu page: the footer without a listener, the
+// movie item's closing tag, and a listener with no output (crashed).
+static int
+test_gopherfooter()
+{
+	start_server("gopherfooter");
+	BString url;
+	url.SetToFormat("gopher://127.0.0.1:%d/1/", sPort);
+	BMallocIO output;
+	BUrlRequest* request = BUrlProtocolRoster::MakeRequest(
+		BUrl(url.String(), false), &output, NULL);
+	status_t s = run_request(request, 10000000);
+	BString html((const char*)output.Buffer(), output.BufferLength());
+	BString tail;
+	html.CopyInto(tail, html.FindFirst("film"), html.Length());
+	printf("no listener: %s, ends with </html>: %d, </video>: %d, "
+		"</audio>: %d\n", strerror(s), html.EndsWith("</html>\n"),
+		html.FindFirst("</video>") >= 0, html.FindFirst("</audio>") >= 0);
+	hexdump("  from the movie item", tail);
+	delete request;
+
+	printf("listener, no output: ");
+	fflush(stdout);
+	BUrlProtocolListener listener;
+	request = BUrlProtocolRoster::MakeRequest(BUrl(url.String(), false),
+		NULL, &listener);
+	s = run_request(request, 10000000);
+	printf("%s (no crash)\n", strerror(s));
+	delete request;
+	return 0;
+}
+
+
+// B29: BHttpForm parsing a form string past 32767 bytes.
+static int
+test_formparse()
+{
+	int lengths[] = { 10, 32000, 40000, 70000, 0 };
+	for (int i = 0; lengths[i] != 0; i++) {
+		BString name;
+		for (int j = 0; j < lengths[i]; j++)
+			name << 'x';
+		BString formString;
+		formString << "a=1&" << name << "=v&b=2";
+		BHttpForm form(formString);
+		printf("long name %6d: a %d, long %d, b %d, raw data %" B_PRId32
+			" bytes (input %" B_PRId32 ")\n", lengths[i], form.HasField("a"),
+			form.HasField(name), form.HasField("b"), form.RawData().Length(),
+			formString.Length());
+		fflush(stdout);
+	}
+	return 0;
+}
+
+
 // B7: Digest authorization, from the RFC 2617 section 3.5 challenge. The
 // expected response is computed here from the cnonce and nc that were sent.
 static BString
@@ -1191,7 +1262,7 @@ main(int argc, char** argv)
 {
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s urlenc|longproto|authat|b64|cookies|"
-			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|gopherhtml|urlsplit|formescape|certscope <port>|chunktrunc|tecase|datatest|digest|"
+			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|gopherhtml|urlsplit|formescape|certscope <port>|chunktrunc|tecase|datatest|digest|formparse|gopherfooter|"
 			"chunkok|securecookie|devnull|upload|uploadlistener|uploadbig|"
 			"uploadbiglistener|notfound|fileurl <url>\n", argv[0]);
 		return 1;
@@ -1224,6 +1295,8 @@ main(int argc, char** argv)
 	if (!strcmp(t, "tecase")) return test_tecase();
 	if (!strcmp(t, "datatest")) return test_datatest();
 	if (!strcmp(t, "digest")) return test_digest();
+	if (!strcmp(t, "formparse")) return test_formparse();
+	if (!strcmp(t, "gopherfooter")) return test_gopherfooter();
 	if (!strcmp(t, "upload")) return test_upload(false, 6);
 	if (!strcmp(t, "uploadlistener")) return test_upload(true, 6);
 	if (!strcmp(t, "uploadbig")) return test_upload(false, 10000);

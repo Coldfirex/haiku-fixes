@@ -343,3 +343,9 @@ all five together; S2 also on top of B36 for x86_64):
 New sktest tests: chunkok, uploadbig, uploadbiglistener; loop401 prints the status.
 
 | B14 | file-request-special-node | pushed, PR link ready (sktest fileurl: special nodes assert -> B_NOT_SUPPORTED; dir/file/missing unchanged) |
+
+B5 (IDNA) is not fixed yet: testing it needs the ICU development package on the
+VMs (build-url.sh compiles the IDNA code out without it), which is an install on
+a shared machine. The fix would also have to ignore the hyphen and DNS-length
+errors that browsers ignore (UTS #46 CheckHyphens/VerifyDnsLength false), or
+hosts like r3---sn-x.googlevideo.com would start failing.

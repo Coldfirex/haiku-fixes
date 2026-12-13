@@ -1,0 +1,46 @@
+From 2087ff37c8795b2a0c67f4914641bb0ffaf0703f Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 23:12:08 -0600
+Subject: [PATCH] libnetservices: fix the end of Gopher menu pages
+
+BGopherRequest wrote the footer of a menu page ("</div></body>
+</html>") only when there was a listener, and then to fOutput even if
+that was NULL: with no listener the page was never closed, and with a
+listener but no output it crashed. Check fOutput, as the code that
+writes the header and the items does.
+
+A movie item closed its <video> element with </audio>, so the video
+element stayed open, and every item after it became fallback content
+that a browser does not show. Close it with </video>.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetservices/GopherRequest.cpp | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/src/kits/network/libnetservices/GopherRequest.cpp b/src/kits/network/libnetservices/GopherRequest.cpp
+index e51d252846..1c35a65097 100644
+--- a/src/kits/network/libnetservices/GopherRequest.cpp
++++ b/src/kits/network/libnetservices/GopherRequest.cpp
+@@ -636,7 +636,7 @@ BGopherRequest::_ParseInput(bool last)
+ 							//"controls=\"controls\" "
+ 							//"width=\"300\" height=\"300\" "
+ 							"alt=\"" << title << "\"/>"
+-						"<span>[player]</span></audio>"
++						"<span>[player]</span></video>"
+ 						"<br/>\n";
+ 				break;
+ 			default:
+@@ -717,7 +717,7 @@ BGopherRequest::_ParseInput(bool last)
+ 			"</body>\n"
+ 			"</html>\n";
+ 
+-		if (fListener != NULL) {
++		if (fOutput != NULL) {
+ 			size_t written = 0;
+ 			status_t error = fOutput->WriteExactly(footer.String(),
+ 				footer.Length(), &written);
+-- 
+2.56.1.windows.2
+

@@ -1,0 +1,36 @@
+From 206e620c0aa7d4fe3e57a88dc8ece88429e3c786 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 23:10:48 -0600
+Subject: [PATCH] libnetservices: parse form strings longer than 32767 bytes
+
+BHttpForm::_ExtractNameValuePair() kept the positions of the next '&'
+and '=' in int16 variables. In a form string longer than 32767 bytes
+they wrapped to negative values, so fields were cut at wrong offsets,
+and the next search started from a negative index.
+
+Use int32, as BString::FindFirst() returns.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetservices/HttpForm.cpp | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/src/kits/network/libnetservices/HttpForm.cpp b/src/kits/network/libnetservices/HttpForm.cpp
+index 55aa00f102..4d05d204eb 100644
+--- a/src/kits/network/libnetservices/HttpForm.cpp
++++ b/src/kits/network/libnetservices/HttpForm.cpp
+@@ -615,8 +615,8 @@ void
+ BHttpForm::_ExtractNameValuePair(const BString& formString, int32* index)
+ {
+ 	// Look for a name=value pair
+-	int16 firstAmpersand = formString.FindFirst("&", *index);
+-	int16 firstEqual = formString.FindFirst("=", *index);
++	int32 firstAmpersand = formString.FindFirst("&", *index);
++	int32 firstEqual = formString.FindFirst("=", *index);
+ 
+ 	BString name;
+ 	BString value;
+-- 
+2.56.1.windows.2
+

@@ -1,0 +1,11 @@
+state: committed (not pushed), branch http-form-parse-index, commit 206e620c0a on main f3139561f5.
+subject: libnetservices: parse form strings longer than 32767 bytes
+found: services-kit-audit B29 (code read).
+existing work: none (RenkuOS PRs searched "HttpForm"; main's log; 2026-12-12).
+upstream Haiku: same code in master (HttpForm.cpp:618-619 int16).
+review (2026-12-12): the only int16 in HttpForm.cpp; ParseString's index is already int32; BString::FindFirst
+  returns int32. Repeated field names are still dropped (std::map): API design, not changed. 80 columns.
+  Merges cleanly with S15 (http-form-multipart-escape).
+REVIEW.md: 2 lines, libnetservices; §9 integer width on caller-supplied strings.
+tests: PENDING (vmextra.sh): sktest formparse (field names of 10, 32000, 40000, 70000 bytes between "a=1" and
+  "b=2"), stock vs fix, gcc2/x86/x86_64.
