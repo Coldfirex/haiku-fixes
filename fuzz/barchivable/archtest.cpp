@@ -10,6 +10,11 @@
  *  5 BMenuField shallow archive: has a menu bar, attach, delete
  *  6 BPictureButton from {"class"} only: Archive(deep)
  *  7 BPictureButton disabled, no disabled pictures: Draw()
+ *  8 BSplitView shallow archive: add two children, attach, delete
+ *  9 BSplitView from {"class"} only (not managed): the same
+ * 10 BView deep archive naming its child twice: one child, attach, delete
+ * 11 BTextControl deep archive, bad layout token: Archive(), attach, delete
+ * 12 BTabView deep archive, bad layout token: the same
  */
 
 #include <stdio.h>
@@ -25,7 +30,10 @@
 #include <Picture.h>
 #include <PictureButton.h>
 #include <PopUpMenu.h>
+#include <SplitView.h>
 #include <StringView.h>
+#include <TabView.h>
+#include <TextControl.h>
 #include <Window.h>
 
 
@@ -153,6 +161,82 @@ run_test(int test)
 			object->Archive(&again, true);
 			delete object;
 			result(test, true, "archived, deleted");
+			break;
+		}
+		case 8:
+		case 9:
+		{
+			BArchivable* object;
+			if (test == 8) {
+				BSplitView* real = new BSplitView(B_VERTICAL);
+				BMessage archive;
+				real->Archive(&archive, false);
+				delete real;
+				object = make(archive);
+			} else {
+				minimal.AddString("class", "BSplitView");
+				object = make(minimal);
+			}
+			BSplitView* split = dynamic_cast<BSplitView*>(object);
+			if (split == NULL) {
+				result(test, false, "not instantiated");
+				break;
+			}
+			split->AddChild(new BView("a", 0));
+			split->AddChild(new BView("b", 0));
+			attach_and_delete(split);
+			result(test, true, "two children added, drawn, deleted");
+			break;
+		}
+		case 10:
+		{
+			// the same child named twice
+			BView* real = new BView(BRect(0, 0, 50, 50), "parent", 0, 0);
+			real->AddChild(new BView(BRect(0, 0, 10, 10), "child", 0, 0));
+			BMessage archive;
+			real->Archive(&archive, true);
+			delete real;
+			int32 token;
+			archive.FindInt32("_views", &token);
+			archive.AddInt32("_views", token);
+			BView* view = dynamic_cast<BView*>(make(archive));
+			if (view == NULL) {
+				result(test, false, "not instantiated");
+				break;
+			}
+			int32 children = view->CountChildren();
+			attach_and_delete(view);
+			char text[80];
+			sprintf(text, "children %ld, attached, deleted", (long)children);
+			result(test, children == 1, text);
+			break;
+		}
+		case 11:
+		case 12:
+		{
+			// a layout token out of range makes BView::AllUnarchived() fail
+			BView* real;
+			if (test == 11) {
+				real = new BTextControl(BRect(0, 0, 150, 20), "t", "label",
+					"text", NULL);
+			} else {
+				BTabView* tabView = new BTabView(BRect(0, 0, 200, 100), "tv");
+				tabView->AddTab(new BView(BRect(0, 0, 10, 10), "page", 0, 0));
+				real = tabView;
+			}
+			BMessage archive;
+			real->Archive(&archive, true);
+			delete real;
+			archive.ReplaceInt32("BView:layout", 999);
+			BView* view = dynamic_cast<BView*>(make(archive));
+			if (view == NULL) {
+				result(test, false, "not instantiated");
+				break;
+			}
+			BMessage again;
+			view->Archive(&again, true);
+			attach_and_delete(view);
+			result(test, true, "archived, drawn, deleted");
 			break;
 		}
 		case 7:

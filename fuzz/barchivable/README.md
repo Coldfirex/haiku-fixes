@@ -72,6 +72,25 @@ BShelf::_AddReplicant() keeps only BViews; other objects are leaked, not used.
 9. Standalone control layout items (BTextControl::LabelLayoutItem etc.) dereference their NULL parent in
    MinSize(). Not reached by shelves directly. Noted; the harness skips using them alone.
 
+10. BSplitView: fSplitLayout stays NULL for an archive without a BSplitLayout (shallow, old-style - for
+    which AllUnarchived() is never called - or another layout kind); Draw() crashes. Fix: branch
+    splitview-archive-layout (bb7fafea63): make an empty horizontal split layout.
+11. BView::AllUnarchived(): an archive naming the same child token twice (or the view itself, an
+    ancestor, or the null token) made _AddChild() call debugger() ("already has a parent"). Fix: second
+    commit on view-unarchive-layout (6848d49528): fail with B_BAD_DATA.
+12. BTextControl: AllUnarchived() returned before _InitText() when BControl's failed (fText NULL ->
+    crash in Archive()/Draw()), and _InitText() static_cast any "_input_" view. Fix: branch
+    textcontrol-archive-text: always make the text view, dynamic_cast.
+13. BTabView: fContainerView NULL when BView::AllUnarchived() fails (crash in MinSize()). Fix: branch
+    tabview-archive-container (b9fdb05bb6).
+14. BPicture(BMessage*): debugger() for version-0 ("old style") data, i.e. any archive without "_ver";
+    BPictureButton archives hold BPicture archives. Fix: branch picture-archive-version (a4edd72625).
+15. _BMCMenuBar_ instantiated alone: AttachedToWindow() static_cast Parent() to BMenuField (NULL ->
+    crash in Draw(); another view -> type confusion). Fix: branch bmcmenubar-menufield.
+Open, not fixed: instantiate_object() returns the object even when managed unarchiving failed
+(AllUnarchived() errors); a general fix there interacts with how the manager deletes objects it did not
+see adopted (B_DONT_ASSUME_OWNERSHIP items), so the classes above are fixed one by one instead.
+
 Harness bugs found on the way (fixed): FindString() sets the result to NULL on failure; overlay bitmaps
 must be LockBits()ed before Bits() is read (a 0x7fff _bmflags archive made one).
 
@@ -79,5 +98,5 @@ Harness lessons: run the fuzzing in its own thread beside app.Run() (shelves liv
 "hang" with a "debug task" thread is a debugger() call waiting for the crash dialog; syslog has the
 message ("entered the debugger: ...").
 
-Haiku master has the same code for 1-9 (checked 2026-12-12: ColorControl, Alert, ToolTip, Collator, MenuField,
-PictureButton, View AllUnarchived).
+Haiku master has the same code for 1-15 (checked 2026-12-12: ColorControl, Alert, ToolTip, Collator, MenuField,
+PictureButton, View AllUnarchived, SplitView, TextControl, TabView, Picture, BMCPrivate).
