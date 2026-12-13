@@ -32,8 +32,8 @@ Media Kit: planar sample formats (AC-3/AAC) merged as PR #1154, depends on #1153
 Media Kit: codec header data for the writer (Haiku Trac #18233) merged as PR #1156, depends on #1154
 (merged/ffmpeg-codec-header).
 Media Kit: encoder drain at the end of a track merged as PR #1157 (merged/ffmpeg-encoder-drain).
-Media Kit: chunk cache end-of-stream fix PR #1158 and decoder drain (FLAC last frame) PR #1159, depends on #1158
-(merged/media-chunkcache-end, submitted/ffmpeg-decoder-drain; both from main).
+Media Kit: chunk cache end-of-stream fix PR #1158 and decoder drain (FLAC last frame) merged as PR #1159
+(merged/media-chunkcache-end, merged/ffmpeg-decoder-drain).
 Media Kit: audio frame size for the writer (AVI + FLAC 2 MB -> 31 KB) merged as PR #1160 (merged/ffmpeg-audio-frame-size).
 
 BFS (submission order and rules: [`bfs-submission-plan.md`](bfs-submission-plan.md); tests: [`unit-test-plan.md`](unit-test-plan.md)):

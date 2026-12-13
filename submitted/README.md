@@ -10,7 +10,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | vfs-put-vnode-lockless | [1311](https://github.com/RenkuOS/Source/pull/1311) | vfs: drop a vnode reference without locks while others remain | perf audit; stat 162k -> 825k at 8 threads |
 | low-resource-state-lockless | [1312](https://github.com/RenkuOS/Source/pull/1312) | kernel: read the low resource state without the lock while it is fresh | perf audit; cached pread 355k -> 6.7M at 8 threads |
 | datagram-lost-wakeup | [1313](https://github.com/RenkuOS/Source/pull/1313) | net: wake a datagram reader that has not blocked yet | perf audit; lost UDP wakeup bug |
-| expander-settings | [1193](https://github.com/RenkuOS/Source/pull/1193) | Expander: do not overflow the name buffer reading the settings | app audit |
 | tcp-shutdown-wakes-reader | [1204](https://github.com/RenkuOS/Source/pull/1204) | tcp: wake readers on shutdown(SHUT_RD) | kernel; found by libnetapi stress; needed by #1205 |
 | codycam-ftp-iac | [1272](https://github.com/RenkuOS/Source/pull/1272) | CodyCam: read Telnet commands in FTP replies byte by byte | follow-up to #1199 review (atomozero); app audit |
 | netservices2-test-build | [1276](https://github.com/RenkuOS/Source/pull/1276) | tests/netservices2: make the malformed framing test build and pass | services kit audit B38; needed to build the B26 unit test lines |
@@ -23,27 +22,16 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | http-referer-strip | [1294](https://github.com/RenkuOS/Source/pull/1294) | libnetservices: keep credentials and fragment out of the Referer | services kit audit S4 |
 | http-chunked-truncated | [1295](https://github.com/RenkuOS/Source/pull/1295) | libnetservices: fail a chunked response cut before its last chunk | services kit audit B9 |
 | netapi-resolver-cache-lru | [1277](https://github.com/RenkuOS/Source/pull/1277) | libnetapi: make the resolver cache really LRU | libnetapi audit item 4 |
-| udp-free-multicast | [1114](https://github.com/RenkuOS/Source/pull/1114) | udp: let ipv4 leave a socket's multicast groups when it is freed | stacked on #802; close-while-joined panic fix |
 | bfs-index-enospc | [994](https://github.com/RenkuOS/Source/pull/994) | bfs: don't commit half updated indices when the disk is full | |
-| hid-precision-touchpad | [1019](https://github.com/RenkuOS/Source/pull/1019) | hid_shared: add a protocol handler for Precision Touchpads | depends on #1010 |
-| udp-bind-connected | [1039](https://github.com/RenkuOS/Source/pull/1039) | udp: allow a connected endpoint beside another on the same address |  |
-| tcp-local-throughput | [1041](https://github.com/RenkuOS/Source/pull/1041) | tcp: fix window update handling, short delayed ACK on local routes | 4 commits |
-| xhci-controller-gone | [1043](https://github.com/RenkuOS/Source/pull/1043) | xhci: handle a controller that has left the bus |  |
-| libroot-abort-reraise | [1082](https://github.com/RenkuOS/Source/pull/1082) | libroot: make abort() terminate even when a SIGABRT handler returns | stress-ng batch |
 | kernel-bitmap-highest-set | [1083](https://github.com/RenkuOS/Source/pull/1083) | kernel/util: fix Bitmap::GetHighestSet() on a bitmap with no bit set | stress-ng batch |
 | kernel-vm-unmap-writeback | [1084](https://github.com/RenkuOS/Source/pull/1084) | kernel/vm: write back only the unmapped area's modified pages | stress-ng batch |
 | kernel-fork-tls-user-memcpy | [1086](https://github.com/RenkuOS/Source/pull/1086) | kernel: don't fault on the fork()ed thread's TLS without a handler | stress-ng batch |
-| kernel-vfs-publish-vnode-cleanup | [1087](https://github.com/RenkuOS/Source/pull/1087) | vfs: fix the cleanup when publish_vnode() fails to create sub vnodes | stress-ng batch |
 | kernel-mlock-no-file-wiring | [1088](https://github.com/RenkuOS/Source/pull/1088) | kernel/vm: don't wire a file mapping's pages in mlock() only to fail | stress-ng batch |
 | mlock-private-cow | [1273](https://github.com/RenkuOS/Source/pull/1273) | kernel/vm: copy a private mapping's pages before mlock() wires them | follow-up to #1088 review; depends on #1088 |
 | ipv6-leave-busy-interface | [1285](https://github.com/RenkuOS/Source/pull/1285) | ipv6: let a group be left while its interface goes down | found testing the IPv6 lock-order port; interface never freed after ifconfig --delete |
 | ipv6-multicast-refs | [1286](https://github.com/RenkuOS/Source/pull/1286) | ipv6: release multicast interface references outside the groups lock | port of #802 (c0f6a748ac); depends on #1285 |
-| libroot-brk-foreign-area | [1089](https://github.com/RenkuOS/Source/pull/1089) | libroot: don't let brk() and sbrk() resize other areas | stress-ng batch |
 | kernel-cpu-timer-disarmed | [1090](https://github.com/RenkuOS/Source/pull/1090) | kernel: report unarmed CPU-time timers as disarmed | stress-ng batch |
-| vfs-chroot-not-directory | [1093](https://github.com/RenkuOS/Source/pull/1093) | vfs: chroot() to something that is not a directory fails with ENOTDIR | stress-ng batch |
 | kernel-fifo-serialize-readers | [1094](https://github.com/RenkuOS/Source/pull/1094) | kernel/fifo: really serialize readers | stress-ng batch |
-| net-server-dhcp-deadlock | [1130](https://github.com/RenkuOS/Source/pull/1130) | net_server: do not wait for replies in the DHCP negotiator | TODO.md deadlock; overlaps #947, #945 |
-| ffmpeg-decoder-drain | [1159](https://github.com/RenkuOS/Source/pull/1159) | ffmpeg: drain the audio decoder at the end of the stream | FLAC last frame on reading; depends on #1158 |
 | nvmm-user-copy-order | [1234](https://github.com/RenkuOS/Source/pull/1234) | nvmm: copy to and from user memory in the right direction | kernel heap/stack leak; CPUID/TPR configuration never worked; NVMM audit |
 | ipv4-multicast-if-getsockopt | [1290](https://github.com/RenkuOS/Source/pull/1290) | ipv4: read the IP_MULTICAST_IF address under the groups lock | getsockopt use-after-free; send path = #1112, IPv6 = issue #1142 |
 | file-request-special-node | [1302](https://github.com/RenkuOS/Source/pull/1302) | libnetservices: refuse file: URLs to nodes that are not files or folders | services-kit audit B14; file:///dev/null assert abort |

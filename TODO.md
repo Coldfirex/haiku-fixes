@@ -88,7 +88,7 @@ host build tools where they compile there (hpkg, BMessage format, driver_setting
 
 ## NVMM: follow-ups (nvmm-audit/README.md, performance.md; #1234 nvmm-user-copy-order is submitted)
 Not for submission alone: nvmm-ept-flush-reset (correct, no measurable effect).
-Submitted: #1261 nvmm-nested-protect, #1262 nvmm-kick-guest-cpus (move to merged/ when merged).
+Submitted: #1261 nvmm-nested-protect (move to merged/ when merged).
 #1234 review (12akakor, 2026-12-12): nvmm_control_hook() passes the caller's data pointer to user_memcpy() without
 IS_USER_ADDRESS() too (pre-existing). Separate PR, after #1234 (which adds the check to os_copy_from/to_user).
 Unexplained: 4-vCPU Alpine fork 1.3 s on the Dec 8 nightly kernel (2027-18) vs 0.45 s on the LAB kernel. That

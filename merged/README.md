@@ -138,6 +138,19 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | nvmm-fpu-without-xsave | [1226](https://github.com/RenkuOS/Source/pull/1226) | `dacd137b` | nvmm: save the guest FPU with FXSAVE on CPUs without XSAVE |
 | nvmm-return-on-signals | [1227](https://github.com/RenkuOS/Source/pull/1227) | `0e4b47a7` | nvmm: Stop executing the guest CPU if signals are pending. |
 | expander-output | [1195](https://github.com/RenkuOS/Source/pull/1195) | `ff082ceb` | Expander: read the command's output as fast as it comes |
+| xhci-controller-gone | [1043](https://github.com/RenkuOS/Source/pull/1043) | `42310018` | xhci: handle a controller that has left the bus |
+| hid-precision-touchpad | [1019](https://github.com/RenkuOS/Source/pull/1019) | `a111f8b7` | hid_shared: add a protocol handler for Precision Touchpads |
+| udp-bind-connected | [1039](https://github.com/RenkuOS/Source/pull/1039) | `e07bf4d7` | udp: allow a connected endpoint beside another on the same address |
+| tcp-local-throughput | [1041](https://github.com/RenkuOS/Source/pull/1041) | `5d90f2cf` | tcp: fix window update handling, short delayed ACK on local routes |
+| libroot-abort-reraise | [1082](https://github.com/RenkuOS/Source/pull/1082) | `1113763b` | libroot: make abort() terminate even when a SIGABRT handler returns |
+| kernel-vfs-publish-vnode-cleanup | [1087](https://github.com/RenkuOS/Source/pull/1087) | `a9577c4f` | vfs: fix the cleanup when publish_vnode() fails to create sub vnodes |
+| libroot-brk-foreign-area | [1089](https://github.com/RenkuOS/Source/pull/1089) | `9a1c1c60` | libroot: don't let brk() and sbrk() resize other areas |
+| vfs-chroot-not-directory | [1093](https://github.com/RenkuOS/Source/pull/1093) | `83b29771` | vfs: chroot() to something that is not a directory fails with ENOTDIR |
+| udp-free-multicast | [1114](https://github.com/RenkuOS/Source/pull/1114) | `ee534f0e` | udp: let ipv4 leave a socket's multicast groups when it is freed |
+| net-server-dhcp-deadlock | [1130](https://github.com/RenkuOS/Source/pull/1130) | `f376e830` | net_server: do not wait for replies in the DHCP negotiator |
+| ffmpeg-decoder-drain | [1159](https://github.com/RenkuOS/Source/pull/1159) | `e245eed6` | ffmpeg: drain the audio decoder at the end of the stream |
+| expander-settings | [1193](https://github.com/RenkuOS/Source/pull/1193) | `b0b79a96` | Expander: do not overflow the name buffer reading the settings |
+| nvmm-kick-guest-cpus | [1262](https://github.com/RenkuOS/Source/pull/1262) | `e2b1d33e` | nvmm: kick only the CPUs running the guest when its EPT/NPT changes |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 
