@@ -1,4 +1,4 @@
-state: committed (not pushed), branch file-url-percent-decode, commit 76912ddd94, on main f3139561f5
+state: pushed, branch file-url-percent-decode, commit 76912ddd94, on main f3139561f5
 found: services-kit-audit B15 (code read); user chose to fix it alone, without B3, 2026-12-13.
 existing work: gh pr list --state all --search "FileRequest" / "file URL" / "percent-decode": only
   #1302 (ours, open, same file, other lines; merges cleanly) and #1335 (ours, data: URLs).
@@ -13,5 +13,6 @@ review:
   which uses WebKit/curl, not BFileRequest.
 - 80 columns, Haiku style; <string.h> added for strlen.
 REVIEW.md: bug fix, small; §3 tests below; §9 no ABI change.
-tests: PENDING (vmb15.sh): sktest fileurl on plain, %20, "+", %25, a %20 directory, %00 and a
-  missing file; main vs fix, gcc2/x86/x86_64.
+tests: DONE (vmb15.sh, 2026-12-13): sktest fileurl on plain, %20, "+", %25, a %20 directory, %00 and a
+  missing file; main vs fix, gcc2 + x86 (VM 109) and x86_64 (VM 108): identical on all three;
+  results-b15-109.txt, results-b15-108.txt. Only the encoded paths change; %00 is refused.

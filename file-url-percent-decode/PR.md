@@ -12,7 +12,7 @@ One commit in src/kits/network/libnetservices/FileRequest.cpp: `git revert` it. 
 
 ## How this was tested
 
-`sktest fileurl <url>` requests a file: URL with `BUrlProtocolRoster::MakeRequest()` and prints the status, the size and, for a folder, the number of listing lines. libnetservices was built from main f3139561f5, with and without this change, on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). The test files were `plain.txt`, `My File.txt`, `a+b.txt`, `50%.txt` and a folder `sub dir` holding one file. Results, the same on x86_gcc2 and x86; RESULT_X64
+`sktest fileurl <url>` requests a file: URL with `BUrlProtocolRoster::MakeRequest()` and prints the status, the size and, for a folder, the number of listing lines. libnetservices was built from main f3139561f5, with and without this change, on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). The test files were `plain.txt`, `My File.txt`, `a+b.txt`, `50%.txt` and a folder `sub dir` holding one file. Results, the same on x86_gcc2, x86 and x86_64:
 
 | URL | main | with this change |
 |---|---|---|
