@@ -1,0 +1,21 @@
+state: submitted 2026-12-13 as PR #1327 (https://github.com/RenkuOS/Source/pull/1327), branch libnetservices2-http-time-locale, commit fe24fbf3d2 on main f3139561f5.
+subject: libnetservices2: parse and format HTTP dates in the POSIX locale
+found: services-kit-audit B35 (nstest locale: stock throws under de_DE.UTF-8 and fr_FR.UTF-8).
+existing work: none (RenkuOS PRs searched "HttpTime", "locale http"; main's log; 2026-12-12).
+upstream Haiku: same code in master (no setlocale/uselocale in libnetservices2/HttpTime.cpp).
+others: RFC 9110 section 5.6.7 (IMF-fixdate day/month names are fixed English tokens). The legacy BHttpTime
+  parses with uselocale(POSIX) the same way (libnetservices/HttpTime.cpp:114), but formats in the current locale;
+  curl parses dates with its own tables (no locale).
+review (2026-12-12, completeness):
+- both strptime (_Parse) and strftime (ToString) are wrapped; they are the only locale-dependent calls in the file.
+- uselocale() is per thread (libroot locale_t.cpp keeps it in TLS); nl_langinfo() (used by musl strptime for
+  %a/%b) and strftime's CURRENT_LOCALE follow it. The previous thread locale (or LC_GLOBAL_LOCALE) is restored,
+  and the locale freed, in the destructor, also when _Parse throws.
+- if newlocale() fails, nothing changes (old behaviour).
+- legacy BHttpTime: parsing already right; its ToString() still formats in the current locale (separate, B30
+  area).
+- 80 columns (even though the libnetservices2 files use 100).
+REVIEW.md: 1 file ~35 lines, libnetservices2; §9: no untrusted-input change.
+tests: DONE 2026-12-13; nstest locale (now also formats a fixed date) under C, de_DE.UTF-8, fr_FR.UTF-8,
+  stock vs fix, x86 and x86_64 (gcc2 cannot build libnetservices2).
+results: in PR.md ("How this was tested"); raw output in services-kit-audit/results-2026-12-12/.

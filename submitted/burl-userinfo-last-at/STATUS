@@ -1,0 +1,20 @@
+state: submitted 2026-12-13 as PR #1341 (https://github.com/RenkuOS/Source/pull/1341), branch burl-userinfo-last-at, commit 89579be82d on main f3139561f5.
+subject: BUrl: end the user information at the last '@'
+found: services-kit-audit S10 (code read, sktest authat).
+existing work: none (RenkuOS PRs open + merged, main's log for Url.cpp, 2026-12-12).
+upstream Haiku: same code in master (Url.cpp:1143 FindFirst('@')).
+others: WHATWG URL standard (browsers) and Python urllib.parse (netloc.rpartition('@')) end the user information at
+  the last '@'. RFC 3986 section 3.2.1 does not allow '@' in userinfo unencoded, so the URL is not RFC-valid
+  either way; the fix only makes BUrl agree with the parsers it is used next to.
+review (2026-12-12, completeness):
+- the username stops at the first ':' before the last '@'; the password runs to the last '@' (may contain ':' and
+  '@', as in WHATWG). Then offset is at the last '@', which the existing code skips.
+- _IsUsernameChar/_IsPasswordChar are now unused but kept: they are private static members in the public Url.h
+  (removing them changes the class declaration; no ABI effect, but out of scope).
+- '@' in the path is not in the authority (SetUrlString splits the authority off first): unchanged.
+- in-tree UrlTest cases with one '@' (user:pass@host, tea:tree@/x) parse as before.
+- merges cleanly with B4, B2 and B1 (#1282).
+- 80 columns, Haiku style.
+REVIEW.md: security fix (host confusion), libbe, ~10 lines, no header change; §9 untrusted input: yes, URL strings.
+tests: DONE 2026-12-13; urltest2 (new) stock vs fix vs all BUrl fixes, gcc2/x86/x86_64; in-tree UrlTest (utall).
+results: in PR.md ("How this was tested"); raw output in services-kit-audit/results-2026-12-12/.

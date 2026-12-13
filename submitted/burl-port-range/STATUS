@@ -1,0 +1,19 @@
+state: submitted 2026-12-13 as PR #1342 (https://github.com/RenkuOS/Source/pull/1342), branch burl-port-range, commit 0f6a84b028 on main f3139561f5.
+subject: BUrl: refuse ports above 65535
+found: services-kit-audit B4 (code read, sktest authat).
+existing work: none (RenkuOS PRs open + merged, main's log, 2026-12-12).
+upstream Haiku: same code in master (Url.cpp:1232 atoi).
+others: WHATWG URL: a port above 65535 is a failure; Python urllib.parse: .port raises "Port out of range 0-65535".
+review (2026-12-12, completeness):
+- digits are read with an int that stops at 65536, so no overflow; 65536 marks "too big" so IsValid() fails.
+- IsValid() also checks a port set with SetPort() (int parameter, public API): negative or > 65535 is invalid.
+- kept lenient: "host:" and "host:aaa" stay valid without a port (in-tree UrlTest TestHostWithEmptyPort,
+  TestAuthorityBadPort). "host:80abc" still gives 80 and stops, as before.
+- port 0: HasPort() false, as before (SetPort semantics unchanged).
+- callers: legacy HttpRequest and libnetservices2 do not call IsValid(); BUrlProtocolRoster neither. So the
+  out-of-range port is now visible to callers that check IsValid() (WebPositive, apps) and Port() returns 65536,
+  which BNetworkAddress still truncates. Making requests check IsValid() is a separate change (noted in README).
+- 80 columns, Haiku style.
+REVIEW.md: libbe, ~12 lines, no header change; §9 integer overflow (atoi UB) on untrusted input.
+tests: DONE 2026-12-13; urltest2 stock vs fix, gcc2/x86/x86_64; in-tree UrlTest (utall).
+results: in PR.md ("How this was tested"); raw output in services-kit-audit/results-2026-12-12/.

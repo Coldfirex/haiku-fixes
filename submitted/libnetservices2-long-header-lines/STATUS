@@ -1,0 +1,22 @@
+state: submitted 2026-12-13 as PR #1322 (https://github.com/RenkuOS/Source/pull/1322), branch libnetservices2-long-header-lines, commit a0a37ec35c on main f3139561f5.
+subject: libnetservices2: allow header lines longer than 8 KiB
+found: services-kit-audit B19 (nstest longheader: 9000-byte field fails; longurl: 9000-byte path fails on send).
+existing work: none (RenkuOS PRs open + merged, main log, 2026-12-12).
+upstream Haiku: same code in master.
+others: curl CURL_MAX_HTTP_HEADER 100 KiB per header; nginx large_client_header_buffers 8k (a server, 400/414);
+  RFC 9110 section 5.4: no limit in the protocol, a recipient may reject (client: the request fails).
+  (curl/nginx values from their docs: recheck before the PR text quotes them.)
+review (2026-12-12, completeness):
+- receive: growth only in StatusLine/Fields states, where ParseStatus/ParseFields consume every complete line, so a
+  full buffer after Flush() means one incomplete line. Doubles 8 -> 16 -> 32 -> 64 KiB, then a ProtocolError with a
+  clear message. Body states never fill the buffer (body parsers consume all).
+- kMaxHeaderLineSize was defined and unused; now used. Per line, not total; total fields per response were
+  unbounded before and still are (separate, not in this fix).
+- send: operator<< grows the vector instead of throwing; data comes from the application (URL, fields).
+- the buffer keeps its larger capacity for the rest of the request; a redirect builds a new Request (8 KiB again).
+- Capacity()/Reserve() added to the private HttpBuffer class (static library, not ABI).
+- 80 columns, Haiku style; gcc2: not built.
+- merges cleanly with B21 and S13 (same function).
+REVIEW.md: bug fix, 3 files, +44/-5; §3 testing below; §9 no ABI change.
+tests: DONE 2026-12-13; nstest longheader, longurl + full list, stock / fix / merged, x86 + x86_64; unit tests.
+results: in PR.md ("How this was tested"); raw output in services-kit-audit/results-2026-12-12/.

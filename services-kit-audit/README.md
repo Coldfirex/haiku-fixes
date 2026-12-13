@@ -291,11 +291,11 @@ S13), the libnetservices2 parser (B18-B21), then the rest.
 
 | Finding | hf folder | Branch (Coldfirex/Source) | State |
 |---|---|---|---|
-| B36 | http-stop-on-error-init | http-stop-on-error-init | pushed, PR link ready |
-| build (3aaa0b4fa4) | libnetservices2-serializer-types | libnetservices2-serializer-types | pushed, PR link ready |
-| S12 (+ int8 limit, below) | libnetservices2-redirect-limit | libnetservices2-redirect-limit | pushed, PR link ready |
-| B22 | libnetservices2-result-sem | libnetservices2-result-sem | pushed, PR link ready |
-| B26 | libnetservices2-field-move | libnetservices2-field-move | pushed, PR link ready (unit test compiles; add-on not runnable, B38) |
+| B36 | submitted/http-stop-on-error-init | http-stop-on-error-init | PR #1303 |
+| build (3aaa0b4fa4) | submitted/libnetservices2-serializer-types | libnetservices2-serializer-types | PR #1304 |
+| S12 (+ int8 limit, below) | submitted/libnetservices2-redirect-limit | libnetservices2-redirect-limit | PR #1305 |
+| B22 | submitted/libnetservices2-result-sem | libnetservices2-result-sem | PR #1306 |
+| B26 | submitted/libnetservices2-field-move | libnetservices2-field-move | PR #1307 (unit test compiles; add-on not runnable, B38) |
 | B38 | submitted/netservices2-test-build | netservices2-test-build | PR #1276 (compile-checked; tests not run) |
 
 Found while fixing S12: `fRemainingRedirects` was an `int8`, so a
@@ -342,7 +342,7 @@ all five together; S2 also on top of B36 for x86_64):
 
 New sktest tests: chunkok, uploadbig, uploadbiglistener; loop401 prints the status.
 
-| B14 | file-request-special-node | pushed, PR link ready (sktest fileurl: special nodes assert -> B_NOT_SUPPORTED; dir/file/missing unchanged) |
+| B14 | submitted/file-request-special-node | PR #1302 (sktest fileurl: special nodes assert -> B_NOT_SUPPORTED; dir/file/missing unchanged) |
 
 B5 (IDNA) is not fixed yet: testing it needs the ICU development package on the
 VMs (build-url.sh compiles the IDNA code out without it), which is an install on
@@ -362,45 +362,46 @@ Not fixed, for a decision (2026-12-12):
   fix needs a header change. Not worth a PR on its own.
 
 Cookies, credential scoping, the libnetservices2 parser and the rest
-(2026-12-12/13): all on main f3139561f5, pushed to Coldfirex/Source
-2026-12-13, PRs not yet opened. Each was tested with and without the fix on
+(2026-12-12/13): all on main f3139561f5. Submitted 2026-12-13 as #1314-1343
+(PR number beside each branch), except S3 and S13, which wait for
+#1293 and #1305 to merge (their branches contain those commits). Each was tested with and without the fix on
 gcc2 + x86 (VM 109) and x86_64 (VM 108); libnetservices2 on x86 and x86_64
 only. Results are in each PR.md, raw output in results-2026-12-12/.
 
 | Finding | hf folder / branch | Test | Depends on |
 |---|---|---|---|
-| S1 (+ S8 substring) | cookie-url-match | sktest cookies, securecookie; CookieTest | |
-| S9 | cookie-secure-from-http | sktest cookies, securecookie; CookieTest (+ SecureOverwriteTest) | |
-| B12 | cookie-path-match | sktest cookies, cookieemptypath; CookieTest | |
-| B13 | cookie-jar-replace-leak | sktest cookieleak, cookieassign; CookieTest | |
-| B31 | cookie-expiration-utc | sktest cookieexpiry | |
+| S1 (+ S8 substring) | cookie-url-match (#1314) | sktest cookies, securecookie; CookieTest | |
+| S9 | cookie-secure-from-http (#1315) | sktest cookies, securecookie; CookieTest (+ SecureOverwriteTest) | |
+| B12 | cookie-path-match (#1316) | sktest cookies, cookieemptypath; CookieTest | |
+| B13 | cookie-jar-replace-leak (#1317) | sktest cookieleak, cookieassign; CookieTest | |
+| B31 | cookie-expiration-utc (#1318) | sktest cookieexpiry | |
 | S3 | http-auth-same-origin | sktest credredirect, credsame | #1293 (x86_64 also #1303) |
-| S6 + B40 | url-context-auth-origin | sktest authscope, authdir | |
-| S7 | url-context-cert-origin | sktest certscope (openssl s_server) | |
+| S6 + B40 | url-context-auth-origin (#1319) | sktest authscope, authdir | |
+| S7 | url-context-cert-origin (#1320) | sktest certscope (openssl s_server) | |
 | S13 | libnetservices2-redirect-credentials | nstest authredirect, authsame, fieldredirect | #1305 |
-| B18 | libnetservices2-short-body | nstest shortbody, slowupload | |
-| B19 | libnetservices2-long-header-lines | nstest longheader, longurl | |
-| B20 | libnetservices2-empty-field-value | nstest emptyvalue; in-tree test | |
-| B21 | libnetservices2-skip-1xx | nstest early103, late103 | |
-| B23 | libnetservices2-cancel-slot | nstest cancelslot | |
-| B25 | libnetservices2-read-timeout | nstest stall, trickle | |
-| B35 | libnetservices2-http-time-locale | nstest locale | |
-| S16b + B41 | libnetservices2-url-request-line | nstest urlsplit, redirftp, redirctl | |
-| S16 | http-url-request-line | sktest urlsplit | |
-| S11 | gopher-html-escape | sktest gopherhtml | |
-| S14 | url-protocol-hostname-key | asynctest | |
-| S15 + B42 | http-form-multipart-escape | sktest formescape, upload* | |
-| S10 | burl-userinfo-last-at | urltest2, UrlTest | |
-| B4 | burl-port-range | urltest2, UrlTest | |
-| B2 | burl-protocol-index | urltest2, UrlTest | |
-| B10 | http-transfer-coding | sktest tecase | |
-| B11 | http-header-size-limit | sktest bigheader | |
-| B16 | data-url-percent-decode | sktest datatest (+ DataTest re-enabled) | |
-| B7 | http-digest-cnonce | sktest digest (RFC 2617 3.5) | |
-| B29 | http-form-parse-index | sktest formparse | |
-| B30 | http-time-formats | sktest httptime | |
-| B32 | gopher-footer-output | sktest gopherfooter | |
-| B33 | geolocation-listener | sktest geocountry | |
+| B18 | libnetservices2-short-body (#1321) | nstest shortbody, slowupload | |
+| B19 | libnetservices2-long-header-lines (#1322) | nstest longheader, longurl | |
+| B20 | libnetservices2-empty-field-value (#1323) | nstest emptyvalue; in-tree test | |
+| B21 | libnetservices2-skip-1xx (#1324) | nstest early103, late103 | |
+| B23 | libnetservices2-cancel-slot (#1325) | nstest cancelslot | |
+| B25 | libnetservices2-read-timeout (#1326) | nstest stall, trickle | |
+| B35 | libnetservices2-http-time-locale (#1327) | nstest locale | |
+| S16b + B41 | libnetservices2-url-request-line (#1328) | nstest urlsplit, redirftp, redirctl | |
+| S16 | http-url-request-line (#1329) | sktest urlsplit | |
+| S11 | gopher-html-escape (#1330) | sktest gopherhtml | |
+| S14 | url-protocol-hostname-key (#1331) | asynctest | |
+| S15 + B42 | http-form-multipart-escape (#1332) | sktest formescape, upload* | |
+| S10 | burl-userinfo-last-at (#1341) | urltest2, UrlTest | |
+| B4 | burl-port-range (#1342) | urltest2, UrlTest | |
+| B2 | burl-protocol-index (#1343) | urltest2, UrlTest | |
+| B10 | http-transfer-coding (#1333) | sktest tecase | |
+| B11 | http-header-size-limit (#1334) | sktest bigheader | |
+| B16 | data-url-percent-decode (#1335) | sktest datatest (+ DataTest re-enabled) | |
+| B7 | http-digest-cnonce (#1336) | sktest digest (RFC 2617 3.5) | |
+| B29 | http-form-parse-index (#1337) | sktest formparse | |
+| B30 | http-time-formats (#1338) | sktest httptime | |
+| B32 | gopher-footer-output (#1339) | sktest gopherfooter | |
+| B33 | geolocation-listener (#1340) | sktest geocountry | |
 
 PR links (2026-12-13): prlinks.md (one prefilled compare link per branch,
 made by prlink.pl from each PR.md) and the private page

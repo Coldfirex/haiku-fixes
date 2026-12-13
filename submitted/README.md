@@ -53,3 +53,33 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | libnetservices2-redirect-limit | [1305](https://github.com/RenkuOS/Source/pull/1305) | libnetservices2: count redirects down | services-kit audit S12; endless redirect loop |
 | libnetservices2-result-sem | [1306](https://github.com/RenkuOS/Source/pull/1306) | libnetservices2: delete the result semaphore with the result | services-kit audit B22; one semaphore leaked per request |
 | libnetservices2-field-move | [1307](https://github.com/RenkuOS/Source/pull/1307) | libnetservices2: keep the value when move-assigning an HTTP field | services-kit audit B26; test needs #1276 |
+| cookie-url-match | [1314](https://github.com/RenkuOS/Source/pull/1314) | libnetservices: only return cookies valid for the URL | services kit audit S1 |
+| cookie-secure-from-http | [1315](https://github.com/RenkuOS/Source/pull/1315) | libnetservices: don't let http:// set or overlay Secure cookies | services kit audit S9 |
+| cookie-path-match | [1316](https://github.com/RenkuOS/Source/pull/1316) | libnetservices: match a cookie path against the whole request path | services kit audit B12 |
+| cookie-jar-replace-leak | [1317](https://github.com/RenkuOS/Source/pull/1317) | libnetservices: free replaced cookies and old cookie lists | services kit audit B13 |
+| cookie-expiration-utc | [1318](https://github.com/RenkuOS/Source/pull/1318) | libnetservices: return cookie expiration dates in UTC | services kit audit B31 |
+| url-context-auth-origin | [1319](https://github.com/RenkuOS/Source/pull/1319) | libnetservices: keep context authentications per scheme and port | services kit audit S6, B40 |
+| url-context-cert-origin | [1320](https://github.com/RenkuOS/Source/pull/1320) | libnetservices: bind certificate exceptions to the origin | services kit audit S7 |
+| libnetservices2-short-body | [1321](https://github.com/RenkuOS/Source/pull/1321) | libnetservices2: fail a request whose body is shorter than its size | services kit audit B18 |
+| libnetservices2-long-header-lines | [1322](https://github.com/RenkuOS/Source/pull/1322) | libnetservices2: allow header lines longer than 8 KiB | services kit audit B19 |
+| libnetservices2-empty-field-value | [1323](https://github.com/RenkuOS/Source/pull/1323) | libnetservices2: accept empty field values and HTAB inside them | services kit audit B20 |
+| libnetservices2-skip-1xx | [1324](https://github.com/RenkuOS/Source/pull/1324) | libnetservices2: skip interim 1xx responses | services kit audit B21 |
+| libnetservices2-cancel-slot | [1325](https://github.com/RenkuOS/Source/pull/1325) | libnetservices2: cancel the request that was asked for | services kit audit B23 |
+| libnetservices2-read-timeout | [1326](https://github.com/RenkuOS/Source/pull/1326) | libnetservices2: time out requests that stop making progress | services kit audit B25 |
+| libnetservices2-http-time-locale | [1327](https://github.com/RenkuOS/Source/pull/1327) | libnetservices2: parse and format HTTP dates in the POSIX locale | services kit audit B35 |
+| libnetservices2-url-request-line | [1328](https://github.com/RenkuOS/Source/pull/1328) | libnetservices2: refuse a URL that would split the request | services kit audit S16, B41 |
+| http-url-request-line | [1329](https://github.com/RenkuOS/Source/pull/1329) | libnetservices: do not send a URL that would split the request | services kit audit S16 |
+| gopher-html-escape | [1330](https://github.com/RenkuOS/Source/pull/1330) | libnetservices: escape gopher menus fully when turning them into HTML | services kit audit S11 |
+| url-protocol-hostname-key | [1331](https://github.com/RenkuOS/Source/pull/1331) | libnetservices: read the resolved address under the key it is sent with | services kit audit S14 |
+| http-form-multipart-escape | [1332](https://github.com/RenkuOS/Source/pull/1332) | libnetservices: escape multipart part headers and use a random boundary | services kit audit S15, B42 |
+| http-transfer-coding | [1333](https://github.com/RenkuOS/Source/pull/1333) | libnetservices: read transfer and content codings as lists | services kit audit B10 |
+| http-header-size-limit | [1334](https://github.com/RenkuOS/Source/pull/1334) | libnetservices: limit the size of HTTP response headers | services kit audit B11 |
+| data-url-percent-decode | [1335](https://github.com/RenkuOS/Source/pull/1335) | libnetservices: percent-decode data: URLs | services kit audit B16 |
+| http-digest-cnonce | [1336](https://github.com/RenkuOS/Source/pull/1336) | libnetservices: make Digest authentication follow the RFCs | services kit audit B7 |
+| http-form-parse-index | [1337](https://github.com/RenkuOS/Source/pull/1337) | libnetservices: parse form strings longer than 32767 bytes | services kit audit B29 |
+| http-time-formats | [1338](https://github.com/RenkuOS/Source/pull/1338) | libnetservices: write and read HTTP dates in the documented formats | services kit audit B30 |
+| gopher-footer-output | [1339](https://github.com/RenkuOS/Source/pull/1339) | libnetservices: fix the end of Gopher menu pages | services kit audit B32 |
+| geolocation-listener | [1340](https://github.com/RenkuOS/Source/pull/1340) | libnetservices: wait for geolocation requests with wait_for_thread() | services kit audit B33 |
+| burl-userinfo-last-at | [1341](https://github.com/RenkuOS/Source/pull/1341) | BUrl: end the user information at the last '@' | services kit audit S10 |
+| burl-port-range | [1342](https://github.com/RenkuOS/Source/pull/1342) | BUrl: refuse ports above 65535 | services kit audit B4 |
+| burl-protocol-index | [1343](https://github.com/RenkuOS/Source/pull/1343) | BUrl: check all of a long scheme | services kit audit B2 |

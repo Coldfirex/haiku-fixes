@@ -111,9 +111,10 @@ VM 108 also has the ~/nvmm test kit.
 
 ## BUrl and Services Kit audit (services-kit-audit/README.md, started 2026-12-12)
 
-- Next fixes (README "Fixes"):
-  cookies, credential scoping, libnetservices2 parser. Each: completeness review + REVIEW.md check.
-- Check whether HaikuWebKit still reads the BUrlContext cookie jar (decides S1/S9/B12 impact on WebPositive).
+- S3 (http-auth-same-origin) and S13 (libnetservices2-redirect-credentials): wait for #1293 and #1305
+  to merge, then fetch the fork branches, rebase onto main, re-run credredirect/credsame and
+  authredirect/authsame/fieldredirect on gcc2/x86/x86_64, and give fresh PR links.
+- Decisions for the user (README "Not fixed, for a decision"): B3+B15, B5 (ICU), B24, B28 (#879 cap), B34.
 
 ## Media Kit (ffmpeg add-on): encoder leftovers
 Background: mediaconverter-audit/results/aenc-matrix.txt, mediaconverter-audit/trac-checks.md.

@@ -1,0 +1,14 @@
+state: submitted 2026-12-13 as PR #1339 (https://github.com/RenkuOS/Source/pull/1339), branch gopher-footer-output, commit 2087ff37c8 on main f3139561f5.
+subject: libnetservices: fix the end of Gopher menu pages
+found: services-kit-audit B32 (code read).
+existing work: none (RenkuOS PRs searched "Gopher"; main's log; 2026-12-12).
+upstream Haiku: same code in master (GopherRequest.cpp:639 </audio>, :720 fListener guard).
+others: HTML: <video .../> is a start tag (a self-closing flag on a non-void element is ignored), so content up
+  to </video> is fallback content.
+review (2026-12-12): the header and item writes already check fOutput (lines 358, 679, 696); the footer now does
+  the same, BytesWritten still only with a listener. The audio item's markup is right (closes </audio>). Merges
+  cleanly with S11 (gopher-html-escape). 80 columns.
+REVIEW.md: 2 lines; crash fix (NULL output with a listener) + broken pages.
+tests: DONE 2026-12-13; sktest gopherfooter (menu with a movie item then another item: no listener -> page
+  ends with </html>, </video> used; listener with NULL output -> stock crashes), stock vs fix, gcc2/x86/x86_64.
+results: in PR.md ("How this was tested"); raw output in services-kit-audit/results-2026-12-12/.

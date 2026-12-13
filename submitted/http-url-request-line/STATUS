@@ -1,0 +1,18 @@
+state: submitted 2026-12-13 as PR #1329 (https://github.com/RenkuOS/Source/pull/1329), branch http-url-request-line, commit fd15033fc6 (helper moved next to _ProtocolLoop to merge with S3; was 779766f9c2) on main f3139561f5.
+subject: libnetservices: do not send a URL that would split the request
+found: services-kit-audit S16 (code read), legacy half. libnetservices2 half: libnetservices2-url-request-line.
+existing work: none (RenkuOS PRs open + merged, main log, 2026-12-12).
+upstream Haiku: same code in master.
+review (2026-12-12, completeness):
+- what reaches the wire from the URL: request line (proxy: protocol, host, port; then path, query) and Host
+  (host, port). Port is an int; protocol must be http/https to get here. Checked: host, path, query.
+- checked at the top of each loop round, so redirect targets are checked too (BUrl(base, Location) parses, but a
+  raw control byte other than tab/CR/LF passes parsing).
+- refused: bytes <= 0x20 and 0x7f. Bytes >= 0x80 (raw UTF-8) still pass, as before (unsigned char compare).
+- B_BAD_VALUE returned from _ProtocolLoop -> request result, like other early failures (B_SERVER_NOT_FOUND).
+- SetMethod() and header fields set by the application are the application's own: not changed.
+- 80 columns, Haiku style.
+REVIEW.md: security hardening, one file; §3 below; §9 no ABI change.
+tests: DONE 2026-12-13; sktest urlsplit (new; SetPath() with CRLF + X-Injected line), stock vs fix,
+  gcc2/x86/x86_64.
+results: in PR.md ("How this was tested"); raw output in services-kit-audit/results-2026-12-12/.

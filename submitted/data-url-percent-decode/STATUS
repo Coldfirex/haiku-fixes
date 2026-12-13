@@ -1,0 +1,22 @@
+state: submitted 2026-12-13 as PR #1335 (https://github.com/RenkuOS/Source/pull/1335), branch data-url-percent-decode, commit 9b28f13569 on main f3139561f5.
+subject: libnetservices: percent-decode data: URLs
+found: services-kit-audit B16 (code read). History: the decode was removed by 1d242620b4 (2019, BUrl encoding
+  rework, which also removed FileRequest's, see B15); DataTest SimpleTest/UrlDecodeTest then failed and were
+  disabled in 63ad603268 (2026-02-21, "Disable flaky/failing tests").
+existing work: none (RenkuOS PRs searched "data URL", "DataRequest", "data:"; main's log; 2026-12-12).
+upstream Haiku: same in master (no UrlDecode in DataRequest.cpp; both tests still commented out).
+others: WHATWG fetch "data: URL processor" percent-decodes the body, then forgiving-base64 decodes it;
+  RFC 2397 section 2: data is URL-encoded ("data:,A%20brief%20note").
+review (2026-12-12, completeness):
+- BUrl::UrlDecode(data, true): strict, so '+' is kept (base64, and not a form). %00 gives a NUL byte (BString
+  operator<<(char) appends it; checked String.cpp). '%' without two hex digits is kept (UrlDecodeTest cases).
+- decoded before the base64 length check, so "SGk%3D" works.
+- the media type part (before ',') is not decoded: "charset=" values are not percent-encoded in practice; the
+  WHATWG processor also parses the type before decoding the body. Left as is.
+- not changed: forgiving base64 (whitespace, missing padding) and "BASE64" in upper case; separate if wanted.
+- 4 lines + the two tests turned back on; 80 columns.
+REVIEW.md: correctness regression fix with existing in-tree tests; §3: DataTest SimpleTest + UrlDecodeTest
+  re-enabled; §9 untrusted input (web content): decoding only, no new allocation pattern.
+tests: DONE 2026-12-13; sktest datatest (all DataTest cases incl. the two disabled ones, plus %3D padding,
+  %00, '+'), stock vs fix, gcc2/x86/x86_64.
+results: in PR.md ("How this was tested"); raw output in services-kit-audit/results-2026-12-12/.
