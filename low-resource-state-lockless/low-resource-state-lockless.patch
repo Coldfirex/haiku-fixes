@@ -1,0 +1,77 @@
+From db1cbc2132091c8870ce8b03cb4c9d1a3198ad55 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 20:46:47 -0600
+Subject: [PATCH] kernel: read the low resource state without the lock while it
+ is fresh
+
+low_resource_state() locked the global sLowResourceLock on every call,
+only to find, almost always, that the state measured less than 0.5 s
+ago was still fresh. The file cache asks it on every read and write:
+do_cache_io() reserves pages up front through reserve_pages(). So
+every cached read on the system queued on that one recursive lock, and
+pread() of a cached file at 8 threads ran at a fifth of its
+single-thread rate.
+
+Now the lock is taken only when the state is due to be measured again,
+and the check is repeated under it. Reading the states without the lock
+is what call_handlers() already does; each is a single int32 that
+compute_state() overwrites with its new value, so a reader sees the old
+or the new measurement. sLastMeasurement is read and written atomically,
+which matters on 32-bit, where a 64-bit load could tear.
+
+Laptop (i7-7700HQ, 4 cores / 8 threads), scal benchmark, total ops/s at
+8 workers, main -> patched:
+- pread() of an own cached file: 355k -> 6682k (threads),
+  359k -> 6716k (processes)
+- is_computer_on() syscall (control): 61.1M -> 61.7M
+Single-worker rates are unchanged within noise.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/low_resource_manager.cpp | 21 +++++++++++----------
+ 1 file changed, 11 insertions(+), 10 deletions(-)
+
+diff --git a/src/system/kernel/low_resource_manager.cpp b/src/system/kernel/low_resource_manager.cpp
+index f0c06642ce..de7ea437e4 100644
+--- a/src/system/kernel/low_resource_manager.cpp
++++ b/src/system/kernel/low_resource_manager.cpp
+@@ -151,7 +151,7 @@ call_handlers(uint32 lowResources)
+ static void
+ compute_state(void)
+ {
+-	sLastMeasurement = system_time();
++	atomic_set64(&sLastMeasurement, system_time());
+ 
+ 	sLowResources = B_ALL_KERNEL_RESOURCES;
+ 
+@@ -397,16 +397,17 @@ low_resource(uint32 resource, uint64 requirements, uint32 flags, uint32 timeout)
+ int32
+ low_resource_state(uint32 resources)
+ {
+-	recursive_lock_lock(&sLowResourceLock);
+-
+-	if (system_time() - sLastMeasurement > 500000)
+-		compute_state();
+-
+-	int32 state = low_resource_state_no_update(resources);
+-
+-	recursive_lock_unlock(&sLowResourceLock);
++	// The file cache asks on every read and write, so only take the lock
++	// when the state is due to be measured again. Otherwise, the state
++	// read without the lock is the one the lock would have given a moment
++	// later or earlier.
++	if (system_time() - atomic_get64(&sLastMeasurement) > 500000) {
++		RecursiveLocker _(&sLowResourceLock);
++		if (system_time() - sLastMeasurement > 500000)
++			compute_state();
++	}
+ 
+-	return state;
++	return low_resource_state_no_update(resources);
+ }
+ 
+ 
+-- 
+2.56.1.windows.2
+

@@ -132,3 +132,11 @@ far less risk and stay useful with any lock change.
 - Policy module (network/policy, Dec 2026): no cost on loopback or without a decider (checked before
   its lock); with a decider, every UDP datagram to a remote peer takes the global policy mutex. Note
   only, no measurement.
+- F17 area create/delete (mmap/munmap, create_area/delete_area) collapse across processes too
+  (mmap 454k -> 158k, area 490k -> 95k at 8 processes): each pair takes several global write locks:
+  `VMAreas::sLock` (area id tree, Insert and Remove), `sCacheListLock` (VMCache::Delete takes it for
+  writing even without DEBUG_CACHE_LIST, as the sync point for vm_cache_acquire_locked_page_cache()),
+  `sAvailableMemoryLock` (reserve/unreserve), plus sAreaCacheLock on cache merges. Each is held
+  briefly; the collapse is the rw_lock writer convoy (same handoff as mutexes, see the spin
+  experiment). Linux has no global area tree (per-mm maple tree, per-VMA locks). Replacing the
+  sCacheListLock sync point needs a grace-period scheme: not attempted.

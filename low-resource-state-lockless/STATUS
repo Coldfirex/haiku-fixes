@@ -1,0 +1,15 @@
+state: local (tests in progress: 32-bit VM 109 pending)
+topic: perf-audit F2
+branch: low-resource-state-lockless on RenkuOS/Source main (f3139561f5)
+commit: db1cbc2132
+subject: kernel: read the low resource state without the lock while it is fresh
+existing-prs: none doing this (searched 2026-12-12: low_resource, sLowResourceLock, low_resource_state). Open #1115 and #1117 (idumych) add atomic_or(&sLowResources) to low_resource(): different function, sLowResources not read by the unlocked path; this patch applies cleanly on #1115 (git apply --check). haiku/master low_resource_state() unchanged.
+tests:
+- laptop i7-7700HQ 2027-18 base, scal 8 workers: pread own cached file 355k -> 6682k (threads), 359k -> 6716k (procs); control syscall unchanged (perf-audit/results/ab1-*.txt, ab3-*.txt)
+- VM 108 x86_64: combined kernel (vnode+lowres) through 40 VFS stress cycles + 20 min soak, clean (see vfs-put-vnode-lockless STATUS).
+- 32-bit: gcc2 kernel_x86 built (f9400c0b, no warnings); VM 109 run pending.
+review: 2026-12-12
+- unlocked reader low_resource_state_no_update() reads only sLowPagesState/sLowMemoryState/sLowSemaphoresState/sLowSpaceState: each is assigned once per compute_state() with its final value (no transient); sLowResources (which does go through B_ALL_KERNEL_RESOURCES) is not read there. call_handlers() already reads them without the lock.
+- sLastMeasurement: single writer (compute_state, under lock) now atomic_set64; lockless read atomic_get64 (no torn 64-bit read on x86 32-bit); re-checked under the lock so two callers do not both measure.
+- callers: file_cache reserve_pages() (every do_cache_io), do_cache_io >= 64 KB, block_cache, vfs free_unused_vnodes, unused_vnodes.h, vm_page_writer, TCP (2), FAT vmmeter: all only compare the state; none relies on it being measured under their own call.
+- style: 80 cols; RecursiveLocker from util/AutoLock.h (already included). REVIEW.md: high-risk path; <400 lines; trailers present.
