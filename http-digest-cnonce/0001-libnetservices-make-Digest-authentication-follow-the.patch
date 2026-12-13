@@ -1,0 +1,136 @@
+From a7f920a0e8035689494bea2a2cd949ebc928d97e Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 23:08:04 -0600
+Subject: [PATCH] libnetservices: make Digest authentication follow the RFCs
+
+BHttpAuthentication's Digest support had three problems:
+
+- The client nonce was the MD5 of the server's opaque value, so it
+  was known to the server and anyone watching, and the same for every
+  challenge. RFC 7616 section 3.4 says it must not be predictable; it
+  is there to stop chosen-plaintext attacks on the response.
+- Without qop in the challenge, no uri was sent and the response was
+  still computed in the qop form, so servers that use the RFC 2069
+  form (RFC 2617 section 3.2.2.1) could never accept it.
+- The uri was the path without the query, though it must be the
+  request target (RFC 7616 section 3.4), and the response is computed
+  over it.
+
+Make the client nonce 16 random bytes, and start a new one and a new
+count with each challenge. Always send uri, as the path and query
+("/" for an empty path), and compute the response over it in the
+RFC 2069 form when there is no qop.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../libnetservices/HttpAuthentication.cpp     | 52 +++++++++++++++----
+ 1 file changed, 43 insertions(+), 9 deletions(-)
+
+diff --git a/src/kits/network/libnetservices/HttpAuthentication.cpp b/src/kits/network/libnetservices/HttpAuthentication.cpp
+index b877b4b186..7c56a6a834 100644
+--- a/src/kits/network/libnetservices/HttpAuthentication.cpp
++++ b/src/kits/network/libnetservices/HttpAuthentication.cpp
+@@ -11,6 +11,7 @@
+ 
+ #include <stdlib.h>
+ #include <stdio.h>
++#include <unistd.h>
+ 
+ #include <AutoLocker.h>
+ 
+@@ -35,6 +36,25 @@ extern "C" {
+ #define MD5_DIGEST_LENGTH 16
+ #endif
+ 
++// A client nonce: 16 random bytes in hex (RFC 7616 section 3.4: it must not
++// be predictable).
++static BString
++make_cnonce()
++{
++	uint8 bytes[16];
++	if (getentropy(bytes, sizeof(bytes)) != 0) {
++		for (size_t i = 0; i < sizeof(bytes); i++)
++			bytes[i] = (uint8)rand();
++	}
++
++	BString cnonce;
++	for (size_t i = 0; i < sizeof(bytes); i++)
++		cnonce << "0123456789abcdef"[bytes[i] >> 4]
++			<< "0123456789abcdef"[bytes[i] & 0xf];
++	return cnonce;
++}
++
++
+ static const char* kBase64Symbols
+ 	= "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+ 
+@@ -140,6 +160,9 @@ BHttpAuthentication::Initialize(const BString& wwwAuthenticate)
+ 
+ 	fAuthenticationMethod = B_HTTP_AUTHENTICATION_NONE;
+ 	fDigestQop = B_HTTP_QOP_NONE;
++	// A new challenge has a new nonce: start a new client nonce and count.
++	fDigestCnonce.Truncate(0);
++	fDigestNc = 0;
+ 
+ 	if (wwwAuthenticate.Length() == 0)
+ 		return B_BAD_VALUE;
+@@ -293,14 +316,21 @@ BHttpAuthentication::Authorization(const BUrl& url, const BString& method) const
+ 			if (fDigestOpaque.Length() > 0)
+ 				authorizationString << ", opaque=\"" << fDigestOpaque << "\"";
+ 
++			// The request target: the path and the query (RFC 7616 section
++			// 3.4), sent with or without qop.
++			BString uri = url.Path();
++			if (uri.IsEmpty())
++				uri = "/";
++			if (url.HasRequest())
++				uri << '?' << url.Request();
++			authorizationString << ", uri=\"" << uri << "\"";
++
+ 			if (fDigestQop != B_HTTP_QOP_NONE) {
+ 				if (fDigestCnonce.Length() == 0) {
+-					fDigestCnonce = _H(fDigestOpaque);
+-					//fDigestCnonce = "03c6790a055cbbac";
++					fDigestCnonce = make_cnonce();
+ 					fDigestNc = 0;
+ 				}
+ 
+-				authorizationString << ", uri=\"" << url.Path() << "\"";
+ 				authorizationString << ", qop=auth, cnonce=\"" << fDigestCnonce
+ 					<< "\"";
+ 
+@@ -311,7 +341,7 @@ BHttpAuthentication::Authorization(const BUrl& url, const BString& method) const
+ 			}
+ 
+ 			authorizationString << ", response=\""
+-				<< _DigestResponse(url.Path(), method) << "\"";
++				<< _DigestResponse(uri, method) << "\"";
+ 			break;
+ 	}
+ 
+@@ -431,12 +461,16 @@ BHttpAuthentication::_DigestResponse(const BString& uri, const BString& method)
+ 	PRINT(("HttpAuth: > H(A1)     = %s\n", _H(A1).String()));
+ 	PRINT(("HttpAuth: > H(A2)     = %s\n", _H(A2).String()));
+ 
+-	char strNc[9];
+-	snprintf(strNc, 9, "%08x", fDigestNc);
+-
+ 	BString secretResp;
+-	secretResp << fDigestNonce << ':' << strNc << ':' << fDigestCnonce
+-		<< ":auth:" << _H(A2);
++	if (fDigestQop != B_HTTP_QOP_NONE) {
++		char strNc[9];
++		snprintf(strNc, 9, "%08x", fDigestNc);
++		secretResp << fDigestNonce << ':' << strNc << ':' << fDigestCnonce
++			<< ":auth:" << _H(A2);
++	} else {
++		// Without qop, the RFC 2069 form (RFC 2617 section 3.2.2.1).
++		secretResp << fDigestNonce << ':' << _H(A2);
++	}
+ 
+ 	PRINT(("HttpAuth: > R2        = %s\n", secretResp.String()));
+ 
+-- 
+2.56.1.windows.2
+

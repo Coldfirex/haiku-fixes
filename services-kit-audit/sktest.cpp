@@ -34,6 +34,10 @@
 #include <UrlProtocolRoster.h>
 #include <UrlRequest.h>
 
+extern "C" {
+#include <openssl/md5.h>
+}
+
 using namespace BPrivate::Network;
 
 
@@ -874,6 +878,89 @@ test_chunktrunc()
 }
 
 
+// B7: Digest authorization, from the RFC 2617 section 3.5 challenge. The
+// expected response is computed here from the cnonce and nc that were sent.
+static BString
+md5_hex(const BString& s)
+{
+	unsigned char digest[16];
+	MD5((const unsigned char*)s.String(), s.Length(), digest);
+	BString hex;
+	for (int i = 0; i < 16; i++)
+		hex << "0123456789abcdef"[digest[i] >> 4]
+			<< "0123456789abcdef"[digest[i] & 0xf];
+	return hex;
+}
+
+
+static BString
+digest_param(const BString& header, const char* name)
+{
+	BString key;
+	key << " " << name << "=";
+	int32 start = header.FindFirst(key);
+	if (start < 0)
+		return BString("(none)");
+	start += key.Length();
+	bool quoted = header[start] == '"';
+	if (quoted)
+		start++;
+	int32 end = header.FindFirst(quoted ? "\"" : ",", start);
+	if (end < 0)
+		end = header.Length();
+	BString value;
+	header.CopyInto(value, start, end - start);
+	return value;
+}
+
+
+static void
+digest_check(BHttpAuthentication& auth, const char* url)
+{
+	BString header = auth.Authorization(BUrl(url, false), "GET");
+	BString uri = digest_param(header, "uri");
+	BString qop = digest_param(header, "qop");
+	BString nonce = digest_param(header, "nonce");
+	BString ha1 = md5_hex("Mufasa:testrealm@host.com:Circle Of Life");
+	BString ha2 = md5_hex(BString("GET:") << uri);
+	BString expected;
+	if (qop == "(none)")
+		expected = md5_hex(BString(ha1) << ":" << nonce << ":" << ha2);
+	else {
+		expected = md5_hex(BString(ha1) << ":" << nonce << ":"
+			<< digest_param(header, "nc") << ":"
+			<< digest_param(header, "cnonce") << ":auth:" << ha2);
+	}
+	printf("%s\n  uri %s, qop %s, cnonce %s, nc %s, response %s\n", url,
+		uri.String(), qop.String(), digest_param(header, "cnonce").String(),
+		digest_param(header, "nc").String(),
+		digest_param(header, "response") == expected ? "ok" : "WRONG");
+}
+
+
+static int
+test_digest()
+{
+	const char* challenge = "Digest realm=\"testrealm@host.com\", qop=\"auth\", "
+		"nonce=\"dcd98b7102dd2f0e8b11d0f600bfb0c093\", "
+		"opaque=\"5ccc069c403ebaf9f0171e9517f40e41\"";
+	BHttpAuthentication auth("Mufasa", "Circle Of Life");
+	printf("with qop:\n");
+	auth.Initialize(challenge);
+	digest_check(auth, "http://www.nowhere.org/dir/index.html");
+	digest_check(auth, "http://www.nowhere.org/dir/index.html?a=b");
+	printf("same challenge again (a new 401):\n");
+	auth.Initialize(challenge);
+	digest_check(auth, "http://www.nowhere.org/dir/index.html");
+	printf("without qop (RFC 2069 form):\n");
+	auth.Initialize("Digest realm=\"testrealm@host.com\", "
+		"nonce=\"dcd98b7102dd2f0e8b11d0f600bfb0c093\"");
+	digest_check(auth, "http://www.nowhere.org/dir/index.html");
+	digest_check(auth, "http://www.nowhere.org");
+	return 0;
+}
+
+
 // B16: the cases of the in-tree DataTest (src/tests/kits/net/service), its
 // disabled SimpleTest and UrlDecodeTest included, plus a few more: a
 // percent-encoded base64 padding and a %00 byte.
@@ -1104,7 +1191,7 @@ main(int argc, char** argv)
 {
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s urlenc|longproto|authat|b64|cookies|"
-			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|gopherhtml|urlsplit|formescape|certscope <port>|chunktrunc|tecase|datatest|"
+			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|gopherhtml|urlsplit|formescape|certscope <port>|chunktrunc|tecase|datatest|digest|"
 			"chunkok|securecookie|devnull|upload|uploadlistener|uploadbig|"
 			"uploadbiglistener|notfound|fileurl <url>\n", argv[0]);
 		return 1;
@@ -1136,6 +1223,7 @@ main(int argc, char** argv)
 	if (!strcmp(t, "chunkok")) return test_chunkok();
 	if (!strcmp(t, "tecase")) return test_tecase();
 	if (!strcmp(t, "datatest")) return test_datatest();
+	if (!strcmp(t, "digest")) return test_digest();
 	if (!strcmp(t, "upload")) return test_upload(false, 6);
 	if (!strcmp(t, "uploadlistener")) return test_upload(true, 6);
 	if (!strcmp(t, "uploadbig")) return test_upload(false, 10000);

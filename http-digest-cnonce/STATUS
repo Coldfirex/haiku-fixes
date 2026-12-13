@@ -1,0 +1,23 @@
+state: committed (not pushed), branch http-digest-cnonce, commit a7f920a0e8 on main f3139561f5.
+subject: libnetservices: make Digest authentication follow the RFCs
+found: services-kit-audit B7 (code read).
+existing work: none (RenkuOS PRs searched "Digest", "cnonce", "HttpAuthentication": only our #1283 Basic base64,
+  other code in the same file; main's log; 2026-12-12).
+upstream Haiku: same code in master (HttpAuthentication.cpp:298 cnonce = _H(fDigestOpaque)).
+others: RFC 7616 section 3.4 (cnonce, uri = request-target), RFC 2617 section 3.2.2.1 (no-qop RFC 2069 form).
+  curl's digest code generates a random cnonce per challenge and sends uri with the query (lib/vauth/digest.c).
+review (2026-12-12, completeness):
+- cnonce: getentropy() (Haiku libroot), rand() fallback only if it fails, as in S15; 32 hex chars.
+- reset of cnonce and nc in Initialize(), under fLock (taken at its top). Initialize is called for each new
+  401 challenge (HttpRequest), so each nonce gets its own cnonce and starts at nc=00000001.
+- uri: path or "/", plus "?query" when HasRequest(); the same string goes into the response (A2) as into the
+  header. Fragment never included.
+- no-qop: uri now sent, response = KD(H(A1), nonce ":" H(A2)); cnonce/nc not sent. MD5-sess without qop still
+  uses the (empty) cnonce in A1, as before: that combination is not defined by RFC 2069; not changed.
+- qop="auth-int" only: still answered with qop=auth, as before (not changed; separate).
+- 'uri' declared in the last case of the switch with no label after it: valid C++ (gcc2 too).
+- merges cleanly with B6 (#1283), S2 (#1293), S3, S6.
+- 80 columns, Haiku style.
+REVIEW.md: security (predictable cnonce) + interoperability, 1 file ~40 lines; §9 randomness from getentropy.
+tests: PENDING (vmextra.sh): sktest digest (new; RFC 2617 section 3.5 example challenge with qop, twice, with
+  query, and without qop; response recomputed from what was sent), stock vs fix, gcc2/x86/x86_64.
