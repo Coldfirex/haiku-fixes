@@ -169,6 +169,10 @@ server_thread(void* data)
 		sLog << "  request " << sConnections << ": Host "
 			<< header_value(request, "Host") << ", Authorization "
 			<< header_value(request, "Authorization") << "\n";
+		if (strcmp(sMode, "cancelslot") == 0) {
+			// B23: hold every connection open, never answer.
+			continue;
+		}
 		if (strcmp(sMode, "stall") == 0) {
 			// Headers and 2 of 10 body bytes, then nothing for 30 s.
 			const char* part = "HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nok";
@@ -316,7 +320,7 @@ main(int argc, char** argv)
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s redirloop|shortbody|longheader|emptyvalue|"
 			"early103|semleak|authredirect|authsame|fieldredirect|b64auth|movefield|stall|\n"
-			"longurl|bigzip|locale|redironce|b64|chunkcl|slowupload|late103|redirftp|redirctl|urlsplit\n", argv[0]);
+			"longurl|bigzip|locale|redironce|b64|chunkcl|slowupload|late103|redirftp|redirctl|urlsplit|cancelslot\n", argv[0]);
 		return 1;
 	}
 	setvbuf(stdout, NULL, _IOLBF, 0);
@@ -516,6 +520,38 @@ main(int argc, char** argv)
 			(int)b.Value().size(), b.Value().data());
 		printf("move-constructed: value '%.*s'\n", (int)e.Value().size(),
 			e.Value().data());
+	} else if (strcmp(t, "cancelslot") == 0) {
+		// B23: a cancel and a new request handled in the same round of the
+		// data thread, the new one on a lower socket (the one P freed). The
+		// data thread is suspended so that both are queued before it runs.
+		BHttpRequest pRequest(url_for("/p"));
+		BHttpResult p = session.Execute(std::move(pRequest));
+		BHttpRequest cRequest(url_for("/c"));
+		BHttpResult c = session.Execute(std::move(cRequest));
+		snooze(500000);
+		session.Cancel(p);
+		report("P, cancelled first", p, 3000000);
+		thread_id dataThread = -1;
+		thread_info info;
+		int32 cookie = 0;
+		while (get_next_thread_info(B_CURRENT_TEAM, &cookie, &info) == B_OK) {
+			if (strcmp(info.name, "http:data") == 0)
+				dataThread = info.thread;
+		}
+		if (dataThread < 0) {
+			printf("no http:data thread\n");
+			_exit(1);
+		}
+		suspend_thread(dataThread);
+		BHttpRequest nRequest(url_for("/n"));
+		BHttpResult n = session.Execute(std::move(nRequest));
+		snooze(500000);
+		session.Cancel(c);
+		resume_thread(dataThread);
+		report("C, asked to cancel (should end: Canceled)", c, 2000000);
+		report("N, new (should still be waiting)", n, 2000000);
+		fflush(stdout);
+		_exit(0);
 	} else if (strcmp(t, "stall") == 0) {
 		// B25: a server that stops sending after part of the body,
 		// with SetTimeout(2 s)

@@ -1,0 +1,19 @@
+state: committed (not pushed), branch libnetservices2-cancel-slot, commit 22cee4bfab on main f3139561f5.
+subject: libnetservices2: cancel the request that was asked for
+found: services-kit-audit B23 (code read).
+existing work: none (RenkuOS PRs searched "HttpSession", "cancel"; #879 touched HttpSession but not this loop;
+  main's log; 2026-12-12).
+upstream Haiku: same code in master (objectList[offset].events = EVENT_CANCELLED with offset counted through
+  connectionMap).
+review (2026-12-12, completeness):
+- objectList is rebuilt in connectionMap order at the end of each round, so only requests added in the same
+  round are out of order; the fix does not depend on that: it matches item.object == socket, FD entries only.
+- a cancel for a request not in connectionMap (still in the control queue, or already finished) does nothing
+  here, as before (BHttpSession::Cancel also handles the control queue).
+- O(cancels x requests), as before.
+- merges cleanly with B19, B21, S13, S16b (all HttpSession.cpp).
+- 80 columns for the new lines (the file's existing for() line is 100-col style, unchanged).
+REVIEW.md: 1 file ~12 lines; concurrency/logic in the data thread.
+tests: PENDING (vmextra2.sh): nstest cancelslot (new; data thread suspended so that a new request on a lower
+  socket and a cancel are handled in one round; 3 runs each), stock vs fix, x86 and x86_64 (gcc2 cannot build
+  libnetservices2).

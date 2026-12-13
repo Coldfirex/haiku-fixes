@@ -1,0 +1,57 @@
+From 22cee4bfab07e28e3e9d3f9e581a0efb64a358e2 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 23:26:15 -0600
+Subject: [PATCH] libnetservices2: cancel the request that was asked for
+
+The data thread marks a request to cancel in its wait list, and found
+the entry by counting through connectionMap, which is ordered by
+socket. But new requests are appended to the wait list as they come,
+and the list is only rebuilt in map order when a request ends. So
+when a cancel came while a newer request had a lower socket number,
+for example one that reused the descriptor of a finished request, the
+mark went on another request's entry: the wrong request was cancelled,
+and the one asked for went on.
+
+Find the entry by the request's socket instead.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../network/libnetservices2/HttpSession.cpp    | 18 +++++++++++-------
+ 1 file changed, 11 insertions(+), 7 deletions(-)
+
+diff --git a/src/kits/network/libnetservices2/HttpSession.cpp b/src/kits/network/libnetservices2/HttpSession.cpp
+index 41e83d78de..f3436acbe2 100644
+--- a/src/kits/network/libnetservices2/HttpSession.cpp
++++ b/src/kits/network/libnetservices2/HttpSession.cpp
+@@ -393,16 +393,20 @@ BHttpSession::Impl::DataThreadFunc(void* arg)
+ 			for (auto id: data->fCancelList) {
+ 				// To cancel, we set a special event status on the
+ 				// object_wait_info list so that we can handle it below.
+-				// Also: the first item in the waitlist is always the semaphore
+-				// so the fun starts at offset 1.
+-				size_t offset = 0;
++				// Find the entry by socket: new requests are appended to the
++				// list, so it need not be in connectionMap (socket) order.
+ 				for (auto it = data->connectionMap.cbegin(); it != data->connectionMap.cend();
+ 					it++) {
+-					offset++;
+-					if (it->second.Id() == id) {
+-						data->objectList[offset].events = EVENT_CANCELLED;
+-						break;
++					if (it->second.Id() != id)
++						continue;
++					for (auto& item: data->objectList) {
++						if (item.type == B_OBJECT_TYPE_FD
++							&& item.object == it->first) {
++							item.events = EVENT_CANCELLED;
++							break;
++						}
+ 					}
++					break;
+ 				}
+ 			}
+ 			data->fCancelList.clear();
+-- 
+2.56.1.windows.2
+
