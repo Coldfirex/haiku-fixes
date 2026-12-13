@@ -1,4 +1,4 @@
-From aa7b0a865d0ef4e60ee40771dd5de284d3fbbfec Mon Sep 17 00:00:00 2001
+From 65aec37d7c531322ec1cdc7b8af3c2d3bbb8de45 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sat, 12 Dec 2026 22:31:40 -0600
 Subject: [PATCH] libnetservices: read the resolved address under the key it is
@@ -6,9 +6,9 @@ Subject: [PATCH] libnetservices: read the resolved address under the key it is
 
 BUrlProtocolDispatchingListener sends the address of a resolved host
 as "url:hostIp", but BUrlProtocolAsynchronousListener looked for
-"url:ip". FindString() failed, and HostnameResolved() got an
-uninitialized pointer, so a listener that used the address read
-garbage or crashed.
+"url:ip". FindString() failed and set the pointer to NULL, so
+HostnameResolved() never got the address: always NULL, which a
+listener that uses the address passes on or crashes on.
 
 Read "url:hostIp".
 
