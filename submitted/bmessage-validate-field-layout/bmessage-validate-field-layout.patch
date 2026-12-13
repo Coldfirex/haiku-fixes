@@ -1,0 +1,64 @@
+From aad2e10a75923046e6d2a064321989d86fff0291 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 17:09:45 -0600
+Subject: [PATCH] BMessage: reject flattened messages whose fields overlap
+
+_ValidateMessage() checks that each field's name and data lie within
+the message data, but not that the fields leave each other alone. Two
+fields could claim the same bytes. BMessage keeps the fields back to
+back, in field order, and _ResizeData() and _UpdateOffsets() rely on
+it: when a handler removes or grows a field of such a message, the
+offsets of the fields after it move by the size of the change, wrap
+around, and point gigabytes past the data. The next lookup by name
+reads there (found by fuzzing BMessage::Unflatten(): RemoveName() on
+an accepted message crashed in strncmp()), and adding data writes
+there.
+
+Require each field to start where the previous one ends, and the last
+one to end at the end of the data, as BMessage and the build tools'
+copy of it always write them.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/app/Message.cpp | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+diff --git a/src/kits/app/Message.cpp b/src/kits/app/Message.cpp
+index f21ece451f..6a095314d8 100644
+--- a/src/kits/app/Message.cpp
++++ b/src/kits/app/Message.cpp
+@@ -1306,12 +1306,18 @@ BMessage::_ValidateMessage()
+ 	if (fFields == NULL || (fHeader->data_size > 0 && fData == NULL))
+ 		return B_NO_INIT;
+ 
++	// BMessage keeps the fields' names and data back to back, in the order
++	// of the fields, and _ResizeData() and _UpdateOffsets() rely on it:
++	// with overlapping fields, removing or growing one moves the offsets of
++	// the others out of the data.
++	uint64 expectedOffset = 0;
+ 	for (uint32 i = 0; i < fieldCount; i++) {
+ 		field_header* field = &fFields[i];
+ 		uint64 end = (uint64)field->offset + field->name_length
+ 			+ field->data_size;
+ 		if ((field->next_field >= 0
+ 				&& (uint32)field->next_field >= fieldCount)
++			|| field->offset != expectedOffset
+ 			|| end > fHeader->data_size
+ 			|| field->name_length == 0
+ 			|| fData[field->offset + field->name_length - 1] != '\0'
+@@ -1321,6 +1327,11 @@ BMessage::_ValidateMessage()
+ 			MakeEmpty();
+ 			return B_BAD_VALUE;
+ 		}
++		expectedOffset = end;
++	}
++	if (expectedOffset != fHeader->data_size) {
++		MakeEmpty();
++		return B_BAD_VALUE;
+ 	}
+ 
+ 	// The hash chains must end: no field may be reached twice.
+-- 
+2.56.1.windows.2
+

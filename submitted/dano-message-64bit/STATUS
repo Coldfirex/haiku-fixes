@@ -1,0 +1,27 @@
+State: ready, not submitted (branch dano-message-64bit, b5c278596d, on main f3139561f5, pushed to fork)
+Origin: fuzz TODO item 1 (BMessage::Unflatten); found because valid DANO inputs were rejected on x86_64.
+Existing work: none in RenkuOS PRs (open/merged: BMessage Unflatten, MessageAdapter, dano; #892/#913/#914/#938 are the
+  earlier hardening this builds on) or main's log since; Haiku master 08065e7274 (2026-12-12) checked. Haiku 08ab2a8f6f (Augustin Cavalier, 2026-12-03, "MessageAdapter: Fixes for 64-bit.", via
+  wainohito) fixed the VADa totalSize read (same lines as here) and R5 flattening; not in RenkuOS main yet (RenkuOS
+  fixed R5 flattening itself, d647da9a62, so that import conflicts in the flatten code regardless). Haiku master
+  still reads the DANO message size as ssize_t. Main + Haiku 08ab2a8f6f (totalSize hunk applies cleanly) merges
+  cleanly with this branch.
+Bug: _UnflattenDanoMessage reads the 32-bit message size and VADa totalSize as ssize_t (8 bytes on 64-bit).
+Fix: int32 for both, sizeof(int32) in the matching offset and minimum-size check.
+review: other ssize_t/size_t reads in MessageAdapter's unflatten paths: R5 dataSize/itemSize int32 since 998b880a61;
+  KMessage uses its own int32 header. DANO flattening isn't implemented (unflatten only). Swapped DANO: inner section
+  sizes/counts not swapped (noted in PR, bounds-checked). 32-bit unchanged (ssize_t == int32). 80 cols, one file.
+REVIEW.md: §1 Signed-off-by + Assisted-by; §2 one file, 5 lines; §3 x86_64 before/after (unmutated DANO accepted
+  1095/3249 -> 3249/3249, seed 7 200k; 1.9M/1.9M in campaign2), 32-bit unchanged 4671/4671 stock and fixed; §9 n/a.
+  Revert plan in PR.md.
+Tests: fuzz/bmessage/ (fuzzmsg.cpp harness, README.md, found/ inputs). x86_64 laptop .130, stock 2027-18 (4512a6e2),
+  libbe.so via LIBRARY_PATH, nothing installed: campaign1 (layout+converted) 88M inputs, 8M guarded, no crash/hang
+  (campaign1-laptop-x86_64.txt); campaign2 (all three) 124M, 4M guarded, no crash/hang (campaign2-laptop-x86_64-allfixes.txt);
+  unmutated accepted: native 6.6M/6.6M, R5 3.3M/3.3M, KMessage 3.3M/3.3M, DANO 1.9M/1.9M (all three). portscan 0 after.
+  Swapped R5/DANO unmutated mostly rejected stock and fixed: the fuzzer swaps only the magic for those (harness limit).
+32-bit: VM 109 (x86_gcc2 hybrid, stock 2027-1): libbe.so gcc2 + x86 from main and main+3 diffs (jam 0; first stock try
+  hit a transient ENOSPC, see TODO BFS entry). x86: 300k stock vs fix + 150k guarded fix (vm109-32bit-run1.txt,
+  vm109-32bit-run2-x86guarded.txt). gcc2: runtime loader doesn't let the exe replace libroot port functions, so ran in
+  snapshot fuzz-claude with FUZZMSG_THROWAWAY_SYSTEM=1, rolled back to 3da4451b, snapshot deleted, portscan 0 after
+  (vm109-gcc2-snapshot-run.txt, vm109-gcc2-runs/). Every gcc2 run, stock and fixed, ended in a 10 s hang after
+  1k-64k inputs (inputs lost with the snapshot; likely the infinite-timeout B_NO_REPLY to a full port, README noted item).

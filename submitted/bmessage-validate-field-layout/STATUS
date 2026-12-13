@@ -1,0 +1,29 @@
+State: ready, not submitted (branch bmessage-validate-field-layout, aad2e10a75, on main f3139561f5, pushed to fork)
+Origin: fuzz TODO item 1 (BMessage::Unflatten); user 2026-12-12 "yes" to starting the fuzzing.
+Existing work: none in RenkuOS PRs (open/merged: BMessage Unflatten, MessageAdapter, dano; #892/#913/#914/#938 are the
+  earlier hardening this builds on) or main's log since; Haiku master 08065e7274 (2026-12-12) checked. Haiku's _ValidateMessage checks only per-field bounds; same _ResizeData/_UpdateOffsets.
+Bug: native messages with overlapping fields pass _ValidateMessage; _ResizeData/_UpdateOffsets shift later fields'
+  uint32 offsets below zero -> wrap -> _FindField/strncmp reads ~4 GB past fData (x86_64), Add* writes there.
+  found/crash-seed1-trim.bin (seed 1, input 28042, RemoveName -> strncmp).
+Fix: each field must start where the previous ends (uint64 sum), last must end at data_size.
+review: writers of the format: only BMessage::Flatten (_AddField appends, _ResizeData keeps contiguity, data_size
+  exact, spare room in fDataAvailable) -> always contiguous; empty message with data_size > 0 now rejected (never
+  written). Readers: all three native Unflatten variants end in _ValidateMessage. Sibling src/build/libbe/app/Message.cpp
+  (build host, trusted resource/attribute input) has the pre-#892 check; #892 left it, left too. Error path same as
+  the existing ones (MakeEmpty + B_BAD_VALUE). uint64 so no overflow on 32-bit. No locks. 80 cols, tabs, one file.
+REVIEW.md: §1 Signed-off-by + Assisted-by, no foreign code; §2 one file, ~15 lines; §3 before/after on hardware +
+  32-bit (old code doesn't crash on 32-bit: wrapped offset points before fData, guard page is after; fix rejects it);
+  §9 n/a. Revert plan in PR.md. In-tree test: not added (no BMessage Unflatten tests for bad input in the tree to
+  extend; the fuzzer + found/ inputs are in hf).
+Tests: fuzz/bmessage/ (fuzzmsg.cpp harness, README.md, found/ inputs). x86_64 laptop .130, stock 2027-18 (4512a6e2),
+  libbe.so via LIBRARY_PATH, nothing installed: campaign1 (layout+converted) 88M inputs, 8M guarded, no crash/hang
+  (campaign1-laptop-x86_64.txt); campaign2 (all three) 124M, 4M guarded, no crash/hang (campaign2-laptop-x86_64-allfixes.txt);
+  unmutated accepted: native 6.6M/6.6M, R5 3.3M/3.3M, KMessage 3.3M/3.3M, DANO 1.9M/1.9M (all three). portscan 0 after.
+  Swapped R5/DANO unmutated mostly rejected stock and fixed: the fuzzer swaps only the magic for those (harness limit).
+32-bit: VM 109 (x86_gcc2 hybrid, stock 2027-1): libbe.so gcc2 + x86 from main and main+3 diffs (jam 0; first stock try
+  hit a transient ENOSPC, see TODO BFS entry). x86: 300k stock vs fix + 150k guarded fix (vm109-32bit-run1.txt,
+  vm109-32bit-run2-x86guarded.txt). gcc2: runtime loader doesn't let the exe replace libroot port functions, so ran in
+  snapshot fuzz-claude with FUZZMSG_THROWAWAY_SYSTEM=1, rolled back to 3da4451b, snapshot deleted, portscan 0 after
+  (vm109-gcc2-snapshot-run.txt, vm109-gcc2-runs/). Every gcc2 run, stock and fixed, ended in a 10 s hang after
+  1k-64k inputs (inputs lost with the snapshot; likely the infinite-timeout B_NO_REPLY to a full port, README noted item).
+Merge checks: merges cleanly with bmessage-validate-converted and with main + Haiku 08ab2a8f6f.

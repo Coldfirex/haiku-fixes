@@ -1,0 +1,28 @@
+State: ready, not submitted (branch bmessage-validate-converted, abe92c2310, on main f3139561f5, pushed to fork)
+Origin: fuzz TODO item 1 (BMessage::Unflatten); user 2026-12-12 "yes" to starting the fuzzing.
+Existing work: none in RenkuOS PRs (open/merged: BMessage Unflatten, MessageAdapter, dano; #892/#913/#914/#938 are the
+  earlier hardening this builds on) or main's log since; Haiku master 08065e7274 (2026-12-12) checked. Haiku returns MessageAdapter::Unflatten's result directly in all three variants, same as RenkuOS main.
+Bug: R5/DANO/KMessage are converted with AddData (no type checks), never validated: unterminated/empty B_STRING_TYPE
+  accepted -> FindString + strlen OOB. found/crash-guarded-seed2-trim.bin (R5, seed 2, input 3703 under guarded heap;
+  crashes 32-bit stock gcc2 and x86 also without guarded heap). Also the cause of all ROUNDTRIP reports.
+Fix: status == B_OK ? _ValidateMessage() : status after MessageAdapter::Unflatten, in all three Unflatten variants.
+review: the three variants (const char*, const void*+size, BDataIO) all changed; every unflatten of a flattened
+  message goes through one of them. AddData fields are
+  contiguous so the layout check passes; string/name checks are what matter. Empty R5 fields: skipped since #914,
+  never become fields -> unaffected (6220ffbb18). Error path: _ValidateMessage MakeEmpty()s like native. Nested
+  messages: FindMessage unflattens through the same function -> also checked. No locks, no size types. 80 cols.
+REVIEW.md: §1 Signed-off-by + Assisted-by; §2 one file, 3 sites; §3 before/after hardware + 32-bit; §9 n/a. Revert
+  plan in PR.md. In-tree test: not added (see field-layout STATUS).
+Tests: fuzz/bmessage/ (fuzzmsg.cpp harness, README.md, found/ inputs). x86_64 laptop .130, stock 2027-18 (4512a6e2),
+  libbe.so via LIBRARY_PATH, nothing installed: campaign1 (layout+converted) 88M inputs, 8M guarded, no crash/hang
+  (campaign1-laptop-x86_64.txt); campaign2 (all three) 124M, 4M guarded, no crash/hang (campaign2-laptop-x86_64-allfixes.txt);
+  unmutated accepted: native 6.6M/6.6M, R5 3.3M/3.3M, KMessage 3.3M/3.3M, DANO 1.9M/1.9M (all three). portscan 0 after.
+  Swapped R5/DANO unmutated mostly rejected stock and fixed: the fuzzer swaps only the magic for those (harness limit).
+32-bit: VM 109 (x86_gcc2 hybrid, stock 2027-1): libbe.so gcc2 + x86 from main and main+3 diffs (jam 0; first stock try
+  hit a transient ENOSPC, see TODO BFS entry). x86: 300k stock vs fix + 150k guarded fix (vm109-32bit-run1.txt,
+  vm109-32bit-run2-x86guarded.txt). gcc2: runtime loader doesn't let the exe replace libroot port functions, so ran in
+  snapshot fuzz-claude with FUZZMSG_THROWAWAY_SYSTEM=1, rolled back to 3da4451b, snapshot deleted, portscan 0 after
+  (vm109-gcc2-snapshot-run.txt, vm109-gcc2-runs/). Every gcc2 run, stock and fixed, ended in a 10 s hang after
+  1k-64k inputs (inputs lost with the snapshot; likely the infinite-timeout B_NO_REPLY to a full port, README noted item).
+Noted, not fixed (README "Noted"): automatic B_NO_REPLY with infinite timeout from _Clear()/MakeEmpty for messages
+  asking for a reply, including rejected ones; header-size-driven large mallocs.

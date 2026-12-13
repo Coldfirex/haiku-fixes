@@ -915,9 +915,15 @@ main(int argc, char** argv)
 	setvbuf(stdout, NULL, _IOLBF, 0);
 	install_crash_handler();
 	if (!sends_are_blocked()) {
-		printf("self test FAILED: messages could reach other teams, not "
-			"running\n");
-		return 1;
+		if (getenv("FUZZMSG_THROWAWAY_SYSTEM") == NULL) {
+			printf("self test FAILED: messages could reach other teams, not "
+				"running\n");
+			return 1;
+		}
+		// Only on a system that is rolled back afterwards (VM snapshot):
+		// the gcc2 runtime loader does not let the executable replace
+		// libroot functions for libbe.
+		printf("WARNING: sends are NOT blocked (FUZZMSG_THROWAWAY_SYSTEM)\n");
 	}
 
 	if (argc == 4 && strcmp(argv[1], "-w") == 0) {

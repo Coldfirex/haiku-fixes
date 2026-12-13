@@ -26,7 +26,8 @@ normal way: own small fix, completeness review, REVIEW.md, upstream Haiku check,
 Priority order (proposal):
  1. BMessage::Unflatten (every app, every IPC message; also old R5 formats) and BArchivable instantiation.
     IN PROGRESS 2026-12-12 (nvmm-audit): fuzz/bmessage/ (harness, findings). 3 fixes on branches
-    bmessage-validate-field-layout, bmessage-validate-converted, dano-message-64bit; 32-bit runs pending.
+    bmessage-validate-field-layout, bmessage-validate-converted, dano-message-64bit: ready (submitted/), tested
+    x86_64 + VM 109 gcc2/x86. Next: BArchivable instantiation; the infinite-timeout auto reply (README "Noted").
     BArchivable instantiation not started.
  2. Package Kit: .hpkg / .hpkr readers (packagefs mounts them in the kernel; pkgman reads downloaded repos).
  3. Kernel file systems from disk images: BFS first (crafted image mounted on a scratch VM/USB, never a boot

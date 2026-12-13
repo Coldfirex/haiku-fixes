@@ -28,7 +28,8 @@ User 2026-12-12: "yes" (start fuzzing BMessage::Unflatten). Owner nvmm-audit (a4
   10 s without progress.
 - Modes: `fuzzmsg <iterations> <seed>`, `fuzzmsg -r <file>` (replay), `fuzzmsg -w <format> <file>`
   (write the first unmutated input of a format). msgdump.cpp prints a message's field table.
-- Build (x86_64): g++ -O1 -g -fno-omit-frame-pointer -Wno-multichar -I<tree>/headers/private
+- Build (x86_64): g++ -O1 -g -fno-omit-frame-pointer -Wno-multichar (gcc2 also needs
+  -Wl,--export-dynamic, else the replaced port functions are not used and the self test refuses to run) -I<tree>/headers/private
   -I.../private/app -I.../private/kernel/util -I.../private/shared -I.../private/system
   -I.../private/kernel -o fuzzmsg fuzzmsg.cpp -lbe; run with LIBRARY_PATH=<dir with the libbe under
   test>:/boot/system/lib, guarded: LD_PRELOAD=libroot_debug.so MALLOC_DEBUG=g.
@@ -65,6 +66,13 @@ path it loaded. Earlier hardening already in main: #892 (_ValidateMessage, by wa
      dataSize): a few bytes can make the receiver try a multi-GB malloc. Fails cleanly; memory spike only.
    - DANO swapped: item sizes, counts and end points inside sections are read without byte swapping,
      so swapped DANO messages mostly do not parse. Bounds are checked after the reads; not memory safety.
+
+## gcc2: sends cannot be blocked
+
+On x86_gcc2 the runtime loader resolves libbe's write_port_etc etc. in libroot even though the gcc2
+executable exports its own (nm -D shows them; the self test fails). gcc2 runs are therefore done only
+inside a VM 109 snapshot that is rolled back afterwards, with FUZZMSG_THROWAWAY_SYSTEM=1 to let the
+fuzzer run without the protection. x86 (secondary) blocks them like x86_64.
 
 ## Side effect of the first run (fixed in the harness)
 
