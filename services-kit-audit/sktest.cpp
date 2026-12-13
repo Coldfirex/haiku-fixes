@@ -28,6 +28,7 @@
 #include <HttpForm.h>
 #include <HttpRequest.h>
 #include <HttpResult.h>
+#include <HttpTime.h>
 #include <NetworkCookie.h>
 #include <NetworkCookieJar.h>
 #include <UrlContext.h>
@@ -720,6 +721,43 @@ test_authscope()
 }
 
 
+// B30: the legacy BHttpTime output formats, an asctime date, and an
+// out-of-range format.
+static int
+test_httptime()
+{
+	BDateTime date(BDate(1994, 11, 6), BTime(8, 49, 37));
+	const struct { int8 format; const char* name; } formats[] = {
+		{ B_HTTP_TIME_FORMAT_RFC1123, "RFC1123" },
+		{ B_HTTP_TIME_FORMAT_COOKIE, "COOKIE" },
+		{ B_HTTP_TIME_FORMAT_RFC1036, "RFC1036" },
+		{ B_HTTP_TIME_FORMAT_ASCTIME, "ASCTIME" },
+		{ B_HTTP_TIME_FORMAT_PARSED, "PARSED (from a date)" },
+		{ 100, "100 (out of range)" },
+	};
+	for (size_t i = 0; i < sizeof(formats) / sizeof(formats[0]); i++) {
+		BHttpTime time(date);
+		printf("ToString(%s): \"%s\"\n", formats[i].name,
+			time.ToString(formats[i].format).String());
+	}
+	const char* inputs[] = {
+		"Sun, 06 Nov 1994 08:49:37 GMT",
+		"Sunday, 06-Nov-94 08:49:37 GMT",
+		"Sun Nov  6 08:49:37 1994",
+		NULL
+	};
+	for (int i = 0; inputs[i] != NULL; i++) {
+		BHttpTime time(inputs[i]);
+		BDateTime parsed = time.Parse();
+		printf("Parse(\"%s\"): %04d-%02d-%02d %02d:%02d:%02d, as parsed: "
+			"\"%s\"\n", inputs[i], parsed.Date().Year(), parsed.Date().Month(),
+			parsed.Date().Day(), parsed.Time().Hour(), parsed.Time().Minute(),
+			parsed.Time().Second(), time.ToString().String());
+	}
+	return 0;
+}
+
+
 // B40: an authentication stored for a directory ("/dir/") or the root ("/")
 // is to be used for the paths below it; one stored for "/dir" (no slash)
 // was found for "/dir/x" before, and still is.
@@ -1300,7 +1338,7 @@ main(int argc, char** argv)
 {
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s urlenc|longproto|authat|b64|cookies|"
-			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|gopherhtml|urlsplit|formescape|certscope <port>|chunktrunc|tecase|datatest|digest|formparse|gopherfooter|authdir|"
+			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|gopherhtml|urlsplit|formescape|certscope <port>|chunktrunc|tecase|datatest|digest|formparse|gopherfooter|authdir|httptime|"
 			"chunkok|securecookie|devnull|upload|uploadlistener|uploadbig|"
 			"uploadbiglistener|notfound|fileurl <url>\n", argv[0]);
 		return 1;
@@ -1336,6 +1374,7 @@ main(int argc, char** argv)
 	if (!strcmp(t, "formparse")) return test_formparse();
 	if (!strcmp(t, "gopherfooter")) return test_gopherfooter();
 	if (!strcmp(t, "authdir")) return test_authdir();
+	if (!strcmp(t, "httptime")) return test_httptime();
 	if (!strcmp(t, "upload")) return test_upload(false, 6);
 	if (!strcmp(t, "uploadlistener")) return test_upload(true, 6);
 	if (!strcmp(t, "uploadbig")) return test_upload(false, 10000);

@@ -1,0 +1,71 @@
+From 7821b7726df96edf2f4334bd2ec758dd9ab25fa1 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 23:19:53 -0600
+Subject: [PATCH] libnetservices: write and read HTTP dates in the documented
+ formats
+
+BHttpTime::ToString() used its B_HTTP_TIME_FORMAT_* argument as an
+index into the table of formats that Parse() tries, but the two do
+not line up: RFC1123 wrote the form without "GMT", RFC1036 the form
+without a time zone, and ASCTIME an RFC 850 date. An int8 value past
+the end of the table read past it. (COOKIE happened to land on the
+right entry.)
+
+Map each B_HTTP_TIME_FORMAT_* value to its table entry, and write
+nothing for an unknown value. A parsed format, which is the index of
+the entry that matched, is used as before.
+
+The asctime entry also read "%a %d %b", but asctime dates are
+"Sun Nov  6 08:49:37 1994" ("%a %b %e"), so cookies whose Expires
+was in that form became session cookies.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetservices/HttpTime.cpp | 23 ++++++++++++++++----
+ 1 file changed, 19 insertions(+), 4 deletions(-)
+
+diff --git a/src/kits/network/libnetservices/HttpTime.cpp b/src/kits/network/libnetservices/HttpTime.cpp
+index 72012c292f..62b935f698 100644
+--- a/src/kits/network/libnetservices/HttpTime.cpp
++++ b/src/kits/network/libnetservices/HttpTime.cpp
+@@ -46,8 +46,17 @@ static const char* kDateFormats[] = {
+ 	"%a, %d-%b-%Y %H:%M:%S GMT", // with 4-digit year
+ 	"%a, %d-%b-%Y %H:%M:%S UTC", // "UTC" timezone
+ 
+-	// asctime
+-	"%a %d %b %H:%M:%S %Y"
++	// asctime: "Sun Nov  6 08:49:37 1994"
++	"%a %b %e %H:%M:%S %Y"
++};
++
++// The kDateFormats entry that ToString() writes for each B_HTTP_TIME_FORMAT_*
++// value. A parsed format, by contrast, is the index of the entry that matched.
++static const int8 kOutputFormats[] = {
++	1,	// B_HTTP_TIME_FORMAT_RFC1123: "Sun, 06 Nov 1994 08:49:37 GMT"
++	1,	// B_HTTP_TIME_FORMAT_COOKIE: the same (RFC 6265 section 4.1.1)
++	3,	// B_HTTP_TIME_FORMAT_RFC1036: "Sunday, 06-Nov-94 08:49:37 GMT"
++	9	// B_HTTP_TIME_FORMAT_ASCTIME: "Sun Nov  6 08:49:37 1994"
+ };
+ 
+ 
+@@ -163,8 +172,14 @@ BHttpTime::ToString(int8 format)
+ 
+ 	if (format == B_HTTP_TIME_FORMAT_PARSED)
+ 		format = fDateFormat;
+-
+-	if (format != B_HTTP_TIME_FORMAT_PARSED) {
++	else if (format >= 0
++		&& format < (int8)(sizeof(kOutputFormats) / sizeof(kOutputFormats[0])))
++		format = kOutputFormats[format];
++	else
++		format = B_HTTP_TIME_FORMAT_PARSED;
++
++	if (format >= 0
++		&& format < (int8)(sizeof(kDateFormats) / sizeof(kDateFormats[0]))) {
+ 		static const uint16 kTimetToStringMaxLength = 128;
+ 		char expirationString[kTimetToStringMaxLength + 1];
+ 		size_t strLength;
+-- 
+2.56.1.windows.2
+
