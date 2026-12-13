@@ -1,0 +1,12 @@
+state: draft, not submitted. Branch splitview-archive-layout on fork (commits bb7fafea63 6045228be6) on main f3139561f5.
+subject: BSplitView: always have a split layout after unarchiving
+found: BArchivable instantiation fuzzing (hf fuzz/barchivable README, finding 10, 21).
+existing work: none (RenkuOS/Source PRs open + merged searched for the class and functions, main log; 2026-12-12/13).
+upstream Haiku: same code in master (checked 2026-12-12/13).
+review (completeness):
+- every BSplitView method uses fSplitLayout: now never NULL after construction.
+- the placeholder layout is removed before BView takes the archived one (BView::AllUnarchived() would overwrite the pointer).
+- old style archives never call AllUnarchived(): covered by the constructor.
+REVIEW.md: bug fix from fuzzing, 1 file changed, 29 insertions(+), 6 deletions(-); §3 tests below; §9 no ABI change.
+merge: merges cleanly with main, with the open PRs that touch the same files (#1126, #1236-#1244, HiDPI) and with the other archive branches (all applied together on the laptop and VM 109).
+tests: TESTS-TBD

@@ -1,0 +1,12 @@
+state: draft, not submitted. Branch view-unarchive-layout on fork (commits 1a2f9d7b1a 6848d49528) on main f3139561f5.
+subject: BView: fix unarchiving of shallow archives and of bad child lists
+found: BArchivable instantiation fuzzing (hf fuzz/barchivable README, finding 8, 11).
+existing work: none (RenkuOS/Source PRs open + merged searched for the class and functions, main log; 2026-12-12/13).
+upstream Haiku: same code in master (checked 2026-12-12/13).
+review (completeness):
+- children: null token, duplicate, self and ancestors refused; _AddChild() has no ancestor check of its own.
+- layout looked up only when the archive has one (Archive() writes it for deep archives only).
+- subclasses that call BView::AllUnarchived() first (MenuField, TextControl, TabView, SplitView, ScrollView, spinner) checked.
+REVIEW.md: bug fix from fuzzing, 1 file changed, 16 insertions(+), 1 deletion(-); §3 tests below; §9 no ABI change.
+merge: merges cleanly with main, with the open PRs that touch the same files (#1126, #1236-#1244, HiDPI) and with the other archive branches (all applied together on the laptop and VM 109).
+tests: TESTS-TBD

@@ -1,18 +1,21 @@
-Title: BTabView: fix unarchiving when it fails half way
+Title: BTabView: fix unarchiving of tab views
 Branch: tabview-archive-container
 
 Archives are not only read from an application's own files. Tracker's desktop and Deskbar are shelves: they take a `B_ARCHIVED_OBJECT` message from any application and call `instantiate_object()` on it (the desktop shelf also saves its replicants and reads them back at the next start). So the archive constructors and `AllUnarchived()` of the Interface Kit classes read data that another team wrote, and a bad archive crashes or stops Tracker or Deskbar. Found by fuzzing `instantiate_object()` with archives of every libbe class that has an `Instantiate()`, mutated, and then used as a shelf would (attached to a window, drawn, archived again, deleted).
 
-Two problems in `BTabView::AllUnarchived()`, one commit each:
+Five problems in unarchiving a `BTabView`, one commit each:
 
 - For a managed archive, the archive constructor leaves `fContainerView` NULL and `AllUnarchived()` sets it, but only after `BView::AllUnarchived()` succeeded. `instantiate_object()` returns the tab view anyway, and most methods use the container view (a crash in `MinSize()`). Now the container view is set up first and the error is returned after.
 - Each tab's view is taken without the unarchiver handing over ownership (the selected tab's view is also a child of the container, which owns it) and given to the tab, which deletes it. When unarchiving failed after that, the unarchiver deleted the views of the other tabs as unowned, and deleting the tab view freed them again (`debugger()`: "double free"). Now the unarchiver is told that the tab owns its view.
+- When unarchiving fails elsewhere in the archive, the unarchiver does not call `AllUnarchived()` at all for the objects it has not reached yet, and a tab view that is a child of another view in such an archive is kept without a container view. Now the archive constructor makes a container view for managed archives too, as it does for old style archives, and `AllUnarchived()` removes it, with the layout made for it, before the archived ones are taken. `BSplitView` gets its layout the same way.
+- `AddTab()` tells a tab which tab view it is in, but `AllUnarchived()` did not, so `BTab::SetEnabled()` on a tab of an unarchived tab view called `Invalidate()` on NULL. This happens with real archives too. Now `AllUnarchived()` sets it.
+- The archive can name the tab view itself or a view above it as a tab's view: selecting the tab adds it to the container, the views form a loop and the team hangs. It can also name a child of another view, the same view for two tabs, or the same tab twice or in two tab views, which are then deleted twice. Now `AllUnarchived()` accepts only a tab that is in no tab view yet, and a view that has no parent yet or is in the container view, as in a real archive, and that no other tab has; else unarchiving fails with `B_BAD_DATA`.
 
 Haiku master has the same code.
 
 ## Revert plan
 
-Revert the two commits. Nothing depends on them. Such tab views then crash again.
+Revert the five commits (each can be reverted alone, newest first). Nothing depends on them. Such tab views then crash or hang again.
 
 ## How this was tested
 
@@ -22,9 +25,7 @@ All runs use `libbe.so` built from main f3139561f5, alone and with this change, 
 - A fuzzed archive of a tab view whose `BView::AllUnarchived()` failed: before, a crash in `BTabView::MinSize()` (NULL); after the first commit, no crash.
 - A fuzzed archive with two tabs that fails after the first: with the first commit only, `debugger()` "double free" in `~BTab()` from `~BTabView()`; with both, no crash.
 - `archtest` 12 (a real deep archive with the layout token out of range) passes before and after; it does not reach these paths.
-- Fuzzer with all twelve archive changes: CAMPAIGN-TBD
-
-**32-bit**, QEMU VM, nightly 2027-1 x86_gcc2 hybrid: `libbe.so` for x86_gcc2 (gcc2) and x86 (gcc 15) built from main and from main with all twelve archive changes; `archtest` built with each compiler. `archtest` 1 to 14 pass with all twelve changes on both; the fuzzed inputs were run on x86_64 only.
+TESTS-TBD
 
 Assisted-by: Claude Opus 5.5
 

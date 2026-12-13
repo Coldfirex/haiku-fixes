@@ -1,0 +1,14 @@
+state: draft, not submitted. Branch tabview-archive-container on fork (commits b9fdb05bb6 ff0de46e3e 469172fd2a c0879847db 107a306ba4) on main f3139561f5.
+subject: BTabView: fix unarchiving when it fails half way
+found: BArchivable instantiation fuzzing (hf fuzz/barchivable README, finding 13, 17, 26, 27, 28).
+existing work: none (RenkuOS/Source PRs open + merged searched for the class and functions, main log; 2026-12-12/13).
+upstream Haiku: same code in master (checked 2026-12-12/13).
+review (completeness):
+- container view: made when BView::AllUnarchived() fails and when AllUnarchived() is never called; the placeholder and its group layout are removed before the archived ones are taken.
+- tab views owned by the tab (AssumeOwnership), so a failure does not free them twice.
+- tabs: one already in a tab view refused; views: this view or an ancestor, a child of another view, another tab's view refused.
+- tab view set on unarchived tabs (AddTab() does it); BTab uses fTabView in SetEnabled() and SetView().
+- TabViewPrivate.h gets a getter (private header).
+REVIEW.md: bug fix from fuzzing, 2 files changed, 51 insertions(+), 2 deletions(-); §3 tests below; §9 no ABI change (private header only).
+merge: merges cleanly with main, with the open PRs that touch the same files (#1126, #1236-#1244, HiDPI) and with the other archive branches (all applied together on the laptop and VM 109).
+tests: TESTS-TBD

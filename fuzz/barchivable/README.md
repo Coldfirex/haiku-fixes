@@ -116,7 +116,63 @@ window; the syslog "DEBUGGER:"/"entered the debugger" lines say what happened.
     ArchiveObject when archiving), the layout itself or an ancestor, a view's layout, or the null token.
     Fix: branch layout-archive-items (3c88b7f941): B_BAD_DATA. archtest 13 shows real nested layouts
     still unarchive; archtest 14 crashes on stock, passes fixed.
-Root cause behind 12, 13, 16, 17, 20, 21: on an error the manager skips AllUnarchived() for all (ctor
+
+Found by the 2026-12-13 campaign with libfix16 (all of the above fixed; 8 seeds x 100k, 2 guarded
+seeds x 20k; most seeds stopped at their first finding):
+24. BUnarchiver::FindObject<T>()/GetObject<T>(): a failed cast gave up ownership, also one taken
+    before. An archive naming a view's child token also as its "BView:layout" made the child
+    un-adopted, deleted on the error, and still the child (use after free: BTextControl crash in
+    TextGapBuffer::FindChar() from AttachedToWindow(), seed 14; BMenuField::MinSize(), seed 16).
+    Fix: branch unarchiver-cast-ownership (444451cadb): look up without ownership, take it after
+    the cast succeeded. archtest 16.
+25. BMenu attached to an ordinary window (a BMenu replicant on a shelf): _UpdateWindowViewSize()
+    and _Track() static_cast Window() to BMenuWindow; reads past the BWindow (SIGILL in
+    BMenuWindow::DetachScrollers() under the guarded heap, guarded seeds 21 and 22). Fix: branch
+    menu-window-cast (253822cfeb): dynamic_cast. archtest 15.
+26. BTextControl, BMenuField, BTabView whose AllUnarchived() is never called (an error elsewhere in
+    the archive): no text view / menu bar / container view. Seed 11: a BColorControl's extra
+    BTextControl child, crash in BTextControl::Archive(). Fix: one more commit on each branch
+    (textcontrol 64225df092, menufield cd885d1ce4, tabview 469172fd2a): the archive constructor
+    makes the part, AllUnarchived() removes it before the archived one is taken (as BSplitView).
+    archtest 17-19.
+27. BTabView: the archive can name the tab view itself as a tab's view (views loop, hang: seed 13),
+    a view twice, a child of another view, or a tab twice. Fix: tabview 107a306ba4 (B_BAD_DATA).
+    archtest 20, 23.
+28. BTabView::AllUnarchived() never set the tabs' tab view (AddTab() does): BTab::SetEnabled() on an
+    unarchived tab with a view calls Invalidate() on NULL, real archives too. Fix: tabview
+    c0879847db. archtest 24.
+29. BGridLayout::ItemUnarchived(): item column/row/spans unchecked. 25 million columns: hang (seed
+    12); column + span overflowing int32: the grid is not resized and the item is entered past the
+    grid array. Fix: branch gridlayout-archive-dimensions (8ef1c52550): non-negative position, spans
+    >= 1 (first version: at most 1024 * 1024 cells). archtest 21, 22.
+    Follow-up (8af59dc354 -> 1113266603 after the rebase): ItemRemoved() cleared cells with the
+    unchecked dimensions too; the item now keeps width/height 0 until it is in the grid. And the
+    layout time grows with the cube of the columns/rows (gridtime: 512 columns 0.27 s; an item
+    spanning 2050 columns, campaign 2 seed 37: 44 s in archtest 28 on main): the limit is now 256
+    columns and 256 rows (77e068de4b, amended; 25 ms). archtest 21, 22, 28.
+Regression found by campaign 2 (2026-12-13, libfix19: 8 seeds x 100k, 2 guarded x 20k): the
+placeholder text view / menu bar of 26 was looked up with FindView(), which searches descendants
+too: a BTextControl nested in another took the inner one's, which the inner one then freed (crash
+in BTextView::LineBuffer::OffsetToLine() from BTextControl::SetText(), seeds 31-36, 38). Fixed in
+the placeholder commits (textcontrol daec5ef62c, menufield 7f6edc188f): own children only.
+archtest 26, 27 (27 also crashes main: double free).
+Found by campaign 3 (2026-12-13, libfix21 = all of the above; seeds 51-58 x 100k, guarded 61-62):
+30. BView::~BView() removes and deletes the view's layout items only if the view has a parent with
+    a layout; any other view leaves its items in their layouts pointing at freed memory. Archives:
+    a view no parent adopted (missing from "_views") but named by a layout item is deleted when
+    the layout's AllUnarchived() fails (BSplitLayout with one weight for two items: crash in
+    BSplitLayout::_ValidateMinMax(), seeds 51, 52; BGroupLayout naming a missing item: crash in
+    BTwoDimensionalLayout::LocalLayouter::AddConstraints(), seeds 54, 56, 57). Not through the
+    API: AddItem() makes the view a child of the target (archtest 29). All crash on main
+    too. Fix: branch view-delete-layout-items (2b2141ebe6): a deleted view always takes its items
+    with it; RemoveSelf() unchanged; 51-57 replay clean on libfix22. archtest 30. Seeds 55 and 58 (ui_color() from
+    BView(BMessage*), address 0x6000xxxx, as seed 15) replay clean.
+Not reproducible on replay (libfix16 and later): seed 15 (crash in ui_color() from BMenu::_InitData(),
+address 0x60008508, a BMenuBar archive) and seed 17 (crash in the harness's own std::map, a
+BSeparatorItem archive). Both inputs replay clean alone, so the damage likely came from an earlier
+iteration of the same process; kept as fuzzarch-current-15/17 in the campaign folder.
+
+Root cause behind 12, 13, 16, 17, 20, 21, 26, 30: on an error the manager skips AllUnarchived() for all (ctor
 phase) or the remaining objects, deletes the objects nobody adopted, and instantiate_object() still
 returns the top object. A general fix (return NULL, or run every AllUnarchived()) changes ownership
 in ways that need their own study: objects held with B_DONT_ASSUME_OWNERSHIP would be freed under
@@ -134,3 +190,6 @@ message ("entered the debugger: ...").
 
 Haiku master has the same code for 1-23 (checked 2026-12-12: ColorControl, Alert, ToolTip, Collator, MenuField,
 PictureButton, View AllUnarchived, SplitView, TextControl, TabView, Picture, BMCPrivate, ChannelControl, ChannelSlider, Slider, Layout).
+Haiku master has the same code for 24-29 too (checked 2026-12-13: Archivable.h FindObject/GetObject,
+Menu.cpp static_casts, MenuField/TextControl/TabView archive constructors, TabView AllUnarchived,
+GridLayout ItemUnarchived).

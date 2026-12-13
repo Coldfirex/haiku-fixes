@@ -17,6 +17,28 @@
  * 12 BTabView deep archive, bad layout token: the same
  * 13 BGroupView with a nested layout, deep archive: still unarchives (2 items)
  * 14 the same, the outer layout also naming the inner layout's items
+ * 15 BMenu with items, deep archive, added to an ordinary window (run it
+ *    under the guarded heap: MALLOC_DEBUG=g with libroot_debug.so)
+ * 16 BTextControl deep archive naming its text view also as its layout:
+ *    Archive(), attach, delete (guarded heap too)
+ * 17 BTextControl as a child of a view whose AllUnarchived() fails:
+ *    Archive(), attach, delete
+ * 18 the same with a BMenuField
+ * 19 the same with a BTabView
+ * 20 BTabView deep archive naming the tab view as its tab's view
+ * 21 BGridView deep archive, an item in column 1 spanning 2^31 - 1 columns
+ * 22 the same, spanning 25000000 columns
+ * 28 the same, spanning 2050 columns (a slow layout, not an allocation)
+ * 23 BTabView deep archive with two tabs, naming the first tab twice
+ * 24 BTabView real deep archive: disable a tab, attach, delete
+ * 25 BColorControl real deep archive: set a value, archive, attach, delete
+ * 26 BTextControl with a BTextControl child, deep archive without the
+ *    outer text view: Archive(), attach, delete
+ * 27 the same with a BMenuField in a BMenuField, without the outer menu bar
+ * 29 BGroupLayout without a target view: AddView() is refused (so the API
+ *    cannot make an item whose view has no parent); delete the view, size
+ * 30 BSplitView deep archive without its child list and with one item
+ *    weight for two items: the split layout fails, the views are deleted
  */
 
 #include <stdio.h>
@@ -26,6 +48,8 @@
 #include <Application.h>
 #include <Button.h>
 #include <ColorControl.h>
+#include <GridLayout.h>
+#include <GridView.h>
 #include <GroupLayout.h>
 #include <GroupView.h>
 #include <Menu.h>
@@ -67,6 +91,8 @@ attach_and_delete(BView* view)
 {
 	sWindow->Lock();
 	sWindow->AddChild(view);
+	view->ResizeTo(300, 200);
+	view->Layout(true);
 	view->Invalidate();
 	view->Draw(view->Bounds());
 	view->Sync();
@@ -83,6 +109,43 @@ real_menu_field()
 	menu->AddItem(new BMenuItem("a", new BMessage('a')));
 	menu->AddItem(new BMenuItem("b", new BMessage('b')));
 	return new BMenuField(BRect(0, 0, 150, 20), "f", "label", menu);
+}
+
+
+// The archive of the object with this token, in a managed archive (the
+// top-level object is token 0, the others are "_managed_archivable").
+static bool
+managed_object(const BMessage& archive, int32 token, BMessage& object)
+{
+	return archive.FindMessage("_managed_archivable", token - 1, &object)
+		== B_OK;
+}
+
+
+static void
+replace_managed_object(BMessage& archive, int32 token, const BMessage& object)
+{
+	archive.ReplaceMessage("_managed_archivable", token - 1, &object);
+}
+
+
+static void
+archive_attach_and_delete(int test, BArchivable* object)
+{
+	BView* view = dynamic_cast<BView*>(object);
+	if (view == NULL) {
+		result(test, false, "not instantiated");
+		delete object;
+		return;
+	}
+	BMessage again;
+	view->Archive(&again, true);
+	// a layout asks for these
+	view->MinSize();
+	for (int32 i = 0; BView* child = view->ChildAt(i); i++)
+		child->MinSize();
+	attach_and_delete(view);
+	result(test, true, "archived, sized, drawn, deleted");
 }
 
 
@@ -324,6 +387,201 @@ run_test(int test)
 			button->SetEnabled(false);
 			attach_and_delete(button);
 			result(test, true, "disabled, drawn, deleted");
+			break;
+		}
+		case 15:
+		{
+			BMenu* real = new BMenu("m");
+			real->AddItem(new BMenuItem("a", new BMessage('a')));
+			real->AddItem(new BMenuItem("b", new BMessage('b')));
+			BMessage archive;
+			real->Archive(&archive, true);
+			delete real;
+			BView* view = dynamic_cast<BView*>(make(archive));
+			if (view == NULL) {
+				result(test, false, "not instantiated");
+				break;
+			}
+			attach_and_delete(view);
+			result(test, true, "attached, drawn, deleted");
+			break;
+		}
+		case 16:
+		{
+			BTextControl* real = new BTextControl(BRect(0, 0, 150, 20), "t",
+				"label", "text", NULL);
+			BMessage archive;
+			real->Archive(&archive, true);
+			delete real;
+			int32 token;
+			archive.FindInt32("_views", &token);
+			archive.ReplaceInt32("BView:layout", token);
+			archive_attach_and_delete(test, make(archive));
+			break;
+		}
+		case 17:
+		case 18:
+		case 19:
+		{
+			// a layout token out of range makes the parent's AllUnarchived()
+			// fail after it added its child, whose AllUnarchived() is then
+			// not called
+			BView* real = new BView(BRect(0, 0, 300, 200), "parent", 0, 0);
+			if (test == 17) {
+				real->AddChild(new BTextControl(BRect(0, 0, 150, 20), "t",
+					"label", "text", NULL));
+			} else if (test == 18)
+				real->AddChild(real_menu_field());
+			else {
+				BTabView* tabView = new BTabView(BRect(0, 0, 200, 100), "tv");
+				tabView->AddTab(new BView(BRect(0, 0, 10, 10), "page", 0, 0));
+				real->AddChild(tabView);
+			}
+			BMessage archive;
+			real->Archive(&archive, true);
+			delete real;
+			archive.ReplaceInt32("BView:layout", 999);
+			archive_attach_and_delete(test, make(archive));
+			break;
+		}
+		case 20:
+		{
+			BTabView* real = new BTabView(BRect(0, 0, 200, 100), "tv");
+			real->AddTab(new BView(BRect(0, 0, 10, 10), "page", 0, 0));
+			BMessage archive;
+			real->Archive(&archive, true);
+			delete real;
+			// token 0 is the tab view itself
+			archive.ReplaceInt32("_view_list", 0, 0);
+			archive_attach_and_delete(test, make(archive));
+			break;
+		}
+		case 21:
+		case 22:
+		case 28:
+		{
+			BGridView* real = new BGridView();
+			real->GridLayout()->AddView(new BButton("b", "grid", NULL), 0, 0);
+			BMessage archive;
+			real->Archive(&archive, true);
+			delete real;
+			int32 token;
+			BMessage layout;
+			if (archive.FindInt32("BView:layout", &token) != B_OK
+				|| !managed_object(archive, token, layout)) {
+				result(test, false, "no grid layout in the archive");
+				break;
+			}
+			// {x, y, width, height} of the first item
+			layout.ReplaceInt32("BGridLayout:item:dimensions", 0, 1);
+			layout.ReplaceInt32("BGridLayout:item:dimensions", 2,
+				test == 21 ? 0x7fffffff : test == 22 ? 25000000 : 2050);
+			replace_managed_object(archive, token, layout);
+			archive_attach_and_delete(test, make(archive));
+			break;
+		}
+		case 23:
+		case 24:
+		{
+			BTabView* real = new BTabView(BRect(0, 0, 200, 100), "tv");
+			real->AddTab(new BView(BRect(0, 0, 10, 10), "page1", 0, 0));
+			real->AddTab(new BView(BRect(0, 0, 10, 10), "page2", 0, 0));
+			BMessage archive;
+			real->Archive(&archive, true);
+			delete real;
+			if (test == 23) {
+				int32 token;
+				archive.FindInt32("_l_items", 0, &token);
+				archive.ReplaceInt32("_l_items", 1, token);
+				archive_attach_and_delete(test, make(archive));
+				break;
+			}
+			BTabView* tabView = dynamic_cast<BTabView*>(make(archive));
+			if (tabView == NULL || tabView->CountTabs() != 2) {
+				result(test, false, "no tab view or not two tabs");
+				break;
+			}
+			tabView->TabAt(1)->SetEnabled(false);
+			attach_and_delete(tabView);
+			result(test, true, "tab disabled, drawn, deleted");
+			break;
+		}
+		case 25:
+		{
+			BColorControl* real = new BColorControl(BPoint(0, 0),
+				B_CELLS_32x8, 8, "c", NULL);
+			BMessage archive;
+			real->Archive(&archive, true);
+			delete real;
+			BColorControl* control
+				= dynamic_cast<BColorControl*>(make(archive));
+			if (control == NULL) {
+				result(test, false, "not instantiated");
+				break;
+			}
+			control->SetValue(0x10203000);
+			archive_attach_and_delete(test, control);
+			break;
+		}
+		case 29:
+		{
+			BGroupLayout* layout = new BGroupLayout(B_HORIZONTAL);
+			BView* view = new BView("v", 0);
+			layout->AddView(view);
+			delete view;
+			layout->MinSize();
+			int32 items = layout->CountItems();
+			for (int32 i = items - 1; i >= 0; i--)
+				delete layout->RemoveItem(i);
+			delete layout;
+			char what[64];
+			snprintf(what, sizeof(what), "items left %ld, sized, deleted",
+				(long)items);
+			result(test, items == 0, what);
+			break;
+		}
+		case 30:
+		{
+			BSplitView* real = new BSplitView(B_VERTICAL);
+			real->AddChild(new BStringView("l", "left"));
+			real->AddChild(new BStringView("r", "right"));
+			BMessage archive;
+			real->Archive(&archive, true);
+			delete real;
+			int32 token;
+			BMessage layout;
+			if (archive.FindInt32("BView:layout", &token) != B_OK
+				|| !managed_object(archive, token, layout)) {
+				result(test, false, "no split layout in the archive");
+				break;
+			}
+			layout.RemoveData("BSplitLayout:item:weight", 1);
+			replace_managed_object(archive, token, layout);
+			archive.RemoveName("_views");
+			archive_attach_and_delete(test, make(archive));
+			break;
+		}
+		case 26:
+		case 27:
+		{
+			// the outer control's own text view or menu bar (its first
+			// child) is left out of the archive's child list, so only the
+			// nested control's one has that name
+			BView* real;
+			if (test == 26) {
+				real = new BTextControl(BRect(0, 0, 300, 40), "outer",
+					"label", "text", NULL);
+				real->AddChild(new BTextControl(BRect(0, 0, 150, 20),
+					"inner", "label", "text", NULL));
+			} else {
+				real = real_menu_field();
+				real->AddChild(real_menu_field());
+			}
+			BMessage archive;
+			real->Archive(&archive, true);
+			delete real;
+			archive.RemoveData("_views", 0);
+			archive_attach_and_delete(test, make(archive));
 			break;
 		}
 	}

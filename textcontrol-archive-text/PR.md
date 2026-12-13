@@ -1,17 +1,20 @@
-Title: BTextControl: make the text view when unarchiving fails
+Title: BTextControl: always have a text view after unarchiving
 Branch: textcontrol-archive-text
 
 Archives are not only read from an application's own files. Tracker's desktop and Deskbar are shelves: they take a `B_ARCHIVED_OBJECT` message from any application and call `instantiate_object()` on it (the desktop shelf also saves its replicants and reads them back at the next start). So the archive constructors and `AllUnarchived()` of the Interface Kit classes read data that another team wrote, and a bad archive crashes or stops Tracker or Deskbar. Found by fuzzing `instantiate_object()` with archives of every libbe class that has an `Instantiate()`, mutated, and then used as a shelf would (attached to a window, drawn, archived again, deleted).
 
-For a managed archive, `BTextControl` sets up its text view in `AllUnarchived()`, but returned before doing so when `BControl::AllUnarchived()` failed, which left `fText` NULL. `instantiate_object()` returns the control anyway, and almost every method uses `fText`, so such a control crashed in `Archive()` or `Draw()`. Now the text view is set up first and the error is returned after.
+For a managed archive, `BTextControl` set up its text view only in `AllUnarchived()`, and almost every method uses it (`fText`). It stayed NULL in two cases, and `instantiate_object()` returns the control in both, which then crashed in `Archive()` or `Draw()`:
 
-`_InitText()` also took any child named `_input_` as the text input with a `static_cast`; an archive can give that name to another kind of view. Now it uses a `dynamic_cast` and makes a new text input when the child is not one.
+- `AllUnarchived()` returned before setting it up when `BControl::AllUnarchived()` failed. Now the text view is set up first and the error is returned after (first commit).
+- When unarchiving fails elsewhere in the archive, the unarchiver does not call `AllUnarchived()` at all for the objects it has not reached yet. A text control that is a child of another view in such an archive is kept, without a text view (seen through a `BColorControl` with an extra text control child, archived again). Now the archive constructor makes a text view for managed archives too, as it does for old style archives, and `AllUnarchived()` removes it, giving `B_NAVIGABLE` back to the control as `_InitText()` had moved it, before the archived one is looked up (second commit). `BSplitView` gets its layout the same way.
+
+`_InitText()` also took any view named `_input_` as the text input with a `static_cast`; an archive can give that name to another kind of view. Now it uses a `dynamic_cast` and makes a new text input when the view is not one (first commit). It finds that view with `FindView()`, which searches all descendants: with the placeholders of the second commit, a text control nested in another (as in a fuzzed `BColorControl` archive) would take the inner control's placeholder, which the inner control then deletes. So the second commit also makes it look among the control's own children only.
 
 Haiku master has the same code.
 
 ## Revert plan
 
-Revert the commit. Nothing depends on it. Such controls then crash again.
+Revert the two commits. Nothing depends on them. Such controls then crash again.
 
 ## How this was tested
 
@@ -20,9 +23,7 @@ All runs use `libbe.so` built from main f3139561f5, alone and with this change, 
 **x86_64**, Dell XPS 15 9560 (i7-7700HQ), nightly hrev60072 (2027-18).
 - `archtest` 11 (a real deep archive with the `BView:layout` token out of range, so `BView::AllUnarchived()` fails; archived again, attached, drawn): before, segment violation; after, PASS.
 - A fuzzed archive of a text control whose child list named one view twice: with "BView: fix unarchiving of shallow archives and of bad child lists" and without this change, a crash in `BTextView::Alignment()` from `Archive()`; with both, no crash.
-- Fuzzer with all twelve archive changes: CAMPAIGN-TBD
-
-**32-bit**, QEMU VM, nightly 2027-1 x86_gcc2 hybrid: `libbe.so` for x86_gcc2 (gcc2) and x86 (gcc 15) built from main and from main with all twelve archive changes; `archtest` built with each compiler. Case 11: segment violation before, PASS after, on both.
+TESTS-TBD
 
 Assisted-by: Claude Opus 5.5
 
