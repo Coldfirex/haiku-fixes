@@ -332,6 +332,10 @@ guarded 234 the 96 GiB refusal. Seed 229 and guarded 232:
     U+FFFD. archtest 55 (guarded).
 libfix33 (all 27 branches, menu-archive-layout amended): archtest 1-55 58 of 58 PASS, 115 inputs
 replay clean; VM 109 fix33 gcc2 + x86 116 of 116 PASS.
+Campaign 7 on libfix33 (all 27 branches; seeds 241-260 x 100k, guarded 261-264 x 20k, 2026-12-13
+15:45-16:00): nothing new. 241, 245 hang after their last iteration (exit path); 243, 253 watchdog
+stops that replay clean; guarded 262 and 264 the 96 GiB refusal (plain replay clean); the rest
+clean. Inputs c18/.
 
 Laptop KDL 2026-12-13 ~11:23, not a libbe bug: ASSERT page->Cache() == this (VMCache.h:358) in
 vm_soft_fault(), in debug_server's "Crashed program" alert thread, under swap (about 140 crash alerts
