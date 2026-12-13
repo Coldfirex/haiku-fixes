@@ -22,7 +22,8 @@ All runs use `libbe.so` built from main f3139561f5 (main has not changed the Int
 - `archtest` 46 (the same with both weights infinite): before, `Divide error`; after, PASS.
 - `archtest` 47 (a `BSplitView` holding two plain views, both item weights NaN): before, `Divide error`; after, PASS.
 - The fuzzed archive (campaign 5 seed 127: a `BGroupView` with item weights 1 and NaN): before, `SIGFPE` in `SimpleLayouter::_LayoutStandard()`, on main too; after, no crash.
-- Fuzzer with all 22 archive changes: CAMPAIGN-TBD
+- Fuzzer with all 22 archive changes: campaign 5, 100,000 mutated archives per seed: seeds 91-98 with the first 21 changes, 98-100, 111 and 121-128 with the final BSlider change, and 127 and 141-147 with all 22. It found two stops that this set now fixes: BSlider hash marks with a huge archived frame (seed 98) and layout weights that are not numbers (seed 127). Seed 143 found a double free of a tab view's page view claimed by two objects of the archive; main has it too, and it is not fixed here. Seeds 92 and 111 and two guarded-heap runs were stopped by the 10 second watchdog while waiting for the app_server (another fuzzing run was drawing on the same desktop); their inputs replay clean. Three guarded-heap runs (20,000 archives each) stopped at a 96 GiB allocation from a fuzzed nested message, which the normal heap refuses (`B_NO_MEMORY`); three ran clean. All 100 inputs saved from earlier campaigns (crashes and stops on main) replay without a crash.
+
 
 32BIT-TBD
 

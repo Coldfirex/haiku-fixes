@@ -267,6 +267,27 @@ Campaign 5 on libfix29, second run (seeds 121-128 x 100k, guarded 131-132 x 20k;
     (ComplexLayouter::SetWeight() already clamps negative ones), equal weights whenever the integer
     sum is 0. archtest 45-47.
     Seeds 122 and 123: hang after the last iteration again (exit path, see above).
+    Seed 131 (guarded): the 96 GiB field_count allocation again (BUnarchiveManager constructor).
+    Seed 132 (guarded): clean.
+Campaign 5 on libfix30 (libfix29 + layouter-weight-sum = all 22 branches; seeds 127, 141-147 x 100k,
+guarded 151-152 x 20k): seed 127 now clean; 141 hang after its last iteration (exit path);
+142, 144-147, guarded 151 and 152 clean; seed 143:
+43. OPEN, not fixed (crashes main too): a tab's view with two owners. BTabView::AllUnarchived()
+    (token 0, runs first) gives each tab its view (AssumeOwnership); a view token that nothing
+    adopted (here token 1, a plain BView with "_views" = the first tab's view) then takes the same
+    view as its child in its own AllUnarchived(): the view still has no parent, because
+    Select(fSelection) returns at once when the archived "_sel" equals fSelection (the selected
+    view is never added to the container there). A later AllUnarchived() fails (the string view's
+    layout token names a BView: B_BAD_TYPE), the cleanup deletes the unadopted view and its
+    children, and the tab keeps the freed view: double free in ~BTab() from ~BTabView() (guarded
+    heap: SIGILL archiving the tab view). Input c14/143.bin.
+    Not a missing check: in a real archive the selected tab's view is claimed twice by design (the
+    tab adopts it, then the archived container adds it as its child; ~BTab() removes it first).
+    So "one owner per object" in the manager would break real tab views. A fix needs the
+    manager's adoption state in BView::AllUnarchived() (refuse a child another object owns unless
+    it is already this view's child) plus BTabView adding the selected view (or, with a card
+    layout, all views) to its container at once; to be done and tested against real tab view
+    archives with and without layout (archtest 12, 17-20, 23, 24) before it can be a PR.
 
 Laptop KDL 2026-12-13 ~11:23, not a libbe bug: ASSERT page->Cache() == this (VMCache.h:358) in
 vm_soft_fault(), in debug_server's "Crashed program" alert thread, under swap (about 140 crash alerts
