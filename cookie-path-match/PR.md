@@ -21,6 +21,7 @@ A test program (`sktest cookies`) sets `p=1; Path=/account` from http://example.
 
 A second test (`sktest cookieemptypath`) covers a URL with an empty path, which RFC 6265 section 5.1.4 treats as `/`. A cookie `root=1; Path=/` was not valid for http://example.com with main (`IsValidForUrl()` and `IsValidForPath("")` false); with this change both are true. `IsValidForPath("/")` is true either way.
 
-Same results on x86_gcc2 hybrid (gcc 2.95.3), x86 and x86_64 (gcc 15), on VMs. The rest of the same suite (URL parsing, auth, redirects, chunked, upload, `file:` URLs, the other cookie tests, and runs under the guarded heap) was run before and after on all three builds. Nothing else changed. The in-tree CookieTest (src/tests/kits/net/service), whose PathMatchingTest covers prefix and boundary cases: RESULT_CK.
+Same results on x86_gcc2 hybrid (gcc 2.95.3), x86 and x86_64 (gcc 15), on VMs. The rest of the same suite (URL parsing, auth, redirects, chunked, upload, `file:` URLs, the other cookie tests, and runs under the guarded heap) was run before and after on all three builds. Nothing else changed. The in-tree CookieTest (src/tests/kits/net/service), whose PathMatchingTest covers prefix and boundary cases: all 18 tests pass with this change on x86_gcc2 and x86, as they do on main. RESULT_X64
+.
 
 Assisted-by: Claude Opus 5.5

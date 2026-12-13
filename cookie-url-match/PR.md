@@ -30,6 +30,7 @@ libnetservices was built from main f3139561f5, with and without this change:
 
 (`httpsec` is a Secure cookie set from http://. Main accepts it; that is fixed separately, in "don't let http:// set or overlay Secure cookies".)
 
-Same results on x86_gcc2 hybrid (gcc 2.95.3), x86 and x86_64 (gcc 15), on VMs. The rest of the same suite (URL parsing, auth, redirects, chunked, upload, `file:` URLs, the cookie leak tests, and runs under the guarded heap) was run before and after on all three builds. Nothing else changed. The in-tree CookieTest (src/tests/kits/net/service): RESULT_CK.
+Same results on x86_gcc2 hybrid (gcc 2.95.3), x86 and x86_64 (gcc 15), on VMs. The rest of the same suite (URL parsing, auth, redirects, chunked, upload, `file:` URLs, the cookie leak tests, and runs under the guarded heap) was run before and after on all three builds. Nothing else changed. The in-tree CookieTest (src/tests/kits/net/service): all 18 tests pass with this change on x86_gcc2 and x86, as they do on main. RESULT_X64
+.
 
 Assisted-by: Claude Opus 5.5
