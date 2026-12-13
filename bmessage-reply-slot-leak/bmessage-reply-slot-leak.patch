@@ -1,0 +1,50 @@
+From 025b8ff01e6af6648064cd0dd27eec950128a2e9 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 06:04:05 -0600
+Subject: [PATCH] BMessage: free a reply port slot after a failed synchronous
+ send
+
+A synchronous SendMessage() borrows one of the team's three cached
+reply ports. When the reply did not come (a timeout, or the target
+went away), the port was deleted and replaced, but its slot stayed
+flagged as in use for good. After three such sends, every
+synchronous send in the team created and deleted a port of its own,
+which takes the kernel's global port lock both times.
+
+Flag the slot as available again once its port is replaced. If
+creating the new port fails, keep the slot in use, as before.
+
+Tested with replyleak: four synchronous sends to a local BLooper
+whose reply times out, then a slow send while the test lists the
+team's ports. Without this change the slow send waits on a port made
+just for it ("tmp_reply_port"), with it on a cached one, on x86_64
+and on 32-bit x86 (gcc2). Haiku has the same code.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/app/Message.cpp | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/src/kits/app/Message.cpp b/src/kits/app/Message.cpp
+index f21ece451f..bb0168bdf7 100644
+--- a/src/kits/app/Message.cpp
++++ b/src/kits/app/Message.cpp
+@@ -2509,8 +2509,13 @@ error:
+ 		if (!recreateCachedPort && set_port_owner(replyPort, team) == B_OK) {
+ 			// Flag as available
+ 			atomic_add(&sReplyPortInUse[cachedReplyPort], -1);
+-		} else
++		} else {
++			// The port is gone: replace it, and flag the entry as available
++			// again, unless that failed.
+ 			sReplyPorts[cachedReplyPort] = create_port(1, "tmp_rport");
++			if (sReplyPorts[cachedReplyPort] >= 0)
++				atomic_add(&sReplyPortInUse[cachedReplyPort], -1);
++		}
+ 
+ 		return result;
+ 	}
+-- 
+2.56.1.windows.2
+

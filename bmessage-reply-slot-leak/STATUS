@@ -1,0 +1,16 @@
+State: ready (branch pushed to fork; PR not opened)
+topic: perf-audit F21
+branch: bmessage-reply-slot-leak on RenkuOS/Source main (f3139561f5)
+commit: 025b8ff01e
+subject: BMessage: free a reply port slot after a failed synchronous send
+existing-prs: none (RenkuOS/Source open + merged searched 2026-12-13: reply port, sReplyPortInUse, _SendMessage, tmp_rport). Open #1299 and #1300 (nvmm-audit, Message.cpp _ValidateMessage / conversion): merges cleanly with both; nvmm-audit informed. haiku/master Message.cpp has the same code (unchanged since 2bf8fb3a96, 2005).
+tests:
+- replyleak (perf-audit/bench/replyleak.cpp): 4 synchronous sends to a local BLooper whose reply times out (1 ms), then a slow send while the main thread lists the team's ports (one-off "tmp_reply_port" vs cached "tmp_rport"), plus 2 s of round trips.
+- x86_64 laptop i7-7700HQ 2027-18 (LIBRARY_PATH): stock: after 4 timeouts the slow send waits on a one-off port, 86.9k -> 76.8k round trips/s; fix (libbe 469428b9): cached port, 85.1k -> 85.3k (results/laptop-replyleak-slot-only.txt).
+- 32-bit VM 109 x86 gcc2 (lib-slot 3173a637, gcc2 build clean): stock one-off port after timeouts; fix cached port (round-trip rate on 2 vCPUs within noise).
+- dropped companion: bmessage-reply-port-cache (3 -> 16 ports) gave no gain at 8 thread pairs (results/laptop-msgscal-reply-cache.txt); not submitted.
+review: 2026-12-13
+- error path only: success path still frees the slot after set_port_owner(); failure branch now frees it once the replacement port exists; if create_port() fails the slot stays in use (the old behaviour) so nobody gets a negative port id.
+- _StaticGetCachedReplyPort() hands out a slot only via atomic test-and-set of sReplyPortInUse, so the -1 here pairs with that +1 exactly once (no other decrement on this path: the early return at "return result;" is after it).
+- forked child reinit (_StaticReInitForkedChild) resets all slots; unaffected. 32/64-bit: int32 atomics. 80 cols checked; comment describes the new behaviour.
+- REVIEW.md: libbe (normal risk); 6 lines; Signed-off-by + Assisted-by; no ABI change (no header change).
