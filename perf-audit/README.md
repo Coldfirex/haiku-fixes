@@ -339,3 +339,12 @@ sched-penalty-floor kept locally); recheck when #978 or #1105 merges.
   enables DEBUG_CACHE_LIST, a global list of every VMCache written under sCacheListLock on each creation.
   VMCache::Delete takes it for writing in every build (sync point for vm_cache_acquire_locked_page_cache()).
 - F15 (thread creation failures on the laptop): not reproduced, 0 failures at 1/4/8 workers; closed.
+
+### F26 (started): app_server with many clients (bench/appscal.cpp; laptop 8 CPUs, stock 4512a6e2, 2026-12-13)
+N processes, each its own window, op + Sync(), total ops/s at 1/2/4/8 processes:
+text (DrawString 20 chars): 82k / 148k / 218k / 108k (121k rerun); bitmap (DrawBitmap 64x64): 50k / 90k / 170k / 62k;
+fill (16 FillRect): 9.7k / 18k / 22k / 46k (windows overlap, clipping varies: unreliable).
+"frame" mode is invalid (BWindow::Frame() is answered from a client cache: 6M/s): replace with a real round trip.
+Drawing scales to 4 clients and halves at 8 (16 busy threads on 8 CPUs, but a halving suggests a convoy).
+Profiling it with profile -a -k -f -S hung the profiler; kill -9 of it took the laptop down (KDL?). Next: profile on
+VM 108 with -s 8 and a short run.
