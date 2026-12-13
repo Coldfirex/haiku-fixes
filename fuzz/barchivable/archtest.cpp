@@ -40,7 +40,20 @@
  * 30 BSplitView deep archive without its child list and with one item
  *    weight for two items: the split layout fails, the views are deleted
  * 31 BCardView deep archive whose first view item names no view (a view
- *    token out of range): the card layout hides it when it is added
+ *    token, negative as in fuzz seed 74): the card layout hides it
+ * 32 BCardLayout archive without the managed field, naming an item: the
+ *    constructor looks it up (no debugger() call); instantiate, delete
+ * 33 the same with a BViewLayoutItem naming a view
+ * 34 BBitmap archive, 16 x 4 B_RGB32 with a row length of 2^31 - 1: the
+ *    size wraps around; write the last row if the bitmap is valid
+ * 35 the same without the app_server (B_BITMAP_NO_SERVER_LINK), 16 x 3
+ *    with a row length of 0x55555560 (the size wraps to 32 bytes)
+ * 36 BDragger archive with a parent relation ("_rel" 2), added to a window
+ *    directly (no parent): attach, delete
+ * 37 BColorControl real deep archive with a cell size of 786432: attach,
+ *    draw (must not take long), delete
+ * 38 BColorControl with a BColorControl child, deep archive without the
+ *    outer "_red": the outer one must not take or delete the inner fields
  */
 
 #include <stdio.h>
@@ -48,9 +61,11 @@
 #include <string.h>
 
 #include <Application.h>
+#include <Bitmap.h>
 #include <Button.h>
 #include <CardView.h>
 #include <ColorControl.h>
+#include <Dragger.h>
 #include <GridLayout.h>
 #include <GridView.h>
 #include <GroupLayout.h>
@@ -581,9 +596,106 @@ run_test(int test)
 				result(test, false, "no card layout item in the archive");
 				break;
 			}
-			item.ReplaceInt32("BViewLayoutItem:view", 0x7fffff00);
+			item.ReplaceInt32("BViewLayoutItem:view", (int32)0x8f4f64d0);
 			replace_managed_object(archive, itemToken, item);
 			archive_attach_and_delete(test, make(archive));
+			break;
+		}
+		case 32:
+		case 33:
+		{
+			// as a shelf gets it from another team; the field names are
+			// those of a managed archive, the managed field itself is not
+			// there
+			BMessage archive;
+			if (test == 32) {
+				archive.AddString("class", "BCardLayout");
+				archive.AddInt32("BLayout:items", 1);
+			} else {
+				archive.AddString("class", "BViewLayoutItem");
+				archive.AddInt32("BViewLayoutItem:view", 1);
+			}
+			BArchivable* object = make(archive);
+			bool made = object != NULL;
+			delete object;
+			result(test, true, made ? "instantiated, deleted"
+				: "not instantiated");
+			break;
+		}
+		case 34:
+		case 35:
+		{
+			BMessage archive;
+			archive.AddString("class", "BBitmap");
+			archive.AddRect("_frame", BRect(0, 0, 15, test == 34 ? 3 : 2));
+			archive.AddInt32("_cspace", B_RGB32);
+			archive.AddInt32("_bmflags",
+				test == 34 ? 0 : B_BITMAP_NO_SERVER_LINK);
+			archive.AddInt32("_rowbytes",
+				test == 34 ? 0x7fffffff : 0x55555560);
+			BBitmap* bitmap = dynamic_cast<BBitmap*>(make(archive));
+			if (bitmap == NULL || bitmap->InitCheck() != B_OK) {
+				delete bitmap;
+				result(test, true, "refused");
+				break;
+			}
+			// a valid bitmap has all its rows
+			uint8* lastRow = (uint8*)bitmap->Bits()
+				+ (size_t)bitmap->Bounds().IntegerHeight()
+					* bitmap->BytesPerRow();
+			memset(lastRow, 0, 16 * 4);
+			delete bitmap;
+			result(test, true, "valid, last row written, deleted");
+			break;
+		}
+		case 36:
+		{
+			BDragger* real = new BDragger(BRect(0, 0, 7, 7), NULL);
+			BMessage archive;
+			real->Archive(&archive);
+			delete real;
+			// 2: TARGET_IS_PARENT
+			archive.RemoveName("_rel");
+			archive.AddInt32("_rel", 2);
+			archive_attach_and_delete(test, make(archive));
+			break;
+		}
+		case 37:
+		{
+			BColorControl* real = new BColorControl(BPoint(0, 0),
+				B_CELLS_32x8, 8, "c", NULL);
+			BMessage archive;
+			real->Archive(&archive, true);
+			delete real;
+			archive.ReplaceFloat("_csize", 786432);
+			bigtime_t start = system_time();
+			archive_attach_and_delete(test, make(archive));
+			printf("%d: %.2f s\n", test, (system_time() - start) / 1e6);
+			break;
+		}
+		case 38:
+		{
+			BColorControl* real = new BColorControl(BPoint(0, 0),
+				B_CELLS_32x8, 8, "outer", NULL);
+			real->AddChild(new BColorControl(BPoint(0, 0), B_CELLS_32x8, 8,
+				"inner", NULL));
+			BMessage archive;
+			real->Archive(&archive, true);
+			delete real;
+			// the outer control's "_red" is its first child
+			archive.RemoveData("_views", 0);
+			BColorControl* control
+				= dynamic_cast<BColorControl*>(make(archive));
+			if (control == NULL) {
+				result(test, false, "not instantiated");
+				break;
+			}
+			BColorControl* inner = dynamic_cast<BColorControl*>(
+				control->FindView("inner"));
+			if (inner != NULL)
+				inner->SetValue(0x10203000);
+			control->SetValue(0x30201000);
+			archive_attach_and_delete(test, control);
 			break;
 		}
 		case 26:

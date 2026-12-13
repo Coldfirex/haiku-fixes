@@ -1,0 +1,14 @@
+state: draft, not submitted. Branch unarchiver-legacy-archive on fork (commit ad151c0850) on main db81673e7e.
+subject: BUnarchiver: no debugger() call for an archive without a manager
+found: BArchivable instantiation fuzzing, campaign 4 seed 73 (reported as a hang: a debugger() call waiting for the crash dialog; syslog "BUnarchiver used with legacy or unprepared archive."); hf fuzz/barchivable README, finding 32.
+existing work: none (RenkuOS/Source PRs open + merged searched for "BUnarchiver", "unprepared archive", "Archivable"; main log for Archivable.cpp/.h; 2026-12-13).
+upstream Haiku: same code in master (five _CallDebuggerIfManagerNull() calls; checked 2026-12-13).
+review (completeness):
+- all BUnarchiver methods that use fManager: GetObject, IsInstantiated, AssumeOwnership, RelinquishOwnership changed; Finish() and the destructor already checked fManager; RegisterArchivable() only from BArchivable(BMessage*) after IsArchiveManaged() (kept, unreachable from data).
+- callers through the templates in Archivable.h (FindObject, GetObject, EnsureUnarchived, InstantiateObject) get the error; with unarchiver-cast-ownership the lookup without ownership fails first, so no AssumeOwnership() follows.
+- objects made from such archives: constructors go on as with a missing field (a BViewLayoutItem without a view; a shelf only keeps views and deletes the rest; archtest 32, 33 instantiate and delete them).
+- API: misuse now returns errors instead of debugger(); documented in the PR text.
+- style: 80 columns, comment says why; no ABI change (_CallDebuggerIfManagerNull() kept, private, non-virtual).
+REVIEW.md: bug fix from fuzzing, 1 file changed, 12 insertions(+), 4 deletions(-); §3 tests below; §9 no ABI change.
+merge: merges cleanly with main and with the other 16 archive branches (combined diff arch22).
+tests: TESTS-TBD

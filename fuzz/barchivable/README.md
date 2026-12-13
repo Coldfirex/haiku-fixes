@@ -174,6 +174,37 @@ Found by campaign 4 (2026-12-13, libfix22 = all of the above; seeds 71-78 x 100k
     (BViewLayoutItem::IsVisible() from CompoundLayouter::_AddConstraints(), seed 77). All crash main
     too. Fix: second commit on layout-archive-items (eae4119324): B_BAD_DATA for such an item.
     archtest 31.
+32. BUnarchiver without a manager (an archive without the "_managed_archive" bool, here a BCardLayout
+    archive with that field as a BPoint and "BLayout:items" -1): GetObject() and three other
+    methods call debugger() ("BUnarchiver used with legacy or unprepared archive."), and BLayout's
+    and BViewLayoutItem's archive constructors use them for every archive. Seed 73, reported as a
+    hang (the "debug task" thread waits for the crash dialog). Main stops the same way. Fix: branch
+    unarchiver-legacy-archive (ad151c0850): B_BAD_DATA / false / nothing without a manager.
+    archtest 32, 33.
+Found by campaign 5 (2026-12-13; first run on libfix23, restarted on libfix24, libfix25 and libfix26):
+33. BBitmap::_InitObject(): size = bytesPerRow * rows in int32, and only a too small row length is
+    refused: a large one wraps the size around (bitmap smaller than its rows). Archives with
+    _rowbytes 2^31 - 1 (seed 91: crash reading the bits) and ~10^9 (seed 92: crash clearing the
+    bits at 0x68020000, in the server memory reservation). The app_server refuses such bitmaps since
+    #948 (merged 2026-12-09, after the laptop's 2026-12-08 nightly), but B_BITMAP_NO_SERVER_LINK
+    bitmaps are allocated in the client from the wrapped size. Crashes main too. Fix: branch
+    bitmap-row-size (0cffc7e45c): B_BAD_VALUE above INT_MAX, as the app_server. archtest 34, 35.
+    Seed 94 (libfix24 run, crash in the harness reading the bits) is the same bug: clean on libfix25.
+34. BDragger::_DetermineRelationship(): with no target, it took Parent() or ChildAt(0) for the
+    archived relation (_rel), NULL included, and for a parent relation asked the NULL parent for
+    its bounds. A dragger archive with _rel 2 (TARGET_IS_PARENT) added to a window directly crashed
+    in AttachedToWindow() (seeds 93, 95). Crashes main too. Fix: branch dragger-archive-relation
+    (6c2779269e): B_ERROR without the parent or child, as for an unknown relation. archtest 36.
+35. BColorControl: any archived cell size taken; it sets the control's size, and each ramp is drawn
+    with one line per pixel of width. _csize 786432 (seed 96): on main a crash in BView::AddLine()
+    from _DrawColorRamp(), with the fixes a hang drawing a 25-million-pixel ramp. Fix: third commit
+    on colorcontrol-archive-layout (1d52a2aa6f): archived sizes outside (0, 256] become 8.
+    archtest 37.
+36. Review, not fuzzed: BColorControl found its "_red", "_green" and "_blue" text fields with
+    FindView(), which also searches the children's children: a color control holding another one
+    used, or removed and deleted, the inner one's fields. Same mistake as the menu bar lookup in
+    menufield-archive-menu and the text view lookup in textcontrol-archive-text. Fix: first commit
+    on colorcontrol-archive-layout rewritten (4f0ba223f8): own children only. archtest 38.
 Harness artifact, not a libbe bug: ui_color() crashes at 0x60008504 (seeds 15, 55, 58, 71, 72, 76,
 78; never on replay). A fuzzed control whose message is B_QUIT_REQUESTED, aimed at the application,
 made the harness's BApplication quit; ~BApplication() deleted the app_server's read-only memory

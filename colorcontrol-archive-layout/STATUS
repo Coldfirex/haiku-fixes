@@ -1,12 +1,13 @@
-state: draft, not submitted. Branch colorcontrol-archive-layout on fork (commits 344b47ab90 c132c7d802) on main f3139561f5.
+state: draft, not submitted. Branch colorcontrol-archive-layout on fork (commits 4f0ba223f8 159ed1b078 1d52a2aa6f) on main f3139561f5. Rewritten 2026-12-13 from 344b47ab90 c132c7d802 (own-children lookup in the first commit, third commit added); force-pushed with a lease.
 subject: BColorControl: check what the archive constructor reads
-found: BArchivable instantiation fuzzing (hf fuzz/barchivable README, finding 1, 20).
+found: BArchivable instantiation fuzzing (hf fuzz/barchivable README, findings 1, 20, 35).
 existing work: none (RenkuOS/Source PRs open + merged searched for the class and functions, main log; 2026-12-12/13).
 upstream Haiku: same code in master (checked 2026-12-12/13).
 review (completeness):
-- every field the archive constructor reads checked: layout (five values), cell size (_SetCellSize clamps, NaN ends at the minimum), offscreen flag.
-- the three text controls checked by type and text view; the B_SCREEN_CHANGED rebuild still finds valid ones.
+- every field the archive constructor reads checked: layout (five values), cell size (0 < size <= 256 from an archive, else 8; NaN fails the check; _SetCellSize still clamps to the minimum), offscreen flag.
+- the three text controls checked by type and text view, looked up among the control's own children only (FindView() reached a nested color control's fields; same approach as menufield-archive-menu and textcontrol-archive-text); the B_SCREEN_CHANGED rebuild still finds valid ones.
+- SetCellSize() (size from the application) left as is.
 - 32/64-bit: no size-dependent code.
-REVIEW.md: bug fix from fuzzing, 1 file changed, 45 insertions(+), 11 deletions(-); §3 tests below; §9 no ABI change.
+REVIEW.md: bug fix from fuzzing, 1 file changed, 65 insertions(+), 11 deletions(-) in 3 commits; §3 tests below; §9 no ABI change.
 merge: merges cleanly with main, with the open PRs that touch the same files (#1126, #1236-#1244, HiDPI) and with the other archive branches (all applied together on the laptop and VM 109).
 tests: TESTS-TBD

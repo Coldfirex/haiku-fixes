@@ -3,11 +3,12 @@ Branch: colorcontrol-archive-layout
 
 Archives are not only read from an application's own files. Tracker's desktop and Deskbar are shelves: they take a `B_ARCHIVED_OBJECT` message from any application and call `instantiate_object()` on it (the desktop shelf also saves its replicants and reads them back at the next start). So the archive constructors and `AllUnarchived()` of the Interface Kit classes read data that another team wrote, and a bad archive crashes or stops Tracker or Deskbar. Found by fuzzing `instantiate_object()` with archives of every libbe class that has an `Instantiate()`, mutated, and then used as a shelf would (attached to a window, drawn, archived again, deleted).
 
-The archive constructor of BColorControl had three problems:
+The archive constructor of BColorControl had four problems:
 
 - It read `_layout`, `_csize` and `_use_off` into uninitialized variables, so a missing field left garbage, and it took any `_layout`. `_InitData()` divides by the number of columns the layout gives, so layout 0 (or a missing field that happened to be 0) stopped the team with a division by zero. Now the variables have the defaults of the other constructors and only the five `color_control_layout` values are accepted.
-- It cast whatever views were named `_red`, `_green` and `_blue` to `BTextControl*`, and when they were missing it did not make new ones, so `_InitData()` crashed on NULL or used another kind of view as a text control. Now it checks them with `dynamic_cast` and makes new text fields as the other constructors do when any is missing, of another kind, or has no text view. The last case happens when unarchiving a managed archive fails: the unarchiver then stops calling `AllUnarchived()`, and the archived text controls stay without a text view.
+- It cast whatever views were named `_red`, `_green` and `_blue` to `BTextControl*`, and when they were missing it did not make new ones, so `_InitData()` crashed on NULL or used another kind of view as a text control. Now it checks them with `dynamic_cast` and makes new text fields as the other constructors do when any is missing, of another kind, or has no text view. The last case happens when unarchiving a managed archive fails: the unarchiver then stops calling `AllUnarchived()`, and the archived text controls stay without a text view. The text fields are looked for among the control's own children only: `FindView()` also finds those of a color control nested in this one, which the outer one would then use, or remove and delete.
 - The value was set before the text fields existed; it is set after them now.
+- It took any cell size. The cell size sets the size of the control, and the color ramps are drawn with a line for each pixel of their width: a fuzzed archive with a cell size of 786432 made a palette 25 million pixels wide, and drawing it did not end (on main it crashed in `BView::AddLine()` instead). Now an archived cell size that is not positive or is larger than 256 becomes the default, 8. `SetCellSize()`, where the size comes from the application, is not changed.
 
 The `B_SCREEN_CHANGED` rebuild, which calls `_InitData()` with an archive of the control, finds valid text fields and behaves as before.
 
@@ -15,7 +16,7 @@ Haiku master has the same code.
 
 ## Revert plan
 
-Revert the two commits. Nothing depends on them. Bad archives then crash the receiving team again.
+Revert the three commits. Nothing depends on them. Bad archives then crash the receiving team again.
 
 ## How this was tested
 
