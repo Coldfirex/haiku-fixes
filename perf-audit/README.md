@@ -280,3 +280,20 @@ faultonly (no mmap/munmap in the loop) shows the same 595k -> 39k: this is F19 (
 15x on this VM against 4x on the laptop; mmap/munmap add nothing measurable on top.
 Open: the global allocator can only be judged on more CPUs (laptop faultonly processes 545k -> 954k at 8
 = 1.75x is a hint); run pagechurn procs 1-8 on the laptop when it is free.
+
+### F24: registrar message delivery throttles to 2000 msgs/s per target after a burst (results/vm108-regscal-stock.txt)
+Every BMessageRunner message in the system is sent by the registrar's one `timer_thread` (EventQueue) through
+MessageDeliverer. MessageDeliverer::DeliverMessage() writes to the target port only while that port has no
+queued backlog; once a burst fills the port (B_LOOPER_PORT_DEFAULT_CAPACITY = 200), every later message to it is
+queued, and the deliverer thread retries only every kRetryDelay = 100 ms. From then on the target receives at most
+200 messages per 100 ms = 2000/s, and runner messages (timeout = interval) are dropped. bench/regscal.cpp, VM 108:
+runners 150 x 5 ms = 30k msgs/s delivered 100%; 190 x 10 ms 100%; 250 x 10 ms 81%; 300 x 10 ms 56%; 1000 x 10 ms
+2% (2084/s); 100 x 1 ms 2% (2091/s). The rate is not the limit, the burst size is. Realistic trigger: a looper that
+stalls briefly (its port fills with app_server and other messages too), after which registrar messages to it
+(runners, roster watching/broadcasts) lag up to 100 ms until the backlog clears. Fix idea (small, registrar only):
+in DeliverMessage(), flush the target's backlog first (send queued messages until B_WOULD_BLOCK) before deciding
+whether to queue the new one, so delivery resumes as soon as the receiver has caught up; possibly a shorter retry
+delay. Also: _DoEvent() does BList::IndexOf over all runners and EventQueue memmoves the event list per firing
+(O(runners) per message; 7% + 18% of the timer thread at 1000 runners) - minor.
+Roster requests (GetAppList + GetRunningAppInfo round trips, one registrar looper thread): procs 1/2/4/8 = 24.9k/
+43.7k/47.2k/59.1k req/s on 2 vCPUs; threads 23.7k/43.6k/57.7k/39.0k - no collapse; not a bottleneck at this scale.

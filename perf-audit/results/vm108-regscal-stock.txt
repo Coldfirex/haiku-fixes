@@ -1,0 +1,42 @@
+# VM 108 x86_64 (2 vCPUs), stock kernel 6cfb55b9, 2026-12-13 12:51-13:10. bench/regscal.cpp
+built
+hrev60072+2027 Dec  6 2026 14:0
+6cfb55b9
+regscal roster procs 1: 24873 registrar requests/s total
+regscal roster procs 2: 43685 registrar requests/s total
+regscal roster procs 4: 47205 registrar requests/s total
+regscal roster procs 8: 59057 registrar requests/s total
+regscal roster threads 1: 23676 registrar requests/s total
+regscal roster threads 2: 43556 registrar requests/s total
+regscal roster threads 4: 57725 registrar requests/s total
+regscal roster threads 8: 39037 registrar requests/s total
+regscal runners 10 x 10000 us: 1000 msgs/s (expected 1000, 100%); create 104.1 us/runner, delete 39.5 us/runner
+regscal runners 100 x 10000 us: 10000 msgs/s (expected 10000, 100%); create 40.1 us/runner, delete 40.1 us/runner
+regscal runners 1000 x 10000 us: 2084 msgs/s (expected 100000, 2%); create 76.9 us/runner, delete 33.9 us/runner
+regscal runners 3000 x 10000 us: 2000 msgs/s (expected 300000, 1%); create 73.0 us/runner, delete 38.1 us/runner
+regscal runners 100 x 1000 us: 2091 msgs/s (expected 100000, 2%); create 61.8 us/runner, delete 22.4 us/runner
+Starting: 1 interval of 5 seconds each
+  THID   TOTAL    USER  KERNEL %CPU        TEAM NAME THREAD NAME      
+    81 4212.23 3284.00  927.00 42.1        registrar timer_thread 
+   180   51.72   26.00   25.00  0.5          Tracker w>Desktop 
+   179   39.98   27.00   12.00  0.4       app_server w:147:Desktop 
+   229   35.81   34.00    0.00  0.4       app_server w:147:offscreen 
+   227   29.70   29.00    0.00  0.3       app_server w:147:offscreen 
+   160   22.67    0.00   22.00  0.2      kernel_team virtio_gpu updat 
+   557   18.16   11.00    6.00  0.2 regscal runners  counter 
+   167   17.99    7.00   10.00  0.2       app_server a:147:x-vnd.Be-T 
+    80    7.91    3.00    4.00  0.1        registrar message delivere 
+   218    2.48    1.00    0.00  0.0          Deskbar w>Deskbar 
+   226    1.86    0.00    0.00  0.0          Tracker source refresh 
+     9    1.75    0.00    1.00  0.0      kernel_team page daemon 
+    18    1.39    0.00    1.00  0.0      kernel_team usb explore 
+regscal runners 3000 x 10000 us: 2058 msgs/s (expected 300000, 1%); create 104.0 us/runner, delete 42.3 us/runner
+
+# burst vs rate
+regscal runners 150 x 5000 us: 29993 msgs/s (expected 30000, 100%)
+regscal runners 300 x 10000 us: 16686 msgs/s (expected 30000, 56%)
+regscal runners 190 x 10000 us: 19000 msgs/s (expected 19000, 100%)
+regscal runners 250 x 10000 us: 20303 msgs/s (expected 25000, 81%)
+regscal runners 1 x 100 us: 9891 msgs/s (expected 10000, 99%)
+
+# profile -a -k, 8 s, runners 1000 x 10 ms: timer_thread 2109 ticks (26% of one CPU): switch_sem_etc 35%, memmove 18%, BList::IndexOf 7%, malloc/free ~8%.
