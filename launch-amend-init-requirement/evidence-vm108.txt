@@ -1,0 +1,393 @@
+# VM 108 x86_64: registrar path test (stock launch_daemon, ht3.sh)
+[12:34:17] === registrar path test VM 108 start
+ 18:34:16  up  0:02,  0 users,  load average: 0.12, 0.03, 0.01
+ls: cannot access '/boot/system/settings/launch': No such file or directory
+8089c47248bb1d9c0263252191fcc077  /boot/system/servers/registrar
+[12:34:19] snapshot taken
+[12:34:19] --- A: launch /boot/system/servers/registrar
+service x-vnd.Haiku-registrar {
+	launch /boot/system/servers/registrar
+}
+[12:37:46] A: NO SSH 180 s after shutdown -r (boot hung?)
+[12:37:49] screenshot /c/Users/Alan/AppData/Local/Temp/claude/s/488868204755/scratchpad/headless/regpath-108/A.jpg
+[12:38:51] screenshot /c/Users/Alan/AppData/Local/Temp/claude/s/488868204755/scratchpad/headless/regpath-108/A-late.jpg
+[12:39:12] rolled back
+[12:39:46] up on stock
+total 2
+lrwxrwxrwx 1 user root 30 Dec 13 18:39 registrar-link -> /boot/system/servers/registrar
+[12:39:46] --- B: launch /boot/home/hlreg3/registrar-link
+service x-vnd.Haiku-registrar {
+	launch /boot/home/hlreg3/registrar-link
+}
+[12:43:14] B: NO SSH 180 s after shutdown -r (boot hung?)
+[12:43:17] screenshot /c/Users/Alan/AppData/Local/Temp/claude/s/488868204755/scratchpad/headless/regpath-108/B.jpg
+[12:44:20] screenshot /c/Users/Alan/AppData/Local/Temp/claude/s/488868204755/scratchpad/headless/regpath-108/B-late.jpg
+[12:44:41] rolled back
+[12:45:15] up on stock
+8089c47248bb1d9c0263252191fcc077  /boot/home/hlreg3/registrar
+      'APPV'       680  "BEOS:APP_VERSION"
+   Mini Icon       256  "BEOS:M:STD_ICON"
+      'APPF'         4  "BEOS:APP_FLAGS"
+      'VICN'       312  "BEOS:ICON"
+ MIME String        35  "BEOS:TYPE"
+ MIME String        34  "BEOS:APP_SIG"
+        Icon      1024  "BEOS:L:STD_ICON"
+[12:45:16] --- C: launch /boot/home/hlreg3/registrar
+service x-vnd.Haiku-registrar {
+	launch /boot/home/hlreg3/registrar
+}
+[12:48:43] C: NO SSH 180 s after shutdown -r (boot hung?)
+[12:48:45] screenshot /c/Users/Alan/AppData/Local/Temp/claude/s/488868204755/scratchpad/headless/regpath-108/C.jpg
+[12:49:48] screenshot /c/Users/Alan/AppData/Local/Temp/claude/s/488868204755/scratchpad/headless/regpath-108/C-late.jpg
+[12:50:09] rolled back
+[12:50:43] up on stock
+[12:50:44] snapshot deleted
+ 18:50:43  up  0:00,  0 users,  load average: 0.12, 0.03, 0.01
+ls: cannot access '/boot/system/settings/launch': No such file or directory
+ls: cannot access '/boot/home/hlreg3': No such file or directory
+[12:50:44] === done
+
+# VM 108 x86_64: fix test (ht4.sh), build log tail
+SetType1 objects/haiku/x86_64/release/servers/launch/launch_daemon 
+MimeSet1 objects/haiku/x86_64/release/servers/launch/launch_daemon 
+SetVersion1 objects/haiku/x86_64/release/servers/launch/launch_daemon 
+Chmod1 objects/haiku/x86_64/release/servers/launch/launch_daemon 
+...updated 37 target(s)...
+0
+d5c3e43e644390c0a717a66c201fb36a  /boot/home/hlreg4/launch_daemon
+26cbea1b10533def25bd24787d6c01d3  /boot/system/servers/launch_daemon
+++ ls /system/packages/haiku-r1~beta6_hrev60072_2027-1-x86_64.hpkg
+++ head -1
+pkg=/system/packages/haiku-r1~beta6_hrev60072_2027-1-x86_64.hpkg
+version	r1~beta6_hrev60072_2027-131
+create=0
+-rw-r--r-- 1 user root 41707012 Dec 13 19:10 haiku-hlla.hpkg
+
+[13:10:23] === launch_daemon fix test VM 108 start
+ 19:10:23  up  0:05,  0 users,  load average: 1.00, 0.81, 0.40
+total 41096
+-rw-r--r-- 1 user root     1760 Dec 13 19:08 fix.diff
+-rw-r--r-- 1 user root 41707012 Dec 13 19:10 haiku-hlla.hpkg
+-rw-r--r-- 1 user root     4000 Dec 13 19:08 jam.log
+-rwxr-xr-x 1 user root   355880 Dec 13 19:08 launch_daemon
+d5c3e43e644390c0a717a66c201fb36a  /boot/home/hlreg4/launch_daemon
+26cbea1b10533def25bd24787d6c01d3  /boot/system/servers/launch_daemon
+ls: cannot access '/boot/system/settings/launch': No such file or directory
+[13:10:26] snapshot taken
+service x-vnd.Haiku-registrar {
+	launch /boot/home/hlreg4/registrar
+}
+[13:13:56] 0-stock-override: NO SSH 3 min after reboot (hang, as expected)
+[13:14:00] screenshot taken
+[13:14:11] rolled back
+[13:14:45] up on stock
+[system] Done.
+A reboot is necessary to complete the installation process.
+[13:16:16] 1-patched: BOOTED, patched launch_daemon running
+[13:16:16] 1-patched: job list same as stock
+service x-vnd.Haiku-registrar {
+	launch /boot/home/hlreg4/registrar
+}
+[13:17:38] 2-patched-override: BOOTED, registrar from ~/hlreg4 running
+[13:17:39] 2-patched-override: desktop up (app_server running)
+==registrar-job
+                 Name  Type     State    Enabled
+------------------------------------------------
+[;1mx-vnd.haiku-registrar[0m  service  [32;1mrunning[0m  yes    
+
+Details: BMessage(0x0) {
+        name = string("x-vnd.haiku-registrar", 22 bytes)
+        team = int32(0x4e or 78)
+        enabled = bool(true)
+        running = bool(true)
+        launched = bool(true)
+        service = bool(true)
+        launch = string("/boot/home/hlreg4/registrar", 28 bytes)
+        requires = string("init", 5 bytes)
+        port[0] = BMessage(0x0) {
+                capacity = int32(0xc8 or 200)
+[13:19:00] 3-patched-override-reboot: REBOOTED and up
+[13:19:01] 3: copied registrar running
+[13:19:15] rolled back
+[13:19:48] up on stock
+[13:19:49] snapshot deleted
+ 19:19:49  up  0:00,  0 users,  load average: 0.25, 0.06, 0.02
+ls: cannot access '/boot/system/settings/launch': No such file or directory
+26cbea1b10533def25bd24787d6c01d3  /boot/system/servers/launch_daemon
+[13:19:50] === done
+
+## launchfix-108/1-patched.txt
+==uptime
+ 19:16:13  up  0:01,  0 users,  load average: 0.00, 0.00, 0.00
+==md5
+d5c3e43e644390c0a717a66c201fb36a  /boot/system/servers/launch_daemon
+d5c3e43e644390c0a717a66c201fb36a  /boot/home/hlreg4/launch_daemon
+==ps
+/boot/system/servers/launch_daemon                    67        2    0    0 
+/boot/system/servers/net_server                       76        3    0    0 
+/boot/system/servers/registrar                        78        6    0    0 
+/boot/system/servers/launch_daemon user               83        2    0    0 
+/boot/system/servers/app_server                      134       28    0    0 
+/boot/system/Tracker                                 142       14    0    0 
+/boot/system/Deskbar                                 146        5    0    0 
+==override
+cat: '/boot/system/settings/launch/*': No such file or directory
+==registrar-job
+                 Name  Type     State    Enabled
+------------------------------------------------
+x-vnd.haiku-registrar  service  running  yes    
+
+Details: BMessage(0x0) {
+        name = string("x-vnd.haiku-registrar", 22 bytes)
+        team = int32(0x4e or 78)
+        enabled = bool(true)
+        running = bool(true)
+        launched = bool(true)
+        service = bool(true)
+        launch = string("/system/servers/registrar", 26 bytes)
+        requires = string("init", 5 bytes)
+        port[0] = BMessage(0x0) {
+                capacity = int32(0xc8 or 200)
+                port = int32(0x1a or 26)
+        }
+        port[1] = BMessage(0x0) {
+                capacity = int32(0x64 or 100)
+                name = string("auth", 5 bytes)
+                port = int32(0x19 or 25)
+        }
+}
+==jobs
+x-vnd.haiku-notification_server  service  stopped  yes    
+    x-vnd.haiku-firstbootprompt  job      stopped  yes    
+     check-daylight-saving-time  job      stopped  yes    
+     x-vnd.haiku-package_daemon  service  running  yes    
+       x-vnd.haiku-debug_server  service  running  yes    
+       x-vnd.haiku-media_server  service  running  yes    
+       x-vnd.haiku-mount_server  service  running  yes    
+       x-vnd.haiku-power_daemon  service  running  yes    
+       x-vnd.haiku-systemlogger  service  running  yes    
+        x-vnd.haiku-cddb_lookup  job      stopped  yes    
+        x-vnd.haiku-midi_server  service  stopped  yes    
+         x-vnd.haiku-app_server  service  running  yes    
+         x-vnd.haiku-net_server  service  running  yes    
+          x-vnd.haiku-autologin  job      stopped  yes    
+          x-vnd.haiku-installer  job      stopped  yes    
+          x-vnd.haiku-launchbox  job      stopped  yes    
+          x-vnd.haiku-registrar  service  running  yes    
+                user-bootscript  job      stopped  yes    
+                  x-vnd.be-post  service  stopped  yes    
+                  x-vnd.be-psrv  service  stopped  yes    
+                  x-vnd.be-trak  service  running  yes    
+                  x-vnd.be-tskb  service  running  yes    
+                    first-login  job      stopped  yes    
+                    update-time  job      stopped  yes    
+                           Name  Type     State    Enabled
+----------------------------------------------------------
+
+## launchfix-108/2-patched-override.txt
+==uptime
+ 19:17:36  up  0:01,  0 users,  load average: 0.02, 0.01, 0.00
+==md5
+d5c3e43e644390c0a717a66c201fb36a  /boot/system/servers/launch_daemon
+d5c3e43e644390c0a717a66c201fb36a  /boot/home/hlreg4/launch_daemon
+==ps
+/boot/system/servers/launch_daemon                    67        2    0    0 
+/boot/system/servers/net_server                       76        3    0    0 
+/boot/home/hlreg4/registrar                           78        6    0    0 
+/boot/system/servers/launch_daemon user               83        2    0    0 
+/boot/system/servers/app_server                      131       28    0    0 
+/boot/system/Tracker                                 145       14    0    0 
+/boot/system/Deskbar                                 146        5    0    0 
+==override
+service x-vnd.Haiku-registrar {
+	launch /boot/home/hlreg4/registrar
+}
+==registrar-job
+                 Name  Type     State    Enabled
+------------------------------------------------
+x-vnd.haiku-registrar  service  running  yes    
+
+Details: BMessage(0x0) {
+        name = string("x-vnd.haiku-registrar", 22 bytes)
+        team = int32(0x4e or 78)
+        enabled = bool(true)
+        running = bool(true)
+        launched = bool(true)
+        service = bool(true)
+        launch = string("/boot/home/hlreg4/registrar", 28 bytes)
+        requires = string("init", 5 bytes)
+        port[0] = BMessage(0x0) {
+                capacity = int32(0xc8 or 200)
+                port = int32(0x1a or 26)
+        }
+        port[1] = BMessage(0x0) {
+                capacity = int32(0x64 or 100)
+                name = string("auth", 5 bytes)
+                port = int32(0x19 or 25)
+        }
+}
+==jobs
+x-vnd.haiku-notification_server  service  stopped  yes    
+    x-vnd.haiku-firstbootprompt  job      stopped  yes    
+     check-daylight-saving-time  job      stopped  yes    
+     x-vnd.haiku-package_daemon  service  running  yes    
+       x-vnd.haiku-debug_server  service  running  yes    
+       x-vnd.haiku-media_server  service  running  yes    
+       x-vnd.haiku-mount_server  service  running  yes    
+       x-vnd.haiku-power_daemon  service  running  yes    
+       x-vnd.haiku-systemlogger  service  running  yes    
+        x-vnd.haiku-cddb_lookup  job      stopped  yes    
+        x-vnd.haiku-midi_server  service  stopped  yes    
+         x-vnd.haiku-app_server  service  running  yes    
+         x-vnd.haiku-net_server  service  running  yes    
+          x-vnd.haiku-autologin  job      stopped  yes    
+          x-vnd.haiku-installer  job      stopped  yes    
+          x-vnd.haiku-launchbox  job      stopped  yes    
+          x-vnd.haiku-registrar  service  running  yes    
+                user-bootscript  job      stopped  yes    
+                  x-vnd.be-post  service  stopped  yes    
+                  x-vnd.be-psrv  service  stopped  yes    
+                  x-vnd.be-trak  service  running  yes    
+                  x-vnd.be-tskb  service  running  yes    
+                    first-login  job      stopped  yes    
+                    update-time  job      stopped  yes    
+                           Name  Type     State    Enabled
+----------------------------------------------------------
+
+## launchfix-108/3-patched-override-reboot.txt
+==uptime
+ 19:18:58  up  0:01,  0 users,  load average: 0.08, 0.04, 0.01
+==md5
+d5c3e43e644390c0a717a66c201fb36a  /boot/system/servers/launch_daemon
+d5c3e43e644390c0a717a66c201fb36a  /boot/home/hlreg4/launch_daemon
+==ps
+/boot/system/servers/launch_daemon                    67        2    0    0 
+/boot/system/servers/net_server                       75        3    0    0 
+/boot/home/hlreg4/registrar                           79        6    0    0 
+/boot/system/servers/launch_daemon user               83        2    0    0 
+/boot/system/servers/app_server                      134       28    0    0 
+/boot/system/Tracker                                 144       14    0    0 
+/boot/system/Deskbar                                 146        5    0    0 
+==override
+service x-vnd.Haiku-registrar {
+	launch /boot/home/hlreg4/registrar
+}
+==registrar-job
+                 Name  Type     State    Enabled
+------------------------------------------------
+x-vnd.haiku-registrar  service  running  yes    
+
+Details: BMessage(0x0) {
+        name = string("x-vnd.haiku-registrar", 22 bytes)
+        team = int32(0x4f or 79)
+        enabled = bool(true)
+        running = bool(true)
+        launched = bool(true)
+        service = bool(true)
+        launch = string("/boot/home/hlreg4/registrar", 28 bytes)
+        requires = string("init", 5 bytes)
+        port[0] = BMessage(0x0) {
+                capacity = int32(0xc8 or 200)
+                port = int32(0x1e or 30)
+        }
+        port[1] = BMessage(0x0) {
+                capacity = int32(0x64 or 100)
+                name = string("auth", 5 bytes)
+                port = int32(0x1d or 29)
+        }
+}
+==jobs
+x-vnd.haiku-notification_server  service  stopped  yes    
+    x-vnd.haiku-firstbootprompt  job      stopped  yes    
+     check-daylight-saving-time  job      stopped  yes    
+     x-vnd.haiku-package_daemon  service  running  yes    
+       x-vnd.haiku-debug_server  service  running  yes    
+       x-vnd.haiku-media_server  service  running  yes    
+       x-vnd.haiku-mount_server  service  running  yes    
+       x-vnd.haiku-power_daemon  service  running  yes    
+       x-vnd.haiku-systemlogger  service  running  yes    
+        x-vnd.haiku-cddb_lookup  job      stopped  yes    
+        x-vnd.haiku-midi_server  service  stopped  yes    
+         x-vnd.haiku-app_server  service  running  yes    
+         x-vnd.haiku-net_server  service  running  yes    
+          x-vnd.haiku-autologin  job      stopped  yes    
+          x-vnd.haiku-installer  job      stopped  yes    
+          x-vnd.haiku-launchbox  job      stopped  yes    
+          x-vnd.haiku-registrar  service  running  yes    
+                user-bootscript  job      stopped  yes    
+                  x-vnd.be-post  service  stopped  yes    
+                  x-vnd.be-psrv  service  stopped  yes    
+                  x-vnd.be-trak  service  running  yes    
+                  x-vnd.be-tskb  service  running  yes    
+                    first-login  job      stopped  yes    
+                    update-time  job      stopped  yes    
+                           Name  Type     State    Enabled
+----------------------------------------------------------
+
+## launchfix-108/stock.txt
+==uptime
+ 19:10:24  up  0:05,  0 users,  load average: 1.00, 0.81, 0.40
+==md5
+26cbea1b10533def25bd24787d6c01d3  /boot/system/servers/launch_daemon
+d5c3e43e644390c0a717a66c201fb36a  /boot/home/hlreg4/launch_daemon
+==ps
+/boot/system/servers/launch_daemon                    67        2    0    0 
+/boot/system/servers/net_server                       77        3    0    0 
+/boot/system/servers/registrar                        79        6    0    0 
+/boot/system/servers/launch_daemon user               83        2    0    0 
+/boot/system/servers/app_server                      134       28    0    0 
+/boot/system/Tracker                                 142       14    0    0 
+/boot/system/Deskbar                                 145        5    0    0 
+==override
+cat: '/boot/system/settings/launch/*': No such file or directory
+==registrar-job
+                 Name  Type     State    Enabled
+------------------------------------------------
+x-vnd.haiku-registrar  service  running  yes    
+
+Details: BMessage(0x0) {
+        name = string("x-vnd.haiku-registrar", 22 bytes)
+        team = int32(0x4f or 79)
+        enabled = bool(true)
+        running = bool(true)
+        launched = bool(true)
+        service = bool(true)
+        launch = string("/system/servers/registrar", 26 bytes)
+        requires = string("init", 5 bytes)
+        port[0] = BMessage(0x0) {
+                capacity = int32(0xc8 or 200)
+                port = int32(0x1e or 30)
+        }
+        port[1] = BMessage(0x0) {
+                capacity = int32(0x64 or 100)
+                name = string("auth", 5 bytes)
+                port = int32(0x1d or 29)
+        }
+}
+==jobs
+x-vnd.haiku-notification_server  service  stopped  yes    
+    x-vnd.haiku-firstbootprompt  job      stopped  yes    
+     check-daylight-saving-time  job      stopped  yes    
+     x-vnd.haiku-package_daemon  service  running  yes    
+       x-vnd.haiku-debug_server  service  running  yes    
+       x-vnd.haiku-media_server  service  running  yes    
+       x-vnd.haiku-mount_server  service  running  yes    
+       x-vnd.haiku-power_daemon  service  running  yes    
+       x-vnd.haiku-systemlogger  service  running  yes    
+        x-vnd.haiku-cddb_lookup  job      stopped  yes    
+        x-vnd.haiku-midi_server  service  stopped  yes    
+         x-vnd.haiku-app_server  service  running  yes    
+         x-vnd.haiku-net_server  service  running  yes    
+          x-vnd.haiku-autologin  job      stopped  yes    
+          x-vnd.haiku-installer  job      stopped  yes    
+          x-vnd.haiku-launchbox  job      stopped  yes    
+          x-vnd.haiku-registrar  service  running  yes    
+                user-bootscript  job      stopped  yes    
+                  x-vnd.be-post  service  stopped  yes    
+                  x-vnd.be-psrv  service  stopped  yes    
+                  x-vnd.be-trak  service  running  yes    
+                  x-vnd.be-tskb  service  running  yes    
+                    first-login  job      stopped  yes    
+                    update-time  job      stopped  yes    
+                           Name  Type     State    Enabled
+----------------------------------------------------------

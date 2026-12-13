@@ -1,0 +1,45 @@
+From 0364029a05ed23dd44e1e558d0802eaa08b11b62 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 12:59:24 -0600
+Subject: [PATCH] launch_daemon: don't take an amended job's requirements for a
+ cycle
+
+A settings file in /boot/system/settings/launch may amend a job that the
+system launch data already defines. _AddJob() then adds the job's
+requirements again, at least the "init" target that every system job
+requires, so the job lists "init" twice. Job::Init() records each
+requirement it walks to find cyclic dependencies, finds "init" already
+recorded at the second entry, and fails with B_ERROR; _InitJobs() then
+drops the job. An override that changes how the registrar is launched
+leaves the system without a registrar, and the boot never gets past the
+splash screen. Overrides that only disable a job were not affected, as
+disabled jobs are never initialized, nor was the user session's
+launch_daemon, which has no "init" target.
+
+Let Job::AddRequirement() ignore a requirement the job already has.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/servers/launch/Job.cpp | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/src/servers/launch/Job.cpp b/src/servers/launch/Job.cpp
+index 5c42ad3b6a..f2ed484256 100644
+--- a/src/servers/launch/Job.cpp
++++ b/src/servers/launch/Job.cpp
+@@ -206,7 +206,10 @@ Job::Requirements()
+ void
+ Job::AddRequirement(const char* requirement)
+ {
+-	fRequirements.Add(requirement);
++	// A job amended by a settings file gets its requirements again: listing
++	// one twice would make Init() take it for a cyclic dependency.
++	if (!fRequirements.HasString(requirement))
++		fRequirements.Add(requirement);
+ }
+ 
+ 
+-- 
+2.56.1.windows.2
+

@@ -1,0 +1,22 @@
+State: ready, not pushed (waiting for the user's go)
+topic: headless boot; found while testing #1362 (registrar-headless-shutdown)
+branch: launch-amend-init-requirement on RenkuOS/Source main (466de7735f)
+commit: 0364029a05
+subject: launch_daemon: don't take an amended job's requirements for a cycle
+existing-prs: none (RenkuOS/Source open + merged searched 2026-12-13: launch_daemon in:title, launch requirement, cyclic, settings/launch, amend; origin/main log of src/servers/launch has no fix)
+upstream: haiku/master LaunchDaemon::_AddJob() adds fInitTarget on every amend and Job::AddRequirement() appends unconditionally: same code, not fixed
+cause: _AddJob() runs for each file that names the job; it calls AddRequirement(fInitTarget->Name()) each time (and each "requires"), so an amended system job lists "init" twice. Job::Init() inserts each requirement into the shared `dependencies` set and returns B_ERROR ("cyclic") when it meets one already there; _InitJobs() then debug_printf()s "Init ... failed: General system error" and deletes the job. Disabled jobs are never Init()ed (B_NO_INIT path), and the user launch_daemon has fInitTarget == NULL: neither is affected.
+tests (evidence-vm108.txt, evidence-vm109.txt, screenshots of the hang; scripts ht3.sh, ht4.sh, buildla.sh in the session scratchpad):
+- VM 108 x86_64, RenkuOS nightly built 2026-12-06 (hrev60072+2027, pkg rev 1), stock launch_daemon, override launching the registrar from (A) /boot/system/servers/registrar, (B) a symlink in ~ to it, (C) a cp in ~: all three hang at the splash, no ssh after 3+ min (regpath run, ht3.sh).
+- VM 108 x86_64: launch_daemon from the VM's tree (55c23a13b5, Nov 28) + patch, jam rc 0, no Job.cpp warnings (md5 d5c3e43e); repacked haiku hpkg (..._2027-131). Stock + override (C) hangs (control); patched no override boots, launch_roster list identical to stock; patched + override boots to the desktop, registrar runs from ~/hlreg4, launch_roster info shows launch = /boot/home/hlreg4/registrar and requires = init once; second shutdown -r reboots.
+- build note VM 108: jam rebuilt libbsd, and gcc 13 -Werror rejected the K&R definitions in src/libs/bsd/stringlist.c (old-style-definition); that one object was compiled by hand with -Wno-error=old-style-definition. Unrelated to this patch (VM tree/compiler mismatch); noted in COORDINATION.md.
+- VM 109 x86 gcc2, same nightly: launch_daemon from the VM's tree (a44e5870) + patch, built with gcc2, jam rc 0, 0 Job.cpp warnings (md5 1f615424). Same four runs, same results.
+- all runs from snapshots, rolled back and deleted; ~/hlreg4 removed; both trees unchanged.
+review: 2026-12-13
+- the dedupe is exact-string, the same comparison Init()'s cycle check uses, so it removes exactly the duplicates that check would trip on.
+- callers of AddRequirement: _AddJob (requires lines + init target) and the Job copy constructor (copies other's list, already unique): both fine with dedupe. Requirements() non-const accessor is not used to add.
+- a real cycle (A requires B, B requires A) still fails: different names, still both inserted into `dependencies` along the walk.
+- order of requirements is kept (first occurrence wins); launch_roster info shows the same list minus duplicates.
+- observation, not changed: for a requirement that is a Target, Init() calls _AddRequirement(dependency) with dependency == NULL (returns B_OK), so no dependency on the target's jobs is registered. Pre-existing, also upstream; out of scope.
+- error paths/locks/lifetimes: none touched. 32/64-bit: no integer changes; built and tested on both. Style: 80 cols (expand -t4), comment matches the code, no new files.
+- REVIEW.md (fetched 2026-12-13): §1.1 Signed-off-by and §1.2 Assisted-by present; §1.3 no ported code; §1.4 testing with reproduction (control hang) and results on both Tier 1 targets; §1.5 summary + "unsure" line. §2: 5 lines. §3: launch_daemon is a system server, not in the §4 list; smoke pass plus repeated boots on x86_64 and x86 gcc2; revert plan given. §9: nothing in error paths, no ABI change (no headers touched), the PR says how the bug was reproduced.
