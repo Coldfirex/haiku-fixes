@@ -1,0 +1,79 @@
+# VM 108 x86_64 2 vCPUs, F25: stock 6cfb55b9 vs #1274 a77b3940 vs penalty floor b76c3d55 (main f3139561f5 + clamp in _ComputeEffectivePriority), 2026-12-13
+# cspin prints work units; each runs 15 s of wall time from its own start, so a process that cannot start for 15 s then runs 15 s alone (floor, 2 normal + 2 nice: the nice ones got nothing while the normal ones ran)
+stock kernel 6cfb55b9
+ 21:31:04  up  0:00,  0 users,  load average: 0.13, 0.03, 0.01
+built
+extracted
+snapshot: {"data":"UPID:pve:000DF578:075EEECA:6B1F0EBF:qmsnapshot:108:
+=== STOCK
+./nop x20: 2312 us each
+fork+exec n=200: fork->child runs avg 220 max 931 us; exec done(pipe EOF)->reaped avg 3 max 35 us; total avg 1258 max 2691 us
+cspin                                   751      run    1      971       10 
+cspin                                   752      rdy    1      965       10 
+./nop x20: 99397 us each
+/bin/true x20: 98655 us each
+fork+exec n=30: fork->child runs avg 794 max 4782 us; exec done(pipe EOF)->reaped avg 57 max 1579 us; total avg 79664 max 341609 us
+fork n=100: fork->child runs avg 866 max 4861 us; child exit->reaped avg 594 max 4491 us; total avg 1468 max 6191 us
+cspin nice19a: 29156
+cspin nice19b: 29454
+-- share: 2 normal cspin + 2 nice-19 cspin, 15 s
+cspin normal1: 7749
+cspin normal2: 7639
+cspin nice1: 4251
+cspin nice2: 4143
+-- share: 1 normal + 2 nice-19 (one CPU spare)
+cspin normal1: 10937
+cspin nice2: 5666
+cspin nice1: 5885
+0
+A reboot is necessary to complete the installation process.
+up with /boot/system/kernel_x86_64 a77b3940
+=== #1274
+./nop x20: 1787 us each
+fork+exec n=200: fork->child runs avg 166 max 537 us; exec done(pipe EOF)->reaped avg 2 max 41 us; total avg 1025 max 2178 us
+cspin                                   651      run    1      975        8 
+cspin                                   652      rdy    1      969        7 
+./nop x20: 101881 us each
+/bin/true x20: 85081 us each
+fork+exec n=30: fork->child runs avg 354 max 4864 us; exec done(pipe EOF)->reaped avg 2 max 4 us; total avg 89268 max 650957 us
+fork n=100: fork->child runs avg 815 max 4926 us; child exit->reaped avg 642 max 4296 us; total avg 1464 max 5010 us
+cspin nice19a: 29274
+cspin nice19b: 29624
+-- share: 2 normal cspin + 2 nice-19 cspin, 15 s
+cspin normal1: 7646
+cspin normal2: 7557
+cspin nice2: 4157
+cspin nice1: 4199
+-- share: 1 normal + 2 nice-19 (one CPU spare)
+cspin normal1: 10977
+cspin nice2: 5584
+cspin nice1: 5801
+0
+A reboot is necessary to complete the installation process.
+up with /boot/system/kernel_x86_64 b76c3d55
+=== FLOOR
+./nop x20: 1973 us each
+fork+exec n=200: fork->child runs avg 182 max 956 us; exec done(pipe EOF)->reaped avg 5 max 73 us; total avg 1083 max 2316 us
+cspin                                   651      rdy    1      974        9 
+cspin                                   652      rdy    1      962        8 
+./nop x20: 1688 us each
+/bin/true x20: 1818 us each
+fork+exec n=30: fork->child runs avg 158 max 195 us; exec done(pipe EOF)->reaped avg 3 max 40 us; total avg 1021 max 1389 us
+fork n=100: fork->child runs avg 175 max 272 us; child exit->reaped avg 67 max 121 us; total avg 248 max 347 us
+cspin nice19a: 30173
+cspin nice19b: 29326
+-- share: 2 normal cspin + 2 nice-19 cspin, 15 s
+cspin normal2: 10898
+cspin normal1: 11406
+cspin nice2: 11116
+cspin nice1: 11323
+-- share: 1 normal + 2 nice-19 (one CPU spare)
+cspin nice1: 5759
+cspin normal1: 10302
+cspin nice2: 5975
+0
+rollback: {"data":"UPID:pve:000DFF85:075FD16C:6B1F1103:qmrollback:108:
+status after rollback: "status":"stopped"
+up with /boot/system/kernel_x86_64 6cfb55b9
+delete snapshot: {"data":"UPID:pve:000E0276:07600CB5:6B1F119B:qmdelsnapshot:1
+"name":"pre-base-update-claude" "name":"current" 

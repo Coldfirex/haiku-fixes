@@ -316,3 +316,10 @@ scheduler_sleeper_penalty), #978 (idumych, burst-based penalty). Next: measure t
 _GetMinimalPriority() after the additional penalty, so normal threads stay above nice-19 hogs.
 Fork scaling itself (F12): with idle CPUs, scal -p fork N=1 3466/s, N=2 1882-1914/s total; profile -a: 75%
 idle, so the forkers mostly wait (VM HLT wakeups); laptop measurement still needed.
+F25 measured (results/vm108-f25-sched-kernels.txt), two nice-19 hogs on 2 vCPUs, stock / #1274 / floor:
+program start (shell loop) 99 / 85-102 / 1.7 ms; fork+exec 80 / 89 / 1.0 ms; fork 1.5 / 1.5 / 0.25 ms.
+#1274 does not help here (exec'ing threads rarely sleep long enough to cancel the penalty). The floor fixes it,
+but changes CPU sharing: 2 normal + 2 nice-19 busy loops, stock gives the nice ones 35% of the CPU (nice
+barely works), floor gives them nothing while the normal ones run (strict priority). Starving priority-1
+threads also starves the page scrubber (priority 1), and a niced thread holding a lock that normal threads
+need would stall them (no priority inheritance for mutexes). Decision for the user; not submitted.
