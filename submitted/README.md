@@ -78,3 +78,4 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | burl-protocol-index | [1343](https://github.com/RenkuOS/Source/pull/1343) | BUrl: check all of a long scheme | services kit audit B2 |
 | burl-idna-uts46 | [1347](https://github.com/RenkuOS/Source/pull/1347) | BUrl: convert international host names as browsers do | services kit audit B5 |
 | cookie-ip-exact-match | [1348](https://github.com/RenkuOS/Source/pull/1348) | libnetservices: match IP address cookie domains exactly | services kit audit S8 |
+| file-url-percent-decode | [1372](https://github.com/RenkuOS/Source/pull/1372) | libnetservices: percent-decode the path of file: URLs | services kit audit B15 |

@@ -427,7 +427,7 @@ Closed 2026-12-13 (user: "fix B15 and close the rest"):
 
 | Finding | Decision | Reason |
 |---|---|---|
-| B15 | fixed alone: file-url-percent-decode | small, contained to file: URLs; does not need B3 |
+| B15 | fixed alone: file-url-percent-decode, #1372 | small, contained to file: URLs; does not need B3 |
 | B3 | not fixing | `BUrl(const char*)` encodes by default; making the flag work would change every caller that passes an already encoded URL (double encoding). It has been a no-op for years. |
 | B24 | not fixing now | design decision (what a session does after an internal error), in code that four open ns2 PRs touch; no in-tree user of libnetservices2. Revisit after those merge. |
 | B17 | not fixing | needs another way to wake a blocked request thread; existing TODO, same in Haiku; only affects apps that use SIGUSR1. |
