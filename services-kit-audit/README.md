@@ -361,25 +361,43 @@ Not fixed, for a decision (2026-12-12):
 - B34: BUrlSynchronousRequest (private header, no in-tree callers): prints to stdout and busy-waits; a real
   fix needs a header change. Not worth a PR on its own.
 
-The rest (2026-12-12): committed on main f3139561f5, compile-checked on gcc 2.95.3
-and gcc 15 (libnetservices2: gcc 15 only); VM test runs in progress; not pushed yet.
+Cookies, credential scoping, the libnetservices2 parser and the rest
+(2026-12-12/13): all on main f3139561f5, pushed to Coldfirex/Source
+2026-12-13, PRs not yet opened. Each was tested with and without the fix on
+gcc2 + x86 (VM 109) and x86_64 (VM 108); libnetservices2 on x86 and x86_64
+only. Results are in each PR.md, raw output in results-2026-12-12/.
 
-| Finding | hf folder / branch | Test |
-|---|---|---|
-| S7 | url-context-cert-origin | sktest certscope (certscope.sh, openssl s_server) |
-| S10 | burl-userinfo-last-at | urltest2, UrlTest |
-| B4 | burl-port-range | urltest2, UrlTest |
-| B2 | burl-protocol-index | urltest2, UrlTest |
-| B10 | http-transfer-coding | sktest tecase |
-| B16 | data-url-percent-decode | sktest datatest (+ DataTest re-enabled) |
-| B7 | http-digest-cnonce | sktest digest (RFC 2617 3.5) |
-| B29 | http-form-parse-index | sktest formparse |
-| B32 | gopher-footer-output | sktest gopherfooter |
-| B35 | libnetservices2-http-time-locale | nstest locale |
-| B40 | url-context-auth-origin (2nd commit) | sktest authdir |
-| B30 | http-time-formats | sktest httptime |
-| B33 | geolocation-listener | sktest geocountry |
-| B23 | libnetservices2-cancel-slot | nstest cancelslot |
-| B31 | cookie-expiration-utc | sktest cookieexpiry |
-| B11 | http-header-size-limit | sktest bigheader |
-| B25 | libnetservices2-read-timeout | nstest stall, trickle |
+| Finding | hf folder / branch | Test | Depends on |
+|---|---|---|---|
+| S1 (+ S8 substring) | cookie-url-match | sktest cookies, securecookie; CookieTest | |
+| S9 | cookie-secure-from-http | sktest cookies, securecookie; CookieTest (+ SecureOverwriteTest) | |
+| B12 | cookie-path-match | sktest cookies, cookieemptypath; CookieTest | |
+| B13 | cookie-jar-replace-leak | sktest cookieleak, cookieassign; CookieTest | |
+| B31 | cookie-expiration-utc | sktest cookieexpiry | |
+| S3 | http-auth-same-origin | sktest credredirect, credsame | #1293 (x86_64 also #1303) |
+| S6 + B40 | url-context-auth-origin | sktest authscope, authdir | |
+| S7 | url-context-cert-origin | sktest certscope (openssl s_server) | |
+| S13 | libnetservices2-redirect-credentials | nstest authredirect, authsame, fieldredirect | #1305 |
+| B18 | libnetservices2-short-body | nstest shortbody, slowupload | |
+| B19 | libnetservices2-long-header-lines | nstest longheader, longurl | |
+| B20 | libnetservices2-empty-field-value | nstest emptyvalue; in-tree test | |
+| B21 | libnetservices2-skip-1xx | nstest early103, late103 | |
+| B23 | libnetservices2-cancel-slot | nstest cancelslot | |
+| B25 | libnetservices2-read-timeout | nstest stall, trickle | |
+| B35 | libnetservices2-http-time-locale | nstest locale | |
+| S16b + B41 | libnetservices2-url-request-line | nstest urlsplit, redirftp, redirctl | |
+| S16 | http-url-request-line | sktest urlsplit | |
+| S11 | gopher-html-escape | sktest gopherhtml | |
+| S14 | url-protocol-hostname-key | asynctest | |
+| S15 + B42 | http-form-multipart-escape | sktest formescape, upload* | |
+| S10 | burl-userinfo-last-at | urltest2, UrlTest | |
+| B4 | burl-port-range | urltest2, UrlTest | |
+| B2 | burl-protocol-index | urltest2, UrlTest | |
+| B10 | http-transfer-coding | sktest tecase | |
+| B11 | http-header-size-limit | sktest bigheader | |
+| B16 | data-url-percent-decode | sktest datatest (+ DataTest re-enabled) | |
+| B7 | http-digest-cnonce | sktest digest (RFC 2617 3.5) | |
+| B29 | http-form-parse-index | sktest formparse | |
+| B30 | http-time-formats | sktest httptime | |
+| B32 | gopher-footer-output | sktest gopherfooter | |
+| B33 | geolocation-listener | sktest geocountry | |
