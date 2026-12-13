@@ -176,6 +176,29 @@ server_thread(void* data)
 				continue;
 			}
 		}
+		if (strcmp(sMode, "slowupload") == 0) {
+			// Read nothing of the body for 2 s, so the client's socket buffer
+			// fills and its writes block; then read it all and report the size.
+			snooze(2000000);
+			int32 headerEnd = request.FindFirst("\r\n\r\n") + 4;
+			long total = atol(header_value(request, "Content-Length").String());
+			long got = request.Length() - headerEnd;
+			while (got < total) {
+				ssize_t n = recv(fd, buffer, sizeof(buffer), 0);
+				if (n <= 0)
+					break;
+				got += n;
+			}
+			BString body;
+			body << "got " << got;
+			BString r;
+			r << "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: "
+				<< body.Length() << "\r\n\r\n" << body;
+			send(fd, r.String(), r.Length(), 0);
+			shutdown(fd, SHUT_RDWR);
+			close(fd);
+			continue;
+		}
 		if (strcmp(sMode, "chunkcl") == 0) {
 			// Chunked body "x" with a Content-Length that does not match
 			// (the unit test's /valid/chunked-with-content-length). Like the
@@ -270,7 +293,7 @@ main(int argc, char** argv)
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s redirloop|shortbody|longheader|emptyvalue|"
 			"early103|semleak|authredirect|authsame|fieldredirect|b64auth|movefield|stall|\n"
-			"longurl|bigzip|locale|redironce|b64|chunkcl\n", argv[0]);
+			"longurl|bigzip|locale|redironce|b64|chunkcl|slowupload\n", argv[0]);
 		return 1;
 	}
 	setvbuf(stdout, NULL, _IOLBF, 0);
@@ -304,6 +327,19 @@ main(int argc, char** argv)
 		BHttpResult result = session.Execute(std::move(request));
 		report("A->B->A redirects, limit 3", result, 5000000);
 		session.Cancel(result);
+	} else if (strcmp(t, "slowupload") == 0) {
+		// A body much larger than the socket buffer, to a server that waits
+		// before reading: writes block with the 8 KiB buffer full of unsent data.
+		const size_t size = 4 * 1024 * 1024;
+		static char data[size];
+		memset(data, 'x', size);
+		BHttpRequest request(url_for("/post"));
+		request.SetMethod(BHttpMethod::Post);
+		request.SetRequestBody(std::make_unique<BMemoryIO>(data, size),
+			"text/plain", size);
+		BHttpResult result = session.Execute(std::move(request));
+		report("4 MiB upload to a server that waits 2 s before reading", result,
+			20000000);
 	} else if (strcmp(t, "shortbody") == 0) {
 		static char data[10] = "123456789";
 		BHttpRequest request(url_for("/post"));

@@ -1,0 +1,49 @@
+From f2d393f11822a21a0cd661a137fab97413882e4c Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 22:13:36 -0600
+Subject: [PATCH] libnetservices2: fail a request whose body is shorter than
+ its size
+
+HttpSerializer::Serialize() reads the request body until it has sent
+the size given with SetRequestBody(). If the body's BDataIO reached
+its end before that, ReadFrom() returned 0, nothing changed any more,
+and the loop never ended. It runs in the session's data thread, so
+that thread used a whole CPU and no other request of the session was
+sent or received again.
+
+Throw an error when the body ends before its size. The request then
+fails with that error, and the session goes on with its other
+requests.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetservices2/HttpSerializer.cpp | 12 +++++++++++-
+ 1 file changed, 11 insertions(+), 1 deletion(-)
+
+diff --git a/src/kits/network/libnetservices2/HttpSerializer.cpp b/src/kits/network/libnetservices2/HttpSerializer.cpp
+index 34b19b61eb..336a017c01 100644
+--- a/src/kits/network/libnetservices2/HttpSerializer.cpp
++++ b/src/kits/network/libnetservices2/HttpSerializer.cpp
+@@ -99,7 +99,17 @@ HttpSerializer::Serialize(HttpBuffer& buffer, BDataIO* target)
+ 		std::optional<size_t> maxReadSize = std::nullopt;
+ 		if (fBodySize)
+ 			maxReadSize = fBodySize.value() - fTransferredBodySize;
+-		buffer.ReadFrom(fBody, maxReadSize);
++		if (buffer.ReadFrom(fBody, maxReadSize) == 0
++			&& buffer.RemainingBytes() == 0
++			&& maxReadSize && maxReadSize.value() > 0) {
++			// The body ended before its declared size: it gave nothing
++			// although the buffer had room. Nothing would change any more,
++			// and this loop would never end. (With unsent data, the buffer
++			// may be full and the read may ask for 0 bytes; that is not an
++			// end.)
++			throw BRuntimeError(__PRETTY_FUNCTION__,
++				"Request body is shorter than its size");
++		}
+ 	}
+ 
+ 	return bodyBytesWritten;
+-- 
+2.56.1.windows.2
+

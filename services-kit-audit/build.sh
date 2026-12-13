@@ -15,6 +15,8 @@ for arch in "$@"; do
 	INC="-I$W/src/src/kits/network/libnetservices -I$W/src/headers/private/netservices -I$W/src/headers/private/net -I$W/src/headers/private"
 	for p in shared support app storage kernel system; do
 		INC="$INC -I$W/src/headers/private/$p"; done
+	# A private header in FIX (e.g. HttpRequest.h) wins over the tree's.
+	[ -n "$FIX" ] && INC="-I$FIX $INC"
 	fail=0
 	for f in $W/src/src/kits/network/libnetservices/*.cpp $W/sktest.cpp; do
 		b=$(basename $f .cpp)

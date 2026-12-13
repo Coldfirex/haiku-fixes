@@ -1,0 +1,136 @@
+From 74f31f4467a0bae937fec900f9d2eb111817e06c Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 22:10:25 -0600
+Subject: [PATCH] libnetservices2: accept empty field values and HTAB inside
+ them
+
+BHttpFields refused a field with an empty value and a value with a
+tab in it, by throwing InvalidInput. For a response, that failed the
+whole request: a server that sends "X-Empty:" or a value with a tab
+could not be talked to at all. RFC 9110 section 5.5 allows both:
+field-value is zero or more field-content, and HTAB may appear
+between visible characters. The function's own comment already
+listed HTAB as valid.
+
+Accept them. Other control characters and DEL are still refused.
+
+The check that repeated Content-Length fields agree took an empty
+string for "none seen yet". With empty values allowed,
+"Content-Length:" followed by "Content-Length: 5" would have been
+accepted as 5; it now fails like any other pair of differing values
+(RFC 9112 section 6.3: an invalid Content-Length is an unrecoverable
+error).
+
+The HttpFields test used "Invalid\tField\0Value" as its invalid
+value; the \0 ends the string, so it was invalid only because of the
+tab. It now uses a real control character, and checks that an empty
+value and a value with a tab are accepted and that "X-Empty:" parses
+to an empty value.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetservices2/HttpFields.cpp      |  8 +++++---
+ src/kits/network/libnetservices2/HttpParser.cpp      |  7 +++++--
+ src/tests/kits/net/netservices2/HttpProtocolTest.cpp | 11 ++++++++++-
+ 3 files changed, 20 insertions(+), 6 deletions(-)
+
+diff --git a/src/kits/network/libnetservices2/HttpFields.cpp b/src/kits/network/libnetservices2/HttpFields.cpp
+index e749ab5089..7e3b7f3a0c 100644
+--- a/src/kits/network/libnetservices2/HttpFields.cpp
++++ b/src/kits/network/libnetservices2/HttpFields.cpp
+@@ -27,6 +27,8 @@ using namespace BPrivate::Network;
+ 	HTAB ('\t'), SP (32), all visible ASCII characters (33-126), and all characters that
+ 	not control characters (in the case of a char, any value < 0)
+ 
++	The value may be empty (RFC 9110 section 5.5).
++
+ 	\note When printing out the HTTP header, sometimes the string needs to be quoted and some
+ 		characters need to be escaped. This function is not checking for whether the string can
+ 		be transmitted as is.
+@@ -37,7 +39,7 @@ static inline bool
+ validate_value_string(const std::string_view& string)
+ {
+ 	for (auto it = string.cbegin(); it < string.cend(); it++) {
+-		if ((*it >= 0 && *it < 32) || *it == 127 || *it == '\t')
++		if ((*it >= 0 && *it < 32 && *it != '\t') || *it == 127)
+ 			return false;
+ 	}
+ 	return true;
+@@ -212,7 +214,7 @@ BHttpFields::Field::Field(const std::string_view& name, const std::string_view&
+ {
+ 	if (name.length() == 0 || !validate_http_token_string(name))
+ 		throw BHttpFields::InvalidInput(__PRETTY_FUNCTION__, BString(name.data(), name.size()));
+-	if (value.length() == 0 || !validate_value_string(value))
++	if (!validate_value_string(value))
+ 		throw BHttpFields::InvalidInput(__PRETTY_FUNCTION__, BString(value.data(), value.length()));
+ 
+ 	BString rawField(name.data(), name.size());
+@@ -238,7 +240,7 @@ BHttpFields::Field::Field(BString& field)
+ 
+ 	if (name.length() == 0 || !validate_http_token_string(name))
+ 		throw BHttpFields::InvalidInput(__PRETTY_FUNCTION__, BString(name.data(), name.size()));
+-	if (value.length() == 0 || !validate_value_string(value))
++	if (!validate_value_string(value))
+ 		throw BHttpFields::InvalidInput(__PRETTY_FUNCTION__, BString(value.data(), value.length()));
+ 
+ 	fRawField = std::move(field);
+diff --git a/src/kits/network/libnetservices2/HttpParser.cpp b/src/kits/network/libnetservices2/HttpParser.cpp
+index a1075f7d37..082dd043fa 100644
+--- a/src/kits/network/libnetservices2/HttpParser.cpp
++++ b/src/kits/network/libnetservices2/HttpParser.cpp
+@@ -252,11 +252,14 @@ HttpParser::ParseFields(HttpBuffer& buffer, BHttpFields& fields)
+ 		// [5] If there is a valid value, then that is the expected size of the body
+ 		try {
+ 			auto contentLength = std::string();
++			bool found = false;
+ 			for (const auto& field: fields) {
+ 				if (field.Name() == "Content-Length"sv) {
+-					if (contentLength.size() == 0)
++					if (!found) {
++						// a value may be empty: it cannot mark the first
+ 						contentLength = field.Value();
+-					else if (contentLength != field.Value()) {
++						found = true;
++					} else if (contentLength != field.Value()) {
+ 						throw BNetworkRequestError(__PRETTY_FUNCTION__,
+ 							BNetworkRequestError::ProtocolError,
+ 							"Multiple Content-Length fields with differing values");
+diff --git a/src/tests/kits/net/netservices2/HttpProtocolTest.cpp b/src/tests/kits/net/netservices2/HttpProtocolTest.cpp
+index 9ac6f91cf3..4949983a7d 100644
+--- a/src/tests/kits/net/netservices2/HttpProtocolTest.cpp
++++ b/src/tests/kits/net/netservices2/HttpProtocolTest.cpp
+@@ -80,11 +80,14 @@ HttpProtocolTest::HttpFieldsTest()
+ 		try {
+ 			auto validFieldValue = "VálìdF|êldValue"sv;
+ 			fields.AddField("Field"sv, validFieldValue);
++			// RFC 9110 section 5.5: a value may be empty and may contain HTAB
++			fields.AddField("Empty"sv, ""sv);
++			fields.AddField("Tab"sv, "a\tb"sv);
+ 		} catch (...) {
+ 			CPPUNIT_FAIL("Unexpected exception when passing valid field value");
+ 		}
+ 		try {
+-			auto invalidFieldValue = "Invalid\tField\0Value";
++			auto invalidFieldValue = "Invalid\001Field";
+ 			fields.AddField("Field"sv, invalidFieldValue);
+ 			CPPUNIT_FAIL("Creating a header with an invalid value did not raise an exception");
+ 		} catch (const BHttpFields::InvalidInput& e) {
+@@ -100,8 +103,14 @@ HttpProtocolTest::HttpFieldsTest()
+ 			fields.AddField(noWhiteSpace);
+ 			BString extraWhiteSpace("Connection:     close\t\t  \t");
+ 			fields.AddField(extraWhiteSpace);
++			BString emptyValue("X-Empty:");
++			fields.AddField(emptyValue);
+ 			for (const auto& field: fields) {
+ 				std::string_view name = field.Name();
++				if (name == "X-Empty"sv) {
++					CPPUNIT_ASSERT(field.Value().empty());
++					continue;
++				}
+ 				CPPUNIT_ASSERT_EQUAL("Connection"sv, name);
+ 				CPPUNIT_ASSERT_EQUAL("close"sv, field.Value());
+ 			}
+-- 
+2.56.1.windows.2
+

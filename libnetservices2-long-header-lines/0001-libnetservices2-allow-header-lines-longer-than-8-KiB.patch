@@ -1,0 +1,127 @@
+From a0a37ec35cbd457bb3fb25b8cb1950a34fca86c7 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 22:15:02 -0600
+Subject: [PATCH] libnetservices2: allow header lines longer than 8 KiB
+
+A request's buffer has a fixed capacity of 8 KiB.
+
+Receiving: a status or field line is parsed only when all of it is in
+the buffer. A line longer than the free space never fit, the next
+read asked for 0 bytes, got 0, and that was taken for the end of the
+connection: the request failed with "Response did not include a
+complete header section". Long Content-Security-Policy or Set-Cookie
+lines are found in practice. kMaxHeaderLineSize (64 KiB) was defined
+for this, but not used.
+
+Sending: request headers longer than 8 KiB, for example with a long
+URL, threw "No capacity left in buffer to append data".
+
+While the status line or fields are received and the buffer is full
+without a complete line, double the buffer, up to
+kMaxHeaderLineSize. A longer line fails the request with a protocol
+error that says so. Request headers grow the buffer as needed: they
+come from the application.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../network/libnetservices2/HttpBuffer.cpp    | 29 +++++++++++++++----
+ src/kits/network/libnetservices2/HttpBuffer.h |  2 ++
+ .../network/libnetservices2/HttpSession.cpp   | 17 +++++++++++
+ 3 files changed, 43 insertions(+), 5 deletions(-)
+
+diff --git a/src/kits/network/libnetservices2/HttpBuffer.cpp b/src/kits/network/libnetservices2/HttpBuffer.cpp
+index 2d2c17076d..a5c925d23c 100644
+--- a/src/kits/network/libnetservices2/HttpBuffer.cpp
++++ b/src/kits/network/libnetservices2/HttpBuffer.cpp
+@@ -140,6 +140,26 @@ HttpBuffer::RemainingBytes() const noexcept
+ }
+ 
+ 
++/*!
++	\brief Get the number of bytes the buffer can hold.
++*/
++size_t
++HttpBuffer::Capacity() const noexcept
++{
++	return fBuffer.capacity();
++}
++
++
++/*!
++	\brief Make the buffer hold at least \a capacity bytes.
++*/
++void
++HttpBuffer::Reserve(size_t capacity)
++{
++	fBuffer.reserve(capacity);
++}
++
++
+ /*!
+ 	\brief Move data to the beginning of the buffer to clear at the back.
+ 
+@@ -186,15 +206,14 @@ HttpBuffer::Data() const noexcept
+ /*!
+ 	\brief Load data into the buffer
+ 
+-	\exception BNetworkRequestError in case of a buffer overflow
++	The buffer grows if the data does not fit: request headers (with a long
++	URL, for example) may be longer than its initial capacity.
+ */
+ HttpBuffer&
+ HttpBuffer::operator<<(const std::string_view& data)
+ {
+-	if (data.size() > (fBuffer.capacity() - fBuffer.size())) {
+-		throw BNetworkRequestError(__PRETTY_FUNCTION__, BNetworkRequestError::ProtocolError,
+-			"No capacity left in buffer to append data.");
+-	}
++	if (data.size() > (fBuffer.capacity() - fBuffer.size()))
++		fBuffer.reserve(fBuffer.size() + data.size());
+ 
+ 	for (const auto& character: data)
+ 		fBuffer.push_back(static_cast<const std::byte>(character));
+diff --git a/src/kits/network/libnetservices2/HttpBuffer.h b/src/kits/network/libnetservices2/HttpBuffer.h
+index c56da3070f..a4037360d6 100644
+--- a/src/kits/network/libnetservices2/HttpBuffer.h
++++ b/src/kits/network/libnetservices2/HttpBuffer.h
+@@ -36,6 +36,8 @@ public:
+ 			std::optional<BString> GetNextLine();
+ 
+ 			size_t				RemainingBytes() const noexcept;
++			size_t				Capacity() const noexcept;
++			void				Reserve(size_t capacity);
+ 
+ 			void				Flush() noexcept;
+ 			void				Clear() noexcept;
+diff --git a/src/kits/network/libnetservices2/HttpSession.cpp b/src/kits/network/libnetservices2/HttpSession.cpp
+index 41e83d78de..459ff94fda 100644
+--- a/src/kits/network/libnetservices2/HttpSession.cpp
++++ b/src/kits/network/libnetservices2/HttpSession.cpp
+@@ -837,6 +837,23 @@ BHttpSession::Request::TransferRequest()
+ bool
+ BHttpSession::Request::ReceiveResult()
+ {
++	// A status or field line can only be parsed once it is all in the buffer.
++	// If the buffer is full without a complete line, make room for a longer
++	// one, up to kMaxHeaderLineSize.
++	if (fParser.State() == HttpInputStreamState::StatusLine
++		|| fParser.State() == HttpInputStreamState::Fields) {
++		fBuffer.Flush();
++		if (fBuffer.RemainingBytes() == fBuffer.Capacity()) {
++			if (fBuffer.Capacity() >= static_cast<size_t>(kMaxHeaderLineSize)) {
++				throw BNetworkRequestError(__PRETTY_FUNCTION__,
++					BNetworkRequestError::ProtocolError,
++					"A status or header line is too long");
++			}
++			fBuffer.Reserve(std::min(fBuffer.Capacity() * 2,
++				static_cast<size_t>(kMaxHeaderLineSize)));
++		}
++	}
++
+ 	// First: stream data from the socket
+ 	auto bytesRead = fBuffer.ReadFrom(fSocket.get());
+ 
+-- 
+2.56.1.windows.2
+

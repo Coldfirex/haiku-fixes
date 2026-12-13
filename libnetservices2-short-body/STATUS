@@ -1,0 +1,19 @@
+state: committed (not pushed), branch libnetservices2-short-body, commit f2d393f118 on main f3139561f5.
+subject: libnetservices2: fail a request whose body is shorter than its size
+found: services-kit-audit B18 (nstest shortbody: data thread 999 ms CPU per second, second request never sent).
+existing work: none (RenkuOS PRs open + merged, main log, 2026-12-12).
+upstream Haiku: same code in master.
+review (2026-12-12, completeness):
+- only HttpSerializer::Serialize reads the request body; one loop, one read site.
+- end of body = ReadFrom() returned 0 AND the buffer is empty AND bytes are still due. A 0 from a full buffer
+  (socket would block, 8 KiB of unsent data, Read(ptr, 0)) is not an end: first draft missed that, fixed before
+  testing; nstest slowupload (new, 4 MiB to a server that waits 2 s) covers it.
+- B_WOULD_BLOCK from a non-blocking body is negative, not 0: unchanged (try again later).
+- body of size 0 and the last round (maxReadSize 0): no throw.
+- size unknown (chunked): still throws "not implemented" earlier, unchanged.
+- the throw goes to the session's existing catch -> request.SetError(); other requests go on.
+- 80 columns (tabs as 4), Haiku style; gcc2: libnetservices2 is not built with gcc2 (C++17).
+REVIEW.md (PlanAndGovernance): bug fix, one file, +11/-1; intake: audit finding with repro; §3 testing: below; §9: no
+  ABI change (private static library code).
+tests: PENDING (vmfollow.sh): nstest shortbody, slowupload + full list, stock / fix / all fixes merged, x86 (VM 109)
+  + x86_64 (VM 108); libnetservices2 unit tests on the merged tree.

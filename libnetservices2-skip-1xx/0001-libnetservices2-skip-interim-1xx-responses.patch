@@ -1,0 +1,128 @@
+From d95843590b775e82d5f7b2db615a6f9333ad6525 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 22:12:22 -0600
+Subject: [PATCH] libnetservices2: skip interim 1xx responses
+
+BHttpSession took the first status line it received as the response.
+A server may send interim responses (1xx, like 100 Continue or 103
+Early Hints) before the final one. With a 103 and no Content-Length,
+the result was status 103 with the whole real response, status line
+and fields included, as its body. RFC 9110 section 15.2: a client "MUST be
+able to parse one or more 1xx responses received prior to a final
+response", and may ignore unexpected ones.
+
+When the fields of a 1xx response have been parsed, the parser now
+expects a status line again, and the session drops those fields and
+goes on parsing the final response, which may already be in the
+buffer. Listeners are not told about the interim status. ResponseStarted
+was sent whenever the buffer held only the bytes of the latest read,
+which would also be true for a final response that arrives in a later
+read than the interim one; it is now sent once per response. This was a
+TODO in the parser.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../network/libnetservices2/HttpParser.cpp    | 17 +++++++++++++--
+ .../network/libnetservices2/HttpSession.cpp   | 21 +++++++++++++++----
+ 2 files changed, 32 insertions(+), 6 deletions(-)
+
+diff --git a/src/kits/network/libnetservices2/HttpParser.cpp b/src/kits/network/libnetservices2/HttpParser.cpp
+index a1075f7d37..a9d87f625a 100644
+--- a/src/kits/network/libnetservices2/HttpParser.cpp
++++ b/src/kits/network/libnetservices2/HttpParser.cpp
+@@ -192,6 +192,10 @@ HttpParser::ParseStatus(HttpBuffer& buffer, BHttpStatus& status)
+ 	The fields are parsed incrementally, meaning that even if the full header is not yet in the
+ 	\a buffer, it will still parse all complete fields and store them in the \a fields.
+ 
++	After the fields of an interim (1xx) response, the parser expects the
++	status line of the next response again (State() is StatusLine); the caller
++	should drop those fields.
++
+ 	After all fields have been parsed, it will determine the properties of the request body.
+ 	This means it will determine whether there is any content compression, if there is a body,
+ 	and if so if it has a fixed size or not.
+@@ -220,13 +224,22 @@ HttpParser::ParseFields(HttpBuffer& buffer, BHttpFields& fields)
+ 		return false;
+ 	}
+ 
++	// An interim response (1xx, RFC 9110 section 15.2) has no content: the
++	// final response follows it on the same connection, so expect a status
++	// line again.
++	if (fStatus.StatusClass() == BHttpStatusClass::Informational) {
++		fStreamState = HttpInputStreamState::StatusLine;
++		return true;
++	}
++
+ 	// Determine the properties for the body
+ 	// RFC 7230 section 3.3.3 has a prioritized list of 7 rules around determining the body:
+ 	std::optional<off_t> bodyBytesTotal = std::nullopt;
+ 	if (fBodyType == HttpBodyType::NoContent || fStatus.StatusCode() == BHttpStatusCode::NoContent
+ 		|| fStatus.StatusCode() == BHttpStatusCode::NotModified) {
+-		// [1] In case of HEAD (set previously), status codes 1xx (TODO!), status code 204 or 304,
+-		// no content [2] NOT SUPPORTED: when doing a CONNECT request, no content
++		// [1] In case of HEAD (set previously), status codes 1xx (above),
++		// status code 204 or 304, no content [2] NOT SUPPORTED: when doing a
++		// CONNECT request, no content
+ 		fBodyType = HttpBodyType::NoContent;
+ 		fStreamState = HttpInputStreamState::Done;
+ 	} else if (auto header = fields.FindField("Transfer-Encoding"sv);
+diff --git a/src/kits/network/libnetservices2/HttpSession.cpp b/src/kits/network/libnetservices2/HttpSession.cpp
+index 41e83d78de..053a0b2c67 100644
+--- a/src/kits/network/libnetservices2/HttpSession.cpp
++++ b/src/kits/network/libnetservices2/HttpSession.cpp
+@@ -111,6 +111,7 @@ private:
+ 	// Receive state
+ 	BHttpStatus fStatus;
+ 	BHttpFields fFields;
++	bool fResponseStarted = false;
+ 
+ 	// Redirection
+ 	bool fMightRedirect = false;
+@@ -846,12 +847,14 @@ BHttpSession::Request::ReceiveResult()
+ 	auto readEnd = bytesRead == 0;
+ 
+ 	// Parse the content in the buffer
++parseResponse:
+ 	switch (fParser.State()) {
+ 		case HttpInputStreamState::StatusLine:
+ 		{
+-			if (fBuffer.RemainingBytes() == static_cast<size_t>(bytesRead)) {
+-				// In the initial run, the bytes in the buffer will match the bytes read to indicate
+-				// the response has started.
++			if (!fResponseStarted && fBuffer.RemainingBytes() > 0) {
++				// The first bytes of the response have arrived. Not again for
++				// the final response after an interim (1xx) one.
++				fResponseStarted = true;
+ 				SendMessage(UrlEvent::ResponseStarted);
+ 			}
+ 
+@@ -893,7 +896,9 @@ BHttpSession::Request::ReceiveResult()
+ 					return true;
+ 				}
+ 
+-				if (!fMightRedirect) {
++				const bool interim
++					= fStatus.StatusClass() == BHttpStatusClass::Informational;
++				if (!fMightRedirect && !interim) {
+ 					// we are not redirecting and there is no error, so inform listeners
+ 					SendMessage(UrlEvent::HttpStatus, [this](BMessage& msg) {
+ 						msg.AddInt16(UrlEventData::HttpStatusCode, fStatus.code);
+@@ -923,6 +928,14 @@ BHttpSession::Request::ReceiveResult()
+ 				break;
+ 			}
+ 
++			if (fParser.State() == HttpInputStreamState::StatusLine) {
++				// That was an interim (1xx) response: drop its fields and parse
++				// the final response, which may already be in the buffer, so do
++				// not wait for the socket.
++				fFields.MakeEmpty();
++				goto parseResponse;
++			}
++
+ 			// The headers have been received, now set up the rest of the response handling
+ 
+ 			// Handle redirects
+-- 
+2.56.1.windows.2
+
