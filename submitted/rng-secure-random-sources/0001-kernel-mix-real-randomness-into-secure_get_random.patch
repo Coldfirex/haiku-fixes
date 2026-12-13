@@ -1,4 +1,4 @@
-From c10d3a00efea4503d0e30403c9605f5eadb4224d Mon Sep 17 00:00:00 2001
+From f92471a7a6040a363504cf637a32fa0d4af98338 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sat, 12 Dec 2026 13:49:53 -0600
 Subject: [PATCH] kernel: mix real randomness into secure_get_random()
@@ -75,7 +75,7 @@ index c15e286771..c1109be2f1 100644
 +	secure_random_add_entropy(value);
  }
 diff --git a/src/system/kernel/util/Random.cpp b/src/system/kernel/util/Random.cpp
-index 0fa60b6d6e..ca90e52cd6 100644
+index a2701ff26a..a3786fa95f 100644
 --- a/src/system/kernel/util/Random.cpp
 +++ b/src/system/kernel/util/Random.cpp
 @@ -21,6 +21,8 @@
@@ -87,7 +87,7 @@ index 0fa60b6d6e..ca90e52cd6 100644
  
  
  #ifdef HARDWARE_RANDOM_X86
-@@ -204,14 +206,24 @@ secure_random_value()
+@@ -242,14 +244,24 @@ secure_random_value()
  {
  	static int32 count = 0;
  
@@ -114,7 +114,7 @@ index 0fa60b6d6e..ca90e52cd6 100644
  	data[7] = sSecureLast;
  
  	uint32 random = hash(data);
-@@ -220,6 +232,32 @@ secure_random_value()
+@@ -258,6 +270,32 @@ secure_random_value()
  }
  
  

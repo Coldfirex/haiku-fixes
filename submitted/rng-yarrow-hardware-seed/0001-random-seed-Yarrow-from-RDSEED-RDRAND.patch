@@ -1,4 +1,4 @@
-From c61aeea8b80f7a94c13293703b1d96fde1864735 Mon Sep 17 00:00:00 2001
+From 1115f0afb2c13edaaa4c9c5d100f6f6b4e9f5a56 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sat, 12 Dec 2026 13:49:13 -0600
 Subject: [PATCH] random: seed Yarrow from RDSEED/RDRAND where the CPU has them
@@ -12,9 +12,15 @@ alone, which is weakest right after boot.
 Add hardware_random_value() to the kernel's random utilities: 64 bits from
 RDSEED, or RDRAND when RDSEED is drained or missing, with the retries Intel
 recommends. It never blocks and returns false without the instructions, on
-other architectures and outside the kernel. As some AMD CPUs have returned
-all ones with success after a resume, it checks once that the values change,
-and ignores an all-ones result.
+other architectures and outside the kernel.
+
+Some CPUs return the same value and report success: some AMD CPUs all ones
+after a resume with old firmware, and the 32 bit RDSEED of some AMD Zen 5
+CPUs zero (AMD-SB-7055). At its first use it checks each instruction once
+and doesn't use one whose values never change; it also drops every zero
+from RDSEED (falling back to RDRAND) and every all-ones result. The check
+runs at boot, so a CPU that only starts failing after a resume is caught
+by those per-value tests alone.
 
 reseed() now seeds up to 4 values per round from it before the timing loop
 (32 at initialization, 4 at each reseed after reading), and yarrow_init()
@@ -24,9 +30,9 @@ Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
  headers/private/kernel/util/Random.h          |   2 +
- .../kernel/bus_managers/random/yarrow_rng.cpp |  15 +++
- src/system/kernel/util/Random.cpp             | 117 ++++++++++++++++++
- 3 files changed, 134 insertions(+)
+ .../kernel/bus_managers/random/yarrow_rng.cpp |  15 ++
+ src/system/kernel/util/Random.cpp             | 155 ++++++++++++++++++
+ 3 files changed, 172 insertions(+)
 
 diff --git a/headers/private/kernel/util/Random.h b/headers/private/kernel/util/Random.h
 index d30976d198..a8c00dc4ad 100644
@@ -82,10 +88,10 @@ index 0716dc8825..c15e286771 100644
  }
  
 diff --git a/src/system/kernel/util/Random.cpp b/src/system/kernel/util/Random.cpp
-index c4de06a0f9..0fa60b6d6e 100644
+index c4de06a0f9..a2701ff26a 100644
 --- a/src/system/kernel/util/Random.cpp
 +++ b/src/system/kernel/util/Random.cpp
-@@ -11,11 +11,104 @@
+@@ -11,11 +11,142 @@
  
  #include <OS.h>
  
@@ -127,20 +133,91 @@ index c4de06a0f9..0fa60b6d6e 100644
 +}
 +
 +
++enum {
++	kHardwareRandomChecked	= 0x1,
++	kRdrandUsable			= 0x2,
++	kRdseedUsable			= 0x4
++};
++
++static int32 sHardwareRandomState = 0;
++	// 0: not checked yet, else kHardwareRandomChecked and the usable ones
++
++
++static bool
++values_change(bool (*read)(uint32&))
++{
++	uint32 first = 0;
++	int valid = 0;
++	for (int i = 0; i < 32 && valid < 9; i++) {
++		uint32 value;
++		if (!read(value))
++			continue;
++		if (valid++ == 0)
++			first = value;
++		else if (value != first)
++			return true;
++	}
++	return false;
++}
++
++
++static int32
++hardware_random_state()
++{
++	int32 state = atomic_get(&sHardwareRandomState);
++	if (state != 0)
++		return state;
++
++	// Some CPUs return the same value and report success: some AMD CPUs all
++	// ones after a resume with old firmware, the 32 bit RDSEED of some Zen 5
++	// CPUs zero (AMD-SB-7055). Don't use an instruction whose values never
++	// change. This runs once, at the first use during boot; it can't see a
++	// CPU that only starts doing it later. The callers also drop each zero
++	// RDSEED and all-ones result.
++	state = kHardwareRandomChecked;
++	if (x86_check_feature(IA32_FEATURE_EXT_RDRND, FEATURE_EXT)) {
++		if (values_change(rdrand32))
++			state |= kRdrandUsable;
++		else
++			dprintf("random: RDRAND gives no changing values, not using it\n");
++	}
++	if (x86_check_feature(IA32_FEATURE_RDSEED, FEATURE_7_EBX)) {
++		if (values_change(rdseed32))
++			state |= kRdseedUsable;
++		else
++			dprintf("random: RDSEED gives no changing values, not using it\n");
++	}
++
++	atomic_set(&sHardwareRandomState, state);
++	return state;
++}
++
++
++static bool
++hardware_random_works()
++{
++	return (hardware_random_state() & (kRdrandUsable | kRdseedUsable)) != 0;
++}
++
++
 +static bool
 +hardware_random32(uint32& value, bool seed)
 +{
++	int32 state = hardware_random_state();
++
 +	// RDSEED returns values straight from the entropy source, which suits
-+	// seeding, but fails while that is drained. RDRAND comes from a generator
-+	// the source reseeds, and is faster; Intel recommends 10 tries.
-+	if (seed && x86_check_feature(IA32_FEATURE_RDSEED, FEATURE_7_EBX)) {
++	// seeding, but fails while that is drained. A zero is dropped: the 32 bit
++	// RDSEED of some Zen 5 CPUs returns it with success, and a real one comes
++	// once in 2^32 values. RDRAND comes from a generator the source reseeds,
++	// and is faster; Intel recommends 10 tries.
++	if (seed && (state & kRdseedUsable) != 0) {
 +		for (int i = 0; i < 4; i++) {
-+			if (rdseed32(value))
++			if (rdseed32(value) && value != 0)
 +				return true;
 +		}
 +	}
 +
-+	if (x86_check_feature(IA32_FEATURE_EXT_RDRND, FEATURE_EXT)) {
++	if ((state & kRdrandUsable) != 0) {
 +		for (int i = 0; i < 10; i++) {
 +			if (rdrand32(value))
 +				return true;
@@ -151,46 +228,13 @@ index c4de06a0f9..0fa60b6d6e 100644
 +}
 +
 +
-+static int32 sHardwareRandomState = 0;
-+	// 0: not checked yet, 1: works, -1: returns the same value every time
-+
-+
-+static bool
-+hardware_random_works()
-+{
-+	int32 state = atomic_get(&sHardwareRandomState);
-+	if (state != 0)
-+		return state > 0;
-+
-+	// Some AMD CPUs return all ones and report success, for example after a
-+	// resume with old firmware. Don't use values that never change.
-+	uint32 first;
-+	if (!hardware_random32(first, false))
-+		return false;
-+
-+	bool same = true;
-+	for (int i = 0; i < 8; i++) {
-+		uint32 value;
-+		if (hardware_random32(value, false) && value != first)
-+			same = false;
-+	}
-+	if (same) {
-+		dprintf("random: the CPU's random number instructions always return "
-+			"%#" B_PRIx32 ", not using them\n", first);
-+	}
-+
-+	atomic_set(&sHardwareRandomState, same ? -1 : 1);
-+	return !same;
-+}
-+
-+
 +#endif	// HARDWARE_RANDOM_X86
 +
 +
  // MD4 helper definitions, based on RFC 1320
  #define F(x, y, z)	(((x) & (y)) | (~(x) & (z)))
  #define G(x, y, z)	(((x) & (y)) | ((x) & (z)) | ((y) & (z)))
-@@ -126,3 +219,27 @@ secure_random_value()
+@@ -126,3 +257,27 @@ secure_random_value()
  	return random;
  }
  

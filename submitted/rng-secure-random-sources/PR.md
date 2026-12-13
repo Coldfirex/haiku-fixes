@@ -3,6 +3,8 @@ Branch: rng-secure-random-sources
 
 Depends on the PR "random: seed Yarrow from RDSEED/RDRAND where the CPU has them": it uses its `hardware_random_value()` helper, and its commit is the first one on this branch. Only the second commit is new here.
 
+Updated 2026-12-13: rebased onto the reviewed #1288 (now 1115f0afb2; this commit is f92471a7a6). #1288 now checks RDRAND and RDSEED separately and drops zero RDSEED values (AMD Zen 5), so the RDRAND value mixed in here passes the same checks. The comment about AMD CPUs after a resume is part of #1288, and is reworded there.
+
 `secure_random_value()`, behind `secure_get_random()`, is a simplified MD4 over a counter, `system_time()`, the thread ID, the CPU number, `real_time_clock()` and the previous outputs of the kernel's generators. It has no entropy pool and gets nothing from Yarrow, which lives in a module loaded later. Most of its inputs can be guessed or narrowed down. It picks:
 
 - the kernel's stack protector value (`stack_protector_init()`),
@@ -27,7 +29,7 @@ Revert this commit, which removes `secure_random_add_entropy()` and its callers 
 
 All runs used a kernel and `random` module built from main f3139561f5 plus both changes and a test-only commit. That commit logged each `secure_random_value()` call at every power of two (the RDRAND value, the pool and the result) and every `secure_random_add_entropy()` call.
 
-**Dell XPS 15 9560 (i7-7700HQ, RDRAND/RDSEED), nightly hrev60072 (2027-18):**
+**Dell XPS 15 9560 (i7-7700HQ, RDRAND/RDSEED), RenkuOS nightly built 2026-12-08 (`uname`: hrev60072+2027, which is a build number, Haiku hrev60072 plus 2027 RenkuOS commits, not a date; package revision 18):**
 - Call #1 (the stack protector) already had an RDRAND value: `secure_random_value #1: rdrand 0xab4ba214, pool 0x0 0x0`.
 - The random driver then fed the pool (`secure_random_add_entropy #1`, `#2`, `#4`, `random: seeded from the CPU's random number instructions`) before `app_server` and the other user teams started. Calls after that show a non-zero pool that keeps changing.
 - About 4.2 million calls in the session, with no panic or stack-protector failure.
@@ -39,12 +41,12 @@ All runs used a kernel and `random` module built from main f3139561f5 plus both 
 
   A first version that tried RDSEED first and used two values per call cost about twice as much; this version uses one RDRAND.
 
-**QEMU x86_64 VM without RDRAND or virtio-rng, nightly 2027-1:**
+**QEMU x86_64 VM without RDRAND or virtio-rng, RenkuOS nightly built 2026-12-06, same build number hrev60072+2027, package revision 1:**
 - Calls before the driver had no hardware value and an empty pool (as before this change).
 - The driver logged `random: no CPU random number instructions, seeded from timing only`, and the pool was non-zero and changing from then on.
 - Address randomization gave 200 of 200 distinct values per column.
 
-**32-bit:** `kernel_x86` and `random` build with gcc2 on an x86_gcc2 hybrid system. A QEMU x86_gcc2 VM (nightly 2027-1, no RDRAND) booted the changed kernel and `random` module normally. Address randomization over 200 runs gave 200/195/197/171 distinct values per column, against 200/194-198/196-200/180-182 on the stock kernel: 32-bit address spaces have fewer positions, so repeats are expected either way. Not run on 32-bit hardware with RDRAND.
+**32-bit:** `kernel_x86` and `random` build with gcc2 on an x86_gcc2 hybrid system. A QEMU x86_gcc2 VM (RenkuOS nightly built 2026-12-06, same build number hrev60072+2027, package revision 1, no RDRAND) booted the changed kernel and `random` module normally. Address randomization over 200 runs gave 200/195/197/171 distinct values per column, against 200/194-198/196-200/180-182 on the stock kernel: 32-bit address spaces have fewer positions, so repeats are expected either way. Not run on 32-bit hardware with RDRAND.
 
 Assisted-by: Claude Opus 5.5
 

@@ -1,4 +1,4 @@
-state: submitted 2026-12-12 as #1288 (branch rng-yarrow-hardware-seed, c61aeea8b8, on main f3139561f5)
+state: submitted 2026-12-12 as #1288 (branch rng-yarrow-hardware-seed, now 1115f0afb2 after review round 2026-12-13, on main f3139561f5)
 Origin: PQC session RNG note (pqc-review/STATUS); user 2026-12-12 "do 1 and 2" (COORDINATION User decisions).
 Existing work: none in RenkuOS PRs (open/merged: rdrand, rdseed, entropy, yarrow, secure_get_random) or main's log;
   Haiku master 9421b2cc49 has no RDRAND/RDSEED use, same Yarrow and Random.cpp (checked 2026-12-12).
@@ -26,3 +26,16 @@ Tests: kernel-rng/ (laptop-run1/2, laptop-run2-syslog-excerpt, vm108-fallback, g
 REVIEW.md: §1 Signed-off-by + Assisted-by, own code; §2 small (2 files + header, ~130 lines incl. comments);
   §3 real hardware + VM before/after, limits stated (statistics are sanity only); §9 n/a. Revert plan in PR.md.
   In-tree test: not added (needs a kernel boot; test programs kept in kernel-rng/test).
+- 2026-12-13 review round (DruSatori bot PASS + 1 major): 32-bit RDSEED of some AMD Zen 5 returns 0 with CF=1
+  (AMD-SB-7055). Fix 1115f0afb2 (lease over c61aeea8b8): per-instruction one-time check (values_change, 9 valid
+  reads in up to 32 tries; RDRAND and RDSEED separately, log names the one dropped), every zero RDSEED dropped
+  (retry, then RDRAND), all-ones test kept; comment + commit message say the check runs once at boot and the
+  per-value tests catch later failures (also answers #1289's comment finding). User has no AMD system.
+  Test: kernel-rng/test/rdtest.cpp builds the real HARDWARE_RANDOM_X86 block (extract.sh) with fake instructions;
+  results kernel-rng/rdtest-2026-12-13.txt: laptop real RDRAND+RDSEED 1M seed reads 0 zero; fake Zen 5 always-0
+  -> RDSEED dropped, 1M from RDRAND, 0 zero; every 3rd 0 -> 500k dropped, 0 returned; all-ones -> none used;
+  no features -> none. Same on VM 109 gcc2 and setarch x86 gcc. Kernel build/boot x86_64 + x86_gcc2h: PR CI.
+  Not re-run: laptop kernel boot (first version's boot results stay in the PR, stated).
+  Review: sibling caller secure_random_value (#1289) uses hardware_random32(.., false) -> same checks; state
+  int32 atomic_get/set as before; no locks; style 80 cols checked. Build ids in PR text fixed (2027-18 -> build
+  number + 2026-12-08). PR body + reply posted.
