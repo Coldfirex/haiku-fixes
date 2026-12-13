@@ -1,0 +1,98 @@
+From cdfbb3b48a2c8cf49057374317ee7a899f56c79b Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 07:14:05 -0600
+Subject: [PATCH] BUrl: convert international host names as browsers do
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+IDNAToAscii() and IDNAToUnicode() used UTS #46 with no options, so:
+
+- transitional processing mapped "ß", final sigma and the zero-width
+  joiners away: "faß.de" became "fass.de", which is another domain;
+- only the UErrorCode was checked, not the errors in IDNAInfo, so invalid
+  host names (bad punycode, disallowed characters, mixed directions)
+  were converted and accepted;
+- a failure to create the converter was not checked.
+
+Use the options of "domain to ASCII" in the WHATWG URL standard:
+non-transitional processing with CheckBidi and CheckJoiners. Fail when
+IDNAInfo reports an error, except the hyphen and DNS length errors,
+which the standard turns off (CheckHyphens and VerifyDnsLength false),
+so names like "r3---sn-x.example.com" and a trailing dot still work.
+Check the converter.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/support/Url.cpp | 26 ++++++++++++++++++++++----
+ 1 file changed, 22 insertions(+), 4 deletions(-)
+
+diff --git a/src/kits/support/Url.cpp b/src/kits/support/Url.cpp
+index b69010b562..de4fc972f8 100644
+--- a/src/kits/support/Url.cpp
++++ b/src/kits/support/Url.cpp
+@@ -25,6 +25,18 @@
+ #if defined(HAIKU_TARGET_PLATFORM_HAIKU) || defined(HAIKU_TARGET_PLATFORM_LIBBE_TEST)
+ 	#include <unicode/idna.h>
+ 	#include <unicode/stringpiece.h>
++
++// Host names are converted as browsers do, following "domain to ASCII" in the
++// WHATWG URL standard: UTS #46 non-transitional processing, with CheckBidi
++// and CheckJoiners. CheckHyphens and VerifyDnsLength are off there, so those
++// errors are ignored: hosts like "r3---sn-x.example.com" and a trailing dot
++// are valid.
++static const uint32_t kIDNAOptions = UIDNA_CHECK_BIDI | UIDNA_CHECK_CONTEXTJ
++	| UIDNA_NONTRANSITIONAL_TO_ASCII | UIDNA_NONTRANSITIONAL_TO_UNICODE;
++static const uint32_t kIgnoredIDNAErrors = UIDNA_ERROR_EMPTY_LABEL
++	| UIDNA_ERROR_LABEL_TOO_LONG | UIDNA_ERROR_DOMAIN_NAME_TOO_LONG
++	| UIDNA_ERROR_LEADING_HYPHEN | UIDNA_ERROR_TRAILING_HYPHEN
++	| UIDNA_ERROR_HYPHEN_3_4;
+ #endif
+ 
+ 
+@@ -561,7 +573,10 @@ status_t
+ BUrl::IDNAToAscii()
+ {
+ 	UErrorCode err = U_ZERO_ERROR;
+-	icu::IDNA* converter = icu::IDNA::createUTS46Instance(0, err);
++	icu::IDNA* converter = icu::IDNA::createUTS46Instance(kIDNAOptions, err);
++	if (U_FAILURE(err))
++		return B_ERROR;
++
+ 	icu::IDNAInfo info;
+ 
+ 	BString result;
+@@ -571,7 +586,7 @@ BUrl::IDNAToAscii()
+ 
+ 	delete converter;
+ 
+-	if (U_FAILURE(err))
++	if (U_FAILURE(err) || (info.getErrors() & ~kIgnoredIDNAErrors) != 0)
+ 		return B_ERROR;
+ 
+ 	fHost = result;
+@@ -586,7 +601,10 @@ status_t
+ BUrl::IDNAToUnicode()
+ {
+ 	UErrorCode err = U_ZERO_ERROR;
+-	icu::IDNA* converter = icu::IDNA::createUTS46Instance(0, err);
++	icu::IDNA* converter = icu::IDNA::createUTS46Instance(kIDNAOptions, err);
++	if (U_FAILURE(err))
++		return B_ERROR;
++
+ 	icu::IDNAInfo info;
+ 
+ 	BString result;
+@@ -596,7 +614,7 @@ BUrl::IDNAToUnicode()
+ 
+ 	delete converter;
+ 
+-	if (U_FAILURE(err))
++	if (U_FAILURE(err) || (info.getErrors() & ~kIgnoredIDNAErrors) != 0)
+ 		return B_ERROR;
+ 
+ 	fHost = result;
+-- 
+2.56.1.windows.2
+

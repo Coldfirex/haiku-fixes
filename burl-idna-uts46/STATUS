@@ -1,0 +1,18 @@
+state: committed (not pushed), branch burl-idna-uts46, commit cdfbb3b48a, on main f3139561f5
+found: services-kit-audit B5 (code read); user chose to fix it 2026-12-13.
+existing work: gh pr list --state all --search "IDNA" / "IDN": none about IDNA (only #1341-1343, ours,
+  other BUrl fixes). main's log for Url.cpp after f3139561f5: nothing. Haiku master: same code
+  (createUTS46Instance(0, err), no IDNAInfo check), last Url.cpp change 3376e5ea12.
+review:
+- both functions changed alike; converter creation now checked (was a NULL dereference on failure).
+- options and ignored errors follow WHATWG URL "domain to ASCII" (CheckHyphens=false,
+  CheckBidi=true, CheckJoiners=true, Transitional_Processing=false, VerifyDnsLength=false).
+- all names exist since ICU 4.6: gcc2 libbe uses ICU 57, x86/x86_64 ICU 74; both built in the test.
+- in-tree callers: only UrlTest IDNTest. Public API, so applications outside the tree.
+- behaviour change: deviation characters (ß, ς, ZWJ/ZWNJ) are kept (xn--fa-hia.de), as in
+  browsers, instead of mapped (fass.de).
+- 80 columns, Haiku style.
+REVIEW.md: bug fix, small; §3 tests below; §9 no ABI change.
+tests: PENDING (vmb5s8.sh): idnatest (new) main vs fix, gcc2 (ICU 57), x86 and x86_64 (ICU 74);
+  ICU headers unpacked from the HaikuPorts devel packages into ~/ska, not installed.
+- merges cleanly with #1341-1343 and #1282 (the other BUrl PRs).

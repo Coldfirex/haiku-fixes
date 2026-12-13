@@ -1,0 +1,17 @@
+state: committed (not pushed), branch cookie-ip-exact-match, commit 1402b0d921, on main f3139561f5
+found: services-kit-audit S8, IP part only (the public suffix part is not done); user chose
+  2026-12-13.
+existing work: gh pr list --state all --search "cookie domain" / "NetworkCookie": #878 (Janos,
+  merged) hardened domain parsing but kept both IP FIXMEs; #1314-1318 (ours) don't touch it.
+  Haiku master: same FIXMEs.
+review:
+- both places fixed: IsValidForDomain (used for setting, via _CanBeSetFromDomain, and for
+  sending, via IsValidForUrl) and the jar's UrlIterator::_SuperDomain walk, which on main
+  (without #1314) is the only check on sending.
+- callers of IsValidForDomain: IsValidForUrl and _CanBeSetFromDomain only, both with a URL host.
+- IPv6: BUrl::Host() keeps the brackets; IPv4: WHATWG "ends in a number" rule.
+- merges cleanly (git merge-tree) with #1314-1318, the open cookie PRs.
+- no header/ABI change (helper is static inline in the library's private header).
+- in-tree test: IpAddressDomainTest added to CookieTest. 80 columns, Haiku style.
+REVIEW.md: bug fix, small; §3 tests below; §9 no ABI change.
+tests: PENDING (vmb5s8.sh): CookieTest with the new test, main's library vs the fix, gcc2/x86/x86_64.
