@@ -176,6 +176,19 @@ server_thread(void* data)
 				continue;
 			}
 		}
+		if (strcmp(sMode, "late103") == 0) {
+			// The 103 and the final response in separate writes, 300 ms apart,
+			// so the client reads them separately.
+			const char* hint = "HTTP/1.1 103 Early Hints\r\n"
+				"Link: </s.css>; rel=preload\r\n\r\n";
+			const char* final = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok";
+			send(fd, hint, strlen(hint), 0);
+			snooze(300000);
+			send(fd, final, strlen(final), 0);
+			shutdown(fd, SHUT_RDWR);
+			close(fd);
+			continue;
+		}
 		if (strcmp(sMode, "slowupload") == 0) {
 			// Read nothing of the body for 2 s, so the client's socket buffer
 			// fills and its writes block; then read it all and report the size.
@@ -293,7 +306,7 @@ main(int argc, char** argv)
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s redirloop|shortbody|longheader|emptyvalue|"
 			"early103|semleak|authredirect|authsame|fieldredirect|b64auth|movefield|stall|\n"
-			"longurl|bigzip|locale|redironce|b64|chunkcl|slowupload\n", argv[0]);
+			"longurl|bigzip|locale|redironce|b64|chunkcl|slowupload|late103\n", argv[0]);
 		return 1;
 	}
 	setvbuf(stdout, NULL, _IOLBF, 0);

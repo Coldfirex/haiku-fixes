@@ -1,4 +1,4 @@
-state: committed (not pushed), branch cookie-path-match, commit 33ab8bcd36 on main f3139561f5
+state: committed (not pushed), branch cookie-path-match, commit 62a1afa85b (message amended from 33ab8bcd36) on main f3139561f5
 subject: libnetservices: match a cookie path against the whole request path
 found: services-kit-audit B12 (sktest cookies: Path=/account not returned for /account).
 existing work: none found (RenkuOS PRs with "cookie" in the title, main log of NetworkCookie.cpp).
@@ -7,8 +7,11 @@ review (2026-12-12, completeness):
 - callers of IsValidForPath: UrlIterator::_FindPath (via IsValidForUrl after the S1 change) and IsValidForUrl.
 - setting side untouched: _DefaultPathForUrl (RFC 5.1.4 default-path, directory) and _CanBeSetFromPath (a
   non-RFC restriction on which paths a response may set) are separate.
-- empty request path: stock matched nothing (FindLast -1 == Length()-1, so "" stayed ""); now "/". sktest
-  cookieemptypath (new) to confirm: PENDING.
+- empty request path: stock IsValidForPath("") is false (FindLast -1 == Length()-1, so "" stayed ""); now "/".
+  CORRECTION 2026-12-12: the first commit message said a request with an empty path matched no cookie. sktest
+  cookieemptypath on VM 109 (gcc2 stock) showed the jar DOES return the Path=/ cookie: GetUrlIterator() sets
+  "/" for a URL without a path (NetworkCookieJar.cpp:466). Only direct IsValidForPath("")/IsValidForUrl() calls
+  were wrong. Message amended (62a1afa85b); cookieemptypath extended with the direct calls: PENDING (vmfollow.sh).
 - the in-tree PathMatchingTest URLs all end in a file name; results there are the same by code (prefix then
   '-' or '/'), run: PENDING.
 - 32/64-bit: n/a. Style ok.

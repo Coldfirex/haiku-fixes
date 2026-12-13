@@ -459,6 +459,11 @@ test_cookieemptypath()
 		n++;
 	}
 	printf("cookies for http://example.com: %d\n", n);
+	// Direct calls (the jar's iterator turns an empty path into "/" itself).
+	BNetworkCookie cookie("root=1; Path=/", BUrl("http://example.com/", false));
+	printf("IsValidForUrl(http://example.com): %d, IsValidForPath(\"\"): %d,"
+		" IsValidForPath(\"/\"): %d\n", cookie.IsValidForUrl(url),
+		cookie.IsValidForPath(""), cookie.IsValidForPath("/"));
 	return 0;
 }
 

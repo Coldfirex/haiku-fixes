@@ -1,4 +1,4 @@
-From 33ab8bcd362533661633f5fe50e44a96a003ecb6 Mon Sep 17 00:00:00 2001
+From 62a1afa85bcda46e23a21e6935289595714743bf Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sat, 12 Dec 2026 21:10:58 -0600
 Subject: [PATCH] libnetservices: match a cookie path against the whole request
@@ -6,8 +6,10 @@ Subject: [PATCH] libnetservices: match a cookie path against the whole request
 
 BNetworkCookie::IsValidForPath() cut the request path back to its
 directory before matching, so a cookie with Path=/account was not sent
-to /account, only to /account/ and below. A request with an empty path
-matched no cookie at all, not even Path=/.
+to /account, only to /account/ and below. Also, IsValidForPath("") and
+IsValidForUrl() for a URL without a path returned false even for
+Path=/. (The jar's URL iterator already uses "/" for such a URL, so
+that only affected direct calls.)
 
 RFC 6265 section 5.1.4 matches the cookie path against the request
 path itself. Do that, and treat an empty request path as "/".
