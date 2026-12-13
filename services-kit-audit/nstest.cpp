@@ -169,6 +169,18 @@ server_thread(void* data)
 		sLog << "  request " << sConnections << ": Host "
 			<< header_value(request, "Host") << ", Authorization "
 			<< header_value(request, "Authorization") << "\n";
+		if (strcmp(sMode, "trickle") == 0) {
+			// B25: 10 body bytes, one every 0.5 s (5 s in all).
+			const char* head = "HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\n";
+			send(fd, head, strlen(head), 0);
+			for (int i = 0; i < 10; i++) {
+				snooze(500000);
+				send(fd, "0123456789" + i, 1, 0);
+			}
+			snooze(1000000);
+			close(fd);
+			continue;
+		}
 		if (strcmp(sMode, "cancelslot") == 0) {
 			// B23: hold every connection open, never answer.
 			continue;
@@ -320,7 +332,7 @@ main(int argc, char** argv)
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s redirloop|shortbody|longheader|emptyvalue|"
 			"early103|semleak|authredirect|authsame|fieldredirect|b64auth|movefield|stall|\n"
-			"longurl|bigzip|locale|redironce|b64|chunkcl|slowupload|late103|redirftp|redirctl|urlsplit|cancelslot\n", argv[0]);
+			"longurl|bigzip|locale|redironce|b64|chunkcl|slowupload|late103|redirftp|redirctl|urlsplit|cancelslot|trickle\n", argv[0]);
 		return 1;
 	}
 	setvbuf(stdout, NULL, _IOLBF, 0);
@@ -520,6 +532,18 @@ main(int argc, char** argv)
 			(int)b.Value().size(), b.Value().data());
 		printf("move-constructed: value '%.*s'\n", (int)e.Value().size(),
 			e.Value().data());
+	} else if (strcmp(t, "trickle") == 0) {
+		// B25: a slow but steady body, SetTimeout(2 s), 5 s in all
+		BHttpRequest request(url_for("/"));
+		request.SetTimeout(2000000);
+		bigtime_t start = system_time();
+		BHttpResult result = session.Execute(std::move(request));
+		report("1 byte per 0.5 s, timeout 2 s", result, 15000000);
+		if (result.IsCompleted())
+			printf("completed after %" B_PRId64 " ms\n",
+				(system_time() - start) / 1000);
+		fflush(stdout);
+		_exit(0);
 	} else if (strcmp(t, "cancelslot") == 0) {
 		// B23: a cancel and a new request handled in the same round of the
 		// data thread, the new one on a lower socket (the one P freed). The
