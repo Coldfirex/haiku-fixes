@@ -1,0 +1,12 @@
+# Laptop (i7-7700HQ, 8 logical CPUs), stock RenkuOS nightly built 2026-12-08 (uname hrev60072+2027, package revision 18), kernel 4512a6e2, 2026-12-13 17:17
+pagechurn procs 1/2/4/8 x 16 MiB: 513k / 693k / 1137k / 1756k pages/s total
+pagechurn threads 1/2/4/8 x 64 MiB: 446k / 144k / 157k / 157k pages/s total
+faultonly threads 1/2/4/8 x 64 MiB: 613k / 162k / 166k / 168k faults/s total
+faultonly procs   1/2/4/8 x 64 MiB: 503k / 743k / 1228k / 1454k faults/s total
+scal -p fork:      N=1 4132  N=2 5352  N=4 5004  N=8 4316 /s total
+scal -p fork_exec: N=1 848   N=2 1384  N=4 1960  N=8 1864 /s total
+scal (threads) fork: 4120 / 5304 / 5104 / 4500; fork_exec 836 / 1424 / 2036 / 1856
+forklat: fork total avg 208 us; fork+exec avg 1142 us
+thrchurn 1/4/8 workers 6 s: 224k / 220k / 207k created, 0 failed, used_threads 167-181 (F15 not reproduced)
+profile -a -k -f -S, pagechurn 8 threads (inclusive ticks): idle 91.5%; vm_soft_fault 6324: X86VMTranslationMap::Lock() 4190 (recursive_lock -> _mutex_lock -> thread_block 4003), map_page 2881
+profile, scal -p fork N=8: idle 65%; fork_team 12.9%, vm_copy_area 10.7%, rw_lock_wait 8.4% (rw_lock_write_lock 6.6%), team_delete_team 7.3%, VMCache::Delete 4.6%, VMCache::Init 3.5%, VMAreas::Insert 1.7%

@@ -324,3 +324,18 @@ barely works), floor gives them nothing while the normal ones run (strict priori
 threads also starves the page scrubber (priority 1), and a niced thread holding a lock that normal threads
 need would stall them (no priority inheritance for mutexes). Decided: record only, not submitted (branch
 sched-penalty-floor kept locally); recheck when #978 or #1105 merges.
+
+### F19 corrected, F12, F15 on the 8-CPU laptop (results/laptop-faults-fork-threads.txt)
+- F19: page faults of threads of ONE team collapse (faultonly 1 thread 613k/s, 2-8 threads ~165k/s total,
+  less than one thread), processes scale (1.45M/s at 8). So it is not the page allocator but the per-address-
+  space page table lock: X86VMTranslationMap::Lock() (a recursive_lock, i.e. a sleeping mutex) is held over
+  each map_page(); 66% of vm_soft_fault time is waiting for it, CPUs 91% idle. Hits multi-threaded programs
+  that touch fresh memory (allocators, JITs, WebKit, compilers with threads). Fix needs finer page-table
+  locking (Linux: split PTE/PMD spinlocks per page-table page) or a lock that does not sleep for such short
+  holds: design work, no patch. No RenkuOS PR touches the translation map lock (searched 2026-12-13).
+- F12: fork peaks at 2 processes (5.35k/s) and drops to 4.3k/s at 8; fork_exec peaks at 4 (2.0k/s). Profile:
+  write waits on global VM rw_locks (sCacheListLock in VMCache::Init/Delete, sAreaCacheLock, area hash) =
+  F5's locks. Part of it is debug cost: x86 nightlies build with KDEBUG_LEVEL 2 (arm64 uses 1, #572), which
+  enables DEBUG_CACHE_LIST, a global list of every VMCache written under sCacheListLock on each creation.
+  VMCache::Delete takes it for writing in every build (sync point for vm_cache_acquire_locked_page_cache()).
+- F15 (thread creation failures on the laptop): not reproduced, 0 failures at 1/4/8 workers; closed.
