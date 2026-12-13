@@ -1,0 +1,15 @@
+state: committed (not pushed), branch geolocation-listener, commit 2437d79c70 on main f3139561f5.
+subject: libnetservices: wait for geolocation requests with wait_for_thread()
+found: services-kit-audit B33 (code read).
+existing work: none (RenkuOS PRs searched "Geolocation"; main's log; 2026-12-12).
+upstream Haiku: same code in master (listener locks in ConnectionOpened; "length -= 2").
+review (2026-12-12, completeness):
+- BUrlRequest::Run() returns the thread id (or an error < 0); ~BUrlRequest/~BHttpRequest only call Stop(),
+  which sets fQuit and does not wait, so wait_for_thread() is what makes the result and the buffer safe to use.
+- both LocateSelf() and Country() changed the same way; the listener class had no other use.
+- BJson::Parse(const BString&) used (header private/shared/Json.h); Country strips CR and LF instead of 2 bytes.
+- the only other in-tree user is the GeolocationTest unit test (needs network access to beacondb).
+- 80 columns; compiles with gcc 2.95.3 and gcc 15 (-Wall clean).
+REVIEW.md: 1 file; concurrency (lock handoff across threads, lost wakeup, deadlock) + 2 buffer bounds.
+tests: PENDING (vmextra2.sh): sktest geocountry (local geocoding server: normal "DE\r\n", 1-byte reply,
+  connection refused, redirect), stock vs fix, gcc2/x86/x86_64.

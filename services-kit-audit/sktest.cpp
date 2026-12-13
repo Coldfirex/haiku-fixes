@@ -15,6 +15,7 @@
 #include <unistd.h>
 
 #include <DataIO.h>
+#include <Country.h>
 #include <Directory.h>
 #include <File.h>
 #include <OS.h>
@@ -29,6 +30,7 @@
 #include <HttpRequest.h>
 #include <HttpResult.h>
 #include <HttpTime.h>
+#include <Geolocation.h>
 #include <NetworkCookie.h>
 #include <NetworkCookieJar.h>
 #include <UrlContext.h>
@@ -121,6 +123,18 @@ answer(int fd, const BString& request)
 	} else if (strcmp(sMode, "chunkok") == 0) {
 		reply = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n"
 			"5\r\nhello\r\n6\r\n world\r\n0\r\n\r\n";
+	} else if (strcmp(sMode, "geo") == 0) {
+		// B33: the geocoding service, by the query's first field.
+		if (path.FindFirst("?case=redirect") >= 0)
+			reply.SetToFormat("HTTP/1.1 302 Found\r\nLocation: "
+				"http://127.0.0.1:%d/countryCode?case=short\r\n"
+				"Content-Length: 0\r\n\r\n", sPort);
+		else if (path.FindFirst("?case=short") >= 0)
+			reply = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nFR";
+		else if (path.FindFirst("?case=tiny") >= 0)
+			reply = "HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\nD";
+		else
+			reply = "HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nDE\r\n";
 	} else if (strcmp(sMode, "tecase") == 0) {
 		// B10: codings by path. All bodies are "hello world".
 		static const char kGzip[] = "\x1f\x8b\x08\x00\x00\x00\x00\x00\x04\x00"
@@ -717,6 +731,33 @@ test_authscope()
 	print_log();
 	printf("(dXNlcjE6cGFzcw== is user1:pass, dXNlcjI6cGFzcw== user2:pass, "
 		"dXNlcjM6cGFzcw== user3:pass)\n");
+	return 0;
+}
+
+
+// B33: BGeolocation::Country() against a local geocoding service: a normal
+// reply, a 1-byte reply, no server, and a redirect (the last one deadlocked:
+// ConnectionOpened locked the listener's mutex twice).
+static int
+test_geocountry()
+{
+	start_server("geo");
+	const char* cases[] = { "normal", "tiny", "refused", "redirect", NULL };
+	for (int i = 0; cases[i] != NULL; i++) {
+		BString geocoding;
+		geocoding.SetToFormat("http://127.0.0.1:%d/?case=%s",
+			strcmp(cases[i], "refused") == 0 ? 1 : sPort, cases[i]);
+		BGeolocation geolocation(BUrl("http://127.0.0.1:1/", false),
+			BUrl(geocoding.String(), false));
+		printf("%-8s: ", cases[i]);
+		fflush(stdout);
+		BCountry country;
+		bigtime_t start = system_time();
+		status_t s = geolocation.Country(48.8f, 2.3f, country);
+		printf("%s, code \"%s\", %" B_PRIdBIGTIME " ms\n", strerror(s),
+			s == B_OK ? country.Code() : "", (system_time() - start) / 1000);
+		fflush(stdout);
+	}
 	return 0;
 }
 
@@ -1338,7 +1379,7 @@ main(int argc, char** argv)
 {
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s urlenc|longproto|authat|b64|cookies|"
-			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|gopherhtml|urlsplit|formescape|certscope <port>|chunktrunc|tecase|datatest|digest|formparse|gopherfooter|authdir|httptime|"
+			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|gopherhtml|urlsplit|formescape|certscope <port>|chunktrunc|tecase|datatest|digest|formparse|gopherfooter|authdir|httptime|geocountry|"
 			"chunkok|securecookie|devnull|upload|uploadlistener|uploadbig|"
 			"uploadbiglistener|notfound|fileurl <url>\n", argv[0]);
 		return 1;
@@ -1375,6 +1416,7 @@ main(int argc, char** argv)
 	if (!strcmp(t, "gopherfooter")) return test_gopherfooter();
 	if (!strcmp(t, "authdir")) return test_authdir();
 	if (!strcmp(t, "httptime")) return test_httptime();
+	if (!strcmp(t, "geocountry")) return test_geocountry();
 	if (!strcmp(t, "upload")) return test_upload(false, 6);
 	if (!strcmp(t, "uploadlistener")) return test_upload(true, 6);
 	if (!strcmp(t, "uploadbig")) return test_upload(false, 10000);
