@@ -72,3 +72,47 @@ port read/write, pipe and unix socket I/O.
 | syscall (control) | threads | 61.1M | 61.3M | 61.7M | 61.0M |
 
 Single-worker rates unchanged within noise.
+
+## Experiment: spin before blocking on a mutex (exp-mutex-spin, NOT a PR)
+
+`_mutex_lock()` spins up to 400 `cpu_pause()` (~20 us) while the lock is held before
+queueing. Laptop, total ops/s, main -> spin (results/ab3-main-spin-all.txt):
+
+| Test | mode | N=2 | N=4 | N=8 |
+|---|---|---|---|---|
+| pread own file | threads | 339k -> 2312k | 339k -> 1420k | 339k -> 274k |
+| pread same file | threads | 158k -> 1366k | 157k -> 188k | 170k -> 138k |
+| stat own file | threads | 299k -> 449k | 298k -> 338k | 182k -> 310k |
+| tcp socket() | threads | 111k -> 499k | 111k -> 152k | 92k -> 45k |
+| udp socket() | procs | 118k -> 505k | 111k -> 689k | 115k -> 130k |
+| stat own file | procs (all = vnode+lowres+spin) | 312k -> 460k | 308k -> 810k | 188k -> 906k |
+
+Spinning removes the convoy while 2 (sometimes 4) CPUs contend, but not at 8: once a waiter
+is queued, `_mutex_unlock()` still hands the lock to it, and every later locker spins
+uselessly behind a sleeping owner-to-be. Fixing the convoy needs both: spinning AND no direct
+handoff (wake the first waiter, let it compete; hand off only after it has waited long, as Linux
+does with MUTEX_FLAG_HANDOFF). That is a change to the most central kernel primitive (KDEBUG and
+non-KDEBUG paths, recursive_lock, mutex_switch_lock, rw_lock writers) and needs a long stress
+campaign; not attempted overnight. The targeted fixes (vnode, lowres) give larger gains with
+far less risk and stay useful with any lock change.
+
+## Network findings (laptop, stock modules)
+
+- F13 TCP ephemeral ports are global: `EndpointManager::_BindToEphemeral()` takes a port only if
+  no endpoint at all uses it (any local or remote address), scanning linearly under the manager
+  lock. With TIME_WAIT = 2*MSL = 120 s (`TCP_MAX_SEGMENT_LIFETIME` 60 s; Linux uses 60 s total),
+  at most ~64k outgoing connections can exist, i.e. ~530 new connections/s sustained system-wide.
+  bench/tcpchurn.c: 64510 connections in the first 10 s, then every connect() fails with
+  EADDRINUSE for the rest of the run. RFC 6056 (port selection) allows reusing a port for a
+  different 4-tuple; Linux checks 4-tuple uniqueness (__inet_hash_connect) and can reuse TIME_WAIT
+  ports for outgoing connections (tcp_tw_reuse, RFC 6191 with timestamps).
+- F8 measured: with those 64510 TIME_WAIT endpoints on the timer list, a 1-byte ping-pong on an
+  unrelated established loopback connection has p50 62-117 us but p99 9-15 ms and max 16-24 ms
+  (every 10 s window, all three kernels). Baseline without TIME_WAIT endpoints: to be measured
+  (paced run, tcpchurn's 4th argument).
+- F14 UDP loopback datagram lost: scal udp_rw (each thread: its own socket connected to itself,
+  send 1 datagram, recv it) hung for good on the stock 2027-18 modules: one thread blocked in
+  recv() with Recv-Q 0 (netstat), so the datagram was dropped although only one was in flight per
+  socket. bench/udploss.c reproduces with a 1 s receive timeout and counts losses. Not analysed yet.
+- F15 thread creation: `scal thread` (pthread_create + join) reports pthread_create failures at
+  4-8 workers in every kernel ("worker had errors"); not analysed yet.

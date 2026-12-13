@@ -3,7 +3,7 @@
  * churn rate and the round-trip latency of a separate established
  * connection (ping-pong of 1 byte), so the cost of the growing timer list
  * shows up in both.
- * usage: tcpchurn [seconds] [window-seconds] [churn-threads]
+ * usage: tcpchurn [seconds] [window-seconds] [churn-threads] [conn-per-s]
  */
 #include <OS.h>
 #include <arpa/inet.h>
@@ -22,6 +22,7 @@ static volatile int sStop;
 static volatile long sChurned;
 static struct sockaddr_in sAddr;
 static int sListener;
+static bigtime_t sInterval;	/* per churn thread, 0 = as fast as possible */
 
 static int listener(struct sockaddr_in* a)
 {
@@ -56,6 +57,7 @@ static void* churner(void* arg)
 		}
 		close(s);	/* client closes first: TIME_WAIT on the client side */
 		atomic_add((int32*)&sChurned, 1);
+		if (sInterval > 0) snooze(sInterval);
 	}
 	return NULL;
 }
@@ -68,6 +70,8 @@ int main(int argc, char** argv)
 	int seconds = argc > 1 ? atoi(argv[1]) : 120;
 	int window = argc > 2 ? atoi(argv[2]) : 10;
 	int nchurn = argc > 3 ? atoi(argv[3]) : 2;
+	int rate = argc > 4 ? atoi(argv[4]) : 0;	/* connections per second, all threads */
+	if (rate > 0) sInterval = (bigtime_t)nchurn * 1000000 / rate;
 	struct rlimit rl = { 65536, 65536 }; setrlimit(RLIMIT_NOFILE, &rl);
 
 	sListener = listener(&sAddr);
