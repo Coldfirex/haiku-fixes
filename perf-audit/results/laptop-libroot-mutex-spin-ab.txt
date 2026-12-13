@@ -1,0 +1,80 @@
+# laptop i7-7700HQ, stock 2027-18 vs experimental spin-then-block libroot (exp-user-mutex-spin, LIBRARY_PATH), 2026-12-13
+check which libroot loads:
+TEAM 15094 (/boot/system/bin/sh -c listimage $$ | grep libroot):
+277653 0x0000022525a3b000 0x0000022525b4b000     0          0 /boot/home/perf/lib-spin/libroot.so
+=== stock
+mutexcont 1 threads x 1000000: 0.022 s, 44887333 lock/unlock per s total (1.0x the 1-thread time)
+mutexcont 2 threads x 1000000: 6.688 s, 299036 lock/unlock per s total (300.2x the 1-thread time)
+mutexcont 4 threads x 1000000: 1.194 s, 3350926 lock/unlock per s total (53.6x the 1-thread time)
+mutexcont 8 threads x 1000000: 2.980 s, 2684129 lock/unlock per s total (133.8x the 1-thread time)
+mallocscal s 1 threads x 400000: 0.04 s (1.0x the 1-thread time)
+mallocscal s 2 threads x 400000: 0.11 s (3.0x the 1-thread time)
+mallocscal s 4 threads x 400000: 0.23 s (6.2x the 1-thread time)
+mallocscal s 8 threads x 400000: 5.53 s (151.0x the 1-thread time)
+mallocscal m 1 threads x 400000: 0.04 s (1.0x the 1-thread time)
+mallocscal m 2 threads x 400000: 0.12 s (3.2x the 1-thread time)
+mallocscal m 4 threads x 400000: 0.20 s (5.4x the 1-thread time)
+mallocscal m 8 threads x 400000: 5.28 s (140.7x the 1-thread time)
+mutex             N=1   48671351  48671351  100%  N=2   93191591  46595796   96%  N=4  143462913  35865728   74%  N=8  280503542  35062943   72%
+pair_cond         N=1     144208    144208  100%  N=2     272623    136311   95%  N=4     125103     31276   22%  N=8      75936      9492    7%
+=== spin libroot MUTEX_SPINS=0
+mutexcont 1 threads x 1000000: 0.022 s, 44752741 lock/unlock per s total (1.0x the 1-thread time)
+mutexcont 2 threads x 1000000: 6.774 s, 295227 lock/unlock per s total (303.2x the 1-thread time)
+mutexcont 4 threads x 1000000: 2.073 s, 1929278 lock/unlock per s total (92.8x the 1-thread time)
+mutexcont 8 threads x 1000000: 1.151 s, 6949500 lock/unlock per s total (51.5x the 1-thread time)
+mallocscal s 1 threads x 400000: 0.04 s (1.0x the 1-thread time)
+mallocscal s 2 threads x 400000: 0.12 s (3.4x the 1-thread time)
+mallocscal s 4 threads x 400000: 0.21 s (5.6x the 1-thread time)
+mallocscal s 8 threads x 400000: 5.46 s (148.9x the 1-thread time)
+mallocscal m 1 threads x 400000: 0.04 s (1.0x the 1-thread time)
+mallocscal m 2 threads x 400000: 0.11 s (3.0x the 1-thread time)
+mallocscal m 4 threads x 400000: 0.24 s (6.3x the 1-thread time)
+mallocscal m 8 threads x 400000: 5.50 s (144.9x the 1-thread time)
+mutex             N=1   48848001  48848001  100%  N=2   93420490  46710245   96%  N=4  165504640  41376160   85%  N=8  295514490  36939311   76%
+pair_cond         N=1     145279    145279  100%  N=2     270670    135335   93%  N=4      79248     19812   14%  N=8      76720      9590    7%
+=== spin libroot MUTEX_SPINS=50
+mutexcont 1 threads x 1000000: 0.022 s, 44686746 lock/unlock per s total (1.0x the 1-thread time)
+mutexcont 2 threads x 1000000: 1.075 s, 1861171 lock/unlock per s total (48.0x the 1-thread time)
+mutexcont 4 threads x 1000000: 9.031 s, 442928 lock/unlock per s total (403.6x the 1-thread time)
+mutexcont 8 threads x 1000000: 2.009 s, 3983058 lock/unlock per s total (89.8x the 1-thread time)
+mallocscal s 1 threads x 400000: 0.04 s (1.0x the 1-thread time)
+mallocscal s 2 threads x 400000: 0.12 s (3.3x the 1-thread time)
+mallocscal s 4 threads x 400000: 0.19 s (5.1x the 1-thread time)
+mallocscal s 8 threads x 400000: 0.30 s (8.1x the 1-thread time)
+mallocscal m 1 threads x 400000: 0.04 s (1.0x the 1-thread time)
+mallocscal m 2 threads x 400000: 0.12 s (3.2x the 1-thread time)
+mallocscal m 4 threads x 400000: 0.23 s (6.3x the 1-thread time)
+mallocscal m 8 threads x 400000: 1.50 s (39.9x the 1-thread time)
+mutex             N=1   48849856  48849856  100%  N=2   93785394  46892697   96%  N=4  135127379  33781845   69%  N=8  293810916  36726365   75%
+pair_cond         N=1     145439    145439  100%  N=2     272255    136127   94%  N=4     115119     28780   20%  N=8      76128      9516    7%
+=== spin libroot MUTEX_SPINS=200
+mutexcont 1 threads x 1000000: 0.022 s, 46155266 lock/unlock per s total (1.0x the 1-thread time)
+mutexcont 2 threads x 1000000: 0.124 s, 16141789 lock/unlock per s total (5.7x the 1-thread time)
+mutexcont 4 threads x 1000000: 1.144 s, 3495605 lock/unlock per s total (52.8x the 1-thread time)
+mutexcont 8 threads x 1000000: 2.676 s, 2988998 lock/unlock per s total (123.5x the 1-thread time)
+mallocscal s 1 threads x 400000: 0.04 s (1.0x the 1-thread time)
+mallocscal s 2 threads x 400000: 0.11 s (3.0x the 1-thread time)
+mallocscal s 4 threads x 400000: 0.20 s (5.3x the 1-thread time)
+mallocscal s 8 threads x 400000: 0.33 s (8.6x the 1-thread time)
+mallocscal m 1 threads x 400000: 0.04 s (1.0x the 1-thread time)
+mallocscal m 2 threads x 400000: 0.12 s (3.2x the 1-thread time)
+mallocscal m 4 threads x 400000: 0.21 s (5.5x the 1-thread time)
+mallocscal m 8 threads x 400000: 0.35 s (9.3x the 1-thread time)
+mutex             N=1   40668376  40668376  100%  N=2   92891555  46445778  114%  N=4  165317953  41329488  102%  N=8  295712617  36964077   91%
+pair_cond         N=1     143040    143040  100%  N=2     269390    134695   94%  N=4      82656     20664   14%  N=8      76592      9574    7%
+=== spin libroot MUTEX_SPINS=1000
+mutexcont 1 threads x 1000000: 0.022 s, 44883303 lock/unlock per s total (1.0x the 1-thread time)
+mutexcont 2 threads x 1000000: 0.124 s, 16128512 lock/unlock per s total (5.6x the 1-thread time)
+mutexcont 4 threads x 1000000: 0.525 s, 7617074 lock/unlock per s total (23.6x the 1-thread time)
+mutexcont 8 threads x 1000000: 1.278 s, 6259585 lock/unlock per s total (57.4x the 1-thread time)
+mallocscal s 1 threads x 400000: 0.04 s (1.0x the 1-thread time)
+mallocscal s 2 threads x 400000: 0.11 s (3.1x the 1-thread time)
+mallocscal s 4 threads x 400000: 0.20 s (5.3x the 1-thread time)
+mallocscal s 8 threads x 400000: 0.31 s (8.4x the 1-thread time)
+mallocscal m 1 threads x 400000: 0.04 s (1.0x the 1-thread time)
+mallocscal m 2 threads x 400000: 0.11 s (2.9x the 1-thread time)
+mallocscal m 4 threads x 400000: 0.17 s (4.5x the 1-thread time)
+mallocscal m 8 threads x 400000: 0.30 s (8.2x the 1-thread time)
+mutex             N=1   48758087  48758087  100%  N=2   79356488  39678244   81%  N=4  165253596  41313399   85%  N=8  280354614  35044327   72%
+pair_cond         N=1     143405    143405  100%  N=2     272382    136191   95%  N=4      79680     19920   14%  N=8      75664      9458    7%
+LAPSPIN-DONE

@@ -221,3 +221,29 @@ Prompted by idumych's renku-work page ("Measuring multi-core scaling": small mal
   and the translation map's recursive_lock (X86VMTranslationMap::Lock, a kernel mutex -> hand-off convoy,
   same root as the kernel mutex section). Map() queues no TLB invalidation, so no ICIs. The kernel spin
   experiment helped fault16 at N=2 only (9.3k -> 25.6k), like the other convoys.
+
+### Experiment: spin-then-block for user mutexes (exp-user-mutex-spin, NOT a PR; bench/exp-user-mutex-spin.patch)
+libroot only: pthread_mutex_lock() and libroot mutex_lock() spin (pause) up to MUTEX_SPINS iterations
+while the mutex is held and nobody sleeps on it yet, then fall back to the kernel. Tested via
+LIBRARY_PATH on the laptop, no install (results/laptop-libroot-mutex-spin-ab.txt). 8 threads:
+mallocscal small 5.5 s -> 0.33 s (200 spins) / 0.31 s (1000); 4-64 KiB 5.3 s -> 0.35 / 0.30 s.
+mutexcont 2 threads 299k -> 16.1M/s; 4: 3.4M -> 3.5M (200) / 7.6M (1000); 8: 2.7M -> 3.0M / 6.3M.
+Uncontended mutex and pair_cond unchanged. Once a thread sleeps, the kernel hands the mutex to it
+(user_mutex_unblock), so with 4-8 contenders the convoy comes back: the rest needs the kernel hand-off
+changed (or a barging unblock), a design decision. First build read MUTEX_SPINS with getenv() in the
+lock path and deadlocked mallocscal; the second reads it once in a libroot constructor.
+
+- F21 BMessage synchronous sends: only 3 cached reply ports per team (Message.h sNumReplyPorts = 3).
+  A 4th concurrent synchronous sender does create_port() + delete_port() per message (global sPortsLock,
+  F6) plus set_port_owner(). bench/msgscal.cpp (N client threads, each SendMessage()+reply to its own
+  BLooper; results/laptop-msgscal.txt): threads 1/2/4/8 pairs = 76k/137k/65k/53k round trips/s total;
+  processes 76k/145k/224k/323k. With the spin libroot: threads 76k/139k/132k/85k. Haiku: same 3 ports.
+  Fix idea: a per-thread cached reply port (TLS), keeping the static arrays for ABI. No RenkuOS PR.
+- F22 every local BMessenger::SendMessage() takes gDefaultTokens' single pthread mutex
+  (BTokenSpace::AcquireHandlerTarget, TokenSpace.cpp) and allocates a BMessage copy (malloc, F18a),
+  then the target looper's queue lock: per-team serialization for messaging-heavy apps.
+- F10 analysed: packagefs_read_dir() takes the directory's WRITE lock (DirectoryWriteLocker) because
+  directory cookies are iterators registered with the directory; readers of one directory serialize.
+  Low impact. #419 (rainygirl, open) touches the same file for read()-vs-activation locking.
+- Block cache checked: block_cache_get/put take cache->lock as a reader; transactions write. Not a
+  per-read bottleneck; BFS metadata ops are limited by the BFS volume/journal first (create_unlink flat).
