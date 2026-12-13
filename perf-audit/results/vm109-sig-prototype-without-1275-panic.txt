@@ -1,0 +1,199 @@
+# VM 109 32-bit, kernel e66ab407 = main f3139561f5 + signal-actions-signal-lock prototype WITHOUT #1275.
+# Stressors fork, exec passed; stress-ng --wait 2 then panicked (reproduced twice). From /var/log/previous_syslog after reset.
+# This is the find_free_message() assertion that open PR #1275 fixes; main has it too (signal ICI sent with signal_lock held).
+PANIC: ASSERT FAILED (../src/system/kernel/smp.cpp:605): are_interrupts_enabled()
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 15727 "stress-ng" running on CPU 0
+stack trace for thread 15727 "stress-ng"
+    kernel stack: 0xcd75c000 to 0xcd760000
+      user stack: 0x72319000 to 0x76319000
+frame               caller     <image>:function + offset
+ 0 cd75fc40 (+  32) 801712bf   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 cd75fc4c (+  12) 8015eb22   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 cd75fc7c (+  48) 800b4700   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 cd75fccc (+  80) 800b5d27   <kernel_x86> kernel_debugger_loop(char const*: 0x0 "<NULL>", char const*: 0x801f3680 "ýuÍl¹uÍ", char*: 0xcd75fd1c, int32: -2146737802) + 0x1a7
+ 4 cd75fd1c (+  80) 800b606f   <kernel_x86> kernel_debugger_internal(char const*: 0x0 "<NULL>", char const*: 0xcd75fd38 "", char*: 0xcd75fd3c, int32: -2146737194) + 0x5f
+ 5 cd75fd3c (+  32) 800b63ea   <kernel_x86> panic + 0x2a
+ 6 cd75fd6c (+  48) 8007693c   <kernel_x86> find_free_message(smp_msg**: NULL) + 0x3c
+ 7 cd75fdac (+  64) 80076c38   <kernel_x86> smp_send_ici + 0x28
+ 8 cd75fdec (+  64) 80076d89   <kernel_x86> call_single_cpu(uint32: 0x0 (0), void (*)(void*, int): NULL, void*: NULL, true) + 0x49
+ 9 cd75fe0c (+  32) 80070230   <kernel_x86> signal_interrupt_thread(BKernel::Thread*: 0xdfc9abfc, false) + 0x70
+10 cd75fe4c (+  64) 80072537   <kernel_x86> send_signal_to_team_locked + 0x527
+11 cd75feac (+  96) 8007267d   <kernel_x86> send_signal_to_team + 0x6d
+12 cd75fecc (+  32) 80073a59   <kernel_x86> send_signal_to_team_id + 0x29
+13 cd75ff4c (+ 128) 80073f91   <kernel_x86> _user_send_signal + 0x101
+14 cd75ffa8 (+  92) 80162855   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0xcd75ffa8 (end = 0xcd760000)
+ eax 0x5b          ebx 0x7e8c78       ecx 0x7631842c  edx 0x76f88114
+ esi 0x3d6e        edi 0xa            ebp 0x76318448  esp 0xcd75ffdc
+ eip 0x76f88114 eflags 0x202     user esp 0x7631842c
+ vector: 0x63, error code: 0x0
+15 76318448 (+   0) 76f88114   <commpage> commpage_syscall + 0x04
+16 76318478 (+  48) 0137247e   </boot/system/bin/stress-ng> shim_kill + 0x3e
+17 763184f8 (+ 128) 014d84b5   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x1595e5
+18 763185c8 (+ 208) 014e998b   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xcdb
+19 76318a98 (+1232) 0135cedf   </boot/system/bin/stress-ng> main + 0x2f3f
+20 76318ac8 (+  48) 0135d2f0   </boot/system/bin/stress-ng> _start + 0x40
+21 76318b08 (+  64) 00dbff30   </boot/system/runtime_loader> runtime_loader + 0x134
+22 00000000 (+   0) 76f88258   <commpage> commpage_thread_exit + 0x00
+
+# stock-kernel stressor baseline and patched sigscal before the panic:
+stock kernel 3da4451b
+=== build
+jam=0
+e66ab407
+sig kernel e66ab407
+=== STOCK stress-ng signal + process stressors
+stress-ng: metrc: [977] kill            8629988     15.00     10.13     19.59    575202.53      290314.67
+stress-ng: info:  [977] passed: 2: kill (2)
+stress-ng: info:  [977] failed: 0
+stress-ng: metrc: [984] sigq          115652533     15.00     10.54     19.32   7710286.76     3873743.74
+stress-ng: info:  [984] passed: 2: sigq (2)
+stress-ng: info:  [984] failed: 0
+stress-ng: metrc: [991] sigsuspend       420254     15.00     10.92     18.77     28014.38       14155.36
+stress-ng: info:  [991] passed: 2: sigsuspend (2)
+stress-ng: info:  [991] failed: 0
+stress-ng: metrc: [1004] sigpending     11359652     15.00     11.31     18.59    757373.85      380022.31
+stress-ng: info:  [1004] passed: 2: sigpending (2)
+stress-ng: info:  [1004] failed: 0
+stress-ng: metrc: [1009] sigchld           17991     15.00      0.12     12.59      1199.36        1415.03
+stress-ng: info:  [1009] passed: 2: sigchld (2)
+stress-ng: info:  [1009] failed: 0
+stress-ng: fail:  [19004] sigabrt: child did not abort as expected
+stress-ng: fail:  [19003] sigabrt: child did not abort as expected
+stress-ng: metrc: [19000] sigabrt               1      0.00      0.00      0.00       371.11         257.40
+stress-ng: info:  [19000] passed: 0
+stress-ng: info:  [19000] failed: 2: sigabrt (2)
+stress-ng: metrc: [19008] sigsegv        14048418     14.99     10.65     19.24    937212.40      470046.38
+stress-ng: info:  [19008] passed: 2: sigsegv (2)
+stress-ng: info:  [19008] failed: 0
+stress-ng: info:  [19013] passed: 1: sigfpe (1)
+stress-ng: info:  [19013] failed: 1: sigfpe (1)
+stress-ng: metrc: [19018] sigtrap        22069176     15.00     10.13     19.77   1471659.35      737974.89
+stress-ng: info:  [19018] passed: 2: sigtrap (2)
+stress-ng: info:  [19018] failed: 0
+stress-ng: metrc: [19023] sigrt          62147632     46.00      8.87     20.72   1350907.00     2100526.19
+stress-ng: info:  [19023] passed: 2: sigrt (2)
+stress-ng: info:  [19023] failed: 0
+stress-ng: info:  [19044] passed: 0
+stress-ng: info:  [19044] failed: 0
+stress-ng: metrc: [19047] sighup              215     15.00      0.13      1.23        14.33         158.06
+stress-ng: info:  [19047] passed: 2: sighup (2)
+stress-ng: info:  [19047] failed: 0
+stress-ng: info:  [19377] passed: 0
+stress-ng: info:  [19377] failed: 0
+stress-ng: info:  [19385] sigxfsz: setrlimit failed, errno=-2147483643 (Invalid Argument)
+stress-ng: info:  [19386] sigxfsz: setrlimit failed, errno=-2147483643 (Invalid Argument)
+stress-ng: info:  [19382] passed: 0
+stress-ng: info:  [19382] failed: 2: sigxfsz (2)
+stress-ng: fail:  [19390] sigvtalrm: did not handle any itimer SIGVTALRM signals
+stress-ng: fail:  [19391] sigvtalrm: did not handle any itimer SIGVTALRM signals
+stress-ng: metrc: [19387] sigvtalrm             0     15.00     11.05     18.82         0.00           0.00
+stress-ng: info:  [19387] passed: 2: sigvtalrm (2)
+stress-ng: info:  [19387] failed: 0
+stress-ng: metrc: [19392] sigill          9723163     14.99     18.64     11.23    648602.90      325508.70
+stress-ng: info:  [19392] passed: 2: sigill (2)
+stress-ng: info:  [19392] failed: 0
+stress-ng: metrc: [19397] sigbus         17063200     15.00      9.67     20.21   1137520.04      570903.77
+stress-ng: info:  [19397] passed: 2: sigbus (2)
+stress-ng: info:  [19397] failed: 0
+stress-ng: metrc: [19402] fork              13525     15.00      0.82     13.25       901.65         961.01
+stress-ng: info:  [19402] passed: 2: fork (2)
+stress-ng: info:  [19402] failed: 0
+stress-ng: info:  [32934] passed: 0
+stress-ng: info:  [32934] failed: 0
+stress-ng: metrc: [32937] wait              22576     15.00      1.74     26.78      1504.94         791.65
+stress-ng: info:  [32937] passed: 2: wait (2)
+stress-ng: info:  [32937] failed: 0
+stress-ng: metrc: [32946] vfork             15769     15.00      0.56     13.05      1051.24        1158.95
+stress-ng: info:  [32946] passed: 2: vfork (2)
+stress-ng: info:  [32946] failed: 0
+stress-ng: info:  [48721] passed: 0
+stress-ng: info:  [48721] failed: 0
+=== pack
+packed
+snapshot: {"data":"UPID:pve:000BE3B6:072F0989:6B1E9422:qmsnapshot:109:
+A reboot is necessary to complete the installation process.
+up with kernel e66ab407
+=== PATCHED sigscal
+sigscal k threads 1: 921124 ops/s
+sigscal k procs 1: 936952 ops/s
+sigscal k threads 2: 1445834 ops/s
+sigscal k procs 2: 1668386 ops/s
+sigscal k threads 4: 1426730 ops/s
+sigscal k procs 4: 1648128 ops/s
+sigscal m threads 1: 2872465 ops/s
+sigscal m procs 1: 2734799 ops/s
+sigscal m threads 2: 4598291 ops/s
+sigscal m procs 2: 5619755 ops/s
+sigscal m threads 4: 4494740 ops/s
+sigscal m procs 4: 5540058 ops/s
+sigscal a threads 1: 5059754 ops/s
+sigscal a procs 1: 4794372 ops/s
+sigscal a threads 2: 7199081 ops/s
+sigscal a procs 2: 9665493 ops/s
+sigscal a threads 4: 6777161 ops/s
+sigscal a procs 4: 9358211 ops/s
+=== PATCHED stress-ng signal + process stressors
+stress-ng: metrc: [449] kill            9062281     15.00     10.30     19.52    604123.75      303963.64
+stress-ng: info:  [449] passed: 2: kill (2)
+stress-ng: info:  [449] failed: 0
+stress-ng: metrc: [456] sigq           41247750     15.00      6.47     23.41   2749846.33     1380436.07
+stress-ng: info:  [456] passed: 2: sigq (2)
+stress-ng: info:  [456] failed: 0
+stress-ng: metrc: [463] sigsuspend       573426     15.00      8.94     20.67     38225.14       19366.34
+stress-ng: info:  [463] passed: 2: sigsuspend (2)
+stress-ng: info:  [463] failed: 0
+stress-ng: metrc: [476] sigpending     11688210     15.00     11.56     18.33    779416.77      391043.54
+stress-ng: info:  [476] passed: 2: sigpending (2)
+stress-ng: info:  [476] failed: 0
+stress-ng: metrc: [481] sigchld           17613     15.00      0.16     12.64      1174.14        1376.55
+stress-ng: info:  [481] passed: 2: sigchld (2)
+stress-ng: info:  [481] failed: 0
+stress-ng: fail:  [18085] sigabrt: child did not abort as expected
+stress-ng: fail:  [18084] sigabrt: child did not abort as expected
+stress-ng: metrc: [18081] sigabrt               1      0.00      0.00      0.00       315.86         243.66
+stress-ng: info:  [18081] passed: 0
+stress-ng: info:  [18081] failed: 2: sigabrt (2)
+stress-ng: metrc: [18089] sigsegv        14593033     14.99     11.46     18.42    973351.14      488396.45
+stress-ng: info:  [18089] passed: 2: sigsegv (2)
+stress-ng: info:  [18089] failed: 0
+stress-ng: info:  [18094] passed: 1: sigfpe (1)
+stress-ng: info:  [18094] failed: 1: sigfpe (1)
+stress-ng: metrc: [18099] sigtrap        22720627     15.00     10.25     19.65   1514954.90      759680.81
+stress-ng: info:  [18099] passed: 2: sigtrap (2)
+stress-ng: info:  [18099] failed: 0
+stress-ng: metrc: [18104] sigrt          61558768     25.00      8.78     20.80   2462000.54     2081085.53
+stress-ng: info:  [18104] passed: 2: sigrt (2)
+stress-ng: info:  [18104] failed: 0
+stress-ng: info:  [18125] passed: 0
+stress-ng: info:  [18125] failed: 0
+stress-ng: metrc: [18128] sighup              240     15.00      0.13      1.33        16.00         165.14
+stress-ng: info:  [18128] passed: 2: sighup (2)
+stress-ng: info:  [18128] failed: 0
+stress-ng: info:  [18483] passed: 0
+stress-ng: info:  [18483] failed: 0
+stress-ng: info:  [18492] sigxfsz: setrlimit failed, errno=-2147483643 (Invalid Argument)
+stress-ng: info:  [18491] sigxfsz: setrlimit failed, errno=-2147483643 (Invalid Argument)
+stress-ng: info:  [18488] passed: 0
+stress-ng: info:  [18488] failed: 2: sigxfsz (2)
+stress-ng: fail:  [18497] sigvtalrm: did not handle any itimer SIGVTALRM signals
+stress-ng: fail:  [18496] sigvtalrm: did not handle any itimer SIGVTALRM signals
+stress-ng: metrc: [18493] sigvtalrm             0     14.99     11.14     18.76         0.00           0.00
+stress-ng: info:  [18493] passed: 2: sigvtalrm (2)
+stress-ng: info:  [18493] failed: 0
+stress-ng: metrc: [18498] sigill         10911337     15.00     19.42     10.48    727423.18      364897.33
+stress-ng: info:  [18498] passed: 2: sigill (2)
+stress-ng: info:  [18498] failed: 0
+stress-ng: metrc: [18503] sigbus         18489117     15.00     10.19     19.73   1232459.20      618145.56
+stress-ng: info:  [18503] passed: 2: sigbus (2)
+stress-ng: info:  [18503] failed: 0
+stress-ng: metrc: [18508] fork              15247     15.00      0.83     13.30      1016.39        1078.84
+stress-ng: info:  [18508] passed: 2: fork (2)
+stress-ng: info:  [18508] failed: 0
+stress-ng: info:  [33762] passed: 0
+stress-ng: info:  [33762] failed: 0
+Read from remote host 192.168.250.136: Connection reset by peer
+client_loop: send disconnect: Connection reset by peer
+VM 109 not answering: panic? resetting

@@ -250,7 +250,7 @@ lock path and deadlocked mallocscal; the second reads it once in a libroot const
 
 ### F21 detail: BMessage reply port slot leak (results/laptop-replyleak.txt)
 
-Each synchronous `SendMessage()` whose reply times out (or whose target goes away) replaces its cached reply port but never frees the slot (`Message.cpp`, since 2005, same in Haiku). After 3 such sends every synchronous send in the team creates and deletes a port of its own. `bench/replyleak.cpp` lists the team's ports during a slow send: stock uses a one-off `tmp_reply_port` after 4 timeouts; fixed builds keep using a cached port (x86_64 and 32-bit). Branch `bmessage-reply-slot-leak` (fix only); `bmessage-reply-port-cache` on top raises the cache from 3 to 16, created lazily (8-thread benchmark pending).
+Each synchronous `SendMessage()` whose reply times out (or whose target goes away) replaces its cached reply port but never frees the slot (`Message.cpp`, since 2005, same in Haiku). After 3 such sends every synchronous send in the team creates and deletes a port of its own. `bench/replyleak.cpp` lists the team's ports during a slow send: stock uses a one-off `tmp_reply_port` after 4 timeouts; fixed builds keep using a cached port (x86_64 and 32-bit). Branch `bmessage-reply-slot-leak` (fix only); `bmessage-reply-port-cache` (3 -> 16 ports) was measured and dropped: no gain at 8 thread pairs (results/laptop-msgscal-reply-cache.txt). The in-team collapse at 4+ pairs is user mutex convoys (spin experiment doubles it), not reply ports.
 
 ### F23: signals serialize on the team mutex (results/vm109-sigscal-stock.txt)
 
