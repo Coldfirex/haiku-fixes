@@ -15,13 +15,19 @@
  * 10 BView deep archive naming its child twice: one child, attach, delete
  * 11 BTextControl deep archive, bad layout token: Archive(), attach, delete
  * 12 BTabView deep archive, bad layout token: the same
+ * 13 BGroupView with a nested layout, deep archive: still unarchives (2 items)
+ * 14 the same, the outer layout also naming the inner layout's items
  */
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include <Application.h>
+#include <Button.h>
 #include <ColorControl.h>
+#include <GroupLayout.h>
+#include <GroupView.h>
 #include <Menu.h>
 #include <MenuBar.h>
 #include <MenuField.h>
@@ -237,6 +243,66 @@ run_test(int test)
 			view->Archive(&again, true);
 			attach_and_delete(view);
 			result(test, true, "archived, drawn, deleted");
+			break;
+		}
+		case 13:
+		case 14:
+		{
+			// 13: a real group view with a nested layout must still
+			// unarchive; 14: the same with the nested layout's items named
+			// again by the outer layout
+			BGroupView* real = new BGroupView(B_VERTICAL);
+			BGroupLayout* inner = new BGroupLayout(B_HORIZONTAL);
+			real->GroupLayout()->AddItem(inner);
+			inner->AddView(new BButton("b1", "one", NULL));
+			inner->AddView(new BButton("b2", "two", NULL));
+			real->GroupLayout()->AddView(new BStringView("s", "text"));
+			BMessage archive;
+			real->Archive(&archive, true);
+			delete real;
+			if (test == 14) {
+				// find the inner layout's archive and add its items to the
+				// outer layout's archive too
+				int32 layoutToken;
+				archive.FindInt32("BView:layout", &layoutToken);
+				BMessage objects;
+				char* name;
+				type_code type;
+				int32 count;
+				for (int32 i = 0; archive.GetInfo(B_MESSAGE_TYPE, i, &name,
+						&type, &count) == B_OK; i++) {
+					if (strcmp(name, "_managed_archivable") != 0)
+						continue;
+					BMessage outer;
+					archive.FindMessage(name, layoutToken - 1, &outer);
+					BMessage innerArchive;
+					int32 innerToken;
+					outer.FindInt32("BLayout:items", 0, &innerToken);
+					archive.FindMessage(name, innerToken - 1, &innerArchive);
+					int32 item;
+					for (int32 j = 0; innerArchive.FindInt32("BLayout:items",
+							j, &item) == B_OK; j++) {
+						outer.AddInt32("BLayout:items", item);
+						outer.AddFloat("BGroupLayout:item:weight", 1.0f);
+					}
+					archive.ReplaceMessage(name, layoutToken - 1, &outer);
+					break;
+				}
+			}
+			BGroupView* view = dynamic_cast<BGroupView*>(make(archive));
+			if (view == NULL) {
+				result(test, false, "not instantiated");
+				break;
+			}
+			int32 items = view->GroupLayout() != NULL
+				? view->GroupLayout()->CountItems() : -1;
+			BMessage again;
+			view->Archive(&again, true);
+			attach_and_delete(view);
+			char text[80];
+			sprintf(text, "outer items %ld, archived, drawn, deleted",
+				(long)items);
+			result(test, test == 14 || items == 2, text);
 			break;
 		}
 		case 7:

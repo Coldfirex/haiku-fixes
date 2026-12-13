@@ -103,6 +103,24 @@ BShelf::_AddReplicant() keeps only BViews; other objects are leaked, not used.
     use a lone layout item; the harness skips it.
 Harness: crashes in other threads (e.g. the window thread) show up as HANG with a "Crashed program"
 window; the syslog "DEBUGGER:"/"entered the debugger" lines say what happened.
+20. BColorControl (second commit, c132c7d802): archived text controls can be half made (the manager stops
+    calling AllUnarchived() after the first error), so _InitData() crashed in SetAlignment(). Fix: also
+    replace text fields without a text view.
+21. BSplitView (second commit, 6045228be6): when unarchiving fails, no AllUnarchived() runs at all, so
+    the managed path still had no layout. Fix: the archive constructor always makes the default split
+    layout; AllUnarchived() removes it before BView takes an archived one.
+22. BSlider: _hashcount unchecked; > 2^30 overflowed BeginLineArray(count * 2) -> debugger(), smaller
+    huge counts allocate/draw millions of lines. Fix: branch slider-hashmark-count (85ea03f581): at most
+    one hash mark per pixel at the DrawSliderHashMarks() call.
+23. BLayout::AllUnarchived(): items named by two layouts (double ownership -> use after free, SIGILL in
+    ArchiveObject when archiving), the layout itself or an ancestor, a view's layout, or the null token.
+    Fix: branch layout-archive-items (3c88b7f941): B_BAD_DATA. archtest 13 shows real nested layouts
+    still unarchive; archtest 14 crashes on stock, passes fixed.
+Root cause behind 12, 13, 16, 17, 20, 21: on an error the manager skips AllUnarchived() for all (ctor
+phase) or the remaining objects, deletes the objects nobody adopted, and instantiate_object() still
+returns the top object. A general fix (return NULL, or run every AllUnarchived()) changes ownership
+in ways that need their own study: objects held with B_DONT_ASSUME_OWNERSHIP would be freed under
+their holders. Kept per class for now.
 Open, not fixed: instantiate_object() returns the object even when managed unarchiving failed
 (AllUnarchived() errors); a general fix there interacts with how the manager deletes objects it did not
 see adopted (B_DONT_ASSUME_OWNERSHIP items), so the classes above are fixed one by one instead.
@@ -114,5 +132,5 @@ Harness lessons: run the fuzzing in its own thread beside app.Run() (shelves liv
 "hang" with a "debug task" thread is a debugger() call waiting for the crash dialog; syslog has the
 message ("entered the debugger: ...").
 
-Haiku master has the same code for 1-19 (checked 2026-12-12: ColorControl, Alert, ToolTip, Collator, MenuField,
-PictureButton, View AllUnarchived, SplitView, TextControl, TabView, Picture, BMCPrivate, ChannelControl, ChannelSlider).
+Haiku master has the same code for 1-23 (checked 2026-12-12: ColorControl, Alert, ToolTip, Collator, MenuField,
+PictureButton, View AllUnarchived, SplitView, TextControl, TabView, Picture, BMCPrivate, ChannelControl, ChannelSlider, Slider, Layout).
