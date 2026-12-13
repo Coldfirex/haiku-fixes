@@ -122,8 +122,16 @@ far less risk and stay useful with any lock change.
   213 timeouts, 205 late. Every loopback request/response over UDP (local DNS resolver, IPC over UDP)
   can stall for its full timeout. `WakeAll()` (UDP close) has the same window with B_RELEASE_ALL:
   bench/closewake.c saw a recv() not woken by close() once in 3000 rounds on stock.
-- F15 thread creation: `scal thread` (pthread_create + join) reports pthread_create failures at
-  4-8 workers in every kernel ("worker had errors"); not analysed yet.
+- F15 thread creation: `scal thread` (pthread_create + join) reported failures at 4-8 workers on the
+  laptop in every kernel. "(No error)" was a bench artifact (pthread_create returns its code, errno
+  untouched). bench/thrchurn.c prints the code and system used_threads: on VM 108 (2 vCPUs, stock)
+  1/2/8 workers x 8 s, 149k/134k/88k threads created, 0 failures, used_threads flat (~185-194):
+  dead threads are reaped promptly there. Not reproduced off the laptop; rerun thrchurn there.
+- F4 detail: io_context::lock is an rw_lock; get_fd()/get_open_fd() take it for reading (fstat still
+  scales: 5.0M -> 17.8M at 8 threads), insert_fd() (open, dup, socket) and close take it for writing
+  and scan the table linearly from 0 (F9): threads of one team doing open/close or dup/close
+  collapse (dup_close 1.87M -> 102k, processes scale to 10M). Linux: files_struct lookups under RCU
+  without locks, allocation under file_lock with a bitmap (find_next_fd). Architectural; not attempted.
 - F16 loopback delivery is serialized: every locally routed packet (datalink.cpp, RTF_LOCAL) is queued
   to the interface's receive_queue and handled by its single `device_consumer_thread`, so all loopback
   traffic of the system (TCP and UDP) is processed on one thread, with a context switch per packet.
