@@ -66,6 +66,10 @@
  *    layout asked the layout again, until the stack ran out
  * 44 BSlider real archive with hash marks, a frame 1.6e9 pixels wide and
  *    1.5e9 hash marks (fuzz seed 98 of campaign 5): attach, Draw(Bounds())
+ * 45 BGroupView with two plain views, real deep archive with both item weights
+ *    NaN (fuzz seed 127 of campaign 5): attach, size, draw
+ * 46 the same with both weights infinite
+ * 47 BSplitView with two plain views, both item weights NaN
  */
 
 #include <stdio.h>
@@ -178,6 +182,27 @@ archive_attach_and_delete(int test, BArchivable* object)
 		child->MinSize();
 	attach_and_delete(view);
 	result(test, true, "archived, sized, drawn, deleted");
+}
+
+
+// a real deep archive of the view, both item weights of its layout replaced
+static void
+weights_case(int test, BView* real, const char* field, float weight)
+{
+	BMessage archive;
+	real->Archive(&archive, true);
+	delete real;
+	int32 token;
+	BMessage layout;
+	if (archive.FindInt32("BView:layout", &token) != B_OK
+		|| !managed_object(archive, token, layout)
+		|| layout.ReplaceFloat(field, 0, weight) != B_OK
+		|| layout.ReplaceFloat(field, 1, weight) != B_OK) {
+		result(test, false, "no layout with two item weights in the archive");
+		return;
+	}
+	replace_managed_object(archive, token, layout);
+	archive_attach_and_delete(test, make(archive));
 }
 
 
@@ -825,6 +850,28 @@ run_test(int test)
 			sWindow->Unlock();
 			delete view;
 			result(test, true, "drawn, deleted");
+			break;
+		}
+		case 45:
+		case 46:
+		{
+			BGroupView* real = new BGroupView(B_HORIZONTAL);
+			// plain views have no maximum size, so the layout distributes
+			// the space by weight
+			real->AddChild(new BView("a", B_WILL_DRAW));
+			real->AddChild(new BView("b", B_WILL_DRAW));
+			float zero = 0;
+			weights_case(test, real, "BGroupLayout:item:weight",
+				test == 45 ? zero / zero : 1 / zero);
+			break;
+		}
+		case 47:
+		{
+			BSplitView* real = new BSplitView(B_HORIZONTAL);
+			real->AddChild(new BView("l", B_WILL_DRAW));
+			real->AddChild(new BView("r", B_WILL_DRAW));
+			float zero = 0;
+			weights_case(test, real, "BSplitLayout:item:weight", zero / zero);
 			break;
 		}
 		case 26:

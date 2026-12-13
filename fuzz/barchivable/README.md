@@ -258,6 +258,16 @@ after the summary showed only the main thread left, and the team's server_memory
 (archived bitmaps up to 2 GB are allowed); killed then, so whether it would have ended is not known; not
 pursued.
 
+Campaign 5 on libfix29, second run (seeds 121-128 x 100k, guarded 131-132 x 20k; nothing else running):
+42. SimpleLayouter::_CalculateSumWeight(): archived layout weights unchecked (group/split item,
+    grid row/column). One NaN weight makes the scale NaN and every scaled weight INT64_MIN: an even
+    count sums to 0 (on 32-bit the long return is 0 for any count) and _LayoutStandard() divides by
+    it (SIGFPE). Seed 127 at iteration 59284: a BGroupView with item weights 1 and NaN. Crashes main
+    too. Fix: branch layouter-weight-sum (76a44c4d43): negative, infinite and NaN weights count as 0
+    (ComplexLayouter::SetWeight() already clamps negative ones), equal weights whenever the integer
+    sum is 0. archtest 45-47.
+    Seeds 122 and 123: hang after the last iteration again (exit path, see above).
+
 Laptop KDL 2026-12-13 ~11:23, not a libbe bug: ASSERT page->Cache() == this (VMCache.h:358) in
 vm_soft_fault(), in debug_server's "Crashed program" alert thread, under swap (about 140 crash alerts
 of archtest/fuzzarch on main had piled up, plus the campaign). Known kernel race #1138 (fix: open

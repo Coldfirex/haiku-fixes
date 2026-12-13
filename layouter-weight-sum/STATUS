@@ -1,0 +1,15 @@
+state: draft, not submitted. Branch layouter-weight-sum on fork (commit 76a44c4d43) on main 466de7735f.
+subject: SimpleLayouter: count unusable weights as 0
+found: BArchivable instantiation fuzzing, campaign 5 (libfix29 run) seed 127 at iteration 59284: SIGFPE in SimpleLayouter::_LayoutStandard() from BTwoDimensionalLayout::CompoundLayouter::Layout(), a BGroupView archive whose group layout had item weights 1 and NaN (three items); hf fuzz/barchivable README, finding 42. Replays on main too.
+existing work: none (RenkuOS/Source PRs open + merged searched for "SimpleLayouter", "layout weight"; main log for src/kits/interface/layouter; 2026-12-13).
+upstream Haiku: same code in master (SimpleLayouter.cpp identical, checked 2026-12-13).
+review (completeness):
+- all weight readers from archives: BGroupLayout::ItemUnarchived() (kItemWeightField), BSplitLayout::ItemUnarchived() (kItemWeightField), BGridLayout(BMessage*) row/column weights. Group and grid weights go through CollapsingLayouter, which uses a SimpleLayouter, or a ComplexLayouter when items span several columns/rows (ComplexLayouter::SetWeight() stores max_c(weight, 0): NaN becomes 0, infinity stays, and passes the weights to SimpleLayouter::DistributeSize()); split weights go to a SimpleLayouter directly. Both divide only by _CalculateSumWeight()'s sum, so the fix sits there and covers all of them, and API callers too.
+- the only divisions by weights in the Interface Kit layout code are in SimpleLayouter (_LayoutStandard(), DistributeSize()); SplitLayout, GridLayout, GroupLayout, TwoDimensionalLayout, ComplexLayouter, CollapsingLayouter checked.
+- bounds: with all weights in [0, FLT_MAX] the float sum s is > 0 or 0; each scaled weight is at most about 100000 (w * 100000 / s, w <= s), so no int64 overflow and the 32-bit long return holds the sum; a sum that rounds to 0 (many tiny weights) now falls back to 1 each instead of dividing by 0.
+- behaviour: weights >= 0 lay out as before (the scale == 0 fallback is the same, now also taken when the integer sum is 0); negative weights set through the API now count as 0 (ComplexLayouter already did that), before they gave negative shares.
+- 32/64-bit: the long return type was the reason one NaN weight crashed 32-bit; bounded now.
+- style: 80 columns, Haiku style; FLT_MAX from <float.h>.
+REVIEW.md: bug fix from fuzzing, 1 file changed, 25 insertions(+), 10 deletions(-); §3 tests below; §9 no ABI change (static helper, private class).
+merge: merges cleanly with main 466de7735f and applies with the other 21 archive branches on f3139561f5 (arch28.diff).
+tests: TESTS-TBD
