@@ -116,6 +116,27 @@ answer(int fd, const BString& request)
 	} else if (strcmp(sMode, "chunkok") == 0) {
 		reply = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n"
 			"5\r\nhello\r\n6\r\n world\r\n0\r\n\r\n";
+	} else if (strcmp(sMode, "tecase") == 0) {
+		// B10: codings by path. All bodies are "hello world".
+		static const char kGzip[] = "\x1f\x8b\x08\x00\x00\x00\x00\x00\x04\x00"
+			"\xcb\x48\xcd\xc9\xc9\x57\x28\xcf\x2f\xca\x49\x01\x00\x85\x11"
+			"\x4a\x0d\x0b\x00\x00\x00";
+		const char* chunks = "5\r\nhello\r\n6\r\n world\r\n0\r\n\r\n";
+		reply = "HTTP/1.1 200 OK\r\n";
+		if (path == "/upper")
+			reply << "Transfer-Encoding: Chunked\r\n\r\n" << chunks;
+		else if (path == "/cl")
+			reply << "Transfer-Encoding: chunked\r\nContent-Length: 3\r\n\r\n"
+				<< chunks;
+		else if (path == "/list")
+			reply << "Transfer-Encoding: identity, chunked\r\n\r\n" << chunks;
+		else if (path == "/gzupper" || path == "/xgzip") {
+			reply << "Content-Encoding: "
+				<< (path == "/xgzip" ? "x-gzip" : "GZIP")
+				<< "\r\nContent-Length: 31\r\n\r\n";
+			reply.Append(kGzip, 31);
+		} else
+			reply << "Content-Length: 11\r\n\r\nhello world";
 	} else if (strcmp(sMode, "notfound") == 0) {
 		reply = "HTTP/1.1 404 Not Found\r\nContent-Length: 8\r\n\r\nnotfound";
 	} else if (strcmp(sMode, "securecookie") == 0) {
@@ -853,6 +874,29 @@ test_chunktrunc()
 }
 
 
+// B10: transfer and content codings in other cases, as lists, and chunked
+// with a Content-Length (which is to be ignored, RFC 9112 section 6.3).
+// Each should deliver the 11 bytes "hello world".
+static int
+test_tecase()
+{
+	start_server("tecase");
+	const char* paths[] = { "/plain", "/upper", "/cl", "/list", "/gzupper",
+		"/xgzip", NULL };
+	for (int i = 0; paths[i] != NULL; i++) {
+		BMallocIO output;
+		BUrlRequest* request = BUrlProtocolRoster::MakeRequest(
+			BUrl(url_for(paths[i]).String(), false), &output);
+		status_t s = run_request(request, 10000000);
+		BString body((const char*)output.Buffer(), output.BufferLength());
+		printf("%-9s request %s, ", paths[i], strerror(s));
+		hexdump("body", body);
+		delete request;
+	}
+	return 0;
+}
+
+
 // A complete chunked response (two chunks and the last chunk): must still
 // end with B_OK and all 11 bytes (checks B9 does not break normal use).
 static int
@@ -1005,7 +1049,7 @@ main(int argc, char** argv)
 {
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s urlenc|longproto|authat|b64|cookies|"
-			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|gopherhtml|urlsplit|formescape|certscope <port>|chunktrunc|"
+			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|gopherhtml|urlsplit|formescape|certscope <port>|chunktrunc|tecase|"
 			"chunkok|securecookie|devnull|upload|uploadlistener|uploadbig|"
 			"uploadbiglistener|notfound|fileurl <url>\n", argv[0]);
 		return 1;
@@ -1035,6 +1079,7 @@ main(int argc, char** argv)
 	if (!strcmp(t, "devnull")) return test_devnull();
 	if (!strcmp(t, "fileurl") && argc > 2) return test_fileurl(argv[2]);
 	if (!strcmp(t, "chunkok")) return test_chunkok();
+	if (!strcmp(t, "tecase")) return test_tecase();
 	if (!strcmp(t, "upload")) return test_upload(false, 6);
 	if (!strcmp(t, "uploadlistener")) return test_upload(true, 6);
 	if (!strcmp(t, "uploadbig")) return test_upload(false, 10000);
