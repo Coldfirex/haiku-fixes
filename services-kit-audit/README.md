@@ -401,3 +401,7 @@ only. Results are in each PR.md, raw output in results-2026-12-12/.
 | B30 | http-time-formats | sktest httptime | |
 | B32 | gopher-footer-output | sktest gopherfooter | |
 | B33 | geolocation-listener | sktest geocountry | |
+
+PR links (2026-12-13): prlinks.md (one prefilled compare link per branch,
+made by prlink.pl from each PR.md) and the private page
+https://claude.ai/artifact/VUJcrvTU3jNy1pqrG2hyMa built from it.
