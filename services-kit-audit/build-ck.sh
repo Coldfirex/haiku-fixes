@@ -48,8 +48,10 @@ cc $out/obj $T/src/tests/UnitTester.cpp "-I$T/src/tests"
 [ $fail = 0 ] || exit 1
 $CXX -shared -o $out/libcppunit.so $out/obj/cppunit/*.o -lbe 2>&1 | head
 $CXX -o $out/UnitTester $out/obj/UnitTester.o -L$out -lcppunit -lbe 2>&1 | head
+# Geolocation.o is left out: it needs BJson (libshared), and the cookie tests
+# do not use it; -z,defs would refuse the undefined reference.
 $CXX -shared -o $out/lib/servicekitcookietest.so $out/obj/test/*.o \
-	-Wl,-z,defs $out/obj/ns/*.o -L$out -lcppunit -lbe -lbnetapi -lnetwork -lcrypto -lssl -lz \
+	-Wl,-z,defs $(ls $out/obj/ns/*.o | grep -v /Geolocation.o) -L$out -lcppunit -lbe -lbnetapi -lnetwork -lcrypto -lssl -lz \
 	2>&1 | head
 ls -l $out/UnitTester $out/libcppunit.so $out/lib/servicekitcookietest.so \
 	2>/dev/null | awk '{print "built", $NF}'

@@ -18,9 +18,12 @@ One commit in src/kits/network/libnetservices2 (HttpBuffer.cpp, HttpBuffer.h, Ht
 
 A test program (`nstest`) runs a small HTTP server on 127.0.0.1 in the same team. libnetservices2 was built from main f3139561f5, with and without this change, on x86 (gcc 15, the x86_gcc2 hybrid VM) and x86_64 (gcc 15, VM).
 
-- `longheader`: a response with one 9000-byte header line. RESULT_LONGHEADER
-- `longurl`: a request with a 9000-byte path. RESULT_LONGURL
+- `longheader`: a response with one 9000-byte header line. With main, the request failed with "Response did not include a complete header section". With this change it ends with status 200 and the body `ok`. Same on both builds.
 
-RESULT_REST
+- `longurl`: a request with a 9000-byte path. With main, the request failed with "No capacity left in buffer to append data". With this change it is sent and ends with status 200. Same on both builds.
+
+
+The whole `nstest` suite (23 tests) was also run on both builds with every libnetservices2 fix from this audit applied together. Each difference from main was the one a fix is for. The tests that no fix targets (`slowupload`, `authsame`, `stall`, `bigzip`, `locale`, `chunkcl`) gave the same results as on main.
+
 
 Assisted-by: Claude Opus 5.5

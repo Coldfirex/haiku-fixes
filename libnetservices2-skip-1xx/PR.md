@@ -14,9 +14,12 @@ One commit in src/kits/network/libnetservices2 (HttpParser.cpp, HttpSession.cpp)
 
 A test program (`nstest`) runs a small HTTP server on 127.0.0.1 in the same team. libnetservices2 was built from main f3139561f5, with and without this change, on x86 (gcc 15, the x86_gcc2 hybrid VM) and x86_64 (gcc 15, VM).
 
-- `early103`: a 103 Early Hints response, then a 200 with a body, in one write. RESULT_EARLY103
-- `late103`: the same, with the 200 sent 300 ms after the 103, so it arrives in a later read. RESULT_LATE103
+- `early103`: a 103 Early Hints response, then a 200 with a body, in one write. With main, the result was status 103, and the 200 response, headers and all, came back as the body. With this change the result is status 200 with the body `ok`. Same on both builds.
 
-RESULT_REST
+- `late103`: the same, with the 200 sent 300 ms after the 103, so it arrives in a later read. The same as `early103`, with and without this change, on both builds.
+
+
+The whole `nstest` suite (23 tests) was also run on both builds with every libnetservices2 fix from this audit applied together. Each difference from main was the one a fix is for. The tests that no fix targets (`slowupload`, `authsame`, `stall`, `bigzip`, `locale`, `chunkcl`) gave the same results as on main.
+
 
 Assisted-by: Claude Opus 5.5

@@ -12,6 +12,7 @@ One commit in src/kits/network/libnetservices/HttpRequest.cpp: `git revert` it. 
 
 ## How this was tested
 
-A test program (`sktest urlsplit`) runs a small HTTP server on 127.0.0.1 in the same team. It sets the path `/a HTTP/1.1\r\nX-Injected: yes\r\nX-Pad: /a` with `SetPath()`, makes the request, and prints what the server received. libnetservices was built from main f3139561f5, with and without this change, on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). RESULT_URLSPLIT
+A test program (`sktest urlsplit`) runs a small HTTP server on 127.0.0.1 in the same team. It sets the path `/a HTTP/1.1\r\nX-Injected: yes\r\nX-Pad: /a` with `SetPath()`, makes the request, and prints what the server received. libnetservices was built from main f3139561f5, with and without this change, on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). Results, the same on all three builds: with main the request went out, and the server saw an injected `X-Injected: yes` header line. With this change the request ends with `B_BAD_VALUE` before connecting, and the server sees no connection at all.
+
 
 Assisted-by: Claude Opus 5.5

@@ -168,7 +168,12 @@ server_thread(void* data)
 		}
 		sLog << "  request " << sConnections << ": Host "
 			<< header_value(request, "Host") << ", Authorization "
-			<< header_value(request, "Authorization") << "\n";
+			<< header_value(request, "Authorization");
+		if (strcmp(sMode, "fieldredirect") == 0) {
+			sLog << ", Cookie " << header_value(request, "Cookie") << ", X-Other "
+				<< header_value(request, "X-Other");
+		}
+		sLog << "\n";
 		if (strcmp(sMode, "trickle") == 0) {
 			// B25: 10 body bytes, one every 0.5 s (5 s in all).
 			const char* head = "HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\n";
@@ -195,12 +200,11 @@ server_thread(void* data)
 		}
 		if (strcmp(sMode, "shortbody") == 0) {
 			// Never answer the first (short body) request: the client
-			// should fail on its own side. Answer later ones normally.
-			if (request.StartsWith("POST")) {
-				snooze(30000000);
-				close(fd);
+			// should fail on its own side. Keep its connection open (the fd
+			// is left behind) and go on accepting, so that later requests are
+			// answered normally and show whether the session still works.
+			if (request.StartsWith("POST"))
 				continue;
-			}
 		}
 		if (strcmp(sMode, "late103") == 0) {
 			// The 103 and the final response in separate writes, 300 ms apart,
