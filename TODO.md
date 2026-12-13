@@ -412,3 +412,10 @@ Details: pqc-review/STATUS ("RNG note"). Checked 2026-12-12: both true on main.
   AMD CCP and JH7110. No RDRAND/RDSEED use (arch_cpu.cpp only names the feature bit).
 Suggested order, if the user wants it: RDRAND/RDSEED as an extra entropy source -> secure_get_random() from the
 CSPRNG -> Yarrow to ChaCha20. Each a separate small change with its own tests.
+
+## Network: raw socket close frees a socket a reader may be blocked in (found 2026-12-13, perf-audit)
+`ipv4_close()` / `ipv6_close()` remove the RawSocket and `delete` it right away. A thread blocked in
+recv() on that socket (DatagramSocket::BlockingDequeue -> _Wait) wakes from the deleted semaphore and
+calls LockingBase::Lock(&fLock) on the freed object. UDP and link sockets close via WakeAll() and are
+freed later in free(); raw ones need the same (set error, WakeAll under fLock in close, delete in
+ipv4_free/ipv6_free). Needs a test: a thread in recvfrom() on SOCK_RAW while another closes it (root).

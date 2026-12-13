@@ -1,0 +1,21 @@
+state: local (32-bit VM 109 A/B running)
+topic: perf-audit F14
+branch: datagram-lost-wakeup on RenkuOS/Source main (f3139561f5)
+commit: (WIP message; final after VM 109)
+subject: net: wake a datagram reader that has not blocked yet
+existing-prs: none (searched 2026-12-12: DatagramSocket, ProtocolUtilities, lost wakeup, RELEASE_IF_WAITING, udp recv; #1040 only changed the UDP buffer size). haiku/master ProtocolUtilities.h has the same code (last change 06017a1d5a).
+tests:
+- VM 108 x86_64 2 vCPU, base 2027-1 + main kernel (ffaf1265) + main/patched udp ipv4 ipv6 stack (perf-audit/results/vm108-udp-lost-wakeup-ab.txt):
+  udploss 30 s, recv timeouts (of which arrived later): stock 1/27/81/151 (1/26/79/145), main 13/34/84/155 (12/33/80/151), patched 0/0/0/0 at 1/2/4/8 threads;
+  round trips main -> patched: 564k -> 936k (1 thr), 791k -> 1306k (2), 1005k -> 1317k (4), 1231k -> 1368k (8).
+  Patched soak: udploss 8 threads 600 s (27.4M round trips) + closewake 20000 rounds in parallel: 0 timeouts, 0 missed close wakeups, no panic.
+- closewake (recv() blocked while another thread closes): stock VM 108 1 miss in 3000 rounds (earlier run), stock VM 109 1 in 3000; patched 0 in 23000.
+- 32-bit VM 109 (gcc2 modules beb4c05a ipv4, f126867b udp, 2e3eae59 stack): running.
+review: 2026-12-12
+- every DatagramSocket user (UdpEndpoint, ipv4/ipv6 RawSocket, LinkProtocol) goes through Enqueue/EnqueueClone/BlockingDequeue (locked); fWaiting only touched under fLock.
+- WakeAll() now requires fLock: LinkProtocol::_MonitorEvent already held it; UdpEndpoint::Close() now takes it (no caller holds it: protocol close path). NotifyOne() takes fLock itself (only caller UdpDomainSupport::DeliverError holds the domain lock; order domain -> endpoint is the same as _DemuxUnicast -> Enqueue, never reversed).
+- timeout/interrupt leaves fWaiting incremented: at most one spurious wakeup later; BlockingDequeue loops on IsEmpty so it waits again. Same choice as stack/utility.cpp fifo.
+- peek path (_NotifyOneReader(false) after a peek) keeps its meaning: wakes another waiting reader if one is counted.
+- raw sockets: ipv4_close()/ipv6_close() delete the RawSocket at once; a reader blocked in its recv() then wakes from delete_sem and re-locks fLock in freed memory (use-after-free, pre-existing, not touched here) -> Known limits + hf TODO.
+- sibling with same API: usb ControlPipe::CancelQueuedTransfers uses B_RELEASE_IF_WAITING_ONLY deliberately (hot-unplug edge, different shape) - noted, not changed.
+- 32/64: int32 counter. Style: 80 cols. REVIEW.md: networking stack is not in the §4 high-risk list but headers/private/net is shared by kernel add-ons; < 400 lines; trailers.
