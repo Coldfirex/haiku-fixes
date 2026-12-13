@@ -1,0 +1,129 @@
+From a45c70c45b660835ee1b493653e4df869fe21414 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 22:35:30 -0600
+Subject: [PATCH] libnetservices: escape gopher menus fully when turning them
+ into HTML
+
+BGopherRequest turns a gopher menu into an HTML page. A gopher server
+could inject markup or script into that page:
+
+- _HTMLEscapeString() escaped & < > but not quotes, so a host or
+  selector with a " ended the href="..." attribute and could add
+  attributes of its own;
+- the links of telnet, tn3270 and CSO items were built after the
+  escaping, and a "URL:" selector of an HTML item replaced the escaped
+  link, so they went into the page as sent, including "><script>;
+- a "URL:" selector could link to javascript: or data:;
+- the default title, "Index of <request URL>", was not escaped.
+
+Escape " and ' too, escape the links that are built later and the
+URL in the title, and follow "URL:" selectors only to common schemes
+(http, https, ftp, gopher, mailto, news, nntp, telnet, irc, ircs, ssh,
+gemini); other ones link to the gopher selector, as before for items
+without "URL:".
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../network/libnetservices/GopherRequest.cpp  | 44 +++++++++++++++++--
+ 1 file changed, 40 insertions(+), 4 deletions(-)
+
+diff --git a/src/kits/network/libnetservices/GopherRequest.cpp b/src/kits/network/libnetservices/GopherRequest.cpp
+index e51d252846..0596c8bf6f 100644
+--- a/src/kits/network/libnetservices/GopherRequest.cpp
++++ b/src/kits/network/libnetservices/GopherRequest.cpp
+@@ -181,6 +181,31 @@ static const int32 kGopherBufferSize = 4096;
+ static const bool kInlineImages = true;
+ 
+ 
++// Schemes a gopher "URL:" selector may link to. Others (javascript:, data:,
++// file: ...) would run in or read from the page; those items link to the
++// gopher selector instead.
++static const char* kUrlSelectorSchemes[] = {
++	"http", "https", "ftp", "gopher", "mailto", "news", "nntp", "telnet",
++	"irc", "ircs", "ssh", "gemini", NULL
++};
++
++
++static bool
++is_allowed_url_selector(const BString& url)
++{
++	int32 colon = url.FindFirst(':');
++	if (colon <= 0)
++		return false;
++	BString scheme;
++	url.CopyInto(scheme, 0, colon);
++	for (int i = 0; kUrlSelectorSchemes[i] != NULL; i++) {
++		if (scheme.ICompare(kUrlSelectorSchemes[i]) == 0)
++			return true;
++	}
++	return false;
++}
++
++
+ BGopherRequest::BGopherRequest(const BUrl& url, BDataIO* output,
+ 	BUrlProtocolListener* listener, BUrlContext* context)
+ 	:
+@@ -527,6 +552,7 @@ BGopherRequest::_ParseInput(bool last)
+ 				link << fields.StringAt(FIELD_HOST);
+ 				if (fields.StringAt(FIELD_PORT) != "23")
+ 					link << ":" << fields.StringAt(FIELD_PORT);
++				_HTMLEscapeString(link);
+ 
+ 				item << "<a href=\"" << link << "\">"
+ 						"<span class=\"telnet\">" << title << "</span></a>"
+@@ -543,6 +569,7 @@ BGopherRequest::_ParseInput(bool last)
+ 				link << fields.StringAt(FIELD_HOST);
+ 				if (fields.StringAt(FIELD_PORT) != "23")
+ 					link << ":" << fields.StringAt(FIELD_PORT);
++				_HTMLEscapeString(link);
+ 
+ 				item << "<a href=\"" << link << "\">"
+ 						"<span class=\"telnet\">" << title << "</span></a>"
+@@ -562,6 +589,7 @@ BGopherRequest::_ParseInput(bool last)
+ 				link << fields.StringAt(FIELD_HOST);
+ 				if (fields.StringAt(FIELD_PORT) != "105")
+ 					link << ":" << fields.StringAt(FIELD_PORT);
++				_HTMLEscapeString(link);
+ 
+ 				item << "<a href=\"" << link << "\">"
+ 						"<span class=\"cso\">" << title << "</span></a>"
+@@ -589,8 +617,12 @@ BGopherRequest::_ParseInput(bool last)
+ 			case GOPHER_TYPE_HTML:
+ 				/* cf. gopher://pineapple.vg/1 */
+ 				if (fields.StringAt(FIELD_SELECTOR).StartsWith("URL:")) {
+-					link = fields.StringAt(FIELD_SELECTOR);
+-					link.Remove(0, 4);
++					BString url = fields.StringAt(FIELD_SELECTOR);
++					url.Remove(0, 4);
++					if (is_allowed_url_selector(url)) {
++						link = url;
++						_HTMLEscapeString(link);
++					}
+ 				}
+ 				/* cf. gopher://sdf.org/1/sdf/classes/ */
+ 
+@@ -649,8 +681,10 @@ BGopherRequest::_ParseInput(bool last)
+ 		}
+ 
+ 		if (fPosition == 0) {
+-			if (pageTitle.Length() == 0)
+-				pageTitle << "Index of " << Url();
++			if (pageTitle.Length() == 0) {
++				BString url = Url().UrlString();
++				pageTitle << "Index of " << _HTMLEscapeString(url);
++			}
+ 
+ 			const char *uplink = ".";
+ 			if (fPath.EndsWith("/"))
+@@ -743,5 +777,7 @@ BGopherRequest::_HTMLEscapeString(BString &str)
+ 	str.ReplaceAll("&", "&amp;");
+ 	str.ReplaceAll("<", "&lt;");
+ 	str.ReplaceAll(">", "&gt;");
++	str.ReplaceAll("\"", "&quot;");
++	str.ReplaceAll("'", "&#39;");
+ 	return str;
+ }
+-- 
+2.56.1.windows.2
+

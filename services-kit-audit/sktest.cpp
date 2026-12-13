@@ -19,6 +19,7 @@
 #include <OS.h>
 #include <Path.h>
 #include <String.h>
+#include <StringList.h>
 #include <Url.h>
 
 #include <HttpAuthentication.h>
@@ -142,6 +143,28 @@ server_thread(void* data)
 
 		BString request;
 		char buffer[4096];
+		if (strcmp(sMode, "gopherhtml") == 0) {
+			// S11: one hostile item per escaping gap.
+			while (request.FindFirst("\r\n") < 0) {
+				ssize_t n = recv(fd, buffer, sizeof(buffer), 0);
+				if (n <= 0)
+					break;
+				request.Append(buffer, n);
+			}
+			BString menu;
+			menu << "1quote\t/a\" onmouseover=\"alert(1)\t127.0.0.1\t" << sPort
+				<< "\r\n"
+				"8telnet\tuser\tx\"><img src=x onerror=alert(2)>\t23\r\n"
+				"hjs\tURL:javascript:alert(3)\t127.0.0.1\t" << sPort << "\r\n"
+				"hweb\tURL:http://example.com/\"><img src=x onerror=alert(4)>"
+				"\t127.0.0.1\t" << sPort << "\r\n"
+				"hok\tURL:https://example.com/ok\t127.0.0.1\t" << sPort << "\r\n"
+				".\r\n";
+			send(fd, menu.String(), menu.Length(), 0);
+			shutdown(fd, SHUT_RDWR);
+			close(fd);
+			continue;
+		}
 		while (request.FindFirst("\r\n\r\n") < 0) {
 			ssize_t n = recv(fd, buffer, sizeof(buffer), 0);
 			if (n <= 0)
@@ -652,6 +675,38 @@ test_authscope()
 }
 
 
+// S11: the HTML BGopherRequest makes of a hostile gopher menu.
+static int
+test_gopherhtml()
+{
+	start_server("gopherhtml");
+	BString url;
+	url.SetToFormat("gopher://127.0.0.1:%d/1/<b>x", sPort);
+	BMallocIO output;
+	BUrlRequest* request = BUrlProtocolRoster::MakeRequest(
+		BUrl(url.String(), false), &output, NULL);
+	if (request == NULL) {
+		printf("no gopher request\n");
+		return 1;
+	}
+	status_t s = run_request(request, 10000000);
+	printf("gopher request: %s, %" B_PRIuSIZE " bytes of HTML\n", strerror(s),
+		output.BufferLength());
+	BString html((const char*)output.Buffer(), output.BufferLength());
+	BStringList lines;
+	html.Split("\n", false, lines);
+	for (int32 i = 0; i < lines.CountStrings(); i++) {
+		const BString& line = lines.StringAt(i);
+		if (line.FindFirst("<a href=\"gopher") >= 0 || line.FindFirst("<a href=\"telnet") >= 0
+			|| line.FindFirst("<a href=\"http") >= 0 || line.FindFirst("<a href=\"java") >= 0
+			|| line.FindFirst("<title>") >= 0)
+			printf("  %s\n", line.String());
+	}
+	delete request;
+	return 0;
+}
+
+
 // S3: a redirect to the same origin keeps the credentials.
 static int
 test_credsame()
@@ -842,7 +897,7 @@ main(int argc, char** argv)
 {
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s urlenc|longproto|authat|b64|cookies|"
-			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|chunktrunc|"
+			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|gopherhtml|chunktrunc|"
 			"chunkok|securecookie|devnull|upload|uploadlistener|uploadbig|"
 			"uploadbiglistener|notfound|fileurl <url>\n", argv[0]);
 		return 1;
@@ -863,6 +918,7 @@ main(int argc, char** argv)
 	if (!strcmp(t, "credredirect")) return test_credredirect();
 	if (!strcmp(t, "credsame")) return test_credsame();
 	if (!strcmp(t, "authscope")) return test_authscope();
+	if (!strcmp(t, "gopherhtml")) return test_gopherhtml();
 	if (!strcmp(t, "chunktrunc")) return test_chunktrunc();
 	if (!strcmp(t, "securecookie")) return test_securecookie();
 	if (!strcmp(t, "devnull")) return test_devnull();

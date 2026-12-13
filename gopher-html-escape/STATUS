@@ -1,0 +1,20 @@
+state: committed (not pushed), branch gopher-html-escape, commit a45c70c45b on main f3139561f5.
+subject: libnetservices: escape gopher menus fully when turning them into HTML
+found: services-kit-audit S11 (code read).
+existing work: none (RenkuOS PRs open + merged "gopher", main log, 2026-12-12).
+upstream Haiku: same code in master.
+users: no in-tree program renders BGopherRequest output. WebPositive's HaikuWebKit 1.10.0 is built with curl
+  (USE_CURL ON, checked on VM 108), so it does not use BGopherRequest. Third-party apps only.
+review (2026-12-12, completeness):
+- every value that goes into the page checked: title (escaped, now with quotes: used in alt="" too), link (escaped
+  once at the top; telnet/tn3270/cso links rebuilt later -> now escaped after building; URL: link -> allow-list
+  then escaped), pageTitle from a TITLE info line (from escaped title), default "Index of <URL>" (now escaped),
+  uplink (constant).
+- escaping order: & first, so &quot; / &#39; are not double-escaped.
+- URL: allow-list: http https ftp gopher mailto news nntp telnet irc ircs ssh gemini, case-insensitive; anything
+  else (javascript:, data:, vbscript:, file:, " javascript:" with a space) keeps the gopher:// link (escaped).
+- inline images (kInlineImages) load from any gopher host: design, not changed.
+- 80 columns, Haiku style; gcc2 + x86 + x86_64 builds: PENDING (vmfollow.sh).
+REVIEW.md: security hardening, one file; §3 below; §9 no ABI change (static helper, private method body).
+tests: PENDING (vmfollow.sh): sktest gopherhtml (new; menu with a quote in a selector, markup in a telnet host,
+  URL:javascript:, markup in an http URL:, a plain https URL:; request path with <b>), stock vs fix, gcc2/x86/x86_64.
