@@ -82,3 +82,5 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | burl-userinfo-last-at | [1341](https://github.com/RenkuOS/Source/pull/1341) | BUrl: end the user information at the last '@' | services kit audit S10 |
 | burl-port-range | [1342](https://github.com/RenkuOS/Source/pull/1342) | BUrl: refuse ports above 65535 | services kit audit B4 |
 | burl-protocol-index | [1343](https://github.com/RenkuOS/Source/pull/1343) | BUrl: check all of a long scheme | services kit audit B2 |
+| burl-idna-uts46 | [1347](https://github.com/RenkuOS/Source/pull/1347) | BUrl: convert international host names as browsers do | services kit audit B5 |
+| cookie-ip-exact-match | [1348](https://github.com/RenkuOS/Source/pull/1348) | libnetservices: match IP address cookie domains exactly | services kit audit S8 |

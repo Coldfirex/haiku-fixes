@@ -417,8 +417,8 @@ Decisions taken 2026-12-13 (user: "start with #2, 4, 6"):
 
 | Finding | hf folder / branch | Test | State |
 |---|---|---|---|
-| B5 | burl-idna-uts46 | idnatest (ICU headers unpacked into ~/ska, not installed) | pushed, PR link ready |
-| S8, IP part | cookie-ip-exact-match | CookieTest::IpAddressDomainTest (new) | pushed, PR link ready |
+| B5 | submitted/burl-idna-uts46 (#1347) | idnatest (ICU headers unpacked into ~/ska, not installed) | submitted |
+| S8, IP part | submitted/cookie-ip-exact-match (#1348) | CookieTest::IpAddressDomainTest (new) | submitted |
 | B28 | b28-comment-879.md | (comment draft for #879, for the user to post) | drafted |
 
 Still for a decision: B3+B15, B24, B34, B17; S8's public suffix part.
