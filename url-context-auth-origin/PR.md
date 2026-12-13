@@ -4,11 +4,13 @@
 
 This change keys them by scheme, host and port, which is how RFC 9110 section 11.5 defines a protection space, and then by path (RFC 7617 section 2.2). Looking an authentication up still tries the longest path prefix first, and falls back to the context's empty authentication as before.
 
+A second commit fixes that lookup (B40). It cut the path back with `Truncate(FindLast('/'))`, which drops the slash as well: `/dir/x` became `/dir`, then the empty path. So an authentication stored for a directory (`/dir/`) or the root (`/`) was never found for the paths below it, though RFC 7617 section 2.2 says a directory covers them. It now tries `/dir/x`, `/dir/`, `/dir`, `/`, then the origin alone, so one stored for `/dir` is still found as before.
+
 Haiku has the same code.
 
 ## Revert plan
 
-One commit in src/kits/network/libnetservices/UrlContext.cpp: `git revert` it. Nothing depends on it.
+Two commits in src/kits/network/libnetservices/UrlContext.cpp: `git revert` the second (lookup) alone, or both. Nothing depends on them.
 
 ## How this was tested
 
@@ -20,5 +22,7 @@ A test program (`sktest authscope`) runs a small HTTP server on 127.0.0.1 in the
 libnetservices was built from main f3139561f5, with and without this change, on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). RESULT_AUTHSCOPE
 
 RESULT_REST
+
+A second test (`sktest authdir`) stores Basic credentials for `/dir/`, `/` and `/dir` in a fresh context each, and requests `/dir/x`, `/y` and `/dir/z`. RESULT_AUTHDIR
 
 Assisted-by: Claude Opus 5.5

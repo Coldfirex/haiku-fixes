@@ -720,6 +720,44 @@ test_authscope()
 }
 
 
+// B40: an authentication stored for a directory ("/dir/") or the root ("/")
+// is to be used for the paths below it; one stored for "/dir" (no slash)
+// was found for "/dir/x" before, and still is.
+static int
+test_authdir()
+{
+	start_server("authscope");
+	struct {
+		const char* user;
+		const char* storedFor;
+		const char* path;
+	} steps[] = {
+		{ "user4", "/dir/", "/dir/x" },
+		{ "user5", "/", "/y" },
+		{ "user6", "/dir", "/dir/z" },
+	};
+	for (int i = 0; i < 3; i++) {
+		BUrlContext* context = new BUrlContext();
+		BHttpAuthentication auth(steps[i].user, "pass");
+		auth.SetMethod(B_HTTP_AUTHENTICATION_BASIC);
+		context->AddAuthentication(BUrl(url_for(steps[i].storedFor).String(),
+			false), auth);
+		BMallocIO output;
+		BUrlRequest* request = BUrlProtocolRoster::MakeRequest(
+			BUrl(url_for(steps[i].path).String(), false), &output, NULL,
+			context);
+		status_t s = run_request(request, 10000000);
+		printf("stored %s for %s, request %s: %s\n", steps[i].user,
+			steps[i].storedFor, steps[i].path, strerror(s));
+		delete request;
+	}
+	print_log();
+	printf("(dXNlcjQ6cGFzcw== is user4:pass, dXNlcjU6cGFzcw== user5:pass, "
+		"dXNlcjY6cGFzcw== user6:pass)\n");
+	return 0;
+}
+
+
 // S7: a certificate exception accepted for one host, then the same
 // certificate from another host name. Needs an https server on 127.0.0.1
 // with a self-signed certificate (certscope.sh runs openssl s_server).
@@ -1262,7 +1300,7 @@ main(int argc, char** argv)
 {
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s urlenc|longproto|authat|b64|cookies|"
-			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|gopherhtml|urlsplit|formescape|certscope <port>|chunktrunc|tecase|datatest|digest|formparse|gopherfooter|"
+			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|gopherhtml|urlsplit|formescape|certscope <port>|chunktrunc|tecase|datatest|digest|formparse|gopherfooter|authdir|"
 			"chunkok|securecookie|devnull|upload|uploadlistener|uploadbig|"
 			"uploadbiglistener|notfound|fileurl <url>\n", argv[0]);
 		return 1;
@@ -1297,6 +1335,7 @@ main(int argc, char** argv)
 	if (!strcmp(t, "digest")) return test_digest();
 	if (!strcmp(t, "formparse")) return test_formparse();
 	if (!strcmp(t, "gopherfooter")) return test_gopherfooter();
+	if (!strcmp(t, "authdir")) return test_authdir();
 	if (!strcmp(t, "upload")) return test_upload(false, 6);
 	if (!strcmp(t, "uploadlistener")) return test_upload(true, 6);
 	if (!strcmp(t, "uploadbig")) return test_upload(false, 10000);
