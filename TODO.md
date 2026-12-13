@@ -428,3 +428,4 @@ CSPRNG -> Yarrow to ChaCha20. Each a separate small change with its own tests.
 - F24 follow-up: registrar timer_thread cost per message (BList::IndexOf over all runners, EventQueue memmove per firing); limits 1000 runners x 10 ms even with #1370.
 - #1366 (signal_lock): retest if #1275's code changes.
 - F25 (nice-19 hogs slow program start 15x): rerun forklat/shell loop on a kernel with #1274, and with #1105's setting off; then decide on a floor clamp in _ComputeEffectivePriority(). Laptop too (8 CPUs, 8 hogs).
+- F9 fd free-slot hint (branch vfs-fd-free-hint, 3f446377e6, not pushed): build x86_64 + gcc2 kernels; VM 108: fdscan stock vs patched, fdorder (POSIX lowest-fd model test), vfsstress soak; VM 109 32-bit; then review + hf folder. Checked: no RenkuOS PR on insert_fd/fd table (2026-12-13).
