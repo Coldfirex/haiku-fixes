@@ -322,4 +322,5 @@ program start (shell loop) 99 / 85-102 / 1.7 ms; fork+exec 80 / 89 / 1.0 ms; for
 but changes CPU sharing: 2 normal + 2 nice-19 busy loops, stock gives the nice ones 35% of the CPU (nice
 barely works), floor gives them nothing while the normal ones run (strict priority). Starving priority-1
 threads also starves the page scrubber (priority 1), and a niced thread holding a lock that normal threads
-need would stall them (no priority inheritance for mutexes). Decision for the user; not submitted.
+need would stall them (no priority inheritance for mutexes). Decided: record only, not submitted (branch
+sched-penalty-floor kept locally); recheck when #978 or #1105 merges.
