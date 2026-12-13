@@ -1,0 +1,41 @@
+slab memory manager: created area 0xffffffffa1801000 (141241)
+slab memory manager: created area 0xffffffffa2001000 (272170)
+slab memory manager: created area 0xffffffffa2801000 (272171)
+slab memory manager: created area 0xffffffffa3001000 (272172)
+slab memory manager: created area 0xffffffffa3801000 (272173)
+slab memory manager: created area 0xffffffffa4001000 (272174)
+slab memory manager: created area 0xffffffffa4801000 (272175)
+slab memory manager: created area 0xffffffffa5001000 (272176)
+slab memory manager: created area 0xffffffffa5801000 (272177)
+PANIC: acquire_spinlock(): Failed to acquire spinlock 0xffffffff9e5007d0 for a long time (value: deadbeef)
+Welcome to Kernel Debugging Land...
+revision: hrev60072+2027
+Thread 375833 "rawclose pthread" running on CPU 0
+stack trace for thread 375833 "rawclose pthread"
+    kernel stack: 0xffffffff80279000 to 0xffffffff8027e000
+      user stack: 0x00007f415fe1c000 to 0x00007f415fe5c000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8027db50 (+  32) ffffffff8016621b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff8027dba0 (+  80) ffffffff800bcdf0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff8027dc00 (+  96) ffffffff800be5e7   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x117
+ 3 ffffffff8027dc60 (+  96) ffffffff800be9ee   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x6e
+ 4 ffffffff8027dd50 (+ 240) ffffffff800bede7   <kernel_x86_64> panic + 0xb7
+ 5 ffffffff8027dd80 (+  48) ffffffff8007dffc   <kernel_x86_64> acquire_spinlock + 0xac
+ 6 ffffffff8027ddd0 (+  80) ffffffff800a1c65   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0x235
+ 7 ffffffff8027de30 (+  96) ffffffff8149f83f   </boot/system/add-ons/kernel/network/protocols/ipv4> ipv4_read_data(net_protocol*, unsigned long, unsigned int, net_buffer**) + 0xef
+ 8 ffffffff8027deb0 (+ 128) ffffffff8115aeb2   </boot/system/add-ons/kernel/network/stack> socket_receive(net_socket*, msghdr*, void*, unsigned long, int) + 0x172
+ 9 ffffffff8027df00 (+  80) ffffffff80109ae4   <kernel_x86_64> common_recv(int, void*, unsigned long, int, bool) + 0x44
+10 ffffffff8027df20 (+  32) ffffffff8010b6d1   <kernel_x86_64> _user_recv + 0x61
+11 ffffffff8027df30 (+  16) ffffffff80167f91   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff8027df30 (end = 0xffffffff8027dff8)
+ rax 0xac                  rbx 0x90fe97a000          rcx 0x18347b40bc
+ rdx 0x40                  rsi 0x7f415fe5b620        rdi 0x3
+ rbp 0x7f415fe5b610         r8 0x0                    r9 0x0
+ r10 0x0                   r11 0x206                 r12 0x0
+ r13 0x0                   r14 0x0                   r15 0x0
+ rip 0x18347b40bc          rsp 0x7f415fe5b5f8     rflags 0x206
+ vector: 0x63, error code: 0x0
+12 00007f415fe5b610 (+   0) 00000018347b40bc   </boot/system/lib/libroot.so> _kern_recv + 0x0c
+13 00007f415fe5b660 (+  80) 000001e4e2b65cce   </boot/home/perf/rawclose> _start (nearest) + 0x6e
+14 00007f415fe5b680 (+  32) 00000018347c3008   </boot/system/lib/libroot.so> pthread_exit (nearest) + 0x38
+15 0000000000000000 (+   0) 00007fffffda2258   <commpage> commpage_thread_exit + 0x00

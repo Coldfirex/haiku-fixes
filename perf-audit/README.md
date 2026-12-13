@@ -190,3 +190,34 @@ ephemeral ports), busy TCP servers/clients on RenkuOS degrade after ~2 minutes o
 | datagram-lost-wakeup | F14 | submitted #1313 | udploss/closewake laptop + x86_64 + 32-bit |
 
 Submitted 2026-12-13 as #1311/#1312/#1313 (folders in ../submitted/). Prefilled PR links: PR-LINKS-perf.md. Not patched (analysis + measurements only): F3-F9, F13, F15-F17.
+
+## Round 2 (2026-12-13): malloc, user mutexes, soft faults (laptop stock 2027-18, results/laptop-malloc-fault-mutex-stock.txt)
+
+Prompted by idumych's renku-work page ("Measuring multi-core scaling": small malloc/free 500x slower at
+8 threads in QEMU, blamed on one shared page lock; status "investigating", no PR).
+
+- F18 contended user mutexes convoy. bench/mutexcont.c: N threads, one pthread mutex, tiny critical
+  section: 1 thread 44.6M lock/unlock/s; 2 threads 292k/s total (150x less), 4: 1.04M, 8: 6.8M.
+  Cause: pthread_mutex_lock() and libroot's mutex_lock() call _kern_mutex_lock() on the first failure
+  (no spinning; libroot's MUTEX_FLAG_ADAPTIVE loop only retries while WAITING is set, and the malloc
+  mutexes don't set it), and user_mutex_unblock() hands the mutex to the sleeping waiter ("not merely an
+  unblock, but a hand-off"): the unlocking thread cannot retake it and must sleep, so every acquisition
+  costs a context switch. Linux futex/glibc: unlock releases, the waker can barge; FreeBSD libthr spins
+  _thr_spinloops (2000) on SMP before sleeping. No RenkuOS PR (#1038 is a sem race fix); Haiku same code.
+- F18a malloc: bench/mallocscal.c (each thread same work, 64-slot working set, blocks touched):
+  16-256 B: 1/2/4/8 threads = 0.04/0.12/0.20/5.4 s (147x at 8). 8 threads > 7 usable pools, so two
+  threads share a pool mutex -> F18 convoy. 2 threads 3.3x = false sharing of the packed pool mutexes and
+  dir_infos. Both are what open #1034 (DruSatori, 16 pools + cache-line padding) addresses; F18 remains
+  for any shared pool. MALLOC_OPTIONS=+ has no effect on stock (#1034 adds it).
+- F20 PagesAllocator (libroot malloc's page source, one per process): fLock is held across
+  resize_area() (grow and shrink of the heap area) and munmap() of chunks cut from it (TODOs in the code:
+  "We could use an inner lock here to avoid contention"); those syscalls take the global VM locks (F17).
+  FreePages() trims to 25% of used (min 512 KiB) under the lock. malloc_mmap() memsets every reused
+  chunk ("!cleared"): 128 KiB-1 MiB blocks cost ~39 us per malloc/free on ONE thread (15.6 s for 400k),
+  8 threads 4x that. OpenBSD's map() only needs zeroed pages for calloc/fresh-cache paths.
+- F19 soft page faults serialize per team. bench/faultonly.c (each thread its own 128 MiB area, untimed
+  create; timed: touch every page): threads 1/2/4/8 = 658k/162k/161k/170k faults/s TOTAL (2 threads 4x
+  slower than 1); processes 545k/804k/850k/954k. Per-team in the fault path: the address space read lock
+  and the translation map's recursive_lock (X86VMTranslationMap::Lock, a kernel mutex -> hand-off convoy,
+  same root as the kernel mutex section). Map() queues no TLB invalidation, so no ICIs. The kernel spin
+  experiment helped fault16 at N=2 only (9.3k -> 25.6k), like the other convoys.
