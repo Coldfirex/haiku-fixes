@@ -23,7 +23,6 @@ Revert the commit. Nothing depends on it. Huge counts then stop the team again.
 - A slider from a real archive with 5 hash marks on both sides (a fuzzer seed) draws as before.
 - Fuzzer with all 22 archive changes (campaign 5: 28 runs of 100,000 mutated archives, 8 of 20,000 under the guarded heap): it found two more stops, both fixed in this set, and a double free that main has too and that is not fixed here (described in the BTabView PR). Its other stops replay clean or are the guarded heap refusing a 96 GiB allocation. The 100 inputs saved from earlier campaigns replay without a crash.
 
-
 **32-bit**, QEMU VM, RenkuOS nightly built 2026-12-06 (`uname`: hrev60072+2027, a build number, not a date; package revision 1), x86_gcc2 hybrid: `libbe.so` and `archtest` built with gcc2 and with gcc 15 (x86), from main f3139561f5 and with all 22 archive changes. With the changes, `archtest` 1 to 47 pass with both compilers (15 and 16 also under the guarded heap).
 - `archtest` on main (same with both compilers unless noted): 44, `debugger()` "Calling BeginLineArray with a count <= 0". With the changes, all pass with both compilers.
 
