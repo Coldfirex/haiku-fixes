@@ -1,6 +1,6 @@
 # libnetservices: keep context authentications per scheme and port
 
-`BUrlContext` keeps authentications keyed by host and path only. Credentials stored for https://host/x are therefore also sent to http://host/x, in clear text, and to any other port on the host. `HttpRequest` stores them after a successful 401 exchange and sends them up front on later requests. A redirect from https to http on the same host, which a request follows by default, is enough to leak them.
+`BUrlContext` keeps authentications keyed by host and path only. Credentials stored for https://host/x are therefore also sent to http://host/x, in clear text, and to any other port on the host. `HttpRequest` stores an entry when a server answers 401, fills in the request's user name and password, and from then on sends them up front on every request the entry matches. A redirect from https to http on the same host, which a request follows by default, is enough to leak them.
 
 This change keys them by scheme, host and port, which is how RFC 9110 section 11.5 defines a protection space, and then by path (RFC 7617 section 2.2). Looking an authentication up still tries the longest path prefix first, and falls back to the context's empty authentication as before.
 
