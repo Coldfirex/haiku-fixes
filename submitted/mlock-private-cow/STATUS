@@ -72,3 +72,11 @@ Review 2026-12-12 (dcbeckman, CHANGES_REQUESTED on 9f6d9654aa): between the two 
   comparable: stock wires before checking; #1088's pre-check rejects gaps/file areas first, so calls fail faster).
   VM 108 rolled back, snapshot deleted. fc7c4b666e PUSHED to Coldfirex/Source mlock-private-cow (2026-12-12, fast-forward). Reply
   (REVIEW-REPLY.md) posted by the user on #1273 2026-12-12. Waiting for dcbeckman + a second kernel approval; merge after #1088.
+Review 2026-12-13 (dcbeckman, APPROVED at fc7c4b666e; optional: put mlock_split_race in the PR). Done: 4e9e0e5020
+  "tests/kernel: add mlock_split_race_test" (0007-*.patch) = mlock_split_race.c tidied to the tree's test style
+  (MIT header, PAGE_COUNT names, header comment), SimpleTest line in src/tests/system/kernel/Jamfile. 80 cols ok.
+  Pushed to Coldfirex/Source mlock-private-cow with --force-with-lease (fast-forward from fc7c4b666e). Reran today on
+  kernels without the PR: laptop x86_64 30 s ~4.7 M calls, VM 109 gcc2 20 s and x86 gcc 20 s ~3.3 M calls each:
+  0 "other" errors, final mlock/munlock 0 (gcc -Wall clean). VM 108 unreachable (ssh timeout), so no re-run with the
+  fix; the fix runs from 2026-12-12 stand. PR body: revert plan lists the 3 commits; test listed. Reply posted
+  (issuecomment-7678114900). Still waiting on a second kernel approval; merge after #1088.
