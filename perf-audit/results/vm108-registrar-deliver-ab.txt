@@ -1,0 +1,53 @@
+# VM 108 x86_64 stock kernel, registrar stock 8089c472 vs patched d82268c4 (registrar-deliver-backlog), 2026-12-13 12:57-13:06
+stock kernel 6cfb55b9 registrar 8089c472
+patched registrar d82268c4
+=== STOCK registrar
+regscal runners 150 x 5000 us: 6470 msgs/s (expected 30000, 22%); create 54.4 us/runner, delete 51.4 us/runner
+regscal runners 190 x 10000 us: 8991 msgs/s (expected 19000, 47%); create 68.6 us/runner, delete 18.9 us/runner
+regscal runners 300 x 10000 us: 2893 msgs/s (expected 30000, 10%); create 42.7 us/runner, delete 34.1 us/runner
+regscal runners 1000 x 10000 us: 2351 msgs/s (expected 100000, 2%); create 115.5 us/runner, delete 60.4 us/runner
+regscal runners 100 x 1000 us: 2518 msgs/s (expected 100000, 3%); create 87.7 us/runner, delete 36.7 us/runner
+regscal runners 1 x 100 us: 9657 msgs/s (expected 10000, 97%); create 145.0 us/runner, delete 85.0 us/runner
+regscal roster procs 1: 20265 registrar requests/s total
+regscal roster procs 2: 38039 registrar requests/s total
+regscal roster procs 4: 49840 registrar requests/s total
+regscal roster procs 8: 49077 registrar requests/s total
+packed
+snapshot: {"data":"UPID:pve:000D5DDF:07511593:6B1EEB4B:qmsnapshot:108:
+A reboot is necessary to complete the installation process.
+up with /boot/system/servers/registrar d82268c4
+=== PATCHED registrar
+regscal runners 150 x 5000 us: 27311 msgs/s (expected 30000, 91%); create 52.7 us/runner, delete 35.1 us/runner
+regscal runners 190 x 10000 us: 19000 msgs/s (expected 19000, 100%); create 41.8 us/runner, delete 36.2 us/runner
+regscal runners 300 x 10000 us: 23951 msgs/s (expected 30000, 80%); create 63.7 us/runner, delete 48.2 us/runner
+regscal runners 1000 x 10000 us: 4779 msgs/s (expected 100000, 5%); create 74.2 us/runner, delete 59.6 us/runner
+regscal runners 100 x 1000 us: 2952 msgs/s (expected 100000, 3%); create 59.6 us/runner, delete 276.5 us/runner
+regscal runners 1 x 100 us: 9918 msgs/s (expected 10000, 99%); create 98.0 us/runner, delete 81.0 us/runner
+regscal roster procs 1: 23546 registrar requests/s total
+regscal roster procs 2: 44067 registrar requests/s total
+regscal roster procs 4: 63163 registrar requests/s total
+regscal roster procs 8: 60121 registrar requests/s total
+=== sanity: roster, app launch/quit, broadcast watchers
+  team                               path  port flags signature
+    79     /boot/system/servers/registrar    15     6 (application/x-vnd.haiku-registrar)
+    72  /boot/system/servers/debug_server    10     6 (application/x-vnd.Haiku-debug_server)
+    77    /boot/system/servers/net_server    28     6 (application/x-vnd.haiku-net_server)
+    78  /boot/system/servers/power_daemon    21     4 (application/x-vnd.Haiku-powermanagement)
+    80 /boot/system/servers/syslog_daemon    30     6 (application/x-vnd.Haiku-SystemLogger)
+    76 /boot/syst...ervers/package_daemon    36     6 (application/x-vnd.haiku-package_daemon)
+    75  /boot/system/servers/mount_server    41     6 (application/x-vnd.Haiku-mount_server)
+   105  /boot/system/servers/media_server    86     6 (application/x-vnd.Be.media-server)
+   136    /boot/system/servers/app_server    88     6 (application/x-vnd.Haiku-app_server)
+   147               /boot/system/Tracker   101     2 (application/x-vnd.Be-TRAK)
+1
+
+0
+1
+=== stalled looper: 1000 runners x 10 ms while the receiver sleeps 0.5 s every 2 s (regscal runners keeps reading)
+regscal runners 2000 x 20000 us: 3561 msgs/s (expected 100000, 4%); create 43.9 us/runner, delete 97.5 us/runner
+rollback: {"data":"UPID:pve:000D6095:0751573A:6B1EEBF3:qmrollback:108:
+status after rollback: "status":"stopped"
+up with /boot/system/servers/registrar 8089c472
+delete snapshot: {"data":"UPID:pve:000D636B:07519263:6B1EEC8B:qmdelsnapshot:1
+"name":"pre-base-update-claude" "name":"current" 
+ALL-DONE
