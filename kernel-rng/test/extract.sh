@@ -1,8 +1,9 @@
 #!/bin/sh
-# Pull the HARDWARE_RANDOM_X86 block out of Random.cpp, renaming the real
-# instruction wrappers so the harness can wrap them.
-sed -n '/^#ifdef HARDWARE_RANDOM_X86$/,/^#endif	\/\/ HARDWARE_RANDOM_X86$/p' "$1" \
-	| sed '1d;$d' \
+# Copy the first HARDWARE_RANDOM_X86 block out of Random.cpp into hwblock.inc,
+# renaming the real instruction wrappers so rdtest.cpp can wrap them.
+# Usage: sh extract.sh path/to/src/system/kernel/util/Random.cpp
+awk '/^#ifdef HARDWARE_RANDOM_X86$/ && !s {s=1; next}
+	s && /^#endif.*HARDWARE_RANDOM_X86/ {exit} s' "$1" \
 	| sed 's/^rdrand32(uint32& value)$/real_rdrand32(uint32\& value)/; s/^rdseed32(uint32& value)$/real_rdseed32(uint32\& value)/' \
 	> hwblock.inc
 grep -c real_rd hwblock.inc
