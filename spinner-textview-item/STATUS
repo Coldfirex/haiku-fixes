@@ -1,0 +1,15 @@
+state: draft, not submitted. Branch spinner-textview-item on fork (commits 1a9374fcae, 876830fdc7; the first reworded from 20f8648e91, force-pushed with a lease) on main db81673e7e.
+subject: BAbstractSpinner: make its archives unarchive
+found: code reading while fixing finding 37 (the fuzzer's spinner archives); hf fuzz/barchivable README, findings 38 and 40. A real archive (BGroupView with a BSpinner added through both layout items, archtest 39) fails on main: syslog "Error in AllUnarchived method of object of type 8BSpinner"; with the first commit only: "instantiate_object failed: ... looking for class "SpinnerTextView"" and "Object requested from AllUnarchived() was not previously instantiated"; the layout has no items either way.
+existing work: none (RenkuOS/Source PRs open + merged searched for "AbstractSpinner", "BSpinner", "LayoutItem"; main log for AbstractSpinner.cpp; 2026-12-13).
+upstream Haiku: same code in master (checked 2026-12-13).
+review (completeness):
+- every Instantiate() of a private layout item in libbe checked (BTextControl, BMenuField, BAbstractSpinner): only this one made the wrong class.
+- the items' archive constructors read the same field (frame), so archives written before read the same.
+- shallow archive: BView::Archive() uses deep only for the children and the layout; a spinner has no layout of its own; its layout items are added by AllArchived() as before.
+- archives written before (with the private children) still fail; they never unarchived.
+- seen, not fixed (behaviour change, left for later): the archive constructor never reads _align, _button_style, _divider (FindInt32(name) value compared with B_OK).
+- 32/64-bit: no size-dependent code.
+REVIEW.md: bug fix, 1 file changed, 4 insertions(+), 2 deletions(-) in two commits; §3 tests below; §9 no ABI change.
+merge: merges cleanly with main and with the other 21 archive branches (combined diff arch26).
+tests: TESTS-TBD

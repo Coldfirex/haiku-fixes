@@ -867,7 +867,7 @@ install_crash_handler()
 	struct sigaction action;
 	memset(&action, 0, sizeof(action));
 	action.sa_sigaction = crash_handler;
-	action.sa_flags = SA_SIGINFO;
+	action.sa_flags = SA_SIGINFO | SA_ONSTACK;
 	sigaction(SIGSEGV, &action, NULL);
 	sigaction(SIGBUS, &action, NULL);
 	sigaction(SIGILL, &action, NULL);
@@ -1055,6 +1055,14 @@ static status_t
 run_thread(void*)
 {
 	sMainThread = find_thread(NULL);
+
+	// the crash handler needs a stack of its own to report a stack overflow
+	static char sAltStack[256 * 1024];
+	stack_t altStack;
+	altStack.ss_sp = sAltStack;
+	altStack.ss_size = sizeof(sAltStack);
+	altStack.ss_flags = 0;
+	sigaltstack(&altStack, NULL);
 	sExitCode = run(sArgc, sArgv);
 	sFuzzDone = true;
 	be_app->PostMessage(B_QUIT_REQUESTED);

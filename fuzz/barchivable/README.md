@@ -70,7 +70,8 @@ BShelf::_AddReplicant() keeps only BViews; other objects are leaked, not used.
    archives can still make AllUnarchived() fail); BUnarchiver::InstantiateObject() reports it, plain
    instantiate_object() (used by BShelf) does not.
 9. Standalone control layout items (BTextControl::LabelLayoutItem etc.) dereference their NULL parent in
-   MinSize(). Not reached by shelves directly. Noted; the harness skips using them alone.
+   MinSize(). Not reached by shelves directly. Noted; the harness skips using them alone. (Through a
+   layout they are: finding 37.)
 
 10. BSplitView: fSplitLayout stays NULL for an archive without a BSplitLayout (shallow, old-style - for
     which AllUnarchived() is never called - or another layout kind); Draw() crashes. Fix: branch
@@ -205,6 +206,36 @@ Found by campaign 5 (2026-12-13; first run on libfix23, restarted on libfix24, l
     used, or removed and deleted, the inner one's fields. Same mistake as the menu bar lookup in
     menufield-archive-menu and the text view lookup in textcontrol-archive-text. Fix: first commit
     on colorcontrol-archive-layout rewritten (4f0ba223f8): own children only. archtest 38.
+37. Control layout items (BTextControl, BMenuField, BAbstractSpinner: label and text view / menu
+    bar items) from an archive learn their control only in the control's AllUnarchived(); an
+    archive holding the items without the control leaves them with a NULL control, and IsVisible(),
+    SetFrame(), BaseMinSize(), FrameInParent() used it. Finding 9 said a lone item does not reach a
+    shelf; through a layout it does: a BCardView whose card layout held a spinner label item
+    (seeds 91, 92 of the libfix25 run; crash in BAbstractSpinner::_ValidateLayoutData() from
+    BCardLayout::_ValidateMinMax()). Crashes main too. Fix: branch layout-items-without-control
+    (008c9aa941): without a control the items are hidden and take no space. archtest 40-42.
+38. Code reading, not fuzzed: BAbstractSpinner::TextViewLayoutItem::Instantiate() made a
+    LabelLayoutItem, so the spinner's AllUnarchived() failed with B_BAD_TYPE and so did the whole
+    archive, for real archives of a spinner laid out through its items. Fix: branch
+    spinner-textview-item (1a9374fcae). archtest 39.
+39. BLayout::AllUnarchived(): a view item naming the layout's own view (seed 92 of the libfix25
+    run: a BCardView's first item named token 0, the card view) made sizing recurse until the
+    stack ran out (SIGSEGV with no handler output: the kernel could not push the signal frame;
+    found after giving the harness a sigaltstack). Crashes main too. Fix: third commit on
+    layout-archive-items (89c8810a4d): B_BAD_DATA for a view item naming the owner view or a view
+    above it. archtest 43.
+40. Code reading, with 38: a deep archive of a spinner held its private children (text view,
+    buttons) that have no Instantiate(), so every spinner archive failed to unarchive. Fix: second
+    commit on spinner-textview-item (876830fdc7): archive the spinner without children (the
+    archive constructor makes them). Seen, not fixed: the archive constructor never reads _align,
+    _button_style, _divider (FindInt32(name) value compared with B_OK).
+Laptop KDL 2026-12-13 ~11:23, not a libbe bug: ASSERT page->Cache() == this (VMCache.h:358) in
+vm_soft_fault(), in debug_server's "Crashed program" alert thread, under swap (about 140 crash alerts
+of archtest/fuzzarch on main had piled up, plus the campaign). Known kernel race #1138 (fix: open
+PR #1144, not ours). Since then ~/config/settings/system/debug_server/settings on the laptop kills
+archtest, archtest-x86 and fuzzarch without an alert (removed when the laptop is released). Hangs
+at seeds 94, 95, 96 of the libfix27 run (11:00-11:20) were swap stalls: none replays (libfix27,
+libfix28). The harness now has a sigaltstack, so stack overflows report a backtrace.
 Harness artifact, not a libbe bug: ui_color() crashes at 0x60008504 (seeds 15, 55, 58, 71, 72, 76,
 78; never on replay). A fuzzed control whose message is B_QUIT_REQUESTED, aimed at the application,
 made the harness's BApplication quit; ~BApplication() deleted the app_server's read-only memory

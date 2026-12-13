@@ -51,9 +51,19 @@
  * 36 BDragger archive with a parent relation ("_rel" 2), added to a window
  *    directly (no parent): attach, delete
  * 37 BColorControl real deep archive with a cell size of 786432: attach,
- *    draw (must not take long), delete
+ *    resize to its preferred size, Draw(Bounds()) as a shelf host could
  * 38 BColorControl with a BColorControl child, deep archive without the
  *    outer "_red": the outer one must not take or delete the inner fields
+ * 39 BGroupView holding a BSpinner through its label and text view layout
+ *    items, real deep archive: must instantiate (the text view item came
+ *    back as a label item: unarchiving failed, the layout had no items)
+ * 40 BGroupView holding a BSpinner through its label item, deep archive
+ *    without the spinner in the child list: the item has no spinner
+ * 41 the same with a BTextControl
+ * 42 the same with a BMenuField
+ * 43 BCardView deep archive whose first view item names the card view
+ *    itself (token 0, as in fuzz seed 92 of the libfix25 run): sizing the
+ *    layout asked the layout again, until the stack ran out
  */
 
 #include <stdio.h>
@@ -78,6 +88,7 @@
 #include <Picture.h>
 #include <PictureButton.h>
 #include <PopUpMenu.h>
+#include <Spinner.h>
 #include <SplitView.h>
 #include <StringView.h>
 #include <TabView.h>
@@ -668,9 +679,25 @@ run_test(int test)
 			real->Archive(&archive, true);
 			delete real;
 			archive.ReplaceFloat("_csize", 786432);
-			bigtime_t start = system_time();
-			archive_attach_and_delete(test, make(archive));
-			printf("%d: %.2f s\n", test, (system_time() - start) / 1e6);
+			BView* view = dynamic_cast<BView*>(make(archive));
+			if (view == NULL) {
+				result(test, false, "not instantiated");
+				break;
+			}
+			// as a shelf: its preferred size, then all of it drawn
+			sWindow->Lock();
+			sWindow->AddChild(view);
+			view->ResizeToPreferred();
+			float width = view->Bounds().Width();
+			view->Draw(view->Bounds());
+			view->Sync();
+			view->RemoveSelf();
+			sWindow->Unlock();
+			delete view;
+			char text[64];
+			snprintf(text, sizeof(text), "%.0f pixels wide, drawn, deleted",
+				width);
+			result(test, true, text);
 			break;
 		}
 		case 38:
@@ -696,6 +723,79 @@ run_test(int test)
 				inner->SetValue(0x10203000);
 			control->SetValue(0x30201000);
 			archive_attach_and_delete(test, control);
+			break;
+		}
+		case 39:
+		{
+			BGroupView* real = new BGroupView(B_HORIZONTAL);
+			BSpinner* spinner = new BSpinner("spinner", "Count:", NULL);
+			real->GroupLayout()->AddItem(spinner->CreateLabelLayoutItem());
+			real->GroupLayout()->AddItem(
+				spinner->CreateTextViewLayoutItem());
+			BMessage archive;
+			real->Archive(&archive, true);
+			delete real;
+			BView* view = dynamic_cast<BView*>(make(archive));
+			if (view == NULL || view->CountChildren() != 1
+				|| view->GetLayout() == NULL
+				|| view->GetLayout()->CountItems() != 2) {
+				delete view;
+				result(test, false, "no view or no layout items");
+				break;
+			}
+			archive_attach_and_delete(test, view);
+			break;
+		}
+		case 40:
+		case 41:
+		case 42:
+		{
+			BGroupView* real = new BGroupView(B_HORIZONTAL);
+			BLayoutItem* item;
+			if (test == 40) {
+				item = (new BSpinner("s", "Count:", NULL))
+					->CreateLabelLayoutItem();
+			} else if (test == 41) {
+				item = (new BTextControl("t", "Name:", "", NULL))
+					->CreateLabelLayoutItem();
+			} else {
+				item = (new BMenuField("m", "Kind:", new BPopUpMenu("k")))
+					->CreateLabelLayoutItem();
+			}
+			real->GroupLayout()->AddItem(item);
+			BMessage archive;
+			real->Archive(&archive, true);
+			delete real;
+			// the control is the only child; without it nothing sets the
+			// item's control
+			if (archive.RemoveName("_views") != B_OK) {
+				result(test, false, "no child list in the archive");
+				break;
+			}
+			archive_attach_and_delete(test, make(archive));
+			break;
+		}
+		case 43:
+		{
+			BCardView* real = new BCardView("cards");
+			real->AddChild(new BStringView("a", "first"));
+			real->AddChild(new BStringView("b", "second"));
+			BMessage archive;
+			real->Archive(&archive, true);
+			delete real;
+			int32 layoutToken, itemToken;
+			BMessage layout, item;
+			if (archive.FindInt32("BView:layout", &layoutToken) != B_OK
+				|| !managed_object(archive, layoutToken, layout)
+				|| layout.FindInt32("BLayout:items", 0, &itemToken) != B_OK
+				|| !managed_object(archive, itemToken, item)) {
+				result(test, false, "no card layout item in the archive");
+				break;
+			}
+			// the top object, the card view
+			item.ReplaceInt32("BViewLayoutItem:view", 0);
+			replace_managed_object(archive, itemToken, item);
+			archive_attach_and_delete(test, make(archive));
 			break;
 		}
 		case 26:

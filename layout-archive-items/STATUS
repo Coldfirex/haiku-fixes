@@ -1,13 +1,14 @@
-state: draft, not submitted. Branch layout-archive-items on fork (commits 3c88b7f941, eae4119324) on main f3139561f5.
+state: draft, not submitted. Branch layout-archive-items on fork (commits 3c88b7f941, eae4119324, 89c8810a4d) on main f3139561f5.
 subject: BLayout: check the items an archive names before adding them
-found: BArchivable instantiation fuzzing (hf fuzz/barchivable README, findings 23 and 31).
+found: BArchivable instantiation fuzzing (hf fuzz/barchivable README, findings 23, 31 and 39).
 existing work: none (RenkuOS/Source PRs open + merged searched for the class and functions, main log; 2026-12-12/13).
 upstream Haiku: same code in master (checked 2026-12-12/13).
 review (completeness):
 - items: null, already in a layout, a layout owned by a view, this layout or an ancestor refused.
 - archtest 13 shows a real nested layout still unarchives.
 - view items whose view token names no view (fView NULL) refused (second commit, campaign 4 seeds 74, 75, 77, archtest 31); other items without a view (spacers, nested layouts) are valid.
+- view items for the layout's owner view or a view above it refused (third commit, campaign 5 libfix25-run seed 92, archtest 43); the owner is found through the chain of layouts above this one. It is known when the layout unarchives in an archive as BArchiver writes it (the view comes before its layout and sets itself as owner in its AllUnarchived()); an archive edited to put the layout's token before its view's is not covered by this check (not seen in fuzzing).
 - standalone layout items (shelves never use one) not changed, noted in the README.
-REVIEW.md: bug fix from fuzzing, 1 file changed, 21 insertions(+) in two commits; §3 tests below; §9 no ABI change.
+REVIEW.md: bug fix from fuzzing, 1 file changed, 34 insertions(+) in three commits; §3 tests below; §9 no ABI change.
 merge: merges cleanly with main, with the open PRs that touch the same files (#1126, #1236-#1244, HiDPI) and with the other archive branches (all applied together on the laptop and VM 109).
 tests: TESTS-TBD
