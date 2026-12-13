@@ -36,7 +36,7 @@ libnetservices was built from main f3139561f5, with and without this change:
 
 Same results on x86_gcc2 hybrid (gcc 2.95.3), x86 and x86_64 (gcc 15), on VMs. The rest of the same suite was run before and after on all three builds. Nothing else changed.
 
-The in-tree CookieTest (UnitTester, built by hand with libnetservices from the same tree): with this change all 19 tests pass on x86_gcc2 and x86, including the updated `ExplodeTest` and the new `SecureOverwriteTest`. On main, those two fail (`ExplodeTest` at the case where a `Secure` cookie comes from http://, and `SecureOverwriteTest` because `s=2` over http:// was not refused with `B_NOT_ALLOWED`), and the other 17 pass. RESULT_X64
+The in-tree CookieTest (UnitTester, built by hand with libnetservices from the same tree): with this change all 19 tests pass on x86_gcc2, x86 and x86_64, including the updated `ExplodeTest` and the new `SecureOverwriteTest`. On main, those two fail (`ExplodeTest` at the case where a `Secure` cookie comes from http://, and `SecureOverwriteTest` because `s=2` over http:// was not refused with `B_NOT_ALLOWED`), and the other 17 pass.
 .
 
 Assisted-by: Claude Opus 5.5

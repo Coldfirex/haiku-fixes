@@ -14,7 +14,7 @@ One commit in src/kits/network/libnetservices2/HttpSerializer.cpp: `git revert` 
 
 A test program (`nstest`) runs a small HTTP server on 127.0.0.1 in the same team. libnetservices2 was built from main f3139561f5, with and without this change, on x86 (gcc 15, the x86_gcc2 hybrid VM) and x86_64 (gcc 15, VM).
 
-- `shortbody`: a POST with a 10-byte body declared as 100, then a second GET in the same session. With main, the short-body request never completed, the data thread used a full CPU (999 ms of the last second), and the second request, a GET, never completed either. With this change the short-body request fails with "Request body is shorter than its size", the data thread is idle (0 ms), and the second request completes with status 200. (These results are from x86.) RESULT_X64
+- `shortbody`: a POST with a 10-byte body declared as 100, then a second GET in the same session. With main, the short-body request never completed, the data thread used a full CPU (999 ms of the last second), and the second request, a GET, never completed either. With this change the short-body request fails with "Request body is shorter than its size", the data thread is idle (0 ms), and the second request completes with status 200. The results were the same on x86 and x86_64.
 
 - `slowupload`: a 4 MiB body to a server that waits 2 s before reading, so the client's writes block with a full buffer. The same with and without this change: the server receives all 4194304 bytes and answers 200.
 

@@ -16,7 +16,7 @@ A test program (`sktest certscope`) talks to `openssl s_server` on 127.0.0.1, wh
 1. requests https://127.0.0.1:P/ with a listener that accepts the certificate;
 2. requests https://localhost:P/, the same server under another host name, with a listener that refuses it.
 
-libnetservices was built from main f3139561f5, with and without this change, on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). Results on x86_gcc2 and x86 (the same on both). With main, the listener was asked once, for 127.0.0.1. The request to `localhost` then went through without asking, using the exception accepted for the other host. With this change the listener is asked again for `localhost`, and its refusal stops that request with `B_NOT_ALLOWED`. The 127.0.0.1 request behaves the same with and without the change: status 200, then an I/O error at the end of the body, which `s_server -www` causes. RESULT_X64
+libnetservices was built from main f3139561f5, with and without this change, on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). Results, the same on x86_gcc2, x86 and x86_64. With main, the listener was asked once, for 127.0.0.1. The request to `localhost` then went through without asking, using the exception accepted for the other host. With this change the listener is asked again for `localhost`, and its refusal stops that request with `B_NOT_ALLOWED`. The 127.0.0.1 request behaves the same with and without the change: status 200, then an I/O error at the end of the body, which `s_server -www` causes.
 
 
 Assisted-by: Claude Opus 5.5

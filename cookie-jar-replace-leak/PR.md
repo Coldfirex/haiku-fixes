@@ -28,7 +28,7 @@ libnetservices was built from main f3139561f5, with and without this change. Res
 
 The jar holds 1 cookie after `cookieleak`, and 50 after `cookieassign`, with and without the change.
 
-The rest of the same suite (URL parsing, cookies, auth, redirects, chunked, upload and `file:` URLs, plus runs under the guarded heap) was run before and after on all three builds. Nothing else changed. The in-tree CookieTest (src/tests/kits/net/service) passes with this change: all 18 tests pass with this change on x86_gcc2 and x86, as they do on main. RESULT_X64
+The rest of the same suite (URL parsing, cookies, auth, redirects, chunked, upload and `file:` URLs, plus runs under the guarded heap) was run before and after on all three builds. Nothing else changed. The in-tree CookieTest (src/tests/kits/net/service) passes with this change: all 18 tests pass with this change on x86_gcc2, x86 and x86_64, as they do on main.
 .
 
 Assisted-by: Claude Opus 5.5

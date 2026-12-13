@@ -20,7 +20,7 @@ A test program (`nstest`) runs a small HTTP server on 127.0.0.1 in the same team
 
 - `authredirect`: `SetAuthentication()`, then a redirect from 127.0.0.1 to `localhost` (another host). With main, the server saw `origuser:origpass` sent to `localhost` too. With this change the second request has no Authorization field. Same on both builds.
 
-- `fieldredirect`: `Authorization`, `Cookie` and `X-Other` fields, the same redirect. With main, `localhost` received the `Authorization` and `Cookie` fields along with `X-Other`. With this change it receives only `X-Other`. RESULT_X64
+- `fieldredirect`: `Authorization`, `Cookie` and `X-Other` fields, the same redirect. With main, `localhost` received the `Authorization` and `Cookie` fields along with `X-Other`. With this change it receives only `X-Other`. Same on x86 and x86_64.
 
 - `authsame`: `SetAuthentication()`, a redirect to another path on the same origin. The same with and without this change: the credentials go with both requests, which stay on the same origin.
 
