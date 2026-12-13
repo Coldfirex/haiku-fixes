@@ -1,7 +1,7 @@
-state: local (32-bit VM 109 A/B running)
+state: ready (branch pushed to fork; PR not opened)
 topic: perf-audit F14
 branch: datagram-lost-wakeup on RenkuOS/Source main (f3139561f5)
-commit: (WIP message; final after VM 109)
+commit: 6fbdc854a5 (v2: failed wait uncounts itself; v1 left the count)
 subject: net: wake a datagram reader that has not blocked yet
 existing-prs: none (searched 2026-12-12: DatagramSocket, ProtocolUtilities, lost wakeup, RELEASE_IF_WAITING, udp recv; #1040 only changed the UDP buffer size). haiku/master ProtocolUtilities.h has the same code (last change 06017a1d5a).
 tests:
@@ -10,11 +10,13 @@ tests:
   round trips main -> patched: 564k -> 936k (1 thr), 791k -> 1306k (2), 1005k -> 1317k (4), 1231k -> 1368k (8).
   Patched soak: udploss 8 threads 600 s (27.4M round trips) + closewake 20000 rounds in parallel: 0 timeouts, 0 missed close wakeups, no panic.
 - closewake (recv() blocked while another thread closes): stock VM 108 1 miss in 3000 rounds (earlier run), stock VM 109 1 in 3000; patched 0 in 23000.
-- 32-bit VM 109 (gcc2 modules beb4c05a ipv4, f126867b udp, 2e3eae59 stack): running.
+- 32-bit VM 109 v1 (udp f126867b): main 5/31/86/171 timeouts -> 0 (results/vm109-32bit-udp-ab-and-stock-vfs.txt). v2 (udp 554c4ad0): 0 timeouts blocking and non-blocking, closewake 0/23000, soak 600 s 8 thr + 4 nb thr clean (results/vm109-32bit-udp-v2.txt).
+- laptop v2 (udp 964cb753, main kernel ffaf1265): stock 2027-18 6/9/15/9 -> 0; 1 thr 2.87M -> 3.60M; nb unchanged; soak 600 s (65.4M + 32.7M nb round trips) + closewake 20000 clean (results/laptop-udp-lost-wakeup-v2.txt).
+- review fix (v2): MSG_DONTWAIT reads go through _Wait(0) and would have grown fWaiting forever with v1; v2 uncounts a failed wait when fWaiting > 0 (invariant fWaiting + pending releases = counted waiters).
 review: 2026-12-12
 - every DatagramSocket user (UdpEndpoint, ipv4/ipv6 RawSocket, LinkProtocol) goes through Enqueue/EnqueueClone/BlockingDequeue (locked); fWaiting only touched under fLock.
 - WakeAll() now requires fLock: LinkProtocol::_MonitorEvent already held it; UdpEndpoint::Close() now takes it (no caller holds it: protocol close path). NotifyOne() takes fLock itself (only caller UdpDomainSupport::DeliverError holds the domain lock; order domain -> endpoint is the same as _DemuxUnicast -> Enqueue, never reversed).
-- timeout/interrupt leaves fWaiting incremented: at most one spurious wakeup later; BlockingDequeue loops on IsEmpty so it waits again. Same choice as stack/utility.cpp fifo.
+- failed wait (timeout/interrupt/MSG_DONTWAIT) uncounts itself if fWaiting > 0; if 0, a release for it is pending and causes one spurious wakeup later (BlockingDequeue loops on IsEmpty). The fifo in utility.cpp leaves the count (it only waits with timeouts from blocking calls).
 - peek path (_NotifyOneReader(false) after a peek) keeps its meaning: wakes another waiting reader if one is counted.
 - raw sockets: ipv4_close()/ipv6_close() delete the RawSocket at once; a reader blocked in its recv() then wakes from delete_sem and re-locks fLock in freed memory (use-after-free, pre-existing, not touched here) -> Known limits + hf TODO.
 - sibling with same API: usb ControlPipe::CancelQueuedTransfers uses B_RELEASE_IF_WAITING_ONLY deliberately (hot-unplug edge, different shape) - noted, not changed.

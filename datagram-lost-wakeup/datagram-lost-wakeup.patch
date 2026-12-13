@@ -1,4 +1,4 @@
-From 6c49b406cd53f125fa96e13eb58530e26e535af6 Mon Sep 17 00:00:00 2001
+From 6fbdc854a5e03f0d0ee309e20826b945138de7a0 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sat, 12 Dec 2026 22:40:36 -0600
 Subject: [PATCH] net: wake a datagram reader that has not blocked yet
@@ -31,14 +31,18 @@ Tested with udploss (each thread: a UDP socket connected to itself on
 127.0.0.1, sends one datagram, receives it with a 1 s timeout; a
 timeout whose datagram arrives later is a missed wakeup) and closewake
 (a recv() blocked when another thread closes the socket must return):
-- x86_64 (2 vCPU VM, main kernel and modules vs. the same plus this
-  patch), receive timeouts in 30 s at 1/2/4/8 threads: 13/34/84/155
-  -> 0/0/0/0; 96% of the timed-out datagrams arrived later. Round
-  trips at 2 threads: 791k -> 1306k.
-- x86 gcc2 (same, 32-bit): 5/31/86/171 -> 0/0/0/0.
-- Both: 10 minutes of udploss at 8 threads (27.4M round trips) with
-  20000 closewake rounds alongside: no timeout, no recv() missed its
-  close. The stock kernels missed one close in 3000 rounds.
+- Laptop (i7-7700HQ, 8 threads; stock 2027-18 vs. the main kernel and
+  modules with this patch), receive timeouts in 30 s at 1/2/4/8
+  threads: 6/9/15/9 -> 0/0/0/0. Round trips at 1 thread: 2.87M ->
+  3.60M. Non-blocking receive (MSG_DONTWAIT polling): unchanged.
+- x86_64 VM (2 vCPUs, main kernel and modules with and without the
+  patch): 13/34/84/155 -> 0/0/0/0; 96% of the timed-out datagrams
+  arrived later.
+- x86 gcc2 VM (2 vCPUs, the same, 32-bit): 5/31/86/171 -> 0/0/0/0.
+- Laptop and 32-bit VM: 10 minutes of udploss at 8 threads, blocking
+  and non-blocking at once, with 20000 closewake rounds alongside: no
+  timeout, no recv() missed its close. Stock kernels missed one close
+  in 3000 rounds, on both VMs.
 
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
