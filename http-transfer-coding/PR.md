@@ -12,7 +12,7 @@ This change reads both fields as lists of lower-cased codings:
 - A single content coding of gzip, x-gzip or deflate is undone.
 - Content-Length is ignored when there is a Transfer-Encoding.
 
-curl and Firefox behave the same way. RenkuOS #879 made the matching change in libnetservices2.
+curl does the same. RenkuOS #879 made the matching change in libnetservices2.
 
 Haiku has the same code.
 

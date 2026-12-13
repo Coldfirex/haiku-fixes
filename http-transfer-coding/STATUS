@@ -6,8 +6,8 @@ existing work: RenkuOS #879 (janos-szenfner, merged) fixed the same in libnetser
   chunked, conflicting fields refused); the legacy BHttpRequest is untouched in main. #950 (chunk size bound) is
   legacy but other code. No open PR on this (2026-12-12).
 upstream Haiku: same code in master (HttpRequest.cpp:688, 695).
-others: curl and Firefox treat coding names case-insensitively, read Transfer-Encoding as a list, and ignore
-  Content-Length when Transfer-Encoding is present (RFC 9112 6.3 rule 3); curl accepts x-gzip.
+others: curl compares coding names case-insensitively, ignores Content-Length with chunked (k->ignore_cl),
+  and accepts x-gzip as an alias of gzip (lib/content_encoding.c).
 review (2026-12-12, completeness):
 - all fields of the name are read (BHttpHeaders keeps duplicates), lists split on ',', parameters after ';' cut,
   trimmed, lower-cased.
