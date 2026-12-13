@@ -5,6 +5,10 @@ existing work: none found.
 upstream Haiku: same code in master.
 spec: RFC 9110 11.5 protection space = canonical root URI (scheme + authority) + realm; RFC 7617 2.2 path depth.
 review (2026-12-12, completeness):
+- lookup keeps stock's path walk (Truncate at the last '/', slash dropped), so credentials stored for a directory
+  ('/dir/', '/') are not found below it: pre-existing, recorded as B40, not changed here.
+- TEST FIX 2026-12-12: sktest authscope first stored for "/" and so never matched in stock or fix (no
+  Authorization at all on VM 109 gcc2 stock); now stores for the requested path (as HttpRequest does after a 401).
 - AddAuthentication and GetAuthentication use the same key builder; the only callers: HttpRequest (401 handler,
   _SerializeHeaders) and HaikuDepot WebAppInterface (AddAuthentication(url) then a request to the same url: same key).
 - lookup: longest path prefix at '/' for this origin, then the "" entry from the constructor (old loop reached ""

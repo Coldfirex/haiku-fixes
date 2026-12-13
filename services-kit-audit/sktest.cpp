@@ -629,8 +629,10 @@ test_authscope()
 	};
 	for (int i = 0; i < 3; i++) {
 		BString stored;
-		stored.SetToFormat("%s://127.0.0.1:%d/", steps[i].storedFor,
-			sPort + steps[i].portOffset);
+		// Stored for the path that is requested, as HttpRequest does after a
+		// 401 (the lookup cuts "/a" to "" and never tries "/").
+		stored.SetToFormat("%s://127.0.0.1:%d%s", steps[i].storedFor,
+			sPort + steps[i].portOffset, steps[i].path);
 		BHttpAuthentication auth(steps[i].user, "pass");
 		auth.SetMethod(B_HTTP_AUTHENTICATION_BASIC);
 		context->AddAuthentication(BUrl(stored.String(), false), auth);
