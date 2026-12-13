@@ -566,7 +566,7 @@ test_cookieleak()
 static BNetworkCookieJar* sNdJar;
 static BString sNdCookie;
 static BUrl sNdUrl;
-static vint32 sNdDone;
+static int32 sNdDone;
 
 static status_t
 nextdomain_replacer(void*)
@@ -590,13 +590,13 @@ test_cookienextdomain()
 		const BNetworkCookie* c = it.NextDomain();
 		BString name = c->Name();
 		sNdCookie.SetToFormat("%s=new", name.String());
-		sNdUrl.SetUrlString(BString("http://") << c->Domain() << "/");
+		sNdUrl.SetUrlString(BString("http://") << c->Domain() << "/", false);
 		thread = spawn_thread(nextdomain_replacer, "replacer",
 			B_NORMAL_PRIORITY, NULL);
 		resume_thread(thread);
 		snooze(300000);
 		printf("AddCookie replacing the held cookie finished while the "
-			"iterator held it: %s\n", sNdDone ? "yes" : "no (waits)");
+			"iterator held it: %s\n", atomic_get(&sNdDone) ? "yes" : "no (waits)");
 		printf("held cookie still reads: %s=%s\n", c->Name().String(),
 			c->Value().String());
 	}
@@ -610,7 +610,7 @@ test_cookienextdomain()
 		values << " " << c->Name() << "=" << c->Value();
 	}
 	printf("after the iterator: replacer done %d, %d cookies:%s\n",
-		(int)sNdDone, n, values.String());
+		(int)atomic_get(&sNdDone), n, values.String());
 	return 0;
 }
 
