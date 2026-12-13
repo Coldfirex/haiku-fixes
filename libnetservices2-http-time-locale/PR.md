@@ -1,8 +1,8 @@
 # libnetservices2: parse and format HTTP dates in the POSIX locale
 
-HTTP dates use English day and month names (RFC 9110 section 5.6.7). But `BHttpTime` ran `strptime()` and `strftime()` in the current locale. After `setlocale(LC_ALL, "de_DE.UTF-8")`, `parse_http_time()` threw on `Sun, 06 Nov 1994 08:49:37 GMT`, and `format_http_time()` wrote German names. The legacy `BHttpTime` avoids this by switching the whole team to the POSIX locale with `setlocale()` around these calls.
+HTTP dates use English day and month names (RFC 9110 section 5.6.7). But `BHttpTime` ran `strptime()` and `strftime()` in the current locale. After `setlocale(LC_ALL, "de_DE.UTF-8")`, `parse_http_time()` threw on `Sun, 06 Nov 1994 08:49:37 GMT`, and `format_http_time()` wrote German names. The legacy `BHttpTime` already parses in the POSIX locale.
 
-This change switches only the calling thread to the POSIX locale, with `uselocale()`, while `BHttpTime` parses or formats. Other threads are not affected.
+This change switches the calling thread to the POSIX locale with `uselocale()` while `BHttpTime` parses or formats, as the legacy class does for parsing. Other threads are not affected.
 
 Haiku has the same code.
 
