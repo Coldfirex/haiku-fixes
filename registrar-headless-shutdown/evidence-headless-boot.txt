@@ -1,0 +1,334 @@
+# headless boot (VM 108, preliminary)
+
+## out/state-base.txt
+==ps
+Team                                                  Id #Threads  Gid  Uid 
+kernel_team                                            1       64    0    0 
+/boot/system/servers/launch_daemon                    67        2    0    0 
+/boot/system/servers/debug_server                     72        2    0    0 
+/boot/system/servers/mount_server                     73        1    0    0 
+/boot/system/servers/net_server                       74        3    0    0 
+/boot/system/servers/package_daemon                   75        2    0    0 
+/boot/system/servers/power_daemon                     76        2    0    0 
+/boot/system/servers/registrar                        77        6    0    0 
+/boot/system/servers/syslog_daemon                    78        2    0    0 
+/boot/system/servers/launch_daemon user               82        2    0    0 
+/boot/system/servers/media_server                     98        4    0    0 
+/boot/system/servers/app_server                      134       28    0    0 
+/boot/system/Tracker                                 144       14    0    0 
+/boot/system/Deskbar                                 146        5    0    0 
+/bin/sshd -D                                         157        1    0    0 
+/boot/system/servers/input_server                    161       11    0    0 
+/boot/system/servers/media_addon_server              197        5    0    0 
+/packages/openssh-10.6p2-2/.self/lib/openssh/sshd-session -D -R   425        1    0    0 
+/packages/openssh-10.6p2-2/.self/lib/openssh/sshd-session -D -R   427        1    0    0 
+/bin/bash -c echo ==ps; ps; echo ==mem; sysinfo -mem 2>/dev/nul   428        1    0    0 
+/boot/system/bin/ps                                  429        1    0    0 
+==mem
+3935756288 bytes free      (used/max  356937728 / 4292694016)
+                           (cached    411152384)
+==uptime
+ 13:38:34  up  0:00,  0 users,  load average: 0.23, 0.06, 0.02
+==launch
+                           Name  Type     State    Enabled
+----------------------------------------------------------
+     [;1mcheck-daylight-saving-time[0m  job      [31;1mstopped[0m  yes    
+                    [;1mfirst-login[0m  job      [31;1mstopped[0m  yes    
+                    [;1mupdate-time[0m  job      [31;1mstopped[0m  yes    
+                [;1muser-bootscript[0m  job      [31;1mstopped[0m  yes    
+                  [;1mx-vnd.be-post[0m  service  [31;1mstopped[0m  yes    
+                  [;1mx-vnd.be-trak[0m  service  [32;1mrunning[0m  yes    
+                  [;1mx-vnd.be-tskb[0m  service  [32;1mrunning[0m  yes    
+         [;1mx-vnd.haiku-app_server[0m  service  [32;1mrunning[0m  yes    
+    [;1mx-vnd.haiku-firstbootprompt[0m  job      [31;1mstopped[0m  yes    
+          [;1mx-vnd.haiku-installer[0m  job      [31;1mstopped[0m  yes    
+          [;1mx-vnd.haiku-launchbox[0m  job      [31;1mstopped[0m  yes    
+                  [;1mx-vnd.be-psrv[0m  service  [31;1mstopped[0m  yes    
+          [;1mx-vnd.haiku-autologin[0m  job      [31;1mstopped[0m  yes    
+        [;1mx-vnd.haiku-cddb_lookup[0m  job      [31;1mstopped[0m  yes    
+       [;1mx-vnd.haiku-debug_server[0m  service  [32;1mrunning[0m  yes    
+       [;1mx-vnd.haiku-media_server[0m  service  [32;1mrunning[0m  yes    
+        [;1mx-vnd.haiku-midi_server[0m  service  [31;1mstopped[0m  yes    
+       [;1mx-vnd.haiku-mount_server[0m  service  [32;1mrunning[0m  yes    
+         [;1mx-vnd.haiku-net_server[0m  service  [32;1mrunning[0m  yes    
+[;1mx-vnd.haiku-notification_server[0m  service  [31;1mstopped[0m  yes    
+     [;1mx-vnd.haiku-package_daemon[0m  service  [32;1mrunning[0m  yes    
+       [;1mx-vnd.haiku-power_daemon[0m  service  [32;1mrunning[0m  yes    
+          [;1mx-vnd.haiku-registrar[0m  service  [32;1mrunning[0m  yes    
+       [;1mx-vnd.haiku-systemlogger[0m  service  [32;1mrunning[0m  yes    
+==syslog
+KERN: app_server: desktop is not composited
+
+## out/state-headless-boot2.txt
+==ps
+Team                                                  Id #Threads  Gid  Uid 
+kernel_team                                            1       63    0    0 
+/boot/system/servers/launch_daemon                    67        2    0    0 
+/boot/system/servers/debug_server                     72        2    0    0 
+/boot/system/servers/package_daemon                   75        2    0    0 
+/boot/system/servers/power_daemon                     76        2    0    0 
+/boot/system/servers/mount_server                     77        1    0    0 
+/boot/system/servers/net_server                       78        3    0    0 
+/boot/system/servers/registrar                        79        6    0    0 
+/boot/system/servers/syslog_daemon                    80        2    0    0 
+/boot/system/servers/launch_daemon user               84        2    0    0 
+/boot/system/bin/consoled                            102        3    0    0 
+/bin/sshd -D                                         137        1    0    0 
+/bin/sh --login                                      141        1    0    0 
+/boot/system/bin/sleep 999998                       1234        1    0    0 
+/packages/openssh-10.6p2-2/.self/lib/openssh/sshd-session -D -R  1241        1    0    0 
+/packages/openssh-10.6p2-2/.self/lib/openssh/sshd-session -D -R  1243        1    0    0 
+/boot/system/bin/shutdown -r                        1244        1    0    0 
+/boot/system/servers/media_server                   1245        1    0    0 
+/packages/openssh-10.6p2-2/.self/lib/openssh/sshd-session -D -R  1256        1    0    0 
+/packages/openssh-10.6p2-2/.self/lib/openssh/sshd-session -D -R  1258        1    0    0 
+/bin/bash -c echo ==ps; ps; echo ==mem; sysinfo -mem 2>/dev/nul  1259        1    0    0 
+/boot/system/bin/ps                                 1260        1    0    0 
+==mem
+4018184192 bytes free      (used/max  274509824 / 4292694016)
+                           (cached    189038592)
+==uptime
+ 13:42:38  up  0:02,  0 users,  load average: 0.10, 0.04, 0.01
+==launch
+                           Name  Type     State    Enabled
+----------------------------------------------------------
+     [;1mcheck-daylight-saving-time[0m  job      [31;1mstopped[0m  yes    
+                    [;1mfirst-login[0m  job      [31;1mstopped[0m  yes    
+                    [;1mupdate-time[0m  job      [31;1mstopped[0m  yes    
+                [;1muser-bootscript[0m  job      [31;1mstopped[0m  yes    
+           [;1mx-vnd.haiku-consoled[0m  service  [32;1mrunning[0m  yes    
+    [;1mx-vnd.haiku-firstbootprompt[0m  job      [31;1mstopped[0m  yes    
+          [;1mx-vnd.haiku-installer[0m  job      [31;1mstopped[0m  yes    
+          [;1mx-vnd.haiku-launchbox[0m  job      [31;1mstopped[0m  yes    
+                  [;1mx-vnd.be-psrv[0m  service  [31;1mstopped[0m  yes    
+          [;1mx-vnd.haiku-autologin[0m  job      [31;1mstopped[0m  yes    
+        [;1mx-vnd.haiku-cddb_lookup[0m  job      [31;1mstopped[0m  yes    
+       [;1mx-vnd.haiku-debug_server[0m  service  [32;1mrunning[0m  yes    
+       [;1mx-vnd.haiku-media_server[0m  service  [32;1mrunning[0m  yes    
+        [;1mx-vnd.haiku-midi_server[0m  service  [31;1mstopped[0m  yes    
+       [;1mx-vnd.haiku-mount_server[0m  service  [32;1mrunning[0m  yes    
+         [;1mx-vnd.haiku-net_server[0m  service  [32;1mrunning[0m  yes    
+[;1mx-vnd.haiku-notification_server[0m  service  [31;1mstopped[0m  yes    
+     [;1mx-vnd.haiku-package_daemon[0m  service  [32;1mrunning[0m  yes    
+       [;1mx-vnd.haiku-power_daemon[0m  service  [32;1mrunning[0m  yes    
+          [;1mx-vnd.haiku-registrar[0m  service  [32;1mrunning[0m  yes    
+       [;1mx-vnd.haiku-systemlogger[0m  service  [32;1mrunning[0m  yes    
+==syslog
+KERN: package_daemon: [9859631:    94] Failed to open packages activation file /boot/home/config/packages/administrative/activated-packages: No such file or directory
+KERN: package_daemon: [9860860:    94] KERN: Failed to get activated packages info from activated packages file. Assuming all package files in package directory are activated.
+
+## out/state-headless.txt
+==ps
+Team                                                  Id #Threads  Gid  Uid 
+kernel_team                                            1       63    0    0 
+/boot/system/servers/launch_daemon                    67        3    0    0 
+/boot/system/servers/debug_server                     72        2    0    0 
+/boot/system/servers/package_daemon                   75        2    0    0 
+/boot/system/servers/power_daemon                     76        2    0    0 
+/boot/system/servers/mount_server                     77        1    0    0 
+/boot/system/servers/net_server                       78        3    0    0 
+/boot/system/servers/registrar                        79        6    0    0 
+/boot/system/servers/syslog_daemon                    80        2    0    0 
+/boot/system/servers/launch_daemon user               84        2    0    0 
+/boot/system/bin/consoled                            102        3    0    0 
+/bin/sshd -D                                         137        1    0    0 
+/bin/sh --login                                      141        1    0    0 
+/packages/openssh-10.6p2-2/.self/lib/openssh/sshd-session -D -R   365        1    0    0 
+/packages/openssh-10.6p2-2/.self/lib/openssh/sshd-session -D -R   367        1    0    0 
+/bin/bash -c echo ==ps; ps; echo ==mem; sysinfo -mem 2>/dev/nul   368        1    0    0 
+/boot/system/bin/ps                                  369        1    0    0 
+==mem
+4029190144 bytes free      (used/max  263503872 / 4292694016)
+                           (cached    176730112)
+==uptime
+ 13:40:14  up  0:00,  0 users,  load average: 0.05, 0.01, 0.00
+==launch
+                           Name  Type     State    Enabled
+----------------------------------------------------------
+     [;1mcheck-daylight-saving-time[0m  job      [31;1mstopped[0m  yes    
+                    [;1mfirst-login[0m  job      [31;1mstopped[0m  yes    
+                    [;1mupdate-time[0m  job      [31;1mstopped[0m  yes    
+                [;1muser-bootscript[0m  job      [31;1mstopped[0m  yes    
+           [;1mx-vnd.haiku-consoled[0m  service  [32;1mrunning[0m  yes    
+    [;1mx-vnd.haiku-firstbootprompt[0m  job      [31;1mstopped[0m  yes    
+          [;1mx-vnd.haiku-installer[0m  job      [31;1mstopped[0m  yes    
+          [;1mx-vnd.haiku-launchbox[0m  job      [31;1mstopped[0m  yes    
+                  [;1mx-vnd.be-psrv[0m  service  [31;1mstopped[0m  yes    
+          [;1mx-vnd.haiku-autologin[0m  job      [31;1mstopped[0m  yes    
+        [;1mx-vnd.haiku-cddb_lookup[0m  job      [31;1mstopped[0m  yes    
+       [;1mx-vnd.haiku-debug_server[0m  service  [32;1mrunning[0m  yes    
+       [;1mx-vnd.haiku-media_server[0m  service  [31;1mstopped[0m  yes    
+        [;1mx-vnd.haiku-midi_server[0m  service  [31;1mstopped[0m  yes    
+       [;1mx-vnd.haiku-mount_server[0m  service  [32;1mrunning[0m  yes    
+         [;1mx-vnd.haiku-net_server[0m  service  [32;1mrunning[0m  yes    
+[;1mx-vnd.haiku-notification_server[0m  service  [31;1mstopped[0m  yes    
+     [;1mx-vnd.haiku-package_daemon[0m  service  [32;1mrunning[0m  yes    
+       [;1mx-vnd.haiku-power_daemon[0m  service  [32;1mrunning[0m  yes    
+          [;1mx-vnd.haiku-registrar[0m  service  [32;1mrunning[0m  yes    
+       [;1mx-vnd.haiku-systemlogger[0m  service  [32;1mrunning[0m  yes    
+==syslog
+KERN: unknown: [6912321:    17] Failed to open packages activation file: No such file or directory
+KERN: unknown: [6913017:    17] Loading packages from activation file failed. Loading all packages in packages directory.
+KERN: package_daemon: [9859631:    94] Failed to open packages activation file /boot/home/config/packages/administrative/activated-packages: No such file or directory
+KERN: package_daemon: [9860860:    94] KERN: Failed to get activated packages info from activated packages file. Assuming all package files in package directory are activated.
+
+## out/state-headless90s.txt
+==ps
+Team                                                  Id #Threads  Gid  Uid 
+kernel_team                                            1       63    0    0 
+/boot/system/servers/launch_daemon                    67        3    0    0 
+/boot/system/servers/debug_server                     72        2    0    0 
+/boot/system/servers/package_daemon                   75        2    0    0 
+/boot/system/servers/power_daemon                     76        2    0    0 
+/boot/system/servers/mount_server                     77        1    0    0 
+/boot/system/servers/net_server                       78        3    0    0 
+/boot/system/servers/registrar                        79        6    0    0 
+/boot/system/servers/syslog_daemon                    80        2    0    0 
+/boot/system/servers/launch_daemon user               84        2    0    0 
+/boot/system/bin/consoled                            102        3    0    0 
+/bin/sshd -D                                         137        1    0    0 
+/bin/sh --login                                      141        1    0    0 
+/packages/openssh-10.6p2-2/.self/lib/openssh/sshd-session -D -R   743        1    0    0 
+/packages/openssh-10.6p2-2/.self/lib/openssh/sshd-session -D -R   745        1    0    0 
+/bin/bash -c echo ==ps; ps; echo ==mem; sysinfo -mem 2>/dev/nul   746        1    0    0 
+/boot/system/bin/ps                                  747        1    0    0 
+==mem
+4028141568 bytes free      (used/max  264552448 / 4292694016)
+                           (cached    177512448)
+==uptime
+ 13:41:14  up  0:01,  0 users,  load average: 0.02, 0.01, 0.00
+==launch
+                           Name  Type     State    Enabled
+----------------------------------------------------------
+     [;1mcheck-daylight-saving-time[0m  job      [31;1mstopped[0m  yes    
+                    [;1mfirst-login[0m  job      [31;1mstopped[0m  yes    
+                    [;1mupdate-time[0m  job      [31;1mstopped[0m  yes    
+                [;1muser-bootscript[0m  job      [31;1mstopped[0m  yes    
+           [;1mx-vnd.haiku-consoled[0m  service  [32;1mrunning[0m  yes    
+    [;1mx-vnd.haiku-firstbootprompt[0m  job      [31;1mstopped[0m  yes    
+          [;1mx-vnd.haiku-installer[0m  job      [31;1mstopped[0m  yes    
+          [;1mx-vnd.haiku-launchbox[0m  job      [31;1mstopped[0m  yes    
+                  [;1mx-vnd.be-psrv[0m  service  [31;1mstopped[0m  yes    
+          [;1mx-vnd.haiku-autologin[0m  job      [31;1mstopped[0m  yes    
+        [;1mx-vnd.haiku-cddb_lookup[0m  job      [31;1mstopped[0m  yes    
+       [;1mx-vnd.haiku-debug_server[0m  service  [32;1mrunning[0m  yes    
+       [;1mx-vnd.haiku-media_server[0m  service  [31;1mstopped[0m  yes    
+        [;1mx-vnd.haiku-midi_server[0m  service  [31;1mstopped[0m  yes    
+       [;1mx-vnd.haiku-mount_server[0m  service  [32;1mrunning[0m  yes    
+         [;1mx-vnd.haiku-net_server[0m  service  [32;1mrunning[0m  yes    
+[;1mx-vnd.haiku-notification_server[0m  service  [31;1mstopped[0m  yes    
+     [;1mx-vnd.haiku-package_daemon[0m  service  [32;1mrunning[0m  yes    
+       [;1mx-vnd.haiku-power_daemon[0m  service  [32;1mrunning[0m  yes    
+          [;1mx-vnd.haiku-registrar[0m  service  [32;1mrunning[0m  yes    
+       [;1mx-vnd.haiku-systemlogger[0m  service  [32;1mrunning[0m  yes    
+==syslog
+KERN: unknown: [6912321:    17] Failed to open packages activation file: No such file or directory
+KERN: unknown: [6913017:    17] Loading packages from activation file failed. Loading all packages in packages directory.
+KERN: package_daemon: [9859631:    94] Failed to open packages activation file /boot/home/config/packages/administrative/activated-packages: No such file or directory
+KERN: package_daemon: [9860860:    94] KERN: Failed to get activated packages info from activated packages file. Assuming all package files in package directory are activated.
+
+## out/state-restored.txt
+==ps
+Team                                                  Id #Threads  Gid  Uid 
+kernel_team                                            1       63    0    0 
+/boot/system/servers/launch_daemon                    67        2    0    0 
+/boot/system/servers/debug_server                     72        2    0    0 
+/boot/system/servers/package_daemon                   75        2    0    0 
+/boot/system/servers/power_daemon                     76        2    0    0 
+/boot/system/servers/mount_server                     77        1    0    0 
+/boot/system/servers/net_server                       78        3    0    0 
+/boot/system/servers/registrar                        79        6    0    0 
+/boot/system/servers/syslog_daemon                    80        2    0    0 
+/boot/system/servers/launch_daemon user               84        2    0    0 
+/boot/system/bin/consoled                            102        3    0    0 
+/bin/sshd -D                                         137        1    0    0 
+/bin/sh --login                                      141        1    0    0 
+/boot/system/bin/sleep 999998                       1234        1    0    0 
+/boot/system/bin/shutdown -r                        1244        1    0    0 
+/boot/system/servers/media_server                   1245        1    0    0 
+/boot/system/bin/sleep 999998                       1278        1    0    0 
+/packages/openssh-10.6p2-2/.self/lib/openssh/sshd-session -D -R  1279        1    0    0 
+/packages/openssh-10.6p2-2/.self/lib/openssh/sshd-session -D -R  1281        1    0    0 
+/boot/system/bin/shutdown -r                        1282        1    0    0 
+/packages/openssh-10.6p2-2/.self/lib/openssh/sshd-session -D -R  1293        1    0    0 
+/packages/openssh-10.6p2-2/.self/lib/openssh/sshd-session -D -R  1295        1    0    0 
+/bin/bash -c echo ==ps; ps; echo ==mem; sysinfo -mem 2>/dev/nul  1296        1    0    0 
+/boot/system/bin/ps                                 1297        1    0    0 
+==mem
+4015423488 bytes free      (used/max  277270528 / 4292694016)
+                           (cached    189034496)
+==uptime
+ 13:43:25  up  0:03,  0 users,  load average: 0.05, 0.03, 0.01
+==launch
+                           Name  Type     State    Enabled
+----------------------------------------------------------
+     [;1mcheck-daylight-saving-time[0m  job      [31;1mstopped[0m  yes    
+                    [;1mfirst-login[0m  job      [31;1mstopped[0m  yes    
+                    [;1mupdate-time[0m  job      [31;1mstopped[0m  yes    
+                [;1muser-bootscript[0m  job      [31;1mstopped[0m  yes    
+           [;1mx-vnd.haiku-consoled[0m  service  [32;1mrunning[0m  yes    
+    [;1mx-vnd.haiku-firstbootprompt[0m  job      [31;1mstopped[0m  yes    
+          [;1mx-vnd.haiku-installer[0m  job      [31;1mstopped[0m  yes    
+          [;1mx-vnd.haiku-launchbox[0m  job      [31;1mstopped[0m  yes    
+                  [;1mx-vnd.be-psrv[0m  service  [31;1mstopped[0m  yes    
+          [;1mx-vnd.haiku-autologin[0m  job      [31;1mstopped[0m  yes    
+        [;1mx-vnd.haiku-cddb_lookup[0m  job      [31;1mstopped[0m  yes    
+       [;1mx-vnd.haiku-debug_server[0m  service  [32;1mrunning[0m  yes    
+       [;1mx-vnd.haiku-media_server[0m  service  [32;1mrunning[0m  yes    
+        [;1mx-vnd.haiku-midi_server[0m  service  [31;1mstopped[0m  yes    
+       [;1mx-vnd.haiku-mount_server[0m  service  [32;1mrunning[0m  yes    
+         [;1mx-vnd.haiku-net_server[0m  service  [32;1mrunning[0m  yes    
+[;1mx-vnd.haiku-notification_server[0m  service  [31;1mstopped[0m  yes    
+     [;1mx-vnd.haiku-package_daemon[0m  service  [32;1mrunning[0m  yes    
+       [;1mx-vnd.haiku-power_daemon[0m  service  [32;1mrunning[0m  yes    
+          [;1mx-vnd.haiku-registrar[0m  service  [32;1mrunning[0m  yes    
+       [;1mx-vnd.haiku-systemlogger[0m  service  [32;1mrunning[0m  yes    
+==syslog
+KERN: package_daemon: [9859631:    94] Failed to open packages activation file /boot/home/config/packages/administrative/activated-packages: No such file or directory
+KERN: package_daemon: [9860860:    94] KERN: Failed to get activated packages info from activated packages file. Assuming all package files in package directory are activated.
+
+## out/tools-base.txt
+base uname: rc=0 Haiku shredder R1~beta6+development hrev60072+2027 Dec  6 2026 14:0 x86_64 x86_64 Haiku 
+base ifconfig: rc=0 /dev/net/virtio/0 	Hardware type: Ethernet, Address: bc:24:11:7c:00:cc 	Media type: 10 GBit, 10GBASE-T 	inet addr: 192.168.250.133, Bcast: 192.168.250
+base ping: rc=2 PING 192.168.250.1 (192.168.250.1): 56 data bytes  --- 192.168.250.1 ping statistics --- 2 packets transmitted, 0 packets received, 100.0% packet loss
+base listdev: rc=0  device Bridge (Host bridge) [6|0|0]   vendor 8086: Intel Corporation   device 29c0: 82G33/G31/P35/P31 Express DRAM Controller  device Display control
+base pkgman: rc=0         HaikuPorts 		base-url:  https://eu.hpkg.haiku-os.org/haikuports/master/x86_64/current 		identifier: tag:haikuports.org,2013:repositories/haiku
+base launch_roster: rc=0                            Name  Type     State    Enabled ----------------------------------------------------------      [;1mcheck-daylight-saving-
+base query: rc=0 /boot/home/t15585/kpkg/x/kernel_x86_64 /boot/home/t15585/apst/x/kernel_x86_64 /boot/home/t15585/apst/xq/kernel_x86_64 /boot/home/t15585/apst/xr/kernel
+base mimeset: rc=124 
+base listattr: rc=0 File: /boot/home         Type       Size  Name                                 ----------------------------------------------------------         Text
+base catattr: rc=0 /boot/system/apps/StyledEdit : 'MIMS' : application/x-vnd.Be-elfexecutable 
+base settype: rc=0 
+base sysinfo: rc=0 2 Intel QEMU Virtual version 2.5+, revision 60fb1 running at 3695MHz  CPU #0: "QEMU Virtual CPU version 2.5+" 	Frequency: 3695.915 	Signature: 0x060fb
+base roster: rc=0   team                               path  port flags signature ------ ---------------------------------- ----- ----- ---------     77     /boot/syste
+base hey: rc=0 Reply BMessage(B_REPLY):    "result" (B_STRING_TYPE) : "Tracker"    "error" (B_INT32_TYPE) : 0 (0x00000000)  
+base alert: rc=124 
+base screenmode: rc=0 Resolution: 1280 800, 24 bits, 60 Hz 
+base clipboard: rc=0 
+base setvolume: rc=1 setvolume: could not found master gain! 
+base mountvolume: rc=0 Volume                           File System                   Size Mounted At (Device) --------------------------------------------------------------
+base version: rc=1 Version unknown! 
+base tty: rc=1 not a tty 
+
+## out/tools-headless.txt
+headless uname: rc=0 Haiku shredder R1~beta6+development hrev60072+2027 Dec  6 2026 14:0 x86_64 x86_64 Haiku 
+headless ifconfig: rc=0 /dev/net/virtio/0 	Hardware type: Ethernet, Address: bc:24:11:7c:00:cc 	Media type: 10 GBit, 10GBASE-T 	inet addr: 192.168.250.133, Bcast: 192.168.250
+headless ping: rc=2 PING 192.168.250.1 (192.168.250.1): 56 data bytes  --- 192.168.250.1 ping statistics --- 2 packets transmitted, 0 packets received, 100.0% packet loss
+headless listdev: rc=0  device Bridge (Host bridge) [6|0|0]   vendor 8086: Intel Corporation   device 29c0: 82G33/G31/P35/P31 Express DRAM Controller  device Display control
+headless pkgman: rc=0         HaikuPorts 		base-url:  https://eu.hpkg.haiku-os.org/haikuports/master/x86_64/current 		identifier: tag:haikuports.org,2013:repositories/haiku
+headless launch_roster: rc=0                            Name  Type     State    Enabled ----------------------------------------------------------      [;1mcheck-daylight-saving-
+headless query: rc=0 /boot/home/t15585/kpkg/x/kernel_x86_64 /boot/home/t15585/apst/x/kernel_x86_64 /boot/home/t15585/apst/xq/kernel_x86_64 /boot/home/t15585/apst/xr/kernel
+headless mimeset: rc=0 
+headless listattr: rc=0 File: /boot/home         Type       Size  Name                                 ----------------------------------------------------------         Text
+headless catattr: rc=0 /boot/system/apps/StyledEdit : 'MIMS' : application/x-vnd.Be-elfexecutable 
+headless settype: rc=0 
+headless sysinfo: rc=0 2 Intel QEMU Virtual version 2.5+, revision 60fb1 running at 3695MHz  CPU #0: "QEMU Virtual CPU version 2.5+" 	Frequency: 3695.917 	Signature: 0x060fb
+headless roster: rc=0   team                               path  port flags signature ------ ---------------------------------- ----- ----- ---------     79     /boot/syste
+headless hey: rc=0 
+headless alert: rc=0 
+headless screenmode: rc=0 
+headless clipboard: rc=0 
+headless setvolume: rc=0 
+headless mountvolume: rc=0 
+headless version: rc=0 
+headless tty: rc=1 not a tty 

@@ -1,0 +1,102 @@
+# VM 109 test log (ht2.sh)
+[08:49:46] === fix test VM 109 start
+ 08:49:46  up  0:06,  0 users,  load average: 0.54, 0.57, 0.28
+-rwxr-xr-x 1 user root 740425 Dec 13 08:22 /boot/home/hlreg/registrar
+a6a5bf56396937e8449d2e3f9c2ef2d4  /boot/home/hlreg/registrar
+d031db11481865a1f2dfd7bbe9cdbe24  /boot/system/servers/registrar
+[08:49:48] old snapshot deleted
+[08:49:49] snapshot taken
+[08:50:32] 0-stock-desktop->headless: REBOOTED
+[08:51:14] 1-stock-headless: HUNG (marker alive 40 s after shutdown -r)
+[08:51:36] reset done, ssh back
+[system] Done.
+A reboot is necessary to complete the installation process.
+[08:52:27] 2a-stock-headless->desktop: HUNG (marker alive 40 s after shutdown -r)
+[08:52:49] reset done, ssh back
+[08:52:49] fixed registrar running
+[08:52:50] desktop up (app_server running)
+[08:53:32] 2b-fixed-desktop: REBOOTED
+[08:54:15] 3a-fixed-desktop->headless: REBOOTED
+[08:54:16] fixed registrar running
+[08:54:16] WARNING: app_server running
+[08:54:58] 3-fixed-headless-1: REBOOTED
+[08:55:40] 3-fixed-headless-2: REBOOTED
+[08:56:22] 3-fixed-headless-3: REBOOTED
+[08:56:28] 4-fixed-headless-poweroff: VM status stopped
+[08:56:41] rolled back
+[08:56:42] snapshot deleted
+[08:57:16] VM 109 up on stock
+ 08:57:16  up  0:00,  0 users,  load average: 0.06, 0.02, 0.00
+/boot/system/settings/user_launch:
+1
+[08:57:16] === done
+
+## fix2-109/1-stock-headless.txt
+==ps
+/boot/system/servers/launch_daemon                    66        3    0    0 
+/boot/system/servers/registrar                        77        6    0    0 
+/boot/system/servers/launch_daemon user               82        2    0    0 
+/boot/system/bin/consoled                            108        3    0    0 
+/bin/bash -c echo ==ps; ps | grep -i "registrar\|app_server\|Tr   347        1    0    0 
+/bin/bash -c echo ==ps; ps | grep -i "registrar\|app_server\|Tr   349        1    0    0 
+==uptime
+ 08:50:32  up  0:00,  0 users,  load average: 0.00, 0.00, 0.00
+ls: cannot access '/boot/system/settings/launch': No such file or directory
+/boot/system/settings/user_launch:
+headless
+
+## fix2-109/2-fixed-desktop-after.txt
+==ps
+/boot/system/servers/launch_daemon                    66        2    0    0 
+/boot/system/servers/registrar                        77        6    0    0 
+/boot/system/servers/launch_daemon user               82        2    0    0 
+/boot/system/servers/app_server                      141       23    0    0 
+/boot/system/Tracker                                 150        8    0    0 
+/bin/bash -c echo ==ps; ps | grep -i "registrar\|app_server\|Tr   387        1    0    0 
+/bin/bash -c echo ==ps; ps | grep -i "registrar\|app_server\|Tr   389        1    0    0 
+==uptime
+ 08:53:32  up  0:00,  0 users,  load average: 0.00, 0.00, 0.00
+ls: cannot access '/boot/system/settings/launch': No such file or directory
+/boot/system/settings/user_launch:
+
+## fix2-109/2-fixed-desktop.txt
+==ps
+/boot/system/servers/launch_daemon                    66        2    0    0 
+/boot/system/servers/registrar                        77        6    0    0 
+/boot/system/servers/launch_daemon user               82        2    0    0 
+/boot/system/servers/app_server                      144       23    0    0 
+/boot/system/Tracker                                 153        9    0    0 
+/bin/bash -c echo ==ps; ps | grep -i "registrar\|app_server\|Tr   259        1    0    0 
+/boot/system/bin/grep -i registrar\|app_server\|Tracker\|consol   261        1    0    0 
+==uptime
+ 08:52:47  up  0:00,  0 users,  load average: 0.07, 0.02, 0.01
+/boot/system/settings/user_launch:
+ls: cannot access '/boot/system/settings/launch': No such file or directory
+
+## fix2-109/3-fixed-headless-after.txt
+==ps
+/boot/system/servers/launch_daemon                    66        3    0    0 
+/boot/system/servers/registrar                        78        6    0    0 
+/boot/system/servers/launch_daemon user               84        2    0    0 
+/boot/system/bin/consoled                            100        3    0    0 
+/bin/bash -c echo ==ps; ps | grep -i "registrar\|app_server\|Tr   332        1    0    0 
+/boot/system/bin/grep -i registrar\|app_server\|Tracker\|consol   334        1    0    0 
+==uptime
+ 08:56:22  up  0:00,  0 users,  load average: 0.00, 0.00, 0.00
+ls: cannot access '/boot/system/settings/launch': No such file or directory
+/boot/system/settings/user_launch:
+headless
+
+## fix2-109/3-fixed-headless.txt
+==ps
+/boot/system/servers/launch_daemon                    66        3    0    0 
+/boot/system/servers/registrar                        77        6    0    0 
+/boot/system/servers/launch_daemon user               82        2    0    0 
+/boot/system/bin/consoled                            104        3    0    0 
+/bin/bash -c echo ==ps; ps | grep -i "registrar\|app_server\|Tr   346        1    0    0 
+/bin/bash -c echo ==ps; ps | grep -i "registrar\|app_server\|Tr   348        1    0    0 
+==uptime
+ 08:54:15  up  0:00,  0 users,  load average: 0.00, 0.00, 0.00
+ls: cannot access '/boot/system/settings/launch': No such file or directory
+/boot/system/settings/user_launch:
+headless

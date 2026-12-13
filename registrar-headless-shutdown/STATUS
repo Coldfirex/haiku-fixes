@@ -1,0 +1,21 @@
+State: ready, branch pushed to Coldfirex/Source 2026-12-13, PR not opened yet
+topic: headless boot (boot to command line without app_server)
+branch: registrar-headless-shutdown on RenkuOS/Source main (db81673e7e; current main 466de7735f does not touch the registrar, BMessenger or BLaunchRoster)
+commit: 8eb5a19156
+subject: registrar: don't deadlock on shutdown without app_server
+existing-prs: none (RenkuOS/Source open + merged searched 2026-12-13: shutdown registrar, ShutdownProcess, headless, app_server shutdown hang; origin/main log of ShutdownProcess.cpp has no fix)
+upstream: haiku/master ShutdownProcess::Init() has the same code, not fixed
+cause: ShutdownProcess::Init() (registrar main looper) -> InitGUIContext() -> create_desktop_connection() -> BMessenger("application/x-vnd.Haiku-app_server") -> no launch data -> be_roster->GetAppInfo() = synchronous request to the registrar's own looper -> waits forever. roster also blocks during the hang; ssh survives (stuck before the kill phase).
+tests (evidence-vm108.txt, evidence-vm109.txt, ht2.sh in the session scratchpad):
+- VM 108 x86_64 and VM 109 x86 gcc2, RenkuOS nightly built 2026-12-06 (hrev60072+2027, pkg rev 1), registrar from main + patch, no warnings in ShutdownProcess.cpp (md5 108 b4d2036a, 109 a6a5bf56), installed via repacked haiku hpkg (version ..._2027-131).
+- both: stock headless shutdown -r HUNG x2; patched desktop REBOOTED; patched desktop->headless REBOOTED; patched headless shutdown -r REBOOTED x3; patched headless power off -> VM stopped. Snapshots rolled back and deleted.
+- the VM 109 log's "WARNING: app_server running" was the check's grep matching itself (fixed before the VM 108 run); its ps output (3-fixed-headless.txt) shows no app_server.
+- diagnosis (stock, VM 108): hangs with and without consoled.
+- note: installing the test registrar through a settings/launch override (launch /boot/home/hlreg/registrar) hangs the boot at the splash even with an unmodified copy of the stock registrar; method problem, not this patch. Not investigated.
+review: 2026-12-13
+- the GetData() lookup is the first thing BMessenger::_InitData does, so a desktop takes the same path as before; only the roster fallback (which is the deadlock) is skipped.
+- fHasGUI false is an existing path (no window, shutdown proceeds); is_app_showing_modal_window() without a connection uses PortLink(-1,-1), fails, returns false: safe.
+- siblings: no other registrar main-thread code does a synchronous roster request to itself (searched BMessenger/be_roster/BRoster uses in src/servers/registrar). Registrar::InitGUIContext is only called here.
+- error paths: none added; BMessage on the stack. Locks: none taken. 32/64-bit: no integer changes; built and tested on both.
+- style: 80 cols (expand -t4), comment matches the code, no new files (no SPDX needed), no hardware.
+- REVIEW.md (fetched 2026-12-13): §1.1 Signed-off-by present; §1.2 Assisted-by present; §1.3 no ported code; §1.4 "How this was tested" with reproduction and results; §1.5 summary + "unsure" line. §2: 11 lines. §3: system server, not a §4 high-risk path; smoke pass + repeated shutdown runs on both Tier 1 targets; revert plan given anyway. §9: error paths/locks/lifetimes n/a, no ABI change (no headers touched), testing section says how the bug was reproduced.

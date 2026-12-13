@@ -1,0 +1,56 @@
+From 8eb5a19156463581c6fafb4027536d5321ce0578 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 08:14:03 -0600
+Subject: [PATCH] registrar: don't deadlock on shutdown without app_server
+
+ShutdownProcess::Init() runs in the registrar's main thread and calls
+InitGUIContext() to find out whether it can show the shutdown window.
+That looks up the app_server with BMessenger. When the launch_daemon has
+no app_server job (for example a headless boot with the app_server
+service disabled), BMessenger falls back to asking the roster, which is
+a synchronous request to the registrar itself: the main thread waits for
+a reply only it could send, "shutdown -r" never returns, and every
+roster request after it blocks too.
+
+Only initialize the GUI context when the launch_daemon knows the
+app_server. Without it, the shutdown runs without a window, as the code
+already supports.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/servers/registrar/ShutdownProcess.cpp | 11 +++++++++--
+ 1 file changed, 9 insertions(+), 2 deletions(-)
+
+diff --git a/src/servers/registrar/ShutdownProcess.cpp b/src/servers/registrar/ShutdownProcess.cpp
+index fadc960fa9..a088f58c65 100644
+--- a/src/servers/registrar/ShutdownProcess.cpp
++++ b/src/servers/registrar/ShutdownProcess.cpp
+@@ -25,6 +25,7 @@
+ #include <ControlLook.h>
+ #include <Catalog.h>
+ #include <File.h>
++#include <LaunchRoster.h>
+ #include <Message.h>
+ #include <MessagePrivate.h>
+ #include <RegistrarDefs.h>
+@@ -744,8 +745,14 @@ ShutdownProcess::Init(BMessage* request)
+ 	if (fInternalEventSemaphore < 0)
+ 		RETURN_ERROR(fInternalEventSemaphore);
+ 
+-	// init the app server connection
+-	fHasGUI = Registrar::App()->InitGUIContext() == B_OK;
++	// init the app server connection, but only if the launch_daemon knows
++	// the app_server: without it, BMessenger asks the roster for the
++	// app_server's port. That is a synchronous request to ourselves, and
++	// this thread would wait for its own reply forever.
++	BMessage appServerData;
++	fHasGUI = BLaunchRoster().GetData("application/x-vnd.Haiku-app_server",
++			appServerData) == B_OK
++		&& Registrar::App()->InitGUIContext() == B_OK;
+ 
+ 	// start watching application quits
+ 	status_t error = fRoster->AddWatcher(this);
+-- 
+2.56.1.windows.2
+
