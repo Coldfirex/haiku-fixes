@@ -16,10 +16,11 @@ review (2026-12-12, completeness):
 - realm still not part of the key (pre-existing).
 - port default 80/443 like HttpRequest; scheme case-sensitive like the rest of the kit.
 - 32/64-bit n/a; no header change.
-tests: PENDING: sktest authscope (new): stored for https://h:p/ -> request http://h:p/a; stored for http://h:p+1/ ->
+tests: DONE 2026-12-13; sktest authscope (new): stored for https://h:p/ -> request http://h:p/a; stored for http://h:p+1/ ->
   http://h:p/b; stored for http://h:p/ -> http://h:p/c (positive).
 
 B40 (2026-12-12): second commit 0a7dd272d4 on the same branch: GetAuthentication tries "/dir/x", "/dir/",
   "/dir", "/", then the origin; FindLast(-1) on a path without "/" now gives "" (Truncate(0)), not Truncate(-1).
   Haiku same (master UrlContext.cpp: Truncate(FindLast('/'))). Test: sktest authdir (vmextra.sh), stock vs S6
-  alone vs S6+B40, gcc2/x86/x86_64: PENDING.
+  alone vs S6+B40, gcc2/x86/x86_64: DONE 2026-12-13 (main and S6 alone: only /dir/z gets credentials; S6+B40: all three).
+results: in PR.md ("How this was tested"); raw output in services-kit-audit/results-2026-12-12/.

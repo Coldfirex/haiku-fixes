@@ -1,0 +1,118 @@
+### x86 stock: nstest redirloop
+A->B->A redirects, limit 3: not completed after 5 s (server saw 3841 connections)
+(exit 0)
+### x86 stock: nstest shortbody
+second request after a 10-byte body declared as 100: not completed after 5 s (server saw 1 connections)
+short-body request: not completed after 1 s (server saw 1 connections)
+thread 'http:data': 999 ms CPU in the last second
+(exit 0)
+### x86 stock: nstest slowupload
+4 MiB upload to a server that waits 2 s before reading: status 200 HTTP/1.1 200 OK, body 'got 4194304' (server saw 1 connections)
+(exit 0)
+### x86 stock: nstest longheader
+longheader: error: [bool BPrivate::Network::BHttpSession::Request::ReceiveResult()] Protocol error
+	Additional Info: Response did not include a complete header section (server saw 1 connections)
+(exit 0)
+### x86 stock: nstest longurl
+9000-byte path: error: [BPrivate::Network::HttpBuffer& BPrivate::Network::HttpBuffer::operator<<(const std::string_view&)] Protocol error
+	Additional Info: No capacity left in buffer to append data. (server saw 1 connections)
+(exit 0)
+### x86 stock: nstest emptyvalue
+emptyvalue: error: [BPrivate::Network::BHttpFields::Field::Field(BString&)] Invalid format or unsupported characters in input	 
+ (server saw 1 connections)
+(exit 0)
+### x86 stock: nstest early103
+early103: status 103 HTTP/1.1 103 Early Hints, body 'HTTP/1.1 200 OK
+Content-Length: 2
+
+ok' (server saw 1 connections)
+(exit 0)
+### x86 stock: nstest late103
+late103: status 103 HTTP/1.1 103 Early Hints, body 'HTTP/1.1 200 OK
+Content-Length: 2
+
+ok' (server saw 1 connections)
+(exit 0)
+### x86 stock: nstest semleak
+semaphores: 7 before, 207 after 200 completed requests
+(exit 0)
+### x86 stock: nstest authredirect
+authredirect: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 2 connections)
+server saw:
+  request 1: Host 127.0.0.1:1980, Authorization Basic b3JpZ3VzZXI6b3JpZ3Bhc3M=
+  request 2: Host localhost:1980, Authorization Basic b3JpZ3VzZXI6b3JpZ3Bhc3M=
+(exit 0)
+### x86 stock: nstest authsame
+authsame: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 2 connections)
+server saw:
+  request 1: Host 127.0.0.1:2047, Authorization Basic b3JpZ3VzZXI6b3JpZ3Bhc3M=
+  request 2: Host 127.0.0.1:2047, Authorization Basic b3JpZ3VzZXI6b3JpZ3Bhc3M=
+(exit 0)
+### x86 stock: nstest fieldredirect
+fieldredirect: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 2 connections)
+server saw:
+  request 1: Host 127.0.0.1:2115, Authorization Bearer secrettoken
+  request 2: Host localhost:2115, Authorization Bearer secrettoken
+(exit 0)
+### x86 stock: nstest b64auth
+b64auth: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 1 connections)
+server saw:
+  request 1: Host 127.0.0.1:2154, Authorization Basic dTr7_w==
+(exit 0)
+### x86 stock: nstest movefield
+move-assigned: name 'X-Test' value '' (expected 'value')
+move-constructed: value 'value'
+(exit 0)
+### x86 stock: nstest stall
+stalled body, timeout 2 s: not completed after 15 s (server saw 1 connections)
+(exit 0)
+### x86 stock: nstest bigzip
+70 MiB gzip body to a BDataIO target: error: [virtual ssize_t BPrivate::Network::HttpBodyDecompression::OutputStream::Write(const void*, size_t)] Protocol error
+	Additional Info: Decompressed HTTP response body exceeds the maximum supported size (server saw 1 connections)
+bytes written to the target: 67108864
+(exit 0)
+### x86 stock: nstest locale
+locale C: format_http_time gives "Sun, 06 Nov 1994 08:49:37 GMT"
+locale C (setlocale ok): parsed 1994-11-06, formatted "Sun, 06 Nov 1994 08:49:37 GMT"
+locale de_DE.UTF-8: format_http_time gives "So., 06 Nov. 1994 08:49:37 GMT"
+locale de_DE.UTF-8 (setlocale ok): error: [void BPrivate::Network::BHttpTime::_Parse(const BString&)] The HTTP timestamp string does not match the expected format:	 Sun, 06 Nov 1994 08:49:37 GMT
+
+locale fr_FR.UTF-8: format_http_time gives "dim., 06 nov. 1994 08:49:37 GMT"
+locale fr_FR.UTF-8 (setlocale ok): error: [void BPrivate::Network::BHttpTime::_Parse(const BString&)] The HTTP timestamp string does not match the expected format:	 Sun, 06 Nov 1994 08:49:37 GMT
+
+(exit 0)
+### x86 stock: nstest redironce
+one redirect, limit 1: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 2 connections)
+one redirect, limit 3: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 4 connections)
+one redirect, limit 127: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 6 connections)
+one redirect, limit 128: status 302 HTTP/1.1 302 Found, body '' (server saw 7 connections)
+one redirect, limit 200: status 302 HTTP/1.1 302 Found, body '' (server saw 8 connections)
+one redirect, limit 255: status 302 HTTP/1.1 302 Found, body '' (server saw 9 connections)
+(exit 0)
+### x86 stock: nstest b64
+encode_to_base64("~~~") = fn5-
+encode_to_base64("u:ûÿ") = dTr7_w==
+encode_to_base64("Aladdin:open sesame") = QWxhZGRpbjpvcGVuIHNlc2FtZQ==
+expected: fn5+ dTr7/w== QWxhZGRpbjpvcGVuIHNlc2FtZQ==
+257 bytes: encoded length 344, first '=' at 2 (expected length 344, first '=' at 343)
+(exit 0)
+### x86 stock: nstest chunkcl
+chunked + Content-Length 99: after 0 ms, body 1 bytes: 78
+(exit 0)
+### x86 stock: nstest redirftp
+terminate called after throwing an instance of 'BPrivate::Network::BUnsupportedProtocol'
+Abort
+redirftp: not completed after 5 s (server saw 1 connections)
+(exit 137)
+bash: line 1: 31412 Killed (by death)          setarch x86 timeout -s KILL 60 ~/ska/ns2-x86/nstest redirftp
+### x86 stock: nstest redirctl
+redirctl: error: [BPrivate::Network::BHttpFields::Field::Field(BString&)] Invalid format or unsupported characters in input	 /bc
+ (server saw 1 connections)
+second request: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 2 connections)
+(exit 0)
+### x86 stock: nstest urlsplit
+path with CRLF set with SetPath(): status 200 HTTP/1.1 200 OK, body 'ok' (server saw 1 connections)
+server saw:
+  request 1: Host 127.0.0.1:2584, Authorization (none)
+  injected X-Injected line: yes
+(exit 0)
