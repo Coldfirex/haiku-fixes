@@ -110,7 +110,7 @@ far less risk and stay useful with any lock change.
   unrelated established loopback connection has p50 62-117 us but p99 9-15 ms and max 16-24 ms
   (every 10 s window, all three kernels). Baseline without TIME_WAIT endpoints: to be measured
   (paced run, tcpchurn's 4th argument).
-- F14 UDP datagram reader misses its wakeup (FIXED: datagram-lost-wakeup, ready, tested laptop + x86_64 + 32-bit):
+- F14 UDP datagram reader misses its wakeup (FIXED: datagram-lost-wakeup, #1313, tested laptop + x86_64 + 32-bit):
   `DatagramSocket::_Wait()` (headers/private/net/ProtocolUtilities.h; UDP, raw IPv4/IPv6 and link
   sockets) unlocks fLock and then blocks on fNotify, while `_NotifyOneReader()` releases fNotify with
   B_RELEASE_IF_WAITING_ONLY. A datagram queued between the unlock and the block wakes nobody: the
@@ -185,8 +185,8 @@ ephemeral ports), busy TCP servers/clients on RenkuOS degrade after ~2 minutes o
 
 | Patch | Finding | State | Evidence |
 |---|---|---|---|
-| vfs-put-vnode-lockless | F1 | ready, branch on fork | laptop A/B; VFS stress x86_64 + 32-bit |
-| low-resource-state-lockless | F2 | ready, branch on fork | laptop A/B; VFS stress x86_64 + 32-bit |
-| datagram-lost-wakeup | F14 | ready, branch on fork | udploss/closewake laptop + x86_64 + 32-bit |
+| vfs-put-vnode-lockless | F1 | submitted #1311 | laptop A/B; VFS stress x86_64 + 32-bit |
+| low-resource-state-lockless | F2 | submitted #1312 | laptop A/B; VFS stress x86_64 + 32-bit |
+| datagram-lost-wakeup | F14 | submitted #1313 | udploss/closewake laptop + x86_64 + 32-bit |
 
-Prefilled PR links: PR-LINKS-perf.md. Not patched (analysis + measurements only): F3-F9, F13, F15-F17.
+Submitted 2026-12-13 as #1311/#1312/#1313 (folders in ../submitted/). Prefilled PR links: PR-LINKS-perf.md. Not patched (analysis + measurements only): F3-F9, F13, F15-F17.
