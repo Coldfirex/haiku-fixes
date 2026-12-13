@@ -28,12 +28,12 @@ A test program (`idnatest`) converts a list of host names with `IDNAToAscii()` a
 | a 64-character label | unchanged | same |
 | `faß.de` | `fass.de` | `xn--fa-hia.de` |
 | `βόλος.com` (final sigma) | `xn--nxasmq6b.com` | `xn--nxasmm1c.com` |
-| `xn--a.com` (bad punycode) | accepted, host `xn--a�.com` | error |
+| `xn--a.com` (bad punycode) | accepted, the result holds U+FFFD | error |
 | `a` ZWJ `b.com` | accepted, `ab.com` | error |
 | `a` + Hebrew alef `.com` (mixed directions) | accepted, `xn--a-0hc.com` | error |
 | `a` U+FFFD `b.com` (disallowed) | accepted unchanged | error |
 | `IDNAToUnicode()` of `xn--rksmrgs-5wao1o`, `xn--fa-hia.de` | `räksmörgås…`, `faß.de` | same |
-| `IDNAToUnicode()` of `xn--a.com` | accepted, `xn--a�.com` | error |
+| `IDNAToUnicode()` of `xn--a.com` | accepted, the result holds U+FFFD | error |
 
 
 Assisted-by: Claude Opus 5.5
