@@ -1,0 +1,35 @@
+Title: BColorControl: check what the archive constructor reads
+Branch: colorcontrol-archive-layout
+
+Archives are not only read from an application's own files. Tracker's desktop and Deskbar are shelves: they take a `B_ARCHIVED_OBJECT` message from any application and call `instantiate_object()` on it (the desktop shelf also saves its replicants and reads them back at the next start). So the archive constructors and `AllUnarchived()` of the Interface Kit classes read data that another team wrote, and a bad archive crashes or stops Tracker or Deskbar. Found by fuzzing `instantiate_object()` with archives of every libbe class that has an `Instantiate()`, mutated, and then used as a shelf would (attached to a window, drawn, archived again, deleted).
+
+The archive constructor of BColorControl had three problems:
+
+- It read `_layout`, `_csize` and `_use_off` into uninitialized variables, so a missing field left garbage, and it took any `_layout`. `_InitData()` divides by the number of columns the layout gives, so layout 0 (or a missing field that happened to be 0) stopped the team with a division by zero. Now the variables have the defaults of the other constructors and only the five `color_control_layout` values are accepted.
+- It cast whatever views were named `_red`, `_green` and `_blue` to `BTextControl*`, and when they were missing it did not make new ones, so `_InitData()` crashed on NULL or used another kind of view as a text control. Now it checks them with `dynamic_cast` and makes new text fields as the other constructors do when any is missing, of another kind, or has no text view. The last case happens when unarchiving a managed archive fails: the unarchiver then stops calling `AllUnarchived()`, and the archived text controls stay without a text view.
+- The value was set before the text fields existed; it is set after them now.
+
+The `B_SCREEN_CHANGED` rebuild, which calls `_InitData()` with an archive of the control, finds valid text fields and behaves as before.
+
+Haiku master has the same code.
+
+## Revert plan
+
+Revert the two commits. Nothing depends on them. Bad archives then crash the receiving team again.
+
+## How this was tested
+
+All runs use `libbe.so` built from main f3139561f5, alone and with this change, loaded through `LIBRARY_PATH` (nothing installed). `archtest` is a small program that runs one case per process: it builds an archive (a real one, or a real one with one field changed), instantiates it as a shelf would, uses the object and deletes it; a crash or a `debugger()` call shows as a missing PASS line and a syslog entry. The fuzzer mutates archives of every libbe class with an `Instantiate()` and uses each object the same way.
+
+**x86_64**, Dell XPS 15 9560 (i7-7700HQ), nightly hrev60072 (2027-18).
+- `archtest` 1 (an archive with only `class`): before, `Divide error`; after, PASS (instantiated, drawn, deleted).
+- `archtest` 2 (a real archive with `_layout` 0 and `_red` replaced by a BStringView): before, `Divide error`; after, PASS.
+- A fuzzed managed archive whose text controls were half made: before the second commit, a crash in `BTextView::SetAlignment()` from `_InitData()`; after, no crash.
+- A real deep archive (`Archive(&a, true)`): the archived `_red`/`_green`/`_blue` controls are used, with their text views, before and after.
+- Fuzzer with all twelve archive changes: CAMPAIGN-TBD
+
+**32-bit**, QEMU VM, nightly 2027-1 x86_gcc2 hybrid: `libbe.so` for x86_gcc2 (gcc2) and x86 (gcc 15) built from main and from main with all twelve archive changes; `archtest` built with each compiler. Cases 1 and 2: `Divide error` before, PASS after, on both.
+
+Assisted-by: Claude Opus 5.5
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
