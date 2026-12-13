@@ -120,6 +120,14 @@ answer(int fd, const BString& request)
 	} else if (strcmp(sMode, "chunktrunc") == 0) {
 		reply = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n"
 			"5\r\nhello\r\n";
+	} else if (strcmp(sMode, "notmodified") == 0) {
+		// 304 has no body, whatever its headers say (RFC 9112 6.3).
+		reply = "HTTP/1.1 304 Not Modified\r\n";
+		if (path == "/chunked")
+			reply << "Transfer-Encoding: chunked\r\n";
+		else if (path == "/length")
+			reply << "Content-Length: 1234\r\n";
+		reply << "\r\n";
 	} else if (strcmp(sMode, "chunkok") == 0) {
 		reply = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n"
 			"5\r\nhello\r\n6\r\n world\r\n0\r\n\r\n";
@@ -1318,6 +1326,27 @@ test_chunkok()
 }
 
 
+// #1295 review: a 304 has no body even with a chunked Transfer-Encoding or
+// a Content-Length; each must end with B_OK, code 304 and no data.
+static int
+test_notmodified()
+{
+	start_server("notmodified");
+	const char* paths[] = {"/chunked", "/length", "/plain"};
+	for (int i = 0; i < 3; i++) {
+		BMallocIO output;
+		BUrlRequest* request = BUrlProtocolRoster::MakeRequest(
+			BUrl(url_for(paths[i]).String(), false), &output);
+		status_t s = run_request(request, 10000000);
+		printf("304 %s: request %s, status %d, %zu bytes delivered\n",
+			paths[i] + 1, strerror(s), (int)dynamic_cast<const BHttpResult&>(
+				request->Result()).StatusCode(), output.BufferLength());
+		delete request;
+	}
+	return 0;
+}
+
+
 // B36: a 404 with a body, without SetStopOnError(). The request should
 // end with B_RESOURCE_NOT_FOUND, report code 404 and deliver the 8-byte
 // body (not B_INTERRUPTED with no body). Before each
@@ -1454,7 +1483,7 @@ main(int argc, char** argv)
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s urlenc|longproto|authat|b64|cookies|"
 			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|gopherhtml|urlsplit|formescape|certscope <port>|chunktrunc|tecase|datatest|digest|formparse|gopherfooter|authdir|httptime|geocountry|cookieexpiry|bigheader|"
-			"chunkok|securecookie|devnull|upload|uploadlistener|uploadbig|"
+			"chunkok|notmodified|securecookie|devnull|upload|uploadlistener|uploadbig|"
 			"uploadbiglistener|notfound|fileurl <url>\n", argv[0]);
 		return 1;
 	}
@@ -1483,6 +1512,7 @@ main(int argc, char** argv)
 	if (!strcmp(t, "devnull")) return test_devnull();
 	if (!strcmp(t, "fileurl") && argc > 2) return test_fileurl(argv[2]);
 	if (!strcmp(t, "chunkok")) return test_chunkok();
+	if (!strcmp(t, "notmodified")) return test_notmodified();
 	if (!strcmp(t, "tecase")) return test_tecase();
 	if (!strcmp(t, "datatest")) return test_datatest();
 	if (!strcmp(t, "digest")) return test_digest();
