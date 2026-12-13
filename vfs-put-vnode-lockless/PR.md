@@ -4,7 +4,7 @@ Every `put_vnode()` read-locked `sVnodeLock` and locked the vnode, though only t
 
 `get_vnode()` already takes a further reference with a lockless compare-and-swap. Now `dec_vnode_ref_count()` drops one the same way while the count is above 1, and falls back to the locked path for the last one. `fs_unmount()` now adjusts the counts it changes with `atomic_add()`, because a count above 0 may change concurrently. Its busy check is unaffected: under the write lock nobody can take a new reference.
 
-What I am unsure about: nothing specific; the reasoning about each place that reads `ref_count` under a lock is in the review notes below, and I would welcome a second pair of eyes on `fs_unmount()`.
+What I am unsure about: nothing specific, but `fs_unmount()` deserves a second pair of eyes: it reads and adjusts counts under the `sVnodeLock` write lock, which no longer keeps a count above 0 still.
 
 ## Found by / Standard / Other systems
 
