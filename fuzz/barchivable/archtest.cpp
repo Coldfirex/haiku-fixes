@@ -79,6 +79,9 @@
  * 51 BMenu matrix real archive without "_i_frames": no item added
  * 52 BMenuItem from {"class", "_user_trig"} (no label): in a menu bar, drawn
  * 53 BMenuBar real archive, its item without "_label": drawn 2 pixels wide
+ * 54 BTextToolTip from {"class"} only: View(), SetText(), released
+ * 55 BMenuBar real archive, its item label ending inside a character:
+ *    attached (triggers chosen), drawn; run it under the guarded heap too
  * Set ARCHTEST_DUMP to print the archive that is instantiated.
  */
 
@@ -109,6 +112,7 @@
 #include <SplitView.h>
 #include <StringView.h>
 #include <TabView.h>
+#include <ToolTip.h>
 #include <TextControl.h>
 #include <Window.h>
 
@@ -1034,6 +1038,52 @@ run_test(int test)
 			sWindow->Unlock();
 			delete bar;
 			result(test, true, "drawn 2 pixels wide, deleted");
+			break;
+		}
+		case 54:
+		{
+			// a text tool tip from {"class"} only: its view is used, then it
+			// is released
+			BMessage archive;
+			archive.AddString("class", "BTextToolTip");
+			BArchivable* object = make(archive);
+			BTextToolTip* tip = dynamic_cast<BTextToolTip*>(object);
+			if (tip == NULL) {
+				result(test, false, "not instantiated");
+				delete object;
+				break;
+			}
+			bool hasView = tip->View() != NULL;
+			tip->SetText("tip");
+			bool text = strcmp(tip->Text(), "tip") == 0;
+			tip->ReleaseReference();
+			result(test, hasView && text, "view made, text set, released");
+			break;
+		}
+		case 55:
+		{
+			// a real menu bar whose item label ends inside a character (a
+			// lead byte for three bytes, then one): attached, which picks
+			// the triggers; run it under the guarded heap
+			BMenuBar* real = new BMenuBar(BRect(0, 0, 100, 20), "bar");
+			real->AddItem(new BMenuItem("label", NULL));
+			BMessage archive;
+			real->Archive(&archive, true);
+			delete real;
+			BMessage item;
+			if (archive.FindMessage("_items", 0, &item) != B_OK) {
+				result(test, false, "no item in the archive");
+				break;
+			}
+			item.ReplaceString("_label", "\xe2\x82");
+			archive.ReplaceMessage("_items", 0, &item);
+			BView* bar = dynamic_cast<BView*>(make(archive));
+			if (bar == NULL) {
+				result(test, false, "not instantiated");
+				break;
+			}
+			attach_and_delete(bar);
+			result(test, true, "attached, drawn, deleted");
 			break;
 		}
 		case 26:
