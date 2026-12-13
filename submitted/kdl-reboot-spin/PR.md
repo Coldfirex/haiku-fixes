@@ -23,7 +23,7 @@ Revert the commit. Nothing else depends on it. Without it, `reboot` in the kerne
 
 ## How this was tested
 
-On a Dell XPS 15 9560 (Intel i7-7700HQ), running the nightly hrev60072 (2027-18). "Without" is that nightly's own kernel, whose `arch_cpu_shutdown()` is the same as on main; "with" is a kernel built from main a9dd97a717 plus this change, installed into the same system.
+On a Dell XPS 15 9560 (Intel i7-7700HQ), running the RenkuOS nightly built 2026-12-08 (`uname`: hrev60072+2027, which is a build number, Haiku hrev60072 plus 2027 RenkuOS commits, not a date; package revision 18). "Without" is that nightly's own kernel, whose `arch_cpu_shutdown()` is the same as on main; "with" is a kernel built from main a9dd97a717 plus this change, installed into the same system.
 
 | | without | with |
 |---|---|---|

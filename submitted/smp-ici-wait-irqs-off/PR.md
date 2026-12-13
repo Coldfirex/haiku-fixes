@@ -1,4 +1,4 @@
-Title: kernel/smp: handle own ICIs while waiting for a message with interrupts off
+Title: kernel/smp: handle own ICIs while out of messages with interrupts off
 Branch: smp-ici-wait-irqs-off
 
 A user program that signals running threads quickly panics the kernel:
@@ -29,7 +29,7 @@ Revert the commit. Nothing else depends on it. Without it, signalling running th
 
 ## How this was tested
 
-On a Dell XPS 15 9560 (Intel i7-7700HQ, 8 logical CPUs), using the nightly hrev60072 (2027-18) with its kernel replaced, and a small test program: N threads spin in user space, M threads call `pthread_kill(SIGUSR1)` at random spinning threads, for a set time.
+On a Dell XPS 15 9560 (Intel i7-7700HQ, 8 logical CPUs), using the RenkuOS nightly built 2026-12-08 (`uname`: hrev60072+2027, which is a build number, Haiku hrev60072 plus 2027 RenkuOS commits, not a date; package revision 18) with its kernel replaced, and a small test program: N threads spin in user space, M threads call `pthread_kill(SIGUSR1)` at random spinning threads, for a set time.
 
 | kernel | run (seconds, spinners, senders) | result |
 |---|---|---|
@@ -38,6 +38,8 @@ On a Dell XPS 15 9560 (Intel i7-7700HQ, 8 logical CPUs), using the nightly hrev6
 | | 60, 8, 8 | ok, 246 M |
 | | 120, 16, 16 | ok, 505 M |
 | | 300, 8, 32 | ok, 1240 M |
+
+The "before" kernel is main a9dd97a717, the "after" kernel main f3139561f5 plus this change. f3139561f5 is 16 commits after a9dd97a717, and none of them touch `smp.cpp`, `arch_smp.cpp` or `smp.h`, so the ICI code differs between the two kernels only by this change.
 
 The "after" kernel also had a test-only counter (not part of this change) that logs each power of two of the times `find_free_message()` found the pool empty with interrupts off. It logged up to #64, so the new path ran 64 to 127 times, where the old kernel panicked the first time. Nothing else in the syslog.
 

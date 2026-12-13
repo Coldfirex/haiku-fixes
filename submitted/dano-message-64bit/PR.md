@@ -22,9 +22,9 @@ Revert the commit. Nothing depends on it. DANO messages then cannot be read on 6
 
 With a fuzzer for `BMessage::Unflatten()`, which writes random valid messages in each format (DANO as BeOS wrote it, with 32 bit sizes), mutates most of them and leaves one in eight unmutated, using `libbe.so` built from main f3139561f5 through `LIBRARY_PATH` (nothing installed).
 
-**32-bit** (QEMU VM, nightly 2027-1 x86_gcc2 hybrid, x86 `libbe.so`, 300,000 inputs): every one of 4671 unmutated DANO messages is accepted, without and with this change, as `ssize_t` is 32 bit there. `libbe.so` with the change also builds for x86_gcc2 (gcc2).
+**32-bit** (QEMU VM, RenkuOS nightly built 2026-12-06, `uname` hrev60072+2027, which is a build number (Haiku hrev60072 plus 2027 RenkuOS commits), not a date, package revision 1, x86_gcc2 hybrid, x86 `libbe.so`, 300,000 inputs): every one of 4671 unmutated DANO messages is accepted, without and with this change, as `ssize_t` is 32 bit there. `libbe.so` with the change also builds for x86_gcc2 (gcc2).
 
-**x86_64** (Dell XPS 15 9560, nightly hrev60072 (2027-18)), with "BMessage: reject flattened messages whose fields overlap" and "BMessage: check messages converted from the other formats" applied in both cases, 200,000 inputs:
+**x86_64** (Dell XPS 15 9560, RenkuOS nightly built 2026-12-08, same build number, package revision 18), with "BMessage: reject flattened messages whose fields overlap" and "BMessage: check messages converted from the other formats" applied in both cases, 200,000 inputs:
 
 | | unmutated DANO messages accepted | DANO inputs parsed (mutated included) |
 |---|---|---|
