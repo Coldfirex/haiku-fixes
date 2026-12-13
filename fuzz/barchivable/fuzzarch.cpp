@@ -118,7 +118,11 @@ known_broken(const char* className)
 {
 	return strcmp(className, "BAlert") == 0
 		|| strcmp(className, "BTextToolTip") == 0
-		|| strcmp(className, "BCollator") == 0;
+		|| strcmp(className, "BCollator") == 0
+		// the layout items of a control, with no control when alone
+		|| strstr(className, "::LabelLayoutItem") != NULL
+		|| strstr(className, "::TextViewLayoutItem") != NULL
+		|| strstr(className, "::MenuBarLayoutItem") != NULL;
 }
 
 struct Seed {
@@ -701,12 +705,14 @@ use_object(BArchivable* object, const char* className)
 		if (target->Lock())
 			target->Quit();
 	} else if (bitmap != NULL) {
-		if (bitmap->IsValid()) {
+		// overlay bitmaps have to be locked before their bits are read
+		if (bitmap->IsValid() && bitmap->LockBits() == B_OK) {
 			const uint8* bits = (const uint8*)bitmap->Bits();
 			uint32 sum = 0;
 			for (int32 i = 0; i < (int32)bitmap->BitsLength(); i += 61)
 				sum += bits[i];
 			sProgress += sum & 1;
+			bitmap->UnlockBits();
 		}
 		delete bitmap;
 	} else if (picture != NULL) {
@@ -759,8 +765,10 @@ instantiate_one(const char* flat, size_t size)
 	BMessage archive;
 	if (archive.Unflatten(copy, size) == B_OK) {
 		archive.RemoveName("add_on");
-		const char* className = "?";
-		archive.FindString("class", &className);
+		const char* className;
+		if (archive.FindString("class", &className) != B_OK
+			|| className == NULL)
+			className = "?";
 		std::string name = className;
 		sTried[name]++;
 		try {

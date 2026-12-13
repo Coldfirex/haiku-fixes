@@ -57,8 +57,27 @@ BShelf::_AddReplicant() keeps only BViews; other objects are leaked, not used.
 6. _BMCMenuBar_::AttachedToWindow() static_casts Parent() to BMenuField: an archive with a _BMCMenuBar_
    under another view would be misused. Not confirmed yet.
 
+7. BPictureButton(BMessage*): pictures missing from the archive stay NULL; Archive() used the enabled ones
+   unchecked (crash; Tracker archives shelf replicants to save them) and Draw() called debugger() when
+   disabled without the disabled pictures (a shelf draws its replicants). Fix: branch
+   picturebutton-archive (202c61ec7d): archive what there is, draw the enabled picture instead.
+8. BView::AllUnarchived(): Archive() writes "BView:layout" only for deep archives, but AllUnarchived()
+   required it, so every shallow managed view archive failed AllUnarchived(); subclasses that set up in
+   AllUnarchived() after BView's were half made (BMenuField: no menu bar -> crash in BWindow::AddChild).
+   Fuzzer minimized it to {"class": "BMenuField", "_managed_archive": true}; a real
+   Archive(&a, false) of a BMenuField gives the same. Fix: branch view-unarchive-layout (1a2f9d7b1a).
+   Still open: instantiate_object() returns the object even when managed unarchiving failed (crafted
+   archives can still make AllUnarchived() fail); BUnarchiver::InstantiateObject() reports it, plain
+   instantiate_object() (used by BShelf) does not.
+9. Standalone control layout items (BTextControl::LabelLayoutItem etc.) dereference their NULL parent in
+   MinSize(). Not reached by shelves directly. Noted; the harness skips using them alone.
+
+Harness bugs found on the way (fixed): FindString() sets the result to NULL on failure; overlay bitmaps
+must be LockBits()ed before Bits() is read (a 0x7fff _bmflags archive made one).
+
 Harness lessons: run the fuzzing in its own thread beside app.Run() (shelves live in running apps). A
 "hang" with a "debug task" thread is a debugger() call waiting for the crash dialog; syslog has the
 message ("entered the debugger: ...").
 
-Haiku master has the same code for 1-5 (checked 2026-12-12).
+Haiku master has the same code for 1-9 (checked 2026-12-12: ColorControl, Alert, ToolTip, Collator, MenuField,
+PictureButton, View AllUnarchived).
