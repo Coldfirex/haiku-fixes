@@ -24,7 +24,7 @@ Receive timeouts in 30 s at 1/2/4/8 threads (each one a 1-second stall):
 
 | Machine | before | after |
 |---|---|---|
-| Laptop i7-7700HQ, 8 threads (stock 2027-18 vs. main kernel and net modules + patch) | 6 / 9 / 15 / 9 | 0 / 0 / 0 / 0 |
+| Laptop i7-7700HQ, 8 threads (stock RenkuOS nightly built 2026-12-08, `uname` hrev60072+2027: a build number, not a date; vs. main kernel and net modules + patch) | 6 / 9 / 15 / 9 | 0 / 0 / 0 / 0 |
 | x86_64 VM, 2 vCPUs (main kernel and modules, without vs. with) | 13 / 34 / 84 / 155 | 0 / 0 / 0 / 0 |
 | x86 gcc2 VM, 2 vCPUs, 32-bit (same) | 5 / 31 / 86 / 171 | 0 / 0 / 0 / 0 |
 

@@ -24,7 +24,7 @@ Stress on a 4 GB scratch disk formatted BFS: 8 walker threads (stat, open, creat
 
 | Machine | main | with this change |
 |---|---|---|
-| x86_64 VM, 2 vCPUs (base 2027-1, only the kernel replaced) | panic in cycle 1 (`acquire_vnode(): node wasn't used!`) | 40 cycles, 0 unexpected errors, `checkfs` clean |
+| x86_64 VM, 2 vCPUs (RenkuOS nightly built 2026-12-06, `uname` hrev60072+2027: a build number, not a date; only the kernel replaced) | panic in cycle 1 (`acquire_vnode(): node wasn't used!`) | 40 cycles, 0 unexpected errors, `checkfs` clean |
 | x86 gcc2 VM, 2 vCPUs, 32-bit | (stock panics the same way) | 40 cycles, 0 unexpected errors, `checkfs` clean |
 
 On both, with the change: 10 cycles of plain (non-forced) unmounts, and a 20-minute 16-thread soak (53.7 and 52.7 million operations) with a clean unmount and `checkfs` at the end: no unexpected error, no panic. Built without warnings for x86_64 and x86 gcc2.
