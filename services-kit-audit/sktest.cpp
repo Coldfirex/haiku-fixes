@@ -123,6 +123,21 @@ answer(int fd, const BString& request)
 	} else if (strcmp(sMode, "chunkok") == 0) {
 		reply = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n"
 			"5\r\nhello\r\n6\r\n world\r\n0\r\n\r\n";
+	} else if (strcmp(sMode, "bigheader") == 0) {
+		// B11: 100 KiB of fields then a body, 400 KiB of fields with no end,
+		// or 400 KiB with no line end at all; then the connection closes.
+		reply = "HTTP/1.1 200 OK\r\n";
+		int lines = path == "/ok" ? 1000 : 4000;
+		if (path == "/noeol") {
+			reply << "X-Pad: ";
+			reply.Append('a', 400 * 1024);
+		} else {
+			for (int i = 0; i < lines; i++)
+				reply << "X-Pad-" << i << ": " << BString().Append('a', 90)
+					<< "\r\n";
+			if (path == "/ok")
+				reply << "Content-Length: 2\r\n\r\nok";
+		}
 	} else if (strcmp(sMode, "geo") == 0) {
 		// B33: the geocoding service, by the query's first field.
 		if (path.FindFirst("?case=redirect") >= 0)
@@ -731,6 +746,29 @@ test_authscope()
 	print_log();
 	printf("(dXNlcjE6cGFzcw== is user1:pass, dXNlcjI6cGFzcw== user2:pass, "
 		"dXNlcjM6cGFzcw== user3:pass)\n");
+	return 0;
+}
+
+
+// B11: response header sections of about 100 KiB (fine), and 400 KiB of
+// fields or of one unended line (stopped at 256 KiB with the fix).
+static int
+test_bigheader()
+{
+	start_server("bigheader");
+	const char* paths[] = { "/ok", "/many", "/noeol", NULL };
+	for (int i = 0; paths[i] != NULL; i++) {
+		BMallocIO output;
+		BUrlRequest* request = BUrlProtocolRoster::MakeRequest(
+			BUrl(url_for(paths[i]).String(), false), &output);
+		status_t s = run_request(request, 20000000);
+		const BHttpResult& result
+			= dynamic_cast<const BHttpResult&>(request->Result());
+		printf("%-7s request %s, status %" B_PRId32 ", %" B_PRId32 " fields, "
+			"%zu body bytes\n", paths[i], strerror(s), result.StatusCode(),
+			result.Headers().CountHeaders(), output.BufferLength());
+		delete request;
+	}
 	return 0;
 }
 
@@ -1405,7 +1443,7 @@ main(int argc, char** argv)
 {
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s urlenc|longproto|authat|b64|cookies|"
-			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|gopherhtml|urlsplit|formescape|certscope <port>|chunktrunc|tecase|datatest|digest|formparse|gopherfooter|authdir|httptime|geocountry|cookieexpiry|"
+			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|gopherhtml|urlsplit|formescape|certscope <port>|chunktrunc|tecase|datatest|digest|formparse|gopherfooter|authdir|httptime|geocountry|cookieexpiry|bigheader|"
 			"chunkok|securecookie|devnull|upload|uploadlistener|uploadbig|"
 			"uploadbiglistener|notfound|fileurl <url>\n", argv[0]);
 		return 1;
@@ -1444,6 +1482,7 @@ main(int argc, char** argv)
 	if (!strcmp(t, "httptime")) return test_httptime();
 	if (!strcmp(t, "geocountry")) return test_geocountry();
 	if (!strcmp(t, "cookieexpiry")) return test_cookieexpiry();
+	if (!strcmp(t, "bigheader")) return test_bigheader();
 	if (!strcmp(t, "upload")) return test_upload(false, 6);
 	if (!strcmp(t, "uploadlistener")) return test_upload(true, 6);
 	if (!strcmp(t, "uploadbig")) return test_upload(false, 10000);

@@ -1,0 +1,22 @@
+state: committed (not pushed), branch http-header-size-limit, commit 97eccc9665 on main f3139561f5.
+subject: libnetservices: limit the size of HTTP response headers
+found: services-kit-audit B11 (code read).
+existing work: none (RenkuOS PRs searched "header", "HttpRequest"; main's log; 2026-12-12).
+upstream Haiku: same code in master (no limit on the header section in the legacy BHttpRequest).
+review (2026-12-12, completeness):
+- counts raw bytes read while fRequestStatus < kRequestHeadersReceived, so the status line, every field
+  and a line without an end are all covered; bytes of a body read in the same chunk as the last header
+  bytes count too (at most one 4 KiB read; harmless against 256 KiB).
+- 1xx interim responses: their header bytes count toward the same total (fine at 256 KiB).
+- on the limit: readError = B_BAD_DATA, break; the existing code after the loop returns readError, so the
+  request ends with that status and the listener's RequestCompleted(false) as for any read error.
+- curl's limit is 300 KiB total (CURL_MAX_HTTP_HEADER) - to be confirmed before citing; libnetservices2
+  limits each line to 64 KiB (kMaxHeaderLineSize).
+- merges cleanly with every pending legacy HttpRequest.cpp branch (fix/http-stop-on-error-init,
+  http-auth-retry-limit, http-auth-same-origin, http-chunked-truncated, http-referer-strip,
+  http-status-line-short, http-upload-progress, http-url-request-line, url-context-cert-origin,
+  http-transfer-coding).
+- 80 columns.
+REVIEW.md: 1 file ~15 lines; resource limit (memory from a hostile server).
+tests: PENDING (vmextra2.sh): sktest bigheader (/ok ~100 KiB of fields then a body; /many ~400 KiB of fields;
+  /noeol 400 KiB in one line), stock vs fix, gcc2/x86/x86_64.
