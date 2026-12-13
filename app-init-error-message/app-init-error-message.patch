@@ -1,0 +1,72 @@
+From add343e5d8fc6f0f16f00c2889815c7f262413a4 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 15:21:20 -0600
+Subject: [PATCH] BApplication: say why the constructor failed, and exit with
+ an error
+
+When the BApplication constructor fails and the caller passed no error
+pointer, as most applications do, it called exit(0): the program ended
+without a word and with a status that means success. Without an
+app_server (a headless boot, or a remote shell before the desktop
+starts) every GUI tool did that, including tools such as hey, version
+or clipboard, which a script might run and check.
+
+Print the program name, what failed (connecting to the app_server or
+the rest of the initialization) and the error to stderr, and exit with
+status 1. A second instance of a single launch application still exits
+quietly with 0: it handed its arguments to the running instance, so
+that is not a failure.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/app/Application.cpp | 16 ++++++++++++++--
+ 1 file changed, 14 insertions(+), 2 deletions(-)
+
+diff --git a/src/kits/app/Application.cpp b/src/kits/app/Application.cpp
+index 4812f6f474..12b780f61f 100644
+--- a/src/kits/app/Application.cpp
++++ b/src/kits/app/Application.cpp
+@@ -509,6 +509,7 @@ BApplication::_InitData(const char* signature, bool initGUI, status_t* _error)
+ 	PostMessage(B_READY_TO_RUN, this);
+ #endif	// ifndef RUN_WITHOUT_REGISTRAR
+ 
++	bool guiFailed = false;
+ 	if (fInitError == B_OK) {
+ 		// TODO: Not completely sure about the order, but this should be close.
+ 
+@@ -526,8 +527,10 @@ BApplication::_InitData(const char* signature, bool initGUI, status_t* _error)
+ 
+ #ifndef RUN_WITHOUT_APP_SERVER
+ 		// app server connection and IK initialization
+-		if (initGUI)
++		if (initGUI) {
+ 			fInitError = _InitGUIContext();
++			guiFailed = fInitError != B_OK;
++		}
+ #endif	// RUN_WITHOUT_APP_SERVER
+ 	}
+ 
+@@ -535,9 +538,18 @@ BApplication::_InitData(const char* signature, bool initGUI, status_t* _error)
+ 	// has been supplied.
+ 	if (_error != NULL) {
+ 		*_error = fInitError;
++	} else if (fInitError == B_ALREADY_RUNNING) {
++		// A second instance of a single launch application: its arguments
++		// went to the running one, so this is not a failure.
++		exit(0);
+ 	} else if (fInitError != B_OK) {
+ 		DBG(OUT("BApplication::InitData() failed: %s\n", strerror(fInitError)));
+-		exit(0);
++		fprintf(stderr, "%s: %s: %s\n",
++			__libc_argc > 0 ? __libc_argv[0] : "BApplication",
++			guiFailed ? "could not connect to the app_server"
++				: "could not initialize the application",
++			strerror(fInitError));
++		exit(1);
+ 	}
+ DBG(OUT("BApplication::InitData() done\n"));
+ }
+-- 
+2.56.1.windows.2
+

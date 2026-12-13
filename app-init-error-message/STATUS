@@ -1,0 +1,22 @@
+State: ready, not pushed (waiting for the user's go)
+topic: headless boot follow-up ("GUI tools fail loudly"), after #1362 and #1371
+branch: app-init-error-message on RenkuOS/Source main (466de7735f)
+commit: add343e5d8
+subject: BApplication: say why the constructor failed, and exit with an error
+existing-prs: none (RenkuOS/Source open + merged searched 2026-12-13: BApplication exit, app_server silently, InitGUIContext; origin/main log of Application.cpp has no fix)
+upstream: haiku/master BApplication::_InitData() ends with the same silent exit(0); not fixed
+cause: _InitData() with _error == NULL calls exit(0) on any fInitError, the GUI connection failure included (create_desktop_connection -> BMessenger to app_server -> B_BAD_PORT_ID without one).
+tests (evidence.txt; scripts buildbe.sh, tests.sh, ht5.sh, apptest.cpp/.rdef in this folder):
+- VM 108 x86_64 and VM 109 x86 gcc2 hybrid, RenkuOS nightly built 2026-12-06 (hrev60072+2027, pkg rev 1). libbe.so from each VM's source tree + patch, no warnings in Application.cpp, loaded via LIBRARY_PATH for the command under test only (no install); stock libbe for the control. Desktop checks, then one headless boot (user_launch override) from a snapshot, rolled back and deleted.
+- x86_64, x86_gcc2 and x86 (secondary): stock headless = exit 0 silent (apptest and version/hey/clipboard/setvolume/screenmode); patched = one stderr line "<argv0>: could not connect to the app_server: Bad port ID", exit 1. badsig: stock exit 0, patched exit 1 "could not initialize the application: Invalid Argument". Desktop: patched apptest constructs (exit 0); second single launch instance exits 0 quietly; the tools give the same output and status as stock (setvolume exits 1 "could not found master gain!" with both: no audio device).
+- test mistakes, redone: (1) first VM 108 run set LIBRARY_PATH to the test dir only, so timeout/libbsd failed to load (results-108-run1, discarded); (2) first VM 109 run: '<x86>libbe.so' failed to build and the copied x86 libbe was a stale one without the fix (its x86 rows = stock); rebuilt and rerun x86 only (results-109-x86).
+- build notes VM 109: ~1000 files under generated/objects/haiku/x86 dated later than the VM clock (the clock jumps across rollbacks), so jam rebuilt ~530 targets each run, including libroot musl/misc/ftw.c, which x86 gcc 13 rejects (-Wincompatible-pointer-types is an error); that ftw.o compiled by hand with -Wno-error=incompatible-pointer-types and dated "tomorrow". Unrelated to the patch; told nvmm-audit and noted in COORDINATION.md.
+- not checkable: Deskbar second instance with the test libbe; the VM trees (VM 108 55c23a13b5, Nov 28; VM 109 a44e5870) are older than the installed system and libtracker.so needs a BMessage::Unflatten overload missing from the test libbe. Single launch covered by apptest.
+review: 2026-12-13
+- all four BApplication constructors (signature; signature+error; private initGUI; archive) go through _InitData(); the two without an error pointer get the new path. BServer passes an error pointer: unchanged.
+- B_ALREADY_RUNNING keeps exit(0): it is the normal single/exclusive launch hand-off (argv or B_SILENT_RELAUNCH sent to the running team first).
+- guiFailed is set only from _InitGUIContext(), so the message distinguishes the app_server case from registrar/signature/file-info errors. Registrar internal errors are already mapped to B_ERROR above (> B_ERRORS_END), so strerror() gets a public code.
+- __libc_argv/__libc_argc are already declared and used in this file; guarded for argc 0.
+- the earlier "FATAL: be_roster is not valid" printf (stdout) stays; the new stderr line follows it.
+- error paths/locks/lifetimes: exit() path only. 32/64-bit: no integer changes; built with gcc2, gcc x86 and gcc x86_64. Style: 80 cols (expand -t4; the 3 long lines in the file are pre-existing), comment matches the code, no new files in the tree.
+- REVIEW.md (fetched 2026-12-13): §1.1 Signed-off-by and §1.2 Assisted-by present; §1.3 no ported code; §1.4 reproduction + results on both Tier 1 targets (both 32-bit compilers); §1.5 summary + "unsure" line (exit status change called out). §2: 16 lines. §3: src/kits/app is not a §4 path (headers/os untouched, no ABI change); smoke + behaviour checks on all three architectures; revert plan given. §9: no error-path resources, no ABI change, the PR says how the bug was reproduced.
