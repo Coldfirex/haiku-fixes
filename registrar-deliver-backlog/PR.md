@@ -10,7 +10,7 @@ What I am unsure about: nothing specific. For a target whose port stays full (a 
 
 - Found by: `regscal`, written for a scaling audit: one looper, N message runners firing together; it counts the messages received against the expected rate. Delivery depended on the burst size, not on the rate: 30000 messages/s in bursts of 150 arrived in full, bursts of 300 at 10 ms got about 10%, 1000 runners 2% (2000 messages/s).
 - Standard: none (BeOS API).
-- Other systems: Linux and FreeBSD have no central sender for timer messages; the closest analogue, a kernel timer that posts to a full queue, retries when the reader makes room rather than on a fixed poll. Haiku has the same code as RenkuOS (`kRetryDelay` 100 ms, send only while the queue is empty).
+- Other systems: Linux and the BSDs have no server that sends other programs' timer messages; their timers (`timerfd`, kqueue `EVFILT_TIMER`, POSIX timers) are delivered by the kernel and count missed expirations instead of queuing or dropping them. Haiku has the same code as RenkuOS (`kRetryDelay` 100 ms, sending directly only while the queue is empty).
 
 ## Revert plan
 
