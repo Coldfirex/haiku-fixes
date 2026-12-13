@@ -1,0 +1,37 @@
+# VM 108 (x86_64), 2026-12-13 ~09:10: main kernel ffaf1265 + raw-socket-close-wake ipv4/ipv6 (19ffcfc8), WITHOUT #1313
+# rawclose (SIGUSR1 handler fixed so a missed reader is interrupted instead of killing the process)
+=== MAIN kernel + raw fix modules: rawclose debug
+-rwxr-xr-x 1 user root 9024 Dec 13 14:12 rawclose
+19ffcfc8
+rc=0
+inet: 10 rounds, recv() returned EBADF 10, bad sem 0, interrupted 0, other 0
+inet6: 10 rounds, recv() returned EBADF 10, bad sem 0, interrupted 0, other 0
+rawclose: 0 missed
+rc=1
+inet6 round 15373: recv() still blocked 2 s after close
+inet6 round 17778: recv() still blocked 2 s after close
+inet6 round 18562: recv() still blocked 2 s after close
+inet6: 20000 rounds, recv() returned EBADF 19995, bad sem 0, interrupted 5, other 0
+rawclose: 8 missed
+11 rc20k.txt
+=== MAIN kernel wait x3
+Read from remote host 192.168.250.133: Connection reset by peer
+client_loop: send disconnect: Connection reset by peer
+ssh: connect to host 192.168.250.133 port 22: Connection timed out
+ssh: connect to host 192.168.250.133 port 22: Connection timed out
+ssh: connect to host 192.168.250.133 port 22: Connection timed out
+ssh: connect to host 192.168.250.133 port 22: Connection timed out
+ssh: connect to host 192.168.250.133 port 22: Connection timed out
+FAILED waiting for ipv4 37b84ae6
+ssh: connect to host 192.168.250.133 port 22: Connection timed out
+FAILED waiting for 760514ff (got '')
+ssh: connect to host 192.168.250.133 port 22: Connection timed out
+FAILED waiting for 72482c4e (got '')
+rollback: {"data":"UPID:pve:000C7C6D:073CAAB6:6B1EB706:qmrollback:108:
+status after rollback: "status":"stopped"
+up with kernel 6cfb55b9
+delete snapshot: {"data":"UPID:pve:000C7F87:073CE5EE:6B1EB79E:qmdelsnapshot:1
+"name":"pre-base-update-claude" "name":"current" 
+ALL-DONE
+
+# Note: VM went down during the first stress-ng --wait run on this kernel; the script did not reset it, the rollback lost the log. Repro with KDL capture on VM 109 (vm109w).
