@@ -12,6 +12,17 @@ One commit in src/kits/network/libnetservices/FileRequest.cpp: `git revert` it. 
 
 ## How this was tested
 
-`sktest fileurl <url>` requests a file: URL with `BUrlProtocolRoster::MakeRequest()` and prints the status, the size and, for a folder, the number of listing lines. libnetservices was built from main f3139561f5, with and without this change, on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). RESULT_B15
+`sktest fileurl <url>` requests a file: URL with `BUrlProtocolRoster::MakeRequest()` and prints the status, the size and, for a folder, the number of listing lines. libnetservices was built from main f3139561f5, with and without this change, on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). The test files were `plain.txt`, `My File.txt`, `a+b.txt`, `50%.txt` and a folder `sub dir` holding one file. Results, the same on x86_gcc2 and x86; RESULT_X64
+
+| URL | main | with this change |
+|---|---|---|
+| `file:///tmp/b15/plain.txt` | 6 bytes | same |
+| `file:///tmp/b15/a+b.txt` | 5 bytes | same |
+| `file:///tmp/b15/My%20File.txt` | not found | 6 bytes |
+| `file:///tmp/b15/50%25.txt` | not found | 4 bytes |
+| `file:///tmp/b15/sub%20dir/` | not found | listing of the folder |
+| `file:///tmp/b15/x%00.txt` | not found | `B_BAD_VALUE` |
+| `file:///tmp/b15/missing%20file.txt` | not found | not found |
+
 
 Assisted-by: Claude Opus 5.5
