@@ -1,0 +1,275 @@
+From 54abaaf0069a71819740bcb9c395947f34b2179a Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 12:35:05 -0600
+Subject: [PATCH] kernel/signal: protect signal actions with signal_lock
+
+handle_signals() locked the team's mutex for every signal it
+delivered, and sigaction() for every call, only to read or change
+the team's signal actions. Threads of one team signalling themselves
+queued up on that mutex: with two threads, pthread_kill() to self
+ran at a tenth of the single-thread rate and sigaction() at a
+thirtieth, while two processes doubled it.
+
+The signal actions are now protected by the team's signal_lock,
+which handle_signals() already holds while it dequeues the signal.
+Every access takes it: sigaction(), the SA_ONESHOT reset, the
+forced-signal and bad-signal-frame paths (they wrote the actions
+under team_lock only), exec, fork, waitpid()'s SA_NOCLDWAIT check,
+the parent's SA_NOCLDSTOP check and tcsetpgrp()'s SIGTTOU check.
+The team mutex is still taken where the thread list or the team's
+exit and exec state need it.
+
+With signals no longer serialized, a team can send signal ICIs fast
+enough to exhaust the ICI message pool while signal_lock is held,
+which hits the assertion fixed by #1275; this change needs it.
+
+Tested with sigscal (pthread_kill() to self, sigaction(),
+sigprocmask(), threads or processes) and stress-ng's signal, fork,
+exec, wait and vfork stressors on 32-bit x86 (gcc2), 2 vCPUs, with
+#1275: two threads 79k -> 1.52M pthread_kill()/s and
+139k -> 7.23M sigaction()/s; on x86_64, two threads 95k -> 1.55M
+and 241k -> 8.2M; one thread and processes unchanged.
+The stressors pass and fail as on the stock kernel; a 10-minute
+mixed stress-ng soak (kill, sigq, sigsuspend, sigchld, sigsegv,
+sigrt, fork, wait) passed without a panic.
+
+stress-ng's wait stressor reports about 15% fewer bogo ops. It counts
+only the wait results that say "continued", a timing-dependent share:
+the sender's SIGSTOP/SIGCONT rate stays within 2% (418k/s before,
+411k/s after) and waitpid() returns 25-35% more often.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ headers/private/kernel/thread_types.h |  3 +-
+ src/system/kernel/signal.cpp          | 52 ++++++++++++++-------------
+ src/system/kernel/team.cpp            | 22 +++++++-----
+ 3 files changed, 44 insertions(+), 33 deletions(-)
+
+diff --git a/headers/private/kernel/thread_types.h b/headers/private/kernel/thread_types.h
+index c3db2feae8..ab57464575 100644
+--- a/headers/private/kernel/thread_types.h
++++ b/headers/private/kernel/thread_types.h
+@@ -642,7 +642,8 @@ private:
+ 			BKernel::PendingSignals	fPendingSignals;
+ 									// protected by signal_lock
+ 			struct sigaction 	fSignalActions[MAX_SIGNAL_NUMBER];
+-									// indexed signal - 1, protected by fLock
++									// indexed signal - 1, protected by
++									// signal_lock
+ 
+ 			UserTimerList		fUserTimers;			// protected by fLock
+ 			TeamTimeUserTimerList fCPUTimeUserTimers;
+diff --git a/src/system/kernel/signal.cpp b/src/system/kernel/signal.cpp
+index 5770fcb2c7..5a2f7507c5 100644
+--- a/src/system/kernel/signal.cpp
++++ b/src/system/kernel/signal.cpp
+@@ -935,7 +935,8 @@ handle_signals(Thread* thread)
+ {
+ 	Team* team = thread->team;
+ 
+-	TeamLocker teamLocker(team);
++	TeamLocker teamLocker(team, false, false);
++		// only locked for the team's exec and exit state
+ 	InterruptsSpinLocker locker(thread->team->signal_lock);
+ 
+ 	// If userland requested to defer signals, we check now, if this is
+@@ -969,7 +970,6 @@ handle_signals(Thread* thread)
+ 		if (initialIteration) {
+ 			initialIteration = false;
+ 		} else {
+-			teamLocker.Lock();
+ 			locker.Lock();
+ 
+ 			signalMask = thread->AllPendingSignals() & nonBlockedMask;
+@@ -981,7 +981,6 @@ handle_signals(Thread* thread)
+ 			if ((atomic_get(&thread->flags) & THREAD_FLAGS_TRAP_FOR_CORE_DUMP)
+ 					!= 0) {
+ 				locker.Unlock();
+-				teamLocker.Unlock();
+ 
+ 				core_dump_trap_thread();
+ 				continue;
+@@ -990,7 +989,6 @@ handle_signals(Thread* thread)
+ 			if ((atomic_get(&thread->debug_info.flags) & B_THREAD_DEBUG_STOP)
+ 					!= 0) {
+ 				locker.Unlock();
+-				teamLocker.Unlock();
+ 
+ 				user_debug_stop_thread();
+ 				continue;
+@@ -1009,8 +1007,6 @@ handle_signals(Thread* thread)
+ 		ASSERT(signal != NULL);
+ 		SignalHandledCaller signalHandledCaller(signal);
+ 
+-		locker.Unlock();
+-
+ 		// get the action for the signal
+ 		struct sigaction handler;
+ 		if (signal->Number() <= MAX_SIGNAL_NUMBER) {
+@@ -1025,9 +1021,9 @@ handle_signals(Thread* thread)
+ 			team->SignalActionFor(signal->Number()).sa_handler = SIG_DFL;
+ 		}
+ 
+-		T(HandleSignal(signal->Number()));
++		locker.Unlock();
+ 
+-		teamLocker.Unlock();
++		T(HandleSignal(signal->Number()));
+ 
+ 		// debug the signal, if a debugger is installed and the signal debugging
+ 		// flag is set
+@@ -1143,9 +1139,12 @@ handle_signals(Thread* thread)
+ 						// SA_NOCLDSTOP defined)
+ 						Team* parentTeam = team->parent;
+ 
+-						struct sigaction& parentHandler
+-							= parentTeam->SignalActionFor(SIGCHLD);
+-						if ((parentHandler.sa_flags & SA_NOCLDSTOP) == 0) {
++						InterruptsSpinLocker parentSignalLocker(
++							parentTeam->signal_lock);
++						const bool noChildStop = (parentTeam->SignalActionFor(
++							SIGCHLD).sa_flags & SA_NOCLDSTOP) != 0;
++						parentSignalLocker.Unlock();
++						if (!noChildStop) {
+ 							Signal childSignal(SIGCHLD, CLD_STOPPED, B_OK,
+ 								team->id);
+ 							childSignal.SetStatus(signal->Number());
+@@ -1299,6 +1298,7 @@ handle_signals(Thread* thread)
+ 			// kill the team with SIGSEGV, as its handler could not run either.
+ 			{
+ 				InterruptsWriteSpinLocker teamLocker(thread->team_lock);
++				SpinLocker signalLocker(thread->team->signal_lock);
+ 				thread->team->SignalActionFor(SIGSEGV).sa_handler = SIG_DFL;
+ 			}
+ 			Signal segv(SIGSEGV, SEGV_ACCERR, EFAULT, thread->team->id);
+@@ -1656,6 +1656,8 @@ send_signal_to_thread_forced(Thread* thread, const Signal& signal)
+ 		return error;
+ 
+ 	InterruptsWriteSpinLocker teamLocker(thread->team_lock);
++	SpinLocker locker(thread->team->signal_lock);
++
+ 	struct sigaction& teamHandler = thread->team->SignalActionFor(signal.Number());
+ 	sigset_t mask = SIGNAL_TO_MASK(signal.Number());
+ 	if (teamHandler.sa_handler == SIG_IGN || (thread->sig_block_mask & mask) != 0) {
+@@ -1663,8 +1665,6 @@ send_signal_to_thread_forced(Thread* thread, const Signal& signal)
+ 		thread->sig_block_mask &= ~mask;
+ 	}
+ 
+-	SpinLocker locker(thread->team->signal_lock);
+-
+ 	return send_signal_to_thread_locked(thread, signal.Number(), signalToQueue, 0);
+ }
+ 
+@@ -2081,9 +2081,21 @@ sigaction_internal(int signal, const struct sigaction* act,
+ 		return B_BAD_VALUE;
+ 	}
+ 
+-	// get and lock the team
+ 	Team* team = thread_get_current_thread()->team;
+-	TeamLocker teamLocker(team);
++
++	// Remove pending signal if it should now be ignored and remove pending
++	// signal for those signals whose default action is to ignore them.
++	const bool removePending = (act && act->sa_handler == SIG_IGN)
++		|| (act && act->sa_handler == SIG_DFL
++			&& (SIGNAL_TO_MASK(signal) & DEFAULT_IGNORE_SIGNALS) != 0);
++
++	if (act)
++		T(SigAction(signal, act));
++
++	// The team's lock protects its thread list, which is only needed to remove
++	// the pending signal; its signal_lock protects the signal actions.
++	TeamLocker teamLocker(team, false, removePending);
++	InterruptsSpinLocker locker(team->signal_lock);
+ 
+ 	struct sigaction& teamHandler = team->SignalActionFor(signal);
+ 	if (oldAction) {
+@@ -2092,20 +2104,12 @@ sigaction_internal(int signal, const struct sigaction* act,
+ 	}
+ 
+ 	if (act) {
+-		T(SigAction(signal, act));
+-
+ 		// set new sigaction structure
+ 		teamHandler = *act;
+ 		teamHandler.sa_mask &= BLOCKABLE_SIGNALS;
+ 	}
+ 
+-	// Remove pending signal if it should now be ignored and remove pending
+-	// signal for those signals whose default action is to ignore them.
+-	if ((act && act->sa_handler == SIG_IGN)
+-		|| (act && act->sa_handler == SIG_DFL
+-			&& (SIGNAL_TO_MASK(signal) & DEFAULT_IGNORE_SIGNALS) != 0)) {
+-		InterruptsSpinLocker locker(team->signal_lock);
+-
++	if (removePending) {
+ 		team->RemovePendingSignal(signal);
+ 
+ 		for (Thread* thread = team->thread_list.First(); thread != NULL;
+diff --git a/src/system/kernel/team.cpp b/src/system/kernel/team.cpp
+index 4acc5dd1fa..062643b3f3 100644
+--- a/src/system/kernel/team.cpp
++++ b/src/system/kernel/team.cpp
+@@ -2026,7 +2026,10 @@ exec_team_args(struct team_arg* teamArgs)
+ 	team_kill_other_threads_locked(teamLocker, nubThreadID);
+ 
+ 	team->DeleteUserTimers(true);
+-	team->ResetSignalsOnExec();
++	{
++		InterruptsSpinLocker signalLocker(team->signal_lock);
++		team->ResetSignalsOnExec();
++	}
+ 
+ 	teamLocker.Unlock();
+ 
+@@ -2236,7 +2239,10 @@ fork_team(void)
+ 	team->syscall_groups = atomic_get(&parentTeam->syscall_groups);
+ 
+ 	// inherit signal handlers
+-	team->InheritSignalActions(parentTeam);
++	{
++		InterruptsSpinLocker signalLocker(parentTeam->signal_lock);
++		team->InheritSignalActions(parentTeam);
++	}
+ 
+ 	team->Unlock();
+ 	parentTeam->UnlockTeamAndProcessGroup();
+@@ -2700,7 +2706,7 @@ wait_for_child(pid_t child, uint32 flags, siginfo_t& _info,
+ 		// all our children are dead and fail with ECHILD. We check the
+ 		// condition at this point.
+ 		if (!ignoreFoundEntriesChecked) {
+-			teamLocker.Lock();
++			InterruptsSpinLocker signalLocker(team->signal_lock);
+ 
+ 			struct sigaction& handler = team->SignalActionFor(SIGCHLD);
+ 			if ((handler.sa_flags & SA_NOCLDWAIT) != 0
+@@ -2708,7 +2714,7 @@ wait_for_child(pid_t child, uint32 flags, siginfo_t& _info,
+ 				ignoreFoundEntries = true;
+ 			}
+ 
+-			teamLocker.Unlock();
++			signalLocker.Unlock();
+ 
+ 			ignoreFoundEntriesChecked = true;
+ 		}
+@@ -3167,12 +3173,12 @@ team_set_foreground_process_group(void* tty, pid_t processGroupID)
+ 	// If we are a background group, we can do that unharmed only when we
+ 	// ignore or block SIGTTOU. Otherwise the group gets a SIGTTOU.
+ 	if (session->foreground_group != -1
+-		&& session->foreground_group != team->group_id
+-		&& team->SignalActionFor(SIGTTOU).sa_handler != SIG_IGN
+-		&& (thread->sig_block_mask & SIGNAL_TO_MASK(SIGTTOU)) == 0) {
++		&& session->foreground_group != team->group_id) {
+ 		InterruptsSpinLocker signalLocker(team->signal_lock);
+ 
+-		if (!is_team_signal_blocked(team, SIGTTOU)) {
++		if (team->SignalActionFor(SIGTTOU).sa_handler != SIG_IGN
++			&& (thread->sig_block_mask & SIGNAL_TO_MASK(SIGTTOU)) == 0
++			&& !is_team_signal_blocked(team, SIGTTOU)) {
+ 			pid_t groupID = team->group_id;
+ 
+ 			signalLocker.Unlock();
+-- 
+2.56.1.windows.2
+

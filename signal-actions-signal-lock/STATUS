@@ -1,0 +1,17 @@
+State: ready (branch pushed to fork, 54abaaf006; PR not opened). Depends on #1275 (merge it first).
+topic: perf-audit F23 (signals serialize on the team mutex)
+branch: signal-actions-signal-lock on RenkuOS/Source main (f3139561f5)
+commit: 54abaaf006
+subject: kernel/signal: protect signal actions with signal_lock
+existing-prs: none (RenkuOS/Source open + merged searched 2026-12-13: signal_lock, sigaction, handle_signals, "signal actions"). #1275 (own account, smp-audit: ICI pool with interrupts off) is a prerequisite, no file overlap. #1167 (vm.cpp only) and merged #691 (exec from any thread) don't overlap. Main has no commits on signal.cpp/team.cpp/thread_types.h after the base. haiku/master: same code (TeamLocker in handle_signals and sigaction).
+tests:
+- sigscal (bench/sigscal.c), x86_64 VM 108: main ffaf1265 -> main + #1275 + this (72482c4e): pthread_kill self 1/2 threads 948k/95k -> 991k/1.55M; sigaction 5.34M/241k -> 6.39M/8.21M (results/vm108-sig-kernel-x86_64.txt).
+- VM 109 32-bit gcc2: stock -> this + #1275 (1144afe2): pthread_kill 2 threads 79k -> 1.52M, sigaction 139k -> 7.23M; processes and sigprocmask unchanged (results/vm109-sigscal-stock.txt; prototype WITHOUT #1275 panicked on the ICI assert: results/vm109-sig-prototype-without-1275-panic.txt).
+- stress-ng signal/fork/exec/wait/vfork stressors on both VMs: pass/fail identical to stock (sigabrt, sigfpe, sigxfsz, sigvtalrm fail on stock too); 10-min mixed soak on VM 109: no panic.
+- stress-ng wait -15% bogo ops (19.9k -> 16.9k, both kernels with #1275, control repeated): measured with bench/waitmix.c: killer stop/cont rate within 2% (418k -> 411k/s), waitpid returns +25-35% (2.7k -> 3.6k/s), "continued" reports 0 on both; stress-ng counts only WIFCONTINUED results (stress-wait.c stress_wait_continued) -> metric artifact (results/vm108-rawdg-and-wait-sig-controls.txt, vm108-waitmix.txt).
+- main kernel alone hits #1275's assert under stress-ng --wait (VM 109 run B1, results/vm109-main-rawclose-uaf-and-wait-1275-panic.txt).
+review: 2026-12-13
+- every fSignalActions access listed (grep SignalActionFor/fSignalActions/InheritSignalActions/ResetSignalsOnExec/sa_handler): handle_signals copy + SA_ONESHOT reset (signal_lock held), parent SA_NOCLDSTOP (parent's signal_lock, taken alone, after the child's is dropped), bad-frame SIGSEGV reset (team_lock then signal_lock: the established order), send_signal_to_thread_forced (signal_lock now before the action write), sigaction_internal (team mutex only when removing pending, then signal_lock), exec ResetSignalsOnExec, fork InheritSignalActions (parent's signal_lock), wait_for_child SA_NOCLDWAIT, tcsetpgrp SIGTTOU. user_debugger (B_DEBUG_MESSAGE_*_SIGNAL_HANDLER, exception check) and vm_page_fault read via sigaction(): covered. Team constructor memset: no concurrency.
+- lock order: team mutex -> team_lock -> signal_lock as before; signal_lock is a spinlock held only for a struct sigaction copy/compare, nothing blocking inside.
+- 32/64-bit: no type changes; 80 cols checked; built without warnings (x86_64, x86 gcc2).
+- REVIEW.md: kernel core (high-risk): stress + soak + revert plan in PR.md; 77 changed lines in 3 files; Signed-off-by + Assisted-by; no new files; no ABI change; dependency on #1275 stated.
