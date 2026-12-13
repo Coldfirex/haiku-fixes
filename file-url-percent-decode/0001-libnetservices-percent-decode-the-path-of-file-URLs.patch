@@ -1,0 +1,73 @@
+From 76912ddd9482f0c79649ed200d52595475acdd86 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 08:12:40 -0600
+Subject: [PATCH] libnetservices: percent-decode the path of file: URLs
+
+BFileRequest opened the path of a file: URL as it was in the URL, so a
+file whose name has a space or another escaped character, as in
+file:///boot/home/My%20File, was not found. RFC 8089 file: URLs use the
+generic URI syntax, whose path is percent-encoded (RFC 3986 section
+2.1); curl and browsers decode it.
+
+Decode the path, without turning "+" into a space, which is only done
+in form data. Refuse a path that decodes to a NUL byte, which would cut
+it short.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetservices/FileRequest.cpp | 16 ++++++++++++----
+ 1 file changed, 12 insertions(+), 4 deletions(-)
+
+diff --git a/src/kits/network/libnetservices/FileRequest.cpp b/src/kits/network/libnetservices/FileRequest.cpp
+index 113e193968..2932a7d44e 100644
+--- a/src/kits/network/libnetservices/FileRequest.cpp
++++ b/src/kits/network/libnetservices/FileRequest.cpp
+@@ -9,6 +9,7 @@
+ 
+ #include <assert.h>
+ #include <stdlib.h>
++#include <string.h>
+ 
+ #include <Directory.h>
+ #include <File.h>
+@@ -46,17 +47,24 @@ BFileRequest::Result() const
+ status_t
+ BFileRequest::_ProtocolLoop()
+ {
+-	BNode node(fUrl.Path().String());
++	// The path of a file: URL is percent-encoded (RFC 8089, RFC 3986 section
++	// 2.1). Decode it, but leave "+" alone: it is not a space in a path.
++	BString path = BUrl::UrlDecode(fUrl.Path(), true);
++	if ((size_t)path.Length() != strlen(path.String()))
++		return B_BAD_VALUE;
++			// %00 would cut the path short
++
++	BNode node(path.String());
+ 
+ 	if (node.IsSymLink()) {
+ 		// Traverse the symlink and start over
+-		BEntry entry(fUrl.Path().String(), true);
++		BEntry entry(path.String(), true);
+ 		node = BNode(&entry);
+ 	}
+ 
+ 	ssize_t transferredSize = 0;
+ 	if (node.IsFile()) {
+-		BFile file(fUrl.Path().String(), B_READ_ONLY);
++		BFile file(path.String(), B_READ_ONLY);
+ 		status_t error = file.InitCheck();
+ 		if (error != B_OK)
+ 			return error;
+@@ -64,7 +72,7 @@ BFileRequest::_ProtocolLoop()
+ 		BNodeInfo info(&file);
+ 		char mimeType[B_MIME_TYPE_LENGTH + 1];
+ 		if (info.GetType(mimeType) != B_OK)
+-			update_mime_info(fUrl.Path().String(), false, true, false);
++			update_mime_info(path.String(), false, true, false);
+ 		if (info.GetType(mimeType) == B_OK)
+ 			fResult.SetContentType(mimeType);
+ 
+-- 
+2.56.1.windows.2
+

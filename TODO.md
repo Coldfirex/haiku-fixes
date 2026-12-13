@@ -115,7 +115,7 @@ VM 108 also has the ~/nvmm test kit.
   to merge, then fetch the fork branches, rebase onto main, re-run credredirect/credsame and
   authredirect/authsame/fieldredirect on gcc2/x86/x86_64, and give fresh PR links.
 - B28: comment posted on #879 (2026-12-13); write option 1 or 2 when Janos answers.
-- Still for a decision: B3+B15, B24, B34, B17, S8 public suffix list.
+- B15 (file-url-percent-decode): test on VM 109 and VM 108 (vmb15.sh), fill RESULT_B15, give the PR link.
 
 ## Media Kit (ffmpeg add-on): encoder leftovers
 Background: mediaconverter-audit/results/aenc-matrix.txt, mediaconverter-audit/trac-checks.md.

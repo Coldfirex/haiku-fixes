@@ -1,0 +1,17 @@
+state: committed (not pushed), branch file-url-percent-decode, commit 76912ddd94, on main f3139561f5
+found: services-kit-audit B15 (code read); user chose to fix it alone, without B3, 2026-12-13.
+existing work: gh pr list --state all --search "FileRequest" / "file URL" / "percent-decode": only
+  #1302 (ours, open, same file, other lines; merges cleanly) and #1335 (ours, data: URLs).
+  main's log for FileRequest.cpp after f3139561f5: nothing. Haiku master: same code.
+review:
+- all four uses of fUrl.Path() in _ProtocolLoop replaced; the directory branch uses the node.
+- strict decode ("+" kept). %00 refused with B_BAD_VALUE (curl's file.c also rejects it:
+  Curl_urldecode(..., REJECT_ZERO)). %2F decodes to "/", as in curl.
+- risk: a raw (unencoded) file: URL whose path has "%" + two hex digits now means another file.
+  In-tree BFileRequest users: Package Kit FetchFileJob (local repositories; package file names
+  have no "%"). BUrl(BPath) stores the path raw (B3), but its in-tree callers are WebPositive,
+  which uses WebKit/curl, not BFileRequest.
+- 80 columns, Haiku style; <string.h> added for strlen.
+REVIEW.md: bug fix, small; §3 tests below; §9 no ABI change.
+tests: PENDING (vmb15.sh): sktest fileurl on plain, %20, "+", %25, a %20 directory, %00 and a
+  missing file; main vs fix, gcc2/x86/x86_64.

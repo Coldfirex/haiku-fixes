@@ -422,3 +422,14 @@ Decisions taken 2026-12-13 (user: "start with #2, 4, 6"):
 | B28 | b28-comment-879.md | (comment on #879) | posted 2026-12-13, waiting for Janos |
 
 Still for a decision: B3+B15, B24, B34, B17; S8's public suffix part.
+
+Closed 2026-12-13 (user: "fix B15 and close the rest"):
+
+| Finding | Decision | Reason |
+|---|---|---|
+| B15 | fixed alone: file-url-percent-decode | small, contained to file: URLs; does not need B3 |
+| B3 | not fixing | `BUrl(const char*)` encodes by default; making the flag work would change every caller that passes an already encoded URL (double encoding). It has been a no-op for years. |
+| B24 | not fixing now | design decision (what a session does after an internal error), in code that four open ns2 PRs touch; no in-tree user of libnetservices2. Revisit after those merge. |
+| B17 | not fixing | needs another way to wake a blocked request thread; existing TODO, same in Haiku; only affects apps that use SIGUSR1. |
+| B34 | not fixing | private class, no in-tree callers, fix needs a header change. |
+| S8, public suffix list | not fixing | needs the public suffix list shipped and kept up to date; the IP part is #1348. |
