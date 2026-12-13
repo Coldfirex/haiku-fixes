@@ -247,3 +247,19 @@ lock path and deadlocked mallocscal; the second reads it once in a libroot const
   Low impact. #419 (rainygirl, open) touches the same file for read()-vs-activation locking.
 - Block cache checked: block_cache_get/put take cache->lock as a reader; transactions write. Not a
   per-read bottleneck; BFS metadata ops are limited by the BFS volume/journal first (create_unlink flat).
+
+### F21 detail: BMessage reply port slot leak (results/laptop-replyleak.txt)
+
+Each synchronous `SendMessage()` whose reply times out (or whose target goes away) replaces its cached reply port but never frees the slot (`Message.cpp`, since 2005, same in Haiku). After 3 such sends every synchronous send in the team creates and deletes a port of its own. `bench/replyleak.cpp` lists the team's ports during a slow send: stock uses a one-off `tmp_reply_port` after 4 timeouts; fixed builds keep using a cached port (x86_64 and 32-bit). Branch `bmessage-reply-slot-leak` (fix only); `bmessage-reply-port-cache` on top raises the cache from 3 to 16, created lazily (8-thread benchmark pending).
+
+### F23: signals serialize on the team mutex (results/vm109-sigscal-stock.txt)
+
+`handle_signals()` takes the team's kernel mutex (`TeamLocker`) for every signal it delivers, and `sigaction()` for every call, only to read or write `fSignalActions`. Threads of one team convoy on it; separate processes scale (VM 109, 2 vCPUs, total ops/s):
+
+| | 1 | 2 threads | 2 processes |
+|---|---|---|---|
+| pthread_kill(self) + handler | 901k | 79k | 1.63M |
+| sigaction read+write | 4.28M | 139k | 8.32M |
+| sigprocmask block/unblock | 2.78M | 4.22M | 5.43M |
+
+Matters for runtimes that signal their own threads (Go's async preemption with SIGURG, JVM safepoints, SIGPROF profilers, timers with SIGEV_SIGNAL). The locking of `fSignalActions` was also inconsistent: the forced-signal and bad-signal-stack paths wrote it under `team_lock`, not the team mutex. Prototype `signal-actions-signal-lock`: `signal_lock` protects the actions for every reader and writer; the team mutex is only taken where the thread list or exit/exec state needs it. Test on VM 109 running.
