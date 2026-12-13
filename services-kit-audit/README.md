@@ -232,8 +232,11 @@ asynchronous/dispatching listeners or BUrlSynchronousRequest.
 - **WebPositive**: page loads go through HaikuWebKit's curl backend with its
   own cookie file (`CURL_COOKIE_JAR_PATH`). BNetworkCookieJar is only used
   for the BUrlContext, the archived "Cookies" setting and CookieWindow. So
-  S1/S8/S9/B12 matter for WebPositive only if HaikuWebKit still consults
-  the BUrlContext jar (to check in HaikuWebKit). B13 (leak) and B31 (expiry
+  S1/S8/S9/B12 do not affect WebPositive: haikuwebkit 1.10.0 (the installed
+  package) is built with `USE_CURL ON` (OptionsHaiku.cmake:241), links
+  libcurl.so.4 and has no BNetworkCookieJar use (checked 2026-12-12 on VM
+  108). Its BNetworkCookieJar backend (NetworkStorageSessionHaiku.cpp) is
+  only built with USE_CURL off. B13 (leak) and B31 (expiry
   shift) affect the saved archive only if the netscape Flatten path is used
   (it uses Archive, so B31 does not apply there).
 - S2/S3 (the 401 loop and credentials sent to a redirect target) need
