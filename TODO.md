@@ -306,6 +306,16 @@ restored when a transaction is aborted (see the TODO in
 AllocationGroup::Allocate()). Harmless (corrected at mount), but statfs is
 slightly wrong until then.
 
+## VFS/BFS: forced unmount under load panics (found 2026-12-12 by perf-scaling 4b00da)
+Stock VM 108 (2027-1, x86_64): `PANIC: acquire_vnode(vol, 1048802): node wasn't used!` in thread
+"vnode undertaker": vnode_undertaker -> free_vnode -> (fsync) VMCache::WriteModified ->
+vm_page_write_modified_page_range -> VMVnodeCache::Write -> vfs_write_pages -> bfs_io -> acquire_vnode.
+free_vnode() writes back a vnode whose ref count is already 0; bfs_io() takes its own reference with
+acquire_vnode(), which panics on 0. Reached via dec_vnode_ref_count() with mount->unmounting set after
+`unmount -f` disconnected the fds while 8 threads stat/open/write/rename/unlink on the volume (dirty pages
+left). Repro: perf-audit/bench/vfswalk.c + vfsstress.sh with FORCE=1 on the scratch disk; previous_syslog in
+perf-audit/results/vm108-stock-forced-unmount-panic.txt. Same code in haiku/master; no RenkuOS PR. Not fixed.
+
 ## VFS: every unlink() frees the parent directory's vnode
 
 common_unlink() (src/system/kernel/fs/vfs.cpp) releases the directory
