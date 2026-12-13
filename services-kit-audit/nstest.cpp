@@ -35,6 +35,7 @@
 #include <locale.h>
 
 using namespace BPrivate::Network;
+using namespace std::literals;
 
 
 static int sPort;
@@ -110,7 +111,11 @@ answer(int fd, const BString& request)
 			<< "\r\nContent-Length: 2\r\n\r\nok";
 	} else if (strcmp(sMode, "emptyvalue") == 0) {
 		reply = "HTTP/1.1 200 OK\r\nX-Empty:\r\nContent-Length: 2\r\n\r\nok";
-	} else if (strcmp(sMode, "authredirect") == 0 && path == "/start") {
+	} else if (strcmp(sMode, "authsame") == 0 && path == "/start") {
+		reply = "HTTP/1.1 302 Found\r\nLocation: /target\r\n"
+			"Content-Length: 0\r\n\r\n";
+	} else if ((strcmp(sMode, "authredirect") == 0
+			|| strcmp(sMode, "fieldredirect") == 0) && path == "/start") {
 		reply.SetToFormat("HTTP/1.1 302 Found\r\n"
 			"Location: http://localhost:%d/target\r\n"
 			"Content-Length: 0\r\n\r\n", sPort);
@@ -264,7 +269,7 @@ main(int argc, char** argv)
 {
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s redirloop|shortbody|longheader|emptyvalue|"
-			"early103|semleak|authredirect|b64auth|movefield|stall|\n"
+			"early103|semleak|authredirect|authsame|fieldredirect|b64auth|movefield|stall|\n"
 			"longurl|bigzip|locale|redironce|b64|chunkcl\n", argv[0]);
 		return 1;
 	}
@@ -351,6 +356,22 @@ main(int argc, char** argv)
 			request.SetAuthentication({"origuser", "origpass"});
 		else
 			request.SetAuthentication({"u", "\xfb\xff"});
+		BHttpResult result = session.Execute(std::move(request));
+		report(t, result, 5000000);
+		printf("server saw:\n%s", sLog.String());
+	} else if (strcmp(t, "authsame") == 0 || strcmp(t, "fieldredirect") == 0) {
+		// S13: a same-origin redirect keeps the credentials; a cross-host one
+		// (127.0.0.1 -> localhost) drops Authorization and Cookie fields.
+		BHttpRequest request(url_for("/start"));
+		if (strcmp(t, "authsame") == 0)
+			request.SetAuthentication({"origuser", "origpass"});
+		else {
+			BHttpFields fields;
+			fields.AddField("Authorization"sv, "Bearer secrettoken"sv);
+			fields.AddField("Cookie"sv, "sid=secret"sv);
+			fields.AddField("X-Other"sv, "kept"sv);
+			request.SetFields(fields);
+		}
 		BHttpResult result = session.Execute(std::move(request));
 		report(t, result, 5000000);
 		printf("server saw:\n%s", sLog.String());

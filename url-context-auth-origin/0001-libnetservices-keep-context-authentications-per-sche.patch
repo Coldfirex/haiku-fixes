@@ -1,0 +1,98 @@
+From ced4682e082bc000b24adae88ae6ff4f5ca64adf Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 22:03:45 -0600
+Subject: [PATCH] libnetservices: keep context authentications per scheme and
+ port
+
+BUrlContext kept authentications by host and path only. Credentials
+stored for https://host/ were also sent to http://host/, in clear
+text, and to any other port on the host. That happens on a redirect
+from https to http on the same host, which a request follows by
+default.
+
+Key them by scheme, host and port, as RFC 9110 section 11.5 defines
+the protection space, then path (RFC 7617 section 2.2). Looking an
+authentication up still tries the longest path prefix first and falls
+back to the context's empty authentication.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../network/libnetservices/UrlContext.cpp     | 46 +++++++++++++------
+ 1 file changed, 32 insertions(+), 14 deletions(-)
+
+diff --git a/src/kits/network/libnetservices/UrlContext.cpp b/src/kits/network/libnetservices/UrlContext.cpp
+index 21ab8b20e7..fe849096f6 100644
+--- a/src/kits/network/libnetservices/UrlContext.cpp
++++ b/src/kits/network/libnetservices/UrlContext.cpp
+@@ -18,6 +18,20 @@
+ using namespace BPrivate::Network;
+ 
+ 
++// Authentications are kept per protection space: scheme, host and port
++// (RFC 9110 section 11.5), then the path (RFC 7617 section 2.2).
++static BString
++authentication_origin(const BUrl& url)
++{
++	int port = url.HasPort() ? url.Port()
++		: (url.Protocol() == "https" ? 443 : 80);
++	BString origin;
++	origin.SetToFormat("%s://%s:%d", url.Protocol().String(),
++		url.Host().String(), port);
++	return origin;
++}
++
++
+ class BUrlContext::BHttpAuthenticationMap : public
+ 	SynchronizedHashMap<BPrivate::HashString, BHttpAuthentication*> {};
+ 
+@@ -64,7 +78,7 @@ void
+ BUrlContext::AddAuthentication(const BUrl& url,
+ 	const BHttpAuthentication& authentication)
+ {
+-	BString domain = url.Host();
++	BString domain = authentication_origin(url);
+ 	domain += url.Path();
+ 	BPrivate::HashString hostHash(domain.String(), domain.Length());
+ 
+@@ -115,20 +129,24 @@ BUrlContext::GetCookieJar()
+ BHttpAuthentication&
+ BUrlContext::GetAuthentication(const BUrl& url)
+ {
+-	BString domain = url.Host();
+-	domain += url.Path();
+-
+-	BHttpAuthentication* authentication = NULL;
+-
+-	do {
+-		authentication = fAuthenticationMap->Get( HashString(domain.String(),
+-			domain.Length()));
+-
+-		domain.Truncate(domain.FindLast('/'));
+-
+-	} while (authentication == NULL);
++	const BString origin = authentication_origin(url);
++	BString path = url.Path();
++
++	// Look for the longest path prefix (at a '/') with an authentication for
++	// this origin, then fall back to the empty one added by the constructor.
++	while (true) {
++		BString key = origin;
++		key += path;
++		BHttpAuthentication* authentication
++			= fAuthenticationMap->Get(HashString(key.String(), key.Length()));
++		if (authentication != NULL)
++			return *authentication;
++		if (path.IsEmpty())
++			break;
++		path.Truncate(path.FindLast('/'));
++	}
+ 
+-	return *authentication;
++	return *fAuthenticationMap->Get(HashString("", 0));
+ }
+ 
+ 
+-- 
+2.56.1.windows.2
+

@@ -18,7 +18,7 @@ for x in urlenc longproto authat b64 cookies cookieleak cookieassign cookieempty
 g longproto
 g status12
 g cookies
-for x in loop401 referer credredirect chunktrunc chunkok securecookie devnull upload uploadlistener uploadbig uploadbiglistener notfound; do t $x; done
+for x in loop401 referer credredirect credsame authscope chunktrunc chunkok securecookie devnull upload uploadlistener uploadbig uploadbiglistener notfound; do t $x; done
 # B14: file: URLs (each its own process: an abort ends only that run)
 mkdir -p /tmp/sktest-dir && echo a > /tmp/sktest-dir/a && echo b > /tmp/sktest-dir/b
 mkfifo /tmp/sktest-fifo 2>/dev/null

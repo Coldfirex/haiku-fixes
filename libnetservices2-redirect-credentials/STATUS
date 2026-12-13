@@ -1,0 +1,21 @@
+state: committed (not pushed), branch libnetservices2-redirect-credentials, commit e64012fd37 ON TOP OF
+  libnetservices2-redirect-limit (#1305, 667bcdc5cc): same redirect constructor. PR must say it depends on #1305.
+subject: libnetservices2: drop credentials on a redirect to another origin
+found: services-kit-audit S13 (nstest authredirect: Authorization sent to both hosts).
+existing work: #1305 (mine) only.
+upstream Haiku: same code in master.
+sources (read 2026-12-12): curl man page -L: "curl only sends its credentials to the initial host" (also for
+  "-H Cookie:"), --location-trusted to override; curl CVE-2022-27776: 7.83.0 extended the same-host check "to check the port
+  number and protocol as well" (custom Authorization:/Cookie: headers); WHATWG Fetch HTTP-redirect fetch step 13 + note
+  "the moment another origin is seen after the initial request, the Authorization header is removed".
+review (2026-12-12, completeness):
+- the only place a request is re-sent with a new URL is Request(Request&, Redirect); SetUrl elsewhere is the
+  caller's own.
+- removes SetAuthentication() credentials and optional Authorization/Cookie fields (RemoveField removes all,
+  case-insensitive FindField); other optional fields kept (X-Other in the test).
+- origin: scheme + host (case-insensitive) + port (default 80 for http, else 443, as SerializeHeaderTo does).
+- BHttpFields copy then SetFields: the copy only holds fields SetFields accepted before, so it cannot throw.
+- gcc2: libnetservices2 is not built with gcc2 (C++17).
+tests: PENDING: nstest authredirect (cross-host SetAuthentication), fieldredirect (new: Authorization/Cookie/X-Other
+  fields, cross-host), authsame (new: same-origin keeps credentials); stock / #1305 / #1305+S13 on x86 + x86_64;
+  libnetservices2 unit tests (UnitTester, with #1276) on the S13 tree.

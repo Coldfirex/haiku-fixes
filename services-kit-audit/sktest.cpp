@@ -92,8 +92,12 @@ answer(int fd, const BString& request)
 				"Content-Length: 0\r\n\r\n";
 		} else
 			reply = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok";
-	} else if (strcmp(sMode, "credredirect") == 0) {
-		if (path == "/a") {
+	} else if (strcmp(sMode, "credredirect") == 0
+		|| strcmp(sMode, "credsame") == 0) {
+		if (path == "/a" && strcmp(sMode, "credsame") == 0) {
+			reply = "HTTP/1.1 302 Found\r\nLocation: /b\r\n"
+				"Content-Length: 0\r\n\r\n";
+		} else if (path == "/a") {
 			reply.SetToFormat("HTTP/1.1 302 Found\r\n"
 				"Location: http://localhost:%d/b\r\n"
 				"Content-Length: 0\r\n\r\n", sPort);
@@ -602,6 +606,68 @@ test_credredirect()
 }
 
 
+// S6: context authentications are for one scheme, host and port.
+static int
+test_authscope()
+{
+	start_server("authscope");
+	BUrlContext* context = new BUrlContext();
+	struct {
+		const char* storedFor;
+		int portOffset;
+		const char* user;
+		const char* path;
+	} steps[] = {
+		{ "https", 0, "user1", "/a" },	// https, same host and port
+		{ "http", 1, "user2", "/b" },	// http, same host, other port
+		{ "http", 0, "user3", "/c" },	// http, same host and port
+	};
+	for (int i = 0; i < 3; i++) {
+		BString stored;
+		stored.SetToFormat("%s://127.0.0.1:%d/", steps[i].storedFor,
+			sPort + steps[i].portOffset);
+		BHttpAuthentication auth(steps[i].user, "pass");
+		auth.SetMethod(B_HTTP_AUTHENTICATION_BASIC);
+		context->AddAuthentication(BUrl(stored.String(), false), auth);
+		BMallocIO output;
+		BUrlRequest* request = BUrlProtocolRoster::MakeRequest(
+			BUrl(url_for(steps[i].path).String(), false), &output, NULL,
+			context);
+		status_t s = run_request(request, 10000000);
+		printf("stored %s for %s, request http://127.0.0.1:PORT%s: %s\n",
+			steps[i].user, stored.String(), steps[i].path, strerror(s));
+		delete request;
+	}
+	print_log();
+	printf("(dXNlcjE6cGFzcw== is user1:pass, dXNlcjI6cGFzcw== user2:pass, "
+		"dXNlcjM6cGFzcw== user3:pass)\n");
+	return 0;
+}
+
+
+// S3: a redirect to the same origin keeps the credentials.
+static int
+test_credsame()
+{
+	start_server("credsame");
+	BMallocIO output;
+	BUrlContext* context = new BUrlContext();
+	BUrlRequest* request = BUrlProtocolRoster::MakeRequest(
+		BUrl(url_for("/a").String(), false), &output, debug_listener(),
+		context);
+	BHttpRequest* http = dynamic_cast<BHttpRequest*>(request);
+	http->SetUserName("origuser");
+	http->SetPassword("origpass");
+	status_t s = run_request(request, 10000000);
+	printf("request with credentials, redirected to /b on the same host: "
+		"%s, status %d\n", strerror(s),
+		(int)dynamic_cast<const BHttpResult&>(request->Result()).StatusCode());
+	print_log();
+	delete request;
+	return 0;
+}
+
+
 static int
 test_chunktrunc()
 {
@@ -769,7 +835,7 @@ main(int argc, char** argv)
 {
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s urlenc|longproto|authat|b64|cookies|"
-			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|chunktrunc|"
+			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|chunktrunc|"
 			"chunkok|securecookie|devnull|upload|uploadlistener|uploadbig|"
 			"uploadbiglistener|notfound|fileurl <url>\n", argv[0]);
 		return 1;
@@ -788,6 +854,8 @@ main(int argc, char** argv)
 	if (!strcmp(t, "loop401")) return test_loop401();
 	if (!strcmp(t, "referer")) return test_referer();
 	if (!strcmp(t, "credredirect")) return test_credredirect();
+	if (!strcmp(t, "credsame")) return test_credsame();
+	if (!strcmp(t, "authscope")) return test_authscope();
 	if (!strcmp(t, "chunktrunc")) return test_chunktrunc();
 	if (!strcmp(t, "securecookie")) return test_securecookie();
 	if (!strcmp(t, "devnull")) return test_devnull();

@@ -1,0 +1,23 @@
+state: committed (not pushed), branch http-auth-same-origin, commit eed84583b3 ON TOP OF http-auth-retry-limit (#1293,
+  b49b3dffb2): same 401 block. PR must say it depends on #1293.
+subject: libnetservices: keep request credentials to the URL's origin
+found: services-kit-audit S3 (sktest credredirect: origuser:origpass sent to localhost after 127.0.0.1 -> localhost).
+existing work: #1293 (S2, mine) only; nothing else on HttpRequest auth in open/merged PRs or main's log.
+upstream Haiku: same code in master.
+sources (read 2026-12-12): curl man page -L: "curl only sends its credentials to the initial host" (also for
+  "-H Cookie:"), --location-trusted to override; curl CVE-2022-27776: 7.83.0 extended the same-host check "to check the port
+  number and protocol as well" (custom Authorization:/Cookie: headers); WHATWG Fetch HTTP-redirect fetch step 13 + note
+  "the moment another origin is seen after the initial request, the Authorization header is removed".
+review (2026-12-12, completeness):
+- both places that copy fOptUsername/fOptPassword into a context authentication are gated: the 401 handler and
+  _SerializeHeaders. fSendCredentials initialised in both constructors (lesson of B36) and reset per _ProtocolLoop.
+- origin = scheme + host (case-insensitive) + port (default 80/443), RFC 6454 4.
+- not covered here: authentications the context already stores are still looked up by host+path only, so an
+  https -> http redirect on the same host sends stored credentials: S6, branch url-context-auth-origin.
+- header: new private member in BHttpRequest; libnetservices is a static library (libnetservices.a), so no
+  binary compatibility issue (apps get it when relinked with the matching header).
+- 32/64-bit: bool member, n/a. Style ok.
+tests: PENDING (VMs busy): sktest credredirect (cross-host, expect no Authorization to localhost), credsame (new:
+  same-host redirect keeps credentials, 200), loop401 (S2 unchanged); stock / #1293 / #1293+S3, gcc2 + x86 + x86_64
+  (x86_64 with B36 #1303 applied, else the first 401 ends the request).
+REVIEW.md: §9 private header member added (static lib), rest as for the cookie fixes.
