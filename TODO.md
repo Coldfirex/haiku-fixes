@@ -264,6 +264,8 @@ objects/haiku_host/x86/release/build/libbe/icon/icon_kit.o (49 objects, 394872 b
 both to ~ and to the build directory. Not investigated. Lead: BFS returning B_DEVICE_FULL when the
 journal log is full instead of waiting for it to drain (would fit the stalls of #15585); or something
 else filling /boot for a moment. Logs: VM 109 ~/fuzz32/jam-stock.log, ~/sched32-jam.log (first attempt).
+Seen again 2026-12-13 ~05:55 (nvmm-audit, jam -j2 libbe.so x86_gcc2 + x86, minutes after a fresh boot
+following a snapshot rollback): the first try failed with "No space left on device", the retry passed.
 
 ## BFS: panic after a journal write error ("last transaction still open")
 
