@@ -29,8 +29,4 @@ Stress on a 4 GB scratch disk formatted BFS: 8 walker threads (stat, open, creat
 
 On both, with the change: 10 cycles of plain (non-forced) unmounts, and a 20-minute 16-thread soak (53.7 and 52.7 million operations) with a clean unmount and `checkfs` at the end: no unexpected error, no panic. Built without warnings for x86_64 and x86 gcc2.
 
-## Known limits
-
-- Other file systems with an I/O hook that does not take references are unaffected either way.
-
 Assisted-by: Claude Opus 5.5
