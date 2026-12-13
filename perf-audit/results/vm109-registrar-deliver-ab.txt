@@ -1,0 +1,41 @@
+# VM 109 x86 gcc2 (2 vCPUs), registrar stock d031db11 vs patched 000f6d38, 2026-12-13 13:10-13:40
+stock registrar d031db11
+regscal-built
+jam 0
+000f6d38
+patched registrar 000f6d38
+=== STOCK registrar
+regscal runners 150 x 5000 us: 2373 msgs/s (expected 30000, 8%); create 62.4 us/runner, delete 34.7 us/runner
+regscal runners 190 x 10000 us: 19000 msgs/s (expected 19000, 100%); create 35.9 us/runner, delete 33.4 us/runner
+regscal runners 300 x 10000 us: 3161 msgs/s (expected 30000, 11%); create 51.7 us/runner, delete 49.2 us/runner
+regscal runners 1000 x 10000 us: 2013 msgs/s (expected 100000, 2%); create 93.1 us/runner, delete 47.7 us/runner
+regscal roster procs 1: 22084 registrar requests/s total
+regscal roster procs 2: 36610 registrar requests/s total
+regscal roster procs 4: 59029 registrar requests/s total
+packed
+snapshot: {"data":"UPID:pve:000D6D77:075271B6:6B1EEEC6:qmsnapshot:109:
+A reboot is necessary to complete the installation process.
+up with /boot/system/servers/registrar 000f6d38
+=== PATCHED registrar
+regscal runners 150 x 5000 us: 4149 msgs/s (expected 30000, 14%); create 27.9 us/runner, delete 462.9 us/runner
+regscal runners 190 x 10000 us: 18714 msgs/s (expected 19000, 98%); create 46.9 us/runner, delete 36.8 us/runner
+regscal runners 300 x 10000 us: 21051 msgs/s (expected 30000, 70%); create 48.9 us/runner, delete 54.5 us/runner
+regscal runners 1000 x 10000 us: 41351 msgs/s (expected 100000, 41%); create 98.0 us/runner, delete 57.4 us/runner
+regscal roster procs 1: 24225 registrar requests/s total
+regscal roster procs 2: 39263 registrar requests/s total
+regscal roster procs 4: 54961 registrar requests/s total
+=== repeat stock-sensitive case x3
+regscal runners 150 x 5000 us: 897 msgs/s (expected 30000, 3%); create 60.5 us/runner, delete 415.6 us/runner
+regscal runners 150 x 5000 us: 7119 msgs/s (expected 30000, 24%); create 41.6 us/runner, delete 371.4 us/runner
+regscal runners 150 x 5000 us: 19991 msgs/s (expected 30000, 67%); create 48.8 us/runner, delete 197.2 us/runner
+=== sanity
+15
+1
+0
+1
+rollback: {"data":"UPID:pve:000D701D:0752B066:6B1EEF67:qmrollback:109:
+status after rollback: "status":"stopped"
+up with /boot/system/servers/registrar d031db11
+delete snapshot: {"data":"UPID:pve:000D73C0:0752EB97:6B1EEFFE:qmdelsnapshot:1
+"name":"pre-base-update-claude" "name":"current" 
+ALL-DONE

@@ -1,0 +1,17 @@
+State: ready (branch pushed to fork, 94f02bef78; PR not opened)
+topic: perf-audit F24 (registrar MessageDeliverer throttles to 2000 msgs/s per target after a burst)
+branch: registrar-deliver-backlog on RenkuOS/Source main (f3139561f5)
+commit: 94f02bef78
+subject: registrar: send a port's queued messages before queuing new ones
+existing-prs: none (RenkuOS/Source open + merged searched 2026-12-13: MessageDeliverer, kRetryDelay, "message runner", registrar). Open #1362 (own, registrar shutdown without app_server) and #1152 (wainohito, MIME supported types) touch other registrar files. Main: MessageDeliverer.cpp last changed 2026-04-27 (typo fixes). haiku/master (9f2d872bd6, 2026-12-13): same code, kRetryDelay 100 ms.
+tests:
+- regscal (perf-audit/bench/regscal.cpp) on VM 108 x86_64 (registrar 8089c472 -> d82268c4): 150x5ms 22% -> 91%, 190x10ms 47% -> 100%, 300x10ms 10% -> 80%, 1000x10ms 2% -> 5%; roster requests unchanged within noise; StyledEdit launch/roster/quit OK (perf-audit/results/vm108-registrar-deliver-ab.txt). Earlier stock run on the same VM: 150x5ms 100%, 300x10ms 56% (stock varies run to run: once a backlog forms it stays throttled).
+- VM 109 x86 gcc2 (d031db11 -> 000f6d38): 150x5ms 8% -> 3/24/67/14% (registrar CPU limit at 30k/s), 190x10ms 100% -> 98%, 300x10ms 11% -> 70%, 1000x10ms 2% -> 41%; roster unchanged; sanity OK (perf-audit/results/vm109-registrar-deliver-ab.txt).
+review: 2026-12-13
+- callers: every DeliverMessage() path ends in DeliverMessage(const void*, int32, MessagingTargetSet&, bigtime_t): message runners (MessageRunnerManager), TRoster watching/broadcast (MessagingService/AppInfoListMessagingTargetSet), ShutdownProcess, MIME/package watchers via the deliverer: all get the flush.
+- locking: _SendQueuedMessages() runs under fLock in both callers (BAutolock in DeliverMessage, in the deliverer loop) like the old loop.
+- order: queued messages go first, the new one only if the queue drained; per-port FIFO kept.
+- errors: in DeliverMessage the flush result is ignored; a gone port leaves its queue for the deliverer thread to delete (as before); a still-full port queues the new message (as before). Deliverer loop: B_WOULD_BLOCK keeps the port, other errors delete it (same as before).
+- cost: one extra non-blocking write_port_etc per message while a port stays full.
+- 80 cols (tabs 4) checked; Doxygen comment like the file's; built without warnings x86_64 + x86 gcc2.
+- REVIEW.md: server (medium risk): A/B on both arches, sanity of app launch/quit, revert plan; 44+/27- lines in 2 files; Signed-off-by + Assisted-by; no new files; no ABI change.

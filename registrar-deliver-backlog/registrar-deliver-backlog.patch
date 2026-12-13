@@ -1,0 +1,150 @@
+From 94f02bef7803b269a0d649797136243fc6422276 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 13:07:09 -0600
+Subject: [PATCH] registrar: send a port's queued messages before queuing new
+ ones
+
+MessageDeliverer writes a message straight to its target port only
+while nothing is queued for that port. Once a burst had filled the
+port, every later message was queued, and the deliverer thread sends
+queued messages only every 100 ms (kRetryDelay). From then on the
+target got at most one port's capacity per 100 ms, 2000 messages/s for
+a looper, however fast it read them, and periodic message runner
+messages, which time out after one interval, were dropped. This lasts
+as long as the backlog does, so a looper that stalled once received
+its message runner, roster and watching messages up to 100 ms late
+afterwards.
+
+Now DeliverMessage() first sends the messages queued for the port,
+oldest first, so delivery resumes as soon as the target has caught up
+and the order is kept. The deliverer thread uses the same helper.
+
+One looper, N message runners firing together (bench regscal, x86_64
+VM, 2 vCPUs), messages delivered of expected:
+- 150 runners every 5 ms: 22% -> 91%
+- 190 runners every 10 ms: 47% -> 100%
+- 300 runners every 10 ms: 10% -> 80%
+On 32-bit x86 (gcc2, 2 vCPUs): 300 runners every 10 ms 11% -> 70%,
+1000 runners 2% -> 41%. Rates the registrar's timer thread cannot
+keep up with (1000 runners at 100 msgs/s each on x86_64, 30000
+msgs/s on the 32-bit VM) are still limited by its cost per message;
+that is not changed here.
+Launching, listing and quitting applications works as before.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/servers/registrar/MessageDeliverer.cpp | 70 +++++++++++++---------
+ src/servers/registrar/MessageDeliverer.h   |  1 +
+ 2 files changed, 44 insertions(+), 27 deletions(-)
+
+diff --git a/src/servers/registrar/MessageDeliverer.cpp b/src/servers/registrar/MessageDeliverer.cpp
+index e193373121..f8fb7f7b57 100644
+--- a/src/servers/registrar/MessageDeliverer.cpp
++++ b/src/servers/registrar/MessageDeliverer.cpp
+@@ -654,6 +654,13 @@ MessageDeliverer::DeliverMessage(const void *messageData, int32 messageSize,
+ 		if (!port)
+ 			return B_NO_MEMORY;
+ 
++		// Send the messages queued for the port first: the deliverer thread
++		// only retries every kRetryDelay, so once a port had been full, all
++		// further messages would otherwise wait for it, even after the
++		// target has caught up.
++		if (!port->IsEmpty())
++			_SendQueuedMessages(port);
++
+ 		// try sending the message, if there are no queued messages yet
+ 		if (port->IsEmpty()) {
+ 			status_t error = BMessage::Private::SendFlattenedMessage((void*)messageData,
+@@ -745,6 +752,37 @@ MessageDeliverer::_SendMessage(Message *message, port_id portID, int32 token)
+ }
+ 
+ 
++/*!	\brief Sends the messages queued for a port, oldest first, until the
++		   port is full again.
++
++	Timed out messages are dropped first.
++
++	\note The object must be locked when this method is invoked.
++
++	\return
++	- \c B_OK, if all queued messages have been sent,
++	- \c B_WOULD_BLOCK, if the port is still full,
++	- another error code, if sending failed otherwise (the port is probably
++	  gone).
++*/
++status_t
++MessageDeliverer::_SendQueuedMessages(TargetPort *port)
++{
++	port->DropTimedOutMessages();
++
++	int32 token;
++	while (Message *message = port->PeekMessage(token)) {
++		status_t error = _SendMessage(message, port->PortID(), token);
++		if (error != B_OK)
++			return error;
++
++		port->PopMessage();
++	}
++
++	return B_OK;
++}
++
++
+ int32
+ MessageDeliverer::_DelivererThreadEntry(void *data)
+ {
+@@ -765,33 +803,11 @@ MessageDeliverer::_DelivererThread()
+ 		for (TargetPortMap::iterator it = fTargetPorts->begin();
+ 			 it != fTargetPorts->end();) {
+ 			TargetPort *port = it->second;
+-			bool portError = false;
+-
+-			port->DropTimedOutMessages();
+-
+-			// try sending all messages
+-			int32 token;
+-			while (Message *message = port->PeekMessage(token)) {
+-				status_t error = B_OK;
+-//				if (message->TimeoutTime() > system_time()) {
+-					error = _SendMessage(message, port->PortID(), token);
+-//				} else {
+-//					// timeout, drop message
+-//					PRINT("MessageDeliverer::_DelivererThread(): port %ld, "
+-//						"message %p timed out\n", port->PortID(), message);
+-//				}
+-
+-				if (error == B_OK) {
+-					port->PopMessage();
+-				} else if (error == B_WOULD_BLOCK) {
+-					// no luck yet -- port is still full
+-					break;
+-				} else {
+-					// unexpected error -- probably the port is gone
+-					portError = true;
+-					break;
+-				}
+-			}
++
++			// try sending all messages; any error but a full port probably
++			// means that the port is gone
++			status_t error = _SendQueuedMessages(port);
++			bool portError = error != B_OK && error != B_WOULD_BLOCK;
+ 
+ 			// next port
+ 			if (portError || port->IsEmpty()) {
+diff --git a/src/servers/registrar/MessageDeliverer.h b/src/servers/registrar/MessageDeliverer.h
+index f76d0389ee..f7b40dc752 100644
+--- a/src/servers/registrar/MessageDeliverer.h
++++ b/src/servers/registrar/MessageDeliverer.h
+@@ -86,6 +86,7 @@ private:
+ 	void _PutTargetPort(TargetPort *port);
+ 
+ 	status_t _SendMessage(Message *message, port_id portID, int32 token);
++	status_t _SendQueuedMessages(TargetPort *port);
+ 
+ 	static int32 _DelivererThreadEntry(void *data);
+ 	int32 _DelivererThread();
+-- 
+2.56.1.windows.2
+
