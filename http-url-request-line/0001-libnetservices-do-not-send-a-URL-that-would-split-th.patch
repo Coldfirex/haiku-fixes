@@ -1,0 +1,70 @@
+From 779766f9c2d1ab222a321ec71b3843d9258962a9 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 22:38:31 -0600
+Subject: [PATCH] libnetservices: do not send a URL that would split the
+ request
+
+BHttpRequest writes the URL's host, path and query into the request
+line and the Host field as they are. Parsing a URL string refuses
+spaces, tabs, CR and LF, but BUrl::SetHost(), SetPath() and
+SetRequest() accept anything. An application that builds a URL from
+untrusted parts could so add header lines, or a whole second request,
+to what is sent. Through a proxy, the host is not even resolved
+first.
+
+Fail the request with B_BAD_VALUE when the host, path or query holds
+a space or a control character. RFC 9112 section 3 allows neither in
+a request line. Redirects are checked too, since each request in the
+loop is.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../network/libnetservices/HttpRequest.cpp    | 24 +++++++++++++++++++
+ 1 file changed, 24 insertions(+)
+
+diff --git a/src/kits/network/libnetservices/HttpRequest.cpp b/src/kits/network/libnetservices/HttpRequest.cpp
+index 984dacea70..b14c41af08 100644
+--- a/src/kits/network/libnetservices/HttpRequest.cpp
++++ b/src/kits/network/libnetservices/HttpRequest.cpp
+@@ -38,6 +38,23 @@ using namespace BPrivate::Network;
+ static const int32 kHttpBufferSize = 4096;
+ 
+ 
++// The host, path and query go into the request line and the Host field as
++// they are. Parsing a URL string refuses spaces, tabs, CR and LF, but the
++// BUrl setters do not, so a URL built from untrusted parts could add lines
++// of its own to the request. Other control characters are not allowed in
++// a request line either (RFC 9112 section 3).
++static bool
++is_safe_in_request(const BString& string)
++{
++	for (int32 i = 0; i < string.Length(); i++) {
++		unsigned char c = string.ByteAt(i);
++		if (c <= 0x20 || c == 0x7f)
++			return false;
++	}
++	return true;
++}
++
++
+ namespace BPrivate {
+ 
+ 	class CheckedSecureSocket: public BSecureSocket
+@@ -412,6 +429,13 @@ BHttpRequest::_ProtocolLoop()
+ 		fHeaders.Clear();
+ 		_ResultHeaders().Clear();
+ 
++		if (!is_safe_in_request(fUrl.Host()) || !is_safe_in_request(fUrl.Path())
++			|| !is_safe_in_request(fUrl.Request())) {
++			_EmitDebug(B_URL_PROTOCOL_DEBUG_ERROR,
++				"URL with a space or control character: not sent.");
++			return B_BAD_VALUE;
++		}
++
+ 		BString host = fUrl.Host();
+ 		int port = fSSL ? 443 : 80;
+ 
+-- 
+2.56.1.windows.2
+

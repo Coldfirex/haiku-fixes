@@ -675,6 +675,23 @@ test_authscope()
 }
 
 
+// S16: a path with CRLF set with BUrl::SetPath().
+static int
+test_urlsplit()
+{
+	start_server("urlsplit");
+	BUrl url(url_for("/a").String(), false);
+	url.SetPath("/a HTTP/1.1\r\nX-Injected: yes\r\nX-Pad: /a");
+	BMallocIO output;
+	BUrlRequest* request = BUrlProtocolRoster::MakeRequest(url, &output, NULL);
+	status_t s = run_request(request, 10000000);
+	printf("path with CRLF set with SetPath(): %s\n", strerror(s));
+	print_log();
+	delete request;
+	return 0;
+}
+
+
 // S11: the HTML BGopherRequest makes of a hostile gopher menu.
 static int
 test_gopherhtml()
@@ -897,7 +914,7 @@ main(int argc, char** argv)
 {
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s urlenc|longproto|authat|b64|cookies|"
-			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|gopherhtml|chunktrunc|"
+			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|gopherhtml|urlsplit|chunktrunc|"
 			"chunkok|securecookie|devnull|upload|uploadlistener|uploadbig|"
 			"uploadbiglistener|notfound|fileurl <url>\n", argv[0]);
 		return 1;
@@ -919,6 +936,7 @@ main(int argc, char** argv)
 	if (!strcmp(t, "credsame")) return test_credsame();
 	if (!strcmp(t, "authscope")) return test_authscope();
 	if (!strcmp(t, "gopherhtml")) return test_gopherhtml();
+	if (!strcmp(t, "urlsplit")) return test_urlsplit();
 	if (!strcmp(t, "chunktrunc")) return test_chunktrunc();
 	if (!strcmp(t, "securecookie")) return test_securecookie();
 	if (!strcmp(t, "devnull")) return test_devnull();

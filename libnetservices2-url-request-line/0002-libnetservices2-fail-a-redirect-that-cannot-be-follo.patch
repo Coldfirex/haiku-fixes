@@ -1,0 +1,48 @@
+From 49776f53d532dd9d48084a63764f6b8c58afb201 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 22:40:33 -0600
+Subject: [PATCH 2/2] libnetservices2: fail a redirect that cannot be followed
+
+To follow a redirect, the session's data thread builds the new
+request inside its catch (const Redirect&) handler. That calls
+BHttpRequest::SetUrl(), which throws for a URL it does not take, for
+example a redirect to ftp: (BUnsupportedProtocol), or since the
+previous commit one with a control character in it. An exception
+thrown in a handler is not caught by the handlers of the same try, so
+it left the data thread, and the application was terminated.
+
+Catch it there, and fail that request with the exception.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetservices2/HttpSession.cpp | 13 ++++++++++---
+ 1 file changed, 10 insertions(+), 3 deletions(-)
+
+diff --git a/src/kits/network/libnetservices2/HttpSession.cpp b/src/kits/network/libnetservices2/HttpSession.cpp
+index 41e83d78de..d8493f795f 100644
+--- a/src/kits/network/libnetservices2/HttpSession.cpp
++++ b/src/kits/network/libnetservices2/HttpSession.cpp
+@@ -446,9 +446,16 @@ BHttpSession::Impl::DataThreadFunc(void* arg)
+ 				} catch (const Redirect& r) {
+ 					// Request is redirected, send back to the controlThread
+ 					// Move existing request into a new request and hand over to the control queue
+-					auto lock = AutoLocker<BLocker>(data->fLock);
+-					data->fControlQueue.emplace_back(request, r);
+-					release_sem(data->fControlQueueSem);
++					try {
++						auto lock = AutoLocker<BLocker>(data->fLock);
++						data->fControlQueue.emplace_back(request, r);
++						release_sem(data->fControlQueueSem);
++					} catch (...) {
++						// The new URL cannot be used (SetUrl() threw, for
++						// example for an ftp: URL). The sibling handler below
++						// does not catch what is thrown in this one.
++						request.SetError(std::current_exception());
++					}
+ 
+ 					finished = true;
+ 				} catch (...) {
+-- 
+2.56.1.windows.2
+

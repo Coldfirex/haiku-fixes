@@ -1,0 +1,95 @@
+From f75e490278a626fbea98d8e57b38b1390fed4910 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 22:39:54 -0600
+Subject: [PATCH 1/2] libnetservices2: refuse a URL that would split the
+ request
+
+BHttpRequest writes the URL's host, path and query into the request
+line and the Host field as they are. Parsing a URL string refuses
+spaces, tabs, CR and LF, but BUrl::SetHost(), SetPath() and
+SetRequest() accept anything. An application that builds a URL from
+untrusted parts could so add header lines, or a whole second request,
+to what is sent.
+
+SetUrl(), and so the constructor and each redirect, now throws
+BInvalidUrl when the host, path or query holds a space or a control
+character. RFC 9112 section 3 allows neither in a request line. The
+documentation says so.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ docs/user/netservices/HttpRequest.dox         |  8 +++++--
+ .../network/libnetservices2/HttpRequest.cpp   | 23 +++++++++++++++++++
+ 2 files changed, 29 insertions(+), 2 deletions(-)
+
+diff --git a/docs/user/netservices/HttpRequest.dox b/docs/user/netservices/HttpRequest.dox
+index 796f740c15..73cb5c251d 100644
+--- a/docs/user/netservices/HttpRequest.dox
++++ b/docs/user/netservices/HttpRequest.dox
+@@ -437,7 +437,9 @@ namespace Network {
+ 	\exception std::bad_alloc This exception may be raised if it is impossible to allocate memory.
+ 	\exception BUnsupportedProtocol This exception is raised when the protocol of the URL cannot be
+ 		handled.
+-	\exception BInvalidUrl This exception is raised when the \a url is invalid.
++	\exception BInvalidUrl This exception is raised when the \a url is invalid, or when
++		its host, path or query holds a space or a control character (which could split the
++		request).
+ 
+ 	\since Haiku R1
+ */
+@@ -776,7 +778,9 @@ namespace Network {
+ 	\exception std::bad_alloc This exception may be raised if it is impossible to allocate memory.
+ 	\exception BUnsupportedProtocol This exception is raised when the protocol of the URL cannot be
+ 		handled.
+-	\exception BInvalidUrl This exception is raised when the \a url is invalid.
++	\exception BInvalidUrl This exception is raised when the \a url is invalid, or when
++		its host, path or query holds a space or a control character (which could split the
++		request).
+ 
+ 	\since Haiku R1
+ */
+diff --git a/src/kits/network/libnetservices2/HttpRequest.cpp b/src/kits/network/libnetservices2/HttpRequest.cpp
+index 92534c4e8a..3cd0721842 100644
+--- a/src/kits/network/libnetservices2/HttpRequest.cpp
++++ b/src/kits/network/libnetservices2/HttpRequest.cpp
+@@ -189,6 +189,26 @@ build_basic_http_header(const BString& username, const BString& password)
+ }
+ 
+ 
++/*!
++	\brief Whether \a string can go into the request line or Host field as is
++
++	Parsing a URL string refuses spaces, tabs, CR and LF, but the BUrl setters
++	do not, so a URL built from untrusted parts could add lines of its own to
++	the request. Other control characters are not allowed in a request line
++	either (RFC 9112 section 3).
++*/
++static bool
++is_safe_in_request(const BString& string)
++{
++	for (int32 i = 0; i < string.Length(); i++) {
++		unsigned char c = string.ByteAt(i);
++		if (c <= 0x20 || c == 0x7f)
++			return false;
++	}
++	return true;
++}
++
++
+ // #pragma mark -- BHttpRequest
+ 
+ 
+@@ -406,6 +426,9 @@ BHttpRequest::SetUrl(const BUrl& url)
+ 		list.Add("https");
+ 		throw BUnsupportedProtocol(__PRETTY_FUNCTION__, BUrl(url), list);
+ 	}
++	if (!is_safe_in_request(url.Host()) || !is_safe_in_request(url.Path())
++		|| !is_safe_in_request(url.Request()))
++		throw BInvalidUrl(__PRETTY_FUNCTION__, BUrl(url));
+ 	fData->url = url;
+ }
+ 
+-- 
+2.56.1.windows.2
+

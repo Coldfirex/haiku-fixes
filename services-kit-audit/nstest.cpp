@@ -100,7 +100,17 @@ answer(int fd, const BString& request)
 	request.CopyInto(path, sp1 + 1, sp2 - sp1 - 1);
 
 	BString reply;
-	if (strcmp(sMode, "redirloop") == 0) {
+	if (strcmp(sMode, "urlsplit") == 0) {
+		sLog << "  injected X-Injected line: "
+			<< (request.FindFirst("\r\nX-Injected: yes") >= 0 ? "yes" : "no") << "\n";
+	}
+	if (strcmp(sMode, "redirftp") == 0 && path == "/a") {
+		reply = "HTTP/1.1 302 Found\r\nLocation: ftp://127.0.0.1/x\r\n"
+			"Content-Length: 0\r\n\r\n";
+	} else if (strcmp(sMode, "redirctl") == 0 && path == "/a") {
+		reply = "HTTP/1.1 302 Found\r\nLocation: /b\001c\r\n"
+			"Content-Length: 0\r\n\r\n";
+	} else if (strcmp(sMode, "redirloop") == 0) {
 		reply.SetToFormat("HTTP/1.1 302 Found\r\nLocation: %s\r\n"
 			"Content-Length: 0\r\n\r\n", path == "/a" ? "/b" : "/a");
 	} else if (strcmp(sMode, "longheader") == 0) {
@@ -306,7 +316,7 @@ main(int argc, char** argv)
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s redirloop|shortbody|longheader|emptyvalue|"
 			"early103|semleak|authredirect|authsame|fieldredirect|b64auth|movefield|stall|\n"
-			"longurl|bigzip|locale|redironce|b64|chunkcl|slowupload|late103\n", argv[0]);
+			"longurl|bigzip|locale|redironce|b64|chunkcl|slowupload|late103|redirftp|redirctl|urlsplit\n", argv[0]);
 		return 1;
 	}
 	setvbuf(stdout, NULL, _IOLBF, 0);
@@ -353,6 +363,27 @@ main(int argc, char** argv)
 		BHttpResult result = session.Execute(std::move(request));
 		report("4 MiB upload to a server that waits 2 s before reading", result,
 			20000000);
+	} else if (strcmp(t, "redirftp") == 0 || strcmp(t, "redirctl") == 0) {
+		// A redirect SetUrl() refuses (ftp:, or a control byte), then a
+		// second request to see whether the session still works.
+		BHttpRequest request(url_for("/a"));
+		BHttpResult result = session.Execute(std::move(request));
+		report(t, result, 5000000);
+		BHttpRequest second(url_for("/c"));
+		BHttpResult result2 = session.Execute(std::move(second));
+		report("second request", result2, 5000000);
+	} else if (strcmp(t, "urlsplit") == 0) {
+		BUrl url = url_for("/a");
+		url.SetPath("/a HTTP/1.1\r\nX-Injected: yes\r\nX-Pad: /a");
+		try {
+			BHttpRequest request(url);
+			BHttpResult result = session.Execute(std::move(request));
+			report("path with CRLF set with SetPath()", result, 5000000);
+		} catch (const BError& e) {
+			printf("path with CRLF set with SetPath(): %s: %s\n", e.Message(),
+				e.DebugMessage().String());
+		}
+		printf("server saw:\n%s", sLog.String());
 	} else if (strcmp(t, "shortbody") == 0) {
 		static char data[10] = "123456789";
 		BHttpRequest request(url_for("/post"));
