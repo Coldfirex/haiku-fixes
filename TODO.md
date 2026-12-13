@@ -423,3 +423,8 @@ Details: pqc-review/STATUS ("RNG note"). Checked 2026-12-12: both true on main.
 Suggested order, if the user wants it: RDRAND/RDSEED as an extra entropy source -> secure_get_random() from the
 CSPRNG -> Yarrow to ChaCha20. Each a separate small change with its own tests.
 
+
+## Performance and scaling audit: open items (perf-audit/README.md)
+- F19 page allocator: thread page faults collapse (VM 109 pagechurn threads 479k -> 35k pages/s); measure on the 8-core laptop (bench/pagechurn.c), then decide on a per-CPU free-page cache.
+- F24 follow-up: registrar timer_thread cost per message (BList::IndexOf over all runners, EventQueue memmove per firing); limits 1000 runners x 10 ms even with #1370.
+- #1366 (signal_lock): retest if #1275's code changes.

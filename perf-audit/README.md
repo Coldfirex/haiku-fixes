@@ -295,5 +295,6 @@ in DeliverMessage(), flush the target's backlog first (send queued messages unti
 whether to queue the new one, so delivery resumes as soon as the receiver has caught up; possibly a shorter retry
 delay. Also: _DoEvent() does BList::IndexOf over all runners and EventQueue memmoves the event list per firing
 (O(runners) per message; 7% + 18% of the timer thread at 1000 runners) - minor.
+Fixed: PR #1370 (registrar-deliver-backlog, flush first): 300 x 10 ms 10% -> 80% (x86_64), 11% -> 70% (32-bit); results/vm10[89]-registrar-deliver-ab.txt. Timer-thread cost per message (IndexOf/memmove) still open, see TODO.
 Roster requests (GetAppList + GetRunningAppInfo round trips, one registrar looper thread): procs 1/2/4/8 = 24.9k/
 43.7k/47.2k/59.1k req/s on 2 vCPUs; threads 23.7k/43.6k/57.7k/39.0k - no collapse; not a bottleneck at this scale.
