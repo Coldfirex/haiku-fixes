@@ -22,14 +22,19 @@ P=$T/headers/private
 INC="-I$T/headers -I$T/headers/tools/cppunit -I$P/netservices2 -I$P/netservices -I$P/net -I$P"
 for p in shared support app kernel system; do INC="$INC -I$P/$p"; done
 fail=0
-cc() {	# cc <object dir> <source> [flags]
-	local o=$1/$(basename $2 .cpp).o
+cc() {	# cc <object dir> <source> [flags] [object name prefix]
+	local o=$1/$4$(basename $2 .cpp).o
 	$CXX -c $3 $INC $2 -o $o > $o.err 2>&1 \
 		|| { echo "$arch: compile FAILED $2"; grep -i error $o.err | head -5; fail=1; }
 }
 
-for f in $T/src/tools/cppunit/*.cpp $T/src/tools/cppunit/cppunit/*.cpp; do
+for f in $T/src/tools/cppunit/*.cpp; do
 	cc $out/obj/cppunit $f "-DBUILDING_CPPUNIT -DNO_ELF_SYMBOL_PATCHING"
+done
+# cppunit/TestAssert.cpp has the same name as ../TestAssert.cpp (which
+# defines DecodeResult): give these objects a prefix so neither is lost.
+for f in $T/src/tools/cppunit/cppunit/*.cpp; do
+	cc $out/obj/cppunit $f "-DBUILDING_CPPUNIT -DNO_ELF_SYMBOL_PATCHING" cu-
 done
 for f in $T/src/kits/network/libnetservices2/*.cpp; do
 	cc $out/obj/ns2 $f "-include sys/types.h"

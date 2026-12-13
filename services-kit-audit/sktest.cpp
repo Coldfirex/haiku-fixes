@@ -168,7 +168,9 @@ answer(int fd, const BString& request)
 			reply << "Content-Encoding: "
 				<< (path == "/xgzip" ? "x-gzip" : "GZIP")
 				<< "\r\nContent-Length: 31\r\n\r\n";
-			reply.Append(kGzip, 31);
+			for (int i = 0; i < 31; i++)
+				reply.Append(kGzip[i], 1);
+					// Append(const char*, int32) would stop at the first NUL
 		} else
 			reply << "Content-Length: 11\r\n\r\nhello world";
 	} else if (strcmp(sMode, "notfound") == 0) {
@@ -854,6 +856,8 @@ test_httptime()
 	for (int i = 0; inputs[i] != NULL; i++) {
 		BHttpTime time(inputs[i]);
 		BDateTime parsed = time.Parse();
+		time.SetDate(parsed);
+			// Parse() returns the date; ToString() formats the stored one
 		printf("Parse(\"%s\"): %04d-%02d-%02d %02d:%02d:%02d, as parsed: "
 			"\"%s\"\n", inputs[i], parsed.Date().Year(), parsed.Date().Month(),
 			parsed.Date().Day(), parsed.Time().Hour(), parsed.Time().Minute(),
