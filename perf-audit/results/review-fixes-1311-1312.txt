@@ -1,0 +1,101 @@
+# #1311 (4513f32128) + #1312 (ba91f19382) review fixes, 2026-12-13.
+# Laptop x86_64: kernel abe7dd55 on the RenkuOS nightly built 2026-12-08 (uname hrev60072+2027 = build number; package revision 18).
+A reboot is necessary to complete the installation process.
+booted haiku-both2.hpkg (abe7dd55)
+Dec 13 2026 08:01:18
+# scal threads, 8 cpus, 1.5s per point; columns: N  total ops/s  per-worker  efficiency(per-worker vs N=1)
+syscall           N=1    9009411   9009411  100%  N=2   17958275   8979138  100%  N=4   33677052   8419263   93%  N=8   61397098   7674637   85%
+open_close        N=1     264164    264164  100%  N=2     318638    159319   60%  N=4     153119     38280   14%  N=8     154847     19356    7%
+stat              N=1     322809    322809  100%  N=2     479178    239589   74%  N=4     778620    194655   60%  N=8     877852    109731   34%
+stat_shared       N=1     820769    820769  100%  N=2     898893    449447   55%  N=4    1011899    252975   31%  N=8    1075932    134492   16%
+pread_own         N=1    2074805   2074805  100%  N=2    2698574   1349287   65%  N=4    4496788   1124197   54%  N=8    6504938    813117   39%
+pread_shared      N=1    2085146   2085146  100%  N=2     161810     80905    4%  N=4     167530     41882    2%  N=8     173311     21664    1%
+# scal processes, 8 cpus, 1.5s per point; columns: N  total ops/s  per-worker  efficiency(per-worker vs N=1)
+syscall           N=1    9594965   9594965  100%  N=2   18325888   9162944   95%  N=4   33451669   8362917   87%  N=8   60933568   7616696   79%
+open_close        N=1     229451    229451  100%  N=2     375744    187872   82%  N=4     659904    164976   72%  N=8     769792     96224   42%
+stat              N=1     280885    280885  100%  N=2     460288    230144   82%  N=4     799296    199824   71%  N=8     893355    111669   40%
+stat_shared       N=1     818037    818037  100%  N=2     903755    451877   55%  N=4    1014901    253725   31%  N=8    1041152    130144   16%
+pread_own         N=1    2039040   2039040  100%  N=2    2794229   1397115   69%  N=4    5120363   1280091   63%  N=8    6568619    821077   40%
+pread_shared      N=1    2037067   2037067  100%  N=2     163424     81712    4%  N=4     172544     43136    2%  N=8     175147     21893    1%
+=== low memory: stress-ng --vm 4 x 22% for 60 s, pread/stat alongside
+# scal threads, 8 cpus, 2.0s per point; columns: N  total ops/s  per-worker  efficiency(per-worker vs N=1)
+stat              N=1     248959    248959  100%  N=8     676650     84581   34%
+pread_own         N=1    1565890   1565890  100%  N=8    6511490    813936   52%
+stress-ng: metrc: [680] vm             16928929     60.86    152.60     66.29    278181.43       77336.53
+stress-ng: info:  [680] failed: 0
+0
+A reboot is necessary to complete the installation process.
+booted orig-haiku-2027-18.hpkg (4512a6e2)
+ALL-DONE
+
+# VM 109 x86 gcc2: kernel a153845c on the nightly built 2026-12-06 (package revision 1).
+stock kernel 3da4451b
+ 15:50:48  up  0:14,  0 users,  load average: 0.46, 0.56, 0.32
+/boot/home/perf/scal
+/boot/home/perf/vfsstress.sh
+/boot/home/perf/vfswalk
+snapshot: {"data":"UPID:pve:000C9E5B:073FB91B:6B1EBED9:qmsnapshot:109:
+A reboot is necessary to complete the installation process.
+up with kernel a153845c
+=== 32-bit #1311+#1312 review fixes
+hrev60072+2027 Dec 13 2026 12:3
+# scal threads, 2 cpus, 1.0s per point; columns: N  total ops/s  per-worker  efficiency(per-worker vs N=1)
+open_close        N=1     292358    292358  100%  N=2      52558     26279    9%
+stat              N=1     407775    407775  100%  N=2     624536    312268   77%
+stat_shared       N=1     776569    776569  100%  N=2     912318    456159   59%
+pread_own         N=1    1303714   1303714  100%  N=2    1992175    996087   76%
+vfswalk: 8 threads 60 s: 1919797 ops, 0 unexpected errors
+final 60 s walk + clean unmount OK
+	direct block runs		666 (1.92 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+VFSSTRESS-DONE
+[S] VM alive
+=== low memory: stress-ng --vm 2 x 45% for 60 s with pread/stat alongside
+# scal threads, 2 cpus, 2.0s per point; columns: N  total ops/s  per-worker  efficiency(per-worker vs N=1)
+stat              N=1     313139    313139  100%  N=2     286475    143238   46%
+pread_own         N=1     501675    501675  100%  N=2    1036453    518226  103%
+stress-ng: metrc: [1322] vm              8000593     60.29     92.42     19.59    132691.58       71427.49
+stress-ng: info:  [1322] failed: 0
+[L] VM alive
+=== soak: vfswalk 16 threads 600 s + clean unmount + checkfs
+vfswalk: 16 threads 600 s: 24453424 ops, 0 unexpected errors
+soak + clean unmount OK
+
+	direct block runs		665 (2.10 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+[K] VM alive
+ 10:18:34  up  0:26,  0 users,  load average: 1.10, 1.18, 1.01
+rollback: {"data":"UPID:pve:000CBA44:07424390:6B1EC55A:qmrollback:109:
+status after rollback: "status":"stopped"
+up with kernel 3da4451b
+delete snapshot: {"data":"UPID:pve:000CBD3D:07427ECE:6B1EC5F2:qmdelsnapshot:1
+"name":"pre-base-update-claude" "name":"current" 
+ALL-DONE
+
+# VM 108 x86_64 kernel abe7dd55 (nightly built 2026-12-06, package revision 1, only the kernel replaced)
+=== #1311+#1312 review fixes (x86_64): vfsstress 40 + 10-min soak + low memory
+hrev60072+2027 Dec 13 2026 08:0
+/boot/home/perf/vfsstress.sh
+/boot/home/perf/vfswalk
+vfswalk: 8 threads 60 s: 2334894 ops, 0 unexpected errors
+final 60 s walk + clean unmount OK
+	direct block runs		658 (1.90 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+VFSSTRESS-DONE
+[V] VM alive
+vfswalk: 16 threads 600 s: 27091040 ops, 0 unexpected errors
+soak-clean-unmount-OK
+
+	direct block runs		667 (2.11 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+[K] VM alive
+# scal threads, 2 cpus, 2.0s per point; columns: N  total ops/s  per-worker  efficiency(per-worker vs N=1)
+stat              N=1     299988    299988  100%  N=2     232133    116067   39%
+pread_own         N=1    1131234   1131234  100%  N=2    1919485    959742   85%
+stress-ng: metrc: [1390] vm              8739138     60.13     80.50     25.72    145337.35       82270.45
+stress-ng: info:  [1390] failed: 0
+[M] VM alive

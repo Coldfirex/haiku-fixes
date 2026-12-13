@@ -33,6 +33,8 @@ Stress (x86_64 VM, 2 vCPUs, kernel with this patch and the low-resource-state on
 
 32-bit: x86 gcc2 hybrid VM (2 vCPUs, RenkuOS nightly built 2026-12-06 (`uname`: hrev60072+2027, a build number, i.e. Haiku hrev60072 plus 2027 RenkuOS commits, not a date; package revision 1) with only `kernel_x86` replaced by a gcc2 build of main plus this patch and the low-resource-state one): built without warnings; the same stress, 40 cycles plus the 20-minute 16-thread soak (55.1 million operations), 0 unexpected errors, `checkfs` clean, no panic. At 2 workers, stock -> patched: `stat()` 147k -> 579k, shared-path `stat()` 292k -> 946k, `pread()` 244k -> 1967k.
 
+Retest after the review fix (4513f32128, with the #1312 fix in the same kernel): laptop, `stat()` at 8 workers 878k (threads) / 893k (processes), as before. x86_64 VM and x86 gcc2 VM: the same 40-cycle stress plus a 10-minute 16-thread soak (27.1 and 24.5 million operations), 0 unexpected errors, `checkfs` clean, no panic.
+
 ## Known limits
 
 - Forced unmount under load was left out of the A/B: it panics the stock kernel too (`acquire_vnode(): node wasn't used!` from the vnode undertaker while BFS writes back), a separate bug.

@@ -1,4 +1,4 @@
-State: submitted 2026-12-13 as #1311 (branch vfs-put-vnode-lockless, 2b6f584963, on main f3139561f5)
+State: submitted 2026-12-13 as #1311; review fix pushed 2026-12-13 (4513f32128, was 2b6f584963), reply posted (issuecomment-7676280795)
 topic: perf-audit F1
 branch: vfs-put-vnode-lockless on RenkuOS/Source main (f3139561f5)
 commit: 2b6f584963
@@ -16,3 +16,9 @@ review: 2026-12-12
 - other decrement (line ~3997, unpublished vnode in error path) unchanged and safe (under locks, count known).
 - siblings: inc_vnode_ref_count already atomic; dec in free_vnode path untouched. 32/64-bit: int32 CAS only. Style: 80 cols checked (expand -t4), comment updated in the sVnodeLock doc block.
 - REVIEW.md: high-risk path (src/system/kernel/**): needs stress run + revert plan (both in PR.md); <400 lines; Signed-off-by + Assisted-by present; no new files; no ABI change.
+review-fix 2026-12-13 (DruSatori bot review, PASS with one minor finding: fs_unmount()'s busy check read ref_count with a plain load):
+- fix: fs_unmount() reads the count with atomic_get(&vnode->ref_count). Sibling: get_mount() checks rootNode->ref_count == 0 under read locks only, where a lockless drop can change it: now atomic_get() too. Other plain reads (vnode create/free, free_unused_vnodes ASSERT on 0, TRACE output) are on counts of 0 or under the locks the 0<->1 transition needs: unchanged.
+- commit 4513f32128 (was 2b6f584963); revert plan updated; commit message and PR text mention the atomic reads; build ids spelled out (not dates).
+- tests: laptop x86_64 kernel abe7dd55 (with #1312's fix): scal 8 workers stat 878k threads / 893k procs, stat shared 1.08M, open/close procs 770k (before: 825k/850k/1.06M/744k). VM 109 gcc2 kernel a153845c: 40 vfsstress cycles + 600 s 16-thread soak (24.5M ops), 0 unexpected errors, checkfs clean, no panic (perf-audit/results/review-fixes-1311-1312.txt). x86_64 VM 108 stress: see below.
+- REVIEW.md: unchanged scope (one file), trailers present.
+- x86_64 VM 108 kernel abe7dd55: 40 vfsstress cycles + 600 s 16-thread soak (27.1M ops), 0 unexpected errors, checkfs clean; stress-ng --vm 2 x 45% 60 s alongside pread/stat: no failure, no panic.

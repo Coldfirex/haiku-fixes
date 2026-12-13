@@ -1,4 +1,4 @@
-State: submitted 2026-12-13 as #1312 (branch low-resource-state-lockless, db1cbc2132, on main f3139561f5)
+State: submitted 2026-12-13 as #1312; review fix pushed 2026-12-13 (ba91f19382, was db1cbc2132), reply posted (issuecomment-7676281028)
 topic: perf-audit F2
 branch: low-resource-state-lockless on RenkuOS/Source main (f3139561f5)
 commit: db1cbc2132
@@ -13,3 +13,10 @@ review: 2026-12-12
 - sLastMeasurement: single writer (compute_state, under lock) now atomic_set64; lockless read atomic_get64 (no torn 64-bit read on x86 32-bit); re-checked under the lock so two callers do not both measure.
 - callers: file_cache reserve_pages() (every do_cache_io), do_cache_io >= 64 KB, block_cache, vfs free_unused_vnodes, unused_vnodes.h, vm_page_writer, TCP (2), FAT vmmeter: all only compare the state; none relies on it being measured under their own call.
 - style: 80 cols; RecursiveLocker from util/AutoLock.h (already included). REVIEW.md: high-risk path; <400 lines; trailers present.
+review-fix 2026-12-13 (DruSatori bot review, PASS with one minor finding: compute_state() stored sLastMeasurement before the states, so an unlocked reader could see a fresh time with states up to ~3 s old):
+- fix: compute_state() takes the time at the start and atomic_set64()s it at the end, after the four states and sLowResources. Fresh time => that measurement's states are already in place (atomic_set64 on x86 32-bit is a locked cmpxchg8b, a full barrier; x86_64 stores are ordered). A reader during a measurement sees the old time, waits on the lock, gets the fresh result: same as before the PR. Comment in low_resource_state(), commit message and PR text updated; "does not change when or how the state is measured" removed.
+- sibling check: the only other writer path is the manager thread's compute_state() (same function); low_resource() sets states without a measurement and does not touch sLastMeasurement (unchanged).
+- commit ba91f19382 (was db1cbc2132); revert plan updated; build ids spelled out (not dates).
+- tests: laptop x86_64 kernel abe7dd55 (with #1311's fix): scal 8 workers pread own 6.50M threads / 6.57M procs (before: 6.57M), stat 878k; stress-ng --vm 4 x 22% (of 32 GB) 60 s alongside pread/stat: no failure, no panic, but no low-resource state change was logged (state not reached). VM 109 gcc2 kernel a153845c: 40 vfsstress cycles + 600 s 16-thread soak (24.5M ops, 0 unexpected errors, checkfs clean), stress-ng --vm 2 x 45% 60 s alongside pread/stat: no failure, no panic, no state change logged (perf-audit/results/review-fixes-1311-1312.txt). x86_64 VM 108 stress: see below.
+- REVIEW.md: unchanged scope (one file, 25 lines), trailers present.
+- x86_64 VM 108 kernel abe7dd55: 40 vfsstress cycles + 600 s 16-thread soak (27.1M ops), 0 unexpected errors, checkfs clean; stress-ng --vm 2 x 45% 60 s alongside pread/stat: no failure, no panic.

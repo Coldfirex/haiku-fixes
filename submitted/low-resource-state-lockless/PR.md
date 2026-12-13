@@ -29,7 +29,9 @@ Single-worker rates unchanged within noise. With the vnode patch as well, the ga
 
 Stress: the kernel with this patch and the vnode-reference one went through a VFS stress on a scratch BFS disk (8 threads of stat/open/create/rename/unlink/mkdir/readdir, 40 unmount/remount cycles with `checkfs`, then a 20-minute 16-thread soak): x86_64 VM, 50.3 million operations; x86 gcc2 VM, 55.1 million operations; 0 unexpected errors, `checkfs` clean, no panic. 32-bit: built with gcc2 without warnings; on the 2-vCPU VM `pread()` at 2 workers went from 244k to 1967k.
 
-No low-memory test: the patch does not change when or how the state is measured, only who waits for the lock while it is fresh.
+Retest after the review fix (ba91f19382, with the #1311 fix in the same kernel): laptop, `pread()` at 8 workers 6.50M (threads) / 6.57M (processes), as before. x86_64 VM and x86 gcc2 VM: the 40-cycle VFS stress plus a 10-minute 16-thread soak (27.1 and 24.5 million operations), 0 unexpected errors, `checkfs` clean, no panic.
+
+Low memory: `stress-ng --vm` holding about 90% of RAM for 60 s while `pread()` and `stat()` ran (laptop, x86_64 VM, x86 gcc2 VM): no failure, no panic. The low resource manager logged no state change in these runs, so the warning/critical states themselves were not reached.
 
 ## Known limits
 
