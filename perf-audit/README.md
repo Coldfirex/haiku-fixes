@@ -263,3 +263,7 @@ Each synchronous `SendMessage()` whose reply times out (or whose target goes awa
 | sigprocmask block/unblock | 2.78M | 4.22M | 5.43M |
 
 Matters for runtimes that signal their own threads (Go's async preemption with SIGURG, JVM safepoints, SIGPROF profilers, timers with SIGEV_SIGNAL). The locking of `fSignalActions` was also inconsistent: the forced-signal and bad-signal-stack paths wrote it under `team_lock`, not the team mutex. Prototype `signal-actions-signal-lock`: `signal_lock` protects the actions for every reader and writer; the team mutex is only taken where the thread list or exit/exec state needs it. Test on VM 109 running.
+
+### F11 analysis: pthread_cond wakeups block twice (design item, no patch)
+
+`cond_signal()` releases `cond->lock` and `_kern_mutex_unblock()` hands it to one waiter; the woken thread then calls `pthread_mutex_lock()` on the mutex the signaller usually still holds, and blocks in the kernel a second time (`pthread_cond.cpp` `cond_wait()`). A broadcast wakes every waiter only to queue them on that mutex. With the kernel's hand-off user mutexes (see the spin experiment) each wakeup is two kernel block/unblock round trips, which is why pair_cond collapses at 4+ threads and spinning does not help. Linux once requeued waiters onto the mutex (`FUTEX_CMP_REQUEUE`); glibc's current condvar dropped that. Changing it belongs with the user-mutex design decision (hand-off vs barging), not a small patch.
