@@ -18,7 +18,7 @@
 
 static volatile int sStop;
 static int sPayload = 64;
-static long sSent[64], sLost[64], sSendErr[64];
+static long sSent[64], sLost[64], sSendErr[64], sLate[64];
 
 static void* worker(void* arg)
 {
@@ -50,6 +50,9 @@ static void* worker(void* arg)
 			}
 			uint32 got; memcpy(&got, b, 4);
 			if (got == seq) break;
+			/* the datagram a timed-out recv() gave up on: it was queued all
+			 * along, so its reader missed the wakeup */
+			sLate[id]++;
 			/* an older datagram that came in after its timeout: keep reading */
 		}
 		seq++;
@@ -66,9 +69,9 @@ int main(int argc, char** argv)
 	for (int i = 0; i < n && i < 64; i++) pthread_create(&t[i], NULL, worker, (void*)(long)i);
 	snooze((bigtime_t)secs * 1000000);
 	sStop = 1;
-	long sent = 0, lost = 0, err = 0;
-	for (int i = 0; i < n && i < 64; i++) { pthread_join(t[i], NULL); sent += sSent[i]; lost += sLost[i]; err += sSendErr[i]; }
-	printf("udploss: %d threads, %d s, %d bytes: %ld sent, %ld lost, %ld send errors\n",
-		n, secs, sPayload, sent, lost, err);
+	long sent = 0, lost = 0, err = 0, late = 0;
+	for (int i = 0; i < n && i < 64; i++) { pthread_join(t[i], NULL); sent += sSent[i]; lost += sLost[i]; err += sSendErr[i]; late += sLate[i]; }
+	printf("udploss: %d threads, %d s, %d bytes: %ld sent, %ld recv timeouts, %ld of those datagrams arrived later, %ld send errors\n",
+		n, secs, sPayload, sent, lost, late, err);
 	return lost ? 1 : 0;
 }

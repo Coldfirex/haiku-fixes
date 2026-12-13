@@ -110,9 +110,25 @@ far less risk and stay useful with any lock change.
   unrelated established loopback connection has p50 62-117 us but p99 9-15 ms and max 16-24 ms
   (every 10 s window, all three kernels). Baseline without TIME_WAIT endpoints: to be measured
   (paced run, tcpchurn's 4th argument).
-- F14 UDP loopback datagram lost: scal udp_rw (each thread: its own socket connected to itself,
-  send 1 datagram, recv it) hung for good on the stock 2027-18 modules: one thread blocked in
-  recv() with Recv-Q 0 (netstat), so the datagram was dropped although only one was in flight per
-  socket. bench/udploss.c reproduces with a 1 s receive timeout and counts losses. Not analysed yet.
+- F14 UDP datagram reader misses its wakeup (ROOT CAUSE FOUND, fix branch datagram-lost-wakeup):
+  `DatagramSocket::_Wait()` (headers/private/net/ProtocolUtilities.h; UDP, raw IPv4/IPv6 and link
+  sockets) unlocks fLock and then blocks on fNotify, while `_NotifyOneReader()` releases fNotify with
+  B_RELEASE_IF_WAITING_ONLY. A datagram queued between the unlock and the block wakes nobody: the
+  reader sleeps with it queued, until its timeout or the next datagram (forever with neither). The
+  stack's own fifo (stack/utility.cpp) avoids this with a waiter count; DatagramSocket never had one
+  (unchanged since Haiku 2010). netstat's Recv-Q was no evidence: net_socket.cpp always reports 0.
+  bench/udploss.c on stock VM 108 (results/udploss-vm108-stock.txt): with ONE thread, 29 receives
+  timed out in 30 s and 28 of those datagrams turned up later, i.e. were queued all along; 8 threads:
+  213 timeouts, 205 late. Every loopback request/response over UDP (local DNS resolver, IPC over UDP)
+  can stall for its full timeout. `WakeAll()` (UDP close) has the same window with B_RELEASE_ALL:
+  bench/closewake.c saw a recv() not woken by close() once in 3000 rounds on stock.
 - F15 thread creation: `scal thread` (pthread_create + join) reports pthread_create failures at
   4-8 workers in every kernel ("worker had errors"); not analysed yet.
+- F16 loopback delivery is serialized: every locally routed packet (datalink.cpp, RTF_LOCAL) is queued
+  to the interface's receive_queue and handled by its single `device_consumer_thread`, so all loopback
+  traffic of the system (TCP and UDP) is processed on one thread, with a context switch per packet.
+  Linux delivers loopback on the sending CPU (netif_rx -> per-CPU backlog, processed in that CPU's
+  softirq). Architectural; not attempted.
+- Policy module (network/policy, Dec 2026): no cost on loopback or without a decider (checked before
+  its lock); with a decider, every UDP datagram to a remote peer takes the global policy mutex. Note
+  only, no measurement.
