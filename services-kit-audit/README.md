@@ -412,3 +412,13 @@ only. Results are in each PR.md, raw output in results-2026-12-12/.
 PR links (2026-12-13): prlinks.md (one prefilled compare link per branch,
 made by prlink.pl from each PR.md) and the private page
 https://claude.ai/artifact/VUJcrvTU3jNy1pqrG2hyMa built from it.
+
+Decisions taken 2026-12-13 (user: "start with #2, 4, 6"):
+
+| Finding | hf folder / branch | Test | State |
+|---|---|---|---|
+| B5 | burl-idna-uts46 | idnatest (ICU headers unpacked into ~/ska, not installed) | pushed, PR link ready |
+| S8, IP part | cookie-ip-exact-match | CookieTest::IpAddressDomainTest (new) | pushed, PR link ready |
+| B28 | b28-comment-879.md | (comment draft for #879, for the user to post) | drafted |
+
+Still for a decision: B3+B15, B24, B34, B17; S8's public suffix part.

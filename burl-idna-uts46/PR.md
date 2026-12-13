@@ -16,7 +16,7 @@ One commit in src/kits/support/Url.cpp: `git revert` it. Nothing depends on it.
 
 ## How this was tested
 
-A test program (`idnatest`) converts a list of host names with `IDNAToAscii()` and `IDNAToUnicode()` and prints the status and the result. `Url.cpp` from main f3139561f5, with and without this change, was built into it with the IDNA code enabled, against the ICU that libbe uses: ICU 57 on x86_gcc2 (gcc 2.95.3, VM) and ICU 74 on x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). Results, the same with ICU 57 (x86_gcc2) and ICU 74 (x86); RESULT_X64
+A test program (`idnatest`) converts a list of host names with `IDNAToAscii()` and `IDNAToUnicode()` and prints the status and the result. `Url.cpp` from main f3139561f5, with and without this change, was built into it with the IDNA code enabled, against the ICU that libbe uses: ICU 57 on x86_gcc2 (gcc 2.95.3, VM) and ICU 74 on x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). Results, the same with ICU 57 (x86_gcc2) and ICU 74 (x86, x86_64):
 
 | Host | main | with this change |
 |---|---|---|

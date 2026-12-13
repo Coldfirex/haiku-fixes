@@ -12,7 +12,7 @@ One commit, in src/kits/network/libnetservices (NetworkCookie.cpp, NetworkCookie
 
 ## How this was tested
 
-A new `CookieTest::IpAddressDomainTest` checks the three cases above (setting, matching, and the jar lookup) and that a name still matches its subdomains. The in-tree CookieTest was built as a UnitTester add-on, with the new test, against libnetservices from main f3139561f5 and from main with this change, on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). With main, `IpAddressDomainTest` fails at its first check: the cookie with `Domain=0.0.1` from 10.0.0.1 is accepted. The other 18 tests pass. With this change all 19 pass. Same on x86_gcc2 and x86; RESULT_X64
+A new `CookieTest::IpAddressDomainTest` checks the three cases above (setting, matching, and the jar lookup) and that a name still matches its subdomains. The in-tree CookieTest was built as a UnitTester add-on, with the new test, against libnetservices from main f3139561f5 and from main with this change, on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). With main, `IpAddressDomainTest` fails at its first check: the cookie with `Domain=0.0.1` from 10.0.0.1 is accepted. The other 18 tests pass. With this change all 19 pass. Same on x86_gcc2, x86 and x86_64.
 
 
 Assisted-by: Claude Opus 5.5
