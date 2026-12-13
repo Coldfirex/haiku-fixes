@@ -288,6 +288,11 @@ guarded 151-152 x 20k): seed 127 now clean; 141 hang after its last iteration (e
     it is already this view's child) plus BTabView adding the selected view (or, with a card
     layout, all views) to its container at once; to be done and tested against real tab view
     archives with and without layout (archtest 12, 17-20, 23, 24) before it can be a PR.
+Campaign 5k on libfix30 (seeds 161-168 x 100k, guarded 171-172 x 20k, 2026-12-13 14:10-14:15):
+nothing new. 161-167 and guarded 172 clean; 168 hang after its last iteration (exit path, replays
+clean); guarded 171 stopped by the guarded heap refusing a huge allocation in BMessage::Unflatten()
+(nested message of a BListView archive, the known field_count case), replays clean on the plain
+heap. Inputs c15/168.bin, c15/171.bin.
 
 Laptop KDL 2026-12-13 ~11:23, not a libbe bug: ASSERT page->Cache() == this (VMCache.h:358) in
 vm_soft_fault(), in debug_server's "Crashed program" alert thread, under swap (about 140 crash alerts
