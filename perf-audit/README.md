@@ -267,3 +267,16 @@ Matters for runtimes that signal their own threads (Go's async preemption with S
 ### F11 analysis: pthread_cond wakeups block twice (design item, no patch)
 
 `cond_signal()` releases `cond->lock` and `_kern_mutex_unblock()` hands it to one waiter; the woken thread then calls `pthread_mutex_lock()` on the mutex the signaller usually still holds, and blocks in the kernel a second time (`pthread_cond.cpp` `cond_wait()`). A broadcast wakes every waiter only to queue them on that mutex. With the kernel's hand-off user mutexes (see the spin experiment) each wakeup is two kernel block/unblock round trips, which is why pair_cond collapses at 4+ threads and spinning does not help. Linux once requeued waiters onto the mutex (`FUTEX_CMP_REQUEUE`); glibc's current condvar dropped that. Changing it belongs with the user-mutex design decision (hand-off vs barging), not a small patch.
+
+### Page allocate/free path (2026-12-13, results/vm109-pagechurn-faultonly-stock.txt)
+Code: each page allocation takes sFreePageQueuesLock (rw_lock, read) plus the free queue's and the target
+queue's spinlocks; each free takes the source queue spinlock, the free queue spinlock and
+sFreePageCondition's spinlock (NotifyAll on every free; the only waiter is the page scrubber). All global,
+no per-CPU page cache (Linux per-CPU pagesets, FreeBSD per-domain/per-CPU UMA page caches).
+bench/pagechurn.c (loop: mmap anon, touch every page, munmap) on VM 109 (2 vCPUs): processes 1/2 =
+531k/769k pages/s (1.45x on 2 CPUs; 4 and 8 procs flat at ~0.75-0.8M): no collapse at 2 CPUs.
+Threads of one team collapse 479k -> 35k at 2 threads, independent of the mapping size (1-64 MiB), and
+faultonly (no mmap/munmap in the loop) shows the same 595k -> 39k: this is F19 (per-team fault locks),
+15x on this VM against 4x on the laptop; mmap/munmap add nothing measurable on top.
+Open: the global allocator can only be judged on more CPUs (laptop faultonly processes 545k -> 954k at 8
+= 1.75x is a hint); run pagechurn procs 1-8 on the laptop when it is free.
