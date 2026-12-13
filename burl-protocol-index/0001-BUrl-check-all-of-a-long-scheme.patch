@@ -1,0 +1,36 @@
+From bd68997c7e4af72a40daec91837435ca0852f771 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 22:54:46 -0600
+Subject: [PATCH] BUrl: check all of a long scheme
+
+BUrl::_IsProtocolValid() walked the scheme with an int8 index. For a
+scheme longer than 127 characters the index wrapped to -128, and the
+loop went on reading the 128 bytes before the start of the string, and
+around again, until one was not a scheme character. So the answer
+depended on that memory: a 200-character scheme of letters was
+reported invalid.
+
+Use an int32 index.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/support/Url.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/kits/support/Url.cpp b/src/kits/support/Url.cpp
+index b69010b562..6a8fd630fa 100644
+--- a/src/kits/support/Url.cpp
++++ b/src/kits/support/Url.cpp
+@@ -1357,7 +1357,7 @@ BUrl::_IsHostValid() const
+ bool
+ BUrl::_IsProtocolValid() const
+ {
+-	for (int8 index = 0; index < fProtocol.Length(); index++) {
++	for (int32 index = 0; index < fProtocol.Length(); index++) {
+ 		char c = fProtocol[index];
+ 
+ 		if (index == 0 && !isalpha(c))
+-- 
+2.56.1.windows.2
+

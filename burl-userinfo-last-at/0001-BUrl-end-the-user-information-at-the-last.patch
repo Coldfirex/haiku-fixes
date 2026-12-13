@@ -1,0 +1,64 @@
+From 89579be82d10e54fa43bc1df5d4b21e0f4f21914 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 22:54:15 -0600
+Subject: [PATCH] BUrl: end the user information at the last '@'
+
+BUrl::SetAuthority() ended the user name and password at the first
+'@'. "http://a@b.com@c.com/" was read as user "a", host "b.com", and
+the rest, "@c.com", was dropped without notice. Browsers, which follow
+the WHATWG URL standard, end the user information at the last '@', and
+go to c.com. A program that checks BUrl::Host() against a list of
+allowed hosts and then hands the URL to a browser or another URL
+parser could so be fooled.
+
+End it at the last '@' too. URLs with at most one '@' in the authority
+are parsed as before.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/support/Url.cpp | 14 +++++++++-----
+ 1 file changed, 9 insertions(+), 5 deletions(-)
+
+diff --git a/src/kits/support/Url.cpp b/src/kits/support/Url.cpp
+index b69010b562..26c8cd4a6b 100644
+--- a/src/kits/support/Url.cpp
++++ b/src/kits/support/Url.cpp
+@@ -1140,7 +1140,10 @@ BUrl::SetAuthority(const BString& _authority)
+ 	fHasUserName = false;
+ 	fHasPassword = false;
+ 
+-	bool hasUsernamePassword = B_ERROR != authority.FindFirst('@');
++	// The user information ends at the last '@', as in the WHATWG URL
++	// parser: "http://a@b.com@c.com/" is for host c.com, not b.com.
++	int32 lastAt = authority.FindLast('@');
++	bool hasUsernamePassword = lastAt >= 0;
+ 	authority_parse_state state = AUTHORITY_USERNAME;
+ 	int32 offset = 0;
+ 	int32 length = authority.Length();
+@@ -1153,8 +1156,10 @@ BUrl::SetAuthority(const BString& _authority)
+ 			case AUTHORITY_USERNAME:
+ 			{
+ 				if (hasUsernamePassword) {
+-					int32 end_username = char_offset_until_fn_false(
+-						authority_c, length, offset, _IsUsernameChar);
++					int32 end_username = offset;
++					while (end_username < lastAt
++						&& authority_c[end_username] != ':')
++						end_username++;
+ 
+ 					SetUserName(BString(&authority_c[offset],
+ 						end_username - offset));
+@@ -1171,8 +1176,7 @@ BUrl::SetAuthority(const BString& _authority)
+ 			{
+ 				if (hasUsernamePassword && ':' == authority[offset]) {
+ 					offset++; // move past the delimiter
+-					int32 end_password = char_offset_until_fn_false(
+-						authority_c, length, offset, _IsPasswordChar);
++					int32 end_password = lastAt;
+ 
+ 					SetPassword(BString(&authority_c[offset],
+ 						end_password - offset));
+-- 
+2.56.1.windows.2
+
