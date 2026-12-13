@@ -349,3 +349,14 @@ VMs (build-url.sh compiles the IDNA code out without it), which is an install on
 a shared machine. The fix would also have to ignore the hyphen and DNS-length
 errors that browsers ignore (UTS #46 CheckHyphens/VerifyDnsLength false), or
 hosts like r3---sn-x.googlevideo.com would start failing.
+
+Not fixed, for a decision (2026-12-12):
+- B3 + B15: see above (BUrl encode flag / FileRequest decoding go together).
+- B5: IDNA; needs the ICU devel package on the VMs to test (and must ignore hyphen/DNS-length errors).
+- B24: an exception escaping the libnetservices2 session threads aborts the app; fixing it means deciding
+  what a session does after an internal error (fail all requests, refuse new ones). HttpSession.cpp is
+  also touched by four pending ns2 PRs.
+- B28: the 64 MiB decompression cap (RenkuOS #879, Janos Szenfner) also stops gzip downloads to a BDataIO
+  target; limiting it to in-memory bodies needs a flag through HttpParser/HttpSession; the author's call.
+- B34: BUrlSynchronousRequest (private header, no in-tree callers): prints to stdout and busy-waits; a real
+  fix needs a header change. Not worth a PR on its own.

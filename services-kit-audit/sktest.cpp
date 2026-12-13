@@ -735,6 +735,32 @@ test_authscope()
 }
 
 
+// B31: a cookie's expiration date as time_t, outside UTC, and after the
+// save/load round trip the cookie jar does (ExpirationDate() then
+// SetExpirationDate()).
+static int
+test_cookieexpiry()
+{
+	setenv("TZ", "EST5EDT", 1);
+	tzset();
+	time_t probe = 1893456000;
+	struct tm local;
+	localtime_r(&probe, &local);
+	printf("TZ=EST5EDT: 2030-01-01 00:00 UTC is %02d:%02d local\n",
+		local.tm_hour, local.tm_min);
+	BUrl url("http://example.com/", false);
+	BNetworkCookie cookie("a=1; Expires=Tue, 01 Jan 2030 00:00:00 GMT", url);
+	printf("Expires=Tue, 01 Jan 2030 00:00:00 GMT: ExpirationDate %" B_PRId64
+		" (expected 1893456000)\n", (int64)cookie.ExpirationDate());
+	for (int i = 1; i <= 3; i++) {
+		cookie.SetExpirationDate(cookie.ExpirationDate());
+		printf("after save/load %d: %" B_PRId64 "\n", i,
+			(int64)cookie.ExpirationDate());
+	}
+	return 0;
+}
+
+
 // B33: BGeolocation::Country() against a local geocoding service: a normal
 // reply, a 1-byte reply, no server, and a redirect (the last one deadlocked:
 // ConnectionOpened locked the listener's mutex twice).
@@ -1379,7 +1405,7 @@ main(int argc, char** argv)
 {
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s urlenc|longproto|authat|b64|cookies|"
-			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|gopherhtml|urlsplit|formescape|certscope <port>|chunktrunc|tecase|datatest|digest|formparse|gopherfooter|authdir|httptime|geocountry|"
+			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|gopherhtml|urlsplit|formescape|certscope <port>|chunktrunc|tecase|datatest|digest|formparse|gopherfooter|authdir|httptime|geocountry|cookieexpiry|"
 			"chunkok|securecookie|devnull|upload|uploadlistener|uploadbig|"
 			"uploadbiglistener|notfound|fileurl <url>\n", argv[0]);
 		return 1;
@@ -1417,6 +1443,7 @@ main(int argc, char** argv)
 	if (!strcmp(t, "authdir")) return test_authdir();
 	if (!strcmp(t, "httptime")) return test_httptime();
 	if (!strcmp(t, "geocountry")) return test_geocountry();
+	if (!strcmp(t, "cookieexpiry")) return test_cookieexpiry();
 	if (!strcmp(t, "upload")) return test_upload(false, 6);
 	if (!strcmp(t, "uploadlistener")) return test_upload(true, 6);
 	if (!strcmp(t, "uploadbig")) return test_upload(false, 10000);

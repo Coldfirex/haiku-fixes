@@ -1,0 +1,43 @@
+From b8aea09974157873420d1e1e1e8c882e8a79113a Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 23:29:52 -0600
+Subject: [PATCH] libnetservices: return cookie expiration dates in UTC
+
+BNetworkCookie keeps its expiration date as a UTC BDateTime: it is
+set with BDateTime::SetTime_t(), which does plain UTC arithmetic, or
+from a parsed GMT date. ExpirationDate() turned it back with
+BDateTime::Time_t(), which uses mktime() and so takes it as local
+time. Outside UTC the result was off by the UTC offset, and the
+cookie jar, which saves ExpirationDate() and loads it back with
+SetExpirationDate(), moved every saved cookie by the offset on each
+save and load.
+
+Count the seconds from the epoch in UTC instead.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetservices/NetworkCookie.cpp | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/src/kits/network/libnetservices/NetworkCookie.cpp b/src/kits/network/libnetservices/NetworkCookie.cpp
+index ff88011a3e..3b1ac40434 100644
+--- a/src/kits/network/libnetservices/NetworkCookie.cpp
++++ b/src/kits/network/libnetservices/NetworkCookie.cpp
+@@ -387,7 +387,12 @@ BNetworkCookie::Path() const
+ time_t
+ BNetworkCookie::ExpirationDate() const
+ {
+-	return fExpiration.Time_t();
++	// fExpiration is in UTC, as SetTime_t() makes it, but Time_t() would take
++	// it as local time (mktime()). Count the seconds from the epoch here.
++	int64 days = BDate(1970, 1, 1).Difference(fExpiration.Date());
++	const BTime& time = fExpiration.Time();
++	return (time_t)(days * 86400 + time.Hour() * 3600 + time.Minute() * 60
++		+ time.Second());
+ }
+ 
+ 
+-- 
+2.56.1.windows.2
+

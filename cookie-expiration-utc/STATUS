@@ -1,0 +1,19 @@
+state: committed (not pushed), branch cookie-expiration-utc, commit b8aea09974 on main f3139561f5.
+subject: libnetservices: return cookie expiration dates in UTC
+found: services-kit-audit B31 (code read).
+existing work: none (RenkuOS PRs searched "cookie"; only our own cookie PRs, other functions; main's log; 2026-12-12).
+upstream Haiku: same code in master (ExpirationDate returns fExpiration.Time_t()).
+review (2026-12-12, completeness):
+- every way fExpiration is set gives UTC: SetTime_t() (UTC arithmetic), BHttpTime::Parse of a GMT date,
+  SetMaxAge (local now -> Time_t (mktime, right) -> SetTime_t: UTC), archive (string parse or time_t).
+- BDateTime::Time_t()/SetTime_t() asymmetry itself left alone (support kit API, many users); only the cookie side
+  changed.
+- IsExpired() compares with CurrentDateTime(B_GMT_TIME): unchanged, already right.
+- NetworkCookieJar netscape flatten/unflatten round-trips through ExpirationDate/SetExpirationDate: now stable.
+- before 1970: negative value (Time_t returned -1); session cookies (fExpiration = SetTime_t(0)) give 0 as before.
+- merges cleanly with cookie-path-match, cookie-url-match, cookie-jar-replace-leak, cookie-secure-from-http,
+  http-time-formats.
+- 80 columns.
+REVIEW.md: 1 file ~7 lines; correctness for every non-UTC time zone.
+tests: PENDING (vmextra2.sh): sktest cookieexpiry (TZ=EST5EDT, Expires 2030-01-01 GMT, ExpirationDate and three
+  save/load round trips), stock vs fix, gcc2/x86/x86_64.
