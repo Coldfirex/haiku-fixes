@@ -70,6 +70,16 @@
  *    NaN (fuzz seed 127 of campaign 5): attach, size, draw
  * 46 the same with both weights infinite
  * 47 BSplitView with two plain views, both item weights NaN
+ * 48 BTabView deep archive without its container in "_views", the first
+ *    tab's view naming the container as its layout (so the container has no
+ *    owner and takes that view), the second tab's view failing later
+ * 49 the same with the second tab selected
+ * 50 BView holding a BTabView whose second tab's view comes before the tab
+ *    view in the archive, a later child failing
+ * 51 BMenu matrix real archive without "_i_frames": no item added
+ * 52 BMenuItem from {"class", "_user_trig"} (no label): in a menu bar, drawn
+ * 53 BMenuBar real archive, its item without "_label": drawn 2 pixels wide
+ * Set ARCHTEST_DUMP to print the archive that is instantiated.
  */
 
 #include <stdio.h>
@@ -118,6 +128,8 @@ static BArchivable*
 make(const BMessage& archive)
 {
 	BMessage copy(archive);
+	if (getenv("ARCHTEST_DUMP") != NULL)
+		copy.PrintToStream();
 	return instantiate_object(&copy);
 }
 
@@ -872,6 +884,156 @@ run_test(int test)
 			real->AddChild(new BView("r", B_WILL_DRAW));
 			float zero = 0;
 			weights_case(test, real, "BSplitLayout:item:weight", zero / zero);
+			break;
+		}
+		case 48:
+		case 49:
+		{
+			// As fuzzed input c14/143.bin: the tab view does not name its
+			// container view as its child, and the first tab's view names the
+			// container as its layout. So the container is made but has no
+			// owner, and takes the first tab's view as its child (in 49 the
+			// view of the tab that is not selected). The second tab's view,
+			// later in the archive, names a layout token out of range: its
+			// AllUnarchived() fails, and the unarchiver deletes the objects
+			// that have no owner.
+			BTabView* real = new BTabView(BRect(0, 0, 200, 100), "tv");
+			real->AddTab(new BView(BRect(0, 0, 10, 10), "page1", 0, 0));
+			real->AddTab(new BView(BRect(0, 0, 10, 10), "page2", 0, 0));
+			real->Select(0);
+			BMessage archive;
+			real->Archive(&archive, true);
+			delete real;
+			int32 container, page, page2;
+			BMessage pageArchive, page2Archive;
+			if (archive.FindInt32("_views", 0, &container) != B_OK
+				|| archive.FindInt32("_view_list", 0, &page) != B_OK
+				|| archive.FindInt32("_view_list", 1, &page2) != B_OK
+				|| page2 < container
+				|| !managed_object(archive, page, pageArchive)
+				|| !managed_object(archive, page2, page2Archive)) {
+				result(test, false, "unexpected tab view archive");
+				break;
+			}
+			archive.RemoveName("_views");
+			pageArchive.RemoveName("BView:layout");
+			pageArchive.AddInt32("BView:layout", container);
+			replace_managed_object(archive, page, pageArchive);
+			page2Archive.RemoveName("BView:layout");
+			page2Archive.AddInt32("BView:layout", 999);
+			replace_managed_object(archive, page2, page2Archive);
+			if (test == 49)
+				archive.ReplaceInt32("_sel", 1);
+			archive_attach_and_delete(test, make(archive));
+			break;
+		}
+		case 50:
+		{
+			// The second tab's view comes before the tab view in the archive,
+			// so its AllUnarchived() has run when the tab takes it; a later
+			// child of the parent fails, and the unarchiver deletes what has
+			// no owner.
+			BView* real = new BView(BRect(0, 0, 300, 200), "parent", 0, 0);
+			real->AddChild(new BView(BRect(0, 0, 10, 10), "x", 0, 0));
+			BTabView* tabView = new BTabView(BRect(0, 0, 200, 100), "tv");
+			tabView->AddTab(new BView(BRect(0, 0, 10, 10), "page1", 0, 0));
+			tabView->AddTab(new BView(BRect(0, 0, 10, 10), "page2", 0, 0));
+			real->AddChild(tabView);
+			real->AddChild(new BView(BRect(0, 0, 10, 10), "fails", 0, 0));
+			BMessage archive;
+			real->Archive(&archive, true);
+			delete real;
+			int32 x, tabs, fails;
+			BMessage tabsArchive, failsArchive;
+			if (archive.FindInt32("_views", 0, &x) != B_OK
+				|| archive.FindInt32("_views", 1, &tabs) != B_OK
+				|| archive.FindInt32("_views", 2, &fails) != B_OK
+				|| x > tabs || !managed_object(archive, tabs, tabsArchive)
+				|| !managed_object(archive, fails, failsArchive)) {
+				result(test, false, "unexpected archive");
+				break;
+			}
+			archive.RemoveData("_views", 0);
+			tabsArchive.ReplaceInt32("_view_list", 1, x);
+			replace_managed_object(archive, tabs, tabsArchive);
+			failsArchive.RemoveName("BView:layout");
+			failsArchive.AddInt32("BView:layout", 999);
+			replace_managed_object(archive, fails, failsArchive);
+			archive_attach_and_delete(test, make(archive));
+			break;
+		}
+		case 51:
+		{
+			// a real matrix menu whose archive lost the item frames
+			BMenu* real = new BMenu("matrix", 200, 100);
+			real->AddItem(new BMenuItem("a", NULL), BRect(0, 0, 90, 20));
+			real->AddItem(new BMenuItem("b", NULL), BRect(100, 0, 190, 20));
+			BMessage archive;
+			real->Archive(&archive, true);
+			delete real;
+			archive.RemoveName("_i_frames");
+			BArchivable* object = make(archive);
+			BMenu* menu = dynamic_cast<BMenu*>(object);
+			if (menu == NULL) {
+				result(test, false, "not instantiated");
+				delete object;
+				break;
+			}
+			int32 count = menu->CountItems();
+			delete menu;
+			result(test, count == 0, "items without a frame not added");
+			break;
+		}
+		case 52:
+		{
+			// an item without a label, with a trigger
+			BMessage archive;
+			archive.AddString("class", "BMenuItem");
+			archive.AddInt32("_user_trig", 'a');
+			BArchivable* object = make(archive);
+			BMenuItem* item = dynamic_cast<BMenuItem*>(object);
+			if (item == NULL) {
+				result(test, false, "not instantiated");
+				delete object;
+				break;
+			}
+			BMenuBar* bar = new BMenuBar(BRect(0, 0, 100, 20), "bar");
+			bar->AddItem(item);
+			attach_and_delete(bar);
+			result(test, true, "added to a menu bar, drawn, deleted");
+			break;
+		}
+		case 53:
+		{
+			// a real menu bar whose item lost its label, drawn narrower than
+			// its padding, which makes the item truncate its label
+			BMenuBar* real = new BMenuBar(BRect(0, 0, 100, 20), "bar");
+			real->AddItem(new BMenuItem("label", NULL));
+			BMessage archive;
+			real->Archive(&archive, true);
+			delete real;
+			BMessage item;
+			if (archive.FindMessage("_items", 0, &item) != B_OK) {
+				result(test, false, "no item in the archive");
+				break;
+			}
+			item.RemoveName("_label");
+			archive.ReplaceMessage("_items", 0, &item);
+			BMenuBar* bar = dynamic_cast<BMenuBar*>(make(archive));
+			if (bar == NULL) {
+				result(test, false, "not instantiated");
+				break;
+			}
+			sWindow->Lock();
+			sWindow->AddChild(bar);
+			bar->SetResizingMode(B_FOLLOW_NONE);
+			bar->ResizeTo(2, 20);
+			bar->Draw(bar->Bounds());
+			bar->Sync();
+			bar->RemoveSelf();
+			sWindow->Unlock();
+			delete bar;
+			result(test, true, "drawn 2 pixels wide, deleted");
 			break;
 		}
 		case 26:

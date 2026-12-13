@@ -1,0 +1,77 @@
+From aa7fce40a6f3634b64057101d962b6fc92a475a7 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 14:40:15 -0600
+Subject: [PATCH] BMenu: check the layout and the items an archive gives
+
+The archive constructor took any "_layout" value, and for a matrix
+menu added each item without a frame in "_i_frames" with
+AddItem(BMenuItem*), which calls debugger() for matrix menus: an
+archive from another team, such as one sent to a shelf, stopped the
+team. A real archive has a frame for every item of a matrix menu.
+
+Now only the three menu_layout values are taken, an item that a matrix
+menu cannot place is deleted, and so is an object of the item list
+that is not a BMenuItem, which was leaked.
+
+Haiku has the same code.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/interface/Menu.cpp | 32 ++++++++++++++++++++++++--------
+ 1 file changed, 24 insertions(+), 8 deletions(-)
+
+diff --git a/src/kits/interface/Menu.cpp b/src/kits/interface/Menu.cpp
+index c76b5fd74a..1d9ace2067 100644
+--- a/src/kits/interface/Menu.cpp
++++ b/src/kits/interface/Menu.cpp
+@@ -1622,7 +1622,13 @@ BMenu::_InitData(BMessage* archive)
+ 	fTriggerEnabled = sMenuInfo.triggers_always_shown;
+ 
+ 	if (archive != NULL) {
+-		archive->FindInt32("_layout", (int32*)&fLayout);
++		// The archive may come from another team.
++		int32 layout;
++		if (archive->FindInt32("_layout", &layout) == B_OK
++			&& (layout == B_ITEMS_IN_ROW || layout == B_ITEMS_IN_COLUMN
++				|| layout == B_ITEMS_IN_MATRIX)) {
++			fLayout = (menu_layout)layout;
++		}
+ 		archive->FindBool("_rsize_to_fit", &fResizeToFit);
+ 		bool disabled;
+ 		if (archive->FindBool("_disable", &disabled) == B_OK)
+@@ -1639,14 +1645,24 @@ BMenu::_InitData(BMessage* archive)
+ 		BMessage msg;
+ 		for (int32 i = 0; archive->FindMessage("_items", i, &msg) == B_OK; i++) {
+ 			BArchivable* object = instantiate_object(&msg);
+-			if (BMenuItem* item = dynamic_cast<BMenuItem*>(object)) {
+-				BRect bounds;
+-				if (fLayout == B_ITEMS_IN_MATRIX
+-					&& archive->FindRect("_i_frames", i, &bounds) == B_OK)
+-					AddItem(item, bounds);
+-				else
+-					AddItem(item);
++			BMenuItem* item = dynamic_cast<BMenuItem*>(object);
++			if (item == NULL) {
++				delete object;
++				continue;
+ 			}
++
++			// AddItem(BMenuItem*) calls debugger() for a matrix: an item
++			// without a frame cannot be added to one.
++			bool added;
++			BRect bounds;
++			if (fLayout != B_ITEMS_IN_MATRIX)
++				added = AddItem(item);
++			else {
++				added = archive->FindRect("_i_frames", i, &bounds) == B_OK
++					&& AddItem(item, bounds);
++			}
++			if (!added)
++				delete item;
+ 		}
+ 	}
+ }
+-- 
+2.56.1.windows.2
+

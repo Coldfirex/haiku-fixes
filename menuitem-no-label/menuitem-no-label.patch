@@ -1,0 +1,73 @@
+From 2b0a409bf7a3f55b4f1b7bf96fb7982a51796bb7 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 14:39:27 -0600
+Subject: [PATCH] BMenuItem: work without a label
+
+An item can have no label: BMenuItem(NULL, ...) makes one, and so does
+an archive without "_label", or one whose submenu has no name, which
+any team can send to a shelf. Most of BMenuItem and BMenu check for
+that, but two places did not:
+
+- DrawContent() called strlen() on the label when it had to be
+  truncated: when the menu is narrower than its padding, or its width
+  is not a number (a fuzzed menu bar archive with a frame starting at
+  -inf).
+- SetTrigger() called strchr() on it. The archive constructor calls
+  SetTrigger() for "_user_trig".
+
+Both crashed on NULL. Now an item without a label draws nothing, and
+has no trigger.
+
+Haiku has the same code.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/interface/MenuItem.cpp | 16 ++++++++++++----
+ 1 file changed, 12 insertions(+), 4 deletions(-)
+
+diff --git a/src/kits/interface/MenuItem.cpp b/src/kits/interface/MenuItem.cpp
+index ac8560cba6..89020aa950 100644
+--- a/src/kits/interface/MenuItem.cpp
++++ b/src/kits/interface/MenuItem.cpp
+@@ -246,18 +246,21 @@ BMenuItem::SetTrigger(char trigger)
+ {
+ 	fUserTrigger = trigger;
+ 
++	// An item can have no label.
++	const char* label = Label();
++
+ 	// try uppercase letters first
+ 
+-	const char* pos = strchr(Label(), toupper(trigger));
++	const char* pos = label != NULL ? strchr(label, toupper(trigger)) : NULL;
+ 	trigger = tolower(trigger);
+ 
+-	if (pos == NULL) {
++	if (pos == NULL && label != NULL) {
+ 		// take lowercase, too
+-		pos = strchr(Label(), trigger);
++		pos = strchr(label, trigger);
+ 	}
+ 
+ 	if (pos != NULL) {
+-		fTriggerIndex = UTF8CountChars(Label(), pos - Label());
++		fTriggerIndex = UTF8CountChars(label, pos - label);
+ 		fTrigger = trigger;
+ 	} else {
+ 		fTrigger = 0;
+@@ -394,6 +397,11 @@ BMenuItem::TruncateLabel(float maxWidth, char* newLabel)
+ void
+ BMenuItem::DrawContent()
+ {
++	// An item can have no label (BMenuItem(NULL, ...), or an archive
++	// without "_label" from another team): there is nothing to draw.
++	if (fLabel == NULL)
++		return;
++
+ 	MenuPrivate menuPrivate(fSuper);
+ 	menuPrivate.CacheFontInfo();
+ 
+-- 
+2.56.1.windows.2
+

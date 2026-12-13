@@ -1,0 +1,321 @@
+From d552a6ac90df84f6673976981415c3e3cb678609 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 14:32:55 -0600
+Subject: [PATCH 1/2] Support Kit: find unarchived objects by address for
+ ownership
+
+BUnarchiver::AssumeOwnership() and RelinquishOwnership() find the
+object by its archiving token. UnarchiverLeaving() clears that token
+once the object's AllUnarchived() has run, so for an object that comes
+earlier in the archive than the one calling them, both did nothing.
+
+BTabView::AllUnarchived() calls AssumeOwnership() for the views of its
+tabs (BLayout::AllUnarchived() does for its items). An archive from
+another team can put a tab's view before the tab view: when unarchiving
+then failed, the unarchiver deleted the view as having no owner, and
+the tab deleted it again (debugger(): "double free").
+
+Now the object is looked for by its address when the token no longer
+names it.
+
+Haiku has the same code.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/support/ArchivingManagers.cpp | 44 ++++++++++++++++----------
+ src/kits/support/ArchivingManagers.h   |  1 +
+ 2 files changed, 29 insertions(+), 16 deletions(-)
+
+diff --git a/src/kits/support/ArchivingManagers.cpp b/src/kits/support/ArchivingManagers.cpp
+index 82838e8d64..f1f73f2dfd 100644
+--- a/src/kits/support/ArchivingManagers.cpp
++++ b/src/kits/support/ArchivingManagers.cpp
+@@ -377,30 +377,42 @@ BUnarchiveManager::UnarchiverLeaving(const BUnarchiver* unarchiver,
+ void
+ BUnarchiveManager::RelinquishOwnership(BArchivable* archivable)
+ {
+-	int32 token = NULL_TOKEN;
+-	if (archivable)
+-		token = archivable->fArchivingToken;
+-
+-	if (token < 0 || token >= fObjectCount
+-		|| fObjects[token].archivable != archivable)
+-		return;
+-
+-	fObjects[token].adopted = false;
++	int32 token = _IndexOf(archivable);
++	if (token != NULL_TOKEN)
++		fObjects[token].adopted = false;
+ }
+ 
+ 
+ void
+ BUnarchiveManager::AssumeOwnership(BArchivable* archivable)
+ {
+-	int32 token = NULL_TOKEN;
+-	if (archivable)
+-		token = archivable->fArchivingToken;
++	int32 token = _IndexOf(archivable);
++	if (token != NULL_TOKEN)
++		fObjects[token].adopted = true;
++}
+ 
+-	if (token < 0 || token >= fObjectCount
+-		|| fObjects[token].archivable != archivable)
+-		return;
+ 
+-	fObjects[token].adopted = true;
++int32
++BUnarchiveManager::_IndexOf(const BArchivable* archivable)
++{
++	if (archivable == NULL)
++		return NULL_TOKEN;
++
++	int32 token = archivable->fArchivingToken;
++	if (token >= 0 && token < fObjectCount
++		&& fObjects[token].archivable == archivable) {
++		return token;
++	}
++
++	// UnarchiverLeaving() clears the token of an object once its
++	// AllUnarchived() has run, but the objects that come after it can still
++	// take or give up ownership of it.
++	for (int32 i = 0; i < fObjectCount; i++) {
++		if (fObjects[i].archivable == archivable)
++			return i;
++	}
++
++	return NULL_TOKEN;
+ }
+ 
+ 
+diff --git a/src/kits/support/ArchivingManagers.h b/src/kits/support/ArchivingManagers.h
+index b4e55f5924..25afd92468 100644
+--- a/src/kits/support/ArchivingManagers.h
++++ b/src/kits/support/ArchivingManagers.h
+@@ -151,6 +151,7 @@ private:
+ 								~BUnarchiveManager();
+ 
+ 			status_t			_ExtractArchiveAt(int32 index);
++			int32				_IndexOf(const BArchivable* archivable);
+ 
+ 			struct ArchiveInfo;
+ 
+-- 
+2.56.1.windows.2
+
+
+From 010fa19e98412fe9a5029c4d1b5fd1787df4c2e8 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 14:33:31 -0600
+Subject: [PATCH 2/2] BView: refuse an archived child that another object owns
+
+A tab owns its view and deletes it, but the view can also be a child of
+another view. In a real archive this happens: the archived container
+view of a tab view has the selected view as its child (with a layout,
+all views of the tabs). BTabView::AllUnarchived(), which comes before
+the container's, gives each tab its view, and Select() did not add the
+selected one to the container because fSelection already had the
+archived value; the container's AllUnarchived() then added it.
+
+An archive from another team can make any other view take a tab's view
+as its child, also one that nothing owns, such as a view that is only
+named as the layout of another (fuzzed input). When unarchiving then
+failed, the unarchiver deleted that view and with it its children, and
+the tab deleted the same view again (debugger(): "double free" in
+~BTab() from ~BTabView()).
+
+Now BView::AllUnarchived() refuses a child that another object of the
+archive owns, unless it is already its child, and fails with
+B_BAD_DATA. The unarchiver tells it through a new private function,
+BPrivate::Archiving::IsOwned(). BTabView::AllUnarchived() adds the
+views that the container holds in a real archive to it at once, so the
+container finds them as its children.
+
+Haiku has the same code.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ headers/private/support/UnarchivingPrivate.h | 30 ++++++++++++++++++++
+ src/kits/interface/TabView.cpp               | 20 +++++++++++--
+ src/kits/interface/View.cpp                  | 19 ++++++++++---
+ src/kits/support/ArchivingManagers.cpp       | 21 ++++++++++++++
+ src/kits/support/ArchivingManagers.h         |  1 +
+ 5 files changed, 85 insertions(+), 6 deletions(-)
+ create mode 100644 headers/private/support/UnarchivingPrivate.h
+
+diff --git a/headers/private/support/UnarchivingPrivate.h b/headers/private/support/UnarchivingPrivate.h
+new file mode 100644
+index 0000000000..8dad4c70af
+--- /dev/null
++++ b/headers/private/support/UnarchivingPrivate.h
+@@ -0,0 +1,30 @@
++/*
++ * Copyright 2026, Alan Shearer, sakison@gmail.com.
++ * Distributed under the terms of the MIT License.
++ *
++ * SPDX-License-Identifier: MIT
++ */
++#ifndef _UNARCHIVING_PRIVATE_H
++#define _UNARCHIVING_PRIVATE_H
++
++
++class BArchivable;
++class BMessage;
++
++
++namespace BPrivate {
++namespace Archiving {
++
++
++// Whether an object of the managed archive that "archive" is part of has an
++// owner: whether one of the objects took it with B_ASSUME_OWNERSHIP or
++// BUnarchiver::AssumeOwnership(). Only valid while that archive is being
++// unarchived, as in an AllUnarchived() hook.
++bool IsOwned(const BMessage* archive, const BArchivable* object);
++
++
++} // namespace Archiving
++} // namespace BPrivate
++
++
++#endif	// _UNARCHIVING_PRIVATE_H
+diff --git a/src/kits/interface/TabView.cpp b/src/kits/interface/TabView.cpp
+index 2c50c688fa..e11d0d02f7 100644
+--- a/src/kits/interface/TabView.cpp
++++ b/src/kits/interface/TabView.cpp
+@@ -643,8 +643,24 @@ BTabView::AllUnarchived(const BMessage* archive)
+ 		}
+ 	}
+ 
+-	if (err == B_OK)
+-		Select(fSelection);
++	if (err != B_OK)
++		return err;
++
++	// The archived container view has as its children the views it held: all
++	// views of the tabs with a layout, else the selected one. Add them to it
++	// now, before its AllUnarchived() runs: BView::AllUnarchived() refuses a
++	// view that a tab owns unless it is already its child. Select() does not
++	// add the selected view, as fSelection already has the archived value.
++	bool layouted = (Flags() & B_SUPPORTS_LAYOUT) != 0;
++	for (int32 i = 0; i < CountTabs(); i++) {
++		BTab* tab = TabAt(i);
++		if (tab->View() != NULL && tab->View()->Parent() == NULL
++			&& (layouted || i == fSelection)) {
++			fContainerView->AddChild(tab->View());
++		}
++	}
++
++	Select(fSelection);
+ 
+ 	return err;
+ }
+diff --git a/src/kits/interface/View.cpp b/src/kits/interface/View.cpp
+index 196f4e48f7..165cee8636 100644
+--- a/src/kits/interface/View.cpp
++++ b/src/kits/interface/View.cpp
+@@ -63,6 +63,7 @@
+ #include <ToolTip.h>
+ #include <ToolTipManager.h>
+ #include <TokenSpace.h>
++#include <UnarchivingPrivate.h>
+ #include <ViewPrivate.h>
+ 
+ using std::nothrow;
+@@ -759,14 +760,22 @@ BView::AllUnarchived(const BMessage* from)
+ 
+ 	for (int32 i = 0; err == B_OK && i < count; i++) {
+ 		BView* child;
+-		err = unarchiver.FindObject<BView>("_views", i, child);
++		err = unarchiver.FindObject<BView>("_views", i,
++			BUnarchiver::B_DONT_ASSUME_OWNERSHIP, child);
+ 		if (err != B_OK)
+ 			break;
+ 
++		// BTabView::AllUnarchived() adds the views of its tabs to its
++		// container view before the container's AllUnarchived() runs.
++		if (child != NULL && child->fParent == this)
++			continue;
++
+ 		// The archive may come from another team: it may name no view, a
+-		// view twice, or this view or one above it, which _AddChild() cannot
+-		// take.
+-		if (child == NULL || child->fParent != NULL) {
++		// view that has a parent, a view that another object owns (the view
++		// of a tab), or this view or one above it. _AddChild() cannot take
++		// some of them, and the others would be deleted twice.
++		if (child == NULL || child->fParent != NULL
++			|| BPrivate::Archiving::IsOwned(from, child)) {
+ 			err = B_BAD_DATA;
+ 			break;
+ 		}
+@@ -776,6 +785,8 @@ BView::AllUnarchived(const BMessage* from)
+ 		}
+ 		if (err == B_OK)
+ 			err = _AddChild(child, NULL) ? B_OK : B_ERROR;
++		if (err == B_OK)
++			unarchiver.AssumeOwnership(child);
+ 	}
+ 
+ 	// Archive() adds the layout only to deep archives.
+diff --git a/src/kits/support/ArchivingManagers.cpp b/src/kits/support/ArchivingManagers.cpp
+index f1f73f2dfd..21bcf2e786 100644
+--- a/src/kits/support/ArchivingManagers.cpp
++++ b/src/kits/support/ArchivingManagers.cpp
+@@ -13,6 +13,7 @@
+ #include <typeinfo>
+ 
+ #include <StackOrHeapArray.h>
++#include <UnarchivingPrivate.h>
+ 
+ 
+ namespace BPrivate {
+@@ -392,6 +393,14 @@ BUnarchiveManager::AssumeOwnership(BArchivable* archivable)
+ }
+ 
+ 
++bool
++BUnarchiveManager::IsOwned(const BArchivable* archivable)
++{
++	int32 token = _IndexOf(archivable);
++	return token != NULL_TOKEN && fObjects[token].adopted;
++}
++
++
+ int32
+ BUnarchiveManager::_IndexOf(const BArchivable* archivable)
+ {
+@@ -422,3 +431,15 @@ BUnarchiveManager::Acquire()
+ 	if (fRefCount >= 0)
+ 		fRefCount++;
+ }
++
++
++// #pragma mark - private
++
++
++bool
++BPrivate::Archiving::IsOwned(const BMessage* archive,
++	const BArchivable* object)
++{
++	BUnarchiveManager* manager = BManagerBase::UnarchiveManager(archive);
++	return manager != NULL && manager->IsOwned(object);
++}
+diff --git a/src/kits/support/ArchivingManagers.h b/src/kits/support/ArchivingManagers.h
+index 25afd92468..5c77902592 100644
+--- a/src/kits/support/ArchivingManagers.h
++++ b/src/kits/support/ArchivingManagers.h
+@@ -147,6 +147,7 @@ public:
+ 
+ 			void				RelinquishOwnership(BArchivable* archivable);
+ 			void				AssumeOwnership(BArchivable* archivable);
++			bool				IsOwned(const BArchivable* archivable);
+ private:
+ 								~BUnarchiveManager();
+ 
+-- 
+2.56.1.windows.2
+

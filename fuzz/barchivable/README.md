@@ -272,7 +272,7 @@ Campaign 5 on libfix29, second run (seeds 121-128 x 100k, guarded 131-132 x 20k;
 Campaign 5 on libfix30 (libfix29 + layouter-weight-sum = all 22 branches; seeds 127, 141-147 x 100k,
 guarded 151-152 x 20k): seed 127 now clean; 141 hang after its last iteration (exit path);
 142, 144-147, guarded 151 and 152 clean; seed 143:
-43. OPEN, not fixed (crashes main too): a tab's view with two owners. BTabView::AllUnarchived()
+43. FIXED on a branch (crashes main too): a tab's view with two owners. BTabView::AllUnarchived()
     (token 0, runs first) gives each tab its view (AssumeOwnership); a view token that nothing
     adopted (here token 1, a plain BView with "_views" = the first tab's view) then takes the same
     view as its child in its own AllUnarchived(): the view still has no parent, because
@@ -288,11 +288,32 @@ guarded 151-152 x 20k): seed 127 now clean; 141 hang after its last iteration (e
     it is already this view's child) plus BTabView adding the selected view (or, with a card
     layout, all views) to its container at once; to be done and tested against real tab view
     archives with and without layout (archtest 12, 17-20, 23, 24) before it can be a PR.
+    FIXED 2026-12-13 on branch tabview-view-owner (on top of tabview-archive-container and
+    view-unarchive-layout): BView::AllUnarchived() refuses a child another object owns unless
+    it is already its child (new private BPrivate::Archiving::IsOwned()), BTabView::AllUnarchived()
+    adds the views the container holds at once; plus the sibling found on the way:
+    AssumeOwnership()/RelinquishOwnership() did nothing for an object whose own AllUnarchived()
+    had run (token cleared), so a tab's view placed before the tab view was deleted on failure
+    and freed again by the tab. archtest 48/49 (this input's shape, selected / other tab) and
+    50 (view before the tab view): main and libfix30 crash or "double free", libfix31 PASS.
 Campaign 5k on libfix30 (seeds 161-168 x 100k, guarded 171-172 x 20k, 2026-12-13 14:10-14:15):
 nothing new. 161-167 and guarded 172 clean; 168 hang after its last iteration (exit path, replays
 clean); guarded 171 stopped by the guarded heap refusing a huge allocation in BMessage::Unflatten()
 (nested message of a BListView archive, the known field_count case), replays clean on the plain
 heap. Inputs c15/168.bin, c15/171.bin.
+Campaign 5l on libfix30 (seeds 181-200 x 100k, guarded 201-204 x 20k, 2026-12-13 14:23-14:37,
+partly while libfix31 built on the same laptop): 181, 182, 184, 190-192, 194-200, guarded 201 and
+203 clean; 187-189, 193 hang after their last iteration (exit path); 183, 186 watchdog stops that
+replay clean (load); guarded 202 the 96 GiB refusal; seed 185 and guarded 204:
+44. BMenu archive constructor: any "_layout" value, and for a matrix menu an item without a
+    frame in "_i_frames" was added with AddItem(BMenuItem*), which calls debugger() for matrix
+    menus (input c16/185.bin, on libfix30/31). An object of "_items" that is not a BMenuItem was
+    leaked. Branch menu-archive-layout: three layouts only, unplaceable items deleted.
+    archtest 51.
+45. BMenuItem without a label (archive without "_label", or whose submenu has no name; also
+    BMenuItem(NULL, ...)): DrawContent() called strlen(NULL) when truncating (input c16/204.bin:
+    menu bar frame from -inf, width NaN), SetTrigger() strchr(NULL) ("_user_trig").
+    Branch menuitem-no-label. archtest 52, 53.
 
 Laptop KDL 2026-12-13 ~11:23, not a libbe bug: ASSERT page->Cache() == this (VMCache.h:358) in
 vm_soft_fault(), in debug_server's "Crashed program" alert thread, under swap (about 140 crash alerts

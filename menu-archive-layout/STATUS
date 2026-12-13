@@ -1,0 +1,14 @@
+state: draft, not submitted. Branch menu-archive-layout on fork (commit aa7fce40a6) on main 466de7735f.
+subject: BMenu: check the layout and the items an archive gives
+found: BArchivable instantiation fuzzing (hf fuzz/barchivable README, finding 44: campaign 5l seed 185, input c16/185.bin).
+existing work: none (RenkuOS/Source PRs open + merged searched for B_ITEMS_IN_MATRIX, _i_frames, BMenu archive; main log of Menu.cpp; 2026-12-13).
+upstream Haiku: same archive code in master (BMenu::_InitData(BMessage*) differs only in the font setup; checked 2026-12-13).
+review (completeness):
+- every reader of "_layout": BMenu::_InitData (fixed), BMenuBar archive constructor (reads it into a local passed to BMenuBar::_InitData(), which ignores it), BColorControl (own field, fixed in colorcontrol-archive-layout).
+- every code path on fLayout: switch in _ComputeLayout has the three cases; other uses compare with the constants; now only those values come from an archive.
+- items: matrix needs a frame (AddItem(item, frame)); non-matrix AddItem(item); a failed AddItem (allocation) deletes the item instead of leaking it; non-BMenuItem objects deleted (were leaked).
+- BMenuBar/BPopUpMenu use BMenu's archive constructor, so they get the same checks.
+- 32/64-bit: no type change; tested both. Style: 80 columns, tabs.
+REVIEW.md: bug fix from fuzzing,  1 file changed, 24 insertions(+), 8 deletions(-); §3 tests below; §9 no ABI change.
+merge: merges cleanly with main 466de7735f and with menu-window-cast (the other archive branch touching Menu.cpp); applied together with all archive branches (libfix32, VM 109 fix32).
+tests (2026-12-13): x86_64 laptop (RenkuOS nightly built 2026-12-08, uname hrev60072+2027 = build number, package revision 18): the two menu branches alone on f3139561f5 (libmenu): archtest 51-53 PASS; all 25 archive branches (libfix32): archtest 1-53, 55 of 55 PASS, 108 saved inputs replay clean (c16/185 and c16/204 included); main and libfix31 (without the menu branches): 51 debugger() in AddItem, 52 and 53 segment violation. 32-bit VM 109 (nightly built 2026-12-06, package revision 1), gcc2 + x86 libbe from arch28 + owner + menu diffs (fix32): archtest 1-53 + guarded 15/16, 110 of 110 PASS; stock 51 debugger(), 52/53 segment violation with both compilers.
