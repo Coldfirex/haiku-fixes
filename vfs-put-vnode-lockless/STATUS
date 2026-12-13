@@ -1,4 +1,4 @@
-state: local (tests in progress: 32-bit VM 109 pending)
+state: ready (branch pushed to fork; PR not opened)
 topic: perf-audit F1
 branch: vfs-put-vnode-lockless on RenkuOS/Source main (f3139561f5)
 commit: 2b6f584963
@@ -8,7 +8,7 @@ tests:
 - laptop i7-7700HQ 2027-18 base, scal 8 workers: stat 162k -> 825k (threads) / 850k (procs), stat shared 163k -> 1063k, open/close procs 209k -> 744k; control syscall unchanged (perf-audit/results/ab1-*.txt, ab3-*.txt)
 - VM 108 x86_64 2vCPU, kernel vnode+lowres (b69be205): vfsstress 40 cycles (8 walkers: stat/open/create/rename/unlink/mkdir/readdir on a 64x16 tree, plain unmount must fail while busy, clean unmount, checkfs every 5th), final 60 s walk, 20 min 16-thread soak (50.3M ops) + clean unmount + checkfs: 0 unexpected errors, no panic. Stock control 10 cycles also clean. (perf-audit/results/vm108-stock-vs-vnode-lowres-stress.txt). One syslog line "vnode 58:1048734 is busy!" = get_vnode(canWait=false) meeting a busy vnode during the walk/unmount race; informational.
 - forced unmount under load: NOT used for A/B - panics STOCK 2027-1 (acquire_vnode: node wasn't used!, perf-audit/results/vm108-stock-forced-unmount-panic.txt, hf TODO).
-- 32-bit: gcc2 kernel_x86 built (f9400c0b, no warnings in vfs.cpp); VM 109 run pending.
+- 32-bit VM 109 x86 gcc2, kernel f9400c0b (vnode+lowres): 40 VFS stress cycles + 60 s walk + 20 min 16-thread soak (55.1M ops), 0 unexpected errors, checkfs clean, no panic; 2 workers stock -> patched: stat 147k -> 579k, stat shared 292k -> 946k, pread 244k -> 1967k (perf-audit/results/vm109-32bit-vnode-lowres-stress.txt; stock control in vm109-32bit-udp-ab-and-stock-vfs.txt).
 review: 2026-12-12
 - fast path only for ref_count > 1; 1 -> 0 still under sVnodeLock read + vnode lock, where IsBusy panic, vnode_unused / to-be-freed handling live; skipped ASSERT(oldRefCount > 0) is implied by > 1.
 - 0 -> 1 only under locks (get_vnode slow path, free_unused_vnodes, inc under write lock): a lockless drop never crosses 0, so "ref_count == 0" seen under a lock stays 0 (free_unused_vnodes ASSERT, get_mount rootNode check).

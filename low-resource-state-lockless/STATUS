@@ -1,4 +1,4 @@
-state: local (tests in progress: 32-bit VM 109 pending)
+state: ready (branch pushed to fork; PR not opened)
 topic: perf-audit F2
 branch: low-resource-state-lockless on RenkuOS/Source main (f3139561f5)
 commit: db1cbc2132
@@ -7,7 +7,7 @@ existing-prs: none doing this (searched 2026-12-12: low_resource, sLowResourceLo
 tests:
 - laptop i7-7700HQ 2027-18 base, scal 8 workers: pread own cached file 355k -> 6682k (threads), 359k -> 6716k (procs); control syscall unchanged (perf-audit/results/ab1-*.txt, ab3-*.txt)
 - VM 108 x86_64: combined kernel (vnode+lowres) through 40 VFS stress cycles + 20 min soak, clean (see vfs-put-vnode-lockless STATUS).
-- 32-bit: gcc2 kernel_x86 built (f9400c0b, no warnings); VM 109 run pending.
+- 32-bit VM 109 x86 gcc2, kernel f9400c0b (vnode+lowres): 40 VFS stress cycles + 60 s walk + 20 min 16-thread soak (55.1M ops), 0 unexpected errors, checkfs clean, no panic; 2 workers stock -> patched: stat 147k -> 579k, stat shared 292k -> 946k, pread 244k -> 1967k (perf-audit/results/vm109-32bit-vnode-lowres-stress.txt; stock control in vm109-32bit-udp-ab-and-stock-vfs.txt).
 review: 2026-12-12
 - unlocked reader low_resource_state_no_update() reads only sLowPagesState/sLowMemoryState/sLowSemaphoresState/sLowSpaceState: each is assigned once per compute_state() with its final value (no transient); sLowResources (which does go through B_ALL_KERNEL_RESOURCES) is not read there. call_handlers() already reads them without the lock.
 - sLastMeasurement: single writer (compute_state, under lock) now atomic_set64; lockless read atomic_get64 (no torn 64-bit read on x86 32-bit); re-checked under the lock so two callers do not both measure.

@@ -1,0 +1,152 @@
+From 6c49b406cd53f125fa96e13eb58530e26e535af6 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 22:40:36 -0600
+Subject: [PATCH] net: wake a datagram reader that has not blocked yet
+
+DatagramSocket::_Wait() unlocks the socket's lock and then blocks on its
+semaphore; _NotifyOneReader() released that semaphore with
+B_RELEASE_IF_WAITING_ONLY. A datagram queued between the unlock and the
+block therefore woke nobody: the reader slept with the datagram in its
+queue until its receive timeout ran out, or the next datagram came, or
+forever if neither did. WakeAll() had the same window with
+B_RELEASE_ALL, so a recv() could stay blocked on a socket being closed.
+
+This affects every UDP, raw IPv4/IPv6 and link socket. Local
+request/response traffic shows it most, because the answer comes back
+from another CPU in microseconds, right inside that window.
+
+Count the readers about to wait, under the lock, as the stack's own
+fifo (utility.cpp) does, and release the semaphore once for each of
+them. A wait that ends without being woken (timeout, signal, or a
+non-blocking read of an empty socket) uncounts itself; if a release for
+it is already on its way, that wakes a later reader once for nothing,
+who finds the queue empty and waits again. NotifyOne() now takes the
+lock to read the count, and UdpEndpoint::Close() calls WakeAll() under
+it, as LinkProtocol does.
+
+Found by a benchmark (udploss, below) whose UDP ping-pong threads hung
+in recv() with nothing lost on the wire.
+
+Tested with udploss (each thread: a UDP socket connected to itself on
+127.0.0.1, sends one datagram, receives it with a 1 s timeout; a
+timeout whose datagram arrives later is a missed wakeup) and closewake
+(a recv() blocked when another thread closes the socket must return):
+- x86_64 (2 vCPU VM, main kernel and modules vs. the same plus this
+  patch), receive timeouts in 30 s at 1/2/4/8 threads: 13/34/84/155
+  -> 0/0/0/0; 96% of the timed-out datagrams arrived later. Round
+  trips at 2 threads: 791k -> 1306k.
+- x86 gcc2 (same, 32-bit): 5/31/86/171 -> 0/0/0/0.
+- Both: 10 minutes of udploss at 8 threads (27.4M round trips) with
+  20000 closewake rounds alongside: no timeout, no recv() missed its
+  close. The stock kernels missed one close in 3000 rounds.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ headers/private/net/ProtocolUtilities.h       | 33 +++++++++++++++----
+ .../kernel/network/protocols/udp/udp.cpp      |  1 +
+ 2 files changed, 28 insertions(+), 6 deletions(-)
+
+diff --git a/headers/private/net/ProtocolUtilities.h b/headers/private/net/ProtocolUtilities.h
+index df8ad154f0..e621436b1c 100644
+--- a/headers/private/net/ProtocolUtilities.h
++++ b/headers/private/net/ProtocolUtilities.h
+@@ -127,6 +127,7 @@ public:
+ 			ssize_t				AvailableData() const;
+ 
+ 			void				WakeAll();
++									// the caller holds fLock
+ 			void				NotifyOne();
+ 
+ protected:
+@@ -149,6 +150,8 @@ protected:
+ 	typedef DoublyLinkedList<net_buffer, NetBufferLink> BufferList;
+ 
+ 			sem_id				fNotify;
++			int32				fWaiting;
++									// readers that will wait on fNotify
+ 			BufferList			fBuffers;
+ 			size_t				fCurrentBytes;
+ 	mutable	LockType			fLock;
+@@ -163,7 +166,7 @@ protected:
+ DECL_DATAGRAM_SOCKET(inline)::DatagramSocket(const char* name,
+ 	net_socket* socket)
+ 	:
+-	ProtocolSocket(socket), fCurrentBytes(0)
++	ProtocolSocket(socket), fWaiting(0), fCurrentBytes(0)
+ {
+ 	status_t status = LockingBase::Init(&fLock, name);
+ 	if (status != B_OK)
+@@ -283,14 +286,19 @@ DECL_DATAGRAM_SOCKET(inline ssize_t)::AvailableData() const
+ 
+ DECL_DATAGRAM_SOCKET(inline void)::WakeAll()
+ {
+-	release_sem_etc(fNotify, 0, B_RELEASE_ALL);
++	// Counts on fWaiting like _NotifyOneReader(): B_RELEASE_ALL would miss a
++	// reader that has unlocked fLock but is not blocked yet.
++	const int32 waiting = fWaiting;
++	fWaiting = 0;
++	if (waiting > 0)
++		release_sem_etc(fNotify, waiting, B_DO_NOT_RESCHEDULE);
+ }
+ 
+ 
+ DECL_DATAGRAM_SOCKET(inline void)::NotifyOne()
+ {
+-	release_sem_etc(fNotify, 1, B_RELEASE_IF_WAITING_ONLY
+-		| B_DO_NOT_RESCHEDULE);
++	AutoLocker _(fLock);
++	_NotifyOneReader(false);
+ }
+ 
+ 
+@@ -347,19 +355,32 @@ DECL_DATAGRAM_SOCKET(inline void)::_Clear()
+ 
+ DECL_DATAGRAM_SOCKET(inline status_t)::_Wait(bigtime_t timeout)
+ {
++	// Counted while fLock is still held, so that a buffer queued right after
++	// the unlock releases the semaphore for us, though we are not blocked on
++	// it yet.
++	fWaiting++;
+ 	LockingBase::Unlock(&fLock);
+ 	status_t status = acquire_sem_etc(fNotify, 1, B_CAN_INTERRUPT
+ 		| (timeout != 0 ? B_ABSOLUTE_TIMEOUT : B_RELATIVE_TIMEOUT), timeout);
+ 	LockingBase::Lock(&fLock);
+ 
++	if (status != B_OK && fWaiting > 0) {
++		// Not woken (timeout, signal, or a non-blocking read): uncount
++		// ourselves. If fWaiting is 0, a release meant for us is already
++		// pending; it will wake a later reader once for nothing.
++		fWaiting--;
++	}
++
+ 	return status;
+ }
+ 
+ 
+ DECL_DATAGRAM_SOCKET(inline void)::_NotifyOneReader(bool notifySocket)
+ {
+-	release_sem_etc(fNotify, 1, B_RELEASE_IF_WAITING_ONLY
+-		| B_DO_NOT_RESCHEDULE);
++	if (fWaiting > 0) {
++		fWaiting--;
++		release_sem_etc(fNotify, 1, B_DO_NOT_RESCHEDULE);
++	}
+ 
+ 	if (notifySocket) {
+ 		ModuleBundle::Stack()->notify_socket(fSocket, B_SELECT_READ,
+diff --git a/src/add-ons/kernel/network/protocols/udp/udp.cpp b/src/add-ons/kernel/network/protocols/udp/udp.cpp
+index 7c4afcbe45..497abf8d7a 100644
+--- a/src/add-ons/kernel/network/protocols/udp/udp.cpp
++++ b/src/add-ons/kernel/network/protocols/udp/udp.cpp
+@@ -1061,6 +1061,7 @@ status_t
+ UdpEndpoint::Close()
+ {
+ 	TRACE_EP("Close()");
++	MutexLocker _(fLock);
+ 	fSocket->error = EBADF;
+ 	WakeAll();
+ 	return B_OK;
+-- 
+2.56.1.windows.2
+

@@ -2,7 +2,7 @@
  * connected to itself, send one datagram and receive it back, one in flight
  * per socket. A receive that times out (1 s) is a lost datagram: nothing
  * else can drop it (receive buffer holds 1 datagram at most).
- * usage: udploss <threads> <seconds> [payload]
+ * usage: udploss <threads> <seconds> [payload] [nb]
  */
 #include <OS.h>
 #include <arpa/inet.h>
@@ -18,6 +18,7 @@
 
 static volatile int sStop;
 static int sPayload = 64;
+static int sNonBlocking;	/* "nb": poll with MSG_DONTWAIT until the datagram is there (1 s limit) */
 static long sSent[64], sLost[64], sSendErr[64], sLate[64];
 
 static void* worker(void* arg)
@@ -39,7 +40,14 @@ static void* worker(void* arg)
 		if (send(s, b, sPayload, 0) != sPayload) { sSendErr[id]++; continue; }
 		sSent[id]++;
 		for (;;) {
-			ssize_t r = recv(s, b, sizeof(b), 0);
+			ssize_t r;
+			if (sNonBlocking) {
+				bigtime_t until = system_time() + 1000000;
+				while ((r = recv(s, b, sizeof(b), MSG_DONTWAIT)) < 0
+					&& errno == EWOULDBLOCK && system_time() < until)
+					;
+			} else
+				r = recv(s, b, sizeof(b), 0);
 			if (r < 0) {
 				if (errno == EAGAIN || errno == EWOULDBLOCK || errno == ETIMEDOUT) {
 					if (sLost[id]++ < 3)
@@ -65,13 +73,14 @@ int main(int argc, char** argv)
 {
 	int n = argc > 1 ? atoi(argv[1]) : 4, secs = argc > 2 ? atoi(argv[2]) : 30;
 	if (argc > 3) sPayload = atoi(argv[3]);
+	if (argc > 4) sNonBlocking = strcmp(argv[4], "nb") == 0;
 	pthread_t t[64];
 	for (int i = 0; i < n && i < 64; i++) pthread_create(&t[i], NULL, worker, (void*)(long)i);
 	snooze((bigtime_t)secs * 1000000);
 	sStop = 1;
 	long sent = 0, lost = 0, err = 0, late = 0;
 	for (int i = 0; i < n && i < 64; i++) { pthread_join(t[i], NULL); sent += sSent[i]; lost += sLost[i]; err += sSendErr[i]; late += sLate[i]; }
-	printf("udploss: %d threads, %d s, %d bytes: %ld sent, %ld recv timeouts, %ld of those datagrams arrived later, %ld send errors\n",
-		n, secs, sPayload, sent, lost, late, err);
+	printf("udploss%s: %d threads, %d s, %d bytes: %ld sent, %ld recv timeouts, %ld of those datagrams arrived later, %ld send errors\n",
+		sNonBlocking ? " (non-blocking)" : "", n, secs, sPayload, sent, lost, late, err);
 	return lost ? 1 : 0;
 }
