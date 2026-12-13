@@ -19,8 +19,10 @@ A test program (`sktest formescape`) runs a small HTTP server on 127.0.0.1 in th
 - a string field named `n"\r\nX-Name-Injected: 1`;
 - a file named `q"x\r\nX-File-Injected: 1.txt`, whose BEOS:TYPE is 205 bytes long.
 
-The program prints the part headers the server received. libnetservices was built from main f3139561f5, with and without this change, on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). RESULT_FORMESCAPE
+The program prints the part headers the server received. libnetservices was built from main f3139561f5, with and without this change, on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). Results on x86_gcc2 and x86 (the same on both): with main, the request thread crashed with SIGSEGV at `0x6161615d`, inside the type's `a` bytes (seen with `strace`), and the program had to be killed. With this change the request completes. Both names reach the server percent-encoded (`name="n%22%0D%0AX-Name-Injected: 1"`, `filename="q%22x%0D%0AX-File-Injected: 1.txt"`), no injected header line appears, and the 205-byte type is sent as the part's `Content-Type`. RESULT_X64
 
-The existing upload tests (`upload`, `uploadbig`, with and without a listener) give the same results with and without the change: RESULT_UPLOAD
+
+The existing upload tests (`upload`, `uploadbig`, with and without a listener) give the same results with and without the change: Same with and without this change on x86_gcc2 and x86: with a listener, both uploads complete and report the same `UploadProgress` calls. The two runs without a listener are killed on both builds, because the upload loop calls `UploadProgress()` on a NULL listener; that is fixed separately in #1292. RESULT_X64B
+
 
 Assisted-by: Claude Opus 5.5

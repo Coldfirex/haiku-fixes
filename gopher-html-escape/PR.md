@@ -24,6 +24,12 @@ A test program (`sktest gopherhtml`) runs a small gopher server on 127.0.0.1 in 
 - markup in an http `URL:`;
 - a plain https `URL:`.
 
-The program requests a path containing `<b>`, and prints the title and link lines of the HTML. libnetservices was built from main f3139561f5, with and without this change, on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). RESULT_GOPHER
+The program requests a path containing `%3Cb%3E` (a raw `<` is refused by `BUrl`, so the title escaping is not exercised by this test) and prints the title and link lines of the HTML. libnetservices was built from main f3139561f5, with and without this change, on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). Results on x86_gcc2 and x86 (the same on both). With main:
+- the quote in the selector ended the `href`, and an `onmouseover="alert(1)"` attribute followed;
+- the telnet item and the http `URL:` item put `<img src=x onerror=...>` into the page as markup;
+- `URL:javascript:alert(3)` became the link target.
+
+With this change, the quotes and markup are escaped inside the `href` (`&quot;`, `&lt;`, `&gt;`), the `javascript:` item links to its gopher selector, and the plain https item is unchanged. RESULT_X64
+
 
 Assisted-by: Claude Opus 5.5
