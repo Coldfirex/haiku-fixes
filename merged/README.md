@@ -137,6 +137,7 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | nvmm-vmspace-destroy-leak | [1225](https://github.com/RenkuOS/Source/pull/1225) | `6d1c2e86` | nvmm: free the guest address space when a machine is destroyed |
 | nvmm-fpu-without-xsave | [1226](https://github.com/RenkuOS/Source/pull/1226) | `dacd137b` | nvmm: save the guest FPU with FXSAVE on CPUs without XSAVE |
 | nvmm-return-on-signals | [1227](https://github.com/RenkuOS/Source/pull/1227) | `0e4b47a7` | nvmm: Stop executing the guest CPU if signals are pending. |
+| expander-output | [1195](https://github.com/RenkuOS/Source/pull/1195) | `ff082ceb` | Expander: read the command's output as fast as it comes |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 
