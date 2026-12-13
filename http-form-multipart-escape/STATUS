@@ -1,0 +1,18 @@
+state: committed (not pushed), branch http-form-multipart-escape, commit ad07d2e2d0 on main f3139561f5.
+subject: libnetservices: escape multipart part headers and use a random boundary
+found: services-kit-audit S15 (code read); B42 (stack overflow, 128-byte MIME buffer) found while fixing it.
+existing work: none (RenkuOS PRs open + merged "HttpForm", main log, 2026-12-12).
+upstream Haiku: same code in master (srand(time), tempMime[128], unescaped name/filename).
+review (2026-12-12, completeness):
+- every value in a part header: name (encoded), filename from a BPath leaf or MarkAsFile() (encoded), Content-Type
+  from BEOS:TYPE (buffer B_MIME_TYPE_LENGTH, BMimeType::IsValid, else application/octet-stream), Content-Type from
+  MarkAsFile() (sent unless it holds CR/LF; parameters like "; charset=" kept), boundary (getentropy, 32 hex).
+- %22/%0D/%0A is what browsers send (HTML spec multipart/form-data encoding); RFC 7578 4.2 allows percent-encoding.
+- getentropy() is in libroot (unistd.h, since 4169a972ee); if it fails, rand() without reseeding.
+- GetContentLength() calls the same _GetMultipartHeader(), so the length stays right with longer boundaries.
+- url-encoded forms (B_HTTP_FORM_URL_ENCODED) use BUrl::UrlEncode: not affected.
+- 80 columns, Haiku style.
+REVIEW.md: security fix (stack overflow + header injection), one file; §3 below; §9 no ABI change (private static
+  constant renamed, file-local).
+tests: PENDING (vmfollow.sh): sktest formescape (new; field name and file name with " CR LF, 205-byte BEOS:TYPE),
+  stock vs fix, gcc2/x86/x86_64; existing upload tests in the suite.

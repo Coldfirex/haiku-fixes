@@ -15,9 +15,11 @@
 #include <unistd.h>
 
 #include <DataIO.h>
+#include <Directory.h>
 #include <File.h>
 #include <OS.h>
 #include <Path.h>
+#include <TypeConstants.h>
 #include <String.h>
 #include <StringList.h>
 #include <Url.h>
@@ -180,6 +182,8 @@ server_thread(void* data)
 				ssize_t n = recv(fd, buffer, sizeof(buffer), 0);
 				if (n <= 0)
 					break;
+				if (strcmp(sMode, "formescape") == 0)
+					request.Append(buffer, n);
 				have += n;
 			}
 		}
@@ -675,6 +679,51 @@ test_authscope()
 }
 
 
+// S15: multipart part headers from a hostile field name, file name and
+// BEOS:TYPE (200 bytes; stock reads it into a 128-byte buffer).
+static int
+test_formescape()
+{
+	start_server("formescape");
+	create_directory("/tmp/skform", 0755);
+	BPath path("/tmp/skform", "q\"x\r\nX-File-Injected: 1.txt");
+	BFile file(path.Path(), B_CREATE_FILE | B_ERASE_FILE | B_WRITE_ONLY);
+	file.Write("hi\n", 3);
+	BString type("text/");
+	for (int i = 0; i < 200; i++)
+		type << 'a';
+	file.WriteAttr("BEOS:TYPE", B_MIME_STRING_TYPE, 0, type.String(),
+		type.Length() + 1);
+	file.Unset();
+
+	BHttpForm form;
+	form.AddString("n\"\r\nX-Name-Injected: 1", "v");
+	form.AddFile("f", path);
+	form.SetFormType(B_HTTP_FORM_MULTIPART);
+	BMallocIO output;
+	BUrlRequest* request = BUrlProtocolRoster::MakeRequest(
+		BUrl(url_for("/up").String(), false), &output, NULL);
+	dynamic_cast<BHttpRequest*>(request)->SetPostFields(form);
+	status_t s = run_request(request, 10000000);
+	printf("multipart with hostile names and a 205-byte type: %s\n",
+		strerror(s));
+	BStringList lines;
+	sLog.Split("\r\n", false, lines);
+	for (int32 i = 0; i < lines.CountStrings(); i++) {
+		const BString& line = lines.StringAt(i);
+		if (line.StartsWith("Content-Type: multipart") || line.StartsWith("--")
+			|| line.StartsWith("Content-Disposition") || line.StartsWith("X-")
+			|| (line.StartsWith("Content-Type") && line.Length() < 60))
+			printf("  %s\n", line.String());
+		else if (line.StartsWith("Content-Type"))
+			printf("  %.40s... (%" B_PRId32 " bytes)\n", line.String(),
+				line.Length());
+	}
+	delete request;
+	return 0;
+}
+
+
 // S16: a path with CRLF set with BUrl::SetPath().
 static int
 test_urlsplit()
@@ -914,7 +963,7 @@ main(int argc, char** argv)
 {
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s urlenc|longproto|authat|b64|cookies|"
-			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|gopherhtml|urlsplit|chunktrunc|"
+			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|gopherhtml|urlsplit|formescape|chunktrunc|"
 			"chunkok|securecookie|devnull|upload|uploadlistener|uploadbig|"
 			"uploadbiglistener|notfound|fileurl <url>\n", argv[0]);
 		return 1;
@@ -937,6 +986,7 @@ main(int argc, char** argv)
 	if (!strcmp(t, "authscope")) return test_authscope();
 	if (!strcmp(t, "gopherhtml")) return test_gopherhtml();
 	if (!strcmp(t, "urlsplit")) return test_urlsplit();
+	if (!strcmp(t, "formescape")) return test_formescape();
 	if (!strcmp(t, "chunktrunc")) return test_chunktrunc();
 	if (!strcmp(t, "securecookie")) return test_securecookie();
 	if (!strcmp(t, "devnull")) return test_devnull();
