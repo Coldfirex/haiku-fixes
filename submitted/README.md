@@ -45,3 +45,8 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | nvmm-user-copy-order | [1234](https://github.com/RenkuOS/Source/pull/1234) | nvmm: copy to and from user memory in the right direction | kernel heap/stack leak; CPUID/TPR configuration never worked; NVMM audit |
 | ipv4-multicast-if-getsockopt | [1290](https://github.com/RenkuOS/Source/pull/1290) | ipv4: read the IP_MULTICAST_IF address under the groups lock | getsockopt use-after-free; send path = #1112, IPv6 = issue #1142 |
 | file-request-special-node | [1302](https://github.com/RenkuOS/Source/pull/1302) | libnetservices: refuse file: URLs to nodes that are not files or folders | services-kit audit B14; file:///dev/null assert abort |
+| http-stop-on-error-init | [1303](https://github.com/RenkuOS/Source/pull/1303) | libnetservices: initialize the HTTP stop-on-error option | services-kit audit B36; hides S2 on x86_64 |
+| libnetservices2-serializer-types | [1304](https://github.com/RenkuOS/Source/pull/1304) | libnetservices2: missing type in HttpSerializer.h | cherry-pick of Haiku 3aaa0b4fa4 |
+| libnetservices2-redirect-limit | [1305](https://github.com/RenkuOS/Source/pull/1305) | libnetservices2: count redirects down | services-kit audit S12; endless redirect loop |
+| libnetservices2-result-sem | [1306](https://github.com/RenkuOS/Source/pull/1306) | libnetservices2: delete the result semaphore with the result | services-kit audit B22; one semaphore leaked per request |
+| libnetservices2-field-move | [1307](https://github.com/RenkuOS/Source/pull/1307) | libnetservices2: keep the value when move-assigning an HTTP field | services-kit audit B26; test needs #1276 |
