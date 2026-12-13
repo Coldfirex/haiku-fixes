@@ -1,0 +1,133 @@
+From ddb0b5ffe8dc06ff78eef61b042e47d916c9bb96 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 06:33:17 -0600
+Subject: [PATCH] ipv4, ipv6: wake readers of a raw socket on close, free it
+ later
+
+ipv4_close() and ipv6_close() deleted the RawSocket at once. A thread
+still blocked in recv() on the socket woke up from its deleted
+semaphore and locked the freed socket's mutex: the kernel panicked
+in ipv4_read_data() with "acquire_spinlock(): Failed to acquire
+spinlock ... (value: deadbeef)" or "release_spinlock: lock ... was
+already released".
+
+Close now does what UDP and link sockets do: it sets the socket's
+error to EBADF and wakes all readers under the socket's lock, so
+they return EBADF. The RawSocket itself stays until the protocol is
+deleted (~ipv4_protocol() and ~ipv6_protocol() already delete it),
+which happens after the last reference to the socket is gone, so no
+reader can still be in it.
+
+Keeping the RawSocket also means deliver_multicast() no longer
+reads a protocol->raw that close() is clearing at the same moment.
+
+Tested with rawclose (a thread blocked in recv() on a SOCK_RAW
+socket while another closes it after 0-200 us): the stock kernel
+and main panicked on an x86_64 VM; with this change, 2000 rounds
+per address family on x86_64 and 20000 on 32-bit x86 (gcc2) all
+returned EBADF, without a panic.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/network/protocols/ipv4/ipv4.cpp    | 22 +++++++++++++++++--
+ .../kernel/network/protocols/ipv6/ipv6.cpp    | 22 +++++++++++++++++--
+ 2 files changed, 40 insertions(+), 4 deletions(-)
+
+diff --git a/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp b/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp
+index 3dbaf8f703..38382595d6 100644
+--- a/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp
++++ b/src/add-ons/kernel/network/protocols/ipv4/ipv4.cpp
+@@ -145,6 +145,8 @@ class RawSocket
+ 	: public DoublyLinkedListLinkImpl<RawSocket>, public DatagramSocket<> {
+ public:
+ 								RawSocket(net_socket* socket);
++
++			void				Close();
+ };
+ 
+ typedef DoublyLinkedList<RawSocket> RawSocketList;
+@@ -279,6 +281,19 @@ RawSocket::RawSocket(net_socket* socket)
+ }
+ 
+ 
++/*!	Wakes the readers still blocked in the socket, which is going away: they
++	see EBADF. The socket itself is deleted with the protocol, once nobody
++	can be using it anymore.
++*/
++void
++RawSocket::Close()
++{
++	AutoLocker _(fLock);
++	fSocket->error = EBADF;
++	WakeAll();
++}
++
++
+ //	#pragma mark -
+ 
+ 
+@@ -1330,8 +1345,11 @@ ipv4_close(net_protocol* _protocol)
+ 
+ 	MutexLocker locker(sRawSocketsLock);
+ 	sRawSockets.Remove(raw);
+-	delete raw;
+-	protocol->raw = NULL;
++	locker.Unlock();
++
++	// A reader may still be blocked in the socket: wake it, and leave the
++	// socket to the protocol's destructor.
++	raw->Close();
+ 
+ 	return B_OK;
+ }
+diff --git a/src/add-ons/kernel/network/protocols/ipv6/ipv6.cpp b/src/add-ons/kernel/network/protocols/ipv6/ipv6.cpp
+index 6dbd08e998..0ad92c978a 100644
+--- a/src/add-ons/kernel/network/protocols/ipv6/ipv6.cpp
++++ b/src/add-ons/kernel/network/protocols/ipv6/ipv6.cpp
+@@ -172,6 +172,8 @@ class RawSocket
+ 	: public DoublyLinkedListLinkImpl<RawSocket>, public DatagramSocket<> {
+ public:
+ 							RawSocket(net_socket* socket);
++
++			void			Close();
+ };
+ 
+ 
+@@ -318,6 +320,19 @@ RawSocket::RawSocket(net_socket* socket)
+ }
+ 
+ 
++/*!	Wakes the readers still blocked in the socket, which is going away: they
++	see EBADF. The socket itself is deleted with the protocol, once nobody
++	can be using it anymore.
++*/
++void
++RawSocket::Close()
++{
++	AutoLocker _(fLock);
++	fSocket->error = EBADF;
++	WakeAll();
++}
++
++
+ //	#pragma mark -
+ 
+ 
+@@ -1246,8 +1261,11 @@ ipv6_close(net_protocol* _protocol)
+ 
+ 	MutexLocker locker(sRawSocketsLock);
+ 	sRawSockets.Remove(raw);
+-	delete raw;
+-	protocol->raw = NULL;
++	locker.Unlock();
++
++	// A reader may still be blocked in the socket: wake it, and leave the
++	// socket to the protocol's destructor.
++	raw->Close();
+ 
+ 	return B_OK;
+ }
+-- 
+2.56.1.windows.2
+

@@ -1,0 +1,20 @@
+State: ready except the x86_64 20000-round rawclose soak (VM 108 busy with another session; queued)
+topic: perf-audit / hf TODO "Network: raw socket close frees a socket a reader may be blocked in"
+branch: raw-socket-close-wake on RenkuOS/Source main (f3139561f5)
+commit: ddb0b5ffe8
+subject: ipv4, ipv6: wake readers of a raw socket on close, free it later
+existing-prs: none (RenkuOS/Source open + merged searched 2026-12-13: raw socket close, ipv4_close, RawSocket). Related, no overlap: #1183 (janos-szenfner, socket refs in deliver_multicast), #1313 (own, DatagramSocket wakeup), #1194 (ipv6 multicast options): merges cleanly with all three. haiku/master ipv4_close() unchanged (deletes raw at once).
+tests:
+- rawclose (bench/rawclose.c): thread blocks in recv() on SOCK_RAW proto 253, another closes after 0-200 us; recv must return (2 s), reports return codes.
+- VM 108 x86_64 stock 2027-1: panic acquire_spinlock ... (value: deadbeef) in ipv4_read_data (results/vm108-stock-rawclose-panic.txt). main kernel+modules: panic release_spinlock: lock ... was already released (results/vm108-rawclose-main-vs-fix.txt).
+- fix x86_64 (ipv4 19ffcfc8): 2000 rounds inet + 2000 inet6: all EBADF, 0 missed, no panic; udploss/closewake alongside for 10 min, no panic (their timeouts = #1313's bug, not in this build).
+- fix 32-bit VM 109 gcc2 (ipv4 26cb7369): 2000 + 2000 rounds, then 20000 inet + 20000 inet6 standalone: all EBADF, 0 missed, no panic (results/vm109-32bit-raw-unmount-fix.txt, vm109-32bit-rawclose-soak.txt).
+- pending: x86_64 20000-round standalone soak (the in-soak runs on both VMs printed nothing: background output lost, not counted).
+review: 2026-12-13
+- DatagramSocket users: ipv4/ipv6 RawSocket (fixed), UdpEndpoint (Close sets EBADF + WakeAll), link.cpp LinkProtocol (WakeAll under fLock). No other subclass.
+- lifetime: socket_close -> ipv4_close (fd open count 0; readers still hold descriptor refs); socket_free + uninit -> ~ipv4_protocol deletes raw after the last reference, so no reader inside. Removal from sRawSockets in close stops unicast delivery; multicast deliveries to a closing socket are queued and freed with it (#1183 holds a socket ref meanwhile).
+- protocol->raw stays non-NULL after close: read_avail/read_data/send after close only from threads already inside; they see EBADF via SocketStatus.
+- WakeAll under fLock: required by #1313's counted waiters; harmless on main.
+- known limit (shared with UDP): SocketStatus() clears fSocket->error once read, so with two readers blocked only the first returns EBADF; the second waits again. Not changed here.
+- 32/64-bit: no type changes. 80 cols checked. Both files built without warnings (x86_64, x86 gcc2).
+- REVIEW.md: kernel network module (high-risk): stress + revert plan in PR.md; 44 lines; Signed-off-by + Assisted-by; no new files; no ABI change.
