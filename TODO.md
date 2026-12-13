@@ -152,6 +152,24 @@ x86); a build-package bump in the repositories files; tests that decode and enco
 and MediaConverter (hf mediaconverter-audit tools: mcgen, mcprobe, mcrun.sh); and checking other users of the
 FFmpeg libraries in the image (packages linked against ffmpeg6).
 
+## Headless boot (boot to a command line): what is left (user request, saved 2026-12-13)
+
+Done and submitted: #1362 (registrar shutdown deadlock without app_server), #1371 (launch_daemon drops a job
+amended by settings/launch), #1377 (BApplication says why it failed and exits 1). Today headless works with a
+/boot/system/settings/user_launch/ override that disables x-vnd.Haiku-app_server, x-vnd.Be-TRAK, x-vnd.Be-TSKB,
+x-vnd.Be-POST and launches /system/bin/consoled (notes: memory renkuos-headless-boot; scripts in
+submitted/registrar-headless-shutdown/).
+- Console-only boot option: a supported switch instead of the override file, e.g. a boot menu / kernel option
+  (launch_daemon already reads safemode settings; a "headless" or "console" condition, plus a target that
+  starts consoled instead of the app_server and the desktop).
+- Login prompt on the serial port: a getty-like service for /dev/ports/pc_serial0 so a VM or server without a
+  screen can be used (consoled only drives /dev/console).
+- consoled keyboard hotplug: it finds keyboards once at start (KB_SET_DEBUG_READER), so one plugged in later
+  never works; also check its keyboard list linking with 3 or more keyboards (looked wrong when read).
+- Tools that need no app_server: hey, clipboard, version and setvolume construct a plain BApplication, which
+  always connects to the app_server, so headless they now fail with a message (#1377) instead of working.
+  Per tool: no BApplication where none is needed (version), or a BApplication without the GUI context.
+
 ## MediaPlayer: handle videos with different resolutions gracefully (Haiku #20456)
 
 https://dev.haiku-os.org/ticket/20456 (added 2026-12-13, user request). Only the resolution part is
