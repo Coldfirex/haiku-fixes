@@ -17,12 +17,12 @@ Revert the commit. Nothing depends on it. Converted messages are then used witho
 
 All runs use `libbe.so` built from main f3139561f5, loaded through `LIBRARY_PATH` by a fuzzer for `BMessage::Unflatten()` (nothing installed). The fuzzer writes random valid messages in every format `Unflatten()` accepts (native, R5, DANO, KMessage), mutates them, unflattens them and then uses the result as applications do: every `GetInfo()`/`FindData()` (touching every byte) and typed `Find*()` including `FindString()` + `strlen()`, nested `FindMessage()`, a copy, a `Flatten()`/`Unflatten()` round trip, and `AddInt32()`/`RemoveData()`/`RemoveName()` on a copy. One input in eight is left unmutated and has to be accepted. Port writes, port owner changes and area transfers are stubbed out in the fuzzer while an input is in use, since a message can name any port for its reply.
 
-**x86_64**, Dell XPS 15 9560 (i7-7700HQ), nightly hrev60072 (2027-18):
+**x86_64**, Dell XPS 15 9560 (i7-7700HQ), RenkuOS nightly built 2026-12-08 (`uname`: hrev60072+2027, a build number: Haiku hrev60072 plus 2027 RenkuOS commits, not a date; package revision 18):
 - Before: under the guarded heap (`LD_PRELOAD=libroot_debug.so MALLOC_DEBUG=g`), seed 2 crashed at input 3703 in `strlen()` on a string from an 862 byte R5 message; on 32-bit it crashes the old code also without the guarded heap (below). The round trip failed for R5 and KMessage messages.
 - After: that input is accepted no more (`B_BAD_VALUE`); no round trip failure. 88 million inputs with this change and "BMessage: reject flattened messages whose fields overlap" (8 seeds, 8 million under the guarded heap), and 124 million with "MessageAdapter: read the 32 bit sizes of the DANO format on 64 bit" as well: no crash, no hang.
 - No valid message is refused: all 3.3 million unmutated R5 and 3.3 million unmutated KMessage messages were accepted, and all 1.9 million DANO ones with the DANO change.
 
-**32-bit**, QEMU VM, nightly 2027-1 x86_gcc2 hybrid: `libbe.so` built for x86_gcc2 (gcc2) and x86 (gcc 15), from main and from main with the three changes.
+**32-bit**, QEMU VM, RenkuOS nightly built 2026-12-06 (`uname`: hrev60072+2027, a build number, not a date; package revision 1), x86_gcc2 hybrid: `libbe.so` built for x86_gcc2 (gcc2) and x86 (gcc 15), from main and from main with the three changes.
 - x86, 300,000 inputs: before, the R5 input crashes and the round trip fails 250 times (84 R5, 103 DANO, 63 KMessage); after, no crash and no failure; every unmutated R5, DANO and KMessage message accepted. Another 150,000 inputs under the guarded heap with the change: no crash.
 - gcc2: the R5 input crashes the old code with and without the guarded heap, and not the new one. Fuzzer runs inside a VM snapshot (gcc2 binaries cannot stub out the port writes; rolled back afterwards): round trip failures before (2 to 47 per run), none after; no crash.
 

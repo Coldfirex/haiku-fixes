@@ -21,7 +21,7 @@ Revert the commit. Nothing else depends on it. Without it, CPUs again skip inval
 
 ## How this was tested
 
-On a Dell XPS 15 9560 (Intel i7-7700HQ, 8 logical CPUs), using the nightly hrev60072 (2027-18) with its kernel replaced. Both kernels had a test-only commit (not part of this change) that logs, at every power of two:
+On a Dell XPS 15 9560 (Intel i7-7700HQ, 8 logical CPUs), using the RenkuOS nightly built 2026-12-08 (`uname`: hrev60072+2027, a build number: Haiku hrev60072 plus 2027 RenkuOS commits, not a date; package revision 18) with its kernel replaced. Both kernels had a test-only commit (not part of this change) that logs, at every power of two:
 
 - on the flushing CPU: a flush of a user map from a CPU whose CR3 is not the map's, while other CPUs run the map ("foreign flush");
 - on a receiving CPU: an invalidation skipped because its CR3 is not the context ("skip"), with both values.

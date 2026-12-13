@@ -21,14 +21,14 @@ Revert the two commits. Nothing depends on them. Bad archives then crash the rec
 
 All runs use `libbe.so` built from main f3139561f5, alone and with this change, loaded through `LIBRARY_PATH` (nothing installed). `archtest` is a small program that runs one case per process: it builds an archive (a real one, or a real one with one field changed), instantiates it as a shelf would, uses the object and deletes it; a crash or a `debugger()` call shows as a missing PASS line and a syslog entry. The fuzzer mutates archives of every libbe class with an `Instantiate()` and uses each object the same way.
 
-**x86_64**, Dell XPS 15 9560 (i7-7700HQ), nightly hrev60072 (2027-18).
+**x86_64**, Dell XPS 15 9560 (i7-7700HQ), RenkuOS nightly built 2026-12-08 (`uname`: hrev60072+2027, a build number: Haiku hrev60072 plus 2027 RenkuOS commits, not a date; package revision 18).
 - `archtest` 1 (an archive with only `class`): before, `Divide error`; after, PASS (instantiated, drawn, deleted).
 - `archtest` 2 (a real archive with `_layout` 0 and `_red` replaced by a BStringView): before, `Divide error`; after, PASS.
 - A fuzzed managed archive whose text controls were half made: before the second commit, a crash in `BTextView::SetAlignment()` from `_InitData()`; after, no crash.
 - A real deep archive (`Archive(&a, true)`): the archived `_red`/`_green`/`_blue` controls are used, with their text views, before and after.
 - Fuzzer with all twelve archive changes: CAMPAIGN-TBD
 
-**32-bit**, QEMU VM, nightly 2027-1 x86_gcc2 hybrid: `libbe.so` for x86_gcc2 (gcc2) and x86 (gcc 15) built from main and from main with all twelve archive changes; `archtest` built with each compiler. Cases 1 and 2: `Divide error` before, PASS after, on both.
+**32-bit**, QEMU VM, RenkuOS nightly built 2026-12-06 (`uname`: hrev60072+2027, a build number, not a date; package revision 1), x86_gcc2 hybrid: `libbe.so` for x86_gcc2 (gcc2) and x86 (gcc 15) built from main and from main with all twelve archive changes; `archtest` built with each compiler. Cases 1 and 2: `Divide error` before, PASS after, on both.
 
 Assisted-by: Claude Opus 5.5
 

@@ -18,12 +18,12 @@ Revert the two commits (each can be reverted alone). Nothing depends on them. Sh
 
 All runs use `libbe.so` built from main f3139561f5, alone and with this change, loaded through `LIBRARY_PATH` (nothing installed). `archtest` is a small program that runs one case per process: it builds an archive (a real one, or a real one with one field changed), instantiates it as a shelf would, uses the object and deletes it; a crash or a `debugger()` call shows as a missing PASS line and a syslog entry. The fuzzer mutates archives of every libbe class with an `Instantiate()` and uses each object the same way.
 
-**x86_64**, Dell XPS 15 9560 (i7-7700HQ), nightly hrev60072 (2027-18).
+**x86_64**, Dell XPS 15 9560 (i7-7700HQ), RenkuOS nightly built 2026-12-08 (`uname`: hrev60072+2027, a build number: Haiku hrev60072 plus 2027 RenkuOS commits, not a date; package revision 18).
 - `archtest` 5 (a real shallow archive, `Archive(&a, false)`, of a `BMenuField`): before, `AllUnarchived()` fails (syslog "Error in AllUnarchived method of object of type 10BMenuField"), the field has no menu bar and crashes in `BWindow::AddChild()`; after, a menu bar with one item, attached, deleted, no syslog error. The fuzzer reduced its first crash in this area to `{ "class": "BMenuField", "_managed_archive": true }`.
 - `archtest` 10 (a real deep archive of a view with one child, the child token listed twice): before, `debugger()` "AddChild failed - the view already has a parent."; after, one child, attached, deleted.
 - Fuzzer with all twelve archive changes: CAMPAIGN-TBD
 
-**32-bit**, QEMU VM, nightly 2027-1 x86_gcc2 hybrid: `libbe.so` for x86_gcc2 (gcc2) and x86 (gcc 15) built from main and from main with all twelve archive changes; `archtest` built with each compiler. Cases 5 and 10: no menu bar and `debugger()` before, PASS after, on both.
+**32-bit**, QEMU VM, RenkuOS nightly built 2026-12-06 (`uname`: hrev60072+2027, a build number, not a date; package revision 1), x86_gcc2 hybrid: `libbe.so` for x86_gcc2 (gcc2) and x86 (gcc 15) built from main and from main with all twelve archive changes; `archtest` built with each compiler. Cases 5 and 10: no menu bar and `debugger()` before, PASS after, on both.
 
 Assisted-by: Claude Opus 5.5
 

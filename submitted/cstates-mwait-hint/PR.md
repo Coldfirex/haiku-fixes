@@ -23,7 +23,7 @@ The numbering, with the driver's loop copied into a small program and fed CPUID 
 | 0x11142120 as model 0x5e (quirk clears 5 and 6) | 7 | 0x40 | 0x60 |
 | 0x11140120 (no state 3) | 4, 5, 6, 7 | 0x20, 0x30, 0x40, 0x50 | 0x30, 0x40, 0x50, 0x60 |
 
-On real hardware, no Skylake model 0x5e machine was available, only a Dell XPS 15 9560 (Intel i7-7700HQ, Kaby Lake model 0x9e, leaf 5 EDX 0x11142120, so no gap and the same hints before and after). That run checks that nothing else changed: the nightly hrev60072 (2027-18) with its own kernel and driver, then with a kernel and `x86_cstates` built from main a9dd97a717 plus this change. The driver loads and reports the same states ("using x86 C-States: C0, C1, C2, C3, C4, C5, C6, C7"). Wake-up latency of a thread blocked in `pthread_cond_wait()` or `poll()` on a pipe, mean of 3 runs of 2000 wake-ups each:
+On real hardware, no Skylake model 0x5e machine was available, only a Dell XPS 15 9560 (Intel i7-7700HQ, Kaby Lake model 0x9e, leaf 5 EDX 0x11142120, so no gap and the same hints before and after). That run checks that nothing else changed: the RenkuOS nightly built 2026-12-08 (`uname`: hrev60072+2027, a build number: Haiku hrev60072 plus 2027 RenkuOS commits, not a date; package revision 18) with its own kernel and driver, then with a kernel and `x86_cstates` built from main a9dd97a717 plus this change. The driver loads and reports the same states ("using x86 C-States: C0, C1, C2, C3, C4, C5, C6, C7"). Wake-up latency of a thread blocked in `pthread_cond_wait()` or `poll()` on a pipe, mean of 3 runs of 2000 wake-ups each:
 
 | gap between wake-ups | cond, before | cond, after | pipe, before | pipe, after |
 |---|---|---|---|---|

@@ -17,7 +17,7 @@ Revert the commit. Nothing else depends on it. Without it, threads that sleep of
 
 ## How this was tested
 
-On a Dell XPS 15 9560 (Intel i7-7700HQ, 8 logical CPUs), low latency mode, with the nightly hrev60072 (2027-18) and its kernel replaced. "before" is main f3139561f5 with the ICI message pool fix ("kernel/smp: handle own ICIs while waiting for a message with interrupts off", unrelated), "after" is the same plus this change; "stock" is the nightly's own kernel.
+On a Dell XPS 15 9560 (Intel i7-7700HQ, 8 logical CPUs), low latency mode, with the RenkuOS nightly built 2026-12-08 (`uname`: hrev60072+2027, a build number: Haiku hrev60072 plus 2027 RenkuOS commits, not a date; package revision 18) and its kernel replaced. "before" is main f3139561f5 with the ICI message pool fix ("kernel/smp: handle own ICIs while waiting for a message with interrupts off", unrelated), "after" is the same plus this change; "stock" is the nightly's own kernel.
 
 Wake-up latency: a priority 20 thread snoozes, notes the time and releases a semaphore; a sleeping thread notes when it runs. 2000 wake-ups per run, while spinning threads keep all CPUs busy. Mean / worst / wake-ups slower than 0.5 ms:
 

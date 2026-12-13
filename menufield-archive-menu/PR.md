@@ -19,7 +19,7 @@ Revert the three commits. Nothing depends on them. Unarchived menu fields then h
 
 All runs use `libbe.so` built from main f3139561f5, alone and with this change, loaded through `LIBRARY_PATH` (nothing installed). `archtest` is a small program that runs one case per process: it builds an archive (a real one, or a real one with one field changed), instantiates it as a shelf would, uses the object and deletes it; a crash or a `debugger()` call shows as a missing PASS line and a syslog entry. The fuzzer mutates archives of every libbe class with an `Instantiate()` and uses each object the same way.
 
-**x86_64**, Dell XPS 15 9560 (i7-7700HQ), nightly hrev60072 (2027-18).
+**x86_64**, Dell XPS 15 9560 (i7-7700HQ), RenkuOS nightly built 2026-12-08 (`uname`: hrev60072+2027, a build number: Haiku hrev60072 plus 2027 RenkuOS commits, not a date; package revision 18).
 - `archtest` 3 (an archive with only `class`): before, `debugger()` "bogus pointer (double free?)" on delete; after, PASS.
 - `archtest` 4 (a real deep archive of a field with a two-item pop-up menu): before, two items in the menu bar and "double free" on delete; after, one item, attached to a window, deleted.
 - Three fuzzed managed archives whose `BView::AllUnarchived()` failed (a bad child token, a child of an unknown class): before the second commit, crashes in `AllAttached()` and `BWindow::AddChild()`; after, no crash.

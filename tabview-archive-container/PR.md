@@ -21,7 +21,7 @@ Revert the five commits (each can be reverted alone, newest first). Nothing depe
 
 All runs use `libbe.so` built from main f3139561f5, alone and with this change, loaded through `LIBRARY_PATH` (nothing installed). `archtest` is a small program that runs one case per process: it builds an archive (a real one, or a real one with one field changed), instantiates it as a shelf would, uses the object and deletes it; a crash or a `debugger()` call shows as a missing PASS line and a syslog entry. The fuzzer mutates archives of every libbe class with an `Instantiate()` and uses each object the same way.
 
-**x86_64**, Dell XPS 15 9560 (i7-7700HQ), nightly hrev60072 (2027-18).
+**x86_64**, Dell XPS 15 9560 (i7-7700HQ), RenkuOS nightly built 2026-12-08 (`uname`: hrev60072+2027, a build number: Haiku hrev60072 plus 2027 RenkuOS commits, not a date; package revision 18).
 - A fuzzed archive of a tab view whose `BView::AllUnarchived()` failed: before, a crash in `BTabView::MinSize()` (NULL); after the first commit, no crash.
 - A fuzzed archive with two tabs that fails after the first: with the first commit only, `debugger()` "double free" in `~BTab()` from `~BTabView()`; with both, no crash.
 - `archtest` 12 (a real deep archive with the layout token out of range) passes before and after; it does not reach these paths.

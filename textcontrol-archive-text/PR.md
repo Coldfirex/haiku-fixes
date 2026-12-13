@@ -20,7 +20,7 @@ Revert the two commits. Nothing depends on them. Such controls then crash again.
 
 All runs use `libbe.so` built from main f3139561f5, alone and with this change, loaded through `LIBRARY_PATH` (nothing installed). `archtest` is a small program that runs one case per process: it builds an archive (a real one, or a real one with one field changed), instantiates it as a shelf would, uses the object and deletes it; a crash or a `debugger()` call shows as a missing PASS line and a syslog entry. The fuzzer mutates archives of every libbe class with an `Instantiate()` and uses each object the same way.
 
-**x86_64**, Dell XPS 15 9560 (i7-7700HQ), nightly hrev60072 (2027-18).
+**x86_64**, Dell XPS 15 9560 (i7-7700HQ), RenkuOS nightly built 2026-12-08 (`uname`: hrev60072+2027, a build number: Haiku hrev60072 plus 2027 RenkuOS commits, not a date; package revision 18).
 - `archtest` 11 (a real deep archive with the `BView:layout` token out of range, so `BView::AllUnarchived()` fails; archived again, attached, drawn): before, segment violation; after, PASS.
 - A fuzzed archive of a text control whose child list named one view twice: with "BView: fix unarchiving of shallow archives and of bad child lists" and without this change, a crash in `BTextView::Alignment()` from `Archive()`; with both, no crash.
 TESTS-TBD
