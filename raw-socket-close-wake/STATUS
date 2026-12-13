@@ -1,4 +1,4 @@
-State: ready except the x86_64 20000-round rawclose soak (VM 108 busy with another session; queued)
+State: ready except one x86_64 run: 20000 rounds with this fix + #1313 (VM 108 queued behind headless-boot)
 topic: perf-audit / hf TODO "Network: raw socket close frees a socket a reader may be blocked in"
 branch: raw-socket-close-wake on RenkuOS/Source main (f3139561f5)
 commit: ddb0b5ffe8
@@ -9,7 +9,10 @@ tests:
 - VM 108 x86_64 stock 2027-1: panic acquire_spinlock ... (value: deadbeef) in ipv4_read_data (results/vm108-stock-rawclose-panic.txt). main kernel+modules: panic release_spinlock: lock ... was already released (results/vm108-rawclose-main-vs-fix.txt).
 - fix x86_64 (ipv4 19ffcfc8): 2000 rounds inet + 2000 inet6: all EBADF, 0 missed, no panic; udploss/closewake alongside for 10 min, no panic (their timeouts = #1313's bug, not in this build).
 - fix 32-bit VM 109 gcc2 (ipv4 26cb7369): 2000 + 2000 rounds, then 20000 inet + 20000 inet6 standalone: all EBADF, 0 missed, no panic (results/vm109-32bit-raw-unmount-fix.txt, vm109-32bit-rawclose-soak.txt).
-- pending: x86_64 20000-round standalone soak (the in-soak runs on both VMs printed nothing: background output lost, not counted).
+- main 32-bit VM 109 (kernel 3c069b3b + main modules 188d6563): rawclose 20000 panicked: acquire_spinlock (value: deadbeef) in ipv4_read_data (results/vm109-main-rawclose-uaf-and-wait-1275-panic.txt).
+- fix x86_64, 20000 rounds standalone (main kernel ffaf1265 + fix modules 19ffcfc8, without #1313): no panic; inet6 8 of 20000 missed (recv still blocked 2 s after close; rawclose then interrupts the reader) (results/vm108-rawclose-raw-only-and-wait-crash.txt). The earlier in-soak runs printed nothing because rawclose had no SIGUSR1 handler (fixed in bench/rawclose.c).
+- the VM 108 crash after that run (stress-ng --wait) and VM 109 run B1 are #1275's ICI assert (signal_interrupt_thread -> call_single_cpu) in the main kernel, not these modules.
+- pending: x86_64 20000 rounds with fix + #1313 modules (net64-rawdg, ipv4 37b84ae6), to confirm the misses are #1313's lost wake-up.
 review: 2026-12-13
 - DatagramSocket users: ipv4/ipv6 RawSocket (fixed), UdpEndpoint (Close sets EBADF + WakeAll), link.cpp LinkProtocol (WakeAll under fLock). No other subclass.
 - lifetime: socket_close -> ipv4_close (fd open count 0; readers still hold descriptor refs); socket_free + uninit -> ~ipv4_protocol deletes raw after the last reference, so no reader inside. Removal from sRawSockets in close stops unicast delivery; multicast deliveries to a closing socket are queued and freed with it (#1183 holds a socket ref meanwhile).

@@ -22,12 +22,14 @@ Revert ddb0b5ffe8. It touches only `ipv4.cpp` and `ipv6.cpp`, and nothing depend
 
 | Machine | main | with this change |
 |---|---|---|
-| x86_64 VM, 2 vCPUs | panic (`release_spinlock ... already released`; stock: `deadbeef` spinlock) | 2000 rounds per address family: all `EBADF`, none missed, no panic |
-| x86 gcc2 VM, 2 vCPUs, 32-bit | | 2000, then 20000 rounds per address family: all `EBADF`, none missed, no panic |
+| x86_64 VM, 2 vCPUs | panic (`release_spinlock ... already released`; stock: `deadbeef` spinlock) | 2000, then 20000 rounds per address family: no panic. In 8 of the 20000 IPv6 rounds `recv()` stayed blocked after the close (see Known limits); all others `EBADF` |
+| x86 gcc2 VM, 2 vCPUs, 32-bit | panic (`deadbeef` spinlock in `ipv4_read_data()`) | 2000, then 20000 rounds per address family: all `EBADF`, none missed, no panic |
 
 Both modules built without warnings for x86_64 and x86 gcc2.
 
 ## Known limits
+
+A reader can still miss the wake-up and stay blocked after the close. This is the `DatagramSocket` lost wake-up that #1313 fixes for all datagram sockets; it no longer panics. This change merges cleanly with #1313.
 
 When two threads are blocked in the same raw socket, only the first returns `EBADF`. `DatagramSocket::SocketStatus()` clears the error once it has been read, so the second thread waits again. UDP sockets behave the same way today; this change does not alter that.
 

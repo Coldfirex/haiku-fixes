@@ -1,0 +1,100 @@
+# VM 109 (32-bit gcc2), 2026-12-13 ~09:30-10:00. Kernel 3c069b3b = main (f3139561f5 tree), no fixes.
+# A: main kernel + main ipv4/ipv6 (188d6563). B: main kernel + raw-socket-close-wake ipv4/ipv6 (26cb7369).
+# A2 = rawclose 20000 on main: use-after-free panic (deadbeef) in ipv4_read_data -> what raw-socket-close-wake fixes.
+# B1 = stress-ng --wait on main kernel: #1275's ASSERT (ICI pool, interrupts off); kernel-only path, not the raw modules.
+
+stock kernel 3da4451b
+rawclose-built
+packed
+main kernel 3c069b3b ipv4 main 188d6563 raw 26cb7369
+snapshot: {"data":"UPID:pve:000C8775:073DA58A:6B1EB988:qmsnapshot:109:
+A reboot is necessary to complete the installation process.
+up with /boot/system/kernel_x86 3c069b3b
+=== A: MAIN (32-bit) wait x3, then rawclose 20000, then wait x3
+stress-ng: metrc: [381] wait              22439     15.00      1.53     27.08      1495.86         784.23
+stress-ng: info:  [381] failed: 0
+stress-ng: metrc: [389] wait               2733      1.83      0.19      3.31      1491.46         782.02
+stress-ng: info:  [389] failed: 0
+stress-ng: metrc: [397] wait              22463     15.00      1.59     26.99      1497.42         785.94
+stress-ng: info:  [397] failed: 0
+[A1] VM alive
+Read from remote host 192.168.250.136: Connection reset by peer
+client_loop: send disconnect: Connection reset by peer
+[A2] VM NOT ANSWERING: reset, capture KDL
+274:Welcome to kernel debugger output!
+1266:con_init: trying module console/frame_buffer/v1
+1359:framebuffer: init_hardware()
+1410:virtio_gpu_get_frame_buffer_config()
+1411:virtio_gpu_get_frame_buffer_config() = e0800000
+1412:virtio_gpu_get_frame_buffer_config() 0xe0800000
+1570:PANIC: acquire_spinlock(): Failed to acquire spinlock 0xdfc289e4 for a long time (value: deadbeef)
+1571:Welcome to Kernel Debugging Land...
+1574:stack trace for thread 415 "rawclose pthread"
+1577:frame               caller     <image>:function + offset
+1578: 0 cd72fc90 (+  32) 8017144f   <kernel_x86> arch_debug_stack_trace + 0x0f
+1579: 1 cd72fc9c (+  12) 8015ecb2   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+1580: 2 cd72fccc (+  48) 800b4890   <kernel_x86> debug_call_with_fault_handler + 0x60
+1581: 3 cd72fd1c (+  80) 800b5eb7   <kernel_x86> kernel_debugger_loop(char const*: 0x0 "<NULL>", char const*: 0x801f3680 "l˝rÕå∑Å", char*: 0xcd72fd6c, int32: -2146737402) + 0x1a7
+1582: 4 cd72fd6c (+  80) 800b61ff   <kernel_x86> kernel_debugger_internal(char const*: 0x0 "<NULL>", char const*: 0xcd72fdf0 "", char*: 0xcd72fd8c, int32: -2146736794) + 0x5f
+1583: 5 cd72fd8c (+  32) 800b657a   <kernel_x86> panic + 0x2a
+1584: 6 cd72fdbc (+  48) 800769ff   <kernel_x86> acquire_spinlock + 0x8f
+1585: 7 cd72fe0c (+  80) 8009b1c2   <kernel_x86> _mutex_lock(mutex*: 0xdfc289dc, void*: 0x7fffffff) + 0x202
+1586: 8 cd72fe5c (+  80) 81901f80   </boot/system/add-ons/kernel/network/protocols/ipv4> ipv4_read_data(net_protocol*: 0xdfc51848, uint32: 0x40 (64), uint32: 0x0 (0), net_buffer**: 0xcd72fe8c) + 0x120
+1587: 9 cd72feac (+  80) 81b1709d   </boot/system/add-ons/kernel/network/stack> socket_receive(net_socket*: 0xcdecde38, msghdr*: NULL, void*: 0x70717600, uint32: 0x40 (64), int32: 0) + 0x13d
+1588:10 cd72fedc (+  48) 81b1f39e   </boot/system/add-ons/kernel/network/stack> stack_interface_recv(net_socket*: 0xcdecde38, void*: 0x70717600, uint32: 0x40 (64), int32: 0) + 0x2e
+1589:11 cd72ff2c (+  80) 801022b3   <kernel_x86> common_recv(int32: 0, void*: NULL, uint32: 0x80001301, int32: -2147478783, true) + 0x33
+1590:12 cd72ff4c (+  32) 80103d3b   <kernel_x86> _user_recv + 0x5b
+1591:13 cd72ffa8 (+  92) 801629e5   <kernel_x86> handle_syscall + 0xd2
+1592:user iframe at 0xcd72ffa8 (end = 0xcd730000)
+1597:14 707175e8 (+   0) 78e1a114   <commpage> commpage_syscall + 0x04
+1598:15 70717648 (+  96) 01a2dbf6   </boot/home/perf/rawclose> _start (nearest) + 0x86
+1599:16 70717668 (+  32) 01f7d102   </boot/system/lib/x86/libroot.so> pthread_exit (nearest) + 0x52
+1600:17 00000000 (+   0) 78e1a258   <commpage> commpage_thread_exit + 0x00
+1601:kdebug> 
+A reboot is necessary to complete the installation process.
+up with /boot/system/add-ons/kernel/network/protocols/ipv4 26cb7369
+=== B: MAIN + raw-close modules (32-bit) wait x3, rawclose 20000, wait x3
+Read from remote host 192.168.250.136: Connection reset by peer
+client_loop: send disconnect: Connection reset by peer
+[B1] VM NOT ANSWERING: reset, capture KDL
+274:Welcome to kernel debugger output!
+1266:con_init: trying module console/frame_buffer/v1
+1417:framebuffer: init_hardware()
+1468:virtio_gpu_get_frame_buffer_config()
+1469:virtio_gpu_get_frame_buffer_config() = e0800000
+1470:virtio_gpu_get_frame_buffer_config() 0xe0800000
+1627:PANIC: ASSERT FAILED (../src/system/kernel/smp.cpp:605): are_interrupts_enabled()
+1628:Welcome to Kernel Debugging Land...
+1631:stack trace for thread 392 "stress-ng"
+1634:frame               caller     <image>:function + offset
+1635: 0 cd588c40 (+  32) 8017144f   <kernel_x86> arch_debug_stack_trace + 0x0f
+1636: 1 cd588c4c (+  12) 8015ecb2   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+1637: 2 cd588c7c (+  48) 800b4890   <kernel_x86> debug_call_with_fault_handler + 0x60
+1638: 3 cd588ccc (+  80) 800b5eb7   <kernel_x86> kernel_debugger_loop(char const*: 0x0 "<NULL>", char const*: 0x801f3680 "çXÕLYÄﬁ", char*: 0xcd588d1c, int32: -2146737402) + 0x1a7
+1639: 4 cd588d1c (+  80) 800b61ff   <kernel_x86> kernel_debugger_internal(char const*: 0x0 "<NULL>", char const*: 0x0 "<NULL>", char*: 0xcd588d3c, int32: -2146736794) + 0x5f
+1640: 5 cd588d3c (+  32) 800b657a   <kernel_x86> panic + 0x2a
+1641: 6 cd588d6c (+  48) 80076b0c   <kernel_x86> find_free_message(smp_msg**: 0x2) + 0x3c
+1642: 7 cd588dac (+  64) 80076e08   <kernel_x86> smp_send_ici + 0x28
+1643: 8 cd588dec (+  64) 80076f59   <kernel_x86> call_single_cpu(uint32: 0x0 (0), void (*)(void*, int): NULL, void*: NULL, true) + 0x49
+1644: 9 cd588e0c (+  32) 80070230   <kernel_x86> signal_interrupt_thread(BKernel::Thread*: 0xdfef013c, false) + 0x70
+1645:10 cd588e4c (+  64) 80072537   <kernel_x86> send_signal_to_team_locked + 0x527
+1646:11 cd588eac (+  96) 8007267d   <kernel_x86> send_signal_to_team + 0x6d
+1647:12 cd588ecc (+  32) 80073c29   <kernel_x86> send_signal_to_team_id + 0x29
+1648:13 cd588f4c (+ 128) 80074161   <kernel_x86> _user_send_signal + 0x101
+1649:14 cd588fa8 (+  92) 801629e5   <kernel_x86> handle_syscall + 0xd2
+1650:user iframe at 0xcd588fa8 (end = 0xcd589000)
+1655:15 74b98988 (+   0) 7ae09114   <commpage> commpage_syscall + 0x04
+1656:16 74b989b8 (+  48) 01dee47e   </boot/system/bin/stress-ng> shim_kill + 0x3e
+1657:17 74b98a38 (+ 128) 01f544b5   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x1595e5
+1658:18 74b98b08 (+ 208) 01f6598b   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xcdb
+1659:19 74b98fd8 (+1232) 01dd8edf   </boot/system/bin/stress-ng> main + 0x2f3f
+1660:20 74b99008 (+  48) 01dd92f0   </boot/system/bin/stress-ng> _start + 0x40
+1661:21 74b99048 (+  64) 01a1cf30   </boot/system/runtime_loader> runtime_loader + 0x134
+1662:22 00000000 (+   0) 7ae09258   <commpage> commpage_thread_exit + 0x00
+1663:kdebug> 
+rollback: {"data":"UPID:pve:000C8E9B:073E4CFA:6B1EBB35:qmrollback:109:
+status after rollback: "status":"stopped"
+up with /boot/system/kernel_x86 3da4451b
+delete snapshot: {"data":"UPID:pve:000C918C:073E8826:6B1EBBCD:qmdelsnapshot:1
+"name":"pre-base-update-claude" "name":"current" 
+ALL-DONE
