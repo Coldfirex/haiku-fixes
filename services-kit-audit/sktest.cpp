@@ -874,6 +874,61 @@ test_chunktrunc()
 }
 
 
+// B16: the cases of the in-tree DataTest (src/tests/kits/net/service), its
+// disabled SimpleTest and UrlDecodeTest included, plus a few more: a
+// percent-encoded base64 padding and a %00 byte.
+static int
+test_datatest()
+{
+	struct { const char* url; const char* expected; size_t length; } tests[] = {
+		{ "data:,A%20brief%20note", "A brief note", 12 },	// SimpleTest
+		{ "data:text/plain;charset=iso-8859-7,%b8%f7%fe", "\xb8\xf7\xfe", 3 },
+		{ "data:", "", 0 },								// EmptyTest
+		{ "data:,", "", 0 },
+		{ "data:text/plain,", "", 0 },
+		{ "data:;base64,", "", 0 },
+		{ "data:test", "test", 4 },						// InvalidTest
+		{ "data:,;test", ";test", 5 },
+		{ "data:;,test", "test", 4 },
+		{ "data:,a,b", "a,b", 3 },
+		{ "data:;base64,hello", "", 0 },
+		{ "data:text/html;base64,VGhpcyBpcyBhIHRlc3QK", "This is a test\n", 15 },
+		{ "data:text/plain,test", "test", 4 },			// CharsetTest
+		{ "data:;charset=UTF-8,Hello", "Hello", 5 },
+		{ "data:%20", " ", 1 },							// UrlDecodeTest
+		{ "data:%2", "%2", 2 },
+		{ "data:%", "%", 1 },
+		{ "data:%-1", "%-1", 3 },
+		{ "data:%202", " 2", 2 },
+		{ "data:;base64,SGk%3D", "Hi", 2 },				// new
+		{ "data:,a%00b", "a\0b", 3 },
+		{ "data:,1+1", "1+1", 3 },
+	};
+	int failed = 0;
+	for (size_t i = 0; i < sizeof(tests) / sizeof(tests[0]); i++) {
+		BMallocIO output;
+		BUrlRequest* request = BUrlProtocolRoster::MakeRequest(
+			BUrl(tests[i].url, true), &output);
+		if (request == NULL) {
+			printf("%-45s no request\n", tests[i].url);
+			failed++;
+			continue;
+		}
+		run_request(request, 10000000);
+		bool ok = output.BufferLength() == tests[i].length
+			&& memcmp(output.Buffer(), tests[i].expected, tests[i].length) == 0;
+		if (!ok)
+			failed++;
+		BString body((const char*)output.Buffer(), output.BufferLength());
+		printf("%-45s %s ", tests[i].url, ok ? "ok  " : "FAIL");
+		hexdump("got", body);
+		delete request;
+	}
+	printf("%d of %d failed\n", failed, (int)(sizeof(tests) / sizeof(tests[0])));
+	return 0;
+}
+
+
 // B10: transfer and content codings in other cases, as lists, and chunked
 // with a Content-Length (which is to be ignored, RFC 9112 section 6.3).
 // Each should deliver the 11 bytes "hello world".
@@ -1049,7 +1104,7 @@ main(int argc, char** argv)
 {
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s urlenc|longproto|authat|b64|cookies|"
-			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|gopherhtml|urlsplit|formescape|certscope <port>|chunktrunc|tecase|"
+			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|gopherhtml|urlsplit|formescape|certscope <port>|chunktrunc|tecase|datatest|"
 			"chunkok|securecookie|devnull|upload|uploadlistener|uploadbig|"
 			"uploadbiglistener|notfound|fileurl <url>\n", argv[0]);
 		return 1;
@@ -1080,6 +1135,7 @@ main(int argc, char** argv)
 	if (!strcmp(t, "fileurl") && argc > 2) return test_fileurl(argv[2]);
 	if (!strcmp(t, "chunkok")) return test_chunkok();
 	if (!strcmp(t, "tecase")) return test_tecase();
+	if (!strcmp(t, "datatest")) return test_datatest();
 	if (!strcmp(t, "upload")) return test_upload(false, 6);
 	if (!strcmp(t, "uploadlistener")) return test_upload(true, 6);
 	if (!strcmp(t, "uploadbig")) return test_upload(false, 10000);

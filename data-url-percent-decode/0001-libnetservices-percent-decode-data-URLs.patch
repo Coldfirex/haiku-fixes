@@ -1,0 +1,70 @@
+From 9b28f13569be5c7749d63f128b339ec571d1ab13 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 23:04:59 -0600
+Subject: [PATCH] libnetservices: percent-decode data: URLs
+
+The data of a data: URL is percent-encoded (RFC 2397 section 2), so
+"data:,A%20brief%20note" is "A brief note". BDataRequest decoded it
+until 1d242620b4 ("BUrl: rework handling of URL encoding") took out
+its fUrl.UrlDecode() call, and since then it has delivered the
+escapes as they are. The in-tree DataTest checks for this in
+SimpleTest and UrlDecodeTest, which then failed, and were turned off
+in 63ad603268 ("Disable flaky/failing tests").
+
+Decode the data again, before base64 decoding, as browsers do (the
+WHATWG data: URL processor). Decode strictly, so that '+' stays '+'
+(it is part of base64, and not a space outside forms).
+
+Turn SimpleTest and UrlDecodeTest back on.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetservices/DataRequest.cpp | 4 ++++
+ src/tests/kits/net/service/DataTest.cpp         | 8 ++++----
+ 2 files changed, 8 insertions(+), 4 deletions(-)
+
+diff --git a/src/kits/network/libnetservices/DataRequest.cpp b/src/kits/network/libnetservices/DataRequest.cpp
+index 998ec6001c..21595a6267 100644
+--- a/src/kits/network/libnetservices/DataRequest.cpp
++++ b/src/kits/network/libnetservices/DataRequest.cpp
+@@ -90,6 +90,10 @@ BDataRequest::_ProtocolLoop()
+ 
+ 	}
+ 
++	// The data is percent-encoded (RFC 2397 section 2), also when it is
++	// base64. Strict: '+' is not a space here.
++	data = BUrl::UrlDecode(data, true);
++
+ 	ArrayDeleter<char> buffer;
+ 	if (isBase64) {
+ 		// Check that the base64 data is properly padded (we process characters
+diff --git a/src/tests/kits/net/service/DataTest.cpp b/src/tests/kits/net/service/DataTest.cpp
+index 5a2f732f96..5c796a06b9 100644
+--- a/src/tests/kits/net/service/DataTest.cpp
++++ b/src/tests/kits/net/service/DataTest.cpp
+@@ -131,8 +131,8 @@ DataTest::AddTests(BTestSuite& parent)
+ {
+ 	CppUnit::TestSuite& suite = *new CppUnit::TestSuite("DataTest");
+ 
+-//	suite.addTest(new CppUnit::TestCaller<DataTest>(
+-//		"DataTest::SimpleTest", &DataTest::SimpleTest));
++	suite.addTest(new CppUnit::TestCaller<DataTest>(
++		"DataTest::SimpleTest", &DataTest::SimpleTest));
+ 	suite.addTest(new CppUnit::TestCaller<DataTest>(
+ 		"DataTest::EmptyTest", &DataTest::EmptyTest));
+ 	suite.addTest(new CppUnit::TestCaller<DataTest>(
+@@ -141,8 +141,8 @@ DataTest::AddTests(BTestSuite& parent)
+ 		"DataTest::CharsetTest", &DataTest::CharsetTest));
+ 	suite.addTest(new CppUnit::TestCaller<DataTest>(
+ 		"DataTest::Base64Test", &DataTest::Base64Test));
+-//	suite.addTest(new CppUnit::TestCaller<DataTest>(
+-//		"DataTest::UrlDecodeTest", &DataTest::UrlDecodeTest));
++	suite.addTest(new CppUnit::TestCaller<DataTest>(
++		"DataTest::UrlDecodeTest", &DataTest::UrlDecodeTest));
+ 
+ 	parent.addTest("DataTest", &suite);
+ }
+-- 
+2.56.1.windows.2
+

@@ -138,7 +138,14 @@ the guarded heap and debug_server holds it.
 | B13 | NetworkCookieJar::AddCookie | The replaced cookie is removed from the list but never deleted (leak per cookie update). No per-domain or total cookie limit. operator= leaks the old lists. | same |
 | B14 | BFileRequest::_ProtocolLoop | **Tested: assert(node.IsDirectory()) aborts the application (asserts are on in release builds).** By code: for a node that is neither file nor directory (`file:///dev/null`, a FIFO) BDirectory fails, GetNextEntry() returns B_NO_INIT forever, and the loop writes entries without end, with an uninitialised `name` buffer. | same |
 | B15 | BFileRequest | The URL path is not percent-decoded (`%20` paths fail). A read calls update_mime_info() on the file. | same |
-| B16 | BDataRequest | Non-base64 data: URLs are not percent-decoded (RFC 2397). | same |
+
+B15 and B3 need a decision together (not fixed): 1d242620b4 also removed
+FileRequest's UrlDecode, expecting BUrl to hold encoded URLs, but BUrl's
+`encode` flag does nothing (B3), so BUrl(BPath) keeps the raw path. Decoding
+in BFileRequest alone would break files named like `100%41.txt` opened through
+BUrl(BPath); making `encode` work would double-encode every caller that
+already passes an encoded string with the default `encode = true`.
+| B16 | BDataRequest | data: URLs are not percent-decoded (RFC 2397), base64 or not. Decoding was removed by 1d242620b4 (2019); DataTest SimpleTest/UrlDecodeTest then failed and were disabled (63ad603268). | same |
 | B17 | BNetworkRequest::_ProtocolSetup | Installs an empty SIGUSR1 handler for the whole team, replacing the application's own handler (existing TODO). | same |
 
 Minor, recorded only: `?` (empty query) is dropped when resolving a relative
