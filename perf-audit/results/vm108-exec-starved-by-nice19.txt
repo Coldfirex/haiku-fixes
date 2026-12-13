@@ -1,0 +1,15 @@
+# VM 108 x86_64 (2 vCPUs), stock nightly built 2026-12-06 (uname hrev60072+2027, revision 1), 2026-12-13 15:10-15:22
+# "spin" = int main(){for(;;);} started with nice -n 19 (ps -a: priority 1), two of them (one per CPU)
+scal -p fork / fork_exec, idle CPUs:   fork N=1 3162/s N=2 1914/s; fork_exec N=1 736/s N=2 714/s
+scal -p, 2 x nice-19 spin:              fork N=1  707/s N=2  349/s; fork_exec N=1  13/s N=2  13/s (16, 10 in reruns)
+pingpong (pipe, 2 procs) idle:          30214 rt/s worst 2.99 ms
+pingpong, 3 spin (1 at normal prio):    1940 rt/s
+pingpong, 2 x nice-19 spin:             126199 rt/s worst 1.27 ms   (wakeups preempt the spinners fine; faster than idle: no HLT exits)
+forklat idle:          fork->child runs avg 220 us; child exit->reaped avg 138 us; total 368 us
+forklat idle, exec:    total avg 2281 us
+forklat 2 x spin:      fork->child runs avg 1026 us; exit->reaped 735 us; total 1771 us
+forklat 2 x spin exec: fork->child runs avg 1332 us; exec'd true done->reaped 10 us; total avg 82616 us max 328899 us
+shell loop x10, idle:  /bin/true 4729 us, ./nop (int main(){return 0;}) 4368 us
+shell loop x10, spin:  /bin/true 68373 us, ./nop 70362 us, /bin/sh -c : 71180 us
+ps -a samples during the starved fork_exec: the scal worker (prio 10) often "rdy" for consecutive 0.4 s samples; exec'd "true" main thread shows priority 20, state ??? / run; page scrubber prio 1 zzz.
+profile -a -k -f -S of scal -p fork N=2 (idle CPUs): 75% halt_idle; fork_team 7.9%, vm_copy_area 6%, team_delete_team 3.8%, rw_lock_wait 2.2%, _mutex_lock 2.4% (inclusive).

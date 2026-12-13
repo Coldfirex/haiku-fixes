@@ -427,3 +427,4 @@ CSPRNG -> Yarrow to ChaCha20. Each a separate small change with its own tests.
 - F19 page allocator: thread page faults collapse (VM 109 pagechurn threads 479k -> 35k pages/s); measure on the 8-core laptop (bench/pagechurn.c), then decide on a per-CPU free-page cache.
 - F24 follow-up: registrar timer_thread cost per message (BList::IndexOf over all runners, EventQueue memmove per firing); limits 1000 runners x 10 ms even with #1370.
 - #1366 (signal_lock): retest if #1275's code changes.
+- F25 (nice-19 hogs slow program start 15x): rerun forklat/shell loop on a kernel with #1274, and with #1105's setting off; then decide on a floor clamp in _ComputeEffectivePriority(). Laptop too (8 CPUs, 8 hogs).

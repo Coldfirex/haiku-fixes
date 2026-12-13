@@ -298,3 +298,21 @@ delay. Also: _DoEvent() does BList::IndexOf over all runners and EventQueue memm
 Fixed: PR #1370 (registrar-deliver-backlog, flush first): 300 x 10 ms 10% -> 80% (x86_64), 11% -> 70% (32-bit); results/vm10[89]-registrar-deliver-ab.txt. Timer-thread cost per message (IndexOf/memmove) still open, see TODO.
 Roster requests (GetAppList + GetRunningAppInfo round trips, one registrar looper thread): procs 1/2/4/8 = 24.9k/
 43.7k/47.2k/59.1k req/s on 2 vCPUs; threads 23.7k/43.6k/57.7k/39.0k - no collapse; not a bottleneck at this scale.
+
+### F25: two nice-19 CPU hogs make every program start 15x slower (results/vm108-exec-starved-by-nice19.txt)
+VM 108 (2 vCPUs, low latency mode), two `nice -n 19` busy loops (priority 1): a shell starting /bin/true or an
+empty program goes from 4.4-4.7 ms to 68-71 ms each; scal -p fork_exec 736/s -> 13/s; fork alone 3162 -> 707/s.
+Pipe ping-pong is not hurt (126k round trips/s), so plain wakeups do preempt the hogs. forklat: with the hogs,
+fork -> child running 1.3 ms, child done -> reaped 10 us, but exec + run of /bin/true ~80 ms: the exec'ing
+process itself loses the CPU to the priority-1 hogs.
+Cause (source): a thread that uses up its quanta is penalised down to _GetMinimalPriority() = priority/5 (2 for
+normal threads), and _ComputeEffectivePriority() then subtracts fAdditionalPenalty % effective with no floor,
+so it reaches 1, the hogs' priority; ties run round robin with the hogs' 4.7 ms quanta. New threads and
+teams inherit their creator's fPriorityPenalty and fAdditionalPenalty (ThreadData::Init()), so a forked
+child starts penalised; exec is ~4 ms of CPU with few sleeps, so CancelPenalty() rarely runs.
+Related open PRs: #1274 (own: clear fAdditionalPenalty in CancelPenalty), #1105 (atomozero, opt-in
+scheduler_sleeper_penalty), #978 (idumych, burst-based penalty). Next: measure this case with #1274 (and the
+#1105 setting) before proposing anything; a candidate small fix is to clamp the effective priority at
+_GetMinimalPriority() after the additional penalty, so normal threads stay above nice-19 hogs.
+Fork scaling itself (F12): with idle CPUs, scal -p fork N=1 3466/s, N=2 1882-1914/s total; profile -a: 75%
+idle, so the forkers mostly wait (VM HLT wakeups); laptop measurement still needed.
