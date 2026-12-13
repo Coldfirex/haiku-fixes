@@ -1,4 +1,4 @@
-From 1402b0d921e7dd981c2d252df7a5ee4863bbc88a Mon Sep 17 00:00:00 2001
+From 1270a6165b86becd1ea3d6b6dda185ed75bfa4e7 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sun, 13 Dec 2026 07:08:32 -0600
 Subject: [PATCH] libnetservices: match IP address cookie domains exactly
@@ -22,10 +22,10 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
  .../network/libnetservices/NetworkCookie.cpp  |  9 +++--
  .../libnetservices/NetworkCookieJar.cpp       |  7 ++++
- .../libnetservices/NetworkCookieJarPrivate.h  | 39 +++++++++++++++++++
- src/tests/kits/net/service/CookieTest.cpp     | 33 ++++++++++++++++
+ .../libnetservices/NetworkCookieJarPrivate.h  | 40 +++++++++++++++++++
+ src/tests/kits/net/service/CookieTest.cpp     | 33 +++++++++++++++
  src/tests/kits/net/service/CookieTest.h       |  1 +
- 5 files changed, 86 insertions(+), 3 deletions(-)
+ 5 files changed, 87 insertions(+), 3 deletions(-)
 
 diff --git a/src/kits/network/libnetservices/NetworkCookie.cpp b/src/kits/network/libnetservices/NetworkCookie.cpp
 index ff88011a3e..2e2b6add47 100644
@@ -80,10 +80,10 @@ index cf93649ffc..00640df0f1 100644
  	if (firstDot < 0)
  		return false;
 diff --git a/src/kits/network/libnetservices/NetworkCookieJarPrivate.h b/src/kits/network/libnetservices/NetworkCookieJarPrivate.h
-index 7ad292476e..27b41202fb 100644
+index 7ad292476e..9f6beb90e7 100644
 --- a/src/kits/network/libnetservices/NetworkCookieJarPrivate.h
 +++ b/src/kits/network/libnetservices/NetworkCookieJarPrivate.h
-@@ -6,6 +6,9 @@
+@@ -6,13 +6,53 @@
  #define _B_NETWORK_COOKIE_JAR_PRIVATE_H_
  
  
@@ -91,9 +91,10 @@ index 7ad292476e..27b41202fb 100644
 +#include <string.h>
 +
  #include <HashMap.h>
++#include <HashString.h>
  
  using BPrivate::Network::BNetworkCookie;
-@@ -13,6 +16,42 @@ using BPrivate::Network::BNetworkCookieJar;
+ using BPrivate::Network::BNetworkCookieJar;
  using BPrivate::Network::BNetworkCookieList;
  
  

@@ -16,7 +16,7 @@ case $arch in
 		lib=$(ls /boot/system/lib/libicuuc.so.74* | head -1) ;;
 esac
 out=$W/idna-$arch-$name; mkdir -p $out
-INC="-I$W/urlhdr -I$W/src/headers/os/support -I$W/src/headers/private/support -I$W/src/headers/private/shared -I$icuinc"
+INC="-I$W/urlhdr -I$W/src/headers/os/support -I$W/src/headers/private/support -I$W/src/headers/private/shared -I$W/src/headers/private/locale -I$icuinc"
 $run g++ $std -O1 -g -Wno-multichar -DHAIKU_TARGET_PLATFORM_HAIKU $INC \
 	$W/idnatest.cpp $src -o $out/idnatest -lbe $lib > $out/build.err 2>&1 \
 	|| { echo "$arch $name: build FAILED"; grep -i error $out/build.err | head -5; exit 1; }
