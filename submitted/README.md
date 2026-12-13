@@ -7,6 +7,7 @@ Not yet submitted: repo root. On hold: `../hold/`.
 
 | Folder | RenkuOS PR | Subject | Notes |
 |---|---|---|---|
+| registrar-headless-shutdown | [1362](https://github.com/RenkuOS/Source/pull/1362) | registrar: don't deadlock on shutdown without app_server | headless boot; shutdown self-deadlock without app_server |
 | vfs-put-vnode-lockless | [1311](https://github.com/RenkuOS/Source/pull/1311) | vfs: drop a vnode reference without locks while others remain | perf audit; stat 162k -> 825k at 8 threads |
 | low-resource-state-lockless | [1312](https://github.com/RenkuOS/Source/pull/1312) | kernel: read the low resource state without the lock while it is fresh | perf audit; cached pread 355k -> 6.7M at 8 threads |
 | datagram-lost-wakeup | [1313](https://github.com/RenkuOS/Source/pull/1313) | net: wake a datagram reader that has not blocked yet | perf audit; lost UDP wakeup bug |
