@@ -1,0 +1,45 @@
+From 52b9f1e0c2a95795a0506be8d8c38ec5886cae40 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 15:12:57 -0600
+Subject: [PATCH] BTextToolTip: make the text view when unarchiving
+
+The archive constructor was empty: it did not call the archive
+constructor of BToolTip, and left fTextView uninitialized. View(),
+Text(), SetText() and the destructor use it, so deleting a text tool
+tip made by instantiate_object() freed a garbage pointer (found by
+fuzzing: a menu archive whose item list held a BTextToolTip, with a
+change that deletes such objects instead of leaking them).
+
+Now it calls BToolTip's archive constructor (for "sticky") and makes
+the text view. Archive() does not add the text yet (a TODO), so the
+view starts empty.
+
+Haiku has the same code.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/interface/ToolTip.cpp | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/src/kits/interface/ToolTip.cpp b/src/kits/interface/ToolTip.cpp
+index fb2019a427..086f5a45ea 100644
+--- a/src/kits/interface/ToolTip.cpp
++++ b/src/kits/interface/ToolTip.cpp
+@@ -158,8 +158,12 @@ BTextToolTip::BTextToolTip(const char* text)
+ 
+ 
+ BTextToolTip::BTextToolTip(BMessage* archive)
++	:
++	BToolTip(archive)
+ {
+-	// TODO!
++	// Archive() does not add the text yet, but the text view is needed:
++	// View(), Text(), SetText() and the destructor use it.
++	_InitData(NULL);
+ }
+ 
+ 
+-- 
+2.56.1.windows.2
+

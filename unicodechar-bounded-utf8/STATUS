@@ -1,0 +1,14 @@
+state: draft, not submitted. Branch unicodechar-bounded-utf8 on fork (commit cd1276ab9c) on main 466de7735f.
+subject: BUnicodeChar: never read past the end in FromUTF8()
+found: BArchivable instantiation fuzzing (hf fuzz/barchivable README, finding 47: campaign 6 guarded seed 232, input c17/232.bin; menu item label "\xff\xfe\xc0\x80\xe2\x82").
+existing work: none (RenkuOS/Source PRs open + merged searched for FromUTF8, UnicodeChar, U8_NEXT_UNSAFE, _CalcTriggers; main log of UnicodeChar.cpp; 2026-12-13).
+upstream Haiku: same code in master (FromUTF8 identical by md5; checked 2026-12-13).
+review (completeness):
+- other unsafe ICU macros in src/kits and headers/os: none for decoding (ToUTF8 uses U8_APPEND_UNSAFE on a code point the caller gives, writes up to 4 bytes as documented).
+- callers: Menu (_ChooseTrigger), UTF8StringLength (both overloads), QueryPredicate StringNode (case-insensitive: invalid bytes were wrong code points before, now U+FFFD; neither matches the raw bytes), FormattingConventions (format strings from ICU, valid), JsonTextWriter (invalid bytes now written as U+FFFD instead of a wrong code point), Terminal UTF8Char (4-byte buffer, may lack a null: strnlen bound of 4 keeps it in the buffer), Tracker, CharacterMap, Mail, WebPositive, HaikuDepot (single characters).
+- null handling unchanged: returns 0 and advances 1 byte (as U8_NEXT_UNSAFE did).
+- invalid sequence: U8_NEXT gives a negative value and skips only the bytes of the bad sequence; mapped to U+FFFD (uint32 return type, 0 reserved for the end).
+- 32/64-bit: int32_t/UChar32 as ICU takes; tested both. Style: 80 columns, tabs, string.h include in the file's include block.
+REVIEW.md: bug fix from fuzzing,  1 file changed, 17 insertions(+), 4 deletions(-); §3 tests below; §9 no ABI change (same signature, inline wrapper unchanged).
+merge: merges cleanly with main 466de7735f; applied together with all archive branches (libfix33, VM 109 fix33).
+tests (2026-12-13): x86_64 laptop (RenkuOS nightly built 2026-12-08, uname hrev60072+2027 = build number, package revision 18): the four menu/tool tip/UTF-8 branches alone on f3139561f5 (libsmall): archtest 51-55 PASS (55 also guarded); all 27 archive branches (libfix33): archtest 1-55, 58 of 58 PASS, 115 saved inputs replay clean (c17/229 and guarded c17/232 included); main and libfix32: 54 segment violation, 55 guarded stops on a guard page. 32-bit VM 109 (nightly built 2026-12-06, package revision 1), gcc2 + x86 libbe from arch28 + owner + small diffs (fix33): archtest 1-55 + guarded 15/16/55, 116 of 116 PASS; stock 54 segment violation, 55 guarded guard-page stop with both compilers.

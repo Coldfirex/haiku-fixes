@@ -1,0 +1,76 @@
+From cd1276ab9c4356136862047587b9788d7f4050a2 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 15:14:20 -0600
+Subject: [PATCH] BUnicodeChar: never read past the end in FromUTF8()
+
+FromUTF8() decoded with U8_NEXT_UNSAFE, which takes the number of
+bytes from the lead byte and reads them whatever they are. A string
+that ends in the middle of a character (a lead byte before the
+terminating null) made it read past the end of the string, and callers
+that loop until FromUTF8() returns 0, such as BMenu::_ChooseTrigger()
+and UTF8StringLength(), went on reading memory after it.
+
+Strings that are not valid UTF-8 come from other teams: a fuzzed menu
+archive with such an item label read past its heap block when the menu
+was attached to a window (the guarded heap stopped it in
+BMenu::_CalcTriggers()). File names from other file systems can be
+like that too.
+
+Now FromUTF8() decodes with U8_NEXT over at most U8_MAX_LENGTH bytes
+up to the null, which stops at the first byte that does not continue
+the character. A character that is not valid gives U+FFFD and only its
+bytes are skipped. Valid UTF-8 gives the same code points as before,
+and the null still gives 0 and is skipped.
+
+Haiku has the same code.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/locale/UnicodeChar.cpp | 21 +++++++++++++++++----
+ 1 file changed, 17 insertions(+), 4 deletions(-)
+
+diff --git a/src/kits/locale/UnicodeChar.cpp b/src/kits/locale/UnicodeChar.cpp
+index bbf52f7f00..1327ed65f0 100644
+--- a/src/kits/locale/UnicodeChar.cpp
++++ b/src/kits/locale/UnicodeChar.cpp
+@@ -11,6 +11,8 @@
+ 
+ #include <UnicodeChar.h>
+ 
++#include <string.h>
++
+ #include <unicode/uchar.h>
+ #include <unicode/utf8.h>
+ 
+@@ -233,12 +235,23 @@ BUnicodeChar::ToUTF8(uint32 c, char** out)
+ uint32
+ BUnicodeChar::FromUTF8(const char** in)
+ {
+-	int i = 0;
+-	uint32 c = 0;
+-	U8_NEXT_UNSAFE(*in, i, c);
++	// The string may not be valid UTF-8 (a menu label from an archive, a
++	// file name): never read past a byte that does not continue the
++	// character, such as the terminating null. A character that is not
++	// valid gives U+FFFD, and only its bytes are skipped.
++	if (**in == '\0') {
++		*in += 1;
++		return 0;
++	}
++
++	const uint8_t* string = (const uint8_t*)*in;
++	int32_t length = (int32_t)strnlen(*in, U8_MAX_LENGTH);
++	int32_t i = 0;
++	UChar32 c;
++	U8_NEXT(string, i, length, c);
+ 	*in += i;
+ 
+-	return c;
++	return c < 0 ? 0xfffd : (uint32)c;
+ }
+ 
+ 
+-- 
+2.56.1.windows.2
+

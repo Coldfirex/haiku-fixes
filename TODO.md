@@ -29,7 +29,7 @@ Priority order (proposal):
     bmessage-validate-field-layout, bmessage-validate-converted, dano-message-64bit: submitted as #1299, #1300, #1301; tested
     x86_64 + VM 109 gcc2/x86. Next: BArchivable instantiation; the infinite-timeout auto reply (README "Noted").
     BArchivable instantiation IN PROGRESS 2026-12-13 (nvmm-audit): fuzz/barchivable/ (harness, archtest, findings
-    1-45); 25 fix branches ready to submit 2026-12-13 (PR folders in hf root, PR-LINK.txt each; links page
+    1-47); 27 fix branches ready to submit 2026-12-13 (PR folders in hf root, PR-LINK.txt each; links page
     https://claude.ai/artifact/ANwbV5qEzU4qeawWPKnX12; tabview-view-owner goes after tabview-archive-container
     and view-unarchive-layout), waiting for the user to create them. Open: BAbstractSpinner archive constructor
     never reads _align/_button_style/_divider (finding 40).

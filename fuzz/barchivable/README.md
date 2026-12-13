@@ -308,12 +308,30 @@ replay clean (load); guarded 202 the 96 GiB refusal; seed 185 and guarded 204:
 44. BMenu archive constructor: any "_layout" value, and for a matrix menu an item without a
     frame in "_i_frames" was added with AddItem(BMenuItem*), which calls debugger() for matrix
     menus (input c16/185.bin, on libfix30/31). An object of "_items" that is not a BMenuItem was
-    leaked. Branch menu-archive-layout: three layouts only, unplaceable items deleted.
+    leaked (still is: see 46). Branch menu-archive-layout: three layouts only, unplaceable items
+    deleted.
     archtest 51.
 45. BMenuItem without a label (archive without "_label", or whose submenu has no name; also
     BMenuItem(NULL, ...)): DrawContent() called strlen(NULL) when truncating (input c16/204.bin:
     menu bar frame from -inf, width NaN), SetTrigger() strchr(NULL) ("_user_trig").
     Branch menuitem-no-label. archtest 52, 53.
+Campaign 6 on libfix32 (all 25 branches; seeds 211-230 x 100k, guarded 231-234 x 20k, 2026-12-13
+evening): 211-214, 216, 217, 219-226, 228, guarded 231, 233 clean; 211, 213, 219, 220, 228 hang
+after their last iteration (exit path); 215, 218, 227, 230 watchdog stops that replay clean;
+guarded 234 the 96 GiB refusal. Seed 229 and guarded 232:
+46. BTextToolTip archive constructor empty: no BToolTip(archive), fTextView left uninitialized;
+    View()/Text()/SetText() and the destructor use it. Found because menu-archive-layout then
+    deleted "_items" objects that are not BMenuItems (input c17/229.bin: a BTextToolTip there,
+    crash in ~BTextToolTip()). That delete is taken out of menu-archive-layout (still leaked as on
+    main: other classes may have the same kind of constructor). Branch texttooltip-archive.
+    archtest 54.
+47. BUnicodeChar::FromUTF8() used U8_NEXT_UNSAFE: a string ending inside a character (lead byte,
+    then the null) read past the null, and callers looping to 0 went on (input c17/232.bin: menu
+    item label "\xff\xfe\xc0\x80\xe2\x82", guarded heap stop in BMenu::_CalcTriggers() on attach).
+    Branch unicodechar-bounded-utf8: U8_NEXT over at most 4 bytes up to the null, invalid gives
+    U+FFFD. archtest 55 (guarded).
+libfix33 (all 27 branches, menu-archive-layout amended): archtest 1-55 58 of 58 PASS, 115 inputs
+replay clean; VM 109 fix33 gcc2 + x86 116 of 116 PASS.
 
 Laptop KDL 2026-12-13 ~11:23, not a libbe bug: ASSERT page->Cache() == this (VMCache.h:358) in
 vm_soft_fault(), in debug_server's "Crashed program" alert thread, under swap (about 140 crash alerts

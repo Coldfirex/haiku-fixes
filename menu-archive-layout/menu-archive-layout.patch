@@ -1,4 +1,4 @@
-From aa7fce40a6f3634b64057101d962b6fc92a475a7 Mon Sep 17 00:00:00 2001
+From 454e0bcd471bdd17cfe30fc034bbbef60e94d1d6 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sun, 13 Dec 2026 14:40:15 -0600
 Subject: [PATCH] BMenu: check the layout and the items an archive gives
@@ -9,20 +9,19 @@ AddItem(BMenuItem*), which calls debugger() for matrix menus: an
 archive from another team, such as one sent to a shelf, stopped the
 team. A real archive has a frame for every item of a matrix menu.
 
-Now only the three menu_layout values are taken, an item that a matrix
-menu cannot place is deleted, and so is an object of the item list
-that is not a BMenuItem, which was leaked.
+Now only the three menu_layout values are taken, and an item that a
+matrix menu cannot place is deleted.
 
 Haiku has the same code.
 
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- src/kits/interface/Menu.cpp | 32 ++++++++++++++++++++++++--------
- 1 file changed, 24 insertions(+), 8 deletions(-)
+ src/kits/interface/Menu.cpp | 30 ++++++++++++++++++++++--------
+ 1 file changed, 22 insertions(+), 8 deletions(-)
 
 diff --git a/src/kits/interface/Menu.cpp b/src/kits/interface/Menu.cpp
-index c76b5fd74a..1d9ace2067 100644
+index c76b5fd74a..8b77130f3b 100644
 --- a/src/kits/interface/Menu.cpp
 +++ b/src/kits/interface/Menu.cpp
 @@ -1622,7 +1622,13 @@ BMenu::_InitData(BMessage* archive)
@@ -40,7 +39,7 @@ index c76b5fd74a..1d9ace2067 100644
  		archive->FindBool("_rsize_to_fit", &fResizeToFit);
  		bool disabled;
  		if (archive->FindBool("_disable", &disabled) == B_OK)
-@@ -1639,14 +1645,24 @@ BMenu::_InitData(BMessage* archive)
+@@ -1639,14 +1645,22 @@ BMenu::_InitData(BMessage* archive)
  		BMessage msg;
  		for (int32 i = 0; archive->FindMessage("_items", i, &msg) == B_OK; i++) {
  			BArchivable* object = instantiate_object(&msg);
@@ -52,10 +51,8 @@ index c76b5fd74a..1d9ace2067 100644
 -				else
 -					AddItem(item);
 +			BMenuItem* item = dynamic_cast<BMenuItem*>(object);
-+			if (item == NULL) {
-+				delete object;
++			if (item == NULL)
 +				continue;
- 			}
 +
 +			// AddItem(BMenuItem*) calls debugger() for a matrix: an item
 +			// without a frame cannot be added to one.
@@ -66,7 +63,7 @@ index c76b5fd74a..1d9ace2067 100644
 +			else {
 +				added = archive->FindRect("_i_frames", i, &bounds) == B_OK
 +					&& AddItem(item, bounds);
-+			}
+ 			}
 +			if (!added)
 +				delete item;
  		}
