@@ -360,3 +360,26 @@ Not fixed, for a decision (2026-12-12):
   target; limiting it to in-memory bodies needs a flag through HttpParser/HttpSession; the author's call.
 - B34: BUrlSynchronousRequest (private header, no in-tree callers): prints to stdout and busy-waits; a real
   fix needs a header change. Not worth a PR on its own.
+
+The rest (2026-12-12): committed on main f3139561f5, compile-checked on gcc 2.95.3
+and gcc 15 (libnetservices2: gcc 15 only); VM test runs in progress; not pushed yet.
+
+| Finding | hf folder / branch | Test |
+|---|---|---|
+| S7 | url-context-cert-origin | sktest certscope (certscope.sh, openssl s_server) |
+| S10 | burl-userinfo-last-at | urltest2, UrlTest |
+| B4 | burl-port-range | urltest2, UrlTest |
+| B2 | burl-protocol-index | urltest2, UrlTest |
+| B10 | http-transfer-coding | sktest tecase |
+| B16 | data-url-percent-decode | sktest datatest (+ DataTest re-enabled) |
+| B7 | http-digest-cnonce | sktest digest (RFC 2617 3.5) |
+| B29 | http-form-parse-index | sktest formparse |
+| B32 | gopher-footer-output | sktest gopherfooter |
+| B35 | libnetservices2-http-time-locale | nstest locale |
+| B40 | url-context-auth-origin (2nd commit) | sktest authdir |
+| B30 | http-time-formats | sktest httptime |
+| B33 | geolocation-listener | sktest geocountry |
+| B23 | libnetservices2-cancel-slot | nstest cancelslot |
+| B31 | cookie-expiration-utc | sktest cookieexpiry |
+| B11 | http-header-size-limit | sktest bigheader |
+| B25 | libnetservices2-read-timeout | nstest stall, trickle |
