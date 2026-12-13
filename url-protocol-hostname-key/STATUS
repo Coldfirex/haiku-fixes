@@ -1,0 +1,16 @@
+state: committed (not pushed), branch url-protocol-hostname-key, commit aa7b0a865d on main f3139561f5.
+subject: libnetservices: read the resolved address under the key it is sent with
+found: services-kit-audit S14 (code read: "url:hostIp" sent, "url:ip" read).
+existing work: none (RenkuOS PRs open + merged for UrlProtocolAsynchronousListener, main log, 2026-12-12).
+upstream Haiku: same code in master.
+review (2026-12-12, completeness):
+- all keys the dispatching listener adds compared with all the asynchronous listener reads: only this one differs.
+- reader changed, not the sender: anything reading the dispatched message itself keeps working.
+- FindString(name) returns NULL if the field were missing (it is always added), instead of an uninitialised
+  pointer.
+- in-tree users of HostnameResolved: HaikuDepot WebAppInterface (BUrlProtocolListener, synchronous: not affected),
+  BUrlSynchronousRequest (PRINT only). No in-tree BUrlProtocolAsynchronousListener subclass uses the address.
+- gcc2 + x86 + x86_64 builds: PENDING (vmfollow.sh).
+REVIEW.md: bug fix, one line; §3 below; §9 no ABI change.
+tests: PENDING (vmfollow.sh): asynctest (new; BApplication + asynchronous listener, request to 127.0.0.1:1) stock vs
+  fix on gcc2, x86, x86_64.

@@ -1,0 +1,38 @@
+From aa7b0a865d0ef4e60ee40771dd5de284d3fbbfec Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 22:31:40 -0600
+Subject: [PATCH] libnetservices: read the resolved address under the key it is
+ sent with
+
+BUrlProtocolDispatchingListener sends the address of a resolved host
+as "url:hostIp", but BUrlProtocolAsynchronousListener looked for
+"url:ip". FindString() failed, and HostnameResolved() got an
+uninitialized pointer, so a listener that used the address read
+garbage or crashed.
+
+Read "url:hostIp".
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../libnetservices/UrlProtocolAsynchronousListener.cpp        | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/src/kits/network/libnetservices/UrlProtocolAsynchronousListener.cpp b/src/kits/network/libnetservices/UrlProtocolAsynchronousListener.cpp
+index 7102ce271d..bfdd3f4bf8 100644
+--- a/src/kits/network/libnetservices/UrlProtocolAsynchronousListener.cpp
++++ b/src/kits/network/libnetservices/UrlProtocolAsynchronousListener.cpp
+@@ -88,8 +88,8 @@ BUrlProtocolAsynchronousListener::MessageReceived(BMessage* message)
+ 
+ 		case B_URL_PROTOCOL_HOSTNAME_RESOLVED:
+ 			{
+-				const char* ip;
+-				message->FindString("url:ip", &ip);
++				// The key BUrlProtocolDispatchingListener uses
++				const char* ip = message->FindString("url:hostIp");
+ 
+ 				HostnameResolved(caller, ip);
+ 			}
+-- 
+2.56.1.windows.2
+
