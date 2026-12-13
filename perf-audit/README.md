@@ -140,3 +140,35 @@ far less risk and stay useful with any lock change.
   briefly; the collapse is the rw_lock writer convoy (same handoff as mutexes, see the spin
   experiment). Linux has no global area tree (per-mm maple tree, per-VMA locks). Replacing the
   sCacheListLock sync point needs a grace-period scheme: not attempted.
+
+## F8 measured: TCP timer list vs TIME_WAIT (VM 108 stock 2027-1, results/tcpchurn-vm108-stock.txt)
+
+bench/tcpchurn.c paced at 400 loopback connections/s (each leaves a TIME_WAIT endpoint with a
+120 s timer), RTT of a 1-byte ping-pong on a separate established connection:
+
+| time | TIME_WAIT endpoints | conn/s | RTT p50 | RTT p99 |
+|---|---|---|---|---|
+| no churn | ~0 | 1 | 60 us | 0.11-0.14 ms |
+| 20 s | 7.8k | 391 | 62 us | 0.22 ms |
+| 60 s | 23k | 388 | 39 us | 1.3 ms |
+| 120 s | 46k | 382 | 40 us | 3.7 ms |
+| 140 s (first TIME_WAITs expire) | ~47k | 124 | 7.3 ms | 27 ms |
+| 180 s | ~47k | 258 | 3.2 ms | 15 ms |
+
+Cause (stack/utility.cpp): sTimers is an unsorted list under the global mutex sTimerLock.
+- timer_thread() scans the whole list on every wakeup to find the next due time, and restarts the
+  scan from the head after each timer it runs.
+- set_timer() wakes the thread whenever the new timer is due before the current earliest one: with
+  thousands of TIME_WAIT timers that is nearly every short TCP timer (retransmit, delayed ACK), i.e.
+  nearly every segment. Each wakeup = an O(N) scan holding sTimerLock, while every set_timer() and
+  cancel_timer() of every connection waits for it.
+- Once the TIME_WAIT timers start expiring (400/s), that is 400 full scans/s of ~47k entries: median
+  RTT x100, connection rate / 3.
+
+Fix direction (not attempted; design decision): an ordered structure. A list kept sorted by due is
+not enough (a 200 ms retransmit timer would walk back past 47k later TIME_WAIT entries on each
+insert). Needs a heap or hashed timer wheel (Linux: timer wheel, TIME_WAIT via inet_twsk_schedule on
+the wheel; FreeBSD: callout wheel), which needs a slot/index per timer: struct net_timer is shared by
+all net modules (headers/private/net/net_stack.h), so changing it means rebuilding all of them
+together (they ship in one package, so feasible). Combined with F13 (TIME_WAIT 2 x 60 s and global
+ephemeral ports), busy TCP servers/clients on RenkuOS degrade after ~2 minutes of sustained churn.
