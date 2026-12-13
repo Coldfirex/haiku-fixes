@@ -360,6 +360,12 @@ Not fixed, for a decision (2026-12-12):
   target; limiting it to in-memory bodies needs a flag through HttpParser/HttpSession; the author's call.
 - B34: BUrlSynchronousRequest (private header, no in-tree callers): prints to stdout and busy-waits; a real
   fix needs a header change. Not worth a PR on its own.
+- S8: cookies: no public suffix list (Domain=co.uk accepted from any .co.uk host) and substring
+  domain matching on IP addresses (both existing FIXMEs). The IP part is small; a public suffix
+  list needs a data file shipped and kept up to date. Added to this list 2026-12-13 (was missed).
+- B17: every network request installs an empty SIGUSR1 handler for the whole team, replacing the
+  application's own (existing TODO). Fixing it means another way to wake a blocked request thread.
+  Added to this list 2026-12-13 (was missed).
 
 Cookies, credential scoping, the libnetservices2 parser and the rest
 (2026-12-12/13): all on main f3139561f5. Submitted 2026-12-13 as #1314-1343

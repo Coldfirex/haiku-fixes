@@ -114,7 +114,7 @@ VM 108 also has the ~/nvmm test kit.
 - S3 (http-auth-same-origin) and S13 (libnetservices2-redirect-credentials): wait for #1293 and #1305
   to merge, then fetch the fork branches, rebase onto main, re-run credredirect/credsame and
   authredirect/authsame/fieldredirect on gcc2/x86/x86_64, and give fresh PR links.
-- Decisions for the user (README "Not fixed, for a decision"): B3+B15, B5 (ICU), B24, B28 (#879 cap), B34.
+- Decisions for the user (README "Not fixed, for a decision"): B3+B15, B5 (ICU), B24, B28 (#879 cap), B34, S8, B17.
 
 ## Media Kit (ffmpeg add-on): encoder leftovers
 Background: mediaconverter-audit/results/aenc-matrix.txt, mediaconverter-audit/trac-checks.md.
