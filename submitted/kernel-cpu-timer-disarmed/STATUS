@@ -21,3 +21,17 @@ Revert plan added to the PR description 2026-12-10 (user asked; text in revert-p
 Review round 2026-12-11: review asked only for an in-tree test (plus, on #1134, why two fixes share a PR; on #1159,
 merge after #1158). In-tree tests are optional now; replied with the out-of-tree evidence and a follow-up offer.
 No code change.
+
+Review 2026-12-13 (dcbeckman, APPROVED at fdb93b2520): revert plan named ae9b0679e (pre-rebase); in-tree test welcome
+  but optional. User: add it if easy. Done: f1677b597e "tests/kernel: add cpu_timer_disarmed_test" (0002-*.patch),
+  src/tests/system/kernel/cpu_timer_disarmed_test.c + Jamfile SimpleTest line (placed after fifo_poll_test so it
+  merges cleanly with main's mlock_race_test line; git merge-tree vs origin/main clean). 9 deterministic checks,
+  SIGEV_NONE timers, CPU burned by polling CLOCK_THREAD_CPUTIME_ID: fresh getitimer VIRTUAL/PROF zero; 100k
+  get/set round trips no signal; new + expired one-shot CLOCK_PROCESS_CPUTIME_ID and CLOCK_THREAD_CPUTIME_ID timers
+  zero (a pthread_getcpuclockid() id is refused by timer_create: positive clock ids name teams only); armed
+  ITIMER_PROF old value returned while the only thread sleeps. 80 cols ok, MIT header.
+  Results: stock nightly (hrev60072+2027, built 2026-12-06) VM 108 x86_64 and VM 109 gcc2 + x86 gcc: 9/9 FAIL (the bug).
+  Laptop (local kernel installed 2026-12-08 10:50, uname without hrev; every source tree on the laptop has the
+  fix, so built with it): 9/9 PASS. Not run: a fixed 32-bit kernel (none built; would need a gcc2 kernel on VM 109).
+  gcc2 and gcc -Wall clean. Pushed --force-with-lease (fdb93b2520 -> f1677b597e). PR body: revert plan + test.
+  Reply posted (issuecomment-7680644646). Waiting for a second kernel approval.
