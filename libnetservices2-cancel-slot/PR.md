@@ -20,6 +20,7 @@ A test program (`nstest cancelslot`) does the following against a local server t
 3. Starts request N, which gets P's old, lower socket, and cancels C.
 4. Resumes the data thread, so N and the cancel are handled in the same round.
 
-C should then end as cancelled, and N should still be waiting. libnetservices2 was built from main f3139561f5, with and without this change, on x86 (gcc 15, VM) and x86_64 (gcc 15, VM), three runs each; gcc 2 cannot build libnetservices2. RESULT_CANCELSLOT
+C should then end as cancelled, and N should still be waiting. libnetservices2 was built from main f3139561f5, with and without this change, on x86 (gcc 15, VM) and x86_64 (gcc 15, VM), three runs each; gcc 2 cannot build libnetservices2. Results, the same in all three runs on both builds: with main, cancelling C cancelled N instead, and C was still running 2 s later. With this change C ends as cancelled and N is still waiting.
+
 
 Assisted-by: Claude Opus 5.5

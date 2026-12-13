@@ -17,6 +17,10 @@ A test program (`sktest bigheader`) runs against a local server that sends:
 - about 400 KiB of fields that never end;
 - 400 KiB in one line with no line end.
 
-libnetservices was built from main f3139561f5, with and without this change, on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). RESULT_BIGHEADER
+libnetservices was built from main f3139561f5, with and without this change, on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). Results, the same on all three builds:
+- The 100 KiB response gives status 200, 1001 fields and the 2-byte body, with and without this change.
+- With main, the 400 KiB of fields was read to the end and completed "without error", with no fields and no body. The 400 KiB line ran until the request timed out.
+- With this change both stop with `B_BAD_DATA`.
+
 
 Assisted-by: Claude Opus 5.5

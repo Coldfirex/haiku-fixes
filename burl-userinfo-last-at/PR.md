@@ -14,8 +14,10 @@ One commit, in src/kits/support/Url.cpp only: `git revert` it. Nothing depends o
 
 ## How this was tested
 
-A test program (`urltest2`) was built with main's Url.h and either main's Url.cpp or the fixed one. It parses URLs with zero, one and two `@` in the authority, and with an `@` in the path. It was run on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). RESULT_URLTEST2
+A test program (`urltest2`) was built with main's Url.h and either main's Url.cpp or the fixed one. It parses URLs with zero, one and two `@` in the authority, and with an `@` in the path. It was run on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). Results, the same on all three builds: with main, `http://a@b.example@c.example/` gives user `a` and host `b.example`, and `http://u:p@ss@h.example/` gives password `p` and host `ss`. With this change they give user `a@b.example`, host `c.example`, and password `p@ss`, host `h.example`. The other 21 lines of `urltest2` output (plain user information, ports, `@` in the path, scheme lengths) are unchanged.
 
-The in-tree UrlTest passes: RESULT_UT
+
+The in-tree UrlTest passes: The in-tree `UrlTest` was run as a UnitTester add-on built with this `Url.cpp`, on x86 and x86_64: every test passed except `IDNTest`, which fails the same way with main's `Url.cpp` (the VMs have no ICU development headers, so IDNA is compiled out).
+
 
 Assisted-by: Claude Opus 5.5

@@ -12,8 +12,10 @@ One commit, in src/kits/support/Url.cpp only: `git revert` it. Nothing depends o
 
 ## How this was tested
 
-A test program (`urltest2`) was built with main's Url.h and either main's Url.cpp or the fixed one. It parses ports that are empty, non-numeric, 0, 65535, 65536, 65616 and 99999999999, and it calls `SetPort(70000)`. It was run on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). RESULT_URLTEST2
+A test program (`urltest2`) was built with main's Url.h and either main's Url.cpp or the fixed one. It parses ports that are empty, non-numeric, 0, 65535, 65536, 65616 and 99999999999, and it calls `SetPort(70000)`. It was run on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). Results: with main, ports 65536 and 65616 were kept as given and the URL stayed valid. `99999999999` overflowed to 1215752191 on x86_64 and 2147483647 on x86, again valid, and `SetPort(70000)` was accepted. With this change all four are invalid, and the parsed ports are stored as 65536. Ports 81, 65535 and 8080 are unchanged. So are the lenient cases the in-tree `UrlTest` expects: an empty port, `:aaa`, `:0` and `:80abc`. Same on all three builds.
 
-The in-tree UrlTest passes: RESULT_UT
+
+The in-tree UrlTest passes: The in-tree `UrlTest` was run as a UnitTester add-on built with this `Url.cpp`, on x86 and x86_64: every test passed except `IDNTest`, which fails the same way with main's `Url.cpp` (the VMs have no ICU development headers, so IDNA is compiled out).
+
 
 Assisted-by: Claude Opus 5.5

@@ -30,7 +30,8 @@ A test program (`sktest tecase`) runs a local server that answers "hello world" 
 - `Content-Encoding: GZIP`;
 - `Content-Encoding: x-gzip`.
 
-libnetservices was built from main f3139561f5, with and without this change, on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). RESULT_TECASE
+libnetservices was built from main f3139561f5, with and without this change, on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). Results, the same on all three builds. With main, the `Chunked` and `identity, chunked` replies came back with the chunk framing still in the body (26 bytes). The gzip replies came back as raw gzip data. With this change all six give `hello world`. The plain and `Content-Length: 3` cases were already right and are unchanged.
+
 
 The existing chunked tests (complete and truncated responses) give the same results as before.
 

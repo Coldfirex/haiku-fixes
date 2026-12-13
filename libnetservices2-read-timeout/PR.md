@@ -18,6 +18,9 @@ Two test cases, each with a 2 s timeout against a local server:
 - `nstest stall`: the server sends the headers and 2 of 10 body bytes, then nothing. Without this change the request had not completed after 15 s.
 - `nstest trickle`: the server sends one body byte every 0.5 s, 5 s in all. This must still complete, because the timeout is for inactivity, not for the whole request.
 
-libnetservices2 was built from main f3139561f5, with and without this change, on x86 (gcc 15, VM) and x86_64 (gcc 15, VM), three runs each; gcc 2 cannot build libnetservices2. RESULT_READTIMEOUT
+libnetservices2 was built from main f3139561f5, with and without this change, on x86 (gcc 15, VM) and x86_64 (gcc 15, VM), three runs each; gcc 2 cannot build libnetservices2. Results, the same in all three runs on both builds:
+- `stall`: with main the request had not completed after 15 s. With this change it fails with a NetworkError carrying `B_TIMED_OUT`, after 2003 to 2023 ms.
+- `trickle`: completes with the full body in about 5010 ms, with and without this change.
+
 
 Assisted-by: Claude Opus 5.5

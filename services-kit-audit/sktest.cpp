@@ -1291,7 +1291,9 @@ test_tecase()
 			BUrl(url_for(paths[i]).String(), false), &output);
 		status_t s = run_request(request, 10000000);
 		BString body((const char*)output.Buffer(), output.BufferLength());
-		printf("%-9s request %s, ", paths[i], strerror(s));
+		printf("%-9s request %s, %" B_PRIuSIZE " bytes received, ", paths[i],
+			strerror(s), output.BufferLength());
+			// (the BString, and so the dump, stops at a NUL byte)
 		hexdump("body", body);
 		delete request;
 	}

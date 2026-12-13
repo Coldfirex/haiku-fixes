@@ -14,6 +14,7 @@ One commit: 4 lines in src/kits/network/libnetservices/DataRequest.cpp plus the 
 
 ## How this was tested
 
-A test program (`sktest datatest`) runs every DataTest case, including SimpleTest and UrlDecodeTest. It also runs three new ones: base64 with `%3D` padding, a `%00` byte, and a `+`. libnetservices was built from main f3139561f5, with and without this change, on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). RESULT_DATATEST
+A test program (`sktest datatest`) runs every DataTest case, including SimpleTest and UrlDecodeTest. It also runs three new ones: base64 with `%3D` padding, a `%00` byte, and a `+`. libnetservices was built from main f3139561f5, with and without this change, on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). Results, the same on all three builds: with main, 6 of the 22 cases fail. The data came out still encoded (`A%20brief%20note`, `%b8%f7%fe`, `%20`, `%202`, `a%00b`), and base64 with `%3D` padding decoded to nothing. With this change all 22 pass, including the 3-byte `\xb8\xf7\xfe` and the NUL in `a\0b`. `+` stays a `+`.
+
 
 Assisted-by: Claude Opus 5.5

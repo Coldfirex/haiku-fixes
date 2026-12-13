@@ -20,6 +20,11 @@ One commit, in src/kits/network/libnetservices/HttpTime.cpp only: `git revert` i
 
 ## How this was tested
 
-A test program (`sktest httptime`) calls `ToString()` with each format, with the default and with 100. It also parses an IMF-fixdate, an RFC 850 date and an asctime date. libnetservices was built from main f3139561f5, with and without this change, on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). RESULT_HTTPTIME
+A test program (`sktest httptime`) calls `ToString()` with each format, with the default and with 100. It also parses an IMF-fixdate, an RFC 850 date and an asctime date. libnetservices was built from main f3139561f5, with and without this change, on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). Results:
+- RFC1123 and RFC1036 output lacked ` GMT` with main. With this change they are `Sun, 06 Nov 1994 08:49:37 GMT` and `Sunday, 06-Nov-94 08:49:37 GMT`. The cookie format is unchanged.
+- ASCTIME gave an RFC 850 date with main. With this change it gives `Sun Nov  6 08:49:37 1994`.
+- Format 100 read past the table with main: garbage text on x86 and x86_64, and on gcc2 the program did not finish (killed by its 60 s timeout). With this change it gives an empty string on all three builds.
+- The asctime date failed to parse with main. It now parses. The other two dates parse the same as before.
+
 
 Assisted-by: Claude Opus 5.5

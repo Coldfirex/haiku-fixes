@@ -19,6 +19,16 @@ One commit, in src/kits/network/libnetservices/HttpAuthentication.cpp only: `git
 
 ## How this was tested
 
-A test program (`sktest digest`) feeds the RFC 2617 section 3.5 example challenge to `BHttpAuthentication`, with and without `qop`. It asks for Authorization headers, including one for a URL with a query and one after a second challenge, and recomputes the expected response from the cnonce and nc that were sent. libnetservices was built from main f3139561f5, with and without this change, on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). RESULT_DIGEST
+A test program (`sktest digest`) feeds the RFC 2617 section 3.5 example challenge to `BHttpAuthentication`, with and without `qop`. It asks for Authorization headers, including one for a URL with a query and one after a second challenge, and recomputes the expected response from the cnonce and nc that were sent. libnetservices was built from main f3139561f5, with and without this change, on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). Results, the same on all three builds. With main:
+- the `uri` sent for the URL with a query was `/dir/index.html`, without `?a=b`;
+- the second challenge kept the old cnonce and went on counting at nc `00000003`;
+- the cnonce was `d4bfab81a5b497fba59f0e513bcf682c` in every run, on every build;
+- without `qop` no `uri` was sent at all, and the response did not match.
+
+With this change:
+- the query is part of `uri`;
+- each challenge gets a new random cnonce, and nc starts again at `00000001`;
+- the RFC 2069 form sends `uri` (`/` for a URL with no path) and a matching response.
+
 
 Assisted-by: Claude Opus 5.5

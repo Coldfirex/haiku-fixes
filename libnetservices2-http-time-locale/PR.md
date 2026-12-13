@@ -12,6 +12,10 @@ One commit, in src/kits/network/libnetservices2/HttpTime.cpp only: `git revert` 
 
 ## How this was tested
 
-A test program (`nstest locale`) parses `Sun, 06 Nov 1994 08:49:37 GMT` and formats a fixed date under the C, de_DE.UTF-8 and fr_FR.UTF-8 locales. libnetservices2 was built from main f3139561f5, with and without this change, on x86 (gcc 15, VM) and x86_64 (gcc 15, VM); gcc 2 cannot build libnetservices2. RESULT_LOCALE
+A test program (`nstest locale`) parses `Sun, 06 Nov 1994 08:49:37 GMT` and formats a fixed date under the C, de_DE.UTF-8 and fr_FR.UTF-8 locales. libnetservices2 was built from main f3139561f5, with and without this change, on x86 (gcc 15, VM) and x86_64 (gcc 15, VM); gcc 2 cannot build libnetservices2. Results, the same on both builds:
+- With main, under de_DE.UTF-8 the date was formatted as `So., 06 Nov. 1994 08:49:37 GMT`, and under fr_FR.UTF-8 as `dim., 06 nov. 1994 08:49:37 GMT`. Parsing the English date failed under both locales.
+- With this change every locale gives `Sun, 06 Nov 1994 08:49:37 GMT` and parses the date.
+- Under C the output is the same with and without this change.
+
 
 Assisted-by: Claude Opus 5.5

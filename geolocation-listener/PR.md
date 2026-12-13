@@ -25,6 +25,7 @@ A test program (`sktest geocountry`) calls `BGeolocation::Country()` against a l
 3. no server listening;
 4. a redirect.
 
-libnetservices was built from main f3139561f5, with and without this change, on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). RESULT_GEOCOUNTRY
+libnetservices was built from main f3139561f5, with and without this change, on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). Results, the same on all three builds: the normal reply gives `DE`, and the 1-byte and no-server cases give an empty code, with and without this change. Only the redirect case differs: main gave an empty code, and with this change the redirect is followed and gives `FR`.
+
 
 Assisted-by: Claude Opus 5.5

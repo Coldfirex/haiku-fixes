@@ -19,10 +19,13 @@ A test program (`sktest authscope`) runs a small HTTP server on 127.0.0.1 in the
 2. user2, stored for http on another port;
 3. user3, stored for http on the server's port.
 
-libnetservices was built from main f3139561f5, with and without this change, on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). RESULT_AUTHSCOPE
+libnetservices was built from main f3139561f5, with and without this change, on x86_gcc2 hybrid (gcc 2.95.3, VM), x86 (gcc 15, same VM) and x86_64 (gcc 15, VM). Results, the same on all three builds: with main, requests 1 and 2 sent user1's and user2's credentials, which were stored for https and for another port. With this change only request 3 sends credentials, user3's.
 
-RESULT_REST
 
-A second test (`sktest authdir`) stores Basic credentials for `/dir/`, `/` and `/dir` in a fresh context each, and requests `/dir/x`, `/y` and `/dir/z`. RESULT_AUTHDIR
+The rest of the same suite was run before and after on all three builds: 28 other tests (URL parsing, cookies, auth, redirects, chunked, upload, 404 handling, file URLs) plus 3 runs under the guarded heap. Nothing else changed apart from heap addresses, thread IDs and the request count of the time-bound `loop401` test.
+
+
+A second test (`sktest authdir`) stores Basic credentials for `/dir/`, `/` and `/dir` in a fresh context each, and requests `/dir/x`, `/y` and `/dir/z`. Results, the same on all three builds: with main, and with the first commit alone, `/dir/x` and `/y` were sent without credentials, and only `/dir/z` got its own. With both commits each request gets the credentials stored for it: user4, user5 and user6.
+
 
 Assisted-by: Claude Opus 5.5
