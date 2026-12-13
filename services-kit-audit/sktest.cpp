@@ -968,9 +968,12 @@ test_formescape()
 	form.AddString("n\"\r\nX-Name-Injected: 1", "v");
 	form.AddFile("f", path);
 	form.SetFormType(B_HTTP_FORM_MULTIPART);
+	// A listener: without one, the upload loop calls
+	// fListener->UploadProgress() on NULL (B8, fixed separately).
+	BUrlProtocolListener listener;
 	BMallocIO output;
 	BUrlRequest* request = BUrlProtocolRoster::MakeRequest(
-		BUrl(url_for("/up").String(), false), &output, NULL);
+		BUrl(url_for("/up").String(), false), &output, &listener);
 	dynamic_cast<BHttpRequest*>(request)->SetPostFields(form);
 	status_t s = run_request(request, 10000000);
 	printf("multipart with hostile names and a 205-byte type: %s\n",
@@ -1015,7 +1018,8 @@ test_gopherhtml()
 {
 	start_server("gopherhtml");
 	BString url;
-	url.SetToFormat("gopher://127.0.0.1:%d/1/<b>x", sPort);
+	url.SetToFormat("gopher://127.0.0.1:%d/1/%%3Cb%%3Ex", sPort);
+		// BUrl rejects a raw "<" (not valid in a URL)
 	BMallocIO output;
 	BUrlRequest* request = BUrlProtocolRoster::MakeRequest(
 		BUrl(url.String(), false), &output, NULL);
