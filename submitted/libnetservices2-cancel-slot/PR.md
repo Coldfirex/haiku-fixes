@@ -23,4 +23,12 @@ A test program (`nstest cancelslot`) does the following against a local server t
 C should then end as cancelled, and N should still be waiting. libnetservices2 was built from main f3139561f5, with and without this change, on x86 (gcc 15, VM) and x86_64 (gcc 15, VM), three runs each; gcc 2 cannot build libnetservices2. Results, the same in all three runs on both builds: with main, cancelling C cancelled N instead, and C was still running 2 s later. With this change C ends as cancelled and N is still waiting.
 
 
+**After review**, retested with `nstest cancelslot`: request P holds the only connection slot, C and then N wait for it, C is cancelled, then P. libnetservices2 was built from main f3139561f5, and from main with all 14 open libnetservices2 branches merged (including the updated commit), on x86 (VM 109) and x86_64 (VM 108); libnetservices2 needs C++17, so there is no x86_gcc2 build. Same results on both:
+
+| Request | main | with the change |
+|---|---|---|
+| C, cancelled | never completes | ends as canceled |
+| N, not cancelled | ends as canceled | still waiting |
+
 Assisted-by: Claude Opus 5.5
+

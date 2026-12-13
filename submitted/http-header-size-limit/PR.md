@@ -2,7 +2,8 @@
 
 `BHttpRequest` kept reading until a response's header section ended, with no limit. A server could keep sending header fields, or a single line with no end, and the client buffered all of it and kept every field in memory.
 
-This change stops the request with `B_BAD_DATA` once more than 256 KiB has arrived before the end of the header section. Real responses stay far below that. libnetservices2 already limits each header line to 64 KiB.
+This change stops the request with `B_BAD_DATA` once more than 256 KiB has arrived and the header section has still not ended. Real responses stay far below that. The check comes after the data is parsed, so body bytes that arrive with the end of the header section are not counted against the limit.
+ libnetservices2 already limits each header line to 64 KiB.
 
 Haiku has the same code.
 
@@ -23,4 +24,14 @@ libnetservices was built from main f3139561f5, with and without this change, on 
 - With this change both stop with `B_BAD_DATA`.
 
 
+**After review**, retested with `sktest bigheader` on x86_gcc2 and x86 (VM 109) and x86_64 (VM 108), with the new `/edge` case you described: a header section 100 bytes under 256 KiB, sent so that the read that ends it also holds body bytes past 256 KiB. Same results on all three:
+
+| Response | main | this commit |
+|---|---|---|
+| 1000 fields (100 KiB), then a body | ok | ok |
+| `/edge` | ok, 8000-byte body | ok, 8000-byte body |
+| 400 KiB of fields with no end, then close | "No error", 0 fields | `B_BAD_DATA` |
+| 400 KiB with no line end | times out | `B_BAD_DATA` |
+
 Assisted-by: Claude Opus 5.5
+

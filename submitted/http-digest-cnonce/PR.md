@@ -7,7 +7,8 @@
 - **Query left out of `uri`.** The `uri` was the path without the query. It must be the request target (RFC 7616 section 3.4), and the response is computed over it.
 
 This change:
-- makes the client nonce 16 random bytes, and starts a new one and a new count with each challenge;
+- makes the client nonce 16 random bytes, and starts a new one and a new count with each challenge; if `getentropy()` fails, it sends no `Authorization` field rather than fall back to a predictable nonce;
+
 - always sends `uri` as the path plus the query, with `/` for an empty path;
 - computes the response over that `uri`, in the RFC 2069 form when there is no `qop`.
 
@@ -31,4 +32,7 @@ With this change:
 - the RFC 2069 form sends `uri` (`/` for a URL with no path) and a matching response.
 
 
+**After review**, retested with `sktest digest` on x86_gcc2 and x86 (VM 109) and x86_64 (VM 108). On main the first cnonce is `d4bfab81a5b497fba59f0e513bcf682c` on every run and on every architecture. With this commit each new challenge gets a new cnonce, and the responses are still accepted. A `getentropy()` failure can't be caused from a test program, so the new empty-string path was checked by reading the code only.
+
 Assisted-by: Claude Opus 5.5
+

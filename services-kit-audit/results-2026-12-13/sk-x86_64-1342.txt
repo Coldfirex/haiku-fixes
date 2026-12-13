@@ -1,0 +1,337 @@
+### x86_64: sktest urlenc
+UrlEncode("a\xc3\xa9\n") (13 bytes): a%FFFF%FFFF%A
+expected: a%C3%A9%0A
+bytes 1-255: encoded length 874 (expected 633), 8 bad sequences, decodes back: no
+(exit 0)
+### x86_64: sktest longproto
+scheme length 100: HasProtocol 1, IsValid 1
+scheme length 200: HasProtocol 1, IsValid 0
+scheme length 300: HasProtocol 1, IsValid 0
+(exit 0)
+### x86_64: sktest authat
+http://a@b.example@c.example/ -> user 'a' host 'b.example' port 0 valid 1
+http://good.example!evil/ -> user '' host 'good.example' port 0 valid 1
+http://h.example:65616/ -> user '' host 'h.example' port 65616 valid 1
+http://h.example:80abc/ -> user '' host 'h.example' port 80 valid 1
+http://h.example:99999999999/ -> user '' host 'h.example' port 1215752191 valid 1
+(exit 0)
+### x86_64: sktest b64
+Base64Encode("~~~") = fn5-
+Base64Encode("u:ûÿ") = dTr7_w==
+Base64Encode("Aladdin:open sesame") = QWxhZGRpbjpvcGVuIHNlc2FtZQ==
+expected: fn5+ dTr7/w== QWxhZGRpbjpvcGVuIHNlc2FtZQ==
+257 bytes: encoded length 344, first '=' at 2 (expected length 344, first '=' at 343)
+round trip, lengths 0-299: 28 failed (first: 257)
+Base64Decode("dTr7/w==") (4 bytes): u:\xfb\xff
+expected: u:\xfb\xff (4 bytes)
+(exit 0)
+### x86_64: sktest cookies
+add hostonly=1 from http://example.com/: No error
+add sec=1; Secure from https://example.com/: No error
+add httpsec=1; Secure from http://example.com/: No error
+add p=1; Path=/account from http://example.com/account: No error
+  cookies for http://example.com/: hostonly=1(secure=0 hostonly=1 validForUrl=1) sec=1(secure=1 hostonly=1 validForUrl=0) httpsec=1(secure=1 hostonly=1 validForUrl=0)
+  cookies for http://sub.example.com/: hostonly=1(secure=0 hostonly=1 validForUrl=0) sec=1(secure=1 hostonly=1 validForUrl=0) httpsec=1(secure=1 hostonly=1 validForUrl=0)
+  cookies for http://example.com/account: hostonly=1(secure=0 hostonly=1 validForUrl=1) sec=1(secure=1 hostonly=1 validForUrl=0) httpsec=1(secure=1 hostonly=1 validForUrl=0)
+  cookies for http://example.com/account/x: p=1(secure=0 hostonly=1 validForUrl=1) hostonly=1(secure=0 hostonly=1 validForUrl=1) sec=1(secure=1 hostonly=1 validForUrl=0) httpsec=1(secure=1 hostonly=1 validForUrl=0)
+(exit 0)
+### x86_64: sktest cookieleak
+round 0: 20000 replacements of one cookie, team RAM +5880 KiB
+round 1: 20000 replacements of one cookie, team RAM +5768 KiB
+round 2: 20000 replacements of one cookie, team RAM +6060 KiB
+cookies in jar: 1
+(exit 0)
+### x86_64: sktest cookieassign
+round 0: 2000 assignments of a 50-domain jar, team RAM +25132 KiB
+round 1: 2000 assignments of a 50-domain jar, team RAM +24832 KiB
+round 2: 2000 assignments of a 50-domain jar, team RAM +25344 KiB
+cookies in assigned jar: 50
+cookies in copied jar: 50
+(exit 0)
+### x86_64: sktest cookieemptypath
+path of http://example.com: ''
+  cookie root=1
+cookies for http://example.com: 1
+IsValidForUrl(http://example.com): 0, IsValidForPath(""): 0, IsValidForPath("/"): 1
+(exit 0)
+### x86_64: sktest status12
+request: No error, status 200
+status text (0 bytes): 
+(exit 0)
+### x86_64 guarded heap: sktest longproto
+scheme length 100: HasProtocol 1, IsValid 1
+scheme length 200: HasProtocol 1, IsValid 0
+scheme length 300: HasProtocol 1, IsValid 0
+(exit 0)
+### x86_64 guarded heap: sktest status12
+flags: used guard
+allocation size: 21
+allocation base: 0x9f094dbfe0
+alignment: 16
+allocating thread: 7674
+freeing thread: -1
+(exit 137)
+### x86_64 guarded heap: sktest cookies
+run.sh: line 12:  7671 Killed (by death)          $run env LD_PRELOAD=libroot_debug.so MALLOC_DEBUG=g timeout -s KILL 40 $B "$@"
+add hostonly=1 from http://example.com/: No error
+add sec=1; Secure from https://example.com/: No error
+add httpsec=1; Secure from http://example.com/: No error
+add p=1; Path=/account from http://example.com/account: No error
+  cookies for http://example.com/: hostonly=1(secure=0 hostonly=1 validForUrl=1) sec=1(secure=1 hostonly=1 validForUrl=0) httpsec=1(secure=1 hostonly=1 validForUrl=0)
+  cookies for http://sub.example.com/: hostonly=1(secure=0 hostonly=1 validForUrl=0) sec=1(secure=1 hostonly=1 validForUrl=0) httpsec=1(secure=1 hostonly=1 validForUrl=0)
+  cookies for http://example.com/account: hostonly=1(secure=0 hostonly=1 validForUrl=1) sec=1(secure=1 hostonly=1 validForUrl=0) httpsec=1(secure=1 hostonly=1 validForUrl=0)
+  cookies for http://example.com/account/x: p=1(secure=0 hostonly=1 validForUrl=1) hostonly=1(secure=0 hostonly=1 validForUrl=1) sec=1(secure=1 hostonly=1 validForUrl=0) httpsec=1(secure=1 hostonly=1 validForUrl=0)
+(exit 0)
+### x86_64: sktest loop401
+request after 5 s: Interrupted system call, status 401; server saw 1 requests
+(exit 0)
+### x86_64: sktest referer
+request http://user:secret@127.0.0.1:57789/a#frag: No error
+server saw 2 connection(s)
+--- request 1
+GET /a HTTP/1.1
+Host: 127.0.0.1:57789
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+
+--- request 2
+GET /b HTTP/1.1
+Host: 127.0.0.1:57789
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+Referer: http://user:secret@127.0.0.1:57789/a#frag
+
+(exit 0)
+### x86_64: sktest credredirect
+request to 127.0.0.1 with credentials, redirected to localhost: Interrupted system call
+server saw 2 connection(s)
+--- request 1
+GET /a HTTP/1.1
+Host: 127.0.0.1:57823
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+
+--- request 2
+GET /b HTTP/1.1
+Host: localhost:57823
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+Referer: http://127.0.0.1:57823/a
+
+(Basic b3JpZ3VzZXI6b3JpZ3Bhc3M= is origuser:origpass)
+(exit 0)
+### x86_64: sktest credsame
+request with credentials, redirected to /b on the same host: Interrupted system call, status 401
+server saw 2 connection(s)
+--- request 1
+GET /a HTTP/1.1
+Host: 127.0.0.1:57856
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+
+--- request 2
+GET /b HTTP/1.1
+Host: 127.0.0.1:57856
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+Referer: http://127.0.0.1:57856/a
+
+(exit 0)
+### x86_64: sktest authscope
+stored user1 for https://127.0.0.1:57911/a, request http://127.0.0.1:PORT/a: No error
+stored user2 for http://127.0.0.1:57912/b, request http://127.0.0.1:PORT/b: No error
+stored user3 for http://127.0.0.1:57911/c, request http://127.0.0.1:PORT/c: No error
+server saw 3 connection(s)
+--- request 1
+GET /a HTTP/1.1
+Host: 127.0.0.1:57911
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+Authorization: Basic dXNlcjE6cGFzcw==
+
+--- request 2
+GET /b HTTP/1.1
+Host: 127.0.0.1:57911
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+Authorization: Basic dXNlcjI6cGFzcw==
+
+--- request 3
+GET /c HTTP/1.1
+Host: 127.0.0.1:57911
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+Authorization: Basic dXNlcjM6cGFzcw==
+
+(dXNlcjE6cGFzcw== is user1:pass, dXNlcjI6cGFzcw== user2:pass, dXNlcjM6cGFzcw== user3:pass)
+(exit 0)
+### x86_64: sktest chunktrunc
+chunked response without the last chunk: request No error, 5 bytes delivered
+(exit 0)
+### x86_64: sktest chunkok
+complete chunked response: request No error, 11 bytes delivered
+(exit 0)
+### x86_64: sktest securecookie
+request 0: No error
+request 1: No error
+server saw 2 connection(s)
+--- request 1
+GET /set HTTP/1.1
+Host: 127.0.0.1:58058
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+
+--- request 2
+GET /get HTTP/1.1
+Host: 127.0.0.1:58058
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+Cookie: sec=1
+
+(exit 0)
+### x86_64: sktest devnull
+sktest: /boot/home/ska/src/src/kits/network/libnetservices/FileRequest.cpp:124:virtual status_t BPrivate::Network::BFileRequest::_ProtocolLoop(): node.IsDirectory()
+(exit 137)
+### x86_64: sktest upload
+run.sh: line 7:  7716 Killed (by death)          $run timeout -s KILL 40 $B "$@"
+(exit 137)
+### x86_64: sktest uploadlistener
+run.sh: line 7:  7723 Killed (by death)          $run timeout -s KILL 40 $B "$@"
+multipart file upload of 6 bytes with a listener: No error
+UploadProgress calls: 0/6
+(exit 0)
+### x86_64: sktest uploadbig
+(exit 137)
+### x86_64: sktest uploadbiglistener
+run.sh: line 7:  7735 Killed (by death)          $run timeout -s KILL 40 $B "$@"
+multipart file upload of 10000 bytes with a listener: No error
+UploadProgress calls: 4096/10000 1808/10000 0/10000
+(exit 0)
+### x86_64: sktest notfound
+heap filled with 0xff: 6/10 requests got B_RESOURCE_NOT_FOUND, 404 and the 8-byte body (first: request Interrupted system call, code 404, 0 bytes)
+heap filled with 0x00: 9/10 requests got B_RESOURCE_NOT_FOUND, 404 and the 8-byte body (first: request Interrupted system call, code 404, 0 bytes)
+(exit 0)
+### x86_64: sktest fileurl file:///dev/null
+sktest: /boot/home/ska/src/src/kits/network/libnetservices/FileRequest.cpp:124:virtual status_t BPrivate::Network::BFileRequest::_ProtocolLoop(): node.IsDirectory()
+(exit 137)
+### x86_64: sktest fileurl file:///dev/zero
+run.sh: line 7:  7772 Killed (by death)          $run timeout -s KILL 40 $B "$@"
+sktest: /boot/home/ska/src/src/kits/network/libnetservices/FileRequest.cpp:124:virtual status_t BPrivate::Network::BFileRequest::_ProtocolLoop(): node.IsDirectory()
+(exit 137)
+### x86_64: sktest fileurl file:///tmp/sktest-fifo
+run.sh: line 7:  7779 Killed (by death)          $run timeout -s KILL 40 $B "$@"
+sktest: /boot/home/ska/src/src/kits/network/libnetservices/FileRequest.cpp:124:virtual status_t BPrivate::Network::BFileRequest::_ProtocolLoop(): node.IsDirectory()
+(exit 137)
+### x86_64: sktest fileurl file:///tmp/sktest-dir
+run.sh: line 7:  7786 Killed (by death)          $run timeout -s KILL 40 $B "$@"
+file:///tmp/sktest-dir: No error, 86 bytes, directory listing of 3 lines
+(exit 0)
+### x86_64: sktest fileurl file:///tmp/sktest-file
+file:///tmp/sktest-file: No error, 6 bytes
+(exit 0)
+### x86_64: sktest fileurl file:///tmp/sktest-missing
+file:///tmp/sktest-missing: No such file or directory, 0 bytes
+(exit 0)
+### x86_64 1342: sktest notmodified
+304 chunked: request No error, status 304, 0 bytes delivered
+304 length: request I/O error, status 304, 0 bytes delivered
+304 plain: request No error, status 304, 0 bytes delivered
+(exit 0)
+### x86_64 1342: sktest bigport
+port 65536 + server port: Invalid Argument, status 0, server saw 0 connection(s), 0 bytes
+redirect to such a port: Invalid Argument, status 302, server saw 1 connection(s), 0 bytes
+(exit 0)
+### x86_64 1342: sktest cookienextdomain
+AddCookie replacing the held cookie finished while the iterator held it: yes
+held cookie still reads: a=old
+after the iterator: replacer done 1, 2 cookies: a=new b=old
+(exit 0)
+### x86_64 1342: sktest urlsplit
+path with CRLF set with SetPath(): No error
+server saw 1 connection(s)
+--- request 1
+GET /a HTTP/1.1
+X-Injected: yes
+X-Pad: /a HTTP/1.1
+Host: 127.0.0.1:58635
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+
+scheme with CRLF through a proxy: No error
+server saw 2 connection(s)
+--- request 2
+GET http
+X-Injected: yes
+X-Pad: http://127.0.0.1:58635/a HTTP/1.1
+Host: 127.0.0.1:58635
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+
+(exit 0)
+### x86_64 1342: sktest bigheader
+/ok     request No error, status 200, 1001 fields, 2 body bytes
+/edge   request No error, status 200, 2 fields, 8000 body bytes
+/many   request No error, status 200, 0 fields, 0 body bytes
+/noeol  request Operation timed out, status 200, 0 fields, 0 body bytes
+(exit 0)
+### x86_64 1342: sktest digest
+with qop:
+http://www.nowhere.org/dir/index.html
+  uri /dir/index.html, qop auth, cnonce d4bfab81a5b497fba59f0e513bcf682c, nc 00000001, response ok
+http://www.nowhere.org/dir/index.html?a=b
+  uri /dir/index.html, qop auth, cnonce d4bfab81a5b497fba59f0e513bcf682c, nc 00000002, response ok
+same challenge again (a new 401):
+http://www.nowhere.org/dir/index.html
+  uri /dir/index.html, qop auth, cnonce d4bfab81a5b497fba59f0e513bcf682c, nc 00000003, response ok
+without qop (RFC 2069 form):
+http://www.nowhere.org/dir/index.html
+  uri (none), qop (none), cnonce (none), nc (none), response WRONG
+http://www.nowhere.org
+  uri (none), qop (none), cnonce (none), nc (none), response WRONG
+(exit 0)
+### x86_64 1342: sktest cookieexpiry
+TZ=EST5EDT: 2030-01-01 00:00 UTC is 19:00 local
+Expires=Tue, 01 Jan 2030 00:00:00 GMT: ExpirationDate 1893474000 (expected 1893456000)
+after save/load 1: 1893492000
+after save/load 2: 1893510000
+after save/load 3: 1893528000
+(exit 0)
+### x86_64 1342: sktest tecase
+/plain    request No error, 11 bytes received, body (11 bytes): hello world
+/upper    request No error, 26 bytes received, body (26 bytes): 5\x0d\x0ahello\x0d\x0a6\x0d\x0a world\x0d\x0a0\x0d\x0a\x0d\x0a
+/cl       request No error, 11 bytes received, body (11 bytes): hello world
+/list     request No error, 26 bytes received, body (26 bytes): 5\x0d\x0ahello\x0d\x0a6\x0d\x0a world\x0d\x0a0\x0d\x0a\x0d\x0a
+/gzupper  request No error, 31 bytes received, body (3 bytes): \x1f\x8b\x08
+/xgzip    request No error, 31 bytes received, body (3 bytes): \x1f\x8b\x08
+(exit 0)
+### x86_64 1342: certscope
+  asked about the certificate (self-signed certificate): accept
+https://127.0.0.1:52948/: I/O error, status 200, asked 1 time(s)
+https://localhost:52948/: I/O error, status 200, asked 0 time(s)
+(exit 0)

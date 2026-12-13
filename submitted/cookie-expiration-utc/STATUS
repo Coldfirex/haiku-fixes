@@ -20,4 +20,4 @@ tests: DONE 2026-12-13; sktest cookieexpiry (TZ=EST5EDT, Expires 2030-01-01 GMT,
 results: in PR.md ("How this was tested"); raw output in services-kit-audit/results-2026-12-12/.
 bot review 2026-12-13 (DruSatori CodeReviewer, PR #1318):
 - blocker: invalid (session) date gave ~-2.1e11 not -1. FIXED: -1 for !IsValid() and pre-1970; minor: clamp to INT_MAX when time_t is 32-bit. ExplodeTest compared with Time_t (local): compares in UTC now. New CookieTest::ExpirationDateTest (session, TZ=EST5EDT, 2040). Moved next to MaxAgeParsingTest to avoid a conflict with #1315.
-  tests: PENDING (vmreview.sh, ckres/review).
+  tests: DONE 2026-12-13. x86_gcc2 + x86 (VM 109), x86_64 (VM 108): CookieTest TZ=EST5EDT: main lib + new tests fails ExpirationDateTest/ExplodeTest, new passes (2040 = INT_MAX on 32-bit); sktest cookieexpiry exact and stable over 3 save/loads. logs: services-kit-audit/results-2026-12-13 (ck-*, sk-*).
