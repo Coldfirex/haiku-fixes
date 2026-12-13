@@ -1,0 +1,77 @@
+From 179778f4879753ce4692425328ab676920ae189b Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 06:31:21 -0600
+Subject: [PATCH] vfs: lend a vnode a reference while free_vnode() writes it
+ back
+
+free_vnode() calls the file system's fsync() for a vnode whose
+reference count is already 0. BFS, FAT and exFAT take a reference
+with acquire_vnode() for each I/O request they start, and
+acquire_vnode() panics on a node without references: "acquire_vnode():
+node wasn't used!" from the vnode undertaker.
+
+Usually there is nothing to write by then: free_unused_vnodes()
+writes back an unused vnode while it still holds a reference. But a
+vnode released while its volume is being force-unmounted is freed
+right away, with whatever pages its last user dirtied, and so are
+the vnodes fs_unmount() frees itself.
+
+Now free_vnode() sets the count to 1 for the fsync() and waits for
+the I/O requests to drop their references afterwards. It sets the
+count with sVnodeLock write locked: get_vnode() increments a count
+above 0 without the vnode lock, but only with sVnodeLock read locked,
+after seeing the node not busy, so no lookup that saw the node
+before it became busy can add a reference on top of the loan.
+
+Tested on a scratch BFS disk with 8 threads doing stat, open,
+create, write, rename and unlink while "unmount -f" ran under them:
+main panicked in the first cycle on an x86_64 VM; with this change,
+40 cycles passed with no unexpected error and a clean checkfs on
+x86_64 and on 32-bit x86 (gcc2), as did 10 cycles of plain unmounts
+and a 20-minute 16-thread soak (53.7 and 52.7 million operations).
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/fs/vfs.cpp | 23 ++++++++++++++++++++++-
+ 1 file changed, 22 insertions(+), 1 deletion(-)
+
+diff --git a/src/system/kernel/fs/vfs.cpp b/src/system/kernel/fs/vfs.cpp
+index 58de319084..ee05a32e76 100644
+--- a/src/system/kernel/fs/vfs.cpp
++++ b/src/system/kernel/fs/vfs.cpp
+@@ -997,9 +997,30 @@ free_vnode(struct vnode* vnode, bool reenter)
+ 	// if the vnode won't be deleted, in which case the changes
+ 	// will be discarded
+ 
+-	if (!vnode->IsRemoved() && HAS_FS_CALL(vnode, fsync))
++	if (!vnode->IsRemoved() && HAS_FS_CALL(vnode, fsync)) {
++		// Writing back the cache can make the file system take references to
++		// the node (bfs_io() holds one per I/O request), which
++		// acquire_vnode() refuses for a node that has none. Lend it one
++		// meanwhile. With sVnodeLock write locked, no get_vnode() can be
++		// between its busy check and its increment, so nobody else gets a
++		// reference on top of the loan.
++		const bool lendReference = vnode->cache != NULL;
++		if (lendReference) {
++			rw_lock_write_lock(&sVnodeLock);
++			atomic_set(&vnode->ref_count, 1);
++			rw_lock_write_unlock(&sVnodeLock);
++		}
++
+ 		FS_CALL(vnode, fsync, false);
+ 
++		if (lendReference) {
++			// An I/O request can drop its reference only after the fsync()
++			// has seen it complete.
++			while (atomic_get(&vnode->ref_count) > 1)
++				snooze(1000);
++		}
++	}
++
+ 	// Note: If this vnode has a cache attached, there will still be two
+ 	// references to that cache at this point. The last one belongs to the vnode
+ 	// itself (cf. vfs_get_vnode_cache()) and one belongs to the node's file
+-- 
+2.56.1.windows.2
+

@@ -1,0 +1,58 @@
+stock kernel 6cfb55b9
+ 11:29:18  up  0:06,  0 users,  load average: 0.00, 0.00, 0.00
+have-vfswalk
+kmain packed
+kunm packed
+kernel main ffaf1265 unmount-fix f1b07c50
+snapshot: {"data":"UPID:pve:000B95DD:0728172B:6B1E8259:qmsnapshot:108:
+A reboot is necessary to complete the installation process.
+up with kernel ffaf1265
+=== MAIN control: FORCE=1, 10 cycles
+Read from remote host 192.168.250.133: Connection reset by peer
+client_loop: send disconnect: Connection reset by peer
+VM 108 not answering: panic? resetting
+up with kernel ffaf1265
+1722:PANIC: acquire_vnode(0xffffffffa102fbc0, 1048578): node wasn't used!
+1729- 0 ffffffff811ab770 (+  32) ffffffff8016cbfb   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+1730- 1 ffffffff811ab7c0 (+  80) ffffffff800be690   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+1731- 2 ffffffff811ab820 (+  96) ffffffff800bff19   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+1732- 3 ffffffff811ab880 (+  96) ffffffff800c02a6   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+1733- 4 ffffffff811ab970 (+ 240) ffffffff800c0694   <kernel_x86_64> panic + 0xb4
+1734- 5 ffffffff811ab9a0 (+  48) ffffffff8011ec5c   <kernel_x86_64> acquire_vnode + 0xbc
+A reboot is necessary to complete the installation process.
+up with kernel f1b07c50
+=== FIX: FORCE=1, 40 cycles
+	indices		4
+
+	direct block runs		682 (1.95 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+cycle 40: vfswalk: 8 threads 20 s: 708220 ops, 0 unexpected errors checkfs rc 0
+vfswalk: 8 threads 60 s: 2287553 ops, 0 unexpected errors
+final 60 s walk + clean unmount OK
+	direct block runs		673 (1.99 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+VFSSTRESS-DONE
+=== FIX: FORCE=0, 10 cycles
+vfswalk: 8 threads 60 s: 1966066 ops, 0 unexpected errors
+final 60 s walk + clean unmount OK
+	direct block runs		660 (1.65 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+VFSSTRESS-DONE
+=== FIX: 20 min soak 16 threads
+vfswalk: 16 threads 1200 s: 53680388 ops, 0 unexpected errors
+soak + clean unmount OK
+	direct block runs		661 (1.97 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+=== RAW soak rerun: install netraw (main kernel + raw ipv4/ipv6), rawclose 20000 standalone
+ls: cannot access '/boot/home/perf/haiku-netraw.hpkg': No such file or directory
+FAILED waiting for ffaf1265 (got 'f1b07c50')
+rollback: {"data":"UPID:pve:000BCE5A:072D2889:6B1E8F53:qmrollback:108:
+status after rollback: "status":"stopped"
+up with kernel 6cfb55b9
+delete snapshot: {"data":"UPID:pve:000BD17F:072D63AC:6B1E8FEA:qmdelsnapshot:1
+"name":"pre-base-update-claude" "name":"current" 
+ALL-DONE

@@ -1,0 +1,17 @@
+State: ready (branch pushed to fork; PR not opened)
+topic: perf-audit, hf TODO "VFS/BFS: forced unmount under load panics"
+branch: vfs-free-vnode-writeback-ref on RenkuOS/Source main (f3139561f5)
+commit: 179778f487
+subject: vfs: lend a vnode a reference while free_vnode() writes it back
+existing-prs: none (RenkuOS/Source open + merged searched 2026-12-13: forced unmount, acquire_vnode, unmount -f, free_vnode; main log). haiku/master free_vnode() unchanged (same fsync at ref 0); haiku 6818591003 only adds assertions. Merges cleanly with #1311 (same file, other functions).
+cause: free_vnode() calls FS fsync() with ref_count 0; bfs_io() (and fat/exfat io hooks, haiku fe0e833f1f) acquire_vnode() per request -> panic "node wasn't used!". Normal path safe because free_unused_vnodes() writes back holding a ref; dec_vnode_ref_count() with mount->unmounting and fs_unmount()'s own free loop are not.
+tests:
+- VM 108 x86_64 2 vCPUs, base 2027-1 with only kernel_x86_64 replaced: main f3139561f5 (ffaf1265): vfsstress FORCE=1 (8 walkers stat/open/create/write/rename/unlink, unmount -f at 12 s under them) panicked in cycle 1: acquire_vnode(...): node wasn't used! (perf-audit/results/vm108-forced-unmount-main-vs-fix.txt; stock 2027-1 the same: vm108-stock-forced-unmount-panic.txt).
+- fix (f1b07c50): FORCE=1 40 cycles + final 60 s walk: 0 unexpected errors, checkfs clean; FORCE=0 10 cycles clean; 20 min 16-thread soak 53.7M ops + clean unmount + checkfs. No panic.
+- 32-bit VM 109 x86 gcc2 (kernel_x86 b46cd973, built without warnings in vfs.cpp): FORCE=1 40 cycles, FORCE=0 10 cycles, 20 min soak 52.7M ops: 0 unexpected errors, checkfs clean, no panic (perf-audit/results/vm109-32bit-raw-unmount-fix.txt).
+review: 2026-12-13
+- callers of free_vnode(): dec_vnode_ref_count() (locks dropped before the call; direct or via the undertaker), fs_unmount()'s free loop (sVnodeLock unlocked before it), free_unused_vnodes() via dec(alwaysFree). None holds sVnodeLock, so taking it for writing is fine; free_vnode() already write-locks it later for the hash removal (same order with FS locks in the reenter case).
+- loan set under sVnodeLock write: get_vnode()'s lockless increment runs under sVnodeLock read after a busy check, so no stale lookup can CAS 1 -> 2 on the busy node (ABA 1 -> 0 -> 1). acquire_vnode() by the FS: 1 -> 2; its put: 2 -> 1 via dec (locked path returns at old != 1; #1311 fast path CAS > 1): never reaches the busy/last-ref code.
+- wait loop: only the FS's own I/O references can be outstanding; nothing waited on holds a lock free_vnode() holds (it holds none). Removed vnodes: no fsync, no loan. No cache: no loan (fsync cannot start page I/O).
+- 32/64-bit: int32 atomics. 80 cols checked. Comment explains why the loan is set under the write lock.
+- REVIEW.md: high-risk path (src/system/kernel/**): stress + revert plan in PR.md; 23 lines; Signed-off-by + Assisted-by; no new files; no ABI change.
