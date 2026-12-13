@@ -148,6 +148,18 @@ x86); a build-package bump in the repositories files; tests that decode and enco
 and MediaConverter (hf mediaconverter-audit tools: mcgen, mcprobe, mcrun.sh); and checking other users of the
 FFmpeg libraries in the image (packages linked against ffmpeg6).
 
+## MediaPlayer: handle videos with different resolutions gracefully (Haiku #20456)
+
+https://dev.haiku-os.org/ticket/20456 (added 2026-12-13, user request). Only the resolution part is
+open: the user says the crash part is already fixed (probably RenkuOS #1135,
+merged/mediaplayer-video-track-size, which stops the crashes by clipping frames to the old buffer size).
+Still to do: when the video size changes (another video track, a cover image, or a stream whose size
+changes mid-file), reconnect the nodes / reallocate the buffers at the new size and resize the window,
+instead of showing a clipped or black-padded picture. #1135 left this as a TODO. Ticket text not read
+yet (Anubis blocks automated fetches): read it in a browser first and check whether Haiku has fixed it
+since. Related: the next item (second video stream not shown) and the green2.mkv / cover-image test files
+in mediaplayer-audit/STATUS.
+
 ## MediaPlayer: a second video stream is selected but not shown
 
 Seen 2026-12-09 on the laptop, RenkuOS main 4fc9da25f (stock MediaPlayer and with the
