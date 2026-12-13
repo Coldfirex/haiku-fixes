@@ -679,6 +679,48 @@ test_authscope()
 }
 
 
+// S7: a certificate exception accepted for one host, then the same
+// certificate from another host name. Needs an https server on 127.0.0.1
+// with a self-signed certificate (certscope.sh runs openssl s_server).
+class CertListener : public BUrlProtocolListener {
+public:
+	CertListener(bool accept) : fAccept(accept), fAsked(0) {}
+	virtual bool CertificateVerificationFailed(BUrlRequest*, BCertificate&,
+		const char* message)
+	{
+		fAsked++;
+		printf("  asked about the certificate (%s): %s\n", message,
+			fAccept ? "accept" : "refuse");
+		return fAccept;
+	}
+	bool fAccept;
+	int fAsked;
+};
+
+
+static int
+test_certscope(int port)
+{
+	BUrlContext* context = new BUrlContext();
+	const char* hosts[] = { "127.0.0.1", "localhost" };
+	for (int i = 0; i < 2; i++) {
+		CertListener listener(i == 0);
+		BString url;
+		url.SetToFormat("https://%s:%d/", hosts[i], port);
+		BMallocIO output;
+		BUrlRequest* request = BUrlProtocolRoster::MakeRequest(
+			BUrl(url.String(), false), &output, &listener, context);
+		status_t s = run_request(request, 10000000);
+		int32 status = dynamic_cast<const BHttpResult&>(request->Result())
+			.StatusCode();
+		printf("%s: %s, status %" B_PRId32 ", asked %d time(s)\n",
+			url.String(), strerror(s), status, listener.fAsked);
+		delete request;
+	}
+	return 0;
+}
+
+
 // S15: multipart part headers from a hostile field name, file name and
 // BEOS:TYPE (200 bytes; stock reads it into a 128-byte buffer).
 static int
@@ -963,7 +1005,7 @@ main(int argc, char** argv)
 {
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s urlenc|longproto|authat|b64|cookies|"
-			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|gopherhtml|urlsplit|formescape|chunktrunc|"
+			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|gopherhtml|urlsplit|formescape|certscope <port>|chunktrunc|"
 			"chunkok|securecookie|devnull|upload|uploadlistener|uploadbig|"
 			"uploadbiglistener|notfound|fileurl <url>\n", argv[0]);
 		return 1;
@@ -987,6 +1029,7 @@ main(int argc, char** argv)
 	if (!strcmp(t, "gopherhtml")) return test_gopherhtml();
 	if (!strcmp(t, "urlsplit")) return test_urlsplit();
 	if (!strcmp(t, "formescape")) return test_formescape();
+	if (!strcmp(t, "certscope") && argc > 2) return test_certscope(atoi(argv[2]));
 	if (!strcmp(t, "chunktrunc")) return test_chunktrunc();
 	if (!strcmp(t, "securecookie")) return test_securecookie();
 	if (!strcmp(t, "devnull")) return test_devnull();

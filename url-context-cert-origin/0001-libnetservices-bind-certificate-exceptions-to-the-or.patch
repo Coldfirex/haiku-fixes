@@ -1,0 +1,183 @@
+From bb8258978f74843f5b415e227a91da4777d973c5 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 22:48:23 -0600
+Subject: [PATCH] libnetservices: bind certificate exceptions to the origin
+
+When the user accepts a certificate that failed verification,
+BHttpRequest adds it to its BUrlContext as an exception, and from then
+on the context accepted that certificate from any host. A user who
+accepted a self-signed certificate for one site (an attacker's own,
+say) could then be served that certificate for any other https site
+by whoever holds its key, with no warning about the wrong host name.
+
+Add AddCertificateException() and HasCertificateException() versions
+that take the request's URL, and bind the exception to its origin
+(scheme, host and port), as browsers do. BHttpRequest uses them. The
+versions without a URL keep matching any host, for callers outside
+the tree.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ headers/private/netservices/UrlContext.h      | 14 ++++
+ .../network/libnetservices/HttpRequest.cpp    |  5 +-
+ .../network/libnetservices/UrlContext.cpp     | 65 ++++++++++++++++++-
+ 3 files changed, 80 insertions(+), 4 deletions(-)
+
+diff --git a/headers/private/netservices/UrlContext.h b/headers/private/netservices/UrlContext.h
+index ea3682dfa7..5ed788adc3 100644
+--- a/headers/private/netservices/UrlContext.h
++++ b/headers/private/netservices/UrlContext.h
+@@ -12,6 +12,7 @@
+ #include <HttpAuthentication.h>
+ #include <NetworkCookieJar.h>
+ #include <Referenceable.h>
++#include <StringList.h>
+ 
+ 
+ namespace BPrivate {
+@@ -31,6 +32,9 @@ public:
+ 									const BHttpAuthentication& authentication);
+ 			void				SetProxy(BString host, uint16 port);
+ 			void				AddCertificateException(const BCertificate& certificate);
++									// for any host; prefer the BUrl version
++			void				AddCertificateException(const BCertificate& certificate,
++									const BUrl& url);
+ 
+ 	// Context accessors
+ 			BNetworkCookieJar&	GetCookieJar();
+@@ -39,15 +43,25 @@ public:
+ 			BString				GetProxyHost();
+ 			uint16				GetProxyPort();
+ 			bool				HasCertificateException(const BCertificate& certificate);
++									// for any host; prefer the BUrl version
++			bool				HasCertificateException(const BCertificate& certificate,
++									const BUrl& url);
+ 
+ private:
+ 			class 				BHttpAuthenticationMap;
+ 
++			void				_AddCertificateException(
++									const BCertificate& certificate,
++									const BString& origin);
++
+ private:
+ 			BNetworkCookieJar	fCookieJar;
+ 			BHttpAuthenticationMap* fAuthenticationMap;
+ 			typedef BObjectList<const BCertificate, true> BCertificateSet;
+ 			BCertificateSet		fCertificates;
++			BStringList			fCertificateOrigins;
++									// per certificate: the origin it was
++									// accepted for, or empty for any
+ 
+ 			BString				fProxyHost;
+ 			uint16				fProxyPort;
+diff --git a/src/kits/network/libnetservices/HttpRequest.cpp b/src/kits/network/libnetservices/HttpRequest.cpp
+index 984dacea70..0843b41a0f 100644
+--- a/src/kits/network/libnetservices/HttpRequest.cpp
++++ b/src/kits/network/libnetservices/HttpRequest.cpp
+@@ -1245,13 +1245,14 @@ bool
+ BHttpRequest::_CertificateVerificationFailed(BCertificate& certificate,
+ 	const char* message)
+ {
+-	if (fContext->HasCertificateException(certificate))
++	if (fContext->HasCertificateException(certificate, fUrl))
+ 		return true;
+ 
+ 	if (fListener != NULL
+ 		&& fListener->CertificateVerificationFailed(this, certificate, message)) {
+ 		// User asked us to continue anyway, let's add a temporary exception for this certificate
+-		fContext->AddCertificateException(certificate);
++		// and this origin
++		fContext->AddCertificateException(certificate, fUrl);
+ 		return true;
+ 	}
+ 
+diff --git a/src/kits/network/libnetservices/UrlContext.cpp b/src/kits/network/libnetservices/UrlContext.cpp
+index 21ab8b20e7..fe78d3381a 100644
+--- a/src/kits/network/libnetservices/UrlContext.cpp
++++ b/src/kits/network/libnetservices/UrlContext.cpp
+@@ -92,13 +92,59 @@ BUrlContext::SetProxy(BString host, uint16 port)
+ }
+ 
+ 
++// The origin a certificate exception is bound to: scheme, host and port.
++static BString
++certificate_origin(const BUrl& url)
++{
++	if (!url.HasHost() || url.Host().IsEmpty())
++		return BString();
++	BString host(url.Host());
++	host.ToLower();
++	int port = url.HasPort() ? url.Port()
++		: (url.Protocol() == "https" ? 443 : 80);
++	BString origin;
++	origin << url.Protocol() << "://" << host << ':' << port;
++	return origin;
++}
++
++
+ void
+ BUrlContext::AddCertificateException(const BCertificate& certificate)
++{
++	_AddCertificateException(certificate, BString());
++}
++
++
++/*!
++	Accept \a certificate for the origin (scheme, host and port) of \a url
++	only, as browsers do: a certificate accepted for one host must not let
++	another host be impersonated with it.
++*/
++void
++BUrlContext::AddCertificateException(const BCertificate& certificate,
++	const BUrl& url)
++{
++	BString origin = certificate_origin(url);
++	if (origin.IsEmpty())
++		return;
++	_AddCertificateException(certificate, origin);
++}
++
++
++// Keeps fCertificates and fCertificateOrigins the same length.
++void
++BUrlContext::_AddCertificateException(const BCertificate& certificate,
++	const BString& origin)
+ {
+ 	BCertificate* copy = new(std::nothrow) BCertificate(certificate);
+-	if (copy != NULL) {
+-		fCertificates.AddItem(copy);
++	if (copy == NULL)
++		return;
++	if (!fCertificates.AddItem(copy)) {
++		delete copy;
++		return;
+ 	}
++	if (!fCertificateOrigins.Add(origin))
++		delete fCertificates.RemoveItemAt(fCertificates.CountItems() - 1);
+ }
+ 
+ 
+@@ -174,3 +220,18 @@ BUrlContext::HasCertificateException(const BCertificate& certificate)
+ 
+ 	return fCertificates.FindIf(comparator) != NULL;
+ }
++
++
++bool
++BUrlContext::HasCertificateException(const BCertificate& certificate,
++	const BUrl& url)
++{
++	BString origin = certificate_origin(url);
++	for (int32 i = 0; i < fCertificates.CountItems(); i++) {
++		const BString& accepted = fCertificateOrigins.StringAt(i);
++		if (*fCertificates.ItemAt(i) == certificate
++			&& (accepted.IsEmpty() || accepted == origin))
++			return true;
++	}
++	return false;
++}
+-- 
+2.56.1.windows.2
+
