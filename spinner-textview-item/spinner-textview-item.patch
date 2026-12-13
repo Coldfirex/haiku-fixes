@@ -1,0 +1,73 @@
+From 1a9374fcae64b818732f3f5993bf56857dc0c477 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 11:01:10 -0600
+Subject: [PATCH 1/2] BAbstractSpinner: instantiate the text view layout item
+ as such
+
+TextViewLayoutItem::Instantiate() made a LabelLayoutItem. The spinner's
+AllUnarchived() then failed to find its text view item (B_BAD_TYPE),
+and with it the whole archive: a spinner added to a layout through its
+label and text view layout items came back from its archive without
+them, and the unarchiver deleted the items it had made.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/interface/AbstractSpinner.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/kits/interface/AbstractSpinner.cpp b/src/kits/interface/AbstractSpinner.cpp
+index 94ec1bb92d..7f5a0cff72 100644
+--- a/src/kits/interface/AbstractSpinner.cpp
++++ b/src/kits/interface/AbstractSpinner.cpp
+@@ -907,7 +907,7 @@ BArchivable*
+ BAbstractSpinner::TextViewLayoutItem::Instantiate(BMessage* from)
+ {
+ 	if (validate_instantiation(from, "BAbstractSpinner::TextViewLayoutItem"))
+-		return new LabelLayoutItem(from);
++		return new TextViewLayoutItem(from);
+ 
+ 	return NULL;
+ }
+-- 
+2.56.1.windows.2
+
+
+From 876830fdc7ad63b5118c76d4375426439ae74c46 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 11:17:39 -0600
+Subject: [PATCH 2/2] BAbstractSpinner: archive the spinner without its
+ children
+
+A deep archive of a spinner held its children: the text view and the
+two buttons. They are private classes without Instantiate(), so
+unarchiving them failed, and so did the spinner's AllUnarchived() and
+the whole archive. The archive constructor makes these children
+anyway.
+
+Archive the spinner itself only. A spinner has no other children.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/interface/AbstractSpinner.cpp | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/src/kits/interface/AbstractSpinner.cpp b/src/kits/interface/AbstractSpinner.cpp
+index 7f5a0cff72..76afd2f8c0 100644
+--- a/src/kits/interface/AbstractSpinner.cpp
++++ b/src/kits/interface/AbstractSpinner.cpp
+@@ -971,7 +971,9 @@ BAbstractSpinner::Instantiate(BMessage* data)
+ status_t
+ BAbstractSpinner::Archive(BMessage* data, bool deep) const
+ {
+-	status_t status = BControl::Archive(data, deep);
++	// Not deep: the children are the text view and the buttons, which the
++	// archive constructor makes, and which cannot be instantiated.
++	status_t status = BControl::Archive(data, false);
+ 	data->AddString("class", "Spinner");
+ 
+ 	if (status == B_OK)
+-- 
+2.56.1.windows.2
+

@@ -1,0 +1,81 @@
+From ad151c0850779a4df4e2d349d7f4590644c80494 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 10:15:06 -0600
+Subject: [PATCH] BUnarchiver: no debugger() call for an archive without a
+ manager
+
+An archive is managed when it has the "_managed_archive" bool. A
+BUnarchiver for one that does not has no manager, and GetObject(),
+IsInstantiated(), AssumeOwnership() and RelinquishOwnership() then
+called debugger(): "BUnarchiver used with legacy or unprepared
+archive." Classes whose archive constructors look up other objects
+(BLayout, BViewLayoutItem and others) do that for every archive they
+get, managed or not.
+
+Archives are not only read from an application's own files: Tracker's
+desktop and Deskbar are shelves, which instantiate replicants that any
+team can send them. A fuzzed BCardLayout archive whose managed field
+was not a bool stopped the team in the debugger.
+
+Without a manager there are no objects to find: GetObject() now fails
+with B_BAD_DATA, IsInstantiated() returns false, and the ownership
+calls do nothing. RegisterArchivable() is unchanged: BArchivable calls
+it only for managed archives.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/support/Archivable.cpp | 16 ++++++++++++----
+ 1 file changed, 12 insertions(+), 4 deletions(-)
+
+diff --git a/src/kits/support/Archivable.cpp b/src/kits/support/Archivable.cpp
+index 18fee08944..e8fb2c2c95 100644
+--- a/src/kits/support/Archivable.cpp
++++ b/src/kits/support/Archivable.cpp
+@@ -489,7 +489,12 @@ status_t
+ BUnarchiver::GetObject<BArchivable>(int32 token,
+ 	ownership_policy owning, BArchivable*& object)
+ {
+-	_CallDebuggerIfManagerNull();
++	// An archive without the managed field has no manager, and it may come
++	// from another team (a replicant sent to a shelf): no objects then.
++	if (fManager == NULL) {
++		object = NULL;
++		return B_BAD_DATA;
++	}
+ 	return fManager->GetArchivableForToken(token, owning, object);
+ }
+ 
+@@ -512,7 +517,8 @@ BUnarchiver::FindObject<BArchivable>(const char* name,
+ bool
+ BUnarchiver::IsInstantiated(int32 token)
+ {
+-	_CallDebuggerIfManagerNull();
++	if (fManager == NULL)
++		return false;
+ 	return fManager->IsInstantiated(token);
+ }
+ 
+@@ -552,7 +558,8 @@ BUnarchiver::ArchiveMessage() const
+ void
+ BUnarchiver::AssumeOwnership(BArchivable* archivable)
+ {
+-	_CallDebuggerIfManagerNull();
++	if (fManager == NULL)
++		return;
+ 	fManager->AssumeOwnership(archivable);
+ }
+ 
+@@ -560,7 +567,8 @@ BUnarchiver::AssumeOwnership(BArchivable* archivable)
+ void
+ BUnarchiver::RelinquishOwnership(BArchivable* archivable)
+ {
+-	_CallDebuggerIfManagerNull();
++	if (fManager == NULL)
++		return;
+ 	fManager->RelinquishOwnership(archivable);
+ }
+ 
+-- 
+2.56.1.windows.2
+

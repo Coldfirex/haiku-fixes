@@ -1,0 +1,149 @@
+From 2948ffb26186fe15935f9996e439058eec8a38f0 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 22:46:51 -0600
+Subject: [PATCH 1/2] BTextControl: make the text view when unarchiving fails
+
+AllUnarchived() returned before _InitText() when BControl's
+AllUnarchived() failed, which left fText NULL. instantiate_object()
+returns the control anyway, and every method uses fText, so a control
+from a bad managed archive crashed in Archive() or Draw(). Shelves
+(Tracker's desktop, Deskbar) instantiate archives from any team.
+
+_InitText() also took any child named "_input_" as the text input with
+a static_cast; an archive can name another kind of view so. Use a
+dynamic_cast, and make a new text input when it is not one.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/interface/TextControl.cpp | 16 ++++++++++------
+ 1 file changed, 10 insertions(+), 6 deletions(-)
+
+diff --git a/src/kits/interface/TextControl.cpp b/src/kits/interface/TextControl.cpp
+index cd31a9edd6..b6d97eea8a 100644
+--- a/src/kits/interface/TextControl.cpp
++++ b/src/kits/interface/TextControl.cpp
+@@ -286,11 +286,12 @@ BTextControl::AllArchived(BMessage* into) const
+ status_t
+ BTextControl::AllUnarchived(const BMessage* from)
+ {
+-	status_t err;
+-	if ((err = BControl::AllUnarchived(from)) != B_OK)
+-		return err;
+-
++	// Make the text view even when this fails: instantiate_object() returns
++	// the control anyway, and every method uses it.
++	status_t err = BControl::AllUnarchived(from);
+ 	_InitText(NULL, from);
++	if (err != B_OK)
++		return err;
+ 
+ 	BUnarchiver unarchiver(from);
+ 	if (unarchiver.IsInstantiated(kTextViewItemField)) {
+@@ -1134,8 +1135,11 @@ BTextControl::SetMaskChar(char c)
+ void
+ BTextControl::_InitText(const char* initialText, const BMessage* archive)
+ {
+-	if (archive)
+-		fText = static_cast<BPrivate::_BTextInput_*>(FindView("_input_"));
++	if (archive) {
++		// The archive may come from another team: the view of that name
++		// may be something else than a text input.
++		fText = dynamic_cast<BPrivate::_BTextInput_*>(FindView("_input_"));
++	}
+ 
+ 	if (fText == NULL) {
+ 		BRect bounds(Bounds());
+-- 
+2.56.1.windows.2
+
+
+From daec5ef62c8f52b08023022ead0c9e9fb591f309 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 07:25:13 -0600
+Subject: [PATCH 2/2] BTextControl: have a text view when AllUnarchived() is
+ not called
+
+For a managed archive, the text view was made only in AllUnarchived().
+When unarchiving an archive fails, the unarchiver does not call
+AllUnarchived() for the objects it has not called it for yet, and
+instantiate_object() still returns the objects that are kept: a text
+control in such an archive, as a child of another view or as the object
+returned, had no text view and crashed in Archive() and Draw().
+
+Archives are not only read from an application's own files: Tracker's
+desktop and Deskbar are shelves, which instantiate replicants that any
+team can send them.
+
+Make a text view in the archive constructor for managed archives too,
+as for old style archives, and remove it in AllUnarchived() before the
+archived one is looked up. BSplitView makes its layout the same way.
+
+Look for the archived text view among the control's own children only:
+FindView() also finds the text view of a text control in a child view,
+which is a placeholder until that control's AllUnarchived() replaces
+it, and then freed.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/interface/TextControl.cpp | 29 +++++++++++++++++++++++++----
+ 1 file changed, 25 insertions(+), 4 deletions(-)
+
+diff --git a/src/kits/interface/TextControl.cpp b/src/kits/interface/TextControl.cpp
+index b6d97eea8a..87bb771af5 100644
+--- a/src/kits/interface/TextControl.cpp
++++ b/src/kits/interface/TextControl.cpp
+@@ -209,8 +209,10 @@ BTextControl::BTextControl(BMessage* archive)
+ 
+ 	_InitData(Label(), archive);
+ 
+-	if (!BUnarchiver::IsArchiveManaged(archive))
+-		_InitText(NULL, archive);
++	// For a managed archive, this makes a text view that AllUnarchived()
++	// replaces with the archived one. The unarchiver does not call it when
++	// unarchiving fails, but instantiate_object() returns the control anyway.
++	_InitText(NULL, archive);
+ 
+ 	status_t err = B_OK;
+ 	if (archive->HasFloat("_divide"))
+@@ -286,6 +288,16 @@ BTextControl::AllArchived(BMessage* into) const
+ status_t
+ BTextControl::AllUnarchived(const BMessage* from)
+ {
++	// Remove the text view the archive constructor made, so that the
++	// archived one is found.
++	if (fText != NULL) {
++		if ((fText->Flags() & B_NAVIGABLE) != 0)
++			BView::SetFlags(Flags() | B_NAVIGABLE);
++		RemoveChild(fText);
++		delete fText;
++		fText = NULL;
++	}
++
+ 	// Make the text view even when this fails: instantiate_object() returns
+ 	// the control anyway, and every method uses it.
+ 	status_t err = BControl::AllUnarchived(from);
+@@ -1137,8 +1149,17 @@ BTextControl::_InitText(const char* initialText, const BMessage* archive)
+ {
+ 	if (archive) {
+ 		// The archive may come from another team: the view of that name
+-		// may be something else than a text input.
+-		fText = dynamic_cast<BPrivate::_BTextInput_*>(FindView("_input_"));
++		// may be something else than a text input. Only a child counts:
++		// FindView() would also find the text view of a text control in a
++		// child, which that control replaces in its AllUnarchived().
++		fText = NULL;
++		for (int32 i = 0; BView* child = ChildAt(i); i++) {
++			if (child->Name() != NULL
++				&& strcmp(child->Name(), "_input_") == 0) {
++				fText = dynamic_cast<BPrivate::_BTextInput_*>(child);
++				break;
++			}
++		}
+ 	}
+ 
+ 	if (fText == NULL) {
+-- 
+2.56.1.windows.2
+

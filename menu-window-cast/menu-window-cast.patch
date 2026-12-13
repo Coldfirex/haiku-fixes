@@ -1,0 +1,56 @@
+From 253822cfeb33bcc11c9725bb35545dc234856ad5 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 07:24:42 -0600
+Subject: [PATCH] BMenu: check that the window is a menu window
+
+_UpdateWindowViewSize(), called when a menu is attached to a window and
+when its items change, and _Track() took the window as a BMenuWindow
+without checking. A menu in another window used that window as a menu
+window: it read past the end of the BWindow object and could remove and
+delete views from pointers found there (seen as SIGILL in
+BMenuWindow::DetachScrollers() under the guarded heap).
+
+A BMenu can be archived, so a shelf can instantiate one and add it to
+its own window. Archives are not only read from an application's own
+files: Tracker's desktop and Deskbar are shelves, which instantiate
+replicants that any team can send them.
+
+Use dynamic_cast. A menu outside a menu window is not resized with its
+window and does not scroll, as a menu without a window already did.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/interface/Menu.cpp | 8 +++++---
+ 1 file changed, 5 insertions(+), 3 deletions(-)
+
+diff --git a/src/kits/interface/Menu.cpp b/src/kits/interface/Menu.cpp
+index c76b5fd74a..68cf008183 100644
+--- a/src/kits/interface/Menu.cpp
++++ b/src/kits/interface/Menu.cpp
+@@ -2126,9 +2126,9 @@ BMenu::_Track(int* action, long start)
+ 		if (!LockLooper())
+ 			break;
+ 
+-		BMenuWindow* window = static_cast<BMenuWindow*>(Window());
++		BMenuWindow* window = dynamic_cast<BMenuWindow*>(Window());
+ 		BPoint screenLocation = ConvertToScreen(location);
+-		if (window->CheckForScrolling(screenLocation)) {
++		if (window != NULL && window->CheckForScrolling(screenLocation)) {
+ 			UnlockLooper();
+ 			continue;
+ 		}
+@@ -3838,7 +3838,9 @@ BMenu::_ChooseTrigger(const char* title, int32& index, uint32& trigger,
+ void
+ BMenu::_UpdateWindowViewSize(const bool &move)
+ {
+-	BMenuWindow* window = static_cast<BMenuWindow*>(Window());
++	// A menu that is not in a menu window (a replicant on a shelf) is not
++	// sized here.
++	BMenuWindow* window = dynamic_cast<BMenuWindow*>(Window());
+ 	if (window == NULL)
+ 		return;
+ 
+-- 
+2.56.1.windows.2
+

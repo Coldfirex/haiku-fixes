@@ -1,0 +1,91 @@
+From 1a2f9d7b1abf5ddcbbe62e4d1247f8f1fc96d334 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 20:49:42 -0600
+Subject: [PATCH 1/2] BView: unarchive shallow managed archives without a
+ layout
+
+Archive() adds the "BView:layout" field only to deep archives, but
+AllUnarchived() looked it up in every one, and a missing field is an
+error. So AllUnarchived() failed for every shallow managed archive of a
+view, and the views that set themselves up in AllUnarchived() after
+BView's were left half made: a BMenuField from Archive(&archive, false)
+had no menu bar, and crashed when added to a window. instantiate_object()
+returns the object anyway, so shelves (Tracker's desktop, Deskbar) got
+such views.
+
+Look up the layout only when the archive has one.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/interface/View.cpp | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/src/kits/interface/View.cpp b/src/kits/interface/View.cpp
+index 157821e836..a43a3e4cc1 100644
+--- a/src/kits/interface/View.cpp
++++ b/src/kits/interface/View.cpp
+@@ -764,7 +764,8 @@ BView::AllUnarchived(const BMessage* from)
+ 			err = _AddChild(child, NULL) ? B_OK : B_ERROR;
+ 	}
+ 
+-	if (err == B_OK) {
++	// Archive() adds the layout only to deep archives.
++	if (err == B_OK && from->HasInt32(kLayoutField)) {
+ 		BLayout*& layout = fLayoutData->fLayout;
+ 		err = unarchiver.FindObject(kLayoutField, layout);
+ 		if (err == B_OK && layout) {
+-- 
+2.56.1.windows.2
+
+
+From 6848d495283e8d120ff001dd7c6bde8ab935e7bc Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 22:46:05 -0600
+Subject: [PATCH 2/2] BView: check the children an archive names before adding
+ them
+
+A managed archive names its child views by token, and AllUnarchived()
+added each one with _AddChild(). An archive from another team can name
+the same view twice, or this view or one above it, and _AddChild()
+then calls debugger() ("the view already has a parent", "cannot add a
+view to itself") or makes a loop of views. instantiate_object() is
+reached from any team through shelves (Tracker's desktop, Deskbar).
+
+Fail the unarchiving with B_BAD_DATA instead, and also for a null token,
+which _AddChild() refused already.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/interface/View.cpp | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+
+diff --git a/src/kits/interface/View.cpp b/src/kits/interface/View.cpp
+index a43a3e4cc1..196f4e48f7 100644
+--- a/src/kits/interface/View.cpp
++++ b/src/kits/interface/View.cpp
+@@ -760,6 +760,20 @@ BView::AllUnarchived(const BMessage* from)
+ 	for (int32 i = 0; err == B_OK && i < count; i++) {
+ 		BView* child;
+ 		err = unarchiver.FindObject<BView>("_views", i, child);
++		if (err != B_OK)
++			break;
++
++		// The archive may come from another team: it may name no view, a
++		// view twice, or this view or one above it, which _AddChild() cannot
++		// take.
++		if (child == NULL || child->fParent != NULL) {
++			err = B_BAD_DATA;
++			break;
++		}
++		for (BView* view = this; view != NULL; view = view->fParent) {
++			if (view == child)
++				err = B_BAD_DATA;
++		}
+ 		if (err == B_OK)
+ 			err = _AddChild(child, NULL) ? B_OK : B_ERROR;
+ 	}
+-- 
+2.56.1.windows.2
+

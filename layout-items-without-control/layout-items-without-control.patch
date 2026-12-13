@@ -1,0 +1,311 @@
+From 008c9aa94154d16449ab4e78cd28857e70d7f621 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 11:00:57 -0600
+Subject: [PATCH] Interface Kit: control layout items without their control
+
+The layout items of BTextControl, BMenuField and BAbstractSpinner (the
+label part and the text view or menu bar part) learn their control from
+it: when made from an archive, the control's AllUnarchived() sets it.
+Until then, and for good when the archive holds the items but not the
+control, the items have none, and their IsVisible(), SetFrame(),
+BaseMinSize() and FrameInParent() used the NULL control.
+
+Archives are not only read from an application's own files: Tracker's
+desktop and Deskbar are shelves, which instantiate replicants that any
+team can send them. A fuzzed BCardView archive whose layout held a
+spinner's label item without the spinner crashed the team when the
+layout asked the item for its size; a BGroupView holding the label item
+of a BSpinner, BTextControl or BMenuField, archived without the control,
+does the same.
+
+Without its control, an item is now hidden and takes no space. In a
+complete archive the control comes before its layout, so nothing
+changes there.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/interface/AbstractSpinner.cpp | 26 ++++++++++++++++++++++----
+ src/kits/interface/MenuField.cpp       | 26 ++++++++++++++++++++++----
+ src/kits/interface/TextControl.cpp     | 26 ++++++++++++++++++++++----
+ 3 files changed, 66 insertions(+), 12 deletions(-)
+
+diff --git a/src/kits/interface/AbstractSpinner.cpp b/src/kits/interface/AbstractSpinner.cpp
+index 94ec1bb92d..68cc2200a6 100644
+--- a/src/kits/interface/AbstractSpinner.cpp
++++ b/src/kits/interface/AbstractSpinner.cpp
+@@ -675,13 +675,17 @@ BAbstractSpinner::LabelLayoutItem::LabelLayoutItem(BMessage* from)
+ 	fFrame()
+ {
+ 	from->FindRect(kFrameField, &fFrame);
++
++	// The control sets fParent in its AllUnarchived(). The archive can
++	// come from another team and name this item without its control:
++	// the items then stay hidden and take no space.
+ }
+ 
+ 
+ bool
+ BAbstractSpinner::LabelLayoutItem::IsVisible()
+ {
+-	return !fParent->IsHidden(fParent);
++	return fParent != NULL && !fParent->IsHidden(fParent);
+ }
+ 
+ 
+@@ -702,7 +706,8 @@ void
+ BAbstractSpinner::LabelLayoutItem::SetFrame(BRect frame)
+ {
+ 	fFrame = frame;
+-	fParent->_UpdateFrame();
++	if (fParent != NULL)
++		fParent->_UpdateFrame();
+ }
+ 
+ 
+@@ -723,6 +728,9 @@ BAbstractSpinner::LabelLayoutItem::View()
+ BSize
+ BAbstractSpinner::LabelLayoutItem::BaseMinSize()
+ {
++	if (fParent == NULL)
++		return BSize(-1, -1);
++
+ 	fParent->_ValidateLayoutData();
+ 
+ 	if (fParent->Label() == NULL)
+@@ -758,6 +766,9 @@ BAbstractSpinner::LabelLayoutItem::BaseAlignment()
+ BRect
+ BAbstractSpinner::LabelLayoutItem::FrameInParent() const
+ {
++	if (fParent == NULL)
++		return fFrame;
++
+ 	return fFrame.OffsetByCopy(-fParent->Frame().left, -fParent->Frame().top);
+ }
+ 
+@@ -810,7 +821,7 @@ BAbstractSpinner::TextViewLayoutItem::TextViewLayoutItem(BMessage* from)
+ bool
+ BAbstractSpinner::TextViewLayoutItem::IsVisible()
+ {
+-	return !fParent->IsHidden(fParent);
++	return fParent != NULL && !fParent->IsHidden(fParent);
+ }
+ 
+ 
+@@ -832,7 +843,8 @@ void
+ BAbstractSpinner::TextViewLayoutItem::SetFrame(BRect frame)
+ {
+ 	fFrame = frame;
+-	fParent->_UpdateFrame();
++	if (fParent != NULL)
++		fParent->_UpdateFrame();
+ }
+ 
+ 
+@@ -853,6 +865,9 @@ BAbstractSpinner::TextViewLayoutItem::View()
+ BSize
+ BAbstractSpinner::TextViewLayoutItem::BaseMinSize()
+ {
++	if (fParent == NULL)
++		return BSize(-1, -1);
++
+ 	fParent->_ValidateLayoutData();
+ 
+ 	BSize size(fParent->fLayoutData->text_view_width,
+@@ -886,6 +901,9 @@ BAbstractSpinner::TextViewLayoutItem::BaseAlignment()
+ BRect
+ BAbstractSpinner::TextViewLayoutItem::FrameInParent() const
+ {
++	if (fParent == NULL)
++		return fFrame;
++
+ 	return fFrame.OffsetByCopy(-fParent->Frame().left, -fParent->Frame().top);
+ }
+ 
+diff --git a/src/kits/interface/MenuField.cpp b/src/kits/interface/MenuField.cpp
+index d0c7148284..9dfaf8e8e2 100644
+--- a/src/kits/interface/MenuField.cpp
++++ b/src/kits/interface/MenuField.cpp
+@@ -1423,12 +1423,19 @@ BMenuField::LabelLayoutItem::LabelLayoutItem(BMessage* from)
+ 	fFrame()
+ {
+ 	from->FindRect(kFrameField, &fFrame);
++
++	// The control sets fParent in its AllUnarchived(). The archive can
++	// come from another team and name this item without its control:
++	// the items then stay hidden and take no space.
+ }
+ 
+ 
+ BRect
+ BMenuField::LabelLayoutItem::FrameInParent() const
+ {
++	if (fParent == NULL)
++		return fFrame;
++
+ 	return fFrame.OffsetByCopy(-fParent->Frame().left, -fParent->Frame().top);
+ }
+ 
+@@ -1436,7 +1443,7 @@ BMenuField::LabelLayoutItem::FrameInParent() const
+ bool
+ BMenuField::LabelLayoutItem::IsVisible()
+ {
+-	return !fParent->IsHidden(fParent);
++	return fParent != NULL && !fParent->IsHidden(fParent);
+ }
+ 
+ 
+@@ -1458,7 +1465,8 @@ void
+ BMenuField::LabelLayoutItem::SetFrame(BRect frame)
+ {
+ 	fFrame = frame;
+-	fParent->_UpdateFrame();
++	if (fParent != NULL)
++		fParent->_UpdateFrame();
+ }
+ 
+ 
+@@ -1479,6 +1487,9 @@ BMenuField::LabelLayoutItem::View()
+ BSize
+ BMenuField::LabelLayoutItem::BaseMinSize()
+ {
++	if (fParent == NULL)
++		return BSize(-1, -1);
++
+ 	fParent->_ValidateLayoutData();
+ 
+ 	if (fParent->Label() == NULL)
+@@ -1561,6 +1572,9 @@ BMenuField::MenuBarLayoutItem::MenuBarLayoutItem(BMessage* from)
+ BRect
+ BMenuField::MenuBarLayoutItem::FrameInParent() const
+ {
++	if (fParent == NULL)
++		return fFrame;
++
+ 	return fFrame.OffsetByCopy(-fParent->Frame().left, -fParent->Frame().top);
+ }
+ 
+@@ -1568,7 +1582,7 @@ BMenuField::MenuBarLayoutItem::FrameInParent() const
+ bool
+ BMenuField::MenuBarLayoutItem::IsVisible()
+ {
+-	return !fParent->IsHidden(fParent);
++	return fParent != NULL && !fParent->IsHidden(fParent);
+ }
+ 
+ 
+@@ -1590,7 +1604,8 @@ void
+ BMenuField::MenuBarLayoutItem::SetFrame(BRect frame)
+ {
+ 	fFrame = frame;
+-	fParent->_UpdateFrame();
++	if (fParent != NULL)
++		fParent->_UpdateFrame();
+ }
+ 
+ 
+@@ -1611,6 +1626,9 @@ BMenuField::MenuBarLayoutItem::View()
+ BSize
+ BMenuField::MenuBarLayoutItem::BaseMinSize()
+ {
++	if (fParent == NULL)
++		return BSize(-1, -1);
++
+ 	fParent->_ValidateLayoutData();
+ 
+ 	BSize size = fParent->fLayoutData->menu_bar_min;
+diff --git a/src/kits/interface/TextControl.cpp b/src/kits/interface/TextControl.cpp
+index cd31a9edd6..1d933c90e1 100644
+--- a/src/kits/interface/TextControl.cpp
++++ b/src/kits/interface/TextControl.cpp
+@@ -1326,13 +1326,17 @@ BTextControl::LabelLayoutItem::LabelLayoutItem(BMessage* from)
+ 	fFrame()
+ {
+ 	from->FindRect(kFrameField, &fFrame);
++
++	// The control sets fParent in its AllUnarchived(). The archive can
++	// come from another team and name this item without its control:
++	// the items then stay hidden and take no space.
+ }
+ 
+ 
+ bool
+ BTextControl::LabelLayoutItem::IsVisible()
+ {
+-	return !fParent->IsHidden(fParent);
++	return fParent != NULL && !fParent->IsHidden(fParent);
+ }
+ 
+ 
+@@ -1354,7 +1358,8 @@ void
+ BTextControl::LabelLayoutItem::SetFrame(BRect frame)
+ {
+ 	fFrame = frame;
+-	fParent->_UpdateFrame();
++	if (fParent != NULL)
++		fParent->_UpdateFrame();
+ }
+ 
+ 
+@@ -1375,6 +1380,9 @@ BTextControl::LabelLayoutItem::View()
+ BSize
+ BTextControl::LabelLayoutItem::BaseMinSize()
+ {
++	if (fParent == NULL)
++		return BSize(-1, -1);
++
+ 	fParent->_ValidateLayoutData();
+ 
+ 	if (!fParent->Label())
+@@ -1410,6 +1418,9 @@ BTextControl::LabelLayoutItem::BaseAlignment()
+ BRect
+ BTextControl::LabelLayoutItem::FrameInParent() const
+ {
++	if (fParent == NULL)
++		return fFrame;
++
+ 	return fFrame.OffsetByCopy(-fParent->Frame().left, -fParent->Frame().top);
+ }
+ 
+@@ -1462,7 +1473,7 @@ BTextControl::TextViewLayoutItem::TextViewLayoutItem(BMessage* from)
+ bool
+ BTextControl::TextViewLayoutItem::IsVisible()
+ {
+-	return !fParent->IsHidden(fParent);
++	return fParent != NULL && !fParent->IsHidden(fParent);
+ }
+ 
+ 
+@@ -1484,7 +1495,8 @@ void
+ BTextControl::TextViewLayoutItem::SetFrame(BRect frame)
+ {
+ 	fFrame = frame;
+-	fParent->_UpdateFrame();
++	if (fParent != NULL)
++		fParent->_UpdateFrame();
+ }
+ 
+ 
+@@ -1505,6 +1517,9 @@ BTextControl::TextViewLayoutItem::View()
+ BSize
+ BTextControl::TextViewLayoutItem::BaseMinSize()
+ {
++	if (fParent == NULL)
++		return BSize(-1, -1);
++
+ 	fParent->_ValidateLayoutData();
+ 
+ 	BSize size = fParent->fLayoutData->text_view_min;
+@@ -1546,6 +1561,9 @@ BTextControl::TextViewLayoutItem::BaseAlignment()
+ BRect
+ BTextControl::TextViewLayoutItem::FrameInParent() const
+ {
++	if (fParent == NULL)
++		return fFrame;
++
+ 	return fFrame.OffsetByCopy(-fParent->Frame().left, -fParent->Frame().top);
+ }
+ 
+-- 
+2.56.1.windows.2
+

@@ -1,0 +1,47 @@
+From 6c2779269ef7749283258cd0b7dd90d3eb9cf1ca Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 10:34:58 -0600
+Subject: [PATCH] BDragger: no target when the parent or child of its relation
+ is missing
+
+A dragger without a target finds it from its relation, which it reads
+from its archive ("_rel"): its parent or its first child. When the
+dragger had no parent (a view added to a window directly has none) or
+no child, it took NULL as its target and went on, and for a parent
+relation it then asked the NULL parent for its bounds: a crash in
+AttachedToWindow().
+
+Archives are not only read from an application's own files: Tracker's
+desktop and Deskbar are shelves, which instantiate replicants that any
+team can send them. Fuzzed BDragger archives with a parent relation
+crashed the team when the dragger was added to a window.
+
+Return B_ERROR without a target, as for an unknown relation. A dragger
+without a target is already handled elsewhere (MouseDown(), PopUp()).
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/interface/Dragger.cpp | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/src/kits/interface/Dragger.cpp b/src/kits/interface/Dragger.cpp
+index 8900a96810..4593ba7421 100644
+--- a/src/kits/interface/Dragger.cpp
++++ b/src/kits/interface/Dragger.cpp
+@@ -674,7 +674,11 @@ BDragger::_DetermineRelationship()
+ 			fTarget = Parent();
+ 		else if (fRelation == TARGET_IS_CHILD)
+ 			fTarget = ChildAt(0);
+-		else
++
++		// The relation can come from an archive: without the parent or
++		// child it names, the dragger has no target (a view added to a
++		// window directly has no parent).
++		if (fTarget == NULL)
+ 			return B_ERROR;
+ 	}
+ 
+-- 
+2.56.1.windows.2
+

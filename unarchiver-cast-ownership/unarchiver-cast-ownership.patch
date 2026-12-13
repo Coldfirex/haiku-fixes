@@ -1,0 +1,85 @@
+From 444451cadbd240b59104ce7665947564d5a66a57 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 07:23:38 -0600
+Subject: [PATCH] BUnarchiver: take ownership only of an object of the right
+ type
+
+FindObject() and GetObject() for a type took ownership of the object
+the token names, then cast it, and when the cast failed gave the
+ownership up again. That also undid an ownership taken before: an
+archive that names the same object as a child view of a BView and as
+its layout made the BView adopt the view as a child, then fail on the
+layout, which marked the view as not adopted. Unarchiving failed, the
+unarchiver deleted the view, and the BView, which instantiate_object()
+returns anyway, kept it as a child (use after free, seen as crashes in
+BTextControl and BMenuField).
+
+Archives are not only read from an application's own files: Tracker's
+desktop and Deskbar are shelves, which instantiate replicants that any
+team can send them.
+
+Look the object up without taking ownership, and take it only once the
+cast succeeded. An object of the wrong type is then deleted when
+unarchiving fails, as before, unless something else owns it.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ headers/os/support/Archivable.h | 24 ++++++++++++------------
+ 1 file changed, 12 insertions(+), 12 deletions(-)
+
+diff --git a/headers/os/support/Archivable.h b/headers/os/support/Archivable.h
+index 3f022c387e..80dbce4558 100644
+--- a/headers/os/support/Archivable.h
++++ b/headers/os/support/Archivable.h
+@@ -186,17 +186,17 @@ BUnarchiver::FindObject(const char* name, int32 index,
+ {
+ 	object = NULL;
+ 
++	// Take ownership only of an object of the right type: the archive may
++	// name one that is already owned elsewhere, which must stay so.
+ 	BArchivable* interim;
+-	status_t err = FindObject(name, index, owning, interim);
++	status_t err = FindObject(name, index, B_DONT_ASSUME_OWNERSHIP, interim);
+ 
+ 	if (err == B_OK && interim) {
+ 		object = dynamic_cast<T*>(interim);
+-		if (!object) {
++		if (!object)
+ 			err = B_BAD_TYPE;
+-			// we will not be deleting this item, but it must be deleted
+-			if (owning == B_ASSUME_OWNERSHIP)
+-				RelinquishOwnership(interim);
+-		}
++		else if (owning == B_ASSUME_OWNERSHIP)
++			AssumeOwnership(interim);
+ 	}
+ 	return err;
+ }
+@@ -214,17 +214,17 @@ BUnarchiver::GetObject(int32 token, ownership_policy owning, T*& object)
+ {
+ 	object = NULL;
+ 
++	// Take ownership only of an object of the right type: the archive may
++	// name one that is already owned elsewhere, which must stay so.
+ 	BArchivable* interim;
+-	status_t err = GetObject(token, owning, interim);
++	status_t err = GetObject(token, B_DONT_ASSUME_OWNERSHIP, interim);
+ 
+ 	if (err == B_OK && interim) {
+ 		object = dynamic_cast<T*>(interim);
+-		if (!object) {
++		if (!object)
+ 			err = B_BAD_TYPE;
+-			// we will not be deleting this item, but it must be deleted
+-			if (owning == B_ASSUME_OWNERSHIP)
+-				RelinquishOwnership(interim);
+-		}
++		else if (owning == B_ASSUME_OWNERSHIP)
++			AssumeOwnership(interim);
+ 	}
+ 	return err;
+ }
+-- 
+2.56.1.windows.2
+

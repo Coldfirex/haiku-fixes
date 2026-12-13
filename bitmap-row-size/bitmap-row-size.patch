@@ -1,0 +1,49 @@
+From 0cffc7e45c69fe0ad2b6b08de66e1809bef4bbe8 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 10:20:16 -0600
+Subject: [PATCH] BBitmap: refuse a row length whose bitmap size does not fit
+ in int32
+
+_InitObject() computes the size of the bits as bytesPerRow times the
+height in int32. A larger row length than the width needs is accepted,
+so a large one made the size wrap around: the bitmap was smaller than
+its rows, and reading or clearing it ran past its memory. The
+app_server refuses such bitmaps since 0e59d6f4c1, but with
+B_BITMAP_NO_SERVER_LINK the bits are allocated here, from the wrapped
+size.
+
+The row length comes from the application, or from an archive: Tracker's
+desktop and Deskbar are shelves, which instantiate replicants that any
+team can send them. Fuzzed BBitmap archives with a row length of 2^31 - 1
+and of about 10^9 crashed the team (with an app_server from before
+0e59d6f4c1, which still allocated them).
+
+Refuse the bitmap with B_BAD_VALUE when its size does not fit in int32,
+the limit the app_server uses.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/interface/Bitmap.cpp | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/src/kits/interface/Bitmap.cpp b/src/kits/interface/Bitmap.cpp
+index 65c86f71cc..597601fe15 100644
+--- a/src/kits/interface/Bitmap.cpp
++++ b/src/kits/interface/Bitmap.cpp
+@@ -1088,6 +1088,12 @@ BBitmap::_InitObject(BRect bounds, color_space colorSpace, uint32 flags,
+ 		else if (bytesPerRow < bpr)
+ // NOTE: How does R5 behave?
+ 			error = B_BAD_VALUE;
++		else if ((int64)bytesPerRow * (bounds.IntegerHeight() + 1) > INT_MAX) {
++			// The size below is computed in int32 and would wrap around (the
++			// app_server refuses such bitmaps too); bytesPerRow can come
++			// from an archive of another team.
++			error = B_BAD_VALUE;
++		}
+ 	}
+ 	// allocate the bitmap buffer
+ 	if (error == B_OK) {
+-- 
+2.56.1.windows.2
+

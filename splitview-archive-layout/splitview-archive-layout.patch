@@ -1,0 +1,133 @@
+From bb7fafea6382ed3123978b94be41ef966b3f2f96 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 22:43:55 -0600
+Subject: [PATCH 1/2] BSplitView: always have a split layout after unarchiving
+
+Every BSplitView method uses fSplitLayout, but the archive constructor
+leaves it NULL and only AllUnarchived() sets it, from the archived
+layout. An archive without one (a shallow archive, or an old-style
+one, for which AllUnarchived() is not called) or with another kind of
+layout gave a split view that crashed in Draw(). instantiate_object()
+returns the view even when AllUnarchived() fails, so shelves (Tracker's
+desktop, Deskbar) got such views.
+
+Make an empty horizontal split layout in those cases, as the default
+constructor does. AllUnarchived() still reports a layout of the wrong
+kind.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/interface/SplitView.cpp | 28 ++++++++++++++++++++++------
+ 1 file changed, 22 insertions(+), 6 deletions(-)
+
+diff --git a/src/kits/interface/SplitView.cpp b/src/kits/interface/SplitView.cpp
+index 79fc9814e0..ab1fc1e091 100644
+--- a/src/kits/interface/SplitView.cpp
++++ b/src/kits/interface/SplitView.cpp
+@@ -15,6 +15,16 @@
+ #include "SplitLayout.h"
+ 
+ 
++static BSplitLayout*
++add_split_layout(BSplitView* view)
++{
++	BSplitLayout* layout = new BSplitLayout(B_HORIZONTAL,
++		B_USE_DEFAULT_SPACING);
++	view->BView::SetLayout(layout);
++	return layout;
++}
++
++
+ BSplitView::BSplitView(orientation orientation, float spacing)
+ 	:
+ 	BView(NULL,
+@@ -29,6 +39,10 @@ BSplitView::BSplitView(BMessage* from)
+ 	BView(BUnarchiver::PrepareArchive(from)),
+ 	fSplitLayout(NULL)
+ {
++	// AllUnarchived() is called only for managed archives
++	if (!BUnarchiver::IsArchiveManaged(from))
++		fSplitLayout = add_split_layout(this);
++
+ 	BUnarchiver(from).Finish();
+ }
+ 
+@@ -343,12 +357,14 @@ status_t
+ BSplitView::AllUnarchived(const BMessage* from)
+ {
+ 	status_t err = BView::AllUnarchived(from);
+-	if (err == B_OK) {
+-		fSplitLayout = dynamic_cast<BSplitLayout*>(GetLayout());
+-		if (!fSplitLayout && GetLayout())
+-			return B_BAD_TYPE;
+-		else if (!fSplitLayout)
+-			return B_ERROR;
++	fSplitLayout = dynamic_cast<BSplitLayout*>(GetLayout());
++	if (fSplitLayout == NULL) {
++		// A shallow archive has no layout, and one from another team may
++		// have another kind. instantiate_object() returns the view even
++		// when this fails, and every method uses the split layout.
++		if (err == B_OK && GetLayout() != NULL)
++			err = B_BAD_TYPE;
++		fSplitLayout = add_split_layout(this);
+ 	}
+ 	return err;
+ }
+-- 
+2.56.1.windows.2
+
+
+From 6045228be6fce07831a7fad591da3e074a31ad9c Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 05:09:02 -0600
+Subject: [PATCH 2/2] BSplitView: make the split layout in the constructor
+
+When unarchiving a managed archive fails, the unarchiver calls no
+AllUnarchived() at all, so a split view from such an archive still had
+no split layout and crashed in Draw().
+
+Make the default split layout in the archive constructor always, and
+remove it in AllUnarchived() when the archive has a layout of its own,
+before BView adds the children and takes that one.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/interface/SplitView.cpp | 13 ++++++++++---
+ 1 file changed, 10 insertions(+), 3 deletions(-)
+
+diff --git a/src/kits/interface/SplitView.cpp b/src/kits/interface/SplitView.cpp
+index ab1fc1e091..a9e5816c69 100644
+--- a/src/kits/interface/SplitView.cpp
++++ b/src/kits/interface/SplitView.cpp
+@@ -39,9 +39,9 @@ BSplitView::BSplitView(BMessage* from)
+ 	BView(BUnarchiver::PrepareArchive(from)),
+ 	fSplitLayout(NULL)
+ {
+-	// AllUnarchived() is called only for managed archives
+-	if (!BUnarchiver::IsArchiveManaged(from))
+-		fSplitLayout = add_split_layout(this);
++	// AllUnarchived() replaces this with the archived layout, but it is
++	// called only for managed archives, and not when unarchiving failed.
++	fSplitLayout = add_split_layout(this);
+ 
+ 	BUnarchiver(from).Finish();
+ }
+@@ -356,6 +356,13 @@ BSplitView::AllArchived(BMessage* archive) const
+ status_t
+ BSplitView::AllUnarchived(const BMessage* from)
+ {
++	if (from->HasInt32("BView:layout")) {
++		// BView takes the archived layout, and the children: remove the
++		// one the constructor made first
++		fSplitLayout = NULL;
++		BView::SetLayout(NULL);
++	}
++
+ 	status_t err = BView::AllUnarchived(from);
+ 	fSplitLayout = dynamic_cast<BSplitLayout*>(GetLayout());
+ 	if (fSplitLayout == NULL) {
+-- 
+2.56.1.windows.2
+

@@ -1,0 +1,244 @@
+From 4f0ba223f8dae5ab08e529a1370d9fca5e092506 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 10:36:42 -0600
+Subject: [PATCH 1/3] BColorControl: check what the archive constructor reads
+
+Archives come from other teams: an app can send one to Tracker's
+desktop shelf or to Deskbar, which instantiate it. The archive
+constructor trusted it:
+
+- the layout, cell size and offscreen flag were uninitialized when the
+  archive has no such fields, and any layout was used; _InitData()
+  divides 256 by the number of columns, so an archive with only the
+  class name, or with a layout of 0, crashed with a division by zero;
+- the "_red", "_green" and "_blue" children were cast to BTextControl
+  without a check; when one is missing the constructor crashed on a
+  NULL pointer, and a child of another class with one of those names
+  was used as a BTextControl.
+
+Start from B_CELLS_32x8, a cell size of 8 and no offscreen bitmap, and
+accept only the five layouts. Check the type of the text fields; if any
+is missing, remove the others and make new ones, as the other
+constructor does. The value is set once the text fields are there.
+Look for the text fields among the control's own children only:
+FindView() also finds those of a color control nested in this one,
+which this one would then use, or remove and delete.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/interface/ColorControl.cpp | 67 ++++++++++++++++++++++++-----
+ 1 file changed, 56 insertions(+), 11 deletions(-)
+
+diff --git a/src/kits/interface/ColorControl.cpp b/src/kits/interface/ColorControl.cpp
+index 0a8fd78ec7..546dd8ea0f 100644
+--- a/src/kits/interface/ColorControl.cpp
++++ b/src/kits/interface/ColorControl.cpp
+@@ -18,6 +18,7 @@
+ 
+ #include <stdio.h>
+ #include <stdlib.h>
++#include <string.h>
+ 
+ #include <ControlLook.h>
+ #include <Bitmap.h>
+@@ -46,6 +47,19 @@ static const float kBevelSpacing = 2.0f;
+ static const uint32 kRampCount = 4;
+ 
+ 
++// A child with this name, or NULL: FindView() would also find the text
++// fields of a color control nested in this one (an archive can do that).
++static BView*
++child_named(BView* parent, const char* name)
++{
++	for (int32 i = 0; BView* child = parent->ChildAt(i); i++) {
++		if (child->Name() != NULL && strcmp(child->Name(), name) == 0)
++			return child;
++	}
++	return NULL;
++}
++
++
+ BColorControl::BColorControl(BPoint leftTop, color_control_layout layout,
+ 	float cellSize, const char* name, BMessage* message, bool useOffscreen)
+ 	:
+@@ -68,14 +82,27 @@ BColorControl::BColorControl(BMessage* data)
+ 	fBlueText(NULL),
+ 	fOffscreenBitmap(NULL)
+ {
+-	int32 layout;
+-	float cellSize;
+-	bool useOffscreen;
++	int32 layout = B_CELLS_32x8;
++	float cellSize = 8;
++	bool useOffscreen = false;
+ 
+ 	data->FindInt32("_layout", &layout);
+ 	data->FindFloat("_csize", &cellSize);
+ 	data->FindBool("_use_off", &useOffscreen);
+ 
++	// The archive may come from another team: accept only the five
++	// layouts (_InitData() divides by the number of columns).
++	switch (layout) {
++		case B_CELLS_4x64:
++		case B_CELLS_8x32:
++		case B_CELLS_16x16:
++		case B_CELLS_32x8:
++		case B_CELLS_64x4:
++			break;
++		default:
++			layout = B_CELLS_32x8;
++	}
++
+ 	_InitData((color_control_layout)layout, cellSize, useOffscreen, data);
+ }
+ 
+@@ -111,15 +138,26 @@ BColorControl::_InitData(color_control_layout layout, float size,
+ 	blue = gSystemCatalog.GetString(blue, "ColorControl");
+ 
+ 	if (data != NULL) {
+-		fRedText = (BTextControl*)FindView("_red");
+-		fGreenText = (BTextControl*)FindView("_green");
+-		fBlueText = (BTextControl*)FindView("_blue");
+-
+-		int32 value = 0;
+-		data->FindInt32("_val", &value);
++		// The archive may come from another team: the text fields may be
++		// missing or not be text fields.
++		fRedText = dynamic_cast<BTextControl*>(child_named(this, "_red"));
++		fGreenText = dynamic_cast<BTextControl*>(child_named(this, "_green"));
++		fBlueText = dynamic_cast<BTextControl*>(child_named(this, "_blue"));
++		if (fRedText == NULL || fGreenText == NULL || fBlueText == NULL) {
++			// make new ones
++			static const char* kNames[] = { "_red", "_green", "_blue" };
++			for (int32 i = 0; i < 3; i++) {
++				BView* view = child_named(this, kNames[i]);
++				if (view != NULL) {
++					view->RemoveSelf();
++					delete view;
++				}
++			}
++			fRedText = fGreenText = fBlueText = NULL;
++		}
++	}
+ 
+-		SetValue(value);
+-	} else {
++	if (fRedText == NULL) {
+ 		BRect textRect(0.0f, 0.0f, 0.0f, 0.0f);
+ 		float labelWidth = std::max(StringWidth(red),
+ 			std::max(StringWidth(green), StringWidth(blue)))
+@@ -186,6 +224,13 @@ BColorControl::_InitData(color_control_layout layout, float size,
+ 	fGreenText->SetAlignment(B_ALIGN_LEFT, B_ALIGN_RIGHT);
+ 	fBlueText->SetAlignment(B_ALIGN_LEFT, B_ALIGN_RIGHT);
+ 
++	if (data != NULL) {
++		int32 value = 0;
++		data->FindInt32("_val", &value);
++
++		SetValue(value);
++	}
++
+ 	ResizeToPreferred();
+ 
+ 	if (useOffscreen) {
+-- 
+2.56.1.windows.2
+
+
+From 159ed1b078d90aeea402f5463e855145360a8e9b Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 05:06:17 -0600
+Subject: [PATCH 2/3] BColorControl: replace text fields that are half made
+
+The archive constructor uses the archived "_red", "_green" and "_blue"
+text controls. When unarchiving a managed archive fails, the unarchiver
+stops calling AllUnarchived() for the objects after the failing one, so
+those text controls have no text view, and _InitData() crashed in
+SetAlignment().
+
+Make new text fields also when the archived ones have no text view.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/interface/ColorControl.cpp | 7 +++++--
+ 1 file changed, 5 insertions(+), 2 deletions(-)
+
+diff --git a/src/kits/interface/ColorControl.cpp b/src/kits/interface/ColorControl.cpp
+index 546dd8ea0f..21c15172c5 100644
+--- a/src/kits/interface/ColorControl.cpp
++++ b/src/kits/interface/ColorControl.cpp
+@@ -139,11 +139,14 @@ BColorControl::_InitData(color_control_layout layout, float size,
+ 
+ 	if (data != NULL) {
+ 		// The archive may come from another team: the text fields may be
+-		// missing or not be text fields.
++		// missing, not be text fields, or be half made (when unarchiving
++		// failed before their AllUnarchived()).
+ 		fRedText = dynamic_cast<BTextControl*>(child_named(this, "_red"));
+ 		fGreenText = dynamic_cast<BTextControl*>(child_named(this, "_green"));
+ 		fBlueText = dynamic_cast<BTextControl*>(child_named(this, "_blue"));
+-		if (fRedText == NULL || fGreenText == NULL || fBlueText == NULL) {
++		if (fRedText == NULL || fGreenText == NULL || fBlueText == NULL
++			|| fRedText->TextView() == NULL || fGreenText->TextView() == NULL
++			|| fBlueText->TextView() == NULL) {
+ 			// make new ones
+ 			static const char* kNames[] = { "_red", "_green", "_blue" };
+ 			for (int32 i = 0; i < 3; i++) {
+-- 
+2.56.1.windows.2
+
+
+From 1d52a2aa6fbaaf0c3c352301ab5ca39771caf815 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 10:37:26 -0600
+Subject: [PATCH 3/3] BColorControl: limit the cell size an archive gives
+
+The archive constructor took any cell size. It sets the size of the
+control, and the color ramps are drawn with a line for each pixel of
+their width: a fuzzed archive with a cell size of 786432 made a palette
+25 million pixels wide, and drawing it did not end (on main it crashed
+in BView::AddLine() instead).
+
+Archives are not only read from an application's own files: Tracker's
+desktop and Deskbar are shelves, which instantiate replicants that any
+team can send them.
+
+Take the default size, 8, when the archive gives one that is not
+positive or larger than 256. SetCellSize() is not changed: there the
+size comes from the application.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/interface/ColorControl.cpp | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/src/kits/interface/ColorControl.cpp b/src/kits/interface/ColorControl.cpp
+index 21c15172c5..c806aa0778 100644
+--- a/src/kits/interface/ColorControl.cpp
++++ b/src/kits/interface/ColorControl.cpp
+@@ -38,6 +38,7 @@ using BPrivate::gSystemCatalog;
+ 
+ static const uint32 kMsgColorEntered = 'ccol';
+ static const float kMinCellSize = 6.0f;
++static const float kMaxArchivedCellSize = 256.0f;
+ static const float kSelectorPenSize = 2.0f;
+ static const float kSelectorSize = 4.0f;
+ static const float kSelectorHSpacing = 2.0f;
+@@ -103,6 +104,11 @@ BColorControl::BColorControl(BMessage* data)
+ 			layout = B_CELLS_32x8;
+ 	}
+ 
++	// The cell size sets the size of the control, and drawing it draws a
++	// line for each pixel of its width: a huge one takes forever.
++	if (!(cellSize > 0 && cellSize <= kMaxArchivedCellSize))
++		cellSize = 8;
++
+ 	_InitData((color_control_layout)layout, cellSize, useOffscreen, data);
+ }
+ 
+-- 
+2.56.1.windows.2
+

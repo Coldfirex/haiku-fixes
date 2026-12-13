@@ -1,0 +1,74 @@
+From 202c61ec7d223460927afc123e72f790c55bbac0 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 20:46:09 -0600
+Subject: [PATCH] BPictureButton: work without pictures from an archive
+
+The archive constructor takes the four pictures from the archive and
+leaves the missing ones NULL. Archive() then used the two enabled ones
+without checking, and Draw() called debugger() when the button is
+disabled without the disabled pictures. Archives come from other
+teams: an app can send one to Tracker's desktop shelf or to Deskbar,
+which instantiate and draw it, and Tracker archives the replicants on
+its shelf to save them. So a crafted archive crashed the shelf's team
+on saving, or stopped it in the debugger when drawn.
+
+Archive only the pictures there are, as was done for the disabled
+ones, and draw the enabled picture when a disabled one is missing.
+DrawPicture() does nothing for a missing picture.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/interface/PictureButton.cpp | 23 ++++++++++++-----------
+ 1 file changed, 12 insertions(+), 11 deletions(-)
+
+diff --git a/src/kits/interface/PictureButton.cpp b/src/kits/interface/PictureButton.cpp
+index 060e20cf5b..0dcbbce00e 100644
+--- a/src/kits/interface/PictureButton.cpp
++++ b/src/kits/interface/PictureButton.cpp
+@@ -86,14 +86,16 @@ BPictureButton::Archive(BMessage* data, bool deep) const
+ 	// Fill out message, depending on whether a deep copy is required or not.
+ 	if (deep) {
+ 		BMessage pictureArchive;
+-		if (fEnabledOn->Archive(&pictureArchive, deep) == B_OK) {
++		if (fEnabledOn != NULL
++			&& fEnabledOn->Archive(&pictureArchive, deep) == B_OK) {
+ 			err = data->AddMessage("_e_on", &pictureArchive);
+ 			if (err != B_OK)
+ 				return err;
+ 		}
+ 
+ 		pictureArchive.MakeEmpty();
+-		if (fEnabledOff->Archive(&pictureArchive, deep) == B_OK) {
++		if (fEnabledOff != NULL
++			&& fEnabledOff->Archive(&pictureArchive, deep) == B_OK) {
+ 			err = data->AddMessage("_e_off", &pictureArchive);
+ 			if (err != B_OK)
+ 				return err;
+@@ -197,15 +199,14 @@ BPictureButton::Draw(BRect updateRect)
+ 		else
+ 			DrawPicture(fEnabledOff);
+ 	} else {
+-
+-		if (fDisabledOff == NULL
+-			|| (fDisabledOn == NULL && fBehavior == B_TWO_STATE_BUTTON))
+-			debugger("Need to set the 'disabled' pictures for this BPictureButton ");
+-
+-		if (Value() == B_CONTROL_ON)
+-			DrawPicture(fDisabledOn);
+-		else
+-			DrawPicture(fDisabledOff);
++		// Without the 'disabled' pictures (a button unarchived from another
++		// team's message may have none), draw the enabled ones instead of
++		// stopping the team.
++		const BPicture* picture = Value() == B_CONTROL_ON
++			? fDisabledOn : fDisabledOff;
++		if (picture == NULL)
++			picture = Value() == B_CONTROL_ON ? fEnabledOn : fEnabledOff;
++		DrawPicture(picture);
+ 	}
+ 
+ 	if (IsFocus()) {
+-- 
+2.56.1.windows.2
+

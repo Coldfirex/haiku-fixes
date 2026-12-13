@@ -1,0 +1,66 @@
+From 02a3e889583d9cc46532b86219973f59840663e4 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 22:53:15 -0600
+Subject: [PATCH] _BMCMenuBar_: work without a menu field as parent
+
+The menu bar of a BMenuField took its parent as the menu field with a
+static_cast in AttachedToWindow(), and Draw(), FrameResized() and
+SetEnabled() used it. _BMCMenuBar_ has an Instantiate(), so an archive
+from another team can make one alone, which shelves (Tracker's desktop,
+Deskbar) then attach: with no parent it crashed in Draw(), under
+another kind of view it used that view as a BMenuField.
+
+Use a dynamic_cast, and skip the menu field work when there is none.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/interface/BMCPrivate.cpp | 11 +++++++----
+ 1 file changed, 7 insertions(+), 4 deletions(-)
+
+diff --git a/src/kits/interface/BMCPrivate.cpp b/src/kits/interface/BMCPrivate.cpp
+index 3ac4862f2b..da677514ac 100644
+--- a/src/kits/interface/BMCPrivate.cpp
++++ b/src/kits/interface/BMCPrivate.cpp
+@@ -155,7 +155,9 @@ _BMCMenuBar_::Instantiate(BMessage* data)
+ void
+ _BMCMenuBar_::AttachedToWindow()
+ {
+-	fMenuField = static_cast<BMenuField*>(Parent());
++	// A menu bar unarchived from another team's message may be attached
++	// without a menu field, or to another kind of view.
++	fMenuField = dynamic_cast<BMenuField*>(Parent());
+ 
+ 	// Don't cause the KeyMenuBar to change by being attached
+ 	BMenuBar* menuBar = Window()->KeyMenuBar();
+@@ -174,7 +176,7 @@ _BMCMenuBar_::AttachedToWindow()
+ void
+ _BMCMenuBar_::Draw(BRect updateRect)
+ {
+-	if ((Flags() & B_SUPPORTS_LAYOUT) == 0) {
++	if ((Flags() & B_SUPPORTS_LAYOUT) == 0 && fMenuField != NULL) {
+ 		if (fFixedSize) {
+ 			// Set the width of the menu bar because the menu bar bounds may have
+ 			// been expanded by the selected menu item.
+@@ -226,7 +228,7 @@ _BMCMenuBar_::FrameResized(float width, float height)
+ 	float diff = width - fPreviousWidth;
+ 	fPreviousWidth = width;
+ 
+-	if (Window() != NULL && diff != 0) {
++	if (Window() != NULL && fMenuField != NULL && diff != 0) {
+ 		BRect dirty(fMenuField->Bounds());
+ 		if (diff > 0) {
+ 			// clean up the dirty right border of
+@@ -298,7 +300,8 @@ _BMCMenuBar_::SetMaxContentWidth(float width)
+ void
+ _BMCMenuBar_::SetEnabled(bool enabled)
+ {
+-	fMenuField->SetEnabled(enabled);
++	if (fMenuField != NULL)
++		fMenuField->SetEnabled(enabled);
+ 
+ 	BMenuBar::SetEnabled(enabled);
+ }
+-- 
+2.56.1.windows.2
+

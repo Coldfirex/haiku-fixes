@@ -1,0 +1,41 @@
+From a4edd72625bee976b73a7ebfb9d3309c1bfc0fff Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 22:52:28 -0600
+Subject: [PATCH] BPicture: do not stop the team on an archive of another
+ version
+
+The archive constructor called debugger() for version 0 ("old style")
+data, which any archive without a "_ver" field has. Archives can come
+from another team: shelves (Tracker's desktop, Deskbar) instantiate
+them, and a BPictureButton archive holds BPicture archives.
+
+Leave such a picture empty, as one of an unknown version already is.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/interface/Picture.cpp | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/src/kits/interface/Picture.cpp b/src/kits/interface/Picture.cpp
+index 95779a33c3..38afec2b30 100644
+--- a/src/kits/interface/Picture.cpp
++++ b/src/kits/interface/Picture.cpp
+@@ -177,10 +177,10 @@ BPicture::BPicture(BMessage* data)
+ 		fExtent->AddPicture(picture);
+ 	}
+ 
+-	if (version == 0) {
+-		// TODO: For now. We'll see if it's worth to support old style data
+-		debugger("old style BPicture data is not supported");
+-	} else if (version == 1) {
++	// TODO: For now. We'll see if it's worth to support old style data
++	// (version 0). The archive may come from another team, so a picture
++	// with data of another version stays empty instead of stopping the team.
++	if (version == 1) {
+ 		fExtent->ImportData(pictureData, size);
+ 
+ //		swap_data(fExtent->fNewData, fExtent->fNewSize);
+-- 
+2.56.1.windows.2
+

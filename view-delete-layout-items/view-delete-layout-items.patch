@@ -1,0 +1,52 @@
+From 2b2141ebe63687d8971f16391d50d00454ce572f Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 08:18:18 -0600
+Subject: [PATCH] BView: delete the layout items of a view that has no parent
+
+A view's layout items point to it, and the view keeps a list of them.
+When a view is deleted, it removes those items from their layouts and
+deletes them, but only if it has a parent with a layout. Items of any
+other view were left in their layouts, pointing to freed memory, and
+the next layout of them used it.
+
+BLayout::AddItem() makes an item's view a child of the layout's target,
+so this does not happen through the API, but it does with archives.
+Tracker's desktop and Deskbar are shelves, which instantiate replicants
+that any team can send them. A fuzzed BSplitView archive whose child
+list is missing named its views only through the split layout's items.
+Unarchiving the layout failed, so the views, which no view had adopted,
+were deleted, and sizing the split view used them. A BGroupView archive
+whose layout names a missing item does the same.
+
+A view that is deleted now always removes and deletes its layout items.
+RemoveSelf() is not changed: a view that is only removed from its
+parent keeps its items where the parent has no layout.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/interface/View.cpp | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/src/kits/interface/View.cpp b/src/kits/interface/View.cpp
+index 157821e836..6f06d4e8fd 100644
+--- a/src/kits/interface/View.cpp
++++ b/src/kits/interface/View.cpp
+@@ -5122,8 +5122,13 @@ BView::_RemoveSelf()
+ void
+ BView::_RemoveLayoutItemsFromLayout(bool deleteItems)
+ {
+-	if (fParent == NULL || fParent->fLayoutData->fLayout == NULL)
++	// A view that is deleted takes its layout items with it, wherever it
++	// is: they point to it. A layout without a target view, or a layout
++	// from an archive, can have items for views without a parent.
++	if (!deleteItems
++		&& (fParent == NULL || fParent->fLayoutData->fLayout == NULL)) {
+ 		return;
++	}
+ 
+ 	int32 index = fLayoutData->fLayoutItems.CountItems();
+ 	while (index-- > 0) {
+-- 
+2.56.1.windows.2
+

@@ -1,0 +1,85 @@
+From 8a7cfc915f722e32245998e0e72f3e4e5cfc31d2 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 04:57:26 -0600
+Subject: [PATCH] BChannelSlider: check the channels an archive gives
+
+The archive constructor of BChannelControl took the channel count and
+the current channel from the archive unchecked. The current channel
+indexes the channel arrays, also for writes, and a huge count made the
+constructor allocate and loop over millions of channels (or throw
+bad_alloc). Shelves (Tracker's desktop, Deskbar) instantiate archives
+from any team.
+
+Use channel 0 when the current channel is not one of the archived
+ones, and let BChannelSlider::Instantiate() refuse an archive that does
+not have 1 to 32 channels (MaxChannelCount()).
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/interface/ChannelControl.cpp |  5 +++++
+ src/kits/interface/ChannelSlider.cpp  | 17 +++++++++++++----
+ 2 files changed, 18 insertions(+), 4 deletions(-)
+
+diff --git a/src/kits/interface/ChannelControl.cpp b/src/kits/interface/ChannelControl.cpp
+index 4e8f51ea1a..6fb381ddcc 100644
+--- a/src/kits/interface/ChannelControl.cpp
++++ b/src/kits/interface/ChannelControl.cpp
+@@ -110,6 +110,11 @@ BChannelControl::BChannelControl(BMessage* archive)
+ 	archive->FindInt32("be:_m_channel_count", &fChannelCount);
+ 	archive->FindInt32("be:_m_value_channel", &fCurrentChannel);
+ 
++	// The archive may come from another team: the current channel indexes
++	// the channel arrays.
++	if (fCurrentChannel < 0 || fCurrentChannel >= fChannelCount)
++		fCurrentChannel = 0;
++
+ 	if (fChannelCount > 0) {
+ 		fChannelMin = new int32[fChannelCount];
+ 		memset(fChannelMin, 0, sizeof(int32) * fChannelCount);
+diff --git a/src/kits/interface/ChannelSlider.cpp b/src/kits/interface/ChannelSlider.cpp
+index c9aef70b34..041bbf14e2 100644
+--- a/src/kits/interface/ChannelSlider.cpp
++++ b/src/kits/interface/ChannelSlider.cpp
+@@ -74,6 +74,7 @@ sPropertyInfo[] = {
+ 
+ 
+ const static float kPadding = 3.0;
++const static int32 kMaxChannelCount = 32;
+ 
+ 
+ BChannelSlider::BChannelSlider(BRect area, const char* name, const char* label,
+@@ -130,10 +131,18 @@ BChannelSlider::~BChannelSlider()
+ BArchivable*
+ BChannelSlider::Instantiate(BMessage* archive)
+ {
+-	if (validate_instantiation(archive, "BChannelSlider"))
+-		return new (std::nothrow) BChannelSlider(archive);
++	if (!validate_instantiation(archive, "BChannelSlider"))
++		return NULL;
+ 
+-	return NULL;
++	// The archive may come from another team: the constructor allocates
++	// and loops over the channels it gives.
++	int32 channelCount;
++	if (archive->FindInt32("be:_m_channel_count", &channelCount) != B_OK
++		|| channelCount < 1 || channelCount > kMaxChannelCount) {
++		return NULL;
++	}
++
++	return new (std::nothrow) BChannelSlider(archive);
+ }
+ 
+ 
+@@ -531,7 +540,7 @@ BChannelSlider::SetOrientation(orientation orientation)
+ int32
+ BChannelSlider::MaxChannelCount() const
+ {
+-	return 32;
++	return kMaxChannelCount;
+ }
+ 
+ 
+-- 
+2.56.1.windows.2
+
