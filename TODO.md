@@ -440,10 +440,9 @@ Details: pqc-review/STATUS ("RNG note"). Checked 2026-12-12: both true on main.
 Suggested order, if the user wants it: RDRAND/RDSEED as an extra entropy source -> secure_get_random() from the
 CSPRNG -> Yarrow to ChaCha20. Each a separate small change with its own tests.
 
-
 ## Performance and scaling audit: open items (perf-audit/README.md)
 - F19 page allocator: thread page faults collapse (VM 109 pagechurn threads 479k -> 35k pages/s); measure on the 8-core laptop (bench/pagechurn.c), then decide on a per-CPU free-page cache.
 - F24 follow-up: registrar timer_thread cost per message (BList::IndexOf over all runners, EventQueue memmove per firing); limits 1000 runners x 10 ms even with #1370.
 - #1366 (signal_lock): retest if #1275's code changes.
 - F25 (nice-19 hogs slow program start 15x): decided 2026-12-13 to record only (floor fix starves niced threads; #1274 does not cover it). When #978 or #1105 merges, rerun the shell-loop + forklat test with two nice-19 cspin (results/vm108-f25-sched-kernels.txt).
-- F9 fd free-slot hint (branch vfs-fd-free-hint, 3f446377e6, not pushed): build x86_64 + gcc2 kernels; VM 108: fdscan stock vs patched, fdorder (POSIX lowest-fd model test), vfsstress soak; VM 109 32-bit; then review + hf folder. Checked: no RenkuOS PR on insert_fd/fd table (2026-12-13).
+

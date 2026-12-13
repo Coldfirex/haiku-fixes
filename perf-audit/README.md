@@ -49,7 +49,7 @@ EXPERIMENT (not a PR): exp-mutex-spin = spin up to 400 cpu_pause() before blocki
 | F6 | create_port/delete_port | 739k -> 121k | 745k -> 124k | sPortsLock write | open (convoy) |
 | F7 | socket()/close() UDP / TCP | 419k -> 112k / 386k -> 66k | 393k -> 117k / 360k -> 36k | sSocketLock, sChainLock, TCP: 4x cancel_timer + 4x wait_for_timer on sTimerLock | open |
 | F8 | TCP timers | - | - | all TCP timers of all connections on one unsorted list (stack/utility.cpp), scanned fully on every timer-thread wakeup and rescanned from the head after every fired timer; TIME_WAIT keeps a timer 120 s per closed connection | open, bench/tcpchurn.c |
-| F9 | new fd | - | - | insert_fd() scans the table linearly from slot 0 under the write lock: O(open fds) per open/socket/dup | open, bench/fdscan.c (default RLIMIT_NOFILE 256 hides it) |
+| F9 | new fd | - | - | insert_fd() scans the table linearly from slot 0 under the write lock: O(open fds) per open/socket/dup | fix: vfs-fd-free-hint (8000 held: 190k -> 831k open/close/s) |
 | F10 | readdir /boot/system/lib | 27k -> 18k | 28k -> 18k | packagefs | not analysed |
 | F11 | pthread cond ping-pong pairs (one team) | 143k -> 76k (N=4 already 83k) | - | user_mutex / condvar | not analysed |
 | F12 | thread create+join, fork+exec | 38k -> 35k, 875 -> 1963 (28%) | - | team/thread creation (areas, VFS) | not analysed |

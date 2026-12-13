@@ -1,0 +1,97 @@
+From d4631faa743c48a7b5e9001cc326b418dd16bdca Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 15:43:34 -0600
+Subject: [PATCH] vfs: start the search for a free descriptor at the first free
+ slot
+
+insert_fd(), used by open(), socket(), dup() and every other call that
+creates a descriptor, looked for the lowest free slot from slot 0 each
+time, under the I/O context's write lock. With many descriptors open,
+each new one cost a scan over all of them while blocking every other
+thread of the team that opens, closes or looks up a descriptor.
+
+The I/O context now remembers the slot below which all are in use.
+insert_fd() starts there (unless asked for a higher slot), moves it to
+the slot it finds, and closing a descriptor, also on exec(), moves it
+back down. It is only ever lower than or equal to the first free slot,
+so the lowest free descriptor is still returned, as POSIX requires.
+Linux (files_struct next_fd) and FreeBSD (fd_freefile) keep the same
+hint.
+
+open()+close() per second with N descriptors already open (bench fdscan,
+2-vCPU VMs, each kernel measured after a fresh boot):
+- x86_64:     0: 821k -> 794k, 1000: 588k -> 811k, 8000: 190k -> 831k
+- x86 (gcc2): 0: 751k -> 757k, 1000: 532k -> 754k, 8000: 179k -> 754k
+stress-ng --dup (fills the 256-slot default table): 274k -> 541k
+bogo ops/s on x86_64, 252k -> 457k on x86.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ headers/private/kernel/vfs.h | 2 ++
+ src/system/kernel/fs/fd.cpp  | 9 +++++++++
+ src/system/kernel/fs/vfs.cpp | 2 ++
+ 3 files changed, 13 insertions(+)
+
+diff --git a/headers/private/kernel/vfs.h b/headers/private/kernel/vfs.h
+index 51fd1b5d29..dc91b97e5a 100644
+--- a/headers/private/kernel/vfs.h
++++ b/headers/private/kernel/vfs.h
+@@ -53,6 +53,8 @@ typedef struct io_context {
+ 	int32		ref_count;
+ 	uint32		table_size;
+ 	uint32		num_used_fds;
++	uint32		first_free_fd;
++		// all slots below it are in use; may be lower than the first free one
+ 	struct file_descriptor **fds;
+ 	struct select_info **select_infos;
+ 	uint8		*fds_close_on_exec;
+diff --git a/src/system/kernel/fs/fd.cpp b/src/system/kernel/fs/fd.cpp
+index 54a4712f0e..28c39786fa 100644
+--- a/src/system/kernel/fs/fd.cpp
++++ b/src/system/kernel/fs/fd.cpp
+@@ -146,12 +146,19 @@ insert_fd(struct io_context* context, struct file_descriptor* descriptor,
+ 
+ 	WriteLocker locker(context->lock);
+ 
++	// the slots below first_free_fd are known to be in use
++	const bool fromFirstFree = (uint32)firstIndex <= context->first_free_fd;
++	if (fromFirstFree)
++		firstIndex = context->first_free_fd;
++
+ 	for (i = firstIndex; i < context->table_size; i++) {
+ 		if (!context->fds[i]) {
+ 			fd = i;
+ 			break;
+ 		}
+ 	}
++	if (fromFirstFree)
++		context->first_free_fd = i;
+ 	if (fd < 0)
+ 		return B_NO_MORE_FDS;
+ 
+@@ -381,6 +388,8 @@ remove_fd(struct io_context* context, int fd)
+ 		fd_set_close_on_exec(context, fd, false);
+ 		fd_set_close_on_fork(context, fd, false);
+ 		context->num_used_fds--;
++		if ((uint32)fd < context->first_free_fd)
++			context->first_free_fd = fd;
+ 
+ 		selectInfos = context->select_infos[fd];
+ 		context->select_infos[fd] = NULL;
+diff --git a/src/system/kernel/fs/vfs.cpp b/src/system/kernel/fs/vfs.cpp
+index 58de319084..4742150489 100644
+--- a/src/system/kernel/fs/vfs.cpp
++++ b/src/system/kernel/fs/vfs.cpp
+@@ -5013,6 +5013,8 @@ vfs_exec_io_context(io_context* context)
+ 		if (descriptor != NULL && fd_close_on_exec(context, i)) {
+ 			context->fds[i] = NULL;
+ 			context->num_used_fds--;
++			if (i < context->first_free_fd)
++				context->first_free_fd = i;
+ 
+ 			remove = true;
+ 		}
+-- 
+2.56.1.windows.2
+

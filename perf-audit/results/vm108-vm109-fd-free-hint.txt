@@ -1,0 +1,223 @@
+# F9 fd free-slot hint, 2026-12-13. Kernels: x86_64 5b3d02ea, x86 gcc2 f9f87367 (main f3139561f5 + patch). Stock: VM 108 6cfb55b9, VM 109 3da4451b.
+# First runs (vm108fd/vm109fd): fdorder/fdscan were limited to 256 fds (bench bug, fixed); stress parts valid.
+## vm108fd
+stock kernel 6cfb55b9
+ 21:59:13  up  0:16,  0 users,  load average: 0.00, 0.00, 0.00
+built
+extracted
+=== STOCK
+fdorder: FAIL dup2 got -1 want 1295 (errno Bad file descriptor)
+setrlimit: Operation not allowed
+setrlimit: Operation not allowed
+fdorder: FAIL dup2 got -1 want 1295 (errno Bad file descriptor)
+setrlimit: Operation not allowed
+# RLIMIT_NOFILE 256
+# held   open/close/s  socket/close/s
+     0       800616         175803
+   100       832248         184869
+hold: Too many open files
+open_close        N=1     632782    632782  100%  N=2      39824     19912    3%  N=4      46042     11511    2%
+dup_close         N=1    2040432   2040432  100%  N=2      42330     21165    1%  N=4      25285      6321    0%
+open_close        N=1     650613    650613  100%  N=2     105371     52685    8%
+stress-ng: metrc: [521] open              16378     20.00      0.30     17.43       818.86         924.17
+stress-ng: info:  [521] failed: 0
+stress-ng: metrc: [526] dup             5473290     20.00      5.40     32.75    273660.27      143451.25
+stress-ng: info:  [526] failed: 0
+snapshot: {"data":"UPID:pve:000E1363:076198C0:6B1F1591:qmsnapshot:108:
+A reboot is necessary to complete the installation process.
+up with /boot/system/kernel_x86_64 5b3d02ea
+=== FD HINT
+fdorder: FAIL dup2 got -1 want 1295 (errno Bad file descriptor)
+setrlimit: Operation not allowed
+setrlimit: Operation not allowed
+fdorder: FAIL dup2 got -1 want 1295 (errno Bad file descriptor)
+setrlimit: Operation not allowed
+# RLIMIT_NOFILE 256
+# held   open/close/s  socket/close/s
+     0       824822         189944
+   100       816976         189163
+hold: Too many open files
+open_close        N=1     257815    257815  100%  N=2      60015     30008   12%  N=4      46772     11693    5%
+dup_close         N=1    2135260   2135260  100%  N=2      39104     19552    1%  N=4      24080      6020    0%
+open_close        N=1     250677    250677  100%  N=2     303413    151707   61%
+stress-ng: metrc: [455] open              16378     20.00      0.21     16.99       818.89         951.96
+stress-ng: info:  [455] failed: 0
+stress-ng: metrc: [460] dup            10825624     20.00     10.27     20.84    541211.96      347961.71
+stress-ng: info:  [460] failed: 0
+[A] VM alive
+=== vfsstress 40 + 10-min soak
+	direct block runs		666 (1.92 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+VFSSTRESS-DONE
+[V] VM alive
+vfswalk: 16 threads 600 s: 27094275 ops, 0 unexpected errors
+soak-clean-unmount-OK
+	direct block runs		655 (2.08 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+[S] VM alive
+=== stress-ng fd-heavy mix
+stress-ng: metrc: [1434] stressor       bogo ops real time  usr time  sys time   bogo ops/s     bogo ops/s
+stress-ng: metrc: [1434]                           (secs)    (secs)    (secs)   (real time) (usr+sys time)
+stress-ng: metrc: [1434] open              16378    120.00      0.30     16.33       136.48         984.56
+stress-ng: metrc: [1434] dup            59878844    120.00     57.26     93.08    498981.95      398273.99
+stress-ng: metrc: [1434] sock               2149    131.02      0.51     10.19        16.40         200.95
+stress-ng: metrc: [1434] fork              61054    119.99      4.54     24.60       508.81        2095.16
+stress-ng: info:  [1434] failed: 0
+[N] VM alive
+rollback: {"data":"UPID:pve:000E3194:076470B1:6B1F1CD8:qmrollback:108:
+status after rollback: "status":"stopped"
+up with /boot/system/kernel_x86_64 6cfb55b9
+delete snapshot: {"data":"UPID:pve:000E34AC:0764ABE3:6B1F1D70:qmdelsnapshot:1
+"name":"pre-base-update-claude" "name":"current" 
+## vm108fd2
+stock kernel 6cfb55b9
+k64-fd
+built
+extracted
+up with /boot/system/kernel_x86_64 6cfb55b9
+=== STOCK (fresh boot)
+ 22:37:45  up  0:00,  0 users,  load average: 0.06, 0.03, 0.01
+fdorder: OK (100000 rounds)
+# RLIMIT_NOFILE 8192
+# held   open/close/s  socket/close/s
+     0       820724         186819
+   100       794455         184625
+  1000       587922         171900
+  4000       300038         134281
+  8000       189660         104494
+open_close        N=1     259833    259833  100%  N=2      54288     27144   10%  N=4      40688     10172    4%
+dup_close         N=1    2092445   2092445  100%  N=2      51626     25813    1%  N=4      33728      8432    0%
+open_close        N=1     260881    260881  100%  N=2      56869     28434   11%  N=4      42170     10543    4%
+dup_close         N=1    2108474   2108474  100%  N=2      57584     28792    1%  N=4      24720      6180    0%
+open_close        N=1     250613    250613  100%  N=2     307024    153512   61%
+snapshot: {"data":"UPID:pve:000E3957:07650F8C:6B1F1E6F:qmsnapshot:108:
+A reboot is necessary to complete the installation process.
+up with /boot/system/kernel_x86_64 5b3d02ea
+=== FD HINT (fresh boot)
+ 22:41:45  up  0:00,  0 users,  load average: 0.11, 0.03, 0.01
+fdorder: OK (100000 rounds)
+# RLIMIT_NOFILE 8192
+# held   open/close/s  socket/close/s
+     0       794290         171573
+   100       794705         179858
+  1000       811292         183839
+  4000       833657         188258
+  8000       830715         185944
+open_close        N=1     260925    260925  100%  N=2      65109     32554   12%  N=4      37210      9303    4%
+dup_close         N=1    2123504   2123504  100%  N=2      36581     18291    1%  N=4      23285      5821    0%
+open_close        N=1     241387    241387  100%  N=2      75396     37698   16%  N=4      41461     10365    4%
+dup_close         N=1    2108105   2108105  100%  N=2      41685     20842    1%  N=4      27290      6823    0%
+open_close        N=1     228480    228480  100%  N=2     302032    151016   66%
+[A] VM alive
+rollback: {"data":"UPID:pve:000E3D6F:07656D6D:6B1F1F5F:qmrollback:108:
+status after rollback: "status":"stopped"
+up with /boot/system/kernel_x86_64 6cfb55b9
+delete snapshot: {"data":"UPID:pve:000E4067:0765A892:6B1F1FF7:qmdelsnapshot:1
+"name":"pre-base-update-claude" "name":"current" 
+## vm109fd
+stock kernel 3da4451b
+built
+=== build
+ 3 files changed, 13 insertions(+)
+jam=0
+f9f87367
+fd kernel f9f87367
+=== STOCK
+fdorder: FAIL dup2 got -1 want 1295 (errno Bad file descriptor)
+setrlimit: Operation not allowed
+setrlimit: Operation not allowed
+fdorder: FAIL dup2 got -1 want 1295 (errno Bad file descriptor)
+setrlimit: Operation not allowed
+# RLIMIT_NOFILE 256
+# held   open/close/s  socket/close/s
+     0       793151         231559
+   100       761279         229628
+hold: Too many open files
+open_close        N=1     581753    581753  100%  N=2      40693     20346    3%  N=4      42986     10747    2%
+dup_close         N=1    1813716   1813716  100%  N=2      37280     18640    1%  N=4      27712      6928    0%
+stress-ng: metrc: [705] open              16378     20.00      0.32     15.61       818.88        1028.39
+stress-ng: info:  [705] failed: 0
+stress-ng: metrc: [710] dup             5032792     20.00      6.35     31.67    251611.62      132372.60
+stress-ng: info:  [710] failed: 0
+packed
+snapshot: {"data":"UPID:pve:000E1747:0761F5C3:6B1F167F:qmsnapshot:109:
+A reboot is necessary to complete the installation process.
+up with kernel f9f87367
+=== FD HINT
+fdorder: FAIL dup2 got -1 want 1295 (errno Bad file descriptor)
+setrlimit: Operation not allowed
+setrlimit: Operation not allowed
+fdorder: FAIL dup2 got -1 want 1295 (errno Bad file descriptor)
+setrlimit: Operation not allowed
+# RLIMIT_NOFILE 256
+# held   open/close/s  socket/close/s
+     0       711519         235364
+   100       765096         241573
+hold: Too many open files
+open_close        N=1     269240    269240  100%  N=2      59360     29680   11%  N=4      39445      9861    4%
+dup_close         N=1    1833659   1833659  100%  N=2      24416     12208    1%  N=4      22789      5697    0%
+stress-ng: metrc: [405] open              16378     20.00      0.34     16.77       818.89         957.29
+stress-ng: info:  [405] failed: 0
+stress-ng: metrc: [410] dup             9142948     20.00     11.45     20.50    457128.58      286168.02
+stress-ng: info:  [410] failed: 0
+=== vfsstress 40 + 10-min soak
+	direct block runs		663 (1.91 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+VFSSTRESS-DONE
+vfswalk: 16 threads 600 s: 26137661 ops, 0 unexpected errors
+soak-clean-unmount-OK
+	direct block runs		659 (2.03 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+stress-ng: metrc: [1384] stressor       bogo ops real time  usr time  sys time   bogo ops/s     bogo ops/s
+stress-ng: metrc: [1384]                           (secs)    (secs)    (secs)   (real time) (usr+sys time)
+stress-ng: metrc: [1384] open              16378    120.00      0.30     10.97       136.49        1453.18
+stress-ng: metrc: [1384] dup            56141301    119.99     65.74     93.92    467869.99      351638.18
+stress-ng: metrc: [1384] sock               1665    120.81      0.37      6.89        13.78         229.30
+stress-ng: metrc: [1384] fork              38294    119.99      2.15     38.04       319.13         952.69
+stress-ng: info:  [1384] failed: 0
+rollback: {"data":"UPID:pve:000E34B5:0764AC6F:6B1F1D71:qmrollback:109:
+status after rollback: "status":"stopped"
+up with kernel 3da4451b
+delete snapshot: {"data":"UPID:pve:000E37AE:0764E7A0:6B1F1E09:qmdelsnapshot:1
+"name":"pre-base-update-claude" "name":"current" 
+ALL-DONE
+## vm109fd2
+stock kernel 3da4451b
+built
+packed
+up with kernel 3da4451b
+=== STOCK (fresh boot)
+ 16:50:36  up ???? days ??:??,  0 users,  load average: 0.06, 0.03, 0.01
+fdorder: OK (100000 rounds)
+# RLIMIT_NOFILE 8192
+# held   open/close/s  socket/close/s
+     0       750760         231949
+   100       719796         230121
+  1000       532204         202697
+  4000       292672         152611
+  8000       179362         116387
+open_close        N=1     269730    269730  100%  N=2      60058     30029   11%
+snapshot: {"data":"UPID:pve:000E45DC:07662E3C:6B1F214D:qmsnapshot:109:
+A reboot is necessary to complete the installation process.
+up with kernel f9f87367
+=== FD HINT (fresh boot)
+ 16:52:42  up  0:00,  0 users,  load average: 0.00, 0.00, 0.00
+fdorder: OK (100000 rounds)
+# RLIMIT_NOFILE 8192
+# held   open/close/s  socket/close/s
+     0       757206         238810
+   100       739438         237862
+  1000       753952         235565
+  4000       730910         229356
+  8000       753519         231508
+open_close        N=1     276829    276829  100%  N=2      65008     32504   12%
+rollback: {"data":"UPID:pve:000E47EA:07665F41:6B1F21CA:qmrollback:109:
+status after rollback: "status":"stopped"
+up with kernel 3da4451b
+delete snapshot: {"data":"UPID:pve:000E4ABC:07669A83:6B1F2262:qmdelsnapshot:1
+"name":"pre-base-update-claude" "name":"current" 
+ALL-DONE

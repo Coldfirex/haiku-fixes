@@ -25,11 +25,13 @@ static double rate(int sock)
 
 int main(int argc, char** argv)
 {
-	struct rlimit rl = { 65536, 65536 };
+	struct rlimit rl;
+	getrlimit(RLIMIT_NOFILE, &rl);
+	rl.rlim_cur = rl.rlim_max;	// the soft limit may go up to the hard one
 	if (setrlimit(RLIMIT_NOFILE, &rl) != 0) perror("setrlimit");
 	getrlimit(RLIMIT_NOFILE, &rl);
 	printf("# RLIMIT_NOFILE %ld\n# held   open/close/s  socket/close/s\n", (long)rl.rlim_cur);
-	int levels[] = { 0, 100, 1000, 5000, 20000 };
+	int levels[] = { 0, 100, 1000, 4000, 8000 };
 	int held = 0;
 	for (int l = 0; l < 5; l++) {
 		while (held < levels[l]) {

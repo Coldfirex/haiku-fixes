@@ -1,0 +1,19 @@
+State: ready (branch pushed to fork, d4631faa74; PR not opened)
+topic: perf-audit F9 (insert_fd() scans the fd table from slot 0 under the write lock)
+branch: vfs-fd-free-hint on RenkuOS/Source main (f3139561f5)
+commit: d4631faa74
+subject: vfs: start the search for a free descriptor at the first free slot
+existing-prs: none (RenkuOS/Source open + merged searched 2026-12-13: insert_fd, "fd table", "file descriptor", "lowest free"). Related merged: #1095 (own, dup() reopening a closed descriptor: the duplicate path in insert_fd, kept). haiku/master 9f2d872bd6: same linear scan in new_fd_etc().
+tests: perf-audit/results/vm108-vm109-fd-free-hint.txt
+- x86_64 VM 108 (5b3d02ea) and x86 gcc2 VM 109 (f9f87367), each after a fresh boot: fdscan open/close at 8000 held 190k -> 831k / 179k -> 754k, flat with the patch; fdorder 100000 rounds OK on stock and patched, both arches; stress-ng --dup 274k -> 541k / 252k -> 457k.
+- vfsstress 40 cycles + 10-min 16-thread soak (27.1M / 26.1M ops), checkfs clean; stress-ng open/dup/sock/fork/exec 120 s: 0 failures; no panics.
+- first runs compared stock after 16 min uptime with patched after a fresh boot: scal open_close N=1 looked 2.5x slower; the fresh-boot rerun shows equal (260k vs 261k x86_64, 270k vs 277k x86): boot-state effect, not the patch.
+review: 2026-12-13
+- siblings: every descriptor creation goes through insert_fd (new_fd, new_fd_etc, dup_fd_etc: open, socket, event_queue, attributes, queries, dup, F_DUPFD). dup2 writes a slot directly: only fills, hint stays valid. vfs_new_io_context zeroes the context (hint 0), also for fork (holes from close-on-fork: hint 0 is safe).
+- slot frees: remove_fd (close, close_fd_index) and vfs_exec_io_context (close-on-exec) lower the hint; vfs_resize_fd_table refuses to shrink while slots >= newSize are used, so hint <= newSize; growing keeps it valid. A clamp there was written and dropped as dead code.
+- locks: every read/write of first_free_fd under context->lock held for writing (insert_fd, remove_fd, vfs_exec_io_context).
+- error paths: duplicate failure after the search leaves the hint at a free slot (still valid); no free slot: hint = table_size (valid, all used).
+- firstIndex above the hint (F_DUPFD n): searched from n, hint unchanged.
+- types: uint32 like table_size; 32/64-bit tested. ABI: io_context is kernel-private; modules (unix) only pass pointers; kernel-only swap tested.
+- 80 cols checked; comments accurate.
+- REVIEW.md: kernel (medium risk): both arches, correctness model test + VFS stress, revert plan; 13+ lines in 3 files; Signed-off-by + Assisted-by; no new files.
