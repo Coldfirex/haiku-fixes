@@ -247,6 +247,17 @@ Found by campaign 5 on libfix28 (all 22 branches; seeds 91-98 x 100k, guarded 10
     in the first run and the rerun alike; replays went through a copy, fuzzrep, whose action is
     "report" (a report file on the Desktop, no alert).
 
+Campaign 5 on libfix29 (libfix28 + the amended slider commit; seeds 98, 99, 100, 111 x 100k, guarded
+103-104 x 20k): seeds 98-100 clean (98 now runs through). Seed 111 (iteration 31724) and guarded 103
+(iteration 0) and 104 (iteration 2425) were stopped by the watchdog in LinkReceiver::ReadFromPort(),
+waiting for the app_server, from font, view and window calls, while my exit-hang rerun of seed 98
+was drawing on the same desktop (it took 360 s instead of 38 s); c12/111 and c12/104 replay clean.
+The 97 saved inputs (found*, c2-c11) replay clean on libfix29; archtest 1-44 pass.
+Exit "hangs" (seed 95 twice, seed 98 once): rerun without the watchdog, Debugger --save-report 15 s
+after the summary showed only the main thread left, and the team's server_memory area at 1.7 GB
+(archived bitmaps up to 2 GB are allowed); killed then, so whether it would have ended is not known; not
+pursued.
+
 Laptop KDL 2026-12-13 ~11:23, not a libbe bug: ASSERT page->Cache() == this (VMCache.h:358) in
 vm_soft_fault(), in debug_server's "Crashed program" alert thread, under swap (about 140 crash alerts
 of archtest/fuzzarch on main had piled up, plus the campaign). Known kernel race #1138 (fix: open
