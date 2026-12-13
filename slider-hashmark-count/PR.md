@@ -5,7 +5,7 @@ Archives are not only read from an application's own files. Tracker's desktop an
 
 `BSlider::DrawHashMarks()` passed the hash mark count unchanged to the control look, which makes a line array of twice that many lines. The count of an archived slider (`_hashcount`) is not checked: above 2^30 the line count overflowed and `BeginLineArray()` called `debugger()` ("Calling BeginLineArray with a count <= 0"), and smaller huge counts made it allocate and draw millions of lines, or throw `bad_alloc`.
 
-More hash marks than pixels cannot be told apart, so `DrawHashMarks()` now passes at most one per pixel of the hash mark frame. This covers both control looks and counts set with `SetHashMarkCount()` too.
+More hash marks than pixels cannot be told apart, so `DrawHashMarks()` now passes at most one per pixel of the hash mark frame, and never more than 65536: the frame comes from the archive too (`_frame`), and a slider 1.6e9 pixels wide let 1.5e9 marks through. This covers both control looks and counts set with `SetHashMarkCount()` too.
 
 Haiku master has the same code.
 
@@ -19,6 +19,7 @@ All runs use `libbe.so` built from main f3139561f5, alone and with this change, 
 
 **x86_64**, Dell XPS 15 9560 (i7-7700HQ), RenkuOS nightly built 2026-12-08 (`uname`: hrev60072+2027, a build number: Haiku hrev60072 plus 2027 RenkuOS commits, not a date; package revision 18).
 - A fuzzed managed `BSlider` archive with a huge `_hashcount`: before, `debugger()` "Calling BeginLineArray with a count <= 0" from `HaikuControlLook::DrawSliderHashMarks()`; after, no crash.
+- `archtest` 44 (a real archive with hash marks on both sides, `_frame` 1.6e9 pixels wide and `_hashcount` 1.5e9, attached and drawn): before, `debugger()` "Calling BeginLineArray with a count <= 0"; with the first version of this change (one mark per pixel only), the same (found by the fuzzer, campaign 5 seed 98); after, PASS.
 - A slider from a real archive with 5 hash marks on both sides (a fuzzer seed) draws as before.
 - Fuzzer with all twelve archive changes: CAMPAIGN-TBD
 

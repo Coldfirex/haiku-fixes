@@ -229,6 +229,24 @@ Found by campaign 5 (2026-12-13; first run on libfix23, restarted on libfix24, l
     commit on spinner-textview-item (876830fdc7): archive the spinner without children (the
     archive constructor makes them). Seen, not fixed: the archive constructor never reads _align,
     _button_style, _divider (FindInt32(name) value compared with B_OK).
+Found by campaign 5 on libfix28 (all 22 branches; seeds 91-98 x 100k, guarded 101-102 x 20k):
+41. BSlider (finding 22 again): one hash mark per pixel is no limit when the frame comes from the
+    archive too: seed 98, a slider 1.6e9 pixels wide with 1.5e9 marks, overflowed the line count
+    again ("Calling BeginLineArray with a count <= 0"). Fix: slider-hashmark-count amended
+    (1585c1d686): also at most 65536 marks. archtest 44 (fails on main and libfix28, passes on
+    libfix29 = libfix28 + the amended commit).
+    Not bugs: guarded 101 and 102 stopped in the guarded heap's debugger() "failed to create area
+    for allocation of 25165825 pages": BMessage::Unflatten() of a nested message (BListView,
+    BControl archive constructors) with field_count ~2^32 asks for field_count * 24 bytes (96 GiB);
+    plain malloc returns NULL and Unflatten() returns B_NO_MEMORY (SSIZE_MAX checked for 32-bit).
+    Only the guarded heap stops on a failed allocation, so guarded runs end at the first such input.
+    Seed 92 "HANG" at iteration 97727 does not replay (c10/92 clean in under 2 s); cause not found.
+    Seed 95 reported a hang after its last iteration, as in the libfix26 run: the harness's exit
+    path, not investigated. Seed 98 and the guarded runs were killed by the debug_server "kill"
+    action (fuzzarch has no handler for debugger() calls; the run log shows only "Kill Thread"),
+    in the first run and the rerun alike; replays went through a copy, fuzzrep, whose action is
+    "report" (a report file on the Desktop, no alert).
+
 Laptop KDL 2026-12-13 ~11:23, not a libbe bug: ASSERT page->Cache() == this (VMCache.h:358) in
 vm_soft_fault(), in debug_server's "Crashed program" alert thread, under swap (about 140 crash alerts
 of archtest/fuzzarch on main had piled up, plus the campaign). Known kernel race #1138 (fix: open

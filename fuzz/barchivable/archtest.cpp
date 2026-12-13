@@ -64,6 +64,8 @@
  * 43 BCardView deep archive whose first view item names the card view
  *    itself (token 0, as in fuzz seed 92 of the libfix25 run): sizing the
  *    layout asked the layout again, until the stack ran out
+ * 44 BSlider real archive with hash marks, a frame 1.6e9 pixels wide and
+ *    1.5e9 hash marks (fuzz seed 98 of campaign 5): attach, Draw(Bounds())
  */
 
 #include <stdio.h>
@@ -88,6 +90,7 @@
 #include <Picture.h>
 #include <PictureButton.h>
 #include <PopUpMenu.h>
+#include <Slider.h>
 #include <Spinner.h>
 #include <SplitView.h>
 #include <StringView.h>
@@ -796,6 +799,32 @@ run_test(int test)
 			item.ReplaceInt32("BViewLayoutItem:view", 0);
 			replace_managed_object(archive, itemToken, item);
 			archive_attach_and_delete(test, make(archive));
+			break;
+		}
+		case 44:
+		{
+			BSlider* real = new BSlider(BRect(0, 0, 200, 40), "s", "label",
+				NULL, 0, 100);
+			real->SetHashMarks(B_HASH_MARKS_BOTH);
+			real->SetHashMarkCount(11);
+			BMessage archive;
+			real->Archive(&archive, true);
+			delete real;
+			archive.ReplaceRect("_frame", BRect(0, 0, 1.6e9, 40));
+			archive.ReplaceInt32("_hashcount", 1500000000);
+			BView* view = dynamic_cast<BView*>(make(archive));
+			if (view == NULL) {
+				result(test, false, "not instantiated");
+				break;
+			}
+			sWindow->Lock();
+			sWindow->AddChild(view);
+			view->Draw(view->Bounds());
+			view->Sync();
+			view->RemoveSelf();
+			sWindow->Unlock();
+			delete view;
+			result(test, true, "drawn, deleted");
 			break;
 		}
 		case 26:
