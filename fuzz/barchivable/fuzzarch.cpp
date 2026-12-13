@@ -817,6 +817,22 @@ crash_handler(int signal, siginfo_t* info, void* contextPointer)
 		signal, info != NULL ? info->si_addr : NULL, sIteration, sSeedText,
 		sSeedText);
 	write(STDOUT_FILENO, text, length);
+	if (info != NULL) {
+		// which area holds the faulting address, and how it is mapped
+		area_info faultArea;
+		area_id faultId = area_for(info->si_addr);
+		if (faultId >= 0 && get_area_info(faultId, &faultArea) == B_OK) {
+			length = snprintf(text, sizeof(text), "  fault area %ld \"%s\" "
+				"at %p, size %#lx, protection %#lx\n", (long)faultId,
+				faultArea.name, faultArea.address,
+				(unsigned long)faultArea.size,
+				(unsigned long)faultArea.protection);
+		} else {
+			length = snprintf(text, sizeof(text),
+				"  fault address in no area\n");
+		}
+		write(STDOUT_FILENO, text, length);
+	}
 
 	ucontext_t* context = (ucontext_t*)contextPointer;
 #if defined(__x86_64__)
@@ -952,6 +968,10 @@ run(int argc, char** argv)
 		return 1;
 
 
+	// the app_server's read-only memory (ui colors) is the first server
+	// mapping, at 0x60000000; an input that unmaps it is stopped at once
+	area_id readOnlyArea = area_for((void*)0x60000000);
+	printf("read-only memory area %ld\n", (long)readOnlyArea);
 	bigtime_t start = system_time();
 	long unchanged = 0;
 	for (sIteration = 0; sIteration < iterations; sIteration++) {
@@ -969,6 +989,15 @@ run(int argc, char** argv)
 		uint32 size;
 		memcpy(&size, sCurrent, sizeof(size));
 		instantiate_one((const char*)sCurrent + 4, size);
+		area_info readOnlyInfo;
+		if (readOnlyArea >= 0
+			&& get_area_info(readOnlyArea, &readOnlyInfo) != B_OK) {
+			printf("READ-ONLY MEMORY GONE at iteration %ld, seed %s; "
+				"input in fuzzarch-current-%s.bin\n", sIteration, sSeedText,
+				sSeedText);
+			fflush(stdout);
+			_exit(3);
+		}
 	}
 
 	long tried = 0, made = 0;
@@ -998,6 +1027,28 @@ run(int argc, char** argv)
 static int sArgc;
 static char** sArgv;
 static int sExitCode;
+static volatile bool sFuzzDone;
+
+
+// A fuzzed object (a control whose message is B_QUIT_REQUESTED, aimed at
+// the application) can ask the application to quit; a shelf's host would
+// quit too, which any team can make it do anyway. The fuzzing thread would
+// then run on while the main thread tears down the app_server connection
+// (its read-only memory first: crashes in ui_color() that no input
+// replays). So only the fuzzing thread ends the application.
+class FuzzApplication : public BApplication {
+public:
+	FuzzApplication(const char* signature)
+		:
+		BApplication(signature)
+	{
+	}
+
+	virtual bool QuitRequested()
+	{
+		return sFuzzDone;
+	}
+};
 
 
 static status_t
@@ -1005,6 +1056,7 @@ run_thread(void*)
 {
 	sMainThread = find_thread(NULL);
 	sExitCode = run(sArgc, sArgv);
+	sFuzzDone = true;
 	be_app->PostMessage(B_QUIT_REQUESTED);
 	return B_OK;
 }
@@ -1018,7 +1070,7 @@ main(int argc, char** argv)
 
 	// the fuzzing runs in its own thread while the application runs, as
 	// in an application with a shelf
-	BApplication app("application/x-vnd.test-fuzzarch");
+	FuzzApplication app("application/x-vnd.test-fuzzarch");
 	sWindow = new BWindow(BRect(-3000, -3000, -2200, -2400), "fuzzarch",
 		B_NO_BORDER_WINDOW_LOOK, B_NORMAL_WINDOW_FEEL, B_AVOID_FOCUS);
 	sWindow->AddChild(new BView(BRect(0, 0, 100, 100), "canvas",

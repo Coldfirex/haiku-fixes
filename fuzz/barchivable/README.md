@@ -167,7 +167,27 @@ Found by campaign 3 (2026-12-13, libfix21 = all of the above; seeds 51-58 x 100k
     too. Fix: branch view-delete-layout-items (2b2141ebe6): a deleted view always takes its items
     with it; RemoveSelf() unchanged; 51-57 replay clean on libfix22. archtest 30. Seeds 55 and 58 (ui_color() from
     BView(BMessage*), address 0x6000xxxx, as seed 15) replay clean.
-Not reproducible on replay (libfix16 and later): seed 15 (crash in ui_color() from BMenu::_InitData(),
+Found by campaign 4 (2026-12-13, libfix22 = all of the above; seeds 71-78 x 100k, guarded 81-82):
+31. BLayout::AllUnarchived() adopted a BViewLayoutItem whose view token named no view (fView NULL;
+    the item's own AllUnarchived() fails, but it runs after the layout's): BCardLayout::ItemAdded()
+    hides it (crash in BViewLayoutItem::SetVisible(), seeds 74, 75), the grid/group layouts size it
+    (BViewLayoutItem::IsVisible() from CompoundLayouter::_AddConstraints(), seed 77). All crash main
+    too. Fix: second commit on layout-archive-items (eae4119324): B_BAD_DATA for such an item.
+    archtest 31.
+Harness artifact, not a libbe bug: ui_color() crashes at 0x60008504 (seeds 15, 55, 58, 71, 72, 76,
+78; never on replay). A fuzzed control whose message is B_QUIT_REQUESTED, aimed at the application,
+made the harness's BApplication quit; ~BApplication() deleted the app_server's read-only memory
+(mapped at 0x60000000) while the fuzz thread ran on (found with a delete_area() wrapper preloaded:
+libdawatch, stack ServerMemoryAllocator::~ServerMemoryAllocator() <- ~BApplication() <- main). Any
+team can ask a shelf's host to quit, so not a finding. Fixed in the harness (FuzzApplication: only
+the fuzz thread ends it; and a check after each input that the read-only memory is still there);
+seeds 71, 72, 76, 78 then run to the end.
+Side note, not fixed here: BApplication::_ConnectToServer() calls ServerMemoryAllocator::AddArea(
+sharedReadOnlyArea, area, base, true): since 8c5a0accf5 (2011) added the size parameter, "true" is
+the size and readOnly is false, so the "read-only" memory is cloned writable at the 0x60000000
+reservation. ui_color() now writes unset colors into it, so making it read-only needs ui_color()
+changed too. Haiku master has the same call.
+Not reproducible on replay (libfix16 and later; 15 is the harness artifact above): seed 15 (crash in ui_color() from BMenu::_InitData(),
 address 0x60008508, a BMenuBar archive) and seed 17 (crash in the harness's own std::map, a
 BSeparatorItem archive). Both inputs replay clean alone, so the damage likely came from an earlier
 iteration of the same process; kept as fuzzarch-current-15/17 in the campaign folder.

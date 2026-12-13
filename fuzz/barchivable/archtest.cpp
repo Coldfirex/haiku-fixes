@@ -39,6 +39,8 @@
  *    cannot make an item whose view has no parent); delete the view, size
  * 30 BSplitView deep archive without its child list and with one item
  *    weight for two items: the split layout fails, the views are deleted
+ * 31 BCardView deep archive whose first view item names no view (a view
+ *    token out of range): the card layout hides it when it is added
  */
 
 #include <stdio.h>
@@ -47,6 +49,7 @@
 
 #include <Application.h>
 #include <Button.h>
+#include <CardView.h>
 #include <ColorControl.h>
 #include <GridLayout.h>
 #include <GridView.h>
@@ -558,6 +561,28 @@ run_test(int test)
 			layout.RemoveData("BSplitLayout:item:weight", 1);
 			replace_managed_object(archive, token, layout);
 			archive.RemoveName("_views");
+			archive_attach_and_delete(test, make(archive));
+			break;
+		}
+		case 31:
+		{
+			BCardView* real = new BCardView("cards");
+			real->AddChild(new BStringView("a", "first"));
+			real->AddChild(new BStringView("b", "second"));
+			BMessage archive;
+			real->Archive(&archive, true);
+			delete real;
+			int32 layoutToken, itemToken;
+			BMessage layout, item;
+			if (archive.FindInt32("BView:layout", &layoutToken) != B_OK
+				|| !managed_object(archive, layoutToken, layout)
+				|| layout.FindInt32("BLayout:items", 0, &itemToken) != B_OK
+				|| !managed_object(archive, itemToken, item)) {
+				result(test, false, "no card layout item in the archive");
+				break;
+			}
+			item.ReplaceInt32("BViewLayoutItem:view", 0x7fffff00);
+			replace_managed_object(archive, itemToken, item);
 			archive_attach_and_delete(test, make(archive));
 			break;
 		}

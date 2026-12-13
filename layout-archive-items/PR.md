@@ -3,7 +3,10 @@ Branch: layout-archive-items
 
 Archives are not only read from an application's own files. Tracker's desktop and Deskbar are shelves: they take a `B_ARCHIVED_OBJECT` message from any application and call `instantiate_object()` on it (the desktop shelf also saves its replicants and reads them back at the next start). So the archive constructors and `AllUnarchived()` of the Interface Kit classes read data that another team wrote, and a bad archive crashes or stops Tracker or Deskbar. Found by fuzzing `instantiate_object()` with archives of every libbe class that has an `Instantiate()`, mutated, and then used as a shelf would (attached to a window, drawn, archived again, deleted).
 
-`BLayout::AllUnarchived()` added every item the archive names and took ownership of it. An archive can name the same items in two layouts, the layout itself or one above it, the layout of a view, or the null token: two layouts then owned the same items (a use after free once one of them was deleted, seen when the other was archived), or a layout contained itself. Now unarchiving fails with `B_BAD_DATA` for such an item.
+Two commits.
+
+1. `BLayout::AllUnarchived()` added every item the archive names and took ownership of it. An archive can name the same items in two layouts, the layout itself or one above it, the layout of a view, or the null token: two layouts then owned the same items (a use after free once one of them was deleted, seen when the other was archived), or a layout contained itself. Now unarchiving fails with `B_BAD_DATA` for such an item.
+2. A `BViewLayoutItem` from an archive finds its view by token in its constructor. When the token names no view, the item has no view; its own `AllUnarchived()` fails, but the layout that names it unarchives first, adds it and calls its hooks, which use the NULL view: `BCardLayout::ItemAdded()` hides the item (a crash in `BViewLayoutItem::SetVisible()`), and the grid and group layouts ask it for its sizes. Unarchiving the layout now fails with `B_BAD_DATA` for such an item too.
 
 Real archives never name an item twice: a layout nested in another one is an item of that one and has no owner view.
 
@@ -11,7 +14,7 @@ Haiku master has the same code.
 
 ## Revert plan
 
-Revert the commit. Nothing depends on it. Such archives then crash again.
+Revert both commits, the second one first. Nothing depends on them. Such archives then crash again.
 
 ## How this was tested
 
