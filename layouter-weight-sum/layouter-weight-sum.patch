@@ -1,0 +1,100 @@
+From 76a44c4d433c1b9160001a6fb1761c4a4d3bfc96 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 13:25:50 -0600
+Subject: [PATCH] SimpleLayouter: count unusable weights as 0
+
+_CalculateSumWeight() scales the float weights of the elements to
+integers whose sum the layout divides by. The weights of group and
+split layout items come from their archives unchecked (shelves in
+Tracker and Deskbar instantiate archives from any team). One weight
+that is not a number made the scale NaN, and every scaled weight
+INT64_MIN on x86: for an even number of elements the sum wrapped to 0,
+and laying out the view divided by zero (SIGFPE in _LayoutStandard()).
+On 32-bit the sum is returned as a 32-bit long, which is 0 for any
+number of them. Infinite weights did the same, and negative weights
+that cancel the others out can leave a sum that rounds to 0.
+
+Count negative, infinite and NaN weights as 0, as ComplexLayouter
+already does for negative ones, and fall back to equal weights whenever
+the integer sum is 0, not only when the float sum is.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../interface/layouter/SimpleLayouter.cpp     | 35 +++++++++++++------
+ 1 file changed, 25 insertions(+), 10 deletions(-)
+
+diff --git a/src/kits/interface/layouter/SimpleLayouter.cpp b/src/kits/interface/layouter/SimpleLayouter.cpp
+index 2bf049fa49..1df01d1eac 100644
+--- a/src/kits/interface/layouter/SimpleLayouter.cpp
++++ b/src/kits/interface/layouter/SimpleLayouter.cpp
+@@ -5,6 +5,7 @@
+ 
+ #include "SimpleLayouter.h"
+ 
++#include <float.h>
+ #include <math.h>
+ 
+ #include <LayoutUtils.h>
+@@ -18,6 +19,16 @@
+ #endif
+ 
+ 
++// Weights can come from an archive (of a group or split layout, read by any
++// team that unarchives it): one that is negative, infinite or not a number
++// counts as 0. ComplexLayouter::SetWeight() counts negative ones as 0 too.
++static double
++usable_weight(float weight)
++{
++	return weight > 0 && weight <= FLT_MAX ? weight : 0;
++}
++
++
+ // ElementLayoutInfo
+ class SimpleLayouter::ElementLayoutInfo {
+ public:
+@@ -289,19 +300,12 @@ SimpleLayouter::_CalculateSumWeight(BList& elementInfos)
+ 	double scale = 0;
+ 	for (int32 i = 0; i < count; i++) {
+ 		ElementInfo* info = (ElementInfo*)elementInfos.ItemAt(i);
+-		scale += info->weight;
++		scale += usable_weight(info->weight);
+ 	}
+ 
+ 	int64 weight = 0;
+ 
+-	if (scale == 0) {
+-		// The weight sum is 0: We assign each info a temporary weight of 1.
+-		for (int32 i = 0; i < count; i++) {
+-			ElementInfo* info = (ElementInfo*)elementInfos.ItemAt(i);
+-			info->tempWeight = 1;
+-			weight += info->tempWeight;
+-		}
+-	} else {
++	if (scale > 0) {
+ 		// We scale the weights so that their sum is about 100000. This should
+ 		// give us ample resolution. If possible make the scale integer, so that
+ 		// integer weights will produce exact results.
+@@ -312,7 +316,18 @@ SimpleLayouter::_CalculateSumWeight(BList& elementInfos)
+ 
+ 		for (int32 i = 0; i < count; i++) {
+ 			ElementInfo* info = (ElementInfo*)elementInfos.ItemAt(i);
+-			info->tempWeight = (int64)(info->weight * scale);
++			info->tempWeight = (int64)(usable_weight(info->weight) * scale);
++			weight += info->tempWeight;
++		}
++	}
++
++	if (weight == 0) {
++		// The weight sum is 0, or the weights are so small that they round
++		// to 0. The sum is a divisor: we assign each info a temporary weight
++		// of 1.
++		for (int32 i = 0; i < count; i++) {
++			ElementInfo* info = (ElementInfo*)elementInfos.ItemAt(i);
++			info->tempWeight = 1;
+ 			weight += info->tempWeight;
+ 		}
+ 	}
+-- 
+2.56.1.windows.2
+
