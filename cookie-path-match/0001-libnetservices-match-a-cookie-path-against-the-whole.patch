@@ -1,0 +1,58 @@
+From 33ab8bcd362533661633f5fe50e44a96a003ecb6 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 21:10:58 -0600
+Subject: [PATCH] libnetservices: match a cookie path against the whole request
+ path
+
+BNetworkCookie::IsValidForPath() cut the request path back to its
+directory before matching, so a cookie with Path=/account was not sent
+to /account, only to /account/ and below. A request with an empty path
+matched no cookie at all, not even Path=/.
+
+RFC 6265 section 5.1.4 matches the cookie path against the request
+path itself. Do that, and treat an empty request path as "/".
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetservices/NetworkCookie.cpp | 15 +++++++--------
+ 1 file changed, 7 insertions(+), 8 deletions(-)
+
+diff --git a/src/kits/network/libnetservices/NetworkCookie.cpp b/src/kits/network/libnetservices/NetworkCookie.cpp
+index ff88011a3e..2b792968a4 100644
+--- a/src/kits/network/libnetservices/NetworkCookie.cpp
++++ b/src/kits/network/libnetservices/NetworkCookie.cpp
+@@ -526,23 +526,22 @@ BNetworkCookie::IsValidForDomain(const BString& domain) const
+ bool
+ BNetworkCookie::IsValidForPath(const BString& path) const
+ {
++	// RFC 6265 section 5.1.4: the request path itself is matched, not its
++	// directory, so a cookie with Path=/account is sent to /account.
+ 	const BString& cookiePath = Path();
+-	BString normalizedPath = path;
+-	int slashPos = normalizedPath.FindLast('/');
+-	if (slashPos != normalizedPath.Length() - 1)
+-		normalizedPath.Truncate(slashPos + 1);
++	const BString requestPath = path.IsEmpty() ? BString("/") : path;
+ 
+-	if (normalizedPath.Length() < cookiePath.Length())
++	if (requestPath.Length() < cookiePath.Length())
+ 		return false;
+ 
+ 	// The cookie path must be a prefix of the path string, but only
+ 	// at a path boundary. For example, /foo must not match /foobar.
+-	if (normalizedPath.Compare(cookiePath, cookiePath.Length()) != 0)
++	if (requestPath.Compare(cookiePath, cookiePath.Length()) != 0)
+ 		return false;
+ 
+-	return normalizedPath.Length() == cookiePath.Length()
++	return requestPath.Length() == cookiePath.Length()
+ 		|| cookiePath.EndsWith("/")
+-		|| normalizedPath[cookiePath.Length()] == '/';
++		|| requestPath[cookiePath.Length()] == '/';
+ }
+ 
+ 
+-- 
+2.56.1.windows.2
+

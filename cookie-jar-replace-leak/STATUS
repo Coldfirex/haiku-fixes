@@ -1,0 +1,25 @@
+state: committed (not pushed), branch cookie-jar-replace-leak, commit cdb471a019 on main f3139561f5
+subject: libnetservices: free replaced cookies and old cookie lists
+found: services-kit-audit B13 (sktest cookieleak: ~4.7 MiB per 20000 updates).
+existing work: RenkuOS #878 (merged, cookie domain/storage parsing) and 801ab49210 (flattened input) touch the jar but
+  not the replace path or operator=; no open PR on cookies (searched title "cookie", 2026-12-12).
+upstream Haiku: same code in master.
+review (2026-12-12, completeness):
+- siblings: every other removal path already deletes: DeleteOutdatedCookies/PurgeForExit/destructor delete
+  it.Remove(); Iterator/UrlIterator::Remove hand the pointer to the caller. AddCookie(const&)/AddCookie(BString,BUrl)
+  delete the new cookie on error, unchanged. Expired-cookie path (ShouldDeleteNow) deletes the new cookie, unchanged.
+- operator=: self-assignment guard kept; cookies deleted first via the iterator, then lists + map via
+  delete_cookie_lists() (same order and locking as the destructor). Copy constructor goes through operator=.
+- NULL map (allocation failure) now handled in delete_cookie_lists; the Iterator would still dereference it
+  (pre-existing, not changed).
+- locks: replaced cookie deleted under the list write lock; UrlIterator/Iterator hold a read lock on fList and
+  fLastList, which contain any cookie they have returned and not yet stepped two lists past (same guarantee the
+  existing deletes rely on).
+- not done: per-domain/total limits (RFC 6265 6.1), mentioned in PR as separate.
+- 32/64-bit: no size or format change. Style: tabs, 80 cols, static helper lower_case like file statics elsewhere.
+tests: sktest cookieleak + cookieassign (new), whole sktest suite stock vs fix on gcc2 + x86 (VM 109) and x86_64
+  (VM 108): results-stock-*.txt / results-fix-*.txt. Only cookieleak/cookieassign RAM lines differ.
+  In-tree CookieTest: PENDING (first runs failed: add-on build missing HashString; fixed in build-ck.sh).
+REVIEW.md (fetched 2026-12-12): §1.1 Signed-off-by, §1.2 Assisted-by; §1.3 no foreign code; §1.4 testing
+  section (before/after, both Tier 1 targets incl. gcc2); §2 small, one topic; §3 kit, smoke pass + test given; not a §4
+  path; §9: no ABI change (no public or private header changed). Revert plan in PR.md.

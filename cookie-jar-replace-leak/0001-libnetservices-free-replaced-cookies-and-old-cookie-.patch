@@ -1,0 +1,94 @@
+From cdb471a0194201f08dc10eb6dd0e575a91373f82 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 21:10:52 -0600
+Subject: [PATCH] libnetservices: free replaced cookies and old cookie lists
+
+BNetworkCookieJar::AddCookie() took the cookie it replaces (same name
+and path) out of its list but never deleted it, so every cookie update
+leaked the old cookie. BNetworkCookieJar::operator=() deleted the hash
+map but not the cookie lists in it, so every assignment leaked the
+lists.
+
+Delete the replaced cookie under the list's write lock. Iterators keep
+a read lock on the lists of the cookies they return, so it is not in
+use. Delete the lists in operator=() the same way the destructor
+does, with one helper for both.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../libnetservices/NetworkCookieJar.cpp       | 37 +++++++++++++------
+ 1 file changed, 25 insertions(+), 12 deletions(-)
+
+diff --git a/src/kits/network/libnetservices/NetworkCookieJar.cpp b/src/kits/network/libnetservices/NetworkCookieJar.cpp
+index cf93649ffc..bb670c4ee5 100644
+--- a/src/kits/network/libnetservices/NetworkCookieJar.cpp
++++ b/src/kits/network/libnetservices/NetworkCookieJar.cpp
+@@ -32,6 +32,26 @@ using namespace BPrivate::Network;
+ const char* kArchivedCookieMessageName = "be:cookie";
+ 
+ 
++// Deletes the cookie lists and the map. The cookies must be deleted first.
++static void
++delete_cookie_lists(BNetworkCookieHashMap* map)
++{
++	if (map == NULL)
++		return;
++
++	map->Lock();
++
++	BNetworkCookieHashMap::Iterator it = map->GetIterator();
++	while (it.HasNext()) {
++		BNetworkCookieList* list = it.Next().value;
++		list->LockForWriting();
++		delete list;
++	}
++
++	delete map;
++}
++
++
+ BNetworkCookieJar::BNetworkCookieJar()
+ 	:
+ 	fCookieHashMap(new(std::nothrow) PrivateHashMap())
+@@ -82,16 +102,7 @@ BNetworkCookieJar::~BNetworkCookieJar()
+ 	for (Iterator it = GetIterator(); it.Next() != NULL;)
+ 		delete it.Remove();
+ 
+-	fCookieHashMap->Lock();
+-
+-	PrivateHashMap::Iterator it = fCookieHashMap->GetIterator();
+-	while (it.HasNext()) {
+-		BNetworkCookieList* list = it.Next().value;
+-		list->LockForWriting();
+-		delete list;
+-	}
+-
+-	delete fCookieHashMap;
++	delete_cookie_lists(fCookieHashMap);
+ }
+ 
+ 
+@@ -176,7 +187,9 @@ BNetworkCookieJar::AddCookie(BNetworkCookie* cookie)
+ 		const BNetworkCookie* c = list->ItemAt(i);
+ 
+ 		if (c->Name() == cookie->Name() && c->Path() == cookie->Path()) {
+-			list->RemoveItemAt(i);
++			// Iterators keep a read lock on the lists of the cookies they
++			// return, so the old cookie is not in use under our write lock.
++			delete list->RemoveItemAt(i);
+ 			break;
+ 		}
+ 	}
+@@ -438,7 +451,7 @@ BNetworkCookieJar::operator=(const BNetworkCookieJar& other)
+ 
+ 	fFlattened = other.fFlattened;
+ 
+-	delete fCookieHashMap;
++	delete_cookie_lists(fCookieHashMap);
+ 	fCookieHashMap = new(std::nothrow) PrivateHashMap();
+ 
+ 	for (Iterator it = other.GetIterator(); it.HasNext();) {
+-- 
+2.56.1.windows.2
+

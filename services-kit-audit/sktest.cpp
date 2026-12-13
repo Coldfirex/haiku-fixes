@@ -427,6 +427,72 @@ test_cookieleak()
 }
 
 
+static size_t
+team_ram()
+{
+	area_info info;
+	ssize_t cookie = 0;
+	size_t total = 0;
+	while (get_next_area_info(B_CURRENT_TEAM, &cookie, &info) == B_OK)
+		total += info.ram_size;
+	return total;
+}
+
+
+// B12: a URL with an empty path (http://example.com, no slash).
+static int
+test_cookieemptypath()
+{
+	BNetworkCookieJar jar;
+	jar.AddCookie("root=1; Path=/", BUrl("http://example.com/", false));
+	BUrl url("http://example.com", false);
+	printf("path of http://example.com: '%s'\n", url.Path().String());
+	int n = 0;
+	const BNetworkCookie* c;
+	for (BNetworkCookieJar::UrlIterator it = jar.GetUrlIterator(url);
+			(c = it.Next()) != NULL;) {
+		printf("  cookie %s\n", c->RawCookie(false).String());
+		n++;
+	}
+	printf("cookies for http://example.com: %d\n", n);
+	return 0;
+}
+
+
+// B13: BNetworkCookieJar::operator= dropped the old cookie lists.
+static int
+test_cookieassign()
+{
+	BNetworkCookieJar source;
+	for (int i = 0; i < 50; i++) {
+		BString host, value;
+		host.SetToFormat("http://host%d.example.com/", i);
+		value.SetToFormat("c%d=%d", i, i);
+		source.AddCookie(value, BUrl(host, false));
+	}
+	BNetworkCookieJar target;
+	for (int round = 0; round < 3; round++) {
+		size_t before = team_ram();
+		for (int i = 0; i < 2000; i++)
+			target = source;
+		size_t after = team_ram();
+		printf("round %d: 2000 assignments of a 50-domain jar, team RAM "
+			"+%zu KiB\n", round, (after - before) / 1024);
+	}
+	int n = 0;
+	for (BNetworkCookieJar::Iterator it = target.GetIterator();
+			it.Next() != NULL;)
+		n++;
+	printf("cookies in assigned jar: %d\n", n);
+	BNetworkCookieJar copy(target);
+	n = 0;
+	for (BNetworkCookieJar::Iterator it = copy.GetIterator(); it.Next() != NULL;)
+		n++;
+	printf("cookies in copied jar: %d\n", n);
+	return 0;
+}
+
+
 // #pragma mark - HTTP tests
 
 
@@ -703,7 +769,7 @@ main(int argc, char** argv)
 {
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s urlenc|longproto|authat|b64|cookies|"
-			"cookieleak|status12|loop401|referer|credredirect|chunktrunc|"
+			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|chunktrunc|"
 			"chunkok|securecookie|devnull|upload|uploadlistener|uploadbig|"
 			"uploadbiglistener|notfound|fileurl <url>\n", argv[0]);
 		return 1;
@@ -716,6 +782,8 @@ main(int argc, char** argv)
 	if (!strcmp(t, "b64")) return test_b64();
 	if (!strcmp(t, "cookies")) return test_cookies();
 	if (!strcmp(t, "cookieleak")) return test_cookieleak();
+	if (!strcmp(t, "cookieassign")) return test_cookieassign();
+	if (!strcmp(t, "cookieemptypath")) return test_cookieemptypath();
 	if (!strcmp(t, "status12")) return test_status12();
 	if (!strcmp(t, "loop401")) return test_loop401();
 	if (!strcmp(t, "referer")) return test_referer();

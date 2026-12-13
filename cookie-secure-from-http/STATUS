@@ -1,0 +1,25 @@
+state: committed (not pushed), branch cookie-secure-from-http, commit 74cdf50a03 on main f3139561f5
+subject: libnetservices: don't let http:// set or overlay Secure cookies
+found: services-kit-audit S9 (sktest cookies: Secure cookie accepted from http).
+existing work: none found (RenkuOS PRs "cookie", main log).
+upstream Haiku: same code in master.
+spec: draft-ietf-httpbis-rfc6265bis-22 (1 Dec 2025) section 5.7 steps 13 and 16, path-match RFC 6265 5.1.4 (read
+  2026-12-12 on datatracker; the draft has no "Leave Secure Cookies Alone" heading any more).
+review (2026-12-12, completeness):
+- step 13 in ParseCookieString, so it covers every constructor that parses (BNetworkCookie(string, url),
+  AddCookie(string, url)); Unflatten/archive set Secure directly (stored data, not a response), unchanged.
+- step 16 only in AddCookie(const BString&, const BUrl&): the other AddCookie overloads get no URL. HttpRequest uses
+  this one. Check and insert are not atomic (two threads adding the same name at once); acceptable, noted.
+- refused cookies return B_BAD_VALUE (step 13, via IsValid after _Reset, like other refused cookies) or
+  B_NOT_ALLOWED (step 16). HttpRequest ignores AddCookie's result.
+- helpers placed next to AddCookie(BString, BUrl) so the patch merges cleanly with cookie-jar-replace-leak
+  (test merge OK 2026-12-12). The VMs ran the version with the helpers at the top of the file (45782a03ec):
+  same code, moved only.
+- tests changed: 3 ExplodeTest rows http->https, 1 new row, new SecureOverwriteTest (asserts with ==, not
+  ASSERT_EQUAL, for gcc2's int32 = long).
+- 32/64-bit: n/a. Style ok; table rows keep the file's existing long-line style.
+tests: sktest whole suite stock vs fix on gcc2, x86, x86_64: only cookies (httpsec refused) and securecookie (no
+  Cookie header) differ. In-tree CookieTest: PENDING.
+REVIEW.md (fetched 2026-12-12): §1.1 Signed-off-by, §1.2 Assisted-by; §1.3 no foreign code; §1.4 testing
+  section (before/after, both Tier 1 targets incl. gcc2); §2 small, one topic; §3 kit, smoke pass + test given; not a §4
+  path; §9: no ABI change (no public or private header changed). Revert plan in PR.md.

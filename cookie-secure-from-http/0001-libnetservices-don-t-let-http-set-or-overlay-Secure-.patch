@@ -1,0 +1,225 @@
+From 74cdf50a03b330208ef38827d53fc0f0d6a900d6 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 21:11:23 -0600
+Subject: [PATCH] libnetservices: don't let http:// set or overlay Secure
+ cookies
+
+A response received over http:// could set a cookie with the Secure
+attribute, and could replace or shadow an existing Secure cookie by
+setting a cookie of the same name. Anyone on the path of a plain http
+request could so plant or overwrite a cookie that the application
+only sends over https.
+
+Follow the storage model of the RFC 6265 update
+(draft-ietf-httpbis-rfc6265bis-22, section 5.7):
+- step 13: BNetworkCookie::ParseCookieString() refuses a Secure cookie
+  from a URL that is not https;
+- step 16: BNetworkCookieJar::AddCookie(const BString&, const BUrl&)
+  refuses a cookie from a URL that is not https if the jar has a Secure
+  cookie of the same name whose domain domain-matches the new cookie's
+  domain (or the other way round) and whose path the new cookie's path
+  path-matches.
+
+The CookieTest rows that set Secure cookies from http:// URLs now use
+https://; a new row checks that http:// can't, and a new
+SecureOverwriteTest checks step 16.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../network/libnetservices/NetworkCookie.cpp  |  5 ++
+ .../libnetservices/NetworkCookieJar.cpp       | 53 +++++++++++++++++++
+ src/tests/kits/net/service/CookieTest.cpp     | 47 ++++++++++++++--
+ src/tests/kits/net/service/CookieTest.h       |  1 +
+ 4 files changed, 103 insertions(+), 3 deletions(-)
+
+diff --git a/src/kits/network/libnetservices/NetworkCookie.cpp b/src/kits/network/libnetservices/NetworkCookie.cpp
+index ff88011a3e..c01b170092 100644
+--- a/src/kits/network/libnetservices/NetworkCookie.cpp
++++ b/src/kits/network/libnetservices/NetworkCookie.cpp
+@@ -209,6 +209,11 @@ BNetworkCookie::ParseCookieString(const BString& string, const BUrl& url)
+ 	if (!_CanBeSetFromUrl(url))
+ 		result = B_NOT_ALLOWED;
+ 
++	// Only a secure connection may set a Secure cookie
++	// (draft-ietf-httpbis-rfc6265bis-22, section 5.7, step 13).
++	if (Secure() && url.Protocol() != "https")
++		result = B_NOT_ALLOWED;
++
+ 	if (result != B_OK)
+ 		_Reset();
+ 
+diff --git a/src/kits/network/libnetservices/NetworkCookieJar.cpp b/src/kits/network/libnetservices/NetworkCookieJar.cpp
+index cf93649ffc..0e4eab106d 100644
+--- a/src/kits/network/libnetservices/NetworkCookieJar.cpp
++++ b/src/kits/network/libnetservices/NetworkCookieJar.cpp
+@@ -10,6 +10,7 @@
+ 
+ #include <new>
+ #include <stdio.h>
++#include <string.h>
+ 
+ #include <HashMap.h>
+ #include <HashString.h>
+@@ -113,6 +114,51 @@ BNetworkCookieJar::AddCookie(const BNetworkCookie& cookie)
+ }
+ 
+ 
++// Domain-match, RFC 6265 section 5.1.3.
++static bool
++domain_matches(const BString& string, const BString& domain)
++{
++	int32 difference = string.Length() - domain.Length();
++	if (difference < 0)
++		return false;
++	return strcmp(string.String() + difference, domain.String()) == 0
++		&& (difference == 0 || string[difference - 1] == '.');
++}
++
++
++// Path-match, RFC 6265 section 5.1.4.
++static bool
++path_matches(const BString& requestPath, const BString& cookiePath)
++{
++	if (requestPath.Length() < cookiePath.Length()
++		|| requestPath.Compare(cookiePath, cookiePath.Length()) != 0)
++		return false;
++	return requestPath.Length() == cookiePath.Length()
++		|| cookiePath.EndsWith("/")
++		|| requestPath[cookiePath.Length()] == '/';
++}
++
++
++// Whether a cookie from an insecure connection would replace or shadow a
++// Secure cookie, which it must not do (draft-ietf-httpbis-rfc6265bis-22,
++// section 5.7, step 16).
++static bool
++shadows_secure_cookie(const BNetworkCookieJar& jar,
++	const BNetworkCookie& cookie)
++{
++	const BNetworkCookie* existing;
++	for (BNetworkCookieJar::Iterator it = jar.GetIterator();
++			(existing = it.Next()) != NULL;) {
++		if (existing->Secure() && existing->Name() == cookie.Name()
++			&& (domain_matches(existing->Domain(), cookie.Domain())
++				|| domain_matches(cookie.Domain(), existing->Domain()))
++			&& path_matches(cookie.Path(), existing->Path()))
++			return true;
++	}
++	return false;
++}
++
++
+ status_t
+ BNetworkCookieJar::AddCookie(const BString& cookie, const BUrl& referrer)
+ {
+@@ -122,6 +168,13 @@ BNetworkCookieJar::AddCookie(const BString& cookie, const BUrl& referrer)
+ 	if (heapCookie == NULL)
+ 		return B_NO_MEMORY;
+ 
++	if (heapCookie->IsValid() && !heapCookie->Secure()
++		&& referrer.Protocol() != "https"
++		&& shadows_secure_cookie(*this, *heapCookie)) {
++		delete heapCookie;
++		return B_NOT_ALLOWED;
++	}
++
+ 	status_t result = AddCookie(heapCookie);
+ 
+ 	if (result != B_OK)
+diff --git a/src/tests/kits/net/service/CookieTest.cpp b/src/tests/kits/net/service/CookieTest.cpp
+index 7638fc0f1c..0f3e74381c 100644
+--- a/src/tests/kits/net/service/CookieTest.cpp
++++ b/src/tests/kits/net/service/CookieTest.cpp
+@@ -753,9 +753,9 @@ CookieTest::ExplodeTest()
+ 		// Normal cookies
+ 		{ "name=value", "http://www.example.com/path/path",
+ 			{  true,    "name",  "value", "www.example.com", "/path",   false,   false,   true,   BDateTime() } },
+-		{ "name=value; domain=example.com; path=/; secure", "http://www.example.com/path/path",
++		{ "name=value; domain=example.com; path=/; secure", "https://www.example.com/path/path",
+ 			{  true,    "name",  "value",   "example.com",   "/"    ,   true,    false,   true,   BDateTime() } },
+-		{ "name=value; httponly; secure", "http://www.example.com/path/path",
++		{ "name=value; httponly; secure", "https://www.example.com/path/path",
+ 			{  true,    "name",  "value", "www.example.com", "/path",   true,    true,    true,   BDateTime() } },
+ 		{ "name=value; expires=Wed, 20-Feb-2013 20:00:00 UTC", "http://www.example.com/path/path",
+ 			{  true,    "name",  "value", "www.example.com", "/path",   false,   false,   false,
+@@ -771,8 +771,11 @@ CookieTest::ExplodeTest()
+ 		{ "name=value; path=/\tevil", "http://www.example.com/path/path",
+ 			{  false,   "name",  "value", "www.example.com", "/path",   false,   false,   true,   BDateTime() } },
+ 		// Valid cookie with bad form
+-		{ "name=  ;  domain   =example.com  ;path=/;  secure = yup  ; blahblah ;)", "http://www.example.com/path/path",
++		{ "name=  ;  domain   =example.com  ;path=/;  secure = yup  ; blahblah ;)", "https://www.example.com/path/path",
+ 			{  true,    "name",  "",   "example.com",   "/"    ,   true,    false,   true,   BDateTime() } },
++		// Secure cookie set over http (invalid)
++		{ "name=value; secure", "http://www.example.com/path/path",
++			{  false,   "name",  "value", "www.example.com", "/path",   true,    false,   true,   BDateTime() } },
+ 		// Invalid path
+ 		{ "name=value; path=invalid", "http://www.example.com/path/path",
+ 			{  false,    "name",  "value", "www.example.com", "/path",   false,   false,   true,   BDateTime() } },
+@@ -815,6 +818,42 @@ CookieTest::ExplodeTest()
+ }
+ 
+ 
++// draft-ietf-httpbis-rfc6265bis-22, section 5.7, step 16: an insecure
++// connection must not replace or shadow a Secure cookie.
++void
++CookieTest::SecureOverwriteTest()
++{
++	BNetworkCookieJar jar;
++	const BUrl secureUrl("https://www.example.com/login", true);
++	const BUrl url("http://www.example.com/login", true);
++
++	CPPUNIT_ASSERT(jar.AddCookie("s=1; Secure; Path=/login", secureUrl)
++		== B_OK);
++
++	CPPUNIT_ASSERT(jar.AddCookie("s=2; Path=/login", url) == B_NOT_ALLOWED);
++	CPPUNIT_ASSERT(jar.AddCookie("s=3; Path=/login/en", url)
++		== B_NOT_ALLOWED);
++	CPPUNIT_ASSERT(jar.AddCookie("s=4; Domain=example.com; Path=/login", url)
++		== B_NOT_ALLOWED);
++
++	// Paths the Secure cookie does not cover, and other names, are allowed.
++	CPPUNIT_ASSERT(jar.AddCookie("s=5; Path=/", url) == B_OK);
++	CPPUNIT_ASSERT(jar.AddCookie("t=1; Path=/login", url) == B_OK);
++
++	int count = 0;
++	const BNetworkCookie* cookie;
++	for (BNetworkCookieJar::Iterator it = jar.GetIterator();
++			(cookie = it.Next()) != NULL;) {
++		count++;
++		if (cookie->Name() == "s" && cookie->Path() == "/login") {
++			CPPUNIT_ASSERT(cookie->Secure());
++			CPPUNIT_ASSERT_EQUAL(BString("1"), cookie->Value());
++		}
++	}
++	CPPUNIT_ASSERT_EQUAL(3, count);
++}
++
++
+ /* static */ void
+ CookieTest::AddTests(BTestSuite& parent)
+ {
+@@ -857,6 +896,8 @@ CookieTest::AddTests(BTestSuite& parent)
+ 		"CookieTest::MaxAgeParsingTest", &CookieTest::MaxAgeParsingTest));
+ 	suite.addTest(new CppUnit::TestCaller<CookieTest>(
+ 		"CookieTest::ExplodeTest", &CookieTest::ExplodeTest));
++	suite.addTest(new CppUnit::TestCaller<CookieTest>(
++		"CookieTest::SecureOverwriteTest", &CookieTest::SecureOverwriteTest));
+ 
+ 	parent.addTest("CookieTest", &suite);
+ }
+diff --git a/src/tests/kits/net/service/CookieTest.h b/src/tests/kits/net/service/CookieTest.h
+index 20421dd401..dd2f7e068e 100644
+--- a/src/tests/kits/net/service/CookieTest.h
++++ b/src/tests/kits/net/service/CookieTest.h
+@@ -38,6 +38,7 @@ public:
+ 			void			PersistantTest();
+ 			void			OverwriteTest();
+ 			void			OrderTest();
++			void			SecureOverwriteTest();
+ 
+ 			void			ExpireParsingTest();
+ 			void			PathMatchingTest();
+-- 
+2.56.1.windows.2
+

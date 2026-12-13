@@ -1,0 +1,42 @@
+From 6a2019822bb1533beea6f74fa77e9a563b3cadae Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 12 Dec 2026 21:11:13 -0600
+Subject: [PATCH] libnetservices: only return cookies valid for the URL
+
+BNetworkCookieJar::UrlIterator, which BHttpRequest uses to build the
+Cookie header, walks the cookie lists of the URL's host and of each
+parent domain, and checked only each cookie's path. So:
+
+- a Secure cookie was sent over http://, in clear text;
+- a host-only cookie (set without a Domain attribute) for example.com
+  was also sent to sub.example.com.
+
+BNetworkCookie::IsValidForUrl() checks the Secure flag, the domain
+(exactly, for host-only cookies) and the path, but nothing called it.
+Use it in the iterator. RFC 6265 section 5.4, step 1.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/network/libnetservices/NetworkCookieJar.cpp | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/src/kits/network/libnetservices/NetworkCookieJar.cpp b/src/kits/network/libnetservices/NetworkCookieJar.cpp
+index cf93649ffc..aadc91d9d2 100644
+--- a/src/kits/network/libnetservices/NetworkCookieJar.cpp
++++ b/src/kits/network/libnetservices/NetworkCookieJar.cpp
+@@ -932,7 +932,10 @@ BNetworkCookieJar::UrlIterator::_FindPath()
+ 	while (fList && fIndex < fList->CountItems()) {
+ 		fElement = fList->ItemAt(fIndex);
+ 
+-		if (fElement->IsValidForPath(fUrl.Path()))
++		// The lists of the parent domains are searched too, so the domain
++		// must still be checked: host-only cookies are only for their own
++		// host. Secure cookies are only for https.
++		if (fElement->IsValidForUrl(fUrl))
+ 			return true;
+ 
+ 		fIndex++;
+-- 
+2.56.1.windows.2
+

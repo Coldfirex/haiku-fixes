@@ -12,7 +12,7 @@ for arch in "$@"; do
 		*) run="" ;;
 	esac
 	out=$W/out-$arch${FIX:+-$(basename $FIX)}; rm -rf $out; mkdir -p $out
-	INC="-I$W/src/headers/private/netservices -I$W/src/headers/private/net -I$W/src/headers/private"
+	INC="-I$W/src/src/kits/network/libnetservices -I$W/src/headers/private/netservices -I$W/src/headers/private/net -I$W/src/headers/private"
 	for p in shared support app storage kernel system; do
 		INC="$INC -I$W/src/headers/private/$p"; done
 	fail=0
