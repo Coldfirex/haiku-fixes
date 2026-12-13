@@ -21,6 +21,8 @@ CXX="$run g++ $std -O1 -g -fPIC -Wno-multichar"
 P=$T/headers/private
 INC="-I$L/src/kits/network/libnetservices -I$T/headers -I$T/headers/tools/cppunit -I$P/netservices -I$P/net -I$P"
 for p in shared support app storage kernel system; do INC="$INC -I$P/$p"; done
+# A private header in the fix dir (e.g. UrlContext.h) wins over the tree's.
+[ -n "$fix" ] && INC="-I$HOME/ska/$fix $INC"
 fail=0
 cc() {	# cc <object dir> <source> [flags] [object name prefix]
 	local o=$1/$4$(basename $2 .cpp).o
