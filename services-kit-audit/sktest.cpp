@@ -128,6 +128,13 @@ answer(int fd, const BString& request)
 		else if (path == "/length")
 			reply << "Content-Length: 1234\r\n";
 		reply << "\r\n";
+	} else if (strcmp(sMode, "bigport") == 0) {
+		if (path == "/redirect") {
+			reply.SetToFormat("HTTP/1.1 302 Found\r\n"
+				"Location: http://127.0.0.1:%d/b\r\n"
+				"Content-Length: 0\r\n\r\n", sPort + 65536);
+		} else
+			reply = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok";
 	} else if (strcmp(sMode, "chunkok") == 0) {
 		reply = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n"
 			"5\r\nhello\r\n6\r\n world\r\n0\r\n\r\n";
@@ -139,6 +146,19 @@ answer(int fd, const BString& request)
 		if (path == "/noeol") {
 			reply << "X-Pad: ";
 			reply.Append('a', 400 * 1024);
+		} else if (path == "/edge") {
+			// #1334 review: a header section 100 bytes under 256 KiB, then
+			// an 8000-byte body; sent so that the read that ends the header
+			// section also holds body bytes past 256 KiB.
+			const int32 kSection = 256 * 1024 - 100;
+			BString end("Content-Length: 8000\r\n\r\n");
+			int32 pad = kSection - reply.Length() - end.Length()
+				- (int32)strlen("X-Pad: \r\n");
+			reply << "X-Pad: " << BString().Append('a', pad) << "\r\n" << end;
+			reply.Append('b', 8000);
+			send(fd, reply.String(), 100, 0);
+			snooze(100000);
+			reply.Remove(0, 100);
 		} else {
 			for (int i = 0; i < lines; i++)
 				reply << "X-Pad-" << i << ": " << BString().Append('a', 90)
@@ -539,6 +559,62 @@ test_cookieleak()
 }
 
 
+// #1317 review: a cookie returned by Iterator::NextDomain() must stay valid
+// while the iterator exists, even when another thread replaces it. Holds
+// the cookie, replaces it from a thread, and reports whether AddCookie()
+// finished (and so freed the old cookie) before the iterator went away.
+static BNetworkCookieJar* sNdJar;
+static BString sNdCookie;
+static BUrl sNdUrl;
+static vint32 sNdDone;
+
+static status_t
+nextdomain_replacer(void*)
+{
+	sNdJar->AddCookie(sNdCookie, sNdUrl);
+	atomic_set(&sNdDone, 1);
+	return B_OK;
+}
+
+
+static int
+test_cookienextdomain()
+{
+	BNetworkCookieJar jar;
+	sNdJar = &jar;
+	jar.AddCookie("a=old", BUrl("http://a.example/", false));
+	jar.AddCookie("b=old", BUrl("http://b.example/", false));
+	thread_id thread;
+	{
+		BNetworkCookieJar::Iterator it = jar.GetIterator();
+		const BNetworkCookie* c = it.NextDomain();
+		BString name = c->Name();
+		sNdCookie.SetToFormat("%s=new", name.String());
+		sNdUrl.SetUrlString(BString("http://") << c->Domain() << "/");
+		thread = spawn_thread(nextdomain_replacer, "replacer",
+			B_NORMAL_PRIORITY, NULL);
+		resume_thread(thread);
+		snooze(300000);
+		printf("AddCookie replacing the held cookie finished while the "
+			"iterator held it: %s\n", sNdDone ? "yes" : "no (waits)");
+		printf("held cookie still reads: %s=%s\n", c->Name().String(),
+			c->Value().String());
+	}
+	status_t r;
+	wait_for_thread(thread, &r);
+	int n = 0;
+	BString values;
+	for (BNetworkCookieJar::Iterator it = jar.GetIterator();
+			const BNetworkCookie* c = it.Next();) {
+		n++;
+		values << " " << c->Name() << "=" << c->Value();
+	}
+	printf("after the iterator: replacer done %d, %d cookies:%s\n",
+		(int)sNdDone, n, values.String());
+	return 0;
+}
+
+
 static size_t
 team_ram()
 {
@@ -766,7 +842,7 @@ static int
 test_bigheader()
 {
 	start_server("bigheader");
-	const char* paths[] = { "/ok", "/many", "/noeol", NULL };
+	const char* paths[] = { "/ok", "/edge", "/many", "/noeol", NULL };
 	for (int i = 0; paths[i] != NULL; i++) {
 		BMallocIO output;
 		BUrlRequest* request = BUrlProtocolRoster::MakeRequest(
@@ -1016,6 +1092,23 @@ test_urlsplit()
 	printf("path with CRLF set with SetPath(): %s\n", strerror(s));
 	print_log();
 	delete request;
+
+	// #1329 review: through a proxy the scheme goes into the request line.
+	// The test server is the proxy.
+	sLog = "";
+	BUrlContext* context = new BUrlContext();
+	context->AcquireReference();
+	context->SetProxy("127.0.0.1", sPort);
+	BUrl good(url_for("/a").String(), false);
+	request = BUrlProtocolRoster::MakeRequest(good, &output, NULL, context);
+	BUrl bad(good);
+	bad.SetProtocol("http\r\nX-Injected: yes\r\nX-Pad: http");
+	request->SetUrl(bad);
+	s = run_request(request, 10000000);
+	printf("scheme with CRLF through a proxy: %s\n", strerror(s));
+	print_log();
+	delete request;
+	context->ReleaseReference();
 	return 0;
 }
 
@@ -1326,6 +1419,40 @@ test_chunkok()
 }
 
 
+// #1342 review: a port above 65535 (65536 + the server's port, which a
+// 16-bit cut would turn into the server's port), given directly and as a
+// redirect target.
+static int
+test_bigport()
+{
+	start_server("bigport");
+	BString direct;
+	direct.SetToFormat("http://127.0.0.1:%d/a", sPort + 65536);
+	const char* urls[] = {direct.String(), NULL};
+	BString redirect = url_for("/redirect");
+	urls[1] = redirect.String();
+	for (int i = 0; i < 2; i++) {
+		sConnections = 0;
+		BMallocIO output;
+		BUrl url(urls[i], false);
+		BUrlRequest* request = BUrlProtocolRoster::MakeRequest(url, &output);
+		if (request == NULL) {
+			printf("%s: no request (IsValid %d)\n", i == 0 ? "direct"
+				: "redirect", url.IsValid());
+			continue;
+		}
+		status_t s = run_request(request, 10000000);
+		printf("%s: %s, status %d, server saw %d connection(s), %zu bytes\n",
+			i == 0 ? "port 65536 + server port" : "redirect to such a port",
+			strerror(s), (int)dynamic_cast<const BHttpResult&>(
+				request->Result()).StatusCode(), (int)sConnections,
+			output.BufferLength());
+		delete request;
+	}
+	return 0;
+}
+
+
 // #1295 review: a 304 has no body even with a chunked Transfer-Encoding or
 // a Content-Length; each must end with B_OK, code 304 and no data.
 static int
@@ -1482,8 +1609,8 @@ main(int argc, char** argv)
 {
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s urlenc|longproto|authat|b64|cookies|"
-			"cookieleak|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|gopherhtml|urlsplit|formescape|certscope <port>|chunktrunc|tecase|datatest|digest|formparse|gopherfooter|authdir|httptime|geocountry|cookieexpiry|bigheader|"
-			"chunkok|notmodified|securecookie|devnull|upload|uploadlistener|uploadbig|"
+			"cookieleak|cookienextdomain|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|gopherhtml|urlsplit|formescape|certscope <port>|chunktrunc|tecase|datatest|digest|formparse|gopherfooter|authdir|httptime|geocountry|cookieexpiry|bigheader|"
+			"chunkok|notmodified|bigport|securecookie|devnull|upload|uploadlistener|uploadbig|"
 			"uploadbiglistener|notfound|fileurl <url>\n", argv[0]);
 		return 1;
 	}
@@ -1495,6 +1622,7 @@ main(int argc, char** argv)
 	if (!strcmp(t, "b64")) return test_b64();
 	if (!strcmp(t, "cookies")) return test_cookies();
 	if (!strcmp(t, "cookieleak")) return test_cookieleak();
+	if (!strcmp(t, "cookienextdomain")) return test_cookienextdomain();
 	if (!strcmp(t, "cookieassign")) return test_cookieassign();
 	if (!strcmp(t, "cookieemptypath")) return test_cookieemptypath();
 	if (!strcmp(t, "status12")) return test_status12();
@@ -1513,6 +1641,7 @@ main(int argc, char** argv)
 	if (!strcmp(t, "fileurl") && argc > 2) return test_fileurl(argv[2]);
 	if (!strcmp(t, "chunkok")) return test_chunkok();
 	if (!strcmp(t, "notmodified")) return test_notmodified();
+	if (!strcmp(t, "bigport")) return test_bigport();
 	if (!strcmp(t, "tecase")) return test_tecase();
 	if (!strcmp(t, "datatest")) return test_datatest();
 	if (!strcmp(t, "digest")) return test_digest();

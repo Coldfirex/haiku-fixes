@@ -313,7 +313,9 @@ report(const char* label, BHttpResult& result, bigtime_t timeout)
 			printf(", body '%s'", body.text->String());
 		printf(" (server saw %" B_PRId32 " connections)\n", sConnections);
 	} catch (const BError& e) {
-		printf("%s: error: %s (server saw %" B_PRId32 " connections)\n", label,
+		printf("%s: error%s: %s (server saw %" B_PRId32 " connections)\n", label,
+			dynamic_cast<const BNetworkRequestError*>(&e) != NULL
+				? " (BNetworkRequestError)" : "",
 			e.DebugMessage().String(), sConnections);
 	}
 }

@@ -21,7 +21,7 @@ A test program (`nstest`) runs a small HTTP server on 127.0.0.1 in the same team
 - `emptyvalue`: a response with an `X-Empty:` field. With main, the response was refused with "Invalid format or unsupported characters in input". With this change it ends with status 200 and the body `ok`. Same on both builds.
 
 
-The in-tree libnetservices2 tests (UnitTester, HttpProtocolTest and HttpTest) The in-tree libnetservices2 tests (ExclusiveBorrowTest, HttpProtocolTest and HttpTest: 10 tests) all pass on both builds, on a tree with every libnetservices2 fix from this audit and #1276, which they need to compile. They also all pass on main with #1276.
+The in-tree libnetservices2 tests (ExclusiveBorrowTest, HttpProtocolTest and HttpTest: 10 tests) all pass on both builds, on a tree with every libnetservices2 fix from this audit and #1276, which they need to compile. They also all pass on main with #1276.
 
 
 The whole `nstest` suite (23 tests) was also run on both builds with every libnetservices2 fix from this audit applied together. Each difference from main was the one a fix is for. The tests that no fix targets (`slowupload`, `authsame`, `stall`, `bigzip`, `locale`, `chunkcl`) gave the same results as on main.
