@@ -1,0 +1,13 @@
+State: submitted 2026-12-13 as #1401 (branch texttooltip-archive, 52b9f1e0c2, on main 466de7735f).
+subject: BTextToolTip: make the text view when unarchiving
+found: BArchivable instantiation fuzzing (hf fuzz/barchivable README, finding 46: campaign 6 seed 229, input c17/229.bin, with the first menu-archive-layout version that deleted non-item objects).
+existing work: none (RenkuOS/Source PRs open + merged searched for BTextToolTip, ToolTip: only #246, unrelated; main log of ToolTip.cpp; 2026-12-13).
+upstream Haiku: same code in master (archive constructor identical; checked 2026-12-13).
+review (completeness):
+- archivable tool tip classes: BToolTip (archive constructor calls _InitData(), reads sticky) and BTextToolTip (fixed); no other Instantiate() in ToolTip.cpp.
+- every use of fTextView: View(), Text(), SetText(), destructor: all safe once it is made; SetText(NULL) handled by BTextView.
+- Archive() still does not store the text (existing TODO); not changed, so the archive format is unchanged.
+- 32/64-bit: no type change; tested both. Style: 80 columns, tabs, constructor initializer layout as in the file.
+REVIEW.md: bug fix from fuzzing,  1 file changed, 5 insertions(+), 1 deletion(-); §3 tests below; §9 no ABI change (constructor body only).
+merge: merges cleanly with main 466de7735f; applied together with all archive branches (libfix33, VM 109 fix33).
+tests (2026-12-13): x86_64 laptop (RenkuOS nightly built 2026-12-08, uname hrev60072+2027 = build number, package revision 18): the four menu/tool tip/UTF-8 branches alone on f3139561f5 (libsmall): archtest 51-55 PASS (55 also guarded); all 27 archive branches (libfix33): archtest 1-55, 58 of 58 PASS, 115 saved inputs replay clean (c17/229 and guarded c17/232 included); main and libfix32: 54 segment violation, 55 guarded stops on a guard page. 32-bit VM 109 (nightly built 2026-12-06, package revision 1), gcc2 + x86 libbe from arch28 + owner + small diffs (fix33): archtest 1-55 + guarded 15/16/55, 116 of 116 PASS; stock 54 segment violation, 55 guarded guard-page stop with both compilers.

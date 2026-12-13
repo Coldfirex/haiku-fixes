@@ -28,11 +28,10 @@ Priority order (proposal):
     IN PROGRESS 2026-12-12 (nvmm-audit): fuzz/bmessage/ (harness, findings). 3 fixes on branches
     bmessage-validate-field-layout, bmessage-validate-converted, dano-message-64bit: submitted as #1299, #1300, #1301; tested
     x86_64 + VM 109 gcc2/x86. Next: BArchivable instantiation; the infinite-timeout auto reply (README "Noted").
-    BArchivable instantiation IN PROGRESS 2026-12-13 (nvmm-audit): fuzz/barchivable/ (harness, archtest, findings
-    1-47); 27 fix branches ready to submit 2026-12-13 (PR folders in hf root, PR-LINK.txt each; links page
-    https://claude.ai/artifact/ANwbV5qEzU4qeawWPKnX12; tabview-view-owner goes after tabview-archive-container
-    and view-unarchive-layout), waiting for the user to create them. Open: BAbstractSpinner archive constructor
-    never reads _align/_button_style/_divider (finding 40).
+    BArchivable instantiation 2026-12-13 (nvmm-audit): fuzz/barchivable/ (harness, archtest, findings 1-47;
+    campaign 7 on all fixes found nothing new). 27 fix branches submitted 2026-12-13 as #1374-#1402
+    (not #1377, #1378; folders in submitted/). Open: BAbstractSpinner archive constructor never reads
+    _align/_button_style/_divider (finding 40).
  2. Package Kit: .hpkg / .hpkr readers (packagefs mounts them in the kernel; pkgman reads downloaded repos).
  3. Kernel file systems from disk images: BFS first (crafted image mounted on a scratch VM/USB, never a boot
     disk), then FAT, ext2, ISO9660/UDF, NTFS; plus attribute/index/query parsing. Kernel crashes: VM 108/109
