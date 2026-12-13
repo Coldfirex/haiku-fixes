@@ -461,11 +461,15 @@ main(int argc, char** argv)
 		const char* locales[] = {"C", "de_DE.UTF-8", "fr_FR.UTF-8"};
 		for (const char* name : locales) {
 			const char* set = setlocale(LC_ALL, name);
+			BDateTime fixed(BDate(1994, 11, 6), BTime(8, 49, 37));
+			printf("locale %s: format_http_time gives \"%s\"\n", name,
+				format_http_time(fixed, BHttpTimeFormat::RFC1123).String());
 			try {
 				BDateTime parsed = parse_http_time(date);
-				printf("locale %s (setlocale %s): parsed %04d-%02d-%02d\n", name,
-					set != NULL ? "ok" : "failed", parsed.Date().Year(),
-					parsed.Date().Month(), parsed.Date().Day());
+				printf("locale %s (setlocale %s): parsed %04d-%02d-%02d, formatted \"%s\"\n",
+					name, set != NULL ? "ok" : "failed", parsed.Date().Year(),
+					parsed.Date().Month(), parsed.Date().Day(),
+					format_http_time(parsed, BHttpTimeFormat::RFC1123).String());
 			} catch (const BError& e) {
 				printf("locale %s (setlocale %s): error: %s\n", name,
 					set != NULL ? "ok" : "failed", e.DebugMessage().String());
