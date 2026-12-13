@@ -122,7 +122,10 @@ known_broken(const char* className)
 		// the layout items of a control, with no control when alone
 		|| strstr(className, "::LabelLayoutItem") != NULL
 		|| strstr(className, "::TextViewLayoutItem") != NULL
-		|| strstr(className, "::MenuBarLayoutItem") != NULL;
+		|| strstr(className, "::MenuBarLayoutItem") != NULL
+		// a view's layout item, with no view when the token is bad; shelves
+		// keep only views, so they never use a layout item alone
+		|| strcmp(className, "BViewLayoutItem") == 0;
 }
 
 struct Seed {

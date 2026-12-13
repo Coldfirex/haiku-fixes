@@ -87,6 +87,22 @@ BShelf::_AddReplicant() keeps only BViews; other objects are leaked, not used.
     BPictureButton archives hold BPicture archives. Fix: branch picture-archive-version (a4edd72625).
 15. _BMCMenuBar_ instantiated alone: AttachedToWindow() static_cast Parent() to BMenuField (NULL ->
     crash in Draw(); another view -> type confusion). Fix: branch bmcmenubar-menufield.
+16. BMenuField (second commit on menufield-archive-menu, 2c763dbe56): AllUnarchived() returned before
+    _InitMenuBar() when BView's failed (bad child token) -> fMenuBar NULL -> crash in AllAttached() /
+    BWindow::AddChild. Fix: set up the menu bar first.
+17. BTabView (second commit on tabview-archive-container, ff0de46e3e): tab views are taken with
+    B_DONT_ASSUME_OWNERSHIP and given to the tabs; on a later unarchiving error the manager deleted
+    them and ~BTab freed them again (double free -> debugger). Fix: AssumeOwnership() after SetView().
+18. BChannelControl/BChannelSlider: be:_m_channel_count and be:_m_value_channel unchecked (current
+    channel indexes the arrays, also for writes; 1.2M channels -> minutes of work, ~2^31 -> bad_alloc
+    abort). Fix: branch channelslider-archive-counts (8a7cfc915f): current channel 0 when out of
+    range, Instantiate() wants 1..32 channels.
+    Seen on the way, not fixed (not archive input): SetChannelCount() memcpy()s fChannelCount bytes,
+    not fChannelCount * sizeof(int32).
+19. BViewLayoutItem alone with a bad view token: fView NULL, MinSize() crashes. Like 9: shelves never
+    use a lone layout item; the harness skips it.
+Harness: crashes in other threads (e.g. the window thread) show up as HANG with a "Crashed program"
+window; the syslog "DEBUGGER:"/"entered the debugger" lines say what happened.
 Open, not fixed: instantiate_object() returns the object even when managed unarchiving failed
 (AllUnarchived() errors); a general fix there interacts with how the manager deletes objects it did not
 see adopted (B_DONT_ASSUME_OWNERSHIP items), so the classes above are fixed one by one instead.
@@ -98,5 +114,5 @@ Harness lessons: run the fuzzing in its own thread beside app.Run() (shelves liv
 "hang" with a "debug task" thread is a debugger() call waiting for the crash dialog; syslog has the
 message ("entered the debugger: ...").
 
-Haiku master has the same code for 1-15 (checked 2026-12-12: ColorControl, Alert, ToolTip, Collator, MenuField,
-PictureButton, View AllUnarchived, SplitView, TextControl, TabView, Picture, BMCPrivate).
+Haiku master has the same code for 1-19 (checked 2026-12-12: ColorControl, Alert, ToolTip, Collator, MenuField,
+PictureButton, View AllUnarchived, SplitView, TextControl, TabView, Picture, BMCPrivate, ChannelControl, ChannelSlider).
