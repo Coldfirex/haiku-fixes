@@ -11,7 +11,7 @@ Five problems in unarchiving a `BTabView`, one commit each:
 - `AllUnarchived()` did not tell the tabs their tab view, as `AddTab()` does, so `BTab::SetEnabled()` on an unarchived tab called `Invalidate()` on NULL, with real archives too. Now it does.
 - A tab's view can be the tab view or a view above it (a loop: the team hangs), a child of another view or another tab's view, and a tab can be named twice or be in two tab views (deleted twice). Now only a tab in no tab view, with a view no other tab has, without a parent or in the container view, is taken; else `B_BAD_DATA`.
 
-Not fixed here (main has it too): a view of the archive that no parent owns can later take a tab's view as its child; if unarchiving then fails, both delete it. That needs the unarchiver's ownership state: a separate change.
+Not fixed here (main has it too): a view of the archive that no parent owns can later take a tab's view as its child; if unarchiving then fails, both delete it. "Archives: one owner for the views of tabs" fixes it on top of this one.
 
 Haiku master has the same code.
 
