@@ -31,7 +31,7 @@ Changes from the air/OS commit:
 
 ## Revert plan
 
-Revert 9710db1620. The new flag is only ever passed by libroot, and a kernel that doesn't know it ignores it, so the kernel and libroot halves don't depend on each other: either can be reverted alone.
+Revert f0dab2695a. The new flag is only ever passed by libroot, and a kernel that doesn't know it ignores it, so the kernel and libroot halves don't depend on each other: either can be reverted alone.
 
 ## How this was tested
 

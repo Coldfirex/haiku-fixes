@@ -2,7 +2,7 @@
 
 libroot's private `rw_lock` (`headers/private/shared/locks.h`) took its internal mutex on every `rw_lock_read_lock()` and `rw_lock_read_unlock()`. Readers that never conflict therefore queued behind each other on that mutex, and once one of them slept on it, every later locker went through the kernel's hand-off queue as well. With 4 threads that only take read locks, a lock and unlock pair with 1 us of work between them ran at 0.16M/s, against 3.4M/s for the same loop around an atomic counter.
 
-app_server takes such read locks on every request: `Desktop`'s window and screen locks are `MultiLocker`s, which are this `rw_lock`. libbe's `BLooperList` uses the same lock. Most of the app_server cost came from the hand-off convoy in the mutex underneath, which the user-mutex change (PR USER-MUTEX-PR) fixes; with that change in place, read lock + unlock from 8 threads still runs at 3.7M/s, against 6.3M/s here. This change takes the remaining cost: readers that meet no writer don't touch the mutex at all.
+app_server takes such read locks on every request: `Desktop`'s window and screen locks are `MultiLocker`s, which are this `rw_lock`. libbe's `BLooperList` uses the same lock. Most of the app_server cost came from the hand-off convoy in the mutex underneath, which the user-mutex change (#1464) fixes; with that change in place, read lock + unlock from 8 threads still runs at 3.7M/s, against 6.3M/s here. This change takes the remaining cost: readers that meet no writer don't touch the mutex at all.
 
 This change uses the counting scheme of the kernel's `rw_lock` (`src/system/kernel/locks/lock.cpp`):
 - **Readers** add 1 to a new `count` field and are done, unless a writer has added `RW_LOCK_WRITER_COUNT_BASE`.
@@ -19,11 +19,11 @@ The struct keeps its size and its `holder` field, which `MultiLocker` and `BLoop
 
 - **Found by:** a scaling audit. An app_server client benchmark (`appscal`) collapsed past 4 clients. The same round trips over plain ports or pipes scaled to 8. A read-lock microbenchmark (`rwbench`) then isolated the lock.
 - **Other systems:** glibc's `pthread_rwlock` (since 2.25) and FreeBSD's libthr `urwlock` both let uncontended readers in with one atomic operation on the lock word. Haiku has the same libroot `rw_lock` as RenkuOS. `pthread_rwlock` in RenkuOS has the same mutex-per-read-lock design; that is not changed here.
-- **Haiku forks:** air/OS (`airos-works/haiku`) keeps this `rw_lock.cpp` unchanged and fixes the mutex underneath instead (`bffd3e096`, ported to RenkuOS in PR USER-MUTEX-PR). R5OS is porting that change in its open PR #5474.
+- **Haiku forks:** air/OS (`airos-works/haiku`) keeps this `rw_lock.cpp` unchanged and fixes the mutex underneath instead (`bffd3e096`, ported to RenkuOS in #1464). R5OS is porting that change in its open PR #5474.
 
 ## Revert plan
 
-Revert 07c44a1bd5 (`headers/private/shared/locks.h`, `src/system/libroot/os/locks/rw_lock.cpp`). Nothing else changes with it. The struct size and the offset of `holder` are the same in both versions, so binaries built against either header work with either libroot. They only use the lock through the libroot functions and `RW_LOCK_INITIALIZER`.
+Revert d70f157f42 (`headers/private/shared/locks.h`, `src/system/libroot/os/locks/rw_lock.cpp`). Nothing else changes with it. The struct size and the offset of `holder` are the same in both versions, so binaries built against either header work with either libroot. They only use the lock through the libroot functions and `RW_LOCK_INITIALIZER`.
 
 ## How this was tested
 
@@ -63,7 +63,7 @@ The test catches real bugs. Two deliberately broken versions both fail:
 
 Text drawing does not gain; it is limited by something else, outside this change.
 
-**On top of the user-mutex change (PR USER-MUTEX-PR).** The same laptop booted test packages (kernel, libroot, runtime_loader) built from main f3139561f5: one with the user-mutex change, one with both. Results:
+**On top of the user-mutex change (#1464).** The same laptop booted test packages (kernel, libroot, runtime_loader) built from main f3139561f5: one with the user-mutex change, one with both. Results:
 - read lock + unlock with 1 us of work, libroot's system `rw_lock`, 8 threads: 3.73M → 6.37M ops/s (atomic counter: 6.31M);
 - app_server is unchanged by this change once the mutex is fixed: frame 261k / 255k, bitmap 185k / 188k at 8 clients;
 - with both changes, `pthread_mutex_contention_test`, the `BLooper`/`fork()` stress and `stress-ng --pthread --malloc --sem --mutex --fork -t 120` all pass.
