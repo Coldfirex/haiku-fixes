@@ -119,9 +119,6 @@ VM 108 also has the ~/nvmm test kit.
 ## BUrl and Services Kit audit (services-kit-audit/README.md, started 2026-12-12)
 
 - S13 (libnetservices2-redirect-credentials): wait for #1305 to merge, then rebase and submit (PR watcher does this). S3 submitted as #1459 on 2026-12-14.
-  to merge, then fetch the fork branches, rebase onto main, re-run credredirect/credsame and
-  authredirect/authsame/fieldredirect on gcc2/x86/x86_64, and give fresh PR links.
-  #1293 and #1305 were both still open on 2026-12-14; check with gh pr view (no watcher running).
 - B24 (an exception escaping the libnetservices2 HttpSession threads aborts the app): revisit once
   our open libnetservices2 PRs (#1321, #1322, #1323, #1325, #1328) merge, since four of them touch
   that code (README "Closed 2026-12-13"). Decide then: fix it or close it.
