@@ -348,3 +348,12 @@ fill (16 FillRect): 9.7k / 18k / 22k / 46k (windows overlap, clipping varies: un
 Drawing scales to 4 clients and halves at 8 (16 busy threads on 8 CPUs, but a halving suggests a convoy).
 Profiling it with profile -a -k -f -S hung the profiler; kill -9 of it took the laptop down (KDL?). Next: profile on
 VM 108 with -s 8 and a short run.
+F26 VM 108 (results/vm108-appscal.txt; frame mode now BScreen(w).Frame(), a real round trip): frame 16k/57k/45k/39k,
+text 20k/56k/51k/42k, bitmap 14k/45k/38k/27k at 1/2/4/8 clients (peak at 2 = CPU count: each client has a server
+thread). Profile with 4 text clients: idle 32%, GlyphLayoutEngine::LayoutGlyphs 11.6%, ConditionVariable wait/notify
+17% (port message hand-offs), HWInterface::CopyBackToFront 0.12%: no lock convoy on the VM.
+Suspect for the laptop's halving at 8 clients, not confirmed: every screen update copies back buffer -> front
+(video memory) while holding HWInterface::fFloatingOverlaysLock, one global BLocker for the cursor
+(CopyBackToFront(), HWInterface.cpp); the back buffer is always used (AccelerantHWInterface::_UpdateBackBuffer)
+and the compositor (off by default) presents through the same lock. On the VM the front buffer is ordinary
+memory, so the copy is cheap there. Next: profile on the laptop (8 CPUs, real VRAM) with -s 8, SIGINT only.

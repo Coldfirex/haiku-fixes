@@ -1,12 +1,13 @@
 /* appscal <mode> <procs> <seconds>: N processes, each with its own window,
  * loop an app_server operation and report total ops/s.
- * modes: frame (BWindow::Frame() round trip, no drawing),
+ * modes: frame (BScreen(window).Frame(): a server round trip, no drawing),
  *        fill  (16 FillRect 32x32 + Sync()),
  *        text  (DrawString 20 chars + Sync()),
  *        bitmap (DrawBitmap 64x64 + Sync()). */
 #include <Application.h>
 #include <Bitmap.h>
 #include <OS.h>
+#include <Screen.h>
 #include <View.h>
 #include <Window.h>
 #include <stdio.h>
@@ -32,7 +33,7 @@ static long run(const char* mode, int id, double secs)
 	w->Lock();
 	while (system_time() < end) {
 		if (!strcmp(mode, "frame")) {
-			w->Unlock(); w->Frame(); w->Lock();
+			BScreen(w).Frame();
 		} else if (!strcmp(mode, "fill")) {
 			for (int i = 0; i < 16; i++) {
 				v->SetHighColor(i * 15, 100, 255 - i * 15);
