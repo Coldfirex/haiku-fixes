@@ -459,3 +459,8 @@ CSPRNG -> Yarrow to ChaCha20. Each a separate small change with its own tests.
 - #1366 (signal_lock): retest if #1275's code changes.
 - F25 (nice-19 hogs slow program start 15x): decided 2026-12-13 to record only (floor fix starves niced threads; #1274 does not cover it). When #978 or #1105 merges, rerun the shell-loop + forklat test with two nice-19 cspin (results/vm108-f25-sched-kernels.txt).
 
+
+## MediaPlayer: feature gaps vs VLC / mpv (saved 2026-12-14, user request)
+
+List in mediaplayer-audit/feature-gaps.md. Next step: check each against RenkuOS PRs and upstream Haiku,
+then rank (speed control in the UI looks easiest; hardware decoding the biggest).
