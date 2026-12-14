@@ -47,21 +47,12 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | registrar-deliver-backlog | [1370](https://github.com/RenkuOS/Source/pull/1370) | registrar: send a port's queued messages before queuing new ones | perf audit F24; 300 runners x 10 ms 10% -> 80% delivered (x86_64), 11% -> 70% (32-bit) |
 | vfs-fd-free-hint | [1403](https://github.com/RenkuOS/Source/pull/1403) | vfs: start the search for a free descriptor at the first free slot | perf audit F9; open/close with 8000 fds open 190k -> 831k (x86_64), 179k -> 754k (32-bit) |
 | tcp-shutdown-wakes-reader | [1204](https://github.com/RenkuOS/Source/pull/1204) | tcp: wake readers on shutdown(SHUT_RD) | kernel; found by libnetapi stress; needed by #1205 |
-| http-basic-base64 | [1283](https://github.com/RenkuOS/Source/pull/1283) | libnetservices: use the standard base64 alphabet for Basic auth | services kit audit B6 |
-| libnetservices2-basic-base64 | [1284](https://github.com/RenkuOS/Source/pull/1284) | libnetservices2: use the standard base64 alphabet for Basic auth | services kit audit B27 |
-| http-status-line-short | [1291](https://github.com/RenkuOS/Source/pull/1291) | libnetservices: don't read past a status line without a reason phrase | services kit audit S5 |
-| http-upload-progress | [1292](https://github.com/RenkuOS/Source/pull/1292) | libnetservices: only report upload progress to a listener | services kit audit B8 |
-| http-auth-retry-limit | [1293](https://github.com/RenkuOS/Source/pull/1293) | libnetservices: retry a 401 with credentials only once | services kit audit S2 |
-| http-referer-strip | [1294](https://github.com/RenkuOS/Source/pull/1294) | libnetservices: keep credentials and fragment out of the Referer | services kit audit S4 |
 | http-chunked-truncated | [1295](https://github.com/RenkuOS/Source/pull/1295) | libnetservices: fail a chunked response cut before its last chunk | services kit audit B9 |
 | netapi-resolver-cache-lru | [1277](https://github.com/RenkuOS/Source/pull/1277) | libnetapi: make the resolver cache really LRU | libnetapi audit item 4 |
 | bfs-index-enospc | [994](https://github.com/RenkuOS/Source/pull/994) | bfs: don't commit half updated indices when the disk is full | |
 | kernel-bitmap-highest-set | [1083](https://github.com/RenkuOS/Source/pull/1083) | kernel/util: fix Bitmap::GetHighestSet() on a bitmap with no bit set | stress-ng batch |
-| ipv6-leave-busy-interface | [1285](https://github.com/RenkuOS/Source/pull/1285) | ipv6: let a group be left while its interface goes down | found testing the IPv6 lock-order port; interface never freed after ifconfig --delete |
-| ipv6-multicast-refs | [1286](https://github.com/RenkuOS/Source/pull/1286) | ipv6: release multicast interface references outside the groups lock | port of #802 (c0f6a748ac); depends on #1285 |
 | kernel-fifo-serialize-readers | [1094](https://github.com/RenkuOS/Source/pull/1094) | kernel/fifo: really serialize readers | stress-ng batch |
 | nvmm-user-copy-order | [1234](https://github.com/RenkuOS/Source/pull/1234) | nvmm: copy to and from user memory in the right direction | kernel heap/stack leak; CPUID/TPR configuration never worked; NVMM audit |
-| ipv4-multicast-if-getsockopt | [1290](https://github.com/RenkuOS/Source/pull/1290) | ipv4: read the IP_MULTICAST_IF address under the groups lock | getsockopt use-after-free; send path = #1112, IPv6 = issue #1142 |
 | file-request-special-node | [1302](https://github.com/RenkuOS/Source/pull/1302) | libnetservices: refuse file: URLs to nodes that are not files or folders | services-kit audit B14; file:///dev/null assert abort |
 | http-stop-on-error-init | [1303](https://github.com/RenkuOS/Source/pull/1303) | libnetservices: initialize the HTTP stop-on-error option | services-kit audit B36; hides S2 on x86_64 |
 | libnetservices2-serializer-types | [1304](https://github.com/RenkuOS/Source/pull/1304) | libnetservices2: missing type in HttpSerializer.h | cherry-pick of Haiku 3aaa0b4fa4 |

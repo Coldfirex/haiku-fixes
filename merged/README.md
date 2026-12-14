@@ -162,6 +162,16 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | kernel-fork-tls-user-memcpy | [1086](https://github.com/RenkuOS/Source/pull/1086) | `a13ca26a` | kernel: don't fault on the fork()ed thread's TLS without a handler |
 | kernel-vm-unmap-writeback | [1084](https://github.com/RenkuOS/Source/pull/1084) | `4f02a0f3` | kernel/vm: write back only the unmapped area's modified pages |
 | netservices2-test-build | [1276](https://github.com/RenkuOS/Source/pull/1276) | `6b12110a` | tests/netservices2: make the malformed framing test build and pass |
+| http-referer-strip | [1294](https://github.com/RenkuOS/Source/pull/1294) | `2b335abd` | libnetservices: keep credentials and fragment out of the Referer |
+| http-auth-retry-limit | [1293](https://github.com/RenkuOS/Source/pull/1293) | `541d4029` | libnetservices: retry a 401 with credentials only once |
+| http-upload-progress | [1292](https://github.com/RenkuOS/Source/pull/1292) | `20985992` | libnetservices: only report upload progress to a listener |
+| http-status-line-short | [1291](https://github.com/RenkuOS/Source/pull/1291) | `1583c5ee` | libnetservices: don't read past a status line without a reason phrase |
+| ipv4-multicast-if-getsockopt | [1290](https://github.com/RenkuOS/Source/pull/1290) | `eeee1a88` | ipv4: read the IP_MULTICAST_IF address under the groups lock |
+| ipv6-multicast-refs | [1286](https://github.com/RenkuOS/Source/pull/1286) | `74e0c373` | ipv6: release multicast interface references outside the groups lock |
+| ipv6-leave-busy-interface | [1285](https://github.com/RenkuOS/Source/pull/1285) | `ec1ed58b` | ipv6: let a group be left while its interface goes down |
+| libnetservices2-basic-base64 | [1284](https://github.com/RenkuOS/Source/pull/1284) | `9b0c887d` | libnetservices2: use the standard base64 alphabet for Basic auth |
+| http-basic-base64 | [1283](https://github.com/RenkuOS/Source/pull/1283) | `9b9834ea` | libnetservices: use the standard base64 alphabet for Basic auth |
+| rng-secure-random-sources | [1288](https://github.com/RenkuOS/Source/pull/1288) | `54f24fa6` | random: seed Yarrow from RDSEED/RDRAND where the CPU has them |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 
