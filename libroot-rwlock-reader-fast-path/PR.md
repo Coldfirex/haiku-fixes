@@ -2,7 +2,7 @@
 
 libroot's private `rw_lock` (`headers/private/shared/locks.h`) took its internal mutex on every `rw_lock_read_lock()` and `rw_lock_read_unlock()`. Readers that never conflict therefore queued behind each other on that mutex, and once one of them slept on it, every later locker went through the kernel's hand-off queue as well. With 4 threads that only take read locks, a lock and unlock pair with 1 us of work between them ran at 0.16M/s, against 3.4M/s for the same loop around an atomic counter.
 
-app_server takes such read locks on every request: `Desktop`'s window and screen locks are `MultiLocker`s, which are this `rw_lock`. On an 8-CPU machine its throughput peaked at 4 clients and fell to 40% of that at 8, with the CPUs about 70% idle. libbe's `BLooperList` uses the same lock.
+app_server takes such read locks on every request: `Desktop`'s window and screen locks are `MultiLocker`s, which are this `rw_lock`. libbe's `BLooperList` uses the same lock. Most of the app_server cost came from the hand-off convoy in the mutex underneath, which the user-mutex change (PR USER-MUTEX-PR) fixes; with that change in place, read lock + unlock from 8 threads still runs at 3.7M/s, against 6.3M/s here. This change takes the remaining cost: readers that meet no writer don't touch the mutex at all.
 
 This change uses the counting scheme of the kernel's `rw_lock` (`src/system/kernel/locks/lock.cpp`):
 - **Readers** add 1 to a new `count` field and are done, unless a writer has added `RW_LOCK_WRITER_COUNT_BASE`.
@@ -19,7 +19,7 @@ The struct keeps its size and its `holder` field, which `MultiLocker` and `BLoop
 
 - **Found by:** a scaling audit. An app_server client benchmark (`appscal`) collapsed past 4 clients. The same round trips over plain ports or pipes scaled to 8. A read-lock microbenchmark (`rwbench`) then isolated the lock.
 - **Other systems:** glibc's `pthread_rwlock` (since 2.25) and FreeBSD's libthr `urwlock` both let uncontended readers in with one atomic operation on the lock word. Haiku has the same libroot `rw_lock` as RenkuOS. `pthread_rwlock` in RenkuOS has the same mutex-per-read-lock design; that is not changed here.
-- **Haiku forks:** air/OS (`airos-works/haiku`) keeps this `rw_lock.cpp` unchanged. It attacks the user-mutex convoy underneath instead: in `bffd3e096`, lockers spin briefly and unlocking releases the mutex rather than handing it to a sleeper. R5OS is porting that change in its open PR #5474. The two are complementary: theirs makes the internal mutex cheaper when contended, while this change keeps readers off it altogether.
+- **Haiku forks:** air/OS (`airos-works/haiku`) keeps this `rw_lock.cpp` unchanged and fixes the mutex underneath instead (`bffd3e096`, ported to RenkuOS in PR USER-MUTEX-PR). R5OS is porting that change in its open PR #5474.
 
 ## Revert plan
 
@@ -62,6 +62,11 @@ The test catches real bugs. Two deliberately broken versions both fail:
 | `DrawString` + `Sync` | 37k / 67k / 164k / 155k / 125k | 37k / 67k / 138k / 128k / 129k |
 
 Text drawing does not gain; it is limited by something else, outside this change.
+
+**On top of the user-mutex change (PR USER-MUTEX-PR).** The same laptop booted test packages (kernel, libroot, runtime_loader) built from main f3139561f5: one with the user-mutex change, one with both. Results:
+- read lock + unlock with 1 us of work, libroot's system `rw_lock`, 8 threads: 3.73M → 6.37M ops/s (atomic counter: 6.31M);
+- app_server is unchanged by this change once the mutex is fixed: frame 261k / 255k, bitmap 185k / 188k at 8 clients;
+- with both changes, `pthread_mutex_contention_test`, the `BLooper`/`fork()` stress and `stress-ng --pthread --malloc --sem --mutex --fork -t 120` all pass.
 
 **Stability.** The patched libroot stayed installed on the laptop through 10 reboot cycles. Each cycle rebooted with `shutdown -r`, checked that app_server had loaded it, ran the three app_server benchmarks at 8 clients, ran 15 s of `BLooper` creation and `BMessenger` locking from 8 threads alongside `fork()`/`exec()`, and opened and quit StyledEdit, DeskCalc, ShowImage and Terminal. All cycles completed; every app quit cleanly. At 8 clients the frame and bitmap figures held at 246k-263k and 182k-190k across the cycles. On VM 109, a gcc2 libroot built with this change ran as the system libroot through three reboots, with the same `BLooper`/`fork()` stress and app checks passing.
 

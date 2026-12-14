@@ -1,4 +1,4 @@
-State: TESTING. Laptop base vs umx and VM 109 gcc2/x86 base vs umx done: all tests pass. Open: umx+rw_lock laptop run (running); stress-ng sem stressor lower with umx on both (1.57M->1.21M laptop, 176k->152k VM 109) though sem code is untouched: check alone.
+State: READY for the user; submit FIRST, then libroot-rwlock-reader-fast-path. All tests done (laptop x86_64 base/umx/umx+rw, VM 109 gcc2+x86, sem alone).
 topic: perf-audit F27 follow-up; user asked 2026-12-14 "yes, port the air/OS user mutex change too"
 branch: libroot-user-mutex-release on RenkuOS/Source main 746c76fe80, local only
 commit: 9710db1620 (author jmgasper, committer Alan Shearer), Ported-from air/OS bffd3e09648129f74e2e97c850573db16b001f5c (#226 there, 2026-11-27)
@@ -14,3 +14,5 @@ review (so far, 2026-12-14):
 - a userland caller that passes UNBLOCK_RELEASED on a semaphore address would hand kUserMutexCompete to sem waiters: only the misusing program is affected (same as other misuse of the private syscall).
 - LocalRWLock moved into an anonymous namespace: drops weak C++ symbols from libroot's exports (no user outside pthread_rwlock.cpp: grep).
 - runtime_loader: new system_time() (it had none; __gCPUCount = 1 there, never spins).
+- REVIEW.md: kernel + libroot (high risk, every program): both arches and both 32-bit compilers, A/B with test packages on real 8-CPU hardware + VM, in-tree test (ported) passing before/after, stress-ng + looper stress, revert plan; 11 files +1017/-30, of which 815 the test; Signed-off-by + Assisted-by; original author kept.
+- checklist: SPDX added to both new files (original copyright kept); 80 cols checked on added lines; Haiku style as in air/OS; Known limits section.
