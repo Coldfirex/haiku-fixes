@@ -49,6 +49,13 @@ Priority order (proposal):
  7. runtime_loader ELF parsing (crafted executables/libraries), resource files (BResources), fonts (FreeType
     via app_server: crash takes down the desktop, so VM only).
  8. Text formats: driver_settings, BUrl, network/services settings, Terminal escape sequences, Expander archives.
+ 9. Kernel NFSv4 client (src/add-ons/kernel/file_systems/nfs4): crafted server replies (RPC/XDR decoding,
+    attribute lists, string and opaque lengths, readdir entries) from a fake NFS server on VM 101; kernel code
+    parsing remote input, like FreeBSD CVE-2026-4747 (RPCSEC_GSS stack overflow, remote kernel RCE). Added
+    2026-12-14 (user request).
+10. HTTP response parsing in libnetservices/libnetservices2 (status line, headers, chunked encoding, content
+    length, redirects, cookies, decompression) from a malicious server; the services-kit audit read and tested
+    it (#1295, #1334) but never fuzzed it. Added 2026-12-14 (user request).
 Tools: own harnesses like fuzz.cpp first (gcc2-buildable); check whether a coverage-guided fuzzer (libFuzzer/AFL++
 with sanitizers) builds for x86_64 RenkuOS for targets 1, 2, 6 and 8, or run those parsers on Linux via the
 host build tools where they compile there (hpkg, BMessage format, driver_settings).
