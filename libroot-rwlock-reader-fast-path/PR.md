@@ -19,6 +19,7 @@ The struct keeps its size and its `holder` field, which `MultiLocker` and `BLoop
 
 - **Found by:** a scaling audit. An app_server client benchmark (`appscal`) collapsed past 4 clients. The same round trips over plain ports or pipes scaled to 8. A read-lock microbenchmark (`rwbench`) then isolated the lock.
 - **Other systems:** glibc's `pthread_rwlock` (since 2.25) and FreeBSD's libthr `urwlock` both let uncontended readers in with one atomic operation on the lock word. Haiku has the same libroot `rw_lock` as RenkuOS. `pthread_rwlock` in RenkuOS has the same mutex-per-read-lock design; that is not changed here.
+- **Haiku forks:** air/OS (`airos-works/haiku`) keeps this `rw_lock.cpp` unchanged. It attacks the user-mutex convoy underneath instead: in `bffd3e096`, lockers spin briefly and unlocking releases the mutex rather than handing it to a sleeper. R5OS is porting that change in its open PR #5474. The two are complementary: theirs makes the internal mutex cheaper when contended, while this change keeps readers off it altogether.
 
 ## Revert plan
 
