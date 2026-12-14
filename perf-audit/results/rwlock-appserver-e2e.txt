@@ -1,0 +1,88 @@
+# End-to-end app_server A/B, laptop 8 CPUs, stock kernel 4512a6e2, 2026-12-14. libroot built from ~/perf/tree (f3139561f5) twice:
+# stock (44211791) and with the rw_lock patch (2785c6a5); diag = patch + 3 s timed waits that log RWDIAG (3a3d9ea6).
+# Each placed in /boot/system/non-packaged/lib, reboot, app_server verified to load it (listimage), appscal N clients 3 s.
+
+## stock (tree)
+44211791
+app_server team 115: /boot/system/non-packaged/lib/libroot.so
+KERN: app_server: desktop is not composited
+appscal text   procs 1: 36852 ops/s total, 36852 per process
+appscal text   procs 2: 67268 ops/s total, 33634 per process
+appscal text   procs 4: 164125 ops/s total, 41031 per process
+appscal text   procs 6: 154680 ops/s total, 25780 per process
+appscal text   procs 8: 124919 ops/s total, 15615 per process
+appscal frame  procs 1: 54918 ops/s total, 54918 per process
+appscal frame  procs 2: 103131 ops/s total, 51566 per process
+appscal frame  procs 4: 170867 ops/s total, 42717 per process
+appscal frame  procs 6: 142950 ops/s total, 23825 per process
+appscal frame  procs 8: 68231 ops/s total, 8529 per process
+appscal bitmap procs 1: 37511 ops/s total, 37511 per process
+appscal bitmap procs 2: 77197 ops/s total, 38598 per process
+appscal bitmap procs 4: 133724 ops/s total, 33431 per process
+appscal bitmap procs 6: 124408 ops/s total, 20735 per process
+appscal bitmap procs 8: 58728 ops/s total, 7341 per process
+
+## FIRST patched attempt 09:2x: laptop froze after 'shutdown -r' with the patched libroot installed (ping ok, ssh refused, GUI frozen; no log).
+## Recovered by booting with 'Disable user add-ons'. Not reproduced since: VM 108 (control + diag, snapshot) and laptop diag + patched below.
+## The laptop also hung twice today without any patch (2026-12-13 ~17:40 under the profiler, 06:23 during a jam build).
+
+=== diag
+3a3d9ea6
+app_server libroot: /boot/system/non-packaged/lib/libroot.so
+RWDIAG lines: 0
+appscal text   procs 1: 37025 ops/s total, 37025 per process
+appscal text   procs 2: 106498 ops/s total, 53249 per process
+appscal text   procs 4: 140198 ops/s total, 35050 per process
+appscal text   procs 6: 157080 ops/s total, 26180 per process
+appscal text   procs 8: 131250 ops/s total, 16406 per process
+appscal frame  procs 1: 55258 ops/s total, 55258 per process
+appscal frame  procs 2: 103359 ops/s total, 51680 per process
+appscal frame  procs 4: 193687 ops/s total, 48422 per process
+appscal frame  procs 6: 226599 ops/s total, 37766 per process
+appscal frame  procs 8: 259480 ops/s total, 32435 per process
+appscal bitmap procs 1: 37660 ops/s total, 37660 per process
+appscal bitmap procs 2: 77306 ops/s total, 38653 per process
+appscal bitmap procs 4: 137067 ops/s total, 34267 per process
+appscal bitmap procs 6: 170028 ops/s total, 28338 per process
+appscal bitmap procs 8: 179800 ops/s total, 22475 per process
+RWDIAG after bench: 0
+=== patched
+2785c6a5
+app_server libroot: /boot/system/non-packaged/lib/libroot.so
+RWDIAG lines: 0
+appscal text   procs 1: 36994 ops/s total, 36994 per process
+appscal text   procs 2: 66711 ops/s total, 33356 per process
+appscal text   procs 4: 137522 ops/s total, 34380 per process
+appscal text   procs 6: 128399 ops/s total, 21400 per process
+appscal text   procs 8: 128674 ops/s total, 16084 per process
+appscal frame  procs 1: 55858 ops/s total, 55858 per process
+appscal frame  procs 2: 103329 ops/s total, 51664 per process
+appscal frame  procs 4: 187982 ops/s total, 46996 per process
+appscal frame  procs 6: 229585 ops/s total, 38264 per process
+appscal frame  procs 8: 250685 ops/s total, 31336 per process
+appscal bitmap procs 1: 37445 ops/s total, 37445 per process
+appscal bitmap procs 2: 81416 ops/s total, 40708 per process
+appscal bitmap procs 4: 138431 ops/s total, 34608 per process
+appscal bitmap procs 6: 167054 ops/s total, 27842 per process
+appscal bitmap procs 8: 186008 ops/s total, 23251 per process
+RWDIAG after bench: 0
+=== remove, back to system libroot
+ls: cannot access '/boot/system/non-packaged/lib/libroot.so': No such file or directory
+/boot/system/lib/libroot.so
+ALL-DONE
+
+## VM 108 (2 vCPUs, snapshot rwdiag-claude, rolled back)
+snapshot-ok
+=== control: tree stock libroot
+44211791
+control boot OK; app_server libroot: /boot/system/non-packaged/lib/libroot.so
+=== diag libroot
+3a3d9ea6
+DIAG BOOT CAME UP (no hang on VM 108)
+app_server libroot: /boot/system/non-packaged/lib/libroot.so
+=== cleanup: rollback
+vm status running
+ls: cannot access '/boot/system/non-packaged/lib/libroot.so': No such file or directory
+ 15:45:54  up  0:00,  0 users,  load average: 0.10, 0.03, 0.01
+snapshot-deleted
+ALL-DONE
