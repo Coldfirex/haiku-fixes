@@ -1,5 +1,3 @@
-# user mutexes: unlocking releases the mutex, lockers spin briefly
-
 Port of air/OS commit [bffd3e0](https://github.com/airos-works/haiku/commit/bffd3e09648129f74e2e97c850573db16b001f5c) by jmgasper. The commit keeps him as author.
 
 A contended `pthread_mutex`, and libroot's own `mutex`, cost a system call, a sleep and a wake-up per lock. That `mutex` sits under malloc's pools, the `pthread_rwlock` structure lock and the private `rw_lock` that app_server's `MultiLocker` uses. The cause was the unlock path:
@@ -15,12 +13,12 @@ With this change:
 - `LocalRWLock` moves into an anonymous namespace, so its member functions no longer leak into libroot's exports as weak symbols.
 - The runtime loader, which links libroot's `mutex.o`, gets a `system_time()`. Its CPU count is 1, so it never polls.
 - strace knows the new flag.
-- New test: `src/tests/system/libroot/posix/pthread_mutex_contention_test`.
+- The new test, `src/tests/system/libroot/posix/pthread_mutex_contention_test`, is in #1477, stacked on this PR. It was split out to keep this one under the 1,000-line limit.
 
 Changes from the air/OS commit:
 - The x86 pause is inline assembly, because gcc2 has no `__builtin_ia32_pause()`.
-- The two new files have SPDX lines.
-- The test's Jamfile entry is placed to fit RenkuOS's Jamfile.
+- `user_mutex_spin.h` has an SPDX line, and its copyright line names the author.
+- The test is in a separate PR (#1477).
 
 ## Found by / Other systems
 
@@ -31,7 +29,7 @@ Changes from the air/OS commit:
 
 ## Revert plan
 
-Revert f0dab2695a. The new flag is only ever passed by libroot, and a kernel that doesn't know it ignores it, so the kernel and libroot halves don't depend on each other: either can be reverted alone.
+Revert 14900d0a00 (#1477 can stay: its test passes without this change). The new flag is only ever passed by libroot, and a kernel that doesn't know it ignores it, so the kernel and libroot halves don't depend on each other: either can be reverted alone.
 
 ## How this was tested
 
@@ -57,7 +55,7 @@ Single-thread figures are unchanged within noise. app_server, 8 clients each doi
 - `BScreen(window).Frame()`: 91k → 261k ops/s;
 - `DrawBitmap`: 60k → 185k ops/s.
 
-`pthread_mutex_contention_test` (from air/OS) passes on both builds, on the laptop and on VM 109 (gcc2). It covers:
+`pthread_mutex_contention_test` (from air/OS, now in #1477) passes on both builds, on the laptop and on VM 109 (gcc2). It covers:
 - normal, errorcheck and recursive mutexes, and libroot's `mutex`;
 - 16 threads on 64 mutexes;
 - condvar signal, broadcast and 1 ms timed waits;
@@ -81,3 +79,4 @@ In the mixed stress-ng run the `sem` stressor did fewer operations with the chan
 - Tested on x86_64 and x86 (gcc2 and gcc 15) only. I did not build the arm64, riscv64 and other paths of `user_mutex_spin.h`; air/OS built arm64 but did not run it.
 
 Assisted-by: Claude Opus 5.5
+
