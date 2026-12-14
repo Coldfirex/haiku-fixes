@@ -1,4 +1,5 @@
-state: pushed to fork 2026-12-13; held by the user until #1293 (S3) / #1305 (S13) merge, then rebase onto main and re-test, branch http-auth-same-origin, commit eed84583b3 ON TOP OF http-auth-retry-limit (#1293,
+state: submitted 2026-12-14 as #1459 (https://github.com/RenkuOS/Source/pull/1459), branch http-auth-same-origin 0d05afb661 on main 746c76fe80 (PR watcher, after #1293 merged)
+  was: state: pushed to fork 2026-12-13; held by the user until #1293 (S3) / #1305 (S13) merge, then rebase onto main and re-test, branch http-auth-same-origin, commit eed84583b3 ON TOP OF http-auth-retry-limit (#1293,
   b49b3dffb2): same 401 block. PR must say it depends on #1293.
 subject: libnetservices: keep request credentials to the URL's origin
 found: services-kit-audit S3 (sktest credredirect: origuser:origpass sent to localhost after 127.0.0.1 -> localhost).
@@ -22,3 +23,6 @@ tests: DONE 2026-12-13; sktest credredirect (cross-host, expect no Authorization
   (x86_64 with B36 #1303 applied, else the first 401 ends the request).
 REVIEW.md: §9 private header member added (static lib), rest as for the cookie fixes.
 results: in PR.md ("How this was tested"); raw output in services-kit-audit/results-2026-12-12/.
+rebase 2026-12-14: conflict only with #1294's referer_for() helper at the same spot (both kept); code of the commit unchanged (range-diff: context only).
+retest 2026-12-14 (results-2026-12-14/): main 746c76fe80 +#1303 vs +#1303+this, x86_64 (VM 108), gcc2 + x86 (VM 109): credredirect 3 -> 2 requests (no Authorization to localhost) on all three; credsame 200 both; rest of 32 tests identical apart from ports/addresses/pids. Without #1303 the 32-bit builds stopped at the first 401 in both stock and patched (inconclusive), hence #1303 in all builds; PR text says so.
+review: rebase adds no code; 80 cols ok; Assisted-by + Signed-off-by; PR body has Revert plan before How this was tested, ends with Assisted-by.
