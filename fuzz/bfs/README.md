@@ -71,7 +71,8 @@ as a crash with a stack.
 | c9 | + B2 (fix8) | 2 x ~1000 | 2 | J again, finding K |
 | c10 | + J (fix9) | 2 x ~1000 | 0 | stopped for fix10 |
 | c11 | + K, all 13 branches (fix10) | 2 x ~31500 | 2 | findings L (HANG) and M (PANIC); stopped for fix12 |
-| c12 | + L, M (fix12; fix13 adds N, KDEBUG-only) | 2 x 40000 | running | seeds 121, 122 |
+| c12 | + L, M (fix12; fix13 adds N, KDEBUG-only) | 2 x 40000 | 1 | finding O (SIGNAL9: checkfs 5 GB) |
+| c13 | + N, O (fix14) | 2 x 40000 | running | seeds 131, 132 |
 
 Replaying all saved c1-c4 images with fix4: everything is clean except the
 checkfs directory-cycle hangs (G2). `regress.sh stock fix4`: identical output
@@ -98,6 +99,7 @@ work with fix4.
 | L | B+tree walks | leaf (or duplicate) nodes linked in a cycle: TreeIterator::Traverse() never ends (`ls` of the directory printed the same entries forever, c11 i2050). Only _SeekDown() bounds its walk; Goto(), Find(), BPlusTree::Find() and Replace() only stop on a node linking to itself. Each walk now gives up after more nodes than the tree can hold (min(maximum size, stream size) / node size) | bfs-btree-walk-bound |
 | M | InodeAllocator::New | the bitmap marks the root's block (514) free; the next file created gets it and new_vnode() panics "vnode 2:514 already exists" (the kernel VFS panics the same way, vfs.cpp new_vnode()). Now asks get_vnode_removed() first and fails with B_BAD_DATA (c11 i29776; stock panics too) | bfs-inode-alloc-in-use |
 | N | BlockAllocator::_Initialize | reserved blocks (super block, bitmap, log) partly marked free: mount re-allocates the whole range from group 0. Under KDEBUG AllocationBlock::Allocate() panics "blocks already set!" (kernel round 3, both architectures, the c11 i29776 image); on any kernel the blocks already marked are counted twice and used_blocks is written from the count before the repair (stock: "volume reports 4692 used blocks, correct is 4693" in checkfs, `rr.sh`). Now allocates only the free runs, per allocation group, and fixes the free count. bfs_shell has no KDEBUG, so the fuzzer only saw the count | bfs-reserved-repair |
+| O | TreeCheck (checkfs) | header declares 1073741825 levels: TreeCheck mallocs 8 bytes per level (8 GB, then initializes it: 5 GB RSS, 12-17 s, killed by the fuzzer as SIGNAL9, c12 i9337); on 32-bit sizeof(off_t) * levels wraps to 8 bytes and the init loop writes past the heap block. _ValidateChildren() recursion is bounded by the same number. Now at most 64 levels (a level is only added when the root is full; streams never shrink: < 64 levels for 2^53 nodes). fix14: 26 MB, 0.04 s. The same damaged count also bounded _SeekDown(); bfs-btree-walk-bound now caps it by _MaxNodes() as well (amended, 7d56b3426b) | bfs-treecheck-levels |
 | - | CheckVisitor::_SetCheckBitmapAt | heap overflow (c2) | gone with A-H (replay clean) |
 
 Haiku has the same code for all of these. No RenkuOS PR does BFS on-disk
@@ -126,9 +128,10 @@ the commit message) are in `patches/`.
 | bfs-checkblocks-bound | BlockAllocator.cpp | +3 -1 |
 | bfs-grow-failure-count | Inode.cpp | +12 -3 |
 | bfs-inode-self-run | Inode.cpp, kernel_interface.cpp | +15 |
-| bfs-btree-walk-bound | BPlusTree.cpp, .h | +35 -5 |
+| bfs-btree-walk-bound | BPlusTree.cpp, .h | +37 -6 |
 | bfs-inode-alloc-in-use | Inode.cpp | +11 |
 | bfs-reserved-repair | BlockAllocator.cpp | +39 -1 |
+| bfs-treecheck-levels | BPlusTree.cpp | +18 -4 |
 
 ## Kernel check (kernel/)
 

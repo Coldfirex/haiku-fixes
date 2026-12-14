@@ -1,0 +1,84 @@
+From b55338bb7d5b850b19b3fec9ec9b3d917c91b403 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 14 Dec 2026 10:59:21 -0600
+Subject: [PATCH] bfs: limit the B+tree levels TreeCheck allocates for
+
+BPlusTree::Validate() (checkfs) allocates one offset per tree level,
+and _ValidateChildren() recurses down to the level count from the
+tree's header on disk. A damaged header declared 1073741825 levels:
+checkfs then allocated and initialized 8 GB on 64-bit. On 32-bit,
+sizeof(off_t) * levels wraps around to 8 bytes, malloc() succeeds,
+and the loop that initializes the array writes far past it.
+
+A level is only added when the root is full, so each level had at
+least twice as many nodes as the one above it, and BFS never shrinks
+a tree's stream. A tree of at most 2^53 nodes therefore has fewer than
+64 levels: limit TreeCheck to the declared count, but at most 64. The
+header's count is still compared with the levels found, and a tree
+that goes deeper is reported as surpassing the maximum level.
+
+Found by fuzzing BFS images with bfs_shell: checkfs took 5 GB and 12
+seconds for a 16 MB image.
+
+Haiku has the same code.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/file_systems/bfs/BPlusTree.cpp     | 22 +++++++++++++++----
+ 1 file changed, 18 insertions(+), 4 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp b/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
+index f648443615..2078ee4e1c 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
+@@ -130,13 +130,12 @@ struct TreeCheck {
+ 		fLevelCount(0),
+ 		fFreeCount(0),
+ 		fNodeSize(tree->NodeSize()),
+-		fMaxLevels(tree->fHeader.MaxNumberOfLevels()),
++		fMaxLevels(_LevelLimit(tree)),
+ 		fFoundErrors(0),
+ 		fVisited(tree->Stream()->Size() / tree->NodeSize()),
+ 		fVisitedFragment(tree->Stream()->Size() / tree->NodeSize())
+ 	{
+-		fPreviousOffsets = (off_t*)malloc(
+-			sizeof(off_t) * tree->fHeader.MaxNumberOfLevels());
++		fPreviousOffsets = (off_t*)malloc(sizeof(off_t) * fMaxLevels);
+ 		if (fPreviousOffsets != NULL) {
+ 			for (size_t i = 0; i < fMaxLevels; i++)
+ 				fPreviousOffsets[i] = BPLUSTREE_NULL;
+@@ -148,6 +147,21 @@ struct TreeCheck {
+ 		free(fPreviousOffsets);
+ 	}
+ 
++	// The number of levels comes from the disk; it sizes PreviousOffset() and
++	// bounds the recursion of _ValidateChildren(). A level is only added when
++	// the root is full, so each level had at least twice as many nodes as the
++	// one above it, and nodes are never given back to the stream: a tree of
++	// at most 2^53 nodes cannot have 64 levels.
++	static uint32 _LevelLimit(BPlusTree* tree)
++	{
++		return max_c(1, min_c(tree->fHeader.MaxNumberOfLevels(), 64));
++	}
++
++	uint32 LevelLimit() const
++	{
++		return fMaxLevels;
++	}
++
+ 	status_t InitCheck() const
+ 	{
+ 		if (fPreviousOffsets == NULL)
+@@ -2397,7 +2411,7 @@ BPlusTree::_ValidateChildren(TreeCheck& check, uint32 level, off_t offset,
+ 		check.FoundError();
+ 		return B_OK;
+ 	}
+-	if (level >= fHeader.MaxNumberOfLevels()) {
++	if (level >= check.LevelLimit()) {
+ 		dprintf("inode %" B_PRIdOFF ": maximum level surpassed at %" B_PRIdOFF
+ 			"!\n", fStream->ID(), offset);
+ 		check.FoundError();
+-- 
+2.56.1.windows.2
+
