@@ -20,7 +20,7 @@ Revert the commit. Nothing depends on it. A package or repository file with such
 **x86_64**, Dell XPS 15 9560 (i7-7700HQ), RenkuOS nightly built 2026-12-08 (`uname`: hrev60072+2027, a build number: Haiku hrev60072 plus 2027 RenkuOS commits, not a date; package revision 18).
 - The fuzzed package: `package list` and the fuzzing harness abort (signal 6, `std::bad_array_new_length` from `ParseStrings()`) before; after, `package list` prints "strings subsection description of package file TOC section is invalid (18446744073709551615 strings, ...)" and the harness reads on.
 - The six seed files (packages with every kind of package info attribute, compressed and not, a system package, a package with only its info, a repository) read the same before and after (`package list` output identical).
-- Fuzzing with the change: 360,000 inputs (campaign 1) and campaign 2 (20 × 300,000, 4 × 30,000 under the guarded heap) without a crash; about half the inputs parse.
+- Fuzzing with the change: 360,000 inputs (campaign 1) and campaign 2 (6.12 million inputs: 20 × 300,000, 4 × 30,000 under the guarded heap) without a crash; about half the inputs parse.
 
 **32-bit**: PENDING (VM 109).
 

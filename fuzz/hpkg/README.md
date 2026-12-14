@@ -45,3 +45,9 @@ P1. The string count of a section is used to size the string table before
 
 Campaign 1 on libpackage with that fix (libpkg1; seeds 1-10 x 30k, guarded
 11-12 x 5k, 2026-12-13 18:15): no crash; about half the inputs parse.
+
+Campaign 2 on libpkg1 (seeds 21-40 x 300k, guarded 41-44 x 30k, 2026-12-13
+18:20-19:00): 6,120,000 inputs, no crash, no hang; about half parse
+(149k of 300k per run). The reader looks robust apart from P1. Next idea if
+fuzzing resumes: a structure-aware mutator (TOC attribute trees, heap chunk
+table) rather than byte changes.
