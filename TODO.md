@@ -460,3 +460,12 @@ CSPRNG -> Yarrow to ChaCha20. Each a separate small change with its own tests.
 
 List in mediaplayer-audit/feature-gaps.md. Next step: check each against RenkuOS PRs and upstream Haiku,
 then rank (speed control in the UI looks easiest; hardware decoding the biggest).
+
+## t15585 lead: stress-ng filerace/revio stall stock BFS (from nvmm-audit)
+2026-12-14, reported by nvmm-audit (alan-be): on stock bfs, stress-ng
+--filerace 2 / --revio 2 (30 s, on /boot/home) stall VM 108 and VM 109:
+no KDL, ssh and I/O gone for minutes, checkfs afterwards not done in
+15 min. Logs: alan-be's session scratchpad bfsk/soak-108-stock and
+soak-109-stock. Next: reproduce on VM 108 under a snapshot, take
+thread stacks (bt of the blocked threads, journal and block cache
+state) during the stall; check whether it is the journal-full wait.
