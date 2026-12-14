@@ -168,6 +168,11 @@ submitted/registrar-headless-shutdown/).
 - Tools that need no app_server: hey, clipboard, version and setvolume construct a plain BApplication, which
   always connects to the app_server, so headless they now fail with a message (#1377) instead of working.
   Per tool: no BApplication where none is needed (version), or a BApplication without the GUI context.
+- Shutdown hangs after the app_server was restarted (found 2026-12-13 on VM 109, stock and with #1362; also seen
+  by nvmm-audit after a fuzzing crash): kill -9 app_server on the desktop, launch_daemon starts a new one,
+  Tracker/Deskbar stay; shutdown -r then quits Tracker/Deskbar and hangs with no shutdown window (registrar at
+  8 threads; shutdown -r -q works). Not yet debugged: get the registrar's thread stacks while hung.
+  Evidence: submitted/registrar-headless-shutdown/evidence-combined/vm109-A2-*, vm109-C2-*.
 
 ## MediaPlayer: handle videos with different resolutions gracefully (Haiku #20456)
 

@@ -19,3 +19,12 @@ review: 2026-12-13
 - error paths: none added; BMessage on the stack. Locks: none taken. 32/64-bit: no integer changes; built and tested on both.
 - style: 80 cols (expand -t4), comment matches the code, no new files (no SPDX needed), no hardware.
 - REVIEW.md (fetched 2026-12-13): §1.1 Signed-off-by present; §1.2 Assisted-by present; §1.3 no ported code; §1.4 "How this was tested" with reproduction and results; §1.5 summary + "unsure" line. §2: 11 lines. §3: system server, not a §4 high-risk path; smoke pass + repeated shutdown runs on both Tier 1 targets; revert plan given anyway. §9: error paths/locks/lifetimes n/a, no ABI change (no headers touched), testing section says how the bug was reproduced.
+
+2026-12-13 extra tests after submitting (user asked "any more tests?"; evidence in evidence-combined/, scripts build6.sh + ht6.sh):
+- Base: RenkuOS nightly built 2026-12-06 (`uname`: hrev60072+2027, package revision 1). One test package per VM with the fixed registrar + launch_daemon (built from the VM trees, 55c23a13b5 on 108 and a44e5870 on 109, 0 warnings in the patched files); fixed libbe only through LIBRARY_PATH for the tools tested.
+- Desktop GUI paths, stock first, then fixed, VM 108 (x86_64) and VM 109 (x86_gcc2), keys sent with Proxmox sendkey:
+  shutdown -a shows "Do you really want to shut down the system?", Esc cancels, system stays up;
+  dirty StyledEdit + shutdown shows "Save changes to the document ...?", Esc = Cancel, StyledEdit stays with its text, system stays up;
+  plain shutdown from the desktop powers the VM off. Same screens with stock and fixed. The 3 s "has aborted the shutdown" notice was gone before a screenshot could be taken.
+- All three fixes together headless (user_launch override + settings/launch override running the registrar from ~/hl6): boots to consoled, registrar job lists "init" once, GUI tools print the #1377 message and exit 1, shutdown -r reboots (override still applied), shutdown powers off. Both VMs, 109 also with the x86 secondary test app.
+- Found on VM 109 (both stock and fixed, so not this PR): kill -9 app_server on the desktop, launch_daemon restarts it, Tracker/Deskbar stay; a later shutdown -r quits Tracker/Deskbar and then hangs (no shutdown window, registrar 8 threads, needed a hard reset). The fix does not apply there because the restarted app_server has launch data. Listed in TODO.md.
