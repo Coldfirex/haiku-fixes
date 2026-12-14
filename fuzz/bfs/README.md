@@ -139,9 +139,22 @@ package revision 1):
   release builds do not stop. Whether a damaged disk should stop a KDEBUG
   kernel at all is a policy question for the user, not changed here.
 
+VM 109 (x86_gcc2 primary, same nightly build id, package revision 1), same
+scripts (`kstock109.sh`, `kfixed109.sh`; the 29 old BFS test add-ons in
+non-packaged moved aside before the fixed run):
+
+* stock bfs, 3 images: all 3 KDL. `109-stock-AllocatedSize-divdi3.jpg`
+  (Divide Error in __divdi3 from Inode::AllocatedSize, `ls`),
+  `109-stock-get_vnode-invalid-block.jpg` (invalid block number 8192 (max
+  8191), checkfs), s11-i177: "BFS panics!" in `query`.
+* main + fixes A-I, 88 images: 84 without any KDL, the same 4 as on VM 108
+  stop in BFS's own Volume::Panic() ("BFS panics!", checkfs 2, query 2).
+
+Both architectures agree: every hard panic from the fuzz images is gone; the
+only KDL left is BFS's deliberate KDEBUG trap on detected damage.
+
 ## Still to do before any PR
 
-* kernel check on VM 109 (32-bit, in progress);
 * heavy BFS stress/soak on both (memory: BFS patches need crash, concurrency
   and soak testing), boot from a BFS volume with the fixes;
 * completeness review and REVIEW.md per branch, recorded in STATUS;
