@@ -175,6 +175,11 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | x86-tlb-context-map-cr3 | [1281](https://github.com/RenkuOS/Source/pull/1281) | `bb787997` | kernel/x86: pass the map's page directory as TLB invalidation context |
 | sched-cancel-additional-penalty | [1274](https://github.com/RenkuOS/Source/pull/1274) | `4333548d` | scheduler: clear the additional penalty with the priority penalty |
 | nvmm-nested-protect | [1261](https://github.com/RenkuOS/Source/pull/1261) | `a13c850f` | kernel/x86: implement Protect() for the nested paging maps |
+| bmessage-validate-field-layout | [1299](https://github.com/RenkuOS/Source/pull/1299) | `34380114` | BMessage: reject flattened messages whose fields overlap |
+| bmessage-validate-converted | [1300](https://github.com/RenkuOS/Source/pull/1300) | `e9c5e086` | BMessage: check messages converted from the other formats |
+| file-request-special-node | [1302](https://github.com/RenkuOS/Source/pull/1302) | `b18a20d2` | libnetservices: refuse file: URLs to nodes that are not files or folders |
+| http-stop-on-error-init | [1303](https://github.com/RenkuOS/Source/pull/1303) | `1bc80340` | libnetservices: initialize the HTTP stop-on-error option |
+| libnetservices2-serializer-types | [1304](https://github.com/RenkuOS/Source/pull/1304) | `2577a8d8` | libnetservices2: missing type in HttpSerializer.h |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 
