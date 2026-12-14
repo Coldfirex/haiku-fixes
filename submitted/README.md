@@ -107,3 +107,8 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | burl-idna-uts46 | [1347](https://github.com/RenkuOS/Source/pull/1347) | BUrl: convert international host names as browsers do | services kit audit B5 |
 | cookie-ip-exact-match | [1348](https://github.com/RenkuOS/Source/pull/1348) | libnetservices: match IP address cookie domains exactly | services kit audit S8 |
 | file-url-percent-decode | [1372](https://github.com/RenkuOS/Source/pull/1372) | libnetservices: percent-decode the path of file: URLs | services kit audit B15 |
+| spinner-archive-settings | [1424](https://github.com/RenkuOS/Source/pull/1424) | BAbstractSpinner: read the alignment, button style and divider | fuzzing 2026-12-13 |
+| font-stringwidth-zero | [1426](https://github.com/RenkuOS/Source/pull/1426) | BFont: set the widths to 0 when app_server cannot measure them | fuzzing 2026-12-13 |
+| appserver-font-pixel-size | [1427](https://github.com/RenkuOS/Source/pull/1427) | app_server: keep the FreeType pixel size in range | fuzzing 2026-12-13 |
+| hpkg-strings-count | [1428](https://github.com/RenkuOS/Source/pull/1428) | package: bound the string count of a package file section | fuzzing 2026-12-13 |
+| hpkg-heap-chunk-count | [1429](https://github.com/RenkuOS/Source/pull/1429) | package: count heap chunks in 64 bits | fuzzing 2026-12-13 |
