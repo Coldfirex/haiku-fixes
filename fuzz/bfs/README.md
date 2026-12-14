@@ -69,7 +69,9 @@ as a crash with a stack.
 | c7 | + G2, B1 (fix6) | 2 x ~3000 | 0 | stopped for fix7 |
 | c8 | + super block check v2 (fix7) | 2 x ~1000 | 1 | finding J; stopped for fix8 |
 | c9 | + B2 (fix8) | 2 x ~1000 | 2 | J again, finding K |
-| c10 | + J (fix9) | 2 x 40000 | running | |
+| c10 | + J (fix9) | 2 x ~1000 | 0 | stopped for fix10 |
+| c11 | + K, all 13 branches (fix10) | 2 x ~31500 | 2 | findings L (HANG) and M (PANIC); stopped for fix12 |
+| c12 | + L, M (fix12) | 2 x 40000 | running | seeds 121, 122 |
 
 Replaying all saved c1-c4 images with fix4: everything is clean except the
 checkfs directory-cycle hangs (G2). `regress.sh stock fix4`: identical output
@@ -93,6 +95,8 @@ work with fix4.
 | B1 | BlockAllocator::CheckBlocks | while-condition reads fGroups[fNumGroups] (one past the array) on every mount of a single-group volume; benign read | bfs-checkblocks-bound |
 | B2 | Inode::SetFileSize | a failed grow (ENOSPC) shrank the stream to its old size, freeing preallocated blocks of earlier transactions; the caller aborts, the bitmap comes back, used_blocks stays lowered (df shows too much free space until the next mount: "volume reports 4000 used blocks, correct is 4047"). Stock reproduces it on a fresh 4 MB volume (`b2.sh`) | bfs-grow-failure-count |
 | J | bfs_get_vnode | an inode's own block_run (inode_num) never compared with its block: walkers push BlockRun() (put_vnode of a vnode never got -> panic), Free() of a deleted inode uses it (frees another node's block) | bfs-inode-self-run |
+| L | B+tree walks | leaf (or duplicate) nodes linked in a cycle: TreeIterator::Traverse() never ends (`ls` of the directory printed the same entries forever, c11 i2050). Only _SeekDown() bounds its walk; Goto(), Find(), BPlusTree::Find() and Replace() only stop on a node linking to itself. Each walk now gives up after more nodes than the tree can hold (min(maximum size, stream size) / node size) | bfs-btree-walk-bound |
+| M | InodeAllocator::New | the bitmap marks the root's block (514) free; the next file created gets it and new_vnode() panics "vnode 2:514 already exists" (the kernel VFS panics the same way, vfs.cpp new_vnode()). Now asks get_vnode_removed() first and fails with B_BAD_DATA (c11 i29776; stock panics too) | bfs-inode-alloc-in-use |
 | - | CheckVisitor::_SetCheckBitmapAt | heap overflow (c2) | gone with A-H (replay clean) |
 
 Haiku has the same code for all of these. No RenkuOS PR does BFS on-disk
@@ -101,7 +105,7 @@ validation (precedent: ext2 #905, exfat #906, btrfs #921); open BFS PRs: #964
 
 ## Branches (own worktree, from origin/main d2b9176d6e, local only)
 
-All thirteen merge together without conflicts (bfs-all 9c59b238e5); bfs-visitor-dir-cycle is
+The first thirteen merge together without conflicts (bfs-all 9c59b238e5; the two newest, from c11, are tested in fix12 but not yet merged into bfs-all); bfs-visitor-dir-cycle is
 based on bfs-visitor-vnode-refs (both change Start() and the attribute
 directory push), the others on main. Patches (format-patch, with
 the commit message) are in `patches/`.
@@ -121,6 +125,8 @@ the commit message) are in `patches/`.
 | bfs-checkblocks-bound | BlockAllocator.cpp | +3 -1 |
 | bfs-grow-failure-count | Inode.cpp | +12 -3 |
 | bfs-inode-self-run | Inode.cpp, kernel_interface.cpp | +15 |
+| bfs-btree-walk-bound | BPlusTree.cpp, .h | +35 -5 |
+| bfs-inode-alloc-in-use | Inode.cpp | +11 |
 
 ## Kernel check (kernel/)
 
@@ -172,6 +178,24 @@ non-packaged moved aside before the fixed run):
 Both architectures agree: every hard panic from the fuzz images is gone; the
 only KDL left is BFS's deliberate KDEBUG trap on detected damage.
 
+## Kernel check round 2 (bfs-all 9c59b238e5, 13 branches)
+
+VM 108 (x86_64), `kr2.sh 108`: snapshot, haiku package rev 132 with the fixed
+bfs (34a8fa14), cold start vga=std, the 45 old BFS test add-ons moved aside,
+then:
+
+* `kmkfs.sh`: `mkfs -t bfs` on 64 MB images, block sizes 1024-8192, with and
+  without noindex; mount, copy, mkdir, mkindex, query, checkfs -c, unmount,
+  remount, compare: 8 of 8 "remount ok" with the fixed bfs (and 8 of 8 on
+  stock). The first try failed 8 of 8 on both because of the script: mkfs asks
+  twice and wants "yes", and Tracker keeps a new volume busy for a moment
+  (unmount now retries).
+* 96 crash images (c2-c9): 91 without KDL; 5 stop in BFS's own
+  Volume::Panic() ("BFS panics!", checkfs 2, query 3), the KDEBUG trap on
+  detected damage, as in round 1. No other KDL.
+
+VM 109 (x86_gcc2): running.
+
 ## fix5 and fix6 (VM 101)
 
 * fix5 (A-I + strict put_vnode): replay of all 105 saved c1-c5 images: no
@@ -209,5 +233,6 @@ without noindex) and big volumes, not only mount.
 * heavy BFS stress/soak on both (memory: BFS patches need crash, concurrency
   and soak testing), boot from a BFS volume with the fixes;
 * completeness review and REVIEW.md per branch, recorded in STATUS;
-* kernel check again with fix7 (bfs-all 2735f3398d), plus `mkfs -t bfs` with
-  and without noindex on VM 108 and 109 with the fixed module.
+* kernel check round 3 with all 15 branches (adds L and M), VM 108 and 109;
+* decide on the Volume::Panic() KDEBUG trap ("BFS panics!") for damaged
+  volumes (question for the user).

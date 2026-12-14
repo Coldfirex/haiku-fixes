@@ -1,0 +1,57 @@
+From dc4e323b96dcc94ec07c8e9871399b1516ecd046 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 14 Dec 2026 09:32:25 -0600
+Subject: [PATCH] bfs: don't give a new inode the ID of a vnode in use
+
+When the block bitmap of a damaged volume marks the block of an inode
+in use as free, creating a file can be given that block. The new
+inode then gets the ID of the inode in use, and publishing its vnode
+makes the VFS panic: "vnode 2:514 already exists".
+
+Before InodeAllocator::New() publishes the new vnode, ask the VFS with
+get_vnode_removed() whether a vnode with that ID is loaded. If it is,
+fail with B_BAD_DATA and report that the bitmap is wrong; checkfs
+repairs it. get_vnode_removed() only looks the vnode up in the VFS
+hash table, so creating files does not get slower.
+
+An inode in use that is not loaded is not detected: its block is
+overwritten, as before. Detecting that would need a disk read for
+every created file.
+
+Found by fuzzing BFS images with bfs_shell: the bitmap marked the
+root directory's block free, and the next file created there got the
+root's ID.
+
+Haiku has the same code.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Inode.cpp | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index d8931a67db..f3137f58ed 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -205,6 +205,17 @@ InodeAllocator::New(block_run* parentRun, mode_t mode, uint32 publishFlags,
+ 		RETURN_ERROR(status);
+ 	}
+ 
++	// A damaged block bitmap can mark the block of an inode in use as free.
++	// Publishing a second vnode with that ID would panic the VFS.
++	if (!volume->IsInitializing()
++		&& get_vnode_removed(volume->FSVolume(), volume->ToVnode(fRun),
++			NULL) == B_OK) {
++		FATAL(("InodeAllocator::New(): block %" B_PRIdOFF " is free in the "
++			"bitmap, but inode %" B_PRIdINO " is in use there!\n",
++			volume->ToBlock(fRun), volume->ToVnode(fRun)));
++		RETURN_ERROR(B_BAD_DATA);
++	}
++
+ 	run = fRun;
+ 	fInode = new(std::nothrow) Inode(volume, *fTransaction,
+ 		volume->ToVnode(run), mode, run);
+-- 
+2.56.1.windows.2
+

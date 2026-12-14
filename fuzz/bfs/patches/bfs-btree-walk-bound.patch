@@ -1,0 +1,188 @@
+From 88ce363cbe0263d196dcfd79807fd83561e13987 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 14 Dec 2026 09:30:50 -0600
+Subject: [PATCH] bfs: stop B+tree walks that run in a cycle
+
+A damaged B+tree can link its nodes into a cycle. Only _SeekDown()
+bounds how far it walks (by the header's level count); the other walks
+only stop when a node links to itself. A cycle through two or more
+nodes makes them run forever while they hold the inode's lock:
+listing a directory prints the same entries without end, and a query
+or lookup never returns.
+
+Count the nodes each walk visits and give up with an error once it
+has visited more nodes than the tree can hold: the smaller of the
+tree's maximum size and its stream size, divided by the node size. A
+walk through an intact tree visits each node at most once, so it
+never reaches that bound.
+
+This covers TreeIterator::Goto(), Traverse() (the leaf links and the
+duplicate links) and Find(), and BPlusTree::Find() and Replace(). A
+TreeIterator starts counting again after Goto() and Find(), and when
+Update() moves it to another node, since it may then pass nodes it
+has passed before.
+
+Found by fuzzing BFS images with bfs_shell: a directory whose leaf
+nodes link to each other in a loop made "ls" list its entries
+forever.
+
+Haiku has the same code.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/file_systems/bfs/BPlusTree.cpp     | 37 ++++++++++++++++---
+ .../kernel/file_systems/bfs/BPlusTree.h       |  3 ++
+ 2 files changed, 35 insertions(+), 5 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp b/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
+index f648443615..8317ac1f5b 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
+@@ -1072,6 +1072,17 @@ BPlusTree::_CompareKeys(const void* key1, int keyLength1, const void* key2,
+ }
+ 
+ 
++/*!	Returns how many nodes the tree can have: a node lies within the stream
++	and below the maximum size. No walk through the tree visits more of
++	them, unless the links of a damaged tree form a cycle.
++*/
++off_t
++BPlusTree::_MaxNodes() const
++{
++	return min_c(fHeader.MaximumSize(), fStream->Size()) / fNodeSize;
++}
++
++
+ status_t
+ BPlusTree::_FindKey(const bplustree_node* node, const uint8* key,
+ 	uint16 keyLength, uint16* _index, off_t* _next)
+@@ -2291,6 +2302,7 @@ BPlusTree::Replace(Transaction& transaction, const uint8* key, uint16 keyLength,
+ 	ASSERT_WRITE_LOCKED_INODE(fStream);
+ 
+ 	off_t nodeOffset = fHeader.RootNode();
++	off_t nodesVisited = 0;
+ 	CachedNode cached(this);
+ 	const bplustree_node* node;
+ 
+@@ -2311,7 +2323,7 @@ BPlusTree::Replace(Transaction& transaction, const uint8* key, uint16 keyLength,
+ 			}
+ 
+ 			return status;
+-		} else if (nextOffset == nodeOffset)
++		} else if (nextOffset == nodeOffset || ++nodesVisited > _MaxNodes())
+ 			RETURN_ERROR(B_ERROR);
+ 
+ 		nodeOffset = nextOffset;
+@@ -2349,6 +2361,7 @@ BPlusTree::Find(const uint8* key, uint16 keyLength, off_t* _value)
+ #endif
+ 
+ 	off_t nodeOffset = fHeader.RootNode();
++	off_t nodesVisited = 0;
+ 	CachedNode cached(this);
+ 	const bplustree_node* node;
+ 
+@@ -2374,7 +2387,7 @@ BPlusTree::Find(const uint8* key, uint16 keyLength, off_t* _value)
+ 				DEBUGGER(("levels don't match"));
+ #endif
+ 			return status;
+-		} else if (nextOffset == nodeOffset)
++		} else if (nextOffset == nodeOffset || ++nodesVisited > _MaxNodes())
+ 			RETURN_ERROR(B_ERROR);
+ 
+ 		nodeOffset = nextOffset;
+@@ -2625,7 +2638,8 @@ BPlusTree::_ValidateChild(TreeCheck& check, CachedNode& cached, uint32 level,
+ TreeIterator::TreeIterator(BPlusTree* tree)
+ 	:
+ 	fTree(tree),
+-	fCurrentNodeOffset(BPLUSTREE_NULL)
++	fCurrentNodeOffset(BPLUSTREE_NULL),
++	fNodesVisited(0)
+ {
+ #if !_BOOT_MODE
+ 	tree->_AddIterator(this);
+@@ -2663,6 +2677,7 @@ TreeIterator::Goto(int8 to)
+ 			fCurrentNodeOffset = nodeOffset;
+ 			fCurrentKey = to == BPLUSTREE_BEGIN ? -1 : node->NumKeys();
+ 			fDuplicateNode = BPLUSTREE_NULL;
++			fNodesVisited = 0;
+ 
+ 			return B_OK;
+ 		}
+@@ -2680,7 +2695,8 @@ TreeIterator::Goto(int8 to)
+ 
+ 			nextOffset = BFS_ENDIAN_TO_HOST_INT64(node->Values()[0]);
+ 		}
+-		if (nextOffset == nodeOffset)
++		if (nextOffset == nodeOffset
++			|| ++fNodesVisited > fTree->_MaxNodes())
+ 			break;
+ 
+ 		nodeOffset = nextOffset;
+@@ -2744,6 +2760,7 @@ TreeIterator::Traverse(int8 direction, void* key, uint16* keyLength,
+ 				// one
+ 				fDuplicateNode = node->RightLink();
+ 				if (fDuplicateNode != BPLUSTREE_NULL
++					&& ++fNodesVisited <= fTree->_MaxNodes()
+ 					&& (node = cached.SetTo(fDuplicateNode, false)) != NULL) {
+ 					fNumDuplicates = node->CountDuplicates(fDuplicateNode,
+ 						false);
+@@ -2779,6 +2796,12 @@ TreeIterator::Traverse(int8 direction, void* key, uint16* keyLength,
+ 
+ 		// are there any more nodes?
+ 		if (fCurrentNodeOffset != BPLUSTREE_NULL) {
++			if (++fNodesVisited > fTree->_MaxNodes()) {
++				// the links of a damaged tree form a cycle
++				fCurrentNodeOffset = savedNodeOffset;
++				fCurrentKey = savedKey;
++				RETURN_ERROR(B_BAD_DATA);
++			}
+ 			node = cached.SetTo(fCurrentNodeOffset);
+ 			if (!node)
+ 				RETURN_ERROR(B_ERROR);
+@@ -2899,9 +2922,11 @@ TreeIterator::Find(const uint8* key, uint16 keyLength)
+ 			fCurrentNodeOffset = nodeOffset;
+ 			fCurrentKey = keyIndex - 1;
+ 			fDuplicateNode = BPLUSTREE_NULL;
++			fNodesVisited = 0;
+ 
+ 			return status;
+-		} else if (nextOffset == nodeOffset)
++		} else if (nextOffset == nodeOffset
++			|| ++fNodesVisited > fTree->_MaxNodes())
+ 			RETURN_ERROR(B_ERROR);
+ 
+ 		nodeOffset = nextOffset;
+@@ -2926,6 +2951,8 @@ TreeIterator::Update(off_t offset, off_t nextOffset, uint16 keyIndex,
+ 
+ 	if (nextOffset != BPLUSTREE_NULL) {
+ 		fCurrentNodeOffset = nextOffset;
++		// the iterator may now pass nodes it has already passed
++		fNodesVisited = 0;
+ 		if (splitAt <= fCurrentKey) {
+ 			fCurrentKey -= splitAt;
+ 			keyIndex -= splitAt;
+diff --git a/src/add-ons/kernel/file_systems/bfs/BPlusTree.h b/src/add-ons/kernel/file_systems/bfs/BPlusTree.h
+index 517b4aefd8..e17feb5249 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BPlusTree.h
++++ b/src/add-ons/kernel/file_systems/bfs/BPlusTree.h
+@@ -320,6 +320,7 @@ private:
+ 			status_t			_FindKey(const bplustree_node* node,
+ 									const uint8* key, uint16 keyLength,
+ 									uint16* index = NULL, off_t* next = NULL);
++			off_t				_MaxNodes() const;
+ #if !_BOOT_MODE
+ 			bool				_IsValidKeyLength(uint16 keyLength) const;
+ 			status_t			_SeekDown(Stack<node_and_key>& stack,
+@@ -431,6 +432,8 @@ private:
+ 			uint16				fDuplicate;
+ 			uint16				fNumDuplicates;
+ 			bool				fIsFragment;
++			off_t				fNodesVisited;
++									// since the last Goto() or Find()
+ };
+ 
+ 
+-- 
+2.56.1.windows.2
+
