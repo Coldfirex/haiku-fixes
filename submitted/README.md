@@ -47,7 +47,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | registrar-deliver-backlog | [1370](https://github.com/RenkuOS/Source/pull/1370) | registrar: send a port's queued messages before queuing new ones | perf audit F24; 300 runners x 10 ms 10% -> 80% delivered (x86_64), 11% -> 70% (32-bit) |
 | vfs-fd-free-hint | [1403](https://github.com/RenkuOS/Source/pull/1403) | vfs: start the search for a free descriptor at the first free slot | perf audit F9; open/close with 8000 fds open 190k -> 831k (x86_64), 179k -> 754k (32-bit) |
 | tcp-shutdown-wakes-reader | [1204](https://github.com/RenkuOS/Source/pull/1204) | tcp: wake readers on shutdown(SHUT_RD) | kernel; found by libnetapi stress; needed by #1205 |
-| netservices2-test-build | [1276](https://github.com/RenkuOS/Source/pull/1276) | tests/netservices2: make the malformed framing test build and pass | services kit audit B38; needed to build the B26 unit test lines |
 | http-basic-base64 | [1283](https://github.com/RenkuOS/Source/pull/1283) | libnetservices: use the standard base64 alphabet for Basic auth | services kit audit B6 |
 | libnetservices2-basic-base64 | [1284](https://github.com/RenkuOS/Source/pull/1284) | libnetservices2: use the standard base64 alphabet for Basic auth | services kit audit B27 |
 | http-status-line-short | [1291](https://github.com/RenkuOS/Source/pull/1291) | libnetservices: don't read past a status line without a reason phrase | services kit audit S5 |

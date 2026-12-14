@@ -161,6 +161,7 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | kernel-mlock-no-file-wiring | [1088](https://github.com/RenkuOS/Source/pull/1088) | `40022386` | kernel/vm: don't wire a file mapping's pages in mlock() only to fail |
 | kernel-fork-tls-user-memcpy | [1086](https://github.com/RenkuOS/Source/pull/1086) | `a13ca26a` | kernel: don't fault on the fork()ed thread's TLS without a handler |
 | kernel-vm-unmap-writeback | [1084](https://github.com/RenkuOS/Source/pull/1084) | `4f02a0f3` | kernel/vm: write back only the unmapped area's modified pages |
+| netservices2-test-build | [1276](https://github.com/RenkuOS/Source/pull/1276) | `6b12110a` | tests/netservices2: make the malformed framing test build and pass |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 
