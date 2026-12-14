@@ -1,0 +1,16 @@
+State: TESTING (laptop x86_64 A/B lapumx.sh, VM 109 gcc2/x86 A/B vm109umx.sh running). Not pushed, not submitted.
+topic: perf-audit F27 follow-up; user asked 2026-12-14 "yes, port the air/OS user mutex change too"
+branch: libroot-user-mutex-release on RenkuOS/Source main 746c76fe80, local only
+commit: 9710db1620 (author jmgasper, committer Alan Shearer), Ported-from air/OS bffd3e09648129f74e2e97c850573db16b001f5c (#226 there, 2026-11-27)
+existing-prs:
+- RenkuOS: none for this change (searched 2026-12-14: user_mutex, pthread_mutex, pthread_cond, pthread_rwlock, mutex.cpp). #1038 (DruSatori, OPEN, approved) touches user_mutex.cpp user_mutex_sem_release() only: different function, both apply in either order (check after #1038 merges). #697 merged (heap mutex fork), unrelated.
+- Haiku master: same hand-off code as RenkuOS (no such change).
+- air/OS: the source (bffd3e096); no follow-up commits to these files since.
+- R5OS: porting the same commit in open PR #5474 (stage D, with air/OS's kernel-mutex spin 72d400e and poll changes).
+port changes vs air/OS: x86 pause inline asm (gcc2 has no __builtin_ia32_pause); SPDX lines in user_mutex_spin.h and the test; Jamfile entry placed after pthread_clock_test (context differs).
+review (so far, 2026-12-14):
+- kernel: unblock runs under the entry write lock; waiters Add() under the read lock before unlocking -> no lost wake-up between prepare_to_lock and wait. ConditionVariable::_NotifyLocked skips entries that are removing themselves (timeout) and sets fWaitStatus for the notified one; Wait() returns fWaitStatus when <= 0, and kUserMutexCompete is negative -> a notified waiter always competes. Timeouts: _user_mutex_lock/_switch_lock make them absolute (syscall_restart_handle_timeout_pre), so re-waiting does not extend them. starving counter balanced (+1 at the 2nd loss, -1 on exit).
+- compat: old libroot never passes the flag -> old hand-off path; new libroot on an old kernel: flag ignored, hand-off; the CAS-keeping-WAITING lock is compatible with hand-off (kernel's atomic_or(LOCKED) finds it locked and leaves it to that unlock).
+- a userland caller that passes UNBLOCK_RELEASED on a semaphore address would hand kUserMutexCompete to sem waiters: only the misusing program is affected (same as other misuse of the private syscall).
+- LocalRWLock moved into an anonymous namespace: drops weak C++ symbols from libroot's exports (no user outside pthread_rwlock.cpp: grep).
+- runtime_loader: new system_time() (it had none; __gCPUCount = 1 there, never spins).
