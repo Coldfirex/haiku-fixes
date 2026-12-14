@@ -172,6 +172,9 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | libnetservices2-basic-base64 | [1284](https://github.com/RenkuOS/Source/pull/1284) | `9b0c887d` | libnetservices2: use the standard base64 alphabet for Basic auth |
 | http-basic-base64 | [1283](https://github.com/RenkuOS/Source/pull/1283) | `9b9834ea` | libnetservices: use the standard base64 alphabet for Basic auth |
 | rng-yarrow-hardware-seed | [1288](https://github.com/RenkuOS/Source/pull/1288) | `54f24fa6` | random: seed Yarrow from RDSEED/RDRAND where the CPU has them |
+| x86-tlb-context-map-cr3 | [1281](https://github.com/RenkuOS/Source/pull/1281) | `bb787997` | kernel/x86: pass the map's page directory as TLB invalidation context |
+| sched-cancel-additional-penalty | [1274](https://github.com/RenkuOS/Source/pull/1274) | `4333548d` | scheduler: clear the additional penalty with the priority penalty |
+| nvmm-nested-protect | [1261](https://github.com/RenkuOS/Source/pull/1261) | `a13c850f` | kernel/x86: implement Protect() for the nested paging maps |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 
