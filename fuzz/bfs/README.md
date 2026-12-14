@@ -258,6 +258,29 @@ on the seeds, replay of every saved image with fix7.
 Lesson for every BFS change: test initialize (mkbfs / DriveSetup, with and
 without noindex) and big volumes, not only mount.
 
+## Soak (kernel/soak/, bfs-all17 as the boot volume's file system)
+
+VM 108 (x86_64), `ksoak.sh`, `ksoak2.sh`:
+
+* stress-ng, every filesystem stressor plus aio, readahead, revio, seek, 2
+  instances, 30 s, --verify, on /boot/home: stock and fixed give the same
+  results: 31 pass, 17 do not apply on Haiku (passed: 0), 0 fail.
+* filerace and revio stall stock and fixed alike (no KDL; ssh gone, or the
+  next commands and checkfs do not finish in minutes): the existing stall
+  problem (ticket 15585), not these changes. The soak runs them last.
+* 10 min concurrent mix (hdd, dir, dentry, rename, link, symlink, xattr,
+  metamix, filename, iomix; 2 each): 16 passed, 0 failed.
+* Crash test: 4 Proxmox hard resets during stress-ng writes with `sync`
+  every 3 s, on stock and then on fixed; each boot replays the journal
+  (807-1876 files survive), then checkfs -c /boot: 0 blocks not allocated,
+  0 blocks already set, no error lines, every time, on both. "Blocks could
+  be freed" grows by about 80000-190000 per crash on both (preallocations
+  of open files; stock behaviour). A first crash run without the syncs lost
+  every write before the reset (nothing to replay), so it proved nothing.
+
+VM 109 (x86_gcc2): stock baseline the same (30 pass, revio stalls); the fixed
+run is going.
+
 ## Decision: Volume::Panic() stays
 
 The user decided (2026-12-14) to leave BFS's Volume::Panic() KDEBUG trap
