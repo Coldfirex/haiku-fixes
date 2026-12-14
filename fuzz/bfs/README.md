@@ -282,8 +282,14 @@ VM 108 (x86_64), `ksoak.sh`, `ksoak2.sh`:
   of open files; stock behaviour). A first crash run without the syncs lost
   every write before the reset (nothing to replay), so it proved nothing.
 
-VM 109 (x86_gcc2): stock baseline the same (30 pass, revio stalls); the fixed
-run is going.
+VM 109 (x86_gcc2), `ksoak3.sh`: the same. Stressors: 30 pass on stock and fixed,
+the same 17 do not apply, 0 fail; revio and filerace hang both (as above).
+Mix 16 passed, 0 failed. Crash test with syncs, 4 resets on stock then 4 on
+fixed (888-2076 files survive): 0 blocks not allocated, 0 already set, no
+error lines after any of them. Two checkfs runs on the live volume show one
+"could not be opened" line: "Renku" on stock before any test (the disk as it
+is), and "abstract" once after the fixed stressors, gone in the next check
+(an entry removed while checkfs ran).
 
 ## Decision: Volume::Panic() stays
 
