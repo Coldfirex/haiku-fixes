@@ -34,7 +34,8 @@ Priority order (proposal):
     answered 2026-12-13. Submitted 2026-12-14: #1424 (spinner), #1426 (font widths), #1427 (app_server font size).
  2. Package Kit: .hpkg / .hpkr readers. Done 2026-12-13: fuzz/hpkg/ (P1, P2); submitted 2026-12-14:
     #1428 (hpkg-strings-count), #1429 (hpkg-heap-chunk-count). Item 3 (BFS images) IN PROGRESS 2026-12-14: fuzz/bfs/:
-    8 fix branches (A-H, local, all fuzz-clean, regress clean); next: kernel KDL before/after on VM 108/109,
+    9 fix branches (A-I, local, fuzz-clean, regress clean; VM 108 kernel check done: stock KDLs, fixed clean but
+    BFS's own Volume::Panic KDEBUG traps); next: VM 109 kernel check,
     BFS stress/soak, reviews; open: G2 (checkfs loops on a directory cycle), B1, B2.
  3. Kernel file systems from disk images: BFS first (crafted image mounted on a scratch VM/USB, never a boot
     disk), then FAT, ext2, ISO9660/UDF, NTFS; plus attribute/index/query parsing. Kernel crashes: VM 108/109

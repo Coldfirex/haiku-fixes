@@ -1,0 +1,95 @@
+From ab09c203cc9397b28e1a5f55b895e7946a1ed92e Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 14 Dec 2026 06:56:14 -0600
+Subject: [PATCH] bfs: put on the walker's stack only nodes it holds a
+ reference to
+
+FileSystemVisitor (used by checkfs and when resizing) keeps a reference
+to every node on its stack, and puts it when it pops the node. It pushed
+the root, the index directory, removed inodes and an inode's attribute
+directory after Vnode::Keep() without checking that get_vnode() had
+succeeded. When it had not (on a damaged or crafted volume, an attribute
+directory run that points to no valid inode), popping the node put a
+vnode the walker never got, and the VFS panicked: "put_vnode(...):
+not found!" during checkfs.
+
+Now a node is pushed only when its reference was taken. An attribute
+directory that cannot be opened is reported and not visited.
+
+Found by mounting fuzzed BFS images in the kernel. Haiku has the same
+code.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../file_systems/bfs/FileSystemVisitor.cpp    | 33 +++++++++++++------
+ 1 file changed, 23 insertions(+), 10 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
+index 0d2f614bb9..e575323532 100644
+--- a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
+@@ -162,13 +162,20 @@ FileSystemVisitor::Next()
+ 		// push it on the stack
+ 		if ((fFlags & VISIT_ATTRIBUTE_DIRECTORIES)
+ 				&& !inode->Attributes().IsZero()) {
+-			fStack.Push(inode->Attributes());
+-
+ 			// We may already be keeping the associated Vnode, so we can't
+ 			// just call vnode.Keep() here, but rather acquire another reference
+-			// to it specifically.
++			// to it specifically. A node on the stack holds a reference, so
++			// push the attribute directory only if it could be opened.
+ 			Vnode attrNode(fVolume, inode->Attributes());
+-			attrNode.Keep();
++			if (attrNode.InitCheck() == B_OK) {
++				attrNode.Keep();
++				fStack.Push(inode->Attributes());
++			} else {
++				FATAL(("Could not open the attribute directory %" B_PRIdOFF
++					" of inode %" B_PRIdINO ": %s\n",
++					fVolume->ToBlock(inode->Attributes()), inode->ID(),
++					strerror(attrNode.InitCheck())));
++			}
+ 		}
+ 
+ 		bool visitingCurrentDirectory = inode->BlockRun() == fCurrent;
+@@ -207,14 +214,18 @@ FileSystemVisitor::Start(uint32 flags)
+ 
+ 	if (fFlags & VISIT_REGULAR) {
+ 		Vnode vnode(fVolume, fVolume->Root());
+-		vnode.Keep();
+-		fStack.Push(fVolume->Root());
++		if (vnode.InitCheck() == B_OK) {
++			vnode.Keep();
++			fStack.Push(fVolume->Root());
++		}
+ 	}
+ 
+ 	if (fFlags & VISIT_INDICES) {
+ 		Vnode vnode(fVolume, fVolume->Indices());
+-		vnode.Keep();
+-		fStack.Push(fVolume->Indices());
++		if (vnode.InitCheck() == B_OK) {
++			vnode.Keep();
++			fStack.Push(fVolume->Indices());
++		}
+ 	}
+ 
+ 	if (fFlags & VISIT_REMOVED) {
+@@ -223,8 +234,10 @@ FileSystemVisitor::Start(uint32 flags)
+ 		InodeList::Iterator iterator = fVolume->RemovedInodes().GetIterator();
+ 		while (Inode* inode = iterator.Next()) {
+ 			Vnode vnode(fVolume, inode->ID());
+-			vnode.Keep();
+-			fStack.Push(inode->BlockRun());
++			if (vnode.InitCheck() == B_OK) {
++				vnode.Keep();
++				fStack.Push(inode->BlockRun());
++			}
+ 		}
+ 	}
+ }
+-- 
+2.56.1.windows.2
+

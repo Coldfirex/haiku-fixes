@@ -76,6 +76,7 @@ work with fix4.
 | F | Index::SetTo | index entry pointing to a non-directory: query iterator on a NULL tree | bfs-index-tree |
 | G | B+tree duplicates | fragment index up to 1023 (16 fit): iterator, insert, remove, check read/write past the node; count unchecked in the iterator; _FindInternal subtraction overflow | bfs-btree-duplicates |
 | H | BPlusTree::_RemoveKey | key end past all_key_length: memmove of a negative (huge) size | bfs-btree-remove-key |
+| I | FileSystemVisitor (checkfs) | root, indices, removed inodes and attribute directories pushed on the walker's stack after Vnode::Keep() without checking get_vnode(): popping then put_vnode()s a vnode never got -> "put_vnode(..): not found!" panic. fs_shell's put_vnode() only returns an error, so the fuzz build missed it; found by the kernel check (attribute run 8192 past the end, and 808 = a block that is no inode) | bfs-visitor-vnode-refs |
 | G2 | FileSystemVisitor (checkfs) | a directory entry pointing back to an ancestor directory: checkfs loops forever (1.5 M nodes). Needs a visited-directory set; descending only from the stored parent would skip subtrees (and free their blocks in repair mode), so not that | open |
 | B1 | BlockAllocator::CheckBlocks | while-condition reads fGroups[fNumGroups] (one past the array) on every mount of a single-group volume; benign read | open (fuzz build works around it) |
 | B2 | mount of the 4 MB seed | "volume reports 4050 used blocks, correct is 4069" on a fresh mkbfs image: accounting bug? | open, not investigated |
@@ -87,7 +88,7 @@ validation (precedent: ext2 #905, exfat #906, btrfs #921); open BFS PRs: #964
 
 ## Branches (own worktree, from origin/main d2b9176d6e, local only)
 
-All eight merge together without conflicts. Patches (format-patch, with
+All nine merge together without conflicts. Patches (format-patch, with
 the commit message) are in `patches/`.
 
 | branch | files | +/- |
@@ -100,11 +101,47 @@ the commit message) are in `patches/`.
 | bfs-index-tree | Index.cpp | +6 |
 | bfs-btree-duplicates | BPlusTree.cpp | +48 -7 |
 | bfs-btree-remove-key | BPlusTree.cpp | +1 |
+| bfs-visitor-vnode-refs | FileSystemVisitor.cpp | +23 -10 |
+
+## Kernel check (kernel/)
+
+`kernel/kt.sh <image>`: copy a saved crash image, `diskimage register`,
+`mount -t bfs`, the fuzz script's operations with real tools (ls -lR,
+listattr, cat, query -v, checkfs -c, mkdir, cp, touch, ln -s, mv, rm, rm -r,
+mkindex -d, sync), unmount, unregister. The bfs add-on is built from main
+(d2b9176d6e) and from main + all fixes in the VM's shared tree (its bfs dir
+replaced only during jam, restored after: `build.sh`, `build109.sh`), and the
+fixed one installed in a repacked haiku package (revision 132). Everything
+under Proxmox snapshot bfsfz-claude, rolled back and deleted at the end.
+KDL text only shows with vga=std (virtio shows a frozen desktop); the scripts
+set it for the run and the rollback restores the config.
+
+VM 108 (x86_64, RenkuOS nightly built 2026-12-06, `uname` hrev60072+2027,
+package revision 1):
+
+* stock bfs, 3 images (one per boot, rollback after each): all 3 hang the
+  VM; screens: `108-stock-AllocatedSize-divide.jpg` (Divide Error in
+  Inode::AllocatedSize from `ls`, fix C), `108-stock-get_vnode-invalid-block.jpg`
+  (get_cached_block: invalid block number 8192 (max 8191) from bfs_get_vnode in
+  checkfs, fix B); the third (s11-i177) hung at `query`.
+* main + fixes A-H, all 88 saved c2/c3 images: found finding I
+  (`108-fixed8-checkfs-put_vnode.jpg`), fixed, rebuilt.
+* main + fixes A-I, 88 images: 82 without any KDL; 2 hit a Divide Error in
+  `bfs715`, an old unfixed BFS build in ~/config/non-packaged (from the #994
+  evidence) whose identify runs on every registered disk
+  (`108-bfs715-identify-divide.jpg`: the fix A bug without mounting);
+  rerun with the 45 old BFS test add-ons moved aside: refused at mount, no
+  KDL; 4 entered KDL through BFS's own Volume::Panic() ("BFS panics!",
+  `108-fixed9-BFS-panics-ValidateBlockRun.jpg`): ValidateBlockRun() from
+  Inode::FindBlockRun() reading a B+tree header (2), TreeIterator::Traverse()
+  in a query (2). Volume::Panic() switches the volume to read-only and calls
+  kernel_debugger() only #if KDEBUG (nightlies are), so `continue` goes on;
+  release builds do not stop. Whether a damaged disk should stop a KDEBUG
+  kernel at all is a policy question for the user, not changed here.
 
 ## Still to do before any PR
 
-* kernel confirmation: crafted images mounted on VM 108 (x86_64) and VM 109
-  (32-bit) under a snapshot, KDL before, none after;
+* kernel check on VM 109 (32-bit, in progress);
 * heavy BFS stress/soak on both (memory: BFS patches need crash, concurrency
   and soak testing), boot from a BFS volume with the fixes;
 * completeness review and REVIEW.md per branch, recorded in STATUS;
