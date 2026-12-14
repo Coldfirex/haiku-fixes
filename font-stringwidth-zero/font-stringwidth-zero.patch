@@ -1,0 +1,51 @@
+From 0650520dd1f694001cb0722f9a7af495121563cb Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 18:27:25 -0600
+Subject: [PATCH] BFont: set the widths to 0 when app_server cannot measure
+ them
+
+GetStringWidths() returned without touching the caller's widths when
+app_server did not answer with B_OK, and app_server refuses to measure
+with a font size that is not above 0 (or is NaN). StringWidth(const
+char*) passes an uninitialized float, so such a font returned whatever
+was on the stack (seen: 6.4e-44, 3.5e-43, 4.5e-41 for sizes 0, -12 and
+NaN), and callers laid text out with it. A font with such a size can
+come from an archive or from SetSize(). Now the widths are 0.
+
+Haiku has the same code.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/interface/Font.cpp | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/src/kits/interface/Font.cpp b/src/kits/interface/Font.cpp
+index 3eb4aab57c..c0a0c5cace 100644
+--- a/src/kits/interface/Font.cpp
++++ b/src/kits/interface/Font.cpp
+@@ -30,6 +30,7 @@
+ #include <new>
+ #include <stdio.h>
+ #include <stdlib.h>
++#include <string.h>
+ #include <pthread.h>
+ 
+ 
+@@ -1056,8 +1057,12 @@ BFont::GetStringWidths(const char* stringArray[], const int32 lengthArray[],
+ 		link.AttachString(stringArray[i], lengthArray[i]);
+ 
+ 	status_t status;
+-	if (link.FlushWithReply(status) != B_OK || status != B_OK)
++	if (link.FlushWithReply(status) != B_OK || status != B_OK) {
++		// app_server cannot measure with this font (its size is not above
++		// 0): do not leave the caller's widths unset
++		memset(widthArray, 0, sizeof(float) * numStrings);
+ 		return;
++	}
+ 
+ 	link.Read(widthArray, sizeof(float) * numStrings);
+ }
+-- 
+2.56.1.windows.2
+

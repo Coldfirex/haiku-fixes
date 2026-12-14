@@ -1,0 +1,73 @@
+From fc0b67c9debf64c738b41c8682b18c76171459fd Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 18:09:20 -0600
+Subject: [PATCH] package: bound the string count of a package file section
+
+The header of a package or repository file gives the number of strings
+of each section, and ParseStrings() allocates a table with one pointer
+per string before it looks at them. The count was only checked against
+zero. A count near 2^64 (2^61 is enough on 64 bit, a 32 bit count is
+enough on 32 bit) makes the size of the new[] overflow: even the
+nothrow new[] then throws std::bad_array_new_length, which no reader
+catches, so the team aborts. A fuzzed package with a TOC string count of
+0xffffffffffffffff aborted "package list" (and a test program using
+BPackageReader). packagefs and the boot loader build the same reader.
+
+Each string has at least one character and its null, so a section with
+stringsLength bytes of strings has at most stringsLength / 2. Now
+InitSection() refuses a bigger count, as it refuses other bad string
+section descriptions, and so does the version 1 reader in
+ParseStrings() (its TOC count was checked against the length, its
+attribute count not at all).
+
+Haiku has the same code.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/package/hpkg/ReaderImplBase.cpp      |  7 +++++--
+ src/kits/package/hpkg/v1/ReaderImplBaseV1.cpp | 10 ++++++++++
+ 2 files changed, 15 insertions(+), 2 deletions(-)
+
+diff --git a/src/kits/package/hpkg/ReaderImplBase.cpp b/src/kits/package/hpkg/ReaderImplBase.cpp
+index 47ddf4bf46..54a1954589 100644
+--- a/src/kits/package/hpkg/ReaderImplBase.cpp
++++ b/src/kits/package/hpkg/ReaderImplBase.cpp
+@@ -939,8 +939,11 @@ ReaderImplBase::InitSection(PackageFileSection& section, uint64 endOffset,
+ 		return B_NOT_SUPPORTED;
+ 	}
+ 
+-	// check strings subsection size/count
+-	if ((stringsLength <= 1) != (stringsCount == 0) || stringsLength > length) {
++	// check strings subsection size/count; each string has at least one
++	// character and its null, so there are at most stringsLength / 2:
++	// a bigger count from the file would only size the string table
++	if ((stringsLength <= 1) != (stringsCount == 0) || stringsLength > length
++		|| stringsCount > stringsLength / 2) {
+ 		ErrorOutput()->PrintError("Error: strings subsection description of %s "
+ 			"file %s section is invalid (%" B_PRIu64 " strings, length: %"
+ 			B_PRIu64 ", section length: %" B_PRIu64 ")\n",
+diff --git a/src/kits/package/hpkg/v1/ReaderImplBaseV1.cpp b/src/kits/package/hpkg/v1/ReaderImplBaseV1.cpp
+index e4872c4ea9..a6ffec74a6 100644
+--- a/src/kits/package/hpkg/v1/ReaderImplBaseV1.cpp
++++ b/src/kits/package/hpkg/v1/ReaderImplBaseV1.cpp
+@@ -613,6 +613,16 @@ ReaderImplBase::ParseStrings()
+ 		return B_OK;
+ 	}
+ 
++	// each string has at least one character and its null, so there are at
++	// most stringsLength / 2: a bigger count from the file would only size
++	// the string table
++	if (fCurrentSection->stringsCount > fCurrentSection->stringsLength / 2) {
++		fErrorOutput->PrintError("Error: Invalid %s strings section: more "
++			"strings (%llu) than fit\n", fCurrentSection->name,
++			fCurrentSection->stringsCount);
++		return B_BAD_DATA;
++	}
++
+ 	fCurrentSection->strings
+ 		= new(std::nothrow) char*[fCurrentSection->stringsCount];
+ 	if (fCurrentSection->strings == NULL) {
+-- 
+2.56.1.windows.2
+

@@ -1,0 +1,14 @@
+State: ready except 32-bit tests (2026-12-13); branch spinner-archive-settings 9e3f36c917 on main 466de7735f, pushed to fork. Not submitted: present to the user first.
+subject: BAbstractSpinner: read the alignment, button style and divider
+found: BArchivable instantiation fuzzing (hf fuzz/barchivable README, finding 40).
+existing work: none (RenkuOS/Source PRs open + merged searched for spinner, AbstractSpinner; HiDPI #1237-#1239 (idumych, open) change AbstractSpinner.cpp only in FrameResized, _InitObject, _LayoutTextView, _ValidateLayoutData and the top, not the archive constructor; #1396 spinner-textview-item is mine and touches the layout items only, merges cleanly with this; main log of AbstractSpinner.cpp; 2026-12-13).
+upstream Haiku: same code in master (archive constructor identical, checked 2026-12-13).
+review (completeness):
+- every field Archive() writes: _align (int32), _button_style (int32), _divider (float) now read; _enabled/_editable/text handled elsewhere already (unchanged).
+- values from another team: alignment limited to LEFT/RIGHT/CENTER, style to the 3 enum values, divider 0..Bounds().Width() (NaN fails both compares).
+- SetDivider() after _InitObject(): the text view and layout exist then.
+- 32/64-bit: no type change. Style: 80 columns, tabs.
+REVIEW.md: bug fix from fuzzing, 1 file changed, 19 insertions(+), 6 deletions(-); §3 tests below; §9 no ABI change.
+merge: merges cleanly with main 466de7735f and with fork/spinner-textview-item (#1396).
+tests (2026-12-13): x86_64 laptop (nightly built 2026-12-08, uname hrev60072+2027 = build number, package revision 18): libspin (this change alone on f3139561f5): archtest 56, 57 PASS; stock: 56 FAIL (alignment 0, style 2, divider 65), 57 PASS; libfix34 (all 28 archive changes): archtest 1-57, 60 of 60 PASS, 119 saved inputs replay clean.
+32-bit: PENDING (VM 109 queued behind headless-boot and pr-touch).

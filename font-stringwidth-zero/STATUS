@@ -1,0 +1,14 @@
+State: ready except 32-bit tests (2026-12-13); branch font-stringwidth-zero 0650520dd1 on main 466de7735f, pushed to fork. Not submitted: present to the user first.
+subject: BFont: set the widths to 0 when app_server cannot measure them
+found: investigating the 32-bit app_server crash from archive fuzzing (campaign 8, VM 109, seed 301: BTextControl archive with _fflt size -12); fontsize test program (scratchpad appserver32/fontsize.cpp).
+existing work: none (RenkuOS/Source PRs open + merged searched for StringWidth, GetStringWidths, font size, SetSize; main log; 272f441a1a "fix memory errors with string widths" is server side; HiDPI #1237-#1239 (idumych, open) change Font.cpp only at the top, _init_global_fonts_ and after set_font_cache_info, not GetStringWidths; 2026-12-13).
+upstream Haiku: same code in master (StringWidth and GetStringWidths identical, checked 2026-12-13).
+review (completeness):
+- siblings: the other queries (GetEscapements, GetEdges, GetBoundingBoxes*, GetHasGlyphs, GetGlyphShapes) also leave the caller's arrays on an error, but app_server answers them for any size (tested on VM 108: sizes 0, -12, NaN get B_OK), so only the string widths reach this path with a bad size; their callers pass arrays, not an uninitialized local in libbe. Left unchanged to keep this small.
+- GetHeight on error keeps fHeight (initialised), fine.
+- memset size: numStrings >= 1 checked above; float array; 32/64-bit same.
+- added <string.h>. Style: 80 columns, tabs.
+REVIEW.md: bug fix, 1 file changed, 6 insertions(+), 1 deletion(-); §3 tests below; §9 no ABI change.
+merge: merges cleanly with main 466de7735f.
+tests (2026-12-13): x86_64 laptop (nightly built 2026-12-08, uname hrev60072+2027 = build number, package revision 18), libfw (this change on f3139561f5): fontsize 0/-0.5/-12/nan width 0 (stock: 5.0e-43, 3.2e-43, 2.2e-43 BFont and 4.6e-41 BView), 12 and inf unchanged (21, 2). VM 108 x86_64 (nightly built 2026-12-06, package revision 1), stock: same garbage widths, app_server survives every size and every font query (escapements, edges, boxes, shapes).
+32-bit: PENDING.
