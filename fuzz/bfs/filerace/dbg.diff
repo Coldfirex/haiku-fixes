@@ -1,0 +1,37 @@
+diff --git a/src/add-ons/kernel/file_systems/bfs/Index.cpp b/src/add-ons/kernel/file_systems/bfs/Index.cpp
+index 77a1ce8979..7a5b1fb700 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Index.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Index.cpp
+@@ -267,6 +267,14 @@ Index::Update(Transaction& transaction, const char* name, int32 type,
+ 		if (status == B_ENTRY_NOT_FOUND) {
+ 			// That's not nice, but no reason to let the whole thing fail
+ 			INFORM(("Could not find value in index \"%s\"!\n", name));
++			dprintf("bfsdbg: miss %s inode %" B_PRIdINO " txn %" B_PRId32
++				" old %" B_PRId64 " new %" B_PRId64 " size %" B_PRIdOFF
++				" oldsize %" B_PRIdOFF " lm %" B_PRId64 " oldlm %" B_PRId64
++				" flags %#" B_PRIx32 "\n", name, inode->ID(), transaction.ID(),
++				oldLength == 8 ? *(int64*)oldKey : -1,
++				newKey != NULL && newLength == 8 ? *(int64*)newKey : -1,
++				inode->Size(), inode->OldSize(), inode->LastModified(),
++				inode->OldLastModified(), inode->Flags());
+ 		} else if (status == B_BAD_VALUE) {
+ 			// Too short for this index: the tree never took it (see
+ 			// BPlusTree::_IsValidKeyLength()), and the new key still goes in
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index d8931a67db..47125c3255 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -2583,6 +2583,13 @@ Inode::TransactionDone(bool success)
+ 		// Revert any changes made to the cached bfs_inode
+ 		// TODO: return code gets eaten
+ 		UpdateNodeFromDisk();
++		if ((InSizeIndex() && fOldSize != Size())
++			|| (InLastModifiedIndex() && fOldLastModified != LastModified())) {
++			dprintf("bfsdbg: abort inode %" B_PRIdINO " size %" B_PRIdOFF
++				" oldsize %" B_PRIdOFF " lm %" B_PRId64 " oldlm %" B_PRId64
++				" flags %#" B_PRIx32 "\n", ID(), Size(), fOldSize,
++				LastModified(), fOldLastModified, Flags());
++		}
+ 	}
+ }
+ 

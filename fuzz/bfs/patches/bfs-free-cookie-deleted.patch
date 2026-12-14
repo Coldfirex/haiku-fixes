@@ -1,0 +1,54 @@
+From e0b25c9f79f1e483708f524e167cad6221adff4c Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 14 Dec 2026 16:36:13 -0600
+Subject: [PATCH] bfs: do not index an inode removed while it was being closed
+
+bfs_free_cookie() checks whether the inode was removed with only a
+read lock, and starts its transaction after dropping it. If the file
+is unlinked in between, Inode::Remove() takes it out of the size and
+last_modified indices first, and bfs_free_cookie() then updates them
+anyway: it cannot find the old key ("Could not find value in index"),
+and inserts a new one for an inode that is gone. The entry stays in
+the index, and may later name another file that gets the same block.
+
+Look at the inode again once it is locked in the transaction, and
+leave the indices alone if it has been removed.
+
+stress-ng --filerace 2 for 60 s on a scratch BFS volume printed 300
+"size" and 309 "last_modified" messages; every miss was on an inode
+with INODE_DELETED set. With this change, none.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/file_systems/bfs/kernel_interface.cpp       | 10 ++++++++--
+ 1 file changed, 8 insertions(+), 2 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index c756205fb7..76605fdc21 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -1529,12 +1529,18 @@ bfs_free_cookie(fs_volume* _volume, fs_vnode* _node, void* _cookie)
+ 				status = B_OK;
+ 			}
+ 		}
+-		if (inode->OldSize() != inode->Size()) {
++
++		// The inode may have been removed after the check above, before we
++		// had its lock: Inode::Remove() took it out of the indices then, so
++		// it must not be put back in.
++		bool deleted = inode->IsDeleted();
++
++		if (!deleted && inode->OldSize() != inode->Size()) {
+ 			if (inode->InSizeIndex())
+ 				index.UpdateSize(transaction, inode);
+ 			changedSize = true;
+ 		}
+-		if (inode->OldLastModified() != inode->LastModified()) {
++		if (!deleted && inode->OldLastModified() != inode->LastModified()) {
+ 			if (inode->InLastModifiedIndex()) {
+ 				index.UpdateLastModified(transaction, inode,
+ 					inode->LastModified());
+-- 
+2.56.1.windows.2
+
