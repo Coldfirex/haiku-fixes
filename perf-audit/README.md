@@ -368,3 +368,16 @@ F26 control (results/laptop-ipc-pairs.txt): the same round-trip pattern without 
 ports 132k/246k/474k/525k/649k, pipes 135k/262k/493k/679k/781k round trips/s at 1/2/4/6/8 pairs. Kernel ports and
 the scheduler are not the limit; the collapse past 4 clients is inside app_server (a lock that sleeps, as the
 CPUs are idle).
+
+## F27 libroot rw_lock: readers serialize on its internal mutex (app_server, libbe)
+Cause of the F26 collapse. libroot's userland rw_lock (MultiLocker in app_server: Desktop fWindowLock and
+fScreenLock, taken on every request; also libbe's LooperList, FontCache) takes its internal mutex on every read lock
+and unlock. That mutex is not adaptive (flags 0: one try, then _kern_mutex_lock), and once one thread waits the
+WAITING bit makes every later locker go through the kernel's hand-off queue: a convoy. rwbench
+(results/laptop-rwbench-stock.txt), 1 us of work between lock calls, ops/s at 1/2/4/8 threads: no lock
+0.96M/1.80M/3.38M/6.67M, atomic counter 0.99M/1.75M/3.25M/6.25M, rw_lock read 1.00M/1.05M/0.15M/0.41M,
+pthread_rwlock read 0.96M/0.87M/0.15M/0.39M (same design). With 200 ns: rw_lock 4.1M at 1 thread, 0.15M at 2.
+No RenkuOS PR touches libroot rw_lock (searched rw_lock, MultiLocker, rwlock, locks.h).
+Fix in progress (branch libroot-rwlock-reader-fast-path): port the kernel rw_lock counting (one atomic add for a
+reader that meets no writer; writers and readers that meet one use the mutex and queue). Struct size unchanged,
+holder kept. pthread_rwlock has the same problem: separate item, after this.
