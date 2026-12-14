@@ -1,0 +1,24 @@
+Title: bfs: do not index an inode removed while it was being closed
+
+Closing a file that was written updates its entries in the `size` and `last_modified` indices (`bfs_free_cookie()`). It checks first whether the file was removed, but holds only a read lock while it does, and starts its transaction after dropping it. If the file is unlinked in between, `Inode::Remove()` has already taken it out of both indices when the update runs:
+- the old key is gone, so the update prints `bfs: Could not find value in index "size"!` (and `"last_modified"`);
+- it then inserts a new key for an inode that no longer exists. The entry stays in the index; queries skip it while the block is free, but once the block holds another file, a query on `size` or `last_modified` can return that file for a value it never had.
+
+The change looks at the inode again once it is locked in the transaction, and leaves the indices alone if it has been removed. Trimming the preallocated blocks still happens; they are freed with the inode anyway.
+
+## Found by / Other systems
+
+- **Found by:** `stress-ng --filerace 2` (stress-ng 0.21.04, filerace stressor: processes racing create, write, truncate, rename and unlink on the same names). perf-scaling saw the syslog fill with these messages while chasing a filerace panic (#996); they remained with #996. A logging build showed every miss was on an inode with `INODE_DELETED` set.
+- **POSIX:** `unlink()` while a file is open is valid; the file lives on until the last close (POSIX.1-2017 `unlink()`: "If one or more processes have the file open when the last link is removed, the link shall be removed before unlink() returns, but the removal of the file contents shall be postponed until all references to the file are closed."). The close must not bring it back into anything.
+- **Other systems:** Linux, the BSDs and macOS have no attribute indices like BFS's, so there is no direct counterpart. Haiku has the same code as RenkuOS.
+- **Related:** my open #994 (index updates when the disk is full) changes the same lines of `bfs_free_cookie()`. It does not cover this race. Whichever merges second needs a trivial rebase; with #994, this check also covers the gap after its trim-then-restart.
+
+## Revert plan
+
+Revert the commit. Nothing depends on it; closing a file that is being unlinked then again adds stale index entries.
+
+## How this was tested
+
+TODO (x86_64 + VM 109 non-debug, soak).
+
+Assisted-by: Claude Opus 5.5

@@ -26,8 +26,12 @@ places (BFS PRs #964, #994: no overlap).
 | bfs-reserved-repair | ok. Group index < group count (reserved blocks are on the volume); uint16 start as in the existing code; read-only path unchanged. |
 | bfs-treecheck-levels | CHANGED in review (ab650e55f3): with the limit at least 1, a header declaring 0 levels no longer counted an error at the root; the level check now also compares with the declared count, as before. |
 
-Still to do: build the boot loader (haiku_loader, EFI loader) with bfs-all
-and boot from it; a quick kernel round on the new nightly (hrev60072+2732);
+Boot loader (2026-12-14, laptop, own clone of main df460eb581 + bfs-all19 =
+all branches but 12, incl. R and S; applies cleanly): x86_64 haiku_loader.efi
+builds and links; the loader's BPlusTree.o (_BOOT_MODE) compiles under
+-Werror; x86_64 bfs add-on builds (3a7e2316). The VMs boot with SeaBIOS, so
+the BIOS loader (x86, built on VM 109) and a boot test there are still to do;
+ a quick kernel round on the new nightly (hrev60072+2732);
 REVIEW.md (PlanAndGovernance) checks per PR when the PR texts are written.
 
 ## Filerace branches (2026-12-14)
