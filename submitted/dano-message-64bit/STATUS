@@ -26,3 +26,12 @@ Tests: fuzz/bmessage/ (fuzzmsg.cpp harness, README.md, found/ inputs). x86_64 la
   (vm109-gcc2-snapshot-run.txt, vm109-gcc2-runs/). Every gcc2 run, stock and fixed, ended in a 10 s hang after
   1k-64k inputs (inputs lost with the snapshot; likely the infinite-timeout B_NO_REPLY to a full port, README noted item).
 - 2026-12-13 review round (bot PASS, optional in-tree DANO blob test): build ids in PR text rewritten (reviewer read "nightly hrev60072 (2027-18)" as a 2027 date; now "RenkuOS nightly built 2026-12-08, uname hrev60072+2027 = build number"; VMs built 2026-12-06), hf PR.md refreshed from the live body. Test not added (DanoMessageTest needs dano_message.cpp, not in the tree; offered a separate PR). Reply posted. No code change.
+- 2026-12-13 in-tree test (user: add the optional test after all): c95e3026c6 "tests/app: add DanoMessageUnflattenTest"
+  (local, NOT pushed yet; waiting for the 32-bit run). src/tests/kits/app/DanoMessageUnflattenTest.cpp + SimpleTest
+  line (links be only; DanoMessageTest needs dano_message.cpp, not in the tree). Hand-made 104-byte little-endian DANO
+  blob: what 'Dano', SGDa int32 "int" 0x12345678, VADa B_STRING_TYPE "str" {"one", "three"} (second item at 8);
+  checked through BMessage::Unflatten(buffer, size) and Unflatten(BDataIO*); skips on big endian. Merges clean
+  with main. VM 108 x86_64 (userland, libbe via LIBRARY_PATH, built in ~/al/src at b5c278596d): installed stock
+  libbe (nightly hrev60072+2027, built 2026-12-06) FAIL (both paths: unflatten not B_OK); main libbe (b5c278596d~1)
+  FAIL; fixed libbe PASS. g++ -Wall -Wextra clean. One transient BFS ENOSPC at the first link (53 GiB free), rerun ok.
+  Todo: VM 109 gcc2 + x86 run (expected pass on stock: ssize_t is 32 bit there), then push, PR body, reply.
