@@ -29,3 +29,10 @@ places (BFS PRs #964, #994: no overlap).
 Still to do: build the boot loader (haiku_loader, EFI loader) with bfs-all
 and boot from it; a quick kernel round on the new nightly (hrev60072+2732);
 REVIEW.md (PlanAndGovernance) checks per PR when the PR texts are written.
+
+## Filerace branches (2026-12-14)
+
+| branch | result |
+|--------|--------|
+| bfs-free-cookie-deleted (R, e0b25c9f79) | ok. Only bfs_free_cookie() checks IsDeleted() before it holds the lock; bfs_write_stat() checks again after it relocks, and holds the journal lock meanwhile, so Inode::Remove() cannot run; bfs_write()'s check only decides a notification. Trimming of the removed inode is kept (its blocks are freed with it anyway). Same lines as my open PR #994 (disk-full index updates), which does not cover this: whichever merges second is rebased; with #994's trim-then-restart, R's check after the trimming covers that second gap too. No other RenkuOS PR; Haiku master has the same code. |
+| bfs-abort-used-blocks (S, 0030b743be) | ok. used_blocks changes only in BlockAllocator (Allocate*, Free) inside a transaction (journal lock), at mount (recount before any transaction) and in CheckVisitor (in its own transaction). The count is saved only where a cache (sub)transaction really starts; a reused transaction keeps -1 and never restores. Nested separate sub transactions (during listener notification) save and restore their own. off_t: same on 32/64-bit. Not in the boot loader; bfs_shell builds it (fix17 clean). Makes the count part of bfs-grow-failure-count (12) unnecessary: plan to drop 12. No RenkuOS PR (searched used_blocks, free_cookie, index); Haiku master has the same code. |
