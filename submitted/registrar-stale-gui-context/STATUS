@@ -1,0 +1,33 @@
+State: submitted 2026-12-14 as #1433 (depends on #1362: stacked on its commit 8eb5a19156, same lines)
+topic: headless boot follow-up; desktop shutdown hang after an app_server restart
+branch: registrar-stale-gui-context on RenkuOS/Source main (db81673e7e) + #1362's commit
+commit: a523e653a0
+subject: registrar: don't hang on shutdown after an app_server restart
+existing-prs: none (RenkuOS/Source open + merged PRs and issues searched 2026-12-14: "app_server restart shutdown", "registrar shutdown hang", InitGUIContext, ShutdownProcess, "shutdown window", "shutdown hang"; only #1362 itself. origin/main d2b9176d6e has no commits to src/servers/registrar or src/kits/app/Server.cpp after db81673e7e)
+upstream: haiku/master has the same code (ShutdownProcess::Init() line 748 `fHasGUI = Registrar::App()->InitGUIContext() == B_OK;`, and the unguarded is_app_showing_modal_window() in _QuitBlockingApp); ShutdownProcess.cpp last changed upstream 2026-04-27 (typo fixes), Server.cpp 2015. Not fixed.
+cause:
+- BServer::InitGUIContext() connects once (fGUIContextInitialized) and keeps the connection. ServerApp.cpp:138 set_port_owner(fMessagePort, fClientTeam) makes the registrar own its server port, so the port outlives a killed app_server. The first shutdown of the boot (even a cancelled one) creates the context.
+- Next shutdown after the restart: _WorkerDoShutdown -> _InitShutdownWindow -> BAlert -> BWindow::_InitData -> FlushWithReply: the write works, the reply never comes (evidence/vm108-stock-hung-bt.txt).
+- Second path found while testing the first part (v1, 8c3aa9acac): an app that does not quit within kAppQuitTimeout -> _QuitBlockingApp -> is_app_showing_modal_window -> get_token_list -> AppServerLink (be_app's stale ServerLink) -> waits forever (evidence/vm109-v1-hung-bt.txt; StyledEdit with unsaved text).
+fix: remember the app_server team of the GUI context (launch data "team"); another team -> fHasGUI false. Without GUI skip the modal-window check (no Kill button without a window anyway); the app is killed after the timeout.
+tests (RenkuOS nightly built 2026-12-06, `uname` hrev60072+2027, package revision 1; registrar built from the VM tree (108: 55c23a13b5, 109: a44e5870) + #1362 + this commit, 0 warnings in ShutdownProcess.cpp, repacked haiku hpkg ..._2027-131; Proxmox snapshot sdfix-claude, rolled back and deleted after every run; keys with Proxmox sendkey; scripts build7.sh, ht8.sh, ht9.sh, ht10.sh in evidence/):
+- reproduction, stock: 108 2/2 hung with a cancelled shutdown -a before the kill (runs 1907, 1913), 0/3 without one; 109 hung stock and with #1362 (submitted/registrar-headless-shutdown/evidence-combined/vm109-A2-*, C2-*).
+- v1 (Init() part only), 109: cancelled shutdown -a, kill app_server, dirty StyledEdit, shutdown -r: HUNG in get_token_list (vm109-v1-*). Reason for the second part.
+- v2 (final), VM 108 x86_64 registrar 67e6415b, VM 109 x86_gcc2 registrar 84011ada:
+  1 cancelled confirm + app_server restart + shutdown -r: REBOOTED (both)
+  2 app_server restart, no earlier shutdown: confirm alert shown by the new app_server (screenshots), Esc keeps the system up, shutdown -r REBOOTED (both)
+  3 desktop, confirm + Esc, shutdown -r: up, then REBOOTED (both)
+  4 cancelled confirm + restart + StyledEdit with unsaved text + shutdown -r: REBOOTED (108 1/1, screenshot of the dirty doc; 109 4/4, dirty doc on a screenshot in run c4b; the v2 run's screenshot was stale (snapvm.sh copied the previous image when vncsnapshot failed: fixed to delete it first) and run c4's two failed; VM 101 was loaded by nvmm-audit's fuzzing). In c4b, 1.5 s into the shutdown `hey StyledEdit` got no answer (app thread in its save alert), consistent with the alert being up.
+  5 desktop, no restart, dirty StyledEdit + shutdown: save alert, Esc keeps StyledEdit and the system up (both).
+- 2026-12-13 v1 on 108 only (run 1922, vm108-v1-ht7-log.txt): cases 1-3 passed; superseded by v2.
+review: 2026-12-14
+- siblings: every other window use in the registrar (_InitShutdownWindow, _SetShutdownWindow*, the confirm BAlert at 1338) is already behind fHasGUI; is_app_showing_modal_window was the only unguarded app_server call. Registrar::InitGUIContext is only called from Init().
+- app_server restarted before the first shutdown: sGUIContextAppServer still -1, InitGUIContext connects to the new server (case 2).
+- app_server job known but not running at shutdown (crashed, not restarted yet): with an earlier context, team -1 != saved -> no GUI (safe). Without one, same as before this change (#1362's note).
+- fHasGUI false after a failed window init (existing path, line 1049): the modal check is now skipped there too; before, modal true there would wait for a Kill press with no window, so this is no worse.
+- team id reuse: team ids only grow (wrap at INT32_MAX); not a practical concern.
+- threads/locks: sGUIContextAppServer only read/written in Init(), on the registrar's main looper, one shutdown process at a time. No locks taken.
+- error paths: none added. 32/64-bit: team_id int32, GetInt32; built and tested on both.
+- style: 80 cols (expand -t4), comments match the code, no new files (no SPDX), no hardware IDs.
+- REVIEW.md (fetched 2026-12-14, unchanged): §1.1 Signed-off-by present; §1.2 Assisted-by present; §1.3 no ported code; §1.4 "How this was tested" with reproduction and results; §1.5 summary + "unsure" line (reconnecting instead of going on without GUI). §2: 26 changed lines. §3: system server, not a §4 high-risk path; repeated shutdown runs on both Tier 1 targets; revert plan given. §9: error paths/locks/lifetimes covered above, no ABI change (no headers), testing section says how the bug was reproduced.
+known limits: after an app_server restart, shutdowns run without a window until reboot: no confirmation for shutdown -a, apps that don't quit are killed after the timeout (unsaved documents lost; before, the hard reset lost them too).

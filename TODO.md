@@ -178,18 +178,6 @@ submitted/registrar-headless-shutdown/).
 - Tools that need no app_server: hey, clipboard, version and setvolume construct a plain BApplication, which
   always connects to the app_server, so headless they now fail with a message (#1377) instead of working.
   Per tool: no BApplication where none is needed (version), or a BApplication without the GUI context.
-- Shutdown hangs after the app_server was restarted (found 2026-12-13 on VM 109, stock and with #1362; also seen
-  by nvmm-audit after a fuzzing crash): kill -9 app_server on the desktop, launch_daemon starts a new one,
-  Tracker/Deskbar stay; shutdown -r then quits Tracker/Deskbar and hangs with no shutdown window (registrar at
-  8 threads; shutdown -r -q works). Evidence: submitted/registrar-headless-shutdown/evidence-combined/vm109-A2-*.
-  Cause (2026-12-13, stacks on VM 108): only hangs if a shutdown was started (even cancelled) earlier in the boot.
-  BServer::InitGUIContext() connects once and keeps it; the app_server gives each client's server port to the
-  client team (ServerApp.cpp set_port_owner), so after the restart the registrar's port still exists, BWindow::
-  _InitData() (BAlert in _InitShutdownWindow) writes to it and waits for a reply forever.
-  Fix written + tested on VM 108 only: branch registrar-stale-gui-context (8c3aa9acac, on top of #1362's commit,
-  local, not pushed): remember the app_server team, go on without GUI if launch data reports another one.
-  Still to do before a PR: VM 109 test, hf folder/STATUS, REVIEW.md, PR search. Stack dumper used:
-  scratchpad sdhang/bt.cpp (libdebug, no libbe; Debugger -s on the registrar froze the VM).
 
 ## MediaPlayer: handle videos with different resolutions gracefully (Haiku #20456)
 
