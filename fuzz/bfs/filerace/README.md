@@ -43,3 +43,32 @@ bfs_shell fix17 (VM 101, fix16 + R + S): regress same as stock, init 10/10,
 replay of all campaigns no crash, rr and c12 checkfs clean.
 
 Still to do: non-debug build on x86_64 + gcc2, soak, REVIEW.md.
+
+## Laptop x86_64 (2026-12-14), non-debug build
+
+Laptop (i7-7700HQ, NVMe), RenkuOS nightly hrev60072+2732 (built 2026-12-13),
+image on /boot/home, 120 s runs. bfs from main df460eb581 + bfs-all19 (all
+branches but 12, incl. R and S), md5 3a7e2316, installed as haiku rev 137.
+
+| run | bfs | size miss | lm miss | checkfs could be freed |
+|-----|-----|----|----|----|
+| stockL-1 | stock e4be21fa | 401 | 448 | -20836 |
+| fixL-1 | fixed | 0 | 0 | 0 |
+| fixL-2 | fixed | 0 | 0 | 0 |
+| fixL-3 | fixed | KDL: double fault (photos here) | | |
+
+The double fault is a kernel stack overflow, not BFS (finding T): stress-ng's
+fsync -> VMCache::WriteModified -> PageWriteTransfer::Schedule ->
+vfs_write_pages -> do_iterative_fd_io, then ~20 rounds of vfs_vnode_io ->
+synchronous_io -> SetStatusAndNotify -> IORequest::NotifyFinished ->
+do_iterative_fd_io_iterate -> vfs_vnode_io, down to the disk image's devfs
+FileDevice -> pwrite -> outer bfs_write -> NVMe, overflowing in
+acquire_spinlock (20 KiB stack). A device without an io() hook completes
+sub requests inline, and each completion schedules the next 8 file vecs on
+the same stack: depth grows with the fragments of the request. Triggered by
+the BFS-in-an-image-file setup; pre-existing, Haiku has the same code.
+Further BFS runs go to real scratch disks instead.
+
+Also on stock: 'bfs: inode at -2105623352 requested!' (negative vnode IDs,
+14 in stockL-1, 0-6 per VM run): some caller asks for garbage IDs; passed to
+perf-scaling (page writer / vnode cache).
