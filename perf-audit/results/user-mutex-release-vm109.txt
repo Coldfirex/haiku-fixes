@@ -1,0 +1,111 @@
+# air/OS user-mutex port A/B, VM 109 (2 vCPUs, x86_gcc2 hybrid), 2026-12-14, Proxmox snapshot rolled back. Packages from ~/perf32/tree f3139561f5: base and umx (gcc2 kernel/libroot/runtime_loader + x86 libroot). mtxbench = gcc2 build, mtxbench-x86 = gcc 15.
+built-mtxbench
+##### build
+base kernel 17d66af3 libroot f83feb25 x86-libroot 38d50330
+tree-restored
+ 9 files changed, 109 insertions(+), 30 deletions(-)
+test-built
+umx kernel 66981b18 libroot a6a8ff3a x86-libroot 5ac0632e
+tree-restored
+base 17d66af3
+umx 66981b18
+snapshot-ok
+##### base
+A reboot is necessary to complete the installation process.
+booted base (17d66af3)
+=== 17d66af3 f83feb25 38d50330 
+-- mtxbench
+mutex  thr  1 in  100 out  200:    3989359 ops/s  (per-thread min 11968495 max 11968495)
+mutex  thr  2 in  100 out  200:      91059 ops/s  (per-thread min 111244 max 161951)
+mutex  thr  4 in  100 out  200:    1151417 ops/s  (per-thread min 671138 max 1045263)
+mutex  thr  2 in    0 out 1000:     140601 ops/s  (per-thread min 210777 max 211053)
+malloc thr  1 in    0 out  200:    5983706 ops/s  (per-thread min 17951735 max 17951735)
+malloc thr  2 in    0 out  200:    6556929 ops/s  (per-thread min 9497777 max 10174329)
+malloc thr  4 in    0 out  200:    6739149 ops/s  (per-thread min 4662741 max 5307066)
+rwlock thr  2 in  100 out  200:     304492 ops/s  (per-thread min 450291 max 463241)
+cond   thr  2 in    0 out  200:      67749 ops/s  (per-thread min 101627 max 101628)
+cond   thr  4 in    0 out  200:      46812 ops/s  (per-thread min 35113 max 35114)
+-- mtxbench-x86
+mutex  thr  1 in  100 out  200:    4090181 ops/s  (per-thread min 12271250 max 12271250)
+mutex  thr  2 in  100 out  200:      75156 ops/s  (per-thread min 107240 max 118241)
+mutex  thr  4 in  100 out  200:     818423 ops/s  (per-thread min 484537 max 839813)
+mutex  thr  2 in    0 out 1000:     104886 ops/s  (per-thread min 156904 max 157773)
+malloc thr  1 in    0 out  200:    7713613 ops/s  (per-thread min 23141997 max 23141997)
+malloc thr  2 in    0 out  200:    7696872 ops/s  (per-thread min 11487123 max 11604778)
+malloc thr  4 in    0 out  200:    7905811 ops/s  (per-thread min 5517397 max 6203146)
+rwlock thr  2 in  100 out  200:     288399 ops/s  (per-thread min 427721 max 437517)
+cond   thr  2 in    0 out  200:      61471 ops/s  (per-thread min 92212 max 92212)
+cond   thr  4 in    0 out  200:      45037 ops/s  (per-thread min 33782 max 33783)
+contention test exit 0
+ok   many mutexes             16 threads, 64 mutexes, pairs: 3174914 increments
+ok   cond signal              4 producers, 4 consumers: 200000 items
+ok   cond broadcast           4 producers, 4 consumers: 200000 items
+ok   cond timedwait           8 waiters with 1 ms timeouts: 2487 time-outs, all woke up
+ok   rwlock                   8 threads, 1/8 writes: 50000 writes
+ok   timed locks              4 timed out and then locked; mix: 159337 locked, 663 timed out
+ok   killed waiters           100 rounds, 175 waiters killed, the others got the mutex
+ok   starvation               2000 locks next to 2 busy threads (13807846 locks) in 629 ms, longest wait 9901 us
+ok   process-shared           4 teams x 100000: counter 400000
+all passed
+looperstress 4 threads: OK, 5341 looper cycles, 6517 forks
+stress-ng: info:  [13025] dispatching hogs: 2 pthread, 2 malloc, 2 sem, 2 mutex, 1 fork
+stress-ng: metrc: [13025] pthread          322560    120.13      2.52     32.95      2685.09        9092.76
+stress-ng: metrc: [13025] malloc        372861750    120.80    129.83      7.69   3086725.29     2711294.91
+stress-ng: metrc: [13025] sem            21231771    120.52      4.48     32.31    176167.52      577116.24
+stress-ng: metrc: [13025] mutex            713223    120.03      0.65      7.60      5941.82       86528.91
+stress-ng: metrc: [13025] fork               5527    120.03      0.33      4.16        46.05        1232.01
+stress-ng: info:  [13025] skipped: 0
+stress-ng: info:  [13025] passed: 9: pthread (2) malloc (2) sem (2) mutex (2) fork (1)
+stress-ng: info:  [13025] failed: 0
+##### umx
+A reboot is necessary to complete the installation process.
+booted umx (66981b18)
+=== 66981b18 a6a8ff3a 5ac0632e 
+-- mtxbench
+mutex  thr  1 in  100 out  200:    3860444 ops/s  (per-thread min 11581872 max 11581872)
+mutex  thr  2 in  100 out  200:    6116065 ops/s  (per-thread min 9159683 max 9189312)
+mutex  thr  4 in  100 out  200:    5766539 ops/s  (per-thread min 4158314 max 4538128)
+mutex  thr  2 in    0 out 1000:    1973071 ops/s  (per-thread min 2953543 max 2965969)
+malloc thr  1 in    0 out  200:    6098913 ops/s  (per-thread min 18297649 max 18297649)
+malloc thr  2 in    0 out  200:    8325777 ops/s  (per-thread min 12090369 max 12888402)
+malloc thr  4 in    0 out  200:    8681529 ops/s  (per-thread min 5389745 max 7576700)
+rwlock thr  2 in  100 out  200:     286456 ops/s  (per-thread min 424441 max 434963)
+cond   thr  2 in    0 out  200:      68197 ops/s  (per-thread min 102301 max 102301)
+cond   thr  4 in    0 out  200:      71230 ops/s  (per-thread min 53428 max 53429)
+-- mtxbench-x86
+mutex  thr  1 in  100 out  200:    4080643 ops/s  (per-thread min 12242618 max 12242618)
+mutex  thr  2 in  100 out  200:    6411930 ops/s  (per-thread min 9586716 max 9649964)
+mutex  thr  4 in  100 out  200:    5639213 ops/s  (per-thread min 4028500 max 4355021)
+mutex  thr  2 in    0 out 1000:    1969672 ops/s  (per-thread min 2951641 max 2957669)
+malloc thr  1 in    0 out  200:    7648012 ops/s  (per-thread min 22944686 max 22944686)
+malloc thr  2 in    0 out  200:   10512058 ops/s  (per-thread min 15105210 max 16432067)
+malloc thr  4 in    0 out  200:   10511023 ops/s  (per-thread min 6358753 max 9719548)
+rwlock thr  2 in  100 out  200:     299684 ops/s  (per-thread min 449307 max 449793)
+cond   thr  2 in    0 out  200:      66950 ops/s  (per-thread min 100430 max 100430)
+cond   thr  4 in    0 out  200:      72321 ops/s  (per-thread min 54250 max 54250)
+contention test exit 0
+ok   many mutexes             16 threads, 64 mutexes, pairs: 3174914 increments
+ok   cond signal              4 producers, 4 consumers: 200000 items
+ok   cond broadcast           4 producers, 4 consumers: 200000 items
+ok   cond timedwait           8 waiters with 1 ms timeouts: 2521 time-outs, all woke up
+ok   rwlock                   8 threads, 1/8 writes: 50000 writes
+ok   timed locks              4 timed out and then locked; mix: 159786 locked, 214 timed out
+ok   killed waiters           100 rounds, 175 waiters killed, the others got the mutex
+ok   starvation               2000 locks next to 2 busy threads (9114663 locks) in 814 ms, longest wait 8747 us
+ok   process-shared           4 teams x 100000: counter 400000
+all passed
+looperstress 4 threads: OK, 8576 looper cycles, 7050 forks
+stress-ng: info:  [16797] dispatching hogs: 2 pthread, 2 malloc, 2 sem, 2 mutex, 1 fork
+stress-ng: metrc: [16797] pthread          330242    120.10      3.80     33.41      2749.80        8875.14
+stress-ng: metrc: [16797] malloc        389439884    120.83    129.92      7.66   3223159.57     2830676.37
+stress-ng: metrc: [16797] sem            18313993    120.54      3.71     27.71    151933.65      582839.25
+stress-ng: metrc: [16797] mutex           1266014    120.08      1.66     10.88     10543.20      100920.64
+stress-ng: metrc: [16797] fork               5654    120.08      0.34      4.21        47.08        1244.79
+stress-ng: info:  [16797] skipped: 0
+stress-ng: info:  [16797] passed: 9: pthread (2) malloc (2) sem (2) mutex (2) fork (1)
+stress-ng: info:  [16797] failed: 0
+##### cleanup: rollback
+vm status running
+3da4451b
+snapshot-deleted
+ALL-DONE
