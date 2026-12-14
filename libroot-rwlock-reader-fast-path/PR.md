@@ -63,7 +63,7 @@ The test catches real bugs. Two deliberately broken versions both fail:
 
 Text drawing does not gain; it is limited by something else, outside this change.
 
-**Stability.** SOAK-RESULT
+**Stability.** The patched libroot stayed installed on the laptop through 10 reboot cycles. Each cycle rebooted with `shutdown -r`, checked that app_server had loaded it, ran the three app_server benchmarks at 8 clients, ran 15 s of `BLooper` creation and `BMessenger` locking from 8 threads alongside `fork()`/`exec()`, and opened and quit StyledEdit, DeskCalc, ShowImage and Terminal. All cycles completed; every app quit cleanly. At 8 clients the frame and bitmap figures held at 246k-263k and 182k-190k across the cycles.
 
 The first time the patched libroot was installed on the laptop, the laptop froze during the `shutdown -r` that followed: ping answered, ssh was refused, the GUI was frozen, and there was nothing in the log. That has not happened again:
 - a VM 108 run under a snapshot (a control boot, then a diagnostic build that logs any `rw_lock` wait over 3 s);
