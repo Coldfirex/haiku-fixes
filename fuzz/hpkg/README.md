@@ -51,3 +51,18 @@ Campaign 2 on libpkg1 (seeds 21-40 x 300k, guarded 41-44 x 30k, 2026-12-13
 (149k of 300k per run). The reader looks robust apart from P1. Next idea if
 fuzzing resumes: a structure-aware mutator (TOC attribute trees, heap chunk
 table) rather than byte changes.
+
+P2. 32-bit only (found 2026-12-13 on VM 109, x86 harness, iterations 585 to
+    1691 of three 20k runs): PackageFileHeapReader::Init() stored the chunk
+    count of the 64-bit uncompressed heap size in an ssize_t. Heap sizes such
+    as 2^63 or 2^55 + 0x8951 were cut down to 0 or 1 chunks, Init() succeeded
+    with almost no chunk offsets, and reading the TOC indexed past them:
+    segment violation in ReadAndDecompressChunk(), also with gcc2 "package
+    list". On 64 bit the "+ kChunkSize - 1" could wrap for a size near 2^64.
+    Branch hpkg-heap-chunk-count: count in 64 bits without wrapping, refuse a
+    count that does not fit. Haiku has the same code. packagefs and the boot
+    loader build the same reader (32-bit packagefs test: see the
+    hpkg-heap-chunk-count STATUS).
+
+    Lesson: run every fuzzer on 32-bit too; 6 million 64-bit inputs missed
+    this, the first 32-bit run found it in seconds.
