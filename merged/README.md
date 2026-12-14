@@ -171,7 +171,7 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | ipv6-leave-busy-interface | [1285](https://github.com/RenkuOS/Source/pull/1285) | `ec1ed58b` | ipv6: let a group be left while its interface goes down |
 | libnetservices2-basic-base64 | [1284](https://github.com/RenkuOS/Source/pull/1284) | `9b0c887d` | libnetservices2: use the standard base64 alphabet for Basic auth |
 | http-basic-base64 | [1283](https://github.com/RenkuOS/Source/pull/1283) | `9b9834ea` | libnetservices: use the standard base64 alphabet for Basic auth |
-| rng-secure-random-sources | [1288](https://github.com/RenkuOS/Source/pull/1288) | `54f24fa6` | random: seed Yarrow from RDSEED/RDRAND where the CPU has them |
+| rng-yarrow-hardware-seed | [1288](https://github.com/RenkuOS/Source/pull/1288) | `54f24fa6` | random: seed Yarrow from RDSEED/RDRAND where the CPU has them |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 
