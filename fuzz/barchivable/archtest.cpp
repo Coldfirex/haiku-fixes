@@ -82,6 +82,8 @@
  * 54 BTextToolTip from {"class"} only: View(), SetText(), released
  * 55 BMenuBar real archive, its item label ending inside a character:
  *    attached (triggers chosen), drawn; run it under the guarded heap too
+ * 56 BSpinner alignment, button style, divider kept by a shallow archive
+ * 57 the same with values Archive() cannot write: the defaults, no crash
  * Set ARCHTEST_DUMP to print the archive that is instantiated.
  */
 
@@ -113,6 +115,8 @@
 #include <StringView.h>
 #include <TabView.h>
 #include <ToolTip.h>
+
+#include <math.h>
 #include <TextControl.h>
 #include <Window.h>
 
@@ -1084,6 +1088,52 @@ run_test(int test)
 			}
 			attach_and_delete(bar);
 			result(test, true, "attached, drawn, deleted");
+			break;
+		}
+		case 56:
+		case 57:
+		{
+			// a spinner with right alignment, vertical arrows, divider 40:
+			// 56 keeps them through a shallow archive; 57 changes them to
+			// values Archive() cannot write and gets the defaults
+			BSpinner* real = new BSpinner(BRect(0, 0, 200, 30), "spinner",
+				"Count:", NULL);
+			real->SetAlignment(B_ALIGN_RIGHT);
+			real->SetButtonStyle(SPINNER_BUTTON_VERTICAL_ARROWS);
+			real->SetDivider(40);
+			BSpinner* plain = new BSpinner(BRect(0, 0, 200, 30), "d",
+				"Count:", NULL);
+			float defaultDivider = plain->Divider();
+			delete plain;
+			BMessage archive;
+			real->Archive(&archive, false);
+			delete real;
+			if (test == 57) {
+				archive.ReplaceInt32("_align", 7);
+				archive.ReplaceInt32("_button_style", 99);
+				archive.ReplaceFloat("_divider", NAN);
+			}
+			BSpinner* spinner = dynamic_cast<BSpinner*>(make(archive));
+			if (spinner == NULL) {
+				result(test, false, "not instantiated");
+				break;
+			}
+			bool ok;
+			char text[160];
+			snprintf(text, sizeof(text), "alignment %d, style %d, divider %g",
+				(int)spinner->Alignment(), (int)spinner->ButtonStyle(),
+				spinner->Divider());
+			if (test == 56) {
+				ok = spinner->Alignment() == B_ALIGN_RIGHT
+					&& spinner->ButtonStyle() == SPINNER_BUTTON_VERTICAL_ARROWS
+					&& spinner->Divider() == 40;
+			} else {
+				ok = spinner->Alignment() == B_ALIGN_LEFT
+					&& spinner->ButtonStyle() == SPINNER_BUTTON_PLUS_MINUS
+					&& spinner->Divider() == defaultDivider;
+			}
+			attach_and_delete(spinner);
+			result(test, ok, text);
 			break;
 		}
 		case 26:
