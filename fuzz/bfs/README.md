@@ -265,9 +265,13 @@ VM 108 (x86_64), `ksoak.sh`, `ksoak2.sh`:
 * stress-ng, every filesystem stressor plus aio, readahead, revio, seek, 2
   instances, 30 s, --verify, on /boot/home: stock and fixed give the same
   results: 31 pass, 17 do not apply on Haiku (passed: 0), 0 fail.
-* filerace and revio stall stock and fixed alike (no KDL; ssh gone, or the
-  next commands and checkfs do not finish in minutes): the existing stall
-  problem (ticket 15585), not these changes. The soak runs them last.
+* filerace and revio hang stock and fixed alike; neither is in bfs
+  (perf-scaling, perf-audit/results/stall-filerace-revio/): filerace is a KDL
+  (NULL fCache in PageWriteTransfer::Schedule() from fsync, fixed by #996,
+  newer than the 2026-12-06 nightly on the VMs; my screenshot showed the
+  desktop only because that boot was not on vga=std), revio a page writer
+  livelock (IsOverQuota(), "vnode N is busy!"; air/OS #146). The soak runs
+  them last.
 * 10 min concurrent mix (hdd, dir, dentry, rename, link, symlink, xattr,
   metamix, filename, iomix; 2 each): 16 passed, 0 failed.
 * Crash test: 4 Proxmox hard resets during stress-ng writes with `sync`
