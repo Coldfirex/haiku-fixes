@@ -62,7 +62,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | kernel-vm-unmap-writeback | [1084](https://github.com/RenkuOS/Source/pull/1084) | kernel/vm: write back only the unmapped area's modified pages | stress-ng batch |
 | kernel-fork-tls-user-memcpy | [1086](https://github.com/RenkuOS/Source/pull/1086) | kernel: don't fault on the fork()ed thread's TLS without a handler | stress-ng batch |
 | kernel-mlock-no-file-wiring | [1088](https://github.com/RenkuOS/Source/pull/1088) | kernel/vm: don't wire a file mapping's pages in mlock() only to fail | stress-ng batch |
-| mlock-private-cow | [1273](https://github.com/RenkuOS/Source/pull/1273) | kernel/vm: copy a private mapping's pages before mlock() wires them | follow-up to #1088 review; depends on #1088 |
 | ipv6-leave-busy-interface | [1285](https://github.com/RenkuOS/Source/pull/1285) | ipv6: let a group be left while its interface goes down | found testing the IPv6 lock-order port; interface never freed after ifconfig --delete |
 | ipv6-multicast-refs | [1286](https://github.com/RenkuOS/Source/pull/1286) | ipv6: release multicast interface references outside the groups lock | port of #802 (c0f6a748ac); depends on #1285 |
 | kernel-cpu-timer-disarmed | [1090](https://github.com/RenkuOS/Source/pull/1090) | kernel: report unarmed CPU-time timers as disarmed | stress-ng batch |

@@ -151,6 +151,7 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | ffmpeg-decoder-drain | [1159](https://github.com/RenkuOS/Source/pull/1159) | `e245eed6` | ffmpeg: drain the audio decoder at the end of the stream |
 | expander-settings | [1193](https://github.com/RenkuOS/Source/pull/1193) | `b0b79a96` | Expander: do not overflow the name buffer reading the settings |
 | nvmm-kick-guest-cpus | [1262](https://github.com/RenkuOS/Source/pull/1262) | `e2b1d33e` | nvmm: kick only the CPUs running the guest when its EPT/NPT changes |
+| mlock-private-cow | [1273](https://github.com/RenkuOS/Source/pull/1273) | `25d5ad32` | kernel/vm: copy a private mapping's pages before mlock() wires them |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 
