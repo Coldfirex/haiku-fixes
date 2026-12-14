@@ -364,3 +364,7 @@ CopyBackToFront in the top 70. The CopyBackToFront/fFloatingOverlaysLock suspect
 round trip, no drawing) collapses as much as drawing, and the CPUs sit idle. The loss is in waking threads once
 clients + server threads (2 per client) exceed the CPU count. Next: same pattern without app_server (portpong.c,
 pingpong.c pairs) to see whether it is the scheduler.
+F26 control (results/laptop-ipc-pairs.txt): the same round-trip pattern without app_server scales to 8 pairs:
+ports 132k/246k/474k/525k/649k, pipes 135k/262k/493k/679k/781k round trips/s at 1/2/4/6/8 pairs. Kernel ports and
+the scheduler are not the limit; the collapse past 4 clients is inside app_server (a lock that sleeps, as the
+CPUs are idle).
