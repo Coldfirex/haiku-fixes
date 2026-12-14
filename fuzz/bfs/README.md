@@ -258,10 +258,15 @@ on the seeds, replay of every saved image with fix7.
 Lesson for every BFS change: test initialize (mkbfs / DriveSetup, with and
 without noindex) and big volumes, not only mount.
 
+## Decision: Volume::Panic() stays
+
+The user decided (2026-12-14) to leave BFS's Volume::Panic() KDEBUG trap
+("BFS panics!" on detected damage, kernel_debugger only under KDEBUG) as it
+is. The PRs mention it: the 5 images that still stop a nightly kernel stop
+there, by design, not in a crash.
+
 ## Still to do before any PR
 
 * heavy BFS stress/soak on both (memory: BFS patches need crash, concurrency
   and soak testing), boot from a BFS volume with the fixes;
 * completeness review and REVIEW.md per branch, recorded in STATUS;
-* decide on the Volume::Panic() KDEBUG trap ("BFS panics!") for damaged
-  volumes (question for the user).
