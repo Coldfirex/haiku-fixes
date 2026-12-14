@@ -5,6 +5,7 @@ Do not re-push. Do not `git apply` these on current master.
 
 | Folder | Gerrit | Why |
 |---|---|---|
+| bmessage-reply-slot-leak | [RenkuOS 1345](https://github.com/RenkuOS/Source/pull/1345) | Superseded by #962 (wainohito), merged 2026-12-13 with the same fix. |
 | virtio-block-blksize-zero | [11833](https://review.haiku-os.org/c/haiku/+/11833) | Spec does not define a fallback for blk_size == 0; no known host sends it. |
 | udp-receiveerror | never submitted | ReceiveError early return is not a leak. Consumer frees on error. |
 | ipv4-error-received | never submitted | Only freed on error returns. Consumer already frees. |
