@@ -133,3 +133,77 @@ booted orig-haiku-2027-18.hpkg (4512a6e2)
 76b23ad8
 2b33c02d
 ALL-DONE ok=0
+
+# umx + rw_lock fix (umxrw: umx.diff + rwfast.diff), same tree and procedure
+built-mtxbench
+##### build
+ 11 files changed, 275 insertions(+), 96 deletions(-)
+jam 0
+test-built
+4dccf398 k/kernel_x86_64
+7e5eb72d k/lib/libroot.so
+spins-symbol: 0
+tree-restored
+umxrw 4dccf398
+##### umxrw
+A reboot is necessary to complete the installation process.
+booted haiku-umxrw.hpkg (4dccf398)
+=== 4dccf398 7e5eb72d   10:44:47  up  0:01,  0 users,  load ave
+mutex  thr  1 in  100 out  200:    3550555 ops/s  (per-thread min 10652159 max 10652159)
+mutex  thr  2 in  100 out  200:    5507913 ops/s  (per-thread min 8262402 max 8262506)
+mutex  thr  4 in  100 out  200:    3739825 ops/s  (per-thread min 2671483 max 3006043)
+mutex  thr  8 in  100 out  200:    4919456 ops/s  (per-thread min 1651159 max 2082281)
+mutex  thr  2 in    0 out 1000:    1936119 ops/s  (per-thread min 2904112 max 2904397)
+mutex  thr  2 in 1000 out 1000:     966641 ops/s  (per-thread min 1450026 max 1450066)
+mutex  thr  8 in    0 out 1000:    4146475 ops/s  (per-thread min 1504750 max 1644307)
+mutex  thr  8 in 1000 out 1000:     890350 ops/s  (per-thread min 297078 max 366926)
+malloc thr  1 in    0 out  200:    9192939 ops/s  (per-thread min 27580443 max 27580443)
+malloc thr  2 in    0 out  200:    6407373 ops/s  (per-thread min 8356064 max 10866643)
+malloc thr  4 in    0 out  200:    8224240 ops/s  (per-thread min 5374167 max 6821568)
+malloc thr  8 in    0 out  200:   13939995 ops/s  (per-thread min 2337140 max 10261658)
+malloc thr 16 in    0 out  200:   10672517 ops/s  (per-thread min 1283992 max 3150070)
+rwlock thr  2 in  100 out  200:    1469024 ops/s  (per-thread min 2158374 max 2248913)
+rwlock thr  8 in  100 out  200:     519030 ops/s  (per-thread min 189419 max 206263)
+cond   thr  2 in    0 out  200:     288416 ops/s  (per-thread min 432650 max 432651)
+cond   thr  4 in    0 out  200:     253045 ops/s  (per-thread min 189800 max 189800)
+cond   thr  8 in    0 out  200:      83478 ops/s  (per-thread min 31311 max 31312)
+rwbench pthread threads 8 work 1000 ns: 4122182 ops/s total
+rwbench rwlock  threads 8 work 1000 ns: 6369946 ops/s total
+appscal frame  procs 4: 184131 ops/s total, 46033 per process
+appscal frame  procs 8: 255343 ops/s total, 31918 per process
+appscal bitmap procs 4: 149705 ops/s total, 37426 per process
+appscal bitmap procs 8: 187668 ops/s total, 23458 per process
+appscal text   procs 4: 111325 ops/s total, 27831 per process
+appscal text   procs 8: 156850 ops/s total, 19606 per process
+contention test exit 0
+ok   recursive mutex          4 threads x 200000 (+738 trylocks): 95 ns per lock
+ok   libroot mutex            4 threads x 200000: counter 800000, 38 ns per lock
+ok   many mutexes             16 threads, 64 mutexes, pairs: 3174914 increments
+ok   cond signal              4 producers, 4 consumers: 200000 items
+ok   cond broadcast           4 producers, 4 consumers: 200000 items
+ok   cond timedwait           8 waiters with 1 ms timeouts: 2466 time-outs, all woke up
+ok   rwlock                   8 threads, 1/8 writes: 50000 writes
+ok   timed locks              4 timed out and then locked; mix: 159844 locked, 156 timed out
+ok   killed waiters           100 rounds, 175 waiters killed, the others got the mutex
+ok   starvation               2000 locks next to 2 busy threads (4213969 locks) in 209 ms, longest wait 53 us
+ok   process-shared           4 teams x 100000: counter 400000
+all passed
+looperstress 8 threads: OK, 24790 looper cycles, 7043 forks
+stress-ng: info:  [33269] setting to a 2 mins run per stressor
+stress-ng: info:  [33269] dispatching hogs: 4 pthread, 4 malloc, 4 sem, 4 mutex, 2 fork
+stress-ng: metrc: [33269] stressor       bogo ops real time  usr time  sys time   bogo ops/s     bogo ops/s
+stress-ng: metrc: [33269] pthread         2000987    120.02     30.55    127.55     16671.52       12656.03
+stress-ng: metrc: [33269] malloc        683119359    121.37    287.16     20.95   5628456.63     2217149.83
+stress-ng: metrc: [33269] sem           144019000    120.01     39.97     94.89   1200104.62     1067964.15
+stress-ng: metrc: [33269] mutex          28355032    120.00     29.97     55.62    236289.03      331298.49
+stress-ng: metrc: [33269] fork              23439    120.00      2.10     18.41       195.33        1143.02
+stress-ng: info:  [33269] skipped: 0
+stress-ng: info:  [33269] passed: 18: pthread (4) malloc (4) sem (4) mutex (4) fork (2)
+stress-ng: info:  [33269] failed: 0
+stress-ng exit 0
+##### restore
+A reboot is necessary to complete the installation process.
+booted orig-haiku-2027-18.hpkg (4512a6e2)
+76b23ad8
+2b33c02d
+ALL-DONE ok=1
