@@ -25,8 +25,15 @@ as a crash with a stack.
   musl's word-at-a-time string functions give ASan false positives; on the
   fuzz tree only, their `__GNUC__` fast paths are disabled with
   `!defined(__SANITIZE_ADDRESS__)`.
-* `fuzzbuild-b1.diff`: fuzz build only, works around finding B1 (it fires on
-  every mount of a single-group volume).
+* `fuzzbuild-b1.diff`: the B1 fix (the same change as branch
+  bfs-checkblocks-bound), in every fuzz build since c1.
+* `fuzzbuild-strictput.diff`: fuzz build only (from fix5 on): fs_shell's
+  put_vnode() of an unknown vnode panics like the kernel's (KDEBUG) instead
+  of returning B_BAD_VALUE, except while unmounting (fs_shell, unlike the
+  kernel, frees the root vnode before the FS's unmount() puts it). Without
+  it the fuzz build missed finding I. Check: `build5b.sh` builds fix4 + this
+  (strict4: both kernel panics reproduced, vnodes 8192 and 808) and fix5
+  (clean); all 4 seeds clean with both.
 * `mkseed.sh`: four seed images (1K blocks 8 MB and 4 MB, 2K 16 MB, 4K 24 MB)
   with fragmented files, small/medium/huge files, attributes (small, 2000
   bytes, int32), a 400-entry directory, a deep path, symlinks and an index.
@@ -57,7 +64,8 @@ as a crash with a stack.
 | c2 | stock + B1 workaround | 2 x ~11000 | 24 | stopped: saturated |
 | c3 | fixes A-E | 2 x ~2600 | 5 | stopped for fix2 |
 | c4 | fixes A-F (fix2) | 2 x ~6000 | 3 | 2 HANG (checkfs), 1 fixed since |
-| c5 | fixes A-H (fix4) | 2 x 40000 | running | |
+| c5 | fixes A-H (fix4) | 2 x ~10000 | 2 | 2 HANG = G2; stopped for fix5 |
+| c6 | fixes A-I + strict put_vnode (fix5) | 2 x 40000 | running | |
 
 Replaying all saved c1-c4 images with fix4: everything is clean except the
 checkfs directory-cycle hangs (G2). `regress.sh stock fix4`: identical output
@@ -77,8 +85,8 @@ work with fix4.
 | G | B+tree duplicates | fragment index up to 1023 (16 fit): iterator, insert, remove, check read/write past the node; count unchecked in the iterator; _FindInternal subtraction overflow | bfs-btree-duplicates |
 | H | BPlusTree::_RemoveKey | key end past all_key_length: memmove of a negative (huge) size | bfs-btree-remove-key |
 | I | FileSystemVisitor (checkfs) | root, indices, removed inodes and attribute directories pushed on the walker's stack after Vnode::Keep() without checking get_vnode(): popping then put_vnode()s a vnode never got -> "put_vnode(..): not found!" panic. fs_shell's put_vnode() only returns an error, so the fuzz build missed it; found by the kernel check (attribute run 8192 past the end, and 808 = a block that is no inode) | bfs-visitor-vnode-refs |
-| G2 | FileSystemVisitor (checkfs) | a directory entry pointing back to an ancestor directory: checkfs loops forever (1.5 M nodes). Needs a visited-directory set; descending only from the stored parent would skip subtrees (and free their blocks in repair mode), so not that | open |
-| B1 | BlockAllocator::CheckBlocks | while-condition reads fGroups[fNumGroups] (one past the array) on every mount of a single-group volume; benign read | open (fuzz build works around it) |
+| G2 | FileSystemVisitor (checkfs) | a directory entry pointing back to an ancestor directory: checkfs loops forever (1.5 M nodes). Needs a visited-directory set; descending only from the stored parent would skip subtrees (and free their blocks in repair mode), so not that | bfs-visitor-dir-cycle (on top of bfs-visitor-vnode-refs) |
+| B1 | BlockAllocator::CheckBlocks | while-condition reads fGroups[fNumGroups] (one past the array) on every mount of a single-group volume; benign read | bfs-checkblocks-bound |
 | B2 | mount of the 4 MB seed | "volume reports 4050 used blocks, correct is 4069" on a fresh mkbfs image: accounting bug? | open, not investigated |
 | - | CheckVisitor::_SetCheckBitmapAt | heap overflow (c2) | gone with A-H (replay clean) |
 
@@ -88,7 +96,9 @@ validation (precedent: ext2 #905, exfat #906, btrfs #921); open BFS PRs: #964
 
 ## Branches (own worktree, from origin/main d2b9176d6e, local only)
 
-All nine merge together without conflicts. Patches (format-patch, with
+All eleven merge together without conflicts; bfs-visitor-dir-cycle is
+based on bfs-visitor-vnode-refs (both change Start() and the attribute
+directory push), the others on main. Patches (format-patch, with
 the commit message) are in `patches/`.
 
 | branch | files | +/- |
@@ -102,6 +112,8 @@ the commit message) are in `patches/`.
 | bfs-btree-duplicates | BPlusTree.cpp | +48 -7 |
 | bfs-btree-remove-key | BPlusTree.cpp | +1 |
 | bfs-visitor-vnode-refs | FileSystemVisitor.cpp | +23 -10 |
+| bfs-visitor-dir-cycle | FileSystemVisitor.cpp, .h | +78 -3 |
+| bfs-checkblocks-bound | BlockAllocator.cpp | +3 -1 |
 
 ## Kernel check (kernel/)
 
@@ -153,9 +165,18 @@ non-packaged moved aside before the fixed run):
 Both architectures agree: every hard panic from the fuzz images is gone; the
 only KDL left is BFS's deliberate KDEBUG trap on detected damage.
 
+## fix5 and fix6 (VM 101)
+
+* fix5 (A-I + strict put_vnode): replay of all 105 saved c1-c5 images: no
+  crash anywhere; of the 10 saved HANG images 5 now end, 5 (G2 directory
+  cycles in checkfs) still hang.
+* fix6 (fix5 + bfs-visitor-dir-cycle, `build6.sh`): the 5 G2 images end in
+  under a second, FATAL "directory .. has another entry .. not visiting it
+  again"; all 4 seeds clean; replay of all 105 images: no crash, no hang.
+
 ## Still to do before any PR
 
 * heavy BFS stress/soak on both (memory: BFS patches need crash, concurrency
   and soak testing), boot from a BFS volume with the fixes;
 * completeness review and REVIEW.md per branch, recorded in STATUS;
-* G2, B1, B2.
+* B2 (accounting on the 4 MB seed).

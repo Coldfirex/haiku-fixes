@@ -1,0 +1,22 @@
+diff --git a/src/tools/fs_shell/vfs.cpp b/src/tools/fs_shell/vfs.cpp
+index 57863bc0..6575bc9d 100644
+--- a/src/tools/fs_shell/vfs.cpp
++++ b/src/tools/fs_shell/vfs.cpp
+@@ -2041,8 +2041,16 @@ fssh_put_vnode(fssh_fs_volume *volume, fssh_vnode_id vnodeID)
+ 	vnode = lookup_vnode(volume->id, vnodeID);
+ 	fssh_mutex_unlock(&sVnodeMutex);
+ 
+-	if (vnode == NULL)
++	if (vnode == NULL) {
++		// fuzz build: the kernel panics here, do the same; but fs_shell,
++		// unlike the kernel, frees the root vnode before calling the FS's
++		// unmount(), which put_vnode()s it
++		MutexLocker mountLocker(&sMountMutex);
++		struct fs_mount* mount = find_mount(volume->id);
++		if (mount != NULL && !mount->unmounting)
++			fssh_panic("put_vnode(%p, %" FSSH_B_PRIdINO "): not found!", volume, vnodeID);
+ 		return FSSH_B_BAD_VALUE;
++	}
+ 
+ 	dec_vnode_ref_count(vnode, true);
+ 	return FSSH_B_OK;
