@@ -1,0 +1,69 @@
+From 7e9df2fe33ab339ac1d422cacd79957784a2769c Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 13 Dec 2026 19:15:09 -0600
+Subject: [PATCH] package: count heap chunks in 64 bits
+
+PackageFileHeapReader::Init() computed the number of heap chunks from
+the uncompressed heap size in the package header, a uint64, and stored
+it in an ssize_t. On 32 bit a large size was cut down: with an
+uncompressed size of 2^63 the count became 0 and Init() returned B_OK
+with no chunk offsets; with 2^55 + 0x8951 it became 1. The checks of
+the chunk size table were then made against the cut-down count and
+passed, and reading the TOC indexed the chunk offsets past their end:
+a fuzzed package crashed the 32-bit x86 reader in
+ReadAndDecompressChunk(). On 64 bit the size plus kChunkSize - 1
+wrapped for a size near 2^64: the count became 0, and such a package
+was read instead of refused.
+
+Now the count is computed in 64 bits without wrapping, and a count
+that does not fit is refused. That limit is far above any real package
+(16 TiB uncompressed on 32 bit); larger sizes on 64 bit are still
+refused by the chunk size table check, as before.
+
+packagefs and the boot loader build the same reader.
+
+Haiku has the same code.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/package/hpkg/PackageFileHeapReader.cpp | 16 +++++++++++++---
+ 1 file changed, 13 insertions(+), 3 deletions(-)
+
+diff --git a/src/kits/package/hpkg/PackageFileHeapReader.cpp b/src/kits/package/hpkg/PackageFileHeapReader.cpp
+index 5bbeeb0ff7..b740554517 100644
+--- a/src/kits/package/hpkg/PackageFileHeapReader.cpp
++++ b/src/kits/package/hpkg/PackageFileHeapReader.cpp
+@@ -7,6 +7,7 @@
+ #include <package/hpkg/PackageFileHeapReader.h>
+ 
+ #include <algorithm>
++#include <limits.h>
+ #include <new>
+ 
+ #include <package/hpkg/ErrorOutput.h>
+@@ -57,9 +58,18 @@ PackageFileHeapReader::Init()
+ 	// Determine number of chunks and adjust the compressed heap size (subtract
+ 	// the size of the chunk size array at the end). Note that the size of the
+ 	// last chunk has not been saved, since its size is implied.
+-	ssize_t chunkCount = (fUncompressedHeapSize + kChunkSize - 1) / kChunkSize;
+-	if (chunkCount == 0)
+-		return B_OK;
++	// The uncompressed size comes from the file: count in 64 bits without
++	// wrapping, and refuse a count that does not fit, as on 32 bit it would
++	// be cut down and leave too few chunk offsets.
++	uint64 chunkCount64 = fUncompressedHeapSize / kChunkSize
++		+ (fUncompressedHeapSize % kChunkSize != 0 ? 1 : 0);
++	if (chunkCount64 > (uint64)SSIZE_MAX / sizeof(uint64)) {
++		fErrorOutput->PrintError(
++			"Invalid uncompressed heap size (%" B_PRIu64 ")\n",
++			fUncompressedHeapSize);
++		return B_BAD_DATA;
++	}
++	ssize_t chunkCount = (ssize_t)chunkCount64;
+ 
+ 	// If no compression is used at all, the chunk size table is omitted. Handle
+ 	// this case.
+-- 
+2.56.1.windows.2
+

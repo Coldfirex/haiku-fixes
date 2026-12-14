@@ -84,6 +84,11 @@
  *    attached (triggers chosen), drawn; run it under the guarded heap too
  * 56 BSpinner alignment, button style, divider kept by a shallow archive
  * 57 the same with values Archive() cannot write: the defaults, no crash
+ * 58 BMenuField disabled, shallow archive: the menu bar is disabled too
+ * 59 BSplitView shallow archive, made and deleted 3000 times: no leak
+ * 60 BView whose layout comes before it and whose AllUnarchived() ran,
+ *    a later view failing: the layout stays the view's (the cleanup
+ *    must not delete it); run it under the guarded heap too
  * Set ARCHTEST_DUMP to print the archive that is instantiated.
  */
 
@@ -106,6 +111,7 @@
 #include <MenuField.h>
 #include <MenuItem.h>
 #include <Message.h>
+#include <OS.h>
 #include <Picture.h>
 #include <PictureButton.h>
 #include <PopUpMenu.h>
@@ -129,6 +135,19 @@ result(int test, bool pass, const char* what)
 {
 	printf("%d %s: %s\n", test, pass ? "PASS" : "FAIL", what);
 	fflush(stdout);
+}
+
+
+// RAM used by the areas of this team
+static size_t
+team_ram()
+{
+	size_t total = 0;
+	ssize_t cookie = 0;
+	area_info info;
+	while (get_next_area_info(B_CURRENT_TEAM, &cookie, &info) == B_OK)
+		total += info.ram_size;
+	return total;
 }
 
 
@@ -1133,6 +1152,100 @@ run_test(int test)
 					&& spinner->Divider() == defaultDivider;
 			}
 			attach_and_delete(spinner);
+			result(test, ok, text);
+			break;
+		}
+		case 58:
+		{
+			// a disabled menu field, shallow archive: the menu bar that
+			// AllUnarchived() makes must be disabled too
+			BMenuField* real = real_menu_field();
+			real->SetEnabled(false);
+			BMessage archive;
+			real->Archive(&archive, false);
+			delete real;
+			BMenuField* field = dynamic_cast<BMenuField*>(make(archive));
+			if (field == NULL || field->MenuBar() == NULL) {
+				result(test, false, "no menu field or no menu bar");
+				break;
+			}
+			char text[120];
+			snprintf(text, sizeof(text), "field enabled %d, menu bar enabled %d",
+				field->IsEnabled(), field->MenuBar()->IsEnabled());
+			bool ok = !field->IsEnabled() && !field->MenuBar()->IsEnabled();
+			attach_and_delete(field);
+			result(test, ok, text);
+			break;
+		}
+		case 59:
+		{
+			// a BSplitView from a shallow archive, made and deleted 3000
+			// times: the heap must not grow (one lost split layout each time
+			// grew it by 1.8 MB)
+			BSplitView* real = new BSplitView(B_HORIZONTAL);
+			BMessage archive;
+			real->Archive(&archive, false);
+			delete real;
+			for (int32 i = 0; i < 200; i++)
+				delete make(archive);
+			size_t before = team_ram();
+			for (int32 i = 0; i < 3000; i++)
+				delete make(archive);
+			size_t after = team_ram();
+			char text[120];
+			snprintf(text, sizeof(text), "heap grew by %ld KiB in 3000 rounds",
+				after > before ? (long)((after - before) / 1024) : 0L);
+			result(test, after < before + 256 * 1024, text);
+			break;
+		}
+		case 60:
+		{
+			// tokens: 0 a view holding 2 and 3; 1 a group layout; 2 a view
+			// whose layout is 1; 3 a view whose layout field names 2 (not a
+			// layout), so unarchiving fails after 2 took its layout, whose
+			// AllUnarchived() had run already. The layout must stay 2's: the
+			// cleanup must not delete it (BLayout's destructor would take it
+			// from the view).
+			BMessage layout;
+			BGroupLayout* realLayout = new BGroupLayout(B_HORIZONTAL);
+			realLayout->Archive(&layout, false);
+			delete realLayout;
+			layout.RemoveName("_managed_archive");
+			layout.RemoveName("_managed_archivable");
+			BMessage views[3];
+			const char* names[3] = { "top", "b", "c" };
+			for (int32 i = 0; i < 3; i++) {
+				BView* real = new BView(BRect(0, 0, 100, 50), names[i],
+					B_FOLLOW_NONE, B_WILL_DRAW);
+				real->Archive(&views[i], false);
+				delete real;
+				views[i].RemoveName("_managed_archive");
+				views[i].RemoveName("_managed_archivable");
+				views[i].RemoveName("BView:layout");
+				views[i].RemoveName("_views");
+			}
+			views[0].AddInt32("_views", 2);
+			views[0].AddInt32("_views", 3);
+			views[0].AddInt32("BView:layout", -1);
+			views[1].AddInt32("BView:layout", 1);
+			views[2].AddInt32("BView:layout", 2);
+			BMessage archive(views[0]);
+			archive.AddBool("_managed_archive", true);
+			archive.AddMessage("_managed_archivable", &layout);
+			archive.AddMessage("_managed_archivable", &views[1]);
+			archive.AddMessage("_managed_archivable", &views[2]);
+			BView* top = dynamic_cast<BView*>(make(archive));
+			if (top == NULL) {
+				result(test, false, "not instantiated");
+				break;
+			}
+			BView* b = top->FindView("b");
+			char text[120];
+			snprintf(text, sizeof(text), "b found %d, b has a layout %d",
+				b != NULL, b != NULL && b->GetLayout() != NULL);
+			bool ok = b != NULL && b->GetLayout() != NULL;
+			// deleting top deletes b and its layout
+			delete top;
 			result(test, ok, text);
 			break;
 		}

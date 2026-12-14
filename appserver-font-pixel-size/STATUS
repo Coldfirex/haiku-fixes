@@ -1,0 +1,21 @@
+State: ready (2026-12-13); branch appserver-font-pixel-size 9e74423f56 on main 466de7735f, pushed to fork. Not submitted: present to the user first.
+subject: app_server: keep the FreeType pixel size in range
+found: BArchivable fuzzing on 32-bit (hf fuzz/barchivable README): replaying a fuzzed BTextControl archive (as32/301.bin, font size -12) crashed app_server on VM 109; reduced to a plain app with fontsize.cpp.
+existing work: none (RenkuOS/Source PRs open + merged searched for FT_Set_Pixel_Sizes, FontEngine, font size negative, pixel size app_server; #1099 (DruSatori, hinting) changes FontEngine::PrepareGlyph only and applies cleanly on top; #1230 (idumych, glyph cache key) changes FontCacheEntry.cpp only; main log of FontEngine.cpp (last 859caaf6c2); 2026-12-13).
+upstream Haiku: same code in master (FT_Set_Pixel_Sizes(fFace, unsigned(size * 64.0) >> 6, ...), checked 2026-12-13).
+review (completeness):
+- the only size-to-unsigned conversion in FontEngine; colour bitmap fonts (fColorBitmaps) take FT_Select_Size and are unchanged.
+- other users of the size: FontCacheEntry::_RenderTypeFor (> 30 = outline) compares floats, no conversion; FontCache keys on the printed size.
+- NaN: both comparisons are false, so 0. inf and >= 65535: 65535. FT_Set_Pixel_Sizes treats 0 as "use the other value", with both 0 FreeType takes 1 pixel.
+- error path: FT_Set_Pixel_Sizes return ignored as before (not changed in this PR).
+- 32/64-bit: tested both. Style: 80 columns, tabs, comment says why.
+REVIEW.md: bug fix (crash of a system server from any client), 1 file, 10 insertions, 3 deletions; §3 tests below; §9 no ABI or protocol change.
+merge: clean with main 25d5ad3271 (git merge-tree), with #1099 (git apply --3way).
+tests (2026-12-13):
+- 32-bit VM 109 (nightly built 2026-12-06, package revision 1), stock app_server md5 81f2f889, fixed d0015825 (gcc2), under snapshots, rolled back:
+  run38 stock: fontsize -12 l, -12 label, -1 i CRASHED app_server (the -1 i crash in PagesAllocator _Map); nan l alive.
+  run35/37 stock: 301 archive replay crashed app_server 5/5.
+  run36/39 fixed: 16 cases alive on gcc2 + x86 (-12 l, -12 label, -1 i, -1000 l, nan l, 0 l, -0.5 i, 12 label); 12 label width 27 before and after; 301 replay 0/6.
+- x86_64 VM 108 (nightly built 2026-12-06, package revision 1), stock 7297ecc2, fixed a1c71db7 (lap38 build), run40 under snapshot fontfix64-claude, rolled back, snapshot deleted:
+  stock: all 8 cases + 301 replay alive; escapements -1409 for -12 l (rendered at 65535 px).
+  fixed: 12 font cases + 301 replay alive; escapements -0 for negative sizes; 12 text width 21, 100000 text width 118946 same as stock.

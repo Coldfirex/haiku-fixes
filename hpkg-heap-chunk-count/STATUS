@@ -1,0 +1,16 @@
+State: ready (2026-12-13); branch hpkg-heap-chunk-count 7e9df2fe33 (message reworded after the x86_64 test: on 64 bit the wrap made the count 0 and the package was read, not refused) on main 466de7735f, pushed to fork. Not submitted: present to the user first.
+subject: package: count heap chunks in 64 bits
+found: Package Kit fuzzing on 32-bit (hf fuzz/hpkg README, finding P2): VM 109 x86 harness, seeds 1-3 crashed at iterations 813, 585, 1691; 6.12M 64-bit inputs had not found it.
+existing work: none (RenkuOS/Source PRs open + merged searched for PackageFileHeapReader, chunk count, heap size: no hits on this code; main log of PackageFileHeapReader.cpp (last f44cb411cc); 2026-12-13).
+upstream Haiku: same code in master (no diff in PackageFileHeapReader.cpp, checked 2026-12-13).
+review (completeness):
+- chunkCount uses: Init() (fixed), Clone() computes it again from the same size; Clone() is only reachable after Init() accepted the size, so it cannot wrap or truncate there.
+- later size_t math: chunkSizeTableSize = (chunkCount - 1) * 2 <= 2^29 on 32-bit after the bound; ReadAndDecompressChunk uses uint64 for offsets.
+- uncompressed heap path: sizes must equal the compressed size, which the header check bounds by the file size.
+- users: libpackage, packagefs (kernel), boot loader packagefs build this file; error path is the existing B_BAD_DATA one with a PrintError.
+- includes: <limits.h> for SSIZE_MAX; built for every user of the file on VM 109 gcc2 (jam packagefs haiku_loader.bios_ia32: 0; also rebuilt the host build libpackage): kernel packagefs, boot loader packagefs and host tool compile.
+- 32/64-bit: tested both. On x86_64 the SSIZE_MAX check is never true (at most 2^48 chunks) and the compiler drops it; only the wrap fix matters there. Style: 80 columns, tabs.
+REVIEW.md: bug fix from fuzzing, 1 file changed; §3 tests below; §9 no ABI change.
+merge: merges cleanly with main 466de7735f and with hpkg-strings-count.
+tests (2026-12-13): 32-bit VM 109 (nightly built 2026-12-06, package revision 1): fix36 gcc2 + x86 libpackage (pkg1 + pkg2 on f3139561f5): heap1-3 x86 harness stock signal 11, fixed "no crash"; gcc2 package list stock segment violation (syslog: ReadAndDecompressChunk <- ReadDataToOutput <- ReadSection), fixed "Invalid uncompressed heap size (9223372036854775808 / 36028797018999121 / 576460752303458641)"; stock package_daemon crash when heap1 copied to ~/config/packages (run36, under snapshot, rolled back); seeds package list identical; x86 fuzzpkg 6x30k + guarded 2x5k clean.
+x86_64 laptop (RenkuOS nightly built 2026-12-08, uname hrev60072+2027 = build number, package revision 18), libpackage from f3139561f5 + pkg1 + pkg2 (lap38, md5 3d7d6ffd): heap1-3 rejected by stock and fixed alike (no crash: the 64-bit size table checks catch them); heapwrap (heap1 with uncompressed size 2^64-1): stock parses it (1 parsed: the count wrapped to 0), fixed refuses it (0 parsed); abort-strings (P1): stock abort, fixed rejected; seed listings fixed = stock (5/5 md5); fuzzpkg fixed 6x100k (seeds 51-56) + guarded 10k: no crash.
