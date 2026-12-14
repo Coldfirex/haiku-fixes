@@ -152,6 +152,8 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | expander-settings | [1193](https://github.com/RenkuOS/Source/pull/1193) | `b0b79a96` | Expander: do not overflow the name buffer reading the settings |
 | nvmm-kick-guest-cpus | [1262](https://github.com/RenkuOS/Source/pull/1262) | `e2b1d33e` | nvmm: kick only the CPUs running the guest when its EPT/NPT changes |
 | mlock-private-cow | [1273](https://github.com/RenkuOS/Source/pull/1273) | `25d5ad32` | kernel/vm: copy a private mapping's pages before mlock() wires them |
+| dano-message-64bit | [1301](https://github.com/RenkuOS/Source/pull/1301) | `d2b9176d` | MessageAdapter: read the 32 bit sizes of the DANO format on 64 bit |
+| cstates-mwait-hint | [1264](https://github.com/RenkuOS/Source/pull/1264) | `3fff0745` | x86_cstates: give each C-state its own MWAIT hint |
 | burl-userinfo-last-at | [1341](https://github.com/RenkuOS/Source/pull/1341) | `600ba46f` | BUrl: end the user information at the last '@' |
 | url-encode-bytes | [1282](https://github.com/RenkuOS/Source/pull/1282) | `6399e7a9` | BUrl: percent-encode every byte as two hex digits |
 | codycam-ftp-iac | [1272](https://github.com/RenkuOS/Source/pull/1272) | `61c5b97b` | CodyCam: read Telnet commands in FTP replies byte by byte |
