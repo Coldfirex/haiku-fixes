@@ -31,10 +31,9 @@ Priority order (proposal):
     BArchivable instantiation 2026-12-13 (nvmm-audit): fuzz/barchivable/ (harness, archtest, findings 1-47;
     campaign 7 on all fixes found nothing new). 27 fix branches submitted 2026-12-13 as #1374-#1402
     (not #1377, #1378; folders in submitted/). CodeReviewer FAILs on #1375, #1380, #1388 fixed and
-    answered 2026-12-13. Ready, NOT submitted (present to the user): spinner-archive-settings (finding 40),
-    font-stringwidth-zero, appserver-font-pixel-size (32-bit app_server crash from any app).
- 2. Package Kit: .hpkg / .hpkr readers. Done 2026-12-13: fuzz/hpkg/ (P1, P2); ready, NOT submitted:
-    hpkg-strings-count, hpkg-heap-chunk-count. Next after the user decides: item 3 (BFS images).
+    answered 2026-12-13. Submitted 2026-12-14: #1424 (spinner), #1426 (font widths), #1427 (app_server font size).
+ 2. Package Kit: .hpkg / .hpkr readers. Done 2026-12-13: fuzz/hpkg/ (P1, P2); submitted 2026-12-14:
+    #1428 (hpkg-strings-count), #1429 (hpkg-heap-chunk-count). Item 3 (BFS images) IN PROGRESS 2026-12-14: fuzz/bfs/.
  3. Kernel file systems from disk images: BFS first (crafted image mounted on a scratch VM/USB, never a boot
     disk), then FAT, ext2, ISO9660/UDF, NTFS; plus attribute/index/query parsing. Kernel crashes: VM 108/109
     snapshots, KDL output captured.
