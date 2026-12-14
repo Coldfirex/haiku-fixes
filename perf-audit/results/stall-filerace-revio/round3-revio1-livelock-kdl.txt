@@ -1,0 +1,160 @@
+Last message repeated 1192 times.
+Last message repeated 896 times.
+Last message repeated 1194 times.
+Last message repeated 748 times.
+Keyboard Requested Halt.
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 8 "page writer: default" running on CPU 0
+kdebug> 
+kdebug> running
+thread                 id  state     wait for  object              cpu pri  stack              team  name
+0xffffffff824d4880      8  running   -                               0  11  0xffffffff81ce8000    1  page writer: default
+0xffffffff80a4bd00     50  running   -                               1  11  0xffffffff8135d000    1  page writer: /dev/disk/scsi/0/0
+kdebug> bt
+stack trace for thread 8 "page writer: default"
+    kernel stack: 0xffffffff81ce8000 to 0xffffffff81ced000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81cec710 (+  32) ffffffff800c1539   <kernel_x86_64> invoke_command_trampoline(void*) + 0x19
+ 1 ffffffff81cec730 (+  32) ffffffff8016c93b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 2 ffffffff81cec780 (+  80) ffffffff800be450   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 3 ffffffff81cec7e0 (+  96) ffffffff800c1788   <kernel_x86_64> invoke_debugger_command + 0xe8
+ 4 ffffffff81cec830 (+  80) ffffffff800c1920   <kernel_x86_64> invoke_pipe_segment(debugger_command_pipe*, int, char*) + 0x100
+ 5 ffffffff81cec880 (+  80) ffffffff800c1a3c   <kernel_x86_64> invoke_debugger_command_pipe + 0x9c
+ 6 ffffffff81cec8c0 (+  64) ffffffff800c3d46   <kernel_x86_64> ExpressionParser::_ParseCommandPipe(int&) + 0x1e6
+ 7 ffffffff81cec900 (+  64) ffffffff800c519a   <kernel_x86_64> ExpressionParser::EvaluateCommand(char const*, int&) + 0x2ba
+ 8 ffffffff81cec9f0 (+ 240) ffffffff800c594f   <kernel_x86_64> evaluate_debug_command + 0x12f
+ 9 ffffffff81ceca50 (+  96) ffffffff800bfcc8   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1b8
+10 ffffffff81cecab0 (+  96) ffffffff800c0036   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+11 ffffffff81cecae0 (+  48) ffffffff800c05df   <kernel_x86_64> debug_emergency_key_pressed + 0x8f
+12 ffffffff81cecb20 (+  64) ffffffff8abeae0f   </boot/system/add-ons/kernel/bus_managers/ps2> keyboard_handle_int(ps2_dev*) + 0x16f
+13 ffffffff81cecb80 (+  96) ffffffff80069430   <kernel_x86_64> io_interrupt_handler + 0xb0
+14 ffffffff81cecbb0 (+  48) ffffffff8017bbfa   <kernel_x86_64> x86_hardware_interrupt + 0x6a
+15 ffffffff81cecdc8 (+ 536) ffffffff8016e4bc   <kernel_x86_64> intr_bottom + 0x80
+kernel iframe at 0xffffffff81cecdc8 (end = 0xffffffff81cece90)
+ rax 0x1                   rbx 0xffffffff8023f3c0    rcx 0x0
+ rdx 0x0                   rsi 0x0                   rdi 0xffffffff8023f3c0
+ rbp 0xffffffff81ceceb0     r8 0xffffffff8209c040     r9 0x0
+ r10 0x3c4885f             r11 0x81                  r12 0x246
+ r13 0x0                   r14 0xffffffff8023f3d0    r15 0xffffffff8023f3e0
+ rip 0xffffffff8015a938    rsp 0xffffffff81cece90 rflags 0x10246
+ vector: 0x21, error code: 0x0
+16 ffffffff81ceceb0 (+ 232) ffffffff8015a938   <kernel_x86_64> ModifiedPageQueue::IsOverQuota(unsigned long) + 0x18
+17 ffffffff81cecfb0 (+ 256) ffffffff8015afda   <kernel_x86_64> ModifiedPageQueue::_PageWriter() + 0x5ea
+18 ffffffff81cecfd0 (+  32) ffffffff800957c8   <kernel_x86_64> common_thread_entry(void*) + 0x38
+19 0000000000000000 (+   0) ffffffff81cecfe0   148:page writer: default_8_kstack@0xffffffff81ce8000 + 0x4fe0
+kdebug> cpu 1
+PANIC: -1/2 CPUs are not trapped in the kernel debugger!
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 50 "page writer: /dev/disk/scsi/0/0" running on CPU 1
+kdebug> bt
+stack trace for thread 50 "page writer: /dev/disk/scsi/0/0"
+    kernel stack: 0xffffffff8135d000 to 0xffffffff81362000
+frame                       caller             <image>:function + offset
+ 0 ffffffff813616d0 (+  32) ffffffff800c1539   <kernel_x86_64> invoke_command_trampoline(void*) + 0x19
+ 1 ffffffff813616f0 (+  32) ffffffff8016c93b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 2 ffffffff81361740 (+  80) ffffffff800be450   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 3 ffffffff813617a0 (+  96) ffffffff800c1788   <kernel_x86_64> invoke_debugger_command + 0xe8
+ 4 ffffffff813617f0 (+  80) ffffffff800c1920   <kernel_x86_64> invoke_pipe_segment(debugger_command_pipe*, int, char*) + 0x100
+ 5 ffffffff81361840 (+  80) ffffffff800c1a3c   <kernel_x86_64> invoke_debugger_command_pipe + 0x9c
+ 6 ffffffff81361880 (+  64) ffffffff800c3d46   <kernel_x86_64> ExpressionParser::_ParseCommandPipe(int&) + 0x1e6
+ 7 ffffffff813618c0 (+  64) ffffffff800c519a   <kernel_x86_64> ExpressionParser::EvaluateCommand(char const*, int&) + 0x2ba
+ 8 ffffffff813619b0 (+ 240) ffffffff800c594f   <kernel_x86_64> evaluate_debug_command + 0x12f
+ 9 ffffffff81361a10 (+  96) ffffffff800bfcc8   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1b8
+10 ffffffff81361a70 (+  96) ffffffff800c0036   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+11 ffffffff81361ab0 (+  64) ffffffff800c0337   <kernel_x86_64> debug_trap_cpu_in_kdl + 0xe7
+12 ffffffff81361b00 (+  80) ffffffff8007f12a   <kernel_x86_64> process_pending_ici(int) + 0xea
+13 ffffffff81361b20 (+  32) ffffffff8007f707   <kernel_x86_64> smp_intercpu_interrupt_handler + 0x17
+14 ffffffff81361b80 (+  96) ffffffff80069430   <kernel_x86_64> io_interrupt_handler + 0xb0
+15 ffffffff81361bb0 (+  48) ffffffff8017bbfa   <kernel_x86_64> x86_hardware_interrupt + 0x6a
+16 ffffffff81361dc8 (+ 536) ffffffff8016e4bc   <kernel_x86_64> intr_bottom + 0x80
+kernel iframe at 0xffffffff81361dc8 (end = 0xffffffff81361e90)
+ rax 0x1                   rbx 0x1                   rcx 0x0
+ rdx 0x0                   rsi 0xffffffff82152e90    rdi 0xffffffff82152e90
+ rbp 0xffffffff81361eb0     r8 0xffffffff8209c040     r9 0x0
+ r10 0x3c4b230             r11 0x7e                  r12 0x246
+ r13 0x0                   r14 0xffffffff82152e90    r15 0xffffffff82152ea0
+ rip 0xffffffff8015a9dc    rsp 0xffffffff81361e90 rflags 0x10206
+ vector: 0xfd, error code: 0x0
+17 ffffffff81361eb0 (+ 232) ffffffff8015a9dc   <kernel_x86_64> ModifiedPageQueue::IsOverQuota(unsigned long) + 0xbc
+18 ffffffff81361fb0 (+ 256) ffffffff8015afda   <kernel_x86_64> ModifiedPageQueue::_PageWriter() + 0x5ea
+19 ffffffff81361fd0 (+  32) ffffffff800957c8   <kernel_x86_64> common_thread_entry(void*) + 0x38
+20 0000000000000000 (+   0) ffffffff81361fe0   259:page writer: /dev/disk/scsi/0/0@0xffffffff8135d000 + 0x4fe0
+kdebug> cpu 0
+Keyboard Requested Halt.
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 8 "page writer: default" running on CPU 0
+kdebug> ready
+thread                 id  state     wait for  object              cpu pri  stack              team  name
+0xffffffff801f30c0      1  ready     -                               -   0  0xffffffff81001000    1  idle thread 1
+0xffffffff801f3f40      2  ready     -                               -   0  0xffffffff81cd7000    1  idle thread 2
+0xffffffff80a49180     47  ready     -                               -  11  0xffffffff8134e000    1  page writer: /dev/disk/nvme/0/r
+0xffffffff80a4e880     53  ready     -                               -  11  0xffffffff8136c000    1  page writer: /dev/disk/scsi/1/0
+0xffffffff80d200c0     54  ready     -                               -  11  0xffffffff8133a000    1  page writer: /dev/disk/scsi/1/1
+0xffffffff9e02af80    181  ready     -                               -  15  0xffffffff81527000  146  w>Desktop
+kdebug> waiting
+thread                 id  state     wait for  object              cpu pri  stack              team  name
+0xffffffff824d0000      3  waiting   cvar:unde 0xffffffff801f3020    -  15  0xffffffff81189000    1  thread undertaker
+0xffffffff824d0e80      4  waiting   sem       9                     -   5  0xffffffff81cde000    1  kernel daemon
+0xffffffff824d1d00      5  waiting   sem       13                    -   5  0xffffffff8118e000    1  resource resizer
+0xffffffff824d2b80      6  waiting   sem       17                    -  21  0xffffffff81ce3000    1  acpi_task
+0xffffffff824d3a00      7  zzz                                       -   1  0xffffffff81193000    1  page scrubber
+0xffffffff824d5700      9  waiting   cvar:page 0xffffffff8023f280    -  10  0xffffffff81198000    1  page daemon
+0xffffffff824d6580     10  waiting   cvar:obje 0xffffffff8023f180    - 110  0xffffffff81ced000    1  object cache resizer
+0xffffffff824d7400     11  waiting   sem       34                    -   5  0xffffffff8119d000    1  low resource manager
+0xffffffff824d8280     12  waiting   cvar:dpc  0xffffffff801ea7a8    -  10  0xffffffff81cf2000    1  dpc: normal priority
+0xffffffff824d9100     13  waiting   cvar:dpc  0xffffffff801ea728    -  20  0xffffffff811a2000    1  dpc: high priority
+0xffffffff824d9f80     14  waiting   cvar:dpc  0xffffffff801ea6a8    - 100  0xffffffff81cf7000    1  dpc: real-time priority
+0xffffffff824dae00     15  waiting   mutex     0xffffffff8213ed88    -  10  0xffffffff811a7000    1  vnode undertaker
+0xffffffff824dbc80     16  waiting   sem       50                    -   5  0xffffffff81cfc000    1  block notifier/writer
+0xffffffff824dd980     18  waiting   sem       57                    -   5  0xffffffff81d01000    1  usb explore
+0xffffffff824de800     19  waiting   sem       61                    -  20  0xffffffff811b1000    1  uhci finish thread
+0xffffffff80a00040     20  waiting   sem       62                    -  10  0xffffffff812b7000    1  uhci cleanup thread
+0xffffffff80a00ec0     21  waiting   sem       69                    -  20  0xffffffff812bc000    1  uhci isochronous finish thread
+0xffffffff80a01d40     22  waiting   sem       74                    -  20  0xffffffff812c1000    1  uhci finish thread
+0xffffffff80a02bc0     23  waiting   sem       75                    -  10  0xffffffff812c6000    1  uhci cleanup thread
+0xffffffff80a03a40     24  waiting   sem       82                    -  20  0xffffffff812cb000    1  uhci isochronous finish thread
+0xffffffff80a048c0     25  waiting   sem       87                    -  20  0xffffffff812d0000    1  uhci finish thread
+0xffffffff80a05740     26  waiting   sem       88                    -  10  0xffffffff812d5000    1  uhci cleanup thread
+0xffffffff80a065c0     27  waiting   sem       95                    -  20  0xffffffff812da000    1  uhci isochronous finish thread
+0xffffffff80a07440     28  waiting   sem       101                   -  10  0xffffffff812df000    1  ehci finish thread
+0xffffffff80a082c0     29  waiting   sem       106                   - 109  0xffffffff812e4000    1  ehci isochronous finish thread
+0xffffffff80a09140     30  waiting   sem       102                   -  10  0xffffffff812e9000    1  ehci cleanup thread
+0xffffffff80a09fc0     31  waiting   sem       114                   -  20  0xffffffff812ee000    1  uhci finish thread
+0xffffffff80a0ae40     32  waiting   sem       115                   -  10  0xffffffff812f3000    1  uhci cleanup thread
+0xffffffff80a0bcc0     33  waiting   sem       122                   -  20  0xffffffff812f8000    1  uhci isochronous finish thread
+0xffffffff80a0cb40     34  waiting   sem       127                   -  20  0xffffffff812fd000    1  uhci finish thread
+0xffffffff80a0d9c0     35  waiting   sem       128                   -  10  0xffffffff81302000    1  uhci cleanup thread
+0xffffffff80a0e840     36  waiting   sem       135                   -  20  0xffffffff81307000    1  uhci isochronous finish thread
+0xffffffff80a40080     37  waiting   sem       140                   -  20  0xffffffff8131c000    1  uhci finish thread
+0xffffffff80a40f00     38  waiting   sem       141                   -  10  0xffffffff81321000    1  uhci cleanup thread
+0xffffffff80a41d80     39  waiting   sem       148                   -  20  0xffffffff81326000    1  uhci isochronous finish thread
+0xffffffff80a42c00     40  waiting   sem       154                   -  10  0xffffffff8132b000    1  ehci finish thread
+0xffffffff80a43a80     41  waiting   sem       159                   - 109  0xffffffff81330000    1  ehci isochronous finish thread
+0xffffffff80a44900     42  waiting   sem       155                   -  10  0xffffffff81335000    1  ehci cleanup thread
+0xffffffff80a46600     44  zzz                                       -  10  0xffffffff8133f000    1  media checker
+0xffffffff80a47480     45  waiting   sem       198                   -  20  0xffffffff81344000    1  scsi_bus_service
+0xffffffff80a48300     46  waiting   sem       257                   -  20  0xffffffff81349000    1  scsi_bus_service
+0xffffffff80a4a000     48  waiting   cvar:I/O  0xffffffff826c9420    -  12  0xffffffff81353000    1  scsi scheduler 1
+0xffffffff80a4ae80     49  waiting   cvar:I/O  0xffffffff826c9480    -  12  0xffffffff81358000    1  scsi notifier 1
+0xffffffff80a4cb80     51  waiting   cvar:I/O  0xffffffff826c97a0    -  12  0xffffffff81362000    1  scsi scheduler 2
+0xffffffff80a4da00     52  waiting   cvar:I/O  0xffffffff826c9800    -  12  0xffffffff81367000    1  scsi notifier 2
+0xffffffff80d257c0     60  waiting   sem       421                   -  10  0xffffffff81f77000    1  bfs log flusher
+0xffffffff80d28340     65  waiting   sem       467                   -  10  0xffffffff81f90000    1  run_on_exit_loop
+0xffffffff80d274c0     66  waiting   sem       471                   -  10  0xffffffff81f95000    1  invalidate_loop
+0xffffffff80d24940     67  waiting   cvar:port 0xffffffff9d0900d8    -  10  0xffffffff81f9a000   67  launch_daemon
+0xffffffff80d2a040     68  waiting   sem       488                   -  10  0xffffffff81f9f000   67  main worker
+0xffffffff80d21dc0     71  waiting   cvar:port 0xffffffff821d2af0    -  10  0xffffffff81fae000   71  debug_server
+0xffffffff80d2bd40     75  waiting   cvar:port 0xffffffff80c6cac8    -  10  0xffffffff81f6d000   75  mount_server
+0xffffffff80d2cbc0     76  waiting   cvar:port 0xffffffff821d24b0    -  10  0xffffffff81f72000   76  net_server
+0xffffffff80d2da40     77  waiting   cvar:port 0xffffffff82026eb8    -  10  0xffffffff81f7c000   77  package_daemon
+0xffffffff80d2e8c0     78  waiting   cvar:port 0xffffffff82026878    -  10  0xffffffff81f81000   78  power_daemon
+0xffffffff9dba0100     79  waiting   cvar:port 0xffffffff82019248    -  11  0xffffffff81f86000   79  roster
+0xffffffff9dba0f80     80  waiting   cvar:port 0xffffffff8201c4c0    -  10  0xffffffff81f8b000   80  syslog_daemon
+0xffffffff9dba1e00     81  zzz                                       -  11  0xffffffff811ac000   79  message deliverer
+0xffffffff9dba2c80     82  waiting   sem       567                   -  16  0xffffffff8163c000   79  timer_thread
+0xffffffff9dba3b00     83  waiting   cvar:port 0xffffffff82019108    -  11  0xffffffff815f4000   79  authentication manager
+0xffffffff9dba4980     84  waiting   cvar:port 0xffffffff82019748    -  10  0xffffffff81565000   84  launch_daemon
+0xffffffff9dba5800     85  waiting   cvar:port 0xffffffff820194c8    -  10  0xffffffff8156a000   79  main_mime

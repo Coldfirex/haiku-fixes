@@ -42,3 +42,23 @@ shape (#960 only changes the empty-queue case).
 
 Round 2 (running): laptop package built 2026-12-08 (f3139561f5, has
 #960 and #996) installed on VM 108 under a snapshot, same stressors.
+
+## Rounds 2 and 3 (2026-12-14): laptop package built 2026-12-08 on VM 108
+
+The package is f3139561f5, with #960 and #996. The page writer loop in that
+package is the same as in main 13c2b5ea9f.
+
+- Round 2: revio x1 and filerace x1 both passed (no stall).
+- Round 3 (vm108-round3-partial.out):
+  - revio1: STALLED. KDL shows the same livelock as on the 2026-12-06
+    nightly: both CPUs in page writers (`_PageWriter()` -> `IsOverQuota()`),
+    three more page writers ready, the "vnode ... is busy!" flood, and the
+    vnode undertaker waiting on a mutex. See round3-revio1-livelock-kdl.txt.
+  - mix1 (revio 2 + filerace 2): STALLED.
+  - filerace x3: no panic, all passed. But the syslog has 611 / 1418 /
+    1981 cumulative "Could not find value in index size/last_modified"
+    lines, plus "vnode busy" lines. See
+    round3-filerace-x3-syslog-2026-12-08pkg.txt.
+- So the page-writer livelock is in main, with or without #960. The BFS
+  index messages come from filerace itself, not from the #996 panic;
+  nvmm-audit (alan-be) is taking that on the BFS side.
