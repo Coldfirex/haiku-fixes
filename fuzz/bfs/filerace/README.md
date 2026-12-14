@@ -34,5 +34,12 @@ with S, that branch is not needed (to decide before the PRs).
 | dbg2 | R + logging | 0 | 0 | -757 |
 | dbg3 | R + S + logging | 0 | 0 | 0 (10 aborts restored 12-31 blocks each) |
 
-3 x 120 s with R + S (+ logging): see below. Still to do: non-debug build,
-x86_64, soak, review.
+3 x 120 s with R + S (+ logging, bfs 7bc1a9eb): 0 misses, checkfs 0 not
+allocated, 0 already set, 0 could be freed; filerace passed; no panic.
+VFS "vnode is busy!" (get_vnode with canWait=false) varied 0-803 per run, on
+stock too: not BFS, passed to perf-scaling.
+
+bfs_shell fix17 (VM 101, fix16 + R + S): regress same as stock, init 10/10,
+replay of all campaigns no crash, rr and c12 checkfs clean.
+
+Still to do: non-debug build on x86_64 + gcc2, soak, REVIEW.md.
