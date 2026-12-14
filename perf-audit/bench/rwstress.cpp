@@ -13,6 +13,7 @@
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <unistd.h>
 
 static rw_lock sLock = RW_LOCK_INITIALIZER("rwstress");
 static int32 sReadersIn, sWritersIn;
@@ -24,9 +25,10 @@ static int sThreadCount;
 
 static void fail(const char* what)
 {
-	printf("FAIL: %s (readers in %d, writers in %d, a %lld, b %lld)\n", what,
+	fprintf(stderr, "FAIL: %s (readers in %d, writers in %d, a %lld, b %lld)\n", what,
 		(int)sReadersIn, (int)sWritersIn, (long long)sA, (long long)sB);
-	exit(1);
+	_exit(1);
+		// _exit: exit() can block on locks the broken lock left held
 }
 
 static void spin(int n) { for (volatile int i = 0; i < n; i++) ; }
@@ -127,9 +129,14 @@ int main(int argc, char** argv)
 	int64 reads = 0, writes = 0;
 	for (int i = 0; i < sThreadCount; i++) { status_t r; wait_for_thread(sThreads[i], &r); }
 	for (int i = 0; i < 64; i++) { reads += sReads[i]; writes += sWrites[i]; }
+#ifdef RW_LOCK_WRITER_COUNT_BASE
 	if (sLock.count != 0 || sLock.holder != -1 || sLock.waiters != NULL
 		|| sLock.active_readers != 0 || sLock.pending_readers != 0)
 		fail("lock not idle at the end");
+#else
+	if (sLock.reader_count != 0 || sLock.writer_count != 0 || sLock.holder != -1)
+		fail("lock not idle at the end");
+#endif
 	if (sA != sB) fail("a != b at end");
 	printf("rwstress readers %d writers %d: OK, %lld reads, %lld writes, %lld signals\n",
 		readers, writers, (long long)reads, (long long)writes, (long long)signals);

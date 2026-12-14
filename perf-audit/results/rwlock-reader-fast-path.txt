@@ -1,0 +1,122 @@
+# rw_lock reader fast path (branch libroot-rwlock-reader-fast-path 07c44a1bd5 on main d2b9176d6e), 2026-12-14.
+# rw_lock.cpp compiled INTO the test binaries (stock = main's rw_lock.cpp + locks.h, patched = branch); no libroot build, no install.
+# laptop i7-7700HQ 8 CPUs, x86_64 g++ 15.3; stock kernel 4512a6e2
+built-stock
+built-patched
+0000000000001670 T __rw_lock_read_lock
+=== rwbench
+stock rwbench rwlock  threads 1 work 1000 ns: 949526 ops/s total
+stock rwbench rwlock  threads 2 work 1000 ns: 219157 ops/s total
+stock rwbench rwlock  threads 4 work 1000 ns: 157097 ops/s total
+stock rwbench rwlock  threads 8 work 1000 ns: 345098 ops/s total
+patched rwbench rwlock  threads 1 work 1000 ns: 983694 ops/s total
+patched rwbench rwlock  threads 2 work 1000 ns: 1837061 ops/s total
+patched rwbench rwlock  threads 4 work 1000 ns: 3371584 ops/s total
+patched rwbench rwlock  threads 8 work 1000 ns: 6301250 ops/s total
+ideal rwbench atomic  threads 1 work 1000 ns: 976639 ops/s total
+ideal rwbench atomic  threads 2 work 1000 ns: 1786228 ops/s total
+ideal rwbench atomic  threads 4 work 1000 ns: 3335138 ops/s total
+ideal rwbench atomic  threads 8 work 1000 ns: 6312216 ops/s total
+stock rwbench rwlock  threads 1 work 200 ns: 4260402 ops/s total
+stock rwbench rwlock  threads 2 work 200 ns: 142835 ops/s total
+stock rwbench rwlock  threads 4 work 200 ns: 559478 ops/s total
+stock rwbench rwlock  threads 8 work 200 ns: 1164500 ops/s total
+patched rwbench rwlock  threads 1 work 200 ns: 4572102 ops/s total
+patched rwbench rwlock  threads 2 work 200 ns: 8460490 ops/s total
+patched rwbench rwlock  threads 4 work 200 ns: 14566798 ops/s total
+patched rwbench rwlock  threads 8 work 200 ns: 22995766 ops/s total
+ideal rwbench atomic  threads 1 work 200 ns: 4434555 ops/s total
+ideal rwbench atomic  threads 2 work 200 ns: 8367910 ops/s total
+ideal rwbench atomic  threads 4 work 200 ns: 11250995 ops/s total
+ideal rwbench atomic  threads 8 work 200 ns: 17551838 ops/s total
+=== rwstress 60 s each
+stock rwstress readers 8 writers 1: OK, 6268900 reads, 428298 writes, 292822 signals
+stock rwstress readers 4 writers 4: OK, 6528008 reads, 3390174 writes, 292702 signals
+stock rwstress readers 1 writers 8: OK, 5540716 reads, 8819515 writes, 292660 signals
+stock rwstress readers 16 writers 2: OK, 3956242 reads, 444359 writes, 292384 signals
+stock rwstress readers 2 writers 16: OK, 1553724 reads, 9151622 writes, 292408 signals
+stock rwstress readers 8 writers 8: OK, 5052028 reads, 3887593 writes, 292352 signals
+patched rwstress readers 8 writers 1: OK, 174970144 reads, 538315 writes, 290856 signals
+patched rwstress readers 4 writers 4: OK, 23617297 reads, 3489672 writes, 292604 signals
+patched rwstress readers 1 writers 8: OK, 6095744 reads, 8793435 writes, 292755 signals
+patched rwstress readers 16 writers 2: OK, 41179467 reads, 426626 writes, 290844 signals
+patched rwstress readers 2 writers 16: OK, 1537926 reads, 9084915 writes, 292457 signals
+patched rwstress readers 8 writers 8: OK, 5055100 reads, 3854946 writes, 292302 signals
+=== soak patched 600 s
+rwstress readers 12 writers 4: OK, 56836172 reads, 12126814 writes, 2927649 signals
+ALL-DONE
+
+# mutation check (laptop): mutA = reader fast path ignores one writer; mutB = write unlock forgets pending_readers
+mutA 4 4: hung, killed by timeout (137); mutA 8 1: hung (137); mutA 16 2: hung (137)  [first rwstress: fail() used exit()]
+mutA 4 4: hung (137); mutA 8 1: FAIL: writer inside with reader (readers in 1, writers in 1, a 1, b 0), exit 1  [fail() now _exit + stderr]
+mutB 8 1 / 4 4 / 16 2: all hung, killed by timeout (137). patched rerun with new rwstress 8 2 30 s: OK
+
+# VM 109 x86 (2 vCPUs), gcc2 2.95.3 then x86 g++ 15.3
+##### gcc2
+built-stock
+built-patched
+00001518 T __rw_lock_read_lock
+=== rwbench
+stock rwbench rwlock  threads 1 work 1000 ns: 967143 ops/s total
+stock rwbench rwlock  threads 2 work 1000 ns: 190400 ops/s total
+patched rwbench rwlock  threads 1 work 1000 ns: 1130680 ops/s total
+patched rwbench rwlock  threads 2 work 1000 ns: 1964146 ops/s total
+ideal rwbench atomic  threads 1 work 1000 ns: 829505 ops/s total
+ideal rwbench atomic  threads 2 work 1000 ns: 2029050 ops/s total
+stock rwbench rwlock  threads 1 work 200 ns: 4002872 ops/s total
+stock rwbench rwlock  threads 2 work 200 ns: 38493 ops/s total
+patched rwbench rwlock  threads 1 work 200 ns: 4655076 ops/s total
+patched rwbench rwlock  threads 2 work 200 ns: 8881103 ops/s total
+ideal rwbench atomic  threads 1 work 200 ns: 3817408 ops/s total
+ideal rwbench atomic  threads 2 work 200 ns: 7732858 ops/s total
+=== rwstress 60 s each
+stock rwstress readers 8 writers 1: OK, 7076688 reads, 325752 writes, 254407 signals
+stock rwstress readers 4 writers 4: OK, 3925834 reads, 2077227 writes, 260595 signals
+stock rwstress readers 1 writers 8: OK, 1252168 reads, 4447671 writes, 260599 signals
+stock rwstress readers 16 writers 2: OK, 2185238 reads, 235148 writes, 222724 signals
+stock rwstress readers 2 writers 16: OK, 581275 reads, 3912452 writes, 247999 signals
+stock rwstress readers 8 writers 8: OK, 1755683 reads, 1489294 writes, 226739 signals
+patched rwstress readers 8 writers 1: OK, 108451640 reads, 327556 writes, 228391 signals
+patched rwstress readers 4 writers 4: OK, 8449148 reads, 1695878 writes, 244907 signals
+patched rwstress readers 1 writers 8: OK, 1247331 reads, 4137643 writes, 256147 signals
+patched rwstress readers 16 writers 2: OK, 44673871 reads, 194030 writes, 204460 signals
+patched rwstress readers 2 writers 16: OK, 631247 reads, 4229353 writes, 254273 signals
+patched rwstress readers 8 writers 8: OK, 2385310 reads, 1961985 writes, 245949 signals
+=== soak patched 600 s
+rwstress readers 12 writers 4: OK, 45745421 reads, 5996689 writes, 2213939 signals
+ALL-DONE
+##### x86 gcc15
+built-stock
+built-patched
+00001300 T __rw_lock_read_lock
+=== rwbench
+stock rwbench rwlock  threads 1 work 1000 ns: 936694 ops/s total
+stock rwbench rwlock  threads 2 work 1000 ns: 75253 ops/s total
+patched rwbench rwlock  threads 1 work 1000 ns: 957076 ops/s total
+patched rwbench rwlock  threads 2 work 1000 ns: 1935147 ops/s total
+ideal rwbench atomic  threads 1 work 1000 ns: 1012678 ops/s total
+ideal rwbench atomic  threads 2 work 1000 ns: 1872086 ops/s total
+stock rwbench rwlock  threads 1 work 200 ns: 3932486 ops/s total
+stock rwbench rwlock  threads 2 work 200 ns: 46264 ops/s total
+patched rwbench rwlock  threads 1 work 200 ns: 4635238 ops/s total
+patched rwbench rwlock  threads 2 work 200 ns: 10175218 ops/s total
+ideal rwbench atomic  threads 1 work 200 ns: 4811332 ops/s total
+ideal rwbench atomic  threads 2 work 200 ns: 7762946 ops/s total
+=== rwstress 60 s each
+stock rwstress readers 8 writers 1: OK, 5770303 reads, 242140 writes, 238086 signals
+stock rwstress readers 4 writers 4: OK, 3035225 reads, 1709016 writes, 247901 signals
+stock rwstress readers 1 writers 8: OK, 1064318 reads, 4125126 writes, 257553 signals
+stock rwstress readers 16 writers 2: OK, 2050999 reads, 215730 writes, 217856 signals
+stock rwstress readers 2 writers 16: OK, 356304 reads, 2477889 writes, 220314 signals
+stock rwstress readers 8 writers 8: OK, 1672889 reads, 1426204 writes, 224095 signals
+patched rwstress readers 8 writers 1: OK, 107113863 reads, 317656 writes, 229197 signals
+patched rwstress readers 4 writers 4: OK, 8759475 reads, 1735688 writes, 246747 signals
+patched rwstress readers 1 writers 8: OK, 889896 reads, 3271711 writes, 240240 signals
+patched rwstress readers 16 writers 2: OK, 38944051 reads, 187919 writes, 207104 signals
+patched rwstress readers 2 writers 16: OK, 469834 reads, 3211166 writes, 238284 signals
+patched rwstress readers 8 writers 8: OK, 1874389 reads, 1569495 writes, 232310 signals
+=== soak patched 600 s
+rwstress readers 12 writers 4: OK, 44275344 reads, 5954809 writes, 2199094 signals
+ALL-DONE
+
+[exited with code 0]
