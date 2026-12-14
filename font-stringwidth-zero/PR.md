@@ -19,7 +19,8 @@ Revert the commit. Nothing depends on it. `StringWidth()` then returns stack gar
 - Sizes 0, -0.5, -12, NaN: before, widths like 5.0e-43 and 4.6e-41 (different each run); after, 0.
 - Sizes 12 and infinity: 21 and 2 before and after.
 
-**32-bit**: PENDING (VM 109).
+**32-bit**, QEMU VM, RenkuOS nightly built 2026-12-06 (`uname`: hrev60072+2027, a build number, not a date; package revision 1), x86_gcc2 hybrid, test program built with gcc2 and with gcc 15 (x86):
+- Sizes 0, -12, NaN: before, widths like 8.6e+32 and 2.8e-36 (gcc2) or 9.0e-44 (x86); after, 0 with both compilers.
 
 Assisted-by: Claude Opus 5.5
 

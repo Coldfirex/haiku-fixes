@@ -1,4 +1,4 @@
-State: ready except 32-bit tests (2026-12-13); branch hpkg-strings-count fc0b67c9de on main 466de7735f, pushed to fork. Not submitted: present to the user first.
+State: ready (2026-12-13); branch hpkg-strings-count fc0b67c9de on main 466de7735f, pushed to fork. Not submitted: present to the user first.
 subject: package: bound the string count of a package file section
 found: Package Kit fuzzing (hf fuzz/hpkg README, finding P1), iteration 1240 of the first smoke run.
 existing work: none (RenkuOS/Source PRs open + merged searched for hpkg, package reader, ParseStrings, strings count: #895 merged is a different off-by-one; main log of src/kits/package/hpkg; 2026-12-13).
@@ -11,4 +11,4 @@ review (completeness):
 REVIEW.md: bug fix from fuzzing, 2 files changed, 15 insertions(+), 2 deletions(-); §3 tests below; §9 no ABI change.
 merge: merges cleanly with main 466de7735f.
 tests (2026-12-13): x86_64 laptop (nightly built 2026-12-08, uname hrev60072+2027 = build number, package revision 18): stock libpackage: found/abort-strings.hpkg aborts fuzzpkg and package list (signal 6); libpkg1: harness replay "no crash", package list prints the invalid-strings error; seeds' package list output identical stock vs fixed; campaign 1 (10x30k + guarded 2x5k) clean; campaign 2 (24 runs, 6.12M inputs incl. guarded 4x30k) clean.
-32-bit: PENDING.
+32-bit (2026-12-13, VM 109, nightly built 2026-12-06, package revision 1): fix36 gcc2 + x86 libpackage (pkg1 + pkg2 diffs on f3139561f5): abort-strings: x86 harness stock signal 6, fixed "no crash"; gcc2 package list stock "Error: Out of memory!", fixed invalid-strings error; seeds package list identical stock vs fixed (gcc2); x86 fuzzpkg 6x30k + guarded 2x5k clean (gcc2 harness does not build: gcc2 lacks the C++ the harness uses).

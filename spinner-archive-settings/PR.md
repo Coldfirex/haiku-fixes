@@ -22,7 +22,9 @@ Revert the commit. Nothing depends on it. Unarchived spinners then lose their al
 - `archtest` 57 (the same archive with `_align` 7, `_button_style` 99 and `_divider` NaN): PASS before and after (the defaults are kept).
 - With all archive changes: `archtest` 1 to 57, 60 of 60 runs PASS (guarded heap ones included); the 119 inputs saved from all fuzzing campaigns replay without a crash.
 
-**32-bit**: PENDING (VM 109).
+**32-bit**, QEMU VM, RenkuOS nightly built 2026-12-06 (`uname`: hrev60072+2027, a build number, not a date; package revision 1), x86_gcc2 hybrid: `libbe.so` and `archtest` built with gcc2 and with gcc 15 (x86), from main f3139561f5 with all archive changes and this one.
+- `archtest` 56 on main: FAIL with both compilers (alignment left, buttons the default, divider 42); 57 passes.
+- With the changes: `archtest` 1 to 57 pass with both compilers, 60 of 60 runs each (15, 16 and 55 also under the guarded heap).
 
 Assisted-by: Claude Opus 5.5
 

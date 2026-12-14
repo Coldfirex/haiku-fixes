@@ -22,7 +22,9 @@ Revert the commit. Nothing depends on it. A package or repository file with such
 - The six seed files (packages with every kind of package info attribute, compressed and not, a system package, a package with only its info, a repository) read the same before and after (`package list` output identical).
 - Fuzzing with the change: 360,000 inputs (campaign 1) and campaign 2 (6.12 million inputs: 20 × 300,000, 4 × 30,000 under the guarded heap) without a crash; about half the inputs parse.
 
-**32-bit**: PENDING (VM 109).
+**32-bit**, QEMU VM, RenkuOS nightly built 2026-12-06 (`uname`: hrev60072+2027, a build number, not a date; package revision 1), x86_gcc2 hybrid, `libpackage.so` built with gcc2 and gcc 15 (x86) with this change (and the heap chunk count fix, a separate PR); the harness builds only with gcc 15:
+- The fuzzed package: before, the x86 harness aborts (signal 6) and gcc2 `package list` fails with "Out of memory!"; after, both print the invalid-strings error.
+- Seed listings with gcc2 `package list` are identical before and after; 180,000 inputs plus 10,000 under the guarded heap (x86) without a crash.
 
 Assisted-by: Claude Opus 5.5
 

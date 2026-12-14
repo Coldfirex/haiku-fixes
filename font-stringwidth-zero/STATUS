@@ -1,4 +1,4 @@
-State: ready except 32-bit tests (2026-12-13); branch font-stringwidth-zero 0650520dd1 on main 466de7735f, pushed to fork. Not submitted: present to the user first.
+State: ready (2026-12-13); branch font-stringwidth-zero 0650520dd1 on main 466de7735f, pushed to fork. Not submitted: present to the user first.
 subject: BFont: set the widths to 0 when app_server cannot measure them
 found: investigating the 32-bit app_server crash from archive fuzzing (campaign 8, VM 109, seed 301: BTextControl archive with _fflt size -12); fontsize test program (scratchpad appserver32/fontsize.cpp).
 existing work: none (RenkuOS/Source PRs open + merged searched for StringWidth, GetStringWidths, font size, SetSize; main log; 272f441a1a "fix memory errors with string widths" is server side; HiDPI #1237-#1239 (idumych, open) change Font.cpp only at the top, _init_global_fonts_ and after set_font_cache_info, not GetStringWidths; 2026-12-13).
@@ -11,4 +11,4 @@ review (completeness):
 REVIEW.md: bug fix, 1 file changed, 6 insertions(+), 1 deletion(-); §3 tests below; §9 no ABI change.
 merge: merges cleanly with main 466de7735f.
 tests (2026-12-13): x86_64 laptop (nightly built 2026-12-08, uname hrev60072+2027 = build number, package revision 18), libfw (this change on f3139561f5): fontsize 0/-0.5/-12/nan width 0 (stock: 5.0e-43, 3.2e-43, 2.2e-43 BFont and 4.6e-41 BView), 12 and inf unchanged (21, 2). VM 108 x86_64 (nightly built 2026-12-06, package revision 1), stock: same garbage widths, app_server survives every size and every font query (escapements, edges, boxes, shapes).
-32-bit: PENDING.
+32-bit (2026-12-13, VM 109, nightly built 2026-12-06, package revision 1): fontsize gcc2 + x86 with fix35 libbe (all archive diffs + spin + fw): sizes 0, -12, nan: BFont and BView width 0 with both compilers; stock libbe: gcc2 8.6e+32 / 2.8e-36, x86 0 / 9.0e-44 (garbage). Run with the fixed app_server (run36); app_server-side refusal is unchanged.
