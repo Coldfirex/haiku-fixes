@@ -174,9 +174,34 @@ only KDL left is BFS's deliberate KDEBUG trap on detected damage.
   under a second, FATAL "directory .. has another entry .. not visiting it
   again"; all 4 seeds clean; replay of all 105 images: no crash, no hang.
 
+## Regression found and fixed in bfs-superblock-check (fix7)
+
+The first version of the super block check broke volume creation: every
+`bfs_shell --initialize` (all block sizes, 4 MB to 400 GB, with and without
+noindex) failed with -1 on fix1-fix6, because Volume::Initialize() checks its
+super block before the root and index directories exist, and the new check
+wanted both runs after the log. It also wanted log_start/log_end <= log
+length, but the journal takes them modulo the log size and Initialize() stores
+the log's first block there; and it rejected volumes made with "noindex"
+(zero index run). Nothing earlier initialized a volume: the seeds were made
+with an older build, the kernel check only mounted images. Found while
+reproducing B2.
+
+Fixed (amended commit 149fb2cdd8): zero root/index runs are accepted, and
+log_start/log_end must be 0..end of the log (block number). `build7.sh`: the
+initialize matrix (7 sizes x indices/noindex: init, cp, mkdir, query,
+remount + checkfs) passes with stock and fix7, fails everywhere with fix6.
+`check7.sh`: stock-made volumes (with and without indices) on fix7, regress
+on the seeds, replay of every saved image with fix7.
+
+Lesson for every BFS change: test initialize (mkbfs / DriveSetup, with and
+without noindex) and big volumes, not only mount.
+
 ## Still to do before any PR
 
 * heavy BFS stress/soak on both (memory: BFS patches need crash, concurrency
   and soak testing), boot from a BFS volume with the fixes;
 * completeness review and REVIEW.md per branch, recorded in STATUS;
 * B2 (accounting on the 4 MB seed).
+* kernel check again with fix7 (bfs-all 2735f3398d), plus `mkfs -t bfs` with
+  and without noindex on VM 108 and 109 with the fixed module.
