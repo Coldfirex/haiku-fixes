@@ -72,7 +72,7 @@ as a crash with a stack.
 | c10 | + J (fix9) | 2 x ~1000 | 0 | stopped for fix10 |
 | c11 | + K, all 13 branches (fix10) | 2 x ~31500 | 2 | findings L (HANG) and M (PANIC); stopped for fix12 |
 | c12 | + L, M (fix12; fix13 adds N, KDEBUG-only) | 2 x 40000 | 1 | finding O (SIGNAL9: checkfs 5 GB) |
-| c13 | + N, O (fix14) | 2 x 40000 | running | seeds 131, 132 |
+| c13 | + N, O (fix14) | 2 x 40000 | running: 0 kinds after 2 x 35500 | seeds 131, 132 |
 
 Replaying all saved c1-c4 images with fix4: everything is clean except the
 checkfs directory-cycle hangs (G2). `regress.sh stock fix4`: identical output
@@ -209,6 +209,23 @@ both; the c11 hang image (L) is clean; the c11 i29776 image (M) now panics
 at mount: "blocks already set!" (finding N, `108-r3-blocks-already-set.jpg`);
 the other 5 stops are the same "BFS panics!" as before.
 
+## Kernel check rounds 4 and 5
+
+Round 4 (bfs-all16, adds N), 99 images (+ `rr/reserved-3-7-9.img`: seed1k with
+the bitmap bits of reserved blocks 3-7 and 9 cleared), `kr4.sh`; round 5
+(bfs-all17 97b1f3adb2, adds O and the _SeekDown bound), 100 images (+ the c12
+image), `kr5.sh`. Both on VM 108 (x86_64) and VM 109 (x86_gcc2):
+
+* mkfs 8 of 8 on both, every round;
+* the c11 i29776 image (M, then N in round 3) mounts and finishes: no
+  "blocks already set!" any more; the rr image mounts (repair) without KDL;
+* round 5: the c12 image (O) finishes;
+* the only stops left are the same 5 "BFS panics!" (Volume::Panic() under
+  KDEBUG: checkfs 2, query 3) as in every round.
+
+bfs-all17's bfs directory is the code fix15 runs on VM 101 (one comment line
+apart).
+
 ## fix5 and fix6 (VM 101)
 
 * fix5 (A-I + strict put_vnode): replay of all 105 saved c1-c5 images: no
@@ -246,6 +263,5 @@ without noindex) and big volumes, not only mount.
 * heavy BFS stress/soak on both (memory: BFS patches need crash, concurrency
   and soak testing), boot from a BFS volume with the fixes;
 * completeness review and REVIEW.md per branch, recorded in STATUS;
-* kernel check round 4 with all 16 branches (adds N, plus image rr/reserved-3-7-9), VM 108 running, VM 109 after perf-scaling;
 * decide on the Volume::Panic() KDEBUG trap ("BFS panics!") for damaged
   volumes (question for the user).
