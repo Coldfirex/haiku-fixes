@@ -152,6 +152,13 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | expander-settings | [1193](https://github.com/RenkuOS/Source/pull/1193) | `b0b79a96` | Expander: do not overflow the name buffer reading the settings |
 | nvmm-kick-guest-cpus | [1262](https://github.com/RenkuOS/Source/pull/1262) | `e2b1d33e` | nvmm: kick only the CPUs running the guest when its EPT/NPT changes |
 | mlock-private-cow | [1273](https://github.com/RenkuOS/Source/pull/1273) | `25d5ad32` | kernel/vm: copy a private mapping's pages before mlock() wires them |
+| burl-userinfo-last-at | [1341](https://github.com/RenkuOS/Source/pull/1341) | `600ba46f` | BUrl: end the user information at the last '@' |
+| url-encode-bytes | [1282](https://github.com/RenkuOS/Source/pull/1282) | `6399e7a9` | BUrl: percent-encode every byte as two hex digits |
+| codycam-ftp-iac | [1272](https://github.com/RenkuOS/Source/pull/1272) | `61c5b97b` | CodyCam: read Telnet commands in FTP replies byte by byte |
+| kernel-cpu-timer-disarmed | [1090](https://github.com/RenkuOS/Source/pull/1090) | `5a7bf092` | kernel: report unarmed CPU-time timers as disarmed |
+| kernel-mlock-no-file-wiring | [1088](https://github.com/RenkuOS/Source/pull/1088) | `40022386` | kernel/vm: don't wire a file mapping's pages in mlock() only to fail |
+| kernel-fork-tls-user-memcpy | [1086](https://github.com/RenkuOS/Source/pull/1086) | `a13ca26a` | kernel: don't fault on the fork()ed thread's TLS without a handler |
+| kernel-vm-unmap-writeback | [1084](https://github.com/RenkuOS/Source/pull/1084) | `4f02a0f3` | kernel/vm: write back only the unmapped area's modified pages |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 
