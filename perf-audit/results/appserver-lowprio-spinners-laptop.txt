@@ -1,0 +1,38 @@
+app_server round trips with priority-1 busy loops (laptop, x86_64)
+=================================================================
+Laptop: Dell XPS 15 9560, i7-7700HQ (4 cores / 8 threads), RenkuOS
+nightly built 2026-12-08 (stock kernel 4512a6e2, package revision 18).
+2026-12-14, userland only, no reboot. Script: lapidle.sh.
+
+appscal <mode> <clients> 3: each client loops Draw* + Sync() on its own
+window (ops/s total). lowspin: 8 busy loops at priority 1
+(B_LOWEST_ACTIVE_PRIORITY), one per logical CPU.
+
+                 baseline A   8 x lowspin prio 1   baseline B
+text   4          133863          13033             157098
+text   6          129160          16428             152931
+text   8          120694          18300             146620
+frame  4          171161           6763             174032
+frame  6          141790          12262             140602
+frame  8           71005          18285              71079
+bitmap 4          127390           6538             134742
+bitmap 6          119439          11358             123754
+bitmap 8           58734          10699              58633
+
+Lowest-priority background work cuts normal-priority app_server round
+trips by 7-25x. Earlier profile of text x8 on stock (05:44): 71% of
+samples in cstates_idle(), so the drop from 4 to 8 clients is waiting,
+not drawing.
+
+Cause (source reading, scheduler_thread.h): GoesAway() adds 1 to
+fAdditionalPenalty at every early block; effective priority is
+p - (fAdditionalPenalty % p), so a ping-pong thread wakes at every
+priority from p down to 1 in turn; CancelPenalty() only runs after a
+sleep longer than base_quantum/2. At priority 1 the woken thread does
+not preempt the busy loop and waits out its quantum.
+
+Duplicate check: exactly the mechanism of open PR #1105 (atomozero,
+"add a setting to stop the sleeper penalty", opt-in, tested on ARM
+only, "not run on x86"). #978 (idumych, burst penalty, approved) names
+the rotation as an open question. Not mine: no fix written. These
+numbers are x86 evidence for #1105 if the user wants them shared.
