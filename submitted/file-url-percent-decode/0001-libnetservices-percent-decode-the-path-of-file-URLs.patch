@@ -1,4 +1,4 @@
-From 76912ddd9482f0c79649ed200d52595475acdd86 Mon Sep 17 00:00:00 2001
+From 249304ee7a2dbf82105a0c30c467a385a8c2e191 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sun, 13 Dec 2026 08:12:40 -0600
 Subject: [PATCH] libnetservices: percent-decode the path of file: URLs
@@ -13,11 +13,21 @@ Decode the path, without turning "+" into a space, which is only done
 in form data. Refuse a path that decodes to a NUL byte, which would cut
 it short.
 
+BUrl(const BPath&) does not encode the path it is given: its encode
+flag has no effect. A URL made that way from a file name with "%"
+followed by two hex digits, such as "100%41.txt", now names another
+file. WebPositive is the only caller in the tree.
+
+FileTest::EncodedPathTest checks a "%20" and a "%25" name, a "+" name
+and a "%00" path.
+
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- src/kits/network/libnetservices/FileRequest.cpp | 16 ++++++++++++----
- 1 file changed, 12 insertions(+), 4 deletions(-)
+ .../network/libnetservices/FileRequest.cpp    | 16 +++-
+ src/tests/kits/net/service/FileTest.cpp       | 75 +++++++++++++++++++
+ src/tests/kits/net/service/FileTest.h         |  1 +
+ 3 files changed, 88 insertions(+), 4 deletions(-)
 
 diff --git a/src/kits/network/libnetservices/FileRequest.cpp b/src/kits/network/libnetservices/FileRequest.cpp
 index 113e193968..2932a7d44e 100644
@@ -68,6 +78,119 @@ index 113e193968..2932a7d44e 100644
  		if (info.GetType(mimeType) == B_OK)
  			fResult.SetContentType(mimeType);
  
+diff --git a/src/tests/kits/net/service/FileTest.cpp b/src/tests/kits/net/service/FileTest.cpp
+index 290bc3db18..37628bbb3f 100644
+--- a/src/tests/kits/net/service/FileTest.cpp
++++ b/src/tests/kits/net/service/FileTest.cpp
+@@ -6,7 +6,10 @@
+ #include "FileTest.h"
+ 
+ #include <stdlib.h>
++#include <string.h>
++#include <unistd.h>
+ 
++#include <DataIO.h>
+ #include <File.h>
+ #include <FileRequest.h>
+ #include <Url.h>
+@@ -89,6 +92,75 @@ ServiceFileTest::StopTest()
+ }
+ 
+ 
++static BString
++join_path(const char* dir, const char* name)
++{
++	BString path(dir);
++	path << name;
++	return path;
++}
++
++
++static status_t
++run_file_request(const char* dir, const char* name, BMallocIO& output)
++{
++	BUrl url("file://", true);
++	url.SetPath(join_path(dir, name));
++	BUrlRequest* request = BUrlProtocolRoster::MakeRequest(url, &output);
++	if (request == NULL)
++		return B_NO_MEMORY;
++
++	thread_id thread = request->Run();
++	status_t dummy;
++	wait_for_thread(thread, &dummy);
++	status_t status = request->Status();
++	delete request;
++	return status;
++}
++
++
++static void
++write_file(const char* dir, const char* name, const char* content)
++{
++	BFile file(join_path(dir, name).String(),
++		B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE);
++	CHK(file.InitCheck() == B_OK);
++	CHK(file.WriteExactly(content, strlen(content)) == B_OK);
++}
++
++
++void
++ServiceFileTest::EncodedPathTest()
++{
++	char tmpl[] = "/tmp/fileencodedtestXXXXXX";
++	CHK(mkdtemp(tmpl) != NULL);
++
++	write_file(tmpl, "/My File.txt", "space");
++	write_file(tmpl, "/50%.txt", "percent");
++	write_file(tmpl, "/a+b.txt", "plus");
++
++	// The path is percent-decoded, but "+" stays a "+".
++	const char* names[] = { "/My%20File.txt", "/50%25.txt", "/a+b.txt" };
++	const char* contents[] = { "space", "percent", "plus" };
++	for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
++		BMallocIO output;
++		CHK(run_file_request(tmpl, names[i], output) == B_OK);
++		CHK(output.BufferLength() == strlen(contents[i]));
++		CHK(memcmp(output.Buffer(), contents[i], strlen(contents[i])) == 0);
++	}
++
++	// A path that decodes to a NUL byte is refused.
++	BMallocIO output;
++	CHK(run_file_request(tmpl, "/My%00File.txt", output) == B_BAD_VALUE);
++	CHK(output.BufferLength() == 0);
++
++	unlink(join_path(tmpl, "/My File.txt").String());
++	unlink(join_path(tmpl, "/50%.txt").String());
++	unlink(join_path(tmpl, "/a+b.txt").String());
++	rmdir(tmpl);
++}
++
++
+ /* static */ void
+ ServiceFileTest::AddTests(BTestSuite& parent)
+ {
+@@ -96,6 +168,9 @@ ServiceFileTest::AddTests(BTestSuite& parent)
+ 
+ 	suite->addTest(new CppUnit::TestCaller<ServiceFileTest>("ServiceFileTest: Stop requests",
+ 		&ServiceFileTest::StopTest));
++	suite->addTest(new CppUnit::TestCaller<ServiceFileTest>(
++		"ServiceFileTest: Percent-encoded paths",
++		&ServiceFileTest::EncodedPathTest));
+ 
+ 	parent.addTest("ServiceFileTest", suite);
+ }
+diff --git a/src/tests/kits/net/service/FileTest.h b/src/tests/kits/net/service/FileTest.h
+index d98f956faa..e0c10e9f26 100644
+--- a/src/tests/kits/net/service/FileTest.h
++++ b/src/tests/kits/net/service/FileTest.h
+@@ -23,6 +23,7 @@ public:
+ 						ServiceFileTest() {};
+ 
+ 			void		StopTest();
++			void		EncodedPathTest();
+ 
+ 	static	void		AddTests(BTestSuite& suite);
+ };
 -- 
 2.56.1.windows.2
 

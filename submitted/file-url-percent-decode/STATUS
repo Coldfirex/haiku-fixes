@@ -1,4 +1,4 @@
-State: submitted 2026-12-13 as #1372 (branch file-url-percent-decode, 76912ddd94, on main f3139561f5)
+State: submitted 2026-12-13 as #1372 (branch file-url-percent-decode, 249304ee7a after review, on main f3139561f5)
 state: pushed, branch file-url-percent-decode, commit 76912ddd94, on main f3139561f5
 found: services-kit-audit B15 (code read); user chose to fix it alone, without B3, 2026-12-13.
 existing work: gh pr list --state all --search "FileRequest" / "file URL" / "percent-decode": only
@@ -17,3 +17,14 @@ REVIEW.md: bug fix, small; §3 tests below; §9 no ABI change.
 tests: DONE (vmb15.sh, 2026-12-13): sktest fileurl on plain, %20, "+", %25, a %20 directory, %00 and a
   missing file; main vs fix, gcc2 + x86 (VM 109) and x86_64 (VM 108): identical on all three;
   results-b15-109.txt, results-b15-108.txt. Only the encoded paths change; %00 is refused.
+review 2026-12-14: CodeReviewer (DruSatori bot) PASS, 2 minor findings.
+  1. BUrl(const BPath&) does not encode (B3, kept closed): documented in the commit
+     message and PR description (WebPositive is the only caller); a BPath-only encode
+     is offered as a separate follow-up in the reply, not done.
+  2. FileTest::EncodedPathTest added to the same commit (%20, %25, "+", %00).
+  tests: DONE (vmft.sh with build-ft.sh/run-ft.sh/ftaddon.cpp, 2026-12-14): UnitTester
+  ServicesKitFile, main vs fix, gcc2 + x86 (VM 109) and x86_64 (VM 108): main fails
+  EncodedPathTest at the first request, fix passes; StopTest passes on both;
+  results-review/. Committed test identical to the one run (md5).
+  force-pushed 249304ee7a (lease 76912ddd94), PR body updated, reply posted
+  (issuecomment-7696135648, review-reply.md).

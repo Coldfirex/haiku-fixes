@@ -6,9 +6,11 @@ This change decodes the path. It uses the strict decoder, so a "+" stays a "+": 
 
 A file: URL written with an unencoded path still works, unless the path has a "%" followed by two hex digits, which now decodes. In the tree, `BFileRequest` handles file: URLs for Package Kit downloads from local repositories, whose package file names contain no "%". Haiku has the same code.
 
+`BUrl(const BPath&)` does not encode the path it is given, because its `encode` flag has no effect; that is a separate problem in `BUrl`. A URL made that way from a file name with "%" followed by two hex digits, such as `100%41.txt`, now names another file. In the tree, only WebPositive uses that constructor.
+
 ## Revert plan
 
-One commit in src/kits/network/libnetservices/FileRequest.cpp: `git revert` it. Nothing depends on it. It touches the same function as #1302, in other lines, and the two merge cleanly.
+One commit, in src/kits/network/libnetservices/FileRequest.cpp and its test in src/tests/kits/net/service/FileTest.cpp: `git revert` it. Nothing depends on it. It touches the same function as #1302, in other lines, and the two merge cleanly.
 
 ## How this was tested
 
@@ -24,5 +26,6 @@ One commit in src/kits/network/libnetservices/FileRequest.cpp: `git revert` it. 
 | `file:///tmp/b15/x%00.txt` | not found | `B_BAD_VALUE` |
 | `file:///tmp/b15/missing%20file.txt` | not found | not found |
 
+**After review**, the commit also adds `FileTest::EncodedPathTest`. It makes a temporary folder, requests `My%20File.txt`, `50%25.txt` and `a+b.txt` from it and checks what they contain, then requests a `%00` path and checks for `B_BAD_VALUE`. Built with UnitTester against libnetservices from main and from this change, on the same three architectures, it fails on main at the first request and passes with this change, on x86_gcc2, x86 and x86_64. The existing `StopTest` passes on both.
 
 Assisted-by: Claude Opus 5.5
