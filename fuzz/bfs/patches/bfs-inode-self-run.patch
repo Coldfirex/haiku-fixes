@@ -1,0 +1,71 @@
+From 58fd653804c842e3639fdd15d59bf35101162cc5 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 14 Dec 2026 08:34:31 -0600
+Subject: [PATCH] bfs: an inode's block_run must name the block it is read from
+
+Every inode stores its own block_run (inode_num), and it was never
+compared with the block the inode was read from. Inode::BlockRun()
+returns it, and it is used as the inode's location: the file system
+walkers (checkfs, resizing) push it on their stack and get the vnode for
+it again later, and an inode is freed through it when it is deleted.
+
+On a damaged volume an inode at block 1698 could claim to be at
+(-1, 1698). checkfs then pushed that run, its own reference being held
+for vnode 1698, and when it popped it, put a vnode it never got: the
+kernel panics ("put_vnode(..): not found!", KDEBUG builds). Deleting
+such an inode frees the block its block_run names, which can belong to
+another node.
+
+bfs_get_vnode() now refuses an inode whose block_run does not name its
+block, as does Inode::InitCheck() for the root and index directories,
+which are not loaded through it.
+
+Found by fuzzing BFS images with bfs_shell. Haiku has the same code.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Inode.cpp            | 7 +++++++
+ src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp | 8 ++++++++
+ 2 files changed, 15 insertions(+)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index d8931a67db..b7d7f3c8c9 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -445,6 +445,13 @@ Inode::InitCheck(bool checkNode) const
+ 			FATAL(("inode at block %" B_PRIdOFF " corrupt!\n", BlockNumber()));
+ 			RETURN_ERROR(B_BAD_DATA);
+ 		}
++
++		// see bfs_get_vnode()
++		if (Node().inode_num != fVolume->ToBlockRun(BlockNumber())) {
++			FATAL(("inode at block %" B_PRIdOFF " has another block_run!\n",
++				BlockNumber()));
++			RETURN_ERROR(B_BAD_DATA);
++		}
+ 	}
+ 
+ 	if (IsContainer()) {
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index c756205fb7..7bb564f0a9 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -315,6 +315,14 @@ bfs_get_vnode(fs_volume* _volume, ino_t id, fs_vnode* _node, int* _type,
+ 		return status;
+ 	}
+ 
++	// The inode's block_run is used for its block from now on (to free it,
++	// and by the file system walkers to get it again), so it must name the
++	// block it was read from.
++	if (node->inode_num != volume->ToBlockRun(id)) {
++		FATAL(("inode at %" B_PRIdINO " has another block_run!\n", id));
++		return B_BAD_DATA;
++	}
++
+ 	Inode* inode = new(std::nothrow) Inode(volume, id);
+ 	if (inode == NULL)
+ 		return B_NO_MEMORY;
+-- 
+2.56.1.windows.2
+

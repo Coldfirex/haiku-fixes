@@ -65,7 +65,11 @@ as a crash with a stack.
 | c3 | fixes A-E | 2 x ~2600 | 5 | stopped for fix2 |
 | c4 | fixes A-F (fix2) | 2 x ~6000 | 3 | 2 HANG (checkfs), 1 fixed since |
 | c5 | fixes A-H (fix4) | 2 x ~10000 | 2 | 2 HANG = G2; stopped for fix5 |
-| c6 | fixes A-I + strict put_vnode (fix5) | 2 x 40000 | running | |
+| c6 | fixes A-I + strict put_vnode (fix5) | 2 x ~2500 | 0 | stopped for fix6 |
+| c7 | + G2, B1 (fix6) | 2 x ~3000 | 0 | stopped for fix7 |
+| c8 | + super block check v2 (fix7) | 2 x ~1000 | 1 | finding J; stopped for fix8 |
+| c9 | + B2 (fix8) | 2 x ~1000 | 2 | J again, finding K |
+| c10 | + J (fix9) | 2 x 40000 | running | |
 
 Replaying all saved c1-c4 images with fix4: everything is clean except the
 checkfs directory-cycle hangs (G2). `regress.sh stock fix4`: identical output
@@ -79,7 +83,7 @@ work with fix4.
 | A | disk_super_block::IsValid | shifts by unchecked block/group shift (0x4000000b passed as 11, bitmap buffer then overrun), divide_roundup by 0 and overflow, log/root/index runs not checked (negative or past-last group -> block cache panic), log_end far past the log (FreeLogBlocks overflow), log overlapping the bitmap (journal writes over cached bitmap blocks, panic at unmount) | bfs-superblock-check |
 | B | CachedBlock, CachedNode, Inode::Sync, ValidateBlockRun, bfs_inode::InitCheck, Trim | on-disk block numbers given to the block cache unchecked: "invalid block number" panic from get_vnode, UpdateNodeFromDisk, B+tree nodes, fsync, bitmap allocation; ValidateBlockRun/InitCheck allowed group == AllocationGroups() | bfs-block-range |
 | C | bfs_inode::InitCheck, Inode::AllocatedSize | data stream sizes unchecked: NeedsTrimming round_up overflow, AllocatedSize overflow and division by zero (stat -> KDL) | bfs-allocated-size |
-| D | bplustree_header::IsValid | RootNode() % NodeSize() before checking the node size (0 -> division by zero) | bfs-btree-node-size |
+| D | bplustree_header::IsValid | RootNode() % NodeSize() before checking the node size (0 -> division by zero); MaximumSize() - NodeSize() in IsValidLink() overflowed for a maximum size near INT64_MIN (finding K, c9, same branch) | bfs-btree-node-size |
 | E | bfs_inode::InitCheck | small_data sizes unchecked: _RemoveSmallData memmove/memset past the inode | bfs-inode-small-data |
 | F | Index::SetTo | index entry pointing to a non-directory: query iterator on a NULL tree | bfs-index-tree |
 | G | B+tree duplicates | fragment index up to 1023 (16 fit): iterator, insert, remove, check read/write past the node; count unchecked in the iterator; _FindInternal subtraction overflow | bfs-btree-duplicates |
@@ -87,7 +91,8 @@ work with fix4.
 | I | FileSystemVisitor (checkfs) | root, indices, removed inodes and attribute directories pushed on the walker's stack after Vnode::Keep() without checking get_vnode(): popping then put_vnode()s a vnode never got -> "put_vnode(..): not found!" panic. fs_shell's put_vnode() only returns an error, so the fuzz build missed it; found by the kernel check (attribute run 8192 past the end, and 808 = a block that is no inode) | bfs-visitor-vnode-refs |
 | G2 | FileSystemVisitor (checkfs) | a directory entry pointing back to an ancestor directory: checkfs loops forever (1.5 M nodes). Needs a visited-directory set; descending only from the stored parent would skip subtrees (and free their blocks in repair mode), so not that | bfs-visitor-dir-cycle (on top of bfs-visitor-vnode-refs) |
 | B1 | BlockAllocator::CheckBlocks | while-condition reads fGroups[fNumGroups] (one past the array) on every mount of a single-group volume; benign read | bfs-checkblocks-bound |
-| B2 | mount of the 4 MB seed | "volume reports 4050 used blocks, correct is 4069" on a fresh mkbfs image: accounting bug? | open, not investigated |
+| B2 | Inode::SetFileSize | a failed grow (ENOSPC) shrank the stream to its old size, freeing preallocated blocks of earlier transactions; the caller aborts, the bitmap comes back, used_blocks stays lowered (df shows too much free space until the next mount: "volume reports 4000 used blocks, correct is 4047"). Stock reproduces it on a fresh 4 MB volume (`b2.sh`) | bfs-grow-failure-count |
+| J | bfs_get_vnode | an inode's own block_run (inode_num) never compared with its block: walkers push BlockRun() (put_vnode of a vnode never got -> panic), Free() of a deleted inode uses it (frees another node's block) | bfs-inode-self-run |
 | - | CheckVisitor::_SetCheckBitmapAt | heap overflow (c2) | gone with A-H (replay clean) |
 
 Haiku has the same code for all of these. No RenkuOS PR does BFS on-disk
@@ -96,7 +101,7 @@ validation (precedent: ext2 #905, exfat #906, btrfs #921); open BFS PRs: #964
 
 ## Branches (own worktree, from origin/main d2b9176d6e, local only)
 
-All eleven merge together without conflicts; bfs-visitor-dir-cycle is
+All thirteen merge together without conflicts (bfs-all 9c59b238e5); bfs-visitor-dir-cycle is
 based on bfs-visitor-vnode-refs (both change Start() and the attribute
 directory push), the others on main. Patches (format-patch, with
 the commit message) are in `patches/`.
@@ -106,7 +111,7 @@ the commit message) are in `patches/`.
 | bfs-superblock-check | Volume.cpp | +61 -1 |
 | bfs-block-range | Volume.h, Volume.cpp, CachedBlock.h, BPlusTree.cpp, Inode.cpp, BlockAllocator.cpp | +59 -11 |
 | bfs-allocated-size | Inode.cpp | +22 |
-| bfs-btree-node-size | BPlusTree.cpp | +3 |
+| bfs-btree-node-size | BPlusTree.cpp | +6 |
 | bfs-inode-small-data | Inode.cpp | +11 |
 | bfs-index-tree | Index.cpp | +6 |
 | bfs-btree-duplicates | BPlusTree.cpp | +48 -7 |
@@ -114,6 +119,8 @@ the commit message) are in `patches/`.
 | bfs-visitor-vnode-refs | FileSystemVisitor.cpp | +23 -10 |
 | bfs-visitor-dir-cycle | FileSystemVisitor.cpp, .h | +78 -3 |
 | bfs-checkblocks-bound | BlockAllocator.cpp | +3 -1 |
+| bfs-grow-failure-count | Inode.cpp | +12 -3 |
+| bfs-inode-self-run | Inode.cpp, kernel_interface.cpp | +15 |
 
 ## Kernel check (kernel/)
 
@@ -202,6 +209,5 @@ without noindex) and big volumes, not only mount.
 * heavy BFS stress/soak on both (memory: BFS patches need crash, concurrency
   and soak testing), boot from a BFS volume with the fixes;
 * completeness review and REVIEW.md per branch, recorded in STATUS;
-* B2 (accounting on the 4 MB seed).
 * kernel check again with fix7 (bfs-all 2735f3398d), plus `mkfs -t bfs` with
   and without noindex on VM 108 and 109 with the fixed module.

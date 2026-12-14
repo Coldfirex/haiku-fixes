@@ -1,0 +1,62 @@
+From c833eab1e6d0908ee371ed3934cb99e61fbe2fa9 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 14 Dec 2026 08:31:25 -0600
+Subject: [PATCH] bfs: keep the used blocks count when growing a file fails
+
+When Inode::SetFileSize() could not grow a stream, it shrank the stream
+back to its old size. That also freed the blocks preallocated past the
+old size, which earlier transactions had allocated, and lowered the
+volume's count of used blocks for them. The caller then aborts the
+transaction: the block cache brings back the bitmap, so these blocks
+stay allocated, but the count in the super block stays lowered. The
+volume then reports more free space than it has, until the next mount
+recounts the bitmap ("volume reports 4000 used blocks, correct is
+4047").
+
+Shrink the stream only to the end of its old allocation, so that just
+the blocks allocated by this call are freed, and restore the old size.
+The preallocated blocks are trimmed as before when the file is closed.
+
+To see it: on a new 4 MB volume with 1024 byte blocks, copy a file of
+3.5 MB to it (the write fails with "No space left on device"), and
+mount it again.
+
+Found by fuzzing BFS images with bfs_shell. Haiku has the same code.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Inode.cpp | 15 ++++++++++++---
+ 1 file changed, 12 insertions(+), 3 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index d8931a67db..c37d74d6a3 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -2371,11 +2371,20 @@ Inode::SetFileSize(Transaction& transaction, off_t size)
+ 	// should the data stream grow or shrink?
+ 	status_t status;
+ 	if (size > oldSize) {
++		// the stream may have preallocated blocks past its size
++		const data_stream& data = Node().data;
++		off_t oldAllocated = max_c(data.MaxDirectRange(),
++			max_c(data.MaxIndirectRange(), data.MaxDoubleIndirectRange()));
++
+ 		status = _GrowStream(transaction, size);
+ 		if (status < B_OK) {
+-			// if the growing of the stream fails, the whole operation
+-			// fails, so we should shrink the stream to its former size
+-			_ShrinkStream(transaction, oldSize);
++			// If the growing of the stream fails, the whole operation
++			// fails: free only the blocks allocated here. Callers abort the
++			// transaction on error, which brings back the bitmap but not
++			// the volume's count of used blocks, so freeing preallocated
++			// blocks here would lower that count until the next mount.
++			_ShrinkStream(transaction, oldAllocated);
++			Node().data.size = HOST_ENDIAN_TO_BFS_INT64(oldSize);
+ 		}
+ 	} else
+ 		status = _ShrinkStream(transaction, size);
+-- 
+2.56.1.windows.2
+
