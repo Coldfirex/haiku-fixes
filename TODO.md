@@ -118,6 +118,16 @@ VM 108 also has the ~/nvmm test kit.
 - S3 (http-auth-same-origin) and S13 (libnetservices2-redirect-credentials): wait for #1293 and #1305
   to merge, then fetch the fork branches, rebase onto main, re-run credredirect/credsame and
   authredirect/authsame/fieldredirect on gcc2/x86/x86_64, and give fresh PR links.
+  #1293 and #1305 were both still open on 2026-12-14; check with gh pr view (no watcher running).
+- B24 (an exception escaping the libnetservices2 HttpSession threads aborts the app): revisit once
+  our open libnetservices2 PRs (#1321, #1322, #1323, #1325, #1328) merge, since four of them touch
+  that code (README "Closed 2026-12-13"). Decide then: fix it or close it.
+- Watch the open PRs for reviewer replies and answer them: #1295, #1302, #1314, #1316-#1318,
+  #1320-#1323, #1325, #1328, #1329, #1333-#1336, #1340, #1342, #1347, #1348, #1372.
+  The DruSatori bot reviews were all answered by 2026-12-14 (#1348 passed with no findings).
+- Optional, only if the user or a reviewer asks: follow-up PR so BUrl(const BPath&) encodes its
+  path (only that constructor, not the general encode flag; B3 stays closed). Offered in the
+  #1372 reply. Callers: WebPositive BrowserApp.cpp:512, BrowserWindow.cpp:1009.
 
 ## Media Kit (ffmpeg add-on): encoder leftovers
 Background: mediaconverter-audit/results/aenc-matrix.txt, mediaconverter-audit/trac-checks.md.
