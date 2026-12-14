@@ -1,0 +1,84 @@
+From 5635f3515f14b9bf5471cc0a607a460f18f99b0c Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 14 Dec 2026 05:16:34 -0600
+Subject: [PATCH] bfs: check an inode's data stream sizes when reading the
+ inode
+
+bfs_inode::InitCheck() checked the inode's magic, size, parent and
+attribute directory, but not its data stream, although the sizes there
+come from the disk and are used to compute offsets and block counts. A
+damaged or crafted volume could therefore make BFS overflow those
+computations: Inode::NeedsTrimming() rounded up a size of INT64_MAX when
+a vnode was put away after listing a directory, and
+Inode::AllocatedSize(), which stat() uses for st_blocks, overflowed on
+large ranges. AllocatedSize() also divided by the size an indirect block
+of the double indirect range covers, which is 0 when the inode has a
+double indirect range but an empty run for it: listing a directory on
+such a volume panicked the kernel with a division by zero.
+
+Now InitCheck(), which every inode passes when it is read, refuses an
+inode whose size or block ranges are negative or larger than the volume
+(BFS files have no holes, so a file's blocks are all allocated). A short
+symlink keeps its target in the data stream instead and is not checked.
+AllocatedSize() counts only the inode when the double indirect run is
+empty, instead of dividing by zero.
+
+Found by fuzzing BFS images with bfs_shell (built with AddressSanitizer
+and UBSan). Haiku has the same code.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Inode.cpp | 22 +++++++++++++++++++
+ 1 file changed, 22 insertions(+)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index d8931a67db..3d85fb482c 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -305,6 +305,13 @@ InodeAllocator::_TransactionListener(int32 id, int32 event, void* _inode)
+ //	#pragma mark -
+ 
+ 
++static bool
++is_valid_stream_size(Volume* volume, off_t size)
++{
++	return size >= 0 && (size >> volume->BlockShift()) <= volume->NumBlocks();
++}
++
++
+ status_t
+ bfs_inode::InitCheck(Volume* volume) const
+ {
+@@ -324,6 +331,17 @@ bfs_inode::InitCheck(Volume* volume) const
+ 		|| attributes.Start() > (1L << volume->AllocationGroupShift()))
+ 		RETURN_ERROR(B_BAD_DATA);
+ 
++	// The data stream's sizes come from the disk, and are used to compute
++	// offsets and block counts: BFS files have no holes, so none of them
++	// can exceed the volume. A short symlink keeps its target there instead.
++	if (!S_ISLNK(Mode()) || (Flags() & INODE_LONG_SYMLINK) != 0) {
++		if (!is_valid_stream_size(volume, data.Size())
++			|| !is_valid_stream_size(volume, data.MaxDirectRange())
++			|| !is_valid_stream_size(volume, data.MaxIndirectRange())
++			|| !is_valid_stream_size(volume, data.MaxDoubleIndirectRange()))
++			RETURN_ERROR(B_BAD_DATA);
++	}
++
+ 	if (Flags() & INODE_DELETED)
+ 		return B_NOT_ALLOWED;
+ 
+@@ -1453,6 +1471,10 @@ Inode::AllocatedSize() const
+ 			- data.MaxIndirectRange();
+ 		int32 indirectSize = double_indirect_max_indirect_size(
+ 			data.double_indirect.Length(), fVolume->BlockSize());
++		if (indirectSize <= 0) {
++			// damaged: a double indirect range, but no run for it
++			return size;
++		}
+ 
+ 		size += (2 * data.double_indirect.Length()
+ 				+ doubleIndirectSize / indirectSize)
+-- 
+2.56.1.windows.2
+

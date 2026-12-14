@@ -1,0 +1,111 @@
+# BFS disk image fuzzing (bfsfuzz)
+
+Started 2026-12-14 (nvmm-audit session), after the BMessage, BArchivable and
+package fuzzing.
+
+## Why it matters
+
+BFS reads its on-disk structures (super block, inodes, data streams, B+trees,
+small data, the log) and uses their values as sizes, shifts, divisors, block
+numbers and offsets. A damaged disk, or an image a user mounts (a USB stick,
+a downloaded image registered with `diskimage`), reaches that code in the
+kernel. There, an out-of-range block number is a `panic()` in the block cache
+("invalid block number"), a division by zero or an overrun is a KDL, and an
+endless loop hangs the volume.
+
+## Harness
+
+`bfs_shell` (fs_shell plus the BFS add-on sources, built for the host) is
+built on Linux (VM 101) with AddressSanitizer and UBSan, so the kernel's
+`panic()` (`fssh_panic`, which writes through NULL) and every overrun show up
+as a crash with a stack.
+
+* `setup.sh`: clones buildtools and RenkuOS/Source, builds jam, configures
+  (`--host-only`, needs nasm and attr) and builds `bfs_shell` and `addattr`.
+  musl's word-at-a-time string functions give ASan false positives; on the
+  fuzz tree only, their `__GNUC__` fast paths are disabled with
+  `!defined(__SANITIZE_ADDRESS__)`.
+* `fuzzbuild-b1.diff`: fuzz build only, works around finding B1 (it fires on
+  every mount of a single-group volume).
+* `mkseed.sh`: four seed images (1K blocks 8 MB and 4 MB, 2K 16 MB, 4K 24 MB)
+  with fragmented files, small/medium/huge files, attributes (small, 2000
+  bytes, int32), a 400-entry directory, a deep path, symlinks and an index.
+* `bfsfuzz.py <bfs_shell> <iterations> <seed> <outdir> <images...>`: mutates
+  a copy of a seed (bytes in non-zero blocks; 10% in the super block; 8/16/32/
+  64-bit "interesting" values), runs a script (info, ls, listattr, cat,
+  queries, `checkfs -c`, mkdir, cp from the host, touch, ln -s, mv, rm, rm -r,
+  mkindex, sync, quit) through `bfs_shell <image>` with a 30 s timeout,
+  classifies the result (PANIC with its message, ASan kind and first BFS
+  frame, UBSan file:line and message, HANG, signal) and keeps 2 images and
+  logs per kind. `-r <bfs_shell> <image>` replays one.
+* `replay.sh <bfs_shell> <dirs...>`: replays every saved image with another
+  build and counts "original kind|result".
+* `regress.sh <stock> <fixed>`: runs the script on every seed with both
+  builds and diffs the output (fixes must not change intact volumes).
+* `hangbt.sh <bfs_shell> <images...>`: runs a hanging image under gdb and
+  prints the backtrace after 25 s.
+* `triage.sh`: one line per kind with its top frames.
+
+    VM 101: SAN="-fsanitize=address,undefined -fno-sanitize=alignment -fno-omit-frame-pointer -g -O1"
+    jam -q -sCCFLAGS="$SAN" -sC++FLAGS="$SAN" -sLINKFLAGS="-fsanitize=address,undefined" "<build>bfs_shell"
+
+## Campaigns (VM 101, 2 workers)
+
+| run | build | iterations | kinds | notes |
+|-----|-------|-----------:|------:|-------|
+| c1 | stock + B1 workaround | short | - | classifier shake-down |
+| c2 | stock + B1 workaround | 2 x ~11000 | 24 | stopped: saturated |
+| c3 | fixes A-E | 2 x ~2600 | 5 | stopped for fix2 |
+| c4 | fixes A-F (fix2) | 2 x ~6000 | 3 | 2 HANG (checkfs), 1 fixed since |
+| c5 | fixes A-H (fix4) | 2 x 40000 | running | |
+
+Replaying all saved c1-c4 images with fix4: everything is clean except the
+checkfs directory-cycle hangs (G2). `regress.sh stock fix4`: identical output
+on all seeds; eight new mkbfs volumes (1K-8K blocks, 2 MB-20 GB) mount and
+work with fix4.
+
+## Findings
+
+| id | where | what | fix |
+|----|-------|------|-----|
+| A | disk_super_block::IsValid | shifts by unchecked block/group shift (0x4000000b passed as 11, bitmap buffer then overrun), divide_roundup by 0 and overflow, log/root/index runs not checked (negative or past-last group -> block cache panic), log_end far past the log (FreeLogBlocks overflow), log overlapping the bitmap (journal writes over cached bitmap blocks, panic at unmount) | bfs-superblock-check |
+| B | CachedBlock, CachedNode, Inode::Sync, ValidateBlockRun, bfs_inode::InitCheck, Trim | on-disk block numbers given to the block cache unchecked: "invalid block number" panic from get_vnode, UpdateNodeFromDisk, B+tree nodes, fsync, bitmap allocation; ValidateBlockRun/InitCheck allowed group == AllocationGroups() | bfs-block-range |
+| C | bfs_inode::InitCheck, Inode::AllocatedSize | data stream sizes unchecked: NeedsTrimming round_up overflow, AllocatedSize overflow and division by zero (stat -> KDL) | bfs-allocated-size |
+| D | bplustree_header::IsValid | RootNode() % NodeSize() before checking the node size (0 -> division by zero) | bfs-btree-node-size |
+| E | bfs_inode::InitCheck | small_data sizes unchecked: _RemoveSmallData memmove/memset past the inode | bfs-inode-small-data |
+| F | Index::SetTo | index entry pointing to a non-directory: query iterator on a NULL tree | bfs-index-tree |
+| G | B+tree duplicates | fragment index up to 1023 (16 fit): iterator, insert, remove, check read/write past the node; count unchecked in the iterator; _FindInternal subtraction overflow | bfs-btree-duplicates |
+| H | BPlusTree::_RemoveKey | key end past all_key_length: memmove of a negative (huge) size | bfs-btree-remove-key |
+| G2 | FileSystemVisitor (checkfs) | a directory entry pointing back to an ancestor directory: checkfs loops forever (1.5 M nodes). Needs a visited-directory set; descending only from the stored parent would skip subtrees (and free their blocks in repair mode), so not that | open |
+| B1 | BlockAllocator::CheckBlocks | while-condition reads fGroups[fNumGroups] (one past the array) on every mount of a single-group volume; benign read | open (fuzz build works around it) |
+| B2 | mount of the 4 MB seed | "volume reports 4050 used blocks, correct is 4069" on a fresh mkbfs image: accounting bug? | open, not investigated |
+| - | CheckVisitor::_SetCheckBitmapAt | heap overflow (c2) | gone with A-H (replay clean) |
+
+Haiku has the same code for all of these. No RenkuOS PR does BFS on-disk
+validation (precedent: ext2 #905, exfat #906, btrfs #921); open BFS PRs: #964
+(grow a volume), #994 (indices on a full disk) - no overlap.
+
+## Branches (own worktree, from origin/main d2b9176d6e, local only)
+
+All eight merge together without conflicts. Patches (format-patch, with
+the commit message) are in `patches/`.
+
+| branch | files | +/- |
+|--------|-------|-----|
+| bfs-superblock-check | Volume.cpp | +61 -1 |
+| bfs-block-range | Volume.h, Volume.cpp, CachedBlock.h, BPlusTree.cpp, Inode.cpp, BlockAllocator.cpp | +59 -11 |
+| bfs-allocated-size | Inode.cpp | +22 |
+| bfs-btree-node-size | BPlusTree.cpp | +3 |
+| bfs-inode-small-data | Inode.cpp | +11 |
+| bfs-index-tree | Index.cpp | +6 |
+| bfs-btree-duplicates | BPlusTree.cpp | +48 -7 |
+| bfs-btree-remove-key | BPlusTree.cpp | +1 |
+
+## Still to do before any PR
+
+* kernel confirmation: crafted images mounted on VM 108 (x86_64) and VM 109
+  (32-bit) under a snapshot, KDL before, none after;
+* heavy BFS stress/soak on both (memory: BFS patches need crash, concurrency
+  and soak testing), boot from a BFS volume with the fixes;
+* completeness review and REVIEW.md per branch, recorded in STATUS;
+* G2, B1, B2.

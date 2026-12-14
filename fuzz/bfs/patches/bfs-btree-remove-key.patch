@@ -1,0 +1,41 @@
+From 1a49fa9ff2fd4a9f2f4fda047f9f2caf420a1eba Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 14 Dec 2026 05:35:42 -0600
+Subject: [PATCH] bfs: check that a removed B+tree key lies within the node's
+ keys
+
+BPlusTree::_RemoveKey() checked that the key to remove lies within the
+node, but not within the node's key data (all_key_length), which comes
+from the disk. When the key's end was past all_key_length, the length
+of the key data moved down after it went negative and, as a size_t,
+huge: removing a directory entry on a damaged or crafted volume moved
+memory far past the node (seen as a read of 65472 bytes from a
+2048-byte block).
+
+The key must now also end within the key data; otherwise the node is
+treated as corrupt, as for a key past the node's end.
+
+Found by fuzzing BFS images with bfs_shell (built with AddressSanitizer
+and UBSan). Haiku has the same code.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp b/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
+index f648443615..33ab5d89a8 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
+@@ -2111,6 +2111,7 @@ BPlusTree::_RemoveKey(bplustree_node* node, uint16 index)
+ 	uint16 length = 0;
+ 	uint8* key = node->KeyAt(index, &length);
+ 	if (key + length + sizeof(off_t) + sizeof(uint16) > (uint8*)node + fNodeSize
++		|| key - node->Keys() + length > node->AllKeyLength()
+ 		|| length > BPLUSTREE_MAX_KEY_LENGTH) {
+ 		FATAL(("Key length to long: %s, %u inode %" B_PRIdOFF "\n", key, length,
+ 			fStream->ID()));
+-- 
+2.56.1.windows.2
+

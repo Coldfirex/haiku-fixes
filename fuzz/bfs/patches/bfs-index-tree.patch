@@ -1,0 +1,46 @@
+From 16369f479fddb0ab7763926c4a7a0d8efb017964 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 14 Dec 2026 05:29:13 -0600
+Subject: [PATCH] bfs: refuse an index that has no B+tree
+
+Index::SetTo() looks the index up by name in the index directory and
+takes the inode it finds there, whatever that inode is. Only a directory
+gets a B+tree, so on a damaged or crafted volume whose index entry
+points to a file, the index's Node()->Tree() was NULL. Index::Update()
+checks for that, but a query on that attribute created its index
+iterator on the NULL tree and crashed in BPlusTree::_AddIterator().
+
+Now SetTo() fails with B_BAD_DATA when the inode has no B+tree, and puts
+the inode back. Queries then treat the attribute as not indexed, as they
+do for a missing index, and index updates fail with B_BAD_INDEX, as
+before.
+
+Found by fuzzing BFS images with bfs_shell (built with AddressSanitizer
+and UBSan). Haiku has the same code.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Index.cpp | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Index.cpp b/src/add-ons/kernel/file_systems/bfs/Index.cpp
+index 77a1ce8979..2a5ff8d399 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Index.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Index.cpp
+@@ -90,6 +90,12 @@ Index::SetTo(const char* name)
+ 			"NULL pointer\n"));
+ 		return B_ERROR;
+ 	}
++	if (fNode->Tree() == NULL) {
++		// only a damaged volume has an index without a B+tree
++		FATAL(("index \"%s\" at %" B_PRIdINO " has no B+tree\n", name, id));
++		fNode = NULL;
++		return B_BAD_DATA;
++	}
+ 
+ 	vnode.Keep();
+ 	return B_OK;
+-- 
+2.56.1.windows.2
+

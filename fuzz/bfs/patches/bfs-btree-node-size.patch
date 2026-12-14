@@ -1,0 +1,43 @@
+From a650c3ee1312840ac34fb93279a7ac8acf97f2a9 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 14 Dec 2026 05:17:55 -0600
+Subject: [PATCH] bfs: check the B+tree node size before dividing by it
+
+bplustree_header::IsValid() computed the root node pointer modulo the
+node size from the B+tree header before checking the node size. A
+header with a node size of 0 divided by zero: opening a directory, an
+attribute directory or an index of a damaged or crafted volume panicked
+the kernel.
+
+BFS writes nodes of BPLUSTREE_NODE_SIZE (1024) bytes only, as BeOS did,
+and the node code expects a node to lie within one block. So the node
+size must now be BPLUSTREE_NODE_SIZE, checked first; any other header is
+refused as invalid, as it was for a bad magic or root node pointer.
+
+Found by fuzzing BFS images with bfs_shell (built with AddressSanitizer
+and UBSan). Haiku has the same code.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp b/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
+index f648443615..708adf8fb4 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
+@@ -2973,7 +2973,10 @@ TreeIterator::Dump()
+ bool
+ bplustree_header::IsValid() const
+ {
++	// BFS writes nodes of BPLUSTREE_NODE_SIZE bytes only, as BeOS did; a node
++	// must fit in a block. Check the size from the disk before dividing.
+ 	return Magic() == BPLUSTREE_MAGIC
++		&& NodeSize() == BPLUSTREE_NODE_SIZE
+ 		&& (RootNode() % NodeSize()) == 0
+ 		&& IsValidLink(RootNode())
+ 		&& IsValidLink(FreeNode());
+-- 
+2.56.1.windows.2
+

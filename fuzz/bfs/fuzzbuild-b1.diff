@@ -1,0 +1,14 @@
+diff --git a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
+index 171761c2..84dc1ab9 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
+@@ -1443,7 +1443,8 @@ BlockAllocator::CheckBlocks(off_t start, off_t length, bool allocated,
+ 
+ 	AllocationBlock cached(fVolume);
+ 
+-	while (groupBlock < fGroups[group].NumBitmapBlocks() && length > 0) {
++	while (length > 0 && group < fNumGroups
++		&& groupBlock < fGroups[group].NumBitmapBlocks()) {
+ 		if (cached.SetTo(fGroups[group], groupBlock) != B_OK)
+ 			RETURN_ERROR(B_IO_ERROR);
+ 
