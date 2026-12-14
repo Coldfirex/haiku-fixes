@@ -1,0 +1,260 @@
+vnode 3:2163751 is busy!
+Last message repeated 88 times.
+vnode 3:2163750 is busy!
+Last message repeated 958 times.
+Last message repeated 896 times.
+Last message repeated 680 times.
+Keyboard Requested Halt.
+Welcome to Kernel Debugging Land...
+revision: hrev60072+2027
+Thread 50 "page writer: /dev/disk/scsi/0/0" running on CPU 0
+kdebug> running
+thread                 id  state     wait for  object              cpu pri  stack              team  name
+0xffffffff82454880      8  running   -                               1  11  0xffffffff81ce8000    1  page writer: default
+0xffffffff80a4bd00     50  running   -                               0  11  0xffffffff8135d000    1  page writer: /dev/disk/scsi/0/0
+kdebug> bt
+stack trace for thread 50 "page writer: /dev/disk/scsi/0/0"
+    kernel stack: 0xffffffff8135d000 to 0xffffffff81362000
+frame                       caller             <image>:function + offset
+ 0 ffffffff813616c0 (+  32) ffffffff800bfe49   <kernel_x86_64> invoke_command_trampoline(void*) + 0x19
+ 1 ffffffff813616e0 (+  32) ffffffff8016621b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 2 ffffffff81361730 (+  80) ffffffff800bcdf0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 3 ffffffff81361790 (+  96) ffffffff800c00a8   <kernel_x86_64> invoke_debugger_command + 0xf8
+ 4 ffffffff813617d0 (+  64) ffffffff800c0256   <kernel_x86_64> invoke_pipe_segment(debugger_command_pipe*, int, char*) + 0x116
+ 5 ffffffff81361820 (+  80) ffffffff800c037c   <kernel_x86_64> invoke_debugger_command_pipe + 0x9c
+ 6 ffffffff81361860 (+  64) ffffffff800c25e6   <kernel_x86_64> ExpressionParser::_ParseCommandPipe(int&) + 0x1e6
+ 7 ffffffff813618a0 (+  64) ffffffff800c3b4d   <kernel_x86_64> ExpressionParser::EvaluateCommand(char const*, int&) + 0x43d
+ 8 ffffffff81361990 (+ 240) ffffffff800c417f   <kernel_x86_64> evaluate_debug_command + 0x12f
+ 9 ffffffff813619f0 (+  96) ffffffff800be688   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1b8
+10 ffffffff81361a50 (+  96) ffffffff800be9ee   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x6e
+11 ffffffff81361a80 (+  48) ffffffff800bef9f   <kernel_x86_64> debug_emergency_key_pressed + 0x8f
+12 ffffffff81361ac0 (+  64) ffffffff81518e0f   </boot/system/add-ons/kernel/bus_managers/ps2> keyboard_handle_int(ps2_dev*) + 0x16f
+13 ffffffff81361b30 (+ 112) ffffffff800687f9   <kernel_x86_64> io_interrupt_handler + 0xc9
+14 ffffffff81361b70 (+  64) ffffffff8017503a   <kernel_x86_64> x86_hardware_interrupt + 0x6a
+15 ffffffff81361db8 (+ 584) ffffffff80167c6c   <kernel_x86_64> intr_bottom + 0x80
+kernel iframe at 0xffffffff81361db8 (end = 0xffffffff81361e80)
+ rax 0x1                   rbx 0x1                   rcx 0x0
+ rdx 0x0                   rsi 0x0                   rdi 0xffffffff82152e90
+ rbp 0xffffffff81361ea0     r8 0xffffffff82152ef8     r9 0x46ab8a3
+ r10 0x7                   r11 0x83                  r12 0x0
+ r13 0x246                 r14 0xffffffff82152e90    r15 0xffffffff82152e80
+ rip 0xffffffff8015540c    rsp 0xffffffff81361e80 rflags 0x10206
+ vector: 0x21, error code: 0x0
+16 ffffffff81361ea0 (+ 232) ffffffff8015540c   <kernel_x86_64> ModifiedPageQueue::IsOverQuota(unsigned long) + 0xbc
+17 ffffffff81361fb0 (+ 272) ffffffff80155962   <kernel_x86_64> ModifiedPageQueue::_PageWriter() + 0x542
+18 ffffffff81361fd0 (+  32) ffffffff800944e7   <kernel_x86_64> common_thread_entry(void*) + 0x37
+19 0000000000000000 (+   0) ffffffff81361fe0   259:page writer: /dev/disk/scsi/0/0@0xffffffff8135d000 + 0x4fe0
+kdebug> cpu 1
+PANIC: -1/2 CPUs are not trapped in the kernel debugger!
+Welcome to Kernel Debugging Land...
+revision: hrev60072+2027
+Thread 8 "page writer: default" running on CPU 1
+kdebug> bt
+stack trace for thread 8 "page writer: default"
+    kernel stack: 0xffffffff81ce8000 to 0xffffffff81ced000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81cec680 (+  32) ffffffff800bfe49   <kernel_x86_64> invoke_command_trampoline(void*) + 0x19
+ 1 ffffffff81cec6a0 (+  32) ffffffff8016621b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 2 ffffffff81cec6f0 (+  80) ffffffff800bcdf0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 3 ffffffff81cec750 (+  96) ffffffff800c00a8   <kernel_x86_64> invoke_debugger_command + 0xf8
+ 4 ffffffff81cec790 (+  64) ffffffff800c0256   <kernel_x86_64> invoke_pipe_segment(debugger_command_pipe*, int, char*) + 0x116
+ 5 ffffffff81cec7e0 (+  80) ffffffff800c037c   <kernel_x86_64> invoke_debugger_command_pipe + 0x9c
+ 6 ffffffff81cec820 (+  64) ffffffff800c25e6   <kernel_x86_64> ExpressionParser::_ParseCommandPipe(int&) + 0x1e6
+ 7 ffffffff81cec860 (+  64) ffffffff800c3b4d   <kernel_x86_64> ExpressionParser::EvaluateCommand(char const*, int&) + 0x43d
+ 8 ffffffff81cec950 (+ 240) ffffffff800c417f   <kernel_x86_64> evaluate_debug_command + 0x12f
+ 9 ffffffff81cec9b0 (+  96) ffffffff800be688   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1b8
+10 ffffffff81ceca10 (+  96) ffffffff800be9ee   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x6e
+11 ffffffff81ceca50 (+  64) ffffffff800becf7   <kernel_x86_64> debug_trap_cpu_in_kdl + 0xe7
+12 ffffffff81cecaa0 (+  80) ffffffff8007de2a   <kernel_x86_64> process_pending_ici(int) + 0xea
+13 ffffffff81cecac0 (+  32) ffffffff8007e407   <kernel_x86_64> smp_intercpu_interrupt_handler + 0x17
+14 ffffffff81cecb30 (+ 112) ffffffff800687f9   <kernel_x86_64> io_interrupt_handler + 0xc9
+15 ffffffff81cecb70 (+  64) ffffffff8017503a   <kernel_x86_64> x86_hardware_interrupt + 0x6a
+16 ffffffff81cecdb8 (+ 584) ffffffff80167c6c   <kernel_x86_64> intr_bottom + 0x80
+kernel iframe at 0xffffffff81cecdb8 (end = 0xffffffff81cece80)
+ rax 0x1                   rbx 0x1                   rcx 0x0
+ rdx 0x0                   rsi 0x0                   rdi 0xffffffff802373d0
+ rbp 0xffffffff81cecea0     r8 0xffffffff80237438     r9 0x46ab8ae
+ r10 0x8                   r11 0x84                  r12 0x0
+ r13 0x246                 r14 0xffffffff802373d0    r15 0xffffffff802373c0
+ rip 0xffffffff8015540c    rsp 0xffffffff81cece80 rflags 0x10206
+ vector: 0xfd, error code: 0x0
+17 ffffffff81cecea0 (+ 232) ffffffff8015540c   <kernel_x86_64> ModifiedPageQueue::IsOverQuota(unsigned long) + 0xbc
+18 ffffffff81cecfb0 (+ 272) ffffffff80155962   <kernel_x86_64> ModifiedPageQueue::_PageWriter() + 0x542
+19 ffffffff81cecfd0 (+  32) ffffffff800944e7   <kernel_x86_64> common_thread_entry(void*) + 0x37
+20 0000000000000000 (+   0) ffffffff81cecfe0   148:page writer: default_8_kstack@0xffffffff81ce8000 + 0x4fe0
+kdebug> cpu 0
+Keyboard Requested Halt.
+Welcome to Kernel Debugging Land...
+revision: hrev60072+2027
+Thread 50 "page writer: /dev/disk/scsi/0/0" running on CPU 0
+kdebug> waiting
+thread                 id  state     wait for  object              cpu pri  stack              team  name
+0xffffffff82450000      3  waiting   cvar:unde 0xffffffff801eb020    -  15  0xffffffff81189000    1  thread undertaker
+0xffffffff82450e80      4  waiting   sem       9                     -   5  0xffffffff81cde000    1  kernel daemon
+0xffffffff82451d00      5  waiting   sem       13                    -   5  0xffffffff8118e000    1  resource resizer
+0xffffffff82452b80      6  waiting   sem       17                    -  21  0xffffffff81ce3000    1  acpi_task
+0xffffffff82453a00      7  zzz                                       -   1  0xffffffff81193000    1  page scrubber
+0xffffffff82455700      9  waiting   cvar:page 0xffffffff80237280    -  10  0xffffffff81198000    1  page daemon
+0xffffffff82456580     10  waiting   cvar:obje 0xffffffff80237180    - 110  0xffffffff81ced000    1  object cache resizer
+0xffffffff82457400     11  waiting   sem       34                    -   5  0xffffffff8119d000    1  low resource manager
+0xffffffff82458280     12  waiting   cvar:dpc  0xffffffff801e27a8    -  10  0xffffffff81cf2000    1  dpc: normal priority
+0xffffffff82459100     13  waiting   cvar:dpc  0xffffffff801e2728    -  20  0xffffffff811a2000    1  dpc: high priority
+0xffffffff82459f80     14  waiting   cvar:dpc  0xffffffff801e26a8    - 100  0xffffffff81cf7000    1  dpc: real-time priority
+0xffffffff8245ae00     15  waiting   mutex     0xffffffff8213ed88    -  10  0xffffffff811a7000    1  vnode undertaker
+0xffffffff8245bc80     16  waiting   sem       50                    -   5  0xffffffff81cfc000    1  block notifier/writer
+0xffffffff8245d980     18  waiting   sem       57                    -   5  0xffffffff81d01000    1  usb explore
+0xffffffff8245e800     19  waiting   sem       61                    -  20  0xffffffff811b1000    1  uhci finish thread
+0xffffffff80a00040     20  waiting   sem       62                    -  10  0xffffffff812b7000    1  uhci cleanup thread
+0xffffffff80a00ec0     21  waiting   sem       69                    -  20  0xffffffff812bc000    1  uhci isochronous finish thread
+0xffffffff80a01d40     22  waiting   sem       74                    -  20  0xffffffff812c1000    1  uhci finish thread
+0xffffffff80a02bc0     23  waiting   sem       75                    -  10  0xffffffff812c6000    1  uhci cleanup thread
+0xffffffff80a03a40     24  waiting   sem       82                    -  20  0xffffffff812cb000    1  uhci isochronous finish thread
+0xffffffff80a048c0     25  waiting   sem       87                    -  20  0xffffffff812d0000    1  uhci finish thread
+0xffffffff80a05740     26  waiting   sem       88                    -  10  0xffffffff812d5000    1  uhci cleanup thread
+0xffffffff80a065c0     27  waiting   sem       95                    -  20  0xffffffff812da000    1  uhci isochronous finish thread
+0xffffffff80a07440     28  waiting   sem       101                   -  10  0xffffffff812df000    1  ehci finish thread
+0xffffffff80a082c0     29  waiting   sem       106                   - 109  0xffffffff812e4000    1  ehci isochronous finish thread
+0xffffffff80a09140     30  waiting   sem       102                   -  10  0xffffffff812e9000    1  ehci cleanup thread
+0xffffffff80a09fc0     31  waiting   sem       114                   -  20  0xffffffff812ee000    1  uhci finish thread
+0xffffffff80a0ae40     32  waiting   sem       115                   -  10  0xffffffff812f3000    1  uhci cleanup thread
+0xffffffff80a0bcc0     33  waiting   sem       122                   -  20  0xffffffff812f8000    1  uhci isochronous finish thread
+0xffffffff80a0cb40     34  waiting   sem       127                   -  20  0xffffffff812fd000    1  uhci finish thread
+0xffffffff80a0d9c0     35  waiting   sem       128                   -  10  0xffffffff81302000    1  uhci cleanup thread
+0xffffffff80a0e840     36  waiting   sem       135                   -  20  0xffffffff81307000    1  uhci isochronous finish thread
+0xffffffff80a40080     37  waiting   sem       140                   -  20  0xffffffff8131c000    1  uhci finish thread
+0xffffffff80a40f00     38  waiting   sem       141                   -  10  0xffffffff81321000    1  uhci cleanup thread
+0xffffffff80a41d80     39  waiting   sem       148                   -  20  0xffffffff81326000    1  uhci isochronous finish thread
+0xffffffff80a42c00     40  waiting   sem       154                   -  10  0xffffffff8132b000    1  ehci finish thread
+0xffffffff80a43a80     41  waiting   sem       159                   - 109  0xffffffff81330000    1  ehci isochronous finish thread
+0xffffffff80a44900     42  waiting   sem       155                   -  10  0xffffffff81335000    1  ehci cleanup thread
+0xffffffff80a46600     44  zzz                                       -  10  0xffffffff8133f000    1  media checker
+0xffffffff80a47480     45  waiting   sem       198                   -  20  0xffffffff81344000    1  scsi_bus_service
+0xffffffff80a48300     46  waiting   sem       257                   -  20  0xffffffff81349000    1  scsi_bus_service
+0xffffffff80a4a000     48  waiting   cvar:I/O  0xffffffff826c9420    -  12  0xffffffff81353000    1  scsi scheduler 1
+0xffffffff80a4ae80     49  waiting   cvar:I/O  0xffffffff826c9480    -  12  0xffffffff81358000    1  scsi notifier 1
+0xffffffff80a4cb80     51  waiting   cvar:I/O  0xffffffff826c97a0    -  12  0xffffffff81362000    1  scsi scheduler 2
+0xffffffff80a4da00     52  waiting   cvar:I/O  0xffffffff826c9800    -  12  0xffffffff81367000    1  scsi notifier 2
+0xffffffff80d257c0     60  waiting   sem       421                   -  10  0xffffffff81f77000    1  bfs log flusher
+0xffffffff80d28340     65  waiting   sem       467                   -  10  0xffffffff81f90000    1  invalidate_loop
+0xffffffff80d274c0     66  waiting   sem       471                   -  10  0xffffffff81f95000    1  run_on_exit_loop
+0xffffffff80d24940     67  waiting   cvar:port 0xffffffff821c3720    -  10  0xffffffff81f9a000   67  launch_daemon
+0xffffffff80d2a040     68  waiting   sem       488                   -  10  0xffffffff81f9f000   67  main worker
+0xffffffff80d21dc0     72  waiting   cvar:port 0xffffffff821c14a8    -  10  0xffffffff81f5e000   72  debug_server
+0xffffffff80d2bd40     73  waiting   cvar:port 0xffffffff82024390    -  10  0xffffffff81f63000   73  mount_server
+0xffffffff80a45780     75  waiting   cvar:port 0xffffffff82072748    -  10  0xffffffff81f6d000   75  net_server
+0xffffffff80d2cbc0     76  waiting   cvar:port 0xffffffff80c7e850    -  10  0xffffffff81f72000   76  package_daemon
+0xffffffff80d2da40     77  waiting   cvar:port 0xffffffff82072c48    -  10  0xffffffff81f7c000   77  power_daemon
+0xffffffff80d2e8c0     78  waiting   cvar:port 0xffffffff820724c8    -  11  0xffffffff81f81000   78  roster
+0xffffffff9dbf0100     79  waiting   cvar:port 0xffffffff821e0af0    -  10  0xffffffff81f86000   79  syslog_daemon
+0xffffffff9dbf0f80     80  zzz                                       -  11  0xffffffff81f8b000   78  message deliverer
+0xffffffff9dbf1e00     81  waiting   sem       565                   -  16  0xffffffff811ac000   78  timer_thread
+0xffffffff9dbf2c80     82  waiting   cvar:port 0xffffffff82072388    -  11  0xffffffff81ff8000   78  authentication manager
+0xffffffff9dbf3b00     83  waiting   cvar:port 0xffffffff9cde5e98    -  10  0xffffffff815cd000   83  launch_daemon
+0xffffffff9dbf4980     84  waiting   cvar:port 0xffffffff82024610    -  10  0xffffffff81556000   78  main_mime
+0xffffffff9dbf5800     85  waiting   sem       605                   -  15  0xffffffff8155b000   78  messaging command processor
+0xffffffff9dbfaf00     91  waiting   cvar:umtx 0xffffffff9cd5d100    -  10  0xffffffff81a79000   76  job runner
+0xffffffff9dbfbd80     92  waiting   cvar:port 0xffffffff821df0f8    -  10  0xffffffff8195a000   72  kernel listener
+0xffffffff9dbfcc00     93  waiting   cvar:pguq 0xffffffff80237500    -  10  0xffffffff81fb8000   79  daemon
+0xffffffff9dbfda80     94  waiting   sem       466                   -   5  0xffffffff81a7e000    1  syslog sender
+0xffffffff9dd40140     96  waiting   sem       657                   -  10  0xffffffff81964000   83  main worker
+0xffffffff9dd42cc0     99  waiting   cvar:port 0xffffffff82024110    -  10  0xffffffff81560000   99  media_server
+0xffffffff9dd43b40    100  waiting   cvar:port 0xffffffff8201b620    -  10  0xffffffff81fb3000   75  PathMonitor looper
+0xffffffff9dd449c0    101  waiting   cvar:port 0xffffffff821c3d60    -  20  0xffffffff8156a000    1  BT Kernel RX assembly thread
+0xffffffff9dd47540    104  waiting   sem       702                   -  10  0xffffffff8195f000   77  _power_daemon_event_loop_
+0xffffffff9dbf6680    134  waiting   cvar:port 0xffffffff9d4fa638    -  10  0xffffffff81a97000  134  app_server
+0xffffffff8245cb00    140  waiting   cvar:port 0xffffffff9d4fa278    -  20  0xffffffff81fd6000  134  DMT is here for you, eventually
+0xffffffff9dd49240    145  waiting   cvar:port 0xffffffff9d4fa9f8    -  10  0xffffffff81fae000  145  Tracker
+0xffffffff80d26640    146  waiting   cvar:port 0xffffffff821c10e8    -  10  0xffffffff81973000  146  Deskbar
+0xffffffff9dbfa080    150  waiting   cvar:port 0xffffffff82016b28    -  10  0xffffffff81173000  134  GlobalFontManager
+0xffffffff9dbf8380    152  waiting   sem       919                   -  10  0xffffffff819ad000    1  net timer
+0xffffffff9dbf7500    153  waiting   sem       925                   -  15  0xffffffff81be4000    1  /dev/net/virtio/0 consumer
+0xffffffff9dbf9200    154  waiting   sem       924                   -   5  0xffffffff819b2000    1  ethernet link state checker
+0xffffffff80d291c0    155  waiting   sem       934                   -  90  0xffffffff81be9000    1  /dev/net/virtio/0 reader
+0xffffffff9dd41e40    156  waiting   sem       947                   -  15  0xffffffff819b7000    1  loop consumer
+0xffffffff9e041000    157  waiting   cvar:port 0xffffffff80c6c738    -  10  0xffffffff81bee000  157  sshd
+0xffffffff9e043b80    158  waiting   sem       965                   -  10  0xffffffff819bc000   75  services listener
+0xffffffff80d2aec0    159  zzz                                       -  15  0xffffffff81bf3000    1  virtio_gpu update
+0xffffffff9dd4af40    160  waiting   cvar:port 0xffffffff82016628    -  10  0xffffffff819c1000  134  screen manager
+0xffffffff9e045880    162  waiting   cvar:port 0xffffffff82016768    -  20  0xffffffff819c6000  162  input_server
+0xffffffff9e047580    164  waiting   sem       1003                  -  20  0xffffffff819cb000  134  parallel rows
+0xffffffff9e048400    165  waiting   cvar:port 0xffffffff8206cdb0    -  15  0xffffffff81c02000  134  d:0:baron
+0xffffffff9e049280    166  waiting   cvar:port 0xffffffff8201d118    -  15  0xffffffff819d0000  134  a:77:x-vnd.Haiku-powermanagemen
+0xffffffff9e04a100    167  waiting   cvar:port 0xffffffff8201d758    -  15  0xffffffff81a83000  134  a:75:x-vnd.haiku-net_server
+0xffffffff9e04af80    168  waiting   cvar:port 0xffffffff9d4fe788    -  15  0xffffffff81a88000  134  a:145:x-vnd.Be-TRAK
+0xffffffff9e04be00    169  waiting   cvar:port 0xffffffff8201bee0    -  15  0xffffffff81969000  134  a:72:x-vnd.Haiku-debug_server
+0xffffffff9e04cc80    170  waiting   cvar:port 0xffffffff821c15e8    -  15  0xffffffff81a8d000  134  a:99:x-vnd.Be.media-server
+0xffffffff9e04db00    171  waiting   cvar:port 0xffffffff82016128    -  15  0xffffffff81955000  134  a:76:x-vnd.haiku-package_daemon
+0xffffffff9e04e980    172  waiting   cvar:port 0xffffffff9d4feb48    -  15  0xffffffff81a92000  134  a:79:x-vnd.Haiku-SystemLogger
+0xffffffff9e2901c0    173  waiting   cvar:port 0xffffffff821dfc38    -  15  0xffffffff81fc7000  134  a:146:x-vnd.Be-TSKB
+0xffffffff9e291040    174  waiting   cvar:port 0xffffffff820163a8    -  15  0xffffffff81fd1000  134  a:162:x-vnd.Be-input_server
+0xffffffff9e291ec0    175  waiting   sem       1096                  -  19  0xffffffff81fcc000   99  notification broadcast
+0xffffffff9e292d40    176  waiting   cvar:port 0xffffffff8206cb30    - 103  0xffffffff81565000  162  _input_server_event_loop_
+0xffffffff9e2958c0    179  waiting   cvar:port 0xffffffff8206c3b0    -  10  0xffffffff81978000  145  launch looper
+0xffffffff9dd4cc40    181  waiting   cvar:port 0xffffffff9d4fef08    -  15  0xffffffff81fc2000  145  w>Desktop
+0xffffffff9dd45840    182  waiting   cvar:port 0xffffffff9e239790    - 105  0xffffffff81fbd000   99  media_server control
+0xffffffff9e298440    186  waiting   user                            -  15  0xffffffff81f68000  134  w:146:Deskbar
+0xffffffff9dd40fc0    188  waiting   cvar:port 0xffffffff9d4fe508    -  10  0xffffffff81bf8000  188  media_addon_server
+0xffffffff9dd4a0c0    189  waiting   cvar:port 0xffffffff9d4fe648    -  10  0xffffffff81bfd000  162  AddOnMonitor
+0xffffffff9dd483c0    190  waiting   cvar:umtx 0xffffffff9cd5ec20    -  90  0xffffffff81c1d000  134  event loop
+0xffffffff9e042d00    191  waiting   sem       1185                  -  95  0xffffffff81c22000  134  cursor loop
+0xffffffff80d23ac0    192  waiting   cvar:port 0xffffffff9e238658    -  10  0xffffffff814a1000  162  PathMonitor looper
+0xffffffff9e2992c0    193  waiting   sem       1209                  -  20  0xffffffff814a6000    1  ps2 service
+0xffffffff80d22c40    195  waiting   cvar:port 0xffffffff9e238f18    -  15  0xffffffff814b0000  134  a:188:x-vnd.Be.addon-host
+0xffffffff9e29a140    197  waiting   cvar:port 0xffffffff9e239650    -  20  0xffffffff819da000  188  _BMediaRoster_
+0xffffffff9e29afc0    198  waiting   cvar:port 0xffffffff9d4ff640    -  12  0xffffffff819df000  188  media_addon_server control
+0xffffffff9e29be40    199  waiting   cvar:port 0xffffffff8206c270    -  12  0xffffffff819e4000  188  System clock control
+0xffffffff9e29ccc0    200  waiting   sem       1259                  - 104  0xffffffff819e9000  162  AT Keyboard 1 LEDs
+0xffffffff9e29db40    201  waiting   sem       1267                  - 104  0xffffffff819ee000  162  AT Keyboard 1 watcher
+0xffffffff9e29e9c0    202  waiting   sem       1271                  - 104  0xffffffff819f3000  162  Extended PS/2 Mouse 1 watcher
+0xffffffff9e2f0200    203  waiting   cvar:hid  0xffffffff9d654498    - 104  0xffffffff819f8000  162  USB Tablet 1 watcher
+0xffffffff9e2f2d80    206  waiting   cvar:port 0xffffffff9e239510    -   5  0xffffffff81a07000  162  screensaver controller
+0xffffffff9e2f4a80    208  waiting   cvar:port 0xffffffff9e230de0    -  20  0xffffffff8196e000   99  _BMediaRoster_
+0xffffffff9e041e80    209  waiting   cvar:port 0xffffffff82072b08    -  10  0xffffffff81fe5000  162  Shortcuts map watcher
+0xffffffff9dd466c0    210  waiting   cvar:port 0xffffffff9e238a18    -  10  0xffffffff81fa4000  162  Shortcuts commands executor
+0xffffffff9e294a40    214  waiting   cvar:port 0xffffffff9d4fec88    -  10  0xffffffff81a0c000  145  PathMonitor looper
+0xffffffff9e2f5900    215  waiting   cvar:port 0xffffffff9e230b60    -  20  0xffffffff81a11000  146  _BMediaRoster_
+0xffffffff9e296740    216  zzz                                       -   5  0xffffffff81521000  146  Expando Window Watcher
+0xffffffff9e2f8480    220  waiting   cvar:port 0xffffffff9e239dd0    -  15  0xffffffff81535000  134  w:146:Twitcher
+0xffffffff9e2f9300    221  waiting   cvar:port 0xffffffff9e2303e0    -  15  0xffffffff81c6e000  134  w:146:offscreen
+0xffffffff9e2fa180    222  waiting   cvar:port 0xffffffff9e238798    -  15  0xffffffff81c73000  146  w>Twitcher
+0xffffffff9e2fb000    223  waiting   cvar:port 0xffffffff8201db18    -  15  0xffffffff81c78000  146  w>Deskbar
+0xffffffff9e2fbe80    224  waiting   cvar:port 0xffffffff9e240528    -  20  0xffffffff81c7d000  145  _BMediaRoster_
+0xffffffff9e2fcd00    225  waiting   sem       1429                  -  20  0xffffffff81c82000  145  source refresh
+0xffffffff9e2fdb80    226  waiting   cvar:port 0xffffffff9e2302a0    -  15  0xffffffff81c87000  134  w:145:offscreen
+0xffffffff9e2fea00    227  waiting   sem       1446                  -  20  0xffffffff81c8c000  145  source refresh
+0xffffffff9e3a0240    228  waiting   cvar:port 0xffffffff9e239b50    -  15  0xffffffff81c91000  134  w:145:offscreen
+0xffffffff9e3a10c0    229  waiting   cvar:port 0xffffffff9e230160    -  15  0xffffffff81c96000  134  w:145:Tracker status
+0xffffffff9e3a2dc0    231  waiting   cvar:port 0xffffffff9e238158    -  15  0xffffffff81a02000  145  w>Tracker status
+0xffffffff9e3a4ac0    236  waiting   cvar:port 0xffffffff9e240de8    -   5  0xffffffff814b5000  145  TrashWatcher
+0xffffffff9e3a5940    237  waiting   cvar:port 0xffffffff9e239290    -   5  0xffffffff8152b000  145  ClipboardRefsWatcher
+0xffffffff9e3a7640    239  zzz                                       -   5  0xffffffff81ca0000  145  TrackerTaskLoop
+0xffffffff9e3a84c0    241  waiting   user                            -  15  0xffffffff81caa000  134  w:145:home
+0xffffffff9e3a9340    242  waiting   cvar:port 0xffffffff9e246b70    -  15  0xffffffff81caf000  145  w>home
+0xffffffff9e2f6780    244  waiting   cvar:port 0xffffffff9e246cb0    -  15  0xffffffff81cb9000  145  w>wptest
+0xffffffff9e3ab040    246  waiting   cvar:port 0xffffffff9e239f10    -  15  0xffffffff81cc3000  145  w>reload
+0xffffffff9e2f3c00    292  waiting   cvar:port 0xffffffff9e230660    - 120  0xffffffff81526000  188  Audio Mixer control
+0xffffffff9e040180    435  waiting   cvar:team 0xffffffff9e10e738    -  10  0xffffffff81b82000  435  bash
+0xffffffff9e3d5980    436  waiting   cvar:team 0xffffffff9e108338    -  10  0xffffffff81b6e000  436  stress-ng
+0xffffffff9e2f1080    437  waiting   mutex     0xffffffff8213ed88    -  10  0xffffffff81b78000  437  stress-ng
+0xffffffff9e3d0280    438  waiting   mutex     0xffffffff8213ed88    -  10  0xffffffff81b7d000  438  stress-ng
+0xffffffff9e044a00    441  waiting   sem       2788                  -  10  0xffffffff81b96000  441  sshd-session
+0xffffffff9dd4e940    446  waiting   sem       2822                  -  10  0xffffffff81baf000  446  sshd-session
+0xffffffff9e3d8500    448  waiting   cvar:port 0xffffffff80c6c738    -  10  0xffffffff81b91000  448  sshd-session
+0xffffffff9e3db080    451  waiting   cvar:port 0xffffffff80c6c738    -  10  0xffffffff81b5a000  451  sshd-session
+0xffffffff9e3d1100    453  waiting   sem       2876                  -  10  0xffffffff9c007000  453  screen_blanker
+0xffffffff9e293bc0    455  waiting   cvar:port 0xffffffff9e5cb758    -  15  0xffffffff9c00c000  134  a:453:x-vnd.Haiku.screenblanker
+0xffffffff9e3a1f40    456  waiting   cvar:port 0xffffffff9e5cbb18    -  15  0xffffffff81fa9000  134  w:453:ScreenSaver Window
+0xffffffff9e3d4b00    457  waiting   sem       2862                  -  15  0xffffffff814ab000  453  direct daemon
+0xffffffff9e3d7680    458  waiting   cvar:port 0xffffffff9e5c6280    -  15  0xffffffff81ca5000  134  w:453:Enter password
+0xffffffff9e3da200    459  zzz                                       -  15  0xffffffff81530000  453  w>ScreenSaver Window
+kdebug> ady
+Unknown command "ady". Enter "help" to get a list of all supported commands.
+
+kdebug> mounts
+address             id root               covers             cookie             fs_name
+0xffffffff820a00e0   1 0xffffffff827e0000 0x0000000000000000 0xffffffff82583f88 rootfs
+0xffffffff820a01c0   2 0xffffffff827e0100 0xffffffff827e0080 0xffffffff82584028 devfs
+0xffffffff820a0c40   3 0xffffffff827e0b00 0xffffffff827e0180 0xffffffff82420700 bfs
+0xffffffff820a0d20   4 0xffffffff827e5c00 0xffffffff827e0b80 0xffffffff80c74038 packagefs
+0xffffffff820aa720   5 0xffffffff827e6380 0xffffffff827e6100 0xffffffff80c74db8 packagefs
+0xffffffff820af960   6 0xffffffff9d7b0888 0xffffffff9d7b0608 0xffffffff821e5d90 ramfs

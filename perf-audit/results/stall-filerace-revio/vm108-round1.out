@@ -1,0 +1,56 @@
+snapshot-ok
+======== filerace: fresh boot
+hrev60072+2027 Dec  6 2026 14:0
+   Root Inode: 524288
+23
+--- KDL key check on a healthy VM
+after key: ping-FAIL
+after continue: ping-ok
+ssh-ok
+started
+Read from remote host 192.168.250.133: Connection reset by peer
+client_loop: send disconnect: Connection reset by peer
+t+20s ssh-FAIL ping-FAIL vmcpu=0
+t+43s ssh-FAIL ping-FAIL vmcpu=1.02094356264214
+t+65s ssh-FAIL ping-FAIL vmcpu=0.602543046260797
+t+88s ssh-FAIL ping-FAIL vmcpu=0
+filerace: STALLED; watching 2 more min
+t+120s ssh-FAIL ping-FAIL vmcpu=1.02121957449321
+t+162s ssh-FAIL ping-FAIL vmcpu=1.02079811236897
+t+205s ssh-FAIL ping-FAIL vmcpu=1.02039508622391
+t+247s ssh-FAIL ping-FAIL vmcpu=1.02045207508627
+[filerace] in KDL? ping-FAIL
+reset-sent
+previous_syslog: 2227 lines
+1646:Welcome to Kernel Debugging Land...
+1890:PANIC: vm_page_fault: unhandled page fault in kernel space at 0x0, ip 0xffffffff80153e40
+1892:Welcome to Kernel Debugging Land...
+2043:PANIC: -1/2 CPUs are not trapped in the kernel debugger!
+2044:Welcome to Kernel Debugging Land...
+======== revio: fresh boot
+hrev60072+2027 Dec  6 2026 14:0
+   Root Inode: 524288
+23
+started
+t+35s ssh-FAIL ping-ok vmcpu=0.90831216705343
+t+71s ssh-FAIL ping-ok vmcpu=1.03721499164192
+t+106s ssh-FAIL ping-ok vmcpu=0.937285382493864
+t+142s ssh-FAIL ping-ok vmcpu=1.03686300674553
+revio: STALLED; watching 2 more min
+t+172s ssh-FAIL ping-ok vmcpu=1.03638617189781
+t+228s ssh-FAIL ping-ok vmcpu=0.94403830610422
+t+269s ssh-FAIL ping-ok vmcpu=1.03853190149791
+t+309s ssh-FAIL ping-ok vmcpu=1.03731610875901
+[revio] in KDL? ping-FAIL
+reset-sent
+previous_syslog: 9259 lines
+9007:Welcome to Kernel Debugging Land...
+9047:PANIC: -1/2 CPUs are not trapped in the kernel debugger!
+9048:Welcome to Kernel Debugging Land...
+9086:Welcome to Kernel Debugging Land...
+======== cleanup: rollback
+vm status running
+ls: cannot access '/boot/home/soak': No such file or directory
+ 21:26:25  up  0:00,  0 users,  load average: 0.00, 0.00, 0.00
+snapshot-deleted
+ALL-DONE
