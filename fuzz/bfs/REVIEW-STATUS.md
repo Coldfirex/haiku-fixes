@@ -1,0 +1,31 @@
+# BFS fuzz branches: completeness review (2026-12-14)
+
+Checked for each branch: similar code elsewhere (siblings), error paths,
+locks, 32/64-bit, the boot loader (it compiles BPlusTree.cpp with
+_BOOT_MODE), style (80 columns, tabs, CRLF kept), comments. Haiku master has
+the same code for every one. No open or merged RenkuOS PR touches these
+places (BFS PRs #964, #994: no overlap).
+
+| branch | result |
+|--------|--------|
+| bfs-superblock-check | ok. The boot loader does not call disk_super_block::IsValid(). noindex/Initialize zero runs and the log positions (block numbers, taken modulo the log size) covered after the initialize regression. |
+| bfs-block-range | ok. IsValidBlockRange() compares with NumBlocks() - count (no overflow). The B+tree check is under !_BOOT_MODE; the boot loader does not include CachedBlock.h. Trim() now returns SetTo() errors. |
+| bfs-allocated-size | ok. Stream sizes bounded by the volume (no holes in BFS), short symlinks exempt; AllocatedSize() no longer divides by 0. |
+| bfs-btree-node-size | ok. BFS and BeOS only write 1024-byte nodes. |
+| bfs-inode-small-data | ok. IsLast() checks the position first; Size() >= header + 4, so the loop ends. Names are written with strcpy() and read with strcmp() everywhere, so the terminator check only refuses what the code already over-reads. VM 108's boot volume (448k files) mounts and checks clean with it. |
+| bfs-index-tree | ok. |
+| bfs-btree-duplicates | ok. All three fragment index users checked; CountDuplicates() (also in the boot loader) returns 0 for damaged counts; _FindInternal() keeps the order. |
+| bfs-btree-remove-key | ok. |
+| bfs-visitor-vnode-refs | ok. |
+| bfs-visitor-dir-cycle | ok. ~FileSystemVisitor() calls Stop() (frees the set); "." and ".." are skipped before; about 1 MB per 31k directories, only during checkfs. |
+| bfs-checkblocks-bound | ok. |
+| bfs-grow-failure-count | ok. |
+| bfs-inode-self-run | ok. |
+| bfs-btree-walk-bound | CHANGED in review (f0a1765818): _MaxNodes() bounded nodes by the stream's file size; a node past it can still be read (CachedNode checks the header's maximum size, FindBlockRun() any allocated block), and Volume only prints "B+tree header size doesn't fit file size" and goes on, so a healthy walk could have stopped early on such a volume. Now: the header's maximum size, at most the stream's allocated size. Boot loader: Stream is a bfs_inode, so _MaxNodes() reads data directly there (#if _BOOT_MODE). fix16 clean (regress, init matrix, replay of all images, rr). |
+| bfs-inode-alloc-in-use | ok. get_vnode_removed() takes sVnodeLock (read) just before new_vnode() takes it; checked whether published now or later; the destructor frees the run in the aborted transaction. |
+| bfs-reserved-repair | ok. Group index < group count (reserved blocks are on the volume); uint16 start as in the existing code; read-only path unchanged. |
+| bfs-treecheck-levels | CHANGED in review (ab650e55f3): with the limit at least 1, a header declaring 0 levels no longer counted an error at the root; the level check now also compares with the declared count, as before. |
+
+Still to do: build the boot loader (haiku_loader, EFI loader) with bfs-all
+and boot from it; a quick kernel round on the new nightly (hrev60072+2732);
+REVIEW.md (PlanAndGovernance) checks per PR when the PR texts are written.

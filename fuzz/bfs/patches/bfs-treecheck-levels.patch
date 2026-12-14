@@ -1,4 +1,4 @@
-From b55338bb7d5b850b19b3fec9ec9b3d917c91b403 Mon Sep 17 00:00:00 2001
+From ab650e55f3face0d14a84186607d68cf959bc595 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Mon, 14 Dec 2026 10:59:21 -0600
 Subject: [PATCH] bfs: limit the B+tree levels TreeCheck allocates for
@@ -29,7 +29,7 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  1 file changed, 18 insertions(+), 4 deletions(-)
 
 diff --git a/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp b/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
-index f648443615..2078ee4e1c 100644
+index f648443615..0df846d656 100644
 --- a/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
 +++ b/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
 @@ -130,13 +130,12 @@ struct TreeCheck {
@@ -75,7 +75,7 @@ index f648443615..2078ee4e1c 100644
  		return B_OK;
  	}
 -	if (level >= fHeader.MaxNumberOfLevels()) {
-+	if (level >= check.LevelLimit()) {
++	if (level >= fHeader.MaxNumberOfLevels() || level >= check.LevelLimit()) {
  		dprintf("inode %" B_PRIdOFF ": maximum level surpassed at %" B_PRIdOFF
  			"!\n", fStream->ID(), offset);
  		check.FoundError();
