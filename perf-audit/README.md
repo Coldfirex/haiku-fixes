@@ -357,3 +357,10 @@ Suspect for the laptop's halving at 8 clients, not confirmed: every screen updat
 (CopyBackToFront(), HWInterface.cpp); the back buffer is always used (AccelerantHWInterface::_UpdateBackBuffer)
 and the compositor (off by default) presents through the same lock. On the VM the front buffer is ordinary
 memory, so the copy is cheap there. Next: profile on the laptop (8 CPUs, real VRAM) with -s 8, SIGINT only.
+F26 laptop (results/laptop-appscal.txt): all modes peak at 4 clients and fall to ~40% of that at 8: frame
+54k/104k/182k/143k/69k, text 98k/188k/325k/274k/123k, bitmap 53k/99k/169k/135k/61k at 1/2/4/6/8. Profile at 8 text
+clients: 71% idle (cstates_idle), thread_block 8.6%, ConditionVariable wait/notify 8%; no drawing code and no
+CopyBackToFront in the top 70. The CopyBackToFront/fFloatingOverlaysLock suspect is ruled out: frame mode (one
+round trip, no drawing) collapses as much as drawing, and the CPUs sit idle. The loss is in waking threads once
+clients + server threads (2 per client) exceed the CPU count. Next: same pattern without app_server (portpong.c,
+pingpong.c pairs) to see whether it is the scheduler.
