@@ -65,5 +65,5 @@ saved hangs finish with fix18 and later.
 | bfs-file-map-unaligned (X, c5f16dd841) | ok by reading. Only caller is the kernel's file map, which asks below the file size; no other file system here has the same rounding. No locks, no 32-bit types involved (off_t). |
 | bfs-double-indirect-port (6ff1a2c270) | ok by reading. Freeing at level 0 only when the whole array lies past the size; max only goes down, and both levels set the same value; _AddBlockRun() accepts rest = NULL; NeedsTrimming() still trims if the size is below the range. Inode.cpp is not in the boot loader. |
 
-Both build without warnings as bfs add-on on x86 gcc2 (with each other). PR
-drafts in prs/. Open: x86_64 tests, REVIEW.md, build of each branch alone.
+Built together as bfs add-on on x86 gcc2 (jam succeeded; log not checked for
+warnings). PR drafts in prs/. Open: x86_64 tests, REVIEW.md, build of each branch alone.
