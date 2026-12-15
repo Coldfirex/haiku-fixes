@@ -94,8 +94,7 @@ Campaigns c16 (fix19) and c17 (fix20): 80000 images each, no findings.
 
 Soak of bfs-all21 on VM 109 (nightly kernel 5106ec28, bfs b265fe0a, no jam
 warnings): 120 of 120 cycles clean (40 each at 2, 1, 4 KiB). Hard resets:
-rounds 1-9, 430 MB synced data, 0 wrong bytes, checkfs clean; rounds 10-12
-running. Logs in all21-logs/.
+12 rounds, 572 MB synced data, 0 wrong bytes, checkfs clean. Logs in all21-logs/.
 Round 9: VM up with idle CPUs but no network after the reset: one
 DHCP_DISCOVER, then no further DHCP, DAD or SLAAC line (the other five boots in
 that log got an offer). Probably the "Network stack: deadlock at boot" entry in
