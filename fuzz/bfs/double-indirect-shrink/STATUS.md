@@ -120,3 +120,13 @@ pulled during writes (headless-boot, 3 of 4 tries, vnode undertaker). Both go
 through the fsync in free_vnode(), which #1361 covers by reading; not tested
 with it yet. Watch its snooze loop if an I/O request never completes.
 headless-boot was asked to retest the USB case with #1361.
+
+## Crash rounds, VM 109 scratch disk (port + X, bfs 659a6383, 2026-12-15)
+Hard reset during the stress, then mount, compare every synced byte, checkfs.
+- Rounds 1-6 counted fsync() as synced: all files missing in rounds 1-4, files
+  30-40 % short in round 6. checkfs clean. This is the known fsync() bug (the
+  journal is not committed; hf bfs-fsync-durable/, not submitted; air/OS
+  d7d74d7f1b fixes it too), not these patches.
+- From round 7 the tool calls sync(): rounds 7 and 8 had 0 bad bytes, checkfs
+  clean. Files stay near 2 MB there, so crashG.sh grows them into the double
+  indirect range first (queued).

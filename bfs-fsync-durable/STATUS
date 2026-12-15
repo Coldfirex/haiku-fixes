@@ -324,3 +324,10 @@ Testing still to do before submission (filesystem: test a lot):
   Still to measure: speed on the laptop USB stick (data allocations skip
   busy blocks; ENOSPC retry does a full write-back).
 2026-12-05: VM 108 ~/t15585/evidence-realdisk-fsync3-iter1-prereplay.img, evidence-fsync3-iter3-prereplay.img and evidence-fsync-iter11/ deleted with the user's OK (disk full); conclusions above are kept.
+
+2026-12-15: seen again in the crash rounds of fuzz/bfs/double-indirect-shrink:
+after a reset 12-28 s into an append/cut/fsync load, all six fsynced files were
+gone (4 of 4 rounds, VM 109); with sync() in place of fsync() nothing was lost.
+Prior art: air/OS d7d74d7f1b (2026-10-26), smaller than ours: bfs_fsync()
+writes the log entry if the inode changed in it, the VFS flushes the drive
+cache. Compare with fsync-snapshot.patch before submitting.
