@@ -1,0 +1,27 @@
+bt: bluetooth_std_ops: Connection Thread error
+Thread 184 "w:146:Desktop" running on CPU 0
+kdebug> 
+kdebug> running
+thread                 id  state     wait for  object              cpu pri  stack              team  name
+0xffffffff80d200c0     54  running   -                               1  11  0xffffffff81366000    1  page writer: /dev/disk/scsi/1/0
+0xffffffff9dff3bc0    184  running   -                               0  15  0xffffffff8af52000  136  w:146:Desktop
+kdebug> bt
+stack trace for thread 184 "w:146:Desktop"
+22 00007ff51f1b14e0 (+  16) 000002060f1cbe4a   </boot/system/servers/app_server> MessageLooper::_message_thread(void*) + 0x0a
+23 00007ff51f1b1500 (+  32) 0000010d3273d299   </boot/system/lib/libroot.so> _thread_do_exit_work (nearest) + 0x49
+24 0000000000000000 (+   0) 00007f8445d73258   <commpage> commpage_thread_exit + 0x00
+kdebug> cpu 1
+PANIC: -1/2 CPUs are not trapped in the kernel debugger!
+Thread 54 "page writer: /dev/disk/scsi/1/0" running on CPU 1
+kdebug> bt
+stack trace for thread 54 "page writer: /dev/disk/scsi/1/0"
+17 ffffffff8136aeb0 (+ 232) ffffffff80092ba1   <kernel_x86_64> thread_yield + 0x61
+18 ffffffff8136afb0 (+ 256) ffffffff8015e2f0   <kernel_x86_64> ModifiedPageQueue::_PageWriter() + 0x710
+19 ffffffff8136afd0 (+  32) ffffffff80095be8   <kernel_x86_64> common_thread_entry(void*) + 0x38
+kdebug> cpu 0
+Thread 184 "w:146:Desktop" running on CPU 0
+kdebug> ready
+thread                 id  state     wait for  object              cpu pri  stack              team  name
+0xffffffff801f60c0      1  ready     -                               -   0  0xffffffff81001000    1  idle thread 1
+0xffffffff801f6f40      2  ready     -                               -   0  0xffffffff81a8c000    1  idle thread 2
+kdebug> 

@@ -1,0 +1,25 @@
+State: TESTING (not submitted). Hang tests done on both VMs (fix holds); still to do before the PR: FS soak, laptop A/B (throughput + USB slow-device stall test from #960), 80-col/style recheck, user approval.
+topic: t15585 stall lead; "revio" livelock found 2026-12-14 (perf-audit/results/stall-filerace-revio). User 2026-12-14: port the air/OS fix in parts, "yes, start with PR 1".
+branch: page-writer-unwritable-rest (local, worktree S1/wtpw) on RenkuOS/Source main df460eb581
+commit: e1948df5ee (author jmgasper, committer Alan Shearer), Ported-from air/OS 8e4cf38eac20e1521f61f00722b645952902ef64 (in part), Ported-from-license MIT. 2 files +79/-10.
+what: page writer counts pages whose vnode it cannot reference (once per run of one cache), those pages do not count against the quota, a queue with nothing writable is never over quota (#960 fair share: active queues = queues with something writable), and after a pass that found nothing to write it notifies quota waiters and rests 250 ms.
+left for later PRs (decide after this one): 2) notify waiters before a run's references are released; 3) file_cache 10 s limit on the quota wait; 4) wired pages leave the modified queue. Skipped: air/OS 12c3b12979 (their async runs only).
+existing-prs (checked 2026-12-14):
+- RenkuOS: none on this loop (searched page writer, vm_page_writer, ModifiedPageQueue, AcquireUnreferencedStoreRef). #960 (mine, merged) is the fair share this keeps; #563, #996 merged, other parts of the page writer; #1136 (idumych, open) touches file_cache.cpp/vm.cpp, not this file. main df460eb581..origin/main: no change to vm_page_writer.cpp / ModifiedPageQueue.h.
+- Haiku master: same loop (thread_yield on AcquireUnreferencedStoreRef failure, no rest).
+- air/OS: the source, 8e4cf38eac (jmgasper, 2026-11-24, issue #146), plus 12c3b12979 for its async runs.
+- R5OS: #5457 lists 8e4cf38/12c3b12 as not ported; #5481 ported air/OS's async page-writer runs (not this).
+tests so far (evidence/):
+- VM 108 (x86_64, 2 vCPU), test packages from the 2732 nightly with kernel from main df460eb581 (base 60733f47) or + this (0a7146e9): stress-ng 0.21.04 --revio 2 x5, --revio 2 --filerace 2 x2, --revio 4 x1, 30 s each on /boot/home: base HANG 5/8 (revio1-3, mix1, revio4x), fix 0/8. The fix half was rerun after my host stopped the first run (low memory on the host); base half from the first run.
+- VM 109 (x86_gcc2 hybrid, 2 vCPU): base (6b4c218d) HANG 2/8 (revio1, revio4), fix (dceddabc) 0/8.
+- Hang captures (KDL via Proxmox sendkey, previous_syslog): 6 of 7 show "page writer: /dev/disk/scsi/1/0" running at priority 11 in ModifiedPageQueue::_PageWriter (+0x710 = thread_yield after AcquireUnreferencedStoreRef fails, or +0x4ca), with up to 30k "vnode ... is busy" lines; the 7th (VM 108 revio3) has no thread list.
+- Throughput (1 GiB dd + sync / stress-ng hdd bogo-ops/s, before and after the hang runs): VM 108 base 7151 ms / 41.9k (before only: the VM was reset after the last hang), fix 4645/3574 ms, 40.4k/50.3k; VM 109 base 4505/2531 ms, 14.8k/19.1k; fix 2316/3002 ms, 20.0k/20.1k. Noisy VMs: no loss visible; the laptop A/B will give real numbers.
+- "vnode busy" counts in the .out files are cumulative over the whole syslog (earlier boots included), so they are not per-run numbers: do not quote them.
+review (so far):
+- fUnwritablePages is read and written only under the queue's fLock (same lock IsOverQuota already takes for fCount); clamped to fCount before the subtraction, page_num_t cannot wrap.
+- AcquireUnreferencedStoreRef: VMVnodeCache returns B_BUSY for a vnode being freed; VMAnonymousCache returns B_OK; VMCache returns B_ERROR. All three: the page stays queued and is counted unwritable, as before it stayed queued (thread_yield removed).
+- active-queue count for #960 now follows "estimate != 0"; with no unwritable pages that is the old "count != 0" (estimate = count * duration, duration >= 1 ms default).
+- destructor drops the active count by the same condition it was raised.
+- WaitIfOverQuota callers: file_cache.cpp:864 only.
+- 32/64-bit: page_num_t and bigtime_t arithmetic unchanged in kind; gcc2 kernel builds (VM 109).
+- REVIEW.md: kernel VM (high risk): both arches, 32-bit gcc2, A/B with test packages, stress reproducer before/after, revert plan; 2 files +79/-10; trailers Ported-from + Ported-from-license, Signed-off-by, Assisted-by; original author kept. Still open: FS soak, real-hardware A/B.

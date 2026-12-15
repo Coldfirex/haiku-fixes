@@ -1,0 +1,22 @@
+bt: bluetooth_std_ops: Connection Thread error
+Thread 2 "idle thread 2" running on CPU 1
+kdebug> 
+kdebug> running
+thread         id  state     wait for  object      cpu pri  stack      team  name
+0x801df960      2  running   -                       1   0  0x819e9000    1  idle thread 2
+0x82ccea00     55  running   -                       0  11  0x81a97000    1  page writer: /dev/disk/scsi/1/0
+kdebug> bt
+stack trace for thread 2 "idle thread 2"
+ 7 819ecc9c (+  64) 800bb2cb   <kernel_x86> ExpressionParser<[32m0x819eccc8[0m>::EvaluateCommand(char const*: [34m0x801f1e00[0m [36m"bt"[0m, int&: [34m0x819eccc4[0m) + 0x2db
+kdebug> cpu 1
+already running on CPU 1
+kdebug> bt
+stack trace for thread 2 "idle thread 2"
+ 7 819ecc9c (+  64) 800bb2cb   <kernel_x86> ExpressionParser<[32m0x819eccc8[0m>::EvaluateCommand(char const*: [34m0x801f2600[0m [36m"bt"[0m, int&: [34m0x819eccc4[0m) + 0x2db
+kdebug> cpu 0
+PANIC: -1/2 CPUs are not trapped in the kernel debugger!
+Thread 55 "page writer: /dev/disk/scsi/1/0" running on CPU 0
+kdebug> ready
+thread         id  state     wait for  object      cpu pri  stack      team  name
+0x801df500      1  ready     -                       -   0  0x81001000    1  idle thread 1
+kdebug> 
