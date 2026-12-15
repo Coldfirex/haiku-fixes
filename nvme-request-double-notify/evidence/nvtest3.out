@@ -1,0 +1,129 @@
+args: -drive file=/var/lib/vz/images/108/nvme-test.raw,if=none,id=nvmtest,format=raw -device nvme,serial=nvmtest01,drive=nvmtest
+sector = "614400"
+[fix] driver 3fb7a001 raw 
+   Total Blocks:    1.0 GiB (524288 blocks)
+[fix plain 1] write rc=0;sync rc=0;unmount rc=0;content same after remount;ROUND-END;
+   Total Blocks:    1.0 GiB (524288 blocks)
+[fix err 1] write rc=0;sync rc=0;unmount: unmounting failed: Device/File/Resource busy;unmount rc=1;mount: Device/File/Resource busy;content same after remount;unmount: unmounting failed: Device/File/Resource busy;ROUND-END;
+KERN: [33mnvme_disk:[0m I/O failed: I/O error
+KERN: [33mnvme_disk:[0m write at LBA 614400 of 2048 blocks failed!
+KERN: [33mnvme_disk:[0m I/O failed: I/O error
+   Total Blocks:    1.0 GiB (524288 blocks)
+[fix err 2] VM DOWN
+3164:PANIC: acquire_vnode(0xffffffff9e1cfa40, 131075): node wasn't used!
+3165-Welcome to Kernel Debugging Land...
+3166-revision: hrev60072+2732
+3167-Thread 460 "unmount" running on CPU 0
+3168-stack trace for thread 460 "unmount"
+3169-    kernel stack: 0xffffffff81cbe000 to 0xffffffff81cc3000
+3170-      user stack: 0x00007fa050e0f000 to 0x00007fa054e0f000
+3171-frame                       caller             <image>:function + offset
+3172- 0 ffffffff81cc2680 (+  32) ffffffff8016747b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+3173- 1 ffffffff81cc26d0 (+  80) ffffffff800bd2a0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+3174- 2 ffffffff81cc2730 (+  96) ffffffff800beb29   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+3175- 3 ffffffff81cc2790 (+  96) ffffffff800beebe   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x6e
+3176- 4 ffffffff81cc2880 (+ 240) ffffffff800bf2ba   <kernel_x86_64> panic + 0xba
+3177- 5 ffffffff81cc28b0 (+  48) ffffffff8011ab89   <kernel_x86_64> acquire_vnode + 0xa9
+3178- 6 ffffffff81cc28e0 (+  48) ffffffff815a5ec5   <bfs> bfs_io(fs_volume*, fs_vnode*, void*, IORequest*) + 0x55
+3179- 7 ffffffff81cc2930 (+  80) ffffffff80122d46   <kernel_x86_64> vfs_vnode_io + 0x36
+3180- 8 ffffffff81cc2aa0 (+ 368) ffffffff8012366e   <kernel_x86_64> vfs_write_pages + 0x9e
+3181- 9 ffffffff81cc2ac0 (+  32) ffffffff8005e4d4   <kernel_x86_64> VMVnodeCache::Write(long, generic_io_vec const*, unsigned long, unsigned int, unsigned long*) + 0x24
+3182-10 ffffffff81cc2af0 (+  48) ffffffff8015476e   <kernel_x86_64> PageWriteTransfer::Schedule(unsigned int) + 0x5e
+3183-11 ffffffff81cc2e00 (+ 784) ffffffff801551d8   <kernel_x86_64> vm_page_write_modified_page_range + 0x478
+3184-12 ffffffff81cc2e20 (+  32) ffffffff8015fd77   <kernel_x86_64> VMCache::WriteModified() + 0x27
+3185-13 ffffffff81cc2e60 (+  64) ffffffff801103fe   <kernel_x86_64> free_vnode(vnode*, bool) + 0x7e
+3186-14 ffffffff81cc2ed0 (+ 112) ffffffff80118f72   <kernel_x86_64> fs_unmount(char*, int, unsigned int, bool) + 0x2e2
+3187-15 ffffffff81cc2f20 (+  80) ffffffff8011f9d3   <kernel_x86_64> _user_unmount + 0xc3
+3188-16 ffffffff81cc2f30 (+  16) ffffffff801691f1   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+3189-user iframe at 0xffffffff81cc2f30 (end = 0xffffffff81cc2ff8)
+3190- rax 0x6a                  rbx 0x7fa054e0f6c8        rcx 0x138f49c3d8c
+3191- rdx 0x1                   rsi 0x0                   rdi 0x7fa054e0f6c8
+3192- rbp 0x7fa054e0ec60         r8 0x80                   r9 0x63299489c0
+3193- r10 0x138f49c40ac         r11 0x246                 r12 0x7fa054e0f650
+3194- r13 0x7fa054e0f6c0        r14 0x0                   r15 0x0
+3195- rip 0x138f49c3d8c         rsp 0x7fa054e0ebb8     rflags 0x246
+3196- vector: 0x63, error code: 0x0
+[33mnvme_disk:[0m write at LBA 614400 of 512 blocks failed!
+[33mnvme_disk:[0m I/O failed: I/O error
+[33mnvme_disk:[0m write at LBA 614400 of 512 blocks failed!
+[33mnvme_disk:[0m I/O failed: I/O error
+[33mnvme_disk:[0m write at LBA 614400 of 512 blocks failed!
+[33mnvme_disk:[0m I/O failed: I/O error
+    upgrade package haiku-r1~beta6_hrev60072_2732-52 to r1~beta6_hrev60072_2732-51 from local file
+[base] driver 396ec40d raw 
+   Total Blocks:    1.0 GiB (524288 blocks)
+[base plain 1] write rc=0;sync rc=0;unmount rc=0;content same after remount;ROUND-END;
+KERN: [33mnvme_disk:[0m I/O failed: I/O error
+KERN: [33mnvme_disk:[0m write at LBA 614400 of 512 blocks failed!
+KERN: [33mnvme_disk:[0m I/O failed: I/O error
+   Total Blocks:    1.0 GiB (524288 blocks)
+[base err 1] VM DOWN
+1814:PANIC: acquire_spinlock(): Failed to acquire spinlock 0xffffffff9e0c0ef8 for a long time (value: deadbeef)
+1815-Welcome to Kernel Debugging Land...
+1816-revision: hrev60072+2732
+1817-Thread 48 "page writer: /dev/disk/nvme/0/r" running on CPU 1
+1818-stack trace for thread 48 "page writer: /dev/disk/nvme/0/r"
+1819-    kernel stack: 0xffffffff8137a000 to 0xffffffff8137f000
+1820-frame                       caller             <image>:function + offset
+1821- 0 ffffffff8137e8a0 (+  32) ffffffff8016747b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+1822- 1 ffffffff8137e8f0 (+  80) ffffffff800bd2a0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+1823- 2 ffffffff8137e950 (+  96) ffffffff800beb29   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+1824- 3 ffffffff8137e9b0 (+  96) ffffffff800beebe   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x6e
+1825- 4 ffffffff8137eaa0 (+ 240) ffffffff800bf2ba   <kernel_x86_64> panic + 0xba
+1826- 5 ffffffff8137ead0 (+  48) ffffffff8007e3ac   <kernel_x86_64> acquire_spinlock + 0xac
+1827- 6 ffffffff8137eb20 (+  80) ffffffff800a2115   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0x235
+1828- 7 ffffffff8137eb50 (+  48) ffffffff800ea47f   <kernel_x86_64> IORequest::SetStatusAndNotify(int) + 0x1f
+1829- 8 ffffffff8137ebd0 (+ 128) ffffffff816220a6   <nvme_disk> nvme_disk_io(void*, IORequest*) + 0x206
+1830- 9 ffffffff8137ec20 (+  80) ffffffff80122d46   <kernel_x86_64> vfs_vnode_io + 0x36
+1831-10 ffffffff8137ed10 (+ 240) ffffffff80122ffa   <kernel_x86_64> do_iterative_fd_io_iterate(void*, IORequest*, bool*) + 0x25a
+1832-11 ffffffff8137ed70 (+  96) ffffffff801233aa   <kernel_x86_64> do_iterative_fd_io + 0x10a
+1833-12 ffffffff8137edc0 (+  80) ffffffff80122d46   <kernel_x86_64> vfs_vnode_io + 0x36
+1834-13 ffffffff8137ede0 (+  32) ffffffff8005e503   <kernel_x86_64> VMVnodeCache::WriteAsync(long, generic_io_vec const*, unsigned long, unsigned long, unsigned int, AsyncIOCallback*) + 0x23
+1835-14 ffffffff8137ee20 (+  64) ffffffff80154756   <kernel_x86_64> PageWriteTransfer::Schedule(unsigned int) + 0x46
+1836-15 ffffffff8137eea0 (+ 128) ffffffff80154bba   <kernel_x86_64> PageWriterRun::Go() + 0x6a
+1837-16 ffffffff8137efb0 (+ 272) ffffffff80156254   <kernel_x86_64> ModifiedPageQueue::_PageWriter() + 0x4f4
+1838-17 ffffffff8137efd0 (+  32) ffffffff800948f7   <kernel_x86_64> common_thread_entry(void*) + 0x37
+1839-18 0000000000000000 (+   0) ffffffff8137efe0   258:page writer: /dev/disk/nvme/0/r@0xffffffff8137a000 + 0x4fe0
+1840-kdebug> 
+nvme_disk: using MSI-X
+[33mnvme_disk:[0m write at LBA 614400 of 2048 blocks failed!
+[33mnvme_disk:[0m I/O failed: I/O error
+[33mnvme_disk:[0m write at LBA 614400 of 2048 blocks failed!
+[33mnvme_disk:[0m I/O failed: I/O error
+ 8 ffffffff8137ebd0 (+ 128) ffffffff816220a6   <nvme_disk> nvme_disk_io(void*, IORequest*) + 0x206
+   Total Blocks:    1.0 GiB (524288 blocks)
+[base err 2] VM DOWN
+1566:PANIC: acquire_spinlock(): Failed to acquire spinlock 0xffffffff9e0b5ef0 for a long time (value: deadbeef)
+1567-Welcome to Kernel Debugging Land...
+1568-revision: hrev60072+2732
+1569-Thread 48 "page writer: /dev/disk/nvme/0/r" running on CPU 1
+1570-stack trace for thread 48 "page writer: /dev/disk/nvme/0/r"
+1571-    kernel stack: 0xffffffff8137a000 to 0xffffffff8137f000
+1572-frame                       caller             <image>:function + offset
+1573- 0 ffffffff8137e8a0 (+  32) ffffffff8016747b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+1574- 1 ffffffff8137e8f0 (+  80) ffffffff800bd2a0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+1575- 2 ffffffff8137e950 (+  96) ffffffff800beb29   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+1576- 3 ffffffff8137e9b0 (+  96) ffffffff800beebe   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x6e
+1577- 4 ffffffff8137eaa0 (+ 240) ffffffff800bf2ba   <kernel_x86_64> panic + 0xba
+1578- 5 ffffffff8137ead0 (+  48) ffffffff8007e3ac   <kernel_x86_64> acquire_spinlock + 0xac
+1579- 6 ffffffff8137eb20 (+  80) ffffffff800a2115   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0x235
+1580- 7 ffffffff8137eb50 (+  48) ffffffff800ea47f   <kernel_x86_64> IORequest::SetStatusAndNotify(int) + 0x1f
+1581- 8 ffffffff8137ebd0 (+ 128) ffffffff816220a6   <nvme_disk> nvme_disk_io(void*, IORequest*) + 0x206
+1582- 9 ffffffff8137ec20 (+  80) ffffffff80122d46   <kernel_x86_64> vfs_vnode_io + 0x36
+1583-10 ffffffff8137ed10 (+ 240) ffffffff80122ffa   <kernel_x86_64> do_iterative_fd_io_iterate(void*, IORequest*, bool*) + 0x25a
+1584-11 ffffffff8137ed70 (+  96) ffffffff801233aa   <kernel_x86_64> do_iterative_fd_io + 0x10a
+1585-12 ffffffff8137edc0 (+  80) ffffffff80122d46   <kernel_x86_64> vfs_vnode_io + 0x36
+1586-13 ffffffff8137ede0 (+  32) ffffffff8005e503   <kernel_x86_64> VMVnodeCache::WriteAsync(long, generic_io_vec const*, unsigned long, unsigned long, unsigned int, AsyncIOCallback*) + 0x23
+1587-14 ffffffff8137ee20 (+  64) ffffffff80154756   <kernel_x86_64> PageWriteTransfer::Schedule(unsigned int) + 0x46
+1588-15 ffffffff8137eea0 (+ 128) ffffffff80154bba   <kernel_x86_64> PageWriterRun::Go() + 0x6a
+1589-16 ffffffff8137efb0 (+ 272) ffffffff80156254   <kernel_x86_64> ModifiedPageQueue::_PageWriter() + 0x4f4
+1590-17 ffffffff8137efd0 (+  32) ffffffff800948f7   <kernel_x86_64> common_thread_entry(void*) + 0x37
+1591-18 0000000000000000 (+   0) ffffffff8137efe0   258:page writer: /dev/disk/nvme/0/r@0xffffffff8137a000 + 0x4fe0
+1592-kdebug> 
+nvme_disk: namespace 0
+nvme_disk: 	block size: 512, stripe size: 0
+nvme_disk: using MSI-X
+[33mnvme_disk:[0m write at LBA 614400 of 2048 blocks failed!
+[33mnvme_disk:[0m I/O failed: I/O error
+ 8 ffffffff8137ebd0 (+ 128) ffffffff816220a6   <nvme_disk> nvme_disk_io(void*, IORequest*) + 0x206
+NVTEST-DONE

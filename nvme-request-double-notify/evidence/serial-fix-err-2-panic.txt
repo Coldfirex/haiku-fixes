@@ -1,0 +1,49 @@
+PageWriteWrapper: Failed to write page 0xffffffff8358c200: I/O error
+PageWriteWrapper: Failed to write page 0xffffffff8358c250: I/O error
+PageWriteWrapper: Failed to write page 0xffffffff8358c2a0: I/O error
+PageWriteWrapper: Failed to write page 0xffffffff8358c2f0: I/O error
+PageWriteWrapper: Failed to write page 0xffffffff8358c340: I/O error
+PageWriteWrapper: Failed to write page 0xffffffff8358c390: I/O error
+PageWriteWrapper: Failed to write page 0xffffffff8358c3e0: I/O error
+PageWriteWrapper: Failed to write page 0xffffffff8358c430: I/O error
+PageWriteWrapper: Failed to write page 0xffffffff8358c480: I/O error
+PageWriteWrapper: Failed to write page 0xffffffff8358c4d0: I/O error
+PageWriteWrapper: Failed to write page 0xffffffff8358c520: I/O error
+PageWriteWrapper: Failed to write page 0xffffffff8358c570: I/O error
+PageWriteWrapper: Failed to write page 0xffffffff8358c5c0: I/O error
+PageWriteWrapper: Failed to write page 0xffffffff8358c610: I/O error
+PANIC: acquire_vnode(0xffffffff9e1cfa40, 131075): node wasn't used!
+Welcome to Kernel Debugging Land...
+revision: hrev60072+2732
+Thread 460 "unmount" running on CPU 0
+stack trace for thread 460 "unmount"
+    kernel stack: 0xffffffff81cbe000 to 0xffffffff81cc3000
+      user stack: 0x00007fa050e0f000 to 0x00007fa054e0f000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81cc2680 (+  32) ffffffff8016747b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff81cc26d0 (+  80) ffffffff800bd2a0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff81cc2730 (+  96) ffffffff800beb29   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff81cc2790 (+  96) ffffffff800beebe   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x6e
+ 4 ffffffff81cc2880 (+ 240) ffffffff800bf2ba   <kernel_x86_64> panic + 0xba
+ 5 ffffffff81cc28b0 (+  48) ffffffff8011ab89   <kernel_x86_64> acquire_vnode + 0xa9
+ 6 ffffffff81cc28e0 (+  48) ffffffff815a5ec5   <bfs> bfs_io(fs_volume*, fs_vnode*, void*, IORequest*) + 0x55
+ 7 ffffffff81cc2930 (+  80) ffffffff80122d46   <kernel_x86_64> vfs_vnode_io + 0x36
+ 8 ffffffff81cc2aa0 (+ 368) ffffffff8012366e   <kernel_x86_64> vfs_write_pages + 0x9e
+ 9 ffffffff81cc2ac0 (+  32) ffffffff8005e4d4   <kernel_x86_64> VMVnodeCache::Write(long, generic_io_vec const*, unsigned long, unsigned int, unsigned long*) + 0x24
+10 ffffffff81cc2af0 (+  48) ffffffff8015476e   <kernel_x86_64> PageWriteTransfer::Schedule(unsigned int) + 0x5e
+11 ffffffff81cc2e00 (+ 784) ffffffff801551d8   <kernel_x86_64> vm_page_write_modified_page_range + 0x478
+12 ffffffff81cc2e20 (+  32) ffffffff8015fd77   <kernel_x86_64> VMCache::WriteModified() + 0x27
+13 ffffffff81cc2e60 (+  64) ffffffff801103fe   <kernel_x86_64> free_vnode(vnode*, bool) + 0x7e
+14 ffffffff81cc2ed0 (+ 112) ffffffff80118f72   <kernel_x86_64> fs_unmount(char*, int, unsigned int, bool) + 0x2e2
+15 ffffffff81cc2f20 (+  80) ffffffff8011f9d3   <kernel_x86_64> _user_unmount + 0xc3
+16 ffffffff81cc2f30 (+  16) ffffffff801691f1   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81cc2f30 (end = 0xffffffff81cc2ff8)
+ rax 0x6a                  rbx 0x7fa054e0f6c8        rcx 0x138f49c3d8c
+ rdx 0x1                   rsi 0x0                   rdi 0x7fa054e0f6c8
+ rbp 0x7fa054e0ec60         r8 0x80                   r9 0x63299489c0
+ r10 0x138f49c40ac         r11 0x246                 r12 0x7fa054e0f650
+ r13 0x7fa054e0f6c0        r14 0x0                   r15 0x0
+ rip 0x138f49c3d8c         rsp 0x7fa054e0ebb8     rflags 0x246
+ vector: 0x63, error code: 0x0
+17 00007fa054e0ec60 (+   0) 00000138f49c3d8c   </boot/system/lib/libroot.so> _kern_unmount + 0x0c
+18 00007fa054e0ec90 (+  48) 0000004e32d8e9fe   </boot/system/bin/unmount> _start + 0x3e
