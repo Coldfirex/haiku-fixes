@@ -527,5 +527,9 @@ it hung for 30 minutes until the next power cycle. Two locks in opposite order
 net_server, SLAAC and the user's launch_daemon (NetworkWatcher) then wait for
 these locks, and Tracker and Deskbar wait for launch_daemon. It needs a packet
 to arrive while the first IPv6 user of an interface sets up its datalink
-protocols. Not the DHCP deadlock #1130 (userland, merged) and not the spinning
+protocols. Perhaps seen again on VM 109 (x86 gcc2, nightly kernel, bfs test build),
+2026-12-15 11:08, after a hard reset: no network, no line from DHCP, DAD or
+SLAAC after the first DISCOVER, CPUs idle; no backtraces taken
+(fuzz/bfs/all21-logs/r9-boot.txt).
+Not the DHCP deadlock #1130 (userland, merged) and not the spinning
 net_server above. Before fixing: PR search, upstream Haiku, forks.
