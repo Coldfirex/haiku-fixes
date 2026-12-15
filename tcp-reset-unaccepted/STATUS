@@ -1,0 +1,9 @@
+State: FIX WRITTEN 2026-12-15, not built or tested yet, not submitted.
+branch: tcp-reset-unaccepted (local, worktree S1/wtbench) on main 4641666a1f; commit 6f12b28b1d, 1 file +8.
+bug: connections waiting in a listening socket's queue are deleted without a reset when the listener is closed, its process exits, or the backlog is reduced. The client stays ESTABLISHED for good; one that waits for an answer hangs.
+found by: iperf3 (laptop, build 1434): its server reopens the listening socket after each test, the next client connected in between and hung 20 min in "wait"; netstat showed only the client's end.
+test: evidence/closelisten.c. Stock nightly hrev60072+2732, x86 on VM 109: all 3 cases FAIL (client still connected after 5 s).
+cause: ~net_socket_private() and socket_set_max_backlog() drop the children with RemoveFromParent(); ~TCPEndpoint() frees an ESTABLISHED endpoint and sends nothing.
+fix: ~TCPEndpoint() sends a reset if the state is still ESTABLISHED or FINISH_RECEIVED. Half-open (SYN-RECEIVED) ones need none: the peer's ACK finds no connection and is answered with a reset.
+existing-prs (checked 2026-12-15): #1418 (open, SYN cache) flushes only half-open entries when the listener closes; #783 (merged) is about a failed _Spawn(). Haiku master: same code. air/OS and R5OS: not checked yet.
+to do: build, test x86_64 and x86_gcc2, stress (many clients against a listener that opens and closes), lock order review (sent with the listener's socket lock held), POSIX/other systems text, REVIEW.md, PR.md.
