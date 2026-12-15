@@ -384,7 +384,7 @@ only. Results are in each PR.md, raw output in results-2026-12-12/.
 | S3 | http-auth-same-origin | sktest credredirect, credsame | #1293 (x86_64 also #1303) |
 | S6 + B40 | url-context-auth-origin (#1319) | sktest authscope, authdir | |
 | S7 | url-context-cert-origin (#1320) | sktest certscope (openssl s_server) | |
-| S13 | libnetservices2-redirect-credentials | nstest authredirect, authsame, fieldredirect | #1305 |
+| S13 | libnetservices2-redirect-credentials (#1491) | nstest authredirect, authsame, fieldredirect | #1305 (merged) |
 | B18 | libnetservices2-short-body (#1321) | nstest shortbody, slowupload | |
 | B19 | libnetservices2-long-header-lines (#1322) | nstest longheader, longurl | |
 | B20 | libnetservices2-empty-field-value (#1323) | nstest emptyvalue; in-tree test | |

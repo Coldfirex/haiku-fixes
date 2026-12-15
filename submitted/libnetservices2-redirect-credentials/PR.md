@@ -10,7 +10,7 @@ Haiku has the same code.
 
 ## Revert plan
 
-One commit in src/kits/network/libnetservices2/HttpSession.cpp: `git revert` it.
+Revert 2b5894623a, one commit in src/kits/network/libnetservices2/HttpSession.cpp. Nothing depends on it.
 
 ## How this was tested
 

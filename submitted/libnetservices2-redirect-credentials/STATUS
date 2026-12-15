@@ -1,4 +1,5 @@
-state: pushed to fork 2026-12-13; held by the user until #1293 (S3) / #1305 (S13) merge, then rebase onto main and re-test, branch libnetservices2-redirect-credentials, commit e64012fd37 ON TOP OF
+state: submitted 2026-12-15 as RenkuOS PR #1491 (https://github.com/RenkuOS/Source/pull/1491), branch libnetservices2-redirect-credentials, commit 2b5894623a on main 4641666a1f (PR watcher, after #1305 merged)
+  was: pushed to fork 2026-12-13 (e64012fd37), held until #1305 merged
   libnetservices2-redirect-limit (#1305, 667bcdc5cc): same redirect constructor. PR must say it depends on #1305.
 subject: libnetservices2: drop credentials on a redirect to another origin
 found: services-kit-audit S13 (nstest authredirect: Authorization sent to both hosts).
@@ -20,3 +21,6 @@ tests: DONE 2026-12-13 (gcc2, x86, x86_64); nstest authredirect (cross-host SetA
   fields, cross-host), authsame (new: same-origin keeps credentials); stock / #1305 / #1305+S13 on x86 + x86_64;
   libnetservices2 unit tests (UnitTester, with #1276) on the S13 tree.
 results: in PR.md ("How this was tested"); raw output in services-kit-audit/results-2026-12-12/.
+rebase 2026-12-15: no conflict, range-diff identical to e64012fd37.
+retest 2026-12-15 (services-kit-audit/results-2026-12-15/): main 06f08b66d6 vs that + this commit, x86 (VM 109) and x86_64 (VM 108), gcc 15: authredirect and fieldredirect drop Authorization/Cookie to localhost, authsame keeps them; the other 9 nstest tests same as main. Then rebased once more onto 4641666a1f (libnetservices2 unchanged between the two bases). gcc2: libnetservices2 is not built with gcc2. Unit tests not repeated on the new base.
+test fix: nstest only listened on 127.0.0.1; localhost resolves to ::1 first (BNetworkAddress prefers IPv6), so the first run was inconclusive. It now listens on ::1 too.
