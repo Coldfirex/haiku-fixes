@@ -4,8 +4,8 @@ Seen 2026-12-15, VM 109 (x86 gcc2, nightly kernel hrev60072+2732, bfs = test
 merge bfs-all21), cycle 65 of full.sh: a BFS image FILE on the BFS boot
 volume, filled by 4 writers, with sync and checkfs. SSH stopped answering, ping
 worked, both CPUs idle. None of our branches touches bfs_io() or its hooks;
-the function is the same in RenkuOS main, haiku/haiku, air/OS and R5OS. Not
-yet reproduced on an unmodified bfs.
+the function is the same in RenkuOS main, haiku/haiku, air/OS and R5OS. Reproduced
+on the unmodified nightly the same day, see below.
 
 Lock 0xdfc51b7c, "bfs inode" (the image file): no holder, 1 active reader,
 waiting: 17 (write), 417 (read), 54 (read).
@@ -35,3 +35,12 @@ to the call that is still scheduling; here no call is scheduling any more (the
 disk is asynchronous), so the notifier thread runs the iteration as before.
 Directions for a fix, none chosen: run the iteration on a worker thread when
 called from a notifier; or have bfs_io() not wait for the inode lock there.
+
+## Reproduced on the unmodified nightly (2026-12-15)
+VM 109 rolled back to hrev60072+2732 (kernel 5106ec28, bfs aa58bc87):
+zrepro.sh = full.sh in a loop, 64 MB image file on /boot, 4 KiB blocks. Stopped
+answering after 3 cycles. Same picture (kz-waiting.txt, kz-bt.txt): the image
+file's "bfs inode" lock has 28 active readers; thread 17 "block
+notifier/writer" waits to write, thread 54 "scsi notifier 2" waits to read in
+bfs_io(), called from do_iterative_fd_io_iterate().
+So an existing bug, triggered in minutes; our 20 BFS fixes have no part in it.

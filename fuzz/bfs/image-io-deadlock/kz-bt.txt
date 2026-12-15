@@ -1,0 +1,49 @@
+9080    407  waiting   cvar:page 0xcd7b0f90    -  11  0xcd7ad000    1  page writer: /dev/disk/virtual/
+0xdfcbd400    409  waiting   sem       2516          -  10  0xcd7b5000    1  bfs log flusher
+0xdfed0e40    865  waiting   sem       4000          -  10  0xcd725000    1  bfs log flusher
+0xdfcb4d00   1013  waiting   cvar:team 0xdfb036b4    -  10  0xcd731000 1013  sh
+0xdfcbf800   1014  waiting   cvar:cach 0x82882cdc    -  10  0xcd755000 1014  sync
+0xdfcbd880   1207  waiting   cvar:I/O  0x81857264    -  11  0x81854000   77  create_app_meta_mime (s)
+0xdfed1740   1208  waiting   cvar:port 0x80cf5f74    -  10  0x818d9000 1208  sshd-session
+kdebug> rwlock 0xdfc4c54c
+rw lock 0xdfc4c54c:
+  name:            bfs inode
+  holder:          -1
+  count:           0x1001d
+  active readers   28
+  pending readers  0
+  owner count:     0x0
+  flags:           0x0
+  waiting threads: 17/w 54/r
+kdebug> bt 17
+stack trace for thread 17 "block notifier/writer"
+    kernel stack: 0x819ff000 to 0x81a03000
+frame               caller     <image>:function + offset
+ 0 81a02b04 (+  64) 8008a056   <kernel_x86> thread_block + 0xf6
+ 1 81a02b34 (+  48) 8009a258   <kernel_x86> rw_lock_wait(rw_lock*: 0x6b21e2fa, false, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: 0x662b5) + 0x78
+ 2 81a02b74 (+  64) 8009aee1   <kernel_x86> rw_lock_write_lock + 0x81
+ 3 81a02bf4 (+ 128) 815843a9   <bfs> Inode<0xdfc4c540>::WriteAt[clone .localalias] (Transaction&: 0x81a02c4c, int64: 65355776, unsigned char const*: 0xe0166000, unsigned long*: 0x81a02d18) + 0x169
+ 4 81a02c74 (+ 128) 81594451   <bfs> bfs_write(fs_volume*: 0x82d1c968, fs_vnode*: 0xdfec40c0, void*: 0xdfc3c498, int64: 65355776, void const*: 0xe0166000, unsigned long*: 0x81a02d18) + 0xc1
+ 5 81a02cb4 (+  64) 80103bcd   <kernel_x86> file_write(file_descriptor*: 0xdf7da120, int64: 65355776, void const*: 0xe0166000, unsigned long*: 0x81a02d18) + 0x5d
+ 6 81a02d34 (+ 128) 800f7c14   <kernel_x86> common_vector_io(int32: -2120208904, int64: 4294967300, iovec const*: 0x1, uint32: 0x27 (39), true, true) + 0x114
+ 7 81a02d54 (+  32) 800f8ecd   <kernel_x86> _kern_writev + 0x3d
+ 8 81a02d84 (+  48) 80183d79   <kernel_x86> writev_pos + 0x29
+ 9 81a02e54 (+ 208) 8004b63b   <kernel_x86> _GLOBAL__N_1::BlockWriter<0x3d6acb2>::Write[clone .part.0] (_GLOBAL__N_1::cache_transaction*: NULL, false) + 0x20b
+10 81a02fc4 (+ 368) 8004d351   <kernel_x86> block_notifier_and_writer(void*: NULL) + 0x651
+11 81a02fe4 (+  32) 8008cc76   <kernel_x86> common_thread_entry(void*: 0x81a02ff0) + 0x36
+kdebug> bt 54
+stack trace for thread 54 "scsi notifier 2"
+    kernel stack: 0x81a93000 to 0x81a97000
+frame               caller     <image>:function + offset
+ 0 81a96c44 (+  64) 8008a056   <kernel_x86> thread_block + 0xf6
+ 1 81a96c74 (+  48) 8009a258   <kernel_x86> rw_lock_wait(rw_lock*: 0x1, false, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: NULL) + 0x78
+ 2 81a96ca4 (+  48) 8009aa73   <kernel_x86> _rw_lock_read_lock + 0x73
+ 3 81a96cd4 (+  48) 8159296c   <bfs> bfs_io(fs_volume*: 0x82d1c968, fs_vnode*: 0xdfec40c0, void*: 0xdfc3c498, IORequest*: 0x828bbb80) + 0x9c
+ 4 81a96d14 (+  64) 80118838   <kernel_x86> vfs_vnode_io + 0x28
+ 5 81a96df4 (+ 224) 80118b99   <kernel_x86> do_iterative_fd_io_iterate(void*: 0xdfc6fa28, IORequest*: 0x828b4980, bool*: 0x81a96e4b) + 0x319
+ 6 81a96e64 (+ 112) 800e139b   <kernel_x86> IORequest<0x828b4980>::NotifyFinished() + 0x1cb
+ 7 81a96ee4 (+ 128) 800e1323   <kernel_x86> IORequest<0x828bc9c0>::NotifyFinished() + 0x153
+ 8 81a96f64 (+ 128) 800e1323   <kernel_x86> IORequest<0x828b09c0>::NotifyFinished() + 0x153
+ 9 81a96fc4 (+  96) 800e4dfc   <kernel_x86> IOSchedulerSimple<0x82882200>::_RequestNotifier() + 0x7c
+10 81a96fe4 (+  32) 8008cc76   <kernel_x86> common_thread_entry(void*: 0x81a96ff0) + 0x36
+kdebug> 

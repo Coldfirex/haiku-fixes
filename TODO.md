@@ -513,10 +513,10 @@ virtio, its syslog lines at boot, and whether the disk shows with
 scsi1 attached on VM 109.
 
 ## BFS: deadlock between bfs_io() and a write to the same image file (2026-12-15)
-Seen once on VM 109 (BFS image file on a BFS volume, heavy writes): the I/O
+Reproduced on the unmodified nightly on VM 109 (BFS image file on a BFS volume, heavy writes, within minutes): the I/O
 notifier thread waits for an inode lock that only it can get released; all I/O
 of the boot disk stops. Same code in Haiku, air/OS, R5OS. Traces and analysis:
-fuzz/bfs/image-io-deadlock/. To do: reproduce on an unmodified bfs, choose a
+fuzz/bfs/image-io-deadlock/. To do: choose a
 fix (the stack overflow fix vfs-iterative-io-recursion does not cover it).
 
 ## Network stack: deadlock at boot, empty desktop without network (2026-12-15)
