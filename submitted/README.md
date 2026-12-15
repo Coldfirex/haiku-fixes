@@ -44,7 +44,7 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | datagram-lost-wakeup | [1313](https://github.com/RenkuOS/Source/pull/1313) | net: wake a datagram reader that has not blocked yet | perf audit; lost UDP wakeup bug |
 | raw-socket-close-wake | [1360](https://github.com/RenkuOS/Source/pull/1360) | ipv4, ipv6: wake readers of a raw socket on close, free it later | perf audit; use-after-free panic on raw socket close |
 | vfs-free-vnode-writeback-ref | [1361](https://github.com/RenkuOS/Source/pull/1361) | vfs: lend a vnode a reference while free_vnode() writes it back | perf audit; forced unmount under load panic |
-| signal-actions-signal-lock | [1366](https://github.com/RenkuOS/Source/pull/1366) | kernel/signal: protect signal actions with signal_lock | perf audit F23; pthread_kill 2 threads 95k -> 1.55M; needs #1275 |
+| signal-actions-signal-lock | [1366](https://github.com/RenkuOS/Source/pull/1366) | kernel/signal: protect signal actions with signal_lock | perf audit F23; pthread_kill 2 threads 95k -> 1.55M; #1275 merged, rebased 2026-12-15 |
 | registrar-deliver-backlog | [1370](https://github.com/RenkuOS/Source/pull/1370) | registrar: send a port's queued messages before queuing new ones | perf audit F24; 300 runners x 10 ms 10% -> 80% delivered (x86_64), 11% -> 70% (32-bit) |
 | vfs-fd-free-hint | [1403](https://github.com/RenkuOS/Source/pull/1403) | vfs: start the search for a free descriptor at the first free slot | perf audit F9; open/close with 8000 fds open 190k -> 831k (x86_64), 179k -> 754k (32-bit) |
 | tcp-shutdown-wakes-reader | [1204](https://github.com/RenkuOS/Source/pull/1204) | tcp: wake readers on shutdown(SHUT_RD) | kernel; found by libnetapi stress; needed by #1205 |

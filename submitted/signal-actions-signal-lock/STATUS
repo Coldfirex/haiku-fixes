@@ -1,7 +1,7 @@
-State: submitted 2026-12-13 as #1366 (branch signal-actions-signal-lock, 54abaaf006, on main f3139561f5). Depends on #1275.
+State: submitted 2026-12-13 as #1366 (branch signal-actions-signal-lock, eb22593a85, on main e3cedbde60). #1275 merged 2026-12-15.
 topic: perf-audit F23 (signals serialize on the team mutex)
 branch: signal-actions-signal-lock on RenkuOS/Source main (f3139561f5)
-commit: 54abaaf006
+commit: eb22593a85 (was 54abaaf006)
 subject: kernel/signal: protect signal actions with signal_lock
 existing-prs: none (RenkuOS/Source open + merged searched 2026-12-13: signal_lock, sigaction, handle_signals, "signal actions"). #1275 (own account, smp-audit: ICI pool with interrupts off) is a prerequisite, no file overlap. #1167 (vm.cpp only) and merged #691 (exec from any thread) don't overlap. Main has no commits on signal.cpp/team.cpp/thread_types.h after the base. haiku/master: same code (TeamLocker in handle_signals and sigaction).
 tests:
@@ -15,3 +15,4 @@ review: 2026-12-13
 - lock order: team mutex -> team_lock -> signal_lock as before; signal_lock is a spinlock held only for a struct sigaction copy/compare, nothing blocking inside.
 - 32/64-bit: no type changes; 80 cols checked; built without warnings (x86_64, x86 gcc2).
 - REVIEW.md: kernel core (high-risk): stress + soak + revert plan in PR.md; 77 changed lines in 3 files; Signed-off-by + Assisted-by; no new files; no ABI change; dependency on #1275 stated.
+2026-12-15: #1275 merged (4389eac6), smp.cpp identical to the tested 0a27ec51be. Rebased onto main e3cedbde60 (which now has #978): range-diff identical, no conflict. Not rebuilt or retested locally; CI builds it.

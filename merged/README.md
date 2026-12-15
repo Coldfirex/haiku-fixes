@@ -181,6 +181,8 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | http-stop-on-error-init | [1303](https://github.com/RenkuOS/Source/pull/1303) | `1bc80340` | libnetservices: initialize the HTTP stop-on-error option |
 | libnetservices2-serializer-types | [1304](https://github.com/RenkuOS/Source/pull/1304) | `2577a8d8` | libnetservices2: missing type in HttpSerializer.h |
 | bfs-index-enospc | [994](https://github.com/RenkuOS/Source/pull/994) | `733e2090` | bfs: don't commit half updated indices when the disk is full |
+| kdl-reboot-spin | [1263](https://github.com/RenkuOS/Source/pull/1263) | `879a7353` | kernel/x86: busy-wait after the keyboard controller reset |
+| smp-ici-wait-irqs-off | [1275](https://github.com/RenkuOS/Source/pull/1275) | `4389eac6` | kernel/smp: handle own ICIs while out of messages with interrupts off |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 

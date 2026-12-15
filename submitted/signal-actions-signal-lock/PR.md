@@ -4,7 +4,7 @@
 
 The signal actions are now protected by the team's `signal_lock`, which `handle_signals()` already holds while it dequeues the signal. Every access takes it: `sigaction()`, the `SA_ONESHOT` reset, the forced-signal and bad-signal-frame paths (they wrote the actions under `team_lock` only, which was already inconsistent), exec, fork, `waitpid()`'s `SA_NOCLDWAIT` check, the parent's `SA_NOCLDSTOP` check and `tcsetpgrp()`'s `SIGTTOU` check. The user debugger and the page fault handler read the actions through `sigaction()`, so they are covered. The team mutex is still taken where the thread list or the team's exit and exec state need it.
 
-**Depends on #1275.** With signals no longer serialized, a team can send signal ICIs fast enough to exhaust the ICI message pool while `signal_lock` is held, which hits the `are_interrupts_enabled()` assertion in `find_free_message()` that #1275 fixes. Main without this change can hit the same assertion under `stress-ng --wait` (seen on the 32-bit VM); this change makes it much more likely. Please merge #1275 first.
+**Needs #1275, which is now merged; this branch is rebased on it.** With signals no longer serialized, a team can send signal ICIs fast enough to exhaust the ICI message pool while `signal_lock` is held, which hits the `are_interrupts_enabled()` assertion in `find_free_message()` that #1275 fixes. Main without this change can hit the same assertion under `stress-ng --wait` (seen on the 32-bit VM); this change makes it much more likely.
 
 What I am unsure about: nothing specific. `signal_lock` is a spinlock, so it is now held for the copy of one `struct sigaction` in a few more places, never across anything that blocks.
 
@@ -16,7 +16,7 @@ What I am unsure about: nothing specific. `signal_lock` is a spinlock, so it is 
 
 ## Revert plan
 
-Revert 54abaaf006 (`signal.cpp`, `team.cpp`, `thread_types.h`). Nothing depends on it; a revert brings back the team mutex on every signal delivery and `sigaction()` call. No ABI change.
+Revert eb22593a85 (`signal.cpp`, `team.cpp`, `thread_types.h`). Nothing depends on it; a revert brings back the team mutex on every signal delivery and `sigaction()` call. No ABI change.
 
 ## How this was tested
 
