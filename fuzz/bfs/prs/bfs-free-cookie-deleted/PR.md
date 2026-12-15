@@ -11,7 +11,7 @@ The change looks at the inode again once it is locked in the transaction, and le
 - **Found by:** `stress-ng --filerace 2` (stress-ng 0.21.04, filerace stressor: processes racing create, write, truncate, rename and unlink on the same names). perf-scaling saw the syslog fill with these messages while chasing a filerace panic (#996); they remained with #996. A logging build showed every miss was on an inode with `INODE_DELETED` set.
 - **POSIX:** `unlink()` while a file is open is valid; the file lives on until the last close (POSIX.1-2017 `unlink()`: "If one or more processes have the file open when the last link is removed, the link shall be removed before unlink() returns, but the removal of the file contents shall be postponed until all references to the file are closed."). The close must not bring it back into anything.
 - **Other systems:** Linux, the BSDs and macOS have no attribute indices like BFS's, so there is no direct counterpart. Haiku has the same code as RenkuOS.
-- **Related:** my open #994 (index updates when the disk is full) changes the same lines of `bfs_free_cookie()`. It does not cover this race. Whichever merges second needs a trivial rebase; with #994, this check also covers the gap after its trim-then-restart.
+- **Related:** #994 (index updates when the disk is full, merged) changed the same function. It does not cover this race: it commits the trimming first and locks the inode again for the indices, so the check comes after that here.
 
 ## Revert plan
 
