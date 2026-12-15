@@ -144,3 +144,10 @@ Results with port + X (bfs 659a6383, VM 109):
   with the port 20971520 bytes written and equal, checkfs clean.
 Still open: x86_64 in the kernel (VM 108 is booked by others), reviews, PRs.
 VM 109 is rolled back to the nightly since 10:00; snapshot tclaude kept.
+USB case retested by headless-boot (2026-12-15, VM 108 x86_64, main c95e3026c6
++ #1361 + their BFS journal branch + an IOSchedulerSimple fix): 5 unplugs
+during a copy, no "node wasn't used!" panic (3 of 4 unplugs without #1361). One
+backtrace during the 5th: undertaker in free_vnode -> bfs_fsync ->
+VMCache::WriteModified -> PageWriteWrapper::Done -> dprintf, not in the
+snooze(1000) loop. Limits: three changes together, 64-bit only. Unmounting the
+pulled disk had not returned after 150 s; cause open, headless-boot checks.
