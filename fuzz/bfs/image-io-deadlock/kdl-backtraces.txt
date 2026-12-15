@@ -1,0 +1,350 @@
+  bash
+0xdfea51c0  10037  waiting   other                   -  10  0x8180400010037  head
+0x80a67e40  10152  waiting   cvar:I/O  0x8196e264    -  11  0x8196b000   78  create_app_meta_mime (s)
+0xdfea4440  10205  waiting   cvar:unix 0xdfdf97a8    -  10  0x815e700010205  sshd-session
+kdebug> rwlock 0xdfc51b7c
+rw lock 0xdfc51b7c:
+  name:            bfs inode
+  holder:          -1
+  count:           0x10003
+  active readers   1
+  pending readers  0
+  owner count:     0x0
+  flags:           0x0
+  waiting threads: 17/w 417/r 54/r
+kdebug> bt 54
+stack trace for thread 54 "scsi notifier 2"
+    kernel stack: 0x81a9e000 to 0x81aa2000
+frame               caller     <image>:function + offset
+ 0 81aa1c44 (+  64) 8008a056   <kernel_x86> thread_block + 0xf6
+ 1 81aa1c74 (+  48) 8009a258   <kernel_x86> rw_lock_wait(rw_lock*: 0x1, false, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: NULL) + 0x78
+ 2 81aa1ca4 (+  48) 8009aa73   <kernel_x86> _rw_lock_read_lock + 0x73
+ 3 81aa1cd4 (+  48) 81597d8c   <bfs> bfs_io(fs_volume*: 0x82d30b18, fs_vnode*: 0xdfe93898, void*: 0xdffba6c8, IORequest*: 0x828bea00) + 0x9c
+ 4 81aa1d14 (+  64) 80118838   <kernel_x86> vfs_vnode_io + 0x28
+ 5 81aa1df4 (+ 224) 80118b99   <kernel_x86> do_iterative_fd_io_iterate(void*: 0xdfc55768, IORequest*: 0x828b1200, bool*: 0x81aa1e4b) + 0x319
+ 6 81aa1e64 (+ 112) 800e139b   <kernel_x86> IORequest<0x828b1200>::NotifyFinished() + 0x1cb
+ 7 81aa1ee4 (+ 128) 800e1323   <kernel_x86> IORequest<0x828b2580>::NotifyFinished() + 0x153
+ 8 81aa1f64 (+ 128) 800e1323   <kernel_x86> IORequest<0x828be1c0>::NotifyFinished() + 0x153
+ 9 81aa1fc4 (+  96) 800e4dfc   <kernel_x86> IOSchedulerSimple<0x82882200>::_RequestNotifier() + 0x7c
+10 81aa1fe4 (+  32) 8008cc76   <kernel_x86> common_thread_entry(void*: 0x81aa1ff0) + 0x36
+kdebug> bt 417
+stack trace for thread 417 "page writer: /dev/disk/virtual/"
+    kernel stack: 0x8183c000 to 0x81840000
+frame               caller     <image>:function + offset
+ 0 8183fb74 (+  64) 8008a056   <kernel_x86> thread_block + 0xf6
+ 1 8183fba4 (+  48) 8009a258   <kernel_x86> rw_lock_wait(rw_lock*: 0x1, false, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: NULL) + 0x78
+ 2 8183fbd4 (+  48) 8009aa73   <kernel_x86> _rw_lock_read_lock + 0x73
+ 3 8183fc04 (+  48) 81597d8c   <bfs> bfs_io(fs_volume*: 0x82d30b18, fs_vnode*: 0xdfe93898, void*: 0xdffba6c8, IORequest*: 0xe0490848) + 0x9c
+ 4 8183fc44 (+  64) 80118838   <kernel_x86> vfs_vnode_io + 0x28
+ 5 8183fd24 (+ 224) 80118b99   <kernel_x86> do_iterative_fd_io_iterate(void*: 0xdfc63368, IORequest*: 0x828bae00, bool*: 0x8183fd57) + 0x319
+ 6 8183fd74 (+  80) 80118f8e   <kernel_x86> do_iterative_fd_io + 0xfe
+ 7 8183fdb4 (+  64) 81597d70   <bfs> bfs_io(fs_volume*: 0xdffbf560, fs_vnode*: 0xdfe96ee0, void*: NULL, IORequest*: 0x828bae00) + 0x80
+ 8 8183fdf4 (+  64) 80118838   <kernel_x86> vfs_vnode_io + 0x28
+ 9 8183fe34 (+  64) 800571a7   <kernel_x86> VMVnodeCache<0xe0240c98>::WriteAsync(int64: 229376, generic_io_vec const*: 0xdffd524c, uint32: 0x20 (32), int64: 131072, uint32: 0x3 (3), AsyncIOCallback*: 0xdffd5228) + 0x37
+10 8183fea4 (+ 112) 80149218   <kernel_x86> PageWriteTransfer<0xdffd5228>::Schedule(uint32: 0x2 (2)) + 0x68
+11 8183ff04 (+  96) 8014961e   <kernel_x86> PageWriterRun<0x8183ff78>::Go() + 0x5e
+12 8183ffc4 (+ 192) 80149f4d   <kernel_x86> ModifiedPageQueue<0xdfd888e0>::_PageWriter() + 0x38d
+13 8183ffe4 (+  32) 8008cc76   <kernel_x86> common_thread_entry(void*: 0x8183fff0) + 0x36
+kdebug> bt 17
+stack trace for thread 17 "block notifier/writer"
+    kernel stack: 0x81a0a000 to 0x81a0e000
+frame               caller     <image>:function + offset
+ 0 81a0db04 (+  64) 8008a056   <kernel_x86> thread_block + 0xf6
+ 1 81a0db34 (+  48) 8009a258   <kernel_x86> rw_lock_wait(rw_lock*: 0x6b217a3a, false, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: 0x662af) + 0x78
+ 2 81a0db74 (+  64) 8009aee1   <kernel_x86> rw_lock_write_lock + 0x81
+ 3 81a0dbe4 (+ 112) 81588f57   <bfs> Inode<0xdfc51b70>::WriteAt[clone .localalias] (Transaction&: 0x81a0dc44, int64: 42090496, unsigned char const*: 0xe2936000, unsigned long*: 0x81a0dd18) + 0x277
+ 4 81a0dc74 (+ 144) 815999af   <bfs> bfs_write(fs_volume*: 0x82d30b18, fs_vnode*: 0xdfe93898, void*: 0xdffba6c8, int64: 42090496, void const*: 0xe2936000, unsigned long*: 0x81a0dd18) + 0xdf
+ 5 81a0dcb4 (+  64) 80103bcd   <kernel_x86> file_write(file_descriptor*: 0xdfc03780, int64: 42090496, void const*: 0xe2936000, unsigned long*: 0x81a0dd18) + 0x5d
+ 6 81a0dd34 (+ 128) 800f7c14   <kernel_x86> common_vector_io(int32: -2120163848, int64: 4294967300, iovec const*: 0x1, uint32: 0x2b (43), true, true) + 0x114
+ 7 81a0dd54 (+  32) 800f8ecd   <kernel_x86> _kern_writev + 0x3d
+ 8 81a0dd84 (+  48) 80183d79   <kernel_x86> writev_pos + 0x29
+ 9 81a0de54 (+ 208) 8004b63b   <kernel_x86> _GLOBAL__N_1::BlockWriter<0x1724b9ff>::Write[clone .part.0] (_GLOBAL__N_1::cache_transaction*: NULL, false) + 0x20b
+10 81a0dfc4 (+ 368) 8004d351   <kernel_x86> block_notifier_and_writer(void*: NULL) + 0x651
+11 81a0dfe4 (+  32) 8008cc76   <kernel_x86> common_thread_entry(void*: 0x81a0dff0) + 0x36
+kdebug> bt 10007
+stack trace for thread 10007 "sync"
+    kernel stack: 0xde8d9000 to 0xde8dd000
+      user stack: 0x72517000 to 0x76517000
+frame               caller     <image>:function + offset
+ 0 de8dcbfc (+  64) 8008a056   <kernel_x86> thread_block + 0xf6
+ 1 de8dcc3c (+  64) 8005844a   <kernel_x86> ConditionVariableEntry<0xde8dcc60>::Wait(uint32: 0x0 (0), int64: 0) + 0xda
+ 2 de8dccac (+ 112) 8004ac55   <kernel_x86> wait_for_notifications(_GLOBAL__N_1::block_cache*: 0x828044c0) + 0xa5
+ 3 de8dcdfc (+ 336) 80050983   <kernel_x86> block_cache_sync + 0xf3
+ 4 de8dce3c (+  64) 8158f624   <bfs> Journal<0x82960a80>::_FlushLog[clone .localalias] (true, true, false) + 0xb4
+ 5 de8dce5c (+  32) 8158f725   <bfs> Journal<0x82960a80>::FlushLogAndBlocks() + 0x15
+ 6 de8dce7c (+  32) 81594761   <bfs> Volume<0x82ce2a00>::Sync() + 0x21
+ 7 de8dce9c (+  32) 8159620e   <bfs> bfs_sync(fs_volume*: 0x82d30b18) + 0x1e
+ 8 de8dcf2c (+ 144) 80109188   <kernel_x86> fs_sync(int32: 30976411) + 0xb8
+ 9 de8dcf4c (+  32) 80114961   <kernel_x86> _kern_sync + 0x31
+10 de8dcfa8 (+  92) 80160865   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0xde8dcfa8 (end = 0xde8dd000)
+ eax 0x6e          ebx 0x1dbb278      ecx 0x7651664c  edx 0x7aa5d114
+ esi 0xf16d01      edi 0x76517540     ebp 0x76516658  esp 0xde8dcfdc
+ eip 0x7aa5d114 eflags 0x202     user esp 0x7651664c
+ vector: 0x63, error code: 0x0
+11 76516658 (+   0) 7aa5d114   <commpage> commpage_syscall + 0x04
+12 76516698 (+  64) 00f0ea8d   </boot/system/bin/sync> main + 0x23d
+13 765166c8 (+  48) 00f0ecb0   </boot/system/bin/sync> _start + 0x40
+14 76516708 (+  64) 00802f30   </boot/system/runtime_loader> runtime_loader + 0x134
+15 00000000 (+   0) 7aa5d258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 10036
+stack trace for thread 10036 "bash"
+    kernel stack: 0x81997000 to 0x8199b000
+      user stack: 0x71124000 to 0x75124000
+frame               caller     <image>:function + offset
+ 0 8199a10c (+  64) 8008a056   <kernel_x86> thread_block + 0xf6
+ 1 8199a14c (+  64) 8005844a   <kernel_x86> ConditionVariableEntry<0x8199a180>::Wait(uint32: 0x0 (0), int64: 0) + 0xda
+ 2 8199a1ac (+  96) 800e0ecf   <kernel_x86> IORequest<0x8199a1e0>::Wait(uint32: 0x0 (0), int64: 0) + 0x6f
+ 3 8199a2ac (+ 256) 801191dc   <kernel_x86> vfs_read_pages + 0xac
+ 4 8199a32c (+ 128) 80055a36   <kernel_x86> file_cache_read + 0xf6
+ 5 8199a35c (+  48) 81586af0   <bfs> Inode<0xcd853638>::ReadAt(int64: 7782554, unsigned char*: 0x80dc0000, unsigned long*: 0x8199a434) + 0x30
+ 6 8199a38c (+  48) 8159657e   <bfs> bfs_read(fs_volume*: 0x82d30b18, fs_vnode*: 0x82e215f0, void*: 0xdffba0c8, int64: 7782554, void*: 0x80dc0000, unsigned long*: 0x8199a434) + 0x6e
+ 7 8199a3cc (+  64) 8010459d   <kernel_x86> file_read(file_descriptor*: 0xdfc03420, int64: 7782554, void*: 0x80dc0000, unsigned long*: 0x8199a434) + 0x5d
+ 8 8199a41c (+  80) 800f8c1a   <kernel_x86> _kern_read + 0x9a
+ 9 8199a44c (+  48) 801847d5   <kernel_x86> pread + 0x25
+10 8199a47c (+  48) 816f0b9e   <packagefs> BFdIO<0x80a5a9d0>::ReadAt[clone .localalias] (int64: 7782554, void*: 0x80dc0000, uint32: 0x7422 (29730)) + 0x2e
+11 8199a4bc (+  64) 80187e8d   <kernel_x86> BPositionIO<0x80a5a9d0>::ReadAtExactly(int64: 7782554, void*: 0x80dc0000, uint32: 0x7422 (29730), unsigned long*: NULL) + 0x4d
+12 8199a50c (+  80) 816eba3c   <packagefs> BPackageKit::BHPKG::BPrivate::PackageFileHeapAccessorBase<0xcd861f30>::ReadFileData[clone .localalias] (int64: 7782474, void*: 0x80dc0000, uint32: 0x7422 (29730)) + 0x3c
+13 8199a56c (+  96) 816ebae7   <packagefs> BPackageKit::BHPKG::BPrivate::PackageFileHeapAccessorBase<0xcd861f30>::ReadAndDecompressChunkData(int64: 7782474, uint32: 0x7422 (29730), uint32: 0x10000 (65536), void*: 0x80dc0000, void*: 0x80dd0000, iovec*: 0x8199a62c) + 0x47
+14 8199a5cc (+  96) 816ebccd   <packagefs> BPackageKit::BHPKG::BPrivate::PackageFileHeapReader<0xcd861f30>::ReadAndDecompressChunk[clone .localalias] (uint32: 0x1c7 (455), void*: 0x80dc0000, void*: 0x80dd0000, iovec*: 0x8199a62c) + 0xfd
+15 8199a64c (+ 128) 816eb2af   <packagefs> BPackageKit::BHPKG::BPrivate::PackageFileHeapAccessorBase<0xcd861f30>::ReadDataToOutput[clone .localalias] (int64: 29818880, uint32: 0x10000 (65536), BDataIO*: 0x8199a69c) + 0x11f
+16 8199a6cc (+ 128) 816c9dbe   <packagefs> CachedDataReader<0x80a5a99c>::_ReadIntoPages[clone .localalias] (vm_page**: 0x8199a7a4, uint32: 0x0 (0), uint32: 0x10 (16)) + 0xbe
+17 8199a7fc (+ 304) 816cb202   <packagefs> CachedDataReader<0x80a5a99c>::_ReadCacheLine[clone .localalias] (int64: 29818880, uint32: 0x10000 (65536), int64: 29823974, uint32: 0x1000 (4096), BDataIO*: 0x8199a894) + 0xaa2
+18 8199a85c (+  96) 816cb5c5   <packagefs> CachedDataReader<0x80a5a99c>::ReadDataToOutput[clone .localalias] (int64: 29823974, uint32: 0x1000 (4096), BDataIO*: 0x8199a894) + 0x105
+19 8199a8bc (+  96) 816d63fa   <packagefs> PackageFile<0xcd83e690>::Read[clone .localalias] (IORequest*: 0x8199a970) + 0xda
+20 8199a8fc (+  64) 816ccf62   <packagefs> packagefs_io(fs_volume*: 0x80890798, fs_vnode*: 0xdfe978b8, void*: NULL, IORequest*: 0x8199a970) + 0x32
+21 8199a93c (+  64) 80118838   <kernel_x86> vfs_vnode_io + 0x28
+22 8199aa3c (+ 256) 801191af   <kernel_x86> vfs_read_pages + 0x7f
+23 8199ad5c (+ 800) 80053a96   <kernel_x86> read_into_cache(file_cache_ref*: 0xdfc63818, void*: NULL, int64: 0, int32: 0, uint32: 0x75121ffc, uint32: 0x100 (256), true, vm_page_reservation*: 0x8199ae00, uint32: 0x0 (0)) + 0x286
+24 8199ae1c (+ 192) 80054a0c   <kernel_x86> do_cache_io(void*: NULL, void*: NULL, int64: -9108055976924012548, uint32: 0x0 (0), unsigned long*: NULL, true) + 0xa1c
+25 8199ae8c (+ 112) 80054b8e   <kernel_x86> cache_io(void*: NULL, void*: NULL, int64: -9108055976924012548, uint32: 0x0 (0), unsigned long*: 0x8199af58, false) + 0x4e
+26 8199aebc (+  48) 816d6308   <packagefs> PackageFile<0xcd83e690>::Read[clone .localalias] (int64: 0, void*: 0x75121ffc, unsigned long*: 0x8199af58) + 0x38
+27 8199aefc (+  64) 8010459d   <kernel_x86> file_read(file_descriptor*: 0xdfc03880, int64: 0, void*: 0x75121ffc, unsigned long*: 0x8199af58) + 0x5d
+28 8199af4c (+  80) 800f7a94   <kernel_x86> common_user_io(int32: 1964122108, int64: 256, void*: 0x75121ffc, uint32: 0x100 (256), true) + 0x1e4
+29 8199afa8 (+  92) 80160865   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x8199afa8 (end = 0x8199b000)
+ eax 0x95          ebx 0x1d71ad4      ecx 0x75121fb0  edx 0x76c7e114
+ esi 0x0           edi 0x75121ffc     ebp 0x751224fc  esp 0x8199afdc
+ eip 0x76c7e114 eflags 0x202     user esp 0x75121fb0
+ vector: 0x63, error code: 0x0
+30 751224fc (+   0) 76c7e114   <commpage> commpage_syscall + 0x04
+31 7512252c (+  48) 0167c11b   </boot/system/lib/libroot.so> __test_executable + 0x2b
+32 7512266c (+ 320) 01707a73   </boot/system/lib/libroot.so> dup3 (nearest) + 0x187
+33 7512269c (+  48) 01707bfe   </boot/system/lib/libroot.so> execve + 0x2a
+34 7512274c (+ 176) 00cdfad0   </boot/system/bin/bash> shell_execve + 0x2c
+35 751227a8 (+  92) 00cdf8d6   </boot/system/bin/bash> init_notfound_str (nearest) + 0x3de
+36 75122828 (+ 128) 00cddf2b   </boot/system/bin/bash> bind_lastarg (nearest) + 0x136f
+37 751228a8 (+ 128) 00cd797b   </boot/system/bin/bash> execute_command_internal + 0xa0b
+38 75122928 (+ 128) 00cd9f8a   </boot/system/bin/bash> uw_lastpipe_cleanup (nearest) + 0x1e6
+39 75122978 (+  80) 00cda658   </boot/system/bin/bash> uw_lastpipe_cleanup (nearest) + 0x8b4
+40 751229f8 (+ 128) 00cd7ce4   </boot/system/bin/bash> execute_command_internal + 0xd74
+41 75122a58 (+  96) 00cda5d7   </boot/system/bin/bash> uw_lastpipe_cleanup (nearest) + 0x833
+42 75122ad8 (+ 128) 00cd7ce4   </boot/system/bin/bash> execute_command_internal + 0xd74
+43 75122b28 (+  80) 00cd6cba   </boot/system/bin/bash> execute_command + 0x62
+44 75122b68 (+  64) 00cda54b   </boot/system/bin/bash> uw_lastpipe_cleanup (nearest) + 0x7a7
+45 75122be8 (+ 128) 00cd7ce4   </boot/system/bin/bash> execute_command_internal + 0xd74
+46 75122c38 (+  80) 00cd6cba   </boot/system/bin/bash> execute_command + 0x62
+47 75122c78 (+  64) 00cda54b   </boot/system/bin/bash> uw_lastpipe_cleanup (nearest) + 0x7a7
+48 75122cf8 (+ 128) 00cd7ce4   </boot/system/bin/bash> execute_command_internal + 0xd74
+49 75122d48 (+  80) 00cd6cba   </boot/system/bin/bash> execute_command + 0x62
+50 75122d88 (+  64) 00cda54b   </boot/system/bin/bash> uw_lastpipe_cleanup (nearest) + 0x7a7
+51 75122e08 (+ 128) 00cd7ce4   </boot/system/bin/bash> execute_command_internal + 0xd74
+52 75122e58 (+  80) 00cd6cba   </boot/system/bin/bash> execute_command + 0x62
+53 75122e98 (+  64) 00cda54b   </boot/system/bin/bash> uw_lastpipe_cleanup (nearest) + 0x7a7
+54 75122f18 (+ 128) 00cd7ce4   </boot/system/bin/bash> execute_command_internal + 0xd74
+55 75122f78 (+  96) 00d3e2ba   </boot/system/bin/bash> parse_and_execute + 0x4be
+56 75122fa8 (+  48) 00cc1ec5   </boot/system/bin/bash> disable_priv_mode (nearest) + 0x1d5
+57 75123018 (+ 112) 00cc101d   </boot/system/bin/bash> main + 0x9f1
+58 75123048 (+  48) 00cc0623   </boot/system/bin/bash> _start + 0x5b
+59 75123088 (+  64) 01d65f30   </boot/system/runtime_loader> runtime_loader + 0x134
+60 00000000 (+   0) 76c7e258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 10152
+stack trace for thread 10152 "create_app_meta_mime (s)"
+    kernel stack: 0x8196b000 to 0x8196f000
+      user stack: 0x7564c000 to 0x7568c000
+frame               caller     <image>:function + offset
+ 0 8196e10c (+  64) 8008a056   <kernel_x86> thread_block + 0xf6
+ 1 8196e14c (+  64) 8005844a   <kernel_x86> ConditionVariableEntry<0x8196e180>::Wait(uint32: 0x0 (0), int64: 0) + 0xda
+ 2 8196e1ac (+  96) 800e0ecf   <kernel_x86> IORequest<0x8196e1e0>::Wait(uint32: 0x0 (0), int64: 0) + 0x6f
+ 3 8196e2ac (+ 256) 801191dc   <kernel_x86> vfs_read_pages + 0xac
+ 4 8196e32c (+ 128) 80055a36   <kernel_x86> file_cache_read + 0xf6
+ 5 8196e35c (+  48) 81586af0   <bfs> Inode<0xcde0b820>::ReadAt(int64: 20517220, unsigned char*: 0xdf980000, unsigned long*: 0x8196e434) + 0x30
+ 6 8196e38c (+  48) 8159657e   <bfs> bfs_read(fs_volume*: 0x82d30b18, fs_vnode*: 0x82e23ba0, void*: 0xcde74668, int64: 20517220, void*: 0xdf980000, unsigned long*: 0x8196e434) + 0x6e
+ 7 8196e3cc (+  64) 8010459d   <kernel_x86> file_read(file_descriptor*: 0x80892040, int64: 20517220, void*: 0xdf980000, unsigned long*: 0x8196e434) + 0x5d
+ 8 8196e41c (+  80) 800f8c1a   <kernel_x86> _kern_read + 0x9a
+ 9 8196e44c (+  48) 801847d5   <kernel_x86> pread + 0x25
+10 8196e47c (+  48) 816f0b9e   <packagefs> BFdIO<0x80d517f8>::ReadAt[clone .localalias] (int64: 20517220, void*: 0xdf980000, uint32: 0x409b (16539)) + 0x2e
+11 8196e4bc (+  64) 80187e8d   <kernel_x86> BPositionIO<0x80d517f8>::ReadAtExactly(int64: 20517220, void*: 0xdf980000, uint32: 0x409b (16539), unsigned long*: NULL) + 0x4d
+12 8196e50c (+  80) 816eba3c   <packagefs> BPackageKit::BHPKG::BPrivate::PackageFileHeapAccessorBase<0xcde59e40>::ReadFileData[clone .localalias] (int64: 20517140, void*: 0xdf980000, uint32: 0x409b (16539)) + 0x3c
+13 8196e56c (+  96) 816ebae7   <packagefs> BPackageKit::BHPKG::BPrivate::PackageFileHeapAccessorBase<0xcde59e40>::ReadAndDecompressChunkData(int64: 20517140, uint32: 0x409b (16539), uint32: 0x10000 (65536), void*: 0xdf980000, void*: 0xdf990000, iovec*: 0x8196e62c) + 0x47
+14 8196e5cc (+  96) 816ebccd   <packagefs> BPackageKit::BHPKG::BPrivate::PackageFileHeapReader<0xcde59e40>::ReadAndDecompressChunk[clone .localalias] (uint32: 0x382 (898), void*: 0xdf980000, void*: 0xdf990000, iovec*: 0x8196e62c) + 0xfd
+15 8196e64c (+ 128) 816eb2af   <packagefs> BPackageKit::BHPKG::BPrivate::PackageFileHeapAccessorBase<0xcde59e40>::ReadDataToOutput[clone .localalias] (int64: 58851328, uint32: 0x10000 (65536), BDataIO*: 0x8196e69c) + 0x11f
+16 8196e6cc (+ 128) 816c9dbe   <packagefs> CachedDataReader<0x80d517c4>::_ReadIntoPages[clone .localalias] (vm_page**: 0x8196e7a4, uint32: 0x0 (0), uint32: 0x10 (16)) + 0xbe
+17 8196e7fc (+ 304) 816cb202   <packagefs> CachedDataReader<0x80d517c4>::_ReadCacheLine[clone .localalias] (int64: 58851328, uint32: 0x10000 (65536), int64: 58896965, uint32: 0x1000 (4096), BDataIO*: 0x8196e894) + 0xaa2
+18 8196e85c (+  96) 816cb5c5   <packagefs> CachedDataReader<0x80d517c4>::ReadDataToOutput[clone .localalias] (int64: 58896965, uint32: 0x1000 (4096), BDataIO*: 0x8196e894) + 0x105
+19 8196e8bc (+  96) 816d63fa   <packagefs> PackageFile<0xcde38090>::Read[clone .localalias] (IORequest*: 0x8196e970) + 0xda
+20 8196e8fc (+  64) 816ccf62   <packagefs> packagefs_io(fs_volume*: 0x80890798, fs_vnode*: 0xdfe95db8, void*: NULL, IORequest*: 0x8196e970) + 0x32
+21 8196e93c (+  64) 80118838   <kernel_x86> vfs_vnode_io + 0x28
+22 8196ea3c (+ 256) 801191af   <kernel_x86> vfs_read_pages + 0x7f
+23 8196ed5c (+ 800) 80053a96   <kernel_x86> read_into_cache(file_cache_ref*: 0xdffbf3e0, void*: NULL, int64: 0, int32: 0, uint32: 0x7568b13c, uint32: 0x4 (4), true, vm_page_reservation*: 0x8196ee00, uint32: 0x0 (0)) + 0x286
+24 8196ee1c (+ 192) 80054a0c   <kernel_x86> do_cache_io(void*: NULL, void*: NULL, int64: -9108830033104293572, uint32: 0x0 (0), unsigned long*: 0xdf5ee9c0, true) + 0xa1c
+25 8196ee8c (+ 112) 80054b8e   <kernel_x86> cache_io(void*: NULL, void*: NULL, int64: -9108830033104293572, uint32: 0x0 (0), unsigned long*: 0x8196ef58, true) + 0x4e
+26 8196eebc (+  48) 816d6308   <packagefs> PackageFile<0xcde38090>::Read[clone .localalias] (int64: 0, void*: 0x7568b13c, unsigned long*: 0x8196ef58) + 0x38
+27 8196eefc (+  64) 8010459d   <kernel_x86> file_read(file_descriptor*: 0x80892d60, int64: 0, void*: 0x7568b13c, unsigned long*: 0x8196ef58) + 0x5d
+28 8196ef4c (+  80) 800f7a94   <kernel_x86> common_user_io(int32: 1969795388, int64: 4, void*: 0x7568b13c, uint32: 0x4 (4), true) + 0x1e4
+29 8196efa8 (+  92) 80160865   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x8196efa8 (end = 0x8196f000)
+ eax 0x95          ebx 0x1a67740      ecx 0x7568b06c  edx 0x70ea3114
+ esi 0x4ccd000     edi 0x19e13e5      ebp 0x7568b0a8  esp 0x8196efdc
+ eip 0x70ea3114 eflags 0x202     user esp 0x7568b06c
+ vector: 0x63, error code: 0x0
+30 7568b0a8 (+   0) 70ea3114   <commpage> commpage_syscall + 0x04
+31 7568b0f8 (+  80) 01965e12   </boot/system/lib/libbe.so> ErrorOccurred__Q38BPrivate13BRemoveEngine11BControllerPCcl (nearest) + 0x4e
+32 7568b178 (+ 128) 01966bfd   </boot/system/lib/libbe.so> BPrivate::Storage::ResourceFile<0x4c90000>::_InitFile(BFile&: 0x4ccd000, false) + 0xf9
+33 7568b1a8 (+  48) 01966553   </boot/system/lib/libbe.so> BPrivate::Storage::ResourceFile<0x4c90000>::SetTo(BFile*: 0x4ccd000, false) + 0x4b
+34 7568b1e8 (+  64) 0196ab5f   </boot/system/lib/libbe.so> BResources<0x4ccd000>::SetTo(BFile*: 0x7568b410, false) + 0x107
+35 7568b228 (+  64) 01947aa3   </boot/system/lib/libbe.so> BAppFileInfo<0x7568b3ec>::SetTo(BFile*: 0x7568b410) + 0x113
+36 7568b258 (+  48) 019478ec   </boot/system/lib/libbe.so> __12BAppFileInfoP5BFile + 0x48
+37 7568b478 (+ 544) 01b2f19b   </boot/system/servers/registrar> BPrivate::Storage::Mime::AppMetaMimeCreator<0x480f074>::Do(entry_ref&: 0x480f050, 0x7568b4e3) + 0xaf
+38 7568b4a8 (+  48) 01b2dda2   </boot/system/servers/registrar> BPrivate::Storage::Mime::CreateAppMetaMimeThread<0x480f000>::DoMimeUpdate(entry_ref*: 0x480f050, 0x7568b4e3) + 0x2e
+39 7568b548 (+ 160) 01b2e448   </boot/system/servers/registrar> BPrivate::Storage::Mime::MimeUpdateThread<0x480f000>::UpdateEntry(entry_ref*: 0x480f050) + 0x8c
+40 7568b5c8 (+ 128) 01b2e0cb   </boot/system/servers/registrar> BPrivate::Storage::Mime::MimeUpdateThread<0x480f000>::ThreadFunction() + 0x47
+41 7568b5f8 (+  48) 01b2e830   </boot/system/servers/registrar> RegistrarThread<0x480f000>::EntryFunction(NULL) + 0x28
+42 7568b628 (+  48) 01e25b35   </boot/system/lib/libroot.so> _get_next_team_info (nearest) + 0x59
+43 00000000 (+   0) 70ea3258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 53
+stack trace for thread 53 "scsi scheduler 2"
+    kernel stack: 0x81a9a000 to 0x81a9e000
+frame               caller     <image>:function + offset
+ 0 81a9de44 (+  64) 8008a056   <kernel_x86> thread_block + 0xf6
+ 1 81a9de84 (+  64) 8005844a   <kernel_x86> ConditionVariableEntry<0x81a9dec8>::Wait(uint32: 0x1 (1), int64: 0) + 0xda
+ 2 81a9def4 (+ 112) 800e4d5b   <kernel_x86> IOSchedulerSimple<0x82882200>::_NextActiveRequestOwner(IOSchedulerSimple::RequestOwner*&: 0x81a9df3c, long long&: 0x81a9df4c) + 0x12b
+ 3 81a9dfc4 (+ 208) 800e6454   <kernel_x86> IOSchedulerSimple<0x82882200>::_Scheduler() + 0xc44
+ 4 81a9dfe4 (+  32) 8008cc76   <kernel_x86> common_thread_entry(void*: 0x81a9dff0) + 0x36
+kdebug> bt 52
+stack trace for thread 52 "page writer: /dev/disk/scsi/0/0"
+    kernel stack: 0x81a96000 to 0x81a9a000
+frame               caller     <image>:function + offset
+ 0 81a99eb4 (+  80) 8008a13f   <kernel_x86> thread_block_with_timeout + 0xcf
+ 1 81a99f04 (+  80) 800584ea   <kernel_x86> ConditionVariableEntry<0x81a99f64>::Wait(uint32: 0x8 (8), int64: 3000000) + 0x17a
+ 2 81a99fc4 (+ 192) 8014a5b5   <kernel_x86> ModifiedPageQueue<0x80999428>::_PageWriter() + 0x9f5
+ 3 81a99fe4 (+  32) 8008cc76   <kernel_x86> common_thread_entry(void*: 0x81a99ff0) + 0x36
+kdebug> bt 55
+stack trace for thread 55 "page writer: /dev/disk/scsi/1/0"
+    kernel stack: 0x81aa2000 to 0x81aa6000
+frame               caller     <image>:function + offset
+ 0 81aa5eb4 (+  80) 8008a13f   <kernel_x86> thread_block_with_timeout + 0xcf
+ 1 81aa5f04 (+  80) 800584ea   <kernel_x86> ConditionVariableEntry<0x81aa5f64>::Wait(uint32: 0x8 (8), int64: 3000000) + 0x17a
+ 2 81aa5fc4 (+ 192) 8014a5b5   <kernel_x86> ModifiedPageQueue<0x80a51518>::_PageWriter() + 0x9f5
+ 3 81aa5fe4 (+  32) 8008cc76   <kernel_x86> common_thread_entry(void*: 0x81aa5ff0) + 0x36
+kdebug> bt 56
+stack trace for thread 56 "page writer: /dev/disk/scsi/1/1"
+    kernel stack: 0x81aa6000 to 0x81aaa000
+frame               caller     <image>:function + offset
+ 0 81aa9eb4 (+  80) 8008a13f   <kernel_x86> thread_block_with_timeout + 0xcf
+ 1 81aa9f04 (+  80) 800584ea   <kernel_x86> ConditionVariableEntry<0x81aa9f64>::Wait(uint32: 0x8 (8), int64: 3000000) + 0x17a
+ 2 81aa9fc4 (+ 192) 8014a5b5   <kernel_x86> ModifiedPageQueue<0x80a51578>::_PageWriter() + 0x9f5
+ 3 81aa9fe4 (+  32) 8008cc76   <kernel_x86> common_thread_entry(void*: 0x81aa9ff0) + 0x36
+kdebug> bt 16
+stack trace for thread 16 "vnode undertaker"
+    kernel stack: 0x81a06000 to 0x81a0a000
+frame               caller     <image>:function + offset
+ 0 81a09f34 (+  64) 8008a056   <kernel_x86> thread_block + 0xf6
+ 1 81a09f74 (+  64) 8005844a   <kernel_x86> ConditionVariableEntry<0x81a09f98>::Wait(uint32: 0x0 (0), int64: 0) + 0xda
+ 2 81a09fc4 (+  80) 80109b19   <kernel_x86> vnode_undertaker(void*: NULL) + 0x169
+ 3 81a09fe4 (+  32) 8008cc76   <kernel_x86> common_thread_entry(void*: 0x81a09ff0) + 0x36
+kdebug> bt 9250
+stack trace for thread 9250 "sh"
+    kernel stack: 0xdea13000 to 0xdea17000
+      user stack: 0x71a93000 to 0x75a93000
+frame               caller     <image>:function + offset
+ 0 dea16dcc (+  64) 8008a056   <kernel_x86> thread_block + 0xf6
+ 1 dea16dfc (+  48) 800f9c52   <kernel_x86> fifo::Inode<0x828b6b40>::WaitForReadRequest(fifo::ReadRequest&: 0xdea16e8c) + 0x92
+ 2 dea16e4c (+  80) 800f9e19   <kernel_x86> fifo::Inode<0x828b6b40>::ReadDataFromBuffer(void*: 0x75a8eca8, unsigned long*: 0xdea16e88, false, true, fifo::ReadRequest&: 0xdea16e8c) + 0x89
+ 3 dea16ebc (+ 112) 800fa062   <kernel_x86> _ZN4fifoL9fifo_readEP9fs_volumeP8fs_vnodePvxS4_Pm + 0xa2
+ 4 dea16efc (+  64) 8010459d   <kernel_x86> file_read(file_descriptor*: 0xdfc03900, int64: -1, void*: 0x75a8eca8, unsigned long*: 0xdea16f58) + 0x5d
+ 5 dea16f4c (+  80) 800f7a94   <kernel_x86> common_user_io(int32: 1974004904, int64: 4096, void*: 0x75a8eca8, uint32: 0x1000 (4096), true) + 0x1e4
+ 6 dea16fa8 (+  92) 80160865   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0xdea16fa8 (end = 0xdea17000)
+ eax 0x95          ebx 0x12cb25c      ecx 0x75a8e78c  edx 0x79668114
+ esi 0x0           edi 0x3            ebp 0x75a8e7c8  esp 0xdea16fdc
+ eip 0x79668114 eflags 0x202     user esp 0x75a8e78c
+ vector: 0x63, error code: 0x0
+ 7 75a8e7c8 (+   0) 79668114   <commpage> commpage_syscall + 0x04
+ 8 75a8e7f8 (+  48) 024cc013   </boot/system/bin/bash> zread + 0xd3
+ 9 75a8fca8 (+5296) 02473111   </boot/system/bin/bash> num_fifos (nearest) + 0x815
+10 75a8fd18 (+ 112) 02474484   </boot/system/bin/bash> command_substitute + 0x658
+11 75a8fd78 (+  96) 0247bc09   </boot/system/bin/bash> pat_subst (nearest) + 0x3791
+12 75a90f88 (+4624) 0247cfa4   </boot/system/bin/bash> invalidate_cached_quoted_dollar_at (nearest) + 0xab8
+13 75a90fc8 (+  64) 0246f0c5   </boot/system/bin/bash> expand_string_dollar_quote (nearest) + 0x10e1
+14 75a91018 (+  80) 0246f310   </boot/system/bin/bash> expand_string_assignment + 0xb0
+15 75a918f8 (+2272) 0246d568   </boot/system/bin/bash> string_rest_of_args (nearest) + 0x330
+16 75a91948 (+  80) 0246cd60   </boot/system/bin/bash> strip_trailing_ifs_whitespace (nearest) + 0x414
+17 75a91978 (+  48) 0246d019   </boot/system/bin/bash> do_word_assignment + 0x21
+18 75a919b8 (+  64) 024801df   </boot/system/bin/bash> expand_words_shellexp (nearest) + 0xd93
+19 75a919e8 (+  48) 0248031a   </boot/system/bin/bash> expand_words_shellexp (nearest) + 0xece
+20 75a91a18 (+  48) 0247f41d   </boot/system/bin/bash> expand_words + 0x21
+21 75a91a88 (+ 112) 0244c64e   </boot/system/bin/bash> bind_lastarg (nearest) + 0xa92
+22 75a91b08 (+ 128) 0244697b   </boot/system/bin/bash> execute_command_internal + 0xa0b
+23 75a91b68 (+  96) 024495d7   </boot/system/bin/bash> uw_lastpipe_cleanup (nearest) + 0x833
+24 75a91be8 (+ 128) 02446ce4   </boot/system/bin/bash> execute_command_internal + 0xd74
+25 75a91c38 (+  80) 02445cba   </boot/system/bin/bash> execute_command + 0x62
+26 75a91c78 (+  64) 0244954b   </boot/system/bin/bash> uw_lastpipe_cleanup (nearest) + 0x7a7
+27 75a91cf8 (+ 128) 02446ce4   </boot/system/bin/bash> execute_command_internal + 0xd74
+28 75a91d48 (+  80) 02445cba   </boot/system/bin/bash> execute_command + 0x62
+29 75a91d88 (+  64) 0244954b   </boot/system/bin/bash> uw_lastpipe_cleanup (nearest) + 0x7a7
+30 75a91e08 (+ 128) 02446ce4   </boot/system/bin/bash> execute_command_internal + 0xd74
+31 75a91e58 (+  80) 02445cba   </boot/system/bin/bash> execute_command + 0x62
+32 75a91e98 (+  64) 0244954b   </boot/system/bin/bash> uw_lastpipe_cleanup (nearest) + 0x7a7
+33 75a91f18 (+ 128) 02446ce4   </boot/system/bin/bash> execute_command_internal + 0xd74
+34 75a91f68 (+  80) 02445cba   </boot/system/bin/bash> execute_command + 0x62
+35 75a91fa8 (+  64) 0244954b   </boot/system/bin/bash> uw_lastpipe_cleanup (nearest) + 0x7a7
+36 75a92028 (+ 128) 02446ce4   </boot/system/bin/bash> execute_command_internal + 0xd74
+37 75a92078 (+  80) 02445cba   </boot/system/bin/bash> execute_command + 0x62
+38 75a920b8 (+  64) 0244954b   </boot/system/bin/bash> uw_lastpipe_cleanup (nearest) + 0x7a7
+39 75a92138 (+ 128) 02446ce4   </boot/system/bin/bash> execute_command_internal + 0xd74
+40 75a92188 (+  80) 02445cba   </boot/system/bin/bash> execute_command + 0x62
+41 75a921c8 (+  64) 0244954b   </boot/system/bin/bash> uw_lastpipe_cleanup (nearest) + 0x7a7
+42 75a92248 (+ 128) 02446ce4   </boot/system/bin/bash> execute_command_internal + 0xd74
+43 75a92298 (+  80) 02445cba   </boot/system/bin/bash> execute_command + 0x62
+44 75a922d8 (+  64) 0244954b   </boot/system/bin/bash> uw_lastpipe_cleanup (nearest) + 0x7a7
+45 75a92358 (+ 128) 02446ce4   </boot/system/bin/bash> execute_command_internal + 0xd74
+46 75a923a8 (+  80) 02445cba   </boot/system/bin/bash> execute_command + 0x62
+47 75a923e8 (+  64) 0244954b   </boot/system/bin/bash> uw_lastpipe_cleanup (nearest) + 0x7a7
+48 75a92468 (+ 128) 02446ce4   </boot/system/bin/bash> execute_command_internal + 0xd74
+49 75a924b8 (+  80) 02445cba   </boot/system/bin/bash> execute_command + 0x62
+50 75a924e8 (+  48) 0244afa0   </boot/system/bin/bash> uw_lastpipe_cleanup (nearest) + 0x21fc
+51 75a92518 (+  48) 0244aedd   </boot/system/bin/bash> uw_lastpipe_cleanup (nearest) + 0x2139
+52 75a92588 (+ 112) 02446bfa   </boot/system/bin/bash> execute_command_internal + 0xc8a
+53 75a925e8 (+  96) 024495d7   </boot/system/bin/bash> uw_lastpipe_cleanup (nearest) + 0x833
+54 75a92668 (+ 128) 02446ce4   </boot/system/bin/bash> execute_command_internal + 0xd74
+55 75a926b8 (+  80) 02445cba   </boot/system/bin/bash> execute_command + 0x62
+56 75a926f8 (+  64) 024328a4   </boot/system/bin/bash> reader_loop + 0x2c0
+57 75a92758 (+  96) 02430169   </boot/system/bin/bash> main + 0xb3d
+58 75a92788 (+  48) 0242f623   </boot/system/bin/bash> _start + 0x5b
+59 75a927c8 (+  64) 01309f30   </boot/system/runtime_loader> runtime_loader + 0x134
+60 00000000 (+   0) 79668258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 10037
+stack trace for thread 10037 "head"
+    kernel stack: 0x81804000 to 0x81808000
+      user stack: 0x72290000 to 0x76290000
+frame               caller     <image>:function + offset
+ 0 81807dcc (+  64) 8008a056   <kernel_x86> thread_block + 0xf6
+ 1 81807dfc (+  48) 800f9c52   <kernel_x86> fifo::Inode<0x828b6180>::WaitForReadRequest(fifo::ReadRequest&: 0x81807e8c) + 0x92
+ 2 81807e4c (+  80) 800f9e19   <kernel_x86> fifo::Inode<0x828b6180>::ReadDataFromBuffer(void*: 0x7628d150, unsigned long*: 0x81807e88, false, true, fifo::ReadRequest&: 0x81807e8c) + 0x89
+ 3 81807ebc (+ 112) 800fa062   <kernel_x86> _ZN4fifoL9fifo_readEP9fs_volumeP8fs_vnodePvxS4_Pm + 0xa2
+ 4 81807efc (+  64) 8010459d   <kernel_x86> file_read(file_descriptor*: 0xdfc03360, int64: -1, void*: 0x7628d150, unsigned long*: 0x81807f58) + 0x5d
+ 5 81807f4c (+  80) 800f7a94   <kernel_x86> common_user_io(int32: 1982386512, int64: 8192, void*: 0x7628d150, uint32: 0x2000 (8192), true) + 0x1e4
+ 6 81807fa8 (+  92) 80160865   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x81807fa8 (end = 0x81808000)
+ eax 0x95          ebx 0xa6d278       ecx 0x7628d07c  edx 0x7754b114
+ esi 0x2           edi 0x0            ebp 0x7628d0a8  esp 0x81807fdc
+ eip 0x7754b114 eflags 0x202     user esp 0x7628d07c
+ vector: 0x63, error code: 0x0
+ 7 7628d0a8 (+   0) 7754b114   <commpage> commpage_syscall + 0x04
+ 8 7628f168 (+8384) 01e76a91   </boot/system/bin/head> _start (nearest) + 0x6d1
+ 9 7628f278 (+ 272) 01e7557b   </boot/system/bin/head> main + 0x7eb
+10 7628f2a8 (+  48) 01e76400   </boot/system/bin/head> _start + 0x40
+11 7628f2e8 (+  64) 01f36f30   </boot/system/runtime_loader> runtime_loader + 0x134
+12 00000000 (+   0) 7754b258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
