@@ -119,3 +119,12 @@ Test merge on current main: bfs-all-main (20 commits, no conflicts; differs
 from bfs-all21 only in bfs-free-cookie-deleted). Use THIS for x86_64 and the
 laptop. c18 (bfs-all21): 80000 images, no findings. Dropped: branch 12
 (bfs-grow-failure-count), replaced by bfs-abort-used-blocks.
+
+Results on current main (VM 109, real 4 GB disk, 2026-12-15; plain bfs
+6a452628, with all 20 23363e49; 0 warnings): disk-full 24 of 24 cycles right for
+both, so that test does NOT show finding S; filerace 3 x 90 s: plain 827-1118
+index misses per index and run, fixed 0; checkfs clean for both, so filerace
+does not show S on main any more either. Likely because #994 commits the
+trimming on its own (not checked).
+S still exists on main: b2.sh with bfs_shell (main + bfs-checkblocks-bound,
+which ASan needs): 4000 used blocks reported, 4047 right; with S 4047.

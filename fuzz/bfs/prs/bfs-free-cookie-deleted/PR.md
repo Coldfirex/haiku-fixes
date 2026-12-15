@@ -19,6 +19,15 @@ Revert the commit. Nothing depends on it; closing a file that is being unlinked 
 
 ## How this was tested
 
-TODO (x86_64 + VM 109 non-debug, soak).
+`stress-ng --filerace 2`, 90 s, on a 4 GB BFS disk, x86 gcc2 VM, BFS from current main (ee10160f62). "Could not find value in index" messages in the syslog, three runs each:
+
+| index | main | with the BFS fixes, this one included |
+|---|---|---|
+| size | 857, 827, 1036 | 0, 0, 0 |
+| last_modified | 945, 893, 1118 | 0, 0, 0 |
+
+`checkfs` is clean after every run, before and after mounting again.
+
+TODO: x86_64, real hardware (laptop, USB disk).
 
 Assisted-by: Claude Opus 5.5

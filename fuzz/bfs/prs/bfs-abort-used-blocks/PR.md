@@ -19,6 +19,10 @@ Revert the commit. Nothing depends on it; the count then drifts again with abort
 
 ## How this was tested
 
-TODO (x86_64 + VM 109 non-debug, soak, disk-full run).
+- A copy that fills a fresh 4 MB volume with 1 KiB blocks (`bfs_shell` with AddressSanitizer), on current main: the volume then reports 4000 used blocks, the bitmap has 4047. With only this change, the two match.
+- Before "don't commit half updated indices when the disk is full" was merged, filerace showed it in the running kernel too (above). On current main it does not any more, with or without this change (x86 gcc2 VM, 3 runs of 90 s each, 4 GB disk); filling that disk from 4 writers, 24 cycles each, does not show it either. So the failed copy above is the case that is left that I know of.
+- 120 cycles of random appends, cuts and `fsync()`, and 12 hard resets during writes, on the x86 gcc2 VM with all BFS fixes: no errors.
+
+TODO: x86_64, real hardware (laptop, USB disk).
 
 Assisted-by: Claude Opus 5.5
