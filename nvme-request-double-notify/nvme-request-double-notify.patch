@@ -1,4 +1,4 @@
-From 92146806c1bbb4ed41a55c08056745e9701bc89e Mon Sep 17 00:00:00 2001
+From 1036aeacb16ccafb5b696265afef782b645c867a Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Tue, 15 Dec 2026 09:11:39 -0600
 Subject: [PATCH 1/2] nvme_disk: don't touch a request after it was reported
@@ -117,7 +117,7 @@ index 3c76327abe..36aec4b1b8 100644
 2.56.1.windows.2
 
 
-From 065d6243cdc3f0363678fef5b7f87cb96771dac9 Mon Sep 17 00:00:00 2001
+From 95a38d6bd1bcf0b545e7200cd1f579aef3e90f28 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Tue, 15 Dec 2026 12:51:06 -0600
 Subject: [PATCH 2/2] nvme_disk: report a bounced request that fails after its
@@ -127,9 +127,12 @@ OperationFinished() sets the request's status to B_OK when an operation
 completes, even if more of the request is left. nvme_disk_bounced_io() did
 not reset it, unlike the I/O scheduler and IOCache, so when a later
 operation failed, or none could be set up for it, SetStatusAndNotify()
-returned without notifying anyone, and whoever waited for the request
-waited forever. When already the first operation could not be set up, the
-request was instead notified with no status set.
+returned without doing anything: the request was never reported, and its
+memory stayed locked. A program whose large unaligned write to the raw
+device failed this way took the system down when it exited, with "ASSERT
+FAILED: !area->IsWired()" in vm_delete_areas(). Whoever waits for such a
+request would wait forever. When already the first operation could not be
+set up, the request was instead notified with no status set.
 
 Call SetUnfinished() between operations, and use SetStatusAndNotify()
 for any request that has no status yet.

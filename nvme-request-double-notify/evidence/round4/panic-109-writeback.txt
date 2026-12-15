@@ -1,0 +1,29 @@
+PANIC: acquire_spinlock(): Failed to acquire spinlock 0x828b9864 for a long time (value: deadbeef)
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 50 "page writer: /dev/disk/nvme/0/r" running on CPU 1
+stack trace for thread 50 "page writer: /dev/disk/nvme/0/r"
+    kernel stack: 0x81a8d000 to 0x81a91000
+frame               caller     <image>:function + offset
+ 0 81a909f8 (+  32) 801743df   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 81a90a04 (+  12) 80161c12   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 81a90a34 (+  48) 800b50c0   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 81a90a84 (+  80) 800b66e7   <kernel_x86> kernel_debugger_loop(char const*: [34m0x1[0m [31m"<???>"[0m, char const*: [34m0x801f7684[0m [36m"Ô
+©"[0m, char*: [34m0x81a90ad4[0m, int32: [34m-2146735306[0m) + 0x1a7
+ 4 81a90ad4 (+  80) 800b6a2f   <kernel_x86> kernel_debugger_internal(char const*: [34m0x1[0m [31m"<???>"[0m, char const*: [34m0x828b9840[0m [36m"ï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Şï¾­Ş@J‹‚ vß%<"[0m, char*: [34m0x81a90af4[0m, int32: [34m-2146734698[0m) + 0x5f
+ 5 81a90af4 (+  32) 800b6daa   <kernel_x86> panic + 0x2a
+ 6 81a90b24 (+  48) 80076b2f   <kernel_x86> acquire_spinlock + 0x8f
+ 7 81a90b74 (+  80) 8009b5b2   <kernel_x86> _mutex_lock(mutex*: [34m0x828b985c[0m, void*: [34m0x82ccd380[0m) + 0x202
+ 8 81a90ba4 (+  48) 800e2358   <kernel_x86> IORequest<[32m0x828b9840[0m>::SetStatusAndNotify(int32: [34m-2147483647[0m) + 0x18
+ 9 81a90c04 (+  96) 8167e4e6   <nvme_disk> nvme_disk_io(void*: [34m0xdf8e8690[0m, IORequest*: [34m0x828b9840[0m) + 0x1f6
+10 81a90c44 (+  64) 8011aed6   <kernel_x86> vfs_vnode_io + 0x26
+11 81a90d24 (+ 224) 8011b221   <kernel_x86> do_iterative_fd_io_iterate(void*: [34m0xdffeff48[0m, IORequest*: [34m0x828b6000[0m, bool*: [34m0x81a90d57[0m) + 0x301
+12 81a90d74 (+  80) 8011b61e   <kernel_x86> do_iterative_fd_io + 0xfe
+13 81a90db4 (+  64) 81595950   <bfs> bfs_io(fs_volume*: [34m0xdf8f3948[0m, fs_vnode*: [34m0xdfd8fd70[0m, void*: NULL, IORequest*: [34m0x828b6000[0m) + 0x80
+14 81a90df4 (+  64) 8011aed6   <kernel_x86> vfs_vnode_io + 0x26
+15 81a90e34 (+  64) 80057277   <kernel_x86> VMVnodeCache<[32m0xdff04458[0m>::WriteAsync(int64: [34m12582912[0m, generic_io_vec const*: [34m0x80887028[0m, uint32: [34m0x1[0m ([34m1[0m), int64: [34m1048576[0m, uint32: [34m0x3[0m ([34m3[0m), AsyncIOCallback*: [34m0x80887004[0m) + 0x37
+16 81a90ea4 (+ 112) 8014dee3   <kernel_x86> PageWriteTransfer<[32m0x80887004[0m>::Schedule(uint32: [34m0x2[0m ([34m2[0m)) + 0x63
+17 81a90f04 (+  96) 8014e37e   <kernel_x86> PageWriterRun<[32m0x81a90f78[0m>::Go() + 0x6e
+18 81a90fc4 (+ 192) 8014ed2f   <kernel_x86> ModifiedPageQueue<[32m0x828c1500[0m>::_PageWriter() + 0x42f
+19 81a90fe4 (+  32) 8008d3d6   <kernel_x86> common_thread_entry(void*: [34m0x81a90ff0[0m) + 0x36
+kdebug> 

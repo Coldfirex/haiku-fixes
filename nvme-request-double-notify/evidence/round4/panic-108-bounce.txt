@@ -1,0 +1,31 @@
+PANIC: ASSERT FAILED (../src/system/kernel/vm/vm.cpp:3853): !area->IsWired()
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 319 "bouncefail" running on CPU 1
+stack trace for thread 319 "bouncefail"
+    kernel stack: 0xffffffff819ad000 to 0xffffffff819b2000
+      user stack: 0x00007f90c38d2000 to 0x00007f90c78d2000
+frame                       caller             <image>:function + offset
+ 0 ffffffff819b1410 (+  32) ffffffff801703bb   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff819b1460 (+  80) ffffffff800bedd0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff819b14c0 (+  96) ffffffff800c0659   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff819b1520 (+  96) ffffffff800c09e6   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff819b1610 (+ 240) ffffffff800c0dd4   <kernel_x86_64> panic + 0xb4
+ 5 ffffffff819b1650 (+  64) ffffffff8014558b   <kernel_x86_64> vm_delete_areas + 0xab
+ 6 ffffffff819b1670 (+  32) ffffffff8015f81d   <kernel_x86_64> VMAddressSpace::RemoveAndPut() + 0x2d
+ 7 ffffffff819b1730 (+ 192) ffffffff8008dfbf   <kernel_x86_64> team_delete_team + 0x30f
+ 8 ffffffff819b1950 (+ 544) ffffffff80095b14   <kernel_x86_64> thread_exit + 0xcf4
+ 9 ffffffff819b1ef0 (+1440) ffffffff8007bf48   <kernel_x86_64> handle_signals + 0x908
+10 ffffffff819b1f20 (+  48) ffffffff80091bee   <kernel_x86_64> thread_at_kernel_exit + 0x1e
+11 ffffffff819b1f30 (+  16) ffffffff8017261c   <kernel_x86_64> x86_64_syscall_entry + 0x373
+user iframe at 0xffffffff819b1f30 (end = 0xffffffff819b1ff8)
+ rax 0x0                   rbx 0x5                   rcx 0x70d7093d29
+ rdx 0x70d71751c0          rsi 0xffffffffffffffff    rdi 0x0
+ rbp 0x7f90c78d19f0         r8 0x17aba81000           r9 0x3
+ r10 0x8                   r11 0x246                 r12 0x1
+ r13 0x0                   r14 0x12a00000            r15 0x1
+ rip 0x70d7093d29          rsp 0x7f90c78d19e8     rflags 0x246
+ vector: 0x63, error code: 0x0
+12 00007f90c78d19f0 (+   0) 00000070d7093d29   
+13 00007f90c78d1a70 (+ 128) 000001d79317ae41   
+14 00007f90c78d1aa0 (+  48) 000001d79317abde   
