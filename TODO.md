@@ -476,3 +476,18 @@ no KDL, ssh and I/O gone for minutes, checkfs afterwards not done in
 soak-109-stock. Next: reproduce on VM 108 under a snapshot, take
 thread stacks (bt of the blocked threads, journal and block cache
 state) during the stall; check whether it is the journal-full wait.
+
+## HaikuBench: changes to make it work better on RenkuOS (saved 2026-12-14, user: revisit later)
+https://github.com/atomozero/HaikuBench (main, last push 2026-08-04; author atomozero, who also wrote RenkuOS's
+intel_cpu_thermal). Runs on RenkuOS as is; read only, not built or run. Nothing posted upstream yet: an issue or PR
+there is public under the user's account, so ask first.
+ 1. OS shown as Haiku: GetHaikuVersion() uses uname(), whose sysname RenkuOS libroot hard-codes to "Haiku", so
+    exports say "Haiku hrev60072+2732 ..." and mix with Haiku on leaderboards. Read /boot/system/data/renkuos/build
+    (build/jam/RenkuOSRules; AboutSystem reads it) and report "RenkuOS build N (hrev...)" + a distro JSON field.
+ 2. Temperature only from /dev/power/acpi_thermal/0..7 (MainWindow, TempOverlay, StatsCollector, Bench2DWindow),
+    zone 0 labelled CPU and 1 GPU. Also read power/intel_cpu_thermal (RenkuOS only), pch_thermal, amd_thermal (same
+    "Current Temperature:" text) and label by driver.
+ 3. "Syscall overhead" times system_time(), which on x86 does not enter the kernel: use a real syscall.
+ 4. No pthread_mutex/rwlock contention test, so RenkuOS's #1464/#1465 lock work cannot show; add one.
+ OK as is: accelerant list matches RenkuOS (virtio_gpu.accelerant etc.); recipe builds x86 secondary on gcc2.
+ Minor: Machine ID (CPU|cores|RAM) collides for identical machines.
