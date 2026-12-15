@@ -135,3 +135,12 @@ Results with port + X (bfs 659a6383, VM 109):
 - crash rounds 7-12 with sync(): 33.8 MB synced, 0 bad, checkfs clean in all.
 - soak, new seeds: 40 cycles each at 1, 2 and 4 KiB blocks: 120 of 120 clean.
 - crashG.sh (files grown into the double indirect range first): running.
+- crashG.sh: 12 of 12 rounds, 573 MB synced, 0 bad, checkfs clean. The eight
+  rounds with 1 and 2 KiB blocks had 2145-7120 double indirect runs, the four
+  with 4 KiB had none.
+- Y in the kernel (oddk.sh, VM 109, 64 MiB image, 2 KiB blocks, odd holes):
+  nightly hrev60072+2732: write() fails at 9764864 bytes with "File too
+  large", then unmount panics ("node wasn't used!", logs/oddnightly.txt);
+  with the port 20971520 bytes written and equal, checkfs clean.
+Still open: x86_64 in the kernel (VM 108 is booked by others), reviews, PRs.
+VM 109 is rolled back to the nightly since 10:00; snapshot tclaude kept.

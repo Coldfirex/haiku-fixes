@@ -1,0 +1,76 @@
+5106ec28
+aa58bc87
+started: sh ~/tk/oddk.sh
+HANG 10:01:53; last progress:
+
+CPU#0
+EIP=8016f7f2 EFL=00200097 [--S-APC] CPL=0 II=0 A20=1 SMM=0 HLT=0
+CPU#1
+EIP=8016f7f2 EFL=00000097 [--S-APC] CPL=0 II=0 A20=1 SMM=0 HLT=0
+aa58bc87
+hrev60072+2732 Dec 13 2026 19:4
+write at 9764864: -1, File too large
+6122 small files, big file: 9764864 of 20971520 bytes written
+64 KiB pieces that differ: 0
+-rw-r--r-- 1 user root 86512 Dec 15 10:02 /var/log/previous_syslog
+allocate_io_interrupt_vectors: allocated 1 vectors starting from 33
+msi_allocate_vectors: allocated 1 vectors starting from 33
+msi enabled: 0x0081
+hda: using MSI vector 33
+hda: DMA snooping: no
+hda: HDA v1.0, O:4/I:4/B:0, #SDO:1, 64bit:yes
+hda: bad codec status
+msi_free_vectors: freeing 1 vectors starting from 33
+free_io_interrupt_vectors: freeing 1 vectors starting from 33
+hda: ERROR: No such device(80007007)
+cx23882: init_hardware()
+loaded driver /boot/system/add-ons/kernel/drivers/dev/bus/usb_raw
+register_domain(9, unix)
+slab memory manager: created area 0xe2801000 (36445)
+identify(47, 0xdfc6f110)
+identify(51, 0xdfc6f140)
+bfs: bfs: volume doesn't have indices!
+bfs: mounted "odd" (root node at 2051, device = /dev/disk/virtual/files/5/raw)
+slab memory manager: created area 0xe3001000 (38268)
+slab memory manager: created area 0xe3801000 (39998)
+PANIC: acquire_vnode(0xdfc708f0, 2060): node wasn't used!
+Welcome to Kernel Debugging Land...
+revision: hrev60072+2732
+Thread 478 "unmount" running on CPU 1
+stack trace for thread 478 "unmount"
+    kernel stack: 0x8114a000 to 0x8114e000
+      user stack: 0x712bc000 to 0x752bc000
+frame               caller     <image>:function + offset
+ 0 8114d750 (+  32) 8016f01f   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 8114d75c (+  12) 8015cb52   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 8114d78c (+  48) 800b47c0   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 8114d7dc (+  80) 800b5d97   <kernel_x86> kernel_debugger_loop(char const*: 0x1 "<???>", char const*: 0x801f1684 ",ÿÅ", char*: 0x8114d82c, int32: -2146737690) + 0x1a7
+ 4 8114d82c (+  80) 800b60df   <kernel_x86> kernel_debugger_internal(char const*: 0x1 "<???>", char const*: 0x8114db34 "", char*: 0x8114d84c, int32: -2146737072) + 0x5f
+ 5 8114d84c (+  32) 800b6464   <kernel_x86> panic + 0x34
+ 6 8114d88c (+  64) 8011100e   <kernel_x86> acquire_vnode + 0x9e
+ 7 8114d8bc (+  48) 81592932   <bfs> bfs_io(fs_volume*: 0xdfc708f0, fs_vnode*: 0xdfe96ee0, void*: NULL, IORequest*: 0x8114d930) + 0x62
+ 8 8114d8fc (+  64) 80118838   <kernel_x86> vfs_vnode_io + 0x28
+ 9 8114d9fc (+ 256) 8011926f   <kernel_x86> vfs_write_pages + 0x7f
+10 8114da2c (+  48) 8005715f   <kernel_x86> VMVnodeCache<0xe0180e90>::Write(int64: 9646080, generic_io_vec const*: 0x8114db34, uint32: 0xf (15), uint32: 0x1 (1), unsigned long long*: 0x8114da6c) + 0x2f
+11 8114da8c (+  96) 80149247   <kernel_x86> PageWriteTransfer<0x8114db10>::Schedule(uint32: 0x0 (0)) + 0x97
+12 8114dd4c (+ 704) 8014aa97   <kernel_x86> vm_page_write_modified_page_range + 0x2e7
+13 8114dd6c (+  32) 8014af24   <kernel_x86> vm_page_write_modified_pages + 0x24
+14 8114dd9c (+  48) 80155a66   <kernel_x86> VMCache<0xe0180e90>::WriteModified() + 0x26
+15 8114de3c (+ 160) 815849aa   <bfs> Inode<0xdfc7bc08>::Sync() + 0x2a
+16 8114de5c (+  32) 8159130d   <bfs> bfs_fsync(fs_volume*: 0xdfc708f0, fs_vnode*: 0xdfe96ee0, false) + 0x1d
+17 8114de9c (+  64) 80106dfb   <kernel_x86> free_vnode(vnode*: 0x752bba00, true) + 0x6b
+18 8114defc (+  96) 8010f511   <kernel_x86> fs_unmount(char*: NULL, int32: 1965802888, uint32: 0x400 (1024), false) + 0x2d1
+19 8114df4c (+  80) 80115be1   <kernel_x86> _user_unmount + 0xb1
+20 8114dfa8 (+  92) 80160865   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x8114dfa8 (end = 0x8114e000)
+ eax 0x6a          ebx 0xaa425c       ecx 0x752bb99c  edx 0x7c2f5114
+ esi 0x752bc588    edi 0x752bc54c     ebp 0x752bb9c8  esp 0x8114dfdc
+ eip 0x7c2f5114 eflags 0x202     user esp 0x752bb99c
+ vector: 0x63, error code: 0x0
+21 752bb9c8 (+   0) 7c2f5114   <commpage> commpage_syscall + 0x04
+22 752bba58 (+ 144) 016b698d   </boot/system/bin/unmount> main + 0xe1
+23 752bba88 (+  48) 016b6873   </boot/system/bin/unmount> _start + 0x5b
+24 752bbac8 (+  64) 02784f30   </boot/system/runtime_loader> runtime_loader + 0x134
+25 00000000 (+   0) 7c2f5258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+HW-DONE oddnightly
