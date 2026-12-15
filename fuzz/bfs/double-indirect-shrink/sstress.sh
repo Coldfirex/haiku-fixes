@@ -11,7 +11,7 @@ while [ $c -le $CY ]; do
 	F0=$(cat /var/log/syslog /var/log/syslog.1 2>/dev/null | grep -a "PageWriteWrapper\|bfs: \|PANIC" | grep -a -v "General system error\|replay block run" | grep -a -c -v "mounted \"")
 	G0=$(cat /var/log/syslog /var/log/syslog.1 2>/dev/null | grep -a -c "PageWriteWrapper.*General system error")
 	echo "== cycle $c" >> ~/tk/ops.txt; export SS_LOG=~/tk/ops.txt
-	R=$(./shrinkstress run $M/d $NF $c $OPS 2>&1) || { log "cycle $c run FAILED: $R"; break; }
+	R=$(./shrinkstress run $M/d $NF $((c + ${SS_SEED:-0})) $OPS 2>&1) || { log "cycle $c run FAILED: $R"; break; }
 	for u in 1 2 3 4 5 6 7 8 9 10; do unmount $M 2>/dev/null && break; sleep 2; done
 	mount -t bfs $dev $M || { log "cycle $c remount failed"; break; }
 	V=$(./shrinkstress verify $M/d $NF 2>&1); vr=$?

@@ -1,0 +1,54 @@
+d4292f36
+e4be21fa
+started: env SS_CHECK=1 sh ~/tk/sstress.sh 2048 6 10000 10
+HANG 07:58:39; last progress:
+13:56:30 start bs 2048 files 6 ops 10000 cycles 10 bfs e4be21fa
+13:56:34 cycle 1: run: 6999 appends, 1987 truncates, 1014 fsyncs | verify: 13808040 bytes, 0 bad | checkfs 0 0 blocks not allocated,, 0 blocks already set,, 0 blocks could be freed, | new errors 0, failed page writes 0 | double indirect block runs 0 (in 0 array blocks, 0 bytes)
+13:56:39 cycle 2: run: 6946 appends, 2049 truncates, 1005 fsyncs | verify: 27043973 bytes, 0 bad | checkfs 0 0 blocks not allocated,, 0 blocks already set,, 0 blocks could be freed, | new errors 0, failed page writes 0 | double indirect block runs 0 (in 0 array blocks, 0 bytes)
+CPU#0
+RIP=ffffffff801753ca RFL=00000083 [--S---C] CPL=0 II=0 A20=1 SMM=0 HLT=0
+CPU#1
+RIP=ffffffff801753ca RFL=00000093 [--S-A-C] CPL=0 II=0 A20=1 SMM=0 HLT=0
+13:56:30 start bs 2048 files 6 ops 10000 cycles 10 bfs e4be21fa
+13:56:34 cycle 1: run: 6999 appends, 1987 truncates, 1014 fsyncs | verify: 13808040 bytes, 0 bad | checkfs 0 0 blocks not allocated,, 0 blocks already set,, 0 blocks could be freed, | new errors 0, failed page writes 0 | double indirect block runs 0 (in 0 array blocks, 0 bytes)
+13:56:39 cycle 2: run: 6946 appends, 2049 truncates, 1005 fsyncs | verify: 27043973 bytes, 0 bad | checkfs 0 0 blocks not allocated,, 0 blocks already set,, 0 blocks could be freed, | new errors 0, failed page writes 0 | double indirect block runs 0 (in 0 array blocks, 0 bytes)
+-rw-r--r-- 1 user root 1048540 Dec 15 07:58 /var/log/previous_syslog
+iled to write page 0xffffffff848c2900: Bad data
+PANIC: acquire_vnode(0xffffffff9d2c28c0, 262154): node wasn't used!
+Welcome to Kernel Debugging Land...
+revision: hrev60072+2732
+Thread 597 "unmount" running on CPU 0
+stack trace for thread 597 "unmount"
+    kernel stack: 0xffffffff81cdc000 to 0xffffffff81ce1000
+      user stack: 0x00007fcc264c4000 to 0x00007fcc2a4c4000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81ce0680 (+  32) ffffffff8016747b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff81ce06d0 (+  80) ffffffff800bd2a0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff81ce0730 (+  96) ffffffff800beb29   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff81ce0790 (+  96) ffffffff800beebe   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x6e
+ 4 ffffffff81ce0880 (+ 240) ffffffff800bf2ba   <kernel_x86_64> panic + 0xba
+ 5 ffffffff81ce08b0 (+  48) ffffffff8011ab89   <kernel_x86_64> acquire_vnode + 0xa9
+ 6 ffffffff81ce08e0 (+  48) ffffffff815a6ec5   <bfs> bfs_io(fs_volume*, fs_vnode*, void*, IORequest*) + 0x55
+ 7 ffffffff81ce0930 (+  80) ffffffff80122d46   <kernel_x86_64> vfs_vnode_io + 0x36
+ 8 ffffffff81ce0aa0 (+ 368) ffffffff8012366e   <kernel_x86_64> vfs_write_pages + 0x9e
+ 9 ffffffff81ce0ac0 (+  32) ffffffff8005e4d4   <kernel_x86_64> VMVnodeCache::Write(long, generic_io_vec const*, unsigned long, unsigned int, unsigned long*) + 0x24
+10 ffffffff81ce0af0 (+  48) ffffffff8015476e   <kernel_x86_64> PageWriteTransfer::Schedule(unsigned int) + 0x5e
+11 ffffffff81ce0e00 (+ 784) ffffffff8015517a   <kernel_x86_64> vm_page_write_modified_page_range + 0x41a
+12 ffffffff81ce0e20 (+  32) ffffffff8015fd77   <kernel_x86_64> VMCache::WriteModified() + 0x27
+13 ffffffff81ce0e60 (+  64) ffffffff801103fe   <kernel_x86_64> free_vnode(vnode*, bool) + 0x7e
+14 ffffffff81ce0ed0 (+ 112) ffffffff80118f72   <kernel_x86_64> fs_unmount(char*, int, unsigned int, bool) + 0x2e2
+15 ffffffff81ce0f20 (+  80) ffffffff8011f9d3   <kernel_x86_64> _user_unmount + 0xc3
+16 ffffffff81ce0f30 (+  16) ffffffff801691f1   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81ce0f30 (end = 0xffffffff81ce0ff8)
+ rax 0x6a                  rbx 0x7fcc2a4c46e0        rcx 0x163151e1d8c
+ rdx 0x1                   rsi 0x0                   rdi 0x7fcc2a4c46e0
+ rbp 0x7fcc2a4c3f40         r8 0x80                   r9 0xa4719a9c0
+ r10 0x163151e20ac         r11 0x246                 r12 0x7fcc2a4c4650
+ r13 0x7fcc2a4c46d8        r14 0x0                   r15 0x0
+ rip 0x163151e1d8c         rsp 0x7fcc2a4c3e98     rflags 0x246
+ vector: 0x63, error code: 0x0
+17 00007fcc2a4c3f40 (+   0) 00000163151e1d8c   </boot/system/lib/libroot.so> _kern_unmount + 0x0c
+18 00007fcc2a4c3f70 (+  48) 000001c33d0709fe   </boot/system/bin/unmount> _start + 0x3e
+19 00007fcc2a4c3fa0 (+  48) 000002255f803975   </boot/system/runtime_loader> runtime_loader + 0x115
+20 0000000000000000 (+   0) 00007fffff53b258   <commpage> commpage_thread_exit + 0
+HW-DONE ss108nightly

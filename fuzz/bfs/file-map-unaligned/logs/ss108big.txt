@@ -1,0 +1,18 @@
+d4292f36
+4005863d
+started: env SS_CHECK=1 sh ~/tk/sstress.sh 2048 6 10000 30
+13:42:57 start bs 2048 files 6 ops 10000 cycles 30 bfs 4005863d
+13:43:00 cycle 1: run: 6999 appends, 1987 truncates, 1014 fsyncs | verify: 13808040 bytes, 0 bad | checkfs 0 0 blocks not allocated,, 0 blocks already set,, 0 blocks could be freed, | new errors 0, failed page writes 0 | double indirect block runs 0 (in 0 array blocks, 0 bytes)
+13:43:04 cycle 2: run: 6946 appends, 2049 truncates, 1005 fsyncs | verify: 27043973 bytes, 0 bad | checkfs 0 0 blocks not allocated,, 0 blocks already set,, 0 blocks could be freed, | new errors 0, failed page writes 0 | double indirect block runs 0 (in 0 array blocks, 0 bytes)
+13:43:09 cycle 3: run: 6919 appends, 2091 truncates, 990 fsyncs | f1: first bad byte at 5920768
+f3: first bad byte at 6389760
+f4: first bad byte at 5951488
+f5: first bad byte at 4972544
+verify: 39473094 bytes, 1210 bad | checkfs 0 0 blocks not allocated,, 0 blocks already set,, 0 blocks could be freed, | new errors 0, failed page writes 0 | double indirect block runs 790 (in 0 array blocks, 3.09 MiB)
+13:43:09 PROBLEM at cycle 3
+  bad 5920768..5920774 (7 bytes, 0 zero), block 2891 +0, page +2048, first bytes 84 85 86 87 want a1 a2 a3 a4
+  bad 6389760..6390655 (896 bytes, 893 zero), block 3120 +0, page +0, first bytes 00 00 00 00 want 27 28 29 2a
+  bad 5951488..5951679 (192 bytes, 191 zero), block 2906 +0, page +0, first bytes 00 00 00 00 want cc cd ce cf
+  bad 4972544..4972663 (120 bytes, 119 zero), block 2428 +0, page +0, first bytes 00 00 00 00 want 91 92 93 94
+13:43:09 DONE
+HW-DONE ss108big
