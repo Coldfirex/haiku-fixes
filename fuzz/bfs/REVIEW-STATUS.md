@@ -128,3 +128,9 @@ does not show S on main any more either. Likely because #994 commits the
 trimming on its own (not checked).
 S still exists on main: b2.sh with bfs_shell (main + bfs-checkblocks-bound,
 which ASan needs): 4000 used blocks reported, 4047 right; with S 4047.
+
+BIOS boot loader (VM 109, 2026-12-15): haiku_loader.bios_ia32 from main's bfs
+sources (ee10160f62, other sources d2b9176d6e) + all 20 fixes builds, no
+warnings from bfs; installed as a package (kernel/lx.sh), 3 of 3 boots from the
+BFS boot volume after hard resets. Running: kernel round 6 (kernel/kr6.sh),
+all saved images with bfs 23363e49.
