@@ -13,7 +13,7 @@ A disk error should reach the program as an error and not stop the system. Haiku
 
 ## Revert plan
 
-Two independent commits in one file, src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp: `git revert` either or both. Nothing depends on them.
+Two independent commits (1036aeacb1, 95a38d6bd1) in one file, src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp: `git revert` either or both. Nothing depends on them.
 
 ## How this was tested
 
@@ -32,6 +32,7 @@ In an earlier x86_64 round, the file was also compared after a remount on the dr
 ## Known limits
 
 - Without #1361 (open), an unmount after such write errors can still panic, in `acquire_vnode()` ("node wasn't used!"). That is a separate bug, seen once with this change alone.
+- In one early x86_64 round with the first commit alone (without #1361 and without the second commit), the VM went down with no serial output recorded, so the cause is not known. It did not happen again in the final rounds above, which included #1361.
 - `write()` and `sync()` still return success when the later write-back fails, and a raw read or write that fails at its first block returns 0 bytes rather than an error. Both are as before.
 - Not tested on a real failing drive.
 
