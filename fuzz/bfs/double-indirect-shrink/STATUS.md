@@ -130,3 +130,8 @@ Hard reset during the stress, then mount, compare every synced byte, checkfs.
 - From round 7 the tool calls sync(): rounds 7 and 8 had 0 bad bytes, checkfs
   clean. Files stay near 2 MB there, so crashG.sh grows them into the double
   indirect range first (queued).
+
+Results with port + X (bfs 659a6383, VM 109):
+- crash rounds 7-12 with sync(): 33.8 MB synced, 0 bad, checkfs clean in all.
+- soak, new seeds: 40 cycles each at 1, 2 and 4 KiB blocks: 120 of 120 clean.
+- crashG.sh (files grown into the double indirect range first): running.

@@ -331,3 +331,11 @@ gone (4 of 4 rounds, VM 109); with sync() in place of fsync() nothing was lost.
 Prior art: air/OS d7d74d7f1b (2026-10-26), smaller than ours: bfs_fsync()
 writes the log entry if the inode changed in it, the VFS flushes the drive
 cache. Compare with fsync-snapshot.patch before submitting.
+CORRECTION (same day): "smaller than ours" does not make it a candidate. It is
+about what bfsfsync was (commit the log from fsync), and that variant and the
+next two corrupted volumes in our crash campaigns (2026-12-01 above). Of the
+causes, the log wrap/full bug is fixed on main (#981); the replay races and
+the log flush (hf bfs-journal-replay-races, bfs-log-flush-before-start) are
+not submitted, nor is the reuse of freed blocks (deferred frees, here). Order:
+those two first (flush cost to be measured on the laptop), then this series.
+Not checked: whether air/OS has other journal fixes next to d7d74d7f1b.
