@@ -1,0 +1,56 @@
+From 3559711b256a48dce49412a4d461a37730518b77 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 15 Dec 2026 06:45:37 -0600
+Subject: [PATCH] bfs: shorten the double indirect range when a whole run is
+ freed
+
+_FreeStaticStreamArray() frees the double indirect runs past the new
+size, but it only lowered max_double_indirect_range for a run it kept
+part of. When the new size was at the start of a run, which is every
+time with sizes in whole runs, the range stayed at its old end, with
+zeroed runs in it. Inode::FindBlockRun() then refused every position in
+there with B_BAD_DATA (its run length check), and the stream grew on
+from the old end, leaving the hole behind.
+
+A file with more fragments than the indirect range holds (268 runs with
+2 KiB blocks) got there after its preallocation was trimmed on close:
+appending 4 KiB at a time, with another file written in between and the
+file closed after each append, 1500 times. The write back of its pages
+then failed ("PageWriteWrapper: Failed to write page ...: Bad data",
+63100 times in one run) although fsync() returned B_OK, and the
+unmount panicked in acquire_vnode(): "node wasn't used!", as
+free_vnode() tried to write the pages again.
+
+Now a freed run lowers the range to its start, as _FreeStreamArray()
+already does for the direct and indirect ranges.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Inode.cpp | 9 +++++++--
+ 1 file changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index d8931a67db..76503f5248 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -2210,9 +2210,14 @@ Inode::_FreeStaticStreamArray(Transaction& transaction, int32 level,
+ 			if (level == 0) {
+ 				status = _FreeStaticStreamArray(transaction, 1, array[index],
+ 					size, offset, max);
+-			} else if (offset >= size)
++			} else if (offset >= size) {
+ 				status = fVolume->Free(transaction, array[index]);
+-			else
++
++				// The range ends where the first freed run started; when the
++				// size is at a run's start, no kept run sets it below.
++				if (BFS_ENDIAN_TO_HOST_INT64(max) > offset)
++					max = HOST_ENDIAN_TO_BFS_INT64(offset);
++			} else
+ 				max = HOST_ENDIAN_TO_BFS_INT64(offset + indirectSize);
+ 
+ 			if (status < B_OK)
+-- 
+2.56.1.windows.2
+

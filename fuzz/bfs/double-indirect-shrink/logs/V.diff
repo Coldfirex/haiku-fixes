@@ -1,0 +1,25 @@
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index d8931a67db..83201063f9 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -1519,8 +1519,19 @@ Inode::FindBlockRun(off_t pos, block_run& run, off_t& offset)
+ 
+ 			indirect = (block_run*)cached.Block();
+ 			run = indirect[current % runsPerBlock];
+-			if (run.Length() != data->double_indirect.Length())
++			if (run.Length() != data->double_indirect.Length()) {
++				static int32 sReported = 0;
++				if (atomic_add(&sReported, 1) < 20) {
++					dprintf("bfsdbg V: inode %" B_PRIdINO " pos %" B_PRIdOFF
++						" size %" B_PRIdOFF " index %" B_PRId32 " current %"
++						B_PRId32 " run %" B_PRId32 ".%u.%u (base %u)"
++						" maxind %" B_PRIdOFF " maxdbl %" B_PRIdOFF "\n", ID(), pos,
++						Size(), index, current, run.AllocationGroup(), run.Start(),
++						run.Length(), data->double_indirect.Length(),
++						data->MaxIndirectRange(), data->MaxDoubleIndirectRange());
++				}
+ 				RETURN_ERROR(B_BAD_DATA);
++			}
+ 
+ 			offset = data->MaxIndirectRange() + (index * indirectSize)
+ 				+ (current * directSize);

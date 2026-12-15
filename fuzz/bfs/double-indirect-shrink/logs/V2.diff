@@ -1,0 +1,84 @@
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index c756205fb7..470014d2d4 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -19,6 +19,9 @@
+ #include "bfs_control.h"
+ #include "bfs_disk_system.h"
+ 
++#include <arch/debug.h>
++#include <elf.h>
++
+ // TODO: temporary solution as long as there is no public I/O requests API
+ #ifndef FS_SHELL
+ #	include <io_requests.h>
+@@ -101,8 +104,15 @@ iterative_io_get_vecs_hook(void* cookie, io_request* request, off_t offset,
+ {
+ 	Inode* inode = (Inode*)cookie;
+ 
+-	return file_map_translate(inode->Map(), offset, size, vecs, _count,
+-		inode->GetVolume()->BlockSize());
++	size_t count = *_count;
++	status_t status = file_map_translate(inode->Map(), offset, size, vecs,
++		_count, inode->GetVolume()->BlockSize());
++	if (status != B_OK && status != B_BUFFER_OVERFLOW) {
++		dprintf("bfsdbg V: get_vecs inode %" B_PRIdINO " offset %" B_PRIdOFF
++			" size %zu count %zu: %s (file size %" B_PRIdOFF ")\n",
++			inode->ID(), offset, size, count, strerror(status), inode->Size());
++	}
++	return status;
+ }
+ 
+ 
+@@ -112,6 +122,11 @@ iterative_io_finished_hook(void* cookie, io_request* request, status_t status,
+ 	bool partialTransfer, size_t bytesTransferred)
+ {
+ 	Inode* inode = (Inode*)cookie;
++	if (status != B_OK) {
++		dprintf("bfsdbg V: io inode %" B_PRIdINO " finished: %s, partial %d,"
++			" %zu bytes\n", inode->ID(), strerror(status), partialTransfer,
++			bytesTransferred);
++	}
+ 	rw_lock_read_unlock(&inode->Lock());
+ 	put_vnode(inode->GetVolume()->FSVolume(), inode->ID());
+ 	return B_OK;
+@@ -292,6 +307,25 @@ bfs_get_vnode(fs_volume* _volume, ino_t id, fs_vnode* _node, int* _type,
+ 	if (id < volume->ToBlock(volume->Log()) + volume->Log().Length()
+ 		|| id > volume->NumBlocks()) {
+ 		INFORM(("inode at %" B_PRIdINO " requested!\n", id));
++		if (id < 0) {
++			addr_t returns[16];
++			int32 count = arch_get_stack_trace(returns, 16, 0, 1,
++				STACK_TRACE_KERNEL);
++			dprintf("bfsdbg U: id %#" B_PRIx64 " thread %" B_PRId32
++				" reenter %d, %" B_PRId32 " frames\n", (uint64)id,
++				find_thread(NULL), reenter, count);
++			for (int32 i = 0; i < count; i++) {
++				addr_t base = 0;
++				const char* symbol = NULL;
++				const char* image = NULL;
++				bool exact;
++				elf_debug_lookup_symbol_address(returns[i], &base, &symbol,
++					&image, &exact);
++				dprintf("bfsdbg U:   %#lx %s:%s+%#lx\n", returns[i],
++					image != NULL ? image : "?",
++					symbol != NULL ? symbol : "?", returns[i] - base);
++			}
++		}
+ 		return B_ERROR;
+ 	}
+ 
+@@ -550,8 +584,12 @@ bfs_get_file_map(fs_volume* _volume, fs_vnode* _node, off_t offset, size_t size,
+ 
+ 	while (true) {
+ 		status_t status = inode->FindBlockRun(offset, run, fileOffset);
+-		if (status != B_OK)
++		if (status != B_OK) {
++			dprintf("bfsdbg V: file_map inode %" B_PRIdINO " offset %" B_PRIdOFF
++				" size %zu: %s (file size %" B_PRIdOFF ")\n", inode->ID(),
++				offset, size, strerror(status), inode->Size());
+ 			return status;
++		}
+ 
+ 		vecs[index].offset = volume->ToOffset(run) + offset - fileOffset;
+ 		vecs[index].length = ((uint32)run.Length() << blockShift)

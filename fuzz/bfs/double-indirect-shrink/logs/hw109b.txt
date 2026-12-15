@@ -1,0 +1,64 @@
+cdc545f0
+started
+HANG 06:16:13; last progress:
+
+CPU#0
+EIP=80171d3c EFL=00200097 [--S-APC] CPL=0 II=0 A20=1 SMM=0 HLT=0
+CPU#1
+EIP=80171d40 EFL=00000097 [--S-APC] CPL=0 II=0 A20=1 SMM=0 HLT=0
+12:13:30 N=1500 mounted /dev/disk/virtual/files/7/raw
+fsync of 1500 x 4 KiB ... ok
+12:14:30 frag rc 0 flood+-944
+12:14:42 unmounted
+-rw-r--r-- 1 user root 1048540 Dec 15 06:16 /var/log/previous_syslog
+e 0x83739538: Bad data
+fs_unmount(): inode 2206 is still referenced
+fs_unmount(): inode 2206 is still referenced
+fs_unmount(): inode 2206 is still referenced
+fs_unmount(): inode 2206 is still referenced
+fs_unmount(): inode 2206 is still referenced
+PANIC: acquire_vnode(0xdfbf7f78, 2206): node wasn't used!
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 576 "diskimage" running on CPU 1
+stack trace for thread 576 "diskimage"
+    kernel stack: 0x81830000 to 0x81834000
+      user stack: 0x7160c000 to 0x7560c000
+frame               caller     <image>:function + offset
+ 0 81833690 (+  32) 8017154f   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 8183369c (+  12) 8015edb2   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 818336cc (+  48) 800b4890   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 8183371c (+  80) 800b5eb7   <kernel_x86> kernel_debugger_loop(char const*: 0x1 "<???>", char const*: 0x801f3684 "l7ÉÅ", char*: 0x8183376c, int32: -2146737402) + 0x1a7
+ 4 8183376c (+  80) 800b61ff   <kernel_x86> kernel_debugger_internal(char const*: 0x1 "<???>", char const*: 0x81833a74 "", char*: 0x8183378c, int32: -2146736794) + 0x5f
+ 5 8183378c (+  32) 800b657a   <kernel_x86> panic + 0x2a
+ 6 818337cc (+  64) 80112b90   <kernel_x86> acquire_vnode + 0xb0
+ 7 818337fc (+  48) 81595932   <bfs> bfs_io(fs_volume*: 0xdfbf7f78, fs_vnode*: 0x82e2ab48, void*: NULL, IORequest*: 0x81833870) + 0x62
+ 8 8183383c (+  64) 8011a5e6   <kernel_x86> vfs_vnode_io + 0x26
+ 9 8183393c (+ 256) 8011b0ef   <kernel_x86> vfs_write_pages + 0x7f
+10 8183396c (+  48) 800570ff   <kernel_x86> VMVnodeCache<0xdfd7c5a0>::Write(int64: 4231168, generic_io_vec const*: 0x81833a74, uint32: 0x20 (32), uint32: 0x1 (1), unsigned long long*: 0x818339ac) + 0x2f
+11 818339cc (+  96) 8014b29d   <kernel_x86> PageWriteTransfer<0x81833a50>::Schedule(uint32: 0x0 (0)) + 0x8d
+12 81833c8c (+ 704) 8014cc16   <kernel_x86> vm_page_write_modified_page_range + 0x306
+13 81833cac (+  32) 8014d164   <kernel_x86> vm_page_write_modified_pages + 0x24
+14 81833cdc (+  48) 80157d06   <kernel_x86> VMCache<0xdfd7c5a0>::WriteModified() + 0x26
+15 81833d7c (+ 160) 815879aa   <bfs> Inode<0xdfbe3788>::Sync() + 0x2a
+16 81833d9c (+  32) 8159430d   <bfs> bfs_fsync(fs_volume*: 0xdfbf7f78, fs_vnode*: 0x82e2ab48, false) + 0x1d
+17 81833ddc (+  64) 80108a93   <kernel_x86> free_vnode(vnode*: 0xdfbf8ee8, true) + 0x173
+18 81833e3c (+  96) 80111009   <kernel_x86> fs_unmount(char*: 0x1, int32: -2147483647, uint32: 0xa (10), true) + 0x309
+19 81833e6c (+  48) 800f49ae   <kernel_x86> BPrivate::DiskDevice::KPartition<0x80cf4200>::UninitializeContents(true) + 0x16e
+20 81833e9c (+  48) 800f4b09   <kernel_x86> BPrivate::DiskDevice::KPartition<0x80cf4200>::PrepareForRemoval() + 0x39
+21 81833edc (+  64) 800ee5f9   <kernel_x86> BPrivate::DiskDevice::KDiskDeviceManager<0x82d7c9c0>::PartitionRemoved(BPrivate::DiskDevice::KPartition*: 0x80cf4200) + 0x19
+22 81833f1c (+  64) 800ee747   <kernel_x86> BPrivate::DiskDevice::KDiskDeviceManager<0x82d7c9c0>::_RemoveDevice(BPrivate::DiskDevice::KDiskDevice*: 0x80cf4200) + 0x97
+23 81833f4c (+  48) 800eedfc   <kernel_x86> BPrivate::DiskDevice::KDiskDeviceManager<0x82d7c9c0>::DeleteFileDevice(int32: 7) + 0x8c
+24 81833fa8 (+  92) 80162ae5   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x81833fa8 (end = 0x81834000)
+ eax 0x10d         ebx 0x1295740      ecx 0x7560baec  edx 0x7c6a5114
+ esi 0x7560bb70    edi 0x7560bb70     ebp 0x7560bb18  esp 0x81833fdc
+ eip 0x7c6a5114 eflags 0x202     user esp 0x7560baec
+ vector: 0x63, error code: 0x0
+25 7560bb18 (+   0) 7c6a5114   <commpage> commpage_syscall + 0x04
+26 7560bc08 (+ 240) 0052ca25   </boot/system/bin/diskimage> _start (nearest) + 0x871
+27 7560bc48 (+  64) 0052ce20   </boot/system/bin/diskimage> main + 0x174
+28 7560bc78 (+  48) 0052c20f   </boot/system/bin/diskimage> _start + 0x5b
+29 7560bcb8 (+  64) 00887f30   </boot/system/runtime_loader> runtime_loader + 0x134
+30 00000000 (+   0) 7c6a5258   <commpage> commpage_thread_exit + 0
+HW-DONE hw109b

@@ -1,0 +1,23 @@
+--- a/src/system/kernel/fs/vfs_request_io.cpp	2026-12-15 06:46:38.550060100 -0600
++++ b/src/system/kernel/fs/vfs_request_io.cpp	2026-12-15 06:46:45.184246400 -0600
+@@ -165,6 +165,20 @@
+ 
+ 	static const size_t kMaxSubRequests = 8;
+ 
++	{
++		// riodbg: report the deepest kernel stack use seen here
++		static int32 sMaxUsed = 0;
++		Thread* thread = thread_get_current_thread();
++		int32 used = (int32)(thread->kernel_stack_top - (addr_t)&cookie);
++		if (used > atomic_get(&sMaxUsed)) {
++			atomic_set(&sMaxUsed, used);
++			dprintf("riodbg: iterate stack used %" B_PRId32 " of %" B_PRId32
++				", thread %" B_PRId32 "\n", used,
++				(int32)(thread->kernel_stack_top - thread->kernel_stack_base),
++				thread->id);
++		}
++	}
++
+ 	request->DeleteSubRequests();
+ 
+ 	off_t requestOffset = cookie->request_offset;

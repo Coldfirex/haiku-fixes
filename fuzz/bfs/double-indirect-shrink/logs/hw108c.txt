@@ -1,0 +1,54 @@
+172307f6
+started
+HANG 06:24:51; last progress:
+
+CPU#0
+RIP=ffffffff8017b02a RFL=00000093 [--S-A-C] CPL=0 II=0 A20=1 SMM=0 HLT=0
+CPU#1
+RIP=ffffffff8017b02a RFL=00000087 [--S--PC] CPL=0 II=0 A20=1 SMM=0 HLT=0
+12:21:55 N=1500 mounted /dev/disk/virtual/files/6/raw
+fsync of 1500 x 4 KiB ... ok
+12:23:04 frag rc 0 flood+6859
+12:23:05 checkfs before unmount rc 0:  	direct block runs		1531 (6.21 MiB) 	indirect block runs		1027 (in 5 array blocks, 4.01 MiB) 	double indirect block runs	1 (in 0 array blocks, 4.00 KiB) 
+-rw-r--r-- 1 user root 1048540 Dec 15 06:25 /var/log/previous_syslog
+ write page 0xffffffff83d6d370: Bad data
+fs_unmount(): inode 2206 is still referenced
+fs_unmount(): inode 2206 is still referenced
+PANIC: acquire_vnode(0xffffffff8b3ed7c0, 2206): node wasn't used!
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 508 "unmount" running on CPU 1
+stack trace for thread 508 "unmount"
+    kernel stack: 0xffffffff8152f000 to 0xffffffff81534000
+      user stack: 0x00007f4e6abac000 to 0x00007f4e6ebac000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81533660 (+  32) ffffffff8016cc7b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff815336b0 (+  80) ffffffff800be690   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff81533710 (+  96) ffffffff800bff19   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff81533770 (+  96) ffffffff800c02a6   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff81533860 (+ 240) ffffffff800c0694   <kernel_x86_64> panic + 0xb4
+ 5 ffffffff81533890 (+  48) ffffffff8011ec5c   <kernel_x86_64> acquire_vnode + 0xbc
+ 6 ffffffff815338c0 (+  48) ffffffff815a6385   <bfs> bfs_io(fs_volume*, fs_vnode*, void*, IORequest*) + 0x55
+ 7 ffffffff81533910 (+  80) ffffffff801270e6   <kernel_x86_64> vfs_vnode_io + 0x36
+ 8 ffffffff81533a80 (+ 368) ffffffff80127abe   <kernel_x86_64> vfs_write_pages + 0x9e
+ 9 ffffffff81533aa0 (+  32) ffffffff8005e974   <kernel_x86_64> VMVnodeCache::Write(long, generic_io_vec const*, unsigned long, unsigned int, unsigned long*) + 0x24
+10 ffffffff81533ad0 (+  48) ffffffff8015950f   <kernel_x86_64> PageWriteTransfer::Schedule(unsigned int) + 0x5f
+11 ffffffff81533de0 (+ 784) ffffffff8015a349   <kernel_x86_64> vm_page_write_modified_page_range + 0x809
+12 ffffffff81533e10 (+  48) ffffffff801653a0   <kernel_x86_64> VMCache::WriteModified() + 0x30
+13 ffffffff81533e50 (+  64) ffffffff80114610   <kernel_x86_64> free_vnode(vnode*, bool) + 0x1a0
+14 ffffffff81533ed0 (+ 128) ffffffff8011d032   <kernel_x86_64> fs_unmount(char*, int, unsigned int, bool) + 0x342
+15 ffffffff81533f20 (+  80) ffffffff80123c7b   <kernel_x86_64> _user_unmount + 0xbb
+16 ffffffff81533f30 (+  16) ffffffff8016eb21   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81533f30 (end = 0xffffffff81533ff8)
+ rax 0x6a                  rbx 0x7f4e6ebac6d0        rcx 0xee50b40d8c
+ rdx 0x1                   rsi 0x0                   rdi 0x7f4e6ebac6d0
+ rbp 0x7f4e6ebabb10         r8 0x80                   r9 0x5f416729c0
+ r10 0xee50b410ac          r11 0x246                 r12 0x7f4e6ebac650
+ r13 0x7f4e6ebac6c8        r14 0x0                   r15 0x0
+ rip 0xee50b40d8c          rsp 0x7f4e6ebaba68     rflags 0x246
+ vector: 0x63, error code: 0x0
+17 00007f4e6ebabb10 (+   0) 000000ee50b40d8c   </boot/system/lib/libroot.so> _kern_unmount + 0x0c
+18 00007f4e6ebabb40 (+  48) 00000167f93899fe   </boot/system/bin/unmount> _start + 0x3e
+19 00007f4e6ebabb70 (+  48) 00000093ebd96975   </boot/system/runtime_loader> runtime_loader + 0x115
+20 0000000000000000 (+   0) 00007fffffca9258   <commpage> commpage_thread_exit + 0
+HW-DONE hw108c

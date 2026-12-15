@@ -46,3 +46,15 @@ on image + real disk, stress (fsync heavy, page writer), review, PR.
 2026-12-14 19:46 VM 109 booked, snapshot tclaude. Own clone ~/tk at
 c95e3026c6 (last main commit before the 2732 nightly build); kernel_x86
 built stock and + T from the same tree, so only T differs.
+
+2026-12-15 results (VMs 108/109, kernels built from c95e3026c6, stock vs T):
+- No double fault reproduced on a VM. First attempts were masked by finding
+  V (../double-indirect-shrink): the write-back failed before iterating.
+- Stack measurement (meas.diff / meas2.diff: deepest kernel stack use seen
+  in the iteration function), x86_64, 1 KiB-block image, frag 1000/3000/6000
+  x 1 KiB (fixed bfs): stock 14536 of 20480 bytes (test thread); with T the
+  test never went past the 8040 a boot-time thread (18) reaches on both.
+  The laptop's NVMe path below the device write adds the rest.
+- x86 gcc2 VM 109 with T: frag 100/400/1500 x 4 KiB, no crash.
+- First boot of VM 109 after installing a self-built kernel did not answer
+  ssh (CPU idle); a reset brought it up. Not seen again.
