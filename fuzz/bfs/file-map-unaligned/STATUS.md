@@ -37,3 +37,14 @@ cycle 3: "Bad data" write failures, panic "node wasn't used!" in unmount
 Searched 2026-12-15: no RenkuOS PR found; same line in RenkuOS main and Haiku
 master, in air/OS master and in both R5OS copies (haiku/, distro/kernel/): not
 fixed in any of them.
+
+## On the unmodified nightly (VM 109, x86 gcc2, hrev60072+2732, 2026-12-15)
+sstress with SS_MAX=1500000 (files never reach the double indirect range, so
+the other bug is not involved), 1 KiB blocks: 23 cycles clean, then 455 bytes
+wrong at the start of one block of f4 after the remount, checkfs clean
+(logs/nightlysmall.txt). The same seeds ran 60 cycles clean with V+W+X and
+kernel patch T. Pure comparison (nightly against nightly + X only) queued.
+The wrong bytes are other data; f4 was 459, not 455 bytes past a block when it
+last grew past that block, so where they came from is not explained.
+"General system error" page write messages: also on the nightly (cycle 5, 2
+messages), so not from our patches.
