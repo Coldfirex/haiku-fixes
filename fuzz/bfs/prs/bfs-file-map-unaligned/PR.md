@@ -8,6 +8,8 @@ Reading the file used the same map, so the data looked right until the volume wa
 
 The change rounds up the file size instead.
 
+What I am unsure about: in two of the six lost ranges I saw, the length matches the old size of another moment or file, so I cannot say for each of them where the bytes went. All of them are gone with this change.
+
 ## Found by / Other systems
 
 - **Found by:** a stress test written for #TODO (double indirect range): six files on a BFS volume, each operation appends 1-8 KiB, cuts up to 16 KiB or calls `fsync()`; every 10000 operations the volume is mounted again, every byte is compared and `checkfs` runs.
@@ -32,6 +34,6 @@ With the change, on the x86 gcc2 VM:
 - other random sequences, 1, 2 and 4 KiB blocks: 360 cycles, 0 wrong bytes, `checkfs` clean;
 - 18 hard resets during the writes, on a scratch disk: all 607 MB that `sync()` had written were right after the reset, `checkfs` clean.
 
-TODO: x86_64 soak and resets with the final build.
+TODO: the unmodified nightly against the nightly with only this change (running); x86_64 soak and resets; real hardware (laptop, USB disk).
 
 Assisted-by: Claude Opus 5.5

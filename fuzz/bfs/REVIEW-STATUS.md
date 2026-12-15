@@ -67,3 +67,13 @@ saved hangs finish with fix18 and later.
 
 Built together as bfs add-on on x86 gcc2 (jam succeeded; log not checked for
 warnings). PR drafts in prs/. Open: x86_64 tests, REVIEW.md, build of each branch alone.
+
+## REVIEW.md (PlanAndGovernance), X and the double indirect port (2026-12-15)
+- Intake (1): Signed-off-by, Assisted-by, summary, test section: present.
+  Port: Ported-from + Ported-from-license (MIT) present.
+- Size (2): far below 400 lines each, one logical change each.
+- Class (3, 4): file system write path = high risk: two approvals, revert plan
+  (present), stress run (done on 32-bit), REAL HARDWARE: missing, laptop
+  queued. The same holds for every BFS branch that changes a write path.
+- Section 9: error paths, locks, lifetimes, integer width, byte order checked
+  by reading, see above; no public ABI change.

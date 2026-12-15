@@ -12,6 +12,8 @@ Files that were already damaged are not repaired, and `checkfs` does not report 
 
 This is a port of air/OS commit cff4bc8ce5 by jmgasper (MIT), without its test program.
 
+What I am unsure about: whether `checkfs` should report files whose size goes past their blocks. It does not now, and this change leaves that alone.
+
 ## Found by / Other systems
 
 - **Found by:** a program that appends to one file while others take the blocks in between, written to test a change of the VFS; the kernel logged 63100 "PageWriteWrapper: Failed to write page ... Bad data" in one run. The third bug was found by air/OS.
@@ -31,6 +33,8 @@ Revert the commit (`Inode.cpp` only). Nothing depends on it; fragmented files ca
 | one 20 MB file on a volume with only small holes, 2 KiB blocks (x86 gcc2 VM) | `write()` fails at 9764864 bytes with "File too large", panic at unmount | 20971520 bytes written and equal, `checkfs` clean |
 | 18 hard resets during the writes, scratch disk (x86 gcc2 VM) | not run | all 607 MB that `sync()` had written were right, `checkfs` clean |
 
-The builds with this change also had "bfs: don't map a file beyond its last block" (#TODO), without which the first test finds that bug. 8 of the 18 resets had files in the double indirect range.
+The builds with this change also had "bfs: don't map a file beyond its last block" (#TODO), without which the first test finds that bug. TODO: real hardware (laptop, USB disk).
+
+8 of the 18 resets had files in the double indirect range.
 
 Assisted-by: Claude Opus 5.5
