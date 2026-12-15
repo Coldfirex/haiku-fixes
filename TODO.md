@@ -385,7 +385,7 @@ the old value kept in memory. A crash while the file is open leaves the
 inode ahead of its index entry; the next update after replay looks for a
 value that is not in the index. Harmless message, but the index is stale
 for that file (queries by size/last_modified can miss it) until it is
-updated. Evidence: hf/submitted/bfs-index-enospc/evidence-vm108-resetctl-stock.txt.
+updated. Evidence: hf/merged/bfs-index-enospc/evidence-vm108-resetctl-stock.txt.
 
 ## IPv6 multicast (found 2026-12-08 during PR 802 v2 review; re-scoped 2026-12-12)
 Already done by others: janos-szenfner on main (dce7d495f0 ref leak, baa5890da2 template sync incl. ClearStates in

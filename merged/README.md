@@ -180,6 +180,7 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | file-request-special-node | [1302](https://github.com/RenkuOS/Source/pull/1302) | `b18a20d2` | libnetservices: refuse file: URLs to nodes that are not files or folders |
 | http-stop-on-error-init | [1303](https://github.com/RenkuOS/Source/pull/1303) | `1bc80340` | libnetservices: initialize the HTTP stop-on-error option |
 | libnetservices2-serializer-types | [1304](https://github.com/RenkuOS/Source/pull/1304) | `2577a8d8` | libnetservices2: missing type in HttpSerializer.h |
+| bfs-index-enospc | [994](https://github.com/RenkuOS/Source/pull/994) | `733e2090` | bfs: don't commit half updated indices when the disk is full |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 
