@@ -4,9 +4,9 @@ A damaged B+tree can link its nodes into a cycle. Only _SeekDown() bounds how fa
 
 Count the nodes each walk visits and give up with an error once it has visited more nodes than the tree can hold: nodes lie below the tree's maximum size, where its stream has blocks. A walk through an intact tree visits each node at most once, so it never reaches that bound.
 
-This covers TreeIterator::Goto(), Traverse() (the leaf links and the duplicate links) and Find(), and BPlusTree::Find() and Replace(). _SeekDown() also stops after as many nodes: its bound, the level count from the header, can be damaged as well. A TreeIterator starts counting again after Goto() and Find(), and when Update() moves it to another node, since it may then pass nodes it has passed before.
+This covers TreeIterator::Goto(), Traverse() (the leaf links and the duplicate links) and Find(), and BPlusTree::Find(), Replace(), _InsertDuplicate() and _RemoveDuplicate() (the duplicate links). _SeekDown() also stops after as many nodes: its bound, the level count from the header, can be damaged as well. A TreeIterator starts counting again after Goto() and Find(), and when Update() moves it to another node, since it may then pass nodes it has passed before.
 
-Found by fuzzing BFS images with bfs_shell: a directory whose leaf nodes link to each other in a loop made "ls" list its entries forever.
+Found by fuzzing BFS images with bfs_shell: a directory whose leaf nodes link to each other in a loop made "ls" list its entries forever. Duplicate nodes linked in a loop made creating a file hang in _InsertDuplicate().
 
 Haiku has the same code.
 
