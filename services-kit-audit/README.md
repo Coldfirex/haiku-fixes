@@ -376,8 +376,8 @@ only. Results are in each PR.md, raw output in results-2026-12-12/.
 
 | Finding | hf folder / branch | Test | Depends on |
 |---|---|---|---|
-| S1 (+ S8 substring) | cookie-url-match (#1314) | sktest cookies, securecookie; CookieTest | |
-| S9 | cookie-secure-from-http (#1315) | sktest cookies, securecookie; CookieTest (+ SecureOverwriteTest) | |
+| S1 (+ S8 substring) | cookie-url-match (#1314, merged) | sktest cookies, securecookie; CookieTest | |
+| S9 | cookie-secure-from-http (#1315, merged) | sktest cookies, securecookie; CookieTest (+ SecureOverwriteTest) | |
 | B12 | cookie-path-match (#1316) | sktest cookies, cookieemptypath; CookieTest | |
 | B13 | cookie-jar-replace-leak (#1317) | sktest cookieleak, cookieassign; CookieTest | |
 | B31 | cookie-expiration-utc (#1318) | sktest cookieexpiry | |

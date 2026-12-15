@@ -129,7 +129,7 @@ VM 108 also has the ~/nvmm test kit.
 - B24 (an exception escaping the libnetservices2 HttpSession threads aborts the app): revisit once
   our open libnetservices2 PRs (#1321, #1322, #1323, #1325, #1328) merge, since four of them touch
   that code (README "Closed 2026-12-13"). Decide then: fix it or close it.
-- Watch the open PRs for reviewer replies and answer them: #1295, #1302, #1314, #1316-#1318,
+- Watch the open PRs for reviewer replies and answer them: #1295, #1302, #1316-#1318,
   #1320-#1323, #1325, #1328, #1329, #1333-#1336, #1340, #1342, #1347, #1348, #1372.
   The DruSatori bot reviews were all answered by 2026-12-14 (#1348 passed with no findings).
 - Optional, only if the user or a reviewer asks: follow-up PR so BUrl(const BPath&) encodes its
