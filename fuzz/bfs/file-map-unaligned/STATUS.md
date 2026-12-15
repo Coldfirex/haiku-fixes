@@ -48,3 +48,6 @@ The wrong bytes are other data; f4 was 459, not 455 bytes past a block when it
 last grew past that block, so where they came from is not explained.
 "General system error" page write messages: also on the nightly (cycle 5, 2
 messages), so not from our patches.
+Pure comparison done (same nightly kernel 5106ec28, same seeds): nightly loses
+the same 455 bytes at cycle 24 in 3 of 3 runs; with only X (bfs 516211a2) 2 of
+2 runs of 60 cycles are clean. logs/pure-*.txt.

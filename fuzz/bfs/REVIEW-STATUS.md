@@ -83,3 +83,11 @@ the base and all 20 branches build, rc 0, no warnings from the bfs sources,
 every binary different (so each change was really in its build). The 20 are
 all branches in the table above except 12 (dropped), plus R, S, the double
 indirect port and X. x86_64 and the BIOS loader per branch: not done.
+
+## Test merge bfs-all21 (1dc25658ef, 2026-12-15)
+bfs-all19 LACKED bfs-allocated-size (left out by mistake; bfs-all to bfs-all17
+had it), so what was tested with bfs-all19 (x86_64 loader and add-on build)
+did not include it. It also had no PR draft; added. The bfs_shell fuzz builds
+had it. bfs-all21 has all 20 branches, checked line by line against each diff;
+fuzz campaign c18 and a soak with hard resets on VM 109 use exactly this merge.
+Campaigns c16 (fix19) and c17 (fix20): 80000 images each, no findings.

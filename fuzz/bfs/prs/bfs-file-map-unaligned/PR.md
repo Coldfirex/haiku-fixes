@@ -29,11 +29,17 @@ The same operations with and without this change. Both builds also had a fix for
 | x86_64 VM, 2 KiB blocks | 1210 wrong bytes in 4 files at cycle 3, the same in 2 runs | 30 cycles, 0 wrong bytes |
 | x86 gcc2 VM, 1 KiB blocks | 293 wrong bytes at cycle 11, the same in 2 runs | 30 cycles, 0 wrong bytes |
 
+With files kept small, the unmodified nightly (hrev60072+2732, built 2026-12-13) shows this bug alone. The same kernel, with and without only this change, 1 KiB blocks:
+
+| Machine | nightly | nightly with only this change |
+|---|---|---|
+| x86 gcc2 VM | 455 wrong bytes at cycle 24, the same in 3 runs | 2 runs of 60 cycles, 0 wrong bytes |
+
 With the change, on the x86 gcc2 VM:
-- this change alone, files kept small: 60 cycles, 0 wrong bytes;
+- this change alone, files kept small, other random sequences: 60 cycles, 0 wrong bytes;
 - other random sequences, 1, 2 and 4 KiB blocks: 360 cycles, 0 wrong bytes, `checkfs` clean;
 - 18 hard resets during the writes, on a scratch disk: all 607 MB that `sync()` had written were right after the reset, `checkfs` clean.
 
-TODO: the unmodified nightly against the nightly with only this change (running); x86_64 soak and resets; real hardware (laptop, USB disk).
+TODO: x86_64 soak and resets; real hardware (laptop, USB disk).
 
 Assisted-by: Claude Opus 5.5
