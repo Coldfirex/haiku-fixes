@@ -1,8 +1,55 @@
-From 3559711b256a48dce49412a4d461a37730518b77 Mon Sep 17 00:00:00 2001
+From a8d923773ec5e2aed4661d605e588cbe003b6e16 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 15 Dec 2026 07:19:01 -0600
+Subject: [PATCH 1/2] bfs: free double indirect arrays that only held freed
+ runs
+
+When a data stream shrinks, _FreeStaticStreamArray() frees the double
+indirect runs past the new size and clears the entries of the arrays
+that held them, but it never freed those arrays themselves: the blocks
+of every array that was cleared stayed allocated, and checkfs reported
+them as "could be freed".
+
+A file that is appended to and closed again and again near the start of
+a new array leaks one array each time: the append allocates the array
+for its preallocated blocks, and the trim on close frees the blocks and
+clears the array's entry. 1500 appends of 4 KiB, with 2 KiB blocks and
+another file written in between, left 6 blocks to be freed; with the
+double indirect range also shortened when a whole run is freed (next
+change), so that the stream grows from there again, 158.
+
+Now an array whose runs were all freed is freed with them.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Inode.cpp | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index d8931a67db..57a1df69b7 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -2210,6 +2210,10 @@ Inode::_FreeStaticStreamArray(Transaction& transaction, int32 level,
+ 			if (level == 0) {
+ 				status = _FreeStaticStreamArray(transaction, 1, array[index],
+ 					size, offset, max);
++
++				// An array that only held freed runs is not needed anymore
++				if (status == B_OK && offset >= size)
++					status = fVolume->Free(transaction, array[index]);
+ 			} else if (offset >= size)
+ 				status = fVolume->Free(transaction, array[index]);
+ 			else
+-- 
+2.56.1.windows.2
+
+
+From 0e29afcd7675c509fd9b65d9747ce8b20353cd7c Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Tue, 15 Dec 2026 06:45:37 -0600
-Subject: [PATCH] bfs: shorten the double indirect range when a whole run is
- freed
+Subject: [PATCH 2/2] bfs: shorten the double indirect range when a whole run
+ is freed
 
 _FreeStaticStreamArray() frees the double indirect runs past the new
 size, but it only lowered max_double_indirect_range for a run it kept
@@ -12,13 +59,13 @@ zeroed runs in it. Inode::FindBlockRun() then refused every position in
 there with B_BAD_DATA (its run length check), and the stream grew on
 from the old end, leaving the hole behind.
 
-A file with more fragments than the indirect range holds (268 runs with
-2 KiB blocks) got there after its preallocation was trimmed on close:
-appending 4 KiB at a time, with another file written in between and the
-file closed after each append, 1500 times. The write back of its pages
-then failed ("PageWriteWrapper: Failed to write page ...: Bad data",
-63100 times in one run) although fsync() returned B_OK, and the
-unmount panicked in acquire_vnode(): "node wasn't used!", as
+A file with more fragments than the direct and indirect ranges hold
+(1036 runs with 2 KiB blocks) got there after its preallocation was
+trimmed on close: appending 4 KiB at a time, with another file written
+in between and the file closed after each append, 1500 times. The write
+back of its pages then failed ("PageWriteWrapper: Failed to write page
+...: Bad data", 63100 times in one run) although fsync() returned B_OK,
+and the unmount panicked in acquire_vnode(): "node wasn't used!", as
 free_vnode() tried to write the pages again.
 
 Now a freed run lowers the range to its start, as _FreeStreamArray()
@@ -31,13 +78,13 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  1 file changed, 7 insertions(+), 2 deletions(-)
 
 diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
-index d8931a67db..76503f5248 100644
+index 57a1df69b7..5d0442d720 100644
 --- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
 +++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
-@@ -2210,9 +2210,14 @@ Inode::_FreeStaticStreamArray(Transaction& transaction, int32 level,
- 			if (level == 0) {
- 				status = _FreeStaticStreamArray(transaction, 1, array[index],
- 					size, offset, max);
+@@ -2214,9 +2214,14 @@ Inode::_FreeStaticStreamArray(Transaction& transaction, int32 level,
+ 				// An array that only held freed runs is not needed anymore
+ 				if (status == B_OK && offset >= size)
+ 					status = fVolume->Free(transaction, array[index]);
 -			} else if (offset >= size)
 +			} else if (offset >= size) {
  				status = fVolume->Free(transaction, array[index]);

@@ -27,12 +27,21 @@ offset` for freed runs.
 
 Not found: RenkuOS PRs (double indirect, FindBlockRun: none); Haiku master
 has the same code (Inode.cpp _FreeStaticStreamArray, 2026-12-15 fetch).
-Checked and dropped: a suspected leak of second-level arrays on shrink
-(frag 400, truncate to 0, checkfs: 0 blocks could be freed).
+
+## Second bug: leaked second-level arrays (pre-existing)
+Level 0 of _FreeStaticStreamArray() clears the entry of a second-level array
+whose runs were all freed, but never freed the array's own blocks (2 blocks
+with 2 KiB blocks). Stock: frag 1500 leaves 6, then shrink to 1 MiB 8
+blocks to be freed. With fix V alone it got worse (158 after frag 1500, the
+stress's cycle 2: 1212), because growth returns to the trimmed position and
+allocates the next array again for every append's preallocation. An earlier
+"no leak" check with frag 400 was invalid: that file never left the
+indirect range (1036 runs fit with 2 KiB blocks: 12 direct + 4 x 256).
 
 ## Fix
-Branch bfs-double-indirect-shrink, 3559711b25 (on d2b9176d6e): a freed run
-lowers max to its start. 7 lines, Inode.cpp only.
+Branch bfs-double-indirect-shrink (on d2b9176d6e), two commits: a8d923773e
+frees an array that only held freed runs; 0e29afcd76 lowers max to a freed
+run's start. Inode.cpp only, +11 -2.
 
 ## Tests so far
 - x86_64 VM 108, fixed bfs (+diagnostics), frag 1500: 0 write failures,
@@ -47,3 +56,19 @@ mixes at run boundaries, crash/reset during shrink, real scratch disk);
 bfs_shell regress on VM 101; completeness review (siblings: _ShrinkStream,
 _GrowStream continuing at max; checkfs does not notice zero runs inside the
 range: separate?); REVIEW.md; PR draft; note second trigger on #1361.
+
+## Tests with both commits (VM 109 x86 gcc2, bfs e60dcd42)
+- Leak sweep, frag 1200/1500/2000/3000 x 4 KiB, then shrink to 1 MiB:
+  0 blocks to be freed every time.
+- shrinkstress.c + sstress.sh (append/cut/fsync over 6 files, every cycle
+  unmount + remount + verify every byte + checkfs): 30 cycles running.
+- Stock bfs (dbf7e52a, same tree without the fixes) under sstress: the VM
+  wedged within a minute, twice (CPUs idle, ssh dead, syslog stopped at
+  boot; no KDL text available). Not analysed further.
+
+## Other notes
+- My open PR #1361 (free_vnode lends a reference): the unmount panic here is
+  a second trigger (plain unmount, pages left dirty by failed write-back).
+- fsync() returns B_OK although the write-back failed: not looked at yet.
+- VM clock jumps 6 h between resets (RTC local/UTC): jam then skips changed
+  files; delete the objects before rebuilding.
