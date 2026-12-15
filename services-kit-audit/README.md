@@ -293,8 +293,8 @@ S13), the libnetservices2 parser (B18-B21), then the rest.
 |---|---|---|---|
 | B36 | submitted/http-stop-on-error-init | http-stop-on-error-init | PR #1303 |
 | build (3aaa0b4fa4) | submitted/libnetservices2-serializer-types | libnetservices2-serializer-types | PR #1304 |
-| S12 (+ int8 limit, below) | submitted/libnetservices2-redirect-limit | libnetservices2-redirect-limit | PR #1305 |
-| B22 | submitted/libnetservices2-result-sem | libnetservices2-result-sem | PR #1306 |
+| S12 (+ int8 limit, below) | merged/libnetservices2-redirect-limit | libnetservices2-redirect-limit | PR #1305 (merged) |
+| B22 | merged/libnetservices2-result-sem | libnetservices2-result-sem | PR #1306 (merged) |
 | B26 | submitted/libnetservices2-field-move | libnetservices2-field-move | PR #1307 (unit test compiles; add-on not runnable, B38) |
 | B38 | submitted/netservices2-test-build | netservices2-test-build | PR #1276 (compile-checked; tests not run) |
 

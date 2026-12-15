@@ -47,14 +47,10 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | signal-actions-signal-lock | [1366](https://github.com/RenkuOS/Source/pull/1366) | kernel/signal: protect signal actions with signal_lock | perf audit F23; pthread_kill 2 threads 95k -> 1.55M; #1275 merged, rebased 2026-12-15 |
 | registrar-deliver-backlog | [1370](https://github.com/RenkuOS/Source/pull/1370) | registrar: send a port's queued messages before queuing new ones | perf audit F24; 300 runners x 10 ms 10% -> 80% delivered (x86_64), 11% -> 70% (32-bit) |
 | vfs-fd-free-hint | [1403](https://github.com/RenkuOS/Source/pull/1403) | vfs: start the search for a free descriptor at the first free slot | perf audit F9; open/close with 8000 fds open 190k -> 831k (x86_64), 179k -> 754k (32-bit) |
-| tcp-shutdown-wakes-reader | [1204](https://github.com/RenkuOS/Source/pull/1204) | tcp: wake readers on shutdown(SHUT_RD) | kernel; found by libnetapi stress; needed by #1205 |
 | http-chunked-truncated | [1295](https://github.com/RenkuOS/Source/pull/1295) | libnetservices: fail a chunked response cut before its last chunk | services kit audit B9 |
-| netapi-resolver-cache-lru | [1277](https://github.com/RenkuOS/Source/pull/1277) | libnetapi: make the resolver cache really LRU | libnetapi audit item 4 |
 | kernel-bitmap-highest-set | [1083](https://github.com/RenkuOS/Source/pull/1083) | kernel/util: fix Bitmap::GetHighestSet() on a bitmap with no bit set | stress-ng batch |
 | kernel-fifo-serialize-readers | [1094](https://github.com/RenkuOS/Source/pull/1094) | kernel/fifo: really serialize readers | stress-ng batch |
 | nvmm-user-copy-order | [1234](https://github.com/RenkuOS/Source/pull/1234) | nvmm: copy to and from user memory in the right direction | kernel heap/stack leak; CPUID/TPR configuration never worked; NVMM audit |
-| libnetservices2-redirect-limit | [1305](https://github.com/RenkuOS/Source/pull/1305) | libnetservices2: count redirects down | services-kit audit S12; endless redirect loop |
-| libnetservices2-result-sem | [1306](https://github.com/RenkuOS/Source/pull/1306) | libnetservices2: delete the result semaphore with the result | services-kit audit B22; one semaphore leaked per request |
 | libnetservices2-field-move | [1307](https://github.com/RenkuOS/Source/pull/1307) | libnetservices2: keep the value when move-assigning an HTTP field | services-kit audit B26; test needs #1276 |
 | cookie-url-match | [1314](https://github.com/RenkuOS/Source/pull/1314) | libnetservices: only return cookies valid for the URL | services kit audit S1 |
 | cookie-secure-from-http | [1315](https://github.com/RenkuOS/Source/pull/1315) | libnetservices: don't let http:// set or overlay Secure cookies | services kit audit S9 |

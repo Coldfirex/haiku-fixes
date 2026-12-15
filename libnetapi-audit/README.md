@@ -57,7 +57,7 @@ Real but smaller:
 - NetworkDevice::Scan leaks the ScanListener looper (still watching) when bringing the WLAN up fails.
 - NetworkRoster::GetNextPersistentNetwork never advances `*cookie`, so a `while (GetNext... == B_OK)` loop never ends. No in-tree callers.
 - BNetworkAddress `_ParseLinkAddress` sets fHostName to the last octet ("15") instead of the input string (confirmed by test, cosmetic).
-- BNetworkAddressResolver: `sCacheMap.MoveItem(i, CountItems())` is out of range, so the "move to MRU" is a no-op and the cache is FIFO, not LRU. Fix: RenkuOS PR #1277 (submitted/netapi-resolver-cache-lru).
+- BNetworkAddressResolver: `sCacheMap.MoveItem(i, CountItems())` is out of range, so the "move to MRU" is a no-op and the cache is FIFO, not LRU. Fix: RenkuOS PR #1277 (merged/netapi-resolver-cache-lru).
 - BNetEndpoint(BMessage*) does not initialise fType; later field lookups overwrite earlier errors.
 
 Minor:

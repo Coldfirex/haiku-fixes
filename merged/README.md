@@ -181,6 +181,10 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | http-stop-on-error-init | [1303](https://github.com/RenkuOS/Source/pull/1303) | `1bc80340` | libnetservices: initialize the HTTP stop-on-error option |
 | libnetservices2-serializer-types | [1304](https://github.com/RenkuOS/Source/pull/1304) | `2577a8d8` | libnetservices2: missing type in HttpSerializer.h |
 | bfs-index-enospc | [994](https://github.com/RenkuOS/Source/pull/994) | `733e2090` | bfs: don't commit half updated indices when the disk is full |
+| tcp-shutdown-wakes-reader | [1204](https://github.com/RenkuOS/Source/pull/1204) | `33953402` | tcp: wake readers on shutdown(SHUT_RD) |
+| netapi-resolver-cache-lru | [1277](https://github.com/RenkuOS/Source/pull/1277) | `845c5dc7` | libnetapi: make the resolver cache really LRU |
+| libnetservices2-redirect-limit | [1305](https://github.com/RenkuOS/Source/pull/1305) | `af93e14c` | libnetservices2: count redirects down |
+| libnetservices2-result-sem | [1306](https://github.com/RenkuOS/Source/pull/1306) | `8758947e` | libnetservices2: delete the result semaphore with the result |
 | kdl-reboot-spin | [1263](https://github.com/RenkuOS/Source/pull/1263) | `879a7353` | kernel/x86: busy-wait after the keyboard controller reset |
 | smp-ici-wait-irqs-off | [1275](https://github.com/RenkuOS/Source/pull/1275) | `4389eac6` | kernel/smp: handle own ICIs while out of messages with interrupts off |
 
