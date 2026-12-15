@@ -28,7 +28,13 @@ Revert the commit. Nothing depends on it; closing a file that is being unlinked 
 
 `checkfs` is clean after every run, before and after mounting again.
 
-TODO: x86_64, real hardware (laptop, USB disk).
+The same on x86_64:
+
+| Machine, index | without | with the BFS fixes, this one included |
+|---|---|---|
+| laptop, USB disk, size | 222, 165 (nightly hrev60072+2732, built 2026-12-13) | 0, 0, 0 |
+| laptop, USB disk, last_modified | 238, 176 (the same nightly) | 0, 0, 0 |
+| VM, size and last_modified | not run | 0, 0, 0 |
 
 Assisted-by: Claude Opus 5.5
 

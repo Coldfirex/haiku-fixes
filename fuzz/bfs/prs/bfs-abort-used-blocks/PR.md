@@ -23,7 +23,7 @@ Revert the commit. Nothing depends on it; the count then drifts again with abort
 - Before "don't commit half updated indices when the disk is full" was merged, filerace showed it in the running kernel too (above). On current main it does not any more, with or without this change (x86 gcc2 VM, 3 runs of 90 s each, 4 GB disk); filling that disk from 4 writers, 24 cycles each, does not show it either. So the failed copy above is the case that is left that I know of.
 - 120 cycles of random appends, cuts and `fsync()`, and 12 hard resets during writes, on the x86 gcc2 VM with all BFS fixes: no errors.
 
-TODO: x86_64, real hardware (laptop, USB disk).
+- x86_64, current main with all 20 BFS fixes: 120 such cycles and 13 hard resets on a VM and 150 cycles on a laptop's USB disk, no errors. Filling the VM's disk from 4 writers, 24 cycles: the counts were right each time. These runs show that the change does no harm; they do not show the bug without it.
 
 Assisted-by: Claude Opus 5.5
 

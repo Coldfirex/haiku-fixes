@@ -151,3 +151,14 @@ each draft: prs/<name>/<name>.patch; they replace the ones in patches/.
 checkfs clean everywhere except that the lost bytes are not reported. First
 attempt discarded (my script took "failed page writes 0" for a failure).
 Laptop put back on the nightly package, USB disk formatted as fstest again.
+
+## All results on current main (2026-12-15)
+x86_64 VM 108, bfs 17ece6c3 = main ee10160f62 + 20 fixes, nightly 2732 kernel:
+120 of 120 cycles (2, 1, 4 KiB), filerace 3 runs 0 misses, disk full 24 of 24,
+13 hard resets with 763 MB of synced data, 0 wrong bytes, checkfs clean. 113
+images: 108 finish, the same 5 as on VM 109 stop in "BFS panics!". mkfs 8 of 8.
+2 boots came up without network (stack deadlock, see TODO.md), not bfs.
+Fuzzing c19 (bfs_shell from the same sources): 80000 images, 0 findings (c19/).
+Build on the laptop: bfs add-on identical to the tested one (md5 17ece6c3);
+haiku_loader.efi builds and links with all 20. Not boot tested (the VMs use
+SeaBIOS; the BIOS loader was).

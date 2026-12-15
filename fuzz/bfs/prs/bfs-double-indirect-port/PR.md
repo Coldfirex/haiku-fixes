@@ -28,14 +28,19 @@ Revert the commit (`Inode.cpp` only). Nothing depends on it; fragmented files ca
 
 | Test | RenkuOS nightly hrev60072+2732, built 2026-12-13 | with this change |
 |---|---|---|
-| six files, random appends, cuts and `fsync()`, 10000 operations per cycle (x86_64 VM, 2 KiB blocks) | "Bad data" write errors and a panic at unmount in cycle 3 | TODO x86_64 |
+| six files, random appends, cuts and `fsync()`, 10000 operations per cycle (x86_64 VM, 2 KiB blocks) | "Bad data" write errors and a panic at unmount in cycle 3 | 40 cycles, every byte right after mounting again, `checkfs` clean |
 | the same, x86 gcc2 VM, 1, 2 and 4 KiB blocks | not run | 120 cycles, every byte right after mounting again, `checkfs` clean |
+| the same, x86_64 VM, 1 and 4 KiB blocks | not run | 80 cycles, every byte right, `checkfs` clean |
+| the same, laptop (x86_64), USB disk, 1, 2 and 4 KiB blocks | not run | 90 cycles, every byte right, `checkfs` clean; 82 of them had files in the double indirect range |
+| 13 hard resets during the writes, scratch disk (x86_64 VM) | not run | all 763 MB that `sync()` had written were right, `checkfs` clean |
 | one 20 MB file on a volume with only small holes, 2 KiB blocks (x86 gcc2 VM) | `write()` fails at 9764864 bytes with "File too large", panic at unmount | 20971520 bytes written and equal, `checkfs` clean |
 | 18 hard resets during the writes, scratch disk (x86 gcc2 VM) | not run | all 607 MB that `sync()` had written were right, `checkfs` clean |
 
-The builds with this change also had "bfs: don't map a file beyond its last block" (#TODO), without which the first test finds that bug. TODO: real hardware (laptop, USB disk).
+The builds with this change also had "bfs: don't map a file beyond its last block" (#TODO), without which the first test finds that bug.
 
-8 of the 18 resets had files in the double indirect range.
+The x86_64 runs used current main's BFS (ee10160f62) with all 20 BFS fixes.
+
+8 of the 18 resets on the x86 gcc2 VM had files in the double indirect range.
 
 Assisted-by: Claude Opus 5.5
 

@@ -40,7 +40,10 @@ With the change, on the x86 gcc2 VM:
 - other random sequences, 1, 2 and 4 KiB blocks: 360 cycles, 0 wrong bytes, `checkfs` clean;
 - 18 hard resets during the writes, on a scratch disk: all 607 MB that `sync()` had written were right after the reset, `checkfs` clean.
 
-TODO: x86_64 soak and resets; real hardware (laptop, USB disk).
+Real hardware and x86_64, with current main's BFS and all 20 BFS fixes:
+- laptop, USB disk, files kept small, 1 KiB blocks: the nightly has the same 455 wrong bytes at cycle 24; with the fixes 60 cycles, 0 wrong bytes;
+- laptop, USB disk, larger files, 1, 2 and 4 KiB blocks: 90 cycles, 0 wrong bytes, `checkfs` clean;
+- x86_64 VM, 1, 2 and 4 KiB blocks: 120 cycles, 0 wrong bytes; 13 hard resets, all 763 MB that `sync()` had written were right, `checkfs` clean.
 
 Assisted-by: Claude Opus 5.5
 

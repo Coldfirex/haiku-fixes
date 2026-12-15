@@ -26,7 +26,16 @@ All BFS fixes from this fuzzing were tested together; this change also builds al
 - Undamaged volumes, both VMs, BFS as the boot volume: the stress-ng file system stressors give the same results with and without the changes, and `checkfs` finds no lost or doubly used blocks after 4 hard resets each.
 - x86 gcc2 VM: 120 cycles of random appends, cuts and `fsync()` with remount, comparison and `checkfs`, 0 wrong bytes; 12 hard resets during writes, all 572 MB that `sync()` had written were right.
 
-TODO: repeat on current main, x86_64, real hardware (laptop, USB disk).
+On current main (ee10160f62) with all 20 BFS fixes, kernel from the nightly hrev60072+2732, built 2026-12-13:
+
+| Test | x86 gcc2 VM | x86_64 VM | laptop (x86_64), USB disk |
+|---|---|---|---|
+| 113 saved damaged images in the running kernel | 108 finish, 5 stop in `Volume::Panic()` as above | the same 108 and 5 | not run |
+| random appends, cuts and `fsync()`, remount, compare, `checkfs` | not repeated | 120 cycles, 0 wrong bytes | 150 cycles, 0 wrong bytes |
+| hard resets during writes | not repeated | 13, all 763 MB that `sync()` had written were right, `checkfs` clean | not run |
+| `stress-ng --filerace`, 3 runs of 90 s | no failed index lookups, `checkfs` clean | the same | the same |
+
+80000 further damaged images with `bfs_shell` from the same sources: no crash and no hang.
 
 Assisted-by: Claude Opus 5.5
 
