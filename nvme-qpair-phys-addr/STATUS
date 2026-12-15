@@ -1,0 +1,6 @@
+State: FOUND 2026-12-15, not submitted. Upstream fix, cherry-picked unchanged; needs tests of its own, PR.md and user approval.
+commit: Haiku f1a3959524 (Jerome Duval, October 2026, MIT as the driver's other Haiku changes), on RenkuOS main 4641666a1f, 1 file.
+bug: nvme_qpair_construct() has "unsigned long phys_addr" and passes &phys_addr to nvme_mem_alloc_node(), which stores a phys_addr_t. On x86 (32-bit) physical addresses are 64 bits wide: 8 bytes are written to a 4 byte stack variable for every queue pair, and an address above 4 GiB would be cut off.
+found by: building nvme_disk for x86_gcc2 with GCC 15 (error: incompatible pointer type, nvme_qpair.c:943); GCC 13, the nightly's compiler, only warns. x86_64 is not affected (both types 64 bits).
+existing-prs (checked 2026-12-15): RenkuOS none (searched nvme); not in RenkuOS main. In Haiku master.
+to do: show the overwrite on the nightly driver (disassembly of the stack layout: what is next to phys_addr), 32-bit run with NVMe on VM 109, air/OS and R5OS check, REVIEW.md, Ported-from trailers.
