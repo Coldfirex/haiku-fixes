@@ -85,3 +85,18 @@ range: separate?); REVIEW.md; PR draft; note second trigger on #1361.
 - fsync() returns B_OK although the write-back failed: not looked at yet.
 - VM clock jumps 6 h between resets (RTC local/UTC): jam then skips changed
   files; delete the objects before rebuilding.
+
+## Prior art: air/OS fixed V and W first (found 2026-12-15)
+airos-works/haiku cff4bc8ce5 (jmgasper, 2026-11-27, their #220), ported to
+R5OS under distro/kernel (MIT snippet headers). Same approach as V + W; ours
+was written before we looked. The PR has to name it under "Other systems".
+It also fixes two things we do not have:
+- Y: Inode::_GrowStream() never adds the run it shortened when the first run
+  that enters the double indirect range is not a multiple of the range's run
+  length (1/2 KiB blocks): blocks leak and later writes fail. Our tree reads
+  the same; not reproduced here yet (our stress never hit it).
+- NeedsTrimming() rounds to the range's run size (avoids empty transactions).
+Their test: src/tests/add-ons/kernel/file_systems/bfs/bfs_double_indirect_test.c.
+To decide: port their commit (credit, Ported-from) or keep ours and add Y.
+Also to check: air/OS 909f62ea84, eff77cb5b5 (#225, growing writes),
+d7d74d7f1b (fsync durable); R5OS PR #5512 against our fuzzing branches.

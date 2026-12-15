@@ -31,4 +31,5 @@ cycle 3: "Bad data" write failures, panic "node wasn't used!" in unmount
 - REVIEW.md check, PR draft.
 
 Searched 2026-12-15: no RenkuOS PR found; same line in RenkuOS main and Haiku
-master. R5OS and AirOS forks not checked yet.
+master, in air/OS master and in both R5OS copies (haiku/, distro/kernel/): not
+fixed in any of them.
