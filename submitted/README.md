@@ -97,3 +97,4 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | libroot-user-mutex-release | [1464](https://github.com/RenkuOS/Source/pull/1464) | user mutexes: unlocking releases the mutex, lockers spin briefly (port of air/OS bffd3e0) | perf-audit F27 2026-12-14 |
 | libroot-user-mutex-contention-test | [1477](https://github.com/RenkuOS/Source/pull/1477) | libroot: test contended user mutexes (split from #1464, stacked on it) | perf-audit F27 2026-12-14 |
 | libroot-rwlock-reader-fast-path | [1465](https://github.com/RenkuOS/Source/pull/1465) | libroot: let rw_lock readers in without taking the mutex (after #1464) | perf-audit F27 2026-12-14 |
+| expander-output-poll | [1479](https://github.com/RenkuOS/Source/pull/1479) | Expander: wait for output with poll(), let the window set the pace | follow-up to #1195 (phoudoin) 2026-12-14 |

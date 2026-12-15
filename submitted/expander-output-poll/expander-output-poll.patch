@@ -1,0 +1,123 @@
+From 9af583649067ad1ed2a6a841727367e3fbc47d73 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 14 Dec 2026 17:23:24 -0600
+Subject: [PATCH] Expander: wait for output with poll(), let the window set the
+ pace
+
+When ExpanderThread found nothing to read on the command's pipes, it
+slept 100 ms. That sleep also paced the listing: while the thread
+slept, the pipe filled up and the command had to wait. Without it the
+thread reads a long listing (unzip -l of 20,000 files) as fast as the
+command writes it, its messages pile up in the window's queue faster
+than the window can insert the lines, and the window answers in
+seconds until it has caught up.
+
+- Wait on both pipes with poll() instead of sleeping, as TextSearch's
+  Grepper waits with select(): output is read as soon as it comes. The
+  100 ms timeout stays, so GenericThread still sees a quit request. A
+  closed error pipe is left out of the set, so that it cannot make
+  poll() return at once over and over. As before, the thread only
+  waits when it read nothing, because more error lines can be in the
+  stream's buffer, where poll() does not see them.
+- Send each batch of output lines with a reply, so the thread waits
+  until the window has taken it: the window sets the pace. The wait is
+  limited to one second, for a window that shows an alert or waits for
+  the command to stop.
+
+Suggested by phoudoin in the review of #1195.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/apps/expander/ExpanderThread.cpp | 37 ++++++++++++++++++++++++----
+ src/apps/expander/ExpanderThread.h   |  2 ++
+ 2 files changed, 34 insertions(+), 5 deletions(-)
+
+diff --git a/src/apps/expander/ExpanderThread.cpp b/src/apps/expander/ExpanderThread.cpp
+index d39bc16add..051afa4612 100644
+--- a/src/apps/expander/ExpanderThread.cpp
++++ b/src/apps/expander/ExpanderThread.cpp
+@@ -8,6 +8,7 @@
+ 
+ #include <errno.h>
+ #include <image.h>
++#include <poll.h>
+ #include <signal.h>
+ #include <string.h>
+ #include <termios.h>
+@@ -115,13 +116,13 @@ ExpanderThread::ExecuteUnit(void)
+ 		message.AddString("output", fExpanderOutputBuffer);
+ 		readSomething = true;
+ 		if (++lines == 50) {
+-			fWindowMessenger->SendMessage(&message);
++			_SendOutput(message);
+ 			message.MakeEmpty();
+ 			lines = 0;
+ 		}
+ 	}
+ 	if (lines > 0)
+-		fWindowMessenger->SendMessage(&message);
++		_SendOutput(message);
+ 
+ 	if (feof(fExpanderOutput))
+ 		return EOF;
+@@ -136,14 +137,40 @@ ExpanderThread::ExecuteUnit(void)
+ 		}
+ 	}
+ 
+-	// the streams are non-blocking
+-	if (!readSomething)
+-		snooze(100000);
++	// The streams are non-blocking. When there was nothing to read, wait
++	// until the command writes to either pipe; the timeout lets
++	// GenericThread see a quit request. When something was read, return
++	// without waiting: more error lines may be in the stream's buffer,
++	// where poll() does not see them.
++	if (!readSomething) {
++		struct pollfd fds[2];
++		fds[0].fd = fStdOut;
++		fds[0].events = POLLIN;
++		// a closed error pipe would make poll() return at once
++		fds[1].fd = feof(fExpanderError) ? -1 : fStdErr;
++		fds[1].events = POLLIN;
++		poll(fds, 2, 100);
++	}
+ 
+ 	return B_OK;
+ }
+ 
+ 
++void
++ExpanderThread::_SendOutput(BMessage& message)
++{
++	// Wait until the window has taken the lines, for at most a second: the
++	// window then sets the pace. Otherwise the output of a long listing
++	// piles up in its queue faster than it can insert it, and the window is
++	// slow to answer until it has caught up. The limit keeps a window that
++	// is busy elsewhere, or that waits for the command itself to stop, from
++	// holding up this thread.
++	BMessage reply;
++	fWindowMessenger->SendMessage(&message, &reply, B_INFINITE_TIMEOUT,
++		1000000);
++}
++
++
+ void
+ ExpanderThread::PushInput(BString text)
+ {
+diff --git a/src/apps/expander/ExpanderThread.h b/src/apps/expander/ExpanderThread.h
+index fba76dcceb..094f99ee00 100644
+--- a/src/apps/expander/ExpanderThread.h
++++ b/src/apps/expander/ExpanderThread.h
+@@ -45,6 +45,8 @@ private:
+ 
+ 			status_t			ProcessRefs(BMessage* message);
+ 
++			void				_SendOutput(BMessage& message);
++
+ 			thread_id			PipeCommand(int argc, const char** argv,
+ 									int& in, int& out, int& err,
+ 									const char** envp = (const char**)environ);
+-- 
+2.56.1.windows.2
+
