@@ -43,3 +43,5 @@ With the change, on the x86 gcc2 VM:
 TODO: x86_64 soak and resets; real hardware (laptop, USB disk).
 
 Assisted-by: Claude Opus 5.5
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)

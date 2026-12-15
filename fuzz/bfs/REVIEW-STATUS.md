@@ -135,3 +135,9 @@ warnings from bfs; installed as a package (kernel/lx.sh), 3 of 3 boots from the
 BFS boot volume after hard resets. Kernel round 6 (kernel/kr6.sh,
 109-r6.log), bfs 23363e49: mkfs 8 of 8, 108 of 113 images finish, the other 5 are
 the same "BFS panics!" KDEBUG stops as in rounds 2-5 (checkfs 2, query 3).
+
+PR branches (local, 2026-12-15): pr/<name>, one commit each on RenkuOS main
+ee10160f62 (bfs-visitor-dir-cycle: two, on top of bfs-visitor-vnode-refs). All
+20 together give exactly the tested tree (bfs-all-main, empty diff). No line
+over 80 columns, trailers present, PR titles = commit subjects. Patches next to
+each draft: prs/<name>/<name>.patch; they replace the ones in patches/.

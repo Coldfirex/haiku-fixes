@@ -31,3 +31,5 @@ Revert the commit. Nothing depends on it; closing a file that is being unlinked 
 TODO: x86_64, real hardware (laptop, USB disk).
 
 Assisted-by: Claude Opus 5.5
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)

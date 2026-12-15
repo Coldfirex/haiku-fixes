@@ -1,0 +1,46 @@
+From b37b47945983c0ba7783ea6a89325c0b823e8c09 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 14 Dec 2026 08:22:11 -0600
+Subject: [PATCH] bfs: CheckBlocks() must not read past the allocation groups
+
+The loop in BlockAllocator::CheckBlocks() first compared groupBlock with
+fGroups[group].NumBitmapBlocks(), and only then checked whether any
+blocks were left. After it has checked a bitmap block, the last one of
+its group, it moves on to the next group; if that was the last group,
+group becomes fNumGroups, and the loop test read fGroups[fNumGroups],
+one past the array, before the length test ended the loop.
+
+This happens on every mount of a volume with a single allocation group
+whose bitmap fits in one block, as BlockAllocator::_Initialize() checks
+that the blocks up to the end of the log are reserved; the value read
+does not change the result, as length is 0 then, but AddressSanitizer
+reports it.
+
+Test length first, and stop after the last group.
+
+Found by fuzzing BFS images with an AddressSanitizer build of bfs_shell.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
+index 171761c261..660519404e 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
+@@ -1443,7 +1443,9 @@ BlockAllocator::CheckBlocks(off_t start, off_t length, bool allocated,
+ 
+ 	AllocationBlock cached(fVolume);
+ 
+-	while (groupBlock < fGroups[group].NumBitmapBlocks() && length > 0) {
++	// group is fNumGroups after the last bitmap block of the last group
++	while (length > 0 && group < fNumGroups
++		&& groupBlock < fGroups[group].NumBitmapBlocks()) {
+ 		if (cached.SetTo(fGroups[group], groupBlock) != B_OK)
+ 			RETURN_ERROR(B_IO_ERROR);
+ 
+-- 
+2.56.1.windows.2
+

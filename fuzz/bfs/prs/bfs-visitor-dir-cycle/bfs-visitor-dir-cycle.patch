@@ -1,0 +1,183 @@
+From 16f247e865edc649997f32fd8aad7178612a5cc3 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 14 Dec 2026 08:19:10 -0600
+Subject: [PATCH] bfs: do not walk a directory twice in FileSystemVisitor
+
+A directory has exactly one entry referring to it, but on a damaged volume
+another entry can refer to the same directory, even one inside the
+directory itself or below it. FileSystemVisitor pushed every directory it
+found on its stack, so such a cycle made checkfs (and resizing) walk the
+same directories forever, without an error and without any end.
+
+Remember the block number of every directory pushed during a traversal in
+a small open addressing hash set, and push a directory only the first time
+it is found. Its other entries are reported with FATAL(). The set holds
+one off_t per directory, and is freed by Stop(); if it cannot grow, the
+traversal goes on as before.
+
+The stored parent of the directory is not used to pick the right entry:
+with a wrong parent field (which checkfs could otherwise just report) a
+whole subtree would be skipped, and in repair mode its blocks would then
+be freed as unused.
+
+The extra entry itself is left in place.
+
+Found by fuzzing BFS images with bfs_shell; checkfs on such an image never
+returned, in fs_shell and in the kernel.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../file_systems/bfs/FileSystemVisitor.cpp    | 72 ++++++++++++++++++-
+ .../file_systems/bfs/FileSystemVisitor.h      |  9 +++
+ 2 files changed, 78 insertions(+), 3 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
+index e575323532..235cc637c5 100644
+--- a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
+@@ -19,7 +19,10 @@
+ FileSystemVisitor::FileSystemVisitor(Volume* volume)
+ 	:
+ 	fVolume(volume),
+-	fIterator(NULL)
++	fIterator(NULL),
++	fPushed(NULL),
++	fPushedSlots(0),
++	fPushedCount(0)
+ {
+ }
+ 
+@@ -145,6 +148,17 @@ FileSystemVisitor::Next()
+ 				return status;
+ 
+ 			if (inode->IsContainer() && !inode->IsIndex()) {
++				if (_AlreadyPushed(inode->BlockRun())) {
++					// Only one entry may refer to a directory; another one
++					// is damage, and may even be a cycle that would keep us
++					// here forever. The directory is (or was) visited
++					// through the entry we found first.
++					FATAL(("directory %" B_PRIdINO " has another entry \"%s\" "
++						"in %" B_PRIdINO ", not visiting it again\n",
++						inode->ID(), treeName, fParent->ID()));
++					continue;
++				}
++
+ 				// push the directory on the stack, it will be visited after
+ 				// its children
+ 				fStack.Push(inode->BlockRun());
+@@ -159,9 +173,10 @@ FileSystemVisitor::Next()
+ 		}
+ 
+ 		// If the inode has an attribute directory that we want to visit,
+-		// push it on the stack
++		// push it on the stack (unless another inode already referred to it)
+ 		if ((fFlags & VISIT_ATTRIBUTE_DIRECTORIES)
+-				&& !inode->Attributes().IsZero()) {
++				&& !inode->Attributes().IsZero()
++				&& !_AlreadyPushed(inode->Attributes())) {
+ 			// We may already be keeping the associated Vnode, so we can't
+ 			// just call vnode.Keep() here, but rather acquire another reference
+ 			// to it specifically. A node on the stack holds a reference, so
+@@ -217,6 +232,7 @@ FileSystemVisitor::Start(uint32 flags)
+ 		if (vnode.InitCheck() == B_OK) {
+ 			vnode.Keep();
+ 			fStack.Push(fVolume->Root());
++			_AlreadyPushed(fVolume->Root());
+ 		}
+ 	}
+ 
+@@ -225,6 +241,7 @@ FileSystemVisitor::Start(uint32 flags)
+ 		if (vnode.InitCheck() == B_OK) {
+ 			vnode.Keep();
+ 			fStack.Push(fVolume->Indices());
++			_AlreadyPushed(fVolume->Indices());
+ 		}
+ 	}
+ 
+@@ -260,6 +277,55 @@ FileSystemVisitor::Stop()
+ 	block_run run;
+ 	while (fStack.Pop(&run))
+ 		put_vnode(fVolume->FSVolume(), fVolume->ToVnode(run));
++
++	free(fPushed);
++	fPushed = NULL;
++	fPushedSlots = 0;
++	fPushedCount = 0;
++}
++
++
++/*!	Remembers that the directory at \a run is pushed on the stack, and
++	returns whether it had been already during this traversal. If memory
++	runs out, it returns \c false, and traversal goes on as if every
++	directory had only one entry.
++*/
++bool
++FileSystemVisitor::_AlreadyPushed(block_run run)
++{
++	if (fPushedCount >= fPushedSlots / 2) {
++		// grow the table, keep it at most half full
++		uint32 slots = fPushedSlots == 0 ? 64 : fPushedSlots * 2;
++		off_t* pushed = (off_t*)calloc(slots, sizeof(off_t));
++		if (pushed == NULL)
++			return false;
++
++		for (uint32 i = 0; i < fPushedSlots; i++) {
++			if (fPushed[i] == 0)
++				continue;
++
++			uint32 index = (uint32)fPushed[i] & (slots - 1);
++			while (pushed[index] != 0)
++				index = (index + 1) & (slots - 1);
++			pushed[index] = fPushed[i];
++		}
++
++		free(fPushed);
++		fPushed = pushed;
++		fPushedSlots = slots;
++	}
++
++	off_t key = fVolume->ToBlock(run) + 1;
++	uint32 index = (uint32)key & (fPushedSlots - 1);
++	while (fPushed[index] != 0) {
++		if (fPushed[index] == key)
++			return true;
++		index = (index + 1) & (fPushedSlots - 1);
++	}
++
++	fPushed[index] = key;
++	fPushedCount++;
++	return false;
+ }
+ 
+ 
+diff --git a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.h b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.h
+index 76a460294b..a09c7558d2 100644
+--- a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.h
++++ b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.h
+@@ -49,6 +49,9 @@ public:
+ 	virtual status_t			TreeIterationFailed(status_t reason,
+ 									Inode* parent);
+ 
++private:
++			bool				_AlreadyPushed(block_run run);
++
+ private:
+ 			Volume*				fVolume;
+ 
+@@ -58,6 +61,12 @@ private:
+ 			Stack<block_run>	fStack;
+ 			TreeIterator*		fIterator;
+ 
++			// the directories pushed so far, an open addressing hash set of
++			// their block numbers + 1 (0 marks an unused slot)
++			off_t*				fPushed;
++			uint32				fPushedSlots;
++			uint32				fPushedCount;
++
+ 			uint32				fFlags;
+ };
+ 
+-- 
+2.56.1.windows.2
+

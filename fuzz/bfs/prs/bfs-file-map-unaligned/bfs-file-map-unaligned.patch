@@ -1,0 +1,55 @@
+From 8bf405ae5b83508b0138d130a75a990ce0df8da2 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 15 Dec 2026 07:54:54 -0600
+Subject: [PATCH] bfs: don't map a file beyond its last block
+
+bfs_get_file_map() ends the last extent with the file's last block, so
+that preallocated blocks are left out. It rounded up the length from
+the offset to the end of the file, which is only right if the offset
+is at the start of a block. Otherwise the extent ended as many bytes
+after the last block as the offset was into its block.
+
+The offset is unaligned after a file was cut to a size within a block:
+the file map then drops everything after the new size, and asks for
+the rest from there once the file grows again. The map now contained
+the first bytes of a block that the file did not own. When the file
+grew into its next block, and that was allocated elsewhere, the start
+of the block was written to the old place: those bytes were lost, and
+another file's data could be overwritten. Until the volume was mounted
+again, reading the file used the same map, and returned the right data.
+
+Round up the file size instead.
+
+Found with a test that appends to, cuts and syncs several files, and
+compares them after mounting the volume again. checkfs reports no
+errors for such a volume.
+
+Haiku has the same code.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp | 7 ++++---
+ 1 file changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index 6f500767cf..d5cf477938 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -564,9 +564,10 @@ bfs_get_file_map(fs_volume* _volume, fs_vnode* _node, off_t offset, size_t size,
+ 			if ((uint64)offset + (uint64)vecs[index].length
+ 					> (uint64)inode->Size()) {
+ 				// make sure the extent ends with the last official file
+-				// block (without taking any preallocations into account)
+-				vecs[index].length = round_up(inode->Size() - offset,
+-					volume->BlockSize());
++				// block (without taking any preallocations into account);
++				// the offset does not have to be aligned to a block
++				vecs[index].length = round_up(inode->Size(),
++					volume->BlockSize()) - offset;
+ 			}
+ 			*_count = index + 1;
+ 			return B_OK;
+-- 
+2.56.1.windows.2
+

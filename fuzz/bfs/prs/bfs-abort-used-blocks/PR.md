@@ -26,3 +26,5 @@ Revert the commit. Nothing depends on it; the count then drifts again with abort
 TODO: x86_64, real hardware (laptop, USB disk).
 
 Assisted-by: Claude Opus 5.5
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)

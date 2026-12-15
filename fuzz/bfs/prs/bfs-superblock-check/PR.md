@@ -27,3 +27,5 @@ All BFS fixes from this fuzzing were tested together; this change also builds al
 TODO: repeat on current main, x86_64, real hardware (laptop, USB disk).
 
 Assisted-by: Claude Opus 5.5
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)

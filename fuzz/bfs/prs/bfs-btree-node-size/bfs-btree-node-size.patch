@@ -1,0 +1,51 @@
+From 0a036708a6c0973334e3f10c2d7ced422e587bba Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 14 Dec 2026 05:17:55 -0600
+Subject: [PATCH] bfs: check the B+tree header sizes before using them
+
+bplustree_header::IsValid() computed the root node pointer modulo the
+node size from the B+tree header before checking the node size. A
+header with a node size of 0 divided by zero: opening a directory, an
+attribute directory or an index of a damaged or crafted volume panicked
+the kernel.
+
+BFS writes nodes of BPLUSTREE_NODE_SIZE (1024) bytes only, as BeOS did,
+and the node code expects a node to lie within one block. So the node
+size must now be BPLUSTREE_NODE_SIZE, checked first; any other header is
+refused as invalid, as it was for a bad magic or root node pointer.
+
+The maximum size from the header was used in IsValidLink() as
+MaximumSize() - NodeSize(), a signed overflow for a maximum size near
+INT64_MIN. A tree holds at least its header node, so the maximum size
+must now be at least one node.
+
+Found by fuzzing BFS images with bfs_shell (built with AddressSanitizer
+and UBSan). Haiku has the same code.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp b/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
+index f648443615..797c50deb0 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
+@@ -2973,7 +2973,13 @@ TreeIterator::Dump()
+ bool
+ bplustree_header::IsValid() const
+ {
++	// BFS writes nodes of BPLUSTREE_NODE_SIZE bytes only, as BeOS did; a node
++	// must fit in a block. Check the sizes from the disk before dividing by
++	// them or subtracting from them (in IsValidLink()): a tree has at least
++	// the header node.
+ 	return Magic() == BPLUSTREE_MAGIC
++		&& NodeSize() == BPLUSTREE_NODE_SIZE
++		&& MaximumSize() >= NodeSize()
+ 		&& (RootNode() % NodeSize()) == 0
+ 		&& IsValidLink(RootNode())
+ 		&& IsValidLink(FreeNode());
+-- 
+2.56.1.windows.2
+

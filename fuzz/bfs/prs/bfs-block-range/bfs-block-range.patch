@@ -1,0 +1,228 @@
+From a3a1ff868029fcf16b47a65283b90b337d2f2dd2 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 14 Dec 2026 05:15:37 -0600
+Subject: [PATCH] bfs: do not ask the block cache for blocks that are not on
+ the volume
+
+The block cache panics when it is asked for a block number outside the
+device (get_cached_block(), get_writable_cached_block(),
+block_cache_sync_etc(): "invalid block number"). BFS took those block
+numbers from the disk without checking them in several places, so a
+damaged or crafted volume panicked the kernel when it was mounted,
+listed or written: the inode of a directory entry (bfs_get_vnode(),
+Inode::UpdateNodeFromDisk()), a run of a file's data stream when the
+file was synced (Inode::Sync()), a B+tree node
+(CachedNode::InternalSetTo()), and the block bitmap when blocks were
+allocated. Volume::ValidateBlockRun() also accepted a run in the
+allocation group after the last one (">" instead of ">="), and a run in
+the last group past the end of the volume; bfs_inode::InitCheck() had
+the same ">" for the parent and attribute runs.
+
+Now CachedBlock, CachedNode and Inode::Sync() check the block number
+against the volume size first and fail with B_BAD_DATA, and
+ValidateBlockRun() and bfs_inode::InitCheck() refuse those runs.
+BlockAllocator::Trim() returns the error of a bitmap block it could not
+read instead of using the block.
+
+Found by fuzzing BFS images with bfs_shell (built with AddressSanitizer
+and UBSan). Haiku has the same code.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/file_systems/bfs/BPlusTree.cpp     |  6 ++++
+ .../file_systems/bfs/BlockAllocator.cpp       |  4 ++-
+ .../kernel/file_systems/bfs/CachedBlock.h     | 12 +++++++
+ src/add-ons/kernel/file_systems/bfs/Inode.cpp | 31 ++++++++++++++-----
+ .../kernel/file_systems/bfs/Volume.cpp        |  5 +--
+ src/add-ons/kernel/file_systems/bfs/Volume.h  | 12 +++++++
+ 6 files changed, 59 insertions(+), 11 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp b/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
+index f648443615..9831ce542e 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
+@@ -449,6 +449,12 @@ CachedNode::InternalSetTo(Transaction* transaction, off_t offset)
+ 
+ 	const int32 blockOffset = (offset - fileOffset) / volume->BlockSize();
+ 	const off_t newBlockNumber = volume->ToBlock(run) + blockOffset;
++#if !_BOOT_MODE
++	if (!volume->IsValidBlockRange(newBlockNumber)) {
++		Unset();
++		RETURN_ERROR(B_BAD_DATA);
++	}
++#endif
+ 
+ 	uint8* block = NULL;
+ 	if (transaction == NULL && fBlock != NULL && fBlockNumber == newBlockNumber) {
+diff --git a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
+index 171761c261..31e30d9aee 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
+@@ -1379,7 +1379,9 @@ BlockAllocator::Trim(uint64 offset, uint64 size, uint64& trimmedSize)
+ 		AllocationGroup& group = fGroups[groupIndex];
+ 
+ 		for (uint32 block = firstBlock; block < group.NumBitmapBlocks(); block++) {
+-			cached.SetTo(group, block);
++			status_t setStatus = cached.SetTo(group, block);
++			if (setStatus != B_OK)
++				return setStatus;
+ 
+ 			for (uint32 i = firstBit; i < cached.NumBlockBits(); i++) {
+ 				if (cached.IsUsed(i)) {
+diff --git a/src/add-ons/kernel/file_systems/bfs/CachedBlock.h b/src/add-ons/kernel/file_systems/bfs/CachedBlock.h
+index f13f1eeab4..a2c25762bd 100644
+--- a/src/add-ons/kernel/file_systems/bfs/CachedBlock.h
++++ b/src/add-ons/kernel/file_systems/bfs/CachedBlock.h
+@@ -110,6 +110,12 @@ inline status_t
+ CachedBlock::SetTo(off_t block)
+ {
+ 	Unset();
++	if (!fVolume->IsValidBlockRange(block)) {
++		FATAL(("CachedBlock: block %" B_PRIdOFF " is not on the volume\n",
++			block));
++		return B_BAD_DATA;
++	}
++
+ 	fBlockNumber = block;
+ 	return block_cache_get_etc(fVolume->BlockCache(), block, (const void**)&fBlock);
+ }
+@@ -126,6 +132,12 @@ inline status_t
+ CachedBlock::SetToWritable(Transaction& transaction, off_t block, bool empty)
+ {
+ 	Unset();
++	if (!fVolume->IsValidBlockRange(block)) {
++		FATAL(("CachedBlock: block %" B_PRIdOFF " is not on the volume\n",
++			block));
++		return B_BAD_DATA;
++	}
++
+ 	fBlockNumber = block;
+ 
+ 	if (empty) {
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index de7ec1dfbe..e172b75400 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -314,12 +314,12 @@ bfs_inode::InitCheck(Volume* volume) const
+ 		// matches inode size?
+ 		|| (uint32)InodeSize() != volume->InodeSize()
+ 		// parent resides on disk?
+-		|| parent.AllocationGroup() > int32(volume->AllocationGroups())
++		|| parent.AllocationGroup() >= int32(volume->AllocationGroups())
+ 		|| parent.AllocationGroup() < 0
+ 		|| parent.Start() > (1L << volume->AllocationGroupShift())
+ 		|| parent.Length() != 1
+ 		// attributes, too?
+-		|| attributes.AllocationGroup() > int32(volume->AllocationGroups())
++		|| attributes.AllocationGroup() >= int32(volume->AllocationGroups())
+ 		|| attributes.AllocationGroup() < 0
+ 		|| attributes.Start() > (1L << volume->AllocationGroupShift()))
+ 		RETURN_ERROR(B_BAD_DATA);
+@@ -2480,6 +2480,24 @@ Inode::Free(Transaction& transaction)
+ }
+ 
+ 
++/*!	Writes back the blocks of a run of a data stream. The run comes from the
++	disk: the block cache panics for blocks that are not on the volume.
++*/
++static status_t
++sync_block_run(Volume* volume, block_run run)
++{
++	if (run.AllocationGroup() < 0
++		|| run.AllocationGroup() >= (int32)volume->AllocationGroups())
++		RETURN_ERROR(B_BAD_DATA);
++
++	off_t block = volume->ToBlock(run);
++	if (!volume->IsValidBlockRange(block, run.Length()))
++		RETURN_ERROR(B_BAD_DATA);
++
++	return block_cache_sync_etc(volume->BlockCache(), block, run.Length());
++}
++
++
+ //!	Synchronizes (writes back to disk) the file stream of the inode.
+ status_t
+ Inode::Sync()
+@@ -2504,8 +2522,7 @@ Inode::Sync()
+ 		if (data->direct[i].IsZero())
+ 			return B_OK;
+ 
+-		status = block_cache_sync_etc(fVolume->BlockCache(),
+-			fVolume->ToBlock(data->direct[i]), data->direct[i].Length());
++		status = sync_block_run(fVolume, data->direct[i]);
+ 		if (status != B_OK)
+ 			return status;
+ 	}
+@@ -2530,8 +2547,7 @@ Inode::Sync()
+ 			if (runs[i].IsZero())
+ 				return B_OK;
+ 
+-			status = block_cache_sync_etc(fVolume->BlockCache(),
+-				fVolume->ToBlock(runs[i]), runs[i].Length());
++			status = sync_block_run(fVolume, runs[i]);
+ 			if (status != B_OK)
+ 				return status;
+ 		}
+@@ -2570,8 +2586,7 @@ Inode::Sync()
+ 
+ 					// TODO: combine single block_runs to bigger ones when
+ 					// they are adjacent
+-					status = block_cache_sync_etc(fVolume->BlockCache(),
+-						fVolume->ToBlock(runs[i]), runs[i].Length());
++					status = sync_block_run(fVolume, runs[i]);
+ 					if (status != B_OK)
+ 						return status;
+ 				}
+diff --git a/src/add-ons/kernel/file_systems/bfs/Volume.cpp b/src/add-ons/kernel/file_systems/bfs/Volume.cpp
+index e3261ce7c9..b15c3c9014 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Volume.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Volume.cpp
+@@ -328,11 +328,12 @@ status_t
+ Volume::ValidateBlockRun(block_run run)
+ {
+ 	if (run.AllocationGroup() < 0
+-		|| run.AllocationGroup() > (int32)AllocationGroups()
++		|| run.AllocationGroup() >= (int32)AllocationGroups()
+ 		|| run.Start() > (1UL << AllocationGroupShift())
+ 		|| run.length == 0
+ 		|| uint32(run.Length() + run.Start())
+-				> (1UL << AllocationGroupShift())) {
++				> (1UL << AllocationGroupShift())
++		|| !IsValidBlockRange(ToBlock(run), run.Length())) {
+ 		Panic();
+ 		FATAL(("*** invalid run(%d,%d,%d)\n", (int)run.AllocationGroup(),
+ 			run.Start(), run.Length()));
+diff --git a/src/add-ons/kernel/file_systems/bfs/Volume.h b/src/add-ons/kernel/file_systems/bfs/Volume.h
+index 245bf8202d..3527b6c89b 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Volume.h
++++ b/src/add-ons/kernel/file_systems/bfs/Volume.h
+@@ -43,6 +43,8 @@ public:
+ 
+ 			bool			IsValidSuperBlock() const;
+ 			bool			IsValidInodeBlock(off_t block) const;
++			bool			IsValidBlockRange(off_t block, off_t count = 1)
++								const;
+ 			bool			IsReadOnly() const;
+ 			void			Panic();
+ 			mutex&			Lock();
+@@ -186,6 +188,16 @@ protected:
+ 
+ // inline functions
+ 
++/*!	Returns whether the \a count blocks from \a block are on the volume: the
++	block cache panics for any other block.
++*/
++inline bool
++Volume::IsValidBlockRange(off_t block, off_t count) const
++{
++	return block >= 0 && count >= 0 && block <= NumBlocks() - count;
++}
++
++
+ inline bool
+ Volume::IsReadOnly() const
+ {
+-- 
+2.56.1.windows.2
+

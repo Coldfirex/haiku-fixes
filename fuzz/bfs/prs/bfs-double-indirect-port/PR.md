@@ -38,3 +38,5 @@ The builds with this change also had "bfs: don't map a file beyond its last bloc
 8 of the 18 resets had files in the double indirect range.
 
 Assisted-by: Claude Opus 5.5
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
