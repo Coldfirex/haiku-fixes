@@ -20,7 +20,8 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#define MAX_SIZE	(24 * 1024 * 1024)
+static long sMaxSize = 24 * 1024 * 1024;
+	/* SS_MAX in the environment overrides it */
 
 
 static unsigned char
@@ -40,6 +41,68 @@ next_random(void)
 }
 
 
+/* the last operations on each file, for a report */
+#define HISTORY	12
+#define MAX_FILES	32
+static char sHistory[MAX_FILES][HISTORY][80];
+static int sHistoryNext[MAX_FILES];
+
+
+static FILE* sLog;
+
+static void
+note(int file, long op, const char* what, off_t from, off_t to)
+{
+	if (sLog != NULL) {
+		fprintf(sLog, "f%d op %ld %s %lld -> %lld\n", file, op, what,
+			(long long)from, (long long)to);
+	}
+	if (file >= MAX_FILES)
+		return;
+	snprintf(sHistory[file][sHistoryNext[file]++ % HISTORY], 80,
+		"op %ld %s %lld -> %lld", op, what, (long long)from, (long long)to);
+}
+
+
+static void
+print_history(int file)
+{
+	int k;
+	for (k = 0; k < HISTORY; k++) {
+		printf("  f%d %s\n", file, sHistory[file][(sHistoryNext[file] + k)
+			% HISTORY]);
+	}
+}
+
+
+/* reads the last 32 KiB back (from the cache, as a rule) */
+static int
+check_tail(const char* path, int file, long op, const char* when)
+{
+	static unsigned char buffer[32768];
+	struct stat st;
+	off_t start;
+	ssize_t bytes, i;
+	int fd = open(path, O_RDONLY);
+
+	if (fd < 0 || fstat(fd, &st) != 0)
+		return 0;
+	start = st.st_size > (off_t)sizeof(buffer)
+		? st.st_size - (off_t)sizeof(buffer) : 0;
+	bytes = pread(fd, buffer, sizeof(buffer), start);
+	close(fd);
+	for (i = 0; i < bytes; i++) {
+		if (buffer[i] == expected(file, start + i))
+			continue;
+		printf("CACHED f%d op %ld %s: bad byte at %lld, size %lld\n", file, op,
+			when, (long long)(start + i), (long long)st.st_size);
+		print_history(file);
+		return 1;
+	}
+	return 0;
+}
+
+
 static void
 make_path(char* path, size_t size, const char* dir, int file)
 {
@@ -54,8 +117,12 @@ do_run(const char* dir, int files, unsigned long seed, long ops)
 	unsigned char buffer[8192];
 	long op;
 	long appends = 0, truncates = 0, syncs = 0;
+	int check;
 
 	sSeed = seed;
+	check = getenv("SS_CHECK") != NULL;
+	if (getenv("SS_LOG") != NULL)
+		sLog = fopen(getenv("SS_LOG"), "a");
 	for (op = 0; op < ops; op++) {
 		int file = (int)(next_random() % files);
 		unsigned long what = next_random() % 100;
@@ -69,7 +136,7 @@ do_run(const char* dir, int files, unsigned long seed, long ops)
 		if (what < 70 || st.st_size == 0) {
 			size_t length = 1024 * (1 + next_random() % 8);
 			size_t i;
-			if (st.st_size + (off_t)length > MAX_SIZE)
+			if (st.st_size + (off_t)length > sMaxSize)
 				continue;
 			for (i = 0; i < length; i++)
 				buffer[i] = expected(file, st.st_size + i);
@@ -79,6 +146,9 @@ do_run(const char* dir, int files, unsigned long seed, long ops)
 				return 1;
 			}
 			close(fd);
+			note(file, op, "append", st.st_size, st.st_size + length);
+			if (check && check_tail(path, file, op, "after append"))
+				return 1;
 			appends++;
 		} else if (what < 90) {
 			off_t cut = (off_t)(next_random() % 16384);
@@ -89,6 +159,9 @@ do_run(const char* dir, int files, unsigned long seed, long ops)
 				fprintf(stderr, "truncate %s: %s\n", path, strerror(errno));
 				return 1;
 			}
+			note(file, op, "cut", st.st_size, size);
+			if (check && check_tail(path, file, op, "after cut"))
+				return 1;
 			truncates++;
 		} else {
 			fd = open(path, O_RDWR);
@@ -97,9 +170,12 @@ do_run(const char* dir, int files, unsigned long seed, long ops)
 				return 1;
 			}
 			close(fd);
+			note(file, op, "fsync", st.st_size, st.st_size);
 			syncs++;
 		}
 	}
+	if (sLog != NULL)
+		fclose(sLog);
 	printf("run: %ld appends, %ld truncates, %ld fsyncs\n", appends, truncates,
 		syncs);
 	return 0;
@@ -152,6 +228,9 @@ do_verify(const char* dir, int files)
 int
 main(int argc, char** argv)
 {
+	if (getenv("SS_MAX") != NULL)
+		sMaxSize = atol(getenv("SS_MAX"));
+
 	if (argc == 6 && strcmp(argv[1], "run") == 0)
 		return do_run(argv[2], atoi(argv[3]), strtoul(argv[4], NULL, 10),
 			atol(argv[5]));

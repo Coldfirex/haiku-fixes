@@ -62,9 +62,22 @@ range: separate?); REVIEW.md; PR draft; note second trigger on #1361.
   0 blocks to be freed every time.
 - shrinkstress.c + sstress.sh (append/cut/fsync over 6 files, every cycle
   unmount + remount + verify every byte + checkfs): 30 cycles running.
-- Stock bfs (dbf7e52a, same tree without the fixes) under sstress: the VM
-  wedged within a minute, twice (CPUs idle, ssh dead, syslog stopped at
-  boot; no KDL text available). Not analysed further.
+- WITHDRAWN (2026-12-15): "stock bfs under sstress wedged the VM, twice". The
+  VM never hung and the stress never ran: hw2.sh passed a ~ that my PC had
+  expanded, took the missing log for a dead VM and reset it. hw2.sh is fixed
+  (only a VM that does not answer ssh counts). Stock bfs under sstress is not
+  tested yet.
+- x86_64 VM 108 (bfs 4005863d, stock kernel): leak sweep 0 at all 4 sizes.
+- sstress with V+W loses data after a remount, checkfs clean: 2 KiB blocks,
+  VM 108: 1210 bytes in 4 files at cycle 3, same bytes in 2 runs; 1 KiB, VM
+  109: 293 bytes at cycle 11, same in 2 runs. Suspect, fix under test
+  (branch bfs-file-map-unaligned): bfs_get_file_map() rounds up Size() -
+  offset instead of Size(), so an extent that starts at an unaligned offset
+  ends past the last block. 3 of the 5 lost ranges have the length this
+  predicts (120, 192, 294); the other two (7, 896) are not explained yet.
+- Files kept below the double indirect range (SS_MAX): no bad bytes, but a
+  few "PageWriteWrapper: Failed to write page: General system error" on both
+  VMs. Not looked at yet.
 
 ## Other notes
 - My open PR #1361 (free_vnode lends a reference): the unmount panic here is
