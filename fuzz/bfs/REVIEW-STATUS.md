@@ -141,3 +141,13 @@ ee10160f62 (bfs-visitor-dir-cycle: two, on top of bfs-visitor-vnode-refs). All
 20 together give exactly the tested tree (bfs-all-main, empty diff). No line
 over 80 columns, trailers present, PR titles = commit subjects. Patches next to
 each draft: prs/<name>/<name>.patch; they replace the ones in patches/.
+
+## Real hardware (2026-12-15): laptop XPS 15 9560, x86_64, USB disk Seagate Backup Plus Slim (0bc2:ab26, 2 TB), kernel hrev60072+2732
+| test | nightly bfs e4be21fa | main's bfs + 20 fixes 17ece6c3 |
+|---|---|---|
+| small files, 1 KiB blocks, 60 cycles | cycle 24: 455 wrong bytes (same file and place as on VM 109) | 60 of 60 clean |
+| filerace 90 s, misses size / last_modified | 222/238, 165/176 | 0/0 in 3 runs |
+| large files, 2, 1, 4 KiB, 30 cycles each | not run (known panic at unmount) | 90 of 90 clean |
+checkfs clean everywhere except that the lost bytes are not reported. First
+attempt discarded (my script took "failed page writes 0" for a failure).
+Laptop put back on the nightly package, USB disk formatted as fstest again.
