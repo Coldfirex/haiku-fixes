@@ -18,6 +18,12 @@ after a remount; checkfs reports no errors. It can overwrite another file.
 VM 109 also ran kernel patch T, VM 108 the stock kernel.
 bfs_shell fix19 (all fixes): regress, replays, init matrix OK on VM 101.
 
+Soak with V+W+X on VM 109, new seeds: 60 cycles each at 1, 2 and 4 KiB blocks,
+60 with small files: 240 of 240 clean. X alone, small files, 2 KiB: 60 of 60.
+"General system error" page write messages also appear with X (20 of the 240
+cycles), so they are a separate matter. By reading: PageWriteTransfer::
+SetStatus() fails a whole transfer that a concurrent cut made shorter.
+
 Unmodified nightly (hrev60072+2732) on VM 108: cycles 1-2 clean, then bug V in
 cycle 3: "Bad data" write failures, panic "node wasn't used!" in unmount
 (logs/ss108nightly.txt). So X was not shown on its own on a nightly.
@@ -25,9 +31,7 @@ cycle 3: "Bad data" write failures, panic "node wasn't used!" in unmount
 ## Open
 - 2 of 5 lost ranges (f1 7 bytes, f3 896) do not match their own file's
   history; overwritten by another file is a guess. Both are gone with X.
-- Branch with only X, tested alone; soak with other seeds; real disk; crash.
-- "PageWriteWrapper ... General system error" seen with SS_MAX runs before X;
-  not rerun with X.
+- Real disk and crash tests (running with the double indirect port).
 - REVIEW.md check, PR draft.
 
 Searched 2026-12-15: no RenkuOS PR found; same line in RenkuOS main and Haiku

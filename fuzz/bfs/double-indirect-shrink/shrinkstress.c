@@ -103,6 +103,20 @@ check_tail(const char* path, int file, long op, const char* when)
 }
 
 
+/* SS_GUARD: report how much of each file has been synced and not cut since */
+static off_t sSynced[MAX_FILES];
+
+static void
+report_synced(int file, off_t size)
+{
+	if (getenv("SS_GUARD") == NULL || file >= MAX_FILES)
+		return;
+	sSynced[file] = size;
+	printf("G %d %lld\n", file, (long long)size);
+	fflush(stdout);
+}
+
+
 static void
 make_path(char* path, size_t size, const char* dir, int file)
 {
@@ -155,6 +169,8 @@ do_run(const char* dir, int files, unsigned long seed, long ops)
 			off_t size = st.st_size > cut ? st.st_size - cut : 0;
 			if (next_random() % 2 == 0)
 				size &= ~(off_t)4095;
+			if (file < MAX_FILES && size < sSynced[file])
+				report_synced(file, size);
 			if (truncate(path, size) != 0) {
 				fprintf(stderr, "truncate %s: %s\n", path, strerror(errno));
 				return 1;
@@ -170,6 +186,7 @@ do_run(const char* dir, int files, unsigned long seed, long ops)
 				return 1;
 			}
 			close(fd);
+			report_synced(file, st.st_size);
 			note(file, op, "fsync", st.st_size, st.st_size);
 			syncs++;
 		}

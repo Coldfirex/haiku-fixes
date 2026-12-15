@@ -1,0 +1,113 @@
+From 6ff1a2c2709ee4e876ca47fc2b5b6e8a8755a68b Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 15 Dec 2026 08:52:06 -0600
+Subject: [PATCH] bfs: keep the blocks of files in the double indirect range
+
+A file uses the double indirect range once it has more block runs than
+the direct and indirect ranges hold; a file appended to in small pieces
+next to other files gets there soon. Three bugs there:
+
+- _FreeStaticStreamArray() only set max_double_indirect_range for a run
+  it kept. If the new size is at the start of a run, no run is kept, and
+  the stream went on claiming the freed runs. The next append then
+  allocated nothing: write() succeeded, but writing back the pages
+  failed with B_BAD_DATA, and the data was lost.
+- It cleared the pointer to a second level array without freeing the
+  blocks of the array.
+- _GrowStream() shortens the first run that enters the range if it is
+  not a multiple of the range's run length (1 and 2 KiB blocks), but
+  never added the shortened run to the stream. Its blocks were lost, and
+  the write failed.
+
+NeedsTrimming() now rounds to the run length of the range as well, so
+that closing a file does not start a transaction with nothing to trim.
+
+checkfs neither reports nor repairs files that were damaged this way.
+
+Haiku has the same code.
+
+Ported-from: air/OS (github.com/airos-works/haiku) cff4bc8ce5, src/add-ons/kernel/file_systems/bfs/Inode.cpp
+Ported-from-license: MIT
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Inode.cpp | 38 +++++++++++++++++--
+ 1 file changed, 34 insertions(+), 4 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index d8931a67db..d43f1b9088 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -2140,6 +2140,12 @@ Inode::_GrowStream(Transaction& transaction, off_t size)
+ 			// a new one
+ 			if (run.length == 0)
+ 				continue;
++
++			// Add what is left of the run: blocksNeeded already counts it
++			// as added, and nothing else would know about its blocks.
++			status = _AddBlockRun(transaction, data, run, size, NULL);
++			if (status != B_OK)
++				return status;
+ 		}
+ 	}
+ 	// update the size of the data stream
+@@ -2210,6 +2216,11 @@ Inode::_FreeStaticStreamArray(Transaction& transaction, int32 level,
+ 			if (level == 0) {
+ 				status = _FreeStaticStreamArray(transaction, 1, array[index],
+ 					size, offset, max);
++				if (status == B_OK && offset >= size) {
++					// nothing of this array is used anymore: free its blocks
++					// as well, not only the runs it pointed to
++					status = fVolume->Free(transaction, array[index]);
++				}
+ 			} else if (offset >= size)
+ 				status = fVolume->Free(transaction, array[index]);
+ 			else
+@@ -2218,9 +2229,16 @@ Inode::_FreeStaticStreamArray(Transaction& transaction, int32 level,
+ 			if (status < B_OK)
+ 				RETURN_ERROR(status);
+ 
+-			if (offset >= size)
++			if (offset >= size) {
+ 				array[index].SetTo(0, 0, 0);
+ 
++				// The stream now ends before this run. When the new size
++				// is on a run boundary, no run is kept to set "max" above,
++				// and the stream claimed the freed runs as preallocated.
++				if ((off_t)BFS_ENDIAN_TO_HOST_INT64(max) > offset)
++					max = HOST_ENDIAN_TO_BFS_INT64(offset);
++			}
++
+ 			offset += indirectSize;
+ 		}
+ 		index = 0;
+@@ -2412,11 +2430,23 @@ Inode::NeedsTrimming() const
+ 		|| (IsSymLink() && (Flags() & INODE_LONG_SYMLINK) == 0))
+ 		return false;
+ 
++	const data_stream& data = Node().data;
+ 	off_t roundedSize = round_up(Size(), fVolume->BlockSize());
+ 
+-	return Node().data.MaxDirectRange() > roundedSize
+-		|| Node().data.MaxIndirectRange() > roundedSize
+-		|| Node().data.MaxDoubleIndirectRange() > roundedSize;
++	if (data.MaxDoubleIndirectRange() > 0
++		&& Size() > data.MaxIndirectRange()) {
++		// Runs in the double indirect range are not cut: the end of the
++		// stream can be up to one run past the size without anything to
++		// trim (or every close of the file would trim nothing).
++		off_t runSize = (off_t)data.double_indirect.Length()
++			<< fVolume->BlockShift();
++		roundedSize = data.MaxIndirectRange()
++			+ round_up(Size() - data.MaxIndirectRange(), runSize);
++	}
++
++	return data.MaxDirectRange() > roundedSize
++		|| data.MaxIndirectRange() > roundedSize
++		|| data.MaxDoubleIndirectRange() > roundedSize;
+ }
+ 
+ 
+-- 
+2.56.1.windows.2
+

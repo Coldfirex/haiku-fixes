@@ -49,3 +49,11 @@ too large transaction (B_BUFFER_OVERFLOW) and sets success = false in
 Unlock(): S's restore must come after that, and _TransactionDone()'s early
 return must not skip it. A failed log write keeps success = true there: no
 restore. Whoever submits second rebases and reruns both tests.
+
+## R5OS PR #5512 overlaps our fuzzing branches (open, seen 2026-12-15)
+"BFS survives broken folders, checkfs checks indices": bounds B+tree walks and
+duplicate chains (our bfs-btree-walk-bound, now 3a96f484be, which also covers
+insert/remove), key removal (our bfs-btree-remove-key), small_data, parent and
+attribute bounds (our bfs-inode-small-data). Compare each before the PRs and
+name it under "Other systems". c15 found the insert loop; c15 image and all
+saved hangs finish with fix18 and later.

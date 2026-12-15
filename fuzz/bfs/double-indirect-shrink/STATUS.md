@@ -100,3 +100,14 @@ Their test: src/tests/add-ons/kernel/file_systems/bfs/bfs_double_indirect_test.c
 To decide: port their commit (credit, Ported-from) or keep ours and add Y.
 Also to check: air/OS 909f62ea84, eff77cb5b5 (#225, growing writes),
 d7d74d7f1b (fsync durable); R5OS PR #5512 against our fuzzing branches.
+
+## Decision (2026-12-15): submit a port of air/OS cff4bc8ce5, not V + W
+Branch bfs-double-indirect-port 6ff1a2c270 (Inode.cpp only, Ported-from
+trailers); bfs-double-indirect-shrink is superseded.
+Y reproduced in bfs_shell (odd2.sh: 5-block holes, then one 24 MB file), 2 KiB
+blocks: stock and V+W+X stop at 9699328 bytes with B_BAD_DATA; with the port
+24000000 bytes, read back equal, checkfs clean. The 1 KiB runs filled the
+volume on every build and show nothing.
+bfs_shell fix20 (all branches, port, X): regress, replays, init matrix OK.
+Stress results above this line are for V + W. Crash rounds (crash109.sh) and
+the soak with port + X are running on VM 109.
