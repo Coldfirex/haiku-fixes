@@ -24,3 +24,25 @@ fsync) inside a BFS image volume. Compiles clean (gcc -Wall -Wextra).
 To do: build kernel (x86_64 + gcc2), reproduce on stock (expect double
 fault at a few hundred extents, under snapshot), confirm fixed, filerace
 on image + real disk, stress (fsync heavy, page writer), review, PR.
+
+2026-12-14 19:50 review (completeness, by reading IORequest.cpp):
+- NotifyFinished() calls ResetStatus() before the callback; a deferred
+  callback returns B_OK without sub requests and NotifyFinished() just
+  returns, as when sub requests were scheduled: the running call then
+  schedules them. OK.
+- Request finishes inside a nested call (remaining 0, or the zeroed sparse
+  vecs path calling SetStatusAndNotify(B_OK)): the finished callback puts
+  the request's cookie reference; the running call's own reference keeps
+  the cookie until it returns. The scheduling loop does not touch the
+  request after the last vfs_vnode_io() (next pointer read before). OK.
+- Error/partial in a later iteration run by the first call: returned to
+  do_iterative_fd_io(), which SetStatusAndNotify(error)s it (fStatus is 1
+  again after ResetStatus()); same result as NotifyFinished()'s own path.
+- Completion on another thread while the first call runs: CAS to AGAIN,
+  the running call loops; if the running call went IDLE first, the
+  completion thread takes RUNNING and iterates itself (old behaviour).
+- frag.c made C89 (gcc2 is C89 by default); still clean with gcc -Wall.
+
+2026-12-14 19:46 VM 109 booked, snapshot tclaude. Own clone ~/tk at
+c95e3026c6 (last main commit before the 2732 nightly build); kernel_x86
+built stock and + T from the same tree, so only T differs.
