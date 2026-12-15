@@ -491,3 +491,18 @@ there is public under the user's account, so ask first.
  4. No pthread_mutex/rwlock contention test, so RenkuOS's #1464/#1465 lock work cannot show; add one.
  OK as is: accelerant list matches RenkuOS (virtio_gpu.accelerant etc.); recipe builds x86 secondary on gcc2.
  Minor: Machine ID (CPU|cores|RAM) collides for identical machines.
+
+## virtio-scsi: disks on the Proxmox virtio-scsi controller are not found (user request, 2026-12-14)
+Seen on VM 108 (x86_64, hrev60072+2732 nightly, q35, scsihw virtio-scsi-pci)
+while setting up the #1448 unplug test. A volume attached as scsi1 through the
+Proxmox config did not appear in /dev/disk after a hot-add, nor after a full
+power cycle with it in the config: `listdev` shows the Virtio SCSI controller
+(1af4:1004), but `mountvolume -lh` lists only nvme/0, the AHCI disks and the
+DVD drive. So it is not only a missing hot-plug rescan: either the virtio_scsi
+driver does not attach on this setup, or it finds no targets. Hot-add support
+(rescan on a virtio-scsi event) would be a second step after that.
+Why it matters: with the API token (no root, so no drive_add/device_add), a
+virtio-scsi hot-unplug is the only way to pull a disk out from under a
+running VM, for #1448-style tests. Start: src/add-ons/kernel/busses/scsi/
+virtio, its syslog lines at boot, and whether the disk shows with
+scsi1 attached on VM 109.
