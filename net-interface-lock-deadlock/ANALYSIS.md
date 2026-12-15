@@ -9,7 +9,8 @@ Opposite orders. get_interface() already releases sLock before this call, for
 the same reason, but fLock is still held.
 
 Also in Haiku master (same code there) and air/OS master (receive_lock there is
-taken once per batch, same order). R5OS: not found at this path, not compared.
+taken once per batch, same order) and R5OS main (under haiku/src/..., same
+locking). So nobody has fixed it, as of 2026-12-15.
 
 Idea, not written or tested: the consumer takes a reference to the handler
 under a short list lock and calls it without receive_lock; registering then
