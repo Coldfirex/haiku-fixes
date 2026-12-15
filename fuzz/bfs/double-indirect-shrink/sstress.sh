@@ -8,14 +8,14 @@ mount -t bfs $dev $M && mkdir $M/d || { log "mount failed"; exit 1; }
 log "start bs $BS files $NF ops $OPS cycles $CY bfs $(md5sum /boot/system/add-ons/kernel/file_systems/bfs | cut -c1-8)"
 c=1
 while [ $c -le $CY ]; do
-	F0=$(cat /var/log/syslog /var/log/syslog.1 2>/dev/null | grep -a "PageWriteWrapper\|bfs: \|PANIC" | grep -a -c -v "bfs: mounted")
+	F0=$(cat /var/log/syslog /var/log/syslog.1 2>/dev/null | grep -a "PageWriteWrapper\|bfs: \|PANIC" | grep -a -c -v "mounted \"")
 	R=$(./shrinkstress run $M/d $NF $c $OPS 2>&1) || { log "cycle $c run FAILED: $R"; break; }
 	for u in 1 2 3 4 5 6 7 8 9 10; do unmount $M 2>/dev/null && break; sleep 2; done
 	mount -t bfs $dev $M || { log "cycle $c remount failed"; break; }
 	V=$(./shrinkstress verify $M/d $NF 2>&1); vr=$?
 	checkfs -c $M > ss.checkfs 2>&1; cr=$?
 	CK=$(grep -a "could be freed\|not allocated\|already set\|errors" ss.checkfs | tr -s '\t ' ' ' | tr '\n' ',')
-	F1=$(cat /var/log/syslog /var/log/syslog.1 2>/dev/null | grep -a "PageWriteWrapper\|bfs: \|PANIC" | grep -a -c -v "bfs: mounted")
+	F1=$(cat /var/log/syslog /var/log/syslog.1 2>/dev/null | grep -a "PageWriteWrapper\|bfs: \|PANIC" | grep -a -c -v "mounted \"")
 	DI=$(grep -a "double indirect block runs" ss.checkfs | tr -s '\t ' ' ')
 	log "cycle $c: $R | $V | checkfs $cr$CK | new errors $((F1-F0)) |$DI"
 	if [ $vr != 0 ] || [ $cr != 0 ] || [ $((F1-F0)) -gt 0 ] || echo "$CK" | grep -q " [1-9][0-9]* blocks"; then log "PROBLEM at cycle $c"; break; fi

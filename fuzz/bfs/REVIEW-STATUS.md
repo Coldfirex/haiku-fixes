@@ -40,3 +40,12 @@ REVIEW.md (PlanAndGovernance) checks per PR when the PR texts are written.
 |--------|--------|
 | bfs-free-cookie-deleted (R, e0b25c9f79) | ok. Only bfs_free_cookie() checks IsDeleted() before it holds the lock; bfs_write_stat() checks again after it relocks, and holds the journal lock meanwhile, so Inode::Remove() cannot run; bfs_write()'s check only decides a notification. Trimming of the removed inode is kept (its blocks are freed with it anyway). Same lines as my open PR #994 (disk-full index updates), which does not cover this: whichever merges second is rebased; with #994's trim-then-restart, R's check after the trimming covers that second gap too. No other RenkuOS PR; Haiku master has the same code. |
 | bfs-abort-used-blocks (S, 0030b743be) | ok. used_blocks changes only in BlockAllocator (Allocate*, Free) inside a transaction (journal lock), at mount (recount before any transaction) and in CheckVisitor (in its own transaction). The count is saved only where a cache (sub)transaction really starts; a reused transaction keeps -1 and never restores. Nested separate sub transactions (during listener notification) save and restore their own. off_t: same on 32/64-bit. Not in the boot loader; bfs_shell builds it (fix17 clean). Makes the count part of bfs-grow-failure-count (12) unnecessary: plan to drop 12. No RenkuOS PR (searched used_blocks, free_cookie, index); Haiku master has the same code. |
+
+## Overlap: bfs-abort-used-blocks (S) and headless-boot's bfs-journal-ioerror-1448 (2026-12-15)
+Both touch Transaction (Journal.h) and Journal::Lock/Unlock. Read, not tested
+together: S saves used_blocks only after the transaction started (a refused
+one keeps -1) and restores only if !success. Their branch adds an abort for a
+too large transaction (B_BUFFER_OVERFLOW) and sets success = false in
+Unlock(): S's restore must come after that, and _TransactionDone()'s early
+return must not skip it. A failed log write keeps success = true there: no
+restore. Whoever submits second rebases and reruns both tests.
