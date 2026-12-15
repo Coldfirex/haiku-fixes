@@ -132,5 +132,6 @@ which ASan needs): 4000 used blocks reported, 4047 right; with S 4047.
 BIOS boot loader (VM 109, 2026-12-15): haiku_loader.bios_ia32 from main's bfs
 sources (ee10160f62, other sources d2b9176d6e) + all 20 fixes builds, no
 warnings from bfs; installed as a package (kernel/lx.sh), 3 of 3 boots from the
-BFS boot volume after hard resets. Running: kernel round 6 (kernel/kr6.sh),
-all saved images with bfs 23363e49.
+BFS boot volume after hard resets. Kernel round 6 (kernel/kr6.sh,
+109-r6.log), bfs 23363e49: mkfs 8 of 8, 108 of 113 images finish, the other 5 are
+the same "BFS panics!" KDEBUG stops as in rounds 2-5 (checkfs 2, query 3).
