@@ -1,0 +1,277 @@
+PANIC: page fault, but interrupts were disabled. Touching address 0x0000000000000010 from ip 0xffffffff80157b48
+
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 51 "page writer: /dev/disk/scsi/0/0" running on CPU 1
+stack trace for thread 51 "page writer: /dev/disk/scsi/0/0"
+    kernel stack: 0xffffffff81389000 to 0xffffffff8138e000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8138d8b0 (+  32) ffffffff8017047b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff8138d900 (+  80) ffffffff800bee10   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff8138d960 (+  96) ffffffff800c0699   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff8138d9c0 (+  96) ffffffff800c0a26   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff8138dab0 (+ 240) ffffffff800c0e14   <kernel_x86_64> panic + 0xb4
+ 5 ffffffff8138dce8 (+ 568) ffffffff8017214e   <kernel_x86_64> intr_bottom + 0x80
+kernel iframe at 0xffffffff8138dce8 (end = 0xffffffff8138ddb0)
+ rax 0xffffffff895c5d10    rbx 0xffffffff84299600    rcx 0xffffffff84299600
+ rdx 0x0                   rsi 0x3                   rdi 0xffffffff8213eb10
+ rbp 0xffffffff8138ddf0     r8 0xffffffff84299600     r9 0x1
+ r10 0x136ba234            r11 0x83                  r12 0x3
+ r13 0xffffffff8213eb10    r14 0xffffffff80243340    r15 0x282
+ rip 0xffffffff80157b48    rsp 0xffffffff8138ddb0 rflags 0x10083
+ vector: 0xe, error code: 0x2
+ 6 ffffffff8138ddf0 (+ 264) ffffffff80157b48   <kernel_x86_64> set_page_state(vm_page*, int) + 0x148
+ 7 ffffffff8138de20 (+  48) ffffffff8015c61b   <kernel_x86_64> PageWriteWrapper::Done(int) + 0x16b
+ 8 ffffffff8138dea0 (+ 128) ffffffff8015ce8d   <kernel_x86_64> PageWriterRun::Go() + 0xed
+ 9 ffffffff8138dfb0 (+ 272) ffffffff8015e7f0   <kernel_x86_64> ModifiedPageQueue::_PageWriter() + 0x620
+10 ffffffff8138dfd0 (+  32) ffffffff80095e98   <kernel_x86_64> common_thread_entry(void*) + 0x38
+11 0000000000000000 (+   0) ffffffff8138dfe0   263:page writer: /dev/disk/scsi/0/0@0xffffffff81389000 + 0x4fe0
+kdebug> page 0xffffffff84299600
+PAGE: 0xffffffff84299600
+queue_next,prev: 0x0000000000000000, 0xffffffff895c5d10
+physical_number: 0x552e0
+cache:           0xffffffff9e6f7ee8
+cache_offset:    93495
+cache_next:      0xffffffff84299560
+state:           modified
+wired_count:     0
+usage_count:     0
+busy:            0
+busy_io:         1
+accessed:        0
+modified:        0
+accessor:        51
+area mappings:
+kdebug> dw 0xffffffff8213eb10 24
+[0xffffffff8213eb10]  ........@.......   00000001 cccccccc 00031740 00000000
+[0xffffffff8213eb20]  ."......0b......   83e722c0 ffffffff 88b06230 ffffffff
+[0xffffffff8213eb30]  6...............   00000036 cccccccc 00000000 cccccc01
+[0xffffffff8213eb40]  ........8.......   cccccccc cccccccc 8213eb38 ffffffff
+[0xffffffff8213eb50]  .u..............   801a75d6 ffffffff 00000000 00000000
+[0xffffffff8213eb60]  ................   00000000 00000000 00000000 00000000
+kdebug> dw 0xffffffff84299600 24
+[0xffffffff84299600]  .R..............   000552e0 00000000 00000000 00000000
+[0xffffffff84299610]  .]\.......m.....   895c5d10 ffffffff 9e6ddb80 ffffffff
+[0xffffffff84299620]  7m......P.).....   00016d37 00000000 84299650 ffffffff
+[0xffffffff84299630]  ........`.).....   00000000 00000000 84299560 ffffffff
+[0xffffffff84299640]  ........3.......   00000000 00000000 00000033 00000012
+[0xffffffff84299650]  .R..............   000552e1 00000000 00000000 00000000
+kdebug> dw 0xffffffff895c5d10 24
+[0xffffffff895c5d10]  ]...............   0015f55d 00000000 00000000 00000000
+[0xffffffff895c5d20]  .'\.......m.....   895c27a0 ffffffff 9e6dd9c0 ffffffff
+[0xffffffff895c5d30]  ................   0001feba 00000000 00000000 00000000
+[0xffffffff895c5d40]  03\.....03\.....   895c3330 ffffffff 895c3330 ffffffff
+[0xffffffff895c5d50]  ............B...   00000000 00000000 ffffffff 00000042
+[0xffffffff895c5d60]  ^........c\.....   0015f55e 00000000 895c63a0 ffffffff
+kdebug> threads 1
+thread                 id  state     wait for  object              cpu pri  stack              team  name
+0xffffffff801f70c0      1  running   -                               0   0  0xffffffff81001000    1  idle thread 1
+0xffffffff801f7f40      2  ready     -                               -   0  0xffffffff81aca000    1  idle thread 2
+0xffffffff824d0000      3  waiting   cvar:unde 0xffffffff801f7020    -  15  0xffffffff81189000    1  thread undertaker
+0xffffffff824d0e80      4  waiting   sem       9                     -   5  0xffffffff8118e000    1  kernel daemon
+0xffffffff824d1d00      5  waiting   sem       13                    -   5  0xffffffff81193000    1  resource resizer
+0xffffffff824d2b80      6  waiting   sem       17                    -  21  0xffffffff81198000    1  acpi_task
+0xffffffff824d3a00      7  waiting   sem       21                    -  21  0xffffffff8119d000    1  acpi_notify
+0xffffffff824d4880      8  zzz                                       -   1  0xffffffff811a2000    1  page scrubber
+0xffffffff824d5700      9  waiting   cvar:pgwr 0xffffffff802433e0    -  11  0xffffffff811a7000    1  page writer: default
+0xffffffff824d6580     10  waiting   cvar:page 0xffffffff80243268    -  10  0xffffffff811ac000    1  page daemon
+0xffffffff824d7400     11  waiting   cvar:obje 0xffffffff80243180    - 110  0xffffffff811b1000    1  object cache resizer
+0xffffffff824d8280     12  waiting   sem       38                    -   5  0xffffffff811b6000    1  low resource manager
+0xffffffff824d9100     13  waiting   cvar:dpc  0xffffffff801ee7a8    -  10  0xffffffff811bb000    1  dpc: normal priority
+0xffffffff824d9f80     14  waiting   cvar:dpc  0xffffffff801ee728    -  20  0xffffffff811c0000    1  dpc: high priority
+0xffffffff824dae00     15  waiting   cvar:dpc  0xffffffff801ee6a8    - 100  0xffffffff811c5000    1  dpc: real-time priority
+0xffffffff824dbc80     16  waiting   mutex     0xffffffff8213f1e8    -  10  0xffffffff811ca000    1  vnode undertaker
+0xffffffff824dcb00     17  waiting   sem       54                    -   5  0xffffffff811cf000    1  block notifier/writer
+0xffffffff824de800     19  waiting   sem       61                    -   5  0xffffffff811d9000    1  usb explore
+0xffffffff80a00040     20  waiting   sem       65                    -  20  0xffffffff812df000    1  uhci finish thread
+0xffffffff80a00ec0     21  waiting   sem       66                    -  10  0xffffffff812e4000    1  uhci cleanup thread
+0xffffffff80a01d40     22  waiting   sem       73                    -  20  0xffffffff812e9000    1  uhci isochronous finish thread
+0xffffffff80a02bc0     23  waiting   sem       78                    -  20  0xffffffff812ee000    1  uhci finish thread
+0xffffffff80a03a40     24  waiting   sem       79                    -  10  0xffffffff812f3000    1  uhci cleanup thread
+0xffffffff80a048c0     25  waiting   sem       86                    -  20  0xffffffff812f8000    1  uhci isochronous finish thread
+0xffffffff80a05740     26  waiting   sem       91                    -  20  0xffffffff812fd000    1  uhci finish thread
+0xffffffff80a065c0     27  waiting   sem       92                    -  10  0xffffffff81302000    1  uhci cleanup thread
+0xffffffff80a07440     28  waiting   sem       99                    -  20  0xffffffff81307000    1  uhci isochronous finish thread
+0xffffffff80a082c0     29  waiting   sem       105                   - 110  0xffffffff8130c000    1  ehci finish thread
+0xffffffff80a09140     30  waiting   sem       110                   - 109  0xffffffff81311000    1  ehci isochronous finish thread
+0xffffffff80a09fc0     31  waiting   sem       106                   -  10  0xffffffff81316000    1  ehci cleanup thread
+0xffffffff80a0ae40     32  waiting   sem       118                   -  20  0xffffffff8131b000    1  uhci finish thread
+0xffffffff80a0bcc0     33  waiting   sem       119                   -  10  0xffffffff81320000    1  uhci cleanup thread
+0xffffffff80a0cb40     34  waiting   sem       126                   -  20  0xffffffff81325000    1  uhci isochronous finish thread
+0xffffffff80a0d9c0     35  waiting   sem       131                   -  20  0xffffffff8132a000    1  uhci finish thread
+0xffffffff80a0e840     36  waiting   sem       132                   -  10  0xffffffff8132f000    1  uhci cleanup thread
+0xffffffff80a40080     37  waiting   sem       139                   -  20  0xffffffff81343000    1  uhci isochronous finish thread
+0xffffffff80a40f00     38  waiting   sem       144                   -  20  0xffffffff81348000    1  uhci finish thread
+0xffffffff80a41d80     39  waiting   sem       145                   -  10  0xffffffff8134d000    1  uhci cleanup thread
+0xffffffff80a42c00     40  waiting   sem       152                   -  20  0xffffffff81352000    1  uhci isochronous finish thread
+0xffffffff80a43a80     41  waiting   sem       158                   - 110  0xffffffff81357000    1  ehci finish thread
+0xffffffff80a44900     42  waiting   sem       163                   - 109  0xffffffff8135c000    1  ehci isochronous finish thread
+0xffffffff80a45780     43  waiting   sem       159                   -  10  0xffffffff81361000    1  ehci cleanup thread
+0xffffffff80a47480     45  zzz                                       -  10  0xffffffff8136b000    1  media checker
+0xffffffff80a48300     46  waiting   sem       202                   -  20  0xffffffff81370000    1  scsi_bus_service
+0xffffffff80a49180     47  waiting   sem       261                   -  20  0xffffffff81375000    1  scsi_bus_service
+0xffffffff80a4a000     48  waiting   cvar:pgwr 0xffffffff8213ea00    -  11  0xffffffff8137a000    1  page writer: /dev/disk/nvme/0/r
+0xffffffff80a4ae80     49  waiting   cvar:I/O  0xffffffff826cc260    -  12  0xffffffff8137f000    1  scsi scheduler 1
+0xffffffff80a4bd00     50  waiting   cvar:I/O  0xffffffff826cc2c0    -  12  0xffffffff81384000    1  scsi notifier 1
+0xffffffff80a4cb80     51  running   -                               1  11  0xffffffff81389000    1  page writer: /dev/disk/scsi/0/0
+0xffffffff80a4da00     52  waiting   cvar:I/O  0xffffffff826cc5e0    -  12  0xffffffff8138e000    1  scsi scheduler 2
+0xffffffff80a4e880     53  waiting   cvar:I/O  0xffffffff826cc640    -  12  0xffffffff81393000    1  scsi notifier 2
+0xffffffff80d200c0     54  ready     -                               -  11  0xffffffff81366000    1  page writer: /dev/disk/scsi/1/0
+0xffffffff80d20f40     55  waiting   cvar:pgwr 0xffffffff8213ebe0    -  11  0xffffffff81c77000    1  page writer: /dev/disk/scsi/1/1
+0xffffffff80d26640     61  waiting   sem       425                   -  10  0xffffffff81c95000    1  bfs log flusher
+0xffffffff80d291c0     66  waiting   sem       471                   -  10  0xffffffff81cae000    1  run_on_exit_loop
+0xffffffff80d28340     67  waiting   sem       475                   -  10  0xffffffff81cb3000    1  invalidate_loop
+0xffffffff9dcf0fc0     97  waiting   sem       470                   -   5  0xffffffff815f3000    1  syslog sender
+0xffffffff9dcf5840    102  waiting   cvar:port 0xffffffff821c9390    -  20  0xffffffff81632000    1  BT Kernel RX assembly thread
+0xffffffff9dbabd80    153  waiting   sem       926                   -  10  0xffffffff81536000    1  net timer
+0xffffffff9dbaaf00    154  waiting   sem       932                   -  15  0xffffffff8153b000    1  /dev/net/virtio/0 consumer
+0xffffffff9df61000    155  waiting   sem       931                   -   5  0xffffffff81540000    1  ethernet link state checker
+0xffffffff9df62d00    156  waiting   sem       941                   -  90  0xffffffff81545000    1  /dev/net/virtio/0 reader
+0xffffffff9dcfe940    158  waiting   sem       961                   -  15  0xffffffff81744000    1  loop consumer
+0xffffffff9df63b80    163  zzz                                       -  15  0xffffffff8175d000    1  virtio_gpu update
+0xffffffff9e1ca140    210  waiting   sem       1434                  -  20  0xffffffff817f7000    1  ps2 service
+0xffffffff9e3e7680    446  waiting   sem       2948                  -  10  0xffffffff81a02000    1  bfs log flusher
+0xffffffff9e3e1100    452  waiting   sem       2989                  -  10  0xffffffff81a25000    1  bfs log flusher
+kdebug> t 52
+Ambiguous command "t". Use tab completion or enter "help t" get a list of matching commands.
+
+kdebug> page_stats
+page stats:
+total: 1572352
+active: 2637 (busy: 0)
+inactive: 22830 (busy: 0)
+cached: 242445 (busy: 1)
+unused: 524331 (busy: 0)
+wired: 65217 (busy: 0)
+modified: 395884 (busy: 245)
+free: 318180
+clear: 828
+unreserved free pages: 318941
+unsatisfied page reservations: 0
+mapped pages: 71279
+longest free pages run: 368 pages (at 1540764)
+longest free/cached pages run: 368 pages (at 1540764)
+waiting threads:
+
+free queue: 0xffffffff80243460, count = 318180
+clear queue: 0xffffffff80243440, count = 828
+modified-default queue: 0xffffffff802433a0, count = 0 (0 temporary, 0 swappable, inactive: 0)
+active queue: 0xffffffff80243360, count = 2637
+inactive queue: 0xffffffff80243380, count = 22830
+cached queue: 0xffffffff80243340, count = 242445
+kdebug> dw 0xffffffff8213e900 64
+[0xffffffff8213e900]  ................   00000000 00000000 00000000 ffffffff
+[0xffffffff8213e910]  ................   00000000 00000000 00000002 00000000
+[0xffffffff8213e920]  ................   00000000 00000000 00000016 00000000
+[0xffffffff8213e930]  p4l.......!k....   826c3470 ffffffff 6b21bffa 00000000
+[0xffffffff8213e940]  H.:.......!k....   0d3aac48 00000000 6b21bffa 00000000
+[0xffffffff8213e950]  H.:.............   0d3aac48 00000000 00000000 00000000
+[0xffffffff8213e960]  ................   8213e880 ffffffff 00000000 00000000
+[0xffffffff8213e970]  .!......x.X.....   000021a4 00000000 82588178 ffffffff
+[0xffffffff8213e980]  ................   00000000 00000000 00000000 00000000
+[0xffffffff8213e990]  ................   00000000 00000000 00000000 00000000
+[0xffffffff8213e9a0]  ................   00000000 00000000 00000000 00000000
+[0xffffffff8213e9b0]  ................   00000000 00000000 00000000 00000000
+[0xffffffff8213e9c0]  ................   801da4c8 ffffffff 00000001 cccccccc
+[0xffffffff8213e9d0]  ................   00000000 cccccccc 00000000 00000000
+[0xffffffff8213e9e0]  ................   00000000 00000000 00000000 00000000
+[0xffffffff8213e9f0]  0...............   00000030 cccccccc 00000000 cccccc00
+kdebug> dw 0xffffffff8213ea00 64
+[0xffffffff8213ea00]  ................   cccccccc cccccccc 8213e9f8 ffffffff
+[0xffffffff8213ea10]  .u..............   801a75d6 ffffffff 00000000 00000001
+[0xffffffff8213ea20]  ..7.......7.....   8137ef00 ffffffff 8137ef00 ffffffff
+[0xffffffff8213ea30]  ................   000003e8 00000000 00000000 00000000
+[0xffffffff8213ea40]  ................   00000000 00000000 00000000 00000000
+[0xffffffff8213ea50]  ................   cccccccc cccccccc cccccccc cccccccc
+[0xffffffff8213ea60]  ................   801da4c8 ffffffff 00000007 cccccccc
+[0xffffffff8213ea70]  ........,.......   00000000 cccccccc 0002f32c 00000000
+[0xffffffff8213ea80]  Pv+.......).....   842b7650 ffffffff 84299600 ffffffff
+[0xffffffff8213ea90]  3...............   00000033 cccccccc 00000000 cccccc01
+[0xffffffff8213eaa0]  ................   cccccccc cccccccc 8213ea98 ffffffff
+[0xffffffff8213eab0]  .u..............   801a75d6 ffffffff 00000000 00000000
+[0xffffffff8213eac0]  ................   00000000 00000000 00000000 00000000
+[0xffffffff8213ead0]  =...............   0000003d 00000000 00000000 00000000
+[0xffffffff8213eae0]  ,.......|.......   0002f32c 00000000 00b3f17c 00000000
+[0xffffffff8213eaf0]  ................   cccccccc cccccccc cccccccc cccccccc
+kdebug> dw 0xffffffff8213eb00 64
+[0xffffffff8213eb00]  ........).......   801da4c8 ffffffff 00000229 cccccccc
+[0xffffffff8213eb10]  ........@.......   00000001 cccccccc 00031740 00000000
+[0xffffffff8213eb20]  ."......0b......   83e722c0 ffffffff 88b06230 ffffffff
+[0xffffffff8213eb30]  6...............   00000036 cccccccc 00000000 cccccc01
+[0xffffffff8213eb40]  ........8.......   cccccccc cccccccc 8213eb38 ffffffff
+[0xffffffff8213eb50]  .u..............   801a75d6 ffffffff 00000000 00000000
+[0xffffffff8213eb60]  ................   00000000 00000000 00000000 00000000
+[0xffffffff8213eb70]  ................   0000000e 00000000 00000000 00000000
+[0xffffffff8213eb80]  ........dL+.....   000317be 00000000 002b4c64 00000000
+[0xffffffff8213eb90]  ................   cccccccc cccccccc cccccccc cccccccc
+[0xffffffff8213eba0]  ................   801da4c8 ffffffff 00000001 cccccccc
+[0xffffffff8213ebb0]  ................   00000000 cccccccc 00000000 00000000
+[0xffffffff8213ebc0]  ................   00000000 00000000 00000000 00000000
+[0xffffffff8213ebd0]  7...............   00000037 cccccccc 00000000 cccccc00
+[0xffffffff8213ebe0]  ................   cccccccc cccccccc 8213ebd8 ffffffff
+[0xffffffff8213ebf0]  .u..............   801a75d6 ffffffff 00000000 00000001
+kdebug> dw 0xffffffff8213ec00 64
+[0xffffffff8213ec00]  ................   81c7bf00 ffffffff 81c7bf00 ffffffff
+[0xffffffff8213ec10]  ................   000003e8 00000000 00000000 00000000
+[0xffffffff8213ec20]  ................   00000000 00000000 00000000 00000000
+[0xffffffff8213ec30]  ................   cccccccc cccccccc cccccccc cccccccc
+[0xffffffff8213ec40]  ................   deadbeef deadbeef deadbeef deadbeef
+[0xffffffff8213ec50]  ................   deadbeef deadbeef deadbeef deadbeef
+[0xffffffff8213ec60]  ................   deadbeef deadbeef deadbeef deadbeef
+[0xffffffff8213ec70]  ................   deadbeef deadbeef deadbeef deadbeef
+[0xffffffff8213ec80]  ................   deadbeef deadbeef deadbeef deadbeef
+[0xffffffff8213ec90]  ................   deadbeef deadbeef deadbeef deadbeef
+[0xffffffff8213eca0]  ................   deadbeef deadbeef deadbeef deadbeef
+[0xffffffff8213ecb0]  ................   deadbeef deadbeef deadbeef deadbeef
+[0xffffffff8213ecc0]  ................   deadbeef deadbeef deadbeef deadbeef
+[0xffffffff8213ecd0]  ................   deadbeef deadbeef deadbeef deadbeef
+[0xffffffff8213ece0]  ..~......]......   827e0000 ffffffff 801a5db3 ffffffff
+[0xffffffff8213ecf0]  ................   00000000 00000000 00000000 ffffffff
+kdebug> page 0xffffffff84299560
+PAGE: 0xffffffff84299560
+queue_next,prev: 0xffffffff84299510, 0xffffffff842cc910
+physical_number: 0x552de
+cache:           0xffffffff9e6f7ee8
+cache_offset:    93496
+cache_next:      0xffffffff84299510
+state:           modified
+wired_count:     0
+usage_count:     0
+busy:            0
+busy_io:         0
+accessed:        0
+modified:        1
+accessor:        -1
+area mappings:
+kdebug> page 0xffffffff88b06230
+PAGE: 0xffffffff88b06230
+queue_next,prev: 0x0000000000000000, 0xffffffff88b06460
+physical_number: 0x13cf07
+cache:           0xffffffff9e6f7ee8
+cache_offset:    105151
+cache_next:      0x0000000000000000
+state:           modified
+wired_count:     0
+usage_count:     0
+busy:            1
+busy_io:         1
+accessed:        0
+modified:        1
+accessor:        -1
+area mappings:
+kdebug> cache 0xffffffff9e6f7ee8
+CACHE 0xffffffff9e6f7ee8:
+  ref_count:    258
+  source:       0x0000000000000000
+  type:         vnode
+  virtual_base: 0x0
+  virtual_end:  0x20000000
+  temporary:    0
+  lock:         0xffffffff9e6f7f68
+  lock.holder:  51
+  areas:
+  consumers:
+  pages:
+	105152 in cache
+  vnode:        0xffffffff9e5b7820 <3, 8388462>
+kdebug> 

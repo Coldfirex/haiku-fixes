@@ -1,0 +1,45 @@
+From 4918ff862625a546abe523644b939cd62bdc4059 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 15 Dec 2026 16:52:14 -0600
+Subject: [PATCH] kernel/vm: page writer must not take pages of another queue
+
+The page writer takes a page from its device's modified queue, and then
+locks the page's cache. Until it has the lock, the page can be freed and
+used again in a cache of another device. If it is modified there already,
+the writer took it for one of its own, and moved the modified pages that
+follow it in the cache to the end of its own queue, while they were in the
+other one. This broke the links of both, and the kernel crashed later when
+a page was removed: "page fault, but interrupts were disabled" in
+set_page_state(), called by PageWriteWrapper::Done().
+
+Check that the page still belongs to the queue once its cache is locked.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/vm/vm_page_writer.cpp | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/src/system/kernel/vm/vm_page_writer.cpp b/src/system/kernel/vm/vm_page_writer.cpp
+index f4fa97ffcd..f59fd6d657 100644
+--- a/src/system/kernel/vm/vm_page_writer.cpp
++++ b/src/system/kernel/vm/vm_page_writer.cpp
+@@ -638,6 +638,15 @@ ModifiedPageQueue::_PageWriter()
+ 				|| cache->PageWritesBlocked())
+ 				continue;
+ 
++			// The page may also have been freed and used for another cache in
++			// the meantime: then it can be in the queue of another device now,
++			// and requeuing its neighbors below would mix up the two queues.
++			ModifiedPageQueue* pageQueue = cache->ModifiedQueue();
++			if (pageQueue == NULL)
++				pageQueue = vm_page_default_modified_queue();
++			if (pageQueue != this)
++				continue;
++
+ 			DEBUG_PAGE_ACCESS_START(page);
+ 
+ 			// Don't write back wired (locked) pages.
+-- 
+2.56.1.windows.2
+

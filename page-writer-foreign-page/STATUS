@@ -1,0 +1,9 @@
+State: FIX WRITTEN 2026-12-15, build and soak running on VM 108; not submitted.
+branch: page-writer-foreign-page (local, worktree S1/wtbench) on main 4641666a1f; commit 4918ff8626, 1 file +9.
+bug: kernel panic "page fault, but interrupts were disabled" (write to 0x10) in set_page_state() <- PageWriteWrapper::Done() <- PageWriterRun::Go(): two devices' modified page queues mixed up.
+found by: FS soak of page-writer-unwritable-rest on VM 108 (x86_64, main 4641666a1f + that patch, kernel 64fa6bcf): stress-ng (revio, filerace) on the 4 GiB scratch disk and /boot at once, plus copies; panic after about 7 min.
+proof (evidence/vm108-panic-kdl.txt): the panicking thread is the writer of scsi/0/0. Page 0x84299600 belongs to the cache of vnode <3,8388462> (/boot, queue 0x8213eb00, writer scsi/1/0) but is the TAIL of queue 0x8213ea60 (scsi/0/0). Its neighbour in the cache is still in the right queue.
+cause: _PageWriter() gets a page from its queue, then locks the page's cache. In between the page can be freed and reused in another device's cache. Only busy/state are checked afterwards; the loop over cache_next then calls RequeueUnlocked() on its own queue for pages in the other one. Not caused by page-writer-unwritable-rest, which does not touch the lists.
+fix: after locking, skip the page unless cache->ModifiedQueue() (or the default queue) is this queue.
+existing-prs (checked 2026-12-15): RenkuOS none (searched modified queue, page writer, RequeueUnlocked; #996 is about pages the cache removed). Haiku master 573460036c, air/OS master, R5OS main: same check, same bug.
+to do: soak with the fix (running), panic again without it for a rate, 32-bit, REVIEW.md, PR.md, user approval. Should go in before page-writer-unwritable-rest.

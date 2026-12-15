@@ -1,6 +1,6 @@
-From 6f12b28b1d1111cfc67d2945d762779abefb672e Mon Sep 17 00:00:00 2001
+From fafcd2ae2533c10dc30fdb8ae40e8b5d14eac536 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
-Date: Tue, 15 Dec 2026 15:23:40 -0600
+Date: Tue, 15 Dec 2026 16:33:03 -0600
 Subject: [PATCH] tcp: reset connections that were never accepted
 
 When a listening socket is closed, the connections waiting in its queue are
@@ -9,26 +9,32 @@ Nothing told their peers: a client stayed connected, and a client waiting
 for an answer waited forever. iperf3, whose server reopens its listening
 socket after each test, hung this way when the next client was quick.
 
-Send a reset when an endpoint that is still connected is deleted.
+Send a reset when an endpoint that is still connected is deleted. This
+includes half-open ones: the peer is connected once it has our SYN-ACK, and
+its ACK can still find the closed listener, which does not answer it.
 
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp | 8 ++++++++
- 1 file changed, 8 insertions(+)
+ .../kernel/network/protocols/tcp/TCPEndpoint.cpp     | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
 
 diff --git a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
-index 55a17dbf01..06395f9182 100644
+index 55a17dbf01..ddd2a46e7c 100644
 --- a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
 +++ b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
-@@ -499,6 +499,14 @@ TCPEndpoint::~TCPEndpoint()
+@@ -499,6 +499,18 @@ TCPEndpoint::~TCPEndpoint()
  	gStackModule->cancel_timer(&fTimeWaitTimer);
  	T(TimerSet(this, "time-wait", -1));
  
 +	// Only a connection that was never accepted can still be open here: its
 +	// listening socket was closed, or had its backlog reduced. Reset it, or
-+	// the peer would wait on it forever.
-+	if (fState == ESTABLISHED || fState == FINISH_RECEIVED) {
++	// the peer would wait on it forever. In SYNCHRONIZE_RECEIVED, the peer may
++	// already be connected, too.
++	if (fState == SYNCHRONIZE_RECEIVED || fState == ESTABLISHED
++		|| fState == FINISH_RECEIVED) {
++		fState = CLOSED;
++		T(State(this));
 +		fSendNext = fSendMax;
 +		_SendReset(true);
 +	}
