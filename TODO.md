@@ -512,3 +512,21 @@ virtio-scsi hot-unplug is the only way to pull a disk out from under a
 running VM, for #1448-style tests. Start: src/add-ons/kernel/busses/scsi/
 virtio, its syslog lines at boot, and whether the disk shows with
 scsi1 attached on VM 109.
+
+## Network stack: deadlock at boot, empty desktop without network (2026-12-15)
+Seen once on VM 108 (x86_64, stock hrev60072+2732) after a hard power cycle;
+it hung for 30 minutes until the next power cycle. Two locks in opposite order
+(KDL screenshots in net-interface-lock-deadlock/):
+- net_server's DHCPv6 thread: `get_interface()` ->
+  `Interface::CreateDomainDatalinkIfNeeded()` holds the interface lock ->
+  `ethernet_frame_init()` -> `register_device_deframer()` waits for the
+  device's receive lock.
+- /dev/net/virtio/0 consumer: `device_consumer_thread()` holds the receive
+  lock -> `ipv4_receive_data()` -> `datalink_is_local_address()` ->
+  `get_interface_address_for_destination()` holds "net interfaces" ->
+  `Interface::AddressForDestination()` waits for the interface lock.
+net_server, SLAAC and the user's launch_daemon (NetworkWatcher) then wait for
+these locks, and Tracker and Deskbar wait for launch_daemon. It needs a packet
+to arrive while the first IPv6 user of an interface sets up its datalink
+protocols. Not the DHCP deadlock #1130 (userland, merged) and not the spinning
+net_server above. Before fixing: PR search, upstream Haiku, forks.
