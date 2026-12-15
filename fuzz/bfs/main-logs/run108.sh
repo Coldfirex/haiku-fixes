@@ -1,0 +1,19 @@
+# run108.sh: wait until headless-boot released VM 108, then test current main's bfs + 20 fixes (x86_64, 17ece6c3) under snapshot tc108
+S=/c/Users/Alan/AppData/Local/Temp/claude/s/075058039172/scratchpad; S0=/c/Users/Alan/AppData/Local/Temp/claude/ca7dd5780012f1f0/6fd6e46e-2c50-4c23-87e4-b7a3508b9f30/scratchpad; cd $S/bfsidx; O=run108.txt; : > $O; C=$S0/t15585/COORDINATION.md; Q=/nodes/pve/qemu/108; HK=$S0/hf/fuzz/bfs/kernel
+P() { sh $S0/pve/pve.sh "$@"; }; V() { timeout ${T:-60} sh $S/vm8.sh "$1" 2>&1 | grep -v "post-quantum\|store now\|pq.html"; }; say() { echo "$(date +%T) $*" | tee -a $O; }
+up() { sleep 45; for j in $(seq 1 40); do timeout 15 sh $S/vm8.sh true 2>/dev/null && return 0; sleep 3; done; say "VM 108 does not come up"; exit 1; }
+for i in $(seq 1 480); do grep "VM 108" $C | grep -v QUEUED | tail -n 1 | grep -q "headless-boot.*RELEASED" && break; sleep 30; done
+grep "VM 108" $C | grep -v QUEUED | tail -n 1 | grep -q "headless-boot.*RELEASED" || { say "VM 108 not released"; exit 1; }
+echo "- $(date '+%Y-%m-%d %H:%M') nvmm-audit (a47bc2, alan-be): VM 108 BOOKED ~2 h: BFS fixes on x86_64 (bfs test package, scratch disk, hard resets), snapshot tc108, rolled back after. Next: perf-scaling." >> $C
+V "uptime; md5sum /boot/system/add-ons/kernel/file_systems/bfs; sync; sync" | tee -a $O
+P POST $Q/snapshot -d snapname=tc108 -d description=nvmm-audit-bfs > /dev/null; for i in $(seq 1 60); do sleep 5; P GET $Q/snapshot | grep -q '"name":"tc108"' && ! P GET $Q/config | grep -q '"lock"' && break; done; P GET $Q/snapshot | grep -q '"name":"tc108"' || { say "no snapshot"; exit 1; }; say "snapshot made"
+V "mkdir -p ~/tk"; for f in shrinkstress.c badranges.c sstressd.sh ssg.c crashcheck.c fulld.sh frd.sh; do cat $f | V "cat > ~/tk/$f"; done; cat $S/haiku-bfshw64.hpkg | T=300 V "cat > ~/tk/haiku-bfshw.hpkg"
+T=200 V "cd ~/tk; for t in shrinkstress badranges ssg crashcheck; do gcc -O2 -o \$t \$t.c || echo \$t FAILED; done; md5sum haiku-bfshw.hpkg; pkgman install -y ~/tk/haiku-bfshw.hpkg 2>&1 | tail -n 2; sync; sync" | tee -a $O
+P POST $Q/status/reset > /dev/null; up; V "md5sum /boot/system/add-ons/kernel/file_systems/bfs" | grep -q 17ece6c3 || { say "fixed bfs not active"; exit 1; }; say "fixed bfs active"
+job() { V "rm -f ~/tk/ss.out ~/tk/job.out; (nohup sh -c '$2' > ~/tk/job.out 2>&1 &)"; dead=0; for i in $(seq 1 720); do sleep 10; o=$(V "echo ALIVE; cat $4"); if echo "$o" | grep -q ALIVE; then dead=0; echo "$o" | grep -v ALIVE > x64-$1.txt; else dead=$((dead+1)); fi; grep -q "$3" x64-$1.txt 2>/dev/null && return 0; [ $dead -ge 4 ] && { say "$1: VM 108 DOES NOT ANSWER, left as it is"; exit 1; }; done; say "$1 not finished"; exit 1; }
+for c in "2048 31000" "1024 32000" "4096 33000"; do set -- $c; job soak$1 "env SS_CHECK=1 SS_SEED=$2 sh ~/tk/sstressd.sh $1 6 10000 40" "DONE$\|REFUSED\|mkfs failed\|mount failed" '~/tk/ss.out'; say "soak bs $1: $(grep -c 'verify.* 0 bad' x64-soak$1.txt) of 40 clean"; grep "PROBLEM\|  bad\|FAILED\|REFUSED" x64-soak$1.txt | head -4 | cut -c1-200 | tee -a $O; done
+for r in 1 2 3; do job fr$r "sh ~/tk/frd.sh fixed$r 90" "remount:\|REFUSED\|NOMOUNT" '~/tk/job.out'; say "$(cat x64-fr$r.txt)"; done
+for b in 1024 2048; do job full$b "sh ~/tk/fulld.sh $b 12" "FULL-END\|REFUSED\|FAILED\|NOM" '~/tk/job.out'; say "full bs $b: ok $(grep -c ', ok |' x64-full$b.txt) wrong $(grep -c ', WRONG |' x64-full$b.txt)"; done
+sh crash108.sh 12; grep -a "^round\|crashcheck\|checkfs rc\|DOWN\|setup\|CRASH-DONE" crash108.txt | cut -c1-110 | tee -a $O; grep -q CRASH-DONE crash108.txt || exit 1
+V "mkdir -p ~/bfsk/img"; cat $S/bfsk/r6/all.tgz | T=200 V "tar xzf - -C ~/bfsk/img"; cat $S/bfsk/rr.tgz | V "tar xzf - -C ~/bfsk/img"; for f in kt.sh kmkfs.sh build.sh; do cat $HK/$f | V "cat > ~/bfsk/$f"; done
+sh kr6x64.sh | tee -a $O; say RUN108-DONE
