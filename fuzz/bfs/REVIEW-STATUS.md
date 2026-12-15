@@ -65,8 +65,7 @@ saved hangs finish with fix18 and later.
 | bfs-file-map-unaligned (X, c5f16dd841) | ok by reading. Only caller is the kernel's file map, which asks below the file size; no other file system here has the same rounding. No locks, no 32-bit types involved (off_t). |
 | bfs-double-indirect-port (6ff1a2c270) | ok by reading. Freeing at level 0 only when the whole array lies past the size; max only goes down, and both levels set the same value; _AddBlockRun() accepts rest = NULL; NeedsTrimming() still trims if the size is below the range. Inode.cpp is not in the boot loader. |
 
-Built together as bfs add-on on x86 gcc2 (jam succeeded; log not checked for
-warnings). PR drafts in prs/. Open: x86_64 tests, REVIEW.md, build of each branch alone.
+PR drafts in prs/. Open: x86_64 tests, real hardware.
 
 ## REVIEW.md (PlanAndGovernance), X and the double indirect port (2026-12-15)
 - Intake (1): Signed-off-by, Assisted-by, summary, test section: present.
@@ -77,3 +76,10 @@ warnings). PR drafts in prs/. Open: x86_64 tests, REVIEW.md, build of each branc
   queued. The same holds for every BFS branch that changes a write path.
 - Section 9: error paths, locks, lifetimes, integer width, byte order checked
   by reading, see above; no public ABI change.
+
+## Each branch alone (VM 109, 2026-12-15)
+bfs add-on (kernel), hybrid tree configured x86_gcc2 + x86, base d2b9176d6e:
+the base and all 20 branches build, rc 0, no warnings from the bfs sources,
+every binary different (so each change was really in its build). The 20 are
+all branches in the table above except 12 (dropped), plus R, S, the double
+indirect port and X. x86_64 and the BIOS loader per branch: not done.
