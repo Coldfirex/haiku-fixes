@@ -1,10 +1,10 @@
-State: TESTING (not submitted). x86_64 reproduced and fixed on VM 108; still to do: run together with #1361, 32-bit (VM 109), user approval.
+State: TESTING (not submitted). Commit 1 reproduced and fixed on VM 108 (x86_64). Commit 2 (bounce path) written 2026-12-15 from code reading: NOT built or tested yet. Still to do: build, bounced multi-part write-error test, both together with #1361, 32-bit (VM 109), user approval.
 topic: laptop lockup 2026-12-15 08:30 during a jam build on the 2732 nightly. The PC300 stopped completing commands, the reset of #1020 failed ("Initialization timed out in state 2", CSTS.RDY never cleared), all I/O then failed with ENXIO, and the kernel panicked: acquire_spinlock ... (value: deadbeef) in IORequest::SetStatusAndNotify <- nvme_disk_io (photos in evidence/). Why the drive stops is NOT known and not addressed here.
 branch: nvme-request-double-notify (local, worktree S1/wtnvme) on main a40b2ba112
 commit: 92146806c1, 1 file +16/-12
 cause: do_io() reports most failures through SetStatusAndNotify(), which may delete the request (B_DELETE_IO_REQUEST, and the iterative I/O parent's DeleteSubRequests). nvme_disk_io() then read request->IsFinished() and, with the freed memory's contents, notified it again.
 fix: do_io() reports every request itself, including the two early returns (ERANGE, LockMemory failure) that relied on the caller, and returns void.
-existing-prs (checked 2026-12-15): RenkuOS none (searched nvme, nvme_disk_io, IORequest, do_iterative_fd_io). Haiku master: same code. air/OS: no longer has the check; its do_io reports in every path (reworked driver). R5OS: nvme_disk.cpp has moved, content not compared yet.
+existing-prs (checked 2026-12-15): RenkuOS none (searched nvme, nvme_disk_io, IORequest, do_iterative_fd_io). Haiku master: same code. air/OS: no longer has the check; its do_io reports in every path (reworked driver). R5OS (both copies, haiku/ and distro/kernel/): same faulty check, compared 2026-12-15.
 tests (evidence/): VM 108, test packages = 2732 nightly + nvme_disk built from main a40b2ba112 without (396ec40d) / with (3fb7a001) the fix; QEMU 11.1 NVMe drive with blkdebug failing writes that cover LBA 614400 with EIO; 896 MiB file through the file cache, sync, unmount.
 - control (no errors): base 2/2 and fix 2/2 OK, file identical after unmount + mount.
 - errors, base: VM down 5/5. The 2 rounds with serial output both show the laptop's panic and call chain; the 3 earlier ones recorded only a frozen desktop, cause not seen.
@@ -12,5 +12,5 @@ tests (evidence/): VM 108, test packages = 2732 nightly + nvme_disk built from m
 - first run (nvtest.out, not kept here) used a sector no file data was written to: no error fired, proves nothing.
 - "write rc=0, sync rc=0" although a write failed: errors of write-back are not reported to sync/write; not changed by this patch, look at separately.
 - several boots of VM 108 ended at an empty desktop without network: startup deadlock reported by headless-boot, also seen on the stock nightly.
-open review item: nvme_disk_bounced_io(): if TranslateNext() fails, SetStatusAndNotify() does nothing when fStatus is already B_OK, and NotifyFinished() asserts when fStatus is 1. From reading only; needs its own check.
+commit 2 (065d6243cd), from the review: nvme_disk_bounced_io() did not call SetUnfinished() between operations (IOSchedulerSimple and IOCache do), so a later operation failing was never reported and the waiter hung; a first TranslateNext() failure reached NotifyFinished() with fStatus 1. Not reproduced yet.
 REVIEW.md: not gone through yet.

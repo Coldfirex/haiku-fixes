@@ -1,7 +1,7 @@
 From 92146806c1bbb4ed41a55c08056745e9701bc89e Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Tue, 15 Dec 2026 09:11:39 -0600
-Subject: [PATCH] nvme_disk: don't touch a request after it was reported
+Subject: [PATCH 1/2] nvme_disk: don't touch a request after it was reported
  finished
 
 do_io() reports most failures through SetStatusAndNotify(), and the
@@ -113,6 +113,56 @@ index 3c76327abe..36aec4b1b8 100644
  	}
  
  	requestOwnersLocker.Lock();
+-- 
+2.56.1.windows.2
+
+
+From 065d6243cdc3f0363678fef5b7f87cb96771dac9 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 15 Dec 2026 12:51:06 -0600
+Subject: [PATCH 2/2] nvme_disk: report a bounced request that fails after its
+ first part
+
+OperationFinished() sets the request's status to B_OK when an operation
+completes, even if more of the request is left. nvme_disk_bounced_io() did
+not reset it, unlike the I/O scheduler and IOCache, so when a later
+operation failed, or none could be set up for it, SetStatusAndNotify()
+returned without notifying anyone, and whoever waited for the request
+waited forever. When already the first operation could not be set up, the
+request was instead notified with no status set.
+
+Call SetUnfinished() between operations, and use SetStatusAndNotify()
+for any request that has no status yet.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp b/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp
+index 36aec4b1b8..b79fba38c9 100644
+--- a/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp
++++ b/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp
+@@ -858,12 +858,17 @@ nvme_disk_bounced_io(nvme_disk_handle* handle, io_request* request)
+ 			strerror(status), request->RemainingBytes());
+ 		if (status != B_OK)
+ 			break;
++
++		// OperationFinished() has set the status: reset it, or a failure of the
++		// next operation would not be reported.
++		if (request->RemainingBytes() > 0)
++			request->SetUnfinished();
+ 	}
+ 
+ 	release_sem(handle->info->dma_buffers_sem);
+ 
+ 	// Notify() also takes care of UnlockMemory().
+-	if (status != B_OK && request->Status() == B_OK)
++	if (!request->IsFinished())
+ 		request->SetStatusAndNotify(status);
+ 	else
+ 		request->NotifyFinished();
 -- 
 2.56.1.windows.2
 
