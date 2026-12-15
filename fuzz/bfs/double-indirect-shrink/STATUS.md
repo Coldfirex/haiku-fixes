@@ -111,3 +111,12 @@ volume on every build and show nothing.
 bfs_shell fix20 (all branches, port, X): regress, replays, init matrix OK.
 Stress results above this line are for V + W. Crash rounds (crash109.sh) and
 the soak with port + X are running on VM 109.
+
+## More triggers for the #1361 panic ("node wasn't used!", 2026-12-15)
+#1361 was found with unmount -f. Two more ways to reach it, both with pages
+left modified by failed writes: plain unmount after the stale double indirect
+range (here, logs/ss108nightly.txt in file-map-unaligned), and a USB disk
+pulled during writes (headless-boot, 3 of 4 tries, vnode undertaker). Both go
+through the fsync in free_vnode(), which #1361 covers by reading; not tested
+with it yet. Watch its snooze loop if an I/O request never completes.
+headless-boot was asked to retest the USB case with #1361.
