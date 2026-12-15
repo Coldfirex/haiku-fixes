@@ -1,0 +1,20 @@
+# Network deadlock at boot: lock order and fix idea (2026-12-15)
+
+- device_consumer_thread(): holds receive_lock while it calls the handler;
+  IPv4 then takes sLock ("net interfaces") and the Interface's fLock.
+- CreateDomainDatalinkIfNeeded(): holds fLock and calls the protocols' init,
+  which calls register_device_handler() and so takes receive_lock.
+
+Opposite orders. get_interface() already releases sLock before this call, for
+the same reason, but fLock is still held.
+
+Also in Haiku master (same code there) and air/OS master (receive_lock there is
+taken once per batch, same order). R5OS: not found at this path, not compared.
+
+Idea, not written or tested: the consumer takes a reference to the handler
+under a short list lock and calls it without receive_lock; registering then
+only needs the list lock. unregister_device_handler() must wait until no call
+is running, and must not do so with fLock held, or the deadlock moves there.
+To check: the callers of unregister_device_handler() and down_device_interface().
+Test: a program that asks for the IPv6 address of a fresh interface in a loop
+while IPv4 packets arrive; plus 30 or more reboots with and without the fix.
