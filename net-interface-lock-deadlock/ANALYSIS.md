@@ -19,3 +19,10 @@ is running, and must not do so with fLock held, or the deadlock moves there.
 To check: the callers of unregister_device_handler() and down_device_interface().
 Test: a program that asks for the IPv6 address of a fresh interface in a loop
 while IPv4 packets arrive; plus 30 or more reboots with and without the fix.
+
+## Fix written 2026-12-15, NOT compiled or tested yet
+Branch net-receive-lock-order (local), net-receive-lock-order.patch. As in the
+idea above, with receive_lock kept for the list. Open PRs on the same files:
+#946, #1112, #1268, #1287, #1353; none changes this locking. Left as before:
+unregistering with the interface lock held (only when creating a datalink
+fails) can still wait for a handler that needs that lock.
