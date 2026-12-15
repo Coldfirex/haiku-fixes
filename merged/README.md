@@ -181,6 +181,7 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | http-stop-on-error-init | [1303](https://github.com/RenkuOS/Source/pull/1303) | `1bc80340` | libnetservices: initialize the HTTP stop-on-error option |
 | libnetservices2-serializer-types | [1304](https://github.com/RenkuOS/Source/pull/1304) | `2577a8d8` | libnetservices2: missing type in HttpSerializer.h |
 | bfs-index-enospc | [994](https://github.com/RenkuOS/Source/pull/994) | `733e2090` | bfs: don't commit half updated indices when the disk is full |
+| datagram-lost-wakeup | [1313](https://github.com/RenkuOS/Source/pull/1313) | `06f08b66` | net: wake a datagram reader that has not blocked yet |
 | tcp-shutdown-wakes-reader | [1204](https://github.com/RenkuOS/Source/pull/1204) | `33953402` | tcp: wake readers on shutdown(SHUT_RD) |
 | netapi-resolver-cache-lru | [1277](https://github.com/RenkuOS/Source/pull/1277) | `845c5dc7` | libnetapi: make the resolver cache really LRU |
 | libnetservices2-redirect-limit | [1305](https://github.com/RenkuOS/Source/pull/1305) | `af93e14c` | libnetservices2: count redirects down |

@@ -279,6 +279,27 @@ start_server(const char* mode)
 	socklen_t len = sizeof(addr);
 	getsockname(fd, (sockaddr*)&addr, &len);
 	sPort = ntohs(addr.sin_port);
+	// BNetworkAddress prefers IPv6, so "localhost" may resolve to ::1: serve
+	// the same port there too.
+	int fd6 = socket(AF_INET6, SOCK_STREAM, 0);
+	if (fd6 >= 0) {
+		setsockopt(fd6, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+		setsockopt(fd6, IPPROTO_IPV6, IPV6_V6ONLY, &one, sizeof(one));
+		sockaddr_in6 addr6;
+		memset(&addr6, 0, sizeof(addr6));
+		addr6.sin6_len = sizeof(addr6);
+		addr6.sin6_family = AF_INET6;
+		addr6.sin6_addr = in6addr_loopback;
+		addr6.sin6_port = htons(sPort);
+		if (bind(fd6, (sockaddr*)&addr6, sizeof(addr6)) == 0
+			&& listen(fd6, 8) == 0) {
+			resume_thread(spawn_thread(server_thread, "server6",
+				B_NORMAL_PRIORITY, (void*)(addr_t)fd6));
+		} else {
+			perror("server ::1");
+			close(fd6);
+		}
+	}
 	resume_thread(spawn_thread(server_thread, "server", B_NORMAL_PRIORITY,
 		(void*)(addr_t)fd));
 }
