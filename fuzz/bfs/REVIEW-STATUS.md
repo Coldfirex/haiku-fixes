@@ -162,3 +162,8 @@ Fuzzing c19 (bfs_shell from the same sources): 80000 images, 0 findings (c19/).
 Build on the laptop: bfs add-on identical to the tested one (md5 17ece6c3);
 haiku_loader.efi builds and links with all 20. Not boot tested (the VMs use
 SeaBIOS; the BIOS loader was).
+
+## Submitted 2026-12-15
+20 PRs, #1492-#1496 and #1498-#1512 (order: submitted/README.md), folders in submitted/.
+#1512 is stacked on #1511. headless-boot rebases bfs-journal-ioerror-1448 on #1495.
+Still open: T (VFS recursion), image-file deadlock, U (negative inode ids).

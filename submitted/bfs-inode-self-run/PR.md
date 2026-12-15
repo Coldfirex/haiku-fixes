@@ -1,0 +1,44 @@
+Title: bfs: an inode's block_run must name the block it is read from
+Branch: bfs-inode-self-run
+
+Every inode stores its own block_run (inode_num), and it was never compared with the block the inode was read from. Inode::BlockRun() returns it, and it is used as the inode's location: the file system walkers (checkfs, resizing) push it on their stack and get the vnode for it again later, and an inode is freed through it when it is deleted.
+
+On a damaged volume an inode at block 1698 could claim to be at (-1, 1698). checkfs then pushed that run, its own reference being held for vnode 1698, and when it popped it, put a vnode it never got: the kernel panics ("put_vnode(..): not found!", KDEBUG builds). Deleting such an inode frees the block its block_run names, which can belong to another node.
+
+bfs_get_vnode() now refuses an inode whose block_run does not name its block, as does Inode::InitCheck() for the root and index directories, which are not loaded through it.
+
+Found by fuzzing BFS images with bfs_shell. Haiku has the same code.
+
+## Found by / Other systems
+
+- **Found by:** fuzzing BFS images with `bfs_shell` built with AddressSanitizer and UBSan (bfsfuzz, 80000 damaged images per final build); then confirmed with the running kernel's bfs on the same images (VM 108 x86_64, VM 109 x86_gcc2).
+- **Other systems:** Haiku master, air/OS and R5OS have the same code as RenkuOS (checked 2026-12-15).
+
+## Revert plan
+
+Revert the commit. Nothing depends on it; a volume damaged this way then again reaches the code path it guards.
+
+## How this was tested
+
+All BFS fixes from this fuzzing were tested together; this change also builds alone without warnings on x86 gcc2.
+
+- `bfs_shell` with AddressSanitizer and UBSan: every saved crash and hang image now finishes without a report, undamaged volumes give the same output as before, new volumes (1 to 8 KiB blocks, with and without indices) can be created and used, and 240000 further damaged images gave no crash and no hang.
+- Running kernel, x86_64 and x86 gcc2 VMs, 100 of the saved images mounted, listed, queried, checked and written to: none crashes the kernel. 5 of them still stop a nightly kernel in BFS's own `Volume::Panic()`, which enters the debugger on detected damage when the kernel is built with `KDEBUG`. That is intended and not changed here.
+- Undamaged volumes, both VMs, BFS as the boot volume: the stress-ng file system stressors give the same results with and without the changes, and `checkfs` finds no lost or doubly used blocks after 4 hard resets each.
+- x86 gcc2 VM: 120 cycles of random appends, cuts and `fsync()` with remount, comparison and `checkfs`, 0 wrong bytes; 12 hard resets during writes, all 572 MB that `sync()` had written were right.
+
+On current main (ee10160f62) with all 20 BFS fixes, kernel from the nightly hrev60072+2732, built 2026-12-13:
+
+| Test | x86 gcc2 VM | x86_64 VM | laptop (x86_64), USB disk |
+|---|---|---|---|
+| 113 saved damaged images in the running kernel | 108 finish, 5 stop in `Volume::Panic()` as above | the same 108 and 5 | not run |
+| random appends, cuts and `fsync()`, remount, compare, `checkfs` | not repeated | 120 cycles, 0 wrong bytes | 150 cycles, 0 wrong bytes |
+| hard resets during writes | not repeated | 13, all 763 MB that `sync()` had written were right, `checkfs` clean | not run |
+| `stress-ng --filerace`, 3 runs of 90 s | no failed index lookups, `checkfs` clean | the same | the same |
+
+80000 further damaged images with `bfs_shell` from the same sources: no crash and no hang.
+
+Assisted-by: Claude Opus 5.5
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+

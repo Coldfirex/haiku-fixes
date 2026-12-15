@@ -1,0 +1,44 @@
+Title: bfs: limit the B+tree levels TreeCheck allocates for
+Branch: bfs-treecheck-levels
+
+BPlusTree::Validate() (checkfs) allocates one offset per tree level, and _ValidateChildren() recurses down to the level count from the tree's header on disk. A damaged header declared 1073741825 levels: checkfs then allocated and initialized 8 GB on 64-bit. On 32-bit, sizeof(off_t) * levels wraps around to 8 bytes, malloc() succeeds, and the loop that initializes the array writes far past it.
+
+A level is only added when the root is full, so each level had at least twice as many nodes as the one above it, and BFS never shrinks a tree's stream. A tree of at most 2^53 nodes therefore has fewer than 64 levels: limit TreeCheck to the declared count, but at most 64. The header's count is still compared with the levels found, and a tree that goes deeper is reported as surpassing the maximum level.
+
+Found by fuzzing BFS images with bfs_shell: checkfs took 5 GB and 12 seconds for a 16 MB image.
+
+Haiku has the same code.
+
+## Found by / Other systems
+
+- **Found by:** fuzzing BFS images with `bfs_shell` built with AddressSanitizer and UBSan (bfsfuzz, 80000 damaged images per final build); then confirmed with the running kernel's bfs on the same images (VM 108 x86_64, VM 109 x86_gcc2).
+- **Other systems:** Haiku master, air/OS and R5OS have the same code as RenkuOS (checked 2026-12-15).
+
+## Revert plan
+
+Revert the commit. Nothing depends on it; a volume damaged this way then again reaches the code path it guards.
+
+## How this was tested
+
+All BFS fixes from this fuzzing were tested together; this change also builds alone without warnings on x86 gcc2.
+
+- `bfs_shell` with AddressSanitizer and UBSan: every saved crash and hang image now finishes without a report, undamaged volumes give the same output as before, new volumes (1 to 8 KiB blocks, with and without indices) can be created and used, and 240000 further damaged images gave no crash and no hang.
+- Running kernel, x86_64 and x86 gcc2 VMs, 100 of the saved images mounted, listed, queried, checked and written to: none crashes the kernel. 5 of them still stop a nightly kernel in BFS's own `Volume::Panic()`, which enters the debugger on detected damage when the kernel is built with `KDEBUG`. That is intended and not changed here.
+- Undamaged volumes, both VMs, BFS as the boot volume: the stress-ng file system stressors give the same results with and without the changes, and `checkfs` finds no lost or doubly used blocks after 4 hard resets each.
+- x86 gcc2 VM: 120 cycles of random appends, cuts and `fsync()` with remount, comparison and `checkfs`, 0 wrong bytes; 12 hard resets during writes, all 572 MB that `sync()` had written were right.
+
+On current main (ee10160f62) with all 20 BFS fixes, kernel from the nightly hrev60072+2732, built 2026-12-13:
+
+| Test | x86 gcc2 VM | x86_64 VM | laptop (x86_64), USB disk |
+|---|---|---|---|
+| 113 saved damaged images in the running kernel | 108 finish, 5 stop in `Volume::Panic()` as above | the same 108 and 5 | not run |
+| random appends, cuts and `fsync()`, remount, compare, `checkfs` | not repeated | 120 cycles, 0 wrong bytes | 150 cycles, 0 wrong bytes |
+| hard resets during writes | not repeated | 13, all 763 MB that `sync()` had written were right, `checkfs` clean | not run |
+| `stress-ng --filerace`, 3 runs of 90 s | no failed index lookups, `checkfs` clean | the same | the same |
+
+80000 further damaged images with `bfs_shell` from the same sources: no crash and no hang.
+
+Assisted-by: Claude Opus 5.5
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+

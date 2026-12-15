@@ -91,3 +91,23 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | libroot-user-mutex-contention-test | [1477](https://github.com/RenkuOS/Source/pull/1477) | libroot: test contended user mutexes (split from #1464, stacked on it) | perf-audit F27 2026-12-14 |
 | libroot-rwlock-reader-fast-path | [1465](https://github.com/RenkuOS/Source/pull/1465) | libroot: let rw_lock readers in without taking the mutex (after #1464) | perf-audit F27 2026-12-14 |
 | expander-output-poll | [1479](https://github.com/RenkuOS/Source/pull/1479) | Expander: wait for output with poll(), let the window set the pace | follow-up to #1195 (phoudoin) 2026-12-14 |
+| bfs-file-map-unaligned | [1492](https://github.com/RenkuOS/Source/pull/1492) | bfs: don't map a file beyond its last block | BFS fuzzing 2026-12-15 |
+| bfs-double-indirect-port | [1493](https://github.com/RenkuOS/Source/pull/1493) | bfs: keep the blocks of files in the double indirect range | BFS fuzzing 2026-12-15 |
+| bfs-free-cookie-deleted | [1494](https://github.com/RenkuOS/Source/pull/1494) | bfs: do not index an inode removed while it was being closed | BFS fuzzing 2026-12-15 |
+| bfs-abort-used-blocks | [1495](https://github.com/RenkuOS/Source/pull/1495) | bfs: restore the count of used blocks when a transaction aborts | BFS fuzzing 2026-12-15 |
+| bfs-superblock-check | [1496](https://github.com/RenkuOS/Source/pull/1496) | bfs: check the super block before using its values | BFS fuzzing 2026-12-15 |
+| bfs-block-range | [1498](https://github.com/RenkuOS/Source/pull/1498) | bfs: do not ask the block cache for blocks that are not on the volume | BFS fuzzing 2026-12-15 |
+| bfs-allocated-size | [1499](https://github.com/RenkuOS/Source/pull/1499) | bfs: check an inode's data stream sizes when reading the inode | BFS fuzzing 2026-12-15 |
+| bfs-inode-small-data | [1500](https://github.com/RenkuOS/Source/pull/1500) | bfs: check an inode's small data items when reading the inode | BFS fuzzing 2026-12-15 |
+| bfs-inode-self-run | [1501](https://github.com/RenkuOS/Source/pull/1501) | bfs: an inode's block_run must name the block it is read from | BFS fuzzing 2026-12-15 |
+| bfs-inode-alloc-in-use | [1502](https://github.com/RenkuOS/Source/pull/1502) | bfs: don't give a new inode the ID of a vnode in use | BFS fuzzing 2026-12-15 |
+| bfs-btree-node-size | [1503](https://github.com/RenkuOS/Source/pull/1503) | bfs: check the B+tree header sizes before using them | BFS fuzzing 2026-12-15 |
+| bfs-btree-walk-bound | [1504](https://github.com/RenkuOS/Source/pull/1504) | bfs: stop B+tree walks that run in a cycle | BFS fuzzing 2026-12-15 |
+| bfs-btree-duplicates | [1505](https://github.com/RenkuOS/Source/pull/1505) | bfs: check duplicate fragment links before using them | BFS fuzzing 2026-12-15 |
+| bfs-btree-remove-key | [1506](https://github.com/RenkuOS/Source/pull/1506) | bfs: check that a removed B+tree key lies within the node's keys | BFS fuzzing 2026-12-15 |
+| bfs-index-tree | [1507](https://github.com/RenkuOS/Source/pull/1507) | bfs: refuse an index that has no B+tree | BFS fuzzing 2026-12-15 |
+| bfs-checkblocks-bound | [1508](https://github.com/RenkuOS/Source/pull/1508) | bfs: CheckBlocks() must not read past the allocation groups | BFS fuzzing 2026-12-15 |
+| bfs-treecheck-levels | [1509](https://github.com/RenkuOS/Source/pull/1509) | bfs: limit the B+tree levels TreeCheck allocates for | BFS fuzzing 2026-12-15 |
+| bfs-reserved-repair | [1510](https://github.com/RenkuOS/Source/pull/1510) | bfs: reserve only the free blocks when repairing the reserved area | BFS fuzzing 2026-12-15 |
+| bfs-visitor-vnode-refs | [1511](https://github.com/RenkuOS/Source/pull/1511) | bfs: put on the walker's stack only nodes it holds a reference to | BFS fuzzing 2026-12-15 |
+| bfs-visitor-dir-cycle | [1512](https://github.com/RenkuOS/Source/pull/1512) | bfs: do not walk a directory twice in FileSystemVisitor | BFS fuzzing 2026-12-15 |
