@@ -542,6 +542,8 @@ for the interface lock "/dev/net/virtio/0"; SLAAC holds that one
 register_device_handler()) and waits for "device interface receive". So any
 first IPv6 user of the interface can do it, not only DHCPv6. Text of locks and
 backtraces: net-interface-lock-deadlock/108-2026-12-15-1324-*.txt.
+Third time 13:41 the same day (same five threads waiting, '-1341-waiting.txt'):
+2 of 6 boots of VM 108 after hard resets. Frequent enough to fix soon.
 Perhaps seen again on VM 109 (x86 gcc2, nightly kernel, bfs test build),
 2026-12-15 11:08, after a hard reset: no network, no line from DHCP, DAD or
 SLAAC after the first DISCOVER, CPUs idle; no backtraces taken
