@@ -1,0 +1,59 @@
+From 53da6c7c18aab4fbbbaacef38136f838bbffb717 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 15 Dec 2026 11:35:20 -0600
+Subject: [PATCH] bfs: do not index an inode removed while it was being closed
+
+bfs_free_cookie() checks whether the inode was removed with only a
+read lock, and starts its transaction after dropping it. If the file
+is unlinked in between, Inode::Remove() takes it out of the size and
+last_modified indices first, and bfs_free_cookie() then updates them
+anyway: it cannot find the old key ("Could not find value in index"),
+and inserts a new one for an inode that is gone. The entry stays in
+the index, and may later name another file that gets the same block.
+
+Look at the inode again once it is locked in the transaction, and
+leave the indices alone if it has been removed.
+
+stress-ng --filerace 2 for 60 s on a scratch BFS volume printed 300
+"size" and 309 "last_modified" messages; every miss was on an inode
+with INODE_DELETED set. With this change, none (measured before the
+change to this function in "don't commit half updated indices when the
+disk is full").
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/file_systems/bfs/kernel_interface.cpp       | 10 ++++++++--
+ 1 file changed, 8 insertions(+), 2 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index 6f500767cf..e00ad922b1 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -1547,7 +1547,13 @@ bfs_free_cookie(fs_volume* _volume, fs_vnode* _node, void* _cookie)
+ 					inode->WriteLockInTransaction(transaction);
+ 			}
+ 		}
+-		if (status == B_OK && inode->OldSize() != inode->Size()) {
++
++		// The inode may have been removed after the check above, while we did
++		// not have its lock: Inode::Remove() took it out of the indices then,
++		// so it must not be put back in.
++		bool deleted = inode->IsDeleted();
++
++		if (status == B_OK && !deleted && inode->OldSize() != inode->Size()) {
+ 			if (inode->InSizeIndex()) {
+ 				status = index.UpdateSize(transaction, inode);
+ 				if (status == B_BAD_INDEX)
+@@ -1555,7 +1561,7 @@ bfs_free_cookie(fs_volume* _volume, fs_vnode* _node, void* _cookie)
+ 			}
+ 			changedSize = true;
+ 		}
+-		if (status == B_OK
++		if (status == B_OK && !deleted
+ 			&& inode->OldLastModified() != inode->LastModified()) {
+ 			if (inode->InLastModifiedIndex()) {
+ 				status = index.UpdateLastModified(transaction, inode,
+-- 
+2.56.1.windows.2
+

@@ -100,3 +100,22 @@ DHCP_DISCOVER, then no further DHCP, DAD or SLAAC line (the other five boots in
 that log got an offer). Probably the "Network stack: deadlock at boot" entry in
 TODO.md, not proven: I reset the VM without taking backtraces. After that
 second reset the round 9 disk was checked and is correct.
+
+## Current main, other projects (2026-12-15, RenkuOS main ee10160f62)
+Each patch dry-run against the BFS sources of RenkuOS main, haiku/haiku,
+airos-works/haiku and R5OS (distro/kernel over haiku/):
+- RenkuOS main: all apply except bfs-free-cookie-deleted: #994 (merged
+  2026-12-15) changed that function. Reworked as bfs-free-cookie-deleted-v2
+  (53da6c7c18): #994 ends the first transaction after trimming and locks the
+  inode again, so the check now comes after that. MUST be tested again
+  (filerace).
+- Fixed or partly fixed elsewhere: super block (air/OS, R5OS: log and root
+  runs; Haiku: group shift <= 16), node size (R5OS), double indirect (both).
+- bfs-block-range: the hunks in air/OS BlockAllocator.cpp/CachedBlock context
+  and R5OS kernel files do not apply; not read in detail for air/OS.
+- All others: same code everywhere; R5OS PR #5512 (open) covers walk bounds,
+  _RemoveKey and small_data.
+Test merge on current main: bfs-all-main (20 commits, no conflicts; differs
+from bfs-all21 only in bfs-free-cookie-deleted). Use THIS for x86_64 and the
+laptop. c18 (bfs-all21): 80000 images, no findings. Dropped: branch 12
+(bfs-grow-failure-count), replaced by bfs-abort-used-blocks.
