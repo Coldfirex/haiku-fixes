@@ -29,3 +29,9 @@ fix for both.
 
 How the traces were taken: kdl109.sh, kernel debugger keys through Proxmox,
 output read from guest memory (works with the virtio display, without reset).
+
+T's fix read (228860541b): it does NOT cover this. It moves the next iteration
+to the call that is still scheduling; here no call is scheduling any more (the
+disk is asynchronous), so the notifier thread runs the iteration as before.
+Directions for a fix, none chosen: run the iteration on a worker thread when
+called from a notifier; or have bfs_io() not wait for the inode lock there.
