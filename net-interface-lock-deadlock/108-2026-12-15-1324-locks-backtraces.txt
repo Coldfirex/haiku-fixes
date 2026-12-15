@@ -1,0 +1,493 @@
+df91e80    174  waiting   cvar:port 0xffffffff82034770    -  15  0xffffffff8152f000  143  w>TrackerWindow
+0xffffffff9dd483c0    175  waiting   cvar:port 0xffffffff82047d98    -  20  0xffffffff81746000   98  _BMediaRoster_
+0xffffffff9db9cc00    177  waiting   cvar:port 0xffffffff821ec230    -   5  0xffffffff81755000  147  TrackerTaskLoop
+0xffffffff9dd49240    178  waiting   cvar:port 0xffffffff824079c0    -  15  0xffffffff8175f000  135  w:147:Deskbar
+kdebug> mutex 0xffffffff81512b00
+mutex 0xffffffff81512b00:
+  name:            net interfaces
+  flags:           0x0
+  holder:          153
+  waiting threads: 76 84
+kdebug> mutex 0xffffffff8215b818
+mutex 0xffffffff8215b818:
+  name:            /dev/net/virtio/0
+  flags:           0x0
+  holder:          158
+  waiting threads: 159 153
+kdebug> mutex 0xffffffff9d425080
+mutex 0xffffffff9d425080:
+  name:            device interface receive
+  flags:           0x0
+  holder:          153
+  waiting threads: 158
+kdebug> bt 153
+stack trace for thread 153 "/dev/net/virtio/0 consumer"
+    kernel stack: 0xffffffff8117b000 to 0xffffffff81180000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8117fcd0 (+ 144) ffffffff800a80e0   <kernel_x86_64> reschedule(int) + 0x630
+ 1 ffffffff8117fd00 (+  48) ffffffff80091e96   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff8117fd50 (+  80) ffffffff800a20da   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0x1fa
+ 3 ffffffff8117fd70 (+  32) ffffffff800a22a7   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff8117fdc0 (+  80) ffffffff814f98e6   </boot/system/add-ons/kernel/network/stack> Interface::AddressForDestination[clone .localalias] (net_domain*, sockaddr const*) + 0x26
+ 5 ffffffff8117fe10 (+  80) ffffffff814fcf82   </boot/system/add-ons/kernel/network/stack> get_interface_address_for_destination(net_domain*, sockaddr const*) + 0x52
+ 6 ffffffff8117fe60 (+  80) ffffffff814f5e55   </boot/system/add-ons/kernel/network/stack> datalink_is_local_address(net_domain*, sockaddr const*, net_interface_address**, unsigned int*) + 0xa5
+ 7 ffffffff8117ff50 (+ 240) ffffffff817acbfd   </boot/system/add-ons/kernel/network/protocols/ipv4> ipv4_receive_data[clone .localalias] (net_buffer*) + 0x16d
+ 8 ffffffff8117ffb0 (+  96) ffffffff814f6bc4   </boot/system/add-ons/kernel/network/stack> device_consumer_thread(void*) + 0x154
+ 9 ffffffff8117ffd0 (+  32) ffffffff800948f7   <kernel_x86_64> common_thread_entry(void*) + 0x37
+10 0000000000000000 (+   0) ffffffff8117ffe0   29572:/dev/net/virtio/0 consumer_153_@0xffffffff8117b000 + 0x4fe0
+kdebug> bt 159
+stack trace for thread 159 "DHCPv6"
+    kernel stack: 0xffffffff81603000 to 0xffffffff81608000
+      user stack: 0x00007f491f4c0000 to 0x00007f491f500000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81607b10 (+ 144) ffffffff800a80e0   <kernel_x86_64> reschedule(int) + 0x630
+ 1 ffffffff81607b40 (+  48) ffffffff80091e96   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff81607b90 (+  80) ffffffff800a20da   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0x1fa
+ 3 ffffffff81607bb0 (+  32) ffffffff800a22a7   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff81607c10 (+  96) ffffffff814fa533   </boot/system/add-ons/kernel/network/stack> Interface::CreateDomainDatalinkIfNeeded[clone .localalias] (net_domain*) + 0x23
+ 5 ffffffff81607c40 (+  48) ffffffff814fcc33   </boot/system/add-ons/kernel/network/stack> get_interface(net_domain*, char const*) + 0xc3
+ 6 ffffffff81607e50 (+ 528) ffffffff814f56f6   </boot/system/add-ons/kernel/network/stack> datalink_control(net_domain*, int, void*, unsigned long*) + 0x96
+ 7 ffffffff81607ea0 (+  80) ffffffff815017fb   </boot/system/add-ons/kernel/network/stack> socket_control(net_socket*, unsigned int, void*, unsigned long) + 0x5b
+ 8 ffffffff81607f00 (+  96) ffffffff80100bdb   <kernel_x86_64> fd_ioctl(bool, int, unsigned int, void*, unsigned long) + 0x7b
+ 9 ffffffff81607f20 (+  32) ffffffff80101bfa   <kernel_x86_64> _user_ioctl + 0x3a
+10 ffffffff81607f30 (+  16) ffffffff801691f1   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81607f30 (end = 0xffffffff81607ff8)
+ rax 0x99                  rbx 0x9                   rcx 0xa59c24107c
+ rdx 0x7f491f4fe8f0        rsi 0x22f4                rdi 0x9
+ rbp 0x7f491f4fe8e0         r8 0x7f491f4fe8f0         r9 0x8080808080808080
+ r10 0x1b0                 r11 0x202                 r12 0x7f491f4fe8f0
+ r13 0x7f491f4fead0        r14 0x0                   r15 0x7f491f4fed40
+ rip 0xa59c24107c          rsp 0x7f491f4fe8c8     rflags 0x202
+ vector: 0x63, error code: 0x0
+11 00007f491f4fe8e0 (+   0) 000000a59c24107c   </boot/system/lib/libroot.so> _kern_ioctl + 0x0c
+12 00007f491f4feac0 (+ 480) 0000003fff9a4328   </boot/system/lib/libbnetapi.so> BNetworkInterface::FindFirstAddress(int) + 0x78
+13 00007f491f4fed30 (+ 624) 000000d9a0f44345   </boot/system/servers/net_server> ipv6_link_local(char const*, in6_addr&) + 0x45
+14 00007f491f4fed50 (+  32) 000000d9a0f41f43   </boot/system/servers/net_server> DHCPv6Client::_EnsureLinkLocal() + 0x23
+15 00007f491f4ff3a0 (+1616) 000000d9a0f43864   </boot/system/servers/net_server> DHCPv6Client::_Run() + 0x34
+16 00007f491f4ff3c0 (+  32) 000000d9a0f442f1   </boot/system/servers/net_server> DHCPv6Client::_Thread(void*) + 0x11
+17 00007f491f4ff3e0 (+  32) 000000a59c240299   </boot/system/lib/libroot.so> _thread_do_exit_work (nearest) + 0x49
+18 0000000000000000 (+   0) 00007f1f5587b258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 158
+stack trace for thread 158 "SLAAC"
+    kernel stack: 0xffffffff814e6000 to 0xffffffff814eb000
+      user stack: 0x00007f1136140000 to 0x00007f1136180000
+frame                       caller             <image>:function + offset
+ 0 ffffffff814eaa10 (+ 144) ffffffff800a80e0   <kernel_x86_64> reschedule(int) + 0x630
+ 1 ffffffff814eaa40 (+  48) ffffffff80091e96   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff814eaa90 (+  80) ffffffff800a20da   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0x1fa
+ 3 ffffffff814eaab0 (+  32) ffffffff800a22a7   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff814eab10 (+  96) ffffffff814f7894   </boot/system/add-ons/kernel/network/stack> register_device_handler[clone .localalias] (net_device*, int, int (*)(void*, net_device*, net_buffer*), void*) + 0x54
+ 5 ffffffff814eab40 (+  48) ffffffff8179afee   </boot/system/add-ons/kernel/network/datalink_protocols/ipv6_datagram> ipv6_datalink_init(net_interface*, net_domain*, net_datalink_protocol**) + 0x2e
+ 6 ffffffff814eabb0 (+ 112) ffffffff81508378   </boot/system/add-ons/kernel/network/stack> get_domain_datalink_protocols(Interface*, net_domain*) + 0x128
+ 7 ffffffff814eac10 (+  96) ffffffff814fa71c   </boot/system/add-ons/kernel/network/stack> Interface::CreateDomainDatalinkIfNeeded[clone .localalias] (net_domain*) + 0x20c
+ 8 ffffffff814eac40 (+  48) ffffffff814fcc33   </boot/system/add-ons/kernel/network/stack> get_interface(net_domain*, char const*) + 0xc3
+ 9 ffffffff814eae50 (+ 528) ffffffff814f56f6   </boot/system/add-ons/kernel/network/stack> datalink_control(net_domain*, int, void*, unsigned long*) + 0x96
+10 ffffffff814eaea0 (+  80) ffffffff815017fb   </boot/system/add-ons/kernel/network/stack> socket_control(net_socket*, unsigned int, void*, unsigned long) + 0x5b
+11 ffffffff814eaf00 (+  96) ffffffff80100bdb   <kernel_x86_64> fd_ioctl(bool, int, unsigned int, void*, unsigned long) + 0x7b
+12 ffffffff814eaf20 (+  32) ffffffff80101bfa   <kernel_x86_64> _user_ioctl + 0x3a
+13 ffffffff814eaf30 (+  16) ffffffff801691f1   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff814eaf30 (end = 0xffffffff814eaff8)
+ rax 0x99                  rbx 0x8                   rcx 0xa59c24107c
+ rdx 0x7f113617e200        rsi 0x22f4                rdi 0x8
+ rbp 0x7f113617e1f0         r8 0x7f113617e200         r9 0x8080808080808080
+ r10 0x1b0                 r11 0x202                 r12 0x7f113617e200
+ r13 0x7f113617e3e0        r14 0x7f113617eaa0        r15 0x7f113617e670
+ rip 0xa59c24107c          rsp 0x7f113617e1d8     rflags 0x202
+ vector: 0x63, error code: 0x0
+14 00007f113617e1f0 (+   0) 000000a59c24107c   </boot/system/lib/libroot.so> _kern_ioctl + 0x0c
+15 00007f113617e3d0 (+ 480) 0000003fff9a4328   </boot/system/lib/libbnetapi.so> BNetworkInterface::FindFirstAddress(int) + 0x78
+16 00007f113617e640 (+ 624) 000000d9a0f44345   </boot/system/servers/net_server> ipv6_link_local(char const*, in6_addr&) + 0x45
+17 00007f113617e9c0 (+ 896) 000000d9a0f459b3   </boot/system/servers/net_server> SLAACClient::_EnsureLinkLocal(BNetworkInterface&) + 0xa3
+18 00007f113617f1a0 (+2016) 000000d9a0f47792   </boot/system/servers/net_server> SLAACClient::_Run() + 0x62
+19 00007f113617f1c0 (+  32) 000000d9a0f47e31   </boot/system/servers/net_server> SLAACClient::_Thread(void*) + 0x11
+20 00007f113617f1e0 (+  32) 000000a59c240299   </boot/system/lib/libroot.so> _thread_do_exit_work (nearest) + 0x49
+21 0000000000000000 (+   0) 00007f1f5587b258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 76
+stack trace for thread 76 "net_server"
+    kernel stack: 0xffffffff8abe4000 to 0xffffffff8abe9000
+      user stack: 0x00007f5456f85000 to 0x00007f545af85000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8abe8b70 (+ 144) ffffffff800a80e0   <kernel_x86_64> reschedule(int) + 0x630
+ 1 ffffffff8abe8ba0 (+  48) ffffffff80091e96   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff8abe8bf0 (+  80) ffffffff800a20da   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0x1fa
+ 3 ffffffff8abe8c10 (+  32) ffffffff800a22a7   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff8abe8c40 (+  48) ffffffff814fcb90   </boot/system/add-ons/kernel/network/stack> get_interface(net_domain*, char const*) + 0x20
+ 5 ffffffff8abe8e50 (+ 528) ffffffff814f56f6   </boot/system/add-ons/kernel/network/stack> datalink_control(net_domain*, int, void*, unsigned long*) + 0x96
+ 6 ffffffff8abe8ea0 (+  80) ffffffff815017fb   </boot/system/add-ons/kernel/network/stack> socket_control(net_socket*, unsigned int, void*, unsigned long) + 0x5b
+ 7 ffffffff8abe8f00 (+  96) ffffffff80100bdb   <kernel_x86_64> fd_ioctl(bool, int, unsigned int, void*, unsigned long) + 0x7b
+ 8 ffffffff8abe8f20 (+  32) ffffffff80101bfa   <kernel_x86_64> _user_ioctl + 0x3a
+ 9 ffffffff8abe8f30 (+  16) ffffffff801691f1   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff8abe8f30 (end = 0xffffffff8abe8ff8)
+ rax 0x99                  rbx 0x7f545af838a0        rcx 0xa59c24107c
+ rdx 0x7f545af83570        rsi 0x22f3                rdi 0x5
+ rbp 0x7f545af83520         r8 0x7f545af83570         r9 0x8080808080808080
+ r10 0x1b0                 r11 0x202                 r12 0x5
+ r13 0x22f3                r14 0x0                   r15 0x7f545af838a8
+ rip 0xa59c24107c          rsp 0x7f545af83508     rflags 0x202
+ vector: 0x63, error code: 0x0
+10 00007f545af83520 (+   0) 000000a59c24107c   </boot/system/lib/libroot.so> _kern_ioctl + 0x0c
+11 00007f545af83750 (+ 560) 0000003fff9a40a7   </boot/system/lib/libbnetapi.so> _ZN24BNetworkInterfaceAddress8SetFlagsEj (nearest) + 0x167
+12 00007f545af83db0 (+1632) 000000d9a0f36e4b   </boot/system/servers/net_server> NetServer::_ConfigureInterface(BMessage&) + 0x18b
+13 00007f545af83ff0 (+ 576) 000000d9a0f3c38c   </boot/system/servers/net_server> NetServer::_BringUpInterfaces() + 0x17c
+14 00007f545af84040 (+  80) 000000d9a0f3c4b3   </boot/system/servers/net_server> NetServer::ReadyToRun() + 0x43
+15 00007f545af84290 (+ 592) 000000a746f8e1ec   </boot/system/lib/libbe.so> BApplication::DispatchMessage(BMessage*, BHandler*) + 0x48c
+16 00007f545af842e0 (+  80) 000000a746f96664   </boot/system/lib/libbe.so> BLooper::task_looper() + 0x294
+17 00007f545af84300 (+  32) 000000a746f8afb1   </boot/system/lib/libbe.so> BApplication::Run() + 0x21
+18 00007f545af846f0 (+1008) 000000d9a0f33552   </boot/system/servers/net_server> main + 0x42
+19 00007f545af84720 (+  48) 000000d9a0f336be   </boot/system/servers/net_server> _start + 0x3e
+20 00007f545af84750 (+  48) 0000007f578e0975   </boot/system/runtime_loader> runtime_loader + 0x115
+21 0000000000000000 (+   0) 00007f1f5587b258   <commpage> commpage_thread_exit + 0x00
+kdebug>  
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20d8a720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20d8a8b0, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+bfs: mounted "ss" (root node at 524288, device = /dev/disk/scsi/0/0/0/raw)
+ahci: sg_memcpy phyAddr 0x21d2b8a0, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21d2b7a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21d2b930, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21d2b7a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21d2b930, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+ahci: sg_memcpy phyAddr 0x21d2b820, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21d2b720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21d2b8b0, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21d2b720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21d2b8b0, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+bfs: mounted "ss" (root node at 524288, device = /dev/disk/scsi/0/0/0/raw)
+ahci: sg_memcpy phyAddr 0x2240b8a0, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2240b7a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2240b930, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2240b7a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2240b930, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+ahci: sg_memcpy phyAddr 0x2240b820, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2240b720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2240b8b0, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2240b720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2240b8b0, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+bfs: mounted "ss" (root node at 524288, device = /dev/disk/scsi/0/0/0/raw)
+ahci: sg_memcpy phyAddr 0x223db8a0, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223db7a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223db930, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223db7a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223db930, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+ahci: sg_memcpy phyAddr 0x223db820, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223db720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223db8b0, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223db720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223db8b0, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+bfs: mounted "ss" (root node at 524288, device = /dev/disk/scsi/0/0/0/raw)
+ahci: sg_memcpy phyAddr 0x223ef8a0, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223ef7a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223ef930, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223ef7a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223ef930, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+ahci: sg_memcpy phyAddr 0x223ef820, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223ef720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223ef8b0, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223ef720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223ef8b0, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+bfs: mounted "ss" (root node at 524288, device = /dev/disk/scsi/0/0/0/raw)
+ahci: sg_memcpy phyAddr 0x21d2f8a0, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21d2f7a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21d2f930, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21d2f7a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21d2f930, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+ahci: sg_memcpy phyAddr 0x21d2f820, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21d2f720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21d2f8b0, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21d2f720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21d2f8b0, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+bfs: mounted "ss" (root node at 524288, device = /dev/disk/scsi/0/0/0/raw)
+ahci: sg_memcpy phyAddr 0x224078a0, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x224077a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x22407930, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x224077a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x22407930, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+ahci: sg_memcpy phyAddr 0x22407820, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x22407720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x224078b0, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x22407720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x224078b0, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+bfs: mounted "ss" (root node at 524288, device = /dev/disk/scsi/0/0/0/raw)
+ahci: sg_memcpy phyAddr 0x224038a0, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x224037a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x22403930, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x224037a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x22403930, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+ahci: sg_memcpy phyAddr 0x22403820, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x22403720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x224038b0, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x22403720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x224038b0, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+bfs: mounted "ss" (root node at 524288, device = /dev/disk/scsi/0/0/0/raw)
+ahci: sg_memcpy phyAddr 0x213b18a0, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x213b17a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x213b1930, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x213b17a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x213b1930, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+ahci: sg_memcpy phyAddr 0x213b1820, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x213b1720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x213b18b0, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x213b1720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x213b18b0, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+bfs: mounted "ss" (root node at 524288, device = /dev/disk/scsi/0/0/0/raw)
+ahci: sg_memcpy phyAddr 0x2240f8a0, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2240f7a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2240f930, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2240f7a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2240f930, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+ahci: sg_memcpy phyAddr 0x2240f820, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2240f720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2240f8b0, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2240f720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2240f8b0, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+bfs: mounted "ss" (root node at 524288, device = /dev/disk/scsi/0/0/0/raw)
+ahci: sg_memcpy phyAddr 0x20d8a8a0, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20d8a7a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20d8a930, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20d8a7a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20d8a930, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+ahci: sg_memcpy phyAddr 0x20d8a820, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20d8a720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20d8a8b0, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20d8a720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20d8a8b0, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+bfs: mounted "ss" (root node at 524288, device = /dev/disk/scsi/0/0/0/raw)
+ahci: sg_memcpy phyAddr 0x223cf8a0, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223cf7a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223cf930, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223cf7a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223cf930, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+ahci: sg_memcpy phyAddr 0x223cf820, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223cf720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223cf8b0, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223cf720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223cf8b0, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+bfs: mounted "ss" (root node at 524288, device = /dev/disk/scsi/0/0/0/raw)
+ahci: sg_memcpy phyAddr 0x21d278a0, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21d277a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21d27930, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21d277a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21d27930, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+ahci: sg_memcpy phyAddr 0x21d27820, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21d27720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21d278b0, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21d27720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21d278b0, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+bfs: mounted "ss" (root node at 524288, device = /dev/disk/scsi/0/0/0/raw)
+ahci: sg_memcpy phyAddr 0x223df8a0, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223df7a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223df930, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223df7a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223df930, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+ahci: sg_memcpy phyAddr 0x223df820, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223df720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223df8b0, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223df720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223df8b0, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+bfs: mounted "ss" (root node at 524288, device = /dev/disk/scsi/0/0/0/raw)
+ahci: sg_memcpy phyAddr 0x223fb8a0, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223fb7a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223fb930, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223fb7a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223fb930, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+ahci: sg_memcpy phyAddr 0x223fb820, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223fb720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223fb8b0, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x223fb720, size 7
+vpd_page_inq

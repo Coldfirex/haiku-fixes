@@ -534,7 +534,15 @@ it hung for 30 minutes until the next power cycle. Two locks in opposite order
 net_server, SLAAC and the user's launch_daemon (NetworkWatcher) then wait for
 these locks, and Tracker and Deskbar wait for launch_daemon. It needs a packet
 to arrive while the first IPv6 user of an interface sets up its datalink
-protocols. Perhaps seen again on VM 109 (x86 gcc2, nightly kernel, bfs test build),
+protocols. Seen again on VM 108 (nightly kernel and network code, bfs test build), 2026-12-15
+13:24, at the boot after a hard reset, with the lock holders this time: the
+consumer thread holds "net interfaces" and "device interface receive" and waits
+for the interface lock "/dev/net/virtio/0"; SLAAC holds that one
+(CreateDomainDatalinkIfNeeded() -> ipv6_datalink_init() ->
+register_device_handler()) and waits for "device interface receive". So any
+first IPv6 user of the interface can do it, not only DHCPv6. Text of locks and
+backtraces: net-interface-lock-deadlock/108-2026-12-15-1324-*.txt.
+Perhaps seen again on VM 109 (x86 gcc2, nightly kernel, bfs test build),
 2026-12-15 11:08, after a hard reset: no network, no line from DHCP, DAD or
 SLAAC after the first DISCOVER, CPUs idle; no backtraces taken
 (fuzz/bfs/all21-logs/r9-boot.txt).
