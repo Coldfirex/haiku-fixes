@@ -8,7 +8,7 @@ Reading the file used the same map, so the data looked right until the volume wa
 
 The change rounds up the file size instead.
 
-What I am unsure about: in two of the six lost ranges I saw, the length matches the old size of another moment or file, so I cannot say for each of them where the bytes went. All of them are gone with this change.
+What I am unsure about: three of the six lost ranges I saw are as long as this explains (the old size modulo the block size, in the file that lost them). The other three are not, and I could not trace them; writes from another file are my guess. None of the six came back in the runs with this change.
 
 ## Found by / Other systems
 
