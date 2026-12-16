@@ -1,0 +1,173 @@
+From c9b266269eb7b4f69fbd41ce53ece629c314b71a Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 14 Dec 2026 17:46:31 -0600
+Subject: [PATCH 1/2] kernel/fs: do not nest iterative I/O for every batch of
+ file vecs
+
+do_iterative_fd_io() splits a request into sub requests for at most 8
+file vecs at a time; IORequest::NotifyFinished() calls the iteration
+callback for the next 8 when they have all been transferred. A device
+without an io() hook (a disk image's file device, for example) is
+served by synchronous_io(), which finishes each sub request before
+vfs_vnode_io() returns. So the callback ran while the call that
+scheduled the sub requests was still on the stack, and every 8 file
+vecs nested one more round of vfs_vnode_io(), synchronous_io(),
+NotifyFinished() and do_iterative_fd_io_iterate().
+
+fsync() of a fragmented file on a BFS volume in a disk image file
+overflowed the 20 KiB kernel stack that way: the laptop dropped into
+the kernel debugger with a double fault during stress-ng --filerace,
+with about 20 such rounds on the stack.
+
+Now the call that is scheduling does the next iteration itself once
+it is done, instead of the call nested in it. An atomic state tells
+the callback that a call is running; the callback then only marks
+that another iteration is due. Sub requests that finish on
+another thread are handed over the same way. The cookie
+gets a reference count, as the request may finish (and its finished
+callback put the cookie) while the scheduling call still uses it.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/fs/vfs_request_io.cpp | 88 +++++++++++++++++++++++--
+ 1 file changed, 82 insertions(+), 6 deletions(-)
+
+diff --git a/src/system/kernel/fs/vfs_request_io.cpp b/src/system/kernel/fs/vfs_request_io.cpp
+index 1b51928b48..479d6f7630 100644
+--- a/src/system/kernel/fs/vfs_request_io.cpp
++++ b/src/system/kernel/fs/vfs_request_io.cpp
+@@ -57,9 +57,26 @@ struct iterative_io_cookie {
+ 	off_t							request_offset;
+ 	io_request_finished_callback	next_finished_callback;
+ 	void*							next_finished_cookie;
++	int32							reference_count;
++	int32							iteration_state;
++};
++
++// iterative_io_cookie::iteration_state
++enum {
++	ITERATION_IDLE = 0,
++	ITERATION_RUNNING,
++	ITERATION_AGAIN
+ };
+ 
+ 
++static void
++put_iterative_io_cookie(iterative_io_cookie* cookie)
++{
++	if (atomic_add(&cookie->reference_count, -1) == 1)
++		delete cookie;
++}
++
++
+ class DoIO {
+ public:
+ 	DoIO(bool write)
+@@ -140,16 +157,14 @@ private:
+ 
+ 
+ static status_t
+-do_iterative_fd_io_iterate(void* _cookie, io_request* request,
+-	bool* _partialTransfer)
++do_iterative_fd_io_iterate_once(iterative_io_cookie* cookie,
++	io_request* request, bool* _partialTransfer)
+ {
+-	TRACE_RIO("[%ld] do_iterative_fd_io_iterate(request: %p)\n",
++	TRACE_RIO("[%ld] do_iterative_fd_io_iterate_once(request: %p)\n",
+ 		find_thread(NULL), request);
+ 
+ 	static const size_t kMaxSubRequests = 8;
+ 
+-	iterative_io_cookie* cookie = (iterative_io_cookie*)_cookie;
+-
+ 	request->DeleteSubRequests();
+ 
+ 	off_t requestOffset = cookie->request_offset;
+@@ -262,6 +277,64 @@ do_iterative_fd_io_iterate(void* _cookie, io_request* request,
+ }
+ 
+ 
++/*!	The iteration callback of the request. When the file vecs scheduled by a
++	call have all been transferred, IORequest::NotifyFinished() calls it again
++	for the next ones. A device that has no io() hook transfers them
++	synchronously, so that happens while the call that scheduled them is still
++	running: calling the next iteration from there would nest one level deeper
++	for every kMaxSubRequests vecs, and a fragmented file overflowed the kernel
++	stack. Instead, the call that is running does the next iteration once it
++	is done, also when the sub requests finished on another thread.
++*/
++static status_t
++do_iterative_fd_io_iterate(void* _cookie, io_request* request,
++	bool* _partialTransfer)
++{
++	iterative_io_cookie* cookie = (iterative_io_cookie*)_cookie;
++
++	while (true) {
++		int32 state = atomic_get(&cookie->iteration_state);
++		if (state == ITERATION_IDLE) {
++			if (atomic_test_and_set(&cookie->iteration_state,
++					ITERATION_RUNNING, ITERATION_IDLE) == ITERATION_IDLE) {
++				break;
++			}
++		} else if (atomic_test_and_set(&cookie->iteration_state,
++				ITERATION_AGAIN, state) == state) {
++			// leave the next iteration to the call that is running
++			return B_OK;
++		}
++	}
++
++	// The request may finish while we schedule its sub requests, which puts
++	// its reference to the cookie.
++	atomic_add(&cookie->reference_count, 1);
++
++	status_t error;
++	while (true) {
++		error = do_iterative_fd_io_iterate_once(cookie, request,
++			_partialTransfer);
++		if (error != B_OK || *_partialTransfer) {
++			// no sub requests are pending, the caller notifies the request
++			atomic_set(&cookie->iteration_state, ITERATION_IDLE);
++			break;
++		}
++
++		if (atomic_test_and_set(&cookie->iteration_state, ITERATION_IDLE,
++				ITERATION_RUNNING) == ITERATION_RUNNING) {
++			break;
++		}
++
++		// The sub requests were all finished, and the request wants the next
++		// file vecs.
++		atomic_set(&cookie->iteration_state, ITERATION_RUNNING);
++	}
++
++	put_iterative_io_cookie(cookie);
++	return error;
++}
++
++
+ static void
+ do_iterative_fd_io_finish(void* _cookie, io_request* request, status_t status,
+ 	bool partialTransfer, generic_size_t bytesTransferred)
+@@ -280,7 +353,7 @@ do_iterative_fd_io_finish(void* _cookie, io_request* request, status_t status,
+ 			status, partialTransfer, bytesTransferred);
+ 	}
+ 
+-	delete cookie;
++	put_iterative_io_cookie(cookie);
+ }
+ 
+ 
+@@ -540,6 +613,9 @@ do_iterative_fd_io(int fd, io_request* request, iterative_io_get_vecs getVecs,
+ 	iterationCookie->finished = finished;
+ 	iterationCookie->cookie = cookie;
+ 	iterationCookie->request_offset = request->Offset();
++	iterationCookie->reference_count = 1;
++		// the request's, put by do_iterative_fd_io_finish()
++	iterationCookie->iteration_state = ITERATION_IDLE;
+ 	iterationCookie->next_finished_callback = request->FinishedCallback(
+ 		&iterationCookie->next_finished_cookie);
+ 
+-- 
+2.56.1.windows.2
+

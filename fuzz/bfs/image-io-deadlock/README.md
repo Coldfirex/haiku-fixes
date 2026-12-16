@@ -44,3 +44,23 @@ file's "bfs inode" lock has 28 active readers; thread 17 "block
 notifier/writer" waits to write, thread 54 "scsi notifier 2" waits to read in
 bfs_io(), called from do_iterative_fd_io_iterate().
 So an existing bug, triggered in minutes; our 20 BFS fixes have no part in it.
+
+## Fix written (2026-12-15), not compiled or tested yet
+Branch vfs-iterative-io-image-file on main 4b0b53685d: T's commit (rebased) plus
+one commit. Only image files mounted directly (`mount -t bfs file dir`) are
+affected: the volume's fd is then the file itself, and its io() hook is
+bfs_io(). A file device (devfs, B_MOUNT_VIRTUAL_DEVICE) has no io() and
+transfers synchronously (that is T's case).
+For S_ISREG vnodes the call that started the request now waits for each batch
+of sub requests and schedules the next; the notifier only wakes it up. Up to 8
+extents per request stay asynchronous. Why the wait is safe: the outer
+requests are on a device, which the notifier can always continue; with images
+in images every level waits in its own caller.
+Cost: a request with more than 8 extents blocks its caller (page writer,
+read-ahead); to measure.
+Checks to do: fork/PR search, both builds, zrepro.sh stock vs fixed, image
+in image, failed sub request (the waiting call must wake), filerace/fsync.
+
+Also seen, not fixed: do_synchronous_iterative_vnode_io() (file system without
+io(), or no memory) treats B_BUFFER_OVERFLOW from get_vecs (more than 8 vecs)
+as an error and does not handle sparse vecs (offset -1). From reading only.

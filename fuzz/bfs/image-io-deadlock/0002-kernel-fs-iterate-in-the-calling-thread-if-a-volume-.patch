@@ -1,0 +1,161 @@
+From 1dac4c8f592737137f623c183a4acd742db4dceb Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 15 Dec 2026 18:16:53 -0600
+Subject: [PATCH 2/2] kernel/fs: iterate in the calling thread if a volume is
+ in a regular file
+
+When the sub requests of an iteration are done, the I/O scheduler's
+notifier thread schedules the next ones itself. If the volume is an image
+file that was mounted directly, that calls the io() hook of the file system
+the image file is on. bfs_io() read locks the inode and keeps the lock until
+the I/O has finished.
+
+When the block writer wants to write lock the inode of the image file in
+the meantime, the notifier waits behind it, the block writer waits for
+the active readers, and these wait for the notifier to report their I/O as
+finished. From then on no I/O of that disk finishes anymore. Filling a BFS
+image on a BFS volume from four threads got there within minutes.
+
+Now, for a regular file, the call that started the request waits for the sub
+requests and schedules the next ones. Requests that fit into one iteration
+are still asynchronous, and nothing changes for devices.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/fs/vfs_request_io.cpp | 53 +++++++++++++++++++++----
+ 1 file changed, 46 insertions(+), 7 deletions(-)
+
+diff --git a/src/system/kernel/fs/vfs_request_io.cpp b/src/system/kernel/fs/vfs_request_io.cpp
+index 479d6f7630..054bf8a88e 100644
+--- a/src/system/kernel/fs/vfs_request_io.cpp
++++ b/src/system/kernel/fs/vfs_request_io.cpp
+@@ -14,6 +14,7 @@
+ #endif
+ 
+ 
++#include <condition_variable.h>
+ #include <heap.h>
+ #include <AutoDeleterDrivers.h>
+ 
+@@ -55,17 +56,22 @@ struct iterative_io_cookie {
+ 	iterative_io_finished			finished;
+ 	void*							cookie;
+ 	off_t							request_offset;
++	off_t							request_end;
+ 	io_request_finished_callback	next_finished_callback;
+ 	void*							next_finished_cookie;
+ 	int32							reference_count;
+ 	int32							iteration_state;
++	bool							iterate_in_caller;
++	ConditionVariable				iteration_condition;
+ };
+ 
+ // iterative_io_cookie::iteration_state
+ enum {
+ 	ITERATION_IDLE = 0,
+ 	ITERATION_RUNNING,
+-	ITERATION_AGAIN
++	ITERATION_AGAIN,
++	ITERATION_FINISHED
++		// only used with iterate_in_caller
+ };
+ 
+ 
+@@ -285,6 +291,13 @@ do_iterative_fd_io_iterate_once(iterative_io_cookie* cookie,
+ 	for every kMaxSubRequests vecs, and a fragmented file overflowed the kernel
+ 	stack. Instead, the call that is running does the next iteration once it
+ 	is done, also when the sub requests finished on another thread.
++
++	If the file vecs are in a regular file (a mounted image file), the call that
++	started the request also waits for the sub requests, and does all
++	iterations (iterate_in_caller). The io() hook of a file system may have to
++	wait for a lock that is only released when other I/O has finished, so it
++	must not be called from the I/O scheduler's notifier thread that reports
++	the finished I/O.
+ */
+ static status_t
+ do_iterative_fd_io_iterate(void* _cookie, io_request* request,
+@@ -292,6 +305,11 @@ do_iterative_fd_io_iterate(void* _cookie, io_request* request,
+ {
+ 	iterative_io_cookie* cookie = (iterative_io_cookie*)_cookie;
+ 
++	// The request may finish while we schedule its sub requests, or once the
++	// running call knows about the next iteration, which puts the request's
++	// reference to the cookie.
++	atomic_add(&cookie->reference_count, 1);
++
+ 	while (true) {
+ 		int32 state = atomic_get(&cookie->iteration_state);
+ 		if (state == ITERATION_IDLE) {
+@@ -302,14 +320,13 @@ do_iterative_fd_io_iterate(void* _cookie, io_request* request,
+ 		} else if (atomic_test_and_set(&cookie->iteration_state,
+ 				ITERATION_AGAIN, state) == state) {
+ 			// leave the next iteration to the call that is running
++			if (cookie->iterate_in_caller)
++				cookie->iteration_condition.NotifyAll();
++			put_iterative_io_cookie(cookie);
+ 			return B_OK;
+ 		}
+ 	}
+ 
+-	// The request may finish while we schedule its sub requests, which puts
+-	// its reference to the cookie.
+-	atomic_add(&cookie->reference_count, 1);
+-
+ 	status_t error;
+ 	while (true) {
+ 		error = do_iterative_fd_io_iterate_once(cookie, request,
+@@ -320,8 +337,21 @@ do_iterative_fd_io_iterate(void* _cookie, io_request* request,
+ 			break;
+ 		}
+ 
+-		if (atomic_test_and_set(&cookie->iteration_state, ITERATION_IDLE,
+-				ITERATION_RUNNING) == ITERATION_RUNNING) {
++		if (cookie->iterate_in_caller) {
++			// Once everything is scheduled, there is no next iteration.
++			if (cookie->request_offset >= cookie->request_end)
++				break;
++
++			ConditionVariableEntry entry;
++			cookie->iteration_condition.Add(&entry);
++			if (atomic_get(&cookie->iteration_state) == ITERATION_RUNNING)
++				entry.Wait();
++
++			// The request is already finished if a sub request failed.
++			if (atomic_get(&cookie->iteration_state) == ITERATION_FINISHED)
++				break;
++		} else if (atomic_test_and_set(&cookie->iteration_state,
++				ITERATION_IDLE, ITERATION_RUNNING) == ITERATION_RUNNING) {
+ 			break;
+ 		}
+ 
+@@ -348,6 +378,11 @@ do_iterative_fd_io_finish(void* _cookie, io_request* request, status_t status,
+ 
+ 	put_fd(cookie->descriptor);
+ 
++	if (cookie->iterate_in_caller) {
++		atomic_set(&cookie->iteration_state, ITERATION_FINISHED);
++		cookie->iteration_condition.NotifyAll();
++	}
++
+ 	if (cookie->next_finished_callback != NULL) {
+ 		cookie->next_finished_callback(cookie->next_finished_cookie, request,
+ 			status, partialTransfer, bytesTransferred);
+@@ -613,9 +648,13 @@ do_iterative_fd_io(int fd, io_request* request, iterative_io_get_vecs getVecs,
+ 	iterationCookie->finished = finished;
+ 	iterationCookie->cookie = cookie;
+ 	iterationCookie->request_offset = request->Offset();
++	iterationCookie->request_end = request->Offset() + request->Length();
+ 	iterationCookie->reference_count = 1;
+ 		// the request's, put by do_iterative_fd_io_finish()
+ 	iterationCookie->iteration_state = ITERATION_IDLE;
++	iterationCookie->iterate_in_caller = S_ISREG(vnode->Type());
++	iterationCookie->iteration_condition.Init(iterationCookie,
++		"iterative I/O");
+ 	iterationCookie->next_finished_callback = request->FinishedCallback(
+ 		&iterationCookie->next_finished_cookie);
+ 
+-- 
+2.56.1.windows.2
+
