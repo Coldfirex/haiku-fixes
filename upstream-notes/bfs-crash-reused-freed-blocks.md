@@ -37,3 +37,11 @@ compared at each). diag.bundle itself, copied to the VM just before, was gone.
 So blocks freed by the checkout were given to the pack and written before the
 transaction that freed them had reached the disk; losing it brought the old
 file back with the new file's data. checkfs cannot see this.
+
+## Fix exists, not submitted
+hf bfs-fsync-durable, the "deferred frees" commit: freed blocks cannot be
+allocated again before the transaction that frees them is in the log. Order
+(bfs-submission-plan.md): bfs-journal-replay-races and
+bfs-log-flush-before-start first, then deferred frees + batch allocations +
+fsync gating. The git index case above is a test for it: stock must fail,
+the fix must not.

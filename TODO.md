@@ -345,6 +345,7 @@ so after replay the file owns blocks whose new data never reached the
 disk. Privacy issue as well as corruption. bfs-fsync-durable (deferred
 frees) only stops freed blocks from being reused before the free is
 logged; it does not order new data before the allocating transaction.
+The reuse itself was confirmed byte for byte on 2026-12-15: see upstream-notes/bfs-crash-reused-freed-blocks.md.
 Fix would be ext4-style "ordered" mode: write a transaction's newly
 allocated data blocks before its log entry.
 
