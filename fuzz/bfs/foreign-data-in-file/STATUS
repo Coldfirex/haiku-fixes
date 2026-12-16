@@ -13,3 +13,10 @@ Possible causes, none shown: blocks given out twice (stale group info, see abort
 Other files: 9245 source files compared with git, no foreign data found; no other file with these log lines under ~.
 Maybe the same as perf-scaling's wrong copy on VM 109 (combined build with the same page writer patches); not shown.
 The file itself is kept outside this repo.
+
+2026-12-16, 14:47: hard reset hole SHOWN on VM 108 (kernel c0e13f6e, bfs ed1ef143 = main c95e3026c6 + my open fixes; stock: running, v78).
+Test: reuse.pl (setup / run / check), 4 GB scratch disk, about 150 MiB free: 60 synced files of 4 MiB are replaced by rename while other
+files are written; hard reset after 4 to 6 s. First 2 rounds: 52 of 60 old files hold pages of the new files, mostly 768 of 1024 pages.
+checkfs -c finds nothing (0 not allocated, 0 already set), as with .git/index on VM 108.
+So this mechanism exists and gives the same picture. That it is what hit .git/index is likely, not shown (it needs a rewrite of the index
+before a reset: "git describe --dirty" in the build). It does not explain the wrong copy on VM 109: no reset there.
