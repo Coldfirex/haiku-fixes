@@ -1,4 +1,4 @@
-State: PATCH WRITTEN 2026-12-16, not compiled or tested. Belongs to RenkuOS #1448 (sync hangs after a USB disk is unplugged).
+State: TESTING 2026-12-16, not submitted. Works on x86_64 (unplug rounds by headless-boot); 32-bit and stress still to do. Belongs to RenkuOS #1448.
 found by: headless-boot session, one unplug run on VM 108 (their test build, without page-writer-foreign-page and page-writer-unwritable-rest). Backtraces: evidence/r1-bt-509.png (cp), -457 (page writer), -510 (device event).
 what happens:
 - cp waits in WaitIfOverQuota() <- do_cache_io() <- Inode::WriteAt() <- bfs_write().
@@ -14,4 +14,10 @@ needs for the test: usb-disk-removed-request (4cf802d52f, headless-boot), or req
 conflicts with page-writer-unwritable-rest (same lines): rebase whichever goes second.
 sync still returns no error for such pages: separate (raw write/sync error reporting).
 to check: other callers of WaitIfOverQuota(); BFS after a failed write in a transaction (hf TODO: panic after a journal write error); a disk that recovers; a slow disk that does not fail; default queue shared by several caches.
-test: headless-boot offers to repeat the same unplug run with a patch.
+test, x86_64 (evidence/run-v-0022.log, run and reported by headless-boot, VM 108, commit f4b339f092 + 4cf802d52f + their other #1448 fixes):
+- slow disk (limit 1 MB/s, 120 MB file): cp ends without an error in 124 s, data identical, no failed writes logged.
+- unplug during cp, 4 rounds: cp fails by itself (19 s and 22 s with unmount running, 2 s without, one not timed); before: never. sync ends in 0 to 2 s, once within 25 s. No panic. /boot intact 4 of 4.
+- without a manual unmount: cleaned up in about 6 s, disk plugged in again, written, checked, unmounted.
+- both rounds with a manual unmount still hang: lock order in vfs.cpp (unmount: sMountOpLock, then the KDiskDevice lock; device event: the other way round). Not this patch; headless-boot has a fix (vfs-unmount-root-ref). No overlap with vfs-notifier-vnode-free.
+- still 300 to 2000 lines per 5 s: "could not write back block" from block_cache.cpp, one per metadata block. Not changed by this patch; possible follow-up.
+to do: 32-bit (VM 109 is booked by nvmm-audit until about 04:00), stress soak on both, a disk that recovers, why cp took 19 to 22 s with unmount running (5 s expected), REVIEW.md, duplicate check, PR.md, ask the user.
