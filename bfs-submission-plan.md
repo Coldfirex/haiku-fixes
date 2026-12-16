@@ -19,6 +19,22 @@ boot file system; a regression in the journal or allocator damages disks.
 - Keep the diff in the style of the surrounding code; no refactors riding
   along.
 
+## 2026-12-16: the case is proven, and the order stays
+
+alan-be's hard reset test (fuzz/bfs/foreign-data-in-file/reuse.pl, VM 108, x86_64, same kernel): stock BFS put
+another file's data into 52 of 60 old, synced files in 8 of 8 rounds; with the fsync series (first 8 commits of
+bfs-journal-ioerror-1448 = local branch bfs-no-early-block-reuse, 82eeddafa0) 0 of 60 in 8 of 8, with similar
+amounts written. checkfs finds nothing in either case. The user agreed to my recommendation to submit this ahead of the #1448 unplug
+fixes. (1) below and the log full/wrap part of (2) are merged. What is left, as separate PRs in this order:
+
+A. bfs-journal-replay-races. Left: flush cost, fresh soak/crash run on current main, PR text.
+B. bfs-log-flush-before-start. Left: the same.
+C. fsync + deferred frees + batch allocations + gating + busy metadata blocks (the data loss fix). Needs A and B
+   first: without them fsync corrupted volumes in the 2026-12-01 crash campaigns. Left: rebase on the replacement of
+   #1495, reuse.pl on 32-bit, flush cost, soak, PR text that says fsync() gets slower (about 100 ms on a USB hard
+   disk, 0.4 ms before, when it did not make the data durable).
+The USB test disk is not attached to the laptop (2026-12-16 15:58), so the flush cost cannot be measured yet.
+
 ## Proposed order
 
 1. **Index errors at ENOSPC** (bfs-index-enospc). Local error handling in
