@@ -1,0 +1,296 @@
+From 3183d8125d0ec8b21cf43998918c102cf8563d2e Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 16 Dec 2026 06:10:23 -0600
+Subject: [PATCH] bfs: don't repair the block bitmap when inodes could not be
+ checked
+
+A repairing checkfs replaces the block bitmap by the blocks of the inodes it
+has visited. An inode that could not be opened for a passing reason, such as
+B_NO_MEMORY, or B_BUSY when the VFS is just freeing its vnode, was only
+reported, and its blocks, and for a directory those of everything in it, were
+marked as free. The same happened for an attribute directory, and when there
+was no memory to remember a directory for later.
+
+Remember that the check was incomplete, leave the bitmap and the indices alone
+in that case, and let checkfs fail with the reason. Stop the traversal when a
+directory cannot be pushed on the stack.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/file_systems/bfs/CheckVisitor.cpp  | 25 +++++-
+ .../kernel/file_systems/bfs/CheckVisitor.h    |  4 +
+ .../file_systems/bfs/FileSystemVisitor.cpp    | 80 +++++++++++++------
+ .../file_systems/bfs/FileSystemVisitor.h      |  4 +-
+ .../file_systems/bfs/kernel_interface.cpp     |  5 +-
+ 5 files changed, 90 insertions(+), 28 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
+index 05b887c432..7ae9cebf7b 100644
+--- a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
+@@ -32,7 +32,8 @@ struct check_index {
+ CheckVisitor::CheckVisitor(Volume* volume)
+ 	:
+ 	FileSystemVisitor(volume),
+-	fCheckBitmap(NULL)
++	fCheckBitmap(NULL),
++	fIncompleteStatus(B_OK)
+ {
+ }
+ 
+@@ -61,6 +62,7 @@ CheckVisitor::StartBitmapPass()
+ 		return B_NO_MEMORY;
+ 	}
+ 
++	fIncompleteStatus = B_OK;
+ 	memset(&Control().stats, 0, sizeof(check_control::stats));
+ 
+ 	// initialize bitmap
+@@ -121,6 +123,13 @@ CheckVisitor::WriteBackCheckBitmap()
+ 	// Should we fix errors? Were there any errors we can fix?
+ 	if ((Control().flags & BFS_FIX_BITMAP_ERRORS) != 0
+ 		&& (Control().stats.freed != 0 || Control().stats.missing != 0)) {
++		if (fIncompleteStatus != B_OK) {
++			// The blocks of an inode we could not visit would be marked free
++			FATAL(("not all inodes could be checked (%s), block bitmap is not "
++				"repaired\n", strerror(fIncompleteStatus)));
++			return fIncompleteStatus;
++		}
++
+ 		// If so, write the check bitmap back over the original one,
+ 		// and use transactions here to play safe - we even use several
+ 		// transactions, so that we don't blow the maximum log size
+@@ -373,6 +382,8 @@ CheckVisitor::OpenInodeFailed(status_t reason, ino_t id, Inode* parent,
+ 		} else
+ 			Control().status = B_ERROR;
+ 	} else {
++		// the inode may be fine, for example if there is not enough memory
++		NodeNotVisited(reason);
+ 		Control().status = B_OK;
+ 	}
+ 
+@@ -395,6 +406,9 @@ CheckVisitor::OpenBPlusTreeFailed(Inode* inode)
+ {
+ 	FATAL(("Could not open b+tree from inode at %" B_PRIdOFF "\n",
+ 		inode->ID()));
++
++	// We don't know what is in this directory
++	fIncompleteStatus = B_BAD_DATA;
+ 	return B_OK;
+ }
+ 
+@@ -411,6 +425,15 @@ CheckVisitor::TreeIterationFailed(status_t reason, Inode* parent)
+ }
+ 
+ 
++void
++CheckVisitor::NodeNotVisited(status_t reason)
++{
++	// The blocks of a damaged node cannot be found, anyway
++	if (reason != B_BAD_VALUE && reason != B_BAD_DATA)
++		fIncompleteStatus = reason;
++}
++
++
+ status_t
+ CheckVisitor::_RemoveInvalidNode(Inode* parent, BPlusTree* tree,
+ 	Inode* inode, const char* name)
+diff --git a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.h b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.h
+index 92f3766e3d..fc8b65fcf3 100644
+--- a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.h
++++ b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.h
+@@ -47,6 +47,7 @@ public:
+ 	virtual status_t			OpenBPlusTreeFailed(Inode* inode);
+ 	virtual status_t			TreeIterationFailed(status_t reason,
+ 									Inode* parent);
++	virtual void				NodeNotVisited(status_t reason);
+ 
+ private:
+ 			status_t			_RemoveInvalidNode(Inode* parent,
+@@ -72,6 +73,9 @@ private:
+ 			IndexStack			indices;
+ 
+ 			uint32*				fCheckBitmap;
++			status_t			fIncompleteStatus;
++									// why fCheckBitmap lacks blocks in use,
++									// or B_OK
+ };
+ 
+ 
+diff --git a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
+index 79db34a7dd..d28a06f0b2 100644
+--- a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
+@@ -146,12 +146,11 @@ FileSystemVisitor::Next()
+ 
+ 			if (inode->IsContainer() && !inode->IsIndex()) {
+ 				// push the directory on the stack, it will be visited after
+-				// its children
+-				fStack.Push(inode->BlockRun());
+-
+-				// the inode may be deleted behind our back, we keep a
+-				// reference so we can check for this
+-				vnode.Keep();
++				// its children; the inode may be deleted behind our back, we
++				// keep a reference so we can check for this
++				status = _Push(vnode, inode->BlockRun());
++				if (status != B_OK)
++					return status;
+ 				continue;
+ 			}
+ 
+@@ -162,7 +161,9 @@ FileSystemVisitor::Next()
+ 		// push it on the stack
+ 		if ((fFlags & VISIT_ATTRIBUTE_DIRECTORIES)
+ 				&& !inode->Attributes().IsZero()) {
+-			_PushAttributeDirectory(inode);
++			status = _PushAttributeDirectory(inode);
++			if (status != B_OK)
++				return status;
+ 		}
+ 
+ 		bool visitingCurrentDirectory = inode->BlockRun() == fCurrent;
+@@ -204,16 +205,19 @@ FileSystemVisitor::Start(uint32 flags)
+ 		if (vnode.InitCheck() != B_OK)
+ 			return vnode.InitCheck();
+ 
+-		vnode.Keep();
+-		fStack.Push(fVolume->Root());
++		status_t status = _Push(vnode, fVolume->Root());
++		if (status != B_OK)
++			return status;
+ 	}
+ 
+ 	if (fFlags & VISIT_INDICES) {
+ 		Vnode vnode(fVolume, fVolume->Indices());
+ 		if (vnode.InitCheck() == B_OK) {
+-			vnode.Keep();
+-			fStack.Push(fVolume->Indices());
+-		}
++			status_t status = _Push(vnode, fVolume->Indices());
++			if (status != B_OK)
++				return status;
++		} else
++			NodeNotVisited(vnode.InitCheck());
+ 	}
+ 
+ 	if (fFlags & VISIT_REMOVED) {
+@@ -223,8 +227,9 @@ FileSystemVisitor::Start(uint32 flags)
+ 		while (Inode* inode = iterator.Next()) {
+ 			Vnode vnode(fVolume, inode->ID());
+ 			if (vnode.InitCheck() == B_OK) {
+-				vnode.Keep();
+-				fStack.Push(inode->BlockRun());
++				status_t status = _Push(vnode, inode->BlockRun());
++				if (status != B_OK)
++					return status;
+ 				continue;
+ 			}
+ 
+@@ -237,7 +242,9 @@ FileSystemVisitor::Start(uint32 flags)
+ 
+ 			if ((fFlags & VISIT_ATTRIBUTE_DIRECTORIES) != 0
+ 				&& !inode->Attributes().IsZero()) {
+-				_PushAttributeDirectory(inode);
++				status = _PushAttributeDirectory(inode);
++				if (status != B_OK)
++					return status;
+ 			}
+ 		}
+ 	}
+@@ -362,10 +369,33 @@ FileSystemVisitor::TreeIterationFailed(status_t reason, Inode* parent)
+ }
+ 
+ 
++/*!	Called when the index directory or an attribute directory could not be
++	opened, and is therefore left out of the traversal.
++*/
++void
++FileSystemVisitor::NodeNotVisited(status_t reason)
++{
++}
++
++
+ //	#pragma mark - private
+ 
+ 
+-void
++/*!	Pushes an inode on the stack, which takes over the reference of \a vnode.
++	If that fails, the traversal must stop, as it would miss a whole directory.
++*/
++status_t
++FileSystemVisitor::_Push(Vnode& vnode, block_run run)
++{
++	status_t status = fStack.Push(run);
++	if (status == B_OK)
++		vnode.Keep();
++
++	return status;
++}
++
++
++status_t
+ FileSystemVisitor::_PushAttributeDirectory(Inode* inode)
+ {
+ 	// We may already be keeping the associated Vnode, so we can't
+@@ -373,13 +403,13 @@ FileSystemVisitor::_PushAttributeDirectory(Inode* inode)
+ 	// to it specifically. A node on the stack holds a reference, so
+ 	// push the attribute directory only if it could be opened.
+ 	Vnode attrNode(fVolume, inode->Attributes());
+-	if (attrNode.InitCheck() == B_OK) {
+-		attrNode.Keep();
+-		fStack.Push(inode->Attributes());
+-	} else {
+-		FATAL(("Could not open the attribute directory %" B_PRIdOFF
+-			" of inode %" B_PRIdINO ": %s\n",
+-			fVolume->ToBlock(inode->Attributes()), inode->ID(),
+-			strerror(attrNode.InitCheck())));
+-	}
++	if (attrNode.InitCheck() == B_OK)
++		return _Push(attrNode, inode->Attributes());
++
++	FATAL(("Could not open the attribute directory %" B_PRIdOFF
++		" of inode %" B_PRIdINO ": %s\n",
++		fVolume->ToBlock(inode->Attributes()), inode->ID(),
++		strerror(attrNode.InitCheck())));
++	NodeNotVisited(attrNode.InitCheck());
++	return B_OK;
+ }
+diff --git a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.h b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.h
+index 90eb9b8032..fb2119defe 100644
+--- a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.h
++++ b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.h
+@@ -50,9 +50,11 @@ public:
+ 	virtual status_t			OpenBPlusTreeFailed(Inode* inode);
+ 	virtual status_t			TreeIterationFailed(status_t reason,
+ 									Inode* parent);
++	virtual void				NodeNotVisited(status_t reason);
+ 
+ private:
+-			void				_PushAttributeDirectory(Inode* inode);
++			status_t			_Push(Vnode& vnode, block_run run);
++			status_t			_PushAttributeDirectory(Inode* inode);
+ 
+ private:
+ 			Volume*				fVolume;
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index 4f6e6acf7b..a02a62f18a 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -747,8 +747,11 @@ bfs_ioctl(fs_volume* _volume, fs_vnode* _node, void* _cookie, uint32 cmd,
+ 					// tells StopChecking() that we finished the pass
+ 
+ 				if (checker->Pass() == BFS_CHECK_PASS_BITMAP) {
+-					if (checker->WriteBackCheckBitmap() == B_OK)
++					status_t writeStatus = checker->WriteBackCheckBitmap();
++					if (writeStatus == B_OK)
+ 						status = checker->StartIndexPass();
++					else
++						checker->Control().status = writeStatus;
+ 				}
+ 			}
+ 
+-- 
+2.56.1.windows.2
+

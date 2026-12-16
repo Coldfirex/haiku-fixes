@@ -1,0 +1,59 @@
+From 1b9687df037e97f2490f5b5132afc54c70905545 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 16 Dec 2026 06:10:25 -0600
+Subject: [PATCH] Stack: keep the size when Push() has no memory to grow the
+ array
+
+Push() raised fMax before realloc(). When that failed, the next Push() found
+fUsed < fMax, and wrote beyond the end of the old array.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ headers/private/fs_shell/Stack.h | 5 +++--
+ headers/private/util/Stack.h     | 5 +++--
+ 2 files changed, 6 insertions(+), 4 deletions(-)
+
+diff --git a/headers/private/fs_shell/Stack.h b/headers/private/fs_shell/Stack.h
+index 63b91d83c1..dca6c4ee53 100644
+--- a/headers/private/fs_shell/Stack.h
++++ b/headers/private/fs_shell/Stack.h
+@@ -43,12 +43,13 @@ template<class T> class Stack {
+ 		fssh_status_t Push(T value)
+ 		{
+ 			if (fUsed >= fMax) {
+-				fMax += 16;
+-				T *newArray = (T *)realloc(fArray, fMax * sizeof(T));
++				T *newArray = (T *)realloc(fArray,
++					(fMax + 16) * sizeof(T));
+ 				if (newArray == NULL)
+ 					return FSSH_B_NO_MEMORY;
+ 
+ 				fArray = newArray;
++				fMax += 16;
+ 			}
+ 			fArray[fUsed++] = value;
+ 			return FSSH_B_OK;
+diff --git a/headers/private/util/Stack.h b/headers/private/util/Stack.h
+index d32a8023c6..21278afb5b 100644
+--- a/headers/private/util/Stack.h
++++ b/headers/private/util/Stack.h
+@@ -42,12 +42,13 @@ template<class T> class Stack {
+ 		status_t Push(T value)
+ 		{
+ 			if (fUsed >= fMax) {
+-				fMax += 16;
+-				T *newArray = (T *)realloc(fArray, fMax * sizeof(T));
++				T *newArray = (T *)realloc(fArray,
++					(fMax + 16) * sizeof(T));
+ 				if (newArray == NULL)
+ 					return B_NO_MEMORY;
+ 
+ 				fArray = newArray;
++				fMax += 16;
+ 			}
+ 			fArray[fUsed++] = value;
+ 			return B_OK;
+-- 
+2.56.1.windows.2
+

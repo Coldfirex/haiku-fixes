@@ -1,0 +1,2 @@
+# bootchk.sh: three checks of the boot volume, never a repair
+for i in 1 2 3; do n=$(grep -a -c "not becoming unbusy" /var/log/syslog); a=$(date +%s); checkfs -c /boot > ~/b64/t/bc.out 2>&1; echo "check $i rc $? $(($(date +%s)-a))s: could not be opened $(grep -a -c 'could not be opened' ~/b64/t/bc.out), $(grep -a 'nodes checked\|not allocated\|already set' ~/b64/t/bc.out | tr -d '\t' | tr '\n' ' ') unbusy lines $(($(grep -a -c 'not becoming unbusy' /var/log/syslog)-n))"; done; echo BOOTCHKEND
