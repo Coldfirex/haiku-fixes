@@ -85,3 +85,15 @@ Found on the way, not ours: mkfs on an image file leaves it registered as a
 file disk device (two open descriptors in kernel_team), so a volume with such
 a file on it cannot be unmounted ("busy") until `diskimage unregister <file>`.
 Same without the fix.
+
+## Tested on VM 108 (x86_64), 2026-12-16 (x86_64-2026-12-16.txt)
+Same bfs in both, only the image fix differs (kernels 23c5b927 / c0e13f6e, both
+with the two page writer patches).
+- Without: froze in round 16, "scsi notifier 1" waits for the inode rwlock that
+  sync and the Desktop wait for, too. With: 180 of 180 rounds right, image in
+  image right.
+- 256 MB image in 65536 pieces, 100 MB each, 5 runs: without 1335-1410 ms write,
+  1336-1409 read; with 1390-1732/1489-1845 in one series, 1187-1536/1203-1665 in
+  the other. No clear difference, too few runs for a small one.
+- stress-ng in the image, 8 loads of 60 s: all rc 0, checkfs clean.
+Open: failing sub requests (lapn/w65: test kernel with injected read errors, queued).
