@@ -22,3 +22,10 @@ without it 0 of 6. Cause open: revio makes and unlinks 512 MB files in each of 2
 be full while removed files are still being freed. nospc.sh/nospc.pl log the reason, queued (v71).
 Mistake found while reading: one list of saved groups per volume. A transaction inside another one while sub-transactions
 are separate (checkfs holds the journal) aborts too far, or makes the outer one forget its state. Fix before any PR.
+Mistake corrected 2026-12-16 11:00: 4a6959b3be (not compiled yet). The remembered info is dropped when a (sub) transaction
+starts in the block cache, not when one ends, so it always matches what an abort goes back to.
+Left over, by reading: when writing the log fails, the abort also undoes earlier batched transactions; the info of their
+groups is then stale.
+perf-scaling, VM 109, b5adc59911: 394767 aborts in about 15 minutes, no full group counted as not full, no panic (without
+the fix the first one came after 350560 aborts); stopped too early by a watchdog, 60 minute run going. The ENOSPC of
+revio also came in 6 of 6 of their runs without this fix.
