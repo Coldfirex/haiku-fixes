@@ -1,0 +1,8 @@
+use strict; my $src; {local $/; open F,'<mkcsv.pl'; $src=<F>} my ($ml)=$src=~/my \@m=\((.*?)\);\n/s; my @m=eval "($ml)"; die $@ if $@;
+my @n=(['mutex2_k','mt.mutex_2',.001],['mutex8_k','mt.mutex_8',.001],['rwlock8_k','mt.rwlock_8',.001],['signal2_k','mt.signal_2',.001],['fd_open_k','fd.open_8000',.001],['pread8_k','scal.pread_own_8',.001],['stat8_k','scal.stat_8',.001],['openclose8_k','scal.open_close_8',.001],['frame8_k','app.frame_8',.001],['wake_mean_us','sched.wake_mean_us',1],['wake_worst_us','sched.wake_worst_us',1],['mapmany_ms','vm.mapmany_us',.001],['udp_60k_mbit','udp.60k_mbit',1],['udp_60k_loss','udp.60k_loss',1],['udp_1472_mbit','udp.1472_mbit',1],['udp_8972_mbit','udp.8972_mbit',1],['udp_stalls','udp.stalls',1]);
+sub f{my $v=shift; $v>=1000?sprintf('%.0f',$v):$v>=100?sprintf('%.1f',$v):sprintf('%.2f',$v)}
+open O,'>dash/bench-all.csv'; print O "key,series,build,metric,median,min,max,passes\n";
+sub go{my($dir,$file,$ser,$bld,$k,$ms)=@_; for my $m (@$ms){ my @v; for my $f (glob "$dir/$file-[0-9]*.txt"){open F,$f; while(<F>){push @v,$1*$m->[2] if /^\Q$m->[1]\E\s+([0-9.eE+-]+)\s*$/}} @v=sort{$a<=>$b}@v; die "$file $m->[1] n=".@v unless @v==5; print O join(',',"$k:$m->[0]",$ser,$bld,$m->[0],f($v[2]),f($v[0]),f($v[4]),5),"\n" } }
+for my $q (qw(1434 1826 2109 2419 2619 2732 2848 2914)){ go('results',"v2-$q","source",$q,$q,\@m); go('results2',"r2-$q","source",$q,$q,\@n) }
+go('results','v2-2914open','open',2914,'2914open',\@m); go('results2','r2-2914open','open',2914,'2914open',\@n);
+my $i=0; for my $s ('','b','c','d'){ $i++; go('results',"v2-stock2732$s",'nightly',2732,"nightly-$i",\@m) } go('results2','r2-stock2732','nightly',2732,'nightly-5',\@n);
