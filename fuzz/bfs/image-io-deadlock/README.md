@@ -110,5 +110,5 @@ trunc.sh does that on purpose, with and without the fix (running).
 ## Truncated while mounted, VM 108, 2026-12-16 (trunc.sh)
 With the fix: panic in round 1 at unmount, "acquire_vnode(): node wasn't used!", free_vnode() ->
 WriteModified() -> vfs_write_pages() -> bfs_io(). Writing the pages of the cut-off image had failed before.
-That is the known bug PR #1361 (open) fixes, not in this code. Control without the fix: running. To do: both
-again with #1361, as this panic hides what comes after it. The laptop's hang of 2026-12-15 is still open.
+That is the known bug PR #1361 (open) fixes, not in this code. Control without the fix (kernel 23c5b927, same bfs): the same panic, same stack.
+Queued (v70): both kernels with #1361, twice 20 rounds each, as this panic hides what comes after it. The laptop's hang of 2026-12-15 is still open.

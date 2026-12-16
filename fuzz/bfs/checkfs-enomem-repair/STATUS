@@ -31,3 +31,10 @@ VM 109 (x86 gcc2), perf-scaling, 2026-12-16, 10 checkfs -c /boot each, idle: sto
 checkfs-busy-inodes/vm109-10-stock-10-patched.txt)
 VM 108: old test copies in ~/config/non-packaged (bfs715) are asked about every disk
 and crash on 2 of the images; move them aside before testing images.
+VM 108, 2026-12-16, final version (bfs 014bcfa1, with injected errors eef5b762; vm108-v67.txt):
+- incomplete check: rc 1 with and without -c, nothing repaired (first version: -c rc 0).
+- inode not openable only in the index pass: index rebuilt with 600 of 601 entries, rc 1; control 601 of 601, rc 0.
+- checkfs -c /boot 3 of 3 complete; revio 6 of 6; ckrev0 8 rounds clean, 80 files right, one load of 8 ended with
+  rc 2 (output lost, cause open); the damaged images that had hit bfs715 finish with that copy moved aside, the other 5
+  stop in Volume::Panic() as before.
+- not shown yet: that the old repair destroys files (the freed blocks are only used after a remount; v68).
