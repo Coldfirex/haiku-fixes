@@ -1,0 +1,6 @@
+State: 2026-12-16, OPEN. VM 108 (x86_64), kernel c0e13f6e (page writer patches), bfs ed1ef143.
+Seen twice, each time in the first build after a hard reset: "ld: final link failed: No space left on device" (kernel_core.o on /boot);
+the same build went through on the second try. 44.9 GiB free. Superblock and the 640 allocation groups agree (23542212 blocks free).
+The text misleads: binutils bfd/bfdio.c sets errno = ENOSPC for every write that failed or was short. The real error is not known yet.
+Suspects, none shown: short or failed write() in the file cache (PR #1136 describes such). Next: the link under strace after a boot (v80).
+Not the same as the ENOSPC that stress-ng's ftruncate() reports (abort-group-counters/STATUS): that one comes from the system call itself.
