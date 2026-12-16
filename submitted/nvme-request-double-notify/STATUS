@@ -23,3 +23,10 @@ round 4 (2026-12-15, evidence/round4/): QEMU NVMe, 1 GiB, blkdebug EIO on writes
 review: do_io() has one caller, every return path reports once; a LockMemory() failure leaves the buffer unlocked, NotifyFinished() only unlocks if locked; operations set full length or 0, so no partial transfer is cut short by SetUnfinished(); no new locks; nothing 32/64-bit dependent.
 sibling, not fixed here: nvme_disk_read()/write() ignore the request's status (nvme_disk_io() returns B_OK), so a raw transfer failing at its first block returns 0 instead of EIO.
 REVIEW.md: 2 commits, 1 file, +22/-13, one subsystem; Signed-off-by and Assisted-by present; no ported code; 80 columns; tested before/after on both architectures; revert plan. Driver error path: no hardware test possible on demand.
+2026-12-16 09:35: the same again on the laptop (build 2419, during a browser benchmark; KDL photos read by nvmm-audit,
+not stored here: they show the drive's serial number). Log of this boot: "apst disabled for this controller (quirk)",
+so APST is not the cause this time; then 2x "timed out waiting for interrupt", "switching to polling mode", "command timed
+out, resetting the controller", "Initialization timed out in state 2", "controller reset failed!", every I/O ENXIO
+("Device not accessible"), and this panic in the page writer. ints: nvme_disk 27372 (counted as unhandled), no other
+thread waiting for the drive. SK hynix PC300 1 TB, firmware 20005A00. Why the drive stops: open. To do: read the
+drive's SMART/error log after the restart (read only); see whether a PCI level reset could bring it back.
