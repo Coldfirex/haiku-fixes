@@ -18,3 +18,19 @@ only tests read() for < 0 and == 0 and writes as many bytes as reported: right d
 error. Candidate for the silent wrong copy on VM 109 (low memory there in both runs). NOT seen happening yet.
 Test: low.c (requests and a cp-like copy loop with memory short, 0xEE behind the buffer). x86_64, stock BFS, kernel without/with #1136: v83.
 32-bit: perf-scaling on VM 109, after their 2-hour run. The ld failure came back in the first build after a boot of v81 (third time).
+
+v83 (2026-12-16, VM 108 x86_64, 4 GB, page writer patches in all kernels, stock bfs 1ff99858), two boots per kernel:
+  write() from mapped files not loaded yet, 300 files, 4 write sizes: without #1136, and with only its vm.cpp change, 286 to 300 writes fail
+  with "Bad address"; with #1136 none fails and all files are right. file_cache_busy_test: 50 of 50 writes fail / PASSED.
+  So the ld failure is probably this (EFAULT shown as ENOSPC by bfdio.c); ld itself not traced.
+WRONG DATA UNDER LOW MEMORY, OPEN, cause not known:
+  low.c on VM 108: without #1136 0 of 174 and 0 of 183 copies wrong; only vm.cpp 0 of 181, 0 of 186; all of #1136 3 of 187 and 1 of 178 copies,
+  5 and 1 reads wrong: zeros, 128 KiB or multiples of it mostly, right size, no error. No errors or short counts in any run. Too few boots to
+  blame #1136.
+  Laptop, stock build 2419, rd2.c (reads only): 16 of 24148 + 8 of 12867 reads wrong with 2 MiB free at the lowest, 7 of 6412 with 72 MiB, 0 of
+  28579 with 250 MiB. Zeros, right count; reading again is right. So it happens without #1136 as well.
+  VM 109 (32-bit, no #1136, perf-scaling): 3 wrong copies by cp, whole 256 KiB pieces with OLD contents of cp's buffer.
+  The doubled count is ruled out for all of these. Main suspect: buffer pages taken for clean after a device read, dropped, then read back from
+  swap or zero-filled (vm.cpp change of #1136 is for that, but the zeros came with it too). A short transfer (read_from_file() ignores toRead) does
+  not fit the VM 109 copies, the buffer held a right block in between; the missing check is a gap of its own.
+  Next: v86, main without our patches, without/with #1136, 6 runs each, plus a kernel that checks the buffer right after the read.
