@@ -141,7 +141,7 @@ VM 108 also has the ~/nvmm test kit.
 
 ## BUrl and Services Kit audit (services-kit-audit/README.md, started 2026-12-12)
 
-- Watch the open PRs for reviewer replies and answer them: #1295, #1316, #1347, #1536, #1537.
+- Watch the open PRs for reviewer replies and answer them: #1295, #1347, #1536, #1537.
   The DruSatori bot reviews were all answered by 2026-12-14.
 - Optional, only if the user or a reviewer asks: follow-up PR so BUrl(const BPath&) encodes its
   path (only that constructor, not the general encode flag; B3 stays closed). Offered in the

@@ -228,6 +228,7 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | cookie-jar-replace-leak | [1317](https://github.com/RenkuOS/Source/pull/1317) | `114d1a78` | libnetservices: free replaced cookies and old cookie lists |
 | colorcontrol-archive-layout | [1374](https://github.com/RenkuOS/Source/pull/1374) | `5c01421e` | BColorControl: check what the archive constructor reads |
 | file-url-percent-decode | [1372](https://github.com/RenkuOS/Source/pull/1372) | `68582b28` | libnetservices: percent-decode the path of file: URLs |
+| cookie-path-match | [1316](https://github.com/RenkuOS/Source/pull/1316) | `8f16f76b` | libnetservices: match a cookie path against the whole request path |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 
