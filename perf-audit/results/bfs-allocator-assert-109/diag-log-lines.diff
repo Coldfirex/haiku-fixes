@@ -1,0 +1,44 @@
+diff --git a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
+index 171761c261..4787a6c847 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
+@@ -1005,6 +1005,9 @@ BlockAllocator::AllocateBlocks(Transaction& transaction, int32 groupIndex,
+ 
+ 		if (canFindGroupLargest && !group.fLargestValid
+ 			&& groupLargestLength >= 0) {
++			if (groupLargestLength == 0) {
++				dprintf("DIAGZL volume %" B_PRId32 " group %" B_PRId32 " is full, but counts %" B_PRId32 " free\n", fVolume->ID(), groupIndex, group.fFreeBits);
++			}
+ 			group.fLargestStart = groupLargestStart;
+ 			group.fLargestLength = groupLargestLength;
+ 			group.fLargestValid = true;
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+index 39cbd82f27..4afb058a98 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+@@ -1109,6 +1109,7 @@ status_t
+ Journal::_TransactionDone(bool success)
+ {
+ 	if (!success) {
++		dprintf("DIAGAB volume %" B_PRId32 " transaction %" B_PRId32 " aborted, sub %d\n", fVolume->ID(), fTransactionID, _HasSubTransaction());
+ 		if (_HasSubTransaction()) {
+ 			cache_abort_sub_transaction(fVolume->BlockCache(), fTransactionID);
+ 			// We can continue to use the parent transaction afterwards
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index 6f500767cf..25cd81aa99 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -101,8 +101,12 @@ iterative_io_get_vecs_hook(void* cookie, io_request* request, off_t offset,
+ {
+ 	Inode* inode = (Inode*)cookie;
+ 
+-	return file_map_translate(inode->Map(), offset, size, vecs, _count,
++	status_t status = file_map_translate(inode->Map(), offset, size, vecs, _count,
+ 		inode->GetVolume()->BlockSize());
++	if (status == B_OK && *_count == 0 && io_request_is_write(request)) {
++		dprintf("DIAGSW node %" B_PRIdINO " write at %" B_PRIdOFF " file size %" B_PRIdOFF " %s\n", inode->ID(), offset, inode->Size(), offset >= inode->Size() ? "behind" : "INSIDE");
++	}
++	return status;
+ }
+ 
+ 
