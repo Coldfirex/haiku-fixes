@@ -570,3 +570,4 @@ SLAAC after the first DISCOVER, CPUs idle; no backtraces taken
 (fuzz/bfs/all21-logs/r9-boot.txt).
 Not the DHCP deadlock #1130 (userland, merged) and not the spinning
 net_server above. Before fixing: PR search, upstream Haiku, forks.
+- BFS: checkfs (repair) writes its bitmap back even if inodes could not be opened (Out of memory on 32-bit): data loss risk, not reproduced yet: fuzz/bfs/checkfs-enomem-repair/
