@@ -561,3 +561,5 @@ To reproduce without the debugger: pause the disk in QEMU, or a blkdebug /
 throttled drive, for more than the driver's 20 s timeout.
 Log: perf-audit/results/disk-timeout-109/serial.txt
 - BFS: a repairing checkfs can leave blocks of files that grow meanwhile marked as free (fuzz/bfs/repair-misses-growing-files)
+- **vfs, RenkuOS issue #1552 (panic at close() after a forced unmount):** `put_fd()` (fd.cpp) can run `fd_free` twice: the `O_DISCONNECTED` branch has no lock and clears `ops` only afterwards. Read in main, not reproduced; vfs-unmount-root-ref does not cover it. Next: a test that forces the race, then a fix.
+- **kernel, zeros or old data from read() with memory nearly full:** seen on plain 2732 (x86_gcc2) and 2419 (x86_64), also with #1136. Cause open, see fuzz/bfs/ld-no-space-after-boot/STATUS. Also: `read_from_file()` ignores a short transfer.
