@@ -21,6 +21,6 @@ libnetservices2 was built from main bc482efaa7, with and without this change, on
 - `datasem` deletes the data thread's semaphore. Main: the application aborts. With this change, the queued, connected and new requests end with `SystemError`, the session can be deleted, and another session still works.
 - `controlsem` deletes the control thread's semaphore. Main: the application aborts. With this change, the connected request gets its 200, the queued, redirected and new ones end with `SystemError`, and another session still works.
 
-Results are the same on both architectures. Each test was then repeated 5 times on both without a failure, and was clean once with the guarded heap. 18 older tests (redirects, uploads, timeouts, cancellation) gave the same results as main on both, together with a second change (requests left behind when a session is deleted, a separate PR).
+Results are the same on both architectures. Each test was then repeated 5 times on both without a failure, and was clean once with the guarded heap. 18 older tests (redirects, uploads, timeouts, cancellation) gave the same results as main on both, together with a second change (#1536).
 
 Assisted-by: Claude Opus 5.5

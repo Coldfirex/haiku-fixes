@@ -89,6 +89,8 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | bfs-visitor-dir-cycle | [1512](https://github.com/RenkuOS/Source/pull/1512) | bfs: do not walk a directory twice in FileSystemVisitor | BFS fuzzing 2026-12-15 |
 | sched-latency-core-index | [1296](https://github.com/RenkuOS/Source/pull/1296) | scheduler: don't pick a negative core in the latency estimate | see STATUS |
 | sched-mode-root-check | [1297](https://github.com/RenkuOS/Source/pull/1297) | scheduler: only root may change the scheduler mode | see STATUS |
+| libnetservices2-cancel-on-quit | [1536](https://github.com/RenkuOS/Source/pull/1536) | libnetservices2: end all requests when a session is deleted | nstest quitqueue, quitstress; x86 + x86_64 |
+| libnetservices2-session-failure | [1537](https://github.com/RenkuOS/Source/pull/1537) | libnetservices2: keep the application alive after a session error | nstest sockclosed, datasem, controlsem; x86 + x86_64 |
 | tcp-reset-unaccepted | [1523](https://github.com/RenkuOS/Source/pull/1523) | tcp: reset connections that were never accepted | found with iperf3, 2026-12-15 |
 | page-writer-foreign-page | [1525](https://github.com/RenkuOS/Source/pull/1525) | kernel/vm: page writer must not take pages of another queue | two-disk soak, 2026-12-15 |
 | net-interface-lock-deadlock | [1529](https://github.com/RenkuOS/Source/pull/1529) | network/stack: don't hold the receive lock while a handler runs | no network after a boot, 2026-12-15 |
