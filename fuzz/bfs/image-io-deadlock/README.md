@@ -97,3 +97,12 @@ with the two page writer patches).
   the other. No clear difference, too few runs for a small one.
 - stress-ng in the image, 8 loads of 60 s: all rc 0, checkfs clean.
 Open: failing sub requests (lapn/w65: test kernel with injected read errors, queued).
+
+## Failing sub requests, VM 108, 2026-12-16 (x86_64-read-errors-2026-12-16.txt)
+Test kernel with both commits and injected read errors (einj.pl): every 41st read
+sub request of an image file fails, every 97th also cancels the rest of its batch.
+60 rounds of 4 parallel reads: 183 right, 57 read errors, 0 wrong data, no hang,
+both volumes could be unmounted.
+Open: the laptop stopped answering on 2026-12-15 with this fix, about a minute
+after the image file was truncated, probably while mounted (laptop-2026-12-15.md).
+trunc.sh does that on purpose, with and without the fix (running).
