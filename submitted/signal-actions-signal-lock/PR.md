@@ -16,7 +16,7 @@ What I am unsure about: nothing specific. `signal_lock` is a spinlock, so it is 
 
 ## Revert plan
 
-Revert eb22593a85 (`signal.cpp`, `team.cpp`, `thread_types.h`). Nothing depends on it; a revert brings back the team mutex on every signal delivery and `sigaction()` call. No ABI change.
+Revert 34ca8c0df4 (`signal.cpp`, `team.cpp`, `thread_types.h`). Nothing depends on it; a revert brings back the team mutex on every signal delivery and `sigaction()` call. No ABI change.
 
 ## How this was tested
 
