@@ -1,4 +1,4 @@
-From 739f6da6c460a304517ba6e1705ed19749047beb Mon Sep 17 00:00:00 2001
+From 7be1118d228f9b2592145e36834f80adb40d4ff0 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Wed, 16 Dec 2026 06:10:24 -0600
 Subject: [PATCH] bfs: don't wait for the journal in bfs_put_vnode() during a
@@ -14,14 +14,18 @@ Only the thread that runs the check skipped the trimming. Skip it in every
 thread during a check; the blocks still belong to the inode, and are trimmed
 when its vnode is freed the next time.
 
+Starting a check could fail and leave its visitor behind. Later checks then
+failed with B_BUSY, and the trimming would now be skipped until the next
+mount, so delete the visitor in that case.
+
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp | 4 +++-
- 1 file changed, 3 insertions(+), 1 deletion(-)
+ src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp | 8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
 
 diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
-index 6f500767cf..be4e7ed152 100644
+index 6f500767cf..0d47636b9c 100644
 --- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
 +++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
 @@ -342,7 +342,9 @@ bfs_put_vnode(fs_volume* _volume, fs_vnode* _node, bool reenter)
@@ -35,6 +39,24 @@ index 6f500767cf..be4e7ed152 100644
  		&& inode->NeedsTrimming()) {
  		Transaction transaction(volume, inode->BlockNumber());
  
+@@ -696,6 +698,7 @@ bfs_ioctl(fs_volume* _volume, fs_vnode* _node, void* _cookie, uint32 cmd,
+ 
+ 			if (user_memcpy(&checker->Control(), buffer,
+ 					sizeof(check_control)) != B_OK) {
++				volume->DeleteCheckVisitor();
+ 				return B_BAD_ADDRESS;
+ 			}
+ 
+@@ -703,7 +706,8 @@ bfs_ioctl(fs_volume* _volume, fs_vnode* _node, void* _cookie, uint32 cmd,
+ 			if (status == B_OK) {
+ 				file_cookie* cookie = (file_cookie*)_cookie;
+ 				cookie->open_mode |= BFS_OPEN_MODE_CHECKING;
+-			}
++			} else
++				volume->DeleteCheckVisitor();
+ 
+ 			return status;
+ 		}
 -- 
 2.56.1.windows.2
 

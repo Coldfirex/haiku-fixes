@@ -1,16 +1,22 @@
 2026-12-16. Found twice: nvmm-audit ("Out of memory", VM 109 after the stress
 list) and perf-scaling (B_BUSY on an idle boot volume with 300000 nodes, VM 109).
-Three local commits, NOT tested yet, not submitted:
+Three local commits, not submitted, being tested on x86_64 (VM 108); 32-bit (VM 109) to come:
 - bfs-check-incomplete-repair (on #1511 c72bc08ce9): a check that skipped an
   inode which may be fine does not write the bitmap; checkfs fails with the reason.
 - bfs-no-trim-during-check (on main): bfs_put_vnode() does not wait for the
-  journal while a check runs.
+  journal while a check runs. v2 (7be1118d22): also deletes the visitor when starting
+  a check fails; else no later check could start and nothing would be trimmed.
+  The flag is read without a lock, and only compared with NULL. Left over: a
+  thread that saw no check and is then overtaken by the start still waits; the
+  first commit then keeps the bitmap from being written.
 - stack-push-no-memory (on main): Stack::Push() keeps fMax when realloc() fails,
   otherwise the next Push() writes beyond the array.
 Not in Haiku master 97495bbb4e or RenkuOS main 4b0b53685d (2026-12-16), no PR for it.
-Forks R5OS and air/OS: not checked yet.
+Forks, 2026-12-16: R5OS main and air/OS master have the same code for all three; neither
+has a PR for it (R5OS #5512 changes checkfs in other places).
 Planned tests, VM 108: injtest.sh with a build where names INJECT* give B_BUSY
 (inject.pl), without and with the fix; bootchk.sh; revio, ckrev0, damaged images.
 Seen while reading, not fixed: the name checkfs prints for "could not be opened"
 can be that of the next inode, as VisitInode() overwrites it; resizing also goes
 on when an inode cannot be opened (ResizeVisitor, not looked into).
+All three on #1511 for tests: local branch checkfs-fixes-test (977efdf1e5).
