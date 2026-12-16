@@ -1,0 +1,6 @@
+State: LOCAL, not pushed as a branch, not submitted (2026-12-16). Part of RenkuOS issue #1448.
+branch: block-cache-failed-read (local), commit a0ebffe003
+bug: a block whose read failed stays counted as being read, so block_cache_delete() waits forever; threads waiting for it used the freed block.
+existing-prs: none found in RenkuOS; Haiku master, air/OS and R5OS had the same code (2026-12-15).
+tests: built and run on VM 108 (x86_64) with the other fixes. No failed read was logged in those rounds ('could not read block' = 0), so the fix itself is NOT exercised yet.
+to do: Revert plan, PR.md, 32-bit (VM 109), stress tests and REVIEW.md still open; not submitted.

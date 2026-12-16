@@ -1,0 +1,7 @@
+State: LOCAL, not pushed as a branch, not submitted (2026-12-16). Part of RenkuOS issue #1448.
+branch: vfs-unmount-root-ref (local), commit 7e77688c2a
+bug: unmount holds a reference to the root vnode while it waits for sMountOpLock; a forced unmount holds that lock and waits for the reference: deadlock (KDL backtraces 2026-12-15).
+existing-prs: none found in RenkuOS; Haiku master, air/OS and R5OS had the same code (2026-12-15).
+tests: built and run on VM 108 (x86_64) with the other fixes; that deadlock was not seen again. One unmount returned 'Invalid Argument' because the volume was gone by then.
+note: perf-scaling edits vfs.cpp too (vfs-notifier-vnode-free), alan-be's #1361 as well.
+to do: Revert plan, PR.md, 32-bit (VM 109), stress tests and REVIEW.md still open; not submitted.

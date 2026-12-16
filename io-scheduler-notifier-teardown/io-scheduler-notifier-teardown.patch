@@ -1,0 +1,126 @@
+From 08249017a69ea36331fbb4f3c230b71eb60eb5f1 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 15 Dec 2026 09:17:54 -0600
+Subject: [PATCH] kernel/device_manager: let the I/O notifier delete its own
+ scheduler
+
+When the last request on a removed disk finishes, its callback puts the
+last reference to the device's file descriptor. This uninitializes the
+driver, which deletes the I/O scheduler -- in the scheduler's own request
+notifier thread. The destructor's wait_for_thread() on that thread fails
+with EDEADLK, so the scheduler was destroyed under the running thread,
+which then panicked on the destroyed lock:
+
+  acquire_spinlock(): Failed to acquire spinlock ... (value: deadbeef)
+  IOSchedulerSimple::_RequestNotifier()
+
+In that case, let the destructor notify the remaining requests, and tell
+the notifier to exit without touching the object again.
+
+Seen while testing RenkuOS issue #1448 with a USB disk that was removed
+while files were copied to it.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../device_manager/IOSchedulerSimple.cpp      | 40 ++++++++++++++++---
+ .../kernel/device_manager/IOSchedulerSimple.h |  2 +
+ 2 files changed, 36 insertions(+), 6 deletions(-)
+
+diff --git a/src/system/kernel/device_manager/IOSchedulerSimple.cpp b/src/system/kernel/device_manager/IOSchedulerSimple.cpp
+index 67235d26a8..0d61cd2979 100644
+--- a/src/system/kernel/device_manager/IOSchedulerSimple.cpp
++++ b/src/system/kernel/device_manager/IOSchedulerSimple.cpp
+@@ -113,7 +113,8 @@ IOSchedulerSimple::IOSchedulerSimple(DMAResource* resource)
+ 	fRequestOwners(NULL),
+ 	fBlockSize(0),
+ 	fPendingOperations(0),
+-	fTerminating(false)
++	fTerminating(false),
++	fDeletedByNotifier(NULL)
+ {
+ 	mutex_init(&fLock, "I/O scheduler");
+ 	B_INITIALIZE_SPINLOCK(&fFinisherLock);
+@@ -152,8 +153,18 @@ IOSchedulerSimple::~IOSchedulerSimple()
+ 	if (fSchedulerThread >= 0)
+ 		wait_for_thread(fSchedulerThread, NULL);
+ 
+-	if (fRequestNotifierThread >= 0)
++	if (fRequestNotifierThread == find_thread(NULL)) {
++		// The callback of a finished request released the last reference to a
++		// removed device, so we are deleted by our own notifier thread. It
++		// cannot wait for itself: do its remaining work here, and tell it not
++		// to touch this object anymore when the callback returns.
++		while (IORequest* request = fFinishedRequests.RemoveHead())
++			_NotifyRequestFinished(request);
++
++		*fDeletedByNotifier = true;
++	} else if (fRequestNotifierThread >= 0) {
+ 		wait_for_thread(fRequestNotifierThread, NULL);
++	}
+ 
+ 	// destroy our belongings
+ 	mutex_lock(&fLock);
+@@ -908,11 +919,17 @@ IOSchedulerSimple::_RequestNotifier()
+ 
+ 		locker.Unlock();
+ 
+-		IOSchedulerRoster::Default()->Notify(IO_SCHEDULER_REQUEST_FINISHED,
+-			this, request);
++		bool deleted = false;
++		fDeletedByNotifier = &deleted;
++
++		_NotifyRequestFinished(request);
+ 
+-		// notify the request
+-		request->NotifyFinished();
++		if (deleted) {
++			// the request's callback deleted this object
++			return B_OK;
++		}
++
++		fDeletedByNotifier = NULL;
+ 	}
+ 
+ 	// never can get here
+@@ -920,6 +937,17 @@ IOSchedulerSimple::_RequestNotifier()
+ }
+ 
+ 
++void
++IOSchedulerSimple::_NotifyRequestFinished(IORequest* request)
++{
++	IOSchedulerRoster::Default()->Notify(IO_SCHEDULER_REQUEST_FINISHED, this,
++		request);
++
++	// This may delete this object, see the destructor.
++	request->NotifyFinished();
++}
++
++
+ /*static*/ status_t
+ IOSchedulerSimple::_RequestNotifierThread(void *_self)
+ {
+diff --git a/src/system/kernel/device_manager/IOSchedulerSimple.h b/src/system/kernel/device_manager/IOSchedulerSimple.h
+index 6d70f02c0a..a0870b8cf8 100644
+--- a/src/system/kernel/device_manager/IOSchedulerSimple.h
++++ b/src/system/kernel/device_manager/IOSchedulerSimple.h
+@@ -74,6 +74,7 @@ private:
+ 			status_t			_Scheduler();
+ 	static	status_t			_SchedulerThread(void* self);
+ 			status_t			_RequestNotifier();
++			void				_NotifyRequestFinished(IORequest* request);
+ 	static	status_t			_RequestNotifierThread(void* self);
+ 
+ 			void				_AddRequestOwner(IORequestOwner* owner);
+@@ -102,6 +103,7 @@ private:
+ 			off_t				fMinOwnerBandwidth;
+ 			off_t				fMaxOwnerBandwidth;
+ 	volatile bool				fTerminating;
++			bool*				fDeletedByNotifier;
+ };
+ 
+ 
+-- 
+2.56.1.windows.2
+

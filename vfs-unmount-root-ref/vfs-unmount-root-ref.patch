@@ -1,0 +1,86 @@
+From 7e77688c2a68dd118c5e6364948df8371407ed4c Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 15 Dec 2026 13:02:04 -0600
+Subject: [PATCH] vfs: don't hold the root vnode while waiting to unmount it
+
+fs_unmount() looked up the path's vnode, and kept the reference while it
+waited for sMountOpLock. When the disk of that volume is removed, the
+device manager force-unmounts it: that fs_unmount() holds sMountOpLock and
+waits until all vnode references are gone, including the one of the first
+thread. Neither ever continued, and as sMountOpLock is global, nothing
+could be mounted or unmounted anymore.
+
+Check that the path is a mount point while we have the reference, and then
+only remember the mount ID. The volume may now be gone when we get the
+lock, so return an error in this case instead of calling panic().
+
+Seen while testing RenkuOS issue #1448 with a USB disk that was removed
+while files were copied to it.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/fs/vfs.cpp | 29 +++++++++++++++--------------
+ 1 file changed, 15 insertions(+), 14 deletions(-)
+
+diff --git a/src/system/kernel/fs/vfs.cpp b/src/system/kernel/fs/vfs.cpp
+index e5ae9dfeab..f247bc712b 100644
+--- a/src/system/kernel/fs/vfs.cpp
++++ b/src/system/kernel/fs/vfs.cpp
+@@ -7900,38 +7900,39 @@ fs_unmount(char* path, dev_t mountID, uint32 flags, bool kernel)
+ 	FUNCTION(("fs_unmount(path '%s', dev %" B_PRId32 ", kernel %d\n", path,
+ 		mountID, kernel));
+ 
+-	VnodePutter pathVnode;
+ 	if (path != NULL) {
++		VnodePutter pathVnode;
+ 		err = path_to_vnode(path, true, pathVnode, NULL, kernel);
+ 		if (err != B_OK)
+ 			return B_ENTRY_NOT_FOUND;
++
++		if (pathVnode->mount->root_vnode != pathVnode.Get()) {
++			// not mountpoint
++			return B_BAD_VALUE;
++		}
++
++		// Only remember the ID: we must not hold a reference to the vnode while
++		// waiting for sMountOpLock. A forced unmount of the same volume holds
++		// that lock until all references are gone.
++		mountID = pathVnode->device;
+ 	}
+ 
+ 	// sync() first, so there's less to write during teardown
+-	err = fs_sync(path != NULL ? pathVnode->device : mountID);
++	err = fs_sync(mountID);
+ 	if (err != B_OK)
+ 		return err;
+ 
+ 	RecursiveLocker mountOpLocker(sMountOpLock);
+ 	ReadLocker mountLocker(sMountLock);
+ 
+-	mount = find_mount(path != NULL ? pathVnode->device : mountID);
++	mount = find_mount(mountID);
+ 	if (mount == NULL) {
+-		panic("fs_unmount: find_mount() failed on root vnode @%p of mount\n",
+-			pathVnode.Get());
++		// someone else unmounted it in the meantime
++		return B_BAD_VALUE;
+ 	}
+ 
+ 	mountLocker.Unlock();
+ 
+-	if (path != NULL) {
+-		if (mount->root_vnode != pathVnode.Get()) {
+-			// not mountpoint
+-			return B_BAD_VALUE;
+-		}
+-
+-		pathVnode.Unset();
+-	}
+-
+ 	// if the volume is associated with a partition, lock the device of the
+ 	// partition as long as we are unmounting
+ 	KDiskDeviceManager* ddm = KDiskDeviceManager::Default();
+-- 
+2.56.1.windows.2
+

@@ -1,0 +1,72 @@
+From a0ebffe00374b8c2a885db5737813c6f40bb9c58 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 15 Dec 2026 13:02:23 -0600
+Subject: [PATCH] block_cache: finish blocks that could not be read
+
+When get_cached_block() could not read a block, it removed the block from
+the cache without marking it unbusy. The cache's busy_reading_count then
+never reached zero again, so block_cache_delete() waited forever, and the
+volume could not be unmounted. Other threads that waited for the same block
+were not woken up, either.
+
+Call mark_block_unbusy_reading() before removing the block. Since the block
+is freed then, wait_for_busy_reading_block() must not access it anymore
+after waiting: wait only once there. Its only caller looks up the block
+again anyway. This also fixes the same use-after-free for blocks removed by
+the BlockPrefetcher after a failed read.
+
+Found while testing RenkuOS issue #1448 with a USB disk that was removed
+while files were copied to it.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/cache/block_cache.cpp | 20 ++++++++++----------
+ 1 file changed, 10 insertions(+), 10 deletions(-)
+
+diff --git a/src/system/kernel/cache/block_cache.cpp b/src/system/kernel/cache/block_cache.cpp
+index dbab2f51a5..cfb972a91c 100644
+--- a/src/system/kernel/cache/block_cache.cpp
++++ b/src/system/kernel/cache/block_cache.cpp
+@@ -1984,21 +1984,20 @@ mark_block_unbusy_reading(block_cache* cache, cached_block* block)
+ }
+ 
+ 
+-/*!	Cache must be locked.
++/*!	Cache must be locked, and the block must be busy reading.
++	The block may have been freed when this returns (if it could not be read),
++	so the caller must look it up again.
+ */
+ static void
+ wait_for_busy_reading_block(block_cache* cache, cached_block* block)
+ {
+-	while (block->busy_reading) {
+-		// wait for at least the specified block to be read in
+-		ConditionVariableEntry entry;
+-		cache->busy_reading_condition.Add(&entry);
+-		block->busy_reading_waiters = true;
++	ConditionVariableEntry entry;
++	cache->busy_reading_condition.Add(&entry);
++	block->busy_reading_waiters = true;
+ 
+-		rw_lock_write_unlock(&cache->lock);
+-		entry.Wait();
+-		rw_lock_write_lock(&cache->lock);
+-	}
++	rw_lock_write_unlock(&cache->lock);
++	entry.Wait();
++	rw_lock_write_lock(&cache->lock);
+ }
+ 
+ 
+@@ -2213,6 +2212,7 @@ retry:
+ 
+ 		rw_lock_write_lock(&cache->lock);
+ 		if (bytesRead < blockSize) {
++			mark_block_unbusy_reading(cache, block);
+ 			cache->RemoveBlock(block);
+ 			TB(Error(cache, blockNumber, "read failed", bytesRead));
+ 
+-- 
+2.56.1.windows.2
+

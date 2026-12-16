@@ -1,0 +1,8 @@
+State: LOCAL, not pushed as a branch, not submitted (2026-12-16). Part of RenkuOS issue #1448.
+branch: usb-disk-removed-request (local), commit 4cf802d52f
+bug: usb_disk_io() returned an error for a removed disk (no media, media change) without finishing the request; a part of a file's I/O was then never done, and unmount/sync waited in IORequest::Wait() forever (not killable).
+source: ported from air/OS dc5e9bef7b62 (jmgasper, #222), MIT, author kept; our change: the device lock is released before SetStatusAndNotify (its callback can reach usb_disk_close(), which takes it).
+existing-prs (2026-12-15): RenkuOS none found (usb_disk, usb_disk_io, unplug usb; #1521/#1522 are about DMA); main 4b0b53685d and haiku/master 284f5d05fe have the bug; air/OS and R5OS have the fix.
+tests: VM 108 (x86_64), EHCI usb-storage pulled with device_del during a copy, then unmount. Old driver: unmount stuck on a lost request in all 4 rounds looked at (KDL io_request: first part refused, never finished; second part canceled). Fixed driver (md5 614798de): 0 of 3. Built together with the other #1448 fixes and #1361/#1494/#1495, not alone. Media-change and no-media paths not tested.
+related: mmc_disk.cpp mmc_block_io() has the same pattern (read-only write, range check); separate change.
+to do: Revert plan, PR.md, 32-bit (VM 109), stress tests and REVIEW.md still open; not submitted.

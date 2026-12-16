@@ -1,0 +1,70 @@
+From 4cf802d52fe6f785109e509833b946a307251cf6 Mon Sep 17 00:00:00 2001
+From: jmgasper <jmgasper@gmail.com>
+Date: Tue, 15 Dec 2026 22:47:01 -0600
+Subject: [PATCH] usb_disk: finish requests for a disk that was removed
+
+usb_disk_io() returned an error for a removed disk (and for one without
+media, or during a media change) without finishing the request. When the
+request is a part of a file's I/O (do_iterative_fd_io()), nobody else
+finishes it, so the whole request was never done, and its thread waited
+in IORequest::Wait() forever. The request also kept its references to
+the file and the disk, so the volume stayed mounted.
+
+Finish the request with the error, as devfs, scsi_disk and scsi_cd do.
+
+Seen while testing RenkuOS issue #1448 with a USB disk that was removed
+while files were copied to it: unmount hung in fs_sync() ->
+VMCache::WriteModified() -> vfs_write_pages() -> IORequest::Wait(),
+while the disk's I/O scheduler was idle.
+
+Ported from air/OS (airos-works/haiku, MIT), commit dc5e9bef7b62, issue
+#222 there. Change for RenkuOS: the device lock is released before the
+request is finished. Its callback puts the file descriptor of the disk,
+which can close a removed disk, and usb_disk_close() takes that lock.
+
+Ported-from: air/OS https://github.com/airos-works/haiku commit dc5e9bef7b6257641c69db7122cd4b2a2042f957
+Ported-from-license: MIT
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../drivers/disk/usb/usb_disk/usb_disk.cpp    | 22 ++++++++++++++-----
+ 1 file changed, 16 insertions(+), 6 deletions(-)
+
+diff --git a/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp b/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp
+index 5c099a1ed5..67ede5be85 100644
+--- a/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp
++++ b/src/add-ons/kernel/drivers/disk/usb/usb_disk/usb_disk.cpp
+@@ -2584,14 +2584,24 @@ usb_disk_io(void *cookie, io_request *request)
+ 
+ 	MutexLocker deviceLocker(lun->device->lock);
+ 
++	// A request we do not take must be finished here: nobody else does it for
++	// a part of a file's I/O, and the whole request would wait forever (a write
++	// to a disk that was unplugged, for example).
++	status_t status = B_OK;
+ 	if (lun->device->removed)
+-		return B_DEV_NOT_READY;
+-	if (!lun->media_present)
+-		return B_DEV_NO_MEDIA;
+-
+-	if (lun->io_scheduler == NULL) {
++		status = B_DEV_NOT_READY;
++	else if (!lun->media_present)
++		status = B_DEV_NO_MEDIA;
++	else if (lun->io_scheduler == NULL) {
+ 		// We must be in the middle of a media change.
+-		return B_BUSY;
++		status = B_BUSY;
++	}
++	if (status != B_OK) {
++		// Finishing the request can release the last reference to a removed
++		// disk, and usb_disk_close() needs the lock.
++		deviceLocker.Unlock();
++		request->SetStatusAndNotify(status);
++		return status;
+ 	}
+ 
+ 	return lun->io_scheduler->ScheduleRequest(request);
+-- 
+2.56.1.windows.2
+
