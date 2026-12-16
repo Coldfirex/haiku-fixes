@@ -1,6 +1,8 @@
 # I/O notifier thread frees a deleted file, and deadlocks on the BFS journal
 
-Status: found 2026-12-15 (perf-scaling), cause proven, fix not written yet.
+Status: found and cause proven 2026-12-15 (perf-scaling); fix written (branch
+vfs-notifier-vnode-free on main 4641666a1f, patch here), NOT compiled or
+tested yet.
 
 ## What happened
 VM 108 (x86_64, main 4641666a1f + page-writer-unwritable-rest, kernel
@@ -41,9 +43,24 @@ RenkuOS PR search (iterative_io_finished_hook, put_vnode deadlock, notifier
 deadlock journal, vnode undertaker): only #1311 and #1361 (both ours), neither
 changes this.
 
-## Plan
-Let the last put of a finished I/O request go to the vnode undertaker. Where:
-to decide (a put_vnode() variant for the hooks, or the VFS holding the
-reference in do_iterative_fd_io()). put_vnode() itself must keep freeing at
-once for callers inside a transaction. Then: reproduce on main, soak with the
-fix, both architectures. Overlaps with #1311 (dec_vnode_ref_count).
+## Fix
+New put_vnode_async() (fs_interface.h, vfs.cpp): like put_vnode(), but the
+vnode undertaker frees the node. Used in the finished hooks of bfs, exfat and
+fat, the three that put a vnode (btrfs only unlocks; iso9660 and udf do
+nothing). fs_shell maps it to fssh_put_vnode(); userlandfs forwards to
+put_vnode(). put_vnode() itself is unchanged: bc46fb3e9a says immediate
+freeing is needed for unmount.
+
+Agreed with nvmm-audit: vfs_request_io.cpp stays with their image-io-deadlock
+fix; this one changes vfs.cpp and the hooks.
+
+## To do
+- Build: x86_64, x86_gcc2, fs_shell tools, userlandfs server.
+- Undertaker blocked on the journal: read, it waits like any other thread, and
+  finished I/O no longer depends on it. Confirm in the soak.
+- Unmount right after deleting a file under write: the queued node is busy, so
+  unmount can return B_BUSY. Compare with and without the fix.
+- Reproduce on main (1 hang in 4 runs so far), then soak with the fix, both
+  architectures; FAT and exFAT, too.
+- With and without #1311 and #1361 (both change vnode reference code).
+- REVIEW.md, PR.md, then ask the user.
