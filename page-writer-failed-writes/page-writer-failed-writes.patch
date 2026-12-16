@@ -1,4 +1,4 @@
-From 76193ea2ae6c108bcaa31ec5c2dcc422e1bf406b Mon Sep 17 00:00:00 2001
+From 464cadeb122b3e09015e2a8fa37bbb1b4a7b5c70 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Wed, 16 Dec 2026 00:07:02 -0600
 Subject: [PATCH] kernel/vm: fail writes when the page writer cannot write
@@ -21,8 +21,8 @@ Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
  src/system/kernel/vm/ModifiedPageQueue.h |  5 ++
- src/system/kernel/vm/vm_page_writer.cpp  | 91 +++++++++++++++++++++---
- 2 files changed, 86 insertions(+), 10 deletions(-)
+ src/system/kernel/vm/vm_page_writer.cpp  | 95 +++++++++++++++++++++---
+ 2 files changed, 89 insertions(+), 11 deletions(-)
 
 diff --git a/src/system/kernel/vm/ModifiedPageQueue.h b/src/system/kernel/vm/ModifiedPageQueue.h
 index c367f8edb1..33d077624d 100644
@@ -48,7 +48,7 @@ index c367f8edb1..33d077624d 100644
  private:
  	static	ConditionVariable	sUnderQuotaCondition;
 diff --git a/src/system/kernel/vm/vm_page_writer.cpp b/src/system/kernel/vm/vm_page_writer.cpp
-index 0320fa9c9e..afd6d5d8f1 100644
+index 0320fa9c9e..54c173396b 100644
 --- a/src/system/kernel/vm/vm_page_writer.cpp
 +++ b/src/system/kernel/vm/vm_page_writer.cpp
 @@ -57,6 +57,11 @@
@@ -82,6 +82,15 @@ index 0320fa9c9e..afd6d5d8f1 100644
  		fPage->modified = true;
  		if (!fCache->temporary)
  			vm_page_set_state(fPage, PAGE_STATE_MODIFIED);
+@@ -398,7 +400,7 @@ PageWriteTransfer::SetStatus(status_t status, size_t transferred)
+ 	// only succeed if all pages up to the last one have been written fully
+ 	// and the last page has at least been written partially
+ 	if (status == B_OK && transferred <= (fPageCount - 1) * B_PAGE_SIZE)
+-		status = B_ERROR;
++		status = B_PARTIAL_WRITE;
+ 
+ 	fStatus = status;
+ }
 @@ -464,8 +466,10 @@ PageWriterRun::AddPage(vm_page* page)
  	\return The number of pages that could not be written or otherwise handled.
  */
@@ -169,14 +178,16 @@ index 0320fa9c9e..afd6d5d8f1 100644
  
  	PageWriteTransfer transfer;
  	bool transferEmpty = true;
-@@ -901,8 +930,12 @@ vm_page_write_modified_page_range(struct VMCache* cache, uint32 firstPage,
+@@ -901,8 +930,14 @@ vm_page_write_modified_page_range(struct VMCache* cache, uint32 firstPage,
  		status_t status = transfer.Schedule(0);
  		cache->Lock();
  
 -		for (int32 i = 0; i < usedWrappers; i++)
 -			wrappers[i]->Done(status);
 +		for (int32 i = 0; i < usedWrappers; i++) {
-+			if (!wrappers[i]->Done(status)) {
++			// (a short write is no error of the disk: the file was cut after we
++			// took its pages, and those behind its new end are about to go)
++			if (!wrappers[i]->Done(status) && status != B_PARTIAL_WRITE) {
 +				failedPages++;
 +				error = status;
 +			}
@@ -184,7 +195,7 @@ index 0320fa9c9e..afd6d5d8f1 100644
  
  		usedWrappers = 0;
  
-@@ -930,6 +963,11 @@ vm_page_write_modified_page_range(struct VMCache* cache, uint32 firstPage,
+@@ -930,6 +965,11 @@ vm_page_write_modified_page_range(struct VMCache* cache, uint32 firstPage,
  		it = cache->pages.GetIterator(nextOffset, true, true);
  	}
  
@@ -196,7 +207,7 @@ index 0320fa9c9e..afd6d5d8f1 100644
  	if (wrapperPool != stackWrappersPool) {
  		delete[] wrapperPool;
  		delete[] wrappers;
-@@ -1109,6 +1147,33 @@ ModifiedPageQueue::IsOverQuota(page_num_t additionalPages)
+@@ -1109,6 +1149,33 @@ ModifiedPageQueue::IsOverQuota(page_num_t additionalPages)
  }
  
  
@@ -230,7 +241,7 @@ index 0320fa9c9e..afd6d5d8f1 100644
  status_t
  ModifiedPageQueue::WaitIfOverQuota(page_num_t additionalPages,
  	bigtime_t timeout, uint32 flags)
-@@ -1127,6 +1192,12 @@ ModifiedPageQueue::WaitIfOverQuota(page_num_t additionalPages,
+@@ -1127,6 +1194,12 @@ ModifiedPageQueue::WaitIfOverQuota(page_num_t additionalPages,
  			return B_OK;
  
  		fPageWriterCondition.WakeUp();
