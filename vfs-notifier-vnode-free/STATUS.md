@@ -120,3 +120,16 @@ Output: page-writer-failed-writes/evidence/soak-all-109-x86.out
 - 2026-12-16: rebased on main bc482efaa7 without conflicts (local branch perf-pw5). #1311 (put_vnode() without locks) is in that main: put_vnode_async() uses the same dec_vnode_ref_count(), only with reenter = false, so the last reference still goes to the undertaker. Not yet built or tested together.
 - 2026-12-16: exFAT part dropped: gExfatVnodeOps has no io() hook, so exfat_io() and its finished hook are never called (gcc warns about it), and exFAT is read-only here. No exFAT test needed. Checked all users of do_iterative_fd_io(): only bfs and fat put a node in the finished hook in use; btrfs and exfat have io() = NULL, iso9660, udf and userlandfs don't put one there.
 - 2026-12-16: the four patches (with the dead exFAT part) build for x86_gcc2 on main bc482efaa7, no new warning in the changed files. kernel_x86 3fdc271b, bfs 18d15b6c, usb_disk eaee5542. Soak on VM 109 running.
+
+## 32-bit soak on main bc482efaa7, 2026-12-16
+
+VM 109 (x86_gcc2), the four page writer/vnode patches alone (perf-pw5, kernel 3fdc271b, bfs 18d15b6c,
+proven loaded), 6 x 300 s on two disks: 622 copies, 1 bad (disk full), same after remount, no hang,
+0 panics. checkfs -c on both disks: 0 not allocated, 0 already set.
+In the serial log, all during revio/filerace:
+- 2 x "vm_page_write_modified_page_range: failed to write 8 pages ...: General system error". The log
+  line is new with page-writer-failed-writes; main drops this error silently. Why the write failed is
+  not known yet (the file could have been cut at that moment).
+- 984 x "bfs: Could not find value in index", none in the joint build soak earlier that day. Looks
+  like the bug of #1502 (filerace); not checked. These patches do not touch BFS indices.
+Output: page-writer-failed-writes/evidence/soak-newmain-109-x86.out

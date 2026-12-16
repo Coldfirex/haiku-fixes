@@ -36,3 +36,16 @@ VM 109 (x86_gcc2), this patch together with the other page writer and vnode patc
 write" lines, 540447 "is busy!" lines on the serial port. One revio stopped on the full 4 GB disk.
 Output: page-writer-failed-writes/evidence/soak-all-109-x86.out
 - 2026-12-16: rebased on main bc482efaa7 without conflicts (local branch perf-pw5, stacked on #1525; order #1525, page-writer-unwritable-rest, vfs-notifier-vnode-free, page-writer-failed-writes). Patch here re-exported. Not yet built on that main.
+
+## 32-bit soak on main bc482efaa7, 2026-12-16
+
+VM 109 (x86_gcc2), the four page writer/vnode patches alone (perf-pw5, kernel 3fdc271b, bfs 18d15b6c,
+proven loaded), 6 x 300 s on two disks: 622 copies, 1 bad (disk full), same after remount, no hang,
+0 panics. checkfs -c on both disks: 0 not allocated, 0 already set.
+In the serial log, all during revio/filerace:
+- 2 x "vm_page_write_modified_page_range: failed to write 8 pages ...: General system error". The log
+  line is new with page-writer-failed-writes; main drops this error silently. Why the write failed is
+  not known yet (the file could have been cut at that moment).
+- 984 x "bfs: Could not find value in index", none in the joint build soak earlier that day. Looks
+  like the bug of #1502 (filerace); not checked. These patches do not touch BFS indices.
+Output: page-writer-failed-writes/evidence/soak-newmain-109-x86.out
