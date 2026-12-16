@@ -28,7 +28,8 @@ All BFS fixes from this fuzzing were tested together, with the first version of 
 - Repeated on the x86 gcc2 VM on 2026-12-16 with all 20 BFS fixes and a fix for the page writer hang that had stopped `revio`: 50 of 50 stressors ran without a failure (17 of them have nothing to test on this system), including `revio` and `filerace`. `revio` had shown a mistake in the first version of #1502, which is corrected there; this run has the corrected version.
 - Extended version, x86 gcc2 VM, undamaged 4 GB volume: `stress-ng --revio 1 --filerace 2` for 45 s, then `rm -rf` with a repairing `checkfs` three times right behind it while other files are written. 20 rounds: `checkfs` always clean, the files of the 14 rounds that were compared are right. With the first version, 6 rounds left a negative count of used blocks, blocks of inodes in use marked as free, and 6 of 60 files could not be created. These kernels also had a fix for the page writer hang.
 - One of the two runs of that test stopped for more than 4 minutes after 6 rounds; the cause is not known yet.
-- Extended version on x86_64 and with the damaged images: not tested yet, so this PR is a draft.
+- Extended version, x86_64 VM: the same load and a repairing `checkfs` at the same time, 8 rounds: `checkfs` clean, all 80 files right. In one round the stress-ng load ended with exit code 2; its output was lost, so the reason is not known. The 100 saved damaged images in the running kernel: the same 5 stop in `Volume::Panic()`, the others finish.
+- Not tested: a removed inode that has attributes and cannot be opened while `checkfs` runs.
 - x86 gcc2 VM: 120 cycles of random appends, cuts and `fsync()` with remount, comparison and `checkfs`, 0 wrong bytes; 12 hard resets during writes, all 572 MB that `sync()` had written were right.
 
 First version, on main ee10160f62 with all 20 BFS fixes, kernel from the nightly hrev60072+2732, built 2026-12-13:
@@ -45,5 +46,6 @@ First version, on main ee10160f62 with all 20 BFS fixes, kernel from the nightly
 Assisted-by: Claude Opus 5.5
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
 
 
