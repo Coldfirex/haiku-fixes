@@ -370,8 +370,12 @@ Seen in full-disk soaks, stock included: mount reports "volume reports N
 used blocks, correct is M" (off by a few blocks on stock). AllocationGroup
 counters and superblock used_blocks are updated in memory and not
 restored when a transaction is aborted (see the TODO in
-AllocationGroup::Allocate()). Harmless (corrected at mount), but statfs is
-slightly wrong until then.
+AllocationGroup::Allocate()). It is corrected at mount, but statfs is
+slightly wrong until then. Not harmless: a full group with too high a free
+count gets a "largest range" of length 0, and freeing a run at its block 0
+then fails the assertion in AllocationGroup::Free() (kernel panic, VM 109,
+2026-12-16). Evidence: perf-audit/results/bfs-allocator-assert-109/README.md.
+alan-be has the fix (restore the group counters on abort, on top of #1495).
 
 ## VFS: every unlink() frees the parent directory's vnode
 
