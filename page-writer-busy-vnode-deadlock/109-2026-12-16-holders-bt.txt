@@ -1,0 +1,110 @@
+kdebug> mutex 0x82960a84
+mutex 0x82960a84:
+  name:            bfs journal
+  flags:           0x0
+  holder:          91
+  waiting threads: 23329 16 23327
+kdebug> mutex 0x801c9404
+mutex 0x801c9404:
+  name:            debug output
+  flags:           0x0
+  holder:          55
+  waiting threads: 23311
+kdebug> running
+thread         id  state     wait for  object      cpu pri  stack      team  name
+0x82ccea00     55  running   -                       1  11  0x81aa2000    1  page writer: /dev/disk/scsi/1/0
+0x82cc4380     92  running   -                       0   5  0xcd565000    1  syslog sender
+kdebug> ready
+thread         id  state     wait for  object      cpu pri  stack      team  name
+0x801dd500      1  ready     -                       -   0  0x81001000    1  idle thread 1
+0x801dd960      2  ready     -                       -   0  0x819ec000    1  idle thread 2
+0xdfc25180    187  ready     -                       -  15  0x8182c000  144  w:159:Deskbar
+kdebug> bt 16
+stack trace for thread 16 "vnode undertaker"
+    kernel stack: 0x81a06000 to 0x81a0a000
+frame               caller     <image>:function + offset
+ 0 81a09e34 (+  80) 8008a4b1   <kernel_x86> thread_block + 0x101
+ 1 81a09e74 (+  64) 8009b18b   <kernel_x86> _mutex_lock(mutex*: 0x815a02a4, void*: 0x815a02a4) + 0x1cb
+ 2 81a09e84 (+  16) 8009b28f   <kernel_x86> recursive_lock_lock + 0x2f
+ 3 81a09ec4 (+  64) 8158e7a6   <bfs> Journal<0x82960a80>::Lock[clone .localalias] (Transaction*: 0x81a09f14, false) + 0x26
+ 4 81a09ee4 (+  32) 8158fd34   <bfs> Transaction<0x81a09f14>::Start(Volume*: 0x82ce2a00, int64: 5313190) + 0x34
+ 5 81a09f44 (+  96) 815995ab   <bfs> bfs_remove_vnode(fs_volume*: 0x82d2fb18, fs_vnode*: 0xc278b548, false) + 0x8b
+ 6 81a09f84 (+  64) 80108af0   <kernel_x86> free_vnode(vnode*: 0xcccccccc, true) + 0x1b0
+ 7 81a09fc4 (+  64) 8010ad6e   <kernel_x86> vnode_undertaker(void*: NULL) + 0x7e
+ 8 81a09fe4 (+  32) 8008d186   <kernel_x86> common_thread_entry(void*: 0x81a09ff0) + 0x36
+kdebug> bt 23311
+stack trace for thread 23311 "page writer: /dev/disk/virtual/"
+    kernel stack: 0x8161a000 to 0x8161e000
+frame               caller     <image>:function + offset
+ 0 8161dda4 (+  80) 8008a4b1   <kernel_x86> thread_block + 0x101
+ 1 8161dde4 (+  64) 8009b18b   <kernel_x86> _mutex_lock(mutex*: 0x801c9404, void*: NULL) + 0x1cb
+ 2 8161de24 (+  64) 800b402a   <kernel_x86> dprintf_args(char const*: 0xdfe39e40 "Œ€", char*: 0x8161ded4, true) + 0x2a
+ 3 8161de34 (+  16) 800b4c71   <kernel_x86> dprintf + 0x31
+ 4 8161de94 (+  96) 8010cccd   <kernel_x86> get_vnode(int32: -2124292424, int64: 0, vnode**: 0x80157cae, false, int32: -538827484) + 0x2bd
+ 5 8161dec4 (+  48) 80113a07   <kernel_x86> vfs_get_vnode + 0x27
+ 6 8161df04 (+  64) 80057187   <kernel_x86> VMVnodeCache<0xdfe224d8>::AcquireUnreferencedStoreRef() + 0x37
+ 7 8161dfc4 (+ 192) 8014c40b   <kernel_x86> ModifiedPageQueue<0xe5cff670>::_PageWriter() + 0x56b
+ 8 8161dfe4 (+  32) 8008d186   <kernel_x86> common_thread_entry(void*: 0x8161dff0) + 0x36
+kdebug> bt 23327
+stack trace for thread 23327 "stress-ng"
+    kernel stack: 0x8197c000 to 0x81980000
+      user stack: 0x723e2000 to 0x763e2000
+frame               caller     <image>:function + offset
+ 0 8197fd1c (+  80) 8008a4b1   <kernel_x86> thread_block + 0x101
+ 1 8197fd5c (+  64) 8009b18b   <kernel_x86> _mutex_lock(mutex*: 0x815a02a4, void*: 0x815a02a4) + 0x1cb
+ 2 8197fd6c (+  16) 8009b28f   <kernel_x86> recursive_lock_lock + 0x2f
+ 3 8197fdac (+  64) 8158e7a6   <bfs> Journal<0x82960a80>::Lock[clone .localalias] (Transaction*: 0x8197fe9c, false) + 0x26
+ 4 8197fdcc (+  32) 8158fd34   <bfs> Transaction<0x8197fe9c>::Start(Volume*: 0x82ce2a00, int64: 4789168) + 0x34
+ 5 8197fe3c (+ 112) 815892d8   <bfs> Inode<0xe59a1c48>::WriteAt[clone .localalias] (Transaction&: 0x8197fe9c, int64: 134, unsigned char const*: 0x17b95c, unsigned long*: 0x8197ff58) + 0x588
+ 6 8197fecc (+ 144) 81599b2f   <bfs> bfs_write(fs_volume*: 0x82d2fb18, fs_vnode*: 0xc2784828, void*: 0x80fb31e0, int64: 134, void const*: 0x17b95c, unsigned long*: 0x8197ff58) + 0xdf
+ 7 8197fefc (+  48) 80105279   <kernel_x86> file_write(file_descriptor*: 0xcd859c20, int64: 134, void const*: 0x17b95c, unsigned long*: 0x8197ff58) + 0x59
+ 8 8197ff4c (+  80) 800f891d   <kernel_x86> common_user_io(int32: 1554780, int64: 4294967343, void*: 0x17b95c, uint32: 0x2f (47), true) + 0xed
+ 9 8197ffa8 (+  92) 80162cf5   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x8197ffa8 (end = 0x81980000)
+ eax 0x97          ebx 0x1f54278      ecx 0x17b83c    edx 0x7d040114
+ esi 0x17b95c      edi 0x2f           ebp 0x17b868    esp 0x8197ffdc
+ eip 0x7d040114 eflags 0x202     user esp 0x17b83c
+ vector: 0x63, error code: 0x0
+10 0017b868 (+   0) 7d040114   <commpage> commpage_syscall + 0x04
+11 0017b8a8 (+  64) 013f6ecc   </boot/system/bin/stress-ng> pr_fd (nearest) + 0xac
+12 0017d978 (+8400) 013f7397   </boot/system/bin/stress-ng> pr_fd (nearest) + 0x577
+13 0017d998 (+  32) 013f7657   </boot/system/bin/stress-ng> pr_inf + 0x17
+14 0017d9d8 (+  64) 0140d743   </boot/system/bin/stress-ng> stress_workload_waste_time (nearest) + 0x2983
+15 0017d9f8 (+  32) 01578f1e   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0x26e
+16 0017da18 (+  32) 7d0401e9   <commpage> commpage_signal_handler + 0x49
+17 763e1088 (+1982215792) 7d040114   <commpage> commpage_syscall + 0x04
+18 763e10a8 (+  32) 01f17b83   </boot/system/lib/x86/libroot.so> waitpid + 0x23
+19 763e1118 (+ 112) 0140e55c   </boot/system/bin/stress-ng> stress_bogo_max_ops_zero (nearest) + 0xac
+20 763e11e8 (+ 208) 015794b7   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0x807
+21 763e16b8 (+1232) 013ecedf   </boot/system/bin/stress-ng> main + 0x2f3f
+22 763e16e8 (+  48) 013ed2f0   </boot/system/bin/stress-ng> _start + 0x40
+23 763e1728 (+  64) 00f52f30   </boot/system/runtime_loader> runtime_loader + 0x134
+24 00000000 (+   0) 7d040258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 91
+stack trace for thread 91 "daemon"
+    kernel stack: 0x8126d000 to 0x81271000
+      user stack: 0x759e5000 to 0x75a25000
+frame               caller     <image>:function + offset
+ 0 81270bec (+  80) 8008a4b1   <kernel_x86> thread_block + 0x101
+ 1 81270c2c (+  64) 80058396   <kernel_x86> ConditionVariableEntry<0x81270c70>::Wait(uint32: 0x1 (1), int64: 0) + 0xd6
+ 2 81270c9c (+ 112) 8014cab2   <kernel_x86> ModifiedPageQueue<0x80a51518>::WaitIfOverQuota(int64: 1, int64: 0, uint32: 0x1 (1)) + 0xd2
+ 3 81270d4c (+ 176) 800540a2   <kernel_x86> do_cache_io(void*: 0x7aa97, void*: NULL, int64: -9140320046120040100, uint32: 0x1 (1), unsigned long*: NULL, true) + 0x252
+ 4 81270dbc (+ 112) 80054a1a   <kernel_x86> cache_io(void*: 0x7aa97, void*: NULL, int64: -9140320046120040100, uint32: 0x1 (1), unsigned long*: 0x81270f58, true) + 0x4a
+ 5 81270e3c (+ 128) 815891d5   <bfs> Inode<0xc7eef540>::WriteAt[clone .localalias] (Transaction&: 0x81270e9c, int64: 502423, unsigned char const*: 0x75a2095c, unsigned long*: 0x81270f58) + 0x485
+ 6 81270ecc (+ 144) 81599b2f   <bfs> bfs_write(fs_volume*: 0x82d2fb18, fs_vnode*: 0xc278b938, void*: 0xcd836f80, int64: 502423, void const*: 0x75a2095c, unsigned long*: 0x81270f58) + 0xdf
+ 7 81270efc (+  48) 80105279   <kernel_x86> file_write(file_descriptor*: 0xc66d2620, int64: 502423, void const*: 0x75a2095c, unsigned long*: 0x81270f58) + 0x59
+ 8 81270f4c (+  80) 800f891d   <kernel_x86> common_user_io(int32: 1973553500, int64: 4294967336, void*: 0x75a2095c, uint32: 0x28 (40), false) + 0xed
+ 9 81270fa8 (+  92) 80162cf5   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x81270fa8 (end = 0x81271000)
+ eax 0x97          ebx 0x101625c      ecx 0x75a2086c  edx 0x70fbf114
+ esi 0x28          edi 0x75a22a92     ebp 0x75a208a8  esp 0x81270fdc
+ eip 0x70fbf114 eflags 0x202     user esp 0x75a2086c
+ vector: 0x63, error code: 0x0
+10 75a208a8 (+   0) 70fbf114   <commpage> commpage_syscall + 0x04
+11 75a20918 (+ 112) 01120380   </boot/system/servers/syslog_dae> __tf7BServer (nearest) + 0x434
+12 75a22a08 (+8432) 01120629   </boot/system/servers/syslog_dae> __tf7BServer (nearest) + 0x6dd
+13 75a24a68 (+8288) 0111fbbe   </boot/system/servers/syslog_dae> SyslogDaemon<0x7587cdb4>::_Daemon() + 0xc6
+14 75a24a98 (+  48) 0111fc37   </boot/system/servers/syslog_dae> SyslogDaemon<0x7587cdb4>::_DaemonThread(NULL) + 0x1f
+15 75a24ac8 (+  48) 00f60b35   </boot/system/lib/libroot.so> _get_next_team_info (nearest) + 0x59
+16 00000000 (+   0) 70fbf258   <commpage> commpage_thread_exit + 0x00
+kdebug> low_resource
