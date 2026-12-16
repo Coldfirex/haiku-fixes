@@ -20,3 +20,20 @@ BlockAllocator::Free / Allocate vs the Journal transaction state in src/add-ons/
 Test idea: in a VM, loop { rewrite a file with sed -i; copy a large file; } and snapshot/reset at random points, then
 checkfs -c and compare contents; with the stock bfs and with a "busy until commit" allocator.
 Workaround in my scripts: sync before every Proxmox snapshot.
+
+## Confirmed byte for byte (perf-scaling, 2026-12-15, VM 108, x86_64)
+
+Kernel main 4641666a1f + page-writer-unwritable-rest, stock bfs of that build,
+/boot on BFS. A build job ran `git checkout` (writes a new .git/index, frees
+the old one) and `git fetch diag.bundle` (writes a small pack). Within minutes
+the VM was stopped in the kernel debugger and hard reset.
+
+After the reset the old .git/index was back, with its old dates, one extent
+(249, 26694, 1504) and no finding from `checkfs -c /boot`, but git reported
+"bad signature". Its first blocks hold the fetched pack: bytes 2048 and 4096
+of the pack in diag.bundle are at offsets 0 and 2048 of the index (32 bytes
+compared at each). diag.bundle itself, copied to the VM just before, was gone.
+
+So blocks freed by the checkout were given to the pack and written before the
+transaction that freed them had reached the disk; losing it brought the old
+file back with the new file's data. checkfs cannot see this.
