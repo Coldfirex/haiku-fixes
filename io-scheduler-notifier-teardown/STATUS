@@ -3,4 +3,6 @@ branch: io-scheduler-notifier-teardown (local), commit 08249017a6
 bug: the last finished request on a removed disk can delete the I/O scheduler from its own notifier thread; panic on a destroyed spinlock (deadbeef).
 existing-prs: none found in RenkuOS; Haiku master, air/OS and R5OS had the same code (2026-12-15).
 tests: VM 108 (x86_64): panic seen before the fix, none in the later unplug rounds (with the other fixes).
-to do: Revert plan, PR.md, 32-bit (VM 109), stress tests and REVIEW.md still open; not submitted.
+to do: Revert plan, PR.md, stress tests and REVIEW.md still open; not submitted.
+
+2026-12-16, 32-bit: VM 109 (x86_gcc2), joint build with the other #1448 fixes and perf-scaling's four page writer/vnode fixes on main 4641666a1f, proven loaded before every round: USB unplug during a copy 5 of 5 clean (3 with a running unmount), boot disk file intact 5 of 5, 1200 image mounts ok, no panic. Soak by perf-scaling on the same build: 6 x 300 s, 572 copies, 0 bad. Not tested alone, no stock 32-bit control. Still open: 64-bit soak of the full set, REVIEW.md, PR.md.

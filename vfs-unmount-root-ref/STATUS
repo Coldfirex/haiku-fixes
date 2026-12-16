@@ -4,7 +4,7 @@ bug: unmount holds a reference to the root vnode while it waits for sMountOpLock
 existing-prs: none found in RenkuOS; Haiku master, air/OS and R5OS had the same code (2026-12-15).
 tests: built and run on VM 108 (x86_64) with the other fixes; that deadlock was not seen again. One unmount returned 'Invalid Argument' because the volume was gone by then.
 note: perf-scaling edits vfs.cpp too (vfs-notifier-vnode-free), alan-be's #1361 as well.
-to do: Revert plan, PR.md, 32-bit (VM 109), stress tests and REVIEW.md still open; not submitted.
+to do: Revert plan, PR.md, stress tests and REVIEW.md still open; not submitted.
 
 2026-12-16: second commit 9a5748ff19, "vfs: lock the disk device before sMountOpLock" (the .patch now holds both commits).
 bug: unmount took sMountOpLock, then the disk device lock; removing a disk takes them the other way round. Both holders seen in KDL, 2 of 2 rounds. fs_mount() had the same order.
@@ -12,3 +12,5 @@ fix: device lock first in both; the volume is looked up again; a removed device 
 existing-prs (2026-12-16): none found in RenkuOS (sMountOpLock, fs_unmount, mount op lock, unmount deadlock, WriteLockDevice); RenkuOS main and Haiku master have the same order. air/OS and R5OS not checked for this one.
 tests: VM 108 (x86_64) with the other #1448 fixes and page-writer-failed-writes: unplug during a copy 5 of 5 clean, 3 of them with a running unmount (before: 2 of 2 stuck); 3600 image mounts ok; two threads mounting one image: only "busy" refusals.
 open: an empty "trash" folder stays in a mount point after quick mount/unmount loops (patched 4 of 4 runs, stock 0 of 2); probably Tracker, not proven.
+
+2026-12-16, 32-bit: VM 109 (x86_gcc2), joint build with the other #1448 fixes and perf-scaling's four page writer/vnode fixes on main 4641666a1f, proven loaded before every round: USB unplug during a copy 5 of 5 clean (3 with a running unmount), boot disk file intact 5 of 5, 1200 image mounts ok, no panic. Soak by perf-scaling on the same build: 6 x 300 s, 572 copies, 0 bad. Not tested alone, no stock 32-bit control. Still open: 64-bit soak of the full set, REVIEW.md, PR.md.
