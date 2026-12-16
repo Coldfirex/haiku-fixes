@@ -49,3 +49,8 @@ In the serial log, all during revio/filerace:
 - 984 x "bfs: Could not find value in index", none in the joint build soak earlier that day. Looks
   like the bug of #1502 (filerace); not checked. These patches do not touch BFS indices.
 Output: page-writer-failed-writes/evidence/soak-newmain-109-x86.out
+2026-12-16 13:46, seen on the laptop (x86_64, NVMe, build 2419 without this fix; noted by nvmm-audit): stress-ng --revio 1 --filerace 2
+plus cp of 32 MiB files on /boot hung after about 5 minutes; mouse and ping alive, ssh dead, still hung 30 minutes later. KDL: stress-ng thread
+461 holds "bfs journal" and waits in ModifiedPageQueue::WaitIfOverQuota() (bfs_write, Inode::WriteAt, cache_io); 19 threads wait for the
+journal, among them the vnode undertaker and syslog's daemon thread; log full of "vnode 3:... is busy!". The disk's page writer is not in the list of
+waiting threads. No NVMe errors. Fits this bug; the writer's own stack was not taken.

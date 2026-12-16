@@ -1,0 +1,34 @@
+reference (use) count is negative
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 1256 "server" running on CPU 0
+kdebug> paging off
+paging is turned off now.
+kdebug> message
+reference (use) count is negative
+kdebug> bt
+stack trace for thread 1256 "server"
+    kernel stack: 0xffffffff81cbb000 to 0xffffffff81cc0000
+      user stack: 0x00007fd86ba30000 to 0x00007fd86ba70000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81cbfab0 (+  32) ffffffff800c17f9   <kernel_x86_64> invoke_command_trampoline(void*) + 0x19
+ 1 ffffffff81cbfad0 (+  32) ffffffff8016d0fb   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 2 ffffffff81cbfb20 (+  80) ffffffff800be6d0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 3 ffffffff81cbfb80 (+  96) ffffffff800c1a48   <kernel_x86_64> invoke_debugger_command + 0xe8
+ 4 ffffffff81cbfbd0 (+  80) ffffffff800c1be0   <kernel_x86_64> invoke_pipe_segment(debugger_command_pipe*, int, char*) + 0x100
+ 5 ffffffff81cbfc20 (+  80) ffffffff800c1cfc   <kernel_x86_64> invoke_debugger_command_pipe + 0x9c
+ 6 ffffffff81cbfc60 (+  64) ffffffff800c4006   <kernel_x86_64> ExpressionParser::_ParseCommandPipe(int&) + 0x1e6
+ 7 ffffffff81cbfca0 (+  64) ffffffff800c545a   <kernel_x86_64> ExpressionParser::EvaluateCommand(char const*, int&) + 0x2ba
+ 8 ffffffff81cbfd90 (+ 240) ffffffff800c5c0f   <kernel_x86_64> evaluate_debug_command + 0x12f
+ 9 ffffffff81cbfdf0 (+  96) ffffffff800c0008   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x278
+10 ffffffff81cbfe50 (+  96) ffffffff800c02e6   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+11 ffffffff81cbfe80 (+  48) ffffffff800c0719   <kernel_x86_64> kernel_debugger + 0x29
+12 ffffffff81cbfea0 (+  32) ffffffff8019931c   <kernel_x86_64> BPrivate::WeakPointer::Put() + 0x2c
+13 ffffffff81cbfeb0 (+  16) ffffffff8150981e   </boot/system/add-ons/kernel/network/stack> stack_interface_free(net_socket*) + 0x0e
+14 ffffffff81cbfec0 (+  16) ffffffff8010e0f2   <kernel_x86_64> socket_free(file_descriptor*) + 0x12
+15 ffffffff81cbfee0 (+  32) ffffffff801033e8   <kernel_x86_64> put_fd + 0x88
+16 ffffffff81cbff20 (+  64) ffffffff8010373c   <kernel_x86_64> close_fd_index + 0xbc
+17 ffffffff81cbff30 (+  16) ffffffff8016efa1   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81cbff30 (end = 0xffffffff81cbfff8)
+ rax 0x9e                  rbx 0x5                   rcx 0x153a87adae9
+ rdx 0xab226b8040          rsi 0x2                   rdi 0x5
