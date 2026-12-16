@@ -22,3 +22,18 @@ Cause of A, from reading, not shown: a read of 64 KiB or more in low memory goes
 the pages are not marked modified; the page daemon then takes them for clean and drops them, and they come back from swap (old contents)
 or as fresh zero pages. #1136 marks them (its vm.cpp commit), but zeros were still seen with it on VM 108: there may be a second way.
 checkfs -c /boot after the wrong copies: 0 not allocated, 0 already set.
+
+x86_64 results (nvmm-audit session):
+Laptop, 32 GB, installed build 2419, rd2.c (reads only, 4 threads, fresh buffers of 64 KiB to 2 MiB): 16 of 24148 and 8 of 12867 reads wrong with
+2 MiB free at the lowest, 7 of 6412 with 72 MiB, 0 of 28579 with 250 MiB. Details kept for the last 8: 2 MiB reads, 160 to 512 pages in one run
+(one run per read), all zeros; reading again is right.
+VM 108, 4 GiB, low.c with its own hog (3600 MiB), page writer patches in all kernels, stock bfs, 170 s per run, two boots each (v83):
+  without #1136              0 of 174, 0 of 183 copies wrong
+  only its vm.cpp change     0 of 181, 0 of 186
+  all of #1136               3 of 187, 1 of 178; 5 and 1 reads wrong, all zeros (that low.c did not check the file again)
+  So the modified flag of #1136 alone does not cure A.
+Also on VM 108: write() from mapped files that are not loaded yet fails with "Bad address" in nearly all of 300 files without #1136, never with it.
+Other gap, from reading: read_from_file() ignores how much vfs_read_pages() really read. It does not explain the copies of the afternoon (the
+buffer had held a right block in between), and no case was seen.
+Running (v86, VM 108): main c95e3026c6 without our kernel patches, without / with #1136 / with #1136 and a check of the buffer right after the
+read, 6 runs each; log.pl adds the TEST ONLY log lines.
