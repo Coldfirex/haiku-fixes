@@ -14,3 +14,11 @@ perf-scaling, VM 109, unmodified nightly, same load: no panic, but the page writ
 (page-writer-unwritable-rest fixes it), so the 32-bit test needs a kernel with that fix. Running there: nightly + that
 fix + log lines for aborts and for "largest range" of length 0. The nightly also prints "value not found in fragments"
 (7) and "inode at N requested!" (4): an existing BFS index problem, cause open.
+NOT READY. VM 108, 2026-12-16 (tests/grptest.sh, grpchk.pl, vm108-v69.txt): all groups compared with the bitmap after
+every abort: without the fix 0 differences in 48700 aborts, with it 0 in 50700. So this test does not reproduce the drift
+and proves nothing; perf-scaling's load on VM 109 does.
+With the fix 3 of 6 loads (stress-ng --revio 2 --filerace 2) ended with "ftruncate failed: No space left on device",
+without it 0 of 6. Cause open: revio makes and unlinks 512 MB files in each of 2 workers, so the 4 GB volume may really
+be full while removed files are still being freed. nospc.sh/nospc.pl log the reason, queued (v71).
+Mistake found while reading: one list of saved groups per volume. A transaction inside another one while sub-transactions
+are separate (checkfs holds the journal) aborts too far, or makes the outer one forget its state. Fix before any PR.

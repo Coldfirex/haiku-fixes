@@ -1,0 +1,8 @@
+# grptest.sh: much aborted work: a nearly full volume with parallel writers and deletes, then the normal load; GRPCHK lines come from the test build
+cd ~/b64/t; DEV=/dev/disk/scsi/0/0/0/raw; M=/mnt/grp; df | grep -q scsi/0/0/0 && { echo REFUSED; exit 1; }; mkdir -p $M; p=$(cat /var/log/syslog.1 /var/log/syslog 2>/dev/null | grep -a -c GRPCHK)
+for bs in 2048 1024; do mkfs -t bfs -q -o "block_size $bs" $DEV grp > /dev/null 2>&1; mount -t bfs $DEV $M || { echo "no mount"; exit 1; }; dd if=/dev/zero of=$M/big bs=1M count=3900 2>/dev/null
+	for r in 1 2 3 4 5 6; do for w in 1 2 3 4; do (mkdir -p $M/w$w; for i in $(seq 1 400); do head -c $((i * 911 % 90000)) /dev/zero > $M/w$w/f$i; done; rm -rf $M/w$w) 2> /dev/null & done; dd if=/dev/zero of=$M/fill bs=64k 2>/dev/null; wait; rm -f $M/fill; done; sync
+	echo "bs $bs: $(checkfs -c $M 2>&1 | grep -a 'not alloc\|already\|freed' | tr -d '\t' | tr '\n' ' ')"; rm -f $M/big; mkdir $M/t
+	for r in 1 2 3; do timeout 120 stress-ng --revio 2 --filerace 2 -t 60s --temp-path $M/t > gr.out 2>&1; rc=$?; echo "bs $bs load $r rc $rc"; [ $rc = 0 ] || { grep -a "fail\|error\|rrno" gr.out | head -5; df $M | grep -i "free blocks"; }; done; rm -rf $M/t
+	echo "bs $bs after the load: $(checkfs -c $M 2>&1 | grep -a 'not alloc\|already\|freed' | tr -d '\t' | tr '\n' ' ')"; for u in 1 2 3 4 5; do unmount $M 2>/dev/null && break; sleep 2; done; done
+cat /var/log/syslog.1 /var/log/syslog 2>/dev/null | grep -a GRPCHK | tail -n +$((p+1)) > gr.sys; echo "GRPCHK: $(grep -a "aborts" gr.sys | tail -1); bad lines $(grep -a -c "GRPCHK bad" gr.sys)"; grep -a "GRPCHK bad" gr.sys | head -4; echo GRPEND

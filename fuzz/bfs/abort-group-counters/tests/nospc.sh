@@ -1,0 +1,6 @@
+# nospc.sh <n>: the load that reported a full disk, n times on a fresh volume; free space sampled every second
+cd ~/b64/t; DEV=/dev/disk/scsi/0/0/0/raw; M=/mnt/nsp; df | grep -q scsi/0/0/0 && { echo REFUSED; exit 1; }; mkdir -p $M; p=$(cat /var/log/syslog.1 /var/log/syslog 2>/dev/null | grep -a -c "NOSPC\|GRPCHK")
+mkfs -t bfs -q -o "block_size 2048" $DEV nsp > /dev/null 2>&1; mount -t bfs $DEV $M || { echo "no mount"; exit 1; }; mkdir $M/t; f=0
+for r in $(seq 1 $1); do (timeout 120 stress-ng --revio 2 --filerace 2 -t 60s --temp-path $M/t > nsp.out 2>&1; echo $? > nsp.rc) & : > nsp.df; rm -f nsp.rc; while [ ! -f nsp.rc ]; do df $M | sed -n 's/.*Free Blocks:.*(\([0-9]*\) blocks.*/\1/p' >> nsp.df; sleep 1; done; wait; rc=$(cat nsp.rc); [ $rc = 0 ] || f=$((f+1)); echo "load $r rc $rc, least free blocks seen $(sort -n nsp.df | head -1), afterwards $(tail -1 nsp.df)"; done
+echo "failed: $f of $1; $(checkfs -c $M 2>&1 | grep -a 'not alloc\|already\|freed' | tr -d '\t' | tr '\n' ' ')"; for u in 1 2 3 4 5; do unmount $M 2>/dev/null && break; sleep 2; done
+cat /var/log/syslog.1 /var/log/syslog 2>/dev/null | grep -a "NOSPC\|GRPCHK" | tail -n +$((p+1)) > nsp.sys; grep -a "GRPCHK" nsp.sys | tail -1 | cut -c1-120; echo "NOSPC lines: $(grep -a -c NOSPC nsp.sys)"; grep -a NOSPC nsp.sys | sed 's/.*NOSPC/NOSPC/' | head -8; echo NSPEND
