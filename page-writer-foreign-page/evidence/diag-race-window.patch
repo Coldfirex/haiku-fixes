@@ -1,0 +1,41 @@
+diff --git a/src/system/kernel/vm/vm_page_writer.cpp b/src/system/kernel/vm/vm_page_writer.cpp
+index 0320fa9c9e..6a128c3cf4 100644
+--- a/src/system/kernel/vm/vm_page_writer.cpp
++++ b/src/system/kernel/vm/vm_page_writer.cpp
+@@ -633,6 +633,22 @@ ModifiedPageQueue::_PageWriter()
+ 			if (page == NULL)
+ 				break;
+ 
++			// DIAG: widen the window between taking the page and locking its cache:
++			// if the page is freed in it, wait until it is used again
++			static int32 sDiagPages = 0, sDiagFreed = 0;
++			if ((atomic_add(&sDiagPages, 1) & 255) == 0) {
++				VMCacheRef* diagRef = page->CacheRef();
++				snooze(5000);
++				if (page->CacheRef() != diagRef) {
++					int32 count = atomic_add(&sDiagFreed, 1) + 1;
++					for (int i = 0; i < 400 && (page->CacheRef() == NULL
++							|| page->State() != PAGE_STATE_MODIFIED); i++)
++						snooze(500);
++					dprintf("DIAG: freed %" B_PRId32 ", now cache %p state %d\n",
++						count, page->CacheRef(), page->State());
++				}
++			}
++
+ 			PageCacheLocker cacheLocker(page, false);
+ 			if (!cacheLocker.IsLocked())
+ 				continue;
+@@ -652,8 +668,11 @@ ModifiedPageQueue::_PageWriter()
+ 			ModifiedPageQueue* pageQueue = cache->ModifiedQueue();
+ 			if (pageQueue == NULL)
+ 				pageQueue = vm_page_default_modified_queue();
+-			if (pageQueue != this)
+-				continue;
++			if (pageQueue != this) {
++				dprintf("DIAG: foreign page %p, next modified %d\n", page,
++					page->cache_next != NULL
++						&& page->cache_next->State() == PAGE_STATE_MODIFIED);
++			}
+ 
+ 			DEBUG_PAGE_ACCESS_START(page);
+ 

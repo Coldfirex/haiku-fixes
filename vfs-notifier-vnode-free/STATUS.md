@@ -1,8 +1,9 @@
 # I/O notifier thread frees a deleted file, and deadlocks on the BFS journal
 
-Status: found and cause proven 2026-12-15 (perf-scaling); fix written (branch
-vfs-notifier-vnode-free on main 4641666a1f, patch here), NOT compiled or
-tested yet.
+Status: cause proven 2026-12-15 (perf-scaling); fix written (branch
+vfs-notifier-vnode-free on main 4641666a1f, patch here). Builds on x86_64 and
+x86_gcc2; one short soak each passed (2 x 240 s, two disks, no hang or panic).
+That does not prove the fix: the deadlock is rare (1 hang in 4 runs). Not submitted.
 
 ## What happened
 VM 108 (x86_64, main 4641666a1f + page-writer-unwritable-rest, kernel
@@ -55,7 +56,8 @@ Agreed with nvmm-audit: vfs_request_io.cpp stays with their image-io-deadlock
 fix; this one changes vfs.cpp and the hooks.
 
 ## To do
-- Build: x86_64, x86_gcc2, fs_shell tools, userlandfs server.
+- Build the 32-bit fs_shell tools and userlandfs server (kernel and file
+  systems build on both; on x86_64 those two as well).
 - Undertaker blocked on the journal: read, it waits like any other thread, and
   finished I/O no longer depends on it. Confirm in the soak.
 - Unmount right after deleting a file under write: the queued node is busy, so

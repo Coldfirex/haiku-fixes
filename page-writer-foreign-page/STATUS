@@ -1,4 +1,4 @@
-State: FIX WRITTEN 2026-12-15, build and soak running on VM 108; not submitted.
+State: TESTING 2026-12-15, not submitted: cause proven, soak with the fix passed on both; runs with a widened race window still going.
 branch: page-writer-foreign-page (local, worktree S1/wtbench) on main 4641666a1f; commit 4918ff8626, 1 file +9.
 bug: kernel panic "page fault, but interrupts were disabled" (write to 0x10) in set_page_state() <- PageWriteWrapper::Done() <- PageWriterRun::Go(): two devices' modified page queues mixed up.
 found by: FS soak of page-writer-unwritable-rest on VM 108 (x86_64, main 4641666a1f + that patch, kernel 64fa6bcf): stress-ng (revio, filerace) on the 4 GiB scratch disk and /boot at once, plus copies; panic after about 7 min.
@@ -6,4 +6,9 @@ proof (evidence/vm108-panic-kdl.txt): the panicking thread is the writer of scsi
 cause: _PageWriter() gets a page from its queue, then locks the page's cache. In between the page can be freed and reused in another device's cache. Only busy/state are checked afterwards; the loop over cache_next then calls RequeueUnlocked() on its own queue for pages in the other one. Not caused by page-writer-unwritable-rest, which does not touch the lists.
 fix: after locking, skip the page unless cache->ModifiedQueue() (or the default queue) is this queue.
 existing-prs (checked 2026-12-15): RenkuOS none (searched modified queue, page writer, RequeueUnlocked; #996 is about pages the cache removed). Haiku master 573460036c, air/OS master, R5OS main: same check, same bug.
-to do: soak with the fix (running), panic again without it for a rate, 32-bit, REVIEW.md, PR.md, user approval. Should go in before page-writer-unwritable-rest.
+to do: more widened-window runs (with the fix, and 32-bit), REVIEW.md, PR.md, user approval. Should go in before page-writer-unwritable-rest.
+soak with the fix (+ page-writer-unwritable-rest, 6 phases x 300 s, two disks): x86_64 (a497fc5d) 1120 copies, 0 bad, 0 panics; 32-bit (0301dfca) 602 copies, 1 bad (disk full), 0 panics; checkfs clean.
+rate without it: rare. 1 panic by chance; later 0 in 3 runs on each VM.
+widened window (evidence/diag-race-window.patch, never submit: every 256th page waits 5 ms before the lock, and if it was freed, until it is used again):
+- x86_64 without the fix (6eaed02b), run 1: "DIAG: foreign page ..., next modified 1", and on the very next log line the same panic, in _PageWriter() this time (evidence/vm108-race-nofix.txt).
+- earlier variants (500 us/32nd, 20 ms/64th, 5 ms/256th page, no wait for reuse): at most 1 foreign page, no panic. Two of those runs ended with the VM not answering (20 ms variant), one of them WITH the fix: cause not found, the delay is suspected.
