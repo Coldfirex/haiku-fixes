@@ -1,6 +1,6 @@
-From d6227b6d1ac96d33ed389c32b65f351a0f3f4a02 Mon Sep 17 00:00:00 2001
+From 6f5ebd98654f4138687ba8b00ff05a359b5e65e8 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
-Date: Wed, 16 Dec 2026 13:31:29 -0600
+Date: Wed, 16 Dec 2026 13:40:26 -0600
 Subject: [PATCH] tcp: release the reference of a closed socket only once
 
 When a socket is closed, TCPEndpoint::Free() acquires a reference to it, that
@@ -8,6 +8,9 @@ is released by the 2MSL timer, or by SegmentReceived() once the connection is
 closed. SegmentReceived() did this for every segment it got then: if two of
 them arrived before close() released its own reference, the socket was deleted
 too early, and close() panicked with "reference (use) count is negative".
+
+Free() also set FLAG_CLOSED without acquiring a reference if the 2MSL timer had
+expired before the socket was closed. Then, a single segment was enough.
 
 FLAG_CLOSED now stands for that reference: it is only set when the reference
 was acquired, and cleared by the one who releases it.

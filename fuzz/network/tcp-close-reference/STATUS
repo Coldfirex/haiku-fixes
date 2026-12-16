@@ -1,7 +1,10 @@
-State: 2026-12-16, branch tcp-close-reference d6227b6d1a (local), NOT compiled, NOT tested; the cause is read, not shown.
+State: 2026-12-16, branch tcp-close-reference 6f5ebd9865 (local), NOT compiled, NOT tested; the cause is read, not shown.
 Seen: VM 108, x86_64, stock 2732 tcp module, network stack with #1529, kernel with page writer patches: panic "reference (use) count
 is negative" in close() (panic-tcp-close.txt), once in 120+ runs of the PR watcher's nstest quitstress. VM 109 (32-bit, stock
 network): none in that morning's runs.
 Read: Free() acquires one reference; SegmentReceived() releases it for every segment once FLAG_CLOSED and FLAG_DELETE_ON_CLOSE are set.
 Other systems: Haiku master and air/OS have the same block. RenkuOS PRs: #1523 and #1440 touch the file; #1440 uses the same flags.
 Test, queued as v75 on VM 108: tcpclose.sh, stock and fixed tcp, with a 3 ms delay in close() (TEST ONLY); then the fix without it.
+Review: read by perf-scaling, no mistake found. Second case, not covered by the queued test: the 2MSL timer expires before close(),
+Free() then sets FLAG_CLOSED without a reference, one segment is enough. A reset before close() does not lead there: the state is
+CLOSED and Free() returns early.
