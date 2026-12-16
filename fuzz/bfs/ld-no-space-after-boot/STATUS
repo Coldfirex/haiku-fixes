@@ -11,3 +11,10 @@ Suspect, by reading (main, file_cache.cpp cache_io()): when do_cache_io() return
 by user_memset() to fault it in, then the I/O is tried again. For a WRITE that destroys the data: a read-only mapping gives "Bad address",
 a writable buffer puts zeros into the file without any error. PR #1136 removes that. Whether ld writes from mapped input files: not checked.
 Test: cold.c (write() from mapped files not loaded yet), kernel without and with #1136, queued as v83 on VM 108.
+
+Second effect of the same code, by reading (perf-scaling, checked in c95e3026c6): when do_cache_io() fails with B_BUSY before any progress, *_size
+still holds the request, and "*_size += retrySize" reports TWICE the request. cp (coreutils 9.5 and 9.12, upstream source, read by perf-scaling)
+only tests read() for < 0 and == 0 and writes as many bytes as reported: right data, then what lies behind its 256 KiB buffer, size right, no
+error. Candidate for the silent wrong copy on VM 109 (low memory there in both runs). NOT seen happening yet.
+Test: low.c (requests and a cp-like copy loop with memory short, 0xEE behind the buffer). x86_64, stock BFS, kernel without/with #1136: v83.
+32-bit: perf-scaling on VM 109, after their 2-hour run. The ld failure came back in the first build after a boot of v81 (third time).
