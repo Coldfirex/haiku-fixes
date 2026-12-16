@@ -54,3 +54,19 @@ plus cp of 32 MiB files on /boot hung after about 5 minutes; mouse and ping aliv
 461 holds "bfs journal" and waits in ModifiedPageQueue::WaitIfOverQuota() (bfs_write, Inode::WriteAt, cache_io); 19 threads wait for the
 journal, among them the vnode undertaker and syslog's daemon thread; log full of "vnode 3:... is busy!". The disk's page writer is not in the list of
 waiting threads. No NVMe errors. Fits this bug; the writer's own stack was not taken.
+
+## Stall on stock 2732, 32-bit, 2026-12-16
+
+VM 109 (x86_gcc2), plain 2732 nightly (kernel 5106ec28, bfs aa58bc87, checked as loaded), load-109.sh (revio 1 and filerace 2 on
+the 4 GB disk and /boot, plus copies): no disk writes any more within about 10 minutes of the load, seen by the host for 5 minutes.
+KDL: the page writers of both disks are in AcquireUnreferencedStoreRef() -> get_vnode() -> dprintf, 1.67 million "is busy" lines; a
+stress-ng thread waits in WaitIfOverQuota() from file_write(); stress-ng, cp, the vnode undertaker and the low resource manager wait
+for two mutexes, whose holders were not identified; both scsi notifiers are idle. No panic.
+With this patch (kernel 895ff65b, with other patches) the same load ran 62 and 63 minutes without a stall.
+
+## On hold, 2026-12-16: one silent wrong copy with this patch loaded
+
+In the first of those two runs 1 of 272 copies (32 MiB, /boot, 60 GB free) had a wrong md5 without an error from cp. Cause unknown; the
+file was deleted by the script. Second run: 248 copies, none silently wrong; checkfs -c /boot 0 not allocated, 0 already set. Loaded:
+#1525, this patch, vfs-notifier-vnode-free, page-writer-failed-writes, #1495, bfs-abort-group-counters, #1361. Stock can't be
+compared, it stalls first. No PR until this is explained.
