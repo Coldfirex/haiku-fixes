@@ -1,5 +1,5 @@
-State: 2026-12-16, branch tcp-close-reference 6f5ebd9865 (local), compiled and run on x86_64, NOT shown to fix the panic (not reproduced);
-the cause is read, not shown. 32-bit: not tested. No PR yet.
+State: 2026-12-16, branch tcp-close-reference 6f5ebd9865 (local). REPRODUCED on x86_64 with a forced test, and the fix stops it there (see "Forced test" at the end).
+The wild panic ("count is negative") was not hit again. 32-bit: not tested. No PR yet.
 Seen TWICE (both with the #1529 stack, thread "server"): VM 108, x86_64, stock 2732 tcp module, network stack with #1529, kernel with page writer patches: panic "reference (use) count
 is negative" in close() (panic-tcp-close.txt), once in 120+ runs of the PR watcher's nstest quitstress. VM 109 (32-bit, stock
 network): none in that morning's runs.
@@ -15,3 +15,10 @@ Results (v75, v76):
   #1529 stack + fixed tcp: 12 + 30 runs; stock stack + fixed tcp: 30 plain runs
 So neither "caused by #1529" nor "fixed by 6f5ebd9865" is shown. Next: a test that forces the state on purpose instead of waiting for it.
 CORRECTION 2026-12-16: the 3 ms delay in close() was never in the test build (the pattern did not match the older source; stack.win = stack.stock, 4a816658). Those runs were ordinary ones. Forced test b79/v79: first build refused for the same reason, pattern fixed, queued.
+Forced test (v79, 2026-12-16, VM 108 x86_64, force.c): the stack module is stock plus a 500 ms delay in close() before its reference is dropped
+(TEST ONLY), without #1529. During the delay the client sends a RST, then a SYN from the same port.
+  fixed tcp (40e41de8): 20 of 20 rounds end, no panic
+  stock tcp (78544b9f): panic in the first round: general protection fault in WeakPointer::Put() from stack_interface_free() from close(),
+  pointer 0xdeadbeefdeadbeef, so the socket was freed before close() dropped its reference (panic-forced-stock.txt)
+So the bug is in the stock tcp module and does not need #1529. The symptom differs from the two wild panics (there the count was negative), same place.
+Not covered: 32-bit; the second case (2MSL timer expired before close()).

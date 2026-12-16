@@ -1,0 +1,45 @@
+PANIC: Unexpected exception "General Protection Exception" occurred in kernel mode! Error code: 0x0
+
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 435 "force pthread" running on CPU 0
+stack trace for thread 435 "force pthread"
+    kernel stack: 0xffffffff81c5f000 to 0xffffffff81c64000
+      user stack: 0x00007f6606f26000 to 0x00007f6606f66000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81c638e0 (+  32) ffffffff8016d0fb   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff81c63930 (+  80) ffffffff800be6d0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff81c63990 (+  96) ffffffff800bff59   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff81c639f0 (+  96) ffffffff800c02e6   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff81c63ae0 (+ 240) ffffffff800c06d4   <kernel_x86_64> panic + 0xb4
+ 5 ffffffff81c63bb0 (+ 208) ffffffff8017cb8f   <kernel_x86_64> x86_unexpected_exception + 0x2ff
+ 6 ffffffff81c63dc8 (+ 536) ffffffff8016ec7c   <kernel_x86_64> intr_bottom + 0x80
+kernel iframe at 0xffffffff81c63dc8 (end = 0xffffffff81c63e90)
+ rax 0xffffffff            rbx 0xffffffff9d898d50    rcx 0x1
+ rdx 0x80000009            rsi 0xffffffff9e3f85ac    rdi 0xdeadbeefdeadbeef
+ rbp 0xffffffff81c63ea0     r8 0xffffffff8209c040     r9 0x0
+ r10 0x2687036             r11 0x86                  r12 0x5
+ r13 0xffffffff8201f240    r14 0x9e                  r15 0x0
+ rip 0xffffffff801992fd    rsp 0xffffffff81c63e90 rflags 0x10286
+ vector: 0xd, error code: 0x0
+ 7 ffffffff81c63ea0 (+ 216) ffffffff801992fd   <kernel_x86_64> BPrivate::WeakPointer::Put() + 0x0d
+ 8 ffffffff81c63eb0 (+  16) ffffffff815095de   </boot/system/add-ons/kernel/network/stack> stack_interface_free(net_socket*) + 0x0e
+ 9 ffffffff81c63ec0 (+  16) ffffffff8010e0f2   <kernel_x86_64> socket_free(file_descriptor*) + 0x12
+10 ffffffff81c63ee0 (+  32) ffffffff801033e8   <kernel_x86_64> put_fd + 0x88
+11 ffffffff81c63f20 (+  64) ffffffff8010373c   <kernel_x86_64> close_fd_index + 0xbc
+12 ffffffff81c63f30 (+  16) ffffffff8016efa1   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81c63f30 (end = 0xffffffff81c63ff8)
+ rax 0x9e                  rbx 0x39657f9000          rcx 0x12ecf0fd0c9
+ rdx 0x7f6606f65d20        rsi 0xffffffffffffffff    rdi 0x5
+ rbp 0x7f6606f65d70         r8 0x12ecf1e3f90          r9 0x7f6606f65b90
+ r10 0x3000                r11 0x206                 r12 0x0
+ r13 0x0                   r14 0x0                   r15 0x0
+ rip 0x12ecf0fd0c9         rsp 0x7f6606f65d58     rflags 0x206
+ vector: 0x63, error code: 0x0
+13 00007f6606f65d70 (+   0) 0000012ecf0fd0c9   </boot/system/lib/libroot.so> _kern_close + 0x09
+14 00007f6606f65d80 (+  16) 000001a70c099cb0   </boot/home/b64/t/force> _start (nearest) + 0x50
+15 00007f6606f65da0 (+  32) 0000012ecf10c0f8   </boot/system/lib/libroot.so> pthread_exit (nearest) + 0x38
+16 0000000000000000 (+   0) 00007fffd1689258   <commpage> commpage_thread_exit + 0x00
+kdebug> dpaging off
+Unknown command "dpaging". Enter "help" to get a list of all supported commands.
+
