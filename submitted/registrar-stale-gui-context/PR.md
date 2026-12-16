@@ -1,6 +1,6 @@
 # registrar: don't hang on shutdown after an app_server restart
 
-**Depends on #1362.** This commit sits on top of #1362's commit and changes the same lines in `ShutdownProcess::Init()`, so please review and merge #1362 first; this PR then shows only its own commit.
+#1362, which this builds on, was merged on 2026-12-16 (its commit 8eb5a19156 is in main), so only the second commit, a523e653a0, is new here.
 
 If the app_server is restarted during a session (it crashed, or was killed; the launch_daemon starts a new one and the desktop keeps working), the next `shutdown -r` or power off never finishes. Tracker and Deskbar quit, no shutdown window appears, and the machine needs a hard reset. It only happens if a shutdown had already been started earlier in the same boot, even one the user cancelled.
 

@@ -8,7 +8,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | Folder | RenkuOS PR | Subject | Notes |
 |---|---|---|---|
 | http-auth-same-origin | [1459](https://github.com/RenkuOS/Source/pull/1459) | libnetservices: keep request credentials to the URL's origin | services kit audit S3; was held until #1293 merged |
-| colorcontrol-archive-layout | [1374](https://github.com/RenkuOS/Source/pull/1374) | BColorControl: check what the archive constructor reads | BArchivable fuzzing |
 | menufield-archive-menu | [1375](https://github.com/RenkuOS/Source/pull/1375) | BMenuField: fix the menu bar of unarchived menu fields | BArchivable fuzzing |
 | picturebutton-archive | [1376](https://github.com/RenkuOS/Source/pull/1376) | BPictureButton: work without pictures from an archive | BArchivable fuzzing |
 | view-unarchive-layout | [1379](https://github.com/RenkuOS/Source/pull/1379) | BView: fix unarchiving of shallow archives and of bad child lists | BArchivable fuzzing |
@@ -36,28 +35,20 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | texttooltip-archive | [1401](https://github.com/RenkuOS/Source/pull/1401) | BTextToolTip: make the text view when unarchiving | BArchivable fuzzing |
 | unicodechar-bounded-utf8 | [1402](https://github.com/RenkuOS/Source/pull/1402) | BUnicodeChar: never read past the end in FromUTF8() | BArchivable fuzzing |
 | app-init-error-message | [1377](https://github.com/RenkuOS/Source/pull/1377) | BApplication: say why the constructor failed, and exit with an error | headless boot; GUI tools exit 0 silently without app_server |
-| launch-amend-init-requirement | [1371](https://github.com/RenkuOS/Source/pull/1371) | launch_daemon: don't take an amended job's requirements for a cycle | headless boot; a settings/launch override of a system job drops it (registrar: boot hangs) |
 | registrar-stale-gui-context | [1433](https://github.com/RenkuOS/Source/pull/1433) | registrar: don't hang on shutdown after an app_server restart | headless boot follow-up; desktop shutdown hang after an app_server restart; depends on #1362 |
-| registrar-headless-shutdown | [1362](https://github.com/RenkuOS/Source/pull/1362) | registrar: don't deadlock on shutdown without app_server | headless boot; shutdown self-deadlock without app_server |
 | vfs-free-vnode-writeback-ref | [1361](https://github.com/RenkuOS/Source/pull/1361) | vfs: lend a vnode a reference while free_vnode() writes it back | perf audit; forced unmount under load panic |
 | nvme-request-double-notify | [1513](https://github.com/RenkuOS/Source/pull/1513) | nvme_disk: fix two panics after a failed I/O request | laptop lockup 2026-12-15; tested with #1361 |
 | bfs-no-trim-during-check | [1532](https://github.com/RenkuOS/Source/pull/1532) | bfs: don't wait for the journal in bfs_put_vnode() during a check | stock missed an inode in 9 of 10 checks on VM 109, fixed 0 of 10 |
 | stack-push-no-memory | [1533](https://github.com/RenkuOS/Source/pull/1533) | Stack: keep the size when Push() has no memory to grow the array | stacktest.cpp, x86_64 |
 | libnetservices2-redirect-credentials | [1491](https://github.com/RenkuOS/Source/pull/1491) | libnetservices2: drop credentials on a redirect to another origin | services-kit audit S13; on main after #1305 |
 | signal-actions-signal-lock | [1366](https://github.com/RenkuOS/Source/pull/1366) | kernel/signal: protect signal actions with signal_lock | perf audit F23; pthread_kill 2 threads 95k -> 1.55M; #1275 merged, rebased 2026-12-15 |
-| registrar-deliver-backlog | [1370](https://github.com/RenkuOS/Source/pull/1370) | registrar: send a port's queued messages before queuing new ones | perf audit F24; 300 runners x 10 ms 10% -> 80% delivered (x86_64), 11% -> 70% (32-bit) |
 | vfs-fd-free-hint | [1403](https://github.com/RenkuOS/Source/pull/1403) | vfs: start the search for a free descriptor at the first free slot | perf audit F9; open/close with 8000 fds open 190k -> 831k (x86_64), 179k -> 754k (32-bit) |
 | http-chunked-truncated | [1295](https://github.com/RenkuOS/Source/pull/1295) | libnetservices: fail a chunked response cut before its last chunk | services kit audit B9 |
 | kernel-bitmap-highest-set | [1083](https://github.com/RenkuOS/Source/pull/1083) | kernel/util: fix Bitmap::GetHighestSet() on a bitmap with no bit set | stress-ng batch |
 | kernel-fifo-serialize-readers | [1094](https://github.com/RenkuOS/Source/pull/1094) | kernel/fifo: really serialize readers | stress-ng batch |
 | nvmm-user-copy-order | [1234](https://github.com/RenkuOS/Source/pull/1234) | nvmm: copy to and from user memory in the right direction | kernel heap/stack leak; CPUID/TPR configuration never worked; NVMM audit |
 | cookie-path-match | [1316](https://github.com/RenkuOS/Source/pull/1316) | libnetservices: match a cookie path against the whole request path | services kit audit B12 |
-| cookie-jar-replace-leak | [1317](https://github.com/RenkuOS/Source/pull/1317) | libnetservices: free replaced cookies and old cookie lists | services kit audit B13 |
-| cookie-expiration-utc | [1318](https://github.com/RenkuOS/Source/pull/1318) | libnetservices: return cookie expiration dates in UTC | services kit audit B31 |
-| libnetservices2-skip-1xx | [1324](https://github.com/RenkuOS/Source/pull/1324) | libnetservices2: skip interim 1xx responses | services kit audit B21 |
 | burl-idna-uts46 | [1347](https://github.com/RenkuOS/Source/pull/1347) | BUrl: convert international host names as browsers do | services kit audit B5 |
-| cookie-ip-exact-match | [1348](https://github.com/RenkuOS/Source/pull/1348) | libnetservices: match IP address cookie domains exactly | services kit audit S8 |
-| file-url-percent-decode | [1372](https://github.com/RenkuOS/Source/pull/1372) | libnetservices: percent-decode the path of file: URLs | services kit audit B15 |
 | spinner-archive-settings | [1424](https://github.com/RenkuOS/Source/pull/1424) | BAbstractSpinner: read the alignment, button style and divider | fuzzing 2026-12-13 |
 | font-stringwidth-zero | [1426](https://github.com/RenkuOS/Source/pull/1426) | BFont: set the widths to 0 when app_server cannot measure them | fuzzing 2026-12-13 |
 | appserver-font-pixel-size | [1427](https://github.com/RenkuOS/Source/pull/1427) | app_server: keep the FreeType pixel size in range | fuzzing 2026-12-13 |
@@ -66,7 +57,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | libroot-user-mutex-release | [1464](https://github.com/RenkuOS/Source/pull/1464) | user mutexes: unlocking releases the mutex, lockers spin briefly (port of air/OS bffd3e0) | perf-audit F27 2026-12-14 |
 | libroot-user-mutex-contention-test | [1477](https://github.com/RenkuOS/Source/pull/1477) | libroot: test contended user mutexes (split from #1464, stacked on it) | perf-audit F27 2026-12-14 |
 | libroot-rwlock-reader-fast-path | [1465](https://github.com/RenkuOS/Source/pull/1465) | libroot: let rw_lock readers in without taking the mutex (after #1464) | perf-audit F27 2026-12-14 |
-| expander-output-poll | [1479](https://github.com/RenkuOS/Source/pull/1479) | Expander: wait for output with poll(), let the window set the pace | follow-up to #1195 (phoudoin) 2026-12-14 |
 | bfs-file-map-unaligned | [1492](https://github.com/RenkuOS/Source/pull/1492) | bfs: don't map a file beyond its last block | BFS fuzzing 2026-12-15 |
 | bfs-double-indirect-port | [1493](https://github.com/RenkuOS/Source/pull/1493) | bfs: keep the blocks of files in the double indirect range | BFS fuzzing 2026-12-15 |
 | bfs-free-cookie-deleted | [1494](https://github.com/RenkuOS/Source/pull/1494) | bfs: do not index an inode removed while it was being closed | BFS fuzzing 2026-12-15 |

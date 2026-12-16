@@ -218,6 +218,16 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | http-form-multipart-escape | [1332](https://github.com/RenkuOS/Source/pull/1332) | `d2c48187` | libnetservices: escape multipart part headers and use a random boundary |
 | raw-socket-close-wake | [1360](https://github.com/RenkuOS/Source/pull/1360) | `4133442a` | ipv4, ipv6: wake readers of a raw socket on close, free it later |
 | rng-secure-random-sources | [1289](https://github.com/RenkuOS/Source/pull/1289) | `0d93ded8` | kernel: mix real randomness into secure_get_random() |
+| expander-output-poll | [1479](https://github.com/RenkuOS/Source/pull/1479) | `d732fa82` | Expander: wait for output with poll(), let the window set the pace |
+| launch-amend-init-requirement | [1371](https://github.com/RenkuOS/Source/pull/1371) | `8d200565` | launch_daemon: don't take an amended job's requirements for a cycle |
+| registrar-deliver-backlog | [1370](https://github.com/RenkuOS/Source/pull/1370) | `50142d35` | registrar: send a port's queued messages before queuing new ones |
+| registrar-headless-shutdown | [1362](https://github.com/RenkuOS/Source/pull/1362) | `4a55aebf` | registrar: don't deadlock on shutdown without app_server |
+| cookie-ip-exact-match | [1348](https://github.com/RenkuOS/Source/pull/1348) | `b01a7c51` | libnetservices: match IP address cookie domains exactly |
+| libnetservices2-skip-1xx | [1324](https://github.com/RenkuOS/Source/pull/1324) | `8bfd6f1d` | libnetservices2: skip interim 1xx responses |
+| cookie-expiration-utc | [1318](https://github.com/RenkuOS/Source/pull/1318) | `5bce3a13` | libnetservices: return cookie expiration dates in UTC |
+| cookie-jar-replace-leak | [1317](https://github.com/RenkuOS/Source/pull/1317) | `114d1a78` | libnetservices: free replaced cookies and old cookie lists |
+| colorcontrol-archive-layout | [1374](https://github.com/RenkuOS/Source/pull/1374) | `5c01421e` | BColorControl: check what the archive constructor reads |
+| file-url-percent-decode | [1372](https://github.com/RenkuOS/Source/pull/1372) | `68582b28` | libnetservices: percent-decode the path of file: URLs |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 
