@@ -1,0 +1,173 @@
+From da1efa8f1a7f2c3d6b0cf021d65e5e39823de30b Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 16 Dec 2026 11:03:54 -0600
+Subject: [PATCH] bfs: update the allocation groups after checkfs replaced the
+ block bitmap
+
+The allocator keeps the number of free blocks, the first free block, and the
+largest free range of each allocation group in memory. A repairing checkfs
+replaced the block bitmap, but did not update this info until the next mount.
+
+When the repair marked blocks as used that were free in the old bitmap, the
+largest free range could still contain them. AllocateBlocks() takes blocks
+from that range without looking at the bitmap, so they could be given out a
+second time, already when checkfs rebuilt the indices after that.
+
+Determine the info again from the new bitmap. The code that did this when
+mounting is now AllocationGroup::SetFreeRanges().
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../file_systems/bfs/BlockAllocator.cpp       | 76 +++++++++++++------
+ .../kernel/file_systems/bfs/BlockAllocator.h  |  2 +
+ .../kernel/file_systems/bfs/CheckVisitor.cpp  |  5 +-
+ 3 files changed, 60 insertions(+), 23 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
+index 171761c261..6d80332a95 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
+@@ -196,6 +196,7 @@ class AllocationGroup {
+ public:
+ 	AllocationGroup();
+ 
++	void SetFreeRanges(const uint32* bitmap);
+ 	void AddFreeRange(int32 start, int32 blocks);
+ 	bool IsFull() const { return fFreeBits == 0; }
+ 
+@@ -375,6 +376,42 @@ AllocationGroup::AllocationGroup()
+ }
+ 
+ 
++/*!	Determines the allocation group info from the group's part of the block
++	bitmap.
++*/
++void
++AllocationGroup::SetFreeRanges(const uint32* bitmap)
++{
++	fFirstFree = -1;
++	fFreeBits = 0;
++	fLargestStart = 0;
++	fLargestLength = 0;
++	fLargestValid = false;
++
++	// find all free ranges in this allocation group
++	int32 start = -1, range = 0;
++	int32 numBits = fNumBits, bit = 0;
++	int32 count = (numBits + 31) / 32;
++
++	for (int32 k = 0; k < count; k++) {
++		for (int32 j = 0; j < 32 && bit < numBits; j++, bit++) {
++			if (bitmap[k] & (1UL << j)) {
++				// block is in use
++				if (range > 0) {
++					AddFreeRange(start, range);
++					range = 0;
++				}
++			} else if (range++ == 0) {
++				// block is free, start new free range
++				start = bit;
++			}
++		}
++	}
++	if (range)
++		AddFreeRange(start, range);
++}
++
++
+ void
+ AllocationGroup::AddFreeRange(int32 start, int32 blocks)
+ {
+@@ -696,28 +733,7 @@ BlockAllocator::_Initialize(BlockAllocator* allocator)
+ 		}
+ 		groups[i].fStart = offset;
+ 
+-		// finds all free ranges in this allocation group
+-		int32 start = -1, range = 0;
+-		int32 numBits = groups[i].fNumBits, bit = 0;
+-		int32 count = (numBits + 31) / 32;
+-
+-		for (int32 k = 0; k < count; k++) {
+-			for (int32 j = 0; j < 32 && bit < numBits; j++, bit++) {
+-				if (buffer[k] & (1UL << j)) {
+-					// block is in use
+-					if (range > 0) {
+-						groups[i].AddFreeRange(start, range);
+-						range = 0;
+-					}
+-				} else if (range++ == 0) {
+-					// block is free, start new free range
+-					start = bit;
+-				}
+-			}
+-		}
+-		if (range)
+-			groups[i].AddFreeRange(start, range);
+-
++		groups[i].SetFreeRanges(buffer);
+ 		freeBlocks += groups[i].fFreeBits;
+ 
+ 		offset += blocks;
+@@ -758,6 +774,22 @@ BlockAllocator::_Initialize(BlockAllocator* allocator)
+ }
+ 
+ 
++/*!	Updates the info of all allocation groups after the block bitmap has been
++	replaced by \a bitmap. The caller must hold the allocator lock.
++*/
++void
++BlockAllocator::BitmapReplaced(const uint32* bitmap)
++{
++	ASSERT_LOCKED_RECURSIVE(&fLock);
++
++	const uint32 wordsPerGroup
++		= (fBlocksPerGroup << fVolume->BlockShift()) / sizeof(uint32);
++
++	for (int32 i = 0; i < fNumGroups; i++)
++		fGroups[i].SetFreeRanges(bitmap + i * wordsPerGroup);
++}
++
++
+ void
+ BlockAllocator::Uninitialize()
+ {
+diff --git a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h
+index 021ff5a33d..c801461261 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h
++++ b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h
+@@ -32,6 +32,8 @@ public:
+ 
+ 			void			Uninitialize();
+ 
++			void			BitmapReplaced(const uint32* bitmap);
++
+ 			void			SetAllowedRange(off_t beginBlock, off_t endBlock);
+ 			bool			IsCompletelyInsideAllowedRange(block_run run) const;
+ 			bool			IsCompletelyOutsideAllowedRange(block_run run) const;
+diff --git a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
+index 3259a743ad..cfcda05673 100644
+--- a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
+@@ -96,7 +96,6 @@ CheckVisitor::WriteBackCheckBitmap()
+ 	size_t size = _BitmapSize();
+ 	off_t usedBlocks = 0LL;
+ 
+-	// TODO: update the allocation groups used blocks info
+ 	for (uint32 i = size >> 2; i-- > 0;) {
+ 		uint32 compare = 1;
+ 		// Count the number of bits set
+@@ -157,6 +156,10 @@ CheckVisitor::WriteBackCheckBitmap()
+ 			}
+ 			transaction.Done();
+ 		}
++
++		// The allocator must not use its old view of the free blocks anymore:
++		// it would give out blocks we have just marked as used
++		GetVolume()->Allocator().BitmapReplaced(fCheckBitmap);
+ 	}
+ 
+ 	return B_OK;
+-- 
+2.56.1.windows.2
+

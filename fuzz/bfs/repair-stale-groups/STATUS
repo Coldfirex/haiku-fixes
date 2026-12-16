@@ -1,0 +1,10 @@
+State: 2026-12-16, branch bfs-repair-group-info da1efa8f1a (local, on main aa1ddc0e2d), NOT compiled, NOT tested, bug not reproduced yet.
+Found by perf-scaling, reading main: a repairing checkfs replaces the block bitmap (CheckVisitor::WriteBackCheckBitmap())
+but the allocation groups' info in memory stays as it was until the next mount. Blocks the repair has just marked as used can
+still be in a group's "largest free range", which AllocateBlocks() uses without looking at the bitmap: they can be given
+out again. By reading, also in the same checkfs, as the index pass allocates blocks after that.
+Fix: BlockAllocator::BitmapReplaced() determines the info again from the new bitmap.
+Test: repstale.sh (bitmap from before 10 files were written put back; repair; new files with and without a remount),
+VM 108, queued as v72.
+Until it is fixed: mount again (or restart) directly after a repair that reports "blocks not allocated".
+Seen next to it: the result of transaction.Done() is ignored when the bitmap is written.
