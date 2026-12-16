@@ -1,4 +1,4 @@
-From b5adc59911297b88bbbdb7ccfd13afb34a1c04e4 Mon Sep 17 00:00:00 2001
+From 83bf2f72f4d53d492b2818f8e3f000140cec30fa Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Wed, 16 Dec 2026 09:40:31 -0600
 Subject: [PATCH] bfs: restore the allocation group info when a transaction
@@ -22,8 +22,8 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
  .../file_systems/bfs/BlockAllocator.cpp       | 89 ++++++++++++++++++-
  .../kernel/file_systems/bfs/BlockAllocator.h  |  5 ++
- .../kernel/file_systems/bfs/Journal.cpp       |  2 +
- 3 files changed, 93 insertions(+), 3 deletions(-)
+ .../kernel/file_systems/bfs/Journal.cpp       |  7 +-
+ 3 files changed, 97 insertions(+), 4 deletions(-)
 
 diff --git a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
 index 171761c261..568d541bc6 100644
@@ -192,18 +192,24 @@ index 021ff5a33d..da0d726fb5 100644
  			uint32			fBlocksPerGroup;
  			uint32			fNumBitmapBlocks;
 diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
-index 3b1806a463..4cf842392a 100644
+index 3b1806a463..1e044bf041 100644
 --- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
 +++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
-@@ -1068,6 +1068,8 @@ Journal::Unlock(Transaction* owner, bool success)
- 			if (status != B_OK)
+@@ -1065,8 +1065,13 @@ Journal::Unlock(Transaction* owner, bool success)
+ 		// (they must make the parent fail, too)
+ 		if (owner != NULL) {
+ 			status_t status = _TransactionDone(success);
+-			if (status != B_OK)
++			if (status != B_OK) {
++				// The transaction stays open, and is aborted later, which still
++				// needs the saved info of the allocation groups.
  				return status;
- 
-+			fVolume->Allocator().TransactionDone(success);
++			}
 +
++			fVolume->Allocator().TransactionDone(success);
+ 
  			if (!success && owner->UsedBlocks() >= 0) {
  				// The block allocator counts the blocks it allocates and
- 				// frees in the super block, which is not in the block cache:
 -- 
 2.56.1.windows.2
 

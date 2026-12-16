@@ -106,3 +106,9 @@ both volumes could be unmounted.
 Open: the laptop stopped answering on 2026-12-15 with this fix, about a minute
 after the image file was truncated, probably while mounted (laptop-2026-12-15.md).
 trunc.sh does that on purpose, with and without the fix (running).
+
+## Truncated while mounted, VM 108, 2026-12-16 (trunc.sh)
+With the fix: panic in round 1 at unmount, "acquire_vnode(): node wasn't used!", free_vnode() ->
+WriteModified() -> vfs_write_pages() -> bfs_io(). Writing the pages of the cut-off image had failed before.
+That is the known bug PR #1361 (open) fixes, not in this code. Control without the fix: running. To do: both
+again with #1361, as this panic hides what comes after it. The laptop's hang of 2026-12-15 is still open.

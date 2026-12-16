@@ -1,8 +1,8 @@
 2026-12-16. Found by perf-scaling: panic in AllocationGroup::Free() (BlockAllocator.cpp:484) under load on VM 109
 (perf-audit/results/bfs-allocator-assert-109/). nvmm-audit does the fix.
 Cause, from the code: an aborted transaction brings back the block bitmap, not fFirstFree/fFreeBits/fLargest* of the
-groups. That an abort came before this panic is not shown.
-Fix: branch bfs-abort-group-counters, b5adc59911, on #1495 (which restores used_blocks in the same place). NOT compiled yet.
+groups. Confirmed on the nightly's BFS (perf-scaling, VM 109): 6 groups off by 4 to 145 blocks after 526435 aborts, group 11 panicked with its 73 blocks too many.
+Fix: branch bfs-abort-group-counters, 83bf2f72f4 (b5adc59911 plus a comment), on #1495 (which restores used_blocks in the same place). NOT compiled yet.
 A group's info is saved at its first change in a transaction, restored on an abort, forgotten at success.
 Review: only the thread that holds the journal lock changes the list; lock order journal -> allocator as elsewhere;
 done before the inodes are unlocked (NotifyListeners()). Not covered, as #1495: a nested transaction inside checkfs's
