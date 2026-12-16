@@ -112,3 +112,7 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | bfs-reserved-repair | [1510](https://github.com/RenkuOS/Source/pull/1510) | bfs: reserve only the free blocks when repairing the reserved area | BFS fuzzing 2026-12-15 |
 | bfs-visitor-vnode-refs | [1511](https://github.com/RenkuOS/Source/pull/1511) | bfs: put on the walker's stack only nodes it holds a reference to | BFS fuzzing 2026-12-15 |
 | bfs-visitor-dir-cycle | [1512](https://github.com/RenkuOS/Source/pull/1512) | bfs: do not walk a directory twice in FileSystemVisitor | BFS fuzzing 2026-12-15 |
+| rng-secure-random-sources | [1289](https://github.com/RenkuOS/Source/pull/1289) | kernel: mix real randomness into secure_get_random() | see STATUS |
+| sched-latency-core-index | [1296](https://github.com/RenkuOS/Source/pull/1296) | scheduler: don't pick a negative core in the latency estimate | see STATUS |
+| sched-mode-root-check | [1297](https://github.com/RenkuOS/Source/pull/1297) | scheduler: only root may change the scheduler mode | see STATUS |
+| tcp-reset-unaccepted | [1523](https://github.com/RenkuOS/Source/pull/1523) | tcp: reset connections that were never accepted | found with iperf3, 2026-12-15 |
