@@ -1,0 +1,123 @@
+	core:			1
+	cache affinity has expired
+kdebug> co
+ahci: Probe: port 0 link speed 1.5Gb/s
+ahci: ExecuteAtaRequest port 0: device timeout
+ahci: sata_request::abort called for command 0x25
+could not read block 24922: bytesRead: 0, error: No error
+could not read block 33: bytesRead: 0, error: No error
+bfs: CheckVisitor didn't run through
+PANIC: ASSERT FAILED (../src/system/kernel/slab/Slab.cpp:1351): *(uint32*)object == 0xdeadbeef; object 0xe7f4b000 
+Welcome to Kernel Debugging Land...
+revision: hrev60072+2732
+Thread 97 "daemon" running on CPU 0
+stack trace for thread 97 "daemon"
+    kernel stack: 0x81275000 to 0x81279000
+      user stack: 0x70920000 to 0x70960000
+frame               caller     <image>:function + offset
+ 0 81278b70 (+  32) 8016f01f   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 81278b7c (+  12) 8015cb52   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 81278bac (+  48) 800b47c0   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 81278bfc (+  80) 800b5d97   <kernel_x86> kernel_debugger_loop(char const*: 0x0 "<NULL>", char const*: 0x801f1680 "Lå'ÅË;}Õ", char*: 0x81278c4c, int32: -2146737690) + 0x1a7
+ 4 81278c4c (+  80) 800b60df   <kernel_x86> kernel_debugger_internal(char const*: 0x0 "<NULL>", char const*: 0x0 "<NULL>", char*: 0x81278c6c, int32: -2146737072) + 0x5f
+ 5 81278c6c (+  32) 800b6464   <kernel_x86> panic + 0x34
+ 6 81278cbc (+  80) 8012d183   <kernel_x86> object_cache_alloc + 0x73
+ 7 81278d1c (+  96) 8004dab8   <kernel_x86> get_writable_cached_block(_GLOBAL__N_1::block_cache*: 0x2, int64: -9140181200390848512, int32: -2105005056, true, void**: 0x80cd67d8) + 0x258
+ 8 81278d5c (+  64) 80051504   <kernel_x86> block_cache_get_writable_etc + 0x44
+ 9 81278dbc (+  96) 8158055b   <bfs> Inode<0xdf7d7278>::WriteBack[clone .localalias] (Transaction&: 0x81278e94) + 0x4b
+10 81278e3c (+ 128) 8158451e   <bfs> Inode<0xdf7d7278>::WriteAt[clone .localalias] (Transaction&: 0x81278e94, int64: 51258, unsigned char const*: 0x7095badc, unsigned long*: 0x81278f58) + 0x2de
+11 81278ebc (+ 128) 81594451   <bfs> bfs_write(fs_volume*: 0x82d1cbd8, fs_vnode*: 0x82e2b0a0, void*: 0x82b1bd40, int64: 51258, void const*: 0x7095badc, unsigned long*: 0x81278f58) + 0xc1
+12 81278efc (+  64) 80103bcd   <kernel_x86> file_write(file_descriptor*: 0x82f7e5e0, int64: 51258, void const*: 0x7095badc, unsigned long*: 0x81278f58) + 0x5d
+13 81278f4c (+  80) 800f79a1   <kernel_x86> common_user_io(int32: 1888860892, int64: 4294967330, void*: 0x7095badc, uint32: 0x22 (34), false) + 0xf1
+14 81278fa8 (+  92) 80160865   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x81278fa8 (end = 0x81279000)
+ eax 0x97          ebx 0x127c25c      ecx 0x7095b9ec  edx 0x70b37114
+ esi 0x22          edi 0x7095f444     ebp 0x7095ba28  esp 0x81278fdc
+ eip 0x70b37114 eflags 0x202     user esp 0x7095b9ec
+ vector: 0x63, error code: 0x0
+15 7095ba28 (+   0) 70b37114   <commpage> commpage_syscall + 0x04
+16 7095ba98 (+ 112) 008ca380   </boot/system/servers/syslog_dae> __tf7BServer (nearest) + 0x434
+17 7095db88 (+8432) 008ca629   </boot/system/servers/syslog_dae> __tf7BServer (nearest) + 0x6dd
+18 7095fbe8 (+8288) 008c9bbe   </boot/system/servers/syslog_dae> SyslogDaemon<0x74f686e4>::_Daemon() + 0xc6
+19 7095fc18 (+  48) 008c9c37   </boot/system/servers/syslog_dae> SyslogDaemon<0x74f686e4>::_DaemonThread(NULL) + 0x1f
+20 7095fc48 (+  48) 011c6b35   </boot/system/lib/libroot.so> _get_next_team_info (nearest) + 0x59
+21 00000000 (+   0) 70b37258   <commpage> commpage_thread_exit + 0x00
+initial commands:  slab_object 0xe7f4b000
+address 0xe7f4b000
+	slab_cache: 0x82f7b2b0 (block cache buffers)
+	object is in partial slab: 0xdffc0158
+kdebug> co
+PageWriteWrapper: Failed to write page 0x8365eb9c: General system error
+PageWriteWrapper: Failed to write page 0x837189c4: General system error
+PageWriteWrapper: Failed to write page 0x83713b5c: General system error
+could not read block 24922: bytesRead: 0, error: No error
+could not read block 33: bytesRead: 0, error: No error
+bfs: CheckVisitor didn't run through
+could not read block 24921: bytesRead: 0, error: No error
+could not read block 33: bytesRead: 0, error: No error
+bfs: CheckVisitor didn't run through
+could not read block 24921: bytesRead: 0, error: No error
+could not read block 33: bytesRead: 0, error: No error
+bfs: CheckVisitor didn't run through
+could not read block 24921: bytesRead: 0, error: No error
+could not read block 33: bytesRead: 0, error: No error
+bfs: CheckVisitor didn't run through
+PageWriteWrapper: Failed to write page 0x8365eb9c: General system error
+PageWriteWrapper: Failed to write page 0x837189c4: General system error
+PageWriteWrapper: Failed to write page 0x83713b5c: General system error
+PageWriteWrapper: Failed to write page 0x83846570: General system error
+unknown: [707461740:   411] ReadFileData(0, 0x80f00000, 29932) failed to read data: Data read partially
+unknown: [707463165:   411] CachedDataReader::_ReadCacheLine(): Failed to read into cache (offset: 0, length: 65536), trying uncached read (offset: 60, length: 4096)
+unknown: [707465303:   411] ReadFileData(0, 0x80dc0000, 29932) failed to read data: Data read partially
+file_cache: read pages failed: Data read partially
+unknown: [707467985:   411] ReadFileData(0, 0xcdb40000, 29932) failed to read data: Data read partially
+unknown: [707469258:   411] CachedDataReader::_ReadCacheLine(): Failed to read into cache (offset: 0, length: 65536), trying uncached read (offset: 60, length: 4096)
+unknown: [707471540:   411] ReadFileData(0, 0xcd980000, 29932) failed to read data: Data read partially
+file_cache: read pages failed: Data read partially
+unknown: [707475599:   412] ReadFileData(2989791, 0x80f40000, 29221) failed to read data: Data read partially
+unknown: [707476891:   412] CachedDataReader::_ReadCacheLine(): Failed to read into cache (offset: 6684672, length: 65536), trying uncached read (offset: 6729423, length: 4096)
+PANIC: ASSERT FAILED (../src/system/kernel/slab/Slab.cpp:1351): *(uint32*)object == 0xdeadbeef; object 0xe7f66000 
+Welcome to Kernel Debugging Land...
+revision: hrev60072+2732
+Thread 436 "checkfs" running on CPU 0
+stack trace for thread 436 "checkfs"
+    kernel stack: 0xcd73c000 to 0xcd740000
+      user stack: 0x7125f000 to 0x7525f000
+frame               caller     <image>:function + offset
+ 0 cd73f920 (+  32) 8016f01f   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 cd73f92c (+  12) 8015cb52   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 cd73f95c (+  48) 800b47c0   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 cd73f9ac (+  80) 800b5d97   <kernel_x86> kernel_debugger_loop(char const*: 0x0 "<NULL>", char const*: 0x801f1680 "¸˘sÕ|ŒûÅ", char*: 0xcd73f9fc, int32: -2146737690) + 0x1a7
+ 4 cd73f9fc (+  80) 800b60df   <kernel_x86> kernel_debugger_internal(char const*: 0x0 "<NULL>", char const*: 0x0 "<NULL>", char*: 0xcd73fa1c, int32: -2146737072) + 0x5f
+ 5 cd73fa1c (+  32) 800b6464   <kernel_x86> panic + 0x34
+ 6 cd73fa6c (+  80) 8012d183   <kernel_x86> object_cache_alloc + 0x73
+ 7 cd73fabc (+  80) 800518c8   <kernel_x86> block_cache_get_etc + 0x248
+ 8 cd73faec (+  48) 800519fb   <kernel_x86> block_cache_get + 0x1b
+ 9 cd73fb5c (+ 112) 81572248   <bfs> CachedNode<0xcd73fc04>::InternalSetTo[clone .localalias] (Transaction*: NULL, int64: 9993216) + 0x1b8
+10 cd73fbac (+  80) 8157281f   <bfs> CachedNode<0xcd73fc04>::SetTo[clone .localalias] (int64: 9993216, bplustree_node const**: 0xcd73fc00, false) + 0xaf
+11 cd73fc6c (+ 192) 815772db   <bfs> BPlusTree<0x80cd7f40>::Validate(false, bool&: 0xcd73fca3) + 0x27b
+12 cd73fcbc (+  80) 8157c18c   <bfs> CheckVisitor<0xe6856380>::VisitInode[clone .localalias] (Inode*: 0x8286fb60, char const*: 0xcd73fd14 "size") + 0x12c
+13 cd73fe2c (+ 368) 8157e5a8   <bfs> FileSystemVisitor<0xe6856380>::Next() + 0x768
+14 cd73feac (+ 128) 81591f16   <bfs> bfs_ioctl(fs_volume*: 0x82d1cbd8, fs_vnode*: 0x82e20558, void*: 0xdfb50c38, uint32: 0x377b (14203), void*: 0x7525eaa4, uint32: 0x184 (388)) + 0x86
+15 cd73fedc (+  48) 80103cb0   <kernel_x86> common_ioctl(file_descriptor*: 0xdfb023a0, uint32: 0x377b (14203), void*: 0x7525eaa4, uint32: 0x184 (388)) + 0x30
+16 cd73ff2c (+  80) 800f77c6   <kernel_x86> fd_ioctl(true, int32: 388, uint32: 0x801be5c8, void*: 0x801be5c8, uint32: 0x2b55493a) + 0x66
+17 cd73ff4c (+  32) 800f885f   <kernel_x86> _user_ioctl + 0x2f
+18 cd73ffa8 (+  92) 80160865   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0xcd73ffa8 (end = 0xcd740000)
+ eax 0x99          ebx 0x82d25c       ecx 0x7525e9dc  edx 0x77c12114
+ esi 0x5           edi 0x0            ebp 0x7525ea08  esp 0xcd73ffdc
+ eip 0x77c12114 eflags 0x202     user esp 0x7525e9dc
+ vector: 0x63, error code: 0x0
+19 7525ea08 (+   0) 77c12114   <commpage> commpage_syscall + 0x04
+20 7525ecc8 (+ 704) 00875d71   </boot/system/add-ons/disk_syste> BFSPartitionHandle<0x48f0c60>::Repair(true) + 0x469
+21 7525ecf8 (+  48) 023d3ef7   </boot/system/lib/libbe.so> BPartition::Delegate<0x48b4540>::Repair(true) + 0x37
+22 7525ed28 (+  48) 023d23aa   </boot/system/lib/libbe.so> BPartition<0x48f1260>::Repair(BPartition: 0x7525ed01, true) + 0x2e
+23 7525ede8 (+ 192) 01362492   </boot/system/bin/checkfs> main + 0x3d6
+24 7525ee18 (+  48) 0136206f   </boot/system/bin/checkfs> _start + 0x5b
+25 7525ee58 (+  64) 0089cf30   </boot/system/runtime_loader> runtime_loader + 0x134
+26 00000000 (+   0) 77c12258   <commpage> commpage_thread_exit + 0x00
+initial commands:  slab_object 0xe7f66000
+address 0xe7f66000
+	slab_cache: 0x82f7b2b0 (block cache buffers)
+	object is in partial slab: 0xdffc0158
+kdebug> 

@@ -570,3 +570,28 @@ SLAAC after the first DISCOVER, CPUs idle; no backtraces taken
 Not the DHCP deadlock #1130 (userland, merged) and not the spinning
 net_server above. Before fixing: PR search, upstream Haiku, forks.
 - BFS: checkfs (repair) writes its bitmap back even if inodes could not be opened (Out of memory on 32-bit): data loss risk, not reproduced yet: fuzz/bfs/checkfs-enomem-repair/
+
+## One disk timeout: all later I/O fails, freed memory is overwritten (AHCI, VM 109)
+
+Seen 2026-12-16 on stock nightly 2732 (x86_gcc2, AHCI boot disk), provoked by
+the test itself: the VM sat in the kernel debugger for minutes during a
+`checkfs -c /boot` read. After `co`:
+
+1. `ahci: ExecuteAtaRequest port 0: device timeout`, abort of command 0x25.
+2. Every later read and write failed ("could not read block 24922: bytesRead:
+   0, error: No error", "PageWriteWrapper: Failed to write page"), although
+   PortReset() had reported the link up again.
+3. `PANIC: ASSERT FAILED Slab.cpp:1351 *(uint32*)object == 0xdeadbeef`, twice,
+   for objects of "block cache buffers": something wrote to a freed buffer.
+
+Two questions, cause of both unknown:
+- Why does I/O not recover? A real disk that is slow once (spin-up, bad
+  sector) could take the system down the same way. Also "No error" with 0
+  bytes read is a wrong status.
+- Who writes to the freed buffer? PortReset() stops the port before the
+  request is aborted, so late DMA is not the obvious answer; the block cache's
+  read error path is the other candidate.
+
+To reproduce without the debugger: pause the disk in QEMU, or a blkdebug /
+throttled drive, for more than the driver's 20 s timeout.
+Log: perf-audit/results/disk-timeout-109/serial.txt
