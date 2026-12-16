@@ -66,3 +66,8 @@ fix; this one changes vfs.cpp and the hooks.
   architectures; FAT and exFAT, too.
 - With and without #1311 and #1361 (both change vnode reference code).
 - REVIEW.md, PR.md, then ask the user.
+
+## More runs with the fix (2026-12-15)
+The page writer test kernels (diag3, diag4) included this fix: 10 runs of 10 min
+on two disks, 5 on each VM. No deadlock. One of them ended early with the page
+writer panic (page-writer-foreign-page switched off on purpose).
