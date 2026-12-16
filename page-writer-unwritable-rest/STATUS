@@ -1,4 +1,4 @@
-State: TESTING (not submitted). FS soak 2026-12-15 (two disks) panicked after ~7 min: cause is an older bug, see page-writer-foreign-page; soak repeated with both fixes. Also open: laptop A/B, PR.md, user approval.
+State: TESTING (not submitted). PR.md drafted 2026-12-16. Open: laptop A/B (laptop boot disk damaged, waits for its repair), rebase + export the patch from current main, REVIEW.md pass, user approval. Soaks with #1525 passed on both archs.
 topic: t15585 stall lead; "revio" livelock found 2026-12-14 (perf-audit/results/stall-filerace-revio). User 2026-12-14: port the air/OS fix in parts, "yes, start with PR 1".
 branch: page-writer-unwritable-rest (local, worktree S1/wtpw) on RenkuOS/Source main df460eb581
 commit: e1948df5ee (author jmgasper, committer Alan Shearer), Ported-from air/OS 8e4cf38eac20e1521f61f00722b645952902ef64 (in part), Ported-from-license MIT. 2 files +79/-10.
@@ -6,6 +6,7 @@ what: page writer counts pages whose vnode it cannot reference (once per run of 
 left for later PRs (decide after this one): 2) notify waiters before a run's references are released; 3) file_cache 10 s limit on the quota wait; 4) wired pages leave the modified queue. Skipped: air/OS 12c3b12979 (their async runs only).
 existing-prs (checked 2026-12-14):
 - RenkuOS: none on this loop (searched page writer, vm_page_writer, ModifiedPageQueue, AcquireUnreferencedStoreRef). #960 (mine, merged) is the fair share this keeps; #563, #996 merged, other parts of the page writer; #1136 (idumych, open) touches file_cache.cpp/vm.cpp, not this file. main df460eb581..origin/main: no change to vm_page_writer.cpp / ModifiedPageQueue.h.
+- rechecked 2026-12-16 (RenkuOS PRs open+merged): still none; open PRs touching the file: only #1525 (mine). Main has no vm/fs kernel change since 4641666a1f.
 - Haiku master: same loop (thread_yield on AcquireUnreferencedStoreRef failure, no rest).
 - air/OS: the source, 8e4cf38eac (jmgasper, 2026-11-24, issue #146), plus 12c3b12979 for its async runs.
 - R5OS: #5457 lists 8e4cf38/12c3b12 as not ported; #5481 ported air/OS's async page-writer runs (not this).

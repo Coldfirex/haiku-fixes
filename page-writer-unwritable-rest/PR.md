@@ -1,0 +1,44 @@
+# kernel/vm: page writer rests when it can write nothing
+
+Writing to files that are being removed can stop all writes to a disk for good, while the page writer uses a whole CPU. `stress-ng --revio 2` on /boot/home can do it within 30 s; the machine then has to be reset.
+
+Three threads wait for each other:
+
+- A write that grows a file holds the BFS journal, and waits until the disk has fewer modified pages.
+- The thread that frees a removed file waits for the journal. The file's pages stay modified until it is done.
+- The page writer cannot write those pages, because the file's vnode is being freed. It goes through its queue again and again without a pause, and logs `vnode ... is busy!` for the pages.
+
+Now the page writer counts the pages it cannot write, and they no longer count against the limit the write waits for. So the write goes on, the journal becomes free, and the file can be removed. When the page writer finds nothing it can write, it tells the waiting threads and rests for 250 ms.
+
+Ported from air/OS, commit 8e4cf38eac20 by jmgasper (MIT), in part. The commit message lists what differs.
+
+## Found by / Standard / Other systems
+
+Found with the stress-ng test `revio`. Seen again with `iomix`: the kernel debugger showed the thread that holds the journal, the one that waits for it, and the page writer's loop.
+
+No standard applies. Haiku has the same loop. air/OS fixed it with the commit this is ported from.
+
+## Revert plan
+
+One commit, two files (src/system/kernel/vm/vm_page_writer.cpp and ModifiedPageQueue.h): `git revert` it. No merged change depends on it.
+
+## How this was tested
+
+On VMs with 2 CPUs, stress-ng on /boot/home, 8 runs of 30 s for each kernel (`revio`, and `revio` with `filerace`):
+
+| | without this change | with it |
+|---|---|---|
+| x86_64 | 5 of 8 hung | 0 of 8 |
+| x86_gcc2 (32-bit) | 2 of 8 hung | 0 of 8 |
+
+On the 32-bit VM, `iomix` on a BFS image file, 3 min per run: 2 of 4 runs hung without this change, 0 of 3 with it and #1525.
+
+Longer runs on two disks, with #1525 and other fixes not yet merged in the same kernel: 6 x 5 min of stress-ng and file copies with checksums on each architecture. No hang and no panic, and the last file was the same after remounting. Of 1,030 copies on x86_64, two failed because the disk was full; of 572 on 32-bit, none failed.
+
+## Known limits
+
+- TODO before submitting: write speed with and without it on real hardware.
+- The `vnode ... is busy!` lines can still fill the log during such a load: about 540,000 in the 32-bit run above. They no longer stop anything.
+- Pages that cannot be written because the disk reports errors still count against the limit. That is a separate fix.
+
+Assisted-by: Claude Opus 5.5
