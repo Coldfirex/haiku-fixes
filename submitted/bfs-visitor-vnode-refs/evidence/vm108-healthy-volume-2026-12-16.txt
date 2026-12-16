@@ -1,0 +1,39 @@
+PANIC: ASSERT FAILED (../src/system/kernel/fs/vfs.cpp:1072): oldRefCount > 0; vnode 0xffffffffa2351d00
+
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 1361 "checkfs" running on CPU 1
+stack trace for thread 1361 "checkfs"
+    kernel stack: 0xffffffff81ab2000 to 0xffffffff81ab7000
+      user stack: 0x00007ff51d145000 to 0x00007ff521145000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81ab6a00 (+  32) ffffffff801704bb   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff81ab6a50 (+  80) ffffffff800bee10   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff81ab6ab0 (+  96) ffffffff800c0699   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff81ab6b10 (+  96) ffffffff800c0a26   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff81ab6c00 (+ 240) ffffffff800c0e14   <kernel_x86_64> panic + 0xb4
+ 5 ffffffff81ab6c50 (+  80) ffffffff80116208   <kernel_x86_64> dec_vnode_ref_count[clone .isra.0] (vnode*, bool, bool) + 0x1d8
+ 6 ffffffff81ab6c80 (+  48) ffffffff8011f5b0   <kernel_x86_64> put_vnode + 0xa0
+ 7 ffffffff81ab6e00 (+ 384) ffffffff81594e95   <bfs> FileSystemVisitor::Next() + 0x185
+ 8 ffffffff81ab6ea0 (+ 160) ffffffff815a69c8   <bfs> bfs_ioctl(fs_volume*, fs_vnode*, void*, unsigned int, void*, unsigned long) + 0x88
+ 9 ffffffff81ab6f00 (+  96) ffffffff801042bb   <kernel_x86_64> fd_ioctl(bool, int, unsigned int, void*, unsigned long) + 0x7b
+10 ffffffff81ab6f20 (+  32) ffffffff8010533a   <kernel_x86_64> _user_ioctl + 0x3a
+11 ffffffff81ab6f30 (+  16) ffffffff801724b3   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81ab6f30 (end = 0xffffffff81ab6ff8)
+ rax 0x99                  rbx 0x0                   rcx 0x9a867e242c
+ rdx 0x7ff521143d60        rsi 0x377b                rdi 0x5
+ rbp 0x7ff521143c40         r8 0x8000                 r9 0x10
+ r10 0x190                 r11 0x206                 r12 0x5
+ r13 0x7ff521143d60        r14 0x7ff521143ca0        r15 0x8f5c28f5c28f5c29
+ rip 0x9a867e242c          rsp 0x7ff521143c28     rflags 0x206
+ vector: 0x63, error code: 0x0
+12 00007ff521143c40 (+   0) 0000009a867e242c   </boot/system/lib/libroot.so> _kern_ioctl + 0x0c
+13 00007ff521143f20 (+ 736) 000000fa53c4d135   </boot/system/add-ons/disk_syste> BFSPartitionHandle::Repair(bool) + 0x145
+14 00007ff521144070 (+ 336) 00000198e4b6a2b9   </boot/system/bin/checkfs> main + 0x269
+15 00007ff5211440a0 (+  48) 00000198e4b6a53e   </boot/system/bin/checkfs> _start + 0x3e
+16 00007ff5211440e0 (+  64) 000001d9bb724144   </boot/system/runtime_loader> runtime_loader + 0x124
+17 0000000000000000 (+   0) 00007fffff839258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+
+kdebug> vnode 0xffffffffa2351d00
+ device 7, id 4381, ref_count -1, type 0x8000, flags rb- (removed, busy)
