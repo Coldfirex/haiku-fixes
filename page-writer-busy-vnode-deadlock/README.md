@@ -25,3 +25,15 @@ WaitIfOverQuota(), there the scsi notifier frees the vnode). Giving the free to
 the undertaker leads to this circle instead.
 To do: reproduce without our changes and without an image; fix ideas: don't
 wait for the quota with the journal locked.
+
+## Update 2026-12-16 02:40: page-writer-unwritable-rest breaks the circle
+perf-scaling owns this; its patch set is hf page-writer-unwritable-rest. It had
+the same kind of hang on stock main (--revio on /boot/home), so neither our
+changes nor an image are needed. Soak on VM 109 (kernel c95e3026c6 + image-file
+fix, 180 s per load):
+| kernel | --iomix 2 loads | hangs |
+| without the two page writer patches (a08ec21d) | 4 | 2 |
+| with them (868c642b) | 3 | 0, all 8 loads finished, checkfs clean |
+The second hang has the call trace of the boot disk's page writer
+(109-second-hang-bt.txt): _PageWriter -> AcquireUnreferencedStoreRef ->
+get_vnode -> dprintf. Step 2 above is confirmed.
