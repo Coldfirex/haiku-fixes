@@ -29,3 +29,6 @@ groups is then stale.
 perf-scaling, VM 109, b5adc59911: 394767 aborts in about 15 minutes, no full group counted as not full, no panic (without
 the fix the first one came after 350560 aborts); stopped too early by a watchdog, 60 minute run going. The ENOSPC of
 revio also came in 6 of 6 of their runs without this fix.
+6ffef4edfc (2026-12-16 11:10, not compiled yet): also keeps used_blocks at the same place, remark by perf-scaling. #1495 (open) saves it
+per transaction: wrong when a nested one succeeded and the outer one aborts, and when a transaction started while the
+allocator was still counting after mounting and then aborts. Both rare; #1495 itself is unchanged, this commit covers them.
