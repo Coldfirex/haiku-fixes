@@ -116,3 +116,4 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | sched-latency-core-index | [1296](https://github.com/RenkuOS/Source/pull/1296) | scheduler: don't pick a negative core in the latency estimate | see STATUS |
 | sched-mode-root-check | [1297](https://github.com/RenkuOS/Source/pull/1297) | scheduler: only root may change the scheduler mode | see STATUS |
 | tcp-reset-unaccepted | [1523](https://github.com/RenkuOS/Source/pull/1523) | tcp: reset connections that were never accepted | found with iperf3, 2026-12-15 |
+| page-writer-foreign-page | [1525](https://github.com/RenkuOS/Source/pull/1525) | kernel/vm: page writer must not take pages of another queue | two-disk soak, 2026-12-15 |
