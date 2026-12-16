@@ -1,0 +1,158 @@
+### x86_64 [main] sockclosed
+terminate called after throwing an instance of 'BPrivate::Network::BRuntimeError'
+Abort
+A, socket closed (should end: SystemError): not completed after 3 s (server saw 2 connections)
+C, new (should be 200): not completed after 3 s (server saw 2 connections)
+B, other request (should still be waiting): not completed after 1 s (server saw 2 connections)
+(exit 137)
+### x86_64 [main] datasem
+run-b24.sh: line 7:   725 Killed (by death)          $run timeout -s KILL 40 $B $t 2>&1
+terminate called after throwing an instance of 'BPrivate::Network::BRuntimeError'
+Abort
+delete_sem: No error
+queued (should end: SystemError): not completed after 3 s (server saw 2 connections)
+A, connected (should end: SystemError): not completed after 6 s (server saw 2 connections)
+B, connected (should end: SystemError): not completed after 6 s (server saw 2 connections)
+C, new (should end: SystemError): not completed after 3 s (server saw 2 connections)
+session deleted: NO, still waiting
+D, other session (should be 200): status 200 HTTP/1.1 200 OK, body 'ok' (server saw 3 connections)
+(exit 137)
+### x86_64 [main] controlsem
+run-b24.sh: line 7:   736 Killed (by death)          $run timeout -s KILL 40 $B $t 2>&1
+delete_sem: No error
+terminate called after throwing an instance of 'BPrivate::Network::BRuntimeError'
+Abort
+queued (should end: SystemError): not completed after 3 s (server saw 2 connections)
+A, connected (should be 200): status 200 HTTP/1.1 200 OK, body 'ok' (server saw 2 connections)
+B, redirected (should end: SystemError): not completed after 6 s (server saw 2 connections)
+C, new (should end: SystemError): not completed after 3 s (server saw 2 connections)
+session deleted: NO, still waiting
+D, other session (should be 200): status 200 HTTP/1.1 200 OK, body 'ok' (server saw 3 connections)
+(exit 137)
+### x86_64 [main] quitqueue
+run-b24.sh: line 7:   749 Killed (by death)          $run timeout -s KILL 40 $B $t 2>&1
+session deleted: yes
+A (should end: Canceled): error (BNetworkRequestError): [static status_t BPrivate::Network::BHttpSession::Impl::DataThreadFunc(void*)] Network request was canceled (server saw 1 connections)
+(exit 0)
+### x86_64 [fixA] sockclosed
+terminate called after throwing an instance of 'BPrivate::Network::BRuntimeError'
+Abort
+A, socket closed (should end: SystemError): not completed after 3 s (server saw 2 connections)
+C, new (should be 200): not completed after 3 s (server saw 2 connections)
+B, other request (should still be waiting): not completed after 1 s (server saw 2 connections)
+(exit 137)
+### x86_64 [fixA] datasem
+run-b24.sh: line 7:   771 Killed (by death)          $run timeout -s KILL 40 $B $t 2>&1
+delete_sem: No error
+terminate called after throwing an instance of 'BPrivate::Network::BRuntimeError'
+Abort
+queued (should end: SystemError): not completed after 3 s (server saw 2 connections)
+A, connected (should end: SystemError): not completed after 6 s (server saw 2 connections)
+B, connected (should end: SystemError): not completed after 6 s (server saw 2 connections)
+C, new (should end: SystemError): not completed after 3 s (server saw 2 connections)
+session deleted: NO, still waiting
+D, other session (should be 200): status 200 HTTP/1.1 200 OK, body 'ok' (server saw 3 connections)
+(exit 137)
+### x86_64 [fixA] controlsem
+run-b24.sh: line 7:   781 Killed (by death)          $run timeout -s KILL 40 $B $t 2>&1
+delete_sem: No error
+terminate called after throwing an instance of 'BPrivate::Network::BRuntimeError'
+Abort
+queued (should end: SystemError): not completed after 3 s (server saw 2 connections)
+A, connected (should be 200): status 200 HTTP/1.1 200 OK, body 'ok' (server saw 2 connections)
+B, redirected (should end: SystemError): not completed after 6 s (server saw 2 connections)
+C, new (should end: SystemError): not completed after 3 s (server saw 2 connections)
+session deleted: NO, still waiting
+D, other session (should be 200): status 200 HTTP/1.1 200 OK, body 'ok' (server saw 3 connections)
+(exit 137)
+### x86_64 [fixA] quitqueue
+run-b24.sh: line 7:   794 Killed (by death)          $run timeout -s KILL 40 $B $t 2>&1
+session deleted: yes
+A (should end: Canceled): error (BNetworkRequestError): [static status_t BPrivate::Network::BHttpSession::Impl::ControlThreadFunc(void*)] Network request was canceled (server saw 1 connections)
+(exit 0)
+### x86_64 [fixB] sockclosed
+A, socket closed (should end: SystemError): error (BNetworkRequestError): [static status_t BPrivate::Network::BHttpSession::Impl::DataThreadFunc(void*)] System error
+	Underlying System Error: -2147459072 (Bad file descriptor)
+	Additional Info: Socket was deleted at an unexpected time (server saw 2 connections)
+C, new (should be 200): status 200 HTTP/1.1 200 OK, body 'ok' (server saw 3 connections)
+B, other request (should still be waiting): not completed after 1 s (server saw 3 connections)
+(exit 0)
+### x86_64 [fixB] datasem
+delete_sem: No error
+queued (should end: SystemError): error (BNetworkRequestError): [void BPrivate::Network::BHttpSession::Impl::SetFailed(BPrivate::Network::BError&)] System error
+	Underlying System Error: -1 (General system error)
+	Additional Info: [static status_t BPrivate::Network::BHttpSession::Impl::DataThreadFunc(void*)] Unknown reason that the dataQueueSem is deleted (server saw 2 connections)
+A, connected (should end: SystemError): error (BNetworkRequestError): [void BPrivate::Network::BHttpSession::Impl::SetFailed(BPrivate::Network::BError&)] System error
+	Underlying System Error: -1 (General system error)
+	Additional Info: [static status_t BPrivate::Network::BHttpSession::Impl::DataThreadFunc(void*)] Unknown reason that the dataQueueSem is deleted (server saw 2 connections)
+B, connected (should end: SystemError): error (BNetworkRequestError): [void BPrivate::Network::BHttpSession::Impl::SetFailed(BPrivate::Network::BError&)] System error
+	Underlying System Error: -1 (General system error)
+	Additional Info: [static status_t BPrivate::Network::BHttpSession::Impl::DataThreadFunc(void*)] Unknown reason that the dataQueueSem is deleted (server saw 2 connections)
+C, new (should end: SystemError): error (BNetworkRequestError): [void BPrivate::Network::BHttpSession::Impl::SetFailed(BPrivate::Network::BError&)] System error
+	Underlying System Error: -1 (General system error)
+	Additional Info: [static status_t BPrivate::Network::BHttpSession::Impl::DataThreadFunc(void*)] Unknown reason that the dataQueueSem is deleted (server saw 2 connections)
+session deleted: yes
+D, other session (should be 200): status 200 HTTP/1.1 200 OK, body 'ok' (server saw 3 connections)
+(exit 0)
+### x86_64 [fixB] controlsem
+delete_sem: No error
+queued (should end: SystemError): error (BNetworkRequestError): [void BPrivate::Network::BHttpSession::Impl::SetFailed(BPrivate::Network::BError&)] System error
+	Underlying System Error: -1 (General system error)
+	Additional Info: [static status_t BPrivate::Network::BHttpSession::Impl::ControlThreadFunc(void*)] Unknown reason that the controlQueueSem is deleted (server saw 1 connections)
+A, connected (should be 200): status 200 HTTP/1.1 200 OK, body 'ok' (server saw 2 connections)
+B, redirected (should end: SystemError): error (BNetworkRequestError): [void BPrivate::Network::BHttpSession::Impl::SetFailed(BPrivate::Network::BError&)] System error
+	Underlying System Error: -1 (General system error)
+	Additional Info: [static status_t BPrivate::Network::BHttpSession::Impl::ControlThreadFunc(void*)] Unknown reason that the controlQueueSem is deleted (server saw 2 connections)
+C, new (should end: SystemError): error (BNetworkRequestError): [void BPrivate::Network::BHttpSession::Impl::SetFailed(BPrivate::Network::BError&)] System error
+	Underlying System Error: -1 (General system error)
+	Additional Info: [static status_t BPrivate::Network::BHttpSession::Impl::ControlThreadFunc(void*)] Unknown reason that the controlQueueSem is deleted (server saw 2 connections)
+session deleted: yes
+D, other session (should be 200): status 200 HTTP/1.1 200 OK, body 'ok' (server saw 3 connections)
+(exit 0)
+### x86_64 [fixB] quitqueue
+session deleted: yes
+A (should end: Canceled): error (BNetworkRequestError): [static status_t BPrivate::Network::BHttpSession::Impl::DataThreadFunc(void*)] Network request was canceled (server saw 1 connections)
+(exit 0)
+### x86_64 [fixAB] sockclosed
+A, socket closed (should end: SystemError): error (BNetworkRequestError): [static status_t BPrivate::Network::BHttpSession::Impl::DataThreadFunc(void*)] System error
+	Underlying System Error: -2147459072 (Bad file descriptor)
+	Additional Info: Socket was deleted at an unexpected time (server saw 2 connections)
+C, new (should be 200): status 200 HTTP/1.1 200 OK, body 'ok' (server saw 3 connections)
+B, other request (should still be waiting): not completed after 1 s (server saw 3 connections)
+(exit 0)
+### x86_64 [fixAB] datasem
+delete_sem: No error
+queued (should end: SystemError): error (BNetworkRequestError): [void BPrivate::Network::BHttpSession::Impl::SetFailed(BPrivate::Network::BError&)] System error
+	Underlying System Error: -1 (General system error)
+	Additional Info: [static status_t BPrivate::Network::BHttpSession::Impl::DataThreadFunc(void*)] Unknown reason that the dataQueueSem is deleted (server saw 2 connections)
+A, connected (should end: SystemError): error (BNetworkRequestError): [void BPrivate::Network::BHttpSession::Impl::SetFailed(BPrivate::Network::BError&)] System error
+	Underlying System Error: -1 (General system error)
+	Additional Info: [static status_t BPrivate::Network::BHttpSession::Impl::DataThreadFunc(void*)] Unknown reason that the dataQueueSem is deleted (server saw 2 connections)
+B, connected (should end: SystemError): error (BNetworkRequestError): [void BPrivate::Network::BHttpSession::Impl::SetFailed(BPrivate::Network::BError&)] System error
+	Underlying System Error: -1 (General system error)
+	Additional Info: [static status_t BPrivate::Network::BHttpSession::Impl::DataThreadFunc(void*)] Unknown reason that the dataQueueSem is deleted (server saw 2 connections)
+C, new (should end: SystemError): error (BNetworkRequestError): [void BPrivate::Network::BHttpSession::Impl::SetFailed(BPrivate::Network::BError&)] System error
+	Underlying System Error: -1 (General system error)
+	Additional Info: [static status_t BPrivate::Network::BHttpSession::Impl::DataThreadFunc(void*)] Unknown reason that the dataQueueSem is deleted (server saw 2 connections)
+session deleted: yes
+D, other session (should be 200): status 200 HTTP/1.1 200 OK, body 'ok' (server saw 3 connections)
+(exit 0)
+### x86_64 [fixAB] controlsem
+delete_sem: No error
+queued (should end: SystemError): error (BNetworkRequestError): [void BPrivate::Network::BHttpSession::Impl::SetFailed(BPrivate::Network::BError&)] System error
+	Underlying System Error: -1 (General system error)
+	Additional Info: [static status_t BPrivate::Network::BHttpSession::Impl::ControlThreadFunc(void*)] Unknown reason that the controlQueueSem is deleted (server saw 1 connections)
+A, connected (should be 200): status 200 HTTP/1.1 200 OK, body 'ok' (server saw 2 connections)
+B, redirected (should end: SystemError): error (BNetworkRequestError): [void BPrivate::Network::BHttpSession::Impl::SetFailed(BPrivate::Network::BError&)] System error
+	Underlying System Error: -1 (General system error)
+	Additional Info: [static status_t BPrivate::Network::BHttpSession::Impl::ControlThreadFunc(void*)] Unknown reason that the controlQueueSem is deleted (server saw 2 connections)
+C, new (should end: SystemError): error (BNetworkRequestError): [void BPrivate::Network::BHttpSession::Impl::SetFailed(BPrivate::Network::BError&)] System error
+	Underlying System Error: -1 (General system error)
+	Additional Info: [static status_t BPrivate::Network::BHttpSession::Impl::ControlThreadFunc(void*)] Unknown reason that the controlQueueSem is deleted (server saw 2 connections)
+session deleted: yes
+D, other session (should be 200): status 200 HTTP/1.1 200 OK, body 'ok' (server saw 3 connections)
+(exit 0)
+### x86_64 [fixAB] quitqueue
+session deleted: yes
+A (should end: Canceled): error (BNetworkRequestError): [static status_t BPrivate::Network::BHttpSession::Impl::ControlThreadFunc(void*)] Network request was canceled (server saw 1 connections)
+(exit 0)
