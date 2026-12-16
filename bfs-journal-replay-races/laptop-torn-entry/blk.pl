@@ -1,0 +1,4 @@
+# blk.pl <tree file> <runs file>: classify every 2 KB block of the tree stream and show where foreign ones lie
+use strict; use POSIX; open R,$ARGV[1]; my @b; while(<R>){my($s,$l)=split; push @b,$s..$s+$l-1} open F,'<:raw',$ARGV[0]; my $d; my(%c,@o);
+for my $i(0..$#b){ read F,$d,2048; my $m=unpack 'L<',$d; my $k; if($m==0x3bbe0ad9){ my($g,$s)=unpack 'l<S<',substr($d,4,6); my $own=($g<<16)+$s; my $mt=unpack 'q<',substr($d,36,8); $k='inode'; push @o,[$i*2048,$b[$i],"inode of block $own".($own==$b[$i]?' (= this block)':' (ELSEWHERE)').' modified '.strftime('%F %T',gmtime($mt>>16))] } elsif($d!~/[^\0]/){$k='zero'; push @o,[$i*2048,$b[$i],'zeros']} else {$k='other'} $c{$k}++ }
+print join(' ',map{"$_ $c{$_}"}sort keys %c),"\n"; my $n=0; for(@o){print "offset $_->[0] block $_->[1]: $_->[2]\n" if $n++<45} print "foreign total ".@o."\n";
