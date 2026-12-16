@@ -20,3 +20,8 @@ files are written; hard reset after 4 to 6 s. First 2 rounds: 52 of 60 old files
 checkfs -c finds nothing (0 not allocated, 0 already set), as with .git/index on VM 108.
 So this mechanism exists and gives the same picture. That it is what hit .git/index is likely, not shown (it needs a rewrite of the index
 before a reset: "git describe --dirty" in the build). It does not explain the wrong copy on VM 109: no reset there.
+
+2026-12-16, 15:03-15:15, VM 108, same kernel c0e13f6e, reset after 3 to 10 s (v78):
+  stock bfs c95e3026c6 (1ff99858): old files with foreign data in 10 of 10 rounds, 47 to 52 of 60 files, 5 rounds each with 150 and
+  1200 MiB free. So stock has the hole, and it does not need a nearly full volume.
+  headless-boot's bfs-reuse-incl-1495.diff (c437b4c4): 0 files in 5 of 5 rounds at 150 MiB; 1200 MiB running, first round 0.
