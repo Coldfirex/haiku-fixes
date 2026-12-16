@@ -1,4 +1,4 @@
-From f4b339f09212bb1bdcd4b9a538dde4422a7f0beb Mon Sep 17 00:00:00 2001
+From 76193ea2ae6c108bcaa31ec5c2dcc422e1bf406b Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Wed, 16 Dec 2026 00:07:02 -0600
 Subject: [PATCH] kernel/vm: fail writes when the page writer cannot write
@@ -25,21 +25,22 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  2 files changed, 86 insertions(+), 10 deletions(-)
 
 diff --git a/src/system/kernel/vm/ModifiedPageQueue.h b/src/system/kernel/vm/ModifiedPageQueue.h
-index 3e40d5adec..d5de648ea1 100644
+index c367f8edb1..33d077624d 100644
 --- a/src/system/kernel/vm/ModifiedPageQueue.h
 +++ b/src/system/kernel/vm/ModifiedPageQueue.h
-@@ -29,12 +29,17 @@ public:
- private:
+@@ -30,6 +30,8 @@ private:
  	static	status_t			_WriterThreadEntry(void* _this);
  			status_t			_PageWriter();
+ 			void				_SetUnwritablePages(page_num_t count);
 +			void				_SetFailedPages(page_num_t count);
 +			bool				_IsFailing();
  
  private:
  			thread_id			fWriterThread;
- 			BinarySemaphore		fPageWriterCondition;
- 
- 			bigtime_t			fLastAveragePageWriteDuration;
+@@ -39,6 +41,9 @@ private:
+ 			page_num_t			fUnwritablePages = 0;
+ 				// pages the page writer found it cannot write, see
+ 				// IsOverQuota()
 +			page_num_t			fFailedPages = 0;
 +									// since the last page that was written
 +			bigtime_t			fFailingSince = 0;
@@ -47,12 +48,12 @@ index 3e40d5adec..d5de648ea1 100644
  private:
  	static	ConditionVariable	sUnderQuotaCondition;
 diff --git a/src/system/kernel/vm/vm_page_writer.cpp b/src/system/kernel/vm/vm_page_writer.cpp
-index f4fa97ffcd..5cb0fbae40 100644
+index 0320fa9c9e..afd6d5d8f1 100644
 --- a/src/system/kernel/vm/vm_page_writer.cpp
 +++ b/src/system/kernel/vm/vm_page_writer.cpp
-@@ -54,6 +54,11 @@
- 	// speed has been measured (about 4 MB/s): before that, the quota would not
- 	// limit its modified pages at all
+@@ -57,6 +57,11 @@
+ 	// how long the page writer rests after it went through its whole queue
+ 	// and found nothing it can write
  
 +// When every write of a queue has failed for this long, those who wait for its
 +// quota get an error. The page writer then rests this long between its tries.
@@ -62,7 +63,7 @@ index f4fa97ffcd..5cb0fbae40 100644
  ConditionVariable ModifiedPageQueue::sUnderQuotaCondition;
  int64 ModifiedPageQueue::sGlobalModifiedCount = 0;
  int32 ModifiedPageQueue::sActiveQueueCount = 0;
-@@ -105,7 +110,7 @@ public:
+@@ -108,7 +113,7 @@ public:
  
  	void PrepareNextRun();
  	void AddPage(vm_page* page);
@@ -71,7 +72,7 @@ index f4fa97ffcd..5cb0fbae40 100644
  
  	void PageWritten(PageWriteTransfer* transfer, status_t status,
  		bool partialTransfer, size_t bytesTransferred);
-@@ -269,9 +274,6 @@ PageWriteWrapper::Done(status_t result)
+@@ -272,9 +277,6 @@ PageWriteWrapper::Done(status_t result)
  		// keep trying to write it over and over again. We keep
  		// non-temporary pages in the modified queue, though, so they don't
  		// get lost in the inactive queue.
@@ -81,7 +82,7 @@ index f4fa97ffcd..5cb0fbae40 100644
  		fPage->modified = true;
  		if (!fCache->temporary)
  			vm_page_set_state(fPage, PAGE_STATE_MODIFIED);
-@@ -461,8 +463,10 @@ PageWriterRun::AddPage(vm_page* page)
+@@ -464,8 +466,10 @@ PageWriterRun::AddPage(vm_page* page)
  	\return The number of pages that could not be written or otherwise handled.
  */
  uint32
@@ -93,7 +94,7 @@ index f4fa97ffcd..5cb0fbae40 100644
  	atomic_set(&fPendingTransfers, fTransferCount);
  
  	fAllFinishedCondition.Init(this, "page writer wait for I/O");
-@@ -485,8 +489,10 @@ PageWriterRun::Go()
+@@ -488,8 +492,10 @@ PageWriterRun::Go()
  		transfer.Cache()->Lock();
  
  		for (uint32 j = 0; j < transfer.PageCount(); j++) {
@@ -105,7 +106,7 @@ index f4fa97ffcd..5cb0fbae40 100644
  		}
  
  		transfer.Cache()->Unlock();
-@@ -567,6 +573,7 @@ ModifiedPageQueue::_PageWriter()
+@@ -570,6 +576,7 @@ ModifiedPageQueue::_PageWriter()
  	}
  
  	page_num_t pagesSinceLastSuccessfulWrite = 0;
@@ -113,16 +114,16 @@ index f4fa97ffcd..5cb0fbae40 100644
  
  	while (fWriterThread >= 0) {
  		if (queue.Count() < kNumPages && sUnderQuotaCondition.EntriesCount() == 0) {
-@@ -577,6 +584,8 @@ ModifiedPageQueue::_PageWriter()
- 
+@@ -581,6 +588,8 @@ ModifiedPageQueue::_PageWriter()
  		page_num_t modifiedPages = queue.Count();
  		if (modifiedPages == 0) {
+ 			_SetUnwritablePages(0);
 +			failedPagesInARow = 0;
 +			_SetFailedPages(0);
  			if (!IsOverQuota()) {
  				// If write_modified_page_range() wrote out pages, or if
  				// modified pages were discarded, there could be waiters.
-@@ -715,7 +724,8 @@ ModifiedPageQueue::_PageWriter()
+@@ -753,7 +762,8 @@ ModifiedPageQueue::_PageWriter()
  
  		// write pages to disk and do all the cleanup
  		bigtime_t runStart = system_time();
@@ -132,7 +133,7 @@ index f4fa97ffcd..5cb0fbae40 100644
  
  #ifdef TRACE_VM_PAGE_WRITER
  		// debug output only...
-@@ -747,8 +757,25 @@ ModifiedPageQueue::_PageWriter()
+@@ -785,8 +795,25 @@ ModifiedPageQueue::_PageWriter()
  				= max_c((system_time() - runStart) / numPages, 1);
  		}
  
@@ -159,7 +160,7 @@ index f4fa97ffcd..5cb0fbae40 100644
  	}
  
  	return B_OK;
-@@ -804,6 +831,8 @@ vm_page_write_modified_page_range(struct VMCache* cache, uint32 firstPage,
+@@ -842,6 +869,8 @@ vm_page_write_modified_page_range(struct VMCache* cache, uint32 firstPage,
  
  	int32 nextWrapper = 0;
  	int32 usedWrappers = 0;
@@ -168,7 +169,7 @@ index f4fa97ffcd..5cb0fbae40 100644
  
  	PageWriteTransfer transfer;
  	bool transferEmpty = true;
-@@ -863,8 +892,12 @@ vm_page_write_modified_page_range(struct VMCache* cache, uint32 firstPage,
+@@ -901,8 +930,12 @@ vm_page_write_modified_page_range(struct VMCache* cache, uint32 firstPage,
  		status_t status = transfer.Schedule(0);
  		cache->Lock();
  
@@ -183,7 +184,7 @@ index f4fa97ffcd..5cb0fbae40 100644
  
  		usedWrappers = 0;
  
-@@ -892,6 +925,11 @@ vm_page_write_modified_page_range(struct VMCache* cache, uint32 firstPage,
+@@ -930,6 +963,11 @@ vm_page_write_modified_page_range(struct VMCache* cache, uint32 firstPage,
  		it = cache->pages.GetIterator(nextOffset, true, true);
  	}
  
@@ -195,7 +196,7 @@ index f4fa97ffcd..5cb0fbae40 100644
  	if (wrapperPool != stackWrappersPool) {
  		delete[] wrapperPool;
  		delete[] wrappers;
-@@ -1036,6 +1074,33 @@ ModifiedPageQueue::IsOverQuota(page_num_t additionalPages)
+@@ -1109,6 +1147,33 @@ ModifiedPageQueue::IsOverQuota(page_num_t additionalPages)
  }
  
  
@@ -229,7 +230,7 @@ index f4fa97ffcd..5cb0fbae40 100644
  status_t
  ModifiedPageQueue::WaitIfOverQuota(page_num_t additionalPages,
  	bigtime_t timeout, uint32 flags)
-@@ -1054,6 +1119,12 @@ ModifiedPageQueue::WaitIfOverQuota(page_num_t additionalPages,
+@@ -1127,6 +1192,12 @@ ModifiedPageQueue::WaitIfOverQuota(page_num_t additionalPages,
  			return B_OK;
  
  		fPageWriterCondition.WakeUp();

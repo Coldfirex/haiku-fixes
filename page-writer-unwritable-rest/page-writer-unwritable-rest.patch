@@ -1,4 +1,4 @@
-From e1948df5ee1b8153868b344d309c94f0f210531c Mon Sep 17 00:00:00 2001
+From 0bdd0f35171d1a90e7065c349749210084675055 Mon Sep 17 00:00:00 2001
 From: jmgasper <jmgasper@gmail.com>
 Date: Mon, 14 Dec 2026 16:40:42 -0600
 Subject: [PATCH] kernel/vm: page writer rests when it can write nothing
@@ -82,7 +82,7 @@ index 3e40d5adec..c367f8edb1 100644
  
  	static	bigtime_t			sGlobalEstimatedWriteDuration;
 diff --git a/src/system/kernel/vm/vm_page_writer.cpp b/src/system/kernel/vm/vm_page_writer.cpp
-index f4fa97ffcd..5584d69bb8 100644
+index f59fd6d657..0320fa9c9e 100644
 --- a/src/system/kernel/vm/vm_page_writer.cpp
 +++ b/src/system/kernel/vm/vm_page_writer.cpp
 @@ -53,6 +53,9 @@
@@ -114,7 +114,7 @@ index f4fa97ffcd..5584d69bb8 100644
  		while (numPages < kNumPages && maxPagesToSee > 0) {
  			vm_page *page = next_modified_page(queue, maxPagesToSee);
  			if (page == NULL)
-@@ -667,11 +675,15 @@ ModifiedPageQueue::_PageWriter()
+@@ -676,11 +684,15 @@ ModifiedPageQueue::_PageWriter()
  			}
  
  			// We need our own reference to the store, as it might currently be
@@ -134,7 +134,7 @@ index f4fa97ffcd..5584d69bb8 100644
  				continue;
  			}
  
-@@ -710,8 +722,25 @@ ModifiedPageQueue::_PageWriter()
+@@ -719,8 +731,25 @@ ModifiedPageQueue::_PageWriter()
  #ifdef TRACE_VM_PAGE_WRITER
  		pageCollectionTime += system_time();
  #endif
@@ -161,7 +161,7 @@ index f4fa97ffcd..5584d69bb8 100644
  
  		// write pages to disk and do all the cleanup
  		bigtime_t runStart = system_time();
-@@ -970,7 +999,7 @@ ModifiedPageQueue::~ModifiedPageQueue()
+@@ -979,7 +1008,7 @@ ModifiedPageQueue::~ModifiedPageQueue()
  	atomic_add64(&sGlobalModifiedCount, -fLastReportedModifiedCount);
  	atomic_add64(&sGlobalEstimatedWriteDuration,
  		-fLastReportedEstimatedWriteDuration);
@@ -170,7 +170,7 @@ index f4fa97ffcd..5584d69bb8 100644
  		atomic_add(&sActiveQueueCount, -1);
  	fLastReportedModifiedCount = 0;
  	fLastReportedEstimatedWriteDuration = 0;
-@@ -999,16 +1028,48 @@ ModifiedPageQueue::StartWriter(const char* name)
+@@ -1008,16 +1037,48 @@ ModifiedPageQueue::StartWriter(const char* name)
  }
  
  
@@ -222,7 +222,7 @@ index f4fa97ffcd..5584d69bb8 100644
  		atomic_add64(&sGlobalModifiedCount, fCount - fLastReportedModifiedCount);
  		fLastReportedModifiedCount = fCount;
  
-@@ -1017,6 +1078,9 @@ ModifiedPageQueue::IsOverQuota(page_num_t additionalPages)
+@@ -1026,6 +1087,9 @@ ModifiedPageQueue::IsOverQuota(page_num_t additionalPages)
  		fLastReportedEstimatedWriteDuration = estimatedWriteDuration;
  	}
  
