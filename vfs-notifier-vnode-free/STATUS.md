@@ -71,3 +71,13 @@ fix; this one changes vfs.cpp and the hooks.
 The page writer test kernels (diag3, diag4) included this fix: 9 full runs of 10 min on two disks (4 on VM 108, 5 on
 VM 109), no deadlock. One more ended early with the page writer panic
 (page-writer-foreign-page left out on purpose).
+
+## Needs page-writer-unwritable-rest first (2026-12-16)
+Seen by nvmm-audit on VM 109 without it (page-writer-busy-vnode-deadlock/): a
+write holds the BFS journal and waits for the quota, the undertaker waits for
+the journal to free a vnode, the page writer cannot write that vnode's pages.
+This fix gives the undertaker more vnodes to free, so alone it could trade one
+deadlock for that one. page-writer-unwritable-rest takes such pages out of the
+quota. All runs of this fix so far included it (and page-writer-foreign-page),
+so there is no result for this fix alone.
+Order: page-writer-foreign-page, page-writer-unwritable-rest, then this one.
