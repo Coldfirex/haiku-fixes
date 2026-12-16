@@ -1,6 +1,3 @@
-Title: bfs: do not walk a directory twice in FileSystemVisitor
-Branch: bfs-visitor-dir-cycle
-
 A directory has exactly one entry referring to it, but on a damaged volume another entry can refer to the same directory, even one inside the directory itself or below it. FileSystemVisitor pushed every directory it found on its stack, so such a cycle made checkfs (and resizing) walk the same directories forever, without an error and without any end.
 
 Remember the block number of every directory pushed during a traversal in a small open addressing hash set, and push a directory only the first time it is found. Its other entries are reported with FATAL(). The set holds one off_t per directory, and is freed by Stop(); if it cannot grow, the traversal goes on as before.
@@ -10,6 +7,8 @@ The stored parent of the directory is not used to pick the right entry: with a w
 The extra entry itself is left in place.
 
 Found by fuzzing BFS images with bfs_shell; checkfs on such an image never returned, in fs_shell and in the kernel.
+
+Rebased on 2026-12-16 on the extended version of #1511, which this PR contains. It is a draft until #1511 is ready: the rebased version is tested on x86 gcc2 only, together with #1511.
 
 ## Found by / Other systems
 
@@ -46,4 +45,5 @@ On current main (ee10160f62) with all 20 BFS fixes, kernel from the nightly hrev
 Assisted-by: Claude Opus 5.5
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
 

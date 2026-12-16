@@ -15,3 +15,12 @@ could not be created; with -c only no damage.
 Extended version (local branch fix1511, c72bc08ce9; #1512 on top: fix1512,
 2667a7a347): CheckVisitor counts the blocks of such an inode from the list of
 removed inodes. Builds without warnings on x86 gcc2; being tested.
+Pushed 2026-12-16 as c72bc08ce9 (draft), #1512 rebased on it: 2667a7a347 (draft).
+Tests on VM 109 (bfs 63d40474, all 20 fixes, page writer patches):
+- ckrev0.sh fix (the recipe that did the damage): 6 rounds (ctl.txt), then no
+  progress for 4 min, VM reset without call stacks; second run 14 of 14 rounds,
+  140 files right (stall-run1.txt). Old version: damage within 6 rounds.
+- ckrev.sh (with attributes) is no evidence: clean with the old version too.
+- "load rc 2" is ENOSPC in revio's ftruncate (checked for the last round).
+Open: the stall; x86_64; damaged images; removed inodes WITH attributes while
+they are freed (no test reaches that yet).

@@ -1,6 +1,6 @@
-From 16f247e865edc649997f32fd8aad7178612a5cc3 Mon Sep 17 00:00:00 2001
+From 2667a7a347e9ba8880a5855a72e8b849e48ad738 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
-Date: Mon, 14 Dec 2026 08:19:10 -0600
+Date: Wed, 16 Dec 2026 03:46:13 -0600
 Subject: [PATCH] bfs: do not walk a directory twice in FileSystemVisitor
 
 A directory has exactly one entry referring to it, but on a damaged volume
@@ -28,12 +28,12 @@ returned, in fs_shell and in the kernel.
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- .../file_systems/bfs/FileSystemVisitor.cpp    | 72 ++++++++++++++++++-
- .../file_systems/bfs/FileSystemVisitor.h      |  9 +++
- 2 files changed, 78 insertions(+), 3 deletions(-)
+ .../file_systems/bfs/FileSystemVisitor.cpp    | 71 ++++++++++++++++++-
+ .../file_systems/bfs/FileSystemVisitor.h      |  7 ++
+ 2 files changed, 77 insertions(+), 1 deletion(-)
 
 diff --git a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
-index e575323532..235cc637c5 100644
+index 79db34a7dd..d49afb5c3a 100644
 --- a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
 +++ b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
 @@ -19,7 +19,10 @@
@@ -66,28 +66,15 @@ index e575323532..235cc637c5 100644
  				// push the directory on the stack, it will be visited after
  				// its children
  				fStack.Push(inode->BlockRun());
-@@ -159,9 +173,10 @@ FileSystemVisitor::Next()
- 		}
+@@ -206,6 +220,7 @@ FileSystemVisitor::Start(uint32 flags)
  
- 		// If the inode has an attribute directory that we want to visit,
--		// push it on the stack
-+		// push it on the stack (unless another inode already referred to it)
- 		if ((fFlags & VISIT_ATTRIBUTE_DIRECTORIES)
--				&& !inode->Attributes().IsZero()) {
-+				&& !inode->Attributes().IsZero()
-+				&& !_AlreadyPushed(inode->Attributes())) {
- 			// We may already be keeping the associated Vnode, so we can't
- 			// just call vnode.Keep() here, but rather acquire another reference
- 			// to it specifically. A node on the stack holds a reference, so
-@@ -217,6 +232,7 @@ FileSystemVisitor::Start(uint32 flags)
- 		if (vnode.InitCheck() == B_OK) {
- 			vnode.Keep();
- 			fStack.Push(fVolume->Root());
-+			_AlreadyPushed(fVolume->Root());
- 		}
+ 		vnode.Keep();
+ 		fStack.Push(fVolume->Root());
++		_AlreadyPushed(fVolume->Root());
  	}
  
-@@ -225,6 +241,7 @@ FileSystemVisitor::Start(uint32 flags)
+ 	if (fFlags & VISIT_INDICES) {
+@@ -213,6 +228,7 @@ FileSystemVisitor::Start(uint32 flags)
  		if (vnode.InitCheck() == B_OK) {
  			vnode.Keep();
  			fStack.Push(fVolume->Indices());
@@ -95,7 +82,7 @@ index e575323532..235cc637c5 100644
  		}
  	}
  
-@@ -260,6 +277,55 @@ FileSystemVisitor::Stop()
+@@ -263,6 +279,55 @@ FileSystemVisitor::Stop()
  	block_run run;
  	while (fStack.Pop(&run))
  		put_vnode(fVolume->FSVolume(), fVolume->ToVnode(run));
@@ -151,21 +138,30 @@ index e575323532..235cc637c5 100644
  }
  
  
+@@ -368,6 +433,10 @@ FileSystemVisitor::TreeIterationFailed(status_t reason, Inode* parent)
+ void
+ FileSystemVisitor::_PushAttributeDirectory(Inode* inode)
+ {
++	// another inode may have referred to it already
++	if (_AlreadyPushed(inode->Attributes()))
++		return;
++
+ 	// We may already be keeping the associated Vnode, so we can't
+ 	// just call vnode.Keep() here, but rather acquire another reference
+ 	// to it specifically. A node on the stack holds a reference, so
 diff --git a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.h b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.h
-index 76a460294b..a09c7558d2 100644
+index 90eb9b8032..acbaf980dd 100644
 --- a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.h
 +++ b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.h
-@@ -49,6 +49,9 @@ public:
- 	virtual status_t			TreeIterationFailed(status_t reason,
- 									Inode* parent);
+@@ -53,6 +53,7 @@ public:
  
-+private:
+ private:
+ 			void				_PushAttributeDirectory(Inode* inode);
 +			bool				_AlreadyPushed(block_run run);
-+
+ 
  private:
  			Volume*				fVolume;
- 
-@@ -58,6 +61,12 @@ private:
+@@ -63,6 +64,12 @@ private:
  			Stack<block_run>	fStack;
  			TreeIterator*		fIterator;
  

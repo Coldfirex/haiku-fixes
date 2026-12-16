@@ -1,11 +1,13 @@
 Title: bfs: put on the walker's stack only nodes it holds a reference to
 Branch: bfs-visitor-vnode-refs
 
-FileSystemVisitor (used by checkfs and when resizing) keeps a reference to every node on its stack, and puts it when it pops the node. It pushed the root, the index directory, removed inodes and an inode's attribute directory after Vnode::Keep() without checking that get_vnode() had succeeded. When it had not (on a damaged or crafted volume, an attribute directory run that points to no valid inode), popping the node put a vnode the walker never got, and the VFS panicked: "put_vnode(...): not found!" during checkfs.
+FileSystemVisitor (used by checkfs and when resizing) keeps a reference to every node on its stack, and puts it when it pops the node. It pushed the root, the index directory, removed inodes and an inode's attribute directory after Vnode::Keep() without checking that get_vnode() had succeeded. When it had not, popping the node put a vnode the walker never got, and the VFS panicked: "put_vnode(...): not found!" on a damaged volume (an attribute directory run that points to no valid inode), and "ASSERT FAILED: oldRefCount > 0" on an undamaged one, when checkfs ran while deleted files were still being freed.
 
 Now a node is pushed only when its reference was taken. An attribute directory that cannot be opened is reported and not visited.
 
-Found by mounting fuzzed BFS images in the kernel. Haiku has the same code.
+A removed inode that cannot be opened anymore must not just be skipped, as the first version of this PR (a1b12803a8) did: the VFS is freeing it, and `bfs_remove_vnode()` waits for the journal that checkfs holds. A repairing checkfs would mark its blocks as free, and they would be freed a second time afterwards, when they could be in use by another file. So `CheckVisitor` now takes the blocks of such an inode from the list of removed inodes, which only changes with the journal locked. If that fails, or the root directory cannot be opened, the check does not start.
+
+Found by mounting fuzzed BFS images in the kernel, and with checkfs directly after `stress-ng --revio --filerace` and `rm -rf`. Haiku has the same code.
 
 ## Found by / Other systems
 
@@ -18,15 +20,18 @@ Revert the commit, and first "bfs: do not walk a directory twice in FileSystemVi
 
 ## How this was tested
 
-All BFS fixes from this fuzzing were tested together; this change also builds alone without warnings on x86 gcc2.
+All BFS fixes from this fuzzing were tested together, with the first version of this one unless noted; that version also builds alone without warnings on x86 gcc2.
 
 - `bfs_shell` with AddressSanitizer and UBSan: every saved crash and hang image now finishes without a report, undamaged volumes give the same output as before, new volumes (1 to 8 KiB blocks, with and without indices) can be created and used, and 240000 further damaged images gave no crash and no hang.
 - Running kernel, x86_64 and x86 gcc2 VMs, 100 of the saved images mounted, listed, queried, checked and written to: none crashes the kernel. 5 of them still stop a nightly kernel in BFS's own `Volume::Panic()`, which enters the debugger on detected damage when the kernel is built with `KDEBUG`. That is intended and not changed here.
 - Undamaged volumes, both VMs, BFS as the boot volume: the stress-ng file system stressors that finished give the same results with and without the changes (`revio` and `filerace` hung with and without them and gave no result), and `checkfs` finds no lost or doubly used blocks after 4 hard resets each.
 - Repeated on the x86 gcc2 VM on 2026-12-16 with all 20 BFS fixes and a fix for the page writer hang that had stopped `revio`: 50 of 50 stressors ran without a failure (17 of them have nothing to test on this system), including `revio` and `filerace`. `revio` had shown a mistake in the first version of #1502, which is corrected there; this run has the corrected version.
+- Extended version, x86 gcc2 VM, undamaged 4 GB volume: `stress-ng --revio 1 --filerace 2` for 45 s, then `rm -rf` with a repairing `checkfs` three times right behind it while other files are written. 20 rounds: `checkfs` always clean, the files of the 14 rounds that were compared are right. With the first version, 6 rounds left a negative count of used blocks, blocks of inodes in use marked as free, and 6 of 60 files could not be created. These kernels also had a fix for the page writer hang.
+- One of the two runs of that test stopped for more than 4 minutes after 6 rounds; the cause is not known yet.
+- Extended version on x86_64 and with the damaged images: not tested yet, so this PR is a draft.
 - x86 gcc2 VM: 120 cycles of random appends, cuts and `fsync()` with remount, comparison and `checkfs`, 0 wrong bytes; 12 hard resets during writes, all 572 MB that `sync()` had written were right.
 
-On current main (ee10160f62) with all 20 BFS fixes, kernel from the nightly hrev60072+2732, built 2026-12-13:
+First version, on main ee10160f62 with all 20 BFS fixes, kernel from the nightly hrev60072+2732, built 2026-12-13:
 
 | Test | x86 gcc2 VM | x86_64 VM | laptop (x86_64), USB disk |
 |---|---|---|---|
@@ -40,4 +45,5 @@ On current main (ee10160f62) with all 20 BFS fixes, kernel from the nightly hrev
 Assisted-by: Claude Opus 5.5
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
 

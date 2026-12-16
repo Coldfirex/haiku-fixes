@@ -1,4 +1,4 @@
-From a1b12803a8cfd970ac60ed3d41bbe22a06eeda31 Mon Sep 17 00:00:00 2001
+From c72bc08ce99549690256e12676ec4754ab202190 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Mon, 14 Dec 2026 06:56:14 -0600
 Subject: [PATCH] bfs: put on the walker's stack only nodes it holds a
@@ -8,62 +8,141 @@ FileSystemVisitor (used by checkfs and when resizing) keeps a reference
 to every node on its stack, and puts it when it pops the node. It pushed
 the root, the index directory, removed inodes and an inode's attribute
 directory after Vnode::Keep() without checking that get_vnode() had
-succeeded. When it had not (on a damaged or crafted volume, an attribute
-directory run that points to no valid inode), popping the node put a
-vnode the walker never got, and the VFS panicked: "put_vnode(...):
-not found!" during checkfs.
+succeeded. When it had not, popping the node put a vnode the walker never
+got, and the VFS panicked: "put_vnode(...): not found!" on a damaged
+volume (an attribute directory run that points to no valid inode), and
+"ASSERT FAILED: oldRefCount > 0" on an undamaged one, when checkfs ran
+while deleted files were still being freed.
 
 Now a node is pushed only when its reference was taken. An attribute
 directory that cannot be opened is reported and not visited.
 
-Found by mounting fuzzed BFS images in the kernel. Haiku has the same
+A removed inode that cannot be opened anymore must not just be skipped:
+the VFS is freeing it, and bfs_remove_vnode() waits for the journal that
+checkfs holds. A repairing checkfs would mark its blocks as free, and they
+would be freed a second time afterwards, when they could be in use by
+another file. So CheckVisitor now takes the blocks of such an inode from
+the list of removed inodes, which only changes with the journal locked.
+If that fails, or the root directory cannot be opened, the check does not
+start.
+
+Found by mounting fuzzed BFS images in the kernel, and with checkfs
+directly after stress-ng --revio --filerace and rm -rf. Haiku has the same
 code.
 
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- .../file_systems/bfs/FileSystemVisitor.cpp    | 33 +++++++++++++------
- 1 file changed, 23 insertions(+), 10 deletions(-)
+ .../kernel/file_systems/bfs/CheckVisitor.cpp  | 27 ++++++-
+ .../kernel/file_systems/bfs/CheckVisitor.h    |  2 +
+ .../file_systems/bfs/FileSystemVisitor.cpp    | 74 ++++++++++++++++---
+ .../file_systems/bfs/FileSystemVisitor.h      |  7 +-
+ .../file_systems/bfs/kernel_interface.cpp     |  3 +-
+ 5 files changed, 96 insertions(+), 17 deletions(-)
 
+diff --git a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
+index 3259a743ad..05b887c432 100644
+--- a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
+@@ -80,9 +80,16 @@ CheckVisitor::StartBitmapPass()
+ 	if (!GetVolume()->Indices().IsZero())
+ 		flags |= VISIT_INDICES;
+ 
+-	Start(flags);
++	status_t status = Start(flags);
++	if (status != B_OK) {
++		Stop();
++		free(fCheckBitmap);
++		fCheckBitmap = NULL;
++		recursive_lock_unlock(&GetVolume()->Allocator().Lock());
++		GetVolume()->GetJournal(0)->Unlock(NULL, true);
++	}
+ 
+-	return B_OK;
++	return status;
+ }
+ 
+ 
+@@ -178,7 +185,11 @@ CheckVisitor::StartIndexPass()
+ 		return status;
+ 	}
+ 
+-	Start(VISIT_REGULAR);
++	status = Start(VISIT_REGULAR);
++	if (status != B_OK) {
++		Control().status = status;
++		return status;
++	}
+ 	return Next();
+ }
+ 
+@@ -369,6 +380,16 @@ CheckVisitor::OpenInodeFailed(status_t reason, ino_t id, Inode* parent,
+ }
+ 
+ 
++status_t
++CheckVisitor::OpenRemovedInodeFailed(status_t reason, Inode* inode)
++{
++	// The thread that frees the inode waits for the journal, and frees the
++	// inode's blocks once we are done. If they were not in our bitmap, a repair
++	// would free them first, and they could be in use again by then.
++	return _CheckInodeBlocks(inode, NULL);
++}
++
++
+ status_t
+ CheckVisitor::OpenBPlusTreeFailed(Inode* inode)
+ {
+diff --git a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.h b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.h
+index 4a3cbc4147..92f3766e3d 100644
+--- a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.h
++++ b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.h
+@@ -42,6 +42,8 @@ public:
+ 	virtual status_t			OpenInodeFailed(status_t reason, ino_t id,
+ 									Inode* parent, char* treeName,
+ 									TreeIterator* iterator);
++	virtual status_t			OpenRemovedInodeFailed(status_t reason,
++									Inode* inode);
+ 	virtual status_t			OpenBPlusTreeFailed(Inode* inode);
+ 	virtual status_t			TreeIterationFailed(status_t reason,
+ 									Inode* parent);
 diff --git a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
-index 0d2f614bb9..e575323532 100644
+index 0d2f614bb9..79db34a7dd 100644
 --- a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
 +++ b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
-@@ -162,13 +162,20 @@ FileSystemVisitor::Next()
+@@ -162,13 +162,7 @@ FileSystemVisitor::Next()
  		// push it on the stack
  		if ((fFlags & VISIT_ATTRIBUTE_DIRECTORIES)
  				&& !inode->Attributes().IsZero()) {
 -			fStack.Push(inode->Attributes());
 -
- 			// We may already be keeping the associated Vnode, so we can't
- 			// just call vnode.Keep() here, but rather acquire another reference
+-			// We may already be keeping the associated Vnode, so we can't
+-			// just call vnode.Keep() here, but rather acquire another reference
 -			// to it specifically.
-+			// to it specifically. A node on the stack holds a reference, so
-+			// push the attribute directory only if it could be opened.
- 			Vnode attrNode(fVolume, inode->Attributes());
+-			Vnode attrNode(fVolume, inode->Attributes());
 -			attrNode.Keep();
-+			if (attrNode.InitCheck() == B_OK) {
-+				attrNode.Keep();
-+				fStack.Push(inode->Attributes());
-+			} else {
-+				FATAL(("Could not open the attribute directory %" B_PRIdOFF
-+					" of inode %" B_PRIdINO ": %s\n",
-+					fVolume->ToBlock(inode->Attributes()), inode->ID(),
-+					strerror(attrNode.InitCheck())));
-+			}
++			_PushAttributeDirectory(inode);
  		}
  
  		bool visitingCurrentDirectory = inode->BlockRun() == fCurrent;
-@@ -207,14 +214,18 @@ FileSystemVisitor::Start(uint32 flags)
+@@ -194,7 +188,7 @@ FileSystemVisitor::Next()
+ 	- \c VISIT_ATTRIBUTE_DIRECTORIES :	Visit the attribute directory and
+ 										attributes of files that have them.
+ */
+-void
++status_t
+ FileSystemVisitor::Start(uint32 flags)
+ {
+ 	// initialize state
+@@ -207,14 +201,19 @@ FileSystemVisitor::Start(uint32 flags)
  
  	if (fFlags & VISIT_REGULAR) {
  		Vnode vnode(fVolume, fVolume->Root());
--		vnode.Keep();
--		fStack.Push(fVolume->Root());
-+		if (vnode.InitCheck() == B_OK) {
-+			vnode.Keep();
-+			fStack.Push(fVolume->Root());
-+		}
++		if (vnode.InitCheck() != B_OK)
++			return vnode.InitCheck();
++
+ 		vnode.Keep();
+ 		fStack.Push(fVolume->Root());
  	}
  
  	if (fFlags & VISIT_INDICES) {
@@ -77,7 +156,7 @@ index 0d2f614bb9..e575323532 100644
  	}
  
  	if (fFlags & VISIT_REMOVED) {
-@@ -223,8 +234,10 @@ FileSystemVisitor::Start(uint32 flags)
+@@ -223,10 +222,27 @@ FileSystemVisitor::Start(uint32 flags)
  		InodeList::Iterator iterator = fVolume->RemovedInodes().GetIterator();
  		while (Inode* inode = iterator.Next()) {
  			Vnode vnode(fVolume, inode->ID());
@@ -86,10 +165,115 @@ index 0d2f614bb9..e575323532 100644
 +			if (vnode.InitCheck() == B_OK) {
 +				vnode.Keep();
 +				fStack.Push(inode->BlockRun());
++				continue;
++			}
++
++			// The VFS is freeing this vnode already, but the inode still owns
++			// its blocks and attributes: bfs_remove_vnode() frees them, and
++			// removes the inode from the list, in a transaction.
++			status_t status = OpenRemovedInodeFailed(vnode.InitCheck(), inode);
++			if (status != B_OK)
++				return status;
++
++			if ((fFlags & VISIT_ATTRIBUTE_DIRECTORIES) != 0
++				&& !inode->Attributes().IsZero()) {
++				_PushAttributeDirectory(inode);
 +			}
  		}
  	}
++
++	return B_OK;
  }
+ 
+ 
+@@ -307,6 +323,17 @@ FileSystemVisitor::OpenInodeFailed(status_t reason, ino_t id, Inode* parent,
+ }
+ 
+ 
++/*!	Called by Start() for a removed inode whose vnode cannot be opened anymore,
++	because the VFS is freeing it. The inode is only valid during this call, and
++	only while the volume's journal is locked.
++*/
++status_t
++FileSystemVisitor::OpenRemovedInodeFailed(status_t reason, Inode* inode)
++{
++	return B_OK;
++}
++
++
+ /*! Called when opening a b+tree fails.
+ 
+ 	\return
+@@ -333,3 +360,26 @@ FileSystemVisitor::TreeIterationFailed(status_t reason, Inode* parent)
+ {
+ 	return B_OK;
+ }
++
++
++//	#pragma mark - private
++
++
++void
++FileSystemVisitor::_PushAttributeDirectory(Inode* inode)
++{
++	// We may already be keeping the associated Vnode, so we can't
++	// just call vnode.Keep() here, but rather acquire another reference
++	// to it specifically. A node on the stack holds a reference, so
++	// push the attribute directory only if it could be opened.
++	Vnode attrNode(fVolume, inode->Attributes());
++	if (attrNode.InitCheck() == B_OK) {
++		attrNode.Keep();
++		fStack.Push(inode->Attributes());
++	} else {
++		FATAL(("Could not open the attribute directory %" B_PRIdOFF
++			" of inode %" B_PRIdINO ": %s\n",
++			fVolume->ToBlock(inode->Attributes()), inode->ID(),
++			strerror(attrNode.InitCheck())));
++	}
++}
+diff --git a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.h b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.h
+index 76a460294b..90eb9b8032 100644
+--- a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.h
++++ b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.h
+@@ -34,7 +34,7 @@ public:
+ 
+ 			// traversing the file system
+ 			status_t			Next();
+-			void				Start(uint32 flags);
++			status_t			Start(uint32 flags);
+ 			void				Stop();
+ 
+ 
+@@ -45,10 +45,15 @@ public:
+ 	virtual status_t			OpenInodeFailed(status_t reason, ino_t id,
+ 									Inode* parent, char* treeName,
+ 									TreeIterator* iterator);
++	virtual status_t			OpenRemovedInodeFailed(status_t reason,
++									Inode* inode);
+ 	virtual status_t			OpenBPlusTreeFailed(Inode* inode);
+ 	virtual status_t			TreeIterationFailed(status_t reason,
+ 									Inode* parent);
+ 
++private:
++			void				_PushAttributeDirectory(Inode* inode);
++
+ private:
+ 			Volume*				fVolume;
+ 
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index 6f500767cf..4f6e6acf7b 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -703,7 +703,8 @@ bfs_ioctl(fs_volume* _volume, fs_vnode* _node, void* _cookie, uint32 cmd,
+ 			if (status == B_OK) {
+ 				file_cookie* cookie = (file_cookie*)_cookie;
+ 				cookie->open_mode |= BFS_OPEN_MODE_CHECKING;
+-			}
++			} else
++				volume->DeleteCheckVisitor();
+ 
+ 			return status;
+ 		}
 -- 
 2.56.1.windows.2
 
