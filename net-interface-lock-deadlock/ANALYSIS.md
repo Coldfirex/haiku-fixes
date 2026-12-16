@@ -36,3 +36,16 @@ fails) can still wait for a handler that needs that lock.
 - Deleting and re-adding the interface is no trigger here, see TODO.md
   (readd.sh, readdrun.txt).
 - Next: test-only stacks that sleep 2 s with the interface lock held.
+
+## Third sighting, with lock holders (headless-boot, VM 108, 2026-12-16 00:11)
+x86_64, nightly 2732 with a #1448 test kernel, network files unchanged.
+108-2026-12-16-0011-*.png. "/dev/net/virtio/0 consumer" holds "device
+interface receive" and "net interfaces" and waits for the interface lock;
+SLAAC (net_server) holds that one and waits for "device interface receive"
+in register_device_handler(). Not recovered after 9 minutes.
+Caveat: from about 00:10 my test sent 5 small UDP broadcasts a second on the
+LAN, which can make it more likely. The earlier two on VM 108 were without.
+
+## Widened window, VM 109 (widen.sh: 2 s sleep with the interface lock held)
+Without the fix every boot so far is without network, and the waiting threads
+are the same ones (109-2026-12-16-0011-widened-stock-waiting.txt).
