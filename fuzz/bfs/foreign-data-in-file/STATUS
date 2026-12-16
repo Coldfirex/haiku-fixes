@@ -1,0 +1,13 @@
+State: 2026-12-16, OPEN, cause unknown. A file on /boot of VM 108 holds data of another file.
+File: .git/index of the test source tree, 3211540 bytes, written 16:54:52 (VM time) by git checkout, sync about 16:59, hard resets later.
+Damage: pages 0 to 41 and 48 to 95 hold 4310 system log lines ("PageWriteWrapper: Failed to write page ..."); first noticed 18:02.
+Order: page address 83c88310 of one of these lines is also in the kernel dump of 17:21 (session started 17:15), so the log was most
+likely written over good data later. Only one of seven addresses was found, so this is strong, not certain.
+checkfs -c afterwards: 0 blocks not allocated, 0 already set, 88544 could be freed: no block is used twice now.
+Loaded when it happened: 2732 nightly base, kernel 0e05f102 (page-writer-foreign-page + page-writer-unwritable-rest + #1361), BFS
+ed1ef143 (all open BFS fixes, without abort-group-counters); test: trunc2.sh/trunc.sh, stalls of 5 minutes, then hard resets.
+Possible causes, none shown: blocks given out twice (stale group info, see abort-group-counters); pages written to the wrong file
+(page writer, one of the patches or stock); hard reset after blocks were reused (freeing not committed yet).
+Other files: 9245 source files compared with git, no foreign data found; no other file with these log lines under ~.
+Maybe the same as perf-scaling's wrong copy on VM 109 (combined build with the same page writer patches); not shown.
+The file itself is kept outside this repo.
