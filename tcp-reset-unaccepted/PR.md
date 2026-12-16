@@ -29,7 +29,7 @@ On VMs, over loopback, with main 4641666a1f without and with this change, on x86
 
 ## Known limits
 
-- Tested over loopback only, IPv4 only.
+- Tested over loopback only, IPv4 only. Reducing the backlog was not tested on its own; it deletes the waiting connections the same way.
 - A client whose connection is reset before `connect()` returns gets `ECONNRESET` from `connect()`. The stress test saw this 490 to 880 times a run.
 
 Assisted-by: Claude Opus 5.5
