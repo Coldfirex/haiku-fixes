@@ -1,4 +1,4 @@
-State: TESTING 2026-12-15, not submitted. v2 (half-open connections too) passes on x86_gcc2; x86_64 still to run with v2.
+State: READY, not submitted: waiting for the user's OK to open the PR. v2 passes on x86_64 and x86_gcc2.
 branch: tcp-reset-unaccepted (local, worktree S1/wtbench) on main 4641666a1f; commit fafcd2ae2, 1 file +12.
 bug: connections waiting in a listening socket's queue are deleted without a reset when the listener is closed, its process exits, or the backlog is reduced. The client stays ESTABLISHED for good; one that waits for an answer hangs.
 found by: iperf3 (laptop, build 1434): its server reopens the listening socket after each test, the next client connected in between and hung 20 min in "wait"; netstat showed only the client's end.
@@ -6,10 +6,17 @@ test: evidence/closelisten.c. Stock nightly hrev60072+2732, x86 on VM 109: all 3
 cause: ~net_socket_private() and socket_set_max_backlog() drop the children with RemoveFromParent(); ~TCPEndpoint() frees an ESTABLISHED endpoint and sends nothing.
 fix: ~TCPEndpoint() sends a reset if the state is still SYNCHRONIZE_RECEIVED, ESTABLISHED or FINISH_RECEIVED.
 existing-prs (checked 2026-12-15): #1418 (open, SYN cache) flushes only half-open entries when the listener closes; #783 (merged) is about a failed _Spawn(). Haiku master: same code. air/OS master and R5OS main: same code.
-to do: build, test x86_64 and x86_gcc2, stress (many clients against a listener that opens and closes), lock order review (sent with the listener's socket lock held), POSIX/other systems text, REVIEW.md, PR.md.
 stress (evidence/listenstress.c: 8 listeners that open and close at random, 64 clients, 60 s; LOST = client with no answer for 8 s):
 - without: VM 108 and VM 109, 2 runs each: LOST 512 every run, about 250 clients served.
 - v1 (ESTABLISHED/FINISH_RECEIVED only): LOST 5, 7 (VM 108), 39, 5 (VM 109). Likely cause: the client is connected once it has the SYN-ACK; its ACK then matched the closed but still bound listener and was dropped.
 - v2: VM 109, 4 runs: LOST 0; about 65k clients got data, 200k a reset.
-- v2 also counts 487-879 "other" errors per run (v1: 0-17): errno not looked at yet.
+- v2, x86_64 (VM 108), 4 runs: LOST 0; 14,502 to 23,582 clients got data.
+- "other" errors (v2 487-879 a run): connect() returns ECONNRESET, because the reset arrived before it returned. Expected.
 lock order: the endpoint's last reference is gone, so no receiver holds its lock; loopback send only queues. The listener's socket lock is held by the caller, as before.
+review (2026-12-15, completeness + REVIEW.md):
+- who deletes an endpoint in these states: ~net_socket_private() and socket_set_max_backlog() only; accepted sockets go through Close()/Free() and have left them.
+- failed _Spawn(): CLOSED already, or no route yet (_SendReset() returns). Failed SYN-ACK send: the child stays queued and retries.
+- order: before Unbind() and put_route(), so the addresses and the route are still valid; timers are cancelled before.
+- no memory for the buffer: no reset is sent, as before the change.
+- 12 lines, one subsystem, no new file, sign-off and Assisted-by present, builds on x86_64 and x86_gcc2, 80 columns.
+- #1418 (open) changes the same file for half-open entries; whichever goes second needs a rebase check.

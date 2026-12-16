@@ -25,11 +25,11 @@ On VMs, over loopback, with main 4641666a1f without and with this change, on x86
 |---|---|---|
 | `closelisten`, 3 cases | client still connected after 5 s, on both | reset at once, on both |
 | `listenstress`, 32-bit | 512 lost in each of 2 runs, about 250 clients got data | 0 lost in 4 runs, 12,000 to 23,000 got data |
-| `listenstress`, x86_64 | 512 lost in each of 2 runs, about 250 clients got data | @@X64@@ |
+| `listenstress`, x86_64 | 512 lost in each of 2 runs, about 250 clients got data | 0 lost in 4 runs, 14,500 to 23,600 got data |
 
 ## Known limits
 
 - Tested over loopback only, IPv4 only.
-- A client whose connection is reset before `connect()` returns gets `ECONNRESET` from `connect()`.
+- A client whose connection is reset before `connect()` returns gets `ECONNRESET` from `connect()`. The stress test saw this 490 to 880 times a run.
 
 Assisted-by: Claude Opus 5.5
