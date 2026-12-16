@@ -68,6 +68,6 @@ fix; this one changes vfs.cpp and the hooks.
 - REVIEW.md, PR.md, then ask the user.
 
 ## More runs with the fix (2026-12-15)
-The page writer test kernels (diag3, diag4) included this fix: 10 runs of 10 min
-on two disks, 5 on each VM. No deadlock. One of them ended early with the page
-writer panic (page-writer-foreign-page switched off on purpose).
+The page writer test kernels (diag3, diag4) included this fix: 9 full runs of 10 min on two disks (4 on VM 108, 5 on
+VM 109), no deadlock. One more ended early with the page writer panic
+(page-writer-foreign-page left out on purpose).
