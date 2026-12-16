@@ -3,6 +3,9 @@ list) and perf-scaling (B_BUSY on an idle boot volume with 300000 nodes, VM 109)
 Three local commits, not submitted, being tested on x86_64 (VM 108); 32-bit (VM 109) to come:
 - bfs-check-incomplete-repair (on #1511 c72bc08ce9): a check that skipped an
   inode which may be fine does not write the bitmap; checkfs fails with the reason.
+  v2 (162f501f77), after a remark by perf-scaling: also fails with -c, and when an
+  inode could not be opened while indices are rebuilt. Left over: such an index
+  stays without that inode, and the next checkfs does not see it.
 - bfs-no-trim-during-check (on main): bfs_put_vnode() does not wait for the
   journal while a check runs. v2 (7be1118d22): also deletes the visitor when starting
   a check fails; else no later check could start and nothing would be trimmed.
@@ -20,4 +23,11 @@ Planned tests, VM 108: injtest.sh with a build where names INJECT* give B_BUSY
 Seen while reading, not fixed: the name checkfs prints for "could not be opened"
 can be that of the next inode, as VisitInode() overwrites it; resizing also goes
 on when an inode cannot be opened (ResizeVisitor, not looked into).
-All three on #1511 for tests: local branch checkfs-fixes-test (977efdf1e5).
+All three on #1511 for tests: local branch checkfs-fixes-test (aba06c6b83; the
+tests on VM 109 were with 977efdf1e5: same trim and Stack commits, v1 of the first).
+VM 109 (x86 gcc2), perf-scaling, 2026-12-16, 10 checkfs -c /boot each, idle: stock
+9 of 10 checks missed a healthy inode, up to 1168 blocks too many "could be freed";
+977efdf1e5: 0 of 10, 299701 nodes every time. (submitted/bfs-visitor-vnode-refs/
+checkfs-busy-inodes/vm109-10-stock-10-patched.txt)
+VM 108: old test copies in ~/config/non-packaged (bfs715) are asked about every disk
+and crash on 2 of the images; move them aside before testing images.

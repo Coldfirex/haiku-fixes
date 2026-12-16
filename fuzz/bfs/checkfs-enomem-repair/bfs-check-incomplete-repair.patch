@@ -1,4 +1,4 @@
-From c1ad73e41b273841278c7ff097fbdc8fb1a8e619 Mon Sep 17 00:00:00 2001
+From 162f501f7799b8cfca28713ac9d26717b72fe1d8 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Wed, 16 Dec 2026 06:10:23 -0600
 Subject: [PATCH] bfs: don't repair the block bitmap when inodes could not be
@@ -12,21 +12,23 @@ marked as free. The same happened for an attribute directory, and when there
 was no memory to remember a directory for later.
 
 Remember that the check was incomplete, leave the bitmap and the indices alone
-in that case, and let checkfs fail with the reason. Stop the traversal when a
-directory cannot be pushed on the stack.
+in that case, and let checkfs fail with the reason, also when it only checks.
+If an inode cannot be opened in the pass that rebuilds the indices, they are
+kept, but checkfs fails, too, as the inode may be missing in them. Stop the
+traversal when a directory cannot be pushed on the stack.
 
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- .../kernel/file_systems/bfs/CheckVisitor.cpp  | 25 +++++-
- .../kernel/file_systems/bfs/CheckVisitor.h    |  4 +
+ .../kernel/file_systems/bfs/CheckVisitor.cpp  | 26 +++++-
+ .../kernel/file_systems/bfs/CheckVisitor.h    |  6 ++
  .../file_systems/bfs/FileSystemVisitor.cpp    | 80 +++++++++++++------
  .../file_systems/bfs/FileSystemVisitor.h      |  5 +-
- .../file_systems/bfs/kernel_interface.cpp     |  5 +-
- 5 files changed, 91 insertions(+), 28 deletions(-)
+ .../file_systems/bfs/kernel_interface.cpp     |  8 +-
+ 5 files changed, 97 insertions(+), 28 deletions(-)
 
 diff --git a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
-index 05b887c432..7ae9cebf7b 100644
+index 05b887c432..7d5f25e668 100644
 --- a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
 +++ b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
 @@ -32,7 +32,8 @@ struct check_index {
@@ -47,21 +49,22 @@ index 05b887c432..7ae9cebf7b 100644
  	memset(&Control().stats, 0, sizeof(check_control::stats));
  
  	// initialize bitmap
-@@ -121,6 +123,13 @@ CheckVisitor::WriteBackCheckBitmap()
+@@ -118,6 +120,14 @@ CheckVisitor::WriteBackCheckBitmap()
+ 	if (Control().stats.freed < 0)
+ 		Control().stats.freed = 0;
+ 
++	if (fIncompleteStatus != B_OK) {
++		// The blocks of an inode we could not visit would be marked free, and
++		// it would be missing in a rebuilt index
++		FATAL(("not all inodes could be checked (%s), nothing more is "
++			"repaired\n", strerror(fIncompleteStatus)));
++		return fIncompleteStatus;
++	}
++
  	// Should we fix errors? Were there any errors we can fix?
  	if ((Control().flags & BFS_FIX_BITMAP_ERRORS) != 0
  		&& (Control().stats.freed != 0 || Control().stats.missing != 0)) {
-+		if (fIncompleteStatus != B_OK) {
-+			// The blocks of an inode we could not visit would be marked free
-+			FATAL(("not all inodes could be checked (%s), block bitmap is not "
-+				"repaired\n", strerror(fIncompleteStatus)));
-+			return fIncompleteStatus;
-+		}
-+
- 		// If so, write the check bitmap back over the original one,
- 		// and use transactions here to play safe - we even use several
- 		// transactions, so that we don't blow the maximum log size
-@@ -373,6 +382,8 @@ CheckVisitor::OpenInodeFailed(status_t reason, ino_t id, Inode* parent,
+@@ -373,6 +383,8 @@ CheckVisitor::OpenInodeFailed(status_t reason, ino_t id, Inode* parent,
  		} else
  			Control().status = B_ERROR;
  	} else {
@@ -70,7 +73,7 @@ index 05b887c432..7ae9cebf7b 100644
  		Control().status = B_OK;
  	}
  
-@@ -395,6 +406,9 @@ CheckVisitor::OpenBPlusTreeFailed(Inode* inode)
+@@ -395,6 +407,9 @@ CheckVisitor::OpenBPlusTreeFailed(Inode* inode)
  {
  	FATAL(("Could not open b+tree from inode at %" B_PRIdOFF "\n",
  		inode->ID()));
@@ -80,7 +83,7 @@ index 05b887c432..7ae9cebf7b 100644
  	return B_OK;
  }
  
-@@ -411,6 +425,15 @@ CheckVisitor::TreeIterationFailed(status_t reason, Inode* parent)
+@@ -411,6 +426,15 @@ CheckVisitor::TreeIterationFailed(status_t reason, Inode* parent)
  }
  
  
@@ -97,18 +100,20 @@ index 05b887c432..7ae9cebf7b 100644
  CheckVisitor::_RemoveInvalidNode(Inode* parent, BPlusTree* tree,
  	Inode* inode, const char* name)
 diff --git a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.h b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.h
-index 92f3766e3d..fc8b65fcf3 100644
+index 92f3766e3d..8544368a33 100644
 --- a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.h
 +++ b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.h
-@@ -47,6 +47,7 @@ public:
+@@ -47,6 +47,9 @@ public:
  	virtual status_t			OpenBPlusTreeFailed(Inode* inode);
  	virtual status_t			TreeIterationFailed(status_t reason,
  									Inode* parent);
 +	virtual void				NodeNotVisited(status_t reason);
++			status_t			IncompleteStatus() const
++									{ return fIncompleteStatus; }
  
  private:
  			status_t			_RemoveInvalidNode(Inode* parent,
-@@ -72,6 +73,9 @@ private:
+@@ -72,6 +75,9 @@ private:
  			IndexStack			indices;
  
  			uint32*				fCheckBitmap;
@@ -283,10 +288,10 @@ index 90eb9b8032..5c987f694d 100644
  private:
  			Volume*				fVolume;
 diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
-index 4f6e6acf7b..a02a62f18a 100644
+index 4f6e6acf7b..07a3728e7f 100644
 --- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
 +++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
-@@ -747,8 +747,11 @@ bfs_ioctl(fs_volume* _volume, fs_vnode* _node, void* _cookie, uint32 cmd,
+@@ -747,8 +747,14 @@ bfs_ioctl(fs_volume* _volume, fs_vnode* _node, void* _cookie, uint32 cmd,
  					// tells StopChecking() that we finished the pass
  
  				if (checker->Pass() == BFS_CHECK_PASS_BITMAP) {
@@ -296,6 +301,9 @@ index 4f6e6acf7b..a02a62f18a 100644
  						status = checker->StartIndexPass();
 +					else
 +						checker->Control().status = writeStatus;
++				} else if (checker->IncompleteStatus() != B_OK) {
++					// a rebuilt index may lack an inode
++					checker->Control().status = checker->IncompleteStatus();
  				}
  			}
  
