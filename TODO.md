@@ -416,6 +416,10 @@ use-after-free). Open janos PRs in the same file: #1194 (RFC 3678 joins), #1129 
 - NEW (2026-12-12): virtio_net reopen hang: after ifconfig --delete freed the interface, the re-add hung in the
   virtio device reopen (no MSI-X line, syslog stops, no panic), 1 of ~22 reopens on VM 108 under an IPv6 flood.
   ipv6-leave-busy-interface/results-vm108.txt (4-L). Not started; needs a KDL look (bt of ifconfig) next time.
+  2026-12-15, VM 109 (32-bit), stock and with net-receive-lock-order: after `ifconfig --delete /dev/net/virtio/0`
+  the re-add fails every time ("Could not add interface: General system error", 15 tries in 15 s), with and
+  without traffic: 9 of 9 runs with that fix, 8 of 8 readable runs without. Needs a reboot. Not a hang, no lock
+  waiters in KDL. net-interface-lock-deadlock/readd.sh. Cause not looked for.
 - IP_MULTICAST_IF / IPV6_MULTICAST_IF (2026-12-12): IPv4 getsockopt = PR #1290 (submitted/ipv4-multicast-if-getsockopt/);
   IPv4 send = #1112 (idumych), IPv6 = issue #1142 (wait for #1112). Original note: setsockopt deletes protocol->multicast_address while
   the send path (ipv4_send_routed_data / ipv6 send) reads it without any lock -> use-after-free if a send races
