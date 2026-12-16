@@ -1,7 +1,8 @@
 From 7e77688c2a68dd118c5e6364948df8371407ed4c Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Tue, 15 Dec 2026 13:02:04 -0600
-Subject: [PATCH] vfs: don't hold the root vnode while waiting to unmount it
+Subject: [PATCH 1/2] vfs: don't hold the root vnode while waiting to unmount
+ it
 
 fs_unmount() looked up the path's vnode, and kept the reference while it
 waited for sMountOpLock. When the disk of that volume is removed, the
@@ -81,6 +82,167 @@ index e5ae9dfeab..f247bc712b 100644
  	// if the volume is associated with a partition, lock the device of the
  	// partition as long as we are unmounting
  	KDiskDeviceManager* ddm = KDiskDeviceManager::Default();
+-- 
+2.56.1.windows.2
+
+
+From 9a5748ff19ae644154743c9a561c396174adbe59 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 16 Dec 2026 00:55:23 -0600
+Subject: [PATCH 2/2] vfs: lock the disk device before sMountOpLock
+
+When a disk is removed, the disk device manager locks the device, and then
+unmounts its volumes, which needs sMountOpLock. fs_mount() and fs_unmount()
+took the two locks in the opposite order: when a disk was unplugged while it
+was being unmounted, both threads waited for each other forever, and nothing
+could be mounted or unmounted anymore.
+
+Lock the device first in both. fs_unmount() has to look up the volume again
+after that, as it may be gone by then. fs_mount() has to check whether the
+device was removed, and must not delete a file device that it created, but
+that was mounted by someone else in the meantime.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/fs/vfs.cpp | 74 +++++++++++++++++++++++++++---------
+ 1 file changed, 56 insertions(+), 18 deletions(-)
+
+diff --git a/src/system/kernel/fs/vfs.cpp b/src/system/kernel/fs/vfs.cpp
+index f247bc712b..cd153136fd 100644
+--- a/src/system/kernel/fs/vfs.cpp
++++ b/src/system/kernel/fs/vfs.cpp
+@@ -223,7 +223,7 @@ static rw_lock sMountLock = RW_LOCK_INITIALIZER("vfs_mount_lock");
+ 
+ /*!	\brief Guards mount/unmount operations.
+ 
+-	The fs_mount() and fs_unmount() hold the lock during their whole operation.
++	The fs_mount() and fs_unmount() hold the lock while they change anything.
+ 	That is locking the lock ensures that no FS is mounted/unmounted. In
+ 	particular this means that
+ 	- sMountsTable will not be modified,
+@@ -232,6 +232,7 @@ static rw_lock sMountLock = RW_LOCK_INITIALIZER("vfs_mount_lock");
+ 
+ 	The thread trying to lock the lock must not hold sVnodeLock or
+ 	sMountLock.
++	If the disk device of the volume is locked as well, it must be locked first.
+ */
+ static recursive_lock sMountOpLock;
+ 
+@@ -7579,20 +7580,6 @@ fs_mount(char* path, const char* device, const char* fsName, uint32 flags,
+ 	} else if (fsName[0] == '\0')
+ 		return B_BAD_VALUE;
+ 
+-	RecursiveLocker mountOpLocker(sMountOpLock);
+-
+-	// Helper to delete a newly created file device on failure.
+-	// Not exactly beautiful, but helps to keep the code below cleaner.
+-	struct FileDeviceDeleter {
+-		FileDeviceDeleter() : id(-1) {}
+-		~FileDeviceDeleter()
+-		{
+-			KDiskDeviceManager::Default()->DeleteFileDevice(id);
+-		}
+-
+-		partition_id id;
+-	} fileDeviceDeleter;
+-
+ 	// If the file system is not a "virtual" one, the device argument should
+ 	// point to a real file/device (if given at all).
+ 	// get the partition
+@@ -7617,8 +7604,6 @@ fs_mount(char* path, const char* device, const char* fsName, uint32 flags,
+ 				normalizedDevice.Path(), &newlyCreatedFileDevice);
+ 			if (deviceID >= 0) {
+ 				partition = ddm->RegisterPartition(deviceID);
+-				if (newlyCreatedFileDevice)
+-					fileDeviceDeleter.id = deviceID;
+ 			}
+ 		}
+ 
+@@ -7648,7 +7633,31 @@ fs_mount(char* path, const char* device, const char* fsName, uint32 flags,
+ 	PartitionRegistrar diskDeviceRegistrar(diskDevice, true);
+ 	DeviceWriteLocker writeLocker(diskDevice, true);
+ 
++	// The device must be locked first: when a disk is removed, the DDM unmounts
++	// its volumes with the device locked.
++	RecursiveLocker mountOpLocker(sMountOpLock);
++
++	// Helper to delete a newly created file device on failure. This must happen
++	// with the device locked, or someone else could mount it before that.
++	// Not exactly beautiful, but helps to keep the code below cleaner.
++	struct FileDeviceDeleter {
++		FileDeviceDeleter() : id(-1) {}
++		~FileDeviceDeleter()
++		{
++			KDiskDeviceManager::Default()->DeleteFileDevice(id);
++		}
++
++		partition_id id;
++	} fileDeviceDeleter;
++	if (newlyCreatedFileDevice)
++		fileDeviceDeleter.id = diskDevice->ID();
++
+ 	if (partition != NULL) {
++		if (partition->IsObsolete()) {
++			// the device was removed before we could lock it
++			return B_ENTRY_NOT_FOUND;
++		}
++
+ 		// make sure, that the partition is not busy
+ 		if (partition->IsBusy()) {
+ 			TRACE(("fs_mount(): Partition is busy.\n"));
+@@ -7657,6 +7666,18 @@ fs_mount(char* path, const char* device, const char* fsName, uint32 flags,
+ 
+ 		if (partition->IsMounted()) {
+ 			TRACE(("fs_mount(): Partition is already mounted.\n"));
++
++			if (newlyCreatedFileDevice) {
++				// Someone else mounted our new file device before we could lock
++				// it: it must be deleted when that volume is unmounted.
++				ReadLocker mountLocker(sMountLock);
++				struct ::fs_mount* other = find_mount(partition->VolumeID());
++				if (other != NULL) {
++					other->owns_file_device = true;
++					fileDeviceDeleter.id = -1;
++				}
++			}
++
+ 			return B_BUSY;
+ 		}
+ 
+@@ -7943,7 +7964,12 @@ fs_unmount(char* path, dev_t mountID, uint32 flags, bool kernel)
+ 			dprintf("fs_unmount(): There is no device!\n");
+ 			return B_ERROR;
+ 		}
+-		diskDevice = ddm->WriteLockDevice(partition->Device()->ID());
++		const partition_id deviceID = partition->Device()->ID();
++
++		// The device must be locked before sMountOpLock: when a disk is
++		// removed, the DDM unmounts its volumes with the device locked.
++		mountOpLocker.Unlock();
++		diskDevice = ddm->WriteLockDevice(deviceID);
+ 		if (diskDevice == NULL) {
+ 			TRACE(("fs_unmount(): Failed to lock disk device!\n"));
+ 			return B_ERROR;
+@@ -7952,6 +7978,18 @@ fs_unmount(char* path, dev_t mountID, uint32 flags, bool kernel)
+ 	PartitionRegistrar diskDeviceRegistrar(diskDevice, true);
+ 	DeviceWriteLocker writeLocker(diskDevice, true);
+ 
++	if (partition != NULL) {
++		mountOpLocker.Lock();
++		mountLocker.Lock();
++
++		if (find_mount(mountID) == NULL) {
++			// it was unmounted while we did not hold sMountOpLock
++			return B_BAD_VALUE;
++		}
++
++		mountLocker.Unlock();
++	}
++
+ 	// make sure, that the partition is not busy
+ 	if (partition != NULL) {
+ 		if ((flags & B_UNMOUNT_BUSY_PARTITION) == 0 && partition->IsBusy()) {
 -- 
 2.56.1.windows.2
 
