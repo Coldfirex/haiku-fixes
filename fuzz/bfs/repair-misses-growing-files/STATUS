@@ -1,0 +1,9 @@
+State: 2026-12-16, OPEN, seen once on the laptop (x86_64, build 2419, mounted boot volume); cause read from the symptoms only.
+1. checkfs -c /boot: 0 not allocated, 0 already set, 3230361 could be freed (deleted files left by a power-off).
+2. checkfs /boot (repairing), its output going to a file on the same volume: exit 0, the space was freed.
+3. checkfs -c /boot, three times: 14 blocks not allocated (files use blocks the bitmap calls free), also
+   "18446744073709551598 blocks could be freed" (-18, an unsigned count below 0).
+4. Repaired again with the output in /var/shared_memory: check clean, also after a restart. No block had been used twice.
+Guess: blocks allocated during the check (the log file, the system log) are missing in the bitmap the repair writes back.
+To do: reproduce on a scratch disk (append to a file during a repair), read WriteBackCheckBitmap()/_CheckAllocated(), check main.
+Until fixed: send checkfs output elsewhere, always check again after a repair, restart when it was clean.

@@ -561,3 +561,4 @@ Two questions, cause of both unknown:
 To reproduce without the debugger: pause the disk in QEMU, or a blkdebug /
 throttled drive, for more than the driver's 20 s timeout.
 Log: perf-audit/results/disk-timeout-109/serial.txt
+- BFS: a repairing checkfs can leave blocks of files that grow meanwhile marked as free (fuzz/bfs/repair-misses-growing-files)

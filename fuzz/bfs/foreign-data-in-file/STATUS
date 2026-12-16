@@ -6,6 +6,8 @@ likely written over good data later. Only one of seven addresses was found, so t
 checkfs -c afterwards: 0 blocks not allocated, 0 already set, 88544 could be freed: no block is used twice now.
 Loaded when it happened: 2732 nightly base, kernel 0e05f102 (page-writer-foreign-page + page-writer-unwritable-rest + #1361), BFS
 ed1ef143 (all open BFS fixes, without abort-group-counters); test: trunc2.sh/trunc.sh, stalls of 5 minutes, then hard resets.
+Known hole in stock, so first candidate: freed blocks are reused before the freeing is in the log (bfs-fsync-durable: deferred
+frees; #1448 series); jam runs "git describe --dirty", which can replace the index. Direct test queued (VM 108, v77).
 Possible causes, none shown: blocks given out twice (stale group info, see abort-group-counters); pages written to the wrong file
 (page writer, one of the patches or stock); hard reset after blocks were reused (freeing not committed yet).
 Other files: 9245 source files compared with git, no foreign data found; no other file with these log lines under ~.
