@@ -1,0 +1,24 @@
+State: 2026-12-16, OPEN. With memory nearly full, read() and write() on files give wrong data without an error, on stock too.
+
+Bug A: read() returns the full count, but parts of the buffer hold zeros or old contents. The file is right.
+Bug B: cache_io() retry after B_BUSY: write() zeroes the caller's buffer, writes zeros, and returns twice the count; read() returns
+twice the count. Known from the open PR #1136 (idumych), which replaces that code.
+
+How found: silent wrong copies by cp in a soak on VM 109 (combined test build, kernel 895ff65b): 1 of 272 in the first run; later three
+copies in the same second, whole 256 KiB blocks (cp's buffer) holding data cp had read 2 to 4 blocks earlier (afternoon-copies-109.txt).
+
+Test: lowrun.sh: low.c (by the nvmm-audit session; fresh buffers, copy loop like cp) and rwcount.c (buffers used again), while hogs.c fills
+memory until 150 or 40 MiB are left. VM 109, x86_gcc2, 4 GiB, 180 s per run:
+                          low 40 MiB, two runs     low 150    rwcount 150        rwcount 40
+  stock 2732 (5106ec28)   6 of 261 copies wrong    0 of 632   clean (936495)     7 counts doubled, 2 sources zeroed, 2 reads old data
+                                                                                 or other, 4 EFAULT (69755 requests)
+  combined, no #1136      6 of 309 copies wrong    0 of 536   4 doubled, 3       clean (118616)
+  (895ff65b)                                                  zeroed (1048567)
+  combined with #1136     running
+So none of our patches is needed for A or B. Laptop (build 2419) and VM 108 (x86_64) showed A as well (nvmm-audit); on VM 108 also
+with all of #1136.
+
+Cause of A, from reading, not shown: a read of 64 KiB or more in low memory goes from the disk into the caller's locked buffer, and
+the pages are not marked modified; the page daemon then takes them for clean and drops them, and they come back from swap (old contents)
+or as fresh zero pages. #1136 marks them (its vm.cpp commit), but zeros were still seen with it on VM 108: there may be a second way.
+checkfs -c /boot after the wrong copies: 0 not allocated, 0 already set.
