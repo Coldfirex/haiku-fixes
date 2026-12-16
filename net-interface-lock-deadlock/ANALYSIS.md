@@ -47,5 +47,7 @@ Caveat: from about 00:10 my test sent 5 small UDP broadcasts a second on the
 LAN, which can make it more likely. The earlier two on VM 108 were without.
 
 ## Widened window, VM 109 (widen.sh: 2 s sleep with the interface lock held)
-Without the fix every boot so far is without network, and the waiting threads
-are the same ones (109-2026-12-16-0011-widened-stock-waiting.txt).
+Without the fix 0 of 10 boots had a network, with it 20 of 20 (packets: 5 UDP
+broadcasts a second). Both with the stock kernel, only the stack differs. In
+wrun.sh the "wfix" line of 109-widened-stock.txt is wrong: that package was not
+installed yet. The waiting threads without the fix are the same ones (109-2026-12-16-0011-widened-stock-waiting.txt).
