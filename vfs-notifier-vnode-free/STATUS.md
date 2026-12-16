@@ -118,3 +118,5 @@ write" lines, 540447 "is busy!" lines on the serial port. One revio stopped on t
 Output: page-writer-failed-writes/evidence/soak-all-109-x86.out
 
 - 2026-12-16: rebased on main bc482efaa7 without conflicts (local branch perf-pw5). #1311 (put_vnode() without locks) is in that main: put_vnode_async() uses the same dec_vnode_ref_count(), only with reenter = false, so the last reference still goes to the undertaker. Not yet built or tested together.
+- 2026-12-16: exFAT part dropped: gExfatVnodeOps has no io() hook, so exfat_io() and its finished hook are never called (gcc warns about it), and exFAT is read-only here. No exFAT test needed. Checked all users of do_iterative_fd_io(): only bfs and fat put a node in the finished hook in use; btrfs and exfat have io() = NULL, iso9660, udf and userlandfs don't put one there.
+- 2026-12-16: the four patches (with the dead exFAT part) build for x86_gcc2 on main bc482efaa7, no new warning in the changed files. kernel_x86 3fdc271b, bfs 18d15b6c, usb_disk eaee5542. Soak on VM 109 running.

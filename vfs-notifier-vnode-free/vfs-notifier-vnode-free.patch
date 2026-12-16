@@ -1,4 +1,4 @@
-From 2ecb68cf6b4c432a23b0eca1d112b908e322a4e7 Mon Sep 17 00:00:00 2001
+From ac01b4a3541c4f7eabfe1df9380e05374abec808 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Tue, 15 Dec 2026 19:02:15 -0600
 Subject: [PATCH] kernel/fs: do not free a vnode in the I/O notifier
@@ -12,7 +12,8 @@ needs that thread: all writes to the disk stopped for good.
 
 Add put_vnode_async(), which leaves freeing the node to the vnode
 undertaker, like put_vnode() calls from outside a file system do already.
-Use it in the finished hooks of bfs, exfat and fat.
+Use it in the finished hooks of bfs and fat, the only
+ones in use that put a node.
 
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
@@ -21,11 +22,10 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  headers/os/drivers/fs_interface.h             |  1 +
  headers/private/fs_shell/fssh_api_wrapper.h   |  1 +
  .../file_systems/bfs/kernel_interface.cpp     |  4 +++-
- .../file_systems/exfat/kernel_interface.cpp   |  4 +++-
  .../file_systems/fat/kernel_interface.cpp     |  4 +++-
  .../server/haiku/haiku_kernel_emu.cpp         |  8 +++++++
  src/system/kernel/fs/vfs.cpp                  | 24 +++++++++++++++++++
- 8 files changed, 59 insertions(+), 3 deletions(-)
+ 7 files changed, 56 insertions(+), 2 deletions(-)
 
 diff --git a/docs/user/drivers/fs_interface.dox b/docs/user/drivers/fs_interface.dox
 index 7a548c892c..3e6be62e1a 100644
@@ -86,21 +86,6 @@ index 6f500767cf..4b2fadd11e 100644
  {
  	Inode* inode = (Inode*)cookie;
  	rw_lock_read_unlock(&inode->Lock());
--	put_vnode(inode->GetVolume()->FSVolume(), inode->ID());
-+	// This thread reports finished I/O. Freeing a removed node could make it
-+	// wait for a lock whose holder waits for that I/O.
-+	put_vnode_async(inode->GetVolume()->FSVolume(), inode->ID());
- 	return B_OK;
- }
- 
-diff --git a/src/add-ons/kernel/file_systems/exfat/kernel_interface.cpp b/src/add-ons/kernel/file_systems/exfat/kernel_interface.cpp
-index d253414e87..515e7aca7f 100644
---- a/src/add-ons/kernel/file_systems/exfat/kernel_interface.cpp
-+++ b/src/add-ons/kernel/file_systems/exfat/kernel_interface.cpp
-@@ -57,7 +57,9 @@ iterative_io_finished_hook(void* cookie, io_request* request, status_t status,
- {
- 	Inode* inode = (Inode*)cookie;
- 	rw_lock_read_unlock(inode->Lock());
 -	put_vnode(inode->GetVolume()->FSVolume(), inode->ID());
 +	// This thread reports finished I/O. Freeing a removed node could make it
 +	// wait for a lock whose holder waits for that I/O.
