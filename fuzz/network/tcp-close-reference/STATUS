@@ -10,7 +10,8 @@ Review: read by perf-scaling, no mistake found. Second case, not covered by thes
 Free() then sets FLAG_CLOSED without a reference, one segment is enough. A reset before close() does not lead there: the state is
 CLOSED and Free() returns early.
 Results (v75, v76):
-  stock stack + stock tcp: 24 runs, 20 plain runs with a 3 ms delay in close() (TEST ONLY), then 75 runs
+  stock stack + stock tcp: 24 runs, 20 plain runs, then 75 runs
   #1529 stack + stock tcp: 75 runs (the combination that panicked twice before)
-  #1529 stack + fixed tcp: 12 + 30 runs, 30 plain runs with the delay
+  #1529 stack + fixed tcp: 12 + 30 runs; stock stack + fixed tcp: 30 plain runs
 So neither "caused by #1529" nor "fixed by 6f5ebd9865" is shown. Next: a test that forces the state on purpose instead of waiting for it.
+CORRECTION 2026-12-16: the 3 ms delay in close() was never in the test build (the pattern did not match the older source; stack.win = stack.stock, 4a816658). Those runs were ordinary ones. Forced test b79/v79: first build refused for the same reason, pattern fixed, queued.
