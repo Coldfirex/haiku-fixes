@@ -1,0 +1,8 @@
+State: 2026-12-16, branch block-cache-failed-write-lock abc27afeb7 (local, main aa1ddc0e2d), NOT compiled, NOT tested; the cause is read, not shown.
+Seen (vm108-v70.txt, trunc2.sh: image file cut while its volume is mounted, unmount): unmount hangs on a condition variable of the
+block cache in 4 of 4 runs; kernels with page writer patches + #1361: in round 8 and 8 without the image-file fix, 4 and 4 with it.
+Read: BlockWriter::Write() unlocks the cache while writing. If a write fails, it calls _UnmarkWriting() without the lock: a waiter
+that has just seen a busy block can miss the notification, and busy_writing_count can get wrong. Then everyone waits for ever.
+Other systems: Haiku master and R5OS: same code. air/OS (36b09c0ce0, part of a rework, #221): unmarks under the lock.
+RenkuOS PRs (search "block_cache"): none for this.
+Test, queued as v74 on VM 108: without the fix, stack and block_cache of the hanging unmount; then with the fix; twice.

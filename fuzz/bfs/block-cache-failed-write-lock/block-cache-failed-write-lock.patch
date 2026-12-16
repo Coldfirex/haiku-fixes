@@ -1,0 +1,45 @@
+From abc27afeb7deda82f3c79f74b645ffa699fbed9a Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 16 Dec 2026 12:02:20 -0600
+Subject: [PATCH] block_cache: unmark blocks under the lock when writing them
+ failed
+
+BlockWriter::Write() unlocks the cache while it writes the blocks. When that
+failed, it unmarked the blocks without locking the cache again. This races
+with other threads that mark or unmark blocks, or are about to wait for them:
+a thread that had just seen a busy block could miss the notification, and the
+count of busy blocks could get wrong. In both cases, the thread waited forever,
+for example when unmounting a volume whose disk fails.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/cache/block_cache.cpp | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/src/system/kernel/cache/block_cache.cpp b/src/system/kernel/cache/block_cache.cpp
+index dbab2f51a5..09c8c306e4 100644
+--- a/src/system/kernel/cache/block_cache.cpp
++++ b/src/system/kernel/cache/block_cache.cpp
+@@ -1267,11 +1267,18 @@ BlockWriter::Write(cache_transaction* transaction, bool canUnlock)
+ 			if (fStatus == B_OK)
+ 				fStatus = status;
+ 
++			// The counts and waiters of the cache are protected by its lock
++			if (canUnlock)
++				rw_lock_write_lock(&fCache->lock);
++
+ 			for (uint32 j = i; j < (i + blocks); j++) {
+ 				_UnmarkWriting(fBlocks[j]);
+ 				fBlocks[j] = NULL;
+ 					// This block will not be marked clean
+ 			}
++
++			if (canUnlock)
++				rw_lock_write_unlock(&fCache->lock);
+ 		}
+ 
+ 		i += (blocks - 1);
+-- 
+2.56.1.windows.2
+

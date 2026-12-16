@@ -113,5 +113,6 @@ WriteModified() -> vfs_write_pages() -> bfs_io(). Writing the pages of the cut-o
 That is the known bug PR #1361 (open) fixes, not in this code. Control without the fix (kernel 23c5b927, same bfs): the same panic, same stack.
 With #1361 (kernel 0e05f102, without the fix; a build mistake made the "with" kernel the same one): no panic, but 3 of 3 runs
 hang after 2 to 5 rounds: one writer waits in "pguq" (modified page quota), as the writes behind the cut fail for ever; told
-perf-scaling. Not this bug. Repeated with two different kernels and trunc2.sh (too little written for the quota), 40 rounds
-each, twice: running. The laptop's hang of 2026-12-15 is still open.
+perf-scaling. Not this bug. Repeated with two different kernels and trunc2.sh (too little written for the quota): unmount hangs in all 4 runs, with the fix
+(round 4, 4) and without it (round 8, 8), in the block cache: see ../block-cache-failed-write-lock/. So not caused by this fix;
+whether it survives 40 rounds is open until that hang is fixed. The laptop's hang of 2026-12-15 is still open.
