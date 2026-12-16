@@ -85,3 +85,18 @@ Order: page-writer-foreign-page, page-writer-unwritable-rest, then this one.
 ## Soak with all fixes (2026-12-16)
 soak of all fixes together (perf-pw4, main 4641666a1f: page-writer-foreign-page, page-writer-unwritable-rest, vfs-notifier-vnode-free, page-writer-failed-writes, vfs-unmount-root-ref, usb-disk-removed-request), x86_64, kernel e54d3dfe, 2026-12-16, 6 phases x 300 s on two disks: 1030 copies, 2 bad (both disk full), no hang, no panic, same after remount. No "failed to write" line, so the fail-fast code did not fire on working disks. Output: page-writer-failed-writes/evidence/soak-all-108.out
 Still to do there: unmount after deleting a busy file (running), FAT, exFAT, 32-bit.
+
+## Unmount right after deleting busy files (2026-12-16, x86_64, VM 108)
+unm-remote.sh: three files deleted while dd writes them, then unmount; 60
+rounds per file system. With: kernel e54d3dfe. Without: a497fc5d (same page
+writer fixes; also without page-writer-failed-writes and vfs-unmount-root-ref).
+
+| | refused at first, with | without | longest, with | without |
+|---|---|---|---|---|
+| BFS | 7 | 7 | 1997 ms | 572 ms |
+| FAT | 14 | 10 | 1357 ms | 818 ms |
+
+A refused unmount worked when tried again. No damaged or leftover file,
+checkfs clean. So the refusals are not new. The longest times are one value
+each, and the kernels differ in more than this fix: repeat before claiming
+anything. exFAT not tested: mkfs failed.
