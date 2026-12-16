@@ -190,6 +190,16 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | libnetservices2-result-sem | [1306](https://github.com/RenkuOS/Source/pull/1306) | `8758947e` | libnetservices2: delete the result semaphore with the result |
 | kdl-reboot-spin | [1263](https://github.com/RenkuOS/Source/pull/1263) | `879a7353` | kernel/x86: busy-wait after the keyboard controller reset |
 | smp-ici-wait-irqs-off | [1275](https://github.com/RenkuOS/Source/pull/1275) | `4389eac6` | kernel/smp: handle own ICIs while out of messages with interrupts off |
+| http-transfer-coding | [1333](https://github.com/RenkuOS/Source/pull/1333) | `20a8225a` | libnetservices: read transfer and content codings as lists |
+| http-header-size-limit | [1334](https://github.com/RenkuOS/Source/pull/1334) | `348071d9` | libnetservices: limit the size of HTTP response headers |
+| data-url-percent-decode | [1335](https://github.com/RenkuOS/Source/pull/1335) | `50f41813` | libnetservices: percent-decode data: URLs |
+| http-digest-cnonce | [1336](https://github.com/RenkuOS/Source/pull/1336) | `95d0068d` | libnetservices: make Digest authentication follow the RFCs |
+| http-form-parse-index | [1337](https://github.com/RenkuOS/Source/pull/1337) | `4b4758d2` | libnetservices: parse form strings longer than 32767 bytes |
+| http-time-formats | [1338](https://github.com/RenkuOS/Source/pull/1338) | `c4e968e2` | libnetservices: write and read HTTP dates in the documented formats |
+| gopher-footer-output | [1339](https://github.com/RenkuOS/Source/pull/1339) | `3a78a4a9` | libnetservices: fix the end of Gopher menu pages |
+| geolocation-listener | [1340](https://github.com/RenkuOS/Source/pull/1340) | `dd908d10` | libnetservices: wait for geolocation requests with wait_for_thread() |
+| burl-port-range | [1342](https://github.com/RenkuOS/Source/pull/1342) | `56769782` | BUrl: refuse ports above 65535 |
+| burl-protocol-index | [1343](https://github.com/RenkuOS/Source/pull/1343) | `8f889cdc` | BUrl: check all of a long scheme |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 

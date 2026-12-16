@@ -70,16 +70,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | gopher-html-escape | [1330](https://github.com/RenkuOS/Source/pull/1330) | libnetservices: escape gopher menus fully when turning them into HTML | services kit audit S11 |
 | url-protocol-hostname-key | [1331](https://github.com/RenkuOS/Source/pull/1331) | libnetservices: read the resolved address under the key it is sent with | services kit audit S14 |
 | http-form-multipart-escape | [1332](https://github.com/RenkuOS/Source/pull/1332) | libnetservices: escape multipart part headers and use a random boundary | services kit audit S15, B42 |
-| http-transfer-coding | [1333](https://github.com/RenkuOS/Source/pull/1333) | libnetservices: read transfer and content codings as lists | services kit audit B10 |
-| http-header-size-limit | [1334](https://github.com/RenkuOS/Source/pull/1334) | libnetservices: limit the size of HTTP response headers | services kit audit B11 |
-| data-url-percent-decode | [1335](https://github.com/RenkuOS/Source/pull/1335) | libnetservices: percent-decode data: URLs | services kit audit B16 |
-| http-digest-cnonce | [1336](https://github.com/RenkuOS/Source/pull/1336) | libnetservices: make Digest authentication follow the RFCs | services kit audit B7 |
-| http-form-parse-index | [1337](https://github.com/RenkuOS/Source/pull/1337) | libnetservices: parse form strings longer than 32767 bytes | services kit audit B29 |
-| http-time-formats | [1338](https://github.com/RenkuOS/Source/pull/1338) | libnetservices: write and read HTTP dates in the documented formats | services kit audit B30 |
-| gopher-footer-output | [1339](https://github.com/RenkuOS/Source/pull/1339) | libnetservices: fix the end of Gopher menu pages | services kit audit B32 |
-| geolocation-listener | [1340](https://github.com/RenkuOS/Source/pull/1340) | libnetservices: wait for geolocation requests with wait_for_thread() | services kit audit B33 |
-| burl-port-range | [1342](https://github.com/RenkuOS/Source/pull/1342) | BUrl: refuse ports above 65535 | services kit audit B4 |
-| burl-protocol-index | [1343](https://github.com/RenkuOS/Source/pull/1343) | BUrl: check all of a long scheme | services kit audit B2 |
 | burl-idna-uts46 | [1347](https://github.com/RenkuOS/Source/pull/1347) | BUrl: convert international host names as browsers do | services kit audit B5 |
 | cookie-ip-exact-match | [1348](https://github.com/RenkuOS/Source/pull/1348) | libnetservices: match IP address cookie domains exactly | services kit audit S8 |
 | file-url-percent-decode | [1372](https://github.com/RenkuOS/Source/pull/1372) | libnetservices: percent-decode the path of file: URLs | services kit audit B15 |
