@@ -1,0 +1,71 @@
+07:45:20 == newinj: kernel bfs stack: c0e13f6e a671ccbb 4f510678 
+before: 0 of 13 files wrong
+repairing checkfs rc 0: p1 (inode = 2205), could not be opened 0 blocks not allocated, 0 blocks already set, 4413 blocks could be freed 
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+KERN: bfs: KERN: Could not open inode at 2194: Device/File/Resource busy
+KERN: bfs: KERN: Could not open inode at 2195: Device/File/Resource busy
+KERN: bfs: KERN: Could not open inode at 2196: Device/File/Resource busy
+after writing 30 MB and a remount: 0 of 13 files wrong
+INJEND
+07:45:58 == chkinj: kernel bfs stack: c0e13f6e a9e1d426 4f510678 
+before: 0 of 13 files wrong
+repairing checkfs rc 1: checkfs: Repairing failed: Device/File/Resource busy p1 (inode = 2205), could not be opened 0 blocks not allocated, 0 blocks already set, 4413 blocks could be freed 
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+KERN: bfs: KERN: Could not open inode at 2195: Device/File/Resource busy
+KERN: bfs: KERN: Could not open inode at 2196: Device/File/Resource busy
+KERN: bfs: not all inodes could be checked (Device/File/Resource busy), block bitmap is not repaired
+after writing 30 MB and a remount: 0 of 13 files wrong
+INJEND
+07:46:36 == new: kernel bfs stack: c0e13f6e ed1ef143 4f510678 
+== none
+a16-a20: 2210 2211 2212 2213 2214
+inode inode inode inode inode <- before
+inode inode inode inode inode <- after writing
+ 5 blocks not allocated,  0 blocks already set,  0 blocks could be freed 
+files right after repair: 20 of 20
+ 0 blocks not allocated,  0 blocks already set,  0 blocks could be freed <- second check
+== refuse
+a16-a20: 2210 2211 2212 2213 2214
+inode inode inode inode inode <- before
+/boot/home/b64/t/dtrace.sh: line 11: /mnt/dtrefuse/q/f1: Bad data
+create rc 1
+inode inode inode inode inode <- after writing
+ 5 blocks not allocated,  0 blocks already set,  0 blocks could be freed 
+files right after repair: 20 of 20
+ 0 blocks not allocated,  0 blocks already set,  0 blocks could be freed <- second check
+== files
+a16-a20: 2210 2211 2212 2213 2214
+inode inode inode inode inode <- before
+/boot/home/b64/t/dtrace.sh: line 11: /mnt/dtfiles/q/f1: Bad data
+create 1 rc 1: inode 
+create 2 rc 0: inode 2053
+create 3 rc 0: inode 2191
+inode inode inode inode inode <- after writing
+ 5 blocks not allocated,  0 blocks already set,  0 blocks could be freed 
+files right after repair: 20 of 20
+ 0 blocks not allocated,  0 blocks already set,  0 blocks could be freed <- second check
+== mkdir
+a16-a20: 2210 2211 2212 2213 2214
+inode inode inode inode inode <- before
+mkdir: cannot create directory '/mnt/dtmkdir/q/d1': Bad data
+mkdir 1 rc 1: inode 
+mkdir 2 rc 0: inode 2053
+mkdir 3 rc 0: inode 2191
+BTREE inode BTREE inode inode <- after writing
+a17 (inode = 2211), could not be opened a19 (inode = 2213), could not be opened  3 blocks not allocated,  0 blocks already set,  2 blocks could be freed 
+a16 wrong or gone
+a18 wrong or gone
+files right after repair: 18 of 20
+ 0 blocks not allocated,  0 blocks already set,  0 blocks could be freed <- second check
+DTRACEEND
+check 1 rc 0 197s: could not be opened 0,         562984 nodes checked, 0 blocks not allocated, 0 blocks already set,  unbusy lines 0
+check 2 rc 0 9s: could not be opened 0,         562984 nodes checked, 0 blocks not allocated, 0 blocks already set,  unbusy lines 0
+check 3 rc 0 2s: could not be opened 0,         562984 nodes checked, 0 blocks not allocated, 0 blocks already set,  unbusy lines 0
+BOOTCHKEND
+07:51:59 == chk: kernel bfs stack: c0e13f6e 3e9b26ac 4f510678 
+check 1 rc 0 211s: could not be opened 0,         562988 nodes checked, 0 blocks not allocated, 0 blocks already set,  unbusy lines 0
+check 2 rc 0 8s: could not be opened 0,         562988 nodes checked, 0 blocks not allocated, 0 blocks already set,  unbusy lines 0
+check 3 rc 0 2s: could not be opened 0,         562988 nodes checked, 0 blocks not allocated, 0 blocks already set,  unbusy lines 0
+BOOTCHKEND

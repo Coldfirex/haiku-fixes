@@ -7,7 +7,7 @@ Before InodeAllocator::New() publishes the new vnode, ask the VFS with get_vnode
 
 The vnode of a removed inode does not count: `bfs_remove_vnode()` frees the block before the VFS forgets the vnode, so a new inode can get that block on an undamaged volume, too. `new_vnode()` waits for such a vnode. The first version of this PR (d6430bdfe8) missed that: creating files while others were removed could fail with "Bad data".
 
-An inode in use that is not loaded is not detected: its block is overwritten, as before. Detecting that would need a disk read for every created file.
+Not detected, as before: an inode in use that is not loaded, and blocks that are given out for the contents of a file or directory. Both can still overwrite inodes in use when the bitmap is wrong, so such a volume should be repaired with checkfs before anything is written to it.
 
 Found by fuzzing BFS images with bfs_shell: the bitmap marked the root directory's block free, and the next file created there got the root's ID.
 
@@ -31,7 +31,8 @@ All BFS fixes from this fuzzing were tested together, with the first version of 
 - Undamaged volumes, both VMs, BFS as the boot volume: the stress-ng file system stressors that finished give the same results with and without the changes (`revio` and `filerace` hung with and without them, so they gave no result; `revio` is what later showed the mistake above), and `checkfs` finds no lost or doubly used blocks after 4 hard resets each.
 - Corrected version, x86 gcc2 VM, undamaged volumes with 2 and 4 KiB blocks, `stress-ng --revio 2`, 30 s: 6 of 6 runs pass, as without the BFS fixes; with the first version 0 of 6. The passing runs were on a kernel that also had a fix for the page writer hang.
 - Corrected version, same VM, volume whose bitmap marks 5 inodes in use as free, one of them open: creating a file there fails with "Bad data" and the log line, the kernel goes on, and `checkfs` repairs the bitmap. Writing to such a volume before the repair can still overwrite inodes that are not loaded.
-- Corrected version on x86_64: not tested yet, so this PR is a draft.
+- Corrected version, x86_64 VM: `stress-ng --revio 2` as above, 6 of 6 runs pass; with the first version 0 of 6.
+- Corrected version, x86_64 VM, the same damaged volume: creating a file whose inode would get the block of an open file fails with "Bad data"; all 20 files are intact after the repair, also when two more files were created before it. After creating two directories before the repair, 2 of the 20 files were lost: the contents of the new directories had been written over their inodes. That is the case described above that this PR does not cover.
 - x86 gcc2 VM: 120 cycles of random appends, cuts and `fsync()` with remount, comparison and `checkfs`, 0 wrong bytes; 12 hard resets during writes, all 572 MB that `sync()` had written were right.
 
 First version, on main ee10160f62 with all 20 BFS fixes, kernel from the nightly hrev60072+2732, built 2026-12-13:
