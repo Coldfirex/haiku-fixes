@@ -200,6 +200,23 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | geolocation-listener | [1340](https://github.com/RenkuOS/Source/pull/1340) | `dd908d10` | libnetservices: wait for geolocation requests with wait_for_thread() |
 | burl-port-range | [1342](https://github.com/RenkuOS/Source/pull/1342) | `56769782` | BUrl: refuse ports above 65535 |
 | burl-protocol-index | [1343](https://github.com/RenkuOS/Source/pull/1343) | `8f889cdc` | BUrl: check all of a long scheme |
+| libnetservices2-field-move | [1307](https://github.com/RenkuOS/Source/pull/1307) | `eeb0f63a` | libnetservices2: keep the value when move-assigning an HTTP field |
+| vfs-put-vnode-lockless | [1311](https://github.com/RenkuOS/Source/pull/1311) | `fa221287` | vfs: drop a vnode reference without locks while others remain |
+| low-resource-state-lockless | [1312](https://github.com/RenkuOS/Source/pull/1312) | `35408f2a` | kernel: read the low resource state without the lock while it is fresh |
+| url-context-auth-origin | [1319](https://github.com/RenkuOS/Source/pull/1319) | `9e2761dc` | libnetservices: keep context authentications per scheme and port |
+| url-context-cert-origin | [1320](https://github.com/RenkuOS/Source/pull/1320) | `1653763f` | libnetservices: bind certificate exceptions to the origin |
+| libnetservices2-short-body | [1321](https://github.com/RenkuOS/Source/pull/1321) | `ed1c3ad3` | libnetservices2: fail a request whose body is shorter than its size |
+| libnetservices2-long-header-lines | [1322](https://github.com/RenkuOS/Source/pull/1322) | `18546eb1` | libnetservices2: allow header lines longer than 8 KiB |
+| libnetservices2-empty-field-value | [1323](https://github.com/RenkuOS/Source/pull/1323) | `a0acf2b8` | libnetservices2: accept empty field values and HTAB inside them |
+| libnetservices2-cancel-slot | [1325](https://github.com/RenkuOS/Source/pull/1325) | `bc482efa` | libnetservices2: cancel the request that was asked for |
+| libnetservices2-read-timeout | [1326](https://github.com/RenkuOS/Source/pull/1326) | `1e15840d` | libnetservices2: time out requests that stop making progress |
+| libnetservices2-http-time-locale | [1327](https://github.com/RenkuOS/Source/pull/1327) | `737309b3` | libnetservices2: parse and format HTTP dates in the POSIX locale |
+| libnetservices2-url-request-line | [1328](https://github.com/RenkuOS/Source/pull/1328) | `026d5318` | libnetservices2: refuse a URL that would split the request |
+| http-url-request-line | [1329](https://github.com/RenkuOS/Source/pull/1329) | `da2cdfff` | libnetservices: do not send a URL that would split the request |
+| gopher-html-escape | [1330](https://github.com/RenkuOS/Source/pull/1330) | `d3b7bcb5` | libnetservices: escape gopher menus fully when turning them into HTML |
+| url-protocol-hostname-key | [1331](https://github.com/RenkuOS/Source/pull/1331) | `f1cc8fd3` | libnetservices: read the resolved address under the key it is sent with |
+| http-form-multipart-escape | [1332](https://github.com/RenkuOS/Source/pull/1332) | `d2c48187` | libnetservices: escape multipart part headers and use a random boundary |
+| raw-socket-close-wake | [1360](https://github.com/RenkuOS/Source/pull/1360) | `4133442a` | ipv4, ipv6: wake readers of a raw socket on close, free it later |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 

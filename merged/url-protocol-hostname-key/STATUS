@@ -1,0 +1,17 @@
+state: merged (RenkuOS PR 1331, merge f1cc8fd3, 2026-12-16 UTC); submitted: 2026-12-13 as PR #1331 (https://github.com/RenkuOS/Source/pull/1331), branch url-protocol-hostname-key, commit 65aec37d7c (message amended 2026-12-13: FindString sets the pointer to NULL on failure, it is not uninitialized; was aa7b0a865d) on main f3139561f5.
+subject: libnetservices: read the resolved address under the key it is sent with
+found: services-kit-audit S14 (code read: "url:hostIp" sent, "url:ip" read).
+existing work: none (RenkuOS PRs open + merged for UrlProtocolAsynchronousListener, main log, 2026-12-12).
+upstream Haiku: same code in master.
+review (2026-12-12, completeness):
+- all keys the dispatching listener adds compared with all the asynchronous listener reads: only this one differs.
+- reader changed, not the sender: anything reading the dispatched message itself keeps working.
+- FindString(name) returns NULL if the field were missing (it is always added), instead of an uninitialised
+  pointer.
+- in-tree users of HostnameResolved: HaikuDepot WebAppInterface (BUrlProtocolListener, synchronous: not affected),
+  BUrlSynchronousRequest (PRINT only). No in-tree BUrlProtocolAsynchronousListener subclass uses the address.
+- gcc2 + x86 + x86_64 builds: DONE 2026-12-13 (main: HostnameResolved gets NULL; fix: 127.0.0.1:1).
+REVIEW.md: bug fix, one line; §3 below; §9 no ABI change.
+tests: DONE 2026-12-13; asynctest (new; BApplication + asynchronous listener, request to 127.0.0.1:1) stock vs
+  fix on gcc2, x86, x86_64.
+results: in PR.md ("How this was tested"); raw output in services-kit-audit/results-2026-12-12/.

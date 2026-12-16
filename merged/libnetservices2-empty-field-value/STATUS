@@ -1,0 +1,24 @@
+state: merged (RenkuOS PR 1323, merge a0acf2b8, 2026-12-16 UTC); submitted: 2026-12-13 as PR #1323 (https://github.com/RenkuOS/Source/pull/1323), branch libnetservices2-empty-field-value, commit 74f31f4467 on main f3139561f5.
+subject: libnetservices2: accept empty field values and HTAB inside them
+found: services-kit-audit B20 (nstest emptyvalue: "X-Empty:" fails the whole response).
+existing work: none (RenkuOS PRs open + merged, main log, 2026-12-12).
+upstream Haiku: same code in master.
+spec: RFC 9110 section 5.5 field-value = *field-content; field-content allows HTAB between field-vchars.
+review (2026-12-12, completeness):
+- both Field constructors (name/value and raw line) changed; the raw one trims SP/HTAB around the value first.
+- users of Value(): Content-Length (fixed: the "first seen" test used an empty string; now a flag, so
+  "Content-Length:" + "Content-Length: 5" fails instead of being taken as 5; empty alone fails in
+  parse_decimal_size), Transfer-Encoding (empty -> not chunked -> error, as for any other unknown coding),
+  Location (empty -> same URL; redirect limit applies).
+- still refused: other control characters (0-31 except HTAB) and DEL.
+- request side: an application may now send an empty field, which RFC 9110 allows.
+- in-tree HttpProtocolTest: its invalid value "Invalid\tField\0Value" was invalid only by the tab (\0 ends the C
+  string); changed to \001; added empty, tab and "X-Empty:" cases.
+- 80 columns, Haiku style; gcc2: not built.
+REVIEW.md: bug fix with test change, 3 files, +24/-7; §3 below; §9 no ABI change.
+tests: DONE 2026-12-13; nstest emptyvalue + full list, x86 + x86_64; UnitTester HttpProtocolTest (merged tree).
+results: in PR.md ("How this was tested"); raw output in services-kit-audit/results-2026-12-12/.
+bot review 2026-12-13 (DruSatori CodeReviewer, PR #1323):
+- major: trim() returned a null string_view; copy ctor/assignment subtract it (UB), now reachable. FIXED: trim returns in.substr(in.size()). minor: test asserts X-Empty seen, and checks a copy (FindField). minor: garbled testing sentence fixed in PR.md.
+  tests: DONE 2026-12-13. x86 (VM 109), x86_64 (VM 108); no gcc2 build of libnetservices2: HttpProtocolTest passes (all 14 ns2 branches + #1276 merged); nstest emptyvalue main fails, merged 200. logs: services-kit-audit/results-2026-12-13 (ut-*, ns-*).
+  review reply posted 2026-12-13 (services-kit-audit/review-replies-2026-12-13/1323.md); branch force-pushed with lease; PR body updated.

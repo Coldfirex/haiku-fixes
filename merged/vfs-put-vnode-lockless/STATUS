@@ -1,0 +1,24 @@
+state: merged (RenkuOS PR 1311, merge fa221287, 2026-12-16 UTC); submitted: 2026-12-13 as #1311; review fix pushed 2026-12-13 (4513f32128, was 2b6f584963), reply posted (issuecomment-7676280795)
+topic: perf-audit F1
+branch: vfs-put-vnode-lockless on RenkuOS/Source main (f3139561f5)
+commit: 2b6f584963
+subject: vfs: drop a vnode reference without locks while others remain
+existing-prs: none (RenkuOS/Source open + merged searched 2026-12-12: vnode, ref_count, put_vnode, dec_vnode_ref_count; haiku/master dec_vnode_ref_count unchanged)
+tests:
+- laptop i7-7700HQ 2027-18 base, scal 8 workers: stat 162k -> 825k (threads) / 850k (procs), stat shared 163k -> 1063k, open/close procs 209k -> 744k; control syscall unchanged (perf-audit/results/ab1-*.txt, ab3-*.txt)
+- VM 108 x86_64 2vCPU, kernel vnode+lowres (b69be205): vfsstress 40 cycles (8 walkers: stat/open/create/rename/unlink/mkdir/readdir on a 64x16 tree, plain unmount must fail while busy, clean unmount, checkfs every 5th), final 60 s walk, 20 min 16-thread soak (50.3M ops) + clean unmount + checkfs: 0 unexpected errors, no panic. Stock control 10 cycles also clean. (perf-audit/results/vm108-stock-vs-vnode-lowres-stress.txt). One syslog line "vnode 58:1048734 is busy!" = get_vnode(canWait=false) meeting a busy vnode during the walk/unmount race; informational.
+- forced unmount under load: NOT used for A/B - panics STOCK 2027-1 (acquire_vnode: node wasn't used!, perf-audit/results/vm108-stock-forced-unmount-panic.txt, hf TODO).
+- 32-bit VM 109 x86 gcc2, kernel f9400c0b (vnode+lowres): 40 VFS stress cycles + 60 s walk + 20 min 16-thread soak (55.1M ops), 0 unexpected errors, checkfs clean, no panic; 2 workers stock -> patched: stat 147k -> 579k, stat shared 292k -> 946k, pread 244k -> 1967k (perf-audit/results/vm109-32bit-vnode-lowres-stress.txt; stock control in vm109-32bit-udp-ab-and-stock-vfs.txt).
+review: 2026-12-12
+- fast path only for ref_count > 1; 1 -> 0 still under sVnodeLock read + vnode lock, where IsBusy panic, vnode_unused / to-be-freed handling live; skipped ASSERT(oldRefCount > 0) is implied by > 1.
+- 0 -> 1 only under locks (get_vnode slow path, free_unused_vnodes, inc under write lock): a lockless drop never crosses 0, so "ref_count == 0" seen under a lock stays 0 (free_unused_vnodes ASSERT, get_mount rootNode check).
+- fs_unmount busy check under sVnodeLock write: no one can take a reference (get_vnode needs the read lock); a drop without the lock is a holder giving its reference up, so the check can only see fewer refs, correctly. Forced path: plain -= changed to atomic_add (vnode, coveredNode, coveringNode) since counts above 0 may now change concurrently.
+- other decrement (line ~3997, unpublished vnode in error path) unchanged and safe (under locks, count known).
+- siblings: inc_vnode_ref_count already atomic; dec in free_vnode path untouched. 32/64-bit: int32 CAS only. Style: 80 cols checked (expand -t4), comment updated in the sVnodeLock doc block.
+- REVIEW.md: high-risk path (src/system/kernel/**): needs stress run + revert plan (both in PR.md); <400 lines; Signed-off-by + Assisted-by present; no new files; no ABI change.
+review-fix 2026-12-13 (DruSatori bot review, PASS with one minor finding: fs_unmount()'s busy check read ref_count with a plain load):
+- fix: fs_unmount() reads the count with atomic_get(&vnode->ref_count). Sibling: get_mount() checks rootNode->ref_count == 0 under read locks only, where a lockless drop can change it: now atomic_get() too. Other plain reads (vnode create/free, free_unused_vnodes ASSERT on 0, TRACE output) are on counts of 0 or under the locks the 0<->1 transition needs: unchanged.
+- commit 4513f32128 (was 2b6f584963); revert plan updated; commit message and PR text mention the atomic reads; build ids spelled out (not dates).
+- tests: laptop x86_64 kernel abe7dd55 (with #1312's fix): scal 8 workers stat 878k threads / 893k procs, stat shared 1.08M, open/close procs 770k (before: 825k/850k/1.06M/744k). VM 109 gcc2 kernel a153845c: 40 vfsstress cycles + 600 s 16-thread soak (24.5M ops), 0 unexpected errors, checkfs clean, no panic (perf-audit/results/review-fixes-1311-1312.txt). x86_64 VM 108 stress: see below.
+- REVIEW.md: unchanged scope (one file), trailers present.
+- x86_64 VM 108 kernel abe7dd55: 40 vfsstress cycles + 600 s 16-thread soak (27.1M ops), 0 unexpected errors, checkfs clean; stress-ng --vm 2 x 45% 60 s alongside pread/stat: no failure, no panic.

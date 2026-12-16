@@ -1,0 +1,24 @@
+state: merged (RenkuOS PR 1328, merge 026d5318, 2026-12-16 UTC); submitted: 2026-12-13 as PR #1328 (https://github.com/RenkuOS/Source/pull/1328), branch libnetservices2-url-request-line, commits f75e490278 (S16) + 49776f53d5 (B41)
+  on main f3139561f5.
+subjects: libnetservices2: refuse a URL that would split the request;
+  libnetservices2: fail a redirect that cannot be followed
+found: services-kit-audit S16 (code read), libnetservices2 half; B41 found while fixing it (S16 would otherwise add a
+  way to reach it).
+existing work: none (RenkuOS PRs open + merged, main log, 2026-12-12).
+upstream Haiku: same code in master (both).
+review (2026-12-12, completeness):
+- SetUrl() is the only way a URL gets into a request (constructor, SetUrl, redirect constructor); checked there,
+  BInvalidUrl like an invalid URL; docs (HttpRequest.dox, constructor and SetUrl) updated.
+- B41: Request(Request&, Redirect) copies fResult before moving fRequest; deque::emplace_back has the strong
+  guarantee; so SetError() on the original request is safe after the throw. Lock released (scope) before SetError.
+- other throws in that handler: release_sem cannot throw.
+- 80 columns (new lines), Haiku style; gcc2: not built.
+REVIEW.md: security hardening + crash fix, 3 files; §3 below; §9 no ABI change (throws a documented exception).
+tests: DONE 2026-12-13; nstest urlsplit (SetPath() with CRLF), redirftp (Location: ftp://), redirctl
+  (Location with \001), each followed by a second request in the same session; stock vs fix, x86 + x86_64; unit
+  tests on the merged tree.
+results: in PR.md ("How this was tested"); raw output in services-kit-audit/results-2026-12-12/.
+bot review 2026-12-13 (DruSatori CodeReviewer, PR #1328):
+- minor (optional): test. DONE: HttpRequestTest sets host/path/query with CRLF via BUrl setters, SetUrl throws BInvalidUrl, URL kept.
+  tests: DONE 2026-12-13. x86 (VM 109), x86_64 (VM 108); no gcc2 build of libnetservices2: HttpProtocolTest passes incl. new HttpRequestTest checks; nstest urlsplit main injects, merged throws BInvalidUrl. logs: services-kit-audit/results-2026-12-13 (ut-*, ns-*).
+  review reply posted 2026-12-13 (services-kit-audit/review-replies-2026-12-13/1328.md); branch force-pushed with lease; PR body updated.

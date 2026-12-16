@@ -1,0 +1,28 @@
+state: merged (RenkuOS PR 1320, merge 1653763f, 2026-12-16 UTC); submitted: 2026-12-13 as PR #1320 (https://github.com/RenkuOS/Source/pull/1320), branch url-context-cert-origin, commit bb8258978f on main f3139561f5.
+subject: libnetservices: bind certificate exceptions to the origin
+found: services-kit-audit S7 (code read).
+existing work: none (RenkuOS PRs open + merged; #1055 CodyCam HTTPS is unrelated; main log, 2026-12-12).
+upstream Haiku: same code in master (HttpRequest.cpp:1232/1238 use the certificate-only versions).
+others: Firefox and Chromium keep certificate error overrides per host (and port); curl -k is per invocation.
+  (Wording in the PR stays general: "as browsers do".)
+review (2026-12-12, completeness):
+- only in-tree caller: BHttpRequest::_CertificateVerificationFailed; switched to the BUrl versions with fUrl
+  (the URL that is being connected to, also after redirects).
+- old signatures kept (private header, static library, possible outside callers); they match any host, as before.
+- storage: BStringList parallel to the owning BObjectList, kept the same length by _AddCertificateException (both
+  adds checked, rollback on failure).
+- origin: scheme + lower-cased host + port (443/80 default), as in S6/S3; empty host -> exception not added.
+- with a proxy: fUrl is still the target URL, so the exception is for the target origin.
+- no locking added: fCertificates had none before (one request thread at a time per verification).
+- merges cleanly with S6 (helper placed next to the certificate code), S3, S16 and the other HttpRequest branches.
+- 80 columns, Haiku style.
+REVIEW.md: security fix, 3 files (private header: new overloads, new private member); §3 below; §9: private
+  header of a static library: recompiling apps get the new member; no shared-library ABI.
+tests: DONE 2026-12-13 (gcc2, x86, x86_64); sktest certscope (new; openssl s_server with a self-signed certificate; accept it for
+  https://127.0.0.1:P/, then request https://localhost:P/ with a listener that refuses), stock vs fix,
+  gcc2/x86/x86_64.
+results: in PR.md ("How this was tested"); raw output in services-kit-audit/results-2026-12-12/.
+bot review 2026-12-13 (DruSatori CodeReviewer, PR #1320):
+- minor: certificate added before its origin; a concurrent reader could see an empty (any host) origin. FIXED: origin first, removed again if the certificate add fails. Lists still unlocked (pre-existing).
+  tests: DONE 2026-12-13. x86_gcc2 + x86 (VM 109), x86_64 (VM 108): sktest certscope: main reuses the exception for localhost, branch asks again and refuses. Ordering race not exercised. logs: services-kit-audit/results-2026-12-13 (sk-*).
+  review reply posted 2026-12-13 (services-kit-audit/review-replies-2026-12-13/1320.md); branch force-pushed with lease; PR body updated.

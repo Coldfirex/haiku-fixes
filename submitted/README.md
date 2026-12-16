@@ -39,9 +39,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | launch-amend-init-requirement | [1371](https://github.com/RenkuOS/Source/pull/1371) | launch_daemon: don't take an amended job's requirements for a cycle | headless boot; a settings/launch override of a system job drops it (registrar: boot hangs) |
 | registrar-stale-gui-context | [1433](https://github.com/RenkuOS/Source/pull/1433) | registrar: don't hang on shutdown after an app_server restart | headless boot follow-up; desktop shutdown hang after an app_server restart; depends on #1362 |
 | registrar-headless-shutdown | [1362](https://github.com/RenkuOS/Source/pull/1362) | registrar: don't deadlock on shutdown without app_server | headless boot; shutdown self-deadlock without app_server |
-| vfs-put-vnode-lockless | [1311](https://github.com/RenkuOS/Source/pull/1311) | vfs: drop a vnode reference without locks while others remain | perf audit; stat 162k -> 825k at 8 threads |
-| low-resource-state-lockless | [1312](https://github.com/RenkuOS/Source/pull/1312) | kernel: read the low resource state without the lock while it is fresh | perf audit; cached pread 355k -> 6.7M at 8 threads |
-| raw-socket-close-wake | [1360](https://github.com/RenkuOS/Source/pull/1360) | ipv4, ipv6: wake readers of a raw socket on close, free it later | perf audit; use-after-free panic on raw socket close |
 | vfs-free-vnode-writeback-ref | [1361](https://github.com/RenkuOS/Source/pull/1361) | vfs: lend a vnode a reference while free_vnode() writes it back | perf audit; forced unmount under load panic |
 | nvme-request-double-notify | [1513](https://github.com/RenkuOS/Source/pull/1513) | nvme_disk: fix two panics after a failed I/O request | laptop lockup 2026-12-15; tested with #1361 |
 | libnetservices2-redirect-credentials | [1491](https://github.com/RenkuOS/Source/pull/1491) | libnetservices2: drop credentials on a redirect to another origin | services-kit audit S13; on main after #1305 |
@@ -52,24 +49,10 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | kernel-bitmap-highest-set | [1083](https://github.com/RenkuOS/Source/pull/1083) | kernel/util: fix Bitmap::GetHighestSet() on a bitmap with no bit set | stress-ng batch |
 | kernel-fifo-serialize-readers | [1094](https://github.com/RenkuOS/Source/pull/1094) | kernel/fifo: really serialize readers | stress-ng batch |
 | nvmm-user-copy-order | [1234](https://github.com/RenkuOS/Source/pull/1234) | nvmm: copy to and from user memory in the right direction | kernel heap/stack leak; CPUID/TPR configuration never worked; NVMM audit |
-| libnetservices2-field-move | [1307](https://github.com/RenkuOS/Source/pull/1307) | libnetservices2: keep the value when move-assigning an HTTP field | services-kit audit B26; test needs #1276 |
 | cookie-path-match | [1316](https://github.com/RenkuOS/Source/pull/1316) | libnetservices: match a cookie path against the whole request path | services kit audit B12 |
 | cookie-jar-replace-leak | [1317](https://github.com/RenkuOS/Source/pull/1317) | libnetservices: free replaced cookies and old cookie lists | services kit audit B13 |
 | cookie-expiration-utc | [1318](https://github.com/RenkuOS/Source/pull/1318) | libnetservices: return cookie expiration dates in UTC | services kit audit B31 |
-| url-context-auth-origin | [1319](https://github.com/RenkuOS/Source/pull/1319) | libnetservices: keep context authentications per scheme and port | services kit audit S6, B40 |
-| url-context-cert-origin | [1320](https://github.com/RenkuOS/Source/pull/1320) | libnetservices: bind certificate exceptions to the origin | services kit audit S7 |
-| libnetservices2-short-body | [1321](https://github.com/RenkuOS/Source/pull/1321) | libnetservices2: fail a request whose body is shorter than its size | services kit audit B18 |
-| libnetservices2-long-header-lines | [1322](https://github.com/RenkuOS/Source/pull/1322) | libnetservices2: allow header lines longer than 8 KiB | services kit audit B19 |
-| libnetservices2-empty-field-value | [1323](https://github.com/RenkuOS/Source/pull/1323) | libnetservices2: accept empty field values and HTAB inside them | services kit audit B20 |
 | libnetservices2-skip-1xx | [1324](https://github.com/RenkuOS/Source/pull/1324) | libnetservices2: skip interim 1xx responses | services kit audit B21 |
-| libnetservices2-cancel-slot | [1325](https://github.com/RenkuOS/Source/pull/1325) | libnetservices2: cancel the request that was asked for | services kit audit B23 |
-| libnetservices2-read-timeout | [1326](https://github.com/RenkuOS/Source/pull/1326) | libnetservices2: time out requests that stop making progress | services kit audit B25 |
-| libnetservices2-http-time-locale | [1327](https://github.com/RenkuOS/Source/pull/1327) | libnetservices2: parse and format HTTP dates in the POSIX locale | services kit audit B35 |
-| libnetservices2-url-request-line | [1328](https://github.com/RenkuOS/Source/pull/1328) | libnetservices2: refuse a URL that would split the request | services kit audit S16, B41 |
-| http-url-request-line | [1329](https://github.com/RenkuOS/Source/pull/1329) | libnetservices: do not send a URL that would split the request | services kit audit S16 |
-| gopher-html-escape | [1330](https://github.com/RenkuOS/Source/pull/1330) | libnetservices: escape gopher menus fully when turning them into HTML | services kit audit S11 |
-| url-protocol-hostname-key | [1331](https://github.com/RenkuOS/Source/pull/1331) | libnetservices: read the resolved address under the key it is sent with | services kit audit S14 |
-| http-form-multipart-escape | [1332](https://github.com/RenkuOS/Source/pull/1332) | libnetservices: escape multipart part headers and use a random boundary | services kit audit S15, B42 |
 | burl-idna-uts46 | [1347](https://github.com/RenkuOS/Source/pull/1347) | BUrl: convert international host names as browsers do | services kit audit B5 |
 | cookie-ip-exact-match | [1348](https://github.com/RenkuOS/Source/pull/1348) | libnetservices: match IP address cookie domains exactly | services kit audit S8 |
 | file-url-percent-decode | [1372](https://github.com/RenkuOS/Source/pull/1372) | libnetservices: percent-decode the path of file: URLs | services kit audit B15 |
