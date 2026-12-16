@@ -473,16 +473,8 @@ on x86_64). Open work, in order:
   ML-DSA signature. SAVED FOR LATER (user 2026-12-12: "no, save for later"); plan in pqc-review/STATUS.
 
 ## Kernel RNG (found by the PQC session 2026-12-12; kernel area = nvmm-audit session)
-User 2026-12-12 "do 1 and 2": submitted as #1288 (Yarrow RDSEED/RDRAND) and #1289 (secure_get_random(), depends on
-#1288); evidence in kernel-rng/. Left: (3) Yarrow -> ChaCha20: SAVED FOR LATER (user 2026-12-12).
-Details: pqc-review/STATUS ("RNG note"). Checked 2026-12-12: both true on main.
-- secure_get_random() (src/system/kernel/util/Random.cpp) is a simplified MD4 over counter, system_time,
-  thread id, cpu, real_time_clock and previous output, with no entropy pool. It picks the stack-protector canary
-  and user ASLR (VMUserAddressSpace.cpp). Haiku same (to check).
-- Yarrow's only built-in entropy is thread_yield timing + system_time; hardware sources are only virtio-rng,
-  AMD CCP and JH7110. No RDRAND/RDSEED use (arch_cpu.cpp only names the feature bit).
-Suggested order, if the user wants it: RDRAND/RDSEED as an extra entropy source -> secure_get_random() from the
-CSPRNG -> Yarrow to ChaCha20. Each a separate small change with its own tests.
+Left: (3) Yarrow -> ChaCha20: SAVED FOR LATER (user 2026-12-12). (1) and (2) merged as #1288 and #1289.
+Details: pqc-review/STATUS ("RNG note"); evidence in kernel-rng/.
 
 ## Performance and scaling audit: open items (perf-audit/README.md)
 - F19 page allocator: thread page faults collapse (VM 109 pagechurn threads 479k -> 35k pages/s); measure on the 8-core laptop (bench/pagechurn.c), then decide on a per-CPU free-page cache.

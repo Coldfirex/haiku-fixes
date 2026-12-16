@@ -13,7 +13,7 @@ Haiku has the same code.
 
 ## Revert plan
 
-One commit, in src/kits/network/libnetservices/NetworkCookie.cpp only: `git revert` it. Nothing depends on it.
+One commit: `git revert` it. It touches src/kits/network/libnetservices/NetworkCookie.cpp and its test, src/tests/kits/net/service/CookieTest.cpp and CookieTest.h. Nothing depends on it.
 
 ## How this was tested
 

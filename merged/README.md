@@ -217,6 +217,7 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | url-protocol-hostname-key | [1331](https://github.com/RenkuOS/Source/pull/1331) | `f1cc8fd3` | libnetservices: read the resolved address under the key it is sent with |
 | http-form-multipart-escape | [1332](https://github.com/RenkuOS/Source/pull/1332) | `d2c48187` | libnetservices: escape multipart part headers and use a random boundary |
 | raw-socket-close-wake | [1360](https://github.com/RenkuOS/Source/pull/1360) | `4133442a` | ipv4, ipv6: wake readers of a raw socket on close, free it later |
+| rng-secure-random-sources | [1289](https://github.com/RenkuOS/Source/pull/1289) | `0d93ded8` | kernel: mix real randomness into secure_get_random() |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 
