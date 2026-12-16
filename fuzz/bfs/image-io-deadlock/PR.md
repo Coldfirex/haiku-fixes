@@ -17,7 +17,7 @@ Now, if the volume is in a regular file, the thread that started the request wai
 
 ## Found by / Other systems
 
-- **Found by:** (1) `stress-ng --filerace` on a BFS volume in an image file, double fault on a laptop (x86_64). (2) Filling a BFS image file from 4 threads; reproduced on the unmodified nightly hrev60072+2732, built 2026-12-13, within 3 rounds.
+- **Found by:** (1) `stress-ng --filerace` on a BFS volume in an image file, double fault on a laptop (x86_64). (2) Filling a BFS image file from 4 threads; reproduced on the unmodified nightly hrev60072+2732, built 2026-12-13, which froze after 3 rounds.
 - **Other systems:** Haiku master, air/OS and R5OS have the same code (checked 2026-12-15). Linux's loop driver and FreeBSD's `md` do the I/O to an image file in threads of their own, not where finished I/O is reported.
 
 ## Revert plan
@@ -30,7 +30,7 @@ Image files made of 16384 separate pieces on a BFS disk, filled by 4 writers, th
 
 | | without the fix | with the fix |
 |---|---|---|
-| x86 gcc2 VM | froze in round 14 | 180 of 180 rounds right |
+| x86 gcc2 VM | froze in round 15 | 180 of 180 rounds right |
 | x86_64 VM | froze in round 16 | 180 of 180 rounds right |
 
 - An image file inside an image file works on both.

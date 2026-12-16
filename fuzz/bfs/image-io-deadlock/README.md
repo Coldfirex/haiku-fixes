@@ -76,7 +76,7 @@ imgtest.sh: image file of 16384 separate 4 KiB runs on a BFS scratch disk,
 filled by 4 writers, remount, checkfs, shrinkstress with byte check; block
 sizes 4096, 1024, 2048. Both with bfs = main + our 20 fixes.
 | build | rounds | result |
-| without the fix | 14 | froze; "scsi notifier 1" waits for an inode rwlock |
+| without the fix | 14, froze in the 15th | froze; "scsi notifier 1" waits for an inode rwlock |
 | with the fix | 180 (60 per block size) | all clean, also image in image |
 Time per round 2.3 s without and 2.1 s with the fix: no slowdown seen in
 this test. Not done: 64-bit, failing sub requests, throughput of large files.
