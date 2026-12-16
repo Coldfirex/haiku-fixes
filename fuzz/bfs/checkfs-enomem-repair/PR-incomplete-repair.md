@@ -1,4 +1,4 @@
-DRAFT, not submitted. Open: 32-bit results (VM 109), user approval; based on #1511, so that one first.
+DRAFT, not submitted. Open: user approval; #1511 must be merged first. The index-pass case is not shown on 32-bit.
 Title: bfs: don't repair the block bitmap when inodes could not be checked
 Branch: bfs-check-incomplete-repair
 
@@ -36,7 +36,7 @@ x86_64 VM, kernel from the nightly hrev60072+2732, built 2026-12-13, bfs with th
 - An inode that cannot be opened only in the index pass: exit code 1, 600 of 601 names in the index. Without the injected error: exit code 0, 601 of 601.
 - Builds without injected errors: `checkfs -c /boot` complete 3 of 3 times; 8 rounds of `stress-ng --revio`, `rm -rf` and a repairing `checkfs` at the same time: volume clean, all 80 files right. In one round the stress-ng load ended with exit code 2; its output was lost, so the reason is not known.
 - 100 saved damaged images in the running kernel: 5 stop in BFS's own `Volume::Panic()`, as without this change; the others finish.
-- x86 gcc2 VM: NOT RUN YET.
+- x86 gcc2 VM, the same nightly kernel, the repair, remount, fill, remount test with the same injected errors, 2 rounds each: without this change 10 of 13 files damaged in both rounds, exit code 0; with it 0 of 13 in both rounds, exit code 1. The injected error in the index pass was only tested on x86_64.
 
 Assisted-by: Claude Opus 5.5
 
