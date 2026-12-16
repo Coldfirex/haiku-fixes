@@ -1,4 +1,4 @@
-From 2d79dc7dc643ee613150cc57cc2279b39624197e Mon Sep 17 00:00:00 2001
+From 29b58821ca28fb364461ce512bb08616dbd61046 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Wed, 16 Dec 2026 09:12:44 -0600
 Subject: [PATCH] libnetservices2: keep the application alive after a session
@@ -8,7 +8,8 @@ The two threads of a BHttpSession threw exceptions for internal errors
 that nothing caught, so std::terminate() ended the whole application.
 
 - If the socket of one request is closed by something else in the
-  application, fail only that request.
+  application, fail only that request, and do not close the socket:
+  the descriptor number may belong to another file by then.
 
 - If a thread cannot go on (wait_for_objects() fails, or one of the
   session's semaphores is gone), put the session in a failed state: the
@@ -23,14 +24,22 @@ Assisted-by: Claude Opus 5.5
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- .../network/libnetservices2/HttpSession.cpp   | 111 ++++++++++++++++--
- 1 file changed, 100 insertions(+), 11 deletions(-)
+ .../network/libnetservices2/HttpSession.cpp   | 127 ++++++++++++++++--
+ 1 file changed, 116 insertions(+), 11 deletions(-)
 
 diff --git a/src/kits/network/libnetservices2/HttpSession.cpp b/src/kits/network/libnetservices2/HttpSession.cpp
-index 77ba7f49f3..745436a23e 100644
+index 77ba7f49f3..b240ea8a95 100644
 --- a/src/kits/network/libnetservices2/HttpSession.cpp
 +++ b/src/kits/network/libnetservices2/HttpSession.cpp
-@@ -141,11 +141,14 @@ public:
+@@ -80,6 +80,7 @@ public:
+ 	void TransferRequest();
+ 	bool ReceiveResult();
+ 	void Disconnect() noexcept;
++	void AbandonSocket() noexcept;
+ 
+ 	// Object information
+ 	int Socket() const noexcept { return fSocket->Socket(); }
+@@ -141,11 +142,14 @@ public:
  
  private:
  		// Thread functions
@@ -45,7 +54,7 @@ index 77ba7f49f3..745436a23e 100644
  
  private:
  		// constants (can be accessed unlocked)
-@@ -162,6 +165,8 @@ private:
+@@ -162,6 +166,8 @@ private:
  	std::list<BHttpSession::Request> fControlQueue;
  	std::deque<BHttpSession::Request> fDataQueue;
  	std::vector<int32> fCancelList;
@@ -54,7 +63,7 @@ index 77ba7f49f3..745436a23e 100644
  
  	// data owned by the controlThread
  	using Host = std::pair<BString, int>;
-@@ -190,8 +195,8 @@ BHttpSession::Impl::Impl()
+@@ -190,8 +196,8 @@ BHttpSession::Impl::Impl()
  	:
  	fControlQueueSem(create_sem(0, "http:control")),
  	fDataQueueSem(create_sem(0, "http:data")),
@@ -65,7 +74,7 @@ index 77ba7f49f3..745436a23e 100644
  {
  	// check initialization of semaphores
  	if (fControlQueueSem < 0)
-@@ -230,6 +235,10 @@ BHttpSession::Impl::Execute(BHttpRequest&& request, BBorrow<BDataIO> target, BMe
+@@ -230,6 +236,10 @@ BHttpSession::Impl::Execute(BHttpRequest&& request, BBorrow<BDataIO> target, BMe
  
  	auto retval = BHttpResult(wRequest.Result());
  	auto lock = AutoLocker<BLocker>(fLock);
@@ -76,7 +85,7 @@ index 77ba7f49f3..745436a23e 100644
  	fControlQueue.push_back(std::move(wRequest));
  	release_sem(fControlQueueSem);
  	return retval;
-@@ -279,6 +288,70 @@ BHttpSession::Impl::SetMaxHosts(size_t maxConnections)
+@@ -279,6 +289,70 @@ BHttpSession::Impl::SetMaxHosts(size_t maxConnections)
  }
  
  
@@ -147,7 +156,7 @@ index 77ba7f49f3..745436a23e 100644
  /*static*/ status_t
  BHttpSession::Impl::ControlThreadFunc(void* arg)
  {
-@@ -321,7 +394,11 @@ BHttpSession::Impl::ControlThreadFunc(void* arg)
+@@ -321,7 +395,11 @@ BHttpSession::Impl::ControlThreadFunc(void* arg)
  			}
  
  			impl->fLock.Lock();
@@ -160,7 +169,7 @@ index 77ba7f49f3..745436a23e 100644
  			impl->fLock.Unlock();
  			release_sem(impl->fDataQueueSem);
  		}
-@@ -489,6 +566,8 @@ BHttpSession::Impl::DataThreadFunc(void* arg)
+@@ -489,6 +567,8 @@ BHttpSession::Impl::DataThreadFunc(void* arg)
  					// Move existing request into a new request and hand over to the control queue
  					try {
  						auto lock = AutoLocker<BLocker>(data->fLock);
@@ -169,13 +178,14 @@ index 77ba7f49f3..745436a23e 100644
  						data->fControlQueue.emplace_back(request, r);
  						release_sem(data->fControlQueueSem);
  					} catch (...) {
-@@ -554,14 +633,20 @@ BHttpSession::Impl::DataThreadFunc(void* arg)
+@@ -554,14 +634,22 @@ BHttpSession::Impl::DataThreadFunc(void* arg)
  				// No events for this item, skip
  				continue;
  			} else {
 -				// Likely to be B_EVENT_INVALID. This should not happen
 +				// Likely to be B_EVENT_INVALID: something else in the team
-+				// closed the socket. Only this request is affected.
++				// closed the socket. Only this request fails. The descriptor
++				// number may be in use again, so it must not be closed here.
  				auto& request = data->connectionMap.find(item.object)->second;
 -				request.SendMessage(UrlEvent::DebugMessage, [](BMessage& msg) {
 -					msg.AddUInt32(UrlEventData::DebugType, UrlEventData::DebugError);
@@ -183,6 +193,7 @@ index 77ba7f49f3..745436a23e 100644
 -				});
 -				throw BRuntimeError(
 -					__PRETTY_FUNCTION__, "Socket was deleted at an unexpected time");
++				request.AbandonSocket();
 +				try {
 +					throw BNetworkRequestError(__PRETTY_FUNCTION__,
 +						BNetworkRequestError::SystemError, B_FILE_ERROR,
@@ -192,12 +203,12 @@ index 77ba7f49f3..745436a23e 100644
 +				}
 +				data->connectionMap.erase(item.object);
 +				release_sem(data->fControlQueueSem);
-+					// wake up control thread; there may queued requests unblocked.
++					// wake up control thread; there may be queued requests unblocked.
 +				resizeObjectList = true;
  			}
  		}
  
-@@ -651,7 +736,11 @@ BHttpSession::Impl::GetRequestsForControlThread()
+@@ -651,7 +739,11 @@ BHttpSession::Impl::GetRequestsForControlThread()
  			}
  			auto [newIt, success] = fConnectionCount.insert({host, 1});
  			if (!success) {
@@ -210,6 +221,26 @@ index 77ba7f49f3..745436a23e 100644
  			}
  			request.SetCounter(std::addressof(newIt->second));
  		}
+@@ -1127,6 +1219,19 @@ BHttpSession::Request::Disconnect() noexcept
+ }
+ 
+ 
++/*!
++	\brief Give up the socket without closing it, because something else closed it already.
++
++	The descriptor number may belong to another file by now. The destructor of BSocket would
++	close that one, so the object is leaked on purpose.
++*/
++void
++BHttpSession::Request::AbandonSocket() noexcept
++{
++	fSocket.release();
++}
++
++
+ /*!
+ 	\brief Start the inactivity timeout again from now.
+ 
 -- 
 2.56.1.windows.2
 

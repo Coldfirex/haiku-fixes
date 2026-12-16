@@ -6,6 +6,7 @@
  */
 
 #include <arpa/inet.h>
+#include <fcntl.h>
 #include <netinet/in.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -254,7 +255,8 @@ server_thread(void* data)
 			close(fd);
 			continue;
 		}
-		if (strcmp(sMode, "sockclosed") == 0 || strcmp(sMode, "datasem") == 0
+		if (strcmp(sMode, "sockclosed") == 0 || strcmp(sMode, "sockreuse") == 0
+			|| strcmp(sMode, "datasem") == 0
 			|| strcmp(sMode, "controlsem") == 0
 			|| strcmp(sMode, "quitqueue") == 0) {
 			// B24: /hold is never answered, /slow after 1.5 s, /slowredir is a
@@ -423,7 +425,7 @@ main(int argc, char** argv)
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s redirloop|shortbody|longheader|emptyvalue|"
 			"early103|semleak|authredirect|authsame|fieldredirect|b64auth|movefield|stall|\n"
-			"quitstress|sockclosed|datasem|controlsem|quitqueue|longurl|bigzip|locale|redironce|b64|chunkcl|slowupload|late103|redirftp|redirctl|urlsplit|cancelslot|trickle\n", argv[0]);
+			"quitstress|sockclosed|sockreuse|datasem|controlsem|quitqueue|longurl|bigzip|locale|redironce|b64|chunkcl|slowupload|late103|redirftp|redirctl|urlsplit|cancelslot|trickle\n", argv[0]);
 		return 1;
 	}
 	setvbuf(stdout, NULL, _IOLBF, 0);
@@ -431,6 +433,34 @@ main(int argc, char** argv)
 	start_server(t);
 	BHttpSession session;
 
+	if (strcmp(t, "sockreuse") == 0) {
+		// Review of #1537: the number of a socket closed behind the session's
+		// back is reused at once; the session must not close the new file.
+		int kept = 0;
+		int same = 0;
+		for (int i = 0; i < 20; i++) {
+			BHttpResult a = get(session, "/hold");
+			snooze(100000);
+			int fd = find_client_socket();
+			close(fd);
+			int file = open("/dev/null", O_RDWR);
+			if (file == fd)
+				same++;
+			bool ended = false;
+			try {
+				a.Status();
+			} catch (BError&) {
+				ended = true;
+			}
+			snooze(50000);
+			if (ended && fcntl(file, F_GETFD) != -1)
+				kept++;
+			close(file);
+		}
+		printf("number reused: %d of 20, file still open: %d of 20\n", same, kept);
+		fflush(stdout);
+		_exit(0);
+	}
 	if (strcmp(t, "sockclosed") == 0) {
 		// B24: the socket of one request is closed behind the session's back.
 		// Only that request may fail; its connection slot (2 per host) is

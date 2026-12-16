@@ -1,10 +1,16 @@
-State: submitted 2026-12-16 as #1537 (head 2d79dc7dc6).
+State: submitted 2026-12-16 as #1537 (head 29b58821ca, second version).
 branch: libnetservices2-session-failure (local) on main bc482efaa7; commit 2d79dc7dc6, 1 file +100 -11. Independent of libnetservices2-cancel-on-quit (merge cleanly).
 bug: services-kit-audit B24: six throws in ControlThreadFunc/DataThreadFunc/GetRequestsForControlThread are not caught: std::terminate() ends the application. Found by reading, no report from real use.
 fix: an unexpected socket event fails that request only; otherwise the session is marked failed (fFailure), queued and new requests end with BNetworkRequestError SystemError. Control thread failed: connected requests finish. Data thread failed: they end, too.
-not covered: std::bad_alloc still ends the application (only BError is caught). If the application closes a socket and the number is reused at once, the session closes the new one, as any double close would.
+not covered: std::bad_alloc still ends the application (only BError is caught). If the number is reused before the session starts waiting again, it can still mistake the new file for its socket (by reading).
 existing (2026-12-16): no RenkuOS PR; Haiku master, R5OS main and AirOS (airos-works/haiku) master all have the same code.
 tests: services-kit-audit/nstest.cpp sockclosed, datasem, controlsem.
 - x86 (VM 109, gcc 15, build 2732): main aborts in all 3; with the fix all 3 as expected, 5 more runs each without a crash, guarded heap clean, older tests same as main. gcc2 cannot build this library.
 - x86_64 (VM 108, gcc 15): main aborts in all 3; with the fix all 3 as expected, 5 more runs each (output checked), guarded heap clean with both fixes, older tests same as main.
 risk: none of the in-tree applications use libnetservices2 (only tests).
+review: DruSatori's tool, PASS on 2d79dc7dc6 with a major point (the closed descriptor number may be reused, ~BSocket closes it again) and a comment typo. Both fixed in 29b58821ca (Request::AbandonSocket(): the BSocket is leaked on purpose), replied 2026-12-16.
+tests of 29b58821ca (nstest.cpp sockreuse is new; evidence/sockreuse-*.txt, older-tests-v2-*.txt):
+- sockreuse, files kept open of 20, 3 runs: x86 5/5/3 before, 20/20/20 now; x86_64 7/7/6 before, 20/20/20 now; guarded heap clean on both.
+- sockclosed, datasem, controlsem: 5 of 5 OK on both.
+- older tests, compared with 2d79dc7dc6: x86 (plain 2732) 22 run, same except semleak 8 vs 7 (varies on main, too); x86_64 (test kernel) 13 run, same. Nine not repeated on x86_64: redirloop shortbody longheader emptyvalue semleak authsame fieldredirect stall quitqueue.
+completeness review: the other erase() paths close a socket that is still open, so they stay; AbandonSocket() is only for the invalid event. No public header changed.
