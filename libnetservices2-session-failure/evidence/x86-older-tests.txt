@@ -1,0 +1,55 @@
+## redirloop
+A->B->A redirects, limit 3: status 302 HTTP/1.1 302 Found, body '' (server saw 4 connections)
+## shortbody
+second request after a 10-byte body declared as 100: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 2 connections)
+short-body request: error (BNetworkRequestError): [size_t BPrivate::Network::HttpSerializer::Serialize(BPrivate::Network::HttpBuffer&, BDataIO*)] Protocol error
+	Additional Info: Request body is shorter than its size (server saw 2 connections)
+thread 'http:data': 0 ms CPU in the last second
+## longheader
+longheader: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 1 connections)
+## emptyvalue
+emptyvalue: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 1 connections)
+## semleak
+semaphores: 7 before, 8 after 200 completed requests
+## authsame
+authsame: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 2 connections)
+server saw:
+  request 1: Host 127.0.0.1:42269, Authorization Basic b3JpZ3VzZXI6b3JpZ3Bhc3M=
+  request 2: Host 127.0.0.1:42269, Authorization Basic b3JpZ3VzZXI6b3JpZ3Bhc3M=
+## stall
+stalled body, timeout 2 s: error (BNetworkRequestError): [static status_t BPrivate::Network::BHttpSession::Impl::DataThreadFunc(void*)] Network error during operation
+	Underlying System Error: -2147483639 (Operation timed out) (server saw 1 connections)
+completed after 2005 ms
+## longurl
+9000-byte path: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 1 connections)
+## redironce
+one redirect, limit 1: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 2 connections)
+one redirect, limit 3: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 4 connections)
+one redirect, limit 127: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 6 connections)
+one redirect, limit 128: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 8 connections)
+one redirect, limit 200: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 10 connections)
+one redirect, limit 255: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 12 connections)
+## chunkcl
+chunked + Content-Length 99: after 0 ms, body 1 bytes: 78
+## slowupload
+4 MiB upload to a server that waits 2 s before reading: status 200 HTTP/1.1 200 OK, body 'got 4194304' (server saw 1 connections)
+## redirftp
+redirftp: error: [void BPrivate::Network::BHttpRequest::SetUrl(const BUrl&)] Unsupported Protocol (server saw 1 connections)
+second request: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 2 connections)
+## redirctl
+redirctl: error: [BPrivate::Network::BHttpFields::Field::Field(BString&)] Invalid format or unsupported characters in input	 /bc
+ (server saw 1 connections)
+second request: status 200 HTTP/1.1 200 OK, body 'ok' (server saw 2 connections)
+## urlsplit
+path with CRLF set with SetPath(): Invalid URL: [void BPrivate::Network::BHttpRequest::SetUrl(const BUrl&)] Invalid URL
+server saw:
+## cancelslot
+P, cancelled first: error (BNetworkRequestError): [static status_t BPrivate::Network::BHttpSession::Impl::DataThreadFunc(void*)] Network request was canceled (server saw 
+C, asked to cancel (should end: Canceled): error (BNetworkRequestError): [static status_t BPrivate::Network::BHttpSession::Impl::DataThreadFunc(void*)] Network request wa
+N, new (should still be waiting): not completed after 2 s (server saw 3 connections)
+## trickle
+1 byte per 0.5 s, timeout 2 s: status 200 HTTP/1.1 200 OK, body '0123456789' (server saw 1 connections)
+completed after 5013 ms
+## bigzip 10
+10 MiB gzip body to a BDataIO target: status 200 HTTP/1.1 200 OK (server saw 1 connections)
+bytes written to the target: 10485760

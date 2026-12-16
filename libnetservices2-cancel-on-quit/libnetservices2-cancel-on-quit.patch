@@ -1,0 +1,79 @@
+From 7d4bd445e9277c2f48295f6e75b96eb5d8f972ad Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 16 Dec 2026 09:12:28 -0600
+Subject: [PATCH] libnetservices2: end all requests when a session is deleted
+
+Deleting the last BHttpSession object cancels its requests, but two of
+the steps could go wrong:
+
+- A request that the control thread had connected, but that the data
+  thread had not taken from its queue yet, was destroyed without an
+  error. BHttpResult::Body() and the other accessors then waited
+  forever. The destructor of such a request also decreased its
+  connection counter in fConnectionCount after that map was freed.
+  Cancel what is left in the data queue, too, and empty it while the
+  counters still exist.
+
+- wait_for_thread() can return B_INTERRUPTED: waiting for a thread also
+  resumes it, which interrupts a wait that this thread is just starting.
+  The control thread could then end before the data thread, and the
+  session was destroyed while the data thread still used it. Repeat the
+  wait.
+
+Assisted-by: Claude Opus 5.5
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../network/libnetservices2/HttpSession.cpp   | 26 ++++++++++++-------
+ 1 file changed, 17 insertions(+), 9 deletions(-)
+
+diff --git a/src/kits/network/libnetservices2/HttpSession.cpp b/src/kits/network/libnetservices2/HttpSession.cpp
+index 77ba7f49f3..c14ce68a18 100644
+--- a/src/kits/network/libnetservices2/HttpSession.cpp
++++ b/src/kits/network/libnetservices2/HttpSession.cpp
+@@ -218,7 +218,8 @@ BHttpSession::Impl::~Impl() noexcept
+ 	delete_sem(fControlQueueSem);
+ 	delete_sem(fDataQueueSem);
+ 	status_t threadResult;
+-	wait_for_thread(fControlThread, &threadResult);
++	while (wait_for_thread(fControlThread, &threadResult) == B_INTERRUPTED)
++		;
+ 		// The control thread waits for the data thread
+ }
+ 
+@@ -329,17 +330,24 @@ BHttpSession::Impl::ControlThreadFunc(void* arg)
+ 
+ 	// Clean up and make sure we are quitting
+ 	if (impl->fQuitting.load()) {
+-		// First wait for the data thread to complete
++		// First wait for the data thread to complete. The destructor can
++		// interrupt this, as its wait_for_thread() also resumes this thread.
+ 		status_t threadResult;
+-		wait_for_thread(impl->fDataThread, &threadResult);
+-		// Cancel all requests
+-		for (auto& request: impl->fControlQueue) {
+-			try {
+-				throw BNetworkRequestError(__PRETTY_FUNCTION__, BNetworkRequestError::Canceled);
+-			} catch (...) {
++		while (wait_for_thread(impl->fDataThread, &threadResult) == B_INTERRUPTED)
++			;
++		// Cancel all requests, including those that were connected after the
++		// data thread stopped reading its queue
++		try {
++			throw BNetworkRequestError(__PRETTY_FUNCTION__, BNetworkRequestError::Canceled);
++		} catch (...) {
++			for (auto& request: impl->fControlQueue)
++				request.SetError(std::current_exception());
++			for (auto& request: impl->fDataQueue)
+ 				request.SetError(std::current_exception());
+-			}
+ 		}
++		// The requests in the data queue still count as connections in
++		// fConnectionCount, which is destroyed before the queue.
++		impl->fDataQueue.clear();
+ 	} else {
+ 		throw BRuntimeError(
+ 			__PRETTY_FUNCTION__, "Unknown reason that the controlQueueSem is deleted");
+-- 
+2.56.1.windows.2
+

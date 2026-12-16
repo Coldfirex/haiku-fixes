@@ -15,6 +15,7 @@
 
 #include <memory>
 #include <string>
+#include <vector>
 
 #include <zlib.h>
 
@@ -253,6 +254,24 @@ server_thread(void* data)
 			close(fd);
 			continue;
 		}
+		if (strcmp(sMode, "sockclosed") == 0 || strcmp(sMode, "datasem") == 0
+			|| strcmp(sMode, "controlsem") == 0
+			|| strcmp(sMode, "quitqueue") == 0) {
+			// B24: /hold is never answered, /slow after 1.5 s, /slowredir is a
+			// redirect after 1.5 s
+			if (request.StartsWith("GET /hold"))
+				continue;
+			if (request.StartsWith("GET /slow"))
+				snooze(1500000);
+			if (request.StartsWith("GET /slowredir")) {
+				const char* r = "HTTP/1.1 302 Found\r\nLocation: /b\r\n"
+					"Content-Length: 0\r\n\r\n";
+				send(fd, r, strlen(r), 0);
+				shutdown(fd, SHUT_RDWR);
+				close(fd);
+				continue;
+			}
+		}
 		answer(fd, request);
 		shutdown(fd, SHUT_RDWR);
 		close(fd);
@@ -353,13 +372,58 @@ count_sems()
 }
 
 
+// The lowest socket connected to the test server
+static int
+find_client_socket()
+{
+	for (int fd = 3; fd < 256; fd++) {
+		sockaddr_in addr;
+		socklen_t len = sizeof(addr);
+		if (getpeername(fd, (sockaddr*)&addr, &len) == 0
+			&& addr.sin_family == AF_INET && ntohs(addr.sin_port) == sPort)
+			return fd;
+	}
+	printf("no client socket\n");
+	_exit(1);
+}
+
+
+static BHttpResult
+get(BHttpSession& session, const char* path)
+{
+	BHttpRequest request(url_for(path));
+	return session.Execute(std::move(request));
+}
+
+
+static status_t
+delete_session(void* session)
+{
+	delete (BHttpSession*)session;
+	return B_OK;
+}
+
+
+static void
+delete_and_wait(BHttpSession* session)
+{
+	thread_id thread = spawn_thread(delete_session, "delete session",
+		B_NORMAL_PRIORITY, session);
+	resume_thread(thread);
+	status_t result;
+	status_t status = wait_for_thread_etc(thread, B_RELATIVE_TIMEOUT, 5000000,
+		&result);
+	printf("session deleted: %s\n", status == B_OK ? "yes" : "NO, still waiting");
+}
+
+
 int
 main(int argc, char** argv)
 {
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s redirloop|shortbody|longheader|emptyvalue|"
 			"early103|semleak|authredirect|authsame|fieldredirect|b64auth|movefield|stall|\n"
-			"longurl|bigzip|locale|redironce|b64|chunkcl|slowupload|late103|redirftp|redirctl|urlsplit|cancelslot|trickle\n", argv[0]);
+			"quitstress|sockclosed|datasem|controlsem|quitqueue|longurl|bigzip|locale|redironce|b64|chunkcl|slowupload|late103|redirftp|redirctl|urlsplit|cancelslot|trickle\n", argv[0]);
 		return 1;
 	}
 	setvbuf(stdout, NULL, _IOLBF, 0);
@@ -367,7 +431,116 @@ main(int argc, char** argv)
 	start_server(t);
 	BHttpSession session;
 
-	if (strcmp(t, "chunkcl") == 0) {
+	if (strcmp(t, "sockclosed") == 0) {
+		// B24: the socket of one request is closed behind the session's back.
+		// Only that request may fail; its connection slot (2 per host) is
+		// free again for the third request.
+		BHttpResult a = get(session, "/hold");
+		snooze(300000);
+		BHttpResult b = get(session, "/hold2");
+		snooze(300000);
+		close(find_client_socket());
+		report("A, socket closed (should end: SystemError)", a, 3000000);
+		BHttpResult c = get(session, "/c");
+		report("C, new (should be 200)", c, 3000000);
+		report("B, other request (should still be waiting)", b, 1000000);
+		fflush(stdout);
+		_exit(0);
+	} else if (strcmp(t, "datasem") == 0 || strcmp(t, "controlsem") == 0) {
+		// B24: one of the session's semaphores is deleted, its thread ends.
+		bool data = strcmp(t, "datasem") == 0;
+		BHttpSession* broken = new BHttpSession();
+		// "session" has semaphores with the same names, created earlier; the
+		// cookie order is not documented, so leave only one candidate
+		sem_id sem = -1;
+		sem_info info;
+		int32 cookie = 0;
+		while (get_next_sem_info(B_CURRENT_TEAM, &cookie, &info) == B_OK) {
+			if (strcmp(info.name, data ? "http:data" : "http:control") == 0
+				&& info.sem > sem)
+				sem = info.sem;
+		}
+		BHttpResult a = get(*broken, data ? "/hold" : "/slow");
+		snooze(300000);
+		BHttpResult b = get(*broken, data ? "/hold2" : "/slowredir");
+		snooze(300000);
+		BHttpResult queued = get(*broken, "/queued");
+		snooze(100000);
+		printf("delete_sem: %s\n", strerror(delete_sem(sem)));
+		snooze(300000);
+		report("queued (should end: SystemError)", queued, 3000000);
+		report(data ? "A, connected (should end: SystemError)"
+			: "A, connected (should be 200)", a, 6000000);
+		report(data ? "B, connected (should end: SystemError)"
+			: "B, redirected (should end: SystemError)", b, 6000000);
+		BHttpResult c = get(*broken, "/c");
+		report("C, new (should end: SystemError)", c, 3000000);
+		delete_and_wait(broken);
+		BHttpResult d = get(session, "/d");
+		report("D, other session (should be 200)", d, 5000000);
+		fflush(stdout);
+		_exit(0);
+	} else if (strcmp(t, "quitstress") == 0) {
+		// Sessions deleted while their requests are in any state: every
+		// result must be completed afterwards.
+		const int rounds = argc > 2 ? atoi(argv[2]) : 300;
+		int ok = 0, canceled = 0, other = 0, lost = 0;
+		for (int i = 0; i < rounds; i++) {
+			BHttpSession* dying = new BHttpSession();
+			dying->SetMaxConnectionsPerHost(8);
+			std::vector<BHttpResult> results;
+			for (int j = 0; j < 6; j++)
+				results.push_back(get(*dying, "/a"));
+			snooze(rand() % 4000);
+			delete dying;
+			for (auto& result: results) {
+				if (!result.IsCompleted()) {
+					lost++;
+					continue;
+				}
+				try {
+					result.Body();
+					ok++;
+				} catch (const BNetworkRequestError& e) {
+					if (e.Type() == BNetworkRequestError::Canceled)
+						canceled++;
+					else
+						other++;
+				}
+			}
+		}
+		printf("%d sessions, 6 requests each: %d answered, %d canceled, "
+			"%d other errors, %d NEVER COMPLETED\n", rounds, ok, canceled,
+			other, lost);
+		fflush(stdout);
+		_exit(lost != 0);
+	} else if (strcmp(t, "quitqueue") == 0) {
+		// A request that is connected but not yet seen by the data thread when
+		// the session is deleted. The data thread is suspended to hit that.
+		BHttpSession* dying = new BHttpSession();
+		thread_id dataThread = -1;
+		thread_info info;
+		int32 cookie = 0;
+		while (get_next_thread_info(B_CURRENT_TEAM, &cookie, &info) == B_OK) {
+			if (strcmp(info.name, "http:data") == 0 && info.thread > dataThread)
+				dataThread = info.thread;
+		}
+		snooze(200000);
+		suspend_thread(dataThread);
+		BHttpResult a = get(*dying, "/a");
+		snooze(500000);
+		thread_id thread = spawn_thread(delete_session, "delete session",
+			B_NORMAL_PRIORITY, dying);
+		resume_thread(thread);
+		snooze(300000);
+		resume_thread(dataThread);
+		status_t result;
+		printf("session deleted: %s\n", wait_for_thread_etc(thread,
+			B_RELATIVE_TIMEOUT, 5000000, &result) == B_OK ? "yes" : "NO");
+		report("A (should end: Canceled)", a, 3000000);
+		fflush(stdout);
+		_exit(0);
+	} else if (strcmp(t, "chunkcl") == 0) {
 		BHttpRequest request(url_for("/"));
 		BHttpResult result = session.Execute(std::move(request));
 		bigtime_t start = system_time();

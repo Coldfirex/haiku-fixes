@@ -1,0 +1,11 @@
+State: written, 32-bit tests done, 64-bit tests pending (VM 108, queued 2026-12-16). NOT submitted; the user wants to see the results first.
+branch: libnetservices2-cancel-on-quit (local) on main bc482efaa7; commit 7d4bd445e9, 1 file +17 -9. Independent of libnetservices2-session-failure (merge cleanly).
+bug 1: a request in fDataQueue (connected, not yet taken by the data thread) when the session is deleted gets no error: Body() waits forever. Its CounterDeleter then writes to fConnectionCount, freed before the queue (guarded heap: panic in ~Request <- ~deque <- ~Impl).
+bug 2: wait_for_thread() returns B_INTERRUPTED now and then when the waiting thread is itself being waited for (resume_thread() sends SIGNAL_CONTINUE_THREAD; pending signal at the start of the wait). evidence/nested-wait.c: 6 of 3000. The control thread then ends early and ~Impl frees the session under the data thread. Guarded heap trace: SetError() <- DataThreadFunc() line "Cancel all requests", node freed. "double free" without it (2 of 9 runs, fix for bug 1 only).
+found by: reading for B24 (bug 1); the stress test for bug 1's fix (bug 2).
+docs: NetServicesDefs.dox: Canceled also when the session was destroyed.
+existing (2026-12-16): no RenkuOS PR; Haiku master has the same code. R5OS and AirOS forks NOT checked.
+tests: services-kit-audit/nstest.cpp quitqueue, quitstress (300 sessions, 6 requests each, deleted after 0-4 ms).
+- x86 (VM 109, gcc 15, build 2732): main: 139/1800 never completed per run when idle, 19659 in 15 runs; with the fix: 0 in 40 runs, guarded heap 12 runs clean, older tests same as main. gcc2 cannot build this library.
+- the crash of bug 2 is rare: 0 in 15 runs on main that day. The proof is the trace and nested-wait.c, not a before/after count.
+risk: none of the in-tree applications use libnetservices2 (only tests).

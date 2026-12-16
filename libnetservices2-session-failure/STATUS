@@ -1,0 +1,9 @@
+State: written, 32-bit tests done, 64-bit tests pending (VM 108, queued 2026-12-16). NOT submitted; the user wants to see the results first.
+branch: libnetservices2-session-failure (local) on main bc482efaa7; commit 2d79dc7dc6, 1 file +100 -11. Independent of libnetservices2-cancel-on-quit (merge cleanly).
+bug: services-kit-audit B24: six throws in ControlThreadFunc/DataThreadFunc/GetRequestsForControlThread are not caught: std::terminate() ends the application. Found by reading, no report from real use.
+fix: an unexpected socket event fails that request only; otherwise the session is marked failed (fFailure), queued and new requests end with BNetworkRequestError SystemError. Control thread failed: connected requests finish. Data thread failed: they end, too.
+not covered: std::bad_alloc still ends the application (only BError is caught). If the application closes a socket and the number is reused at once, the session closes the new one, as any double close would.
+existing (2026-12-16): no RenkuOS PR; Haiku master has the same code. R5OS and AirOS forks NOT checked. Open #1324, #1491, #1417 change other parts of the file.
+tests: services-kit-audit/nstest.cpp sockclosed, datasem, controlsem.
+- x86 (VM 109, gcc 15, build 2732): main aborts in all 3; with the fix all 3 as expected, 5 more runs each without a crash, guarded heap clean, older tests same as main. gcc2 cannot build this library.
+risk: none of the in-tree applications use libnetservices2 (only tests).
