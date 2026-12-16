@@ -48,3 +48,8 @@ So: the nightly was unusable for minutes and did not panic in that time. It does
 ## First run with bfs-abort-group-counters b5adc59911 (kernel 427fe00f, bfs e7f010e1)
 About 15 minutes, 394,767 aborts, 0 "full, but counts N free" lines, no panic; stopped by the same watchdog. Without the fix the first such line came
 after 350,560 aborts. Repeat for 60 minutes running, with a watchdog that looks at disk writes and log growth from the host.
+
+## Second run with b5adc59911 (kernel a8768d22, bfs e81ae373): stopped by another bug
+After about 8 minutes of load (26 GB written) the system deadlocked: the I/O notifier freed a vnode and waited for the journal
+(vfs-notifier-vnode-free/evidence/deadlock-109-2026-12-16.txt, not from this fix). Until then 0 full-group lines, no panic. Not a result for or
+against the fix. The next run needs vfs-notifier-vnode-free in the kernel and bfs.

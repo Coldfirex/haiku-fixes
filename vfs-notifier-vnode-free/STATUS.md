@@ -133,3 +133,17 @@ In the serial log, all during revio/filerace:
 - 984 x "bfs: Could not find value in index", none in the joint build soak earlier that day. Looks
   like the bug of #1502 (filerace); not checked. These patches do not touch BFS indices.
 Output: page-writer-failed-writes/evidence/soak-newmain-109-x86.out
+
+## Direct reproduction, 2026-12-16, VM 109 (x86_gcc2)
+
+`load.sh 1200` (stress-ng revio + filerace on a 4 GiB scratch BFS and /boot, plus copies) on nightly 2732 + PR 1 +
+bfs-abort-group-counters, without this patch: deadlock about 8 minutes into the load. No disk reads or writes from about 11:12
+until it was stopped at 11:28. Stacks: evidence/deadlock-109-2026-12-16.txt. The circle:
+1. stress-ng 318 holds the BFS journal lock (mutex 0x82960c44, holder 318) in Inode::WriteAt() and waits in
+   ModifiedPageQueue::WaitIfOverQuota() for the page writer (queue 0x82960b60).
+2. The page writer of that queue (thread 55) waits in PageWriterRun::Go() for its writes to be reported finished.
+3. The thread that reports them, "scsi notifier 2" (54), is in iterative_io_finished_hook() -> put_vnode() -> free_vnode() ->
+   bfs_remove_vnode() -> Transaction::Start(), and waits for the journal lock of 1.
+The vnode undertaker waits for the same lock, so deleted files stay busy and "vnode ... is busy!" is logged without end.
+With this patch the notifier leaves the freeing to the undertaker, so 3 cannot wait for 1. To do: the same load with this patch,
+60 minutes or more.
