@@ -24,3 +24,11 @@ to do: 32-bit (VM 109 is booked by nvmm-audit until about 04:00), stress soak on
 second run, x86_64 (evidence/run-v-0058.log, headless-boot, same patch + their vfs lock order fix): 5 of 5 rounds pass, 4 of them with a manual unmount. cp fails 16 to 22 s after the unplug, unmount returns after 19 to 23 s, sync 0 s, disk reusable, /boot file intact, no panic. Their vfs fix is being corrected and retested.
 16 to 22 s instead of about 5: not explained. Guess: transfers to the removed disk time out first, and the 5 s start with the first failed run.
 soak of all fixes together (perf-pw4, main 4641666a1f: page-writer-foreign-page, page-writer-unwritable-rest, vfs-notifier-vnode-free, page-writer-failed-writes, vfs-unmount-root-ref, usb-disk-removed-request), x86_64, kernel e54d3dfe, 2026-12-16, 6 phases x 300 s on two disks: 1030 copies, 2 bad (both disk full), no hang, no panic, same after remount. No "failed to write" line, so the fail-fast code did not fire on working disks. Output: page-writer-failed-writes/evidence/soak-all-108.out
+
+## 32-bit soak, 2026-12-16
+
+VM 109 (x86_gcc2), this patch together with the other page writer and vnode patches and the
+#1448 set, on build 2914, installed over nightly 2732 (kernel c38b64c3, bfs 2d8da6b7, proven loaded).
+6 x 300 s on two disks: 572 copies, 0 bad, same after remount, no hang, 0 panics, 0 "failed to
+write" lines, 540447 "is busy!" lines on the serial port. One revio stopped on the full 4 GB disk.
+Output: page-writer-failed-writes/evidence/soak-all-109-x86.out

@@ -26,3 +26,11 @@ review (so far):
 - seen again 2026-12-16 by nvmm-audit on VM 109 (x86 gcc2), stress-ng --iomix 2 in an image volume, kernel without this patch: see page-writer-busy-vnode-deadlock/. Holder of the journal and the waiting undertaker captured in KDL: the circle this patch breaks. vfs-notifier-vnode-free must go in after this one.
 - soak of all fixes together (perf-pw4, main 4641666a1f: page-writer-foreign-page, page-writer-unwritable-rest, vfs-notifier-vnode-free, page-writer-failed-writes, vfs-unmount-root-ref, usb-disk-removed-request), x86_64, kernel e54d3dfe, 2026-12-16, 6 phases x 300 s on two disks: 1030 copies, 2 bad (both disk full), no hang, no panic, same after remount. No "failed to write" line, so the fail-fast code did not fire on working disks. Output: page-writer-failed-writes/evidence/soak-all-108.out. The serial log still had 617,627 "is busy!" lines in about 36 min: the spinning is gone, the flood is not. Possible follow-up.
 - nvmm-audit, 2026-12-16, VM 109 (x86 gcc2, c95e3026c6 + their image-file fix): with page-writer-foreign-page + this (868c642b) 8 of 8 loads of 3 min passed, --iomix 2 3 of 3, checkfs clean. Without (a08ec21d): hung in the third --iomix load; with the earlier hang 2 of 4. bt of the page writer confirms the circle: _PageWriter -> AcquireUnreferencedStoreRef -> get_vnode. Output: page-writer-busy-vnode-deadlock/.
+
+## 32-bit soak, 2026-12-16
+
+VM 109 (x86_gcc2), this patch together with the other page writer and vnode patches and the
+#1448 set, on build 2914, installed over nightly 2732 (kernel c38b64c3, bfs 2d8da6b7, proven loaded).
+6 x 300 s on two disks: 572 copies, 0 bad, same after remount, no hang, 0 panics, 0 "failed to
+write" lines, 540447 "is busy!" lines on the serial port. One revio stopped on the full 4 GB disk.
+Output: page-writer-failed-writes/evidence/soak-all-109-x86.out
