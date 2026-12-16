@@ -5,6 +5,8 @@ When the block bitmap of a damaged volume marks the block of an inode in use as 
 
 Before InodeAllocator::New() publishes the new vnode, ask the VFS with get_vnode_removed() whether a vnode with that ID is loaded. If it is, fail with B_BAD_DATA and report that the bitmap is wrong; checkfs repairs it. get_vnode_removed() only looks the vnode up in the VFS hash table, so creating files does not get slower.
 
+The vnode of a removed inode does not count: `bfs_remove_vnode()` frees the block before the VFS forgets the vnode, so a new inode can get that block on an undamaged volume, too. `new_vnode()` waits for such a vnode. The first version of this PR (d6430bdfe8) missed that: creating files while others were removed could fail with "Bad data".
+
 An inode in use that is not loaded is not detected: its block is overwritten, as before. Detecting that would need a disk read for every created file.
 
 Found by fuzzing BFS images with bfs_shell: the bitmap marked the root directory's block free, and the next file created there got the root's ID.
@@ -22,14 +24,17 @@ Revert the commit. Nothing depends on it; a volume damaged this way then again r
 
 ## How this was tested
 
-All BFS fixes from this fuzzing were tested together; this change also builds alone without warnings on x86 gcc2.
+All BFS fixes from this fuzzing were tested together, with the first version of this one unless noted; that version also builds alone without warnings on x86 gcc2.
 
 - `bfs_shell` with AddressSanitizer and UBSan: every saved crash and hang image now finishes without a report, undamaged volumes give the same output as before, new volumes (1 to 8 KiB blocks, with and without indices) can be created and used, and 240000 further damaged images gave no crash and no hang.
 - Running kernel, x86_64 and x86 gcc2 VMs, 100 of the saved images mounted, listed, queried, checked and written to: none crashes the kernel. 5 of them still stop a nightly kernel in BFS's own `Volume::Panic()`, which enters the debugger on detected damage when the kernel is built with `KDEBUG`. That is intended and not changed here.
-- Undamaged volumes, both VMs, BFS as the boot volume: the stress-ng file system stressors give the same results with and without the changes, and `checkfs` finds no lost or doubly used blocks after 4 hard resets each.
+- Undamaged volumes, both VMs, BFS as the boot volume: the stress-ng file system stressors that finished give the same results with and without the changes (`revio` and `filerace` hung with and without them, so they gave no result; `revio` is what later showed the mistake above), and `checkfs` finds no lost or doubly used blocks after 4 hard resets each.
+- Corrected version, x86 gcc2 VM, undamaged volumes with 2 and 4 KiB blocks, `stress-ng --revio 2`, 30 s: 6 of 6 runs pass, as without the BFS fixes; with the first version 0 of 6. The passing runs were on a kernel that also had a fix for the page writer hang.
+- Corrected version, same VM, volume whose bitmap marks 5 inodes in use as free, one of them open: creating a file there fails with "Bad data" and the log line, the kernel goes on, and `checkfs` repairs the bitmap. Writing to such a volume before the repair can still overwrite inodes that are not loaded.
+- Corrected version on x86_64: not tested yet, so this PR is a draft.
 - x86 gcc2 VM: 120 cycles of random appends, cuts and `fsync()` with remount, comparison and `checkfs`, 0 wrong bytes; 12 hard resets during writes, all 572 MB that `sync()` had written were right.
 
-On current main (ee10160f62) with all 20 BFS fixes, kernel from the nightly hrev60072+2732, built 2026-12-13:
+First version, on main ee10160f62 with all 20 BFS fixes, kernel from the nightly hrev60072+2732, built 2026-12-13:
 
 | Test | x86 gcc2 VM | x86_64 VM | laptop (x86_64), USB disk |
 |---|---|---|---|

@@ -1,4 +1,4 @@
-From d6430bdfe8bcf321888bd9e8ddf068996e3cb5f6 Mon Sep 17 00:00:00 2001
+From 44622d689cf6ccd3b5a28dbffdacd726012921a2 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Mon, 14 Dec 2026 09:32:25 -0600
 Subject: [PATCH] bfs: don't give a new inode the ID of a vnode in use
@@ -14,6 +14,10 @@ fail with B_BAD_DATA and report that the bitmap is wrong; checkfs
 repairs it. get_vnode_removed() only looks the vnode up in the VFS
 hash table, so creating files does not get slower.
 
+The vnode of a removed inode does not count: bfs_remove_vnode() frees the
+block before the VFS forgets the vnode, so a new inode can get that block
+on an undamaged volume, too. new_vnode() waits for such a vnode.
+
 An inode in use that is not loaded is not detected: its block is
 overwritten, as before. Detecting that would need a disk read for
 every created file.
@@ -27,22 +31,25 @@ Haiku has the same code.
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- src/add-ons/kernel/file_systems/bfs/Inode.cpp | 11 +++++++++++
- 1 file changed, 11 insertions(+)
+ src/add-ons/kernel/file_systems/bfs/Inode.cpp | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
 
 diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
-index de7ec1dfbe..09dc5138bb 100644
+index de7ec1dfbe..ac27833623 100644
 --- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
 +++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
-@@ -205,6 +205,17 @@ InodeAllocator::New(block_run* parentRun, mode_t mode, uint32 publishFlags,
+@@ -205,6 +205,20 @@ InodeAllocator::New(block_run* parentRun, mode_t mode, uint32 publishFlags,
  		RETURN_ERROR(status);
  	}
  
 +	// A damaged block bitmap can mark the block of an inode in use as free.
-+	// Publishing a second vnode with that ID would panic the VFS.
++	// Publishing a second vnode with that ID would panic the VFS. The vnode of
++	// a removed inode is fine: bfs_remove_vnode() frees the block before the VFS
++	// forgets the vnode, and new_vnode() waits for that.
++	bool removed = false;
 +	if (!volume->IsInitializing()
 +		&& get_vnode_removed(volume->FSVolume(), volume->ToVnode(fRun),
-+			NULL) == B_OK) {
++			&removed) == B_OK && !removed) {
 +		FATAL(("InodeAllocator::New(): block %" B_PRIdOFF " is free in the "
 +			"bitmap, but inode %" B_PRIdINO " is in use there!\n",
 +			volume->ToBlock(fRun), volume->ToVnode(fRun)));

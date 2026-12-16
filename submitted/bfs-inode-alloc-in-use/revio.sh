@@ -1,0 +1,3 @@
+cd ~/nfix/t; md5sum /boot/system/add-ons/kernel/file_systems/bfs | cut -c1-8; DEV=/dev/disk/scsi/0/0/0/raw; df | grep -q scsi/0/0/0 && exit 1
+for bs in 2048 4096; do mkfs -t bfs -q -o "block_size $bs" $DEV x > /dev/null 2>&1; mkdir -p /mnt/x; mount -t bfs $DEV /mnt/x; mkdir /mnt/x/t
+for r in 1 2 3; do n=$(wc -l < /var/log/syslog); timeout 100 stress-ng --revio 2 --revio-bytes 40M -t 30s --temp-path /mnt/x/t > r.out 2>&1; echo "bs $bs run $r rc $?: $(grep -a "fail: " r.out | head -1 | cut -c1-200)"; sleep 2; tail -n +$n /var/log/syslog | grep -a "bfs" | sort | uniq -c | sort -rn | head -6 | cut -c1-220; done; unmount /mnt/x; done; echo REVIOEND

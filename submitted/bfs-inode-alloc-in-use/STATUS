@@ -4,3 +4,18 @@ found: BFS image fuzzing and the stress tests that followed (fuzz/bfs/).
 existing work, upstream, forks, review, REVIEW.md, tests: fuzz/bfs/REVIEW-STATUS.md (row and sections for bfs-inode-alloc-in-use); results also in PR.md.
 build alone on main ee10160f62: bfs_shell (all bfs sources, gcc x86_64 Linux, ASan + UBSan), rc 0, 0 warnings (fuzz/bfs/main-logs/each-result.txt).
 REVIEW.md: file system write path, high risk: two approvals.
+
+2026-12-16: REGRESSION found in the submitted version (d6430bdfe8), PR set to draft.
+On undamaged volumes creating a file could fail with B_BAD_DATA while others
+are removed: bfs_remove_vnode() frees the block before the VFS drops the vnode;
+our check saw that vnode and did not let new_vnode() wait for it. stress-ng
+--revio 2, 6 of 6 runs failed (VM 109). Corrected (44622d689c): a removed vnode
+does not count. Missed before because revio hung with and without the fixes in
+the soak (page writer livelock), which the PR text did not say.
+Tests of 44622d689c on VM 109 (kernel with perf-scaling's page writer patches):
+revio.sh 6 of 6 pass, as without our fixes; dmg3.sh/dmg4.sh: create refused, no
+panic, checkfs repairs the bitmap. One dmg3 run lost a16 and one dmg4 run lost
+a19 after writing to the still damaged volume: not looked into further; without
+writes checkfs keeps all 20 files.
+Open: x86_64, the full stressor list (running), the same sentence in the other
+15 PRs, then ready for review again.
