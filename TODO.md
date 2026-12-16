@@ -99,6 +99,23 @@ host build tools where they compile there (hpkg, BMessage format, driver_setting
   (stress-ng --cpu-sched/--affinity/--yield, IPI storms, hotplug-less
   pin/unpin churn), test on the laptop and VM 108/109 (32-bit too).
 
+## Stability with many disks attached (user request, 2026-12-15)
+Attach about 10 disks to a test VM and look for anything that breaks: panics, hangs, wrong data, slowdowns.
+Why: each disk has its own page writer, modified page queue, I/O scheduler and notifier thread. Two disks were
+enough to find two kernel bugs on 2026-12-15 (page-writer-foreign-page, vfs-notifier-vnode-free).
+- Setup: Proxmox VM with 10 small virtual disks (4 to 8 GB), mixed controllers: SCSI/AHCI, virtio, emulated NVMe and
+  USB. Snapshot first, x86_64 (VM 108) and 32-bit (VM 109). Check free space on the host before. The disks share one
+  host drive, so this is a stability test, not a speed test.
+- Boot and detection: all disks found on every boot (20 boots); boot time with 1, 5 and 10 disks.
+- Load on all disks at once: stress-ng revio, filerace, hdd and file copies with checksums, with some disks full.
+- Mixed file systems: BFS, FAT, exFAT, ext2; also one slow disk (Proxmox I/O limit) among fast ones: it must not
+  stall the others (global modified page quota).
+- Mount and unmount in a loop while the other disks are busy; hot-plug and unplug USB disks under load (#1448).
+- Low memory while all disks write.
+- Afterwards checkfs on every volume, compare checksums, look for leaked threads, areas and memory.
+- With and without the fixes named above.
+Not started.
+
 ## NVMM: follow-ups (nvmm-audit/README.md, performance.md; #1234 nvmm-user-copy-order is submitted)
 Not for submission alone: nvmm-ept-flush-reset (correct, no measurable effect).
 Submitted: #1261 nvmm-nested-protect (move to merged/ when merged).
