@@ -4,3 +4,10 @@ the same build went through on the second try. 44.9 GiB free. Superblock and the
 The text misleads: binutils bfd/bfdio.c sets errno = ENOSPC for every write that failed or was short. The real error is not known yet.
 Suspects, none shown: short or failed write() in the file cache (PR #1136 describes such). Next: the link under strace after a boot (v80).
 Not the same as the ENOSPC that stress-ng's ftruncate() reports (abort-group-counters/STATUS): that one comes from the system call itself.
+
+v80 (2026-12-16, 15:18-15:21): the same link by hand, 8 boots, 4 links each: failed once, untraced, first link after the boot (bfs c437b4c4, so
+with another BFS than before). Not under strace (4 boots), so no system call seen yet.
+Suspect, by reading (main, file_cache.cpp cache_io()): when do_cache_io() returns B_BUSY, the rest of the caller's buffer is filled with zeros
+by user_memset() to fault it in, then the I/O is tried again. For a WRITE that destroys the data: a read-only mapping gives "Bad address",
+a writable buffer puts zeros into the file without any error. PR #1136 removes that. Whether ld writes from mapped input files: not checked.
+Test: cold.c (write() from mapped files not loaded yet), kernel without and with #1136, queued as v83 on VM 108.
