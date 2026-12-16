@@ -64,3 +64,9 @@ in image, failed sub request (the waiting call must wake), filerace/fsync.
 Also seen, not fixed: do_synchronous_iterative_vnode_io() (file system without
 io(), or no memory) treats B_BUFFER_OVERFLOW from get_vecs (more than 8 vecs)
 as an error and does not handle sparse vecs (offset -1). From reading only.
+
+existing-prs (2026-12-15): none. RenkuOS PR search (vfs_request_io,
+do_iterative_fd_io, iterative I/O, image file deadlock): no hits. Haiku master,
+R5OS main and air/OS master: vfs_request_io.cpp differs from ours only in
+VnodeIO (falls back when read/write_pages return B_UNSUPPORTED), so all have
+the same deadlock.
