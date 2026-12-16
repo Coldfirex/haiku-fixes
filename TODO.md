@@ -539,6 +539,9 @@ fuzz/bfs/image-io-deadlock/. To do: choose a
 fix (the stack overflow fix vfs-iterative-io-recursion does not cover it).
 
 - BFS: checkfs (repair) writes its bitmap back even if inodes could not be opened (Out of memory on 32-bit): data loss risk, not reproduced yet: fuzz/bfs/checkfs-enomem-repair/
+Again 2026-12-16 15:05:58 (VM clock), VM 108, x86_64, 1 to 2 minutes after a boot: ld of kernel_core.o, 47 GiB
+free, 3.8 GB memory free, nothing from BFS in the syslog (bfs 3e9b26ac); three repeats were fine. The
+build has only just written many small files at that time.
 
 ## One disk timeout: all later I/O fails, freed memory is overwritten (AHCI, VM 109)
 
