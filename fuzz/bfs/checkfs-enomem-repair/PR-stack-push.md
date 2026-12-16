@@ -19,7 +19,7 @@ Revert the commit. Nothing depends on it.
 
 - Built for x86_64 and x86 gcc2, and used by bfs in all `checkfs` tests of "bfs: don't wait for the journal in bfs_put_vnode() during a check".
 - x86_64 VM, a small program that uses the kernel header with a `realloc()` that fails on purpose: without the change the second `Push()` reports success and writes 4 bytes beyond the array; with it both report "Out of memory", nothing is written beyond the array, and the stack works normally once there is memory again.
-- The copy of the class for `bfs_shell` (`src/tools/fs_shell`) has the same change, and was not tested with a failing `realloc()`.
+- The copy of the class for `bfs_shell` (`headers/private/fs_shell/Stack.h`) has the same change, and was not tested with a failing `realloc()`.
 
 Assisted-by: Claude Opus 5.5
 
