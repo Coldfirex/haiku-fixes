@@ -418,7 +418,7 @@ use-after-free). Open janos PRs in the same file: #1194 (RFC 3678 joins), #1129 
   2026-12-15, VM 109 (32-bit), stock and with net-receive-lock-order: after `ifconfig --delete /dev/net/virtio/0`
   the re-add fails every time ("Could not add interface: General system error", 15 tries in 15 s), with and
   without traffic: 9 of 9 runs with that fix, 8 of 8 readable runs without. Needs a reboot. Not a hang, no lock
-  waiters in KDL. net-interface-lock-deadlock/readd.sh. Cause not looked for.
+  waiters in KDL. submitted/net-interface-lock-deadlock/readd.sh. Cause not looked for.
 - IP_MULTICAST_IF / IPV6_MULTICAST_IF (2026-12-12): IPv4 getsockopt = PR #1290 (submitted/ipv4-multicast-if-getsockopt/);
   IPv4 send = #1112 (idumych), IPv6 = issue #1142 (wait for #1112). Original note: setsockopt deletes protocol->multicast_address while
   the send path (ipv4_send_routed_data / ipv6 send) reads it without any lock -> use-after-free if a send races
@@ -538,37 +538,6 @@ of the boot disk stops. Same code in Haiku, air/OS, R5OS. Traces and analysis:
 fuzz/bfs/image-io-deadlock/. To do: choose a
 fix (the stack overflow fix vfs-iterative-io-recursion does not cover it).
 
-## Network stack: deadlock at boot, empty desktop without network (2026-12-15)
-Seen once on VM 108 (x86_64, stock hrev60072+2732) after a hard power cycle;
-it hung for 30 minutes until the next power cycle. Two locks in opposite order
-(KDL screenshots in net-interface-lock-deadlock/):
-- net_server's DHCPv6 thread: `get_interface()` ->
-  `Interface::CreateDomainDatalinkIfNeeded()` holds the interface lock ->
-  `ethernet_frame_init()` -> `register_device_deframer()` waits for the
-  device's receive lock.
-- /dev/net/virtio/0 consumer: `device_consumer_thread()` holds the receive
-  lock -> `ipv4_receive_data()` -> `datalink_is_local_address()` ->
-  `get_interface_address_for_destination()` holds "net interfaces" ->
-  `Interface::AddressForDestination()` waits for the interface lock.
-net_server, SLAAC and the user's launch_daemon (NetworkWatcher) then wait for
-these locks, and Tracker and Deskbar wait for launch_daemon. It needs a packet
-to arrive while the first IPv6 user of an interface sets up its datalink
-protocols. Seen again on VM 108 (nightly kernel and network code, bfs test build), 2026-12-15
-13:24, at the boot after a hard reset, with the lock holders this time: the
-consumer thread holds "net interfaces" and "device interface receive" and waits
-for the interface lock "/dev/net/virtio/0"; SLAAC holds that one
-(CreateDomainDatalinkIfNeeded() -> ipv6_datalink_init() ->
-register_device_handler()) and waits for "device interface receive". So any
-first IPv6 user of the interface can do it, not only DHCPv6. Text of locks and
-backtraces: net-interface-lock-deadlock/108-2026-12-15-1324-*.txt.
-Third time 13:41 the same day (same five threads waiting, '-1341-waiting.txt'):
-2 of 6 boots of VM 108 after hard resets. Frequent enough to fix soon.
-Perhaps seen again on VM 109 (x86 gcc2, nightly kernel, bfs test build),
-2026-12-15 11:08, after a hard reset: no network, no line from DHCP, DAD or
-SLAAC after the first DISCOVER, CPUs idle; no backtraces taken
-(fuzz/bfs/all21-logs/r9-boot.txt).
-Not the DHCP deadlock #1130 (userland, merged) and not the spinning
-net_server above. Before fixing: PR search, upstream Haiku, forks.
 - BFS: checkfs (repair) writes its bitmap back even if inodes could not be opened (Out of memory on 32-bit): data loss risk, not reproduced yet: fuzz/bfs/checkfs-enomem-repair/
 
 ## One disk timeout: all later I/O fails, freed memory is overwritten (AHCI, VM 109)

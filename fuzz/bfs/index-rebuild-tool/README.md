@@ -25,3 +25,10 @@ output was taken. The network deadlock (net-interface-lock-deadlock) would look
 like this on the unfixed nightly, but it is not shown. Afterwards: checkfs -c
 clean (563215 nodes), 100 of 100 files created after the rebuild found by query,
 1263 of 1263 png, and 7 of 7 further hard resets came up with a network.
+
+Laptop, boot disk, 2026-12-16 (user approved; stock nightly 2732): look: 592599
+nodes, only "name" and "size" damaged; rebuild rc 0 in 52 s incl. the look, no
+inode reported as unopenable. Afterwards: indices sound, checkfs -c 0 not
+allocated, 0 already set, 5601 could be freed (as before); 200 of 200 files
+created, found and gone from the index after deleting; *.png, *.txt, *.cpp, *.h
+under /boot/home: query and find agree. Not restarted since.
