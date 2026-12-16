@@ -1,4 +1,4 @@
-From 3183d8125d0ec8b21cf43998918c102cf8563d2e Mon Sep 17 00:00:00 2001
+From c1ad73e41b273841278c7ff097fbdc8fb1a8e619 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Wed, 16 Dec 2026 06:10:23 -0600
 Subject: [PATCH] bfs: don't repair the block bitmap when inodes could not be
@@ -21,9 +21,9 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  .../kernel/file_systems/bfs/CheckVisitor.cpp  | 25 +++++-
  .../kernel/file_systems/bfs/CheckVisitor.h    |  4 +
  .../file_systems/bfs/FileSystemVisitor.cpp    | 80 +++++++++++++------
- .../file_systems/bfs/FileSystemVisitor.h      |  4 +-
+ .../file_systems/bfs/FileSystemVisitor.h      |  5 +-
  .../file_systems/bfs/kernel_interface.cpp     |  5 +-
- 5 files changed, 90 insertions(+), 28 deletions(-)
+ 5 files changed, 91 insertions(+), 28 deletions(-)
 
 diff --git a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
 index 05b887c432..7ae9cebf7b 100644
@@ -258,10 +258,18 @@ index 79db34a7dd..d28a06f0b2 100644
 +	return B_OK;
  }
 diff --git a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.h b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.h
-index 90eb9b8032..fb2119defe 100644
+index 90eb9b8032..5c987f694d 100644
 --- a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.h
 +++ b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.h
-@@ -50,9 +50,11 @@ public:
+@@ -14,6 +14,7 @@
+ 
+ class Inode;
+ class TreeIterator;
++class Vnode;
+ class Volume;
+ 
+ 
+@@ -50,9 +51,11 @@ public:
  	virtual status_t			OpenBPlusTreeFailed(Inode* inode);
  	virtual status_t			TreeIterationFailed(status_t reason,
  									Inode* parent);

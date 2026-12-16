@@ -1,0 +1,20 @@
+# idxfix: rebuild only damaged BFS indices
+
+BFS's own check with only BFS_FIX_BPLUSTREES set: the block bitmap, names and
+entries stay as they are, so inodes that cannot be opened lose nothing (see
+../checkfs-enomem-repair). It looks first, and changes something only if
+nothing but indices is damaged. A damaged B+tree of a normal directory would be
+"other damage", so it stops. Not covered: an inode that cannot be opened in the
+index pass would be missing from the rebuilt index (look for "Could not open
+inode" in the syslog).
+
+Tests, VM 108, unmodified nightly 2732 (bfs e4be21fa), 2026-12-16:
+- images of 128 MB, 2500 nodes; size and name index, each with a duplicate count
+  of -2 and with 8 blocks replaced by inodes of other files: 4 of 4 rebuilt,
+  queries find the same number as before, file contents unchanged, checkfs clean.
+- the boot volume, in use, 563114 nodes, both indices damaged in 8 blocks:
+  rebuilt in 290 s incl. the look; queries as before (50 of 50, 1263 of 1263).
+
+Found on the way: a query on a size/name index with a duplicate count of -2
+crashes the stock kernel in TreeIterator::Traverse() (query-crash-stock.txt):
+CountDuplicates() returns it as uint8 254. Check whether #1505 covers it.
