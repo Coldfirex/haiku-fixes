@@ -229,6 +229,9 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | colorcontrol-archive-layout | [1374](https://github.com/RenkuOS/Source/pull/1374) | `5c01421e` | BColorControl: check what the archive constructor reads |
 | file-url-percent-decode | [1372](https://github.com/RenkuOS/Source/pull/1372) | `68582b28` | libnetservices: percent-decode the path of file: URLs |
 | cookie-path-match | [1316](https://github.com/RenkuOS/Source/pull/1316) | `8f16f76b` | libnetservices: match a cookie path against the whole request path |
+| page-writer-foreign-page | [1525](https://github.com/RenkuOS/Source/pull/1525) | `dd568701` | kernel/vm: page writer must not take pages of another queue |
+| kernel-fifo-serialize-readers | [1094](https://github.com/RenkuOS/Source/pull/1094) | `a13a1498` | kernel/fifo: really serialize readers |
+| kernel-bitmap-highest-set | [1083](https://github.com/RenkuOS/Source/pull/1083) | `42ef73a3` | kernel/util: fix Bitmap::GetHighestSet() on a bitmap with no bit set |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 

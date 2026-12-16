@@ -44,8 +44,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | signal-actions-signal-lock | [1366](https://github.com/RenkuOS/Source/pull/1366) | kernel/signal: protect signal actions with signal_lock | perf audit F23; pthread_kill 2 threads 95k -> 1.55M; #1275 merged, rebased 2026-12-15 |
 | vfs-fd-free-hint | [1403](https://github.com/RenkuOS/Source/pull/1403) | vfs: start the search for a free descriptor at the first free slot | perf audit F9; open/close with 8000 fds open 190k -> 831k (x86_64), 179k -> 754k (32-bit) |
 | http-chunked-truncated | [1295](https://github.com/RenkuOS/Source/pull/1295) | libnetservices: fail a chunked response cut before its last chunk | services kit audit B9 |
-| kernel-bitmap-highest-set | [1083](https://github.com/RenkuOS/Source/pull/1083) | kernel/util: fix Bitmap::GetHighestSet() on a bitmap with no bit set | stress-ng batch |
-| kernel-fifo-serialize-readers | [1094](https://github.com/RenkuOS/Source/pull/1094) | kernel/fifo: really serialize readers | stress-ng batch |
 | nvmm-user-copy-order | [1234](https://github.com/RenkuOS/Source/pull/1234) | nvmm: copy to and from user memory in the right direction | kernel heap/stack leak; CPUID/TPR configuration never worked; NVMM audit |
 | burl-idna-uts46 | [1347](https://github.com/RenkuOS/Source/pull/1347) | BUrl: convert international host names as browsers do | services kit audit B5 |
 | spinner-archive-settings | [1424](https://github.com/RenkuOS/Source/pull/1424) | BAbstractSpinner: read the alignment, button style and divider | fuzzing 2026-12-13 |
@@ -81,5 +79,4 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | libnetservices2-cancel-on-quit | [1536](https://github.com/RenkuOS/Source/pull/1536) | libnetservices2: end all requests when a session is deleted | nstest quitqueue, quitstress; x86 + x86_64 |
 | libnetservices2-session-failure | [1537](https://github.com/RenkuOS/Source/pull/1537) | libnetservices2: keep the application alive after a session error | nstest sockclosed, datasem, controlsem; x86 + x86_64 |
 | tcp-reset-unaccepted | [1523](https://github.com/RenkuOS/Source/pull/1523) | tcp: reset connections that were never accepted | found with iperf3, 2026-12-15 |
-| page-writer-foreign-page | [1525](https://github.com/RenkuOS/Source/pull/1525) | kernel/vm: page writer must not take pages of another queue | two-disk soak, 2026-12-15 |
 | net-interface-lock-deadlock | [1529](https://github.com/RenkuOS/Source/pull/1529) | network/stack: don't hold the receive lock while a handler runs | no network after a boot, 2026-12-15 |
