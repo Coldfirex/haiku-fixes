@@ -1,4 +1,4 @@
-State: CAUSE FOUND 2026-12-15, no fix written. Belongs to RenkuOS #1448 (sync hangs after a USB disk is unplugged).
+State: PATCH WRITTEN 2026-12-16, not compiled or tested. Belongs to RenkuOS #1448 (sync hangs after a USB disk is unplugged).
 found by: headless-boot session, one unplug run on VM 108 (their test build, without page-writer-foreign-page and page-writer-unwritable-rest). Backtraces: evidence/r1-bt-509.png (cp), -457 (page writer), -510 (device event).
 what happens:
 - cp waits in WaitIfOverQuota() <- do_cache_io() <- Inode::WriteAt() <- bfs_write().
@@ -6,10 +6,12 @@ what happens:
 - the forced unmount waits in Journal::_FlushLog() for the journal lock. Holder not read in KDL; cp is likely: kill -9 of cp let everything finish within 15 s.
 code (main 4641666a1f): file_cache.cpp do_cache_io() calls WaitIfOverQuota(toModified, 0, B_CAN_INTERRUPT): no time limit.
 not covered by page-writer-unwritable-rest: that one is about pages whose vnode is gone, not about failing writes.
-fix idea (not decided):
-- the queue remembers since when every run has failed, and the error. Any page written clears it.
-- WaitIfOverQuota(): over quota and failing for more than a few seconds: return the error, also to threads already waiting. write() then fails. Not B_OK: that would fill memory with pages that cannot be written. Not only a time limit: every further write would wait that long again.
-- the writer rests between failing runs, and logs the error once, not per page.
-- air/OS has a 10 s limit for the wait: compare.
+branch: page-writer-failed-writes (local, worktree S1/wtbench) on main 4641666a1f.
+fix: nothing written for 5 s and at least half of the queue tried: WaitIfOverQuota() returns B_IO_ERROR, also to those already waiting; one written page ends it. The writer then rests 100 ms between tries. One log line per failure, not per page (sync was slow in those).
+first draft rejected: one bad page retried for 5 s would have failed the next big copy; hence the half.
+second report (headless-boot, 2026-12-16): after the quota wait was killed, sync was still in WriteModified() on the failing pages (> 25 s). Read: it goes over the pages once, so it should end; the line per page is the likely cost. Not proven.
+needs for the test: usb-disk-removed-request (4cf802d52f, headless-boot), or requests of the removed disk are lost.
+conflicts with page-writer-unwritable-rest (same lines): rebase whichever goes second.
+sync still returns no error for such pages: separate (raw write/sync error reporting).
 to check: other callers of WaitIfOverQuota(); BFS after a failed write in a transaction (hf TODO: panic after a journal write error); a disk that recovers; a slow disk that does not fail; default queue shared by several caches.
 test: headless-boot offers to repeat the same unplug run with a patch.
