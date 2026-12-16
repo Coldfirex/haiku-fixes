@@ -33,6 +33,7 @@ All BFS fixes from this fuzzing were tested together, with the first version of 
 - Corrected version, same VM, volume whose bitmap marks 5 inodes in use as free, one of them open: creating a file there fails with "Bad data" and the log line, the kernel goes on, and `checkfs` repairs the bitmap. Writing to such a volume before the repair can still overwrite inodes that are not loaded.
 - Corrected version, x86_64 VM: `stress-ng --revio 2` as above, 6 of 6 runs pass; with the first version 0 of 6.
 - Corrected version, x86_64 VM, the same damaged volume: creating a file whose inode would get the block of an open file fails with "Bad data"; all 20 files are intact after the repair, also when two more files were created before it. After creating two directories before the repair, 2 of the 20 files were lost: the contents of the new directories had been written over their inodes. That is the case described above that this PR does not cover.
+- Corrected version, x86_64 VM, the 100 saved damaged images in the running kernel again: the same 5 stop in `Volume::Panic()`, the others finish.
 - x86 gcc2 VM: 120 cycles of random appends, cuts and `fsync()` with remount, comparison and `checkfs`, 0 wrong bytes; 12 hard resets during writes, all 572 MB that `sync()` had written were right.
 
 First version, on main ee10160f62 with all 20 BFS fixes, kernel from the nightly hrev60072+2732, built 2026-12-13:
@@ -49,4 +50,5 @@ First version, on main ee10160f62 with all 20 BFS fixes, kernel from the nightly
 Assisted-by: Claude Opus 5.5
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
 
