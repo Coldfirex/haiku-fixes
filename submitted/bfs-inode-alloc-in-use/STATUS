@@ -19,3 +19,11 @@ a19 after writing to the still damaged volume: not looked into further; without
 writes checkfs keeps all 20 files.
 Open: x86_64, the full stressor list (running), the same sentence in the other
 15 PRs, then ready for review again.
+x86_64, VM 108, 2026-12-16 (bfs ed1ef143, kernel c0e13f6e, x86_64-2026-12-16.txt):
+corrected version revio 6 of 6 pass, first version 0 of 6. dmg3.sh: create
+refused, no panic. But a16, the file whose block was refused, is gone after the
+repair and remount, and one block is still not allocated. Not from the refusal
+(read in the code: it only frees the bitmap bit again). Likely mkdir: its DATA
+blocks come from the same damaged bitmap, and nothing checks those ("d1 has
+blocks already set", 2 blocks; 5 - 2 = 3 "not allocated"). Not proven yet:
+dtrace.sh looks at the blocks. The PR stays a draft until that is known.
