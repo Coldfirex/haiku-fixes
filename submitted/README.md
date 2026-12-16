@@ -41,6 +41,8 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | registrar-headless-shutdown | [1362](https://github.com/RenkuOS/Source/pull/1362) | registrar: don't deadlock on shutdown without app_server | headless boot; shutdown self-deadlock without app_server |
 | vfs-free-vnode-writeback-ref | [1361](https://github.com/RenkuOS/Source/pull/1361) | vfs: lend a vnode a reference while free_vnode() writes it back | perf audit; forced unmount under load panic |
 | nvme-request-double-notify | [1513](https://github.com/RenkuOS/Source/pull/1513) | nvme_disk: fix two panics after a failed I/O request | laptop lockup 2026-12-15; tested with #1361 |
+| bfs-no-trim-during-check | [1532](https://github.com/RenkuOS/Source/pull/1532) | bfs: don't wait for the journal in bfs_put_vnode() during a check | stock missed an inode in 9 of 10 checks on VM 109, fixed 0 of 10 |
+| stack-push-no-memory | [1533](https://github.com/RenkuOS/Source/pull/1533) | Stack: keep the size when Push() has no memory to grow the array | stacktest.cpp, x86_64 |
 | libnetservices2-redirect-credentials | [1491](https://github.com/RenkuOS/Source/pull/1491) | libnetservices2: drop credentials on a redirect to another origin | services-kit audit S13; on main after #1305 |
 | signal-actions-signal-lock | [1366](https://github.com/RenkuOS/Source/pull/1366) | kernel/signal: protect signal actions with signal_lock | perf audit F23; pthread_kill 2 threads 95k -> 1.55M; #1275 merged, rebased 2026-12-15 |
 | registrar-deliver-backlog | [1370](https://github.com/RenkuOS/Source/pull/1370) | registrar: send a port's queued messages before queuing new ones | perf audit F24; 300 runners x 10 ms 10% -> 80% delivered (x86_64), 11% -> 70% (32-bit) |

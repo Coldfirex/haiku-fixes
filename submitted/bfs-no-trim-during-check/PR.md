@@ -1,4 +1,3 @@
-DRAFT, not submitted. Open: user approval. The injected "cannot start" case was only run on x86_64.
 Title: bfs: don't wait for the journal in bfs_put_vnode() during a check
 Branch: bfs-no-trim-during-check
 
@@ -8,7 +7,7 @@ Only the thread that runs the check skipped the trimming. Now every thread skips
 
 Starting a check could also fail and leave its visitor behind, and every later check then failed with `B_BUSY` until the volume was mounted again. The visitor is now deleted in that case, also because trimming would otherwise stay off.
 
-Left over: a thread that saw no check yet, and is then overtaken by the start of one, still waits. "bfs: don't repair the block bitmap when inodes could not be checked" keeps a repair from doing harm in that case.
+Left over: a thread that saw no check yet, and is then overtaken by the start of one, still waits, and its inode can still be reported as "could not be opened". A separate change, not submitted yet, will keep `checkfs` from repairing the bitmap when that happens.
 
 ## Found by / Other systems
 

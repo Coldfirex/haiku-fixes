@@ -1,4 +1,3 @@
-DRAFT, not submitted. Open: user approval.
 Title: Stack: keep the size when Push() has no memory to grow the array
 Branch: stack-push-no-memory
 
