@@ -1,0 +1,59 @@
+From d6227b6d1ac96d33ed389c32b65f351a0f3f4a02 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 16 Dec 2026 13:31:29 -0600
+Subject: [PATCH] tcp: release the reference of a closed socket only once
+
+When a socket is closed, TCPEndpoint::Free() acquires a reference to it, that
+is released by the 2MSL timer, or by SegmentReceived() once the connection is
+closed. SegmentReceived() did this for every segment it got then: if two of
+them arrived before close() released its own reference, the socket was deleted
+too early, and close() panicked with "reference (use) count is negative".
+
+FLAG_CLOSED now stands for that reference: it is only set when the reference
+was acquired, and cleared by the one who releases it.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp | 9 +++++++--
+ 1 file changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
+index 55a17dbf01..0971e9f5d4 100644
+--- a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
++++ b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
+@@ -626,10 +626,11 @@ TCPEndpoint::Free()
+ 	if (fState <= SYNCHRONIZE_SENT)
+ 		return;
+ 
+-	fFlags |= FLAG_CLOSED;
+ 	if ((fFlags & FLAG_DELETE_ON_CLOSE) == 0) {
+-		// we'll be freed later when the 2MSL timer expires
++		// we'll be freed later when the 2MSL timer expires; FLAG_CLOSED stands
++		// for this reference, whoever releases it has to clear the flag
+ 		gSocketModule->acquire_socket(socket);
++		fFlags |= FLAG_CLOSED;
+ 
+ 		// we are only interested in the timer, not in changing state
+ 		_EnterTimeWait();
+@@ -2341,6 +2342,9 @@ TCPEndpoint::SegmentReceived(tcp_segment_header& segment, net_buffer* buffer)
+ 
+ 	if ((fFlags & (FLAG_CLOSED | FLAG_DELETE_ON_CLOSE))
+ 			== (FLAG_CLOSED | FLAG_DELETE_ON_CLOSE)) {
++		// release the reference Free() acquired, but only once: more segments
++		// can arrive before the endpoint is gone
++		fFlags &= ~FLAG_CLOSED;
+ 
+ 		locker.Unlock();
+ 		if (gSocketModule->release_socket(socket))
+@@ -3244,6 +3248,7 @@ TCPEndpoint::_TimeWaitTimer(net_timer* timer, void* _endpoint)
+ 		return;
+ 	}
+ 
++	endpoint->fFlags &= ~FLAG_CLOSED;
+ 	locker.Unlock();
+ 
+ 	gSocketModule->release_socket(endpoint->socket);
+-- 
+2.56.1.windows.2
+
