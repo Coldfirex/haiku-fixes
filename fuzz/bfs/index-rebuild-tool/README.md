@@ -18,3 +18,10 @@ Tests, VM 108, unmodified nightly 2732 (bfs e4be21fa), 2026-12-16:
 Found on the way: a query on a size/name index with a duplicate count of -2
 crashes the stock kernel in TreeIterator::Traverse() (query-crash-stock.txt):
 CountDuplicates() returns it as uint8 254. Check whether #1505 covers it.
+
+After that rebuild the VM did not answer for 5 minutes after one hard reset.
+BFS mounted normally in that boot's log, no panic or BFS error; no debugger
+output was taken. The network deadlock (net-interface-lock-deadlock) would look
+like this on the unfixed nightly, but it is not shown. Afterwards: checkfs -c
+clean (563215 nodes), 100 of 100 files created after the rebuild found by query,
+1263 of 1263 png, and 7 of 7 further hard resets came up with a network.
