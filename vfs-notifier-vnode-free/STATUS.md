@@ -100,3 +100,11 @@ A refused unmount worked when tried again. No damaged or leftover file,
 checkfs clean. So the refusals are not new. The longest times are one value
 each, and the kernels differ in more than this fix: repeat before claiming
 anything. exFAT not tested: mkfs failed.
+
+## How often without this fix (2026-12-16, x86_64, VM 108, kernel a497fc5d)
+stress-ng revio, then revio + filerace, on two disks, 2 x 300 s per run: 4
+finished runs, no deadlock. (After the first of them checkfs panicked: bfs PR
+#1511, not this.) With the earlier runs: 1 deadlock in 8 runs, 4 of them on the
+older kernel 64fa6bcf, which had it. So this load is not a usable reproduction;
+a direct one is needed: last reference put by the notifier while a growing
+write holds the journal and waits for the quota.
