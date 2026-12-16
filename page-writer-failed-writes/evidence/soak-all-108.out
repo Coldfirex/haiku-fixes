@@ -1,0 +1,57 @@
+snapshot ok
+status: running
+copied 02:02
+jam 0 08:05
+BUILT kernel e54d3dfe usb_disk add-ons/kernel/drivers/disk/usb_disk a4926a25
+    upgrade package haiku-r1~beta6_hrev60072_2732-1 to r1~beta6_hrev60072_2914-70 from local file
+    upgrade package haiku_devel-r1~beta6_hrev60072_2732-1 to r1~beta6_hrev60072_2914-1 from local file
+kernel e54d3dfe, soak starts 02:06
+kernel e54d3dfe
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+        bfs   79.9 GiB  51.1 GiB QAM-P-W    36% /dev/disk/scsi/1/0/0/1  
+scratch:  Total Blocks:    4.0 GiB (2097152 blocks)
+== revio 08:07:58
+   pwsoak: skipped: 0;passed: 2: revio (2);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 2: revio (2);failed: 0;
+== filerace 08:13:01
+cp: error writing '/pwsoak/copy0': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy1': No space left on device
+BAD COPY in /pwsoak
+   pwsoak: skipped: 0;passed: 2: filerace (2);failed: 1: revio (1);
+stress-ng: fail:  [800] revio: ftruncate failed, errno=-2147459065 (No space left on device)
+stress-ng: error: [791] revio: [800] terminated with an error, exit status=2 (stressor failed)
+   pwsoak-boot: skipped: 0;passed: 3: revio (1) filerace (2);failed: 0;
+== hdd 08:18:04
+   pwsoak: skipped: 0;passed: 2: hdd (2);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 2: hdd (2);failed: 0;
+== meta 08:23:05
+   pwsoak: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+   pwsoak-boot: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+== mmapmix 08:28:09
+   pwsoak: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+== memory 08:33:11
+   pwsoak: skipped: 0;passed: 4: vm (2) hdd (1) revio (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 4: vm (2) hdd (1) revio (1);failed: 0;
+unmounted
+after remount: same
+	attr. dirs	0
+	indices		4
+
+	direct block runs		32 (161.13 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+	attr. dirs	4011
+	indices		47
+
+	direct block runs		543119 (21.18 GiB)
+	indirect block runs		1986 (in 26 array blocks, 6.55 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+copies 1030 bad 2; busy lines 196; panics 0
+SOAK-END
+PWSOAK-DONE
+PW4RUN-DONE
+
+[exited with code 0]

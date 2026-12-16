@@ -81,3 +81,7 @@ deadlock for that one. page-writer-unwritable-rest takes such pages out of the
 quota. All runs of this fix so far included it (and page-writer-foreign-page),
 so there is no result for this fix alone.
 Order: page-writer-foreign-page, page-writer-unwritable-rest, then this one.
+
+## Soak with all fixes (2026-12-16)
+soak of all fixes together (perf-pw4, main 4641666a1f: page-writer-foreign-page, page-writer-unwritable-rest, vfs-notifier-vnode-free, page-writer-failed-writes, vfs-unmount-root-ref, usb-disk-removed-request), x86_64, kernel e54d3dfe, 2026-12-16, 6 phases x 300 s on two disks: 1030 copies, 2 bad (both disk full), no hang, no panic, same after remount. No "failed to write" line, so the fail-fast code did not fire on working disks. Output: page-writer-failed-writes/evidence/soak-all-108.out
+Still to do there: unmount after deleting a busy file (running), FAT, exFAT, 32-bit.
