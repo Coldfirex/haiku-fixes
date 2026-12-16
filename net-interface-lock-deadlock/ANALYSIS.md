@@ -51,3 +51,15 @@ Without the fix 0 of 10 boots had a network, with it 20 of 20 (packets: 5 UDP
 broadcasts a second). Both with the stock kernel, only the stack differs. In
 wrun.sh the "wfix" line of 109-widened-stock.txt is wrong: that package was not
 installed yet. The waiting threads without the fix are the same ones (109-2026-12-16-0011-widened-stock-waiting.txt).
+
+## x86_64, VM 108, 2026-12-16 (x86_64-2026-12-16.txt)
+Widened: 0 of 10 boots with a network without the fix, 20 of 20 with it. Same
+waiting threads. Interface down/up 200 of 200 under 5000 packets/s (stack
+4f510678); the same on VM 109 earlier: 200 of 200.
+Review: diff read again line by line. Running handler stays listed, deleted by
+the consumer thread only; unregister from inside a handler returns at once; a
+waiter is added before the lock is dropped, so no lost wakeup; next handler is
+read after the lock is taken again. Left: unregister with the interface lock
+held (error path of creating a datalink), as before.
+PR.md is ready. The branch is on 4b0b53685d; main bc482efaa7 (2026-12-16) does not
+touch these files and the branch merges cleanly. Waiting for the user to approve the PR.
