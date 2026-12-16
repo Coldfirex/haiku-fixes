@@ -11,7 +11,7 @@ The extra entry itself is left in place.
 
 Found by fuzzing BFS images with bfs_shell; checkfs on such an image never returned, in fs_shell and in the kernel.
 
-Rebased on 2026-12-16 on the extended version of #1511, which this PR contains. It is a draft until #1511 is ready: the rebased version is tested on x86 gcc2 only, together with #1511.
+Rebased on 2026-12-16 on the extended version of #1511, which this PR contains. Please merge #1511 first. The rebased version was tested together with #1511 on x86 gcc2 and x86_64; on x86_64 also with the 100 saved damaged images (the same 5 stop in `Volume::Panic()`, the others finish).
 
 ## Found by / Other systems
 
@@ -48,5 +48,6 @@ On current main (ee10160f62) with all 20 BFS fixes, kernel from the nightly hrev
 Assisted-by: Claude Opus 5.5
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
 
 
