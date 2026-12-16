@@ -4,6 +4,8 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/ioctl.h>
+#include <StorageDefs.h>
+#include <SupportDefs.h>
 #include "bfs_control.h"
 int main(int argc, char** argv)
 {

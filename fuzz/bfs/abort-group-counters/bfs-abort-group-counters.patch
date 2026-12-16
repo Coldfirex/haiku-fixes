@@ -1,0 +1,209 @@
+From b5adc59911297b88bbbdb7ccfd13afb34a1c04e4 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 16 Dec 2026 09:40:31 -0600
+Subject: [PATCH] bfs: restore the allocation group info when a transaction
+ aborts
+
+The allocation groups cache the number of their free blocks, the first
+free block, and the largest free range. An aborted transaction brought back
+the block bitmap, but not this info: blocks whose freeing was undone were
+still counted as free, and blocks whose allocation was undone as used.
+
+A group that is full, but counted as not, was then scanned by
+AllocateBlocks(), which stored a largest free range of length 0. Freeing a
+run at the start of such a group fails the assertion in
+AllocationGroup::Free(), seen under file system load on x86.
+
+Remember the info of a group when a transaction first changes it, and
+bring it back when the transaction is aborted.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../file_systems/bfs/BlockAllocator.cpp       | 89 ++++++++++++++++++-
+ .../kernel/file_systems/bfs/BlockAllocator.h  |  5 ++
+ .../kernel/file_systems/bfs/Journal.cpp       |  2 +
+ 3 files changed, 93 insertions(+), 3 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
+index 171761c261..568d541bc6 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
+@@ -206,6 +206,9 @@ public:
+ 	uint32 NumBitmapBlocks() const { return fNumBitmapBlocks; }
+ 	int32 Start() const { return fStart; }
+ 
++	void SaveState(AllocationGroup*& savedGroups);
++	AllocationGroup* EndTransaction(bool success);
++
+ private:
+ 	friend class BlockAllocator;
+ 
+@@ -218,6 +221,15 @@ private:
+ 	int32	fLargestStart;
+ 	int32	fLargestLength;
+ 	bool	fLargestValid;
++
++	// as they were before the current transaction changed the group
++	bool	fSaved;
++	bool	fSavedLargestValid;
++	int32	fSavedFirstFree;
++	int32	fSavedFreeBits;
++	int32	fSavedLargestStart;
++	int32	fSavedLargestLength;
++	AllocationGroup* fNextSaved;
+ };
+ 
+ 
+@@ -370,8 +382,52 @@ AllocationGroup::AllocationGroup()
+ 	:
+ 	fFirstFree(-1),
+ 	fFreeBits(0),
+-	fLargestValid(false)
++	fLargestValid(false),
++	fSaved(false),
++	fNextSaved(NULL)
++{
++}
++
++
++/*!	Remembers the allocation group info, unless the current transaction has
++	already changed it, and adds the group to the \a savedGroups list.
++*/
++void
++AllocationGroup::SaveState(AllocationGroup*& savedGroups)
+ {
++	if (fSaved)
++		return;
++
++	fSavedFirstFree = fFirstFree;
++	fSavedFreeBits = fFreeBits;
++	fSavedLargestStart = fLargestStart;
++	fSavedLargestLength = fLargestLength;
++	fSavedLargestValid = fLargestValid;
++
++	fSaved = true;
++	fNextSaved = savedGroups;
++	savedGroups = this;
++}
++
++
++/*!	Forgets the remembered allocation group info, or brings it back if the
++	transaction failed. Returns the next group in the list.
++*/
++AllocationGroup*
++AllocationGroup::EndTransaction(bool success)
++{
++	if (!success) {
++		fFirstFree = fSavedFirstFree;
++		fFreeBits = fSavedFreeBits;
++		fLargestStart = fSavedLargestStart;
++		fLargestLength = fSavedLargestLength;
++		fLargestValid = fSavedLargestValid;
++	}
++
++	AllocationGroup* next = fNextSaved;
++	fSaved = false;
++	fNextSaved = NULL;
++	return next;
+ }
+ 
+ 
+@@ -406,7 +462,7 @@ AllocationGroup::Allocate(Transaction& transaction, uint16 start, int32 length)
+ 	ASSERT(start + length <= (int32)fNumBits);
+ 
+ 	// Update the allocation group info
+-	// TODO: this info will be incorrect if something goes wrong later
++	transaction.GetVolume()->Allocator().SaveGroup(*this);
+ 	// Note, the fFirstFree block doesn't have to be really free
+ 	if (start == fFirstFree)
+ 		fFirstFree = start + length;
+@@ -475,7 +531,7 @@ AllocationGroup::Free(Transaction& transaction, uint16 start, int32 length)
+ 	ASSERT(start + length <= (int32)fNumBits);
+ 
+ 	// Update the allocation group info
+-	// TODO: this info will be incorrect if something goes wrong later
++	transaction.GetVolume()->Allocator().SaveGroup(*this);
+ 	if (fFirstFree > start)
+ 		fFirstFree = start;
+ 	fFreeBits += length;
+@@ -530,6 +586,7 @@ BlockAllocator::BlockAllocator(Volume* volume)
+ 	:
+ 	fVolume(volume),
+ 	fGroups(NULL),
++	fSavedGroups(NULL),
+ 	fAllowedBeginBlock(0),
+ 	fAllowedEndBlock(0)
+ {
+@@ -1056,6 +1113,32 @@ BlockAllocator::AllocateBlocks(Transaction& transaction, int32 groupIndex,
+ }
+ 
+ 
++/*!	Called by AllocationGroup before a transaction changes its info. */
++void
++BlockAllocator::SaveGroup(AllocationGroup& group)
++{
++	group.SaveState(fSavedGroups);
++}
++
++
++/*!	Called by the journal when a transaction has ended. If it was aborted, the
++	block bitmap is back to what it was before, so the info of the allocation
++	groups has to follow.
++	Only the owner of the journal lock changes the list of saved groups.
++*/
++void
++BlockAllocator::TransactionDone(bool success)
++{
++	if (fSavedGroups == NULL)
++		return;
++
++	RecursiveLocker lock(fLock);
++
++	while (fSavedGroups != NULL)
++		fSavedGroups = fSavedGroups->EndTransaction(success);
++}
++
++
+ status_t
+ BlockAllocator::AllocateForInode(Transaction& transaction,
+ 	const block_run* parent, mode_t type, block_run& run)
+diff --git a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h
+index 021ff5a33d..da0d726fb5 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h
++++ b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h
+@@ -51,6 +51,9 @@ public:
+ 
+ 			status_t		Free(Transaction& transaction, block_run run);
+ 
++			void			SaveGroup(AllocationGroup& group);
++			void			TransactionDone(bool success);
++
+ 			status_t		Trim(uint64 offset, uint64 size,
+ 								uint64& trimmedSize);
+ 
+@@ -88,6 +91,8 @@ private:
+ 			Volume*			fVolume;
+ 			recursive_lock	fLock;
+ 			AllocationGroup* fGroups;
++			AllocationGroup* fSavedGroups;
++								// changed by the current transaction
+ 			int32			fNumGroups;
+ 			uint32			fBlocksPerGroup;
+ 			uint32			fNumBitmapBlocks;
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+index 3b1806a463..4cf842392a 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+@@ -1068,6 +1068,8 @@ Journal::Unlock(Transaction* owner, bool success)
+ 			if (status != B_OK)
+ 				return status;
+ 
++			fVolume->Allocator().TransactionDone(success);
++
+ 			if (!success && owner->UsedBlocks() >= 0) {
+ 				// The block allocator counts the blocks it allocates and
+ 				// frees in the super block, which is not in the block cache:
+-- 
+2.56.1.windows.2
+
