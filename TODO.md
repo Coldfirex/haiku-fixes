@@ -141,9 +141,8 @@ VM 108 also has the ~/nvmm test kit.
 
 ## BUrl and Services Kit audit (services-kit-audit/README.md, started 2026-12-12)
 
-- B24 (an exception escaping the libnetservices2 HttpSession threads aborts the app): READY TO DECIDE.
-  The PRs it waited for (#1321, #1322, #1323, #1325, #1328) all merged 2026-12-16. Read HttpSession.cpp on
-  the new main first (README "Closed 2026-12-13"), then fix it or close it.
+- B24: fixed in libnetservices2-session-failure, with libnetservices2-cancel-on-quit; 64-bit tests and the
+  user's OK for the PRs are pending.
 - Watch the open PRs for reviewer replies and answer them: #1295, #1316-#1318, #1347, #1348, #1372.
   The DruSatori bot reviews were all answered by 2026-12-14 (#1348 passed with no findings).
 - Optional, only if the user or a reviewer asks: follow-up PR so BUrl(const BPath&) encodes its
