@@ -12,7 +12,7 @@ Haiku has the same code.
 
 ## Update after review (2026-12-16)
 
-The review found a case on an undamaged volume: `bfs_lookup()` and the entry cache look up an inode by its ID without the directory's lock, so `get_vnode_removed()` can find a vnode that is just being loaded with the ID of a removed inode. A create that got the block of that inode would then fail with "Bad data". The added commit looks again for up to 2 s, as `new_vnode()` does for a busy vnode, before it refuses the new inode.
+Reading the code again after the review, which passed, showed a case on an undamaged volume: `bfs_lookup()` and the entry cache look up an inode by its ID without the directory's lock, so `get_vnode_removed()` can find a vnode that is just being loaded with the ID of a removed inode. A create that got the block of that inode would then fail with "Bad data". The added commit looks again for up to 2 s, as `new_vnode()` does for a busy vnode, before it refuses the new inode.
 
 - **This case was not reproduced.** A test with added delays (a slow lookup of a removed file, then a create on a nearly full volume) never got the same block, 0 of 10 on both architectures, with or without the change. The change is based on reading the code.
 - The fixes of this review round for #1495, #1496, #1502, #1504, #1506, #1511 and #1512 in one build: `stress-ng` filerace, dir, rename, xattr (which ended at once), dentry and metamix on a 4 GB volume with 2 KiB blocks, two runs of up to 60 s each, `checkfs -c` after every run. x86 gcc2 VM: 12 of 12 checks without a complaint. x86_64 VM: 24 of 24 (the series twice, on main 3e9fde9135), and 40 further runs of filerace, also without a complaint.
