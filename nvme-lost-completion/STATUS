@@ -17,3 +17,9 @@ Next: both parts built WITH #1513 (v121, VM 108), laptop: nq only, many passes.
 5 restarts x 39 write steps (wrloop3): 0 interrupt timeouts, 0 resets, no KDL. Syslog every boot: "PCIe link power saving disabled for this controller (quirk, link control was 0x142)".
 Total with ASPM off: 26 earlier + 5 x 3 passes now, 0 stalls. ASPM on (probe/nr drivers): stalls in 3 of ~25 + the nr1-3 hang.
 Laptop left on this driver (haiku-final.hpkg in ~/nvp). Next: 32-bit build, forks/upstream search, REVIEW.md, PR.md, show the user.
+
+2026-12-17 18:00 search: RenkuOS open/merged PRs: nothing on ASPM or link power for NVMe; main: only #956 (APST quirk) and #1020 (timeout reset).
+Haiku master: no ASPM handling in nvme_disk.cpp or nvme_quirks.c; recent commits are the #1513 equivalent only.
+air/OS (airos-works/haiku): no ASPM; their #166 changes how completions are reported (not link power).
+R5OS: no ASPM; PR 4911 changes NVMe wake-ups (per-queue condition variables), not link power.
+So no existing fix. Linux has the same kind of thing as a PCI quirk: pcie_aspm and per-device quirks (e.g. quirk_disable_aspm_l0s_l1) - to cite in PR.md after checking.

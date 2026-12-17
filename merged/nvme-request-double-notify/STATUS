@@ -85,3 +85,8 @@ At a rate of 3 in 25, 26 clean passes happen by chance about 1 in 28 times: stro
 Plan: (1) await_status(): read CSTS and poll again at the interrupt timeout, as Linux's nvme_timeout() does; (2) quirk for 1c5c:1285 that clears the ASPM control
 bits of the device's link, next to the APST quirk of #956. Laptop lent to perf-scaling at 14:26 with ASPM off.
 2026-12-17: approved by KevinAdams05. Their note: Haiku fixed the same bugs on 2026-12-16 in 146e6de6d9f, which conflicts with this change and should be skipped in the next import.
+
+2026-12-17 18:00 upstream: Haiku fixed the same bug on its own: 146e6de6d9 (2026-12-16) "nvme_disk: IORequests may be deleted as soon as
+SetStatusAndNotify is called ... Problem discovered via RenkuOS", then 0d4c307379 (2026-12-17) "Only SetUnfinished on success".
+#1513 already calls SetUnfinished() only after a successful part (the break on failure comes first), so the bug of their first version isn't in ours.
+Real hardware: the deadbeef panic hit the laptop at 15:43 with a test driver without #1513 (comment posted on #1513).
