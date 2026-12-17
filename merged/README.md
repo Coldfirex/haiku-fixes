@@ -268,6 +268,7 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | libnetservices2-cancel-on-quit | [1536](https://github.com/RenkuOS/Source/pull/1536) | `f54595a9` | libnetservices2: end all requests when a session is deleted |
 | libnetservices2-session-failure | [1537](https://github.com/RenkuOS/Source/pull/1537) | `77ec9bff` | libnetservices2: keep the application alive after a session error |
 | tcp-close-reference | [1554](https://github.com/RenkuOS/Source/pull/1554) | `51ffab6f` | tcp: release the reference of a closed socket only once |
+| nvme-request-double-notify | [1513](https://github.com/RenkuOS/Source/pull/1513) | `c760e254` | nvme_disk: fix two panics after a failed I/O request |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 

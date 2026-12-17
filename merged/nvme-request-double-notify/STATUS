@@ -1,4 +1,4 @@
-State: submitted 2026-12-15 as #1513 (https://github.com/RenkuOS/Source/pull/1513), branch nvme-request-double-notify, 95a38d6bd1, with the user's approval. Both commits tested on x86_64 and x86_gcc2 together with #1361.
+state: merged (RenkuOS PR 1513, merge c760e254, 2026-12-17 UTC); submitted: 2026-12-15 as #1513 (https://github.com/RenkuOS/Source/pull/1513), branch nvme-request-double-notify, 95a38d6bd1, with the user's approval. Both commits tested on x86_64 and x86_gcc2 together with #1361.
 topic: laptop lockup 2026-12-15 08:30 during a jam build on the 2732 nightly. The PC300 stopped completing commands, the reset of #1020 failed ("Initialization timed out in state 2", CSTS.RDY never cleared), all I/O then failed with ENXIO, and the kernel panicked: acquire_spinlock ... (value: deadbeef) in IORequest::SetStatusAndNotify <- nvme_disk_io (photos in evidence/). Why the drive stops is NOT known and not addressed here.
 branch: nvme-request-double-notify (local, worktree S1/wtnvme) on main a40b2ba112
 commits: 1036aeacb1 (+16/-12) and 95a38d6bd1 (+6/-1), on main 4641666a1f (were 92146806c1 and 065d6243cd on a40b2ba112)
@@ -84,3 +84,4 @@ Count today, perf-scaling's write test, full passes: ASPM on about 25 passes, 3 
 At a rate of 3 in 25, 26 clean passes happen by chance about 1 in 28 times: strong, not certain.
 Plan: (1) await_status(): read CSTS and poll again at the interrupt timeout, as Linux's nvme_timeout() does; (2) quirk for 1c5c:1285 that clears the ASPM control
 bits of the device's link, next to the APST quirk of #956. Laptop lent to perf-scaling at 14:26 with ASPM off.
+2026-12-17: approved by KevinAdams05. Their note: Haiku fixed the same bugs on 2026-12-16 in 146e6de6d9f, which conflicts with this change and should be skipped in the next import.
