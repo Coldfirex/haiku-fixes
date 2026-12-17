@@ -256,6 +256,8 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | texttooltip-archive | [1401](https://github.com/RenkuOS/Source/pull/1401) | `f3932a43` | BTextToolTip: make the text view when unarchiving |
 | menuitem-no-label | [1400](https://github.com/RenkuOS/Source/pull/1400) | `1286e97b` | BMenuItem: work without a label |
 | tabview-view-owner | [1398](https://github.com/RenkuOS/Source/pull/1398) | `0dfbe172` | Archives: one owner for the views of tabs |
+| font-stringwidth-zero | [1426](https://github.com/RenkuOS/Source/pull/1426) | `946612c5` | BFont: set the widths to 0 when app_server cannot measure them |
+| spinner-archive-settings | [1424](https://github.com/RenkuOS/Source/pull/1424) | `53bb67a0` | BAbstractSpinner: read the alignment, button style and divider |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 

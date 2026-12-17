@@ -22,8 +22,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | http-chunked-truncated | [1295](https://github.com/RenkuOS/Source/pull/1295) | libnetservices: fail a chunked response cut before its last chunk | services kit audit B9 |
 | nvmm-user-copy-order | [1234](https://github.com/RenkuOS/Source/pull/1234) | nvmm: copy to and from user memory in the right direction | kernel heap/stack leak; CPUID/TPR configuration never worked; NVMM audit |
 | burl-idna-uts46 | [1347](https://github.com/RenkuOS/Source/pull/1347) | BUrl: convert international host names as browsers do | services kit audit B5 |
-| spinner-archive-settings | [1424](https://github.com/RenkuOS/Source/pull/1424) | BAbstractSpinner: read the alignment, button style and divider | fuzzing 2026-12-13 |
-| font-stringwidth-zero | [1426](https://github.com/RenkuOS/Source/pull/1426) | BFont: set the widths to 0 when app_server cannot measure them | fuzzing 2026-12-13 |
 | appserver-font-pixel-size | [1427](https://github.com/RenkuOS/Source/pull/1427) | app_server: keep the FreeType pixel size in range | fuzzing 2026-12-13 |
 | hpkg-strings-count | [1428](https://github.com/RenkuOS/Source/pull/1428) | package: bound the string count of a package file section | fuzzing 2026-12-13 |
 | hpkg-heap-chunk-count | [1429](https://github.com/RenkuOS/Source/pull/1429) | package: count heap chunks in 64 bits | fuzzing 2026-12-13 |
