@@ -1,0 +1,65 @@
+14:54:19 === VM 109, main cd6dde9dff487cc01b9fbe8257cb7c319e3614d3, hrev60072+2732 Dec 13 2026 19:4
+14:54:25 snapshot taken
+main jam rc=0, scheduler.cpp warnings 0
+main _user_set_scheduler_mode: 800a3620 00000057 T _user_set_scheduler_mode
+patching file src/system/kernel/scheduler/scheduler.cpp
+fix jam rc=0, scheduler.cpp warnings 0
+fix _user_set_scheduler_mode: 800a3620 00000067 T _user_set_scheduler_mode
+#define SYSCALL_ENTER_TEAM_JAIL 290
+ce7311c677355252b81ee951ea8f7855  b/fix
+0fa4b7900e7204a3d5a267cf1c665882  b/main
+tj ok (g++-x86)
+BUILD-DONE
+15:04:21 install main: A reboot is necessary to complete the installation process.
+verify main: note: package time is in the future; the caller says it restarted the machine after the install
+verify main: checked /boot/system/kernel_x86 0fa4b7900e7204a3d5a267cf1c665882
+verify main: VERIFY-OK-loaded
+main: --- schedmode
+main: euid 0, mode 0
+main: root: set 1 -> No error, mode now 1
+main: root: set 0 -> No error, mode now 0
+main: root: set 7 (invalid) -> Invalid Argument
+main: child: euid 1000, get mode 0
+main: child: set 1 -> No error, mode now 1
+main: RESULT: FAIL (mode 0)
+main: exit 1
+main: --- jailmode
+main: jailed euid 0: jail No error, set 1 -> Operation not allowed, mode now 0
+main: jailed euid 1000: jail No error, set 1 -> Operation not allowed, mode now 0
+main: JAILMODE: PASS
+main: exit 0
+main: --- team_jail_test
+main: team_jail_test: run as root
+main:     FAILED: _kern_ioctl(socketFD, SIOCSIFFLAGS, &request, sizeof(request)) == B_NOT_ALLOWED (line 169, errno Operation not allowed)
+main:     FAILED: _kern_ioctl(socketFD, SIOCADDRT, &request, sizeof(request)) == B_NOT_ALLOWED (line 171, errno Operation not allowed)
+main:     FAILED: WIFEXITED(status) && WEXITSTATUS(status) == 0 (line 203, errno Operation not allowed)
+main: team_jail_test: FAILED
+main: exit 1
+main: panics: 0
+main: 3
+15:05:39 install fix: A reboot is necessary to complete the installation process.
+verify fix: checked /boot/system/kernel_x86 ce7311c677355252b81ee951ea8f7855
+verify fix: VERIFY-OK-loaded
+fix: --- schedmode
+fix: euid 0, mode 0
+fix: root: set 1 -> No error, mode now 1
+fix: root: set 0 -> No error, mode now 0
+fix: root: set 7 (invalid) -> Invalid Argument
+fix: child: euid 1000, get mode 0
+fix: child: set 1 -> Permission denied, mode now 0
+fix: RESULT: PASS (mode 0)
+fix: exit 0
+fix: --- jailmode
+fix: jailed euid 0: jail No error, set 1 -> Operation not allowed, mode now 0
+fix: jailed euid 1000: jail No error, set 1 -> Operation not allowed, mode now 0
+fix: JAILMODE: PASS
+fix: exit 0
+fix: --- team_jail_test
+fix: team_jail_test: run as root
+fix:     FAILED: _kern_ioctl(socketFD, SIOCSIFFLAGS, &request, sizeof(request)) == B_NOT_ALLOWED (line 169, errno Operation not allowed)
+fix:     FAILED: _kern_ioctl(socketFD, SIOCADDRT, &request, sizeof(request)) == B_NOT_ALLOWED (line 171, errno Operation not allowed)
+fix:     FAILED: WIFEXITED(status) && WEXITSTATUS(status) == 0 (line 203, errno Operation not allowed)
+fix: team_jail_test: FAILED
+fix: exit 1
+fix: panics: 0
+fix: 3

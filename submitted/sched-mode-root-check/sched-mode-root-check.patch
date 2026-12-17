@@ -1,4 +1,4 @@
-From 3639a75dd0c44355752c3cc2a9fd45232789700a Mon Sep 17 00:00:00 2001
+From 0f78a167c2e2b72b3522d0f0c347fc0f0748c04a Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sat, 12 Dec 2026 16:21:58 -0600
 Subject: [PATCH] scheduler: only root may change the scheduler mode
@@ -11,23 +11,22 @@ _user_set_cpu_enabled() does.
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- src/system/kernel/scheduler/scheduler.cpp | 3 +++
- 1 file changed, 3 insertions(+)
+ src/system/kernel/scheduler/scheduler.cpp | 2 ++
+ 1 file changed, 2 insertions(+)
 
 diff --git a/src/system/kernel/scheduler/scheduler.cpp b/src/system/kernel/scheduler/scheduler.cpp
-index 3f9ee1dc44..67349218d1 100644
+index 272e35fb12..74c9d2b964 100644
 --- a/src/system/kernel/scheduler/scheduler.cpp
 +++ b/src/system/kernel/scheduler/scheduler.cpp
-@@ -891,6 +891,9 @@ _user_estimate_max_scheduling_latency(thread_id id)
- status_t
- _user_set_scheduler_mode(int32 mode)
- {
+@@ -918,6 +918,8 @@ _user_set_scheduler_mode(int32 mode)
+ 	// The scheduler mode is system-wide, so a jail must not change it.
+ 	if (team_current_is_jailed())
+ 		return B_NOT_ALLOWED;
 +	if (geteuid() != 0)
 +		return B_PERMISSION_DENIED;
-+
+ 
  	scheduler_mode schedulerMode = static_cast<scheduler_mode>(mode);
  	status_t error = scheduler_set_operation_mode(schedulerMode);
- 	if (error == B_OK)
 -- 
 2.56.1.windows.2
 
