@@ -29,3 +29,8 @@ Several threads waiting for one block whose read fails (test kernel with a delay
 VM 109, trunc-big.sh, 10 rounds: kernel 38e9d12c (3bfce31b's source + this fix 51f0ca1ca2, without abc27afeb7): 10 of 10 rounds done, every
 unmount finished, checkfs -c of the outer volume exit 0, 0/0/0 (evidence/trunc-big-109-fixed.txt). Without the fix: hang in round 3 of
 two runs (3bfce31b, 4d36da4a). No thread was seen waiting for a block whose read failed, so that path is not tested by this.
+
+## Result, x86_64, 2026-12-17 (run and reported by alan-be)
+VM 108, trunc-big.sh, 10 rounds a run, main 535b0729ea + the three page writer fixes. Without this fix (8ff45a1e): stuck in round 3 in 2 of
+2 runs. With it (4facbc39): 10 of 10 rounds in 3 of 3 runs, checkfs -c exit 0, 0/0/0. The busy_reading count itself was read only
+on 32-bit. Evidence: fuzz/bfs/block-cache-failed-write-lock/failed-read-x86_64.txt
