@@ -35,3 +35,13 @@ Firmware: Dell has 20007A00 for the PC300 (2020-02-11, XPS 15 9560 listed; "syst
 the laptop has 20005A00. Windows tool only, not on LVFS. The user wants to install it from a Windows To Go disk. Same laptop and
 drive under Linux: launchpad 1785715, I/O errors also with APST off, gone after replacing the SSD.
 Firmware 20007A00 and a new BIOS installed by the user on 2026-12-16 about 13:30; checkfs -c /boot clean (592641 nodes).
+
+2026-12-17, the drive failure itself (laptop, SK hynix PC300, firmware 20007A00, APST off by the quirk), 05:50 on plain main 3e9fde9135, about 4 min after a
+start, while copying many small files: "timed out waiting for interrupt!" 3 times, reset, "Initialization timed out in state 2" (CSTS.RDY stays 1 after
+CC.EN=0; CAP.TO is 255 = 127 s), then "Device not accessible" for all I/O, then the panic this PR fixes. Seen as KDL photos (not here: serial number).
+evidence/diag-test-only.patch (this PR + logging; TEST ONLY): health and error log at attach; CSTS, PCIe link state and outstanding commands before a
+reset; after a failed reset a longer wait, a function level reset and a subsystem reset, each only logged.
+Results so far: health log: 1% used, 100% spare, 0 media errors, 0 error log entries, also after the failure. FLR and NSSR are supported. ASPM L1 and clock
+power management are on in the drive's link control (0x142), set by the firmware; RenkuOS has no ASPM code. Idea, not shown: the link does not leave L1.
+diag-aspm-off-test-only.patch switches it off for comparison.
+Not reproduced with the diagnostic driver: load.sh 75 min (85 rounds), then 6 restarts with burst.sh 8 min each (28 rounds). checkfs -c /boot 0/0/0.

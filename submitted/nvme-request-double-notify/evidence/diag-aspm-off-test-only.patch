@@ -1,0 +1,366 @@
+diff --git a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_ctrlr.c b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_ctrlr.c
+index 894f0733f8..ebc8d1cad1 100644
+--- a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_ctrlr.c
++++ b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_ctrlr.c
+@@ -988,6 +988,222 @@ static int nvme_ctrlr_init(struct nvme_ctrlr *ctrlr)
+ 	return 0;
+ }
+ 
++/* TEST ONLY: what the drive and its PCIe link report. */
++static void nvme_diag_state(struct nvme_ctrlr *ctrlr, const char *when)
++{
++	struct nvme_qpair *qpair;
++	uint32_t id = 0, cmdsts = 0, header = 0, value = 0, next;
++	union nvme_cap_register cap;
++	int i;
++
++	cap.raw = nvme_reg_mmio_read_8(ctrlr, cap.raw);
++	nvme_pcicfg_read32(ctrlr->pci_dev, &id, 0);
++	nvme_pcicfg_read32(ctrlr->pci_dev, &cmdsts, 4);
++	nvme_crit("DIAG %s: CSTS %#x CC %#x CAP %#llx (TO %u, NSSRS %u) VS %#x"
++		" PCI id %#x cmd/status %#x\n", when,
++		nvme_reg_mmio_read_4(ctrlr, csts.raw),
++		nvme_reg_mmio_read_4(ctrlr, cc.raw),
++		(unsigned long long)cap.raw, cap.bits.to, cap.bits.nssrs,
++		nvme_reg_mmio_read_4(ctrlr, vs.raw), id, cmdsts);
++
++	if (id != 0xffffffff && (cmdsts & 0x100000) != 0) {
++		nvme_pcicfg_read32(ctrlr->pci_dev, &next, 0x34);
++		next &= 0xfc;
++		for (i = 0; next != 0 && i < 48; i++) {
++			nvme_pcicfg_read32(ctrlr->pci_dev, &header, next);
++			if ((header & 0xff) == 0x10) {
++				uint32_t devcap = 0, dev = 0, link = 0;
++				nvme_pcicfg_read32(ctrlr->pci_dev, &devcap, next + 4);
++				nvme_pcicfg_read32(ctrlr->pci_dev, &dev, next + 8);
++				nvme_pcicfg_read32(ctrlr->pci_dev, &link, next + 0x10);
++				nvme_crit("DIAG %s: PCIe devcap %#x devctl/sta %#x"
++					" linkctl/sta %#x\n", when, devcap, dev, link);
++			} else if ((header & 0xff) == 0x01) {
++				nvme_pcicfg_read32(ctrlr->pci_dev, &value, next + 4);
++				nvme_crit("DIAG %s: PM csr %#x\n", when, value);
++			} else if ((header & 0xff) == 0x11) {
++				nvme_crit("DIAG %s: MSI-X control %#x\n", when, header >> 16);
++			}
++			next = (header >> 8) & 0xfc;
++		}
++	}
++
++	TAILQ_FOREACH(qpair, &ctrlr->active_io_qpairs, tailq) {
++		struct nvme_tracker *tr;
++		struct nvme_cpl *cpl = &qpair->cpl[qpair->cq_head];
++		struct nvme_cpl *last = &qpair->cpl[(qpair->cq_head
++			+ qpair->entries - 1) % qpair->entries];
++		int outstanding = 0;
++		LIST_FOREACH(tr, &qpair->outstanding_tr, list)
++			outstanding++;
++		if (outstanding == 0)
++			continue;
++		nvme_crit("DIAG %s: queue %u: sq_tail %u cq_head %u phase %u,"
++			" next cpl phase %u cid %u sqhd %u, last cpl cid %u sqhd %u,"
++			" outstanding %d\n", when, qpair->id, qpair->sq_tail,
++			qpair->cq_head, qpair->phase, cpl->status.p, cpl->cid,
++			cpl->sqhd, last->cid, last->sqhd, outstanding);
++		i = 0;
++		LIST_FOREACH(tr, &qpair->outstanding_tr, list) {
++			if (i++ == 8)
++				break;
++			nvme_crit("DIAG   cid %u opc %#x lba %llu cdw12 %#x\n", tr->cid,
++				tr->req->cmd.opc, (unsigned long long)tr->req->cmd.cdw10
++					| ((unsigned long long)tr->req->cmd.cdw11 << 32),
++				tr->req->cmd.cdw12);
++		}
++	}
++}
++
++/* TEST ONLY: after a failed reset, see what makes CSTS.RDY go away. */
++static bool nvme_diag_wait_not_ready(struct nvme_ctrlr *ctrlr, int seconds,
++	const char *what)
++{
++	int i;
++	uint32_t csts = 0;
++	for (i = 0; i < seconds * 10; i++) {
++		csts = nvme_reg_mmio_read_4(ctrlr, csts.raw);
++		if (csts != 0xffffffff && (csts & 1) == 0) {
++			nvme_crit("DIAG %s: CSTS %#x, not ready after %d ms\n", what, csts,
++				i * 100);
++			return true;
++		}
++		nvme_msleep(100);
++	}
++	nvme_crit("DIAG %s: CSTS still %#x after %d s\n", what, csts, seconds);
++	return false;
++}
++
++static void nvme_diag_after_failed_reset(struct nvme_ctrlr *ctrlr)
++{
++	uint32_t config[16], header = 0, devcap = 0, dev = 0, next = 0, msix = 0;
++	uint32_t pcie = 0, msixCap = 0;
++	union nvme_cap_register cap;
++	int i;
++
++	nvme_diag_state(ctrlr, "reset failed");
++	if (nvme_diag_wait_not_ready(ctrlr, 60, "waiting longer"))
++		return;
++
++	cap.raw = nvme_reg_mmio_read_8(ctrlr, cap.raw);
++	for (i = 0; i < 16; i++)
++		nvme_pcicfg_read32(ctrlr->pci_dev, &config[i], i * 4);
++	if (config[0] == 0xffffffff) {
++		nvme_crit("DIAG the drive is gone from the PCI bus\n");
++		return;
++	}
++	next = config[13] & 0xfc;
++	for (i = 0; next != 0 && i < 48; i++) {
++		nvme_pcicfg_read32(ctrlr->pci_dev, &header, next);
++		if ((header & 0xff) == 0x10)
++			pcie = next;
++		if ((header & 0xff) == 0x11) {
++			msixCap = next;
++			msix = header;
++		}
++		next = (header >> 8) & 0xfc;
++	}
++
++	if (pcie != 0) {
++		nvme_pcicfg_read32(ctrlr->pci_dev, &devcap, pcie + 4);
++		nvme_pcicfg_read32(ctrlr->pci_dev, &dev, pcie + 8);
++		if ((devcap & (1 << 28)) != 0) {
++			nvme_crit("DIAG trying a PCIe function level reset\n");
++			nvme_pcicfg_write32(ctrlr->pci_dev, (dev & 0xffff) | 0x8000,
++				pcie + 8);
++			nvme_msleep(500);
++			for (i = 4; i < 16; i++)
++				nvme_pcicfg_write32(ctrlr->pci_dev, config[i], i * 4);
++			nvme_pcicfg_write32(ctrlr->pci_dev, dev & 0xffff, pcie + 8);
++			nvme_pcicfg_write32(ctrlr->pci_dev, config[1] & 0xffff, 4);
++			if (msixCap != 0)
++				nvme_pcicfg_write32(ctrlr->pci_dev, msix, msixCap);
++			nvme_diag_state(ctrlr, "after function level reset");
++			if (nvme_diag_wait_not_ready(ctrlr, 30, "function level reset"))
++				return;
++		} else
++			nvme_crit("DIAG no function level reset supported\n");
++	}
++
++	if (cap.raw != ~0ULL && cap.bits.nssrs) {
++		nvme_crit("DIAG trying an NVM subsystem reset\n");
++		nvme_reg_mmio_write_4(ctrlr, nssr, 0x4e564d65);
++		nvme_msleep(2000);
++		for (i = 4; i < 16; i++)
++			nvme_pcicfg_write32(ctrlr->pci_dev, config[i], i * 4);
++		nvme_pcicfg_write32(ctrlr->pci_dev, config[1] & 0xffff, 4);
++		nvme_diag_state(ctrlr, "after subsystem reset");
++		nvme_diag_wait_not_ready(ctrlr, 30, "subsystem reset");
++	} else
++		nvme_crit("DIAG no subsystem reset supported\n");
++}
++
++/* TEST ONLY: switch ASPM and clock power management off on the drive. */
++static void nvme_diag_aspm_off(struct nvme_ctrlr *ctrlr)
++{
++	uint32_t header = 0, link = 0, next = 0;
++	int i;
++
++	nvme_pcicfg_read32(ctrlr->pci_dev, &next, 0x34);
++	next &= 0xfc;
++	for (i = 0; next != 0 && i < 48; i++) {
++		nvme_pcicfg_read32(ctrlr->pci_dev, &header, next);
++		if ((header & 0xff) == 0x10) {
++			nvme_pcicfg_read32(ctrlr->pci_dev, &link, next + 0x10);
++			nvme_crit("DIAG ASPM off: linkctl was %#x\n", link & 0xffff);
++			nvme_pcicfg_write32(ctrlr->pci_dev, link & 0xfefc, next + 0x10);
++		}
++		next = (header >> 8) & 0xfc;
++	}
++}
++
++/* TEST ONLY: the drive's own health and error log. */
++static void nvme_diag_health(struct nvme_ctrlr *ctrlr)
++{
++	struct nvme_health_information_page *health;
++	struct nvme_error_information_entry *errors;
++	void *buf = nvme_zmalloc(4096, 4096);
++	int i;
++
++	if (buf == NULL)
++		return;
++	health = buf;
++	if (nvme_admin_get_log_page(ctrlr, NVME_LOG_HEALTH_INFORMATION,
++			0xffffffff, buf, sizeof(*health)) == 0) {
++		nvme_crit("DIAG health: warning %#x temp %d C spare %u%% (limit %u%%)"
++			" used %u%%\n", health->critical_warning.raw,
++			(int)health->temperature - 273, health->available_spare,
++			health->available_spare_threshold, health->percentage_used);
++		nvme_crit("DIAG health: media errors %llu, error log entries %llu,"
++			" unsafe shutdowns %llu, power cycles %llu, hours %llu,"
++			" written %llu x 512000\n",
++			(unsigned long long)health->media_errors[0],
++			(unsigned long long)health->num_error_info_log_entries[0],
++			(unsigned long long)health->unsafe_shutdowns[0],
++			(unsigned long long)health->power_cycles[0],
++			(unsigned long long)health->power_on_hours[0],
++			(unsigned long long)health->data_units_written[0]);
++	} else
++		nvme_crit("DIAG reading the health log failed\n");
++
++	memset(buf, 0, 4096);
++	errors = buf;
++	if (nvme_admin_get_log_page(ctrlr, NVME_LOG_ERROR, 0xffffffff, buf,
++			(ctrlr->cdata.elpe >= 15 ? 16 : ctrlr->cdata.elpe + 1)
++				* sizeof(*errors)) == 0) {
++		for (i = 0; i < 16 && errors[i].error_count != 0; i++) {
++			nvme_crit("DIAG error %llu: queue %u cid %#x sct %u sc %#x"
++				" loc %#x lba %llu nsid %u\n",
++				(unsigned long long)errors[i].error_count, errors[i].sqid,
++				errors[i].cid, errors[i].status.sct, errors[i].status.sc,
++				errors[i].error_location, (unsigned long long)errors[i].lba,
++				errors[i].nsid);
++		}
++	} else
++		nvme_crit("DIAG reading the error log failed\n");
++	nvme_free(buf);
++}
++
+ /*
+  * Reset a controller.
+  */
+@@ -1004,6 +1220,7 @@ static int nvme_ctrlr_reset(struct nvme_ctrlr *ctrlr)
+ 		return 0;
+ 
+ 	ctrlr->resetting = true;
++	nvme_diag_state(ctrlr, "before reset");
+ 
+ 	/* Disable all queues before disabling the controller hardware. */
+ 	nvme_qpair_disable(&ctrlr->adminq);
+@@ -1018,6 +1235,7 @@ static int nvme_ctrlr_reset(struct nvme_ctrlr *ctrlr)
+ 		if (nvme_ctrlr_init(ctrlr) != 0) {
+ 			nvme_crit("Controller reset failed\n");
+ 			nvme_ctrlr_fail(ctrlr);
++			nvme_diag_after_failed_reset(ctrlr);
+ 			goto out;
+ 		}
+ 	}
+@@ -1130,6 +1348,10 @@ nvme_ctrlr_attach(struct pci_device *pci_dev,
+ 			goto err;
+ 	} while (ctrlr->state != NVME_CTRLR_STATE_READY);
+ 
++	nvme_diag_aspm_off(ctrlr);
++	nvme_diag_health(ctrlr);
++	nvme_diag_state(ctrlr, "attach");
++
+ 	return ctrlr;
+ 
+ err:
+diff --git a/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp b/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp
+index 3c76327abe..b79fba38c9 100644
+--- a/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp
++++ b/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp
+@@ -858,12 +858,17 @@ nvme_disk_bounced_io(nvme_disk_handle* handle, io_request* request)
+ 			strerror(status), request->RemainingBytes());
+ 		if (status != B_OK)
+ 			break;
++
++		// OperationFinished() has set the status: reset it, or a failure of the
++		// next operation would not be reported.
++		if (request->RemainingBytes() > 0)
++			request->SetUnfinished();
+ 	}
+ 
+ 	release_sem(handle->info->dma_buffers_sem);
+ 
+ 	// Notify() also takes care of UnlockMemory().
+-	if (status != B_OK && request->Status() == B_OK)
++	if (!request->IsFinished())
+ 		request->SetStatusAndNotify(status);
+ 	else
+ 		request->NotifyFinished();
+@@ -871,14 +876,19 @@ nvme_disk_bounced_io(nvme_disk_handle* handle, io_request* request)
+ }
+ 
+ 
+-static status_t
++/*!	Executes \a request, and always reports it as finished, also on failure.
++	The report may delete the request, so the caller must not touch it after.
++*/
++static void
+ do_io(nvme_disk_handle* handle, io_request* request)
+ {
+ 	CALLED();
+ 
+ 	const off_t ns_end = (handle->info->capacity * handle->info->block_size);
+-	if ((request->Offset() + (off_t)request->Length()) > ns_end)
+-		return ERANGE;
++	if ((request->Offset() + (off_t)request->Length()) > ns_end) {
++		request->SetStatusAndNotify(ERANGE);
++		return;
++	}
+ 
+ 	nvme_io_request nvme_request;
+ 	memset(&nvme_request, 0, sizeof(nvme_io_request));
+@@ -894,7 +904,8 @@ do_io(nvme_disk_handle* handle, io_request* request)
+ 		status = buffer->LockMemory(request->TeamID(), request->IsWrite());
+ 		if (status != B_OK) {
+ 			TRACE_ERROR("failed to lock memory: %s\n", strerror(status));
+-			return status;
++			request->SetStatusAndNotify(status);
++			return;
+ 		}
+ 		// SetStatusAndNotify() takes care of unlocking memory if necessary.
+ 
+@@ -908,7 +919,7 @@ do_io(nvme_disk_handle* handle, io_request* request)
+ 		if (vtophys == NULL) {
+ 			TRACE_ERROR("failed to allocate memory for iovecs\n");
+ 			request->SetStatusAndNotify(B_NO_MEMORY);
+-			return B_NO_MEMORY;
++			return;
+ 		}
+ 
+ 		for (size_t i = 0; i < buffer->VecCount(); i++) {
+@@ -930,7 +941,7 @@ do_io(nvme_disk_handle* handle, io_request* request)
+ 			if (status != B_OK) {
+ 				TRACE_ERROR("I/O get_memory_map failed: %s\n", strerror(status));
+ 				request->SetStatusAndNotify(status);
+-				return status;
++				return;
+ 			}
+ 
+ 			nvme_request.iovec_count += entries;
+@@ -983,7 +994,8 @@ do_io(nvme_disk_handle* handle, io_request* request)
+ 
+ 	if (bounceAll) {
+ 		// Let the bounced I/O routine take care of everything from here.
+-		return nvme_disk_bounced_io(handle, request);
++		nvme_disk_bounced_io(handle, request);
++		return;
+ 	}
+ 
+ 	// No bouncing was required.
+@@ -995,7 +1007,7 @@ do_io(nvme_disk_handle* handle, io_request* request)
+ 	if (status != B_OK) {
+ 		TRACE_ERROR("I/O failed early: %s\n", strerror(status));
+ 		request->SetStatusAndNotify(status);
+-		return status;
++		return;
+ 	}
+ 
+ 	const uint32 max_io_blocks = handle->info->max_io_blocks;
+@@ -1036,7 +1048,6 @@ do_io(nvme_disk_handle* handle, io_request* request)
+ 	request->SetTransferredBytes(status != B_OK,
+ 		(nvme_request.lba_start * block_size) - rounded_pos);
+ 	request->SetStatusAndNotify(status);
+-	return status;
+ }
+ 
+ 
+@@ -1068,9 +1079,7 @@ nvme_disk_io(void* cookie, io_request* request)
+ 
+ 	while (!owner.requests_queue.IsEmpty()) {
+ 		request = owner.requests_queue.RemoveHead();
+-		status_t status = do_io(handle, request);
+-		if (status != B_OK && !request->IsFinished())
+-			request->SetStatusAndNotify(status);
++		do_io(handle, request);
+ 	}
+ 
+ 	requestOwnersLocker.Lock();
