@@ -5,3 +5,10 @@ Found: submitted/nvme-request-double-notify/STATUS (2026-12-17 entries), the dri
 Limits known so far: the register read was seen to help once; two hangs (05:50, 09:50) were not helped by register reads or any reset, those only the quirk can prevent.
 Interplay: #1513 changes the same driver (other functions); check the merge.
 To do: build x86_64 and x86_gcc2; laptop: driver with part 1 only and ASPM on (must recover within about 5 s without a reset), then both; stress; forks; REVIEW.md; PR.md.
+
+2026-12-17 15:34-15:43, laptop, driver "nr" (part 1 only, built on main WITHOUT #1513, dc2245a0), ASPM on: 2 clean passes, then in the third: two interrupt timeouts,
+polling, 30 s timeout, reset failed ("Initialization timed out in state 2"), reads "Device not accessible", then KDL: PANIC acquire_spinlock ... (value: deadbeef)
+in "page writer: /dev/disk/nvme/0/r", IORequest::SetStatusAndNotify() <- nvme_disk_io(): the first panic of #1513 (my mistake: test driver without it). Photo local.
+So: the register read did not bring this one back. It was the kind of hang of 05:50/09:50 (controller unresponsive); part 1 helps only with the held-up completions.
+That makes part 2 (ASPM off) the part that matters; part 1 stays as a cheap recovery for the milder case. Comment with the panic posted on #1513.
+Next: both parts built WITH #1513 (v121, VM 108), laptop: nq only, many passes.
