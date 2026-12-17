@@ -89,6 +89,8 @@
  * 60 BView whose layout comes before it and whose AllUnarchived() ran,
  *    a later view failing: the layout stays the view's (the cleanup
  *    must not delete it); run it under the guarded heap too
+ * 70 BTabView next to a view that nothing owns (named only as the layout of
+ *    another) and that names a tab's view as its child, a later view failing
  * Set ARCHTEST_DUMP to print the archive that is instantiated.
  */
 
@@ -1081,6 +1083,52 @@ run_test(int test)
 			bool text = strcmp(tip->Text(), "tip") == 0;
 			tip->ReleaseReference();
 			result(test, hasView && text, "view made, text set, released");
+			break;
+		}
+		case 70:
+		{
+			// A view that nothing owns (only named as the layout of another)
+			// names the view of a tab as its child. A later object fails, so
+			// the unarchiver deletes the first view, with its children; the
+			// tab deletes its view too.
+			BView* real = new BView(BRect(0, 0, 300, 200), "parent", 0, 0);
+			BTabView* tabView = new BTabView(BRect(0, 0, 200, 100), "tv");
+			tabView->AddTab(new BView(BRect(0, 0, 10, 10), "page1", 0, 0));
+			tabView->AddTab(new BView(BRect(0, 0, 10, 10), "page2", 0, 0));
+			tabView->Select(0);
+			real->AddChild(tabView);
+			real->AddChild(new BView(BRect(0, 0, 10, 10), "taker", 0, 0));
+			real->AddChild(new BView(BRect(0, 0, 10, 10), "fails", 0, 0));
+			real->AddChild(new BView(BRect(0, 0, 10, 10), "namer", 0, 0));
+			BMessage archive;
+			real->Archive(&archive, true);
+			delete real;
+			int32 tabs, taker, fails, namer, page2;
+			BMessage tabsArchive, takerArchive, failsArchive, namerArchive;
+			if (archive.FindInt32("_views", 0, &tabs) != B_OK
+				|| archive.FindInt32("_views", 1, &taker) != B_OK
+				|| archive.FindInt32("_views", 2, &fails) != B_OK
+				|| archive.FindInt32("_views", 3, &namer) != B_OK
+				|| !managed_object(archive, tabs, tabsArchive)
+				|| !managed_object(archive, taker, takerArchive)
+				|| !managed_object(archive, fails, failsArchive)
+				|| !managed_object(archive, namer, namerArchive)
+				|| tabsArchive.FindInt32("_view_list", 1, &page2) != B_OK
+				|| tabs > taker || taker > fails || fails > namer) {
+				result(test, false, "unexpected archive");
+				break;
+			}
+			archive.RemoveData("_views", 1);
+			takerArchive.RemoveName("_views");
+			takerArchive.AddInt32("_views", page2);
+			replace_managed_object(archive, taker, takerArchive);
+			failsArchive.RemoveName("BView:layout");
+			failsArchive.AddInt32("BView:layout", 999);
+			replace_managed_object(archive, fails, failsArchive);
+			namerArchive.RemoveName("BView:layout");
+			namerArchive.AddInt32("BView:layout", taker);
+			replace_managed_object(archive, namer, namerArchive);
+			archive_attach_and_delete(test, make(archive));
 			break;
 		}
 		case 55:

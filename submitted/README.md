@@ -12,7 +12,7 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | picturebutton-archive | [1376](https://github.com/RenkuOS/Source/pull/1376) | BPictureButton: work without pictures from an archive | BArchivable fuzzing |
 | splitview-archive-layout | [1380](https://github.com/RenkuOS/Source/pull/1380) | BSplitView: always have a split layout after unarchiving | BArchivable fuzzing |
 | unarchiver-cast-ownership | [1388](https://github.com/RenkuOS/Source/pull/1388) | BUnarchiver: take ownership only of an object of the right type | BArchivable fuzzing |
-| tabview-view-owner | [1398](https://github.com/RenkuOS/Source/pull/1398) | Archives: one owner for the views of tabs | BArchivable fuzzing; depends on #1382, #1379 |
+| tabview-view-owner | [1398](https://github.com/RenkuOS/Source/pull/1398) | Archives: one owner for the views of tabs | BArchivable fuzzing |
 | menuitem-no-label | [1400](https://github.com/RenkuOS/Source/pull/1400) | BMenuItem: work without a label | BArchivable fuzzing |
 | texttooltip-archive | [1401](https://github.com/RenkuOS/Source/pull/1401) | BTextToolTip: make the text view when unarchiving | BArchivable fuzzing |
 | unicodechar-bounded-utf8 | [1402](https://github.com/RenkuOS/Source/pull/1402) | BUnicodeChar: never read past the end in FromUTF8() | BArchivable fuzzing |
