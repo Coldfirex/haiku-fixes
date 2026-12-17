@@ -182,7 +182,7 @@ FFmpeg libraries in the image (packages linked against ffmpeg6).
 ## Headless boot (boot to a command line): what is left (user request, saved 2026-12-13)
 
 Merged: #1362 (registrar shutdown deadlock without app_server), #1371 (launch_daemon drops a job
-amended by settings/launch). Still open: #1377 (BApplication says why it failed and exits 1). Today headless works with a
+amended by settings/launch). #1377 (BApplication says why it failed and exits 1) is merged. Today headless works with a
 /boot/system/settings/user_launch/ override that disables x-vnd.Haiku-app_server, x-vnd.Be-TRAK, x-vnd.Be-TSKB,
 x-vnd.Be-POST and launches /system/bin/consoled (notes: memory renkuos-headless-boot; scripts in
 submitted/registrar-headless-shutdown/).

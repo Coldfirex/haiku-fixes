@@ -252,6 +252,10 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | bitmap-row-size | [1393](https://github.com/RenkuOS/Source/pull/1393) | `841294db` | BBitmap: refuse a row length whose bitmap size does not fit in int32 |
 | unarchiver-legacy-archive | [1392](https://github.com/RenkuOS/Source/pull/1392) | `1963a9a5` | BUnarchiver: no debugger() call for an archive without a manager |
 | tabview-archive-container | [1382](https://github.com/RenkuOS/Source/pull/1382) | `535b0729` | BTabView: fix unarchiving of tab views |
+| unicodechar-bounded-utf8 | [1402](https://github.com/RenkuOS/Source/pull/1402) | `3e7de034` | BUnicodeChar: never read past the end in FromUTF8() |
+| texttooltip-archive | [1401](https://github.com/RenkuOS/Source/pull/1401) | `f3932a43` | BTextToolTip: make the text view when unarchiving |
+| menuitem-no-label | [1400](https://github.com/RenkuOS/Source/pull/1400) | `1286e97b` | BMenuItem: work without a label |
+| tabview-view-owner | [1398](https://github.com/RenkuOS/Source/pull/1398) | `0dfbe172` | Archives: one owner for the views of tabs |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 
