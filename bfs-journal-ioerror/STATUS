@@ -146,3 +146,5 @@ with and without a detached sub transaction; then unmount, remount (replay), che
 <- Journal::Unlock() <- bfs_create(). Evidence: block-cache-failed-read/evidence/journal-panic-bad-sector-108-x86_64.txt; setup in perf-scaling's bd64.sh.
 This branch replaces that panic with _FailTransaction() (Journal.cpp ~916-927). => Use this exact setup as the test for this branch and the
 end-transaction fixup: expect an I/O error to the caller, no panic, then unmount, remount, checkfs -c.
+
+2026-12-17: overlap: perf-scaling #1572 (bfs-aborted-remove) changes Inode.cpp and kernel_interface.cpp; this branch changes kernel_interface.cpp (+151) and Inode.h. Check text and meaning (aborted remove vs _FailTransaction) before submitting; whichever merges second rebases.
