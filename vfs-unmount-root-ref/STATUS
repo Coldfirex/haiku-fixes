@@ -35,3 +35,13 @@ Result: no code change needed. PR.md drafted. Left before PR: the two tests abov
 Test script for the two tests: scratchpad i1448/vfsmount.sh (runs on the VM; N rounds each). Joint diff of the three own patches on 4015550761: i1448/joint-1448-4015.diff (local branch joint-1448-4015); perf-scaling asked for their rebased versions.
 
 2026-12-17: joint test build for the 64-bit soak: local branch joint-1448-4015 (11d6128ac8) = perf-scaling pw-stack6 (37fbed2e4b: page-writer-unwritable-rest, vfs-notifier-vnode-free, page-writer-failed-writes, block-cache-failed-read on main 4015550761) + the three own #1448 patches. Diff: scratchpad i1448/joint-1448-4015.diff (md5 5e5c901b). Not built yet; waits for a free VM.
+
+2026-12-17 17:20-17:35, VM 109 (x86_gcc2), joint build 11d6128ac8 (kernel f5dd924e, usb_disk 767adf4a, proven loaded), vfsmount.sh:
+- my first counting was wrong: /dev/disk/virtual/files keeps an empty devfs directory per deleted file device. Counted with
+  "diskimage list" instead.
+- test 1 (failing mount of a new image, deleter under the locks): 50 of 50 clean, no file device left. Stock: 100 of 100 clean.
+- test 2 (two mounts of one new image at once): one file device stays registered after the first round, ON STOCK TOO (2732 kernel
+  5106ec28): pre-existing bug, not from this patch. Never both mounts worked.
+- PROBLEM: both mounts refused with "busy": joint 30 of 200 and 7 of 31 rounds; STOCK 1 of 100. Most likely commit 2 (file device and
+  partition now looked up before the locks), not proven. To find before the PR: where the second B_BUSY comes from (IsBusy() of a new
+  device being scanned?). The mount loop images j1091/j1092 also stayed registered after mloop (not compared with stock).

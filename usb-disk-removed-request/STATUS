@@ -25,3 +25,11 @@ to do: Revert plan, PR.md, stress tests and REVIEW.md still open; not submitted.
 Result: no change needed. PR.md drafted. Left before PR: 64-bit soak of the joint build.
 
 2026-12-17: joint test build for the 64-bit soak: local branch joint-1448-4015 (11d6128ac8) = perf-scaling pw-stack6 (37fbed2e4b: page-writer-unwritable-rest, vfs-notifier-vnode-free, page-writer-failed-writes, block-cache-failed-read on main 4015550761) + the three own #1448 patches. Diff: scratchpad i1448/joint-1448-4015.diff (md5 5e5c901b). Not built yet; waits for a free VM.
+
+2026-12-17 16:44-17:16, VM 109 (x86_gcc2), joint build 11d6128ac8 on main 4015550761 WITHOUT any BFS change (stock bfs aa58bc87):
+5 of 5 unplug rounds ended in PANIC "last transaction (N) still open!" in cache_start_transaction() <- bfs Journal::Lock() <-
+Transaction::Start() <- bfs_create()/bfs_write_attr() of the writing cp (screens run-v109-1644/r1-kill-dead.png, r2-dead.png).
+Yesterday's 32-bit run (5 of 5 clean) had the BFS series (bfs-journal-ioerror-1448) in the build. So with the kernel fixes, failed
+writes now reach BFS, and stock BFS leaves a block cache transaction open after a failed end (the be1129769f case) and panics on the
+next one. Stock kernel + stock BFS hung instead (unmount stuck). => The kernel #1448 fixes must not go out before a BFS journal fix,
+or #1448 changes from a hang to a panic. Same note in io-scheduler-notifier-teardown and bfs-journal-ioerror.
