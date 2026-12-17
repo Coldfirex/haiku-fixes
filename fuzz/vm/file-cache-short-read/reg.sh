@@ -1,0 +1,3 @@
+cd ~/b111; md5sum /boot/system/kernel_x86 | cut -c1-8; which stress-ng; mkdir -p ~/b111/st; cd ~/b111/st
+for s in "hdd 4" "fallocate 2" "mmap 2" "seek 2" "readahead 2" "file-ioctl 2" "copy-file 2" "sendfile 2" "iomix 2"; do set -- $s; timeout 200 stress-ng --$1 $2 --verify -t 25 --temp-path ~/b111/st 2>&1 | grep -v 'dispatching\|setting to\|metrics' | tail -2 | cut -c1-150; echo "$1 rc ${PIPESTATUS[0]}"; done
+cd ~; rm -rf ~/b111/st; sync; checkfs -c /boot 2>&1 | tr '\r' '\n' | grep -v 'nodes processed'; echo "checkfs exit ${PIPESTATUS[0]}"; grep -a 'PANIC\|ASSERT' /var/log/syslog | tail -3; echo REGEND

@@ -11,5 +11,12 @@ file_cache: read() of a file that is being shortened returns old memory. Branch 
 2. 2-file-cache-clear-short-read.patch: memory low, read_from_file() past the cache: ignores a short transfer. From reading the code.
    CORRECTION: the first test (shortread.c) was bad with and without this patch; it had found bug 1. sr2.c tells them apart (own marker / foreign bytes).
 
-Running (VM 109): base 2d7904af, patch 1, patches 1+2, each sr2.sh: 3 x 60 s memory free, 3 x 120 s memory low.
-Then: x86_64, completeness review, REVIEW.md, in-tree test if easy.
+x86_gcc2 (VM 109, 2732 with #1136; sr2.sh, results/): wrong reads, bytes of another team or never stored
+                     kernel     memory free         memory low
+  base               2d7904af   44 of 141957        142 of 172151
+  patch 1            dc5a9e69    0 of 199232         17 of 290882
+  patches 1 and 2    37d361a3    0 of 171751          0 of 121600
+So both bugs are real, and each patch is needed. With both: reg.sh (stress-ng hdd, mmap, seek, file-ioctl, iomix ... --verify) no failure, checkfs 0 / 0 / 536164
+(the leaked blocks are old on this VM: same number with stock, submitted/bfs-visitor-vnode-refs).
+
+Next: x86_64 (packages ready: base 87474a76, 1 17071f6d, 1+2 46c612f3), completeness review, REVIEW.md, in-tree test if easy.
