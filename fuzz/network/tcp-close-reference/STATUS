@@ -1,5 +1,5 @@
-State: 2026-12-16, branch tcp-close-reference 6f5ebd9865 (local). REPRODUCED on x86_64 with a forced test, and the fix stops it there (see "Forced test" at the end).
-The wild panic ("count is negative") was not hit again. 32-bit: not tested. No PR yet.
+State: READY, branch tcp-close-reference 6f5ebd9865 (local), PR.md final, waits for the user to see the text. Reproduced and fixed on x86_64 and x86_gcc2 with the forced tests.
+The wild panic ("count is negative") was not hit again.
 Seen TWICE (both with the #1529 stack, thread "server"): VM 108, x86_64, stock 2732 tcp module, network stack with #1529, kernel with page writer patches: panic "reference (use) count
 is negative" in close() (panic-tcp-close.txt), once in 120+ runs of the PR watcher's nstest quitstress. VM 109 (32-bit, stock
 network): none in that morning's runs.
@@ -27,3 +27,10 @@ Same test stack with the 500 ms delay, without #1529.
   fixed tcp (40e41de8): the test ends, no panic
   stock tcp (78544b9f): general protection fault in WeakPointer::Put() from socket_free() from close(), pointer 0xdeadbeefdeadbeef
 32-bit: running (v90, VM 109). PR text drafted in PR.md; open after the 32-bit results and the user's look at it.
+32-bit (v90, 2026-12-16, VM 109, main c95e3026c6, tcp.fix cb0bf790 / tcp.stock 2af101c8, stack with the 500 ms delay, all proven loaded):
+  fixed: force.c 20 of 20, force2.c 8 connections, no panic. stock: both panic, page fault in WeakPointer::Put() from socket_free() from close(), 0xdeadbeef.
+Completeness review on the merge with main 3e9fde9135: all users of FLAG_CLOSED read. _RetireForSynchronize() (new reader) needs the flag set and hands the
+reference to SegmentReceived(), which releases it once: right. _SendReset() reads the flag only with force == false, and nobody calls it that way.
+Timer and SegmentReceived() both change the flag with fLock held. A timer hook after the flag is cleared only sets FLAG_DELETE_ON_CLOSE. No new allocation or lock.
+REVIEW.md: one commit, one file, no new interface, tests above, no test in the tree (needs a changed stack module).
+existing-prs rechecked 2026-12-16: none; open #1523, #1440, #1418 touch the file. air/OS and Haiku master have the same code. R5OS: repository not found under the name tried, not checked.

@@ -21,15 +21,16 @@ Revert this commit (`src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp`).
 
 ## How this was tested
 
-The window is short: from `Free()` unlocking the endpoint until `close()` drops its reference. For the tests, the network stack module got a delay of 500 ms there (not part of this PR), and only the tcp module was exchanged.
+The window is short: from `Free()` unlocking the endpoint until `close()` drops its reference. For the tests, the network stack module got a delay of 500 ms there (not part of this PR), and only the tcp module was exchanged. Built from main c95e3026c6; the change merges cleanly with main 3e9fde9135, which was checked by reading, not built.
 
 | test | before | with this change |
 |---|---|---|
 | two segments during `close()`, x86_64 | panic in the first round | 20 of 20 rounds pass |
 | one segment during `close()`, 2MSL timer already expired, x86_64 | panic | 8 connections pass |
-| both, x86_gcc2 | TODO | TODO |
+| two segments during `close()`, x86_gcc2 | panic | 20 of 20 rounds pass |
+| one segment during `close()`, 2MSL timer already expired, x86_gcc2 | panic | 8 connections pass |
 
-Both panics were general protection faults in `WeakPointer::Put()`, called from `close()`, with the pointer `0xdeadbeefdeadbeef` (freed memory).
+All four panics were in `WeakPointer::Put()`, called from `close()`, with a pointer read from freed memory (`0xdeadbeef`).
 
 Without the delay, 42 runs of the stress test with this change had no panic. That does not show much: 194 later runs without the change had none either.
 
