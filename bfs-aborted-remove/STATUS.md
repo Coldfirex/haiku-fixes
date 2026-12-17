@@ -32,7 +32,11 @@ file held open by another process, attributes, 8 workers for 2 minutes, checkfs.
 - First version, x86_gcc2, VM 109: without the fix one failed rm panics with the assertion above (evidence/panic-without-fix-x86.txt).
   With it unlink, rmdir, rename and open files passed, no panic in about 3600 rounds of the workers. The attribute case failed in 3 of 3
   (bug 2), and 27 checks after it failed, at least partly because it shifted the test's "fail every second time" counter.
-- Second version, both architectures: running.
+- Second version, x86_64, VM 108: passed, bfs bd44ab1b. All checks in 3 rounds with 3 kinds of failure (last write back, end of the
+  transaction, end of the transaction plus a failed reread), then 3743 rounds of 8 workers; used blocks the same before and after, checkfs -c
+  exit 0, 0/0/0. Without the fix (4aa0f13b) the first failed rm panics. Output: evidence/fail-deletes-108-x86_64.txt
+- Second version, x86_gcc2, VM 109: running.
+- Without forced failures (rename to a longer name over an existing file on a full disk, soak): running on x86_64.
 
 ## To do
 Results of the second version, soak without injected failures on both architectures, a full disk with renames, REVIEW.md, PR.md.

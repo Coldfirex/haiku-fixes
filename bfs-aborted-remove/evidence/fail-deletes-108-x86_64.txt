@@ -1,0 +1,178 @@
+afd8fa85e6 TEST ONLY: fail the reread of the inode, too
+jam 0 16:21
+fix: TESTFAIL strings 3, unremove_vnode used in TransactionDone 1
+BUILT fix kernel 7c5123b8 bfs bd44ab1b
+13ef7046ae TEST ONLY: fail the reread of the inode, too
+jam 0 16:23
+base: TESTFAIL strings 3, unremove_vnode used in TransactionDone 0
+BUILT base kernel 7c5123b8 bfs 4aa0f13b
+    uninstall package haiku_devel-r1~beta6_hrev60072_2732-1
+    upgrade package haiku-r1~beta6_hrev60072_2732-1 to r1~beta6_hrev60072_2914-140 from local file
+== fix loaded: 7c5123b8 bd44ab1b 
+ok   unlink failwb 1
+ok   rmdir failwb 1
+ok   rename failwb 1
+rm: cannot remove 'sub/t-failwb': I/O error
+ok   open file failwb 1
+ok   deleted while another process holds it open failwb 1
+ok   attribute failwb 1
+ok   small over large attribute failwb 1
+ok   unlink failtx 1
+ok   rmdir failtx 1
+ok   rename failtx 1
+rm: cannot remove 'sub/t-failtx': I/O error
+ok   open file failtx 1
+ok   deleted while another process holds it open failtx 1
+ok   attribute failtx 1
+ok   small over large attribute failtx 1
+ok   unlink failrr 1
+ok   rmdir failrr 1
+ok   rename failrr 1
+rm: cannot remove 'sub/t-failrr': I/O error
+ok   open file failrr 1
+ok   deleted while another process holds it open failrr 1
+ok   attribute failrr 1
+ok   small over large attribute failrr 1
+ok   unlink failwb 2
+ok   rmdir failwb 2
+ok   rename failwb 2
+rm: cannot remove 'sub/t-failwb': I/O error
+ok   open file failwb 2
+ok   deleted while another process holds it open failwb 2
+ok   attribute failwb 2
+ok   small over large attribute failwb 2
+ok   unlink failtx 2
+ok   rmdir failtx 2
+ok   rename failtx 2
+rm: cannot remove 'sub/t-failtx': I/O error
+ok   open file failtx 2
+ok   deleted while another process holds it open failtx 2
+ok   attribute failtx 2
+ok   small over large attribute failtx 2
+ok   unlink failrr 2
+ok   rmdir failrr 2
+ok   rename failrr 2
+rm: cannot remove 'sub/t-failrr': I/O error
+ok   open file failrr 2
+ok   deleted while another process holds it open failrr 2
+ok   attribute failrr 2
+ok   small over large attribute failrr 2
+ok   unlink failwb 3
+ok   rmdir failwb 3
+ok   rename failwb 3
+rm: cannot remove 'sub/t-failwb': I/O error
+ok   open file failwb 3
+ok   deleted while another process holds it open failwb 3
+ok   attribute failwb 3
+ok   small over large attribute failwb 3
+ok   unlink failtx 3
+ok   rmdir failtx 3
+ok   rename failtx 3
+rm: cannot remove 'sub/t-failtx': I/O error
+ok   open file failtx 3
+ok   deleted while another process holds it open failtx 3
+ok   attribute failtx 3
+ok   small over large attribute failtx 3
+ok   unlink failrr 3
+ok   rmdir failrr 3
+ok   rename failrr 3
+rm: cannot remove 'sub/t-failrr': I/O error
+ok   open file failrr 3
+ok   deleted while another process holds it open failrr 3
+ok   attribute failrr 3
+ok   small over large attribute failrr 3
+concurrent 16:25:30
+worker 8: 468 rounds
+worker 2: 470 rounds
+worker 3: 474 rounds
+worker 6: 465 rounds
+worker 4: 465 rounds
+worker 5: 471 rounds
+worker 7: 463 rounds
+worker 1: 467 rounds
+trash
+before:  Used Blocks:    8.5 MiB (4366 blocks)
+after:   Used Blocks:    8.5 MiB (4366 blocks)
+unmounted
+checkfs exit 0
+        7 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		0
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		7 (264.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+injected failures: 40
+ALL-END bad 0
+   3123 TESTFAIL reread
+   5043 TESTFAIL transaction
+      3 TESTFAIL writeback at-failwb
+      3 TESTFAIL writeback au-failwb
+    607 TESTFAIL writeback b-failwb
+   1207 TESTFAIL writeback d-failwb
+   1107 TESTFAIL writeback f-failwb
+      3 TESTFAIL writeback o-failwb
+      3 TESTFAIL writeback p-failwb
+      6 TESTFAIL writeback t-failwb
+    upgrade package haiku-r1~beta6_hrev60072_2914-140 to r1~beta6_hrev60072_2914-141 from local file
+== base loaded: 7c5123b8 4aa0f13b 
+Read from remote host the VM: Connection reset by peer
+client_loop: send disconnect: Connection reset by peer
+== base: test did not end
+      1 PANIC: ASSERT FAILED (../src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp:384): (inode->Flags() & INODE_DELETED) != 0
+      1 TESTFAIL transaction
+PANIC: ASSERT FAILED (../src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp:384): (inode->Flags() & INODE_DELETED) != 0
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 450 "rm" running on CPU 0
+stack trace for thread 450 "rm"
+    kernel stack: 0xffffffff819e2000 to 0xffffffff819e7000
+      user stack: 0x00007f850cd0f000 to 0x00007f8510d0f000
+frame                       caller             <image>:function + offset
+ 0 ffffffff819e6970 (+  32) ffffffff801706fb   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff819e69c0 (+  80) ffffffff800bee90   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff819e6a20 (+  96) ffffffff800c0719   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff819e6a80 (+  96) ffffffff800c0aa6   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff819e6b70 (+ 240) ffffffff800c0e94   <kernel_x86_64> panic + 0xb4
+ 5 ffffffff819e6bc0 (+  80) ffffffff815a89d1   <bfs> bfs_remove_vnode(fs_volume*, fs_vnode*, bool) + 0x161
+ 6 ffffffff819e6c10 (+  80) ffffffff80115147   <kernel_x86_64> free_vnode(vnode*, bool) + 0x267
+ 7 ffffffff819e6c70 (+  96) ffffffff801169a6   <kernel_x86_64> dec_vnode_ref_count[clone .isra.0] (vnode*, bool, bool) + 0x446
+ 8 ffffffff819e6ca0 (+  48) ffffffff8011f7b0   <kernel_x86_64> put_vnode + 0xa0
+ 9 ffffffff819e6cd0 (+  48) ffffffff815a055c   <bfs> Transaction::NotifyListeners[clone .localalias] (bool) + 0x6c
+10 ffffffff819e6d10 (+  64) ffffffff815a0790   <bfs> Journal::Unlock[clone .localalias] (Transaction*, bool) + 0x50
+11 ffffffff819e6d90 (+ 128) ffffffff815a8214   <bfs> bfs_unlink(fs_volume*, fs_vnode*, char const*) + 0x124
+12 ffffffff819e6ed0 (+ 320) ffffffff8011ea9d   <kernel_x86_64> common_unlink(int, char*, bool) + 0x5d
+13 ffffffff819e6f20 (+  80) ffffffff80125ccc   <kernel_x86_64> _user_unlink + 0x7c
+14 ffffffff819e6f30 (+  16) ffffffff801726f3   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff819e6f30 (end = 0xffffffff819e6ff8)
+ rax 0x80                  rbx 0x7e70e49100          rcx 0x12e7ddf629c
+ rdx 0x0                   rsi 0x7e70e4a000          rdi 0xffffff9c
+ rbp 0x7f8510d0e690         r8 0x7e70e4a000           r9 0x7f8510d0e76c
+ r10 0xfefefefefefefeff    r11 0x246                 r12 0x0
+ r13 0x7e70e4b000          r14 0x7f8510d0e840        r15 0x7e70e49100
+ rip 0x12e7ddf629c         rsp 0x7f8510d0e678     rflags 0x246
+ vector: 0x63, error code: 0x0
+15 00007f8510d0e690 (+   0) 0000012e7ddf629c   </boot/system/lib/libroot.so> _kern_unlink + 0x0c
+16 00007f8510d0e740 (+ 176) 0000004541ad9efd   </boot/system/bin/rm> usage (nearest) + 0x35d
+17 00007f8510d0e820 (+ 224) 0000004541ada6a9   </boot/system/bin/rm> rm + 0xf9
+18 00007f8510d0e910 (+ 240) 0000004541ad962d   </boot/system/bin/rm> main + 0x3cd
+19 00007f8510d0e940 (+  48) 0000004541ad98be   </boot/system/bin/rm> _start + 0x3e
+20 00007f8510d0e980 (+  64) 00000160d17f2144   </boot/system/runtime_loader> runtime_loader + 0x124
+21 0000000000000000 (+   0) 00007ffffe31b258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt
+stack trace for thread 450 "rm"
+    kernel stack: 0xffffffff819e2000 to 0xffffffff819e7000
+      user stack: 0x00007f850cd0f000 to 0x00007f8510d0f000
+frame                       caller             <image>:function + offset
+ 0 ffffffff819e66e0 (+  32) ffffffff800c1fb9   <kernel_x86_64> invoke_command_trampoline(void*) + 0x19
+ 1 ffffffff819e6700 (+  32) ffffffff801706fb   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 2 ffffffff819e6750 (+  80) ffffffff800bee90   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+rolled back
+`-> pre-base-update-claude      2026-12-07 12:04:4
+ `-> current                                      
+AR64B-DONE
