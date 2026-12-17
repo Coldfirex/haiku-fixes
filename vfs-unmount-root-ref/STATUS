@@ -14,3 +14,21 @@ tests: VM 108 (x86_64) with the other #1448 fixes and page-writer-failed-writes:
 open: an empty "trash" folder stays in a mount point after quick mount/unmount loops (patched 4 of 4 runs, stock 0 of 2); probably Tracker, not proven.
 
 2026-12-16, 32-bit: VM 109 (x86_gcc2), joint build with the other #1448 fixes and perf-scaling's four page writer/vnode fixes on main 4641666a1f, proven loaded before every round: USB unplug during a copy 5 of 5 clean (3 with a running unmount), boot disk file intact 5 of 5, 1200 image mounts ok, no panic. Soak by perf-scaling on the same build: 6 x 300 s, 572 copies, 0 bad. Not tested alone, no stock 32-bit control. Still open: 64-bit soak of the full set, REVIEW.md, PR.md.
+
+2026-12-17 review (reading, main 4015550761; vfs.cpp changed since the patch base (#1361, #1311, 05bb456063), both commits still apply cleanly):
+- only fs_mount() and fs_unmount() take sMountOpLock, and only they lock a disk device in fs/: no other sibling.
+- fs_unmount(): mount IDs are never reused, so find_mount(mountID) after relocking proves the same fs_mount object still exists; while it
+  exists it keeps its partition registered, so "partition" is valid after the gap. deviceID is read before the unlock. Relock order
+  sMountOpLock -> sMountLock as before. DDM's forced unmount already holds the device lock: rw_lock write locks are recursive for the holder,
+  as stock already relied on. A gone mount now returns B_BAD_VALUE instead of panic() (also for the ID path).
+- fs_mount(): the file device deleter is now declared after the locks, so it runs with the device write-locked and registered
+  (DeleteFileDevice() -> nested write lock, _RemoveDevice() only marks it removed; the last registrar frees it). Early returns before the
+  deleter (RegisterPartition(id)/WriteLockDevice(id) failing) leak nothing: both fail only when the device is no longer in the list.
+  Hand-over of owns_file_device to the other mount is done under sMountOpLock + sMountLock, so that mount cannot go away meanwhile.
+- untested paths: a failing mount of a NEW image file (deleter under the locks) and the hand-over race (needs two threads, the creator
+  losing). TEST TO ADD on a VM: loop mounting an image without a file system, check no file device is left (/dev/disk/virtual/files) and
+  no hang; two threads mounting one new image at once.
+- 32/64-bit: no type changes. 80 cols ok. Comments match the code (sMountOpLock doc updated).
+- REVIEW.md: VFS, high risk; one file, two commits, +71/-32; Signed-off-by + Assisted-by; no ABI change. One PR with both commits
+  (both are the same unmount-on-unplug deadlock family).
+Result: no code change needed. PR.md drafted. Left before PR: the two tests above, 64-bit soak of the joint build on current main.
