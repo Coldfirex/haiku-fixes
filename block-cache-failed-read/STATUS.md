@@ -67,4 +67,18 @@ every read of BFS block 65288 fails with EIO in nvme_disk. Contents made beforeh
 2 s with an error, 4 of 4 names in other blocks found, unmount fine; checkfs -c /boot 0/0. Without (78e65552): 6 of 8 came back,
 2 still hanging after 60 s, unmount did not finish within 30 s. Output: evidence/badsector-108-x86_64.txt
 After a rollback the VM once hung at the empty desktop (no network); restarted, fine since. Not known why; noted in case it repeats.
-Still to do: laptop (USB disk, real hardware), REVIEW.md, then the PR.
+Still to do: laptop (USB disk, real hardware), then the PR.
+
+## REVIEW.md check, 2026-12-17
+- Size: 25 changed lines (13+, 12-), one file, one subsystem. Trailers present, no code from elsewhere, no new files, all lines within 80 columns.
+- Main moved to f975fabb3d: block_cache.cpp unchanged since 4015550761, and the commit merges cleanly (git merge-tree). Rebase before submitting.
+- Callers: wait_for_busy_reading_block() has one caller, get_cached_block(), which goes to "retry" and looks the block up again,
+  so waiting only once is enough. A wake-up for another block (busy_reading_count reaching 0) only means one more lookup and wait.
+  wait_for_busy_reading_blocks() (unmount) still loops on the count, and now sees it reach 0.
+- Lock and order: mark_block_unbusy_reading() runs with the cache write-locked, before RemoveBlock(), so waiters woken by NotifyAll()
+  get the lock only after the block is out of the hash and freed, and do not find it. The prefetch error path does the same
+  (_RemoveAllocated(): unbusy first, then remove), so the order matches code that is already there.
+- Left as it is: errno is read after RemoveBlock() and the trace, as before this change.
+- Sections 3 and 4: kernel block cache = high risk: real hardware (laptop run still to do), stress run (VM soaks of the stack with this
+  commit, both architectures, and the FAT soak running now), revert plan in PR.md (one commit, plain revert).
+- Section 9: error path (that is the change), lock order and freed memory: see above; no allocation, no on-disk value, no ABI change.
