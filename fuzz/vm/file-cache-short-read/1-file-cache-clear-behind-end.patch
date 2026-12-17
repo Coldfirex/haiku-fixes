@@ -1,0 +1,47 @@
+From bad40f9699e3e7a7766bc5d025ecfa84400892ca Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 17 Dec 2026 12:02:39 -0600
+Subject: [PATCH] file_cache: clear all pages read behind the end of a
+ shortened file
+
+If a file was shortened while read_into_cache() was reading it, even to
+before the offset of the read, read_pages_and_clear_partial() computed
+the part that belongs to the file as a negative number, which is a huge
+one in the unsigned bytesEnd. It then cleared nothing, though nothing
+had been read either, and read() returned the old contents of the new
+pages: memory that other, exited teams had used.
+
+Compare the offset with the file size first. Also read the size only
+once, as the cache is not locked here.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/cache/file_cache.cpp | 10 +++++++---
+ 1 file changed, 7 insertions(+), 3 deletions(-)
+
+diff --git a/src/system/kernel/cache/file_cache.cpp b/src/system/kernel/cache/file_cache.cpp
+index f577893672..b88c9777d4 100644
+--- a/src/system/kernel/cache/file_cache.cpp
++++ b/src/system/kernel/cache/file_cache.cpp
+@@ -352,10 +352,14 @@ read_pages_and_clear_partial(file_cache_ref* ref, void* cookie, off_t offset,
+ 	status_t status = vfs_read_pages(ref->vnode, cookie, offset, vecs, count,
+ 		flags, _numBytes);
+ 
++	// The file may have been shortened meanwhile, even to before the offset.
++	// Nothing of what we have belongs to it then.
++	const off_t fileSize = ref->cache->virtual_end;
+ 	generic_size_t bytesEnd = *_numBytes;
+-
+-	if (offset + (off_t)bytesEnd > ref->cache->virtual_end)
+-		bytesEnd = ref->cache->virtual_end - offset;
++	if (offset >= fileSize)
++		bytesEnd = 0;
++	else if (offset + (off_t)bytesEnd > fileSize)
++		bytesEnd = fileSize - offset;
+ 
+ 	if (status == B_OK && bytesEnd < bytesUntouched) {
+ 		// Clear out any leftovers that were not touched by the above read.
+-- 
+2.56.1.windows.2
+

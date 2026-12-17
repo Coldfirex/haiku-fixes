@@ -1,5 +1,15 @@
-file_cache: clear what a short read leaves in the buffer. Branch file-cache-short-read, on main 5367103054 (has #1136).
-State 2026-12-17: written, NOT BUILT, NOT TESTED. Found by reading, never seen in a test yet.
-Duplicate search: no RenkuOS PR (open, merged, closed) for it; Haiku master has the same code. Forks R5OS and air/OS not checked yet.
-To do: shortread.c with hogs.c on both architectures, without and with the patch; the write_to_cache() part needs its own test; completeness review, REVIEW.md.
-Not changed: write_to_file() also ignores a short transfer; what it loses lies behind the new end of the file.
+file_cache: read() of a file that is being shortened returns old memory. Branch file-cache-short-read on main 5367103054 (has #1136), two commits.
+
+1. 1-file-cache-clear-behind-end.patch: the real find, 2026-12-17. read_pages_and_clear_partial(): bytesEnd = virtual_end - offset is negative when the file
+   was cut to before the offset of the read, huge as unsigned, and the pages are not cleared. Nothing was read into them either, so read() returns what
+   the pages held before: memory of exited teams (seen: the pattern of hogs.c, dead since minutes). Happens with plenty of free memory. An information leak
+   between teams, needs only a file that one thread shortens while another reads it.
+   Seen on x86_gcc2, kernel 736a944f (2732 + #1136 + patch 2): the foreign bytes begin at a page boundary behind the cut and go on to the end of the read.
+   Origin: c32499b4f7 (2009). Haiku master and air/OS have the same lines; R5OS's file could not be read. No RenkuOS PR.
+   Same calculation in VMVnodeCache::Read() (the wrap ends in clearing everything, harmless) and PrecacheIO::IOFinished() (pages behind the end have been
+   taken out of the cache by then).
+2. 2-file-cache-clear-short-read.patch: memory low, read_from_file() past the cache: ignores a short transfer. From reading the code.
+   CORRECTION: the first test (shortread.c) was bad with and without this patch; it had found bug 1. sr2.c tells them apart (own marker / foreign bytes).
+
+Running (VM 109): base 2d7904af, patch 1, patches 1+2, each sr2.sh: 3 x 60 s memory free, 3 x 120 s memory low.
+Then: x86_64, completeness review, REVIEW.md, in-tree test if easy.

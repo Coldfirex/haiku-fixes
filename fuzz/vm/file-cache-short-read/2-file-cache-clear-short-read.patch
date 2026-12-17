@@ -1,6 +1,6 @@
-From 3683b0701a06b11acf4a93eb4bdb559be93beb2d Mon Sep 17 00:00:00 2001
+From 2330c7e90c328e8cdd275f09cd5a9d43af2d1dfa Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
-Date: Thu, 17 Dec 2026 11:10:09 -0600
+Date: Thu, 17 Dec 2026 12:02:40 -0600
 Subject: [PATCH] file_cache: clear what a short read leaves in the buffer
 
 When memory is low, read_from_file() reads straight into the caller's
@@ -21,10 +21,10 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  1 file changed, 16 insertions(+)
 
 diff --git a/src/system/kernel/cache/file_cache.cpp b/src/system/kernel/cache/file_cache.cpp
-index f577893672..f295e6617d 100644
+index b88c9777d4..99919378b7 100644
 --- a/src/system/kernel/cache/file_cache.cpp
 +++ b/src/system/kernel/cache/file_cache.cpp
-@@ -505,6 +505,16 @@ read_from_file(file_cache_ref* ref, void* cookie, off_t offset,
+@@ -509,6 +509,16 @@ read_from_file(file_cache_ref* ref, void* cookie, off_t offset,
  	status_t status = vfs_read_pages(ref->vnode, cookie, offset + pageOffset,
  		&vec, 1, 0, &toRead);
  
@@ -41,7 +41,7 @@ index f577893672..f295e6617d 100644
  	if (status == B_OK)
  		reserve_pages(ref, reservation, reservePages, false);
  
-@@ -571,6 +581,12 @@ write_to_cache(file_cache_ref* ref, void* cookie, off_t offset,
+@@ -575,6 +585,12 @@ write_to_cache(file_cache_ref* ref, void* cookie, off_t offset,
  
  		status = vfs_read_pages(ref->vnode, cookie, offset, &readVec, 1,
  			B_PHYSICAL_IO_REQUEST, &bytesRead);
