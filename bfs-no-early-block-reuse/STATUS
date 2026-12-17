@@ -12,3 +12,14 @@ Leaked blocks after a reset: files deleted while open, stock the same, separate 
 no "no space left", no unreadable names (60 GiB free). alan-be's ENOSPC was not reproduced, so its cause is still unknown. An earlier run on
 VM 108 without a rollback in between is void: a reset with stock damaged the object folder and the next builds failed on that ("File or Directory
 already exists"). Script and output: fuzz/bfs/hard-resets-32bit/first-build/.
+2026-12-17 code review (by reading, none of these seen in a test yet); fixes in review-fixup-2026-12-17.patch, NOT BUILT OR TESTED YET:
+1. Aborted transaction: the allocation groups' hints (largest free range, first free, free count) were not reverted ("TODO: this info will be incorrect").
+   With the series, blocks freed at ENOSPC and taken back by the abort could still be in a "largest free range" and be handed out while in use. Stock has
+   the stale hints too, with a smaller window. Fix: save the hints per transaction, revert them on an abort. Candidate for its own PR, before this one.
+2. ApplyPendingFrees() ran after the check that the transaction fits into the log; many scattered frees could end in panic("no space in log after sync").
+   Fix: stop at the limit, write the rest as another entry.
+3. Only bfs_write() tried again when the free space was still delayed. Growing a file with truncate, large attributes and long symlinks got a false
+   "no space", and for the latter two the abort hits the existing panic "transaction aborted, inode still around" (Inode.cpp, _TransactionListener).
+   Fix: PrepareDataAllocation() before the transaction starts. Stock can still hit that panic on a really full disk: separate bug.
+Known, not fixed: if writing the log itself fails (I/O error, no memory), the frees of that batch leak until checkfs.
+Test: fulld.pl. Queued on VM 108 (stock, series, series + fix), then x86_gcc2. Before a PR: fold in, split, test the final code again on both.

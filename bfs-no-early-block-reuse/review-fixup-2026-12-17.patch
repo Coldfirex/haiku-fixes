@@ -1,0 +1,399 @@
+From 822cf997b9473fe80fc6dfc16ac64387de4b326f Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 17 Dec 2026 04:09:10 -0600
+Subject: [PATCH] fixup: full disk problems found in the review
+
+Not for submission in this form, to be folded in / split.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../file_systems/bfs/BlockAllocator.cpp       | 99 +++++++++++++++++--
+ .../kernel/file_systems/bfs/BlockAllocator.h  | 11 ++-
+ .../kernel/file_systems/bfs/Journal.cpp       | 28 +++++-
+ src/add-ons/kernel/file_systems/bfs/Journal.h |  1 +
+ .../file_systems/bfs/kernel_interface.cpp     | 13 +++
+ 5 files changed, 143 insertions(+), 9 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
+index 7ef56ec007..87da99b01f 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
+@@ -206,6 +206,9 @@ public:
+ 	uint32 NumBitmapBlocks() const { return fNumBitmapBlocks; }
+ 	int32 Start() const { return fStart; }
+ 
++	void SaveHints(uint32 transaction);
++	void RevertHints(uint32 transaction);
++
+ private:
+ 	friend class BlockAllocator;
+ 
+@@ -218,6 +221,11 @@ private:
+ 	int32	fLargestStart;
+ 	int32	fLargestLength;
+ 	bool	fLargestValid;
++
++	// The values before the current transaction changed this group
++	int32	fSavedFirstFree;
++	int32	fSavedFreeBits;
++	uint32	fSavedIn;
+ };
+ 
+ 
+@@ -370,8 +378,36 @@ AllocationGroup::AllocationGroup()
+ 	:
+ 	fFirstFree(-1),
+ 	fFreeBits(0),
+-	fLargestValid(false)
++	fLargestValid(false),
++	fSavedIn(0)
++{
++}
++
++
++/*!	Remembers the hints before the first change in \a transaction (see
++	BlockAllocator::TransactionAborted()).
++*/
++void
++AllocationGroup::SaveHints(uint32 transaction)
++{
++	if (fSavedIn == transaction)
++		return;
++
++	fSavedFirstFree = fFirstFree;
++	fSavedFreeBits = fFreeBits;
++	fSavedIn = transaction;
++}
++
++
++void
++AllocationGroup::RevertHints(uint32 transaction)
+ {
++	if (fSavedIn != transaction)
++		return;
++
++	fFirstFree = fSavedFirstFree;
++	fFreeBits = fSavedFreeBits;
++	fLargestValid = false;
+ }
+ 
+ 
+@@ -406,7 +442,7 @@ AllocationGroup::Allocate(Transaction& transaction, uint16 start, int32 length)
+ 	ASSERT(start + length <= (int32)fNumBits);
+ 
+ 	// Update the allocation group info
+-	// TODO: this info will be incorrect if something goes wrong later
++	transaction.GetVolume()->Allocator().SaveHints(*this);
+ 	// Note, the fFirstFree block doesn't have to be really free
+ 	if (start == fFirstFree)
+ 		fFirstFree = start + length;
+@@ -475,7 +511,7 @@ AllocationGroup::Free(Transaction& transaction, uint16 start, int32 length)
+ 	ASSERT(start + length <= (int32)fNumBits);
+ 
+ 	// Update the allocation group info
+-	// TODO: this info will be incorrect if something goes wrong later
++	transaction.GetVolume()->Allocator().SaveHints(*this);
+ 	if (fFirstFree > start)
+ 		fFirstFree = start;
+ 	fFreeBits += length;
+@@ -540,10 +576,13 @@ BlockAllocator::BlockAllocator(Volume* volume)
+ 	fGroups(NULL),
+ 	fSavedUsedBlocks(0),
+ 	fUsedBlocksSaved(false),
++	fTransactionCount(0),
+ 	fAllowedBeginBlock(0),
+ 	fAllowedEndBlock(0),
+ 	fPendingFrees(NULL),
+ 	fNumPendingFrees(0),
++	fPendingBlocks(0),
++	fBusyBlocks(0),
+ 	fMaxPendingFrees(0),
+ 	fNumAppliedFrees(0),
+ 	fBatchAllocations(NULL),
+@@ -1350,6 +1389,7 @@ BlockAllocator::Free(Transaction& transaction, block_run run)
+ 		fMaxPendingFrees = newMax;
+ 	}
+ 	fPendingFrees[fNumPendingFrees++] = run;
++	fPendingBlocks += run.Length();
+ 
+ 	// The space counts as free already, so that statfs() and the free space
+ 	// checks are unchanged; AllocateBlocks() applies the pending runs when it
+@@ -1366,16 +1406,22 @@ BlockAllocator::Free(Transaction& transaction, block_run run)
+ 	The runs stay at the start of the list until KeepAppliedFrees(): if the
+ 	(sub-)transaction is aborted, the block cache undoes the bitmap change,
+ 	and DiscardPendingFrees() makes them pending again.
+-	If this fails, the runs not freed yet stay pending.
++	If this fails, or the transaction would get too large, the runs not freed
++	yet stay pending. \a forLog tells whether the transaction is about to be
++	written, and may use the whole log.
+ */
+ status_t
+-BlockAllocator::ApplyPendingFrees(Transaction& transaction)
++BlockAllocator::ApplyPendingFrees(Transaction& transaction, bool forLog)
+ {
+ 	RecursiveLocker lock(fLock);
+ 
+ 	status_t status = B_OK;
+ 	for (; fNumAppliedFrees < fNumPendingFrees; fNumAppliedFrees++) {
+ 		block_run run = fPendingFrees[fNumAppliedFrees];
++		if (!fVolume->GetJournal(0)->HasRoomFor(
++				run.Length() / (fVolume->BlockSize() << 3) + 2, forLog))
++			break;
++
+ 		status = _ReserveBusyRun(run);
+ 		if (status == B_OK)
+ 			status = _FreeNow(transaction, run);
+@@ -1399,6 +1445,9 @@ BlockAllocator::KeepAppliedFrees()
+ 	if (fNumAppliedFrees == 0)
+ 		return;
+ 
++	for (int32 i = 0; i < fNumAppliedFrees; i++)
++		fPendingBlocks -= fPendingFrees[i].Length();
++
+ 	memmove(fPendingFrees, fPendingFrees + fNumAppliedFrees,
+ 		(fNumPendingFrees - fNumAppliedFrees) * sizeof(block_run));
+ 	fNumPendingFrees -= fNumAppliedFrees;
+@@ -1426,6 +1475,7 @@ BlockAllocator::DiscardPendingFrees(int32 keep)
+ 		blocks += fPendingFrees[i].Length();
+ 
+ 	fNumPendingFrees = keep;
++	fPendingBlocks -= blocks;
+ 	fVolume->SuperBlock().used_blocks
+ 		= HOST_ENDIAN_TO_BFS_INT64(fVolume->UsedBlocks() + blocks);
+ }
+@@ -1462,6 +1512,15 @@ void
+ BlockAllocator::TransactionStarted()
+ {
+ 	fUsedBlocksSaved = false;
++	if (++fTransactionCount == 0)
++		fTransactionCount = 1;
++}
++
++
++void
++BlockAllocator::SaveHints(AllocationGroup& group)
++{
++	group.SaveHints(fTransactionCount);
+ }
+ 
+ 
+@@ -1473,11 +1532,17 @@ BlockAllocator::TransactionStarted()
+ void
+ BlockAllocator::TransactionAborted()
+ {
++	RecursiveLocker lock(fLock);
++
++	// The block bitmap has been reverted. A largest range found meanwhile
++	// might include blocks that are in use again, and the other hints might
++	// hide free blocks.
++	for (int32 i = 0; i < fNumGroups; i++)
++		fGroups[i].RevertHints(fTransactionCount);
++
+ 	if (!fUsedBlocksSaved)
+ 		return;
+ 
+-	RecursiveLocker lock(fLock);
+-
+ 	fVolume->SuperBlock().used_blocks
+ 		= HOST_ENDIAN_TO_BFS_INT64(fSavedUsedBlocks);
+ 	fUsedBlocksSaved = false;
+@@ -1634,6 +1699,7 @@ BlockAllocator::_AddBusyRun(block_run run)
+ 	busy.run = run;
+ 	busy.sequence = 0;
+ 	busy.assigned = false;
++	fBusyBlocks += run.Length();
+ 	_SetBusyBits(run);
+ }
+ 
+@@ -1695,6 +1761,7 @@ BlockAllocator::_PruneBusyRuns()
+ 
+ 	for (int32 i = 0; i < pruned; i++) {
+ 		block_run run = fBusyRuns[i].run;
++		fBusyBlocks -= run.Length();
+ 		uint8* bits = fBusyBits[run.AllocationGroup()];
+ 		for (uint32 bit = run.Start();
+ 				bit < uint32(run.Start() + run.Length()); bit++) {
+@@ -1724,6 +1791,24 @@ BlockAllocator::HasDelayedFrees()
+ }
+ 
+ 
++/*!	Makes sure that \a blocks can be allocated for file data if there is
++	enough free space. Must not be called from inside a transaction. This is
++	for callers that cannot abort their transaction and try again.
++*/
++void
++BlockAllocator::PrepareDataAllocation(off_t blocks)
++{
++	RecursiveLocker lock(fLock);
++	_PruneBusyRuns();
++	off_t delayed = fPendingBlocks + fBusyBlocks;
++	if (delayed == 0 || fVolume->FreeBlocks() - delayed >= blocks + 64)
++		return;
++	lock.Unlock();
++
++	fVolume->GetJournal(0)->FlushLogAndBlocks();
++}
++
++
+ #ifdef DEBUG_FRAGMENTER
+ void
+ BlockAllocator::Fragment()
+diff --git a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h
+index b7b014d370..0581aa3f65 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h
++++ b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h
+@@ -54,15 +54,20 @@ public:
+ 
+ 			void			TransactionStarted();
+ 			void			TransactionAborted();
++			void			SaveHints(AllocationGroup& group);
+ 
+-			status_t		ApplyPendingFrees(Transaction& transaction);
++			status_t		ApplyPendingFrees(Transaction& transaction,
++								bool forLog = false);
+ 			void			KeepAppliedFrees();
+ 			int32			CountPendingFrees() const
+ 								{ return fNumPendingFrees; }
++			bool			HasUnappliedFrees() const
++								{ return fNumPendingFrees > fNumAppliedFrees; }
+ 			void			DiscardPendingFrees(int32 keep);
+ 			void			ForgetBatchAllocations();
+ 			void			AssignBusyRuns(uint32 sequence);
+ 			bool			HasDelayedFrees();
++			void			PrepareDataAllocation(off_t blocks);
+ 
+ 			status_t		Trim(uint64 offset, uint64 size,
+ 								uint64& trimmedSize);
+@@ -122,6 +127,7 @@ private:
+ 			off_t			fSavedUsedBlocks;
+ 								// before the last transaction changed it
+ 			bool			fUsedBlocksSaved;
++			uint32			fTransactionCount;
+ 			int32			fNumGroups;
+ 			uint32			fBlocksPerGroup;
+ 			uint32			fNumBitmapBlocks;
+@@ -133,6 +139,9 @@ private:
+ 			// the log; their bits are cleared only when it is written.
+ 			block_run*		fPendingFrees;
+ 			int32			fNumPendingFrees;
++			off_t			fPendingBlocks;
++			off_t			fBusyBlocks;
++				// the number of blocks in fPendingFrees and fBusyRuns
+ 			int32			fMaxPendingFrees;
+ 			int32			fNumAppliedFrees;
+ 				// runs at the start of fPendingFrees already marked free in
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+index 12310e7b1d..6c60616649 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+@@ -794,6 +794,7 @@ Journal::_WriteTransactionToLog()
+ 
+ 	fHasSubtransaction = false;
+ 
++	bool moreFrees = false;
+ 	if (!detached) {
+ 		// Mark the blocks freed by this transaction free in the bitmap now,
+ 		// so that they become usable only once the transaction is in the
+@@ -803,8 +804,10 @@ Journal::_WriteTransactionToLog()
+ 		Transaction transaction;
+ 		transaction.fJournal = this;
+ 		status_t freeStatus
+-			= fVolume->Allocator().ApplyPendingFrees(transaction);
++			= fVolume->Allocator().ApplyPendingFrees(transaction, true);
+ 		transaction.fJournal = NULL;
++		moreFrees = freeStatus == B_OK
++			&& fVolume->Allocator().HasUnappliedFrees();
+ 		if (freeStatus != B_OK) {
+ 			FATAL(("could not free blocks: %s\n", strerror(freeStatus)));
+ 				// they stay allocated until the next write; nothing is lost
+@@ -1010,6 +1013,16 @@ Journal::_WriteTransactionToLog()
+ 		cache_end_transaction(fVolume->BlockCache(), fTransactionID,
+ 			_TransactionWritten, logEntry);
+ 		fUnwrittenTransactions = 0;
++
++		if (moreFrees) {
++			// Not all freed blocks fit into this entry; write another one
++			int32 id = cache_start_transaction(fVolume->BlockCache());
++			if (id >= B_OK) {
++				fTransactionID = id;
++				fUnwrittenTransactions = 1;
++				return _WriteTransactionToLog();
++			}
++		}
+ 	}
+ 
+ 	return status;
+@@ -1229,6 +1242,19 @@ Journal::_TransactionSize() const
+ }
+ 
+ 
++/*!	Returns whether the current transaction can grow by \a blocks. If it is
++	not written to the log right away (\a forLog), there must be enough room
++	left for the rest of it.
++*/
++bool
++Journal::HasRoomFor(uint32 blocks, bool forLog) const
++{
++	// the entry may need one more array block, and must not fill the log
++	return _TransactionSize() + blocks + 2
++		< (forLog ? fLogSize : fMaxTransactionSize);
++}
++
++
+ status_t
+ Journal::_TransactionDone(bool success)
+ {
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.h b/src/add-ons/kernel/file_systems/bfs/Journal.h
+index 592db5eb9f..eafe7e07b2 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.h
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.h
+@@ -50,6 +50,7 @@ public:
+ 								// log entries with a lower sequence number
+ 								// can no longer be replayed
+ 
++			bool			HasRoomFor(uint32 blocks, bool forLog) const;
+ 			status_t		MoveLog(block_run newLog);
+ 
+ #ifdef BFS_DEBUGGER_COMMANDS
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index 0bb6da6681..e122d229b9 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -920,6 +920,11 @@ bfs_write_stat(fs_volume* _volume, fs_vnode* _node, const struct stat* stat,
+ 	bfs_inode& node = inode->Node();
+ 	bool updateChangeTime = false, updateModificationTime = false;
+ 
++	if ((mask & B_STAT_SIZE) != 0 && stat->st_size > inode->Size()) {
++		volume->Allocator().PrepareDataAllocation(
++			(stat->st_size - inode->Size()) >> volume->BlockShift());
++	}
++
+ 	Transaction transaction(volume, inode->BlockNumber());
+ 	inode->WriteLockInTransaction(transaction);
+ 
+@@ -1107,6 +1112,11 @@ bfs_create_symlink(fs_volume* _volume, fs_vnode* _directory, const char* name,
+ 	if (status < B_OK)
+ 		RETURN_ERROR(status);
+ 
++	if (strlen(path) >= SHORT_SYMLINK_NAME_LENGTH) {
++		volume->Allocator().PrepareDataAllocation(
++			strlen(path) >> volume->BlockShift());
++	}
++
+ 	Transaction transaction(volume, directory->BlockNumber());
+ 
+ 	Inode* link;
+@@ -2038,6 +2048,9 @@ bfs_write_attr(fs_volume* _volume, fs_vnode* _file, void* _cookie,
+ 	Volume* volume = (Volume*)_volume->private_volume;
+ 	Inode* inode = (Inode*)_file->private_node;
+ 
++	volume->Allocator().PrepareDataAllocation(
++		*_length >> volume->BlockShift());
++
+ 	Transaction transaction(volume, inode->BlockNumber());
+ 	Attribute attribute(inode, cookie);
+ 
+-- 
+2.56.1.windows.2
+
