@@ -66,6 +66,10 @@ x86_gcc2: rename without the fix, soak. Rebase on main, build, submit.
   no inode in a transaction, so it does not meet this change. Final build on that main, with the same four other commits:
   VM 108 (kernel a75ae6c3, bfs 01340822): rename test 6/6, soak 1054 copies, 2 not complete (disk full), 0 panics, checkfs -c 0/0/0, /boot 0/0.
   VM 109 (kernel 917e95f3, bfs 3cd1ca0d): rename test 6/6, checkfs -c 0/0/0, /boot 0/0; no second soak there. evidence/final-main-635ffd7496-*.txt
-- Section 3 and 4 of REVIEW.md: write path of a file system = high risk: real hardware, stress run, revert plan, two approvals. Real hardware: laptop, USB disk, running.
+- Section 3 and 4 of REVIEW.md: write path of a file system = high risk: real hardware, stress run, revert plan, two approvals. Real hardware: laptop, 2 TB USB disk, same kernel and
+  bfs as VM 108, on a package with nvmm-audit's NVMe test driver (ASPM off): rename test 6/6, 6 x 300 s soak on the USB disk: 364 copies, 0 bad, 0 panics,
+  checkfs -c 0/0/0, /boot 0/0, no NVMe timeout in that boot (the one counted in the log is from an earlier boot with another driver).
 - Section 9: error paths (that is the change), lock order and references: see above; no allocation, no on-disk value used in a new place, no ABI change,
   flags changed with HOST_ENDIAN_TO_BFS_INT32().
+
+Submitted 2026-12-17 as https://github.com/RenkuOS/Source/pull/1572 (head d6f338205c, on main cd6dde9dff).
