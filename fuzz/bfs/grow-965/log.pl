@@ -1,0 +1,2 @@
+# TEST ONLY: report when the journal counts more free blocks than the log has
+undef $/; $_ = <>; s/(Journal::FreeLogBlocks\(\) const\n\{\n)/$1\tuint32 size = fVolume->LogStart() <= fVolume->LogEnd()\n\t\t? fLogSize - fVolume->LogEnd() + fVolume->LogStart()\n\t\t: fVolume->LogStart() - fVolume->LogEnd();\n\tif (size > fLogSize)\n\t\tdprintf("WRAPTEST: %d free, log %d\\n", (int)size, (int)fLogSize);\n/ or die; open F, ">$ARGV" or die; print F;

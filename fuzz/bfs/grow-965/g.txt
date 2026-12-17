@@ -1,0 +1,155 @@
+1
+all jam rc 0
+1
+main jam rc 0
+all: WRAPTEST 1, 'is not on the volume' 7
+main: WRAPTEST 1, 'is not on the volume' 0
+d28a1f2e22a0a7b39389fdc560b684c0  bfs_shell.all
+adffe8a0c871d1f8aa6336a128c5d486  bfs_shell.main
+=== wrap test, main
+      1 fssh:/> File system successfully resized!
+      1 fssh:/> ../src/add-ons/kernel/file_systems/shared/QueryParserUtils.cpp:80:44: runtime error: reference binding to misaligned address 0x75ff99df049c for type 'const long int', which requires 8 byte alignment
+      1 ../src/add-ons/kernel/file_systems/shared/QueryParserUtils.cpp:28:8: runtime error: load of misaligned address 0x75ff99df049c for type 'const long int', which requires 8 byte alignment
+      1 ../src/add-ons/kernel/file_systems/shared/QueryParserUtils.cpp:30:8: runtime error: load of misaligned address 0x75ff99df049c for type 'const long int', which requires 8 byte alignment
+too many free blocks counted: 7500 times; WRAPTEST: 3025 free, log 1208
+fssh:/> ../src/add-ons/kernel/file_systems/shared/QueryParserUtils.cpp:80:44: runtime error: reference binding to misaligned address 0x7996383e6e9c for type 'const long int', which requires 8 byte alignment
+../src/add-ons/kernel/file_systems/shared/QueryParserUtils.cpp:80:29: runtime error: reference binding to misaligned address 0x7996383e739c for type 'const long int', which requires 8 byte alignment
+../src/add-ons/kernel/file_systems/shared/QueryParserUtils.cpp:28:8: runtime error: load of misaligned address 0x7996383e739c for type 'const long int', which requires 8 byte alignment
+../src/add-ons/kernel/file_systems/shared/QueryParserUtils.cpp:28:8: runtime error: load of misaligned address 0x7996383e6e9c for type 'const long int', which requires 8 byte alignment
+../src/add-ons/kernel/file_systems/shared/QueryParserUtils.cpp:30:8: runtime error: load of misaligned address 0x7996383e796c for type 'const long int', which requires 8 byte alignment
+../src/add-ons/kernel/file_systems/shared/QueryParserUtils.cpp:30:8: runtime error: load of misaligned address 0x7996383e739c for type 'const long int', which requires 8 byte alignment
+ 2410 nodes checked,
+ 0 blocks not allocated,
+ 0 blocks already set,
+ 0 blocks could be freed
+files identical
+=== wrap test, all
+      1 fssh:/> File system successfully resized!
+      1 fssh:/> ../src/add-ons/kernel/file_systems/shared/QueryParserUtils.cpp:80:44: runtime error: reference binding to misaligned address 0x73d84d7f049c for type 'const long int', which requires 8 byte alignment
+      1 ../src/add-ons/kernel/file_systems/shared/QueryParserUtils.cpp:28:8: runtime error: load of misaligned address 0x73d84d7f049c for type 'const long int', which requires 8 byte alignment
+      1 ../src/add-ons/kernel/file_systems/shared/QueryParserUtils.cpp:30:8: runtime error: load of misaligned address 0x73d84d7f049c for type 'const long int', which requires 8 byte alignment
+too many free blocks counted: 0 times; 
+fssh:/> ../src/add-ons/kernel/file_systems/shared/QueryParserUtils.cpp:80:44: runtime error: reference binding to misaligned address 0x7c40e8be6e9c for type 'const long int', which requires 8 byte alignment
+../src/add-ons/kernel/file_systems/shared/QueryParserUtils.cpp:80:29: runtime error: reference binding to misaligned address 0x7c40e8be739c for type 'const long int', which requires 8 byte alignment
+../src/add-ons/kernel/file_systems/shared/QueryParserUtils.cpp:28:8: runtime error: load of misaligned address 0x7c40e8be739c for type 'const long int', which requires 8 byte alignment
+../src/add-ons/kernel/file_systems/shared/QueryParserUtils.cpp:28:8: runtime error: load of misaligned address 0x7c40e8be6e9c for type 'const long int', which requires 8 byte alignment
+../src/add-ons/kernel/file_systems/shared/QueryParserUtils.cpp:30:8: runtime error: load of misaligned address 0x7c40e8be796c for type 'const long int', which requires 8 byte alignment
+../src/add-ons/kernel/file_systems/shared/QueryParserUtils.cpp:30:8: runtime error: load of misaligned address 0x7c40e8be739c for type 'const long int', which requires 8 byte alignment
+ 2410 nodes checked,
+ 0 blocks not allocated,
+ 0 blocks already set,
+ 0 blocks could be freed
+files identical
+=== grow_test all, block size 2048
+== 1 GiB, filled:
+block size: 2048;I/O size: 65536;total size: 1.0G (524288 blocks);free size: 561.1M (287260 blocks);
+ 411 nodes checked,; 0 blocks not allocated,; 0 blocks already set,; 0 blocks could be freed;
+FAIL: checkfs reports problems
+== shrinking must be refused
+ok: shrink refused
+== grow by 1 MiB (within the bitmap's spare bits)
+ok: small grow
+ 411 nodes checked,; 0 blocks not allocated,; 0 blocks already set,; 0 blocks could be freed;
+FAIL: checkfs reports problems
+== grow to 4 GiB (bitmap takes journal blocks)
+ok: grow to 4 GiB
+block size: 2048;I/O size: 65536;total size: 4.0G (2097152 blocks);free size: 3.5G (1860124 blocks);
+ 411 nodes checked,; 0 blocks not allocated,; 0 blocks already set,; 0 blocks could be freed;
+FAIL: checkfs reports problems
+== fill the new space (2.4 GB more), remount, check
+block size: 2048;I/O size: 65536;total size: 4.0G (2097152 blocks);free size: 1.2G (631262 blocks);
+ 424 nodes checked,; 0 blocks not allocated,; 0 blocks already set,; 0 blocks could be freed;
+FAIL: checkfs reports problems
+== contents after remount
+ok: data1 identical (403 files)
+ok: data2 identical (12 files)
+== grow past the limit must be refused
+ok: too far refused
+ 424 nodes checked,; 0 blocks not allocated,; 0 blocks already set,; 0 blocks could be freed;
+FAIL: checkfs reports problems
+== result: 5 failure(s)
+=== grow_test all, block size 1024
+== 1 GiB, filled:
+block size: 1024;I/O size: 65536;total size: 1.0G (1048576 blocks);free size: 563.6M (577113 blocks);
+ 411 nodes checked,; 0 blocks not allocated,; 0 blocks already set,; 0 blocks could be freed;
+FAIL: checkfs reports problems
+== shrinking must be refused
+ok: shrink refused
+== grow by 1 MiB (within the bitmap's spare bits)
+ok: small grow
+ 411 nodes checked,; 0 blocks not allocated,; 0 blocks already set,; 0 blocks could be freed;
+FAIL: checkfs reports problems
+== grow to 4 GiB (bitmap takes journal blocks)
+ok: grow to 4 GiB
+block size: 1024;I/O size: 65536;total size: 4.0G (4194304 blocks);free size: 3.6G (3722841 blocks);
+ 411 nodes checked,; 0 blocks not allocated,; 0 blocks already set,; 0 blocks could be freed;
+FAIL: checkfs reports problems
+== fill the new space (2.4 GB more), remount, check
+block size: 1024;I/O size: 65536;total size: 4.0G (4194304 blocks);free size: 1.2G (1265178 blocks);
+ 424 nodes checked,; 0 blocks not allocated,; 0 blocks already set,; 0 blocks could be freed;
+FAIL: checkfs reports problems
+== contents after remount
+ok: data1 identical (403 files)
+ok: data2 identical (12 files)
+== grow past the limit must be refused
+ok: too far refused
+ 424 nodes checked,; 0 blocks not allocated,; 0 blocks already set,; 0 blocks could be freed;
+FAIL: checkfs reports problems
+== result: 5 failure(s)
+=== grow_test all, block size 4096
+== 1 GiB, filled:
+block size: 4096;I/O size: 65536;total size: 1.0G (262144 blocks);free size: 555.9M (142302 blocks);
+ 411 nodes checked,; 0 blocks not allocated,; 0 blocks already set,; 0 blocks could be freed;
+FAIL: checkfs reports problems
+== shrinking must be refused
+ok: shrink refused
+== grow by 1 MiB (within the bitmap's spare bits)
+ok: small grow
+ 411 nodes checked,; 0 blocks not allocated,; 0 blocks already set,; 0 blocks could be freed;
+FAIL: checkfs reports problems
+== grow to 4 GiB (bitmap takes journal blocks)
+ok: grow to 4 GiB
+block size: 4096;I/O size: 65536;total size: 4.0G (1048576 blocks);free size: 3.5G (928734 blocks);
+ 411 nodes checked,; 0 blocks not allocated,; 0 blocks already set,; 0 blocks could be freed;
+FAIL: checkfs reports problems
+== fill the new space (2.4 GB more), remount, check
+block size: 4096;I/O size: 65536;total size: 4.0G (1048576 blocks);free size: 1.2G (314320 blocks);
+ 424 nodes checked,; 0 blocks not allocated,; 0 blocks already set,; 0 blocks could be freed;
+FAIL: checkfs reports problems
+== contents after remount
+ok: data1 identical (403 files)
+ok: data2 identical (12 files)
+== grow past the limit must be refused
+ok: too far refused
+ 424 nodes checked,; 0 blocks not allocated,; 0 blocks already set,; 0 blocks could be freed;
+FAIL: checkfs reports problems
+== result: 5 failure(s)
+=== grow_test main, block size 2048
+== 1 GiB, filled:
+block size: 2048;I/O size: 65536;total size: 1.0G (524288 blocks);free size: 561.1M (287260 blocks);
+
+FAIL: checkfs reports problems
+== shrinking must be refused
+ok: shrink refused
+== grow by 1 MiB (within the bitmap's spare bits)
+ok: small grow
+ 411 nodes checked,; 0 blocks not allocated,; 0 blocks already set,; 0 blocks could be freed;
+FAIL: checkfs reports problems
+== grow to 4 GiB (bitmap takes journal blocks)
+ok: grow to 4 GiB
+block size: 2048;I/O size: 65536;total size: 4.0G (2097152 blocks);free size: 3.5G (1860124 blocks);
+ 411 nodes checked,; 0 blocks not allocated,; 0 blocks already set,; 0 blocks could be freed;
+FAIL: checkfs reports problems
+== fill the new space (2.4 GB more), remount, check
+block size: 2048;I/O size: 65536;total size: 4.0G (2097152 blocks);free size: 1.2G (631262 blocks);
+ 424 nodes checked,; 0 blocks not allocated,; 0 blocks already set,; 0 blocks could be freed;
+FAIL: checkfs reports problems
+== contents after remount
+ok: data1 identical (403 files)
+ok: data2 identical (12 files)
+== grow past the limit must be refused
+ok: too far refused
+ 424 nodes checked,; 0 blocks not allocated,; 0 blocks already set,; 0 blocks could be freed;
+FAIL: checkfs reports problems
+== result: 5 failure(s)
+GROWEND

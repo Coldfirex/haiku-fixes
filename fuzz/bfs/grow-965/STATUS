@@ -1,0 +1,7 @@
+#965 (growing BFS, merged 6f7cf80ab0) against the open BFS PRs, 2026-12-17. main 4015550761; "all" = main + #1492 #1494 #1495 #1496 (with the change below) #1498 #1501 #1508 #1510 #1511 #1512 #1532, merged without conflicts.
+Read: only #1496 is affected: Volume::Grow() stores the log's first block as log start/end, and the positions were reduced modulo the log size only in the Journal constructor. Now in Journal::LogResized() as well (d24be703ee, local).
+bfs_shell, x86_64 Linux, ASan + UBSan (grow101.sh, g.txt; first.sh, first.txt):
+- 1024-byte blocks, mounted volume 4 GiB -> 26.6 GiB, log 1208 blocks, then 2400 files: FreeLogBlocks() more than the log size: main 7500 calls (3025 of 1208), all 0. Files identical and checkfs clean in both.
+- grow_test.sh of #965: all with block sizes 1024, 2048, 4096; main with 2048: files identical, growing and the refusals as expected. It counts 5 failures in every run, main's too: its grep for "rror" matches UBSan's "runtime error" lines (misaligned loads, QueryParserUtils.cpp:28,30,80, not ours). The checkfs counters themselves are 0 / 0 / 0.
+- checkfs of the full-group volume (1 GiB, 2048): main fails 5 of 5 with a heap-buffer-overflow in BlockAllocator::CheckBlocks(), BlockAllocator.cpp:1456 (first-main-asan.txt): that is what #1508 fixes. all: 5 of 5 clean.
+Not tested: 32-bit, the real kernel.

@@ -1,0 +1,93 @@
+bfs: mounted "G" (root node at 131072, device = f.img)
+fssh:/> ../src/add-ons/kernel/file_systems/shared/QueryParserUtils.cpp:80:44: runtime error: reference binding to misaligned address 0x73b01d5e649c for type 'const long int', which requires 8 byte alignment
+0x73b01d5e649c: note: pointer points here
+  0d 00 68 00 04 7a 7f 3d  24 6b 00 00 95 7c 7f 3d  24 6b 00 00 46 7f 7f 3d  24 6b 00 00 e7 81 7f 3d
+              ^ 
+../src/add-ons/kernel/file_systems/shared/QueryParserUtils.cpp:80:29: runtime error: reference binding to misaligned address 0x73b01d5e689c for type 'const long int', which requires 8 byte alignment
+0x73b01d5e689c: note: pointer points here
+  1b 00 d8 00 f4 76 7f 3d  24 6b 00 00 99 77 7f 3d  24 6b 00 00 bc 77 7f 3d  24 6b 00 00 df 77 7f 3d
+              ^ 
+../src/add-ons/kernel/file_systems/shared/QueryParserUtils.cpp:28:8: runtime error: load of misaligned address 0x73b01d5e689c for type 'const long int', which requires 8 byte alignment
+0x73b01d5e689c: note: pointer points here
+  1b 00 d8 00 f4 76 7f 3d  24 6b 00 00 99 77 7f 3d  24 6b 00 00 bc 77 7f 3d  24 6b 00 00 df 77 7f 3d
+              ^ 
+../src/add-ons/kernel/file_systems/shared/QueryParserUtils.cpp:28:8: runtime error: load of misaligned address 0x73b01d5e649c for type 'const long int', which requires 8 byte alignment
+0x73b01d5e649c: note: pointer points here
+  0d 00 68 00 04 7a 7f 3d  24 6b 00 00 95 7c 7f 3d  24 6b 00 00 46 7f 7f 3d  24 6b 00 00 e7 81 7f 3d
+              ^ 
+../src/add-ons/kernel/file_systems/shared/QueryParserUtils.cpp:30:8: runtime error: load of misaligned address 0x73b01d5e696c for type 'const long int', which requires 8 byte alignment
+0x73b01d5e696c: note: pointer points here
+  24 6b 00 00 04 7a 7f 3d  24 6b 00 00 00 00 00 00  08 00 10 00 18 00 20 00  28 00 30 00 38 00 40 00
+              ^ 
+../src/add-ons/kernel/file_systems/shared/QueryParserUtils.cpp:30:8: runtime error: load of misaligned address 0x73b01d5e649c for type 'const long int', which requires 8 byte alignment
+0x73b01d5e649c: note: pointer points here
+  0d 00 68 00 04 7a 7f 3d  24 6b 00 00 95 7c 7f 3d  24 6b 00 00 46 7f 7f 3d  24 6b 00 00 e7 81 7f 3d
+              ^ 
+=================================================================
+==12609==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x73701d5e2c84 at pc 0x619036545aff bp 0x7ffc6f33f890 sp 0x7ffc6f33f880
+READ of size 4 at 0x73701d5e2c84 thread T0
+    #0 0x619036545afe in AllocationGroup::NumBitmapBlocks() const ../src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp:206
+    #1 0x619036545afe in BlockAllocator::CheckBlocks(long, long, bool, long*) ../src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp:1456
+    #2 0x619036586b0b in CheckVisitor::_CheckAllocated(block_run, char const*) ../src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp:630
+    #3 0x619036587bf9 in CheckVisitor::_CheckInodeBlocks(Inode*, char const*) ../src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp:495
+    #4 0x6190365910ec in CheckVisitor::VisitInode(Inode*, char const*) ../src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp:300
+    #5 0x61903659b1a5 in FileSystemVisitor::Next() ../src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp:176
+    #6 0x61903660b6d2 in bfs_ioctl ../src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp:766
+    #7 0x6190366bfbab in common_ioctl ../src/tools/fs_shell/vfs.cpp:3569
+    #8 0x619036698bee in FSShell::_kern_ioctl(int, unsigned int, void*, unsigned long) ../src/tools/fs_shell/fd.cpp:658
+    #9 0x61903653f09c in FSShell::command_checkfs(int, char const* const*) ../src/tools/bfs_shell/command_checkfs.cpp:55
+    #10 0x6190366536da in FSShell::Command::Do(int, char const* const*) ../src/tools/fs_shell/fssh.cpp:167
+    #11 0x61903665856c in input_loop ../src/tools/fs_shell/fssh.cpp:1838
+    #12 0x61903665856c in standard_session ../src/tools/fs_shell/fssh.cpp:1877
+    #13 0x61903665856c in main ../src/tools/fs_shell/fssh.cpp:2023
+    #14 0x75e01e22a600 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:59
+    #15 0x75e01e22a717 in __libc_start_main_impl ../csu/libc-start.c:360
+    #16 0x61903653e9f4 in _start (~/growt/bfs_shell.main+0x2ac9f4) (BuildId: 272a0d563260d819469bf37f84d1f5bd975aae5b)
+
+0x73701d5e2c84 is located 4 bytes after 1024-byte region [0x73701d5e2880,0x73701d5e2c80)
+allocated by thread T0 here:
+    #0 0x75e01f72cbaf in operator new[](unsigned long, std::nothrow_t const&) ../../../../src/libsanitizer/asan/asan_new_delete.cpp:118
+    #1 0x61903654920f in BlockAllocator::Initialize(bool) ../src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp:554
+    #2 0x6190365feb9f in Volume::Mount(char const*, unsigned int) ../src/add-ons/kernel/file_systems/bfs/Volume.cpp:247
+    #3 0x61903660c920 in bfs_mount ../src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp:193
+    #4 0x6190366e27ae in fs_mount ../src/tools/fs_shell/vfs.cpp:4731
+    #5 0x6190366e27ae in FSShell::_kern_mount(char const*, char const*, char const*, unsigned int, char const*, unsigned long) ../src/tools/fs_shell/vfs.cpp:5138
+    #6 0x6190366580dd in standard_session ../src/tools/fs_shell/fssh.cpp:1865
+    #7 0x6190366580dd in main ../src/tools/fs_shell/fssh.cpp:2023
+    #8 0x75e01e22a600 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:59
+    #9 0x75e01e22a717 in __libc_start_main_impl ../csu/libc-start.c:360
+    #10 0x61903653e9f4 in _start (~/growt/bfs_shell.main+0x2ac9f4) (BuildId: 272a0d563260d819469bf37f84d1f5bd975aae5b)
+
+SUMMARY: AddressSanitizer: heap-buffer-overflow ../src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp:206 in AllocationGroup::NumBitmapBlocks() const
+Shadow bytes around the buggy address:
+  0x73701d5e2a00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x73701d5e2a80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x73701d5e2b00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x73701d5e2b80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x73701d5e2c00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+=>0x73701d5e2c80:[fa]fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x73701d5e2d00: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x73701d5e2d80: fd fd fd fd fd fd fd fd fd fd fd fd fd fd fd fd
+  0x73701d5e2e00: fd fd fd fd fd fd fd fd fd fd fd fd fd fd fd fd
+  0x73701d5e2e80: fd fd fd fd fd fd fd fd fd fd fd fd fd fd fd fd
+  0x73701d5e2f00: fd fd fd fd fd fd fd fd fd fd fd fd fd fd fd fd
+Shadow byte legend (one shadow byte represents 8 application bytes):
+  Addressable:           00
+  Partially addressable: 01 02 03 04 05 06 07 
+  Heap left redzone:       fa
+  Freed heap region:       fd
+  Stack left redzone:      f1
+  Stack mid redzone:       f2
+  Stack right redzone:     f3
+  Stack after return:      f5
+  Stack use after scope:   f8
+  Global redzone:          f9
+  Global init order:       f6
+  Poisoned by user:        f7
+  Container overflow:      fc
+  Array cookie:            ac
+  Intra object redzone:    bb
+  ASan internal:           fe
+  Left alloca redzone:     ca
+  Right alloca redzone:    cb
+==12609==ABORTING
