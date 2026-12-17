@@ -42,3 +42,14 @@ With #1136's five kernel commits (5eb56605) on 32-bit: no A and no B in 1027 cop
 file_cache_busy_test passes (before: 50 of 50 reads and writes failed). Memory got as short (171 to 222 "low resource pages" lines a run).
 x86_64 open: the VM 108 zeros with #1136 came from an older low.c that did not check whether the file itself was wrong, and a later load
 there did not bring the bug on the unfixed kernel either. To be repeated there with hogs.c at 40 MiB (nvmm-audit).
+
+CORRECTION (nvmm-audit, 2026-12-16 20:15): the x86_64 kernel "all of #1136" (79331a06) above and in v83 was built from a stale vm.o: it has #1136's
+retry, but NOT its modified flag (vm.cpp was not compiled again; lock_memory_etc() is 0x841 bytes long without the flag, 0x859 with it). So the
+zeros "with #1136" on VM 108 were plain bug A. There is no sign of a second way.
+x86_64 with hogs.c at 40 MiB left (v88.txt, v91.txt; main c95e3026c6), sorted by what is really in the kernel:
+  flag not in:  our patches eeed46e7 6 of 230; 79331a06 9 of 477; PR #1546 alone b361a03a 4 of 235 (and 6 wrong reads): all zeros, the file is right
+  flag in:      "sa" 19c14711 (meant to be plain main, stale the other way round) 1 of 423, not zeros: the copy was 128 KiB too long = bug B;
+                #1136 7efe544d 0 of 374, with check 83531ff4 0 of 479, with the page writer group 9cb4beb3 0 of 224, with the vfs_request_io.cpp
+                patches 8d220ccb 0 of 242, with the vfs.cpp patches c3944fb1 0 of 242
+So the flag in lock_memory_etc() cures A on x86_64, too, and PR #1546 does not (it has no such change); none of our patches causes A.
+Running (v99): main, #1136, #1546, #1546 + flag, our patches + #1136, with objects removed before each build and the function size checked.
