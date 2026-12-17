@@ -317,19 +317,10 @@ SuperSpeed). So the fsstall + dd load alone does not trigger it; 12-01
 also had the fsync patch and more concurrent fsync-heavy I/O. Not
 reproduced; left open.
 
-## BFS: transient "No space left on device" with 64 GB free (VM 109)
+## ld: "No space left on device" with free space: only the 32-bit check is left
 
-Seen 2026-12-12 by nvmm-audit, twice, in `jam -j2` builds in Desktop/sources/haiku on VM 109 (x86_gcc2,
-stock 2027-1, /boot 79.9 GiB, 63.7 GiB free, no file size limit): `ld -r` for
-objects/haiku_host/x86/release/build/libbe/icon/icon_kit.o (49 objects, 394872 bytes) failed with
-"final link failed: No space left on device". The same command run by hand a minute later wrote the file
-both to ~ and to the build directory. Not investigated. Lead: BFS returning B_DEVICE_FULL when the
-journal log is full instead of waiting for it to drain (would fit the stalls of #15585); or something
-else filling /boot for a moment. Logs: VM 109 ~/fuzz32/jam-stock.log, ~/sched32-jam.log (first attempt).
-Seen again 2026-12-13 ~05:55 (nvmm-audit, jam -j2 libbe.so x86_gcc2 + x86, minutes after a fresh boot
-following a snapshot rollback): the first try failed with "No space left on device", the retry passed.
-Seen again 2026-12-17 on VM 108 (x86_64, BFS with the review fixes): twice of two tries, first `jam -j3 bfs` after a reset, `ld -r` of kernel_core.o, 40 GB free.
-The link alone under strace passes 4 of 4, so it needs the parallel build. Next step: log the reason where BFS returns B_DEVICE_FULL. Files: fuzz/bfs/filerace/enospc/.
+Seen in builds on VM 109 (2026-12-12, 12-13) and VM 108 (12-17). Cause shown and cured by PR #1136 on x86_64 (fuzz/bfs/filerace/STATUS,
+2026-12-17). Left: coldld.sh on VM 109 (x86_gcc2), without and with #1136.
 
 ## BFS: panic after a journal write error ("last transaction still open")
 
