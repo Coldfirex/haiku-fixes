@@ -4,4 +4,5 @@ bfs_shell, x86_64 Linux, ASan + UBSan (grow101.sh, g.txt; first.sh, first.txt):
 - 1024-byte blocks, mounted volume 4 GiB -> 26.6 GiB, log 1208 blocks, then 2400 files: FreeLogBlocks() more than the log size: main 7500 calls (3025 of 1208), all 0. Files identical and checkfs clean in both.
 - grow_test.sh of #965: all with block sizes 1024, 2048, 4096; main with 2048: files identical, growing and the refusals as expected. It counts 5 failures in every run, main's too: its grep for "rror" matches UBSan's "runtime error" lines (misaligned loads, QueryParserUtils.cpp:28,30,80, not ours). The checkfs counters themselves are 0 / 0 / 0.
 - checkfs of the full-group volume (1 GiB, 2048): main fails 5 of 5 with a heap-buffer-overflow in BlockAllocator::CheckBlocks(), BlockAllocator.cpp:1456 (first-main-asan.txt): that is what #1508 fixes. all: 5 of 5 clean.
-Not tested: 32-bit, the real kernel.
+Running kernel, x86_gcc2 (VM 109, x86_gcc2.txt, gr.sh; 2026-12-17 15:28): mounted image file 1 GiB -> 9 GiB (log 1024 blocks, first block 1153), files, stress-ng: main and all: no failure, checkfs 0/0/0, same after remount; WRAPTEST 0 times in both. A first try on the scratch disk was refused (too small).
+x86_64 running kernel: not tested.

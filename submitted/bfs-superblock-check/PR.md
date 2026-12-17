@@ -15,6 +15,14 @@ The review was right: `log_start` and `log_end` may lie beyond the size of the l
 - Each of these PRs also builds alone without warnings (x86_64, bfs of main c95e3026c6).
 - Hard resets under the same kind of load: afterwards there are files that cannot be opened, on the x86 gcc2 VM with unchanged BFS as well as with these fixes; on x86_64 only the fixes were tested, with the same result. That is a separate problem which this PR does not change. The earlier results below ("no lost or doubly used blocks" after hard resets) do not cover it.
 
+## Update for growing volumes (2026-12-17)
+
+Rebased on main 4015550761, which can grow a mounted volume (#965). `Volume::Grow()` stores the number of the log's first block in `log_start` and `log_end` when the block bitmap takes blocks from the log, so the positions are now also reduced in `Journal::LogResized()`. The check of the super block didn't need a change for grown volumes.
+
+- `bfs_shell` (x86_64 Linux, AddressSanitizer and UBSan), a mounted volume with 1 KiB blocks grown from 4 GiB to 26.6 GiB, then 2400 files written. With main, `FreeLogBlocks()` returned more than the size of the log 7500 times, for example 3025 free blocks in a log of 1208. With this change: never. The files were right and `checkfs` was clean in both cases; too high a count matters if the system stops while log entries that are still needed are overwritten.
+- `grow_test.sh` from #965 with 1, 2 and 4 KiB blocks, main with all 11 of my open BFS PRs merged: all files identical, growing and the refusals as expected.
+- Running kernel, x86 gcc2 VM, main and main with these 11 PRs: a mounted volume grown from 1 GiB to 9 GiB, files written and compared, then `stress-ng` filerace, dir, rename and metamix: no failure, `checkfs` clean before and after mounting it again. The wrong count did not occur there with main either, so this run only shows that the change does no harm.
+
 ## Found by / Other systems
 
 - **Found by:** fuzzing BFS images with `bfs_shell` built with AddressSanitizer and UBSan (bfsfuzz, 80000 damaged images per final build); then confirmed with the running kernel's bfs on the same images (VM 108 x86_64, VM 109 x86_gcc2).
@@ -48,3 +56,4 @@ On current main (ee10160f62) with all 20 BFS fixes, kernel from the nightly hrev
 Assisted-by: Claude Opus 5.5
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
