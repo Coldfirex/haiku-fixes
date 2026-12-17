@@ -1,4 +1,4 @@
-State: 2026-12-16, branch block-cache-failed-write-lock abc27afeb7 (local, main aa1ddc0e2d), NOT compiled, NOT tested; the cause is read, not shown.
+State: ON HOLD, no evidence left, see the correction at the end. Before: 2026-12-16, branch block-cache-failed-write-lock abc27afeb7 (local, main aa1ddc0e2d), NOT compiled, NOT tested; the cause is read, not shown.
 Seen (vm108-v70.txt, trunc2.sh: image file cut while its volume is mounted, unmount): unmount hangs on a condition variable of the
 block cache in 4 of 4 runs; kernels with page writer patches + #1361: in round 8 and 8 without the image-file fix, 4 and 4 with it.
 Read: BlockWriter::Write() unlocks the cache while writing. If a write fails, it calls _UnmarkWriting() without the lock: a waiter
@@ -10,3 +10,10 @@ Test, queued as v74 on VM 108: without the fix, stack and block_cache of the han
 2026-12-17, perf-scaling: a hang of the same shape on 32-bit (VM 109, kernel 3bfce31b = main 535b0729ea + their three page writer fixes), image file cut
 while mounted, round 3: unmount waits in block_cache_delete() + 0x100 <- Volume::Unmount(), see stacks-x86_gcc2-trunc3.txt. Same cause likely, not shown.
 They are testing it with abc27afeb7 on top; result to be added here.
+
+2026-12-17, CORRECTION: the hang above is NOT this race (found by perf-scaling). With abc27afeb7 (kernel 4d36da4a) VM 109 hangs in round 3 as well; KDL
+"block_cache": busy_reading 116 with waiters, busy_writing 0. Cause: get_cached_block() does not call mark_block_unbusy_reading() when read_pos() failed;
+checked in main 535b0729ea, Haiku master has it too. Their fix: branch block-cache-failed-read (b096f0a14e), their PR. Review note sent: after it, a
+thread in wait_for_busy_reading_block() reads the block that was freed (also today after a failed prefetch, BlockPrefetcher::_RemoveAllocated()).
+The hangs of v70 on VM 108 were never told apart (no "block_cache <address>" output), so they may be that bug. No evidence is left for abc27afeb7: it is
+right by reading only. ON HOLD until a hang with busy_writing != 0 is seen.
