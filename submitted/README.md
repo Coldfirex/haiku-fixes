@@ -36,7 +36,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | unicodechar-bounded-utf8 | [1402](https://github.com/RenkuOS/Source/pull/1402) | BUnicodeChar: never read past the end in FromUTF8() | BArchivable fuzzing |
 | app-init-error-message | [1377](https://github.com/RenkuOS/Source/pull/1377) | BApplication: say why the constructor failed, and exit with an error | headless boot; GUI tools exit 0 silently without app_server |
 | registrar-stale-gui-context | [1433](https://github.com/RenkuOS/Source/pull/1433) | registrar: don't hang on shutdown after an app_server restart | headless boot follow-up; desktop shutdown hang after an app_server restart; depends on #1362 |
-| vfs-free-vnode-writeback-ref | [1361](https://github.com/RenkuOS/Source/pull/1361) | vfs: lend a vnode a reference while free_vnode() writes it back | perf audit; forced unmount under load panic |
 | nvme-request-double-notify | [1513](https://github.com/RenkuOS/Source/pull/1513) | nvme_disk: fix two panics after a failed I/O request | laptop lockup 2026-12-15; tested with #1361 |
 | bfs-no-trim-during-check | [1532](https://github.com/RenkuOS/Source/pull/1532) | bfs: don't wait for the journal in bfs_put_vnode() during a check | stock missed an inode in 9 of 10 checks on VM 109, fixed 0 of 10 |
 | stack-push-no-memory | [1533](https://github.com/RenkuOS/Source/pull/1533) | Stack: keep the size when Push() has no memory to grow the array | stacktest.cpp, x86_64 |

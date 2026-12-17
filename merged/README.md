@@ -232,6 +232,7 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | page-writer-foreign-page | [1525](https://github.com/RenkuOS/Source/pull/1525) | `dd568701` | kernel/vm: page writer must not take pages of another queue |
 | kernel-fifo-serialize-readers | [1094](https://github.com/RenkuOS/Source/pull/1094) | `a13a1498` | kernel/fifo: really serialize readers |
 | kernel-bitmap-highest-set | [1083](https://github.com/RenkuOS/Source/pull/1083) | `42ef73a3` | kernel/util: fix Bitmap::GetHighestSet() on a bitmap with no bit set |
+| vfs-free-vnode-writeback-ref | [1361](https://github.com/RenkuOS/Source/pull/1361) | `3e9fde91` | vfs: lend a vnode a reference while free_vnode() writes it back |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 
