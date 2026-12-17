@@ -562,4 +562,4 @@ throttled drive, for more than the driver's 20 s timeout.
 Log: perf-audit/results/disk-timeout-109/serial.txt
 - BFS: a repairing checkfs can leave blocks of files that grow meanwhile marked as free (fuzz/bfs/repair-misses-growing-files)
 - **vfs, RenkuOS issue #1552 (panic at close() after a forced unmount):** double `fd_free` in `put_fd()`, read in main, not reproduced; plan in vfs-put-fd-race/STATUS. Reachable on main since #1361 merged: next after the current BFS round.
-- **kernel, zeros or old data from read() with memory nearly full:** seen on plain 2732 (x86_gcc2) and 2419 (x86_64), also with #1136. Cause open, see fuzz/vm/low-memory-wrong-data/STATUS. Also: `read_from_file()` ignores a short transfer.
+- **kernel, zeros from read() with memory nearly full:** cured by PR #1136 (idumych, open), not by #1546; see fuzz/vm/low-memory-wrong-data/STATUS. If #1546 is merged instead, the `modified` flag must follow. Separate: `read_from_file()` ignores a short transfer (read only, small fix).

@@ -53,3 +53,13 @@ x86_64 with hogs.c at 40 MiB left (v88.txt, v91.txt; main c95e3026c6), sorted by
                 patches 8d220ccb 0 of 242, with the vfs.cpp patches c3944fb1 0 of 242
 So the flag in lock_memory_etc() cures A on x86_64, too, and PR #1546 does not (it has no such change); none of our patches causes A.
 Running (v99): main, #1136, #1546, #1546 + flag, our patches + #1136, with objects removed before each build and the function size checked.
+
+FINAL x86_64 (v99.txt, b99.sh; main c95e3026c6, objects deleted before each build, function size checked; two boots, two runs each, 40 MiB left):
+                                        wrong copies   wrong reads
+  main                        62effc15   19 of 417      9
+  PR #1136                    8bd1d987    0 of 426      0
+  PR #1546                    63c9f16f   14 of 385     10
+  PR #1546 + the flag         3324c722    0 of 409      0
+  all our patches + #1136     62ee5c69    0 of 461      0
+All wrong parts are zeros, the file is right every time. No doubled counts, short transfers or errors: bug B did not appear here, also not on main.
+So the modified flag in lock_memory_etc() (part of #1136) cures bug A on x86_64; #1546 alone does not.
