@@ -72,3 +72,15 @@ pass 6, again in "rm" after sync + pause. Two interrupt timeouts, polling, 30 s 
 - at 09:50 the entry had the OLD phase even after the same register reads, so that time the completion did not come at all.
 Linux: nvme_timeout() reads CSTS, then polls the queue, and reports "timeout, completion polled" before it thinks of a reset (pci.c, master, 2026-12-17).
 Next: diag-probe-test-only.patch logs the entry before and after a CSTS read at the 5 s interrupt timeout. If confirmed: do that read and poll in await_status().
+
+2026-12-17 11:58, FOURTH FAILURE: ASPM on, usual driver, "rm" again. As at 11:25: one read of 8 blocks outstanding, the completion in memory in the dump, the reset worked.
+
+2026-12-17 14:1x, FIFTH STALL, ASPM on, probe driver (6ffab93e, diag-probe-test-only.patch), third-last "rm" run of ap5-2; the machine went on by itself, all steps finished:
+  DIAG PROBE queue 3 cq_head 4 sq_tail 5: completion in memory: at once 0, after a wait 0, after reading CSTS (0x1) 0, 1 after 24 more loops
+That is: 5 s without an interrupt and no completion in memory; 1000 more loops of 10 us without touching the device (the control): still none; then one read of
+CSTS, and 24 loops of 10 us later the completion is there. No reset, no 30 s timeout. So a register read gets the held-up completion through, waiting doesn't.
+One event so far; at 05:50 and 09:50 register reads did not help.
+Count today, perf-scaling's write test, full passes: ASPM on about 25 passes, 3 stalls (2 usual driver, 1 probe); ASPM off 26 passes, 0 stalls.
+At a rate of 3 in 25, 26 clean passes happen by chance about 1 in 28 times: strong, not certain.
+Plan: (1) await_status(): read CSTS and poll again at the interrupt timeout, as Linux's nvme_timeout() does; (2) quirk for 1c5c:1285 that clears the ASPM control
+bits of the device's link, next to the APST quirk of #956. Laptop lent to perf-scaling at 14:26 with ASPM off.
