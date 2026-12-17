@@ -1,0 +1,102 @@
+From c10e52b9d0e5faaad9cf2f52b413b25b6c5ba01f Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 17 Dec 2026 10:01:01 -0600
+Subject: [PATCH 1/2] bfs: take a removal back when its transaction is aborted
+
+Inode::Remove() marks the node as removed in the VFS with
+remove_vnode(), and sets INODE_DELETED in the inode. If the operation
+fails after that, because the inode cannot be written back, or because
+bfs_rename() cannot add the new name after it removed an existing file,
+the transaction is aborted, and Inode::TransactionDone() reverts the
+inode. But the VFS still took the node for removed, so the last
+put_vnode() called bfs_remove_vnode() for a file that was still in its
+directory. There, ASSERT(INODE_DELETED) panics if it is compiled in;
+otherwise the file's blocks would be freed while its entry stays.
+
+Now TransactionDone() calls unremove_vnode() if the inode is no longer
+deleted after it was reverted. The transaction still holds its own
+reference to the node then, so it cannot be freed before. If the inode
+cannot be read again, the state from before the transaction is used. An
+inode that had been deleted before the transaction stays removed.
+
+bfs_remove_dir() also put a wrong entry into the entry cache when its
+transaction failed: ".." of the directory pointed to itself instead of
+its parent.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Inode.cpp   | 17 ++++++++++++++++-
+ src/add-ons/kernel/file_systems/bfs/Inode.h     |  1 +
+ .../file_systems/bfs/kernel_interface.cpp       |  2 +-
+ 3 files changed, 18 insertions(+), 2 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index de7ec1dfbe..b5f279730e 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -494,6 +494,7 @@ Inode::WriteLockInTransaction(Transaction& transaction)
+ 	// restored if it is aborted (see TransactionDone())
+ 	fTransactionOldSize = fOldSize;
+ 	fTransactionOldLastModified = fOldLastModified;
++	fTransactionOldDeleted = IsDeleted();
+ 
+ 	transaction.AddListener(this);
+ }
+@@ -2589,13 +2590,27 @@ void
+ Inode::TransactionDone(bool success)
+ {
+ 	if (!success) {
++		const bool wasDeleted = IsDeleted();
++
+ 		// Revert any changes made to the cached bfs_inode
+ 		// TODO: return code gets eaten
+-		UpdateNodeFromDisk();
++		const status_t status = UpdateNodeFromDisk();
+ 
+ 		// The indices are reverted as well
+ 		fOldSize = fTransactionOldSize;
+ 		fOldLastModified = fTransactionOldLastModified;
++
++		if (status != B_OK && !fTransactionOldDeleted) {
++			// We cannot read the old flags, but know that it was not deleted
++			Node().flags &= ~HOST_ENDIAN_TO_BFS_INT32(INODE_DELETED);
++			Node().flags |= HOST_ENDIAN_TO_BFS_INT32(INODE_IN_USE);
++		}
++		if (wasDeleted && !IsDeleted()) {
++			// The removal has been reverted: the node is back in its directory,
++			// so the VFS must not remove it with the last reference. Our own
++			// reference is only put in RemovedFromTransaction().
++			unremove_vnode(fVolume->FSVolume(), ID());
++		}
+ 	}
+ }
+ 
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.h b/src/add-ons/kernel/file_systems/bfs/Inode.h
+index 0f55ced15a..64f8a80be0 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.h
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.h
+@@ -282,6 +282,7 @@ private:
+ 									// restored when the transaction is aborted
+ 				// we need those values to ensure we will remove
+ 				// the correct keys from the indices
++			bool				fTransactionOldDeleted;
+ 
+ 			mutable recursive_lock fSmallDataLock;
+ 			SinglyLinkedList<AttributeIterator> fIterators;
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index 6f500767cf..43624b892a 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -1719,7 +1719,7 @@ bfs_remove_dir(fs_volume* _volume, fs_vnode* _directory, const char* name)
+ 			notify_entry_removed(volume->ID(), directory->ID(), name, id);
+ 		else {
+ 			entry_cache_add(volume->ID(), directory->ID(), name, id);
+-			entry_cache_add(volume->ID(), id, "..", id);
++			entry_cache_add(volume->ID(), id, "..", directory->ID());
+ 		}
+ 	}
+ 
+-- 
+2.56.1.windows.2
+

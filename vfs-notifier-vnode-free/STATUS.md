@@ -159,3 +159,7 @@ about 8 minutes (one run, older base). Output: evidence/load-fixed-109-2026-12-1
 The VM was slow: several times no ssh login for 5 to 10 minutes while it went on writing. In the kernel debugger the page writers were
 printing "vnode ... is busy!" (about 2000 to 3000 lines a second to the serial port), and the holder of the journal lock changed, so it
 was no deadlock. How much of that is the serial port: not measured. The log flood should be fixed on its own.
+
+## x86_64, 2026-12-17
+VM 108 (x86_64), kernel f6243f7a (main 535b0729ea + page-writer-unwritable-rest, vfs-notifier-vnode-free, page-writer-failed-writes, block-cache-failed-read): the same load for 3 x 1200 s after a 30 minute soak: no deadlock, 0 panics, 142 copies, 11 not complete, all disk full; checkfs -c of both disks exit 0, 0 not allocated, 0 already set.
+No run without the patch was done on this kernel. Output: page-writer-failed-writes/evidence/soak-load-108-x86_64-2026-12-17.txt. Still to do: FAT, REVIEW.md, PR.md.

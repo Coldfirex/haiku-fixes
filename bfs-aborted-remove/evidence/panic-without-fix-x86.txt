@@ -1,0 +1,39 @@
+TESTFAIL transaction
+PANIC: ASSERT FAILED (../src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp:384): (inode->Flags() & INODE_DELETED) != 0
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 406 "rm" running on CPU 1
+stack trace for thread 406 "rm"
+    kernel stack: 0xdeab0000 to 0xdeab4000
+      user stack: 0x71e39000 to 0x75e39000
+frame               caller     <image>:function + offset
+ 0 deab3ac0 (+  32) 8017469f   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 deab3acc (+  12) 80161ed2   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 deab3afc (+  48) 800b5180   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 deab3b4c (+  80) 800b67a7   <kernel_x86> kernel_debugger_loop(char const*: 0x1 "<???>", char const*: 0x801f7684 "œ;«Þ", char*: 0xdeab3b9c, int32: -2146735114) + 0x1a7
+ 4 deab3b9c (+  80) 800b6aef   <kernel_x86> kernel_debugger_internal(char const*: 0x1 "<???>", char const*: 0xdeab3be4 "`_–‚", char*: 0xdeab3bbc, int32: -2146734506) + 0x5f
+ 5 deab3bbc (+  32) 800b6e6a   <kernel_x86> panic + 0x2a
+ 6 deab3c0c (+  80) 81597332   <bfs> bfs_remove_vnode(fs_volume*: 0xdfb655b8, fs_vnode*: 0xdfec4300, true) + 0x182
+ 7 deab3c4c (+  64) 80109870   <kernel_x86> free_vnode(vnode*: 0xdfd177e0, true) + 0x220
+ 8 deab3c8c (+  64) 8010ad1e   <kernel_x86> dec_vnode_ref_count[clone .isra.0] (vnode*: 0x82883b08, true, true) + 0x40e
+ 9 deab3cbc (+  48) 801136d3   <kernel_x86> put_vnode + 0x93
+10 deab3cec (+  48) 81582aed   <bfs> Inode<0xdfb05568>::RemovedFromTransaction[clone .localalias] () + 0x5d
+11 deab3d2c (+  64) 8158e19e   <bfs> Transaction<0xdeab3db4>::NotifyListeners[clone .localalias] (false) + 0x7e
+12 deab3d6c (+  64) 8158e3a6   <bfs> Journal<0x82965f60>::Unlock[clone .localalias] (Transaction*: 0xdeab3db4, false) + 0x56
+13 deab3ddc (+ 112) 81596a5c   <bfs> bfs_unlink(fs_volume*: 0xdfb655b8, fs_vnode*: 0xdfec4270, char const*: 0xdeab3e04 "x-failtx") + 0x17c
+14 deab3f1c (+ 320) 80112a86   <kernel_x86> common_unlink(int32: 309592064, char*: NULL, true) + 0x56
+15 deab3f4c (+  48) 801196b0   <kernel_x86> _user_unlink + 0x70
+16 deab3fa8 (+  92) 80165c05   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0xdeab3fa8 (end = 0xdeab4000)
+ eax 0x80          ebx 0x1c1b278      ecx 0x75e3896c  edx 0x7a940114
+ esi 0xffffff9c    edi 0x286f000      ebp 0x75e38988  esp 0xdeab3fdc
+ eip 0x7a940114 eflags 0x202     user esp 0x75e3896c
+ vector: 0x63, error code: 0x0
+17 75e38988 (+   0) 7a940114   <commpage> commpage_syscall + 0x04
+18 75e38a28 (+ 160) 00755ba5   </boot/system/bin/rm> rpl_unlinkat + 0x45
+19 75e38ac8 (+ 160) 0074e8b8   </boot/system/bin/rm> usage (nearest) + 0x328
+20 75e38b78 (+ 176) 0074efdb   </boot/system/bin/rm> rm + 0x11b
+21 75e38c38 (+ 192) 0074e02f   </boot/system/bin/rm> main + 0x3ff
+22 75e38c68 (+  48) 0074e2c0   </boot/system/bin/rm> _start + 0x40
+23 75e38ca8 (+  64) 00889f30   </boot/system/runtime_loader> runtime_loader + 0x134
+24 00000000 (+   0) 7a940258   <commpage> commpage_thread_exit + 0x00

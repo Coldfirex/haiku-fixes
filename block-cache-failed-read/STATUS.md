@@ -34,3 +34,5 @@ two runs (3bfce31b, 4d36da4a). No thread was seen waiting for a block whose read
 VM 108, trunc-big.sh, 10 rounds a run, main 535b0729ea + the three page writer fixes. Without this fix (8ff45a1e): stuck in round 3 in 2 of
 2 runs. With it (4facbc39): 10 of 10 rounds in 3 of 3 runs, checkfs -c exit 0, 0/0/0. The busy_reading count itself was read only
 on 32-bit. Evidence: fuzz/bfs/block-cache-failed-write-lock/failed-read-x86_64.txt
+Soak, x86_64, 2026-12-17: part of the kernel f6243f7a that passed 30 minutes of soak and 60 minutes of load on VM 108, see
+page-writer-failed-writes/evidence/soak-load-108-x86_64-2026-12-17.txt. No read failed there, so it only shows that normal use still works.

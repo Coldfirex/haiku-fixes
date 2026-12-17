@@ -1,0 +1,74 @@
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index ee9b11369e..323cfd58b2 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -513,9 +513,17 @@ Inode::WriteBack(Transaction& transaction)
+ }
+ 
+ 
++static bool sTestFailReread;
++
+ status_t
+ Inode::UpdateNodeFromDisk()
+ {
++	if (sTestFailReread && IsDeleted()) {
++		sTestFailReread = false;
++		dprintf("TESTFAIL reread\n");
++		return B_IO_ERROR;
++	}
++
+ 	NodeGetter node(fVolume);
+ 	status_t status = node.SetTo(this);
+ 	if (status != B_OK) {
+@@ -2636,6 +2644,9 @@ Inode::RemovedFromTransaction()
+ //	#pragma mark - creation/deletion
+ 
+ 
++bool gTestFailTransaction;
++static int32 sTestCount;
++
+ status_t
+ Inode::Remove(Transaction& transaction, const char* name, ino_t* _id,
+ 	bool isDirectory, bool force)
+@@ -2716,6 +2727,17 @@ Inode::Remove(Transaction& transaction, const char* name, ino_t* _id,
+ 	if (inode->InLastModifiedIndex())
+ 		index.RemoveLastModified(transaction, inode);
+ 
++	if (strstr(name, "failwb") != NULL && (atomic_add(&sTestCount, 1) & 1) == 0) {
++		dprintf("TESTFAIL writeback %s\n", name);
++		return B_IO_ERROR;
++	}
++	if (strstr(name, "failtx") != NULL && (atomic_add(&sTestCount, 1) & 1) == 0)
++		gTestFailTransaction = true;
++	if (strstr(name, "failrr") != NULL && (atomic_add(&sTestCount, 1) & 1) == 0) {
++		gTestFailTransaction = true;
++		sTestFailReread = true;
++	}
++
+ 	return inode->WriteBack(transaction);
+ }
+ 
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+index 39cbd82f27..59b911753a 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+@@ -1105,9 +1105,19 @@ Journal::_TransactionSize() const
+ }
+ 
+ 
++extern bool gTestFailTransaction;
++
+ status_t
+ Journal::_TransactionDone(bool success)
+ {
++	if (gTestFailTransaction) {
++		gTestFailTransaction = false;
++		if (success) {
++			dprintf("TESTFAIL transaction\n");
++			return B_IO_ERROR;
++		}
++	}
++
+ 	if (!success) {
+ 		if (_HasSubTransaction()) {
+ 			cache_abort_sub_transaction(fVolume->BlockCache(), fTransactionID);

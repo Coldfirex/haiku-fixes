@@ -1,0 +1,38 @@
+# bfs-aborted-remove
+
+State: TESTING 2026-12-17, not submitted. Branch bfs-aborted-remove on main 09aa9c9e4f, two commits.
+
+## Bug
+1. Inode::Remove() calls remove_vnode() and sets INODE_DELETED. If the operation then fails, TransactionDone(false) reverts the inode, but
+   nobody calls unremove_vnode(). The last put_vnode() calls bfs_remove_vnode() for a file that still is in its directory:
+   "ASSERT FAILED (bfs/kernel_interface.cpp:384): (inode->Flags() & INODE_DELETED) != 0".
+2. Found by the test for 1: bfs_remove_attr() and Inode::WriteAttribute() change the inode's "attributes" run without adding the inode to
+   the transaction. After an abort the attribute files are gone in memory, then on disk, and their blocks are leaked.
+3. bfs_remove_dir() cached ".." of the directory as itself after a failure.
+
+## Seen
+On the laptop, 2026-12-17, main f6b83f977c + #1513 + a logging NVMe driver, rm, after the drive had stopped answering:
+submitted/nvme-request-double-notify/evidence/laptop-2026-12-17-0950.txt. Likely path (from reading, not proven): the superblock write and
+the write-back of the previous transaction failed, cache_end_transaction() returned early, and the abort reverted the open transaction.
+That journal part is not fixed here: bfs-journal-ioerror (headless-boot).
+From reading: bfs_rename() over an existing file gets there without an I/O error if the new name cannot be inserted (full disk).
+
+## Duplicates, 2026-12-17
+RenkuOS PRs (unremove_vnode, INODE_DELETED, bfs abort, bfs transaction, bfs_remove_vnode): none; #1494, #1495 and #1502 are other bugs.
+Haiku master 97495bbb4e, air/OS 682b626136 and R5OS main have the same TransactionDone(). Nothing in headless-boot's or alan-be's patches.
+
+## Review
+By headless-boot and alan-be, from reading: an inode that stays deleted after the reread must stay removed (first version got that wrong);
+a failed reread must be handled. Known limit: if the transaction had already been ended when the error came, and the reread fails too,
+the inode is taken for not deleted although the deletion stands.
+
+## Tests
+evidence/fail-deletes-test-only.patch makes deletes fail by file name; evidence/abrem.sh: unlink, rmdir, rename over a file, open file,
+file held open by another process, attributes, 8 workers for 2 minutes, checkfs.
+- First version, x86_gcc2, VM 109: without the fix one failed rm panics with the assertion above (evidence/panic-without-fix-x86.txt).
+  With it unlink, rmdir, rename and open files passed, no panic in about 3600 rounds of the workers. The attribute case failed in 3 of 3
+  (bug 2), and 27 checks after it failed, at least partly because it shifted the test's "fail every second time" counter.
+- Second version, both architectures: running.
+
+## To do
+Results of the second version, soak without injected failures on both architectures, a full disk with renames, REVIEW.md, PR.md.

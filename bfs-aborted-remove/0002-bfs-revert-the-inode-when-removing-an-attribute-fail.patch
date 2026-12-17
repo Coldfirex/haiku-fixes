@@ -1,0 +1,55 @@
+From bac18830804f723c1f27eeb67c940af2b038cbd4 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 17 Dec 2026 10:18:11 -0600
+Subject: [PATCH 2/2] bfs: revert the inode when removing an attribute fails
+
+When the last attribute file of an inode is removed, _RemoveAttribute()
+also removes the attribute directory and clears the "attributes" run in
+the inode. But neither bfs_remove_attr() nor Inode::WriteAttribute(),
+which removes the file of an attribute that fits into the inode again,
+had added the inode to the transaction. When the transaction was
+aborted, the block on disk was reverted, but the inode in memory was
+not: all attribute files were gone until the inode was read again, and
+the next change to the inode wrote that to disk, which leaked the
+blocks of the attribute directory and its files.
+
+Now both add the inode to the transaction first. This also write locks
+it while it is changed. Not done in _RemoveAttribute() itself, as
+Inode::Free() uses it for a node that has no references anymore, and
+WriteLockInTransaction() has to acquire one.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Inode.cpp            | 2 ++
+ src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp | 1 +
+ 2 files changed, 3 insertions(+)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index b5f279730e..ee9b11369e 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -1221,6 +1221,8 @@ Inode::WriteAttribute(Transaction& transaction, const char* name, int32 type,
+ 		if (status == B_OK) {
+ 			// it does - remove its file
+ 			writeLocker.Unlock();
++			WriteLockInTransaction(transaction);
++				// _RemoveAttribute() may change our attributes run
+ 			status = _RemoveAttribute(transaction, name, false, NULL);
+ 		} else {
+ 			// The attribute type might have been changed - we need to
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index 43624b892a..b946fd1d35 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -2048,6 +2048,7 @@ bfs_remove_attr(fs_volume* _volume, fs_vnode* _node, const char* name)
+ 		return status;
+ 
+ 	Transaction transaction(volume, inode->BlockNumber());
++	inode->WriteLockInTransaction(transaction);
+ 
+ 	status = inode->RemoveAttribute(transaction, name);
+ 	if (status == B_OK)
+-- 
+2.56.1.windows.2
+
