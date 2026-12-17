@@ -9,3 +9,17 @@ to do: Revert plan, PR.md, stress tests and REVIEW.md still open; not submitted.
 2026-12-16: 10 more unplug rounds with this fix and the other fixes, all cleaned up, no panic.
 
 2026-12-16, 32-bit: VM 109 (x86_gcc2), joint build with the other #1448 fixes and perf-scaling's four page writer/vnode fixes on main 4641666a1f, proven loaded before every round: USB unplug during a copy 5 of 5 clean (3 with a running unmount), boot disk file intact 5 of 5, 1200 image mounts ok, no panic. Soak by perf-scaling on the same build: 6 x 300 s, 572 copies, 0 bad. Not tested alone, no stock 32-bit control. Still open: 64-bit soak of the full set, REVIEW.md, PR.md.
+
+2026-12-17 review (reading, main 4015550761; usb_disk.cpp blob 5c099a1ed5 unchanged since the patch base, applies as is):
+- error path: notify + return the error is the convention devfs_io() and scsi_disk/scsi_cd (das_io/cd_io, notify_io_request) use. No caller
+  finishes the request again on an error return: do_iterative_fd_io() stops scheduling and cancels only the LATER sub requests (so the failing one
+  was never finished = the hang); vfs_read_pages()/vfs_write_pages() skip Wait() on error (stack request already finished, nothing touches it after);
+  vfs_asynchronous_*_pages() rely on the notify for the callback and B_DELETE_IO_REQUEST (stock: page writer waitEntry.Wait() at
+  vm_page_writer.cpp:477 ignores Schedule()'s result and would wait forever). Returned codes are never B_UNSUPPORTED, so no sync fallback runs twice.
+- locks: device lock dropped before the notify; lun/device not touched after it. ScheduleRequest() path unchanged (still under the lock).
+- siblings: scsi_disk, scsi_cd, nvme_disk already notify; virtio_block, ram_disk have no early return. mmc_disk mmc_block_io() has the bug (read-only
+  write, ERANGE): separate change, no test hardware.
+- 32/64-bit: no size or type changes. Style: 80 cols ok, comments match the code. Nit (not changing, tested code): siblings use
+  notify_io_request(), this uses request->SetStatusAndNotify(), the same call.
+- REVIEW.md: driver, normal risk; one file, +16/-6; Ported-from + license trailers, author kept, Signed-off-by + Assisted-by; no ABI change.
+Result: no change needed. PR.md drafted. Left before PR: 64-bit soak of the joint build.
