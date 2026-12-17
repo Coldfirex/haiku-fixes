@@ -1,0 +1,59 @@
+From 3683b0701a06b11acf4a93eb4bdb559be93beb2d Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 17 Dec 2026 11:10:09 -0600
+Subject: [PATCH] file_cache: clear what a short read leaves in the buffer
+
+When memory is low, read_from_file() reads straight into the caller's
+buffer. If another thread shortens the file after the size of the
+request was checked, vfs_read_pages() transfers less than asked, but
+read() still returned the full count, and the rest of the buffer kept
+its old contents. read_into_cache() clears that part; do the same here.
+
+write_to_cache() ignored the same for the first page of a write that
+does not start on a page boundary: what was not read kept the old
+contents of the physical page, which then became file data. The last
+page was already handled.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/cache/file_cache.cpp | 16 ++++++++++++++++
+ 1 file changed, 16 insertions(+)
+
+diff --git a/src/system/kernel/cache/file_cache.cpp b/src/system/kernel/cache/file_cache.cpp
+index f577893672..f295e6617d 100644
+--- a/src/system/kernel/cache/file_cache.cpp
++++ b/src/system/kernel/cache/file_cache.cpp
+@@ -505,6 +505,16 @@ read_from_file(file_cache_ref* ref, void* cookie, off_t offset,
+ 	status_t status = vfs_read_pages(ref->vnode, cookie, offset + pageOffset,
+ 		&vec, 1, 0, &toRead);
+ 
++	if (status == B_OK && toRead < bufferSize) {
++		// The file got shorter since the size of the request was checked.
++		// Clear what was not read, like read_into_cache() does.
++		void* rest = (void*)(buffer + toRead);
++		if (IS_USER_ADDRESS(buffer))
++			status = user_memset(rest, 0, bufferSize - toRead);
++		else
++			memset(rest, 0, bufferSize - toRead);
++	}
++
+ 	if (status == B_OK)
+ 		reserve_pages(ref, reservation, reservePages, false);
+ 
+@@ -571,6 +581,12 @@ write_to_cache(file_cache_ref* ref, void* cookie, off_t offset,
+ 
+ 		status = vfs_read_pages(ref->vnode, cookie, offset, &readVec, 1,
+ 			B_PHYSICAL_IO_REQUEST, &bytesRead);
++
++		if (status == B_OK && bytesRead < B_PAGE_SIZE) {
++			// the space beyond the file size needs to be cleaned
++			vm_memset_physical(vecs[0].base + bytesRead, 0,
++				B_PAGE_SIZE - bytesRead);
++		}
+ 	}
+ 
+ 	size_t lastPageOffset = (pageOffset + bufferSize) % B_PAGE_SIZE;
+-- 
+2.56.1.windows.2
+
