@@ -28,3 +28,11 @@ before a reset: "git describe --dirty" in the build). It does not explain the wr
 v78 finished 15:16: reuse commits 0 files with foreign data in 10 of 10 rounds (5 at 150, 5 at 1200 MiB free); stock 10 of 10 rounds with.
 Limit: the script did not log how much had been done before the reset, so a slower BFS could look better than it is. v82 measures
 files replaced and MiB on the scratch disk (from the host), resets after 4, 10, 20 and 40 s.
+
+2026-12-17, CORRECTION, found by headless-boot: no round of v77, v78 and v82 was nearly full. reuse.pl read "Block Size: 2.0 KiB (2048 byte)" as 2
+bytes, so the fill loop stopped at once. All rounds above marked "150 MiB free" or "1200 MiB free" ran with almost the whole 4 GB
+scratch disk free; the two labels mean the same thing. My scripts did not keep the "fillers" line, but the rounds took equally long
+with both labels, too short to write the fill.
+Still valid: stock puts foreign data into old files after a hard reset, the reuse fixes do not (same load for both).
+NOT TESTED until redone: the nearly full case, for stock and for the reuse fixes. reuse.pl is fixed here (and prints the free blocks after
+the setup); headless-boot is running real 150 and 1200 MiB rounds on VM 109.
