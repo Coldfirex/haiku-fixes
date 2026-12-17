@@ -10,8 +10,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | http-auth-same-origin | [1459](https://github.com/RenkuOS/Source/pull/1459) | libnetservices: keep request credentials to the URL's origin | services kit audit S3; was held until #1293 merged |
 | menufield-archive-menu | [1375](https://github.com/RenkuOS/Source/pull/1375) | BMenuField: fix the menu bar of unarchived menu fields | BArchivable fuzzing |
 | picturebutton-archive | [1376](https://github.com/RenkuOS/Source/pull/1376) | BPictureButton: work without pictures from an archive | BArchivable fuzzing |
-| splitview-archive-layout | [1380](https://github.com/RenkuOS/Source/pull/1380) | BSplitView: always have a split layout after unarchiving | BArchivable fuzzing |
-| unarchiver-cast-ownership | [1388](https://github.com/RenkuOS/Source/pull/1388) | BUnarchiver: take ownership only of an object of the right type | BArchivable fuzzing |
 | registrar-stale-gui-context | [1433](https://github.com/RenkuOS/Source/pull/1433) | registrar: don't hang on shutdown after an app_server restart | headless boot follow-up; desktop shutdown hang after an app_server restart; depends on #1362 |
 | nvme-request-double-notify | [1513](https://github.com/RenkuOS/Source/pull/1513) | nvme_disk: fix two panics after a failed I/O request | laptop lockup 2026-12-15; tested with #1361 |
 | bfs-journal-replay-races | [1563](https://github.com/RenkuOS/Source/pull/1563) | bfs: fix journal races that can make replay skip or misread a log entry | debug build on x86_64: 7 hits before, 0 after (13 runs each) |
@@ -23,9 +21,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | http-chunked-truncated | [1295](https://github.com/RenkuOS/Source/pull/1295) | libnetservices: fail a chunked response cut before its last chunk | services kit audit B9 |
 | nvmm-user-copy-order | [1234](https://github.com/RenkuOS/Source/pull/1234) | nvmm: copy to and from user memory in the right direction | kernel heap/stack leak; CPUID/TPR configuration never worked; NVMM audit |
 | burl-idna-uts46 | [1347](https://github.com/RenkuOS/Source/pull/1347) | BUrl: convert international host names as browsers do | services kit audit B5 |
-| appserver-font-pixel-size | [1427](https://github.com/RenkuOS/Source/pull/1427) | app_server: keep the FreeType pixel size in range | fuzzing 2026-12-13 |
-| hpkg-strings-count | [1428](https://github.com/RenkuOS/Source/pull/1428) | package: bound the string count of a package file section | fuzzing 2026-12-13 |
-| hpkg-heap-chunk-count | [1429](https://github.com/RenkuOS/Source/pull/1429) | package: count heap chunks in 64 bits | fuzzing 2026-12-13 |
 | libroot-user-mutex-release | [1464](https://github.com/RenkuOS/Source/pull/1464) | user mutexes: unlocking releases the mutex, lockers spin briefly (port of air/OS bffd3e0) | perf-audit F27 2026-12-14 |
 | libroot-user-mutex-contention-test | [1477](https://github.com/RenkuOS/Source/pull/1477) | libroot: test contended user mutexes (split from #1464, stacked on it) | perf-audit F27 2026-12-14 |
 | libroot-rwlock-reader-fast-path | [1465](https://github.com/RenkuOS/Source/pull/1465) | libroot: let rw_lock readers in without taking the mutex (after #1464) | perf-audit F27 2026-12-14 |

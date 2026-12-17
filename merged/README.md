@@ -258,6 +258,11 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | tabview-view-owner | [1398](https://github.com/RenkuOS/Source/pull/1398) | `0dfbe172` | Archives: one owner for the views of tabs |
 | font-stringwidth-zero | [1426](https://github.com/RenkuOS/Source/pull/1426) | `946612c5` | BFont: set the widths to 0 when app_server cannot measure them |
 | spinner-archive-settings | [1424](https://github.com/RenkuOS/Source/pull/1424) | `53bb67a0` | BAbstractSpinner: read the alignment, button style and divider |
+| splitview-archive-layout | [1380](https://github.com/RenkuOS/Source/pull/1380) | `4eda1214` | BSplitView: always have a split layout after unarchiving |
+| unarchiver-cast-ownership | [1388](https://github.com/RenkuOS/Source/pull/1388) | `8286a8c4` | BUnarchiver: take ownership only of an object of the right type |
+| appserver-font-pixel-size | [1427](https://github.com/RenkuOS/Source/pull/1427) | `f9041ddf` | app_server: keep the FreeType pixel size in range |
+| hpkg-strings-count | [1428](https://github.com/RenkuOS/Source/pull/1428) | `1c23406d` | package: bound the string count of a package file section |
+| hpkg-heap-chunk-count | [1429](https://github.com/RenkuOS/Source/pull/1429) | `b51f6cc1` | package: count heap chunks in 64 bits |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 
