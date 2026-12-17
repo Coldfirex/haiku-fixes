@@ -20,7 +20,7 @@ Revert the commit. The on-disk format does not change, so volumes need no repair
 ## How this was tested
 
 - Race, x86_64 VM: a debug build reports when the log start moves past an entry that is neither in the list nor written back, with a 300 ms pause to widen the window. 4 workers, 13 runs of 120 s each: 7 hits before, 0 after. On the x86 gcc2 VM neither build hit it in 13 runs each.
-- Hard resets on current main (f64d4b9480), with the other journal fix applied too: 12 VM resets in a row under stress-ng load (filerace, rename, dentry, metamix), volume never repaired in between. The volume mounted after every reset and checkfs found no used block marked as free. Some file names could not be read afterwards, with and without the changes, so **these two fixes do not stop that loss**; it has a different cause (freed blocks are used again too early) and gets its own PR:
+- Hard resets on current main (f64d4b9480), together with a second journal fix that is not submitted yet ("bfs: flush the drive cache before moving the log start"): 12 VM resets in a row under stress-ng load (filerace, rename, dentry, metamix), volume never repaired in between. The volume mounted after every reset and checkfs found no used block marked as free. Some file names could not be read afterwards, with and without the changes, so **these two fixes do not stop that loss**; it has a different cause (freed blocks are used again too early) and gets its own PR:
 
 | names that could not be read after 12 resets | before | both journal fixes |
 |---|---|---|

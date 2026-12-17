@@ -22,3 +22,4 @@ replayed blocks; added. Known limit: log space is reused after the superblock wr
 drive that loses its cache. A VM reset cannot show it. No existing PR; Haiku master, air/OS and R5OS have no flush here.
 REVIEW.md: 12 lines, high-risk path, as for bfs-journal-replay-races. PR.md is a draft, stress and reset runs open.
 2026-12-17: PR.md finished with last night's runs: hard resets and stress-ng on main f64d4b9480, both fixes together, x86_gcc2 and x86_64 (see fuzz/bfs/hard-resets-32bit). They do not stop the lost names by themselves; the PR says so. Checked against main of today: no conflict. Waiting for the user to read the text.
+2026-12-17: held back, goes out with bfs-no-early-block-reuse. Open: with #1563 applied the new flush in _TransactionWritten() runs while fEntriesLock is held, which blocks _WriteTransactionToLog(); maybe the cause of the 2.8 -> 4.4 s longest delete (not tested). Check whether it can move before the lock.

@@ -14,6 +14,7 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | unarchiver-cast-ownership | [1388](https://github.com/RenkuOS/Source/pull/1388) | BUnarchiver: take ownership only of an object of the right type | BArchivable fuzzing |
 | registrar-stale-gui-context | [1433](https://github.com/RenkuOS/Source/pull/1433) | registrar: don't hang on shutdown after an app_server restart | headless boot follow-up; desktop shutdown hang after an app_server restart; depends on #1362 |
 | nvme-request-double-notify | [1513](https://github.com/RenkuOS/Source/pull/1513) | nvme_disk: fix two panics after a failed I/O request | laptop lockup 2026-12-15; tested with #1361 |
+| bfs-journal-replay-races | [1563](https://github.com/RenkuOS/Source/pull/1563) | bfs: fix journal races that can make replay skip or misread a log entry | debug build on x86_64: 7 hits before, 0 after (13 runs each) |
 | bfs-no-trim-during-check | [1532](https://github.com/RenkuOS/Source/pull/1532) | bfs: don't wait for the journal in bfs_put_vnode() during a check | stock missed an inode in 9 of 10 checks on VM 109, fixed 0 of 10 |
 | stack-push-no-memory | [1533](https://github.com/RenkuOS/Source/pull/1533) | Stack: keep the size when Push() has no memory to grow the array | stacktest.cpp, x86_64 |
 | libnetservices2-redirect-credentials | [1491](https://github.com/RenkuOS/Source/pull/1491) | libnetservices2: drop credentials on a redirect to another origin | services-kit audit S13; on main after #1305 |
