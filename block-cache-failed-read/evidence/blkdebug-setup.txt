@@ -1,0 +1,24 @@
+QEMU disk that fails every read of one sector (Proxmox host, VM 108; used for the bad-sector tests, 2026-12-17)
+
+On the host, as root (files next to the VM's disks, removed after the test):
+
+  cat > /var/lib/vz/images/108/perf-bad.conf <<'CONF'
+  [inject-error]
+  event = "read_aio"
+  iotype = "read"
+  errno = "5"
+  sector = "261152"
+  once = "off"
+  CONF
+
+  # disk contents: a 200 MB raw file; either empty (truncate -s 200M) or made in the VM by prepimg.sh and copied over
+  qm set 108 --args "<existing args> -drive file=blkdebug:/var/lib/vz/images/108/perf-bad.conf:/var/lib/vz/images/108/perf-bad.raw,if=none,id=perfbad,format=raw -device nvme,serial=perfbad01,drive=perfbad"
+
+Restart the VM; the disk appears as /dev/disk/nvme/1/raw. sector is in 512-byte units: 261152 = BFS block 65288 with 2 KiB blocks.
+nvme_disk reads the 4 KiB sector before writing part of it, so writes of blocks 65287-65288 fail as well.
+
+- Empty disk, then mkfs -t bfs -o "block_size 2048", a 120 MB file and 20000 files with touch (as prepimg.sh does, but on the
+  disk itself): ends in "PANIC: no space in log after sync" (journal-panic-bad-sector-108-x86_64.txt).
+- Contents from prepimg.sh: only reads of that block fail; badsector.sh then tests failed reads (block-cache-failed-read).
+
+To undo: restore the old args (qm set 108 --args "<existing args>"), delete the two files.
