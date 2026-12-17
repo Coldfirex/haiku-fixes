@@ -1,0 +1,98 @@
+From 3ae12642137d1e4c2d535c71ebdb25cebacececf Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 17 Dec 2026 13:31:02 -0600
+Subject: [PATCH] fixup: adapt the per-group tables when the volume grows
+
+Volume::Grow() can add allocation groups. The busy table kept its old
+size, so blocks in a new group could not be freed, and neither could any
+freed after them until the volume was mounted again.
+
+NOT BUILT OR TESTED YET.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../file_systems/bfs/BlockAllocator.cpp       | 40 +++++++++++++++++--
+ .../kernel/file_systems/bfs/BlockAllocator.h  |  1 +
+ 2 files changed, 38 insertions(+), 3 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
+index 39ee2f12bb..55f5a6dd2b 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
+@@ -735,7 +735,9 @@ BlockAllocator::Reinitialize()
+ 	// which a recursive lock can't do; scan the bitmap here instead, still
+ 	// holding the lock, so no one sees the groups half built.
+ 	delete[] fGroups;
+-	status = Initialize(false);
++	status = _GroupsAdded(fVolume->AllocationGroups());
++	if (status == B_OK)
++		status = Initialize(false);
+ 	if (status != B_OK) {
+ 		fGroups = NULL;
+ 		recursive_lock_unlock(&fLock);
+@@ -746,6 +748,36 @@ BlockAllocator::Reinitialize()
+ }
+ 
+ 
++/*!	Adapts the tables that have an entry per allocation group to
++	\a numGroups groups, after the volume has grown.
++*/
++status_t
++BlockAllocator::_GroupsAdded(int32 numGroups)
++{
++	// _RecordBatchAllocation() allocates these again, with the new size
++	ForgetBatchAllocations();
++	free(fBatchAllocations);
++	free(fBatchDataAllocations);
++	fBatchAllocations = fBatchDataAllocations = NULL;
++	fNumBatchGroups = 0;
++
++	if (fBusyBits == NULL || numGroups <= fNumBusyGroups)
++		return B_OK;
++
++	// Blocks can still be busy, so these must be kept
++	uint8** busyBits
++		= (uint8**)realloc(fBusyBits, numGroups * sizeof(uint8*));
++	if (busyBits == NULL)
++		return B_NO_MEMORY;
++
++	memset(busyBits + fNumBusyGroups, 0,
++		(numGroups - fNumBusyGroups) * sizeof(uint8*));
++	fBusyBits = busyBits;
++	fNumBusyGroups = numGroups;
++	return B_OK;
++}
++
++
+ status_t
+ BlockAllocator::_Initialize(BlockAllocator* allocator)
+ {
+@@ -1547,8 +1579,10 @@ BlockAllocator::TransactionAborted()
+ 	// The block bitmap has been reverted. A largest range found meanwhile
+ 	// might include blocks that are in use again, and the other hints might
+ 	// hide free blocks.
+-	for (int32 i = 0; i < fNumGroups; i++)
+-		fGroups[i].RevertHints(fTransactionCount);
++	if (fGroups != NULL) {
++		for (int32 i = 0; i < fNumGroups; i++)
++			fGroups[i].RevertHints(fTransactionCount);
++	}
+ 
+ 	if (!fUsedBlocksSaved)
+ 		return;
+diff --git a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h
+index 0581aa3f65..5dd15af6a1 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h
++++ b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h
+@@ -111,6 +111,7 @@ private:
+ 								bool forDataOnly = false) const;
+ 
+ 			status_t		_ReserveBusyRun(block_run run);
++			status_t		_GroupsAdded(int32 numGroups);
+ 			void			_AddBusyRun(block_run run);
+ 			void			_SetBusyBits(block_run run);
+ 			void			_PruneBusyRuns();
+-- 
+2.56.1.windows.2
+

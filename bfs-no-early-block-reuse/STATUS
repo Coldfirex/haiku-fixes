@@ -40,3 +40,7 @@ Series + fixup also: reuse2.pl nearly full, old files left / damaged: 2 s 214/0,
 unreadable; stress-ng 12 of 12 clean (xattr does nothing here). Log: evidence/vm109-full3-run.txt.
 OPEN, speed: on a full disk the series did 55 % fewer steps than stock here (spinning disk) and 22 % fewer on x86_64 (SSD); one run each. Must be
 measured with normal free space as well, and stated in the PR. Findings 1 and 2 still not seen in a test.
+2026-12-17: main now has #965 (grow a volume, also mounted). Checked by reading: the series merged without a text conflict, but was WRONG with it: fBusyBits
+keeps its old number of groups, so ApplyPendingFrees() fails at the first block freed in an added group and frees nothing after it until the next mount. Fixup:
+fixup-grow-2026-12-17.patch on bfs-reuse-squash, rebased on main 4015550761 (old head: bfs-reuse-squash-pre965). NOT BUILT OR TESTED. Test needed: grow a mounted
+volume so that it gets more groups, after files were deleted; then write and delete in the new groups, unmount, checkfs: no leaked blocks, no "could not free blocks".
