@@ -1,0 +1,110 @@
+f8c5723124 block_cache: a block whose read failed is not being read any more
+jam 0 19:59
+fix: page writer fix in the kernel: 1
+fix: TESTFAIL strings 0, unremove_vnode used in TransactionDone 1
+BUILT fix kernel a75ae6c3 bfs 01340822
+    uninstall package haiku_devel-r1~beta6_hrev60072_2732-1
+    upgrade package haiku-r1~beta6_hrev60072_2732-1 to r1~beta6_hrev60072_2914-170 from local file
+== fix loaded: a75ae6c3 01340822 
+free:   Free Blocks:    4.0 GiB (2092735 blocks)
+round 2: unmounted after 2 tries
+round 3: unmounted after 2 tries
+round 4: unmounted after 2 tries
+round 5: unmounted after 2 tries
+round 6: unmounted after 2 tries
+round 7: unmounted after 2 tries
+round 8: unmounted after 2 tries
+round 9: unmounted after 2 tries
+round 10: unmounted after 2 tries
+delete and unmount at once: 9 of 40 rounds needed more than one try
+mv 1
+mv: cannnot move 't/s1' to 't/nnn1': General system error
+ok   rename failed, both files are there
+ok   renamed without the attributes
+mv 2
+mv: cannnot move 't/s2' to 't/nnn2': General system error
+ok   rename failed, both files are there
+ok   renamed without the attributes
+mv 3
+mv: cannnot move 't/s3' to 't/nnn3': General system error
+ok   rename failed, both files are there
+ok   renamed without the attributes
+checkfs exit 0
+        11 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		3
+	directories	4
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		11 (272.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+last unmount: 1 tries
+ALL-END bad 0
+kernel a75ae6c3
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+        bfs   79.9 GiB  51.2 GiB QAM-P-W    36% /dev/disk/scsi/1/0/0/1  
+scratch:  Total Blocks:    4.0 GiB (2097152 blocks)
+== revio 20:02:14
+   pwsoak: skipped: 0;passed: 2: revio (2);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 2: revio (2);failed: 0;
+== filerace 20:07:16
+cp: error writing '/pwsoak/copy1': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy2': No space left on device
+BAD COPY in /pwsoak
+   pwsoak: skipped: 0;passed: 2: filerace (2);failed: 1: revio (1);
+stress-ng: fail:  [1242] revio: ftruncate failed, errno=-2147459065 (No space left on device)
+stress-ng: error: [1234] revio: [1242] terminated with an error, exit status=2 (stressor failed)
+   pwsoak-boot: skipped: 0;passed: 3: revio (1) filerace (2);failed: 0;
+== hdd 20:12:24
+   pwsoak: skipped: 0;passed: 2: hdd (2);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 2: hdd (2);failed: 0;
+== meta 20:17:24
+   pwsoak: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+   pwsoak-boot: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+== mmapmix 20:22:30
+   pwsoak: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+== memory 20:27:32
+   pwsoak: skipped: 0;passed: 4: vm (2) hdd (1) revio (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 4: vm (2) hdd (1) revio (1);failed: 0;
+unmounted after 1 tries
+after remount: same
+checkfs /pwsoak exit 0
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		5
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		41 (161.26 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+unmounted after 1 tries
+copies 1054 bad 2; busy lines 7506; panics 0
+SOAK-END
+PANIC lines: 0
+checkfs /boot exit 0
+        555687 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	88512 blocks could be freed
+	files		506162
+	directories	37380
+	attributes	8087
+	attr. dirs	4011
+	indices		47
+	direct block runs		543091 (21.06 GiB)
+	indirect block runs		1921 (in 22 array blocks, 6.47 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+rolled back
+`-> pre-base-update-claude      2026-12-07 12:04:4
+ `-> current                                      
+AR64N-DONE

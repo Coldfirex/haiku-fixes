@@ -63,4 +63,9 @@ x86_gcc2: rename without the fix, soak. Rebase on main, build, submit.
 - Left as it is: status_change_time set in WriteAttribute() without adding the inode to the transaction (after an abort only that time is wrong).
 - Main has moved since 09aa9c9e4f without a change in bfs; rebase before submitting.
 - Rebased on main 635ffd7496 (has #965, growing a volume): no conflict, both commits unchanged (range-diff). Read Volume::Grow(): journal locked and empty,
-  no inode in a transaction, so it does not meet this change. Open: final build on that main (both architectures).
+  no inode in a transaction, so it does not meet this change. Final build on that main, with the same four other commits:
+  VM 108 (kernel a75ae6c3, bfs 01340822): rename test 6/6, soak 1054 copies, 2 not complete (disk full), 0 panics, checkfs -c 0/0/0, /boot 0/0.
+  VM 109 (kernel 917e95f3, bfs 3cd1ca0d): rename test 6/6, checkfs -c 0/0/0, /boot 0/0; no second soak there. evidence/final-main-635ffd7496-*.txt
+- Section 3 and 4 of REVIEW.md: write path of a file system = high risk: real hardware, stress run, revert plan, two approvals. Real hardware: laptop, USB disk, running.
+- Section 9: error paths (that is the change), lock order and references: see above; no allocation, no on-disk value used in a new place, no ABI change,
+  flags changed with HOST_ENDIAN_TO_BFS_INT32().

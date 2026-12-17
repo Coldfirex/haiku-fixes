@@ -23,11 +23,11 @@ Revert the two commits; nothing depends on them, and nothing on disk changes its
 
 ## How this was tested
 
-Built on main 09aa9c9e4f, x86_64 and x86 (gcc2), on two VMs.
+On two VMs, x86_64 and x86 (gcc2), and a laptop (x86_64, USB disk). Forced failures and the comparison with plain main: main 09aa9c9e4f. After the rebase on 635ffd7496 (which has #965, growing a volume) I repeated the rename and the soak.
 
 - **Forced failures** (a test-only patch, not part of this PR, makes a deletion fail by file name: at its last write, at the end of the transaction, or there plus a failed read of the inode). Before: the first failed `rm` panics, on both. After: file, directory, rename over a file, a file that is open, a file another process holds open, and attributes: everything is still there after the failure, can be found by a query, and the second deletion works; 63 of 63 checks on x86, 63 of 63 on x86_64. Then 8 workers for 2 minutes, 3339 rounds on x86 and 3743 on x86_64. Used blocks the same before and after, `checkfs -c` without an error.
 - **No forced failure**, the rename described above. Before: the first such `mv` panics, with 4 GiB free, on both. After: both files are kept, and the rename works once the attributes are removed, on both.
-- **Soak**, 30 minutes of `stress-ng` (revio, filerace, hdd, dentry, rename, unlink, dir, mmap, vm) and copies on two disks at once. x86_64: 1042 copies, one not complete because the disk was full; x86: 528 copies, all good. No panic, contents the same after a remount, `checkfs -c` without an error on both. This build also had four other fixes of mine that are not merged yet: without them this soak hangs on a page writer deadlock that main already has (seen with this PR on 09aa9c9e4f, and without it on the older build 2732).
+- **Soak**, 30 minutes of `stress-ng` (revio, filerace, hdd, dentry, rename, unlink, dir, mmap, vm) and copies on two disks at once. x86_64, after the rebase: 1054 copies, two not complete because the disk was full; x86, before the rebase: 528 copies, all good. No panic, contents the same after a remount, `checkfs -c` without an error on both. This build also had four other fixes of mine that are not merged yet: without them this soak hangs on a page writer deadlock that main already has (seen with this PR on 09aa9c9e4f, and without it on the older build 2732).
 
 ## Known limits
 
