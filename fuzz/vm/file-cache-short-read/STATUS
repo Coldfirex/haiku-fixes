@@ -27,4 +27,10 @@ Next: x86_64 (packages ready: base 87474a76, 1 17071f6d, 1+2 46c612f3), complete
 - patches 1+2 (46c612f3): 0 of 257976 / 0 of 180763
 - patches 1+2: the new in-tree test (3-test.patch) passes with memory free and low. stress-ng hdd, mmap, seek, file-ioctl, iomix: no failure; fallocate, readahead, copy-file, sendfile ended at once and show nothing.
 - checkfs /boot afterwards: 0 not allocated, 0 already set, 88512 could be freed, exit 0. Not yet compared with the stock kernel on this VM.
-Open: in-tree test on a kernel without the fix (must fail), real hardware (laptop), completeness review, REVIEW.md check, rebase, PR.md.
+
+2026-12-17 15:05, VM 108, plain 2732 (d4292f36, without the fix): the in-tree test fails 3 of 3, 25 s each, rc 1. checkfs /boot there: 88512 could be freed as well, so that number isn't from the fix.
+Branch rebased on main cd6dde9dff: 5251a22f0c, c3c1adeb2c, fcf71c8924 (same changes, range-diff equal). Some reader lines of the test are missing in its output when it goes to a file: see fuzz/vm/shared-fd-writes-lost, the result code is right.
+Laptop kernel built (f6b83f977c + the two kernel commits, cc9b07cb).
+Open: real hardware (laptop), completeness review, REVIEW.md check, PR.md.
+Completeness review 2026-12-17: all callers of vfs_read_pages() in file_cache.cpp: read_into_cache() (via read_pages_and_clear_partial), read_from_file(), write_to_cache() first and last page: handled. PrecacheIO::IOFinished(): same subtraction, but the pages behind the new end are removed from the cache by the resize before anybody maps them; VMVnodeCache::Read() harmless: both left alone. Error paths: user_memset() can fail, its status is returned as for a failed read and the pages stay unreserved as before. Locks: the cache is unlocked at both places; virtual_end is read once. 32-bit: off_t arithmetic is 64 bits wide. SPDX and 80 columns: ok.
+REVIEW.md: src/system/kernel, high risk: two approvals, real hardware, stress and revert plan.

@@ -1,0 +1,7 @@
+State: found 2026-12-17, not fixed, cause read but not proven.
+Several processes write through one open file (inherited descriptor, as with "sh script > log" and background jobs): most of the output is lost.
+par.c, 6 processes, 20000 lines of 32 bytes each, VM 108, x86_64, plain 2732, BFS: 23945, 20480, 20102 of 120000 lines in the file; opened with O_APPEND: 22946.
+POSIX.1-2017 2.9.7: write() is atomic with regard to the other file functions, the file offset included; with O_APPEND nothing may come between
+moving to the end and writing. Linux serializes the offset of a shared file description since 3.14 (f_pos lock).
+Read: src/system/kernel/fs/fd.cpp (main cd6dde9dff) takes descriptor->pos, writes, and stores the new position, without a lock. For O_APPEND not looked at yet.
+To do: 32-bit; separately opened O_APPEND descriptors; search of PRs, Haiku, forks; a fix must not block a second thread on pipes, sockets or ttys.
