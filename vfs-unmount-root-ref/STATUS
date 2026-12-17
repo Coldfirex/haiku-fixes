@@ -45,3 +45,11 @@ Test script for the two tests: scratchpad i1448/vfsmount.sh (runs on the VM; N r
 - PROBLEM: both mounts refused with "busy": joint 30 of 200 and 7 of 31 rounds; STOCK 1 of 100. Most likely commit 2 (file device and
   partition now looked up before the locks), not proven. To find before the PR: where the second B_BUSY comes from (IsBusy() of a new
   device being scanned?). The mount loop images j1091/j1092 also stayed registered after mloop (not compared with stock).
+2026-12-17 17:25-17:35, follow-up on the "both refused" rounds (VM 109, fresh boots, stock 5106ec28 vs joint f5dd924e, proven loaded):
+- NOT A BUG OF THIS PATCH. Every "both busy" round follows a round in which unmounting the winner failed with "busy", so the image
+  was still mounted (my test ignored unmount errors). Logged: stock 2 of 150 such rounds, joint 6 of 150, each followed by a
+  both-busy round; with the df check before unmounting (a little delay) the joint build had 0 of 100.
+- "busy" right after a mount is stock behaviour: one thread, mount + unmount at once (remount.sh): first unmount busy stock 45 of 100,
+  joint 47 of 100; always gone within the retries; a mount right after the unmount was never refused on either.
+- left: the file device kept after the two-thread race happens on stock too (pre-existing; not this patch). Scripts: i1448/vfsmount.sh,
+  vfsmount-log.sh, remount.sh.
