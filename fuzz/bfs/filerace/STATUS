@@ -36,3 +36,11 @@ So no log lines in BFS's B_DEVICE_FULL paths before this is tested.
 fwshim.c (LD_PRELOAD, prints errno before bfd replaces it), 5 of 5: fwrite returns 7608 of 60069 bytes (once 7224 of 88196), errno "Bad address", and
 the buffer lies in "ld mmap area". So write() from a mapped file whose pages are not loaded fails with EFAULT, and bfd calls it ENOSPC. BFS is not at
 fault and no allocator is involved. POSIX write(): EFAULT is not for a valid mapping. Next: the same with #1136 and, as a control, the same tree without it.
+
+2026-12-17, ENOSPC: CURED BY #1136 on x86_64 (VM 108; both kernels from main 535b0729ea, objects of the changed files deleted before the build,
+lock_memory_etc() 0x841 without and 0x859 with it; coldld.sh, 150 objects, 2 x 20 rounds each; enospc/ab-x86_64.txt):
+                              cold links failed   warm links failed   shim.sh, "Bad address"
+  main           99a5bb72     39 of 40            38 of 40            5 of 5
+  main + #1136   9c98bdb2      0 of 40             0 of 40            0 of 5, all links fine
+Output of cold and warm link is the same in 40 of 40 rounds with #1136. ("No space left" in the first failing pair therefore is this bug; that the two old
+build failures were this one is likely, not shown.) Open: the same on x86_gcc2 (VM 109). No BFS change needed.
