@@ -12,3 +12,8 @@ in "page writer: /dev/disk/nvme/0/r", IORequest::SetStatusAndNotify() <- nvme_di
 So: the register read did not bring this one back. It was the kind of hang of 05:50/09:50 (controller unresponsive); part 1 helps only with the held-up completions.
 That makes part 2 (ASPM off) the part that matters; part 1 stays as a cheap recovery for the milder case. Comment with the panic posted on #1513.
 Next: both parts built WITH #1513 (v121, VM 108), laptop: nq only, many passes.
+
+2026-12-17 16:44-17:45, laptop, FINAL driver (both parts + #1513, built on VM 108 in ~/b117 from cd6dde9dff + #1513 95a38d6bd1; nvme_disk 019fd51d, package 2914-9741):
+5 restarts x 39 write steps (wrloop3): 0 interrupt timeouts, 0 resets, no KDL. Syslog every boot: "PCIe link power saving disabled for this controller (quirk, link control was 0x142)".
+Total with ASPM off: 26 earlier + 5 x 3 passes now, 0 stalls. ASPM on (probe/nr drivers): stalls in 3 of ~25 + the nr1-3 hang.
+Laptop left on this driver (haiku-final.hpkg in ~/nvp). Next: 32-bit build, forks/upstream search, REVIEW.md, PR.md, show the user.
