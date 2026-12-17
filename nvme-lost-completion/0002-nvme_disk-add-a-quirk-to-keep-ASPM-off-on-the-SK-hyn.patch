@@ -1,0 +1,116 @@
+From 11119ea9cafd2c6ff3ceab184b418ad5c5f1ca0f Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 17 Dec 2026 14:26:48 -0600
+Subject: [PATCH 2/2] nvme_disk: add a quirk to keep ASPM off on the SK hynix
+ PC300
+
+The firmware of a Dell laptop switches on ASPM L1 and clock power
+management for this drive. After a few idle seconds the drive then
+sometimes fails the first read: its completion does not reach memory
+until a register is read, or the controller hangs so that neither a
+controller reset nor a function level reset brings it back, only
+switching the machine off.
+
+In one day of a write test that pauses for 3 seconds before each step,
+the drive failed 3 times in about 25 passes with ASPM as the firmware
+leaves it, and not in 26 passes with ASPM and clock power management
+off. Two earlier hangs in the same test happened with ASPM on as well.
+
+Switch both off on the drive's side of the link when the quirk is set.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../drivers/disk/nvme/libnvme/nvme_internal.h |  6 ++++
+ .../drivers/disk/nvme/libnvme/nvme_quirks.c   |  7 +++--
+ .../kernel/drivers/disk/nvme/nvme_disk.cpp    | 31 +++++++++++++++++++
+ 3 files changed, 42 insertions(+), 2 deletions(-)
+
+diff --git a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_internal.h b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_internal.h
+index 085b73e8ea..8dab2a1c86 100644
+--- a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_internal.h
++++ b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_internal.h
+@@ -96,6 +96,12 @@
+  */
+ #define NVME_QUIRK_NO_APST		0x10
+ 
++/*
++ * Some controllers lose completions, or hang, when their PCIe link saves power
++ * (Active State Power Management): switch that off for them.
++ */
++#define NVME_QUIRK_NO_ASPM		0x20
++
+ /*
+  * Queues may consist of a contiguous block of physical
+  * memory or optionally a non-contiguous set of physical
+diff --git a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_quirks.c b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_quirks.c
+index b06cf87845..fbd61bf739 100644
+--- a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_quirks.c
++++ b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_quirks.c
+@@ -73,9 +73,12 @@ static const struct nvme_quirk nvme_quirks[] = {
+ 		NVME_QUIRK_DELAY_AFTER_RDY
+ 	},
+ 	{
+-		/* SK hynix PC300: hangs with APST (all I/O stops, no interrupts) */
++		/*
++		 * SK hynix PC300: hangs with APST (all I/O stops, no interrupts),
++		 * and loses completions while its link uses ASPM
++		 */
+ 		{ 0x1c5c, 0x1285, NVME_PCI_ANY_ID, NVME_PCI_ANY_ID },
+-		NVME_QUIRK_NO_APST
++		NVME_QUIRK_NO_APST | NVME_QUIRK_NO_ASPM
+ 	},
+ 	{
+ 		{ 0x0000, 0x0000, 0x0000, 0x0000 },
+diff --git a/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp b/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp
+index a9531d9c48..32cf1f9ea8 100644
+--- a/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp
++++ b/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp
+@@ -220,6 +220,34 @@ set_controller_features(nvme_disk_driver_info* info)
+ }
+ 
+ 
++/*!	Switches off the power saving of the controller's PCIe link (ASPM, and
++	stopping the reference clock), which the firmware may have switched on.
++	The link enters L1 only when the device asks for it, so that it is enough
++	to do this on the device's side.
++*/
++static void
++disable_link_power_saving(pci_device_module_info* pci, pci_device* device)
++{
++	const uint8 kLinkControlOffset = 0x10;
++	const uint16 kASPMMask = 0x0003;
++	const uint16 kEnableClockPowerManagement = 0x0100;
++
++	uint8 offset;
++	if (pci->find_pci_capability(device, PCI_cap_id_pcie, &offset) != B_OK)
++		return;
++	offset += kLinkControlOffset;
++
++	uint16 control = pci->read_pci_config(device, offset, 2);
++	if ((control & (kASPMMask | kEnableClockPowerManagement)) == 0)
++		return;
++
++	pci->write_pci_config(device, offset, 2,
++		control & ~(kASPMMask | kEnableClockPowerManagement));
++	TRACE_ALWAYS("PCIe link power saving disabled for this controller (quirk,"
++		" link control was %#x)\n", control);
++}
++
++
+ static status_t
+ nvme_disk_init_device(void* _info, void** _cookie)
+ {
+@@ -261,6 +289,9 @@ nvme_disk_init_device(void* _info, void** _cookie)
+ 		return B_ERROR;
+ 	}
+ 
++	if ((info->ctrlr->quirks & NVME_QUIRK_NO_ASPM) != 0)
++		disable_link_power_saving(pci, pcidev);
++
+ 	struct nvme_ctrlr_stat* cstat = (struct nvme_ctrlr_stat*)malloc(sizeof(struct nvme_ctrlr_stat));
+ 	if (cstat == NULL)
+ 		return B_NO_MEMORY;
+-- 
+2.56.1.windows.2
+

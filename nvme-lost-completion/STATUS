@@ -1,0 +1,7 @@
+State: written 2026-12-17, NOT built, NOT tested, not submitted. Branch nvme-lost-completion (local), on main cd6dde9dff.
+1. c954db5625: await_status() reads CSTS when the wait for an interrupt times out, and after each timed-out wait in polling mode.
+2. 11119ea9ca: quirk NVME_QUIRK_NO_ASPM for the SK hynix PC300 (1c5c:1285), clears ASPM and clock power management in the drive's link control.
+Found: submitted/nvme-request-double-notify/STATUS (2026-12-17 entries), the drive test there.
+Limits known so far: the register read was seen to help once; two hangs (05:50, 09:50) were not helped by register reads or any reset, those only the quirk can prevent.
+Interplay: #1513 changes the same driver (other functions); check the merge.
+To do: build x86_64 and x86_gcc2; laptop: driver with part 1 only and ASPM on (must recover within about 5 s without a reset), then both; stress; forks; REVIEW.md; PR.md.
