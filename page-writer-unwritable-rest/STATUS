@@ -1,4 +1,4 @@
-State: TESTING (not submitted). Cleared 2026-12-16: the x86_64 zeros came from a stale kernel without the vm.cpp part of #1136, not from a patch of ours. Open: build of the rebased commit on both archs, one soak per arch with full checkfs output, laptop write-speed A/B, user approval.
+State: TESTING (not submitted). Passed on main 3e9fde9135: soaks on both archs with full checkfs output. Open: only the write speed on the laptop (stopped by an NVMe timeout 2026-12-16; asked the user whether to run it again), then rebase, duplicate check, PR (the user allows opening it without asking once everything is done).
 topic: t15585 stall lead; "revio" livelock found 2026-12-14 (perf-audit/results/stall-filerace-revio). User 2026-12-14: port the air/OS fix in parts, "yes, start with PR 1".
 branch: page-writer-unwritable-rest (local, worktree S1/wtpw) on RenkuOS/Source main df460eb581
 commit: e1948df5ee (author jmgasper, committer Alan Shearer), Ported-from air/OS 8e4cf38eac20e1521f61f00722b645952902ef64 (in part), Ported-from-license MIT. 2 files +79/-10.
@@ -93,3 +93,15 @@ passes named other inodes ("is not becoming unbusy!" in the syslog): the known c
 stress-ng failures: revio ftruncate ENOSPC on the 4 GiB disk, twice, as in every soak.
 About 1.04 million "is busy!" lines on the serial log, so the log flood under Known limits remains.
 x86_64 builds: kernels c253ecc7 (main) and 4fd756c6 (with it), same bfs and nvme_disk. Open: write speed on the laptop, 64-bit soak.
+
+## Soak on current main, 64-bit, 2026-12-17: passed
+VM 108, kernel 4fd756c6 (main 3e9fde9135 + this commit only), same soak: 1112 copies, 1 bad: cp error, the 4 GiB disk was full. No panic, no
+stall. checkfs -c exit 0 on the scratch disk and, after a restart, on /boot: 0 not allocated, 0 already set; 88512 could be freed, the same as on
+the stock system before the soak. 868488 "is busy!" lines on the serial log. revio ENOSPC on the 4 GiB disk as always.
+nvmm-audit ran filerace 2 x 60 s with its BFS fixes loaded: 16 of 16 clean with this commit, 8 of 8 without: no harm, but no proof of the cure
+(fuzz/bfs/filerace/).
+
+## Write speed on the laptop, 2026-12-16: not finished
+Baseline c253ecc7: one trial and three passes. With this commit: one pass up to "rm", then "timed out waiting for interrupt" of the NVMe drive
+(reset worked, laptop went on in polling mode). rm took 44.66 s instead of about 14 s: one 30 s timeout. The steps before it were not slower
+(evidence/write-speed/). One pass is not enough to say anything. Laptop back on stock 2732.
