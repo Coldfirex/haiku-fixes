@@ -13,7 +13,7 @@ index 171d172248..802843358e 100644
   * @brief Get a specific feature of a controller
   *
 diff --git a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_ctrlr.c b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_ctrlr.c
-index 894f0733f8..bcfb4ee8e5 100644
+index 894f0733f8..08f11281cd 100644
 --- a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_ctrlr.c
 +++ b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_ctrlr.c
 @@ -988,6 +988,222 @@ static int nvme_ctrlr_init(struct nvme_ctrlr *ctrlr)
@@ -267,7 +267,7 @@ index 894f0733f8..bcfb4ee8e5 100644
  	return ctrlr;
  
  err:
-@@ -1194,6 +1417,34 @@ int nvme_ctrlr_reset_hung(struct nvme_ctrlr *ctrlr)
+@@ -1194,6 +1417,43 @@ int nvme_ctrlr_reset_hung(struct nvme_ctrlr *ctrlr)
  	return ret;
  }
  
@@ -279,12 +279,19 @@ index 894f0733f8..bcfb4ee8e5 100644
 +void nvme_diag_probe(struct nvme_ctrlr *ctrlr, struct nvme_qpair *qpair)
 +{
 +	volatile struct nvme_cpl *cpl;
-+	int before, after, later, i;
++	static int counts[4];
++	int before, waited, after, later, i;
 +	uint32_t csts;
 +
 +	pthread_mutex_lock(&qpair->lock);
 +	cpl = &qpair->cpl[qpair->cq_head];
 +	before = cpl->status.p == qpair->phase;
++	/* the control: the same time as below, without touching the device */
++	waited = before;
++	for (i = 0; i < 1000 && !waited; i++) {
++		nvme_usleep(10);
++		waited = cpl->status.p == qpair->phase;
++	}
 +	csts = nvme_reg_mmio_read_4(ctrlr, csts.raw);
 +	after = cpl->status.p == qpair->phase;
 +	later = after;
@@ -292,10 +299,12 @@ index 894f0733f8..bcfb4ee8e5 100644
 +		nvme_usleep(10);
 +		later = cpl->status.p == qpair->phase;
 +	}
-+	nvme_crit("DIAG PROBE queue %u cq_head %u sq_tail %u: completion in memory"
-+		" %d, after reading CSTS (%#x) %d, %d after %d more loops\n",
-+		qpair->id, qpair->cq_head, qpair->sq_tail, before, csts, after, later,
-+		i);
++	counts[before ? 0 : waited ? 1 : later ? 2 : 3]++;
++	nvme_crit("DIAG PROBE queue %u cq_head %u sq_tail %u: completion in memory:"
++		" at once %d, after a wait %d, after reading CSTS (%#x) %d, %d after %d"
++		" more loops; so far at once %d, wait %d, read %d, never %d\n",
++		qpair->id, qpair->cq_head, qpair->sq_tail, before, waited, csts, after,
++		later, i, counts[0], counts[1], counts[2], counts[3]);
 +	pthread_mutex_unlock(&qpair->lock);
 +}
 +
