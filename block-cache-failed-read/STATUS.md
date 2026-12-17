@@ -59,3 +59,12 @@ the bookkeeping of failed reads. Output: evidence/journal-panic-bad-sector-108-x
 - 2026-12-17: block-cache-failed-read.patch is now the version on main 4015550761 (stack, in this order: page-writer-unwritable-rest, vfs-notifier-vnode-free,
   page-writer-failed-writes, block-cache-failed-read; each applies on top of the ones before). Content unchanged from the commits soaked
   today on 635ffd7496 (VM 108 kernel a75ae6c3, laptop) and 09aa9c9e4f (VM 109, kernel 9efd8f98).
+
+## One unreadable sector on a real driver path, x86_64, 2026-12-17
+VM 108, main 3b4ee74337 (has #1513), nvme_disk 987e2cab from that main. Second NVMe disk via QEMU blkdebug (evidence/blkdebug-setup.txt):
+every read of BFS block 65288 fails with EIO in nvme_disk. Contents made beforehand by evidence/prepimg.sh, then evidence/badsector.sh:
+8 lookups at once in that B+tree block, no test delay. With the fix (kernel 4664ecc9): 3 of 3 rounds, 8 of 8 lookups came back within
+2 s with an error, 4 of 4 names in other blocks found, unmount fine; checkfs -c /boot 0/0. Without (78e65552): 6 of 8 came back,
+2 still hanging after 60 s, unmount did not finish within 30 s. Output: evidence/badsector-108-x86_64.txt
+After a rollback the VM once hung at the empty desktop (no network); restarted, fine since. Not known why; noted in case it repeats.
+Still to do: laptop (USB disk, real hardware), REVIEW.md, then the PR.

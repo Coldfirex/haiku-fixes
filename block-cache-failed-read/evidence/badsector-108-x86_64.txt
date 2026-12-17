@@ -1,0 +1,63 @@
+475a90305d block_cache: a block whose read failed is not being read any more
+jam 0 22:20
+fix: TESTDELAY strings 0, function sizes 000000000000056f 
+nvme_disk 987e2cab
+BUILT fix kernel 4664ecc9 bfs 83642875
+3b4ee74337 Merge commit from fork
+jam 0 22:22
+base: TESTDELAY strings 0, function sizes 000000000000057c 
+nvme_disk 987e2cab
+BUILT base kernel 78e65552 bfs 83642875
+PREPARED e8cc2dbe
+e8cc2dbe
+-rw-r--r-- 1 root root 209715200 Dec 17 16:24 /var/lib/vz/images/108/perf-bad.raw
+[inject-error]
+event = "read_aio"
+iotype = "read"
+errno = "5"
+sector = "261152"
+once = "off"
+    uninstall package haiku_devel-r1~beta6_hrev60072_2732-1
+    upgrade package haiku-r1~beta6_hrev60072_2732-1 to r1~beta6_hrev60072_2914-185 from local file
+== fix loaded: 4664ecc9 83642875 
+nvme_disk 987e2cab loaded
+0
+1
+ Total Blocks:  200.0 MiB (102400 blocks)
+round 1: 8 of 8 lookups came back after 2 s, 8 with an error; other names found: 4 of 4; blocks:       8 65288 No error;
+round 0: unmounted
+round 2: 8 of 8 lookups came back after 1 s, 8 with an error; other names found: 4 of 4; blocks:       8 65288 No error;
+round 0: unmounted
+round 3: 8 of 8 lookups came back after 2 s, 8 with an error; other names found: 4 of 4; blocks:       8 65288 No error;
+round 0: unmounted
+KERN: bfs: nvme_disk: I/O failed: I/O error
+KERN: nvme_disk: read at LBA 261152 of 4 blocks failed!
+KERN: nvme_disk: I/O failed: I/O error
+BADSECTOR-END bad 0
+checkfs /boot exit 0
+        555749 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	88512 blocks could be freed
+	files		506219
+	directories	37385
+	attributes	8087
+	attr. dirs	4011
+	indices		47
+	direct block runs		543163 (21.29 GiB)
+	indirect block runs		1919 (in 22 array blocks, 6.47 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+    upgrade package haiku-r1~beta6_hrev60072_2914-185 to r1~beta6_hrev60072_2914-186 from local file
+== base loaded: 78e65552 83642875 
+nvme_disk 987e2cab loaded
+0
+1
+ Total Blocks:  200.0 MiB (102400 blocks)
+round 1: 6 of 8 lookups came back after 60 s, 6 with an error; other names found: 4 of 4; blocks:       6 65288 No error;
+round 1: not unmounted within 30 s: 
+BADSECTOR-END bad 2
+rolled back
+`-> pre-base-update-claude      2026-12-07 12:04:4
+ `-> current                                      
+args: -drive file=/var/lib/vz/images/108/nvme-test.raw,if=none,id=nvmtest,format=raw -device nvme,serial=nvmtest01,drive=nvmtest
+BD64-DONE
