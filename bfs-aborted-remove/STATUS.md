@@ -40,11 +40,16 @@ file held open by another process, attributes, 8 workers for 2 minutes, checkfs.
 - No forced failure needed (evidence/longmv.sh): rename a file with many small attributes to a longer name that exists already. The name does
   not fit into the inode, _MakeSpaceForSmallData() only looks for a single attribute that is big enough, and the rename fails after the target
   was removed. With the fix both files are kept, on both architectures (first seen by a full disk test; the full disk does not matter).
-  Without the fix: running.
-- Soak on main without the page writer fixes: both VMs hung on the known deadlock, see page-writer-unwritable-rest/STATUS. Repeated with them.
+  Without the fix, x86_64, main 09aa9c9e4f (bfs 98b9ee8f): the first such mv panics with the assertion, 4 GiB free. x86_gcc2 without: to do.
+- Soak on main without the page writer fixes: both VMs hung on the known deadlock, see page-writer-unwritable-rest/STATUS.
+- Soak, x86_64, VM 108, kernel ca3a424a, bfs 2f3fbafb (both commits + page-writer-unwritable-rest, vfs-notifier-vnode-free,
+  page-writer-failed-writes, block-cache-failed-read): 6 x 300 s on two disks: 1042 copies, 1 not complete (disk full), 0 panics, same after
+  remount, checkfs -c exit 0 on the scratch disk (0/0/0) and after a restart on /boot (0/0, 88512 could be freed as always on that VM).
+- "unmount: busy" right after a deletion is not new: 8 of 40 rounds with the fixes, 9 of 40 on plain main, each gone at the second try.
+  Output of these three: evidence/rename-and-soak-108-x86_64.txt
 
 ## To do
-Results of the second version, soak without injected failures on both architectures, a full disk with renames, REVIEW.md, PR.md.
+x86_gcc2: rename without the fix, soak. Rebase on main, build, submit.
 
 ## REVIEW.md check, 2026-12-17 (draft of the PR text in PR.md)
 - Size: 23 changed lines, one subsystem. Trailers present, no code from elsewhere, no new files, all lines within 80 columns.
@@ -53,4 +58,4 @@ Results of the second version, soak without injected failures on both architectu
   with the journal locked, and while the transaction still holds its reference.
 - Left as it is: status_change_time set in WriteAttribute() without adding the inode to the transaction (after an abort only that time is wrong).
 - Main has moved since 09aa9c9e4f without a change in bfs; rebase before submitting.
-- Open: the panic without the fix and without a forced failure, the soak, "unmount busy" right after a deletion (is it new?).
+- Open: the same on x86_gcc2 (rename without the fix, soak), rebase.

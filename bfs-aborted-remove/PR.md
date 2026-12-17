@@ -26,8 +26,8 @@ Revert the two commits; nothing depends on them, and nothing on disk changes its
 Built on main 09aa9c9e4f, x86_64 and x86 (gcc2), on two VMs.
 
 - **Forced failures** (a test-only patch, not part of this PR, makes a deletion fail by file name: at its last write, at the end of the transaction, or there plus a failed read of the inode). Before: the first failed `rm` panics, on both. After: file, directory, rename over a file, a file that is open, a file another process holds open, and attributes: everything is still there after the failure, can be found by a query, and the second deletion works; 63 of 63 checks on x86, 63 of 63 on x86_64. Then 8 workers for 2 minutes, 3339 rounds on x86 and 3743 on x86_64. Used blocks the same before and after, `checkfs -c` without an error.
-- **No forced failure**, the rename described above: TODO before. After: both files are kept, and the rename works once the attributes are removed, on both.
-- **Soak**: TODO.
+- **No forced failure**, the rename described above: Before: the first such `mv` panics, with 4 GiB free (x86_64; x86 TODO). After: both files are kept, and the rename works once the attributes are removed, on both.
+- **Soak**, 30 minutes of `stress-ng` (revio, filerace, hdd, dentry, rename, unlink, dir, mmap, vm) and copies on two disks at once, x86_64: 1042 copies, one not complete because the disk was full, no panic, contents the same after a remount, `checkfs -c` without an error. This build also had four other fixes of mine that are not merged yet: plain main hangs in this soak, with and without this PR, on a page writer deadlock that has nothing to do with it. x86: TODO.
 
 ## Known limits
 
