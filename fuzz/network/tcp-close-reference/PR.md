@@ -31,7 +31,7 @@ The window is short: from `Free()` unlocking the endpoint until `close()` drops 
 
 Both panics were general protection faults in `WeakPointer::Put()`, called from `close()`, with the pointer `0xdeadbeefdeadbeef` (freed memory).
 
-Without the delay, 42 runs of the stress test with this change had no panic. That does not show much: about 120 runs without the change had none either.
+Without the delay, 42 runs of the stress test with this change had no panic. That does not show much: 194 later runs without the change had none either.
 
 Not shown: that the two panics of the stress test have exactly this cause (same place, different message), how easily a peer can hit the window over a real network, and whether more than a panic is possible.
 
