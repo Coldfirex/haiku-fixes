@@ -6,3 +6,17 @@ tests: VM 108 (x86_64): panic seen before the fix, none in the later unplug roun
 to do: Revert plan, PR.md, stress tests and REVIEW.md still open; not submitted.
 
 2026-12-16, 32-bit: VM 109 (x86_gcc2), joint build with the other #1448 fixes and perf-scaling's four page writer/vnode fixes on main 4641666a1f, proven loaded before every round: USB unplug during a copy 5 of 5 clean (3 with a running unmount), boot disk file intact 5 of 5, 1200 image mounts ok, no panic. Soak by perf-scaling on the same build: 6 x 300 s, 572 copies, 0 bad. Not tested alone, no stock 32-bit control. Still open: 64-bit soak of the full set, REVIEW.md, PR.md.
+
+2026-12-17 review (reading, main 4015550761; IOSchedulerSimple.cpp blob 67235d26a8 unchanged since the patch base, applies as is):
+- path: only the notifier thread can run the destructor inside a callback. The finisher (scheduler thread) finishes only requests without callbacks,
+  and HasCallbacks() includes the parent's (IORequest.cpp:1021), so a sub request whose parent puts the fd always goes to the notifier.
+  ScheduleRequest() notifies only on its own error paths and returns at once without touching the object.
+- after "*fDeletedByNotifier = true" nothing touches the object: _NotifyRequestFinished() returns, the loop reads only the stack bool and returns.
+  EDEADLK claim verified (thread.cpp:2650). Constructor sets fRequestNotifierThread(-1), so the find_thread() compare is safe before Init().
+- drain in the destructor without fLock: the scheduler thread was already waited for, so nothing adds to fFinishedRequests any more.
+- known limit (not new): a queued request's iteration callback could schedule its next part on the dying scheduler; with usb-disk-removed-request
+  the removed disk refuses it before the scheduler. Roster listeners get IO_SCHEDULER_REQUEST_FINISHED for a scheduler in its destructor.
+- siblings: IOSchedulerSimple is the only scheduler class. 32/64-bit: one pointer member. 80 cols ok. Nit: no NULL check on fDeletedByNotifier
+  (cannot be NULL on that path); left as tested.
+- REVIEW.md: kernel device_manager, higher risk (every disk's I/O); 2 files, +36/-6; Signed-off-by + Assisted-by; private header only, no ABI change.
+Result: no change needed. PR.md drafted. Left before PR: 64-bit soak of the joint build.
