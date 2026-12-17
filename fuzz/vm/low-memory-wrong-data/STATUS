@@ -14,7 +14,8 @@ memory until 150 or 40 MiB are left. VM 109, x86_gcc2, 4 GiB, 180 s per run:
                                                                                  or other, 4 EFAULT (69755 requests)
   combined, no #1136      6 of 309 copies wrong    0 of 536   4 doubled, 3       clean (118616)
   (895ff65b)                                                  zeroed (1048567)
-  combined with #1136     running
+  combined with #1136     0 of 342 copies wrong    0 of 703   clean (2483669)      clean (937888)
+  (5eb56605)              repeat, four runs: 0 of 685                        repeat: clean (862057)
 So none of our patches is needed for A or B. Laptop (build 2419) and VM 108 (x86_64) showed A as well (nvmm-audit); on VM 108 also
 with all of #1136.
 
@@ -37,3 +38,7 @@ Other gap, from reading: read_from_file() ignores how much vfs_read_pages() real
 buffer had held a right block in between), and no case was seen.
 Running (v86, VM 108): main c95e3026c6 without our kernel patches, without / with #1136 / with #1136 and a check of the buffer right after the
 read, 6 runs each; log.pl adds the TEST ONLY log lines.
+With #1136's five kernel commits (5eb56605) on 32-bit: no A and no B in 1027 copies at 40 MiB left, against 12 of 570 without it; its own
+file_cache_busy_test passes (before: 50 of 50 reads and writes failed). Memory got as short (171 to 222 "low resource pages" lines a run).
+x86_64 open: the VM 108 zeros with #1136 came from an older low.c that did not check whether the file itself was wrong, and a later load
+there did not bring the bug on the unfixed kernel either. To be repeated there with hogs.c at 40 MiB (nvmm-audit).
