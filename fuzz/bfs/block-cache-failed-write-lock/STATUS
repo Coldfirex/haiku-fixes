@@ -17,3 +17,11 @@ checked in main 535b0729ea, Haiku master has it too. Their fix: branch block-cac
 thread in wait_for_busy_reading_block() reads the block that was freed (also today after a failed prefetch, BlockPrefetcher::_RemoveAllocated()).
 The hangs of v70 on VM 108 were never told apart (no "block_cache <address>" output), so they may be that bug. No evidence is left for abc27afeb7: it is
 right by reading only. ON HOLD until a hang with busy_writing != 0 is seen.
+
+2026-12-17, x86_64 (VM 108), trunc-big.sh 10 rounds, main 535b0729ea + perf-scaling's three page writer fixes, with / without block-cache-failed-read
+(51f0ca1ca2) as the only difference; failed-read-x86_64.txt:
+  without (8ff45a1e)   stuck in round 3, 2 of 2 runs; KDL: unmount waits on a condition variable "cach..."
+  with    (4facbc39)   10 of 10 rounds in 3 of 3 runs, checkfs -c 0/0/0, exit 0
+block_cache shows nothing for it: block_cache_delete() takes the cache off the list before it waits; use the address from the stack instead.
+So on x86_64 it is the failed read as well. trunc2.sh is no use on main before #1493: frag's image gives "Bad data" in the page writer (4 of 4 stuck, both
+kernels). The v70 hangs had #1493 and were most likely this bug, not shown. abc27afeb7 stays on hold.
