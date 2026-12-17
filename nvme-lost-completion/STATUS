@@ -23,3 +23,9 @@ Haiku master: no ASPM handling in nvme_disk.cpp or nvme_quirks.c; recent commits
 air/OS (airos-works/haiku): no ASPM; their #166 changes how completions are reported (not link power).
 R5OS: no ASPM; PR 4911 changes NVMe wake-ups (per-queue condition variables), not link power.
 So no existing fix. Linux has the same kind of thing as a PCI quirk: pcie_aspm and per-device quirks (e.g. quirk_disable_aspm_l0s_l1) - to cite in PR.md after checking.
+
+2026-12-17 18:10 Linux (checked): no PC300 (1c5c:1285) quirk. linux-nvme thread Nov/Dec 2025 "controller is down; will reset" on SK hynix drives
+(lists.infradead.org/pipermail/linux-nvme/2025-November/059734.html): fixed with NVME_QUIRK_NO_APST for BC901 1c5c:1d59; Keith Busch: the nvme
+driver doesn't control ASPM, that needs a PCI quirk. PCI quirk disabling ASPM L1 for Sandisk SN740 (patchew 20251120161253.189580-1-mani@kernel.org),
+reporter saw the same with an SK hynix drive. So: Linux does it with PCI quirks in drivers/pci/quirks.c; RenkuOS has no per-device ASPM quirk table, hence in nvme_disk.
+Branch nvme-lost-completion rebased onto main (which now has #1513).
