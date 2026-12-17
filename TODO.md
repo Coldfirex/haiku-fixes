@@ -317,12 +317,6 @@ SuperSpeed). So the fsstall + dd load alone does not trigger it; 12-01
 also had the fsync patch and more concurrent fsync-heavy I/O. Not
 reproduced; left open.
 
-## ld: "No space left on device" with free space: only the 32-bit check is left
-
-Seen in builds on VM 109 (2026-12-12, 12-13) and VM 108 (12-17). Cause shown and cured by PR #1136 on x86_64 (fuzz/bfs/filerace/STATUS,
-2026-12-17). Left: coldld.sh on VM 109 (x86_gcc2), without and with #1136.
-Then EDIT the existing comment on #1136 (issuecomment-7804025569) and add this result, no new comment: approved by the user 2026-12-17.
-Draft: fuzz/bfs/filerace/enospc/comment-1136-draft.md.
 
 ## BFS: panic after a journal write error ("last transaction still open")
 

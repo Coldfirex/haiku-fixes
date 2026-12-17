@@ -44,3 +44,11 @@ lock_memory_etc() 0x841 without and 0x859 with it; coldld.sh, 150 objects, 2 x 2
   main + #1136   9c98bdb2      0 of 40             0 of 40            0 of 5, all links fine
 Output of cold and warm link is the same in 40 of 40 rounds with #1136. ("No space left" in the first failing pair therefore is this bug; that the two old
 build failures were this one is likely, not shown.) Open: the same on x86_gcc2 (VM 109). No BFS change needed.
+
+2026-12-17, ENOSPC on x86_gcc2 (VM 109): the same, CURED BY #1136. Both kernels from c95e3026c6, lock_memory_etc() 0x78e without and 0x7b6 with it;
+cold32b.sh, 162 objects made by gcc 13 for x86 (62 of earlier builds, 100 with a 64 KiB data section made by the script), 20 rounds:
+                              ld 2.46.1 (x86): cold / warm links failed     fwshim: "Bad address"
+  without        36c9e1cb     17 of 20 / 14 of 20                           4 of 5, the fifth link passed
+  with #1136     cfa86404      0 of 20 /  0 of 20                           0 of 5, all links fine
+ld 2.17 (gcc2) fails with "Bad value" on these objects with both kernels, so it shows nothing. A first try with only 14 objects of gcc2 never failed.
+Added to the comment on #1136 (issuecomment-7804025569, edited). Nothing left to do here but wait for #1136; retry a failed jam until then.
