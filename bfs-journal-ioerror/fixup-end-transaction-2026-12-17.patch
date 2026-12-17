@@ -1,0 +1,139 @@
+From be1129769f81cbe22a6c20f3ebd5fac29a830a1d Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 17 Dec 2026 10:06:56 -0600
+Subject: [PATCH] fixup: bfs: keep a transaction that cannot be ended
+
+cache_end_transaction() and cache_detach_sub_transaction() first write back
+blocks of earlier transactions, and leave the transaction open if that
+fails. The results were ignored: the next transaction then panicked ("last
+transaction still open"), or an error code was used as transaction ID.
+Treat this like a failed log write.
+
+NOT BUILT OR TESTED YET.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/file_systems/bfs/Journal.cpp       | 74 ++++++++++++-------
+ src/add-ons/kernel/file_systems/bfs/Journal.h |  2 +
+ 2 files changed, 48 insertions(+), 28 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+index 690c9ab130..3dfc2b567c 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+@@ -786,6 +786,39 @@ Journal::_FailTransaction(const char* what, status_t error)
+ }
+ 
+ 
++/*!	Ends the current transaction in the block cache, or only its parent if
++	\a detached is \c true, after \a logEntry has been written to the log.
++	This first writes back blocks that still belong to an earlier
++	transaction, and fails if the device does not accept them. The
++	transaction is still open then, and must not be aborted.
++*/
++status_t
++Journal::_EndTransaction(bool detached, LogEntry* logEntry)
++{
++	transaction_notification_hook hook
++		= logEntry != NULL ? _TransactionWritten : NULL;
++
++	if (detached) {
++		int32 id = cache_detach_sub_transaction(fVolume->BlockCache(),
++			fTransactionID, hook, logEntry);
++		if (id < 0)
++			return _FailTransaction("detaching transaction", id);
++
++		fTransactionID = id;
++		fUnwrittenTransactions = 1;
++		return B_OK;
++	}
++
++	status_t status = cache_end_transaction(fVolume->BlockCache(),
++		fTransactionID, hook, logEntry);
++	if (status != B_OK)
++		return _FailTransaction("ending transaction", status);
++
++	fUnwrittenTransactions = 0;
++	return B_OK;
++}
++
++
+ /*!	Writes the blocks that are part of current transaction into the log,
+ 	and ends the current transaction.
+ 	If the current transaction is too large to fit into the log, it will
+@@ -873,16 +906,7 @@ Journal::_WriteTransactionToLog()
+ 
+ 	if (runArrays.CountBlocks() == 0) {
+ 		// nothing has changed during this transaction
+-		if (detached) {
+-			fTransactionID = cache_detach_sub_transaction(fVolume->BlockCache(),
+-				fTransactionID, NULL, NULL);
+-			fUnwrittenTransactions = 1;
+-		} else {
+-			cache_end_transaction(fVolume->BlockCache(), fTransactionID, NULL,
+-				NULL);
+-			fUnwrittenTransactions = 0;
+-		}
+-		return B_OK;
++		return _EndTransaction(detached, NULL);
+ 	}
+ 
+ 	// If necessary, flush the log, so that we have enough space for this
+@@ -1050,28 +1074,22 @@ Journal::_WriteTransactionToLog()
+ 	// at this point, we can finally end the transaction - we're in
+ 	// a guaranteed valid state
+ 
+-	if (detached) {
+-		fTransactionID = cache_detach_sub_transaction(fVolume->BlockCache(),
+-			fTransactionID, _TransactionWritten, logEntry);
+-		fUnwrittenTransactions = 1;
++	status = _EndTransaction(detached, logEntry);
++	if (status != B_OK)
++		return status;
+ 
+-		if (_TransactionSize() >= fLogSize) {
+-			// The detached sub-transaction, which only contains the current
+-			// change, can never be written to the log: let it fail.
+-			dprintf("transaction too large (%d blocks, log size %d)!\n",
+-				(int)_TransactionSize(), (int)fLogSize);
+-			fVolume->Allocator().DiscardPendingFrees(fPendingFreesAtStart);
+-			cache_abort_transaction(fVolume->BlockCache(), fTransactionID);
+-			fUnwrittenTransactions = 0;
+-			return B_BUFFER_OVERFLOW;
+-		}
+-	} else {
+-		cache_end_transaction(fVolume->BlockCache(), fTransactionID,
+-			_TransactionWritten, logEntry);
++	if (detached && _TransactionSize() >= fLogSize) {
++		// The detached sub-transaction, which only contains the current
++		// change, can never be written to the log: let it fail.
++		dprintf("transaction too large (%d blocks, log size %d)!\n",
++			(int)_TransactionSize(), (int)fLogSize);
++		fVolume->Allocator().DiscardPendingFrees(fPendingFreesAtStart);
++		cache_abort_transaction(fVolume->BlockCache(), fTransactionID);
+ 		fUnwrittenTransactions = 0;
++		return B_BUFFER_OVERFLOW;
+ 	}
+ 
+-	return status;
++	return B_OK;
+ }
+ 
+ 
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.h b/src/add-ons/kernel/file_systems/bfs/Journal.h
+index 80a7545ced..201bd9bac8 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.h
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.h
+@@ -68,6 +68,8 @@ private:
+ 			status_t		_WriteTransactionToLog();
+ 			status_t		_FailTransaction(const char* what,
+ 								status_t error);
++			status_t		_EndTransaction(bool detached,
++								LogEntry* logEntry);
+ 			status_t		_CheckRunArray(const run_array* array);
+ 			status_t		_ReplayRunArray(int32* start);
+ 			status_t		_TransactionDone(bool success);
+-- 
+2.56.1.windows.2
+
