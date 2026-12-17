@@ -1,0 +1,13 @@
+State: 2026-12-16, OPEN, stock BFS too. Hard resets under load leave files that cannot be opened ("Bad data"), and leaked blocks.
+Test: load.sh (stress-ng filerace, rename, dentry, metamix on a 4 GB BFS volume with 2048 byte blocks, reset after 20 to 53 s, 12 times in a row, never
+repaired in between), cf.sh prints everything checkfs -c complains about. VM 109, x86_gcc2, main c95e3026c6. v97.txt has all output.
+  main's bfs (dbf7e52a):            after the 1st reset 107 complaints, at most 433; also "trash" itself could not be opened at the end
+  all seven PR review fixes (f15e18c0): after the 1st reset 2, at most 229
+One series each and random timing: the difference proves nothing. checkfs reported no blocks missing in the bitmap. (cf.sh does not show the
+"already set" line; in v93/v95, the same test without the complaints, that count was 0 each time.)
+Leaked blocks ("could be freed"): up to 2041801 of 2097152 with the fixes, 301632 with main, which then shows 0: checkfs clips a negative difference
+to 0, so main's count of used blocks may be too low there (that is what #1495 is about; not checked).
+Probable cause: blocks used again before the transaction that freed them is on disk, closed by headless-boot's reuse series (measured for file data in
+v82). Not tested here with that series: next step, by headless-boot.
+Without resets: soak.sh, 12 of 12 checks without any complaint with the review fixes.
+CORRECTION: earlier notes "8 hard resets: 0 not allocated, 0 already set" counted only checkfs's three totals and missed these complaints.
