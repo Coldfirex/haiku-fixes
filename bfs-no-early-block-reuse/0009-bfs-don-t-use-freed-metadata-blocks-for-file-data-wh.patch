@@ -1,0 +1,819 @@
+From 3e2656f68a2ca6fe35d54f67d195bcca5ab7d7cf Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 2 Dec 2026 17:31:40 -0600
+Subject: [PATCH 9/9] bfs: don't use freed metadata blocks for file data while
+ the log may replay them
+
+A block freed in one transaction may still have an older copy in a log
+entry that has not been retired yet (when it was metadata). If the block
+is reused for file data, which is written in place and not logged, a
+crash before that log entry is retired makes the replay overwrite the
+file data with the old metadata copy. A full-disk crash campaign lost
+the last block of an fsync()ed append that way: the data was on disk
+before the replay, the replay wrote a logged directory block over it.
+Stock BFS has the same problem (it reuses freed blocks at once); the
+deferred frees made the window smaller, and the fallback that applied
+pending frees at ENOSPC made it larger again. ext3/4 solve this with
+revoke records; BFS has no such thing in its log format.
+
+So freed runs are now "busy" from the moment they are free in the
+bitmap until the log entry holding the free is retired, ie. the log
+start has moved past it, and that superblock write has been flushed to
+the disk. Log entries get sequence numbers for this. File data
+allocations skip busy blocks; metadata may still use them, since it is
+logged itself and replayed after the old copy. Runs allocated for file
+data since the last log write are still freed at once, without being
+busy (they cannot be in the log).
+
+At ENOSPC, the fallback that applies pending frees in the current
+transaction is only used for metadata now. bfs_write() writes back the
+log and all blocks and tries again once if the allocator has delayed
+frees, like ext4 forces a commit before giving up.
+
+Tested with 40-cycle crash campaigns (instant resets while 4 workers
+write, append, rename and fsync(), then replay, checkfs and verification
+of everything fsync() promised) on x86_64 and x86: full disk 40/40 and
+40/40 (+78/78), normal 40/40 and 40/40; before, the full-disk campaign
+failed in cycle 13. 20 min full-disk soaks: no lost data.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../file_systems/bfs/BlockAllocator.cpp       | 289 ++++++++++++++++--
+ .../kernel/file_systems/bfs/BlockAllocator.h  |  36 ++-
+ .../kernel/file_systems/bfs/Journal.cpp       |  56 +++-
+ src/add-ons/kernel/file_systems/bfs/Journal.h |  15 +
+ .../file_systems/bfs/kernel_interface.cpp     |  32 +-
+ 5 files changed, 381 insertions(+), 47 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
+index 6cd77437f5..7ef56ec007 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
+@@ -523,6 +523,14 @@ AllocationGroup::Free(Transaction& transaction, uint16 start, int32 length)
+ }
+ 
+ 
++struct BlockAllocator::busy_run {
++	block_run	run;
++	uint32		sequence;
++	bool		assigned;
++		// false: the log entry is not written yet
++};
++
++
+ //	#pragma mark -
+ 
+ 
+@@ -539,7 +547,14 @@ BlockAllocator::BlockAllocator(Volume* volume)
+ 	fMaxPendingFrees(0),
+ 	fNumAppliedFrees(0),
+ 	fBatchAllocations(NULL),
+-	fNumBatchGroups(0)
++	fBatchDataAllocations(NULL),
++	fNumBatchGroups(0),
++	fBusyRuns(NULL),
++	fNumBusyRuns(0),
++	fMaxBusyRuns(0),
++	fBusyBits(NULL),
++	fNumBusyGroups(0),
++	fBusyPrunedAt(0)
+ {
+ 	recursive_lock_init(&fLock, "bfs allocator");
+ }
+@@ -554,6 +569,13 @@ BlockAllocator::~BlockAllocator()
+ 	free(fPendingFrees);
+ 	ForgetBatchAllocations();
+ 	free(fBatchAllocations);
++	free(fBatchDataAllocations);
++	free(fBusyRuns);
++	if (fBusyBits != NULL) {
++		for (int32 i = 0; i < fNumBusyGroups; i++)
++			free(fBusyBits[i]);
++		free(fBusyBits);
++	}
+ 	recursive_lock_destroy(&fLock);
+ 	delete[] fGroups;
+ }
+@@ -827,20 +849,23 @@ BlockAllocator::IsCompletelyOutsideAllowedRange(block_run run) const
+ */
+ status_t
+ BlockAllocator::AllocateBlocks(Transaction& transaction, int32 groupIndex,
+-	uint16 start, uint16 maximum, uint16 minimum, block_run& run)
++	uint16 start, uint16 maximum, uint16 minimum, block_run& run,
++	bool forData)
+ {
+ 	RecursiveLocker lock(fLock);
+ 
+ 	status_t status = _AllocateBlocks(transaction, groupIndex, start, maximum,
+-		minimum, run);
+-	if (status == B_DEVICE_FULL && fNumPendingFrees > fNumAppliedFrees) {
+-		// Only the blocks freed since the last log write are left. Using them
+-		// now risks that their new contents are written in place before the
+-		// change that freed them is in the log (see Free()), but that is
+-		// better than failing.
++		minimum, run, forData);
++	if (status == B_DEVICE_FULL && !forData
++		&& fNumPendingFrees > fNumAppliedFrees) {
++		// Only the blocks freed since the last log write are left. Metadata
++		// may use them now: it is only written in place after this
++		// transaction is in the log (see Free()).
++		// File data may not; the caller can write back the log and all
++		// blocks, and try again (see HasDelayedFrees()).
+ 		if (ApplyPendingFrees(transaction) == B_OK) {
+ 			status = _AllocateBlocks(transaction, groupIndex, start, maximum,
+-				minimum, run);
++				minimum, run, false);
+ 		}
+ 	}
+ 	return status;
+@@ -849,7 +874,7 @@ BlockAllocator::AllocateBlocks(Transaction& transaction, int32 groupIndex,
+ 
+ status_t
+ BlockAllocator::_AllocateBlocks(Transaction& transaction, int32 groupIndex,
+-	uint16 start, uint16 maximum, uint16 minimum, block_run& run)
++	uint16 start, uint16 maximum, uint16 minimum, block_run& run, bool forData)
+ {
+ 	if (maximum == 0)
+ 		return B_BAD_VALUE;
+@@ -863,6 +888,9 @@ BlockAllocator::_AllocateBlocks(Transaction& transaction, int32 groupIndex,
+ 	AllocationBlock cached(fVolume);
+ 	RecursiveLocker lock(fLock);
+ 
++	if (forData)
++		_PruneBusyRuns();
++
+ 	uint32 bitsPerFullBlock = fVolume->BlockSize() << 3;
+ 
+ 	// Express the allowed allocation range in terms of allocation groups and
+@@ -918,7 +946,11 @@ BlockAllocator::_AllocateBlocks(Transaction& transaction, int32 groupIndex,
+ 		if (start < group.fFirstFree)
+ 			start = group.fFirstFree;
+ 
+-		if (group.fLargestValid) {
++		// File data must not use busy blocks (see Free()); the cached
++		// largest free range does not know about them.
++		const uint8* busy = forData ? _BusyBits(groupIndex) : NULL;
++
++		if (group.fLargestValid && busy == NULL) {
+ 			if (group.fLargestLength < bestLength)
+ 				continue;
+ 
+@@ -948,7 +980,8 @@ BlockAllocator::_AllocateBlocks(Transaction& transaction, int32 groupIndex,
+ 		int32 groupLargestStart = -1;
+ 		int32 groupLargestLength = -1;
+ 		int32 currentBit = start;
+-		bool canFindGroupLargest = start == 0 && end == group.NumBits();
++		bool canFindGroupLargest = start == 0 && end == group.NumBits()
++			&& busy == NULL;
+ 
+ 		// If end is the first bit in a block, the last block considered is the
+ 		// previous one, and the end bit is bitsPerFullBlock.
+@@ -972,7 +1005,9 @@ BlockAllocator::_AllocateBlocks(Transaction& transaction, int32 groupIndex,
+ 
+ 			// find a block large enough to hold the allocation
+ 			for (uint32 bit = start % bitsPerFullBlock; bit < endBit; bit++) {
+-				if (!cached.IsUsed(bit)) {
++				bool isBusy = busy != NULL && !cached.IsUsed(bit)
++					&& (busy[currentBit >> 3] & (1 << (currentBit & 7))) != 0;
++				if (!isBusy && !cached.IsUsed(bit)) {
+ 					if (currentLength == 0) {
+ 						// start new range
+ 						currentStart = currentBit;
+@@ -1009,9 +1044,12 @@ BlockAllocator::_AllocateBlocks(Transaction& transaction, int32 groupIndex,
+ 
+ 					// Advance the current bit to one before the next free (or last) bit,
+ 					// so that the next loop iteration will check the next free bit.
+-					const uint32 nextFreeOffset = cached.NextFree(bit) - bit;
+-					bit += nextFreeOffset - 1;
+-					currentBit += nextFreeOffset - 1;
++					// (A busy bit is free in the bitmap, so just go on with the next.)
++					if (!isBusy) {
++						const uint32 nextFreeOffset = cached.NextFree(bit) - bit;
++						bit += nextFreeOffset - 1;
++						currentBit += nextFreeOffset - 1;
++					}
+ 				}
+ 				currentBit++;
+ 			}
+@@ -1071,7 +1109,7 @@ BlockAllocator::_AllocateBlocks(Transaction& transaction, int32 groupIndex,
+ 	run.allocation_group = HOST_ENDIAN_TO_BFS_INT32(bestGroup);
+ 	run.start = HOST_ENDIAN_TO_BFS_INT16(bestStart);
+ 	run.length = HOST_ENDIAN_TO_BFS_INT16(bestLength);
+-	_RecordBatchAllocation(run);
++	_RecordBatchAllocation(run, forData);
+ 
+ 	ASSERT(fVolume->ToBlock(run) >= fAllowedBeginBlock);
+ 	ASSERT(fAllowedEndBlock == 0 || fVolume->ToBlock(run) + run.Length() <= fAllowedEndBlock);
+@@ -1167,7 +1205,11 @@ BlockAllocator::Allocate(Transaction& transaction, Inode* inode,
+ 		group = inode->BlockRun().AllocationGroup() + 1;
+ 	}
+ 
+-	return AllocateBlocks(transaction, group, start, numBlocks, minimum, run);
++	// Directory and index contents are metadata (written through the log);
++	// everything else, file and attribute contents in particular, is
++	// written in place (symbolic links are treated alike, to be safe)
++	return AllocateBlocks(transaction, group, start, numBlocks, minimum, run,
++		!inode->IsContainer());
+ }
+ 
+ 
+@@ -1203,7 +1245,7 @@ BlockAllocator::AllocateBlockRun(Transaction& transaction, block_run run)
+ 	status_t status = group.Allocate(transaction, run.Start(), run.Length());
+ 	if (status != B_OK)
+ 		return status;
+-	_RecordBatchAllocation(run);
++	_RecordBatchAllocation(run, false);
+ 
+ 	_SetUsedBlocks(fVolume->UsedBlocks() + run.Length());
+ 
+@@ -1263,13 +1305,31 @@ BlockAllocator::Free(Transaction& transaction, block_run run)
+ 	// the log describes, though, and are freed right away: deferring the
+ 	// preallocated blocks trimmed whenever a file is closed would spread
+ 	// new files far apart.
+-	if (_AllocatedInBatch(run)) {
++	//
++	// Once free, blocks that may have been metadata stay "busy" until the
++	// log entry with the change that freed them is retired: that entry, or
++	// an earlier one, may hold a copy of their old contents, and replaying
++	// it after a crash would overwrite the file data written to them in
++	// place since. So they are only reused for metadata (which is logged,
++	// and replayed after the old copy) until then.
++	// Blocks allocated for file data since the last log write cannot be in
++	// the log (busy blocks are not used for file data).
++	bool inBatch = _AllocatedInBatch(run);
++	if (inBatch && _AllocatedInBatch(run, true)) {
+ 		status_t status = _FreeNow(transaction, run);
+ 		if (status == B_OK) {
+ 			_SetUsedBlocks(fVolume->UsedBlocks() - run.Length());
+ 		}
+ 		return status;
+ 	}
++	if (inBatch && _ReserveBusyRun(run) == B_OK) {
++		status_t status = _FreeNow(transaction, run);
++		if (status == B_OK) {
++			_AddBusyRun(run);
++			_SetUsedBlocks(fVolume->UsedBlocks() - run.Length());
++		}
++		return status;
++	}
+ 
+ 	if (fNumPendingFrees == fMaxPendingFrees) {
+ 		int32 newMax = max_c(64, fMaxPendingFrees * 2);
+@@ -1277,8 +1337,11 @@ BlockAllocator::Free(Transaction& transaction, block_run run)
+ 			newMax * sizeof(block_run));
+ 		if (pending == NULL) {
+ 			// Free the run right away, as we always used to
+-			status_t status = _FreeNow(transaction, run);
++			status_t status = _ReserveBusyRun(run);
++			if (status == B_OK)
++				status = _FreeNow(transaction, run);
+ 			if (status == B_OK) {
++				_AddBusyRun(run);
+ 				_SetUsedBlocks(fVolume->UsedBlocks() - run.Length());
+ 			}
+ 			return status;
+@@ -1312,9 +1375,13 @@ BlockAllocator::ApplyPendingFrees(Transaction& transaction)
+ 
+ 	status_t status = B_OK;
+ 	for (; fNumAppliedFrees < fNumPendingFrees; fNumAppliedFrees++) {
+-		status = _FreeNow(transaction, fPendingFrees[fNumAppliedFrees]);
++		block_run run = fPendingFrees[fNumAppliedFrees];
++		status = _ReserveBusyRun(run);
++		if (status == B_OK)
++			status = _FreeNow(transaction, run);
+ 		if (status != B_OK)
+ 			break;
++		_AddBusyRun(run);
+ 	}
+ 	return status;
+ }
+@@ -1449,46 +1516,69 @@ BlockAllocator::ForgetBatchAllocations()
+ 	for (int32 i = 0; i < fNumBatchGroups; i++) {
+ 		free(fBatchAllocations[i]);
+ 		fBatchAllocations[i] = NULL;
++		free(fBatchDataAllocations[i]);
++		fBatchDataAllocations[i] = NULL;
+ 	}
+ }
+ 
+ 
+ void
+-BlockAllocator::_RecordBatchAllocation(block_run run)
++BlockAllocator::_RecordBatchAllocation(block_run run, bool forData)
+ {
+ 	int32 group = run.AllocationGroup();
+ 	if (fBatchAllocations == NULL) {
+ 		fBatchAllocations = (uint8**)calloc(fNumGroups, sizeof(uint8*));
+-		if (fBatchAllocations == NULL)
++		fBatchDataAllocations = (uint8**)calloc(fNumGroups, sizeof(uint8*));
++		if (fBatchAllocations == NULL || fBatchDataAllocations == NULL) {
++			free(fBatchAllocations);
++			free(fBatchDataAllocations);
++			fBatchAllocations = fBatchDataAllocations = NULL;
+ 			return;
++		}
+ 		fNumBatchGroups = fNumGroups;
+ 	}
+ 	if (group < 0 || group >= fNumBatchGroups)
+ 		return;
+ 
++	// Without these bitmaps, the blocks are only freed later (see Free())
++	size_t size = fBlocksPerGroup * fVolume->BlockSize();
+ 	uint8* bits = fBatchAllocations[group];
+ 	if (bits == NULL) {
+-		// Without it, the blocks are only freed later (see Free())
+-		bits = (uint8*)calloc(1, fBlocksPerGroup * fVolume->BlockSize());
++		bits = (uint8*)calloc(1, size);
+ 		if (bits == NULL)
+ 			return;
+ 		fBatchAllocations[group] = bits;
+ 	}
++	uint8* dataBits = fBatchDataAllocations[group];
++	if (forData && dataBits == NULL) {
++		dataBits = (uint8*)calloc(1, size);
++		fBatchDataAllocations[group] = dataBits;
++	}
+ 
+-	for (uint32 i = run.Start(); i < uint32(run.Start() + run.Length()); i++)
++	for (uint32 i = run.Start(); i < uint32(run.Start() + run.Length()); i++) {
+ 		bits[i >> 3] |= 1 << (i & 7);
++		if (dataBits != NULL) {
++			if (forData)
++				dataBits[i >> 3] |= 1 << (i & 7);
++			else
++				dataBits[i >> 3] &= ~(1 << (i & 7));
++		}
++	}
+ }
+ 
+ 
+ bool
+-BlockAllocator::_AllocatedInBatch(block_run run) const
++BlockAllocator::_AllocatedInBatch(block_run run, bool forDataOnly) const
+ {
+ 	int32 group = run.AllocationGroup();
+-	if (fBatchAllocations == NULL || group < 0 || group >= fNumBatchGroups
+-		|| fBatchAllocations[group] == NULL)
++	if (fBatchAllocations == NULL || group < 0 || group >= fNumBatchGroups)
++		return false;
++
++	const uint8* bits = forDataOnly
++		? fBatchDataAllocations[group] : fBatchAllocations[group];
++	if (bits == NULL)
+ 		return false;
+ 
+-	const uint8* bits = fBatchAllocations[group];
+ 	for (uint32 i = run.Start(); i < uint32(run.Start() + run.Length()); i++) {
+ 		if ((bits[i >> 3] & (1 << (i & 7))) == 0)
+ 			return false;
+@@ -1497,6 +1587,143 @@ BlockAllocator::_AllocatedInBatch(block_run run) const
+ }
+ 
+ 
++/*!	Makes sure that _AddBusyRun() can record \a run without allocating
++	memory.
++*/
++status_t
++BlockAllocator::_ReserveBusyRun(block_run run)
++{
++	if (fBusyBits == NULL) {
++		fBusyBits = (uint8**)calloc(fNumGroups, sizeof(uint8*));
++		if (fBusyBits == NULL)
++			return B_NO_MEMORY;
++		fNumBusyGroups = fNumGroups;
++	}
++
++	int32 group = run.AllocationGroup();
++	if (group < 0 || group >= fNumBusyGroups)
++		return B_BAD_VALUE;
++	if (fBusyBits[group] == NULL) {
++		fBusyBits[group]
++			= (uint8*)calloc(1, fBlocksPerGroup * fVolume->BlockSize());
++		if (fBusyBits[group] == NULL)
++			return B_NO_MEMORY;
++	}
++
++	if (fNumBusyRuns == fMaxBusyRuns) {
++		int32 newMax = max_c(64, fMaxBusyRuns * 2);
++		busy_run* runs = (busy_run*)realloc(fBusyRuns,
++			newMax * sizeof(busy_run));
++		if (runs == NULL)
++			return B_NO_MEMORY;
++		fBusyRuns = runs;
++		fMaxBusyRuns = newMax;
++	}
++	return B_OK;
++}
++
++
++/*!	Records that the just freed \a run must not be used for file data until
++	the log entry it ends up in is retired (see Free()). _ReserveBusyRun()
++	must have been called for it.
++*/
++void
++BlockAllocator::_AddBusyRun(block_run run)
++{
++	busy_run& busy = fBusyRuns[fNumBusyRuns++];
++	busy.run = run;
++	busy.sequence = 0;
++	busy.assigned = false;
++	_SetBusyBits(run);
++}
++
++
++void
++BlockAllocator::_SetBusyBits(block_run run)
++{
++	uint8* bits = fBusyBits[run.AllocationGroup()];
++	for (uint32 i = run.Start(); i < uint32(run.Start() + run.Length()); i++)
++		bits[i >> 3] |= 1 << (i & 7);
++}
++
++
++/*!	The journal calls this after it wrote the log entry \a sequence that
++	holds the current transaction: all busy runs not assigned to an entry
++	yet were freed in it, or in an earlier one.
++*/
++void
++BlockAllocator::AssignBusyRuns(uint32 sequence)
++{
++	RecursiveLocker lock(fLock);
++
++	for (int32 i = fNumBusyRuns - 1; i >= 0; i--) {
++		if (fBusyRuns[i].assigned)
++			break;
++		fBusyRuns[i].sequence = sequence;
++		fBusyRuns[i].assigned = true;
++	}
++}
++
++
++/*!	Forgets the busy runs whose log entry is retired, ie. can no longer be
++	replayed.
++*/
++void
++BlockAllocator::_PruneBusyRuns()
++{
++	if (fNumBusyRuns == 0)
++		return;
++
++	Journal* journal = fVolume->GetJournal(0);
++	if (journal == NULL)
++		return;
++
++	uint32 retiredBelow = journal->RetiredBelow();
++	if (retiredBelow == fBusyPrunedAt)
++		return;
++	fBusyPrunedAt = retiredBelow;
++
++	// The runs are in the order they were freed, so the assigned ones come
++	// first, in ascending order
++	int32 pruned = 0;
++	while (pruned < fNumBusyRuns && fBusyRuns[pruned].assigned
++		&& (int32)(fBusyRuns[pruned].sequence - retiredBelow) < 0) {
++		pruned++;
++	}
++	if (pruned == 0)
++		return;
++
++	for (int32 i = 0; i < pruned; i++) {
++		block_run run = fBusyRuns[i].run;
++		uint8* bits = fBusyBits[run.AllocationGroup()];
++		for (uint32 bit = run.Start();
++				bit < uint32(run.Start() + run.Length()); bit++) {
++			bits[bit >> 3] &= ~(1 << (bit & 7));
++		}
++	}
++
++	fNumBusyRuns -= pruned;
++	memmove(fBusyRuns, fBusyRuns + pruned, fNumBusyRuns * sizeof(busy_run));
++
++	// a remaining run may overlap a pruned one
++	for (int32 i = 0; i < fNumBusyRuns; i++)
++		_SetBusyBits(fBusyRuns[i].run);
++}
++
++
++/*!	Returns whether blocks freed recently are not available for file data
++	yet. Writing back the log and all blocks (Journal::FlushLogAndBlocks())
++	makes them available.
++*/
++bool
++BlockAllocator::HasDelayedFrees()
++{
++	RecursiveLocker lock(fLock);
++	_PruneBusyRuns();
++	return fNumBusyRuns > 0 || fNumPendingFrees > fNumAppliedFrees;
++}
++
++
+ #ifdef DEBUG_FRAGMENTER
+ void
+ BlockAllocator::Fragment()
+diff --git a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h
+index 14d3460a6c..b7b014d370 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h
++++ b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h
+@@ -45,7 +45,8 @@ public:
+ 
+ 			status_t		AllocateBlocks(Transaction& transaction,
+ 								int32 group, uint16 start, uint16 numBlocks,
+-								uint16 minimum, block_run& run);
++								uint16 minimum, block_run& run,
++								bool forData = false);
+ 			status_t		AllocateBlockRun(Transaction& transaction,
+ 									  block_run run);
+ 
+@@ -60,6 +61,8 @@ public:
+ 								{ return fNumPendingFrees; }
+ 			void			DiscardPendingFrees(int32 keep);
+ 			void			ForgetBatchAllocations();
++			void			AssignBusyRuns(uint32 sequence);
++			bool			HasDelayedFrees();
+ 
+ 			status_t		Trim(uint64 offset, uint64 size,
+ 								uint64& trimmedSize);
+@@ -95,10 +98,20 @@ private:
+ 			void			_SetUsedBlocks(off_t usedBlocks);
+ 			status_t		_AllocateBlocks(Transaction& transaction,
+ 								int32 group, uint16 start, uint16 numBlocks,
+-								uint16 minimum, block_run& run);
++								uint16 minimum, block_run& run, bool forData);
+ 			status_t		_FreeNow(Transaction& transaction, block_run run);
+-			void			_RecordBatchAllocation(block_run run);
+-			bool			_AllocatedInBatch(block_run run) const;
++			void			_RecordBatchAllocation(block_run run,
++								bool forData);
++			bool			_AllocatedInBatch(block_run run,
++								bool forDataOnly = false) const;
++
++			status_t		_ReserveBusyRun(block_run run);
++			void			_AddBusyRun(block_run run);
++			void			_SetBusyBits(block_run run);
++			void			_PruneBusyRuns();
++			const uint8*	_BusyBits(int32 group) const
++								{ return fBusyBits != NULL && group < fNumBusyGroups
++									? fBusyBits[group] : NULL; }
+ 
+ 	static	status_t		_Initialize(BlockAllocator* self);
+ 
+@@ -130,7 +143,22 @@ private:
+ 			// the log describes, so they may be reused at once when freed
+ 			// again (like preallocated blocks trimmed on close).
+ 			uint8**			fBatchAllocations;
++			uint8**			fBatchDataAllocations;
++				// the subset allocated for file data
+ 			int32			fNumBatchGroups;
++
++			// Freed runs that a log entry still in the log may hold an older
++			// copy of (as metadata); replaying it would overwrite file data
++			// written to them in place. They are free in the bitmap, but not
++			// used for file data until that entry is retired. One bitmap per
++			// allocation group (NULL if none) for the lookup.
++			struct busy_run;
++			busy_run*		fBusyRuns;
++			int32			fNumBusyRuns;
++			int32			fMaxBusyRuns;
++			uint8**			fBusyBits;
++			int32			fNumBusyGroups;
++			uint32			fBusyPrunedAt;
+ };
+ 
+ #ifdef BFS_DEBUGGER_COMMANDS
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+index 3626db984e..12310e7b1d 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+@@ -71,6 +71,10 @@ public:
+ 			uint32			Start() const { return fStart; }
+ 			uint32			Length() const { return fLength; }
+ 
++			void			SetSequence(uint32 sequence)
++								{ fSequence = sequence; }
++			uint32			Sequence() const { return fSequence; }
++
+ #ifdef BFS_DEBUGGER_COMMANDS
+ 			void			SetTransactionID(int32 id) { fTransactionID = id; }
+ 			int32			TransactionID() const { return fTransactionID; }
+@@ -82,6 +86,7 @@ private:
+ 			Journal*		fJournal;
+ 			uint32			fStart;
+ 			uint32			fLength;
++			uint32			fSequence;
+ #ifdef BFS_DEBUGGER_COMMANDS
+ 			int32			fTransactionID;
+ #endif
+@@ -171,7 +176,8 @@ LogEntry::LogEntry(Journal* journal, uint32 start, uint32 length)
+ 	:
+ 	fJournal(journal),
+ 	fStart(start),
+-	fLength(length)
++	fLength(length),
++	fSequence(0)
+ {
+ }
+ 
+@@ -408,7 +414,10 @@ Journal::Journal(Volume* volume)
+ 	fUnwrittenTransactions(0),
+ 	fHasSubtransaction(false),
+ 	fSeparateSubTransactions(false),
+-	fPendingFreesAtStart(0)
++	fPendingFreesAtStart(0),
++	fNextSequence(1),
++	fRetiredPending(1),
++	fRetiredBelow(1)
+ {
+ 	recursive_lock_init(&fLock, "bfs journal");
+ 	mutex_init(&fEntriesLock, "bfs journal entries");
+@@ -674,14 +683,17 @@ Journal::_TransactionWritten(int32 transactionID, int32 event, void* _logEntry)
+ 
+ 	mutex_lock(&journal->fEntriesLock);
+ 
++	uint32 retiredBelow = 0;
+ 	if (logEntry == journal->fEntries.First()) {
+ 		LogEntry* next = journal->fEntries.GetNext(logEntry);
+ 		if (next != NULL) {
+ 			superBlock.log_start = HOST_ENDIAN_TO_BFS_INT64(next->Start()
+ 				% journal->fLogSize);
++			retiredBelow = next->Sequence();
+ 		} else {
+ 			superBlock.log_start = HOST_ENDIAN_TO_BFS_INT64(
+ 				journal->fVolume->LogEnd());
++			retiredBelow = journal->fNextSequence;
+ 		}
+ 
+ 		update = true;
+@@ -704,13 +716,18 @@ Journal::_TransactionWritten(int32 transactionID, int32 event, void* _logEntry)
+ 		// but may still sit in the drive's cache. They must be on disk
+ 		// before the log start moves past the entry, or a crash could leave
+ 		// a transaction that is neither replayed nor complete on disk.
++		// The flush also brings the log start written last time to the
++		// disk, so the entries it retired can no longer be replayed.
++		uint32 flushedRetired = journal->fRetiredPending;
+ 		ioctl(journal->fVolume->Device(), B_FLUSH_DRIVE_CACHE);
++		atomic_set(&journal->fRetiredBelow, (int32)flushedRetired);
+ 
+ 		status_t status = journal->fVolume->WriteSuperBlock();
+ 		if (status != B_OK) {
+ 			FATAL(("_TransactionWritten: could not write back superblock: %s\n",
+ 				strerror(status)));
+-		}
++		} else
++			journal->fRetiredPending = retiredBelow;
+ 
+ 		journal->fVolume->LogStart() = superBlock.LogStart();
+ 	}
+@@ -948,6 +965,7 @@ Journal::_WriteTransactionToLog()
+ 	// from overlapping.
+ 
+ 	mutex_lock(&fEntriesLock);
++	logEntry->SetSequence(fNextSequence++);
+ 	fEntries.Add(logEntry);
+ 	fUsed += logEntry->Length();
+ 
+@@ -958,11 +976,20 @@ Journal::_WriteTransactionToLog()
+ 
+ 	fVolume->LogEnd() = logPosition;
+ 	T(LogEntry(logEntry, fVolume->LogEnd(), true));
++	uint32 flushedRetired = fRetiredPending;
+ 	mutex_unlock(&fEntriesLock);
+ 
+ 	// The superblock must be on disk before any block of this transaction
+ 	// is written back in place (that can start once it has ended).
+ 	ioctl(fVolume->Device(), B_FLUSH_DRIVE_CACHE);
++	atomic_set(&fRetiredBelow, (int32)flushedRetired);
++
++	if (!detached) {
++		// The blocks freed so far are in this entry or earlier ones; they
++		// can be used for file data once it is retired (see
++		// BlockAllocator::Free()).
++		fVolume->Allocator().AssignBusyRuns(logEntry->Sequence());
++	}
+ 
+ 	// at this point, we can finally end the transaction - we're in
+ 	// a guaranteed valid state
+@@ -1022,14 +1049,35 @@ Journal::_FlushLog(bool canWait, bool flushBlocks, bool alreadyLocked,
+ 			*_written = true;
+ 	}
+ 
+-	if (flushBlocks)
++	if (flushBlocks) {
+ 		status = fVolume->FlushDevice();
++		if (status == B_OK)
++			_FlushAndPromoteRetired();
++	}
+ 
+ 	recursive_lock_unlock(&fLock);
+ 	return status;
+ }
+ 
+ 
++/*!	Flushes the drive's cache, so that the log start written last is on
++	disk, and the log entries before it are retired for good.
++*/
++void
++Journal::_FlushAndPromoteRetired()
++{
++	mutex_lock(&fEntriesLock);
++	uint32 flushedRetired = fRetiredPending;
++	mutex_unlock(&fEntriesLock);
++
++	if ((uint32)atomic_get(&fRetiredBelow) == flushedRetired)
++		return;
++
++	ioctl(fVolume->Device(), B_FLUSH_DRIVE_CACHE);
++	atomic_set(&fRetiredBelow, (int32)flushedRetired);
++}
++
++
+ /*!	Writes the current log entry to disk, so that all changes made so far
+ 	survive a crash (they will be replayed from the log). Writing it ends
+ 	with flushing the drive's cache; \a _written tells whether that happened
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.h b/src/add-ons/kernel/file_systems/bfs/Journal.h
+index 0a34180cf4..592db5eb9f 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.h
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.h
+@@ -44,6 +44,12 @@ public:
+ 
+ 	inline	uint32			FreeLogBlocks() const;
+ 
++			uint32			RetiredBelow() const
++								{ return (uint32)atomic_get(
++									(int32*)&fRetiredBelow); }
++								// log entries with a lower sequence number
++								// can no longer be replayed
++
+ 			status_t		MoveLog(block_run newLog);
+ 
+ #ifdef BFS_DEBUGGER_COMMANDS
+@@ -58,6 +64,7 @@ private:
+ 								bool alreadyLocked = false,
+ 								bool* _written = NULL);
+ 			uint32			_TransactionSize() const;
++			void			_FlushAndPromoteRetired();
+ 			status_t		_WriteTransactionToLog();
+ 			status_t		_CheckRunArray(const run_array* array);
+ 			status_t		_ReplayRunArray(int32* start);
+@@ -87,6 +94,14 @@ private:
+ 				// pending block allocator frees when the current
+ 				// (sub-)transaction started; an abort discards the rest
+ 
++			uint32			fNextSequence;
++				// sequence number of the next log entry
++			uint32			fRetiredPending;
++				// log start has moved past the entries below this, but
++				// that may not have reached the disk yet
++			int32			fRetiredBelow;
++				// ... and this, after a drive cache flush (atomic)
++
+ 			thread_id		fLogFlusher;
+ 			sem_id			fLogFlusherSem;
+ };
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index 4cdd8139ce..0bb6da6681 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -1485,15 +1485,31 @@ bfs_write(fs_volume* _volume, fs_vnode* _node, void* _cookie, off_t pos,
+ 	if (cookie->open_mode & O_APPEND)
+ 		pos = inode->Size();
+ 
+-	Transaction transaction;
+-		// We are not starting the transaction here, since
+-		// it might not be needed at all (the contents of
+-		// regular files aren't logged)
++	status_t status;
++	size_t length = *_length;
++	for (int32 attempt = 0; ; attempt++) {
++		{
++			Transaction transaction;
++				// We are not starting the transaction here, since
++				// it might not be needed at all (the contents of
++				// regular files aren't logged)
++
++			*_length = length;
++			status = inode->WriteAt(transaction, pos, (const uint8*)buffer,
++				_length);
++			if (status == B_OK)
++				status = transaction.Done();
++		}
++		if (status != B_DEVICE_FULL || attempt > 0
++			|| !volume->Allocator().HasDelayedFrees())
++			break;
+ 
+-	status_t status = inode->WriteAt(transaction, pos, (const uint8*)buffer,
+-		_length);
+-	if (status == B_OK)
+-		status = transaction.Done();
++		// Blocks freed recently are only used for file data once the log
++		// no longer holds a copy of their old contents (see
++		// BlockAllocator::Free()). Writing back the log and all blocks
++		// makes them available.
++		volume->GetJournal(0)->FlushLogAndBlocks();
++	}
+ 	if (status == B_OK) {
+ 		InodeReadLocker locker(inode);
+ 
+-- 
+2.56.1.windows.2
+

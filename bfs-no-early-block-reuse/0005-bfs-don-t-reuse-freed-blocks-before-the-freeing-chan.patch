@@ -1,0 +1,310 @@
+From ea2ef9a9758ad6b166bb6ea05108da40973e0067 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 1 Dec 2026 23:59:43 -0600
+Subject: [PATCH 5/9] bfs: don't reuse freed blocks before the freeing change
+ is in the log
+
+File data is written in place, not through the log. Blocks freed by a
+transaction could be allocated again and get new contents on disk before
+the transaction that freed them was logged; a crash then left them, with
+the wrong contents, in their old owner.
+
+Freed runs are now kept in a pending list and only marked free in the
+bitmap right before the journal writes the transaction (in the same log
+entry). The space counts as free at once, so statfs() and the free space
+checks are unchanged. An aborted (sub-)transaction discards the runs it
+freed. When the disk is otherwise full, the pending runs are applied at
+once as a last resort, as before.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../file_systems/bfs/BlockAllocator.cpp       | 118 +++++++++++++++++-
+ .../kernel/file_systems/bfs/BlockAllocator.h  |  15 +++
+ .../kernel/file_systems/bfs/Journal.cpp       |  25 +++-
+ src/add-ons/kernel/file_systems/bfs/Journal.h |   6 +
+ 4 files changed, 160 insertions(+), 4 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
+index 9066df9c56..a6f82986e1 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
+@@ -533,7 +533,10 @@ BlockAllocator::BlockAllocator(Volume* volume)
+ 	fSavedUsedBlocks(0),
+ 	fUsedBlocksSaved(false),
+ 	fAllowedBeginBlock(0),
+-	fAllowedEndBlock(0)
++	fAllowedEndBlock(0),
++	fPendingFrees(NULL),
++	fNumPendingFrees(0),
++	fMaxPendingFrees(0)
+ {
+ 	recursive_lock_init(&fLock, "bfs allocator");
+ }
+@@ -541,6 +544,11 @@ BlockAllocator::BlockAllocator(Volume* volume)
+ 
+ BlockAllocator::~BlockAllocator()
+ {
++	if (fNumPendingFrees != 0) {
++		FATAL(("%" B_PRId32 " freed block runs were never written back\n",
++			fNumPendingFrees));
++	}
++	free(fPendingFrees);
+ 	recursive_lock_destroy(&fLock);
+ 	delete[] fGroups;
+ }
+@@ -815,6 +823,28 @@ BlockAllocator::IsCompletelyOutsideAllowedRange(block_run run) const
+ status_t
+ BlockAllocator::AllocateBlocks(Transaction& transaction, int32 groupIndex,
+ 	uint16 start, uint16 maximum, uint16 minimum, block_run& run)
++{
++	RecursiveLocker lock(fLock);
++
++	status_t status = _AllocateBlocks(transaction, groupIndex, start, maximum,
++		minimum, run);
++	if (status == B_DEVICE_FULL && fNumPendingFrees > 0) {
++		// Only the blocks freed since the last log write are left. Using them
++		// now risks that their new contents are written in place before the
++		// change that freed them is in the log (see Free()), but that is
++		// better than failing.
++		if (ApplyPendingFrees(transaction) == B_OK) {
++			status = _AllocateBlocks(transaction, groupIndex, start, maximum,
++				minimum, run);
++		}
++	}
++	return status;
++}
++
++
++status_t
++BlockAllocator::_AllocateBlocks(Transaction& transaction, int32 groupIndex,
++	uint16 start, uint16 maximum, uint16 minimum, block_run& run)
+ {
+ 	if (maximum == 0)
+ 		return B_BAD_VALUE;
+@@ -1215,9 +1245,92 @@ BlockAllocator::Free(Transaction& transaction, block_run run)
+ 		return B_BAD_DATA;
+ #endif
+ 
++	// The blocks must not be used again before this transaction is in the
++	// log: their new contents (file data is written in place, not logged)
++	// could reach the disk before the change that freed them, and a crash
++	// would then leave them with the wrong contents in their old owner.
++	// So they are only marked free in the bitmap right before the journal
++	// writes the transaction (see ApplyPendingFrees()), which also keeps the
++	// bitmap change in the same log entry as the change that freed them.
++	if (fNumPendingFrees == fMaxPendingFrees) {
++		int32 newMax = max_c(64, fMaxPendingFrees * 2);
++		block_run* pending = (block_run*)realloc(fPendingFrees,
++			newMax * sizeof(block_run));
++		if (pending == NULL) {
++			// Free the run right away, as we always used to
++			status_t status = _FreeNow(transaction, run);
++			if (status == B_OK) {
++				_SetUsedBlocks(fVolume->UsedBlocks() - run.Length());
++			}
++			return status;
++		}
++		fPendingFrees = pending;
++		fMaxPendingFrees = newMax;
++	}
++	fPendingFrees[fNumPendingFrees++] = run;
++
++	// The space counts as free already, so that statfs() and the free space
++	// checks are unchanged; AllocateBlocks() applies the pending runs when it
++	// runs out of space.
++	_SetUsedBlocks(fVolume->UsedBlocks() - run.Length());
++	return B_OK;
++}
++
++
++/*!	Marks all runs freed since the last call free in the block bitmap, as
++	part of \a transaction. The journal calls this right before it writes
++	the current transaction to the log.
++	If this fails, the runs not freed yet stay pending.
++*/
++status_t
++BlockAllocator::ApplyPendingFrees(Transaction& transaction)
++{
++	RecursiveLocker lock(fLock);
++
++	int32 done = 0;
++	status_t status = B_OK;
++	for (; done < fNumPendingFrees; done++) {
++		status = _FreeNow(transaction, fPendingFrees[done]);
++		if (status != B_OK)
++			break;
++	}
++
++	memmove(fPendingFrees, fPendingFrees + done,
++		(fNumPendingFrees - done) * sizeof(block_run));
++	fNumPendingFrees -= done;
++	return status;
++}
++
++
++/*!	Forgets the pending runs after the first \a keep ones; the journal calls
++	this when the transaction (or sub-transaction) that freed them is aborted.
++*/
++void
++BlockAllocator::DiscardPendingFrees(int32 keep)
++{
++	RecursiveLocker lock(fLock);
++
++	if (keep >= fNumPendingFrees)
++		return;
++
++	off_t blocks = 0;
++	for (int32 i = keep; i < fNumPendingFrees; i++)
++		blocks += fPendingFrees[i].Length();
++
++	fNumPendingFrees = keep;
++	fVolume->SuperBlock().used_blocks
++		= HOST_ENDIAN_TO_BFS_INT64(fVolume->UsedBlocks() + blocks);
++}
++
++
++status_t
++BlockAllocator::_FreeNow(Transaction& transaction, block_run run)
++{
++	int32 group = run.AllocationGroup();
++
+ 	CHECK_ALLOCATION_GROUP(group);
+ 
+-	if (fGroups[group].Free(transaction, start, length) != B_OK)
++	if (fGroups[group].Free(transaction, run.Start(), run.Length()) != B_OK)
+ 		RETURN_ERROR(B_IO_ERROR);
+ 
+ 	CHECK_ALLOCATION_GROUP(group);
+@@ -1229,7 +1342,6 @@ BlockAllocator::Free(Transaction& transaction, block_run run)
+ 	}
+ #endif
+ 
+-	_SetUsedBlocks(fVolume->UsedBlocks() - run.Length());
+ 	return B_OK;
+ }
+ 
+diff --git a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h
+index 2c472e4192..8a39181f02 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h
++++ b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h
+@@ -54,6 +54,11 @@ public:
+ 			void			TransactionStarted();
+ 			void			TransactionAborted();
+ 
++			status_t		ApplyPendingFrees(Transaction& transaction);
++			int32			CountPendingFrees() const
++								{ return fNumPendingFrees; }
++			void			DiscardPendingFrees(int32 keep);
++
+ 			status_t		Trim(uint64 offset, uint64 size,
+ 								uint64& trimmedSize);
+ 
+@@ -86,6 +91,10 @@ private:
+ 								uint64& trimmedSize);
+ 
+ 			void			_SetUsedBlocks(off_t usedBlocks);
++			status_t		_AllocateBlocks(Transaction& transaction,
++								int32 group, uint16 start, uint16 numBlocks,
++								uint16 minimum, block_run& run);
++			status_t		_FreeNow(Transaction& transaction, block_run run);
+ 
+ 	static	status_t		_Initialize(BlockAllocator* self);
+ 
+@@ -102,6 +111,12 @@ private:
+ 
+ 			off_t			fAllowedBeginBlock;
+ 			off_t			fAllowedEndBlock;
++
++			// Runs freed since the current transaction was last written to
++			// the log; their bits are cleared only when it is written.
++			block_run*		fPendingFrees;
++			int32			fNumPendingFrees;
++			int32			fMaxPendingFrees;
+ };
+ 
+ #ifdef BFS_DEBUGGER_COMMANDS
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+index 6475f9ec04..e6c1f67f07 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+@@ -407,7 +407,8 @@ Journal::Journal(Volume* volume)
+ 	fUsed(0),
+ 	fUnwrittenTransactions(0),
+ 	fHasSubtransaction(false),
+-	fSeparateSubTransactions(false)
++	fSeparateSubTransactions(false),
++	fPendingFreesAtStart(0)
+ {
+ 	recursive_lock_init(&fLock, "bfs journal");
+ 	mutex_init(&fEntriesLock, "bfs journal entries");
+@@ -776,6 +777,23 @@ Journal::_WriteTransactionToLog()
+ 
+ 	fHasSubtransaction = false;
+ 
++	if (!detached) {
++		// Mark the blocks freed by this transaction free in the bitmap now,
++		// so that they become usable only once the transaction is in the
++		// log (see BlockAllocator::Free()). If the current sub-transaction
++		// is detached, the runs freed in it would end up in the new
++		// transaction, so they are all kept for the next write then.
++		Transaction transaction;
++		transaction.fJournal = this;
++		status_t freeStatus
++			= fVolume->Allocator().ApplyPendingFrees(transaction);
++		transaction.fJournal = NULL;
++		if (freeStatus != B_OK) {
++			FATAL(("could not free blocks: %s\n", strerror(freeStatus)));
++				// they stay allocated until the next write; nothing is lost
++		}
++	}
++
+ 	int32 blockShift = fVolume->BlockShift();
+ 	off_t logOffset = fVolume->ToBlock(fVolume->Log()) << blockShift;
+ 	off_t logStart = fVolume->LogEnd() % fLogSize;
+@@ -1082,6 +1100,8 @@ Journal::Lock(Transaction* owner, bool separateSubTransactions)
+ 
+ 		fVolume->Allocator().TransactionStarted();
+ 
++		fPendingFreesAtStart = fVolume->Allocator().CountPendingFrees();
++
+ 		cache_add_transaction_listener(fVolume->BlockCache(), fTransactionID,
+ 			TRANSACTION_IDLE, _TransactionIdle, this);
+ 	}
+@@ -1148,6 +1168,9 @@ status_t
+ Journal::_TransactionDone(bool success)
+ {
+ 	if (!success) {
++		// The blocks freed by the aborted changes are still in use
++		fVolume->Allocator().DiscardPendingFrees(fPendingFreesAtStart);
++
+ 		if (_HasSubTransaction()) {
+ 			cache_abort_sub_transaction(fVolume->BlockCache(), fTransactionID);
+ 			// We can continue to use the parent transaction afterwards
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.h b/src/add-ons/kernel/file_systems/bfs/Journal.h
+index 26df7f1b07..b9e9fa6184 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.h
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.h
+@@ -82,6 +82,9 @@ private:
+ 			int32			fTransactionID;
+ 			bool			fHasSubtransaction;
+ 			bool			fSeparateSubTransactions;
++			int32			fPendingFreesAtStart;
++				// pending block allocator frees when the current
++				// (sub-)transaction started; an abort discards the rest
+ 
+ 			thread_id		fLogFlusher;
+ 			sem_id			fLogFlusherSem;
+@@ -210,6 +213,9 @@ private:
+ 	Transaction& operator=(const Transaction& other);
+ 		// no implementation
+ 
++	friend class Journal;
++		// to make changes in its current transaction while writing it
++
+ 	Journal*				fJournal;
+ 	TransactionListeners	fListeners;
+ 	Transaction*			fParent;
+-- 
+2.56.1.windows.2
+

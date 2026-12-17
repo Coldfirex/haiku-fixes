@@ -1,0 +1,177 @@
+From 414d8fcaa4423f8abf4da1642a5d5306fd35b5a6 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 2 Dec 2026 04:01:39 -0600
+Subject: [PATCH 8/9] bfs: don't leak pending frees applied in an aborted
+ transaction
+
+When the disk is otherwise full, AllocateBlocks() marks the pending runs
+free right away, in the current transaction, and they were dropped from
+the pending list. If that (sub-)transaction was aborted - likely, with a
+full disk - the block cache restored their bits in the bitmap, but
+nothing would ever free them again: a full-disk soak leaked ~6800 blocks
+per hour, and the used blocks count drifted.
+
+Keep the applied runs at the start of the list until the transaction is
+written to the log or a new sub-transaction starts; an abort makes them
+pending again.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../file_systems/bfs/BlockAllocator.cpp       | 49 ++++++++++++++-----
+ .../kernel/file_systems/bfs/BlockAllocator.h  |  4 ++
+ .../kernel/file_systems/bfs/Journal.cpp       |  4 ++
+ 3 files changed, 44 insertions(+), 13 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
+index 61eb100fea..6cd77437f5 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
+@@ -537,6 +537,7 @@ BlockAllocator::BlockAllocator(Volume* volume)
+ 	fPendingFrees(NULL),
+ 	fNumPendingFrees(0),
+ 	fMaxPendingFrees(0),
++	fNumAppliedFrees(0),
+ 	fBatchAllocations(NULL),
+ 	fNumBatchGroups(0)
+ {
+@@ -546,9 +547,9 @@ BlockAllocator::BlockAllocator(Volume* volume)
+ 
+ BlockAllocator::~BlockAllocator()
+ {
+-	if (fNumPendingFrees != 0) {
++	if (fNumPendingFrees != fNumAppliedFrees) {
+ 		FATAL(("%" B_PRId32 " freed block runs were never written back\n",
+-			fNumPendingFrees));
++			fNumPendingFrees - fNumAppliedFrees));
+ 	}
+ 	free(fPendingFrees);
+ 	ForgetBatchAllocations();
+@@ -832,7 +833,7 @@ BlockAllocator::AllocateBlocks(Transaction& transaction, int32 groupIndex,
+ 
+ 	status_t status = _AllocateBlocks(transaction, groupIndex, start, maximum,
+ 		minimum, run);
+-	if (status == B_DEVICE_FULL && fNumPendingFrees > 0) {
++	if (status == B_DEVICE_FULL && fNumPendingFrees > fNumAppliedFrees) {
+ 		// Only the blocks freed since the last log write are left. Using them
+ 		// now risks that their new contents are written in place before the
+ 		// change that freed them is in the log (see Free()), but that is
+@@ -1295,9 +1296,13 @@ BlockAllocator::Free(Transaction& transaction, block_run run)
+ }
+ 
+ 
+-/*!	Marks all runs freed since the last call free in the block bitmap, as
+-	part of \a transaction. The journal calls this right before it writes
+-	the current transaction to the log.
++/*!	Marks all pending runs free in the block bitmap, as part of
++	\a transaction. The journal calls this right before it writes the current
++	transaction to the log (and then KeepAppliedFrees()); AllocateBlocks()
++	calls it when the disk is otherwise full.
++	The runs stay at the start of the list until KeepAppliedFrees(): if the
++	(sub-)transaction is aborted, the block cache undoes the bitmap change,
++	and DiscardPendingFrees() makes them pending again.
+ 	If this fails, the runs not freed yet stay pending.
+ */
+ status_t
+@@ -1305,29 +1310,47 @@ BlockAllocator::ApplyPendingFrees(Transaction& transaction)
+ {
+ 	RecursiveLocker lock(fLock);
+ 
+-	int32 done = 0;
+ 	status_t status = B_OK;
+-	for (; done < fNumPendingFrees; done++) {
+-		status = _FreeNow(transaction, fPendingFrees[done]);
++	for (; fNumAppliedFrees < fNumPendingFrees; fNumAppliedFrees++) {
++		status = _FreeNow(transaction, fPendingFrees[fNumAppliedFrees]);
+ 		if (status != B_OK)
+ 			break;
+ 	}
+-
+-	memmove(fPendingFrees, fPendingFrees + done,
+-		(fNumPendingFrees - done) * sizeof(block_run));
+-	fNumPendingFrees -= done;
+ 	return status;
+ }
+ 
+ 
++/*!	The runs applied so far can no longer be undone: the journal calls this
++	once the transaction is written to the log, and when it starts a new
++	(sub-)transaction (an abort then only undoes the new one).
++*/
++void
++BlockAllocator::KeepAppliedFrees()
++{
++	RecursiveLocker lock(fLock);
++
++	if (fNumAppliedFrees == 0)
++		return;
++
++	memmove(fPendingFrees, fPendingFrees + fNumAppliedFrees,
++		(fNumPendingFrees - fNumAppliedFrees) * sizeof(block_run));
++	fNumPendingFrees -= fNumAppliedFrees;
++	fNumAppliedFrees = 0;
++}
++
++
+ /*!	Forgets the pending runs after the first \a keep ones; the journal calls
+ 	this when the transaction (or sub-transaction) that freed them is aborted.
++	The runs applied in it are pending again, since the abort restores their
++	bits in the bitmap; the runs freed in it are still in use.
+ */
+ void
+ BlockAllocator::DiscardPendingFrees(int32 keep)
+ {
+ 	RecursiveLocker lock(fLock);
+ 
++	fNumAppliedFrees = 0;
++
+ 	if (keep >= fNumPendingFrees)
+ 		return;
+ 
+diff --git a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h
+index 9898752535..14d3460a6c 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h
++++ b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h
+@@ -55,6 +55,7 @@ public:
+ 			void			TransactionAborted();
+ 
+ 			status_t		ApplyPendingFrees(Transaction& transaction);
++			void			KeepAppliedFrees();
+ 			int32			CountPendingFrees() const
+ 								{ return fNumPendingFrees; }
+ 			void			DiscardPendingFrees(int32 keep);
+@@ -120,6 +121,9 @@ private:
+ 			block_run*		fPendingFrees;
+ 			int32			fNumPendingFrees;
+ 			int32			fMaxPendingFrees;
++			int32			fNumAppliedFrees;
++				// runs at the start of fPendingFrees already marked free in
++				// the current (sub-)transaction (see ApplyPendingFrees())
+ 
+ 			// Blocks allocated since the last log write, one bitmap per
+ 			// allocation group (NULL if none). Those were free in the state
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+index c564da6f79..3626db984e 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+@@ -798,6 +798,7 @@ Journal::_WriteTransactionToLog()
+ 	// (Forgetting them also for a detached sub-transaction only delays
+ 	// their reuse.)
+ 	fVolume->Allocator().ForgetBatchAllocations();
++	fVolume->Allocator().KeepAppliedFrees();
+ 
+ 	int32 blockShift = fVolume->BlockShift();
+ 	off_t logOffset = fVolume->ToBlock(fVolume->Log()) << blockShift;
+@@ -1113,6 +1114,9 @@ Journal::Lock(Transaction* owner, bool separateSubTransactions)
+ 
+ 		fVolume->Allocator().TransactionStarted();
+ 
++		// Blocks freed earlier in this transaction stay free if only the new
++		// part is aborted
++		fVolume->Allocator().KeepAppliedFrees();
+ 		fPendingFreesAtStart = fVolume->Allocator().CountPendingFrees();
+ 
+ 		cache_add_transaction_listener(fVolume->BlockCache(), fTransactionID,
+-- 
+2.56.1.windows.2
+

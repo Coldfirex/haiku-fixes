@@ -1,0 +1,6 @@
+State: local, not submitted. Third BFS journal PR (the data loss fix), after bfs-journal-replay-races and bfs-log-flush-before-start.
+Branch: bfs-no-early-block-reuse, 3e2656f68a on main f64d4b9480. Patch 0001 is #1495 (7e1b61024d, its own PR); 0003 and 0004 are the two PRs above.
+2026-12-17: rebased on the new #1495. Every change of used_blocks in the series now goes through its _SetUsedBlocks(): two direct writes in Free() were
+not in a conflict, and an abort after them would have put back a wrong count. Results before this rebase are for the older version (jr-full-old).
+Tests: fuzz/bfs/hard-resets-32bit (names that cannot be read after hard resets), fuzz/bfs/foreign-data-in-file (old files with other data).
+Open: which commit stops the lost names; where the blocks leaked by a reset come from; "no space left" with free space (filerace/enospc); full disk; 64-bit.

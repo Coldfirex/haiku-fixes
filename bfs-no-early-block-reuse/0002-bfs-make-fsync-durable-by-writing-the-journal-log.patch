@@ -1,0 +1,74 @@
+From d2a2c3470af9660a775be7a9ab98acf61901463a Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 1 Dec 2026 06:57:12 -0600
+Subject: [PATCH 2/9] bfs: make fsync() durable by writing the journal log
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Journal.cpp     | 10 ++++++++++
+ src/add-ons/kernel/file_systems/bfs/Journal.h       |  1 +
+ .../kernel/file_systems/bfs/kernel_interface.cpp    | 13 ++++++++++++-
+ 3 files changed, 23 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+index 001e30246c..53b3e09289 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+@@ -976,6 +976,16 @@ Journal::_FlushLog(bool canWait, bool flushBlocks, bool alreadyLocked)
+ }
+ 
+ 
++/*!	Writes the current log entry to disk, so that all changes made so far
++	survive a crash (they will be replayed from the log).
++*/
++status_t
++Journal::FlushLog()
++{
++	return _FlushLog(true, false);
++}
++
++
+ /*!	Flushes the current log entry to disk, and also writes back all dirty
+ 	blocks for this volume (completing all open transactions).
+ */
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.h b/src/add-ons/kernel/file_systems/bfs/Journal.h
+index 2e1b4d37d4..26df7f1b07 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.h
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.h
+@@ -35,6 +35,7 @@ public:
+ 			size_t			CurrentTransactionSize() const;
+ 			bool			CurrentTransactionTooLarge() const;
+ 
++			status_t		FlushLog();
+ 			status_t		FlushLogAndBlocks();
+ 			status_t		FlushLogAndLockJournal();
+ 
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index 6f500767cf..7aee1227e9 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -853,8 +853,19 @@ bfs_fsync(fs_volume* _volume, fs_vnode* _node, bool dataOnly)
+ {
+ 	FUNCTION();
+ 
++	Volume* volume = (Volume*)_volume->private_volume;
+ 	Inode* inode = (Inode*)_node->private_node;
+-	return inode->Sync();
++
++	status_t status = inode->Sync();
++	if (status != B_OK)
++		return status;
++
++	// The file size, block allocations and directory entries changed by
++	// recent transactions only reach the disk when the log is written.
++	// Write it now, so that they survive a crash as well.
++	if (volume->IsReadOnly())
++		return B_OK;
++	return volume->GetJournal(inode->BlockNumber())->FlushLog();
+ }
+ 
+ 
+-- 
+2.56.1.windows.2
+
