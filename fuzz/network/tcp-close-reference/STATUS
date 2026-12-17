@@ -22,3 +22,8 @@ Forced test (v79, 2026-12-16, VM 108 x86_64, force.c): the stack module is stock
   pointer 0xdeadbeefdeadbeef, so the socket was freed before close() dropped its reference (panic-forced-stock.txt)
 So the bug is in the stock tcp module and does not need #1529. The symptom differs from the two wild panics (there the count was negative), same place.
 Not covered: 32-bit; the second case (2MSL timer expired before close()).
+Second case (v87, 2026-12-16, VM 108 x86_64, force2.c, 8 connections): the 2MSL timer expires before close(), then one segment arrives while close() is running.
+Same test stack with the 500 ms delay, without #1529.
+  fixed tcp (40e41de8): the test ends, no panic
+  stock tcp (78544b9f): general protection fault in WeakPointer::Put() from socket_free() from close(), pointer 0xdeadbeefdeadbeef
+32-bit: running (v90, VM 109). PR text drafted in PR.md; open after the 32-bit results and the user's look at it.
