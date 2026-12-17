@@ -17,3 +17,8 @@ Total with the fixes: 40 of 40 filerace runs and 24 of 24 soak checks. The stall
 Also in the log with main's BFS (k64-fr-mx) and with the fixes: "inode at -2119189304 requested!" (looks like a kernel address, 0xffffffff81afbcc8) and "value ... not found in fragments": known, cause open.
 Deadlock by test setup: "checkfs -c /boot" over ssh, client killed by a timeout: checkfs holds the journal of /boot and waits for its output pipe; sshd waits for syslog_daemon's port; syslog_daemon waits for the journal.
 ENOSPC, see enospc/ and TODO.md: right after a reset, "jam -j3 bfs" failed twice of two tries in "ld -r ... kernel_core.o" with "No space left on device", 40 GB free; the same link alone, traced, passed 4 of 4.
+
+2026-12-17, headless-boot, about the ENOSPC hits (enospc/): none in 4 kernel builds (jam -j3) right after a hard reset on VM 108. But a reset with
+stock BFS left 34 unreadable names in the kernel object folder on /boot, and three builds then failed with "File or Directory already exists".
+Possible cause of the two ENOSPC hits too, not shown: those resets hit the same folder, the error text differs. Next time: run
+find <object folder> > /dev/null before and after, and keep the folder.
