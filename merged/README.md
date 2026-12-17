@@ -272,6 +272,8 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | burl-idna-uts46 | [1347](https://github.com/RenkuOS/Source/pull/1347) | `2a979ef4` | BUrl: convert international host names as browsers do |
 | http-chunked-truncated | [1295](https://github.com/RenkuOS/Source/pull/1295) | `543dd22e` | libnetservices: fail a chunked response cut before its last chunk |
 | nvmm-user-copy-order | [1234](https://github.com/RenkuOS/Source/pull/1234) | `25eb8a4e` | nvmm: copy to and from user memory in the right direction |
+| menufield-archive-menu | [1375](https://github.com/RenkuOS/Source/pull/1375) | `cad5934c` | BMenuField: fix the menu bar of unarchived menu fields |
+| picturebutton-archive | [1376](https://github.com/RenkuOS/Source/pull/1376) | `14a24876` | BPictureButton: work without pictures from an archive |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 

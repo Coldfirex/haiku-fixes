@@ -8,8 +8,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | Folder | RenkuOS PR | Subject | Notes |
 |---|---|---|---|
 | http-auth-same-origin | [1459](https://github.com/RenkuOS/Source/pull/1459) | libnetservices: keep request credentials to the URL's origin | services kit audit S3; was held until #1293 merged |
-| menufield-archive-menu | [1375](https://github.com/RenkuOS/Source/pull/1375) | BMenuField: fix the menu bar of unarchived menu fields | BArchivable fuzzing |
-| picturebutton-archive | [1376](https://github.com/RenkuOS/Source/pull/1376) | BPictureButton: work without pictures from an archive | BArchivable fuzzing |
 | registrar-stale-gui-context | [1433](https://github.com/RenkuOS/Source/pull/1433) | registrar: don't hang on shutdown after an app_server restart | headless boot follow-up; desktop shutdown hang after an app_server restart; depends on #1362 |
 | bfs-aborted-remove | [1572](https://github.com/RenkuOS/Source/pull/1572) | bfs: undo a failed deletion in the VFS, too | laptop assertion 2026-12-17; one mv panics main without any I/O error |
 | bfs-journal-replay-races | [1563](https://github.com/RenkuOS/Source/pull/1563) | bfs: fix journal races that can make replay skip or misread a log entry | debug build on x86_64: 7 hits before, 0 after (13 runs each) |
