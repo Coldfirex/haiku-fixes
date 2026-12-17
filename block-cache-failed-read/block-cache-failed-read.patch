@@ -1,4 +1,4 @@
-From b096f0a14eea0d03aa552d9dc126d3495df4a21e Mon Sep 17 00:00:00 2001
+From 51f0ca1ca2d9a993be602ff7257e3049bf153d81 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Thu, 17 Dec 2026 06:40:22 -0600
 Subject: [PATCH] block_cache: a block whose read failed is not being read any
@@ -9,17 +9,55 @@ disk. If that failed, it removed the block, but left the count as it was, and
 did not wake the threads that waited for the block. They waited forever, and so
 did unmounting the volume, which waits until no block is being read.
 
+Unmark the block in that case, too. The threads that waited for it must not
+look at it then, as it has been freed: let them wait only once. The only
+caller looks the block up again anyway. A failed prefetch frees its blocks in
+the same way, so this could already happen there.
+
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- src/system/kernel/cache/block_cache.cpp | 4 ++--
- 1 file changed, 2 insertions(+), 2 deletions(-)
+ src/system/kernel/cache/block_cache.cpp | 25 +++++++++++++------------
+ 1 file changed, 13 insertions(+), 12 deletions(-)
 
 diff --git a/src/system/kernel/cache/block_cache.cpp b/src/system/kernel/cache/block_cache.cpp
-index dbab2f51a5..412d79a96b 100644
+index dbab2f51a5..9c40243c57 100644
 --- a/src/system/kernel/cache/block_cache.cpp
 +++ b/src/system/kernel/cache/block_cache.cpp
-@@ -2212,6 +2212,8 @@ retry:
+@@ -1984,21 +1984,22 @@ mark_block_unbusy_reading(block_cache* cache, cached_block* block)
+ }
+ 
+ 
+-/*!	Cache must be locked.
++/*!	Waits for a read of \a block, which must be busy reading, to finish.
++	If the read failed, the block has been freed. The read of another block can
++	end the wait, too. So the caller must not use the block afterwards, but look
++	it up again.
++	Cache must be locked.
+ */
+ static void
+ wait_for_busy_reading_block(block_cache* cache, cached_block* block)
+ {
+-	while (block->busy_reading) {
+-		// wait for at least the specified block to be read in
+-		ConditionVariableEntry entry;
+-		cache->busy_reading_condition.Add(&entry);
+-		block->busy_reading_waiters = true;
++	ConditionVariableEntry entry;
++	cache->busy_reading_condition.Add(&entry);
++	block->busy_reading_waiters = true;
+ 
+-		rw_lock_write_unlock(&cache->lock);
+-		entry.Wait();
+-		rw_lock_write_lock(&cache->lock);
+-	}
++	rw_lock_write_unlock(&cache->lock);
++	entry.Wait();
++	rw_lock_write_lock(&cache->lock);
+ }
+ 
+ 
+@@ -2212,6 +2213,8 @@ retry:
  			block->current_data, blockSize);
  
  		rw_lock_write_lock(&cache->lock);
@@ -28,7 +66,7 @@ index dbab2f51a5..412d79a96b 100644
  		if (bytesRead < blockSize) {
  			cache->RemoveBlock(block);
  			TB(Error(cache, blockNumber, "read failed", bytesRead));
-@@ -2224,8 +2226,6 @@ retry:
+@@ -2224,8 +2227,6 @@ retry:
  			return error;
  		}
  		TB(Read(cache, block));
