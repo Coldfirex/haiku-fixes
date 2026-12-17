@@ -21,7 +21,7 @@ with all of #1136.
 
 Cause of A, from reading, not shown: a read of 64 KiB or more in low memory goes from the disk into the caller's locked buffer, and
 the pages are not marked modified; the page daemon then takes them for clean and drops them, and they come back from swap (old contents)
-or as fresh zero pages. #1136 marks them (its vm.cpp commit), but zeros were still seen with it on VM 108: there may be a second way.
+or as fresh zero pages. #1136 marks them (its vm.cpp commit). Whether that is enough on x86_64 is open, see the end.
 checkfs -c /boot after the wrong copies: 0 not allocated, 0 already set.
 
 x86_64 results (nvmm-audit session):
@@ -32,11 +32,11 @@ VM 108, 4 GiB, low.c with its own hog (3600 MiB), page writer patches in all ker
   without #1136              0 of 174, 0 of 183 copies wrong
   only its vm.cpp change     0 of 181, 0 of 186
   all of #1136               3 of 187, 1 of 178; 5 and 1 reads wrong, all zeros (that low.c did not check the file again)
-  So the modified flag of #1136 alone does not cure A.
+  Not a proof against #1136: that low.c could not tell a wrong file from a wrong read, so this may not have been bug A.
 Also on VM 108: write() from mapped files that are not loaded yet fails with "Bad address" in nearly all of 300 files without #1136, never with it.
 Other gap, from reading: read_from_file() ignores how much vfs_read_pages() really read. It does not explain the copies of the afternoon (the
 buffer had held a right block in between), and no case was seen.
-Running (v86, VM 108): main c95e3026c6 without our kernel patches, without / with #1136 / with #1136 and a check of the buffer right after the
+Stopped after 9 of 18 runs, no wrong copy with any kernel, so it shows nothing (v86, VM 108): main c95e3026c6 without our kernel patches, without / with #1136 / with #1136 and a check of the buffer right after the
 read, 6 runs each; log.pl adds the TEST ONLY log lines.
 With #1136's five kernel commits (5eb56605) on 32-bit: no A and no B in 1027 copies at 40 MiB left, against 12 of 570 without it; its own
 file_cache_busy_test passes (before: 50 of 50 reads and writes failed). Memory got as short (171 to 222 "low resource pages" lines a run).
