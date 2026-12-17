@@ -149,3 +149,13 @@ With this patch the notifier leaves the freeing to the undertaker, so 3 cannot w
 60 minutes or more.
 
 - 2026-12-17: rebased on main 535b0729ea without changes (branch pw-stack, on top of page-writer-unwritable-rest). No kernel change in main since 3e9fde9135. Not yet built there.
+
+## The same load with this patch, 32-bit, 2026-12-17
+VM 109 (x86_gcc2), kernel 38e9d12c (main 535b0729ea + page-writer-unwritable-rest, this patch, page-writer-failed-writes,
+block-cache-failed-read), the load of "Direct reproduction" for 3 x 1200 s: no deadlock, 0 panics. 212 copies, 33 not complete, each with
+cp's "No space left on device" on the 4 GiB disk; revio ended early there in each phase for the same reason, so the scratch disk had less
+load than meant. checkfs -c of both disks with full output: exit 0, 0 not allocated, 0 already set. Without the patch: deadlock after
+about 8 minutes (one run, older base). Output: evidence/load-fixed-109-2026-12-17.txt
+The VM was slow: several times no ssh login for 5 to 10 minutes while it went on writing. In the kernel debugger the page writers were
+printing "vnode ... is busy!" (about 2000 to 3000 lines a second to the serial port), and the holder of the journal lock changed, so it
+was no deadlock. How much of that is the serial port: not measured. The log flood should be fixed on its own.
