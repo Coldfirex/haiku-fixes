@@ -10,31 +10,16 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | http-auth-same-origin | [1459](https://github.com/RenkuOS/Source/pull/1459) | libnetservices: keep request credentials to the URL's origin | services kit audit S3; was held until #1293 merged |
 | menufield-archive-menu | [1375](https://github.com/RenkuOS/Source/pull/1375) | BMenuField: fix the menu bar of unarchived menu fields | BArchivable fuzzing |
 | picturebutton-archive | [1376](https://github.com/RenkuOS/Source/pull/1376) | BPictureButton: work without pictures from an archive | BArchivable fuzzing |
-| view-unarchive-layout | [1379](https://github.com/RenkuOS/Source/pull/1379) | BView: fix unarchiving of shallow archives and of bad child lists | BArchivable fuzzing |
 | splitview-archive-layout | [1380](https://github.com/RenkuOS/Source/pull/1380) | BSplitView: always have a split layout after unarchiving | BArchivable fuzzing |
-| textcontrol-archive-text | [1381](https://github.com/RenkuOS/Source/pull/1381) | BTextControl: always have a text view after unarchiving | BArchivable fuzzing |
 | tabview-archive-container | [1382](https://github.com/RenkuOS/Source/pull/1382) | BTabView: fix unarchiving of tab views | BArchivable fuzzing |
-| picture-archive-version | [1383](https://github.com/RenkuOS/Source/pull/1383) | BPicture: do not stop the team on an archive of another version | BArchivable fuzzing |
-| bmcmenubar-menufield | [1384](https://github.com/RenkuOS/Source/pull/1384) | _BMCMenuBar_: work without a menu field as parent | BArchivable fuzzing |
-| channelslider-archive-counts | [1385](https://github.com/RenkuOS/Source/pull/1385) | BChannelSlider: check the channels an archive gives | BArchivable fuzzing |
-| slider-hashmark-count | [1386](https://github.com/RenkuOS/Source/pull/1386) | BSlider: draw at most one hash mark per pixel | BArchivable fuzzing |
-| layout-archive-items | [1387](https://github.com/RenkuOS/Source/pull/1387) | BLayout: check the items an archive names before adding them | BArchivable fuzzing |
 | unarchiver-cast-ownership | [1388](https://github.com/RenkuOS/Source/pull/1388) | BUnarchiver: take ownership only of an object of the right type | BArchivable fuzzing |
-| menu-window-cast | [1389](https://github.com/RenkuOS/Source/pull/1389) | BMenu: check that the window is a menu window | BArchivable fuzzing |
-| gridlayout-archive-dimensions | [1390](https://github.com/RenkuOS/Source/pull/1390) | BGridLayout: check the item dimensions an archive gives | BArchivable fuzzing |
-| view-delete-layout-items | [1391](https://github.com/RenkuOS/Source/pull/1391) | BView: delete the layout items of a view that has no parent | BArchivable fuzzing |
 | unarchiver-legacy-archive | [1392](https://github.com/RenkuOS/Source/pull/1392) | BUnarchiver: no debugger() call for an archive without a manager | BArchivable fuzzing |
 | bitmap-row-size | [1393](https://github.com/RenkuOS/Source/pull/1393) | BBitmap: refuse a row length whose bitmap size does not fit in int32 | BArchivable fuzzing |
 | dragger-archive-relation | [1394](https://github.com/RenkuOS/Source/pull/1394) | BDragger: no target when the parent or child of its relation is missing | BArchivable fuzzing |
-| layout-items-without-control | [1395](https://github.com/RenkuOS/Source/pull/1395) | Interface Kit: control layout items without their control | BArchivable fuzzing |
-| spinner-textview-item | [1396](https://github.com/RenkuOS/Source/pull/1396) | BAbstractSpinner: make its archives unarchive | BArchivable fuzzing |
-| layouter-weight-sum | [1397](https://github.com/RenkuOS/Source/pull/1397) | SimpleLayouter: count unusable weights as 0 | BArchivable fuzzing |
 | tabview-view-owner | [1398](https://github.com/RenkuOS/Source/pull/1398) | Archives: one owner for the views of tabs | BArchivable fuzzing; depends on #1382, #1379 |
-| menu-archive-layout | [1399](https://github.com/RenkuOS/Source/pull/1399) | BMenu: check the layout and the items an archive gives | BArchivable fuzzing |
 | menuitem-no-label | [1400](https://github.com/RenkuOS/Source/pull/1400) | BMenuItem: work without a label | BArchivable fuzzing |
 | texttooltip-archive | [1401](https://github.com/RenkuOS/Source/pull/1401) | BTextToolTip: make the text view when unarchiving | BArchivable fuzzing |
 | unicodechar-bounded-utf8 | [1402](https://github.com/RenkuOS/Source/pull/1402) | BUnicodeChar: never read past the end in FromUTF8() | BArchivable fuzzing |
-| app-init-error-message | [1377](https://github.com/RenkuOS/Source/pull/1377) | BApplication: say why the constructor failed, and exit with an error | headless boot; GUI tools exit 0 silently without app_server |
 | registrar-stale-gui-context | [1433](https://github.com/RenkuOS/Source/pull/1433) | registrar: don't hang on shutdown after an app_server restart | headless boot follow-up; desktop shutdown hang after an app_server restart; depends on #1362 |
 | nvme-request-double-notify | [1513](https://github.com/RenkuOS/Source/pull/1513) | nvme_disk: fix two panics after a failed I/O request | laptop lockup 2026-12-15; tested with #1361 |
 | bfs-no-trim-during-check | [1532](https://github.com/RenkuOS/Source/pull/1532) | bfs: don't wait for the journal in bfs_put_vnode() during a check | stock missed an inode in 9 of 10 checks on VM 109, fixed 0 of 10 |

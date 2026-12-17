@@ -233,6 +233,21 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | kernel-fifo-serialize-readers | [1094](https://github.com/RenkuOS/Source/pull/1094) | `a13a1498` | kernel/fifo: really serialize readers |
 | kernel-bitmap-highest-set | [1083](https://github.com/RenkuOS/Source/pull/1083) | `42ef73a3` | kernel/util: fix Bitmap::GetHighestSet() on a bitmap with no bit set |
 | vfs-free-vnode-writeback-ref | [1361](https://github.com/RenkuOS/Source/pull/1361) | `3e9fde91` | vfs: lend a vnode a reference while free_vnode() writes it back |
+| menu-archive-layout | [1399](https://github.com/RenkuOS/Source/pull/1399) | `e950f162` | BMenu: check the layout and the items an archive gives |
+| layouter-weight-sum | [1397](https://github.com/RenkuOS/Source/pull/1397) | `39aac89a` | SimpleLayouter: count unusable weights as 0 |
+| spinner-textview-item | [1396](https://github.com/RenkuOS/Source/pull/1396) | `40cd34e5` | BAbstractSpinner: make its archives unarchive |
+| layout-items-without-control | [1395](https://github.com/RenkuOS/Source/pull/1395) | `10bf39d6` | Interface Kit: control layout items without their control |
+| view-delete-layout-items | [1391](https://github.com/RenkuOS/Source/pull/1391) | `b2e43af6` | BView: delete the layout items of a view that has no parent |
+| gridlayout-archive-dimensions | [1390](https://github.com/RenkuOS/Source/pull/1390) | `6fc99678` | BGridLayout: check the item dimensions an archive gives |
+| menu-window-cast | [1389](https://github.com/RenkuOS/Source/pull/1389) | `e575b988` | BMenu: check that the window is a menu window |
+| layout-archive-items | [1387](https://github.com/RenkuOS/Source/pull/1387) | `605062b7` | BLayout: check the items an archive names before adding them |
+| slider-hashmark-count | [1386](https://github.com/RenkuOS/Source/pull/1386) | `de4da408` | BSlider: draw at most one hash mark per pixel |
+| channelslider-archive-counts | [1385](https://github.com/RenkuOS/Source/pull/1385) | `b14ffcfd` | BChannelSlider: check the channels an archive gives |
+| bmcmenubar-menufield | [1384](https://github.com/RenkuOS/Source/pull/1384) | `e273883c` | _BMCMenuBar_: work without a menu field as parent |
+| picture-archive-version | [1383](https://github.com/RenkuOS/Source/pull/1383) | `d980f9de` | BPicture: do not stop the team on an archive of another version |
+| textcontrol-archive-text | [1381](https://github.com/RenkuOS/Source/pull/1381) | `49d89b39` | BTextControl: always have a text view after unarchiving |
+| view-unarchive-layout | [1379](https://github.com/RenkuOS/Source/pull/1379) | `6f4584c5` | BView: fix unarchiving of shallow archives and of bad child lists |
+| app-init-error-message | [1377](https://github.com/RenkuOS/Source/pull/1377) | `f64d4b94` | BApplication: say why the constructor failed, and exit with an error |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 
