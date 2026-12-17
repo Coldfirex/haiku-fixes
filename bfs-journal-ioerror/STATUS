@@ -126,3 +126,10 @@ on VM 108.
 leftover chunks test kernels f3c28e15 / 976459a6):
   VM 108 x86_64 stock 561452ad: bfsioerr9 normal 20/20, full 20/20 (crash/vm108-stock2.txt)
   VM 109 x86    stock 746cf97c: bfsioerr9 normal 20/20, full 20/20 (crash/vm109-stock2.txt)
+
+2026-12-17, from reading main 09aa9c9e4f (not tested): _WriteTransactionToLog() returns a failed superblock write only after ending or detaching the
+transaction; ~Transaction() then calls cache_abort_transaction() on it. If cache_end_transaction() worked, nothing is reverted and the ended transaction is
+deleted while its blocks still point to it (use after free). If it failed (write_blocks_in_previous_transaction(); BFS ignores the result), the whole batch is
+reverted, also changes already reported done: possible cause of the laptop's assertion in bfs_remove_vnode() on 2026-12-17
+(submitted/nvme-request-double-notify/evidence/laptop-2026-12-17-0950.txt). This branch avoids both: no end and no abort after a failed write.
+perf-scaling's 843cce123b (undo remove_vnode() on an abort) is separate and needed for errors in Remove() and bfs_rename().
