@@ -1,0 +1,49 @@
+Typed from photos of the kernel debugger, 2026-12-17. Laptop, x86_64, main f6b83f977c + #1513 + diag-test-only.patch. The drive's model line is left out.
+
+PANIC: ASSERT FAILED (../src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp:384): (inode->Flags() & INODE_DELETED) != 0
+Thread 709 "rm" running on CPU 4
+  <kernel_x86_64> panic + 0xb4
+  <bfs> bfs_remove_vnode(fs_volume*, fs_vnode*, bool) + 0x161
+  <kernel_x86_64> free_vnode(vnode*, bool) + 0x267
+  <kernel_x86_64> dec_vnode_ref_count[clone .isra.0] (vnode*, bool, bool) + 0x446
+  <kernel_x86_64> put_vnode + 0xa0
+  <bfs> Transaction::NotifyListeners[clone .localalias] (bool) + 0x6c
+  <bfs> Journal::Unlock[clone .localalias] (Transaction*, bool) + 0x50
+  <bfs> bfs_unlink(fs_volume*, fs_vnode*, char const*) + 0x124
+  <kernel_x86_64> common_unlink(int, char*, bool) + 0x5d
+  <kernel_x86_64> _user_unlink + 0x7c
+  <kernel_x86_64> x86_64_syscall_entry + 0x10a
+
+syslog | grep bfs (the end; the first part of some lines belongs to a "bfs:" message that another thread cut off)
+bfs: nvme_disk: attempt to queue read I/O at LBA 129544672 of 8 blocks failed!
+bfs: could not write log area: Device not accessible!
+bfs: could not write log area: Device not accessible!
+bfs: could not write log area: Device not accessible!
+bfs: nvme_disk: attempt to queue write I/O at LBA 245680 of 4 blocks failed!
+
+syslog | grep nvme / DIAG
+nvme_disk: timed out waiting for interrupt!
+nvme_disk: timed out waiting for interrupt!
+nvme_disk: switching to polling mode, performance will be affected!
+nvme_disk: command timed out, resetting the controller
+libnvme (CRITICAL): Resetting controller
+DIAG before reset: CSTS 0x1 CC 0x460001 CAP 0x30ff0303ff (TO 255, NSSRS 1) VS 0x10200 PCI id 0x12851c5c cmd/status 0x100407
+DIAG before reset: PM csr 0x8
+DIAG before reset: MSI-X control 0x8040
+DIAG before reset: PCIe devcap 0x10008f02 devctl/sta 0x830 linkctl/sta 0x10430142
+DIAG before reset: queue 1: sq_tail 637 cq_head 636 phase 0, next cpl phase 1 cid 126 sqhd 637, last cpl cid 126 sqhd 636, outstanding 1
+DIAG   cid 126 opc 0x2 lba 129688 cdw12 0x7
+libnvme (ERROR): Initialization timed out in state 2
+libnvme (CRITICAL): Controller reset failed
+DIAG reset failed: CSTS 0x1 CC 0x460000, the rest as before
+DIAG waiting longer: CSTS still 0x1 after 60 s
+DIAG trying a PCIe function level reset
+DIAG after function level reset: CSTS 0x1 CC 0x460000, the rest as before
+DIAG function level reset: CSTS still 0x1 after 30 s
+DIAG trying an NVM subsystem reset
+DIAG after subsystem reset: CSTS 0x1 CC 0x460000, the rest as before
+DIAG subsystem reset: CSTS still 0x1 after 30 s
+nvme_disk: controller reset failed!
+nvme_disk: resubmitting read at LBA 129688 of 8 blocks after a controller reset
+nvme_disk: I/O failed: Device not accessible
+could not write back 1 blocks (start block 32857743): Device not accessible
