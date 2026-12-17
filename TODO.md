@@ -557,3 +557,4 @@ Log: perf-audit/results/disk-timeout-109/serial.txt
 
 ## VM: opening a file without cache loops forever when it cannot be written back (found 2026-12-17)
 file-cache-disable-endless-flush/: fix written, not built or tested. fsync() hides such errors, too (from reading). Goes on top of page-writer-failed-writes.
+- **BFS: a file with many small attributes cannot be renamed to a much longer name** ("General system error", also with free space; seen 2026-12-17 on both architectures): `_MakeSpaceForSmallData()` gives up if no single attribute in the inode is as big as the space needed. Same code in Haiku. See bfs-aborted-remove/evidence/longmv.sh. Own PR after bfs-aborted-remove.

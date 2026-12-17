@@ -105,3 +105,11 @@ nvmm-audit ran filerace 2 x 60 s with its BFS fixes loaded: 16 of 16 clean with 
 Baseline c253ecc7: one trial and three passes. With this commit: one pass up to "rm", then "timed out waiting for interrupt" of the NVMe drive
 (reset worked, laptop went on in polling mode). rm took 44.66 s instead of about 14 s: one 30 s timeout. The steps before it were not slower
 (evidence/write-speed/). One pass is not enough to say anything. Laptop back on stock 2732.
+
+## The deadlock on current main, both architectures, 2026-12-17
+Soak of bfs-aborted-remove on main 09aa9c9e4f WITHOUT this commit: both VMs hung within about 20 minutes (1 run each).
+- VM 108 (x86_64, kernel f50c3a7b): "bfs journal" held by cp, in bfs_write() -> WaitIfOverQuota(). The vnode undertaker waits for that mutex in
+  bfs_remove_vnode(), and so do three stress-ng threads and the syslog daemon. The page writers only print "vnode ... is busy!".
+- VM 109 (x86_gcc2): the same; the holder there is the syslog daemon, writing its log on /boot.
+evidence/stall-108-main-09aa9c9e4f.txt, stall-109-main-09aa9c9e4f.txt. The bfs of these builds had the two commits of bfs-aborted-remove;
+none of their functions is in the stacks.

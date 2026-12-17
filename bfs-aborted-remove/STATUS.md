@@ -35,8 +35,13 @@ file held open by another process, attributes, 8 workers for 2 minutes, checkfs.
 - Second version, x86_64, VM 108: passed, bfs bd44ab1b. All checks in 3 rounds with 3 kinds of failure (last write back, end of the
   transaction, end of the transaction plus a failed reread), then 3743 rounds of 8 workers; used blocks the same before and after, checkfs -c
   exit 0, 0/0/0. Without the fix (4aa0f13b) the first failed rm panics. Output: evidence/fail-deletes-108-x86_64.txt
-- Second version, x86_gcc2, VM 109: running.
-- Without forced failures (rename to a longer name over an existing file on a full disk, soak): running on x86_64.
+- Second version, x86_gcc2, VM 109: passed, bfs e1e73af8, the same checks, 3339 rounds of the workers. Without the fix (c3b1b57c) the first failed
+  rm panics. Output: evidence/fail-deletes-109-x86.txt
+- No forced failure needed (evidence/longmv.sh): rename a file with many small attributes to a longer name that exists already. The name does
+  not fit into the inode, _MakeSpaceForSmallData() only looks for a single attribute that is big enough, and the rename fails after the target
+  was removed. With the fix both files are kept, on both architectures (first seen by a full disk test; the full disk does not matter).
+  Without the fix: running.
+- Soak on main without the page writer fixes: both VMs hung on the known deadlock, see page-writer-unwritable-rest/STATUS. Repeated with them.
 
 ## To do
 Results of the second version, soak without injected failures on both architectures, a full disk with renames, REVIEW.md, PR.md.

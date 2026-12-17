@@ -1,0 +1,178 @@
+afd8fa85 TEST ONLY: fail the reread of the inode, too
+jam 0 16:21
+fix: TESTFAIL strings 3, unremove_vnode used in TransactionDone 1
+BUILT fix kernel 6be28aaf bfs e1e73af8
+13ef7046 TEST ONLY: fail the reread of the inode, too
+jam 0 16:24
+base: TESTFAIL strings 3, unremove_vnode used in TransactionDone 0
+BUILT base kernel 6be28aaf bfs c3b1b57c
+    upgrade package haiku-r1~beta6_hrev60072_2732-1 to r1~beta6_hrev60072_2732-140 from local file
+== fix loaded: 6be28aaf e1e73af8 
+ok   unlink failwb 1
+ok   rmdir failwb 1
+ok   rename failwb 1
+rm: cannot remove 'sub/t-failwb': I/O error
+ok   open file failwb 1
+ok   deleted while another process holds it open failwb 1
+ok   attribute failwb 1
+ok   small over large attribute failwb 1
+ok   unlink failtx 1
+ok   rmdir failtx 1
+ok   rename failtx 1
+rm: cannot remove 'sub/t-failtx': I/O error
+ok   open file failtx 1
+ok   deleted while another process holds it open failtx 1
+ok   attribute failtx 1
+ok   small over large attribute failtx 1
+ok   unlink failrr 1
+ok   rmdir failrr 1
+ok   rename failrr 1
+rm: cannot remove 'sub/t-failrr': I/O error
+ok   open file failrr 1
+ok   deleted while another process holds it open failrr 1
+ok   attribute failrr 1
+ok   small over large attribute failrr 1
+ok   unlink failwb 2
+ok   rmdir failwb 2
+ok   rename failwb 2
+rm: cannot remove 'sub/t-failwb': I/O error
+ok   open file failwb 2
+ok   deleted while another process holds it open failwb 2
+ok   attribute failwb 2
+ok   small over large attribute failwb 2
+ok   unlink failtx 2
+ok   rmdir failtx 2
+ok   rename failtx 2
+rm: cannot remove 'sub/t-failtx': I/O error
+ok   open file failtx 2
+ok   deleted while another process holds it open failtx 2
+ok   attribute failtx 2
+ok   small over large attribute failtx 2
+ok   unlink failrr 2
+ok   rmdir failrr 2
+ok   rename failrr 2
+rm: cannot remove 'sub/t-failrr': I/O error
+ok   open file failrr 2
+ok   deleted while another process holds it open failrr 2
+ok   attribute failrr 2
+ok   small over large attribute failrr 2
+ok   unlink failwb 3
+ok   rmdir failwb 3
+ok   rename failwb 3
+rm: cannot remove 'sub/t-failwb': I/O error
+ok   open file failwb 3
+ok   deleted while another process holds it open failwb 3
+ok   attribute failwb 3
+ok   small over large attribute failwb 3
+ok   unlink failtx 3
+ok   rmdir failtx 3
+ok   rename failtx 3
+ok   open file failtx 3
+rm: cannot remove 'sub/t-failtx': I/O error
+ok   deleted while another process holds it open failtx 3
+ok   attribute failtx 3
+ok   small over large attribute failtx 3
+ok   unlink failrr 3
+ok   rmdir failrr 3
+ok   rename failrr 3
+rm: cannot remove 'sub/t-failrr': I/O error
+ok   open file failrr 3
+ok   deleted while another process holds it open failrr 3
+ok   attribute failrr 3
+ok   small over large attribute failrr 3
+concurrent 10:29:06
+worker 2: 436 rounds
+worker 4: 414 rounds
+worker 7: 413 rounds
+worker 5: 411 rounds
+worker 1: 418 rounds
+worker 8: 416 rounds
+worker 6: 421 rounds
+worker 3: 410 rounds
+trash
+before:  Used Blocks:    8.5 MiB (4366 blocks)
+after:   Used Blocks:    8.5 MiB (4366 blocks)
+unmounted
+checkfs exit 0
+        7 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		0
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		7 (264.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+injected failures: 8888
+ALL-END bad 0
+   2786 TESTFAIL reread
+   4504 TESTFAIL transaction
+      3 TESTFAIL writeback at-failwb
+      3 TESTFAIL writeback au-failwb
+    561 TESTFAIL writeback b-failwb
+   1025 TESTFAIL writeback d-failwb
+   1017 TESTFAIL writeback f-failwb
+      3 TESTFAIL writeback o-failwb
+      3 TESTFAIL writeback p-failwb
+      6 TESTFAIL writeback t-failwb
+    upgrade package haiku-r1~beta6_hrev60072_2732-140 to r1~beta6_hrev60072_2732-141 from local file
+== base loaded: 6be28aaf c3b1b57c 
+Read from remote host the VM: Connection reset by peer
+client_loop: send disconnect: Connection reset by peer
+== base: test did not end
+      1 PANIC: ASSERT FAILED (../src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp:384): (inode->Flags() & INODE_DELETED) != 0
+      1 TESTFAIL transaction
+PANIC: ASSERT FAILED (../src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp:384): (inode->Flags() & INODE_DELETED) != 0
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 406 "rm" running on CPU 1
+stack trace for thread 406 "rm"
+    kernel stack: 0xdead4000 to 0xdead8000
+      user stack: 0x71394000 to 0x75394000
+frame               caller     <image>:function + offset
+ 0 dead7ac0 (+  32) 8017469f   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 dead7acc (+  12) 80161ed2   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 dead7afc (+  48) 800b5180   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 dead7b4c (+  80) 800b67a7   <kernel_x86> kernel_debugger_loop(char const*: [34m0x1[0m [31m"<???>"[0m, char const*: [34m0x801f7684[0m [36m"œ{­Þ"[0m, char*: [34m0xdead7b9c[0m, int32: [34m-2146735114[0m) + 0x1a7
+ 4 dead7b9c (+  80) 800b6aef   <kernel_x86> kernel_debugger_internal(char const*: [34m0x1[0m [31m"<???>"[0m, char const*: [34m0xdead7be4[0m [36m" –‚"[0m, char*: [34m0xdead7bbc[0m, int32: [34m-2146734506[0m) + 0x5f
+ 5 dead7bbc (+  32) 800b6e6a   <kernel_x86> panic + 0x2a
+ 6 dead7c0c (+  80) 815973a2   <bfs> bfs_remove_vnode(fs_volume*: [34m0xdfc78618[0m, fs_vnode*: [34m0xdfea4420[0m, [34mtrue[0m) + 0x182
+ 7 dead7c4c (+  64) 80109870   <kernel_x86> free_vnode(vnode*: [34m0xdfd16760[0m, [34mtrue[0m) + 0x220
+ 8 dead7c8c (+  64) 8010ad1e   <kernel_x86> dec_vnode_ref_count[clone .isra.0] (vnode*: [34m0x80c95108[0m, [34mtrue[0m, [34mtrue[0m) + 0x40e
+ 9 dead7cbc (+  48) 801136d3   <kernel_x86> put_vnode + 0x93
+10 dead7cec (+  48) 81582aed   <bfs> Inode<[32m0xdfc798e0[0m>::RemovedFromTransaction[clone .localalias] () + 0x5d
+11 dead7d2c (+  64) 8158e20e   <bfs> Transaction<[32m0xdead7db4[0m>::NotifyListeners[clone .localalias] ([34mfalse[0m) + 0x7e
+12 dead7d6c (+  64) 8158e416   <bfs> Journal<[32m0x82960620[0m>::Unlock[clone .localalias] (Transaction*: [34m0xdead7db4[0m, [34mfalse[0m) + 0x56
+13 dead7ddc (+ 112) 81596acc   <bfs> bfs_unlink(fs_volume*: [34m0xdfc78618[0m, fs_vnode*: [34m0xdfea4390[0m, char const*: [34m0xdead7e04[0m [36m"x-failtx"[0m) + 0x17c
+14 dead7f1c (+ 320) 80112a86   <kernel_x86> common_unlink(int32: [34m116391936[0m, char*: NULL, [34mtrue[0m) + 0x56
+15 dead7f4c (+  48) 801196b0   <kernel_x86> _user_unlink + 0x70
+16 dead7fa8 (+  92) 80165c05   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0xdead7fa8 (end = 0xdead8000)
+ eax 0x80          ebx 0x20c8278      ecx 0x7539373c  edx 0x79f3f114
+ esi 0xffffff9c    edi 0x266a000      ebp 0x75393758  esp 0xdead7fdc
+ eip 0x79f3f114 eflags 0x202     user esp 0x7539373c
+ vector: 0x63, error code: 0x0
+17 75393758 (+   0) 79f3f114   <commpage> commpage_syscall + 0x04
+18 753937f8 (+ 160) 01c9fba5   </boot/system/bin/rm> rpl_unlinkat + 0x45
+19 75393898 (+ 160) 01c988b8   </boot/system/bin/rm> usage (nearest) + 0x328
+20 75393948 (+ 176) 01c98fdb   </boot/system/bin/rm> rm + 0x11b
+21 75393a08 (+ 192) 01c9802f   </boot/system/bin/rm> main + 0x3ff
+22 75393a38 (+  48) 01c982c0   </boot/system/bin/rm> _start + 0x40
+23 75393a78 (+  64) 007a0f30   </boot/system/runtime_loader> runtime_loader + 0x134
+24 00000000 (+   0) 79f3f258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt
+stack trace for thread 406 "rm"
+    kernel stack: 0xdead4000 to 0xdead8000
+      user stack: 0x71394000 to 0x75394000
+frame               caller     <image>:function + offset
+ 0 dead78b0 (+  32) 800b7d77   <kernel_x86> invoke_command_trampoline(void*: [34m0xdead7914[0m) + 0x17
+ 1 dead78bc (+  12) 80161ed2   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 dead78ec (+  48) 800b5180   <kernel_x86> debug_call_with_fault_handler + 0x60
+rolled back
+cannot delete 'args' - not set in current configuration!
+`-> pre-base-update-claude      2026-12-07 12:15:5
+ `-> current                                      
+AR32B-DONE
