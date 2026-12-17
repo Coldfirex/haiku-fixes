@@ -13,7 +13,7 @@ What changes:
 
 Not changed: if a `dup()`, `fork()` or `SCM_RIGHTS` transfer adds a slot at the same moment as the last `put_fd()`, nobody closes the object early, and the forced unmount waits until the descriptor is closed, as before.
 
-#1444 imports two assertions from Haiku into `close_fd()`. They go together with this change, but the two PRs conflict in the text.
+Rebased on main b8a7df3ab9: #1444 added two assertions to `close_fd()`, and both are kept. The rest of the change is the same as before the rebase.
 
 Fixes #1552.
 
@@ -42,7 +42,8 @@ Every round makes a new BFS volume, uses it, and unmounts it by force. x86_64 is
 | load of #1552 | none | 75 of 75 pass | 30 of 30 pass | 15 of 15 pass | 30 of 30 pass |
 
 - In the panic in `dd`, the log shows the early close of the same descriptor twice, and the stack is `fd_reopen()` → `close()` → `put_fd()`, as in #1552.
-- `checkfs` finds no lost or doubly used blocks after any of the runs that passed. After the `dd` loads it reports 2 blocks that could be freed, with and without the change.
+- `checkfs` finds no lost or doubly used blocks after any of the runs that passed. After the `dd` loads it can report 2 blocks that could be freed, with and without the change.
+- After the rebase, with the assertions of #1444 (both x86_64 and x86 gcc2, kernel of 9670f75f3e): `dup()`/`close()` 20 of 20, `close()` with writers 20 of 20 and `close()` after `poll()` 3 of 3 with the delay; `close()` after `poll()` 3 of 3, the load of #1552 10 of 10 and the stress runs below without delays. No panic, no failed assertion, `checkfs` as below.
 - General stress with the change, no delays, on both VMs: the `stress-ng` stressors dup, poll, fcntl, sockpair, pipe, fork, open and lockf, 4 instances for 30 s each, all pass. The sockfd and epoll stressors ended at once, so they show nothing. The close stressor crashes in its own code on this `stress-ng` build, on unchanged main as well (a thread stack overflow), so it gave no result.
 - Cost, since `put_fd()` runs in nearly every file system call: `fcntl(F_GETFL)` in a loop on the x86_64 VM, median of 10 runs in ns per call, without and with the change: 124.8 and 124.2 with one thread, 122.8 and 125.3 with one thread on a descriptor opened before, 95.7 and 81.8 with four threads on their own descriptors, 119.7 and 107.1 with four threads on one descriptor. No slowdown was measured beyond the spread between runs.
 
