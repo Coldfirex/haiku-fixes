@@ -1,4 +1,5 @@
 #!/bin/bash
+ck() { checkfs -c $1 > /var/shared_memory/ck.txt 2>&1; echo "checkfs $1 exit $?"; tr "\r" "\n" < /var/shared_memory/ck.txt | grep -vE "^ *$|nodes processed|^ *[0-9]+ (nodes|files)? *(checked|processed)" | head -60; }
 # pwsoak-remote.sh <seconds per phase>: on VM 108, page writer soak on the 4 GiB scratch disk and /boot together.
 T=$1; DEV=/dev/disk/scsi/0/0/0/raw; M=/pwsoak; B=~/pwsoak-boot; L=~/pwsoak.log; exec > $L 2>&1
 echo "kernel $(md5sum /boot/system/kernel_x86 | cut -c1-8)"
@@ -24,6 +25,6 @@ phase() { # name, stress-ng args: the same on both disks
 for r in 1 2 3; do phase filerace$r --revio 1 --filerace 2; done
 um() { for k in $(seq 1 120); do unmount $M 2>/dev/null && { echo "unmounted after $k tries"; return 0; }; sleep 1; done; echo "STILL BUSY after 2 min"; return 1; }
 cp ~/pw.src $M/last; sync; um || { echo SOAK-STALL; exit 1; }; mount -t bfs $DEV $M; echo "after remount: $([ "$(md5sum < $M/last | cut -c1-32)" = $SUM ] && echo same || echo DIFFERENT)"
-checkfs -c $M 2>&1 | tail -6; for k in $(seq 1 60); do n=$(grep -c "is busy" /var/log/syslog); sleep 3; [ "$(grep -c "is busy" /var/log/syslog)" = "$n" ] && break; done; checkfs -c /boot 2>&1 | tail -6; um
+ck $M; for k in $(seq 1 60); do n=$(grep -c "is busy" /var/log/syslog); sleep 3; [ "$(grep -c "is busy" /var/log/syslog)" = "$n" ] && break; done; ck /boot; um
 echo "copies $copies bad $bad; busy lines $(grep -c 'is busy' /var/log/syslog); panics $(grep -ciE 'PANIC' /var/log/syslog)"; rm -rf $B ~/pw.src
 echo SOAK-END

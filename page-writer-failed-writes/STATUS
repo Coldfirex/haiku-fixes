@@ -51,3 +51,6 @@ Output: page-writer-failed-writes/evidence/soak-newmain-109-x86.out
 - 464cadeb12 builds for x86_gcc2 without new warnings in vm_page_writer.cpp: kernel b3ceca5d, bfs 18d15b6c, usb_disk eaee5542. x86_64 not built yet. 32-bit soak running.
 - 2026-12-16, that soak did not finish: BFS allocator panic in phase 3 (not from this patch, see perf-audit/results/bfs-allocator-assert-109/). Until then 2 of 6 phases complete, no hang, 0 "failed to write" lines. To be repeated with alan-be's bfs-abort-group-counters (local branch perf-pw6).
 - 2026-12-16, second reproducer, from alan-be: fuzz/bfs/image-io-deadlock/trunc.sh (a BFS volume in an image file that is cut while 4 processes write): a writer waits in WaitIfOverQuota() for good, 3 of 3 on VM 108 with PR 1 but without this patch. To run with this patch; expected: writers get B_IO_ERROR.
+
+Note 2026-12-16 on checkfs: the soak scripts showed only the last 6 lines of checkfs, so other messages ("invalid b+tree" and the like) could
+have been missed. The soaks prove only the three block counters. Repeat one soak per arch with the full output before submitting.
