@@ -19,3 +19,15 @@ to checkfs. The error is then shown under the next entry that opens; several in 
 Their count with stock BFS on VM 109 (main f64d4b9480): after the first reset 132 of 2265 names can't be read (checkfs: 58), after the third 667 of 7064 (150).
 Count with "find <dir> > /dev/null", not with checkfs or ls.
 Idea for a fix: return there, as the second commit of #1511 does for nodes from the stack. Not written or tested; own PR after #1511.
+
+2026-12-17, headless-boot: compared on VM 109 (x86_gcc2) and VM 108 (x86_64), kernel main f64d4b9480, only bfs differs, load checked before each series
+(jr.sh, log vm109-2026-12-17.log). Names that find cannot read after 12 hard resets:
+  stock                                      VM 109: 669, 4        VM 108: 284
+  journal fixes only (replay races + flush)  VM 109: 946, 501      VM 108: 249
+  whole reuse series, before the rebase      VM 109: 0, 0
+  whole reuse series on #1495 7e1b61024d     VM 109: 0, 0          VM 108: 0, 0
+Count with find, not checkfs (names the wrong file, counts rows once) and not ls (silent on the first access after a mount).
+Leaked blocks ("could be freed"): files deleted while still open. leak.pl: 100 files of 1 MiB, deleted while open, hard reset: 51300 blocks with stock and
+with the series. So not caused by the series; BFS has nothing that frees such files at the next mount. Open, separate bug.
+No false "no space left": leak.pl nospace, 150 MiB free, 3 x 90 s: 94675 files with the series, 96950 with stock, 0 failed (VM 109).
+Panic once in checkfs after filerace: ASSERT oldRefCount > 0, vfs.cpp:1109 = #1511; later builds include #1511 and #1532.

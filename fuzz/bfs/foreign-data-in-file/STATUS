@@ -36,3 +36,9 @@ with both labels, too short to write the fill.
 Still valid: stock puts foreign data into old files after a hard reset, the reuse fixes do not (same load for both).
 NOT TESTED until redone: the nearly full case, for stock and for the reuse fixes. reuse.pl is fixed here (and prints the free blocks after
 the setup); headless-boot is running real 150 and 1200 MiB rounds on VM 109.
+
+2026-12-17, headless-boot, VM 109 (x86_gcc2), reuse.pl with a disk that is really filled (74 fillers = 150 MiB free, 53 = 1200 MiB), kernel main f64d4b9480:
+  stock, 1200 MiB, reset after 4/10/20/40 s:    52 of 60 old files damaged each time; 150 MiB, 2/3/4/10/20/40 s: 52 of 60 each time; 0 and 1 s: 0
+  reuse series on #1495 7e1b61024d, 1200 MiB:   0 of 60 each time, all 60 old files still there
+  reuse series, 150 MiB:                        0; at 0 s 18 old files left, from 1 s on all 60 were already replaced on disk (no old file left to check)
+VM 108 (x86_64), reuse series: the same, 0 everywhere. Stock there: running. checkfs found nothing in any round.
