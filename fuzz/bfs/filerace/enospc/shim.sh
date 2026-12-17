@@ -1,0 +1,2 @@
+D=/dev/disk/scsi/0/0/0/raw; M=/cold; O=/boot/home/coldld; cd ~/b108; gcc -Wall -O -shared -fPIC -o fwshim.so fwshim.c || exit 1; md5sum /boot/system/kernel_x86_64; mkdir -p $M
+i=0; while [ $i -lt ${1:-5} ]; do i=$((i+1)); unmount $M 2>/dev/null; mount -t bfs $D $M > /dev/null; LD_PRELOAD=~/b108/fwshim.so ld -r -z muldefs -o $O/s.o $M/*.o > $O/s.err 2>&1; echo "shim $i rc $?"; grep 'SHIM\|space' $O/s.err | head -3 | cut -c1-200; done; unmount $M; echo SHIMEND
