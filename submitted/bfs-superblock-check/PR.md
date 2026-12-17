@@ -1,11 +1,19 @@
-Title: bfs: check the super block before using its values
-Branch: bfs-superblock-check
-
 disk_super_block::IsValid() shifted by the block shift and the allocation group shift and divided by the group size before checking them. They come from the disk: a shift count of 64 or more is undefined (on x86 only its low bits are used, so a block shift of 0x4000000b passed the check as 11, and the bitmap buffer was then allocated with another size), and a group shift of 32 or more made the divisor of divide_roundup() 0. The log, root and index directory runs were never checked, so a run in an allocation group that does not exist (negative or past the last one) gave block numbers outside the volume, which the block cache answers with a panic(). log_start and log_end were not checked either: a log end far past the log overflowed the free log block count (Journal::FreeLogBlocks()) on the first transaction. And a log run that overlaps the block bitmap made the journal write its entries over bitmap blocks that the block cache holds, which panics when the volume is unmounted.
 
 Now the block and group shifts are checked before they are used: a block is 1024 to 65536 bytes, as a B+tree node of 1024 bytes must fit in one, and a group has at most 65536 blocks, as a block_run's start has 16 bits. The volume size must fit in an off_t in bytes, a group must not have more bitmap blocks than it needs, and the log, root and index runs must lie on the volume, and log_start and log_end must not point past the end of the log (the journal takes them modulo the log size, and Volume::Initialize() stores the first block of the log in them). The log must start after the block bitmap, and the root and index directories after the log, as mkbfs lays them out and as the allocator reserves them; a zero run is accepted for both, as a volume made with "noindex" has no index directory, and Volume::Initialize() checks the super block before it creates the root directory. Volumes made by mkbfs (with and without indices) meet all of these.
 
 Found by fuzzing BFS images with bfs_shell (built with AddressSanitizer and UBSan). Haiku has the same code.
+
+## Update after review (2026-12-16)
+
+The review was right: `log_start` and `log_end` may lie beyond the size of the log, as a new volume stores the number of the log's first block there. `ReplayLog()` takes them modulo the log size, but `Journal::FreeLogBlocks()` used them as they are. The second commit reduces both when the journal is created.
+
+- Test: a volume with `log_start` 129 and `log_end` 4225 (log of 4096 blocks). Before: it mounts, and the first changes stop the system, on x86 gcc2 with the panic "no space in log after sync (0 for 2 blocks)!"; on x86_64 the test did not come back either, the message was not captured. Now, on both: it mounts, files can be written, all of them are there after mounting it again, and `checkfs` is clean.
+- The case where the first block of the log has a higher number than the log has blocks was only checked by reading.
+- The fixes of this review round for #1495, #1496, #1502, #1504, #1506, #1511 and #1512 in one build: `stress-ng` filerace, dir, rename, xattr (which ended at once), dentry and metamix on a 4 GB volume with 2 KiB blocks, two runs of up to 60 s each, `checkfs -c` after every run. x86 gcc2 VM: 12 of 12 checks without a complaint. x86_64 VM: 24 of 24 (the series twice, on main 3e9fde9135), and 40 further runs of filerace, also without a complaint.
+- An earlier x86_64 series stopped giving output in or after its second filerace run, until a time limit of 25 minutes ended it. No debugger output was taken, so the cause is not known; it did not happen again in the runs above.
+- Each of these PRs also builds alone without warnings (x86_64, bfs of main c95e3026c6).
+- Hard resets under the same kind of load: afterwards there are files that cannot be opened, on the x86 gcc2 VM with unchanged BFS as well as with these fixes; on x86_64 only the fixes were tested, with the same result. That is a separate problem which this PR does not change. The earlier results below ("no lost or doubly used blocks" after hard resets) do not cover it.
 
 ## Found by / Other systems
 
@@ -40,4 +48,3 @@ On current main (ee10160f62) with all 20 BFS fixes, kernel from the nightly hrev
 Assisted-by: Claude Opus 5.5
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
-

@@ -328,6 +328,8 @@ journal log is full instead of waiting for it to drain (would fit the stalls of 
 else filling /boot for a moment. Logs: VM 109 ~/fuzz32/jam-stock.log, ~/sched32-jam.log (first attempt).
 Seen again 2026-12-13 ~05:55 (nvmm-audit, jam -j2 libbe.so x86_gcc2 + x86, minutes after a fresh boot
 following a snapshot rollback): the first try failed with "No space left on device", the retry passed.
+Seen again 2026-12-17 on VM 108 (x86_64, BFS with the review fixes): twice of two tries, first `jam -j3 bfs` after a reset, `ld -r` of kernel_core.o, 40 GB free.
+The link alone under strace passes 4 of 4, so it needs the parallel build. Next step: log the reason where BFS returns B_DEVICE_FULL. Files: fuzz/bfs/filerace/enospc/.
 
 ## BFS: panic after a journal write error ("last transaction still open")
 

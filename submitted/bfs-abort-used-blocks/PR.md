@@ -1,13 +1,22 @@
-Title: bfs: restore the count of used blocks when a transaction aborts
-Branch: bfs-abort-used-blocks
-
 BFS keeps the number of used blocks in the super block (`used_blocks`). The block allocator changes it whenever it allocates or frees blocks, but the super block is not in the block cache. When a transaction is aborted, the block cache brings back the bitmap blocks it changed; the count stays as it was. So:
 - after an aborted transaction that freed blocks, the volume counts fewer used blocks than the bitmap has: `df` shows space that is not there;
 - after one that allocated blocks, it counts more: `Inode::_GrowStream()` refuses to grow a file with `B_DEVICE_FULL` once the count says the volume is full, although the bitmap has room.
 
 The error adds up with every such abort until the next mount, which counts the bitmap again. `checkfs` shows it as a huge "blocks could be freed" figure (the negative difference printed unsigned).
 
-The change remembers the count when a transaction or sub transaction starts (`Journal::Lock()`), and puts it back when that transaction is aborted (`Journal::Unlock()`). Blocks are only allocated and freed inside a transaction, which holds the journal lock, so nothing else changes the count in between. A transaction that only joins the one already running saves nothing and restores nothing.
+The change remembers the count when a transaction or sub transaction first changes it, and puts it back when that transaction is aborted. A transaction that only joins the one already running saves nothing and restores nothing.
+
+## Update after review (2026-12-16)
+
+The review was right: the sentence "nothing else changes the count in between" was wrong. After mounting, `BlockAllocator::_Initialize()` corrects the count without the journal lock, so a transaction that started before that and was aborted later brought the wrong count back.
+
+Now the block allocator itself remembers the count, when a transaction first changes it, and puts it back when that transaction is aborted. Both happen with the allocator locked. The PR is still a single commit, replaced by this version.
+
+- Forced on x86_64, with delays added for the test: a transaction that spans the correction after mounting and is then aborted. Before: the count goes back to 1000, which is wrong. Now: 18922, which is right, and `checkfs` is clean. Not forced on x86 gcc2.
+- The fixes of this review round for #1495, #1496, #1502, #1504, #1506, #1511 and #1512 in one build: `stress-ng` filerace, dir, rename, xattr (which ended at once), dentry and metamix on a 4 GB volume with 2 KiB blocks, two runs of up to 60 s each, `checkfs -c` after every run. x86 gcc2 VM: 12 of 12 checks without a complaint. x86_64 VM: 24 of 24 (the series twice, on main 3e9fde9135), and 40 further runs of filerace, also without a complaint.
+- An earlier x86_64 series stopped giving output in or after its second filerace run, until a time limit of 25 minutes ended it. No debugger output was taken, so the cause is not known; it did not happen again in the runs above.
+- Each of these PRs also builds alone without warnings (x86_64, bfs of main c95e3026c6).
+- Hard resets under the same kind of load: afterwards there are files that cannot be opened, on the x86 gcc2 VM with unchanged BFS as well as with these fixes; on x86_64 only the fixes were tested, with the same result. That is a separate problem which this PR does not change. The earlier results below ("no lost or doubly used blocks" after hard resets) do not cover it.
 
 ## Found by / Other systems
 
@@ -29,4 +38,3 @@ Revert the commit. Nothing depends on it; the count then drifts again with abort
 Assisted-by: Claude Opus 5.5
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
-

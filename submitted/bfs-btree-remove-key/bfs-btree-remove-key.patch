@@ -1,8 +1,8 @@
 From 497678c067235e8626938ae83622d6dade77356d Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Mon, 14 Dec 2026 05:35:42 -0600
-Subject: [PATCH] bfs: check that a removed B+tree key lies within the node's
- keys
+Subject: [PATCH 1/2] bfs: check that a removed B+tree key lies within the
+ node's keys
 
 BPlusTree::_RemoveKey() checked that the key to remove lies within the
 node, but not within the node's key data (all_key_length), which comes
@@ -36,6 +36,41 @@ index f648443615..33ab5d89a8 100644
  		|| length > BPLUSTREE_MAX_KEY_LENGTH) {
  		FATAL(("Key length to long: %s, %u inode %" B_PRIdOFF "\n", key, length,
  			fStream->ID()));
+-- 
+2.56.1.windows.2
+
+
+From 42c25ea1add2dde8b1d107d560929a81838c4ef4 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 16 Dec 2026 15:50:44 -0600
+Subject: [PATCH 2/2] bfs: say what is wrong with a key that cannot be removed
+
+_RemoveKey() printed "Key length to long" also for a key that lies past the
+node's keys. Print the offset and the lengths instead, and not the key itself,
+which is not terminated and can lie outside of the node.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp b/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
+index 33ab5d89a8..15d9523254 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
+@@ -2113,8 +2113,9 @@ BPlusTree::_RemoveKey(bplustree_node* node, uint16 index)
+ 	if (key + length + sizeof(off_t) + sizeof(uint16) > (uint8*)node + fNodeSize
+ 		|| key - node->Keys() + length > node->AllKeyLength()
+ 		|| length > BPLUSTREE_MAX_KEY_LENGTH) {
+-		FATAL(("Key length to long: %s, %u inode %" B_PRIdOFF "\n", key, length,
+-			fStream->ID()));
++		FATAL(("Invalid key %u in inode %" B_PRIdOFF ": offset %ld, length %u, "
++			"length of all keys %u\n", index, fStream->ID(),
++			(long)(key - node->Keys()), length, node->AllKeyLength()));
+ 		fStream->GetVolume()->Panic();
+ 		return;
+ 	}
 -- 
 2.56.1.windows.2
 

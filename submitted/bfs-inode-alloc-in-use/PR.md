@@ -1,6 +1,3 @@
-Title: bfs: don't give a new inode the ID of a vnode in use
-Branch: bfs-inode-alloc-in-use
-
 When the block bitmap of a damaged volume marks the block of an inode in use as free, creating a file can be given that block. The new inode then gets the ID of the inode in use, and publishing its vnode makes the VFS panic: "vnode 2:514 already exists".
 
 Before InodeAllocator::New() publishes the new vnode, ask the VFS with get_vnode_removed() whether a vnode with that ID is loaded. If it is, fail with B_BAD_DATA and report that the bitmap is wrong; checkfs repairs it. get_vnode_removed() only looks the vnode up in the VFS hash table, so creating files does not get slower.
@@ -12,6 +9,16 @@ Not detected, as before: an inode in use that is not loaded, and blocks that are
 Found by fuzzing BFS images with bfs_shell: the bitmap marked the root directory's block free, and the next file created there got the root's ID.
 
 Haiku has the same code.
+
+## Update after review (2026-12-16)
+
+The review found a case on an undamaged volume: `bfs_lookup()` and the entry cache look up an inode by its ID without the directory's lock, so `get_vnode_removed()` can find a vnode that is just being loaded with the ID of a removed inode. A create that got the block of that inode would then fail with "Bad data". The added commit looks again for up to 2 s, as `new_vnode()` does for a busy vnode, before it refuses the new inode.
+
+- **This case was not reproduced.** A test with added delays (a slow lookup of a removed file, then a create on a nearly full volume) never got the same block, 0 of 10 on both architectures, with or without the change. The change is based on reading the code.
+- The fixes of this review round for #1495, #1496, #1502, #1504, #1506, #1511 and #1512 in one build: `stress-ng` filerace, dir, rename, xattr (which ended at once), dentry and metamix on a 4 GB volume with 2 KiB blocks, two runs of up to 60 s each, `checkfs -c` after every run. x86 gcc2 VM: 12 of 12 checks without a complaint. x86_64 VM: 24 of 24 (the series twice, on main 3e9fde9135), and 40 further runs of filerace, also without a complaint.
+- An earlier x86_64 series stopped giving output in or after its second filerace run, until a time limit of 25 minutes ended it. No debugger output was taken, so the cause is not known; it did not happen again in the runs above.
+- Each of these PRs also builds alone without warnings (x86_64, bfs of main c95e3026c6).
+- Hard resets under the same kind of load: afterwards there are files that cannot be opened, on the x86 gcc2 VM with unchanged BFS as well as with these fixes; on x86_64 only the fixes were tested, with the same result. That is a separate problem which this PR does not change. The earlier results below ("no lost or doubly used blocks" after hard resets) do not cover it.
 
 ## Found by / Other systems
 
@@ -50,5 +57,3 @@ First version, on main ee10160f62 with all 20 BFS fixes, kernel from the nightly
 Assisted-by: Claude Opus 5.5
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-

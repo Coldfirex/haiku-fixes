@@ -1,9 +1,6 @@
-Title: bfs: do not walk a directory twice in FileSystemVisitor
-Branch: bfs-visitor-dir-cycle
-
 A directory has exactly one entry referring to it, but on a damaged volume another entry can refer to the same directory, even one inside the directory itself or below it. FileSystemVisitor pushed every directory it found on its stack, so such a cycle made checkfs (and resizing) walk the same directories forever, without an error and without any end.
 
-Remember the block number of every directory pushed during a traversal in a small open addressing hash set, and push a directory only the first time it is found. Its other entries are reported with FATAL(). The set holds one off_t per directory, and is freed by Stop(); if it cannot grow, the traversal goes on as before.
+Remember the block number of every directory pushed during a traversal in a small open addressing hash set, and push a directory only the first time it is found. Its other entries are reported by `checkfs` (see the update below). The set holds one off_t per directory, and is freed by Stop(); if it cannot grow, the traversal goes on as before.
 
 The stored parent of the directory is not used to pick the right entry: with a wrong parent field (which checkfs could otherwise just report) a whole subtree would be skipped, and in repair mode its blocks would then be freed as unused.
 
@@ -12,6 +9,23 @@ The extra entry itself is left in place.
 Found by fuzzing BFS images with bfs_shell; checkfs on such an image never returned, in fs_shell and in the kernel.
 
 Rebased on 2026-12-16 on the extended version of #1511, which this PR contains. Please merge #1511 first. The rebased version was tested together with #1511 on x86 gcc2 and x86_64; on x86_64 also with the 100 saved damaged images (the same 5 stop in `Volume::Panic()`, the others finish).
+
+## Update after review (2026-12-16)
+
+The review found that `checkfs` no longer reported such damage: it used to notice it only because it visited the directory twice and found its blocks already set. The PR now has a hook, `DuplicateDirectoryFound()`, that is called instead of the second visit. `checkfs` reports the extra entry (or the inode that refers to a shared attribute directory) as having blocks already set, and counts the blocks of the directory's inode. The damage itself is not repaired, as before.
+
+It is rebased on the updated #1511, which it contains. Please merge #1511 first.
+
+| damage, x86_64 and x86 gcc2 | main | before this update | now |
+|---|---|---|---|
+| directory with a second entry | reported | `checkfs` only says that the names differ, the rest is in the syslog | reported |
+| directory that contains itself | never ends, stopped after 45 s | ends, reported the same incomplete way | ends, reported |
+| attribute directory shared by two files | reported | not reported | reported |
+
+- The fixes of this review round for #1495, #1496, #1502, #1504, #1506, #1511 and #1512 in one build: `stress-ng` filerace, dir, rename, xattr (which ended at once), dentry and metamix on a 4 GB volume with 2 KiB blocks, two runs of up to 60 s each, `checkfs -c` after every run. x86 gcc2 VM: 12 of 12 checks without a complaint. x86_64 VM: 24 of 24 (the series twice, on main 3e9fde9135), and 40 further runs of filerace, also without a complaint.
+- An earlier x86_64 series stopped giving output in or after its second filerace run, until a time limit of 25 minutes ended it. No debugger output was taken, so the cause is not known; it did not happen again in the runs above.
+- Each of these PRs also builds alone without warnings (x86_64, bfs of main c95e3026c6).
+- Hard resets under the same kind of load: afterwards there are files that cannot be opened, on the x86 gcc2 VM with unchanged BFS as well as with these fixes; on x86_64 only the fixes were tested, with the same result. That is a separate problem which this PR does not change. The earlier results below ("no lost or doubly used blocks" after hard resets) do not cover it.
 
 ## Found by / Other systems
 
@@ -48,6 +62,3 @@ On current main (ee10160f62) with all 20 BFS fixes, kernel from the nightly hrev
 Assisted-by: Claude Opus 5.5
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-
-

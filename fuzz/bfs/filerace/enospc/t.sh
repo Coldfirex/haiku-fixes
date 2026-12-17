@@ -1,0 +1,4 @@
+# t.sh: the failing link by hand, right after a restart, traced
+export LIBRARY_PATH=/boot/system/non-packaged/develop/lib:/boot/system/develop/lib:/boot/system/lib
+cd ~/b64/src/generated; K=objects/haiku/x86_64/release/system/kernel; grep -h "^ld  *-r.*-o.*kernel_core.o" ~/b64/b103/1495-b.log | head -1 > ~/b64/b104/cmd; wc -c ~/b64/b104/cmd; ls -la $K/kernel_core.o; df /boot | grep Free
+i=0; while [ $i -lt 4 ]; do rm -f $K/kernel_core.o; strace -s -t -o ~/b64/b104/tr$i $(cat ~/b64/b104/cmd) > ~/b64/b104/out$i 2>&1; echo "try $i rc $? $(tail -1 ~/b64/b104/out$i | cut -c1-120) size $(ls -la $K/kernel_core.o 2>/dev/null | awk '{print $5}')"; grep -n -i "space left\|no space\|device_full\|0x80006007\|80007007" ~/b64/b104/tr$i | head -5 | cut -c1-260; i=$((i+1)); done; which strace ld; echo TEND

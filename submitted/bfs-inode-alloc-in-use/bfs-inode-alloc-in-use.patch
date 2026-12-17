@@ -1,7 +1,7 @@
 From 44622d689cf6ccd3b5a28dbffdacd726012921a2 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Mon, 14 Dec 2026 09:32:25 -0600
-Subject: [PATCH] bfs: don't give a new inode the ID of a vnode in use
+Subject: [PATCH 1/2] bfs: don't give a new inode the ID of a vnode in use
 
 When the block bitmap of a damaged volume marks the block of an inode
 in use as free, creating a file can be given that block. The new
@@ -59,6 +59,59 @@ index de7ec1dfbe..ac27833623 100644
  	run = fRun;
  	fInode = new(std::nothrow) Inode(volume, *fTransaction,
  		volume->ToVnode(run), mode, run);
+-- 
+2.56.1.windows.2
+
+
+From f28e4dc7175c6a30cd812dba6bb96b77596f36d6 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 16 Dec 2026 15:13:27 -0600
+Subject: [PATCH 2/2] bfs: wait for a stale vnode before refusing a new inode
+
+get_vnode_removed() also finds a vnode that get_vnode() is just loading with
+the ID of a removed inode: bfs_lookup() and the entry cache look an ID up
+without the directory's lock. A create that got the block of that inode then
+failed with B_BAD_DATA on an undamaged volume. Look again for a while, as
+new_vnode() does for a busy vnode.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Inode.cpp | 20 ++++++++++++-------
+ 1 file changed, 13 insertions(+), 7 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index ac27833623..a384110b7c 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -209,14 +209,20 @@ InodeAllocator::New(block_run* parentRun, mode_t mode, uint32 publishFlags,
+ 	// Publishing a second vnode with that ID would panic the VFS. The vnode of
+ 	// a removed inode is fine: bfs_remove_vnode() frees the block before the VFS
+ 	// forgets the vnode, and new_vnode() waits for that.
++	// The VFS also has a vnode while get_vnode() tries to load an inode that has
++	// been removed in the meantime. It goes away once bfs_get_vnode() has
++	// failed, so look again for up to two seconds.
+ 	bool removed = false;
+-	if (!volume->IsInitializing()
+-		&& get_vnode_removed(volume->FSVolume(), volume->ToVnode(fRun),
+-			&removed) == B_OK && !removed) {
+-		FATAL(("InodeAllocator::New(): block %" B_PRIdOFF " is free in the "
+-			"bitmap, but inode %" B_PRIdINO " is in use there!\n",
+-			volume->ToBlock(fRun), volume->ToVnode(fRun)));
+-		RETURN_ERROR(B_BAD_DATA);
++	for (int32 tries = 400; !volume->IsInitializing()
++			&& get_vnode_removed(volume->FSVolume(), volume->ToVnode(fRun),
++				&removed) == B_OK && !removed; tries--) {
++		if (tries == 0) {
++			FATAL(("InodeAllocator::New(): block %" B_PRIdOFF " is free in "
++				"the bitmap, but inode %" B_PRIdINO " is in use there!\n",
++				volume->ToBlock(fRun), volume->ToVnode(fRun)));
++			RETURN_ERROR(B_BAD_DATA);
++		}
++		snooze(5000);
+ 	}
+ 
+ 	run = fRun;
 -- 
 2.56.1.windows.2
 

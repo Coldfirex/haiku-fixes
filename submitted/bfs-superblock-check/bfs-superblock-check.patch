@@ -1,7 +1,7 @@
 From 8b68644060ee4ae4c883ab98ebf61deda391f040 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Mon, 14 Dec 2026 05:13:08 -0600
-Subject: [PATCH] bfs: check the super block before using its values
+Subject: [PATCH 1/2] bfs: check the super block before using its values
 
 disk_super_block::IsValid() shifted by the block shift and the
 allocation group shift and divided by the group size before checking
@@ -136,6 +136,63 @@ index e3261ce7c9..fb4a3390c2 100644
  	return true;
  }
  
+-- 
+2.56.1.windows.2
+
+
+From 1b3f1cc63cd91ccc2f682ebda8ab6df0a25093c6 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 16 Dec 2026 15:30:35 -0600
+Subject: [PATCH 2/2] bfs: keep the log positions within the log
+
+The super block check accepts log_start and log_end up to the end of the
+log, as Volume::Initialize() stores the number of the log's first block in
+both. ReplayLog() compares them modulo the log size, but left them as they
+are, and Journal::FreeLogBlocks() used them directly: with a log of 2048
+blocks, 3 and 2051 count as an empty log with no free blocks, and the first
+transaction panicked. Where the log's first block is larger than the log, a
+new volume counted more free blocks than the log has. Reduce both when the
+journal is created.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Journal.cpp | 8 ++++++++
+ src/add-ons/kernel/file_systems/bfs/Volume.cpp  | 2 +-
+ 2 files changed, 9 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+index 39cbd82f27..4cf417ee41 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+@@ -409,6 +409,14 @@ Journal::Journal(Volume* volume)
+ 	fHasSubtransaction(false),
+ 	fSeparateSubTransactions(false)
+ {
++	if (fLogSize != 0) {
++		// The super block may have the log's first block here, or a position
++		// past the log, see disk_super_block::IsValid(). FreeLogBlocks() needs
++		// positions within the log.
++		fVolume->LogStart() = fVolume->LogStart() % fLogSize;
++		fVolume->LogEnd() = fVolume->LogEnd() % fLogSize;
++	}
++
+ 	recursive_lock_init(&fLock, "bfs journal");
+ 	mutex_init(&fEntriesLock, "bfs journal entries");
+ 
+diff --git a/src/add-ons/kernel/file_systems/bfs/Volume.cpp b/src/add-ons/kernel/file_systems/bfs/Volume.cpp
+index fb4a3390c2..72bf76a49f 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Volume.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Volume.cpp
+@@ -117,7 +117,7 @@ disk_super_block::IsValid() const
+ 
+ 	// The journal takes log_start and log_end modulo the log size: it stores
+ 	// positions in the log, Volume::Initialize() the log's first block. Any
+-	// value past the log is damage, and overflowed Journal::FreeLogBlocks().
++	// value past the log is damage.
+ 	if (LogStart() < 0 || LogStart() > logEnd
+ 		|| LogEnd() < 0 || LogEnd() > logEnd)
+ 		return false;
 -- 
 2.56.1.windows.2
 

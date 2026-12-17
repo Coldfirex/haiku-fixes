@@ -1,6 +1,6 @@
-From 055e91541a944b911affd7d8157536a3c203dbf1 Mon Sep 17 00:00:00 2001
+From 7e1b61024d37da67df9b21eace77bcc65346bf7d Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
-Date: Mon, 14 Dec 2026 16:45:58 -0600
+Date: Wed, 16 Dec 2026 15:30:36 -0600
 Subject: [PATCH] bfs: restore the count of used blocks when a transaction
  aborts
 
@@ -14,105 +14,171 @@ mount counts the bitmap again; "df" is off by it, and
 Inode::_GrowStream() refuses to grow a file with B_DEVICE_FULL when
 the count says the volume is full.
 
-Remember the count when a transaction or sub transaction starts, and
-put it back when it is aborted. Blocks are only allocated and freed
-within a transaction, which holds the journal lock.
-
-stress-ng --filerace 2 for 60 s on a scratch BFS volume left the
-count 757 to 3562 blocks too low (checkfs: "18446744073709549919
-blocks could be freed"). With this change it is exact.
+Let the block allocator remember the count when a transaction first
+changes it, and put it back when the transaction is aborted. Both are
+done with the allocator locked. The count must not be remembered when
+the transaction starts: after mounting, _Initialize() corrects it
+without the journal lock. What is remembered is dropped when the next
+(sub) transaction starts, which is as far back as the block cache can
+go.
 
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- src/add-ons/kernel/file_systems/bfs/Journal.cpp | 11 +++++++++++
- src/add-ons/kernel/file_systems/bfs/Journal.h   | 16 +++++++++++++---
- 2 files changed, 24 insertions(+), 3 deletions(-)
+ .../file_systems/bfs/BlockAllocator.cpp       | 58 +++++++++++++++++--
+ .../kernel/file_systems/bfs/BlockAllocator.h  |  8 +++
+ .../kernel/file_systems/bfs/Journal.cpp       |  5 ++
+ 3 files changed, 65 insertions(+), 6 deletions(-)
 
+diff --git a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
+index 171761c261..9066df9c56 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
+@@ -530,6 +530,8 @@ BlockAllocator::BlockAllocator(Volume* volume)
+ 	:
+ 	fVolume(volume),
+ 	fGroups(NULL),
++	fSavedUsedBlocks(0),
++	fUsedBlocksSaved(false),
+ 	fAllowedBeginBlock(0),
+ 	fAllowedEndBlock(0)
+ {
+@@ -1038,8 +1040,7 @@ BlockAllocator::AllocateBlocks(Transaction& transaction, int32 groupIndex,
+ 	ASSERT(fVolume->ToBlock(run) >= fAllowedBeginBlock);
+ 	ASSERT(fAllowedEndBlock == 0 || fVolume->ToBlock(run) + run.Length() <= fAllowedEndBlock);
+ 
+-	fVolume->SuperBlock().used_blocks
+-		= HOST_ENDIAN_TO_BFS_INT64(fVolume->UsedBlocks() + bestLength);
++	_SetUsedBlocks(fVolume->UsedBlocks() + bestLength);
+ 		// We are not writing back the disk's superblock - it's
+ 		// either done by the journaling code, or when the disk
+ 		// is unmounted.
+@@ -1167,8 +1168,7 @@ BlockAllocator::AllocateBlockRun(Transaction& transaction, block_run run)
+ 	if (status != B_OK)
+ 		return status;
+ 
+-	fVolume->SuperBlock().used_blocks
+-		= HOST_ENDIAN_TO_BFS_INT64(fVolume->UsedBlocks() + run.Length());
++	_SetUsedBlocks(fVolume->UsedBlocks() + run.Length());
+ 
+ 	return B_OK;
+ }
+@@ -1229,12 +1229,58 @@ BlockAllocator::Free(Transaction& transaction, block_run run)
+ 	}
+ #endif
+ 
+-	fVolume->SuperBlock().used_blocks =
+-		HOST_ENDIAN_TO_BFS_INT64(fVolume->UsedBlocks() - run.Length());
++	_SetUsedBlocks(fVolume->UsedBlocks() - run.Length());
+ 	return B_OK;
+ }
+ 
+ 
++/*!	Called by the journal when a (sub) transaction has been started in the block
++	cache, which is what an abort goes back to from now on. The caller must own
++	the journal lock.
++*/
++void
++BlockAllocator::TransactionStarted()
++{
++	fUsedBlocksSaved = false;
++}
++
++
++/*!	Called by the journal when a transaction has been aborted. The count of used
++	blocks is in the super block, which is not in the block cache: the abort
++	brought back the block bitmap, but not the count.
++	The caller must own the journal lock.
++*/
++void
++BlockAllocator::TransactionAborted()
++{
++	if (!fUsedBlocksSaved)
++		return;
++
++	RecursiveLocker lock(fLock);
++
++	fVolume->SuperBlock().used_blocks
++		= HOST_ENDIAN_TO_BFS_INT64(fSavedUsedBlocks);
++	fUsedBlocksSaved = false;
++}
++
++
++/*!	Sets the count of used blocks, and remembers the old one when a transaction
++	first changes it. It must not be read when the transaction starts: after
++	mounting, _Initialize() may still be about to correct it.
++	The allocator must be locked.
++*/
++void
++BlockAllocator::_SetUsedBlocks(off_t usedBlocks)
++{
++	if (!fUsedBlocksSaved) {
++		fSavedUsedBlocks = fVolume->UsedBlocks();
++		fUsedBlocksSaved = true;
++	}
++
++	fVolume->SuperBlock().used_blocks = HOST_ENDIAN_TO_BFS_INT64(usedBlocks);
++}
++
++
+ #ifdef DEBUG_FRAGMENTER
+ void
+ BlockAllocator::Fragment()
+diff --git a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h
+index 021ff5a33d..2c472e4192 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h
++++ b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.h
+@@ -51,6 +51,9 @@ public:
+ 
+ 			status_t		Free(Transaction& transaction, block_run run);
+ 
++			void			TransactionStarted();
++			void			TransactionAborted();
++
+ 			status_t		Trim(uint64 offset, uint64 size,
+ 								uint64& trimmedSize);
+ 
+@@ -82,12 +85,17 @@ private:
+ 								uint64 offset, uint64 size, bool force,
+ 								uint64& trimmedSize);
+ 
++			void			_SetUsedBlocks(off_t usedBlocks);
++
+ 	static	status_t		_Initialize(BlockAllocator* self);
+ 
+ private:
+ 			Volume*			fVolume;
+ 			recursive_lock	fLock;
+ 			AllocationGroup* fGroups;
++			off_t			fSavedUsedBlocks;
++								// before the last transaction changed it
++			bool			fUsedBlocksSaved;
+ 			int32			fNumGroups;
+ 			uint32			fBlocksPerGroup;
+ 			uint32			fNumBitmapBlocks;
 diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
-index 39cbd82f27..3b1806a463 100644
+index 39cbd82f27..001e30246c 100644
 --- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
 +++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
-@@ -1046,6 +1046,9 @@ Journal::Lock(Transaction* owner, bool separateSubTransactions)
+@@ -1046,6 +1046,8 @@ Journal::Lock(Transaction* owner, bool separateSubTransactions)
  			return fTransactionID;
  		}
  
-+		// for an abort, see Unlock()
-+		fOwner->SetUsedBlocks(fVolume->UsedBlocks());
++		fVolume->Allocator().TransactionStarted();
 +
  		cache_add_transaction_listener(fVolume->BlockCache(), fTransactionID,
  			TRANSACTION_IDLE, _TransactionIdle, this);
  	}
-@@ -1065,6 +1068,14 @@ Journal::Unlock(Transaction* owner, bool success)
+@@ -1065,6 +1067,9 @@ Journal::Unlock(Transaction* owner, bool success)
  			if (status != B_OK)
  				return status;
  
-+			if (!success && owner->UsedBlocks() >= 0) {
-+				// The block allocator counts the blocks it allocates and
-+				// frees in the super block, which is not in the block cache:
-+				// the abort brought back the bitmap, but not the count.
-+				fVolume->SuperBlock().used_blocks
-+					= HOST_ENDIAN_TO_BFS_INT64(owner->UsedBlocks());
-+			}
++			if (!success)
++				fVolume->Allocator().TransactionAborted();
 +
  			// Unlocking the inodes might trigger new transactions, but we
  			// cannot reuse the current one anymore, as this one is already
  			// closed.
-diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.h b/src/add-ons/kernel/file_systems/bfs/Journal.h
-index 2e1b4d37d4..55dab3110b 100644
---- a/src/add-ons/kernel/file_systems/bfs/Journal.h
-+++ b/src/add-ons/kernel/file_systems/bfs/Journal.h
-@@ -114,7 +114,8 @@ public:
- 	Transaction(Volume* volume, off_t refBlock)
- 		:
- 		fJournal(NULL),
--		fParent(NULL)
-+		fParent(NULL),
-+		fUsedBlocks(-1)
- 	{
- 		Start(volume, refBlock);
- 	}
-@@ -122,7 +123,8 @@ public:
- 	Transaction(Volume* volume, block_run refRun)
- 		:
- 		fJournal(NULL),
--		fParent(NULL)
-+		fParent(NULL),
-+		fUsedBlocks(-1)
- 	{
- 		Start(volume, volume->ToBlock(refRun));
- 	}
-@@ -130,7 +132,8 @@ public:
- 	Transaction()
- 		:
- 		fJournal(NULL),
--		fParent(NULL)
-+		fParent(NULL),
-+		fUsedBlocks(-1)
- 	{
- 	}
- 
-@@ -204,6 +207,11 @@ public:
- 	Transaction* Parent() const
- 		{ return fParent; }
- 
-+	void SetUsedBlocks(off_t usedBlocks)
-+		{ fUsedBlocks = usedBlocks; }
-+	off_t UsedBlocks() const
-+		{ return fUsedBlocks; }
-+
- private:
- 	Transaction(const Transaction& other);
- 	Transaction& operator=(const Transaction& other);
-@@ -212,6 +220,8 @@ private:
- 	Journal*				fJournal;
- 	TransactionListeners	fListeners;
- 	Transaction*			fParent;
-+	off_t					fUsedBlocks;
-+								// the volume's count when it started
- };
- 
- 
 -- 
 2.56.1.windows.2
 

@@ -1,11 +1,18 @@
-Title: bfs: check that a removed B+tree key lies within the node's keys
-Branch: bfs-btree-remove-key
-
 BPlusTree::_RemoveKey() checked that the key to remove lies within the node, but not within the node's key data (all_key_length), which comes from the disk. When the key's end was past all_key_length, the length of the key data moved down after it went negative and, as a size_t, huge: removing a directory entry on a damaged or crafted volume moved memory far past the node (seen as a read of 65472 bytes from a 2048-byte block).
 
 The key must now also end within the key data; otherwise the node is treated as corrupt, as for a key past the node's end.
 
 Found by fuzzing BFS images with bfs_shell (built with AddressSanitizer and UBSan). Haiku has the same code.
+
+## Update after review (2026-12-16)
+
+The message for such a key said "Key length to long" also when the key lies past the node's keys. The added commit prints the key's index, offset and length and the length of all keys instead. It does not print the key, which is not terminated and can lie outside of the node. The check itself is unchanged.
+
+- No test triggers the new message.
+- The fixes of this review round for #1495, #1496, #1502, #1504, #1506, #1511 and #1512 in one build: `stress-ng` filerace, dir, rename, xattr (which ended at once), dentry and metamix on a 4 GB volume with 2 KiB blocks, two runs of up to 60 s each, `checkfs -c` after every run. x86 gcc2 VM: 12 of 12 checks without a complaint. x86_64 VM: 24 of 24 (the series twice, on main 3e9fde9135), and 40 further runs of filerace, also without a complaint.
+- An earlier x86_64 series stopped giving output in or after its second filerace run, until a time limit of 25 minutes ended it. No debugger output was taken, so the cause is not known; it did not happen again in the runs above.
+- Each of these PRs also builds alone without warnings (x86_64, bfs of main c95e3026c6).
+- Hard resets under the same kind of load: afterwards there are files that cannot be opened, on the x86 gcc2 VM with unchanged BFS as well as with these fixes; on x86_64 only the fixes were tested, with the same result. That is a separate problem which this PR does not change. The earlier results below ("no lost or doubly used blocks" after hard resets) do not cover it.
 
 ## Found by / Other systems
 
@@ -40,4 +47,3 @@ On current main (ee10160f62) with all 20 BFS fixes, kernel from the nightly hrev
 Assisted-by: Claude Opus 5.5
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
-

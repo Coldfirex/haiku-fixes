@@ -10,3 +10,10 @@ The panic of mx is NOT a hang: "ASSERT FAILED (vfs.cpp:1072): oldRefCount > 0", 
 (v100-main-bfs-panic.txt). It is the bug #1511 fixes (removed inodes that can no longer be opened), on an undamaged volume.
 The stall of v94 was not seen again in these 16 runs.
 Next: v101, the same BFS on main 3e9fde9135 with and without page-writer-unwritable-rest.
+v101: the same BFS on main 3e9fde9135, filerace: with page-writer-unwritable-rest 16 of 16 runs clean, without it 8 of 8. So these runs do not show the page writer hang, and prove nothing about that fix.
+  Twice the unmount right after the last checkfs failed, "fs_unmount(): inode ... is busy"; on the second occasion it worked about two minutes later.
+v102: soak.sh (filerace, dir, rename, xattr, dentry, metamix, two runs each) twice on main 3e9fde9135 with the fixes: 24 of 24 checks clean.
+Total with the fixes: 40 of 40 filerace runs and 24 of 24 soak checks. The stall of v94 did not come back. v94 ran over one ssh connection, so it is not even certain that the VM stopped and not the connection.
+Also in the log with main's BFS (k64-fr-mx) and with the fixes: "inode at -2119189304 requested!" (looks like a kernel address, 0xffffffff81afbcc8) and "value ... not found in fragments": known, cause open.
+Deadlock by test setup: "checkfs -c /boot" over ssh, client killed by a timeout: checkfs holds the journal of /boot and waits for its output pipe; sshd waits for syslog_daemon's port; syslog_daemon waits for the journal.
+ENOSPC, see enospc/ and TODO.md: right after a reset, "jam -j3 bfs" failed twice of two tries in "ld -r ... kernel_core.o" with "No space left on device", 40 GB free; the same link alone, traced, passed 4 of 4.

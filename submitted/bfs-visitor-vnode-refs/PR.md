@@ -1,13 +1,28 @@
-Title: bfs: put on the walker's stack only nodes it holds a reference to
-Branch: bfs-visitor-vnode-refs
-
 FileSystemVisitor (used by checkfs and when resizing) keeps a reference to every node on its stack, and puts it when it pops the node. It pushed the root, the index directory, removed inodes and an inode's attribute directory after Vnode::Keep() without checking that get_vnode() had succeeded. When it had not, popping the node put a vnode the walker never got, and the VFS panicked: "put_vnode(...): not found!" on a damaged volume (an attribute directory run that points to no valid inode), and "ASSERT FAILED: oldRefCount > 0" on an undamaged one, when checkfs ran while deleted files were still being freed.
 
-Now a node is pushed only when its reference was taken. An attribute directory that cannot be opened is reported and not visited.
+Now a node is pushed only when its reference was taken. An attribute or index directory that cannot be opened is reported and not visited.
 
 A removed inode that cannot be opened anymore must not just be skipped, as the first version of this PR (a1b12803a8) did: the VFS is freeing it, and `bfs_remove_vnode()` waits for the journal that checkfs holds. A repairing checkfs would mark its blocks as free, and they would be freed a second time afterwards, when they could be in use by another file. So `CheckVisitor` now takes the blocks of such an inode from the list of removed inodes, which only changes with the journal locked. If that fails, or the root directory cannot be opened, the check does not start.
 
 Found by mounting fuzzed BFS images in the kernel, and with checkfs directly after `stress-ng --revio --filerace` and `rm -rf`. Haiku has the same code.
+
+## Update after review (2026-12-16)
+
+`checkfs` did not report an attribute or index directory it could not open; that only went to the syslog, or nowhere. With the added commit, such a directory is put on the stack as well, but without a reference. `Next()` tries to open it again and lets `checkfs` report it if that fails.
+
+Test: the block that should hold the directory's inode holds file data instead, on both architectures.
+
+| | main | before this update | now |
+|---|---|---|---|
+| attribute directory | x86 gcc2: panic "put_vnode(...): not found!"; x86_64: the test stopped, no message captured | not in the report | "could not be opened" |
+| index directory | not reached | not in the report | "could not be opened" |
+
+- The panic on an undamaged volume is now captured on x86_64 too: main's BFS, `stress-ng --filerace 2` for 60 s, then `checkfs -c`: "ASSERT FAILED (vfs.cpp:1072): oldRefCount > 0", from `FileSystemVisitor::Next()` through `put_vnode()`, after the first run. With the fixes, on the same kernel, 8 of 8 such runs pass.
+- Not changed here: for an entry of a directory that cannot be opened, `checkfs` still shows the error under the next name, or not at all if none follows. That is an old bug.
+- The fixes of this review round for #1495, #1496, #1502, #1504, #1506, #1511 and #1512 in one build: `stress-ng` filerace, dir, rename, xattr (which ended at once), dentry and metamix on a 4 GB volume with 2 KiB blocks, two runs of up to 60 s each, `checkfs -c` after every run. x86 gcc2 VM: 12 of 12 checks without a complaint. x86_64 VM: 24 of 24 (the series twice, on main 3e9fde9135), and 40 further runs of filerace, also without a complaint.
+- An earlier x86_64 series stopped giving output in or after its second filerace run, until a time limit of 25 minutes ended it. No debugger output was taken, so the cause is not known; it did not happen again in the runs above.
+- Each of these PRs also builds alone without warnings (x86_64, bfs of main c95e3026c6).
+- Hard resets under the same kind of load: afterwards there are files that cannot be opened, on the x86 gcc2 VM with unchanged BFS as well as with these fixes; on x86_64 only the fixes were tested, with the same result. That is a separate problem which this PR does not change. The earlier results below ("no lost or doubly used blocks" after hard resets) do not cover it.
 
 ## Found by / Other systems
 
@@ -46,6 +61,3 @@ First version, on main ee10160f62 with all 20 BFS fixes, kernel from the nightly
 Assisted-by: Claude Opus 5.5
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-
-
