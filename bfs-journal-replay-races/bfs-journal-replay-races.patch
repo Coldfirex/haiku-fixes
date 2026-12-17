@@ -1,4 +1,4 @@
-From da067ab4dc1b7b5a3659565296d17112aed5114f Mon Sep 17 00:00:00 2001
+From b9c67aaed826e0008539f3560f18c66586e05ffe Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Tue, 1 Dec 2026 09:02:17 -0600
 Subject: [PATCH] bfs: fix journal races that can make replay skip or misread a
@@ -30,10 +30,10 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  1 file changed, 24 insertions(+), 12 deletions(-)
 
 diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
-index acbde9d25..3965b87bc 100644
+index 39cbd82f27..6a22cff333 100644
 --- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
 +++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
-@@ -673,11 +673,10 @@ Journal::_TransactionWritten(int32 transactionID, int32 event, void* _logEntry)
+@@ -684,11 +684,10 @@ Journal::_TransactionWritten(int32 transactionID, int32 event, void* _logEntry)
  
  	journal->fUsed -= logEntry->Length();
  	journal->fEntries.Remove(logEntry);
@@ -47,7 +47,7 @@ index acbde9d25..3965b87bc 100644
  
  	if (update) {
  		if (superBlock.log_start == superBlock.log_end)
-@@ -691,6 +690,9 @@ Journal::_TransactionWritten(int32 transactionID, int32 event, void* _logEntry)
+@@ -702,6 +701,9 @@ Journal::_TransactionWritten(int32 transactionID, int32 event, void* _logEntry)
  
  		journal->fVolume->LogStart() = superBlock.LogStart();
  	}
@@ -57,7 +57,7 @@ index acbde9d25..3965b87bc 100644
  }
  
  
-@@ -878,7 +880,22 @@ Journal::_WriteTransactionToLog()
+@@ -896,7 +898,22 @@ Journal::_WriteTransactionToLog()
  	logEntry->SetTransactionID(fTransactionID);
  #endif
  
@@ -81,7 +81,7 @@ index acbde9d25..3965b87bc 100644
  
  	fVolume->SuperBlock().flags = SUPER_BLOCK_DISK_DIRTY;
  	fVolume->SuperBlock().log_end = HOST_ENDIAN_TO_BFS_INT64(logPosition);
-@@ -887,20 +904,15 @@ Journal::_WriteTransactionToLog()
+@@ -905,20 +922,15 @@ Journal::_WriteTransactionToLog()
  
  	fVolume->LogEnd() = logPosition;
  	T(LogEntry(logEntry, fVolume->LogEnd(), true));
@@ -106,5 +106,5 @@ index acbde9d25..3965b87bc 100644
  		fTransactionID = cache_detach_sub_transaction(fVolume->BlockCache(),
  			fTransactionID, _TransactionWritten, logEntry);
 -- 
-2.56.1.windows.1
+2.56.1.windows.2
 

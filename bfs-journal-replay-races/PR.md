@@ -1,0 +1,36 @@
+Title: bfs: fix journal races that can make replay skip or misread a log entry
+Branch: bfs-journal-replay-races
+
+DRAFT, not ready: lines marked OPEN need results.
+
+After a crash, BFS replays the log entries between the log start and the log end in the superblock. Two ordering mistakes can make that go wrong:
+
+- The log end was written to the superblock before the new log entry itself was flushed to the disk. A crash in between can leave a log end that covers blocks which were never written, and replay then works with whatever was there before. Now the drive cache is flushed first.
+- A new entry was added to the list of entries only after the log end included it, with a drive cache flush in between. If the previous entry finished writing back in that window, `_TransactionWritten()` found no next entry and moved the log start to the log end, past the new entry. After a crash that entry was not replayed. Now the entry and the log end are published together under `fEntriesLock`, and `_TransactionWritten()` writes the superblock under the same lock.
+
+This costs one more drive cache flush per log write; see the numbers below.
+
+## Found by / Other systems
+
+- **Found by:** crash tests while working on the BFS stalls in Haiku ticket #15585.
+- **Other systems:** Haiku master, air/OS and R5OS have the same order as RenkuOS (checked 2026-12-16).
+
+## Revert plan
+
+Revert the commit. The on-disk format does not change, so volumes need no repair or conversion.
+
+## How this was tested
+
+- Race, x86_64 VM: a debug build reports when the log start moves past an entry that is neither in the list nor written back, with a 300 ms pause to widen the window. 4 workers, 13 runs of 120 s each: 7 hits before, 0 after. On the x86 gcc2 VM neither build hit it in 13 runs each.
+- Crash tests from 2026-12-01 on both VMs: 20 of 20 crashes left a clean volume with and without the change. On a nearly full volume BFS was damaged within two crashes, with and without the change; that is a separate bug.
+- OPEN: hard resets and stress-ng file system stressors on current main, x86 gcc2 and x86_64, with "bfs: flush the drive cache before moving the log start" applied too.
+- Speed on real hardware (Dell XPS 15 9560, x86_64, USB hard disk Seagate 2 TB), 50000 small files in 100 folders, median of 3 runs: create 42.7 s before, 42.1 s after; delete 22.2 s before, 22.5 s after. `checkfs` clean after every run.
+
+## Known limits
+
+- The effect of the first change, a drive losing its cache, was not reproduced: a VM reset does not lose what the virtual disk has already accepted.
+- SSDs were not measured.
+
+Assisted-by: Claude Opus 5.5
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
