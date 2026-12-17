@@ -19,3 +19,8 @@ More holes found by reading, all covered by the patch:
 Not covered: if a dup(), fork() or SCM_RIGHTS transfer adds a slot at the same time as the last put_fd(), nobody does the early close, and
 the forced unmount waits until the descriptor is closed (as before). src/tools/fs_shell/fd.cpp has the old code too; not changed.
 Next: build main + delay.diff and the patch + delay.diff, run fdrace close and poll on both, x86_64 and VM 109; then select, soak, issue script.
+
+2026-12-17, explains the panic of the issue (from reading, to be shown with fdrace dup): dd opens its output, calls dup2() and closes the first
+descriptor (fd_reopen). Both slots share one descriptor: ref 2, open 2. If the forced unmount gets in after close() has emptied its slot,
+disconnect_mount_or_vnode_fds() holds ref 3 at open 2 and takes the early branch; close() then finds previous 2, open 1, the flag set and ops not
+yet NULL, and takes it as well: close_fd_index -> put_fd -> file_free_fd -> bfs_free_cookie, as in the issue's trace.

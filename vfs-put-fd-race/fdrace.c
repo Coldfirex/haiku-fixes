@@ -1,6 +1,8 @@
-/* fdrace close|poll <mount point> [writers]: use an open file around a forced unmount of its volume (scratch disk only!).
+/* fdrace close|dup|poll|poll <mount point> [writers]: use an open file around a forced unmount of its volume (scratch disk only!).
  * close: threads write to one descriptor, the volume is unmounted by force, and the descriptor is closed shortly after it was
  *        disconnected. To hit the window reliably, the kernel needs the delay of delay.diff.
+ * dup:   threads call dup() and close() on the descriptor all the time, like dd, which opens its output, calls dup2() and closes the
+ *        first descriptor. Better with the delay, too.
  * poll:  a thread waits in poll() on the file during the forced unmount, then the descriptor is closed. Needs no delay.
  * gcc -o fdrace fdrace.c -lbe */
 #include <errno.h>
@@ -30,6 +32,18 @@ static void* writer(void* arg)
 	return NULL;
 }
 
+static void* duper(void* arg)
+{
+	long count = 0;
+	int fd;
+	while ((fd = dup(sFD)) >= 0) {
+		close(fd);
+		count++;
+	}
+	printf("dup %ld: %ld times, then %s\n", (long)arg, count, strerror(errno));
+	return NULL;
+}
+
 static void* poller(void* arg)
 {
 	struct pollfd p = { sFD, 0, 0 };
@@ -51,10 +65,11 @@ int main(int argc, char** argv)
 {
 	char path[1024];
 	pthread_t threads[16], unmountThread;
-	int i, isPoll, count;
+	int i, isPoll, isDup, count;
 	if (argc < 3)
 		return 2;
 	isPoll = strcmp(argv[1], "poll") == 0;
+	isDup = strcmp(argv[1], "dup") == 0;
 	sMount = argv[2];
 	count = isPoll ? 1 : argc > 3 ? atoi(argv[3]) : 4;
 	if (count < 1 || count > 16)
@@ -67,7 +82,7 @@ int main(int argc, char** argv)
 		return 1;
 	}
 	for (i = 0; i < count; i++)
-		pthread_create(&threads[i], NULL, isPoll ? poller : writer, (void*)(long)i);
+		pthread_create(&threads[i], NULL, isPoll ? poller : isDup ? duper : writer, (void*)(long)i);
 	pthread_create(&unmountThread, NULL, unmounter, NULL);
 	if (isPoll)
 		pthread_join(threads[0], NULL);
