@@ -147,3 +147,5 @@ until it was stopped at 11:28. Stacks: evidence/deadlock-109-2026-12-16.txt. The
 The vnode undertaker waits for the same lock, so deleted files stay busy and "vnode ... is busy!" is logged without end.
 With this patch the notifier leaves the freeing to the undertaker, so 3 cannot wait for 1. To do: the same load with this patch,
 60 minutes or more.
+
+- 2026-12-17: rebased on main 535b0729ea without changes (branch pw-stack, on top of page-writer-unwritable-rest). No kernel change in main since 3e9fde9135. Not yet built there.

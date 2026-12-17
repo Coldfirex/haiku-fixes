@@ -54,3 +54,10 @@ Output: page-writer-failed-writes/evidence/soak-newmain-109-x86.out
 
 Note 2026-12-16 on checkfs: the soak scripts showed only the last 6 lines of checkfs, so other messages ("invalid b+tree" and the like) could
 have been missed. The soaks prove only the three block counters. Repeat one soak per arch with the full output before submitting.
+
+## Review and rebase, 2026-12-17
+- Rebased on main 535b0729ea (branch pw-stack: page-writer-unwritable-rest, vfs-notifier-vnode-free, this one). No kernel change in main since 3e9fde9135.
+- Only do_cache_io() calls WaitIfOverQuota(); it reports what was written so far, or the error.
+- Found by reading: the "half of the queue failed" test counted pages the page writer does not even try (deleted files, see
+  page-writer-unwritable-rest). With more than half of the queue like that, writes to a removed disk could still wait forever.
+  Those pages no longer count there. Not built or tested yet: all results above are for the version before.

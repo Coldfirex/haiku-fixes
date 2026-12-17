@@ -1,4 +1,4 @@
-From 464cadeb122b3e09015e2a8fa37bbb1b4a7b5c70 Mon Sep 17 00:00:00 2001
+From 5bffbec16e3f0228abaa3c8640d8b46862e975af Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Wed, 16 Dec 2026 00:07:02 -0600
 Subject: [PATCH] kernel/vm: fail writes when the page writer cannot write
@@ -21,8 +21,8 @@ Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
  src/system/kernel/vm/ModifiedPageQueue.h |  5 ++
- src/system/kernel/vm/vm_page_writer.cpp  | 95 +++++++++++++++++++++---
- 2 files changed, 89 insertions(+), 11 deletions(-)
+ src/system/kernel/vm/vm_page_writer.cpp  | 97 +++++++++++++++++++++---
+ 2 files changed, 91 insertions(+), 11 deletions(-)
 
 diff --git a/src/system/kernel/vm/ModifiedPageQueue.h b/src/system/kernel/vm/ModifiedPageQueue.h
 index c367f8edb1..33d077624d 100644
@@ -48,7 +48,7 @@ index c367f8edb1..33d077624d 100644
  private:
  	static	ConditionVariable	sUnderQuotaCondition;
 diff --git a/src/system/kernel/vm/vm_page_writer.cpp b/src/system/kernel/vm/vm_page_writer.cpp
-index 0320fa9c9e..54c173396b 100644
+index 0320fa9c9e..1437e989c9 100644
 --- a/src/system/kernel/vm/vm_page_writer.cpp
 +++ b/src/system/kernel/vm/vm_page_writer.cpp
 @@ -57,6 +57,11 @@
@@ -207,7 +207,7 @@ index 0320fa9c9e..54c173396b 100644
  	if (wrapperPool != stackWrappersPool) {
  		delete[] wrapperPool;
  		delete[] wrappers;
-@@ -1109,6 +1149,33 @@ ModifiedPageQueue::IsOverQuota(page_num_t additionalPages)
+@@ -1109,6 +1149,35 @@ ModifiedPageQueue::IsOverQuota(page_num_t additionalPages)
  }
  
  
@@ -233,7 +233,9 @@ index 0320fa9c9e..54c173396b 100644
 +ModifiedPageQueue::_IsFailing()
 +{
 +	InterruptsSpinLocker _(fLock);
-+	return fFailedPages != 0 && fFailedPages >= fCount / 2
++	// (pages that are not even tried cannot fail, see _SetUnwritablePages())
++	const page_num_t triedPages = fCount - min_c(fUnwritablePages, fCount);
++	return fFailedPages != 0 && fFailedPages >= triedPages / 2
 +		&& system_time() - fFailingSince >= PAGE_WRITER_FAILING_LIMIT;
 +}
 +
@@ -241,7 +243,7 @@ index 0320fa9c9e..54c173396b 100644
  status_t
  ModifiedPageQueue::WaitIfOverQuota(page_num_t additionalPages,
  	bigtime_t timeout, uint32 flags)
-@@ -1127,6 +1194,12 @@ ModifiedPageQueue::WaitIfOverQuota(page_num_t additionalPages,
+@@ -1127,6 +1196,12 @@ ModifiedPageQueue::WaitIfOverQuota(page_num_t additionalPages,
  			return B_OK;
  
  		fPageWriterCondition.WakeUp();
