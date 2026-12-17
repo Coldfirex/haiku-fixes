@@ -84,3 +84,12 @@ Duplicates: open RenkuOS PRs searched again for "page writer", "is busy", "IsOve
 
 Note 2026-12-16 on checkfs: the soak scripts showed only the last 6 lines of checkfs, so other messages ("invalid b+tree" and the like) could
 have been missed. The soaks prove only the three block counters. Repeat one soak per arch with the full output before submitting.
+
+## Soak on current main, 32-bit, 2026-12-16: passed
+VM 109, x86_gcc2, main 3e9fde9135 + this commit only (kernel bb49da2f, new symbol checked with nm, loaded files checked by md5), clean objects.
+6 x 5 min of stress-ng on a 4 GiB disk and /boot with copies and checksums (evidence/soak.sh): 560 copies, 0 bad; no panic, no stall.
+Full checkfs output, exit 0 on both disks: 0 not allocated, 0 already set. /boot: one inode "could not be opened"; the file is fine and two more
+passes named other inodes ("is not becoming unbusy!" in the syslog): the known checkfs bug. 536192 blocks could be freed, as before the soak.
+stress-ng failures: revio ftruncate ENOSPC on the 4 GiB disk, twice, as in every soak.
+About 1.04 million "is busy!" lines on the serial log, so the log flood under Known limits remains.
+x86_64 builds: kernels c253ecc7 (main) and 4fd756c6 (with it), same bfs and nvme_disk. Open: write speed on the laptop, 64-bit soak.
