@@ -139,3 +139,10 @@ stops there. GAP found while checking: when log and superblock writes work, but 
 cache_end_transaction() / cache_detach_sub_transaction() was ignored here too: the next transaction would panic. Fixup on bfs-journal-ioerror-1448
 (be1129769f, fixup-end-transaction-2026-12-17.patch), NOT BUILT OR TESTED. Test needed: fail only writes outside the log and superblock, both
 with and without a detached sub transaction; then unmount, remount (replay), checkfs.
+
+2026-12-17: perf-scaling reproduced a stock panic on VM 108 x86_64 (main 3b4ee74337 + block-cache-failed-read): QEMU blkdebug fails every read of one
+512-byte sector on a second NVMe disk; nvme_disk reads the 4 KiB sector before a write, so writing back BFS blocks 65287-65288 fails. 120 MB file +
+20000 touch -> "could not write back 2 blocks" ~1780 times, then PANIC "no space in log after sync (8 for 1020 blocks)" in _WriteTransactionToLog()
+<- Journal::Unlock() <- bfs_create(). Evidence: block-cache-failed-read/evidence/journal-panic-bad-sector-108-x86_64.txt; setup in perf-scaling's bd64.sh.
+This branch replaces that panic with _FailTransaction() (Journal.cpp ~916-927). => Use this exact setup as the test for this branch and the
+end-transaction fixup: expect an I/O error to the caller, no panic, then unmount, remount, checkfs -c.
