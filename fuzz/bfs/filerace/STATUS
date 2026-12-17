@@ -1,0 +1,12 @@
+stress-ng --filerace 2, 60 s, x86_64 VM, fresh 4 GB BFS volume (2 KiB blocks), checkfs -c after every run (2026-12-16)
+
+v94: soak with the seven BFS review fixes (bfs 04c89374), kernel 19c14711 (no page writer patches; has the modified flag of #1136 by mistake):
+  first filerace run clean, then no output until the script's time limit of 25 minutes. No debugger dump was taken: cause NOT known.
+v100: fr.sh, up to 8 runs each
+  ax  main + #1136 8bd1d987, BFS with the fixes 04c89374          8 of 8 runs, checkfs clean
+  mx  same kernel, main's BFS 1ff99858                             no run finished: checkfs panics after the first one
+  ex  kernel with all our patches + #1136 62ee5c69, BFS with fixes 8 of 8 runs, checkfs clean
+The panic of mx is NOT a hang: "ASSERT FAILED (vfs.cpp:1072): oldRefCount > 0", checkfs -> bfs_ioctl -> FileSystemVisitor::Next() -> put_vnode()
+(v100-main-bfs-panic.txt). It is the bug #1511 fixes (removed inodes that can no longer be opened), on an undamaged volume.
+The stall of v94 was not seen again in these 16 runs.
+Next: v101, the same BFS on main 3e9fde9135 with and without page-writer-unwritable-rest.

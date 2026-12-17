@@ -1,0 +1,3 @@
+# b100.sh: packages only: ax = main kernel + fixes, mx = main kernel + main's bfs, ex = kernel with the page writer patches (and #1136) + fixes
+cd ~/b64; pk() { rm -rf pkgdir; mkdir pkgdir; package extract -C pkgdir /system/packages/haiku-r1*.hpkg; cp out/kernel.$3 pkgdir/kernel_x86_64; cp out/stack.fix pkgdir/add-ons/kernel/network/stack; cp out/bfs.$4 pkgdir/add-ons/kernel/file_systems/bfs; sed -i "s/^\(version[[:space:]].*\)-[0-9]*\$/\1-$2/" pkgdir/.PackageInfo; package create -C pkgdir haiku-$1.hpkg > pkg.log 2>&1; echo "pkg $1 rc $?"; }
+pk ax 9911 eb all; pk mx 9912 eb vm; pk ex 9913 ee all; md5sum out/kernel.e? out/bfs.all out/bfs.vm | cut -c1-8,33-; sync; echo B64END

@@ -1,0 +1,80 @@
+PANIC: ASSERT FAILED (../src/system/kernel/fs/vfs.cpp:1072): oldRefCount > 0; vnode 0xffffffff9e927420
+
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 539 "checkfs" running on CPU 1
+stack trace for thread 539 "checkfs"
+    kernel stack: 0xffffffff81a56000 to 0xffffffff81a5b000
+      user stack: 0x00007f15236fe000 to 0x00007f15276fe000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81a5aa00 (+  32) ffffffff8016cd3b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff81a5aa50 (+  80) ffffffff800be7d0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff81a5aab0 (+  96) ffffffff800c0059   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff81a5ab10 (+  96) ffffffff800c03e6   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff81a5ac00 (+ 240) ffffffff800c07d4   <kernel_x86_64> panic + 0xb4
+ 5 ffffffff81a5ac50 (+  80) ffffffff80115b08   <kernel_x86_64> dec_vnode_ref_count[clone .isra.0] (vnode*, bool, bool) + 0x1d8
+ 6 ffffffff81a5ac80 (+  48) ffffffff8011eee0   <kernel_x86_64> put_vnode + 0xa0
+ 7 ffffffff81a5ae00 (+ 384) ffffffff81593e95   <bfs> FileSystemVisitor::Next() + 0x185
+ 8 ffffffff81a5aea0 (+ 160) ffffffff815a57c8   <bfs> bfs_ioctl(fs_volume*, fs_vnode*, void*, unsigned int, void*, unsigned long) + 0x88
+ 9 ffffffff81a5af00 (+  96) ffffffff80103c3b   <kernel_x86_64> fd_ioctl(bool, int, unsigned int, void*, unsigned long) + 0x7b
+10 ffffffff81a5af20 (+  32) ffffffff80104cba   <kernel_x86_64> _user_ioctl + 0x3a
+11 ffffffff81a5af30 (+  16) ffffffff8016ebe1   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81a5af30 (end = 0xffffffff81a5aff8)
+ rax 0x99                  rbx 0x0                   rcx 0x1cb701e607c
+ rdx 0x7f15276fd700        rsi 0x377b                rdi 0x5
+ rbp 0x7f15276fd5e0         r8 0xff                   r9 0x0
+ r10 0x190                 r11 0x202                 r12 0x5
+ r13 0x7f15276fd700        r14 0x7f15276fd640        r15 0x8f5c28f5c28f5c29
+ rip 0x1cb701e607c         rsp 0x7f15276fd5c8     rflags 0x202
+ vector: 0x63, error code: 0x0
+12 00007f15276fd5e0 (+   0) 000001cb701e607c   </boot/system/lib/libroot.so> _kern_ioctl + 0x0c
+13 00007f15276fd8c0 (+ 736) 0000014e10206115   </boot/system/add-ons/disk_syste> BFSPartitionHandle::Repair(bool) + 0x145
+14 00007f15276fda10 (+ 336) 0000015ded81e2b6   </boot/system/bin/checkfs> main + 0x266
+15 00007f15276fda40 (+  48) 0000015ded81e52e   </boot/system/bin/checkfs> _start + 0x3e
+16 00007f15276fda70 (+  48) 000000643b43e975   </boot/system/runtime_loader> runtime_loader + 0x115
+17 0000000000000000 (+   0) 00007fffffdf7258   <commpage> commpage_thread_exit + 0x00
+kdebug> dpaging off
+Unknown command "dpaging". Enter "help" to get a list of all supported commands.
+
+kdebug> message
+PANIC: ASSERT FAILED (../src/system/kernel/fs/vfs.cpp:1072): oldRefCount > 0; vnode 0xffffffff9e927420
+
+kdebug> bt
+stack trace for thread 539 "checkfs"
+    kernel stack: 0xffffffff81a56000 to 0xffffffff81a5b000
+      user stack: 0x00007f15236fe000 to 0x00007f15276fe000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81a5a770 (+  32) ffffffff800c18f9   <kernel_x86_64> invoke_command_trampoline(void*) + 0x19
+ 1 ffffffff81a5a790 (+  32) ffffffff8016cd3b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 2 ffffffff81a5a7e0 (+  80) ffffffff800be7d0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 3 ffffffff81a5a840 (+  96) ffffffff800c1b48   <kernel_x86_64> invoke_debugger_command + 0xe8
+ 4 ffffffff81a5a890 (+  80) ffffffff800c1ce0   <kernel_x86_64> invoke_pipe_segment(debugger_command_pipe*, int, char*) + 0x100
+ 5 ffffffff81a5a8e0 (+  80) ffffffff800c1dfc   <kernel_x86_64> invoke_debugger_command_pipe + 0x9c
+ 6 ffffffff81a5a920 (+  64) ffffffff800c4106   <kernel_x86_64> ExpressionParser::_ParseCommandPipe(int&) + 0x1e6
+ 7 ffffffff81a5a960 (+  64) ffffffff800c555a   <kernel_x86_64> ExpressionParser::EvaluateCommand(char const*, int&) + 0x2ba
+ 8 ffffffff81a5aa50 (+ 240) ffffffff800c5d0f   <kernel_x86_64> evaluate_debug_command + 0x12f
+ 9 ffffffff81a5aab0 (+  96) ffffffff800c0108   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x278
+10 ffffffff81a5ab10 (+  96) ffffffff800c03e6   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+11 ffffffff81a5ac00 (+ 240) ffffffff800c07d4   <kernel_x86_64> panic + 0xb4
+12 ffffffff81a5ac50 (+  80) ffffffff80115b08   <kernel_x86_64> dec_vnode_ref_count[clone .isra.0] (vnode*, bool, bool) + 0x1d8
+13 ffffffff81a5ac80 (+  48) ffffffff8011eee0   <kernel_x86_64> put_vnode + 0xa0
+14 ffffffff81a5ae00 (+ 384) ffffffff81593e95   <bfs> FileSystemVisitor::Next() + 0x185
+15 ffffffff81a5aea0 (+ 160) ffffffff815a57c8   <bfs> bfs_ioctl(fs_volume*, fs_vnode*, void*, unsigned int, void*, unsigned long) + 0x88
+16 ffffffff81a5af00 (+  96) ffffffff80103c3b   <kernel_x86_64> fd_ioctl(bool, int, unsigned int, void*, unsigned long) + 0x7b
+17 ffffffff81a5af20 (+  32) ffffffff80104cba   <kernel_x86_64> _user_ioctl + 0x3a
+18 ffffffff81a5af30 (+  16) ffffffff8016ebe1   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81a5af30 (end = 0xffffffff81a5aff8)
+ rax 0x99                  rbx 0x0                   rcx 0x1cb701e607c
+ rdx 0x7f15276fd700        rsi 0x377b                rdi 0x5
+ rbp 0x7f15276fd5e0         r8 0xff                   r9 0x0
+ r10 0x190                 r11 0x202                 r12 0x5
+ r13 0x7f15276fd700        r14 0x7f15276fd640        r15 0x8f5c28f5c28f5c29
+ rip 0x1cb701e607c         rsp 0x7f15276fd5c8     rflags 0x202
+ vector: 0x63, error code: 0x0
+19 00007f15276fd5e0 (+   0) 000001cb701e607c   </boot/system/lib/libroot.so> _kern_ioctl + 0x0c
+20 00007f15276fd8c0 (+ 736) 0000014e10206115   </boot/system/add-ons/disk_syste> BFSPartitionHandle::Repair(bool) + 0x145
+21 00007f15276fda10 (+ 336) 0000015ded81e2b6   </boot/system/bin/checkfs> main + 0x266
+22 00007f15276fda40 (+  48) 0000015ded81e52e   </boot/system/bin/checkfs> _start + 0x3e
+23 00007f15276fda70 (+  48) 000000643b43e975   </boot/system/runtime_loader> runtime_loader + 0x115
+24 0000000000000000 (+   0) 00007fffffdf7258   <commpage> commpage_thread_exit + 0x00
+kdebug> waiting

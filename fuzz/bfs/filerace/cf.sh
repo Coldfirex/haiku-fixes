@@ -1,0 +1,2 @@
+# cf.sh <mount point> <label>: checkfs, and everything it complains about
+checkfs -c $1 > /tmp/cg.out 2>&1; r=$?; tr '\r' '\n' < /tmp/cg.out > /tmp/cg.txt; echo "$2: rc $r, $(grep -a "nodes checked\|not alloc\|blocks already set\|could be f" /tmp/cg.txt | tr -d '\t' | tr -s ' ' | tr '\n' ' ') COMPLAINTS $(grep -a -c "(inode = " /tmp/cg.txt)"; grep -a "(inode = " /tmp/cg.txt | cut -c1-120 | head -4
