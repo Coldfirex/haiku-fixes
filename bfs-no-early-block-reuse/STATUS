@@ -23,3 +23,13 @@ already exists"). Script and output: fuzz/bfs/hard-resets-32bit/first-build/.
    Fix: PrepareDataAllocation() before the transaction starts. Stock can still hit that panic on a really full disk: separate bug.
 Known, not fixed: if writing the log itself fails (I/O error, no memory), the frees of that batch leak until checkfs.
 Test: fulld.pl. Queued on VM 108 (stock, series, series + fix), then x86_gcc2. Before a PR: fold in, split, test the final code again on both.
+2026-12-17 06:38, VM 108 (x86_64), main f64d4b9480 + #1511 + #1532, loads checked: finding 3 is REAL, and fixed by the fixup.
+fulld.pl (240 s, 5 MiB free; write, truncate, 200 KiB attribute, 400 char symlink, each after deleting 1 MiB):
+  series without the fixup: PANIC "transaction 4 aborted, inode ... still around!" soon after the start (evidence/vm108-panic-without-fixup.txt,
+                            read from the VM's memory, the screen does not show KDL)
+  series + fixup:           62583 steps, 0 false "no space", 0 wrong contents, checkfs clean
+  stock:                    80733 steps, 0, 0, clean
+Series + fixup also: reuse2.pl nearly full, old files left / damaged: 2 s 214/0, 3, 4 and 6 s 78/0 (stock 500/154, 500/117, 500/377, 500/377);
+12 hard resets: 0 of 10019 names unreadable; stress-ng 12 of 12 clean (xattr does nothing here).
+fulld.pl is 22 % slower with the series than stock (one run each, VM): flushes on a full disk. Findings 1 and 2 were not seen in a test; 2 needs a volume
+with more than about 1000 bitmap blocks. Next: the same on x86_gcc2.

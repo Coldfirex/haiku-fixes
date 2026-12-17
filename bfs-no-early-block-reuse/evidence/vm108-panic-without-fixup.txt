@@ -1,0 +1,75 @@
+memory 4095 MiB
+15706M
+-rw-r----- 1 root root 3221225472 Dec 17 06:39 /var/lib/vz/vm108-hang-claude.mem
+     26 ASSERT FAILED (%s:%d): %s
+     21 ASSERT FAILED (%s:%d): %s; list: %p, element: %p
+     21 ASSERT FAILED (%s:%d): %s; list: %p
+      6 panic@KERNEL_BASE
+      5 DEV=/dev/disk/scsi/0/0/0/raw; df | grep -q scsi/0/0/0 && { echo REFUSED: mounted; exit 1; }; [ "$(dd if=$DEV bs=1048576 skip=4095 count=2 2>/dev/null | wc -c)" -eq 1048576 ] || { echo REFUSED: not 4 GiB; exit 1; 
+      3 ASSERT FAILED (%s:%d): %s; %s
+      2 Welcome to Kernel Debugging Land...
+      2 blocks already set!
+      2 ASSERT FAILED (%s:%d): %s; page: %p @! page -m %p
+      1 X11 display already set.
+      1 transaction %d aborted, inode %p still around!
+      1 ServerWindow %s: Message AS_VIEW_CREATE_ROOT: fCurrentView already set!!
+      1 %s: block_run(%d, %u, %u): blocks %ld - %ld are already set!
+      1 Refused requests already set
+      1 Permitted requests already set
+      1 panic: yylex, *s=%u
+      1 panic: utf16_to_utf8%s: odd bytelen %lu
+      1 panic: unrecognised builtin_const value %ld
+      1 panic: unknown regstclass %d
+      1 panic: unknown OA_*: %x
+==
+PANIC: %d/%d CPUs are not trapped in the kernel debugger!
+Welcome to Kernel Debugging Land...
+Current thread pointer is unset, but should be %p
+Current thread pointer is %p, which is an address we can't read from.
+Thread %d "%.64s" running on CPU %d
+The thread's CPU pointer is %p, but should be %p.
+The thread's team pointer is %p, which is an address we can't read from.
+%s can only be run as part of a pipe!
+debugger command for "%s" and aliases:
+debugger commands starting with "%s":
+Lists all debugger commands or those starting with "name".
+Connects to a remote gdb connected to the serial port.
+<expression>
+Evaluates the given expression and prints the result.
+Evaluates the given expression and prints the result
+Prints a human-readable description for the given numeric error
+  <error>  - The numeric error code.
+Prints a human-readable description for an error code
+Toggles fault handling on (1) or off (0).
+Toggles fault handling for debugger commands
+<maxLines>
+Should be used in a command pipe. It prints only the first
+<maxLines> lines of output from the previous command in the pipe and
+silently discards the rest of the output.
+Prints only the first lines of output from another command
+[ <maxLines> ]
+--
+PANIC: transaction 4 aborted, inode 0xffffffff9e683a00 still around!
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 17 "block notifier/writer" running on CPU 1
+stack trace for thread 17 "block notifier/writer"
+    kernel stack: 0xffffffff811cf000 to 0xffffffff811d4000
+frame                       caller             <image>:function + offset
+ 0 ffffffff811d3aa0 (+  32) ffffffff801706fb   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff811d3af0 (+  80) ffffffff800bee90   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff811d3b50 (+  96) ffffffff800c0719   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff811d3bb0 (+  96) ffffffff800c0aa6   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff811d3ca0 (+ 240) ffffffff800c0e94   <kernel_x86_64> panic + 0xb4
+ 5 ffffffff811d3d00 (+  96) ffffffff80051ae0   <kernel_x86_64> flush_pending_notifications(_GLOBAL__N_1::block_cache*) + 0x1e0
+ 6 ffffffff811d3fb0 (+ 688) ffffffff800549db   <kernel_x86_64> block_notifier_and_writer(void*) + 0x6b
+ 7 ffffffff811d3fd0 (+  32) ffffffff80095f18   <kernel_x86_64> common_thread_entry(void*) + 0x38
+ 8 0000000000000000 (+   0) ffffffff811d3fe0   159:block notifier/writer_17_kstack@0xffffffff811cf000 + 0x4fe0
+kdebug> age_inquiry: 
+ahci: sg_memcpy phyAddr 0x2249a590, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+identify(55, 0xffffffff9e2085b8)
+raw_command: 
+ahci: AHCIPort::ScsiExecuteRequest port 0 unsupported request opcode 0x43
+ahci: sg_memcpy phyAddr 0x20bdd8a0, size 32
+ls: cannot access '/var/lib/vz/vm108-hang-claude.mem': No such file or directory
