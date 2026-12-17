@@ -20,7 +20,7 @@ read it has been freed. Found by alan-be in review of the first version, which h
 
 ## Duplicates
 RenkuOS PRs searched 2026-12-17 (block_cache, busy_reading): none. Haiku master has the same code (read 2026-12-17).
-air/OS and R5OS: to do. Not the same as fuzz/bfs/block-cache-failed-write-lock (alan-be, failed writes).
+Same code in air/OS 682b626136 and Haiku 972e82ff76; R5OS main 13fe5b7876 has it in both of its kernel trees (read 2026-12-17). Not the same as fuzz/bfs/block-cache-failed-write-lock (alan-be, failed writes).
 
 ## To do
 Several threads waiting for one block whose read fails (test kernel with a delay). Test with the fix (running, 32-bit), x86_64, a disk with one unreadable block with and without it, soak, REVIEW.md, PR.md.

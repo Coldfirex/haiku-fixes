@@ -1,0 +1,27 @@
+From 98187ac8e254a82b1e7f16f78719f6ad0c634362 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 17 Dec 2026 15:07:07 -0600
+Subject: [PATCH] TEST ONLY: wait after a failed block read
+
+---
+ src/system/kernel/cache/block_cache.cpp | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/src/system/kernel/cache/block_cache.cpp b/src/system/kernel/cache/block_cache.cpp
+index a08bc4c8ad..f11153a07d 100644
+--- a/src/system/kernel/cache/block_cache.cpp
++++ b/src/system/kernel/cache/block_cache.cpp
+@@ -2210,6 +2210,10 @@ retry:
+ 
+ 		ssize_t bytesRead = read_pos(cache->fd, blockNumber * blockSize,
+ 			block->current_data, blockSize);
++		if (bytesRead < blockSize) {
++			dprintf("TESTDELAY: block %" B_PRIdOFF "\n", blockNumber);
++			snooze(500000);
++		}
+ 
+ 		rw_lock_write_lock(&cache->lock);
+ 		if (bytesRead < blockSize) {
+-- 
+2.56.1.windows.2
+

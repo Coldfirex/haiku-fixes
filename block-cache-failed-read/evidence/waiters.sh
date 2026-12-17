@@ -1,0 +1,11 @@
+# waiters.sh <device>: 8 threads look up names in the same directory block at once, and the read of that block fails (the image file was cut).
+# All must come back with an error, and the volume must unmount. The test kernel waits 0.5 s after a failed read, so that the others wait for the block.
+D=$1; O=/mnt/wtO; M=/mnt/wtI; bad=0; case $(df /boot | grep -o '/dev/disk[^ ]*') in $D|${D%raw}*) echo "that is the boot disk"; exit 1;; esac
+mkdir -p $O $M ~/wt; rm -f ~/wt/*; mkfs -t bfs -q -o "block_size 2048" $D wtO > /dev/null 2>&1 && mount -t bfs $D $O || { echo "no scratch disk"; exit 1; }
+for r in 1 2 3; do I=$O/img$r; dd if=/dev/zero of=$I bs=1M count=200 2> /dev/null; mkfs -t bfs -q -o "block_size 2048" $I in$r > /dev/null 2>&1; mount -t bfs $I $M || { echo "round $r: no mount"; exit 1; }
+	head -c 120000000 /dev/zero > $M/fill; mkdir $M/d; (cd $M/d && seq -f 'a-name-of-some-length-%06g' 1 20000 | xargs touch); sync; unmount $M; mount -t bfs $I $M || { echo "round $r: no second mount"; exit 1; }
+	ls -d $M/d/a-name-of-some-length-000001 > /dev/null || { echo "round $r: warm up failed"; exit 1; }; truncate -s 2000000 $I; S=$(grep -c TESTDELAY /var/log/syslog)
+	for i in 0 1 2 3 4 5 6 7; do (ls -d $M/d/a-name-of-some-length-01500$i > ~/wt/out$r.$i 2>&1; echo "exit $?" > ~/wt/done$r.$i) > /dev/null 2>&1 < /dev/null & done; sleep 15
+	n=$(ls ~/wt/done$r.* 2> /dev/null | wc -l); sleep 2; echo "round $r: $n of 8 lookups came back, $(cat ~/wt/done$r.* 2> /dev/null | grep -vc 'exit 0') with an error; failed reads: $(( $(grep -c TESTDELAY /var/log/syslog) - S ))"; sort ~/wt/out$r.* | sed 's/.*: //' | uniq -c | head -3; [ $n = 8 ] || bad=$((bad+1))
+	(unmount $M > ~/wt/um$r 2>&1; echo $? > ~/wt/umdone$r) > /dev/null 2>&1 < /dev/null & sleep 15; if [ -e ~/wt/umdone$r ]; then echo "round $r: unmount exit $(cat ~/wt/umdone$r) $(cat ~/wt/um$r)"; [ "$(cat ~/wt/umdone$r)" = 0 ] || bad=$((bad+1)); else echo "round $r: unmount still hangs after 15 s"; bad=$((bad+1)); fi; [ $bad = 0 ] || { echo "WAITERS-END bad $bad"; exit 0; }; done
+rm -f $O/img*; sync; checkfs -c $O > /var/shared_memory/ck.txt 2>&1; echo "checkfs exit $?"; tr '\r' '\n' < /var/shared_memory/ck.txt | grep -vE '^ *$|nodes processed'; unmount $O; echo "WAITERS-END bad $bad"
