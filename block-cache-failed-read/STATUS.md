@@ -45,3 +45,6 @@ block 65288, so the waiters each read it again in turn; the image volume unmount
 came back, 7 hang, unmount "busy". Output: evidence/waiters-108-x86_64.txt (first try without: evidence lost to a scratch disk left mounted).
 The outer test volume did not unmount at the end: a mounted image file stays registered as a file disk; plain 2732 does the same
 (checked on VM 108 with an image that never failed), so not this fix.
+
+32-bit, VM 109, the same test: with the fix (kernel 74b56f96) 3 of 3 rounds, 8 of 8 lookups back with an error, block 65288 read 8 times,
+unmount ok, checkfs -c 0/0/0, /boot 0/0; without (ba0d2799) 1 of 8 back, unmount busy. Output: evidence/waiters-109-x86.txt
