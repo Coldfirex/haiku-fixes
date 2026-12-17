@@ -1,4 +1,4 @@
-State: TESTING (not submitted). PR.md drafted 2026-12-16. Open: laptop A/B (laptop boot disk damaged, waits for its repair), rebase + export the patch from current main, REVIEW.md pass, user approval. Soaks with #1525 passed on both archs.
+State: TESTING (not submitted). Off hold since 2026-12-16: stock 2732 gives the same wrong data (fuzz/vm/low-memory-wrong-data). Open: laptop write-speed A/B, x86_64 and 32-bit build of the rebased commit, user approval.
 topic: t15585 stall lead; "revio" livelock found 2026-12-14 (perf-audit/results/stall-filerace-revio). User 2026-12-14: port the air/OS fix in parts, "yes, start with PR 1".
 branch: page-writer-unwritable-rest (local, worktree S1/wtpw) on RenkuOS/Source main df460eb581
 commit: e1948df5ee (author jmgasper, committer Alan Shearer), Ported-from air/OS 8e4cf38eac20e1521f61f00722b645952902ef64 (in part), Ported-from-license MIT. 2 files +79/-10.
@@ -70,3 +70,14 @@ In the first of those two runs 1 of 272 copies (32 MiB, /boot, 60 GB free) had a
 file was deleted by the script. Second run: 248 copies, none silently wrong; checkfs -c /boot 0 not allocated, 0 already set. Loaded:
 #1525, this patch, vfs-notifier-vnode-free, page-writer-failed-writes, #1495, bfs-abort-group-counters, #1361. Stock can't be
 compared, it stalls first. No PR until this is explained.
+
+## Rebase and REVIEW.md pass, 2026-12-16
+Rebased on main 3e9fde9135 (with #1525 and #1361) without conflicts, commit 746cc59f6b; patch exported again. Not built on that base yet.
+Intake: Signed-off-by, Assisted-by, Ported-from + license MIT present; no new file. Size: 2 files, +79/-10. High-risk path: revert plan in PR.md;
+real-hardware run still missing. No line over 80 columns, git diff --check clean. Section 9, by reading:
+- error paths/locks: the changed continue leaves through cacheLocker's destructor, as the other continues do; fUnwritablePages only under fLock;
+  the rest is taken with no cache lock held.
+- unwritableCache is only compared, never used: if a freed cache's address is reused within a pass, a page is skipped for that pass only.
+- cost: changes made during the 250 ms rest wait for its end; only after a pass that found nothing to write.
+- 32-bit: page_num_t is 32 bits there, the product with the bigtime_t is 64 bits.
+Duplicates: open RenkuOS PRs searched again for "page writer", "is busy", "IsOverQuota": none on this loop.
