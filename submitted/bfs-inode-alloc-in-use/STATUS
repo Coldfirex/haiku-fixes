@@ -39,3 +39,5 @@ x86_64 (running).
 Local, not compiled, not pushed; test queued as v81 on VM 108, 32-bit still to do.
 
 Review round 2026-12-16, x86_64 (VM 108), 32-bit not yet: Review fix f28e4dc717 (local): looks again for up to 2 s. v81 and v84 (full volume) did NOT reach the case, the create never got the freed block, with or without the fix. Not reproduced.
+
+Review round 2026-12-16, x86_gcc2 (VM 109, main c95e3026c6; all seven review fixes in one bfs, f15e18c0; the PRs as they are in another, 30410670), all proven loaded: the stale case was not reached here either (0 of 10). Soak with all fixes: stress-ng filerace, dir, rename, xattr, dentry, metamix, 2 runs each: checkfs clean 12 of 12. 8 hard resets under load: 0 not allocated, 0 already set each time; leaked blocks grow with every reset, control with main's bfs running.

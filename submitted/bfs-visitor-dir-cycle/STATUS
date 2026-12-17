@@ -8,3 +8,5 @@ needs #1511 merged first (stacked: two commits until then); then rebase.
 2026-12-16 12:10: x86_64 results added to the description, #1512 is ready for review (no draft any more).
 
 Review round 2026-12-16, x86_64 (VM 108, v85): a directory with a second entry: 2667a7a347 reports it only in the syslog and checkfs shows 0 blocks already set; with d086feb3cd checkfs names it and counts 1. A directory inside itself: main loops and checkfs was killed after 45 s; both versions end. 32-bit not yet.
+
+Review round 2026-12-16, x86_gcc2 (VM 109, main c95e3026c6; all seven review fixes in one bfs, f15e18c0; the PRs as they are in another, 30410670), all proven loaded: directory with a second entry, and a directory inside itself: as on x86_64, the fix reports both, main loops on the second. Soak with all fixes: stress-ng filerace, dir, rename, xattr, dentry, metamix, 2 runs each: checkfs clean 12 of 12. 8 hard resets under load: 0 not allocated, 0 already set each time; leaked blocks grow with every reset, control with main's bfs running.

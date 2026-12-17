@@ -36,3 +36,5 @@ images, removed inodes with attributes.
 2026-12-16 12:10: x86_64 results added to the description, #1511 is ready for review (no draft any more).
 
 Review round 2026-12-16, x86_64 (VM 108, v85): undamaged volume clean. The cases 'attribute/index directory cannot be opened' of v85 did not test that (the block was an attribute directory that opens); repeated as v89.
+
+Review round 2026-12-16, x86_gcc2 (VM 109, main c95e3026c6; all seven review fixes in one bfs, f15e18c0; the PRs as they are in another, 30410670), all proven loaded: attribute or index directory whose block holds file data: main panics (put_vnode: not found; x86_64 stopped there too, v89, no text captured), as it is checkfs leaves it out of its report, with the fix it reports 'could not be opened' (both architectures). Soak with all fixes: stress-ng filerace, dir, rename, xattr, dentry, metamix, 2 runs each: checkfs clean 12 of 12. 8 hard resets under load: 0 not allocated, 0 already set each time; leaked blocks grow with every reset, control with main's bfs running.
