@@ -11,3 +11,11 @@ Probable cause: blocks used again before the transaction that freed them is on d
 v82). Not tested here with that series: next step, by headless-boot.
 Without resets: soak.sh, 12 of 12 checks without any complaint with the review fixes.
 CORRECTION: earlier notes "8 hard resets: 0 not allocated, 0 already set" counted only checkfs's three totals and missed these complaints.
+
+CORRECTION 2026-12-16: the numbers of complaints above are too low, and the file names are wrong.
+Found by the headless-boot session; confirmed by reading FileSystemVisitor::Next() (main c95e3026c6 and the branch of #1512):
+when an entry of a directory can't be opened, Next() calls OpenInodeFailed() and goes on ("if (status == B_OK) continue;") instead of returning
+to checkfs. The error is then shown under the next entry that opens; several in a row count once; if no entry follows, it is not shown at all.
+Their count with stock BFS on VM 109 (main f64d4b9480): after the first reset 132 of 2265 names can't be read (checkfs: 58), after the third 667 of 7064 (150).
+Count with "find <dir> > /dev/null", not with checkfs or ls.
+Idea for a fix: return there, as the second commit of #1511 does for nodes from the stack. Not written or tested; own PR after #1511.
