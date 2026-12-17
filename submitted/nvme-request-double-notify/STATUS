@@ -57,3 +57,7 @@ So the drive's firmware hangs; the registers only show old values. Nothing the d
 Health log before it: 1% used, 0 media errors, 0 error log entries.
 Pattern: both failures today came in that test right after sync + pause, i.e. the first I/O after a few idle seconds. Next: the same test in a loop with ASPM off.
 The BFS assertion (kernel_interface.cpp:384, rm) that stopped the machine is a follow-up of the failed I/O: an aborted unlink; perf-scaling fixes it.
+
+2026-12-17 10:33, running: perf-scaling's write test (wr-remote3.sh), 3 passes after each restart, 2 restarts per block, blocks in turn with ASPM off (driver 28fbd767)
+and as usual (23a5a2b9), same haiku package otherwise (2914-9701/-9702); stops at the first failure (evidence/alt.sh, wrloop.sh). checkfs -c /boot before it: 0 / 0 / 5, exit 0.
+Linux has no quirk entry for this drive (1c5c:1285; it has 1504, 174a, 1d59 of the same maker), checked in pci.c and core.c of master on 2026-12-17.
