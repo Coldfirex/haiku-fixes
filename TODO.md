@@ -563,6 +563,6 @@ To reproduce without the debugger: pause the disk in QEMU, or a blkdebug /
 throttled drive, for more than the driver's 20 s timeout.
 Log: perf-audit/results/disk-timeout-109/serial.txt
 - BFS: a repairing checkfs can leave blocks of files that grow meanwhile marked as free (fuzz/bfs/repair-misses-growing-files)
-- **vfs, RenkuOS issue #1552 (panic at close() after a forced unmount):** double `fd_free` in `put_fd()`, read in main, not reproduced; plan in vfs-put-fd-race/STATUS. Reachable on main since #1361 merged: next after the current BFS round.
 - **kernel, zeros from read() with memory nearly full:** cured by PR #1136 (idumych, open), not by #1546; see fuzz/vm/low-memory-wrong-data/STATUS. If #1546 is merged instead, the `modified` flag must follow. Separate: `read_from_file()` ignores a short transfer (read only, small fix).
 - **checkfs reports an entry it cannot open under the wrong name, or not at all:** `FileSystemVisitor::Next()` goes on after `OpenInodeFailed()` for directory entries. Old bug, also in main. Own small PR after #1511; look at `TreeIterationFailed()` and `OpenBPlusTreeFailed()` there too. See fuzz/bfs/hard-resets-32bit/STATUS.
+- **vfs, follow-ups of #1558:** a dup()/fork()/SCM_RIGHTS at the same time as the last put_fd() leaves a disconnected descriptor open, and the forced unmount waits for it; src/tools/fs_shell/fd.cpp has the old put_fd(); "2 blocks could be freed" after dd loads with forced unmounts, on main too. See submitted/vfs-put-fd-race/STATUS.

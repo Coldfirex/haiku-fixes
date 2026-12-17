@@ -1,4 +1,4 @@
-State: PATCH TESTED on x86_64 and x86_gcc2 (2026-12-17), PR.md ready, PR not open yet. RenkuOS issue #1552 (filed for KevinAdams05): after a forced unmount under writes, a later close() panics in bfs_free_cookie(). #1361 is merged, so main can reach it now.
+State: SUBMITTED 2026-12-17 as RenkuOS PR #1558 (56db724b0b), tested on x86_64 and x86_gcc2, waiting for review RenkuOS issue #1552 (filed for KevinAdams05): after a forced unmount under writes, a later close() panics in bfs_free_cookie(). #1361 is merged, so main can reach it now.
 existing-prs: RenkuOS PRs (put_fd, O_DISCONNECTED, bfs_free_cookie, 1552, forced unmount): none for this. Haiku master has the same put_fd(). R5OS (both copies) and air/OS have it too, checked 2026-12-17 (air/OS adds only module handling).
 From reading main 3e9fde9135, not reproduced:
 1. put_fd(): thread 1 ends a system call on a disconnected descriptor and closes it early (fd_close, fd_free, then ops = NULL). Thread 2 closes the fd meanwhile: previous == 1, ops still set: fd_free runs twice, and the descriptor is freed while thread 1 still uses it.
