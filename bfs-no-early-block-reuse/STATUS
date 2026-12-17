@@ -4,3 +4,7 @@ Branch: bfs-no-early-block-reuse, 3e2656f68a on main f64d4b9480. Patch 0001 is #
 not in a conflict, and an abort after them would have put back a wrong count. Results before this rebase are for the older version (jr-full-old).
 Tests: fuzz/bfs/hard-resets-32bit (names that cannot be read after hard resets), fuzz/bfs/foreign-data-in-file (old files with other data).
 Open: which commit stops the lost names; where the blocks leaked by a reset come from; "no space left" with free space (filerace/enospc); full disk; 64-bit.
+2026-12-17: hard resets, 4 x 12 with the rebased series on x86_gcc2 and x86_64: no unreadable name; stock 669, 4, 284, 932. Old files with other data: 0
+with 1200 MiB free (both) and nearly full (x86_gcc2, reuse2.pl); stock up to 52 of 60 and 226 of 500. stress-ng: 12 of 12 checks clean on both (the 2
+xattr ones do nothing here). Patches 0005, 0006, 0008 and 0009 must go in as ONE commit: 0005 alone is worse than stock (foreign-data-in-file/STATUS).
+Leaked blocks after a reset: files deleted while open, stock the same, separate bug. Open: first build after a reset ("no space left"), running.

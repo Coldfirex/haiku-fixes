@@ -54,3 +54,16 @@ So the hole in stock is shown on both architectures, roomy and nearly full; the 
 case needs a load in which the reuse series still has old files at the reset.
 Names unreadable after 12 hard resets, VM 108: stock 284 and 932, journal fixes only 249, reuse series 0 and 0.
 Leaked blocks: 100 MiB deleted while open, then a hard reset: 51300 blocks stay used, with stock and with the series. No fix yet.
+
+2026-12-17 03:45, headless-boot: nearly full disk settled on VM 109 (x86_gcc2). reuse2.pl (your idea: 500 synced old files, replaced one after the other, other
+files rewritten in between, 186 MiB free after the setup), reset after s seconds; old files left at the reset / of these with other data:
+  reuse series: 2 s 214 / 0, 4 s 316 / 0, 8 s 78 / 0; 12, 18, 25 s: all 500 already replaced
+  stock:        2 s 500 / 176, 4 s 500 / 226; 8 to 25 s: all 500 already replaced
+No failed writes, checkfs found nothing in any round. Not run on x86_64.
+Commits of the series one by one (reuse.pl, 1200 MiB free, reset after 4/10/20/40 s, with #1511 and #1532):
+  up to the log flush (fsync, races, flush):     52 of 60 damaged each time, like stock
+  plus "don't reuse freed blocks" alone:         55 of 60 at 4 s; then all 60 names unreadable. WORSE than stock.
+  whole series:                                  0
+Likely reason for the bad middle step (read in the code, not traced): freed blocks of rewritten files pile up until AllocateBlocks() returns
+B_DEVICE_FULL, then its fallback applies the pending frees and uses the blocks at once. Later commits free blocks allocated in the same batch
+directly and keep that fallback for metadata only. So these commits must be merged together, best as one commit.
