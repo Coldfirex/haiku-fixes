@@ -45,3 +45,15 @@ Results so far: health log: 1% used, 100% spare, 0 media errors, 0 error log ent
 power management are on in the drive's link control (0x142), set by the firmware; RenkuOS has no ASPM code. Idea, not shown: the link does not leave L1.
 diag-aspm-off-test-only.patch switches it off for comparison.
 Not reproduced with the diagnostic driver: load.sh 75 min (85 rounds), then 6 restarts with burst.sh 8 min each (28 rounds). checkfs -c /boot 0/0/0.
+
+2026-12-17 ~09:50, FAILED AGAIN, with diag-test-only.patch (driver 23a5a2b9), during perf-scaling's write test on their base build (main f6b83f977c + #1513),
+in the step after "sync" and a 3 s pause (rm of many small files). KDL photos, kept locally (the drive's serial number is in the log). What they show:
+- exactly one command outstanding on the whole drive: queue 1, sq_tail 637, cq_head 636, a read of 8 blocks at LBA 129688. The completion slot still holds
+  the entry of the previous pass (phase 1 where 0 is awaited, sqhd 637). So the drive took the command and never completed it; no completion was overlooked.
+- CSTS 0x1 (ready, no fatal status), PCI id readable, link up at 8 GT/s x4, no error bits in the PCIe device status. The link is not lost.
+- CC.EN = 0 is accepted as a value (CC 0x460000), but RDY stays 1: for CAP.TO (127 s) and 60 s more.
+- after a function level reset CC is still 0x460000 (a reset would make it 0) and RDY 1 after 30 s; the same after an NVM subsystem reset.
+So the drive's firmware hangs; the registers only show old values. Nothing the driver tried brings it back, only switching off. Why it hangs is open.
+Health log before it: 1% used, 0 media errors, 0 error log entries.
+Pattern: both failures today came in that test right after sync + pause, i.e. the first I/O after a few idle seconds. Next: the same test in a loop with ASPM off.
+The BFS assertion (kernel_interface.cpp:384, rm) that stopped the machine is a follow-up of the failed I/O: an aborted unlink; perf-scaling fixes it.
