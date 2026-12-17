@@ -24,3 +24,9 @@ Possible cause of the two ENOSPC hits too, not shown: those resets hit the same 
 find <object folder> > /dev/null before and after, and keep the folder.
 2026-12-17, headless-boot, VM 109: first jam -j3 build of kernel and bfs after a hard reset, from a clean snapshot each time, 60 GiB free: no ENOSPC, 2 of 2
 fine with stock and 2 of 2 with the reuse series. Not reproduced from a clean disk so far; cause still unknown.
+
+2026-12-17, ENOSPC, new lead from reading, not tested yet: the message says nothing about the disk. bfd_write() (haiku/buildtools binutils 2.46.1,
+bfd/bfdio.c:422) sets errno = ENOSPC for EVERY failed or short write. bfd maps large input sections with mmap(MAP_PRIVATE) (libbfd.c bfd_mmap_local),
+so ld may write() from mapped files that are not loaded. Without #1136 such a write fails with "Bad address" (see fuzz/vm/low-memory-wrong-data), and
+right after a restart nothing is loaded. Test: enospc/coldld.sh (ld -r with the inputs' volume mounted anew before each link), stock and with #1136.
+So no log lines in BFS's B_DEVICE_FULL paths before this is tested.
