@@ -1,4 +1,4 @@
-From bac18830804f723c1f27eeb67c940af2b038cbd4 Mon Sep 17 00:00:00 2001
+From deeca04a2a32ea0d4e036a8eea13141fbed3023b Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Thu, 17 Dec 2026 10:18:11 -0600
 Subject: [PATCH 2/2] bfs: revert the inode when removing an attribute fails
@@ -39,10 +39,10 @@ index b5f279730e..ee9b11369e 100644
  		} else {
  			// The attribute type might have been changed - we need to
 diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
-index 43624b892a..b946fd1d35 100644
+index 61824e3c79..3e70c3e8c4 100644
 --- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
 +++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
-@@ -2048,6 +2048,7 @@ bfs_remove_attr(fs_volume* _volume, fs_vnode* _node, const char* name)
+@@ -2071,6 +2071,7 @@ bfs_remove_attr(fs_volume* _volume, fs_vnode* _node, const char* name)
  		return status;
  
  	Transaction transaction(volume, inode->BlockNumber());

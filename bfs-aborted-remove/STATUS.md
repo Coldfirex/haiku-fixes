@@ -47,6 +47,10 @@ file held open by another process, attributes, 8 workers for 2 minutes, checkfs.
   remount, checkfs -c exit 0 on the scratch disk (0/0/0) and after a restart on /boot (0/0, 88512 could be freed as always on that VM).
 - "unmount: busy" right after a deletion is not new: 8 of 40 rounds with the fixes, 9 of 40 on plain main, each gone at the second try.
   Output of these three: evidence/rename-and-soak-108-x86_64.txt
+- x86_gcc2, VM 109, kernel 9efd8f98, bfs c6ee6ad9, same commits: rename test ok 6/6, soak 6 x 300 s: 528 copies, 0 bad, 0 panics, same after remount,
+  checkfs -c exit 0 on the scratch disk (0/0/0) and after a restart on /boot (0/0, 536164 could be freed as always there). Plain main
+  (51d3dd15, bfs 6a452628): the first such mv panics with the assertion; busy right after a deletion in 7 of 40 rounds, 6 of 40 with the fixes.
+  Proxmox timed out starting the VM once after the soak (VM off for 12 minutes); started by hand. Output: evidence/rename-and-soak-109-x86.txt
 
 ## To do
 x86_gcc2: rename without the fix, soak. Rebase on main, build, submit.
@@ -58,4 +62,5 @@ x86_gcc2: rename without the fix, soak. Rebase on main, build, submit.
   with the journal locked, and while the transaction still holds its reference.
 - Left as it is: status_change_time set in WriteAttribute() without adding the inode to the transaction (after an abort only that time is wrong).
 - Main has moved since 09aa9c9e4f without a change in bfs; rebase before submitting.
-- Open: the same on x86_gcc2 (rename without the fix, soak), rebase.
+- Rebased on main 635ffd7496 (has #965, growing a volume): no conflict, both commits unchanged (range-diff). Read Volume::Grow(): journal locked and empty,
+  no inode in a transaction, so it does not meet this change. Open: final build on that main (both architectures).
