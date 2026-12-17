@@ -248,6 +248,10 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | textcontrol-archive-text | [1381](https://github.com/RenkuOS/Source/pull/1381) | `49d89b39` | BTextControl: always have a text view after unarchiving |
 | view-unarchive-layout | [1379](https://github.com/RenkuOS/Source/pull/1379) | `6f4584c5` | BView: fix unarchiving of shallow archives and of bad child lists |
 | app-init-error-message | [1377](https://github.com/RenkuOS/Source/pull/1377) | `f64d4b94` | BApplication: say why the constructor failed, and exit with an error |
+| dragger-archive-relation | [1394](https://github.com/RenkuOS/Source/pull/1394) | `f54bd7b7` | BDragger: no target when the parent or child of its relation is missing |
+| bitmap-row-size | [1393](https://github.com/RenkuOS/Source/pull/1393) | `841294db` | BBitmap: refuse a row length whose bitmap size does not fit in int32 |
+| unarchiver-legacy-archive | [1392](https://github.com/RenkuOS/Source/pull/1392) | `1963a9a5` | BUnarchiver: no debugger() call for an archive without a manager |
+| tabview-archive-container | [1382](https://github.com/RenkuOS/Source/pull/1382) | `535b0729` | BTabView: fix unarchiving of tab views |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 
