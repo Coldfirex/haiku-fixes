@@ -1,0 +1,149 @@
+
+IPv4::getsockopt(): get unknown option: 1
+Keyboard Requested Halt.
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 2 "idle thread 2" running on CPU 1
+kdebug> bt 978
+stack trace for thread 978 "unmount"
+    kernel stack: 0x81cdd000 to 0x81ce1000
+      user stack: 0x71d2a000 to 0x75d2a000
+frame               caller     <image>:function + offset
+ 0 81ce0d7c (+  80) 8008a881   <kernel_x86> thread_block + 0x101
+ 1 81ce0dbc (+  64) 80058626   <kernel_x86> ConditionVariableEntry<0x81ce0e00>::Wait(uint32: 0x0 (0), int64: 0) + 0xd6
+ 2 81ce0e2c (+ 112) 80050ca0   <kernel_x86> block_cache_delete + 0x100
+ 3 81ce0e6c (+  64) 81592610   <bfs> Volume<0x82ce4800>::Unmount() + 0xc0
+ 4 81ce0e9c (+  48) 815940af   <bfs> bfs_unmount(fs_volume*: 0xdfbe86f0) + 0x1f
+ 5 81ce0f0c (+ 112) 80111c62   <kernel_x86> fs_unmount(char*: NULL, int32: 1976739208, uint32: 0x400 (1024), false) + 0x3a2
+ 6 81ce0f4c (+  64) 8011851e   <kernel_x86> _user_unmount + 0xae
+ 7 81ce0fa8 (+  92) 80166395   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x81ce0fa8 (end = 0x81ce1000)
+ eax 0x6a          ebx 0x129425c      ecx 0x75d28fdc  edx 0x7b0b8114
+ esi 0x75d2a588    edi 0x75d2a54c     ebp 0x75d29008  esp 0x81ce0fdc
+ eip 0x7b0b8114 eflags 0x202     user esp 0x75d28fdc
+ vector: 0x63, error code: 0x0
+ 8 75d29008 (+   0) 7b0b8114   <commpage> commpage_syscall + 0x04
+ 9 75d29098 (+ 144) 0093898d   </boot/system/bin/unmount> main + 0xe1
+10 75d290c8 (+  48) 00938873   </boot/system/bin/unmount> _start + 0x5b
+11 75d29108 (+  64) 01c13f30   </boot/system/runtime_loader> runtime_loader + 0x134
+12 00000000 (+   0) 7b0b8258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 3
+stack trace for thread 3 "thread undertaker"
+    kernel stack: 0x81105000 to 0x81109000
+frame               caller     <image>:function + offset
+ 0 81108f14 (+  80) 8008a881   <kernel_x86> thread_block + 0x101
+ 1 81108f54 (+  64) 80058626   <kernel_x86> ConditionVariableEntry<0x81108f98>::Wait(uint32: 0x0 (0), int64: 0) + 0xd6
+ 2 81108fc4 (+ 112) 800870e4   <kernel_x86> undertaker(void*: NULL) + 0x74
+ 3 81108fe4 (+  32) 8008d576   <kernel_x86> common_thread_entry(void*: 0x81108ff0) + 0x36
+kdebug> bt 9
+stack trace for thread 9 "page writer: default"
+    kernel stack: 0x81b05000 to 0x81b09000
+frame               caller     <image>:function + offset
+ 0 81b08ea4 (+  80) 8008a9a2   <kernel_x86> thread_block_with_timeout + 0x112
+ 1 81b08ef4 (+  80) 800586c2   <kernel_x86> ConditionVariableEntry<0x81b08f64>::Wait(uint32: 0x8 (8), int64: 3000000) + 0x172
+ 2 81b08fc4 (+ 208) 8014f8d7   <kernel_x86> ModifiedPageQueue<0x801fff20>::_PageWriter() + 0x937
+ 3 81b08fe4 (+  32) 8008d576   <kernel_x86> common_thread_entry(void*: 0x81b08ff0) + 0x36
+kdebug> bt 16
+stack trace for thread 16 "vnode undertaker"
+    kernel stack: 0x81b21000 to 0x81b25000
+frame               caller     <image>:function + offset
+ 0 81b24f34 (+  80) 8008a881   <kernel_x86> thread_block + 0x101
+ 1 81b24f74 (+  64) 80058626   <kernel_x86> ConditionVariableEntry<0x81b24f98>::Wait(uint32: 0x0 (0), int64: 0) + 0xd6
+ 2 81b24fc4 (+  80) 8010b5f9   <kernel_x86> vnode_undertaker(void*: NULL) + 0x179
+ 3 81b24fe4 (+  32) 8008d576   <kernel_x86> common_thread_entry(void*: 0x81b24ff0) + 0x36
+kdebug> bt 17
+stack trace for thread 17 "block notifier/writer"
+    kernel stack: 0x81b25000 to 0x81b29000
+frame               caller     <image>:function + offset
+ 0 81b28d94 (+  80) 8008a9a2   <kernel_x86> thread_block_with_timeout + 0x112
+ 1 81b28e04 (+ 112) 8006f46b   <kernel_x86> switch_sem_etc + 0x32b
+ 2 81b28e34 (+  48) 8006f8b1   <kernel_x86> acquire_sem_etc + 0x21
+ 3 81b28fc4 (+ 400) 8004c6d9   <kernel_x86> block_notifier_and_writer(void*: NULL) + 0x49
+ 4 81b28fe4 (+  32) 8008d576   <kernel_x86> common_thread_entry(void*: 0x81b28ff0) + 0x36
+kdebug> bt 52
+stack trace for thread 52 "page writer: /dev/disk/scsi/0/0"
+    kernel stack: 0x81bb1000 to 0x81bb5000
+frame               caller     <image>:function + offset
+ 0 81bb4ea4 (+  80) 8008a9a2   <kernel_x86> thread_block_with_timeout + 0x112
+ 1 81bb4ef4 (+  80) 800586c2   <kernel_x86> ConditionVariableEntry<0x81bb4f64>::Wait(uint32: 0x8 (8), int64: 3000000) + 0x172
+ 2 81bb4fc4 (+ 208) 8014f8d7   <kernel_x86> ModifiedPageQueue<0x828a0d80>::_PageWriter() + 0x937
+ 3 81bb4fe4 (+  32) 8008d576   <kernel_x86> common_thread_entry(void*: 0x81bb4ff0) + 0x36
+kdebug> bt 55
+stack trace for thread 55 "page writer: /dev/disk/scsi/1/0"
+    kernel stack: 0x81bbd000 to 0x81bc1000
+frame               caller     <image>:function + offset
+ 0 81bc0ea4 (+  80) 8008a9a2   <kernel_x86> thread_block_with_timeout + 0x112
+ 1 81bc0ef4 (+  80) 800586c2   <kernel_x86> ConditionVariableEntry<0x81bc0f64>::Wait(uint32: 0x8 (8), int64: 3000000) + 0x172
+ 2 81bc0fc4 (+ 208) 8014f8d7   <kernel_x86> ModifiedPageQueue<0x828a0e80>::_PageWriter() + 0x937
+ 3 81bc0fe4 (+  32) 8008d576   <kernel_x86> common_thread_entry(void*: 0x81bc0ff0) + 0x36
+kdebug> bt 56
+stack trace for thread 56 "page writer: /dev/disk/scsi/1/1"
+    kernel stack: 0x81bc1000 to 0x81bc5000
+frame               caller     <image>:function + offset
+ 0 81bc4ea4 (+  80) 8008a9a2   <kernel_x86> thread_block_with_timeout + 0x112
+ 1 81bc4ef4 (+  80) 800586c2   <kernel_x86> ConditionVariableEntry<0x81bc4f64>::Wait(uint32: 0x8 (8), int64: 3000000) + 0x172
+ 2 81bc4fc4 (+ 208) 8014f8d7   <kernel_x86> ModifiedPageQueue<0x828a0f00>::_PageWriter() + 0x937
+ 3 81bc4fe4 (+  32) 8008d576   <kernel_x86> common_thread_entry(void*: 0x81bc4ff0) + 0x36
+kdebug> bt 61
+stack trace for thread 61 "bfs log flusher"
+    kernel stack: 0x81bc9000 to 0x81bcd000
+frame               caller     <image>:function + offset
+ 0 81bccf14 (+  80) 8008a881   <kernel_x86> thread_block + 0x101
+ 1 81bccf74 (+  96) 8006f5cd   <kernel_x86> switch_sem_etc + 0x48d
+ 2 81bccfa4 (+  48) 8006f889   <kernel_x86> acquire_sem + 0x19
+ 3 81bccfc4 (+  32) 8158da68   <bfs> Journal<0x82960af0>::_LogFlusher(void*: NULL) + 0x28
+ 4 81bccfe4 (+  32) 8008d576   <kernel_x86> common_thread_entry(void*: 0x81bccff0) + 0x36
+kdebug> bt 425
+stack trace for thread 425 "bfs log flusher"
+    kernel stack: 0x8159e000 to 0x815a2000
+frame               caller     <image>:function + offset
+ 0 815a1f14 (+  80) 8008a881   <kernel_x86> thread_block + 0x101
+ 1 815a1f74 (+  96) 8006f5cd   <kernel_x86> switch_sem_etc + 0x48d
+ 2 815a1fa4 (+  48) 8006f889   <kernel_x86> acquire_sem + 0x19
+ 3 815a1fc4 (+  32) 8158da68   <bfs> Journal<0x829670e0>::_LogFlusher(void*: NULL) + 0x28
+ 4 815a1fe4 (+  32) 8008d576   <kernel_x86> common_thread_entry(void*: 0x815a1ff0) + 0x36
+kdebug> bt 428
+stack trace for thread 428 "bfs log flusher"
+    kernel stack: 0x815a6000 to 0x815aa000
+frame               caller     <image>:function + offset
+ 0 815a9f14 (+  80) 8008a881   <kernel_x86> thread_block + 0x101
+ 1 815a9f74 (+  96) 8006f5cd   <kernel_x86> switch_sem_etc + 0x48d
+ 2 815a9fa4 (+  48) 8006f889   <kernel_x86> acquire_sem + 0x19
+ 3 815a9fc4 (+  32) 8158da68   <bfs> Journal<0x82967150>::_LogFlusher(void*: NULL) + 0x28
+ 4 815a9fe4 (+  32) 8008d576   <kernel_x86> common_thread_entry(void*: 0x815a9ff0) + 0x36
+kdebug> bt 440
+stack trace for thread 440 "bfs log flusher"
+    kernel stack: 0xcd148000 to 0xcd14c000
+frame               caller     <image>:function + offset
+ 0 cd14bf14 (+  80) 8008a881   <kernel_x86> thread_block + 0x101
+ 1 cd14bf74 (+  96) 8006f5cd   <kernel_x86> switch_sem_etc + 0x48d
+ 2 cd14bfa4 (+  48) 8006f889   <kernel_x86> acquire_sem + 0x19
+ 3 cd14bfc4 (+  32) 8158da68   <bfs> Journal<0x82964ad0>::_LogFlusher(void*: NULL) + 0x28
+ 4 cd14bfe4 (+  32) 8008d576   <kernel_x86> common_thread_entry(void*: 0xcd14bff0) + 0x36
+kdebug> bt 620
+stack trace for thread 620 "bfs log flusher"
+    kernel stack: 0xcd1f8000 to 0xcd1fc000
+frame               caller     <image>:function + offset
+ 0 cd1fbf14 (+  80) 8008a881   <kernel_x86> thread_block + 0x101
+ 1 cd1fbf74 (+  96) 8006f5cd   <kernel_x86> switch_sem_etc + 0x48d
+ 2 cd1fbfa4 (+  48) 8006f889   <kernel_x86> acquire_sem + 0x19
+ 3 cd1fbfc4 (+  32) 8158da68   <bfs> Journal<0x82966eb0>::_LogFlusher(void*: NULL) + 0x28
+ 4 cd1fbfe4 (+  32) 8008d576   <kernel_x86> common_thread_entry(void*: 0xcd1fbff0) + 0x36
+kdebug> bt 799
+stack trace for thread 799 "bfs log flusher"
+    kernel stack: 0x81c19000 to 0x81c1d000
+frame               caller     <image>:function + offset
+ 0 81c1cf14 (+  80) 8008a881   <kernel_x86> thread_block + 0x101
+ 1 81c1cf74 (+  96) 8006f5cd   <kernel_x86> switch_sem_etc + 0x48d
+ 2 81c1cfa4 (+  48) 8006f889   <kernel_x86> acquire_sem + 0x19
+ 3 81c1cfc4 (+  32) 8158da68   <bfs> Journal<0x82960070>::_LogFlusher(void*: NULL) + 0x28
+ 4 81c1cfe4 (+  32) 8008d576   <kernel_x86> common_thread_entry(void*: 0x81c1cff0) + 0x36
+kdebug> bt 805
+stack trace for thread 805 "page writer: /dev/disk/virtual/"
+    kernel stack: 0xcd1b8000 to 0xcd1bc000
+frame               caller     <image>:function + offset
+ 0 cd1bbea4 (+  80) 8008a9a2   <kernel_x86> thread_block_with_timeout + 0x112
+ 1 cd1bbef4 (+  80) 800586c2   <kernel_x86> ConditionVariableEntry<0xcd1bbf64>::Wait(uint32: 0x8 (8), int64: 3000000) + 0x172
+ 2 cd1bbfc4 (+ 208) 8014f8d7   <kernel_x86> ModifiedPageQueue<0xe02d1d80>::_PageWriter() + 0x937
+ 3 cd1bbfe4 (+  32) 8008d576   <kernel_x86> common_thread_entry(void*: 0xcd1bbff0) + 0x36
+kdebug> cont

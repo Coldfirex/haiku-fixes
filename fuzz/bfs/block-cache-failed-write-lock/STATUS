@@ -6,3 +6,7 @@ that has just seen a busy block can miss the notification, and busy_writing_coun
 Other systems: Haiku master and R5OS: same code. air/OS (36b09c0ce0, part of a rework, #221): unmarks under the lock.
 RenkuOS PRs (search "block_cache"): none for this.
 Test, queued as v74 on VM 108: without the fix, stack and block_cache of the hanging unmount; then with the fix; twice.
+
+2026-12-17, perf-scaling: a hang of the same shape on 32-bit (VM 109, kernel 3bfce31b = main 535b0729ea + their three page writer fixes), image file cut
+while mounted, round 3: unmount waits in block_cache_delete() + 0x100 <- Volume::Unmount(), see stacks-x86_gcc2-trunc3.txt. Same cause likely, not shown.
+They are testing it with abc27afeb7 on top; result to be added here.
