@@ -42,3 +42,15 @@ the setup); headless-boot is running real 150 and 1200 MiB rounds on VM 109.
   reuse series on #1495 7e1b61024d, 1200 MiB:   0 of 60 each time, all 60 old files still there
   reuse series, 150 MiB:                        0; at 0 s 18 old files left, from 1 s on all 60 were already replaced on disk (no old file left to check)
 VM 108 (x86_64), reuse series: the same, 0 everywhere. Stock there: running. checkfs found nothing in any round.
+
+2026-12-17, nearly full case REDONE with the fixed reuse.pl, run by headless-boot on VM 108 (x86_64) and VM 109 (x86_gcc2); main f64d4b9480, reuse
+series rebased on #1495 7e1b61024d. Fillers: 74 = 150 MiB free, 53 = 1200 MiB free. Old files (of 60) with foreign data after the reset:
+  stock, 1200 MiB, reset after 4/10/20/40 s: 52 each time, both VMs.
+  stock, 150 MiB: VM 109 52 at 2, 3, 4, 10, 20, 40 s; VM 108 49 at 2 s, 52 at 3 s; none at 0 and 1 s.
+  reuse series, 1200 MiB: 0 each time, both VMs, all 60 old files still there.
+  reuse series, 150 MiB: 0, but this says little: from 1 s on all 60 were already replaced on disk; only the 0 s rounds had old files
+  left (18 on VM 109), and stock shows no damage at 0 s either.
+So the hole in stock is shown on both architectures, roomy and nearly full; the fix is shown for the roomy case only. The nearly full
+case needs a load in which the reuse series still has old files at the reset.
+Names unreadable after 12 hard resets, VM 108: stock 284 and 932, journal fixes only 249, reuse series 0 and 0.
+Leaked blocks: 100 MiB deleted while open, then a hard reset: 51300 blocks stay used, with stock and with the series. No fix yet.
