@@ -1,72 +1,42 @@
-From a0ebffe00374b8c2a885db5737813c6f40bb9c58 Mon Sep 17 00:00:00 2001
+From b096f0a14eea0d03aa552d9dc126d3495df4a21e Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
-Date: Tue, 15 Dec 2026 13:02:23 -0600
-Subject: [PATCH] block_cache: finish blocks that could not be read
+Date: Thu, 17 Dec 2026 06:40:22 -0600
+Subject: [PATCH] block_cache: a block whose read failed is not being read any
+ more
 
-When get_cached_block() could not read a block, it removed the block from
-the cache without marking it unbusy. The cache's busy_reading_count then
-never reached zero again, so block_cache_delete() waited forever, and the
-volume could not be unmounted. Other threads that waited for the same block
-were not woken up, either.
-
-Call mark_block_unbusy_reading() before removing the block. Since the block
-is freed then, wait_for_busy_reading_block() must not access it anymore
-after waiting: wait only once there. Its only caller looks up the block
-again anyway. This also fixes the same use-after-free for blocks removed by
-the BlockPrefetcher after a failed read.
-
-Found while testing RenkuOS issue #1448 with a USB disk that was removed
-while files were copied to it.
+get_cached_block() counts a block as being read while it reads it from the
+disk. If that failed, it removed the block, but left the count as it was, and
+did not wake the threads that waited for the block. They waited forever, and so
+did unmounting the volume, which waits until no block is being read.
 
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- src/system/kernel/cache/block_cache.cpp | 20 ++++++++++----------
- 1 file changed, 10 insertions(+), 10 deletions(-)
+ src/system/kernel/cache/block_cache.cpp | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
 
 diff --git a/src/system/kernel/cache/block_cache.cpp b/src/system/kernel/cache/block_cache.cpp
-index dbab2f51a5..cfb972a91c 100644
+index dbab2f51a5..412d79a96b 100644
 --- a/src/system/kernel/cache/block_cache.cpp
 +++ b/src/system/kernel/cache/block_cache.cpp
-@@ -1984,21 +1984,20 @@ mark_block_unbusy_reading(block_cache* cache, cached_block* block)
- }
- 
- 
--/*!	Cache must be locked.
-+/*!	Cache must be locked, and the block must be busy reading.
-+	The block may have been freed when this returns (if it could not be read),
-+	so the caller must look it up again.
- */
- static void
- wait_for_busy_reading_block(block_cache* cache, cached_block* block)
- {
--	while (block->busy_reading) {
--		// wait for at least the specified block to be read in
--		ConditionVariableEntry entry;
--		cache->busy_reading_condition.Add(&entry);
--		block->busy_reading_waiters = true;
-+	ConditionVariableEntry entry;
-+	cache->busy_reading_condition.Add(&entry);
-+	block->busy_reading_waiters = true;
- 
--		rw_lock_write_unlock(&cache->lock);
--		entry.Wait();
--		rw_lock_write_lock(&cache->lock);
--	}
-+	rw_lock_write_unlock(&cache->lock);
-+	entry.Wait();
-+	rw_lock_write_lock(&cache->lock);
- }
- 
- 
-@@ -2213,6 +2212,7 @@ retry:
+@@ -2212,6 +2212,8 @@ retry:
+ 			block->current_data, blockSize);
  
  		rw_lock_write_lock(&cache->lock);
++		mark_block_unbusy_reading(cache, block);
++
  		if (bytesRead < blockSize) {
-+			mark_block_unbusy_reading(cache, block);
  			cache->RemoveBlock(block);
  			TB(Error(cache, blockNumber, "read failed", bytesRead));
+@@ -2224,8 +2226,6 @@ retry:
+ 			return error;
+ 		}
+ 		TB(Read(cache, block));
+-
+-		mark_block_unbusy_reading(cache, block);
+ 	}
  
+ 	block->ref_count++;
 -- 
 2.56.1.windows.2
 

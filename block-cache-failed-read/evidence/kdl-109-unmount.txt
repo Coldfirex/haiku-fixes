@@ -1,0 +1,47 @@
+stack trace for thread 957 "unmount"
+    kernel stack: 0xdea60000 to 0xdea64000
+      user stack: 0x71e14000 to 0x75e14000
+frame               caller     <image>:function + offset
+ 0 dea63d7c (+  80) 8008a8e1   <kernel_x86> thread_block + 0x101
+ 1 dea63dbc (+  64) 80058686   <kernel_x86> ConditionVariableEntry<0xdea63e00>::Wait(uint32: 0x0 (0), int64: 0) + 0xd6
+ 2 dea63e2c (+ 112) 80050d00   <kernel_x86> block_cache_delete + 0x100
+ 3 dea63e6c (+  64) 81592610   <bfs> Volume<0x82ce0900>::Unmount() + 0xc0
+ 4 dea63e9c (+  48) 815940af   <bfs> bfs_unmount(fs_volume*: 0xe00f3a80) + 0x1f
+ 5 dea63f0c (+ 112) 80111cc2   <kernel_x86> fs_unmount(char*: NULL, int32: 1977697672, uint32: 0x400 (1024), false) + 0x3a2
+ 6 dea63f4c (+  64) 8011857e   <kernel_x86> _user_unmount + 0xae
+ 7 dea63fa8 (+  92) 801663f5   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0xdea63fa8 (end = 0xdea64000)
+ eax 0x6a          ebx 0x216d25c      ecx 0x75e1321c  edx 0x7cd0b114
+ esi 0x75e14588    edi 0x75e1454c     ebp 0x75e13248  esp 0xdea63fdc
+--
+kdebug> cvar 0x82882674
+condition variable 0x82882674
+  object:  0x82882600 (cache block busy_reading)
+  threads: 957
+kdebug> dw 0x82882600 64
+[0x82882600]  ........|.......   00000000 00000000 80191f7c 00000000
+[0x82882610]  ................   00000000 ffffffff 00000000 00000000
+[0x82882620]  ................   00000000 00000000 cccccccc 00000080
+[0x82882630]  W.......,.......   00000057 dffaa800 0000002c 00019000
+[0x82882640]  ................   00000000 00000800 00000003 00000000
+[0x82882650]  .............+..   cccccccc 00000008 00000000 dfb42be0
+[0x82882660]  ........@.......   dfb3bd18 00000000 80a7d140 80a7d080
+[0x82882670]  W........&......   00000057 cccccccc 82882600 80191fdb
+[0x82882680]  .........>...>..   00000000 00000001 dea63e00 dea63e00
+[0x82882690]  t............&..   00000074 cccccc01 cccccccc 82882600
+--
+kdebug> block_cache 0x82882600
+BLOCK CACHE: 0x82882600
+ fd:           44
+ max_blocks:   102400
+ block_size:   2048
+ next_transaction_id: 3
+ buffer_cache: 0xdfb3bd18
+ busy_reading: 116, has waiters
+ busy_writing: 0, no waiters
+ 87 blocks total, 0 dirty, 0 discarded, 0 referenced, 116 busy, 87 in unused.
+kdebug> options = 0
+APM version 0.0 available, flags 0.
+smp: using ACPI to detect MP configuration
+smp: local apic address is 0xfee00000
+smp: found local APIC with id 0

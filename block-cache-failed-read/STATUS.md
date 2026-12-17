@@ -1,0 +1,24 @@
+# After one failed read of a metadata block, the volume can never be unmounted
+
+Status: cause proven 2026-12-17 (perf-scaling), fix written (block-cache-failed-read b096f0a14e on main 535b0729ea), test running.
+
+## What happened
+VM 109 (x86_gcc2). evidence/trunc-big.sh: a BFS volume in an image file that is cut while four processes write to the volume. unmount
+hangs in round 3, with kernel 3bfce31b (main 535b0729ea + three page writer/vnode patches) and with 4d36da4a (the same +
+block-cache-failed-write-lock, abc27afeb7). Kernel debugger (evidence/kdl-109-unmount.txt): unmount waits in block_cache_delete() for
+"cache block busy_reading"; the cache says busy_reading 116, busy_writing 0, 87 blocks, all unused. Nothing is being read.
+
+## Cause
+get_cached_block() marks the block as being read, which also counts it in the cache. If read_pos() fails, it removes the block and returns
+without unmarking it. The count stays above 0, so unmount waits forever. Threads waiting for that block are not woken either.
+Any disk with one unreadable metadata block should have this, not only a cut image file (not tested).
+
+## Fix
+Unmark the block before looking at the result of the read.
+
+## Duplicates
+RenkuOS PRs searched 2026-12-17 (block_cache, busy_reading): none. Haiku master has the same code (read 2026-12-17).
+air/OS and R5OS: to do. Not the same as fuzz/bfs/block-cache-failed-write-lock (alan-be, failed writes).
+
+## To do
+Test with the fix (running, 32-bit), x86_64, a disk with one unreadable block with and without it, soak, REVIEW.md, PR.md.
