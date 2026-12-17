@@ -1,0 +1,71 @@
+status: running
+`-> pre-base-update-claude      2026-12-07 12:15:56     Before base update to hrev60072_2027 (Claude alan-53, agreed with BFS side). KEEP until BFS stock baselines rerun on the new base.
+ `-> jr-claude                  2026-12-17 07:55:21     BFS-journal-tests-headless-boot
+  `-> current                                           You are here!
+memory 4095
+/dev/mapper/pve-root   65G   46G   16G  75% /
+qm> pmemsave 0 0x80000000 "/var/lib/vz/vm109-jr-mem.bin"
+qm> info status
+qm> Entering QEMU Monitor for VM 109 - type 'help' for help
+VM status: running
+-rw-r----- 1 root root 2147483648 Dec 17 09:16 /var/lib/vz/vm109-jr-mem.bin
+      1 *** PANIC ***
+      1 PANIC: %d/%d CPUs are not trapped in the kernel debugger!
+      1 PANIC: transaction 4 aborted, inode 0xdf7fe718 still around!
+      1 transaction %d aborted, inode %p still around!
+      2 Welcome to Kernel Debugging Land...
+---
+PANIC: %d/%d CPUs are not trapped in the kernel debugger!
+Welcome to Kernel Debugging Land...
+Current thread pointer is unset, but should be %p
+Current thread pointer is %p, which is an address we can't read from.
+Thread %d "%.64s" running on CPU %d
+The thread's CPU pointer is %p, but should be %p.
+The thread's team pointer is %p, which is an address we can't read from.
+%s can only be run as part of a pipe!
+debugger command for "%s" and aliases:
+debugger commands starting with "%s":
+Lists all debugger commands or those starting with "name".
+Connects to a remote gdb connected to the serial port.
+<expression>
+Evaluates the given expression and prints the result.
+Evaluates the given expression and prints the result
+Prints a human-readable description for the given numeric error
+  <error>  - The numeric error code.
+Prints a human-readable description for an error code
+Toggles fault handling on (1) or off (0).
+Toggles fault handling for debugger commands
+<maxLines>
+Should be used in a command pipe. It prints only the first
+<maxLines> lines of output from the previous command in the pipe and
+silently discards the rest of the output.
+Prints only the first lines of output from another command
+[ <maxLines> ]
+--
+PANIC: transaction 4 aborted, inode 0xdf7fe718 still around!
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 17 "block notifier/writer" running on CPU 1
+stack trace for thread 17 "block notifier/writer"
+    kernel stack: 0x81a0b000 to 0x81a0f000
+frame               caller     <image>:function + offset
+ 0 81a0ece8 (+  32) 8017469f   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 81a0ecf4 (+  12) 80161ed2   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 81a0ed24 (+  48) 800b5180   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 81a0ed74 (+  80) 800b67a7   <kernel_x86> kernel_debugger_loop(char const*: 
+[31m"<???>"
+[0m, char const*: 
+[34m0x801f7684
+[0m, char*: 
+[34m0x81a0edc4
+[0m, int32: 
+[34m-2146735114
+[0m) + 0x1a7
+ 4 81a0edc4 (+  80) 800b6aef   <kernel_x86> kernel_debugger_internal(char const*: 
+[31m"<???>"
+[0m, char const*: 
+[34m0x282
+[31m"<???>"
+[0m, char*: 
+[34m0x81a0ede4
+ls: cannot access '/var/lib/vz/vm109-jr-mem.bin': No such file or directory

@@ -33,3 +33,10 @@ Series + fixup also: reuse2.pl nearly full, old files left / damaged: 2 s 214/0,
 12 hard resets: 0 of 10019 names unreadable; stress-ng 12 of 12 clean (xattr does nothing here).
 fulld.pl is 22 % slower with the series than stock (one run each, VM): flushes on a full disk. Findings 1 and 2 were not seen in a test; 2 needs a volume
 with more than about 1000 bitmap blocks. Next: the same on x86_gcc2.
+2026-12-17 09:14, VM 109 (x86_gcc2), same builds, loads checked: same picture, the fixup is needed and holds.
+fulld.pl:  series without the fixup: same PANIC "transaction 4 aborted, inode ... still around!" (evidence/vm109-panic-without-fixup.txt)
+           series + fixup: 45779 steps, 0 false "no space", 0 wrong contents, checkfs clean;  stock: 101471 steps, 0, 0, clean
+Series + fixup also: reuse2.pl nearly full, old files left / damaged: 2 s 214/0, 3 s 316/0, 4 s 392/0, 6 s 78/0; 12 hard resets: 0 of 14903 names
+unreadable; stress-ng 12 of 12 clean (xattr does nothing here). Log: evidence/vm109-full3-run.txt.
+OPEN, speed: on a full disk the series did 55 % fewer steps than stock here (spinning disk) and 22 % fewer on x86_64 (SSD); one run each. Must be
+measured with normal free space as well, and stated in the PR. Findings 1 and 2 still not seen in a test.
