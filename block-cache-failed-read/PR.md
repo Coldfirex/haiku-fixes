@@ -19,7 +19,12 @@ Revert the commit; nothing depends on it. After a failed read, the volume can th
 
 ## How this was tested
 
-TODO
+On main 3b4ee74337, two VMs (x86_64, x86 gcc2) and TODO laptop.
+
+- **A volume in an image file that is cut while in use**, 10 rounds a run: without the fix, unmount hung in round 3 of every run (2 of 2 on x86, 2 of 2 on x86_64); with it, 10 of 10 rounds in 1 run on x86 and 3 runs on x86_64, `checkfs -c` without an error. (Earlier main, 535b0729ea.)
+- **Eight threads that need the same unreadable block**: a directory of 20000 names, eight lookups at once in one B+tree node whose read fails. A test-only delay of 0.5 s after the failed read makes sure they all wait. Without the fix: 1 of 8 came back, unmount hung, on both. With it: 8 of 8 came back with an error and the volume unmounted, 3 of 3 rounds on both. Each thread reads the block again itself.
+- **A real read error from the driver**: a second NVMe disk in QEMU (blkdebug) that fails every read of that block, no test delay, x86_64. Without the fix: 2 of 8 still hung after 60 s and unmount did not finish. With it: 8 of 8 back within 2 s, other names in that directory still found, unmount fine, 3 of 3 rounds.
+- **Soak**: part of the builds that passed 30 minutes of `stress-ng` and copies on both VMs and the laptop today for #1572. No read failed there, so that only shows that normal use still works.
 
 ## Known limits
 
