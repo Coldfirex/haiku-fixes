@@ -20,3 +20,11 @@ So both bugs are real, and each patch is needed. With both: reg.sh (stress-ng hd
 (the leaked blocks are old on this VM: same number with stock, submitted/bfs-visitor-vnode-refs).
 
 Next: x86_64 (packages ready: base 87474a76, 1 17071f6d, 1+2 46c612f3), completeness review, REVIEW.md, in-tree test if easy.
+
+2026-12-17 13:33, x86_64 (VM 108, main + kernel only, each kernel's md5 checked after boot; results/s64-*.txt, reg64.txt), wrong reads of all reads, memory low / free:
+- without the fix (87474a76): 235 of 330782 / 41 of 201453
+- patch 1 (17071f6d): 38 of 236211 / 0 of 244574
+- patches 1+2 (46c612f3): 0 of 257976 / 0 of 180763
+- patches 1+2: the new in-tree test (3-test.patch) passes with memory free and low. stress-ng hdd, mmap, seek, file-ioctl, iomix: no failure; fallocate, readahead, copy-file, sendfile ended at once and show nothing.
+- checkfs /boot afterwards: 0 not allocated, 0 already set, 88512 could be freed, exit 0. Not yet compared with the stock kernel on this VM.
+Open: in-tree test on a kernel without the fix (must fail), real hardware (laptop), completeness review, REVIEW.md check, rebase, PR.md.

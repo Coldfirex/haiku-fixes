@@ -1,0 +1,207 @@
+From e1eb16bd25f3913e3ba19cf9a3f10496c53b2eb7 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 17 Dec 2026 12:57:54 -0600
+Subject: [PATCH] tests: add a test for read() of a file that is being
+ shortened
+
+It failed within a minute before the two previous commits: read()
+returned old memory of other teams, and with memory low also bytes it
+had not stored at all.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/tests/system/kernel/cache/Jamfile         |   4 +
+ .../cache/file_cache_truncated_read_test.cpp  | 168 ++++++++++++++++++
+ 2 files changed, 172 insertions(+)
+ create mode 100644 src/tests/system/kernel/cache/file_cache_truncated_read_test.cpp
+
+diff --git a/src/tests/system/kernel/cache/Jamfile b/src/tests/system/kernel/cache/Jamfile
+index bd7880a86c..c7bad05fc8 100644
+--- a/src/tests/system/kernel/cache/Jamfile
++++ b/src/tests/system/kernel/cache/Jamfile
+@@ -31,3 +31,7 @@ SimpleTest pages_io_test :
+ SimpleTest file_cache_busy_test :
+ 	file_cache_busy_test.cpp
+ ;
++
++SimpleTest file_cache_truncated_read_test :
++	file_cache_truncated_read_test.cpp
++;
+diff --git a/src/tests/system/kernel/cache/file_cache_truncated_read_test.cpp b/src/tests/system/kernel/cache/file_cache_truncated_read_test.cpp
+new file mode 100644
+index 0000000000..229499e97d
+--- /dev/null
++++ b/src/tests/system/kernel/cache/file_cache_truncated_read_test.cpp
+@@ -0,0 +1,168 @@
++/*
++ * Copyright 2026, Alan Shearer, sakison@gmail.com.
++ * SPDX-License-Identifier: MIT
++ */
++
++
++/*!	Checks that read() only returns what is in the file, or zeros, when
++	another team shortens the file at the same time, and never bytes that it
++	did not store or the old contents of the pages it used.
++
++	Usage: file_cache_truncated_read_test [DIR [SECONDS]]
++
++	DIR (default: the current directory) must be on a file system that uses
++	the file cache, SECONDS defaults to 60. Run it a second time while
++	something else uses up the memory: reads of 64 kB and more then bypass
++	the file cache, which is a different path in the kernel.
++*/
++
++
++#include <fcntl.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <sys/wait.h>
++#include <time.h>
++#include <unistd.h>
++
++#include <OS.h>
++
++
++static const size_t kFileSize = 4 * 1024 * 1024;
++static const size_t kReadSize = 1024 * 1024;
++static const int kReaders = 6;
++
++static const uint8 kFileByte = 0x55;
++static const uint8 kOldMemoryByte = 0x01;
++static const uint8 kBufferByte = 0xaa;
++
++
++/*!	Leaves free pages with known contents behind. */
++static void
++soil_free_memory()
++{
++	pid_t child = fork();
++	if (child == 0) {
++		system_info info;
++		get_system_info(&info);
++		size_t size = (info.max_pages - info.used_pages) / 4 * B_PAGE_SIZE;
++		void* memory = malloc(size);
++		if (memory != NULL)
++			memset(memory, kOldMemoryByte, size);
++		_exit(0);
++	}
++
++	if (child > 0)
++		waitpid(child, NULL, 0);
++}
++
++
++static void
++run_writer(int file, time_t end)
++{
++	uint8* buffer = (uint8*)malloc(kFileSize);
++	if (buffer == NULL)
++		_exit(2);
++	memset(buffer, kFileByte, kFileSize);
++
++	unsigned int seed = 1;
++	while (time(NULL) < end) {
++		off_t size = rand_r(&seed) % kFileSize;
++		if (ftruncate(file, size) != 0)
++			_exit(2);
++		usleep(rand_r(&seed) % 3000);
++		if (pwrite(file, buffer, kFileSize - size, size) < 0)
++			_exit(2);
++		fsync(file);
++	}
++
++	_exit(0);
++}
++
++
++static void
++run_reader(int file, int index, time_t end)
++{
++	uint8* buffer = (uint8*)malloc(kReadSize);
++	if (buffer == NULL)
++		_exit(2);
++
++	unsigned int seed = index + 10;
++	int reads = 0;
++	int wrongReads = 0;
++
++	while (time(NULL) < end) {
++		off_t offset = rand_r(&seed) % (kFileSize - kReadSize);
++		memset(buffer, kBufferByte, kReadSize);
++
++		ssize_t bytesRead = pread(file, buffer, kReadSize, offset);
++		if (bytesRead < 0)
++			_exit(2);
++		reads++;
++
++		for (ssize_t i = 0; i < bytesRead; i++) {
++			if (buffer[i] == kFileByte || buffer[i] == 0)
++				continue;
++
++			if (wrongReads++ == 0) {
++				printf("reader %d: read() at %lld returned %ld bytes, byte %ld"
++					" is %#x\n", index, (long long)offset, (long)bytesRead,
++					(long)i, buffer[i]);
++			}
++			break;
++		}
++	}
++
++	printf("reader %d: %d reads, %d wrong\n", index, reads, wrongReads);
++	fflush(stdout);
++	_exit(wrongReads == 0 ? 0 : 1);
++}
++
++
++int
++main(int argc, char** argv)
++{
++	const char* directory = argc > 1 ? argv[1] : ".";
++	int seconds = argc > 2 ? atoi(argv[2]) : 60;
++
++	char path[B_PATH_NAME_LENGTH];
++	snprintf(path, sizeof(path), "%s/file_cache_truncated_read_test.XXXXXX",
++		directory);
++	int file = mkstemp(path);
++	if (file < 0) {
++		perror("mkstemp");
++		return 2;
++	}
++	unlink(path);
++
++	soil_free_memory();
++
++	time_t end = time(NULL) + seconds;
++
++	pid_t children[kReaders + 1];
++	for (int i = 0; i <= kReaders; i++) {
++		children[i] = fork();
++		if (children[i] < 0) {
++			perror("fork");
++			return 2;
++		}
++		if (children[i] == 0) {
++			if (i == kReaders)
++				run_writer(file, end);
++			else
++				run_reader(file, i, end);
++		}
++	}
++
++	int result = 0;
++	for (int i = 0; i <= kReaders; i++) {
++		int status;
++		waitpid(children[i], &status, 0);
++		int code = WIFEXITED(status) ? WEXITSTATUS(status) : 2;
++		if (code > result)
++			result = code;
++	}
++
++	printf("%s\n", result == 0 ? "passed" : result == 1 ? "FAILED" : "ERROR");
++	return result;
++}
+-- 
+2.56.1.windows.2
+
