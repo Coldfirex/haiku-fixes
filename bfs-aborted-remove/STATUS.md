@@ -45,3 +45,12 @@ file held open by another process, attributes, 8 workers for 2 minutes, checkfs.
 
 ## To do
 Results of the second version, soak without injected failures on both architectures, a full disk with renames, REVIEW.md, PR.md.
+
+## REVIEW.md check, 2026-12-17 (draft of the PR text in PR.md)
+- Size: 23 changed lines, one subsystem. Trailers present, no code from elsewhere, no new files, all lines within 80 columns.
+- Callers: WriteLockInTransaction() not in _RemoveAttribute(), because Inode::Free() gets there from bfs_remove_vnode() with a node that has no
+  references. Lock order inode -> fSmallDataLock as in bfs_rename() -> SetName(). unremove_vnode() is called where remove_vnode() already was:
+  with the journal locked, and while the transaction still holds its reference.
+- Left as it is: status_change_time set in WriteAttribute() without adding the inode to the transaction (after an abort only that time is wrong).
+- Main has moved since 09aa9c9e4f without a change in bfs; rebase before submitting.
+- Open: the panic without the fix and without a forced failure, the soak, "unmount busy" right after a deletion (is it new?).
