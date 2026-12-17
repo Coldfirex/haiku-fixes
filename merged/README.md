@@ -263,6 +263,11 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | appserver-font-pixel-size | [1427](https://github.com/RenkuOS/Source/pull/1427) | `f9041ddf` | app_server: keep the FreeType pixel size in range |
 | hpkg-strings-count | [1428](https://github.com/RenkuOS/Source/pull/1428) | `1c23406d` | package: bound the string count of a package file section |
 | hpkg-heap-chunk-count | [1429](https://github.com/RenkuOS/Source/pull/1429) | `b51f6cc1` | package: count heap chunks in 64 bits |
+| tcp-reset-unaccepted | [1523](https://github.com/RenkuOS/Source/pull/1523) | `0a6d85d2` | tcp: reset connections that were never accepted |
+| stack-push-no-memory | [1533](https://github.com/RenkuOS/Source/pull/1533) | `c14fc710` | Stack: keep the size when Push() has no memory to grow the array |
+| libnetservices2-cancel-on-quit | [1536](https://github.com/RenkuOS/Source/pull/1536) | `f54595a9` | libnetservices2: end all requests when a session is deleted |
+| libnetservices2-session-failure | [1537](https://github.com/RenkuOS/Source/pull/1537) | `77ec9bff` | libnetservices2: keep the application alive after a session error |
+| tcp-close-reference | [1554](https://github.com/RenkuOS/Source/pull/1554) | `51ffab6f` | tcp: release the reference of a closed socket only once |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 

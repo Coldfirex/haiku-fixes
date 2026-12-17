@@ -14,7 +14,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | nvme-request-double-notify | [1513](https://github.com/RenkuOS/Source/pull/1513) | nvme_disk: fix two panics after a failed I/O request | laptop lockup 2026-12-15; tested with #1361 |
 | bfs-journal-replay-races | [1563](https://github.com/RenkuOS/Source/pull/1563) | bfs: fix journal races that can make replay skip or misread a log entry | debug build on x86_64: 7 hits before, 0 after (13 runs each) |
 | bfs-no-trim-during-check | [1532](https://github.com/RenkuOS/Source/pull/1532) | bfs: don't wait for the journal in bfs_put_vnode() during a check | stock missed an inode in 9 of 10 checks on VM 109, fixed 0 of 10 |
-| stack-push-no-memory | [1533](https://github.com/RenkuOS/Source/pull/1533) | Stack: keep the size when Push() has no memory to grow the array | stacktest.cpp, x86_64 |
 | libnetservices2-redirect-credentials | [1491](https://github.com/RenkuOS/Source/pull/1491) | libnetservices2: drop credentials on a redirect to another origin | services-kit audit S13; on main after #1305 |
 | signal-actions-signal-lock | [1366](https://github.com/RenkuOS/Source/pull/1366) | kernel/signal: protect signal actions with signal_lock | perf audit F23; pthread_kill 2 threads 95k -> 1.55M; #1275 merged, rebased 2026-12-15 |
 | vfs-fd-free-hint | [1403](https://github.com/RenkuOS/Source/pull/1403) | vfs: start the search for a free descriptor at the first free slot | perf audit F9; open/close with 8000 fds open 190k -> 831k (x86_64), 179k -> 754k (32-bit) |
@@ -46,7 +45,4 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | bfs-visitor-dir-cycle | [1512](https://github.com/RenkuOS/Source/pull/1512) | bfs: do not walk a directory twice in FileSystemVisitor | BFS fuzzing 2026-12-15 |
 | sched-latency-core-index | [1296](https://github.com/RenkuOS/Source/pull/1296) | scheduler: don't pick a negative core in the latency estimate | see STATUS |
 | sched-mode-root-check | [1297](https://github.com/RenkuOS/Source/pull/1297) | scheduler: only root may change the scheduler mode | see STATUS |
-| libnetservices2-cancel-on-quit | [1536](https://github.com/RenkuOS/Source/pull/1536) | libnetservices2: end all requests when a session is deleted | nstest quitqueue, quitstress; x86 + x86_64 |
-| libnetservices2-session-failure | [1537](https://github.com/RenkuOS/Source/pull/1537) | libnetservices2: keep the application alive after a session error | nstest sockclosed, datasem, controlsem; x86 + x86_64 |
-| tcp-reset-unaccepted | [1523](https://github.com/RenkuOS/Source/pull/1523) | tcp: reset connections that were never accepted | found with iperf3, 2026-12-15 |
 | net-interface-lock-deadlock | [1529](https://github.com/RenkuOS/Source/pull/1529) | network/stack: don't hold the receive lock while a handler runs | no network after a boot, 2026-12-15 |
