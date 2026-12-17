@@ -48,3 +48,10 @@ The outer test volume did not unmount at the end: a mounted image file stays reg
 
 32-bit, VM 109, the same test: with the fix (kernel 74b56f96) 3 of 3 rounds, 8 of 8 lookups back with an error, block 65288 read 8 times,
 unmount ok, checkfs -c 0/0/0, /boot 0/0; without (ba0d2799) 1 of 8 back, unmount busy. Output: evidence/waiters-109-x86.txt
+
+## Side finding, 2026-12-17: BFS panics when one block cannot be written
+First try of a bad-sector test on VM 108: the disk failed every read of one 512-byte sector. Creating files there panicked
+("no space in log after sync (8 for 1020 blocks)" in Journal::_WriteTransactionToLog() from bfs_create()). The block cache could not write
+blocks 65287-65288 back ("I/O error"; nvme_disk must read the 4 KiB sector first, and that read fails), so the log never empties. That is
+the failed-write and journal area (nvmm-audit, headless-boot), told to both. Not caused by this fix as far as can be read: it changes only
+the bookkeeping of failed reads. Output: evidence/journal-panic-bad-sector-108-x86_64.txt
