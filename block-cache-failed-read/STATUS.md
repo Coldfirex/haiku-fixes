@@ -24,3 +24,8 @@ air/OS and R5OS: to do. Not the same as fuzz/bfs/block-cache-failed-write-lock (
 
 ## To do
 Several threads waiting for one block whose read fails (test kernel with a delay). Test with the fix (running, 32-bit), x86_64, a disk with one unreadable block with and without it, soak, REVIEW.md, PR.md.
+
+## Result, 32-bit, 2026-12-17
+VM 109, trunc-big.sh, 10 rounds: kernel 38e9d12c (3bfce31b's source + this fix 51f0ca1ca2, without abc27afeb7): 10 of 10 rounds done, every
+unmount finished, checkfs -c of the outer volume exit 0, 0/0/0 (evidence/trunc-big-109-fixed.txt). Without the fix: hang in round 3 of
+two runs (3bfce31b, 4d36da4a). No thread was seen waiting for a block whose read failed, so that path is not tested by this.
