@@ -36,3 +36,12 @@ VM 108, trunc-big.sh, 10 rounds a run, main 535b0729ea + the three page writer f
 on 32-bit. Evidence: fuzz/bfs/block-cache-failed-write-lock/failed-read-x86_64.txt
 Soak, x86_64, 2026-12-17: part of the kernel f6243f7a that passed 30 minutes of soak and 60 minutes of load on VM 108, see
 page-writer-failed-writes/evidence/soak-load-108-x86_64-2026-12-17.txt. No read failed there, so it only shows that normal use still works.
+
+## Threads waiting for a block whose read fails, x86_64, 2026-12-17
+VM 108, main cd6dde9dff + a test-only delay of 0.5 s after a failed read (evidence/delay-after-failed-read-test-only.patch), evidence/waiters.sh:
+a 200 MB image with a directory of 20000 names, mounted cold, one name looked up, the image cut to 2 MB, then 8 lookups in the same B+tree
+block at once. With the fix (kernel da56465b): 3 of 3 rounds, 8 of 8 lookups came back with "General system error", 8 failed reads, all of
+block 65288, so the waiters each read it again in turn; the image volume unmounted every time; checkfs -c 0/0/0. Without (6a72ae03): 1 of 8
+came back, 7 hang, unmount "busy". Output: evidence/waiters-108-x86_64.txt (first try without: evidence lost to a scratch disk left mounted).
+The outer test volume did not unmount at the end: a mounted image file stays registered as a file disk; plain 2732 does the same
+(checked on VM 108 with an image that never failed), so not this fix.
