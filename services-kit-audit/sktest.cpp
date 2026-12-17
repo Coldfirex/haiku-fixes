@@ -7,6 +7,7 @@
 
 #include <arpa/inet.h>
 #include <ctype.h>
+#include <errno.h>
 #include <netinet/in.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -39,6 +40,7 @@
 
 extern "C" {
 #include <openssl/md5.h>
+#include <openssl/ssl.h>
 }
 
 using namespace BPrivate::Network;
@@ -318,6 +320,25 @@ start_server(const char* mode)
 	getsockname(fd, (sockaddr*)&addr, &len);
 	sPort = ntohs(addr.sin_port);
 	resume_thread(spawn_thread(server_thread, "server", B_NORMAL_PRIORITY,
+		(void*)(addr_t)fd));
+
+	// "localhost" may be ::1: listen there too, on the same port.
+	fd = socket(AF_INET6, SOCK_STREAM, 0);
+	sockaddr_in6 addr6;
+	memset(&addr6, 0, sizeof(addr6));
+	addr6.sin6_len = sizeof(addr6);
+	addr6.sin6_family = AF_INET6;
+	addr6.sin6_addr = in6addr_loopback;
+	addr6.sin6_port = htons(sPort);
+	int v6only = 1;
+	if (fd >= 0)
+		setsockopt(fd, IPPROTO_IPV6, IPV6_V6ONLY, &v6only, sizeof(v6only));
+	if (fd < 0 || bind(fd, (sockaddr*)&addr6, sizeof(addr6)) != 0
+		|| listen(fd, 8) != 0) {
+		printf("(no server on ::1: %s)\n", strerror(errno));
+		return;
+	}
+	resume_thread(spawn_thread(server_thread, "server6", B_NORMAL_PRIORITY,
 		(void*)(addr_t)fd));
 }
 
@@ -1031,6 +1052,136 @@ test_certscope(int port)
 }
 
 
+// #1459 review: a redirect that changes only the port, or only the scheme.
+// The first origin answers 401, then (with credentials) 302 to the same host
+// and path on the second origin, which asks for credentials too.
+// https and http share one port here: a TLS connection starts with 0x16.
+static int sOriginPorts[2];
+static SSL_CTX* sTls;
+
+
+static status_t
+origin_server(void* data)
+{
+	int index = (int)(addr_t)data & 1;
+	int listenFd = (int)(addr_t)data >> 1;
+	while (true) {
+		int fd = accept(listenFd, NULL, NULL);
+		if (fd < 0)
+			return B_OK;
+		unsigned char first = 0;
+		recv(fd, &first, 1, MSG_PEEK);
+		SSL* ssl = NULL;
+		if (first == 0x16 && sTls != NULL) {
+			ssl = SSL_new(sTls);
+			SSL_set_fd(ssl, fd);
+			if (SSL_accept(ssl) != 1) {
+				// the client checks the certificate during the handshake
+				printf("  (TLS handshake not completed)\n");
+				SSL_free(ssl);
+				close(fd);
+				continue;
+			}
+		}
+		atomic_add(&sConnections, 1);
+		BString request;
+		char buffer[4096];
+		while (request.FindFirst("\r\n\r\n") < 0) {
+			int n = ssl != NULL ? SSL_read(ssl, buffer, sizeof(buffer))
+				: recv(fd, buffer, sizeof(buffer), 0);
+			if (n <= 0)
+				break;
+			request.Append(buffer, n);
+		}
+
+		bool scheme = strcmp(sMode, "credscheme") == 0;
+		bool firstOrigin = scheme ? ssl != NULL : index == 0;
+		bool authorized = request.IFindFirst("\nAuthorization:") >= 0;
+		BString logged;
+		logged << (ssl != NULL ? "https" : "http") << " port "
+			<< (index == 0 ? "A" : "B") << (authorized
+				? ", WITH Authorization\n" : ", no Authorization\n") << request;
+		log_request(logged);
+
+		BString reply;
+		if (!authorized) {
+			reply = "HTTP/1.1 401 Unauthorized\r\n"
+				"WWW-Authenticate: Basic realm=\"x\"\r\n"
+				"Content-Length: 0\r\n\r\n";
+		} else if (firstOrigin) {
+			reply.SetToFormat("HTTP/1.1 302 Found\r\n"
+				"Location: http://127.0.0.1:%d/a\r\n"
+				"Content-Length: 0\r\n\r\n", sOriginPorts[scheme ? 0 : 1]);
+		} else
+			reply = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok";
+		if (ssl != NULL) {
+			SSL_write(ssl, reply.String(), reply.Length());
+			SSL_shutdown(ssl);
+			SSL_free(ssl);
+		} else
+			send(fd, reply.String(), reply.Length(), 0);
+		shutdown(fd, SHUT_RDWR);
+		close(fd);
+	}
+}
+
+
+static int
+test_credorigin(const char* mode, const char* pem)
+{
+	sMode = mode;
+	sLogLock = create_sem(1, "log");
+	bool scheme = strcmp(mode, "credscheme") == 0;
+	if (scheme) {
+		SSL_library_init();
+		sTls = SSL_CTX_new(SSLv23_server_method());
+		if (sTls == NULL || pem == NULL
+			|| SSL_CTX_use_certificate_file(sTls, pem, SSL_FILETYPE_PEM) != 1
+			|| SSL_CTX_use_PrivateKey_file(sTls, pem, SSL_FILETYPE_PEM) != 1) {
+			printf("no certificate\n");
+			return 2;
+		}
+	}
+	for (int i = 0; i < 2; i++) {
+		int fd = socket(AF_INET, SOCK_STREAM, 0);
+		sockaddr_in addr;
+		memset(&addr, 0, sizeof(addr));
+		addr.sin_len = sizeof(addr);
+		addr.sin_family = AF_INET;
+		addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+		if (bind(fd, (sockaddr*)&addr, sizeof(addr)) != 0
+			|| listen(fd, 8) != 0) {
+			perror("server");
+			return 2;
+		}
+		socklen_t len = sizeof(addr);
+		getsockname(fd, (sockaddr*)&addr, &len);
+		sOriginPorts[i] = ntohs(addr.sin_port);
+		resume_thread(spawn_thread(origin_server, "origin server",
+			B_NORMAL_PRIORITY, (void*)(addr_t)(fd * 2 + i)));
+	}
+
+	BString url;
+	url.SetToFormat("%s://127.0.0.1:%d/a", scheme ? "https" : "http",
+		sOriginPorts[0]);
+	BMallocIO output;
+	CertListener listener(true);
+	BUrlContext* context = new BUrlContext();
+	BUrlRequest* request = BUrlProtocolRoster::MakeRequest(
+		BUrl(url.String(), false), &output, &listener, context);
+	BHttpRequest* http = dynamic_cast<BHttpRequest*>(request);
+	http->SetUserName("origuser");
+	http->SetPassword("origpass");
+	status_t s = run_request(request, 10000000);
+	printf("%s: %s, status %d (expected 401: 3 requests, the last one "
+		"without Authorization)\n", mode, strerror(s),
+		(int)dynamic_cast<const BHttpResult&>(request->Result()).StatusCode());
+	print_log();
+	delete request;
+	return 0;
+}
+
+
 // S15: multipart part headers from a hostile field name, file name and
 // BEOS:TYPE (200 bytes; stock reads it into a 128-byte buffer).
 static int
@@ -1609,7 +1760,7 @@ main(int argc, char** argv)
 {
 	if (argc < 2) {
 		fprintf(stderr, "usage: %s urlenc|longproto|authat|b64|cookies|"
-			"cookieleak|cookienextdomain|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|authscope|gopherhtml|urlsplit|formescape|certscope <port>|chunktrunc|tecase|datatest|digest|formparse|gopherfooter|authdir|httptime|geocountry|cookieexpiry|bigheader|"
+			"cookieleak|cookienextdomain|cookieassign|cookieemptypath|status12|loop401|referer|credredirect|credsame|credport|credscheme <pem>|authscope|gopherhtml|urlsplit|formescape|certscope <port>|chunktrunc|tecase|datatest|digest|formparse|gopherfooter|authdir|httptime|geocountry|cookieexpiry|bigheader|"
 			"chunkok|notmodified|bigport|securecookie|devnull|upload|uploadlistener|uploadbig|"
 			"uploadbiglistener|notfound|fileurl <url>\n", argv[0]);
 		return 1;
@@ -1630,6 +1781,9 @@ main(int argc, char** argv)
 	if (!strcmp(t, "referer")) return test_referer();
 	if (!strcmp(t, "credredirect")) return test_credredirect();
 	if (!strcmp(t, "credsame")) return test_credsame();
+	if (!strcmp(t, "credport")) return test_credorigin("credport", NULL);
+	if (!strcmp(t, "credscheme") && argc > 2)
+		return test_credorigin("credscheme", argv[2]);
 	if (!strcmp(t, "authscope")) return test_authscope();
 	if (!strcmp(t, "gopherhtml")) return test_gopherhtml();
 	if (!strcmp(t, "urlsplit")) return test_urlsplit();

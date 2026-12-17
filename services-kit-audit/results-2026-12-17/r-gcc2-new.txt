@@ -1,0 +1,154 @@
+b5e3f64ce1b8efb7bc45b6a21bb05cf7  /boot/home/prw/out-gcc2-new/sktest
+### gcc2 new: credredirect
+request to 127.0.0.1 with credentials, redirected to localhost: No error
+server saw 2 connection(s)
+--- request 1
+GET /a HTTP/1.1
+Host: 127.0.0.1:40370
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+
+--- request 2
+GET /b HTTP/1.1
+Host: localhost:40370
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+Referer: http://127.0.0.1:40370/a
+
+(Basic b3JpZ3VzZXI6b3JpZ3Bhc3M= is origuser:origpass)
+(exit 0)
+### gcc2 new: credsame
+request with credentials, redirected to /b on the same host: No error, status 200
+server saw 3 connection(s)
+--- request 1
+GET /a HTTP/1.1
+Host: 127.0.0.1:40406
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+
+--- request 2
+GET /b HTTP/1.1
+Host: 127.0.0.1:40406
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+Referer: http://127.0.0.1:40406/a
+
+--- request 3
+GET /b HTTP/1.1
+Host: 127.0.0.1:40406
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+Referer: http://127.0.0.1:40406/b
+Authorization: Basic b3JpZ3VzZXI6b3JpZ3Bhc3M=
+
+(exit 0)
+### gcc2 new: credport
+credport: No error, status 401 (expected 401: 3 requests, the last one without Authorization)
+server saw 3 connection(s)
+--- request 1
+http port A, no Authorization
+GET /a HTTP/1.1
+Host: 127.0.0.1:40474
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+
+--- request 2
+http port A, WITH Authorization
+GET /a HTTP/1.1
+Host: 127.0.0.1:40474
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+Referer: http://127.0.0.1:40474/a
+Authorization: Basic b3JpZ3VzZXI6b3JpZ3Bhc3M=
+
+--- request 3
+http port B, no Authorization
+GET /a HTTP/1.1
+Host: 127.0.0.1:40477
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+Referer: http://127.0.0.1:40474/a
+
+(exit 0)
+### gcc2 new: credscheme /boot/home/prw/both.pem
+  asked about the certificate (self-signed certificate): accept
+credscheme: No error, status 401 (expected 401: 3 requests, the last one without Authorization)
+server saw 3 connection(s)
+--- request 1
+https port A, no Authorization
+GET /a HTTP/1.1
+Host: 127.0.0.1:40525
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+
+--- request 2
+https port A, WITH Authorization
+GET /a HTTP/1.1
+Host: 127.0.0.1:40525
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+Referer: https://127.0.0.1:40525/a
+Authorization: Basic b3JpZ3VzZXI6b3JpZ3Bhc3M=
+
+--- request 3
+http port A, no Authorization
+GET /a HTTP/1.1
+Host: 127.0.0.1:40525
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+
+(exit 0)
+### gcc2 new: authscope
+stored user1 for https://127.0.0.1:40568/a, request http://127.0.0.1:PORT/a: No error
+stored user2 for http://127.0.0.1:40569/b, request http://127.0.0.1:PORT/b: No error
+stored user3 for http://127.0.0.1:40568/c, request http://127.0.0.1:PORT/c: No error
+server saw 3 connection(s)
+--- request 1
+GET /a HTTP/1.1
+Host: 127.0.0.1:40568
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+
+--- request 2
+GET /b HTTP/1.1
+Host: 127.0.0.1:40568
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+
+--- request 3
+GET /c HTTP/1.1
+Host: 127.0.0.1:40568
+Accept: */*
+Accept-Encoding: gzip
+Connection: close
+User-Agent: Services Kit (Haiku)
+Authorization: Basic dXNlcjM6cGFzcw==
+
+(dXNlcjE6cGFzcw== is user1:pass, dXNlcjI6cGFzcw== user2:pass, dXNlcjM6cGFzcw== user3:pass)
+(exit 0)

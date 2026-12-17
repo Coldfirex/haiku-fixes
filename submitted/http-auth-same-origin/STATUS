@@ -1,4 +1,4 @@
-state: submitted 2026-12-14 as #1459 (https://github.com/RenkuOS/Source/pull/1459), branch http-auth-same-origin 0d05afb661 on main 746c76fe80 (PR watcher, after #1293 merged)
+state: submitted 2026-12-14 as #1459 (https://github.com/RenkuOS/Source/pull/1459), branch http-auth-same-origin f8f0dcd872 on main b17c89f461 (was 0d05afb661 on 746c76fe80) (PR watcher, after #1293 merged)
   was: state: pushed to fork 2026-12-13; held by the user until #1293 (S3) / #1305 (S13) merge, then rebase onto main and re-test, branch http-auth-same-origin, commit eed84583b3 ON TOP OF http-auth-retry-limit (#1293,
   b49b3dffb2): same 401 block. PR must say it depends on #1293.
 subject: libnetservices: keep request credentials to the URL's origin
@@ -26,3 +26,10 @@ results: in PR.md ("How this was tested"); raw output in services-kit-audit/resu
 rebase 2026-12-14: conflict only with #1294's referer_for() helper at the same spot (both kept); code of the commit unchanged (range-diff: context only).
 retest 2026-12-14 (results-2026-12-14/): main 746c76fe80 +#1303 vs +#1303+this, x86_64 (VM 108), gcc2 + x86 (VM 109): credredirect 3 -> 2 requests (no Authorization to localhost) on all three; credsame 200 both; rest of 32 tests identical apart from ports/addresses/pids. Without #1303 the 32-bit builds stopped at the first 401 in both stock and patched (inconclusive), hence #1303 in all builds; PR text says so.
 review: rebase adds no code; 80 cols ok; Assisted-by + Signed-off-by; PR body has Revert plan before How this was tested, ends with Assisted-by.
+review 2026-12-17: CodeReviewer FAIL on 0d05afb661: https -> http on the same host still sent the credentials, from the BUrlContext entry (host+path key).
+  True on that base (reproduced, x86_64). #1319 (S6, merged 2026-12-16) keys the context per origin: rebased onto main b17c89f461 = f8f0dcd872, range-diff identical.
+  New sktest tests credport and credscheme <pem>; the test server now also listens on ::1 (localhost may resolve to it: credredirect got "Connection refused").
+  main: credentials sent to the other port, scheme and host; f8f0dcd872: none of them; credsame and authscope unchanged. gcc2 + x86 (VM 109), x86_64 (VM 108).
+  Suite main vs fix: 32 runs each, only credredirect differs. Raw: services-kit-audit/results-2026-12-17/ (r-* = credential tests via run-cred.sh, s-* = suite).
+  Known limit (in the PR): running the same request object again after a redirect starts from the redirected URL; no in-tree caller does.
+  Replied on the PR, description updated.
