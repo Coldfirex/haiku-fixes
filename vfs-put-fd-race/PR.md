@@ -36,15 +36,15 @@ Every round makes a new BFS volume, uses it, and unmounts it by force. x86_64 is
 | threads call `dup()` and `close()` on the file | delay | panic, round 1 | 70 of 70 pass | panic, round 4 | 10 of 10 pass |
 | `close()` while threads write to the file | delay | panic, round 1 | 70 of 70 pass | panic of #1552 | 10 of 10 pass |
 | `close()` after `poll()` | delay | panic, round 1 | 3 of 3 pass | panic | 3 of 3 pass |
-| `close()` after `poll()` | none | panic, round 1 | 3 of 3 pass | panic | @32poll@ |
+| `close()` after `poll()` | none | panic, round 1 | 3 of 3 pass | panic | 3 of 3 pass |
 | load of #1552 with 64 KiB files | exact | panic in `dd` | 40 of 40 pass | not run | not run |
-| threads call `dup()` and `close()` on the file | none | 20 of 20 pass | 20 of 20 pass | @32dup@ |
-| load of #1552 | none | 75 of 75 pass | 30 of 30 pass | @32issue@ |
+| threads call `dup()` and `close()` on the file | none | 20 of 20 pass | 20 of 20 pass | 20 of 20 pass | 20 of 20 pass |
+| load of #1552 | none | 75 of 75 pass | 30 of 30 pass | 15 of 15 pass | 30 of 30 pass |
 
 - In the panic in `dd`, the log shows the early close of the same descriptor twice, and the stack is `fd_reopen()` → `close()` → `put_fd()`, as in #1552.
 - `checkfs` finds no lost or doubly used blocks after any of the runs that passed. After the `dd` loads it reports 2 blocks that could be freed, with and without the change.
-- @stress@
-- Cost, since `put_fd()` runs in nearly every file system call: @bench@
+- General stress with the change, no delays, on both VMs: the `stress-ng` stressors dup, poll, fcntl, sockpair, pipe, fork, open and lockf, 4 instances for 30 s each, all pass. The sockfd and epoll stressors ended at once, so they show nothing. The close stressor crashes in its own code on this `stress-ng` build, on unchanged main as well (a thread stack overflow), so it gave no result.
+- Cost, since `put_fd()` runs in nearly every file system call: `fcntl(F_GETFL)` in a loop on the x86_64 VM, median of 10 runs in ns per call, without and with the change: 124.8 and 124.2 with one thread, 122.8 and 125.3 with one thread on a descriptor opened before, 95.7 and 81.8 with four threads on their own descriptors, 119.7 and 107.1 with four threads on one descriptor. No slowdown was measured beyond the spread between runs.
 
 Not tested: real hardware, other file systems, arm64.
 
