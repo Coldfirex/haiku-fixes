@@ -1,6 +1,6 @@
 # Opening a file without cache never returns when its data cannot be written back
 
-Status: FOUND 2026-12-17 (perf-scaling), no fix yet. Not caused by our patches: the loop is in main (535b0729ea), read there;
+Status: fix written 2026-12-17 (perf-scaling, branch vm-write-error-report, on top of page-writer-failed-writes), not built, not tested. Not caused by our patches: the loop is in main (535b0729ea), read there;
 seen on a test kernel with page-writer-unwritable-rest, vfs-notifier-vnode-free and page-writer-failed-writes.
 
 ## What happened
@@ -26,3 +26,12 @@ file was cut must stay no error, POSIX fsync() (EIO), what Linux and the BSDs do
 ## Duplicates
 RenkuOS PRs searched 2026-12-17 (FlushAndRemoveAllPages, file_cache_disable, fsync error): none. Upstream Haiku still has
 FlushAndRemoveAllPages(); whether it was changed there, air/OS and R5OS: to do.
+
+## Fix, 2026-12-17 (vm-write-error-report.patch)
+vm_page_write_modified_page_range() returns the error it already logs. Callers read:
+- FlushAndRemoveAllPages(): stops and returns it; file_cache_disable() passes it on, so open() with O_NOCACHE fails.
+- VMCache::WriteModified() -> file_cache_sync() -> fsync() of bfs, ext2, fat, ntfs, nfs4, userlandfs: now report it.
+- msync() with MS_SYNC (vm.cpp): reports it. delete_area(), sync, freeing unused vnodes and file_cache.cpp ignore the result, as before.
+A short write because the file was cut is still no error. Open question: an image file that stays too short would then still loop.
+To test: an image file that cannot be written (#1493 reproducer, or a disk that fails writes): mount and fsync() with and without it,
+both architectures; soak; then REVIEW.md and PR.md.

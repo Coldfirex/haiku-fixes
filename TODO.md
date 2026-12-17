@@ -568,4 +568,4 @@ Log: perf-audit/results/disk-timeout-109/serial.txt
 - **vfs, follow-ups of #1558:** a dup()/fork()/SCM_RIGHTS at the same time as the last put_fd() leaves a disconnected descriptor open, and the forced unmount waits for it; src/tools/fs_shell/fd.cpp has the old put_fd(); "2 blocks could be freed" after dd loads with forced unmounts, on main too. See submitted/vfs-put-fd-race/STATUS.
 
 ## VM: opening a file without cache loops forever when it cannot be written back (found 2026-12-17)
-file-cache-disable-endless-flush/: no fix yet. fsync() hides such errors, too (from reading). Goes on top of page-writer-failed-writes.
+file-cache-disable-endless-flush/: fix written, not built or tested. fsync() hides such errors, too (from reading). Goes on top of page-writer-failed-writes.

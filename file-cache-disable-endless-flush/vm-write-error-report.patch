@@ -1,0 +1,45 @@
+From 216731bc6561a2171e565ddfb28ec163e6054ef3 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 17 Dec 2026 06:14:25 -0600
+Subject: [PATCH] kernel/vm: report that modified pages could not be written
+
+vm_page_write_modified_page_range() always returned B_OK: pages that could
+not be written stayed modified, and their error was dropped. So fsync() and
+msync() succeeded although the data was not on the disk, and
+VMCache::FlushAndRemoveAllPages() tried the same pages again forever:
+opening a file with O_NOCACHE, as mounting a disk image does, never
+returned.
+
+Return the error. FlushAndRemoveAllPages() already stops at one.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/vm/vm_page_writer.cpp | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/src/system/kernel/vm/vm_page_writer.cpp b/src/system/kernel/vm/vm_page_writer.cpp
+index 1437e989c9..2385e55afd 100644
+--- a/src/system/kernel/vm/vm_page_writer.cpp
++++ b/src/system/kernel/vm/vm_page_writer.cpp
+@@ -839,6 +839,8 @@ ModifiedPageQueue::_WriterThreadEntry(void* _this)
+ 		at this offset is not included.
+ 	\param markedOnly Write only pages already known to be modified, without
+ 		asking the translation maps of all their mappings.
++	\return \c B_OK, or the error of the last page that could not be written.
++		Such pages stay modified.
+ */
+ status_t
+ vm_page_write_modified_page_range(struct VMCache* cache, uint32 firstPage,
+@@ -975,7 +977,7 @@ vm_page_write_modified_page_range(struct VMCache* cache, uint32 firstPage,
+ 		delete[] wrappers;
+ 	}
+ 
+-	return B_OK;
++	return error;
+ }
+ 
+ 
+-- 
+2.56.1.windows.2
+
