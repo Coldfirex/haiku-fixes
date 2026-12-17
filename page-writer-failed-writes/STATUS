@@ -61,3 +61,5 @@ have been missed. The soaks prove only the three block counters. Repeat one soak
 - Found by reading: the "half of the queue failed" test counted pages the page writer does not even try (deleted files, see
   page-writer-unwritable-rest). With more than half of the queue like that, writes to a removed disk could still wait forever.
   Those pages no longer count there. Not built or tested yet: all results above are for the version before.
+- 2026-12-17, VM 109 (x86_gcc2), kernel 3bfce31b (with the correction), bfs 18d15b6c, main 535b0729ea, together with page-writer-unwritable-rest and vfs-notifier-vnode-free: 6 x 300 s on two disks passed: 558 copies, 1 bad (disk full), same after remount, no hang, 0 panics, checkfs -c with full output: exit 0 on both, 0 not allocated, 0 already set (/boot 536164 blocks could be freed, as before the soaks). Output: evidence/soak-stack-109-x86-2026-12-17.txt
+- trunc.sh stopped in round 1 before anything was cut: file-cache-disable-endless-flush/ (its fragmented image needs #1493). Repeated with an image in few runs; a control without this patch is needed for that version.

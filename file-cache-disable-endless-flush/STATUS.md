@@ -1,0 +1,28 @@
+# Opening a file without cache never returns when its data cannot be written back
+
+Status: FOUND 2026-12-17 (perf-scaling), no fix yet. Not caused by our patches: the loop is in main (535b0729ea), read there;
+seen on a test kernel with page-writer-unwritable-rest, vfs-notifier-vnode-free and page-writer-failed-writes.
+
+## What happened
+VM 109 (x86_gcc2, kernel 3bfce31b), trunc.sh of fuzz/bfs/image-io-deadlock, round 1: `mount` of a disk image in a file used one of the
+two CPUs for 8 minutes, until the VM was reset. The rest of the system kept working. Stack of mount:
+PageWriteTransfer::AddPage <- vm_page_write_modified_page_range <- vm_page_write_modified_pages <- VMCache::FlushAndRemoveAllPages
+<- file_cache_disable <- bfs_open (O_NOCACHE) <- DeviceOpener::Open <- bfs_mount.
+Writing 7155 pages of the image file failed every time with "Bad data": the file has more than 1036 block runs, the double
+indirect range bug of #1493 (open). #1493 removes this cause; a disk that fails writes should have the same effect (not tested).
+
+## Cause
+FlushAndRemoveAllPages() repeats until no page is left and stops if vm_page_write_modified_pages() returns an error. But that one
+always returns B_OK: failed pages go back to the modified state and the error is dropped. So the loop never ends, and
+file_cache_disable() holds on to the caller.
+The same dropped error means that fsync() returns 0 for data that could not be written (VMCache::WriteModified()), from reading.
+
+## Fix idea
+vm_page_write_modified_page_range() returns the error of the failed pages. page-writer-failed-writes already collects it for its
+log line, so this goes on top of it. Then FlushAndRemoveAllPages() ends, and fsync() and msync() report the error.
+To check first: every caller (vfs.cpp sync and free_vnode, vm.cpp msync and cut_area, file_cache.cpp), a short write because the
+file was cut must stay no error, POSIX fsync() (EIO), what Linux and the BSDs do.
+
+## Duplicates
+RenkuOS PRs searched 2026-12-17 (FlushAndRemoveAllPages, file_cache_disable, fsync error): none. Upstream Haiku still has
+FlushAndRemoveAllPages(); whether it was changed there, air/OS and R5OS: to do.
