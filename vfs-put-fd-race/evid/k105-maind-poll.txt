@@ -1,0 +1,49 @@
+fs_unmount(): inode 524291 is still referenced
+FDRACE: early close of 0xffffffff9e24d090
+FDRACE: early close of 0xffffffff9e24d090 done
+PANIC: vm_page_fault: unhandled page fault in kernel space at 0x50, ip 0xffffffff80103803
+
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 324 "fdrace" running on CPU 0
+stack trace for thread 324 "fdrace"
+    kernel stack: 0xffffffff819e4000 to 0xffffffff819e9000
+      user stack: 0x00007f6786d2a000 to 0x00007f678ad2a000
+frame                       caller             <image>:function + offset
+ 0 ffffffff819e8870 (+  32) ffffffff8017077b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff819e88c0 (+  80) ffffffff800bee90   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff819e8920 (+  96) ffffffff800c0719   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff819e8980 (+  96) ffffffff800c0aa6   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff819e8a70 (+ 240) ffffffff800c0e94   <kernel_x86_64> panic + 0xb4
+ 5 ffffffff819e8b60 (+ 240) ffffffff80153380   <kernel_x86_64> vm_page_fault(unsigned long, unsigned long, bool, bool, bool, unsigned long*) + 0x2a0
+ 6 ffffffff819e8bb0 (+  80) ffffffff8017ff8e   <kernel_x86_64> x86_page_fault_exception + 0x13e
+ 7 ffffffff819e8dd8 (+ 552) ffffffff8017244e   <kernel_x86_64> intr_bottom + 0x80
+kernel iframe at 0xffffffff819e8dd8 (end = 0xffffffff819e8ea0)
+ rax 0x0                   rbx 0xffffffff9d6646b0    rcx 0x0
+ rdx 0x1                   rsi 0xffffffff9e21bb28    rdi 0xffffffff9e24d090
+ rbp 0xffffffff819e8ee0     r8 0xff                   r9 0x6675003000
+ r10 0x6674fd6d80          r11 0x202                 r12 0x0
+ r13 0xffffffff9e254820    r14 0xffffffff9e24d090    r15 0xffffffff9e21bb28
+ rip 0xffffffff80103803    rsp 0xffffffff819e8ea0 rflags 0x10246
+ vector: 0xe, error code: 0x0
+ 8 ffffffff819e8ee0 (+ 264) ffffffff80103803   <kernel_x86_64> deselect_select_infos(file_descriptor*, select_info*, bool) + 0x43
+ 9 ffffffff819e8f20 (+  64) ffffffff80103f72   <kernel_x86_64> close_fd_index + 0xa2
+10 ffffffff819e8f30 (+  16) ffffffff80172773   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff819e8f30 (end = 0xffffffff819e8ff8)
+ rax 0x9e                  rbx 0x7f678ad2a648        rcx 0x1e400001479
+ rdx 0x1e4000e21c0         rsi 0x0                   rdi 0x3
+ rbp 0x7f678ad294e0         r8 0xff                   r9 0x6675003000
+ r10 0x6674fd6d80          r11 0x202                 r12 0x3
+ r13 0x7f678ad2a668        r14 0x0                   r15 0x0
+ rip 0x1e400001479         rsp 0x7f678ad294c8     rflags 0x202
+ vector: 0x63, error code: 0x0
+11 00007f678ad294e0 (+   0) 000001e400001479   </boot/system/lib/libroot.so> _kern_close + 0x09
+12 00007f678ad299a0 (+1216) 000000cbbc03a1a5   </boot/home/b105/fdrace> main + 0x257
+13 00007f678ad299d0 (+  48) 000000cbbc039d6e   </boot/home/b105/fdrace> _start + 0x3e
+14 00007f678ad29a10 (+  64) 0000012356204144   </boot/system/runtime_loader> runtime_loader + 0x124
+15 0000000000000000 (+   0) 00007ffffe7f5258   <commpage> commpage_thread_exit + 0x00
+kdebug> dpaging off
+Unknown command "dpaging". Enter "help" to get a list of all supported commands.
+
+kdebug> message
+PANIC: vm_page_fault: unhandled page fault in kernel space at 0x50, ip 0xffffffff80103803

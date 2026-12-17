@@ -1,0 +1,44 @@
+bfs: mounted "fdr" (root node at 524288, device = /dev/disk/scsi/0/0/0/raw)
+fs_unmount(): inode 524291 is still referenced
+fs_unmount(): inode 524291 is still referenced
+FDRACE: early close of 0xffffffff82023450
+PANIC: Unexpected exception "General Protection Exception" occurred in kernel mode! Error code: 0x0
+
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 330 "fdrace pthread" running on CPU 0
+stack trace for thread 330 "fdrace pthread"
+    kernel stack: 0xffffffff81d6a000 to 0xffffffff81d6f000
+      user stack: 0x00007f739ea23000 to 0x00007f739ea63000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81d6e8e0 (+  32) ffffffff8017077b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff81d6e930 (+  80) ffffffff800bee90   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff81d6e990 (+  96) ffffffff800c0719   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff81d6e9f0 (+  96) ffffffff800c0aa6   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff81d6eae0 (+ 240) ffffffff800c0e94   <kernel_x86_64> panic + 0xb4
+ 5 ffffffff81d6ebb0 (+ 208) ffffffff8018054f   <kernel_x86_64> x86_unexpected_exception + 0x2ff
+ 6 ffffffff81d6edf8 (+ 584) ffffffff8017244e   <kernel_x86_64> intr_bottom + 0x80
+kernel iframe at 0xffffffff81d6edf8 (end = 0xffffffff81d6eec0)
+ rax 0xdeadbeefdeadbeef    rbx 0xffffffff82023450    rcx 0x830
+ rdx 0x1                   rsi 0xffffffff82023450    rdi 0xffffffff9e5a0da0
+ rbp 0xffffffff81d6eee0     r8 0xffffffff9d66ac90     r9 0x0
+ r10 0x12e3817             r11 0x81                  r12 0x5
+ r13 0xffffffff82023450    r14 0xffffffff9d66ac90    r15 0x0
+ rip 0xffffffff80121b10    rsp 0xffffffff81d6eec8 rflags 0x10286
+ vector: 0xd, error code: 0x0
+ 7 ffffffff81d6eee0 (+ 232) ffffffff80121b10   <kernel_x86_64> vfs_release_posix_lock + 0x10
+ 8 ffffffff81d6ef20 (+  64) ffffffff80103f84   <kernel_x86_64> close_fd_index + 0xb4
+ 9 ffffffff81d6ef30 (+  16) ffffffff80172773   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81d6ef30 (end = 0xffffffff81d6eff8)
+ rax 0x9e                  rbx 0xd0d1fbd000          rcx 0x1da02fbb479
+ rdx 0x5                   rsi 0xffffffffffffffff    rdi 0x5
+ rbp 0x7f739ea62080         r8 0x0                    r9 0x0
+ r10 0x0                   r11 0x202                 r12 0x0
+ r13 0x0                   r14 0x0                   r15 0x0
+ rip 0x1da02fbb479         rsp 0x7f739ea62068     rflags 0x202
+ vector: 0x63, error code: 0x0
+10 00007f739ea62080 (+   0) 000001da02fbb479   </boot/system/lib/libroot.so> _kern_close + 0x09
+11 00007f739ea620b0 (+  48) 0000008443842e46   </boot/home/b105/fdrace> _start (nearest) + 0x116
+12 00007f739ea620d0 (+  32) 000001da02fca688   </boot/system/lib/libroot.so> pthread_exit (nearest) + 0x38
+13 0000000000000000 (+   0) 00007fffff7d2258   <commpage> commpage_thread_exit + 0x00
+kdebug> dpaging off

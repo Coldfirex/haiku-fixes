@@ -1,0 +1,49 @@
+fs_unmount(): inode 524291 is still referenced
+fs_unmount(): inode 524291 is still referenced
+FDRACE: early close of 0xffffffff82022210
+PANIC: Unexpected exception "General Protection Exception" occurred in kernel mode! Error code: 0x0
+
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 321 "fdrace" running on CPU 1
+stack trace for thread 321 "fdrace"
+    kernel stack: 0xffffffff8193b000 to 0xffffffff81940000
+      user stack: 0x00007fdb5bb5e000 to 0x00007fdb5fb5e000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8193f8e0 (+  32) ffffffff8017077b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff8193f930 (+  80) ffffffff800bee90   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff8193f990 (+  96) ffffffff800c0719   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff8193f9f0 (+  96) ffffffff800c0aa6   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff8193fae0 (+ 240) ffffffff800c0e94   <kernel_x86_64> panic + 0xb4
+ 5 ffffffff8193fbb0 (+ 208) ffffffff8018054f   <kernel_x86_64> x86_unexpected_exception + 0x2ff
+ 6 ffffffff8193fdf8 (+ 584) ffffffff8017244e   <kernel_x86_64> intr_bottom + 0x80
+kernel iframe at 0xffffffff8193fdf8 (end = 0xffffffff8193fec0)
+ rax 0xdeadbeefdeadbeef    rbx 0xffffffff82022210    rcx 0x10000
+ rdx 0x0                   rsi 0xffffffff82022210    rdi 0xffffffff9e5a0aa0
+ rbp 0xffffffff8193fee0     r8 0xffffffff9d669a70     r9 0x7fdb5fb5da00
+ r10 0x0                   r11 0x206                 r12 0x3
+ r13 0xffffffff82022210    r14 0xffffffff9d669a70    r15 0x0
+ rip 0xffffffff80121b10    rsp 0xffffffff8193fec8 rflags 0x10286
+ vector: 0xd, error code: 0x0
+ 7 ffffffff8193fee0 (+ 232) ffffffff80121b10   <kernel_x86_64> vfs_release_posix_lock + 0x10
+ 8 ffffffff8193ff20 (+  64) ffffffff80103f84   <kernel_x86_64> close_fd_index + 0xb4
+ 9 ffffffff8193ff30 (+  16) ffffffff80172773   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff8193ff30 (end = 0xffffffff8193fff8)
+ rax 0x9e                  rbx 0x7fdb5fb5e648        rcx 0x22c26ff4479
+ rdx 0x8                   rsi 0x0                   rdi 0x3
+ rbp 0x7fdb5fb5daa0         r8 0xa5849d6000           r9 0x7fdb5fb5da00
+ r10 0x0                   r11 0x206                 r12 0x3
+ r13 0x7fdb5fb5e668        r14 0x0                   r15 0x0
+ rip 0x22c26ff4479         rsp 0x7fdb5fb5da88     rflags 0x206
+ vector: 0x63, error code: 0x0
+10 00007fdb5fb5daa0 (+   0) 0000022c26ff4479   </boot/system/lib/libroot.so> _kern_close + 0x09
+11 00007fdb5fb5df60 (+1216) 00000123804481a5   </boot/home/b105/fdrace> main + 0x257
+12 00007fdb5fb5df90 (+  48) 0000012380447d6e   </boot/home/b105/fdrace> _start + 0x3e
+13 00007fdb5fb5dfd0 (+  64) 0000018902268144   </boot/system/runtime_loader> runtime_loader + 0x124
+14 0000000000000000 (+   0) 00007ffffbed9258   <commpage> commpage_thread_exit + 0x00
+kdebug> dpaging off
+Unknown command "dpaging". Enter "help" to get a list of all supported commands.
+
+kdebug> message
+PANIC: Unexpected exception "General Protection Exception" occurred in kernel mode! Error code: 0x0
+

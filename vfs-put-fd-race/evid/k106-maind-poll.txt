@@ -1,0 +1,49 @@
+fs_unmount(): inode 524291 is still referenced
+FDRACE: early close of 0x80893f80
+FDRACE: early close of 0x80893f80 done
+PANIC: vm_page_fault: unhandled page fault in kernel space at 0x28, ip 0x800f7bfa
+
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 278 "fdrace" running on CPU 1
+stack trace for thread 278 "fdrace"
+    kernel stack: 0x817ac000 to 0x817b0000
+      user stack: 0x719c2000 to 0x759c2000
+frame               caller     <image>:function + offset
+ 0 817afc7c (+  32) 8017149f   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 817afc88 (+  12) 8015ed02   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 817afcb8 (+  48) 800b4890   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 817afd08 (+  80) 800b5eb7   <kernel_x86> kernel_debugger_loop(char const*: 0x1 "<???>", char const*: 0x801f3684 "Xz", char*: 0x817afd58, int32: -2146737402) + 0x1a7
+ 4 817afd58 (+  80) 800b61ff   <kernel_x86> kernel_debugger_internal(char const*: 0x1 "<???>", char const*: 0x80a6c6bc "", char*: 0x817afd78, int32: -2146736794) + 0x5f
+ 5 817afd78 (+  32) 800b657a   <kernel_x86> panic + 0x2a
+ 6 817afe18 (+ 160) 80141693   <kernel_x86> vm_page_fault(uint32: 0x28 (40), uint32: 0x800f7bfa, false, false, false, unsigned long*: 0x817afe5c) + 0x203
+ 7 817afe78 (+  96) 80172cc6   <kernel_x86> x86_page_fault_exception + 0x126
+ 8 817afe84 (+  12) 8016283c   <kernel_x86> intr_bottom + 0x3c
+kernel iframe at 0x817afe84 (end = 0x817afed4)
+ eax 0xdfbc39e0    ebx 0xdfca5760     ecx 0x0         edx 0xdfbc07a0
+ esi 0xcccc1000    edi 0x80893f80     ebp 0x817afefc  esp 0x817afeb8
+ eip 0x800f7bfa eflags 0x10282   
+ vector: 0xe, error code: 0x0
+ 9 817afefc (+ 120) 800f7bfa   <kernel_x86> deselect_select_infos(file_descriptor*: 0x759c0c1c, select_info*: 0x817aff30, true) + 0x2a
+10 817aff2c (+  48) 800f83ab   <kernel_x86> close_fd_index + 0x9b
+11 817aff4c (+  32) 800f9b12   <kernel_x86> _user_close + 0x22
+12 817affa8 (+  92) 80162a35   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x817affa8 (end = 0x817b0000)
+ eax 0x9e          ebx 0xc31278       ecx 0x759c0c1c  edx 0x7d182114
+ esi 0x0           edi 0xf31ab540     ebp 0x759c0c38  esp 0x817affdc
+ eip 0x7d182114 eflags 0x202     user esp 0x759c0c1c
+ vector: 0x63, error code: 0x0
+13 759c0c38 (+   0) 7d182114   <commpage> commpage_syscall + 0x04
+14 759c10c8 (+1168) 00fd4e0b   </boot/home/b106/fdrace> main + 0x22e
+15 759c10f8 (+  48) 00fd49d0   </boot/home/b106/fdrace> _start + 0x40
+16 759c1138 (+  64) 01e7af30   </boot/system/runtime_loader> runtime_loader + 0x134
+17 00000000 (+   0) 7d182258   <commpage> commpage_thread_exit + 0x00
+kdebug> dpaging off
+Unknown command "dpaging". Enter "help" to get a list of all supported commands.
+
+kdebug> message
+PANIC: vm_page_fault: unhandled page fault in kernel space at 0x28, ip 0x800f7bfa
+
+kdebug> bt
+stack trace for thread 278 "fdrace"
+    kernel stack: 0x817ac000 to 0x817b0000

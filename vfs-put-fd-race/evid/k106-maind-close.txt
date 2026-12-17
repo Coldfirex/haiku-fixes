@@ -1,0 +1,50 @@
+fs_unmount(): inode 524291 is still referenced
+fs_unmount(): inode 524291 is still referenced
+FDRACE: early close of 0x80894c80
+check process was aborted!
+PANIC: vm_page_fault: unhandled page fault in kernel space at 0x4, ip 0x8157ebe3
+
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 279 "fdrace" running on CPU 1
+stack trace for thread 279 "fdrace"
+    kernel stack: 0x819b5000 to 0x819b9000
+      user stack: 0x71cc0000 to 0x75cc0000
+frame               caller     <image>:function + offset
+ 0 819b8bdc (+  32) 8017149f   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 819b8be8 (+  12) 8015ed02   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 819b8c18 (+  48) 800b4890   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 819b8c68 (+  80) 800b5eb7   <kernel_x86> kernel_debugger_loop(char const*: 0x1 "<???>", char const*: 0x801f3684 "", char*: 0x819b8cb8, int32: -2146737402) + 0x1a7
+ 4 819b8cb8 (+  80) 800b61ff   <kernel_x86> kernel_debugger_internal(char const*: 0x1 "<???>", char const*: 0x82cb0880 "", char*: 0x819b8cd8, int32: -2146736794) + 0x5f
+ 5 819b8cd8 (+  32) 800b657a   <kernel_x86> panic + 0x2a
+ 6 819b8d78 (+ 160) 80141693   <kernel_x86> vm_page_fault(uint32: 0x4 (4), uint32: 0x8157ebe3, false, false, false, unsigned long*: 0x819b8dbc) + 0x203
+ 7 819b8dd8 (+  96) 80172cc6   <kernel_x86> x86_page_fault_exception + 0x126
+ 8 819b8de4 (+  12) 8016283c   <kernel_x86> intr_bottom + 0x3c
+kernel iframe at 0x819b8de4 (end = 0x819b8e34)
+ eax 0x0           ebx 0x8159d2a4     ecx 0x82cb08ec  edx 0x801c840c
+ esi 0x0           edi 0x82ce4e00     ebp 0x819b8e3c  esp 0x819b8e18
+ eip 0x8157ebe3 eflags 0x10292   
+ vector: 0xe, error code: 0x0
+ 9 819b8e3c (+  88) 8157ebe3   <bfs> CheckVisitor<0x0>::StopChecking() + 0x13
+10 819b8eac (+ 112) 81597c32   <bfs> bfs_free_cookie(fs_volume*: 0xdf95e6f8, fs_vnode*: 0xe00101c0, void*: 0xdf930d80) + 0x262
+11 819b8ecc (+  32) 8010ab38   <kernel_x86> file_free_fd(file_descriptor*: 0x80894c80) + 0x28
+12 819b8eec (+  32) 800f8057   <kernel_x86> put_fd + 0xc7
+13 819b8f2c (+  64) 800f83c3   <kernel_x86> close_fd_index + 0xb3
+14 819b8f4c (+  32) 800f9b12   <kernel_x86> _user_close + 0x22
+15 819b8fa8 (+  92) 80162a35   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x819b8fa8 (end = 0x819b9000)
+ eax 0x9e          ebx 0x1c55278      ecx 0x75cbf9dc  edx 0x7c7dd114
+ esi 0xc           edi 0x96351d40     ebp 0x75cbf9f8  esp 0x819b8fdc
+ eip 0x7c7dd114 eflags 0x202     user esp 0x75cbf9dc
+ vector: 0x63, error code: 0x0
+16 75cbf9f8 (+   0) 7c7dd114   <commpage> commpage_syscall + 0x04
+17 75cbfe88 (+1168) 01676e0b   </boot/home/b106/fdrace> main + 0x22e
+18 75cbfeb8 (+  48) 016769d0   </boot/home/b106/fdrace> _start + 0x40
+19 75cbfef8 (+  64) 0169ef30   </boot/system/runtime_loader> runtime_loader + 0x134
+20 00000000 (+   0) 7c7dd258   <commpage> commpage_thread_exit + 0x00
+kdebug> dpaging off
+Unknown command "dpaging". Enter "help" to get a list of all supported commands.
+
+kdebug> message
+PANIC: vm_page_fault: unhandled page fault in kernel space at 0x4, ip 0x8157ebe3
+
