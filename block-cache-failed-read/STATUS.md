@@ -55,3 +55,7 @@ First try of a bad-sector test on VM 108: the disk failed every read of one 512-
 blocks 65287-65288 back ("I/O error"; nvme_disk must read the 4 KiB sector first, and that read fails), so the log never empties. That is
 the failed-write and journal area (nvmm-audit, headless-boot), told to both. Not caused by this fix as far as can be read: it changes only
 the bookkeeping of failed reads. Output: evidence/journal-panic-bad-sector-108-x86_64.txt
+
+- 2026-12-17: block-cache-failed-read.patch is now the version on main 4015550761 (stack, in this order: page-writer-unwritable-rest, vfs-notifier-vnode-free,
+  page-writer-failed-writes, block-cache-failed-read; each applies on top of the ones before). Content unchanged from the commits soaked
+  today on 635ffd7496 (VM 108 kernel a75ae6c3, laptop) and 09aa9c9e4f (VM 109, kernel 9efd8f98).

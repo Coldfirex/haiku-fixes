@@ -163,3 +163,7 @@ was no deadlock. How much of that is the serial port: not measured. The log floo
 ## x86_64, 2026-12-17
 VM 108 (x86_64), kernel f6243f7a (main 535b0729ea + page-writer-unwritable-rest, vfs-notifier-vnode-free, page-writer-failed-writes, block-cache-failed-read): the same load for 3 x 1200 s after a 30 minute soak: no deadlock, 0 panics, 142 copies, 11 not complete, all disk full; checkfs -c of both disks exit 0, 0 not allocated, 0 already set.
 No run without the patch was done on this kernel. Output: page-writer-failed-writes/evidence/soak-load-108-x86_64-2026-12-17.txt. Still to do: FAT, REVIEW.md, PR.md.
+
+- 2026-12-17: vfs-notifier-vnode-free.patch is now the version on main 4015550761 (stack, in this order: page-writer-unwritable-rest, vfs-notifier-vnode-free,
+  page-writer-failed-writes, block-cache-failed-read; each applies on top of the ones before). Content unchanged from the commits soaked
+  today on 635ffd7496 (VM 108 kernel a75ae6c3, laptop) and 09aa9c9e4f (VM 109, kernel 9efd8f98).

@@ -1,4 +1,4 @@
-From 1cf3e0a44ca0b5f01db20509028c4e5fd8f216c5 Mon Sep 17 00:00:00 2001
+From 6714f5f7a01a8c168e82e2d1799bf612a4c84fe0 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Tue, 15 Dec 2026 19:02:15 -0600
 Subject: [PATCH] kernel/fs: do not free a vnode in the I/O notifier
@@ -67,10 +67,10 @@ index a3d6c5a9a2..26290bf455 100644
  extern status_t remove_vnode(fs_volume* volume, ino_t vnodeID);
  extern status_t unremove_vnode(fs_volume* volume, ino_t vnodeID);
 diff --git a/headers/private/fs_shell/fssh_api_wrapper.h b/headers/private/fs_shell/fssh_api_wrapper.h
-index c7fb7ca052..8c4f60e5fa 100644
+index d8ffe407b7..356f6c6f3d 100644
 --- a/headers/private/fs_shell/fssh_api_wrapper.h
 +++ b/headers/private/fs_shell/fssh_api_wrapper.h
-@@ -955,6 +955,7 @@
+@@ -956,6 +956,7 @@
  #define publish_vnode				fssh_publish_vnode
  #define get_vnode					fssh_get_vnode
  #define put_vnode					fssh_put_vnode
@@ -79,7 +79,7 @@ index c7fb7ca052..8c4f60e5fa 100644
  #define remove_vnode				fssh_remove_vnode
  #define unremove_vnode				fssh_unremove_vnode
 diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
-index 6f500767cf..4b2fadd11e 100644
+index 1e8e8b8ea7..9ec989d466 100644
 --- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
 +++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
 @@ -113,7 +113,9 @@ iterative_io_finished_hook(void* cookie, io_request* request, status_t status,
@@ -94,10 +94,10 @@ index 6f500767cf..4b2fadd11e 100644
  }
  
 diff --git a/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp b/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp
-index 3b673a057d..fd253f216d 100644
+index 9407cd50cb..84831c22be 100644
 --- a/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp
 +++ b/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp
-@@ -3812,7 +3812,9 @@ iterative_io_finished_hook(void* cookie, io_request* request, status_t status, b
+@@ -3814,7 +3814,9 @@ iterative_io_finished_hook(void* cookie, io_request* request, status_t status, b
  	denode* fatNode = reinterpret_cast<denode*>(bsdNode->v_data);
  
  	rw_lock_read_unlock(&bsdNode->v_vnlock->haikuRW);
