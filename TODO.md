@@ -116,11 +116,11 @@ enough to find two kernel bugs on 2026-12-15 (page-writer-foreign-page, vfs-noti
 - With and without the fixes named above.
 Not started.
 
-## NVMM: follow-ups (nvmm-audit/README.md, performance.md; #1234 nvmm-user-copy-order is submitted)
+## NVMM: follow-ups (nvmm-audit/README.md, performance.md; #1234 nvmm-user-copy-order merged 2026-12-17)
 Not for submission alone: nvmm-ept-flush-reset (correct, no measurable effect).
 Submitted: #1261 nvmm-nested-protect (move to merged/ when merged).
 #1234 review (12akakor, 2026-12-12): nvmm_control_hook() passes the caller's data pointer to user_memcpy() without
-IS_USER_ADDRESS() too (pre-existing). Separate PR, after #1234 (which adds the check to os_copy_from/to_user).
+IS_USER_ADDRESS() too (pre-existing). Separate PR, now possible: #1234 merged (it adds the check to os_copy_from/to_user).
 Unexplained: 4-vCPU Alpine fork 1.3 s on the Dec 8 nightly kernel (2027-18) vs 0.45 s on the LAB kernel. That
 "2027-18 + U" run almost surely used the stock packaged driver (U panics on that kernel; README "driver
 overrides"), so compare stock driver vs U on matching kernels before hunting a kernel change.
@@ -141,8 +141,6 @@ VM 108 also has the ~/nvmm test kit.
 
 ## BUrl and Services Kit audit (services-kit-audit/README.md, started 2026-12-12)
 
-- Watch the open PRs for reviewer replies and answer them: #1295, #1347.
-  The DruSatori bot reviews were all answered by 2026-12-14.
 - Optional, only if the user or a reviewer asks: follow-up PR so BUrl(const BPath&) encodes its
   path (only that constructor, not the general encode flag; B3 stays closed). Offered in the
   #1372 reply. Callers: WebPositive BrowserApp.cpp:512, BrowserWindow.cpp:1009.

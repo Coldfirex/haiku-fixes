@@ -269,6 +269,9 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | libnetservices2-session-failure | [1537](https://github.com/RenkuOS/Source/pull/1537) | `77ec9bff` | libnetservices2: keep the application alive after a session error |
 | tcp-close-reference | [1554](https://github.com/RenkuOS/Source/pull/1554) | `51ffab6f` | tcp: release the reference of a closed socket only once |
 | nvme-request-double-notify | [1513](https://github.com/RenkuOS/Source/pull/1513) | `c760e254` | nvme_disk: fix two panics after a failed I/O request |
+| burl-idna-uts46 | [1347](https://github.com/RenkuOS/Source/pull/1347) | `2a979ef4` | BUrl: convert international host names as browsers do |
+| http-chunked-truncated | [1295](https://github.com/RenkuOS/Source/pull/1295) | `543dd22e` | libnetservices: fail a chunked response cut before its last chunk |
+| nvmm-user-copy-order | [1234](https://github.com/RenkuOS/Source/pull/1234) | `25eb8a4e` | nvmm: copy to and from user memory in the right direction |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 
