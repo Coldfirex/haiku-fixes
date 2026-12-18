@@ -125,6 +125,12 @@ Build: kernel cf3c15fc (main), bfs 0db71b2b; loaded proven; nm: TransactionDone
   busy!" flood) and write nothing. Undertaker and WaitIfOverQuota are in the
   2732 base already. Handed to perf-scaling (page writer owner). Not caused by
   this fix: no aborted transaction involved, plain unlinks.
+  kdl10/11: the two removed vnodes' caches hold 131072 + 99680 pages = 98.9%
+  of the 233384 modified pages (the 512 MiB stress-ng files); each page writer
+  holds the lock of the cache it retries. Cause per perf-scaling: free_vnode()
+  calls the FS remove_vnode (journal) before it releases the cache, so these
+  pages fill the quota and can never be written. perf-scaling owns the fix.
+  The stock 32-bit DoublyLinkedList panic (VM 109) is #1525, not in 2732.
 
 ### Conflict with #1572 (bfs-aborted-remove, ours)
 Both change Inode::TransactionDone(false). Resolution for whichever lands
