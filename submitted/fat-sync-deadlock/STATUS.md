@@ -62,3 +62,16 @@ since f975fabb3d). Duplicate check again: no RenkuOS PR; upstream Haiku's latest
 (label handling, identify/mkdir, dummy volume). Real hardware: not run. The laptop try was invalid (the 2 TB USB
 disk mounted read-only under FAT, and the FAT boot sector then stopped the laptop's BIOS at "disk not bootable";
 sector 0 is zeroed now). The PR text says so; the change is lock order only.
+
+## 2026-12-18 04:32-05:30: real hardware (laptop), for the review on #1615
+The reviewer (12akakor) asked for a FAT32 USB run with a copy loop and sync every 2 s for 10 minutes, then df and
+unmount. Laptop on stock 2732 (kernel d4292f36), fat d9ca9897 (built from e4542959e7, the PR's content) as a
+non-packaged add-on, loaded at mount (checked each round). Volume: 8 GiB FAT32 (LBA) partition at 1 MiB on the
+2 TB USB disk, made through the disk device API (evidence/rescan.cpp; the whole disk mounts read-only because the
+driver refuses writes above 2 TB). 3 x 10 min fatdl32-remote.sh: 18, 17, 16 syncs, copies intact, unmounted each
+time; stress-ng revio counted the known ftruncate EINTR at its timeout. Extra 2-minute round with df: mounted
+read-write (flags ----P-W), 8.0 GiB, 17 syncs, copies intact, unmounted. Driver log: fatbits = 32, no errors, no
+panic. main not run on the laptop (nobody could reset it). Evidence: evidence/fatdl-laptop-fat32.txt, lapfat2.sh.
+Side finding: the disk device manager's Uninitialize of that partition map never returned (helper thread stuck in a
+kernel wait; partition node stays until reboot). Not related to the FAT change; sector 0 was zeroed with dd instead.
+Also: CreateChild fails with B_BAD_VALUE in the kernel if name/parameters are NULL (DriveSetup passes "").
