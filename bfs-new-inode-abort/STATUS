@@ -190,3 +190,21 @@ reboot. ENOSPC attribute test, 20 rounds (evidence/v109-main-fix-enospc-run.log)
 32-bit done for the panic. Not on 32-bit: the soak (blocked on main by the
 quota deadlock, perf-scaling 95848ce585 under test), the pair with alan-be's
 group fix (alan-be's own 32-bit run).
+
+## 2026-12-18 10:04-10:49: VM 108 (x86_64), main soak with the companion fixes
+Branch bfs-nia-soak-main 3d05bede18 = main 1bc93cc89c + this fix (81a7ddb27d) +
+alan-be's abort-group-counters (ec97eb2a9b, 70064ddd03) + perf-scaling's quota
+deadlock fix v2 (95848ce585, vfs.cpp only, cherry-picked). Kernel 246b833d, bfs
+006ac3f6 (same bfs as 70064ddd03: v2 does not touch bfs); md5 of both = manifest
+at the loaded paths, also after the restart; source check: 2 discard calls in
+vfs.cpp; nm: TransactionDone 2, old listener 0, BlockAllocator::TransactionAborted 1.
+- checkfs -c /boot before: 0/0/88512 could be freed, exit 0.
+- Soak 6 x 300 s on sata0 (4 GiB scratch) + /boot: 1300 copies, 0 bad, 0 panics,
+  2 "is busy" lines (main without v2 deadlocks within 5 min with millions),
+  remount same. One revio failure: ENOSPC on the full scratch disk, as before.
+- Full checkfs -c after: scratch 0/0/0 exit 0; /boot 0/0/88512 exit 0. After a
+  restart: /boot 0/0/88512 exit 0. No leak.
+Evidence: evidence/v108g-*.
+So on main the three changes together pass the soak; the main soak item is done.
+Left before the PR: alan-be's PR number (pairing line), perf-scaling's PR number
+(the soak needs it on main), REVIEW.md pass recorded here.

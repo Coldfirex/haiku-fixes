@@ -1,0 +1,87 @@
+== 10:04:39 build
+vfs discard calls: 2
+jam rc=0
+objects/haiku/x86_64/release/system/kernel/kernel_x86_64 objects/haiku/x86_64/release/add-ons/kernel/file_systems/bfs/bfs
+manifest 246b833d9bf9b82fbbc98f1fc8f67c16  /boot/system/kernel_x86_64
+manifest 006ac3f667575fe2ced9b496c4d016ff  /boot/system/add-ons/kernel/file_systems/bfs
+version	r1~beta6_hrev60072_2732-9218
+create=0
+-rw-r--r-- 1 user root 41498820 Dec 18 16:06 haiku-1448.hpkg
+246b833d9bf9b82fbbc98f1fc8f67c16  /boot/system/kernel_x86_64
+006ac3f667575fe2ced9b496c4d016ff  /boot/system/add-ons/kernel/file_systems/bfs
+symbols (TransactionDone >0, old listener 0, TransactionAborted >0): 2 0 1 
+== 10:06:42 snap + install
+[10:06:44] snapshot taken; vga was "vga":"virtio"
+A reboot is necessary to complete the installation process.
+[10:08:53] kernel now: 246b833d9bf9b82fbbc98f1fc8f67c16  - hrev60072+2732 Dec 18 2026 09:5 
+[10:08:54] bfs now: 006ac3f6 (built 006ac3f6)
+loaded = manifest
+== 10:08:54 checkfs /boot before
+	0 blocks not allocated,
+	0 blocks already set,
+	88512 blocks could be freed
+exit 0
+== 10:11:20 soak
+md5sum: /boot/system/kernel_x86: No such file or directory
+kernel 
+md5sum: /boot/system/kernel_x86: No such file or directory
+kernel 
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+        bfs   79.9 GiB  51.6 GiB QAM-P-W    35% /dev/disk/scsi/1/0/0/1  
+scratch:  Total Blocks:    4.0 GiB (2097152 blocks)
+== revio 16:11:34
+   pwsoak: skipped: 0;passed: 2: revio (2);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 2: revio (2);failed: 0;
+== filerace 16:16:35
+   pwsoak: skipped: 0;passed: 2: filerace (2);failed: 1: revio (1);
+stress-ng: fail:  [1397] revio: ftruncate failed, errno=-2147459065 (No space left on device)
+stress-ng: error: [1389] revio: [1397] terminated with an error, exit status=2 (stressor failed)
+   pwsoak-boot: skipped: 0;passed: 3: revio (1) filerace (2);failed: 0;
+== hdd 16:21:37
+   pwsoak: skipped: 0;passed: 2: hdd (2);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 2: hdd (2);failed: 0;
+== meta 16:26:37
+   pwsoak: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+   pwsoak-boot: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+== mmapmix 16:31:42
+   pwsoak: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+== memory 16:36:43
+   pwsoak: skipped: 0;passed: 4: vm (2) hdd (1) revio (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 4: vm (2) hdd (1) revio (1);failed: 0;
+unmounted after 1 tries
+after remount: same
+	attr. dirs	0
+	indices		4
+
+	direct block runs		39 (161.26 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+	attr. dirs	4005
+	indices		47
+
+	direct block runs		511741 (20.70 GiB)
+	indirect block runs		2021 (in 27 array blocks, 6.57 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+unmounted after 1 tries
+copies 1300 bad 0; busy lines 2; panics 0
+SOAK-END
+ 16:44:50  up  0:36,  0 users,  load average: 0.56, 2.35, 2.39
+busy lines: 2
+== 10:44:50 full checkfs after
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+scratch exit 0
+	0 blocks not allocated,
+	0 blocks already set,
+	88512 blocks could be freed
+boot exit 0
+== 10:44:56 reboot, checkfs /boot
+still loaded after reboot
+	0 blocks not allocated,
+	0 blocks already set,
+	88512 blocks could be freed
+exit 0
+== 10:48:41 done (snapshot still there; finish with t1448.sh 108 finish)
