@@ -116,3 +116,11 @@ hang after 2 to 5 rounds: one writer waits in "pguq" (modified page quota), as t
 perf-scaling. Not this bug. Repeated with two different kernels and trunc2.sh (too little written for the quota): unmount hangs in all 4 runs, with the fix
 (round 4, 4) and without it (round 8, 8), in the block cache: see ../block-cache-failed-write-lock/. So not caused by this fix;
 whether it survives 40 rounds is open until that hang is fixed. The laptop's hang of 2026-12-15 is still open.
+
+## Seen again 2026-12-17 (headless-boot's 64-bit soak, VM 108)
+
+joint-bfs-4015b, BFS volume in an image file on /boot, stress-ng revio first. KDL: "scsi notifier 2" (boot disk):
+IOSchedulerSimple::_RequestNotifier -> IORequest::NotifyFinished (x3) -> do_iterative_fd_io_iterate -> vfs_vnode_io -> bfs_io ->
+rw_lock_read_lock on the image file's "bfs inode" lock: 5 active readers, a queued writer (2530), and the notifier as a new reader
+blocked behind the writer, while the readers wait for completions only the notifier delivers. Page writer waits on cvar:page;
+639915 modified pages. Same deadlock as above, on x86_64 now. Screens: headless-boot's results (they copy them into hf).
