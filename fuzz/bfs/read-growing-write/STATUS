@@ -80,3 +80,15 @@ soak without this fix (bfs-new-inode-abort/evidence/v108g-main-stacked-soak-run.
 Full checkfs -c after: scratch exit 0, 0/0/0; /boot exit 0, 0 not allocated / 0 already set / 88512 could be freed (88512 before
 the soak, and after a restart: no change). ftr/ftrt on the soaked volume: 31835 / 23976 reads, 0 wrong. Rolled back (d4292f36),
 snapshot deleted. Full output: evidence/v108-soak-t128.txt.
+2026-12-18 VM 108 (x86_64), t130: the write_stat path (0002) REPRODUCED. tests/ftg.cpp: 128 MiB of 0x02 written and fsync'ed,
+ftruncate(0), then one thread ftruncate()s the file to 128 MiB; 3 reader threads read 64 KiB at random offsets below the new size while
+it grows (0x02 = old contents = wrong); the main thread writes 4 KiB of 0x55 at random offsets once fstat() shows the new size, and
+checks them after ftruncate() has returned (lost write). tests/ftg108.sh, 3 x 60 s on a fresh sata0 volume. Builds from ~/b126/out
+(kernel 10f0466b on f975fabb3d + file-cache pair), md5 proven after each restart:
+  base (bfs 83642875): wrong reads 6783 / 7620 / 7819 of 30528 / 33548 / 33370; lost writes 2808 / 3125 / 3245 of 14614 / 15720 / 16341.
+  fix  (bfs e44eea63): wrong reads 0 / 0 / 0, lost writes 0 / 0 / 0 (114 / 120 / 100 growths).
+  With the fix the readers and the writer wait for the growth to finish (the gap lock), so each growth sees about 3 reads and 1 write,
+  all issued while it ran: the same race, fewer operations. checkfs -c rc 0, 0/0/0 for both.
+  Append cost: 4000 x 64 KiB appends while cat reads the file: base 11 s / 469 reads, fix 12 s / 514; without readers 8 s vs 7 s.
+So 0002 fixes a real data loss: a write into a file being grown with ftruncate() is overwritten by the zeroing; and readers see the
+blocks' old (deleted) contents. Rolled back (d4292f36). Evidence: evidence/v108-ftg-t130.txt. 32-bit run of ftg: t129, queued on VM 109.
