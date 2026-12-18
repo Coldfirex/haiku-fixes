@@ -55,3 +55,8 @@ restart). USB disk: mkfs bfs, 6 GiB of 0x02 written and deleted, remount; ftr (p
 So the pwrite path is shown on real hardware: stock returns deleted data, fix 0 in 6 rounds. The ftruncate path (commit 2) did not
 reproduce on the laptop either way; it needs its own test (open question whether the window is reachable there) before the PR claims it.
 Laptop restored: stock 2732 + haiku_devel 2732, boots unattended.
+2026-12-18 ~11:20 search: RenkuOS PRs (bfs read, all states): no other fix for this; main has no gap lock in bfs_read or write_stat.
+Haiku master: no fGapLock at all. r5os main: none. airos-works/haiku master: 82f23060e2 (2026-11-24, "bfs: growing a file zeroes
+the new blocks after the transaction, not inside it (#154)") takes fGapLock exclusively in bfs_write_stat for B_STAT_SIZE, before
+the transaction: the same idea as my 0002 (prior art, cite it in the PR). Their bfs_read still calls ReadAt() with no gap lock, so
+the stale/deleted-data read (0001) is open there too.
