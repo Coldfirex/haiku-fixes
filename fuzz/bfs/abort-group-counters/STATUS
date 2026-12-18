@@ -33,3 +33,4 @@ revio also came in 6 of 6 of their runs without this fix.
 per transaction: wrong when a nested one succeeded and the outer one aborts, and when a transaction started while the
 allocator was still counting after mounting and then aborts. Both rare; #1495 itself is unchanged, this commit covers them.
 2026-12-17 20:50 owner confirmed: nvmm-audit (bfs-reset dropped its claim). Before submitting, build and test together with bfs-reset's bfs-ioerror-4015 ba22b4a6a6 + bfs-new-inode-abort 78d61d29a1 (they call Allocator().TransactionAborted()/DiscardPendingFrees on abort; order in Journal::Unlock to check).
+2026-12-18: the two commits (055e91541a used blocks, 6ffef4edfc group info) are 0001/0002-*.patch here; they replace bfs-abort-group-counters.patch (first commit only). Combined test with bfs-new-inode-abort on joint-bfs-4015b: built by bfs-reset on VM 108.
