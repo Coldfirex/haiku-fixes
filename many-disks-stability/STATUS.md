@@ -45,8 +45,8 @@ Setup: 9 extra 2 GiB disks on local-lvm: sata1-3 (AHCI), virtio0-3 (virtio-blk),
 existing sata0 and the nvme-test disk. Own snapshot md-claude. Files: phase2-108/.
 - Detection: 8 of 9 found on every boot that came up. virtio-blk works on x86_64 (all 4 found). Missing: scsi1, the
   virtio-scsi disk at LUN 1: the bug #1613 fixes.
-- Boots: 35 cold boots, 3 hangs (boots 3 and 8 of the first 10, boot 11 of the next 20, boot 6 of the last 6 hung
-  again); the rest 18-19 s to ssh, no panic. A hang: blue desktop, Tracker and Deskbar started, no network (no ping).
+- Boots: 36 cold boots, 4 hangs (boots 3 and 8 of the first 10, boot 11 of the next 20, boot 6 of the last 6);
+  the rest 18-19 s to ssh, no panic. A hang: blue desktop, Tracker and Deskbar started, no network (no ping).
 - Cause, from the kernel debugger over a serial log (phase2-108/hang-kdl-*.txt): the network stack deadlock that #1529
   (net-interface-lock-deadlock, approved, not merged) fixes. "/dev/net/virtio/0 consumer" (194) holds the device
   receive lock and waits for the interface lock in Interface::AddressForDestination() (ipv4_receive_data ->
