@@ -66,3 +66,14 @@ _GetUnusedBlock() takes only clean, not busy blocks and never drops the lock. Re
 writeDirty: only the low memory handler and the block writer thread (which hold nothing across the call)
 write dirty unused blocks (ref held, put back, list restarted); Allocate() (NewBlock(),
 get_writable_cached_block()) skips them. Test: VM 109 light FAT soak (nf109bc2), running.
+
+## v2 with the three FAT fixes, 2026-12-18 17:26 / 17:31 (VM 109, x86_gcc2, light FAT soak)
+No block cache assert, no hang. Both builds (v2 + fat-fsync-buf-no-wait + fat-fill-gap-truncated +
+fat-fsync-no-nested-read; and the same + notifier fix) panicked after 1 min in FAT with bad FAT entries:
+control: "msdosfs_integrity_error" from usemap_free() <- freeclusterchain() <- detrunc() <- dosfs_remove_vnode()
+(vnode undertaker; a cluster freed twice), fix: "ASSERT FAILED (fat/support.cpp:833): resultCluster in range"
+in get_nth_fat_entry() <- dosfs_get_file_map() (page writer). No "block allocation failed" in either log.
+Unknown yet whether this is a FAT race that the block cache crashes hid before, or v2. Next: VM 108 (x86_64,
+stock block cache does not crash there quickly), the three FAT fixes without and with v2 (nf108g).
+The "Could not find value in index last_modified" BFS messages on /boot also appear with the stock block cache
+(nf108l control, vfd64d, mdpw2): not from v2.
