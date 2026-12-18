@@ -34,3 +34,17 @@ Laptop kernel built (f6b83f977c + the two kernel commits, cc9b07cb).
 Open: real hardware (laptop), completeness review, REVIEW.md check, PR.md.
 Completeness review 2026-12-17: all callers of vfs_read_pages() in file_cache.cpp: read_into_cache() (via read_pages_and_clear_partial), read_from_file(), write_to_cache() first and last page: handled. PrecacheIO::IOFinished(): same subtraction, but the pages behind the new end are removed from the cache by the resize before anybody maps them; VMVnodeCache::Read() harmless: both left alone. Error paths: user_memset() can fail, its status is returned as for a failed read and the pages stay unreserved as before. Locks: the cache is unlocked at both places; virtual_end is read once. 32-bit: off_t arithmetic is 64 bits wide. SPDX and 80 columns: ok.
 REVIEW.md: src/system/kernel, high risk: two approvals, real hardware, stress and revert plan.
+
+2026-12-17 laptop (x86_64, kernel cc9b07cb = main f6b83f977c + the 2 kernel commits, nvme_disk with ASPM off):
+- stock kernel b6457379: 2 runs of 30 s, 2 wrong reads each.
+- fixed kernel: 12 runs (60 s, then 45 s): wrong reads only in the FIRST run after each restart (6 and 21 of ~100000; first wrong bytes 0x60, 0x39, 0x46, 0x17, 0xda), all later runs clean.
+2026-12-17 19:19 VM 108 (2732 + kernel cc9b07cb): free space of /boot filled with 0x02 (6 GB file, deleted), restart, then the test:
+  run 1: 14 wrong reads in 6 readers, every first wrong byte 0x02 (full-length reads too, e.g. 1048576 bytes at 39555, byte 390525); runs 2 and 3 clean.
+=> A SECOND, separate bug: a read can return the old contents of disk blocks (deleted files' data) in the range a concurrent extending pwrite() is filling.
+   Later runs look clean only because the blocks they get were freed by the earlier run and hold 0x55, which the test accepts.
+   So it is also a data leak (another file's deleted data), not only stale bytes. Suspect: BFS grows the size and allocates blocks before
+   file_cache_write() has put the data in the pages, and a concurrent file_cache_read() reads the new blocks from disk. Linux updates i_size only
+   after the page is up to date (generic_perform_write / write_end), and reads of unwritten extents return zeros.
+   Not checked yet: the stock kernel with pre-filled free space (expected to fail too), and whether the PR's two commits change it at all.
+   Consequence for the PR: the in-tree test can still fail with the fix on a disk whose free space holds non-zero data. Either fix this too,
+   or make the test write a pattern only it can recognise and report this case separately. Decide before the PR.
