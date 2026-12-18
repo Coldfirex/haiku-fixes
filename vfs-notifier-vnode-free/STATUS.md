@@ -167,3 +167,16 @@ No run without the patch was done on this kernel. Output: page-writer-failed-wri
 - 2026-12-17: vfs-notifier-vnode-free.patch is now the version on main 4015550761 (stack, in this order: page-writer-unwritable-rest, vfs-notifier-vnode-free,
   page-writer-failed-writes, block-cache-failed-read; each applies on top of the ones before). Content unchanged from the commits soaked
   today on 635ffd7496 (VM 108 kernel a75ae6c3, laptop) and 09aa9c9e4f (VM 109, kernel 9efd8f98).
+
+## FAT soak, x86_64, 2026-12-17: stopped by a FAT deadlock (not in this change)
+VM 108, pw-stack6 on main 4015550761 (kernel d5bd1c49, bfs 767282db, fat 234b4ccc, put_vnode_async and SetUnwritablePages proven in the
+kernel). Scratch disk formatted FAT, 6 x 300 s soak planned. The first phase (stress-ng --revio 2 on FAT and /boot) hung after the /boot
+half finished (passed 2, failed 0). Kernel stacks (evidence/fat-deadlock-kdl-108-x86_64.txt):
+- sync (487): dosfs_sync() holds the "FAT volume" mutex and pm_fatlock (writer), sync_all_files() -> file_cache_sync() ->
+  FileMap::Translate() waits for the file's "file map" mutex.
+- page writer of the scratch disk (51): WriteAsync -> FileMap::_Cache() holds that mutex -> dosfs_get_file_map() -> get_nth_fat_entry()
+  waits for pm_fatlock (reader).
+- both stress-ng revio processes wait for the FAT volume mutex in dosfs_read_fs_stat().
+Lock order fatlock -> file map in dosfs_sync(), file map -> fatlock in the page writer: any page writer run on a FAT file during sync can
+do this; none of the four commits touches FAT or the file map. Still to do: the same phase on plain main to show it there, then a FAT fix
+(own folder); FAT soak of this change after that. VM rolled back, released to headless-boot.
