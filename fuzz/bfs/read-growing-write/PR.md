@@ -44,7 +44,7 @@ Unless noted, the runs below had the file cache fix "don't let a truncate make a
   - x86 gcc2: X32FTG
 - **Cost:** 4000 appends of 64 KiB while `cat` reads the file in a loop for 20 s. x86_64 VM: 11 s with 469 reads before, 12 s with 514 after (8 s and 7 s without the reader). x86 gcc2 VM: 12 s / 341 before, 11 s / 350 after. Laptop: 13 s after.
 - **`stress-ng` (hdd, iomix, filerace, mmap, seek, 60 s each, laptop and x86 gcc2 VM):** 0 failures before and after.
-- **Soak (x86_64 VM):** both commits on main with #YYYY (vfs: free a removed node's pages before the file system removes it, which main needs for this soak to run past 5 minutes). 6 x 300 s of `stress-ng` (revio, filerace, hdd, dentry/rename/unlink/dir/link, mmap, vm) on a 4 GiB scratch disk and /boot together, with copies checked by md5.
+- **Soak (x86_64 VM):** both commits on main with #1657 (vfs: free a removed node's pages before the file system removes it, which main needs for this soak to run past 5 minutes). 6 x 300 s of `stress-ng` (revio, filerace, hdd, dentry/rename/unlink/dir/link, mmap, vm) on a 4 GiB scratch disk and /boot together, with copies checked by md5.
   - 1300 copies, 0 bad, no panic, contents the same after a remount.
   - `checkfs -c` of both without an error; /boot had the same counters before, after and after a restart.
   - One revio worker failed once with `ENOSPC` on the 4 GiB disk, as it does in the same soak without this change.
