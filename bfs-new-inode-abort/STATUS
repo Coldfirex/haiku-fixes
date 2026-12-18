@@ -208,3 +208,28 @@ Evidence: evidence/v108g-*.
 So on main the three changes together pass the soak; the main soak item is done.
 Left before the PR: alan-be's PR number (pairing line), perf-scaling's PR number
 (the soak needs it on main), REVIEW.md pass recorded here.
+
+## 2026-12-18 10:57-11:01: laptop (x86_64, real hardware), the fix on main
+Package -9214 from VM 108 (81a7ddb27d on main 1bc93cc89c; rebuilt, same md5s as
+on 12-18 04:00: kernel cf3c15fc, bfs 0db71b2b), installed, restarted, both md5s
+checked at the loaded paths. ENOSPC attribute test, 8 MiB image on the USB
+disk's BFS volume (evidence/lap-main-fix-enospc.log): 20/20 rounds, 155-183
+made / 327-369 failed creates, checkfs exit 0, 0 not allocated, 0 already set;
+could be freed 3,0,5,3,1,3,0,5,0,4,0,0,1,0,4,0,1,4,1,4 (identical to both VMs:
+deterministic; #1495 removes them); 0 panics. Stock 2732 restored and checked
+(d4292f36 / e4be21fa). No stock run on the laptop (stock panics on both VMs, and
+a KDL there needs a hand at the keyboard).
+Side finding, stock and not this fix: after the test the USB volume could not be
+unmounted ("inode ... is still referenced"): mounting a file image registers a
+file disk device (/dev/disk/virtual/files/N) that keeps the image file in use
+after the unmount until `diskimage unregister`; reproduced on stock. The test
+script now unregisters the image each round.
+REVIEW.md (PlanAndGovernance, checked 2026-12-18): file system write path =
+high-risk (§4): 2 approvals; real hardware (laptop, above), stress run (soak on
+main with #1495 + the quota deadlock fix, VM 108), revert plan (PR.md) - all
+present. §2 size: 34 + / 19 - lines, normal review. §9: error paths (both
+reference leaks fixed; abort path removes the vnode), locks (TransactionDone
+runs from Journal::Unlock with the journal lock held; remove_vnode() only marks
+the node), teardown (USB pull rounds), lifetimes (vnode freed via
+bfs_remove_vnode with INODE_DONT_FREE_SPACE), integer width (none), ABI (none),
+testing (stated). Both Tier 1 targets: x86_64 (VM + laptop) and x86_gcc2 (VM 109).
