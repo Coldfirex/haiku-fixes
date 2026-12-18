@@ -36,3 +36,9 @@ bytes and close, query again.
 Not yet: checkfs (this run ran it after the unmount, which checkfs does not support; a rerun with checkfs on
 the mounted volume is running), x86 gcc2 VM 109.
 Evidence: evidence/run1-108-*.txt (syslog lines in them are cumulative across rounds), bfsidx.sh, bfsidx-remote.sh.
+
+## VM 108 rerun with checkfs on the mounted volume, 2026-12-17: same result
+fix 2 of 2: stale entry gone after the close; stock 2 of 2: f found by both size==1234 and size==202234.
+checkfs -c exit 0 and a clean report (0/0/0, 8 nodes, 4 indices) for all four, stock included: checkfs does not
+check index contents, so it cannot see the stale entry. Evidence: evidence/run2-108-*.txt.
+Next: x86 gcc2 (VM 109), then REVIEW.md, PR.md.
