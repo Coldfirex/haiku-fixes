@@ -17,3 +17,29 @@ then VM 109 32-bit, VM 108 soak; completeness review, REVIEW.md. Lock-order chec
 2026-12-17 21:21 x86_gcc2 build (VM 109, b123): bfs base 03eb478a / fix 48125c53, 0 warnings; ftr c1ac04cd, ftrt 819fdcfd.
 Laptop test queued (rg/lap-rg.sh): USB disk mkfs bfs, 6 GB of 0x02 filled and deleted, remount, ftr + ftrt 45 s, 3 rounds base and fix (kernel cc9b07cb),
 then stress-ng + append/read cost + checkfs on fix.
+2026-12-18 laptop attempt 1 (03:29): pkgman refused haiku-rgbase (2914-based) next to haiku_devel 2732; nothing installed. Script now
+uninstalls haiku_devel (copy kept in ~/nvp) and reinstalls it at the end.
+2026-12-18 laptop attempt 2 (~04:00): KDL at boot "PANIC: did not find any boot partitions" (vfs_mount_boot_file_system; the NVMe
+partition was found, no file system claimed it). Cause: bfs from main f975fabb3d imports block_cache_set_num_blocks (main 2dbf9a3b21),
+kernel.fc (cc9b07cb, file cache fix on cd6dde9dff) does not export it, so bfs did not load (nm -D check, both bfs.base and bfs.fix).
+The user picked the 03:30 state in the boot menu; stock 2732 + haiku_devel reinstalled, boots unattended, checkfs -c /boot exit 0,
+0/0, 547077 could be freed (unchanged). Not a bug in the fix. Script now compares the module's imports with the kernel's exports before
+installing. Next build b126 (VM 108, queued): kernel + bfs base/fix from one base, f975fabb3d + 5251a22f0c + c3c1adeb2c (both apply
+cleanly there) [+ 363db6bf8a + 582d0c0136 for fix].
+Completeness review 2026-12-18 (by reading):
+- Read paths for file data: bfs_read is the only fs read hook (readv and pread go through it). mmap/page faults go through the cache
+  and bfs_io, not covered (known limit, in PR text). do_iterative_fd_io is image-file I/O, not read().
+- Sibling: attribute files. Inode::WriteAttribute -> attribute->WriteAt can grow an attribute file the same way, and
+  Attribute::Read (Attribute.cpp:209) -> ReadAttribute -> attribute->ReadAt has no gap lock, so a racing fs_read_attr could see old
+  blocks too. ReadAttribute is also called by CheckVisitor (checkfs holds the journal) and ReadAt by attribute reads inside
+  transactions (Inode.cpp 1021, 1198, Query.cpp 264), so ReadAttribute itself must not take the gap lock; only Attribute::Read could.
+  Not in this patch: write it as a follow-up after a test shows it (attr writer growing + fs_read_attr reader).
+- Lock order: write_stat takes gapLock (exclusive) before Transaction and fLock, as WriteAt does. Nothing below write_stat takes
+  fGapLock (SetFileSize, FillGapWithZeros -> file_cache_write, Index::UpdateSize). Attribute WriteAt takes the gap lock of the
+  attribute inode inside a transaction (old code, other inode). No thread waits for the journal while holding a gap lock shared:
+  ReadFileAt holds it only around file_cache_read, whose misses go to bfs_io (no gap lock, no transaction).
+- Nested shared lock (rw_lock blocks new readers while a writer waits): ReadFileAt -> user_memcpy fault on a buffer mmapped from
+  the same file -> vm -> file cache -> bfs_io: no fGapLock taken again. OK.
+- B_STAT_SIZE_INSECURE skips the zeroing by design; the lock does not change that.
+- Error paths: WriteLocker is RAII, every return in write_stat after it unlocks. NULL when B_STAT_SIZE is not set (AutoLocker accepts NULL).
+- 32/64-bit: no new types. Style: 80 columns, tabs, comment style as around.
