@@ -1,0 +1,70 @@
+From 2267f98fa808b82279f472741ed1a630aca6bf0b Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Fri, 18 Dec 2026 02:44:31 -0600
+Subject: [PATCH] scsi_periph: keep 10 byte reads after an LBA out of range
+
+read_write() switched a device to 6 byte READ/WRITE commands for good
+after any ILLEGAL REQUEST answer to a READ(10) or WRITE(10). A device
+also answers ILLEGAL REQUEST, with LBA OUT OF RANGE, to a read past its
+end, which any tool can send through the raw device. After one such
+read, every transfer above sector 0x200000 (1 GiB with 512 byte
+sectors) failed with B_BAD_VALUE, as 6 byte commands cannot address it,
+until the next boot. On a larger BFS volume this showed up as mkdir
+failing with "General system error" and an unmount that hung.
+
+Only fall back to 6 byte commands when the sense data says INVALID
+COMMAND OPERATION CODE, as Linux does (scsi_io_completion_action() in
+drivers/scsi/scsi_lib.c checks for INVALID_COMMAND_OP_CODE). Any other
+illegal request fails that transfer only.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/generic/scsi_periph/io.cpp | 24 ++++++++++++++++---
+ 1 file changed, 21 insertions(+), 3 deletions(-)
+
+diff --git a/src/add-ons/kernel/generic/scsi_periph/io.cpp b/src/add-ons/kernel/generic/scsi_periph/io.cpp
+index 23ce7ff464..5c8401a0ca 100644
+--- a/src/add-ons/kernel/generic/scsi_periph/io.cpp
++++ b/src/add-ons/kernel/generic/scsi_periph/io.cpp
+@@ -227,6 +227,23 @@ bad_address:
+ }
+ 
+ 
++/*! Returns whether the sense data of \a request says that the device does
++	not support the command (INVALID COMMAND OPERATION CODE).
++*/
++static bool
++is_invalid_opcode(scsi_ccb* request)
++{
++	if ((request->subsys_status & SCSI_AUTOSNS_VALID) == 0
++		|| SCSI_MAX_SENSE_SIZE - request->sense_resid
++			< (int)offsetof(scsi_sense, ascq) + 1) {
++		return false;
++	}
++
++	const scsi_sense* sense = (const scsi_sense*)request->sense;
++	return ((sense->asc << 8) | sense->ascq) == SCSIS_ASC_INV_OPCODE;
++}
++
++
+ /*! Universal read/write function */
+ static status_t
+ read_write(scsi_periph_device_info *device, scsi_ccb *request,
+@@ -374,9 +391,10 @@ read_write(scsi_periph_device_info *device, scsi_ccb *request,
+ 				break;
+ 
+ 			case err_act_invalid_req:
+-				// if this was a 10 byte command, the device probably doesn't
+-				// support them, so disable them and retry
+-				if (isReadWrite10) {
++				// if the device does not know this 10 byte command, disable
++				// them and retry; any other illegal request, such as an LBA
++				// past the end of the medium, fails this transfer only
++				if (isReadWrite10 && is_invalid_opcode(request)) {
+ 					atomic_and(&device->rw10_enabled, 0);
+ 					res.action = err_act_retry;
+ 				} else
+-- 
+2.56.1.windows.2
+

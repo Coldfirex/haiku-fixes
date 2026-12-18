@@ -1,0 +1,45 @@
+# scsi-periph-rw10-opcode-only
+
+State: WRITTEN and 32-bit tested 2026-12-18 (VM 109); x86_64 not tested; not submitted. Branch
+scsi-periph-rw10-opcode-only on main 1bc93cc89c, one commit 2267f98fa8 (worktree scratchpad/wt-rw10). Owner: PR
+watcher session (47b9bf). Found by the many-disks stability test (TODO "Stability with many disks attached").
+
+## Bug
+One READ(10)/WRITE(10) answered with ILLEGAL REQUEST makes scsi_periph use 6 byte commands for that device until the
+next boot (io.cpp read_write(), case err_act_invalid_req: rw10_enabled = 0). error_handling.cpp maps every ILLEGAL
+REQUEST to err_act_invalid_req, including ASC 21h LBA OUT OF RANGE, which a device returns for a read past its end.
+After that, any transfer with offset > 0x200000 sectors (1 GiB at 512 bytes) returns B_BAD_VALUE (io.cpp:268,
+"no way to break the 21 bit address limit"); transfers that start below and end above still use READ(10).
+Reproduced on VM 109, stock hrev60072+2732, 3 GiB virtio-scsi disk (LUN 0):
+  fresh boot: dd 1 MiB at 2000 MiB -> 1048576 bytes
+  dd 1 MiB at 3072 MiB (past the end) -> 0 bytes
+  dd 1 MiB at 2000 MiB again -> 0 bytes (and every read past 1 GiB until reboot)
+In the many-disks test the past-end read was my own size check; any tool reading a raw device past its end does the
+same (raw devices pass such reads to the device; AHCI answered them with ATA ABRT). Effect on a 3 GiB BFS volume:
+"could not read block 524289: Invalid Argument", mkdir failed with "General system error", unmount hung (VM reset).
+AHCI disks were not affected (their past-end answer does not end in err_act_invalid_req).
+
+## Fix (commit 2267f98fa8, io.cpp, +21 -3)
+Fall back to 6 byte commands only when the sense data says INVALID COMMAND OPERATION CODE (ASC/ASCQ 20h/00h,
+SCSIS_ASC_INV_OPCODE); any other illegal request fails that transfer only. New helper is_invalid_opcode() checks
+SCSI_AUTOSNS_VALID and that the sense data reaches ascq before reading it.
+
+## Other systems
+Linux drivers/scsi/scsi_lib.c scsi_io_completion_action(): ILLEGAL_REQUEST clears use_10_for_rw only if
+sshdr.sense_code == INVALID_COMMAND_OP_CODE and the command was READ_10/WRITE_10 (its comment names the read past the
+end case). SPC: ASC 20h = invalid command operation code, 21h = LBA out of range.
+
+## Duplicates, 2026-12-18
+RenkuOS PRs (scsi_periph, rw10, READ(10)): none. Haiku master, air/OS master, R5OS main: same code.
+
+## Tests, VM 109 (x86_gcc2), 2026-12-18
+Built in own clone ~/rw at 1bc93cc89c (jam scsi_periph, objects deleted, no warnings). nm -S read_write: stock 0x4b2,
+fix 0x4ca. md5 fix 32652f4fbb51d082ebe1dcb9eb77b79b, installed as a haiku package with only scsi_periph replaced,
+verifyload VERIFY-OK-loaded. With the fix (evidence-109/fix-read-past-end.txt): read at 2000 MiB ok, read past the end
+0 bytes, read at 2000 MiB again ok; mkfs bfs on the 3 GiB disk, mkdir ok, 2.5 GiB file md5 equal after remount,
+checkfs 0/0/0, unmount ok.
+
+## To do before a PR
+1. x86_64 on VM 108: stock vs fix, same sequence; also a past-end read on an AHCI disk (no change expected).
+2. Completeness review (other err_act_invalid_req users: none besides io.cpp; raw command path; scsi_cd uses its own
+   reads?), REVIEW.md check, PR.md with revert plan.
