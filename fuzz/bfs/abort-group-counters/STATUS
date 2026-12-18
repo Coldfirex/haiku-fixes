@@ -32,3 +32,4 @@ revio also came in 6 of 6 of their runs without this fix.
 6ffef4edfc (2026-12-16 11:10, not compiled yet): also keeps used_blocks at the same place, remark by perf-scaling. #1495 (open) saves it
 per transaction: wrong when a nested one succeeded and the outer one aborts, and when a transaction started while the
 allocator was still counting after mounting and then aborts. Both rare; #1495 itself is unchanged, this commit covers them.
+2026-12-17 20:50 owner confirmed: nvmm-audit (bfs-reset dropped its claim). Before submitting, build and test together with bfs-reset's bfs-ioerror-4015 ba22b4a6a6 + bfs-new-inode-abort 78d61d29a1 (they call Allocator().TransactionAborted()/DiscardPendingFrees on abort; order in Journal::Unlock to check).
