@@ -558,3 +558,8 @@ Candidate (perf-scaling, from reading, unproven): the neighbor loop in _PageWrit
 pages (queue.RequeueUnlocked) without checking that they are in this writer's queue; only the first page gets
 the "pageQueue != this" check. A page of the same cache queued before the cache got its device queue would be
 removed from the wrong list. Owner: perf-scaling. Check which list the element was in (KDL) before fixing.
+2026-12-18 narrowed (reading): the assert is in an inlined VMPageQueue::Requeue() (Remove + Add). In
+next_modified_page() the page is the list head, so that one cannot fail; the other inlined one is the neighbor
+loop's queue.RequeueUnlocked(page, true). A vnode cache's queue is fixed at creation (vfs.cpp, vm_create_vnode_cache),
+so how a same-cache neighbor gets into another list is open. Next: kernel with DEBUG_PAGE_QUEUE (Requeue then panics
+with the page's real queue) + bfs-reset's soak (6 x 300 s, BFS image on /boot, x86 gcc2).
