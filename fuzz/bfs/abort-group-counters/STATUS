@@ -82,3 +82,10 @@ kernel cf3c15fc, bfs 006ac3f6 = 70064ddd03), both proven loaded after the restar
 checkfs exit 0 and 0 not allocated / 0 already set / 0 could be freed in every round, 0 panics. New-inode fix alone on the same laptop:
 3,0,5,3,1,3,0,5,0,4,0,0,1,0,4,0,1,4,1,4. Log: hf bfs-new-inode-abort/evidence/lap-main-fix-groups-enospc.log. Laptop back on stock 2732.
 Note (bfs-reset): a mounted file image stays registered as /dev/disk/virtual/files/N after unmount until `diskimage unregister`.
+2026-12-18 ~14:40 32-bit (VM 109, x86 gcc2, spinning disk), b127 grp: main 1bc93cc89c + file-cache pair + 70064ddd03 (new-inode fix +
+0001/0002), kernel_x86 1e5e41a1, bfs 825a4c3e, md5 proven after the restart. enospc-attr.sh 20 rounds: checkfs exit 0 and 0 not
+allocated / 0 already set / 0 could be freed in all 20 rounds, 0 panics/aborts in syslog. (bfs-reset, same VM, new-inode fix alone:
+the same 3,0,5,... sequence as x86_64.) Evidence: evidence/v109-enospc-grp.txt.
+Two earlier 32-bit attempts produced nothing: t127 copied 0-byte scripts (ssh fed from /dev/null), t127b ran enospc-attr.sh with CRLF
+endings from the Windows hf checkout (syntax error after the header). Both fixed; the script now goes through tr -d '\r'.
+ALL TESTS DONE for the #1495 update: x86_64 VM (ENOSPC, grpchk, soak), laptop (ENOSPC), x86 gcc2 (ENOSPC). Waits for the user's OK.

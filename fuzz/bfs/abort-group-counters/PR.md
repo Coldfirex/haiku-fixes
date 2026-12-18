@@ -1,8 +1,7 @@
 <!-- DRAFT, not posted. Update of the open PR #1495: new title and body, the
 branch bfs-abort-used-blocks replaced by one commit (squash of 055e91541a +
 6ffef4edfc on current main; patch-id e39eac72b835, the same as the tested
-ec97eb2a9b + 70064ddd03). Open before posting: the 32-bit ENOSPC result
-(X32GRP), the user's OK. -->
+ec97eb2a9b + 70064ddd03). Open before posting: the user's OK. -->
 bfs: restore the used block count and the groups on abort
 
 The block allocator keeps two kinds of numbers outside the block cache: the count of used blocks in the super block (`used_blocks`), and for each allocation group the number of free blocks, the first free block and the largest free range. When a transaction is aborted, the block cache brings back the bitmap blocks it changed, but these numbers stayed as they were. So after an aborted transaction that freed blocks, the volume and the group counted those blocks as free although the bitmap has them in use. After one that allocated blocks, it was the other way round. The error added up with every abort until the next mount counted the bitmap again.
@@ -50,7 +49,9 @@ The kernel and BFS were built from the same tree. The md5 of the loaded kernel a
 - **Full disk (laptop, x86_64, real hardware), same test with the image on a USB disk:**
   - Main 1bc93cc89c + #1656: "could be freed" 3, 0, 5, 3, 1, 3, 0, 5, 0, 4, 0, 0, 1, 0, 4, 0, 1, 4, 1, 4 (the same as on the VM).
   - + this commit: `checkfs -c` exit status 0 with 0 not allocated, 0 already set and 0 could be freed in all 20 rounds; no panic.
-- **Full disk (x86 gcc2 VM, spinning disk), same test:** X32GRP
+- **Full disk (x86 gcc2 VM, spinning disk), same test:**
+  - Main 1bc93cc89c + #1656: the same "could be freed" sequence as on x86_64 (main alone panics in round 1).
+  - + this commit: `checkfs -c` exit status 0 with 0/0/0 in all 20 rounds; no panic.
 - **Group check after every abort (x86_64 VM):** a test-only check compared every group with the bitmap after each abort. The load was a nearly full 4 GiB scratch disk (block size 2048), 4 parallel writers and deleters plus a filler, 6 rounds: 9500 aborts, 0 differences, `checkfs -c` 0/0/0.
 - **Soak (x86_64 VM):** this commit, #1656 and #YYYY (vfs: free a removed node's pages before the file system removes it, which main needs for this soak to run past 5 minutes) on main 1bc93cc89c. 6 x 300 s of `stress-ng` (revio, filerace, hdd, dentry/rename/unlink/dir/link, mmap, vm) on a scratch disk and /boot together, with copies checked by md5. Results: 1300 copies, 0 bad, no panic, contents the same after a remount, `checkfs -c` of the scratch disk 0/0/0. On /boot, the same counters before the soak, right after it and after a restart.
 - **The earlier version of the group part (x86 gcc2 VM):** under the load that had panicked, 394767 aborts in about 15 minutes with no full group counted as not full and no panic. Without the fix the first such group came after 350560 aborts.
