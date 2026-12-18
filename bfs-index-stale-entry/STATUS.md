@@ -21,3 +21,18 @@ indexing a node removed while closing, another bug. Haiku master: same INFORM, n
 Scratch BFS volume, file in the size index with size S, open it, grow it, sync, hard reset while open. After replay:
 query size==S finds the file (stale). Append and close: without the fix the stale entry stays (query still finds it);
 with it, query size==S finds nothing and size==<new> finds the file. Both architectures; checkfs -c after.
+
+## VM 108 (x86_64, SSD), 2026-12-17: the fix removes the stale entry, stock keeps it
+bfsidx.sh: bfs built from perf-main 4641666a1f (the source of the 2914 package; bfs from current main needs
+block_cache_set_num_blocks, which that kernel lacks: a first try panicked "did not find any boot partitions")
+with and without the fix (cherry-pick 32d9535ef6, same diff), packed into the 2914 package with only bfs
+replaced, md5 checked after the restart. Per round: new BFS volume, file of 1234 bytes closed, reopened, grown by
+200000 bytes, synced, kept open; hard reset; after the replay query size==1234 and size==<new>, append 1000
+bytes and close, query again.
+- fix, 2 of 2 rounds: after the crash size==1234 still finds f (the inode is ahead of the index, expected);
+  after the close size==1234 is empty and size==202234 finds f. Syslog: "Could not find value in index",
+  then "Removing stale index entry of inode 524291" for size and last_modified.
+- stock, 2 of 2 rounds: after the close f is found by BOTH size==1234 and size==202234: the stale entry stays.
+Not yet: checkfs (this run ran it after the unmount, which checkfs does not support; a rerun with checkfs on
+the mounted volume is running), x86 gcc2 VM 109.
+Evidence: evidence/run1-108-*.txt (syslog lines in them are cumulative across rounds), bfsidx.sh, bfsidx-remote.sh.
