@@ -3,7 +3,7 @@
 # fat-sync-deadlock (fix) and fsd-base (main f975fabb3d) in its own clone, installed as a non-packaged
 # add-on (kernel stays stock), loaded path proven with listimage. Each round: 10 min fatdl-remote.sh.
 # On a hang: KDL stack of the stuck sync, hard reset. Rollback and snapshot delete at the end.
-P=/c/Users/Alan/AppData/Local/Temp/claude/s/113777346972/scratchpad; cd $P; export SSH_ASKPASS=$P/askpass.sh SSH_ASKPASS_REQUIRE=force DISPLAY=:0
+P=$SCRATCH; cd $P; export SSH_ASKPASS=$P/askpass.sh SSH_ASKPASS_REQUIRE=force DISPLAY=:0
 ID=$1; ROUNDS=${2:-3}
 case $ID in
 108) IP=HOST; KM=d4292f36; KF=kernel_x86_64; ARCH=x86_64;;

@@ -29,9 +29,10 @@ A test that hung plain main in both of its runs: a FAT scratch volume, `stress-n
 |---|---|---|
 | x86_64 VM | hung before the first `sync` returned | 3 of 3 rounds, 67-76 syncs each |
 | x86 gcc2 VM | hung the same way | 3 of 3 rounds, 59-65 syncs each |
-| laptop, USB disk as FAT | not run (it hangs, and the laptop cannot be reset from afar) | TODO |
 
 In every round with the change, the copied files were intact and the volume unmounted. The stacks of the hangs on main are the deadlock described above.
+
+Not run on real hardware: the change is only the lock order inside the FAT driver, with nothing that depends on the disk, and the hang reproduced the same way on both VMs. (A try on a laptop's 2 TB USB disk did not count: FAT mounted it read-only.)
 
 ## Known limits
 

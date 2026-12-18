@@ -55,3 +55,10 @@ Next: laptop (USB disk as FAT, real hardware, fix only), REVIEW.md, PR.md.
 - Sections 3/4: file system write path = high risk: both architectures with a reproducer before/after, real hardware
   (laptop USB disk, running), revert plan in PR.md. Section 9: lock order, references and error paths above; no on-disk change.
 PR.md drafted; laptop row still TODO.
+
+## 2026-12-18: submitted as RenkuOS/Source#1615
+Rebased onto main (head 94730af46f, range-diff "=" with the tested e4542959e7; main has no FAT driver changes
+since f975fabb3d). Duplicate check again: no RenkuOS PR; upstream Haiku's latest FAT commits are unrelated
+(label handling, identify/mkdir, dummy volume). Real hardware: not run. The laptop try was invalid (the 2 TB USB
+disk mounted read-only under FAT, and the FAT boot sector then stopped the laptop's BIOS at "disk not bootable";
+sector 0 is zeroed now). The PR text says so; the change is lock order only.
