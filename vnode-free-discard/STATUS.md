@@ -29,6 +29,7 @@ queued for the undertaker. Helper discard_removed_vnode_pages().
 | VM 108 x86_64 | v2 95848ce585, kernel 6601355c, bfs 83642875 | 6 phases done in 33 min, 1248 copies 0 bad, 0 busy lines, 0 panics; checkfs -c scratch clean (exit 0); /boot 0/0/88672 could be freed (snapshot: 88512) |
 | VM 108 x86_64 | v2, kernels ee50c349 / 09a1a220 | detector fired on ssh timeouts (5 and 15 min) during revio/hdd on /boot; KDL: no cycle, undertaker idle, no busy flood (evidence/v108-v2-run*-kdl.txt) |
 | Laptop x86_64 (real hardware: NVMe /boot, 2 TB USB disk) | v2, kernel ab50df45, bfs 83642875 | 6 phases in 33 min, 514 copies 0 bad, 0 busy lines, 0 panics; USB checkfs clean (exit 0); /boot "could be freed" 547177 before, 554818 after the soak, 547177 after a restart (deleted files still being freed, not a leak) (evidence/laptop-v2-soak-pass.txt) |
+| VM 108 x86_64 (bfs-reset) | 3d05bede18 = main + bfs new-inode fix + 70064ddd03 + 95848ce585 (unchanged) | same soak: 1300 copies 0 bad, 0 panics, 2 busy lines, remount same; checkfs -c scratch 0/0/0, /boot 88512 could be freed before, after and after a restart (bfs-new-inode-abort/evidence/v108g-*) |
 | VM 109 x86_gcc2 (spinning disk) | main vs v2 | queued |
 
 Each build was proven loaded: md5 of kernel and bfs at /boot/system vs the built files; source checked for the
