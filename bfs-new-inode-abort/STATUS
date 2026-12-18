@@ -96,3 +96,32 @@ installed and proven loaded after the reboot; nm: old listener 0.
   snapshot before the test (v108-stock-enospc-run.log), so older than this run.
 OPEN: 32-bit run on VM 109 (ENOSPC test + soak), combined build with alan-be's
 bfs-abort-group-counters, PR.md (REVIEW.md, Revert plan).
+
+## 2026-12-18 03:57-04:25: VM 108 (x86_64), the fix on current main
+Port to main 1bc93cc89c: 81a7ddb27d (conflicts with the I/O-error series only
+in Inode.h/.cpp context: fOpenCount/fDataWritten are not on main; resolved
+without them). Patch: main/0001-*.patch. Checked against every open BFS PR
+of ours: merges cleanly with all but #1572 (bfs-aborted-remove, conflict, to
+look at). Complements #1502 (that one lets a removed vnode's block be reused;
+this fix makes the aborted inode's vnode removed, so #1502 no longer reports
+a wrong bitmap after an abort). No RenkuOS/Haiku PR or commit fixes this panic
+(searched "still around", "InodeAllocator", _TransactionListener).
+Build: kernel cf3c15fc (main), bfs 0db71b2b; loaded proven; nm: TransactionDone
+2, old listener 0.
+- ENOSPC test, 20 rounds: 0 panics, checkfs exit 0, 0 not allocated, 0 already
+  set, but "could be freed" 3,0,5,3,1,3,0,5,0,4,0,0,1,0,4,0,1,4,1,4
+  (evidence/v108d-main-fix-enospc-run.log).
+- + alan-be's abort-group-counters 0001+0002 (git am -3 clean; 70064ddd03,
+  bundle bfs-nia-groups-main.bundle), bfs 006ac3f6: 20/20 rounds 0/0/0, 0 panics
+  (evidence/v108e-main-fix-groups-enospc-run.log). The leaks on plain main are
+  the group info not restored on abort (alan-be's fix), not this fix. Submit as
+  a pair with alan-be's PR (cross-referenced).
+- Soak with 70064ddd03 on sata0: hung after ~10 min (filerace phase) in a STOCK
+  deadlock (evidence/v108e-soak-deadlock-kdl*.png): vnode undertaker
+  (free_vnode -> bfs_remove_vnode -> Journal::Lock) waits for the /boot journal
+  lock; its holder syslog_daemon (bfs_write -> Inode::WriteAt -> cache_io ->
+  ModifiedPageQueue::WaitIfOverQuota) waits for the page writers; the page
+  writers retry get_vnode() on the two vnodes being freed ("rb-", "vnode ... is
+  busy!" flood) and write nothing. Undertaker and WaitIfOverQuota are in the
+  2732 base already. Handed to perf-scaling (page writer owner). Not caused by
+  this fix: no aborted transaction involved, plain unlinks.
