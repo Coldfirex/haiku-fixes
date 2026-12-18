@@ -35,3 +35,19 @@ next one. Stock kernel + stock BFS hung instead (unmount stuck). => The kernel #
 or #1448 changes from a hang to a panic. Same note in io-scheduler-notifier-teardown and bfs-journal-ioerror.
 
 2026-12-17 17:41-17:59, VM 109 (x86_gcc2), joint #1448 + BFS series build joint-bfs-4015 (246a39e902 = main 4015550761 + pw-stack6 + 3 own #1448 patches + bfs-ioerror-4015): kernel_x86 f5dd924e, usb_disk 767adf4a, bfs 91510c0c (has Journal::_EndTransaction), proven loaded (jinstall + verifyload in every round). USB unplug during a copy: 3 manual (unmount running) + 1 early (power cut 30 s after) + 1 auto: 5 of 5 CLEANED UP, 0 panics, disk writable again after re-adding 4 of 4, boot disk file INTACT 5 of 5 (run-v109-1741). Remount check 50 rounds clean. Compare: the same kernel set WITHOUT the BFS series panicked 5 of 5 (see above). 32-bit soak on a 2 GiB image file running.
+
+## 2026-12-17 evening: 32-bit soak of joint-1448-4015 + BFS series on VM 109
+Soak (6 x 300 s on /boot/home/j1448/soak.img) went into KDL about 10 min in:
+ASSERT FAILED dma_resources.cpp:656 (last vec inside the bounce buffer, "partial end
+write" check) in DMAResource::TranslateNext <- IOSchedulerSimple::_PrepareRequestOperations,
+thread "scsi scheduler 2" (boot disk). io_request: write, offset 24483506820
+(mod 512 = 132), length 159100, end block-aligned, team 1876 (the soak).
+Screens: evidence/v109-soak-dma-assert*.png. None of the joint patches touch
+DMAResource or request creation; io-scheduler-notifier-teardown only runs when a
+scheduler is deleted (never for the boot disk). perf-scaling has not seen it in
+their pw-stack soaks (which lacked the #1448 patches). No Haiku ticket found for
+this assert. OPEN: reproduce on plain main (unaligned O_NOCACHE-style write with
+an aligned end) to show it is stock.
+Same day 64-bit (VM 108): unplug r1-r4 clean, r5 BFS new-inode panic (see
+bfs-journal-ioerror/STATUS), soak clean.
+VMs 108 and 109 rolled back, snapshots deleted, released 19:18/19:20.

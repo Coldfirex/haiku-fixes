@@ -154,3 +154,28 @@ end-transaction fixup: expect an I/O error to the caller, no panic, then unmount
 2026-12-17 17:34: rebased for the joint #1448 tests: local branch bfs-ioerror-4015 (ba22b4a6a6) = bfs-reuse-squash (3ae1264213, on main 4015550761) + b829f4aab8, e88fd279f8, 4adfcb973f, be1129769f. Conflicts resolved: Journal.h (fUsedBlocks gone with the new #1495, keep only fStatus); Journal.cpp end of _WriteTransactionToLog() (_EndTransaction() first, then the detached too-large abort, then the moreFrees follow-up entry only when not detached, as before). Diff: scratchpad i1448/bfs-io4015.diff. Combined test commit joint-bfs-4015 (246a39e902); 32-bit build + unplug rounds on VM 109 running.
 
 2026-12-17 17:41-17:59, VM 109 (x86_gcc2), joint #1448 + BFS series build joint-bfs-4015 (246a39e902 = main 4015550761 + pw-stack6 + 3 own #1448 patches + bfs-ioerror-4015): kernel_x86 f5dd924e, usb_disk 767adf4a, bfs 91510c0c (has Journal::_EndTransaction), proven loaded (jinstall + verifyload in every round). USB unplug during a copy: 3 manual (unmount running) + 1 early (power cut 30 s after) + 1 auto: 5 of 5 CLEANED UP, 0 panics, disk writable again after re-adding 4 of 4, boot disk file INTACT 5 of 5 (run-v109-1741). Remount check 50 rounds clean. Compare: the same kernel set WITHOUT the BFS series panicked 5 of 5 (see above). 32-bit soak on a 2 GiB image file running.
+
+## 2026-12-17 evening: joint 64-bit run on VM 108 (joint-bfs-4015 246a39e902)
+Build: x86_64, kernel 4921e9e4, bfs d5079eb9, usb_disk cb5299df; md5 proven at the
+loaded paths, nm shows Journal::_EndTransaction and _NotifyRequestFinished.
+- Unplug r1-r3 (manual): CLEANED UP, writable again, boot disk file INTACT, 0 panics.
+- r4 (early, power cut 30 s after a background sync): boot disk file INTACT.
+- r5 (auto: cp -r /boot/system/bin onto the stick in a loop, then unplug): PANIC
+  "transaction 7 aborted, a new inode is still around!" (InodeAllocator::_TransactionListener,
+  block notifier/writer thread). Screen: evidence/v108-r5-new-inode-abort.png.
+  Cause (code reading): stock BFS assumes nothing fails after InodeAllocator::Keep().
+  Several callers can fail later in the same operation, and then the (sub)transaction
+  is aborted while the new inode is published: Inode::CreateAttribute (second
+  Create, after the attribute dir was kept), Inode::WriteAttribute and _MakeSpaceForSmallData
+  (CreateAttribute, then WriteAt), bfs_create_symlink (WriteAt of a long link). cp -r
+  copies attributes, so a read/write error after the unplug lands there. Our series
+  only silences the panic when the journal has failed (JournalFailed()); a plain
+  I/O error inside the operation does not fail the journal. Stock BFS can hit it
+  too (B_DEVICE_FULL in the attribute WriteAt). The panic is a real check: an
+  aborted inode stays published while its block reverts to free, and a later
+  inode at the same block would get the stale vnode.
+  OPEN: decide the fix (mark the aborted vnode removed in the listener, or undo in
+  the callers before abort). Not part of the #1448 kernel PRs.
+- BFS soak on a 2 GiB image file, 6 x 300 s: copies 816, bad 0, panics 0, unmount
+  after 1 try, both checkfs passes clean. revio failed 2+1 times with ENOSPC on the
+  2 GiB image (space, not a bug).
