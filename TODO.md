@@ -549,6 +549,9 @@ busy_reading before checking the read result): that may be the freed-buffer writ
 reads and a sync writer, a 60 s throttle to 512 B/s gave 4 "device timeout" + abort of 0x25, and I/O
 recovered fully (8 files md5 OK, new write, unmount), no panic. Not reproduced there; next: VM 109
 (x86 gcc2, the original case) with a 300 s stall.
+300 s stall on VM 108, twice: 16 timeouts (4 reads 0x25, 12 writes 0x35), one dd read and 12 page writes
+failed with "Device timeout"; afterwards all reads OK, a new 8 MiB file written and read back the same,
+unmount OK (a first "busy" was the test's own writer still running). x86_64 recovers. VM 109 next.
 - BFS: a repairing checkfs can leave blocks of files that grow meanwhile marked as free (fuzz/bfs/repair-misses-growing-files)
 - **file_cache, read() returns old memory while a file is shortened:** fixed and tested on both VMs, laptop run and PR next; fuzz/vm/file-cache-short-read/STATUS.
 - **Reads return old disk data during an extending write** (found with the file-cache-short-read test, 2026-12-17): wrong bytes 0x02 after filling free space with 0x02; leaks deleted files' data. Separate from the short-read fix; see fuzz/vm/file-cache-short-read/STATUS. Blocks that PR's test.
