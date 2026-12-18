@@ -30,9 +30,11 @@ A crash test on the scratch disk of each VM, with BFS built with and without thi
 | round 1, after the close | `size==1234` and `size==202234` both find the file | only `size==202234` finds it |
 | round 2, after the delete | `size==1234` finds the new 4-byte file (same inode number) | `size==1234` finds nothing |
 
-- x86_64 VM: the close case 5 times (3 runs) and the delete case once, per build; results as above every time. With the change, the kernel log shows "Removing stale index entry of inode …" for `size` and `last_modified`.
+- x86_64 VM (BFS from main 4641666a1f, the source of the test kernel, with this commit cherry-picked): the close case 5 times (3 runs) and the delete case once, per build; results as above every time. With the change, the kernel log shows "Removing stale index entry of inode …" for `size` and `last_modified`.
 - x86 gcc2 VM: 1 run of 2 rounds per build (BFS and kernel from main f975fabb3d), the same results.
 - `checkfs -c` reported a clean volume after every round, with and without the change: it does not check index contents, so it cannot see these entries.
+- Soak on the x86 gcc2 VM, with and without this change: 3 rounds of stress-ng file stressors (`--hdd 2 --dir 1 --rename 1 --open 1`) on one volume, each cut by a hard reset after 5 minutes, then a check that every file is found under its own size and no size query returns a file of another size, and `checkfs -c`. No index problems with either build; the new code ran once during the soak. `checkfs` exited 0 every time; its "could be freed" count grew in both builds (13730 to 41504 with the change, 25628 to 59549 without): blocks of files deleted while open are lost at a reset, which this change does not touch.
+- Not run on real hardware: a hard reset of a VM reproduces the crash exactly, and the change has no hardware-dependent part.
 
 ## Known limits
 
