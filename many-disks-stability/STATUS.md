@@ -39,3 +39,18 @@ page-writer-failed-writes (a0afcc4aa6), package 2732-9412, md5-checked in place.
   right after "Could not open inode at 873519: Device/File/Resource busy" (phase1-109-pw/serial-panic-excerpt.txt).
   That is the bug #1511 fixes (the checkfs walker puts a node whose get_vnode failed); this kernel did not have #1511.
 - No checkfs counters as a result. Next: rerun with #1511 added (perf-scaling offered their next VM 109 slot).
+
+## Phase 2, VM 108 (x86_64, stock hrev60072+2732), 2026-12-18
+Setup: 9 extra 2 GiB disks on local-lvm: sata1-3 (AHCI), virtio0-3 (virtio-blk), scsi0-1 (virtio-scsi), plus the
+existing sata0 and the nvme-test disk. Own snapshot md-claude. Files: phase2-108/.
+- Detection: 8 of 9 found on every boot that came up. virtio-blk works on x86_64 (all 4 found). Missing: scsi1, the
+  virtio-scsi disk at LUN 1: the bug #1613 fixes.
+- Boots: 35 cold boots, 3 hangs (boots 3 and 8 of the first 10, boot 11 of the next 20, boot 6 of the last 6 hung
+  again); the rest 18-19 s to ssh, no panic. A hang: blue desktop, Tracker and Deskbar started, no network (no ping).
+- Cause, from the kernel debugger over a serial log (phase2-108/hang-kdl-*.txt): the network stack deadlock that #1529
+  (net-interface-lock-deadlock, approved, not merged) fixes. "/dev/net/virtio/0 consumer" (194) holds the device
+  receive lock and waits for the interface lock in Interface::AddressForDestination() (ipv4_receive_data ->
+  datalink_is_local_address); DHCPv6 (200) holds the interface lock in CreateDomainDatalinkIfNeeded() and waits for
+  the receive lock in register_device_handler() (ipv6_datalink_init). net_server, SLAAC and launch_daemon wait behind
+  them. Not caused by the disks; about 1 boot in 10 here, more often than seen before (more boot-time work, so the
+  window is hit more often).
