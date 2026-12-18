@@ -125,3 +125,14 @@ Build: kernel cf3c15fc (main), bfs 0db71b2b; loaded proven; nm: TransactionDone
   busy!" flood) and write nothing. Undertaker and WaitIfOverQuota are in the
   2732 base already. Handed to perf-scaling (page writer owner). Not caused by
   this fix: no aborted transaction involved, plain unlinks.
+
+### Conflict with #1572 (bfs-aborted-remove, ours)
+Both change Inode::TransactionDone(false). Resolution for whichever lands
+second: keep #1572's block (unremove_vnode() when the revert undid a delete,
+IN_USE restored when the node cannot be read) FIRST, then this fix's
+fCreatedInTransaction block, so that for an inode created in the aborted
+transaction remove_vnode() comes last and wins even if #1572 unremoved it
+(created and deleted in the same transaction, or a reverted block whose old
+contents look deleted). fCreatedInTransaction = false stays at the end.
+WriteAttribute: #1572 adds WriteLockInTransaction() before _RemoveAttribute();
+this fix changes the SetToWritable() failure path below it; both kept.
