@@ -51,3 +51,13 @@ an aligned end) to show it is stock.
 Same day 64-bit (VM 108): unplug r1-r4 clean, r5 BFS new-inode panic (see
 bfs-journal-ioerror/STATUS), soak clean.
 VMs 108 and 109 rolled back, snapshots deleted, released 19:18/19:20.
+
+## 2026-12-18 00:40: same soak on the STOCK 32-bit base (VM 109, plain 2732)
+kernel 5106ec28, bfs aa58bc87 (stock), own snapshot. About 7 min in: PANIC
+ASSERT FAILED DoublyLinkedList.h:513 in ModifiedPageQueue::_PageWriter(),
+thread "page writer: /dev/disk/virtual/", after 28229x "vnode 7:786442 is busy!"
+/ "vnode 3:5313633 is busy!". Screens: evidence/v109-stock-soak-*.png. Told
+perf-scaling (page writer area). The dma_resources.cpp:656 assert did not come
+back: still unproven whether it is stock. This soak on stock 32-bit panics on
+its own, so it cannot tell our changes apart; the soak for the #1448 set needs
+the page writer fixes in the base (or a soak without the image file on /boot).
