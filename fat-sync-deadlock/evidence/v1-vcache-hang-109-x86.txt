@@ -1,0 +1,60 @@
+kdebug> bt 1314
+stack trace for thread 1314 "sync"
+    kernel stack: 0x811c8000 to 0x811cc000
+      user stack: 0x71b64000 to 0x75b64000
+frame               caller     <image>:function + offset
+ 0 811cbc5c (+  64) 8008a056   <kernel_x86> thread_block + 0xf6
+ 1 811cbc8c (+  48) 8009a258   <kernel_x86> rw_lock_wait(rw_lock*: [34m0xdf7e7b30[0m, [34mtrue[0m, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: [34m0x811cbccc[0m) + 0x78
+ 2 811cbcbc (+  48) 8009aa73   <kernel_x86> _rw_lock_read_lock + 0x73
+ 3 811cbcfc (+  64) 8152babd   </boot/system/non-packaged/add-ons/kernel/file_systems/fat> vcache_vnid_to_loc(mount*: [34m0xdff64b40[0m, int64: [34m590341[0m, long long*: NULL) + 0xfd
+ 4 811cbd4c (+  80) 8151fb29   </boot/system/non-packaged/add-ons/kernel/file_systems/fat> dosfs_remove_vnode(fs_volume*: [34m0xdfc6b198[0m, fs_vnode*: [34m0x82e2e340[0m, [34mtrue[0m) + 0xc9
+ 5 811cbd8c (+  64) 80106e34   <kernel_x86> free_vnode(vnode*: [34m0xdff1e02c[0m, [34mtrue[0m) + 0xa4
+ 6 811cbdcc (+  64) 801084c4   <kernel_x86> dec_vnode_ref_count[clone .isra.0] (vnode*: [34m0xdff1e02c[0m, [34mfalse[0m, [34mfalse[0m) + 0x334
+ 7 811cbdfc (+  48) 8011113d   <kernel_x86> put_vnode + 0x8d
+ 8 811cbe5c (+  96) 8152c173   </boot/system/non-packaged/add-ons/kernel/file_systems/fat> sync_all_files(mount*: [34m0xdff64b40[0m) + 0xd3
+ 9 811cbe9c (+  64) 8151f786   </boot/system/non-packaged/add-ons/kernel/file_systems/fat> dosfs_sync(fs_volume*: [34m0xdfc6b198[0m) + 0x26
+10 811cbf2c (+ 144) 80109188   <kernel_x86> fs_sync(int32: [34m10979739[0m) + 0xb8
+11 811cbf4c (+  32) 80114961   <kernel_x86> _kern_sync + 0x31
+12 811cbfa8 (+  92) 80160865   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x811cbfa8 (end = 0x811cc000)
+ eax 0x6e          ebx 0xaa9278       ecx 0x75b63b1c  edx 0x7ab27114
+ esi 0x1b5cd01     edi 0x75b64540     ebp 0x75b63b28  esp 0x811cbfdc
+ eip 0x7ab27114 eflags 0x202     user esp 0x75b63b1c
+ vector: 0x63, error code: 0x0
+13 75b63b28 (+   0) 7ab27114   <commpage> commpage_syscall + 0x04
+14 75b63b68 (+  64) 01b54a8d   </boot/system/bin/sync> main + 0x23d
+15 75b63b98 (+  48) 01b54cb0   </boot/system/bin/sync> _start + 0x40
+16 75b63bd8 (+  64) 02611f30   </boot/system/runtime_loader> runtime_loader + 0x134
+17 00000000 (+   0) 7ab27258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 8302
+could not find thread 8302
+kdebug> bt 421
+stack trace for thread 421 "stress-ng"
+    kernel stack: 0x818d9000 to 0x818dd000
+      user stack: 0x7263a000 to 0x7663a000
+frame               caller     <image>:function + offset
+ 0 818dc9fc (+  64) 8008a056   <kernel_x86> thread_block + 0xf6
+ 1 818dca2c (+  48) 8009a258   <kernel_x86> rw_lock_wait(rw_lock*: [34m0xdff01050[0m, [34mtrue[0m, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: [34m0x8151aabd[0m) + 0x78
+ 2 818dca5c (+  48) 8009aa73   <kernel_x86> _rw_lock_read_lock + 0x73
+ 3 818dca9c (+  64) 8152bc4d   </boot/system/non-packaged/add-ons/kernel/file_systems/fat> vcache_loc_to_vnid(mount*: [34m0xdff64b40[0m, int64: [34m17384069[0m, long long*: [34m0x818dcacc[0m) + 0xfd
+ 4 818dcaec (+  80) 8152a432   </boot/system/non-packaged/add-ons/kernel/file_systems/fat> assign_inode.localalias + 0x62
+ 5 818dcc1c (+ 304) 815242c2   </boot/system/non-packaged/add-ons/kernel/file_systems/fat> dosfs_create(fs_volume*: [34m0xdfc6b198[0m, fs_vnode*: [34m0xdff44cd8[0m, char const*: [34m0x818dcde4[0m [36m"stress-ng-revio-421-0-810885487"[0m, int32: [34m1794[0m, int32: [34m384[0m, void**: [34m0x818dcc7c[0m, long long*: [34m0x818dcc84[0m) + 0x3a2
+ 6 818dcdac (+ 400) 8010d043   <kernel_x86> file_create_vnode(vnode*: [34m0x180[0m, char const*: [34m0x0[0m [31m"<NULL>"[0m, int32: [34m0[0m, int32: [34m0[0m, [34mfalse[0m) + 0x223
+ 7 818dcefc (+ 336) 801101d0   <kernel_x86> file_create(int32: [34m384[0m, char*: NULL, int32: [34m66[0m, int32: [34m66[0m, [34mtrue[0m) + 0x60
+ 8 818dcf4c (+  80) 80116252   <kernel_x86> _user_open + 0x82
+ 9 818dcfa8 (+  92) 80160865   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x818dcfa8 (end = 0x818dd000)
+ eax 0x72          ebx 0x15aa278      ecx 0x76638d5c  edx 0x7a1a4114
+ esi 0x76638e0c    edi 0x141344       ebp 0x76638d78  esp 0x818dcfdc
+ eip 0x7a1a4114 eflags 0x202     user esp 0x76638d5c
+ vector: 0x63, error code: 0x0
+10 76638d78 (+   0) 7a1a4114   <commpage> commpage_syscall + 0x04
+11 76639228 (+1200) 024c466e   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0xcc79e
+12 766392f8 (+ 208) 0256298b   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xcdb
+13 766397c8 (+1232) 023d5edf   </boot/system/bin/stress-ng> main + 0x2f3f
+14 766397f8 (+  48) 023d62f0   </boot/system/bin/stress-ng> _start + 0x40
+15 76639838 (+  64) 02190f30   </boot/system/runtime_loader> runtime_loader + 0x134
+16 00000000 (+   0) 7a1a4258   <commpage> commpage_thread_exit + 0x00
+kdebug> dbt 1314
+Unknown command "dbt". Enter "help" to get a list of all supported commands.
+kdebug> continue
