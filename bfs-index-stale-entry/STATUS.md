@@ -79,3 +79,13 @@ packed into the installed 2732 package (kernel a27d0286 for both, bfs fix 47f49c
 - stock: round 1 f found by both sizes; round 2 size==1234 finds g (4 bytes).
 - checkfs -c exit 0, clean, in all four. Evidence: evidence/run4-109-*.txt, bfsidx32.sh.
 Left before the PR: a soak of the fix build (normal path unchanged, but file system = heavy stress rule).
+
+## Soak, VM 109 (x86 gcc2), 2026-12-18: fix build, 3 rounds
+bidxsoak.sh: the 32-bit fix build (bfs 47f49cb8), one BFS scratch volume, per round stress-ng --hdd 2 --dir 1
+--rename 1 --open 1 (fallocate not available on Haiku) for 5 min, hard reset, then a size-index check (every
+file found under its size, no query returns a file of another size or a missing file) and checkfs -c, full output.
+- index problems 0 in all 3 rounds; the fallback ran once ("Removing stale index entry of inode 2097237").
+- checkfs exit 0, 0 not allocated, 0 already set, all rounds. "Could be freed" grew 13730 -> 22481 -> 41504:
+  blocks of files deleted while open, lost at the resets; a known stock leak (fuzz/bfs/hard-resets-32bit/STATUS:
+  51300 blocks with stock in leak.pl). Same soak with the stock bfs is next, to show it is unchanged.
+Evidence: evidence/soak-109-fix-*.txt, bidxsoak.sh, bidxsoak-remote.sh.
