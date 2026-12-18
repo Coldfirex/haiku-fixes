@@ -100,3 +100,8 @@ high risk: real hardware (laptop ftr), stress (stress-ng, soak), revert plan pre
 no 64-bit/endian change; no public ABI. Tests note: the ftr/ftg before/after pairs had the file-cache pair stacked in both builds; the
 soak ran on main without it, so the PR does not depend on it.
 Open: perf-scaling's quota PR number for the soak line (#YYYY); X32FTG; the user's OK.
+2026-12-18 32-bit (VM 109, x86 gcc2, spinning disk), t129, ftg 3 x 60 s on sata0, b127 builds (kernel_x86 1e5e41a1), md5 proven:
+  main (bfs 03eb478a): wrong reads 22509 / 24805 / 19341 of 80492 / 86692 / 69070; lost writes 8336 / 8694 / 7392 of 22944 / 22029 / 20545.
+  read (bfs 48125c53): wrong reads 0 / 0 / 0, lost writes 0 / 0 / 0 (185 / 185 / 179 growths).
+  Append cost: main 14 s / 345 reads, read 12 s / 373; without readers 10 s both. checkfs -c rc 0 (0/0/0) for both.
+ALL TESTS DONE for the read fix (x86_64 VM, laptop, x86 gcc2; soak). Waits for the user's OK. Evidence: evidence/v109-ftg-t129.txt.

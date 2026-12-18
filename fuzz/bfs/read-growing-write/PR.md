@@ -1,7 +1,7 @@
 <!-- DRAFT, not posted. Branch bfs-read-growing-write-main: 850a43dd05 +
 0b0a53a002 on main 76688df9fd (same patch-id c2fec66887a7 as the tested
 363db6bf8a + 582d0c0136). Open before posting: the 32-bit ftg run (t129,
-X32FTG), the user's OK. -->
+the user's OK. -->
 bfs: don't let reads see a file's new blocks before they are filled
 
 When a BFS file grows, `read()` can return the old contents of the new blocks: data from a file that was deleted earlier, possibly another user's. When the growth is an `ftruncate()`, a concurrent `write()` into the new range can also be lost.
@@ -41,7 +41,7 @@ Unless noted, the runs below had the file cache fix "don't let a truncate make a
 - **Growing with `ftruncate()` (`ftg`, x86_64 VM):** a file holding 128 MiB of 0x02 is truncated to 0 and grown back to 128 MiB with `ftruncate()`. While it grows, 3 threads read random 64 KiB ranges below the new size, and one writes 4 KiB of 0x55 at random places once `fstat()` shows the new size, checking them after `ftruncate()` has returned. 3 x 60 s.
   - Before: 6783 / 7620 / 7819 reads returned 0x02, and 2808 / 3125 / 3245 writes were lost.
   - After: 0 and 0 in each round. The readers and the writer now wait for each growth, so there are fewer operations per growth, all issued while it ran.
-  - x86 gcc2: X32FTG
+  - x86 gcc2 VM: before, 22509 / 24805 / 19341 wrong reads and 8336 / 8694 / 7392 lost writes; after, 0 and 0.
 - **Cost:** 4000 appends of 64 KiB while `cat` reads the file in a loop for 20 s. x86_64 VM: 11 s with 469 reads before, 12 s with 514 after (8 s and 7 s without the reader). x86 gcc2 VM: 12 s / 341 before, 11 s / 350 after. Laptop: 13 s after.
 - **`stress-ng` (hdd, iomix, filerace, mmap, seek, 60 s each, laptop and x86 gcc2 VM):** 0 failures before and after.
 - **Soak (x86_64 VM):** both commits on main with #1657 (vfs: free a removed node's pages before the file system removes it, which main needs for this soak to run past 5 minutes). 6 x 300 s of `stress-ng` (revio, filerace, hdd, dentry/rename/unlink/dir/link, mmap, vm) on a 4 GiB scratch disk and /boot together, with copies checked by md5.
