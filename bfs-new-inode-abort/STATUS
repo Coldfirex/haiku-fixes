@@ -56,3 +56,19 @@ TODO: VM 108 (queued after perf-scaling, nvmm-audit): build, 5 unplug rounds
 (4 auto = cp -r while pulled), soak. 32-bit on VM 109. Also a direct test
 without USB: attribute writes on a nearly full small image (ENOSPC after
 CreateAttribute).
+
+## 2026-12-17 21:20-22:59: VM 108 (x86_64), joint-bfs-4015b 9842e29dbf
+Build: kernel 4921e9e4, bfs 25027498, usb_disk cb5299df; md5 proven at the loaded
+paths after the reboot; nm: Journal::_EndTransaction 2, _NotifyRequestFinished 1,
+InodeAllocator::_TransactionListener 0 (old listener gone).
+- Unplug r1-r4 (auto: cp -r /boot/system/bin onto the stick in a loop, then pulled;
+  the case that panicked at 18:35): all CLEANED UP, writable again, boot disk file
+  INTACT, 0 panics.
+- r5 (manual unmount after the pull): CLEANED UP, writable, INTACT, 0 panics.
+- Soak (BFS image on /boot): hung soon after the start in the stock bfs_io /
+  image-file deadlock (hf TODO, alan-be's item), not in this change: "scsi
+  notifier 2" -> NotifyFinished -> do_iterative_fd_io_iterate -> vfs_vnode_io ->
+  bfs_io -> rw_lock_read_lock on soak.img's "bfs inode" lock (5 readers, writer
+  2530 queued). Screens: evidence/v108-soak-*.png. The soak needs a real scratch
+  disk instead of an image file on /boot to say anything about this change.
+OPEN: soak on a scratch disk (64-bit), 32-bit run on VM 109, ENOSPC attribute test.
