@@ -491,7 +491,7 @@ there is public under the user's account, so ask first.
 ## virtio-scsi: disks on the Proxmox virtio-scsi controller are not found (user request, 2026-12-14)
 Three causes found 2026-12-17/18 (PR watcher session): the bus scan stops when LUN 0 is empty, the scan sends INQUIRY with an
 uninitialized CDB, and every command carries the LUN in CDB byte 1 (RDPROTECT for SCSI-3). Fixed in scsi-lun-nonzero/:
-32-bit tested on VM 109 (2026-12-18, both cases pass); x86_64 on VM 108, boot time and review still to do.
+32-bit (VM 109) and x86_64 (VM 108) tested 2026-12-18, all cases pass, no boot-time cost; review and PR text still to do.
 Seen on VM 108 (x86_64, hrev60072+2732 nightly, q35, scsihw virtio-scsi-pci)
 while setting up the #1448 unplug test. A volume attached as scsi1 through the
 Proxmox config did not appear in /dev/disk after a hot-add, nor after a full

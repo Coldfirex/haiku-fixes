@@ -1,6 +1,6 @@
 # scsi-lun-nonzero (was scsi-scan-lun0-not-connected)
 
-State: 32-bit (VM 109) TESTED 2026-12-18, x86_64 (VM 108) not yet tested, not submitted. Branch
+State: 32-bit (VM 109) TESTED 2026-12-18, x86_64 (VM 108) TESTED 2026-12-18, not submitted. Branch
 scsi-scan-lun0-not-connected on main f975fabb3d, one commit fbbef303aa "scsi: find and use devices at LUNs other than
 0" (worktree scratchpad/wt-scsi). Patch: 0001-scsi-find-and-use-devices-at-LUNs-other-than-0.patch. Owner: PR watcher
 session (47b9bf), TODO item "virtio-scsi: disks on the Proxmox virtio-scsi controller are not found".
@@ -72,13 +72,26 @@ freed with pvesm free.
 | stock | scsi0 + scsi1 | only 0/0/0 (LUN 0) found and mounts; LUN 1 missing (stock-scsi0-scsi1.txt) |
 AHCI boot disk and SATA scratch disk unaffected with fix 3 (boot, 64 MiB read at 266 MB/s).
 Scan cost with a target at LUN 0 empty: 256 INQUIRYs on target 0 (max_lun_count 256), all answered at once by QEMU;
-targets 1-254 still stop after LUN 0. Boot time not measured separately yet.
+targets 1-254 still stop after LUN 0. Boot time: see the VM 108 section.
 Mistake on the way: the first fix-3 data run kept going after mount failed (bad "mounted" check) and wrote to
 /mnt/l1 on the boot volume; deleted, and the snapshot rollback undid it anyway. data.sh now stops on any failure.
 
+## Tests, VM 108 (x86_64, hrev60072+2732, q35, scsihw virtio-scsi-pci, plus the nvme test disk), 2026-12-18
+Same method (evidence-108/): own clone at f975fabb3d, objects deleted per variant, stock + fix3 only. One warning,
+busses.cpp:90, also in stock. nm -S:
+  stock  scsi_scan_lun 0x30a, scsi_scan_bus 0xb3, scsi_async_io 0x34f   md5 7d6c152c3358896764d578a4c373093c
+  fix3   scsi_scan_lun 0x352, scsi_scan_bus 0xbe, scsi_async_io 0x377   md5 be3efff64aa32281371c71cad33a7df1
+verifyload VERIFY-OK-loaded before each fix round. Own snapshot scsi-claude, rolled back and deleted; volumes freed.
+| Variant | Disks | Result | Cold boot to ssh |
+|---|---|---|---|
+| stock | scsi1 | controller found, no disk | 19 s |
+| fix 3 | scsi1 | found; data test: md5 equal after remount, checkfs 0/0/0 rc 0 | 18 s |
+| fix 3 | scsi0 + scsi1 | both found, data test passes on each | 18 s |
+| stock | scsi0 + scsi1 | only LUN 0 found (mounts, 2001 files); LUN 1 missing | 18 s |
+With fix 3, SATA scratch (567 MB/s) and NVMe test disk (953 MB/s) read normally. The 256-LUN scan costs no
+measurable boot time (boottime.sh: qm start until ssh answers, 2 s polling).
+
 ## To do before a PR
-1. x86_64 on VM 108: same rounds (stock scsi1, fix3 scsi1, fix3 scsi0+scsi1, stock scsi0+scsi1), verifyload.
-2. Boot time with and without the fix for scsi1-only (256-LUN scan).
-3. Check a pre-SCSI-3 or ATAPI path still gets the LUN (code reading).
-4. Completeness review (siblings, error paths, 32/64-bit, style), REVIEW.md check, PR.md with revert plan.
+1. Check a pre-SCSI-3 or ATAPI path still gets the LUN (code reading).
+2. Completeness review (siblings, error paths, 32/64-bit, style), REVIEW.md check, PR.md with revert plan.
    Size: one logical change (devices at LUN > 0), 3 files. Kernel bus manager: high-risk path, expect 2 approvals.
