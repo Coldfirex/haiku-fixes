@@ -1,4 +1,4 @@
-<!-- DRAFT, not posted. Update of the open PR #1495: new title and body, the
+<!-- POSTED 2026-12-18. Update of the open PR #1495: new title and body, the
 branch bfs-abort-used-blocks replaced by one commit (squash of 055e91541a +
 6ffef4edfc on current main; patch-id e39eac72b835, the same as the tested
 ec97eb2a9b + 70064ddd03). Open before posting: the user's OK. -->

@@ -364,7 +364,7 @@ slightly wrong until then. Not harmless: a full group with too high a free
 count gets a "largest range" of length 0, and freeing a run at its block 0
 then fails the assertion in AllocationGroup::Free() (kernel panic, VM 109,
 2026-12-16). Evidence: perf-audit/results/bfs-allocator-assert-109/README.md.
-alan-be has the fix (restore the group counters on abort, on top of #1495).
+Fix: #1495 (updated 2026-12-18 to restore the groups too); waits for review and merge.
 
 ## BFS: explicit index key-length check (follow-up agreed on #994, merged 2026-12-15)
 Reviewers KevinAdams05 and dcbeckman: check the key length against the index type before

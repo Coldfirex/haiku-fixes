@@ -1,4 +1,4 @@
-<!-- DRAFT, not posted. Branch bfs-read-growing-write-main: 850a43dd05 +
+<!-- POSTED 2026-12-18 as #1658. Branch bfs-read-growing-write-main: 850a43dd05 +
 0b0a53a002 on main 76688df9fd (same patch-id c2fec66887a7 as the tested
 363db6bf8a + 582d0c0136). Open before posting: the user's OK. -->
 bfs: don't let reads see a file's new blocks before they are filled

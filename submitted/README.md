@@ -24,7 +24,7 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | bfs-file-map-unaligned | [1492](https://github.com/RenkuOS/Source/pull/1492) | bfs: don't map a file beyond its last block | BFS fuzzing 2026-12-15 |
 | bfs-double-indirect-port | [1493](https://github.com/RenkuOS/Source/pull/1493) | bfs: keep the blocks of files in the double indirect range | BFS fuzzing 2026-12-15 |
 | bfs-free-cookie-deleted | [1494](https://github.com/RenkuOS/Source/pull/1494) | bfs: do not index an inode removed while it was being closed | BFS fuzzing 2026-12-15 |
-| bfs-abort-used-blocks | [1495](https://github.com/RenkuOS/Source/pull/1495) | bfs: restore the count of used blocks when a transaction aborts | BFS fuzzing 2026-12-15 |
+| bfs-abort-used-blocks | [1495](https://github.com/RenkuOS/Source/pull/1495) | bfs: restore the used block count and the groups on abort | BFS fuzzing 2026-12-15; updated 2026-12-18 with the group info (fuzz/bfs/abort-group-counters) |
 | bfs-superblock-check | [1496](https://github.com/RenkuOS/Source/pull/1496) | bfs: check the super block before using its values | BFS fuzzing 2026-12-15 |
 | bfs-block-range | [1498](https://github.com/RenkuOS/Source/pull/1498) | bfs: do not ask the block cache for blocks that are not on the volume | BFS fuzzing 2026-12-15 |
 | bfs-allocated-size | [1499](https://github.com/RenkuOS/Source/pull/1499) | bfs: check an inode's data stream sizes when reading the inode | BFS fuzzing 2026-12-15 |
@@ -48,3 +48,4 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | bfs-index-stale-entry | [1614](https://github.com/RenkuOS/Source/pull/1614) | bfs: remove a stale size or last_modified index entry by its value | crash with a growing file open: size query finds a wrong or unrelated file |
 | fat-sync-deadlock | [1615](https://github.com/RenkuOS/Source/pull/1615) | fat: sync file data without holding the FAT or the vcache lock | sync during writes hangs a FAT volume for good |
 | scsi-periph-rw10-opcode-only | [1616](https://github.com/RenkuOS/Source/pull/1616) | scsi_periph: keep 10 byte reads after an LBA out of range | one read past the end of a SCSI disk limits it to its first GiB until reboot |
+| bfs-read-growing-write | [1658](https://github.com/RenkuOS/Source/pull/1658) | bfs: don't let reads see a file's new blocks before they are filled | BFS fuzzing: read() returned deleted data during a growing write; ftruncate growth lost writes |

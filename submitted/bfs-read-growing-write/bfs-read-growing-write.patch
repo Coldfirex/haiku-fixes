@@ -1,0 +1,169 @@
+From 850a43dd058ffbc587e530796e2fcb84c8593199 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 17 Dec 2026 20:21:59 -0600
+Subject: [PATCH 1/2] bfs: let read() wait for a write that grows the file
+
+A write that grows a file raises its size and allocates the new blocks
+in SetFileSize(), and only then copies its data into the file cache. A
+read() in between finds the new range not cached, and reads it from the
+disk: the old contents of the blocks, which may be data of a deleted
+file. POSIX (XSH 2.9.7) requires a read to see all of a write or none
+of it.
+
+Seen with file_cache_truncated_read_test after filling the free space
+with a known byte: that byte came back in reads of the range a growing
+pwrite() was filling, on the nightly's kernel as well.
+
+A growing write already holds fGapLock exclusively from before the
+growth until its data is in the cache, and other writes take it shared.
+bfs_read() now takes it shared as well, through the new
+Inode::ReadFileAt(). Inode::ReadAt() stays as it is for the internal
+reads of attributes and links, some of which run inside a transaction.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Inode.cpp  | 18 ++++++++++++++++++
+ src/add-ons/kernel/file_systems/bfs/Inode.h    |  5 ++++-
+ .../file_systems/bfs/kernel_interface.cpp      |  2 +-
+ 3 files changed, 23 insertions(+), 2 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index de7ec1dfbe..59fa59ab5d 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -1598,6 +1598,24 @@ Inode::ReadAt(off_t pos, uint8* buffer, size_t* _length)
+ }
+ 
+ 
++/*!	Reads file data for read(). Unlike ReadAt(), it waits for a write that
++	grows the file: such a write raises the size and allocates the new blocks
++	before its data is in the file cache, and a read in between would get the
++	old contents of those blocks from the disk, which may be the data of a
++	deleted file.
++	The caller must not hold fLock or be in a transaction: a growing write
++	holds fGapLock while it waits for both.
++*/
++status_t
++Inode::ReadFileAt(off_t pos, uint8* buffer, size_t* _length)
++{
++	rw_lock_read_lock(&fGapLock);
++	status_t status = ReadAt(pos, buffer, _length);
++	rw_lock_read_unlock(&fGapLock);
++	return status;
++}
++
++
+ status_t
+ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
+ 	size_t* _length)
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.h b/src/add-ons/kernel/file_systems/bfs/Inode.h
+index 0f55ced15a..0875086cf7 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.h
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.h
+@@ -146,6 +146,8 @@ public:
+ 									off_t& offset);
+ 
+ 			status_t			ReadAt(off_t pos, uint8* buffer, size_t* length);
++			status_t			ReadFileAt(off_t pos, uint8* buffer,
++									size_t* length);
+ 			status_t			WriteAt(Transaction& transaction, off_t pos,
+ 									const uint8* buffer, size_t* length);
+ 			status_t			FillGapWithZeros(off_t oldSize, off_t newSize);
+@@ -266,7 +268,8 @@ private:
+ 			rw_lock				fGapLock;
+ 				// WriteAt(): held exclusively by a write that grows the file
+ 				// (across the growth, zeroing the gap and its own data),
+-				// shared by all others; always taken before fLock
++				// shared by all others and by ReadFileAt(); always taken
++				// before fLock
+ 			Volume*				fVolume;
+ 			ino_t				fID;
+ 			BPlusTree*			fTree;
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index 1e8e8b8ea7..f6be918a79 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -1448,7 +1448,7 @@ bfs_read(fs_volume* _volume, fs_vnode* _node, void* _cookie, off_t pos,
+ 		return inode->IsDirectory() ? B_IS_A_DIRECTORY : B_BAD_VALUE;
+ 	}
+ 
+-	return inode->ReadAt(pos, (uint8*)buffer, _length);
++	return inode->ReadFileAt(pos, (uint8*)buffer, _length);
+ }
+ 
+ 
+-- 
+2.56.1.windows.2
+
+
+From 0b0a53a002cfb1290f886e3fc9442081ecc75e6f Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 17 Dec 2026 20:22:25 -0600
+Subject: [PATCH 2/2] bfs: let a size change through write_stat wait for reads
+ and writes
+
+bfs_write_stat() grows a file with SetFileSize() and then zeroes the new
+range through the file cache, after it has unlocked the inode. A read()
+in between got the old contents of the new blocks from the disk, and a
+write() to the new range could be overwritten by the zeroes, the same
+two problems a growing write already avoids with the gap lock.
+
+Seen with a test that grows a file by 128 MiB with ftruncate() over
+blocks that held a known byte: in 60 s, about 7000 reads returned that
+byte, and about 3000 writes into the new range were lost. With this
+change, none.
+
+Hold the gap lock exclusively for a size change, taken before the
+transaction as in Inode::WriteAt().
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Inode.h              | 6 ++++--
+ src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp | 5 +++++
+ 2 files changed, 9 insertions(+), 2 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.h b/src/add-ons/kernel/file_systems/bfs/Inode.h
+index 0875086cf7..c0d186d4eb 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.h
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.h
+@@ -43,6 +43,7 @@ public:
+ 									{ return fVolume->VnodeToBlock(fID); }
+ 
+ 			rw_lock&			Lock() { return fLock; }
++			rw_lock&			GapLock() { return fGapLock; }
+ 			ReadLocker			ReadLock() { return ReadLocker(fLock); }
+ 			void				WriteLockInTransaction(Transaction& transaction);
+ 
+@@ -268,8 +269,9 @@ private:
+ 			rw_lock				fGapLock;
+ 				// WriteAt(): held exclusively by a write that grows the file
+ 				// (across the growth, zeroing the gap and its own data),
+-				// shared by all others and by ReadFileAt(); always taken
+-				// before fLock
++				// shared by all others and by ReadFileAt(), exclusively by
++				// bfs_write_stat() for a size change; always taken before the
++				// transaction and fLock
+ 			Volume*				fVolume;
+ 			ino_t				fID;
+ 			BPlusTree*			fTree;
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index f6be918a79..e6e9dab848 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -910,6 +910,11 @@ bfs_write_stat(fs_volume* _volume, fs_vnode* _node, const struct stat* stat,
+ 	bfs_inode& node = inode->Node();
+ 	bool updateChangeTime = false, updateModificationTime = false;
+ 
++	// A size change holds the gap lock like a write that grows the file: a
++	// read must not find the new blocks before they are zeroed, and a write
++	// must not land in them before. It comes before the transaction.
++	WriteLocker gapLocker((mask & B_STAT_SIZE) != 0 ? &inode->GapLock() : NULL);
++
+ 	Transaction transaction(volume, inode->BlockNumber());
+ 	inode->WriteLockInTransaction(transaction);
+ 
+-- 
+2.56.1.windows.2
+
