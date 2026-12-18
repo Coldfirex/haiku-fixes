@@ -48,3 +48,9 @@ REVIEW.md: src/system/kernel, high risk: two approvals, real hardware, stress an
    Not checked yet: the stock kernel with pre-filled free space (expected to fail too), and whether the PR's two commits change it at all.
    Consequence for the PR: the in-tree test can still fail with the fix on a disk whose free space holds non-zero data. Either fix this too,
    or make the test write a pattern only it can recognise and report this case separately. Decide before the PR.
+Code (main f975fabb3d, bfs/Inode.cpp): WriteAt() of a growing write calls SetFileSize(pos + length) (blocks allocated, size raised, file cache
+size set) under fLock, unlocks fLock, and only then file_cache_write()s the data, holding fGapLock exclusively (b37d5e6d5d). ReadAt() (line 1595)
+goes straight to file_cache_read() without fGapLock, so it can read the new blocks from disk in between: their old contents.
+Candidate fix: ReadAt() takes fGapLock shared, so a read waits for a growing write to finish (POSIX 2.9.7: a read sees all or nothing of a write).
+Cost: reads wait during appends (tail -f of a growing log); measure. Alternative: zero new blocks / keep the size low until the data is in the cache,
+as Linux does (i_size raised in write_end after the page is up to date). Haiku has the same code. To check: stock kernel with pre-filled free space.
