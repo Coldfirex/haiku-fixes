@@ -78,3 +78,17 @@ BFS volume "pwsoak" on the 2 TB Seagate USB disk (usb_disk driver), in a directo
   dcbeckman's USB 2.0 reproduction in their #1593 approval (2026-12-18). Not a USB driver hang.
 - SIGTERM did not end the stuck processes; `shutdown -r` waited for apps; `shutdown -r -q` rebooted cleanly.
 - Afterwards: test directory removed, the volume unmounted; no checkfs (stock has the #1511 panic).
+
+## Phase 1 rerun with #1511, VM 109, 2026-12-18 (run by perf-scaling)
+Kernel 63e4d85d (main + #1593 + notifier fix + page-writer-failed-writes, as in the first rerun) + bfs 6a4b14fe =
+main 1bc93cc89c + #1511, md5-checked on the VM. Same load.sh, 6 disks. Files: phase1-109-pw2/.
+- No hang, no panic (0 PANIC/ASSERT lines; 524234 "vnode N is busy!" lines). stress-ng failed 0, rc 0 on all 6.
+- Copies bad 34-299 per volume, together with many "No space left on device" (the disks filled), so these are short
+  copies on a full disk, not shown to be wrong data.
+- New: none of the 6 volumes could be unmounted after the load ("Device/File/Resource busy", twice each), with all
+  load processes finished. So checkfs -c ran on mounted, busy volumes: 0 not allocated, 0 already set, exit 0 on all,
+  but "could be freed" printed as huge numbers, e.g. 18446744073709542227 (= -9389 as uint64), -1008, -351, -1832:
+  probably a negative count from checking a volume that is still changing, printed unsigned. Not analysed.
+- Open: why the volumes stay busy after the load (a leaked vnode reference, or the busy vnodes the page writer keeps
+  retrying), and the negative "could be freed" count. Next: retry with a delay before unmount and look at the vnodes
+  of the volume in KDL.
