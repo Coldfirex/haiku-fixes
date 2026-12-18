@@ -123,4 +123,4 @@ joint-bfs-4015b, BFS volume in an image file on /boot, stress-ng revio first. KD
 IOSchedulerSimple::_RequestNotifier -> IORequest::NotifyFinished (x3) -> do_iterative_fd_io_iterate -> vfs_vnode_io -> bfs_io ->
 rw_lock_read_lock on the image file's "bfs inode" lock: 5 active readers, a queued writer (2530), and the notifier as a new reader
 blocked behind the writer, while the readers wait for completions only the notifier delivers. Page writer waits on cvar:page;
-639915 modified pages. Same deadlock as above, on x86_64 now. Screens: headless-boot's results (they copy them into hf).
+639915 modified pages. Same deadlock as above, on x86_64 now. Screens: bfs-new-inode-abort/evidence/v108-soak-bfsio-deadlock-notifier.png (bt 53 + rwlock), v108-soak-page-stats.png, v108-soak-kernel-threads.png (hf a67a6ed).
