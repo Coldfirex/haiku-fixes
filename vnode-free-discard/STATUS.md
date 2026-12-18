@@ -101,4 +101,19 @@ page quota": nothing related. air/OS master: same free_vnode(), but no WaitIfOve
 
 ## Left before PR
 - x86_gcc2 soak (VM 109), /boot checkfs after restart.
-- REVIEW.md pass; PR.md (draft exists); verify the Linux/FreeBSD notes.
+- Real hardware (laptop) run; PR.md (draft exists); verify the Linux/FreeBSD notes.
+
+## REVIEW.md check (2026-12-18, current REVIEW.md from PlanAndGovernance)
+- §1: Signed-off-by and Assisted-by in the commit; no ported code (§1.3 n/a); "How this was tested" in PR.md
+  (draft); summary written plainly, unsure points named (Known limits).
+- §2: 28 lines, one file: normal review.
+- §3/§4: src/system/kernel/fs (VFS, VM interaction) = high-risk path: 2 approvals, real hardware, stress run,
+  revert plan. Stress run: bfs-reset's soak (done x86_64; x86_gcc2 queued). Revert plan: one commit, in PR.md.
+  Real hardware: NOT YET: laptop run needed (x86_64 kernel built on VM 108, soak on the USB disk + NVMe /boot).
+  Tier 1: x86_64 done, x86_gcc2 queued (VM 109).
+- §9: 1 error paths: no new failure path (helper returns early when not removed / no cache); 2 locks: cache
+  mutex taken with no spinlock, no sVnodeLock, no vnode lock held (see review above), no callback held under
+  it; 3 teardown: unmount path unchanged (nodes not removed); 4 lifetimes: node owned by the thread (busy, ref
+  0) until queued; cache pointer stable (no reference can attach a cache at ref 0); 5 n/a; 6 off_t
+  virtual_end passed straight to Discard(off_t, off_t); 7 n/a; 8 no ABI change (static helper); 9 code in the
+  tree's own style; 10 reproduction (main hang + KDL) and the after-fix soak are in PR.md.
