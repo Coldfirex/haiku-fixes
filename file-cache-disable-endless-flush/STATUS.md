@@ -35,3 +35,15 @@ vm_page_write_modified_page_range() returns the error it already logs. Callers r
 A short write because the file was cut is still no error. Open question: an image file that stays too short would then still loop.
 To test: an image file that cannot be written (#1493 reproducer, or a disk that fails writes): mount and fsync() with and without it,
 both architectures; soak; then REVIEW.md and PR.md.
+
+## First test, VM 108 (x86_64, SSD), 2026-12-18: fsync() now reports the failed writes
+vwer.sh: kernels built in one tree from vm-write-error-report (fix, 216731bc65, kernel 370332d5) and its parent
+(base, 5bffbec16e, 848b4e06), both on perf-main, packed into the 2914 package; md5 checked after the restart.
+New BFS on the scratch disk (SATA), sata0 throttled to 512 B/s for 300 s (past the 20 s AHCI timeout), meanwhile
+fsyncerr writes 4 MiB and calls fsync().
+- base: fsync() = 0 after 285 s, although 14 AHCI timeouts failed the writes: the data is not on disk and the
+  caller is told it is.
+- fix: fsync() = -1, "Device timeout", after 286 s.
+- open(O_NOCACHE) was not tested: it ran after the throttle had ended (fsync took the whole stall). Next run:
+  O_NOCACHE in a second process during the stall; then x86 gcc2, soak, REVIEW.md, PR.md.
+Evidence: evidence/vwer-108-x86_64.txt, vwer.sh, fsyncerr.c.
