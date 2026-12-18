@@ -43,3 +43,4 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | sched-latency-core-index | [1296](https://github.com/RenkuOS/Source/pull/1296) | scheduler: don't pick a negative core in the latency estimate | see STATUS |
 | sched-mode-root-check | [1297](https://github.com/RenkuOS/Source/pull/1297) | scheduler: only root may change the scheduler mode | see STATUS |
 | net-interface-lock-deadlock | [1529](https://github.com/RenkuOS/Source/pull/1529) | network/stack: don't hold the receive lock while a handler runs | no network after a boot, 2026-12-15 |
+| scsi-lun-nonzero | [1613](https://github.com/RenkuOS/Source/pull/1613) | scsi: find and use devices at LUNs other than 0 | virtio-scsi disks not found, TODO 2026-12-14 |

@@ -1,6 +1,6 @@
 # scsi-lun-nonzero (was scsi-scan-lun0-not-connected)
 
-State: 32-bit (VM 109) TESTED 2026-12-18, x86_64 (VM 108) TESTED 2026-12-18, not submitted. Branch
+State: SUBMITTED as #1613 on 2026-12-18 (head 03667e904c on f975fabb3d). 32-bit (VM 109) and x86_64 (VM 108) TESTED 2026-12-18. Branch
 scsi-scan-lun0-not-connected on main f975fabb3d, one commit fbbef303aa "scsi: find and use devices at LUNs other than
 0" (worktree scratchpad/wt-scsi). Patch: 0001-scsi-find-and-use-devices-at-LUNs-other-than-0.patch. Owner: PR watcher
 session (47b9bf), TODO item "virtio-scsi: disks on the Proxmox virtio-scsi controller are not found".
@@ -91,7 +91,24 @@ verifyload VERIFY-OK-loaded before each fix round. Own snapshot scsi-claude, rol
 With fix 3, SATA scratch (567 MB/s) and NVMe test disk (953 MB/s) read normally. The 256-LUN scan costs no
 measurable boot time (boottime.sh: qm start until ssh answers, 2 s polling).
 
-## To do before a PR
-1. Check a pre-SCSI-3 or ATAPI path still gets the LUN (code reading).
-2. Completeness review (siblings, error paths, 32/64-bit, style), REVIEW.md check, PR.md with revert plan.
-   Size: one logical change (devices at LUN > 0), 3 files. Kernel bus manager: high-risk path, expect 2 approvals.
+
+## Completeness review, 2026-12-18 (commit 03667e904c = fbbef303aa + one comment line reworded; tested binaries unchanged)
+- Siblings: every other INQUIRY/CDB builder (scsi_periph io.cpp, removable.cpp, sync.cpp, block.cpp; scsi_cd) clears the
+  CDB first; only the scan's did not. devices.cpp REQUEST SENSE clears it. emulation.cpp copies cmd->lun from the
+  original CDB (unchanged).
+- LUN copy (bug 3): who has which version: ATADevice.cpp 2, emulation.cpp 2, AHCI ATA disks 5 (always LUN 0), ATAPI
+  real INQUIRY usually 0, temporary scan device 0 (scsi_create_device() memsets). So only SCSI-3+ devices change, and
+  at LUN 0 the bits were zeros already because the peripheral drivers clear the CDB. B_RAW_DEVICE_COMMAND (io.cpp:183
+  copies the user CDB) now keeps the caller's bits 5-7 for SCSI-3+ devices (Linux does the same); in PR "Known limits".
+- Error paths: no new allocation, lock or early return; scsi_scan_lun() frees the CCB and puts the device before both
+  returns as before.
+- 32/64-bit: no width changes; tested on both. Style: tabs, no line over 80 columns, comments checked.
+- Callers: scsi_scan_lun() only from scsi_scan_bus(); B_ENTRY_NOT_FOUND only acted on for lun == 0.
+
+## REVIEW.md check, 2026-12-18
+§1: Signed-off-by yes; Assisted-by in PR text; no ported code (Linux behaviour described, not copied); "How this was
+tested" with the reproduction and after-fix checks; summary written. §2: 3 files, +25 -7, under 400. §3 class: driver /
+bus module (src/add-ons/kernel/bus_managers/scsi) -> 1 area reviewer; hardware named: QEMU virtio-scsi-pci 1af4:1004.
+§4: bus_managers is not on the list (busses/** is); no headers/os change (scsi_cmds.h is private). Revert plan in PR.md.
+§9: error paths, locks, teardown, lifetimes, widths: nothing new. Both Tier 1 arches tested.
+
