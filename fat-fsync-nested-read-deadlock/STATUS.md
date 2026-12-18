@@ -1,0 +1,36 @@
+# fat: fsync deadlocks on a nested read lock of the node
+
+Status: fix written (branch fat-fsync-no-nested-read, 9e7cf15944 on main 76688df9fd); not built or tested yet.
+
+## Found
+2026-12-18 16:17, VM 109 (x86_gcc2, spinning disk), light FAT soak, control build (main 1bc93cc89c + #1615 +
+#1657 + block cache fix v2), stress-ng 0.21.04 `--filerace 2 --unlink 1` on a 4 GiB FAT32 volume. The phase never
+ended; all threads waiting, no CPU use. Stacks (evidence/kdl-109-x86_gcc2-2026-12-18.txt): thread 433 fsync()
+-> _dosfs_fsync() -> VMCache::WriteModified() -> ... -> dosfs_io() -> _rw_lock_read_lock() -> rw_lock_wait();
+threads 450 and 472 dosfs_wstat() waiting for the write lock; the page writer in dosfs_io() waiting for a read
+lock; lookups (dosfs_access, dosfs_rstat) and dosfs_unlink/dosfs_rename queued behind.
+
+## Cause
+_dosfs_fsync() takes a ReadLocker on the node, then file_cache_sync() writes the pages through dosfs_io(),
+which read-locks the node again for each write. rw_lock gives waiting writers priority: once a writer waits, the
+second read lock by the same thread blocks, and the writer waits for the first one. The kernel's
+_rw_lock_read_lock() says so: "If we hold a read lock already, but some other thread is waiting for a write
+lock, then trying to read-lock again will deadlock."
+
+## Fix
+Call file_cache_sync() before taking the read lock (sync_clusters() for directories stays under it). Callers:
+dosfs_fsync() (no node lock), dosfs_release_vnode() and dosfs_wstat() (write lock: nested read is allowed for
+the write holder), dosfs_create() (the directory is locked, not the file) and dosfs_write() (unlocked).
+vn_fsync_buf() avoids the same problem with v_sync (dosfs_io() then returns B_UNSUPPORTED).
+
+## Duplicate check (2026-12-18)
+RenkuOS PRs: none (#1466 touches dosfs_mkdir only). Upstream Haiku master, R5OS (haiku/ and distro/kernel/) and
+air/OS: same code.
+
+## Standard / other systems
+POSIX fsync() must not deadlock against other file operations. FreeBSD msdosfs_fsync() runs with the vnode lock
+held but writes the buffers itself (no second lock); Linux fat_file_fsync() -> generic_file_fsync() takes no
+inode lock while writing pages back (file_write_and_wait_range()).
+
+## Left
+Build; test x86_64 + 32-bit (light FAT soak, filerace phase); REVIEW.md; completeness review.
