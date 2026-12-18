@@ -1,6 +1,6 @@
 # scsi-periph-rw10-opcode-only
 
-State: WRITTEN, tested on 32-bit (VM 109) and x86_64 (VM 108) 2026-12-18; reviews and PR to do. Branch
+State: SUBMITTED 2026-12-18 as RenkuOS/Source#1616 (head 2267f98fa8). Tested on 32-bit (VM 109) and x86_64 (VM 108), reviews done. Branch
 scsi-periph-rw10-opcode-only on main 1bc93cc89c, one commit 2267f98fa8 (worktree scratchpad/wt-rw10). Owner: PR
 watcher session (47b9bf). Found by the many-disks stability test (TODO "Stability with many disks attached").
 
@@ -50,6 +50,25 @@ VERIFY-OK-loaded. Script evidence-108/test.sh.
   past-end read, mkdir ok; 2.5 GiB file md5 equal after remount; checkfs -c 0/0/0 rc 0; unmount rc 0.
 - AHCI 4 GiB disk with the fix: read at 3000 MiB ok, past the end 0 bytes, 3000 MiB again ok (unchanged path).
 
-## To do before a PR
-1. Completeness review (other err_act_invalid_req users: none besides io.cpp; raw command path; scsi_cd uses its own
-   reads?), REVIEW.md check, PR.md with revert plan.
+
+## Completeness review, 2026-12-18 (commit 2267f98fa8)
+- Siblings: err_act_invalid_req comes only from check_sense() (error_handling.cpp:155, sense key ILLEGAL REQUEST), which
+  already requires SCSI_AUTOSNS_VALID and sense data up to add_sense_length; the helper checks both again for ascq.
+  rw10_enabled is only read and cleared in io.cpp (set in device.cpp:83). No other user of the fallback.
+- Callers of read_write(): periph_read_write() (scsi_cd test_capacity(), which reads near the end on purpose and
+  reads request->sense itself afterwards; unchanged, and it no longer loses READ(10)) and periph_io() (all disk I/O).
+- Controllers that emulate SCSI: the ATA bus manager answers unknown opcodes with 20h/00h (ATADevice.cpp:257, 370) and
+  too large sector counts with 24h (INVALID FIELD IN CDB): before, that disabled READ(10) and the 6 byte retry could
+  not do better; now the transfer just fails. AHCI aborts unsupported opcodes with SCSI_REQ_ABORTED (no sense), not
+  affected. A device that answers an unknown READ(10) with something other than 20h/00h no longer falls back: in PR
+  "Known limits"; Linux has the same rule.
+- Error paths: no allocation, lock or new return; the retry path unchanged. 32/64-bit: sense_resid is uchar, int
+  arithmetic as in check_sense(); tested on both. Style: tabs, all lines within 80 columns, comments checked.
+
+## REVIEW.md check, 2026-12-18 (PlanAndGovernance REVIEW.md as of today)
+§1: Signed-off-by yes; Assisted-by in PR text; no ported code (Linux behaviour described, not copied); "How this was
+tested" with the reproduction and after-fix checks on both arches; summary written. §2: 1 file, +21 -3. §3 class:
+driver / bus module (generic/scsi_periph) -> 1 area reviewer; real hardware asked: none here goes through scsi_periph
+(the laptop has NVMe and a usb_disk drive), so QEMU only, said in the PR; hardware named: virtio-scsi-pci 1af4:1004.
+§4: generic/ is not on the list; no headers change. Revert plan in PR.md. §9: error paths, locks, lifetimes, widths:
+nothing new; data safety: a failed transfer still fails, later ones work.
