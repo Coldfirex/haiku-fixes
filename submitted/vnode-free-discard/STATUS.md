@@ -120,3 +120,4 @@ page quota": nothing related. air/OS master: same free_vnode(), but no WaitIfOve
   0) until queued; cache pointer stable (no reference can attach a cache at ref 0); 5 n/a; 6 off_t
   virtual_end passed straight to Discard(off_t, off_t); 7 n/a; 8 no ABI change (static helper); 9 code in the
   tree's own style; 10 reproduction (main hang + KDL) and the after-fix soak are in PR.md.
+- 2026-12-18: PR watcher renewed the commit time to restart CI (checkout network failure): head 95848ce585 -> ae2996735c, same tree, parent and message.
