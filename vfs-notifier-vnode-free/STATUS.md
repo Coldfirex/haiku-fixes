@@ -180,3 +180,4 @@ half finished (passed 2, failed 0). Kernel stacks (evidence/fat-deadlock-kdl-108
 Lock order fatlock -> file map in dosfs_sync(), file map -> fatlock in the page writer: any page writer run on a FAT file during sync can
 do this; none of the four commits touches FAT or the file map. Still to do: the same phase on plain main to show it there, then a FAT fix
 (own folder); FAT soak of this change after that. VM rolled back, released to headless-boot.
+- 2026-12-18: PR.md draft written (ABI note for put_vnode_async in headers/os; Other systems still to verify). Left: FAT soak with #1615, REVIEW.md, test summary.
