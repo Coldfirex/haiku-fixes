@@ -67,3 +67,14 @@ existing sata0 and the nvme-test disk. Own snapshot md-claude. Files: phase2-108
   script itself (written a minute earlier) was there. Passed to bfs-reset as a data point, not analysed.
 - Per-volume results and checkfs counters are therefore missing for phase 2. Next: rerun once #1511 is in (or with a
   kernel that has it), and with #1529 so boots do not hang.
+
+## USB phase, laptop (real hardware, x86_64, stock 2732), 2026-12-18
+BFS volume "pwsoak" on the 2 TB Seagate USB disk (usb_disk driver), in a directory on the existing volume (no mkfs):
+3 x stress-ng --filerace 2 --hdd 1 --hdd-bytes 512M -t 600, plus a 20 MB cp loop with md5 checks (usb-laptop/load.sh).
+1.8 TiB free all the time, so the disk was NOT full.
+- Hung: still running 45+ min after the 600 s limit. "page writer: /dev/disk/usb/0/0" at 2788 s CPU (3000 s later),
+  constant "vnode N is busy!", 56 stress-ng processes and the cp stuck; usb_disk scheduler idle in wait
+  (usb-laptop/ps-a-hang-excerpt.txt). The #1593 page writer busy loop on real hardware, with free space: same as
+  dcbeckman's USB 2.0 reproduction in their #1593 approval (2026-12-18). Not a USB driver hang.
+- SIGTERM did not end the stuck processes; `shutdown -r` waited for apps; `shutdown -r -q` rebooted cleanly.
+- Afterwards: test directory removed, the volume unmounted; no checkfs (stock has the #1511 panic).
