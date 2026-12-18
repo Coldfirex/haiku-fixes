@@ -94,3 +94,14 @@ main 1bc93cc89c + #1511, md5-checked on the VM. Same load.sh, 6 disks. Files: ph
 - Open: why the volumes stay busy after the load (a leaked vnode reference, or the busy vnodes the page writer keeps
   retrying), and the negative "could be freed" count. Next: retry with a delay before unmount and look at the vnodes
   of the volume in KDL.
+
+## Busy volumes follow-up, VM 109, 2026-12-18
+Same kernel 63e4d85d and bfs 6a4b14fe as the #1511 rerun (rebuilt from the same inputs, md5 equal), same load, 6
+fresh 3 GiB volumes. Change: after the load, list leftover processes, rm -rf the copies, sync, wait 10 s, then
+unmount; retry after 60 s and after killing leftover stress-ng. Files: busy-109/.
+- No leftover load processes. All 6 volumes unmounted on the first try. The "vnode N is busy!" lines (13630
+  during the load) stopped once idle (0 in 10 s).
+- So the earlier EBUSY was transient: that run unmounted right after rm -rf of the copies, with no sync or pause.
+  Not a leaked reference. Open, low priority: whether unmount should wait for this instead of returning EBUSY (as
+  Linux umount does); would need a run that unmounts at once and retries every second to measure how long it lasts.
+- Copies bad 64-1034 per volume, again together with "No space left on device" (full disks).
