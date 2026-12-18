@@ -585,3 +585,7 @@ build/jam/UserBuildConfig turns the two errors into warnings for this directory.
 fat-extendfile-flush-deadlock/: stock deadlock under low memory (cp in extendfile -> vn_fsync_buf ->
 file_cache_disable waits for a page the FAT page writer holds; the page writer waits for cp's node lock).
 Seen in the FAT soak of vfs-notifier-vnode-free on VM 108 (control build). Not fixed; owner perf-scaling.
+
+## block_cache: ASSERT CanBeWritten() reusing an unused dirty block (32-bit, FAT; found 2026-12-18)
+block-cache-unused-write-assert/: panic at the start of the FAT soak on VM 109 (control build, no #1592).
+Seen once; cause not found yet. Owner perf-scaling.

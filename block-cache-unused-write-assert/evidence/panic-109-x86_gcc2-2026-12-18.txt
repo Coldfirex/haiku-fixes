@@ -1,0 +1,54 @@
+ahci: sg_memcpy phyAddr 0xf932398, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0xf932534, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+PANIC: ASSERT FAILED (../src/system/kernel/cache/block_cache.cpp:1164): block->CanBeWritten()
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 435 "stress-ng" running on CPU 1
+stack trace for thread 435 "stress-ng"
+    kernel stack: 0x811a0000 to 0x811a4000
+      user stack: 0x72113000 to 0x76113000
+frame               caller     <image>:function + offset
+ 0 811a34c0 (+  32) 80174c6f   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 811a34cc (+  12) 801624a2   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 811a34fc (+  48) 800b5660   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 811a354c (+  80) 800b6c87   <kernel_x86> kernel_debugger_loop(char const*: 0x1 "<???>", char const*: 0x801f7684 "ú5Å", char*: 0x811a359c, int32: -2146733866) + 0x1a7
+ 4 811a359c (+  80) 800b6fcf   <kernel_x86> kernel_debugger_internal(char const*: 0x1 "<???>", char const*: 0xffff8000 "<???>", char*: 0x811a35bc, int32: -2146733258) + 0x5f
+ 5 811a35bc (+  32) 800b734a   <kernel_x86> panic + 0x2a
+ 6 811a35fc (+  64) 8004bda4   <kernel_x86> _GLOBAL__N_1::BlockWriter<0xdf065b00>::Add(_GLOBAL__N_1::cached_block*: 0x811a3580, _GLOBAL__N_1::cache_transaction*: 0x80197107) + 0x34
+ 7 811a372c (+ 304) 8004c0ad   <kernel_x86> _GLOBAL__N_1::BlockWriter<0x200>::WriteBlock[clone .isra.0] (_GLOBAL__N_1::block_cache*: 0xdfbcab80, _GLOBAL__N_1::cached_block*: NULL) + 0x4d
+ 8 811a375c (+  48) 8004c1dc   <kernel_x86> _GLOBAL__N_1::block_cache<0x0>::_GetUnusedBlock() + 0xfc
+ 9 811a377c (+  32) 8004c555   <kernel_x86> _GLOBAL__N_1::block_cache<0x828c0060>::NewBlock(int64: 4294967317) + 0x25
+10 811a37dc (+  96) 8004d0a1   <kernel_x86> get_cached_block(_GLOBAL__N_1::block_cache*: 0x811a380b, int64: -9143934469231607807, bool*: 0x800000, true, _GLOBAL__N_1::cached_block**: NULL) + 0x151
+11 811a383c (+  96) 8004d8d4   <kernel_x86> get_writable_cached_block(_GLOBAL__N_1::block_cache*: 0xffffffff, int64: -9143934039734878208, int32: -553231616, false, void**: NULL) + 0x54
+12 811a388c (+  80) 80051844   <kernel_x86> block_cache_get_writable + 0x44
+13 811a390c (+ 128) 818c331f   <fat> getblkx.localalias + 0x43f
+14 811a395c (+  80) 818c357e   <fat> bread + 0x2e
+15 811a3c4c (+ 752) 818c06d7   <fat> msdosfs_lookup_ino.localalias + 0x2d7
+16 811a3cdc (+ 144) 818c790b   <fat> dosfs_walk(fs_volume*: 0xdff58370, fs_vnode*: 0xe7869818, char const*: 0x82cf6c0a ".", long long*: 0x811a3d0c) + 0xab
+17 811a3d2c (+  80) 8010e0dc   <kernel_x86> lookup_dir_entry(vnode*: 0x761112d0, char const*: 0x1 "<???>", vnode**: 0x10001e0) + 0x7c
+18 811a3d6c (+  64) 8010e989   <kernel_x86> vnode_path_to_vnode(vnode*: NULL, char*: 0xca1a6790, true, int32: 0, io_context*: NULL, BPrivate::CObjectDeleter<vnode, void, &vfs_put_vnode>&: 0x811a3df0, long long*: 0x811a3dbc, char*: 0x80112a0b) + 0x249
+19 811a3dbc (+  80) 8010ff9a   <kernel_x86> path_to_vnode(char*: NULL, false, BPrivate::CObjectDeleter<vnode, void, &vfs_put_vnode>&: 0x82cf6c09, long long*: 0x82cf6c09, false) + 0x9a
+20 811a3f0c (+ 336) 80112ae9   <kernel_x86> dir_create(int32: 0, char*: 0x761116dc, int32: 1024, true) + 0x59
+21 811a3f4c (+  64) 80119556   <kernel_x86> _user_create_dir + 0x76
+22 811a3fa8 (+  92) 801661d5   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x811a3fa8 (end = 0x811a4000)
+ eax 0x7b          ebx 0x114e278      ecx 0x7611166c  edx 0x7aa3a114
+ esi 0xffffff9c    edi 0x1155070      ebp 0x76111688  esp 0x811a3fdc
+ eip 0x7aa3a114 eflags 0x202     user esp 0x7611166c
+ vector: 0x63, error code: 0x0
+23 76111688 (+   0) 7aa3a114   <commpage> commpage_syscall + 0x04
+24 761116a8 (+  32) 0110fef1   </boot/system/lib/x86/libroot.so> mkdir + 0x21
+25 76111af8 (+1104) 01b7da77   </boot/system/bin/stress-ng> stress_fs_temp_dir_make + 0x57
+26 76111b18 (+  32) 01b7db26   </boot/system/bin/stress-ng> stress_fs_temp_dir_make_args + 0x26
+27 76111fc8 (+1200) 01c6952d   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0xcc65d
+28 76112098 (+ 208) 01d0798b   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xcdb
+29 76112568 (+1232) 01b7aedf   </boot/system/bin/stress-ng> main + 0x2f3f
+30 76112598 (+  48) 01b7b2f0   </boot/system/bin/stress-ng> _start + 0x40
+31 761125d8 (+  64) 01a27f30   </boot/system/runtime_loader> runtime_loader + 0x134
+32 00000000 (+   0) 7aa3a258   <commpage> commpage_thread_exit + 0x00
+kdebug> dthreads | grep -v uhci | grep -v ehci | grep -v acpi | grep -v dpc
+Unknown command "dthreads". Enter "help" to get a list of all supported commands.
+
+kdebug> 
