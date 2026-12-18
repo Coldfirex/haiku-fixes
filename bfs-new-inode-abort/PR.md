@@ -39,7 +39,7 @@ On the x86_64 VM (SSD-backed), with main 1bc93cc89c plus this commit (kernel and
 - **Many aborted transactions:** alan-be's group test, a nearly full 4 GiB scratch disk (block size 2048) with 4 parallel writers and deleters plus a filler, 6 rounds, with both PRs and a test-only check of the allocation groups after each abort: 9500 aborts, 0 bad checks, no panic, `checkfs -c` 0/0/0.
 - **USB pull:** with the BFS I/O-error fixes (unmerged), 5 rounds of pulling the stick during `cp -r`: before, a panic in round 5 of an earlier run; after, all 5 cleaned up, no panic, the boot disk intact.
 - **Soak:** 6 x 300 s of `stress-ng` (revio, filerace, hdd, dentry, rename, unlink) and copies on the scratch disk and /boot together, with the I/O-error fixes: 950 copies, all good, no panic, contents the same after a remount, `checkfs -c` 0/0/0. On plain main the soak hangs in a page writer deadlock that main already has (a removed vnode's pages fill the modified-page quota); it is unrelated to this change and is fixed separately.
-- **x86 (gcc2):** TODO.
+- **x86 (gcc2) VM, same test:** before (build 2732), the same panic in round 1; after, 20 of 20 rounds, no panic, `checkfs -c` exit status 0 with 0 not allocated and 0 already set; "could be freed" 0 to 5, as on x86_64.
 
 ## Known limits
 

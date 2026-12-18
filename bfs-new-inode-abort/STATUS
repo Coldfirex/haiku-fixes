@@ -174,3 +174,19 @@ Checked: alan-be's final 0002 saves used_blocks lazily at the first group
 change under fLock, so the async "bfs block allocator" _Initialize() count
 correction after mount cannot be undone by a stale save. Whichever of the two
 lands first, the other drops its copy on rebase.
+
+## 2026-12-18 07:25-07:43: VM 109 (x86 gcc2, 32-bit), the fix on main
+Build 81a7ddb27d (main 1bc93cc89c + this fix), kernel_x86 f686f8fc, bfs 50e00a28,
+version -9217; nm: TransactionDone 6, old listener 0; both md5s LOADED after the
+reboot. ENOSPC attribute test, 20 rounds (evidence/v109-main-fix-enospc-run.log):
+- Fix: 20/20 rounds, 155-183 made / 327-369 failed creates per round, checkfs
+  exit 0, 0 not allocated, 0 already set every round; "could be freed"
+  3,0,5,3,1,3,0,5,0,4,0,0,1,0,4,0,1,4,1,4 (the same as x86_64 main without
+  alan-be's group fix: group info drift, his PR); 0 panics.
+- Stock 2732 (bfs aa58bc87, kernel 5106ec28), same snapshot: round 1, PANIC
+  "transaction 2 aborted, inode 0xdfbde388 still around!" in
+  InodeAllocator::_TransactionListener <- flush_pending_notifications <-
+  block_notifier_and_writer (evidence/v109-stock-enospc-new-inode-panic.png).
+32-bit done for the panic. Not on 32-bit: the soak (blocked on main by the
+quota deadlock, perf-scaling 95848ce585 under test), the pair with alan-be's
+group fix (alan-be's own 32-bit run).
