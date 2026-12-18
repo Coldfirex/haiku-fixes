@@ -89,6 +89,8 @@ main 1bc93cc89c + #1511, md5-checked on the VM. Same load.sh, 6 disks. Files: ph
   load processes finished. So checkfs -c ran on mounted, busy volumes: 0 not allocated, 0 already set, exit 0 on all,
   but "could be freed" printed as huge numbers, e.g. 18446744073709542227 (= -9389 as uint64), -1008, -351, -1832:
   probably a negative count from checking a volume that is still changing, printed unsigned. Not analysed.
+- The negative "could be freed" count is the used_blocks drift after aborted transactions, fixed by our open #1495
+  (not in this build); checkfs holds the journal and allocator locks, so it is not the check racing the load.
 - Open: why the volumes stay busy after the load (a leaked vnode reference, or the busy vnodes the page writer keeps
   retrying), and the negative "could be freed" count. Next: retry with a delay before unmount and look at the vnodes
   of the volume in KDL.

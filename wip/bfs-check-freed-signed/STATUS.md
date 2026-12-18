@@ -26,3 +26,12 @@ WriteBackCheckBitmap(): the fix has `cmovns` (the clamp), stock has none.
 - verifyload, completeness review (BFSAddOn.cpp and bfs_shell print it; fsck repair path), REVIEW.md check,
   PR.md with revert plan.
 - Separate, still open: why the volumes stay busy after the load (many-disks-stability).
+
+## Parked (2026-12-18): the cause is #1495; the clamp would hide it
+The check holds the journal lock and the allocator lock from StartBitmapPass() to StopChecking(), so the volume
+cannot change during the check (my first guess was wrong). A negative count with 0 missing blocks means the
+super block's used_blocks is lower than the bitmap: the drift after aborted transactions that our open #1495
+(bfs-abort-used-blocks) fixes, and whose PR text already names this checkfs symptom. The rerun build did not
+contain #1495. Clamping to 0 would make checkfs print 0 and hide that drift, so this patch is not going forward
+as is. If anything, checkfs should print the difference signed (or say "used blocks count is off by N") and a
+repair run should correct used_blocks; decide after #1495 merges. The VM test queued for it is cancelled.
