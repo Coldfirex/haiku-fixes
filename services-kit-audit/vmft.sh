@@ -5,8 +5,8 @@ cd /c/Users/Alan/AppData/Local/Temp/claude/s/798660485887/scratchpad
 S=hf/services-kit-audit; R=ckres/ft; mkdir -p $R
 W=file-url-percent-decode; T=src/tests/kits/net/service
 case $1 in
-	108) h=192.168.250.133; archs="x86_64" ;;
-	109) h=192.168.250.136; archs="gcc2 x86" ;;
+	108) h=<vm108>; archs="x86_64" ;;
+	109) h=<vm109>; archs="gcc2 x86" ;;
 esac
 E=". /boot/system/boot/SetupEnvironment; export LIBRARY_PATH=\$LIBRARY_PATH:/boot/system/lib; cd ~/ska"
 v() { ./vm.sh $h "$E; $1"; }

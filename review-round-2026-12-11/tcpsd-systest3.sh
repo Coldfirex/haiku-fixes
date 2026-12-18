@@ -1,7 +1,7 @@
 #!/bin/bash
 # tcp shutdown wakes reader (VM 109 x86_gcc2): build the tcp module with the fix from the clone, then in snapshot tcp-shutdown-test run tcp_shutdown_select_test (gcc2+x86) and selectwake, stock and fixed; rollback, delete snapshot.
 S=/c/Users/Alan/AppData/Local/Temp/claude/ca7dd5780012f1f0/6fd6e46e-2c50-4c23-87e4-b7a3508b9f30/scratchpad
-D=$S/hf/review-round-2026-12-11; O=$D/tcpsd-systest3.txt; PVE=$S/pve/pve.sh; N=109; SNAP=tcp-shutdown-test; H=192.168.250.136
+D=$S/hf/review-round-2026-12-11; O=$D/tcpsd-systest3.txt; PVE=$S/pve/pve.sh; N=109; SNAP=tcp-shutdown-test; H=<vm109>
 export SSH_ASKPASS=$S/askpass.sh SSH_ASKPASS_REQUIRE=force DISPLAY=:0
 r() { timeout ${T:-300} $S/vm109.sh "$1" 2>&1 < /dev/null | grep -v 'WARN\|vulner\|upgraded'; }
 log() { echo "$(date +%T) $*" >> $O; }

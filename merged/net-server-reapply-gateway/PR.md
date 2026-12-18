@@ -42,6 +42,6 @@ Network preferences, after down/up with the route gone:
 
 | | Unpatched | Patched |
 |---|---|---|
-| Gateway field | empty | 192.168.250.254 (saved) |
+| Gateway field | empty | <gateway> (saved) |
 | Apply | gateway removed from settings | gateway kept |
 | Clear the field, Apply | n/a | gateway removed |

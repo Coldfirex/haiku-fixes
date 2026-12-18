@@ -13,7 +13,7 @@ waitboot() { sleep 40; for i in $(seq 1 60); do timeout 15 $S/vm.sh true >/dev/n
 snapcount() { $PVE GET /nodes/pve/qemu/$N/snapshot | grep -c "\"name\":\"$SNAP\""; }
 : > $O
 log "start; kernel $(r 'uname -v')"
-scp -q $D/mlock_truncate_race_test.c user@192.168.250.133:t15585/ </dev/null
+scp -q $D/mlock_truncate_race_test.c user@<vm108>:t15585/ </dev/null
 log "build: $(r 'cd ~/t15585 && gcc -Wall -O2 -o mlock_truncate_race_test mlock_truncate_race_test.c 2>&1 | head -5; ls mlock_truncate_race_test && sync')"
 [ "$(snapcount)" = 0 ] || { log "snapshot exists; stopping"; exit 1; }
 $PVE POST /nodes/pve/qemu/$N/snapshot --data-urlencode "snapname=$SNAP" --data-urlencode "description=PR 1088 private-mapping check (Claude mc-d245a2, 2026-12-11); delete after" --data-urlencode "vmstate=0" >/dev/null
@@ -29,7 +29,7 @@ for mode in shared private; do for i in 1 2 3; do
 	$PVE POST /nodes/pve/qemu/$N/status/reset >/dev/null
 	waitboot || { log "no boot after reset"; break 2; }
 	P=$D/mlock-private-stock-prev-$mode-$i.txt
-	scp -q user@192.168.250.133:/var/log/previous_syslog $P </dev/null
+	scp -q user@<vm108>:/var/log/previous_syslog $P </dev/null
 	log "  $(grep -a -m1 'PANIC\|ASSERT' $P | cut -c1-200)"
 	log "  $(grep -a -A40 'PANIC' $P | grep -a '<kernel' | sed 's/.*<kernel_x86_64> //' | grep -v 'debug\|panic\|intr_bottom' | head -4 | tr '\n' '<')"
 done; done

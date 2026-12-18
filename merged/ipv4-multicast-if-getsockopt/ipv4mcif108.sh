@@ -28,7 +28,7 @@ for v in ${VARIANTS:-M F M F}; do
 	r 'shutdown -r' > /dev/null 2>&1; waitboot || { log "$tag: no boot; reset"; reset || { log "$tag: still down"; break; }; }
 	log "$tag: modules from non-packaged: $(r "listimage 1 | grep -c 'non-packaged/add-ons/kernel/network'; md5sum $NP/protocols/ipv4 | cut -c1-8" | tr '\n' ' ')"
 	for k in 1 2; do
-		out=$(T=120 r 'cd ~/al && ./mcif_race 192.168.250.133 30 3; echo rc=$?')
+		out=$(T=120 r 'cd ~/al && ./mcif_race <vm108> 30 3; echo rc=$?')
 		log "$tag race $k: $(echo $out)"
 		echo "$out" | grep -q rc= || { log "$tag: no answer; reset"; reset; break; }
 	done

@@ -16,7 +16,7 @@ reset() { sh $PVE POST /nodes/pve/qemu/$N/status/reset >/dev/null; waitboot; }
 eval "$(grep "^export" $V)"; export SSH_ASKPASS_REQUIRE=force DISPLAY=:0
 : > $O
 log "start; kernel $(r 'uname -v')"
-timeout 60 scp -q -o StrictHostKeyChecking=no $D/mcstep6.sh $D/ctl.sh user@192.168.250.133:al/ </dev/null || { log "scp failed"; exit 1; }
+timeout 60 scp -q -o StrictHostKeyChecking=no $D/mcstep6.sh $D/ctl.sh user@<vm108>:al/ </dev/null || { log "scp failed"; exit 1; }
 pre=$(r 'ls ~/al/v6/N/protocols/ipv6 ~/al/v6/L/protocols/ipv6 ~/al/v6/N/stack ~/al/mcloop6 >/dev/null && echo READY; [ -n "$(find ~/config/non-packaged/add-ons/kernel/network -type f 2>/dev/null)" ] && echo NPFILES')
 log "pre: $(echo $pre)"; [ "$pre" = READY ] || { log "not ready; stopping before any change"; exit 1; }
 
@@ -43,10 +43,10 @@ for v in ${VARIANTS:-N L N L N L}; do
 	got=0; for i in $(seq 1 12); do r "grep -q '=== done' ~/al/v6/step-$tag.log && echo DONE" | grep -q DONE && { got=1; break; }; sleep 10; done
 	if [ $got = 1 ]; then
 		log "$tag (flood $(tr -d '\r' < $D/flood-$tag.txt)): $(r "grep -E 'ipv6:|re-add|network|teardowns|mcloop6:' ~/al/v6/step-$tag.log" | tr '\n' ' ')"
-		timeout 60 scp -q -o StrictHostKeyChecking=no user@192.168.250.133:al/v6/step-$tag.log user@192.168.250.133:al/v6/syslog-step-$tag.txt $D/ </dev/null
+		timeout 60 scp -q -o StrictHostKeyChecking=no user@<vm108>:al/v6/step-$tag.log user@<vm108>:al/v6/syslog-step-$tag.txt $D/ </dev/null
 	else
 		log "$tag: NO RESULT (flood $(tr -d '\r' < $D/flood-$tag.txt)); warm reset"
-		reset && { timeout 60 scp -q -o StrictHostKeyChecking=no user@192.168.250.133:/var/log/previous_syslog $D/prev-$tag.txt </dev/null; timeout 60 scp -q -o StrictHostKeyChecking=no user@192.168.250.133:al/v6/step-$tag.log $D/ </dev/null; log "  last step: $(tail -1 $D/step-$tag.log 2>/dev/null); $(grep -a -m1 'PANIC\|ASSERT' $D/prev-$tag.txt | cut -c1-200)"; }
+		reset && { timeout 60 scp -q -o StrictHostKeyChecking=no user@<vm108>:/var/log/previous_syslog $D/prev-$tag.txt </dev/null; timeout 60 scp -q -o StrictHostKeyChecking=no user@<vm108>:al/v6/step-$tag.log $D/ </dev/null; log "  last step: $(tail -1 $D/step-$tag.log 2>/dev/null); $(grep -a -m1 'PANIC\|ASSERT' $D/prev-$tag.txt | cut -c1-200)"; }
 	fi
 done
 

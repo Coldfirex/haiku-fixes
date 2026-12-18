@@ -3,9 +3,9 @@
 cd /c/Users/Alan/AppData/Local/Temp/claude/s/798660485887/scratchpad
 S=hf/services-kit-audit; R=ckres/final
 case $1 in
-	108) h=192.168.250.133; ckarchs="x86_64"; idarchs="x86_64"
+	108) h=<vm108>; ckarchs="x86_64"; idarchs="x86_64"
 		pks="icu/icu74_devel-x86_64.hpkg:icu-x86_64" ;;
-	109) h=192.168.250.136; ckarchs="gcc2 x86"; idarchs="gcc2 x86"
+	109) h=<vm109>; ckarchs="gcc2 x86"; idarchs="gcc2 x86"
 		pks="icu/icu74_x86_devel-x86_gcc2.hpkg:icu-x86 icu/icu_devel-57-x86_gcc2.hpkg:icu-gcc2" ;;
 esac
 E=". /boot/system/boot/SetupEnvironment; export LIBRARY_PATH=\$LIBRARY_PATH:/boot/system/lib; cd ~/ska"

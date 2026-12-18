@@ -5,7 +5,7 @@
 # C: DHCP profile, then static profile after 0-3 s: static must win (no auto-configured flag).
 P=/boot/home/ptest; D=/dev/net/virtio/0; F=/boot/system/settings/network/interfaces
 dhcp() { printf "interface $D {\n\taddress inet {\n\t\tauto_config\ttrue\n\t}\n}\n" > $F; }
-stat_nogw() { printf "interface $D {\n\taddress inet {\n\t\taddress\t192.168.250.133\n\t\tmask\t255.255.255.0\n\t}\n}\n" > $F; }
+stat_nogw() { printf "interface $D {\n\taddress inet {\n\t\taddress\t<vm108>\n\t\tmask\t255.255.255.0\n\t}\n}\n" > $F; }
 stat_gw() { cp $P/interfaces.static $F; }
 answers() { if timeout 5 hey application/x-vnd.haiku-net_server getsuites > /dev/null 2>&1; then echo yes; else echo NO; fi; }
 ac() { ifconfig $D | grep -q auto-configured && echo auto || echo static; }

@@ -4,7 +4,7 @@
 # (diffs applied on the clone's HEAD a44e58706a: checking out base 0f06921162 rebuilt host tools and failed in mime_db)
 # with the stock module, v1 and v2 installed in non-packaged (reboot each); rollback and delete the snapshot.
 S=/c/Users/Alan/AppData/Local/Temp/claude/ca7dd5780012f1f0/6fd6e46e-2c50-4c23-87e4-b7a3508b9f30/scratchpad
-D=$S/hf/review-round-2026-12-11; O=$D/udp1039-systest.txt; PVE=$S/pve/pve.sh; N=109; SNAP=udp-1039-test; H=192.168.250.136
+D=$S/hf/review-round-2026-12-11; O=$D/udp1039-systest.txt; PVE=$S/pve/pve.sh; N=109; SNAP=udp-1039-test; H=<vm109>
 export SSH_ASKPASS=$S/askpass.sh SSH_ASKPASS_REQUIRE=force DISPLAY=:0
 r() { timeout ${T:-300} $S/vm109.sh "$1" 2>&1 < /dev/null | grep -v 'WARN\|vulner\|upgraded'; }
 log() { echo "$(date +%T) $*" >> $O; }

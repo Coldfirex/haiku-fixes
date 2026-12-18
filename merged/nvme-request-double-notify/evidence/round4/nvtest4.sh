@@ -2,10 +2,10 @@
 # nvtest4.sh <108|109>: VM, under snapshot perf-claude, main + #1361 without and with the nvme_disk fix.
 # QEMU NVMe drive: writes to 300 MiB and reads of 400 MiB fail with EIO (blkdebug).
 P=/c/Users/Alan/AppData/Local/Temp/claude/s/113777346972/scratchpad; O=$P/nvme4; mkdir -p $O
-ID=$1; if [ "$ID" = 108 ]; then IP=192.168.250.133; KF=kernel_x86_64; PK="~/pb/haiku-2914nv"; elif [ "$ID" = 109 ]; then IP=192.168.250.136; KF=kernel_x86; PK="~/perf32/haiku-nv"; else exit 1; fi; O=$O-$ID; mkdir -p $O
+ID=$1; if [ "$ID" = 108 ]; then IP=<vm108>; KF=kernel_x86_64; PK="~/pb/haiku-2914nv"; elif [ "$ID" = 109 ]; then IP=<vm109>; KF=kernel_x86; PK="~/perf32/haiku-nv"; else exit 1; fi; O=$O-$ID; mkdir -p $O
 export SSH_ASKPASS=$P/askpass.sh SSH_ASKPASS_REQUIRE=force DISPLAY=:0
 V="timeout 600 ssh -o LogLevel=ERROR -o ConnectTimeout=10 -o ServerAliveInterval=15 user@$IP"
-R="timeout 300 ssh -i $HOME/.ssh/proxmox_root_ed25519 -o IdentitiesOnly=yes root@192.168.250.240"
+R="timeout 300 ssh -i $HOME/.ssh/proxmox_root_ed25519 -o IdentitiesOnly=yes root@<proxmox-host>"
 D=/var/lib/vz/images/$ID
 up() { [ "$(timeout 25 ssh -o LogLevel=ERROR -o ConnectTimeout=10 user@$IP 'echo up' 2>/dev/null)" = up ]; }
 waitup() { for i in $(seq 1 25); do sleep 8; up && return 0; done; return 1; }

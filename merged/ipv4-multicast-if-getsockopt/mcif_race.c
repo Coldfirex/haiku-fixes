@@ -71,7 +71,7 @@ main(int argc, char** argv)
 
 	if (readers < 1 || readers > 16)
 		readers = 3;
-	inet_pton(AF_INET, argc > 1 ? argv[1] : "192.168.250.133", &sLocal);
+	inet_pton(AF_INET, argc > 1 ? argv[1] : "192.0.2.133", &sLocal);
 	sSocket = socket(AF_INET, SOCK_DGRAM, 0);
 	if (sSocket < 0) {
 		perror("socket");

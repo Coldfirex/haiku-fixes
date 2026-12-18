@@ -13,7 +13,7 @@
  *   scan-real <dev>  a real scan, waiting for the end
  *   proxy            CONNECT lines for peers given as address and name
  *   route-null       (fake) a route without a source address
- *   route-real       the source address for 192.168.250.1
+ *   route-real       the source address for 192.0.2.1
  *   msg-big          a peer announcing a 1 GiB message
  *   msg-send         sending an 8 MiB and a 65 MiB message
  */
@@ -354,7 +354,7 @@ main(int argc, char** argv)
 		BNetworkAddress local;
 		local.SetToWildcard(AF_INET, 8080);
 		status_t status = local.ResolveForDestination(
-			BNetworkAddress(AF_INET, "192.168.250.1", 80));
+			BNetworkAddress(AF_INET, "192.0.2.1", 80));
 		printf("ResolveForDestination: %s, source %s\n", strerror(status),
 			local.ToString().String());
 		return 0;

@@ -3,7 +3,7 @@ V() { timeout ${T:-60} sh $S/v109.sh "$1" 2>&1 | grep -v "post-quantum\|store no
 say() { echo "$(date +%T) $*" | tee -a $O; }
 RS() { sh $S0/pve/pve.sh POST /nodes/pve/qemu/109/status/reset > /dev/null; }
 # five small broadcast packets a second, so that some traffic arrives in the window
-perl -e 'use Socket; socket(S,PF_INET,SOCK_DGRAM,17); setsockopt(S,SOL_SOCKET,SO_BROADCAST,1); $a=sockaddr_in(40009,inet_aton("192.168.250.255")); $e=time+7200; while(time<$e){send(S,"test",0,$a); select(undef,undef,undef,0.2)}' & BP=$!; trap "kill $BP 2>/dev/null" EXIT
+perl -e 'use Socket; socket(S,PF_INET,SOCK_DGRAM,17); setsockopt(S,SOL_SOCKET,SO_BROADCAST,1); $a=sockaddr_in(40009,inet_aton("<broadcast>")); $e=time+7200; while(time<$e){send(S,"test",0,$a); select(undef,undef,undef,0.2)}' & BP=$!; trap "kill $BP 2>/dev/null" EXIT
 for k in "wstock 10" "wfix 20"; do set -- $k; ok=0; bad=0; cap=0
 	V "pkgman install -y ~/nfix/haiku-$1.hpkg 2>&1 | tail -n 1; md5sum ~/nfix/out/stack.$1 | cut -c1-8; sync; sync" | tee -a $O
 	for i in $(seq 1 $2); do RS; t0=$(date +%s); up=0; sleep 20

@@ -3,10 +3,10 @@
 # drive whose writes to one sector (700 MiB) fail with EIO (blkdebug). Writes a 900 MiB file through the file cache.
 P=/c/Users/Alan/AppData/Local/Temp/claude/s/113777346972/scratchpad; O=$P/nvme-kdl
 export SSH_ASKPASS=$P/askpass.sh SSH_ASKPASS_REQUIRE=force DISPLAY=:0
-V="timeout 600 ssh -o LogLevel=ERROR -o ConnectTimeout=10 -o ServerAliveInterval=15 user@192.168.250.133"
-R="timeout 300 ssh -i $HOME/.ssh/proxmox_root_ed25519 -o IdentitiesOnly=yes root@192.168.250.240"
+V="timeout 600 ssh -o LogLevel=ERROR -o ConnectTimeout=10 -o ServerAliveInterval=15 user@<vm108>"
+R="timeout 300 ssh -i $HOME/.ssh/proxmox_root_ed25519 -o IdentitiesOnly=yes root@<proxmox-host>"
 D=/var/lib/vz/images/108
-up() { [ "$(timeout 25 ssh -o LogLevel=ERROR -o ConnectTimeout=10 user@192.168.250.133 'echo up' 2>/dev/null)" = up ]; }
+up() { [ "$(timeout 25 ssh -o LogLevel=ERROR -o ConnectTimeout=10 user@<vm108> 'echo up' 2>/dev/null)" = up ]; }
 waitup() { for i in $(seq 1 40); do sleep 8; up && return 0; done; return 1; }
 $R 'qm listsnapshot 108' | grep -q nvme-claude || { echo "no snapshot"; exit 1; }
 cat $P/vm108-args.orig

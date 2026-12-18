@@ -8,7 +8,7 @@ D=$S/hf/libnetapi-audit/systest
 P=$S/pve
 SNAP=libnetapi-systest
 export SSH_ASKPASS=$S/askpass.sh SSH_ASKPASS_REQUIRE=force DISPLAY=:0
-if [ $VM = 108 ]; then IP=192.168.250.133; V="$S/vm.sh"; else IP=192.168.250.136; V="$S/vm109.sh"; fi
+if [ $VM = 108 ]; then IP=<vm108>; V="$S/vm.sh"; else IP=<vm109>; V="$S/vm109.sh"; fi
 OUT=$D/results-$VM.txt
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a $OUT; }
 vm() { $V "$@" 2>&1 | grep -v "WARNING: connection\|store now\|server may need"; }

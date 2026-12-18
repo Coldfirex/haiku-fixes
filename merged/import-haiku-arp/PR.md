@@ -28,7 +28,7 @@ LAN capturing with tcpdump.
 - Builds with the tree's -Werror flags.
 - VM reboot captured from the other machine: without the import, the VM
   announces nothing at boot; with it, it sends one gratuitous ARP
-  ("who-has 192.168.250.133 tell 192.168.250.133").
+  ("who-has <vm108> tell <vm108>").
 - Five failed lookups: the reject entries were removed on time. Thirty rounds
   of deleting an entry while it was still resolving: no crash, nothing
   logged.

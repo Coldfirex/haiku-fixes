@@ -2,9 +2,9 @@
 # pwsoak.sh: install the page writer test package on VM 108 (snapshot perf-claude), run the soak, report hangs.
 P=/c/Users/Alan/AppData/Local/Temp/claude/s/113777346972/scratchpad; cd $P
 export SSH_ASKPASS=$P/askpass.sh SSH_ASKPASS_REQUIRE=force DISPLAY=:0
-V="timeout 600 ssh -o LogLevel=ERROR -o ConnectTimeout=10 -o ServerAliveInterval=15 user@192.168.250.133"
-R="timeout 300 ssh -i $HOME/.ssh/proxmox_root_ed25519 -o IdentitiesOnly=yes root@192.168.250.240"
-up() { [ "$(timeout 25 ssh -o LogLevel=ERROR -o ConnectTimeout=10 user@192.168.250.133 'echo up' 2>/dev/null)" = up ]; }
+V="timeout 600 ssh -o LogLevel=ERROR -o ConnectTimeout=10 -o ServerAliveInterval=15 user@<vm108>"
+R="timeout 300 ssh -i $HOME/.ssh/proxmox_root_ed25519 -o IdentitiesOnly=yes root@<proxmox-host>"
+up() { [ "$(timeout 25 ssh -o LogLevel=ERROR -o ConnectTimeout=10 user@<vm108> 'echo up' 2>/dev/null)" = up ]; }
 $R 'qm listsnapshot 108' | grep -q perf-claude || { echo "no snapshot"; exit 1; }
 $V "pkgman install -y ~/pb/haiku-2914$PKG.hpkg 2>&1 | grep -E 'grade|problem'; sync; shutdown -r"; sleep 70
 for t in 1 2 3 4; do for i in $(seq 1 15); do up && break 2; sleep 8; done; echo "boot stuck, power cycling"; $R "qm stop 108; sleep 2; qm start 108" > /dev/null 2>&1; done

@@ -1,7 +1,7 @@
 #!/bin/bash
 # all32soak.sh <kernel md5> <bfs md5> <usb_disk md5> [secs]: VM 109: install haiku-all32.hpkg, prove every file is loaded, soak; on a stall take stacks (KDL).
 P=/c/Users/Alan/AppData/Local/Temp/claude/s/113777346972/scratchpad; cd $P; export SSH_ASKPASS=$P/askpass.sh SSH_ASKPASS_REQUIRE=force DISPLAY=:0
-V="timeout 60 ssh -o LogLevel=ERROR -o ConnectTimeout=10 user@192.168.250.136"; R="timeout 300 ssh -i $HOME/.ssh/proxmox_root_ed25519 -o IdentitiesOnly=yes root@192.168.250.240"; SL=/var/lib/vz/images/109/perf-claude-serial.log
+V="timeout 60 ssh -o LogLevel=ERROR -o ConnectTimeout=10 user@<vm109>"; R="timeout 300 ssh -i $HOME/.ssh/proxmox_root_ed25519 -o IdentitiesOnly=yes root@<proxmox-host>"; SL=/var/lib/vz/images/109/perf-claude-serial.log
 [ $# -ge 3 ] || exit 1; $R 'qm listsnapshot 109' | grep -q perf-claude || { echo "no snapshot"; exit 1; }
 $V "pkgman install -y ~/perf32/haiku-all32.hpkg 2>&1 | grep -E 'grade|problem|requires'; sync"
 $R "mkdir -p /var/lib/vz/images/109; A=\$(qm config 109 | sed -n 's/^args: //p'); case \"\$A\" in *perf-claude-serial*) ;; *) qm set 109 --args \"\$A -serial file:$SL\" > /dev/null;; esac; qm shutdown 109 --timeout 90 --forceStop 1 > /dev/null 2>&1; qm start 109; qm status 109" 2>&1 | tail -1

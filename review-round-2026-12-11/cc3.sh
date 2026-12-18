@@ -13,8 +13,8 @@ REMOTE='rm -rf ~/cc3 && mkdir -p ~/cc3 && cd ~/cc3 && tar xzf ~/cc3.tgz && rm ~/
 	for a in ARCHES; do for f in FILES; do ra $a g++ -c -Wall -Wno-multichar -Wno-unused $I -o /tmp/cc3.o $f > /tmp/cc3.err 2>&1; r=$?
 		echo "$a $(basename $f): $( [ $r = 0 ] && echo ok || echo FAILED)"; grep -i "error\|warning" /tmp/cc3.err | grep -v "multi-char" | head -6; done; done'
 for side in 108 109; do
-	if [ $side = 108 ]; then H=192.168.250.133; PRIV=/boot/home/t15585/allsrc/headers/private; ARCHES=x86_64
-	else H=192.168.250.136; PRIV=/boot/home/nltest32/build32/common/headers/private; ARCHES="gcc2 x86"; fi
+	if [ $side = 108 ]; then H=<vm108>; PRIV=/boot/home/t15585/allsrc/headers/private; ARCHES=x86_64
+	else H=<vm109>; PRIV=/boot/home/nltest32/build32/common/headers/private; ARCHES="gcc2 x86"; fi
 	scp -q $T user@$H:cc3.tgz </dev/null || { echo "copy to $side failed"; continue; }
 	R=${REMOTE//APPDIR/$A}; R=${R//PRIV/$PRIV}; R=${R//ARCHES/$ARCHES}; R=${R//FILES/$FILES}
 	timeout 900 ssh -o LogLevel=ERROR user@$H "$R" </dev/null 2>&1 | grep -v "WARN\|vulner\|upgraded"

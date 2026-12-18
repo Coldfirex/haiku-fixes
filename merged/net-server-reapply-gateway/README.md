@@ -22,7 +22,7 @@ cd net-server-reapply-gateway
 make
 ./net_server_reapply_gateway
 # or
-./net_server_reapply_gateway /dev/net/virtio/0 192.168.250.254
+./net_server_reapply_gateway /dev/net/virtio/0 <gateway>
 ```
 
 Unpatched: exit 2, `route` has no default.

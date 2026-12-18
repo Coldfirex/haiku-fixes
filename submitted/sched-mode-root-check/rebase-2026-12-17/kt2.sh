@@ -5,7 +5,7 @@ S=/c/Users/Alan/AppData/Local/Temp/claude/s/829713613765/scratchpad; cd $S/r1297
 C=/c/Users/Alan/AppData/Local/Temp/claude/ca7dd5780012f1f0/6fd6e46e-2c50-4c23-87e4-b7a3508b9f30/scratchpad/t15585/COORDINATION.md
 PVE=/c/Users/Alan/AppData/Local/Temp/claude/ca7dd5780012f1f0/6fd6e46e-2c50-4c23-87e4-b7a3508b9f30/scratchpad/pve/pve.sh
 MAIN=$(git -C /c/Users/Alan/src/RenkuOS-Source rev-parse cd6dde9dff); SNAP=prw-claude; OUT=out-$ID; mkdir -p $OUT
-. $S/r1459/vm.sh; cd $S/r1297; VM="ssh -o LogLevel=ERROR -o ConnectTimeout=15 user@192.168.250.$IP"
+. $S/r1459/vm.sh; cd $S/r1297; VM="ssh -o LogLevel=ERROR -o ConnectTimeout=15 user@<lan>.$IP"
 log() { echo "$(date +%T) $*" | tee -a $OUT/log; }
 die() { log "STOP: $*"; exit 1; }
 q() { v $IP "$@" < /dev/null; }

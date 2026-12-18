@@ -22,8 +22,8 @@ REMOTE='export LIBRARY_PATH=%A/lib:/boot/home/config/non-packaged/lib:/boot/home
 		echo "build $t: exit $r"; grep "^\.\.\.failed" /boot/home/LABEL-jam.log | grep -v "^\.\.\.failed updating" | sed "s/^/  /" | head -8; for f in FILES; do b=$(basename $f); b=${b%.*}; grep "^\.\.\.failed.*/$b\.o " /boot/home/LABEL-jam.log && echo "  ^^^ OUR FILE FAILED: $f"; grep -A3 "$(basename $f):[0-9]*:[0-9]*: error" /boot/home/LABEL-jam.log | head -8; done
 		for f in FILES; do grep "$(basename $f):[0-9]*:[0-9]*: warning" /boot/home/LABEL-jam.log; done | sort -u | head; done'
 for side in ${SIDES:-laptop vm109}; do
-	if [ $side = laptop ]; then H=192.168.250.130; C=/boot/home/t15585/ut/src; PRE=". /boot/system/boot/SetupEnvironment;"; ARCH=x86_64
-	else H=192.168.250.136; C=/boot/home/Desktop/sources/haiku; PRE=""; ARCH=x86_gcc2; fi
+	if [ $side = laptop ]; then H=<laptop>; C=/boot/home/t15585/ut/src; PRE=". /boot/system/boot/SetupEnvironment;"; ARCH=x86_64
+	else H=<vm109>; C=/boot/home/Desktop/sources/haiku; PRE=""; ARCH=x86_gcc2; fi
 	echo "==== $ARCH ($side)" >> $OUT
 	timeout 60 scp -q -o LogLevel=ERROR /tmp/$L.diff user@$H:$L.diff </dev/null || { echo "copy failed" >> $OUT; continue; }
 	R=${REMOTE//CLONE/$C}; R=${R//BASE/$BASE}; R=${R//LABEL/$L}; R=${R//TARGETS/$TARGETS}; R=${R//FILES/$FILES}

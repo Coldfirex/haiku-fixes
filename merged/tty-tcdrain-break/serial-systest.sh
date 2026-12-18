@@ -19,7 +19,7 @@ run() { vm 'cd ~/sertest; echo "tty module: $(listimage 1 | grep -o "/[^ ]*gener
 
 : > $OUT
 log "VM $VM serial test, PR 1078"
-vm 'mkdir -p ~/sertest'; scp -q -o StrictHostKeyChecking=no $F/serialtest.c user@192.168.250.133:sertest/
+vm 'mkdir -p ~/sertest'; scp -q -o StrictHostKeyChecking=no $F/serialtest.c user@<vm108>:sertest/
 vm 'cd ~/sertest && gcc -O1 -o serialtest serialtest.c && echo built; cp ~/t15585/allsrc/generated/objects/haiku/x86_64/release/add-ons/kernel/generic/tty/tty ~/sertest/tty-pr1078 && md5sum ~/sertest/tty-pr1078 /boot/system/add-ons/kernel/generic/tty | cut -c1-8' | tee -a $OUT
 vm sync; log "snapshot $SNAP"
 task POST /nodes/pve/qemu/$VM/snapshot --data-urlencode snapname=$SNAP --data-urlencode "description=PR 1078 serial test (Claude mc-d245a2, 2026-12-11); delete after" | tee -a $OUT || exit 1

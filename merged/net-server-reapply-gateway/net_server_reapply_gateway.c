@@ -13,7 +13,7 @@
  *		make
  * Run (needs a static IPv4 iface with a gateway in interfaces):
  *		./net_server_reapply_gateway
- *		./net_server_reapply_gateway /dev/net/virtio/0 192.168.250.254
+ *		./net_server_reapply_gateway /dev/net/virtio/0 192.0.2.254
  *
  * Unpatched: after up, no default route (exit 2).
  * Patched net_server: default route matches the saved gateway.

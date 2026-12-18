@@ -19,7 +19,7 @@ log "start; kernel $(r 'uname -v')"
 
 # --- build (no change to the system) ---
 r 'mkdir -p ~/al/p5; rm -f ~/al/p5/*.patch' > /dev/null
-timeout 120 scp -q -o StrictHostKeyChecking=no $M/archrules.diff $M/mlockcow_check.c $M/mlock_truncate_race_test.c $M/mlock_split_race.c user@192.168.250.133:al/ < /dev/null && timeout 120 scp -q -o StrictHostKeyChecking=no $M/p5/*.patch user@192.168.250.133:al/p5/ < /dev/null || { log "scp failed"; exit 1; }
+timeout 120 scp -q -o StrictHostKeyChecking=no $M/archrules.diff $M/mlockcow_check.c $M/mlock_truncate_race_test.c $M/mlock_split_race.c user@<vm108>:al/ < /dev/null && timeout 120 scp -q -o StrictHostKeyChecking=no $M/p5/*.patch user@<vm108>:al/p5/ < /dev/null || { log "scp failed"; exit 1; }
 log "tree: $(T=2400 r 'D=~/al/src; mkdir -p $D && cd $D && { [ -d .git ] || { git init -q && git remote add origin https://github.com/RenkuOS/Source.git; }; } && git fetch -q --depth 1 origin 0f06921162b1e4f7a412905324277384313ac36a && git checkout -q -f FETCH_HEAD && git apply ~/al/archrules.diff && git -c user.name=x -c user.email=x@x am -q ~/al/p5/0*.patch && git log --oneline -6 | tr "\n" " "')"
 grep "tree:" $O | tail -1 | grep -q "^[0-9:]* tree: [0-9a-f]* kernel/vm: mark every area of the range" || { log "patches not applied; stopping before any change"; exit 1; }
 log "build: $(T=10800 r '. /boot/system/boot/SetupEnvironment; cd ~/al/src && mkdir -p generated && cd generated && { [ -f ../conf.done ] || { ../configure > ~/al/conf.log 2>&1; echo "conf $?"; touch ../conf.done; }; }; for k in 1 2 3; do jam -q -j2 kernel_x86_64 > ~/al/jam.log 2>&1 && break; done; echo "jam $?"; grep -a "error:\|warning:.*vm\.cpp\|know how" ~/al/jam.log | sort -u | head -5' | tr '\n' ' ')"
@@ -56,7 +56,7 @@ run() { # mode seconds index
 	sh $PVE POST /nodes/pve/qemu/$N/status/reset >/dev/null
 	waitboot || { log "no boot after reset"; return 1; }
 	P=$M/mlockrev108-prev-$1-$3.txt
-	scp -q -o StrictHostKeyChecking=no user@192.168.250.133:/var/log/previous_syslog $P </dev/null
+	scp -q -o StrictHostKeyChecking=no user@<vm108>:/var/log/previous_syslog $P </dev/null
 	log "  $(grep -a -m1 'PANIC\|ASSERT' $P | cut -c1-200)"
 }
 split() { # seconds index
@@ -68,7 +68,7 @@ split() { # seconds index
 	sh $PVE POST /nodes/pve/qemu/$N/status/reset >/dev/null
 	waitboot || { log "no boot after reset"; return 1; }
 	P=$M/mlockrev108-prev-split-$2.txt
-	scp -q -o StrictHostKeyChecking=no user@192.168.250.133:/var/log/previous_syslog $P </dev/null
+	scp -q -o StrictHostKeyChecking=no user@<vm108>:/var/log/previous_syslog $P </dev/null
 	log "  $(grep -a -m1 'PANIC\|ASSERT' $P | cut -c1-200)"
 }
 for i in 1 2 3; do split 120 $i || break; done
@@ -76,7 +76,7 @@ for i in 1 2 3; do run private 120 $i || break; done
 for i in 1 2; do run shared 60 $i || break; done
 if [ -n "$SNG" ]; then
 	log "stress-ng: $(T=900 r "cd ~/al && $SNG --mlock 2 --mmaptorture 2 --mlockmany 1 -t 180 --metrics-brief 2>&1 | tail -8" | tr '\n' '|')"
-	alive || { log "MACHINE DOWN after stress-ng; warm reset"; sh $PVE POST /nodes/pve/qemu/$N/status/reset >/dev/null; waitboot && scp -q -o StrictHostKeyChecking=no user@192.168.250.133:/var/log/previous_syslog $M/mlockrev108-prev-sng.txt </dev/null; log "  $(grep -a -m1 "PANIC\|ASSERT" $M/mlockrev108-prev-sng.txt 2>/dev/null | cut -c1-200)"; }
+	alive || { log "MACHINE DOWN after stress-ng; warm reset"; sh $PVE POST /nodes/pve/qemu/$N/status/reset >/dev/null; waitboot && scp -q -o StrictHostKeyChecking=no user@<vm108>:/var/log/previous_syslog $M/mlockrev108-prev-sng.txt </dev/null; log "  $(grep -a -m1 "PANIC\|ASSERT" $M/mlockrev108-prev-sng.txt 2>/dev/null | cut -c1-200)"; }
 fi
 log "syslog panics/asserts since boot: $(r 'grep -a -c "PANIC\|ASSERT" /var/log/syslog')"
 fi

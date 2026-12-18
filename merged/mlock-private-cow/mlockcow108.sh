@@ -20,7 +20,7 @@ log "start; kernel $(r 'uname -v')"
 
 # --- build (no change to the system) ---
 r 'mkdir -p ~/al/p' > /dev/null
-timeout 120 scp -q -o StrictHostKeyChecking=no $M/p/*.patch $M/archrules.diff $M/mlockcow_check.c $M/mlock_truncate_race_test.c user@192.168.250.133:al/ < /dev/null || { log "scp failed"; exit 1; }
+timeout 120 scp -q -o StrictHostKeyChecking=no $M/p/*.patch $M/archrules.diff $M/mlockcow_check.c $M/mlock_truncate_race_test.c user@<vm108>:al/ < /dev/null || { log "scp failed"; exit 1; }
 log "tree: $(T=2400 r 'D=~/al/src; mkdir -p $D && cd $D && { [ -d .git ] || { git init -q && git remote add origin https://github.com/RenkuOS/Source.git; }; } && git fetch -q --depth 1 origin 0f06921162b1e4f7a412905324277384313ac36a && git checkout -q -f FETCH_HEAD && git apply ~/al/archrules.diff && git -c user.name=x -c user.email=x@x am -q ~/al/0*.patch && git log --oneline -3 | tr "\n" " "')"
 log "build: $(T=10800 r '. /boot/system/boot/SetupEnvironment; cd ~/al/src && mkdir -p generated && cd generated && { [ -f ../conf.done ] || { ../configure > ~/al/conf.log 2>&1; echo "conf $?"; touch ../conf.done; }; }; for k in 1 2 3; do jam -q -j2 kernel_x86_64 > ~/al/jam.log 2>&1 && break; done; echo "jam $?"; grep -a "error:\|warning:.*vm\.cpp\|know how" ~/al/jam.log | sort -u | head -5' | tr '\n' ' ')"
 log "repack: $(T=1200 r 'G=~/al/src/generated; P=~/al/pkg; rm -rf ~/al/pkg; mkdir -p $P; K=$(find $G/objects -type f -name kernel_x86_64 | head -2); [ $(echo "$K" | grep -c .) = 1 ] || { echo "AMBIGUOUS [$K]"; exit 1; }; x=$P/x; mkdir -p $x && package extract -C $x /boot/system/packages/haiku-r1~beta6_hrev60072_2027-1-x86_64.hpkg && dst=$(find $x -type f -name kernel_x86_64) && cp "$K" "$dst" && sed -i "s/^\(version\tr1~beta6_hrev60072_2027\)-1$/\1-91/" $x/.PackageInfo && grep "^version" $x/.PackageInfo && cd $P && package create -C $x haiku-mlockcow.hpkg > /dev/null && md5sum haiku-mlockcow.hpkg "$K" | cut -c1-8 | tr "\n" " "' | tr '\n' ' ')"
@@ -54,7 +54,7 @@ run() { # mode seconds index
 	sh $PVE POST /nodes/pve/qemu/$N/status/reset >/dev/null
 	waitboot || { log "no boot after reset"; return 1; }
 	P=$M/mlockcow108-prev-$1-$3.txt
-	scp -q -o StrictHostKeyChecking=no user@192.168.250.133:/var/log/previous_syslog $P </dev/null
+	scp -q -o StrictHostKeyChecking=no user@<vm108>:/var/log/previous_syslog $P </dev/null
 	log "  $(grep -a -m1 'PANIC\|ASSERT' $P | cut -c1-200)"
 }
 for i in 1 2 3; do run private 120 $i || break; done
