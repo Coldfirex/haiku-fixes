@@ -54,3 +54,14 @@ existing sata0 and the nvme-test disk. Own snapshot md-claude. Files: phase2-108
   the receive lock in register_device_handler() (ipv6_datalink_init). net_server, SLAAC and launch_daemon wait behind
   them. Not caused by the disks; about 1 boot in 10 here, more often than seen before (more boot-time work, so the
   window is hit more often).
+- Load (phase2-108/load.sh, T=300, 8 disks: virtio-scsi LUN 0, AHCI x3, virtio-blk x4; stops itself before a disk is
+  full): the stress phase ran through and the script reached its final checkfs, which panicked: ASSERT FAILED
+  vfs.cpp:1072 oldRefCount > 0 in put_vnode <- FileSystemVisitor::Next <- bfs_ioctl (BFSPartitionHandle::Repair),
+  the bug #1511 fixes, now also seen on x86_64 stock. Just before it: "fs_unmount(): inode 524304 is busy".
+  Serial log counts (phase2-108/load-serial-counts.txt): 274104 "vnode N is busy!" lines, and 1701
+  "bfs: Could not find value in index size/last_modified" lines, starting early in the load: the stale index entries
+  #1614 (bfs-index-stale-entry) removes. No writer hang this time (the disks never filled).
+- The load output (~/md/load.out on /boot, created about 7 min before the panic) was gone after the hard reset; the
+  script itself (written a minute earlier) was there. Passed to bfs-reset as a data point, not analysed.
+- Per-volume results and checkfs counters are therefore missing for phase 2. Next: rerun once #1511 is in (or with a
+  kernel that has it), and with #1529 so boots do not hang.
