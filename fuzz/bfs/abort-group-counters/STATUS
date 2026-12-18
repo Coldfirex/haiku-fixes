@@ -45,3 +45,8 @@ First test that reproduces the drift: the leaked blocks on main come from group 
 Stock panics in round 1 of the same test (new-inode fix needed too): submit as a pair, or this one first.
 Next (bfs-reset): 6 x 300 s soak on sata0 with the combined build; grptest.sh/grpchk.pl instrumented; variant on
 joint-bfs-4015b 9842e29dbf (with the I/O-error series). Still mine: 32-bit (VM 109), reviews, PR text.
+2026-12-18 ~05:30, bfs-reset, VM 108: grptest/grpchk on 53389c049d (new-inode fix + 0001/0002 + grpchk instrumentation), bfs 37e8d3cf
+proven loaded: "GRPCHK aborts 9500, bad 0", 0 panics; checkfs -c (bs 2048) after the abort rounds 0/0/0. The first stress-ng load
+round (revio 2 + filerace 2, bs 2048) hung: page writer for scsi/0/0 spinning, "vnode ... is busy!" flood, undertaker and stressors
+waiting = the stock quota deadlock (perf-scaling dd16ad5a35), not group drift. bs 1024 and the after-load checkfs not run; rerun with
+dd16ad5a35 stacked once it lands.
