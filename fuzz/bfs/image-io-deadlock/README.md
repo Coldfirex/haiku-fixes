@@ -137,3 +137,16 @@ differ from the control. Earlier attempts today hung in both builds alike, and s
 frag's image gives "Bad data" in the page writer) and without the page writer set (control after round 2, fix after round 5, one CPU busy).
 This test needs those fixes merged before it can run on plain main.
 Next: REVIEW.md pass and PR text update (PR.md "waits for trunc.sh" -> done; list the prerequisites for the test, not for the fix).
+
+## Rebase and REVIEW.md, 2026-12-18
+Rebased with git replay onto main 76688df9fd: branch vfs-image-io-main 2f6dfc33e1 + 23285dc18d, patch-ids e18b3f011dcb / da1889fdc9e5
+identical to the tested c9b266269e + 1dac4c8f59; vfs_request_io.cpp unchanged on main since 4b0b53685d (main gained #1361 in vfs.cpp and a
+B_DMA_IO flag in IORequest::LockMemory, neither touches this path). Test base 1bc93cc89c had the same kernel/fs.
+REVIEW.md (fetched 2026-12-18): §1.1 Signed-off-by on both commits, §1.2 Assisted-by, §1.4/1.5 summary + testing in PR.md; §2: 1 file, +121/-6
+(< 400); no new files (no SPDX needed); §3 class: high-risk path (src/system/kernel/**): 2 approvals, real hardware + stress + revert plan.
+Revert plan: yes. Stress: yes (VMs, both archs, error injection, truncation). Real hardware: laptop run t132 (below) - was the gap.
+§9: (1) error paths: one cookie reference per iterate call, put on every return; finish puts the request's reference; (2) sleeping: the
+caller waits on a ConditionVariable only for regular-file vnodes, entry added before the state check (no lost wakeup); the notifier no
+longer calls into a file system; (4) lifetimes: cookie outlives finish while a caller holds a reference; ConditionVariable is not published;
+(6) request_end is off_t; (8) no ABI change. Behaviour change stated in the PR: for image files the caller of an asynchronous request of more
+than 8 vecs now waits for it. Searches (RenkuOS PRs/main, Haiku, AirOS, R5OS) as on 2026-12-15, repeated for main 76688df9fd: no change.
