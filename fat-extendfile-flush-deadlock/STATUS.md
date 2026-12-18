@@ -35,3 +35,9 @@ Don't flush the file's own cache from extendfile() in the port: Haiku's page wri
 already write and free cache pages under memory pressure, and doing it here, with the node lock held, can wait
 for a page writer that waits for that lock. Before writing it: check what extendfile()'s bufs are for a regular
 file in the port, and whether dropping the flush can let a low-memory system run out of pages.
+
+## Fix (branch fat-fsync-buf-no-wait, 89c52f20cf on main 76688df9fd; not tested yet)
+vn_fsync_buf() writes the file back with file_cache_sync() instead of file_cache_disable()/enable():
+vm_page_write_modified_page_range() skips busy pages, so it cannot wait for the page writer; written pages can
+be freed under memory pressure (the purpose of the call). bwrite() already syncs this way. The race: the page
+writer marked the page busy and entered dosfs_io() while v_sync was still false, then blocked on the node lock.

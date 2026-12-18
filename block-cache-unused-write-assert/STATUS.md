@@ -27,3 +27,26 @@ than the ones RenkuOS has (38f6c0f8d1).
 ## Next
 Try to reproduce (32-bit FAT, the soak's first phase) with and without #1592; KDL: the block (cached_block
 fields) before the reset.
+
+## Seen again, 2026-12-18 15:34 (light FAT soak, 32-bit control, kernel_x86 633f49a4)
+After 1 min: PANIC: vm_page_fault: unhandled page fault in kernel space at 0x8 in
+block_cache::_GetUnusedBlock() (cp: dosfs_write -> deextend -> extendfile -> chainalloc -> bread -> getblkx
+-> block_cache_get_writable -> get_cached_block -> NewBlock -> _GetUnusedBlock). Same function: list corruption.
+
+## Cause (found 2026-12-18)
+_GetUnusedBlock() and RemoveUnusedBlocks() call BlockWriter::WriteBlock() for a dirty block while they walk
+the unused list (only without transactions, as FAT). WriteBlock() -> Write(NULL, canUnlock = true) drops the
+cache write lock during the I/O. Meanwhile the block is still on the unused list (unused = true) and in the
+hash: block_cache_get_etc() (fast path, read lock) or get_cached_block() takes it off the list and uses it,
+and the list iterator's cached fNext can be removed or freed. Afterwards _GetUnusedBlock() calls
+iterator.Remove() on it again (list corruption: the fault at 0x8) and hands it out as a new block although
+someone uses it (the CanBeWritten() assert, is_writing set); RemoveUnusedBlocks() even frees it. Also,
+_GetUnusedBlock() reused blocks that were busy_writing (the block writer thread writes unused dirty blocks
+with the lock dropped, too). NewBlock() calls _GetUnusedBlock() whenever any low resource state is set, so
+memory pressure makes it common. Upstream Haiku master has the same code.
+
+## Fix (branch block-cache-unused-write, 8c5078a0f9 on main 76688df9fd; not tested yet)
+New block_cache::_WriteUnusedBlock(): take the block off the unused list, hold a reference while it is
+written, then put_cached_block() (back on the unused list unless someone uses it now); the callers start over
+on the list (Rewind) and write each dirty block at most once per call (failed writes stay dirty). Both
+callers skip busy_reading/busy_writing blocks. Test: VM 109, the light FAT soak with it (nf109bc), queued.
