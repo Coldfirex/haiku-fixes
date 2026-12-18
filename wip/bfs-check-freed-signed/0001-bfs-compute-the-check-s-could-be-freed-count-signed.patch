@@ -1,0 +1,45 @@
+From 16bc7582ec6e5765a8764c7e73d8749f030896ce Mon Sep 17 00:00:00 2001
+From: Alan Shearer <<email>>
+Date: Fri, 18 Dec 2026 13:59:58 -0600
+Subject: [PATCH] bfs: compute the check's "could be freed" count signed
+
+CheckVisitor::_FreeUnusedBlocks() stored UsedBlocks() minus the blocks
+the check found, plus the missing ones, in the uint64 stats.freed and
+then tested it for < 0, which an unsigned value never is. When the
+volume changes during a check, the difference is negative, so checkfs
+printed numbers such as 18446744073709542227 "blocks could be freed",
+and a repair run (BFS_FIX_BITMAP_ERRORS) saw a nonzero count and wrote
+the check bitmap back although there was nothing to free.
+
+Compute the difference in an off_t and store 0 when it is negative, as
+the existing test intended.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Signed-off-by: Alan Shearer <<email>>
+---
+ src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp | 9 +++++----
+ 1 file changed, 5 insertions(+), 4 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
+index 3259a743ad..1c35dd1cae 100644
+--- a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
+@@ -106,10 +106,11 @@ CheckVisitor::WriteBackCheckBitmap()
+ 		}
+ 	}
+ 
+-	Control().stats.freed = GetVolume()->UsedBlocks() - usedBlocks
+-		+ Control().stats.missing;
+-	if (Control().stats.freed < 0)
+-		Control().stats.freed = 0;
++	// The counters are unsigned: compute the difference signed, so that a
++	// volume that changed during the check does not report a huge count
++	off_t freed = GetVolume()->UsedBlocks() - usedBlocks
++		+ (off_t)Control().stats.missing;
++	Control().stats.freed = freed > 0 ? freed : 0;
+ 
+ 	// Should we fix errors? Were there any errors we can fix?
+ 	if ((Control().flags & BFS_FIX_BITMAP_ERRORS) != 0
+-- 
+2.56.1.windows.2
+
