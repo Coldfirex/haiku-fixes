@@ -50,3 +50,19 @@ New block_cache::_WriteUnusedBlock(): take the block off the unused list, hold a
 written, then put_cached_block() (back on the unused list unless someone uses it now); the callers start over
 on the list (Rewind) and write each dirty block at most once per call (failed writes stay dirty). Both
 callers skip busy_reading/busy_writing blocks. Test: VM 109, the light FAT soak with it (nf109bc), queued.
+
+## Fix v1 (8c5078a0f9) failed, 2026-12-18 15:55-16:01 (VM 109, x86_gcc2, light FAT soak)
+No block cache assert any more, but after 1 min each: control+v1 "PANIC: extendfile: pcbmap"; notifier
+fix+v1 "ASSERT FAILED (fat/support.cpp:833): resultCluster in range" in get_nth_fat_entry, with BFS /boot
+errors just before ("Could not find value in index last_modified", "inode at 72129886927716615 requested").
+I.e. stale/garbage FAT and boot-volume blocks. Why: v1 still wrote dirty blocks (dropping the lock) inside
+NewBlock() (in _GetUnusedBlock(), and RemoveUnusedBlocks() via Allocate()), and wrote more of them than
+stock. NewBlock()'s callers (get_cached_block(), BlockPrefetcher::Allocate()) look the number up before and
+hash.Insert() after it: with the lock dropped another thread can insert the same block number, so the
+cache has two blocks for one disk block. Stock code has the same window (one write).
+
+## Fix v2 (branch block-cache-unused-write, 8e8bcce8cd)
+_GetUnusedBlock() takes only clean, not busy blocks and never drops the lock. RemoveUnusedBlocks() gets
+writeDirty: only the low memory handler and the block writer thread (which hold nothing across the call)
+write dirty unused blocks (ref held, put back, list restarted); Allocate() (NewBlock(),
+get_writable_cached_block()) skips them. Test: VM 109 light FAT soak (nf109bc2), running.
