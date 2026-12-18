@@ -60,3 +60,14 @@ Haiku master: no fGapLock at all. r5os main: none. airos-works/haiku master: 82f
 the new blocks after the transaction, not inside it (#154)") takes fGapLock exclusively in bfs_write_stat for B_STAT_SIZE, before
 the transaction: the same idea as my 0002 (prior art, cite it in the PR). Their bfs_read still calls ReadAt() with no gap lock, so
 the stale/deleted-data read (0001) is open there too.
+2026-12-18 VM 109 (x86 gcc2, spinning disk), b127 on main 1bc93cc89c + the file-cache pair (both variants), kernel_x86 1e5e41a1,
+md5 proven after each restart. fr109.sh: sata0 scratch filled with 0x02 (until ENOSPC), deleted, remount, ftr + ftrt 45 s, 3 rounds:
+  main (bfs 03eb478a): ftr wrong reads 1 / 3 / 7 (55641 / 50993 / 57000 reads), every first wrong byte 0x02 = deleted data;
+                       ftrt 0 / 0 / 0.
+  read (bfs 48125c53): ftr 0 / 0 / 0 (38041 / 28603 / 34347 reads); ftrt 0 / 0 / 0.
+  stress-ng 60 s each, both: hdd, iomix, filerace, mmap, seek failed 0 (readahead ends at once, not supported).
+  Append cost (4000 x 64 KiB appends while cat reads the file for 20 s): main 12 s / 341 reads, read 11 s / 350 reads: no cost.
+  checkfs -c of the test volume, both: rc 0, 0 not allocated / 0 already set / 0 could be freed.
+First run (t127) ran nothing: the helper fed ssh from /dev/null, so the scripts were copied as 0 bytes; t127b copies with md5 check.
+Still open: a test that hits the write_stat path (0002): ftg.cpp written (grow 128 MiB over 0x02 blocks with ftruncate, readers check
+for 0x02, a writer checks its 0x55 writes survive the zeroing), queued on VM 109 (t129) after perf-scaling.
