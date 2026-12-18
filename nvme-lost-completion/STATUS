@@ -29,3 +29,7 @@ So no existing fix. Linux has the same kind of thing as a PCI quirk: pcie_aspm a
 driver doesn't control ASPM, that needs a PCI quirk. PCI quirk disabling ASPM L1 for Sandisk SN740 (patchew 20251120161253.189580-1-mani@kernel.org),
 reporter saw the same with an SK hynix drive. So: Linux does it with PCI quirks in drivers/pci/quirks.c; RenkuOS has no per-device ASPM quirk table, hence in nvme_disk.
 Branch nvme-lost-completion rebased onto main (which now has #1513).
+
+2026-12-17 17:46-19:55 perf-scaling's write-speed A/B on the laptop with nvme_disk 019fd51d (both kernels): 8 boots of heavy writes, 0 "timed out" lines.
+Laptop checkfs -c /boot afterwards: 546977 "could be freed" (was 197 at 15:55); constant over their passes, so from before 17:46. Most likely the
+16:31 KDL (checkfs assertion of #1511) while deleted-but-open test files existed (known leak after a reset). Repair asked from the user.
