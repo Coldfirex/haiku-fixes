@@ -1,4 +1,4 @@
-From fbbef303aa45a4561b68fd8e51b06584174897d8 Mon Sep 17 00:00:00 2001
+From 03667e904c5e4208da3de36648737c9d5d85b99f Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Thu, 17 Dec 2026 20:29:40 -0600
 Subject: [PATCH] scsi: find and use devices at LUNs other than 0
@@ -119,7 +119,7 @@ index bb0ffe83b5..81821e98f7 100644
  		}
  	}
 diff --git a/src/add-ons/kernel/bus_managers/scsi/scsi_io.cpp b/src/add-ons/kernel/bus_managers/scsi/scsi_io.cpp
-index 7962219cb1..dc05de984f 100644
+index 7962219cb1..7bf52132ad 100644
 --- a/src/add-ons/kernel/bus_managers/scsi/scsi_io.cpp
 +++ b/src/add-ons/kernel/bus_managers/scsi/scsi_io.cpp
 @@ -457,8 +457,11 @@ scsi_async_io(scsi_ccb *request)
@@ -131,7 +131,7 @@ index 7962219cb1..dc05de984f 100644
 +	// so copy the LUN into the command packet only for devices that do not
 +	// claim SCSI-3 or later (version 0 means "unknown" and covers ATAPI and
 +	// a device that is still being scanned); later standards use these bits
-+	// for other fields, such as RDPROTECT in READ(10), as Linux knows too
++	// for other fields, such as RDPROTECT in READ(10); Linux does the same
 +	if (request->device->inquiry_data.ansi_version <= 2) {
  		// abuse TUR to find proper spot in command packet for LUN
  		scsi_cmd_tur *cmd = (scsi_cmd_tur *)request->cdb;
