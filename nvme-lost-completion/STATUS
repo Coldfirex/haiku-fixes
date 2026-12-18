@@ -34,3 +34,7 @@ Branch nvme-lost-completion rebased onto main (which now has #1513).
 Laptop checkfs -c /boot afterwards: 546977 "could be freed" (was 197 at 15:55); constant over their passes, so from before 17:46. Most likely the
 16:31 KDL (checkfs assertion of #1511) while deleted-but-open test files existed (known leak after a reset). Repair asked from the user.
 2026-12-17 20:05 user: not worried about the free space; no repair. Left as it is (keeps the leak's evidence for the deleted-while-open item).
+
+2026-12-17 21:20 x86_gcc2 build (VM 109, fresh clone of perf32/tree, main f975fabb3d + both commits + Haiku f1a3959524 needed for GCC 15 in both variants):
+nvme_disk base 32f1f26a / fix 20860e7f, 12 warnings in nvme files in both, 0 new; fix has the CSTS read and the quirk text. Not run on 32-bit yet
+(needs an emulated NVMe disk on VM 109, as for #1513; the quirk can't apply there, so it checks that nothing changes for other drives).

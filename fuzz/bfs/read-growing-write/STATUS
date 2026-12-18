@@ -13,3 +13,7 @@ Not covered: mmap() reads of the new range (page faults go through the cache dir
 Plan: build on VM 108 (b125: bfs base/fix, test programs ftr = pwrite grows, ftrt = ftruncate grows), then laptop: kernel cc9b07cb + bfs.fix,
 pre-filled free space, ftr/ftrt many runs; stress-ng (hdd, iomix, filerace, mmap) + checkfs; a read-latency check during appends (cost);
 then VM 109 32-bit, VM 108 soak; completeness review, REVIEW.md. Lock-order check: no caller of bfs_read holds the journal or fLock.
+2026-12-17 21:18 x86_64 build (VM 108, b125): bfs base 83642875 / fix e44eea63, 0 warnings in bfs both; ftr 7f0593b9, ftrt 9870905f.
+2026-12-17 21:21 x86_gcc2 build (VM 109, b123): bfs base 03eb478a / fix 48125c53, 0 warnings; ftr c1ac04cd, ftrt 819fdcfd.
+Laptop test queued (rg/lap-rg.sh): USB disk mkfs bfs, 6 GB of 0x02 filled and deleted, remount, ftr + ftrt 45 s, 3 rounds base and fix (kernel cc9b07cb),
+then stress-ng + append/read cost + checkfs on fix.
