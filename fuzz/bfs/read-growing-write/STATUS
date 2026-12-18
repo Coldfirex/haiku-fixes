@@ -71,3 +71,12 @@ md5 proven after each restart. fr109.sh: sata0 scratch filled with 0x02 (until E
 First run (t127) ran nothing: the helper fed ssh from /dev/null, so the scripts were copied as 0 bytes; t127b copies with md5 check.
 Still open: a test that hits the write_stat path (0002): ftg.cpp written (grow 128 MiB over 0x02 blocks with ftruncate, readers check
 for 0x02, a writer checks its 0x55 writes survive the zeroing), queued on VM 109 (t129) after perf-scaling.
+2026-12-18 VM 108 SOAK (x86_64, SSD), t128: main 1bc93cc89c + perf-scaling v2 (c46960504d = 3d05bede18 picked) + 363db6bf8a +
+582d0c0136; kernel aae9b8f0, bfs e44eea63 (the same bfs md5 as the laptop's fix build), md5 proven after the restart; 0 bfs warnings,
+no bfs import missing from the kernel. bfs-reset's soak (6 x 300 s: revio, filerace, hdd, meta, mmapmix, memory on the 4 GiB sata0
+scratch and /boot together, 32 MiB copies checked by md5): copies 1300, bad 0, panics 0, busy lines 0, after remount same.
+One stressor failure: filerace phase, scratch, "revio: ftruncate failed ... No space left on device": the same line is in bfs-reset's
+soak without this fix (bfs-new-inode-abort/evidence/v108g-main-stacked-soak-run.log), known ENOSPC of revio on the 4 GiB volume, not this fix.
+Full checkfs -c after: scratch exit 0, 0/0/0; /boot exit 0, 0 not allocated / 0 already set / 88512 could be freed (88512 before
+the soak, and after a restart: no change). ftr/ftrt on the soaked volume: 31835 / 23976 reads, 0 wrong. Rolled back (d4292f36),
+snapshot deleted. Full output: evidence/v108-soak-t128.txt.
