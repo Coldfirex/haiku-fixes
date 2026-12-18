@@ -1,0 +1,168 @@
+# v1 dd16ad5a35 (discard in free_vnode only), x86_64 VM 108: hung after 5 min. KDL: undertaker in bfs_remove_vnode,
+# /boot journal held by syslog_daemon in WaitIfOverQuota. 'is busy!' lines: 1377007
+Keyboard Requested Halt.
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 1 "idle thread 1" running on CPU 0
+kdebug> page_stats
+page stats:
+total: 1572352
+active: 2602 (busy: 0)
+inactive: 23971 (busy: 0)
+cached: 316250 (busy: 0)
+unused: 524331 (busy: 0)
+wired: 65022 (busy: 0)
+modified: 337915 (busy: 0)
+free: 259103
+clear: 43158
+unreserved free pages: 302260
+unsatisfied page reservations: 0
+mapped pages: 71188
+longest free pages run: 18962 pages (at 1364169)
+longest free/cached pages run: 18962 pages (at 1364169)
+waiting threads:
+
+free queue: 0xffffffff80244460, count = 259103
+clear queue: 0xffffffff80244440, count = 43158
+modified-default queue: 0xffffffff802443a0, count = 0 (0 temporary, 0 swappable, inactive: 0)
+active queue: 0xffffffff80244360, count = 2602
+inactive queue: 0xffffffff80244380, count = 23971
+cached queue: 0xffffffff80244340, count = 316250
+kdebug> bt 16
+stack trace for thread 16 "vnode undertaker"
+    kernel stack: 0xffffffff811ca000 to 0xffffffff811cf000
+frame                       caller             <image>:function + offset
+ 0 ffffffff811cedb0 (+ 144) ffffffff800aa88d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff811cede0 (+  48) ffffffff800937c6   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff811cee40 (+  96) ffffffff800a4411   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0xd1
+ 3 ffffffff811cee60 (+  32) ffffffff800a4637   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff811ceea0 (+  64) ffffffff8159f2f3   <bfs> Journal::Lock[clone .localalias] (Transaction*, bool) + 0x23
+ 5 ffffffff811ceec0 (+  32) ffffffff815a0538   <bfs> Transaction::Start(Volume*, long) + 0x38
+ 6 ffffffff811cef10 (+  80) ffffffff815a973d   <bfs> bfs_remove_vnode(fs_volume*, fs_vnode*, bool) + 0x5d
+ 7 ffffffff811cef60 (+  80) ffffffff801155d7   <kernel_x86_64> free_vnode(vnode*, bool) + 0xc7
+ 8 ffffffff811cefb0 (+  80) ffffffff80117580   <kernel_x86_64> vnode_undertaker(void*) + 0x80
+ 9 ffffffff811cefd0 (+  32) ffffffff80096358   <kernel_x86_64> common_thread_entry(void*) + 0x38
+10 0000000000000000 (+   0) ffffffff811cefe0   160:vnode undertaker_16_kstack@0xffffffff811ca000 + 0x4fe0
+kdebug> bt 51
+stack trace for thread 51 "page writer: /dev/disk/scsi/0/0"
+    kernel stack: 0xffffffff81389000 to 0xffffffff8138e000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8138dc20 (+ 144) ffffffff800aa88d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff8138dc50 (+  48) ffffffff800937c6   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff8138dcb0 (+  96) ffffffff800a4411   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0xd1
+ 3 ffffffff8138dcf0 (+  64) ffffffff800be9ff   <kernel_x86_64> dprintf_args(char const*, __va_list_tag*, bool) + 0x2f
+ 4 ffffffff8138ddd0 (+ 224) ffffffff800bf7db   <kernel_x86_64> dprintf + 0xab
+ 5 ffffffff8138de50 (+ 128) ffffffff801198c0   <kernel_x86_64> get_vnode(int, long, vnode**, bool, int) + 0x2e0
+ 6 ffffffff8138de80 (+  48) ffffffff80120a13   <kernel_x86_64> vfs_get_vnode + 0x23
+ 7 ffffffff8138deb0 (+  48) ffffffff8005ef1f   <kernel_x86_64> VMVnodeCache::AcquireUnreferencedStoreRef() + 0x2f
+ 8 ffffffff8138dfb0 (+ 256) ffffffff8015f08a   <kernel_x86_64> ModifiedPageQueue::_PageWriter() + 0x5ca
+ 9 ffffffff8138dfd0 (+  32) ffffffff80096358   <kernel_x86_64> common_thread_entry(void*) + 0x38
+10 0000000000000000 (+   0) ffffffff8138dfe0   263:page writer: /dev/disk/scsi/0/0@0xffffffff81389000 + 0x4fe0
+kdebug> bt 54
+stack trace for thread 54 "page writer: /dev/disk/scsi/1/0"
+    kernel stack: 0xffffffff81366000 to 0xffffffff8136b000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8136a900 (+  80) ffffffff8007f79a   <kernel_x86_64> process_pending_ici(int) + 0x15a
+ 1 ffffffff8136a920 (+  32) ffffffff8007fe47   <kernel_x86_64> smp_intercpu_interrupt_handler + 0x17
+ 2 ffffffff8136a980 (+  96) ffffffff80069970   <kernel_x86_64> io_interrupt_handler + 0xb0
+ 3 ffffffff8136a9b0 (+  48) ffffffff801801fa   <kernel_x86_64> x86_hardware_interrupt + 0x6a
+ 4 ffffffff8136abf8 (+ 584) ffffffff80172a53   <kernel_x86_64> intr_bottom + 0x80
+kernel iframe at 0xffffffff8136abf8 (end = 0xffffffff8136acc0)
+ rax 0x1                   rbx 0x1                   rcx 0x0
+ rdx 0xa                   rsi 0xffffffff80237f60    rdi 0xffffffff80237f60
+ rbp 0xffffffff8136acf0     r8 0x0                    r9 0x0
+ r10 0x15155dd8            r11 0xffffffff80237b09    r12 0x286
+ r13 0x19                  r14 0x0                   r15 0xffffffff9e4992a0
+ rip 0xffffffff800bea63    rsp 0xffffffff8136acc0 rflags 0x10246
+ vector: 0xfd, error code: 0x0
+ 5 ffffffff8136acf0 (+ 248) ffffffff800bea63   <kernel_x86_64> dprintf_args(char const*, __va_list_tag*, bool) + 0x93
+ 6 ffffffff8136add0 (+ 224) ffffffff800bf7db   <kernel_x86_64> dprintf + 0xab
+ 7 ffffffff8136ae50 (+ 128) ffffffff801198c0   <kernel_x86_64> get_vnode(int, long, vnode**, bool, int) + 0x2e0
+ 8 ffffffff8136ae80 (+  48) ffffffff80120a13   <kernel_x86_64> vfs_get_vnode + 0x23
+ 9 ffffffff8136aeb0 (+  48) ffffffff8005ef1f   <kernel_x86_64> VMVnodeCache::AcquireUnreferencedStoreRef() + 0x2f
+10 ffffffff8136afb0 (+ 256) ffffffff8015f08a   <kernel_x86_64> ModifiedPageQueue::_PageWriter() + 0x5ca
+11 ffffffff8136afd0 (+  32) ffffffff80096358   <kernel_x86_64> common_thread_entry(void*) + 0x38
+12 0000000000000000 (+   0) ffffffff8136afe0   256:page writer: /dev/disk/scsi/1/0@0xffffffff81366000 + 0x4fe0
+kdebug> threads
+thread                 id  state     wait for  object              cpu pri  stack              team  name
+0xffffffff801f80c0      1  running   -                               0   0  0xffffffff81001000    1  idle thread 1
+0xffffffff801f8f40      2  ready     -                               -   0  0xffffffff81acb000    1  idle thread 2
+0xffffffff824d0000      3  waiting   cvar:unde 0xffffffff801f8020    -  15  0xffffffff81189000    1  thread undertaker
+0xffffffff824d0e80      4  waiting   sem       9                     -   5  0xffffffff8118e000    1  kernel daemon
+0xffffffff824d1d00      5  waiting   sem       13                    -   5  0xffffffff81193000    1  resource resizer
+0xffffffff824d2b80      6  waiting   sem       17                    -  21  0xffffffff81198000    1  acpi_task
+0xffffffff824d3a00      7  waiting   sem       21                    -  21  0xffffffff8119d000    1  acpi_notify
+0xffffffff824d4880      8  zzz                                       -   1  0xffffffff811a2000    1  page scrubber
+0xffffffff824d5700      9  waiting   cvar:pgwr 0xffffffff802443e0    -  11  0xffffffff811a7000    1  page writer: default
+0xffffffff824d6580     10  waiting   cvar:page 0xffffffff80244268    -  10  0xffffffff811ac000    1  page daemon
+0xffffffff824d7400     11  waiting   cvar:obje 0xffffffff80244180    - 110  0xffffffff811b1000    1  object cache resizer
+0xffffffff824d8280     12  waiting   sem       38                    -   5  0xffffffff811b6000    1  low resource manager
+0xffffffff824d9100     13  waiting   cvar:dpc  0xffffffff801ef7a8    -  10  0xffffffff811bb000    1  dpc: normal priority
+0xffffffff824d9f80     14  waiting   cvar:dpc  0xffffffff801ef728    -  20  0xffffffff811c0000    1  dpc: high priority
+0xffffffff824dae00     15  waiting   cvar:dpc  0xffffffff801ef6a8    - 100  0xffffffff811c5000    1  dpc: real-time priority
+0xffffffff824dbc80     16  waiting   mutex     0xffffffff8213f1e8    -  10  0xffffffff811ca000    1  vnode undertaker
+0xffffffff824dcb00     17  waiting   sem       54                    -   5  0xffffffff811cf000    1  block notifier/writer
+0xffffffff824de800     19  waiting   sem       61                    -   5  0xffffffff811d9000    1  usb explore
+0xffffffff80a47480     45  zzz                                       -  10  0xffffffff8136b000    1  media checker
+0xffffffff80a48300     46  waiting   sem       202                   -  20  0xffffffff81370000    1  scsi_bus_service
+0xffffffff80a49180     47  waiting   sem       261                   -  20  0xffffffff81375000    1  scsi_bus_service
+0xffffffff80a4a000     48  waiting   cvar:pgwr 0xffffffff8213ea00    -  11  0xffffffff8137a000    1  page writer: /dev/disk/nvme/0/r
+0xffffffff80a4ae80     49  waiting   cvar:I/O  0xffffffff809b8260    -  12  0xffffffff8137f000    1  scsi scheduler 1
+0xffffffff80a4bd00     50  waiting   cvar:I/O  0xffffffff809b82c0    -  12  0xffffffff81384000    1  scsi notifier 1
+0xffffffff80a4cb80     51  waiting   mutex     0xffffffff801e15e0    -  11  0xffffffff81389000    1  page writer: /dev/disk/scsi/0/0
+0xffffffff80a4da00     52  waiting   cvar:I/O  0xffffffff809b85e0    -  12  0xffffffff8138e000    1  scsi scheduler 2
+0xffffffff80a4e880     53  waiting   cvar:I/O  0xffffffff809b8640    -  12  0xffffffff81393000    1  scsi notifier 2
+0xffffffff80d200c0     54  running   -                               1  11  0xffffffff81366000    1  page writer: /dev/disk/scsi/1/0
+0xffffffff80d20f40     55  waiting   cvar:pgwr 0xffffffff8213ebe0    -  11  0xffffffff81c78000    1  page writer: /dev/disk/scsi/1/1
+0xffffffff80d26640     61  waiting   sem       425                   -  10  0xffffffff81c96000    1  bfs log flusher
+0xffffffff80d291c0     66  waiting   sem       471                   -  10  0xffffffff81caf000    1  run_on_exit_loop
+0xffffffff80d28340     67  waiting   sem       475                   -  10  0xffffffff81cb4000    1  invalidate_loop
+0xffffffff80d257c0     68  waiting   cvar:port 0xffffffff809faad0    -  10  0xffffffff81cb9000   68  launch_daemon
+0xffffffff80d2aec0     69  waiting   sem       492                   -  10  0xffffffff81cbe000   68  main worker
+0xffffffff80d2cbc0     73  waiting   cvar:port 0xffffffff82076860    -  10  0xffffffff81c82000   73  debug_server
+0xffffffff80d2da40     74  waiting   cvar:port 0xffffffff820684a8    -  10  0xffffffff81c87000   74  mount_server
+0xffffffff80d2e8c0     75  waiting   cvar:port 0xffffffff820649b8    -  10  0xffffffff81c8c000   75  net_server
+0xffffffff9da90f80     77  waiting   cvar:port 0xffffffff9d3edd90    -  10  0xffffffff81c9b000   77  package_daemon
+kdebug> 
+kdebug> mutex 0xffffffff8213f1e8
+mutex 0xffffffff8213f1e8:
+  name:            bfs journal
+  flags:           0x0
+  holder:          92
+  waiting threads: 475 478 467 16
+kdebug> q
+Unknown command "q". Enter "help" to get a list of all supported commands.
+
+kdebug> bt 92
+stack trace for thread 92 "daemon"
+    kernel stack: 0xffffffff8163d000 to 0xffffffff81642000
+      user stack: 0x00007fc9c9e6a000 to 0x00007fc9c9eaa000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81641b70 (+ 144) ffffffff800aa88d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff81641ba0 (+  48) ffffffff800937c6   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff81641c00 (+  96) ffffffff8005fff9   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0xc9
+ 3 ffffffff81641c80 (+ 128) ffffffff8015f6af   <kernel_x86_64> ModifiedPageQueue::WaitIfOverQuota(unsigned long, long, unsigned int) + 0xaf
+ 4 ffffffff81641d60 (+ 224) ffffffff8005c2be   <kernel_x86_64> do_cache_io(void*, void*, long, unsigned long, unsigned long*, bool) + 0x27e
+ 5 ffffffff81641de0 (+ 128) ffffffff8005ccc9   <kernel_x86_64> cache_io(void*, void*, long, unsigned long, unsigned long*, bool) + 0x49
+ 6 ffffffff81641e50 (+ 112) ffffffff8159a9ad   <bfs> Inode::WriteAt[clone .localalias] (Transaction&, long, unsigned char const*, unsigned long*) + 0x31d
+ 7 ffffffff81641ed0 (+ 128) ffffffff815a9c1e   <bfs> bfs_write(fs_volume*, fs_vnode*, void*, long, void const*, unsigned long*) + 0xae
+ 8 ffffffff81641f20 (+  80) ffffffff80104933   <kernel_x86_64> common_user_io(int, long, void*, unsigned long, bool) + 0x153
+ 9 ffffffff81641f30 (+  16) ffffffff80172d78   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81641f30 (end = 0xffffffff81641ff8)
+ rax 0x97                  rbx 0x1f                  rcx 0x1fac25ed40c
+ rdx 0x7fc9c9ea5b40        rsi 0xffffffffffffffff    rdi 0x3
+ rbp 0x7fc9c9ea5a40         r8 0x80                   r9 0xa0a0a0a0a0a0a0a
+ r10 0x1f                  r11 0x206                 r12 0x7fc9c9ea9720
+ r13 0x1b4b                r14 0x7fc9c9ea9708        r15 0x7fc9c9ea7ba0
+ rip 0x1fac25ed40c         rsp 0x7fc9c9ea5a28     rflags 0x206
+ vector: 0x63, error code: 0x0
+10 00007fc9c9ea5a40 (+   0) 000001fac25ed40c   </boot/system/lib/libroot.so> _kern_write + 0x0c
+11 00007fc9c9ea7b70 (+8496) 000001fb3bf3e5dc   </boot/system/servers/syslog_dae> _Z18init_syslog_outputP12SyslogDaemon (nearest) + 0x5dc
+12 00007fc9c9ea9be0 (+8304) 000001fb3bf3dbb9   </boot/system/servers/syslog_dae> SyslogDaemon::_Daemon() + 0xc9
+13 00007fc9c9ea9bf0 (+  16) 000001fb3bf3dbf9   </boot/system/servers/syslog_dae> SyslogDaemon::_DaemonThread(void*) + 0x09
+14 00007fc9c9ea9c10 (+  32) 000001fac25ec659   </boot/system/lib/libroot.so> _thread_do_exit_work (nearest) + 0x49
+15 0000000000000000 (+   0) 00007f3e8a98f258   <commpage> commpage_thread_exit + 0x00
+kdebug> q
+Unknown command "q". Enter "help" to get a list of all supported commands.
+
+kdebug> 

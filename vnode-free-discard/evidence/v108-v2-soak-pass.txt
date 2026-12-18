@@ -1,0 +1,86 @@
+# v2 95848ce585, x86_64 VM 108 (SSD), 6 x 300 s soak: completed. Full soak log incl. checkfs output.
+== fix: kernel 6601355c bfs 83642875 in place, soak start 08:12:31
+fix: soak end after 33 min
+md5sum: /boot/system/kernel_x86: No such file or directory
+kernel 
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+        bfs   79.9 GiB  51.2 GiB QAM-P-W    36% /dev/disk/scsi/1/0/0/1  
+scratch:  Total Blocks:    4.0 GiB (2097152 blocks)
+== revio 14:12:46
+   pwsoak: skipped: 0;passed: 2: revio (2);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 2: revio (2);failed: 0;
+== filerace 14:17:47
+   pwsoak: skipped: 0;passed: 2: filerace (2);failed: 1: revio (1);
+stress-ng: fail:  [1168] revio: ftruncate failed, errno=-2147459065 (No space left on device)
+stress-ng: error: [1162] revio: [1168] terminated with an error, exit status=2 (stressor failed)
+   pwsoak-boot: skipped: 0;passed: 3: revio (1) filerace (2);failed: 0;
+== hdd 14:22:48
+   pwsoak: skipped: 0;passed: 2: hdd (2);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 2: hdd (2);failed: 0;
+== meta 14:27:49
+   pwsoak: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+   pwsoak-boot: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+== mmapmix 14:32:53
+   pwsoak: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+== memory 14:37:56
+   pwsoak: skipped: 0;passed: 4: vm (2) hdd (1) revio (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 4: vm (2) hdd (1) revio (1);failed: 0;
+unmounted after 1 tries
+after remount: same
+checkfs -c /pwsoak:
+        12 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+
+	files		5
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+
+	direct block runs		31 (161.26 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+checkfs -c /boot:
+        555853 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	88672 blocks could be freed
+
+	files		506304
+	directories	37400
+	attributes	8089
+	attr. dirs	4013
+	indices		47
+
+	direct block runs		543351 (21.14 GiB)
+	indirect block runs		1994 (in 27 array blocks, 6.55 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+unmounted after 1 tries
+copies 1248 bad 0; busy lines 0; panics 0
+SOAK-END
+0
+
+# Plain snapshot, before any run:
+d4292f36
+ 14:47:29  up  0:00,  0 users,  load average: 0.09, 0.03, 0.01
+        524046 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	88512 blocks could be freed
+
+	files		477405
+	directories	34510
+	attributes	8080
+	attr. dirs	4004
+	indices		47
+
+	direct block runs		511647 (20.59 GiB)
+	indirect block runs		1924 (in 23 array blocks, 6.48 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0

@@ -1,0 +1,90 @@
+From 95848ce585b20853cb59e373a95c4a5d268acc2a Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Fri, 18 Dec 2026 04:23:19 -0600
+Subject: [PATCH] vfs: free a removed node's pages before the file system
+ removes it
+
+free_vnode() released the cache of a removed node only after the file
+system's remove_vnode() hook. Until then, the node's modified pages
+stayed in its device's modified page queue and counted toward the
+queue's quota, although they are never written: the page writer cannot
+get a reference to a busy node ("vnode ... is busy!") and skips them.
+
+A writer that waits for the quota while holding a file system lock can
+then deadlock with the node's removal. Seen with BFS: syslog_daemon
+waited in ModifiedPageQueue::WaitIfOverQuota() from bfs_write() with
+the journal locked, while the vnode undertaker waited for that journal
+in bfs_remove_vnode(). Two deleted 512 MiB files held 98.9% of the
+system's modified pages.
+
+Freeing them in free_vnode() alone is not enough: the undertaker frees
+one node at a time, and while it waits in bfs_remove_vnode(), the nodes
+queued behind it still hold their pages. So discard the pages of a
+removed node when its last reference goes, before it is queued for the
+undertaker, and again in free_vnode() for the nodes freed directly.
+
+The pages were freed without being written before, too; this only does
+it earlier, and without a file system lock held.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/fs/vfs.cpp | 28 ++++++++++++++++++++++++++++
+ 1 file changed, 28 insertions(+)
+
+diff --git a/src/system/kernel/fs/vfs.cpp b/src/system/kernel/fs/vfs.cpp
+index d594531b30..06357bc81c 100644
+--- a/src/system/kernel/fs/vfs.cpp
++++ b/src/system/kernel/fs/vfs.cpp
+@@ -986,6 +986,26 @@ create_new_vnode_and_lock(dev_t mountID, ino_t vnodeID, struct vnode*& _vnode,
+ }
+ 
+ 
++/*!	Frees the pages of a removed vnode that is about to be freed. They are
++	never written back, but until they are freed, its modified pages count
++	toward the device's modified page quota, and a writer can wait for that
++	while holding a lock that the file system's remove_vnode() needs.
++	The vnode must be busy, have no references, and the caller must not hold
++	the sVnodeLock, the vnode's lock or its cache's lock.
++*/
++static void
++discard_removed_vnode_pages(struct vnode* vnode)
++{
++	if (!vnode->IsRemoved() || vnode->cache == NULL)
++		return;
++
++	VMCache* cache = vnode->cache;
++	cache->Lock();
++	cache->Discard(0, cache->virtual_end);
++	cache->Unlock();
++}
++
++
+ /*!	Frees the vnode and all resources it has acquired, and removes
+ 	it from the vnode hash as well as from its mount structure.
+ 	Will also make sure that any cache modifications are written back.
+@@ -1025,6 +1045,9 @@ free_vnode(struct vnode* vnode, bool reenter)
+ 		}
+ 	}
+ 
++	// Free the pages of a removed node before the file system removes it.
++	discard_removed_vnode_pages(vnode);
++
+ 	// Note: If this vnode has a cache attached, there will still be two
+ 	// references to that cache at this point. The last one belongs to the vnode
+ 	// itself (cf. vfs_get_vnode_cache()) and one belongs to the node's file
+@@ -1136,6 +1159,11 @@ dec_vnode_ref_count(struct vnode* vnode, bool alwaysFree, bool reenter)
+ 		if (alwaysFree || reenter) {
+ 			free_vnode(vnode, reenter);
+ 		} else {
++			// The undertaker frees one node at a time, and it can wait in a
++			// file system for a writer that waits for the modified page quota.
++			// Free the pages now, so that queued nodes do not count toward it.
++			discard_removed_vnode_pages(vnode);
++
+ 			InterruptsSpinLocker locker(sToBeFreedVnodesLock);
+ 			sToBeFreedVnodes.Add(vnode);
+ 			locker.Unlock();
+-- 
+2.56.1.windows.2
+

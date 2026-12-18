@@ -1,0 +1,102 @@
+# v2, x86_64 VM 108: ssh unreachable during the soak (detector fired); KDL shows no deadlock (undertaker idle, no busy flood).
+Keyboard Requested Halt.
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 2182 "stress-ng" running on CPU 0
+kdebug> page_stats
+page stats:
+total: 1572352
+active: 4073 (busy: 0)
+inactive: 22351 (busy: 0)
+cached: 89671 (busy: 0)
+unused: 524331 (busy: 0)
+wired: 76051 (busy: 0)
+modified: 79708 (busy: 289)
+free: 776129
+clear: 38
+unreserved free pages: 776151
+unsatisfied page reservations: 0
+mapped pages: 83498
+longest free pages run: 1320 pages (at 1557322)
+longest free/cached pages run: 1322 pages (at 1557320)
+waiting threads:
+
+free queue: 0xffffffff80244460, count = 776129
+clear queue: 0xffffffff80244440, count = 38
+modified-default queue: 0xffffffff802443a0, count = 0 (0 temporary, 0 swappable, inactive: 0)
+active queue: 0xffffffff80244360, count = 4073
+inactive queue: 0xffffffff80244380, count = 22351
+cached queue: 0xffffffff80244340, count = 89671
+kdebug> bt 16
+stack trace for thread 16 "vnode undertaker"
+    kernel stack: 0xffffffff811ca000 to 0xffffffff811cf000
+frame                       caller             <image>:function + offset
+ 0 ffffffff811ceed0 (+ 144) ffffffff800aa88d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff811cef00 (+  48) ffffffff800937c6   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff811cef60 (+  96) ffffffff8005fff9   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0xc9
+ 3 ffffffff811cefb0 (+  80) ffffffff80117663   <kernel_x86_64> vnode_undertaker(void*) + 0x193
+ 4 ffffffff811cefd0 (+  32) ffffffff80096358   <kernel_x86_64> common_thread_entry(void*) + 0x38
+ 5 0000000000000000 (+   0) ffffffff811cefe0   160:vnode undertaker_16_kstack@0xffffffff811ca000 + 0x4fe0
+kdebug> bt 51
+stack trace for thread 51 "page writer: /dev/disk/scsi/0/0"
+    kernel stack: 0xffffffff81389000 to 0xffffffff8138e000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8138dda0 (+ 144) ffffffff800aa88d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff8138ddd0 (+  48) ffffffff800937c6   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff8138de30 (+  96) ffffffff8005fff9   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0xc9
+ 3 ffffffff8138deb0 (+ 128) ffffffff8015d77e   <kernel_x86_64> PageWriterRun::Go() + 0x7e
+ 4 ffffffff8138dfb0 (+ 256) ffffffff8015eeba   <kernel_x86_64> ModifiedPageQueue::_PageWriter() + 0x3fa
+ 5 ffffffff8138dfd0 (+  32) ffffffff80096358   <kernel_x86_64> common_thread_entry(void*) + 0x38
+ 6 0000000000000000 (+   0) ffffffff8138dfe0   263:page writer: /dev/disk/scsi/0/0@0xffffffff81389000 + 0x4fe0
+kdebug> bt 54
+stack trace for thread 54 "page writer: /dev/disk/scsi/1/0"
+    kernel stack: 0xffffffff81366000 to 0xffffffff8136b000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8136ae00 (+ 144) ffffffff800aa88d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff8136ae50 (+  80) ffffffff800938bf   <kernel_x86_64> thread_block_with_timeout + 0xdf
+ 2 ffffffff8136aeb0 (+  96) ffffffff8006006b   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0x13b
+ 3 ffffffff8136afb0 (+ 256) ffffffff8015f1aa   <kernel_x86_64> ModifiedPageQueue::_PageWriter() + 0x6ea
+ 4 ffffffff8136afd0 (+  32) ffffffff80096358   <kernel_x86_64> common_thread_entry(void*) + 0x38
+ 5 0000000000000000 (+   0) ffffffff8136afe0   256:page writer: /dev/disk/scsi/1/0@0xffffffff81366000 + 0x4fe0
+kdebug> threads
+thread                 id  state     wait for  object              cpu pri  stack              team  name
+0xffffffff801f80c0      1  ready     -                               -   0  0xffffffff81001000    1  idle thread 1
+0xffffffff801f8f40      2  ready     -                               -   0  0xffffffff81acb000    1  idle thread 2
+0xffffffff824d0000      3  waiting   cvar:unde 0xffffffff801f8020    -  15  0xffffffff81189000    1  thread undertaker
+0xffffffff824d0e80      4  waiting   sem       9                     -   5  0xffffffff8118e000    1  kernel daemon
+0xffffffff824d1d00      5  waiting   sem       13                    -   5  0xffffffff81193000    1  resource resizer
+0xffffffff824d2b80      6  waiting   sem       17                    -  21  0xffffffff81198000    1  acpi_task
+0xffffffff824d3a00      7  waiting   sem       21                    -  21  0xffffffff8119d000    1  acpi_notify
+0xffffffff824d4880      8  zzz                                       -   1  0xffffffff811a2000    1  page scrubber
+0xffffffff824d5700      9  waiting   cvar:pgwr 0xffffffff802443e0    -  11  0xffffffff811a7000    1  page writer: default
+0xffffffff824d6580     10  waiting   cvar:page 0xffffffff80244268    -  10  0xffffffff811ac000    1  page daemon
+0xffffffff824d7400     11  waiting   cvar:obje 0xffffffff80244180    - 110  0xffffffff811b1000    1  object cache resizer
+0xffffffff824d8280     12  waiting   sem       38                    -   5  0xffffffff811b6000    1  low resource manager
+0xffffffff824d9100     13  waiting   cvar:dpc  0xffffffff801ef7a8    -  10  0xffffffff811bb000    1  dpc: normal priority
+0xffffffff824d9f80     14  waiting   cvar:dpc  0xffffffff801ef728    -  20  0xffffffff811c0000    1  dpc: high priority
+0xffffffff824dae00     15  waiting   cvar:dpc  0xffffffff801ef6a8    - 100  0xffffffff811c5000    1  dpc: real-time priority
+0xffffffff824dbc80     16  waiting   cvar:vnod 0xffffffff8023fc20    -  10  0xffffffff811ca000    1  vnode undertaker
+0xffffffff824dcb00     17  waiting   sem       54                    -   5  0xffffffff811cf000    1  block notifier/writer
+0xffffffff824de800     19  waiting   sem       61                    -   5  0xffffffff811d9000    1  usb explore
+0xffffffff80a47480     45  zzz                                       -  10  0xffffffff8136b000    1  media checker
+0xffffffff80a48300     46  waiting   sem       202                   -  20  0xffffffff81370000    1  scsi_bus_service
+0xffffffff80a49180     47  waiting   sem       261                   -  20  0xffffffff81375000    1  scsi_bus_service
+0xffffffff80a4a000     48  waiting   cvar:pgwr 0xffffffff8213ea00    -  11  0xffffffff8137a000    1  page writer: /dev/disk/nvme/0/r
+0xffffffff80a4ae80     49  waiting   sem       190                   -  12  0xffffffff8137f000    1  scsi scheduler 1
+0xffffffff80a4bd00     50  waiting   cvar:I/O  0xffffffff809b82c0    -  12  0xffffffff81384000    1  scsi notifier 1
+0xffffffff80a4cb80     51  waiting   cvar:page 0xffffffff8138df50    -  11  0xffffffff81389000    1  page writer: /dev/disk/scsi/0/0
+0xffffffff80a4da00     52  waiting   sem       249                   -  12  0xffffffff8138e000    1  scsi scheduler 2
+0xffffffff80a4e880     53  waiting   cvar:I/O  0xffffffff809b8640    -  12  0xffffffff81393000    1  scsi notifier 2
+0xffffffff80d200c0     54  waiting   cvar:pgwr 0xffffffff8213eb40    -  11  0xffffffff81366000    1  page writer: /dev/disk/scsi/1/0
+0xffffffff80d20f40     55  waiting   cvar:pgwr 0xffffffff8213ebe0    -  11  0xffffffff81c78000    1  page writer: /dev/disk/scsi/1/1
+0xffffffff80d26640     61  waiting   sem       425                   -  10  0xffffffff81c96000    1  bfs log flusher
+0xffffffff80d2aec0     66  waiting   sem       471                   -  10  0xffffffff81caf000    1  run_on_exit_loop
+0xffffffff80d2bd40     67  waiting   sem       475                   -  10  0xffffffff81cb4000    1  invalidate_loop
+0xffffffff80d2cbc0     68  waiting   cvar:port 0xffffffff8207caf8    -  10  0xffffffff81cb9000   68  launch_daemon
+0xffffffff80d2da40     69  waiting   sem       492                   -  10  0xffffffff81cbe000   68  main worker
+0xffffffff9d931e00     73  waiting   cvar:port 0xffffffff9d658730    -  10  0xffffffff81c82000   73  debug_server
+0xffffffff9d932c80     74  waiting   cvar:port 0xffffffff9d84b118    -  10  0xffffffff81c87000   74  mount_server
+0xffffffff9d933b00     75  waiting   cvar:port 0xffffffff9d66f250    -  10  0xffffffff81c8c000   75  net_server
+0xffffffff9d935800     77  waiting   cvar:port 0xffffffff9d66b608    -  10  0xffffffff81c9b000   77  package_daemon
+kdebug> 
+kdebug> 

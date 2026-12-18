@@ -1,0 +1,104 @@
+# Modified-page quota deadlock with a removed file's pages
+
+Status (2026-12-18): fix v2 written (branch vnode-free-discard, commit 95848ce585 on main 1bc93cc89c,
+patch here, vfs.cpp only). x86_64 soak passes; x86_gcc2 run queued on VM 109. Not submitted.
+
+## Bug
+Found by bfs-reset's 6 x 300 s soak (stress-ng revio/filerace/hdd/meta/mmap/vm + file copies on the sata0
+scratch disk and /boot). Stock main hangs within minutes. Cycle (KDL, evidence/v108-v1-hang-kdl.txt):
+- syslog_daemon holds the /boot "bfs journal" lock in bfs_write -> do_cache_io ->
+  ModifiedPageQueue::WaitIfOverQuota() (no timeout);
+- the vnode undertaker waits for that lock: free_vnode -> bfs_remove_vnode -> Transaction::Start;
+- the device's modified pages are mostly pages of removed files: the page writer cannot write them
+  (AcquireUnreferencedStoreRef -> get_vnode -> B_BUSY, "vnode N is busy!" on every try, 1.3 million lines in
+  5 min) and they are freed only with the node's cache, after remove_vnode().
+bfs-reset's earlier KDL: two removed nodes held 230752 of 233384 modified pages (98.9%).
+
+## Fix
+v1 (dd16ad5a35): discard a removed node's pages in free_vnode() before FS remove_vnode(). Not enough: the
+undertaker frees one node at a time; while it waits in bfs_remove_vnode(), the nodes queued behind it keep
+their pages in the quota (KDL: the page writer spins on several busy /boot nodes).
+v2 (95848ce585): also discard when the last reference goes, in dec_vnode_ref_count(), before the node is
+queued for the undertaker. Helper discard_removed_vnode_pages().
+
+## Tests
+| Machine | Build | Result |
+|---|---|---|
+| VM 108 x86_64 (SSD) | main 1bc93cc89c, kernel 263a5119 | hang after 5 min (evidence/v108-main-hang-kdl.txt) |
+| VM 108 x86_64 | v1 dd16ad5a35, kernel e96bae15 / de4a9dde | hang after 5 min, twice; KDL cycle above |
+| VM 108 x86_64 | v2 95848ce585, kernel 6601355c, bfs 83642875 | 6 phases done in 33 min, 1248 copies 0 bad, 0 busy lines, 0 panics; checkfs -c scratch clean (exit 0); /boot 0/0/88672 could be freed (snapshot: 88512) |
+| VM 108 x86_64 | v2, kernels ee50c349 / 09a1a220 | detector fired on ssh timeouts (5 and 15 min) during revio/hdd on /boot; KDL: no cycle, undertaker idle, no busy flood (evidence/v108-v2-run*-kdl.txt) |
+| VM 109 x86_gcc2 (spinning disk) | main vs v2 | queued |
+
+Each build was proven loaded: md5 of kernel and bfs at /boot/system vs the built files; source checked for the
+discard calls before the build.
+/boot +160 "could be freed": open question. bfs-reset's I/O-error series build 9842e29dbf kept 88512 after the
+same soak (bfs-new-inode-abort/evidence/v108-fix-checkfs-after-soak.txt). The 32-bit run checks /boot again
+after a restart.
+
+## Completeness review (2026-12-18)
+- Callers of free_vnode() (vfs.cpp 1148 dec_vnode_ref_count, 1476 vnode_undertaker,
+  4032 remove_vnode of an unpublished node, 8152 unmount): every one drops sVnodeLock
+  and the vnode lock first, so cache->Lock() adds no new order against the page
+  writer (cache lock -> sVnodeLock in AcquireUnreferencedStoreRef).
+- Mappings/consumers: ref_count is 0, and every cache reference but the vnode's own
+  holds a vnode reference, so no area or consumer cache can still be there; the
+  ASSERT(WiredCount() == 0) in _FreePageRange holds for the same reason.
+- Busy pages: _FreePageRange waits only for busy pages without busy_io (page being
+  read in by a holder of a reference: impossible at ref 0); busy_io pages (page
+  writer) are handed to fRemovedBusyPages and freed by the writer, no wait.
+- Same operation as today, earlier: bfs_remove_vnode -> Inode::Free ->
+  SetFileSize(0) -> file_cache_set_size -> VMCache::Resize(0) -> _FreePageRange,
+  i.e. the same page freeing, but today inside the transaction (journal lock held).
+  The fix runs it before the FS hook, with no FS lock, so it can only take fewer
+  locks than the current code. Other file systems (FAT, ext2, NFS...) also never
+  write a removed node's pages; freeing them earlier changes no data.
+- Unpublished nodes: IsRemoved() set, cache usually NULL; if not, the discard is
+  harmless (no data to keep).
+- Non-removed nodes: untouched (fsync path above unchanged).
+- 32/64-bit: off_t/virtual_end types unchanged; no new arithmetic.
+- Style: tabs, 80 cols, comment explains why. One file, 11 lines.
+
+## v2 (95848ce585): discard also before queueing for the undertaker
+- Why: VM 108 KDL with dd16ad5a35: undertaker in bfs_remove_vnode (past the
+  discard of its node), syslog_daemon holds the /boot journal in
+  WaitIfOverQuota, the /boot page writer spins on several busy nodes =
+  queued nodes still holding quota pages.
+- New call site: dec_vnode_ref_count(), queue branch, after nodeLocker and
+  sVnodeLock are unlocked; the node is busy, ref 0, owned by this thread
+  until queued. Threads that drop a store reference do so without the
+  cache lock (vm_page_writer.cpp:505 after unlock; VMCache.cpp:1044/1671
+  comments: calling into the VFS with the cache lock held reverses the
+  order), and the direct free path already locks the cache from such
+  threads (free_vnode -> bfs_remove_vnode -> file_cache_set_size), so the
+  new call adds no lock order.
+- I/O notifier thread (put_vnode_async in the notifier branch): it may now
+  lock the node's cache. A cache-lock holder that waits for I/O would need
+  a store/vnode reference, so a node at ref 0 has none; the page writer
+  unlocks before its I/O.
+- free_vnode() keeps the call for direct frees (alwaysFree, reenter,
+  unpublished); for queued nodes it is a no-op second pass.
+- Removed flag read after the vnode lock is dropped (bfs-reset's question):
+  unremove_vnode() is only called with a reference held (BFS Inode.cpp:1044
+  attribute dir, 2670 Remove() via vnode.Get(), #1572 TransactionDone with
+  the transaction's reference), so it always happens before the last put.
+  Once dec_vnode_ref_count() has made the node busy at ref 0, no caller can
+  flip the flag; free_vnode() already reads IsRemoved() unlocked twice on
+  the same assumption. No code change.
+- Thread holding the BFS journal at the last put (put_vnode in a
+  transaction): those calls have reenter = true and go to free_vnode()
+  directly, where v1 already discarded. Discard() waits only for busy pages
+  without busy_io (read-in, needs a reference: none at ref 0); busy_io pages
+  (page writer) are handed back, no wait; no quota wait, no FS call.
+
+## Duplicate check (2026-12-18)
+RenkuOS open + merged PRs (free_vnode, discard, quota, WaitIfOverQuota, modified page): none; related merged
+#1085, #1361, #960 (other free_vnode issues). main 1bc93cc89c: no. Upstream Haiku master: same code, no fix;
+none of the 8 newer page writer commits (c7cfb099b8, 2386043b45, 3a2a886f5a, 573460036c, 8f0f66a250,
+562b4f3efb, 3c4dd2a509, 8ee2718f06) touches this. R5OS main: same free_vnode() and the quota wait in
+file_cache.cpp (distro/kernel and haiku trees), no discard: same bug, no fix; PR searches "free_vnode", "modified
+page quota": nothing related. air/OS master: same free_vnode(), but no WaitIfOverQuota (no quota): not affected.
+
+## Left before PR
+- x86_gcc2 soak (VM 109), /boot checkfs after restart.
+- REVIEW.md pass; PR.md (draft exists); verify the Linux/FreeBSD notes.

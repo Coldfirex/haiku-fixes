@@ -551,6 +551,7 @@ file-cache-disable-endless-flush/: fix written, not built or tested. fsync() hid
 - **BFS: a file with many small attributes cannot be renamed to a much longer name** ("General system error", also with free space; seen 2026-12-17 on both architectures): `_MakeSpaceForSmallData()` gives up if no single attribute in the inode is as big as the space needed. Same code in Haiku. See bfs-aborted-remove/evidence/longmv.sh. Own PR after bfs-aborted-remove.
 
 ## VM: modified-page quota deadlock with a removed file's pages (stock main, found 2026-12-18 by bfs-reset)
+Fix in progress (perf-scaling): vnode-free-discard/ (v2 95848ce585, x86_64 soak passes; 32-bit queued).
 VM 108 x86_64, main 1bc93cc89c + BFS-only changes, bfs-reset's 6 x 300 s soak on the sata0 scratch disk: hung
 about 10 min in (filerace + revio phase). KDL screens: bfs-new-inode-abort/evidence/v108e-soak-deadlock-kdl*.png.
 "vnode 3:N is busy!" / "vnode 27:N is busy!" flood; both vnodes removed+busy, ref 0. Cycle:
