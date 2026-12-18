@@ -46,3 +46,4 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | scsi-lun-nonzero | [1613](https://github.com/RenkuOS/Source/pull/1613) | scsi: find and use devices at LUNs other than 0 | virtio-scsi disks not found, TODO 2026-12-14 |
 | bfs-index-stale-entry | [1614](https://github.com/RenkuOS/Source/pull/1614) | bfs: remove a stale size or last_modified index entry by its value | crash with a growing file open: size query finds a wrong or unrelated file |
 | fat-sync-deadlock | [1615](https://github.com/RenkuOS/Source/pull/1615) | fat: sync file data without holding the FAT or the vcache lock | sync during writes hangs a FAT volume for good |
+| scsi-periph-rw10-opcode-only | [1616](https://github.com/RenkuOS/Source/pull/1616) | scsi_periph: keep 10 byte reads after an LBA out of range | one read past the end of a SCSI disk limits it to its first GiB until reboot |

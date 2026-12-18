@@ -13,7 +13,7 @@ Setup: 10 extra 3 GiB disks on Storage (zfs, same host disk): sata1-5 (AHCI), vi
   20 MB files with md5 checks, until the disks are full.
   Run 1 found a scsi_periph bug: my size check read past the end of the virtio-scsi disk, after which every
   transfer past 1 GiB failed until reboot (BFS: mkdir "General system error", unmount hung). Fix: hf
-  scsi-periph-rw10-opcode-only/ (32-bit tested).
+  submitted/scsi-periph-rw10-opcode-only/ (RenkuOS/Source#1616).
   Run 2 (with that fix installed): when the disks were full the system stopped making progress and stayed so for
   30+ min: 37 stress-ng processes alive, free blocks unchanged over 60 s, cp stuck in wait on md1 (virtio-scsi) and
   md5 (AHCI), ~78 "vnode N is busy!" syslog lines per second. ps -a (phase1-109/ps-a-hang.txt): the page writers of

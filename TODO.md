@@ -114,7 +114,7 @@ enough to find two kernel bugs on 2026-12-15 (page-writer-foreign-page, vfs-noti
 - Low memory while all disks write.
 - Afterwards checkfs on every volume, compare checksums, look for leaked threads, areas and memory.
 - With and without the fixes named above.
-Phase 1 (32-bit) done 2026-12-18: many-disks-stability/STATUS.md (found a scsi_periph bug, fixed; full-disk hang that matches #1593).
+Phase 1 (32-bit) done 2026-12-18: many-disks-stability/STATUS.md (found a scsi_periph bug, PR #1616; full-disk hang that matches #1593).
 
 ## NVMM: follow-ups (nvmm-audit/README.md, performance.md; #1234 nvmm-user-copy-order merged 2026-12-17)
 Not for submission alone: nvmm-ept-flush-reset (correct, no measurable effect).
