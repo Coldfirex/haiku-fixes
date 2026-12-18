@@ -183,3 +183,19 @@ do this; none of the four commits touches FAT or the file map. Still to do: the 
 - 2026-12-18: PR.md draft written (ABI note for put_vnode_async in headers/os; Other systems still to verify). Left: FAT soak with #1615, REVIEW.md, test summary.
 - 2026-12-18: Other systems checked against the sources (Linux fs/file_table.c __fput_deferred(): delayed_fput_list from interrupt/kthread; FreeBSD vfs_subr.c vput_final()/vdefer_inactive(): VI_DEFINACT, syncer). PR.md updated. Left: FAT soak with #1615 (VM needed), REVIEW.md, test summary.
 - 2026-12-18: the exFAT hunk was still in the commit (the 12-16 drop was not applied): removed now, message says why (exfat's io() is not in gExfatVnodeOps). Commit b508bd66e3 (was ab67f6199f); exfat is not in the tested packages, so the soaks are unaffected.
+
+## REVIEW.md check (2026-12-18, current REVIEW.md from PlanAndGovernance)
+- §1: Signed-off-by and Assisted-by in the commit (b508bd66e3); no ported code; PR.md has Problem, Fix, ABI impact,
+  Found by / Standard / Other systems, Revert plan, How this was tested (to fill), Known limits.
+- §2: 7 files, +56 -2: normal review.
+- §3/§4: src/system/kernel/fs and headers/os/** = high-risk paths: 2 approvals, real hardware, stress run, revert
+  plan, and the ABI-impact note headers/os asks for (in PR.md: new export put_vnode_async(), nothing existing changes).
+  Stress: 32-bit direct reproduction (deadlock without, 3 x 1200 s clean with), x86_64 3 x 1200 s, 32-bit and
+  x86_64 soaks. Real hardware: laptop soak of the stack on 635ffd7496 (2026-12-17). Revert plan: one commit.
+  Tier 1: x86_64 and x86_gcc2 done (in the page writer stack); FAT soak on main + #1615 + #1657 running (VM 108).
+- §9: 1 error paths: none new (put_vnode_async returns what dec_vnode_ref_count gives); 2 locks: the finished
+  hook drops the node lock before the put, as before; the async put takes no FS lock in the notifier; 3 teardown:
+  unmount waits for the undertaker as for any queued node (tested: "Unmount right after deleting busy files");
+  4 lifetimes: the reference is the one bfs_io()/fat io took, dropped once; 5 n/a; 6 n/a; 7 n/a; 8 ABI: new
+  function only, documented in fs_interface.dox, fs_shell and userlandfs emulation updated; 9 tree style;
+  10 reproduction and after-fix runs in STATUS.
