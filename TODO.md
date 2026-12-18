@@ -571,3 +571,13 @@ Folded in: the stock 2732 x86 gcc2 ASSERT DoublyLinkedList.h:513 in _PageWriter(
 lines; screens usb-disk-removed-request/evidence) is most likely #1525 (104f8fa6bf, "page writer must not take pages
 of another queue", merged 2026-12-16), which 2732 lacks: the head page reused in another device's cache, and its
 neighbors requeued into the wrong list. Upstream fixed the same thing in c7cfb099b8. The soak on main did not assert.
+
+## uptime prints "up ???? days ??:??" with the Renku repository's coreutils 9.11-2 (user request, 2026-12-18)
+Seen on a fresh x86_64 install (nightly hrev60072+3092, built 2026-12-17; a VirtualBox VM), right after a reboot:
+`uptime` prints "up ???? days ??:??". The kernel's boot time is right: get_system_info() boot_time was 182 s before
+now and system_time() was 182 s. Machines that took coreutils 9.12-1 from HaikuPorts print "up 2:33" (laptop, VM 108,
+VM 109); the Renku repository still serves 9.11-2, so `pkgman update coreutils` keeps 9.11-2. To do: find whether
+9.11 or the Renku 9.11-2 build gets the boot time a wrong way on Haiku (gnulib boot-time.c, readutmp; no utmpx on
+Haiku), and whether moving the Renku repository to 9.12 is the whole fix. The user also asks for the output to read
+"0 days, H:MM" right after a boot; GNU uptime omits days under one day, so that would be a local change: decide later.
+Do not update the VirtualBox VM's coreutils from HaikuPorts until this is looked at (it is the reproduction).
