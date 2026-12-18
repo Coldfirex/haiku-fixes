@@ -54,3 +54,11 @@ both after 285 s. open(b, O_NOCACHE): 3 (success) after 285 s with BOTH kernels:
 after 20 s, 14 in a row fill the stall, and the retry after it runs on a working disk. A stall is a transient
 failure; the endless loop needs writes that keep failing. Next: a 900 s stall, so that base keeps retrying
 while fix should return the error after its first round. Evidence: evidence/vwer-108-x86_64-run2.txt.
+
+## Run 3, VM 108, 900 s stall, 2026-12-18: a slowed disk cannot show the loop
+fsync(): fix -1 "Device timeout", base 0 (third time). But fsync and open(O_NOCACHE) returned at 889 s with
+BOTH kernels, i.e. when the stall ended: each request hangs until the disk answers again and the error only
+surfaces then, so there is no fast-failing round for the fix to stop after. The O_NOCACHE loop needs writes
+that fail at once and keep failing, as the "Bad data" of the original case (#1493, image file with more than
+1036 block runs). Next: that reproducer (fuzz/bfs/image-io-deadlock trunc.sh) with and without the fix.
+Evidence: evidence/vwer-108-x86_64-run3-900s.txt.
