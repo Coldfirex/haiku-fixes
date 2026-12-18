@@ -50,3 +50,9 @@ proven loaded: "GRPCHK aborts 9500, bad 0", 0 panics; checkfs -c (bs 2048) after
 round (revio 2 + filerace 2, bs 2048) hung: page writer for scsi/0/0 spinning, "vnode ... is busy!" flood, undertaker and stressors
 waiting = the stock quota deadlock (perf-scaling dd16ad5a35), not group drift. bs 1024 and the after-load checkfs not run; rerun with
 dd16ad5a35 stacked once it lands.
+2026-12-18 OVERLAP (bfs-reset): the I/O-error series (bfs-reuse-squash, in joint-bfs-4015b 9842e29dbf) already restores used_blocks
+(lazy save in _SetUsedBlocks) and group hints (SaveHints/RevertHints, largest range invalidated) on abort. 0001/0002 conflict with it
+(Journal::Lock/Unlock, Transaction ctor) and both would restore twice, so they were not stacked there; its ENOSPC 20/20 0/0/0 covers
+that tree. 0001/0002 matter for main (70064ddd03: 0/0/0). Whichever lands first, the other drops its copy on rebase; say so in the PR.
+bfs-reset checked: main's async allocator _Initialize fixes used_blocks after mount; 0001 saves lazily at the first group change
+under fLock, after init, so no stale restore.
