@@ -42,3 +42,24 @@ fix 2 of 2: stale entry gone after the close; stock 2 of 2: f found by both size
 checkfs -c exit 0 and a clean report (0/0/0, 8 nodes, 4 indices) for all four, stock included: checkfs does not
 check index contents, so it cannot see the stale entry. Evidence: evidence/run2-108-*.txt.
 Next: x86 gcc2 (VM 109), then REVIEW.md, PR.md.
+
+## Completeness review and REVIEW.md check, 2026-12-18
+- Paths: all size/last_modified changes go through Index::Update(): UpdateSize/UpdateLastModified (close),
+  RemoveSize/RemoveLastModified (delete, old value = OldSize()/OldLastModified(), which after a restart is
+  the inode's on-disk value, so a stale entry is missed there too: round 2 of the tests now deletes after the
+  crash and creates a new file that may reuse the inode number). Name index and attribute indices untouched:
+  their keys are written in the same transaction as the inode.
+- Status: on update, Insert() overwrites status, so nothing changes. On removal, stock returns
+  B_ENTRY_NOT_FOUND when the entry is not found; with the fix B_OK once the stale entry is removed, and
+  B_ENTRY_NOT_FOUND as before when there is no entry at all. No new error case.
+- Iterator: returns right after tree->Remove(), the iterator is not used after the tree changed. Buffer
+  MAX_INDEX_KEY_LENGTH + 1 as in Inode.cpp's attribute walk; keys here are 8 bytes. Remove(key, length, id)
+  removes only the (key, this inode) pair, duplicates of other inodes stay.
+- Locks: runs inside Update() after Node()->WriteLockInTransaction(), same thread and transaction; the
+  TreeIterator takes no lock of its own (same use as elsewhere in bfs). No hang in the crash tests.
+- Cost: a full walk of the index, only after "Could not find value in index", i.e. once per file hit by a crash.
+- 32/64-bit: ino_t/off_t compare, B_PRIdINO in the message; 32-bit run queued on VM 109.
+- REVIEW.md: 2 files +42, one driver, on-disk format unchanged (only removes an entry that should be gone);
+  file system = high risk: both architectures, crash reproducer before/after, revert plan in PR.md.
+  Lines within 80 columns, trailers present, no code from elsewhere.
+- Real hardware: not needed for an index logic change that VM hard resets reproduce exactly; say so in PR.md.
