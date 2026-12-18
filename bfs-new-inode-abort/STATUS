@@ -72,3 +72,27 @@ InodeAllocator::_TransactionListener 0 (old listener gone).
   2530 queued). Screens: evidence/v108-soak-*.png. The soak needs a real scratch
   disk instead of an image file on /boot to say anything about this change.
 OPEN: soak on a scratch disk (64-bit), 32-bit run on VM 109, ENOSPC attribute test.
+
+## 2026-12-18 02:52-03:47: VM 108 (x86_64), joint-bfs-4015b 9842e29dbf, then stock
+Build: kernel 4921e9e4, bfs 25027498, usb_disk cb5299df (same md5 as 2026-12-17);
+installed and proven loaded after the reboot; nm: old listener 0.
+- ENOSPC attribute test (evidence/enospc-attr.sh): 8 MiB BFS image (block size
+  1024) on /boot, filled with a file, then 400 creates (touch + addattr small/big,
+  every third a 900-byte symlink) until the volume is full; checkfs -c, unmount;
+  20 rounds with a slowly bigger fill.
+  - Fix: 20/20 rounds, 326-368 failed creates per round, checkfs exit 0 with 0/0/0
+    every round, 0 panics (evidence/v108-fix-enospc-run.log).
+  - Stock 2732 (bfs e4be21fa), same test, round 1: PANIC "transaction 2 aborted,
+    inode ... still around!" in the block notifier/writer thread
+    (evidence/v108-stock-enospc-new-inode-panic.png, v108-stock-enospc-run.log).
+    So stock RenkuOS panics on a plain full disk, no USB needed: any user who can
+    fill a volume can bring the kernel down. The test reaches the fixed path.
+- Soak, 6 x 300 s on the 4 GiB scratch disk (sata0) + /boot together (not an
+  image file, so no bfs_io deadlock): 950 copies, 0 bad, 0 panics, remount same;
+  one revio failure only because the scratch disk was full
+  (evidence/v108-fix-soak.log). Full checkfs -c afterwards
+  (evidence/v108-fix-checkfs-after-soak.txt): scratch 0/0/0, exit 0; /boot
+  exit 0 with 88512 "could be freed", identical on stock booted from the same
+  snapshot before the test (v108-stock-enospc-run.log), so older than this run.
+OPEN: 32-bit run on VM 109 (ENOSPC test + soak), combined build with alan-be's
+bfs-abort-group-counters, PR.md (REVIEW.md, Revert plan).
