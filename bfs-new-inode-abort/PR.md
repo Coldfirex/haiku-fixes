@@ -1,6 +1,4 @@
-<!-- DRAFT, not posted. Only open item: perf-scaling's quota-deadlock PR
-number (#YYYY), cited for the soak. #1572: one known conflict, resolution in
-STATUS. Opens after the user's OK (not approved yet). -->
+<!-- POSTED as RenkuOS/Source#1656 on 2026-12-18 (user OK). The soak line says "(its PR follows)": edit in perf-scaling's quota-deadlock PR number when it opens. -->
 bfs: remove a new inode when its transaction is aborted
 
 Creating a file, symlink or attribute on a full BFS volume can panic the kernel:
