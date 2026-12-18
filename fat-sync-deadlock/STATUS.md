@@ -29,3 +29,18 @@ dosfs_remove_vnode() -> vcache_vnid_to_loc() waits for the vcache lock (reader),
 stress-ng in dosfs_create() -> vcache_loc_to_vnid() waits for it too, so a writer is queued. Before, pm_fatlock (writer) kept creates
 and removals out during sync_all_files(); the first version took that away. Fixed in e4542959e7: sync_all_files() notes the vnids
 under the lock and gets, syncs and puts the nodes after dropping it. Test runs again.
+
+## Second version (e4542959e7) on both VMs, 2026-12-17: passes; plain main hangs
+fatdl.sh: own snapshot, fat built in the same tree from fat-sync-deadlock and from main f975fabb3d, installed as a non-packaged
+add-on (stock 2732 kernel), loaded path checked after every mount (listimage), the change proven by the size of dosfs_sync.
+Each round: FAT scratch disk, stress-ng --revio 2 for 10 min, copies of a 16 MiB file, sync every 2 s; a hang = a sync that does
+not return within 120 s.
+- VM 109 (x86_gcc2, spinning disk): fix (fat d6c6fd38) 3 of 3 rounds, 59/65/64 syncs, copies the same, unmount fine.
+  Plain main (293a99fb): hung before the first sync returned; stack: sync in dosfs_sync() -> sync_all_files() ->
+  VMCache::WriteModified() -> FileMap::Translate() waits for the file map mutex (the deadlock above).
+- VM 108 (x86_64, SSD): fix (d9ca9897) 3 of 3 rounds, 67/76/67 syncs, copies the same. Plain main (5276b2ba): hung the same way.
+- stress-ng "failed: 1" in some fix rounds (109: 2 and 3, 108: 3): "revio: ftruncate failed ... Interrupted system call" when its
+  own timeout signal arrives. The same line is in the first FAT soak with unchanged fat code (234b4ccc), and POSIX lets
+  ftruncate() fail with EINTR when a signal is caught: not from this change.
+Evidence: evidence/fatdl-109.txt, fatdl-108.txt, base-hang-109-kdl.txt, base-hang-108-kdl.txt, fatdl.sh, fatdl-remote.sh.
+Next: laptop (USB disk as FAT, real hardware, fix only), REVIEW.md, PR.md.

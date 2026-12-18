@@ -1,0 +1,83 @@
+dosfs_initialize(54, , 'FATDL', '<NULL>', 4294967296)
+ahci: ahci_ioctl, cookie 0xffffffff821ff7b0
+ahci: sg_memcpy phyAddr 0x229663d0, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x229662d0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x22966460, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x229662d0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x22966460, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+dosfs: device geometry: 1 heads, 1 cylinders, 8388608 sectors/track, 512 bytes/sector
+dosfs Warning: couldn't get partition information
+dosfs: size = 4294967296 bytes (8388608 sectors), 4194304 KB, 4096 MB, 4 GB
+dosfs: sector size = 512 bytes
+ahci: ahci_ioctl, cookie 0xffffffff821ff7b0
+dosfs: fatbits = 32, clustersize = 4096
+dosfs: FAT size is 8184 sectors
+dosfs: disk label: [ F A T D L             ]
+dosfs: Writing FAT
+slab memory manager: created area 0xffffffffa1001000 (36498)
+dosfs: Writing boot block
+dosfs: Writing first FAT sector
+dosfs: Writing boot info
+dosfs: Writing root directory
+identify(55, 0xffffffff9e24a978)
+raw_command: 
+ahci: AHCIPort::ScsiExecuteRequest port 0 unsupported request opcode 0x43
+ahci: sg_memcpy phyAddr 0x229763f0, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x229762f0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x22976480, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x229762f0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x22976480, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+slab memory manager: created area 0xffffffffa1801000 (37645)
+Keyboard Requested Halt.
+Welcome to Kernel Debugging Land...
+revision: hrev60072+2732
+Thread 1 "idle thread 1" running on CPU 0
+kdebug> bt 461
+stack trace for thread 461 "sync"
+    kernel stack: 0xffffffff81ca7000 to 0xffffffff81cac000
+      user stack: 0x00007f850c04d000 to 0x00007f851004d000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81cab6c0 (+ 144) ffffffff800a80e0   <kernel_x86_64> reschedule(int) + 0x630
+ 1 ffffffff81cab6f0 (+  48) ffffffff80091e96   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff81cab740 (+  80) ffffffff800a1d98   <kernel_x86_64> rw_lock_wait(rw_lock*, bool, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&) + 0x88
+ 3 ffffffff81cab780 (+  64) ffffffff800a26be   <kernel_x86_64> _rw_lock_read_lock + 0x7e
+ 4 ffffffff81cab7d0 (+  80) ffffffff818326b1   </boot/system/non-packaged/add-ons/kernel/file_systems/fat> dosfs_io(fs_volume*, fs_vnode*, void*, IORequest*) + 0xe1
+ 5 ffffffff81cab820 (+  80) ffffffff80122d46   <kernel_x86_64> vfs_vnode_io + 0x36
+ 6 ffffffff81cab990 (+ 368) ffffffff8012366e   <kernel_x86_64> vfs_write_pages + 0x9e
+ 7 ffffffff81cab9b0 (+  32) ffffffff8005e4d4   <kernel_x86_64> VMVnodeCache::Write(long, generic_io_vec const*, unsigned long, unsigned int, unsigned long*) + 0x24
+ 8 ffffffff81cab9e0 (+  48) ffffffff8015476e   <kernel_x86_64> PageWriteTransfer::Schedule(unsigned int) + 0x5e
+ 9 ffffffff81cabcf0 (+ 784) ffffffff8015517a   <kernel_x86_64> vm_page_write_modified_page_range + 0x41a
+10 ffffffff81cabd10 (+  32) ffffffff8015fd77   <kernel_x86_64> VMCache::WriteModified() + 0x27
+11 ffffffff81cabd80 (+ 112) ffffffff8183edac   </boot/system/non-packaged/add-ons/kernel/file_systems/fat> sync_all_files(mount*) + 0x15c
+12 ffffffff81cabdc0 (+  64) ffffffff818318b0   </boot/system/non-packaged/add-ons/kernel/file_systems/fat> _dosfs_sync(mount*, bool) + 0x90
+13 ffffffff81cabe10 (+  80) ffffffff81833836   </boot/system/non-packaged/add-ons/kernel/file_systems/fat> dosfs_sync(fs_volume*) + 0x46
+14 ffffffff81cabef0 (+ 224) ffffffff80112906   <kernel_x86_64> fs_sync(int) + 0xe6
+15 ffffffff81cabf20 (+  48) ffffffff8011e746   <kernel_x86_64> _kern_sync + 0x26
+16 ffffffff81cabf30 (+  16) ffffffff801691f1   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81cabf30 (end = 0xffffffff81cabff8)
+ rax 0x6e                  rbx 0x7f851004d648        rcx 0xcbdf265dc9
+ rdx 0xcbdf33c3e4          rsi 0x7f851004d81a        rdi 0x4
+ rbp 0x7f851004cad0         r8 0x0                    r9 0x0
+ r10 0x7                   r11 0x202                 r12 0x1
+ r13 0xcbdf33c3ec          r14 0x1                   r15 0x0
+ rip 0xcbdf265dc9          rsp 0x7f851004ca78     rflags 0x202
+ vector: 0x63, error code: 0x0
+17 00007f851004cad0 (+   0) 000000cbdf265dc9   </boot/system/lib/libroot.so> _kern_sync + 0x09
+18 00007f851004cb00 (+  48) 000001decca8cb8e   </boot/system/bin/sync> _start + 0x3e
+19 00007f851004cb30 (+  48) 000000733606c975   </boot/system/runtime_loader> runtime_loader + 0x115
+20 0000000000000000 (+   0) 00007fffff26e258   <commpage> commpage_thread_exit + 0x00
+kdebug> continue

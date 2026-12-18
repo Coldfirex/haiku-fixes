@@ -1,0 +1,43 @@
+e4542959 fat: sync file data without holding the FAT or the vcache lock
+jam 1 02:20
+jam 0 02:22
+BUILT fix fat d6c6fd38 dosfs_sync size 000000f1
+f975fabb Merge pull request #1486 from 12akakor/pr/qoi-codec
+jam 0 02:22
+BUILT base fat 293a99fb dosfs_sync size 0000009b
+== fix1 02:23:42 fat image: /boot/system/non-packaged/add-ons/kernel/file_systems/fat
+fat image after mount: /boot/system/non-packaged/add-ons/kernel/file_systems/fat
+passed: 2: revio (2) failed: 0 
+unmounted
+FATDL-END fix1 ok syncs 59 copies-same 1
+== fix2 02:33:57 fat image: /boot/system/non-packaged/add-ons/kernel/file_systems/fat
+fat image after mount: /boot/system/non-packaged/add-ons/kernel/file_systems/fat
+passed: 1: revio (1) failed: 1: revio (1) 
+unmounted
+FATDL-END fix2 ok syncs 65 copies-same 1
+== fix3 02:44:13 fat image: /boot/system/non-packaged/add-ons/kernel/file_systems/fat
+fat image after mount: /boot/system/non-packaged/add-ons/kernel/file_systems/fat
+passed: 1: revio (1) failed: 1: revio (1) 
+unmounted
+FATDL-END fix3 ok syncs 64 copies-same 1
+== base1 02:55:09 fat image: /boot/system/non-packaged/add-ons/kernel/file_systems/fat
+fat image after mount: /boot/system/non-packaged/add-ons/kernel/file_systems/fat
+HANG: sync 416 did not return in 120 s after 0 syncs, 02:57:11
+/boot/system/bin/stress-ng --revio 2 --timeout 10m --temp-path    411        1    0    0 
+/boot/system/bin/sync                                416        1    0    0 
+/boot/system/bin/stress-ng --revio 2 --timeout 10m --temp-path    418        1    0    0 
+/boot/system/bin/stress-ng --revio 2 --timeout 10m --temp-path    419        1    0    0 
+/boot/system/bin/cp /boot/home/fatdl.src /fatdl/c1   420        1    0    0 
+FATDL-END base1 hang 416
+ 1 811f96bc (+  64) 8009a4cd   <kernel_x86> _mutex_lock(mutex*: [34m0xdfd86db8[0m, void*: [34m0x8292e040[0m) + 0x1cd
+ 2 811f971c (+  96) 800569db   <kernel_x86> FileMap<[32m0xdfd86d80[0m>::Translate(int64: [34m1048576[0m, uint32: [34m0x100000[0m, file_io_vec*: [34m0x811f97a4[0m, unsigned long*: [34m0x811f979c[0m, uint32: [34m0x1000[0m ([34m4096[0m)) + 0x2b
+14 811f9e1c (+  96) 8152c1ff   </boot/system/non-packaged/add-ons/kernel/file_systems/fat> sync_all_files(mount*: [34m0xdfe67340[0m) + 0x15f
+15 811f9e5c (+  64) 8151d401   </boot/system/non-packaged/add-ons/kernel/file_systems/fat> _dosfs_sync(mount*: [34m0xdf7fc638[0m, [34mtrue[0m) + 0xa1
+rolled back
+cannot delete 'args' - not set in current configuration!
+`-> pre-base-update-claude      2026-12-07 12:15:5
+ `-> current                                      
+plain 2732 again
+0
+ls: cannot access '/boot/home/fdl': No such file or directory
+FATDL-DONE

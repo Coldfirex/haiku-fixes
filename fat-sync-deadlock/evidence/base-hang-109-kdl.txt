@@ -1,0 +1,82 @@
+dosfs_initialize(41, , 'FATDL', '<NULL>', 4294967296)
+ahci: ahci_ioctl, cookie 0x828b3000
+ahci: sg_memcpy phyAddr 0x207673a4, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x207672a8, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20767444, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x207672a8, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20767444, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+dosfs: device geometry: 1 heads, 1 cylinders, 8388608 sectors/track, 512 bytes/sector
+dosfs Warning: couldn't get partition information
+dosfs: size = 4294967296 bytes (8388608 sectors), 4194304 KB, 4096 MB, 4 GB
+dosfs: sector size = 512 bytes
+ahci: ahci_ioctl, cookie 0x828b3000
+dosfs: fatbits = 32, clustersize = 4096
+dosfs: FAT size is 8184 sectors
+dosfs: disk label: [ F A T D L             ]
+dosfs: Writing FAT
+dosfs: Writing boot block
+dosfs: Writing first FAT sector
+dosfs: Writing boot info
+dosfs: Writing root directory
+identify(42, 0xdfc6ba30)
+raw_command: 
+ahci: AHCIPort::ScsiExecuteRequest port 0 unsupported request opcode 0x43
+ahci: sg_memcpy phyAddr 0x207234a4, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x207233a8, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20723544, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x207233a8, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20723544, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+Keyboard Requested Halt.
+Welcome to Kernel Debugging Land...
+revision: hrev60072+2732
+Thread 2 "idle thread 2" running on CPU 1
+kdebug> bt 416
+stack trace for thread 416 "sync"
+    kernel stack: 0x811f6000 to 0x811fa000
+      user stack: 0x7139b000 to 0x7539b000
+frame               caller     <image>:function + offset
+ 0 811f967c (+  64) 8008a056   <kernel_x86> thread_block + 0xf6
+ 1 811f96bc (+  64) 8009a4cd   <kernel_x86> _mutex_lock(mutex*: [34m0xdfd86db8[0m, void*: [34m0x8292e040[0m) + 0x1cd
+ 2 811f971c (+  96) 800569db   <kernel_x86> FileMap<[32m0xdfd86d80[0m>::Translate(int64: [34m1048576[0m, uint32: [34m0x100000[0m, file_io_vec*: [34m0x811f97a4[0m, unsigned long*: [34m0x811f979c[0m, uint32: [34m0x1000[0m ([34m4096[0m)) + 0x2b
+ 3 811f974c (+  48) 8151d9e2   </boot/system/non-packaged/add-ons/kernel/file_systems/fat> iterative_io_get_vecs_hook(void*: [34m0xdfe01eb0[0m, IORequest*: [34m0x811f9950[0m, int64: [34m1048576[0m, uint32: [34m0x100000[0m, file_io_vec*: [34m0x811f97a4[0m, unsigned long*: [34m0x811f979c[0m) + 0x42
+ 4 811f983c (+ 240) 801188ee   <kernel_x86> do_iterative_fd_io_iterate(void*: [34m0xdff0aba0[0m, IORequest*: [34m0x811f9950[0m, bool*: [34m0x811f986f[0m) + 0x6e
+ 5 811f988c (+  80) 80118f8e   <kernel_x86> do_iterative_fd_io + 0xfe
+ 6 811f98dc (+  80) 8151e3bb   </boot/system/non-packaged/add-ons/kernel/file_systems/fat> dosfs_io(fs_volume*: [34m0xdfc63f78[0m, fs_vnode*: [34m0xdfe44c90[0m, void*: NULL, IORequest*: [34m0x811f9950[0m) + 0xfb
+ 7 811f991c (+  64) 80118838   <kernel_x86> vfs_vnode_io + 0x28
+ 8 811f9a1c (+ 256) 8011926f   <kernel_x86> vfs_write_pages + 0x7f
+ 9 811f9a4c (+  48) 8005715f   <kernel_x86> VMVnodeCache<[32m0xdfe2be68[0m>::Write(int64: [34m1048576[0m, generic_io_vec const*: [34m0x811f9b54[0m, uint32: [34m0x1[0m ([34m1[0m), uint32: [34m0x1[0m ([34m1[0m), unsigned long long*: [34m0x811f9a8c[0m) + 0x2f
+10 811f9aac (+  96) 80149247   <kernel_x86> PageWriteTransfer<[32m0x811f9b30[0m>::Schedule(uint32: [34m0x0[0m ([34m0[0m)) + 0x97
+11 811f9d6c (+ 704) 8014aa97   <kernel_x86> vm_page_write_modified_page_range + 0x2e7
+12 811f9d8c (+  32) 8014af24   <kernel_x86> vm_page_write_modified_pages + 0x24
+13 811f9dbc (+  48) 80155a66   <kernel_x86> VMCache<[32m0xdfe2be68[0m>::WriteModified() + 0x26
+14 811f9e1c (+  96) 8152c1ff   </boot/system/non-packaged/add-ons/kernel/file_systems/fat> sync_all_files(mount*: [34m0xdfe67340[0m) + 0x15f
+15 811f9e5c (+  64) 8151d401   </boot/system/non-packaged/add-ons/kernel/file_systems/fat> _dosfs_sync(mount*: [34m0xdf7fc638[0m, [34mtrue[0m) + 0xa1
+16 811f9e9c (+  64) 8151f80d   </boot/system/non-packaged/add-ons/kernel/file_systems/fat> dosfs_sync(fs_volume*: [34m0xdfc63f78[0m) + 0x4d
+17 811f9f2c (+ 144) 80109188   <kernel_x86> fs_sync(int32: [34m15337883[0m) + 0xb8
+18 811f9f4c (+  32) 80114961   <kernel_x86> _kern_sync + 0x31
+19 811f9fa8 (+  92) 80160865   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x811f9fa8 (end = 0x811fa000)
+ eax 0x6e          ebx 0xed1278       ecx 0x7539a79c  edx 0x7a725114
+ esi 0x1e93d01     edi 0x7539b540     ebp 0x7539a7a8  esp 0x811f9fdc
+ eip 0x7a725114 eflags 0x202     user esp 0x7539a79c
+ vector: 0x63, error code: 0x0
+20 7539a7a8 (+   0) 7a725114   <commpage> commpage_syscall + 0x04
+21 7539a7e8 (+  64) 01e8ba8d   </boot/system/bin/sync> main + 0x23d
+22 7539a818 (+  48) 01e8bcb0   </boot/system/bin/sync> _start + 0x40
+23 7539a858 (+  64) 008fcf30   </boot/system/runtime_loader> runtime_loader + 0x134
+24 00000000 (+   0) 7a725258   <commpage> commpage_thread_exit + 0x00
+kdebug> continue

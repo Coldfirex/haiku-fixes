@@ -1,0 +1,37 @@
+e4542959e7 fat: sync file data without holding the FAT or the vcache lock
+jam 0 02:24
+BUILT fix fat d9ca9897 dosfs_sync size 00000000000000d7
+f975fabb3d Merge pull request #1486 from 12akakor/pr/qoi-codec
+jam 0 02:24
+BUILT base fat 5276b2ba dosfs_sync size 0000000000000096
+== fix1 02:25:17 fat image: /boot/system/non-packaged/add-ons/kernel/file_systems/fat
+fat image after mount: /boot/system/non-packaged/add-ons/kernel/file_systems/fat
+passed: 2: revio (2) failed: 0 
+unmounted
+FATDL-END fix1 ok syncs 67 copies-same 1
+== fix2 02:35:30 fat image: /boot/system/non-packaged/add-ons/kernel/file_systems/fat
+fat image after mount: /boot/system/non-packaged/add-ons/kernel/file_systems/fat
+passed: 2: revio (2) failed: 0 
+unmounted
+FATDL-END fix2 ok syncs 76 copies-same 1
+== fix3 02:45:44 fat image: /boot/system/non-packaged/add-ons/kernel/file_systems/fat
+fat image after mount: /boot/system/non-packaged/add-ons/kernel/file_systems/fat
+passed: 1: revio (1) failed: 1: revio (1) 
+unmounted
+FATDL-END fix3 ok syncs 67 copies-same 1
+== base1 02:56:36 fat image: /boot/system/non-packaged/add-ons/kernel/file_systems/fat
+fat image after mount: /boot/system/non-packaged/add-ons/kernel/file_systems/fat
+HANG: sync 461 did not return in 120 s after 0 syncs, 02:58:38
+/boot/system/bin/stress-ng --revio 2 --timeout 10m --temp-path    456        1    0    0 
+/boot/system/bin/sync                                461        1    0    0 
+/boot/system/bin/stress-ng --revio 2 --timeout 10m --temp-path    465        1    0    0 
+/boot/system/bin/stress-ng --revio 2 --timeout 10m --temp-path    466        1    0    0 
+/boot/system/bin/cp /boot/home/fatdl.src /fatdl/c3   468        1    0    0 
+FATDL-END base1 hang 461
+ 2 ffffffff81cab740 (+  80) ffffffff800a1d98   <kernel_x86_64> rw_lock_wait(rw_lock*, bool, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&) + 0x88
+ 3 ffffffff81cab780 (+  64) ffffffff800a26be   <kernel_x86_64> _rw_lock_read_lock + 0x7e
+11 ffffffff81cabd80 (+ 112) ffffffff8183edac   </boot/system/non-packaged/add-ons/kernel/file_systems/fat> sync_all_files(mount*) + 0x15c
+12 ffffffff81cabdc0 (+  64) ffffffff818318b0   </boot/system/non-packaged/add-ons/kernel/file_systems/fat> _dosfs_sync(mount*, bool) + 0x90
+rolled back
+`-> pre-base-update-claude      2026-12-07 12:04:4
+ `-> current                                      
