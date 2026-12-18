@@ -573,7 +573,10 @@ Worse than a build break, in the shipped (gcc 13) binary:
 - glue_brcms.c:3457 `if (brcms_b_txstatus(...))`: also a void stub (glue_rx.c:666), so MI_TFS is set at random.
   In Linux both return values (u16 / bool morepending).
 - Implicit declarations assume int: check that none of the undeclared functions returns a pointer or 64-bit value.
-To do: check RenkuOS PRs, Haiku (driver is RenkuOS-only, added by rainygirl 2026-10-19, #136), then add the missing
+Duplicate check 2026-12-18: open #1352 (DruSatori, "build: allow building with clang", head b75462f9a9) already
+declares these, adds the includes, and gives brcms_b_txstatus (bool) and brcms_c_stf_phytxchain_sel (u16) real
+return values. So no PR from us; recheck the gcc 15 native build when #1352 merges and drop the local
+UserBuildConfig on the VirtualBox VM. Old plan, only if #1352 is dropped: add the missing
 prototypes/includes and return types, give the two stubs the Linux return types and values. No BCM43224 here, so
 build-only testing plus a careful review; tell the driver's author. Local workaround on the VirtualBox VM:
 build/jam/UserBuildConfig turns the two errors into warnings for this directory.
