@@ -63,3 +63,11 @@ Next: x86 gcc2 (VM 109), then REVIEW.md, PR.md.
   file system = high risk: both architectures, crash reproducer before/after, revert plan in PR.md.
   Lines within 80 columns, trailers present, no code from elsewhere.
 - Real hardware: not needed for an index logic change that VM hard resets reproduce exactly; say so in PR.md.
+
+## VM 108 run 3, deletion after the crash, 2026-12-18: stock finds an unrelated new file
+Round 1 as before (append + close), round 2: after the crash delete f, create g (4 bytes), query.
+- stock round 2: g reused inode 524291; size==1234 finds g (4 bytes). A query by size returns a file that
+  never had that size, and will until the volume is reformatted.
+- fix round 2: size==1234 empty, size==4 finds g; "Removing stale index entry" for size and last_modified.
+- round 1 as in runs 1 and 2 (fix removes, stock keeps). checkfs -c exit 0, clean, in all four.
+Evidence: evidence/run3-108-*.txt.

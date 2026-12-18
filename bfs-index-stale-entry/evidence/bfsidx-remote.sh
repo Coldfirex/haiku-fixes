@@ -20,9 +20,16 @@ M=$(mp); [ -n "$M" ] || { echo "NOT MOUNTED"; exit 1; }
 echo "mounted at $M, size of f: $(stat -c %s $M/f)"
 echo "after replay, size==1234: [$(query -v $M 'size==1234' | sed "s,$M/,,")]"
 echo "after replay, size==$(stat -c %s $M/f): [$(query -v $M "size==$(stat -c %s $M/f)" | sed "s,$M/,,")]"
+case $L in *2)
+	ino=$(stat -c %i $M/f); rm $M/f; sync; echo abc > $M/g; sync
+	echo "deleted f (inode $ino), new file g (inode $(stat -c %i $M/g), 4 bytes)"
+	echo "after delete, size==1234: [$(query -v $M 'size==1234' | sed "s,$M/,,")]"
+	echo "after delete, size==4: [$(query -v $M 'size==4' | sed "s,$M/,,")]";;
+*)
 head -c 1000 /dev/urandom >> $M/f; sync; n=$(stat -c %s $M/f)
 echo "after append+close, size==1234: [$(query -v $M 'size==1234' | sed "s,$M/,,")]"
 echo "after append+close, size==$n: [$(query -v $M "size==$n" | sed "s,$M/,,")]"
+esac
 grep -aE "Could not find value in index|stale index entry" /var/log/syslog | tail -4; echo "(syslog lines above can be from earlier rounds)"
 checkfs -c $M > /var/shared_memory/ckidx.txt 2>&1; echo "checkfs exit $?"; tr "\r" "\n" < /var/shared_memory/ckidx.txt | grep -vE "^ *$|nodes processed"
 um || echo "unmount failed"
