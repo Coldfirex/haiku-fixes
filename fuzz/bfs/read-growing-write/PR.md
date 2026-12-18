@@ -1,7 +1,6 @@
 <!-- DRAFT, not posted. Branch bfs-read-growing-write-main: 850a43dd05 +
 0b0a53a002 on main 76688df9fd (same patch-id c2fec66887a7 as the tested
-363db6bf8a + 582d0c0136). Open before posting: the 32-bit ftg run (t129,
-the user's OK. -->
+363db6bf8a + 582d0c0136). Open before posting: the user's OK. -->
 bfs: don't let reads see a file's new blocks before they are filled
 
 When a BFS file grows, `read()` can return the old contents of the new blocks: data from a file that was deleted earlier, possibly another user's. When the growth is an `ftruncate()`, a concurrent `write()` into the new range can also be lost.
