@@ -541,6 +541,10 @@ Two questions, cause of both unknown:
 To reproduce without the debugger: pause the disk in QEMU, or a blkdebug /
 throttled drive, for more than the driver's 20 s timeout.
 Log: perf-audit/results/disk-timeout-109/serial.txt
+2026-12-17 (perf-scaling): script fuzz/ahci-timeout test in S1/ahcito.sh. First run did nothing: qom-set of
+`x-bps-total` does not change a Proxmox throttle group (read-back 0); next run sets `limits` as JSON
+and aborts unless the read-back matches. Run it on stock, then with #1592 (block cache unmarks
+busy_reading before checking the read result): that may be the freed-buffer writer.
 - BFS: a repairing checkfs can leave blocks of files that grow meanwhile marked as free (fuzz/bfs/repair-misses-growing-files)
 - **file_cache, read() returns old memory while a file is shortened:** fixed and tested on both VMs, laptop run and PR next; fuzz/vm/file-cache-short-read/STATUS.
 - **Reads return old disk data during an extending write** (found with the file-cache-short-read test, 2026-12-17): wrong bytes 0x02 after filling free space with 0x02; leaks deleted files' data. Separate from the short-read fix; see fuzz/vm/file-cache-short-read/STATUS. Blocks that PR's test.
