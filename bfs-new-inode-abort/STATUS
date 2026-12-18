@@ -160,3 +160,17 @@ old listener 0). alan-be's grptest.sh on a 4 GiB scratch BFS (sata0):
 - Not run because of the hang: block size 1024, the after-load checkfs.
   Rerun with dd16ad5a35 stacked once it is in.
 VM 108 rolled back and released afterwards.
+
+### alan-be's abort-group-counters on 9842e29dbf: not needed (2026-12-18)
+git am -3 / cherry-pick of ec97eb2a9b + 70064ddd03 onto 9842e29dbf conflicts
+in Journal::Lock/Unlock and the Transaction constructors. Not resolved on
+purpose: the BFS I/O-error series in that tree (bfs-reuse-squash) already
+restores the same state on abort (BlockAllocator::TransactionStarted/
+TransactionAborted: used_blocks saved lazily in _SetUsedBlocks(); per group
+fFirstFree/fFreeBits via SaveHints/RevertHints keyed by a transaction count;
+largest range invalidated). So the 9842e29dbf ENOSPC runs (0/0/0) already
+include group restore. For main, alan-be's pair is needed (70064ddd03, 0/0/0).
+Checked: alan-be's final 0002 saves used_blocks lazily at the first group
+change under fLock, so the async "bfs block allocator" _Initialize() count
+correction after mount cannot be undone by a stale save. Whichever of the two
+lands first, the other drops its copy on rebase.
