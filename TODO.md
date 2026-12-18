@@ -545,6 +545,10 @@ Log: perf-audit/results/disk-timeout-109/serial.txt
 `x-bps-total` does not change a Proxmox throttle group (read-back 0); next run sets `limits` as JSON
 and aborts unless the read-back matches. Run it on stock, then with #1592 (block cache unmarks
 busy_reading before checking the read result): that may be the freed-buffer writer.
+2026-12-18 VM 108 (x86_64, SSD, stock 2732, non-boot SATA disk): `limits` JSON works; with raw-device
+reads and a sync writer, a 60 s throttle to 512 B/s gave 4 "device timeout" + abort of 0x25, and I/O
+recovered fully (8 files md5 OK, new write, unmount), no panic. Not reproduced there; next: VM 109
+(x86 gcc2, the original case) with a 300 s stall.
 - BFS: a repairing checkfs can leave blocks of files that grow meanwhile marked as free (fuzz/bfs/repair-misses-growing-files)
 - **file_cache, read() returns old memory while a file is shortened:** fixed and tested on both VMs, laptop run and PR next; fuzz/vm/file-cache-short-read/STATUS.
 - **Reads return old disk data during an extending write** (found with the file-cache-short-read test, 2026-12-17): wrong bytes 0x02 after filling free space with 0x02; leaks deleted files' data. Separate from the short-read fix; see fuzz/vm/file-cache-short-read/STATUS. Blocks that PR's test.
