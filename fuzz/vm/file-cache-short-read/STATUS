@@ -54,3 +54,6 @@ goes straight to file_cache_read() without fGapLock, so it can read the new bloc
 Candidate fix: ReadAt() takes fGapLock shared, so a read waits for a growing write to finish (POSIX 2.9.7: a read sees all or nothing of a write).
 Cost: reads wait during appends (tail -f of a growing log); measure. Alternative: zero new blocks / keep the size low until the data is in the cache,
 as Linux does (i_size raised in write_end after the page is up to date). Haiku has the same code. To check: stock kernel with pre-filled free space.
+2026-12-17 20:14 VM 108, STOCK 2732 kernel (d4292f36), same pre-fill (0x02) and restart: run 1: 6 wrong, first byte 0x02 (disk); runs 2 and 3: 2 and 8
+wrong, bytes 0xb5, 0x42, 0x1a, 0xdc (old memory: the bug the 2 commits fix). So the old-disk-data bug is in stock too, and the fix's kernel
+removes the old-memory kind (runs 2-3 clean there). Both confirmed.
