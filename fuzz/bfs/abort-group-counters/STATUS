@@ -72,8 +72,13 @@ Completeness review (squash):
 - No early return leaves a lock held (RecursiveLocker); no allocation; no new on-disk format; no public ABI. 130+/3- lines.
 - Left over (in Known limits): a failed log write also undoes batched earlier transactions, whose group info is not brought back.
 REVIEW.md: 1.1 SoB, 1.2 Assisted-by present; 1.3 no ported code; 1.4/1.5 in PR.md; 2 size < 400; 3/4 file-system write path =
-high risk: stress run (soak), revert plan present, real hardware still OPEN (asked bfs-reset to add the variant to their laptop slot).
+high risk: stress run (soak), revert plan present, real hardware DONE (laptop, below).
 Search 2026-12-18: RenkuOS PRs (bfs abort / used blocks / allocation group): only mine (#1495 this, #1572, #1502, merged #994). Main
 76688df9fd still has the TODO "this info will be incorrect if something goes wrong later". Haiku master and airos-works/haiku master:
 the same TODO, no fix; r5os main (haiku/src/...): the same TODO. No other open PR touches these files except my own #1496 (Journal),
 #1498, #1508 and #1510 (BlockAllocator); git merge-tree of each with 5995331f2d: 0 conflicts.
+2026-12-18 ~11:30 bfs-reset, LAPTOP (x86_64, real hardware), package 47495466 (built by nvmm-audit on VM 108 with j108e-build.sh:
+kernel cf3c15fc, bfs 006ac3f6 = 70064ddd03), both proven loaded after the restart. enospc-attr.sh, 8 MiB image on the USB disk, 20 rounds:
+checkfs exit 0 and 0 not allocated / 0 already set / 0 could be freed in every round, 0 panics. New-inode fix alone on the same laptop:
+3,0,5,3,1,3,0,5,0,4,0,0,1,0,4,0,1,4,1,4. Log: hf bfs-new-inode-abort/evidence/lap-main-fix-groups-enospc.log. Laptop back on stock 2732.
+Note (bfs-reset): a mounted file image stays registered as /dev/disk/virtual/files/N after unmount until `diskimage unregister`.
