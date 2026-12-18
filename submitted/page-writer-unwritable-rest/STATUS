@@ -1,4 +1,4 @@
-State: TESTING (not submitted). Passed on main 3e9fde9135: soaks on both archs with full checkfs output. Open: only the write speed on the laptop (stopped by an NVMe timeout 2026-12-16; asked the user whether to run it again), then rebase, duplicate check, PR (the user allows opening it without asking once everything is done).
+State: SUBMITTED as RenkuOS #1593 (head 10e0ef5cec on main f975fabb3d, same commit as 2c1af9cde9 by range-diff; main changed only page reservation waiting in vm_page.cpp since 4015550761, not the two files of this commit). Passed on main 3e9fde9135: soaks on both archs with full checkfs output. Open: only the write speed on the laptop (stopped by an NVMe timeout 2026-12-16; asked the user whether to run it again), then rebase, duplicate check, PR (the user allows opening it without asking once everything is done).
 topic: t15585 stall lead; "revio" livelock found 2026-12-14 (perf-audit/results/stall-filerace-revio). User 2026-12-14: port the air/OS fix in parts, "yes, start with PR 1".
 branch: page-writer-unwritable-rest (local, worktree S1/wtpw) on RenkuOS/Source main df460eb581
 commit: e1948df5ee (author jmgasper, committer Alan Shearer), Ported-from air/OS 8e4cf38eac20e1521f61f00722b645952902ef64 (in part), Ported-from-license MIT. 2 files +79/-10.
@@ -128,3 +128,4 @@ small files 36.53 / 36.02, copy tree 96.25 / 95.60, rm 16.02 / 15.63, random 4k 
 its ranges overlap (4.53-6.75 / 4.25-8.02 s, 27 runs each). No slowdown. evidence/write-speed-laptop-2026-12-17/ (summary.txt).
 checkfs -c /boot after the run (stock 2732 again): 0 / 0, but 546977 blocks "could be freed" (197 at 15:43 before nvmm-audit's
 driver runs and this A/B): being checked (checkfs before and after one write pass with each build).
+The 546977 'could be freed' blocks: from a KDL reset at about 16:31 during nvmm-audit's tests, with files deleted while open (their checkfs at 15:55 showed 197); unchanged by a write pass with either build.
