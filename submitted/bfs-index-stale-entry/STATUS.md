@@ -92,3 +92,7 @@ Evidence: evidence/soak-109-fix-*.txt, bidxsoak.sh, bidxsoak-remote.sh.
 Stock soak (same script, bfs 03eb478a): index problems 0 (no stale entry arose), checkfs exit 0, 0/0,
 "could be freed" 25628 -> 41267 -> 59549: the leak is stock and not made worse by the fix.
 Evidence: evidence/soak-109-stock-*.txt.
+
+## Submitted 2026-12-18 as RenkuOS/Source#1614
+Rebased onto main 1bc93cc89c (no bfs change since f975fabb3d; range-diff "="), merges cleanly with #1494 and #1507.
+Duplicate search repeated before posting: none.

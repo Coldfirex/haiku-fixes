@@ -1,0 +1,107 @@
+From 497f2632e10c5be9cf80a7d09119bf9348be2d58 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 17 Dec 2026 20:22:21 -0600
+Subject: [PATCH] bfs: remove a stale size or last_modified index entry by its
+ value
+
+The size and last_modified indices are updated when a file is closed,
+with the values the inode had when they were last updated, kept in
+memory. A write that grows the file commits the new size to the inode
+at once. After a crash while the file was open, the inode on disk is
+ahead of its index entries, and the next update looks for its old value
+under the new one: "Could not find value in index". The entry under the
+old value then stays for good, and queries by size or last_modified
+find the file under a value it no longer has, or a removed file.
+
+When the old key of these two indices is not found, look for the
+inode's entry by its value and remove that one. This walks the whole
+index, but only after such a crash, once for each file it hit.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Index.cpp | 37 +++++++++++++++++++
+ src/add-ons/kernel/file_systems/bfs/Index.h   |  5 +++
+ 2 files changed, 42 insertions(+)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Index.cpp b/src/add-ons/kernel/file_systems/bfs/Index.cpp
+index 15e644612c..52743fed9d 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Index.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Index.cpp
+@@ -267,6 +267,17 @@ Index::Update(Transaction& transaction, const char* name, int32 type,
+ 		if (status == B_ENTRY_NOT_FOUND) {
+ 			// That's not nice, but no reason to let the whole thing fail
+ 			INFORM(("Could not find value in index \"%s\"!\n", name));
++
++			// The size and last_modified indices are only updated when the
++			// file is closed. After a crash while it was open, the inode can
++			// be ahead of its entry there: remove the entry by its value,
++			// or it stays in the index for good.
++			if (strcmp(name, "size") == 0
++				|| strcmp(name, "last_modified") == 0) {
++				status = _RemoveByValue(transaction, tree, inode->ID());
++				if (status != B_OK && status != B_ENTRY_NOT_FOUND)
++					return status;
++			}
+ 		} else if (status == B_BAD_VALUE) {
+ 			// Too short for this index: the tree never took it (see
+ 			// BPlusTree::_IsValidKeyLength()), and the new key still goes in
+@@ -291,6 +302,32 @@ Index::Update(Transaction& transaction, const char* name, int32 type,
+ }
+ 
+ 
++/*!	Removes the entry of the inode \a id from \a tree, whatever its key.
++	This goes through the whole index, so it is only meant for an entry that
++	could not be found under the key it should have.
++*/
++status_t
++Index::_RemoveByValue(Transaction& transaction, BPlusTree* tree, ino_t id)
++{
++	TreeIterator iterator(tree);
++
++	uint8 key[MAX_INDEX_KEY_LENGTH + 1];
++	uint16 length;
++	off_t value;
++	status_t status;
++	while ((status = iterator.GetNextEntry(key, &length,
++			MAX_INDEX_KEY_LENGTH + 1, &value)) == B_OK) {
++		if (value != id)
++			continue;
++
++		INFORM(("Removing stale index entry of inode %" B_PRIdINO "\n", id));
++		return tree->Remove(transaction, key, length, id);
++	}
++
++	return status;
++}
++
++
+ status_t
+ Index::InsertName(Transaction& transaction, const char* name, Inode* inode)
+ {
+diff --git a/src/add-ons/kernel/file_systems/bfs/Index.h b/src/add-ons/kernel/file_systems/bfs/Index.h
+index 437c084a2f..35aeeef381 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Index.h
++++ b/src/add-ons/kernel/file_systems/bfs/Index.h
+@@ -12,6 +12,7 @@
+ class Transaction;
+ class Volume;
+ class Inode;
++class BPlusTree;
+ 
+ 
+ class Index {
+@@ -57,6 +58,10 @@ public:
+ 			status_t		UpdateNodeID(Transaction& transaction, const uint8* key, uint16 length,
+ 								off_t oldInodeID, off_t newInodeID);
+ 
++private:
++			status_t		_RemoveByValue(Transaction& transaction,
++								BPlusTree* tree, ino_t id);
++
+ private:
+ 							Index(const Index& other);
+ 							Index& operator=(const Index& other);
+-- 
+2.56.1.windows.2
+
