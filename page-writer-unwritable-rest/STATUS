@@ -117,3 +117,14 @@ none of their functions is in the stacks.
 - 2026-12-17: page-writer-unwritable-rest.patch is now the version on main 4015550761 (stack, in this order: page-writer-unwritable-rest, vfs-notifier-vnode-free,
   page-writer-failed-writes, block-cache-failed-read; each applies on top of the ones before). Content unchanged from the commits soaked
   today on 635ffd7496 (VM 108 kernel a75ae6c3, laptop) and 09aa9c9e4f (VM 109, kernel 9efd8f98).
+
+## Write speed on real hardware, 2026-12-17 (laptop, NVMe /boot, BFS)
+Both builds from main 6c69926b7b (with #1513), the same package, and nvme_disk 019fd51d (nvmm-audit's fix: register read at the
+timeout + ASPM-off quirk + #1513) in both. Kernel without this commit b6457379 (= stock 2914 kernel), with it 869c9f04 (the same change
+as 2c1af9cde9 on main 4015550761, diff of the two commits compared). Restarts in the order base fix fix base base fix, 3 passes each,
+after one trial pass; every figure includes the sync after the step. No NVMe error in any run, every run "errors new: 0".
+Medians, seconds (base / with this commit): seq 4 GiB 13.40 / 13.25, overwrite 2 GiB 6.05 / 6.21, 4 parallel x 512 MiB 9.27 / 8.30,
+small files 36.53 / 36.02, copy tree 96.25 / 95.60, rm 16.02 / 15.63, random 4k 1.77 / 1.60. Only overwrite is slower (+2.6 %), and
+its ranges overlap (4.53-6.75 / 4.25-8.02 s, 27 runs each). No slowdown. evidence/write-speed-laptop-2026-12-17/ (summary.txt).
+checkfs -c /boot after the run (stock 2732 again): 0 / 0, but 546977 blocks "could be freed" (197 at 15:43 before nvmm-audit's
+driver runs and this A/B): being checked (checkfs before and after one write pass with each build).
