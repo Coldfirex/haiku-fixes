@@ -124,3 +124,16 @@ IOSchedulerSimple::_RequestNotifier -> IORequest::NotifyFinished (x3) -> do_iter
 rw_lock_read_lock on the image file's "bfs inode" lock: 5 active readers, a queued writer (2530), and the notifier as a new reader
 blocked behind the writer, while the readers wait for completions only the notifier delivers. Page writer waits on cvar:page;
 639915 modified pages. Same deadlock as above, on x86_64 now. Screens: bfs-new-inode-abort/evidence/v108-soak-bfsio-deadlock-notifier.png (bt 53 + rwlock), v108-soak-page-stats.png, v108-soak-kernel-threads.png (hf a67a6ed).
+
+## Truncated while mounted, 40 rounds, VM 108 (x86_64), 2026-12-18 (x86_64-trunc-2026-12-18.txt)
+trunc131.sh (trunc.sh with its paths changed; it unregisters the image files before the final unmount, then runs checkfs -c on the outer
+volume). Both builds: main 1bc93cc89c + #1592 (block cache: failed read) + #1493 (bfs double indirect) + perf-scaling's page writer set
+(#1593, "do not free a vnode in the I/O notifier", page-writer-failed-writes 5bffbec16e) + quota fix v2 3d05bede18; fix = + 0001/0002.
+Kernels fix e039fc43 / ctl 671a6eea, the same bfs 1685edac, md5 proven after each restart; 0 warnings in kernel/fs.
+  fix: 40 of 40 rounds, outer volume alive and inner volume unmounted every round; outer unmounted, checkfs -c rc 0, 0/0/0.
+  ctl: 40 of 40, the same; checkfs -c rc 0, 0/0/0.
+So cutting the image file while mounted no longer hangs with the fix (the laptop hang of 2026-12-15 is not reproduced) and does not
+differ from the control. Earlier attempts today hung in both builds alike, and so do not count against the fix: without #1493 (round 1;
+frag's image gives "Bad data" in the page writer) and without the page writer set (control after round 2, fix after round 5, one CPU busy).
+This test needs those fixes merged before it can run on plain main.
+Next: REVIEW.md pass and PR text update (PR.md "waits for trunc.sh" -> done; list the prerequisites for the test, not for the fix).
