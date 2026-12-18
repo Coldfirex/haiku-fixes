@@ -1,6 +1,6 @@
 <!-- DRAFT, not posted. Open before posting: the REVIEW.md pass (done, in STATUS),
 STATUS, perf-scaling's
-quota-deadlock PR number (#YYYY), and a rebase check against #1572. -->
+quota-deadlock PR number (#YYYY). #1572: one known conflict, resolution in STATUS. -->
 bfs: remove a new inode when its transaction is aborted
 
 Creating a file, symlink or attribute on a full BFS volume can panic the kernel:
