@@ -44,3 +44,14 @@ not return within 120 s.
   ftruncate() fail with EINTR when a signal is caught: not from this change.
 Evidence: evidence/fatdl-109.txt, fatdl-108.txt, base-hang-109-kdl.txt, base-hang-108-kdl.txt, fatdl.sh, fatdl-remote.sh.
 Next: laptop (USB disk as FAT, real hardware, fix only), REVIEW.md, PR.md.
+
+## REVIEW.md check, 2026-12-17
+- Size: 2 files, +61/-23, one driver. Trailers present, no code from elsewhere, no new file, lines within 80 columns.
+- Callers: _dosfs_sync() keeps its data argument; every other caller passes false, dosfs_sync() now also does (data first,
+  outside the locks). Unmount does not sync file data here. Lock order now: vcache (read, only to note IDs) and nothing
+  else while get_vnode()/file_cache_sync()/put_vnode() run; mnt_mtx -> pm_fatlock for the metadata as before.
+- Error paths: get_vnode() failing with B_ENTRY_NOT_FOUND/B_BUSY = removed meanwhile, not counted as an error; malloc
+  failure returns B_NO_MEMORY (Known limits). 32/64-bit: ino_t array, no size assumption.
+- Sections 3/4: file system write path = high risk: both architectures with a reproducer before/after, real hardware
+  (laptop USB disk, running), revert plan in PR.md. Section 9: lock order, references and error paths above; no on-disk change.
+PR.md drafted; laptop row still TODO.
