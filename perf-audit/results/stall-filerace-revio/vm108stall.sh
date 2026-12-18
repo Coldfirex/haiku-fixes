@@ -3,7 +3,7 @@
 # fresh boot, run the stressor, probe; if stalled enter KDL via Proxmox sendkey, type diagnostics, reset, read previous_syslog.
 S=/c/Users/Alan/AppData/Local/Temp/claude/ca7dd5780012f1f0/6fd6e46e-2c50-4c23-87e4-b7a3508b9f30/scratchpad
 P=/c/Users/Alan/AppData/Local/Temp/claude/s/113777346972/scratchpad
-PV="sh $S/pve/pve.sh"; Q=/nodes/pve/qemu/108; IP=192.168.250.133
+PV="sh $S/pve/pve.sh"; Q=/nodes/pve/qemu/108; IP=<vm108>
 export SSH_ASKPASS=$P/askpass.sh SSH_ASKPASS_REQUIRE=force DISPLAY=:0
 V="timeout 600 ssh -o LogLevel=ERROR -o ConnectTimeout=10 -o ServerAliveInterval=15 user@$IP"
 C=$S/t15585/COORDINATION.md

@@ -4,7 +4,7 @@ VMID=$1
 S=/c/Users/Alan/AppData/Local/Temp/claude/ca7dd5780012f1f0/6fd6e46e-2c50-4c23-87e4-b7a3508b9f30/scratchpad
 P=/c/Users/Alan/AppData/Local/Temp/claude/s/113777346972/scratchpad
 PV="sh $S/pve/pve.sh"; Q=/nodes/pve/qemu/$VMID
-if [ $VMID = 108 ]; then IP=192.168.250.133; KF=kernel_x86_64; SN=""; PKDIR='~/pw'; else IP=192.168.250.136; KF=kernel_x86; SN="setarch x86"; PKDIR='~/perf32'; fi
+if [ $VMID = 108 ]; then IP=<vm108>; KF=kernel_x86_64; SN=""; PKDIR='~/pw'; else IP=<vm109>; KF=kernel_x86; SN="setarch x86"; PKDIR='~/perf32'; fi
 export SSH_ASKPASS=$P/askpass.sh SSH_ASKPASS_REQUIRE=force DISPLAY=:0
 V="timeout 1800 ssh -o LogLevel=ERROR -o ConnectTimeout=10 -o ServerAliveInterval=15 user@$IP"
 C=$S/t15585/COORDINATION.md
@@ -22,7 +22,7 @@ busy=$($V 'ps | grep -iE "stress|jam|gcc|fuzz|profile|checkfs" | grep -v grep | 
 echo "- $(date +%Y-%m-%d) $(date +%H:%M) perf-scaling (4b00da): VM $VMID BOOKED ~2.5 h: page writer PR test: Proxmox snapshot pw-claude; test haiku packages (main kernel, then main + fix), stress-ng revio/filerace hang tests (KDL via sendkey + resets if it hangs), dd/hdd write throughput; ROLLBACK + snapshot delete at the end." >> $C
 $PV POST $Q/snapshot -d snapname=pw-claude -d description=perf-scaling-page-writer-pr > /dev/null; snapwait pw-claude present || { echo "snapshot failed"; exit 1; }; echo snapshot-ok
 if [ $VMID = 108 ]; then
-	LAP="timeout 600 ssh -o LogLevel=ERROR -o ConnectTimeout=10 user@192.168.250.130"
+	LAP="timeout 600 ssh -o LogLevel=ERROR -o ConnectTimeout=10 user@<laptop>"
 	$V 'mkdir -p ~/pw'
 	for n in base pw1; do $LAP "cat ~/perf/pkg/haiku-pw-$n.hpkg" | $V "cat > ~/pw/haiku-pw-$n.hpkg && md5sum ~/pw/haiku-pw-$n.hpkg | cut -c1-8"; done
 fi
