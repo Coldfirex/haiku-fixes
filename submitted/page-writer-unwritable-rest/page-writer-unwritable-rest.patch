@@ -1,4 +1,4 @@
-From 10e0ef5cec862287dbee126eb1533948f886fb03 Mon Sep 17 00:00:00 2001
+From cb4b69bda9e28ce790a4abc8264b6c8c8c635fa1 Mon Sep 17 00:00:00 2001
 From: jmgasper <jmgasper@gmail.com>
 Date: Mon, 14 Dec 2026 16:40:42 -0600
 Subject: [PATCH] kernel/vm: page writer rests when it can write nothing
@@ -49,8 +49,8 @@ Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
  src/system/kernel/vm/ModifiedPageQueue.h |  7 +-
- src/system/kernel/vm/vm_page_writer.cpp  | 82 +++++++++++++++++++++---
- 2 files changed, 79 insertions(+), 10 deletions(-)
+ src/system/kernel/vm/vm_page_writer.cpp  | 84 +++++++++++++++++++++---
+ 2 files changed, 81 insertions(+), 10 deletions(-)
 
 diff --git a/src/system/kernel/vm/ModifiedPageQueue.h b/src/system/kernel/vm/ModifiedPageQueue.h
 index 3e40d5adec..c367f8edb1 100644
@@ -82,7 +82,7 @@ index 3e40d5adec..c367f8edb1 100644
  
  	static	bigtime_t			sGlobalEstimatedWriteDuration;
 diff --git a/src/system/kernel/vm/vm_page_writer.cpp b/src/system/kernel/vm/vm_page_writer.cpp
-index f59fd6d657..0320fa9c9e 100644
+index f59fd6d657..8d2e1f3b3a 100644
 --- a/src/system/kernel/vm/vm_page_writer.cpp
 +++ b/src/system/kernel/vm/vm_page_writer.cpp
 @@ -53,6 +53,9 @@
@@ -170,7 +170,7 @@ index f59fd6d657..0320fa9c9e 100644
  		atomic_add(&sActiveQueueCount, -1);
  	fLastReportedModifiedCount = 0;
  	fLastReportedEstimatedWriteDuration = 0;
-@@ -1008,16 +1037,48 @@ ModifiedPageQueue::StartWriter(const char* name)
+@@ -1008,16 +1037,50 @@ ModifiedPageQueue::StartWriter(const char* name)
  }
  
  
@@ -200,8 +200,10 @@ index f59fd6d657..0320fa9c9e 100644
  	InterruptsSpinLocker _(fLock);
  
 -	bigtime_t estimatedWriteDuration = (fCount * fLastAveragePageWriteDuration);
-+	// (pages the page writer could not write may have left the queue since
-+	// it looked: what was added after that counts in full)
++	// (fUnwritablePages is from the page writer's last pass: since then
++	// pages it could not write may have left the queue and new ones come in.
++	// Until its next pass, up to fCount pages count as unwritable, which can
++	// include new ones it could write in place of ones that left.)
 +	if (fUnwritablePages > fCount)
 +		fUnwritablePages = fCount;
 +	const page_num_t writablePages = fCount - fUnwritablePages;
@@ -222,7 +224,7 @@ index f59fd6d657..0320fa9c9e 100644
  		atomic_add64(&sGlobalModifiedCount, fCount - fLastReportedModifiedCount);
  		fLastReportedModifiedCount = fCount;
  
-@@ -1026,6 +1087,9 @@ ModifiedPageQueue::IsOverQuota(page_num_t additionalPages)
+@@ -1026,6 +1089,9 @@ ModifiedPageQueue::IsOverQuota(page_num_t additionalPages)
  		fLastReportedEstimatedWriteDuration = estimatedWriteDuration;
  	}
  

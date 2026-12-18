@@ -1,0 +1,405 @@
+== base: kernel 23291ad7 bfs 03eb478a in place, soak start 11:34:47
+base: soak dead after 30 min
+Connection timed out during banner exchange
+undertaker mutex 0x829662e4
+holder 451
+longest free pages run: 5056 pages (at 1413658)
+longest free/cached pages run: 19805 pages (at 408742)
+waiting threads:
+
+free queue: 0x801fff90, count = 0
+clear queue: 0x801fff7c, count = 119832
+modified-default queue: 0x801fff20, count = 0 (0 temporary, 0 swappable, inactive: 0)
+active queue: 0x801ffef0, count = 1770
+inactive queue: 0x801fff04, count = 23311
+cached queue: 0x801ffedc, count = 300733
+kdebug> bt 16
+stack trace for thread 16 "vnode undertaker"
+    kernel stack: 0x81a07000 to 0x81a0b000
+frame               caller     <image>:function + offset
+ 0 81a0ae44 (+  80) 8008abd1   <kernel_x86> thread_block + 0x101
+ 1 81a0ae84 (+  64) 8009bafb   <kernel_x86> _mutex_lock(mutex*: [34m0x8159f4e8[0m, void*: [34m0x8159f4e8[0m) + 0x1cb
+ 2 81a0ae94 (+  16) 8009bbff   <kernel_x86> recursive_lock_lock + 0x2f
+ 3 81a0aed4 (+  64) 8158cb86   <bfs> Journal<[32m0x829662e0[0m>::Lock[clone .localalias] (Transaction*: [34m0x81a0af1c[0m, [34mfalse[0m) + 0x26
+ 4 81a0aef4 (+  32) 8158e1b4   <bfs> Transaction<[32m0x81a0af1c[0m>::Start(Volume*: [34m0x82ce5400[0m, int64: [34m1572867[0m) + 0x34
+ 5 81a0af44 (+  80) 8159846d   <bfs> bfs_remove_vnode(fs_volume*: [34m0xdfce5060[0m, fs_vnode*: [34m0xdfe24c90[0m, [34mfalse[0m) + 0x7d
+ 6 81a0af84 (+  64) 80109cb0   <kernel_x86> free_vnode(vnode*: [34m0xcccccccc[0m, [34mtrue[0m) + 0x220
+ 7 81a0afc4 (+  64) 8010b82e   <kernel_x86> vnode_undertaker(void*: NULL) + 0x7e
+ 8 81a0afe4 (+  32) 8008d926   <kernel_x86> common_thread_entry(void*: [34m0x81a0aff0[0m) + 0x36
+kdebug> bt 51
+stack trace for thread 51 "scsi notifier 1"
+    kernel stack: 0x81a93000 to 0x81a97000
+frame               caller     <image>:function + offset
+ 0 81a96f24 (+  80) 8008abd1   <kernel_x86> thread_block + 0x101
+ 1 81a96f64 (+  64) 800586fd   <kernel_x86> ConditionVariableEntry<[32m0x81a96f98[0m>::Wait(uint32: [34m0x0[0m ([34m0[0m), int64: [34m0[0m) + 0xcd
+ 2 81a96fc4 (+  96) 800e6374   <kernel_x86> IOSchedulerSimple<[32m0x82881f00[0m>::_RequestNotifier() + 0x144
+ 3 81a96fe4 (+  32) 8008d926   <kernel_x86> common_thread_entry(void*: [34m0x81a96ff0[0m) + 0x36
+kdebug> bt 54
+stack trace for thread 54 "scsi notifier 2"
+    kernel stack: 0x81a9f000 to 0x81aa3000
+frame               caller     <image>:function + offset
+ 0 81aa2f24 (+  80) 8008abd1   <kernel_x86> thread_block + 0x101
+ 1 81aa2f64 (+  64) 800586fd   <kernel_x86> ConditionVariableEntry<[32m0x81aa2f98[0m>::Wait(uint32: [34m0x0[0m ([34m0[0m), int64: [34m0[0m) + 0xcd
+ 2 81aa2fc4 (+  96) 800e6374   <kernel_x86> IOSchedulerSimple<[32m0x82882200[0m>::_RequestNotifier() + 0x144
+ 3 81aa2fe4 (+  32) 8008d926   <kernel_x86> common_thread_entry(void*: [34m0x81aa2ff0[0m) + 0x36
+kdebug> threads | grep -v uhci | grep -v ehci | grep -v acpi | grep -v dpc
+thread         id  state     wait for  object      cpu pri  stack      team  name
+0x801e0500      1  running   -                       0   0  0x81001000    1  idle thread 1
+0x801e0960      2  ready     -                       -   0  0x819eb000    1  idle thread 2
+0x82cc0000      3  waiting   cvar:unde 0x801e0494    -  15  0x81105000    1  thread undertaker
+0x82cc0480      4  waiting   sem       9             -   5  0x81209000    1  kernel daemon
+0x82cc0900      5  waiting   sem       13            -   5  0x819f3000    1  resource resizer
+0x82cc1680      8  waiting   cvar      0x801ffe8c    -   1  0x819f7000    1  page scrubber
+0x82cc1b00      9  waiting   cvar:pgwr 0x801fff48    -  11  0x81c15000    1  page writer: default
+0x82cc1f80     10  waiting   cvar:page 0x801ffe68    -  10  0x81211000    1  page daemon
+0x82cc2400     11  waiting   cvar:obje 0x801ffda0    - 110  0x819fb000    1  object cache resizer
+0x82cc2880     12  waiting   sem       38            -   5  0x81c19000    1  low resource manager
+0x82cc3a80     16  waiting   mutex     0x829662e4    -  10  0x81a07000    1  vnode undertaker
+0x82cc3f00     17  waiting   sem       54            -   5  0x81a0b000    1  block notifier/writer
+0x82cc4800     19  waiting   sem       61            -   5  0x81a13000    1  usb explore
+0x82ccbd00     45  zzz                               -  10  0x81a7b000    1  media checker
+0x82ccc180     46  waiting   sem       202           -  20  0x81a7f000    1  scsi_bus_service
+0x82ccc600     47  waiting   sem       261           -  20  0x81a83000    1  scsi_bus_service
+0x82ccca80     48  waiting   sem       317           -  20  0x81a87000    1  scsi_bus_service
+0x82cccf00     49  waiting   sem       337           -  20  0x81a8b000    1  scsi_bus_service
+0x82ccd380     50  waiting   cvar:I/O  0x82881f54    -  12  0x81a8f000    1  scsi scheduler 1
+0x82ccd800     51  waiting   cvar:I/O  0x82881f8c    -  12  0x81a93000    1  scsi notifier 1
+0x82ccdc80     52  waiting   mutex     0x801cc404    -  11  0x81a97000    1  page writer: /dev/disk/scsi/0/0
+0x82cce100     53  waiting   cvar:I/O  0x82882254    -  12  0x81a9b000    1  scsi scheduler 2
+0x82cce580     54  waiting   cvar:I/O  0x8288228c    -  12  0x81a9f000    1  scsi notifier 2
+0x82ccea00     55  ready     -                       -  11  0x81aa3000    1  page writer: /dev/disk/scsi/1/0
+0x82ccee80     56  waiting   cvar:pgwr 0x80a515a0    -  11  0x81aa7000    1  page writer: /dev/disk/scsi/1/1
+0x80a60940     61  waiting   sem       449           -  10  0x81aaf000    1  bfs log flusher
+0x80a61b40     65  waiting   sem       484           -  10  0x81c59000    1  run_on_exit_loop
+0x80a61fc0     66  waiting   sem       488           -  10  0x81255000    1  invalidate_loop
+0x80a62440     67  waiting   cvar:port 0xdf114b58    -  10  0xcd54d000   67  launch_daemon
+0x80a628c0     68  waiting   sem       505           -  10  0xde83e000   67  main worker
+0x80a643c0     74  waiting   cvar:port 0xdf116638    -  10  0xcd555000   74  mount_server
+0x80a64840     75  waiting   cvar:port 0xdf115878    -  10  0x8125d000   75  debug_server
+0x80a64cc0     76  waiting   cvar:port 0xdf113ed8    -  10  0xde846000   76  net_server
+0x80a65140     77  waiting   cvar:port 0xdf1168b8    -  10  0x81c65000   77  power_daemon
+0x80a655c0     78  waiting   cvar:port 0xdf116318    -  10  0x81261000   78  package_daemon
+0x80a65a40     79  waiting   cvar:port 0xdf116098    -  11  0xcd559000   79  roster
+0x80a65ec0     80  waiting   cvar:port 0xdf116e58    -  10  0xde84a000   80  syslog_daemon
+0x80a66340     81  zzz                               -  11  0x81c69000   79  message deliverer
+0x80a667c0     82  waiting   sem       583           -  16  0x81265000   79  timer_thread
+0x80a66c40     83  waiting   cvar:port 0xdf115ff8    -  11  0xcd55d000   79  authentication manager
+0x80a670c0     84  waiting   cvar:port 0xdf1136b8    -  10  0xde84e000   84  launch_daemon
+0x80a67540     85  waiting   cvar:port 0xdf1140b8    -  10  0x81c6d000   79  main_mime
+0x80a679c0     86  waiting   sem       610           -  15  0x81269000   79  messaging command processor
+0x80a69040     91  waiting   cvar:port 0xdf117678    -  10  0xcd565000   75  kernel listener
+0x80a694c0     92  waiting   cvar:umtx 0x80caf038    -  10  0xde856000   78  job runner
+0x80a69940     93  waiting   cvar:port 0xdf113e38    -  10  0x81c75000   76  PathMonitor looper
+0x80a6a240     95  waiting   cvar:port 0xdf117a38    -  20  0xcd569000    1  BT Kernel RX assembly thread
+0x80a6ab40     97  waiting   sem       681           -  10  0x81c79000   84  main worker
+0x80a6b440     99  waiting   cvar:pguq 0x801fffc0    -  10  0xcd56d000   80  daemon
+0x80a6b8c0    100  ready     -                       -   5  0xde85e000    1  syslog sender
+0x80a6bd40    101  waiting   cvar:port 0xdf117178    -  10  0x81c7d000  101  media_server
+0x80a68bc0    107  waiting   sem       723           -  10  0xcd575000    1  net timer
+0x80a68740    108  waiting   sem       728           -  15  0xde866000    1  loop consumer
+0x80a61240    111  waiting   sem       757           -  10  0xcd579000   77  _power_daemon_event_loop_
+0x80a6ea40    120  waiting   sem       804           -  15  0x81251000    1  /dev/net/virtio/0 consumer
+0x80a6eec0    121  waiting   sem       803           -   5  0xcd549000    1  ethernet link state checker
+0x80a6f340    122  waiting   sem       810           -  90  0xde83a000    1  /dev/net/virtio/0 reader
+0x80a6f7c0    123  waiting   cvar:port 0xdf119798    -  10  0x81a0f000   76  /dev/net/virtio/0
+0xdfa70080    124  waiting   cvar:port 0xdf116dd4    -  10  0xcd561000  124  sshd
+0xdfa70500    125  waiting   sem       835           -  10  0x81c71000   76  services listener
+0xdfa70e00    127  waiting   cvar:port 0xdf116dd4    -  10  0xde852000   76  SLAAC
+0xdfa71280    128  waiting   sem       5260          -  10  0xcd551000   76  DHCPv6
+0x80a6d840    147  waiting   cvar:port 0xdf117cb8    -  10  0x81cb1000  147  app_server
+0x80a6a6c0    151  waiting   cvar:port 0xdf11b138    -  20  0x815cd000  147  DMT is here for you, eventually
+0x82ccf780    155  waiting   cvar:port 0xdf117358    -  10  0x815dd000  155  Tracker
+0x82ccb880    159  waiting   cvar:port 0x82954a10    -  10  0x815ed000  159  Deskbar
+0x80a60dc0    161  waiting   cvar:port 0xdf1178f8    -  10  0x815f5000  147  GlobalFontManager
+0x80a6e5c0    163  zzz                               -  15  0x815fd000    1  virtio_gpu update
+0x80a6cf40    164  waiting   cvar:port 0xdf118f78    -  10  0x81601000  147  screen manager
+0x80a682c0    166  waiting   cvar:port 0xdf1141f8    -  20  0x81609000  166  input_server
+0x80a67e40    168  waiting   sem       1226          -  20  0x81611000  147  parallel rows
+0x80a6c1c0    169  waiting   cvar:port 0xdf11b8b8    -  15  0x81615000  147  d:0:baron
+0x80a63640    170  waiting   cvar:port 0xdf119c98    -  15  0x81619000  147  a:101:x-vnd.Be.media-server
+0xdfa71700    171  waiting   cvar:port 0xdf11b278    -  15  0x817a2000  147  a:155:x-vnd.Be-TRAK
+0xdfa71b80    172  waiting   cvar:port 0xdf11acd8    -  15  0x8191d000  147  a:159:x-vnd.Be-TSKB
+0xdfa72000    173  waiting   cvar:port 0xdf11ae18    -  15  0x817a6000  147  a:77:x-vnd.Haiku-powermanagemen
+0xdfa72480    174  waiting   cvar:port 0xdf114c98    -  15  0x81921000  147  a:76:x-vnd.haiku-net_server
+0xdfa72900    175  waiting   cvar:port 0x8295b090    -  15  0x817aa000  147  a:80:x-vnd.Haiku-SystemLogger
+0xdfa72d80    176  waiting   cvar:port 0xdf119ab8    -  15  0x81925000  147  a:78:x-vnd.haiku-package_daemon
+0xdfa73200    177  waiting   cvar:port 0xdf118258    -  15  0x817ae000  147  a:75:x-vnd.Haiku-debug_server
+0xdfa73680    178  waiting   cvar:port 0xdf11b9f8    -  15  0x81929000  147  a:166:x-vnd.Be-input_server
+0x80a63f40    182  waiting   cvar:port 0xdf119f18    - 103  0x81931000  166  _input_server_event_loop_
+0x80a6afc0    183  waiting   sem       1374          -  19  0x817ba000  101  notification broadcast
+0x80a6c640    185  waiting   cvar:port 0xdf11c2b8    -  10  0x817be000  155  launch looper
+0x80a631c0    186  running   -                       1  15  0x81939000  147  w:155:Desktop
+0x80a63ac0    187  waiting   cvar:port 0xdf11c498    -  15  0x817c2000  155  w>Desktop
+0x80a6e140    188  waiting   cvar:port 0xdf11c5d8    - 105  0x8193d000  101  media_server control
+0xdfa70980    191  waiting   cvar:port 0xdf11c718    -  15  0x817ca000  147  w:159:Deskbar
+0x80a69dc0    193  waiting   cvar:port 0xdf116c78    -  10  0x817ce000  166  AddOnMonitor
+0x80a6cac0    194  waiting   cvar:port 0xdf11ccb8    -  90  0x81949000  147  event loop
+0xdfa74880    195  waiting   sem       1444          -  95  0x817d2000  147  cursor loop
+0xdfa75180    197  waiting   cvar:port 0xdf11c218    -  10  0x817d6000  197  media_addon_server
+0xdfa75600    198  waiting   sem       1466          -  20  0x81951000    1  ps2 service
+0xdfa75a80    199  waiting   cvar:port 0xdf11d758    -  10  0x81a77000  166  PathMonitor looper
+0xdfa77100    204  waiting   cvar:port 0xdf11d398    -  15  0x81271000  147  a:197:x-vnd.Be.addon-host
+0xdfa77580    206  waiting   cvar:hid  0x80cbb578    - 104  0xde862000  166  USB Tablet 1 watcher
+0x80a604c0    208  waiting   cvar:port 0xdf11dcf8    -  20  0x8127d000  197  _BMediaRoster_
+0xdfa74400    209  waiting   cvar:port 0xdf11df78    -  12  0x81c85000  197  media_addon_server control
+0xdfa74d00    210  waiting   cvar:port 0xdf11e0b8    -  12  0x81281000  197  System clock control
+0xdfa76380    212  waiting   cvar:port 0xdf11e3d8    -  10  0x81259000  155  PathMonitor looper
+0xdfa77a00    213  waiting   sem       1549          - 104  0x81c89000  166  Extended PS/2 Mouse 1 watcher
+0xdfa78300    215  waiting   cvar:port 0xdf11ea18    -  20  0x81c8d000  101  _BMediaRoster_
+0xdfa76c80    216  waiting   sem       1574          - 104  0xcd571000  166  AT Keyboard 1 LEDs
+0xdfa78780    217  waiting   sem       1583          - 104  0x81285000  166  AT Keyboard 1 watcher
+0xdfa79080    219  waiting   cvar:port 0xdf119a18    -  10  0xde86e000  166  Shortcuts map watcher
+0xdfa79500    220  waiting   cvar:port 0xdf11ba98    -  10  0x81ca5000  166  Shortcuts commands executor
+0xdfa79980    221  waiting   cvar:port 0xdf119dd8    -   5  0x81ca9000  166  screensaver controller
+0xdfa79e00    222  waiting   cvar:port 0xdf11b318    -  15  0x81279000  147  w:155:Tracker status
+0xdfa7a700    224  waiting   cvar:port 0xdf11d258    -  15  0x81cb9000  155  w>Tracker status
+0xdfa7b480    227  waiting   cvar:port 0xdf117538    -  20  0x815e1000  159  _BMediaRoster_
+0xdfa7b900    228  zzz                               -   5  0x815e5000  159  Expando Window Watcher
+0xdfa7c200    230  waiting   cvar:port 0xdf11f238    -  15  0x815d5000  147  w:159:Twitcher
+0xdfa7c680    231  waiting   cvar:port 0xdf11f378    -  15  0x815e9000  147  w:159:offscreen
+0xdfa7cb00    232  waiting   cvar:port 0xdf11da78    -  15  0x815f1000  159  w>Twitcher
+0xdfa7cf80    233  waiting   cvar:port 0xdf11bb38    -  15  0x815c9000  159  w>Deskbar
+0xdfa73f80    236  waiting   cvar:port 0xdf11d078    -   5  0x81605000  155  TrashWatcher
+0x82ccf300    237  waiting   cvar:port 0x829509b0    -   5  0x8160d000  155  ClipboardRefsWatcher
+0xdfa77e80    239  zzz                               -   5  0x817b2000  155  TrackerTaskLoop
+0xdfa78c00    248  waiting   cvar:port 0xdfe104c0    - 120  0xde842000  197  Audio Mixer control
+0xdfa7e180    400  waiting   cvar:team 0x829336b4    -  10  0x819a6000  400  bash
+0xdfa7ea80    408  waiting   sem       2613          -  10  0x819c6000    1  bfs log flusher
+0x80a62d40    414  waiting   sem       2654          -  10  0x819e2000    1  bfs log flusher
+0x80a60040    428  waiting   cvar:team 0xdf8706bc    -  10  0x81828000  428  stress-ng
+0x80a6dcc0    431  waiting   cvar:team 0xdf8700bc    -  10  0x81830000  431  stress-ng
+0xdfa7bd80    436  waiting   mutex     0x82960af4    -  10  0x81848000  436  stress-ng
+0xdfe312c0    437  waiting   mutex     0x82960af4    -  10  0x81844000  437  stress-ng
+0xdfe300c0    438  waiting   mutex     0x829662e4    -  10  0x8184c000  438  stress-ng
+0xdfe30e40    439  waiting   mutex     0x829662e4    -  10  0x81850000  439  stress-ng
+0xdfa7a280    451  waiting   cvar:pguq 0x801fffc0    -  10  0x81935000  451  cp
+0x82cc4380    464  waiting   cvar:unix 0xdfe13448    -  10  0x81c81000  464  sshd-session
+0xdfa73b00    466  waiting   sem       3917          -  10  0x81aab000  466  screen_blanker
+0xdfe31740    468  waiting   cvar:port 0xdf11e298    -  15  0x815f9000  147  a:466:x-vnd.Haiku.screenblanker
+0xdfa7ef00    469  waiting   cvar:port 0xdf11edd8    -  15  0x8126d000  147  w:466:ScreenSaver Window
+0xdfa7d880    470  waiting   sem       3903          -  15  0x81ca1000  466  direct daemon
+0xdfa7f380    471  waiting   cvar:port 0xdf11e8d8    -  15  0x81c61000  147  w:466:Enter password
+0xdfe32040    472  zzz                               -  15  0x815d1000  466  w>ScreenSaver Window
+kdebug> reads | grep -i ssh
+Unknown command "reads". Enter "help" to get a list of all supported commands.
+
+kdebug> threads | grep -i stress
+0x80a60040    428  waiting   cvar:team 0xdf8706bc    -  10  0x81828000  428  stress-ng
+0x80a6dcc0    431  waiting   cvar:team 0xdf8700bc    -  10  0x81830000  431  stress-ng
+0xdfa7bd80    436  waiting   mutex     0x82960af4    -  10  0x81848000  436  stress-ng
+0xdfe312c0    437  waiting   mutex     0x82960af4    -  10  0x81844000  437  stress-ng
+0xdfe300c0    438  waiting   mutex     0x829662e4    -  10  0x8184c000  438  stress-ng
+0xdfe30e40    439  waiting   mutex     0x829662e4    -  10  0x81850000  439  stress-ng
+kdebug> threads | grep -i cp
+thread         id  state     wait for  object      cpu pri  stack      team  name
+0x82cc0d80      6  waiting   sem       17            -  21  0x81c11000    1  acpi_task
+0x82cc1200      7  waiting   sem       21            -  21  0x8120d000    1  acpi_notify
+0xdfa71280    128  waiting   sem       5260          -  10  0xcd551000   76  DHCPv6
+0xdfa7a280    451  waiting   cvar:pguq 0x801fffc0    -  10  0x81935000  451  cp
+kdebug> mutex 0x829662e4
+mutex 0x829662e4:
+  name:            bfs journal
+  flags:           0x0
+  holder:          451
+  waiting threads: 439 16 438
+kdebug> q
+Unknown command "q". Enter "help" to get a list of all supported commands.
+
+kdebug> bt 451
+stack trace for thread 451 "cp"
+    kernel stack: 0x81935000 to 0x81939000
+      user stack: 0x71ff7000 to 0x75ff7000
+frame               caller     <image>:function + offset
+ 0 81938bfc (+  80) 8008abd1   <kernel_x86> thread_block + 0x101
+ 1 81938c3c (+  64) 800586fd   <kernel_x86> ConditionVariableEntry<[32m0x81938c80[0m>::Wait(uint32: [34m0x1[0m ([34m1[0m), int64: [34m0[0m) + 0xcd
+ 2 81938cac (+ 112) 8014fde2   <kernel_x86> ModifiedPageQueue<[32m0x80919428[0m>::WaitIfOverQuota(int64: [34m32[0m, int64: [34m0[0m, uint32: [34m0x1[0m ([34m1[0m)) + 0xd2
+ 3 81938d5c (+ 176) 80054462   <kernel_x86> do_cache_io(void*: NULL, void*: NULL, int64: [34m-9109780013079093248[0m, uint32: [34m0x1[0m ([34m1[0m), unsigned long*: [34m0x8159f4e8[0m, [34mtrue[0m) + 0x252
+ 4 81938dcc (+ 112) 80054e51   <kernel_x86> cache_io(void*: NULL, void*: NULL, int64: [34m-9109780013079093248[0m, uint32: [34m0x1[0m ([34m1[0m), unsigned long*: [34m0x81938f58[0m, [34mfalse[0m) + 0x61
+ 5 81938e4c (+ 128) 815878f5   <bfs> Inode<[32m0xdfcdf3c0[0m>::WriteAt[clone .localalias] (Transaction&: [34m0x81938ea4[0m, int64: [34m0[0m, unsigned char const*: [34m0x277a000[0m, unsigned long*: [34m0x81938f58[0m) + 0x485
+ 6 81938ecc (+ 128) 815989d1   <bfs> bfs_write(fs_volume*: [34m0xdfce5060[0m, fs_vnode*: [34m0xdfe24e88[0m, void*: [34m0xdfca97d0[0m, int64: [34m0[0m, void const*: [34m0x277a000[0m, unsigned long*: [34m0x81938f58[0m) + 0xd1
+ 7 81938efc (+  48) 80106139   <kernel_x86> file_write(file_descriptor*: [34m0xdf744300[0m, int64: [34m0[0m, void const*: [34m0x277a000[0m, unsigned long*: [34m0x81938f58[0m) + 0x59
+ 8 81938f4c (+  80) 800f95ad   <kernel_x86> common_user_io(int32: [34m41394176[0m, int64: [34m4295229440[0m, void*: [34m0x277a000[0m, uint32: [34m0x40000[0m ([34m262144[0m), [34mtrue[0m) + 0xed
+ 9 81938fa8 (+  92) 801661b5   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x81938fa8 (end = 0x81939000)
+ eax 0x97          ebx 0x1106278      ecx 0x75ff691c  edx 0x7a690114
+ esi 0x40000       edi 0x40000        ebp 0x75ff6948  esp 0x81938fdc
+ eip 0x7a690114 eflags 0x202     user esp 0x75ff691c
+ vector: 0x63, error code: 0x0
+10 75ff6948 (+   0) 7a690114   <commpage> commpage_syscall + 0x04
+11 75ff6978 (+  48) 00842097   </boot/system/bin/cp> safe_write + 0x27
+12 75ff69b8 (+  64) 0083d7d6   </boot/system/bin/cp> full_write + 0x46
+13 75ff6a38 (+ 128) 00839bd1   </boot/system/bin/cp> copy (nearest) + 0x581
+14 75ff6ae8 (+ 176) 0083a1c4   </boot/system/bin/cp> copy_file_data + 0x1a4
+15 75ff6d38 (+ 592) 0083847a   </boot/system/bin/cp> cached_umask (nearest) + 0x2eea
+16 75ff6d98 (+  96) 008396dd   </boot/system/bin/cp> copy + 0x8d
+17 75ff6e78 (+ 224) 0083479e   </boot/system/bin/cp> usage (nearest) + 0x71e
+18 75ff6f38 (+ 192) 008331a8   </boot/system/bin/cp> main + 0x5d8
+19 75ff6f68 (+  48) 00833450   </boot/system/bin/cp> _start + 0x40
+20 75ff6fa8 (+  64) 00afdf30   </boot/system/runtime_loader> runtime_loader + 0x134
+21 00000000 (+   0) 7a690258   <commpage> commpage_thread_exit + 0x00
+kdebug> q
+Unknown command "q". Enter "help" to get a list of all supported commands.
+
+kdebug> bt 124
+stack trace for thread 124 "sshd"
+    kernel stack: 0xcd561000 to 0xcd565000
+      user stack: 0x71cc6000 to 0x75cc6000
+frame               caller     <image>:function + offset
+ 0 cd564e1c (+  80) 8008abd1   <kernel_x86> thread_block + 0x101
+ 1 cd564e5c (+  64) 800586fd   <kernel_x86> ConditionVariableEntry<[32m0xcd564ec0[0m>::Wait(uint32: [34m0x1[0m ([34m1[0m), int64: [34m0[0m) + 0xcd
+ 2 cd564eec (+ 144) 8006c2ff   <kernel_x86> writev_port_etc + 0x23f
+ 3 cd564f4c (+  96) 8006cf29   <kernel_x86> _user_write_port_etc + 0x89
+ 4 cd564fa8 (+  92) 801661b5   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0xcd564fa8 (end = 0xcd565000)
+ eax 0xe8          ebx 0x57625c       ecx 0x75cc3d6c  edx 0x707cd114
+ esi 0x24          edi 0x75cc3de8     ebp 0x75cc3da8  esp 0xcd564fdc
+ eip 0x707cd114 eflags 0x202     user esp 0x75cc3d6c
+ vector: 0x63, error code: 0x0
+ 5 75cc3da8 (+   0) 707cd114   <commpage> commpage_syscall + 0x04
+ 6 75cc45e8 (+2112) 004d2517   </boot/system/lib/libroot.so> posix_spawnp (nearest) + 0x417
+ 7 75cc4618 (+  48) 004d25fe   </boot/system/lib/libroot.so> syslog + 0x2a
+ 8 75cc4e68 (+2128) 00db95d4   </boot/system/bin/sshd> set_log_handler (nearest) + 0x330
+ 9 75cc53a8 (+1344) 00db97bd   </boot/system/bin/sshd> sshlogv + 0x139
+10 75cc53e8 (+  64) 00db9632   </boot/system/bin/sshd> sshlog + 0x3a
+11 75cc5448 (+  96) 00d9379a   </boot/system/bin/sshd> _start (nearest) + 0x7d2
+12 75cc5478 (+  48) 00d938c0   </boot/system/bin/sshd> _start (nearest) + 0x8f8
+13 75cc5568 (+ 240) 00d94d2f   </boot/system/bin/sshd> _start (nearest) + 0x1d67
+14 75cc5848 (+ 736) 00d97d45   </boot/system/bin/sshd> main + 0x20b1
+15 75cc5878 (+  48) 00d93023   </boot/system/bin/sshd> _start + 0x5b
+16 75cc58b8 (+  64) 00763f30   </boot/system/runtime_loader> runtime_loader + 0x134
+17 00000000 (+   0) 707cd258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 428
+stack trace for thread 428 "stress-ng"
+    kernel stack: 0x81828000 to 0x8182c000
+      user stack: 0x725af000 to 0x765af000
+frame               caller     <image>:function + offset
+ 0 8182be4c (+  80) 8008abd1   <kernel_x86> thread_block + 0x101
+ 1 8182be8c (+  64) 800586fd   <kernel_x86> ConditionVariableEntry<[32m0x8182bed8[0m>::Wait(uint32: [34m0x1[0m ([34m1[0m), int64: [34m0[0m) + 0xcd
+ 2 8182bf4c (+ 192) 80083158   <kernel_x86> _user_wait_for_child + 0x638
+ 3 8182bfa8 (+  92) 801661b5   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x8182bfa8 (end = 0x8182c000)
+ eax 0x2d          ebx 0xbbc278       ecx 0x765ade9c  edx 0x7b36e114
+ esi 0x2           edi 0x765adf68     ebp 0x765adef8  esp 0x8182bfdc
+ eip 0x7b36e114 eflags 0x202     user esp 0x765ade9c
+ vector: 0x63, error code: 0x0
+ 4 765adef8 (+   0) 7b36e114   <commpage> commpage_syscall + 0x04
+ 5 765adf18 (+  32) 00b7fb83   </boot/system/lib/x86/libroot.so> waitpid + 0x23
+ 6 765adf88 (+ 112) 02bdc55c   </boot/system/bin/stress-ng> stress_bogo_max_ops_zero (nearest) + 0xac
+ 7 765ae058 (+ 208) 02d474b7   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0x807
+ 8 765ae528 (+1232) 02bbaedf   </boot/system/bin/stress-ng> main + 0x2f3f
+ 9 765ae558 (+  48) 02bbb2f0   </boot/system/bin/stress-ng> _start + 0x40
+10 765ae598 (+  64) 0257df30   </boot/system/runtime_loader> runtime_loader + 0x134
+11 00000000 (+   0) 7b36e258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 431
+stack trace for thread 431 "stress-ng"
+    kernel stack: 0x81830000 to 0x81834000
+      user stack: 0x722e0000 to 0x762e0000
+frame               caller     <image>:function + offset
+ 0 81833e4c (+  80) 8008abd1   <kernel_x86> thread_block + 0x101
+ 1 81833e8c (+  64) 800586fd   <kernel_x86> ConditionVariableEntry<[32m0x81833ed8[0m>::Wait(uint32: [34m0x1[0m ([34m1[0m), int64: [34m0[0m) + 0xcd
+ 2 81833f4c (+ 192) 80083158   <kernel_x86> _user_wait_for_child + 0x638
+ 3 81833fa8 (+  92) 801661b5   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x81833fa8 (end = 0x81834000)
+ eax 0x2d          ebx 0x24dd278      ecx 0x762df89c  edx 0x7a8d7114
+ esi 0x2           edi 0x762df968     ebp 0x762df8f8  esp 0x81833fdc
+ eip 0x7a8d7114 eflags 0x202     user esp 0x762df89c
+ vector: 0x63, error code: 0x0
+ 4 762df8f8 (+   0) 7a8d7114   <commpage> commpage_syscall + 0x04
+ 5 762df918 (+  32) 024a0b83   </boot/system/lib/x86/libroot.so> waitpid + 0x23
+ 6 762df988 (+ 112) 00be955c   </boot/system/bin/stress-ng> stress_bogo_max_ops_zero (nearest) + 0xac
+ 7 762dfa58 (+ 208) 00d544b7   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0x807
+ 8 762dff28 (+1232) 00bc7edf   </boot/system/bin/stress-ng> main + 0x2f3f
+ 9 762dff58 (+  48) 00bc82f0   </boot/system/bin/stress-ng> _start + 0x40
+10 762dff98 (+  64) 00534f30   </boot/system/runtime_loader> runtime_loader + 0x134
+11 00000000 (+   0) 7a8d7258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 436
+stack trace for thread 436 "stress-ng"
+    kernel stack: 0x81848000 to 0x8184c000
+      user stack: 0x722e0000 to 0x762e0000
+frame               caller     <image>:function + offset
+ 0 8184bcac (+  80) 8008abd1   <kernel_x86> thread_block + 0x101
+ 1 8184bcec (+  64) 8009bafb   <kernel_x86> _mutex_lock(mutex*: [34m0x8159f4e8[0m, void*: [34m0x8159f4e8[0m) + 0x1cb
+ 2 8184bcfc (+  16) 8009bbff   <kernel_x86> recursive_lock_lock + 0x2f
+ 3 8184bd3c (+  64) 8158cb86   <bfs> Journal<[32m0x82960af0[0m>::Lock[clone .localalias] (Transaction*: [34m0x8184bda4[0m, [34mfalse[0m) + 0x26
+ 4 8184bd5c (+  32) 8158e1b4   <bfs> Transaction<[32m0x8184bda4[0m>::Start(Volume*: [34m0x82ce2a00[0m, int64: [34m2097184[0m) + 0x34
+ 5 8184bdcc (+ 112) 81597763   <bfs> bfs_remove_dir(fs_volume*: [34m0x82d0ab18[0m, fs_vnode*: [34m0x82e2e028[0m, char const*: [34m0x8184be04[0m [36m"tmp-stress-ng-revio-436-0"[0m) + 0x53
+ 6 8184bf1c (+ 336) 801130ac   <kernel_x86> dir_remove(int32: [34m7562850[0m, char*: NULL, [34mtrue[0m) + 0x11c
+ 7 8184bf4c (+  48) 801195e3   <kernel_x86> _user_remove_dir + 0x73
+ 8 8184bfa8 (+  92) 801661b5   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x8184bfa8 (end = 0x8184c000)
+ eax 0x7c          ebx 0x24dd278      ecx 0x762deffc  edx 0x7a8d7114
+ esi 0x762df09b    edi 0x24e4070      ebp 0x762df018  esp 0x8184bfdc
+ eip 0x7a8d7114 eflags 0x202     user esp 0x762deffc
+ vector: 0x63, error code: 0x0
+ 9 762df018 (+   0) 7a8d7114   <commpage> commpage_syscall + 0x04
+10 762df038 (+  32) 00bdd28c   </boot/system/bin/stress-ng> shim_force_rmdir + 0x1c
+11 762df068 (+  48) 00bdd304   </boot/system/bin/stress-ng> shim_rmdir + 0x44
+12 762df4b8 (+1104) 00bcab82   </boot/system/bin/stress-ng> stress_fs_temp_dir_rm + 0x52
+13 762df4d8 (+  32) 00bcac26   </boot/system/bin/stress-ng> stress_fs_temp_dir_rm_args + 0x26
+14 762df988 (+1200) 00cb6c10   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0xccd40
+15 762dfa58 (+ 208) 00d5498b   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xcdb
+16 762dff28 (+1232) 00bc7edf   </boot/system/bin/stress-ng> main + 0x2f3f
+17 762dff58 (+  48) 00bc82f0   </boot/system/bin/stress-ng> _start + 0x40
+18 762dff98 (+  64) 00534f30   </boot/system/runtime_loader> runtime_loader + 0x134
+19 00000000 (+   0) 7a8d7258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 437
+stack trace for thread 437 "stress-ng"
+    kernel stack: 0x81844000 to 0x81848000
+      user stack: 0x722e0000 to 0x762e0000
+frame               caller     <image>:function + offset
+ 0 81847cac (+  80) 8008abd1   <kernel_x86> thread_block + 0x101
+ 1 81847cec (+  64) 8009bafb   <kernel_x86> _mutex_lock(mutex*: [34m0x8159f4e8[0m, void*: [34m0x8159f4e8[0m) + 0x1cb
+ 2 81847cfc (+  16) 8009bbff   <kernel_x86> recursive_lock_lock + 0x2f
+ 3 81847d3c (+  64) 8158cb86   <bfs> Journal<[32m0x82960af0[0m>::Lock[clone .localalias] (Transaction*: [34m0x81847da4[0m, [34mfalse[0m) + 0x26
+ 4 81847d5c (+  32) 8158e1b4   <bfs> Transaction<[32m0x81847da4[0m>::Start(Volume*: [34m0x82ce2a00[0m, int64: [34m2097184[0m) + 0x34
+ 5 81847dcc (+ 112) 81597763   <bfs> bfs_remove_dir(fs_volume*: [34m0x82d0ab18[0m, fs_vnode*: [34m0x82e2e028[0m, char const*: [34m0x81847e04[0m [36m"tmp-stress-ng-revio-437-1"[0m) + 0x53
+ 6 81847f1c (+ 336) 801130ac   <kernel_x86> dir_remove(int32: [34m7562850[0m, char*: NULL, [34mtrue[0m) + 0x11c
+ 7 81847f4c (+  48) 801195e3   <kernel_x86> _user_remove_dir + 0x73
+ 8 81847fa8 (+  92) 801661b5   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x81847fa8 (end = 0x81848000)
+ eax 0x7c          ebx 0x24dd278      ecx 0x762deffc  edx 0x7a8d7114
+ esi 0x762df09b    edi 0x24e4070      ebp 0x762df018  esp 0x81847fdc
+ eip 0x7a8d7114 eflags 0x202     user esp 0x762deffc
+ vector: 0x63, error code: 0x0
+ 9 762df018 (+   0) 7a8d7114   <commpage> commpage_syscall + 0x04
+10 762df038 (+  32) 00bdd28c   </boot/system/bin/stress-ng> shim_force_rmdir + 0x1c
+11 762df068 (+  48) 00bdd304   </boot/system/bin/stress-ng> shim_rmdir + 0x44
+12 762df4b8 (+1104) 00bcab82   </boot/system/bin/stress-ng> stress_fs_temp_dir_rm + 0x52
+13 762df4d8 (+  32) 00bcac26   </boot/system/bin/stress-ng> stress_fs_temp_dir_rm_args + 0x26
+14 762df988 (+1200) 00cb6c10   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0xccd40
+15 762dfa58 (+ 208) 00d5498b   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xcdb
+16 762dff28 (+1232) 00bc7edf   </boot/system/bin/stress-ng> main + 0x2f3f
+17 762dff58 (+  48) 00bc82f0   </boot/system/bin/stress-ng> _start + 0x40
+18 762dff98 (+  64) 00534f30   </boot/system/runtime_loader> runtime_loader + 0x134
+19 00000000 (+   0) 7a8d7258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 438
+stack trace for thread 438 "stress-ng"
+    kernel stack: 0x8184c000 to 0x81850000
+      user stack: 0x725af000 to 0x765af000
+frame               caller     <image>:function + offset
+ 0 8184fcac (+  80) 8008abd1   <kernel_x86> thread_block + 0x101
+ 1 8184fcec (+  64) 8009bafb   <kernel_x86> _mutex_lock(mutex*: [34m0x8159f4e8[0m, void*: [34m0x8159f4e8[0m) + 0x1cb
+ 2 8184fcfc (+  16) 8009bbff   <kernel_x86> recursive_lock_lock + 0x2f
+ 3 8184fd3c (+  64) 8158cb86   <bfs> Journal<[32m0x829662e0[0m>::Lock[clone .localalias] (Transaction*: [34m0x8184fda4[0m, [34mfalse[0m) + 0x26
+ 4 8184fd5c (+  32) 8158e1b4   <bfs> Transaction<[32m0x8184fda4[0m>::Start(Volume*: [34m0x82ce5400[0m, int64: [34m1048579[0m) + 0x34
+ 5 8184fdcc (+ 112) 81597763   <bfs> bfs_remove_dir(fs_volume*: [34m0xdfce5060[0m, fs_vnode*: [34m0x82e2e100[0m, char const*: [34m0x8184fe04[0m [36m"tmp-stress-ng-revio-438-0"[0m) + 0x53
+ 6 8184ff1c (+ 336) 801130ac   <kernel_x86> dir_remove(int32: [34m7562850[0m, char*: NULL, [34mtrue[0m) + 0x11c
+ 7 8184ff4c (+  48) 801195e3   <kernel_x86> _user_remove_dir + 0x73
+ 8 8184ffa8 (+  92) 801661b5   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x8184ffa8 (end = 0x81850000)
+ eax 0x7c          ebx 0xbbc278       ecx 0x765ad5fc  edx 0x7b36e114
+ esi 0x765ad69b    edi 0xbc3070       ebp 0x765ad618  esp 0x8184ffdc
+ eip 0x7b36e114 eflags 0x202     user esp 0x765ad5fc
+ vector: 0x63, error code: 0x0
+ 9 765ad618 (+   0) 7b36e114   <commpage> commpage_syscall + 0x04
+10 765ad638 (+  32) 02bd028c   </boot/system/bin/stress-ng> shim_force_rmdir + 0x1c
+11 765ad668 (+  48) 02bd0304   </boot/system/bin/stress-ng> shim_rmdir + 0x44
+12 765adab8 (+1104) 02bbdb82   </boot/system/bin/stress-ng> stress_fs_temp_dir_rm + 0x52
+13 765adad8 (+  32) 02bbdc26   </boot/system/bin/stress-ng> stress_fs_temp_dir_rm_args + 0x26
+14 765adf88 (+1200) 02ca9c10   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0xccd40
+15 765ae058 (+ 208) 02d4798b   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xcdb
+16 765ae528 (+1232) 02bbaedf   </boot/system/bin/stress-ng> main + 0x2f3f
+17 765ae558 (+  48) 02bbb2f0   </boot/system/bin/stress-ng> _start + 0x40
+18 765ae598 (+  64) 0257df30   </boot/system/runtime_loader> runtime_loader + 0x134
+19 00000000 (+   0) 7b36e258   <commpage> commpage_thread_exit + 0x00
+kdebug> 

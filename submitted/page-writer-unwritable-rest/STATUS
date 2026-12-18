@@ -129,3 +129,10 @@ its ranges overlap (4.53-6.75 / 4.25-8.02 s, 27 runs each). No slowdown. evidenc
 checkfs -c /boot after the run (stock 2732 again): 0 / 0, but 546977 blocks "could be freed" (197 at 15:43 before nvmm-audit's
 driver runs and this A/B): being checked (checkfs before and after one write pass with each build).
 The 546977 'could be freed' blocks: from a KDL reset at about 16:31 during nvmm-audit's tests, with files deleted while open (their checkfs at 15:55 showed 197); unchanged by a write pass with either build.
+
+2026-12-18 reviews: dcbeckman APPROVED (first of the 2 approvals; reproduced on real hardware, x86_64 USB 2.0
+disk, build00121: stock hung, fix 8/8). Optional point taken: the comment in IsOverQuota() over-claimed that new
+pages "count in full"; reworded (comment only, no code change), amended to cb4b69bda9, force-pushed with a lease
+over 10e0ef5cec; patch here refreshed; reply on the PR. #1592: dcbeckman COMMENTED, no changes asked.
+Third real-hardware reproduction by the PR watcher: laptop stock 2732, USB disk not full, page writer hung
+2788 s CPU with "vnode is busy!".

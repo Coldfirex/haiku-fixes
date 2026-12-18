@@ -72,7 +72,23 @@ the same tree. Each build was installed as the haiku package; the md5 of the
 kernel and of bfs in /boot/system was checked against the build before each
 run.
 
-TBD
+- VM, x86_64 (SSD), main 1bc93cc89c: hang after 5 minutes, with the cycle
+  above in the kernel debugger.
+- VM, x86_64, an earlier version of this change (`free_vnode()` only): hang
+  after 5 minutes, twice; the page writer spins on several busy /boot nodes.
+- VM, x86_64, this change: 6 phases in 33 minutes, 1248 copies, 0 bad,
+  0 "is busy" lines, 0 panics; `checkfs -c` of the scratch disk clean.
+- Laptop, x86_64 (NVMe /boot, USB disk), this change: 6 phases in 33
+  minutes, 514 copies, 0 bad, 0 "is busy" lines, 0 panics; `checkfs -c` of
+  the USB disk clean. The "could be freed" count of /boot was back to its
+  value from before the soak after a restart.
+- VM, x86_64, main + #1656 + this change: 1300 copies, 0 bad, 0 panics;
+  `checkfs -c` of the scratch disk 0/0/0; /boot the same before the soak,
+  after it, and after a restart.
+- VM, x86_gcc2 (spinning disk), main 1bc93cc89c: hang after 30 minutes,
+  with the same cycle: `cp` holds the /boot journal lock in
+  `WaitIfOverQuota()`, and the vnode undertaker waits for it.
+- VM, x86_gcc2, this change: TBD32
 
 ## Known limits
 
