@@ -10,7 +10,7 @@ VQ() { timeout ${T:-150} sh $H/vm$ID.sh "$1" 2>&1 | clean; }
 die() { log "STOP: $*"; exit 1; }
 booked() { tac $S/t15585/COORDINATION.md | grep -m1 "VM $ID.*BOOKED\|VM $ID.*RELEASED" | grep -q "headless-boot.*VM $ID BOOKED" || die "VM $ID is not booked by me"; }
 up() { # upload <file>: sent through ssh, checked by md5
-	SSH_ASKPASS=$S/askpass.sh SSH_ASKPASS_REQUIRE=force DISPLAY=:0 timeout 120 ssh -o LogLevel=ERROR user@192.168.250.$IP "mkdir -p ~/jr; cat > ~/jr/$1" < $1
+	SSH_ASKPASS=$S/askpass.sh SSH_ASKPASS_REQUIRE=force DISPLAY=:0 timeout 120 ssh -o LogLevel=ERROR user@<lan-prefix>.$IP "mkdir -p ~/jr; cat > ~/jr/$1" < $1
 	[ "$(VQ "md5sum < ~/jr/$1" | cut -c1-32)" = "$(md5sum < $1 | cut -c1-32)" ] || die "upload of $1 failed"; }
 dosnap() { VQ sync; waittask "$($PVE POST /nodes/pve/qemu/$ID/snapshot -d snapname=$SNAP -d vmstate=0 -d description=BFS-journal-tests-headless-boot)" || die "snapshot failed"; log "snapshot $SNAP taken"; }
 build() { local V="${VARIANTS:-stock ab full2}" v; rm -f $OUT/build.log
