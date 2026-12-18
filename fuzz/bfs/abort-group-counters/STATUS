@@ -56,3 +56,24 @@ dd16ad5a35 stacked once it lands.
 that tree. 0001/0002 matter for main (70064ddd03: 0/0/0). Whichever lands first, the other drops its copy on rebase; say so in the PR.
 bfs-reset checked: main's async allocator _Initialize fixes used_blocks after mount; 0001 saves lazily at the first group change
 under fLock, after init, so no stale restore.
+2026-12-18 ~11:10, nvmm-audit: PR plan. My open PR #1495 (bfs-abort-used-blocks, 7e1b61024d: used blocks only, allocator-side save after the
+bot's review) is the place for this. Its branch would be replaced by one commit, 5995331f2d "bfs: restore the used block count and the groups on abort"
+(branch bfs-abort-groups-squash; squash of 055e91541a + 6ffef4edfc onto main 76688df9fd). Its patch-id is e39eac72b835, the same as
+ec97eb2a9b + 70064ddd03 on 1bc93cc89c, which is what bfs-reset tested, so their results cover it exactly. BFS and the block cache
+have not changed on main since 1bc93cc89c. 7e1b61024d is dropped: 6ffef4edfc does its job (lazy save under fLock) in the same place
+as the groups. PR text: PR.md here (draft). Not pushed: the user sees it first. bfs-reset pairs its new-inode PR with #1495.
+Completeness review (squash):
+- SaveGroup() only from AllocationGroup::Allocate()/Free(), both under the allocator lock. The count is saved at the first group change,
+  under the lock, after _Initialize() (which holds the lock until the count is right).
+- The list changes only under the journal lock: TransactionStarted() in Journal::Lock() for transactions and sub transactions, and in
+  Reinitialize() before the groups are deleted (no dangling list). TransactionAborted() reads the list head before taking the lock,
+  safe because the caller owns the journal.
+- Restore uses HOST_ENDIAN_TO_BFS_INT64. off_t is read and written under the lock, so there is no torn 64-bit value on x86.
+- No early return leaves a lock held (RecursiveLocker); no allocation; no new on-disk format; no public ABI. 130+/3- lines.
+- Left over (in Known limits): a failed log write also undoes batched earlier transactions, whose group info is not brought back.
+REVIEW.md: 1.1 SoB, 1.2 Assisted-by present; 1.3 no ported code; 1.4/1.5 in PR.md; 2 size < 400; 3/4 file-system write path =
+high risk: stress run (soak), revert plan present, real hardware still OPEN (asked bfs-reset to add the variant to their laptop slot).
+Search 2026-12-18: RenkuOS PRs (bfs abort / used blocks / allocation group): only mine (#1495 this, #1572, #1502, merged #994). Main
+76688df9fd still has the TODO "this info will be incorrect if something goes wrong later". Haiku master and airos-works/haiku master:
+the same TODO, no fix; r5os main (haiku/src/...): the same TODO. No other open PR touches these files except my own #1496 (Journal),
+#1498, #1508 and #1510 (BlockAllocator); git merge-tree of each with 5995331f2d: 0 conflicts.
