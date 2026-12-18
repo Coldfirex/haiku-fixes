@@ -362,18 +362,6 @@ then fails the assertion in AllocationGroup::Free() (kernel panic, VM 109,
 2026-12-16). Evidence: perf-audit/results/bfs-allocator-assert-109/README.md.
 alan-be has the fix (restore the group counters on abort, on top of #1495).
 
-## VFS: every unlink() frees the parent directory's vnode
-
-common_unlink() (src/system/kernel/fs/vfs.cpp) releases the directory
-vnode with dec_vnode_ref_count(vnode.Detach(), true, false), i.e.
-alwaysFree = true (from bc46fb3e, "vnode undertaker", 2026-08-06). So a
-directory that is not otherwise referenced is freed and read back after
-every unlink, and free_vnode() calls the file system's fsync() for it
-each time. With a durable fsync() that made deleting many files ~30x
-slower on BFS (worked around in bfs-fsync-durable: no log write for
-nodes without open descriptors). Looks unintended for the parent; worth
-asking upstream.
-
 ## BFS: explicit index key-length check (follow-up agreed on #994, merged 2026-12-15)
 Reviewers KevinAdams05 and dcbeckman: check the key length against the index type before
 BPlusTree::Insert() instead of relying on its B_BAD_VALUE. Do it for all three places that use
