@@ -142,3 +142,21 @@ transaction remove_vnode() comes last and wins even if #1572 unremoved it
 contents look deleted). fCreatedInTransaction = false stays at the end.
 WriteAttribute: #1572 adds WriteLockInTransaction() before _RemoveAttribute();
 this fix changes the SetToWritable() failure path below it; both kept.
+
+### VM 108 x86_64: grptest with the abort check (2026-12-18)
+Build 53389c049d = main port + alan-be's abort-group-counters 0001/0002 +
+a TEST ONLY BlockAllocator::CheckAfterAbort() called from Journal::Unlock
+on abort (kernel cf3c15fc, bfs 37e8d3cf, proven loaded; nm CheckAfterAbort 3,
+old listener 0). alan-be's grptest.sh on a 4 GiB scratch BFS (sata0):
+- block size 2048, nearly full volume, 6 rounds x 4 parallel writers/deleters
+  + filler: syslog "GRPCHK aborts 9500, bad 0"; 0 panics; checkfs -c after
+  the abort rounds: 0 not allocated, 0 already set, 0 could be freed.
+- the first stress-ng load (revio 2 + filerace 2, 60 s) then hung for an
+  hour: page writer 51 (scsi/0/0) spinning, ~2.8M ticks kernel time, syslog
+  flooded with "vnode 7:1572867 is busy!", vnode undertaker and all stressors
+  waiting. Same stock quota deadlock as above, this time on the scratch
+  volume (perf-scaling's fix dd16ad5a35). Thread list:
+  evidence/v108f-grptest-hang-ps.txt.
+- Not run because of the hang: block size 1024, the after-load checkfs.
+  Rerun with dd16ad5a35 stacked once it is in.
+VM 108 rolled back and released afterwards.
