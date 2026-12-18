@@ -181,3 +181,4 @@ Lock order fatlock -> file map in dosfs_sync(), file map -> fatlock in the page 
 do this; none of the four commits touches FAT or the file map. Still to do: the same phase on plain main to show it there, then a FAT fix
 (own folder); FAT soak of this change after that. VM rolled back, released to headless-boot.
 - 2026-12-18: PR.md draft written (ABI note for put_vnode_async in headers/os; Other systems still to verify). Left: FAT soak with #1615, REVIEW.md, test summary.
+- 2026-12-18: Other systems checked against the sources (Linux fs/file_table.c __fput_deferred(): delayed_fput_list from interrupt/kthread; FreeBSD vfs_subr.c vput_final()/vdefer_inactive(): VI_DEFINACT, syncer). PR.md updated. Left: FAT soak with #1615 (VM needed), REVIEW.md, test summary.

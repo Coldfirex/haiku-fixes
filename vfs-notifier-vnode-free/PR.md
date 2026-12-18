@@ -38,9 +38,16 @@ uses it needs a kernel that has it.
   and /boot, plus copies) on x86_gcc2; deadlock after about 8 minutes, kernel
   debugger stacks of all three threads.
 - Standard: none; internal kernel behaviour.
-- Other systems: Haiku has the same code. Linux and FreeBSD: TO VERIFY
-  before posting (whether a completion handler can drop the last reference
-  to an unlinked file and free it in that context).
+- Other systems: Haiku has the same code. Linux and FreeBSD also put off
+  the final release when it would run in the wrong context:
+  - Linux `fput()` (fs/file_table.c, `__fput_deferred()`): when the last
+    reference to a file goes in interrupt context or in a kernel thread,
+    `__fput()` is not called there. The file goes on `delayed_fput_list`
+    and a work item releases it later.
+  - FreeBSD `vput_final()` (sys/kern/vfs_subr.c): when the vnode lock
+    cannot be taken as expected, `vdefer_inactive()` marks the vnode
+    `VI_DEFINACT` and leaves `VOP_INACTIVE()` to the syncer ("inactive
+    processing gets deferred to the syncer").
 
 ## Revert plan
 
