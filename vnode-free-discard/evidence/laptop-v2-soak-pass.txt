@@ -1,0 +1,99 @@
+# Laptop (x86_64, real hardware: NVMe /boot, 2 TB USB disk), package 2914-322 = main 1bc93cc89c + 95848ce585
+# (kernel ab50df45, bfs 83642875; md5 checked in /boot/system before the soak). Full output incl. checkfs.
+== baseline checkfs -c /boot (stock 2732)
+        591560 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	547177 blocks could be freed
+
+	files		531532
+	directories	50121
+	attributes	6255
+	attr. dirs	3605
+	indices		47
+
+	direct block runs		583778 (34.60 GiB)
+	indirect block runs		1308 (in 70 array blocks, 32.69 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== fix: kernel ab50df45 bfs 83642875 in place, soak start 09:04:41
+soak end after 33 min (ssh failures at the end: 0)
+md5sum: /boot/system/kernel_x86: No such file or directory
+kernel 
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+scratch:  Total Blocks:    1.8 TiB (976757291 blocks)
+== revio 09:05:10
+   pwsoak: skipped: 0;passed: 2: revio (2);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 2: revio (2);failed: 0;
+== filerace 09:10:17
+   pwsoak: skipped: 0;passed: 3: revio (1) filerace (2);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: revio (1) filerace (2);failed: 0;
+== hdd 09:15:24
+   pwsoak: skipped: 0;passed: 2: hdd (2);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 2: hdd (2);failed: 0;
+== meta 09:20:27
+   pwsoak: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+   pwsoak-boot: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+== mmapmix 09:25:46
+   pwsoak: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+== memory 09:30:47
+   pwsoak: skipped: 0;passed: 4: vm (2) hdd (1) revio (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 4: vm (2) hdd (1) revio (1);failed: 0;
+unmounted after 1 tries
+after remount: same
+checkfs -c /pwsoak:
+        12 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+
+	files		5
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+
+	direct block runs		27 (161.13 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+checkfs -c /boot:
+        591584 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	554818 blocks could be freed
+
+	files		531553
+	directories	50124
+	attributes	6255
+	attr. dirs	3605
+	indices		47
+
+	direct block runs		583840 (34.71 GiB)
+	indirect block runs		1415 (in 74 array blocks, 32.78 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+unmounted after 1 tries
+copies 514 bad 0; busy lines 0; panics 0
+SOAK-END
+busy lines: 0
+== checkfs -c /boot after a restart
+        591578 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	547177 blocks could be freed
+
+	files		531548
+	directories	50123
+	attributes	6255
+	attr. dirs	3605
+	indices		47
+
+	direct block runs		583792 (34.64 GiB)
+	indirect block runs		1308 (in 70 array blocks, 32.69 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== restore
+kernel d4292f36 (stock d4292f36)

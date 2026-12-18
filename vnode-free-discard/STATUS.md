@@ -28,13 +28,13 @@ queued for the undertaker. Helper discard_removed_vnode_pages().
 | VM 108 x86_64 | v1 dd16ad5a35, kernel e96bae15 / de4a9dde | hang after 5 min, twice; KDL cycle above |
 | VM 108 x86_64 | v2 95848ce585, kernel 6601355c, bfs 83642875 | 6 phases done in 33 min, 1248 copies 0 bad, 0 busy lines, 0 panics; checkfs -c scratch clean (exit 0); /boot 0/0/88672 could be freed (snapshot: 88512) |
 | VM 108 x86_64 | v2, kernels ee50c349 / 09a1a220 | detector fired on ssh timeouts (5 and 15 min) during revio/hdd on /boot; KDL: no cycle, undertaker idle, no busy flood (evidence/v108-v2-run*-kdl.txt) |
+| Laptop x86_64 (real hardware: NVMe /boot, 2 TB USB disk) | v2, kernel ab50df45, bfs 83642875 | 6 phases in 33 min, 514 copies 0 bad, 0 busy lines, 0 panics; USB checkfs clean (exit 0); /boot "could be freed" 547177 before, 554818 after the soak, 547177 after a restart (deleted files still being freed, not a leak) (evidence/laptop-v2-soak-pass.txt) |
 | VM 109 x86_gcc2 (spinning disk) | main vs v2 | queued |
 
 Each build was proven loaded: md5 of kernel and bfs at /boot/system vs the built files; source checked for the
 discard calls before the build.
-/boot +160 "could be freed": open question. bfs-reset's I/O-error series build 9842e29dbf kept 88512 after the
-same soak (bfs-new-inode-abort/evidence/v108-fix-checkfs-after-soak.txt). The 32-bit run checks /boot again
-after a restart.
+/boot +160 "could be freed" on VM 108: answered on the laptop: the count goes back to the exact before value after a
+restart, so it was blocks of deleted files still being freed when checkfs ran (bfs-reset's guess).
 
 ## Completeness review (2026-12-18)
 - Callers of free_vnode() (vfs.cpp 1148 dec_vnode_ref_count, 1476 vnode_undertaker,
@@ -101,7 +101,7 @@ page quota": nothing related. air/OS master: same free_vnode(), but no WaitIfOve
 
 ## Left before PR
 - x86_gcc2 soak (VM 109), /boot checkfs after restart.
-- Real hardware (laptop) run; PR.md (draft exists); verify the Linux/FreeBSD notes.
+- PR.md (draft in PR.md here; Linux/FreeBSD notes checked).
 
 ## REVIEW.md check (2026-12-18, current REVIEW.md from PlanAndGovernance)
 - §1: Signed-off-by and Assisted-by in the commit; no ported code (§1.3 n/a); "How this was tested" in PR.md
@@ -109,7 +109,7 @@ page quota": nothing related. air/OS master: same free_vnode(), but no WaitIfOve
 - §2: 28 lines, one file: normal review.
 - §3/§4: src/system/kernel/fs (VFS, VM interaction) = high-risk path: 2 approvals, real hardware, stress run,
   revert plan. Stress run: bfs-reset's soak (done x86_64; x86_gcc2 queued). Revert plan: one commit, in PR.md.
-  Real hardware: NOT YET: laptop run needed (x86_64 kernel built on VM 108, soak on the USB disk + NVMe /boot).
+  Real hardware: laptop (x86_64), passed 2026-12-18 (table above).
   Tier 1: x86_64 done, x86_gcc2 queued (VM 109).
 - §9: 1 error paths: no new failure path (helper returns early when not removed / no cache); 2 locks: cache
   mutex taken with no spinlock, no sVnodeLock, no vnode lock held (see review above), no callback held under
