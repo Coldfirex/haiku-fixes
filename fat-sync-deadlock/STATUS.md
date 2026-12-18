@@ -21,3 +21,11 @@ Haiku 7389c88b57, air/OS (airos-works/haiku eab01b2c90) and R5OS d206ac3407 (bot
 2. Fix: write the file data (sync_all_files()) before taking pm_fatlock in dosfs_sync(); check every other _dosfs_sync() caller
    (they pass data = false) and the lock order of get_vnode() under mnt_mtx.
 3. Soak on both architectures, REVIEW.md, PR.
+
+## First version (4f8243105d) hung on VM 109, x86_gcc2, 2026-12-17
+Stock 2732 kernel, fat of the fix as non-packaged add-on (loaded path checked). Round 1 of fatdl-remote.sh: a sync did not return
+after 8 syncs. Stacks (evidence/v1-vcache-hang-109-x86.txt): sync in sync_all_files() -> put_vnode() -> free_vnode() ->
+dosfs_remove_vnode() -> vcache_vnid_to_loc() waits for the vcache lock (reader), which sync_all_files() already holds as reader;
+stress-ng in dosfs_create() -> vcache_loc_to_vnid() waits for it too, so a writer is queued. Before, pm_fatlock (writer) kept creates
+and removals out during sync_all_files(); the first version took that away. Fixed in e4542959e7: sync_all_files() notes the vnids
+under the lock and gets, syncs and puts the nodes after dropping it. Test runs again.
