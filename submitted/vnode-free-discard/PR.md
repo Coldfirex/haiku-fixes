@@ -88,7 +88,17 @@ run.
 - VM, x86_gcc2 (spinning disk), main 1bc93cc89c: hang after 30 minutes,
   with the same cycle: `cp` holds the /boot journal lock in
   `WaitIfOverQuota()`, and the vnode undertaker waits for it.
-- VM, x86_gcc2, this change: TBD32
+- VM, x86_gcc2, this change: 6 phases in 31 minutes, 608 copies, 0 bad,
+  0 "is busy" lines, 0 panics; `checkfs -c` of the scratch disk 0/0/0. The
+  "could be freed" count of /boot was 536164 just before the soak, 536260
+  after it, and 536164 again after a restart.
+
+On both architectures revio fills the 4 GiB scratch disk at times and then
+fails with "No space left on device". This change frees pages, not blocks.
+On main the soak hangs before it gets that far, so there is no run to compare.
+In one earlier x86_gcc2 run, `cp` also got "No space left on device" 6 times,
+and those 6 copies are counted as bad (short files). In that run the soak
+came right after a main run that hung and had to be reset.
 
 ## Known limits
 

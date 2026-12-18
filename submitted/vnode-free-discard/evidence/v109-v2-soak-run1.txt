@@ -1,0 +1,111 @@
+== baseline checkfs -c /boot (plain snapshot)
+        330589 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	536164 blocks could be freed
+
+	files		299429
+	directories	28435
+	attributes	1661
+	attr. dirs	1017
+	indices		47
+
+	direct block runs		325133 (11.84 GiB)
+	indirect block runs		742 (in 78 array blocks, 6.59 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== fix: kernel 3fe29a32 bfs 03eb478a in place, soak start 12:18:46
+fix: soak end after 30 min
+kernel 3fe29a32
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate15UninitializeJob
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate13InitializeJob
+        bfs   79.9 GiB  58.2 GiB QAM-P-W    27% /dev/disk/scsi/1/0/0/1  
+scratch:  Total Blocks:    4.0 GiB (2097152 blocks)
+== revio 12:18:53
+   pwsoak: skipped: 0;passed: 1: revio (1);failed: 1: revio (1);
+stress-ng: fail:  [434] revio: ftruncate failed, errno=-2147459065 (No space left on device)
+stress-ng: error: [425] revio: [434] terminated with an error, exit status=2 (stressor failed)
+   pwsoak-boot: skipped: 0;passed: 2: revio (2);failed: 0;
+== filerace 12:23:54
+cp: error writing '/pwsoak/copy0': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy1': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy2': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy0': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy2': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy0': No space left on device
+BAD COPY in /pwsoak
+   pwsoak: skipped: 0;passed: 2: filerace (2);failed: 1: revio (1);
+stress-ng: fail:  [1331] revio: ftruncate failed, errno=-2147459065 (No space left on device)
+stress-ng: error: [1325] revio: [1331] terminated with an error, exit status=2 (stressor failed)
+   pwsoak-boot: skipped: 0;passed: 3: revio (1) filerace (2);failed: 0;
+== hdd 12:28:56
+   pwsoak: skipped: 0;passed: 2: hdd (2);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 2: hdd (2);failed: 0;
+== meta 12:33:57
+   pwsoak: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+   pwsoak-boot: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+== mmapmix 12:39:04
+   pwsoak: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+== memory 12:44:07
+   pwsoak: skipped: 0;passed: 4: vm (2) hdd (1) revio (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 4: vm (2) hdd (1) revio (1);failed: 0;
+unmounted after 1 tries
+after remount: same
+checkfs -c /pwsoak:
+        12 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+
+	files		5
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+
+	direct block runs		50 (161.31 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+checkfs -c /boot:
+        330726 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1322695 blocks could be freed
+
+	files		299545
+	directories	28452
+	attributes	1663
+	attr. dirs	1019
+	indices		47
+
+	direct block runs		325360 (12.02 GiB)
+	indirect block runs		845 (in 82 array blocks, 6.68 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+unmounted after 1 tries
+copies 800 bad 6; busy lines 1; panics 0
+SOAK-END
+1
+== fix: checkfs -c /boot after a restart
+        330720 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1322599 blocks could be freed
+
+	files		299540
+	directories	28451
+	attributes	1663
+	attr. dirs	1019
+	indices		47
+
+	direct block runs		325312 (11.95 GiB)
+	indirect block runs		742 (in 78 array blocks, 6.59 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0

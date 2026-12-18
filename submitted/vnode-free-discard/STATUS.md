@@ -1,7 +1,7 @@
 # Modified-page quota deadlock with a removed file's pages
 
-Status (2026-12-18): fix v2 written (branch vnode-free-discard, commit 95848ce585 on main 1bc93cc89c,
-patch here, vfs.cpp only). x86_64 soak passes; x86_gcc2 run queued on VM 109. Not submitted.
+Status (2026-12-18): submitted as RenkuOS/Source#1657 (fork branch vnode-free-discard). Fix v2 written (branch vnode-free-discard, commit 95848ce585 on main 1bc93cc89c,
+patch here, vfs.cpp only). x86_64 and x86_gcc2 soaks pass. Ready for the PR.
 
 ## Bug
 Found by bfs-reset's 6 x 300 s soak (stress-ng revio/filerace/hdd/meta/mmap/vm + file copies on the sata0
@@ -31,7 +31,8 @@ queued for the undertaker. Helper discard_removed_vnode_pages().
 | Laptop x86_64 (real hardware: NVMe /boot, 2 TB USB disk) | v2, kernel ab50df45, bfs 83642875 | 6 phases in 33 min, 514 copies 0 bad, 0 busy lines, 0 panics; USB checkfs clean (exit 0); /boot "could be freed" 547177 before, 554818 after the soak, 547177 after a restart (deleted files still being freed, not a leak) (evidence/laptop-v2-soak-pass.txt) |
 | VM 108 x86_64 (bfs-reset) | 3d05bede18 = main + bfs new-inode fix + 70064ddd03 + 95848ce585 (unchanged) | same soak: 1300 copies 0 bad, 0 panics, 2 busy lines, remount same; checkfs -c scratch 0/0/0, /boot 88512 could be freed before, after and after a restart (bfs-new-inode-abort/evidence/v108g-*) |
 | VM 109 x86_gcc2 (spinning disk) | main 1bc93cc89c, kernel 23291ad7, bfs 03eb478a | hang after 30 min; KDL: cp (451) holds /boot "bfs journal" in WaitIfOverQuota, vnode undertaker waits for it: same cycle (evidence/v109-main-hang-kdl.txt) |
-| VM 109 x86_gcc2 | v2 95848ce585, kernel 3fe29a32, bfs 03eb478a | running |
+| VM 109 x86_gcc2 | v2 95848ce585, kernel 3fe29a32, bfs 03eb478a (run 1, after the main run's hang and reset, no rollback between) | SOAK-END after 30 min (no hang), 800 copies, 6 bad = the 6 cp "No space left on device" errors on the 4 GiB scratch disk in the filerace phase (truncated copies, not wrong data; revio also hit ENOSPC there, as on VM 108); 1 busy line, 0 panics; checkfs -c scratch 0/0/0 exit 0; /boot 0/0, could be freed 536164 at the snapshot, 1322695 after the soak, 1322599 after a restart (no checkfs between the main run's reset and this soak: rerun with one before the soak) (evidence/v109-v2-soak-run1.txt) |
+| VM 109 x86_gcc2 | v2, run 2: fresh snapshot, fix only, kernel da0a03a3 (same source, rebuilt), bfs 03eb478a | SOAK-END after 31 min, 608 copies 0 bad, 0 busy lines, 0 panics (revio hit ENOSPC on the 4 GiB scratch disk again, no cp errors); checkfs -c scratch 0/0/0 exit 0; /boot 0/0, could be freed 536164 just before the soak, 536260 after it, 536164 after a restart. So run 1's extra 786k blocks came from the main run's hang and reset, not from the fix (evidence/v109-v2-soak-pass.txt) |
 
 Each build was proven loaded: md5 of kernel and bfs at /boot/system vs the built files; source checked for the
 discard calls before the build.
@@ -102,7 +103,7 @@ file_cache.cpp (distro/kernel and haiku trees), no discard: same bug, no fix; PR
 page quota": nothing related. air/OS master: same free_vnode(), but no WaitIfOverQuota (no quota): not affected.
 
 ## Left before PR
-- x86_gcc2 soak (VM 109), /boot checkfs after restart.
+- (done 2026-12-18: x86_gcc2 soak passed, /boot unchanged after a restart)
 - PR.md (draft in PR.md here; Linux/FreeBSD notes checked).
 
 ## REVIEW.md check (2026-12-18, current REVIEW.md from PlanAndGovernance)
@@ -112,7 +113,7 @@ page quota": nothing related. air/OS master: same free_vnode(), but no WaitIfOve
 - §3/§4: src/system/kernel/fs (VFS, VM interaction) = high-risk path: 2 approvals, real hardware, stress run,
   revert plan. Stress run: bfs-reset's soak (done x86_64; x86_gcc2 queued). Revert plan: one commit, in PR.md.
   Real hardware: laptop (x86_64), passed 2026-12-18 (table above).
-  Tier 1: x86_64 done, x86_gcc2 queued (VM 109).
+  Tier 1: x86_64 and x86_gcc2 done (VM 109, run 2).
 - §9: 1 error paths: no new failure path (helper returns early when not removed / no cache); 2 locks: cache
   mutex taken with no spinlock, no sVnodeLock, no vnode lock held (see review above), no callback held under
   it; 3 teardown: unmount path unchanged (nodes not removed); 4 lifetimes: node owned by the thread (busy, ref
