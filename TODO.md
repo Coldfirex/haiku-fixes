@@ -550,16 +550,24 @@ unmount OK (a first "busy" was the test's own writer still running). x86_64 reco
 file-cache-disable-endless-flush/: fix written, not built or tested. fsync() hides such errors, too (from reading). Goes on top of page-writer-failed-writes.
 - **BFS: a file with many small attributes cannot be renamed to a much longer name** ("General system error", also with free space; seen 2026-12-17 on both architectures): `_MakeSpaceForSmallData()` gives up if no single attribute in the inode is as big as the space needed. Same code in Haiku. See bfs-aborted-remove/evidence/longmv.sh. Own PR after bfs-aborted-remove.
 
-## VM: per-device page writer asserts in DoublyLinkedList::Remove (stock, found 2026-12-18 by bfs-reset)
-Stock 2732 x86 gcc2 (VM 109), 6x300 s soak with a BFS image on /boot: about 7 min in, ASSERT FAILED
-DoublyLinkedList.h:513 in ModifiedPageQueue::_PageWriter() + 0x950, thread "page writer: /dev/disk/virtual/",
-right after ~28000 "vnode ... is busy!" lines. Screens: usb-disk-removed-request/evidence (bfs-reset).
-Candidate (perf-scaling, from reading, unproven): the neighbor loop in _PageWriter() requeues adjacent modified
-pages (queue.RequeueUnlocked) without checking that they are in this writer's queue; only the first page gets
-the "pageQueue != this" check. A page of the same cache queued before the cache got its device queue would be
-removed from the wrong list. Owner: perf-scaling. Check which list the element was in (KDL) before fixing.
-2026-12-18 narrowed (reading): the assert is in an inlined VMPageQueue::Requeue() (Remove + Add). In
-next_modified_page() the page is the list head, so that one cannot fail; the other inlined one is the neighbor
-loop's queue.RequeueUnlocked(page, true). A vnode cache's queue is fixed at creation (vfs.cpp, vm_create_vnode_cache),
-so how a same-cache neighbor gets into another list is open. Next: kernel with DEBUG_PAGE_QUEUE (Requeue then panics
-with the page's real queue) + bfs-reset's soak (6 x 300 s, BFS image on /boot, x86 gcc2).
+## VM: modified-page quota deadlock with a removed file's pages (stock main, found 2026-12-18 by bfs-reset)
+VM 108 x86_64, main 1bc93cc89c + BFS-only changes, bfs-reset's 6 x 300 s soak on the sata0 scratch disk: hung
+about 10 min in (filerace + revio phase). KDL screens: bfs-new-inode-abort/evidence/v108e-soak-deadlock-kdl*.png.
+"vnode 3:N is busy!" / "vnode 27:N is busy!" flood; both vnodes removed+busy, ref 0. Cycle:
+- vnode undertaker: free_vnode -> bfs_remove_vnode -> Transaction::Start -> waits for the /boot journal lock;
+- syslog_daemon holds that lock: bfs_write -> Inode::WriteAt -> cache_io -> ModifiedPageQueue::WaitIfOverQuota
+  (file_cache.cpp:869, no timeout);
+- the page writers cannot write the removed vnodes' modified pages: AcquireUnreferencedStoreRef -> get_vnode
+  returns B_BUSY ("is busy!") until free_vnode is done, and free_vnode releases the VMCache (and with it those
+  pages) only after the FS remove_vnode call. Each writer holds the cache lock of the page it retries meanwhile.
+Confirmed in KDL: the two removed vnodes' caches (the stress-ng 512 MiB files) hold 131072 + 99680 = 230752 of
+233384 modified pages (98.9%).
+Stock: the quota wait came with de0a0420a8 (in 2732 and main). None of the 8 newer upstream page writer commits
+missing in RenkuOS (c7cfb099b8, 2386043b45, 3a2a886f5a, 573460036c, 8f0f66a250, 562b4f3efb, 3c4dd2a509, 8ee2718f06)
+touches this. Fix idea (owner perf-scaling): in free_vnode(), for a removed vnode, discard its cache's pages before
+the FS remove_vnode call (they are never written anyway); alternative: don't count a deleted vnode's pages toward
+the quota. Next: reproduce on main with the same soak, fix, test both archs, soak, review.
+Folded in: the stock 2732 x86 gcc2 ASSERT DoublyLinkedList.h:513 in _PageWriter() (VM 109, after ~28000 "is busy!"
+lines; screens usb-disk-removed-request/evidence) is most likely #1525 (104f8fa6bf, "page writer must not take pages
+of another queue", merged 2026-12-16), which 2732 lacks: the head page reused in another device's cache, and its
+neighbors requeued into the wrong list. Upstream fixed the same thing in c7cfb099b8. The soak on main did not assert.
