@@ -372,22 +372,6 @@ BPlusTree::Insert() instead of relying on its B_BAD_VALUE. Do it for all three p
 that meaning (#994's Inode index update, #715's removal step, checkfs) in one small PR.
 See merged/bfs-index-enospc/STATUS (2026-12-09 entry).
 
-## BFS: size/last_modified index behind the inode after a crash
-
-Seen 2026-12-05 on VM 108 (x86_64) during boot-disk tests, stock bfs and
-with bfs-index-enospc alike: after a hard reset and the journal replay of
-/boot, "Could not find value in index "size"!" and the same for
-"last_modified" in about 1 of 3 replays (stock 2 of 7, fixed 2 of 6).
-checkfs -c stays clean (it does not compare index entries with the
-inodes). Likely cause (code reading, not verified): a growing file's new
-size is committed with each write transaction, but the size and
-last_modified indices are only updated on close (bfs_free_cookie), using
-the old value kept in memory. A crash while the file is open leaves the
-inode ahead of its index entry; the next update after replay looks for a
-value that is not in the index. Harmless message, but the index is stale
-for that file (queries by size/last_modified can miss it) until it is
-updated. Evidence: hf/merged/bfs-index-enospc/evidence-vm108-resetctl-stock.txt.
-
 ## IPv6 multicast (found 2026-12-08 during PR 802 v2 review; re-scoped 2026-12-12)
 Already done by others: janos-szenfner on main (dce7d495f0 ref leak, baa5890da2 template sync incl. ClearStates in
 the destructor, b46e1f100c) and open PR #1183 (deliver_multicast socket refs, IPv4+IPv6 = the close-while-joined
