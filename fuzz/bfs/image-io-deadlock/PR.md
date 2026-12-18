@@ -1,7 +1,7 @@
 Title: kernel/fs: fix stack overflow and deadlock with volumes in image files
 Branch: vfs-iterative-io-image-file
 
-DRAFT, not submitted: waits for trunc.sh.
+DRAFT, not submitted. trunc.sh done 2026-12-18 (40/40 with and without). Open before posting: rebase check on current main, the REVIEW.md pass in README, the user's OK.
 
 Two problems with a BFS volume that is in an image file. Both come from how a large I/O request is continued: do_iterative_fd_io() splits it into sub requests for at most 8 pieces of the file, and when these are done, the code that reports the finished I/O starts the next 8.
 
@@ -36,6 +36,7 @@ Image files made of 16384 separate pieces on a BFS disk, filled by 4 writers, th
 - An image file inside an image file works on both.
 - x86_64, test kernel in which reads of the image file sometimes fail: 240 reads, 183 right, 57 ended with an error, none with wrong data, no hang.
 - x86_64, 8 `stress-ng` file system loads of 60 s each in an image: all finish, `checkfs` clean.
+- Image file cut while its volume is mounted and being written (x86_64, 40 rounds of 4 writers, the file emptied or cut to 3 MB): with and without the fix, all 40 rounds go on with I/O errors only. Each time, the inner volume unmounts, and afterwards the outer volume unmounts with `checkfs -c` clean. This needs fixes that are still in review (#1592, #1493, #1593 and two more page writer changes); without them both kernels hang alike.
 - Stack use (1), x86_64, a file of 6000 pieces: deepest point 14536 of 20480 bytes without the fix; with it, not deeper than other threads (8040). The double fault itself was not reproduced in a VM; it needs the deeper driver stack of the laptop.
 - Speed, x86_64, 100 MB in an image of 65536 pieces, 5 runs each: write 1.34 to 1.41 s without, 1.19 to 1.73 s with the fix; read 1.34 to 1.41 s and 1.20 to 1.85 s. More spread, no clear difference; a small slowdown cannot be ruled out.
 
