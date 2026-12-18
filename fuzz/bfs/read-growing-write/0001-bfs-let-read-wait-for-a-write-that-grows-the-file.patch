@@ -1,0 +1,98 @@
+From 363db6bf8a209db37dc2c9726e47f37cc2cda758 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 17 Dec 2026 20:21:59 -0600
+Subject: [PATCH 1/2] bfs: let read() wait for a write that grows the file
+
+A write that grows a file raises its size and allocates the new blocks
+in SetFileSize(), and only then copies its data into the file cache. A
+read() in between finds the new range not cached, and reads it from the
+disk: the old contents of the blocks, which may be data of a deleted
+file. POSIX (XSH 2.9.7) requires a read to see all of a write or none
+of it.
+
+Seen with file_cache_truncated_read_test after filling the free space
+with a known byte: that byte came back in reads of the range a growing
+pwrite() was filling, on the nightly's kernel as well.
+
+A growing write already holds fGapLock exclusively from before the
+growth until its data is in the cache, and other writes take it shared.
+bfs_read() now takes it shared as well, through the new
+Inode::ReadFileAt(). Inode::ReadAt() stays as it is for the internal
+reads of attributes and links, some of which run inside a transaction.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Inode.cpp  | 18 ++++++++++++++++++
+ src/add-ons/kernel/file_systems/bfs/Inode.h    |  5 ++++-
+ .../file_systems/bfs/kernel_interface.cpp      |  2 +-
+ 3 files changed, 23 insertions(+), 2 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index de7ec1dfbe..59fa59ab5d 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -1598,6 +1598,24 @@ Inode::ReadAt(off_t pos, uint8* buffer, size_t* _length)
+ }
+ 
+ 
++/*!	Reads file data for read(). Unlike ReadAt(), it waits for a write that
++	grows the file: such a write raises the size and allocates the new blocks
++	before its data is in the file cache, and a read in between would get the
++	old contents of those blocks from the disk, which may be the data of a
++	deleted file.
++	The caller must not hold fLock or be in a transaction: a growing write
++	holds fGapLock while it waits for both.
++*/
++status_t
++Inode::ReadFileAt(off_t pos, uint8* buffer, size_t* _length)
++{
++	rw_lock_read_lock(&fGapLock);
++	status_t status = ReadAt(pos, buffer, _length);
++	rw_lock_read_unlock(&fGapLock);
++	return status;
++}
++
++
+ status_t
+ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
+ 	size_t* _length)
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.h b/src/add-ons/kernel/file_systems/bfs/Inode.h
+index 0f55ced15a..0875086cf7 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.h
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.h
+@@ -146,6 +146,8 @@ public:
+ 									off_t& offset);
+ 
+ 			status_t			ReadAt(off_t pos, uint8* buffer, size_t* length);
++			status_t			ReadFileAt(off_t pos, uint8* buffer,
++									size_t* length);
+ 			status_t			WriteAt(Transaction& transaction, off_t pos,
+ 									const uint8* buffer, size_t* length);
+ 			status_t			FillGapWithZeros(off_t oldSize, off_t newSize);
+@@ -266,7 +268,8 @@ private:
+ 			rw_lock				fGapLock;
+ 				// WriteAt(): held exclusively by a write that grows the file
+ 				// (across the growth, zeroing the gap and its own data),
+-				// shared by all others; always taken before fLock
++				// shared by all others and by ReadFileAt(); always taken
++				// before fLock
+ 			Volume*				fVolume;
+ 			ino_t				fID;
+ 			BPlusTree*			fTree;
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index 1e8e8b8ea7..f6be918a79 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -1448,7 +1448,7 @@ bfs_read(fs_volume* _volume, fs_vnode* _node, void* _cookie, off_t pos,
+ 		return inode->IsDirectory() ? B_IS_A_DIRECTORY : B_BAD_VALUE;
+ 	}
+ 
+-	return inode->ReadAt(pos, (uint8*)buffer, _length);
++	return inode->ReadFileAt(pos, (uint8*)buffer, _length);
+ }
+ 
+ 
+-- 
+2.56.1.windows.2
+

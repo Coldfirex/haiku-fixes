@@ -1,0 +1,15 @@
+State: fix written 2026-12-17, branch bfs-read-growing-write (363db6bf8a, 582d0c0136) on main f975fabb3d, local only. Not built yet.
+Bug: read() returns the old disk contents of blocks a growing write (or a growing ftruncate) has allocated but not filled yet: data of deleted
+files. Found with file_cache_truncated_read_test after filling free space with 0x02 (VM 108, stock 2732 and the file cache fix's kernel);
+details and runs in fuzz/vm/file-cache-short-read/STATUS. POSIX XSH 2.9.7 (read/write atomicity); Linux raises i_size only after the
+page is up to date, and reads of unwritten extents return zeros.
+Search 2026-12-17: RenkuOS PRs and main: none (only #553, the gap lock this builds on). Haiku master, air/OS, R5OS: Inode::ReadAt() is a bare
+file_cache_read() in all three. So no existing fix.
+Fix: 1) bfs_read() -> new Inode::ReadFileAt(), which holds fGapLock shared (growing writes hold it exclusively until their data is cached).
+   ReadAt() unchanged for attribute and symlink reads (some run in a transaction; fGapLock comes before the journal, so they must not take it).
+2) bfs_write_stat() holds fGapLock exclusively for B_STAT_SIZE, before the Transaction (order as in WriteAt: gap lock, journal, fLock);
+   it zeroes the new range after unlocking fLock, so reads and writes could hit the range before.
+Not covered: mmap() reads of the new range (page faults go through the cache directly, no fGapLock). Note in PR.
+Plan: build on VM 108 (b125: bfs base/fix, test programs ftr = pwrite grows, ftrt = ftruncate grows), then laptop: kernel cc9b07cb + bfs.fix,
+pre-filled free space, ftr/ftrt many runs; stress-ng (hdd, iomix, filerace, mmap) + checkfs; a read-latency check during appends (cost);
+then VM 109 32-bit, VM 108 soak; completeness review, REVIEW.md. Lock-order check: no caller of bfs_read holds the journal or fLock.
