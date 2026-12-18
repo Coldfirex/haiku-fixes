@@ -1,6 +1,6 @@
 # t132.sh (Windows side): laptop, image-io fix kernel e039fc43 (+ bfs 1685edac): trunc132 40 rounds, then img132; stock restored after.
-S=/c/Users/Alan/AppData/Local/Temp/claude/s/075058039172/scratchpad; W=$S/lapn/b132
-C=/c/Users/Alan/AppData/Local/Temp/claude/ca7dd5780012f1f0/6fd6e46e-2c50-4c23-87e4-b7a3508b9f30/scratchpad/t15585/COORDINATION.md
+S=$SCRATCH; W=$S/lapn/b132
+C=$SCRATCH0/t15585/COORDINATION.md
 V() { timeout ${T:-30} sh $S/lap.sh "$1" < /dev/null 2>/dev/null; }
 Vin() { timeout 120 sh $S/lap.sh "$1" 2>/dev/null; }
 up() { sleep 90; for i in $(seq 1 80); do m=$(V 'ps | grep -c "[b]in/sleep 999998"'); case "$m" in 0) return 0;; esac; sleep 10; done; return 1; }
