@@ -71,3 +71,11 @@ Round 1 as before (append + close), round 2: after the crash delete f, create g 
 - fix round 2: size==1234 empty, size==4 finds g; "Removing stale index entry" for size and last_modified.
 - round 1 as in runs 1 and 2 (fix removes, stock keeps). checkfs -c exit 0, clean, in all four.
 Evidence: evidence/run3-108-*.txt.
+
+## VM 109 (x86 gcc2, spinning disk), 2026-12-18: same result as x86_64
+bfsidx32.sh: kernel and bfs built in ~/perf32/tree from bfs-index-stale-entry (e85b9df6b9) and main f975fabb3d,
+packed into the installed 2732 package (kernel a27d0286 for both, bfs fix 47f49cb8 / base 03eb478a), md5 checked.
+- fix: round 1 stale entry removed at the close; round 2 (delete, new file g reuses inode 524291) size==1234 empty.
+- stock: round 1 f found by both sizes; round 2 size==1234 finds g (4 bytes).
+- checkfs -c exit 0, clean, in all four. Evidence: evidence/run4-109-*.txt, bfsidx32.sh.
+Left before the PR: a soak of the fix build (normal path unchanged, but file system = heavy stress rule).

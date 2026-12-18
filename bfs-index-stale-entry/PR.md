@@ -31,7 +31,7 @@ A crash test on the scratch disk of each VM, with BFS built with and without thi
 | round 2, after the delete | `size==1234` finds the new 4-byte file (same inode number) | `size==1234` finds nothing |
 
 - x86_64 VM: 3 runs of 2 rounds per build, results as above every time. With the change, the kernel log shows "Removing stale index entry of inode …" for `size` and `last_modified`.
-- x86 gcc2 VM: TODO.
+- x86 gcc2 VM: 1 run of 2 rounds per build (BFS and kernel from main f975fabb3d), the same results.
 - `checkfs -c` reported a clean volume after every round, with and without the change: it does not check index contents, so it cannot see these entries.
 
 ## Known limits
