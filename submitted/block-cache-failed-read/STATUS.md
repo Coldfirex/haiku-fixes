@@ -82,3 +82,5 @@ Still to do: laptop (USB disk, real hardware), then the PR.
 - Sections 3 and 4: kernel block cache = high risk: real hardware (laptop run still to do), stress run (VM soaks of the stack with this
   commit, both architectures, and the FAT soak running now), revert plan in PR.md (one commit, plain revert).
 - Section 9: error path (that is the change), lock order and freed memory: see above; no allocation, no on-disk value, no ABI change.
+
+Submitted 2026-12-17 as https://github.com/RenkuOS/Source/pull/1592 (head b07d941511 on main f975fabb3d, the same commit as 37fbed2e4b by range-diff). Real hardware: the identical commit (f8c5723124) was in the #1572 laptop build (kernel a75ae6c3), soak on the USB disk clean.
