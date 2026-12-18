@@ -1,0 +1,58 @@
+# bfs-new-inode-abort (owner: bfs-reset, claimed 2026-12-17 20:40)
+
+Panic: "transaction N aborted, a new inode is still around!"
+(InodeAllocator::_TransactionListener, block notifier/writer thread).
+Seen 2026-12-17 on VM 108 (x86_64), unplug round 5 (cp -r onto a USB stick
+that is pulled), build joint-bfs-4015 (#1448 kernel fixes + BFS I/O-error
+series). Screen: ../bfs-journal-ioerror/evidence/v108-r5-new-inode-abort.png.
+
+Branch bfs-new-inode-abort 78d61d29a1 on bfs-ioerror-4015 ba22b4a6a6
+(test build: joint-bfs-4015b 9842e29dbf).
+
+## Cause
+Inode::Create() publishes the new vnode (InodeAllocator::Keep()); callers can
+still fail afterwards in the same transaction (CreateAttribute's second
+Create, WriteAttribute / _MakeSpaceForSmallData WriteAt, bfs_create
+file_cache_disable / Done, bfs_create_symlink WriteAt). The abort reverts
+the inode block and directory entry, the vnode stays: a new inode at that
+block would get the stale vnode. Stock BFS can hit it with a full disk too.
+
+## Fix
+- Keep() marks the inode fCreatedInTransaction (only when a vnode exists:
+  not initializing, not BFS_DO_NOT_PUBLISH_VNODE).
+- Inode::TransactionDone(false), called synchronously from Journal::Unlock()
+  after the block cache abort: clear IN_USE/DELETED, set
+  INODE_DONT_FREE_SPACE (space already reverted), remove_vnode(). The flag
+  is cleared on every TransactionDone().
+- Listener + panic removed. Not done in the notifier thread on purpose:
+  hooks run with sCachesLock held; get_vnode/put_vnode there could block or
+  re-enter the journal.
+- Two stock reference leaks fixed so the removed vnode really goes:
+  bfs_create() failing after Inode::Create() (VFS takes the ref only on
+  success, vfs.cpp create_vnode), WriteAttribute() returning on a failed
+  SetToWritable() without ReleaseAttribute().
+
+## Review (2026-12-17)
+- Siblings: all Inode::Create callers checked (bfs_create, symlink,
+  create_dir (puts at once), CreateAttribute, index creation via
+  Volume::CreateIndicesRoot (DO_NOT_PUBLISH: no vnode, flag not set)).
+- Journal failed (fWriteFailed): Unlock keeps success=true, so
+  TransactionDone(true) clears the flag; the unmount-time abort has no
+  inode listeners. The JournalFailed() gate of ba22b4a6a6 is no longer
+  needed for this.
+- Nested transactions: listeners move to the parent, TransactionDone runs
+  once at the outer end. Batched transactions: an abort covers only the
+  current operation (sub-transaction), earlier ones ended already.
+- RemovedInodes list: DELETED cleared, so RemovedFromTransaction() does not
+  add it; bfs_remove_vnode's DONT_FREE_SPACE branch deletes without list
+  removal (same as checkfs use).
+- Locks: remove_vnode() under the journal and inode lock only marks the
+  vnode (refs held by the transaction and the caller).
+- 32/64-bit: no size-dependent code. Style: tabs, 80 cols.
+- REVIEW.md / PR checklist: to do with the PR text.
+
+## Tests
+TODO: VM 108 (queued after perf-scaling, nvmm-audit): build, 5 unplug rounds
+(4 auto = cp -r while pulled), soak. 32-bit on VM 109. Also a direct test
+without USB: attribute writes on a nearly full small image (ENOSPC after
+CreateAttribute).

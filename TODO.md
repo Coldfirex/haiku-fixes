@@ -316,6 +316,10 @@ also had the fsync patch and more concurrent fsync-heavy I/O. Not
 reproduced; left open.
 
 
+## BFS: "transaction aborted, a new inode is still around!" (bfs-reset, 2026-12-17)
+Unplug round 5 on VM 108 (cp -r onto a pulled USB stick). Fix written, untested:
+hf bfs-new-inode-abort/ (78d61d29a1). Tests queued on VM 108.
+
 ## BFS: panic after a journal write error ("last transaction still open")
 
 Fix written, not submitted: hf bfs-journal-ioerror/ (branch bfs-journal-ioerror, on top of bfs-fsync-durable;
