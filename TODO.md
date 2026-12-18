@@ -582,3 +582,21 @@ VM 109); the Renku repository still serves 9.11-2, so `pkgman update coreutils` 
 Haiku), and whether moving the Renku repository to 9.12 is the whole fix. The user also asks for the output to read
 "0 days, H:MM" right after a boot; GNU uptime omits days under one day, so that would be a local change: decide later.
 The VirtualBox VM got coreutils 9.12-1 from the user's update the same day and now prints "up 0:04", so 9.12 fixes it; any machine with the Renku repository's 9.11-2 still shows the bug.
+
+## broadcom43xxn: does not build with gcc 14+, and two callers use the result of void stubs (found 2026-12-18)
+Found by a native full build (jam haiku.hpkg) on the VirtualBox VM, x86_64, gcc 15.3, main 76688df9fd. CI and the
+nightly use gcc 13, where these are warnings, so nothing fails there. With gcc 15, 5 files of
+src/add-ons/kernel/drivers/network/wlan/broadcom43xxn fail (if_brcms.c, brcms/aiutils.c, glue_brcms.c, glue_rx.c,
+glue_tx.c): about 20 functions called with no declaration in scope (snprintf, pci_read_config_dword,
+brcms_glue_chip_report, brcms_c_recv, bcma_host_pci_*, ieee80211_stop_queue, ...) and 3 functions with no return type
+(brcms_c_calc_ack_time/_ba_time/_cts_time, glue_brcms.c:4113, 4131, 4146). Everything else in haiku.hpkg builds.
+Worse than a build break, in the shipped (gcc 13) binary:
+- glue_brcms.c:3275 `phytxant = brcms_c_stf_phytxchain_sel(...)`: the definition (glue_rx.c:673) is a void stub, so
+  phytxant gets whatever is in the return register.
+- glue_brcms.c:3457 `if (brcms_b_txstatus(...))`: also a void stub (glue_rx.c:666), so MI_TFS is set at random.
+  In Linux both return values (u16 / bool morepending).
+- Implicit declarations assume int: check that none of the undeclared functions returns a pointer or 64-bit value.
+To do: check RenkuOS PRs, Haiku (driver is RenkuOS-only, added by rainygirl 2026-10-19, #136), then add the missing
+prototypes/includes and return types, give the two stubs the Linux return types and values. No BCM43224 here, so
+build-only testing plus a careful review; tell the driver's author. Local workaround on the VirtualBox VM:
+build/jam/UserBuildConfig turns the two errors into warnings for this directory.
