@@ -1,0 +1,117 @@
+PANIC: ASSERT FAILED (../src/system/kernel/fs/vfs.cpp:1110): oldRefCount > 0; vnode 0xe9061078
+
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 6053 "checkfs" running on CPU 1
+stack trace for thread 6053 "checkfs"
+    kernel stack: 0x81fd9000 to 0x81fdd000
+      user stack: 0x71432000 to 0x75432000
+frame               caller     <image>:function + offset
+ 0 81fdcb30 (+  32) 801753df   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 81fdcb3c (+  12) 80162c12   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 81fdcb6c (+  48) 800b5740   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 81fdcbbc (+  80) 800b6d67   <kernel_x86> kernel_debugger_loop(char const*: [34m0x1[0m [31m"<???>"[0m, char const*: [34m0x801f8684[0m [36m"Ã˝Å"[0m, char*: [34m0x81fdcc0c[0m, int32: [34m-2146733642[0m) + 0x1a7
+ 4 81fdcc0c (+  80) 800b70af   <kernel_x86> kernel_debugger_internal(char const*: [34m0x1[0m [31m"<???>"[0m, char const*: [34m0x206[0m [31m"<???>"[0m, char*: [34m0x81fdcc2c[0m, int32: [34m-2146733034[0m) + 0x5f
+ 5 81fdcc2c (+  32) 800b742a   <kernel_x86> panic + 0x2a
+ 6 81fdcc8c (+  96) 8010b075   <kernel_x86> dec_vnode_ref_count[clone .isra.0] (vnode*: [34m0xe3801e4c[0m, [34mtrue[0m, [34mtrue[0m) + 0x215
+ 7 81fdccbc (+  48) 80113c23   <kernel_x86> put_vnode + 0x93
+ 8 81fdce2c (+ 368) 81581063   <bfs> FileSystemVisitor<[32m0xe3b05540[0m>::Next() + 0x223
+ 9 81fdceac (+ 128) 81594f16   <bfs> bfs_ioctl(fs_volume*: [34m0xe05bdef0[0m, fs_vnode*: [34m0xe0734ae0[0m, void*: [34m0xe6030150[0m, uint32: [34m0x377b[0m ([34m14203[0m), void*: [34m0x75431624[0m, uint32: [34m0x184[0m ([34m388[0m)) + 0x86
+10 81fdcedc (+  48) 80106330   <kernel_x86> common_ioctl(file_descriptor*: [34m0xe3ce2960[0m, uint32: [34m0x377b[0m ([34m14203[0m), void*: [34m0x75431624[0m, uint32: [34m0x184[0m ([34m388[0m)) + 0x30
+11 81fdcf2c (+  80) 800f94e2   <kernel_x86> fd_ioctl([34mtrue[0m, int32: [34m388[0m, uint32: [34m0x801c51c8[0m, void*: [34m0x801c51c8[0m, uint32: [34m0x14b0a281[0m) + 0x62
+12 81fdcf4c (+  32) 800fa5bf   <kernel_x86> _user_ioctl + 0x2f
+13 81fdcfa8 (+  92) 80166945   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x81fdcfa8 (end = 0x81fdd000)
+ eax 0x99          ebx 0x18e525c      ecx 0x7543155c  edx 0x7cda7114
+ esi 0x5           edi 0x0            ebp 0x75431588  esp 0x81fdcfdc
+ eip 0x7cda7114 eflags 0x202     user esp 0x7543155c
+ vector: 0x63, error code: 0x0
+14 75431588 (+   0) 7cda7114   <commpage> commpage_syscall + 0x04
+15 75431848 (+ 704) 019c3d71   </boot/system/add-ons/disk_syste> BFSPartitionHandle<[32m0x4791c00[0m>::Repair([34mtrue[0m) + 0x469
+16 75431878 (+  48) 013b7ef7   </boot/system/lib/libbe.so> BPartition::Delegate<[32m0x4755340[0m>::Repair([34mtrue[0m) + 0x37
+17 754318a8 (+  48) 013b63aa   </boot/system/lib/libbe.so> BPartition<[32m0x75431914[0m>::Repair(BPartition: [34m0x75431901[0m, [34mtrue[0m) + 0x2e
+18 75431968 (+ 192) 0269c492   </boot/system/bin/checkfs> main + 0x3d6
+19 75431998 (+  48) 0269c06f   </boot/system/bin/checkfs> _start + 0x5b
+20 754319d8 (+  64) 019fdf30   </boot/system/runtime_loader@0x019e5000> <unknown> + 0x18f30
+21 00000000 (+   0) 7cda7258   <commpage> commpage_thread_exit + 0x00
+kdebug> dbt 
+Unknown command "dbt". Enter "help" to get a list of all supported commands.
+
+kdebug> bt 
+stack trace for thread 6053 "checkfs"
+    kernel stack: 0x81fd9000 to 0x81fdd000
+      user stack: 0x71432000 to 0x75432000
+frame               caller     <image>:function + offset
+ 0 81fdc920 (+  32) 800b8347   <kernel_x86> invoke_command_trampoline(void*: [34m0x81fdc984[0m) + 0x17
+ 1 81fdc92c (+  12) 80162c12   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 81fdc95c (+  48) 800b5740   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 81fdc9ac (+  80) 800b8572   <kernel_x86> invoke_debugger_command + 0xe2
+ 4 81fdc9ec (+  64) 800b86ea   <kernel_x86> invoke_pipe_segment(debugger_command_pipe*: [34m0x81fdcad0[0m, int32: [34m0[0m, char*: [34m0x1f00[0m) + 0xea
+ 5 81fdca1c (+  48) 800b87eb   <kernel_x86> invoke_debugger_command_pipe + 0x8b
+ 6 81fdca5c (+  64) 800ba90e   <kernel_x86> ExpressionParser<[32m0x81fdcac8[0m>::_ParseCommandPipe(int&: [34m0x81fdcac4[0m) + 0x1ae
+ 7 81fdca9c (+  64) 800bbebb   <kernel_x86> ExpressionParser<[32m0x81fdcac8[0m>::EvaluateCommand(char const*: [34m0x801f3e00[0m [36m"bt "[0m, int&: [34m0x81fdcac4[0m) + 0x2db
+ 8 81fdcb6c (+ 208) 800bc667   <kernel_x86> evaluate_debug_command + 0x127
+ 9 81fdcbbc (+  80) 800b6e04   <kernel_x86> kernel_debugger_loop(char const*: [34m0x1[0m [31m"<???>"[0m, char const*: [34m0x801f8684[0m [36m"Ã˝Å"[0m, char*: [34m0x81fdcc0c[0m, int32: [34m-2146733642[0m) + 0x244
+10 81fdcc0c (+  80) 800b70af   <kernel_x86> kernel_debugger_internal(char const*: [34m0x1[0m [31m"<???>"[0m, char const*: [34m0x206[0m [31m"<???>"[0m, char*: [34m0x81fdcc2c[0m, int32: [34m-2146733034[0m) + 0x5f
+11 81fdcc2c (+  32) 800b742a   <kernel_x86> panic + 0x2a
+12 81fdcc8c (+  96) 8010b075   <kernel_x86> dec_vnode_ref_count[clone .isra.0] (vnode*: [34m0xe3801e4c[0m, [34mtrue[0m, [34mtrue[0m) + 0x215
+13 81fdccbc (+  48) 80113c23   <kernel_x86> put_vnode + 0x93
+14 81fdce2c (+ 368) 81581063   <bfs> FileSystemVisitor<[32m0xe3b05540[0m>::Next() + 0x223
+15 81fdceac (+ 128) 81594f16   <bfs> bfs_ioctl(fs_volume*: [34m0xe05bdef0[0m, fs_vnode*: [34m0xe0734ae0[0m, void*: [34m0xe6030150[0m, uint32: [34m0x377b[0m ([34m14203[0m), void*: [34m0x75431624[0m, uint32: [34m0x184[0m ([34m388[0m)) + 0x86
+16 81fdcedc (+  48) 80106330   <kernel_x86> common_ioctl(file_descriptor*: [34m0xe3ce2960[0m, uint32: [34m0x377b[0m ([34m14203[0m), void*: [34m0x75431624[0m, uint32: [34m0x184[0m ([34m388[0m)) + 0x30
+17 81fdcf2c (+  80) 800f94e2   <kernel_x86> fd_ioctl([34mtrue[0m, int32: [34m388[0m, uint32: [34m0x801c51c8[0m, void*: [34m0x801c51c8[0m, uint32: [34m0x14b0a281[0m) + 0x62
+18 81fdcf4c (+  32) 800fa5bf   <kernel_x86> _user_ioctl + 0x2f
+19 81fdcfa8 (+  92) 80166945   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x81fdcfa8 (end = 0x81fdd000)
+ eax 0x99          ebx 0x18e525c      ecx 0x7543155c  edx 0x7cda7114
+ esi 0x5           edi 0x0            ebp 0x75431588  esp 0x81fdcfdc
+ eip 0x7cda7114 eflags 0x202     user esp 0x7543155c
+ vector: 0x63, error code: 0x0
+20 75431588 (+   0) 7cda7114   <commpage> commpage_syscall + 0x04
+21 75431848 (+ 704) 019c3d71   </boot/system/add-ons/disk_syste> BFSPartitionHandle<[32m0x4791c00[0m>::Repair([34mtrue[0m) + 0x469
+22 75431878 (+  48) 013b7ef7   </boot/system/lib/libbe.so> BPartition::Delegate<[32m0x4755340[0m>::Repair([34mtrue[0m) + 0x37
+23 754318a8 (+  48) 013b63aa   </boot/system/lib/libbe.so> BPartition<[32m0x75431914[0m>::Repair(BPartition: [34m0x75431901[0m, [34mtrue[0m) + 0x2e
+24 75431968 (+ 192) 0269c492   </boot/system/bin/checkfs> main + 0x3d6
+25 75431998 (+  48) 0269c06f   </boot/system/bin/checkfs> _start + 0x5b
+26 754319d8 (+  64) 019fdf30   </boot/system/runtime_loader@0x019e5000> <unknown> + 0x18f30
+27 00000000 (+   0) 7cda7258   <commpage> commpage_thread_exit + 0x00
+kdebug> co
+bfs: ahci: Probe: port 1 link speed 1.5Gb/s
+Could not open inode at 873519: Device/File/Resource busy
+PANIC: ASSERT FAILED (../src/system/kernel/fs/vfs.cpp:1110): oldRefCount > 0; vnode 0xe9061a98
+
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 6053 "checkfs" running on CPU 1
+stack trace for thread 6053 "checkfs"
+    kernel stack: 0x81fd9000 to 0x81fdd000
+      user stack: 0x71432000 to 0x75432000
+frame               caller     <image>:function + offset
+ 0 81fdcb30 (+  32) 801753df   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 81fdcb3c (+  12) 80162c12   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 81fdcb6c (+  48) 800b5740   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 81fdcbbc (+  80) 800b6d67   <kernel_x86> kernel_debugger_loop(char const*: [34m0x1[0m [31m"<???>"[0m, char const*: [34m0x801f8684[0m [36m"Ã˝Å"[0m, char*: [34m0x81fdcc0c[0m, int32: [34m-2146733642[0m) + 0x1a7
+ 4 81fdcc0c (+  80) 800b70af   <kernel_x86> kernel_debugger_internal(char const*: [34m0x1[0m [31m"<???>"[0m, char const*: [34m0x0[0m [31m"<NULL>"[0m, char*: [34m0x81fdcc2c[0m, int32: [34m-2146733034[0m) + 0x5f
+ 5 81fdcc2c (+  32) 800b742a   <kernel_x86> panic + 0x2a
+ 6 81fdcc8c (+  96) 8010b075   <kernel_x86> dec_vnode_ref_count[clone .isra.0] (vnode*: [34m0xe3801e4c[0m, [34mtrue[0m, [34mtrue[0m) + 0x215
+ 7 81fdccbc (+  48) 80113c23   <kernel_x86> put_vnode + 0x93
+ 8 81fdce2c (+ 368) 81581063   <bfs> FileSystemVisitor<[32m0xe3b05540[0m>::Next() + 0x223
+ 9 81fdceac (+ 128) 81594f16   <bfs> bfs_ioctl(fs_volume*: [34m0xe05bdef0[0m, fs_vnode*: [34m0xe0734ae0[0m, void*: [34m0xe6030150[0m, uint32: [34m0x377b[0m ([34m14203[0m), void*: [34m0x75431624[0m, uint32: [34m0x184[0m ([34m388[0m)) + 0x86
+10 81fdcedc (+  48) 80106330   <kernel_x86> common_ioctl(file_descriptor*: [34m0xe3ce2960[0m, uint32: [34m0x377b[0m ([34m14203[0m), void*: [34m0x75431624[0m, uint32: [34m0x184[0m ([34m388[0m)) + 0x30
+11 81fdcf2c (+  80) 800f94e2   <kernel_x86> fd_ioctl([34mtrue[0m, int32: [34m388[0m, uint32: [34m0x801c51c8[0m, void*: [34m0x801c51c8[0m, uint32: [34m0x14b0a281[0m) + 0x62
+12 81fdcf4c (+  32) 800fa5bf   <kernel_x86> _user_ioctl + 0x2f
+13 81fdcfa8 (+  92) 80166945   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x81fdcfa8 (end = 0x81fdd000)
+ eax 0x99          ebx 0x18e525c      ecx 0x7543155c  edx 0x7cda7114
+ esi 0x5           edi 0x0            ebp 0x75431588  esp 0x81fdcfdc
+ eip 0x7cda7114 eflags 0x202     user esp 0x7543155c
+ vector: 0x63, error code: 0x0
+14 75431588 (+   0) 7cda7114   <commpage> commpage_syscall + 0x04
+15 75431848 (+ 704) 019c3d71   </boot/system/add-ons/disk_syste> BFSPartitionHandle<[32m0x4791c00[0m>::Repair([34mtrue[0m) + 0x469
+16 75431878 (+  48) 013b7ef7   </boot/system/lib/libbe.so> BPartition::Delegate<[32m0x4755340[0m>::Repair([34mtrue[0m) + 0x37
+17 754318a8 (+  48) 013b63aa   </boot/system/lib/libbe.so> BPartition<[32m0x75431914[0m>::Repair(BPartition: [34m0x75431901[0m, [34mtrue[0m) + 0x2e
+18 75431968 (+ 192) 0269c492   </boot/system/bin/checkfs> main + 0x3d6
+19 75431998 (+  48) 0269c06f   </boot/system/bin/checkfs> _start + 0x5b
+20 754319d8 (+  64) 019fdf30   </boot/system/runtime_loader@0x019e5000> <unknown> + 0x18f30
+21 00000000 (+   0) 7cda7258   <commpage> commpage_thread_exit + 0x00
+kdebug> 

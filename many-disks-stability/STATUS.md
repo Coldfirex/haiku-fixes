@@ -24,6 +24,18 @@ Setup: 10 extra 3 GiB disks on Storage (zfs, same host disk): sata1-5 (AHCI), vi
   page-writer-failed-writes) at the end of their VM 109 slot, with a serial port for stacks.
 
 ## Next
-- Result of the #1593 rerun (perf-scaling).
+- Rerun with #1593 and #1511 (perf-scaling, next VM 109 slot).
 - x86_64 on VM 108 (virtio-blk available there), USB and NVMe disks, mixed file systems, a slow disk, mount/unmount
   loop, low memory: the rest of the TODO list.
+
+## Phase 1 rerun with page writer fixes, VM 109, 2026-12-18 (run by perf-scaling)
+Kernel kernel_x86 63e4d85d = main + #1593 (page-writer-unwritable-rest) + the vnode notifier fix (put_vnode_async) +
+page-writer-failed-writes (a0afcc4aa6), package 2732-9412, md5-checked in place. Same load.sh, T=300, same 6 disks
+(sata1-5 + scsi0 3 GiB). Files: phase1-109-pw/.
+- The stress phases finished; no writer or page writer hang this time (stock hung there, see above). Still 380827
+  "vnode N is busy!" lines in the serial log.
+- The final checkfs -c on the first volume panicked, twice after "co": ASSERT FAILED vfs.cpp:1110 oldRefCount > 0 in
+  dec_vnode_ref_count <- put_vnode <- FileSystemVisitor::Next <- bfs_ioctl (BFSPartitionHandle::Repair, check only),
+  right after "Could not open inode at 873519: Device/File/Resource busy" (phase1-109-pw/serial-panic-excerpt.txt).
+  That is the bug #1511 fixes (the checkfs walker puts a node whose get_vnode failed); this kernel did not have #1511.
+- No checkfs counters as a result. Next: rerun with #1511 added (perf-scaling offered their next VM 109 slot).
