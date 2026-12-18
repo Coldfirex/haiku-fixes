@@ -1,6 +1,6 @@
 # scsi-periph-rw10-opcode-only
 
-State: WRITTEN and 32-bit tested 2026-12-18 (VM 109); x86_64 not tested; not submitted. Branch
+State: WRITTEN, tested on 32-bit (VM 109) and x86_64 (VM 108) 2026-12-18; reviews and PR to do. Branch
 scsi-periph-rw10-opcode-only on main 1bc93cc89c, one commit 2267f98fa8 (worktree scratchpad/wt-rw10). Owner: PR
 watcher session (47b9bf). Found by the many-disks stability test (TODO "Stability with many disks attached").
 
@@ -39,7 +39,17 @@ verifyload VERIFY-OK-loaded. With the fix (evidence-109/fix-read-past-end.txt): 
 0 bytes, read at 2000 MiB again ok; mkfs bfs on the 3 GiB disk, mkdir ok, 2.5 GiB file md5 equal after remount,
 checkfs 0/0/0, unmount ok.
 
+## Tests, VM 108 (x86_64), 2026-12-18
+Own snapshot rw-claude, one extra 3 GiB virtio-scsi disk (scsi0 = /dev/disk/scsi/0/0/0); rolled back, deleted, volume
+freed afterwards. Built in own clone ~/rw at 1bc93cc89c, both 0 warnings; nm -S read_write stock 0x45b, fix 0x47b.
+Fix md5 c884425f4cb8cd18845e7bf2bdba88fa, haiku package 9412 with only scsi_periph replaced, verifyload
+VERIFY-OK-loaded. Script evidence-108/test.sh.
+- Stock (evidence-108/stock-read-past-end.txt): read at 2000 MiB ok; read past the end 0 bytes; then the reads at
+  2000 MiB and 1100 MiB both return 0 bytes. Reproduced.
+- Fix (evidence-108/fix-read-past-end.txt): read past the end 0 bytes, reads at 2000 and 1100 MiB still ok; mkfs bfs,
+  past-end read, mkdir ok; 2.5 GiB file md5 equal after remount; checkfs -c 0/0/0 rc 0; unmount rc 0.
+- AHCI 4 GiB disk with the fix: read at 3000 MiB ok, past the end 0 bytes, 3000 MiB again ok (unchanged path).
+
 ## To do before a PR
-1. x86_64 on VM 108: stock vs fix, same sequence; also a past-end read on an AHCI disk (no change expected).
-2. Completeness review (other err_act_invalid_req users: none besides io.cpp; raw command path; scsi_cd uses its own
+1. Completeness review (other err_act_invalid_req users: none besides io.cpp; raw command path; scsi_cd uses its own
    reads?), REVIEW.md check, PR.md with revert plan.
