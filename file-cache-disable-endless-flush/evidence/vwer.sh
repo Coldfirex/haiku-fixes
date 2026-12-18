@@ -43,9 +43,9 @@ for b in fix base; do KB=$(sed -nE "s/^BUILT $b kernel ([0-9a-f]+)/\1/p" $O-buil
 	[ "$($V 'md5sum < /boot/system/kernel_x86_64 | cut -c1-8')" = "$KB" ] || { echo "WRONG KERNEL LOADED PATH"; break; }; echo "== $b: kernel $KB in place"
 	$V "mkfs -t bfs -q $DEV vwer > /dev/null 2>&1 && mkdir -p $M && mount -t bfs $DEV $M && echo mounted || echo 'MOUNT FAILED'" | tee $O-$b.out
 	S0=$($R "wc -c < $SL"); echo "throttle on $(date +%T): $(thr 512 | tail -1)" | tee -a $O-$b.out
-	$V "nohup bash -c '~/vwer/fsyncerr $M > ~/fse-$b.txt 2>&1' > /dev/null 2>&1 < /dev/null &"; sleep 300
+	$V "nohup bash -c '~/vwer/fsyncerr $M fsync > ~/fse-$b.txt 2>&1' > /dev/null 2>&1 < /dev/null & nohup bash -c '~/vwer/fsyncerr $M nocache > ~/fsn-$b.txt 2>&1' > /dev/null 2>&1 < /dev/null &"; sleep 300
 	echo "throttle off $(date +%T): $(thr 0 | tail -1)" | tee -a $O-$b.out; sleep 90
-	$V "cat ~/fse-$b.txt; ps | grep -c '[f]syncerr' | sed 's/^/fsyncerr still running: /'; grep -aE 'PageWriteWrapper|device timeout|Bad data' /var/log/syslog | cut -c1-70 | sort | uniq -c | sort -rn | head -5" 2>&1 | tee -a $O-$b.out
+	$V "cat ~/fse-$b.txt ~/fsn-$b.txt; ps | grep -c '[f]syncerr' | sed 's/^/fsyncerr still running: /'; grep -aE 'PageWriteWrapper|device timeout|Bad data' /var/log/syslog | cut -c1-70 | sort | uniq -c | sort -rn | head -5" 2>&1 | tee -a $O-$b.out
 	$R "tail -c +$S0 $SL" | tr -d '\033\r' | grep -aE "PANIC|ASSERT|deadbeef" | head -5 | tee -a $O-$b.out
 	$V "sync; unmount $M && echo unmounted || echo 'unmount failed'" | tee -a $O-$b.out; done
 thr 0 > /dev/null

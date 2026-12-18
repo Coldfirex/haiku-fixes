@@ -47,3 +47,10 @@ fsyncerr writes 4 MiB and calls fsync().
 - open(O_NOCACHE) was not tested: it ran after the throttle had ended (fsync took the whole stall). Next run:
   O_NOCACHE in a second process during the stall; then x86 gcc2, soak, REVIEW.md, PR.md.
 Evidence: evidence/vwer-108-x86_64.txt, vwer.sh, fsyncerr.c.
+
+## Run 2, VM 108, 2026-12-18: fsync again; O_NOCACHE not decided by a 300 s stall
+fsync() and open(O_NOCACHE) in two processes during the 300 s stall. fsync: fix -1 "Device timeout", base 0,
+both after 285 s. open(b, O_NOCACHE): 3 (success) after 285 s with BOTH kernels: each write request times out
+after 20 s, 14 in a row fill the stall, and the retry after it runs on a working disk. A stall is a transient
+failure; the endless loop needs writes that keep failing. Next: a 900 s stall, so that base keeps retrying
+while fix should return the error after its first round. Evidence: evidence/vwer-108-x86_64-run2.txt.

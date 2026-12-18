@@ -1,5 +1,5 @@
 /*
- * fsyncerr <dir>: run while the disk under <dir> fails writes (throttled past
+ * fsyncerr <dir> [fsync|nocache]: run while the disk under <dir> fails writes (throttled past
  * the AHCI timeout). Writes 4 MiB to <dir>/a and fsync()s it, then writes
  * 4 MiB to <dir>/b and opens it with O_NOCACHE. Prints how long each call
  * took and what it returned.
@@ -47,12 +47,15 @@ int
 main(int argc, char** argv)
 {
 	char a[1024], b[1024];
-	if (argc != 2)
+	if (argc != 2 && argc != 3)
 		return 1;
 	snprintf(a, sizeof(a), "%s/a", argv[1]);
 	snprintf(b, sizeof(b), "%s/b", argv[1]);
 
+	int mode = argc == 3 ? (strcmp(argv[2], "nocache") == 0 ? 2 : 1) : 3;
 	double start = now();
+	if ((mode & 1) == 0)
+		goto nocache;
 	int fd = fill(a);
 	printf("wrote a in %.1f s\n", now() - start);
 	start = now();
@@ -61,6 +64,10 @@ main(int argc, char** argv)
 		status != 0 ? strerror(errno) : "no error", now() - start);
 	fflush(stdout);
 	close(fd);
+	if ((mode & 2) == 0)
+		return 0;
+
+nocache:
 
 	start = now();
 	fd = fill(b);
