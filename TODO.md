@@ -489,8 +489,9 @@ there is public under the user's account, so ask first.
  Minor: Machine ID (CPU|cores|RAM) collides for identical machines.
 
 ## virtio-scsi: disks on the Proxmox virtio-scsi controller are not found (user request, 2026-12-14)
-Cause found 2026-12-17 (PR watcher session): Proxmox puts virtio-scsi-pci disks at target 0, LUN = index; QEMU answers LUN 0
-with qualifier 001b/type 1Fh and the SCSI bus scan stops there. Fix written, not built or tested: scsi-scan-lun0-not-connected/.
+Three causes found 2026-12-17/18 (PR watcher session): the bus scan stops when LUN 0 is empty, the scan sends INQUIRY with an
+uninitialized CDB, and every command carries the LUN in CDB byte 1 (RDPROTECT for SCSI-3). Fixed in scsi-lun-nonzero/:
+32-bit tested on VM 109 (2026-12-18, both cases pass); x86_64 on VM 108, boot time and review still to do.
 Seen on VM 108 (x86_64, hrev60072+2732 nightly, q35, scsihw virtio-scsi-pci)
 while setting up the #1448 unplug test. A volume attached as scsi1 through the
 Proxmox config did not appear in /dev/disk after a hot-add, nor after a full

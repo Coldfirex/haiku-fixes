@@ -1,0 +1,48 @@
+diff --git a/src/add-ons/kernel/bus_managers/scsi/device_scan.cpp b/src/add-ons/kernel/bus_managers/scsi/device_scan.cpp
+index 0bc338429e..db198f6c01 100644
+--- a/src/add-ons/kernel/bus_managers/scsi/device_scan.cpp
++++ b/src/add-ons/kernel/bus_managers/scsi/device_scan.cpp
+@@ -70,6 +70,8 @@ scsi_scan_get_inquiry(scsi_ccb *worker_req, scsi_res_inquiry *new_inquiry_data)
+ 
+ 	SHOW_FLOW0(3, "");
+ 
++	{ uint8 *c = (uint8 *)cmd; dprintf("SCSIDBG inquiry lun %d stale cdb %02x %02x %02x %02x %02x %02x\n", device->target_lun, c[0], c[1], c[2], c[3], c[4], c[5]); }
++	memset(cmd, 0, sizeof(*cmd));
+ 	// in case not whole structure gets transferred, we set remaining data to zero
+ 	memset(new_inquiry_data, 0, sizeof(*new_inquiry_data));
+ 
+@@ -188,7 +190,9 @@ scsi_scan_lun(scsi_bus_info *bus, uchar target_id, uchar target_lun)
+ 	// send a TUR first; unfortunatily, some devices don't like TURing
+ 	// invalid luns apart from lun 0...
+ 	if (device->target_lun == 0) {
+-		if (!scsi_scan_send_tur(worker_req)) {
++		bool turOk = scsi_scan_send_tur(worker_req);
++		dprintf("SCSIDBG lun %d:%d:%d tur ok=%d status=0x%x\n", bus->path_id, target_id, target_lun, turOk, worker_req->subsys_status);
++		if (!turOk) {
+ 			// TBD: need better error code like "device not found"
+ 			res = B_NAME_NOT_FOUND;
+ 			goto err3;
+@@ -198,6 +202,7 @@ scsi_scan_lun(scsi_bus_info *bus, uchar target_id, uchar target_lun)
+ 	// get inquiry data to be used as identification
+ 	// and to check whether there is a device at all
+ 	found = scsi_scan_get_inquiry(worker_req, &new_inquiry_data);
++	dprintf("SCSIDBG lun %d:%d:%d inquiry found=%d status=0x%x byte0=0x%02x\n", bus->path_id, target_id, target_lun, found, worker_req->subsys_status, *(uint8 *)&new_inquiry_data);
+ 
+ 	// A target that has logical units, but none at this LUN, answers with
+ 	// peripheral qualifier 001b and device type 1Fh (SPC-4 6.4.2), as QEMU
+@@ -272,6 +277,7 @@ scsi_scan_bus(scsi_bus_info *bus)
+ 		return B_ERROR;
+ 
+ 	uint initiator_id = inquiry.initiator_id;
++	dprintf("SCSIDBG scan bus %d initiator %u\n", bus->path_id, initiator_id);
+ 
+ 	SHOW_FLOW(3, "initiator_id=%d", initiator_id);
+ 
+@@ -292,6 +298,7 @@ scsi_scan_bus(scsi_bus_info *bus)
+ 			SHOW_FLOW(3, "lun: %d", lun);
+ 
+ 			status_t status = scsi_scan_lun(bus, target_id, lun);
++			dprintf("SCSIDBG bus %d target %u lun %u of %u/%u: 0x%x\n", bus->path_id, target_id, lun, (unsigned)bus->max_target_count, (unsigned)bus->max_lun_count, (unsigned)status);
+ 
+ 			// if there is no device at lun 0, there's probably no device at
+ 			// all, unless the target said it has no device at that LUN only
