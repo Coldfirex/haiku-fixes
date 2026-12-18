@@ -92,3 +92,11 @@ checks them after ftruncate() has returned (lost write). tests/ftg108.sh, 3 x 60
   Append cost: 4000 x 64 KiB appends while cat reads the file: base 11 s / 469 reads, fix 12 s / 514; without readers 8 s vs 7 s.
 So 0002 fixes a real data loss: a write into a file being grown with ftruncate() is overwritten by the zeroing; and readers see the
 blocks' old (deleted) contents. Rolled back (d4292f36). Evidence: evidence/v108-ftg-t130.txt. 32-bit run of ftg: t129, queued on VM 109.
+2026-12-18 PR prep: branch bfs-read-growing-write-main = 850a43dd05 + 0b0a53a002 on main 76688df9fd (cherry-picked clean; patch-id
+c2fec66887a7, the same as the tested 363db6bf8a + 582d0c0136; 0b0a53a002 only adds the ftg result to the message). PR text: PR.md (draft).
+REVIEW.md: 1.1/1.2 trailers present; 1.3 no ported code; 1.4/1.5 in PR.md; 2 size: 3 files, +37/-4 lines; 3/4 file-system write path =
+high risk: real hardware (laptop ftr), stress (stress-ng, soak), revert plan present; 32-bit: x86 gcc2 ftr done, ftg queued (t129).
+9: error paths: RAII lockers only, no early return holds a lock; lock order gap -> transaction -> fLock as in WriteAt(); no allocation;
+no 64-bit/endian change; no public ABI. Tests note: the ftr/ftg before/after pairs had the file-cache pair stacked in both builds; the
+soak ran on main without it, so the PR does not depend on it.
+Open: perf-scaling's quota PR number for the soak line (#YYYY); X32FTG; the user's OK.
