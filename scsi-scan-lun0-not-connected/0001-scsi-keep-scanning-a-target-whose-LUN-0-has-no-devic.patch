@@ -1,0 +1,94 @@
+From 9e7ad92241954c2cc40b149cd385c32bd489ccc1 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 17 Dec 2026 20:29:40 -0600
+Subject: [PATCH] scsi: keep scanning a target whose LUN 0 has no device
+
+The bus scan gave up on a target as soon as LUN 0 did not report a
+connected device. A target that has logical units, but none at LUN 0,
+answers INQUIRY for LUN 0 with peripheral qualifier 001b and device type
+1Fh (SPC-4, standard INQUIRY data). QEMU does that for LUN 0 of a
+virtio-scsi target whose disks sit at other LUNs, which is how Proxmox
+attaches disks to a virtio-scsi-pci controller (scsi-id=0, lun=<index>):
+a disk configured as scsi1 alone was never found.
+
+Treat that answer as "target present" and go on with the other LUNs, as
+Linux does (scsi_probe_and_add_lun() returns SCSI_SCAN_TARGET_PRESENT
+for it). Also correct scsi_periph_qual_not_connected, which had the
+reserved value 2 instead of 001b; nothing used it so far.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ headers/private/drivers/scsi_cmds.h            |  4 ++--
+ .../kernel/bus_managers/scsi/device_scan.cpp   | 18 +++++++++++++++---
+ 2 files changed, 17 insertions(+), 5 deletions(-)
+
+diff --git a/headers/private/drivers/scsi_cmds.h b/headers/private/drivers/scsi_cmds.h
+index 160ce884d8..8a29d9c7de 100644
+--- a/headers/private/drivers/scsi_cmds.h
++++ b/headers/private/drivers/scsi_cmds.h
+@@ -286,9 +286,9 @@ typedef struct scsi_res_inquiry {
+ 
+ enum scsi_peripheral_qualifier {
+ 	scsi_periph_qual_connected = 0,
+-	scsi_periph_qual_not_connected = 2,
++	scsi_periph_qual_not_connected = 1,
+ 	scsi_periph_qual_not_connectable = 3
+-	// value 1 is reserved, values of 4 and above are vendor-specific
++	// value 2 is reserved, values of 4 and above are vendor-specific
+ };
+ 
+ enum scsi_device_type {
+diff --git a/src/add-ons/kernel/bus_managers/scsi/device_scan.cpp b/src/add-ons/kernel/bus_managers/scsi/device_scan.cpp
+index bb0ffe83b5..0bc338429e 100644
+--- a/src/add-ons/kernel/bus_managers/scsi/device_scan.cpp
++++ b/src/add-ons/kernel/bus_managers/scsi/device_scan.cpp
+@@ -161,6 +161,7 @@ scsi_scan_lun(scsi_bus_info *bus, uchar target_id, uchar target_lun)
+ 	status_t res;
+ 	scsi_device_info *device;
+ 	bool found;
++	bool targetPresent;
+ 
+ 	//snooze(1000000);
+ 
+@@ -196,7 +197,15 @@ scsi_scan_lun(scsi_bus_info *bus, uchar target_id, uchar target_lun)
+ 
+ 	// get inquiry data to be used as identification
+ 	// and to check whether there is a device at all
+-	found = scsi_scan_get_inquiry(worker_req, &new_inquiry_data)
++	found = scsi_scan_get_inquiry(worker_req, &new_inquiry_data);
++
++	// A target that has logical units, but none at this LUN, answers with
++	// peripheral qualifier 001b and device type 1Fh (SPC-4 6.4.2), as QEMU
++	// does for LUN 0 when its disks are at other LUNs of the target.
++	targetPresent = found
++		&& new_inquiry_data.device_qualifier == scsi_periph_qual_not_connected
++		&& new_inquiry_data.device_type == scsi_dev_unknown;
++	found = found
+ 		&& new_inquiry_data.device_qualifier == scsi_periph_qual_connected;
+ 
+ 	// get rid of temporary device - as soon as the device is
+@@ -206,6 +215,8 @@ scsi_scan_lun(scsi_bus_info *bus, uchar target_id, uchar target_lun)
+ 	scsi_put_forced_device(device);
+ 
+ 	if (!found) {
++		if (targetPresent)
++			return B_ENTRY_NOT_FOUND;
+ 		// TBD: better error code, s.a.
+ 		return B_NAME_NOT_FOUND;
+ 	}
+@@ -282,8 +293,9 @@ scsi_scan_bus(scsi_bus_info *bus)
+ 
+ 			status_t status = scsi_scan_lun(bus, target_id, lun);
+ 
+-			// if there is no device at lun 0, there's probably no device at all
+-			if (lun == 0 && status != B_OK)
++			// if there is no device at lun 0, there's probably no device at
++			// all, unless the target said it has no device at that LUN only
++			if (lun == 0 && status != B_OK && status != B_ENTRY_NOT_FOUND)
+ 				break;
+ 		}
+ 	}
+-- 
+2.56.1.windows.2
+
