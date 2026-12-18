@@ -62,3 +62,16 @@ surfaces then, so there is no fast-failing round for the fix to stop after. The 
 that fail at once and keep failing, as the "Bad data" of the original case (#1493, image file with more than
 1036 block runs). Next: that reproducer (fuzz/bfs/image-io-deadlock trunc.sh) with and without the fix.
 Evidence: evidence/vwer-108-x86_64-run3-900s.txt.
+
+## Run 4, VM 108 (x86_64), 2026-12-18: the O_NOCACHE loop, reproduced and fixed
+vwerfrag.sh: same two kernels (fix 3ccee85f / base fe4e7484). BFS scratch volume with 2048-byte blocks, frag.c
+makes a file of 8192 separate runs (the #1493 double indirect case, still open): every write-back of it fails
+with "Bad data" ("failed to write 3000 pages"). Then ncopen opens it with O_NOCACHE, as mounting a disk image does.
+- fix: open(O_NOCACHE) = -1 "Bad data" after 0.0 s.
+- base: ncopen still running after 120 s and after 180 s, load average about 1: the endless flush loop of the
+  original case (8 minutes on VM 109 before the reset).
+- Side notes: frag stopped early in both ("filler: I/O error", from page-writer-failed-writes below it). The base
+  kernel's first boot after the fix run hung at the desktop without ssh; a reset booted it normally. Not looked
+  into yet (the stuck laptop looked similar).
+Evidence: evidence/vwerfrag-108-x86_64.txt, vwerfrag.sh, ncopen.c (frag.c: fuzz/bfs/vfs-iterative-io/frag.c).
+Next: x86 gcc2 (VM 109), soak, REVIEW.md, PR.md; it goes on top of page-writer-failed-writes.

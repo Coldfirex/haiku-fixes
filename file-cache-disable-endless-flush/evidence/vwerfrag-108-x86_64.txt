@@ -1,0 +1,30 @@
+216731bc65 kernel/vm: report that modified pages could not be written
+fix: 'return error;' in vm_page_writer.cpp: 1
+jam 0 08:23
+BUILT fix kernel 3ccee85f
+5bffbec16e kernel/vm: fail writes when the page writer cannot write anything
+base: 'return error;' in vm_page_writer.cpp: 0
+jam 0 08:24
+BUILT base kernel fe4e7484
+    upgrade package haiku-r1~beta6_hrev60072_2732-1 to r1~beta6_hrev60072_2914-310 from local file
+== fix: kernel 3ccee85f in place
+frag: filler: I/O error
+      1 KERN: vm_page_write_modified_page_range: failed to write 3000 pages of cache 0xf
+      1 KERN: vm_page_write_modified_page_range: failed to write 2999 pages of cache 0xf
+      1 KERN: vm_page_write_modified_page_range: failed to write 2998 pages of cache 0xf
+after 120 s: open(O_NOCACHE) = -1 (Bad data) after 0.0 s
+ncopen still running: 0
+ 08:28:47  up  0:02,  0 users,  load average: 0.02, 0.02, 0.00
+    upgrade package haiku-r1~beta6_hrev60072_2914-310 to r1~beta6_hrev60072_2914-311 from local file
+VM NOT BACK
+== base, run by hand after a reset (the first boot of the base kernel hung at the desktop)
+frag: filler: I/O error
+      1 KERN: vm_page_write_modified_page_range: failed to write 3000 pages of cache 0xf
+      1 KERN: vm_page_write_modified_page_range: failed to write 2999 pages of cache 0xf
+      1 KERN: vm_page_write_modified_page_range: failed to write 2998 pages of cache 0xf
+after 120 s: 
+ncopen still running: 3
+ 08:45:22  up  0:03,  0 users,  load average: 0.87, 0.34, 0.13
+ 08:46:31  up  0:04,  0 users,  load average: 0.99, 0.49, 0.20
+/boot/system/bin/bash -c ~/vwer/ncopen /vwer/f/target > ~/nco-b   474        1    0    0 
+/boot/home/vwer/ncopen /vwer/f/target                476        1    0    0 
