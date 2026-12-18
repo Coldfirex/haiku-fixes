@@ -89,3 +89,6 @@ file found under its size, no query returns a file of another size or a missing 
   blocks of files deleted while open, lost at the resets; a known stock leak (fuzz/bfs/hard-resets-32bit/STATUS:
   51300 blocks with stock in leak.pl). Same soak with the stock bfs is next, to show it is unchanged.
 Evidence: evidence/soak-109-fix-*.txt, bidxsoak.sh, bidxsoak-remote.sh.
+Stock soak (same script, bfs 03eb478a): index problems 0 (no stale entry arose), checkfs exit 0, 0/0,
+"could be freed" 25628 -> 41267 -> 59549: the leak is stock and not made worse by the fix.
+Evidence: evidence/soak-109-stock-*.txt.
