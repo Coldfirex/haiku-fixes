@@ -580,3 +580,8 @@ UserBuildConfig on the VirtualBox VM. Old plan, only if #1352 is dropped: add th
 prototypes/includes and return types, give the two stubs the Linux return types and values. No BCM43224 here, so
 build-only testing plus a careful review; tell the driver's author. Local workaround on the VirtualBox VM:
 build/jam/UserBuildConfig turns the two errors into warnings for this directory.
+
+## FAT: extendfile() flushes the file's own cache with the node lock held (found 2026-12-18)
+fat-extendfile-flush-deadlock/: stock deadlock under low memory (cp in extendfile -> vn_fsync_buf ->
+file_cache_disable waits for a page the FAT page writer holds; the page writer waits for cp's node lock).
+Seen in the FAT soak of vfs-notifier-vnode-free on VM 108 (control build). Not fixed; owner perf-scaling.

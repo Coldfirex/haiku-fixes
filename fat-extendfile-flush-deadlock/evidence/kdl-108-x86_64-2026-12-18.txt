@@ -1,0 +1,204 @@
+
+Keyboard Requested Halt.
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 250 "w:147:wptest" running on CPU 0
+kdebug> bt 482
+stack trace for thread 482 "stress-ng"
+    kernel stack: 0xffffffff81a10000 to 0xffffffff81a15000
+      user stack: 0x00007f8619685000 to 0x00007f861d685000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81a14490 (+ 144) ffffffff800aa88d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff81a144c0 (+  48) ffffffff800937c6   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff81a14520 (+  96) ffffffff800a4126   <kernel_x86_64> rw_lock_wait(rw_lock*, bool, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&) + 0x86
+ 3 ffffffff81a14560 (+  64) ffffffff800a497a   <kernel_x86_64> _rw_lock_read_lock + 0x7a
+ 4 ffffffff81a145c0 (+  96) ffffffff818d58bd   <fat> get_nth_fat_entry[clone .localalias] (msdosfsmount*, unsigned int, unsigned int) + 0x13d
+ 5 ffffffff81a145e0 (+  32) ffffffff818d5b2e   <fat> iter_csi(csi*, int) + 0x8e
+ 6 ffffffff81a14690 (+ 176) ffffffff818caa3e   <fat> dosfs_get_file_map(fs_volume*, fs_vnode*, long, unsigned long, file_io_vec*, unsigned long*) + 0x16e
+ 7 ffffffff81a14740 (+ 176) ffffffff8005e742   <kernel_x86_64> FileMap::_Cache(long, long) + 0x92
+ 8 ffffffff81a147c0 (+ 128) ffffffff8005e8fc   <kernel_x86_64> FileMap::Translate(long, unsigned long, file_io_vec*, unsigned long*, unsigned long) + 0x7c
+ 9 ffffffff81a148b0 (+ 240) ffffffff8012814f   <kernel_x86_64> do_iterative_fd_io_iterate(void*, IORequest*, bool*) + 0x6f
+10 ffffffff81a14910 (+  96) ffffffff8012873a   <kernel_x86_64> do_iterative_fd_io + 0x10a
+11 ffffffff81a14960 (+  80) ffffffff80128086   <kernel_x86_64> vfs_vnode_io + 0x36
+12 ffffffff81a14ad0 (+ 368) ffffffff801289fe   <kernel_x86_64> vfs_write_pages + 0x9e
+13 ffffffff81a14b50 (+ 128) ffffffff8005a6e9   <kernel_x86_64> write_zeros_to_file(vnode*, void*, long, unsigned long*) + 0x69
+14 ffffffff81a14bd0 (+ 128) ffffffff8005acc1   <kernel_x86_64> write_to_file(file_cache_ref*, void*, long, int, unsigned long, unsigned long, bool, vm_page_reservation*, unsigned long) + 0xa1
+15 ffffffff81a14cd0 (+ 256) ffffffff8005c3bc   <kernel_x86_64> do_cache_io(void*, void*, long, unsigned long, unsigned long*, bool) + 0x37c
+16 ffffffff81a14d50 (+ 128) ffffffff8005ccc9   <kernel_x86_64> cache_io(void*, void*, long, unsigned long, unsigned long*, bool) + 0x49
+17 ffffffff81a14da0 (+  80) ffffffff818d6aa8   <fat> fill_gap_with_zeros(vnode*, long, long) + 0x68
+18 ffffffff81a14e30 (+ 144) ffffffff818cf52a   <fat> dosfs_wstat(fs_volume*, fs_vnode*, stat const*, unsigned int) + 0x3ca
+19 ffffffff81a14f20 (+ 240) ffffffff80126d5c   <kernel_x86_64> _user_write_stat + 0x1ac
+20 ffffffff81a14f30 (+  16) ffffffff80172d78   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81a14f30 (end = 0xffffffff81a14ff8)
+ rax 0x9d                  rbx 0x1063222f3b0         rcx 0x718304846c
+ rdx 0x0                   rsi 0x0                   rdi 0x3
+ rbp 0x7f861d684400         r8 0x80                   r9 0x8
+ r10 0x7f861d684380        r11 0x246                 r12 0x3
+ r13 0x602                 r14 0x0                   r15 0x7f861d684480
+ rip 0x718304846c          rsp 0x7f861d684368     rflags 0x246
+ vector: 0x63, error code: 0x0
+21 00007f861d684400 (+   0) 000000718304846c   </boot/system/lib/libroot.so> _kern_write_stat + 0x0c
+22 00007f861d6848c0 (+1216) 00000071ed40e610   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0xc6fa0
+23 00007f861d6849b0 (+ 240) 00000071ed495116   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xc26
+24 00007f861d684f10 (+1376) 00000071ed329653   </boot/system/bin/stress-ng> main + 0x1ae3
+25 00007f861d684f40 (+  48) 00000071ed32b18e   </boot/system/bin/stress-ng> _start + 0x3e
+26 00007f861d684f80 (+  64) 00000238cb137144   </boot/system/runtime_loader> runtime_loader + 0x124
+27 0000000000000000 (+   0) 00007fffffd90258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 483
+stack trace for thread 483 "stress-ng"
+    kernel stack: 0xffffffff81a06000 to 0xffffffff81a0b000
+      user stack: 0x00007f8619685000 to 0x00007f861d685000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81a0a490 (+ 144) ffffffff800aa88d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff81a0a4c0 (+  48) ffffffff800937c6   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff81a0a520 (+  96) ffffffff800a4126   <kernel_x86_64> rw_lock_wait(rw_lock*, bool, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&) + 0x86
+ 3 ffffffff81a0a560 (+  64) ffffffff800a497a   <kernel_x86_64> _rw_lock_read_lock + 0x7a
+ 4 ffffffff81a0a5c0 (+  96) ffffffff818d58bd   <fat> get_nth_fat_entry[clone .localalias] (msdosfsmount*, unsigned int, unsigned int) + 0x13d
+ 5 ffffffff81a0a5e0 (+  32) ffffffff818d5b2e   <fat> iter_csi(csi*, int) + 0x8e
+ 6 ffffffff81a0a690 (+ 176) ffffffff818caa3e   <fat> dosfs_get_file_map(fs_volume*, fs_vnode*, long, unsigned long, file_io_vec*, unsigned long*) + 0x16e
+ 7 ffffffff81a0a740 (+ 176) ffffffff8005e742   <kernel_x86_64> FileMap::_Cache(long, long) + 0x92
+ 8 ffffffff81a0a7c0 (+ 128) ffffffff8005e8fc   <kernel_x86_64> FileMap::Translate(long, unsigned long, file_io_vec*, unsigned long*, unsigned long) + 0x7c
+ 9 ffffffff81a0a8b0 (+ 240) ffffffff8012814f   <kernel_x86_64> do_iterative_fd_io_iterate(void*, IORequest*, bool*) + 0x6f
+10 ffffffff81a0a910 (+  96) ffffffff8012873a   <kernel_x86_64> do_iterative_fd_io + 0x10a
+11 ffffffff81a0a960 (+  80) ffffffff80128086   <kernel_x86_64> vfs_vnode_io + 0x36
+12 ffffffff81a0aad0 (+ 368) ffffffff801289fe   <kernel_x86_64> vfs_write_pages + 0x9e
+13 ffffffff81a0ab50 (+ 128) ffffffff8005a6e9   <kernel_x86_64> write_zeros_to_file(vnode*, void*, long, unsigned long*) + 0x69
+14 ffffffff81a0abd0 (+ 128) ffffffff8005acc1   <kernel_x86_64> write_to_file(file_cache_ref*, void*, long, int, unsigned long, unsigned long, bool, vm_page_reservation*, unsigned long) + 0xa1
+15 ffffffff81a0acd0 (+ 256) ffffffff8005c3bc   <kernel_x86_64> do_cache_io(void*, void*, long, unsigned long, unsigned long*, bool) + 0x37c
+16 ffffffff81a0ad50 (+ 128) ffffffff8005ccc9   <kernel_x86_64> cache_io(void*, void*, long, unsigned long, unsigned long*, bool) + 0x49
+17 ffffffff81a0ada0 (+  80) ffffffff818d6aa8   <fat> fill_gap_with_zeros(vnode*, long, long) + 0x68
+18 ffffffff81a0ae30 (+ 144) ffffffff818cf52a   <fat> dosfs_wstat(fs_volume*, fs_vnode*, stat const*, unsigned int) + 0x3ca
+19 ffffffff81a0af20 (+ 240) ffffffff80126d5c   <kernel_x86_64> _user_write_stat + 0x1ac
+20 ffffffff81a0af30 (+  16) ffffffff80172d78   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81a0af30 (end = 0xffffffff81a0aff8)
+ rax 0x9d                  rbx 0x1063222f740         rcx 0x718304846c
+ rdx 0x0                   rsi 0x0                   rdi 0x3
+ rbp 0x7f861d684400         r8 0x80                   r9 0x8
+ r10 0x7f861d684380        r11 0x246                 r12 0x3
+ r13 0x602                 r14 0x0                   r15 0x7f861d684480
+ rip 0x718304846c          rsp 0x7f861d684368     rflags 0x246
+ vector: 0x63, error code: 0x0
+21 00007f861d684400 (+   0) 000000718304846c   </boot/system/lib/libroot.so> _kern_write_stat + 0x0c
+22 00007f861d6848c0 (+1216) 00000071ed40e610   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0xc6fa0
+23 00007f861d6849b0 (+ 240) 00000071ed495116   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xc26
+24 00007f861d684f10 (+1376) 00000071ed329653   </boot/system/bin/stress-ng> main + 0x1ae3
+25 00007f861d684f40 (+  48) 00000071ed32b18e   </boot/system/bin/stress-ng> _start + 0x3e
+26 00007f861d684f80 (+  64) 00000238cb137144   </boot/system/runtime_loader> runtime_loader + 0x124
+27 0000000000000000 (+   0) 00007fffffd90258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 479
+stack trace for thread 479 "cp"
+    kernel stack: 0xffffffff81a0b000 to 0xffffffff81a10000
+      user stack: 0x00007ffe85eed000 to 0x00007ffe89eed000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81a0fc70 (+ 144) ffffffff800aa88d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff81a0fca0 (+  48) ffffffff800937c6   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff81a0fcf0 (+  80) ffffffff8016971f   <kernel_x86_64> VMCache::FlushAndRemoveAllPages() + 0xef
+ 3 ffffffff81a0fd20 (+  48) ffffffff8005d883   <kernel_x86_64> file_cache_disable + 0xa3
+ 4 ffffffff81a0fd50 (+  48) ffffffff818c914c   <fat> vn_fsync_buf + 0x3c
+ 5 ffffffff81a0fdf0 (+ 160) ffffffff818c5c13   <fat> extendfile + 0x243
+ 6 ffffffff81a0fe50 (+  96) ffffffff818c3b2c   <fat> deextend.localalias + 0x9c
+ 7 ffffffff81a0fed0 (+ 128) ffffffff818cdbc7   <fat> dosfs_write(fs_volume*, fs_vnode*, void*, long, void const*, unsigned long*) + 0x247
+ 8 ffffffff81a0ff20 (+  80) ffffffff80104933   <kernel_x86_64> common_user_io(int, long, void*, unsigned long, bool) + 0x153
+ 9 ffffffff81a0ff30 (+  16) ffffffff80172d78   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81a0ff30 (end = 0xffffffff81a0fff8)
+ rax 0x97                  rbx 0x40000               rcx 0x36e314b40c
+ rdx 0xc6fa094000          rsi 0xffffffffffffffff    rdi 0x4
+ rbp 0x7ffe89eec790         r8 0xc6fa013000           r9 0xc6fa094001
+ r10 0x40000               r11 0x202                 r12 0x40000
+ r13 0xc6fa094000          r14 0x4                   r15 0x40000
+ rip 0x36e314b40c          rsp 0x7ffe89eec778     rflags 0x202
+ vector: 0x63, error code: 0x0
+10 00007ffe89eec790 (+   0) 00000036e314b40c   </boot/system/lib/libroot.so> _kern_write + 0x0c
+11 00007ffe89eec7c0 (+  48) 000001269f1cf996   </boot/system/bin/cp> safe_write + 0x26
+12 00007ffe89eec7f0 (+  48) 000001269f1cb2ee   </boot/system/bin/cp> full_write + 0x3e
+13 00007ffe89eec870 (+ 128) 000001269f1c7d11   </boot/system/bin/cp> copy (nearest) + 0x461
+14 00007ffe89eec930 (+ 192) 000001269f1c8344   </boot/system/bin/cp> copy_file_data + 0x2c4
+15 00007ffe89eecc70 (+ 832) 000001269f1c67a6   </boot/system/bin/cp> cached_umask (nearest) + 0x2ca6
+16 00007ffe89eeccc0 (+  80) 000001269f1c7928   </boot/system/bin/cp> copy + 0x78
+17 00007ffe89eecde0 (+ 288) 000001269f1c2df4   </boot/system/bin/cp> usage (nearest) + 0x7e4
+18 00007ffe89eecec0 (+ 224) 000001269f1c1694   </boot/system/bin/cp> main + 0x624
+19 00007ffe89eecef0 (+  48) 000001269f1c192e   </boot/system/bin/cp> _start + 0x3e
+20 00007ffe89eecf30 (+  64) 000001fccc561144   </boot/system/runtime_loader> runtime_loader + 0x124
+21 0000000000000000 (+   0) 00007fffffde1258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 472
+stack trace for thread 472 "stress-ng"
+    kernel stack: 0xffffffff81998000 to 0xffffffff8199d000
+      user stack: 0x00007f8619685000 to 0x00007f861d685000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8199cd70 (+ 144) ffffffff800aa88d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff8199cda0 (+  48) ffffffff800937c6   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff8199ce00 (+  96) ffffffff8005fff9   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0xc9
+ 3 ffffffff8199cf20 (+ 288) ffffffff8008bb9f   <kernel_x86_64> _user_wait_for_child + 0x66f
+ 4 ffffffff8199cf30 (+  16) ffffffff80172d78   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff8199cf30 (end = 0xffffffff8199cff8)
+ rax 0x2d                  rbx 0x0                   rcx 0x7183047d6c
+ rdx 0x7f861d6847f0        rsi 0x8                   rdi 0xffffffff
+ rbp 0x7f861d684850         r8 0x7f861d684c38         r9 0x7f861d684c39
+ r10 0x0                   r11 0x206                 r12 0x0
+ r13 0x7f861d684884        r14 0x7f861d684c39        r15 0x1063222fa80
+ rip 0x7183047d6c          rsp 0x7f861d6847e8     rflags 0x206
+ vector: 0x63, error code: 0x0
+ 5 00007f861d684850 (+   0) 0000007183047d6c   </boot/system/lib/libroot.so> _kern_wait_for_child + 0x0c
+ 6 00007f861d6848c0 (+ 112) 00000071ed346d4c   </boot/system/bin/stress-ng> stress_bogo_max_ops_zero (nearest) + 0x8c
+ 7 00007f861d6849b0 (+ 240) 00000071ed494cf4   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0x804
+ 8 00007f861d684f10 (+1376) 00000071ed329653   </boot/system/bin/stress-ng> main + 0x1ae3
+ 9 00007f861d684f40 (+  48) 00000071ed32b18e   </boot/system/bin/stress-ng> _start + 0x3e
+10 00007f861d684f80 (+  64) 00000238cb137144   </boot/system/runtime_loader> runtime_loader + 0x124
+11 0000000000000000 (+   0) 00007fffffd90258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 54
+stack trace for thread 54 "page writer: /dev/disk/scsi/1/0"
+    kernel stack: 0xffffffff81366000 to 0xffffffff8136b000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8136ae00 (+ 144) ffffffff800aa88d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff8136ae50 (+  80) ffffffff800938bf   <kernel_x86_64> thread_block_with_timeout + 0xdf
+ 2 ffffffff8136aeb0 (+  96) ffffffff8006006b   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0x13b
+ 3 ffffffff8136afb0 (+ 256) ffffffff8015f1aa   <kernel_x86_64> ModifiedPageQueue::_PageWriter() + 0x6ea
+ 4 ffffffff8136afd0 (+  32) ffffffff80096358   <kernel_x86_64> common_thread_entry(void*) + 0x38
+ 5 0000000000000000 (+   0) ffffffff8136afe0   256:page writer: /dev/disk/scsi/1/0@0xffffffff81366000 + 0x4fe0
+kdebug> bt 53
+stack trace for thread 53 "scsi notifier 2"
+    kernel stack: 0xffffffff81393000 to 0xffffffff81398000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81397eb0 (+ 144) ffffffff800aa88d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff81397ee0 (+  48) ffffffff800937c6   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff81397f40 (+  96) ffffffff8005fff9   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0xc9
+ 3 ffffffff81397fb0 (+ 112) ffffffff800f0ebc   <kernel_x86_64> IOSchedulerSimple::_RequestNotifier() + 0x17c
+ 4 ffffffff81397fd0 (+  32) ffffffff80096358   <kernel_x86_64> common_thread_entry(void*) + 0x38
+ 5 0000000000000000 (+   0) ffffffff81397fe0   265:scsi notifier 2_53_kstack@0xffffffff81393000 + 0x4fe0
+kdebug> bt 51
+stack trace for thread 51 "page writer: /dev/disk/scsi/0/0"
+    kernel stack: 0xffffffff81389000 to 0xffffffff8138e000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8138dc60 (+ 144) ffffffff800aa88d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff8138dc90 (+  48) ffffffff800937c6   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff8138dcf0 (+  96) ffffffff800a4126   <kernel_x86_64> rw_lock_wait(rw_lock*, bool, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&) + 0x86
+ 3 ffffffff8138dd30 (+  64) ffffffff800a497a   <kernel_x86_64> _rw_lock_read_lock + 0x7a
+ 4 ffffffff8138dd80 (+  80) ffffffff818cb651   <fat> dosfs_io(fs_volume*, fs_vnode*, void*, IORequest*) + 0xe1
+ 5 ffffffff8138ddd0 (+  80) ffffffff80128086   <kernel_x86_64> vfs_vnode_io + 0x36
+ 6 ffffffff8138ddf0 (+  32) ffffffff8005eee3   <kernel_x86_64> VMVnodeCache::WriteAsync(long, generic_io_vec const*, unsigned long, unsigned long, unsigned int, AsyncIOCallback*) + 0x23
+ 7 ffffffff8138de30 (+  64) ffffffff8015d2d7   <kernel_x86_64> PageWriteTransfer::Schedule(unsigned int) + 0x47
+ 8 ffffffff8138deb0 (+ 128) ffffffff8015d76a   <kernel_x86_64> PageWriterRun::Go() + 0x6a
+ 9 ffffffff8138dfb0 (+ 256) ffffffff8015eeba   <kernel_x86_64> ModifiedPageQueue::_PageWriter() + 0x3fa
+10 ffffffff8138dfd0 (+  32) ffffffff80096358   <kernel_x86_64> common_thread_entry(void*) + 0x38
+11 0000000000000000 (+   0) ffffffff8138dfe0   263:page writer: /dev/disk/scsi/0/0@0xffffffff81389000 + 0x4fe0
+kdebug> bt 16
+stack trace for thread 16 "vnode undertaker"
+    kernel stack: 0xffffffff811ca000 to 0xffffffff811cf000
+frame                       caller             <image>:function + offset
+ 0 ffffffff811ceed0 (+ 144) ffffffff800aa88d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff811cef00 (+  48) ffffffff800937c6   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff811cef60 (+  96) ffffffff8005fff9   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0xc9
+ 3 ffffffff811cefb0 (+  80) ffffffff80117663   <kernel_x86_64> vnode_undertaker(void*) + 0x193
+ 4 ffffffff811cefd0 (+  32) ffffffff80096358   <kernel_x86_64> common_thread_entry(void*) + 0x38
+ 5 0000000000000000 (+   0) ffffffff811cefe0   160:vnode undertaker_16_kstack@0xffffffff811ca000 + 0x4fe0
+kdebug> bt 17
+stack trace for thread 17 "block notifier/writer"
+    kernel stack: 0xffffffff811cf000 to 0xffffffff811d4000
+frame                       caller             <image>:function + offset
+ 0 ffffffff811d3c10 (+ 144) ffffffff800aa88d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff811d3c60 (+  80) ffffffff800938bf   <kernel_x86_64> thread_block_with_timeout + 0xdf
+ 2 ffffffff811d3d00 (+ 160) ffffffff8007860e   <kernel_x86_64> switch_sem_etc + 0x2de
+ 3 ffffffff811d3fb0 (+ 688) ffffffff80054bb0   <kernel_x86_64> block_notifier_and_writer(void*) + 0x40
+ 4 ffffffff811d3fd0 (+  32) ffffffff80096358   <kernel_x86_64> common_thread_entry(void*) + 0x38
+ 5 0000000000000000 (+   0) ffffffff811d3fe0   161:block notifier/writer_17_kstack@0xffffffff811cf000 + 0x4fe0
+kdebug> 
