@@ -53,5 +53,11 @@ again leave unmount and the writing thread stuck.
   in the test setup).
 - `mmc_disk` has the same early returns; it is left for a separate
   change.
+- This lets the kernel get through a pulled disk; it does not make BFS
+  on that disk handle the errors. Pulling the disk during `cp -r` onto it
+  can still stop the kernel in BFS (a file created in an aborted
+  transaction: "transaction N aborted, inode ... still around!"); that is
+  a separate BFS fix, which plain main needs anyway: a full disk reaches
+  the same panic.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
