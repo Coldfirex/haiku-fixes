@@ -51,7 +51,7 @@ or scsi_async_io; #1029/#1202/
 #1028 are virtio_pci. RenkuOS main 1bc93cc89c: no change in bus_managers/scsi or scsi_cmds.h since f975fabb3d.
 Haiku master (2026-12-18): same INQUIRY code without memset, same unconditional LUN copy in scsi_async_io().
 Both lines date from the original bus manager import (1450572a5d, 2004-06-07).
-TODO: check air/OS and R5OS for bugs 2 and 3 before the PR (bug 1 was checked there on 2026-12-17).
+air/OS (airos-works/haiku master) and R5OS (r5os main, haiku/) checked 2026-12-18: same code for all three bugs.
 
 ## Tests, VM 109 (x86_gcc2 hybrid, hrev60072+2732, q35, scsihw virtio-scsi-pci), 2026-12-18
 Build: own clone ~/scsi/src at f975fabb3d, jam -q -j2 scsi (kernel add-on, modern gcc), objects deleted before each
@@ -79,6 +79,6 @@ Mistake on the way: the first fix-3 data run kept going after mount failed (bad 
 ## To do before a PR
 1. x86_64 on VM 108: same rounds (stock scsi1, fix3 scsi1, fix3 scsi0+scsi1, stock scsi0+scsi1), verifyload.
 2. Boot time with and without the fix for scsi1-only (256-LUN scan).
-3. Check air/OS and R5OS for bugs 2 and 3; check a pre-SCSI-3 or ATAPI path still gets the LUN (code reading).
+3. Check a pre-SCSI-3 or ATAPI path still gets the LUN (code reading).
 4. Completeness review (siblings, error paths, 32/64-bit, style), REVIEW.md check, PR.md with revert plan.
    Size: one logical change (devices at LUN > 0), 3 files. Kernel bus manager: high-risk path, expect 2 approvals.
