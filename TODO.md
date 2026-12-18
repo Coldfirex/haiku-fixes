@@ -581,4 +581,4 @@ VM 109); the Renku repository still serves 9.11-2, so `pkgman update coreutils` 
 9.11 or the Renku 9.11-2 build gets the boot time a wrong way on Haiku (gnulib boot-time.c, readutmp; no utmpx on
 Haiku), and whether moving the Renku repository to 9.12 is the whole fix. The user also asks for the output to read
 "0 days, H:MM" right after a boot; GNU uptime omits days under one day, so that would be a local change: decide later.
-Do not update the VirtualBox VM's coreutils from HaikuPorts until this is looked at (it is the reproduction).
+The VirtualBox VM got coreutils 9.12-1 from the user's update the same day and now prints "up 0:04", so 9.12 fixes it; any machine with the Renku repository's 9.11-2 still shows the bug.
