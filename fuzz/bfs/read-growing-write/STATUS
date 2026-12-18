@@ -43,3 +43,15 @@ Completeness review 2026-12-18 (by reading):
 - B_STAT_SIZE_INSECURE skips the zeroing by design; the lock does not change that.
 - Error paths: WriteLocker is RAII, every return in write_stat after it unlocks. NULL when B_STAT_SIZE is not set (AutoLocker accepts NULL).
 - 32/64-bit: no new types. Style: 80 columns, tabs, comment style as around.
+2026-12-18 05:35-06:10 LAPTOP (x86_64, Dell XPS 15 9560, USB disk), b126 (VM 108): kernel 10f0466b = main f975fabb3d + file cache fix,
+bfs base 83642875 / fix e44eea63 from the same base (module imports checked against the kernel; md5 of both proven loaded after each
+restart). USB disk: mkfs bfs, 6 GiB of 0x02 written and deleted, remount; ftr (pwrite grows) and ftrt (ftruncate grows) 45 s each:
+  base: ftr 9 / 10 / 9 wrong reads (30722 / 68128 / 33583 reads), every wrong byte 0x02 = deleted file data; ftrt 0 / 0 / 0.
+  fix:  ftr 0 / 0 / 0 (27271 / 72810 / 32849 reads); ftrt 0 / 0 / 0.
+  fix, stress-ng 60 s each on the USB volume: hdd, iomix, filerace, mmap, seek: failed 0 (readahead ended in 0 s: not supported, ignore).
+  Append/read check on fix: appends 13 s, 363 reads of the growing file in 20 s (no base number yet: measure base too before the PR).
+  checkfs: my fr.sh unmounted before checkfs ("does not support repairing a volume that is not mounted", rc 1; fr.sh fixed). Run
+  afterwards on the stock bfs: checkfs -c of the test volume exit 0, 0/0/0.
+So the pwrite path is shown on real hardware: stock returns deleted data, fix 0 in 6 rounds. The ftruncate path (commit 2) did not
+reproduce on the laptop either way; it needs its own test (open question whether the window is reachable there) before the PR claims it.
+Laptop restored: stock 2732 + haiku_devel 2732, boots unattended.
