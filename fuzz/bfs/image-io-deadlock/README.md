@@ -150,3 +150,18 @@ caller waits on a ConditionVariable only for regular-file vnodes, entry added be
 longer calls into a file system; (4) lifetimes: cookie outlives finish while a caller holds a reference; ConditionVariable is not published;
 (6) request_end is off_t; (8) no ABI change. Behaviour change stated in the PR: for image files the caller of an asynchronous request of more
 than 8 vecs now waits for it. Searches (RenkuOS PRs/main, Haiku, AirOS, R5OS) as on 2026-12-15, repeated for main 76688df9fd: no change.
+
+## Real hardware: laptop (x86_64, USB Seagate disk), 2026-12-18 (t132)
+Fix kernel e039fc43 + bfs 1685edac (the VM 108 run-3 build: main 1bc93cc89c + #1592 + #1493 + page writer set + quota v2 + 0001/0002),
+md5 proven after the restart.
+- trunc132.sh (trunc.sh on /dev/disk/usb/0/0/raw), 40 rounds: all 40 go on, inner volume unmounted every round, outer unmounted,
+  checkfs -c rc 0, 0/0/0 (laptop-trunc-2026-12-18.txt).
+- imgtest.sh (16384-piece image on the USB disk, 10 cycles x 3 block sizes + image in image): no hang, all checkfs 0/0/0 except one
+  "1 could be freed" before a remount (bs 1024 cycle 2; the abort-group-counters bug, not in this bfs), outer checkfs rc 0.
+  shrinkstress verify found bad bytes in 9 of 33 runs (laptop-imgtest-2026-12-18.txt).
+- Control for the bad bytes, direct132.sh: the same shrinkstress seeds straight on the USB disk, no image file, STOCK kernel d4292f36
+  and stock bfs e4be21fa: the same cycles fail with the same first bad offsets (352256, 569344, 49152, 188416, 32768, 194560, 817152)
+  (laptop-direct-stock-2026-12-18.txt). So the bad bytes are a stock BFS bug, deterministic per seed, independent of the image path.
+  Matches the symptom of my open #1492 (bfs_get_file_map maps past the last block; data lost after remount, checkfs clean).
+  The VM runs of 2026-12-16 had #1492 in their "20 fixes" bfs, which is why they had 0 bad. Check with #1492 on the laptop: next.
+Result for this fix: real hardware done; no hang, no new error; the laptop hang of 2026-12-15 not reproduced.
