@@ -44,3 +44,16 @@ the 5 FAT fixes; only the kernel differs: base ae9f5701, fix 0805bd4d; bfs 83642
   fix:  ALL phases passed on FAT and /boot, hdd included; 358 copies, bad 0; panics 0; checkfs -c /boot
         exit 0 before and after.
 Evidence: evidence/ab-108-x86_64-{base,fix}-2026-12-19.txt. 32-bit next (VM 109).
+
+## Completeness review (2026-12-19)
+- Size setters: all go through write_stat. User: _user_write_stat (fd -> common_write_stat or
+  attr_write_stat via fd ops; path -> common_path_write_stat), stat copied into the kernel and zero-filled
+  first. Kernel: _kern_write_stat -> same functions (swap file sizing in VMAnonymousCache passes a positive
+  size). userlandfs/FUSE file systems are behind the VFS. open(O_TRUNC) uses size 0. No other fd op writes
+  stat (the three fd-op tables use common_write_stat; attributes use attr_write_stat).
+- Order: the O_RDONLY check stays first (EINVAL either way); the check runs before any vnode lookup in the
+  path variant, so a bad size is EINVAL even for a missing path. Linux returns EINVAL before the lookup too.
+- No locks, no error paths changed; off_t is 64-bit on both architectures (st_size < 0 is the same test).
+- Style: 80 columns, tabs, matches the surrounding checks. No new files (no SPDX needed).
+- FAT's own bound (st_size >= MSDOSFS_FILESIZE_MAX) could also check < 0, but with the VFS check it is
+  unreachable; left out to keep the change to one place.
