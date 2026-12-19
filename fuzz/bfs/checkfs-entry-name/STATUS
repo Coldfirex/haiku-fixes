@@ -52,3 +52,20 @@ add-on built from c95e3026c6 (the 2732 source) with the BFSAddOn hunk (patches/d
   through the new add-on): 62 passed, 0 failed, checkfs 0/0/0; 0 panic lines both boots.
 Evidence evidence/v109-t148-*.txt, tests/t148.sh b148.sh cr148.sh. Left: x86_64 (VM 108 or laptop, with main kernel and an add-on from
 the stock source: laptop 3092 = 535b0729ea), REVIEW.md, PR.md.
+
+## x86_64 real hardware, laptop t150, 2026-12-19 02:16-02:3x (Dell XPS 15 9560, USB disk)
+kernel_x86_64 main 17bbcf27 in both; add-on built on the VBox VM from 535b0729ea (the 3092 source) +/- the hunk (92685360 / 16c5d993;
+stock 40e3b4f8 differs byte-wise, as on 32-bit: other build environment); bfs fix 7e64f1d2 (0 warnings). md5 of all three proven.
+- l0 kernel main + bfs main 83642875 + stock add-on: "f05 (inode = 1048586)", "g (inode = 1572864)"; files 8; rc 0.
+- l1 kernel main + bfs fix + add-on fix: "f03 (inode = 1048584)", "f04 (inode = 1048585)", "f10 (inode = 1048591)"; files 8; rc 0.
+  Soak 248 passed (8 instances), 0 failed; checkfs 0/0/0.
+
+## REVIEW.md (2026-12-19)
+- §1: Signed-off-by + Assisted-by; no foreign code (e2fsck/fsck_ffs cited for behaviour); How-tested names the hardware.
+- §2: 3 files +12/-7: small. One commit.
+- §3/§4: file_systems/bfs (check path only, no write path change except _RemoveInvalidNode which is unchanged): treated as high-risk anyway:
+  real hardware DONE (laptop), x86 gcc2 DONE (VM 109), soak DONE both, revert plan in the PR. Build: 0 warnings both archs.
+- §9: 1 error paths: unchanged statuses, early return only; 2 locks: none new; the iterator and vnode references are as before (the
+  failed Get() holds no reference); 3 nothing allocated; 5 on-disk input: the change is about reporting damaged inodes, tested with
+  zeroed inode blocks; 6/7 n/a; 8 no ABI change (check_control unchanged); 10 reproduction and after-fix in the PR.
+- Duplicates: see above (none). Merges cleanly with #1511, #1512, #1658.
