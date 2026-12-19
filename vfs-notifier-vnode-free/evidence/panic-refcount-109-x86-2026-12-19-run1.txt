@@ -1,0 +1,657 @@
+VM 109 x86_gcc2, stack nfp-fix (main 1bc93cc89c + FAT stack + #1686 + this change + #1592 + #1593), kernel e2ae24b1.
+Run 1 of the 32-bit FAT soak with #1593: panic 12 minutes in (phase 2, filerace + revio 1). Script output, then the
+serial log (repeated lines counted, colour codes removed). The vnode itself was not read: the capture typed into the
+debugger wrongly (fixed for run 2).
+
+negtrunc built
+70269628 kernel/vm: page writer rests when it can write nothing
+7ee4c71a block_cache: a block whose read failed is not being read any more
+6f269200 kernel/fs: do not free a vnode in the I/O notifier
+3da04ae6 vfs: reject a negative size in write_stat
+fix: block cache fix calls 9
+fix: put_vnode_async vfs 2 fat 1; #1657 discard calls 2
+fix: #1593 SetUnwritablePages 3
+jam 1 12:41
+jam 0 12:43
+BUILT fix kernel e2ae24b1 bfs 7129d0b1 fat 5acb7dcb
+    upgrade package haiku-r1~beta6_hrev60072_2732-1 to r1~beta6_hrev60072_2732-9443 from local file
+== fix: kernel e2ae24b1 bfs 7129d0b1 fat 5acb7dcb in place
+== fix: negtrunc FAT
+write at 0: 4096 ok; size 4096
+ftruncate(-1): -1 errno Invalid Argument; size 4096
+truncate(-1): -1 errno Invalid Argument; size 4096
+write at 4096: 4096 ok; size 8192
+empty file ftruncate(-1): -1 errno Invalid Argument; size 0
+write at 0: 4096 ok; size 4096
+NEGTRUNC PASS
+== fix: negtrunc BFS
+write at 0: 4096 ok; size 4096
+ftruncate(-1): -1 errno Invalid Argument; size 4096
+truncate(-1): -1 errno Invalid Argument; size 4096
+write at 4096: 4096 ok; size 8192
+empty file ftruncate(-1): -1 errno Invalid Argument; size 0
+write at 0: 4096 ok; size 4096
+NEGTRUNC PASS
+== fix: checkfs -c /boot before the soak
+        330801 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	536164 blocks could be freed
+
+	files		299615
+	directories	28457
+	attributes	1663
+	attr. dirs	1019
+	indices		47
+
+	direct block runs		325453 (11.98 GiB)
+	indirect block runs		742 (in 78 array blocks, 6.59 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== fix: soak start 12:49:03
+fix: soak panic after 12 min
+ssh: connect to host <lan> port 22: Connection timed out
+rolled back
+`-> pre-base-update-claude      2026-12-07 12:15:5
+ `-> current                                      
+plain 2732 again
+NF109P-DONE
+
+== serial
+      1 
+      1 IPv4::getsockopt(): get unknown option: 1
+      1 dosfs_initialize(21, , 'PWSOAK', '<NULL>', 4294967296)
+      1 ahci: ahci_ioctl, cookie 0x828b3000
+      1 ahci: sg_memcpy phyAddr 0x203a5394, size 32
+      1 vpd_page_get: 
+      1 vpd_page_inquiry: 
+      1 ahci: sg_memcpy phyAddr 0x203a5298, size 7
+      1 vpd_page_inquiry: 
+      1 ahci: sg_memcpy phyAddr 0x203a5434, size 8
+      1 vpd_page_get: 
+      1 vpd_page_inquiry: 
+      1 ahci: sg_memcpy phyAddr 0x203a5298, size 7
+      1 vpd_page_inquiry: 
+      1 ahci: sg_memcpy phyAddr 0x203a5434, size 64
+      1 periph_check_capacity: TRIM: Setting trim support to UNMAP
+      1 dosfs: device geometry: 1 heads, 1 cylinders, 8388608 sectors/track, 512 bytes/sector
+      1 dosfs Warning: couldn't get partition information
+      1 dosfs: size = 4294967296 bytes (8388608 sectors), 4194304 KB, 4096 MB, 4 GB
+      1 dosfs: sector size = 512 bytes
+      1 ahci: ahci_ioctl, cookie 0x828b3000
+      1 dosfs: fatbits = 32, clustersize = 4096
+      1 dosfs: FAT size is 8184 sectors
+      1 dosfs: disk label: [ P W S O A K           ]
+      1 dosfs: Writing FAT
+      1 dosfs: Writing boot block
+      1 dosfs: Writing first FAT sector
+      1 dosfs: Writing boot info
+      1 dosfs: Writing root directory
+      1 identify(29, 0xdfca4c10)
+      1 raw_command: 
+      1 ahci: AHCIPort::ScsiExecuteRequest port 0 unsupported request opcode 0x43
+      1 ahci: sg_memcpy phyAddr 0x203a0484, size 32
+      1 vpd_page_get: 
+      1 vpd_page_inquiry: 
+      1 ahci: sg_memcpy phyAddr 0x203a0388, size 7
+      1 vpd_page_inquiry: 
+      1 ahci: sg_memcpy phyAddr 0x203a0524, size 8
+      1 vpd_page_get: 
+      1 vpd_page_inquiry: 
+      1 ahci: sg_memcpy phyAddr 0x203a0388, size 7
+      1 vpd_page_inquiry: 
+      1 ahci: sg_memcpy phyAddr 0x203a0524, size 64
+      1 periph_check_capacity: TRIM: Setting trim support to UNMAP
+      1 slab memory manager: created area 0xe3001000 (37879)
+      1 low resource address space: note -> warning
+      4 fat[465]: get_vnode:  Device/File/Resource busy
+     10 fat[483]: get_vnode:  Device/File/Resource busy
+      4 fat[497]: get_vnode:  Device/File/Resource busy
+      1 IPv4::getsockopt(): get unknown option: 1
+      1 slab memory manager: deleting area 0xe8801000 (35775)
+      1 low resource address space: warning -> note
+      2 IPv4::getsockopt(): get unknown option: 1
+      1 slab memory manager: deleting area 0xe8001000 (35774)
+      1 slab memory manager: deleting area 0xec001000 (35782)
+      1 slab memory manager: deleting area 0xe7001000 (35772)
+      1 slab memory manager: deleting area 0xe6001000 (35770)
+      1 slab memory manager: deleting area 0xed801000 (35785)
+      1 slab memory manager: deleting area 0xec801000 (35783)
+      1 slab memory manager: deleting area 0xe9001000 (35776)
+      1 slab memory manager: deleting area 0xe6801000 (35771)
+      1 low resource address space: note -> normal
+      6 IPv4::getsockopt(): get unknown option: 1
+      1 bfs: inode at 72129886927716615 requested!
+      4 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      2 bfs: Could not find value in index "last_modified"!
+      2 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      2 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      2 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      2 fat[2571]: get_vnode:  No such file or directory
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      3 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      2 bfs: Could not find value in index "last_modified"!
+      3 bfs: Could not find value in index "size"!
+      2 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: inode at 72129886927716615 requested!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      4 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      2 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      2 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      2 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      2 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      5 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      3 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      8 fat[2571]: get_vnode:  No such file or directory
+      2 bfs: Could not find value in index "size"!
+      3 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      2 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      2 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      3 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      2 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      2 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      2 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      2 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      2 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      2 bfs: Could not find value in index "last_modified"!
+      9 fat[2585]: get_vnode:  No such file or directory
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      4 fat[2585]: get_vnode:  No such file or directory
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      2 bfs: Could not find value in index "last_modified"!
+      2 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 fat[2599]: get_vnode:  Device/File/Resource busy
+      1 fat[2599]: get_vnode:  No such file or directory
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+     32 fat[2599]: get_vnode:  No such file or directory
+      5 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      3 bfs: Could not find value in index "last_modified"!
+      1 IPv4::getsockopt(): get unknown option: 1
+     31 fat[2613]: get_vnode:  No such file or directory
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      6 fat[2627]: get_vnode:  No such file or directory
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      3 fat[2641]: get_vnode:  Device/File/Resource busy
+      7 fat[2641]: get_vnode:  No such file or directory
+      1 fat[2641]: get_vnode:  Device/File/Resource busy
+     15 fat[2641]: get_vnode:  No such file or directory
+      1 fat[2641]: get_vnode:  Device/File/Resource busy
+      1 fat[2641]: get_vnode:  No such file or directory
+      1 fat[2641]: get_vnode:  Device/File/Resource busy
+      9 fat[2641]: get_vnode:  No such file or directory
+      1 bfs: Could not find value in index "size"!
+      2 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      6 fat[2651]: get_vnode:  No such file or directory
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      2 bfs: Could not find value in index "size"!
+      2 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      6 fat[2665]: get_vnode:  No such file or directory
+      2 fat[2665]: get_vnode:  Device/File/Resource busy
+      2 fat[2665]: get_vnode:  No such file or directory
+      6 fat[2665]: get_vnode:  Device/File/Resource busy
+      2 bfs: Could not find value in index "size"!
+      2 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      3 fat[2675]: get_vnode:  No such file or directory
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      3 fat[2689]: get_vnode:  No such file or directory
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      2 fat[2699]: get_vnode:  No such file or directory
+      1 vnode 3:4200949 is busy!
+      1 fat[2710]: get_vnode:  No such file or directory
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      4 fat[2710]: get_vnode:  No such file or directory
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 PageWriteWrapper: Failed to write page 0x867b1108: General system error
+      1 PageWriteWrapper: Failed to write page 0x84977ee8: General system error
+      1 PageWriteWrapper: Failed to write page 0x83345314: General system error
+      1 PageWriteWrapper: Failed to write page 0x83a389e4: General system error
+      1 PageWriteWrapper: Failed to write page 0x844e4e74: General system error
+      1 PageWriteWrapper: Failed to write page 0x83f05eb0: General system error
+      1 PageWriteWrapper: Failed to write page 0x86b37930: General system error
+      1 PageWriteWrapper: Failed to write page 0x86742a40: General system error
+      1 PageWriteWrapper: Failed to write page 0x87c2c820: General system error
+      1 PageWriteWrapper: Failed to write page 0x87cde038: General system error
+      1 PageWriteWrapper: Failed to write page 0x86ee65dc: General system error
+      1 PageWriteWrapper: Failed to write page 0x87cdb118: General system error
+      1 PageWriteWrapper: Failed to write page 0x86ee6610: General system error
+      1 PageWriteWrapper: Failed to write page 0x87cdb0e4: General system error
+      1 PageWriteWrapper: Failed to write page 0x87cdb0b0: General system error
+      1 PageWriteWrapper: Failed to write page 0x8702d218: General system error
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      4 fat[2726]: get_vnode:  No such file or directory
+      1 PageWriteWrapper: Failed to write page 0x87a5ef1c: General system error
+      1 PageWriteWrapper: Failed to write page 0x866fa50c: General system error
+      1 PageWriteWrapper: Failed to write page 0x866fab8c: General system error
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      8 fat[2736]: get_vnode:  Device/File/Resource busy
+     15 fat[2736]: get_vnode:  No such file or directory
+      1 fat[2736]: get_vnode:  Device/File/Resource busy
+      2 fat[2736]: get_vnode:  No such file or directory
+      2 fat[2736]: get_vnode:  Device/File/Resource busy
+      1 fat[2736]: get_vnode:  No such file or directory
+      1 fat[2736]: get_vnode:  Device/File/Resource busy
+      7 fat[2736]: get_vnode:  No such file or directory
+      1 fat[2736]: get_vnode:  Device/File/Resource busy
+      2 fat[2736]: get_vnode:  No such file or directory
+      3 fat[2736]: get_vnode:  Device/File/Resource busy
+      1 fat[2736]: get_vnode:  No such file or directory
+      3 fat[2736]: get_vnode:  Device/File/Resource busy
+      1 fat[2736]: get_vnode:  No such file or directory
+      2 fat[2736]: get_vnode:  Device/File/Resource busy
+      3 fat[2736]: get_vnode:  No such file or directory
+      5 fat[2736]: get_vnode:  Device/File/Resource busy
+      1 fat[2736]: get_vnode:  No such file or directory
+      4 fat[2736]: get_vnode:  Device/File/Resource busy
+      2 fat[2736]: get_vnode:  No such file or directory
+      3 fat[2736]: get_vnode:  Device/File/Resource busy
+      1 fat[2736]: get_vnode:  No such file or directory
+      1 fat[2736]: get_vnode:  Device/File/Resource busy
+      1 fat[2736]: get_vnode:  No such file or directory
+      1 fat[2736]: get_vnode:  Device/File/Resource busy
+      3 fat[2736]: get_vnode:  No such file or directory
+      4 fat[2736]: get_vnode:  Device/File/Resource busy
+      2 fat[2736]: get_vnode:  No such file or directory
+      3 fat[2736]: get_vnode:  Device/File/Resource busy
+      1 fat[2736]: get_vnode:  No such file or directory
+      1 fat[2736]: get_vnode:  Device/File/Resource busy
+      2 fat[2736]: get_vnode:  No such file or directory
+      2 fat[2736]: get_vnode:  Device/File/Resource busy
+      1 fat[2736]: get_vnode:  No such file or directory
+      1 fat[2736]: get_vnode:  Device/File/Resource busy
+      2 fat[2736]: get_vnode:  No such file or directory
+      1 fat[2736]: get_vnode:  Device/File/Resource busy
+      2 fat[2736]: get_vnode:  No such file or directory
+      1 fat[2736]: get_vnode:  Device/File/Resource busy
+      5 fat[2736]: get_vnode:  No such file or directory
+      2 fat[2736]: get_vnode:  Device/File/Resource busy
+      1 fat[2736]: get_vnode:  No such file or directory
+      3 fat[2736]: get_vnode:  Device/File/Resource busy
+      2 fat[2736]: get_vnode:  No such file or directory
+      2 fat[2736]: get_vnode:  Device/File/Resource busy
+      1 fat[2736]: get_vnode:  No such file or directory
+      1 fat[2736]: get_vnode:  Device/File/Resource busy
+      1 fat[2736]: get_vnode:  No such file or directory
+      7 fat[2736]: get_vnode:  Device/File/Resource busy
+      2 fat[2736]: get_vnode:  No such file or directory
+      3 fat[2736]: get_vnode:  Device/File/Resource busy
+      4 fat[2736]: get_vnode:  No such file or directory
+      1 fat[2736]: get_vnode:  Device/File/Resource busy
+      2 fat[2736]: get_vnode:  No such file or directory
+      1 fat[2736]: get_vnode:  Device/File/Resource busy
+      2 fat[2736]: get_vnode:  No such file or directory
+      1 fat[2736]: get_vnode:  Device/File/Resource busy
+      1 fat[2736]: get_vnode:  No such file or directory
+      1 fat[2736]: get_vnode:  Device/File/Resource busy
+      3 fat[2736]: get_vnode:  No such file or directory
+      7 fat[2736]: get_vnode:  Device/File/Resource busy
+      3 fat[2736]: get_vnode:  No such file or directory
+      2 fat[2736]: get_vnode:  Device/File/Resource busy
+      2 fat[2736]: get_vnode:  No such file or directory
+      1 fat[2736]: get_vnode:  Device/File/Resource busy
+      2 fat[2736]: get_vnode:  No such file or directory
+      1 fat[2736]: get_vnode:  Device/File/Resource busy
+      2 fat[2736]: get_vnode:  No such file or directory
+      4 fat[2736]: get_vnode:  Device/File/Resource busy
+      6 fat[2736]: get_vnode:  No such file or directory
+      3 fat[2736]: get_vnode:  Device/File/Resource busy
+      3 fat[2736]: get_vnode:  No such file or directory
+      1 fat[2736]: get_vnode:  Device/File/Resource busy
+      1 fat[2736]: get_vnode:  No such file or directory
+      1 fat[2736]: get_vnode:  Device/File/Resource busy
+      2 fat[2736]: get_vnode:  No such file or directory
+      2 fat[2736]: get_vnode:  Device/File/Resource busy
+      1 fat[2736]: get_vnode:  No such file or directory
+      1 fat[2736]: get_vnode:  Device/File/Resource busy
+      1 fat[2736]: get_vnode:  No such file or directory
+      4 fat[2736]: get_vnode:  Device/File/Resource busy
+      1 fat[2736]: get_vnode:  No such file or directory
+      1 fat[2736]: get_vnode:  Device/File/Resource busy
+      2 fat[2736]: get_vnode:  No such file or directory
+      3 fat[2736]: get_vnode:  Device/File/Resource busy
+      6 fat[2736]: get_vnode:  No such file or directory
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+      1 bfs: Could not find value in index "size"!
+      2 bfs: Could not find value in index "last_modified"!
+      9 fat[2757]: get_vnode:  No such file or directory
+      1 IPv4::getsockopt(): get unknown option: 1
+      1 bfs: Could not find value in index "size"!
+      1 bfs: Could not find value in index "last_modified"!
+     12 fat[2776]: get_vnode:  No such file or directory
+      1 PANIC: ASSERT FAILED (../src/system/kernel/fs/vfs.cpp:1133): oldRefCount > 0; vnode 0xe00a6068
+      1 
+      1 Welcome to Kernel Debugging Land...
+      1 revision: 
+      1 Thread 2559 "stress-ng" running on CPU 1
+      1 stack trace for thread 2559 "stress-ng"
+      1     kernel stack: 0x819b6000 to 0x819ba000
+      1       user stack: 0x7191b000 to 0x7591b000
+      1 frame               caller     <image>:function + offset
+      1  0 819b9d70 (+  32) 8017519f   <kernel_x86> arch_debug_stack_trace + 0x0f
+      1  1 819b9d7c (+  12) 801629d2   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+      1  2 819b9dac (+  48) 800b5870   <kernel_x86> debug_call_with_fault_handler + 0x60
+      1  3 819b9dfc (+  80) 800b6e97   <kernel_x86> kernel_debugger_loop(char const*: 0x1 "<???>", char const*: 0x801f8684 "LûõÅ", char*: 0x819b9e4c, int32: -2146733338) + 0x1a7
+      1  4 819b9e4c (+  80) 800b71df   <kernel_x86> kernel_debugger_internal(char const*: 0x1 "<???>", char const*: 0x14 "<???>", char*: 0x819b9e6c, int32: -2146732730) + 0x5f
+      1  5 819b9e6c (+  32) 800b755a   <kernel_x86> panic + 0x2a
+      1  6 819b9ecc (+  96) 8010b1dd   <kernel_x86> dec_vnode_ref_count[clone .isra.0] (vnode*: 0xca18a860, true, true) + 0x21d
+      1  7 819b9eec (+  32) 800f8e5f   <kernel_x86> put_fd + 0x8f
+      1  8 819b9f2c (+  64) 800f9233   <kernel_x86> close_fd_index + 0xb3
+      1  9 819b9f4c (+  32) 800fa982   <kernel_x86> _user_close + 0x22
+      1 10 819b9fa8 (+  92) 80166705   <kernel_x86> handle_syscall + 0xd2
+      1 user iframe at 0x819b9fa8 (end = 0x819ba000)
+      1  eax 0x9e          ebx 0x1e46278      ecx 0x7591825c  edx 0x7c172114
+      1  esi 0x1885fc0     edi 0x7591850c     ebp 0x75918278  esp 0x819b9fdc
+      1  eip 0x7c172114 eflags 0x202     user esp 0x7591825c
+      1  vector: 0x63, error code: 0x0
+      1 11 75918278 (+   0) 7c172114   <commpage> commpage_syscall + 0x04
+      1 12 75918d28 (+2736) 0172d873   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x509a3
+      1 13 75919c78 (+3920) 0172dcd3   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x50e03
+      1 14 75919d48 (+ 208) 0184798b   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xcdb
+      1 15 7591a218 (+1232) 016baedf   </boot/system/bin/stress-ng> main + 0x2f3f
+      1 16 7591a248 (+  48) 016bb2f0   </boot/system/bin/stress-ng> _start + 0x40
+      1 17 7591a288 (+  64) 0071af30   </boot/system/runtime_loader@0x00702000> <unknown> + 0x18f30
+      1 18 00000000 (+   0) 7c172258   <commpage> commpage_thread_exit + 0x00
+      1 kdebug> dthreads | grep -v uhci | grep -v ehci | grep -v acpi | grep -v dpc
+      1 Unknown command "dthreads". Enter "help" to get a list of all supported commands.
+      1 
+      1 kdebug> mutex 0x
+      1 invalid hex number, at position: 6, in command line: mutex 0x
+      1 kdebug> 

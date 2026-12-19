@@ -26,10 +26,11 @@ stress-revio.c (0.21.04): revio_bytes = 1 GB / instances = 512 MiB per instance;
   phases that run it, both builds. So far only 32-bit fails.
 - 32-bit again (VM 109, stack nfn-fix, soak script now samples `df` of the FAT volume every 10 s; 4 KiB blocks,
   1046526 total). Phase revio (2 instances x 512 MiB): free blocks start 1046522, minimum 121400, last sample 751609;
-  one instance failed with the same ENOSPC. Next phase (filerace + revio 1) started at 751609 free (after the revio
-  processes ended, `rm -rf` of their directory and sync), minimum 235477, and failed the same way.
-  At the minimum about 3.5 GiB was in use, while the stressors need 1 GiB plus 128 MiB of copies. After the phase about
-  1 GiB was still in use with no file left but the copies. So space of removed files is held long after the files are
+  one instance failed with the same ENOSPC. Next phase (filerace + revio 1): first sample 751609 free, minimum
+  235477, failed the same way. (The first sample of a phase comes after its revio has already ftruncated 512 MiB,
+  so it does not show what was left from the phase before; see the second run below.)
+  At the minimum about 3.5 GiB was in use, while the stressors need 1 GiB plus 128 MiB of copies. So space of removed
+  files is held for a while after the files are
   closed and removed: revio opens, unlinks, ftruncates to 512 MiB, writes, closes, and starts again, so each round
   leaves another 512 MiB until it is freed.
   The run then hung on the BFS journal circle of #1593 (vfs-notifier-vnode-free/STATUS.md), so the soak log ends there.
@@ -44,3 +45,16 @@ stress-revio.c (0.21.04): revio_bytes = 1 GB / instances = 512 MiB per instance;
   node) while free space is low; same on BFS for comparison (BFS passed: does it reuse space at once?). Check whether
   #1657's discard of a removed node's pages runs for these files (they are removed while open, so the discard happens
   only at the last put).
+
+## Second 32-bit run, with #1593 (2026-12-19, VM 109, stack nfp-fix = nfn-fix + #1593)
+FAT free blocks per phase (start / minimum / last sample; 1046526 total, 4 KiB blocks; the 4 copies hold 32768):
+| phase | start | min | last | FAT result |
+|---|---|---|---|---|
+| revio (2 x 512 MiB) | 1046522 | 120824 | 1013754 | both instances ENOSPC |
+| filerace + revio 1 | 751606 | 212042 | 686545 | revio ENOSPC, filerace passed |
+| hdd | 1013754 | 687336 | 966808 | passed |
+| meta | 1013715 | 1012028 | 1013358 | passed |
+| mmapmix | 1013754 | 942217 | 1013754 | passed |
+So the space comes back when a phase ends (hdd, meta and mmapmix start at 1013754 = everything but the copies): no
+lasting leak. It is held only while revio runs, up to about 3.5 GiB for 1 GiB of live files. Correction to the first
+run above: "1 GiB still in use after the phase" was the next phase's own revio file, not a leftover.

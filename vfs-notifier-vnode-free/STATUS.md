@@ -238,3 +238,21 @@ not hit it (one run). Not a FAT or notifier bug: the circle also happens on stoc
 After the reset: checkfs -c /boot exit 0, 0 not allocated, 0 already set ("could be freed" 536164 -> 3447792: files open or
 removed-but-open at the reset). VM rolled back to stock. Soak output: evidence/hang-without-1593-109-x86-2026-12-19-soak.txt.
 Next: the same 32-bit FAT soak with #1593 added (branch = nfn-fix + #1593), when VM 109 is free again.
+
+## 32-bit FAT soak with #1593 (2026-12-19, VM 109, stack nfp-fix = nfn-fix + #1593 70269628d5)
+Two runs, x86_gcc2, bfs 7129d0b1, fat 5acb7dcb, each proven in place; negtrunc PASS on FAT and BFS; checkfs -c /boot exit 0
+before each.
+- Run 1 (kernel e2ae24b1): PANIC 12 minutes in (phase 2: filerace 2 + revio 1):
+  `ASSERT FAILED (vfs.cpp:1133): oldRefCount > 0; vnode 0xe00a6068`, stress-ng thread in
+  _user_close -> close_fd_index -> put_fd -> dec_vnode_ref_count. A reference was put once too often. The vnode
+  (mount, id) was not read: the script typed into the debugger wrongly. VM reset and rolled back.
+  Evidence: evidence/panic-refcount-109-x86-2026-12-19-run1.txt.
+- Run 2 (same source, kernel 2948dc9d): full soak finished, 56 min. Every stressor passed on both disks except FAT revio
+  (ENOSPC, fat-revio-enospc/); 1062 copies, 0 bad, file the same after remount, 0 panics, 4 "is busy" lines;
+  checkfs -c /boot after a restart exit 0 (0 not allocated, 0 already set). No journal hang (run without #1593 hung).
+  Evidence: evidence/fat-soak-1593-109-x86-2026-12-19-run2.txt.
+Open doubt: is the run 1 panic caused by this change? Reading so far: put_vnode_async() drops exactly the reference
+that bfs_io()/dosfs_io() took with acquire_vnode() on the same id (FAT's de_inode is the fixed vnode id; only the
+vcache location changes), and acquire_vnode() would have panicked on a 0 count. #1593 does not change reference
+counts. Next: the same soak without this change (nfq-fix = nfn-base + #1593), queued on VM 109; more runs of both
+if neither shows it. No PR while this is open.

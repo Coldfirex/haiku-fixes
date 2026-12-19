@@ -1,0 +1,108 @@
+negtrunc built
+70269628 kernel/vm: page writer rests when it can write nothing
+7ee4c71a block_cache: a block whose read failed is not being read any more
+6f269200 kernel/fs: do not free a vnode in the I/O notifier
+3da04ae6 vfs: reject a negative size in write_stat
+fix: block cache fix calls 9
+fix: put_vnode_async vfs 2 fat 1; #1657 discard calls 2
+fix: #1593 SetUnwritablePages 3
+jam 1 19:09
+jam 0 19:11
+BUILT fix kernel 2948dc9d bfs 7129d0b1 fat 5acb7dcb
+    upgrade package haiku-r1~beta6_hrev60072_2732-1 to r1~beta6_hrev60072_2732-9443 from local file
+== fix: kernel 2948dc9d bfs 7129d0b1 fat 5acb7dcb in place
+== fix: negtrunc FAT
+write at 0: 4096 ok; size 4096
+ftruncate(-1): -1 errno Invalid Argument; size 4096
+truncate(-1): -1 errno Invalid Argument; size 4096
+write at 4096: 4096 ok; size 8192
+empty file ftruncate(-1): -1 errno Invalid Argument; size 0
+write at 0: 4096 ok; size 4096
+NEGTRUNC PASS
+== fix: negtrunc BFS
+write at 0: 4096 ok; size 4096
+ftruncate(-1): -1 errno Invalid Argument; size 4096
+truncate(-1): -1 errno Invalid Argument; size 4096
+write at 4096: 4096 ok; size 8192
+empty file ftruncate(-1): -1 errno Invalid Argument; size 0
+write at 0: 4096 ok; size 4096
+NEGTRUNC PASS
+== fix: checkfs -c /boot before the soak
+        330801 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	536164 blocks could be freed
+
+	files		299615
+	directories	28457
+	attributes	1663
+	attr. dirs	1019
+	indices		47
+
+	direct block runs		325450 (11.98 GiB)
+	indirect block runs		742 (in 78 array blocks, 6.59 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== fix: soak start 13:17:14
+fix: soak end after 56 min
+kernel 2948dc9d
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate15UninitializeJob
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate13InitializeJob
+        bfs   79.9 GiB  59.7 GiB QAM-P-W    25% /dev/disk/scsi/1/0/0/1  
+scratch:  Total Blocks:    4.0 GiB (1046526 blocks)
+== revio 19:17:19
+   FAT free blocks: start 1046522 min 120824 end 1013754 (56 samples)
+   pwsoak: skipped: 0;passed: 0;failed: 2: revio (2);
+stress-ng: fail:  [453] revio: ftruncate failed, errno=-2147459065 (No space left on device)
+stress-ng: error: [437] revio: [452] terminated with an error, exit status=2 (stressor failed)
+stress-ng: error: [437] revio: [453] terminated with an error, exit status=2 (stressor failed)
+   pwsoak-boot: skipped: 0;passed: 2: revio (2);failed: 0;
+== filerace 19:27:20
+   FAT free blocks: start 751606 min 212042 end 686545 (54 samples)
+   pwsoak: skipped: 0;passed: 2: filerace (2);failed: 1: revio (1);
+stress-ng: fail:  [2334] revio: ftruncate failed, errno=-2147459065 (No space left on device)
+stress-ng: error: [2325] revio: [2334] terminated with an error, exit status=2 (stressor failed)
+   pwsoak-boot: skipped: 0;passed: 3: revio (1) filerace (2);failed: 0;
+== hdd 19:37:22
+   FAT free blocks: start 1013754 min 687336 end 966808 (48 samples)
+   pwsoak: skipped: 0;passed: 2: hdd (2);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 2: hdd (2);failed: 0;
+== meta 19:47:25
+   FAT free blocks: start 1013715 min 1012028 end 1013358 (61 samples)
+   pwsoak: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+   pwsoak-boot: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+== mmapmix 19:57:54
+   FAT free blocks: start 1013754 min 942217 end 1013754 (59 samples)
+   pwsoak: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+== memory 20:07:58
+   FAT free blocks: start 1013754 min 660968 end 1013754 (52 samples)
+   pwsoak: skipped: 0;passed: 4: vm (2) hdd (1) revio (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 4: vm (2) hdd (1) revio (1);failed: 0;
+unmounted after 1 tries
+after remount: same
+FAT: no checkfs
+unmounted after 1 tries
+copies 1062 bad 0; busy lines 4; panics 0
+SOAK-END
+== fix: checkfs -c /boot after a restart
+        330820 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	536164 blocks could be freed
+
+	files		299634
+	directories	28457
+	attributes	1663
+	attr. dirs	1019
+	indices		47
+
+	direct block runs		325472 (11.93 GiB)
+	indirect block runs		742 (in 78 array blocks, 6.59 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+rolled back
+`-> pre-base-update-claude      2026-12-07 12:15:5
+ `-> current                                      
+plain 2732 again
+NF109P-DONE
