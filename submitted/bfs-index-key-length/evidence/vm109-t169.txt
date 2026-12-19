@@ -1,0 +1,124 @@
+stock kernel_x86 5106ec28
+copy out/kernel.main: 3e87b746 3e87b746
+copy out/bfs.main: 03eb478a 03eb478a
+copy b169.sh: 6d95e12a 6d95e12a
+copy 0001-bfs-let-attributes-that-are-too-short-for-their-inde.patch: 5a5f2213 5a5f2213
+copy symcheck.sh: 11a46f6d 11a46f6d
+copy kl2.sh: 172a978c 172a978c
+== 14:24:04 build bfs.kl
+39f1e513 bfs: let attributes that are too short for their index be removed
+76688df9 Merge pull request #1183 from janos-szenfner/network/multicast-deliver-
+configure rc 0
+warnings in bfs: 0
+bfs.main: IsValidKeyLength 0, _IsValidKeyLength 1
+bfs.kl: IsValidKeyLength 1, _IsValidKeyLength 0
+7c2406f5  bfs.kl
+03eb478a  bfs.main
+3e87b746  kernel.main
+B169END
+bfs.kl here 7c2406f5
+sym bfs.main: undefined 154, missing 0
+SYMOK
+sym bfs.kl: undefined 154, missing 0
+SYMOK
+skipping guest filesystem freeze - disabled in VM options
+snapshotting 'drive-ide0' (Storage:vm-109-disk-0)
+snapshotting 'drive-sata0' (Storage:vm-109-disk-1)
+pkg a rc 0 version	r1~beta6_hrev60072_2732-9870
+pkg b rc 0 version	r1~beta6_hrev60072_2732-9871
+devel left 0
+== 14:36:00 install a: kernel main + bfs main
+marker 1
+A reboot is necessary to complete the installation process.
+a loaded: kernel 3e87b746 (want 3e87b746), bfs 03eb478a (want 03eb478a)
+md5sum: /boot/system/kernel_x86_64: No such file or directory
+03eb478a
+     rmattr: error removing attribute i32 from t/inode-i32: Invalid Argument
+BAD  inode-i32: short attribute could not be removed
+     rmattr: error removing attribute i64 from t/inode-i64: Invalid Argument
+BAD  inode-i64: short attribute could not be removed
+     rmattr: error removing attribute fl from t/inode-fl: Invalid Argument
+BAD  inode-fl: short attribute could not be removed
+     rmattr: error removing attribute db from t/inode-db: Invalid Argument
+BAD  inode-db: short attribute could not be removed
+     rmattr: error removing attribute i32 from t/file-i32: Invalid Argument
+BAD  file-i32: short attribute could not be removed
+     rmattr: error removing attribute i64 from t/file-i64: Invalid Argument
+BAD  file-i64: short attribute could not be removed
+     rmattr: error removing attribute fl from t/file-fl: Invalid Argument
+BAD  file-fl: short attribute could not be removed
+     rmattr: error removing attribute db from t/file-db: Invalid Argument
+BAD  file-db: short attribute could not be removed
+rmattr: error removing attribute db from t/file-db: Invalid Argument
+BAD  file-db: db not removed after remount
+rmattr: error removing attribute fl from t/file-fl: Invalid Argument
+BAD  file-fl: fl not removed after remount
+rmattr: error removing attribute i32 from t/file-i32: Invalid Argument
+BAD  file-i32: i32 not removed after remount
+rmattr: error removing attribute i64 from t/file-i64: Invalid Argument
+BAD  file-i64: i64 not removed after remount
+rmattr: error removing attribute db from t/inode-db: Invalid Argument
+BAD  inode-db: db not removed after remount
+rmattr: error removing attribute fl from t/inode-fl: Invalid Argument
+BAD  inode-fl: fl not removed after remount
+rmattr: error removing attribute i32 from t/inode-i32: Invalid Argument
+BAD  inode-i32: i32 not removed after remount
+rmattr: error removing attribute i64 from t/inode-i64: Invalid Argument
+BAD  inode-i64: i64 not removed after remount
+BAD  soak 22: s10: i32 not removed
+BAD  soak 23: s17: i32 not removed
+BAD  soak 28: s17: i32 not removed
+BAD  soak 49: s19: i32 not removed
+BAD  soak 51: s17: i32 not removed
+soak: 52 steps in 600 s
+checkfs exit 0
+        263 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		27
+	directories	4
+	attributes	210
+	attr. dirs	14
+	indices		8
+	direct block runs		236 (970.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+ALL-END bad 21
+a syslog panic lines: 0
+== 14:37:31 install b: kernel main + bfs kl
+marker 1
+A reboot is necessary to complete the installation process.
+b loaded: kernel 3e87b746 (want 3e87b746), bfs 7c2406f5 (want 7c2406f5)
+md5sum: /boot/system/kernel_x86_64: No such file or directory
+7c2406f5
+ok   inode-i32: short value added, overwritten both ways, removed
+ok   inode-i64: short value added, overwritten both ways, removed
+ok   inode-fl: short value added, overwritten both ways, removed
+ok   inode-db: short value added, overwritten both ways, removed
+ok   file-i32: short value added, overwritten both ways, removed
+ok   file-i64: short value added, overwritten both ways, removed
+ok   file-fl: short value added, overwritten both ways, removed
+ok   file-db: short value added, overwritten both ways, removed
+soak: 14536 steps in 600 s
+checkfs exit 0
+        264 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		28
+	directories	4
+	attributes	210
+	attr. dirs	14
+	indices		8
+	direct block runs		236 (970.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+ALL-END bad 0
+b syslog panic lines: 0
+== 14:49:14 rollback
+status: stopped
+`-> pre-base-update-claude      2026-12-07 12:15:56     Before base update to hrev60072_2027 (Claude alan-53, agreed with BFS side). KEEP until BFS stock baselines rerun on the new base.
+ `-> current                                            You are here!
+after rollback: kernel 5106ec28 (want 5106ec28), bfs aa58bc87 (want aa58bc87), devel 2, my snapshot left 0, args lines 0
+T169END

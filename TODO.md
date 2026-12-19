@@ -389,12 +389,6 @@ then fails the assertion in AllocationGroup::Free() (kernel panic, VM 109,
 2026-12-16). Evidence: perf-audit/results/bfs-allocator-assert-109/README.md.
 Fix: #1495 (updated 2026-12-18 to restore the groups too); waits for review and merge.
 
-## BFS: explicit index key-length check (follow-up agreed on #994, merged 2026-12-15) -- TAKEN by nvmm-audit 2026-12-19: bfs-index-key-length/ (also fixes: short attributes cannot be removed, since #715)
-Reviewers KevinAdams05 and dcbeckman: check the key length against the index type before
-BPlusTree::Insert() instead of relying on its B_BAD_VALUE. Do it for all three places that use
-that meaning (#994's Inode index update, #715's removal step, checkfs) in one small PR.
-See merged/bfs-index-enospc/STATUS (2026-12-09 entry).
-
 ## IPv6 multicast (found 2026-12-08 during PR 802 v2 review; re-scoped 2026-12-12)
 Already done by others: janos-szenfner on main (dce7d495f0 ref leak, baa5890da2 template sync incl. ClearStates in
 the destructor, b46e1f100c) and open PR #1183 (deliver_multicast socket refs, IPv4+IPv6 = the close-while-joined

@@ -1,3 +1,4 @@
+<!-- POSTED 2026-12-19 as #1732, branch bfs-index-key-length 14e73d00ee. -->
 Title: bfs: let attributes that are too short for their index be removed
 
 Since #715, an index of a fixed-size type (int32, int64, float, double) doesn't take keys that are shorter than its type: `BPlusTree::Insert()` and `Remove()` return `B_BAD_VALUE` for them. `Index::Update()` and checkfs relied on that error to leave such values out of the index.
@@ -16,12 +17,12 @@ Revert the commit. Nothing depends on it; such attributes then can't be removed 
 
 ## How this was tested
 
-A fresh BFS volume (2048-byte blocks) with an int32, int64, float and double index. For each index, a file gets a 1-byte string attribute of that name, which is then overwritten with a real value of the index type (it must be found by a query), overwritten with a short value again (the old value must be gone from the index), and removed. Once with the attribute in the inode, once on a file whose inode is full of other attributes. The volume is remounted and the attributes left behind are removed. Then a soak: random files get short values, real values, or lose the attribute, and after every step a query must find exactly the real values, each once. Then `checkfs -c`. BFS from main 76688df9fd with and without the commit (BFS is unchanged between that and the current main), md5 of the loaded file checked after each restart.
+A fresh BFS volume (2048-byte blocks) with an int32, int64, float and double index. For each index, a file gets a 1-byte string attribute of that name, which is then overwritten with a real value of the index type (it must be found by a query), overwritten with a short value again (the old value must be gone from the index), and removed. Once on an empty file, once on a file with 30 other attributes of 100 bytes (the short value still fits into that inode, so both cases are small data). The volume is remounted and the attributes left behind are removed. Then a soak: random files get short values, real values, or lose the attribute, and after every step a query must find exactly the real values, each once. Ten of the soak files have so many attributes that theirs go into attribute files; without the change, failures only showed on the others, as expected. Then `checkfs -c`. BFS from main 76688df9fd with and without the commit (BFS is unchanged between that and the current main), md5 of the loaded file checked after each restart.
 
 | | Without the change | With the change |
 |---|---|---|
 | x86_64 laptop (real hardware, USB disk, nightly hrev60072+3092) | all 8 short attributes can't be removed ("Invalid Argument"), also after remount; the soak stops at 20 failed removals | all 8 added, overwritten both ways and removed, also after remount; soak 13,851 steps in 10 minutes, 0 failures |
-| x86 gcc2 | X32-WITHOUT | X32-WITH |
+| x86 gcc2 (VM, nightly hrev60072+2732, BFS built there) | the same: all 8 can't be removed, also after remount; the soak stops at 20 failed removals | all 8 added, overwritten both ways and removed, also after remount; soak 14,536 steps in 10 minutes, 0 failures |
 
 - `checkfs -c` after every run, with and without the change: no blocks lost or used twice (210 attribute files on the volume).
 - Without the change, the same on the installed nightly's own BFS.

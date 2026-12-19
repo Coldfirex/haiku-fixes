@@ -45,4 +45,20 @@ Next: laptop A/B t166 (queued behind bfs-reset), VM 109 32-bit when free, VM 108
 Next: 32-bit (VM 109) build + A/B, longer soak on a VM, PR.md, REVIEW.md, then the PR.
 t168 (VM 108, 2026-12-19 12:24-13:27, kernel main 17bbcf27 + bfs.kl 932dad73, md5 checked): all 8 ok; 1 h soak 77890 steps, 0 bad; checkfs exit 0, 264 nodes, 0/0/0, 210 attributes, 14 attr dirs, 8 indices; 0 panics; rolled back to stock (d4292f36 / e4be21fa), snapshot deleted. evidence/vm108-t168.txt.
 2026-12-19 13:50 rebased onto main 5e6e94a9e7 (48 commits, none in bfs/) via merge-tree, branch bfs-index-key-length-r 14e73d00ee, same diff (range-diff =). Merge check against all 32 open BFS PRs: clean except #1614 (mine; textual conflict in the Remove block of Index::Update(), its "remove by value" goes into the B_ENTRY_NOT_FOUND branch); noted in PR.md, rebase whichever goes second.
-Queued: t169 VM 109 32-bit build + A/B (after perf-scaling, about 15:00). PR.md drafted.
+2026-12-19 t169 VM 109 (x86_gcc2, spinning disk), 14:24-14:51 (evidence/vm109-t169.txt): bfs.kl 7c2406f5 built on VM 109 from main
+  76688df9fd + the patch (configure rc 0, 0 warnings; nm: bfs.main has _IsValidKeyLength only, bfs.kl IsValidKeyLength only);
+  symcheck vs kernel main 3e87b746: 0 missing for both. boot a (kernel main + bfs main 03eb478a, md5 checked): all 8 cases "Invalid
+  Argument", all 8 not removed after remount, soak failures only on unpadded s10/s17/s19, stopped at bad 21; checkfs exit 0, 0/0/0.
+  boot b (+ bfs.kl, md5 checked): all 8 ok, soak 14536 steps in 600 s, 0 bad; checkfs exit 0, 264 nodes, 0/0/0, 210 attributes,
+  14 attr dirs, 8 indices; 0 panics in both boots. Rolled back to stock (5106ec28 / aa58bc87, devel 2), snapshot deleted.
+  => both architectures fixed.
+REVIEW.md (full): 1.1/1.2 Assisted-by + Signed-off-by present; 1.3 no ported code (the approach is what the #994 reviewers asked
+  for); 1.4/1.5 bug, cause (#715) and test described in PR.md, revert plan before testing. 2 size: 4 files, +20/-22, one topic.
+  3/4 kernel file system = high risk: A/B on x86_64 real hardware (laptop USB disk) and x86 gcc2 (VM 109, built there), 1 h soak
+  on VM 108, checkfs after every run with full output, revert plan. 9: error paths (B_BAD_VALUE from the tree now propagates as a
+  real error; it can only come from the length check, which is now done first), locks unchanged, no allocation added, no ABI
+  change (BPlusTree is internal to the add-on; fs_shell builds the same sources). Two approvals needed (high risk): reviewers'
+  part. Duplicate search and merge check above (only #1614 conflicts, textually; noted in PR.md). PR.md test text corrected:
+  the "file" cases are small data too (the short value fits); the attribute-file path is covered by the padded soak files.
+  Ready for the PR.
+2026-12-19 PR #1732 opened (branch bfs-index-key-length 14e73d00ee on the fork, on main 5e6e94a9e7). Patch file = format-patch of that commit.
