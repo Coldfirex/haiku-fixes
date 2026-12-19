@@ -1,7 +1,7 @@
 Title: bfs: make fsync() durable, and don't reuse freed blocks too early
 Branch: bfs-no-early-block-reuse (d0a68b64f7, on #1495, #1563 and bfs-log-flush-before-start, main 76688df9fd)
 
-Depends on #1495, #1563 and #<PR 2>; the first three commits of the branch are those PRs. This PR is the last three commits.
+Depends on #1495, #1563 and #1717; the first three commits of the branch are those PRs. This PR is the last three commits.
 
 After a crash, BFS replays its log and goes back to the state of the last log entry. Two things made that state lose data that had been written and synced:
 
@@ -27,7 +27,7 @@ Revert the three commits together: commit 1 without commit 3 makes the early reu
 
 ## How this was tested
 
-On main 76688df9fd with #1495, #1563 and #<PR 2>, the kernel built from the same main, on x86_64 (VM on SSD, and a Dell XPS 15 9560 with a USB hard disk) and x86 gcc2 (VM on a spinning disk). The loaded kernel and BFS add-on were checked against the build before every step.
+On main 76688df9fd with #1495, #1563 and #1717, the kernel built from the same main, on x86_64 (VM on SSD, and a Dell XPS 15 9560 with a USB hard disk) and x86 gcc2 (VM on a spinning disk). The loaded kernel and BFS add-on were checked against the build before every step.
 
 - **Hard resets:** 12 VM resets in a row under stress-ng load (filerace, rename, dentry, metamix) on a 4 GiB volume that was never repaired in between, then `checkfs` and reading every directory entry:
 
@@ -48,7 +48,7 @@ On main 76688df9fd with #1495, #1563 and #<PR 2>, the kernel built from the same
 | laptop, USB hard disk: main / this PR | 14.2 / 15.0 | 6.2 / 6.8 | 14.8 / 14.9 | 11.2 / 12.1 | 6.3 / 5.0 |
 | VM, SSD: main / this PR | 5.9 / 5.8 | 1.3 / 1.3 | 5.2 / 4.9 | 1.8 / 2.1 | 0.4 / 0.3 |
 
-  Creating and deleting many files costs about 5 to 10 % on the USB disk, about the cost of the drive cache flush in #<PR 2> alone; writing large files is unchanged. A loop of 1 MiB writes, truncates, attributes and symbolic links did 9 % more steps on the laptop and 4 % fewer on the VM. The laptop runs used the code before the last fix (freeing the busy tables of groups without busy blocks), which only changes memory use.
+  Creating and deleting many files costs about 5 to 10 % on the USB disk, about the cost of the drive cache flush in #1717 alone; writing large files is unchanged. A loop of 1 MiB writes, truncates, attributes and symbolic links did 9 % more steps on the laptop and 4 % fewer on the VM. The laptop runs used the code before the last fix (freeing the busy tables of groups without busy blocks), which only changes memory use.
 - Both architectures build without warnings in `src/add-ons/kernel/file_systems/bfs`.
 
 This PR conflicts with #1656 only in `Inode.h` and `Inode.cpp` context: both add members to `Inode`; keep both.
