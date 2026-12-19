@@ -1,4 +1,4 @@
-<!-- DRAFT, NOT READY: x86 gcc2 run + checkfs during attribute growth (VM 109, t140), final read. Branch bfs-attr-read-gap 9f119f01a2 on
+<!-- DRAFT, NOT READY: checkfs during attribute growth with #1511 underneath (laptop t141), final read. x86 gcc2 done. Branch bfs-attr-read-gap 9f119f01a2 on
 #1658 (bfs-read-growing-write-main 0b0a53a002, main 76688df9fd). Post after #1658 merges (rebase onto main then), or stacked with a note. -->
 bfs: let attribute reads wait for a write that grows the attribute
 
@@ -27,7 +27,7 @@ Kernel and BFS built from main 76688df9fd with #1658, with and without this comm
   - main + #1658: 1565 / 1772 / 1818 wrong reads.
   - main + #1658 + this: 0 / 0 / 0 of about 430000 reads each; more growth rounds than before (309-332 against 260-282).
 - **x86_64 VM:** main + #1658: 4416 / 4197 / 5601; with this: 0 / 0 / 0 of about 210000 reads each.
-- **x86 gcc2 VM:** X32RESULT
+- **x86 gcc2 VM:** main + #1658: 7182 / 7509 / 8605; with this: 0 / 0 / 0 of about 188000 reads each.
 - **checkfs while attributes grow:** CHECKFSRESULT
 - `checkfs -c` after every volume above: 0 not allocated, 0 already set, 0 could be freed.
 

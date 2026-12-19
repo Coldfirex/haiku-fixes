@@ -1,4 +1,4 @@
-<!-- DRAFT, NOT READY: x86 gcc2 run (VM 109), REVIEW.md, final read. Branch vfs-fd-position-lock 10bdbfdac1 on main 76688df9fd. -->
+<!-- DRAFT, NOT READY: real hardware (laptop t141, queued), final read. x86 gcc2 and REVIEW.md done. Branch vfs-fd-position-lock 10bdbfdac1 on main 76688df9fd. -->
 kernel/fs: give each write through a shared descriptor its own position
 
 Threads, and processes after `fork()`, share an open file's position. `read()`, `write()`, `readv()`, `writev()` and `lseek()` took the position from the descriptor, did the I/O and stored the new position, without a lock. Two writers that took the same position wrote over each other's data. This is what happens with `sh script > log` when the script starts background jobs, or a multithreaded program logging to one file.
@@ -30,7 +30,7 @@ Kernel built from main 76688df9fd with and without the commit; the md5 of the lo
   | one descriptor, 6 threads | 20553 / 20021 | 120000 / 120000 |
   No torn or duplicated line, each mode 1-2 s before and after.
   Writers that open the file themselves with `O_APPEND` still lose lines with this commit alone (26724 / 22212): that is BFS reading the file size unlocked, fixed separately in #PRAPPEND.
-- **x86 gcc2 VM:** X32RESULT
+- **x86 gcc2 VM**, same test: one descriptor 22583 / 21815 before, 120000 / 120000 after; with `O_APPEND` 22680 / 22217 and 120000 / 120000; 6 threads 20663 / 20421 and 120000 / 120000. Soak as below: 62 passed, 0 failed before and after.
 - **Soak:** `stress-ng --class filesystem --seq 0 -t 15s` on a fresh BFS, x86_64 VM, before and after (with the BFS fix): 62 passed, 0 failed both; `checkfs -c` without an error.
 - `checkfs -c` after every `pwr` volume: 0 not allocated, 0 already set.
 
