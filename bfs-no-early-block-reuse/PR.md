@@ -19,11 +19,11 @@ Commit 3 is about 830 lines (half of them comments) and cannot be split further 
 ## Found by / Other systems
 
 - **Found by:** crash tests for Haiku ticket #15585 (hard resets under stress-ng load, then `checkfs` and reading every file back); the lost fsync data in a durability test that reports each fsync to another machine before the reset.
-- **Other systems:** ext4 and XFS make `fsync()` durable by committing the journal (jbd2 commit, log force), as POSIX requires for the metadata needed to read the data back. ext4 keeps freed blocks out of use until the transaction that frees them commits (`ext4_free_blocks()` with the `EXT4_FREE_BLOCKS_METADATA` handling and the per-transaction free extent list). Haiku master has the same BFS code as before this PR. air/OS has a smaller `fsync()` change (d7d74d7f1b): writing the log from `fsync()` without the other fixes corrupted volumes in our crash tests.
+- **Other systems:** ext4 and XFS make `fsync()` durable by committing the journal (jbd2 commit, log force), as POSIX requires for the metadata needed to read the data back. ext4 keeps freed blocks out of use until the transaction that freed them has committed (`ext4_mb_free_metadata()` in mballoc.c; to verify against the current kernel before posting). Haiku master has the same BFS code as before this PR. air/OS has a smaller `fsync()` change (d7d74d7f1b): writing the log from `fsync()` without the other fixes corrupted volumes in our crash tests.
 
 ## Revert plan
 
-Revert the three commits together (commit 3 alone also works). The on-disk format does not change; a volume written with these changes mounts and checks clean without them.
+Revert the three commits together: commit 1 without commit 3 makes the early reuse of freed blocks much more likely. The on-disk format does not change; a volume written with these changes mounts and checks clean without them.
 
 ## How this was tested
 
