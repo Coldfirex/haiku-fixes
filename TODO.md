@@ -609,3 +609,4 @@ with that fix: per 60 s round dozens of open() failures with EBUSY (get_vnode() 
 being removed) and a few B_BAD_DATA (bfs_lookup() found the entry, the inode was freed before bfs_get_vnode() read
 it). POSIX open() can only succeed or fail with ENOENT here; Linux holds the dentry until the inode is gone. To do:
 exact counts (cerace now counts each kind), Haiku code compare, cause of each, fix. Owner: bfs-reset.
+2026-12-19 run 8 (bfs-create-entry-cache/STATUS): all EBUSY and B_BAD_DATA come from entry cache hits (the name still maps to the id of a file being deleted). Also open: about 1 open() per 20 million operations fails with B_ERROR that no kernel B_ERROR path logged.
