@@ -80,3 +80,23 @@ undertaker's state with KDL `thread 16` a few times. Expected: no ENOSPC alone, 
 Fix ideas (after the proof): free removed nodes of a volume in the closing thread when it holds no FS lock (as before
 bc46fb3e9a, only for removed nodes), or one undertaker per mount, or let a waiter for space in FAT (extendfile ENOSPC)
 wait for the queued frees of its volume first.
+
+## Undertaker test, stock 32-bit (2026-12-19, VM 109, kernel_x86 5106ec28, bfs aa58bc87, no FAT changes)
+4 GiB FAT scratch disk (1046526 blocks), 10 min per phase, FAT free blocks and the undertaker thread sampled every
+10 s.
+- fat-alone (revio 2 on FAT only): no ENOSPC. Free blocks start 1046522, minimum 784376 (= the two live 512 MiB
+  files, nothing more), back to 1046522 right after the phase. One instance failed at the very end with "ftruncate
+  failed, errno ... (Interrupted system call)": stress-ng's end-of-run signal interrupting ftruncate, not a space
+  problem. The undertaker (thread 16) stayed in "wait" but used 60-90 ms of kernel time per second (5326 -> 41031 ms
+  over the phase): it frees each round's file at once when no other volume holds it up.
+- fat-and-boot (revio 2 on FAT + revio 2 on /boot): the stock kernel hung within 60 s (last sample 50 s into the
+  phase; FAT free still 784376). ssh stopped answering, ping still worked, no disk I/O for 20 s, one vCPU polling the
+  serial port with interrupts off (kernel debug output; no serial device on the stock VM). The previous-session syslog
+  after a warm reset was 1 MiB of nothing but "vnode 7:50332549 is busy!" / "vnode 3:9469309 is busy!": two nodes
+  stuck busy (being freed) forever, one on each volume. No thread list (no serial log on the stock setup). checkfs -c
+  /boot after the reset: exit 0, 0 not allocated, 0 already set, 1060454 blocks could be freed.
+So half of the expectation holds: FAT alone never runs short. The other half (ENOSPC only with /boot load) could not be
+measured on stock because the stock kernel deadlocks first; this load is a 1-minute reproduction of the 32-bit hang
+that took the full soak about 15 minutes (see vfs-notifier-vnode-free and page-writer-unwritable-rest). Next: the same
+two phases with a serial log on stock (thread list of the hang) and on the stack with #1593 + vfs-notifier-vnode-free,
+where the fat-and-boot phase can finish and show the ENOSPC count.
