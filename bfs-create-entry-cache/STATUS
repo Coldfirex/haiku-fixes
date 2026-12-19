@@ -41,3 +41,14 @@ line (it adds put_vnode() on failure; merges with this?: to check). Haiku master
 
 Left before a PR: 32-bit (VM 109), soak with filerace/dir/rename on both, conflict check with #1656 and #1494,
 completeness review + REVIEW.md, PR.md (Found by / POSIX open() / Linux d_instantiate after success / revert plan).
+
+2026-12-19 16:12 run 6 (VM 108, x86_64, main 76688df9fd; both variants with #1511 #1532 #1657 + diagnostics, so only the fix differs; cerace counts every kind; evidence run6-*):
+  | per 60 s round | main | with this fix |
+  | open()/create() B_ERROR ("General system error") | 138, 177, 157 | 0, 2, 1 |
+  | bad id requests ("inode at N requested!") | 11, 0, 0 | 0, 0, 0 |
+  | EBUSY (open-vs-unlink race, TODO item) | 88, 127, 83 | 108, 102, 103 |
+  | B_BAD_DATA (same) | 5, 2, 4 | 3, 9, 10 |
+  | checkfs | clean | clean |
+  Soak of the fix (filerace, dir, rename, xattr, dentry, metamix, 2 x 1 min each): all 12 completed, checkfs 0/0/0 after each, no complaints.
+  OPEN: the 3 B_ERROR left with the fix have no bad-id log line, so another path returns B_ERROR; they were not among the first 20 errors printed. cerace now prints every non-EBUSY error and juc.sh keeps the bfs kernel lines: short rerun of the fix next.
+  (First try stopped at the build: the patch loop only reset the bfs folder, and the second variant re-applied #1657 to vfs.cpp. Fixed in juc.sh.)
