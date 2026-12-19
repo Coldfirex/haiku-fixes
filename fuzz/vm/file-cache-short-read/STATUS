@@ -76,3 +76,12 @@ removes the old-memory kind (runs 2-3 clean there). Both confirmed.
   unchanged since 76688df9fd. Haiku master (newest commits 2386043b45, 3a2a886f5a, both in cache_io()), R5OS (haiku/ tree, merged
   hrev60600 2026-12-10, now readable) and AirOS: all three still have `bytesEnd = ref->cache->virtual_end - offset` unchecked, no
   short-transfer check in read_from_file(), and only the last-page clear in write_to_cache(). No fix anywhere.
+- 2026-12-19 t155 (VM 108) boot a, kernel main WITHOUT the fix + bfs main + #1658: 0 wrong reads in all sr2 runs (memory free and
+  low), ftr 0 wrong. Reason: #1658's second commit makes every size change through write_stat (ftruncate, also shrinking) hold
+  fGapLock exclusively, and read() holds it shared, so on BFS with #1658 no read overlaps a truncate: the file_cache bug can't be
+  reached through BFS any more. It still is on BFS main (until #1658 merges) and on every other file system that reads through the
+  file cache without such a lock (FAT, ext2, NTFS, ...). So t155/t157 (both with #1658) only show "no regression" for the fixed
+  kernel; the A/B was redone:
+  t159 boot c / sr160.sh: kernel main vs fixed, bfs main WITHOUT #1658, test file on a scratch BFS whose free space is zeros (first
+  2 GiB zeroed before mkfs), so old disk data reads as zeros (accepted) and only old memory counts. Same for VM 109 (t156, corrected
+  before it ran). Laptop: corrected run on the USB disk still to do. PR text must say that BFS with #1658 hides it.
