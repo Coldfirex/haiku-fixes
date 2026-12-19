@@ -44,3 +44,11 @@ recurses to free the data runs (level 1), then clears the entry (array[index].Se
 never frees the second-level array's own blocks. _ShrinkStream() frees only the top array (data->double_indirect). So every stream that
 shrinks out of, or is deleted from, the double-indirect range leaks one second-level array per entry (double_indirect.Length() blocks
 each). Fix: at level 0, after the recursion, Free(array[index]) when offset >= size.
+
+## Already fixed by an open PR: #1493 (2026-12-19)
+Duplicate search: Haiku master and R5OS have the same code (array[index] cleared, never freed). AirOS fixed it in cff4bc8ce57b
+(jmgasper, 2026-11-27, "bfs: files in the double indirect range keep the blocks their size claims", together with two worse bugs in
+the same range). RenkuOS: my own #1493 (bfs-double-indirect-port, b7b7bd1fc8) is the port of that commit and contains exactly this
+change (Free(array[index]) at level 0 when offset >= size). So no new fix: the soak's "4 could be freed" is the second bug of #1493,
+seen from stress-ng. None of t145/t151/t152/t153 included #1493.
+Next: t154 (VM 108) A/B c = main + #1511 vs e = main + #1511 + #1493, 16 dirmany rounds + every stressor, as evidence for #1493.

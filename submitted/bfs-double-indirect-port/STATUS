@@ -4,3 +4,7 @@ found: BFS image fuzzing and the stress tests that followed (fuzz/bfs/).
 existing work, upstream, forks, review, REVIEW.md, tests: fuzz/bfs/REVIEW-STATUS.md (row and sections for bfs-double-indirect-port); results also in PR.md.
 build alone on main ee10160f62: bfs_shell (all bfs sources, gcc x86_64 Linux, ASan + UBSan), rc 0, 0 warnings (fuzz/bfs/main-logs/each-result.txt).
 REVIEW.md: file system write path, high risk: two approvals.
+
+2026-12-19: stress-ng reproducer found for the second bug (second-level double-indirect arrays never freed): stress-ng --dirmany 2
+-t 15s leaves "4 blocks could be freed" in about half the rounds on a fresh BFS (VM 108, x86_64); an allocation trace showed the leaked
+2-block runs are second-level arrays of dirmany's directory (fuzz/bfs/dirmany-freeable-blocks/). A/B with #1493 running as t154.
