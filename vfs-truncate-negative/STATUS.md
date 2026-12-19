@@ -69,3 +69,20 @@ fix f4921b4d; bfs 03eb478a, fat afc7844b)
   nm -S: attr_write_stat 0x2e->0x40, common_write_stat 0x3d->0x50, common_path_write_stat 0x82->0x9b.
 Evidence: evidence/ab-109-x86-{base,fix}-2026-12-19.txt.
 Left: REVIEW.md pass, final PR.md check, then open the PR.
+
+## REVIEW.md §4: src/system/kernel/** is a high-risk path -> real hardware + stress run + revert plan
+(PR.md's earlier "no real hardware" line was wrong; replaced.)
+
+## Real hardware, laptop (Dell XPS 15 9560, x86_64), stock 3092, 2026-12-19 03:0x-03:45
+Builds on the x86_64 build VM, shared tree at main 76688df9fd, full jam (-Werror): 0 warnings either way;
+kernel main c75306ef / main + fix b9b9173e; bfs 83642875 and fat f32ad792 the same in both. symcheck: 0 missing.
+Test packages from the 3092 hpkg (alan-be's t150 recipe), -9871 (main) / -9872 (fix); loaded md5 checked after each boot.
+FAT = 2 GiB image file on a fresh BFS on the USB disk, registered with diskimage, mkfs FAT32 (tests/lv.sh).
+- stock 3092: negtrunc FAT FAIL (empty file -> size -1, write EIO), USB BFS PASS, /boot PASS; stress-ng --hdd 2 on FAT
+  60 s: failed 2 (write EIO). checkfs -c USB BFS rc 0.
+- v0 kernel main: the same (FAT FAIL, hdd failed 2); checkfs rc 0.
+- v1 kernel main + fix: negtrunc FAT/USB BFS//boot PASS; stress-ng --hdd on FAT passed 2, failed 0.
+  The filesystem class on FAT was cut by the driver's 25 min timeout (no result). It was the wrong target anyway: fat
+  main has the rename deadlock and the dirbuf double free (fixes pending), which the class hits on the VMs.
+  -> rerun: v2 = fix kernel, filesystem class on a fresh BFS on the USB disk (tests/ls.sh, as t150's sn150.sh).
+Stock 3092 restored and checked (kernel 088ec583, bfs 444af93b, fat b5ba3a19, haiku pkg f58b8282, haiku_devel 1).

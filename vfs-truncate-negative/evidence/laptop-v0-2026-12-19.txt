@@ -1,0 +1,50 @@
+image /dev/disk/virtual/files/3/raw
+   Root Inode: 16777215
+== v0 negtrunc FAT
+write at 0: 4096 ok; size 4096
+ftruncate(-1): -1 errno No space left on device; size 4096
+truncate(-1): -1 errno No space left on device; size 4096
+write at 4096: 4096 ok; size 8192
+empty file ftruncate(-1): 0 errno -; size -1
+write at 0: -1 I/O error; size -1
+NEGTRUNC FAIL
+== v0 negtrunc USB BFS
+write at 0: 4096 ok; size 4096
+ftruncate(-1): -1 errno Invalid Argument; size 4096
+truncate(-1): -1 errno Invalid Argument; size 4096
+write at 4096: 4096 ok; size 8192
+empty file ftruncate(-1): -1 errno Invalid Argument; size 0
+write at 0: 4096 ok; size 4096
+NEGTRUNC PASS
+== v0 negtrunc /boot BFS
+write at 0: 4096 ok; size 4096
+ftruncate(-1): -1 errno Invalid Argument; size 4096
+truncate(-1): -1 errno Invalid Argument; size 4096
+write at 4096: 4096 ok; size 8192
+empty file ftruncate(-1): -1 errno Invalid Argument; size 0
+write at 0: 4096 ok; size 4096
+NEGTRUNC PASS
+== v0 stress-ng hdd on FAT
+stress-ng: fail:  [470] hdd: write failed, errno=-2147483647 (I/O error)
+stress-ng: fail:  [471] hdd: write failed, errno=-2147483647 (I/O error)
+stress-ng: error: [466] hdd: [470] terminated with an error, exit status=2 (stressor failed)
+stress-ng: error: [466] hdd: [471] terminated with an error, exit status=2 (stressor failed)
+stress-ng: info:  [466] passed: 0
+stress-ng: info:  [466] failed: 2: hdd (2)
+Unregistered file disk device "/dev/disk/virtual/files/3/raw" (ID: 3)
+        7 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+
+	files		0
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+
+	direct block runs		7 (264.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs rc 0
+LVEND v0

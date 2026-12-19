@@ -57,8 +57,9 @@ stays as it was, and the writes succeed.
 - Soak with the change, 6 runs of 300 s each: x86_64 all passed, 358
   copies compared, 0 differing; x86 all passed, 384 compared, 0 differing. `checkfs -c /boot` exit
   status 0 before and after on both.
-- No real hardware: the change is an argument check with no hardware
-  dependency.
+- Real hardware: Dell XPS 15 9560 laptop, FAT32 image on a USB disk;
+  before: the same failures as on the VMs (`EIO`, hdd failed); after:
+  negtrunc and hdd passed. LAPSOAK
 - Builds: no new warnings, both architectures (x86_64 with `-Werror`).
 
 ## Known limits
