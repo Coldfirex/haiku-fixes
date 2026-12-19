@@ -1,0 +1,18 @@
+bfs: a file with many small attributes can't be renamed to a long name. Branch bfs-small-data-space on main 76688df9fd, one commit
+900dcafb7a (not pushed yet). Taken 2026-12-19 by nvmm-audit, agreed with perf-scaling (TODO entry, found by bfs-aborted-remove).
+
+Bug: rename() to a name that doesn't fit into the inode -> SetName() -> _AddSmallData(force) -> _MakeSpaceForSmallData(). That looked
+for ONE attribute at least as big as the space needed and gave up (B_ERROR, "General system error") if none was, although its
+while (bytes > 0) loop was written to move several. Also: the write-failure path removed the attribute called `name` (the one being
+added) instead of the one just created. Same code in Haiku.
+Fix: check first that all movable attributes together are enough (else B_DEVICE_FULL, nothing moved); then move the first big enough
+one or else the largest, repeat. Callers pass the status on instead of B_ERROR. Only SetName() uses force, so only rename sees it.
+(At a break in the scan `max` is always the item found, so using `max` everywhere doesn't change the single-attribute case.)
+
+Test sd159.sh (tests/): fresh BFS, 2048-byte blocks; files with 20x100, 40x30, 12x120, 60x10 bytes of string attributes renamed to
+a 200-character NEW name (renaming over an existing file is #1572's panic on main), content + every value checked, remount, rename
+back, then a timed soak with random attribute sets, checkfs -c.
+2026-12-19 dry run, VBox stock 2732 bfs 444af93b, disk image (evidence/vbox-stock-dryrun.txt): f1, f2, f4 "General system error"
+(original file and attributes kept), f3 renamed (one attribute big enough), soak 2 of 46 renames failed, checkfs 0/0/0.
+Build: x86_64 bfs.sd ddbc12d0 (VBox, b158.sh), 0 warnings.
+Next: t159 VM 108 A/B (bfs main 83642875 vs fix), VM 109 32-bit, laptop USB disk, completeness review, REVIEW.md, duplicate search.
