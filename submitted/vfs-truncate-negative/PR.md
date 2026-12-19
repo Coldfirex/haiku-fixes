@@ -1,3 +1,4 @@
+<!-- POSTED 2026-12-19 as #1686, branch vfs-truncate-negative 22b4023c83. -->
 vfs: reject a negative size in write_stat
 
 `ftruncate()` and `truncate()` with a negative length should fail with
@@ -29,6 +30,13 @@ from userland and in the kernel, goes through one of the three.
   in the system call, before the file system. Haiku, AirOS and R5OS have
   the same code as RenkuOS here.
 
+## ABI
+
+No structure or symbol changes. The behaviour changes for every file
+system: `write_stat` with `B_STAT_SIZE` and a negative `st_size` now
+fails with `B_BAD_VALUE`. BFS already returned that; FAT returned
+`ENOSPC` or succeeded.
+
 ## Revert plan
 
 Revert the commit; nothing on disk changes. A negative length then
@@ -55,11 +63,17 @@ stays as it was, and the writes succeed.
   and `/boot`): x86_64 before: failed with `EIO`; after: passed. x86:
   passed before and after, since writes still work there.
 - Soak with the change, 6 runs of 300 s each: x86_64 all passed, 358
-  copies compared, 0 differing; x86 all passed, 384 compared, 0 differing. `checkfs -c /boot` exit
-  status 0 before and after on both.
+  copies compared, 0 differing; x86 all passed, 384 compared, 0
+  differing. `checkfs -c /boot` exit status 0 before and after on both.
 - Real hardware: Dell XPS 15 9560 laptop, FAT32 image on a USB disk;
   before: the same failures as on the VMs (`EIO`, hdd failed); after:
-  negtrunc and hdd passed. LAPSOAK
+  negtrunc and hdd passed. Kernel from main 76688df9fd with and without
+  this commit, nothing else changed, in a test package on hrev60072+3092;
+  md5 of the loaded files checked after each restart.
+- Stress run on the laptop with the change: `stress-ng --class filesystem
+  --seq 0 -t 15s` on a fresh BFS on the USB disk: 248 passed (8 instances
+  each), 0 failed; `checkfs -c` 0 not allocated, 0 already set, 0 could
+  be freed, exit status 0.
 - Builds: no new warnings, both architectures (x86_64 with `-Werror`).
 
 ## Known limits

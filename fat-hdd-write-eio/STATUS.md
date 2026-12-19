@@ -34,3 +34,5 @@ empty file; nothing rejected the negative size and FAT set the size to ULONG_MAX
 later write wrote nothing. Page writer messages were "short transfer 0 of N pages" for the same files.
 32-bit passes stress-ng hdd, but has the same bug: there the size becomes 4294967295 and later
 writes still work (corrected 2026-12-19 after the VM 109 run; the earlier guess was wrong).
+
+## Resolved 2026-12-19: fixed by #1686 (submitted/vfs-truncate-negative), tested both archs + laptop.

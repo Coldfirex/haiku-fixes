@@ -1,6 +1,6 @@
 # vfs: ftruncate()/truncate() accept a negative length (FAT then sets the size to ULONG_MAX)
 
-Status: fix written (branch vfs-truncate-negative, 22b4023c83 on main 76688df9fd); A/B running on VM 108.
+Status: OPENED 2026-12-19 as #1686 (branch vfs-truncate-negative 22b4023c83 on main 76688df9fd).
 
 ## Found by
 stress-ng 0.21.04 --hdd on a FAT32 volume (x86_64): "hdd: write failed, errno=... (I/O error)", page writer
@@ -86,3 +86,28 @@ FAT = 2 GiB image file on a fresh BFS on the USB disk, registered with diskimage
   main has the rename deadlock and the dirbuf double free (fixes pending), which the class hits on the VMs.
   -> rerun: v2 = fix kernel, filesystem class on a fresh BFS on the USB disk (tests/ls.sh, as t150's sn150.sh).
 Stock 3092 restored and checked (kernel 088ec583, bfs 444af93b, fat b5ba3a19, haiku pkg f58b8282, haiku_devel 1).
+
+## REVIEW.md (2026-12-19, REVIEW.md sha 9e9e8aa3)
+- §1: Signed-off-by + Assisted-by in the commit and PR; no foreign code (Linux/FreeBSD/POSIX cited for behaviour only);
+  How-tested names the hardware and the reproducer.
+- §2: 1 file, +8 lines; one commit: small.
+- §3/§4: src/system/kernel/** = high-risk: 2 approvals. Real hardware DONE (laptop, A/B), stress run: VMs both archs
+  DONE, laptop BFS run in progress; revert plan in the PR. x86 gcc2 DONE (VM 109). Builds: 0 warnings (x86_64 -Werror,
+  full jam), x86 no new warnings.
+- §9: 1 error paths: early returns before any lock/reference/allocation; 2 no locks; 3/4 n/a; 5 st_size is user input:
+  this is the check for it; 6 off_t is 64-bit on both archs, compared as signed; 7 n/a; 8 no struct/symbol change, but a
+  behaviour change: write_stat with a negative B_STAT_SIZE now fails with B_BAD_VALUE for every file system (BFS already
+  did; FAT returned ENOSPC or succeeded) -> stated in the PR; 9 same shape as the O_RDONLY check above it; 10 reproducer
+  and after-fix results in the PR.
+- Duplicates (2026-12-19): none in RenkuOS PRs/main, Haiku, R5OS, AirOS.
+
+## Laptop stress run, v2 = kernel main + fix (b9b9173e), 2026-12-19 03:48-04:03
+negtrunc FAT / USB BFS / /boot PASS again; stress-ng --hdd 2 on FAT passed 2, failed 0; checkfs rc 0.
+stress-ng --class filesystem --seq 0 -t 15s on a fresh BFS on the USB disk: 248 passed (8 instances), 0 failed,
+224 skipped (not on Haiku), metrics untrustworthy 0; rc 3 = stressors skipped. 03:52-04:01. checkfs -c: 0 not allocated,
+0 already set, 0 could be freed, rc 0. Stock 3092 restored and checked, laptop released 04:03.
+Evidence: evidence/laptop-v2-2026-12-19.txt, evidence/laptop-v2-soak-2026-12-19.txt.
+
+## Opened 2026-12-19 as https://github.com/RenkuOS/Source/pull/1686
+All gates met: both archs, soaks with full checkfs, real hardware (A/B + stress run), REVIEW.md, duplicate check
+(rechecked before posting: none), revert plan, ABI note.
