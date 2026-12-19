@@ -1,1 +1,11 @@
 Opened 2026-12-18 as #1666, head 23285dc18d on main 76688df9fd. History and tests: fuzz/bfs/image-io-deadlock/README.md.
+
+2026-12-19: review by 12akakor (not a write account; "Using Kevin's review.md", approve with one robustness point), issuecomment-7863775753.
+Requested: in the iterate_in_caller path the loop breaks at request_offset >= request_end with the state RUNNING; if the sub requests
+then finished with RemainingBytes() > 0 and no partial flag, the callback would set AGAIN and nobody iterate (hang); set IDLE there.
+Checked against 23285dc18d + IORequest.cpp on main: request_end = Offset()+Length(), fRemainingBytes starts at Length(), every
+request_offset step goes with Advance() of the same amount (vecs clamped to requestLength, sparse vecs included), so at the break
+RemainingBytes() == 0 and NotifyFinished() never calls the iteration callback (it requires RemainingBytes() > 0); a short sub request
+sets the parent's partial flag in SubRequestFinished(). Not changed: IDLE would let the notifier thread run the io() hook (the deadlock
+case). Offered an ASSERT + comment if wanted. Non-blocking point done: one sentence on the caller (bfs_io of the inner volume) added to
+the PR description. Reply: issuecomment-7864203809. No code change, so no new tests.

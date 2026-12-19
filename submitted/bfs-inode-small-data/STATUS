@@ -12,3 +12,9 @@ Inode object, but root/index small_data are not checked. Fix: NodeGetter on the 
 only checkNode=true caller. (2) the FILE_NAME_NAME item's data isn't checked for its NUL (Name()/GetName() strlcpy, checkfs); Size()
 includes that byte, so their check stays in bounds. Replied (comment 7863138581): both right; please send them as a separate PR after
 #1500 merges (keeps the approval; independent); offered to run it in kernel on x86_64 VM, 32-bit VM and real hardware.
+
+2026-12-19: Drake3d (issuecomment-7863293630) accepted the offer of VM/hardware runs and corrected their second point: the name NUL check
+belongs in Inode::Name() (return NULL), not bfs_inode::InitCheck() (that made checkfs remove an entry it can repair today; reproduced
+with bfs_shell). Checked the Name(node) callers on main: CheckVisitor (NULL = name mismatch, restored from the tree), GetName()
+(B_ENTRY_NOT_FOUND), Query (NULL): all handle it. Reply: issuecomment-7864203992 (agreed; will run their PR on x86_64 + gcc2 VMs and the
+laptop when opened). The PR watcher tracks it.
