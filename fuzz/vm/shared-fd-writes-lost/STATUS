@@ -5,3 +5,15 @@ POSIX.1-2017 2.9.7: write() is atomic with regard to the other file functions, t
 moving to the end and writing. Linux serializes the offset of a shared file description since 3.14 (f_pos lock).
 Read: src/system/kernel/fs/fd.cpp (main cd6dde9dff) takes descriptor->pos, writes, and stores the new position, without a lock. For O_APPEND not looked at yet.
 To do: 32-bit; separately opened O_APPEND descriptors; search of PRs, Haiku, forks; a fix must not block a second thread on pipes, sockets or ttys.
+
+2026-12-18 pwr.c (numbered 32-byte lines, every line checked; modes shared / shared-append / open-append / threads), VBox VM x86_64,
+stock hrev60072+3092 (kernel 088ec583), BFS boot volume, 6 writers x 20000 lines:
+  shared 20040, shared-append 20066, open-append 20032, threads 20021 of 120000 lines (0 torn, 0 twice); 1 writer: 20000 of 20000.
+So separately opened O_APPEND descriptors lose writes too: a second cause in BFS, bfs_write() reads inode->Size() for O_APPEND
+without a lock before WriteAt(). Two fixes planned:
+ 1. kernel/fs (fd.cpp): per-descriptor position lock (like Linux f_pos_lock, FMODE_ATOMIC_POS) for regular files only, taken around
+    read/write/readv/writev/lseek when the descriptor position is used; pipes/sockets have pos -1 and never take it; ttys/devices
+    are not regular files (a blocking tty read must not hold it).
+ 2. bfs: bfs_write() holds the gap lock exclusively from reading the size for O_APPEND through WriteAt() (rw_lock is recursive for
+    its writer, and WriteAt takes it exclusively for a growing write anyway).
+Search 2026-12-18: RenkuOS PRs ("file position lock", "O_APPEND", "fd position"): none; Haiku, AirOS, r5os fd.cpp: pos unlocked.
