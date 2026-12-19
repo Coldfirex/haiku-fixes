@@ -167,3 +167,5 @@ SeaBIOS; the BIOS loader was).
 20 PRs, #1492-#1496 and #1498-#1512 (order: submitted/README.md), folders in submitted/.
 #1512 is stacked on #1511. headless-boot rebases bfs-journal-ioerror-1448 on #1495.
 Still open: T (VFS recursion), image-file deadlock, U (negative inode ids).
+
+2026-12-19: U solved. Index misses ("Could not find value in index size/last_modified") = the bfs_free_cookie() race of open PR #1494 (0 misses with it, 39 in 8 rounds without). Bad inode ids (kernel stack addresses) = bfs_create() caching the unset id of a failed create: new fix bfs-create-entry-cache (../../bfs-create-entry-cache/STATUS).

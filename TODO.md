@@ -34,8 +34,8 @@ Priority order (proposal):
     answered 2026-12-13. Submitted 2026-12-14: #1424 (spinner), #1426 (font widths), #1427 (app_server font size).
  2. Package Kit: .hpkg / .hpkr readers. Done 2026-12-13: fuzz/hpkg/ (P1, P2); submitted 2026-12-14:
     #1428 (hpkg-strings-count), #1429 (hpkg-heap-chunk-count). Item 3 (BFS images): 20 PRs submitted
-    2026-12-15, #1492-#1496 and #1498-#1512. Open there: T (VFS recursion in iterative I/O, branch vfs-iterative-io-recursion),
-    the image-file deadlock, U (negative inode ids). Record: fuzz/bfs/REVIEW-STATUS.md.
+    2026-12-15, #1492-#1496 and #1498-#1512. Open there: none (T and the image-file deadlock: #1666; U: index misses = #1494,
+    bad inode ids = bfs-create-entry-cache, testing). Record: fuzz/bfs/REVIEW-STATUS.md.
  3. Kernel file systems from disk images: BFS first (crafted image mounted on a scratch VM/USB, never a boot
     disk), then FAT, ext2, ISO9660/UDF, NTFS; plus attribute/index/query parsing. Kernel crashes: VM 108/109
     snapshots, KDL output captured.
@@ -601,3 +601,11 @@ block-cache-unused-write-assert/: panic at the start of the FAT soak on VM 109 (
 Seen once; cause not found yet. Owner perf-scaling.
 
 - FAT: stress-ng --revio ENOSPC on a fresh 4 GiB FAT32 volume (fat-revio-enospc/STATUS.md), perf-scaling.
+
+## BFS: open() of a name being unlinked fails with EBUSY or B_BAD_DATA
+
+Seen 2026-12-19 with bfs-create-entry-cache/cerace.c (4 threads create+unlink, 2 open the same 4 names) on main and
+with that fix: per 60 s round dozens of open() failures with EBUSY (get_vnode() gives up on the busy vnode of a file
+being removed) and a few B_BAD_DATA (bfs_lookup() found the entry, the inode was freed before bfs_get_vnode() read
+it). POSIX open() can only succeed or fail with ENOENT here; Linux holds the dentry until the inode is gone. To do:
+exact counts (cerace now counts each kind), Haiku code compare, cause of each, fix. Owner: bfs-reset.
