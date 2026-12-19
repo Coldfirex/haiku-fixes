@@ -199,3 +199,22 @@ do this; none of the four commits touches FAT or the file map. Still to do: the 
   4 lifetimes: the reference is the one bfs_io()/fat io took, dropped once; 5 n/a; 6 n/a; 7 n/a; 8 ABI: new
   function only, documented in fs_interface.dox, fs_shell and userlandfs emulation updated; 9 tree style;
   10 reproduction and after-fix runs in STATUS.
+
+## FAT soak A/B, x86_64, 2026-12-19 (VM 108)
+Full FAT soak (fatsoak-remote.sh, 6 phases x 600 s, scratch disk mkfs FAT32 4 GiB, plus /boot BFS and 32 MiB copy checks).
+Both builds on main 1bc93cc89c + the FAT stack (8e4533efab = #1615, 874e907783 = #1657, block cache 6aa4512c45, FAT fixes
+b3c0bf642b cae9ca4aec 25cd66887e 4319173098 fa279bd1c6), #1686 (3da04ae6cd) and #1592; no page-writer-unwritable-rest.
+- base (no notifier fix; put_vnode_async 0 in vfs.cpp): kernel ad2d2d45, bfs 83642875, fat 5759e000.
+- fix (+ 6f2692005e = this commit; put_vnode_async 2 in vfs.cpp, 1 in fat): kernel e1bcdc7b, bfs 156a496c, fat 4abbbe18.
+Each was installed over nightly 2732 and proven in place by md5 before the soak.
+
+| | revio | filerace | hdd | meta | mmapmix | memory | copies / bad | panics | checkfs -c /boot before / after |
+|---|---|---|---|---|---|---|---|---|---|
+| base | pass | pass | pass | pass (link skipped) | pass | pass | 1790 / 0 | 0 | exit 0 / exit 0 |
+| fix | pass | pass | pass | pass (link skipped) | pass | pass | 1642 / 0 | 0 | exit 0 / exit 0 |
+
+FAT file after unmount and remount: same md5 on both. 0 "is busy" lines on both. So no difference: this load does not
+reach the notifier race (rare, see "How often without this fix"); the result is that the fix adds no regression on FAT
+and works without page-writer-unwritable-rest under this load (the 2026-12-16 worry). Full output with all checkfs lines:
+evidence/fat-soak-ab-108-x86_64-2026-12-19.txt. VM rolled back to stock after.
+32-bit FAT soak of the same stack (nfn-fix): queued on VM 109.

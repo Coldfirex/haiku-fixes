@@ -1,0 +1,149 @@
+fd2aeae0f6 block_cache: a block whose read failed is not being read any more
+3da04ae6cd vfs: reject a negative size in write_stat
+fa279bd1c6 fat: write back only the changed bytes of a multi-sector buf
+base: block cache writeDirty 4, FAT fix markers 5, #1657 discard calls 2
+jam 0 11:46
+BUILT base kernel ad2d2d45 bfs 83642875 fat 5759e000
+7ee4c71aa5 block_cache: a block whose read failed is not being read any more
+6f2692005e kernel/fs: do not free a vnode in the I/O notifier
+3da04ae6cd vfs: reject a negative size in write_stat
+fix: block cache writeDirty 4, FAT fix markers 5, #1657 discard calls 2
+jam 0 11:48
+BUILT fix kernel e1bcdc7b bfs 156a496c fat 4abbbe18
+    upgrade package haiku-r1~beta6_hrev60072_2732-1 to r1~beta6_hrev60072_2914-347 from local file
+== base: kernel ad2d2d45 bfs 83642875 fat 5759e000 in place
+== base: checkfs -c /boot before the soak
+        555886 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	88512 blocks could be freed
+
+	files		506331
+	directories	37398
+	attributes	8093
+	attr. dirs	4017
+	indices		47
+
+	direct block runs		543388 (21.10 GiB)
+	indirect block runs		1929 (in 23 array blocks, 6.48 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== base: soak start 05:52:48
+base: soak end after 58 min
+kernel ad2d2d45
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+        bfs   79.9 GiB  51.1 GiB QAM-P-W    36% /dev/disk/scsi/1/0/0/1  
+scratch:  Total Blocks:    4.0 GiB (1046526 blocks)
+== revio 11:52:52
+   pwsoak: skipped: 0;passed: 2: revio (2);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 2: revio (2);failed: 0;
+== filerace 12:02:55
+   pwsoak: skipped: 0;passed: 2: filerace (2);failed: 1: revio (1);
+stress-ng: fail:  [1047] revio: ftruncate failed, errno=-2147459065 (No space left on device)
+stress-ng: error: [1031] revio: [1047] terminated with an error, exit status=2 (stressor failed)
+   pwsoak-boot: skipped: 0;passed: 3: revio (1) filerace (2);failed: 0;
+== hdd 12:12:56
+   pwsoak: skipped: 0;passed: 2: hdd (2);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 2: hdd (2);failed: 0;
+== meta 12:22:57
+   pwsoak: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+   pwsoak-boot: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+== mmapmix 12:33:11
+   pwsoak: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+== memory 12:43:14
+   pwsoak: skipped: 0;passed: 4: vm (2) hdd (1) revio (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 4: vm (2) hdd (1) revio (1);failed: 0;
+unmounted after 1 tries
+after remount: same
+FAT: no checkfs
+unmounted after 1 tries
+copies 1790 bad 0; busy lines 0; panics 0
+SOAK-END
+== base: checkfs -c /boot after a restart
+        555899 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	88512 blocks could be freed
+
+	files		506344
+	directories	37398
+	attributes	8093
+	attr. dirs	4017
+	indices		47
+
+	direct block runs		543401 (21.06 GiB)
+	indirect block runs		1932 (in 23 array blocks, 6.48 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+    upgrade package haiku-r1~beta6_hrev60072_2914-347 to r1~beta6_hrev60072_2914-348 from local file
+== fix: kernel e1bcdc7b bfs 156a496c fat 4abbbe18 in place
+== fix: checkfs -c /boot before the soak
+        555902 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	88512 blocks could be freed
+
+	files		506346
+	directories	37399
+	attributes	8093
+	attr. dirs	4017
+	indices		47
+
+	direct block runs		543407 (21.10 GiB)
+	indirect block runs		1932 (in 23 array blocks, 6.48 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== fix: soak start 07:00:34
+fix: soak end after 58 min
+kernel e1bcdc7b
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+        bfs   79.9 GiB  51.1 GiB QAM-P-W    36% /dev/disk/scsi/1/0/0/1  
+scratch:  Total Blocks:    4.0 GiB (1046526 blocks)
+== revio 13:00:37
+   pwsoak: skipped: 0;passed: 2: revio (2);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 2: revio (2);failed: 0;
+== filerace 13:10:38
+   pwsoak: skipped: 0;passed: 3: revio (1) filerace (2);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: revio (1) filerace (2);failed: 0;
+== hdd 13:20:41
+   pwsoak: skipped: 0;passed: 2: hdd (2);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 2: hdd (2);failed: 0;
+== meta 13:30:42
+   pwsoak: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+   pwsoak-boot: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+== mmapmix 13:41:04
+   pwsoak: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+== memory 13:51:06
+   pwsoak: skipped: 0;passed: 4: vm (2) hdd (1) revio (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 4: vm (2) hdd (1) revio (1);failed: 0;
+unmounted after 1 tries
+after remount: same
+FAT: no checkfs
+unmounted after 1 tries
+copies 1642 bad 0; busy lines 0; panics 0
+SOAK-END
+== fix: checkfs -c /boot after a restart
+        555902 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	88512 blocks could be freed
+
+	files		506346
+	directories	37399
+	attributes	8093
+	attr. dirs	4017
+	indices		47
+
+	direct block runs		543405 (21.10 GiB)
+	indirect block runs		1933 (in 23 array blocks, 6.48 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+rolled back
+`-> pre-base-update-claude      2026-12-07 12:04:4
+ `-> current                                      
+plain 2732 again
+NF108N-DONE
