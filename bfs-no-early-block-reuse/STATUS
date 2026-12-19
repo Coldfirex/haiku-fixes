@@ -73,3 +73,10 @@ REVIEW.md (PlanAndGovernance, fetched 2026-12-19): file system write path = high
   So: create, delete, 1 GiB write, tree copy/removal the same within run-to-run noise (the first v4 copy 2.52 s is an outlier, second 1.76 vs 1.83); the fsync-heavy mix 4-5 % fewer steps (33419/35143, 39605/41071). checkfs 0/0/0 after every speed run.
   PR 2 v3 soak (ab3m = main + #1563 + v3): first try PANIC in checkfs "ASSERT FAILED oldRefCount > 0" in FileSystemVisitor::Next -> put_vnode (the bug #1511 fixes, soak-ab3m.png); rerun with #1511 + #1532 added: all 12 completed, checkfs 0/0/0 after each.
 Open: the same set on 32-bit (VM 109, queued after perf-scaling about 12:00); laptop (real hardware) speed; section 9 of the REVIEW.md pass.
+2026-12-19 10:13-10:33 LAPTOP (Dell XPS 15 9560, x86_64, real hardware), USB hard disk Seagate BUP Slim (fresh 2 KiB BFS each run), kernel main 76688df9fd (54d00fb2) for both, bfs stock 83642875 / v4 63fc4d8b (= the VM 108 build), loaded md5s checked before every run; speed.pl, order v4 stock v4 stock (seconds):
+           create  delete  write1g  copy   rmtree  mixsteps
+    v4 1   14.84    6.88   15.14   11.45   4.90    18663
+    stock2 13.75    6.08   14.60   11.52   6.32    16339
+    v4 3   15.22    6.66   14.73   12.75   5.03    18203
+    stock4 14.62    6.27   15.04   10.97   6.23    17387
+  Means v4 / stock: create 15.0 / 14.2 (+6 %), delete 6.77 / 6.18 (+10 %), write 14.9 / 14.8 (same), copy 12.1 / 11.2 (+8 %), rmtree 4.97 / 6.28 (-21 %), mix 18433 / 16863 steps (+9 % more). checkfs 0/0/0 and 0 panics after all 4. The +6-10 % on create/delete matches the PR 2 flush cost measured alone (about 10 % on delete); "stock" here has neither PR 2 nor #1563. Stock 3092 restored and checked. Evidence: evidence/v4-laptop-2026-12-19/.
