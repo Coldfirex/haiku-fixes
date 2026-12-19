@@ -115,6 +115,7 @@ enough to find two kernel bugs on 2026-12-15 (page-writer-foreign-page, vfs-noti
 - Afterwards checkfs on every volume, compare checksums, look for leaked threads, areas and memory.
 - With and without the fixes named above.
 Phase 1 (32-bit) done 2026-12-18: many-disks-stability/STATUS.md (found a scsi_periph bug, PR #1616; full-disk hang that matches #1593).
+Owner since 2026-12-19: nvmm-audit (alan-be), handed over by the PR watcher. Phase 2 (x86_64) rerun with #1511.
 
 ## NVMM: follow-ups (nvmm-audit/README.md, performance.md; #1234 nvmm-user-copy-order merged 2026-12-17)
 Not for submission alone: nvmm-ept-flush-reset (correct, no measurable effect).
@@ -337,6 +338,7 @@ and none during the 4 h load. That fits the 12-18 re-read: the completion
 code is Stopped (length invalid), the stop event for the stalled TD after
 recovery, not a lost transfer. Not reproduced again; the next try needs the
 12-01 conditions (the fsync patch plus several fsync-heavy writers).
+Owner since 2026-12-19: nvmm-audit (alan-be), handed over by the PR watcher.
 
 
 ## BFS: "transaction aborted, a new inode is still around!" (bfs-reset, 2026-12-17)
@@ -548,6 +550,7 @@ recovered fully (8 files md5 OK, new write, unmount), no panic. Not reproduced t
 300 s stall on VM 108, twice: 16 timeouts (4 reads 0x25, 12 writes 0x35), one dd read and 12 page writes
 failed with "Device timeout"; afterwards all reads OK, a new 8 MiB file written and read back the same,
 unmount OK (a first "busy" was the test's own writer still running). x86_64 recovers. VM 109 next.
+Owner since 2026-12-19: nvmm-audit (handed over by perf-scaling, part of their disk/USB hang work). Script: perf-scaling S1/ahcito.sh.
 - BFS: a repairing checkfs can leave blocks of files that grow meanwhile marked as free (fuzz/bfs/repair-misses-growing-files)
 - **BFS panics when one block can't be written:** "could not write back 2 blocks" ~1780 times, then PANIC "no space in log after sync (8 for 1020 blocks)!" in bfs_create() (perf-scaling, VM 108, blkdebug bad sector; evidence submitted/block-cache-failed-read/evidence/journal-panic-bad-sector-108-x86_64.txt). Journal waits for blocks that can never be written. Taken by headless-boot: bfs-journal-ioerror-1448 (_FailTransaction(), fixup be1129769f), see bfs-journal-ioerror/STATUS.
 - **FAT deadlock between sync and the page writer** (perf-scaling, found 2026-12-17): dosfs_sync() holds pm_fatlock while it writes file data; the page writer holds a file map and wants pm_fatlock. Same in Haiku, air/OS, R5OS. Plan in fat-sync-deadlock/STATUS.md.
@@ -555,6 +558,7 @@ unmount OK (a first "busy" was the test's own writer still running). x86_64 reco
 
 ## VM: opening a file without cache loops forever when it cannot be written back (found 2026-12-17)
 file-cache-disable-endless-flush/: fix written, not built or tested. fsync() hides such errors, too (from reading). Goes on top of page-writer-failed-writes.
+Owner since 2026-12-19: nvmm-audit (handed over by perf-scaling; branch vm-write-error-report, bundle in perf-scaling's scratchpad, base main 535b0729ea, stacked on #1593, vfs-notifier-vnode-free and page-writer-failed-writes).
 
 ## uptime prints "up ???? days ??:??" with the Renku repository's coreutils 9.11-2 (user request, 2026-12-18)
 Seen on a fresh x86_64 install (nightly hrev60072+3092, built 2026-12-17; a VirtualBox VM), right after a reboot:

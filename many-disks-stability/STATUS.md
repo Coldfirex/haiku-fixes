@@ -1,6 +1,6 @@
 # many-disks-stability (TODO "Stability with many disks attached", user request 2026-12-15)
 
-Owner: PR watcher session (47b9bf). Phase 1 done on VM 109 (32-bit) 2026-12-18; x86_64 and the later phases not yet.
+Owner: nvmm-audit (alan-be) since 2026-12-19 (handed over by the PR watcher session 47b9bf, owner until then). Phase 1 done on VM 109 (32-bit) 2026-12-18; x86_64 and the later phases not yet.
 
 ## Phase 1, VM 109 (x86_gcc2, stock hrev60072+2732), 2026-12-18
 Setup: 10 extra 3 GiB disks on Storage (zfs, same host disk): sata1-5 (AHCI), virtio0-3 (virtio-blk), scsi0
