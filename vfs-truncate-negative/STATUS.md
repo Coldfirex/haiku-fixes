@@ -1,0 +1,34 @@
+# vfs: ftruncate()/truncate() accept a negative length (FAT then sets the size to ULONG_MAX)
+
+Status: fix written (branch vfs-truncate-negative, 22b4023c83 on main 76688df9fd); A/B running on VM 108.
+
+## Found by
+stress-ng 0.21.04 --hdd on a FAT32 volume (x86_64): "hdd: write failed, errno=... (I/O error)", page writer
+"PageWriteWrapper: Failed to write page ...: General system error". stress-hdd.c line 882 calls
+`ftruncate(fd, (off_t)-1)` on purpose ("Exercise invalid ftruncate size, EINVAL"), right after
+`ftruncate(fd, 0)`. Traced with two debug builds (fat-hdd-write-eio): the failing writes saw de_FileSize =
+18446744073709551615.
+
+## Reproducer (negtrunc.c here), VM 108 x86_64, STOCK 2732 (kernel d4292f36), 2026-12-19
+FAT32 (fresh mkfs):
+    ftruncate(-1): -1 errno No space left on device; size 4096        <- wrong errno, file intact
+    truncate(-1): -1 errno No space left on device; size 4096
+    empty file ftruncate(-1): 0 errno -; size -1                      <- succeeds, size ULONG_MAX
+    write at 0: -1 I/O error; size -1                                 <- file unusable
+BFS (/boot): EINVAL for all three, file unchanged (BFS checks it itself).
+
+## Standard / other systems
+POSIX ftruncate(): "[EINVAL] The length argument was less than 0." Linux do_sys_ftruncate() and
+do_sys_truncate() return -EINVAL for length < 0 before calling the file system; FreeBSD kern_ftruncate() and
+kern_truncate() too.
+
+## Fix
+Check in the VFS, so no file system has to: common_write_stat() (fd), common_path_write_stat() (path) and
+attr_write_stat() (attribute fds) return B_BAD_VALUE (EINVAL) when B_STAT_SIZE is set with st_size < 0.
+Duplicate check 2026-12-19: no RenkuOS PR ("ftruncate negative", "truncate negative size", "write_stat
+st_size", "EINVAL ftruncate"); upstream Haiku, R5OS (haiku/), air/OS: no such check in vfs.cpp.
+
+## Left before a PR
+A/B both architectures (negtrunc + light FAT soak), REVIEW.md, completeness review (other size setters:
+fs_write_stat from kernel callers, write_attr_stat; FAT's own bound check could also reject negatives),
+PR.md with revert plan.

@@ -1,0 +1,64 @@
+From 22b4023c839b021174cfc5cc944cf20c7dc329a1 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 19 Dec 2026 00:32:49 -0600
+Subject: [PATCH] vfs: reject a negative size in write_stat
+
+ftruncate() and truncate() pass the new length to the file system
+through write_stat with B_STAT_SIZE, and nothing checked its sign.
+POSIX requires EINVAL for a negative length; Linux and FreeBSD check
+it in the syscall. The file systems did not expect it: FAT compared
+the size only against its maximum, so on x86_64 detrunc() took -1 as
+the largest unsigned size and set the file size to ULONG_MAX without
+allocating clusters. Every later write to that file then wrote nothing
+and failed with B_IO_ERROR, and the page writer logged short transfers
+for its pages.
+
+Found with stress-ng 0.21.04 --hdd on a FAT32 volume, which also
+checks that ftruncate() with a negative length fails.
+
+Return B_BAD_VALUE for a negative st_size in common_write_stat(),
+common_path_write_stat() and attr_write_stat(), before the file system
+sees it.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/fs/vfs.cpp | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/src/system/kernel/fs/vfs.cpp b/src/system/kernel/fs/vfs.cpp
+index d594531b30..7e28c9e0d0 100644
+--- a/src/system/kernel/fs/vfs.cpp
++++ b/src/system/kernel/fs/vfs.cpp
+@@ -6897,6 +6897,8 @@ common_write_stat(struct file_descriptor* descriptor, const struct stat* stat,
+ 		&& (statMask & B_STAT_SIZE) != 0) {
+ 		return B_BAD_VALUE;
+ 	}
++	if ((statMask & B_STAT_SIZE) != 0 && stat->st_size < 0)
++		return B_BAD_VALUE;
+ 
+ 	if (!HAS_FS_CALL(vnode, write_stat))
+ 		return B_READ_ONLY_DEVICE;
+@@ -6931,6 +6933,9 @@ common_path_write_stat(int fd, char* path, bool traverseLeafLink,
+ 	FUNCTION(("common_write_stat: fd: %d, path '%s', stat %p, stat_mask %d, "
+ 		"kernel %d\n", fd, path, stat, statMask, kernel));
+ 
++	if ((statMask & B_STAT_SIZE) != 0 && stat->st_size < 0)
++		return B_BAD_VALUE;
++
+ 	VnodePutter vnode;
+ 	status_t status = fd_and_path_to_vnode(fd, path, traverseLeafLink, vnode,
+ 		NULL, kernel);
+@@ -7229,6 +7234,9 @@ attr_write_stat(struct file_descriptor* descriptor, const struct stat* stat,
+ 
+ 	FUNCTION(("attr_write_stat: stat = %p, statMask %d\n", stat, statMask));
+ 
++	if ((statMask & B_STAT_SIZE) != 0 && stat->st_size < 0)
++		return B_BAD_VALUE;
++
+ 	if (!HAS_FS_CALL(vnode, write_attr_stat))
+ 		return B_READ_ONLY_DEVICE;
+ 
+-- 
+2.56.1.windows.2
+

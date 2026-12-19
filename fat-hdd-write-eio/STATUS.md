@@ -27,3 +27,9 @@ the failed writes).
   "General system error" is either a short transfer (PageWriteTransfer::SetStatus: file map gave no vecs,
   i.e. map size below the page) or a page removed from its cache (file shrank). Round 2 (f4dc305398)
   prints which, and the zero-length writes, running on VM 108.
+
+## Cause found (2026-12-19): negative ftruncate -> see vfs-truncate-negative
+Debug round 2: the EIO writes had de_FileSize = (u_long)-1. stress-ng --hdd calls ftruncate(fd, -1) on an
+empty file; nothing rejected the negative size and FAT set the size to ULONG_MAX without clusters, so every
+later write wrote nothing. Page writer messages were "short transfer 0 of N pages" for the same files.
+32-bit passes because there the size fits u_long differently (the extend fails with an error instead).
