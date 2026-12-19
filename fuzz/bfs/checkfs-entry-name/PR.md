@@ -1,4 +1,4 @@
-<!-- DRAFT: laptop restore pending. Branch bfs-check-report-entry 3b1e0cac5b on main 76688df9fd. -->
+<!-- POSTED 2026-12-19 as #1682 (submitted/bfs-check-report-entry/PR.md is the posted text). -->
 bfs: report a directory entry that can't be opened under its own name
 
 When `checkfs` meets a directory entry whose inode can't be opened, it printed "could not be opened" under the name and inode number of the *next* entry that could be opened. Several such entries in a row showed up as one line, and the last ones of a directory were shown under the directory itself, or not at all.
@@ -17,7 +17,7 @@ Revert the commit; nothing on disk changes. `checkfs` then names these entries w
 
 ## How this was tested
 
-A fresh BFS with `d/f01` to `d/f10` and a subdirectory `d/g`; the inode blocks of `f03`, `f04` and `f10` zeroed on the device while unmounted (script in the PR's hf folder). `find d` names exactly those three ("Bad data").
+A fresh BFS with `d/f01` to `d/f10` and a subdirectory `d/g`; the inode blocks of `f03`, `f04` and `f10` zeroed on the device while unmounted. `find d` names exactly those three ("Bad data").
 
 | | x86 gcc2 VM | x86_64, real hardware |
 |---|---|---|
