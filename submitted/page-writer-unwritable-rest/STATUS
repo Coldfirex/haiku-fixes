@@ -136,3 +136,16 @@ pages "count in full"; reworded (comment only, no code change), amended to cb4b6
 over 10e0ef5cec; patch here refreshed; reply on the PR. #1592: dcbeckman COMMENTED, no changes asked.
 Third real-hardware reproduction by the PR watcher: laptop stock 2732, USB disk not full, page writer hung
 2788 s CPU with "vnode is busy!".
+
+## Upstream Haiku f8365b4eb6 (2026-12-18), checked 2026-12-19
+"kernel: Adjust the "vnode deleted" to "vnode gone" logic in VMVnodeCache" (Augustin Cavalier): VnodeGone() is set
+earlier in free_vnode() (before the file system's remove/put hook), AcquireUnreferencedStoreRef() returns
+B_ENTRY_NOT_FOUND for a gone vnode, the page writer yields only on B_BUSY, and after a pass that wrote nothing it calls
+sUnderQuotaCondition.NotifyAll() but only `if (!IsOverQuota())`. Not in RenkuOS main (5e6e94a9e7 still has
+VnodeDeleted). Overlap with #1593: both address a page writer that cannot write the queue's pages. Not a replacement:
+in the circle #1593 fixes, the queue is over quota because of exactly those unwritable pages, so upstream's wake-up does
+not fire and the writer holding the journal keeps waiting; #1593 takes those pages out of the quota. Seen again
+2026-12-19 on VM 109 without #1593 (vfs-notifier-vnode-free/STATUS.md, "32-bit FAT soak without #1593"); with #1593
+the same soak finished (one of two runs; the other hit a separate refcount panic, see there).
+To mention in the PR if a reviewer asks about upstream; a later rebase onto a main that has f8365b4eb6 needs care in
+_PageWriter() (both touch the "Take a break" block).
