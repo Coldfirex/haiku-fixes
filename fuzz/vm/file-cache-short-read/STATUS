@@ -71,3 +71,8 @@ removes the old-memory kind (runs 2-3 clean there). Both confirmed.
   where positive (32/64-bit fine); no new locks; 80 columns.
 - Final A/B on main (bfs main + #1658 in both boots, so only the file_cache commits differ): x86_64 VM 108 (t155), x86 gcc2 VM 109
   (queued after perf-scaling).
+- Duplicate search again 2026-12-19: RenkuOS PRs (file_cache, read_from_file, read_pages_and_clear_partial, truncate): only #1085
+  (mine, merged), #1136 (merged, base), #1546 (atomozero, closed; cache_io() fault handling, other lines), #449. main: file_cache.cpp
+  unchanged since 76688df9fd. Haiku master (newest commits 2386043b45, 3a2a886f5a, both in cache_io()), R5OS (haiku/ tree, merged
+  hrev60600 2026-12-10, now readable) and AirOS: all three still have `bytesEnd = ref->cache->virtual_end - offset` unchecked, no
+  short-transfer check in read_from_file(), and only the last-page clear in write_to_cache(). No fix anywhere.
