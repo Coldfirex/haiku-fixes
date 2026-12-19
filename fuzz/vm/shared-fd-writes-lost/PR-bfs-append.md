@@ -1,4 +1,4 @@
-<!-- DRAFT, NOT READY: real hardware (laptop t141, queued), final read. x86 gcc2 and REVIEW.md done. Branch bfs-append-atomic 1412dfa1e9 on main 76688df9fd. -->
+<!-- READY 2026-12-19: all testing done (x86_64 VM, x86 gcc2 VM, laptop t141), REVIEW.md done. Branch bfs-append-atomic 1412dfa1e9 on main 76688df9fd. -->
 bfs: don't let two O_APPEND writes land at the same end of the file
 
 `bfs_write()` read the file size for an `O_APPEND` write without a lock, and only then called `Inode::WriteAt()`. Two writers appending to the same file could both read the same size, and the second write overwrote the first. This is the case of several programs appending to one log file, each through its own descriptor.
@@ -26,6 +26,7 @@ bfs built from main 76688df9fd with and without the commit; the md5 of the loade
   | one inherited descriptor with `O_APPEND` | 22097 / 23734 | 120000 / 120000 |
   No torn or duplicated line, 1-2 s before and after. Writers sharing one descriptor without `O_APPEND` still lose lines with this commit alone: that is the kernel's descriptor position, fixed separately in #PRFDPOS; with both, all four modes keep 120000 / 120000.
 - **x86 gcc2 VM**, same test: own `O_APPEND` descriptors 21201 / 23741 before, 120000 / 120000 after; one inherited `O_APPEND` descriptor 22680 / 22217 and 120000 / 120000. Soak: 62 passed, 0 failed before and after.
+- **Real hardware**, Dell XPS 15 9560 laptop (x86_64), fresh BFS on a USB disk, nightly hrev60072+3092 package with the kernel and the BFS add-on replaced: before, all four modes kept about 20000 of 120000 lines (20021 to 20125); with this and the BFS fix, 120000 / 120000 in all four modes, 0-4 s per mode before and after.
 - **Soak:** `stress-ng --class filesystem --seq 0 -t 15s` on a fresh BFS, x86_64 VM, before and after (with the kernel fix): 62 passed, 0 failed both; `checkfs -c` without an error.
 
 Assisted-by: Claude Opus 5.5

@@ -84,3 +84,11 @@ pwr, lines kept of 120000 (round 1 / 2):
 passed 62, failed 0; checkfs 0/0/0. Same as x86_64. Evidence evidence/v109-t140/, tests/t140*.sh b140*.sh.
 Note: the c1 boot also panicked once in a separate test (checkfs during attribute growth, bfs without #1511): the #1511 bug, not these
 patches; see submitted/bfs-visitor-vnode-refs/STATUS. Still to do: laptop (real hardware, queued), then PRs.
+
+## Real hardware, 2026-12-18 23:52-23:59, laptop t141 (Dell XPS 15 9560, x86_64; fresh BFS on the USB scratch disk; stock 3092 package
+with kernel_x86_64 + bfs replaced, built on the VBox VM from main 76688df9fd; md5 of both proven after each restart)
+| boot | kernel | bfs | shared | shared-append | open-append | threads |
+| l1 | main 17bbcf27 | main 83642875 | 20042 / 20125 | 20077 / 20045 | 20084 / 20095 | 20021 / 20028 |
+| l2 | fd lock 1b74d66b | O_APPEND fix bd0b5fa8 | 120000 / 120000 | 120000 / 120000 | 120000 / 120000 | 120000 / 120000 |
+0 torn / duplicated lines, 0-5 s per mode both, checkfs rc 0 both. Evidence evidence/laptop-t141/, tests/t141.sh pw141.sh.
+REVIEW.md §3/§4 update: real hardware DONE, x86 gcc2 DONE (VM 109 t140), soak DONE on both archs. Both PRs READY.
