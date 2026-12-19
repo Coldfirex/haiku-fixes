@@ -1,3 +1,4 @@
+<!-- POSTED 2026-12-19 as #1710, branch bfs-small-data-space f7bca2d9da. -->
 Title: bfs: move several attributes out of the inode when one is not enough
 
 A file with many small attributes can't be renamed to a long name on BFS: `rename()` fails with "General system error", although the disk has plenty of space.
