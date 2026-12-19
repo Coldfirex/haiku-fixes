@@ -117,3 +117,18 @@ restart), we1.sh full on the scratch disk (evidence/vm108-t171.txt):
 - main (kernel.m 0c089b9d): fsync() = 0 although the write-back failed; open(O_NOCACHE) still running after 120 s and after
   7 min, load average 1.1 (one CPU in the flush loop), system otherwise answering, 0 panics. Ended by the rollback.
 => fixed on x86_64: fsync() reports the error, the endless loop is gone.
+t170 laptop 15:04-15:57: no results. frag's 8192 small files took longer on the USB disk than the driver's 15 min ssh limit,
+whose output is only kept at the end. Stock restored. Rerun as t172.
+t172 laptop (real hardware, XPS 15 9560, x86_64, USB disk, nightly hrev60072+3092), 15:58-16:08, 2048 extents (still past
+the 1036 runs of #1493), run in the background and polled (evidence/laptop-t172.txt):
+- stock 3092 (kernel 088ec583, bfs 444af93b): fsync() = 0 ("ok").
+- main (kernel.m 0c089b9d + bfs main 83642875): fsync() = 0 ("ok").
+- fix (kernel.we eb134d35 + bfs main): fsync() = "Bad data"; 2013 "PageWriteWrapper: Failed to write page: Bad data" in
+  the syslog; open(O_NOCACHE) = -1 "Bad data" after 0.6 s.
+- all three: file removed, volume unmounted, checkfs exit 0, 0 not allocated / 0 already set / 16 could be freed (the same
+  16 with and without the fix, so the "could be freed" blocks come from #1493's file, not from this change; t171's 112 is
+  the same thing for 8192 runs). 0 panics. Stock restored and checked.
+- The stock and main runs printed no failed-page lines because the syslog rotated during them (we1.sh counts from a line
+  number); syslog.1 holds 5826 such lines from those boots, so their writes failed too and fsync() said 0.
+=> fixed on x86_64 real hardware.
+Next: t173 VM 109 32-bit (queued after perf-scaling), regression soak (fsync() racing truncates must stay error-free).
