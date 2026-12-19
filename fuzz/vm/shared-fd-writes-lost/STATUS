@@ -54,7 +54,7 @@ pwr 6 writers x 20000 lines, 2 rounds per mode, fresh BFS on the 4 GiB scratch d
 0 torn, 0 duplicated lines anywhere; every mode 1-2 s in every boot (no slowdown); checkfs rc 0 after each; 0 panic lines.
 So each fix does exactly its part: the kernel fix the shared position, the BFS fix separately opened O_APPEND (and shared O_APPEND).
 Soak: stress-ng 0.21.04 --class filesystem --seq 0 -t 15s on a fresh BFS: c1 (control) and c4 (both fixes) alike: passed 62, failed 0,
-untrustworthy 0, 56 skipped (not on Haiku; rc 3 = skipped); checkfs rc 0, "4 blocks could be freed" in BOTH (pre-existing, not these).
+untrustworthy 0, 56 skipped (not on Haiku; rc 3 = skipped); checkfs rc 0, "4 blocks could be freed" in BOTH (pre-existing, not these: second-level double-indirect arrays, fixed by #1493; fuzz/bfs/dirmany-freeable-blocks).
 Evidence: evidence/v108-t139/, tests/t139.sh pw139.sh sn139.sh.
 Duplicate check, BFS O_APPEND (2026-12-18): Haiku, AirOS, r5os bfs_write() all read Size() unlocked; no RenkuOS PR.
 Still to do: x86 gcc2 on VM 109 (queued behind bfs-reset), REVIEW.md, PR texts (two PRs, independent).
