@@ -1,0 +1,48 @@
+From 9f119f01a216950a67d51c178709ea09a9bcc685 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Fri, 18 Dec 2026 19:07:19 -0600
+Subject: [PATCH] bfs: let attribute reads wait for a write that grows the
+ attribute
+
+A large attribute is kept in a file of its own, and WriteAttribute()
+grows it with Inode::WriteAt(), which raises the size and allocates
+the new blocks before the data is in the file cache. ReadAttribute()
+read the attribute file with ReadAt(), so an fs_read_attr() in between
+read those blocks from the disk: the data of a deleted file, or of the
+attribute that had the blocks before.
+
+Read it with ReadFileAt(), which takes the gap lock shared, as read()
+does since the previous change. An attribute file only grows
+inside a transaction that is already running (WriteAttribute(), or
+moving it out of the small_data section), so its gap lock is only
+ever held exclusively by the owner of the journal, and callers that
+are in a transaction themselves (CheckVisitor) can still take it.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Inode.cpp | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index 59fa59ab5d..ed44b45c28 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -1093,7 +1093,13 @@ Inode::ReadAttribute(const char* name, int32 type, off_t pos, uint8* buffer,
+ 	Inode* attribute;
+ 	status_t status = GetAttribute(name, &attribute);
+ 	if (status == B_OK) {
+-		status = attribute->ReadAt(pos, (uint8*)buffer, _length);
++		// Like read(), wait for a write that grows the attribute. An attribute
++		// file only grows inside a transaction that is already running
++		// (WriteAttribute(), or _MakeSpaceForSmallData() moving it out of the
++		// small_data section), so its gap lock is only held exclusively by the
++		// owner of the journal; callers in a transaction (CheckVisitor) can
++		// wait for it, too.
++		status = attribute->ReadFileAt(pos, (uint8*)buffer, _length);
+ 
+ 		ReleaseAttribute(attribute);
+ 	}
+-- 
+2.56.1.windows.2
+
