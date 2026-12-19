@@ -1,0 +1,28 @@
+bfs-index-key-length: let attributes that are too short for their index be removed (+ the explicit key-length check agreed on #994)
+Owner: nvmm-audit (alan-be). Branch bfs-index-key-length (worktree wtkl), a54bc2fd33 on main 59a05abda0. Not pushed.
+
+Origin: TODO "BFS: explicit index key-length check (follow-up agreed on #994)": KevinAdams05 and dcbeckman asked to check the key
+length against the index type before BPlusTree::Insert() instead of relying on its B_BAD_VALUE, in the 3 places (#994 Index::Update
+insert, #715's removal step, checkfs).
+Bug found while doing it (2026-12-19): with no new key, Index::Update() returns Remove()'s B_BAD_VALUE (#715 ignored it but left
+status set), Inode::RemoveAttribute()'s small-data path (Inode.cpp ~1302) returns anything but B_OK/B_BAD_INDEX, so a small attribute
+whose value is too short for its index can't be removed. Shown on stock 3092 (evidence/vbox-stock-kl1.txt): rmattr "Invalid Argument",
+attribute stays. The attribute-file path (Inode.cpp ~1022) ignores Update's result, so only small data is hit. Deleting the file works.
+Since #715 (39a0bfc699, 2026-11-28). Haiku master 6ed2f74213 and R5OS: no key-length check at all (short keys go into the tree), not
+affected. AirOS: has #715 + #994 (d13ad50bb9, 67969484ec), same bug.
+Fix: BPlusTree::_IsValidKeyLength() public as IsValidKeyLength(); Index::Update() checks it before Remove()/Insert() (a short new key
+gives B_OK as before, a short old key is skipped); checkfs (CheckVisitor) checks it before Insert(). 4 files, +20/-22.
+Duplicate search 2026-12-19: RenkuOS PRs (IsValidKeyLength, key length bfs): only #715, #994 (merged, the origin), #1506/#1359/#1677
+(other code). Not fixed in Haiku/R5OS (not affected) or AirOS (affected).
+Build: b166 VBox x86_64 bfs.kl 932dad73, 0 warnings, nm: BPlusTree16IsValidKeyLength present, old _IsValidKeyLength gone.
+Completeness review (a54bc2fd33):
+- Insert()/Remove() return B_BAD_VALUE only from their length check at the top; deeper errors are B_BAD_DATA etc. and already
+  propagated. So skipping short keys is exactly the old behaviour for them, and any other error is no longer swallowed (no other
+  B_BAD_VALUE source in those two paths).
+- Status values: short new key -> B_OK (as before, even after B_ENTRY_NOT_FOUND from Remove); short old key + no new key -> B_OK (was
+  B_BAD_VALUE = the bug); short old + long new -> Insert result (as before). Live queries are updated before, unchanged.
+- Other users of the tree's Insert/Remove with variable keys: UpdateName (names, string index, any length >= 1 ok), UpdateSize/
+  UpdateLastModified (fixed 8 bytes), UpdateNodeID (Replace, own check). CheckVisitor's size/last_modified inserts use fixed types.
+- IsValidKeyLength() stays inside #if !_BOOT_MODE, like before; boot loader doesn't use it. fs_shell/bfs_shell build the same files.
+- Locks: unchanged (tree accessed under the same index node write lock). 32/64-bit: uint16/size_t lengths <= 256. 80 cols, style.
+Next: laptop A/B t166 (queued behind bfs-reset), VM 109 32-bit when free, VM 108 soak, PR.md, REVIEW.md.

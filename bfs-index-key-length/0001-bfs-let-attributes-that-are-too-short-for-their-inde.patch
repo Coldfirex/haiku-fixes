@@ -1,0 +1,162 @@
+From a54bc2fd3341e95650bc5c0931866dcb7dfa9300 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 19 Dec 2026 10:12:54 -0600
+Subject: [PATCH] bfs: let attributes that are too short for their index be
+ removed
+
+An index of a fixed-size type doesn't take keys that are shorter than
+its type (BPlusTree::_IsValidKeyLength()): Insert() and Remove() return
+B_BAD_VALUE for them, and Index::Update() and checkfs relied on that
+error to leave such values out of the index.
+
+Removing a small attribute whose value is too short for its index
+failed, though: with no new key, Index::Update() passed Remove()'s
+B_BAD_VALUE on, Inode::RemoveAttribute() gave up, and the attribute
+could not be removed ("Invalid Argument").
+
+Make the check public as IsValidKeyLength(), and check the length
+before calling Remove() and Insert() instead of interpreting their
+error, as suggested in the review of #994. A key that is too short is
+then never indexed, and B_BAD_VALUE from the tree is a real error again.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/file_systems/bfs/BPlusTree.cpp     |  8 +++----
+ .../kernel/file_systems/bfs/BPlusTree.h       |  3 ++-
+ .../kernel/file_systems/bfs/CheckVisitor.cpp  | 10 ++++-----
+ src/add-ons/kernel/file_systems/bfs/Index.cpp | 21 +++++++++----------
+ 4 files changed, 20 insertions(+), 22 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp b/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
+index f648443615..50f62fd277 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
+@@ -1711,7 +1711,7 @@ BPlusTree::_SplitNode(bplustree_node* node, off_t nodeOffset,
+ 	have, so they stay allowed.
+ */
+ bool
+-BPlusTree::_IsValidKeyLength(uint16 keyLength) const
++BPlusTree::IsValidKeyLength(uint16 keyLength) const
+ {
+ 	if (keyLength < BPLUSTREE_MIN_KEY_LENGTH
+ 		|| keyLength > BPLUSTREE_MAX_KEY_LENGTH)
+@@ -1739,7 +1739,7 @@ status_t
+ BPlusTree::Insert(Transaction& transaction, const uint8* key, uint16 keyLength,
+ 	off_t value)
+ {
+-	if (!_IsValidKeyLength(keyLength))
++	if (!IsValidKeyLength(keyLength))
+ 		RETURN_ERROR(B_BAD_VALUE);
+ #ifdef DEBUG
+ 	if (value < 0)
+@@ -2158,7 +2158,7 @@ status_t
+ BPlusTree::Remove(Transaction& transaction, const uint8* key, uint16 keyLength,
+ 	off_t value)
+ {
+-	if (!_IsValidKeyLength(keyLength))
++	if (!IsValidKeyLength(keyLength))
+ 		RETURN_ERROR(B_BAD_VALUE);
+ 
+ 	ASSERT_WRITE_LOCKED_INODE(fStream);
+@@ -2423,7 +2423,7 @@ BPlusTree::_ValidateChildren(TreeCheck& check, uint32 level, off_t offset,
+ 	for (uint32 i = 0; i < count; i++) {
+ 		uint16 keyLength;
+ 		uint8* key = parent->KeyAt(i, &keyLength);
+-		if (!_IsValidKeyLength(keyLength)) {
++		if (!IsValidKeyLength(keyLength)) {
+ 			// e.g. a short key that went in before Insert() refused them
+ 			dprintf("inode %" B_PRIdOFF ": node %" B_PRIdOFF " key %"
+ 				B_PRIu32 " has invalid length %" B_PRIu16 "!\n",
+diff --git a/src/add-ons/kernel/file_systems/bfs/BPlusTree.h b/src/add-ons/kernel/file_systems/bfs/BPlusTree.h
+index 517b4aefd8..4c70f50c0e 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BPlusTree.h
++++ b/src/add-ons/kernel/file_systems/bfs/BPlusTree.h
+@@ -296,6 +296,8 @@ public:
+ 			status_t			Replace(Transaction& transaction,
+ 									const uint8* key, uint16 keyLength,
+ 									off_t value);
++
++			bool				IsValidKeyLength(uint16 keyLength) const;
+ #endif // !_BOOT_MODE
+ 
+ 			status_t			Find(const uint8* key, uint16 keyLength,
+@@ -321,7 +323,6 @@ private:
+ 									const uint8* key, uint16 keyLength,
+ 									uint16* index = NULL, off_t* next = NULL);
+ #if !_BOOT_MODE
+-			bool				_IsValidKeyLength(uint16 keyLength) const;
+ 			status_t			_SeekDown(Stack<node_and_key>& stack,
+ 									const uint8* key, uint16 keyLength);
+ 
+diff --git a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
+index 3259a743ad..112df51c9a 100644
+--- a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
+@@ -764,14 +764,12 @@ CheckVisitor::_AddInodeToIndex(Inode* inode)
+ 		} else {
+ 			uint8 key[MAX_INDEX_KEY_LENGTH];
+ 			size_t keyLength = sizeof(key);
++			// A value too short for this index is not indexed (see
++			// BPlusTree::IsValidKeyLength())
+ 			if (inode->ReadAttribute(index->name, B_ANY_TYPE, 0, key,
+-					&keyLength) == B_OK) {
++					&keyLength) == B_OK
++				&& tree->IsValidKeyLength(keyLength)) {
+ 				status = tree->Insert(transaction, key, keyLength, inode->ID());
+-				if (status == B_BAD_VALUE) {
+-					// Too short for this index (see
+-					// BPlusTree::_IsValidKeyLength()): not indexed
+-					status = B_OK;
+-				}
+ 			}
+ 		}
+ 
+diff --git a/src/add-ons/kernel/file_systems/bfs/Index.cpp b/src/add-ons/kernel/file_systems/bfs/Index.cpp
+index 15e644612c..62b9ebd22e 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Index.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Index.cpp
+@@ -261,15 +261,17 @@ Index::Update(Transaction& transaction, const char* name, int32 type,
+ 
+ 	status_t status = B_OK;
+ 
+-	if (oldKey != NULL) {
++	// A key that is too short for this index (see
++	// BPlusTree::IsValidKeyLength()) is never in the tree: such a value is
++	// not indexed, like a value of a type that has no index. The write
++	// itself must not fail for it.
++
++	if (oldKey != NULL && tree->IsValidKeyLength(oldLength)) {
+ 		status = tree->Remove(transaction, (const uint8*)oldKey, oldLength,
+ 			inode->ID());
+ 		if (status == B_ENTRY_NOT_FOUND) {
+ 			// That's not nice, but no reason to let the whole thing fail
+ 			INFORM(("Could not find value in index \"%s\"!\n", name));
+-		} else if (status == B_BAD_VALUE) {
+-			// Too short for this index: the tree never took it (see
+-			// BPlusTree::_IsValidKeyLength()), and the new key still goes in
+ 		} else if (status != B_OK)
+ 			return status;
+ 	}
+@@ -277,14 +279,11 @@ Index::Update(Transaction& transaction, const char* name, int32 type,
+ 	// add the new key to the tree
+ 
+ 	if (newKey != NULL) {
+-		status = tree->Insert(transaction, (const uint8*)newKey, newLength,
+-			inode->ID());
+-		if (status == B_BAD_VALUE) {
+-			// Too short for this index (see BPlusTree::_IsValidKeyLength()):
+-			// not indexed, like a value of a type that has no index. The
+-			// write itself must not fail for it.
++		if (tree->IsValidKeyLength(newLength)) {
++			status = tree->Insert(transaction, (const uint8*)newKey,
++				newLength, inode->ID());
++		} else
+ 			status = B_OK;
+-		}
+ 	}
+ 
+ 	RETURN_ERROR(status);
+-- 
+2.56.1.windows.2
+
