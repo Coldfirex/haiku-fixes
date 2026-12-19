@@ -8,6 +8,8 @@ This makes the tree's check public as `IsValidKeyLength()` and checks the length
 
 Haiku doesn't have the length check (short keys go into the tree there), so it isn't affected.
 
+This touches the same lines of `Index::Update()` as my #1614. The two don't depend on each other; whichever is merged second, I'll rebase it.
+
 ## Revert plan
 
 Revert the commit. Nothing depends on it; such attributes then can't be removed again.
