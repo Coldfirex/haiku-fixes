@@ -94,3 +94,12 @@ removes the old-memory kind (runs 2-3 clean there). Both confirmed.
   likely the block_cache use-after-free perf-scaling found (#1592) or the lost NVMe completion (#1678); not the fix's kernel.
   Laptop rerun t161: kernels main+#1592 a3fd6ca0 vs main+2 commits+#1592 ded64162, bfs main, zeroed USB-disk BFS; waits for a power cycle.
 - VM 109 t156 (32-bit, same design): kernel.fc 141a4634 built (0 warnings; read_from_file 0x167 -> 0x212); running.
+- Notes on the test program (2026-12-19):
+  * sr2.c report-buffer overflow: `q += snprintf(t + q, sizeof(t) - q, ...)` went past t[1500] when a wrong read held many different
+    byte values (32-bit boot a, wrong bytes 0xa2..0xb7...), two readers crashed (debug_server held them), the run hung. Fixed with a
+    bounded ADD() macro and t[4096] (sr2.c here updated). x86_64 t159 a: all 6 reader lines in every run, so no reader crashed there.
+  * t159 c "memory low 2": only reader 0 printed its line (lowest free 6 MiB; the others' stdio output was lost), but RESULT ok means
+    every reader exited 0, and a reader exits 0 only with 0 wrong (a killed one gives a non-zero status -> RESULT BAD). So the 0 holds;
+    the read total of that run is an undercount.
+  * VM 109 t156 try 2: hung on the overflow above in boot a (wrong reads were being found on the unfixed kernel); rolled back, rerun
+    as t156b with the fixed sr2.c and the kernel.fc already built (141a4634).

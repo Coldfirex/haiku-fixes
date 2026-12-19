@@ -41,10 +41,12 @@ int main(int c, char** v)
 			if (f < 0) continue;
 			if (cnt[m] > 0) own++;
 			if (wrong++ < 4) {
-				char t[1500]; int q = snprintf(t, sizeof(t), "reader %d at %lld got %ld (end %lld), marker %#x; foreign bytes from %lld to %lld:", i, (long long)o, (long)g, (long long)o + g, m, (long long)o + f, (long long)o + l);
-				for (j = 0; j < 256; j++) if (cnt[j]) q += snprintf(t + q, sizeof(t) - q, " %#x*%ld", j, cnt[j]);
-				q += snprintf(t + q, sizeof(t) - q, "\n");
-				for (j = first > 0 ? first : 1; j <= s->n && j < first + 4; j++) q += snprintf(t + q, sizeof(t) - q, "    cut to %lld at %lld..%lld, filled %lld; read %lld..%lld\n",
+				char t[4096]; int q = 0; /* ADD() never writes past t, even when a line is cut */
+#define ADD(...) do { if (q < (int)sizeof(t) - 1) { int r_ = snprintf(t + q, sizeof(t) - q, __VA_ARGS__); q += r_ < 0 ? 0 : r_; if (q > (int)sizeof(t) - 1) q = sizeof(t) - 1; } } while (0)
+				ADD( "reader %d at %lld got %ld (end %lld), marker %#x; foreign bytes from %lld to %lld:", i, (long long)o, (long)g, (long long)o + g, m, (long long)o + f, (long long)o + l);
+				for (j = 0; j < 256; j++) if (cnt[j]) ADD(" %#x*%ld", j, cnt[j]);
+				ADD("\n");
+				for (j = first > 0 ? first : 1; j <= s->n && j < first + 4; j++) ADD("    cut to %lld at %lld..%lld, filled %lld; read %lld..%lld\n",
 					s->c[j % 64].to, s->c[j % 64].t0 - a, s->c[j % 64].t1 - a, s->c[j % 64].t2 ? s->c[j % 64].t2 - a : -1, 0LL, (long long)(z - a));
 				write(1, t, q);
 			}
