@@ -1,5 +1,5 @@
 Title: bfs: flush the drive cache before moving the log start
-Branch: bfs-log-flush-before-start (v3)
+Branch: bfs-log-flush-before-start (6391125047 on main 76688df9fd)
 
 When the block cache reports a transaction as written, its blocks may still be in the drive's write cache. BFS then moved the log start past the transaction's log entry without flushing that cache. If the power fails before the drive has written the blocks, the transaction is neither complete on the disk nor replayed at the next mount.
 
@@ -18,7 +18,7 @@ Revert the commit. The on-disk format does not change, so volumes need no repair
 
 ## How this was tested
 
-The hard resets and the speed runs were done on main f64d4b9480 (before #965) and build 3092, with #1563 applied too; the soak on main 76688df9fd.
+The hard resets and the speed runs were done on main f64d4b9480 (before #965) and build 3092, the soak on main 76688df9fd; #1563 was applied in all of them. This change and #1563 merge without conflicts in either order.
 
 - Hard resets: 12 VM resets in a row under stress-ng load (filerace, rename, dentry, metamix), volume never repaired in between. The volume mounted after every reset, and `checkfs` found no used block marked as free and no block marked twice, in every round:
 
@@ -30,7 +30,7 @@ The hard resets and the speed runs were done on main f64d4b9480 (before #965) an
 
 Some names could not be read after a reset with and without the change, so **this change does not stop that loss**. It has a different cause (freed blocks are used again too early) and gets its own PR. The moment of each reset is random, and the counts vary a lot between runs of the same build. Both x86_64 runs of this version were stopped by the virtio network deadlock that #1529 fixes, not by BFS: the kernel debugger showed `net_server`'s SLAAC thread holding the `/dev/net/virtio/0` lock while waiting in `register_device_handler()`.
 
-- stress-ng without resets: PENDING for this version (the first version passed filerace, dir, rename, dentry and metamix, 2 runs of 1 minute each, on x86 gcc2 and x86_64, with `checkfs` clean after each run).
+- stress-ng without resets on main 76688df9fd with #1563: filerace, dir, rename, xattr, dentry and metamix, 2 runs of 1 minute each, on x86 gcc2 and x86_64. All completed, and `checkfs` was clean after each run. On x86_64 #1511 and #1532 were applied too: without #1511 the first try ended in the `checkfs` panic that #1511 fixes.
 - Speed on real hardware (Dell XPS 15 9560, x86_64, Seagate 2 TB USB hard disk): 50000 small files in 1 folder, median of 3 runs in rotating order, BFS add-ons renamed and mounted side by side on build 3092:
 
 | | before | first version (flush under the lock) | this version |
