@@ -8,3 +8,5 @@ REVIEW.md: file system write path, high risk: two approvals.
 2026-12-19: stress-ng reproducer found for the second bug (second-level double-indirect arrays never freed): stress-ng --dirmany 2
 -t 15s leaves "4 blocks could be freed" in about half the rounds on a fresh BFS (VM 108, x86_64); an allocation trace showed the leaked
 2-block runs are second-level arrays of dirmany's directory (fuzz/bfs/dirmany-freeable-blocks/). A/B with #1493 running as t154.
+2026-12-19 t154 (VM 108): stress-ng --dirmany 2 -t 15s on fresh BFS, checkfs -c after each: main + #1511 10 of 16 rounds with 4 blocks
+that could be freed, main + #1511 + #1493 0 of 16; every filesystem stressor in turn: 4 -> 0. fuzz/bfs/dirmany-freeable-blocks/.

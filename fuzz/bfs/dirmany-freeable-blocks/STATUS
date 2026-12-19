@@ -52,3 +52,11 @@ the same range). RenkuOS: my own #1493 (bfs-double-indirect-port, b7b7bd1fc8) is
 change (Free(array[index]) at level 0 when offset >= size). So no new fix: the soak's "4 could be freed" is the second bug of #1493,
 seen from stress-ng. None of t145/t151/t152/t153 included #1493.
 Next: t154 (VM 108) A/B c = main + #1511 vs e = main + #1511 + #1493, 16 dirmany rounds + every stressor, as evidence for #1493.
+
+## t154 A/B (VM 108, x86_64, SSD, 2026-12-19 03:36-04:08): #1493 removes it
+kernel main 17bbcf27 both boots; md5 of kernel and bfs proven after each restart; 0 panic lines both.
+- c bfs main + #1511 (26b895a8): fresh dirmany rounds with "could be freed": 10 of 16 (4 blocks each); full per-stressor list: 4
+  from dirmany on, final remount check 4.
+- e bfs main + #1511 + #1493 (86c6b8ca, 0 warnings): 0 of 16; full list 0 everywhere, final remount check 0.
+Evidence evidence/v108-t154-*.txt, tests/t154.sh sn154.sh b154.sh. Closed: the soak's "4 blocks could be freed" is the second bug of
+#1493. Posted on #1493 as a stress-ng reproducer.
