@@ -32,3 +32,15 @@ st_size", "EINVAL ftruncate"); upstream Haiku, R5OS (haiku/), air/OS: no such ch
 A/B both architectures (negtrunc + light FAT soak), REVIEW.md, completeness review (other size setters:
 fs_write_stat from kernel callers, write_attr_stat; FAT's own bound check could also reject negatives),
 PR.md with revert plan.
+
+## A/B, VM 108 x86_64 (SSD), 2026-12-19 00:51 / 01:19 (main 1bc93cc89c + #1615 + #1657 + block cache v2 +
+the 5 FAT fixes; only the kernel differs: base ae9f5701, fix 0805bd4d; bfs 83642875, fat 5759e000)
+- negtrunc (binary built on the x86_64 build VM, md5 738bcb67):
+  base: FAT FAIL (empty file ftruncate(-1) succeeds, size -1, then write EIO; ENOSPC for non-empty);
+        BFS PASS.
+  fix:  FAT PASS (EINVAL for all three, file intact, writes work); BFS PASS.
+- light FAT soak (6 x 300 s):
+  base: hdd FAILED on FAT in both phases (write EIO), all else passed; 436 copies, bad 0; panics 0.
+  fix:  ALL phases passed on FAT and /boot, hdd included; 358 copies, bad 0; panics 0; checkfs -c /boot
+        exit 0 before and after.
+Evidence: evidence/ab-108-x86_64-{base,fix}-2026-12-19.txt. 32-bit next (VM 109).

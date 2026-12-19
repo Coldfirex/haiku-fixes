@@ -1,0 +1,85 @@
+0805bd4d
+738bcb67
+1
+== fix FAT
+write at 0: 4096 ok; size 4096
+ftruncate(-1): -1 errno Invalid Argument; size 4096
+truncate(-1): -1 errno Invalid Argument; size 4096
+write at 4096: 4096 ok; size 8192
+empty file ftruncate(-1): -1 errno Invalid Argument; size 0
+write at 0: 4096 ok; size 4096
+NEGTRUNC PASS
+== fix BFS
+write at 0: 4096 ok; size 4096
+ftruncate(-1): -1 errno Invalid Argument; size 4096
+truncate(-1): -1 errno Invalid Argument; size 4096
+write at 4096: 4096 ok; size 8192
+empty file ftruncate(-1): -1 errno Invalid Argument; size 0
+write at 0: 4096 ok; size 4096
+NEGTRUNC PASS
+
+== fix: kernel 0805bd4d bfs 83642875 fat 5759e000 in place
+/boot/home/nf/negtrunc.c:5:10: fatal error: errno.h: No such file or directory
+    5 | #include <errno.h>
+      |          ^~~~~~~~~
+compilation terminated.
+unmount: The path "/negt" is not accessible
+== fix: negtrunc BFS
+bash: line 1: /boot/home/nf/negtrunc: No such file or directory
+== fix: checkfs -c /boot before the soak
+        555900 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	88512 blocks could be freed
+
+	files		506344
+	directories	37399
+	attributes	8093
+	attr. dirs	4017
+	indices		47
+
+	direct block runs		543388 (21.13 GiB)
+	indirect block runs		1931 (in 23 array blocks, 6.49 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== fix: soak start 01:19:36
+fix: soak end after 21 min
+kernel 0805bd4d
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+        bfs   79.9 GiB  51.1 GiB QAM-P-W    36% /dev/disk/scsi/1/0/0/1  
+scratch:  Total Blocks:    4.0 GiB (1046526 blocks)
+== filerace 07:19:40
+   pwsoak: skipped: 0;passed: 3: filerace (2) unlink (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: filerace (2) unlink (1);failed: 0;
+== hdd 07:24:48
+   pwsoak: skipped: 0;passed: 2: hdd (2);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 2: hdd (2);failed: 0;
+== meta 07:29:49
+   pwsoak: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+   pwsoak-boot: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+== mmapmix 07:35:09
+   pwsoak: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+unmounted after 1 tries
+after remount: same
+FAT: no checkfs
+unmounted after 1 tries
+copies 358 bad 0; busy lines 0; panics 0
+SOAK-END
+== fix: checkfs -c /boot after a restart
+        555900 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	88512 blocks could be freed
+
+	files		506344
+	directories	37399
+	attributes	8093
+	attr. dirs	4017
+	indices		47
+
+	direct block runs		543388 (21.13 GiB)
+	indirect block runs		1932 (in 23 array blocks, 6.49 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0

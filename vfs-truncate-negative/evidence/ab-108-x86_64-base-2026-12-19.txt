@@ -1,0 +1,89 @@
+ae9f5701
+1
+== base FAT
+write at 0: 4096 ok; size 4096
+ftruncate(-1): -1 errno No space left on device; size 4096
+truncate(-1): -1 errno No space left on device; size 4096
+write at 4096: 4096 ok; size 8192
+empty file ftruncate(-1): 0 errno -; size -1
+write at 0: -1 I/O error; size -1
+NEGTRUNC FAIL
+== base BFS
+write at 0: 4096 ok; size 4096
+ftruncate(-1): -1 errno Invalid Argument; size 4096
+truncate(-1): -1 errno Invalid Argument; size 4096
+write at 4096: 4096 ok; size 8192
+empty file ftruncate(-1): -1 errno Invalid Argument; size 0
+write at 0: 4096 ok; size 4096
+NEGTRUNC PASS
+
+== base: kernel ae9f5701 bfs 83642875 fat 5759e000 in place
+/boot/home/nf/negtrunc.c:5:10: fatal error: errno.h: No such file or directory
+    5 | #include <errno.h>
+      |          ^~~~~~~~~
+compilation terminated.
+== base: negtrunc BFS
+unmount: The path "/negt" is not accessible
+bash: line 1: /boot/home/nf/negtrunc: No such file or directory
+== base: checkfs -c /boot before the soak
+        555887 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	88512 blocks could be freed
+
+	files		506332
+	directories	37398
+	attributes	8093
+	attr. dirs	4017
+	indices		47
+
+	direct block runs		543370 (21.10 GiB)
+	indirect block runs		1928 (in 23 array blocks, 6.49 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== base: soak start 00:51:53
+base: soak end after 20 min
+kernel ae9f5701
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+        bfs   79.9 GiB  51.1 GiB QAM-P-W    36% /dev/disk/scsi/1/0/0/1  
+scratch:  Total Blocks:    4.0 GiB (1046526 blocks)
+== filerace 06:51:57
+   pwsoak: skipped: 0;passed: 3: filerace (2) unlink (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: filerace (2) unlink (1);failed: 0;
+== hdd 06:57:02
+   pwsoak: skipped: 0;passed: 0;failed: 2: hdd (2);
+stress-ng: fail:  [964] hdd: write failed, errno=-2147483647 (I/O error)
+stress-ng: error: [953] hdd: [964] terminated with an error, exit status=2 (stressor failed)
+stress-ng: fail:  [963] hdd: write failed, errno=-2147483647 (I/O error)
+   pwsoak-boot: skipped: 0;passed: 2: hdd (2);failed: 0;
+== meta 07:02:04
+   pwsoak: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+   pwsoak-boot: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+== mmapmix 07:07:27
+   pwsoak: skipped: 0;passed: 2: mmap (2);failed: 1: hdd (1);
+stress-ng: fail:  [2500] hdd: write failed, errno=-2147483647 (I/O error)
+stress-ng: error: [2491] hdd: [2500] terminated with an error, exit status=2 (stressor failed)
+   pwsoak-boot: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+unmounted after 1 tries
+after remount: same
+FAT: no checkfs
+unmounted after 1 tries
+copies 436 bad 0; busy lines 0; panics 0
+SOAK-END
+== base: checkfs -c /boot after a restart
+        555897 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	88512 blocks could be freed
+
+	files		506342
+	directories	37398
+	attributes	8093
+	attr. dirs	4017
+	indices		47
+
+	direct block runs		543381 (21.09 GiB)
+	indirect block runs		1931 (in 23 array blocks, 6.49 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
