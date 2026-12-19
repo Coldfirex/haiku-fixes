@@ -132,3 +132,14 @@ the 1036 runs of #1493), run in the background and polled (evidence/laptop-t172.
   number); syslog.1 holds 5826 such lines from those boots, so their writes failed too and fsync() said 0.
 => fixed on x86_64 real hardware.
 Next: t173 VM 109 32-bit (queued after perf-scaling), regression soak (fsync() racing truncates must stay error-free).
+t174 laptop regression soak (working USB disk, fresh BFS), 16:10-17:00 (evidence/laptop-t174-soak.txt, tests/so1.sh, trfs.c):
+trfs = per file a writer (pwrite 64 KiB at random offsets below 8 MiB, fsync() every 8 writes, msync(MS_SYNC) of a shared
+mapping every 32) and a thread that ftruncate()s it every 1-5 ms; 4 files; stress-ng --hdd 2 --hdd-opts fsync,wr-rnd alongside.
+- fix (kernel.we eb134d35 + bfs main), 1800 s: fsync 37265 / msync 9314 / ftruncate 149009 calls, 0 errors; stress-ng hdd
+  passed 2, failed 0; checkfs exit 0, 0/0/0; 0 panics.
+- main (kernel.m 0c089b9d + bfs main), 600 s: fsync 12510 / msync 3126, 0 errors; stress-ng passed; checkfs 0/0/0; 0 panics.
+- Both kernels: some pwrite() calls return fewer bytes than asked with errno 0 while the file is cut (fix 2309 of 295814,
+  main 737 of 99347: the same rate, ~1.3/s). Not from this change; noted in hf TODO as its own item.
+- Both kernels log "PageWriteWrapper: Failed to write page: General system error" during the soak (main: 10000+ in one boot,
+  the syslog rotated twice); those are page writes cut short by a truncate. The fix boot's lines were rotated away before
+  they were read; t173 (VM 109) now counts them by message (so2.sh): with the fix they should say "Partial write".

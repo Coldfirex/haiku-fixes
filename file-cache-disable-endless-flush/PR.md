@@ -28,7 +28,7 @@ A file whose write-back keeps failing: on a fresh BFS volume (2048-byte blocks),
 | x86 gcc2 VM (nightly hrev60072+2732, kernel built there) | X32-WITHOUT | X32-WITH |
 
 - With the change, the file was then removed, the volume unmounted, and `checkfs -c` found no blocks lost or used twice.
-- Regression soak on a working disk: SOAK-RESULT
+- Regression soak on a working disk (laptop, USB disk): 4 files written at random offsets, each `fsync()`ed every 8 writes and `msync(MS_SYNC)`ed through a shared mapping every 32, while another thread cuts each file to a random size every 1-5 ms, with `stress-ng --hdd 2 --hdd-opts fsync,wr-rnd` alongside. With the change, 30 minutes: 37,265 `fsync()` and 9,314 `msync()` calls, 0 errors, stress-ng passed; without it, 10 minutes, 0 errors as well. `checkfs -c` clean after both.
 
 Assisted-by: Claude Opus 5.5
 
