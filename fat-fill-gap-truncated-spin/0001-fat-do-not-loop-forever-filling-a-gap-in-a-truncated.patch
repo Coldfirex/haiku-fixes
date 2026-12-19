@@ -1,0 +1,70 @@
+From fa2e3a760487d7614ef6bb152084bfee26f37290 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Fri, 18 Dec 2026 16:36:52 -0600
+Subject: [PATCH] fat: do not loop forever filling a gap in a truncated file
+
+dosfs_write() and dosfs_wstat() unlock the node before they fill the
+gap between the old and the new end of the file with zeros. If the file
+is truncated meanwhile, file_cache_write() writes nothing past the new
+end of the file cache and returns B_OK with a size of 0, and
+fill_gap_with_zeros() tried the same write again, forever. Seen on
+x86_64 with stress-ng --filerace (2 instances) on a FAT volume: two
+writers spun in fill_gap_with_zeros() -> file_cache_write() for over
+20 minutes.
+
+When nothing was written, read the file size again and fill only what
+is left of the gap. If the file has grown again, its file cache has not
+been resized yet: wait a moment and try again.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/file_systems/fat/support.cpp       | 22 +++++++++++++++++++
+ 1 file changed, 22 insertions(+)
+
+diff --git a/src/add-ons/kernel/file_systems/fat/support.cpp b/src/add-ons/kernel/file_systems/fat/support.cpp
+index af00671f38..ad313b9f0a 100644
+--- a/src/add-ons/kernel/file_systems/fat/support.cpp
++++ b/src/add-ons/kernel/file_systems/fat/support.cpp
+@@ -1339,9 +1339,16 @@ slist_insert_buf(vnode* deviceNode, size_t size)
+ }
+ 
+ 
++/*! Writes zeros from pos up to newSize through the file cache.
++	The caller does not hold the node lock. So the file can be truncated meanwhile, and
++	file_cache_write() writes nothing past the new end of the file cache: then fill only what is
++	left of the gap. If it has grown again, wait until the file cache has been resized, too.
++*/
+ status_t
+ fill_gap_with_zeros(vnode* bsdNode, off_t pos, off_t newSize)
+ {
++	denode* fatNode = reinterpret_cast<denode*>(bsdNode->v_data);
++
+ 	while (pos < newSize) {
+ 		size_t size;
+ 		if (newSize > pos + 1024 * 1024 * 1024)
+@@ -1353,6 +1360,21 @@ fill_gap_with_zeros(vnode* bsdNode, off_t pos, off_t newSize)
+ 		if (status < B_OK)
+ 			return status;
+ 
++		if (size == 0) {
++			// truncated meanwhile
++			ReadLocker locker(bsdNode->v_vnlock->haikuRW);
++			off_t fileSize = fatNode->de_FileSize;
++			locker.Unlock();
++
++			if (fileSize < newSize)
++				newSize = fileSize;
++			else {
++				// It grew again, but the file cache has not been resized yet
++				snooze(1000);
++			}
++			continue;
++		}
++
+ 		pos += size;
+ 	}
+ 
+-- 
+2.56.1.windows.2
+

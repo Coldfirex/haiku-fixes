@@ -1,0 +1,59 @@
+From 9e7cf159449e6519c758bc49ba77e79bdcc30f2c Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Fri, 18 Dec 2026 17:11:31 -0600
+Subject: [PATCH] fat: do not hold the node lock while fsync writes the file
+ cache
+
+_dosfs_fsync() read-locked the node and then wrote the file cache back
+with file_cache_sync(). Each write goes through dosfs_io(), which
+read-locks the node again. If another thread waits for the node's write
+lock in between (dosfs_wstat(), dosfs_unlink(), dosfs_rename(), ...),
+the second read lock waits behind it, and the writer waits for the
+first one: the fsync, the writer and the page writer for that node hang,
+and every lookup that needs the node blocks behind them. The kernel's
+rw_lock code warns about this case. Seen on x86_gcc2 with stress-ng
+--filerace on a FAT volume: fsync() in rw_lock_wait() from dosfs_io(),
+two dosfs_wstat() calls waiting for the write lock.
+
+Write the file cache back before taking the lock; dosfs_io() locks the
+node for each write itself. The callers that hold the node lock hold the
+write lock, which they can read-lock again.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/file_systems/fat/kernel_interface.cpp     | 12 ++++++++----
+ 1 file changed, 8 insertions(+), 4 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp b/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp
+index 9407cd50cb..b5add3a6cc 100644
+--- a/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp
+@@ -1308,16 +1308,20 @@ _dosfs_fsync(struct vnode* bsdNode)
+ 	msdosfsmount* fatVolume = reinterpret_cast<msdosfsmount*>(bsdVolume->mnt_data);
+ 	denode* fatNode = reinterpret_cast<denode*>(bsdNode->v_data);
+ 
+-	ReadLocker locker(bsdNode->v_vnlock->haikuRW);
+-
+ 	status_t status = B_OK;
+ 	if (bsdNode->v_cache != NULL) {
++		// Not with the node lock held: dosfs_io() read-locks the node for each write. A second
++		// read lock by the same thread waits behind a thread waiting for the write lock, which
++		// waits for our first one. (A caller holding the write lock may read-lock it again.)
+ 		PRINT("fsync:  file_cache_sync\n");
+ 		status = file_cache_sync(bsdNode->v_cache);
+-	} else {
+-		status = sync_clusters(bsdNode);
+ 	}
+ 
++	ReadLocker locker(bsdNode->v_vnlock->haikuRW);
++
++	if (bsdNode->v_cache == NULL)
++		status = sync_clusters(bsdNode);
++
+ 	// If user chose op sync mode, flush the whole block cache. This will ensure that
+ 	// the metadata that is external to the direntry (FAT chain for this file and all directory
+ 	// files in the hierarchy above this file) is also synced. If not, just sync the FAT and the
+-- 
+2.56.1.windows.2
+

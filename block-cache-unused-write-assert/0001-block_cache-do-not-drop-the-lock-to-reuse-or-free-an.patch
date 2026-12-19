@@ -1,0 +1,196 @@
+From 8e8bcce8cd8f68ff20e092a4ad4ff41965fd62df Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Fri, 18 Dec 2026 15:37:39 -0600
+Subject: [PATCH] block_cache: do not drop the lock to reuse or free an unused
+ block
+
+_GetUnusedBlock() and RemoveUnusedBlocks() write a dirty block they find
+on the unused list (this happens only for caches without transactions,
+like FAT's) while they walk that list. BlockWriter::Write() drops the
+cache lock during the write. Meanwhile others can find the block in the
+hash and take it off the unused list, and the list can change: the
+iterator's next block may be gone. Afterwards the block was removed from
+the list a second time and reused (or freed) although someone used it.
+Also, NewBlock() calls both (RemoveUnusedBlocks() through Allocate()),
+and its callers look up the block number before and insert the new block
+after it: while the lock is dropped, another thread can insert a block
+for the same number, and the cache then has two blocks for one disk
+block. And _GetUnusedBlock() reused blocks that were still being read
+(prefetched) or written by the block writer.
+On x86_gcc2, under a FAT load in low memory, this panicked with
+"ASSERT FAILED: block->CanBeWritten()" in BlockWriter::Add() and with a
+page fault at 0x8 in _GetUnusedBlock().
+
+_GetUnusedBlock() now takes only clean blocks that are not busy.
+RemoveUnusedBlocks() writes dirty blocks only for its callers that hold
+nothing else across the call (the low memory handler and the block
+writer thread); others leave them for those. To write a block, it takes
+it off the unused list and holds a reference to it meanwhile, puts it
+back afterwards like any other block, and starts over on the list.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/cache/block_cache.cpp | 76 ++++++++++++++++++++-----
+ 1 file changed, 63 insertions(+), 13 deletions(-)
+
+diff --git a/src/system/kernel/cache/block_cache.cpp b/src/system/kernel/cache/block_cache.cpp
+index a08bc4c8ad..7b165f3453 100644
+--- a/src/system/kernel/cache/block_cache.cpp
++++ b/src/system/kernel/cache/block_cache.cpp
+@@ -259,7 +259,8 @@ struct block_cache : DoublyLinkedListLinkImpl<block_cache> {
+ 	cached_block*	NewBlock(off_t blockNumber);
+ 	void			FreeBlockParentData(cached_block* block);
+ 
+-	void			RemoveUnusedBlocks(int32 count, int32 minSecondsOld = 0);
++	void			RemoveUnusedBlocks(int32 count, int32 minSecondsOld = 0,
++						bool writeDirty = false);
+ 	void			RemoveBlock(cached_block* block);
+ 	void			DiscardBlock(cached_block* block);
+ 
+@@ -267,6 +268,7 @@ private:
+ 	static void		_LowMemoryHandler(void* data, uint32 resources,
+ 						int32 level);
+ 	cached_block*	_GetUnusedBlock();
++	void			_WriteUnusedBlock(cached_block* block);
+ };
+ 
+ struct cache_transaction {
+@@ -815,6 +817,8 @@ static object_cache* sBlockCache;
+ 
+ static void mark_block_busy_reading(block_cache* cache, cached_block* block);
+ static void mark_block_unbusy_reading(block_cache* cache, cached_block* block);
++static void put_cached_block(block_cache* cache, cached_block* block,
++	WriteLocker* writeLocker = NULL);
+ 
+ 
+ //	#pragma mark - notifications/listener
+@@ -1804,13 +1808,23 @@ block_cache::FreeBlockParentData(cached_block* block)
+ }
+ 
+ 
++/*!	Frees up to \a count unused blocks that were not accessed for
++	\a minSecondsOld seconds.
++	Dirty blocks (only in caches without transactions) are written first if
++	\a writeDirty is \c true, and kept otherwise. Writing drops the cache lock:
++	only callers that hold no other state of the cache across this call may
++	pass \c true; NewBlock() and its callers rely on the lock being held.
++	The cache must be write locked.
++*/
+ void
+-block_cache::RemoveUnusedBlocks(int32 count, int32 minSecondsOld)
++block_cache::RemoveUnusedBlocks(int32 count, int32 minSecondsOld,
++	bool writeDirty)
+ {
+ 	TRACE(("block_cache: remove up to %" B_PRId32 " unused blocks\n", count));
+ 
+-	for (block_list::Iterator iterator = unused_blocks.GetIterator();
+-			cached_block* block = iterator.Next();) {
++	int32 writesLeft = unused_block_count;
++	block_list::Iterator iterator = unused_blocks.GetIterator();
++	while (cached_block* block = iterator.Next()) {
+ 		if (minSecondsOld >= block->LastAccess()) {
+ 			// The list is sorted by last access
+ 			break;
+@@ -1824,10 +1838,16 @@ block_cache::RemoveUnusedBlocks(int32 count, int32 minSecondsOld)
+ 
+ 		// this can only happen if no transactions are used
+ 		if (block->is_dirty && !block->discard) {
+-			if (block->busy_writing)
++			if (!writeDirty)
++				continue;
++
++			// (blocks whose write failed stay dirty: write each one once)
++			if (writesLeft-- <= 0)
+ 				continue;
+ 
+-			BlockWriter::WriteBlock(this, block);
++			_WriteUnusedBlock(block);
++			iterator.Rewind();
++			continue;
+ 		}
+ 
+ 		// remove block from lists
+@@ -1914,7 +1934,7 @@ block_cache::_LowMemoryHandler(void* data, uint32 resources, int32 level)
+ 	uint32 oldUnused = cache->unused_block_count;
+ #endif
+ 
+-	cache->RemoveUnusedBlocks(free, secondsOld);
++	cache->RemoveUnusedBlocks(free, secondsOld, true);
+ 
+ 	TRACE(("block_cache::_LowMemoryHandler(): %p: unused: %" B_PRIu32 " -> %" B_PRIu32 "\n",
+ 		cache, oldUnused, cache->unused_block_count));
+@@ -1928,11 +1948,17 @@ block_cache::_GetUnusedBlock()
+ 
+ 	for (block_list::Iterator iterator = unused_blocks.GetIterator();
+ 			cached_block* block = iterator.Next();) {
+-		TB(Flush(this, block, true));
++		// A block that is being read or written is not free yet. A dirty
++		// block (only without transactions) would have to be written
++		// first, which drops the cache lock: our callers look up the block
++		// number before, and insert the new block after this, so another
++		// thread could insert the same block meanwhile. Leave dirty blocks
++		// to the block writer and the low memory handler.
++		if (block->busy_reading || block->busy_writing
++			|| (block->is_dirty && !block->discard))
++			continue;
+ 
+-		// this can only happen if no transactions are used
+-		if (block->is_dirty && !block->busy_writing && !block->discard)
+-			BlockWriter::WriteBlock(this, block);
++		TB(Flush(this, block, true));
+ 
+ 		// remove block from lists
+ 		iterator.Remove();
+@@ -1954,6 +1980,30 @@ block_cache::_GetUnusedBlock()
+ }
+ 
+ 
++/*!	Writes back the dirty \a block from the unused list.
++	Writing it drops the cache lock. Meanwhile, others can find the block in
++	the hash and take it, and the unused list can change. So the block leaves
++	that list first, and holds a reference while it is written; then it is put
++	like any other block: back onto the unused list, unless someone else uses
++	it now. Iterators of the unused list must start over afterwards.
++	The cache must be write locked.
++*/
++void
++block_cache::_WriteUnusedBlock(cached_block* block)
++{
++	ASSERT(block->unused && block->ref_count == 0);
++
++	unused_blocks.Remove(block);
++	unused_block_count--;
++	block->unused = false;
++	atomic_add(&block->ref_count, 1);
++
++	BlockWriter::WriteBlock(this, block);
++
++	put_cached_block(this, block, NULL);
++}
++
++
+ //	#pragma mark - private block functions
+ 
+ 
+@@ -2062,7 +2112,7 @@ wait_for_busy_writing_blocks(block_cache* cache)
+ 	but not necessarily the \a block it just released.
+ */
+ static void
+-put_cached_block(block_cache* cache, cached_block* block, WriteLocker* writeLocker = NULL)
++put_cached_block(block_cache* cache, cached_block* block, WriteLocker* writeLocker)
+ {
+ #if BLOCK_CACHE_DEBUG_CHANGED
+ 	if (block->compare != NULL
+@@ -2936,7 +2986,7 @@ block_notifier_and_writer(void* /*data*/)
+ 					> vm_page_num_pages() / 2) {
+ 				// Try to reduce memory usage to half of the available
+ 				// RAM at maximum
+-				cache->RemoveUnusedBlocks(1000, 10);
++				cache->RemoveUnusedBlocks(1000, 10, true);
+ 			}
+ 		}
+ 
+-- 
+2.56.1.windows.2
+
