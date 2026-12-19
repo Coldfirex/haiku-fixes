@@ -58,3 +58,17 @@ untrustworthy 0, 56 skipped (not on Haiku; rc 3 = skipped); checkfs rc 0, "4 blo
 Evidence: evidence/v108-t139/, tests/t139.sh pw139.sh sn139.sh.
 Duplicate check, BFS O_APPEND (2026-12-18): Haiku, AirOS, r5os bfs_write() all read Size() unlocked; no RenkuOS PR.
 Still to do: x86 gcc2 on VM 109 (queued behind bfs-reset), REVIEW.md, PR texts (two PRs, independent).
+
+## REVIEW.md (PlanAndGovernance), 2026-12-18, both patches
+- §1: Signed-off-by + Assisted-by in both commits; no foreign code (Linux/FreeBSD only cited for behaviour, nothing copied); How-tested
+  sections in both drafts; summaries written for this change.
+- §2: fd lock 3 files +45, bfs 3 files +33/-5: normal review; two independent PRs (each fixes its own case; neither needs the other).
+- §3/§4: both HIGH-RISK (src/system/kernel/**; file_systems write path): need real hardware + stress run + revert plan. Revert plans in
+  both drafts; stress: stress-ng filesystem class soak done (VM 108); REAL HARDWARE NOT YET (laptop queued); x86 gcc2 queued (VM 109).
+  headers/private/kernel/fs/fd.h only (not headers/os): no public ABI change; file_descriptor is kernel-internal.
+- §9: 1 error paths: RAII PositionLocker / WriteLocker, no manual unlock. 2 locking: pos_lock is a mutex, never under a spinlock, held
+  across the fs hook (as Linux holds f_pos_lock across ->read/->write); no path from an fs hook back into the same descriptor's I/O
+  (page faults on the user buffer go to the VM/file cache, not fd.cpp). fGapLock: same order as WriteAt. 3 teardown: a thread in read()
+  holds a descriptor reference, so put_fd() can't destroy the mutex under it; close() of the slot doesn't free the struct. 4 lifetimes:
+  init in alloc_fd, destroy in the last put_fd only. 6 widths: off_t pos now written under the mutex (on 32-bit the 64-bit store was
+  tearable). 8 ABI: none. 10 tests: reproduction + after-fix in both drafts.
