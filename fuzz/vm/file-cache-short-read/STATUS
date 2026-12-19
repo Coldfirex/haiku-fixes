@@ -109,3 +109,7 @@ removes the old-memory kind (runs 2-3 clean there). Both confirmed.
   write_to_cache 0x859 -> 0x8fc): 0 of 174,188 / 0 of 275,074, 6 of 6 ok, ftr passed both. checkfs: scratch 0/0/0; /boot 0 not
   allocated, 0 already set, 536164 could be freed in both boots (old, same on stock). 0 panics.
   => both architectures: the fix removes all wrong reads. Left: laptop (t161, waits for a power cycle), PR.md, REVIEW.md record.
+- Laptop hang 04:36 (t157 boot a = UNFIXED kernel main 17bbcf27, bfs + #1658, stress-ng hdd on the NVMe boot disk): user saw the screen
+  frozen except the mouse pointer; ping answered, ssh timed out in the banner exchange, previous_syslog of that boot was empty (never
+  written: disk I/O stuck). Rebooted by the user 08:45. Fits perf-scaling's block_cache use-after-free (#1592) or the lost NVMe
+  completion (#1678). t161 boot a (kernel main + #1592) then ran the same stress-ng set on the NVMe without a hang (1 run; not proof).
