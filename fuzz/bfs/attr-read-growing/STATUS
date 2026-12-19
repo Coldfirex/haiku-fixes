@@ -34,3 +34,14 @@ ReadAt() (line 1253). So no existing fix.
   writer itself, outside any growth) and the small-data move.
 - Small-data attributes (in the inode) are read under fSmallDataLock and are not affected.
 - No API/ABI change; no 32/64-bit width issue (off_t throughout).
+
+## Before / after, laptop (x86_64, USB disk), 2026-12-18 (t137)
+Same kernel in both: main 76688df9fd kernel_x86_64 17bbcf27 (built on the VBox VM); stock 3092 package with kernel + bfs replaced;
+symbol gate passed; md5 of kernel and bfs proven after each restart. atg137.sh: fresh BFS on the USB disk, atg 3 x 60 s, checkfs -c.
+- bfs = main + #1658 (e44eea63, the same binary VM 108 soaked): wrong reads 1565 / 1772 / 1818 (previous attribute 725 / 807 / 1172,
+  deleted file 849 / 975 / 650) of ~440000 reads; checkfs rc 0, 0/0/0.
+- bfs = main + #1658 + 9f119f01a2 (2591f1f9): wrong reads 0 / 0 / 0 of 425034 / 446312 / 422691; growth rounds 313 / 332 / 309
+  (control 260 / 282 / 266: no slowdown); checkfs rc 0, 0/0/0.
+Stock 3092 restored after (088ec583 / 444af93b / f58b8282 / devel back).
+Open: x86 gcc2 run, a soak (VM), REVIEW.md, decide how to submit (third commit on #1658, which would change an open PR - ask the
+user - or a separate PR that depends on #1658).
