@@ -83,3 +83,11 @@ Three FAT fixes with the stock block cache (kernel 7e247ba5) and with v2 (kernel
 both panicked after 1 min with the same FAT integrity error (usemap_free() <- freeclusterchain() <- detrunc()
 <- dosfs_remove_vnode(), a cluster freed twice; from unlink and from the vnode undertaker). So the FAT
 corruption is not from v2. Next: which FAT change, if any (nf108h: gap fix alone vs gap + fsync fix).
+
+## Seen on x86_64 too, 2026-12-18 20:35 (VM 108, SSD, light FAT soak, nf108i)
+Stock block cache + FAT gap + fsync fixes (kernel 06457da2, fat f8054432): after 1 min
+"PANIC: ASSERT FAILED (slab/Slab.cpp:1351): *(uint32*)object == 0xdeadbeef" in object_cache_alloc() <-
+block_cache::NewBlock() <- block_cache_prefetch() <- getblkx() <- dosfs_mkdir(): a freed cached_block was written
+after it was freed (RemoveUnusedBlocks() freeing a block someone took while the lock was dropped). So the race
+is not 32-bit only. (The gap-only build before it, 18:20, deadlocked in fsync within minutes, see
+fat-fsync-nested-read-deadlock, and never got this far.)
