@@ -1,0 +1,17 @@
+# we1.sh <raw device> <full|fsync>: a file of 8192 separate runs on a fresh BFS (2048-byte blocks): its write-back fails
+# with "Bad data" (#1493, double indirect range, still open). frag rewrites it through the cache and calls fsync();
+# "full" then opens it with O_NOCACHE (as mounting a disk image does) and waits up to 120 s. Then the file is removed
+# (its unwritable pages go with it) and the volume unmounted. Needs ~/b170/frag and ~/b170/ncopen.
+DEV=$1; MODE=$2; M=/mnt/we; df | grep -q "$(dirname $DEV)" && { echo "REFUSED: $DEV is mounted"; exit 1; }
+case $DEV in /dev/disk/usb/*) ;; *) echo "REFUSED: not a USB disk"; exit 1;; esac
+t0=$(grep -c "" /var/log/syslog)
+mkfs -t bfs -q -o "block_size 2048" $DEV we > /dev/null 2>&1 && mkdir -p $M && mount -t bfs $DEV $M || { echo NOMOUNT; exit 1; }
+mkdir -p $M/f; echo "$(date +%T) frag: $(~/b170/frag $M/f 8192 2>&1 | tail -1)"; sleep 10
+echo "syslog since start:"; tail -n +$((t0+1)) /var/log/syslog | grep -aE "Bad data|PageWriteWrapper|could not write|failed to write" | sed -E 's/0x[0-9a-f]+/P/g' | cut -c1-90 | sort | uniq -c | sort -rn | head -4
+if [ $MODE = full ]; then
+	(nohup ~/b170/ncopen $M/f/target > ~/b170/nco.txt 2>&1 &); for i in $(seq 1 24); do sleep 5; [ -s ~/b170/nco.txt ] && break; done
+	echo "$(date +%T) ncopen: $(cat ~/b170/nco.txt 2>/dev/null)"; echo "ncopen still running: $(ps | grep -c '[n]copen')"
+fi
+rm -f $M/f/target; sync; u=no; for n in 1 2 3 4 5; do unmount $M 2>/dev/null && { u=yes; break; }; sleep 3; done; echo "unmounted: $u"
+[ $u = yes ] && { echo "checkfs:"; mount -t bfs $DEV $M && checkfs -c $M 2>&1; echo "checkfs exit $?"; unmount $M; }
+echo "panic lines: $(tail -n +$((t0+1)) /var/log/syslog | grep -c 'PANIC\|kernel_debugger')"; echo WE1END

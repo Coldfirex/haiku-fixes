@@ -77,3 +77,35 @@ Evidence: evidence/vwerfrag-108-x86_64.txt, vwerfrag.sh, ncopen.c (frag.c: fuzz/
 Next: x86 gcc2 (VM 109), soak, REVIEW.md, PR.md; it goes on top of page-writer-failed-writes.
 
 - 2026-12-19: handed over to nvmm-audit (alan-be), who owns it from now on. Branch vm-write-error-report (216731bc65 on 5bffbec16e, 1cf3e0a44c, 2d0f69be56; base 535b0729ea).
+
+## 2026-12-19 nvmm-audit: standalone version on main (branch vm-write-error-alone, 4030c3d499 on main 5e6e94a9e7)
+Why: the fix doesn't need page-writer-failed-writes (#1448 series, not submitted), the notifier commit (open refcount doubt)
+or #1593. On main, vm_page_write_modified_page_range() collects nothing, so the commit does it itself: status_t error, set
+from the first page whose Done() fails, returned at the end. 1 file, +14/-5. Patch: vm-write-error-alone.patch.
+Short writes: on main SetStatus() turns a short write into B_ERROR, so it can't be told from a disk error. It now gives
+B_PARTIAL_WRITE (as 5bffbec16e does), which is not reported. Everything else treats it as before: Done() fails for any
+non-B_OK (the page stays modified, same as with B_ERROR), PageWriterRun only checks Done()'s bool. The dprintf text for such
+a page now says "Partial write" in place of "General system error".
+Conflicts textually with 5bffbec16e (same lines); whichever goes second is rebased. Same result either way.
+Completeness review (4030c3d499):
+- Callers on main of vm_page_write_modified_page_range/_pages: file_cache.cpp:317 (sequential write relief, result ignored),
+  VMCache::WriteModified() (-> file_cache_sync, and vfs.cpp:1430 free-unused-vnodes / 8237 sync, both ignore it),
+  VMCache::FlushAndRemoveAllPages() (stops at the error: file_cache_disable() fails, so open(O_NOCACHE) fails = the fix),
+  vm.cpp:3126 delete_area writeback (ignored), vm.cpp:6736 msync(MS_SYNC) (returns it, POSIX EIO).
+- file_cache_sync() users now see the error: fsync of bfs, ext2, fat (dosfs_fsync, bwrite in vfs_bio.c -> EIO to its caller,
+  dosfs put_vnode returns it but has freed everything already, vcache counts it as an error), ntfs, nfs4, userlandfs. All
+  pass it up as the write error it is; none undoes or skips anything because of it.
+- A transient error (B_NO_MEMORY for the write) now fails file_cache_disable() instead of retrying: an honest error from
+  open(O_NOCACHE), the caller can retry.
+- Locks unchanged; no allocation; 32/64-bit: status_t only. 80 columns. Partial write status only inside vm_page_writer.cpp.
+- POSIX fsync(): "[EIO] An I/O error occurred while reading from or writing to the file system". Linux reports writeback
+  errors in fsync() (errseq_t, since 4.13); FreeBSD's fsync returns the buffer write error.
+Duplicates (2026-12-19): RenkuOS PRs (vm_page_write_modified_page_range, FlushAndRemoveAllPages, fsync error): only merged
+#322/#343/#996/#1084/#1144 (other changes to the same function). Haiku master 6ed2f74213 and R5OS: same `return B_OK`.
+AirOS: fixed differently: write_modified_page_range_synchronously() returns the first failed transfer's error, and
+SetStatus() counts a short write that reaches the cache's end as success. So AirOS has this fix already (prior art, to
+name in the PR).
+Build b170 (VBox, x86_64, tree main 76688df9fd, vm_page_writer.cpp same as 5e6e94a9e7): kernel.m 0c089b9d, kernel.we
+eb134d35, 0 warnings in vm/, vm_page_write_modified_page_range 0xbbb -> 0xc3c bytes.
+Tests: t170 laptop (stock fsync, main fsync, fix fsync + O_NOCACHE; the unfixed O_NOCACHE loop is not run on the laptop, it
+can't be stopped), then VM 108 A/B with the loop (hard reset possible), VM 109 32-bit.
