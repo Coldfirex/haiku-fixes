@@ -1,0 +1,80 @@
+vnode 7:1573458 is busy!
+vnode 7:1573532 is busy!
+vnode 7:1573740 is busy!
+vnode 7:1573735 is busy!
+vnode 7:1573750 is busy!
+vnode 7:1573643 is busy!
+vnode 7:1573747 is busy!
+vnode 7:1573785 is busy!
+vnode 7:1573781 is busy!
+vnode 7:1573237 is busy!
+vnode 7:1573615 is busy!
+vnode 7:1573646 is busy!
+vnode 7:1573748 is busy!
+vnode 7:1573698 is busy!
+vnode 7:1573168 is busy!
+vnode 7:1573595 is busy!
+vnode 7:1573548 is busy!
+vnode 7:1573605 is busy!
+vnode 7:1573442 is busy!
+vnode 7:1573685 is busy!
+vnode 7:1573689 is busy!
+vnode 7:1573564 is busy!
+vnode 7:1573701 is busy!
+vnode 7:1573697 is busy!
+vnode 7:1573057 is busy!
+vnode 7:1573140 is busy!
+vnode 7:1573147 is busy!
+vnode 7:1573154 is busy!
+vnode 7:1573076 is busy!
+vnode 7:1573185 is busy!
+vnode 7:1573198 is busy!
+vnode 7:1573319 is busy!
+Last message repeated 7 times.
+vnode 7:1573327 is busy!
+vnode 7:1572870 is busy!
+Last message repeated 96 times.
+vnode 7:1587640 is busy!
+Last message repeated 3 times.
+IPv4::getsockopt(): get unknown option: 1
+IPv4::getsockopt(): get unknown option: 1
+IPv4::getsockopt(): get unknown option: 1
+IPv4::getsockopt(): get unknown option: 1
+IPv4::getsockopt(): get unknown option: 1
+IPv4::getsockopt(): get unknown option: 1
+PANIC: ASSERT FAILED (../src/system/kernel/fs/vfs.cpp:1110): oldRefCount > 0; vnode 0xffffffffa401a638
+
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 1383 "checkfs" running on CPU 1
+stack trace for thread 1383 "checkfs"
+    kernel stack: 0xffffffff81e1e000 to 0xffffffff81e23000
+      user stack: 0x00007fc155e21000 to 0x00007fc159e21000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81e229f0 (+  32) ffffffff80170cfb   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff81e22a40 (+  80) ffffffff800bf2d0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff81e22aa0 (+  96) ffffffff800c0b59   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff81e22b00 (+  96) ffffffff800c0ee6   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff81e22bf0 (+ 240) ffffffff800c12d4   <kernel_x86_64> panic + 0xb4
+ 5 ffffffff81e22c50 (+  96) ffffffff80116ab4   <kernel_x86_64> dec_vnode_ref_count[clone .isra.0] (vnode*, bool, bool) + 0x154
+ 6 ffffffff81e22c80 (+  48) ffffffff8011fbb0   <kernel_x86_64> put_vnode + 0xa0
+ 7 ffffffff81e22e00 (+ 384) ffffffff81594197   <bfs> FileSystemVisitor::Next() + 0x187
+ 8 ffffffff81e22ea0 (+ 160) ffffffff815a6588   <bfs> bfs_ioctl(fs_volume*, fs_vnode*, void*, unsigned int, void*, unsigned long) + 0x88
+ 9 ffffffff81e22f00 (+  96) ffffffff801046cb   <kernel_x86_64> fd_ioctl(bool, int, unsigned int, void*, unsigned long) + 0x7b
+10 ffffffff81e22f20 (+  32) ffffffff8010574a   <kernel_x86_64> _user_ioctl + 0x3a
+11 ffffffff81e22f30 (+  16) ffffffff80172cf8   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81e22f30 (end = 0xffffffff81e22ff8)
+ rax 0x99                  rbx 0x0                   rcx 0x4e9a37e07c
+ rdx 0x7fc159e20790        rsi 0x377b                rdi 0x5
+ rbp 0x7fc159e20670         r8 0xff                   r9 0x0
+ r10 0x190                 r11 0x206                 r12 0x5
+ r13 0x7fc159e20790        r14 0x7fc159e206d0        r15 0x8f5c28f5c28f5c29
+ rip 0x4e9a37e07c          rsp 0x7fc159e20658     rflags 0x206
+ vector: 0x63, error code: 0x0
+12 00007fc159e20670 (+   0) 0000004e9a37e07c   </boot/system/lib/libroot.so> _kern_ioctl + 0x0c
+13 00007fc159e20950 (+ 736) 000000eb4e76c115   </boot/system/add-ons/disk_syste> BFSPartitionHandle::Repair(bool) + 0x145
+14 00007fc159e20aa0 (+ 336) 0000012271adc2b6   </boot/system/bin/checkfs> main + 0x266
+15 00007fc159e20ad0 (+  48) 0000012271adc52e   </boot/system/bin/checkfs> _start + 0x3e
+16 00007fc159e20b00 (+  48) 00000010c6286975   </boot/system/runtime_loader> runtime_loader + 0x115
+17 0000000000000000 (+   0) 00007fffc2aa9258   <commpage> commpage_thread_exit + 0x00
+kdebug> 

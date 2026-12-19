@@ -56,3 +56,10 @@ Result (2026-12-19): the 32-bit c5/c6 builds failed (devel packages were uninsta
 on the laptop (t141, real hardware, USB disk): bfs main + #1658 + #1511 (212f36d1) 272 checkfs runs during attribute growth, and
 + attribute fix + #1511 (d1ea5b0a) 269 runs: no panic, no "is busy" loop, none hung, all rc 0. Evidence
 fuzz/bfs/attr-read-growing/evidence/laptop-t141/. Posted as a comment on #1511.
+
+2026-12-19: the bug again on plain main, x86_64 (VM 108, SSD, nvmm-audit t145): kernel + bfs from main 76688df9fd, each stress-ng
+filesystem stressor alone for 15 s with checkfs -c after each. After 23 stressors (metamix the last one finished), checkfs hit
+"PANIC: ASSERT FAILED (vfs.cpp:1110): oldRefCount > 0" in put_vnode <- FileSystemVisitor::Next() + 0x187 <- bfs_ioctl <- checkfs
+(BFSPartitionHandle::Repair), after a burst of "vnode 7:... is busy!" (35 lines). That is the put_vnode(fCurrent) when the directory's
+iterator ends, for a directory put on the stack without a reference. evidence/v108-t145-main-panic.txt. The VM sat in KDL (RIP in
+arch_debug_snooze) until reset. Redone with #1511 in both boots as t151.
