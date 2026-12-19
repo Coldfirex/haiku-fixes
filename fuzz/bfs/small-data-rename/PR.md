@@ -16,7 +16,7 @@ Revert the commit. Nothing depends on it; such renames then fail again as before
 
 ## How this was tested
 
-A fresh BFS volume (2048-byte blocks) on a scratch disk. Files with 20 × 100, 40 × 30, 12 × 120 and 60 × 10 bytes of string attributes are renamed to a 200-character new name; then the content and every attribute value are checked, the volume is remounted, and they are renamed back and checked again. A soak follows: files with random sets of 1–50 attributes of 1–120 bytes, renamed between short and long names and checked after every rename. Then `checkfs -c`. BFS from main 76688df9fd with and without the commit, md5 of the loaded file checked after each restart, on the installed nightly hrev60072+2732.
+A fresh BFS volume (2048-byte blocks) on a scratch disk. Files with 20 × 100, 40 × 30, 12 × 120 and 60 × 10 bytes of string attributes are renamed to a 200-character new name; then the content and every attribute value are checked, the volume is remounted, and they are renamed back and checked again. A soak follows: files with random sets of 1–50 attributes of 1–120 bytes, renamed between short and long names and checked after every rename. Then `checkfs -c`. BFS from main 76688df9fd with and without the commit (BFS is unchanged between that and the current main), md5 of the loaded file checked after each restart, on the installed nightly hrev60072+2732.
 
 | | Without the change | With the change |
 |---|---|---|
@@ -24,8 +24,8 @@ A fresh BFS volume (2048-byte blocks) on a scratch disk. Files with 20 × 100, 4
 | x86 gcc2 | the same 3 of 4 fail; soak stopped after 21 failures | all 4 renamed and checked; soak: 0 failures |
 
 - `checkfs -c` after every run, with and without the change: no blocks lost or used twice.
-- Longer soak, x86 gcc2: SOAK-RESULT
-- Real hardware: LAPTOP-RESULT
+- Longer soak, x86 gcc2 (spinning disk): 1 hour, 0 failures, `checkfs -c` clean.
+- Real hardware, x86_64 laptop, BFS on a USB disk: all 4 renamed and checked, also after remount; soak 15 minutes, 625 renames, 0 failures; `checkfs -c` clean; no panics.
 
 Assisted-by: Claude Opus 5.5
 

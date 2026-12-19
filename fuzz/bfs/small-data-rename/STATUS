@@ -58,3 +58,10 @@ Next: t164 1 h soak on VM 109 (queued), laptop USB-disk run (laptop hung, waits 
   counter, so "N renames" printed the last file's attribute count (t163 "38", t164 "48", laptop "34"; the laptop really did 625).
   The checks themselves were right (every rename checked, failure counts valid; only the soak numbers in BAD lines were wrong).
   Fixed (local k) in sd159.sh/sd161.sh. No slowdown.
+2026-12-19 rebased onto main 59a05abda0 without touching the worktree (merge-tree + commit-tree, branch bfs-small-data-space-r,
+  f7bca2d9da): same diff as 900dcafb7a, 1 file +29/-14, no line over 80 columns, trailers kept. bfs/ unchanged 76688df9fd..59a05abda0.
+REVIEW.md (full): 1.1/1.2 Assisted-by + Signed-off-by present; 1.3 no ported code; 1.4/1.5 bug + test described in PR.md, revert plan
+  before testing. 2 size: 1 file, +29/-14. 3/4 kernel file system = high risk: x86_64 + x86 gcc2 A/B, real hardware (laptop USB),
+  1 h soak, checkfs after every run, revert plan. 9: error paths (transaction abort reverts disk state; error path now removes the
+  attribute it created), locks unchanged, no new allocation beyond the existing CreateAttribute, int32 sums only, no ABI change.
+  Two approvals needed (high risk): reviewers' part. Duplicate search and merge check above. Ready for the PR.
