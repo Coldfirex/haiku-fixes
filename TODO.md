@@ -314,6 +314,18 @@ errors, no stall. Same physical port as 12-01 (hub 2 port 17,
 SuperSpeed). So the fsstall + dd load alone does not trigger it; 12-01
 also had the fsync patch and more concurrent fsync-heavy I/O. Not
 reproduced; left open.
+Re-read 2026-12-18 (code on main 76688df9fd, evidence file): the Stall /
+"recovered halted endpoint" / "TRB not found" lines all came at plug-in,
+during partition identify (iso9660/bfs probes), and every one recovered:
+the volume mounted right after. None is near the 07:14 hang, so they are
+not shown to be its cause (the "not found" is probably the stalled TD's
+Event Data TRB event arriving after the TD was completed: harmless). All
+usb_disk notify waits time out after 10 s (also in the 2026-11-30 tree) and
+its retries are bounded (3-8), so a single lost transfer cannot block for
+1 h; the hang needs a loop above usb_disk or a wait elsewhere. Next: a
+repro on the laptop (3092) with the fsync-heavy load, capturing every
+thread's state and syslog at the moment of the stall. Owner: PR watcher
+session (claimed 2026-12-18 in COORDINATION.md).
 
 
 ## BFS: "transaction aborted, a new inode is still around!" (bfs-reset, 2026-12-17)
