@@ -39,9 +39,8 @@ Media Kit: audio frame size for the writer (AVI + FLAC 2 MB -> 31 KB) merged as 
 BFS (submission order and rules: [`bfs-submission-plan.md`](bfs-submission-plan.md); tests: [`unit-test-plan.md`](unit-test-plan.md)):
 
 ```
-bfs-fsync-durable/          fsync() makes data durable; crash + boot-disk tested, waits for PR 981
+bfs-fsync-durable/          fsync() makes data durable; now part of #1718 (submitted/bfs-no-early-block-reuse)
 bfs-journal-ioerror/        journal write errors; x86_64 fault injection only, on bfs-fsync-durable
-bfs-log-flush-before-start/ flush the drive cache before moving the log start; split out of the fsync series, on main
 bfs-journal-stalls-15585/   #15585 stalls: cause, measurements, local fixes; paused 2026-12-05
 upstream-notes/             questions for upstream before any patch (VFS unlink, NVMe flush hang)
 ```
