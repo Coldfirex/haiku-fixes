@@ -50,3 +50,27 @@ QEMU NVMe, 32-bit, 2026-12-18 22:02-23:42 VM 109 (x86_gcc2 + x86, spinning disk;
 temporary 5 GiB QEMU NVMe disk (removed after): base nvme_disk 32f1f26a: 16 s / 15 s, 0 of 6 differ, checkfs rc 0; fix 20860e7f (byte-identical
 to the 12-17 x86_gcc2 build): 15 s / 16 s, 0 of 6 differ, checkfs rc 0; 0 nvme timed out/error/reset lines in either. (X32RESULT)
 Evidence evidence/v109-t140-*.txt.
+
+## Completeness review (2026-12-18, branch nvme-lost-completion-main 8b84750d91 + c51c50239d on main 76688df9fd)
+- siblings: every place await_status() gives up waiting reads CSTS (interrupt timeout before switching to polling; each timed-out wait
+  in polling mode). Other waits in libnvme (admin commands at init) poll the queue themselves with register reads in between: not affected.
+- the quirk: applied once in nvme_disk_init_device(), before any I/O. reset_hung_controller() -> nvme_ctrlr_reset() only toggles CC.EN
+  and never writes PCI config space, so link control stays as set. No function level reset or resume path in the driver.
+- only the device's link control is changed: 0x142 = L1 enabled (bits 1:0 = 10), common clock (0x40), clock PM (0x100); L1 entry is
+  requested by the downstream component, so turning it off there is enough. L0s was not on. Nothing is written when both are off already.
+- error paths: disable_link_power_saving() takes nothing and returns early when there is no PCIe capability. Register read: no lock,
+  thread context (await_status), cost one MMIO read per timed-out wait.
+- 32/64-bit: uint16 config access, uint32 MMIO read via nvme_reg_mmio_read_4; built x86_64 and x86_gcc2, 0 new warnings (12 old in both).
+- style: 80 columns (checked), comments describe the behaviour, quirk comment updated. SPDX: existing files only.
+- duplicate search: RenkuOS PRs ("nvme ASPM", "nvme interrupt timed out", "PC300", "nvme CSTS"): only my merged #956 #1020 #1513 #982;
+  Haiku, AirOS, R5OS: same code, no ASPM handling.
+
+## REVIEW.md (2026-12-18)
+- §1: Signed-off-by + Assisted-by in both commits; no foreign code (Linux cited for behaviour); How-tested with hardware named.
+- §2: 6 files, +71/-4: normal review. Two commits, each revertible alone (stated).
+- §3: driver class (src/add-ons/kernel/drivers is not in the §4 list): 1 area reviewer, real hardware with model + PCI ID: SK hynix PC300
+  NVMe (PCI 1c5c:1285) in a Dell XPS 15 9560, x86_64 - in the PR. Both Tier 1 targets built; x86_gcc2 run on QEMU NVMe (no quirk applies).
+- §9: 1 error paths fine; 2 no locks taken, thread context; 3 teardown: nothing allocated; 5 no on-disk/untrusted input (config register
+  read only); 6 widths fine; 7 endianness via the MMIO accessor; 8 no public ABI (libnvme internal header + nvme.h of the bundled lib);
+  10 test: reproduction (stalls/hangs) and after-fix in the PR.
+State: READY. All testing done (laptop real hardware incl. perf-scaling's 8 boots of heavy writes with 0 timeouts; QEMU x86_64 + x86_gcc2).

@@ -1,0 +1,219 @@
+From 8b84750d91099695613842d476859d7ffc10be7a Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 17 Dec 2026 14:26:19 -0600
+Subject: [PATCH 1/2] nvme_disk: read a register before giving up on an
+ interrupt
+
+An SK hynix PC300 in a laptop sometimes completes a command without the
+completion or its interrupt reaching memory: await_status() polls the
+completion queue for 30 seconds, finds nothing and resets the
+controller, and the completion is there as soon as a register of the
+controller has been read. Logged once with a test driver: no completion
+after 5 seconds, none after 10 ms more of polling, then a read of CSTS,
+and 0.24 ms later the completion was in memory.
+
+The answer to a read may not pass the writes the device has posted
+before it, so a read gets them moving. Read CSTS when the wait for an
+interrupt times out, and after each wait in polling mode. Linux's
+nvme_timeout() also reads CSTS and polls the queue before it aborts the
+command or resets the controller.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme.h  | 12 ++++++++++++
+ .../kernel/drivers/disk/nvme/libnvme/nvme_ctrlr.c    |  8 ++++++++
+ src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp   | 11 +++++++++--
+ 3 files changed, 29 insertions(+), 2 deletions(-)
+
+diff --git a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme.h b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme.h
+index 171d172248..098e3cc220 100644
+--- a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme.h
++++ b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme.h
+@@ -610,6 +610,18 @@ extern int nvme_ctrlr_data(struct nvme_ctrlr *ctrlr,
+  */
+ extern int nvme_ctrlr_reset_hung(struct nvme_ctrlr *ctrlr);
+ 
++/**
++ * @brief Read a register, to get pending writes of the controller to memory
++ *
++ * @param ctrlr Controller handle
++ *
++ * The controller writes completion queue entries and message signaled
++ * interrupts to memory, and on some systems such a write can be held up until
++ * the controller is accessed the next time. The answer to a register read may
++ * not pass them, so that they have to make progress.
++ */
++extern void nvme_ctrlr_flush_posted_writes(struct nvme_ctrlr *ctrlr);
++
+ /**
+  * @brief Get a specific feature of a controller
+  *
+diff --git a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_ctrlr.c b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_ctrlr.c
+index 894f0733f8..60b346b746 100644
+--- a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_ctrlr.c
++++ b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_ctrlr.c
+@@ -1194,6 +1194,14 @@ int nvme_ctrlr_reset_hung(struct nvme_ctrlr *ctrlr)
+ 	return ret;
+ }
+ 
++/*
++ * Read a register, to get pending writes of the controller to memory.
++ */
++void nvme_ctrlr_flush_posted_writes(struct nvme_ctrlr *ctrlr)
++{
++	nvme_reg_mmio_read_4(ctrlr, csts.raw);
++}
++
+ /*
+  * Get a controller feature.
+  */
+diff --git a/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp b/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp
+index b79fba38c9..04a1867d30 100644
+--- a/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp
++++ b/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp
+@@ -652,8 +652,10 @@ await_status(nvme_disk_driver_info* info, struct nvme_qpair* qpair,
+ 			return;
+ 
+ 		if (info->polling > 0) {
+-			entry.Wait(B_RELATIVE_TIMEOUT, min_c(5 * 1000 * 1000,
+-				(1 << timeouts) * 1000));
++			if (entry.Wait(B_RELATIVE_TIMEOUT, min_c(5 * 1000 * 1000,
++					(1 << timeouts) * 1000)) != B_OK) {
++				nvme_ctrlr_flush_posted_writes(info->ctrlr);
++			}
+ 			if (timeouts < 12)
+ 				timeouts++;
+ 		} else if (entry.Wait(B_RELATIVE_TIMEOUT, 5 * 1000 * 1000) != B_OK) {
+@@ -664,6 +666,11 @@ await_status(nvme_disk_driver_info* info, struct nvme_qpair* qpair,
+ 
+ 			TRACE_ERROR("timed out waiting for interrupt!\n");
+ 
++			// The completion may only be held up on its way to memory, see
++			// nvme_ctrlr_flush_posted_writes(). It can still take a moment
++			// to arrive then; the polling below finds it.
++			nvme_ctrlr_flush_posted_writes(info->ctrlr);
++
+ 			info->polling++;
+ 			if (info->polling > 0) {
+ 				TRACE_ALWAYS("switching to polling mode, performance will be affected!\n");
+-- 
+2.56.1.windows.2
+
+
+From c51c50239d474a1d3c4884afad0c1af9ff10759d Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 17 Dec 2026 14:26:48 -0600
+Subject: [PATCH 2/2] nvme_disk: add a quirk to keep ASPM off on the SK hynix
+ PC300
+
+The firmware of a Dell laptop switches on ASPM L1 and clock power
+management for this drive. After a few idle seconds the drive then
+sometimes fails the first read: its completion does not reach memory
+until a register is read, or the controller hangs so that neither a
+controller reset nor a function level reset brings it back, only
+switching the machine off.
+
+In one day of a write test that pauses for 3 seconds before each step,
+the drive failed 3 times in about 25 passes with ASPM as the firmware
+leaves it, and not in 26 passes with ASPM and clock power management
+off. Two earlier hangs in the same test happened with ASPM on as well.
+
+Switch both off on the drive's side of the link when the quirk is set.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../drivers/disk/nvme/libnvme/nvme_internal.h |  6 ++++
+ .../drivers/disk/nvme/libnvme/nvme_quirks.c   |  7 +++--
+ .../kernel/drivers/disk/nvme/nvme_disk.cpp    | 31 +++++++++++++++++++
+ 3 files changed, 42 insertions(+), 2 deletions(-)
+
+diff --git a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_internal.h b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_internal.h
+index 085b73e8ea..8dab2a1c86 100644
+--- a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_internal.h
++++ b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_internal.h
+@@ -96,6 +96,12 @@
+  */
+ #define NVME_QUIRK_NO_APST		0x10
+ 
++/*
++ * Some controllers lose completions, or hang, when their PCIe link saves power
++ * (Active State Power Management): switch that off for them.
++ */
++#define NVME_QUIRK_NO_ASPM		0x20
++
+ /*
+  * Queues may consist of a contiguous block of physical
+  * memory or optionally a non-contiguous set of physical
+diff --git a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_quirks.c b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_quirks.c
+index b06cf87845..fbd61bf739 100644
+--- a/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_quirks.c
++++ b/src/add-ons/kernel/drivers/disk/nvme/libnvme/nvme_quirks.c
+@@ -73,9 +73,12 @@ static const struct nvme_quirk nvme_quirks[] = {
+ 		NVME_QUIRK_DELAY_AFTER_RDY
+ 	},
+ 	{
+-		/* SK hynix PC300: hangs with APST (all I/O stops, no interrupts) */
++		/*
++		 * SK hynix PC300: hangs with APST (all I/O stops, no interrupts),
++		 * and loses completions while its link uses ASPM
++		 */
+ 		{ 0x1c5c, 0x1285, NVME_PCI_ANY_ID, NVME_PCI_ANY_ID },
+-		NVME_QUIRK_NO_APST
++		NVME_QUIRK_NO_APST | NVME_QUIRK_NO_ASPM
+ 	},
+ 	{
+ 		{ 0x0000, 0x0000, 0x0000, 0x0000 },
+diff --git a/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp b/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp
+index 04a1867d30..9a4a30dfae 100644
+--- a/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp
++++ b/src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp
+@@ -220,6 +220,34 @@ set_controller_features(nvme_disk_driver_info* info)
+ }
+ 
+ 
++/*!	Switches off the power saving of the controller's PCIe link (ASPM, and
++	stopping the reference clock), which the firmware may have switched on.
++	The link enters L1 only when the device asks for it, so that it is enough
++	to do this on the device's side.
++*/
++static void
++disable_link_power_saving(pci_device_module_info* pci, pci_device* device)
++{
++	const uint8 kLinkControlOffset = 0x10;
++	const uint16 kASPMMask = 0x0003;
++	const uint16 kEnableClockPowerManagement = 0x0100;
++
++	uint8 offset;
++	if (pci->find_pci_capability(device, PCI_cap_id_pcie, &offset) != B_OK)
++		return;
++	offset += kLinkControlOffset;
++
++	uint16 control = pci->read_pci_config(device, offset, 2);
++	if ((control & (kASPMMask | kEnableClockPowerManagement)) == 0)
++		return;
++
++	pci->write_pci_config(device, offset, 2,
++		control & ~(kASPMMask | kEnableClockPowerManagement));
++	TRACE_ALWAYS("PCIe link power saving disabled for this controller (quirk,"
++		" link control was %#x)\n", control);
++}
++
++
+ static status_t
+ nvme_disk_init_device(void* _info, void** _cookie)
+ {
+@@ -261,6 +289,9 @@ nvme_disk_init_device(void* _info, void** _cookie)
+ 		return B_ERROR;
+ 	}
+ 
++	if ((info->ctrlr->quirks & NVME_QUIRK_NO_ASPM) != 0)
++		disable_link_power_saving(pci, pcidev);
++
+ 	struct nvme_ctrlr_stat* cstat = (struct nvme_ctrlr_stat*)malloc(sizeof(struct nvme_ctrlr_stat));
+ 	if (cstat == NULL)
+ 		return B_NO_MEMORY;
+-- 
+2.56.1.windows.2
+
