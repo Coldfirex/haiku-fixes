@@ -8,7 +8,7 @@ md5sum /boot/system/add-ons/kernel/file_systems/bfs | cut -c1-8; cd $M; mkdir t
 L=$(head -c 200 /dev/zero | tr '\0' n)
 val() { printf "v%s-%0${2}d" $1 0 | tr 0 "$(echo $1 | cut -c1 | tr 0-9 a-j)"; }
 make() { echo "content $1" > t/$1; for a in $(seq 1 $2); do addattr -t string a$a "$(val $a $3)" t/$1 || no "addattr $a on $1"; done; }
-check() { [ "$(cat "t/$1")" = "content $2" ] || { no "content of $2 under ${1:0:12}..."; return; }; n=$(listattr "t/$1" | grep -cE '"?a[0-9]+"?'); [ $n = $3 ] || no "$2: $n of $3 attributes"
+check() { local k; [ "$(cat "t/$1")" = "content $2" ] || { no "content of $2 under ${1:0:12}..."; return; }; k=$(listattr "t/$1" | grep -cE '"?a[0-9]+"?'); [ $k = $3 ] || no "$2: $k of $3 attributes"
 	for a in $(seq 1 $3); do [ "$(catattr -r a$a "t/$1" 2> /dev/null | tr -d "\0")" = "$(val $a $4)" ] || { no "$2: attribute a$a wrong"; break; }; done; }
 # case name: count size (100 x 20 = no single attribute is big enough for a 200 byte name; 30 x 40 smaller ones; mixed)
 for c in "f1 20 100" "f2 40 30" "f3 12 120" "f4 60 10"; do set -- $c; make $1 $2 $3; check $1 $1 $2 $3
