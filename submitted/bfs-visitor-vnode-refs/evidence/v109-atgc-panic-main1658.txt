@@ -1,0 +1,43 @@
+1968:bfs: mounted "atgc" (root node at 524288, device = /dev/disk/scsi/0/0/0/raw)
+bfs: mounted "atgc" (root node at 524288, device = /dev/disk/scsi/0/0/0/raw)
+vnode 11:524295 is busy!
+Last message repeated 2027 times.
+vnode 11:524294 is busy!
+Last message repeated 893 times.
+PANIC: ASSERT FAILED (../src/system/kernel/fs/vfs.cpp:1110): oldRefCount > 0; vnode 0xdfe94d20
+
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 2182 "checkfs" running on CPU 0
+stack trace for thread 2182 "checkfs"
+    kernel stack: 0xcd6c5000 to 0xcd6c9000
+      user stack: 0x71357000 to 0x75357000
+frame               caller     <image>:function + offset
+ 0 cd6c8b30 (+  32) 80174c4f   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 cd6c8b3c (+  12) 80162482   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 cd6c8b6c (+  48) 800b5660   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 cd6c8bbc (+  80) 800b6c87   <kernel_x86> kernel_debugger_loop(char const*: 0x0 "<NULL>", char const*: 0x801f7680 "�l͌", char*: 0xcd6c8c0c, int32: -2146733866) + 0x1a7
+ 4 cd6c8c0c (+  80) 800b6fcf   <kernel_x86> kernel_debugger_internal(char const*: 0x0 "<NULL>", char const*: 0x0 "<NULL>", char*: 0xcd6c8c2c, int32: -2146733258) + 0x5f
+ 5 cd6c8c2c (+  32) 800b734a   <kernel_x86> panic + 0x2a
+ 6 cd6c8c8c (+  96) 8010af65   <kernel_x86> dec_vnode_ref_count[clone .isra.0] (vnode*: 0x828e2310, true, true) + 0x215
+ 7 cd6c8cbc (+  48) 80113b13   <kernel_x86> put_vnode + 0x93
+ 8 cd6c8e2c (+ 368) 81581238   <bfs> FileSystemVisitor<0xe003d550>::Next() + 0x228
+ 9 cd6c8eac (+ 128) 81596080   <bfs> bfs_ioctl(fs_volume*: 0xdf9f2930, fs_vnode*: 0xdfe94df8, void*: 0xdf9dcf68, uint32: 0x377b (14203), void*: 0x75356154, uint32: 0x184 (388)) + 0x80
+10 cd6c8edc (+  48) 80106220   <kernel_x86> common_ioctl(file_descriptor*: 0xdf999220, uint32: 0x377b (14203), void*: 0x75356154, uint32: 0x184 (388)) + 0x30
+11 cd6c8f2c (+  80) 800f93d2   <kernel_x86> fd_ioctl(true, int32: 388, uint32: 0x801c49c8, void*: 0x801c49c8, uint32: 0x11e82bc2) + 0x62
+12 cd6c8f4c (+  32) 800fa4af   <kernel_x86> _user_ioctl + 0x2f
+13 cd6c8fa8 (+  92) 801661b5   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0xcd6c8fa8 (end = 0xcd6c9000)
+ eax 0x99          ebx 0x1a2e25c      ecx 0x7535608c  edx 0x79302114
+ esi 0x5           edi 0x0            ebp 0x753560b8  esp 0xcd6c8fdc
+ eip 0x79302114 eflags 0x202     user esp 0x7535608c
+ vector: 0x63, error code: 0x0
+14 753560b8 (+   0) 79302114   <commpage> commpage_syscall + 0x04
+15 75356378 (+ 704) 02154d71   </boot/system/add-ons/disk_syste> BFSPartitionHandle<0x3da9c10>::Repair(true) + 0x469
+16 753563a8 (+  48) 01159ef7   </boot/system/lib/libbe.so> BPartition::Delegate<0x3d6d340>::Repair(true) + 0x37
+17 753563d8 (+  48) 011583aa   </boot/system/lib/libbe.so> BPartition<0x75356444>::Repair(BPartition: 0x75356401, true) + 0x2e
+18 75356498 (+ 192) 00ce7492   </boot/system/bin/checkfs> main + 0x3d6
+19 753564c8 (+  48) 00ce706f   </boot/system/bin/checkfs> _start + 0x5b
+20 75356508 (+  64) 0128af30   </boot/system/runtime_loader> runtime_loader + 0x134
+21 00000000 (+   0) 79302258   <commpage> commpage_thread_exit + 0x00
+kdebug> 

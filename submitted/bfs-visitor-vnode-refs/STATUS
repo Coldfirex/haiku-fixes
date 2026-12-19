@@ -43,3 +43,12 @@ CORRECTION 2026-12-16: the hard resets did leave files that cannot be opened, wi
 x86_64 soak of all seven: 24 of 24 checks clean, 40 of 40 further filerace runs (fuzz/bfs/filerace/). One earlier series stopped, cause not known.
 
 2026-12-17: new commits read against the review by the PR watcher, no new finding; reply posted on the PR (issuecomment-7797029529).
+
+2026-12-18 22:29, VM 109 (x86_gcc2, kernel main 76688df9fd, bfs main + #1658, WITHOUT #1511): a new, simple reproduction of what #1511 fixes.
+atgc140.sh (nvmm-audit, fuzz/bfs/attr-read-growing): atg grows and removes one large attribute in a loop while checkfs -c runs over and over on
+the same volume. In the first checkfs pass: "vnode 11:524295 is busy!" x 2027, "vnode 11:524294 is busy!" x 893, then
+PANIC: ASSERT FAILED (vfs.cpp:1110): oldRefCount > 0, in thread "checkfs": put_vnode() <- FileSystemVisitor::Next() + 0x228 <- bfs_ioctl.
+Matches #1511's first commit: Next() pushes the attribute directory and calls attrNode.Keep() although getting the (busy, being removed)
+vnode failed, and puts that reference again when it pops it. Both vCPUs then spun in KDL (no picture on the VM's screen); the panic was
+only in /var/log/previous_syslog after a qm reset. Evidence: evidence/v109-atgc-panic-main1658.txt.
+Next: the same test with #1511 stacked (t140b c5 = main + #1658 + #1511, c6 = + attribute fix + #1511), result here and on the PR.
