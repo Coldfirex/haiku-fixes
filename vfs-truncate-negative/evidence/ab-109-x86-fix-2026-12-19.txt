@@ -1,0 +1,74 @@
+== fix: kernel f4921b4d bfs 03eb478a fat afc7844b in place
+== fix: negtrunc FAT
+write at 0: 4096 ok; size 4096
+ftruncate(-1): -1 errno Invalid Argument; size 4096
+truncate(-1): -1 errno Invalid Argument; size 4096
+write at 4096: 4096 ok; size 8192
+empty file ftruncate(-1): -1 errno Invalid Argument; size 0
+write at 0: 4096 ok; size 4096
+NEGTRUNC PASS
+== fix: negtrunc BFS
+write at 0: 4096 ok; size 4096
+ftruncate(-1): -1 errno Invalid Argument; size 4096
+truncate(-1): -1 errno Invalid Argument; size 4096
+write at 4096: 4096 ok; size 8192
+empty file ftruncate(-1): -1 errno Invalid Argument; size 0
+write at 0: 4096 ok; size 4096
+NEGTRUNC PASS
+== fix: checkfs -c /boot before the soak
+        330776 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	536164 blocks could be freed
+
+	files		299595
+	directories	28452
+	attributes	1663
+	attr. dirs	1019
+	indices		47
+
+	direct block runs		325427 (11.99 GiB)
+	indirect block runs		742 (in 78 array blocks, 6.59 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== fix: soak start 02:43:28
+fix: soak end after 20 min
+kernel f4921b4d
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate15UninitializeJob
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate13InitializeJob
+        bfs   79.9 GiB  59.7 GiB QAM-P-W    25% /dev/disk/scsi/1/0/0/1  
+scratch:  Total Blocks:    4.0 GiB (1046526 blocks)
+== filerace 02:43:34
+   pwsoak: skipped: 0;passed: 3: filerace (2) unlink (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: filerace (2) unlink (1);failed: 0;
+== hdd 02:48:41
+   pwsoak: skipped: 0;passed: 2: hdd (2);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 2: hdd (2);failed: 0;
+== meta 02:53:45
+   pwsoak: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+   pwsoak-boot: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+== mmapmix 02:59:04
+   pwsoak: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+unmounted after 1 tries
+after remount: same
+FAT: no checkfs
+unmounted after 1 tries
+copies 384 bad 0; busy lines 0; panics 0
+SOAK-END
+== fix: checkfs -c /boot after a restart
+        330776 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	536164 blocks could be freed
+
+	files		299595
+	directories	28452
+	attributes	1663
+	attr. dirs	1019
+	indices		47
+
+	direct block runs		325421 (11.99 GiB)
+	indirect block runs		742 (in 78 array blocks, 6.59 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0

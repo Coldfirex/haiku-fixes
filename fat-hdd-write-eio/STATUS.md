@@ -32,4 +32,5 @@ the failed writes).
 Debug round 2: the EIO writes had de_FileSize = (u_long)-1. stress-ng --hdd calls ftruncate(fd, -1) on an
 empty file; nothing rejected the negative size and FAT set the size to ULONG_MAX without clusters, so every
 later write wrote nothing. Page writer messages were "short transfer 0 of N pages" for the same files.
-32-bit passes because there the size fits u_long differently (the extend fails with an error instead).
+32-bit passes stress-ng hdd, but has the same bug: there the size becomes 4294967295 and later
+writes still work (corrected 2026-12-19 after the VM 109 run; the earlier guess was wrong).

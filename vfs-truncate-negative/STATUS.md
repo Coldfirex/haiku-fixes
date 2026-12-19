@@ -57,3 +57,15 @@ Evidence: evidence/ab-108-x86_64-{base,fix}-2026-12-19.txt. 32-bit next (VM 109)
 - Style: 80 columns, tabs, matches the surrounding checks. No new files (no SPDX needed).
 - FAT's own bound (st_size >= MSDOSFS_FILESIZE_MAX) could also check < 0, but with the VFS check it is
   unreachable; left out to keep the change to one place.
+
+## A/B, VM 109 x86 gcc2 (spinning disk), 2026-12-19 02:17 / 02:43 (same stack; base kernel 8aedff43,
+fix f4921b4d; bfs 03eb478a, fat afc7844b)
+- negtrunc (built on stock VM 109): base: FAT FAIL (ENOSPC for a file with data; empty file:
+  ftruncate(-1) succeeds, size 4294967295, the next write still works), BFS PASS. fix: FAT PASS, BFS PASS.
+- light soak: base and fix: all phases passed (hdd passes on x86 either way). fix: 384 copies, bad 0,
+  panics 0. checkfs -c /boot exit 0 at all four points.
+- Builds: fix build recompiled vfs.o, no warnings from it (old warnings in elf.cpp, interrupts.cpp etc.).
+  x86_64: patched vfs.cpp compiled on the build VM with the exact jam flags (-Werror): 0 warnings;
+  nm -S: attr_write_stat 0x2e->0x40, common_write_stat 0x3d->0x50, common_path_write_stat 0x82->0x9b.
+Evidence: evidence/ab-109-x86-{base,fix}-2026-12-19.txt.
+Left: REVIEW.md pass, final PR.md check, then open the PR.
