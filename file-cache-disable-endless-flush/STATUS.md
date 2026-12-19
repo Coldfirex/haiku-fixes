@@ -75,3 +75,5 @@ with "Bad data" ("failed to write 3000 pages"). Then ncopen opens it with O_NOCA
   into yet (the stuck laptop looked similar).
 Evidence: evidence/vwerfrag-108-x86_64.txt, vwerfrag.sh, ncopen.c (frag.c: fuzz/bfs/vfs-iterative-io/frag.c).
 Next: x86 gcc2 (VM 109), soak, REVIEW.md, PR.md; it goes on top of page-writer-failed-writes.
+
+- 2026-12-19: handed over to nvmm-audit (alan-be), who owns it from now on. Branch vm-write-error-report (216731bc65 on 5bffbec16e, 1cf3e0a44c, 2d0f69be56; base 535b0729ea).
