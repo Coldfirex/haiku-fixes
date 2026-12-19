@@ -29,6 +29,7 @@ Kernel and BFS built from main 76688df9fd with #1658, with and without this comm
 - **x86_64 VM:** main + #1658: 4416 / 4197 / 5601; with this: 0 / 0 / 0 of about 210000 reads each.
 - **x86 gcc2 VM:** main + #1658: 7182 / 7509 / 8605; with this: 0 / 0 / 0 of about 188000 reads each.
 - **checkfs while attributes grow** (laptop, `checkfs -c` in a loop on the volume during 120 s of `atg`; `CheckVisitor` reads attributes inside its transaction, so this checks that the shared gap lock can't deadlock with it). Both builds with #1511 underneath, which fixes a checkfs panic this load hits otherwise: main + #1658: 272 runs, 254 wrong reads; with this: 269 runs, 0 wrong reads of about 2070000. No run hung (300 s limit), every one exited 0.
+- **Soak:** `stress-ng --class filesystem --seq 0 -t 15s` on a fresh BFS with main + #1658 + this, laptop: 248 passed (8 instances of each stressor), 0 failed; x86 gcc2 VM: X32SOAK. `checkfs -c` after both without an error.
 - `checkfs -c` after every volume above: 0 not allocated, 0 already set, 0 could be freed.
 
 Assisted-by: Claude Opus 5.5
