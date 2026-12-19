@@ -72,3 +72,15 @@ Still to do: x86 gcc2 on VM 109 (queued behind bfs-reset), REVIEW.md, PR texts (
   holds a descriptor reference, so put_fd() can't destroy the mutex under it; close() of the slot doesn't free the struct. 4 lifetimes:
   init in alloc_fd, destroy in the last put_fd only. 6 widths: off_t pos now written under the mutex (on 32-bit the 64-bit store was
   tearable). 8 ABI: none. 10 tests: reproduction + after-fix in both drafts.
+
+## 32-bit, 2026-12-18 22:02-23:42 VM 109 (x86_gcc2 + x86, spinning disk; stock 2732 package with kernel_x86/bfs/nvme_disk replaced, all built on VM 109 from main 76688df9fd: 0 new warnings; own snapshot, rolled back + deleted; md5 of all three proven after each boot)
+pwr, lines kept of 120000 (round 1 / 2):
+| boot | kernel_x86 | bfs | shared | shared-append | open-append | threads |
+| c1 | main 3e87b746 | +#1658 48125c53 | 22583 / 21815 | 22680 / 22217 | 21201 / 23741 | 20663 / 20421 |
+| c2 | fd lock 7dadcc16 | +attr 807ba706 | 120000 / 120000 | 120000 / 120000 | 22079 / 21063 | 120000 / 120000 |
+| c3 | main 3e87b746 | O_APPEND fix ab82fe4c | 21416 / 20036 | 120000 / 120000 | 120000 / 120000 | 20514 / 20640 |
+| c4 | fd lock 7dadcc16 | O_APPEND fix ab82fe4c | 120000 / 120000 | 120000 / 120000 | 120000 / 120000 | 120000 / 120000 |
+0 torn / duplicated lines, 1-3 s per mode everywhere, checkfs rc 0 each, 0 panic lines. Soak (stress-ng filesystem class): c1 and c4 both
+passed 62, failed 0; checkfs 0/0/0. Same as x86_64. Evidence evidence/v109-t140/, tests/t140*.sh b140*.sh.
+Note: the c1 boot also panicked once in a separate test (checkfs during attribute growth, bfs without #1511): the #1511 bug, not these
+patches; see submitted/bfs-visitor-vnode-refs/STATUS. Still to do: laptop (real hardware, queued), then PRs.
