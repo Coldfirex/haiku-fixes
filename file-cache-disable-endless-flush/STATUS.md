@@ -109,3 +109,11 @@ Build b170 (VBox, x86_64, tree main 76688df9fd, vm_page_writer.cpp same as 5e6e9
 eb134d35, 0 warnings in vm/, vm_page_write_modified_page_range 0xbbb -> 0xc3c bytes.
 Tests: t170 laptop (stock fsync, main fsync, fix fsync + O_NOCACHE; the unfixed O_NOCACHE loop is not run on the laptop, it
 can't be stopped), then VM 108 A/B with the loop (hard reset possible), VM 109 32-bit.
+t171 VM 108 (x86_64, SSD, stock 2732), 15:28-15:43, kernels from b170 + bfs main 83642875 (md5 of both checked after each
+restart), we1.sh full on the scratch disk (evidence/vm108-t171.txt):
+- fix (kernel.we eb134d35): frag's fsync() = "Bad data" (was 0); open(O_NOCACHE) = -1 "Bad data" after 6.4 s; the file
+  removed, volume unmounted, checkfs exit 0 (0 not allocated, 0 already set, 112 could be freed: blocks of the removed
+  8192-run file, #1493's area, to compare with stock on the laptop); 0 panics.
+- main (kernel.m 0c089b9d): fsync() = 0 although the write-back failed; open(O_NOCACHE) still running after 120 s and after
+  7 min, load average 1.1 (one CPU in the flush loop), system otherwise answering, 0 panics. Ended by the rollback.
+=> fixed on x86_64: fsync() reports the error, the endless loop is gone.

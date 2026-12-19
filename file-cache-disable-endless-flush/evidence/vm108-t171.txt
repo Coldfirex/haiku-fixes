@@ -1,0 +1,77 @@
+stock kernel d4292f36 bfs e4be21fa
+skipping guest filesystem freeze - disabled in VM options
+snapshotting 'drive-ide0' (local-lvm:vm-108-disk-0)
+  WARNING: You have not turned on protection against thin pools running out of space.
+  WARNING: Set activation/thin_pool_autoextend_threshold below 100 to trigger automatic extension of thin pools before they get full.
+  Logical volume "snap_vm-108-disk-0_nvmm171-claude" created.
+  WARNING: Sum of all thin volume sizes (348.00 GiB) exceeds the size of thin pool pve/data and the size of whole volume group (<222.57 GiB).
+snapshotting 'drive-sata0' (local-lvm:vm-108-disk-1)
+  WARNING: You have not turned on protection against thin pools running out of space.
+  WARNING: Set activation/thin_pool_autoextend_threshold below 100 to trigger automatic extension of thin pools before they get full.
+  Logical volume "snap_vm-108-disk-1_nvmm171-claude" created.
+  WARNING: Sum of all thin volume sizes (352.00 GiB) exceeds the size of thin pool pve/data and the size of whole volume group (<222.57 GiB).
+copy out/kernel.m: 0c089b9d 0c089b9d
+copy out/kernel.we: eb134d35 eb134d35
+copy out/bfs.main: 83642875 83642875
+copy symcheck.sh: 11a46f6d 11a46f6d
+copy we1.sh: 69823a43 69823a43
+copy frag.c: de38645e de38645e
+copy ncopen.c: ee47fb25 ee47fb25
+tools built
+sym bfs.main on kernel.m: undefined 155, missing 0
+SYMOK
+sym bfs.main on kernel.we: undefined 155, missing 0
+SYMOK
+pkg we rc 0 version	r1~beta6_hrev60072_2732-9874
+pkg m rc 0 version	r1~beta6_hrev60072_2732-9875
+devel left 0
+== 15:30:49 install we: kernel.we + bfs main
+marker 1
+A reboot is necessary to complete the installation process.
+we loaded: kernel eb134d35 (want eb134d35), bfs 83642875 (want 83642875)
+21:31:55 frag: fsync of 8192 x 4096 bytes ... Bad data
+syslog since start:
+21:33:44 ncopen: open(O_NOCACHE) = -1 (Bad data) after 6.4 s
+ncopen still running: 0
+unmounted: yes
+checkfs:
+        8200 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	112 blocks could be freed
+
+	files		8192
+	directories	4
+	attributes	0
+	attr. dirs	0
+	indices		4
+
+	direct block runs		8220 (32.93 MiB)
+	indirect block runs		70 (in 1 array blocks, 280.00 KiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+panic lines: 0
+WE1END
+we syslog panic lines: 0
+== 15:33:52 install m: kernel.m + bfs main
+marker 1
+A reboot is necessary to complete the installation process.
+m loaded: kernel 0c089b9d (want 0c089b9d), bfs 83642875 (want 83642875)
+21:34:54 frag: fsync of 8192 x 4096 bytes ... ok
+syslog since start:
+21:38:25 ncopen: 
+ncopen still running: 1
+LOOP: ncopen did not return, no cleanup (needs a reset)
+ 21:38:25  up  0:04,  0 users,  load average: 1.07, 0.59, 0.25
+panic lines: 0
+WE1END
+m syslog panic lines: 0
+m after 3 more minutes: answering ncopen running: 1  21:41:26  up  0:07,  0 users,  load average: 1.16, 0.85, 0.42 
+== 15:41:29 rollback
+  Logical volume pve/vm-108-disk-1 changed.
+status: stopped
+  Logical volume "snap_vm-108-disk-1_nvmm171-claude" successfully removed.
+`-> pre-base-update-claude      2026-12-07 12:04:44     Before base update to hrev60072_2027 (Claude alan-53, agreed with BFS side). KEEP until BFS stock baselines rerun on the new base.
+ `-> current                                            You are here!
+after rollback: kernel d4292f36 (want d4292f36), bfs e4be21fa (want e4be21fa), devel 1, my snapshot left 0, args lines 1 (want 1, the permanent NVMe disk)
+T171END
