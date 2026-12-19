@@ -37,11 +37,11 @@ The file is on a freshly made BFS volume whose free space is zeros, with BFS fro
 
 The wrong bytes are 0x01, the pattern of the program that exited, and other old memory.
 
-- A second test (one thread shortens the file with `ftruncate()` while others read it, on the boot disk) failed on x86 gcc2 without the change and passed with it, with memory free and low. Its free space isn't zeroed, so some of those wrong bytes may come from the BFS bug #1658 fixes rather than from this one.
+- A second test (one thread shortens the file with `ftruncate()` while others read it) failed on x86 gcc2 without the change and passed with it, with memory free and low. On the laptop with the change it failed once on the boot disk, whose free space holds old data, with random bytes. With all free memory first filled with 0x01, it passed 4 of 4 runs on a zeroed volume (memory down to 1.5 GB free in one), and 4 of 4 on the boot disk with BFS + #1658. So those bytes came from the disk, i.e. the BFS bug #1658 fixes.
 - `stress-ng` with the change, both architectures: hdd, mmap, seek, file-ioctl and iomix pass with `--verify`. fallocate, readahead, copy-file and sendfile end at once on this build and show nothing.
 - With BFS + #1658 (x86_64): 0 wrong reads with both kernels, i.e. no change in behaviour there.
 - `checkfs` on the test volumes and boot disks after the runs: no blocks lost or used twice.
-- Real hardware: LAPTOP-RESULT
+- Real hardware, x86_64 laptop (nightly hrev60072+3092; both kernels also carry #1592, the open block cache fix, because of an earlier hang under load on this machine that it may explain), zeroed BFS on a USB disk: without the change 5 wrong of 128,436 reads (memory free) and 15 of 279,534 ("memory low", which only got down to 25 GB free on this 32 GB machine); with it 0 of 126,222 and 0 of 250,909. The wrong bytes were 0x01 and other old memory; that volume was zeroed, so they can only have come from memory.
 
 Assisted-by: Claude Opus 5.5
 

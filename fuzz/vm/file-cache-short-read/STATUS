@@ -113,3 +113,22 @@ removes the old-memory kind (runs 2-3 clean there). Both confirmed.
   frozen except the mouse pointer; ping answered, ssh timed out in the banner exchange, previous_syslog of that boot was empty (never
   written: disk I/O stuck). Rebooted by the user 08:45. Fits perf-scaling's block_cache use-after-free (#1592) or the lost NVMe
   completion (#1678). t161 boot a (kernel main + #1592) then ran the same stress-ng set on the NVMe without a hang (1 run; not proof).
+2026-12-19 laptop t161 (real hardware, x86_64, nightly 3092), zeroed 1 GiB BFS on the USB disk, bfs main 83642875 (no #1658), both
+  kernels with #1592 (evidence/laptop-t161-{a,b}.txt):
+  a kernel m92 a3fd6ca0 (main + #1592): free 5 wrong of 128,436, low 15 of 279,534 (6/6 BAD; bytes 0x01 runs + evenly spread old
+    memory; volume zeroed, so memory only). ftr (boot disk) failed free and low. stress-ng set ran through, no hang. checkfs 0, 0 panics.
+  b kernel fc92 ded64162 (+ 2 file_cache commits): free 0 of 126,222, low 0 of 250,909 (6/6 ok); checkfs 0, 0 panics. BUT ftr on the
+    NVMe boot disk failed once (memory free: 3 wrong reads, random bytes), passed memory low.
+  hogs.c caps at 6.4 GB: on the 32 GB laptop "memory low" only reached ~24.7 GB free, and old-memory marking was partial.
+2026-12-19 laptop t165 (why t161 b's ftr failed), kernel fc92 ded64162, hogs2 (cap 4 x 2000 x 4 MiB) fills free memory with 0x01
+  before each run (evidence/laptop-t165-{d,e}.txt, tests/ft165.sh, hogs2.c):
+  d bfs main 83642875, ftr on a fresh zeroed BFS on the USB disk: 4/4 passed (3 free + 1 low, lowest free 1466 MiB of 30887),
+    checkfs 0/0/0, 0 panics.
+  e bfs.1658 e44eea63, ftr on the NVMe boot disk: 4/4 passed, 0 panics.
+  => t161 b's random bytes came from old disk data (the BFS bug #1658 fixes), not from the file cache. The fix is complete on real
+  hardware, including a real low-memory run (cache bypass path).
+REVIEW.md (full): 1.1/1.2 Assisted-by + Signed-off-by in both commits; 1.3 no ported code; 1.4/1.5 bug, test and revert plan in PR.md.
+  2 size: 1 file (file_cache.cpp), 2 commits. 3/4 kernel = high risk: x86_64 + x86 gcc2 A/B on zeroed volumes, real hardware (laptop,
+  incl. low memory), stress-ng, checkfs, revert plan; two approvals needed (reviewers). 9: no new locks, no allocation, user buffers via
+  user_memset (IS_USER_ADDRESS), kernel via memset, physical via vm_memset_physical; off_t comparisons, no 32-bit truncation (bytesEnd
+  only set below fileSize - offset < bytesEnd). No ABI change. Duplicate search done 2026-12-19 (none).
