@@ -17,3 +17,13 @@ Find which FAT path returns B_ERROR to the page writer (dosfs_io / get_file_map 
 cluster chain, e.g. after ftruncate or a sparse write - stress-ng hdd uses seeks, truncates, fsync,
 readahead). Then fix, A/B on both architectures. Ties in with page-writer-failed-writes (how the VM handles
 the failed writes).
+
+## 2026-12-19
+- 32-bit (VM 109, spinning disk), same fixes: hdd PASSED on FAT in both hdd phases. So far x86_64-only (VM
+  108 = SSD), or timing-dependent.
+- Debug round 1 (VM 108, branch fat-dbg-filemap e7e171baa1, not for submission): no error from any
+  dosfs_get_file_map() return and no failed file_cache_write() status, yet hdd writes still got EIO. So the
+  EIO is dosfs_write()'s "*length == 0 after file_cache_write() returned B_OK" case, and the page writer's
+  "General system error" is either a short transfer (PageWriteTransfer::SetStatus: file map gave no vecs,
+  i.e. map size below the page) or a page removed from its cache (file shrank). Round 2 (f4dc305398)
+  prints which, and the zero-length writes, running on VM 108.

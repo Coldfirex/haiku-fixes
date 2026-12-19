@@ -1,0 +1,58 @@
+== fix: kernel a6fe7747 bfs 03eb478a fat afc7844b in place
+== fix: checkfs -c /boot before the soak
+        331301 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	715356 blocks could be freed
+
+	files		300118
+	directories	28454
+	attributes	1663
+	attr. dirs	1019
+	indices		47
+
+	direct block runs		325424 (12.14 GiB)
+	indirect block runs		774 (in 79 array blocks, 6.61 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== fix: soak start 00:01:50
+fix: soak end after 20 min
+kernel a6fe7747
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate15UninitializeJob
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate13InitializeJob
+        bfs   79.9 GiB  59.2 GiB QAM-P-W    26% /dev/disk/scsi/1/0/0/1  
+scratch:  Total Blocks:    4.0 GiB (1046526 blocks)
+== filerace 06:01:55
+   pwsoak: skipped: 0;passed: 3: filerace (2) unlink (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: filerace (2) unlink (1);failed: 0;
+== hdd 06:07:02
+   pwsoak: skipped: 0;passed: 2: hdd (2);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 2: hdd (2);failed: 0;
+== meta 06:12:03
+   pwsoak: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+   pwsoak-boot: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+== mmapmix 06:17:18
+   pwsoak: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+unmounted after 1 tries
+after remount: same
+FAT: no checkfs
+unmounted after 1 tries
+copies 212 bad 0; busy lines 0; panics 0
+SOAK-END
+== fix: checkfs -c /boot after a restart
+        330736 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	715356 blocks could be freed
+
+	files		299559
+	directories	28448
+	attributes	1663
+	attr. dirs	1019
+	indices		47
+
+	direct block runs		325394 (11.99 GiB)
+	indirect block runs		742 (in 78 array blocks, 6.59 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0

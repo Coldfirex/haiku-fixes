@@ -55,3 +55,11 @@ block cache v2 + gap-fill + fsync + extendfile-flush + rename fixes; kernel 2f3f
   panic, not by the soak). filerace, meta, mmapmix passed on FAT; hdd failed with EIO - also on stock FAT
   (see fat-hdd-write-eio), so not from this change.
 Evidence: evidence/ab-108-x86_64-{base,fix}-2026-12-18.txt. 32-bit A/B running on VM 109.
+
+## A/B, VM 109 x86_gcc2 (spinning disk), 2026-12-18 23:56 / 2026-12-19 00:01 (same stack, 32-bit build)
+- base (fat 09a6d6e4): panic after 1 min (the double free).
+- fix (fat afc7844b): soak end after 20 min, all phases passed (hdd too); copies 212, bad 0; panics 0;
+  checkfs -c /boot exit 0 after the restart.
+Evidence: evidence/ab-109-x86_gcc2-{base,fix}-2026-12-19.txt.
+Both architectures now pass the light soak. Next: full FAT soak (with revio/memory phases), REVIEW.md,
+completeness review, PR.md.
