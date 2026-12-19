@@ -84,3 +84,15 @@ Still to do: laptop (USB disk, real hardware), then the PR.
 - Section 9: error path (that is the change), lock order and freed memory: see above; no allocation, no on-disk value, no ABI change.
 
 Submitted 2026-12-17 as https://github.com/RenkuOS/Source/pull/1592 (head b07d941511 on main f975fabb3d, the same commit as 37fbed2e4b by range-diff). Real hardware: the identical commit (f8c5723124) was in the #1572 laptop build (kernel a75ae6c3), soak on the USB disk clean.
+
+## 2026-12-19: the wait-loop use-after-free reproduced WITHOUT this commit (VM 109, x86 gcc2)
+Full FAT soak (fatsoak-remote.sh, 6 x 600 s) of a stack WITHOUT #1592: main 1bc93cc89c + #1615 + #1657 + block cache v2 + the FAT
+fixes + #1686. In phase "meta" (dentry/rename/unlink/dir on FAT + /boot) the FAT stress-ng never ended: thread 3401 (dentry) in
+dosfs_walk -> msdosfs_lookup_ino -> bread -> getblkx -> block_cache_get_writable -> get_cached_block -> ConditionVariableEntry::Wait
+("cache block busy_reading"). KDL: block_cache 0x80cf5b00 (the FAT volume, 8388608 x 512): busy_reading 0, no waiters, 1 block, 0 busy.
+The block on 3401's stack, cached_block 0x828bdf80: every field 0xdeadbeef (freed); block 7692472 not in the cache. No read error and no
+prefetch error in the syslog: the block was read in, unbusied (waking 3401), put and freed before 3401 got the lock back; 3401's
+while (block->busy_reading) then read freed memory (0xdeadbeef has the bit set) and went back to sleep, never woken on the idle volume.
+That is the first hunk of this commit (wait once, the caller looks up again). Upstream Haiku made the same two changes on 2026-12-18:
+d15e207af7 "kernel/cache: wait_for_busy_reading_block can't loop." and e59d7b8efa "kernel/cache: Mark blocks unbusy reading even on failures."
+Evidence: evidence/hang-without-fix-109-2026-12-19-{kdl,soak}.txt. The FAT test stacks now include this commit.
