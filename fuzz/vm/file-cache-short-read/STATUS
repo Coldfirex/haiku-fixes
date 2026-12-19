@@ -85,3 +85,12 @@ removes the old-memory kind (runs 2-3 clean there). Both confirmed.
   t159 boot c / sr160.sh: kernel main vs fixed, bfs main WITHOUT #1658, test file on a scratch BFS whose free space is zeros (first
   2 GiB zeroed before mkfs), so old disk data reads as zeros (accepted) and only old memory counts. Same for VM 109 (t156, corrected
   before it ran). Laptop: corrected run on the USB disk still to do. PR text must say that BFS with #1658 hides it.
+- 2026-12-19 t159 (VM 108 x86_64, SSD), bfs main 83642875 WITHOUT #1658, sr160.sh on a zeroed scratch BFS (evidence/v108-t159-*):
+  boot a kernel main 17bbcf27: memory free 46 wrong of 199,891, memory low 164 wrong of 342,507 (6 of 6 runs BAD; wrong bytes 0x01 =
+  hogs' pattern, i.e. old memory of exited teams).  boot c kernel 783e732f (main + 2 commits): 0 of 176,942 / 0 of 231,830, checkfs
+  0/0/0, 0 panics. (Boot a's checkfs line was a script bug: checkfs on the unmounted device is refused; fixed before c.)
+  t155 (with #1658, evidence/v108-t155-*): both kernels 0 wrong, ftr 0 wrong, checkfs 0 = no regression.
+- Laptop t157 (with #1658) boot a = UNFIXED kernel main hung at about 04:36 in stress-ng hdd on the NVMe (ping yes, ssh banner no);
+  likely the block_cache use-after-free perf-scaling found (#1592) or the lost NVMe completion (#1678); not the fix's kernel.
+  Laptop rerun t161: kernels main+#1592 a3fd6ca0 vs main+2 commits+#1592 ded64162, bfs main, zeroed USB-disk BFS; waits for a power cycle.
+- VM 109 t156 (32-bit, same design): kernel.fc 141a4634 built (0 warnings; read_from_file 0x167 -> 0x212); running.

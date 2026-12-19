@@ -16,3 +16,8 @@ back, then a timed soak with random attribute sets, checkfs -c.
 (original file and attributes kept), f3 renamed (one attribute big enough), soak 2 of 46 renames failed, checkfs 0/0/0.
 Build: x86_64 bfs.sd ddbc12d0 (VBox, b158.sh), 0 warnings.
 Next: t159 VM 108 A/B (bfs main 83642875 vs fix), VM 109 32-bit, laptop USB disk, completeness review, REVIEW.md, duplicate search.
+2026-12-19 t159 VM 108 (x86_64), scratch disk, sd159.sh 300 s soak (evidence/v108-t159-*):
+  boot a, bfs main 83642875: f1, f2, f4 "General system error" (files and attributes intact), f3 ok; soak stopped at 21 failures
+  (44 renames); checkfs 0. boot b, bfs.sd ddbc12d0 (fix; _MakeSpaceForSmallData 0x32b -> 0x3c6): all 4 renamed, every value right,
+  after remount renamed back, soak 22 renames 0 bad, checkfs 0/0/0, 0 panics. Soak is slow (~150 addattr/catattr per rename): a longer
+  one later.
