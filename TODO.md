@@ -562,7 +562,7 @@ unmount OK (a first "busy" was the test's own writer still running). x86_64 reco
 
 ## VM: opening a file without cache loops forever when it cannot be written back (found 2026-12-17)
 file-cache-disable-endless-flush/: fix written, not built or tested. fsync() hides such errors, too (from reading). Goes on top of page-writer-failed-writes.
-- **BFS: a file with many small attributes cannot be renamed to a much longer name** ("General system error", also with free space; seen 2026-12-17 on both architectures): `_MakeSpaceForSmallData()` gives up if no single attribute in the inode is as big as the space needed. Same code in Haiku. See bfs-aborted-remove/evidence/longmv.sh. Own PR after bfs-aborted-remove.
+- **BFS: a file with many small attributes cannot be renamed to a much longer name** ("General system error", also with free space; seen 2026-12-17 on both architectures): `_MakeSpaceForSmallData()` gives up if no single attribute in the inode is as big as the space needed. Same code in Haiku. See bfs-aborted-remove/evidence/longmv.sh. Own PR, independent of bfs-aborted-remove (#1572). TAKEN by nvmm-audit 2026-12-19 (agreed with perf-scaling): branch bfs-small-data-space; move several attributes when none alone is big enough, check first and fail with B_DEVICE_FULL before moving any, fix the error path that removes the wrong attribute.
 
 ## uptime prints "up ???? days ??:??" with the Renku repository's coreutils 9.11-2 (user request, 2026-12-18)
 Seen on a fresh x86_64 install (nightly hrev60072+3092, built 2026-12-17; a VirtualBox VM), right after a reboot:
