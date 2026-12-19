@@ -1,5 +1,5 @@
 Title: bfs: make fsync() durable, and don't reuse freed blocks too early
-Branch: bfs-no-early-block-reuse (v4: on #1495, #1563 and bfs-log-flush-before-start)
+Branch: bfs-no-early-block-reuse (d0a68b64f7, on #1495, #1563 and bfs-log-flush-before-start, main 76688df9fd)
 
 Depends on #1495, #1563 and #<PR 2>; the first three commits of the branch are those PRs. This PR is the last three commits.
 
@@ -27,21 +27,36 @@ Revert the three commits together: commit 1 without commit 3 makes the early reu
 
 ## How this was tested
 
-PENDING: results of the final code (bfs-no-early-block-reuse-v4 on main 76688df9fd), both architectures:
-- hard resets (12 under stress-ng load): names that cannot be read afterwards, checkfs
-- old files with foreign data after resets (reuse2.pl)
-- nearly full disk (fulld.pl): false "no space", wrong contents, checkfs, steps done
-- growing a mounted volume (BFS_IOCTL_RESIZE): checkfs, leaked blocks
-- stress-ng soak (filerace, dir, rename, xattr, dentry, metamix)
-- speed with normal free space (create/delete 20000 files, 1 GiB write, copy and remove a tree, the fulld.pl step mix), A/B/A/B
-- real hardware (laptop)
+On main 76688df9fd with #1495, #1563 and #<PR 2>, the kernel built from the same main, on x86_64 (VM on SSD, and a Dell XPS 15 9560 with a USB hard disk) and x86 gcc2 (VM on a spinning disk). The loaded kernel and BFS add-on were checked against the build before every step.
 
-Earlier version (before the rebase on the new #1495), for reference: 4 x 12 hard resets on x86_gcc2 and x86_64, no name unreadable (before: 669, 4, 284, 932); old files with foreign data 0 (before: up to 52 of 60 and 226 of 500).
+- **Hard resets:** 12 VM resets in a row under stress-ng load (filerace, rename, dentry, metamix) on a 4 GiB volume that was never repaired in between, then `checkfs` and reading every directory entry:
+
+| names that could not be read | before (main f64d4b9480) | with this PR |
+|---|---|---|
+| x86_64 | 1910 of 13291 | 0 of 9399; again 0 of 8726 (final code) |
+| x86 gcc2 | 941 of 10070 | 0 of 15548; again 0 of 9768 (final code) |
+
+  `checkfs` found no used block marked free and no block marked twice in any round. Blocks that "could be freed" after the resets belong to files deleted while still open, as before this PR.
+- **Old files with foreign data after a reset:** 500 synced 4 MiB files on a nearly full volume (150 MiB free), replaced one after the other while new data is written, reset after 2, 3, 4 and 6 seconds, then every old file is read back. With this PR: 0 files with foreign data in all 8 runs (x86_64 and x86 gcc2). Before: up to 377 of 500 files held another file's data.
+- **Nearly full disk** (5 MiB free, 240 s of deleting 1 MiB and then writing data, truncating, 200 KiB attributes and 400 character symbolic links): no false "no space", no wrong contents, `checkfs` clean, on both architectures. Without the handling for `truncate()`, attributes and symbolic links this ended in the panic "transaction aborted, inode ... still around".
+- **Growing a mounted volume** (`BFS_IOCTL_RESIZE` into new allocation groups, then writing and deleting there), 1, 2 and 4 KiB blocks: `checkfs -c` clean mounted and after a remount, on both architectures. Without the per-group tables growing, nearly all added space stayed marked as used on disk.
+- **stress-ng soak** (filerace, dir, rename, xattr, dentry, metamix, 2 runs of 1 minute each): all completed, `checkfs` clean after each, on both architectures. On x86_64 the final code ran with #1511, #1532 and #1657 added: without them the soak hit the `checkfs` panic #1511 fixes and the page-quota deadlock #1657 fixes, both also on main.
+- **Speed with normal free space** (fresh volume each run, alternating with main):
+
+| seconds (mean of 2) | create 20000 files | delete them | write 1 GiB | copy a header tree | remove it |
+|---|---|---|---|---|---|
+| laptop, USB hard disk: main / this PR | 14.2 / 15.0 | 6.2 / 6.8 | 14.8 / 14.9 | 11.2 / 12.1 | 6.3 / 5.0 |
+| VM, SSD: main / this PR | 5.9 / 5.8 | 1.3 / 1.3 | 5.2 / 4.9 | 1.8 / 2.1 | 0.4 / 0.3 |
+
+  Creating and deleting many files costs about 5 to 10 % on the USB disk, about the cost of the drive cache flush in #<PR 2> alone; writing large files is unchanged. A loop of 1 MiB writes, truncates, attributes and symbolic links did 9 % more steps on the laptop and 4 % fewer on the VM. The laptop runs used the code before the last fix (freeing the busy tables of groups without busy blocks), which only changes memory use.
+- Both architectures build without warnings in `src/add-ons/kernel/file_systems/bfs`.
+
+This PR conflicts with #1656 only in `Inode.h` and `Inode.cpp` context: both add members to `Inode`; keep both.
 
 ## Known limits
 
 - If writing the log itself fails (I/O error, no memory), the frees of that batch stay unapplied until the next `checkfs`.
-- On a nearly full disk the series is slower than before (it has to write the log to get space back).
+- On a nearly full disk this is slower than before, as it has to write the log to get space back (on x86_64 about 22 %% fewer steps in the test above, measured on an earlier version).
 - Files deleted while still open leak their blocks after a crash, as before; that is a separate bug.
 
 Assisted-by: Claude Opus 5.5
