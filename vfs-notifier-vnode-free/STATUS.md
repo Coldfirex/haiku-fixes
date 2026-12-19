@@ -283,3 +283,20 @@ not yet seen without this change, but the no-change run hung at 15 min, before i
 nfp-fix (with this change) to see how often the panic comes, with the fixed capture (vnode, mount, bt); and read the
 put paths for a double put that the async free could expose (a removed node queued for the undertaker is still in the
 hash; anything that takes a reference to a queued node without get_vnode()'s busy check would be one).
+
+## Run-1 refcount panic: reading so far (2026-12-19)
+The panic (vfs.cpp dec_vnode_ref_count ASSERT oldRefCount > 0, from stress-ng close() -> put_fd) means a reference
+was dropped one time too many, or the node was already freed (free_vnode() leaves ref_count at -1; the assert prints
+the same for both). Read and ruled out:
+- A second call of the finished hook: do_iterative_fd_io() calls the file system's hook once on every path (early
+  B_FILE_ERROR before our finish callback is installed; iterate error -> SetStatusAndNotify once; IORequest
+  NotifyFinished() has ASSERT(!fIsNotified)). bfs_io() and dosfs_io() take the reference right before
+  do_iterative_fd_io() and drop it only in the hook; their earlier error returns take none.
+- put_vnode_async() looks the node up at once (not later), so a reused id cannot get the put.
+- fs_unmount() freeing nodes queued for the undertaker: a queued node is busy, so unmount returns B_BUSY.
+- The lockless drop in dec_vnode_ref_count() (4513f32128, in main since 2026-12-12, not in the stock 2732 kernel):
+  a drop without locks happens only above 1, the last one is taken under the vnode lock, get_vnode()'s lockless
+  increment only above 0; every interleaving checked keeps the count right.
+No cause found by reading. Not seen again in the full run that followed. Next: the 1-minute revio load (fat-revio-enospc
+STATUS) on this stack, 2 runs with a serial log and a panic capture that reads the node (`vnode <address>`: mount, id,
+flags) and the backtrace. No PR while this is open.
