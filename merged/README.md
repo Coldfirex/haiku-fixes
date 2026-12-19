@@ -274,6 +274,8 @@ Merged in RenkuOS/Source (not Haiku Gerrit):
 | nvmm-user-copy-order | [1234](https://github.com/RenkuOS/Source/pull/1234) | `25eb8a4e` | nvmm: copy to and from user memory in the right direction |
 | menufield-archive-menu | [1375](https://github.com/RenkuOS/Source/pull/1375) | `cad5934c` | BMenuField: fix the menu bar of unarchived menu fields |
 | picturebutton-archive | [1376](https://github.com/RenkuOS/Source/pull/1376) | `14a24876` | BPictureButton: work without pictures from an archive |
+| scsi-periph-rw10-opcode-only | [1616](https://github.com/RenkuOS/Source/pull/1616) | `59a05abd` | scsi_periph: keep 10 byte reads after an LBA out of range |
+| net-interface-lock-deadlock | [1529](https://github.com/RenkuOS/Source/pull/1529) | `43bff6c1` | network/stack: don't hold the receive lock while a handler runs |
 
 Fixed in other upstream projects by the maintainer (our PR closed, fix done differently):
 

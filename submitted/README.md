@@ -43,11 +43,9 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | bfs-visitor-dir-cycle | [1512](https://github.com/RenkuOS/Source/pull/1512) | bfs: do not walk a directory twice in FileSystemVisitor | BFS fuzzing 2026-12-15 |
 | sched-latency-core-index | [1296](https://github.com/RenkuOS/Source/pull/1296) | scheduler: don't pick a negative core in the latency estimate | see STATUS |
 | sched-mode-root-check | [1297](https://github.com/RenkuOS/Source/pull/1297) | scheduler: only root may change the scheduler mode | see STATUS |
-| net-interface-lock-deadlock | [1529](https://github.com/RenkuOS/Source/pull/1529) | network/stack: don't hold the receive lock while a handler runs | no network after a boot, 2026-12-15 |
 | scsi-lun-nonzero | [1613](https://github.com/RenkuOS/Source/pull/1613) | scsi: find and use devices at LUNs other than 0 | virtio-scsi disks not found, TODO 2026-12-14 |
 | bfs-index-stale-entry | [1614](https://github.com/RenkuOS/Source/pull/1614) | bfs: remove a stale size or last_modified index entry by its value | crash with a growing file open: size query finds a wrong or unrelated file |
 | fat-sync-deadlock | [1615](https://github.com/RenkuOS/Source/pull/1615) | fat: sync file data without holding the FAT or the vcache lock | sync during writes hangs a FAT volume for good |
-| scsi-periph-rw10-opcode-only | [1616](https://github.com/RenkuOS/Source/pull/1616) | scsi_periph: keep 10 byte reads after an LBA out of range | one read past the end of a SCSI disk limits it to its first GiB until reboot |
 | bfs-read-growing-write | [1658](https://github.com/RenkuOS/Source/pull/1658) | bfs: don't let reads see a file's new blocks before they are filled | BFS fuzzing: read() returned deleted data during a growing write; ftruncate growth lost writes |
 | vfs-image-io | [1666](https://github.com/RenkuOS/Source/pull/1666) | kernel/fs: fix stack overflow and deadlock with volumes in image files | BFS fuzzing: double fault on fsync of a fragmented file in an image; scsi notifier deadlock in bfs_io (both archs) |
 | nvme-lost-completion | [1678](https://github.com/RenkuOS/Source/pull/1678) | nvme_disk: keep ASPM off on the SK hynix PC300, and read a register before giving up on an interrupt | laptop NVMe stalls/hangs (USB/disk hang work): lost completions with ASPM L1 on |

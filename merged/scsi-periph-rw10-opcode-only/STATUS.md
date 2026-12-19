@@ -1,6 +1,6 @@
 # scsi-periph-rw10-opcode-only
 
-State: SUBMITTED 2026-12-18 as RenkuOS/Source#1616 (head 2267f98fa8). Tested on 32-bit (VM 109) and x86_64 (VM 108), reviews done. Branch
+State: merged (RenkuOS PR 1616, merge 59a05abd, 2026-12-19 UTC); submitted 2026-12-18 as RenkuOS/Source#1616 (head 2267f98fa8). Tested on 32-bit (VM 109) and x86_64 (VM 108), reviews done. Branch
 scsi-periph-rw10-opcode-only on main 1bc93cc89c, one commit 2267f98fa8 (worktree scratchpad/wt-rw10). Owner: PR
 watcher session (47b9bf). Found by the many-disks stability test (TODO "Stability with many disks attached").
 
