@@ -1,0 +1,36 @@
+# Attribute reads see an attribute's new blocks before they are filled (follow-up of #1658)
+
+Bug: a large attribute lives in an attribute file; WriteAttribute() grows it through Inode::WriteAt(), which raises the size and
+allocates the new blocks before the data is in the file cache. Inode::ReadAttribute() read the attribute file with ReadAt() (no
+gap lock), so fs_read_attr() in that window returns the blocks' old disk contents: another attribute's data or a deleted file's.
+Same bug as #1658 (read() of a growing file), on the attribute path that #1658's "Known limits" names.
+
+Fix: branch bfs-attr-read-gap, 9f119f01a2 on top of #1658 (bfs-read-growing-write-main 0b0a53a002, main 76688df9fd): ReadAttribute()
+uses ReadFileAt() (gap lock shared). Inode.cpp only, +6/-1.
+
+## Test (tests/atg.cpp)
+1 GiB of 0x02 written, synced, deleted; then rounds of: remove the attribute, append one byte value (alternating 0xaa / 0x55) in
+64 KiB fs_write_attr() calls to 32 MiB; 3 readers read 64 KiB below fs_stat_attr()'s size (3 of 4 reads the last 64 KiB); a read
+counts as wrong if it returns any byte but the round's value (round counter checked before and after, so round changes don't count).
+First versions found nothing: per-round 40 MiB fill on a 2 TB volume (blocks didn't overlap) and uniformly random read positions
+(0.4 % of reads hit the newest 64 KiB). Aiming at the tail found it at once.
+
+## Stock reproduction, laptop (x86_64, USB disk), hrev60072+3092 (kernel 088ec583, bfs 444af93b), 2026-12-18
+3 x 60 s: wrong reads 1721 / 2090 / 1549 of 423667 / 418998 / 407149; by content: previous round's attribute 943 / 793 / 722,
+fill byte (deleted file) 787 / 1320 / 832. evidence/laptop-stock3092-atg.txt.
+
+## Search (2026-12-18)
+RenkuOS open+merged PRs ("bfs attribute read", "ReadAttribute"): only my own BFS PRs, none on this. Haiku master and r5os: ReadAttribute
+uses attribute->ReadAt() and there is no gap lock at all. AirOS (airos-works/haiku): has fGapLock, but ReadAttribute still uses
+ReadAt() (line 1253). So no existing fix.
+
+## Completeness review (by reading)
+- Callers of ReadAttribute(): Attribute::Read (bfs_read_attr, no locks, no transaction) and CheckVisitor (index rebuild inside a
+  transaction). Taking the attribute's gap lock shared inside a transaction is safe: every growth of an attribute file happens in a
+  transaction that is already running (WriteAttribute(), _MakeSpaceForSmallData() at Inode.cpp:616), so gap-exclusive on an attribute
+  inode is only held by the journal owner. Attribute::_Truncate shrinks (SetFileSize to 0) without the gap lock: a shrink, not covered
+  here (the file cache truncation fix handles reads racing a shrink).
+- Internal ReadAt() calls on attribute files stay as they are: WriteAttribute's old-value read for the index (Inode.cpp ~1199, the
+  writer itself, outside any growth) and the small-data move.
+- Small-data attributes (in the inode) are read under fSmallDataLock and are not affected.
+- No API/ABI change; no 32/64-bit width issue (off_t throughout).
