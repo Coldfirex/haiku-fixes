@@ -23,7 +23,7 @@ A fresh BFS volume (2048-byte blocks) with an int32, int64, float and double ind
 
 - `checkfs -c` after every run, with and without the change: no blocks lost or used twice (210 attribute files on the volume).
 - Without the change, the same on the installed nightly's own BFS.
-- Longer soak, x86_64: SOAK-RESULT
+- Longer soak, x86_64 (VM, nightly hrev60072+2732, kernel and BFS from main 76688df9fd with the change): the 8 cases pass, then 1 hour of the soak, 77,890 steps, 0 failures; `checkfs -c` clean (264 nodes, 210 attribute files, 14 attribute directories); no panics.
 
 Assisted-by: Claude Opus 5.5
 
