@@ -163,6 +163,6 @@ md5 proven after the restart.
   and stock bfs e4be21fa: the same cycles fail with the same first bad offsets (352256, 569344, 49152, 188416, 32768, 194560, 817152)
   (laptop-direct-stock-2026-12-18.txt). So the bad bytes are a stock BFS bug, deterministic per seed, independent of the image path.
   Matches the symptom of my open #1492 (bfs_get_file_map maps past the last block; data lost after remount, checkfs clean).
-  The VM runs of 2026-12-16 had #1492 in their "20 fixes" bfs, which is why they had 0 bad. Check with #1492 on the laptop: next.
+  The VM runs of 2026-12-16 had #1492 in their "20 fixes" bfs. Confirmed on the laptop (t134): main 7/30 bad, main + #1492 0/30 (../file-map-unaligned/STATUS.md).
 Result for this fix: real hardware done; no hang, no new error; the laptop hang of 2026-12-15 not reproduced.
 2026-12-18 OPENED as RenkuOS/Source#1666 (all tests incl. laptop, REVIEW.md done).

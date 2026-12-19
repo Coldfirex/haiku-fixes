@@ -51,3 +51,15 @@ messages), so not from our patches.
 Pure comparison done (same nightly kernel 5106ec28, same seeds): nightly loses
 the same 455 bytes at cycle 24 in 3 of 3 runs; with only X (bfs 516211a2) 2 of
 2 runs of 60 cycles are clean. logs/pure-*.txt.
+
+## Real hardware, laptop (x86_64, USB Seagate disk), 2026-12-18 (t134)
+Found while testing #1666 on the laptop: shrinkstress (6 files, 4000 ops, seeds BS+cycle) straight on the USB disk, unmount, remount,
+verify, 10 cycles x block sizes 4096/1024/2048 (direct132.sh).
+- stock 2732 (kernel d4292f36, bfs e4be21fa): 7 of 30 cycles with bad bytes (in ../image-io-deadlock/laptop-direct-stock-2026-12-18.txt).
+- main 76688df9fd kernel 17bbcf27 + bfs 83642875: the same 7 cycles, the same first bad offsets (352256, 569344, 49152, 188416, 32768,
+  194560, 817152) and almost the same counts. evidence/laptop-direct-main-2026-12-18.txt
+- main kernel 17bbcf27 + bfs with #1492 (8bf405ae5b applied to 76688df9fd, 4dd6e770): 0 of 30, every byte right.
+  evidence/laptop-direct-1492-2026-12-18.txt
+Built on the VBox VM in an own clone; the packages carry the main kernel because a main-built bfs needs symbols the 2732 kernel lacks
+(symcheck.sh gate before any install). md5 of kernel and bfs proven after each restart. Stock restored after (d4292f36 / e4be21fa /
+haiku package 024ecd19 / devel back).
