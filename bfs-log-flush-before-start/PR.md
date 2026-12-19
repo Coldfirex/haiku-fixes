@@ -1,11 +1,11 @@
 Title: bfs: flush the drive cache before moving the log start
-Branch: bfs-log-flush-before-start
+Branch: bfs-log-flush-before-start (v3)
 
 When the block cache reports a transaction as written, its blocks may still be in the drive's write cache. BFS then moved the log start past the transaction's log entry without flushing that cache. If the power fails before the drive has written the blocks, the transaction is neither complete on the disk nor replayed at the next mount.
 
 `ReplayLog()` had the same gap: it wrote the replayed blocks and then marked the log as empty.
 
-Now the drive cache is flushed before the superblock is written in both places. This costs one more flush each time the log start moves, and one per replay.
+Now `_TransactionWritten()` flushes the drive cache first, before it takes `fEntriesLock`, so that a slow flush does not hold up new log entries. It flushes every time it is called: if the entry is not the first one in the log, the log start does not move yet, and the flush for the first entry covers these blocks again. `ReplayLog()` flushes before it marks the log as empty. This costs one more flush per written transaction, and one per replay.
 
 ## Found by / Other systems
 
@@ -18,29 +18,28 @@ Revert the commit. The on-disk format does not change, so volumes need no repair
 
 ## How this was tested
 
-- Hard resets on current main (f64d4b9480), with the other journal fix applied too: 12 VM resets in a row under stress-ng load (filerace, rename, dentry, metamix), volume never repaired in between. The volume mounted after every reset and checkfs found no used block marked as free. Some file names could not be read afterwards, with and without the changes, so **these two fixes do not stop that loss**; it has a different cause (freed blocks are used again too early) and gets its own PR:
+All on main 76688df9fd or f64d4b9480 (no BFS change between them), with #1563 applied too.
 
-| names that could not be read after 12 resets | before | both journal fixes |
+- Hard resets: 12 VM resets in a row under stress-ng load (filerace, rename, dentry, metamix), volume never repaired in between. The volume mounted after every reset, and `checkfs` found no used block marked as free and no block marked twice, in every round:
+
+| names that could not be read after the resets | before | this change |
 |---|---|---|
-| x86 gcc2, series 1 | 669 of 10516 | 946 of 8539 |
-| x86 gcc2, series 2 | 4 of 7925 | 501 of 11490 |
-| x86_64, series 1 | 284 of 8669 | 249 of 9773 |
-| x86_64, series 2 | 932 of 16032 | not run |
+| x86 gcc2, 12 resets | 941 of 10070 | 1103 of 10043 |
+| x86_64, 12 resets | 1910 of 13291 | 1564 of 16831 (first version) |
+| x86_64, two runs of this version | | 5 of 2137 after 1 reset; 731 of 15346 after 10 resets |
 
-The moment of the reset is random and the counts vary a lot between runs of the same build, so they show no difference in either direction.
+Some names could not be read after a reset with and without the change, so **this change does not stop that loss**. It has a different cause (freed blocks are used again too early) and gets its own PR. The moment of each reset is random, and the counts vary a lot between runs of the same build. Both x86_64 runs of this version were stopped by the virtio network deadlock that #1529 fixes, not by BFS: the kernel debugger showed `net_server`'s SLAAC thread holding the `/dev/net/virtio/0` lock while waiting in `register_device_handler()`.
 
-- stress-ng without resets, both journal fixes plus #1511 and #1532: filerace, dir, rename, dentry and metamix, 2 runs of 1 minute each, on x86 gcc2 and x86_64. All completed, and checkfs was clean after each one. An earlier run without #1511 ended in the checkfs panic that #1511 fixes.
-- Speed on real hardware (Dell XPS 15 9560, x86_64, USB hard disk Seagate 2 TB), 50000 small files, median of 3 runs, measured without the flush in `ReplayLog()`, which only runs when a volume is mounted after a crash:
+- stress-ng without resets: PENDING for this version (the first version passed filerace, dir, rename, dentry and metamix, 2 runs of 1 minute each, on x86 gcc2 and x86_64, with `checkfs` clean after each run).
+- Speed on real hardware (Dell XPS 15 9560, x86_64, Seagate 2 TB USB hard disk): 50000 small files in 1 folder, median of 3 runs in rotating order, BFS add-ons renamed and mounted side by side on build 3092:
 
-| | before | this change | with the journal races fix too |
+| | before | first version (flush under the lock) | this version |
 |---|---|---|---|
-| 100 folders, create | 42.7 s | 43.5 s | 43.5 s |
-| 100 folders, delete | 22.2 s | 23.9 s | 23.9 s |
-| 1 folder, create | 33.8 s | not measured | 36.8 s |
-| 1 folder, delete | 18.5 s | not measured | 19.8 s |
-| 1 folder, longest single delete | 2.8 s | not measured | 4.4 s |
+| create | 32.2 s | 35.0 s | 33.0 s |
+| delete | 17.3 s | 19.1 s | 19.7 s |
+| longest single delete | 4.5 s | 4.2 s | 5.0 s |
 
-`checkfs` was clean after every run.
+`checkfs` was clean after all 9 runs. The flush costs about 10 % when deleting many files. Taking it out of the lock made no difference that could be measured; it is kept that way because it does no harm and does not block other writers while the drive flushes.
 
 ## Known limits
 
