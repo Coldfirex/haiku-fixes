@@ -103,3 +103,9 @@ removes the old-memory kind (runs 2-3 clean there). Both confirmed.
     the read total of that run is an undercount.
   * VM 109 t156 try 2: hung on the overflow above in boot a (wrong reads were being found on the unfixed kernel); rolled back, rerun
     as t156b with the fixed sr2.c and the kernel.fc already built (141a4634).
+- 2026-12-19 t156b (VM 109 x86_gcc2, spinning disk), bfs main 03eb478a WITHOUT #1658, sr156z.sh on a zeroed scratch BFS
+  (evidence/v109-t156b-*): boot a kernel main 3e87b746: memory free 39 wrong of 171,212, memory low 353 wrong of 479,056, 6 of 6 runs
+  BAD; ftr (boot disk) FAILED with memory free and low. Boot b kernel 141a4634 (main + 2 commits; read_from_file 0x167 -> 0x212,
+  write_to_cache 0x859 -> 0x8fc): 0 of 174,188 / 0 of 275,074, 6 of 6 ok, ftr passed both. checkfs: scratch 0/0/0; /boot 0 not
+  allocated, 0 already set, 536164 could be freed in both boots (old, same on stock). 0 panics.
+  => both architectures: the fix removes all wrong reads. Left: laptop (t161, waits for a power cycle), PR.md, REVIEW.md record.
