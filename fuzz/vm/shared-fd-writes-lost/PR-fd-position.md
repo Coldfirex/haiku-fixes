@@ -1,4 +1,4 @@
-<!-- READY 2026-12-19: all testing done (x86_64 VM, x86 gcc2 VM, laptop t141), REVIEW.md done. Branch vfs-fd-position-lock 10bdbfdac1 on main 76688df9fd. -->
+<!-- POSTED 2026-12-19 as #1679 (submitted/vfs-fd-position-lock/PR.md is the posted text). -->
 kernel/fs: give each write through a shared descriptor its own position
 
 Threads, and processes after `fork()`, share an open file's position. `read()`, `write()`, `readv()`, `writev()` and `lseek()` took the position from the descriptor, did the I/O and stored the new position, without a lock. Two writers that took the same position wrote over each other's data. This is what happens with `sh script > log` when the script starts background jobs, or a multithreaded program logging to one file.

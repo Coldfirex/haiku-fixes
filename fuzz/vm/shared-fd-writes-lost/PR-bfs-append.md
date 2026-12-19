@@ -1,4 +1,4 @@
-<!-- READY 2026-12-19: all testing done (x86_64 VM, x86 gcc2 VM, laptop t141), REVIEW.md done. Branch bfs-append-atomic 1412dfa1e9 on main 76688df9fd. -->
+<!-- POSTED 2026-12-19 as #1680 (submitted/bfs-append-atomic/PR.md is the posted text). -->
 bfs: don't let two O_APPEND writes land at the same end of the file
 
 `bfs_write()` read the file size for an `O_APPEND` write without a lock, and only then called `Inode::WriteAt()`. Two writers appending to the same file could both read the same size, and the second write overwrote the first. This is the case of several programs appending to one log file, each through its own descriptor.
