@@ -59,3 +59,22 @@ checkfs during attribute growth (atgc140.sh) on main+#1658 WITHOUT #1511: kernel
 FileSystemVisitor::Next) = the #1511 bug. So that test needs #1511 underneath: x86_64 bfs main+#1658+#1511 (212f36d1) and +attr+#1511
 (d1ea5b0a) built on the VBox VM, added to the laptop run t141 (queued). A 32-bit build of them failed on VM 109 because the devel packages
 are uninstalled for the test packages (sys/stat.h missing for host tools): build before uninstalling next time.
+
+## checkfs during attribute growth, laptop t141, 2026-12-19 00:00-00:08 (Dell XPS 15 9560, x86_64, USB disk; main kernel 17bbcf27; md5 proven)
+atgc141.sh: fresh BFS, atg 120 s while `timeout 300 checkfs -c` loops on the same volume. Both bfs builds carry #1511 (without it this
+load panics in FileSystemVisitor, see the VM 109 t140 entry), built on the VBox VM from main 76688df9fd:
+- main+#1658+#1511 (212f36d1): 272 checkfs runs during atg, all rc 0, none hung; atg 22 rounds, 254 wrong reads (previous 166, fill 88).
+- main+#1658+attr+#1511 (d1ea5b0a): 269 runs, all rc 0, none hung; atg 26 rounds, 0 wrong reads of 2070614. Final checkfs rc 0 both.
+So the shared gap lock in ReadAttribute() does not deadlock against CheckVisitor reading attributes inside its transaction.
+Evidence evidence/laptop-t141/, tests/atgc141.sh. Stock 3092 restored after (088ec583 / 444af93b / f58b8282 / devel back).
+
+## REVIEW.md (2026-12-19)
+- duplicate search: RenkuOS PRs ("attribute read" etc.): only my own #1658 #1500 #1572 (other subjects); Haiku/r5os ReadAt(), no gap
+  lock; AirOS has the gap lock but ReadAttribute() still uses ReadAt() (in the PR text).
+- §1: Signed-off-by + Assisted-by; no foreign code (ext4 cited for behaviour); How-tested names the hardware.
+- §2: 1 file, +7/-1 on top of #1658: small. Depends on #1658 (ReadFileAt()), stated at the top of the PR.
+- §3/§4: HIGH-RISK (file_systems read path under the gap lock): real hardware DONE (laptop atg + checkfs-during-growth), x86 gcc2 DONE
+  (VM 109 t140), revert plan in the PR; soak of this exact build: laptop t143 (running).
+- §9: 1 error paths: ReadFileAt returns the same status as ReadAt; 2 locks: gap lock shared, order gap -> transaction -> inode as
+  everywhere else after #1658, checked against the in-transaction caller (CheckVisitor) by the checkfs-during-growth test; 3 nothing
+  allocated; 5 on-disk input: unchanged; 6 widths: off_t/size_t; 8 no ABI change; 10 reproduction and after-fix in the PR.
