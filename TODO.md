@@ -389,7 +389,7 @@ then fails the assertion in AllocationGroup::Free() (kernel panic, VM 109,
 2026-12-16). Evidence: perf-audit/results/bfs-allocator-assert-109/README.md.
 Fix: #1495 (updated 2026-12-18 to restore the groups too); waits for review and merge.
 
-## BFS: explicit index key-length check (follow-up agreed on #994, merged 2026-12-15)
+## BFS: explicit index key-length check (follow-up agreed on #994, merged 2026-12-15) -- TAKEN by nvmm-audit 2026-12-19: bfs-index-key-length/ (also fixes: short attributes cannot be removed, since #715)
 Reviewers KevinAdams05 and dcbeckman: check the key length against the index type before
 BPlusTree::Insert() instead of relying on its B_BAD_VALUE. Do it for all three places that use
 that meaning (#994's Inode index update, #715's removal step, checkfs) in one small PR.
