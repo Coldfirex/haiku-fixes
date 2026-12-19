@@ -40,3 +40,8 @@ Completeness review (900dcafb7a):
 - Haiku has the same code (no upstream promise in the PR).
 REVIEW.md: kernel file system = high risk: two approvals, real hardware (laptop USB disk to do), stress, revert plan.
 Still to do: VM 109 32-bit build + sd159, laptop USB-disk run, longer soak, PR.md.
+2026-12-19 t163 VM 109 (x86_gcc2), scratch disk, sd159.sh 300 s soak (evidence/v109-t163-*): bfs.sd 32d9c2d5 built on VM 109 (0 warnings;
+  _MakeSpaceForSmallData 0x352 -> 0x3ef). boot a bfs main 03eb478a: f1, f2, f4 "General system error", f3 ok, soak stopped at 21
+  failures, checkfs 0. boot b bfs.sd: all 4 renamed and back after remount, every value right, soak 38 renames 0 bad, checkfs 0/0/0,
+  0 panics. => both architectures fixed. Main moved to 59a05abda0 (13 commits, none in bfs/): branch applies unchanged; rebase at PR.
+Next: t164 1 h soak on VM 109 (queued), laptop USB-disk run (laptop hung, waits for a power cycle), PR.md.
