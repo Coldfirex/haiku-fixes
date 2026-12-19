@@ -69,3 +69,10 @@ stock 40e3b4f8 differs byte-wise, as on 32-bit: other build environment); bfs fi
   failed Get() holds no reference); 3 nothing allocated; 5 on-disk input: the change is about reporting damaged inodes, tested with
   zeroed inode blocks; 6/7 n/a; 8 no ABI change (check_control unchanged); 10 reproduction and after-fix in the PR.
 - Duplicates: see above (none). Merges cleanly with #1511, #1512, #1658.
+
+## OpenBPlusTreeFailed (noted earlier as a possible reporting gap): not reachable from a damaged disk, closed 2026-12-19
+CheckVisitor::OpenBPlusTreeFailed() only writes FATAL to the syslog. But Inode::Tree() is NULL only when new(std::nothrow) BPlusTree
+fails (Inode.cpp:366, InitCheck returns B_NO_MEMORY at 452). A damaged tree header fails BPlusTree::InitCheck(), so Inode::InitCheck()
+returns B_BAD_DATA, the vnode can't be opened, and checkfs goes through OpenInodeFailed() (reported, with the right name since #1682).
+Directories that can't be opened from the stack (index/attribute directories) are reported by #1511's second commit (882bbaf1d6).
+Nothing to fix.
