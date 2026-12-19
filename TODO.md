@@ -490,12 +490,6 @@ running VM, for #1448-style tests. Start: src/add-ons/kernel/busses/scsi/
 virtio, its syslog lines at boot, and whether the disk shows with
 scsi1 attached on VM 109.
 
-## BFS: deadlock between bfs_io() and a write to the same image file (2026-12-15)
-Reproduced on the unmodified nightly on VM 109 (BFS image file on a BFS volume, heavy writes, within minutes): the I/O
-notifier thread waits for an inode lock that only it can get released; all I/O
-of the boot disk stops. Same code in Haiku, air/OS, R5OS. Traces and analysis:
-fuzz/bfs/image-io-deadlock/. To do: choose a
-fix (the stack overflow fix vfs-iterative-io-recursion does not cover it).
 
 - BFS: checkfs (repair) writes its bitmap back even if inodes could not be opened (Out of memory on 32-bit): data loss risk, not reproduced yet: fuzz/bfs/checkfs-enomem-repair/
 Again 2026-12-16 15:05:58 (VM clock), VM 108, x86_64, 1 to 2 minutes after a boot: ld of kernel_core.o, 47 GiB
