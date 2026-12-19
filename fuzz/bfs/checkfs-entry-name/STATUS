@@ -1,0 +1,41 @@
+# checkfs names an entry it cannot open after the wrong file (or not at all)
+
+Bug: FileSystemVisitor::Next(), for a directory entry whose inode can't be opened, calls OpenInodeFailed() and then `continue`s
+(when it returns B_OK, which CheckVisitor's always does). CheckVisitor::OpenInodeFailed() fills Control().name/inode/errors; the next
+VisitInode() overwrites name and inode but the error flag stays. So checkfs prints "could not be opened" under the NEXT entry that opens
+(with that entry's inode number), several failed entries in a row as one line, and failures at the end of a directory under the
+directory itself (or nowhere, if nothing follows). Found by the headless-boot session after hard resets (fuzz/bfs/hard-resets-32bit/
+STATUS: "find" counted 132 unreadable names where checkfs showed 58, and named the wrong files).
+
+## Reproduction (tests/cr146.sh), stock 2732 on VM 109 (x86_gcc2), 2026-12-19
+Fresh BFS, d/f01..f10 and subdirectory d/g; inode blocks of f03, f04, f10 zeroed on the raw device while unmounted.
+find: "f03: Bad data", "f04: Bad data", "f10: Bad data" (3). checkfs -c: 2 lines, both wrong:
+  "f05 (inode = 1048586), could not be opened"   <- f03 (1048584) + f04 (1048585), named after f05 with f05's inode
+  "g (inode = 1572864), could not be opened"     <- f10 (1048591), named after the directory g
+Evidence evidence/v109-stock-2732.txt.
+
+## Fix: branch bfs-check-report-entry 3b1e0cac5b on main 76688df9fd (patches/bfs-check-report-entry.patch), 3 files +12/-7
+- FileSystemVisitor::Next(): return OpenInodeFailed()'s status for a directory entry (instead of continuing), so the ioctl copies
+  Control() with this entry's name, inode and error; the next BFS_IOCTL_CHECK_NEXT_NODE goes on with the iterator where it was.
+  Doc comment of OpenInodeFailed() says so. (The stack-node path on main still continues; #1511's second commit makes it return.)
+- BFSAddOn.cpp (checkfs) and bfs_shell's command_checkfs.cpp: a node with BFS_COULD_NOT_OPEN has mode 0 (type unknown): not counted
+  as a file. Before, such an entry was not counted at all (its report rode on the next node), so the totals stay the same.
+
+## Completeness review (by reading)
+- Callers of Next(): only BFS_IOCTL_CHECK_NEXT_NODE (kernel_interface.cpp, clears Control().errors first, copies Control() on B_OK) and
+  CheckVisitor::StartIndexPass() (returns Next() into the same ioctl). ResizeVisitor never calls Next().
+- Other visitors' OpenInodeFailed(): only CheckVisitor overrides it; the base returns B_OK. Index pass: same early return, harmless
+  (_AddInodeToIndex isn't called for an inode that couldn't be opened, as before).
+- Repair (BFS_REMOVE_INVALID): _RemoveInvalidNode() runs inside OpenInodeFailed() as before; the iterator continues on the next call
+  just as the `continue` did.
+- OpenBPlusTreeFailed() (CheckVisitor: only a FATAL, sets nothing in Control()) and TreeIterationFailed() (returns the error) unchanged:
+  returning after OpenBPlusTreeFailed() would report the previous node; that needs its own change (noted, not done here).
+- Both checkfs front ends changed the same way (BFSAddOn, bfs_shell). 80 columns checked. No ABI change (check_control unchanged).
+- Merges cleanly with my open #1511, #1512 (same file, other hunks) and #1658.
+
+## Duplicates (2026-12-19)
+RenkuOS PRs ("FileSystemVisitor", "OpenInodeFailed", "checkfs could not be opened", "checkfs wrong name"): only my own other BFS PRs
+(#1511 stack path, #1512 directory cycles; neither changes the entry path). Upstream Haiku master, AirOS (airos-works/haiku master),
+R5OS (r5-operating-system/r5os main, haiku/ tree): same `continue`. R5OS #5512 (open) changes BFSAddOn/CheckVisitor but not this path.
+
+## Testing: VM 109 t146 (32-bit, running): main vs fix builds of bfs + bfs disk-system add-on, cr146.sh each, soak on the fix.

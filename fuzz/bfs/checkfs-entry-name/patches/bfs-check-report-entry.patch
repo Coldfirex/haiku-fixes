@@ -1,0 +1,89 @@
+From 3b1e0cac5bbfe48ab22c171544dd3a97ea581aaa Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 19 Dec 2026 00:47:31 -0600
+Subject: [PATCH] bfs: report a directory entry that can't be opened under its
+ own name
+
+When an entry of a directory could not be opened, Next() called
+OpenInodeFailed() and went on to the next entry. CheckVisitor's
+OpenInodeFailed() fills in the entry's name, inode and error and returns
+B_OK; the next VisitInode() then overwrote the name and inode, but the
+error stayed set. checkfs printed "could not be opened" under the name
+of the next entry that could be opened, several such entries in a row
+as one, and the last ones of a directory not at all.
+
+Return from Next() after OpenInodeFailed(), so that the caller sees the
+entry it could not open, and let checkfs (and bfs_shell's checkfs) not
+count such a node as a file, since its type is unknown.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/disk_systems/bfs/BFSAddOn.cpp             |  4 +++-
+ .../kernel/file_systems/bfs/FileSystemVisitor.cpp     | 11 ++++++-----
+ src/tools/bfs_shell/command_checkfs.cpp               |  4 +++-
+ 3 files changed, 12 insertions(+), 7 deletions(-)
+
+diff --git a/src/add-ons/disk_systems/bfs/BFSAddOn.cpp b/src/add-ons/disk_systems/bfs/BFSAddOn.cpp
+index 9ab4c1c917..d1c6a53883 100644
+--- a/src/add-ons/disk_systems/bfs/BFSAddOn.cpp
++++ b/src/add-ons/disk_systems/bfs/BFSAddOn.cpp
+@@ -367,7 +367,9 @@ BFSPartitionHandle::Repair(bool checkOnly)
+ 				putchar('\n');
+ 			}
+ 
+-			if ((result.mode & (S_INDEX_DIR | 0777)) == S_INDEX_DIR)
++			if ((result.errors & BFS_COULD_NOT_OPEN) != 0) {
++				// its type is unknown, so it is not counted
++			} else if ((result.mode & (S_INDEX_DIR | 0777)) == S_INDEX_DIR)
+ 				indices++;
+ 			else if (result.mode & S_ATTR_DIR)
+ 				attributeDirectories++;
+diff --git a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
+index 0d2f614bb9..7ef052f3a0 100644
+--- a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
+@@ -133,11 +133,10 @@ FileSystemVisitor::Next()
+ 			vnode.SetTo(fVolume, id);
+ 			status = vnode.Get(&inode);
+ 			if (status != B_OK) {
+-				status = OpenInodeFailed(status, id, fParent, treeName,
++				// Return to the caller even if traversal goes on, so that it
++				// can report the error before the next entry is visited.
++				return OpenInodeFailed(status, id, fParent, treeName,
+ 					fIterator);
+-				if (status == B_OK)
+-					continue;
+-				return status;
+ 			}
+ 
+ 			status = VisitDirectoryEntry(inode, fParent, treeName);
+@@ -295,7 +294,9 @@ FileSystemVisitor::VisitInode(Inode* inode, const char* treeName)
+ 	will be provided. Otherwise, they will be \c NULL.
+ 
+ 	\return
+-	- \c B_OK : The traversal continues to the next inode
++	- \c B_OK : The traversal continues with the next inode. If the inode
++	  was a directory entry, Next() returns \c B_OK right away, so that the
++	  caller can report the failure; VisitInode() is not called for it.
+ 	- Other : The traversal stops and the error code is propagated to the
+ 	  caller of Next().
+ */
+diff --git a/src/tools/bfs_shell/command_checkfs.cpp b/src/tools/bfs_shell/command_checkfs.cpp
+index 5dc0a7b626..347a511a11 100644
+--- a/src/tools/bfs_shell/command_checkfs.cpp
++++ b/src/tools/bfs_shell/command_checkfs.cpp
+@@ -80,7 +80,9 @@ command_checkfs(int argc, const char* const* argv)
+ 				fssh_dprintf("\n");
+ 			}
+ 
+-			if ((result.mode & (S_INDEX_DIR | 0777)) == S_INDEX_DIR)
++			if ((result.errors & BFS_COULD_NOT_OPEN) != 0) {
++				// its type is unknown, so it is not counted
++			} else if ((result.mode & (S_INDEX_DIR | 0777)) == S_INDEX_DIR)
+ 				indices++;
+ 			else if (result.mode & S_ATTR_DIR)
+ 				attributeDirectories++;
+-- 
+2.56.1.windows.2
+
