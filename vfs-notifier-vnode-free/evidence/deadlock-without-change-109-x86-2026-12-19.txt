@@ -1,0 +1,222 @@
+VM 109 x86_gcc2, stack nfq-fix = the nfp-fix stack WITHOUT this change (main 1bc93cc89c + FAT stack + #1686 + #1592 + #1593),
+kernel 615823e1, bfs 03eb478a, fat afc7844b (put_vnode_async 0 in vfs and fat). Full FAT soak; no serial output and no
+disk progress from 15:17:43 (phase 2, filerace + revio 1); both vCPUs idle. Kernel debugger at about 16:00:
+
+ threads | grep notifier
+0x82cc3f00     17  waiting   sem       54            -   5  0x81a0b000    1  block notifier/writer
+0x82ccd800     51  waiting   cvar:I/O  0x82881f8c    -  12  0x81a93000    1  scsi notifier 1
+0x82cce580     54  waiting   mutex     0x82960c44    -  12  0x81a9f000    1  scsi notifier 2
+kdebug> threads | grep undertaker
+0x82cc0000      3  waiting   cvar:unde 0x801e1494    -  15  0x81105000    1  thread undertaker
+0x82cc3a80     16  waiting   mutex     0x82960c44    -  10  0x81a07000    1  vnode undertaker
+kdebug> threads | grep writer
+0x82cc1b00      9  waiting   cvar:pgwr 0x80200f48    -  11  0x81c15000    1  page writer: default
+0x82cc3f00     17  waiting   sem       54            -   5  0x81a0b000    1  block notifier/writer
+0x82ccdc80     52  waiting   cvar:pgwr 0x82960b18    -  11  0x81a97000    1  page writer: /dev/disk/scsi/0/0
+0x82ccea00     55  waiting   cvar:page 0x81aa6f90    -  11  0x81aa3000    1  page writer: /dev/disk/scsi/1/0
+0x82ccee80     56  waiting   cvar:pgwr 0x82960bf8    -  11  0x81aa7000    1  page writer: /dev/disk/scsi/1/1
+kdebug> threads | grep mutex
+0x82cc3a80     16  waiting   mutex     0x82960c44    -  10  0x81a07000    1  vnode undertaker
+0x82cce580     54  waiting   mutex     0x82960c44    -  12  0x81a9f000    1  scsi notifier 2
+0xdfec90c0   2424  waiting   mutex     0x82960c44    -  10  0x811c0000 2424  stress-ng
+0xdfecb040   2425  waiting   mutex     0x82960c44    -  10  0x817ee000 2425  stress-ng
+0xdfec87c0   2429  waiting   mutex     0x82960c44    -  10  0x811b0000 2429  stress-ng
+0xdfec6840   2430  waiting   mutex     0x82960c44    -  10  0x81109000 2430  stress-ng
+0xdfecabc0   2432  waiting   mutex     0x82960c44    -  10  0x811a4000 2432  stress-ng
+0xdfec3b40   2433  waiting   mutex     0x82960c44    -  10  0x811c4000 2433  stress-ng
+0xdfece640   2434  waiting   mutex     0x82960c44    -  10  0x811f0000 2434  stress-ng
+0xdfec8340   2435  waiting   mutex     0x82960c44    -  10  0x81600000 2435  stress-ng
+0xdfeca740   2436  waiting   mutex     0x82960c44    -  10  0x815f8000 2436  stress-ng
+0xdfec3240   2437  waiting   mutex     0x82960c44    -  10  0x8110d000 2437  stress-ng
+0xdfecc6c0   2438  waiting   mutex     0x82960c44    -  10  0x811f4000 2438  stress-ng
+0xdfec0540   2439  waiting   mutex     0x82960c44    -  10  0x81200000 2439  stress-ng
+0xdfeccb40   2440  waiting   mutex     0x82960c44    -  10  0x8118c000 2440  stress-ng
+0xdfecd440   2441  waiting   mutex     0x82960c44    -  10  0x811a0000 2441  stress-ng
+0xdfec48c0   2442  waiting   mutex     0x82960c44    -  10  0x8117c000 2442  stress-ng
+0xdfec3fc0   2443  waiting   mutex     0x82960c44    -  10  0x81188000 2443  stress-ng
+0xdfece1c0   3083  waiting   mutex     0x82960c44    -  10  0x81618000 3083  cp
+0xdfeccfc0   3087  waiting   mutex     0x82960c44    -  10  0x817b6000 3087  sed
+kdebug> 
+  name:            bfs journal
+  holder:          92
+kdebug> bt 54
+stack trace for thread 54 "scsi notifier 2"
+ 0 81aa2c44 (+  80) 8008adb1   <kernel_x86> thread_block + 0x101
+ 1 81aa2c84 (+  64) 8009bcdb   <kernel_x86> _mutex_lock(mutex*: 0x8159f4e8, void*: 0x8159f4e8) + 0x1cb
+ 2 81aa2c94 (+  16) 8009bddf   <kernel_x86> recursive_lock_lock + 0x2f
+ 3 81aa2cd4 (+  64) 8158cb86   <bfs> Journal<0x82960c40>::Lock[clone .localalias] (Transaction*: 0x81aa2d1c, false) + 0x26
+ 4 81aa2cf4 (+  32) 8158e1b4   <bfs> Transaction<0x81aa2d1c>::Start(Volume*: 0x82ce2a00, int64: 2621497) + 0x34
+ 5 81aa2d44 (+  80) 8159846d   <bfs> bfs_remove_vnode(fs_volume*: 0x8287fe18, fs_vnode*: 0x9b552888, true) + 0x7d
+ 6 81aa2d84 (+  64) 80109e07   <kernel_x86> free_vnode(vnode*: 0x82cb0040, false) + 0x107
+ 7 81aa2dc4 (+  64) 8010b3a6   <kernel_x86> dec_vnode_ref_count[clone .isra.0] (vnode*: 0xd6, true, true) + 0x416
+ 8 81aa2df4 (+  48) 80113d73   <kernel_x86> put_vnode + 0x93
+ 9 81aa2e14 (+  32) 81596d7a   <bfs> iterative_io_finished_hook(void*: 0x96d258c8, IORequest*: 0x81197d20, int32: 0, false, uint32: 0x4 (4)) + 0x3a
+10 81aa2e64 (+  80) 80106e21   <kernel_x86> do_iterative_fd_io_finish(void*: 0xf205ab70, IORequest*: 0x81197d20, int32: 0, false, int64: 4) + 0x41
+11 81aa2ee4 (+ 128) 800e2a4a   <kernel_x86> IORequest<0x81197d20>::NotifyFinished() + 0x12a
+12 81aa2f64 (+ 128) 800e2a75   <kernel_x86> IORequest<0xca679008>::NotifyFinished() + 0x155
+13 81aa2fc4 (+  96) 800e648c   <kernel_x86> IOSchedulerSimple<0x82882200>::_RequestNotifier() + 0x7c
+14 81aa2fe4 (+  32) 8008db06   <kernel_x86> common_thread_entry(void*: 0x81aa2ff0) + 0x36
+kdebug> bt 92
+stack trace for thread 92 "daemon"
+ 0 de859bfc (+  80) 8008adb1   <kernel_x86> thread_block + 0x101
+ 1 de859c3c (+  64) 800588dd   <kernel_x86> ConditionVariableEntry<0xde859c80>::Wait(uint32: 0x1 (1), int64: 0) + 0xcd
+ 2 de859cac (+ 112) 801501b2   <kernel_x86> ModifiedPageQueue<0x82960b60>::WaitIfOverQuota(int64: 0, int64: 0, uint32: 0x1 (1)) + 0xd2
+ 3 de859d5c (+ 176) 80054642   <kernel_x86> do_cache_io(void*: 0x48f8, void*: NULL, int64: -2412346823199982340, uint32: 0x1 (1), unsigned long*: 0x81
+ 4 de859dcc (+ 112) 80055031   <kernel_x86> cache_io(void*: 0x48f8, void*: NULL, int64: -2412346823199982340, uint32: 0x1 (1), unsigned long*: 0xde859
+ 5 de859e4c (+ 128) 815878f5   <bfs> Inode<0xa280daa0>::WriteAt[clone .localalias] (Transaction&: 0xde859ea4, int64: 18680, unsigned char const*: 0x70
+ 6 de859ecc (+ 128) 815989d1   <bfs> bfs_write(fs_volume*: 0x8287fe18, fs_vnode*: 0xc955dde8, void*: 0xa5c8aa80, int64: 18680, void const*: 0x701f7cfc
+ 7 de859efc (+  48) 80106329   <kernel_x86> file_write(file_descriptor*: 0xa5ca0ac0, int64: 18680, void const*: 0x701f7cfc, unsigned long*: 0xde859f58
+ 8 de859f4c (+  80) 800f979d   <kernel_x86> common_user_io(int32: 1881111804, int64: 4294967340, void*: 0x701f7cfc, uint32: 0x2c (44), false) + 0xed
+ 9 de859fa8 (+  92) 801665a5   <kernel_x86> handle_syscall + 0xd2
+11 701f7cb8 (+ 112) 006e3380   </boot/system/servers/syslog_dae> __tf7BServer (nearest) + 0x434
+12 701f9da8 (+8432) 006e3629   </boot/system/servers/syslog_dae> __tf7BServer (nearest) + 0x6dd
+13 701fbe08 (+8288) 006e2bbe   </boot/system/servers/syslog_dae> SyslogDaemon<0x7680dca4>::_Daemon() + 0xc6
+14 701fbe38 (+  48) 006e2c37   </boot/system/servers/syslog_dae> SyslogDaemon<0x7680dca4>::_DaemonThread(NULL) + 0x1f
+15 701fbe68 (+  48) 022f2b35   </boot/system/lib/libroot.so> _get_next_team_info (nearest) + 0x59
+kdebug> bt 55
+stack trace for thread 55 "page writer: /dev/disk/scsi/1/0"
+ 0 81aa6e54 (+  80) 8008adb1   <kernel_x86> thread_block + 0x101
+ 1 81aa6e94 (+  64) 800588dd   <kernel_x86> ConditionVariableEntry<0x81aa6ec8>::Wait(uint32: 0x0 (0), int64: 0) + 0xcd
+ 2 81aa6ef4 (+  96) 8014ee65   <kernel_x86> PageWriterRun<0x81aa6f78>::Go() + 0x85
+ 3 81aa6fc4 (+ 208) 8014fa9f   <kernel_x86> ModifiedPageQueue<0x82960b60>::_PageWriter() + 0x61f
+ 4 81aa6fe4 (+  32) 8008db06   <kernel_x86> common_thread_entry(void*: 0x81aa6ff0) + 0x36
+kdebug> 
+
+== script output
+negtrunc built
+61f29373 kernel/vm: page writer rests when it can write nothing
+fd2aeae0 block_cache: a block whose read failed is not being read any more
+3da04ae6 vfs: reject a negative size in write_stat
+fa279bd1 fat: write back only the changed bytes of a multi-sector buf
+fix: block cache fix calls 9
+fix: put_vnode_async vfs 0 fat 0; #1657 discard calls 2
+fix: #1593 SetUnwritablePages 3
+jam 1 14:53
+jam 0 14:55
+BUILT fix kernel 615823e1 bfs 03eb478a fat afc7844b
+    upgrade package haiku-r1~beta6_hrev60072_2732-1 to r1~beta6_hrev60072_2732-9443 from local file
+== fix: kernel 615823e1 bfs 03eb478a fat afc7844b in place
+== fix: negtrunc FAT
+write at 0: 4096 ok; size 4096
+ftruncate(-1): -1 errno Invalid Argument; size 4096
+truncate(-1): -1 errno Invalid Argument; size 4096
+write at 4096: 4096 ok; size 8192
+empty file ftruncate(-1): -1 errno Invalid Argument; size 0
+write at 0: 4096 ok; size 4096
+NEGTRUNC PASS
+== fix: negtrunc BFS
+write at 0: 4096 ok; size 4096
+ftruncate(-1): -1 errno Invalid Argument; size 4096
+truncate(-1): -1 errno Invalid Argument; size 4096
+write at 4096: 4096 ok; size 8192
+empty file ftruncate(-1): -1 errno Invalid Argument; size 0
+write at 0: 4096 ok; size 4096
+NEGTRUNC PASS
+== fix: checkfs -c /boot before the soak
+        330813 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	536164 blocks could be freed
+
+	files		299625
+	directories	28459
+	attributes	1663
+	attr. dirs	1019
+	indices		47
+
+	direct block runs		325469 (11.98 GiB)
+	indirect block runs		742 (in 78 array blocks, 6.59 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== fix: soak start 15:02:17
+
+== fix: soak log and free space read after the reset
+615823e1
+kernel 615823e1
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate15UninitializeJob
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate13InitializeJob
+        bfs   79.9 GiB  59.7 GiB QAM-P-W    25% /dev/disk/scsi/1/0/0/1  
+scratch:  Total Blocks:    4.0 GiB (1046526 blocks)
+== revio 21:02:22
+   FAT free blocks: start 1046522 min 130800 end 1013754 (57 samples)
+   pwsoak: skipped: 0;passed: 0;failed: 2: revio (2);
+stress-ng: fail:  [448] revio: ftruncate failed, errno=-2147459065 (No space left on device)
+stress-ng: error: [435] revio: [448] terminated with an error, exit status=2 (stressor failed)
+stress-ng: fail:  [449] revio: ftruncate failed, errno=-2147459065 (No space left on device)
+   pwsoak-boot: skipped: 0;passed: 2: revio (2);failed: 0;
+== filerace 21:12:24
+/boot/home/free-filerace.log: start 751608 min 290476 end 591002 n 28
+/boot/home/free-revio.log: start 1046522 min 130800 end 1013754 n 57
+== /boot/home/pwsoak-filerace-pwsoak-boot.log
+== /boot/home/pwsoak-filerace-pwsoak.log
+stress-ng: fail:  [2419] revio: ftruncate failed, errno=-2147459065 (No space left on device)
+stress-ng: error: [2411] revio: [2419] terminated with an error, exit status=2 (stressor failed)
+== /boot/home/pwsoak-revio-pwsoak-boot.log
+stress-ng: info:  [438] skipped: 0
+stress-ng: info:  [438] passed: 2: revio (2)
+stress-ng: info:  [438] failed: 0
+== /boot/home/pwsoak-revio-pwsoak.log
+stress-ng: fail:  [448] revio: ftruncate failed, errno=-2147459065 (No space left on device)
+stress-ng: error: [435] revio: [448] terminated with an error, exit status=2 (stressor failed)
+stress-ng: fail:  [449] revio: ftruncate failed, errno=-2147459065 (No space left on device)
+stress-ng: error: [435] revio: [449] terminated with an error, exit status=2 (stressor failed)
+stress-ng: info:  [435] skipped: 0
+stress-ng: info:  [435] passed: 0
+== fix: checkfs -c /boot after the reset
+        330946 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	3015396 blocks could be freed
+
+	files		299735
+	directories	28482
+	attributes	1663
+	attr. dirs	1019
+	indices		47
+
+	direct block runs		325583 (12.12 GiB)
+	indirect block runs		806 (in 82 array blocks, 6.66 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+
+== serial before the halt (repeated lines counted)
+      1 fat[3066]: get_vnode:  Device/File/Resource busy
+      3 fat[3066]: get_vnode:  No such file or directory
+      2 fat[3066]: get_vnode:  Device/File/Resource busy
+      2 fat[3066]: get_vnode:  No such file or directory
+      1 fat[3066]: get_vnode:  Device/File/Resource busy
+      2 fat[3066]: get_vnode:  No such file or directory
+      1 fat[3066]: get_vnode:  Device/File/Resource busy
+      2 fat[3066]: get_vnode:  No such file or directory
+      1 fat[3066]: get_vnode:  Device/File/Resource busy
+      1 fat[3066]: get_vnode:  No such file or directory
+      1 fat[3066]: get_vnode:  Device/File/Resource busy
+      1 fat[3066]: get_vnode:  No such file or directory
+      2 fat[3066]: get_vnode:  Device/File/Resource busy
+      2 fat[3066]: get_vnode:  No such file or directory
+      1 fat[3066]: get_vnode:  Device/File/Resource busy
+      2 fat[3066]: get_vnode:  No such file or directory
+      1 fat[3066]: get_vnode:  Device/File/Resource busy
+      1 fat[3066]: get_vnode:  No such file or directory
+      1 fat[3066]: get_vnode:  Device/File/Resource busy
+      1 fat[3066]: get_vnode:  No such file or directory
+      1 fat[3066]: get_vnode:  Device/File/Resource busy
+      1 fat[3066]: get_vnode:  No such file or directory
+      2 fat[3066]: get_vnode:  Device/File/Resource busy
+      2 fat[3066]: get_vnode:  No such file or directory
+      1 fat[3066]: get_vnode:  Device/File/Resource busy
+      3 fat[3066]: get_vnode:  No such file or directory
+      3 fat[3066]: get_vnode:  Device/File/Resource busy
+      1 fat[3066]: get_vnode:  No such file or directory
+      2 fat[3066]: get_vnode:  Device/File/Resource busy
+      5 fat[3066]: get_vnode:  No such file or directory
+      1 fat[3066]: get_vnode:  Device/File/Resource busy
+      3 fat[3066]: get_vnode:  No such file or directory
+      1 fat[3066]: get_vnode:  Device/File/Resource busy
+     18 fat[3066]: get_vnode:  No such file or directory
+      1 fat[3066]: get_vnode:  Device/File/Resource busy
+     25 fat[3066]: get_vnode:  No such file or directory
+      1 fat[3066]: get_vnode:  Device/File/Resource busy
+     32 fat[3066]: get_vnode:  No such file or directory
+      1 fat[3066]: get_vnode:  Device/File/Resource busy
+    435 fat[3066]: get_vnode:  No such file or directory

@@ -256,3 +256,30 @@ that bfs_io()/dosfs_io() took with acquire_vnode() on the same id (FAT's de_inod
 vcache location changes), and acquire_vnode() would have panicked on a 0 count. #1593 does not change reference
 counts. Next: the same soak without this change (nfq-fix = nfn-base + #1593), queued on VM 109; more runs of both
 if neither shows it. No PR while this is open.
+
+## 32-bit A/B half without this change (2026-12-19, VM 109, stack nfq-fix = nfp-fix minus 6f2692005e)
+Same stack as the two runs above, only this commit left out: kernel 615823e1, bfs 03eb478a, fat afc7844b
+(put_vnode_async 0 in vfs and fat; #1593 present), proven in place; negtrunc PASS; checkfs -c /boot exit 0 before.
+DEADLOCK 15 minutes in (phase 2: filerace + revio 1); both vCPUs idle, no disk I/O, no ssh. Kernel debugger
+(evidence/deadlock-without-change-109-x86-2026-12-19.txt) shows the circle this change is for:
+1. syslog_daemon (92) holds "bfs journal" of /boot: bfs_write -> Inode::WriteAt -> cache_io -> WaitIfOverQuota;
+2. page writer 55 (/dev/disk/scsi/1/0) waits in PageWriterRun::Go() for its writes to be reported finished;
+3. "scsi notifier 2" (54): IOSchedulerSimple::_RequestNotifier -> NotifyFinished -> do_iterative_fd_io_finish -> bfs
+   iterative_io_finished_hook -> put_vnode -> dec_vnode_ref_count -> free_vnode -> bfs_remove_vnode ->
+   Transaction::Start: waits for the journal of 1.
+The vnode undertaker, cp, sed and 16 stress-ng threads wait for the journal too. After the reset: checkfs -c /boot exit 0,
+0 not allocated, 0 already set. VM rolled back to stock.
+
+### Summary of the 32-bit FAT soaks (same base, x86_gcc2, spinning disk)
+| stack | result |
+|---|---|
+| without this change, without #1593 (nfv-fix, 06:xx, first run of the day) | hung on the block cache bug #1592 fixes |
+| with this change, without #1593 (nfn-fix) | hung at 15 min: journal circle of #1593 |
+| with this change, with #1593 (nfp-fix), run 1 | PANIC at 12 min: vnode ref count below 0 from close() |
+| with this change, with #1593 (nfp-fix), run 2 | full soak passed (only FAT revio ENOSPC, known) |
+| without this change, with #1593 (nfq-fix) | hung at 15 min: THIS change's notifier circle |
+So with #1593 the notifier circle is the remaining hang, and this change removes it. The open doubt is the run 1 panic:
+not yet seen without this change, but the no-change run hung at 15 min, before it could show it. Next: more runs of
+nfp-fix (with this change) to see how often the panic comes, with the fixed capture (vnode, mount, bt); and read the
+put paths for a double put that the async free could expose (a removed node queued for the undertaker is still in the
+hash; anything that takes a reference to a queued node without get_vnode()'s busy check would be one).
