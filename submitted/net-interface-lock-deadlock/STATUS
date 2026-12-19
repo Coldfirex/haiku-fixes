@@ -11,3 +11,9 @@ left over: handlers unregistered with the interface lock held when creating a da
 device consumer 194 (receive lock held) waiting for the interface lock in AddressForDestination(), DHCPv6 200
 (interface lock held, CreateDomainDatalinkIfNeeded) waiting for the receive lock in register_device_handler().
 Stacks: many-disks-stability/phase2-108/hang-kdl-stacks.txt.
+
+2026-12-18 22:05: another sighting (perf-scaling), VM 108 x86_64, kernel from main 1bc93cc89c + #1615 + #1657 +
+FAT/block cache test changes, stock network stack (2732): boot hung without network after a reset. Same cycle:
+154 "/dev/net/virtio/0 consumer" holds "device interface receive" (and "net interfaces") and waits for the
+interface lock in ipv4_receive_data -> AddressForDestination; 159 "SLAAC" holds the interface lock and waits for
+receive_lock in register_device_deframer <- ethernet_frame_init <- CreateDomainDatalinkIfNeeded. KDL: 108-2026-12-18-2205-kdl.txt.
