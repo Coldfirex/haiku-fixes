@@ -35,3 +35,11 @@ Next: laptop A/B t166 (queued behind bfs-reset), VM 109 32-bit when free, VM 108
   Test flaws found (mine): rmattr exits 0 even when it fails, so the soak's removal check never fired (index checks valid); and the
   "file" cases' 60 x 10-byte padding still fit the inode (checkfs: attributes 0), so attribute files were not exercised. Fixed in
   kl2.sh (listattr checks, 30 x 100-byte padding, soak files s0-s9 padded); rerun as t167 (stock run + g).
+2026-12-19 laptop t167 (fixed kl2.sh; evidence/laptop-t167-*): checkfs now counts 210 attribute files, 14 attr. dirs.
+  stock (bfs 444af93b): all 8 cases fail, again after remount; soak: 5 failures in 65 steps, all on unpadded files (s17, s19; the
+    attribute is small data), none on the padded s0-s9 (attribute files); stopped at the 20-failure limit (bad 21); checkfs 0/0/0.
+    So the "file-*" cases' 2-byte value still fit into the inode's free space (small data); the attribute-file path itself is not
+    hit, as read in the code (Inode.cpp ~1022 ignores Update's result).
+  g (kernel m92 a3fd6ca0 + bfs.kl 932dad73): all 8 ok, also after remount; soak 13851 steps in 600 s, 0 bad (incl. s0-s9 with
+    attribute files); checkfs 0/0/0; 0 panics.
+Next: 32-bit (VM 109) build + A/B, longer soak on a VM, PR.md, REVIEW.md, then the PR.
