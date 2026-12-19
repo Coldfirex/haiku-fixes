@@ -12,7 +12,7 @@ A large attribute is kept in an attribute file of its own. `WriteAttribute()` gr
 
 - **Found by:** `atg` (below), written for the gap #1658 names: on the nightly, about 1 in 250 reads of a growing attribute returned wrong data.
 - **Standard:** attributes aren't in POSIX; the closest is XSH 2.9.7 for `read()`/`write()` (a read sees all of a write or none). Returning another file's old data is a leak either way.
-- **Other systems:** Linux keeps large xattrs in the inode's xattr blocks or (ext4 `ea_inode`) in an inode whose data is written before it is linked, under the inode's xattr lock. Haiku and r5os read the attribute file with `ReadAt()` and have no gap lock. AirOS (airos-works/haiku) has the gap lock but `ReadAttribute()` still uses `ReadAt()`.
+- **Other systems:** Linux ext4 reads an xattr under `xattr_sem` shared (`ext4_xattr_get()`) and writes it with the same semaphore held exclusively (`ext4_write_lock_xattr()`), so a reader never sees a value being written. Haiku and r5os read the attribute file with `ReadAt()` and have no gap lock. AirOS (airos-works/haiku) has the gap lock but `ReadAttribute()` still uses `ReadAt()`.
 
 ## Revert plan
 
