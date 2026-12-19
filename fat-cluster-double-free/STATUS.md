@@ -45,3 +45,13 @@ A/B soak both architectures (nfx-base = all FAT fixes + rename fix; nfx-fix = + 
 soak (revio/memory phases), REVIEW.md, completeness review (other multi-sector users: FAT12 FAT blocks under
 pm_fatlock; fsck-like paths), PR.md with Found by (stress-ng 0.21.04 --filerace), Standard (FAT spec: one
 direntry per file; POSIX unlink()), Other systems (FreeBSD/Linux lock buffers exclusively), revert plan.
+
+## A/B, VM 108 x86_64 (SSD), 2026-12-18 23:12 (light FAT soak, 6 x 300 s; main 1bc93cc89c + #1615 + #1657 +
+block cache v2 + gap-fill + fsync + extendfile-flush + rename fixes; kernel 2f3ff9fd bfs 83642875)
+- base (fat af44f955, without this fix): panic after 1 min in filerace, msdosfs_integrity_error <- usemap_free
+  <- freeclusterchain <- detrunc <- dosfs_remove_vnode <- vnode undertaker (the double free).
+- fix (fat 5759e000): soak end after 21 min, all phases; integrity copies 394, bad 0; panics 0; checkfs -c
+  /boot exit 0 before and after (889546 "could be freed" both times: left by the hard reset after the base
+  panic, not by the soak). filerace, meta, mmapmix passed on FAT; hdd failed with EIO - also on stock FAT
+  (see fat-hdd-write-eio), so not from this change.
+Evidence: evidence/ab-108-x86_64-{base,fix}-2026-12-18.txt. 32-bit A/B running on VM 109.

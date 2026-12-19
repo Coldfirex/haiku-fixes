@@ -1,0 +1,65 @@
+== fix: kernel 2f3ff9fd bfs 83642875 fat 5759e000 in place
+== fix: checkfs -c /boot before the soak
+        556069 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	889546 blocks could be freed
+
+	files		506502
+	directories	37410
+	attributes	8093
+	attr. dirs	4017
+	indices		47
+
+	direct block runs		543444 (21.23 GiB)
+	indirect block runs		1955 (in 25 array blocks, 6.52 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== fix: soak start 23:18:57
+fix: soak end after 21 min
+kernel 2f3ff9fd
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+        bfs   79.9 GiB  49.4 GiB QAM-P-W    38% /dev/disk/scsi/1/0/0/1  
+scratch:  Total Blocks:    4.0 GiB (1046526 blocks)
+== filerace 05:19:00
+   pwsoak: skipped: 0;passed: 3: filerace (2) unlink (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: filerace (2) unlink (1);failed: 0;
+stress-ng: fail:  [482] unlink: mkdir '/boot/home/pwsoak-boot/s/tmp-stress-ng-unlink-482-0' failed, errno=-2147459070 (File or Directory already exists)
+stress-ng: fail:  [482] unlink: rmdir '/boot/home/pwsoak-boot/s/tmp-stress-ng-unlink-482-0' failed, errno=-2147459066 (Directory not empty)
+== hdd 05:24:08
+   pwsoak: skipped: 0;passed: 0;failed: 2: hdd (2);
+stress-ng: fail:  [941] hdd: write failed, errno=-2147483647 (I/O error)
+stress-ng: error: [930] hdd: [941] terminated with an error, exit status=2 (stressor failed)
+stress-ng: fail:  [940] hdd: write failed, errno=-2147483647 (I/O error)
+   pwsoak-boot: skipped: 0;passed: 2: hdd (2);failed: 0;
+== meta 05:29:10
+   pwsoak: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+   pwsoak-boot: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+== mmapmix 05:34:25
+   pwsoak: skipped: 0;passed: 2: mmap (2);failed: 1: hdd (1);
+stress-ng: fail:  [2422] hdd: write failed, errno=-2147483647 (I/O error)
+stress-ng: error: [2414] hdd: [2422] terminated with an error, exit status=2 (stressor failed)
+   pwsoak-boot: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+unmounted after 1 tries
+after remount: same
+FAT: no checkfs
+unmounted after 1 tries
+copies 394 bad 0; busy lines 0; panics 0
+SOAK-END
+== fix: checkfs -c /boot after a restart
+        555898 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	889546 blocks could be freed
+
+	files		506342
+	directories	37399
+	attributes	8093
+	attr. dirs	4017
+	indices		47
+
+	direct block runs		543392 (21.09 GiB)
+	indirect block runs		1931 (in 23 array blocks, 6.49 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
