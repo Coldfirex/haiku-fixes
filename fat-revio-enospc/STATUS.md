@@ -58,3 +58,25 @@ FAT free blocks per phase (start / minimum / last sample; 1046526 total, 4 KiB b
 So the space comes back when a phase ends (hdd, meta and mmapmix start at 1013754 = everything but the copies): no
 lasting leak. It is held only while revio runs, up to about 3.5 GiB for 1 GiB of live files. Correction to the first
 run above: "1 GiB still in use after the phase" was the next phase's own revio file, not a leftover.
+
+## Likely mechanism: one vnode undertaker for all volumes (read 2026-12-19)
+Since bc46fb3e9a (Augustin Cavalier, 2026-08-06, "Institute a vnode undertaker", in Haiku and RenkuOS main), the last
+put_vnode() of a removed node that does not come from a file system (close() of an unlinked file: put_fd ->
+dec_vnode_ref_count(vnode, false, false)) queues the node; the single "vnode undertaker" thread frees the queued nodes
+one after the other (free_vnode -> FS remove_vnode -> FAT detrunc(0) frees the clusters). revio unlinks its file while
+open, so every round's 512 MiB comes back only when the undertaker gets to it. In the soak, /boot (BFS) runs the same
+stressors at the same time, and the undertaker's BFS frees wait for the BFS journal (seen in the KDL output of
+vfs-notifier-vnode-free/evidence/hang-without-1593-109-x86-2026-12-19.txt: undertaker in bfs_remove_vnode ->
+Transaction::Start). On the spinning 32-bit VM those waits are long, so FAT nodes queue behind BFS nodes and their space
+stays allocated: fits "held only while revio runs", "comes back after the phase", "32-bit (slow disk) only", and the
+FAT "get_vnode: busy" lines (busy = queued for the undertaker). Not caused by vfs-notifier-vnode-free (first 32-bit run
+was without it), though that change queues more nodes the same way.
+Linux frees an unlinked inode in the last iput() of the closing task (deferred only from interrupt/kthread context);
+FreeBSD in vput() -> VOP_INACTIVE() of the caller. POSIX unlink(): the space is freed "when the last link is removed
+and no process has the file open" (no deferral promised, none forbidden).
+Test to prove it (VM 109): revio 2 on FAT alone for 10 min (no /boot load), then the same with revio 2 on /boot at the
+same time; FAT free-space samples and ENOSPC count; KDL `vnode_undertaker`-queue length not available, so sample the
+undertaker's state with KDL `thread 16` a few times. Expected: no ENOSPC alone, ENOSPC with /boot load.
+Fix ideas (after the proof): free removed nodes of a volume in the closing thread when it holds no FS lock (as before
+bc46fb3e9a, only for removed nodes), or one undertaker per mount, or let a waiter for space in FAT (extendfile ENOSPC)
+wait for the queued frees of its volume first.
