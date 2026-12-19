@@ -77,3 +77,9 @@ Unknown yet whether this is a FAT race that the block cache crashes hid before, 
 stock block cache does not crash there quickly), the three FAT fixes without and with v2 (nf108g).
 The "Could not find value in index last_modified" BFS messages on /boot also appear with the stock block cache
 (nf108l control, vfd64d, mdpw2): not from v2.
+
+## A/B on x86_64, 2026-12-18 17:42 / 18:07 (VM 108, SSD, light FAT soak, nf108g)
+Three FAT fixes with the stock block cache (kernel 7e247ba5) and with v2 (kernel 8509e86a), same bfs/fat:
+both panicked after 1 min with the same FAT integrity error (usemap_free() <- freeclusterchain() <- detrunc()
+<- dosfs_remove_vnode(), a cluster freed twice; from unlink and from the vnode undertaker). So the FAT
+corruption is not from v2. Next: which FAT change, if any (nf108h: gap fix alone vs gap + fsync fix).
