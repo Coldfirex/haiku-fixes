@@ -4,3 +4,11 @@ found: BFS image fuzzing and the stress tests that followed (fuzz/bfs/).
 existing work, upstream, forks, review, REVIEW.md, tests: fuzz/bfs/REVIEW-STATUS.md (row and sections for bfs-inode-small-data); results also in PR.md.
 build alone on main ee10160f62: bfs_shell (all bfs sources, gcc x86_64 Linux, ASan + UBSan), rc 0, 0 warnings (fuzz/bfs/main-logs/each-result.txt).
 REVIEW.md: file system write path, high risk: two approvals.
+
+2026-12-19: review comment by Drake3d (ASan fuzzing, macOS host; comment 7863006800): (1) Volume::Mount() checks the root/index inode
+through Inode::InitCheck(true) -> fNode, the in-memory copy without small_data, so the new loop walks Inode members after fNode. Checked:
+true; on healthy volumes the loop stops at once (fOldSize's name_size bytes are 0 below 4 GiB), so no mount failure and no read past the
+Inode object, but root/index small_data are not checked. Fix: NodeGetter on the inode's block in Inode::InitCheck(checkNode). Mount is the
+only checkNode=true caller. (2) the FILE_NAME_NAME item's data isn't checked for its NUL (Name()/GetName() strlcpy, checkfs); Size()
+includes that byte, so their check stays in bounds. Replied (comment 7863138581): both right; please send them as a separate PR after
+#1500 merges (keeps the approval; independent); offered to run it in kernel on x86_64 VM, 32-bit VM and real hardware.
