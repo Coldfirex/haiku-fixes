@@ -16,8 +16,8 @@ for c in "f1 20 100" "f2 40 30" "f3 12 120" "f4 60 10"; do set -- $c; make $1 $2
 sync; cd /; unmount $M && mount -t bfs $D $M || { no remount; echo "ALL-END bad $bad"; exit 1; }; cd $M; echo "remounted"
 for c in "f1 20 100" "f2 40 30" "f3 12 120" "f4 60 10"; do set -- $c; [ -e "t/$L$1" ] || continue; check "$L$1" $1 $2 $3; mv "t/$L$1" t/$1.back && check $1.back $1 $2 $3 && echo "ok   $1 renamed back after remount"; done
 # soak: files with random attribute sets, renamed between short and long names (always new names), checked after every rename
-end=$(( $(date +%s) + SOAK )); n=0; RANDOM=7; while [ $(date +%s) -lt $end ]; do i=$((n % 50)); c=$((RANDOM % 50 + 1)); s=$((RANDOM % 120 + 1))
+end=$(( $(date +%s) + SOAK )); n=0; last=$(date +%s); RANDOM=7; while [ $(date +%s) -lt $end ]; do i=$((n % 50)); c=$((RANDOM % 50 + 1)); s=$((RANDOM % 120 + 1))
 	rm -f t/s$i* "t/$L"s$i*; make s$i $c $s; mv t/s$i "t/${L:0:$((RANDOM % 200 + 40))}s$i.$n" 2>/dev/null; f=$(cd t && ls | grep "s$i\.$n\$"); [ -n "$f" ] && check "$f" s$i $c $s || no "soak $n: s$i ($c x $s) not renamed"
-	[ -n "$f" ] && mv "t/$f" t/s$i.b && check s$i.b s$i $c $s; n=$((n+1)); [ $bad -gt 20 ] && break; done; echo "soak: $n renames in $SOAK s"
+	[ -n "$f" ] && mv "t/$f" t/s$i.b && check s$i.b s$i $c $s; n=$((n+1)); now=$(date +%s); echo "rename $n: s$i $c x $s bytes, $((now - last)) s"; last=$now; [ $bad -gt 20 ] && break; done; echo "soak: $n renames in $SOAK s"
 cd /; unmount $M && mount -t bfs $D $M && checkfs -c $M > /var/shared_memory/sd.txt 2>&1; echo "checkfs exit $?"; tr '\r' '\n' < /var/shared_memory/sd.txt | grep -v '^ *$\|nodes processed'
 n=1; while ! unmount $M 2> /dev/null; do n=$((n+1)); [ $n -gt 60 ] && { no "unmount busy"; break; }; sleep 0.5; done; rmdir $M; echo "ALL-END bad $bad"

@@ -45,3 +45,9 @@ Still to do: VM 109 32-bit build + sd159, laptop USB-disk run, longer soak, PR.m
   failures, checkfs 0. boot b bfs.sd: all 4 renamed and back after remount, every value right, soak 38 renames 0 bad, checkfs 0/0/0,
   0 panics. => both architectures fixed. Main moved to 59a05abda0 (13 commits, none in bfs/): branch applies unchanged; rebase at PR.
 Next: t164 1 h soak on VM 109 (queued), laptop USB-disk run (laptop hung, waits for a power cycle), PR.md.
+2026-12-19 t164 VM 109 (x86_gcc2, spinning disk), bfs.sd 32d9c2d5, sd159.sh with a 3600 s soak (evidence/v109-t164-soak-1h.txt): the 4
+  cases ok, soak 0 failures, checkfs 0/0/0 (307 nodes, 245 attributes), 0 panics.
+  OPEN: only 48 renames in 3600 s, while t163 b did 38 in 300 s with the same random sequence (RANDOM=7), so after about 40 renames
+  something got ~10x slower: a stall (ticket 15585 kind), a cost of the fix (moving several attributes = several attribute files per
+  rename), or the test itself. sd159.sh/sd161.sh now print the time of every soak rename; the laptop run (t161 c) has it. Must be
+  understood before the PR (compare with bfs main on renames that don't need moving).
