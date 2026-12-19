@@ -1,7 +1,7 @@
 Title: kernel/fs: fix stack overflow and deadlock with volumes in image files
 Branch: vfs-image-io-main (2f6dfc33e1 + 23285dc18d on main 76688df9fd; same patch-ids e18b3f011dcb, da1889fdc9e5 as the tested c9b266269e + 1dac4c8f59)
 
-DRAFT, not submitted. Rebase check and REVIEW.md pass done 2026-12-18 (README). Open before posting: the laptop run (t132, real hardware, REVIEW.md §3 high-risk), the user's OK.
+POSTED 2026-12-18 as #1666 (branch vfs-image-io-main, head 23285dc18d).
 
 Two problems with a BFS volume that is in an image file. Both come from how a large I/O request is continued: do_iterative_fd_io() splits it into sub requests for at most 8 pieces of the file, and when these are done, the code that reports the finished I/O starts the next 8.
 
@@ -33,10 +33,12 @@ Image files made of 16384 separate pieces on a BFS disk, filled by 4 writers, th
 | x86 gcc2 VM | froze in round 15 | 180 of 180 rounds right |
 | x86_64 VM | froze in round 16 | 180 of 180 rounds right |
 
+- Laptop (x86_64, real hardware, image on a USB disk), the same test with 10 cycles per block size and the image-in-image step: no hang, all `checkfs` runs clean. Some cycles read back wrong bytes; the same cycles fail with the same bytes on the unmodified kernel and BFS with no image file at all, so that is a separate BFS bug, not this change.
+
 - An image file inside an image file works on both.
 - x86_64, test kernel in which reads of the image file sometimes fail: 240 reads, 183 right, 57 ended with an error, none with wrong data, no hang.
 - x86_64, 8 `stress-ng` file system loads of 60 s each in an image: all finish, `checkfs` clean.
-- Image file cut while its volume is mounted and being written (x86_64, 40 rounds of 4 writers, the file emptied or cut to 3 MB): with and without the fix, all 40 rounds go on with I/O errors only. Each time, the inner volume unmounts, and afterwards the outer volume unmounts with `checkfs -c` clean. This needs fixes that are still in review (#1592, #1493, #1593 and two more page writer changes); without them both kernels hang alike.
+- Image file cut while its volume is mounted and being written (x86_64, 40 rounds of 4 writers, the file emptied or cut to 3 MB): with and without the fix, all 40 rounds go on with I/O errors only. Each time, the inner volume unmounts, and afterwards the outer volume unmounts with `checkfs -c` clean. This needs fixes that are still in review (#1592, #1493, #1593 and two more page writer changes); without them both kernels hang alike. On the laptop, with the fix, the same 40 rounds pass, and `checkfs -c` of the outer volume is clean.
 - Stack use (1), x86_64, a file of 6000 pieces: deepest point 14536 of 20480 bytes without the fix; with it, not deeper than other threads (8040). The double fault itself was not reproduced in a VM; it needs the deeper driver stack of the laptop.
 
 ## Known limits

@@ -49,3 +49,4 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | fat-sync-deadlock | [1615](https://github.com/RenkuOS/Source/pull/1615) | fat: sync file data without holding the FAT or the vcache lock | sync during writes hangs a FAT volume for good |
 | scsi-periph-rw10-opcode-only | [1616](https://github.com/RenkuOS/Source/pull/1616) | scsi_periph: keep 10 byte reads after an LBA out of range | one read past the end of a SCSI disk limits it to its first GiB until reboot |
 | bfs-read-growing-write | [1658](https://github.com/RenkuOS/Source/pull/1658) | bfs: don't let reads see a file's new blocks before they are filled | BFS fuzzing: read() returned deleted data during a growing write; ftruncate growth lost writes |
+| vfs-image-io | [1666](https://github.com/RenkuOS/Source/pull/1666) | kernel/fs: fix stack overflow and deadlock with volumes in image files | BFS fuzzing: double fault on fsync of a fragmented file in an image; scsi notifier deadlock in bfs_io (both archs) |
