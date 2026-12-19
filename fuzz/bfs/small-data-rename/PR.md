@@ -16,7 +16,7 @@ Revert the commit. Nothing depends on it; such renames then fail again as before
 
 ## How this was tested
 
-A fresh BFS volume (2048-byte blocks) on a scratch disk. Files with 20 × 100, 40 × 30, 12 × 120 and 60 × 10 bytes of string attributes are renamed to a 200-character new name; then the content and every attribute value are checked, the volume is remounted, and they are renamed back and checked again. A soak follows: files with random sets of 1–50 attributes of 1–120 bytes, renamed between short and long names and checked after every rename. Then `checkfs -c`. BFS from main 76688df9fd with and without the commit (BFS is unchanged between that and the current main), md5 of the loaded file checked after each restart, on the installed nightly hrev60072+2732.
+A fresh BFS volume (2048-byte blocks) on a scratch disk. Files with 20 × 100, 40 × 30, 12 × 120 and 60 × 10 bytes of string attributes are renamed to a 200-character new name; then the content and every attribute value are checked, the volume is remounted, and they are renamed back and checked again. A soak follows: files with random sets of 1–50 attributes of 1–120 bytes, renamed between short and long names and checked after every rename. Then `checkfs -c`. BFS from main 76688df9fd with and without the commit (BFS is unchanged between that and the current main), md5 of the loaded file checked after each restart, on the installed nightly hrev60072+2732 (laptop: hrev60072+3092).
 
 | | Without the change | With the change |
 |---|---|---|
