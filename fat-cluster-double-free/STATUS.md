@@ -1,25 +1,47 @@
-# fat: cluster freed twice under stress-ng --filerace (cause unknown)
+# fat: cluster freed twice under stress-ng --filerace (lost directory updates)
 
-Status: investigating; blocks the FAT fixes' soaks (fat-fill-gap-truncated-spin, fat-fsync-nested-read-deadlock,
-fat-extendfile-flush-deadlock).
+Status: cause found with a debug build; fix written (branch fat-dirbuf-merge, 66a8e8173c on main 76688df9fd),
+compile-checked with the tree's flags on x86_64 (gcc 15, -Werror); A/B soak queued on VM 108 and VM 109.
 
-## Seen (2026-12-18, light FAT soak, `--filerace 2 --unlink 1` on a 4 GiB FAT32 volume, about 1 min in)
-- VM 109 x86_gcc2, all four fixes (block cache v2 + 3 FAT): "msdosfs_integrity_error" from usemap_free() <-
-  freeclusterchain() <- detrunc() <- dosfs_remove_vnode() <- vnode_undertaker; same + notifier fix: "ASSERT FAILED
-  (fat/support.cpp:833) resultCluster in range" in get_nth_fat_entry() <- dosfs_get_file_map() (page writer).
-- VM 108 x86_64, the 3 FAT fixes with the stock block cache and with v2: the same usemap_free() integrity error
-  (from dosfs_unlink() -> put_vnode() and from the vnode undertaker).
-So not from the block cache fix. Without the FAT fixes, filerace never got this far (gap-fill spin or fsync
-deadlock first). FAT was never run under filerace before in our records, so this is most likely a separate
-stock FAT race, but not proven.
+## Seen (2026-12-18, light FAT soak, `--filerace 2 --unlink 1` on a 4 GiB FAT32 volume, 4 KiB clusters, ~1 min)
+- VM 109 x86_gcc2 and VM 108 x86_64, with and without the block cache fix: msdosfs_integrity_error from
+  usemap_free() <- freeclusterchain() <- detrunc() <- dosfs_remove_vnode() (unlink or vnode undertaker); once
+  "ASSERT FAILED (fat/support.cpp:833) resultCluster in range" in get_nth_fat_entry() <- dosfs_get_file_map().
 
-## Ruled out so far
-- Bitmap locking: usemap_alloc()/usemap_free() run under MSDOSFS_LOCK_MP (pm_fatlock write lock) in all callers.
-- The vn_fsync_buf() change does not skip a file map reset (file_cache_disable() only flushes pages).
-- dosfs_write()'s undo detrunc() runs under the node and FAT locks.
+## What the debug build showed (evidence/fatdbg-108-x86_64-2026-12-18.txt)
+Branch fat-dbg-doublefree (records the last allocator and freer of every cluster, NOT for submission):
+- cluster 57332 allocated by denode A (vnid ...690, direntry at cluster 3014 offset 1184, refcnt 1), 3.856 s
+  before the panic;
+- freed 34 ms later by a DIFFERENT denode B (vnid ...694) for the SAME direntry 3014/1184 (refcnt 0);
+- freed again by A (refcnt 0) from the vnode undertaker -> panic.
+Two denodes for one direntry, and B had A's start cluster.
 
-## Next
-Debug build (branch fat-dbg-doublefree, ce7b40ce47 on top of all fixes, NOT for submission): records for every
-cluster who last allocated and freed it (denode, inode, dir entry location, start cluster, size, refcnt, thread,
-time) and prints both on a double free. Tells whether one file freed its chain twice (e.g. two denodes for one
-file after a rename) or two files shared a cluster. Queued on VM 108/109 (both booked by other sessions).
+## Cause
+A buf larger than one sector (a directory cluster here) is a private copy of its block cache blocks; _bwrite()
+copied the whole copy back. block_cache_get_writable() does not exclude other holders, and the port has no
+buffer lock like FreeBSD's getblk() (BUF_LOCK). deupdat() writes a direntry under the lock of its FILE, while
+createde()/removede()/rename write other entries of the same directory cluster under the lock of the DIRECTORY,
+so both can hold copies of the cluster at once and the later write-back undoes the earlier one. Here: A's
+entry was removed (unlink/rename-over: slot marked deleted, A's vcache location made unique, refcnt 0), then
+another thread's stale copy of the cluster was written back and brought A's entry back to life, start cluster
+included. A lookup of the name found it, assign_inode() gave the location a new vnid (B), B read A's start
+cluster from the entry, and B's removal freed A's chain; A's removal freed it again.
+Same code in upstream Haiku, R5OS (haiku/), air/OS. No RenkuOS PR (searched "fat vfs_bio", "fat buf",
+"fat double free", "msdosfs integrity", "fat direntry lost"). R5OS distro/kernel/: not found at that path.
+
+## Fix
+Keep the blocks as read in a second half of b_data (allocated with 2 * size at all 3 allocation sites; every
+free still frees both halves) and copy back only the bytes that differ from that copy (copy_changed_bytes()).
+Changes to different entries no longer undo each other; each direntry is still changed by one thread at a time
+(its file's or directory's lock). Costs one extra copy per multi-sector buf and a byte compare on write-back.
+Not used for single-sector bufs (they point into the block cache block directly) or regular-file bufs.
+
+Considered and not taken: a FreeBSD-like per-buffer lock (exclusive holders) - closer to the original
+semantics, but needs a lock-order audit of every bread() caller (node locks, pm_fatlock) and serializes
+directory I/O; can be a follow-up if reviewers prefer it.
+
+## Left before a PR
+A/B soak both architectures (nfx-base = all FAT fixes + rename fix; nfx-fix = + this), then the full FAT
+soak (revio/memory phases), REVIEW.md, completeness review (other multi-sector users: FAT12 FAT blocks under
+pm_fatlock; fsck-like paths), PR.md with Found by (stress-ng 0.21.04 --filerace), Standard (FAT spec: one
+direntry per file; POSIX unlink()), Other systems (FreeBSD/Linux lock buffers exclusively), revert plan.

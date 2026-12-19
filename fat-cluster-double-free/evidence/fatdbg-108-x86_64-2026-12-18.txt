@@ -1,0 +1,33 @@
+bfs: Could not find value in index "last_modified"!
+printf(`%s: Freeing unused sector %ld %ld %x
+',...)
+fatdbg: now freeing 57332: dep 0xffffffffa127e1f8 inode 6917529027641083690 dir 3014/1184 start 0 size 0 refcnt 0 thread 16
+fatdbg: last alloc of 57332: dep 0xffffffffa127e1f8 inode 6917529027641083690 dir 3014/1184 start 0 size 0 refcnt 1 thread 495 3856038 us ago
+fatdbg: last free of 57332: dep 0xffffffff9dddfa60 inode 6917529027641083694 dir 3014/1184 start 0 size 0 refcnt 0 thread 498 3822286 us ago
+PANIC: /dev/disk/scsi/0/0/0/raw will be switched to read-only mode due to possible corruption.
+Install dosfstools and use fsck.fat to inspect it.
+
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 16 "vnode undertaker" running on CPU 1
+stack trace for thread 16 "vnode undertaker"
+    kernel stack: 0xffffffff811ca000 to 0xffffffff811cf000
+frame                       caller             <image>:function + offset
+ 0 ffffffff811ceba0 (+  32) ffffffff80170efb   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff811cebf0 (+  80) ffffffff800bf450   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff811cec50 (+  96) ffffffff800c0cd9   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff811cecb0 (+  96) ffffffff800c1066   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff811ceda0 (+ 240) ffffffff800c1454   <kernel_x86_64> panic + 0xb4
+ 5 ffffffff811cedc0 (+  32) ffffffff818c7ac1   <fat> msdosfs_integrity_error + 0x51
+ 6 ffffffff811cede0 (+  32) ffffffff818c4658   <fat> usemap_free + 0x1b8
+ 7 ffffffff811cee50 (+ 112) ffffffff818c5847   <fat> freeclusterchain + 0x137
+ 8 ffffffff811ceec0 (+ 112) ffffffff818c3f1c   <fat> detrunc.localalias + 0x2ac
+ 9 ffffffff811cef10 (+  80) ffffffff818ccd2b   <fat> dosfs_remove_vnode(fs_volume*, fs_vnode*, bool) + 0x11b
+10 ffffffff811cef60 (+  80) ffffffff801155b7   <kernel_x86_64> free_vnode(vnode*, bool) + 0x117
+11 ffffffff811cefb0 (+  80) ffffffff801176d0   <kernel_x86_64> vnode_undertaker(void*) + 0x80
+12 ffffffff811cefd0 (+  32) ffffffff800964d8   <kernel_x86_64> common_thread_entry(void*) + 0x38
+13 0000000000000000 (+   0) ffffffff811cefe0   160:vnode undertaker_16_kstack@0xffffffff811ca000 + 0x4fe0
+kdebug> dthreads | grep -v uhci | grep -v ehci | grep -v acpi | grep -v dpc
+Unknown command "dthreads". Enter "help" to get a list of all supported commands.
+
+kdebug> 

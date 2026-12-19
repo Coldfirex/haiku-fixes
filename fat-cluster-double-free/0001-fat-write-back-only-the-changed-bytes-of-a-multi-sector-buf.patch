@@ -1,0 +1,141 @@
+From 66a8e8173c823d4a0808e935139a52969cdd3f47 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Fri, 18 Dec 2026 22:27:40 -0600
+Subject: [PATCH] fat: write back only the changed bytes of a multi-sector buf
+
+A buf larger than one sector, such as a directory cluster, is a private
+copy of its block cache blocks, and _bwrite() copied all of it back.
+Two threads can hold bufs for the same cluster at once:
+block_cache_get_writable() does not exclude other holders, and the
+Haiku port has no buffer lock like FreeBSD's getblk(). deupdat() writes
+a file's direntry under the lock of the file only, while createde(),
+removede() and rename write other entries of the same directory cluster
+under the lock of the directory. Whichever buf was written back last
+undid the other's changes.
+
+Under stress-ng --filerace on a FAT32 volume (4 KiB clusters) this
+brought back a removed entry together with its start cluster. A lookup
+of the name then made a second denode for that entry, and the chain was
+freed twice: once when that denode was removed and again when the
+original one was. msdosfs_integrity_error() from usemap_free(), or an
+out-of-range cluster in get_nth_fat_entry().
+
+Keep the blocks as read in a second half of b_data and copy back only
+the bytes that differ from it. Changes to different entries no longer
+undo each other; each direntry is still changed by one thread at a
+time, under the lock of its file or directory.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../file_systems/fat/bsd/kern/vfs_bio.c       | 35 ++++++++++++++++---
+ .../kernel/file_systems/fat/bsd/sys/buf.h     |  2 ++
+ .../kernel/file_systems/fat/support.cpp       |  4 ++-
+ 3 files changed, 36 insertions(+), 5 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/fat/bsd/kern/vfs_bio.c b/src/add-ons/kernel/file_systems/fat/bsd/kern/vfs_bio.c
+index 8592e14264..6df32f64a7 100644
+--- a/src/add-ons/kernel/file_systems/fat/bsd/kern/vfs_bio.c
++++ b/src/add-ons/kernel/file_systems/fat/bsd/kern/vfs_bio.c
+@@ -102,6 +102,28 @@ bread(struct vnode* vp, daddr_t blkno, int size, struct ucred* cred, struct buf*
+ }
+ 
+ 
++/*! Added for the Haiku port. Copy to a block cache block only the bytes
++	that the caller changed in its copy of it. Other threads can hold the same
++	block through bufs of their own and change other bytes meanwhile:
++	deupdat() writes a direntry under the lock of its file, while createde()
++	and removede() write other entries of the same directory cluster under the
++	lock of the directory. Copying the whole buffer back would undo their
++	changes, for example bring back an entry that was just removed, together
++	with its clusters.
++*/
++static void
++copy_changed_bytes(caddr_t block, const char* data, const char* original,
++	size_t size)
++{
++	size_t i;
++
++	for (i = 0; i < size; i++) {
++		if (data[i] != original[i])
++			block[i] = data[i];
++	}
++}
++
++
+ /*! Added for the Haiku port:  common initial steps for bdwrite, bawrite, and bwrite.
+ 
+ */
+@@ -146,7 +168,9 @@ _bwrite(struct buf* buf)
+ 		uint32 cBlockCount = buf->b_bufsize / cBlockSize;
+ 		uint32 i;
+ 		for (i = 0; i < cBlockCount && buf->b_bcpointers[i] != NULL; ++i) {
+-			memcpy((caddr_t)buf->b_bcpointers[i], buf->b_data + (i * cBlockSize), cBlockSize);
++			copy_changed_bytes((caddr_t)buf->b_bcpointers[i],
++				buf->b_data + (i * cBlockSize),
++				buf->b_data + buf->b_bufsize + (i * cBlockSize), cBlockSize);
+ 			block_cache_put(blockCache, cachedBlock + i);
+ 			buf->b_bcpointers[i] = NULL;
+ 		}
+@@ -455,6 +479,9 @@ getblkx(struct vnode* vp, daddr_t blkno, daddr_t dblkno, int size, int slpflag,
+ 			memcpy(newBuf->b_data + (i * cBlockSize), (caddr_t)newBuf->b_bcpointers[i],
+ 				cBlockSize);
+ 		}
++		// keep a copy for copy_changed_bytes()
++		memcpy(newBuf->b_data + newBuf->b_bufsize, newBuf->b_data,
++			newBuf->b_bufsize);
+ 	}
+ 
+ 	newBuf->b_resid -= size;
+@@ -540,17 +567,17 @@ allocate_data(struct buf* buf, int size)
+ 	if (buf->b_data == NULL) {
+ 		// Either this is a newly created buf, or we are recycling a buf that
+ 		// has no memory allocated for b_data.
+-		buf->b_data = (caddr_t)calloc(size, sizeof(char));
++		buf->b_data = (caddr_t)calloc(2 * size, sizeof(char));
+ 		if (buf->b_data == NULL)
+ 			return B_NO_MEMORY;
+ 		buf->b_bufsize = size;
+ 	} else {
+ 		// This is an existing buf with space allocated for b_data; maybe we can reuse it.
+ 		if (buf->b_bufsize == size) {
+-			bzero(buf->b_data, buf->b_bufsize);
++			bzero(buf->b_data, 2 * buf->b_bufsize);
+ 		} else {
+ 			free(buf->b_data, 0);
+-			buf->b_data = (caddr_t)calloc(size, sizeof(char));
++			buf->b_data = (caddr_t)calloc(2 * size, sizeof(char));
+ 			if (buf->b_data == NULL)
+ 				return B_NO_MEMORY;
+ 			buf->b_bufsize = size;
+diff --git a/src/add-ons/kernel/file_systems/fat/bsd/sys/buf.h b/src/add-ons/kernel/file_systems/fat/bsd/sys/buf.h
+index 37d0065523..43719f4560 100644
+--- a/src/add-ons/kernel/file_systems/fat/bsd/sys/buf.h
++++ b/src/add-ons/kernel/file_systems/fat/bsd/sys/buf.h
+@@ -88,6 +88,8 @@ struct buf {
+ 	void* b_bcpointers[128];
+ 		// If b_data is assembled from multiple block cache blocks, this holds pointers to
+ 		// each source block. The FAT specification allows up to 128 sectors per cluster.
++		// In that case b_data has room for 2 * b_bufsize bytes; the second
++		// half keeps the blocks as they were read (see copy_changed_bytes()).
+ 	SLIST_ENTRY(buf) link;
+ 		// for the list members of struct bufobj
+ };
+diff --git a/src/add-ons/kernel/file_systems/fat/support.cpp b/src/add-ons/kernel/file_systems/fat/support.cpp
+index af00671f38..93af493d25 100644
+--- a/src/add-ons/kernel/file_systems/fat/support.cpp
++++ b/src/add-ons/kernel/file_systems/fat/support.cpp
+@@ -1323,7 +1323,9 @@ slist_insert_buf(vnode* deviceNode, size_t size)
+ 	if (newBuf == NULL)
+ 		return B_NO_MEMORY;
+ 	if (size != 0) {
+-		newBuf->b_data = reinterpret_cast<caddr_t>(calloc(size, sizeof(char)));
++		newBuf->b_data
++			= reinterpret_cast<caddr_t>(calloc(2 * size, sizeof(char)));
++			// the second half is used by copy_changed_bytes()
+ 		if (newBuf->b_data == NULL) {
+ 			free(newBuf);
+ 			return B_NO_MEMORY;
+-- 
+2.56.1.windows.2
+
