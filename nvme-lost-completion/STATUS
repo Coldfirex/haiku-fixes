@@ -39,3 +39,9 @@ Laptop checkfs -c /boot afterwards: 546977 "could be freed" (was 197 at 15:55); 
 nvme_disk base 32f1f26a / fix 20860e7f, 12 warnings in nvme files in both, 0 new; fix has the CSTS read and the quirk text. Not run on 32-bit yet
 (needs an emulated NVMe disk on VM 109, as for #1513; the quirk can't apply there, so it checks that nothing changes for other drives).
 2026-12-18 rebased onto main 76688df9fd as nvme-lost-completion-main (8b84750d91 + c51c50239d; patch-ids 5cffda15c148 094bc2454a91 = the 12-17 branch). x86_64 build on the VBox VM: nvme_disk fix 019fd51d = byte-identical to the laptop-tested driver; base 589bf5d9; 12 warnings in both (0 new). Still to do: emulated NVMe runs on VM 108 (x86_64) and VM 109 (32-bit), queued behind perf-scaling.
+
+QEMU NVMe (x86_64), 2026-12-18 19:45-20:22 VM 108 (x86_64, SSD; stock 2732 package with kernel/bfs/nvme_disk replaced, own snapshot t139-claude, rolled back + deleted after); md5 of all three proven after each boot; symbols checked.
+nv139.sh: fresh BFS on the emulated 8 GiB NVMe disk, 6 parallel copies of a 512 MiB random file, sync, unmount, mount, md5; 2 rounds.
+- base nvme_disk 589bf5d9: 16 s / 14 s, 0 of 6 differ both rounds, checkfs rc 0, 0 nvme timed out/error/reset lines.
+- fix nvme_disk 019fd51d: 14 s / 14 s, 0 of 6 differ both rounds, checkfs rc 0, 0 such lines. (QEMURESULT for PR.md.)
+Evidence: evidence/v108-t139-*.txt, tests/nv139.sh. Still to do: the same on VM 109 x86 gcc2 (needs an args line there), REVIEW.md.

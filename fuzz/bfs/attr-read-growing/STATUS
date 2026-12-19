@@ -45,3 +45,9 @@ symbol gate passed; md5 of kernel and bfs proven after each restart. atg137.sh: 
 Stock 3092 restored after (088ec583 / 444af93b / f58b8282 / devel back).
 Open: x86 gcc2 run, a soak (VM), REVIEW.md, decide how to submit (third commit on #1658, which would change an open PR - ask the
 user - or a separate PR that depends on #1658).
+
+## VM 108, 2026-12-18 19:45-20:22 VM 108 (x86_64, SSD; stock 2732 package with kernel/bfs/nvme_disk replaced, own snapshot t139-claude, rolled back + deleted after); md5 of all three proven after each boot; symbols checked.
+atg 3 x 60 s, fresh BFS on the 4 GiB scratch disk, kernel main 17bbcf27 (control) / fd-lock kernel 1b74d66b (fix boot; unrelated to attributes):
+- bfs main+#1658 (e44eea63): wrong reads 4416 / 4197 / 5601 (previous attribute 2419/1701/2062, deleted file 1997/2496/3553), 119-126 growths.
+- bfs + attr fix (2591f1f9): wrong reads 0 / 0 / 0 of 216228 / 211185 / 209826 reads, 206-211 growths; checkfs rc 0 both; 0 panic lines.
+Evidence: evidence/v108-t139-*.txt, tests/atg139.sh. Still to do: x86 gcc2 (VM 109), checkfs -c during attribute writes, REVIEW.md, PR.md.

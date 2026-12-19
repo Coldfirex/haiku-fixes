@@ -43,3 +43,18 @@ Completeness review (2026-12-18):
 - O_APPEND siblings with the same unlocked size read: ext2, fat, ramfs, ntfs, nfs4, write_overlay (not changed; separate work).
 - bfs Append(): fGapLock taken before the transaction, as in WriteAt(); rw_lock allows its write holder to write- or read-lock again
   (lock.cpp 556, 756); a zero-length append takes the read path inside WriteAt as holder.
+
+## Tests, 2026-12-18 19:45-20:22 VM 108 (x86_64, SSD; stock 2732 package with kernel/bfs/nvme_disk replaced, own snapshot t139-claude, rolled back + deleted after); md5 of all three proven after each boot; symbols checked.
+pwr 6 writers x 20000 lines, 2 rounds per mode, fresh BFS on the 4 GiB scratch disk (lines kept of 120000):
+| boot | kernel | bfs | shared | shared-append | open-append | threads |
+| c1 | main 17bbcf27 | main+#1658 e44eea63 | 22624 / 21038 | 22097 / 23734 | 21655 / 20317 | 20553 / 20021 |
+| c2 | fd position lock 1b74d66b | (attr fix) | 120000 / 120000 | 120000 / 120000 | 26724 / 22212 | 120000 / 120000 |
+| c3 | main 17bbcf27 | O_APPEND fix bd0b5fa8 | 20100 / 25023 | 120000 / 120000 | 120000 / 120000 | 20720 / 20506 |
+| c4 | fd position lock 1b74d66b | O_APPEND fix bd0b5fa8 | 120000 / 120000 | 120000 / 120000 | 120000 / 120000 | 120000 / 120000 |
+0 torn, 0 duplicated lines anywhere; every mode 1-2 s in every boot (no slowdown); checkfs rc 0 after each; 0 panic lines.
+So each fix does exactly its part: the kernel fix the shared position, the BFS fix separately opened O_APPEND (and shared O_APPEND).
+Soak: stress-ng 0.21.04 --class filesystem --seq 0 -t 15s on a fresh BFS: c1 (control) and c4 (both fixes) alike: passed 62, failed 0,
+untrustworthy 0, 56 skipped (not on Haiku; rc 3 = skipped); checkfs rc 0, "4 blocks could be freed" in BOTH (pre-existing, not these).
+Evidence: evidence/v108-t139/, tests/t139.sh pw139.sh sn139.sh.
+Duplicate check, BFS O_APPEND (2026-12-18): Haiku, AirOS, r5os bfs_write() all read Size() unlocked; no RenkuOS PR.
+Still to do: x86 gcc2 on VM 109 (queued behind bfs-reset), REVIEW.md, PR texts (two PRs, independent).
