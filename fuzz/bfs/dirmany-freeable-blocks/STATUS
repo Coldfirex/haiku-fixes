@@ -21,3 +21,26 @@ allocated" and 0 "already set", the 4 are either a used_blocks counter 4 too hig
 ## Next
 Diagnostic build (t152, not for submission): main + #1511 + a printer in WriteBackCheckBitmap (counter, counted, each differing
 bitmap bit) on checkfs -c; loop dirmany on fresh volumes until a round leaks, then hexdump the differing blocks to see what they held.
+
+## t152 (diagnostic printer, VM 108): the 4 are real bitmap leaks
+2 of 4 fresh dirmany rounds: used_blocks = counted + 4; differing blocks are two runs of 2 adjacent blocks (e.g. 1588509-1588510 and
+1588538-1588539), set on disk, referenced by nothing; their content is all zeros. evidence/v108-t152-leaked-blocks-dump.txt.
+
+## t153 (allocation trace, VM 108): who allocated them
+Ring buffer of every BlockAllocator allocate/free with inode, transaction and 5 return addresses (diag/trace.txt), dumped by checkfs
+for each differing block; resolved with the bfs symbol table (diag/resolve.sh). 2 of 3 rounds leaked, each two 2-block runs. For all
+of them the last event is
+  A run N+2 inode 157286x  callers Inode::_AllocateBlockArray+0x69 <- Inode::_AddBlockRun+0x5fc <- Inode::_GrowStream+0x243
+                           <- Inode::SetFileSize+0x79 <- CachedNode::Allocate+0x108
+with no free afterwards. _AddBlockRun+0x5fc (0x1fe5c in bfs.diag2) is the return of the third _AllocateBlockArray call, the one that
+allocates a second-level array inside the double-indirect range (length = double_indirect.Length(), here 2 blocks). The owner is the
+directory stress-ng creates (other runs of the same inode are freed by Inode::Free <- bfs_remove_vnode): its B+tree grows in 2-block
+runs between the inode blocks of the files, so it gets more than 12 + 1024 runs and reaches the double-indirect range.
+evidence/v108-t153-alloc-trace-resolved.txt.
+
+## Cause
+Inode::_FreeStaticStreamArray(), level 0: for every entry of the double-indirect array (a second-level array of block_runs) it
+recurses to free the data runs (level 1), then clears the entry (array[index].SetTo(0, 0, 0)) when it lies past the new size, but
+never frees the second-level array's own blocks. _ShrinkStream() frees only the top array (data->double_indirect). So every stream that
+shrinks out of, or is deleted from, the double-indirect range leaks one second-level array per entry (double_indirect.Length() blocks
+each). Fix: at level 0, after the recursion, Free(array[index]) when offset >= size.

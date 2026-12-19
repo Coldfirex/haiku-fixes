@@ -1,0 +1,70 @@
+
+// DIAG t153 (not for submission): ring buffer of block allocations and
+// frees, dumped by checkfs for blocks it finds set but unused.
+#pragma GCC diagnostic ignored "-Wframe-address"
+struct diag_block_entry {
+	off_t		start;
+	int32		length;
+	char		op;
+	int32		transaction;
+	ino_t		inode;
+	thread_id	thread;
+	bigtime_t	when;
+	addr_t		caller[5];
+};
+static const int32 kDiagEntries = 65536;
+static diag_block_entry sDiagEntries[kDiagEntries];
+static int32 sDiagNext;
+
+static void __attribute__((noinline))
+diag_record(Volume* volume, char op, block_run run, int32 transaction,
+	ino_t inode, addr_t c0, addr_t c1, addr_t c2, addr_t c3, addr_t c4)
+{
+	int32 index = atomic_add(&sDiagNext, 1) & (kDiagEntries - 1);
+	diag_block_entry& entry = sDiagEntries[index];
+	entry.start = volume->ToBlock(run);
+	entry.length = run.Length();
+	entry.op = op;
+	entry.transaction = transaction;
+	entry.inode = inode;
+	entry.thread = find_thread(NULL);
+	entry.when = system_time();
+	entry.caller[0] = c0;
+	entry.caller[1] = c1;
+	entry.caller[2] = c2;
+	entry.caller[3] = c3;
+	entry.caller[4] = c4;
+}
+
+#define DIAG_RECORD(volume, op, run, transaction, inode) \
+	diag_record(volume, op, run, transaction, inode, \
+		(addr_t)__builtin_return_address(0), \
+		(addr_t)__builtin_return_address(1), \
+		(addr_t)__builtin_return_address(2), \
+		(addr_t)__builtin_return_address(3), \
+		(addr_t)__builtin_return_address(4))
+
+void
+bfs_diag_dump_block(off_t block)
+{
+	dprintf("DIAG history of block %" B_PRIdOFF " (diag_record at %p):\n",
+		block, (void*)&diag_record);
+	int32 next = atomic_get(&sDiagNext);
+	int32 count = next < kDiagEntries ? next : kDiagEntries;
+	int32 shown = 0;
+	for (int32 i = 1; i <= count && shown < 16; i++) {
+		diag_block_entry& entry
+			= sDiagEntries[(next - i) & (kDiagEntries - 1)];
+		if (block < entry.start || block >= entry.start + entry.length)
+			continue;
+		shown++;
+		dprintf("DIAG   %c run %" B_PRIdOFF "+%" B_PRId32 " inode %" B_PRIdINO
+			" tx %" B_PRId32 " thread %" B_PRId32 " t %" B_PRIdBIGTIME
+			" callers %#" B_PRIxADDR " %#" B_PRIxADDR " %#" B_PRIxADDR
+			" %#" B_PRIxADDR " %#" B_PRIxADDR "\n", entry.op, entry.start,
+			entry.length, entry.inode, entry.transaction, entry.thread,
+			entry.when, entry.caller[0], entry.caller[1], entry.caller[2],
+			entry.caller[3], entry.caller[4]);
+	}
+}
+

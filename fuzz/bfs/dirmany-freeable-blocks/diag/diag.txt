@@ -1,0 +1,32 @@
+	{
+		// DIAG t152 (not for submission): print the used block counter, the
+		// blocks counted, and every block whose bit differs on disk.
+		dprintf("DIAG used_blocks %" B_PRIdOFF " counted %" B_PRIdOFF
+			" missing %" B_PRIdOFF "\n", GetVolume()->UsedBlocks(), usedBlocks,
+			Control().stats.missing);
+		CachedBlock cached(GetVolume());
+		uint32 wordsPerBlock = GetVolume()->BlockSize() / 4;
+		int32 printed = 0;
+		for (off_t b = 0; b < GetVolume()->NumBitmapBlocks()
+				&& printed < 64; b++) {
+			if (cached.SetTo(1 + b) != B_OK)
+				break;
+			const uint32* disk = (const uint32*)cached.Block();
+			for (uint32 w = 0; w < wordsPerBlock && printed < 64; w++) {
+				uint32 diff = disk[w] ^ fCheckBitmap[b * wordsPerBlock + w];
+				if (diff == 0)
+					continue;
+				uint32 d = BFS_ENDIAN_TO_HOST_INT32(disk[w]);
+				for (int32 bit = 0; bit < 32; bit++) {
+					if ((BFS_ENDIAN_TO_HOST_INT32(diff) & (1UL << bit)) == 0)
+						continue;
+					dprintf("DIAG differ block %" B_PRIdOFF " disk %d check %d\n",
+						(b * wordsPerBlock + w) * 32 + bit,
+						(d & (1UL << bit)) != 0 ? 1 : 0,
+						(d & (1UL << bit)) != 0 ? 0 : 1);
+					printed++;
+				}
+			}
+		}
+	}
+
