@@ -49,6 +49,15 @@ uses it needs a kernel that has it.
     `VI_DEFINACT` and leaves `VOP_INACTIVE()` to the syncer ("inactive
     processing gets deferred to the syncer").
 
+## Depends on
+
+#1593 (page writer rests when it can write nothing): merge that one first.
+This change lets the vnode undertaker free more nodes. Without #1593, a
+write that holds the BFS journal and waits for the page writer quota can
+still block the undertaker on the journal while the page writer cannot
+write that node's pages (seen on x86_gcc2 without #1593). Every run below
+except the FAT soak included #1593.
+
 ## Revert plan
 
 Revert the one commit. The two hooks go back to `put_vnode()`; nothing else
@@ -56,8 +65,37 @@ uses `put_vnode_async()`.
 
 ## How this was tested
 
-TBD: summary of STATUS.md (32-bit 3 x 1200 s load, x86_64 soak, laptop), the
-FAT soak with #1615, both checkfs -c outputs.
+VM builds were installed over nightly hrev60072_2732, the laptop build over
+hrev60072_3092; the md5 of every changed file was checked against the loaded
+one before each run.
+
+- **Reproduction, x86_gcc2** (VM, spinning disk): stress-ng `--revio` +
+  `--filerace` on a 4 GiB scratch BFS and on /boot, plus copies with
+  checksums, 20 minutes. Without this change: deadlock after about 8 minutes,
+  all three threads as described above in the kernel debugger. With it, the
+  same load 3 x 1200 s: no deadlock, no panic, `checkfs -c` of both disks
+  exit 0 (0 blocks not allocated, 0 already set).
+- **x86_64** (VM, SSD): the same load 3 x 1200 s after a 30-minute soak: no
+  deadlock, no panic, `checkfs -c` exit 0.
+- **FAT, x86_64**: 6 x 600 s soak with the scratch disk as FAT32 (stress-ng
+  revio, filerace, hdd, dentry/rename/unlink/dir, mmap, vm; copies with
+  checksums on both disks), on main + #1615 + #1657 + #1592 + #1686 and other
+  FAT fixes not yet submitted, without #1593. With and without this change:
+  every stressor passed, no bad copy (1642 and 1790 copies), no panic, file
+  the same after remount, `checkfs -c /boot` exit 0 before and after. This
+  load does not hit the race; it shows FAT works with the new put.
+- **FAT, x86_gcc2**: TBD (running).
+- **Unmount right after deleting files under write**, x86_64, 60 rounds each
+  on BFS and FAT: the first unmount is sometimes refused as busy (BFS 7 times
+  with, 7 without; FAT 14 with, 10 without), and the next try works; no
+  damaged or leftover file, `checkfs -c` clean. So the queued node does not
+  make unmount fail.
+- **Real hardware**: this commit, unchanged, was in the laptop build used for
+  #1572 (x86_64, NVMe boot disk, 2 TB USB disk with BFS): 30 minutes of
+  stress-ng and copies, 364 copies, none bad, no panic, `checkfs -c` without
+  an error.
+- Builds: x86_64 and x86_gcc2 kernel, bfs and fat with no new warnings;
+  fs_shell and userlandfs: TBD on x86_gcc2 (built on x86_64).
 
 ## Known limits
 

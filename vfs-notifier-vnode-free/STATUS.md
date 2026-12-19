@@ -218,3 +218,6 @@ reach the notifier race (rare, see "How often without this fix"); the result is 
 and works without page-writer-unwritable-rest under this load (the 2026-12-16 worry). Full output with all checkfs lines:
 evidence/fat-soak-ab-108-x86_64-2026-12-19.txt. VM rolled back to stock after.
 32-bit FAT soak of the same stack (nfn-fix): queued on VM 109.
+
+- 2026-12-19: PR.md: "Depends on #1593" and the test summary written. Open before the PR: 32-bit FAT soak (nfn-fix, queued on
+  VM 109), x86_gcc2 build of fs_shell tools and userlandfs server, a fresh REVIEW.md/duplicate check on the current main, rebase.
