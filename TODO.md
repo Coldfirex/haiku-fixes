@@ -326,6 +326,17 @@ its retries are bounded (3-8), so a single lost transfer cannot block for
 repro on the laptop (3092) with the fsync-heavy load, capturing every
 thread's state and syslog at the moment of the stall. Owner: PR watcher
 session (claimed 2026-12-18 in COORDINATION.md).
+Repro 2026-12-18 19:45-23:46 on the laptop (stock 3092, same Seagate disk,
+scratch BFS /fstest): fsstall + 2 GB dd loop + stress-ng hdd with fsync,
+4 h, never restarted: 0 stalls (dd 217, hdd 120, fsstall 65 rounds; longest
+single fs op 2.9 s), checkfs clean after. The syslog has 12 "TRB ... was not
+found in the endpoint (slot 5 endpoint 3: Stopped (length invalid))" lines,
+each after "transfer error ...: Stall" and "recovered halted endpoint 3",
+but all at plug-in during partition identify, before the volume mounted,
+and none during the 4 h load. That fits the 12-18 re-read: the completion
+code is Stopped (length invalid), the stop event for the stalled TD after
+recovery, not a lost transfer. Not reproduced again; the next try needs the
+12-01 conditions (the fsync patch plus several fsync-heavy writers).
 
 
 ## BFS: "transaction aborted, a new inode is still around!" (bfs-reset, 2026-12-17)
