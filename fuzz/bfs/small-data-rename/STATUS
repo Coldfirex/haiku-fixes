@@ -51,3 +51,10 @@ Next: t164 1 h soak on VM 109 (queued), laptop USB-disk run (laptop hung, waits 
   something got ~10x slower: a stall (ticket 15585 kind), a cost of the fix (moving several attributes = several attribute files per
   rename), or the test itself. sd159.sh/sd161.sh now print the time of every soak rename; the laptop run (t161 c) has it. Must be
   understood before the PR (compare with bfs main on renames that don't need moving).
+2026-12-19 laptop t161 c (real hardware, x86_64, USB disk): kernel main + #1592 a3fd6ca0 + bfs.sd ddbc12d0, sd161.sh with 900 s soak
+  (evidence/laptop-t161-c-usb.txt): the 4 cases ok and back after remount, soak 625 renames (each 0-3 s, no growth) 0 failures,
+  checkfs exit 0 (0/0/0), 0 panics.
+  RESOLVED, the t164 "slowdown": a test-script bug. check() set the global n (attribute count), which is also the soak's rename
+  counter, so "N renames" printed the last file's attribute count (t163 "38", t164 "48", laptop "34"; the laptop really did 625).
+  The checks themselves were right (every rename checked, failure counts valid; only the soak numbers in BAD lines were wrong).
+  Fixed (local k) in sd159.sh/sd161.sh. No slowdown.
