@@ -1,0 +1,33 @@
+From 1c15c0f0e372dd98bf0c8163331acc958fde85b1 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 19 Dec 2026 15:04:52 -0600
+Subject: [PATCH 2/2] bfs: restore the right parent entry when a directory
+ removal fails
+
+When bfs_remove_dir() could not end its transaction, it put the
+directory's ".." entry back into the entry cache with the directory
+itself as the parent, so that ".." in it pointed to itself until the
+entry left the cache.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index 8bac3a9795..bec5a9e8d2 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -1745,7 +1745,7 @@ bfs_remove_dir(fs_volume* _volume, fs_vnode* _directory, const char* name)
+ 			notify_entry_removed(volume->ID(), directory->ID(), name, id);
+ 		else {
+ 			entry_cache_add(volume->ID(), directory->ID(), name, id);
+-			entry_cache_add(volume->ID(), id, "..", id);
++			entry_cache_add(volume->ID(), id, "..", directory->ID());
+ 		}
+ 	}
+ 
+-- 
+2.56.1.windows.2
+

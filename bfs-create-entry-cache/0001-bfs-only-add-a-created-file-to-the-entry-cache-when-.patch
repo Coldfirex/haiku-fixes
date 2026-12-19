@@ -1,0 +1,47 @@
+From 8e10032c8e021b39995abf9f01d828f39856410e Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 19 Dec 2026 15:04:50 -0600
+Subject: [PATCH 1/2] bfs: only add a created file to the entry cache when it
+ was created
+
+bfs_create() added the name to the entry cache before it knew whether
+Inode::Create() had worked, and removed it again on failure. When the
+creation failed, the ID it added was never set: it is the uninitialized
+variable of the VFS caller. Another thread that looked up the same name
+in between got that value as the file's inode ID.
+
+The VFS always asks for O_EXCL here, so this happens whenever two
+threads race to create the same name. The thread that loses then calls
+bfs_get_vnode() with a kernel stack address as the ID ("inode at ...
+requested!"), and its open() fails with B_ERROR.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp | 9 ++++++---
+ 1 file changed, 6 insertions(+), 3 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index 1e8e8b8ea7..8bac3a9795 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -1055,10 +1055,13 @@ bfs_create(fs_volume* _volume, fs_vnode* _directory, const char* name,
+ 		status = file_cache_disable(inode->FileCache());
+ 	}
+ 
+-	entry_cache_add(volume->ID(), directory->ID(), name, *_vnodeID);
+-
+-	if (status == B_OK)
++	// Only a successful Inode::Create() sets the ID; on failure it is the
++	// caller's uninitialized variable, and other threads could look it up
++	// until the entry is removed again below.
++	if (status == B_OK) {
++		entry_cache_add(volume->ID(), directory->ID(), name, *_vnodeID);
+ 		status = transaction.Done();
++	}
+ 
+ 	if (status == B_OK) {
+ 		// register the cookie
+-- 
+2.56.1.windows.2
+

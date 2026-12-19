@@ -1,0 +1,43 @@
+State: TESTING (x86_64 done, 32-bit and soak open). Branch bfs-create-entry-cache (local), 2 commits on main 76688df9fd, 1 file, +7 -4.
+
+What: bfs_create() called entry_cache_add() before it knew whether Inode::Create() had worked, and entry_cache_remove()
+on failure. On failure *_vnodeID is never set: it is the VFS caller's uninitialized ino_t (create_vnode()), in practice a
+kernel stack address. A thread looking up the same name in between gets that as the inode id: bfs_get_vnode() logs
+"inode at -2125984568 requested!" (0xffffffff81487ec8) and the open() fails with B_ERROR ("General system error").
+The VFS always passes O_EXCL to create(), so every lost create race takes this path.
+Second commit (found in the sibling check of all entry_cache_add() calls): bfs_remove_dir() re-added ".." of the
+directory as the directory itself when transaction.Done() failed (should be directory->ID()). Not reproduced (needs a
+failed commit); obvious from the code.
+
+Found by: finding U (fuzz/bfs/REVIEW-STATUS.md, filerace/README.md): "inode at N requested!" with negative N under
+stress-ng filerace. 2026-12-19 runs on VM 108 (evidence/x86_64-vm108-2026-12-19/):
+- run 1 (main+diagnostics vs main+#1656+diagnostics, 6 rounds filerace+metamix each): index misses in both, so #1656
+  is not the fix.
+- run 2 (main+diagnostics, 8 rounds): 39 "Could not find value in index" misses, all for deleted inodes
+  (flags INODE_DELETED|INODE_IN_TRANSACTION), size and last_modified in pairs: the bfs_free_cookie() race that open
+  PR #1494 fixes (Haiku master has the same re-check).
+- run 3 (main+#1494+diagnostics, 8 rounds): 0 misses; 1 bad id 0xffffffff81487ec8 (a kernel address).
+- run 4 (same + stack trace of bad id requests): my trace used elf_debug_lookup_symbol_address(), which is only for
+  the kernel debugger, and panicked at the first hit (ufr-u94.png). The panic's trace gave the caller anyway:
+  _user_open -> file_create -> file_create_vnode -> lookup_dir_entry -> get_vnode -> bfs_get_vnode, i.e. an entry
+  cache hit (lookup_dir_entry() only calls get_vnode() itself on a hit).
+- run 5 (juc.sh, reproducer cerace.c: 4 threads O_CREAT|O_EXCL + unlink on 4 names, 2 threads open(), 60 s; 4
+  rounds each, fresh 2 KiB-block volume, checkfs after each):
+  | | main | with this fix |
+  | bad id requests ("inode at N requested!") | 6 (0,0,2,4) | 0 |
+  | open() "General system error" (first 20 errors printed per round) | 51 of 80 | 0 of 80 |
+  | open() EBUSY / B_BAD_DATA (other races, see below) | 28 / 1 | 78 / 2 |
+  | checkfs | clean | clean |
+  Total unexpected errors per round: main 234-282, fix 116-128. cerace.c now counts every kind (rerun with the 32-bit
+  test).
+
+Other races seen by cerace, not this fix (present before and after): open() of a name being unlinked returns EBUSY
+(get_vnode() gives up on a busy vnode) or B_BAD_DATA (bfs_lookup() found the name, the inode was freed before it was
+read). POSIX allows only success or ENOENT there. New items in TODO.md.
+
+Duplicate check (2026-12-19): RenkuOS PRs ("entry_cache_add", "bfs_create"): only #1656 touches bfs_create(), not this
+line (it adds put_vnode() on failure; merges with this?: to check). Haiku master 6ed2f74213, air/OS master, R5OS main
+(distro/kernel overlay): same code in both places. No fix anywhere.
+
+Left before a PR: 32-bit (VM 109), soak with filerace/dir/rename on both, conflict check with #1656 and #1494,
+completeness review + REVIEW.md, PR.md (Found by / POSIX open() / Linux d_instantiate after success / revert plan).
