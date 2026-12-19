@@ -21,3 +21,22 @@ Next: t159 VM 108 A/B (bfs main 83642875 vs fix), VM 109 32-bit, laptop USB disk
   (44 renames); checkfs 0. boot b, bfs.sd ddbc12d0 (fix; _MakeSpaceForSmallData 0x32b -> 0x3c6): all 4 renamed, every value right,
   after remount renamed back, soak 22 renames 0 bad, checkfs 0/0/0, 0 panics. Soak is slow (~150 addattr/catattr per rename): a longer
   one later.
+Duplicate search 2026-12-19: RenkuOS PRs (_MakeSpaceForSmallData, small_data rename, bfs rename attribute, ...): none touch it (hits:
+  my #1656, #1681, other code). main: Inode.cpp unchanged since 76688df9fd. Haiku master, R5OS (haiku/ tree) and AirOS: same single-
+  attribute check and `attributes->Remove(transaction, name)` in the error path. No fix anywhere.
+Merges cleanly with every open BFS PR: #1572, #1656, #1681, #1658, #1493, #1495, #1500, #1511, #1682 (git merge-tree).
+Completeness review (900dcafb7a):
+- Callers: only _AddSmallData() (2 places), and only SetName() passes force, so only rename() can get B_DEVICE_FULL now (was B_ERROR).
+  B_DEVICE_FULL needs all movable attributes together to be too small for the name: not reachable with BFS's 255-byte names on
+  1024+ byte inodes unless other unmovable data fills the inode; kept as the honest error.
+- Loop ends: movable >= bytes, each round subtracts a moved item's Size(), max != NULL while bytes > 0. At a break in the scan max ==
+  the item found (an earlier, bigger one would have broken first), so the single-attribute case moves the same attribute as before.
+- Error paths: CreateAttribute/WriteAt failing after some attributes were moved returns the error; the caller's transaction is
+  aborted, which reverts the inode and the new attribute inodes on disk. In-memory cleanup of an aborted new inode is #1656's topic
+  (same as the old single-move path). The fixed error path now removes the attribute just created (max->Name()).
+- Locks: unchanged (fSmallDataLock held by the caller, recursive; CreateAttribute as before). Pointers into the small_data section are
+  recomputed each round after _RemoveSmallData().
+- 32/64-bit: int32 sums of uint16-sized items (inode at most a block); no pointer arithmetic added. 80 columns, tabs, style as file.
+- Haiku has the same code (no upstream promise in the PR).
+REVIEW.md: kernel file system = high risk: two approvals, real hardware (laptop USB disk to do), stress, revert plan.
+Still to do: VM 109 32-bit build + sd159, laptop USB-disk run, longer soak, PR.md.
