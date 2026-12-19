@@ -1,3 +1,4 @@
+<!-- POSTED 2026-12-19 as #1711, branch file-cache-short-read cad5076229. -->
 Title: file_cache: don't return old memory when a file is shortened during a read
 
 When one program shortens a file while another one reads it, `read()` can return old contents of physical memory: pages that other, exited programs had used. This needs no special rights, only a file that both can open, and it happens with plenty of free memory as well.
