@@ -273,7 +273,7 @@ The vnode undertaker, cp, sed and 16 stress-ng threads wait for the journal too.
 ### Summary of the 32-bit FAT soaks (same base, x86_gcc2, spinning disk)
 | stack | result |
 |---|---|
-| without this change, without #1593 (nfv-fix, 06:xx, first run of the day) | hung on the block cache bug #1592 fixes |
+| without this change, without #1593 and without #1592 (nfv-fix, early morning) | hung on the block cache bug #1592 fixes |
 | with this change, without #1593 (nfn-fix) | hung at 15 min: journal circle of #1593 |
 | with this change, with #1593 (nfp-fix), run 1 | PANIC at 12 min: vnode ref count below 0 from close() |
 | with this change, with #1593 (nfp-fix), run 2 | full soak passed (only FAT revio ENOSPC, known) |
