@@ -12,7 +12,7 @@ booked() { tac $S/t15585/COORDINATION.md | grep -m1 "VM $ID.*BOOKED\|VM $ID.*REL
 up() { # upload <file>: sent through ssh, checked by md5
 	SSH_ASKPASS=$S/askpass.sh SSH_ASKPASS_REQUIRE=force DISPLAY=:0 timeout 120 ssh -o LogLevel=ERROR user@<lan-prefix>.$IP "mkdir -p ~/jr; cat > ~/jr/$1" < $1
 	[ "$(VQ "md5sum < ~/jr/$1" | cut -c1-32)" = "$(md5sum < $1 | cut -c1-32)" ] || die "upload of $1 failed"; }
-dosnap() { VQ sync; waittask "$($PVE POST /nodes/pve/qemu/$ID/snapshot -d snapname=$SNAP -d vmstate=0 -d description=BFS-journal-tests-bfs-reset)" || die "snapshot failed"; log "snapshot $SNAP taken"; }
+dosnap() { VQ sync; waittask "$($PVE POST /nodes/pve/qemu/$ID/snapshot -d snapname=$SNAP -d vmstate=0 -d description=BFS-journal-tests-bfs-reset)" || die "snapshot failed"; log "snapshot $SNAP taken"; $PVE PUT /nodes/pve/qemu/$ID/config -d vga=std >/dev/null; cold snap-vga; log "vga std (KDL visible), cold restarted"; }
 build() {
 	up ab.diff; up ab3.diff
 	T=14000 VQ "export LIBRARY_PATH=\$LIBRARY_PATH:/boot/system/lib; cd ~/$TREE/src || exit 1
@@ -59,5 +59,7 @@ soak() { verify $1; local f=$OUT/soak-$1.txt s r
 		grep -q CFEND /tmp/soak.part || { shot soak-$1; die "no answer in the soak"; }; done; done; VQ 'unmount /mnt/sk; echo unmount rc=$?' | tee -a $OUT/log; }
 dofinish() { waittask "$($PVE POST /nodes/pve/qemu/$ID/status/stop)"; sleep 5; waittask "$($PVE POST /nodes/pve/qemu/$ID/snapshot/$SNAP/rollback)" && log "rolled back" || die "rollback failed"
 	waittask "$($PVE DELETE /nodes/pve/qemu/$ID/snapshot/$SNAP)" && log "snapshot deleted"; waittask "$($PVE POST /nodes/pve/qemu/$ID/status/start)"; sleep 40; waitssh 60 && log "up: $(VQ 'uname -v; ls /system/packages | grep ^haiku-')"; }
+# screenshot through the Proxmox monitor (lib.sh shot() points at another host)
+shot() { $ROOT "cat > /tmp/shotvm.sh; bash /tmp/shotvm.sh $ID >/dev/null; rm -f /tmp/shotvm.sh /tmp/shot$ID.ppm" < $X/i1448/shotvm.sh; scp -q -i $HOME/.ssh/proxmox_root_ed25519 -o IdentitiesOnly=yes root@<lan-prefix>.240:/tmp/shot$ID.png $OUT/$1.png && log "screenshot $1"; $ROOT "rm -f /tmp/shot$ID.png"; }
 booked; log "=== jr VM $ID: ${STEPS[*]}"
 for s in "${STEPS[@]}"; do IFS=: read -r a v n <<< "$s"; case $a in snap) dosnap;; build) build;; install) install_ $v;; reset) series $v $n;; soak) soak $v;; finish) dofinish;; *) die "unknown step $s";; esac; done; log "=== done"
