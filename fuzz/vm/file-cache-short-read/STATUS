@@ -57,3 +57,17 @@ as Linux does (i_size raised in write_end after the page is up to date). Haiku h
 2026-12-17 20:14 VM 108, STOCK 2732 kernel (d4292f36), same pre-fill (0x02) and restart: run 1: 6 wrong, first byte 0x02 (disk); runs 2 and 3: 2 and 8
 wrong, bytes 0xb5, 0x42, 0x1a, 0xdc (old memory: the bug the 2 commits fix). So the old-disk-data bug is in stock too, and the fix's kernel
 removes the old-memory kind (runs 2-3 clean there). Both confirmed.
+
+## 2026-12-19: decisions, rebase, final runs
+- The old-disk-data bug (second bug above) is fixed by #1658 ("bfs: don't let reads see a file's new blocks before they are filled",
+  open): ReadAt() and the write_stat growth take fGapLock. TODO entry removed.
+- In-tree test (3-test.patch) NOT in the PR: its writer re-extends the file with pwrite(), which on BFS without #1658 shows old disk
+  data that the test cannot tell from old memory, so it would fail on main with the fix. In-tree tests are optional; the test stays here.
+- Branch file-cache-short-read-main: the two kernel commits cherry-picked onto main 76688df9fd (d7cf367389, 446e00e14c); diff byte-
+  identical to the tested c3c1adeb2c (file_cache.cpp unchanged on main since). Not pushed yet.
+- Completeness review (final diff): siblings VMVnodeCache::Read() (wrap clears all, harmless) and PrecacheIO::IOFinished() (pages behind
+  the end already out of the cache) need nothing; read_from_file(): toRead starts at bufferSize, user_memset for user buffers, its error
+  is returned; write_to_cache(): first-page clear mirrors the existing last-page code; off_t compared with off_t, fileSize - offset only
+  where positive (32/64-bit fine); no new locks; 80 columns.
+- Final A/B on main (bfs main + #1658 in both boots, so only the file_cache commits differ): x86_64 VM 108 (t155), x86 gcc2 VM 109
+  (queued after perf-scaling).
