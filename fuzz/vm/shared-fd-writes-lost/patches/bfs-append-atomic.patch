@@ -1,0 +1,114 @@
+From 1412dfa1e90ebc6e953ab1b3529c1b36e83f3a96 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Fri, 18 Dec 2026 19:35:51 -0600
+Subject: [PATCH] bfs: don't let two O_APPEND writes land at the same end of
+ the file
+
+bfs_write() read the file size for an O_APPEND write without a lock
+and only then called WriteAt(). Two writers appending to the same file
+through their own descriptors could both read the same size, and the
+second write overwrote the first: 6 processes appending 20000 lines
+each left about 20000 of the 120000 lines in the file.
+
+POSIX.1-2017 XSH write() requires that no file modification comes
+between moving the offset to the end of the file and the write.
+
+Inode::Append() now holds fGapLock exclusively from reading the size
+until the write is done; WriteAt() takes it again, which its write
+holder may do. The lock order stays as before: fGapLock, then the
+transaction, then fLock.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Inode.cpp | 22 +++++++++++++++++++
+ src/add-ons/kernel/file_systems/bfs/Inode.h   |  4 ++++
+ .../file_systems/bfs/kernel_interface.cpp     | 12 +++++-----
+ 3 files changed, 33 insertions(+), 5 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index de7ec1dfbe..009bab21d1 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -1712,6 +1712,28 @@ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
+ 	length differences of more than just 4 GB, and it never uses
+ 	the log, even if the INODE_LOGGED flag is set.
+ */
++/*!	Writes at the end of the file (O_APPEND). Holding fGapLock exclusively
++	from reading the size to the end of the write keeps another write from
++	growing the file in between: two appending writers would otherwise both
++	write at the same old end (POSIX.1-2017 XSH write(): no modification
++	between moving to the end and writing). WriteAt() takes fGapLock again,
++	which its write holder may do.
++*/
++status_t
++Inode::Append(Transaction& transaction, const uint8* buffer, size_t* _length)
++{
++	WriteLocker gapLocker(fGapLock);
++
++	off_t pos;
++	{
++		InodeReadLocker locker(this);
++		pos = Size();
++	}
++
++	return WriteAt(transaction, pos, buffer, _length);
++}
++
++
+ status_t
+ Inode::FillGapWithZeros(off_t pos, off_t newSize)
+ {
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.h b/src/add-ons/kernel/file_systems/bfs/Inode.h
+index 0f55ced15a..4e608d0339 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.h
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.h
+@@ -148,6 +148,8 @@ public:
+ 			status_t			ReadAt(off_t pos, uint8* buffer, size_t* length);
+ 			status_t			WriteAt(Transaction& transaction, off_t pos,
+ 									const uint8* buffer, size_t* length);
++			status_t			Append(Transaction& transaction,
++									const uint8* buffer, size_t* length);
+ 			status_t			FillGapWithZeros(off_t oldSize, off_t newSize);
+ 
+ 			status_t			SetFileSize(Transaction& transaction,
+@@ -267,6 +269,8 @@ private:
+ 				// WriteAt(): held exclusively by a write that grows the file
+ 				// (across the growth, zeroing the gap and its own data),
+ 				// shared by all others; always taken before fLock
++				// Append(): held exclusively from reading the size to the end
++				// of the write
+ 			Volume*				fVolume;
+ 			ino_t				fID;
+ 			BPlusTree*			fTree;
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index 1e8e8b8ea7..196f9d8a30 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -1470,16 +1470,18 @@ bfs_write(fs_volume* _volume, fs_vnode* _node, void* _cookie, off_t pos,
+ 
+ 	file_cookie* cookie = (file_cookie*)_cookie;
+ 
+-	if (cookie->open_mode & O_APPEND)
+-		pos = inode->Size();
+-
+ 	Transaction transaction;
+ 		// We are not starting the transaction here, since
+ 		// it might not be needed at all (the contents of
+ 		// regular files aren't logged)
+ 
+-	status_t status = inode->WriteAt(transaction, pos, (const uint8*)buffer,
+-		_length);
++	status_t status;
++	if ((cookie->open_mode & O_APPEND) != 0) {
++		status = inode->Append(transaction, (const uint8*)buffer, _length);
++	} else {
++		status = inode->WriteAt(transaction, pos, (const uint8*)buffer,
++			_length);
++	}
+ 	if (status == B_OK)
+ 		status = transaction.Done();
+ 	if (status == B_OK) {
+-- 
+2.56.1.windows.2
+

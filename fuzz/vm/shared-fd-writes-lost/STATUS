@@ -17,3 +17,29 @@ without a lock before WriteAt(). Two fixes planned:
  2. bfs: bfs_write() holds the gap lock exclusively from reading the size for O_APPEND through WriteAt() (rw_lock is recursive for
     its writer, and WriteAt takes it exclusively for a growing write anyway).
 Search 2026-12-18: RenkuOS PRs ("file position lock", "O_APPEND", "fd position"): none; Haiku, AirOS, r5os fd.cpp: pos unlocked.
+
+## Fixes, 2026-12-18 (two independent branches on main 76688df9fd)
+1. vfs-fd-position-lock 10bdbfdac1 "kernel/fs: give each write through a shared descriptor its own position" (3 files, +45):
+   file_descriptor gets a mutex pos_lock + atomic_pos; PositionLocker in fd.cpp held around common_vector_io, common_user_io,
+   _kern_read, _kern_write (only when pos == -1, i.e. the descriptor position is used), _user_seek, _kern_seek. get_new_fd() sets
+   atomic_pos for every seekable type except character devices. patches/vfs-fd-position-lock.patch
+2. bfs-append-atomic 1412dfa1e9 "bfs: don't let two O_APPEND writes land at the same end of the file" (3 files, +33/-5):
+   Inode::Append() holds fGapLock exclusively from reading Size() through WriteAt(); bfs_write() uses it for O_APPEND.
+   patches/bfs-append-atomic.patch
+Builds (VBox VM, x86_64): kernel.fdpos 1b74d66b, bfs.append bd0b5fa8, 0 warnings; mutex calls in fd.o, Inode::Append in Inode.o.
+
+Completeness review (2026-12-18):
+- all users of descriptor->pos: fd.cpp read/write/readv/writev (user + kernel) and both seeks locked; vfs.cpp file_seek/attr seek run
+  inside fd_seek (locked by the caller); get_new_fd init before the fd is published; checks for pos == -1 need no lock (set once).
+  normalize_flock() (fcntl F_SETLK, SEEK_CUR) reads pos unlocked: same as Linux (reads f_pos without f_pos_lock); not changed.
+- lifetime: descriptors only come from alloc_fd() (mutex_init) and go in put_fd()'s last-reference branch (mutex_destroy); the
+  disconnected branch doesn't free the struct. No other allocation of file_descriptor (grep sFileDescriptorCache, sizeof).
+- blocking: FIFOs/sockets have pos -1 (never lock); character devices (ttys, /dev/null...) excluded so a blocking tty read can't stop
+  a write; Linux sets FMODE_ATOMIC_POS for regular files and directories only - block devices are locked here, their reads don't wait
+  indefinitely. pread/pwrite (pos given) never lock, so database-style I/O is unchanged.
+- lock order: pos_lock is outermost (taken before any fs call, never taken inside one); page faults on the user buffer don't take it.
+- error paths: RAII, every return after the locker unlocks.
+- 32-bit: the 64-bit pos store was also tearable on 32-bit before; now ordered by the mutex. Struct grows by a mutex + bool.
+- O_APPEND siblings with the same unlocked size read: ext2, fat, ramfs, ntfs, nfs4, write_overlay (not changed; separate work).
+- bfs Append(): fGapLock taken before the transaction, as in WriteAt(); rw_lock allows its write holder to write- or read-lock again
+  (lock.cpp 556, 756); a zero-length append takes the read path inside WriteAt as holder.
