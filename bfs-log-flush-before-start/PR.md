@@ -18,7 +18,7 @@ Revert the commit. The on-disk format does not change, so volumes need no repair
 
 ## How this was tested
 
-All on main 76688df9fd or f64d4b9480 (no BFS change between them), with #1563 applied too.
+The hard resets and the speed runs were done on main f64d4b9480 (before #965) and build 3092, with #1563 applied too; the soak on main 76688df9fd.
 
 - Hard resets: 12 VM resets in a row under stress-ng load (filerace, rename, dentry, metamix), volume never repaired in between. The volume mounted after every reset, and `checkfs` found no used block marked as free and no block marked twice, in every round:
 
