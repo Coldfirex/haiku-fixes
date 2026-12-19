@@ -2,7 +2,7 @@
 # eb134d35 + bfs main 83642875, m = kernel main 0c089b9d + bfs main; we1.sh full on the scratch disk (scsi/0/0/0) each; the m run is
 # expected to loop (needs the hard stop of the rollback). Own snapshot, rollback after.
 S=$SCRATCH; W=$S/lapn/b170; C=$SCRATCH0/t15585/COORDINATION.md; SN=nvmm171-claude; DEV=/dev/disk/scsi/0/0/0/raw
-P() { timeout ${T:-120} ssh -i $HOME/.ssh/proxmox_root_ed25519 -o IdentitiesOnly=yes -o ConnectTimeout=10 root@192.168.250.240 "$1" < /dev/null; }
+P() { timeout ${T:-120} ssh -i $HOME/.ssh/proxmox_root_ed25519 -o IdentitiesOnly=yes -o ConnectTimeout=10 root@HOST "$1" < /dev/null; }
 V() { timeout ${T:-30} sh $S/vm8.sh "$1" < /dev/null 2>/dev/null; }
 Vin() { timeout 180 sh $S/vm8.sh "$1" 2>/dev/null; }
 up() { sleep 60; for i in $(seq 1 60); do m=$(V 'ps | grep -c "[b]in/sleep 999998"'); case "$m" in 0) return 0;; esac; sleep 10; done; return 1; }
