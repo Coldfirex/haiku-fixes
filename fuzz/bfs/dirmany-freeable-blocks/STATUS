@@ -1,0 +1,23 @@
+# checkfs: "4 blocks could be freed" after stress-ng dirmany (BFS, x86_64)
+
+Owner: nvmm-audit (alan-be). Started 2026-12-19. Seen before as "pre-existing" in fuzz/vm/shared-fd-writes-lost (soaks: checkfs rc 0,
+"4 blocks could be freed" in both the fixed and unfixed runs).
+
+## What "could be freed" means
+CheckVisitor::WriteBackCheckBitmap(): freed = superblock used_blocks - blocks marked in the check bitmap + missing. With 0 "not
+allocated" and 0 "already set", the 4 are either a used_blocks counter 4 too high or 4 bitmap bits no inode references.
+
+## Which stressor (VM 108, x86_64, SSD; kernel main 17bbcf27; each filesystem stressor alone 15 s x2, checkfs -c after each)
+- t145 bfs main: 0 up to dirdeep, 4 from dirmany on, unchanged through metamix; then checkfs panicked (put_vnode in
+  FileSystemVisitor::Next, the #1511 bug; submitted/bfs-visitor-vnode-refs/STATUS). No "no space" lines.
+- t151 c (main + #1511): dirmany alone on a fresh BFS 6 rounds: 0 each. Full list: 4 from dirmany on, final remount check 4, 0 panic.
+- t151 d (main + #1511 + #1495): fresh rounds 0,0,0,0,4,0; full list 4 from dirmany on, final 4, 0 panic. So #1495 (counters on
+  abort) does not fix it.
+- Laptop t150 soak (stress-ng filesystem class, 8 instances each, dirmany included): 0 could be freed.
+- The leak is not tied to indirect runs: the leaking fresh round (d dm5) had 24 direct runs, 0 indirect, the most data of the rounds
+  (8.45 MiB vs 6.7-7.0). After dirdeep the trees have indirect runs, and dirmany leaked in every such run (3 of 3).
+- Code read: indirect grow/shrink in Inode::_AddBlockRun/_ShrinkStream free and account the array correctly.
+
+## Next
+Diagnostic build (t152, not for submission): main + #1511 + a printer in WriteBackCheckBitmap (counter, counted, each differing
+bitmap bit) on checkfs -c; loop dirmany on fresh volumes until a round leaks, then hexdump the differing blocks to see what they held.
