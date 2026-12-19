@@ -54,9 +54,10 @@ uses it needs a kernel that has it.
 #1593 (page writer rests when it can write nothing): merge that one first.
 This change lets the vnode undertaker free more nodes. Without #1593, a
 write that holds the BFS journal and waits for the page writer quota can
-still block the undertaker on the journal while the page writer cannot
-write that node's pages (seen on x86_gcc2 without #1593). Every run below
-except the FAT soak included #1593.
+block the undertaker on the journal while the page writer cannot write
+that node's pages. This circle happens on main without either change; a
+32-bit FAT soak with this change but without #1593 hit it after 15 minutes.
+Every run below included #1593, except the x86_64 FAT soak.
 
 ## Revert plan
 

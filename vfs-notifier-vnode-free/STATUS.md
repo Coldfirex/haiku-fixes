@@ -221,3 +221,20 @@ evidence/fat-soak-ab-108-x86_64-2026-12-19.txt. VM rolled back to stock after.
 
 - 2026-12-19: PR.md: "Depends on #1593" and the test summary written. Open before the PR: 32-bit FAT soak (nfn-fix, queued on
   VM 109), x86_gcc2 build of fs_shell tools and userlandfs server, a fresh REVIEW.md/duplicate check on the current main, rebase.
+
+## 32-bit FAT soak without #1593: hang on the journal circle (2026-12-19, VM 109)
+Stack nfn-fix: the x86_64 "fix" stack above (this change + FAT stack + #1686 + #1592, no #1593), x86_gcc2, kernel
+2e6f828d, bfs 7129d0b1, fat 5acb7dcb, proven in place; negtrunc PASS on FAT and BFS; checkfs -c /boot exit 0 before.
+Hung about 15 minutes in (phase 2: revio 1 + filerace 2, plus copies). Both vCPUs busy, almost no disk I/O, no ssh.
+Kernel debugger (evidence/hang-without-1593-109-x86-2026-12-19.txt):
+- stress-ng 1578 holds "bfs journal" of /boot: bfs_write -> Inode::WriteAt -> cache_io -> WaitIfOverQuota (queue 0x80a51518);
+- page writer 55 (/dev/disk/scsi/1/0) waits with a 3 s timeout in _PageWriter, so it loops without writing;
+- vnode undertaker 16: free_vnode -> bfs_remove_vnode -> Transaction::Start, waits for the journal;
+- low resource manager 12: free_unused_vnodes -> bfs_put_vnode -> Transaction::Start, waits for the journal;
+- cp, syslog_daemon and 15 more stress-ng threads wait for the journal.
+This is the circle of page-writer-busy-vnode-deadlock/README.md, which #1593 breaks, and what "Needs
+page-writer-unwritable-rest first" above predicted for this change without #1593. The x86_64 FAT soak without #1593 did
+not hit it (one run). Not a FAT or notifier bug: the circle also happens on stock main (that README).
+After the reset: checkfs -c /boot exit 0, 0 not allocated, 0 already set ("could be freed" 536164 -> 3447792: files open or
+removed-but-open at the reset). VM rolled back to stock. Soak output: evidence/hang-without-1593-109-x86-2026-12-19-soak.txt.
+Next: the same 32-bit FAT soak with #1593 added (branch = nfn-fix + #1593), when VM 109 is free again.

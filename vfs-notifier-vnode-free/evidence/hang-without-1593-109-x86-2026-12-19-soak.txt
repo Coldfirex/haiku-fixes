@@ -1,0 +1,112 @@
+negtrunc built
+7ee4c71a block_cache: a block whose read failed is not being read any more
+6f269200 kernel/fs: do not free a vnode in the I/O notifier
+3da04ae6 vfs: reject a negative size in write_stat
+fa279bd1 fat: write back only the changed bytes of a multi-sector buf
+fix: block cache fix calls 9
+fix: put_vnode_async vfs 2 fat 1; #1657 discard calls 2
+jam 1 08:53
+jam 0 08:55
+BUILT fix kernel 2e6f828d bfs 7129d0b1 fat 5acb7dcb
+    upgrade package haiku-r1~beta6_hrev60072_2732-1 to r1~beta6_hrev60072_2732-9443 from local file
+== fix: kernel 2e6f828d bfs 7129d0b1 fat 5acb7dcb in place
+== fix: negtrunc FAT
+write at 0: 4096 ok; size 4096
+ftruncate(-1): -1 errno Invalid Argument; size 4096
+truncate(-1): -1 errno Invalid Argument; size 4096
+write at 4096: 4096 ok; size 8192
+empty file ftruncate(-1): -1 errno Invalid Argument; size 0
+write at 0: 4096 ok; size 4096
+NEGTRUNC PASS
+== fix: negtrunc BFS
+write at 0: 4096 ok; size 4096
+ftruncate(-1): -1 errno Invalid Argument; size 4096
+truncate(-1): -1 errno Invalid Argument; size 4096
+write at 4096: 4096 ok; size 8192
+empty file ftruncate(-1): -1 errno Invalid Argument; size 0
+write at 0: 4096 ok; size 4096
+NEGTRUNC PASS
+== fix: checkfs -c /boot before the soak
+        330798 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	536164 blocks could be freed
+
+	files		299612
+	directories	28457
+	attributes	1663
+	attr. dirs	1019
+	indices		47
+
+	direct block runs		325457 (11.98 GiB)
+	indirect block runs		742 (in 78 array blocks, 6.59 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== fix: soak start 09:00:46
+== soak log read after the reset (soak hung in phase 2):
+2e6f828d
+kernel 2e6f828d
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate15UninitializeJob
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate13InitializeJob
+        bfs   79.9 GiB  59.7 GiB QAM-P-W    25% /dev/disk/scsi/1/0/0/1  
+scratch:  Total Blocks:    4.0 GiB (1046526 blocks)
+== revio 09:00:52
+   FAT free blocks: start 1046522 min 121400 end 751609 (59 samples)
+   pwsoak: skipped: 0;passed: 1: revio (1);failed: 1: revio (1);
+stress-ng: fail:  [455] revio: ftruncate failed, errno=-2147459065 (No space left on device)
+stress-ng: error: [440] revio: [455] terminated with an error, exit status=2 (stressor failed)
+   pwsoak-boot: skipped: 0;passed: 2: revio (2);failed: 0;
+== filerace 09:10:54
+/boot/home/free-filerace.log: 751609 min 235477 end 618159 n 17
+/boot/home/free-revio.log: 1046522 min 121400 end 751609 n 59
+-rw-r--r-- 1 user root 126 Dec 19 09:10 /boot/home/pwsoak-filerace-pwsoak-boot.log
+-rw-r--r-- 1 user root 317 Dec 19 09:11 /boot/home/pwsoak-filerace-pwsoak.log
+-rw-r--r-- 1 user root 653 Dec 19 09:10 /boot/home/pwsoak-revio-pwsoak-boot.log
+-rw-r--r-- 1 user root 854 Dec 19 09:10 /boot/home/pwsoak-revio-pwsoak.log
+== /boot/home/pwsoak-filerace-pwsoak-boot.log
+== /boot/home/pwsoak-filerace-pwsoak.log
+stress-ng: fail:  [1564] revio: ftruncate failed, errno=-2147459065 (No space left on device)
+stress-ng: error: [1554] revio: [1564] terminated with an error, exit status=2 (stressor failed)
+== /boot/home/pwsoak-revio-pwsoak-boot.log
+stress-ng: info:  [443] skipped: 0
+stress-ng: info:  [443] passed: 2: revio (2)
+stress-ng: info:  [443] failed: 0
+== /boot/home/pwsoak-revio-pwsoak.log
+stress-ng: fail:  [455] revio: ftruncate failed, errno=-2147459065 (No space left on device)
+stress-ng: error: [440] revio: [455] terminated with an error, exit status=2 (stressor failed)
+stress-ng: info:  [440] skipped: 0
+stress-ng: info:  [440] passed: 1: revio (1)
+stress-ng: info:  [440] failed: 1: revio (1)
+
+== fix: checkfs -c /boot after the hang (reset)
+        330935 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	3447792 blocks could be freed
+
+	files		299730
+	directories	28476
+	attributes	1663
+	attr. dirs	1019
+	indices		47
+
+	direct block runs		325569 (12.04 GiB)
+	indirect block runs		813 (in 82 array blocks, 6.65 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== scratch FAT after the reset
+dev /dev/disk/scsi/0/0/0/raw
+ Total Blocks:    4.0 GiB (1046526 blocks)
+  Free Blocks:    8.0 KiB (2 blocks)
+  Total Nodes: 9223372036854775807
+   Free Nodes: 9223372036854775807
+total 131104
+drwxr-xr-x 1 user root     4096 Dec 31  1979 .
+drwxrwxrwx 1 user root    18432 Dec 19 10:38 ..
+drwxr-xr-x 1 user root     4096 Dec 19 09:00 RECYCLED
+-rw-r--r-- 1 user root 33554432 Dec 19 09:13 copy0
+-rw-r--r-- 1 user root 33554432 Dec 19 09:12 copy1
+-rw-r--r-- 1 user root 33554432 Dec 19 09:13 copy2
+-rw-r--r-- 1 user root 33554432 Dec 19 09:13 copy3
+drwxr-xr-x 1 user root     4096 Dec 19 09:10 s
+131088	/tmp/fm
