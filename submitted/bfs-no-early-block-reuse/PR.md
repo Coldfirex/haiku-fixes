@@ -1,7 +1,7 @@
 Title: bfs: make fsync() durable, and don't reuse freed blocks too early
 Branch: bfs-no-early-block-reuse (d0a68b64f7, on #1495, #1563 and bfs-log-flush-before-start, main 76688df9fd)
 
-Depends on #1495, #1563 and #1717; the first three commits of the branch are those PRs. This PR is the last three commits.
+Depends on #1495, #1563 and #1717; the first three commits of the branch are those PRs. This PR is the last three commits. The size check counts all six (1131 lines); the three commits of this PR are 928 lines (+890 -38), and it passes once the others are merged.
 
 After a crash, BFS replays its log and goes back to the state of the last log entry. Two things made that state lose data that had been written and synced:
 
