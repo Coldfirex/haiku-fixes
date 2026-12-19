@@ -78,3 +78,8 @@ Evidence evidence/laptop-t141/, tests/atgc141.sh. Stock 3092 restored after (088
 - §9: 1 error paths: ReadFileAt returns the same status as ReadAt; 2 locks: gap lock shared, order gap -> transaction -> inode as
   everywhere else after #1658, checked against the in-transaction caller (CheckVisitor) by the checkfs-during-growth test; 3 nothing
   allocated; 5 on-disk input: unchanged; 6 widths: off_t/size_t; 8 no ABI change; 10 reproduction and after-fix in the PR.
+
+## Soak, laptop t143, 2026-12-19 00:11-00:24 (Dell XPS 15 9560, x86_64, USB disk): main kernel 17bbcf27 + bfs main+#1658+attr 2591f1f9
+(the PR code, without #1511; md5 proven). stress-ng 0.21.04 --class filesystem --seq 0 -t 15s on a fresh BFS: passed 248 (8 instances
+each), failed 0, untrustworthy 0, rc 3 (skipped stressors); checkfs rc 0, 0/0/0; 0 panic lines. Stock 3092 restored after.
+Evidence evidence/laptop-t143-soak.txt, tests/t143.sh sn143.sh. Left: 32-bit soak (VM 109 t144, queued after perf-scaling).
