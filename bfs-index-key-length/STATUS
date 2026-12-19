@@ -26,3 +26,12 @@ Completeness review (a54bc2fd33):
 - IsValidKeyLength() stays inside #if !_BOOT_MODE, like before; boot loader doesn't use it. fs_shell/bfs_shell build the same files.
 - Locks: unchanged (tree accessed under the same index node write lock). 32/64-bit: uint16/size_t lengths <= 256. 80 cols, style.
 Next: laptop A/B t166 (queued behind bfs-reset), VM 109 32-bit when free, VM 108 soak, PR.md, REVIEW.md.
+2026-12-19 laptop t166 (real hardware, x86_64, USB disk, fresh BFS 2048-byte blocks), kl2.sh (evidence/laptop-t166-*):
+  stock 3092 (bfs 444af93b) 60 s: all 8 cases (int32/int64/float/double index, "inode" and "file") "short attribute could not be
+    removed" (rmattr: Invalid Argument); checkfs 0/0/0.
+  f kernel m92 a3fd6ca0 + bfs main 83642875: the same 8 failures; soak 13813 steps; checkfs 0/0/0; 0 panics.
+  g kernel m92 + bfs.kl 932dad73: all 8 ok (added, overwritten short<->long with query checks, removed; removed after remount);
+    soak 13839 steps 0 bad (index holds exactly the long values after every step); checkfs 0/0/0; 0 panics.
+  Test flaws found (mine): rmattr exits 0 even when it fails, so the soak's removal check never fired (index checks valid); and the
+  "file" cases' 60 x 10-byte padding still fit the inode (checkfs: attributes 0), so attribute files were not exercised. Fixed in
+  kl2.sh (listattr checks, 30 x 100-byte padding, soak files s0-s9 padded); rerun as t167 (stock run + g).
