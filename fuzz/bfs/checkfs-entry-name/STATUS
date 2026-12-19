@@ -38,4 +38,17 @@ RenkuOS PRs ("FileSystemVisitor", "OpenInodeFailed", "checkfs could not be opene
 (#1511 stack path, #1512 directory cycles; neither changes the entry path). Upstream Haiku master, AirOS (airos-works/haiku master),
 R5OS (r5-operating-system/r5os main, haiku/ tree): same `continue`. R5OS #5512 (open) changes BFSAddOn/CheckVisitor but not this path.
 
-## Testing: VM 109 t146 (32-bit, running): main vs fix builds of bfs + bfs disk-system add-on, cr146.sh each, soak on the fix.
+
+## 32-bit, VM 109 (x86_gcc2), 2026-12-19, t148 (third try)
+t146 hung at the first boot: only bfs was replaced, and bfs from main needs block_cache_set_num_blocks, which the stock 2732 kernel lacks
+(symcheck afterwards: exactly that one missing). t147 replaced the kernel too, but the bfs disk-system add-on from main needs newer libbe
+(BMutablePartition::ID), so mkfs/checkfs failed; stopped and rolled back by hand. t148: kernel_x86 = main 3e87b746 in both; disk-system
+add-on built from c95e3026c6 (the 2732 source) with the BFSAddOn hunk (patches/ds-hunk-for-2732.patch; same code as on main). Builds
+0 warnings; md5 of kernel, bfs and add-on proven after each boot; tests/cr148.sh fails loudly if mkfs fails.
+- c0 kernel main + bfs main 03eb478a + stock add-on a18ea7a4: find 3 errors (f03 f04 f10); checkfs: "f05 (inode = 1048586)" and
+  "g (inode = 1572864)", could not be opened (same as stock); files 8; checkfs rc 0.
+- c1 kernel main + bfs fix 09ebe7a0 + add-on fix 39d341e4: find 3 errors; checkfs: "f03 (inode = 1048584)", "f04 (inode = 1048585)",
+  "f10 (inode = 1048591)", could not be opened; files 8 (unchanged); checkfs rc 0. Soak (stress-ng filesystem class, mkfs and checkfs
+  through the new add-on): 62 passed, 0 failed, checkfs 0/0/0; 0 panic lines both boots.
+Evidence evidence/v109-t148-*.txt, tests/t148.sh b148.sh cr148.sh. Left: x86_64 (VM 108 or laptop, with main kernel and an add-on from
+the stock source: laptop 3092 = 535b0729ea), REVIEW.md, PR.md.
