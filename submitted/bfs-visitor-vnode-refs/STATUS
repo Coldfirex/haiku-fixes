@@ -52,3 +52,7 @@ Matches #1511's first commit: Next() pushes the attribute directory and calls at
 vnode failed, and puts that reference again when it pops it. Both vCPUs then spun in KDL (no picture on the VM's screen); the panic was
 only in /var/log/previous_syslog after a qm reset. Evidence: evidence/v109-atgc-panic-main1658.txt.
 Next: the same test with #1511 stacked (t140b c5 = main + #1658 + #1511, c6 = + attribute fix + #1511), result here and on the PR.
+Result (2026-12-19): the 32-bit c5/c6 builds failed (devel packages were uninstalled on VM 109), so the same test ran with x86_64 builds
+on the laptop (t141, real hardware, USB disk): bfs main + #1658 + #1511 (212f36d1) 272 checkfs runs during attribute growth, and
++ attribute fix + #1511 (d1ea5b0a) 269 runs: no panic, no "is busy" loop, none hung, all rc 0. Evidence
+fuzz/bfs/attr-read-growing/evidence/laptop-t141/. Posted as a comment on #1511.
