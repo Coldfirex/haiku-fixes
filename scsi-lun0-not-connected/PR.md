@@ -1,4 +1,4 @@
-<!-- DRAFT 2026-12-20, not posted. Branch scsi-lun0-not-connected: 8c9bc994ca on main 5e6e94a9e7. Rows filled (t191, t193, t194). -->
+<!-- DUPLICATE OF #1613, DO NOT POST. DRAFT 2026-12-20, not posted. Branch scsi-lun0-not-connected: 8c9bc994ca on main 5e6e94a9e7. Rows filled (t191, t193, t194). -->
 scsi: fix drives not detected on virtio-scsi, for non-zero luns
 
 A cherry-pick of Haiku ce17eedf6b by Jérôme Duval (Haiku #17059), unchanged.
