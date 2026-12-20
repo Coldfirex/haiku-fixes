@@ -1,5 +1,5 @@
-<!-- DRAFT 2026-12-20, not posted. Branch bfs-init-remove-vnode: e0875e1f84 on main 5e6e94a9e7. Before posting: t195 (x86 gcc2,
-VM 109) and t194 (x86_64, VM 108) rows filled from the runs, evidence in hf. Merge after #1592. -->
+<!-- DRAFT 2026-12-20, not posted. Branch bfs-init-remove-vnode: e0875e1f84 on main 5e6e94a9e7. Rows filled (t195, t194). Before posting: the stress/soak campaign
+(fs rule). Merge after #1592. -->
 bfs: don't remove a vnode when creating an inode fails during mkfs
 
 Merge after #1592: without it, mkfs after a read error no longer panics but hangs (see below).
@@ -41,10 +41,10 @@ Kernel from main 76688df9fd + #1592, BFS from the same tree with and without thi
 | | without the change | with the change |
 |---|---|---|
 | x86 gcc2 VM: mkfs after a read error (2732 `scsi_periph`) | kernel panic (page fault in `remove_vnode()`) | mkfs exits 1 ("General system error"), system keeps running, no panic in the serial log |
-| x86_64 VM: the same | X64-BEFORE | X64-AFTER |
-| x86 gcc2 / x86_64: mkfs, 2 x 256 MiB written, remount, md5, `checkfs -c` (main `scsi_periph`) | | x86 gcc2: mkfs ok, md5 same, `checkfs` exit 0 (virtio-scsi and AHCI) / X64-IO |
+| x86_64 VM: the same | kernel panic | mkfs exits 1 ("General system error"), system keeps running, no panic in the serial log |
+| x86 gcc2 / x86_64: mkfs, 2 x 256 MiB written, remount, md5, `checkfs -c` (main `scsi_periph`) | | x86 gcc2: mkfs ok, md5 same, `checkfs` exit 0 (virtio-scsi and AHCI); x86_64: the same |
 
-The x86 gcc2 I/O row ran on the kernel from main without #1592 (no read error occurs there).
+The x86 gcc2 I/O row ran on the kernel from main without #1592, the x86_64 one with it; no read error occurs there.
 
 Assisted-by: Claude Opus 5.5
 

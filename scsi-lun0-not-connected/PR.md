@@ -1,5 +1,4 @@
-<!-- DRAFT 2026-12-20, not posted. Branch scsi-lun0-not-connected: 8c9bc994ca on main 5e6e94a9e7. Before posting: t194 (x86_64,
-VM 108) rows filled. -->
+<!-- DRAFT 2026-12-20, not posted. Branch scsi-lun0-not-connected: 8c9bc994ca on main 5e6e94a9e7. Rows filled (t191, t193, t194). -->
 scsi: fix drives not detected on virtio-scsi, for non-zero luns
 
 A cherry-pick of Haiku ce17eedf6b by Jérôme Duval (Haiku #17059), unchanged.
@@ -31,8 +30,8 @@ The SCSI bus manager was built from main 76688df9fd with and without this commit
 |---|---|---|
 | x86 gcc2 VM, disk at LUN 1 | not found | found as `/dev/disk/scsi/0/0/1/raw`; I/O check: md5 same, `checkfs` exit 0 |
 | x86 gcc2 VM, disk on AHCI | found | found; I/O check: md5 same, `checkfs` exit 0 |
-| x86_64 VM, disk at LUN 1 | not found | X64-LUN1 |
-| x86_64 VM, disk on AHCI | found | X64-AHCI |
+| x86_64 VM, disk at LUN 1 | not found | found as `/dev/disk/scsi/0/0/1/raw`; I/O check: md5 same, `checkfs` exit 0 |
+| x86_64 VM, disk on AHCI | found | found; I/O check: md5 same, `checkfs` exit 0 |
 
 The I/O check on virtio-scsi ran with `scsi_periph` from main (2267f98fa8); with the older one a read past the end of the disk switches it to 6 byte commands, which cannot address more than 1 GiB.
 

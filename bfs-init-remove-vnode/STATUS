@@ -64,3 +64,10 @@ Stock 2732 scsi_periph, disk at virtio-scsi LUN 0, past-end dd probe, then mkfs:
                commands only, so the read of the last MiB fails too). Not a result about the fix.
 Note: mkfs reports B_ERROR ("General system error"), not the read error: Volume::Initialize() returns it through Inode::Create();
 the error code is not part of this fix. PR text says "fails with an error".
+
+## t194, VM 108 x86_64 (SSD host), 2026-12-20: kernel 76688df9fd + #1592 (VBox kernel.k a3fd6ca0), bfs.base 83642875, bfs.fix 9dfaad8f
+Same method as t195, stock 2732 scsi_periph, disk at LUN 0: R1 bfs.base: PANIC in the serial log 2 min after the start. R2 bfs.fix:
+"mkfs exit 1 ... General system error", VM answers. Then (R3/R4, scsi port + scsi_periph 2267f98fa8): io193 mkfs ok, md5 same,
+checkfs exit 0 on virtio-scsi LUN 1 and on AHCI. No PANIC lines in R2-R4 boots. Rollback clean (config md5 c83c685c).
+Both arches done: before = panic, after = clean mkfs failure (with #1592). Left: the stress/soak campaign the fs rule asks for
+(mkfs/mount cycles and a BFS load on bfs.fix, both arches, plus repeated failing mkfs). Then a PR, "merge after #1592".
