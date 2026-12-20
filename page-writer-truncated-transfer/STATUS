@@ -33,3 +33,10 @@ haiku/haiku vm_page_writer.cpp: unchanged. airos-works/haiku: fixed by 2771f1d3e
 - 80 columns, diff --check clean (only the changed file is committed; the worktree's CRLF noise is not).
 Tests to do: laptop A/B (kernel.m vs kernel.pw, trfs 5 min: failed-page lines), x86_64 and 32-bit VM runs with checkfs and data
 checks, soak (cache rule).
+
+## t197 laptop A/B, 2026-12-20 (real hardware: USB disk Seagate 1.82 TB, fresh BFS, trfs 300 s, 4 threads; loaded md5s checked)
+A = kernel 76688df9fd + #1592 (a3fd6ca0) + bfs 76688df9fd (83642875): 12411 "Failed to write page" lines, 9550 distinct pages;
+low resource lines 0; unmounted; checkfs exit 0.
+B = kernel 76688df9fd + this fix (c34640fa) + the same bfs: 0 lines; low resource 0; unmounted; checkfs exit 0.
+(#1592 only changes failed block reads; there were none.) Stock 3092 baseline b196: 14158 lines (11803 distinct), checkfs 0;
+iomix and hdd(fsync) 0 lines each. B3 (trfs + iomix + hdd on B) running.
