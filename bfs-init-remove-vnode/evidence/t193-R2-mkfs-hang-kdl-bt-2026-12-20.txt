@@ -1,0 +1,31 @@
+IPv4::getsockopt(): get unknown option: 1
+IPv4::getsockopt(): get unknown option: 1
+Keyboard Requested Halt.
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 2 "idle thread 2" running on CPU 1
+kdebug> bt 444
+stack trace for thread 444 "mkfs"
+    kernel stack: 0x81806000 to 0x8180a000
+      user stack: 0x71a83000 to 0x75a83000
+frame               caller     <image>:function + offset
+ 0 818097ec (+  80) 8008abd1   <kernel_x86> thread_block + 0x101
+ 1 8180982c (+  64) 800586fd   <kernel_x86> ConditionVariableEntry<0x81809870>::Wait(uint32: 0x0 (0), int64: 0) + 0xcd
+ 2 8180989c (+ 112) 80050dd0   <kernel_x86> block_cache_delete + 0x100
+ 3 818098bc (+  32) 81580c9a   <bfs> DeviceOpener::~DeviceOpener() + 0x2a
+ 4 8180995c (+ 160) 815946a0   <bfs> Volume<0x81809ba4>::Initialize(int32: 42, char const*: 0x82881800 "io193", uint32: 0x800 (2048), uint32: 0x0 (0)) + 0x90
+ 5 81809e7c (+1312) 81595aa8   <bfs> bfs_initialize[clone .part.0] (int32: 0, int32: 0, char const*: 0x82881800 "io193", char const*: 0x0 "<NULL>", int64: 4294967296, int32: 0) + 0x88
+ 6 81809edc (+  96) 800f1be5   <kernel_x86> BPrivate::DiskDevice::KFileSystem<0x82f783e0>::Initialize(BPrivate::DiskDevice::KPartition*: 0x82881e00, char const*: 0x82881800 "io193", char const*: 0x0 "<NULL>", int32: 0) + 0x75
+ 7 81809f4c (+ 112) 800eac02   <kernel_x86> _user_initialize_partition + 0x532
+ 8 81809fa8 (+  92) 801661b5   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x81809fa8 (end = 0x8180a000)
+ eax 0x11b         ebx 0xded740       ecx 0x75a8220c  edx 0x7bd3f114
+ esi 0x3fdb360     edi 0x0            ebp 0x75a82258  esp 0x81809fdc
+ eip 0x7bd3f114 eflags 0x202     user esp 0x75a8220c
+ vector: 0x63, error code: 0x0
+ 9 75a82258 (+   0) 7bd3f114   <commpage> commpage_syscall + 0x04
+10 75a82298 (+  64) 00d02b90   </boot/system/lib/libbe.so> BPrivate::DiskDeviceJobQueue<0x75a822e8>::Execute() + 0x7c
+11 75a82308 (+ 112) 00d00256   </boot/system/lib/libbe.so> BDiskDevice<0x75a82390>::CommitModifications(true, BMessenger: 0x75a82358, BMessenger: 0x430001) + 0x9e
+12 75a823b8 (+ 176) 00436037   </boot/system/bin/mkfs> FsCreator<0x75a823f4>::Run() + 0xd73
+13 75a82478 (+ 192) 00435216   </boot/system/bin/mkfs> main + 0x1ca
+14 75a824a8 (+  48) 00434e4b   </boot/system/bin/mkfs> _start + 0x5b

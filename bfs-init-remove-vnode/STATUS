@@ -43,3 +43,13 @@ t192 B (kernel main 3e87b746, scsi port, stock 2732 bfs + scsi_periph, disk at L
 0x42 on the main kernel). Both traces: evidence/t192-A-serial-panic-2026-12-20.txt. PR.md draft written (rows from t193/t194 to fill).
 t192 C (same, disk back at LUN 0): the same panic. So 3 of 3 runs with the 2732 scsi_periph and the past-end probe panicked in
 mkfs (A stock, B and C main kernel). Rollback clean. Run log: evidence/t192-run-2026-12-20.txt.
+
+## t193 R1/R2 (VM 109 x86 gcc2, kernel main 3e87b746 = 76688df9fd, bfs built on the VM: base 03eb478a, fix ad2fc5d5), 2026-12-20
+R1 bfs.base, stock 2732 scsi_periph, disk at LUN 0, past-end probe then mkfs: PANIC (same trace), caught from the serial log in 2 min.
+R2 bfs.fix, same: no panic, but mkfs never returns (0 % CPU, 14+ min). KDL bt 444 (Alt+SysRq+D via qm sendkey): thread_block <-
+ConditionVariableEntry::Wait <- block_cache_delete + 0x100 <- DeviceOpener::~DeviceOpener <- Volume::Initialize <- bfs_initialize.
+Cause: get_cached_block() frees a block whose read failed without mark_block_unbusy_reading(), so busy_reading_count stays 1 and
+block_cache_delete() waits for ever: fixed by my open #1592 (block_cache: finish a block's read when it fails, too), not in main.
+So mkfs after a read error needs both: this fix (no panic) and #1592 (no hang). The PR is stacked on / to be merged after #1592.
+Next: 32-bit kernel main + #1592 built on VM 109; A/B bfs.base vs bfs.fix on it (expect panic vs. "mkfs exit 1" and alive).
+Evidence: evidence/t193-R2-mkfs-hang-kdl-bt-2026-12-20.txt.
