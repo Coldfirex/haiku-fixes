@@ -1,0 +1,24 @@
+From f1da159e958786ed67eaf80d9fe6fac521ee397a Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 19 Dec 2026 19:27:08 -0600
+Subject: [PATCH] TEST ONLY: note a detached sub transaction
+
+---
+ src/add-ons/kernel/file_systems/bfs/Journal.cpp | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+index 82487ebe8a..d21c32d34e 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+@@ -854,6 +854,7 @@ Journal::_WriteTransactionToLog()
+ 		if (_HasSubTransaction() && cache_blocks_in_main_transaction(
+ 				fVolume->BlockCache(), fTransactionID) < (int32)fLogSize - 1) {
+ 			detached = true;
++			dprintf("bfs-test: detached sub transaction\n");
+ 		} else if (!_HasSubTransaction()) {
+ 			// We created a transaction larger than one we can write back to
+ 			// disk - the only option we have (besides risking disk corruption
+-- 
+2.56.1.windows.2
+

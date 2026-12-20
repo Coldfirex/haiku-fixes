@@ -1,0 +1,183 @@
+From 67ec09b41d766f410e70a9c82de8b32a74141929 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 19 Dec 2026 19:26:00 -0600
+Subject: [PATCH] TEST ONLY: fs_shell fail_writes with byte-range exceptions
+
+---
+ src/tools/fs_shell/fssh.cpp              | 26 ++++++++++
+ src/tools/fs_shell/partition_support.cpp | 65 ++++++++++++++++++++++++
+ src/tools/fs_shell/partition_support.h   |  6 +++
+ src/tools/fs_shell/uio.cpp               |  6 +++
+ src/tools/fs_shell/unistd.cpp            |  2 +
+ 5 files changed, 105 insertions(+)
+
+diff --git a/src/tools/fs_shell/fssh.cpp b/src/tools/fs_shell/fssh.cpp
+index 24bd0dad60..7a61e23ec5 100644
+--- a/src/tools/fs_shell/fssh.cpp
++++ b/src/tools/fs_shell/fssh.cpp
+@@ -1303,6 +1303,31 @@ command_rm(int argc, const char* const* argv)
+ }
+ 
+ 
++static fssh_status_t
++command_fail_writes(int argc, const char* const* argv)
++{
++	if (argc == 1) {
++		printf("failed writes: %d\n", (int)count_failed_writes());
++		return FSSH_B_OK;
++	}
++	if (argc % 2 != 0) {
++		fprintf(stderr, "Usage: %s [<count> [<offset> <length>]...]\n"
++			"The next <count> device writes fail with an I/O error; -1 makes all\n"
++			"of them fail, 0 ends it. Writes completely within one of the given\n"
++			"byte ranges still work. Without arguments, prints how many writes\n"
++			"failed so far. For testing file systems.\n", argv[0]);
++		return FSSH_B_BAD_VALUE;
++	}
++
++	set_failing_writes(strtol(argv[1], NULL, 0));
++	for (int i = 2; i + 1 < argc; i += 2) {
++		add_failing_writes_exception(strtoll(argv[i], NULL, 0),
++			strtoll(argv[i + 1], NULL, 0));
++	}
++	return FSSH_B_OK;
++}
++
++
+ static fssh_status_t
+ command_sync(int argc, const char* const* argv)
+ {
+@@ -1608,6 +1633,7 @@ register_commands()
+ 		command_chmod,		"chmod",		"change file permissions",
+ 		command_cp,			"cp",			"copy files and directories",
+ 		command_cat,		"cat",			"concatenate file(s) to stdout",
++		command_fail_writes,	"fail_writes",	"make device writes fail (for testing)",
+ 		command_help,		"help",			"list supported commands",
+ 		command_info,		"info",			"prints volume informations",
+ 		command_ioctl,		"ioctl",		"ioctl() on root, for FS debugging only",
+diff --git a/src/tools/fs_shell/partition_support.cpp b/src/tools/fs_shell/partition_support.cpp
+index 7843f5162d..a1e805d4d7 100644
+--- a/src/tools/fs_shell/partition_support.cpp
++++ b/src/tools/fs_shell/partition_support.cpp
+@@ -172,6 +172,71 @@ to_platform_seek_mode(int fsshWhence)
+ }
+ 
+ 
++// #pragma mark - write failure injection (for testing)
++
++
++static int32_t sFailingWrites = 0;
++static int32_t sFailedWrites = 0;
++static const int32_t kMaxExceptions = 4;
++static fssh_off_t sExceptionOffset[kMaxExceptions];
++static fssh_off_t sExceptionLength[kMaxExceptions];
++static int32_t sExceptionCount = 0;
++
++
++/*!	The next \a count device writes fail with an I/O error; -1 makes all of
++	them fail, 0 ends it. Lets tests check how a file system copes with a
++	device that stops accepting writes.
++*/
++void
++set_failing_writes(int32_t count)
++{
++	sFailingWrites = count;
++	sExceptionCount = 0;
++}
++
++
++/*!	Writes that lie completely within [offset, offset + length) do not fail.
++	Lets tests fail only some parts of a device (for example everything but
++	a file system's log). set_failing_writes() clears the exceptions.
++*/
++void
++add_failing_writes_exception(fssh_off_t offset, fssh_off_t length)
++{
++	if (sExceptionCount < kMaxExceptions) {
++		sExceptionOffset[sExceptionCount] = offset;
++		sExceptionLength[sExceptionCount] = length;
++		sExceptionCount++;
++	}
++}
++
++
++/*!	Returns the number of writes that were made to fail so far. */
++int32_t
++count_failed_writes()
++{
++	return sFailedWrites;
++}
++
++
++/*!	Returns whether the current write must fail; sets errno if so. */
++bool
++inject_write_failure(fssh_off_t pos, fssh_off_t length)
++{
++	if (sFailingWrites == 0)
++		return false;
++	for (int32_t i = 0; i < sExceptionCount; i++) {
++		if (pos >= sExceptionOffset[i]
++			&& pos + length <= sExceptionOffset[i] + sExceptionLength[i])
++			return false;
++	}
++	sFailedWrites++;
++	if (sFailingWrites > 0)
++		sFailingWrites--;
++	errno = EIO;
++	return true;
++}
++
++
+ }	// namespace FSShell
+ 
+ 
+diff --git a/src/tools/fs_shell/partition_support.h b/src/tools/fs_shell/partition_support.h
+index c4dd5c7196..bca65af456 100644
+--- a/src/tools/fs_shell/partition_support.h
++++ b/src/tools/fs_shell/partition_support.h
+@@ -22,6 +22,12 @@ void	restricted_file_closed(int fd);
+ int		restricted_file_restrict_io(int fd, fssh_off_t& pos, fssh_off_t size);
+ void	restricted_file_restrict_stat(struct fssh_stat* st);
+ 
++// for testing file systems: make device writes fail
++void	set_failing_writes(int32_t count);
++void	add_failing_writes_exception(fssh_off_t offset, fssh_off_t length);
++int32_t	count_failed_writes();
++bool	inject_write_failure(fssh_off_t pos, fssh_off_t length);
++
+ 
+ }	// namespace FSShell
+ 
+diff --git a/src/tools/fs_shell/uio.cpp b/src/tools/fs_shell/uio.cpp
+index 31d60099d3..d27db58b24 100644
+--- a/src/tools/fs_shell/uio.cpp
++++ b/src/tools/fs_shell/uio.cpp
+@@ -110,6 +110,12 @@ fssh_writev(int fd, const struct fssh_iovec *vector, int count)
+ fssh_ssize_t
+ fssh_writev_pos(int fd, fssh_off_t pos, const struct fssh_iovec *vec, int count)
+ {
++	fssh_off_t writeLength = 0;
++	for (int i = 0; i < count; i++)
++		writeLength += vec[i].iov_len;
++	if (FSShell::inject_write_failure(pos, writeLength))
++		return -1;
++
+ 	struct iovec systemVecs[kMaxIOVecs];
+ 	if (!prepare_iovecs(vec, count, systemVecs))
+ 		return -1;
+diff --git a/src/tools/fs_shell/unistd.cpp b/src/tools/fs_shell/unistd.cpp
+index 4b44aede79..6c514555f9 100644
+--- a/src/tools/fs_shell/unistd.cpp
++++ b/src/tools/fs_shell/unistd.cpp
+@@ -420,6 +420,8 @@ fssh_write(int fd, const void *buffer, fssh_size_t count)
+ fssh_ssize_t
+ fssh_write_pos(int fd, fssh_off_t pos, const void *buffer, fssh_size_t count)
+ {
++	if (FSShell::inject_write_failure(pos, count))
++		return -1;
+ 	if (FSShell::restricted_file_restrict_io(fd, pos, count) < 0)
+ 		return -1;
+ #if defined(__HAIKU__)
+-- 
+2.56.1.windows.2
+
