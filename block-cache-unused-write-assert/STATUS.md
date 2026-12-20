@@ -202,3 +202,18 @@ in both, all proven loaded. Load as before (revio 2 FAT 10 min, then revio 2 FAT
 VM rolled back to stock 2732 (kernel md5 checked), snapshot deleted. evidence/
 ab-main1593-1615-v3-revio-fat-boot-109-x86-2026-12-20.txt. With #1593 and #1615 in both, nothing else hides the
 result on 32-bit: base 1/1 panic in 1 min, fix 0/2 in 38 min. x86_64 run (bc93y, VM 108) started 03:07.
+
+## v3 A/B on main + #1593 + #1615, x86_64, 2026-12-20 03:05-04:57 (VM 108, SSD, serial log, bc93y)
+Same branches as bc93x: base kernel_x86_64 9da309bd, fix c74620eb (source _WriteUnusedBlock 0 / 3, fUnwritablePages
+5 / 5, md5s differ); bfs 83642875 and fat d9ca9897 the same in both, proven loaded. Same load.
+- base1, base2: both phases to the end (19-20 min each), no panic, no hang.
+- fix1, fix2: both phases to the end (20 and 22 min), no panic, no hang.
+- All four: FAT revio failed only with the known ftruncate EINTR at stress-ng's timeout (no ENOSPC on x86_64);
+  /boot revio passed 2/2 every time.
+- checkfs -c /boot exit 0, 0 not allocated, 0 already set, before every run. Full output in the evidence.
+VM rolled back to stock 2732 (kernel md5 checked), snapshot deleted. evidence/
+ab-main1593-1615-v3-revio-fat-boot-108-x86_64-2026-12-20.txt.
+So on x86_64 this load does not reproduce the race (0/2 on base; the earlier x86_64 sighting, the slab
+0xdeadbeef panic of 2026-12-18, came from the light FAT soak), and v3 shows no regression there (0/2).
+Overall: 32-bit base 1/1 panic in 1 min, fix 0/2; x86_64 base 0/2, fix 0/2; all checkfs clean.
+Before a PR: real hardware (laptop, FAT on the USB disk, with booking), R5OS/air/OS re-read, PR.md.
