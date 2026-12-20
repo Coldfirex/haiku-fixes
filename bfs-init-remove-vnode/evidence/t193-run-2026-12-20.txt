@@ -1,0 +1,128 @@
+stock kernel 5106ec28 scsi a17467cd bfs aa58bc87 scsi_periph 53a93aaf devel 2
+config md5 before: 8b206751
+scratch volume: Storage:vm-109-disk-1
+build started 04:31:21
+configure rc 0
+markers: bfs 1 rw10 1
+warnings: bfs a 0 b 0, scsi_periph 0
+03eb478a  bfs.base
+ad2fc5d5  bfs.fix
+32652f4f  scsi_periph.fix
+bfs binaries differ
+B193END
+sym bfs.base: undefined 154, missing 0
+SYMOK
+sym bfs.fix: undefined 154, missing 0
+SYMOK
+sym scsi_periph.fix: undefined 27, missing 0
+SYMOK
+sym scsi.fix: undefined 52, missing 0
+SYMOK
+pkg p1.hpkg rc 0
+pkg p2.hpkg rc 0
+pkg p3.hpkg rc 0
+want: kernel 3e87b746 scsi.fix e58e821c; built: 03eb478a  bfs.base ad2fc5d5  bfs.fix 32652f4f  scsi_periph.fix 
+skipping guest filesystem freeze - disabled in VM options
+update VM 109: -args -serial file:/tmp/nvmm193-ser109.log
+== 04:47:16 R1: bfs.base, disk as scsi0 (LUN 0), stock scsi_periph
+A reboot is necessary to complete the installation process.
+update VM 109: -delete sata0
+update VM 109: -scsi0 Storage:vm-109-disk-1,cache=none,discard=on
+slots: args: -serial file:/tmp/nvmm193-ser109.log scsi0: Storage:vm-109-disk-1,cache=none,discard=on,size=4G scsihw: virtio-scsi-pci 
+R1 loaded: kernel 3e87b746 bfs 03eb478a scsi_periph 53a93aaf scsi a17467cd
+R1-base disks: /dev/disk/scsi/0/0/0/raw /dev/disk/scsi/1/0/0/raw /dev/disk/scsi/1/1/0/raw 
+R1-base 4 GiB disk: /dev/disk/scsi/0/0/0/raw
+R1-base io started 04:48:40
+04:49:20 R1-base: login miss 1
+R1-base: PANIC in the serial log 04:49:20 (ping no)
+R1-base: VM STOPPED (panic or 10 failed logins) 04:49:22
+qm> info registers -a
+qm> EIP=8017543a EFL=00200097 [--S-APC] CPL=0 II=0 A20=1 SMM=0 HLT=0
+EIP=8017543a EFL=00000097 [--S-APC] CPL=0 II=0 A20=1 SMM=0 HLT=0
+R1-base serial tail: 445 lines; panic/kdebug lines: 3
+could not read block 524289: bytesRead: -1, error: Invalid Argument
+vm_page_fault: vm_soft_fault returned error 'Bad address' on fault at 0x0, ip 0x80113c02, write 0, kernel, exec 0, thread 463
+PANIC: vm_page_fault: unhandled page fault in kernel space at 0x0, ip 0x80113c02
+
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 463 "mkfs" running on CPU 0
+stack trace for thread 463 "mkfs"
+    kernel stack: 0x81862000 to 0x81866000
+      user stack: 0x72399000 to 0x76399000
+frame               caller     <image>:function + offset
+ 0 8186554c (+  32) 80174c4f   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 81865558 (+  12) 80162482   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 81865588 (+  48) 800b5660   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 818655d8 (+  80) 800b6c87   <kernel_x86> kernel_debugger_loop(char const*: 0x0 "<NULL>", char const*: 0x801f7680 "(
+ 4 81865628 (+  80) 800b6fcf   <kernel_x86> kernel_debugger_internal(char const*: 0x0 "<NULL>", char const*: 0x81865dc8 [3
+ 5 81865648 (+  32) 800b734a   <kernel_x86> panic + 0x2a
+ 6 818656e8 (+ 160) 80144c03   <kernel_x86> vm_page_fault(uint32: 0x0 (0), uint32: 0x80113c02, false, false[
+ 7 81865748 (+  96) 80176476   <kernel_x86> x86_page_fault_exception + 0x126
+ 8 81865754 (+  12) 80165fbc   <kernel_x86> intr_bottom + 0x3c
+kernel iframe at 0x81865754 (end = 0x818657a4)
+ eax 0x82805f90    ebx 0x1000         ecx 0x0         edx 0x80000
+ esi 0x81865874    edi 0x0            ebp 0x818657cc  esp 0x81865788
+R1-base: back after hard restart
+== 04:50:32 R2: bfs.fix, same
+A reboot is necessary to complete the installation process.
+R2 loaded: kernel 3e87b746 bfs ad2fc5d5 scsi_periph 53a93aaf scsi a17467cd
+R2-fix disks: /dev/disk/scsi/0/0/0/raw /dev/disk/scsi/1/0/0/raw /dev/disk/scsi/1/1/0/raw 
+R2-fix 4 GiB disk: /dev/disk/scsi/0/0/0/raw
+R2-fix io started 04:51:52
+R2-fix: no end marker
+== 05:12:39 R3: bfs.fix + scsi_periph.fix + scsi.fix, disk as scsi1 (LUN 1)
+A reboot is necessary to complete the installation process.
+update VM 109: -delete scsi0
+update VM 109: -scsi1 Storage:vm-109-disk-1,cache=none,discard=on
+slots: args: -serial file:/tmp/nvmm193-ser109.log scsi1: Storage:vm-109-disk-1,cache=none,discard=on,size=4G scsihw: virtio-scsi-pci 
+R3 loaded: kernel 3e87b746 bfs ad2fc5d5 scsi_periph 32652f4f scsi e58e821c
+R3-lun1 disks: /dev/disk/scsi/0/0/1/raw /dev/disk/scsi/1/0/0/raw /dev/disk/scsi/1/1/0/raw 
+R3-lun1 4 GiB disk: /dev/disk/scsi/0/0/1/raw
+R3-lun1 io started 05:13:58
+R3-lun1 mkfs exit 0: DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate13InitializeJob
+R3-lun1 md5 after remount: same
+        9 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		2
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		15 (512.26 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+R3-lun1 checkfs exit 0
+R3-lun1 serial PANIC lines: 0
+== 05:15:01 R4: same, disk on AHCI
+update VM 109: -delete scsi1
+update VM 109: -sata0 Storage:vm-109-disk-1,cache=none,discard=on
+slots: args: -serial file:/tmp/nvmm193-ser109.log sata0: Storage:vm-109-disk-1,cache=none,discard=on,size=4G scsihw: virtio-scsi-pci 
+R4-ahci disks: /dev/disk/scsi/0/0/0/raw /dev/disk/scsi/1/0/0/raw /dev/disk/scsi/1/1/0/raw 
+R4-ahci 4 GiB disk: /dev/disk/scsi/0/0/0/raw
+R4-ahci io started 05:16:15
+R4-ahci mkfs exit 0: DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate15UninitializeJob
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate13InitializeJob
+R4-ahci md5 after remount: same
+        9 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		2
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		15 (512.26 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+R4-ahci checkfs exit 0
+R4-ahci serial PANIC lines: 0
+serial log kept: 1638 lines, PANIC lines 0
+== 05:17:18 rollback
+`-> pre-base-update-claude      2026-12-07 12:15:56     Before base update to hrev60072_2027 (Claude alan-53, agreed with BFS side). KEEP until BFS stock baselines rerun on the new base.
+ `-> current                                            You are here!
+after rollback: kernel 5106ec28 (want 5106ec28), scsi a17467cd bfs aa58bc87 scsi_periph 53a93aaf (want a17467cd aa58bc87 53a93aaf), devel 2 (want 2), my snapshot left 0, ~/b193 left 0, config md5 8b206751 (want 8b206751), serial file left 0
+T193END

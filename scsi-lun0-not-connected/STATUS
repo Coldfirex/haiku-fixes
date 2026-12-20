@@ -44,3 +44,9 @@ past the end of the disk (dd skip=4096), the device answers ILLEGAL REQUEST / LB
 uses 6 byte READ/WRITE for good (fixed on main by 2267f98fa8, not in 2732), so mkfs's read of block 524289 failed with B_BAD_VALUE,
 and BFS then panicked in remove_vnode() from ~InodeAllocator() (new: bfs-init-remove-vnode). t191 b used the stock scsi_periph too.
 AHCI was not hit (its SATL answer did not disable 10 byte commands). t193 tests the port with I/O on LUN 1 with scsi_periph 2267f98fa8.
+
+## t193 R3/R4, VM 109 x86 gcc2, 2026-12-20: the port with I/O (kernel main 3e87b746, bfs.fix ad2fc5d5, scsi_periph 2267f98fa8
+## 32652f4f, scsi.fix e58e821c, all built on the VM; loaded md5s checked)
+R3, disk at virtio-scsi LUN 1 (scsi1 alone): found as /dev/disk/scsi/0/0/1/raw; past-end probe, then io193: mkfs exit 0, 2 x 256
+MiB urandom, remount, md5 same, checkfs exit 0. R4, same build, disk on AHCI: found, mkfs exit 0, md5 same, checkfs exit 0. No
+panic lines. 32-bit done; x86_64 in t194 (VM 108). Run log goes to evidence/ with the t193 rollback.
