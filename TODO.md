@@ -692,7 +692,7 @@ block_cache.cpp BlockWriter::_WriteBlocks(): on a short or failed writev_pos() i
 kernel writev_pos() returns the error and errno is not set, so the log says "could not write back N blocks (start
 block B): No error", and a negative result's own error code is replaced by B_IO_ERROR. Behaviour is otherwise right
 (the write counts as failed). Small cleanup: use the returned value when negative. Seen in the blkdebug runs above.
-Not started.
+Branch block-cache-write-error made 2026-12-20 (Haiku 38f6c0f8d1 import + own fix, read path too), see block-cache-write-error/STATUS; next: builds and a blkdebug run.
 
 ## vfs: removed files wait for the single vnode undertaker (found 2026-12-20)
 vfs-close-free-removed/: the last close() of a removed file only queues it for the one undertaker thread; behind

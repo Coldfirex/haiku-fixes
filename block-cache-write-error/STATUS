@@ -1,0 +1,8 @@
+block-cache-write-error: the block cache logs and returns errno after a failed read or write-back; the kernel functions return the error and leave errno alone
+
+2026-12-20 12:15 BRANCH block-cache-write-error on RenkuOS main a1021a7817 (patches 0001/0002 here):
+  ed753e320f = git cherry-pick -x -s of Haiku 38f6c0f8d1 (Axel Doerfler, 2026-01-22, "block_cache: Fixed build with block/debug tracing turned on"): verbatim, applied cleanly; it also fixes TB(Error(fCache, block->block_number, ...)) in _WriteBlocks(), where block is out of scope (the tracing build does not compile). Needs a ledger row in UPSTREAM.md (to do with the PR).
+  39cea2752c = own fix: static transfer_error(): the returned error in the kernel, errno only under BUILDING_USERLAND_FS_SERVER (userlandfs builds this file in userland; fs_shell has its own block_cache.cpp); a positive (short) result stays B_IO_ERROR. Used in BlockWriter::_WriteBlocks() and the read in get_cached_block() (sibling, same mistake).
+  Seen: "could not write back 1 blocks (start block 1): No error" in the bfs-journal-ioerror blkdebug runs on VM 108 (evidence there).
+  DUPLICATE CHECK: Haiku master still uses errno in both places (its 38f6c0f8d1 fixed only the tracing build); RenkuOS PRs "block cache errno", "block_cache write back": none. My #1592 (finish a failed read; Haiku ported it as e59d7b8efa) changes the lines next to the read path: git merge-tree with pr1592 is clean. Haiku d15e207af7 / e59d7b8efa (2026-12-18) are in the current weekly import window: left to that batch.
+  To do: kernel builds on both archs (+ userlandfs server compile for the USER branch, on VBox), blkdebug run with this kernel: the write-back and read failure lines must name the device's error; REVIEW.md, ledger row, PR.md.
