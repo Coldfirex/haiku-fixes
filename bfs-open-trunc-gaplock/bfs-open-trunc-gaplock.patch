@@ -1,0 +1,57 @@
+From ab5499a19c5c843db22b2ccd024a51a342fe4a49 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 20 Dec 2026 01:29:27 -0600
+Subject: [PATCH] bfs: let open(O_TRUNC) wait for the writes in progress
+
+A write copies its data into the file cache after it has dropped the
+inode lock. When open() with O_TRUNC cuts the file meanwhile, the file
+cache stops at the new end and the write returns a short count with no
+error: pwrite() of 64 KiB returns less, even 0.
+
+Hold the gap lock exclusively across the truncation, as bfs_write_stat()
+does for a size change, before the transaction is started. open() with
+O_CREAT and O_TRUNC of an existing file takes the same path: the VFS
+creates with O_EXCL and opens an existing file through bfs_open().
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Inode.h              | 4 ++--
+ src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp | 6 ++++++
+ 2 files changed, 8 insertions(+), 2 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.h b/src/add-ons/kernel/file_systems/bfs/Inode.h
+index c0d186d4eb..04dc82e305 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.h
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.h
+@@ -270,8 +270,8 @@ private:
+ 				// WriteAt(): held exclusively by a write that grows the file
+ 				// (across the growth, zeroing the gap and its own data),
+ 				// shared by all others and by ReadFileAt(), exclusively by
+-				// bfs_write_stat() for a size change; always taken before the
+-				// transaction and fLock
++				// bfs_write_stat() for a size change and by bfs_open() with
++				// O_TRUNC; always taken before the transaction and fLock
+ 			Volume*				fVolume;
+ 			ino_t				fID;
+ 			BPlusTree*			fTree;
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index e6e9dab848..35192563fb 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -1414,6 +1414,12 @@ bfs_open(fs_volume* _volume, fs_vnode* _node, int openMode, void** _cookie)
+ 		if ((openMode & O_RWMASK) == O_RDONLY)
+ 			return B_NOT_ALLOWED;
+ 
++		// Like a size change through bfs_write_stat(), this waits for the
++		// writes in progress: one that is cut while it copies its data into
++		// the file cache returns a short count. It comes before the
++		// transaction.
++		WriteLocker gapLocker(inode->GapLock());
++
+ 		Transaction transaction(volume, inode->BlockNumber());
+ 		inode->WriteLockInTransaction(transaction);
+ 
+-- 
+2.56.1.windows.2
+

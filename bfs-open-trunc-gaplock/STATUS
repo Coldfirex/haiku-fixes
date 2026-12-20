@@ -1,0 +1,48 @@
+bfs-open-trunc-gaplock: bfs: let open(O_TRUNC) wait for the writes in progress (nvmm-audit, 2026-12-20)
+Stacked on #1658 (bfs-read-growing-write: uses Inode::GapLock() and the lock order it sets). Commit ab5499a19c on
+Coldfirex branch bfs-open-trunc-gaplock (local; not pushed yet), parent #1658 head 0b0a53a002.
+
+## Bug
+pwrite() returns a short count, even 0, with no error, when another thread opens the same file with O_TRUNC while the
+write copies its data into the file cache: Inode::WriteAt() drops fLock before file_cache_write(), and do_cache_io()
+cuts *_size and returns B_OK when the file shrank during the write ("Someone else must've shrunk the cache").
+POSIX.1-2017 XSH write(): a short count only for lack of space, a file size limit or a signal; otherwise all nbyte.
+Linux and the BSDs serialise truncation against writes on the inode lock (Linux: inode_lock in do_truncate() and in
+generic_file_write_iter(); FreeBSD: the vnode lock held exclusively for VOP_SETATTR and VOP_WRITE), so a write is
+never cut part way. The ftruncate() case is fixed by #1658 (gap lock in bfs_write_stat()); this is the open() case.
+
+## Fix
+bfs_open(): hold fGapLock exclusively across the O_TRUNC truncation, before the transaction, as #1658 does in
+bfs_write_stat(). Inode::Create() also has an O_TRUNC branch, but for files it is not reached: the VFS
+(create_vnode() in vfs.cpp) always calls the file system's create with O_EXCL and opens an existing file through
+open_vnode() -> bfs_open(), so open(O_CREAT|O_TRUNC) of an existing file takes the fixed path too.
+
+## Duplicate check, 2026-12-20
+RenkuOS open + merged PRs, main 5e6e94a9e7 (bfs_open has no gap lock), haiku/haiku, airos-works/haiku,
+r5-operating-system/r5os: nothing on O_TRUNC / bfs_open truncation races. Related open PRs: #1658 (base of this),
+#1680 (O_APPEND, also takes fGapLock exclusively; its Inode.h context is the same fGapLock comment, so a textual
+conflict with whichever merges second, resolved by combining the comment).
+
+## Completeness review, 2026-12-20
+- Siblings: bfs_write_stat() size change (#1658), bfs_open() O_TRUNC (this), Inode::Create() O_TRUNC (not reached for
+  files, see above). Attribute O_TRUNC (Attribute.cpp: Attribute::Create() and Open() call _Truncate()) is a separate
+  path, not checked yet for the same race; attribute reads vs growing writes are #1681. Not covered here.
+- Error paths: WriteLocker is scoped to the O_TRUNC block and released on every return (B_NOT_ALLOWED is checked first).
+- Locks: order fGapLock -> transaction -> fLock, as in #1658's bfs_write_stat() and WriteAt(). bfs_open() holds no
+  transaction or inode lock when it takes fGapLock. A growing writer holds fGapLock and then waits for the transaction:
+  no inversion. file_cache_disable() for O_NOCACHE runs before and takes no fGapLock.
+- Cost: an O_TRUNC open waits for the writes in flight on that file (t188: about 20 % fewer writes in the race test,
+  where opens hit a busy file every 1-5 ms). No cost without O_TRUNC.
+- 32/64-bit: no new types. 80 columns at tab 4: yes. Comment in Inode.h updated to name the new holder.
+
+## Tests
+t188, VM 109 x86_gcc2 (HDD host disk; AHCI scratch disk), kernel main 76688df9fd (3e87b746), bfs built on the VM from
+main + #1658 (bfs.1658 48125c53, same md5 as the b140 build) and + this (bfs.ot 7d0341da), 0 new warnings, symbols
+resolved against the kernel. trfs (tests/trfs.c) on a fresh 2048-block BFS, 4 files, 120 s; with TRFS_OTRUNC=1 the
+truncate thread open(O_TRUNC)s the file (every other time with O_CREAT) instead of ftruncate(). Fixed poll (a miss
+is a failed ssh login only).
+  bfs.1658, O_TRUNC mode: 1171 short writes of 312905, 1305 of 288747 (shortest 0); checkfs exit 0 both.
+  bfs.ot,   O_TRUNC mode: 0 of 243703, 0 of 227586; checkfs exit 0 both.
+  bfs.ot,   ftruncate mode (regression): 0 short of 204667, all fsync/msync/ftruncate ok, checkfs exit 0.
+  No panic lines. Evidence: evidence/t188-otrunc-32bit-2026-12-20.txt.
+Left before a PR: x86_64 run (VM 108), REVIEW.md pass, PR.md, and #1658 merged or the PR marked as stacked.
