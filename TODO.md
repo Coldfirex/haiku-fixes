@@ -392,10 +392,6 @@ after a reset without power-off. Evidence: scsi-lun0-not-connected/evidence/t192
 ## BFS: mkfs panics in remove_vnode() when creating an inode fails (nvmm-audit, 2026-12-20)
 hf bfs-init-remove-vnode/ (e0875e1f84, PR.md draft). Any I/O error during mkfs; tests t193 (32-bit), t194 (x86_64) queued.
 
-## BFS: "transaction aborted, a new inode is still around!" (bfs-reset, 2026-12-17)
-Unplug round 5 on VM 108 (cp -r onto a pulled USB stick). Fix written, untested:
-hf bfs-new-inode-abort/ (78d61d29a1). Tests queued on VM 108.
-
 ## BFS: panic after a journal write error ("last transaction still open")
 
 Fix written, not submitted: hf bfs-journal-ioerror/ (rebased as bfs-journal-ioerror-v5 on #1718 v5 + #1656).
