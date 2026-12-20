@@ -716,3 +716,8 @@ no "low resource" warning, then ssh dead, ping alive. Likely the t175 freeze. Ne
   update paths. Candidates: the t175 freeze + power cycle about 06:00 (journal replay) and the t198 freeze at 08:34.
 - Next: which inodes (bfs debug or a find over size/last_modified queries vs stat); repair (checkfs without -c) only with the
   user's OK (no laptop disk repairs without asking).
+- Decision 2026-12-20 (user asked; advice: no repair now): checkfs never checks index contents (CheckVisitor rebuilds an index
+  only when its B+tree is structurally invalid), so a repair would not touch these entries; they are the stale entries my #1614
+  removes (crash with a growing open file). A repair on the mounted /boot writes back the check bitmap: blocks of files deleted
+  but still open are unreachable by the walk, so they would be freed while in use (double free later). Next: after a fresh
+  reboot, checkfs -c again; if "could be freed" drops a lot it was open-deleted files, if not, repair from another boot medium.
