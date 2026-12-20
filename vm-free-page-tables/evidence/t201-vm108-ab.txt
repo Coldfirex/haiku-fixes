@@ -1,0 +1,575 @@
+t201 VM 108 x86_64, 2026-12-20 (stock 2732 base; A = kernel.main 0c089b9d = plain 76688df9fd, B = kernel.pt fdaec932; bfs 83642875 both). VM clock UTC.
+
+=== driver, first run (A + B; B stopped at NOMOUNT)
+10:30:17 free: - 2026-12-20 10:29 bfs-reset: VM 108 RELEASED: rolled back to the base (stock 2732 + syslog settings), my snapshot jr-claude 
+identity: VM 108 MAC matches
+stock kernel d4292f36 bfs e4be21fa devel 1
+config md5 before: dd181c0f, serial /tmp/nvmm201-ser108.log (mine 1)
+4 GiB scratch disk: /dev/disk/scsi/0/0/0/raw
+copy kernel.main: 0c089b9d 0c089b9d
+copy kernel.pt: fdaec932 fdaec932
+copy bfs.base: 83642875 83642875
+copy symcheck.sh: 11a46f6d 11a46f6d
+copy pt2.sh: 8d103dd8 8d103dd8
+copy mmleak.c: fcecc748 fcecc748
+copy ptrace.c: 6c6211e0 6c6211e0
+sym bfs on kernel.main: undefined 155, missing 0
+SYMOK
+sym bfs on kernel.pt: undefined 155, missing 0
+SYMOK
+skipping guest filesystem freeze - disabled in VM options
+snapshotting 'drive-ide0' (local-lvm:vm-108-disk-0)
+  WARNING: You have not turned on protection against thin pools running out of space.
+  WARNING: Set activation/thin_pool_autoextend_threshold below 100 to trigger automatic extension of thin pools before they get full.
+  Logical volume "snap_vm-108-disk-0_nvmm201-claude" created.
+  WARNING: Sum of all thin volume sizes (412.00 GiB) exceeds the size of thin pool pve/data and the size of whole volume group (<222.57 GiB).
+snapshotting 'drive-sata0' (local-lvm:vm-108-disk-1)
+  WARNING: You have not turned on protection against thin pools running out of space.
+  WARNING: Set activation/thin_pool_autoextend_threshold below 100 to trigger automatic extension of thin pools before they get full.
+  Logical volume "snap_vm-108-disk-1_nvmm201-claude" created.
+  WARNING: Sum of all thin volume sizes (416.00 GiB) exceeds the size of thin pool pve/data and the size of whole volume group (<222.57 GiB).
+update VM 108: -args -drive file=/var/lib/vz/images/108/nvme-test.raw,if=none,id=nvmtest,format=raw -device nvme,serial=nvmtest01,drive=nvmtest -serial file:/tmp/nvmm201-ser108.log
+== 10:34:04 A: plain main
+A reboot is necessary to complete the installation process.
+A loaded: kernel 0c089b9d (want 0c089b9d), bfs 83642875 (want 83642875)
+A started 10:35:19
+10:39:05 A: login miss 1
+10:51:11 A: login miss 1
+0c089b9d 83642875 
+== 16:35:18 ptrace (used 362500096)
+ptrace: 16 threads 600 s, rounds 11394860, forks 21697, errors 0
+ptrace exit 0, used 364367872
+== 16:45:18 mmleak (used 364236800)
+variant 1: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 88827 -> 181542 (+92715 = +362 MB)
+variant 7: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 88705 -> 181659 (+92954 = +363 MB)
+variant 8: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 88704 -> 88706 (+2 = +0 MB)
+used after mmleak exits: 364060672
+== 16:45:20 iomix 300 s (used 367828992)
+16:45:50 used 867725312 (+476 MB) free 3424518144
+16:46:20 used 1234104320 (+824 MB) free 3058409472
+16:46:50 used 1558319104 (+1133 MB) free 2734592000
+16:47:20 used 1869103104 (+1430 MB) free 2423488512
+16:47:50 used 2177818624 (+1725 MB) free 2115256320
+16:48:20 used 2470858752 (+2004 MB) free 1822425088
+16:48:50 used 2733842432 (+2254 MB) free 1559818240
+16:49:20 used 3031162880 (+2539 MB) free 1261002752
+16:49:51 used 3334893568 (+2828 MB) free 957296640
+/boot/home/b201/pt2.sh: line 12: 22607 Killed (by death)          stress-ng --iomix 2 --iomix-bytes 128M -t ${3:-600} --metrics-brief > $O/iomix.txt 2>&1
+16:50:21 used 371412992 (+2 MB) free 3920732160
+iomix exit 137; used after exit 370978816
+/boot/home/b201/pt2.sh: line 15: 23001 Killed (by death)          stress-ng --$1 $2 ${3:+$3 $4} -t 60 --metrics-brief > $O/s-$1.txt 2>&1
+16:50:22 mmap: exit 137,  used 394731520
+/boot/home/b201/pt2.sh: line 15: 23026 Killed (by death)          stress-ng --$1 $2 ${3:+$3 $4} -t 60 --metrics-brief > $O/s-$1.txt 2>&1
+16:51:16 mmapmany: exit 137,  used 4264742912
+16:51:16 mremap: exit 0, skipped: 2: mremap (2) passed: 0 failed: 0  used 4245086208
+/boot/home/b201/pt2.sh: line 15: 23071 Killed (by death)          stress-ng --$1 $2 ${3:+$3 $4} -t 60 --metrics-brief > $O/s-$1.txt 2>&1
+16:51:17 madvise: exit 137,  used 4141948928
+16:51:17 mmapfork: exit 0, skipped: 2: mmapfork (2) passed: 0 failed: 0  used 4125278208
+/boot/home/b201/pt2.sh: line 15: 23133 Killed (by death)          stress-ng --$1 $2 ${3:+$3 $4} -t 60 --metrics-brief > $O/s-$1.txt 2>&1
+16:51:18 vm: exit 137,  used 3910070272
+16:52:18 brk: exit 0, skipped: 0 passed: 2: brk (2) failed: 0  used 340434944
+16:53:18 stack: exit 0, skipped: 0 passed: 2: stack (2) failed: 0  used 339877888
+16:53:18 mmapaddr: exit 0, skipped: 0 passed: 2: mmapaddr (2) failed: 0  used 339845120
+16:54:18 mmapfixed: exit 0, skipped: 0 passed: 2: mmapfixed (2) failed: 0  used 340869120
+16:54:18 munmap: exit 0, skipped: 2: munmap (2) passed: 0 failed: 0  used 339927040
+16:55:18 mprotect: exit 0, skipped: 0 passed: 2: mprotect (2) failed: 0  used 338919424
+16:56:18 fork: exit 0, skipped: 0 passed: 4: fork (4) failed: 0  used 339460096
+16:56:18 exec: exit 0, skipped: 2: exec (2) passed: 0 failed: 0  used 339574784
+unmounted: yes
+        11 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+
+	files		0
+	directories	7
+	attributes	0
+	attr. dirs	0
+	indices		4
+
+	direct block runs		11 (272.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+unmount: unmounting failed: Device/File/Resource busy
+16:50:19 WATCHDOG: free 672071680, killing loads
+16:50:40 WATCHDOG: free 92536832, killing loads
+panic/assert lines: 0
+PT2END
+== 10:56:26 B: with the fix
+A reboot is necessary to complete the installation process.
+B loaded: kernel fdaec932 (want fdaec932), bfs 83642875 (want 83642875)
+B started 10:57:41
+B: NO END MARKER
+fdaec932 83642875 
+== 16:57:40 ptrace (used 361545728)
+ptrace: 16 threads 600 s, rounds 10024768, forks 19773, errors 0
+ptrace exit 0, used 362901504
+== 17:07:40 mmleak (used 362901504)
+variant 1: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 88301 -> 88173 (-128 = +0 MB)
+variant 7: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 88174 -> 88193 (+19 = +0 MB)
+variant 8: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 88191 -> 88191 (+0 = +0 MB)
+used after mmleak exits: 362229760
+NOMOUNT
+serial log: 1561 lines, PANIC lines 0 (before: 0)
+== 11:08:03 rollback
+  Logical volume pve/vm-108-disk-1 changed.
+  Logical volume "snap_vm-108-disk-1_nvmm201-claude" successfully removed.
+after rollback: kernel d4292f36 (want d4292f36), bfs e4be21fa (want e4be21fa), devel 1 (want 1), snapshot left 0, ~/b201 left 0, config fbba383f (want dd181c0f), serial file left 0
+ROLLBACK CHECK FAILED, VM 108 still booked
+T201END
+
+=== A
+0c089b9d 83642875 
+== 16:35:18 ptrace (used 362500096)
+ptrace: 16 threads 600 s, rounds 11394860, forks 21697, errors 0
+ptrace exit 0, used 364367872
+== 16:45:18 mmleak (used 364236800)
+variant 1: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 88827 -> 181542 (+92715 = +362 MB)
+variant 7: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 88705 -> 181659 (+92954 = +363 MB)
+variant 8: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 88704 -> 88706 (+2 = +0 MB)
+used after mmleak exits: 364060672
+== 16:45:20 iomix 300 s (used 367828992)
+16:45:50 used 867725312 (+476 MB) free 3424518144
+16:46:20 used 1234104320 (+824 MB) free 3058409472
+16:46:50 used 1558319104 (+1133 MB) free 2734592000
+16:47:20 used 1869103104 (+1430 MB) free 2423488512
+16:47:50 used 2177818624 (+1725 MB) free 2115256320
+16:48:20 used 2470858752 (+2004 MB) free 1822425088
+16:48:50 used 2733842432 (+2254 MB) free 1559818240
+16:49:20 used 3031162880 (+2539 MB) free 1261002752
+16:49:51 used 3334893568 (+2828 MB) free 957296640
+/boot/home/b201/pt2.sh: line 12: 22607 Killed (by death)          stress-ng --iomix 2 --iomix-bytes 128M -t ${3:-600} --metrics-brief > $O/iomix.txt 2>&1
+16:50:21 used 371412992 (+2 MB) free 3920732160
+iomix exit 137; used after exit 370978816
+/boot/home/b201/pt2.sh: line 15: 23001 Killed (by death)          stress-ng --$1 $2 ${3:+$3 $4} -t 60 --metrics-brief > $O/s-$1.txt 2>&1
+16:50:22 mmap: exit 137,  used 394731520
+/boot/home/b201/pt2.sh: line 15: 23026 Killed (by death)          stress-ng --$1 $2 ${3:+$3 $4} -t 60 --metrics-brief > $O/s-$1.txt 2>&1
+16:51:16 mmapmany: exit 137,  used 4264742912
+16:51:16 mremap: exit 0, skipped: 2: mremap (2) passed: 0 failed: 0  used 4245086208
+/boot/home/b201/pt2.sh: line 15: 23071 Killed (by death)          stress-ng --$1 $2 ${3:+$3 $4} -t 60 --metrics-brief > $O/s-$1.txt 2>&1
+16:51:17 madvise: exit 137,  used 4141948928
+16:51:17 mmapfork: exit 0, skipped: 2: mmapfork (2) passed: 0 failed: 0  used 4125278208
+/boot/home/b201/pt2.sh: line 15: 23133 Killed (by death)          stress-ng --$1 $2 ${3:+$3 $4} -t 60 --metrics-brief > $O/s-$1.txt 2>&1
+16:51:18 vm: exit 137,  used 3910070272
+16:52:18 brk: exit 0, skipped: 0 passed: 2: brk (2) failed: 0  used 340434944
+16:53:18 stack: exit 0, skipped: 0 passed: 2: stack (2) failed: 0  used 339877888
+16:53:18 mmapaddr: exit 0, skipped: 0 passed: 2: mmapaddr (2) failed: 0  used 339845120
+16:54:18 mmapfixed: exit 0, skipped: 0 passed: 2: mmapfixed (2) failed: 0  used 340869120
+16:54:18 munmap: exit 0, skipped: 2: munmap (2) passed: 0 failed: 0  used 339927040
+16:55:18 mprotect: exit 0, skipped: 0 passed: 2: mprotect (2) failed: 0  used 338919424
+16:56:18 fork: exit 0, skipped: 0 passed: 4: fork (4) failed: 0  used 339460096
+16:56:18 exec: exit 0, skipped: 2: exec (2) passed: 0 failed: 0  used 339574784
+unmounted: yes
+        11 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+
+	files		0
+	directories	7
+	attributes	0
+	attr. dirs	0
+	indices		4
+
+	direct block runs		11 (272.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+unmount: unmounting failed: Device/File/Resource busy
+16:50:19 WATCHDOG: free 672071680, killing loads
+16:50:40 WATCHDOG: free 92536832, killing loads
+panic/assert lines: 0
+PT2END
+
+=== B first try
+fdaec932 83642875 
+== 16:57:40 ptrace (used 361545728)
+ptrace: 16 threads 600 s, rounds 10024768, forks 19773, errors 0
+ptrace exit 0, used 362901504
+== 17:07:40 mmleak (used 362901504)
+variant 1: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 88301 -> 88173 (-128 = +0 MB)
+variant 7: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 88174 -> 88193 (+19 = +0 MB)
+variant 8: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 88191 -> 88191 (+0 = +0 MB)
+used after mmleak exits: 362229760
+NOMOUNT
+
+=== driver, B rerun
+identity: VM 108 MAC matches
+stock kernel d4292f36 bfs e4be21fa devel 1
+config md5 before: fbba383f, serial /tmp/nvmm201-ser108.log (mine 1)
+4 GiB scratch disk: /dev/disk/scsi/0/0/0/raw
+copy kernel.main: 0c089b9d 0c089b9d
+copy kernel.pt: fdaec932 fdaec932
+copy bfs.base: 83642875 83642875
+copy symcheck.sh: 11a46f6d 11a46f6d
+copy pt2.sh: 2fa0b65b 2fa0b65b
+copy mmleak.c: fcecc748 fcecc748
+copy ptrace.c: 6c6211e0 6c6211e0
+sym bfs on kernel.main: undefined 155, missing 0
+SYMOK
+sym bfs on kernel.pt: undefined 155, missing 0
+SYMOK
+skipping guest filesystem freeze - disabled in VM options
+snapshotting 'drive-ide0' (local-lvm:vm-108-disk-0)
+  WARNING: You have not turned on protection against thin pools running out of space.
+  WARNING: Set activation/thin_pool_autoextend_threshold below 100 to trigger automatic extension of thin pools before they get full.
+  Logical volume "snap_vm-108-disk-0_nvmm201-claude" created.
+  WARNING: Sum of all thin volume sizes (412.00 GiB) exceeds the size of thin pool pve/data and the size of whole volume group (<222.57 GiB).
+snapshotting 'drive-sata0' (local-lvm:vm-108-disk-1)
+  WARNING: You have not turned on protection against thin pools running out of space.
+  WARNING: Set activation/thin_pool_autoextend_threshold below 100 to trigger automatic extension of thin pools before they get full.
+  Logical volume "snap_vm-108-disk-1_nvmm201-claude" created.
+  WARNING: Sum of all thin volume sizes (416.00 GiB) exceeds the size of thin pool pve/data and the size of whole volume group (<222.57 GiB).
+update VM 108: -args -drive file=/var/lib/vz/images/108/nvme-test.raw,if=none,id=nvmtest,format=raw -device nvme,serial=nvmtest01,drive=nvmtest -serial file:/tmp/nvmm201-ser108.log
+== 11:14:53 B: with the fix
+A reboot is necessary to complete the installation process.
+B loaded: kernel fdaec932 (want fdaec932), bfs 83642875 (want 83642875)
+B started 11:16:10
+12:28:02 B: login miss 1
+fdaec932 83642875 
+== 17:16:09 ptrace (used 359559168)
+ptrace: 16 threads 600 s, rounds 9855284, forks 19908, errors 0
+ptrace exit 0, used 360288256
+== 17:26:09 mmleak (used 360398848)
+variant 1: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 87732 -> 87732 (+0 = +0 MB)
+variant 7: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 87731 -> 87731 (+0 = +0 MB)
+variant 8: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 87730 -> 87730 (+0 = +0 MB)
+used after mmleak exits: 360275968
+== 17:26:11 iomix 3600 s (used 363921408)
+17:26:41 used 380190720 (+15 MB) free 3912282112
+17:27:11 used 379576320 (+16 MB) free 3912007680
+17:27:41 used 378753024 (+16 MB) free 3912146944
+17:28:11 used 380784640 (+16 MB) free 3911987200
+17:28:41 used 380375040 (+16 MB) free 3912355840
+17:29:11 used 381272064 (+16 MB) free 3912425472
+17:29:41 used 380755968 (+16 MB) free 3912015872
+17:30:11 used 380870656 (+16 MB) free 3911548928
+17:30:41 used 383524864 (+18 MB) free 3908481024
+17:31:11 used 382902272 (+19 MB) free 3908116480
+17:31:41 used 383635456 (+19 MB) free 3908997120
+17:32:11 used 383827968 (+19 MB) free 3908685824
+17:32:41 used 384954368 (+20 MB) free 3908730880
+17:33:11 used 384479232 (+19 MB) free 3907940352
+17:33:41 used 384675840 (+20 MB) free 3907702784
+17:34:11 used 384675840 (+20 MB) free 3908624384
+17:34:42 used 384421888 (+19 MB) free 3908386816
+17:35:12 used 384724992 (+20 MB) free 3908452352
+17:35:42 used 384409600 (+19 MB) free 3908726784
+17:36:12 used 384417792 (+20 MB) free 3908706304
+17:36:42 used 384778240 (+19 MB) free 3908755456
+17:37:12 used 384405504 (+19 MB) free 3907862528
+17:37:42 used 382615552 (+19 MB) free 3908440064
+17:38:12 used 384880640 (+19 MB) free 3907612672
+17:38:42 used 385097728 (+19 MB) free 3908632576
+17:39:12 used 384401408 (+20 MB) free 3908587520
+17:39:42 used 384655360 (+19 MB) free 3907846144
+17:40:12 used 384499712 (+20 MB) free 3908149248
+17:40:42 used 384999424 (+20 MB) free 3907973120
+17:41:12 used 384532480 (+19 MB) free 3908550656
+17:41:42 used 384454656 (+20 MB) free 3908202496
+17:42:12 used 384688128 (+19 MB) free 3908145152
+17:42:42 used 384479232 (+20 MB) free 3908427776
+17:43:12 used 384581632 (+19 MB) free 3908456448
+17:43:42 used 384913408 (+20 MB) free 3908227072
+17:44:12 used 389787648 (+25 MB) free 3901992960
+17:44:42 used 384221184 (+20 MB) free 3907506176
+17:45:12 used 384081920 (+20 MB) free 3907493888
+17:45:43 used 384643072 (+20 MB) free 3908124672
+17:46:13 used 384815104 (+19 MB) free 3907719168
+17:46:43 used 384757760 (+20 MB) free 3907489792
+17:47:13 used 384700416 (+20 MB) free 3907911680
+17:47:43 used 385433600 (+20 MB) free 3908235264
+17:48:13 used 384892928 (+20 MB) free 3907207168
+17:48:43 used 384737280 (+20 MB) free 3907211264
+17:49:13 used 384512000 (+19 MB) free 3908276224
+17:49:43 used 384647168 (+20 MB) free 3907932160
+17:50:13 used 385241088 (+19 MB) free 3908390912
+17:50:43 used 385519616 (+20 MB) free 3908145152
+17:51:13 used 385294336 (+20 MB) free 3907846144
+17:51:43 used 385126400 (+20 MB) free 3910049792
+17:52:13 used 385060864 (+19 MB) free 3909197824
+17:52:43 used 384577536 (+20 MB) free 3907317760
+17:53:13 used 384937984 (+20 MB) free 3907837952
+17:53:43 used 384454656 (+20 MB) free 3907080192
+17:54:13 used 384593920 (+20 MB) free 3908169728
+17:54:43 used 385388544 (+20 MB) free 3908009984
+17:55:13 used 384897024 (+20 MB) free 3907035136
+17:55:44 used 385490944 (+20 MB) free 3907784704
+17:56:14 used 384978944 (+20 MB) free 3907461120
+17:56:44 used 385441792 (+20 MB) free 3907973120
+17:57:14 used 384892928 (+20 MB) free 3907878912
+17:57:44 used 384905216 (+20 MB) free 3908026368
+17:58:14 used 384884736 (+20 MB) free 3908161536
+17:58:44 used 385159168 (+20 MB) free 3907792896
+17:59:14 used 385187840 (+20 MB) free 3907739648
+17:59:44 used 384925696 (+20 MB) free 3908009984
+18:00:14 used 385302528 (+20 MB) free 3907719168
+18:00:44 used 383012864 (+19 MB) free 3907985408
+18:01:14 used 385769472 (+20 MB) free 3907477504
+18:01:44 used 384733184 (+20 MB) free 3907710976
+18:02:14 used 385077248 (+20 MB) free 3907649536
+18:02:44 used 385011712 (+20 MB) free 3907608576
+18:03:14 used 385544192 (+20 MB) free 3907661824
+18:03:44 used 385597440 (+20 MB) free 3907903488
+18:04:14 used 385146880 (+20 MB) free 3907592192
+18:04:44 used 385650688 (+20 MB) free 3907502080
+18:05:14 used 384888832 (+20 MB) free 3907526656
+18:05:44 used 385286144 (+20 MB) free 3907530752
+18:06:14 used 385232896 (+20 MB) free 3909771264
+18:06:44 used 385257472 (+20 MB) free 3908026368
+18:07:15 used 385679360 (+20 MB) free 3907776512
+18:07:45 used 384970752 (+20 MB) free 3907178496
+18:08:15 used 384991232 (+20 MB) free 3907489792
+18:08:45 used 385134592 (+20 MB) free 3907567616
+18:09:15 used 385245184 (+20 MB) free 3907297280
+18:09:45 used 385314816 (+20 MB) free 3907645440
+18:10:15 used 385298432 (+18 MB) free 3907674112
+18:10:45 used 385220608 (+20 MB) free 3907858432
+18:11:15 used 385626112 (+20 MB) free 3907121152
+18:11:45 used 385966080 (+21 MB) free 3907342336
+18:12:15 used 385122304 (+20 MB) free 3907383296
+18:12:45 used 385343488 (+20 MB) free 3906621440
+18:13:15 used 385384448 (+20 MB) free 3907477504
+18:13:45 used 385376256 (+20 MB) free 3906674688
+18:14:15 used 385822720 (+21 MB) free 3907891200
+18:14:45 used 383459328 (+20 MB) free 3907276800
+18:15:15 used 385335296 (+20 MB) free 3906949120
+18:15:45 used 385114112 (+20 MB) free 3907260416
+18:16:15 used 385269760 (+20 MB) free 3907297280
+18:16:45 used 385130496 (+20 MB) free 3907153920
+18:17:15 used 385388544 (+20 MB) free 3907579904
+18:17:45 used 385527808 (+20 MB) free 3907526656
+18:18:16 used 385892352 (+19 MB) free 3909574656
+18:18:46 used 385150976 (+21 MB) free 3907788800
+18:19:16 used 385736704 (+20 MB) free 3907219456
+18:19:46 used 385163264 (+21 MB) free 3906551808
+18:20:16 used 385875968 (+20 MB) free 3907379200
+18:20:46 used 385486848 (+20 MB) free 3907530752
+18:21:16 used 385196032 (+21 MB) free 3907297280
+18:21:46 used 385519616 (+20 MB) free 3907276800
+18:22:16 used 386158592 (+20 MB) free 3907670016
+18:22:46 used 385421312 (+21 MB) free 3907313664
+18:23:16 used 385425408 (+20 MB) free 3907137536
+18:23:46 used 385236992 (+21 MB) free 3907653632
+18:24:16 used 385351680 (+21 MB) free 3907887104
+18:24:46 used 386117632 (+20 MB) free 3907043328
+18:25:16 used 385486848 (+20 MB) free 3907207168
+18:25:46 used 391000064 (+28 MB) free 3895685120
+18:26:16 used 369246208 (+6 MB) free 3923152896
+iomix exit 0; used after exit 369651712
+stress-ng: info:  [20831] skipped: 0
+stress-ng: info:  [20831] passed: 2: iomix (2)
+stress-ng: info:  [20831] failed: 0
+18:27:17 mmap: exit 0, skipped: 0 passed: 4: mmap (4) failed: 0  used 401104896
+/boot/home/b201/pt2.sh: line 17: 24991 Killed (by death)          stress-ng --$1 $2 ${3:+$3 $4} -t 60 --metrics-brief > $O/s-$1.txt 2>&1
+18:28:25 mmapmany: exit 137,  used 2374135808
+18:28:25 mremap: exit 0, skipped: 2: mremap (2) passed: 0 failed: 0  used 2245820416
+/boot/home/b201/pt2.sh: line 17: 25040 Killed (by death)          stress-ng --$1 $2 ${3:+$3 $4} -t 60 --metrics-brief > $O/s-$1.txt 2>&1
+18:28:26 madvise: exit 137,  used 1546878976
+18:28:26 mmapfork: exit 0, skipped: 2: mmapfork (2) passed: 0 failed: 0  used 1491095552
+/boot/home/b201/pt2.sh: line 17: 25086 Killed (by death)          stress-ng --$1 $2 ${3:+$3 $4} -t 60 --metrics-brief > $O/s-$1.txt 2>&1
+18:28:27 vm: exit 137,  used 500527104
+18:29:27 brk: exit 0, skipped: 0 passed: 2: brk (2) failed: 0  used 362778624
+18:30:27 stack: exit 0, skipped: 0 passed: 2: stack (2) failed: 0  used 362729472
+18:30:27 mmapaddr: exit 0, skipped: 0 passed: 2: mmapaddr (2) failed: 0  used 362684416
+18:31:27 mmapfixed: exit 0, skipped: 0 passed: 2: mmapfixed (2) failed: 0  used 363384832
+18:31:27 munmap: exit 0, skipped: 2: munmap (2) passed: 0 failed: 0  used 362651648
+18:32:27 mprotect: exit 0, skipped: 0 passed: 2: mprotect (2) failed: 0  used 362246144
+18:33:27 fork: exit 0, skipped: 0 passed: 4: fork (4) failed: 0  used 362713088
+18:33:27 exec: exit 0, skipped: 2: exec (2) passed: 0 failed: 0  used 362692608
+unmounted: yes
+        9 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+
+	files		0
+	directories	5
+	attributes	0
+	attr. dirs	0
+	indices		4
+
+	direct block runs		9 (268.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+18:28:22 WATCHDOG: free 4796416, killing loads
+panic/assert lines: 0
+PT2END
+serial log: 1870 lines, PANIC lines 0 (before: 0)
+== 12:33:55 rollback
+  Logical volume pve/vm-108-disk-1 changed.
+  Logical volume "snap_vm-108-disk-1_nvmm201-claude" successfully removed.
+
+=== B rerun
+fdaec932 83642875 
+== 17:16:09 ptrace (used 359559168)
+ptrace: 16 threads 600 s, rounds 9855284, forks 19908, errors 0
+ptrace exit 0, used 360288256
+== 17:26:09 mmleak (used 360398848)
+variant 1: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 87732 -> 87732 (+0 = +0 MB)
+variant 7: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 87731 -> 87731 (+0 = +0 MB)
+variant 8: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 87730 -> 87730 (+0 = +0 MB)
+used after mmleak exits: 360275968
+== 17:26:11 iomix 3600 s (used 363921408)
+17:26:41 used 380190720 (+15 MB) free 3912282112
+17:27:11 used 379576320 (+16 MB) free 3912007680
+17:27:41 used 378753024 (+16 MB) free 3912146944
+17:28:11 used 380784640 (+16 MB) free 3911987200
+17:28:41 used 380375040 (+16 MB) free 3912355840
+17:29:11 used 381272064 (+16 MB) free 3912425472
+17:29:41 used 380755968 (+16 MB) free 3912015872
+17:30:11 used 380870656 (+16 MB) free 3911548928
+17:30:41 used 383524864 (+18 MB) free 3908481024
+17:31:11 used 382902272 (+19 MB) free 3908116480
+17:31:41 used 383635456 (+19 MB) free 3908997120
+17:32:11 used 383827968 (+19 MB) free 3908685824
+17:32:41 used 384954368 (+20 MB) free 3908730880
+17:33:11 used 384479232 (+19 MB) free 3907940352
+17:33:41 used 384675840 (+20 MB) free 3907702784
+17:34:11 used 384675840 (+20 MB) free 3908624384
+17:34:42 used 384421888 (+19 MB) free 3908386816
+17:35:12 used 384724992 (+20 MB) free 3908452352
+17:35:42 used 384409600 (+19 MB) free 3908726784
+17:36:12 used 384417792 (+20 MB) free 3908706304
+17:36:42 used 384778240 (+19 MB) free 3908755456
+17:37:12 used 384405504 (+19 MB) free 3907862528
+17:37:42 used 382615552 (+19 MB) free 3908440064
+17:38:12 used 384880640 (+19 MB) free 3907612672
+17:38:42 used 385097728 (+19 MB) free 3908632576
+17:39:12 used 384401408 (+20 MB) free 3908587520
+17:39:42 used 384655360 (+19 MB) free 3907846144
+17:40:12 used 384499712 (+20 MB) free 3908149248
+17:40:42 used 384999424 (+20 MB) free 3907973120
+17:41:12 used 384532480 (+19 MB) free 3908550656
+17:41:42 used 384454656 (+20 MB) free 3908202496
+17:42:12 used 384688128 (+19 MB) free 3908145152
+17:42:42 used 384479232 (+20 MB) free 3908427776
+17:43:12 used 384581632 (+19 MB) free 3908456448
+17:43:42 used 384913408 (+20 MB) free 3908227072
+17:44:12 used 389787648 (+25 MB) free 3901992960
+17:44:42 used 384221184 (+20 MB) free 3907506176
+17:45:12 used 384081920 (+20 MB) free 3907493888
+17:45:43 used 384643072 (+20 MB) free 3908124672
+17:46:13 used 384815104 (+19 MB) free 3907719168
+17:46:43 used 384757760 (+20 MB) free 3907489792
+17:47:13 used 384700416 (+20 MB) free 3907911680
+17:47:43 used 385433600 (+20 MB) free 3908235264
+17:48:13 used 384892928 (+20 MB) free 3907207168
+17:48:43 used 384737280 (+20 MB) free 3907211264
+17:49:13 used 384512000 (+19 MB) free 3908276224
+17:49:43 used 384647168 (+20 MB) free 3907932160
+17:50:13 used 385241088 (+19 MB) free 3908390912
+17:50:43 used 385519616 (+20 MB) free 3908145152
+17:51:13 used 385294336 (+20 MB) free 3907846144
+17:51:43 used 385126400 (+20 MB) free 3910049792
+17:52:13 used 385060864 (+19 MB) free 3909197824
+17:52:43 used 384577536 (+20 MB) free 3907317760
+17:53:13 used 384937984 (+20 MB) free 3907837952
+17:53:43 used 384454656 (+20 MB) free 3907080192
+17:54:13 used 384593920 (+20 MB) free 3908169728
+17:54:43 used 385388544 (+20 MB) free 3908009984
+17:55:13 used 384897024 (+20 MB) free 3907035136
+17:55:44 used 385490944 (+20 MB) free 3907784704
+17:56:14 used 384978944 (+20 MB) free 3907461120
+17:56:44 used 385441792 (+20 MB) free 3907973120
+17:57:14 used 384892928 (+20 MB) free 3907878912
+17:57:44 used 384905216 (+20 MB) free 3908026368
+17:58:14 used 384884736 (+20 MB) free 3908161536
+17:58:44 used 385159168 (+20 MB) free 3907792896
+17:59:14 used 385187840 (+20 MB) free 3907739648
+17:59:44 used 384925696 (+20 MB) free 3908009984
+18:00:14 used 385302528 (+20 MB) free 3907719168
+18:00:44 used 383012864 (+19 MB) free 3907985408
+18:01:14 used 385769472 (+20 MB) free 3907477504
+18:01:44 used 384733184 (+20 MB) free 3907710976
+18:02:14 used 385077248 (+20 MB) free 3907649536
+18:02:44 used 385011712 (+20 MB) free 3907608576
+18:03:14 used 385544192 (+20 MB) free 3907661824
+18:03:44 used 385597440 (+20 MB) free 3907903488
+18:04:14 used 385146880 (+20 MB) free 3907592192
+18:04:44 used 385650688 (+20 MB) free 3907502080
+18:05:14 used 384888832 (+20 MB) free 3907526656
+18:05:44 used 385286144 (+20 MB) free 3907530752
+18:06:14 used 385232896 (+20 MB) free 3909771264
+18:06:44 used 385257472 (+20 MB) free 3908026368
+18:07:15 used 385679360 (+20 MB) free 3907776512
+18:07:45 used 384970752 (+20 MB) free 3907178496
+18:08:15 used 384991232 (+20 MB) free 3907489792
+18:08:45 used 385134592 (+20 MB) free 3907567616
+18:09:15 used 385245184 (+20 MB) free 3907297280
+18:09:45 used 385314816 (+20 MB) free 3907645440
+18:10:15 used 385298432 (+18 MB) free 3907674112
+18:10:45 used 385220608 (+20 MB) free 3907858432
+18:11:15 used 385626112 (+20 MB) free 3907121152
+18:11:45 used 385966080 (+21 MB) free 3907342336
+18:12:15 used 385122304 (+20 MB) free 3907383296
+18:12:45 used 385343488 (+20 MB) free 3906621440
+18:13:15 used 385384448 (+20 MB) free 3907477504
+18:13:45 used 385376256 (+20 MB) free 3906674688
+18:14:15 used 385822720 (+21 MB) free 3907891200
+18:14:45 used 383459328 (+20 MB) free 3907276800
+18:15:15 used 385335296 (+20 MB) free 3906949120
+18:15:45 used 385114112 (+20 MB) free 3907260416
+18:16:15 used 385269760 (+20 MB) free 3907297280
+18:16:45 used 385130496 (+20 MB) free 3907153920
+18:17:15 used 385388544 (+20 MB) free 3907579904
+18:17:45 used 385527808 (+20 MB) free 3907526656
+18:18:16 used 385892352 (+19 MB) free 3909574656
+18:18:46 used 385150976 (+21 MB) free 3907788800
+18:19:16 used 385736704 (+20 MB) free 3907219456
+18:19:46 used 385163264 (+21 MB) free 3906551808
+18:20:16 used 385875968 (+20 MB) free 3907379200
+18:20:46 used 385486848 (+20 MB) free 3907530752
+18:21:16 used 385196032 (+21 MB) free 3907297280
+18:21:46 used 385519616 (+20 MB) free 3907276800
+18:22:16 used 386158592 (+20 MB) free 3907670016
+18:22:46 used 385421312 (+21 MB) free 3907313664
+18:23:16 used 385425408 (+20 MB) free 3907137536
+18:23:46 used 385236992 (+21 MB) free 3907653632
+18:24:16 used 385351680 (+21 MB) free 3907887104
+18:24:46 used 386117632 (+20 MB) free 3907043328
+18:25:16 used 385486848 (+20 MB) free 3907207168
+18:25:46 used 391000064 (+28 MB) free 3895685120
+18:26:16 used 369246208 (+6 MB) free 3923152896
+iomix exit 0; used after exit 369651712
+stress-ng: info:  [20831] skipped: 0
+stress-ng: info:  [20831] passed: 2: iomix (2)
+stress-ng: info:  [20831] failed: 0
+18:27:17 mmap: exit 0, skipped: 0 passed: 4: mmap (4) failed: 0  used 401104896
+/boot/home/b201/pt2.sh: line 17: 24991 Killed (by death)          stress-ng --$1 $2 ${3:+$3 $4} -t 60 --metrics-brief > $O/s-$1.txt 2>&1
+18:28:25 mmapmany: exit 137,  used 2374135808
+18:28:25 mremap: exit 0, skipped: 2: mremap (2) passed: 0 failed: 0  used 2245820416
+/boot/home/b201/pt2.sh: line 17: 25040 Killed (by death)          stress-ng --$1 $2 ${3:+$3 $4} -t 60 --metrics-brief > $O/s-$1.txt 2>&1
+18:28:26 madvise: exit 137,  used 1546878976
+18:28:26 mmapfork: exit 0, skipped: 2: mmapfork (2) passed: 0 failed: 0  used 1491095552
+/boot/home/b201/pt2.sh: line 17: 25086 Killed (by death)          stress-ng --$1 $2 ${3:+$3 $4} -t 60 --metrics-brief > $O/s-$1.txt 2>&1
+18:28:27 vm: exit 137,  used 500527104
+18:29:27 brk: exit 0, skipped: 0 passed: 2: brk (2) failed: 0  used 362778624
+18:30:27 stack: exit 0, skipped: 0 passed: 2: stack (2) failed: 0  used 362729472
+18:30:27 mmapaddr: exit 0, skipped: 0 passed: 2: mmapaddr (2) failed: 0  used 362684416
+18:31:27 mmapfixed: exit 0, skipped: 0 passed: 2: mmapfixed (2) failed: 0  used 363384832
+18:31:27 munmap: exit 0, skipped: 2: munmap (2) passed: 0 failed: 0  used 362651648
+18:32:27 mprotect: exit 0, skipped: 0 passed: 2: mprotect (2) failed: 0  used 362246144
+18:33:27 fork: exit 0, skipped: 0 passed: 4: fork (4) failed: 0  used 362713088
+18:33:27 exec: exit 0, skipped: 2: exec (2) passed: 0 failed: 0  used 362692608
+unmounted: yes
+        9 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+
+	files		0
+	directories	5
+	attributes	0
+	attr. dirs	0
+	indices		4
+
+	direct block runs		9 (268.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+18:28:22 WATCHDOG: free 4796416, killing loads
+panic/assert lines: 0
+PT2END

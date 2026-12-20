@@ -77,3 +77,17 @@ Control kernel kernel.main 0c089b9d = plain 76688df9fd (VBox, built twice, same 
 ptrace.c: race test, 16 threads map/write/check/munmap MAP_FIXED single pages in one 2 MB range and the end of the next (page
 tables and a page directory empty and refill while others fault), plus a thread that forks and reaps. pt2.sh: ptrace 600 s,
 mmleak, iomix (length per run), the 14-stressor sweep, checkfs, memory watchdog.
+
+## t201 VM 108 x86_64 A/B, 2026-12-20 (evidence/t201-vm108-ab.txt; ptrace.c, pt2.sh)
+                       A (plain main 76688df9fd)            B (+ fix)
+  ptrace 16 thr 600 s  11.4M rounds, 21697 forks, 0 errors   9.9M rounds, 19908 forks, 0 errors (first try: 10.0M, 0)
+  mmleak v1/v7/v8      +362 MB / +363 MB / +2 pages          0 / 0 / 0 pages (first try: -128 / +19 / 0)
+  iomix 2              watchdog kill at 700 MB free after    3600 s exit 0, +6..+28 MB over 120 samples, 3.9 GB free
+                       ~3 min (300 s run); fell to 92 MB
+  stressor sweep       mmap/mmapmany/madvise/vm killed by    mmapmany/madvise/vm killed by the watchdog (free 4.8 MB):
+                       the watchdog after the iomix leak     mmapmany maps until ENOMEM, also on A (4.26 GB used);
+                                                             passed on the 32 GB laptop with both kernels. Rest pass.
+  checkfs / panics     exit 0 / 0                            exit 0 / 0 (serial log 0 PANIC)
+B's first try stopped at NOMOUNT: A's run left BFS "pt" on the scratch disk, and these images mount BFS disks at boot
+(seen by the PR watcher on VM 110), so mkfs refused. pt2.sh now unmounts volumes on the scratch disk and logs mkfs/mount
+errors; the rerun (disk rolled back, blank) mounted fine.
