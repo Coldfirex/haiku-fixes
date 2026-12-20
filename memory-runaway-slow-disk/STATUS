@@ -1,0 +1,23 @@
+memory-runaway-slow-disk: file-cache pages fill all RAM while writing to a slow USB disk; the laptop hangs (nvmm-audit, 2026-12-20)
+The likely cause of the t175 laptop freeze (2026-12-19, ~1 h 50 min). Not fixed; cause not yet proven.
+
+## t198, laptop, stock 3092 (kernel 088ec583, bfs 444af93b), USB disk (Seagate 1.82 TB, fresh BFS, block size 2048)
+Load = t175's (b175/xr1.sh): fsstall loop, 2 GiB dd loop, stress-ng hdd(fsync)+iomix+sync-file 2 each, trfs 4 threads.
+- "used" (sysinfo) rose linearly ~600 MB/min from 1.0 GB to 32.8 GB of 33.7 GB in 66 min; free 0.89 GB at +66 min.
+- all teams' areas together stayed ~1 GB (kernel_team 822 -> 827 MB); vmstat "free memory" (commitment) stayed 32.86 GB,
+  "needed memory" 0. cached (sysinfo) only 0.4 -> 1.75 GB. So ~30 GB were file-cache pages outside any area, not clean-cached.
+- dd: rounds 1-3 every ~2 min, then 2 GiB took 10-20 min (~1-2 MB/s) under the load.
+- 39626 "Failed to write page" lines (the truncate race, page-writer-truncated-transfer), no "low resource" line at all.
+- the stop at 1 GiB free killed nothing (script read the wrong ps column, fixed); free fell to 95 MB at 08:14:51, then ssh
+  no longer answered (banner timeout), ping did. Not recovered in 4+ min; power cycle needed (user).
+Evidence: evidence/t198-*.txt (memory every 30 s, captures at +42 min and +63 min, syslog tail).
+
+## Questions
+1. Are the pages modified (waiting for the USB disk) or clean but not in the cached queue? KDL page_stats asked of the user.
+2. Why does the modified-page quota (ModifiedPageQueue::WaitIfOverQuota, 3 s of measured write time per queue) not hold
+   them? It only throttles write() through file_cache (do_cache_io); mmap writes (iomix mmap, trfs msync) and pages put
+   back after a failed write (PageWriteWrapper::Done) don't wait. The failed-write spam re-queues pages: their measured write
+   time may also skew the estimate.
+3. Why does the page daemon / low-resource manager not warn or act before RAM is gone?
+Next: A/B on a VM with the scratch disk throttled to USB speed (px-throttle.sh), page_stats from KDL over serial; then the
+same with page-writer-truncated-transfer to see how much the spam adds.
