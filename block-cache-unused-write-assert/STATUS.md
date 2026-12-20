@@ -105,3 +105,18 @@ bfs 7129d0b1, fat 5acb7dcb, proven loaded) the same load ran 2 x 2 phases x 10 m
 checkfs -c /boot exit 0 before each run (evidence in vfs-notifier-vnode-free/evidence/
 revio-fat-boot-nfp-fix-109-x86-2026-12-19.txt). Next: the same A/B with v2 alone on stock (no other changes), both
 archs, to prove v2 by itself.
+
+## v2 alone on main, A/B, 2026-12-19 22:08-23:00 (VM 109, x86_gcc2, serial log)
+main 5e6e94a9e7 (base: kernel_x86 c8f6effe) vs main + v2 rebased as e62268dac9 (fix: kernel_x86 e6749c52); bfs
+03eb478a and fat 293a99fb from main in both, proven loaded (md5); source checked (_WriteUnusedBlock 0 / 3 lines).
+Load: revio 2 on the FAT scratch disk, then revio 2 on FAT + revio 2 on /boot (10 min each).
+- base: PANIC after 1 min, ASSERT block->CanBeWritten() (block_cache.cpp:1164), stress-ng in the FAT path as before.
+- fix, 2 runs: no block cache panic; both stopped after 11 and 12 min in the page writer journal circle that #1593
+  (submitted/page-writer-unwritable-rest) fixes. The circle: stress-ng holds the bfs journal in WaitIfOverQuota (ftruncate
+  -> bfs_write_stat -> FillGapWithZeros -> cache_io), the vnode undertaker waits for the journal in bfs_remove_vnode, and
+  a page writer loops in get_vnode on the busy node ("is busy!" flood). main has no #1593; the same load with #1593 (and
+  the other fixes) ran 2 x 20 min clean earlier today.
+- checkfs -c /boot exit 0 (0/0) before every run and after each reset.
+So v2 alone removes the panic; with v2 the load gets far enough to hit the known #1593 deadlock. evidence/
+ab-main-v2-revio-fat-boot-109-x86-2026-12-19.txt. Still to do before a PR: the same A/B on x86_64 (VM 108), v2 +
+#1593 on main (both archs), REVIEW.md, PR.md.
