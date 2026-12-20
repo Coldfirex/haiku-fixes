@@ -707,3 +707,12 @@ locally (own equivalent e6cff8a548, to be replaced by the cherry-pick) for the 3
 ## Page tables never freed on munmap: random mmap+munmap loops wire all RAM, laptop hangs (nvmm-audit, 2026-12-20)
 hf memory-runaway-slow-disk/. t198 (stock 3092, t175 load): "used" +600 MB/min to all of RAM in 66 min, processes ~1 GB,
 no "low resource" warning, then ssh dead, ping alive. Likely the t175 freeze. Next: VM repro with a throttled disk.
+
+## Laptop /boot: index "size"/"last_modified" values not found, 1373260 blocks could be freed (nvmm-audit, 2026-12-20)
+- First "Could not find value in index" at 07:06:15, right after stock 3092 came back from t197 (BFS from main 83642875 on /boot
+  about 06:35-07:04, no index lines then; none in syslog.1 up to 06:32). 351 lines until 10:35, all "size" or "last_modified".
+- checkfs -c /boot 10:34 (perf-scaling, live volume): exit 0, 0 not allocated, 0 already set, 1373260 blocks could be freed.
+- BFS on main since the 3092 build (Dec 17): only f812caeaad (grow) and b38557d0db (Reinitialize); nothing in Index/Inode
+  update paths. Candidates: the t175 freeze + power cycle about 06:00 (journal replay) and the t198 freeze at 08:34.
+- Next: which inodes (bfs debug or a find over size/last_modified queries vs stat); repair (checkfs without -c) only with the
+  user's OK (no laptop disk repairs without asking).
