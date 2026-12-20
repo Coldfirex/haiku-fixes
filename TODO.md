@@ -379,6 +379,9 @@ only after the fixes it needs). Order:
       READY for the joint tree (2026-12-20): bfs-journal-ioerror-v5 at
       0a18707722, step 2 passed on x86_64 and 32-bit (VM 109, 07:52). A 32-bit
       NVMe build of nvme_disk from main needs f1a3959524 (or e6cff8a548), GCC 15.
+      UPDATE 2026-12-20 09:20: take e9da945612 ("bfs: fail fsync() after the journal
+      failed", on 0a18707722, 7 lines in kernel_interface.cpp) too. x86_64 step 3
+      done (36 hard resets, clean); 32-bit step 3 + fsync check queued on VM 109.
 3. Then io-scheduler-notifier-teardown, usb-disk-removed-request,
    vfs-unmount-root-ref (reviewed, PR.md drafted, 32-bit joint 5 of 5
    clean). Left: x86_64 soak of the full set on VM 108 (main + 1 + 2a-c +
