@@ -168,3 +168,10 @@ the loaded files checked after each restart.
     this fix (one line per run). Tracked in TODO as a separate 32-bit hang.
 Evidence: evidence/t177-32bit-2026-12-19.txt (driver log, registers, KDL threads + bt).
 PR.md: X32 row filled; one line added that trfs hangs the 32-bit VM with and without the change.
+
+## 2026-12-19: t178, the 32-bit so2 hang explained; order settled
+main with serial_debug_output false hung in so2 too; #1593 + page-writer-failed-writes + this (stacked 9659fe29a9, kernel 2b126626)
+passed so2 (trfs 120 s, syslog +1 KiB, checkfs exit 0) and we1 (fsync "Bad data", open(O_NOCACHE) -1 "Bad data" at once, checkfs exit 0).
+The hang is gone with #1593 + page-writer-failed-writes; likely the per-page log line of short writes (serial alone excluded, the two not split). So this PR goes AFTER page-writer-failed-writes,
+as the stacked patch vm-write-error-alone-on-page-writer-failed-writes.patch; PR.md says so (#PWFW = that PR's number, to fill in).
+Evidence: page-writer-failed-writes/evidence/t178-so2-32bit-2026-12-19.txt.

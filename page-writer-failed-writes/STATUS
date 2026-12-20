@@ -118,3 +118,16 @@ git diff --check clean. Section 9, by reading:
 - 32/64-bit: failedPages is uint32 printed with B_PRIu32; page_num_t math uses min_c/max_c of the same type; bigtime_t compare.
 - unplug test of this version: done inside the x86_64 #1448 set (j108, 5 of 5 cleaned up). 32-bit with full checkfs output: the
   32-bit #1448 joint run (pending on vfs-notifier-vnode-free and bfs-journal-ioerror being final).
+
+## 2026-12-19: fixes the 32-bit so2/trfs hang (t178, VM 109 x86_gcc2)
+so2 = trfs 120 s (4 threads: 64 KiB pwrite, fsync every 8, msync every 32, another thread ftruncate()s every 1-5 ms) on a fresh
+2048-block BFS. Without this patch the VM stopped answering 1-2 min in, 4 of 4 runs: main 76688df9fd (t177), main + vm-write-error
+(t176, t177), and main with serial_debug_output false (t178 ms, so not only COM1). KDL each time: trfs threads still working
+(pwrite -> write_to_cache, ftruncate -> VMCache::Resize) amid 12-14 thousand per-page "PageWriteWrapper: Failed to write page" lines,
+one per short write against the cut. With this patch (kernel.pw 2b126626 = 76688df9fd + #1593 + this + stacked vm-write-error,
+serial on, loaded md5 checked): trfs ran its 120 s (251810 writes, 31520 fsync, 7878 msync, 88915 ftruncate, 0 fsync/msync/ftruncate
+errors; 350 short writes = the pwrite TODO), syslog grew 1 KiB, 0 new failed-page lines, checkfs -c exit 0 (0/0). we1 on the same
+boot: fsync() = "Bad data", open(O_NOCACHE) = -1 "Bad data" at once, 2 summary lines instead of 838 per-page lines, checkfs exit 0,
+0 panics. One run with the patch so far; repeat in the 32-bit #1448 joint run. Evidence: evidence/t178-so2-32bit-2026-12-19.txt
+(and file-cache-disable-endless-flush/evidence/t177-32bit-2026-12-19.txt for the runs without).
+Not isolated: #1593 (rest when nothing is writable) is in the passing kernel too; serial alone is excluded. Consequence for the order: vm-write-error (file-cache-disable-endless-flush) goes after this patch, as the stacked 9659fe29a9.
