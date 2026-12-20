@@ -686,3 +686,13 @@ Not started.
 vfs-close-free-removed/: the last close() of a removed file only queues it for the one undertaker thread; behind
 BFS journal waits, a FAT disk filled with removed files (fat-revio-enospc). Fix written (free directly on the last
 userland close()), A/B queued on VM 109. Owner perf-scaling.
+
+## nvme_disk: 32-bit build break and stack overwrite in nvme_qpair_construct() (bfs-reset, 2026-12-20)
+libnvme nvme_qpair.c passes the address of an unsigned long local to nvme_mem_alloc_node(), which stores a
+phys_addr_t (64-bit on 32-bit x86): it writes 4 bytes past the local on the stack, and the trackers' physical
+addresses are cut to 32 bits (wrong DMA addresses if the trackers land above 4 GiB with PAE). GCC 14+ refuses to
+build it even with the Jamfile's -Wno-error: main (5e6e94a9e7) does not build nvme_disk for x86_gcc2 with the
+VM 109 toolchain (gcc-x86 15.3.0); the stock 2732 package was built with an older compiler. Upstream Haiku fixed it:
+f1a3959524 "nvme: use phys_addr_t in nvme_qpair_construct()" (2026-10-16). No RenkuOS PR or main commit has it
+(checked 2026-12-20). Plan: import PR cherry-picking f1a3959524, tested on both archs with an NVMe drive. Used
+locally (own equivalent e6cff8a548, to be replaced by the cherry-pick) for the 32-bit bfs-journal-ioerror runs.
