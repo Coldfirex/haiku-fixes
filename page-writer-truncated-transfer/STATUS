@@ -54,8 +54,21 @@ Stock 3092 restored after (088ec583 / 444af93b / f58b8282, devel 1). Evidence: e
   trfs short writes     408 / 208889 (0.20 %)                  1559 / 739315 (0.21 %): same rate, also on the laptop;
                                                                a pwrite cut by the concurrent truncate, not an error
   panics                0                                      0 (serial log 0 PANIC)
-The burst: one transfer (up to 32 pages) judged failed by the stale-end path the fix leaves on purpose: SetStatus() reads
+The burst: one transfer (up to 256 pages, kMaxPages) judged failed by the stale-end path the fix leaves on purpose: SetStatus() reads
 virtual_end without the cache lock; a truncate cut the transfer, then a write grew the file past it again before the check,
 so it fails as before (the pages are only written again). Same in AirOS 2771f1d3ef. ~1500x fewer per minute than A; the
 laptop (t197 B, B3) had 0. PR text must say "almost all", naming this case.
 Left: 32-bit A/B (VM 109), REVIEW.md, PR.md, rebase on current main + final build, duplicate recheck.
+
+## REVIEW.md pass, 2026-12-20 (nvmm-audit, commit 2578a723ba; REVIEW.md fetched today)
+Intake (1): Signed-off-by + Assisted-by; code from AirOS 2771f1d3ef (MIT): Ported-from / Ported-from-license trailers, named in
+the PR text (1.3). No new file. Size (2): 1 file, +9/-2. Class (3/4): src/system/kernel/** VM = high-risk: 2 approvals, real
+hardware (laptop t197), stress run (laptop B3, VM 108 t203 30 min), revert plan in PR.md. Tier 1: x86_64 built on VBox (0
+warnings); x86_gcc2h build in t205 (running). No headers/os change.
+Section 9:
+- 1 error paths: the change only turns B_ERROR into B_OK when the transfer reached virtual_end; every other short or failed
+  transfer keeps its status. 2 locks: virtual_end read unlocked (AirOS's note kept); stale larger end = fails as before; no lock
+  added. 3 teardown: Resize() frees the pages past the end first (they are not in the transfer's page loop anymore).
+- 4 lifetimes: fCache is held by the transfer (reference from SetTo). 5 input: none. 6 width: (off_t)fOffset << PAGE_SHIFT and
+  (off_t)transferred: no 32-bit overflow (fOffset is page_num_t). 7/8: n/a. 9 idiom: AirOS code, credited.
+- 10 tested: reproduced on stock (b196 laptop, t203 A VM), A/B on laptop and VM; the residual burst explained in PR.md.
