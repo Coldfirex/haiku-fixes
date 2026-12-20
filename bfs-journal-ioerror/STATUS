@@ -269,3 +269,10 @@ NEXT for step 2: real kernel + QEMU blkdebug (template: merged/nvme-request-doub
   First try (10:59) stopped after filerace 1: "unmount: Device/File/Resource busy" (the script had no retry). With a retry (3 s apart) the unmount needed 2 tries after filerace 1 and 2 only, 1 try after all later runs: a short hold right after the fresh mount (Tracker on the desktop most likely), not a reference leak.
   This covers the normal write path on real hardware; the failure path (a physical USB pull during a copy) is still open and needs the user at the laptop.
   Evidence: evidence/step5-laptop-soak-2026-12-20/ (scripts scrubbed).
+
+2026-12-20 10:34-11:46 STEP 3 + FSYNC CHECK + STEP 5 SOAK ON 32-BIT, VM 109 x86_gcc2 (new base: stock 2732 + syslog settings; ucf = ioe-v5 + e9da945612 + test-only detach note: kernel e8371d83, bfs 5cd16247, nvme_disk 32f1f26a (main + the f1a3959524 equivalent), all from main 76688df9fd, md5 verified at the loaded paths; jublk4.sh: MAC at .120 checked at the start and after every reboot/reset, never wrong; VM rolled back, snapshot deleted, no args, drive files removed).
+  Case A: cp2 rc 1, write after the failure rc 1, fsync() after the failure: I/O error, unmount rc 0; check boot: data intact, checkfs exit 0, 0/0/0.
+  Crash series (12 hard resets under stress-ng filerace/rename/dentry/metamix + a last one each): ucf 1, ucf 2, ust 1: all 39 replays mounted, checkfs exit 0 with 0 not allocated / 0 already set, 0 unreadable names, 0 complaints in every round (last: 12585, 13842 and 15843 names). Could be freed up to 186 K / 321 K (ucf) and 361 K (ust): files deleted while open, as before.
+  Soak (ucf): all runs completed, checkfs exit 0 and 0/0/0 after every run, unmount rc 0 (xattr ends in 0 s as on x86_64: not counted).
+  STEPS 2, 3 AND 5 TESTS ARE NOW DONE ON BOTH ARCHITECTURES, plus the real hardware soak. Left: step 4 32-bit joint run (alan-be), optionally a physical USB pull on the laptop (asked the user), then the PR (reword the a72e40d6cc message line over 72 columns).
+  Evidence: evidence/step3-5-32bit-vm109-2026-12-20/ (scripts scrubbed).

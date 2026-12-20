@@ -1,8 +1,8 @@
 Title: bfs: go read-only when the journal cannot write, instead of panicking
 Branch: bfs-journal-ioerror (e9da945612, on #1656 and #1718, main 76688df9fd)
 
-DRAFT. Not ready: the 32-bit crash series and soak (VM 109, running) and the
-real hardware run are still missing; fill in the marked places.
+DRAFT. Not ready: waits for the 32-bit unplug run with the #1448 fix
+(alan-be) and, if the user can, a physical USB pull on the laptop.
 
 Depends on #1718 (which carries #1495, #1563 and #1717) and #1656; their
 commits come first on the branch. This PR is the last five commits: 434
@@ -67,7 +67,10 @@ changes mounts and checks clean without them.
 
 On main 76688df9fd with #1718 and #1656, the kernel and `nvme_disk` built
 from the same main, on x86_64 (VM on SSD) and x86 gcc2 (VM on a spinning
-disk). The loaded files were checked against the build before every step.
+disk), and on a Dell XPS 15 9560 with a USB hard disk. The loaded files
+were checked against the build before every step. (On x86 gcc2, `nvme_disk`
+from main needs the build fix from Haiku f1a3959524 to compile with gcc 15;
+that is separate from this PR.)
 "Before" is the same stack without this PR.
 
 - **Write errors** (QEMU `blkdebug` fails every write to the block bitmap and
@@ -85,15 +88,14 @@ disk). The loaded files were checked against the build before every step.
   rename, dentry, metamix) on a 4 GiB volume, then `checkfs` and reading
   every directory entry, twice with this PR and once without: every replay
   worked, `checkfs` found no used block marked free and no block marked
-  twice, 0 names unreadable. x86_64: done. x86 gcc2: TODO.
+  twice, 0 names unreadable, on both architectures (78 resets in all).
 - **Unplug:** 6 rounds of removing an emulated USB disk (EHCI) during
   `cp -r`, together with the #1448 fix: no panic; cleanup worked in all 5
-  rounds that checked it.
-  TODO: real hardware.
+  rounds that checked it (x86_64).
 - **stress-ng soak** (filerace, dir, rename, dentry, metamix, 2 runs of 1
-  minute each): all completed, `checkfs` clean after each. x86_64: done.
-  x86 gcc2: TODO. (The xattr stressor ends at once on RenkuOS, so it does
-  not count.)
+  minute each): all completed, `checkfs` clean after each, on both VMs and
+  on the laptop's USB disk (unmounted and checked after every run). The
+  xattr stressor ends at once on RenkuOS, so it does not count.
 - Both architectures build without warnings in
   `src/add-ons/kernel/file_systems/bfs`.
 
