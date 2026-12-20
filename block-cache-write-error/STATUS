@@ -15,3 +15,10 @@ block-cache-write-error: the block cache logs and returns errno after a failed r
 2026-12-20 12:48 CORRECTION (first VM 108 run, kernel with the first version of the fix): the two-block write-backs now said "General system error" (-1). The kernel links libroot's uio.c (src/system/kernel/lib/Jamfile), and its writev_pos()/read_pos() return -1 and set errno (per-thread kernel_errno, kernel_errno.cpp), as in userland. My premise ("the kernel returns the error, errno is not set") was WRONG. The real bug is narrower: when a device fails partway, they return the bytes transferred and leave errno alone, so a short transfer printed a stale errno ("No error").
   Fix amended: de21d78085 "block_cache: don't report a stale errno after a short read or write": transfer_error() returns errno only for a negative result (errno set), B_IO_ERROR otherwise; no #ifdef. merge-tree with #1592 clean. Rerun on VM 108 started 12:49.
   The x86_64 compile checks above (userlandfs, tracing) were for the first version; redo the kernel/userlandfs compile with the final one.
+
+2026-12-20 12:49-13:03 VM 108 x86_64 RERUN with the final fix de21d78085 (kernel main 76688df9fd + 38f6c0f8d1 import + de21d78085 + nvme import; bfs-journal-ioerror bfs; md5 verified at the loaded paths): blkdebug case A, write-back failures of the bitmap and root inode blocks:
+  final:   could not write back 1 blocks (start block 1 / 2057): I/O error; could not write back 2 blocks (start block 1 / 2057): I/O error.
+  stock (same test, step 2 runs): the 1-block lines said "No error" (short write, stale errno); the 2-block lines "I/O error" (errno from -1).
+  first version (12:36): 1-block "I/O error", 2-block "General system error" (-1 taken as the error).
+  Volume behaviour unchanged (read-only switch, fsync EIO, unmount, clean replay). The read path (get_cached_block) short-read case was not hit (reads failed with -1).
+  Evidence: evidence/vm108-2026-12-20/.
