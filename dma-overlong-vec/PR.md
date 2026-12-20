@@ -38,9 +38,9 @@ The test: 4 files at once, each with a thread writing 64 KiB blocks with `pwrite
 
 | | without the change | with the change |
 |---|---|---|
-| x86 gcc2 VM, 10 min per run | main: both 10-minute runs panicked, after 40 s ("no more requests for owner", Haiku #14869) and after 6 min (this assertion); main + the trace below: 2 of 3 runs panicked with this assertion | TODO |
+| x86 gcc2 VM, 10 min per run | main: both 10-minute runs panicked, after 40 s ("no more requests for owner", Haiku #14869) and after 6 min (this assertion); main + the trace below: 2 of 3 runs panicked with this assertion | 3 runs (one of them with the trace below), no panic, `checkfs` 0 after each |
 | x86 gcc2 VM, with a trace of 0-length cuts and over-long vecs | 26 zero-length cuts in 10 min; in the next run the 64 KiB vec and the panic | 0 lines in 10 min, no panic, `checkfs` 0 |
-| x86_64 VM, the test, `stress-ng --iomix 2` and `stress-ng --hdd 2 --hdd-opts fsync` | (no panic seen before either) | TODO |
+| x86_64 VM, the test, `stress-ng --iomix 2` and `stress-ng --hdd 2 --hdd-opts fsync` | (no panic seen before either) | no panic, `checkfs` 0 after each (iomix was stopped by the OOM killer after 7 min: that kernel leaks page tables, fixed separately in #1756) |
 
 VMs: stock 2732 with the test kernel.
 
