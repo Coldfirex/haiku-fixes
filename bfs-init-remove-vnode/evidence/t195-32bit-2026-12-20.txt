@@ -1,0 +1,85 @@
+stock kernel 5106ec28 scsi a17467cd bfs aa58bc87 scsi_periph 53a93aaf devel 2
+config md5 before: 8b206751
+scratch volume: Storage:vm-109-disk-1
+build started 05:19:17
+configure rc 0
+markers: bfs 1 bc1592 1
+warnings: bfs a 0 b 0, cache 0
+ef45fead  kernel.k
+03eb478a  bfs.base
+ad2fc5d5  bfs.fix
+bfs binaries differ
+B195END
+sym bfs.base: undefined 154, missing 0
+SYMOK
+sym bfs.fix: undefined 154, missing 0
+SYMOK
+pkg p1.hpkg rc 0
+pkg p2.hpkg rc 0
+built: ef45fead  kernel.k 03eb478a  bfs.base ad2fc5d5  bfs.fix 
+skipping guest filesystem freeze - disabled in VM options
+update VM 109: -args -serial file:/tmp/nvmm195-ser109.log
+== 05:30:13 R1: bfs.base, disk as scsi0 (LUN 0), stock scsi_periph
+A reboot is necessary to complete the installation process.
+update VM 109: -delete sata0
+update VM 109: -scsi0 Storage:vm-109-disk-1,cache=none,discard=on
+slots: args: -serial file:/tmp/nvmm195-ser109.log scsi0: Storage:vm-109-disk-1,cache=none,discard=on,size=4G scsihw: virtio-scsi-pci 
+R1 loaded: kernel ef45fead bfs 03eb478a scsi_periph 53a93aaf scsi a17467cd
+R1-base disks: /dev/disk/scsi/0/0/0/raw /dev/disk/scsi/1/0/0/raw /dev/disk/scsi/1/1/0/raw 
+R1-base 4 GiB disk: /dev/disk/scsi/0/0/0/raw
+R1-base io started 05:31:34
+05:32:14 R1-base: login miss 1
+R1-base: PANIC in the serial log 05:32:15 (ping no)
+R1-base: VM STOPPED (panic or 10 failed logins) 05:32:17
+qm> info registers -a
+qm> EIP=8017548a EFL=00200097 [--S-APC] CPL=0 II=0 A20=1 SMM=0 HLT=0
+EIP=8017548a EFL=00000097 [--S-APC] CPL=0 II=0 A20=1 SMM=0 HLT=0
+R1-base serial tail: 443 lines; panic/kdebug lines: 3
+could not read block 524289: bytesRead: -1, error: Invalid Argument
+vm_page_fault: vm_soft_fault returned error 'Bad address' on fault at 0x0, ip 0x80113c52, write 0, kernel, exec 0, thread 461
+PANIC: vm_page_fault: unhandled page fault in kernel space at 0x0, ip 0x80113c52
+
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 461 "mkfs" running on CPU 1
+stack trace for thread 461 "mkfs"
+    kernel stack: 0xcd575000 to 0xcd579000
+      user stack: 0x714ff000 to 0x754ff000
+frame               caller     <image>:function + offset
+ 0 cd57854c (+  32) 80174c9f   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 cd578558 (+  12) 801624d2   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 cd578588 (+  48) 800b56b0   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 cd5785d8 (+  80) 800b6cd7   <kernel_x86> kernel_debugger_loop(char const*: 0x1 "<???>", char const*: 0x801f7684 "(†
+ 4 cd578628 (+  80) 800b701f   <kernel_x86> kernel_debugger_internal(char const*: 0x1 "<???>", char const*: 0xcd578dc8 [36
+ 5 cd578648 (+  32) 800b739a   <kernel_x86> panic + 0x2a
+ 6 cd5786e8 (+ 160) 80144c53   <kernel_x86> vm_page_fault(uint32: 0x0 (0), uint32: 0x80113c52, false, false[
+ 7 cd578748 (+  96) 801764c6   <kernel_x86> x86_page_fault_exception + 0x126
+ 8 cd578754 (+  12) 8016600c   <kernel_x86> intr_bottom + 0x3c
+kernel iframe at 0xcd578754 (end = 0xcd5787a4)
+ eax 0x82805f90    ebx 0x1000         ecx 0x0         edx 0x80000
+ esi 0xcd578874    edi 0x0            ebp 0xcd5787cc  esp 0xcd578788
+R1-base: back after hard restart
+== 05:33:26 R2: bfs.fix, same
+A reboot is necessary to complete the installation process.
+R2 loaded: kernel ef45fead bfs ad2fc5d5 scsi_periph 53a93aaf scsi a17467cd
+R2-fix disks: /dev/disk/scsi/0/0/0/raw /dev/disk/scsi/1/0/0/raw /dev/disk/scsi/1/1/0/raw 
+R2-fix 4 GiB disk: /dev/disk/scsi/0/0/0/raw
+R2-fix io started 05:34:44
+R2-fix mkfs exit 1: mkfs: Initialization of "io193" failed: General system error
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate13InitializeJob
+DiskDeviceJobQueue::Execute(): executing job failed: General system error
+R2-fix alive after failed mkfs:  11:34:42  up  0:00,  0 users,
+R2-fix serial PANIC lines: 0
+== 05:35:15 R2b: mkfs again in the same boot
+R2b-fix disks: /dev/disk/scsi/0/0/0/raw /dev/disk/scsi/1/0/0/raw /dev/disk/scsi/1/1/0/raw 
+R2b-fix 4 GiB disk: none
+R2 afterwards: 0  11:35:15  up  0:01,  0 users,  load ave 
+update VM 109: -delete scsi0
+update VM 109: -sata0 Storage:vm-109-disk-1,cache=none,discard=on
+slots: args: -serial file:/tmp/nvmm195-ser109.log sata0: Storage:vm-109-disk-1,cache=none,discard=on,size=4G scsihw: virtio-scsi-pci 
+serial log kept: 1487 lines, PANIC lines 0
+== 05:35:26 rollback
+`-> pre-base-update-claude      2026-12-07 12:15:56     Before base update to hrev60072_2027 (Claude alan-53, agreed with BFS side). KEEP until BFS stock baselines rerun on the new base.
+ `-> current                                            You are here!
+after rollback: kernel 5106ec28 (want 5106ec28), scsi a17467cd bfs aa58bc87 scsi_periph 53a93aaf (want a17467cd aa58bc87 53a93aaf), devel 2 (want 2), my snapshot left 0, ~/b195 left 0, config md5 8b206751 (want 8b206751), serial file left 0
+T195END

@@ -53,3 +53,14 @@ block_cache_delete() waits for ever: fixed by my open #1592 (block_cache: finish
 So mkfs after a read error needs both: this fix (no panic) and #1592 (no hang). The PR is stacked on / to be merged after #1592.
 Next: 32-bit kernel main + #1592 built on VM 109; A/B bfs.base vs bfs.fix on it (expect panic vs. "mkfs exit 1" and alive).
 Evidence: evidence/t193-R2-mkfs-hang-kdl-bt-2026-12-20.txt.
+
+## t195, VM 109 x86 gcc2, 2026-12-20: A/B on kernel 76688df9fd + #1592 (kernel.k ef45fead), all built on the VM
+bfs.base 03eb478a and bfs.fix ad2fc5d5 (same md5s as the t193 builds), 0 warnings, symbols resolved, loaded md5s checked.
+Stock 2732 scsi_periph, disk at virtio-scsi LUN 0, past-end dd probe, then mkfs:
+  R1 bfs.base: PANIC in the serial log (2 min after the start), VM stopped.
+  R2 bfs.fix:  "mkfs exit 1: mkfs: Initialization of "io193" failed: General system error", the VM answers; no mkfs left
+               running; no PANIC lines in that boot's serial log.
+  R2b (second mkfs in the same boot): not run: the probe no longer saw a 4 GiB disk (the stock scsi_periph now uses 6 byte
+               commands only, so the read of the last MiB fails too). Not a result about the fix.
+Note: mkfs reports B_ERROR ("General system error"), not the read error: Volume::Initialize() returns it through Inode::Create();
+the error code is not part of this fix. PR text says "fails with an error".

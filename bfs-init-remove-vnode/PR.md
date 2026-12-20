@@ -22,7 +22,7 @@ Thread 425 "mkfs" running on CPU 0
 
 Any read or write error while mkfs creates the root directory or the index directories leads here, for example a USB disk that fails during the initialization.
 
-With this change alone, such an mkfs then hangs for good in `block_cache_delete()` (from `DeviceOpener::~DeviceOpener()`), because the block cache never ends the busy state of the block whose read failed. #1592 fixes that; with both, mkfs fails with the read error and the system stays usable.
+With this change alone, such an mkfs then hangs for good in `block_cache_delete()` (from `DeviceOpener::~DeviceOpener()`), because the block cache never ends the busy state of the block whose read failed. #1592 fixes that; with both, mkfs fails with an error ("General system error") and the system stays usable.
 
 ## Found by / Standard / Other systems
 
@@ -40,9 +40,11 @@ Kernel from main 76688df9fd + #1592, BFS from the same tree with and without thi
 
 | | without the change | with the change |
 |---|---|---|
-| x86 gcc2 VM: mkfs after a read error (2732 `scsi_periph`) | X32-BEFORE | X32-AFTER |
+| x86 gcc2 VM: mkfs after a read error (2732 `scsi_periph`) | kernel panic (page fault in `remove_vnode()`) | mkfs exits 1 ("General system error"), system keeps running, no panic in the serial log |
 | x86_64 VM: the same | X64-BEFORE | X64-AFTER |
-| x86 gcc2 / x86_64: mkfs, 2 x 256 MiB written, remount, md5, `checkfs -c` (main `scsi_periph`) | | X32-IO / X64-IO |
+| x86 gcc2 / x86_64: mkfs, 2 x 256 MiB written, remount, md5, `checkfs -c` (main `scsi_periph`) | | x86 gcc2: mkfs ok, md5 same, `checkfs` exit 0 (virtio-scsi and AHCI) / X64-IO |
+
+The x86 gcc2 I/O row ran on the kernel from main without #1592 (no read error occurs there).
 
 Assisted-by: Claude Opus 5.5
 
