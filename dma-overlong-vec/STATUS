@@ -16,3 +16,13 @@ to 0: the transfer-size cut (max_transfer_size - dmaLength) when the partial-beg
 while transferLeft still had the 0x7C the block does not count. Needs max_transfer_size = 0x1FE00, which the source does not
 obviously give (AHCI says 65536 or 256 blocks): t209 traces the exact values.
 Same code in Haiku master (unchanged loop, _RestrictBoundaryAndSegmentSize and ASSERT).
+
+## t209 trace v2: cause confirmed, 2026-12-20 (evidence/t209-T1-trace.txt, 0009-trace209.patch)
+26 times in 10 min (T1, no panic): max_transfer_size = 0x1fe00 (255 blocks), dmaLength = 0x1fe00, the transfer-size cut
+makes length 0 while transferLeft still holds 0x11..0x1f3 bytes (the partialBegin of that request). With a base not on a
+64 KiB boundary, _RestrictBoundaryAndSegmentSize(base, 0) leaves 0 and the "length == 0: bounce the complete vec" path adds
+a bounce segment past the transfer limit. With a 64 KiB-aligned base (t208), base + (0 - 1) wraps below the boundary and the
+length becomes 0x10000: a 64 KiB DMA vec over a 4 KiB page.
+Root cause: TranslateNext caps totalLength at max_transfer_size without the partial-begin block, which dmaLength counts but
+the data does not (blockSize for a write, partialBegin rounded to the alignment for a read). The maxOperationLength cap right
+after it does subtract partialBegin. Fix: the same for max_transfer_size, plus stop the loop if the cut ever leaves 0.
