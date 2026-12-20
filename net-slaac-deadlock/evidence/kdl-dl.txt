@@ -1,0 +1,125 @@
+ 
+kdebug> mutex 0xffffffff81609b00
+mutex 0xffffffff81609b00:
+  name:            net interfaces
+  flags:           0x0
+  holder:          157
+  waiting threads: 162 78 150 149
+kdebug> bt 161
+stack trace for thread 161 "SLAAC"
+    kernel stack: 0xffffffff81158000 to 0xffffffff8115d000
+      user stack: 0x00007ff519c27000 to 0x00007ff519c67000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8115ca00 (+ 144) ffffffff800aa88d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff8115ca30 (+  48) ffffffff800937c6   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff8115ca90 (+  96) ffffffff800a4411   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0xd1
+ 3 ffffffff8115cab0 (+  32) ffffffff800a4637   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff8115cb10 (+  96) ffffffff815ee894   </boot/system/add-ons/kernel/network/stack> register_device_handler[clone .localalias] (net_device*, int, int (*)(void*, net_device*, net_buffer*), void*) + 0x54
+ 5 ffffffff8115cb40 (+  48) ffffffff8189ffee   </boot/system/add-ons/kernel/network/datalink_protocols/ipv6_datagram> ipv6_datalink_init(net_interface*, net_domain*, net_datalink_protocol**) + 0x2e
+ 6 ffffffff8115cbb0 (+ 112) ffffffff815ff378   </boot/system/add-ons/kernel/network/stack> get_domain_datalink_protocols(Interface*, net_domain*) + 0x128
+ 7 ffffffff8115cc10 (+  96) ffffffff815f171c   </boot/system/add-ons/kernel/network/stack> Interface::CreateDomainDatalinkIfNeeded[clone .localalias] (net_domain*) + 0x20c
+ 8 ffffffff8115cc40 (+  48) ffffffff815f3c33   </boot/system/add-ons/kernel/network/stack> get_interface(net_domain*, char const*) + 0xc3
+ 9 ffffffff8115ce50 (+ 528) ffffffff815ec6f6   </boot/system/add-ons/kernel/network/stack> datalink_control(net_domain*, int, void*, unsigned long*) + 0x96
+10 ffffffff8115cea0 (+  80) ffffffff815f87fb   </boot/system/add-ons/kernel/network/stack> socket_control(net_socket*, unsigned int, void*, unsigned long) + 0x5b
+11 ffffffff8115cf00 (+  96) ffffffff801046cb   <kernel_x86_64> fd_ioctl(bool, int, unsigned int, void*, unsigned long) + 0x7b
+12 ffffffff8115cf20 (+  32) ffffffff8010574a   <kernel_x86_64> _user_ioctl + 0x3a
+13 ffffffff8115cf30 (+  16) ffffffff80172cf8   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff8115cf30 (end = 0xffffffff8115cff8)
+ rax 0x99                  rbx 0x7                   rcx 0x123890a607c
+ rdx 0x7ff519c65e30        rsi 0x22f4                rdi 0x7
+ rbp 0x7ff519c65e20         r8 0x7ff519c65e30         r9 0x8080808080808080
+ r10 0x1b0                 r11 0x202                 r12 0x7ff519c65e30
+ r13 0x7ff519c66010        r14 0x7ff519c666d0        r15 0x7ff519c662a0
+ rip 0x123890a607c         rsp 0x7ff519c65e08     rflags 0x202
+ vector: 0x63, error code: 0x0
+14 00007ff519c65e20 (+   0) 00000123890a607c   </boot/system/lib/libroot.so> _kern_ioctl + 0x0c
+15 00007ff519c66000 (+ 480) 00000142ae5b0328   </boot/system/lib/libbnetapi.so> BNetworkInterface::FindFirstAddress(int) + 0x78
+16 00007ff519c66270 (+ 624) 0000015fcfd54345   </boot/system/servers/net_server> ipv6_link_local(char const*, in6_addr&) + 0x45
+17 00007ff519c665f0 (+ 896) 0000015fcfd559b3   </boot/system/servers/net_server> SLAACClient::_EnsureLinkLocal(BNetworkInterface&) + 0xa3
+18 00007ff519c66dd0 (+2016) 0000015fcfd57792   </boot/system/servers/net_server> SLAACClient::_Run() + 0x62
+19 00007ff519c66df0 (+  32) 0000015fcfd57e31   </boot/system/servers/net_server> SLAACClient::_Thread(void*) + 0x11
+20 00007ff519c66e10 (+  32) 00000123890a5299   </boot/system/lib/libroot.so> _thread_do_exit_work (nearest) + 0x49
+21 0000000000000000 (+   0) 00007fc9c9361258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 157
+stack trace for thread 157 "/dev/net/virtio/0 consumer"
+    kernel stack: 0xffffffff815d8000 to 0xffffffff815dd000
+frame                       caller             <image>:function + offset
+ 0 ffffffff815dccc0 (+ 144) ffffffff800aa88d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff815dccf0 (+  48) ffffffff800937c6   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff815dcd50 (+  96) ffffffff800a4411   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0xd1
+ 3 ffffffff815dcd70 (+  32) ffffffff800a4637   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff815dcdc0 (+  80) ffffffff815f08e6   </boot/system/add-ons/kernel/network/stack> Interface::AddressForDestination[clone .localalias] (net_domain*, sockaddr const*) + 0x26
+ 5 ffffffff815dce10 (+  80) ffffffff815f3f82   </boot/system/add-ons/kernel/network/stack> get_interface_address_for_destination(net_domain*, sockaddr const*) + 0x52
+ 6 ffffffff815dce60 (+  80) ffffffff815ece55   </boot/system/add-ons/kernel/network/stack> datalink_is_local_address(net_domain*, sockaddr const*, net_interface_address**, unsigned int*) + 0xa5
+ 7 ffffffff815dcf50 (+ 240) ffffffff81882bfd   </boot/system/add-ons/kernel/network/protocols/ipv4> ipv4_receive_data[clone .localalias] (net_buffer*) + 0x16d
+ 8 ffffffff815dcfb0 (+  96) ffffffff815edbc4   </boot/system/add-ons/kernel/network/stack> device_consumer_thread(void*) + 0x154
+ 9 ffffffff815dcfd0 (+  32) ffffffff80096358   <kernel_x86_64> common_thread_entry(void*) + 0x38
+10 0000000000000000 (+   0) ffffffff815dcfe0   29985:/dev/net/virtio/0 consumer_157_@0xffffffff815d8000 + 0x4fe0
+kdebug> bt 162
+stack trace for thread 162 "DHCPv6"
+    kernel stack: 0xffffffff8115d000 to 0xffffffff81162000
+      user stack: 0x00007f307a468000 to 0x00007f307a4a8000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81161b60 (+ 144) ffffffff800aa88d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff81161b90 (+  48) ffffffff800937c6   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff81161bf0 (+  96) ffffffff800a4411   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0xd1
+ 3 ffffffff81161c10 (+  32) ffffffff800a4637   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff81161c40 (+  48) ffffffff815f3b90   </boot/system/add-ons/kernel/network/stack> get_interface(net_domain*, char const*) + 0x20
+ 5 ffffffff81161e50 (+ 528) ffffffff815ec6f6   </boot/system/add-ons/kernel/network/stack> datalink_control(net_domain*, int, void*, unsigned long*) + 0x96
+ 6 ffffffff81161ea0 (+  80) ffffffff815f87fb   </boot/system/add-ons/kernel/network/stack> socket_control(net_socket*, unsigned int, void*, unsigned long) + 0x5b
+ 7 ffffffff81161f00 (+  96) ffffffff801046cb   <kernel_x86_64> fd_ioctl(bool, int, unsigned int, void*, unsigned long) + 0x7b
+ 8 ffffffff81161f20 (+  32) ffffffff8010574a   <kernel_x86_64> _user_ioctl + 0x3a
+ 9 ffffffff81161f30 (+  16) ffffffff80172cf8   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81161f30 (end = 0xffffffff81161ff8)
+ rax 0x99                  rbx 0x8                   rcx 0x123890a607c
+ rdx 0x7f307a4a7360        rsi 0x22f4                rdi 0x8
+ rbp 0x7f307a4a7350         r8 0x7f307a4a7360         r9 0x8080808080808080
+ r10 0x1b0                 r11 0x202                 r12 0x7f307a4a7360
+ r13 0x7f307a4a7540        r14 0x0                   r15 0x7f307a4a77b0
+ rip 0x123890a607c         rsp 0x7f307a4a7338     rflags 0x202
+ vector: 0x63, error code: 0x0
+10 00007f307a4a7350 (+   0) 00000123890a607c   </boot/system/lib/libroot.so> _kern_ioctl + 0x0c
+11 00007f307a4a7530 (+ 480) 00000142ae5b0328   </boot/system/lib/libbnetapi.so> BNetworkInterface::FindFirstAddress(int) + 0x78
+12 00007f307a4a77a0 (+ 624) 0000015fcfd54345   </boot/system/servers/net_server> ipv6_link_local(char const*, in6_addr&) + 0x45
+13 00007f307a4a77c0 (+  32) 0000015fcfd51f43   </boot/system/servers/net_server> DHCPv6Client::_EnsureLinkLocal() + 0x23
+14 00007f307a4a7e10 (+1616) 0000015fcfd53864   </boot/system/servers/net_server> DHCPv6Client::_Run() + 0x34
+15 00007f307a4a7e30 (+  32) 0000015fcfd542f1   </boot/system/servers/net_server> DHCPv6Client::_Thread(void*) + 0x11
+16 00007f307a4a7e50 (+  32) 00000123890a5299   </boot/system/lib/libroot.so> _thread_do_exit_work (nearest) + 0x49
+17 0000000000000000 (+   0) 00007fc9c9361258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 78
+stack trace for thread 78 "net_server"
+    kernel stack: 0xffffffff81bc6000 to 0xffffffff81bcb000
+      user stack: 0x00007fffb085b000 to 0x00007fffb485b000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81bcab60 (+ 144) ffffffff800aa88d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff81bcab90 (+  48) ffffffff800937c6   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff81bcabf0 (+  96) ffffffff800a4411   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0xd1
+ 3 ffffffff81bcac10 (+  32) ffffffff800a4637   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff81bcac40 (+  48) ffffffff815f3b90   </boot/system/add-ons/kernel/network/stack> get_interface(net_domain*, char const*) + 0x20
+ 5 ffffffff81bcae50 (+ 528) ffffffff815ecabb   </boot/system/add-ons/kernel/network/stack> datalink_control(net_domain*, int, void*, unsigned long*) + 0x45b
+ 6 ffffffff81bcaea0 (+  80) ffffffff815f87fb   </boot/system/add-ons/kernel/network/stack> socket_control(net_socket*, unsigned int, void*, unsigned long) + 0x5b
+ 7 ffffffff81bcaf00 (+  96) ffffffff801046cb   <kernel_x86_64> fd_ioctl(bool, int, unsigned int, void*, unsigned long) + 0x7b
+ 8 ffffffff81bcaf20 (+  32) ffffffff8010574a   <kernel_x86_64> _user_ioctl + 0x3a
+ 9 ffffffff81bcaf30 (+  16) ffffffff80172cf8   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81bcaf30 (end = 0xffffffff81bcaff8)
+ rax 0x99                  rbx 0x9                   rcx 0x123890a607c
+ rdx 0x7fffb4859c30        rsi 0x22d0                rdi 0x9
+ rbp 0x7fffb4859bf0         r8 0x7fffb4859c30         r9 0x8080808080808080
+ r10 0x58                  r11 0x202                 r12 0x22d0
+ r13 0x7fffb4859c30        r14 0x7fffb4859d20        r15 0x7fffb4859d20
+ rip 0x123890a607c         rsp 0x7fffb4859bd8     rflags 0x202
+ vector: 0x63, error code: 0x0
+10 00007fffb4859bf0 (+   0) 00000123890a607c   </boot/system/lib/libroot.so> _kern_ioctl + 0x0c
+11 00007fffb4859c20 (+  48) 00000142ae5b0f58   </boot/system/lib/libbnetapi.so> do_request<ifreq>(int, ifreq&, char const*, int) + 0x48
+12 00007fffb4859c90 (+ 112) 00000142ae5b05b3   </boot/system/lib/libbnetapi.so> BNetworkInterface::Exists const() + 0x23
+13 00007fffb485a2f0 (+1632) 0000015fcfd46de6   </boot/system/servers/net_server> NetServer::_ConfigureInterface(BMessage&) + 0x126
+14 00007fffb485a530 (+ 576) 0000015fcfd4c38c   </boot/system/servers/net_server> NetServer::_BringUpInterfaces() + 0x17c
+15 00007fffb485a580 (+  80) 0000015fcfd4c4b3   </boot/system/servers/net_server> NetServer::ReadyToRun() + 0x43
+16 00007fffb485a7d0 (+ 592) 00000035e1f911ec   </boot/system/lib/libbe.so> BApplication::DispatchMessage(BMessage*, BHandler*) + 0x48c
+17 00007fffb485a820 (+  80) 00000035e1f99664   </boot/system/lib/libbe.so> BLooper::task_looper() + 0x294
+18 00007fffb485a840 (+  32) 00000035e1f8dfb1   </boot/system/lib/libbe.so> BApplication::Run() + 0x21
+19 00007fffb485ac30 (+1008) 0000015fcfd43552   </boot/system/servers/net_server> main + 0x42
+20 00007fffb485ac60 (+  48) 0000015fcfd436be   </boot/system/servers/net_server> _start + 0x3e
+21 00007fffb485ac90 (+  48) 000001b87cbed975   </boot/system/runtime_loader> runtime_loader + 0x115
+22 0000000000000000 (+   0) 00007fc9c9361258   <commpage> commpage_thread_exit + 0x00
+kdebug> 

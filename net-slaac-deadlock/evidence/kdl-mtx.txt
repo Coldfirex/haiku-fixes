@@ -1,0 +1,62 @@
+0xffffffff9df54a00    159  waiting   sem       964                   -  90  0xffffffff815dd000    1  /dev/net/virtio/0 reader
+0xffffffff9d9be900    208  waiting   sem       1300                  -  20  0xffffffff8199f000    1  ps2 service
+kdebug> utex 0xffffffff81609b00
+Unknown command "utex". Enter "help" to get a list of all supported commands.
+
+kdebug> mutex 0xffffffff82168098
+mutex 0xffffffff82168098:
+  name:            /dev/net/virtio/0
+  flags:           0x0
+  holder:          161
+  waiting threads: 157
+kdebug> mutex 0xffffffff82262280
+mutex 0xffffffff82262280:
+  name:            device interface receive
+  flags:           0x0
+  holder:          157
+  waiting threads: 161
+kdebug> bt 149
+stack trace for thread 149 "Tracker"
+    kernel stack: 0xffffffff81863000 to 0xffffffff81868000
+      user stack: 0x00007f65d6ef3000 to 0x00007f65daef3000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81867b60 (+ 144) ffffffff800aa88d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff81867b90 (+  48) ffffffff800937c6   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff81867bf0 (+  96) ffffffff800a4411   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0xd1
+ 3 ffffffff81867c10 (+  32) ffffffff800a4637   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff81867c40 (+  48) ffffffff815f40c8   </boot/system/add-ons/kernel/network/stack> count_interfaces() + 0x18
+ 5 ffffffff81867e50 (+ 528) ffffffff815ec967   </boot/system/add-ons/kernel/network/stack> datalink_control(net_domain*, int, void*, unsigned long*) + 0x307
+ 6 ffffffff81867ea0 (+  80) ffffffff815f87fb   </boot/system/add-ons/kernel/network/stack> socket_control(net_socket*, unsigned int, void*, unsigned long) + 0x5b
+ 7 ffffffff81867f00 (+  96) ffffffff801046cb   <kernel_x86_64> fd_ioctl(bool, int, unsigned int, void*, unsigned long) + 0x7b
+ 8 ffffffff81867f20 (+  32) ffffffff8010574a   <kernel_x86_64> _user_ioctl + 0x3a
+ 9 ffffffff81867f30 (+  16) ffffffff80172cf8   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81867f30 (end = 0xffffffff81867ff8)
+ rax 0x99                  rbx 0x7f65daef1780        rcx 0x13d74cca07c
+ rdx 0x7f65daef1780        rsi 0x22ce                rdi 0xe
+ rbp 0x7f65daef1760         r8 0x30                   r9 0xb93d668c60
+ r10 0x10                  r11 0x206                 r12 0x7f65daef17dc
+ r13 0xe                   r14 0x7f65daef17dc        r15 0x7f65daef1820
+ rip 0x13d74cca07c         rsp 0x7f65daef1748     rflags 0x206
+ vector: 0x63, error code: 0x0
+10 00007f65daef1760 (+   0) 0000013d74cca07c   </boot/system/lib/libroot.so> _kern_ioctl + 0x0c
+11 00007f65daef17c0 (+  96) 000001c0961be0ab   </boot/system/lib/libbnetapi.so> BNetworkRoster::GetNextInterface const(unsigned int*, BNetworkInterface&) + 0x5b
+12 00007f65daef18a0 (+ 224) 0000015394c6c2e6   </boot/system/apps/ActivityMonit> SystemInfo::_RetrieveNetwork() + 0x76
+13 00007f65daef18c0 (+  32) 0000015394c6c371   </boot/system/apps/ActivityMonit> SystemInfo::NetworkReceived() + 0x11
+14 00007f65daef18e0 (+  32) 0000015394c6975e   </boot/system/apps/ActivityMonit> NetworkUsageDataSource::NextValue(SystemInfo&) + 0x1e
+15 00007f65daef1b30 (+ 592) 0000015394c6b682   </boot/system/apps/ActivityMonit> NetworkUsageDataSource::NetworkUsageDataSource(bool) + 0x62
+16 00007f65daef1b50 (+  32) 0000015394c62f35   </boot/system/apps/ActivityMonit> main (nearest) + 0x1a5
+17 00007f65daef1c00 (+ 176) 000000bca64bc45f   </boot/system/runtime_loader> _Z45get_nearest_commpage_symbol_at_address_lockedPvPiPPcS2_S2_S0_PS_Pb (nearest) + 0x88f
+18 00007f65daef1c60 (+  96) 000000bca64bd1e5   </boot/system/runtime_loader> load_library + 0x185
+19 00007f65daef1c80 (+  32) 000000bca64c16c8   </boot/system/runtime_loader> _Z17reinit_after_forkv (nearest) + 0x78
+20 00007f65daef1df0 (+ 368) 0000011effe21456   </boot/system/lib/libbe.so> instantiate_object(BMessage*, int*) + 0x186
+21 00007f65daef1e00 (+  16) 0000011effd8cb39   </boot/system/lib/libbe.so> BShelf::_InstantiateObject(BMessage*, int*) + 0x09
+22 00007f65daef1ea0 (+ 160) 0000011effd8d423   </boot/system/lib/libbe.so> BShelf::_AddReplicant(BMessage*, BPoint*, unsigned int) + 0xb3
+23 00007f65daef1ff0 (+ 336) 0000011effd8de5c   </boot/system/lib/libbe.so> BShelf::_InitData(BEntry*, BDataIO*, BView*, bool) + 0x20c
+24 00007f65daef2040 (+  80) 0000011effd8e007   </boot/system/lib/libbe.so> BShelf::BShelf(entry_ref const*, BView*, bool, char const*) + 0x77
+25 00007f65daef2270 (+ 560) 0000017b2d42be03   </boot/system/lib/libtracker.so> BPrivate::BDeskWindow::Init(BMessage const*) + 0x473
+26 00007f65daef2310 (+ 160) 0000017b2d4b1d66   </boot/system/lib/libtracker.so> BPrivate::TTracker::TTracker() + 0x1d6
+27 00007f65daef2530 (+ 544) 000001d8a93687dd   </boot/system/Tracker> main + 0x1d
+28 00007f65daef2560 (+  48) 000001d8a936892e   </boot/system/Tracker> _start + 0x3e
+29 00007f65daef2590 (+  48) 000000bca64c4975   </boot/system/runtime_loader> runtime_loader + 0x115
+30 0000000000000000 (+   0) 00007f8262e62258   <commpage> commpage_thread_exit + 0x00
+kdebug> 

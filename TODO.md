@@ -367,8 +367,11 @@ hf bfs-new-inode-abort/ (78d61d29a1). Tests queued on VM 108.
 
 ## BFS: panic after a journal write error ("last transaction still open")
 
-Fix written, not submitted: hf bfs-journal-ioerror/ (branch bfs-journal-ioerror, on top of bfs-fsync-durable;
-fault-injection tested on x86_64; crash campaigns and 32-bit not run yet).
+Fix written, not submitted: hf bfs-journal-ioerror/ (rebased as bfs-journal-ioerror-v5 on #1718 v5 + #1656).
+Step 2 under the kernel (blkdebug, VM 108): case A (failed write-backs) base panics, fix survives read-only.
+OPEN: case B (3000 creates, no sync, failed write-backs) stops at 905 files on BOTH builds: likely the log fills
+and no space can be freed while blocks 1/2057 cannot be written; the fix's "sync frees no log space" commit
+does not catch it. Next: KDL stacks at the stall (VM 108 queued), then fix; then 32-bit, crash campaigns, soak.
 
 Seen 2026-12-01 on the laptop when the stuck USB disk (see the XHCI entry)
 was unplugged: PANIC: last transaction (20440) still open! in
@@ -643,3 +646,11 @@ file_cache.cpp write path vs Inode::SetFileSize (does the write clip itself to a
 Likely cause (t178, not isolated): the per-page "PageWriteWrapper: Failed to write page" line, one per short write; not COM1 alone (main with
 serial_debug_output false hung too). With #1593 + page-writer-failed-writes + stacked vm-write-error: trfs ran its 120 s, syslog +1 KiB,
 checkfs exit 0. Left: repeat in the 32-bit #1448 joint run; #1593 alone vs page-writer-failed-writes alone not split yet. Evidence: page-writer-failed-writes/evidence/t178-so2-32bit-2026-12-19.txt
+## Network: boot hangs in a lock order deadlock between SLAAC and the receive thread (bfs-reset, 2026-12-19)
+Seen once on VM 108 x86_64 (stock 2732 kernel = main 76688df9fd + a test bfs): blank desktop, no ping, no ssh.
+KDL: net_server SLAAC thread holds the interface lock (/dev/net/virtio/0) via get_interface ->
+Interface::CreateDomainDatalinkIfNeeded -> ipv6_datalink_init -> register_device_handler and waits for the
+device's "device interface receive" lock; the device consumer thread holds that (and "net interfaces") and waits
+for the interface lock in Interface::AddressForDestination <- datalink_is_local_address <- ipv4_receive_data.
+net_server, DHCPv6, Tracker and Deskbar wait on "net interfaces". A reset fixed it. SLAAC came with #947; no
+open PR or issue found (searched 2026-12-19). Evidence: net-slaac-deadlock/evidence/. Not started.
