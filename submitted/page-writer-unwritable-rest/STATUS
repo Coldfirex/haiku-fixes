@@ -158,3 +158,13 @@ pwrite -> write_to_cache and ftruncate -> VMCache::Resize, one CPU spinning with
 Evidence: page-writer-failed-writes/evidence/t178-so2-32bit-2026-12-19.txt and t179-so2-split-32bit-2026-12-19.txt,
 file-cache-disable-endless-flush/evidence/t177-32bit-2026-12-19.txt. Could go into the PR as an extra test line (PR watcher / owner).
 - 2026-12-19: posted by the PR watcher as a test comment on #1593: https://github.com/RenkuOS/Source/pull/1593#issuecomment-7881448978 (one run for #1593 alone, description unchanged).
+
+## 2026-12-20: correction again (t180): the 32-bit trfs hang is intermittent, not fixed by #1593
+t180, same kernel as t179 p3 (13393007, main + #1593 alone) with bfs main: so2 HUNG (00:10). Tally so far: main 4 of 4 hung,
+#1593 alone 1 of 2, #1593 + page-writer-failed-writes + vm-write-error 0 of 2, #1593 + bfs #1658 0 of 1. Too few runs to credit any
+patch. Full KDL thread list (first time): no lock waiter; 4 trfs threads wait on cvar:I/O, "scsi scheduler 1" ready, one CPU spins
+with interrupts off at 0x81638303 (0x81638309 in t178 ms), an add-on below bfs. Looks like a 32-bit I/O stall on the AHCI scratch disk
+(see the AHCI timeout item), not the page writer. Next: listimage 1 saved in the same boot to name the add-on, more runs.
+Evidence: page-writer-failed-writes/evidence/t180-trfs-32bit-2026-12-20.txt.
+- 2026-12-20: the trfs result above is withdrawn (t180: #1593 alone hung too); the PR watcher is asked to post a follow-up on #1593.
+- 2026-12-20: follow-up posted by the PR watcher: https://github.com/RenkuOS/Source/pull/1593#issuecomment-7881731059 (correction line also added on top of 7881448978).

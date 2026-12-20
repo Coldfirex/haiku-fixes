@@ -180,3 +180,11 @@ Evidence: page-writer-failed-writes/evidence/t178-so2-32bit-2026-12-19.txt.
 main + #1593 alone passed so2 with 7275 per-page lines; the t178 line above that it is "likely the per-page log line" is wrong.
 PR.md now says #1593 fixes that hang. Order stays: after page-writer-failed-writes (textual conflict), as the stacked 9659fe29a9.
 Evidence: page-writer-failed-writes/evidence/t179-so2-split-32bit-2026-12-19.txt.
+
+## 2026-12-20: correction again (t180): the 32-bit trfs hang is intermittent, not fixed by #1593
+t180, same kernel as t179 p3 (13393007, main + #1593 alone) with bfs main: so2 HUNG (00:10). Tally so far: main 4 of 4 hung,
+#1593 alone 1 of 2, #1593 + page-writer-failed-writes + vm-write-error 0 of 2, #1593 + bfs #1658 0 of 1. Too few runs to credit any
+patch. Full KDL thread list (first time): no lock waiter; 4 trfs threads wait on cvar:I/O, "scsi scheduler 1" ready, one CPU spins
+with interrupts off at 0x81638303 (0x81638309 in t178 ms), an add-on below bfs. Looks like a 32-bit I/O stall on the AHCI scratch disk
+(see the AHCI timeout item), not the page writer. Next: listimage 1 saved in the same boot to name the add-on, more runs.
+Evidence: page-writer-failed-writes/evidence/t180-trfs-32bit-2026-12-20.txt.

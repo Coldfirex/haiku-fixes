@@ -634,12 +634,11 @@ it). POSIX open() can only succeed or fail with ENOENT here; Linux holds the den
 exact counts (cerace now counts each kind), Haiku code compare, cause of each, fix. Owner: bfs-reset.
 2026-12-19 run 8 (bfs-create-entry-cache/STATUS): all EBUSY and B_BAD_DATA come from entry cache hits (the name still maps to the id of a file being deleted). Also open: about 1 open() per 20 million operations fails with B_ERROR that no kernel B_ERROR path logged.
 
-## pwrite() returns a short count with no error while another thread cuts the file (found 2026-12-19, nvmm-audit)
-trfs.c (file-cache-disable-endless-flush/tests) on the laptop, BFS on the USB disk, stock main kernel and with the
-vm-write-error fix alike: about 1.3 per second of 64 KiB pwrite()s at offsets below 8 MiB return fewer bytes than asked,
-errno 0, while a second thread ftruncate()s the same file every 1-5 ms (2309 of 295814 in 30 min). POSIX allows a short
-write only for lack of space, a signal or a size limit; Linux writes it fully (and extends the file). Not looked into yet:
-file_cache.cpp write path vs Inode::SetFileSize (does the write clip itself to a size read before the cut?).
+## pwrite() returns a short count when the file is cut by O_TRUNC during the write (found 2026-12-19, nvmm-audit)
+The ftruncate() case is fixed by #1658 (submitted/bfs-read-growing-write/STATUS 2026-12-20: 0 short writes vs 337 on 32-bit;
+cause: do_cache_io() cuts *_size and returns B_OK when virtual_end shrank during the write). Left: open(O_TRUNC) on a file being
+written, in bfs_open() (can take fGapLock before its transaction, as #1658 does) and Inode::Create() (the caller's transaction is already
+started, so fGapLock there would invert the order against a growing writer: needs another way). Needs a test (trfs with O_TRUNC opens).
 - BFS/VFS (finding W, owner bfs-reset): rare "inode at N requested!" with N = 0xffffffff0010000a (upper half all ones) on x86 gcc2 with #1737, 1 in ~56 M cerace operations (submitted/vfs-entry-cache-stale-hit/STATUS 20:38). Next: stack of the request on 32-bit (arch_get_stack_trace, symbolize offline).
 
 ## Network: boot hangs in a lock order deadlock between SLAAC and the receive thread (bfs-reset, 2026-12-19)
@@ -650,3 +649,9 @@ device's "device interface receive" lock; the device consumer thread holds that 
 for the interface lock in Interface::AddressForDestination <- datalink_is_local_address <- ipv4_receive_data.
 net_server, DHCPv6, Tracker and Deskbar wait on "net interfaces". A reset fixed it. SLAAC came with #947; no
 open PR or issue found (searched 2026-12-19). Evidence: net-slaac-deadlock/evidence/. Not started.
+
+## 32-bit: trfs (so2) makes VM 109 stop answering, intermittently (found 2026-12-19, nvmm-audit)
+so2/trfs (file-cache-disable-endless-flush/tests) on VM 109 x86_gcc2, AHCI scratch disk: main 4 of 4 hung, main + #1593 1 of 2,
+#1593 + page-writer-failed-writes 0 of 2, #1593 + #1658 0 of 1. Not a lock deadlock (t180 KDL thread list): trfs threads wait on
+cvar:I/O, scsi scheduler ready, one CPU spins with interrupts off in an add-on at 0x8163830x. Next: save listimage 1 in the same boot,
+more runs per kernel, compare the AHCI timeout item. Evidence: page-writer-failed-writes/evidence/t177..t180 files.

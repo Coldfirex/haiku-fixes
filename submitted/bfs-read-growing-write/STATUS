@@ -1,1 +1,13 @@
 Opened 2026-12-18 as #1658, head 0b0a53a002 on main 76688df9fd. History and tests: fuzz/bfs/read-growing-write/STATUS.
+
+## 2026-12-20: also ends pwrite() short counts under ftruncate (nvmm-audit, t180)
+Cause, by reading main: Inode::WriteAt() grows the file under fLock, unlocks it, then calls file_cache_write(); a concurrent
+ftruncate() (bfs_write_stat -> SetFileSize) shrinks the file in between, and do_cache_io() sees virtual_end below the write
+("Someone else must've shrunk the cache"), cuts *_size and returns B_OK: a short write with errno 0. POSIX allows short writes only
+for lack of space, a signal or a size limit; Linux writes fully. With this PR bfs_write_stat holds fGapLock exclusively for size
+changes, and writers hold it shared across file_cache_write(), so the cut cannot land inside a write.
+Test, VM 109 x86_gcc2, trfs 120 s (4 threads: 64 KiB pwrite + fsync/msync, a thread ftruncate()s every 1-5 ms), kernel 13393007
+(main 76688df9fd + #1593, both boots): bfs.1658 48125c53 (76688df9fd + this PR, 0b0a53a002): 0 short writes of 226406, checkfs -c
+exit 0. Same kernel with bfs main 03eb478a: 337 short writes of 241599 (t179); the t180 control boot hung (separate 32-bit trfs
+hang, TODO). Not covered: O_TRUNC truncation in bfs_open() and Inode::Create() (TODO). Could go into the PR as a test line.
+Evidence: page-writer-failed-writes/evidence/t180-trfs-32bit-2026-12-20.txt, t179-so2-split-32bit-2026-12-19.txt.
