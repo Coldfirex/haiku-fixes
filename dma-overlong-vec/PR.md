@@ -26,7 +26,7 @@ Now the partial begin is taken off the transfer-size cap, as the `maxOperationLe
 
 - **Found by:** a write, fsync and truncate test on a 32-bit VM, which panicked in the disk I/O thread with and without an unrelated change under test; a trace of the vecs at the assertion showed the 64 KiB vec.
 - **Standard:** none; the controller's limits (AHCI: a scatter/gather entry must not cross 64 KiB) are what the DMA restrictions describe.
-- **Other systems:** Haiku has the same code (`haiku/haiku` master, unchanged lines); so do the Haiku forks air/OS and R5OS. Linux and the BSDs build their scatter/gather lists from the block layer's request limits (`max_sectors`, `max_segment_size`, `seg_boundary_mask`), where a request is split before it is mapped, so there is no such remainder.
+- **Other systems:** Haiku has the same code (`haiku/haiku` master, unchanged lines); so do the Haiku forks air/OS and R5OS. In Linux the block layer splits a request to the queue limits (`max_sectors`, `max_segment_size`, `seg_boundary_mask`) before it maps it to a scatter/gather list.
 
 ## Revert plan
 
@@ -38,7 +38,7 @@ The test: 4 files at once, each with a thread writing 64 KiB blocks with `pwrite
 
 | | without the change | with the change |
 |---|---|---|
-| x86 gcc2 VM, 10 min per run | panicked in 4 of 5 runs, after 40 s to 6 min: 3 times this assertion, once "no more requests for owner" (Haiku #14869) | TODO |
+| x86 gcc2 VM, 10 min per run | main: both 10-minute runs panicked, after 40 s ("no more requests for owner", Haiku #14869) and after 6 min (this assertion); main + the trace below: 2 of 3 runs panicked with this assertion | TODO |
 | x86 gcc2 VM, with a trace of 0-length cuts and over-long vecs | 26 zero-length cuts in 10 min; in the next run the 64 KiB vec and the panic | 0 lines in 10 min, no panic, `checkfs` 0 |
 | x86_64 VM, the test, `stress-ng --iomix 2` and `stress-ng --hdd 2 --hdd-opts fsync` | (no panic seen before either) | TODO |
 
