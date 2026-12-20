@@ -8,7 +8,7 @@ write copies its data into the file cache: Inode::WriteAt() drops fLock before f
 cuts *_size and returns B_OK when the file shrank during the write ("Someone else must've shrunk the cache").
 POSIX.1-2017 XSH write(): a short count only for lack of space, a file size limit or a signal; otherwise all nbyte.
 Linux and the BSDs serialise truncation against writes on the inode lock (Linux: inode_lock in do_truncate() and in
-generic_file_write_iter(); FreeBSD: the vnode lock held exclusively for VOP_SETATTR and VOP_WRITE), so a write is
+generic_file_write_iter(); FreeBSD UFS: the vnode lock held exclusively for VOP_SETATTR and VOP_WRITE), so a write is
 never cut part way. The ftruncate() case is fixed by #1658 (gap lock in bfs_write_stat()); this is the open() case.
 
 ## Fix
@@ -46,3 +46,17 @@ is a failed ssh login only).
   bfs.ot,   ftruncate mode (regression): 0 short of 204667, all fsync/msync/ftruncate ok, checkfs exit 0.
   No panic lines. Evidence: evidence/t188-otrunc-32bit-2026-12-20.txt.
 Left before a PR: x86_64 run (VM 108), REVIEW.md pass, PR.md, and #1658 merged or the PR marked as stacked.
+
+## REVIEW.md pass, 2026-12-20 (nvmm-audit, commit ab5499a19c)
+Intake: Signed-off-by and Assisted-by in the commit; no new file, no SPDX change. Size: 2 files, +8/-2. BFS write path =
+high-risk (section 4): revert plan in PR.md; stress reproducer before/after on 32-bit done (t188); x86_64 (t189) and real
+hardware (laptop USB disk, down until rebooted) still to do: not fully ready until both are in. Tier 1: x86 gcc2 built and
+tested on the VM; x86_64 built on VBox (0 warnings). 80 columns, git diff --check clean. Section 9:
+- 1 error paths: the WriteLocker is scoped to the O_TRUNC block; every return in it releases the lock (RAII).
+- 2 lock order / sleeping: fGapLock -> transaction -> fLock as everywhere else; no spinlock; bfs_open() holds nothing when it
+  blocks on fGapLock.
+- 3 teardown: a write that fails on a removed disk releases fGapLock as before; the open then proceeds and fails in the
+  transaction as it would have.
+- 4 lifetimes, 5 on-disk input, 7 endianness, 8 ABI: nothing new. 6 integer width: no new arithmetic.
+- 9 idiom: the same WriteLocker form as #1658's bfs_write_stat() and #1680's Append().
+- 10 tested: before/after with the reproducer, in PR.md.
