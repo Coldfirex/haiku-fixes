@@ -653,5 +653,8 @@ open PR or issue found (searched 2026-12-19). Evidence: net-slaac-deadlock/evide
 
 ## 32-bit: a disk on Proxmox virtio-scsi-pci (scsi1) is not seen by VM 109 (found 2026-12-20, nvmm-audit)
 t183: the 4 GiB scratch zvol moved from sata0 to scsi1 (scsihw virtio-scsi-pci, q35); after a cold start /dev/disk listed only
-the IDE boot disk and the CD. The same zvol as an emulated NVMe device (t184) was found. Not checked yet whether virtio_scsi
-loaded or failed (no syslog kept). Next: same config, read the boot syslog for virtio/virtio_scsi lines, compare with x86_64 VM 108.
+the IDE boot disk and the CD. The same zvol as an emulated NVMe device (t184) was found. t186 (stock 2732): listdev shows
+the controller (1af4:1004 Virtio SCSI, transitional id), add-ons/kernel/busses/scsi/virtio_scsi is installed, but the boot syslog
+has no virtio_scsi line and no disk under it (3 virtio_pci MSI-X lines: likely net, gpu, console). No RenkuOS or Haiku issue/PR
+found (2026-12-20). No RenkuOS VM uses a virtio-scsi disk, so x86_64 is unknown. Next: the same on VM 108 (x86_64), then a
+build with TRACE on in virtio_scsi.cpp and virtio_pci. Evidence: page-writer-failed-writes/evidence/t186-virtio-scsi-2026-12-20.txt.
