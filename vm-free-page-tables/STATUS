@@ -65,3 +65,15 @@ Section 9:
 - 9 idiom: local struct with methods inside a function, as vm.cpp's PageWritesUnblocker; the walk mirrors the destructor's.
 - 10 tested: bug reproduced on stock (t198 hang, KDL page_stats), mmleak and iomix A/B on the laptop (t200).
 Open before PR: VM 108 soak, VM 109 x86_gcc2h build + run, PR.md.
+
+## Follow-up: arm64 (checked 2026-12-20, not part of this PR)
+VMSAv8TranslationMap frees tables only in the destructor (FreeTable); the other vm_page_free_etc() is the lost-race path of
+table creation. kMaxRandomize is the same 512 GB on every 64-bit arch, so arm64 leaks the same way. Its tables are installed
+lock-free (atomic_test_and_set64 in GetOrMakeNextTable), so freeing needs a different design there (the map lock alone does not
+keep a concurrent installer out). riscv64 not checked yet. Separate change after this one is merged.
+
+## Prepared for the VM runs (2026-12-20)
+Control kernel kernel.main 0c089b9d = plain 76688df9fd (VBox, built twice, same md5). Fix kernel kernel.pt fdaec932.
+ptrace.c: race test, 16 threads map/write/check/munmap MAP_FIXED single pages in one 2 MB range and the end of the next (page
+tables and a page directory empty and refill while others fault), plus a thread that forks and reaps. pt2.sh: ptrace 600 s,
+mmleak, iomix (length per run), the 14-stressor sweep, checkfs, memory watchdog.
