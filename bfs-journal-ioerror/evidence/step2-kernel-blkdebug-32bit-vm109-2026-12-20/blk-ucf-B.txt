@@ -1,0 +1,68 @@
+device /dev/disk/nvme/0/raw
+PREP OK bs 2048 log blocks 9..2056 root inode block 2057
+SECTORS bitmap 4 root 8228
+== err
+device /dev/disk/nvme/0/raw
+creates failed 1196
+creates rc 0
+sync rc 0
+ops rc 0
+write after the failure: rc 1
+unmount rc 0
+--- syslog since mount:
+      2 KERN: [33mnvme_disk:[0m I/O failed: I/O error
+      1 KERN: could not write back 1 blocks (start block 2057): No error
+      1 KERN: could not write back 1 blocks (start block 1): No error
+      1 KERN: bfs: mounted "bi" (root node at 2057, device = /dev/disk/nvme/0/raw)
+      1 KERN: bfs: journal: writing log entry: I/O error; switching to read-only mode
+      1 KERN: [33mnvme_disk:[0m write at LBA 8228 of 4 blocks failed!
+      1 KERN: [33mnvme_disk:[0m write at LBA 4 of 4 blocks failed!
+      1 KERN: [33mnvme_disk:[0m read at LBA 8224 of 8 blocks failed!
+== check
+device /dev/disk/nvme/0/raw
+before
+many
+trash
+many: 906 files
+before/data: intact
+during/data: missing
+checkfs exit 0
+        916 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		907
+	directories	5
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		22 (672.00 KiB)
+	indirect block runs		6 (in 1 array blocks, 24.00 KiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+unmount rc 0
+--- syslog since mount:
+      1 KERN: bfs: replay block run 0:3179:1 in log at 167!
+      1 KERN: bfs: replay block run 0:3178:1 in log at 166!
+      1 KERN: bfs: replay block run 0:3177:1 in log at 165!
+      1 KERN: bfs: replay block run 0:3176:1 in log at 164!
+      1 KERN: bfs: replay block run 0:3175:1 in log at 163!
+      1 KERN: bfs: replay block run 0:3174:1 in log at 162!
+      1 KERN: bfs: replay block run 0:3173:1 in log at 161!
+      1 KERN: bfs: replay block run 0:3172:1 in log at 160!
+      1 KERN: bfs: replay block run 0:3171:1 in log at 159!
+      1 KERN: bfs: replay block run 0:3170:1 in log at 158!
+      1 KERN: bfs: replay block run 0:3169:1 in log at 157!
+      1 KERN: bfs: replay block run 0:3168:1 in log at 156!
+      1 KERN: bfs: replay block run 0:3167:1 in log at 155!
+      1 KERN: bfs: replay block run 0:3166:1 in log at 154!
+      1 KERN: bfs: replay block run 0:3165:1 in log at 153!
+      1 KERN: bfs: replay block run 0:3164:1 in log at 152!
+      1 KERN: bfs: replay block run 0:3163:1 in log at 151!
+      1 KERN: bfs: replay block run 0:3162:1 in log at 150!
+      1 KERN: bfs: replay block run 0:3161:1 in log at 149!
+      1 KERN: bfs: replay block run 0:3160:1 in log at 148!
+      1 KERN: bfs: replay block run 0:3159:1 in log at 147!
+      1 KERN: bfs: replay block run 0:3158:1 in log at 146!
+      1 KERN: bfs: replay block run 0:3157:1 in log at 145!
+      1 KERN: bfs: replay block run 0:3156:1 in log at 144!
+      1 KERN: bfs: replay block run 0:3155:1 in log at 143!

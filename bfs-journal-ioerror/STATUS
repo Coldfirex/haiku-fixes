@@ -225,3 +225,12 @@ NEXT for step 2: real kernel + QEMU blkdebug (template: merged/nvme-request-doub
   So on x86_64: base panics in both cases and case B leaks blocks after replay; the fix survives both read-only with clean replays. 0a18707722 (short log write) compiled and exercised (case B). Left for step 2: the same on 32-bit (VM 109).
   Seen on the way: the block cache prints errno in "could not write back N blocks (...): No error" while the kernel writev_pos() returns the error itself (TODO item).
   Evidence: evidence/step2-kernel-blkdebug-nvmefix-vm108-2026-12-20/ (log, blk-*.txt, serial-ust-*.log with the panic stacks, dead-ust-*.png = VM screen, scripts scrubbed).
+
+2026-12-20 06:40-07:52 STEP 2 UNDER THE KERNEL ON 32-BIT, VM 109 x86_gcc2 (same test as on VM 108: kernel 643776af + nvme_disk 32f1f26a from main 76688df9fd; bfs ust cc9b0910, ucf 3e2594b4 = + ioe-v5 + 0a18707722; md5 verified at the loaded paths, nvme_disk proven loaded (test drive attached before the install boot); 0 bfs warnings; snapshot rolled back, config checked, drive files removed).
+  nvme_disk from main does not build for x86_gcc2 with gcc-x86 15.3.0 (unsigned long* passed as phys_addr_t*): built with the equivalent of upstream f1a3959524 (local e6cff8a548, evidence/.../nvme32.diff; see TODO). Not part of this fix.
+  ucf case B: no panic; "writing log entry: I/O error; switching to read-only mode"; 1196 creates failed after it, sync rc 0, write after the failure rc 1, unmount rc 0. Check: 905 files, before/data intact, checkfs exit 0, 0/0/0.
+  ucf case A: no panic; cp2 and the write after the failure rc 1 (read-only), unmount rc 0. Check: before/during data intact, checkfs exit 0, 0/0/0.
+  ust case B: PANIC "last transaction (2) still open!"; check: 1805 files, checkfs exit 0, "3 blocks could be freed".
+  ust case A: PANIC "last transaction (2) still open!"; check: data intact, checkfs 0/0/0.
+  STEP 2 DONE on both architectures. Left: step 3 crash campaigns (x86_64, 32-bit), step 4 32-bit joint run (alan-be), step 5 soak + full checkfs, completeness review, REVIEW.md, duplicate check, PR.md (stacked on #1718).
+  Evidence: evidence/step2-kernel-blkdebug-32bit-vm109-2026-12-20/.
