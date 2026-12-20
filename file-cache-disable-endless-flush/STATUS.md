@@ -175,3 +175,8 @@ passed so2 (trfs 120 s, syslog +1 KiB, checkfs exit 0) and we1 (fsync "Bad data"
 The hang is gone with #1593 + page-writer-failed-writes; likely the per-page log line of short writes (serial alone excluded, the two not split). So this PR goes AFTER page-writer-failed-writes,
 as the stacked patch vm-write-error-alone-on-page-writer-failed-writes.patch; PR.md says so (#PWFW = that PR's number, to fill in).
 Evidence: page-writer-failed-writes/evidence/t178-so2-32bit-2026-12-19.txt.
+
+## 2026-12-19: correction (t179): the 32-bit so2 hang is fixed by #1593 alone
+main + #1593 alone passed so2 with 7275 per-page lines; the t178 line above that it is "likely the per-page log line" is wrong.
+PR.md now says #1593 fixes that hang. Order stays: after page-writer-failed-writes (textual conflict), as the stacked 9659fe29a9.
+Evidence: page-writer-failed-writes/evidence/t179-so2-split-32bit-2026-12-19.txt.

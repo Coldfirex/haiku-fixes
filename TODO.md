@@ -642,10 +642,6 @@ write only for lack of space, a signal or a size limit; Linux writes it fully (a
 file_cache.cpp write path vs Inode::SetFileSize (does the write clip itself to a size read before the cut?).
 - BFS/VFS (finding W, owner bfs-reset): rare "inode at N requested!" with N = 0xffffffff0010000a (upper half all ones) on x86 gcc2 with #1737, 1 in ~56 M cerace operations (submitted/vfs-entry-cache-stale-hit/STATUS 20:38). Next: stack of the request on 32-bit (arch_get_stack_trace, symbolize offline).
 
-## 32-bit: trfs makes VM 109 stop answering, stock main too (found 2026-12-19, nvmm-audit) GONE with #1593 + page-writer-failed-writes (t178)
-Likely cause (t178, not isolated): the per-page "PageWriteWrapper: Failed to write page" line, one per short write; not COM1 alone (main with
-serial_debug_output false hung too). With #1593 + page-writer-failed-writes + stacked vm-write-error: trfs ran its 120 s, syslog +1 KiB,
-checkfs exit 0. Left: repeat in the 32-bit #1448 joint run; #1593 alone vs page-writer-failed-writes alone not split yet. Evidence: page-writer-failed-writes/evidence/t178-so2-32bit-2026-12-19.txt
 ## Network: boot hangs in a lock order deadlock between SLAAC and the receive thread (bfs-reset, 2026-12-19)
 Seen once on VM 108 x86_64 (stock 2732 kernel = main 76688df9fd + a test bfs): blank desktop, no ping, no ssh.
 KDL: net_server SLAAC thread holds the interface lock (/dev/net/virtio/0) via get_interface ->

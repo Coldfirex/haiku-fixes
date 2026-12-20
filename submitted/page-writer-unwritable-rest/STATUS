@@ -149,3 +149,11 @@ not fire and the writer holding the journal keeps waiting; #1593 takes those pag
 the same soak finished (one of two runs; the other hit a separate refcount panic, see there).
 To mention in the PR if a reviewer asks about upstream; a later rebase onto a main that has f8365b4eb6 needs care in
 _PageWriter() (both touch the "Take a break" block).
+
+## 2026-12-19: also fixes a 32-bit hang under trfs (nvmm-audit, t176-t179, VM 109 x86_gcc2)
+so2/trfs (4 threads pwrite 64 KiB + fsync every 8 + msync every 32, another thread ftruncate()s each file every 1-5 ms, 120 s, fresh
+2048-block BFS): main 76688df9fd stopped answering 1-2 min in, 4 of 4 runs (also with serial_debug_output false); KDL: trfs threads in
+pwrite -> write_to_cache and ftruncate -> VMCache::Resize, one CPU spinning with interrupts off in an add-on. With this patch alone
+(kernel 13393007): passed, checkfs -c exit 0, 0 panics (1 run); with this + page-writer-failed-writes + vm-write-error: 2 of 2 passed.
+Evidence: page-writer-failed-writes/evidence/t178-so2-32bit-2026-12-19.txt and t179-so2-split-32bit-2026-12-19.txt,
+file-cache-disable-endless-flush/evidence/t177-32bit-2026-12-19.txt. Could go into the PR as an extra test line (PR watcher / owner).

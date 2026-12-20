@@ -1,0 +1,95 @@
+# t179, VM 109 (x86_gcc2), 2026-12-19: so2 (trfs 120 s). bfs.main 03eb478a. p3 = kernel 13393007 (main 76688df9fd + #1593 alone, built on the VM); pw = 2b126626 (t178 stack) again. Serial on.
+stock kernel_x86 5106ec28 bfs aa58bc87
+copy b179.sh: 94c55d4c 94c55d4c
+copy 0001-kernel-vm-page-writer-rests-when-it-can-write-nothin.patch: 6456f175 6456f175
+copy kernel.pw: 2b126626 2b126626
+copy bfs.main: 03eb478a 03eb478a
+copy symcheck.sh: 11a46f6d 11a46f6d
+copy we1.sh: e4e535bc e4e535bc
+copy frag.c: de38645e de38645e
+copy ncopen.c: ee47fb25 ee47fb25
+copy trfs.c: a06d73b9 a06d73b9
+copy so2.sh: e2009b35 e2009b35
+== 23:29:23 build kernel.p3 on the VM
+19307298 kernel/vm: page writer rests when it can write nothing
+76688df9 Merge pull request #1183 from janos-szenfner/network/multicast-deliver-
+89b8cb67 Merge pull request #1152 from wainohito/audit11/mime-supported-types
+cf1d1e6d Merge pull request #1126 from DruSatori/perf/libbe-client-view-state
+markers: 8 (want >0), failing: 0 (want 0)
+configure rc 0
+warnings in vm/: 0
+nm: 1 unwritable symbols (want 1), 0 failing (want 0)
+13393007
+B178END
+tools built: 3
+sym bfs.main on kernel.p3: undefined 154, missing 0
+SYMOK
+sym bfs.main on kernel.pw: undefined 154, missing 0
+SYMOK
+kernel settings before: 54
+4
+skipping guest filesystem freeze - disabled in VM options
+snapshotting 'drive-ide0' (Storage:vm-109-disk-0)
+snapshotting 'drive-sata0' (Storage:vm-109-disk-1)
+update VM 109: -vga std
+pkg p3 rc 0 version	r1~beta6_hrev60072_2732-9880
+pkg pw rc 0 version	r1~beta6_hrev60072_2732-9881
+devel left 0
+== 23:40:35 install p3: kernel.p3 + bfs main
+marker 1
+A reboot is necessary to complete the installation process.
+p3 loaded: kernel 13393007 (want 13393007), bfs 03eb478a (want 03eb478a)
+p3 so2: trfs 120 s, 4 files: writes 241599, fsync 30242, msync 7558, ftruncate 85134; errors: write 337, fsync 0, msync 0, ftruncate 0
+p3 so2: trfs exit 0
+p3 so2: trfs took 121 s for 120 s asked; syslog grew -378 KiB
+p3 so2: failed-page lines by message (all syslogs, 7275 new; rotation may hide some):
+p3 so2:    7275 KERN: PageWriteWrapper: Failed to write page P: General system error
+p3 so2: checkfs:
+p3 so2:         12 nodes checked,
+p3 so2: 	0 blocks not allocated,
+p3 so2: 	0 blocks already set,
+p3 so2: 	0 blocks could be freed
+p3 so2: 	files		4
+p3 so2: 	directories	4
+p3 so2: 	attributes	0
+p3 so2: 	attr. dirs	0
+p3 so2: 	indices		4
+p3 so2: 	direct block runs		17 (21.30 MiB)
+p3 so2: 	indirect block runs		0 (in 0 array blocks, 0 bytes)
+p3 so2: 	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+p3 so2: checkfs exit 0
+p3 so2: unmounted after checkfs
+p3 so2: SO2END
+p3 syslog panic lines: 0
+== 23:44:44 install pw: kernel.pw + bfs main
+marker 1
+A reboot is necessary to complete the installation process.
+pw loaded: kernel 2b126626 (want 2b126626), bfs 03eb478a (want 03eb478a)
+pw so2: trfs 120 s, 4 files: writes 228634, fsync 28629, msync 7157, ftruncate 84253; errors: write 399, fsync 0, msync 0, ftruncate 0
+pw so2: trfs exit 0
+pw so2: trfs took 120 s for 120 s asked; syslog grew 1 KiB
+pw so2: failed-page lines by message (all syslogs, 0 new; rotation may hide some):
+pw so2:    7275 KERN: PageWriteWrapper: Failed to write page P: General system error
+pw so2: checkfs:
+pw so2:         12 nodes checked,
+pw so2: 	0 blocks not allocated,
+pw so2: 	0 blocks already set,
+pw so2: 	0 blocks could be freed
+pw so2: 	files		4
+pw so2: 	directories	4
+pw so2: 	attributes	0
+pw so2: 	attr. dirs	0
+pw so2: 	indices		4
+pw so2: 	direct block runs		17 (23.85 MiB)
+pw so2: 	indirect block runs		0 (in 0 array blocks, 0 bytes)
+pw so2: 	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+pw so2: checkfs exit 0
+pw so2: unmounted after checkfs
+pw so2: SO2END
+pw syslog panic lines: 0
+== 23:48:13 rollback
+status: stopped
+`-> pre-base-update-claude      2026-12-07 12:15:56     Before base update to hrev60072_2027 (Claude alan-53, agreed with BFS side). KEEP until BFS stock baselines rerun on the new base.
+ `-> current                                            You are here!
+after rollback: kernel 5106ec28 (want 5106ec28), bfs aa58bc87 (want aa58bc87), devel 2 (want 2), my snapshot left 0, ~/b179 left 0, serial lines 4
+T178END

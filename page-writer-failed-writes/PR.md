@@ -9,7 +9,7 @@ This change:
 - Those who wait for the quota get `B_IO_ERROR` once nothing could be written for 5 seconds and at least half of the pages the writer tries have failed. Pages it does not try (see #1593) don't count. One page that is written ends this at once, so a disk that comes back works again, and a few bad pages don't fail the writes of the many behind them.
 - Threads already waiting are woken and get the error too.
 - While failing, the page writer rests 100 ms between runs instead of spinning on the device.
-- One log line per failed run instead of one per page. The per-page lines flooded the syslog and slowed down `sync`; on 32-bit, a stress test that truncates files while they are written made the system stop answering amid one line per short write; with this change (on #1593) it runs through.
+- One log line per failed run instead of one per page. The per-page lines flooded the syslog and slowed down `sync`.
 - `PageWriteTransfer::SetStatus()` reports a short write as `B_PARTIAL_WRITE`, not `B_ERROR`. That happens when the file was cut after its pages were taken, not on a disk error. `Done()` treats every status but `B_OK` alike, so pages are handled as before; only the new log line leaves those out.
 
 Limit: when a failing disk shares the default queue with a working one, the working disk's writes keep resetting the count, so the failing disk's writers can still wait as before. This change does not make that worse.
@@ -31,10 +31,10 @@ Each build was installed over nightly hrev60072+2732, and the md5 of the loaded 
 | x86_64 VM, unplug during `cp -r` onto an EHCI usb-storage stick (`device_del`), with usb-disk-removed-request and the vfs lock order fix (version before untried pages stopped counting) | cp never ends; unmount and sync hang | 5 of 5 rounds pass, 4 of them with a manual unmount: cp fails 16-22 s after the unplug, unmount returns, sync 0 s, stick works again when plugged back |
 | x86_64 VM, the whole #1448 set (this, #1592, #1593, vfs-notifier-vnode-free, #1495/#1563/#1717/#1718, bfs-journal-ioerror, io-scheduler-notifier-teardown, usb-disk-removed-request, vfs-unmount-root-ref) | | unplug: cleaned up 5 of 5, 0 panics, sync done 5 of 5, re-plugged stick writable 5 of 5, boot disk file intact after power cut 6 of 6 |
 | x86 gcc2 VM, a BFS volume in an image file that is cut while 4 processes write to it (10 rounds) | writers hang in round 3 | all writers end; 10 of 10 rounds with #1592, every unmount done, `checkfs -c` exit 0, 0/0/0 |
-| x86 gcc2 VM, a stress test that truncates files while 4 threads write, `fsync()` and `msync()` them (trfs, 120 s); "with" = with #1593 and this | VM stops answering 1-2 min in, 4 of 4 runs (main, main + another vm fix, main with serial debug output off); 12-14 thousand "Failed to write page" lines, one per short write | trfs runs its 120 s, 0 errors but short writes, syslog grew 1 KiB; `checkfs -c` exit 0 |
 | x86 gcc2 VM, the whole #1448 set | | X32-JOINT |
 
 - Slow disk that doesn't fail (1 MB/s limit, 120 MB file, x86_64): cp ends without an error after 124 s, data identical, nothing logged.
+- Log volume on a working disk (x86 gcc2 VM, on #1593): 4 threads write, `fsync()` and `msync()` files that another thread truncates every 1-5 ms, 120 s. With #1593 alone: 7275 "Failed to write page" lines (one per short write against the cut). With this change too: none, 2 of 2 runs; `checkfs -c` exit 0.
 - Regression soaks on working disks (6 x 300 s copy/compare, revio, filerace on two disks):
   - x86_64 with #1592 and #1593: 1120 copies, then the vfs-notifier-vnode-free deadlock load 3 x 1200 s. No hang, 0 panics, 0 "failed to write" lines; checkfs exit 0, 0 not allocated, 0 already set.
   - x86 gcc2 with #1593: 558 copies; checkfs exit 0 on both disks.

@@ -29,7 +29,7 @@ A file whose write-back keeps failing: on a fresh BFS volume (2048-byte blocks),
 
 - With the change, the file was then removed, the volume unmounted, and `checkfs -c` found no blocks lost or used twice.
 - Regression soak on a working disk (laptop, USB disk): 4 files written at random offsets, each `fsync()`ed every 8 writes and `msync(MS_SYNC)`ed through a shared mapping every 32, while another thread cuts each file to a random size every 1-5 ms, with `stress-ng --hdd 2 --hdd-opts fsync,wr-rnd` alongside. With the change, 30 minutes: 37,265 `fsync()` and 9,314 `msync()` calls, 0 errors, stress-ng passed; without it, 10 minutes, 0 errors as well. `checkfs -c` clean after both.
-- On the x86 gcc2 VM, a stress test that truncates files while they are fsync()ed (trfs) makes the VM stop answering with and without this change, on main 76688df9fd alike. It is not caused by this change. With #1593 and #PWFW (which logs one line per run instead of one per page; merge it first) trfs runs through on the x86 gcc2 VM.
+- On the x86 gcc2 VM, a stress test that truncates files while they are fsync()ed (trfs) makes the VM stop answering with and without this change, on main 76688df9fd alike. It is not caused by this change: #1593 fixes that hang (with #1593 alone and with #1593 + #PWFW + this change, trfs runs through).
 
 Assisted-by: Claude Opus 5.5
 
