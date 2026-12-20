@@ -45,3 +45,17 @@ Stock 3092 restored after (088ec583 / 444af93b / f58b8282, devel 1). Evidence: e
 ## Own open PRs checked 2026-12-20
 #1593 (page-writer-unwritable-rest) is the only one touching vm_page_writer.cpp; its hunks are all in ModifiedPageQueue
 (_PageWriter, StartWriter, IsOverQuota), none in PageWriteTransfer::SetStatus. No duplicate; independent.
+
+## t203 VM 108 x86_64 A/B, 2026-12-20 (evidence/t203-vm108-ab.txt, pf2.sh)
+                        A (plain main 76688df9fd)              B (+ fix, c34640fa)
+  trfs                  300 s: 15709 failed-page lines         900 s: 31 lines (31 distinct), all at 19:31:17
+                        (11413 distinct), checkfs 0            (one burst), checkfs 0
+  hdd fsync 900 s       -                                      0 lines, checkfs 0
+  trfs short writes     408 / 208889 (0.20 %)                  1559 / 739315 (0.21 %): same rate, also on the laptop;
+                                                               a pwrite cut by the concurrent truncate, not an error
+  panics                0                                      0 (serial log 0 PANIC)
+The burst: one transfer (up to 32 pages) judged failed by the stale-end path the fix leaves on purpose: SetStatus() reads
+virtual_end without the cache lock; a truncate cut the transfer, then a write grew the file past it again before the check,
+so it fails as before (the pages are only written again). Same in AirOS 2771f1d3ef. ~1500x fewer per minute than A; the
+laptop (t197 B, B3) had 0. PR text must say "almost all", naming this case.
+Left: 32-bit A/B (VM 109), REVIEW.md, PR.md, rebase on current main + final build, duplicate recheck.

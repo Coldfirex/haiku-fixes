@@ -1,0 +1,272 @@
+t203 VM 108 x86_64, 2026-12-20 (stock 2732; A = kernel.main 0c089b9d plain 76688df9fd, B = kernel.pw c34640fa = + the fix; bfs 83642875). VM clock UTC.
+
+=== driver
+13:03:47 free: - 2026-12-20 13:03 bfs-reset: VM 108 RELEASED: rolled back to the base, my snapshot jr-claude deleted, args equal to the orig
+identity: VM 108 MAC matches
+stock kernel d4292f36 bfs e4be21fa devel 1
+config md5 before: c6ad459a, serial /tmp/nvmm203-ser108.log (mine 1)
+4 GiB scratch disk: /dev/disk/scsi/0/0/0/raw
+copy kernel.main: 0c089b9d 0c089b9d
+copy kernel.pw: c34640fa c34640fa
+copy bfs.base: 83642875 83642875
+copy symcheck.sh: 11a46f6d 11a46f6d
+copy pf2.sh: 1ad57578 1ad57578
+copy trfs.c: a06d73b9 a06d73b9
+sym bfs on kernel.main: undefined 155, missing 0
+SYMOK
+sym bfs on kernel.pw: undefined 155, missing 0
+SYMOK
+skipping guest filesystem freeze - disabled in VM options
+snapshotting 'drive-ide0' (local-lvm:vm-108-disk-0)
+  WARNING: You have not turned on protection against thin pools running out of space.
+  WARNING: Set activation/thin_pool_autoextend_threshold below 100 to trigger automatic extension of thin pools before they get full.
+  Logical volume "snap_vm-108-disk-0_nvmm203-claude" created.
+  WARNING: Sum of all thin volume sizes (576.00 GiB) exceeds the size of thin pool pve/data and the size of whole volume group (<222.57 GiB).
+snapshotting 'drive-sata0' (local-lvm:vm-108-disk-1)
+  WARNING: You have not turned on protection against thin pools running out of space.
+  WARNING: Set activation/thin_pool_autoextend_threshold below 100 to trigger automatic extension of thin pools before they get full.
+  Logical volume "snap_vm-108-disk-1_nvmm203-claude" created.
+  WARNING: Sum of all thin volume sizes (580.00 GiB) exceeds the size of thin pool pve/data and the size of whole volume group (<222.57 GiB).
+update VM 108: -args -drive file=/var/lib/vz/images/108/nvme-test.raw,if=none,id=nvmtest,format=raw -device nvme,serial=nvmtest01,drive=nvmtest -serial file:/tmp/nvmm203-ser108.log
+== 13:08:44 A: plain main
+A reboot is necessary to complete the installation process.
+A loaded: kernel 0c089b9d (want 0c089b9d), bfs 83642875 (want 83642875)
+A started 13:10:02
+kernel 0c089b9d bfs 83642875
+== 19:10:01 trfs start; mem: 3926253568 bytes free (used/max 366440448 / 4292694016); (cached 421416960);
+19:10:31 trfs failed pages 3159; mem: 3919495168 bytes free (used/max 373198848 / 4292694016); (cached 444772352);
+19:11:02 trfs failed pages 5113; mem: 3914563584 bytes free (used/max 378130432 / 4292694016); (cached 450265088);
+19:11:32 trfs failed pages 6710; mem: 3915812864 bytes free (used/max 376881152 / 4292694016); (cached 447860736);
+19:12:02 trfs failed pages 8306; mem: 3908091904 bytes free (used/max 384602112 / 4292694016); (cached 449224704);
+19:12:32 trfs failed pages 9578; mem: 3909124096 bytes free (used/max 383569920 / 4292694016); (cached 453001216);
+19:13:02 trfs failed pages 10778; mem: 3907829760 bytes free (used/max 384864256 / 4292694016); (cached 447164416);
+19:13:32 trfs failed pages 11564; mem: 3907346432 bytes free (used/max 385347584 / 4292694016); (cached 456826880);
+19:14:02 trfs failed pages 12866; mem: 3911090176 bytes free (used/max 381603840 / 4292694016); (cached 452026368);
+19:14:32 trfs failed pages 14196; mem: 3906801664 bytes free (used/max 385892352 / 4292694016); (cached 454406144);
+19:15:02 trfs failed pages 15691; mem: 3929202688 bytes free (used/max 363491328 / 4292694016); (cached 449929216);
+trfs end 19:15:12: failed pages 15709, distinct 11413; first: 1:2026-12-20 19:10:02 KERN: PageWriteWrapper: Failed to write page 0xffffffff8343c1c0: Gen
+trfs low resource lines: 0
+write failed: No error
+write failed: No error
+trfs 300 s, 4 files: writes 208889, fsync 26162, msync 6539, ftruncate 88237; errors: write 408, fsync 0, msync 0, ftruncate 0
+trfs unmounted: yes
+
+	direct block runs		20 (19.85 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+trfs checkfs exit 0
+PF2END
+== 13:15:18 B: with the page-writer fix
+A reboot is necessary to complete the installation process.
+B loaded: kernel c34640fa (want c34640fa), bfs 83642875 (want 83642875)
+B started 13:16:40
+kernel c34640fa bfs 83642875
+== 19:16:40 trfs start; mem: 3925823488 bytes free (used/max 366870528 / 4292694016); (cached 421240832);
+19:17:10 trfs failed pages 0; mem: 3929329664 bytes free (used/max 363364352 / 4292694016); (cached 447836160);
+19:17:40 trfs failed pages 0; mem: 3921473536 bytes free (used/max 371220480 / 4292694016); (cached 450785280);
+19:18:10 trfs failed pages 0; mem: 3921035264 bytes free (used/max 371658752 / 4292694016); (cached 449490944);
+19:18:40 trfs failed pages 0; mem: 3918036992 bytes free (used/max 374657024 / 4292694016); (cached 441438208);
+19:19:10 trfs failed pages 0; mem: 3919736832 bytes free (used/max 372957184 / 4292694016); (cached 451956736);
+19:19:40 trfs failed pages 0; mem: 3919138816 bytes free (used/max 373555200 / 4292694016); (cached 447447040);
+19:20:10 trfs failed pages 0; mem: 3921100800 bytes free (used/max 371593216 / 4292694016); (cached 440659968);
+19:20:40 trfs failed pages 0; mem: 3911434240 bytes free (used/max 381259776 / 4292694016); (cached 442847232);
+19:21:10 trfs failed pages 0; mem: 3910017024 bytes free (used/max 382676992 / 4292694016); (cached 449232896);
+19:21:40 trfs failed pages 0; mem: 3914960896 bytes free (used/max 377733120 / 4292694016); (cached 459542528);
+19:22:10 trfs failed pages 0; mem: 3908972544 bytes free (used/max 383721472 / 4292694016); (cached 447041536);
+19:22:40 trfs failed pages 0; mem: 3902185472 bytes free (used/max 390508544 / 4292694016); (cached 453005312);
+19:23:10 trfs failed pages 0; mem: 3896655872 bytes free (used/max 396038144 / 4292694016); (cached 454471680);
+19:23:41 trfs failed pages 0; mem: 3895934976 bytes free (used/max 396759040 / 4292694016); (cached 448323584);
+19:24:11 trfs failed pages 0; mem: 3893006336 bytes free (used/max 399687680 / 4292694016); (cached 440778752);
+19:24:41 trfs failed pages 0; mem: 3886628864 bytes free (used/max 406065152 / 4292694016); (cached 440451072);
+19:25:11 trfs failed pages 0; mem: 3884494848 bytes free (used/max 408199168 / 4292694016); (cached 439201792);
+19:25:41 trfs failed pages 0; mem: 3881185280 bytes free (used/max 411508736 / 4292694016); (cached 444833792);
+19:26:11 trfs failed pages 0; mem: 3879591936 bytes free (used/max 413102080 / 4292694016); (cached 443936768);
+19:26:41 trfs failed pages 0; mem: 3884920832 bytes free (used/max 407773184 / 4292694016); (cached 457826304);
+19:27:11 trfs failed pages 0; mem: 3874947072 bytes free (used/max 417746944 / 4292694016); (cached 440147968);
+19:27:41 trfs failed pages 0; mem: 3873628160 bytes free (used/max 419065856 / 4292694016); (cached 447979520);
+19:28:11 trfs failed pages 0; mem: 3871637504 bytes free (used/max 421056512 / 4292694016); (cached 442990592);
+19:28:41 trfs failed pages 0; mem: 3871817728 bytes free (used/max 420876288 / 4292694016); (cached 448954368);
+19:29:11 trfs failed pages 0; mem: 3875115008 bytes free (used/max 417579008 / 4292694016); (cached 446476288);
+19:29:41 trfs failed pages 0; mem: 3866370048 bytes free (used/max 426323968 / 4292694016); (cached 451506176);
+19:30:11 trfs failed pages 0; mem: 3864686592 bytes free (used/max 428007424 / 4292694016); (cached 437497856);
+19:30:41 trfs failed pages 0; mem: 3869442048 bytes free (used/max 423251968 / 4292694016); (cached 451035136);
+19:31:11 trfs failed pages 0; mem: 3865481216 bytes free (used/max 427212800 / 4292694016); (cached 450158592);
+19:31:41 trfs failed pages 31; mem: 3929767936 bytes free (used/max 362926080 / 4292694016); (cached 453681152);
+trfs end 19:31:51: failed pages 31, distinct 31; first: 123:2026-12-20 19:31:17 KERN: PageWriteWrapper: Failed to write page 0xffffffff83aaf6b0: G
+trfs low resource lines: 0
+write failed: No error
+write failed: No error
+trfs 900 s, 4 files: writes 739315, fsync 92609, msync 23151, ftruncate 313334; errors: write 1559, fsync 0, msync 0, ftruncate 0
+trfs unmounted: yes
+
+	direct block runs		16 (20.88 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+trfs checkfs exit 0
+== 19:31:52 hdd start; mem: 3922022400 bytes free (used/max 370671616 / 4292694016); (cached 425914368);
+19:32:22 hdd failed pages 0; mem: 3918323712 bytes free (used/max 374370304 / 4292694016); (cached 657518592);
+19:32:52 hdd failed pages 0; mem: 3918249984 bytes free (used/max 374444032 / 4292694016); (cached 554827776);
+19:33:22 hdd failed pages 0; mem: 3918868480 bytes free (used/max 373825536 / 4292694016); (cached 627765248);
+19:33:52 hdd failed pages 0; mem: 3915190272 bytes free (used/max 377503744 / 4292694016); (cached 636837888);
+19:34:22 hdd failed pages 0; mem: 3917725696 bytes free (used/max 374968320 / 4292694016); (cached 566071296);
+19:34:52 hdd failed pages 0; mem: 3918331904 bytes free (used/max 374362112 / 4292694016); (cached 602931200);
+19:35:22 hdd failed pages 0; mem: 3918086144 bytes free (used/max 374607872 / 4292694016); (cached 529682432);
+19:35:52 hdd failed pages 0; mem: 3919028224 bytes free (used/max 373665792 / 4292694016); (cached 539168768);
+19:36:22 hdd failed pages 0; mem: 3919015936 bytes free (used/max 373678080 / 4292694016); (cached 623575040);
+19:36:52 hdd failed pages 0; mem: 3918401536 bytes free (used/max 374292480 / 4292694016); (cached 589828096);
+19:37:22 hdd failed pages 0; mem: 3918626816 bytes free (used/max 374067200 / 4292694016); (cached 538972160);
+19:37:52 hdd failed pages 0; mem: 3917815808 bytes free (used/max 374878208 / 4292694016); (cached 609820672);
+19:38:23 hdd failed pages 0; mem: 3918372864 bytes free (used/max 374321152 / 4292694016); (cached 571543552);
+19:38:53 hdd failed pages 0; mem: 3918823424 bytes free (used/max 373870592 / 4292694016); (cached 563159040);
+19:39:23 hdd failed pages 0; mem: 3918790656 bytes free (used/max 373903360 / 4292694016); (cached 595795968);
+19:39:53 hdd failed pages 0; mem: 3917291520 bytes free (used/max 375402496 / 4292694016); (cached 511766528);
+19:40:23 hdd failed pages 0; mem: 3918475264 bytes free (used/max 374218752 / 4292694016); (cached 647245824);
+19:40:53 hdd failed pages 0; mem: 3917271040 bytes free (used/max 375422976 / 4292694016); (cached 580816896);
+19:41:23 hdd failed pages 0; mem: 3917058048 bytes free (used/max 375635968 / 4292694016); (cached 566173696);
+19:41:53 hdd failed pages 0; mem: 3916050432 bytes free (used/max 376643584 / 4292694016); (cached 594354176);
+19:42:23 hdd failed pages 0; mem: 3916427264 bytes free (used/max 376266752 / 4292694016); (cached 645443584);
+19:42:53 hdd failed pages 0; mem: 3917844480 bytes free (used/max 374849536 / 4292694016); (cached 569913344);
+19:43:23 hdd failed pages 0; mem: 3917758464 bytes free (used/max 374935552 / 4292694016); (cached 597045248);
+19:43:53 hdd failed pages 0; mem: 3916169216 bytes free (used/max 376524800 / 4292694016); (cached 599134208);
+19:44:23 hdd failed pages 0; mem: 3916713984 bytes free (used/max 375980032 / 4292694016); (cached 619393024);
+19:44:53 hdd failed pages 0; mem: 3917717504 bytes free (used/max 374976512 / 4292694016); (cached 564609024);
+19:45:23 hdd failed pages 0; mem: 3916939264 bytes free (used/max 375754752 / 4292694016); (cached 638398464);
+19:45:53 hdd failed pages 0; mem: 3916656640 bytes free (used/max 376037376 / 4292694016); (cached 600068096);
+19:46:23 hdd failed pages 0; mem: 3917484032 bytes free (used/max 375209984 / 4292694016); (cached 562708480);
+19:46:53 hdd failed pages 0; mem: 3920470016 bytes free (used/max 372224000 / 4292694016); (cached 434978816);
+hdd end 19:47:04: failed pages 0, distinct 0; first: 
+2026-12-20 19:31:52 USER 'stress-ng': invoked with 'stress-ng --hdd 2 --hdd-opts fsync --hdd-bytes 256M -t 900 --metrics-brief' by user 0 'u
+2026-12-20 19:31:52 USER 'stress-ng': system: 'shredder' Haiku R1~beta6+development hrev60072+2732 Dec 19 2026 02:4 x86_64
+hdd low resource lines: 0
+stress-ng: info:  [1007] failed: 0
+stress-ng: info:  [1007] metrics untrustworthy: 0
+stress-ng: info:  [1007] successful run completed in 15 mins
+hdd unmounted: yes
+
+	direct block runs		8 (266.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+hdd checkfs exit 0
+PF2END
+serial log: 1788 lines, PANIC lines 0 (before: 0)
+== 13:47:06 rollback
+  Logical volume pve/vm-108-disk-1 changed.
+  Logical volume "snap_vm-108-disk-1_nvmm203-claude" successfully removed.
+after rollback: kernel d4292f36 (want d4292f36), bfs e4be21fa (want e4be21fa), devel 1 (want 1), snapshot left 0, ~/b203 left 0, config c6ad459a (want c6ad459a), serial file left 0
+T203END
+
+=== A
+kernel 0c089b9d bfs 83642875
+== 19:10:01 trfs start; mem: 3926253568 bytes free (used/max 366440448 / 4292694016); (cached 421416960);
+19:10:31 trfs failed pages 3159; mem: 3919495168 bytes free (used/max 373198848 / 4292694016); (cached 444772352);
+19:11:02 trfs failed pages 5113; mem: 3914563584 bytes free (used/max 378130432 / 4292694016); (cached 450265088);
+19:11:32 trfs failed pages 6710; mem: 3915812864 bytes free (used/max 376881152 / 4292694016); (cached 447860736);
+19:12:02 trfs failed pages 8306; mem: 3908091904 bytes free (used/max 384602112 / 4292694016); (cached 449224704);
+19:12:32 trfs failed pages 9578; mem: 3909124096 bytes free (used/max 383569920 / 4292694016); (cached 453001216);
+19:13:02 trfs failed pages 10778; mem: 3907829760 bytes free (used/max 384864256 / 4292694016); (cached 447164416);
+19:13:32 trfs failed pages 11564; mem: 3907346432 bytes free (used/max 385347584 / 4292694016); (cached 456826880);
+19:14:02 trfs failed pages 12866; mem: 3911090176 bytes free (used/max 381603840 / 4292694016); (cached 452026368);
+19:14:32 trfs failed pages 14196; mem: 3906801664 bytes free (used/max 385892352 / 4292694016); (cached 454406144);
+19:15:02 trfs failed pages 15691; mem: 3929202688 bytes free (used/max 363491328 / 4292694016); (cached 449929216);
+trfs end 19:15:12: failed pages 15709, distinct 11413; first: 1:2026-12-20 19:10:02 KERN: PageWriteWrapper: Failed to write page 0xffffffff8343c1c0: Gen
+trfs low resource lines: 0
+write failed: No error
+write failed: No error
+trfs 300 s, 4 files: writes 208889, fsync 26162, msync 6539, ftruncate 88237; errors: write 408, fsync 0, msync 0, ftruncate 0
+trfs unmounted: yes
+
+	direct block runs		20 (19.85 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+trfs checkfs exit 0
+PF2END
+
+=== B
+kernel c34640fa bfs 83642875
+== 19:16:40 trfs start; mem: 3925823488 bytes free (used/max 366870528 / 4292694016); (cached 421240832);
+19:17:10 trfs failed pages 0; mem: 3929329664 bytes free (used/max 363364352 / 4292694016); (cached 447836160);
+19:17:40 trfs failed pages 0; mem: 3921473536 bytes free (used/max 371220480 / 4292694016); (cached 450785280);
+19:18:10 trfs failed pages 0; mem: 3921035264 bytes free (used/max 371658752 / 4292694016); (cached 449490944);
+19:18:40 trfs failed pages 0; mem: 3918036992 bytes free (used/max 374657024 / 4292694016); (cached 441438208);
+19:19:10 trfs failed pages 0; mem: 3919736832 bytes free (used/max 372957184 / 4292694016); (cached 451956736);
+19:19:40 trfs failed pages 0; mem: 3919138816 bytes free (used/max 373555200 / 4292694016); (cached 447447040);
+19:20:10 trfs failed pages 0; mem: 3921100800 bytes free (used/max 371593216 / 4292694016); (cached 440659968);
+19:20:40 trfs failed pages 0; mem: 3911434240 bytes free (used/max 381259776 / 4292694016); (cached 442847232);
+19:21:10 trfs failed pages 0; mem: 3910017024 bytes free (used/max 382676992 / 4292694016); (cached 449232896);
+19:21:40 trfs failed pages 0; mem: 3914960896 bytes free (used/max 377733120 / 4292694016); (cached 459542528);
+19:22:10 trfs failed pages 0; mem: 3908972544 bytes free (used/max 383721472 / 4292694016); (cached 447041536);
+19:22:40 trfs failed pages 0; mem: 3902185472 bytes free (used/max 390508544 / 4292694016); (cached 453005312);
+19:23:10 trfs failed pages 0; mem: 3896655872 bytes free (used/max 396038144 / 4292694016); (cached 454471680);
+19:23:41 trfs failed pages 0; mem: 3895934976 bytes free (used/max 396759040 / 4292694016); (cached 448323584);
+19:24:11 trfs failed pages 0; mem: 3893006336 bytes free (used/max 399687680 / 4292694016); (cached 440778752);
+19:24:41 trfs failed pages 0; mem: 3886628864 bytes free (used/max 406065152 / 4292694016); (cached 440451072);
+19:25:11 trfs failed pages 0; mem: 3884494848 bytes free (used/max 408199168 / 4292694016); (cached 439201792);
+19:25:41 trfs failed pages 0; mem: 3881185280 bytes free (used/max 411508736 / 4292694016); (cached 444833792);
+19:26:11 trfs failed pages 0; mem: 3879591936 bytes free (used/max 413102080 / 4292694016); (cached 443936768);
+19:26:41 trfs failed pages 0; mem: 3884920832 bytes free (used/max 407773184 / 4292694016); (cached 457826304);
+19:27:11 trfs failed pages 0; mem: 3874947072 bytes free (used/max 417746944 / 4292694016); (cached 440147968);
+19:27:41 trfs failed pages 0; mem: 3873628160 bytes free (used/max 419065856 / 4292694016); (cached 447979520);
+19:28:11 trfs failed pages 0; mem: 3871637504 bytes free (used/max 421056512 / 4292694016); (cached 442990592);
+19:28:41 trfs failed pages 0; mem: 3871817728 bytes free (used/max 420876288 / 4292694016); (cached 448954368);
+19:29:11 trfs failed pages 0; mem: 3875115008 bytes free (used/max 417579008 / 4292694016); (cached 446476288);
+19:29:41 trfs failed pages 0; mem: 3866370048 bytes free (used/max 426323968 / 4292694016); (cached 451506176);
+19:30:11 trfs failed pages 0; mem: 3864686592 bytes free (used/max 428007424 / 4292694016); (cached 437497856);
+19:30:41 trfs failed pages 0; mem: 3869442048 bytes free (used/max 423251968 / 4292694016); (cached 451035136);
+19:31:11 trfs failed pages 0; mem: 3865481216 bytes free (used/max 427212800 / 4292694016); (cached 450158592);
+19:31:41 trfs failed pages 31; mem: 3929767936 bytes free (used/max 362926080 / 4292694016); (cached 453681152);
+trfs end 19:31:51: failed pages 31, distinct 31; first: 123:2026-12-20 19:31:17 KERN: PageWriteWrapper: Failed to write page 0xffffffff83aaf6b0: G
+trfs low resource lines: 0
+write failed: No error
+write failed: No error
+trfs 900 s, 4 files: writes 739315, fsync 92609, msync 23151, ftruncate 313334; errors: write 1559, fsync 0, msync 0, ftruncate 0
+trfs unmounted: yes
+
+	direct block runs		16 (20.88 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+trfs checkfs exit 0
+== 19:31:52 hdd start; mem: 3922022400 bytes free (used/max 370671616 / 4292694016); (cached 425914368);
+19:32:22 hdd failed pages 0; mem: 3918323712 bytes free (used/max 374370304 / 4292694016); (cached 657518592);
+19:32:52 hdd failed pages 0; mem: 3918249984 bytes free (used/max 374444032 / 4292694016); (cached 554827776);
+19:33:22 hdd failed pages 0; mem: 3918868480 bytes free (used/max 373825536 / 4292694016); (cached 627765248);
+19:33:52 hdd failed pages 0; mem: 3915190272 bytes free (used/max 377503744 / 4292694016); (cached 636837888);
+19:34:22 hdd failed pages 0; mem: 3917725696 bytes free (used/max 374968320 / 4292694016); (cached 566071296);
+19:34:52 hdd failed pages 0; mem: 3918331904 bytes free (used/max 374362112 / 4292694016); (cached 602931200);
+19:35:22 hdd failed pages 0; mem: 3918086144 bytes free (used/max 374607872 / 4292694016); (cached 529682432);
+19:35:52 hdd failed pages 0; mem: 3919028224 bytes free (used/max 373665792 / 4292694016); (cached 539168768);
+19:36:22 hdd failed pages 0; mem: 3919015936 bytes free (used/max 373678080 / 4292694016); (cached 623575040);
+19:36:52 hdd failed pages 0; mem: 3918401536 bytes free (used/max 374292480 / 4292694016); (cached 589828096);
+19:37:22 hdd failed pages 0; mem: 3918626816 bytes free (used/max 374067200 / 4292694016); (cached 538972160);
+19:37:52 hdd failed pages 0; mem: 3917815808 bytes free (used/max 374878208 / 4292694016); (cached 609820672);
+19:38:23 hdd failed pages 0; mem: 3918372864 bytes free (used/max 374321152 / 4292694016); (cached 571543552);
+19:38:53 hdd failed pages 0; mem: 3918823424 bytes free (used/max 373870592 / 4292694016); (cached 563159040);
+19:39:23 hdd failed pages 0; mem: 3918790656 bytes free (used/max 373903360 / 4292694016); (cached 595795968);
+19:39:53 hdd failed pages 0; mem: 3917291520 bytes free (used/max 375402496 / 4292694016); (cached 511766528);
+19:40:23 hdd failed pages 0; mem: 3918475264 bytes free (used/max 374218752 / 4292694016); (cached 647245824);
+19:40:53 hdd failed pages 0; mem: 3917271040 bytes free (used/max 375422976 / 4292694016); (cached 580816896);
+19:41:23 hdd failed pages 0; mem: 3917058048 bytes free (used/max 375635968 / 4292694016); (cached 566173696);
+19:41:53 hdd failed pages 0; mem: 3916050432 bytes free (used/max 376643584 / 4292694016); (cached 594354176);
+19:42:23 hdd failed pages 0; mem: 3916427264 bytes free (used/max 376266752 / 4292694016); (cached 645443584);
+19:42:53 hdd failed pages 0; mem: 3917844480 bytes free (used/max 374849536 / 4292694016); (cached 569913344);
+19:43:23 hdd failed pages 0; mem: 3917758464 bytes free (used/max 374935552 / 4292694016); (cached 597045248);
+19:43:53 hdd failed pages 0; mem: 3916169216 bytes free (used/max 376524800 / 4292694016); (cached 599134208);
+19:44:23 hdd failed pages 0; mem: 3916713984 bytes free (used/max 375980032 / 4292694016); (cached 619393024);
+19:44:53 hdd failed pages 0; mem: 3917717504 bytes free (used/max 374976512 / 4292694016); (cached 564609024);
+19:45:23 hdd failed pages 0; mem: 3916939264 bytes free (used/max 375754752 / 4292694016); (cached 638398464);
+19:45:53 hdd failed pages 0; mem: 3916656640 bytes free (used/max 376037376 / 4292694016); (cached 600068096);
+19:46:23 hdd failed pages 0; mem: 3917484032 bytes free (used/max 375209984 / 4292694016); (cached 562708480);
+19:46:53 hdd failed pages 0; mem: 3920470016 bytes free (used/max 372224000 / 4292694016); (cached 434978816);
+hdd end 19:47:04: failed pages 0, distinct 0; first: 
+2026-12-20 19:31:52 USER 'stress-ng': invoked with 'stress-ng --hdd 2 --hdd-opts fsync --hdd-bytes 256M -t 900 --metrics-brief' by user 0 'u
+2026-12-20 19:31:52 USER 'stress-ng': system: 'shredder' Haiku R1~beta6+development hrev60072+2732 Dec 19 2026 02:4 x86_64
+hdd low resource lines: 0
+stress-ng: info:  [1007] failed: 0
+stress-ng: info:  [1007] metrics untrustworthy: 0
+stress-ng: info:  [1007] successful run completed in 15 mins
+hdd unmounted: yes
+
+	direct block runs		8 (266.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+hdd checkfs exit 0
+PF2END
