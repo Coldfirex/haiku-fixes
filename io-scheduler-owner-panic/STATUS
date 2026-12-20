@@ -1,0 +1,32 @@
+# io-scheduler-owner-panic: "no more requests for owner" (Haiku #14869) - nvmm-audit, 2026-12-20
+
+Seen: t207 A (VM 109 32-bit, main 76688df9fd, write+fsync+truncate load "trfs"), 40 s into the run, thread 50 (the disk's
+I/O scheduler), evidence in submitted/page-writer-truncated-transfer/evidence/t207-vm109-32bit-panics.txt.
+
+## Code reading (RenkuOS main fbc6824e22, IOSchedulerSimple.cpp)
+- _Scheduler(): for the owner at the marker, it first takes the owner's waiting operations (owner->operations), then its
+  queued requests. When requests.Head() is NULL it sets resourcesAvailable = false and, if no operation was taken in this
+  iteration (operationCount == 0), panics. Debug code left in (no indentation).
+- An owner stays in fActiveRequestOwners while requests, completed_requests or operations is not empty (IsActive()).
+- So the panic fires whenever the owner at the marker has no queued request left (all prepared: they sit in
+  completed_requests waiting for their operations) and its waiting operations cannot start now: _CheckAndBlockWrites()
+  refuses a write that overlaps a WriteBlock. WriteBlocks belong to partial-block writes (read-modify-write, several
+  phases) and live across iterations until that operation is done. A truncate to an odd size makes partial-end writes,
+  which is why the trfs load hits it.
+- AbortRequest() is empty (a TODO): a TranslateNext() error other than B_BUSY leaves the request as it is.
+- Just dropping the panic is not enough: the iteration would end empty and, with the marker (e6155d0411), the next one
+  starts with the same owner: a busy loop, and the owner whose operation holds the WriteBlock may never get a turn
+  (air/OS #269, a stall).
+
+## Other systems
+- haiku/haiku master: same panic line, unchanged (ticket #14869 open).
+- air/OS (airos-works/haiku): removed in 75517b5ab4 (2026-11-24, "an owner's turn ends with its quantum", #152): the
+  owner's turn passes on instead; 419f9a769d (2026-12-02, #269) then runs operations waiting for their next phase when
+  nothing else can start, plus a stall report. Neither is in RenkuOS.
+- R5OS: no panic line in its IOSchedulerSimple.cpp (no history for the path via the API; to check how).
+- RenkuOS PRs: none open or merged on IOSchedulerSimple / #14869 (searched 2026-12-20).
+
+## Next
+- t213 (VM 109, 6 x 10 min trfs on the DMA fix kernel): does the panic still happen without the DMA bug?
+- Then: port air/OS 75517b5ab4 (+ 419f9a769d) with credit, or a minimal change (pass the turn to the next owner when this
+  one has nothing it can start; end the iteration only after a full round without progress). Reproduce first.
