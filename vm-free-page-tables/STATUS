@@ -47,3 +47,21 @@ t200 laptop A/B, PASSED 2026-12-20 (evidence/t200-laptop-ab.txt):
   PANIC/ASSERT       0                               0
 To do: VM 108 x86_64 soak (long mmap and
 fork/exec loads, crash/KDL-free), VM 109 32-bit (no change expected: default no-op, build + boot + same sweep), REVIEW.md.
+
+## REVIEW.md pass, 2026-12-20 (nvmm-audit, commit a7cf91eafc; REVIEW.md fetched today)
+Intake (1): Signed-off-by + Assisted-by in the commit; no code from elsewhere (Linux/FreeBSD named only as behaviour); no new
+file. Summary written by hand in the commit. Size (2): 5 files, +188, one logical change (hook + x86_64 + callers), under 400.
+Class (3/4): src/system/kernel/** VM = high-risk: 2 approvals, real hardware (laptop t200 done), stress run (t200 iomix + sweep;
+VM 108 soak to do), revert plan (PR.md). Tier 1: x86_64 built (VBox, 0 warnings); x86_gcc2h build of vm.cpp/VMTranslationMap.cpp
+still to do on VM 109 (the default no-op is what 32-bit runs). No headers/os change: VMTranslationMap.h is private, no ABI note.
+Section 9:
+- 1 error paths: none added; the function cannot fail (frees only, no allocation). Batch full -> Flush() then continue.
+- 2 locks: map lock (recursive mutex) under the AS write lock, as Map/Unmap do; no spinlock held; vm_page_free_etc() with a
+  reservation, as the destructor does. Flush() sends a sync ICI with the thread pinned, as UnmapPages() does.
+- 3 teardown: the AS-deleting path is skipped (destructor frees all). 4 lifetimes: a table is freed only when every entry is 0,
+  after its entry above is cleared and the TLB/paging-structure caches of every CPU running the map are flushed; fMapCount counts
+  table pages (mapCount++ in PageTableForAddress etc.), so the decrement balances.
+- 5 untrusted input, 7 endianness, 8 ABI: n/a. 6 width: addr_t loop with wrap guards (address == 0 -> break) at each level.
+- 9 idiom: local struct with methods inside a function, as vm.cpp's PageWritesUnblocker; the walk mirrors the destructor's.
+- 10 tested: bug reproduced on stock (t198 hang, KDL page_stats), mmleak and iomix A/B on the laptop (t200).
+Open before PR: VM 108 soak, VM 109 x86_gcc2h build + run, PR.md.
