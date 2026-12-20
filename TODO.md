@@ -708,6 +708,7 @@ VM 109 toolchain (gcc-x86 15.3.0); the stock 2732 package was built with an olde
 f1a3959524 "nvme: use phys_addr_t in nvme_qpair_construct()" (2026-10-16). No RenkuOS PR or main commit has it
 (checked 2026-12-20). Plan: import PR cherry-picking f1a3959524, tested on both archs with an NVMe drive. Used
 locally (own equivalent e6cff8a548, to be replaced by the cherry-pick) for the 32-bit bfs-journal-ioerror runs.
+2026-12-20: import branch nvme-phys-addr-import made (cherry-pick -x of f1a3959524 + ledger row), see nvme-qpair-phys-addr-import/STATUS; next: builds and NVMe I/O tests on both archs, laptop NVMe, PR.
 
 ## Page tables never freed on munmap: random mmap+munmap loops wire all RAM, laptop hangs (nvmm-audit, 2026-12-20)
 hf memory-runaway-slow-disk/. t198 (stock 3092, t175 load): "used" +600 MB/min to all of RAM in 66 min, processes ~1 GB,
