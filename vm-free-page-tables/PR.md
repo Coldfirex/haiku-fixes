@@ -31,7 +31,7 @@ Revert the commit; nothing depends on it and nothing outside the kernel changes.
 | x86_64 VM (4 GB): race test (16 threads map/write/check/unmap single pages in one 2 MB range, plus fork), 10 min | 0 errors | 0 errors |
 | x86_64 VM: the single-page test | +362 MB | 0 |
 | x86_64 VM: `stress-ng --iomix 2` | out of memory after about 3 minutes (stopped at 700 MB free) | 1 hour, +6 to +28 MB, 3.9 GB free throughout; `checkfs` 0 |
-| x86_64 VM: the 14 stressors + `checkfs` | mmapmany, madvise and vm stopped by the test's memory watchdog (mmapmany maps until mmap() fails, which takes all of a 4 GB VM), the rest pass; `checkfs` 0 | the same: mmapmany stopped at 4.8 MB free, the rest pass; `checkfs` 0, no panic |
+| x86_64 VM: the 14 stressors + `checkfs` | mmap, mmapmany, madvise and vm stopped by the test's memory watchdog, with the iomix leak still fresh; the rest pass; `checkfs` 0 | mmapmany stopped by the watchdog at 4.8 MB free (it maps until `mmap()` fails, which takes all of a 4 GB VM; on the 32 GB laptop it passes with both kernels), and madvise and vm, started within the same second; the rest pass; `checkfs` 0, no panic |
 | x86 gcc2 VM: build, race test, single-page test, iomix 10 min, stressors, `checkfs` | no leak (+0 MB), all pass | builds without warnings; the same results |
 
 VMs: x86_64 (stock 2732 with the kernel from main 76688df9fd, without and with this commit) and x86 gcc2 (both kernels built on the VM from the same commit); a serial log was kept on the VM host, with no panic. On x86 gcc2, areas are randomized within 8 MB, so the tables are reused and nothing leaks even without the change; the run checks that the shared code still builds and behaves.
