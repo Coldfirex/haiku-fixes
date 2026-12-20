@@ -1,0 +1,86 @@
+From 0a18707722f0718e323d827a1653e9b13460a3a9 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 20 Dec 2026 03:07:39 -0600
+Subject: [PATCH] bfs: count a log write that stops early as failed
+
+writev_pos() reports the bytes it wrote when a device fails in the middle
+of a request, and an error only if it wrote nothing. The journal checked
+for a negative result alone, so a log entry whose last blocks never
+reached the disk was taken as written: the superblock then pointed past
+it, and a replay after a crash would have copied the stale contents of
+those log blocks over the file system.
+
+Compare the result with the length of the entry, and fail the
+transaction like any other log write error otherwise.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/file_systems/bfs/Journal.cpp       | 36 ++++++++++++++-----
+ 1 file changed, 28 insertions(+), 8 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+index 82487ebe8a..2b7cf7b0de 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+@@ -169,6 +169,27 @@ add_to_iovec(iovec* vecs, int32& index, int32 max, const void* address,
+ }
+ 
+ 
++/*!	Writes \a vecs to the log area at \a offset. A write that stops early
++	counts as failed: writev_pos() then only reports the bytes written.
++*/
++static status_t
++write_log_vecs(int device, off_t offset, const iovec* vecs, int32 count,
++	size_t length)
++{
++	ssize_t written = writev_pos(device, offset, vecs, count);
++	if (written < 0) {
++		// The kernel returns the error, userland sets errno
++		if (written == -1 && errno != 0)
++			return errno;
++		return (status_t)written;
++	}
++	if ((size_t)written != length)
++		return B_IO_ERROR;
++
++	return B_OK;
++}
++
++
+ //	#pragma mark - LogEntry
+ 
+ 
+@@ -970,11 +991,11 @@ Journal::_WriteTransactionToLog()
+ 				if (count >= wrap) {
+ 					// We need to write back the first half of the entry
+ 					// directly as the log wraps around
+-					if (writev_pos(fVolume->Device(), logOffset
+-							+ (logStart << blockShift), vecs, index) < 0) {
+-						status = errno != 0 ? errno : B_IO_ERROR;
++					status = write_log_vecs(fVolume->Device(), logOffset
++						+ (logStart << blockShift), vecs, index,
++						(size_t)count << blockShift);
++					if (status != B_OK)
+ 						break;
+-					}
+ 
+ 					logPosition = logStart + count;
+ 					logStart = 0;
+@@ -1000,10 +1021,9 @@ Journal::_WriteTransactionToLog()
+ 		// write back the rest of the log entry
+ 		if (status == B_OK && count > 0) {
+ 			logPosition = logStart + count;
+-			if (writev_pos(fVolume->Device(), logOffset
+-					+ (logStart << blockShift), vecs, index) < 0) {
+-				status = errno != 0 ? errno : B_IO_ERROR;
+-			}
++			status = write_log_vecs(fVolume->Device(), logOffset
++				+ (logStart << blockShift), vecs, index,
++				(size_t)count << blockShift);
+ 		}
+ 
+ 		// release blocks again
+-- 
+2.56.1.windows.2
+
