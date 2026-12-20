@@ -382,6 +382,11 @@ only after the fixes it needs). Order:
       UPDATE 2026-12-20 09:20: take e9da945612 ("bfs: fail fsync() after the journal
       failed", on 0a18707722, 7 lines in kernel_interface.cpp) too. x86_64 step 3
       done (36 hard resets, clean); 32-bit step 3 + fsync check queued on VM 109.
+      FINAL 2026-12-20 11:46 (bfs-reset): head e9da945612 passed 32-bit (VM 109: fsync
+      after the failure = I/O error, 39 replays clean, soak clean), x86_64 the same,
+      laptop USB real-hardware soak clean. Nothing else lands on it (a72e40d6cc
+      message reworded at PR time: new ids, same code). Left on my side: the
+      32-bit step 4 unplug run of the joint set; a physical USB pull if the user can.
 3. Then io-scheduler-notifier-teardown, usb-disk-removed-request,
    vfs-unmount-root-ref (reviewed, PR.md drafted, 32-bit joint 5 of 5
    clean). Left: x86_64 soak of the full set on VM 108 (main + 1 + 2a-c +
