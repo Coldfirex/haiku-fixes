@@ -60,3 +60,11 @@ tested on the VM; x86_64 built on VBox (0 warnings). 80 columns, git diff --chec
 - 4 lifetimes, 5 on-disk input, 7 endianness, 8 ABI: nothing new. 6 integer width: no new arithmetic.
 - 9 idiom: the same WriteLocker form as #1658's bfs_write_stat() and #1680's Append().
 - 10 tested: before/after with the reproducer, in PR.md.
+
+## x86_64, t189 (VM 108, SSD host disk; AHCI scratch disk), 2026-12-20
+Kernel main 76688df9fd (kernel.m 0c089b9d) and bfs from the same VBox tree: bfs.1658 e44eea63, bfs.ot 6656cc62, 0 warnings,
+symbols resolved; loaded md5 checked after each restart. trfs 120 s as in t188, fixed poll.
+  bfs.1658, O_TRUNC mode: 1405 short of 339362, 1556 of 340609 (shortest 0); checkfs exit 0 both.
+  bfs.ot,   O_TRUNC mode: 0 of 327406, 0 of 295963; checkfs exit 0 both.
+  bfs.ot,   ftruncate mode (regression): 0 short of 164322, all calls ok, checkfs exit 0. No panic lines.
+Evidence: evidence/t189-otrunc-x86_64-2026-12-20.txt. Left before a PR: real hardware (laptop USB disk), #1658 order.

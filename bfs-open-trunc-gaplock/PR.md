@@ -1,5 +1,5 @@
 <!-- DRAFT 2026-12-20, not posted. Branch bfs-open-trunc-gaplock: ab5499a19c on #1658 (0b0a53a002). Stacked: open after #1658
-merges, or as stacked on it. Before posting: x86_64 run (t189), real hardware run (laptop USB disk), X64/HW rows filled. -->
+merges, or as stacked on it. Before posting: real hardware run (laptop USB disk), HW row filled (x86_64 VM done, t189). -->
 bfs: let open(O_TRUNC) wait for the writes in progress
 
 Stacked on #1658 (it uses the gap lock as #1658 leaves it); merge after it.
@@ -27,11 +27,11 @@ BFS was built for each variant from the same tree (main 76688df9fd + #1658, with
 | | #1658 only | with this change |
 |---|---|---|
 | x86 gcc2 VM, `O_TRUNC` | 1171 short of 312905, 1305 of 288747 | 0 of 243703, 0 of 227586 |
-| x86_64 VM, `O_TRUNC` | X64-BEFORE | X64-AFTER |
+| x86_64 VM, `O_TRUNC` | 1405 short of 339362, 1556 of 340609 | 0 of 327406, 0 of 295963 |
 | x86_64 real hardware, `O_TRUNC` | HW-BEFORE | HW-AFTER |
 
-- About 20 % fewer writes with the change in that test: the `O_TRUNC` opens now wait for the writes in flight. An open without `O_TRUNC` takes no new lock.
-- The same test with `ftruncate()` instead (regression): 0 short writes, all `fsync()`, `msync()` and `ftruncate()` calls succeeded.
+- With the change the `O_TRUNC` opens wait for the writes in flight: about 20 % fewer writes in that test on the x86 gcc2 VM, 3-13 % on x86_64. An open without `O_TRUNC` takes no new lock.
+- The same test with `ftruncate()` instead (regression, both VMs): 0 short writes, all `fsync()`, `msync()` and `ftruncate()` calls succeeded.
 - `checkfs -c` after every run: 0 not allocated, 0 already set, 0 could be freed.
 
 Assisted-by: Claude Opus 5.5

@@ -636,7 +636,7 @@ exact counts (cerace now counts each kind), Haiku code compare, cause of each, f
 
 ## pwrite() returns a short count when the file is cut by open(O_TRUNC) during the write FIX: bfs-open-trunc-gaplock (on #1658)
 ftruncate() case fixed by #1658. open(O_TRUNC) fixed by bfs-open-trunc-gaplock (32-bit t188: 1171 and 1305 short writes -> 0 and 0);
-Inode::Create() O_TRUNC is not reached for files (the VFS creates with O_EXCL). Left: x86_64 run on VM 108, REVIEW.md, PR.md.
+Inode::Create() O_TRUNC is not reached for files (the VFS creates with O_EXCL). Left: real hardware run (laptop), then PR (stacked on #1658).
 - BFS/VFS (finding W, owner bfs-reset): rare "inode at N requested!" with N = 0xffffffff0010000a (upper half all ones) on x86 gcc2 with #1737, 1 in ~56 M cerace operations (submitted/vfs-entry-cache-stale-hit/STATUS 20:38). Next: stack of the request on 32-bit (arch_get_stack_trace, symbolize offline).
 
 ## Network: boot hangs in a lock order deadlock between SLAAC and the receive thread (bfs-reset, 2026-12-19)
@@ -649,10 +649,11 @@ net_server, DHCPv6, Tracker and Deskbar wait on "net interfaces". A reset fixed 
 open PR or issue found (searched 2026-12-19). Evidence: net-slaac-deadlock/evidence/. Not started.
 
 
-## 32-bit: a disk on Proxmox virtio-scsi-pci (scsi1) is not seen by VM 109 (found 2026-12-20, nvmm-audit)
-t183: the 4 GiB scratch zvol moved from sata0 to scsi1 (scsihw virtio-scsi-pci, q35); after a cold start /dev/disk listed only
-the IDE boot disk and the CD. The same zvol as an emulated NVMe device (t184) was found. t186 (stock 2732): listdev shows
-the controller (1af4:1004 Virtio SCSI, transitional id), add-ons/kernel/busses/scsi/virtio_scsi is installed, but the boot syslog
-has no virtio_scsi line and no disk under it (3 virtio_pci MSI-X lines: likely net, gpu, console). No RenkuOS or Haiku issue/PR
-found (2026-12-20). No RenkuOS VM uses a virtio-scsi disk, so x86_64 is unknown. Next: the same on VM 108 (x86_64), then a
-build with TRACE on in virtio_scsi.cpp and virtio_pci. Evidence: page-writer-failed-writes/evidence/t186-virtio-scsi-2026-12-20.txt.
+## SCSI bus scan: a disk at LUN 1+ with no LUN 0 is never found (virtio-scsi on Proxmox; found 2026-12-20, nvmm-audit)
+Both arches (t186 VM 109, t189 VM 108): a disk added as scsi1 on scsihw virtio-scsi-pci does not appear; virtio_scsi does attach
+(MSI-X 4 vectors), the bus scan just finds nothing. Cause: Proxmox (PVE/QemuServer/DriveDevice.pm) puts scsiN at scsi-id=0,lun=N on
+virtio-scsi, so scsi1 alone is target 0 LUN 1 with LUN 0 empty. bus_managers/scsi/device_scan.cpp scsi_scan_bus() breaks out of the
+LUN loop when LUN 0 is not found; scsi_scan_lun() treats an INQUIRY answer with peripheral qualifier 3 (no LU, target present)
+the same as no target. Linux scans sparse LUNs / uses REPORT LUNS (SPC-4 6.33), which QEMU answers at LUN 0. Fix idea: break only
+when the target does not answer at all (TUR selection timeout or no INQUIRY), keep scanning when LUN 0 answers "no LU". Before fixing:
+duplicate search; test on VM 108/109 with scsi1 only, and scsi0+scsi1 (regression). Evidence: page-writer-failed-writes/evidence/t186-virtio-scsi-2026-12-20.txt, t189-virtio-scsi-x86_64-2026-12-20.txt.
