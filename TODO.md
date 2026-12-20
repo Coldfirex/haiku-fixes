@@ -341,6 +341,26 @@ recovery, not a lost transfer. Not reproduced again; the next try needs the
 Owner since 2026-12-19: nvmm-audit (alan-be), handed over by the PR watcher.
 
 
+## #1448: USB unplug loops write-backs and loses boot-disk data (owner nvmm-audit since 2026-12-19)
+
+Handed over by the PR watcher (user request: part of the disk/USB hangs, but
+only after the fixes it needs). Order:
+1. Submitted, waiting to merge (keep green; the PR watcher rebases #1718):
+   #1593 page-writer-unwritable-rest, #1592 block-cache-failed-read
+   (perf-scaling), BFS chain #1495 -> #1563 -> #1717 -> #1718.
+2. Not submitted, must go first:
+   a. vfs-notifier-vnode-free (perf-scaling): open question in its STATUS.
+   b. page-writer-failed-writes (nvmm-audit since 2026-12-19): x86_64 and
+      32-bit soaks done; left: unplug test of the 12-17 version, rebase on
+      #1593 (same lines), REVIEW.md, duplicates, PR.md. No code overlap with a.
+      Overlaps vm_page_writer.cpp with file-cache-disable-endless-flush.
+   c. bfs-journal-ioerror (headless-boot), on #1718: without it the joint
+      set panicked 5 of 5 ("last transaction still open").
+3. Then io-scheduler-notifier-teardown, usb-disk-removed-request,
+   vfs-unmount-root-ref (reviewed, PR.md drafted, 32-bit joint 5 of 5
+   clean). Left: x86_64 soak of the full set on VM 108 (main + 1 + 2a-c +
+   these 3), then submit, each PR naming the order.
+
 ## BFS: "transaction aborted, a new inode is still around!" (bfs-reset, 2026-12-17)
 Unplug round 5 on VM 108 (cp -r onto a pulled USB stick). Fix written, untested:
 hf bfs-new-inode-abort/ (78d61d29a1). Tests queued on VM 108.
