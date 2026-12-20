@@ -1,0 +1,57 @@
+[10:09:07] === jr VM 108: snap build install:ucf blk:ucf:A soak:ucf finish argscheck
+[10:09:09] snapshot jr-claude taken
+[10:10:03] up again
+[10:10:03] vga std (KDL visible), cold restarted
+ust jam rc=0, bfs warnings: 0
+ucf jam rc=0, bfs warnings: 0
+2ddedd4f1da53330410ccee6f58028f3  b/bfs-ucf
+4a5c7d1b22bcaadc1978e2d0a3415095  b/bfs-ust
+43f120ffc5e8f278378fed525a720ebd  b/kernel
+589bf5d98d1cf3288622f668a4b1df5d  b/nvme_disk
+package ust ok
+package ucf ok
+BUILD-DONE
+[10:14:15] manifests written
+[10:14:16] symbol check ok (read-only message only in ucf: 0/1)
+[10:14:21] install ucf: A reboot is necessary to complete the installation process.
+[10:15:32] restarted, up for 66 s
+verify ucf: checked /boot/system/kernel_x86_64 43f120ffc5e8f278378fed525a720ebd
+verify ucf: checked /boot/system/add-ons/kernel/file_systems/bfs 2ddedd4f1da53330410ccee6f58028f3
+verify ucf: checked /boot/system/add-ons/kernel/drivers/disk/nvme_disk 589bf5d98d1cf3288622f668a4b1df5d
+verify ucf: VERIFY-OK-loaded
+verify ucf: checked /boot/system/kernel_x86_64 43f120ffc5e8f278378fed525a720ebd
+verify ucf: checked /boot/system/add-ons/kernel/file_systems/bfs 2ddedd4f1da53330410ccee6f58028f3
+verify ucf: checked /boot/system/add-ons/kernel/drivers/disk/nvme_disk 589bf5d98d1cf3288622f668a4b1df5d
+verify ucf: VERIFY-OK-loaded
+[10:16:27] blk ucf A prep: PREP OK bs 2048 log blocks 9..2056 root inode block 2057 SECTORS bitmap 4 root 8228 
+verify ucf: checked /boot/system/kernel_x86_64 43f120ffc5e8f278378fed525a720ebd
+verify ucf: checked /boot/system/add-ons/kernel/file_systems/bfs 2ddedd4f1da53330410ccee6f58028f3
+verify ucf: checked /boot/system/add-ons/kernel/drivers/disk/nvme_disk 589bf5d98d1cf3288622f668a4b1df5d
+verify ucf: VERIFY-OK-loaded
+[10:17:17] blk ucf A err: cp rc 0|sync1 done|sync2 done|cp2 rc 1|sync3 done|ops rc 0|write after the failure: rc 1|fsync after the failure: I/O error|unmount rc 0|
+[10:17:18] blk ucf A err syslog:  3 2026-12-20 16:17:16 KERN: [33mnvme_disk:[0m I/O failed: I/O error| 2 2026-12-20 16:17:16 KERN: could not write back 2 blocks (start block 2057): I/O error| 2 2026-12-20 16:17:16 KERN: could not write back 2 blocks (start block 1): I/O error| 2 2026-12-20 16:17:16 KERN: [33mnvme_disk:[0m read at LBA 0 of 8 blocks failed!| 1 2026-12-20 16:17:16 KERN: could not write back 1 blocks (start block 2057): I/O error| 1 2026-12-20 16:17:16 KERN: could not write back 1 blocks (start block 1): No error| 1 2026-12-20 16:17:16 KERN: bfs: mounted "bi" (root node at 2057, device = /dev/disk/nvme/1/raw)| 1 2026-12-20 16:17:16 KERN: bfs: 2026-12-20 16:17:16 KERN: writing current log entry failed: I/O e
+[10:18:06] blk ucf A check: before/data: intact|during/data: intact|checkfs exit 0| 0 blocks not allocated,| 0 blocks already set,| 0 blocks could be freed|
+verify ucf: checked /boot/system/kernel_x86_64 43f120ffc5e8f278378fed525a720ebd
+verify ucf: checked /boot/system/add-ons/kernel/file_systems/bfs 2ddedd4f1da53330410ccee6f58028f3
+verify ucf: checked /boot/system/add-ons/kernel/drivers/disk/nvme_disk 589bf5d98d1cf3288622f668a4b1df5d
+verify ucf: VERIFY-OK-loaded
+[10:19:09] soak ucf filerace 1: stress-ng: info: [544] successful run completed in 1 min UNREADABLE 0 of 2 names checkfs rc 0  0 blocks not allocated,  0 blocks already set,  0 blocks could be freed  COMPLAINTS 0
+[10:20:10] soak ucf filerace 2: stress-ng: info: [629] successful run completed in 1 min UNREADABLE 0 of 2 names checkfs rc 0  0 blocks not allocated,  0 blocks already set,  0 blocks could be freed  COMPLAINTS 0
+[10:21:14] soak ucf dir 1: stress-ng: info: [715] successful run completed in 1 min 3.59 secs UNREADABLE 0 of 2 names checkfs rc 0  0 blocks not allocated,  0 blocks already set,  0 blocks could be freed  COMPLAINTS 0
+[10:22:18] soak ucf dir 2: stress-ng: info: [741] successful run completed in 1 min 3.38 secs UNREADABLE 0 of 2 names checkfs rc 0  0 blocks not allocated,  0 blocks already set,  0 blocks could be freed  COMPLAINTS 0
+[10:23:19] soak ucf rename 1: stress-ng: info: [767] successful run completed in 1 min UNREADABLE 0 of 2 names checkfs rc 0  0 blocks not allocated,  0 blocks already set,  0 blocks could be freed  COMPLAINTS 0
+[10:24:20] soak ucf rename 2: stress-ng: info: [791] successful run completed in 1 min UNREADABLE 0 of 2 names checkfs rc 0  0 blocks not allocated,  0 blocks already set,  0 blocks could be freed  COMPLAINTS 0
+[10:24:21] soak ucf xattr 1: stress-ng: info: [815] successful run completed in 0 secs UNREADABLE 0 of 2 names checkfs rc 0  0 blocks not allocated,  0 blocks already set,  0 blocks could be freed  COMPLAINTS 0
+[10:24:22] soak ucf xattr 2: stress-ng: info: [837] successful run completed in 0 secs UNREADABLE 0 of 2 names checkfs rc 0  0 blocks not allocated,  0 blocks already set,  0 blocks could be freed  COMPLAINTS 0
+[10:25:23] soak ucf dentry 1: stress-ng: info: [859] successful run completed in 1 min UNREADABLE 0 of 2 names checkfs rc 0  0 blocks not allocated,  0 blocks already set,  0 blocks could be freed  COMPLAINTS 0
+[10:26:25] soak ucf dentry 2: stress-ng: info: [883] successful run completed in 1 min UNREADABLE 0 of 2 names checkfs rc 0  0 blocks not allocated,  0 blocks already set,  0 blocks could be freed  COMPLAINTS 0
+[10:27:26] soak ucf metamix 1: stress-ng: info: [907] successful run completed in 1 min UNREADABLE 0 of 2 names checkfs rc 0  0 blocks not allocated,  0 blocks already set,  0 blocks could be freed  COMPLAINTS 0
+[10:28:28] soak ucf metamix 2: stress-ng: info: [961] successful run completed in 1 min 1.02 sec UNREADABLE 0 of 2 names checkfs rc 0  0 blocks not allocated,  0 blocks already set,  0 blocks could be freed  COMPLAINTS 0
+unmount rc=0
+[10:28:40] rolled back
+[10:28:41] snapshot deleted
+[10:29:27] up: hrev60072+2732 Dec 13 2026 19:4
+haiku-r1~beta6_hrev60072_2732-1-x86_64.hpkg
+[10:29:28] args restored
+[10:29:28] test drive files removed
+[10:29:28] === done
