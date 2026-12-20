@@ -681,3 +681,8 @@ kernel writev_pos() returns the error and errno is not set, so the log says "cou
 block B): No error", and a negative result's own error code is replaced by B_IO_ERROR. Behaviour is otherwise right
 (the write counts as failed). Small cleanup: use the returned value when negative. Seen in the blkdebug runs above.
 Not started.
+
+## vfs: removed files wait for the single vnode undertaker (found 2026-12-20)
+vfs-close-free-removed/: the last close() of a removed file only queues it for the one undertaker thread; behind
+BFS journal waits, a FAT disk filled with removed files (fat-revio-enospc). Fix written (free directly on the last
+userland close()), A/B queued on VM 109. Owner perf-scaling.

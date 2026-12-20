@@ -37,7 +37,8 @@ the last team reference), kernel close.
 ## Duplicate check (2026-12-20)
 RenkuOS PRs (undertaker, file_free_fd, ENOSPC FAT, unlinked open file space): only my #1657, #1311, #1361 (other
 vnode changes). Haiku master vfs.cpp (latest 2c9bb44079, 2026-12-19): file_free_fd() still put_vnode(). Haiku
-70b8f1fd7d (2026-12-18) stops "is busy!" lines for removed vnodes: related, not the same. air/OS and R5OS: to read.
+70b8f1fd7d (2026-12-18) stops "is busy!" lines for removed vnodes: related, not the same. air/OS master 1e61734c7a
+and R5OS 9e54dccd99 (both kernel trees): the same undertaker and file_free_fd() -> put_vnode().
 
 ## Next
 A/B on VM 109 (ufx.sh: base bc93-fix vs + this, ut1-remote.sh, 3 runs each), then x86_64, then a wide soak (fd-heavy
