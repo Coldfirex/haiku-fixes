@@ -1,0 +1,2277 @@
+# fat-revio-enospc: 1 s samples, VM 109 x86_gcc2, main 5e6e94a9e7 + #1593 + #1615 + block cache v3 (kernel_x86 31d45dc6), 2026-12-20 05:37-06:39
+# columns: time, FAT free blocks (4 KiB, of 1046526), KiB in live files under the stress-ng dir (du; revio unlinks its files while open, so 0-12), undertaker state_cpu
+
+######## build
+60405a87 fat: sync file data without holding the FAT or the vcache lock
+8dcca135 kernel/vm: page writer rests when it can write nothing
+base: _WriteUnusedBlock 0 fUnwritablePages 5
+jam 1 05:40
+jam 0 05:41
+base: _WriteUnusedBlock symbols in the kernel: 0
+0a577f0a fat: sync file data without holding the FAT or the vcache lock
+c225fd3f kernel/vm: page writer rests when it can write nothing
+fix: _WriteUnusedBlock 3 fUnwritablePages 5
+jam 0 05:42
+fix: _WriteUnusedBlock symbols in the kernel: 0
+BUILT base kernel d087dabc bfs 03eb478a fat d6c6fd38
+BUILT fix kernel 31d45dc6 bfs 03eb478a fat d6c6fd38
+
+######## fix
+== fix: kernel 31d45dc6 bfs 03eb478a fat d6c6fd38 in place
+
+######## fix1
+== fix1: checkfs -c /boot before
+        330944 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1060454 blocks could be freed
+
+	files		299740
+	directories	28473
+	attributes	1664
+	attr. dirs	1020
+	indices		47
+
+	direct block runs		325651 (12.00 GiB)
+	indirect block runs		744 (in 79 array blocks, 6.60 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== fix1: start 05:51:48 kernel 31d45dc6
+fix1: end after 18 min
+kernel 31d45dc6
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate15UninitializeJob
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate13InitializeJob
+scratch:  Total Blocks:    4.0 GiB (1046526 blocks)
+== fat-alone 05:51:50
+   after the phase + 20 s: FAT free 1046522
+   FAT free: start 1046522 min 653304 samples 555
+   undertaker lines:       4 wait_271       3 wait_5392       2 wait_54528       2 wait_54363 
+   uts-fat-alone-fat.log: skipped: 0;passed: 2: revio (2);failed: 0;
+== fat-and-boot 06:02:42
+   after the phase + 20 s: FAT free 1046522
+   FAT free: start 915448 min 260088 samples 139
+   undertaker lines:       5 wait_62413       4 wait_75839       3 wait_66773       2 wait_76455 
+   uts-fat-and-boot-boot.log: skipped: 0;passed: 2: revio (2);failed: 0;
+   uts-fat-and-boot-fat.log: skipped: 0;passed: 2: revio (2);failed: 0;
+UTS-END
+== /boot/home/uts-fat-alone-samples.log
+05:51:50 free 1046522 live_kib 4 undertaker wait_0
+05:51:52 free 784376 live_kib 12 undertaker wait_0
+05:51:53 free 784376 live_kib 12 undertaker wait_1
+05:51:54 free 784376 live_kib 12 undertaker rdy_32
+05:51:55 free 784376 live_kib 12 undertaker wait_32
+05:51:56 free 784376 live_kib 12 undertaker wait_32
+05:51:57 free 784376 live_kib 12 undertaker wait_55
+05:51:58 free 702704 live_kib 12 undertaker wait_112
+05:52:00 free 653304 live_kib 12 undertaker wait_191
+05:52:01 free 784376 live_kib 12 undertaker rdy_232
+05:52:02 free 784376 live_kib 12 undertaker wait_271
+05:52:03 free 784376 live_kib 12 undertaker wait_271
+05:52:04 free 784376 live_kib 12 undertaker wait_271
+05:52:05 free 784376 live_kib 12 undertaker wait_271
+05:52:06 free 653304 live_kib 12 undertaker wait_272
+05:52:07 free 653304 live_kib 12 undertaker wait_306
+05:52:08 free 653304 live_kib 12 undertaker wait_332
+05:52:09 free 653304 live_kib 12 undertaker wait_408
+05:52:11 free 784376 live_kib 12 undertaker wait_494
+05:52:12 free 784376 live_kib 12 undertaker wait_495
+05:52:13 free 784376 live_kib 12 undertaker wait_495
+05:52:14 free 784376 live_kib 12 undertaker wait_563
+05:52:15 free 784376 live_kib 12 undertaker wait_605
+05:52:16 free 784376 live_kib 12 undertaker rdy_664
+05:52:17 free 784376 live_kib 12 undertaker rdy_730
+05:52:18 free 784376 live_kib 12 undertaker wait_771
+05:52:19 free 653304 live_kib 12 undertaker wait_798
+05:52:20 free 784376 live_kib 12 undertaker wait_899
+05:52:21 free 784376 live_kib 12 undertaker rdy_905
+05:52:22 free 784376 live_kib 12 undertaker wait_1007
+05:52:24 free 784376 live_kib 12 undertaker rdy_1071
+05:52:25 free 784376 live_kib 12 undertaker wait_1153
+05:52:26 free 784376 live_kib 12 undertaker wait_1222
+05:52:27 free 784376 live_kib 12 undertaker rdy_1306
+05:52:28 free 784376 live_kib 12 undertaker wait_1372
+05:52:29 free 784376 live_kib 12 undertaker rdy_1447
+05:52:30 free 653304 live_kib 12 undertaker wait_1476
+05:52:31 free 653304 live_kib 12 undertaker wait_1506
+05:52:32 free 784376 live_kib 12 undertaker wait_1615
+05:52:33 free 784376 live_kib 12 undertaker wait_1688
+05:52:34 free 784376 live_kib 12 undertaker wait_1718
+05:52:35 free 784376 live_kib 12 undertaker wait_1791
+05:52:37 free 653304 live_kib 12 undertaker wait_1832
+05:52:38 free 653304 live_kib 12 undertaker wait_1904
+05:52:39 free 713556 live_kib 12 undertaker run_1984
+05:52:40 free 653304 live_kib 12 undertaker wait_2037
+05:52:41 free 784376 live_kib 12 undertaker wait_2185
+05:52:42 free 653304 live_kib 12 undertaker wait_2185
+05:52:43 free 784376 live_kib 12 undertaker rdy_2312
+05:52:45 free 784376 live_kib 12 undertaker wait_2384
+05:52:46 free 784376 live_kib 12 undertaker rdy_2468
+05:52:47 free 784376 live_kib 12 undertaker wait_2540
+05:52:48 free 784376 live_kib 12 undertaker wait_2603
+05:52:49 free 653304 live_kib 12 undertaker wait_2635
+05:52:50 free 653304 live_kib 12 undertaker wait_2733
+05:52:51 free 784376 live_kib 12 undertaker wait_2812
+05:52:52 free 784376 live_kib 12 undertaker wait_2877
+05:52:53 free 784376 live_kib 12 undertaker wait_2933
+05:52:54 free 784376 live_kib 12 undertaker wait_3045
+05:52:55 free 784376 live_kib 12 undertaker rdy_3116
+05:52:56 free 784376 live_kib 12 undertaker wait_3177
+05:52:58 free 784376 live_kib 12 undertaker rdy_3277
+05:52:59 free 784376 live_kib 12 undertaker rdy_3346
+05:53:00 free 653304 live_kib 12 undertaker wait_3424
+05:53:01 free 653304 live_kib 12 undertaker wait_3506
+05:53:02 free 784376 live_kib 12 undertaker rdy_3622
+05:53:03 free 784376 live_kib 12 undertaker wait_3701
+05:53:04 free 653304 live_kib 12 undertaker wait_3769
+05:53:05 free 653304 live_kib 12 undertaker wait_3829
+05:53:06 free 784376 live_kib 12 undertaker wait_3894
+05:53:07 free 784376 live_kib 12 undertaker wait_3979
+05:53:08 free 653304 live_kib 12 undertaker wait_4012
+05:53:10 free 653304 live_kib 12 undertaker rdy_4089
+05:53:11 free 653304 live_kib 12 undertaker wait_4162
+05:53:12 free 653304 live_kib 12 undertaker wait_4190
+05:53:13 free 653304 live_kib 12 undertaker run_4316
+05:53:14 free 784376 live_kib 12 undertaker wait_4432
+05:53:15 free 653304 live_kib 12 undertaker wait_4501
+05:53:16 free 784376 live_kib 12 undertaker rdy_4592
+05:53:17 free 653304 live_kib 12 undertaker wait_4668
+05:53:19 free 653304 live_kib 12 undertaker run_4742
+05:53:20 free 784376 live_kib 12 undertaker wait_4842
+05:53:21 free 784376 live_kib 12 undertaker wait_4889
+05:53:22 free 784376 live_kib 12 undertaker rdy_4971
+05:53:23 free 784376 live_kib 12 undertaker wait_5052
+05:53:24 free 784376 live_kib 12 undertaker wait_5121
+05:53:25 free 784376 live_kib 12 undertaker rdy_5232
+05:53:27 free 784376 live_kib 12 undertaker wait_5263
+05:53:28 free 653304 live_kib 12 undertaker wait_5297
+05:53:29 free 784376 live_kib 12 undertaker wait_5392
+05:53:30 free 784376 live_kib 12 undertaker wait_5392
+05:53:31 free 784376 live_kib 12 undertaker wait_5392
+05:53:32 free 784376 live_kib 12 undertaker wait_5424
+05:53:33 free 653304 live_kib 12 undertaker wait_5424
+05:53:34 free 653304 live_kib 12 undertaker wait_5509
+05:53:35 free 653304 live_kib 12 undertaker wait_5575
+05:53:36 free 784376 live_kib 12 undertaker rdy_5707
+05:53:37 free 784376 live_kib 12 undertaker wait_5741
+05:53:39 free 653304 live_kib 12 undertaker wait_5776
+05:53:40 free 653304 live_kib 12 undertaker wait_5843
+05:53:41 free 653304 live_kib 12 undertaker wait_5951
+05:53:42 free 784376 live_kib 12 undertaker rdy_6054
+05:53:43 free 653304 live_kib 12 undertaker wait_6054
+05:53:45 free 784376 live_kib 12 undertaker wait_6211
+05:53:46 free 784376 live_kib 12 undertaker rdy_6283
+05:53:47 free 653304 live_kib 12 undertaker wait_6420
+05:53:48 free 784376 live_kib 12 undertaker rdy_6587
+05:53:49 free 784376 live_kib 12 undertaker wait_6694
+05:53:50 free 653304 live_kib 12 undertaker wait_6840
+05:53:51 free 653304 live_kib 12 undertaker wait_6991
+05:53:52 free 784376 live_kib 12 undertaker wait_7143
+05:53:53 free 784376 live_kib 12 undertaker wait_7238
+05:53:54 free 784376 live_kib 12 undertaker rdy_7329
+05:53:55 free 784376 live_kib 12 undertaker wait_7465
+05:53:56 free 784376 live_kib 12 undertaker wait_7600
+05:53:57 free 784376 live_kib 12 undertaker run_7773
+05:53:58 free 653304 live_kib 12 undertaker wait_7892
+05:54:00 free 784376 live_kib 12 undertaker wait_8030
+05:54:01 free 784376 live_kib 12 undertaker rdy_8106
+05:54:02 free 784376 live_kib 12 undertaker rdy_8275
+05:54:03 free 653304 live_kib 12 undertaker wait_8370
+05:54:04 free 784376 live_kib 12 undertaker wait_8505
+05:54:05 free 784376 live_kib 12 undertaker wait_8605
+05:54:06 free 784376 live_kib 12 undertaker wait_8743
+05:54:07 free 653304 live_kib 12 undertaker wait_8818
+05:54:08 free 784376 live_kib 12 undertaker rdy_9009
+05:54:09 free 653304 live_kib 12 undertaker wait_9113
+05:54:10 free 784376 live_kib 12 undertaker rdy_9246
+05:54:12 free 653304 live_kib 12 undertaker wait_9312
+05:54:13 free 784376 live_kib 12 undertaker wait_9443
+05:54:14 free 784376 live_kib 12 undertaker rdy_9582
+05:54:15 free 784376 live_kib 12 undertaker wait_9705
+05:54:16 free 784376 live_kib 12 undertaker rdy_9878
+05:54:17 free 784376 live_kib 12 undertaker rdy_9980
+05:54:18 free 653304 live_kib 12 undertaker wait_10098
+05:54:19 free 784376 live_kib 12 undertaker wait_10236
+05:54:20 free 784376 live_kib 12 undertaker wait_10349
+05:54:21 free 784376 live_kib 12 undertaker wait_10507
+05:54:22 free 784376 live_kib 12 undertaker rdy_10617
+05:54:23 free 653304 live_kib 12 undertaker run_10729
+05:54:24 free 784376 live_kib 12 undertaker wait_10821
+05:54:25 free 784376 live_kib 12 undertaker rdy_10975
+05:54:26 free 784376 live_kib 12 undertaker rdy_11074
+05:54:27 free 784376 live_kib 12 undertaker wait_11210
+05:54:28 free 784376 live_kib 12 undertaker rdy_11282
+05:54:30 free 784376 live_kib 12 undertaker rdy_11470
+05:54:31 free 784376 live_kib 12 undertaker wait_11614
+05:54:32 free 784376 live_kib 12 undertaker wait_11720
+05:54:33 free 784376 live_kib 12 undertaker rdy_11896
+05:54:34 free 784376 live_kib 12 undertaker rdy_12005
+05:54:35 free 784376 live_kib 12 undertaker rdy_12141
+05:54:36 free 784376 live_kib 12 undertaker wait_12241
+05:54:37 free 724006 live_kib 12 undertaker run_12365
+05:54:38 free 784376 live_kib 12 undertaker wait_12463
+05:54:39 free 784376 live_kib 12 undertaker rdy_12598
+05:54:41 free 784376 live_kib 12 undertaker rdy_12750
+05:54:42 free 784376 live_kib 12 undertaker run_12895
+05:54:43 free 653304 live_kib 12 undertaker wait_12996
+05:54:44 free 784376 live_kib 12 undertaker wait_13147
+05:54:45 free 784376 live_kib 12 undertaker wait_13298
+05:54:46 free 653304 live_kib 12 undertaker rdy_13399
+05:54:47 free 784376 live_kib 12 undertaker rdy_13503
+05:54:48 free 653304 live_kib 12 undertaker rdy_13658
+05:54:49 free 784376 live_kib 12 undertaker wait_13764
+05:54:50 free 784376 live_kib 12 undertaker wait_13912
+05:54:51 free 784376 live_kib 12 undertaker wait_14054
+05:54:52 free 653304 live_kib 12 undertaker wait_14163
+05:54:53 free 784376 live_kib 12 undertaker rdy_14358
+05:54:55 free 784376 live_kib 12 undertaker rdy_14469
+05:54:56 free 653304 live_kib 12 undertaker wait_14572
+05:54:57 free 784376 live_kib 12 undertaker rdy_14724
+05:54:58 free 784376 live_kib 12 undertaker wait_14822
+05:54:59 free 784376 live_kib 12 undertaker rdy_14932
+05:55:00 free 784376 live_kib 12 undertaker wait_15037
+05:55:01 free 784376 live_kib 12 undertaker wait_15192
+05:55:02 free 653304 live_kib 12 undertaker wait_15299
+05:55:03 free 784376 live_kib 12 undertaker rdy_15451
+05:55:04 free 784376 live_kib 12 undertaker wait_15593
+05:55:05 free 653304 live_kib 12 undertaker wait_15669
+05:55:06 free 784376 live_kib 12 undertaker rdy_15813
+05:55:07 free 784376 live_kib 12 undertaker rdy_15955
+05:55:08 free 653304 live_kib 12 undertaker run_16093
+05:55:09 free 784376 live_kib 12 undertaker rdy_16201
+05:55:11 free 653304 live_kib 12 undertaker wait_16264
+05:55:12 free 784376 live_kib 12 undertaker rdy_16403
+05:55:13 free 653304 live_kib 12 undertaker run_16571
+05:55:14 free 784376 live_kib 12 undertaker rdy_16657
+05:55:15 free 784376 live_kib 12 undertaker rdy_16781
+05:55:16 free 784376 live_kib 12 undertaker rdy_16903
+05:55:17 free 784376 live_kib 12 undertaker wait_17001
+05:55:18 free 784376 live_kib 12 undertaker wait_17140
+05:55:19 free 784376 live_kib 12 undertaker rdy_17241
+05:55:20 free 653304 live_kib 12 undertaker wait_17306
+05:55:21 free 784376 live_kib 12 undertaker wait_17450
+05:55:22 free 784376 live_kib 12 undertaker wait_17642
+05:55:23 free 784376 live_kib 12 undertaker wait_17756
+05:55:24 free 653304 live_kib 12 undertaker wait_17823
+05:55:25 free 784376 live_kib 12 undertaker rdy_17967
+05:55:26 free 653304 live_kib 12 undertaker wait_18106
+05:55:28 free 653304 live_kib 12 undertaker wait_18247
+05:55:29 free 784376 live_kib 12 undertaker rdy_18387
+05:55:30 free 784376 live_kib 12 undertaker run_18484
+05:55:31 free 784376 live_kib 12 undertaker rdy_18640
+05:55:32 free 784376 live_kib 12 undertaker wait_18749
+05:55:33 free 784376 live_kib 12 undertaker wait_18826
+05:55:34 free 784376 live_kib 12 undertaker rdy_18980
+05:55:35 free 784376 live_kib 12 undertaker wait_19117
+05:55:36 free 784376 live_kib 12 undertaker wait_19301
+05:55:37 free 784376 live_kib 12 undertaker wait_19422
+05:55:38 free 784376 live_kib 12 undertaker rdy_19518
+05:55:39 free 784376 live_kib 12 undertaker rdy_19661
+05:55:40 free 653304 live_kib 12 undertaker wait_19727
+05:55:41 free 784376 live_kib 12 undertaker wait_19869
+05:55:42 free 784376 live_kib 12 undertaker wait_20002
+05:55:44 free 654823 live_kib 12 undertaker run_20103
+05:55:45 free 784376 live_kib 12 undertaker rdy_20251
+05:55:46 free 784376 live_kib 12 undertaker run_20408
+05:55:47 free 784376 live_kib 12 undertaker wait_20509
+05:55:48 free 784376 live_kib 12 undertaker rdy_20618
+05:55:49 free 784376 live_kib 12 undertaker rdy_20751
+05:55:50 free 784376 live_kib 12 undertaker rdy_20830
+05:55:51 free 784376 live_kib 12 undertaker wait_20936
+05:55:52 free 784376 live_kib 12 undertaker rdy_21113
+05:55:53 free 784376 live_kib 12 undertaker wait_21218
+05:55:54 free 653304 live_kib 12 undertaker wait_21326
+05:55:55 free 784376 live_kib 12 undertaker rdy_21471
+05:55:56 free 784376 live_kib 12 undertaker wait_21625
+05:55:57 free 784376 live_kib 12 undertaker run_21804
+05:55:58 free 784376 live_kib 12 undertaker wait_21907
+05:55:59 free 784376 live_kib 12 undertaker rdy_21979
+05:56:00 free 653304 live_kib 12 undertaker wait_22120
+05:56:02 free 784376 live_kib 12 undertaker wait_22231
+05:56:03 free 784376 live_kib 12 undertaker rdy_22380
+05:56:04 free 784376 live_kib 12 undertaker wait_22529
+05:56:05 free 784376 live_kib 12 undertaker rdy_22721
+05:56:06 free 784376 live_kib 12 undertaker rdy_22874
+05:56:07 free 653304 live_kib 12 undertaker wait_23017
+05:56:08 free 784376 live_kib 12 undertaker rdy_23171
+05:56:09 free 784376 live_kib 12 undertaker rdy_23365
+05:56:10 free 784376 live_kib 12 undertaker wait_23515
+05:56:11 free 784376 live_kib 12 undertaker wait_23668
+05:56:12 free 653304 live_kib 12 undertaker wait_23785
+05:56:14 free 784376 live_kib 12 undertaker wait_23927
+05:56:15 free 784376 live_kib 12 undertaker rdy_24078
+05:56:16 free 784376 live_kib 12 undertaker rdy_24190
+05:56:17 free 784376 live_kib 12 undertaker wait_24331
+05:56:18 free 784376 live_kib 12 undertaker rdy_24441
+05:56:19 free 784376 live_kib 12 undertaker wait_24594
+05:56:20 free 784376 live_kib 12 undertaker wait_24701
+05:56:21 free 784376 live_kib 12 undertaker rdy_24840
+05:56:22 free 653304 live_kib 12 undertaker wait_25028
+05:56:23 free 784376 live_kib 12 undertaker rdy_25092
+05:56:24 free 784376 live_kib 12 undertaker wait_25235
+05:56:25 free 784376 live_kib 12 undertaker wait_25331
+05:56:26 free 784376 live_kib 12 undertaker rdy_25491
+05:56:27 free 784376 live_kib 12 undertaker run_25579
+05:56:28 free 653304 live_kib 12 undertaker wait_25673
+05:56:30 free 784376 live_kib 12 undertaker rdy_25848
+05:56:31 free 784376 live_kib 12 undertaker rdy_25963
+05:56:32 free 784376 live_kib 12 undertaker wait_26072
+05:56:33 free 784376 live_kib 12 undertaker wait_26216
+05:56:34 free 784376 live_kib 12 undertaker wait_26366
+05:56:35 free 784376 live_kib 12 undertaker wait_26500
+05:56:36 free 784376 live_kib 12 undertaker wait_26603
+05:56:37 free 653304 live_kib 12 undertaker wait_26702
+05:56:38 free 784376 live_kib 12 undertaker rdy_26818
+05:56:39 free 784376 live_kib 12 undertaker run_26940
+05:56:40 free 784376 live_kib 12 undertaker rdy_27038
+05:56:41 free 784376 live_kib 12 undertaker run_27221
+05:56:42 free 784376 live_kib 12 undertaker rdy_27371
+05:56:43 free 784376 live_kib 12 undertaker rdy_27487
+05:56:45 free 784376 live_kib 12 undertaker run_27617
+05:56:46 free 784376 live_kib 12 undertaker rdy_27698
+05:56:47 free 653304 live_kib 12 undertaker wait_27772
+05:56:48 free 653304 live_kib 12 undertaker rdy_27979
+05:56:49 free 653304 live_kib 12 undertaker wait_28107
+05:56:50 free 784376 live_kib 12 undertaker run_28228
+05:56:51 free 784376 live_kib 12 undertaker rdy_28401
+05:56:53 free 653304 live_kib 12 undertaker run_28551
+05:56:54 free 784376 live_kib 12 undertaker rdy_28655
+05:56:55 free 653304 live_kib 12 undertaker run_28803
+05:56:56 free 784376 live_kib 12 undertaker rdy_28934
+05:56:57 free 784376 live_kib 12 undertaker rdy_29045
+05:56:58 free 653304 live_kib 12 undertaker wait_29147
+05:56:59 free 784376 live_kib 12 undertaker rdy_29281
+05:57:00 free 784376 live_kib 12 undertaker rdy_29360
+05:57:01 free 784376 live_kib 12 undertaker wait_29503
+05:57:02 free 654002 live_kib 12 undertaker run_29571
+05:57:03 free 784376 live_kib 12 undertaker run_29726
+05:57:04 free 784376 live_kib 12 undertaker wait_29899
+05:57:05 free 784376 live_kib 12 undertaker rdy_30021
+05:57:06 free 784376 live_kib 12 undertaker rdy_30190
+05:57:08 free 653304 live_kib 12 undertaker rdy_30287
+05:57:09 free 784376 live_kib 12 undertaker rdy_30436
+05:57:10 free 784376 live_kib 12 undertaker rdy_30532
+05:57:11 free 653304 live_kib 12 undertaker wait_30632
+05:57:12 free 784376 live_kib 12 undertaker wait_30785
+05:57:13 free 686213 live_kib 12 undertaker rdy_30865
+05:57:14 free 784376 live_kib 12 undertaker wait_31046
+05:57:15 free 784376 live_kib 12 undertaker rdy_31198
+05:57:16 free 784376 live_kib 12 undertaker wait_31395
+05:57:17 free 784376 live_kib 12 undertaker wait_31547
+05:57:19 free 784376 live_kib 12 undertaker wait_31663
+05:57:20 free 653304 live_kib 12 undertaker wait_31803
+05:57:21 free 784376 live_kib 12 undertaker rdy_31951
+05:57:22 free 784376 live_kib 12 undertaker wait_32099
+05:57:23 free 653304 live_kib 12 undertaker wait_32250
+05:57:24 free 784376 live_kib 12 undertaker wait_32387
+05:57:25 free 653304 live_kib 12 undertaker run_32474
+05:57:26 free 784376 live_kib 12 undertaker wait_32600
+05:57:27 free 784376 live_kib 12 undertaker run_32755
+05:57:28 free 784376 live_kib 12 undertaker wait_32825
+05:57:29 free 784376 live_kib 12 undertaker rdy_32922
+05:57:30 free 784376 live_kib 12 undertaker wait_33069
+05:57:32 free 784376 live_kib 12 undertaker rdy_33206
+05:57:33 free 784376 live_kib 12 undertaker rdy_33344
+05:57:34 free 784376 live_kib 12 undertaker run_33455
+05:57:35 free 653304 live_kib 12 undertaker wait_33553
+05:57:36 free 653304 live_kib 12 undertaker wait_33669
+05:57:37 free 784376 live_kib 12 undertaker wait_33768
+05:57:38 free 784376 live_kib 12 undertaker rdy_33920
+05:57:39 free 784376 live_kib 12 undertaker rdy_33991
+05:57:40 free 784376 live_kib 12 undertaker rdy_34153
+05:57:41 free 653304 live_kib 12 undertaker wait_34233
+05:57:42 free 653304 live_kib 12 undertaker wait_34332
+05:57:43 free 784376 live_kib 12 undertaker rdy_34481
+05:57:44 free 784376 live_kib 12 undertaker rdy_34579
+05:57:45 free 784376 live_kib 12 undertaker rdy_34689
+05:57:46 free 784376 live_kib 12 undertaker rdy_34788
+05:57:47 free 784376 live_kib 12 undertaker run_34911
+05:57:49 free 784376 live_kib 12 undertaker wait_35046
+05:57:50 free 784376 live_kib 12 undertaker wait_35232
+05:57:51 free 784376 live_kib 12 undertaker wait_35306
+05:57:52 free 784376 live_kib 12 undertaker rdy_35422
+05:57:53 free 653304 live_kib 12 undertaker wait_35556
+05:57:54 free 784376 live_kib 12 undertaker wait_35699
+05:57:55 free 653304 live_kib 12 undertaker wait_35765
+05:57:56 free 784376 live_kib 12 undertaker wait_35956
+05:57:57 free 653304 live_kib 12 undertaker wait_36024
+05:57:59 free 784376 live_kib 12 undertaker wait_36208
+05:58:00 free 784376 live_kib 12 undertaker rdy_36310
+05:58:01 free 653304 live_kib 12 undertaker wait_36456
+05:58:02 free 653304 live_kib 12 undertaker run_36626
+05:58:03 free 784376 live_kib 12 undertaker rdy_36783
+05:58:04 free 784376 live_kib 12 undertaker wait_36968
+05:58:05 free 784376 live_kib 12 undertaker rdy_37144
+05:58:06 free 784376 live_kib 12 undertaker wait_37251
+05:58:07 free 784376 live_kib 12 undertaker rdy_37417
+05:58:08 free 784376 live_kib 12 undertaker wait_37559
+05:58:09 free 784376 live_kib 12 undertaker rdy_37700
+05:58:10 free 784376 live_kib 12 undertaker rdy_37853
+05:58:12 free 784376 live_kib 12 undertaker wait_37997
+05:58:13 free 784376 live_kib 12 undertaker wait_38153
+05:58:14 free 653304 live_kib 12 undertaker wait_38268
+05:58:15 free 784376 live_kib 12 undertaker rdy_38421
+05:58:16 free 784376 live_kib 12 undertaker wait_38571
+05:58:17 free 653304 live_kib 12 undertaker wait_38707
+05:58:18 free 784376 live_kib 12 undertaker wait_38804
+05:58:19 free 787321 live_kib 12 undertaker run_38954
+05:58:20 free 784376 live_kib 12 undertaker wait_39090
+05:58:21 free 784376 live_kib 12 undertaker wait_39211
+05:58:23 free 653304 live_kib 12 undertaker wait_39307
+05:58:24 free 784376 live_kib 12 undertaker rdy_39415
+05:58:25 free 653304 live_kib 12 undertaker rdy_39536
+05:58:26 free 784376 live_kib 12 undertaker rdy_39694
+05:58:27 free 784376 live_kib 12 undertaker rdy_39807
+05:58:28 free 784376 live_kib 12 undertaker rdy_39991
+05:58:29 free 784376 live_kib 12 undertaker rdy_40184
+05:58:30 free 653304 live_kib 12 undertaker wait_40290
+05:58:31 free 784376 live_kib 12 undertaker run_40399
+05:58:32 free 653304 live_kib 12 undertaker wait_40547
+05:58:33 free 784376 live_kib 12 undertaker wait_40676
+05:58:34 free 784376 live_kib 12 undertaker wait_40774
+05:58:35 free 784376 live_kib 12 undertaker wait_40876
+05:58:36 free 784376 live_kib 12 undertaker rdy_40976
+05:58:37 free 784376 live_kib 12 undertaker wait_41165
+05:58:39 free 784376 live_kib 12 undertaker wait_41276
+05:58:40 free 784376 live_kib 12 undertaker run_41433
+05:58:41 free 784376 live_kib 12 undertaker wait_41580
+05:58:42 free 653304 live_kib 12 undertaker wait_41678
+05:58:43 free 653304 live_kib 12 undertaker wait_41823
+05:58:44 free 784376 live_kib 12 undertaker wait_41965
+05:58:45 free 784376 live_kib 12 undertaker wait_42152
+05:58:46 free 784376 live_kib 12 undertaker wait_42269
+05:58:47 free 784376 live_kib 12 undertaker wait_42409
+05:58:48 free 653304 live_kib 12 undertaker wait_42524
+05:58:49 free 784376 live_kib 12 undertaker wait_42673
+05:58:50 free 653304 live_kib 12 undertaker wait_42790
+05:58:51 free 784376 live_kib 12 undertaker wait_42935
+05:58:52 free 653304 live_kib 12 undertaker wait_43052
+05:58:54 free 653304 live_kib 12 undertaker wait_43193
+05:58:55 free 784376 live_kib 12 undertaker rdy_43304
+05:58:56 free 784376 live_kib 12 undertaker wait_43403
+05:58:57 free 784376 live_kib 12 undertaker wait_43538
+05:58:58 free 653304 live_kib 12 undertaker wait_43648
+05:58:59 free 653304 live_kib 12 undertaker wait_43756
+05:59:00 free 784376 live_kib 12 undertaker wait_43903
+05:59:01 free 784376 live_kib 12 undertaker run_44031
+05:59:02 free 784376 live_kib 12 undertaker wait_44117
+05:59:03 free 784376 live_kib 12 undertaker rdy_44306
+05:59:04 free 653304 live_kib 12 undertaker wait_44412
+05:59:05 free 784376 live_kib 12 undertaker wait_44549
+05:59:06 free 784376 live_kib 12 undertaker wait_44693
+05:59:07 free 784376 live_kib 12 undertaker rdy_44791
+05:59:08 free 784376 live_kib 12 undertaker wait_44901
+05:59:09 free 653304 live_kib 12 undertaker wait_45060
+05:59:11 free 784376 live_kib 12 undertaker wait_45169
+05:59:12 free 784376 live_kib 12 undertaker wait_45312
+05:59:13 free 784376 live_kib 12 undertaker wait_45381
+05:59:14 free 784376 live_kib 12 undertaker rdy_45492
+05:59:15 free 784376 live_kib 12 undertaker rdy_45573
+05:59:16 free 784376 live_kib 12 undertaker wait_45717
+05:59:17 free 784376 live_kib 12 undertaker rdy_45788
+05:59:18 free 784376 live_kib 12 undertaker wait_45976
+05:59:19 free 784376 live_kib 12 undertaker rdy_46091
+05:59:20 free 653304 live_kib 12 undertaker wait_46282
+05:59:21 free 784376 live_kib 12 undertaker rdy_46387
+05:59:22 free 784376 live_kib 12 undertaker rdy_46493
+05:59:24 free 784376 live_kib 12 undertaker wait_46618
+05:59:25 free 784376 live_kib 12 undertaker wait_46722
+05:59:26 free 653304 live_kib 12 undertaker wait_46826
+05:59:27 free 784376 live_kib 12 undertaker rdy_46971
+05:59:28 free 784376 live_kib 12 undertaker rdy_47130
+05:59:29 free 784376 live_kib 12 undertaker rdy_47277
+05:59:30 free 784376 live_kib 12 undertaker wait_47383
+05:59:31 free 784376 live_kib 12 undertaker rdy_47581
+05:59:32 free 784376 live_kib 12 undertaker wait_47680
+05:59:33 free 784376 live_kib 12 undertaker wait_47787
+05:59:34 free 784376 live_kib 12 undertaker rdy_47916
+05:59:35 free 784376 live_kib 12 undertaker wait_47998
+05:59:36 free 784376 live_kib 12 undertaker rdy_48175
+05:59:38 free 653304 live_kib 12 undertaker wait_48280
+05:59:39 free 784376 live_kib 12 undertaker wait_48391
+05:59:40 free 784376 live_kib 12 undertaker rdy_48492
+05:59:41 free 784376 live_kib 12 undertaker wait_48631
+05:59:42 free 784376 live_kib 12 undertaker wait_48699
+05:59:43 free 784376 live_kib 12 undertaker wait_48811
+05:59:44 free 784376 live_kib 12 undertaker wait_48874
+05:59:45 free 653304 live_kib 12 undertaker wait_49019
+05:59:46 free 784376 live_kib 12 undertaker wait_49086
+05:59:47 free 784376 live_kib 12 undertaker wait_49165
+05:59:48 free 784376 live_kib 12 undertaker rdy_49284
+05:59:49 free 784376 live_kib 12 undertaker wait_49409
+05:59:50 free 784376 live_kib 12 undertaker rdy_49479
+05:59:51 free 784376 live_kib 12 undertaker wait_49600
+05:59:53 free 784376 live_kib 12 undertaker wait_49708
+05:59:54 free 784376 live_kib 12 undertaker rdy_49844
+05:59:55 free 784376 live_kib 12 undertaker wait_49911
+05:59:56 free 784376 live_kib 12 undertaker wait_50065
+05:59:57 free 784376 live_kib 12 undertaker wait_50132
+05:59:58 free 784376 live_kib 12 undertaker wait_50262
+05:59:59 free 784376 live_kib 12 undertaker wait_50366
+06:00:00 free 784376 live_kib 12 undertaker wait_50467
+06:00:01 free 784376 live_kib 12 undertaker wait_50565
+06:00:02 free 784376 live_kib 12 undertaker rdy_50718
+06:00:03 free 653304 live_kib 12 undertaker wait_50820
+06:00:04 free 784376 live_kib 12 undertaker wait_50925
+06:00:05 free 653304 live_kib 12 undertaker wait_51026
+06:00:06 free 784376 live_kib 12 undertaker rdy_51127
+06:00:08 free 653304 live_kib 12 undertaker rdy_51315
+06:00:09 free 784376 live_kib 12 undertaker rdy_51415
+06:00:10 free 784376 live_kib 12 undertaker wait_51535
+06:00:11 free 784376 live_kib 12 undertaker wait_51643
+06:00:12 free 784376 live_kib 12 undertaker wait_51740
+06:00:13 free 784376 live_kib 12 undertaker rdy_51847
+06:00:14 free 784376 live_kib 12 undertaker rdy_51944
+06:00:15 free 784376 live_kib 12 undertaker rdy_52060
+06:00:16 free 784376 live_kib 12 undertaker rdy_52167
+06:00:17 free 653304 live_kib 12 undertaker wait_52250
+06:00:18 free 784376 live_kib 12 undertaker rdy_52393
+06:00:19 free 653304 live_kib 12 undertaker wait_52541
+06:00:21 free 784376 live_kib 12 undertaker rdy_52685
+06:00:22 free 790513 live_kib 12 undertaker rdy_52867
+06:00:23 free 784376 live_kib 12 undertaker wait_53018
+06:00:24 free 784376 live_kib 12 undertaker wait_53117
+06:00:25 free 784376 live_kib 12 undertaker wait_53254
+06:00:26 free 784376 live_kib 12 undertaker wait_53372
+06:00:27 free 784376 live_kib 12 undertaker rdy_53482
+06:00:28 free 784376 live_kib 12 undertaker run_53631
+06:00:29 free 784376 live_kib 12 undertaker rdy_53742
+06:00:30 free 784376 live_kib 12 undertaker rdy_53853
+06:00:31 free 784376 live_kib 12 undertaker rdy_53966
+06:00:32 free 784376 live_kib 12 undertaker wait_54038
+06:00:33 free 653304 live_kib 12 undertaker wait_54146
+06:00:35 free 653304 live_kib 12 undertaker run_54227
+06:00:36 free 784376 live_kib 12 undertaker wait_54299
+06:00:37 free 784376 live_kib 12 undertaker wait_54363
+06:00:38 free 784376 live_kib 12 undertaker wait_54363
+06:00:39 free 784376 live_kib 12 undertaker rdy_54400
+06:00:40 free 784376 live_kib 12 undertaker wait_54400
+06:00:41 free 811394 live_kib 12 undertaker run_54435
+06:00:42 free 784376 live_kib 12 undertaker wait_54528
+06:00:43 free 784376 live_kib 12 undertaker wait_54528
+06:00:44 free 784376 live_kib 12 undertaker wait_54560
+06:00:45 free 784376 live_kib 12 undertaker wait_54675
+06:00:46 free 784376 live_kib 12 undertaker wait_54751
+06:00:47 free 784376 live_kib 12 undertaker wait_54907
+06:00:48 free 784376 live_kib 12 undertaker wait_54982
+06:00:49 free 784376 live_kib 12 undertaker wait_55052
+06:00:51 free 784376 live_kib 12 undertaker rdy_55197
+06:00:52 free 784376 live_kib 12 undertaker rdy_55267
+06:00:53 free 784376 live_kib 12 undertaker rdy_55374
+06:00:54 free 653304 live_kib 12 undertaker wait_55437
+06:00:55 free 784376 live_kib 12 undertaker rdy_55590
+06:00:56 free 784376 live_kib 12 undertaker run_55650
+06:00:57 free 784376 live_kib 12 undertaker wait_55776
+06:00:58 free 784376 live_kib 12 undertaker wait_55877
+06:00:59 free 784376 live_kib 12 undertaker wait_56040
+06:01:00 free 784376 live_kib 12 undertaker rdy_56152
+06:01:01 free 784376 live_kib 12 undertaker wait_56327
+06:01:02 free 784376 live_kib 12 undertaker wait_56399
+06:01:03 free 653304 live_kib 12 undertaker wait_56544
+06:01:04 free 784376 live_kib 12 undertaker wait_56657
+06:01:06 free 784376 live_kib 12 undertaker wait_56731
+06:01:07 free 784376 live_kib 12 undertaker run_56916
+06:01:08 free 784376 live_kib 12 undertaker rdy_56999
+06:01:09 free 784376 live_kib 12 undertaker wait_57148
+06:01:10 free 784376 live_kib 12 undertaker wait_57220
+06:01:11 free 784376 live_kib 12 undertaker rdy_57323
+06:01:12 free 784376 live_kib 12 undertaker rdy_57425
+06:01:13 free 653304 live_kib 12 undertaker wait_57527
+06:01:14 free 784376 live_kib 12 undertaker rdy_57667
+06:01:15 free 784376 live_kib 12 undertaker rdy_57786
+06:01:16 free 784376 live_kib 12 undertaker wait_57901
+06:01:17 free 784376 live_kib 12 undertaker rdy_58011
+06:01:18 free 653304 live_kib 12 undertaker wait_58111
+06:01:20 free 784376 live_kib 12 undertaker wait_58300
+06:01:21 free 784376 live_kib 12 undertaker wait_58460
+06:01:22 free 653304 live_kib 12 undertaker wait_58567
+06:01:23 free 653304 live_kib 12 undertaker wait_58677
+06:01:24 free 784376 live_kib 12 undertaker wait_58835
+06:01:25 free 697809 live_kib 12 undertaker run_58957
+06:01:26 free 784376 live_kib 12 undertaker run_59059
+06:01:27 free 701826 live_kib 12 undertaker run_59169
+06:01:28 free 741232 live_kib 12 undertaker wait_59314
+06:01:29 free 784376 live_kib 12 undertaker rdy_59464
+06:01:31 free 784376 live_kib 12 undertaker rdy_59651
+06:01:32 free 784376 live_kib 12 undertaker rdy_59718
+06:01:33 free 784376 live_kib 12 undertaker wait_59859
+06:01:34 free 784376 live_kib 12 undertaker rdy_59956
+06:01:35 free 784376 live_kib 12 undertaker rdy_60062
+06:01:36 free 653304 live_kib 12 undertaker wait_60158
+06:01:37 free 653304 live_kib 12 undertaker wait_60277
+06:01:38 free 784376 live_kib 12 undertaker wait_60414
+06:01:39 free 784376 live_kib 12 undertaker wait_60491
+06:01:40 free 784376 live_kib 12 undertaker wait_60637
+06:01:42 free 784376 live_kib 12 undertaker run_60798
+06:01:43 free 784376 live_kib 12 undertaker rdy_60956
+06:01:44 free 784376 live_kib 12 undertaker run_61076
+06:01:45 free 653304 live_kib 12 undertaker wait_61176
+06:01:46 free 784376 live_kib 12 undertaker rdy_61329
+06:01:47 free 784376 live_kib 12 undertaker rdy_61432
+06:01:48 free 784376 live_kib 12 undertaker wait_61528
+06:01:49 free 784376 live_kib 12 undertaker wait_61708
+06:01:50 free 784376 live_kib 12 undertaker rdy_61776
+== /boot/home/uts-fat-and-boot-samples.log
+06:02:42 free 915448 live_kib 12 undertaker wait_61910
+06:02:43 free 653304 live_kib 12 undertaker wait_61998
+06:02:45 free 653304 live_kib 12 undertaker wait_62206
+06:02:59 free 653304 live_kib 12 undertaker wait_62413
+06:03:00 free 653304 live_kib 12 undertaker wait_62413
+06:03:02 free 653304 live_kib 12 undertaker wait_62413
+06:03:04 free 653304 live_kib 12 undertaker wait_62413
+06:03:06 free 653304 live_kib 12 undertaker wait_62413
+06:03:11 free 653304 live_kib 12 undertaker wait_62700
+06:03:14 free 653304 live_kib 12 undertaker wait_62920
+06:03:15 free 784376 live_kib 12 undertaker rdy_63081
+06:03:16 free 784376 live_kib 12 undertaker wait_63244
+06:03:17 free 784376 live_kib 12 undertaker wait_63244
+06:03:28 free 784376 live_kib 12 undertaker wait_63367
+06:03:29 free 784376 live_kib 12 undertaker wait_63522
+06:03:30 free 784376 live_kib 12 undertaker rdy_63692
+06:03:31 free 784376 live_kib 12 undertaker wait_63835
+06:03:33 free 784376 live_kib 12 undertaker wait_63994
+06:03:34 free 784376 live_kib 12 undertaker wait_64147
+06:03:35 free 784376 live_kib 12 undertaker wait_64294
+06:03:36 free 784376 live_kib 12 undertaker rdy_64455
+06:03:37 free 784376 live_kib 12 undertaker wait_64487
+06:03:47 free 784376 live_kib 12 undertaker wait_64770
+06:03:48 free 784376 live_kib 12 undertaker wait_64835
+06:04:53 free 784376 live_kib 12 undertaker wait_65174
+06:04:54 free 784376 live_kib 12 undertaker rdy_65416
+06:04:55 free 711190 live_kib 12 undertaker run_65577
+06:04:57 free 784376 live_kib 12 undertaker wait_65770
+06:04:58 free 784376 live_kib 12 undertaker wait_65843
+06:05:02 free 530163 live_kib 12 undertaker wait_65917
+06:05:03 free 784376 live_kib 12 undertaker wait_66041
+06:05:04 free 653304 live_kib 12 undertaker wait_66103
+06:05:06 free 653304 live_kib 12 undertaker wait_66220
+06:05:14 free 391160 live_kib 12 undertaker wait_66317
+06:05:20 free 653304 live_kib 12 undertaker wait_66620
+06:05:22 free 653304 live_kib 12 undertaker wait_66620
+06:05:24 free 653304 live_kib 12 undertaker wait_66773
+06:05:25 free 653304 live_kib 12 undertaker wait_66773
+06:05:27 free 653304 live_kib 12 undertaker wait_66773
+06:05:35 free 522232 live_kib 12 undertaker wait_66961
+06:05:37 free 653304 live_kib 12 undertaker wait_67267
+06:05:39 free 653304 live_kib 12 undertaker wait_67364
+06:05:46 free 547181 live_kib 12 undertaker wait_67501
+06:05:48 free 582125 live_kib 12 undertaker wait_67509
+06:06:13 free 456307 live_kib 12 undertaker wait_67690
+06:06:32 free 260088 live_kib 12 undertaker wait_67838
+06:06:35 free 453741 live_kib 12 undertaker wait_67945
+06:06:45 free 690547 live_kib 12 undertaker wait_68220
+06:06:55 free 522232 live_kib 12 undertaker wait_68295
+06:07:02 free 576109 live_kib 12 undertaker wait_68341
+06:07:22 free 260088 live_kib 12 undertaker wait_68424
+06:08:20 free 262637 live_kib 12 undertaker wait_68532
+06:08:23 free 635757 live_kib 12 undertaker wait_68734
+06:08:24 free 784376 live_kib 12 undertaker wait_68814
+06:08:27 free 653304 live_kib 12 undertaker wait_68967
+06:08:28 free 784376 live_kib 12 undertaker wait_69077
+06:08:29 free 653304 live_kib 12 undertaker wait_69077
+06:08:31 free 784376 live_kib 12 undertaker wait_69164
+06:08:32 free 784376 live_kib 12 undertaker wait_69206
+06:08:33 free 784376 live_kib 12 undertaker wait_69239
+06:08:34 free 784376 live_kib 12 undertaker wait_69288
+06:08:36 free 784376 live_kib 12 undertaker wait_69318
+06:08:37 free 784376 live_kib 12 undertaker wait_69348
+06:08:38 free 786541 live_kib 12 undertaker run_69416
+06:08:39 free 784376 live_kib 12 undertaker wait_69466
+06:08:40 free 784376 live_kib 12 undertaker wait_69466
+06:08:42 free 717683 live_kib 12 undertaker wait_69482
+06:08:43 free 784376 live_kib 12 undertaker rdy_69620
+06:08:44 free 784376 live_kib 12 undertaker wait_69687
+06:08:46 free 784376 live_kib 12 undertaker wait_69791
+06:08:47 free 653304 live_kib 12 undertaker wait_69852
+06:08:48 free 653304 live_kib 12 undertaker wait_69852
+06:08:49 free 784376 live_kib 12 undertaker wait_69944
+06:08:50 free 784376 live_kib 12 undertaker wait_69973
+06:08:51 free 784376 live_kib 12 undertaker wait_69973
+06:08:52 free 784376 live_kib 12 undertaker wait_70001
+06:08:53 free 784376 live_kib 12 undertaker wait_70109
+06:08:55 free 784376 live_kib 12 undertaker run_70188
+06:08:56 free 784376 live_kib 12 undertaker wait_70208
+06:08:57 free 784376 live_kib 12 undertaker rdy_70272
+06:08:58 free 784376 live_kib 12 undertaker wait_70325
+06:08:59 free 784376 live_kib 12 undertaker wait_70463
+06:09:00 free 784376 live_kib 12 undertaker wait_70542
+06:09:12 free 784376 live_kib 12 undertaker rdy_70859
+06:09:13 free 784376 live_kib 12 undertaker wait_70859
+06:09:15 free 784376 live_kib 12 undertaker wait_70901
+06:09:18 free 522232 live_kib 12 undertaker wait_70971
+06:09:19 free 522232 live_kib 12 undertaker wait_70996
+06:09:21 free 784376 live_kib 12 undertaker rdy_71290
+06:09:22 free 784376 live_kib 12 undertaker rdy_71446
+06:09:24 free 653304 live_kib 12 undertaker wait_71500
+06:09:26 free 653304 live_kib 12 undertaker wait_71500
+06:09:30 free 653304 live_kib 12 undertaker wait_71696
+06:09:43 free 653304 live_kib 12 undertaker wait_71728
+06:10:00 free 653304 live_kib 12 undertaker wait_71961
+06:10:02 free 653304 live_kib 12 undertaker wait_71961
+06:10:04 free 653304 live_kib 12 undertaker wait_72220
+06:10:06 free 653304 live_kib 12 undertaker wait_72220
+06:10:10 free 522232 live_kib 12 undertaker wait_72334
+06:10:14 free 639091 live_kib 12 undertaker wait_72370
+06:10:20 free 522232 live_kib 12 undertaker wait_72452
+06:10:35 free 784376 live_kib 12 undertaker wait_72746
+06:10:40 free 653304 live_kib 12 undertaker wait_72984
+06:10:41 free 653304 live_kib 12 undertaker wait_73077
+06:10:43 free 784376 live_kib 12 undertaker rdy_73141
+06:10:44 free 784376 live_kib 12 undertaker wait_73176
+06:10:45 free 784376 live_kib 12 undertaker wait_73217
+06:10:46 free 784376 live_kib 12 undertaker run_73313
+06:10:47 free 784376 live_kib 12 undertaker wait_73405
+06:10:51 free 784376 live_kib 12 undertaker wait_73660
+06:10:53 free 653304 live_kib 12 undertaker wait_73748
+06:10:56 free 653304 live_kib 12 undertaker wait_73780
+06:10:57 free 784376 live_kib 12 undertaker wait_73997
+06:10:58 free 653304 live_kib 12 undertaker wait_74166
+06:10:59 free 784376 live_kib 12 undertaker run_74191
+06:11:07 free 470643 live_kib 12 undertaker wait_74305
+06:11:12 free 522232 live_kib 12 undertaker wait_74453
+06:11:15 free 784376 live_kib 12 undertaker wait_74637
+06:11:19 free 724589 live_kib 12 undertaker wait_74771
+06:11:21 free 784376 live_kib 12 undertaker run_75046
+06:11:22 free 784376 live_kib 12 undertaker rdy_75197
+06:11:23 free 784376 live_kib 12 undertaker wait_75197
+06:11:49 free 260088 live_kib 12 undertaker wait_75261
+06:11:52 free 653304 live_kib 12 undertaker wait_75491
+06:11:54 free 653304 live_kib 12 undertaker wait_75491
+06:12:01 free 444269 live_kib 12 undertaker wait_75641
+06:12:03 free 653304 live_kib 12 undertaker wait_75770
+06:12:04 free 653304 live_kib 12 undertaker wait_75803
+06:12:06 free 522232 live_kib 12 undertaker wait_75839
+06:12:07 free 522232 live_kib 12 undertaker wait_75839
+06:12:08 free 522232 live_kib 12 undertaker wait_75839
+06:12:09 free 522232 live_kib 12 undertaker wait_75839
+06:12:14 free 784376 live_kib 12 undertaker wait_76081
+06:12:15 free 784376 live_kib 12 undertaker wait_76161
+06:12:16 free 784376 live_kib 12 undertaker rdy_76293
+06:12:17 free 653304 live_kib 12 undertaker wait_76352
+06:12:38 free 522232 live_kib 12 undertaker wait_76455
+06:12:39 free 522232 live_kib 12 undertaker wait_76455
+06:12:42 free 653306 live_kib 4 undertaker wait_76536
+
+######## fix2
+== fix2: checkfs -c /boot before
+        330950 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1060454 blocks could be freed
+
+	files		299746
+	directories	28473
+	attributes	1664
+	attr. dirs	1020
+	indices		47
+
+	direct block runs		325655 (11.96 GiB)
+	indirect block runs		744 (in 79 array blocks, 6.60 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== fix2: start 06:15:36 kernel 31d45dc6
+fix2: end after 22 min
+kernel 31d45dc6
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate15UninitializeJob
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate13InitializeJob
+scratch:  Total Blocks:    4.0 GiB (1046526 blocks)
+== fat-alone 06:15:39
+   after the phase + 20 s: FAT free 1046522
+   FAT free: start 1046522 min 653304 samples 557
+   undertaker lines:       3 wait_39154       2 wait_824       2 wait_35       2 wait_0 
+   uts-fat-alone-fat.log: skipped: 0;passed: 0;failed: 2: revio (2);
+stress-ng: fail:  [439] revio: ftruncate failed, errno=-2147483638 (Interrupted system call)
+== fat-and-boot 06:26:30
+   after the phase + 20 s: FAT free 1046522
+   FAT free: start 915449 min 391160 samples 463
+   undertaker lines:       3 wait_64857       3 wait_64856       3 wait_62915       2 wait_64978 
+   uts-fat-and-boot-boot.log: skipped: 0;passed: 2: revio (2);failed: 0;
+   uts-fat-and-boot-fat.log: skipped: 0;passed: 0;failed: 2: revio (2);
+stress-ng: fail:  [8860] revio: ftruncate failed, errno=-2147459065 (No space left on device)
+UTS-END
+== /boot/home/uts-fat-alone-samples.log
+06:15:39 free 1046522 live_kib 4 undertaker wait_0
+06:15:41 free 784376 live_kib 12 undertaker wait_0
+06:15:42 free 784376 live_kib 12 undertaker wait_35
+06:15:43 free 784376 live_kib 12 undertaker wait_35
+06:15:44 free 653304 live_kib 12 undertaker wait_54
+06:15:45 free 653304 live_kib 12 undertaker wait_79
+06:15:46 free 653304 live_kib 12 undertaker run_126
+06:15:48 free 653304 live_kib 12 undertaker wait_170
+06:15:49 free 653304 live_kib 12 undertaker wait_235
+06:15:50 free 784376 live_kib 12 undertaker wait_342
+06:15:51 free 784376 live_kib 12 undertaker wait_409
+06:15:52 free 784376 live_kib 12 undertaker wait_476
+06:15:54 free 784376 live_kib 12 undertaker rdy_514
+06:15:55 free 653304 live_kib 12 undertaker wait_545
+06:15:56 free 653304 live_kib 12 undertaker wait_571
+06:15:57 free 653304 live_kib 12 undertaker wait_607
+06:15:58 free 784376 live_kib 12 undertaker wait_680
+06:15:59 free 784376 live_kib 12 undertaker wait_747
+06:16:00 free 784376 live_kib 12 undertaker wait_824
+06:16:01 free 653304 live_kib 12 undertaker wait_824
+06:16:02 free 653304 live_kib 12 undertaker wait_935
+06:16:04 free 653304 live_kib 12 undertaker wait_977
+06:16:05 free 653304 live_kib 12 undertaker wait_1073
+06:16:06 free 653304 live_kib 12 undertaker wait_1128
+06:16:07 free 784376 live_kib 12 undertaker wait_1206
+06:16:08 free 784376 live_kib 12 undertaker rdy_1319
+06:16:09 free 784376 live_kib 12 undertaker rdy_1398
+06:16:10 free 653304 live_kib 12 undertaker wait_1435
+06:16:11 free 784376 live_kib 12 undertaker wait_1580
+06:16:13 free 784376 live_kib 12 undertaker rdy_1657
+06:16:14 free 653304 live_kib 12 undertaker wait_1687
+06:16:15 free 784376 live_kib 12 undertaker wait_1789
+06:16:16 free 784376 live_kib 12 undertaker run_1852
+06:16:17 free 653304 live_kib 12 undertaker wait_1929
+06:16:18 free 653304 live_kib 12 undertaker wait_1970
+06:16:19 free 784376 live_kib 12 undertaker rdy_2116
+06:16:20 free 653304 live_kib 12 undertaker wait_2197
+06:16:21 free 784376 live_kib 12 undertaker rdy_2346
+06:16:22 free 784376 live_kib 12 undertaker wait_2519
+06:16:24 free 784376 live_kib 12 undertaker wait_2667
+06:16:25 free 784376 live_kib 12 undertaker wait_2784
+06:16:26 free 784376 live_kib 12 undertaker rdy_2925
+06:16:27 free 653304 live_kib 12 undertaker wait_3033
+06:16:28 free 653304 live_kib 12 undertaker wait_3166
+06:16:29 free 784376 live_kib 12 undertaker rdy_3309
+06:16:30 free 653304 live_kib 12 undertaker wait_3404
+06:16:31 free 784376 live_kib 12 undertaker rdy_3534
+06:16:32 free 784376 live_kib 12 undertaker rdy_3714
+06:16:33 free 784376 live_kib 12 undertaker wait_3806
+06:16:34 free 653304 live_kib 12 undertaker wait_3895
+06:16:35 free 784376 live_kib 12 undertaker rdy_4062
+06:16:36 free 653304 live_kib 12 undertaker wait_4124
+06:16:37 free 784376 live_kib 12 undertaker rdy_4298
+06:16:39 free 784376 live_kib 12 undertaker wait_4361
+06:16:40 free 784376 live_kib 12 undertaker wait_4497
+06:16:41 free 784376 live_kib 12 undertaker wait_4638
+06:16:42 free 784376 live_kib 12 undertaker wait_4787
+06:16:43 free 653304 live_kib 12 undertaker run_4873
+06:16:44 free 784376 live_kib 12 undertaker wait_5000
+06:16:45 free 784376 live_kib 12 undertaker run_5165
+06:16:46 free 784376 live_kib 12 undertaker rdy_5294
+06:16:47 free 784376 live_kib 12 undertaker rdy_5401
+06:16:48 free 653304 live_kib 12 undertaker wait_5546
+06:16:49 free 784376 live_kib 12 undertaker run_5724
+06:16:50 free 653304 live_kib 12 undertaker wait_5789
+06:16:51 free 784376 live_kib 12 undertaker wait_5930
+06:16:53 free 702304 live_kib 12 undertaker run_6005
+06:16:54 free 784376 live_kib 12 undertaker rdy_6126
+06:16:55 free 653304 live_kib 12 undertaker wait_6234
+06:16:56 free 784376 live_kib 12 undertaker wait_6375
+06:16:57 free 784376 live_kib 12 undertaker wait_6473
+06:16:58 free 653304 live_kib 12 undertaker wait_6549
+06:16:59 free 784376 live_kib 12 undertaker wait_6729
+06:17:00 free 653304 live_kib 12 undertaker wait_6790
+06:17:01 free 653304 live_kib 12 undertaker wait_6884
+06:17:02 free 784376 live_kib 12 undertaker rdy_7073
+06:17:03 free 784376 live_kib 12 undertaker wait_7179
+06:17:04 free 653304 live_kib 12 undertaker wait_7285
+06:17:05 free 784376 live_kib 12 undertaker rdy_7422
+06:17:06 free 653304 live_kib 12 undertaker rdy_7562
+06:17:07 free 784376 live_kib 12 undertaker wait_7701
+06:17:09 free 653304 live_kib 12 undertaker rdy_7771
+06:17:10 free 784376 live_kib 12 undertaker rdy_7978
+06:17:11 free 784376 live_kib 12 undertaker rdy_8079
+06:17:12 free 784376 live_kib 12 undertaker rdy_8265
+06:17:13 free 784376 live_kib 12 undertaker wait_8406
+06:17:14 free 784376 live_kib 12 undertaker wait_8553
+06:17:15 free 784376 live_kib 12 undertaker rdy_8698
+06:17:16 free 784376 live_kib 12 undertaker rdy_8807
+06:17:17 free 784376 live_kib 12 undertaker rdy_8946
+06:17:18 free 784376 live_kib 12 undertaker wait_9095
+06:17:19 free 784376 live_kib 12 undertaker rdy_9222
+06:17:21 free 653304 live_kib 12 undertaker wait_9378
+06:17:22 free 784376 live_kib 12 undertaker wait_9491
+06:17:23 free 784376 live_kib 12 undertaker wait_9618
+06:17:24 free 784376 live_kib 12 undertaker rdy_9715
+06:17:25 free 784376 live_kib 12 undertaker wait_9870
+06:17:26 free 784376 live_kib 12 undertaker run_9991
+06:17:27 free 784376 live_kib 12 undertaker wait_10120
+06:17:28 free 784376 live_kib 12 undertaker wait_10294
+06:17:29 free 784376 live_kib 12 undertaker wait_10360
+06:17:30 free 784376 live_kib 12 undertaker wait_10546
+06:17:31 free 784376 live_kib 12 undertaker wait_10683
+06:17:32 free 784376 live_kib 12 undertaker wait_10794
+06:17:34 free 784376 live_kib 12 undertaker run_10893
+06:17:35 free 784376 live_kib 12 undertaker rdy_10987
+06:17:36 free 784376 live_kib 12 undertaker wait_11148
+06:17:37 free 784376 live_kib 12 undertaker wait_11222
+06:17:38 free 784376 live_kib 12 undertaker wait_11329
+06:17:39 free 784376 live_kib 12 undertaker wait_11443
+06:17:40 free 653304 live_kib 12 undertaker wait_11554
+06:17:41 free 784376 live_kib 12 undertaker rdy_11716
+06:17:42 free 784376 live_kib 12 undertaker wait_11902
+06:17:43 free 784376 live_kib 12 undertaker wait_12057
+06:17:44 free 784376 live_kib 12 undertaker rdy_12167
+06:17:45 free 653304 live_kib 12 undertaker wait_12312
+06:17:46 free 784376 live_kib 12 undertaker rdy_12418
+06:17:47 free 784376 live_kib 12 undertaker wait_12528
+06:17:48 free 653304 live_kib 12 undertaker wait_12634
+06:17:49 free 784376 live_kib 12 undertaker rdy_12804
+06:17:51 free 784376 live_kib 12 undertaker rdy_12886
+06:17:52 free 784376 live_kib 12 undertaker wait_12986
+06:17:53 free 784376 live_kib 12 undertaker rdy_13118
+06:17:54 free 653304 live_kib 12 undertaker wait_13271
+06:17:55 free 784376 live_kib 12 undertaker rdy_13372
+06:17:56 free 784376 live_kib 12 undertaker wait_13503
+06:17:57 free 784376 live_kib 12 undertaker wait_13650
+06:17:58 free 784376 live_kib 12 undertaker wait_13764
+06:17:59 free 784376 live_kib 12 undertaker rdy_13846
+06:18:00 free 784376 live_kib 12 undertaker wait_13997
+06:18:01 free 653304 live_kib 12 undertaker rdy_14095
+06:18:02 free 653304 live_kib 12 undertaker wait_14259
+06:18:03 free 653304 live_kib 12 undertaker wait_14354
+06:18:04 free 784376 live_kib 12 undertaker wait_14462
+06:18:06 free 784376 live_kib 12 undertaker wait_14609
+06:18:07 free 784376 live_kib 12 undertaker wait_14690
+06:18:08 free 784376 live_kib 12 undertaker rdy_14834
+06:18:09 free 784376 live_kib 12 undertaker wait_14982
+06:18:10 free 784376 live_kib 12 undertaker wait_15115
+06:18:11 free 653304 live_kib 12 undertaker wait_15239
+06:18:12 free 653304 live_kib 12 undertaker wait_15339
+06:18:13 free 784376 live_kib 12 undertaker rdy_15490
+06:18:14 free 784376 live_kib 12 undertaker run_15627
+06:18:15 free 784376 live_kib 12 undertaker rdy_15730
+06:18:16 free 784376 live_kib 12 undertaker wait_15841
+06:18:17 free 784376 live_kib 12 undertaker wait_15938
+06:18:18 free 653304 live_kib 12 undertaker wait_16042
+06:18:19 free 784376 live_kib 12 undertaker wait_16226
+06:18:20 free 784376 live_kib 12 undertaker wait_16333
+06:18:22 free 784376 live_kib 12 undertaker wait_16510
+06:18:23 free 784376 live_kib 12 undertaker wait_16653
+06:18:24 free 653304 live_kib 12 undertaker wait_16813
+06:18:25 free 784376 live_kib 12 undertaker run_16992
+06:18:26 free 653304 live_kib 12 undertaker wait_17119
+06:18:27 free 653304 live_kib 12 undertaker wait_17273
+06:18:28 free 784376 live_kib 12 undertaker wait_17458
+06:18:29 free 784376 live_kib 12 undertaker rdy_17602
+06:18:30 free 784376 live_kib 12 undertaker wait_17715
+06:18:31 free 784376 live_kib 12 undertaker rdy_17887
+06:18:32 free 653304 live_kib 12 undertaker wait_17987
+06:18:34 free 784376 live_kib 12 undertaker rdy_18087
+06:18:35 free 784376 live_kib 12 undertaker wait_18160
+06:18:36 free 784376 live_kib 12 undertaker rdy_18298
+06:18:37 free 784376 live_kib 12 undertaker wait_18425
+06:18:38 free 784376 live_kib 12 undertaker wait_18538
+06:18:39 free 784376 live_kib 12 undertaker wait_18620
+06:18:40 free 784376 live_kib 12 undertaker wait_18742
+06:18:41 free 784376 live_kib 12 undertaker run_18826
+06:18:42 free 784376 live_kib 12 undertaker wait_18957
+06:18:43 free 784376 live_kib 12 undertaker wait_19116
+06:18:44 free 784376 live_kib 12 undertaker rdy_19263
+06:18:45 free 784376 live_kib 12 undertaker run_19412
+06:18:46 free 784376 live_kib 12 undertaker rdy_19522
+06:18:47 free 784376 live_kib 12 undertaker rdy_19620
+06:18:49 free 715120 live_kib 12 undertaker wait_19730
+06:18:50 free 784376 live_kib 12 undertaker wait_19845
+06:18:51 free 784376 live_kib 12 undertaker wait_20037
+06:18:52 free 784376 live_kib 12 undertaker wait_20102
+06:18:53 free 784376 live_kib 12 undertaker rdy_20195
+06:18:54 free 784376 live_kib 12 undertaker wait_20319
+06:18:55 free 784376 live_kib 12 undertaker rdy_20459
+06:18:56 free 653304 live_kib 12 undertaker rdy_20560
+06:18:57 free 784376 live_kib 12 undertaker rdy_20703
+06:18:58 free 784376 live_kib 12 undertaker rdy_20780
+06:19:00 free 784376 live_kib 12 undertaker rdy_20898
+06:19:01 free 784376 live_kib 12 undertaker run_21009
+06:19:02 free 784376 live_kib 12 undertaker wait_21159
+06:19:03 free 784376 live_kib 12 undertaker rdy_21267
+06:19:04 free 784376 live_kib 12 undertaker wait_21367
+06:19:05 free 653304 live_kib 12 undertaker wait_21480
+06:19:06 free 784376 live_kib 12 undertaker wait_21621
+06:19:07 free 653304 live_kib 12 undertaker wait_21764
+06:19:08 free 784376 live_kib 12 undertaker rdy_21927
+06:19:09 free 784376 live_kib 12 undertaker wait_22037
+06:19:10 free 784376 live_kib 12 undertaker wait_22208
+06:19:11 free 653304 live_kib 12 undertaker wait_22316
+06:19:12 free 784376 live_kib 12 undertaker wait_22458
+06:19:13 free 784376 live_kib 12 undertaker rdy_22555
+06:19:15 free 784376 live_kib 12 undertaker rdy_22699
+06:19:16 free 784376 live_kib 12 undertaker wait_22767
+06:19:17 free 784376 live_kib 12 undertaker rdy_22909
+06:19:18 free 784376 live_kib 12 undertaker rdy_23014
+06:19:19 free 784376 live_kib 12 undertaker rdy_23157
+06:19:20 free 653304 live_kib 12 undertaker wait_23267
+06:19:21 free 784376 live_kib 12 undertaker rdy_23409
+06:19:22 free 784376 live_kib 12 undertaker wait_23525
+06:19:23 free 784376 live_kib 12 undertaker wait_23679
+06:19:24 free 784376 live_kib 12 undertaker rdy_23755
+06:19:25 free 784376 live_kib 12 undertaker rdy_23871
+06:19:26 free 784376 live_kib 12 undertaker run_24009
+06:19:27 free 653304 live_kib 12 undertaker wait_24060
+06:19:28 free 784376 live_kib 12 undertaker rdy_24214
+06:19:29 free 653304 live_kib 12 undertaker wait_24324
+06:19:31 free 784376 live_kib 12 undertaker wait_24426
+06:19:32 free 784376 live_kib 12 undertaker wait_24548
+06:19:33 free 784376 live_kib 12 undertaker wait_24626
+06:19:34 free 784376 live_kib 12 undertaker rdy_24731
+06:19:35 free 784376 live_kib 12 undertaker wait_24881
+06:19:36 free 784376 live_kib 12 undertaker wait_25041
+06:19:37 free 653304 live_kib 12 undertaker wait_25142
+06:19:38 free 784376 live_kib 12 undertaker wait_25284
+06:19:39 free 784376 live_kib 12 undertaker wait_25440
+06:19:40 free 653304 live_kib 12 undertaker wait_25509
+06:19:41 free 784376 live_kib 12 undertaker run_25648
+06:19:42 free 653304 live_kib 12 undertaker wait_25715
+06:19:43 free 784376 live_kib 12 undertaker wait_25865
+06:19:44 free 784376 live_kib 12 undertaker rdy_25947
+06:19:45 free 784376 live_kib 12 undertaker wait_26097
+06:19:46 free 784376 live_kib 12 undertaker wait_26165
+06:19:47 free 784376 live_kib 12 undertaker wait_26269
+06:19:49 free 784376 live_kib 12 undertaker rdy_26377
+06:19:50 free 784376 live_kib 12 undertaker wait_26445
+06:19:51 free 653304 live_kib 12 undertaker wait_26590
+06:19:52 free 784376 live_kib 12 undertaker wait_26701
+06:19:53 free 653304 live_kib 12 undertaker wait_26812
+06:19:54 free 784376 live_kib 12 undertaker wait_26923
+06:19:55 free 653304 live_kib 12 undertaker wait_27031
+06:19:56 free 784376 live_kib 12 undertaker rdy_27185
+06:19:57 free 784376 live_kib 12 undertaker rdy_27251
+06:19:58 free 784376 live_kib 12 undertaker wait_27348
+06:19:59 free 784376 live_kib 12 undertaker wait_27502
+06:20:00 free 784376 live_kib 12 undertaker rdy_27584
+06:20:01 free 784376 live_kib 12 undertaker wait_27680
+06:20:02 free 766859 live_kib 12 undertaker run_27793
+06:20:03 free 784376 live_kib 12 undertaker rdy_27889
+06:20:05 free 784376 live_kib 12 undertaker rdy_28084
+06:20:06 free 784376 live_kib 12 undertaker wait_28202
+06:20:07 free 784376 live_kib 12 undertaker rdy_28308
+06:20:08 free 784376 live_kib 12 undertaker wait_28458
+06:20:09 free 784376 live_kib 12 undertaker wait_28565
+06:20:10 free 653304 live_kib 12 undertaker wait_28608
+06:20:11 free 784376 live_kib 12 undertaker wait_28755
+06:20:12 free 784376 live_kib 12 undertaker wait_28832
+06:20:13 free 784376 live_kib 12 undertaker rdy_28935
+06:20:14 free 784376 live_kib 12 undertaker wait_29051
+06:20:15 free 784376 live_kib 12 undertaker wait_29159
+06:20:16 free 784376 live_kib 12 undertaker rdy_29270
+06:20:17 free 784376 live_kib 12 undertaker rdy_29376
+06:20:18 free 784376 live_kib 12 undertaker wait_29450
+06:20:20 free 784376 live_kib 12 undertaker rdy_29555
+06:20:21 free 784376 live_kib 12 undertaker wait_29670
+06:20:22 free 784376 live_kib 12 undertaker wait_29767
+06:20:23 free 653304 live_kib 12 undertaker wait_29916
+06:20:24 free 784376 live_kib 12 undertaker rdy_30026
+06:20:25 free 653304 live_kib 12 undertaker wait_30186
+06:20:26 free 784376 live_kib 12 undertaker run_30315
+06:20:27 free 784376 live_kib 12 undertaker rdy_30434
+06:20:28 free 784376 live_kib 12 undertaker wait_30539
+06:20:29 free 784376 live_kib 12 undertaker wait_30685
+06:20:30 free 784376 live_kib 12 undertaker wait_30806
+06:20:31 free 784376 live_kib 12 undertaker rdy_30922
+06:20:32 free 784376 live_kib 12 undertaker wait_31025
+06:20:34 free 784376 live_kib 12 undertaker rdy_31141
+06:20:35 free 784376 live_kib 12 undertaker rdy_31251
+06:20:36 free 653304 live_kib 12 undertaker wait_31355
+06:20:37 free 784376 live_kib 12 undertaker rdy_31518
+06:20:38 free 784376 live_kib 12 undertaker rdy_31587
+06:20:39 free 653304 live_kib 12 undertaker rdy_31714
+06:20:40 free 784376 live_kib 12 undertaker rdy_31855
+06:20:41 free 784376 live_kib 12 undertaker rdy_32007
+06:20:42 free 784376 live_kib 12 undertaker wait_32107
+06:20:43 free 784376 live_kib 12 undertaker wait_32224
+06:20:44 free 784376 live_kib 12 undertaker wait_32341
+06:20:45 free 784376 live_kib 12 undertaker rdy_32439
+06:20:47 free 784376 live_kib 12 undertaker wait_32545
+06:20:48 free 784376 live_kib 12 undertaker rdy_32660
+06:20:49 free 653304 live_kib 12 undertaker run_32761
+06:20:50 free 784376 live_kib 12 undertaker rdy_32881
+06:20:51 free 784376 live_kib 12 undertaker rdy_32984
+06:20:52 free 784376 live_kib 12 undertaker wait_33093
+06:20:53 free 784376 live_kib 12 undertaker wait_33166
+06:20:54 free 784376 live_kib 12 undertaker rdy_33326
+06:20:55 free 784376 live_kib 12 undertaker rdy_33396
+06:20:56 free 784376 live_kib 12 undertaker wait_33511
+06:20:57 free 653304 live_kib 12 undertaker wait_33639
+06:20:58 free 784376 live_kib 12 undertaker wait_33755
+06:21:00 free 653304 live_kib 12 undertaker wait_33899
+06:21:01 free 784376 live_kib 12 undertaker wait_34018
+06:21:02 free 784376 live_kib 12 undertaker wait_34133
+06:21:03 free 784376 live_kib 12 undertaker wait_34173
+06:21:04 free 653304 live_kib 12 undertaker wait_34241
+06:21:05 free 784376 live_kib 12 undertaker rdy_34393
+06:21:06 free 784376 live_kib 12 undertaker wait_34497
+06:21:07 free 784376 live_kib 12 undertaker rdy_34601
+06:21:08 free 784376 live_kib 12 undertaker wait_34665
+06:21:09 free 653304 live_kib 12 undertaker rdy_34820
+06:21:10 free 784376 live_kib 12 undertaker wait_34929
+06:21:11 free 784376 live_kib 12 undertaker wait_34996
+06:21:12 free 784376 live_kib 12 undertaker wait_35102
+06:21:13 free 653304 live_kib 12 undertaker wait_35182
+06:21:15 free 784376 live_kib 12 undertaker rdy_35293
+06:21:16 free 784376 live_kib 12 undertaker rdy_35406
+06:21:17 free 653304 live_kib 12 undertaker wait_35481
+06:21:18 free 784376 live_kib 12 undertaker wait_35633
+06:21:19 free 784376 live_kib 12 undertaker wait_35754
+06:21:20 free 784376 live_kib 12 undertaker rdy_35861
+06:21:21 free 784376 live_kib 12 undertaker wait_35937
+06:21:22 free 784376 live_kib 12 undertaker run_36064
+06:21:23 free 784376 live_kib 12 undertaker rdy_36166
+06:21:24 free 784376 live_kib 12 undertaker rdy_36254
+06:21:25 free 653304 live_kib 12 undertaker wait_36326
+06:21:26 free 784376 live_kib 12 undertaker wait_36429
+06:21:27 free 784376 live_kib 12 undertaker wait_36518
+06:21:28 free 784376 live_kib 12 undertaker wait_36551
+06:21:29 free 784376 live_kib 12 undertaker rdy_36706
+06:21:31 free 784376 live_kib 12 undertaker rdy_36819
+06:21:32 free 653304 live_kib 12 undertaker wait_36892
+06:21:33 free 784376 live_kib 12 undertaker wait_37004
+06:21:34 free 784376 live_kib 12 undertaker rdy_37121
+06:21:35 free 784376 live_kib 12 undertaker rdy_37200
+06:21:36 free 784376 live_kib 12 undertaker rdy_37351
+06:21:37 free 784376 live_kib 12 undertaker wait_37464
+06:21:38 free 784376 live_kib 12 undertaker wait_37571
+06:21:39 free 784376 live_kib 12 undertaker rdy_37691
+06:21:40 free 653304 live_kib 12 undertaker rdy_37765
+06:21:41 free 784376 live_kib 12 undertaker wait_37921
+06:21:42 free 784376 live_kib 12 undertaker wait_38030
+06:21:43 free 784376 live_kib 12 undertaker wait_38097
+06:21:44 free 784376 live_kib 12 undertaker rdy_38168
+06:21:46 free 653304 live_kib 12 undertaker rdy_38301
+06:21:47 free 653304 live_kib 12 undertaker wait_38409
+06:21:48 free 784376 live_kib 12 undertaker rdy_38519
+06:21:49 free 784376 live_kib 12 undertaker wait_38588
+06:21:50 free 784376 live_kib 12 undertaker wait_38727
+06:21:51 free 784376 live_kib 12 undertaker rdy_38837
+06:21:52 free 784376 live_kib 12 undertaker wait_38958
+06:21:53 free 784376 live_kib 12 undertaker wait_38998
+06:21:54 free 653304 live_kib 12 undertaker wait_39044
+06:21:55 free 784376 live_kib 12 undertaker wait_39154
+06:21:56 free 784376 live_kib 12 undertaker wait_39154
+06:21:57 free 784376 live_kib 12 undertaker wait_39154
+06:21:59 free 784376 live_kib 12 undertaker wait_39155
+06:22:00 free 784376 live_kib 12 undertaker wait_39261
+06:22:01 free 784376 live_kib 12 undertaker run_39344
+06:22:02 free 784376 live_kib 12 undertaker wait_39437
+06:22:03 free 784376 live_kib 12 undertaker wait_39540
+06:22:04 free 784376 live_kib 12 undertaker wait_39617
+06:22:05 free 784376 live_kib 12 undertaker rdy_39735
+06:22:06 free 784376 live_kib 12 undertaker wait_39857
+06:22:07 free 784376 live_kib 12 undertaker wait_39974
+06:22:08 free 653304 live_kib 12 undertaker wait_40020
+06:22:09 free 784376 live_kib 12 undertaker wait_40134
+06:22:10 free 653304 live_kib 12 undertaker wait_40176
+06:22:11 free 784376 live_kib 12 undertaker wait_40255
+06:22:13 free 784376 live_kib 12 undertaker rdy_40327
+06:22:14 free 784376 live_kib 12 undertaker wait_40365
+06:22:15 free 784376 live_kib 12 undertaker wait_40410
+06:22:16 free 784376 live_kib 12 undertaker rdy_40487
+06:22:17 free 784376 live_kib 12 undertaker rdy_40594
+06:22:18 free 784376 live_kib 12 undertaker rdy_40663
+06:22:19 free 784376 live_kib 12 undertaker wait_40736
+06:22:20 free 784376 live_kib 12 undertaker wait_40848
+06:22:21 free 784376 live_kib 12 undertaker rdy_40955
+06:22:22 free 784376 live_kib 12 undertaker rdy_41062
+06:22:23 free 784376 live_kib 12 undertaker rdy_41167
+06:22:24 free 653304 live_kib 12 undertaker wait_41241
+06:22:25 free 784376 live_kib 12 undertaker rdy_41383
+06:22:26 free 784376 live_kib 12 undertaker wait_41420
+06:22:27 free 784376 live_kib 12 undertaker rdy_41523
+06:22:29 free 784376 live_kib 12 undertaker wait_41601
+06:22:30 free 784376 live_kib 12 undertaker rdy_41712
+06:22:31 free 784376 live_kib 12 undertaker run_41860
+06:22:32 free 784376 live_kib 12 undertaker wait_41936
+06:22:33 free 784376 live_kib 12 undertaker wait_42046
+06:22:34 free 653304 live_kib 12 undertaker wait_42177
+06:22:35 free 784376 live_kib 12 undertaker rdy_42290
+06:22:36 free 784376 live_kib 12 undertaker wait_42393
+06:22:37 free 784376 live_kib 12 undertaker wait_42544
+06:22:38 free 784376 live_kib 12 undertaker wait_42708
+06:22:39 free 653304 live_kib 12 undertaker run_42791
+06:22:40 free 784376 live_kib 12 undertaker rdy_42972
+06:22:41 free 784376 live_kib 12 undertaker wait_43051
+06:22:42 free 784376 live_kib 12 undertaker wait_43237
+06:22:44 free 784376 live_kib 12 undertaker rdy_43363
+06:22:45 free 784376 live_kib 12 undertaker rdy_43439
+06:22:46 free 784376 live_kib 12 undertaker wait_43553
+06:22:47 free 784376 live_kib 12 undertaker rdy_43667
+06:22:48 free 784376 live_kib 12 undertaker wait_43774
+06:22:49 free 784376 live_kib 12 undertaker wait_43849
+06:22:50 free 784376 live_kib 12 undertaker wait_43959
+06:22:51 free 653304 live_kib 12 undertaker wait_44073
+06:22:52 free 784376 live_kib 12 undertaker wait_44189
+06:22:53 free 784376 live_kib 12 undertaker rdy_44292
+06:22:54 free 653304 live_kib 12 undertaker wait_44404
+06:22:55 free 784376 live_kib 12 undertaker wait_44510
+06:22:56 free 784376 live_kib 12 undertaker wait_44630
+06:22:57 free 784376 live_kib 12 undertaker wait_44774
+06:22:59 free 784376 live_kib 12 undertaker wait_44970
+06:23:00 free 784376 live_kib 12 undertaker wait_45082
+06:23:01 free 784376 live_kib 12 undertaker wait_45234
+06:23:02 free 653304 live_kib 12 undertaker wait_45335
+06:23:03 free 653304 live_kib 12 undertaker wait_45480
+06:23:04 free 784376 live_kib 12 undertaker wait_45593
+06:23:05 free 784376 live_kib 12 undertaker wait_45690
+06:23:06 free 784376 live_kib 12 undertaker run_45849
+06:23:07 free 784376 live_kib 12 undertaker wait_45975
+06:23:08 free 785976 live_kib 12 undertaker run_46091
+06:23:09 free 784376 live_kib 12 undertaker wait_46263
+06:23:10 free 784376 live_kib 12 undertaker wait_46370
+06:23:12 free 784376 live_kib 12 undertaker wait_46475
+06:23:13 free 784376 live_kib 12 undertaker wait_46627
+06:23:14 free 784376 live_kib 12 undertaker wait_46728
+06:23:15 free 784376 live_kib 12 undertaker wait_46850
+06:23:16 free 784376 live_kib 12 undertaker wait_46988
+06:23:17 free 784376 live_kib 12 undertaker wait_47092
+06:23:18 free 784376 live_kib 12 undertaker wait_47191
+06:23:19 free 784376 live_kib 12 undertaker rdy_47339
+06:23:20 free 784376 live_kib 12 undertaker wait_47450
+06:23:21 free 784376 live_kib 12 undertaker wait_47519
+06:23:22 free 784376 live_kib 12 undertaker wait_47638
+06:23:23 free 653304 live_kib 12 undertaker wait_47742
+06:23:24 free 784376 live_kib 12 undertaker wait_47890
+06:23:25 free 784376 live_kib 12 undertaker wait_48030
+06:23:26 free 784376 live_kib 12 undertaker wait_48147
+06:23:27 free 784376 live_kib 12 undertaker wait_48256
+06:23:28 free 784376 live_kib 12 undertaker wait_48352
+06:23:30 free 784376 live_kib 12 undertaker wait_48456
+06:23:31 free 784376 live_kib 12 undertaker wait_48600
+06:23:32 free 653304 live_kib 12 undertaker wait_48702
+06:23:33 free 784376 live_kib 12 undertaker wait_48809
+06:23:34 free 760305 live_kib 12 undertaker run_48926
+06:23:35 free 784376 live_kib 12 undertaker wait_49063
+06:23:36 free 784376 live_kib 12 undertaker wait_49226
+06:23:37 free 653304 live_kib 12 undertaker wait_49328
+06:23:38 free 784376 live_kib 12 undertaker rdy_49483
+06:23:39 free 784376 live_kib 12 undertaker wait_49589
+06:23:40 free 784376 live_kib 12 undertaker rdy_49657
+06:23:41 free 784376 live_kib 12 undertaker wait_49795
+06:23:42 free 653304 live_kib 12 undertaker wait_49873
+06:23:44 free 784376 live_kib 12 undertaker wait_49977
+06:23:45 free 653304 live_kib 12 undertaker wait_50098
+06:23:46 free 784376 live_kib 12 undertaker wait_50207
+06:23:47 free 653304 live_kib 12 undertaker wait_50318
+06:23:48 free 784376 live_kib 12 undertaker rdy_50436
+06:23:49 free 784376 live_kib 12 undertaker rdy_50614
+06:23:50 free 784376 live_kib 12 undertaker wait_50726
+06:23:51 free 653304 live_kib 12 undertaker wait_50875
+06:23:52 free 784376 live_kib 12 undertaker rdy_50975
+06:23:53 free 784376 live_kib 12 undertaker rdy_51074
+06:23:54 free 784376 live_kib 12 undertaker rdy_51171
+06:23:55 free 653304 live_kib 12 undertaker rdy_51246
+06:23:57 free 653304 live_kib 12 undertaker wait_51336
+06:23:58 free 784376 live_kib 12 undertaker wait_51477
+06:23:59 free 653304 live_kib 12 undertaker wait_51580
+06:24:00 free 784376 live_kib 12 undertaker wait_51689
+06:24:01 free 784376 live_kib 12 undertaker wait_51760
+06:24:02 free 784376 live_kib 12 undertaker rdy_51910
+06:24:03 free 784376 live_kib 12 undertaker wait_52012
+06:24:04 free 784624 live_kib 12 undertaker rdy_52192
+06:24:05 free 784376 live_kib 12 undertaker wait_52327
+06:24:06 free 784376 live_kib 12 undertaker rdy_52487
+06:24:07 free 784376 live_kib 12 undertaker wait_52596
+06:24:08 free 784376 live_kib 12 undertaker wait_52740
+06:24:09 free 653304 live_kib 12 undertaker wait_52806
+06:24:11 free 784376 live_kib 12 undertaker wait_52951
+06:24:12 free 784376 live_kib 12 undertaker run_53091
+06:24:13 free 784376 live_kib 12 undertaker rdy_53214
+06:24:14 free 653304 live_kib 12 undertaker wait_53277
+06:24:15 free 784376 live_kib 12 undertaker wait_53373
+06:24:16 free 784376 live_kib 12 undertaker wait_53480
+06:24:17 free 653304 live_kib 12 undertaker wait_53598
+06:24:18 free 784376 live_kib 12 undertaker rdy_53694
+06:24:19 free 784376 live_kib 12 undertaker rdy_53880
+06:24:20 free 784376 live_kib 12 undertaker wait_53944
+06:24:21 free 784376 live_kib 12 undertaker wait_54081
+06:24:22 free 784376 live_kib 12 undertaker wait_54227
+06:24:24 free 784376 live_kib 12 undertaker rdy_54382
+06:24:25 free 784376 live_kib 12 undertaker wait_54534
+06:24:26 free 784376 live_kib 12 undertaker rdy_54696
+06:24:27 free 784376 live_kib 12 undertaker rdy_54806
+06:24:28 free 784376 live_kib 12 undertaker wait_54914
+06:24:29 free 784376 live_kib 12 undertaker wait_55047
+06:24:30 free 784376 live_kib 12 undertaker wait_55162
+06:24:31 free 784376 live_kib 12 undertaker run_55268
+06:24:32 free 653304 live_kib 12 undertaker wait_55348
+06:24:33 free 784376 live_kib 12 undertaker wait_55506
+06:24:34 free 784376 live_kib 12 undertaker wait_55613
+06:24:35 free 653304 live_kib 12 undertaker wait_55692
+06:24:37 free 653304 live_kib 12 undertaker wait_55816
+06:24:38 free 784376 live_kib 12 undertaker rdy_55913
+06:24:39 free 784376 live_kib 12 undertaker rdy_56058
+06:24:40 free 784376 live_kib 12 undertaker rdy_56194
+06:24:41 free 784376 live_kib 12 undertaker rdy_56289
+06:24:42 free 784376 live_kib 12 undertaker rdy_56368
+06:24:43 free 653304 live_kib 12 undertaker wait_56449
+06:24:44 free 784376 live_kib 12 undertaker rdy_56573
+06:24:45 free 653304 live_kib 12 undertaker run_56740
+06:24:46 free 784376 live_kib 12 undertaker wait_56838
+06:24:47 free 784376 live_kib 12 undertaker rdy_56958
+06:24:48 free 784376 live_kib 12 undertaker wait_57066
+06:24:50 free 653304 live_kib 12 undertaker wait_57132
+06:24:51 free 784376 live_kib 12 undertaker rdy_57280
+06:24:52 free 653304 live_kib 12 undertaker wait_57327
+06:24:53 free 784376 live_kib 12 undertaker rdy_57465
+06:24:54 free 784376 live_kib 12 undertaker wait_57608
+06:24:55 free 784376 live_kib 12 undertaker rdy_57712
+06:24:56 free 653304 live_kib 12 undertaker wait_57778
+06:24:57 free 784376 live_kib 12 undertaker run_57900
+06:24:58 free 784376 live_kib 12 undertaker rdy_58065
+06:24:59 free 784376 live_kib 12 undertaker rdy_58178
+06:25:00 free 653304 live_kib 12 undertaker wait_58242
+06:25:01 free 784376 live_kib 12 undertaker rdy_58387
+06:25:02 free 784376 live_kib 12 undertaker wait_58507
+06:25:03 free 784376 live_kib 12 undertaker wait_58654
+06:25:04 free 653304 live_kib 12 undertaker wait_58806
+06:25:05 free 784376 live_kib 12 undertaker wait_58905
+06:25:07 free 784376 live_kib 12 undertaker wait_59102
+06:25:08 free 784376 live_kib 12 undertaker rdy_59202
+06:25:09 free 784376 live_kib 12 undertaker rdy_59320
+06:25:10 free 784376 live_kib 12 undertaker wait_59462
+06:25:11 free 784376 live_kib 12 undertaker rdy_59573
+06:25:12 free 784376 live_kib 12 undertaker rdy_59752
+06:25:13 free 784376 live_kib 12 undertaker rdy_59891
+06:25:14 free 784376 live_kib 12 undertaker rdy_60038
+06:25:15 free 784376 live_kib 12 undertaker rdy_60186
+06:25:16 free 784376 live_kib 12 undertaker rdy_60350
+06:25:18 free 784376 live_kib 12 undertaker run_60491
+06:25:19 free 784376 live_kib 12 undertaker wait_60569
+06:25:20 free 784376 live_kib 12 undertaker rdy_60688
+06:25:21 free 653304 live_kib 12 undertaker wait_60786
+06:25:22 free 653304 live_kib 12 undertaker wait_60882
+06:25:23 free 784376 live_kib 12 undertaker wait_61035
+06:25:24 free 784376 live_kib 12 undertaker wait_61184
+06:25:25 free 784376 live_kib 12 undertaker rdy_61255
+06:25:26 free 653304 live_kib 12 undertaker wait_61398
+06:25:27 free 784376 live_kib 12 undertaker rdy_61531
+06:25:28 free 784376 live_kib 12 undertaker rdy_61684
+06:25:29 free 653304 live_kib 12 undertaker wait_61761
+06:25:31 free 911625 live_kib 12 undertaker rdy_61883
+06:25:32 free 710602 live_kib 12 undertaker run_61991
+06:25:33 free 784376 live_kib 12 undertaker wait_62099
+06:25:34 free 784376 live_kib 12 undertaker rdy_62215
+06:25:35 free 784376 live_kib 12 undertaker wait_62302
+06:25:36 free 784376 live_kib 12 undertaker rdy_62411
+06:25:37 free 784376 live_kib 12 undertaker rdy_62560
+06:25:38 free 784376 live_kib 12 undertaker wait_62637
+06:25:39 free 784376 live_kib 12 undertaker rdy_62718
+== /boot/home/uts-fat-and-boot-samples.log
+06:26:31 free 915449 live_kib 12 undertaker wait_62838
+06:26:32 free 653304 live_kib 12 undertaker wait_62915
+06:26:36 free 653304 live_kib 12 undertaker wait_62915
+06:26:39 free 653304 live_kib 12 undertaker wait_62915
+06:26:43 free 653304 live_kib 12 undertaker wait_63106
+06:26:46 free 653304 live_kib 12 undertaker run_63283
+06:26:49 free 606451 live_kib 12 undertaker wait_63352
+06:26:54 free 784376 live_kib 12 undertaker wait_63622
+06:26:56 free 653357 live_kib 12 undertaker run_63805
+06:26:58 free 784376 live_kib 12 undertaker wait_63989
+06:26:59 free 784376 live_kib 12 undertaker rdy_64136
+06:27:00 free 653304 live_kib 12 undertaker rdy_64208
+06:27:02 free 653304 live_kib 12 undertaker wait_64239
+06:27:03 free 653304 live_kib 12 undertaker wait_64371
+06:27:21 free 418925 live_kib 12 undertaker wait_64479
+06:27:27 free 391160 live_kib 12 undertaker wait_64520
+06:27:52 free 1043829 live_kib 4 undertaker wait_64856
+06:27:54 free 1046522 live_kib 4 undertaker wait_64856
+06:27:55 free 1046522 live_kib 4 undertaker wait_64856
+06:27:56 free 1046522 live_kib 4 undertaker wait_64857
+06:27:57 free 1046522 live_kib 4 undertaker wait_64857
+06:27:58 free 1046522 live_kib 4 undertaker wait_64857
+06:27:59 free 1046522 live_kib 4 undertaker rdy_64878
+06:28:00 free 1046522 live_kib 4 undertaker wait_64878
+06:28:01 free 1046522 live_kib 4 undertaker wait_64878
+06:28:02 free 1046522 live_kib 4 undertaker wait_64908
+06:28:04 free 1046522 live_kib 4 undertaker wait_64940
+06:28:05 free 1046522 live_kib 4 undertaker wait_64978
+06:28:06 free 1046522 live_kib 4 undertaker wait_64978
+06:28:07 free 1046522 live_kib 4 undertaker wait_64979
+06:28:08 free 1046522 live_kib 4 undertaker rdy_65054
+06:28:09 free 1046522 live_kib 4 undertaker wait_65109
+06:28:10 free 1046522 live_kib 4 undertaker wait_65215
+06:28:11 free 1046522 live_kib 4 undertaker run_65379
+06:28:12 free 1046522 live_kib 4 undertaker wait_65520
+06:28:14 free 1046522 live_kib 4 undertaker wait_65660
+06:28:15 free 1046522 live_kib 4 undertaker rdy_65742
+06:28:16 free 1046522 live_kib 4 undertaker wait_65830
+06:28:19 free 1046522 live_kib 4 undertaker rdy_65965
+06:28:20 free 1046522 live_kib 4 undertaker wait_66048
+06:28:21 free 1046522 live_kib 4 undertaker wait_66137
+06:28:23 free 1046522 live_kib 4 undertaker rdy_66245
+06:28:24 free 1046522 live_kib 4 undertaker wait_66323
+06:28:25 free 1046522 live_kib 4 undertaker wait_66439
+06:28:26 free 1046522 live_kib 4 undertaker wait_66574
+06:28:27 free 1046522 live_kib 4 undertaker rdy_66750
+06:28:28 free 1046522 live_kib 4 undertaker wait_66888
+06:28:29 free 1046522 live_kib 4 undertaker rdy_66986
+06:28:30 free 1046522 live_kib 4 undertaker wait_67090
+06:28:31 free 1046522 live_kib 4 undertaker wait_67157
+06:28:33 free 1046522 live_kib 4 undertaker rdy_67294
+06:28:34 free 1046522 live_kib 4 undertaker wait_67431
+06:28:35 free 1046522 live_kib 4 undertaker wait_67576
+06:28:36 free 1046522 live_kib 4 undertaker wait_67714
+06:28:37 free 1046522 live_kib 4 undertaker wait_67827
+06:28:38 free 1046522 live_kib 4 undertaker wait_67937
+06:28:39 free 1046522 live_kib 4 undertaker wait_68054
+06:28:40 free 1046522 live_kib 4 undertaker rdy_68227
+06:28:42 free 1046522 live_kib 4 undertaker run_68387
+06:28:43 free 1046522 live_kib 4 undertaker rdy_68486
+06:28:44 free 1046522 live_kib 4 undertaker wait_68605
+06:28:45 free 1046522 live_kib 4 undertaker wait_68723
+06:28:46 free 1046522 live_kib 4 undertaker rdy_68899
+06:28:47 free 1046522 live_kib 4 undertaker wait_69000
+06:28:48 free 1046522 live_kib 4 undertaker rdy_69172
+06:28:49 free 1046522 live_kib 4 undertaker wait_69312
+06:28:51 free 1046522 live_kib 4 undertaker wait_69428
+06:28:52 free 1046522 live_kib 4 undertaker wait_69474
+06:28:53 free 1046522 live_kib 4 undertaker rdy_69562
+06:28:54 free 1046522 live_kib 4 undertaker wait_69666
+06:28:55 free 1046522 live_kib 4 undertaker wait_69787
+06:28:56 free 1046522 live_kib 4 undertaker wait_69939
+06:28:58 free 1046522 live_kib 4 undertaker wait_70056
+06:28:59 free 1046522 live_kib 4 undertaker rdy_70172
+06:29:00 free 1046522 live_kib 4 undertaker run_70305
+06:29:01 free 1046522 live_kib 4 undertaker wait_70468
+06:29:03 free 1046522 live_kib 4 undertaker wait_70574
+06:29:04 free 1046522 live_kib 4 undertaker rdy_70691
+06:29:05 free 1046522 live_kib 4 undertaker wait_70802
+06:29:06 free 1046522 live_kib 4 undertaker wait_70929
+06:29:07 free 1046522 live_kib 4 undertaker wait_71040
+06:29:08 free 1046522 live_kib 4 undertaker wait_71198
+06:29:10 free 1046522 live_kib 4 undertaker wait_71322
+06:29:11 free 1046522 live_kib 4 undertaker wait_71440
+06:29:12 free 1046522 live_kib 4 undertaker wait_71563
+06:29:14 free 1046522 live_kib 4 undertaker rdy_71680
+06:29:15 free 1046522 live_kib 4 undertaker wait_71805
+06:29:16 free 1046522 live_kib 4 undertaker wait_71919
+06:29:17 free 1046522 live_kib 4 undertaker wait_72104
+06:29:18 free 1046522 live_kib 4 undertaker wait_72212
+06:29:19 free 1046522 live_kib 4 undertaker run_72369
+06:29:20 free 1046522 live_kib 4 undertaker wait_72468
+06:29:22 free 1046522 live_kib 4 undertaker wait_72635
+06:29:23 free 1046522 live_kib 4 undertaker wait_72853
+06:29:24 free 1046522 live_kib 4 undertaker wait_73116
+06:29:25 free 1046522 live_kib 4 undertaker wait_73383
+06:29:26 free 1046522 live_kib 4 undertaker wait_73530
+06:29:27 free 1046522 live_kib 4 undertaker wait_73707
+06:29:28 free 1046522 live_kib 4 undertaker wait_73850
+06:29:29 free 1046522 live_kib 4 undertaker wait_73986
+06:29:31 free 1046522 live_kib 4 undertaker wait_74176
+06:29:32 free 1046522 live_kib 4 undertaker wait_74278
+06:29:33 free 1046522 live_kib 4 undertaker rdy_74398
+06:29:34 free 1046522 live_kib 4 undertaker rdy_74504
+06:29:36 free 1046522 live_kib 4 undertaker wait_74638
+06:29:37 free 1046522 live_kib 4 undertaker run_74792
+06:29:38 free 1046522 live_kib 4 undertaker rdy_74962
+06:29:39 free 1046522 live_kib 4 undertaker wait_75138
+06:29:40 free 1046522 live_kib 4 undertaker rdy_75305
+06:29:41 free 1046522 live_kib 4 undertaker rdy_75443
+06:29:42 free 1046522 live_kib 4 undertaker wait_75578
+06:29:44 free 1046522 live_kib 4 undertaker wait_75689
+06:29:45 free 1046522 live_kib 4 undertaker wait_75803
+06:29:46 free 1046522 live_kib 4 undertaker wait_75877
+06:29:47 free 1046522 live_kib 4 undertaker wait_75959
+06:29:48 free 1046522 live_kib 4 undertaker rdy_76087
+06:29:49 free 1046522 live_kib 4 undertaker rdy_76261
+06:29:50 free 1046522 live_kib 4 undertaker wait_76411
+06:29:52 free 1046522 live_kib 4 undertaker wait_76486
+06:29:53 free 1046522 live_kib 4 undertaker wait_76602
+06:29:54 free 1046522 live_kib 4 undertaker wait_76744
+06:29:55 free 1046522 live_kib 4 undertaker wait_76910
+06:29:57 free 1046522 live_kib 4 undertaker wait_76942
+06:29:58 free 1046522 live_kib 4 undertaker rdy_77073
+06:29:59 free 1046522 live_kib 4 undertaker rdy_77196
+06:30:00 free 1046522 live_kib 4 undertaker rdy_77338
+06:30:01 free 1046522 live_kib 4 undertaker wait_77484
+06:30:02 free 1046522 live_kib 4 undertaker rdy_77616
+06:30:03 free 1046522 live_kib 4 undertaker rdy_77756
+06:30:04 free 1046522 live_kib 4 undertaker rdy_77904
+06:30:05 free 1046522 live_kib 4 undertaker run_78058
+06:30:06 free 1046522 live_kib 4 undertaker wait_78195
+06:30:08 free 1046522 live_kib 4 undertaker wait_78335
+06:30:09 free 1046522 live_kib 4 undertaker wait_78475
+06:30:10 free 1046522 live_kib 4 undertaker wait_78611
+06:30:11 free 1046522 live_kib 4 undertaker rdy_78749
+06:30:12 free 1046522 live_kib 4 undertaker rdy_78867
+06:30:13 free 1046522 live_kib 4 undertaker wait_78989
+06:30:14 free 1046522 live_kib 4 undertaker wait_79126
+06:30:16 free 1046522 live_kib 4 undertaker run_79300
+06:30:17 free 1046522 live_kib 4 undertaker wait_79444
+06:30:18 free 1046522 live_kib 4 undertaker rdy_79562
+06:30:19 free 1046522 live_kib 4 undertaker rdy_79675
+06:30:20 free 1046522 live_kib 4 undertaker rdy_79820
+06:30:21 free 1046522 live_kib 4 undertaker rdy_79961
+06:30:22 free 1046522 live_kib 4 undertaker wait_80103
+06:30:24 free 1046522 live_kib 4 undertaker rdy_80209
+06:30:25 free 1046522 live_kib 4 undertaker wait_80278
+06:30:26 free 1046522 live_kib 4 undertaker wait_80425
+06:30:27 free 1046522 live_kib 4 undertaker wait_80598
+06:30:28 free 1046522 live_kib 4 undertaker rdy_80738
+06:30:29 free 1046522 live_kib 4 undertaker wait_80873
+06:30:30 free 1046522 live_kib 4 undertaker rdy_81019
+06:30:31 free 1046522 live_kib 4 undertaker rdy_81117
+06:30:33 free 1046522 live_kib 4 undertaker rdy_81289
+06:30:34 free 1046522 live_kib 4 undertaker wait_81428
+06:30:35 free 1046522 live_kib 4 undertaker wait_81509
+06:30:36 free 1046522 live_kib 4 undertaker wait_81615
+06:30:37 free 1046522 live_kib 4 undertaker wait_81754
+06:30:39 free 1046522 live_kib 4 undertaker wait_81931
+06:30:40 free 1046522 live_kib 4 undertaker wait_82066
+06:30:41 free 1046522 live_kib 4 undertaker wait_82207
+06:30:42 free 1046522 live_kib 4 undertaker rdy_82349
+06:30:43 free 1046522 live_kib 4 undertaker wait_82492
+06:30:44 free 1046522 live_kib 4 undertaker wait_82636
+06:30:45 free 1046522 live_kib 4 undertaker rdy_82809
+06:30:46 free 1046522 live_kib 4 undertaker wait_82951
+06:30:47 free 1046522 live_kib 4 undertaker wait_83091
+06:30:49 free 1046522 live_kib 4 undertaker rdy_83267
+06:30:50 free 1046522 live_kib 4 undertaker wait_83513
+06:30:51 free 1046522 live_kib 4 undertaker run_83779
+06:30:52 free 1046522 live_kib 4 undertaker wait_83984
+06:30:53 free 1046522 live_kib 4 undertaker wait_84120
+06:30:54 free 1046522 live_kib 4 undertaker wait_84287
+06:30:55 free 1046522 live_kib 4 undertaker rdy_84425
+06:30:56 free 1046522 live_kib 4 undertaker rdy_84568
+06:30:57 free 1046522 live_kib 4 undertaker wait_84710
+06:30:59 free 1046522 live_kib 4 undertaker wait_84856
+06:31:00 free 1046522 live_kib 4 undertaker wait_85009
+06:31:01 free 1046522 live_kib 4 undertaker wait_85147
+06:31:02 free 1046522 live_kib 4 undertaker rdy_85340
+06:31:03 free 1046522 live_kib 4 undertaker wait_85525
+06:31:05 free 1046522 live_kib 4 undertaker wait_85674
+06:31:06 free 1046522 live_kib 4 undertaker wait_85782
+06:31:07 free 1046522 live_kib 4 undertaker wait_85958
+06:31:08 free 1046522 live_kib 4 undertaker rdy_86093
+06:31:09 free 1046522 live_kib 4 undertaker rdy_86276
+06:31:10 free 1046522 live_kib 4 undertaker wait_86513
+06:31:11 free 1046522 live_kib 4 undertaker wait_86784
+06:31:12 free 1046522 live_kib 4 undertaker wait_87011
+06:31:13 free 1046522 live_kib 4 undertaker wait_87155
+06:31:15 free 1046522 live_kib 4 undertaker rdy_87295
+06:31:16 free 1046522 live_kib 4 undertaker rdy_87443
+06:31:17 free 1046522 live_kib 4 undertaker rdy_87596
+06:31:18 free 1046522 live_kib 4 undertaker wait_87705
+06:31:19 free 1046522 live_kib 4 undertaker wait_87846
+06:31:20 free 1046522 live_kib 4 undertaker wait_88007
+06:31:22 free 1046522 live_kib 4 undertaker rdy_88182
+06:31:23 free 1046522 live_kib 4 undertaker wait_88300
+06:31:24 free 1046522 live_kib 4 undertaker rdy_88447
+06:31:25 free 1046522 live_kib 4 undertaker wait_88563
+06:31:26 free 1046522 live_kib 4 undertaker wait_88702
+06:31:27 free 1046522 live_kib 4 undertaker wait_88877
+06:31:28 free 1046522 live_kib 4 undertaker rdy_89047
+06:31:30 free 1046522 live_kib 4 undertaker wait_89133
+06:31:31 free 1046522 live_kib 4 undertaker run_89266
+06:31:32 free 1046522 live_kib 4 undertaker wait_89447
+06:31:33 free 1046522 live_kib 4 undertaker wait_89595
+06:31:35 free 1046522 live_kib 4 undertaker wait_89759
+06:31:36 free 1046522 live_kib 4 undertaker wait_89934
+06:31:37 free 1046522 live_kib 4 undertaker wait_90198
+06:31:38 free 1046522 live_kib 4 undertaker wait_90475
+06:31:39 free 1046522 live_kib 4 undertaker wait_90710
+06:31:40 free 1046522 live_kib 4 undertaker wait_90872
+06:31:42 free 1046522 live_kib 4 undertaker wait_90954
+06:31:43 free 1046522 live_kib 4 undertaker wait_91125
+06:31:44 free 1046522 live_kib 4 undertaker rdy_91310
+06:31:45 free 1046522 live_kib 4 undertaker wait_91489
+06:31:46 free 1046522 live_kib 4 undertaker wait_91570
+06:31:47 free 1046522 live_kib 4 undertaker wait_91721
+06:31:49 free 1046522 live_kib 4 undertaker wait_91878
+06:31:50 free 1046522 live_kib 4 undertaker wait_92055
+06:31:51 free 1046522 live_kib 4 undertaker wait_92187
+06:31:52 free 1046522 live_kib 4 undertaker run_92348
+06:31:53 free 1046522 live_kib 4 undertaker wait_92511
+06:31:54 free 1046522 live_kib 4 undertaker wait_92658
+06:31:55 free 1046522 live_kib 4 undertaker wait_92879
+06:31:56 free 1046522 live_kib 4 undertaker wait_93137
+06:31:58 free 1046522 live_kib 4 undertaker wait_93402
+06:31:59 free 1046522 live_kib 4 undertaker wait_93552
+06:32:00 free 1046522 live_kib 4 undertaker rdy_93720
+06:32:01 free 1046522 live_kib 4 undertaker rdy_93905
+06:32:02 free 1046522 live_kib 4 undertaker wait_94047
+06:32:03 free 1046522 live_kib 4 undertaker run_94214
+06:32:05 free 1046522 live_kib 4 undertaker run_94388
+06:32:06 free 1046522 live_kib 4 undertaker wait_94540
+06:32:07 free 1046522 live_kib 4 undertaker wait_94679
+06:32:08 free 1046522 live_kib 4 undertaker wait_94865
+06:32:09 free 1046522 live_kib 4 undertaker wait_95013
+06:32:10 free 1046522 live_kib 4 undertaker wait_95143
+06:32:11 free 1046522 live_kib 4 undertaker wait_95291
+06:32:12 free 1046522 live_kib 4 undertaker wait_95435
+06:32:14 free 1046522 live_kib 4 undertaker wait_95579
+06:32:15 free 1046522 live_kib 4 undertaker wait_95741
+06:32:16 free 1046522 live_kib 4 undertaker wait_95855
+06:32:17 free 1046522 live_kib 4 undertaker rdy_96011
+06:32:18 free 1046522 live_kib 4 undertaker run_96161
+06:32:19 free 1046522 live_kib 4 undertaker wait_96287
+06:32:20 free 1046522 live_kib 4 undertaker rdy_96444
+06:32:21 free 1046522 live_kib 4 undertaker wait_96596
+06:32:22 free 1046522 live_kib 4 undertaker run_96718
+06:32:24 free 1046522 live_kib 4 undertaker wait_96890
+06:32:25 free 1046522 live_kib 4 undertaker wait_97030
+06:32:26 free 1046522 live_kib 4 undertaker rdy_97196
+06:32:27 free 1046522 live_kib 4 undertaker rdy_97336
+06:32:28 free 1046522 live_kib 4 undertaker wait_97487
+06:32:29 free 1046522 live_kib 4 undertaker wait_97684
+06:32:30 free 1046522 live_kib 4 undertaker wait_97832
+06:32:31 free 1046522 live_kib 4 undertaker run_98006
+06:32:33 free 1046522 live_kib 4 undertaker wait_98174
+06:32:34 free 1046522 live_kib 4 undertaker run_98353
+06:32:35 free 1046522 live_kib 4 undertaker rdy_98502
+06:32:36 free 1046522 live_kib 4 undertaker wait_98648
+06:32:37 free 1046522 live_kib 4 undertaker run_98797
+06:32:38 free 1046522 live_kib 4 undertaker wait_98969
+06:32:39 free 1046522 live_kib 4 undertaker wait_99127
+06:32:41 free 1046522 live_kib 4 undertaker rdy_99274
+06:32:42 free 1046522 live_kib 4 undertaker wait_99414
+06:32:43 free 1046522 live_kib 4 undertaker wait_99586
+06:32:44 free 1046522 live_kib 4 undertaker wait_99754
+06:32:45 free 1046522 live_kib 4 undertaker wait_99928
+06:32:46 free 1046522 live_kib 4 undertaker run_100096
+06:32:47 free 1046522 live_kib 4 undertaker wait_100268
+06:32:49 free 1046522 live_kib 4 undertaker run_100437
+06:32:50 free 1046522 live_kib 4 undertaker wait_100622
+06:32:51 free 1046522 live_kib 4 undertaker wait_100758
+06:32:52 free 1046522 live_kib 4 undertaker wait_100940
+06:32:53 free 1046522 live_kib 4 undertaker wait_101016
+06:33:01 free 1046522 live_kib 4 undertaker rdy_101197
+06:33:02 free 1046522 live_kib 4 undertaker wait_101330
+06:33:03 free 1046522 live_kib 4 undertaker rdy_101501
+06:33:04 free 1046522 live_kib 4 undertaker wait_101684
+06:33:05 free 1046522 live_kib 4 undertaker wait_101793
+06:33:06 free 1046522 live_kib 4 undertaker rdy_101936
+06:33:08 free 1046522 live_kib 4 undertaker rdy_102070
+06:33:09 free 1046522 live_kib 4 undertaker wait_102189
+06:33:10 free 1046522 live_kib 4 undertaker wait_102413
+06:33:11 free 1046522 live_kib 4 undertaker wait_102553
+06:33:12 free 1046522 live_kib 4 undertaker run_102717
+06:33:14 free 1046522 live_kib 4 undertaker wait_102915
+06:33:15 free 1046522 live_kib 4 undertaker wait_103061
+06:33:16 free 1046522 live_kib 4 undertaker wait_103196
+06:33:17 free 1046522 live_kib 4 undertaker wait_103376
+06:33:18 free 1046522 live_kib 4 undertaker wait_103486
+06:33:19 free 1046522 live_kib 4 undertaker rdy_103623
+06:33:20 free 1046522 live_kib 4 undertaker wait_103729
+06:33:21 free 1046522 live_kib 4 undertaker rdy_103886
+06:33:23 free 1046522 live_kib 4 undertaker wait_104046
+06:33:24 free 1046522 live_kib 4 undertaker rdy_104203
+06:33:25 free 1046522 live_kib 4 undertaker wait_104341
+06:33:26 free 1046522 live_kib 4 undertaker wait_104491
+06:33:27 free 1046522 live_kib 4 undertaker run_104664
+06:33:28 free 1046522 live_kib 4 undertaker rdy_104820
+06:33:30 free 1046522 live_kib 4 undertaker wait_104962
+06:33:31 free 1046522 live_kib 4 undertaker rdy_105077
+06:33:32 free 1046522 live_kib 4 undertaker wait_105222
+06:33:33 free 1046522 live_kib 4 undertaker wait_105372
+06:33:34 free 1046522 live_kib 4 undertaker wait_105515
+06:33:35 free 1046522 live_kib 4 undertaker wait_105623
+06:33:36 free 1046522 live_kib 4 undertaker rdy_105767
+06:33:37 free 1046522 live_kib 4 undertaker rdy_105941
+06:33:39 free 1046522 live_kib 4 undertaker wait_106088
+06:33:40 free 1046522 live_kib 4 undertaker wait_106239
+06:33:41 free 1046522 live_kib 4 undertaker wait_106395
+06:33:42 free 1046522 live_kib 4 undertaker rdy_106574
+06:33:43 free 1046522 live_kib 4 undertaker wait_106684
+06:33:45 free 1046522 live_kib 4 undertaker wait_106867
+06:33:46 free 1046522 live_kib 4 undertaker wait_106979
+06:33:47 free 1046522 live_kib 4 undertaker wait_107159
+06:33:48 free 1046522 live_kib 4 undertaker rdy_107322
+06:33:49 free 1046522 live_kib 4 undertaker wait_107512
+06:33:51 free 1046522 live_kib 4 undertaker wait_107654
+06:33:52 free 1046522 live_kib 4 undertaker wait_107880
+06:33:53 free 1046522 live_kib 4 undertaker wait_108148
+06:33:54 free 1046522 live_kib 4 undertaker wait_108393
+06:33:55 free 1046522 live_kib 4 undertaker wait_108563
+06:33:56 free 1046522 live_kib 4 undertaker wait_108705
+06:33:57 free 1046522 live_kib 4 undertaker wait_108885
+06:33:58 free 1046522 live_kib 4 undertaker rdy_109063
+06:34:00 free 1046522 live_kib 4 undertaker wait_109197
+06:34:01 free 1046522 live_kib 4 undertaker wait_109358
+06:34:02 free 1046522 live_kib 4 undertaker wait_109506
+06:34:03 free 1046522 live_kib 4 undertaker run_109643
+06:34:04 free 1046522 live_kib 4 undertaker run_109802
+06:34:05 free 1046522 live_kib 4 undertaker wait_109957
+06:34:06 free 1046522 live_kib 4 undertaker wait_110219
+06:34:08 free 1046522 live_kib 4 undertaker wait_110486
+06:34:09 free 1046522 live_kib 4 undertaker wait_110752
+06:34:10 free 1046522 live_kib 4 undertaker wait_110889
+06:34:11 free 1046522 live_kib 4 undertaker rdy_111033
+06:34:12 free 1046522 live_kib 4 undertaker rdy_111176
+06:34:13 free 1046522 live_kib 4 undertaker rdy_111348
+06:34:14 free 1046522 live_kib 4 undertaker rdy_111479
+06:34:15 free 1046522 live_kib 4 undertaker wait_111614
+06:34:17 free 1046522 live_kib 4 undertaker rdy_111798
+06:34:18 free 1046522 live_kib 4 undertaker wait_111929
+06:34:19 free 1046522 live_kib 4 undertaker rdy_112102
+06:34:20 free 1046522 live_kib 4 undertaker rdy_112247
+06:34:21 free 1046522 live_kib 4 undertaker run_112383
+06:34:22 free 1046522 live_kib 4 undertaker wait_112510
+06:34:23 free 1046522 live_kib 4 undertaker wait_112681
+06:34:24 free 1046522 live_kib 4 undertaker rdy_112814
+06:34:25 free 1046522 live_kib 4 undertaker rdy_112981
+06:34:26 free 1046522 live_kib 4 undertaker wait_113123
+06:34:27 free 1046522 live_kib 4 undertaker wait_113266
+06:34:29 free 1046522 live_kib 4 undertaker rdy_113408
+06:34:30 free 1046522 live_kib 4 undertaker wait_113548
+06:34:31 free 1046522 live_kib 4 undertaker wait_113756
+06:34:32 free 1046522 live_kib 4 undertaker wait_113939
+06:34:34 free 1046522 live_kib 4 undertaker rdy_114116
+06:34:35 free 1046522 live_kib 4 undertaker wait_114290
+06:34:36 free 1046522 live_kib 4 undertaker run_114442
+06:34:37 free 1046522 live_kib 4 undertaker wait_114607
+06:34:38 free 1046522 live_kib 4 undertaker wait_114747
+06:34:39 free 1046522 live_kib 4 undertaker wait_114915
+06:34:40 free 1046522 live_kib 4 undertaker rdy_115091
+06:34:42 free 1046522 live_kib 4 undertaker wait_115318
+06:34:43 free 1046522 live_kib 4 undertaker wait_115580
+06:34:44 free 1046522 live_kib 4 undertaker wait_115847
+06:34:45 free 1046522 live_kib 4 undertaker wait_115981
+06:34:46 free 1046522 live_kib 4 undertaker rdy_116153
+06:34:47 free 1046522 live_kib 4 undertaker wait_116257
+06:34:48 free 1046522 live_kib 4 undertaker run_116409
+06:34:49 free 1046522 live_kib 4 undertaker wait_116578
+06:34:51 free 1046522 live_kib 4 undertaker run_116738
+06:34:52 free 1046522 live_kib 4 undertaker wait_116880
+06:34:53 free 1046522 live_kib 4 undertaker wait_117027
+06:34:54 free 1046522 live_kib 4 undertaker wait_117160
+06:34:55 free 1046522 live_kib 4 undertaker run_117347
+06:34:56 free 1046522 live_kib 4 undertaker wait_117508
+06:34:58 free 1046522 live_kib 4 undertaker run_117657
+06:34:59 free 1046522 live_kib 4 undertaker run_117786
+06:35:00 free 1046522 live_kib 4 undertaker rdy_117959
+06:35:01 free 1046522 live_kib 4 undertaker rdy_118105
+06:35:02 free 1046522 live_kib 4 undertaker wait_118205
+06:35:03 free 1046522 live_kib 4 undertaker wait_118349
+06:35:04 free 1046522 live_kib 4 undertaker wait_118487
+06:35:05 free 1046522 live_kib 4 undertaker rdy_118627
+06:35:06 free 1046522 live_kib 4 undertaker wait_118776
+06:35:08 free 1046522 live_kib 4 undertaker wait_118951
+06:35:09 free 1046522 live_kib 4 undertaker wait_119062
+06:35:10 free 1046522 live_kib 4 undertaker wait_119232
+06:35:11 free 1046522 live_kib 4 undertaker wait_119379
+06:35:12 free 1046522 live_kib 4 undertaker run_119551
+06:35:14 free 1046522 live_kib 4 undertaker rdy_119699
+06:35:15 free 1046522 live_kib 4 undertaker rdy_119874
+06:35:16 free 1046522 live_kib 4 undertaker wait_120105
+06:35:17 free 1046522 live_kib 4 undertaker wait_120376
+06:35:18 free 1046522 live_kib 4 undertaker rdy_120602
+06:35:19 free 1046522 live_kib 4 undertaker rdy_120767
+06:35:20 free 1046522 live_kib 4 undertaker wait_120911
+06:35:21 free 1046522 live_kib 4 undertaker wait_121047
+06:35:22 free 1046522 live_kib 4 undertaker wait_121229
+06:35:23 free 1046522 live_kib 4 undertaker rdy_121370
+06:35:25 free 1046522 live_kib 4 undertaker wait_121550
+06:35:26 free 1046522 live_kib 4 undertaker rdy_121692
+06:35:27 free 1046522 live_kib 4 undertaker wait_121863
+06:35:28 free 1046522 live_kib 4 undertaker wait_121991
+06:35:29 free 1046522 live_kib 4 undertaker wait_122175
+06:35:30 free 1046522 live_kib 4 undertaker wait_122308
+06:35:31 free 1046522 live_kib 4 undertaker run_122458
+06:35:32 free 1046522 live_kib 4 undertaker wait_122627
+06:35:34 free 1046522 live_kib 4 undertaker rdy_122766
+06:35:35 free 1046522 live_kib 4 undertaker rdy_122912
+06:35:36 free 1046522 live_kib 4 undertaker wait_123052
+06:35:37 free 1046522 live_kib 4 undertaker wait_123230
+06:35:38 free 1046522 live_kib 4 undertaker rdy_123382
+06:35:39 free 1046522 live_kib 4 undertaker run_123550
+06:35:40 free 1046522 live_kib 4 undertaker wait_123701
+06:35:41 free 1046522 live_kib 4 undertaker wait_123888
+06:35:43 free 1046522 live_kib 4 undertaker run_124050
+06:35:44 free 1046522 live_kib 4 undertaker wait_124201
+06:35:45 free 1046522 live_kib 4 undertaker rdy_124380
+06:35:46 free 1046522 live_kib 4 undertaker wait_124515
+06:35:47 free 1046522 live_kib 4 undertaker rdy_124656
+06:35:48 free 1046522 live_kib 4 undertaker wait_124801
+06:35:49 free 1046522 live_kib 4 undertaker run_124964
+06:35:50 free 1046522 live_kib 4 undertaker rdy_125106
+06:35:51 free 1046522 live_kib 4 undertaker rdy_125252
+06:35:53 free 1046522 live_kib 4 undertaker rdy_125424
+06:35:54 free 1046522 live_kib 4 undertaker wait_125644
+06:35:55 free 1046522 live_kib 4 undertaker wait_125912
+06:35:56 free 1046522 live_kib 4 undertaker wait_126175
+06:35:57 free 1046522 live_kib 4 undertaker run_126317
+06:35:58 free 1046522 live_kib 4 undertaker rdy_126469
+06:35:59 free 1046522 live_kib 4 undertaker rdy_126602
+06:36:00 free 1046522 live_kib 4 undertaker wait_126777
+06:36:01 free 1046522 live_kib 4 undertaker rdy_126915
+06:36:03 free 1046522 live_kib 4 undertaker rdy_127076
+06:36:04 free 1046522 live_kib 4 undertaker wait_127216
+06:36:05 free 1046522 live_kib 4 undertaker wait_127365
+06:36:06 free 1046522 live_kib 4 undertaker wait_127521
+06:36:07 free 1046522 live_kib 4 undertaker rdy_127701
+06:36:08 free 1046522 live_kib 4 undertaker wait_127840
+06:36:09 free 1046522 live_kib 4 undertaker wait_128009
+06:36:10 free 1046522 live_kib 4 undertaker wait_128185
+06:36:11 free 1046522 live_kib 4 undertaker run_128358
+06:36:12 free 1046522 live_kib 4 undertaker rdy_128508
+06:36:13 free 1046522 live_kib 4 undertaker wait_128673
+06:36:15 free 1046522 live_kib 4 undertaker run_128846
+06:36:16 free 1046522 live_kib 4 undertaker rdy_129021
+06:36:17 free 1046522 live_kib 4 undertaker run_129188
+06:36:18 free 1046522 live_kib 4 undertaker run_129354
+06:36:19 free 1046522 live_kib 4 undertaker run_129501
+06:36:20 free 1046522 live_kib 4 undertaker wait_129680
+06:36:22 free 1046522 live_kib 4 undertaker rdy_129858
+06:36:23 free 1046522 live_kib 4 undertaker rdy_130036
+06:36:24 free 1046522 live_kib 4 undertaker wait_130214
+06:36:25 free 1046522 live_kib 4 undertaker run_130373
+06:36:26 free 1046522 live_kib 4 undertaker run_130518
+06:36:27 free 1046522 live_kib 4 undertaker wait_130690
+06:36:29 free 1046522 live_kib 4 undertaker wait_130824
+06:36:30 free 1046522 live_kib 4 undertaker run_130986
+
+######## fix2 phase 2 derived: used MiB, live MiB, held MiB (used - live)
+06:26:31 used_MiB   512 live_MiB     0 held_MiB   512 wait_62838
+06:26:32 used_MiB  1536 live_MiB     0 held_MiB  1536 wait_62915
+06:26:36 used_MiB  1536 live_MiB     0 held_MiB  1536 wait_62915
+06:26:39 used_MiB  1536 live_MiB     0 held_MiB  1536 wait_62915
+06:26:43 used_MiB  1536 live_MiB     0 held_MiB  1536 wait_63106
+06:26:46 used_MiB  1536 live_MiB     0 held_MiB  1536 run_63283
+06:26:49 used_MiB  1719 live_MiB     0 held_MiB  1719 wait_63352
+06:26:54 used_MiB  1024 live_MiB     0 held_MiB  1024 wait_63622
+06:26:56 used_MiB  1536 live_MiB     0 held_MiB  1536 run_63805
+06:26:58 used_MiB  1024 live_MiB     0 held_MiB  1024 wait_63989
+06:26:59 used_MiB  1024 live_MiB     0 held_MiB  1024 rdy_64136
+06:27:00 used_MiB  1536 live_MiB     0 held_MiB  1536 rdy_64208
+06:27:02 used_MiB  1536 live_MiB     0 held_MiB  1536 wait_64239
+06:27:03 used_MiB  1536 live_MiB     0 held_MiB  1536 wait_64371
+06:27:21 used_MiB  2452 live_MiB     0 held_MiB  2452 wait_64479
+06:27:27 used_MiB  2560 live_MiB     0 held_MiB  2560 wait_64520
+06:27:52 used_MiB    11 live_MiB     0 held_MiB    11 wait_64856
+06:27:54 used_MiB     0 live_MiB     0 held_MiB    -0 wait_64856
+06:27:55 used_MiB     0 live_MiB     0 held_MiB    -0 wait_64856
+06:27:56 used_MiB     0 live_MiB     0 held_MiB    -0 wait_64857
+06:27:57 used_MiB     0 live_MiB     0 held_MiB    -0 wait_64857
+06:27:58 used_MiB     0 live_MiB     0 held_MiB    -0 wait_64857
+06:27:59 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_64878
+06:28:00 used_MiB     0 live_MiB     0 held_MiB    -0 wait_64878
+06:28:01 used_MiB     0 live_MiB     0 held_MiB    -0 wait_64878
+06:28:02 used_MiB     0 live_MiB     0 held_MiB    -0 wait_64908
+06:28:04 used_MiB     0 live_MiB     0 held_MiB    -0 wait_64940
+06:28:05 used_MiB     0 live_MiB     0 held_MiB    -0 wait_64978
+06:28:06 used_MiB     0 live_MiB     0 held_MiB    -0 wait_64978
+06:28:07 used_MiB     0 live_MiB     0 held_MiB    -0 wait_64979
+06:28:08 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_65054
+06:28:09 used_MiB     0 live_MiB     0 held_MiB    -0 wait_65109
+06:28:10 used_MiB     0 live_MiB     0 held_MiB    -0 wait_65215
+06:28:11 used_MiB     0 live_MiB     0 held_MiB    -0 run_65379
+06:28:12 used_MiB     0 live_MiB     0 held_MiB    -0 wait_65520
+06:28:14 used_MiB     0 live_MiB     0 held_MiB    -0 wait_65660
+06:28:15 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_65742
+06:28:16 used_MiB     0 live_MiB     0 held_MiB    -0 wait_65830
+06:28:19 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_65965
+06:28:20 used_MiB     0 live_MiB     0 held_MiB    -0 wait_66048
+06:28:21 used_MiB     0 live_MiB     0 held_MiB    -0 wait_66137
+06:28:23 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_66245
+06:28:24 used_MiB     0 live_MiB     0 held_MiB    -0 wait_66323
+06:28:25 used_MiB     0 live_MiB     0 held_MiB    -0 wait_66439
+06:28:26 used_MiB     0 live_MiB     0 held_MiB    -0 wait_66574
+06:28:27 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_66750
+06:28:28 used_MiB     0 live_MiB     0 held_MiB    -0 wait_66888
+06:28:29 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_66986
+06:28:30 used_MiB     0 live_MiB     0 held_MiB    -0 wait_67090
+06:28:31 used_MiB     0 live_MiB     0 held_MiB    -0 wait_67157
+06:28:33 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_67294
+06:28:34 used_MiB     0 live_MiB     0 held_MiB    -0 wait_67431
+06:28:35 used_MiB     0 live_MiB     0 held_MiB    -0 wait_67576
+06:28:36 used_MiB     0 live_MiB     0 held_MiB    -0 wait_67714
+06:28:37 used_MiB     0 live_MiB     0 held_MiB    -0 wait_67827
+06:28:38 used_MiB     0 live_MiB     0 held_MiB    -0 wait_67937
+06:28:39 used_MiB     0 live_MiB     0 held_MiB    -0 wait_68054
+06:28:40 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_68227
+06:28:42 used_MiB     0 live_MiB     0 held_MiB    -0 run_68387
+06:28:43 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_68486
+06:28:44 used_MiB     0 live_MiB     0 held_MiB    -0 wait_68605
+06:28:45 used_MiB     0 live_MiB     0 held_MiB    -0 wait_68723
+06:28:46 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_68899
+06:28:47 used_MiB     0 live_MiB     0 held_MiB    -0 wait_69000
+06:28:48 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_69172
+06:28:49 used_MiB     0 live_MiB     0 held_MiB    -0 wait_69312
+06:28:51 used_MiB     0 live_MiB     0 held_MiB    -0 wait_69428
+06:28:52 used_MiB     0 live_MiB     0 held_MiB    -0 wait_69474
+06:28:53 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_69562
+06:28:54 used_MiB     0 live_MiB     0 held_MiB    -0 wait_69666
+06:28:55 used_MiB     0 live_MiB     0 held_MiB    -0 wait_69787
+06:28:56 used_MiB     0 live_MiB     0 held_MiB    -0 wait_69939
+06:28:58 used_MiB     0 live_MiB     0 held_MiB    -0 wait_70056
+06:28:59 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_70172
+06:29:00 used_MiB     0 live_MiB     0 held_MiB    -0 run_70305
+06:29:01 used_MiB     0 live_MiB     0 held_MiB    -0 wait_70468
+06:29:03 used_MiB     0 live_MiB     0 held_MiB    -0 wait_70574
+06:29:04 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_70691
+06:29:05 used_MiB     0 live_MiB     0 held_MiB    -0 wait_70802
+06:29:06 used_MiB     0 live_MiB     0 held_MiB    -0 wait_70929
+06:29:07 used_MiB     0 live_MiB     0 held_MiB    -0 wait_71040
+06:29:08 used_MiB     0 live_MiB     0 held_MiB    -0 wait_71198
+06:29:10 used_MiB     0 live_MiB     0 held_MiB    -0 wait_71322
+06:29:11 used_MiB     0 live_MiB     0 held_MiB    -0 wait_71440
+06:29:12 used_MiB     0 live_MiB     0 held_MiB    -0 wait_71563
+06:29:14 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_71680
+06:29:15 used_MiB     0 live_MiB     0 held_MiB    -0 wait_71805
+06:29:16 used_MiB     0 live_MiB     0 held_MiB    -0 wait_71919
+06:29:17 used_MiB     0 live_MiB     0 held_MiB    -0 wait_72104
+06:29:18 used_MiB     0 live_MiB     0 held_MiB    -0 wait_72212
+06:29:19 used_MiB     0 live_MiB     0 held_MiB    -0 run_72369
+06:29:20 used_MiB     0 live_MiB     0 held_MiB    -0 wait_72468
+06:29:22 used_MiB     0 live_MiB     0 held_MiB    -0 wait_72635
+06:29:23 used_MiB     0 live_MiB     0 held_MiB    -0 wait_72853
+06:29:24 used_MiB     0 live_MiB     0 held_MiB    -0 wait_73116
+06:29:25 used_MiB     0 live_MiB     0 held_MiB    -0 wait_73383
+06:29:26 used_MiB     0 live_MiB     0 held_MiB    -0 wait_73530
+06:29:27 used_MiB     0 live_MiB     0 held_MiB    -0 wait_73707
+06:29:28 used_MiB     0 live_MiB     0 held_MiB    -0 wait_73850
+06:29:29 used_MiB     0 live_MiB     0 held_MiB    -0 wait_73986
+06:29:31 used_MiB     0 live_MiB     0 held_MiB    -0 wait_74176
+06:29:32 used_MiB     0 live_MiB     0 held_MiB    -0 wait_74278
+06:29:33 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_74398
+06:29:34 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_74504
+06:29:36 used_MiB     0 live_MiB     0 held_MiB    -0 wait_74638
+06:29:37 used_MiB     0 live_MiB     0 held_MiB    -0 run_74792
+06:29:38 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_74962
+06:29:39 used_MiB     0 live_MiB     0 held_MiB    -0 wait_75138
+06:29:40 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_75305
+06:29:41 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_75443
+06:29:42 used_MiB     0 live_MiB     0 held_MiB    -0 wait_75578
+06:29:44 used_MiB     0 live_MiB     0 held_MiB    -0 wait_75689
+06:29:45 used_MiB     0 live_MiB     0 held_MiB    -0 wait_75803
+06:29:46 used_MiB     0 live_MiB     0 held_MiB    -0 wait_75877
+06:29:47 used_MiB     0 live_MiB     0 held_MiB    -0 wait_75959
+06:29:48 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_76087
+06:29:49 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_76261
+06:29:50 used_MiB     0 live_MiB     0 held_MiB    -0 wait_76411
+06:29:52 used_MiB     0 live_MiB     0 held_MiB    -0 wait_76486
+06:29:53 used_MiB     0 live_MiB     0 held_MiB    -0 wait_76602
+06:29:54 used_MiB     0 live_MiB     0 held_MiB    -0 wait_76744
+06:29:55 used_MiB     0 live_MiB     0 held_MiB    -0 wait_76910
+06:29:57 used_MiB     0 live_MiB     0 held_MiB    -0 wait_76942
+06:29:58 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_77073
+06:29:59 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_77196
+06:30:00 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_77338
+06:30:01 used_MiB     0 live_MiB     0 held_MiB    -0 wait_77484
+06:30:02 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_77616
+06:30:03 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_77756
+06:30:04 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_77904
+06:30:05 used_MiB     0 live_MiB     0 held_MiB    -0 run_78058
+06:30:06 used_MiB     0 live_MiB     0 held_MiB    -0 wait_78195
+06:30:08 used_MiB     0 live_MiB     0 held_MiB    -0 wait_78335
+06:30:09 used_MiB     0 live_MiB     0 held_MiB    -0 wait_78475
+06:30:10 used_MiB     0 live_MiB     0 held_MiB    -0 wait_78611
+06:30:11 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_78749
+06:30:12 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_78867
+06:30:13 used_MiB     0 live_MiB     0 held_MiB    -0 wait_78989
+06:30:14 used_MiB     0 live_MiB     0 held_MiB    -0 wait_79126
+06:30:16 used_MiB     0 live_MiB     0 held_MiB    -0 run_79300
+06:30:17 used_MiB     0 live_MiB     0 held_MiB    -0 wait_79444
+06:30:18 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_79562
+06:30:19 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_79675
+06:30:20 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_79820
+06:30:21 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_79961
+06:30:22 used_MiB     0 live_MiB     0 held_MiB    -0 wait_80103
+06:30:24 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_80209
+06:30:25 used_MiB     0 live_MiB     0 held_MiB    -0 wait_80278
+06:30:26 used_MiB     0 live_MiB     0 held_MiB    -0 wait_80425
+06:30:27 used_MiB     0 live_MiB     0 held_MiB    -0 wait_80598
+06:30:28 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_80738
+06:30:29 used_MiB     0 live_MiB     0 held_MiB    -0 wait_80873
+06:30:30 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_81019
+06:30:31 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_81117
+06:30:33 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_81289
+06:30:34 used_MiB     0 live_MiB     0 held_MiB    -0 wait_81428
+06:30:35 used_MiB     0 live_MiB     0 held_MiB    -0 wait_81509
+06:30:36 used_MiB     0 live_MiB     0 held_MiB    -0 wait_81615
+06:30:37 used_MiB     0 live_MiB     0 held_MiB    -0 wait_81754
+06:30:39 used_MiB     0 live_MiB     0 held_MiB    -0 wait_81931
+06:30:40 used_MiB     0 live_MiB     0 held_MiB    -0 wait_82066
+06:30:41 used_MiB     0 live_MiB     0 held_MiB    -0 wait_82207
+06:30:42 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_82349
+06:30:43 used_MiB     0 live_MiB     0 held_MiB    -0 wait_82492
+06:30:44 used_MiB     0 live_MiB     0 held_MiB    -0 wait_82636
+06:30:45 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_82809
+06:30:46 used_MiB     0 live_MiB     0 held_MiB    -0 wait_82951
+06:30:47 used_MiB     0 live_MiB     0 held_MiB    -0 wait_83091
+06:30:49 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_83267
+06:30:50 used_MiB     0 live_MiB     0 held_MiB    -0 wait_83513
+06:30:51 used_MiB     0 live_MiB     0 held_MiB    -0 run_83779
+06:30:52 used_MiB     0 live_MiB     0 held_MiB    -0 wait_83984
+06:30:53 used_MiB     0 live_MiB     0 held_MiB    -0 wait_84120
+06:30:54 used_MiB     0 live_MiB     0 held_MiB    -0 wait_84287
+06:30:55 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_84425
+06:30:56 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_84568
+06:30:57 used_MiB     0 live_MiB     0 held_MiB    -0 wait_84710
+06:30:59 used_MiB     0 live_MiB     0 held_MiB    -0 wait_84856
+06:31:00 used_MiB     0 live_MiB     0 held_MiB    -0 wait_85009
+06:31:01 used_MiB     0 live_MiB     0 held_MiB    -0 wait_85147
+06:31:02 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_85340
+06:31:03 used_MiB     0 live_MiB     0 held_MiB    -0 wait_85525
+06:31:05 used_MiB     0 live_MiB     0 held_MiB    -0 wait_85674
+06:31:06 used_MiB     0 live_MiB     0 held_MiB    -0 wait_85782
+06:31:07 used_MiB     0 live_MiB     0 held_MiB    -0 wait_85958
+06:31:08 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_86093
+06:31:09 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_86276
+06:31:10 used_MiB     0 live_MiB     0 held_MiB    -0 wait_86513
+06:31:11 used_MiB     0 live_MiB     0 held_MiB    -0 wait_86784
+06:31:12 used_MiB     0 live_MiB     0 held_MiB    -0 wait_87011
+06:31:13 used_MiB     0 live_MiB     0 held_MiB    -0 wait_87155
+06:31:15 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_87295
+06:31:16 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_87443
+06:31:17 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_87596
+06:31:18 used_MiB     0 live_MiB     0 held_MiB    -0 wait_87705
+06:31:19 used_MiB     0 live_MiB     0 held_MiB    -0 wait_87846
+06:31:20 used_MiB     0 live_MiB     0 held_MiB    -0 wait_88007
+06:31:22 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_88182
+06:31:23 used_MiB     0 live_MiB     0 held_MiB    -0 wait_88300
+06:31:24 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_88447
+06:31:25 used_MiB     0 live_MiB     0 held_MiB    -0 wait_88563
+06:31:26 used_MiB     0 live_MiB     0 held_MiB    -0 wait_88702
+06:31:27 used_MiB     0 live_MiB     0 held_MiB    -0 wait_88877
+06:31:28 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_89047
+06:31:30 used_MiB     0 live_MiB     0 held_MiB    -0 wait_89133
+06:31:31 used_MiB     0 live_MiB     0 held_MiB    -0 run_89266
+06:31:32 used_MiB     0 live_MiB     0 held_MiB    -0 wait_89447
+06:31:33 used_MiB     0 live_MiB     0 held_MiB    -0 wait_89595
+06:31:35 used_MiB     0 live_MiB     0 held_MiB    -0 wait_89759
+06:31:36 used_MiB     0 live_MiB     0 held_MiB    -0 wait_89934
+06:31:37 used_MiB     0 live_MiB     0 held_MiB    -0 wait_90198
+06:31:38 used_MiB     0 live_MiB     0 held_MiB    -0 wait_90475
+06:31:39 used_MiB     0 live_MiB     0 held_MiB    -0 wait_90710
+06:31:40 used_MiB     0 live_MiB     0 held_MiB    -0 wait_90872
+06:31:42 used_MiB     0 live_MiB     0 held_MiB    -0 wait_90954
+06:31:43 used_MiB     0 live_MiB     0 held_MiB    -0 wait_91125
+06:31:44 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_91310
+06:31:45 used_MiB     0 live_MiB     0 held_MiB    -0 wait_91489
+06:31:46 used_MiB     0 live_MiB     0 held_MiB    -0 wait_91570
+06:31:47 used_MiB     0 live_MiB     0 held_MiB    -0 wait_91721
+06:31:49 used_MiB     0 live_MiB     0 held_MiB    -0 wait_91878
+06:31:50 used_MiB     0 live_MiB     0 held_MiB    -0 wait_92055
+06:31:51 used_MiB     0 live_MiB     0 held_MiB    -0 wait_92187
+06:31:52 used_MiB     0 live_MiB     0 held_MiB    -0 run_92348
+06:31:53 used_MiB     0 live_MiB     0 held_MiB    -0 wait_92511
+06:31:54 used_MiB     0 live_MiB     0 held_MiB    -0 wait_92658
+06:31:55 used_MiB     0 live_MiB     0 held_MiB    -0 wait_92879
+06:31:56 used_MiB     0 live_MiB     0 held_MiB    -0 wait_93137
+06:31:58 used_MiB     0 live_MiB     0 held_MiB    -0 wait_93402
+06:31:59 used_MiB     0 live_MiB     0 held_MiB    -0 wait_93552
+06:32:00 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_93720
+06:32:01 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_93905
+06:32:02 used_MiB     0 live_MiB     0 held_MiB    -0 wait_94047
+06:32:03 used_MiB     0 live_MiB     0 held_MiB    -0 run_94214
+06:32:05 used_MiB     0 live_MiB     0 held_MiB    -0 run_94388
+06:32:06 used_MiB     0 live_MiB     0 held_MiB    -0 wait_94540
+06:32:07 used_MiB     0 live_MiB     0 held_MiB    -0 wait_94679
+06:32:08 used_MiB     0 live_MiB     0 held_MiB    -0 wait_94865
+06:32:09 used_MiB     0 live_MiB     0 held_MiB    -0 wait_95013
+06:32:10 used_MiB     0 live_MiB     0 held_MiB    -0 wait_95143
+06:32:11 used_MiB     0 live_MiB     0 held_MiB    -0 wait_95291
+06:32:12 used_MiB     0 live_MiB     0 held_MiB    -0 wait_95435
+06:32:14 used_MiB     0 live_MiB     0 held_MiB    -0 wait_95579
+06:32:15 used_MiB     0 live_MiB     0 held_MiB    -0 wait_95741
+06:32:16 used_MiB     0 live_MiB     0 held_MiB    -0 wait_95855
+06:32:17 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_96011
+06:32:18 used_MiB     0 live_MiB     0 held_MiB    -0 run_96161
+06:32:19 used_MiB     0 live_MiB     0 held_MiB    -0 wait_96287
+06:32:20 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_96444
+06:32:21 used_MiB     0 live_MiB     0 held_MiB    -0 wait_96596
+06:32:22 used_MiB     0 live_MiB     0 held_MiB    -0 run_96718
+06:32:24 used_MiB     0 live_MiB     0 held_MiB    -0 wait_96890
+06:32:25 used_MiB     0 live_MiB     0 held_MiB    -0 wait_97030
+06:32:26 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_97196
+06:32:27 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_97336
+06:32:28 used_MiB     0 live_MiB     0 held_MiB    -0 wait_97487
+06:32:29 used_MiB     0 live_MiB     0 held_MiB    -0 wait_97684
+06:32:30 used_MiB     0 live_MiB     0 held_MiB    -0 wait_97832
+06:32:31 used_MiB     0 live_MiB     0 held_MiB    -0 run_98006
+06:32:33 used_MiB     0 live_MiB     0 held_MiB    -0 wait_98174
+06:32:34 used_MiB     0 live_MiB     0 held_MiB    -0 run_98353
+06:32:35 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_98502
+06:32:36 used_MiB     0 live_MiB     0 held_MiB    -0 wait_98648
+06:32:37 used_MiB     0 live_MiB     0 held_MiB    -0 run_98797
+06:32:38 used_MiB     0 live_MiB     0 held_MiB    -0 wait_98969
+06:32:39 used_MiB     0 live_MiB     0 held_MiB    -0 wait_99127
+06:32:41 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_99274
+06:32:42 used_MiB     0 live_MiB     0 held_MiB    -0 wait_99414
+06:32:43 used_MiB     0 live_MiB     0 held_MiB    -0 wait_99586
+06:32:44 used_MiB     0 live_MiB     0 held_MiB    -0 wait_99754
+06:32:45 used_MiB     0 live_MiB     0 held_MiB    -0 wait_99928
+06:32:46 used_MiB     0 live_MiB     0 held_MiB    -0 run_100096
+06:32:47 used_MiB     0 live_MiB     0 held_MiB    -0 wait_100268
+06:32:49 used_MiB     0 live_MiB     0 held_MiB    -0 run_100437
+06:32:50 used_MiB     0 live_MiB     0 held_MiB    -0 wait_100622
+06:32:51 used_MiB     0 live_MiB     0 held_MiB    -0 wait_100758
+06:32:52 used_MiB     0 live_MiB     0 held_MiB    -0 wait_100940
+06:32:53 used_MiB     0 live_MiB     0 held_MiB    -0 wait_101016
+06:33:01 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_101197
+06:33:02 used_MiB     0 live_MiB     0 held_MiB    -0 wait_101330
+06:33:03 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_101501
+06:33:04 used_MiB     0 live_MiB     0 held_MiB    -0 wait_101684
+06:33:05 used_MiB     0 live_MiB     0 held_MiB    -0 wait_101793
+06:33:06 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_101936
+06:33:08 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_102070
+06:33:09 used_MiB     0 live_MiB     0 held_MiB    -0 wait_102189
+06:33:10 used_MiB     0 live_MiB     0 held_MiB    -0 wait_102413
+06:33:11 used_MiB     0 live_MiB     0 held_MiB    -0 wait_102553
+06:33:12 used_MiB     0 live_MiB     0 held_MiB    -0 run_102717
+06:33:14 used_MiB     0 live_MiB     0 held_MiB    -0 wait_102915
+06:33:15 used_MiB     0 live_MiB     0 held_MiB    -0 wait_103061
+06:33:16 used_MiB     0 live_MiB     0 held_MiB    -0 wait_103196
+06:33:17 used_MiB     0 live_MiB     0 held_MiB    -0 wait_103376
+06:33:18 used_MiB     0 live_MiB     0 held_MiB    -0 wait_103486
+06:33:19 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_103623
+06:33:20 used_MiB     0 live_MiB     0 held_MiB    -0 wait_103729
+06:33:21 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_103886
+06:33:23 used_MiB     0 live_MiB     0 held_MiB    -0 wait_104046
+06:33:24 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_104203
+06:33:25 used_MiB     0 live_MiB     0 held_MiB    -0 wait_104341
+06:33:26 used_MiB     0 live_MiB     0 held_MiB    -0 wait_104491
+06:33:27 used_MiB     0 live_MiB     0 held_MiB    -0 run_104664
+06:33:28 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_104820
+06:33:30 used_MiB     0 live_MiB     0 held_MiB    -0 wait_104962
+06:33:31 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_105077
+06:33:32 used_MiB     0 live_MiB     0 held_MiB    -0 wait_105222
+06:33:33 used_MiB     0 live_MiB     0 held_MiB    -0 wait_105372
+06:33:34 used_MiB     0 live_MiB     0 held_MiB    -0 wait_105515
+06:33:35 used_MiB     0 live_MiB     0 held_MiB    -0 wait_105623
+06:33:36 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_105767
+06:33:37 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_105941
+06:33:39 used_MiB     0 live_MiB     0 held_MiB    -0 wait_106088
+06:33:40 used_MiB     0 live_MiB     0 held_MiB    -0 wait_106239
+06:33:41 used_MiB     0 live_MiB     0 held_MiB    -0 wait_106395
+06:33:42 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_106574
+06:33:43 used_MiB     0 live_MiB     0 held_MiB    -0 wait_106684
+06:33:45 used_MiB     0 live_MiB     0 held_MiB    -0 wait_106867
+06:33:46 used_MiB     0 live_MiB     0 held_MiB    -0 wait_106979
+06:33:47 used_MiB     0 live_MiB     0 held_MiB    -0 wait_107159
+06:33:48 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_107322
+06:33:49 used_MiB     0 live_MiB     0 held_MiB    -0 wait_107512
+06:33:51 used_MiB     0 live_MiB     0 held_MiB    -0 wait_107654
+06:33:52 used_MiB     0 live_MiB     0 held_MiB    -0 wait_107880
+06:33:53 used_MiB     0 live_MiB     0 held_MiB    -0 wait_108148
+06:33:54 used_MiB     0 live_MiB     0 held_MiB    -0 wait_108393
+06:33:55 used_MiB     0 live_MiB     0 held_MiB    -0 wait_108563
+06:33:56 used_MiB     0 live_MiB     0 held_MiB    -0 wait_108705
+06:33:57 used_MiB     0 live_MiB     0 held_MiB    -0 wait_108885
+06:33:58 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_109063
+06:34:00 used_MiB     0 live_MiB     0 held_MiB    -0 wait_109197
+06:34:01 used_MiB     0 live_MiB     0 held_MiB    -0 wait_109358
+06:34:02 used_MiB     0 live_MiB     0 held_MiB    -0 wait_109506
+06:34:03 used_MiB     0 live_MiB     0 held_MiB    -0 run_109643
+06:34:04 used_MiB     0 live_MiB     0 held_MiB    -0 run_109802
+06:34:05 used_MiB     0 live_MiB     0 held_MiB    -0 wait_109957
+06:34:06 used_MiB     0 live_MiB     0 held_MiB    -0 wait_110219
+06:34:08 used_MiB     0 live_MiB     0 held_MiB    -0 wait_110486
+06:34:09 used_MiB     0 live_MiB     0 held_MiB    -0 wait_110752
+06:34:10 used_MiB     0 live_MiB     0 held_MiB    -0 wait_110889
+06:34:11 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_111033
+06:34:12 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_111176
+06:34:13 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_111348
+06:34:14 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_111479
+06:34:15 used_MiB     0 live_MiB     0 held_MiB    -0 wait_111614
+06:34:17 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_111798
+06:34:18 used_MiB     0 live_MiB     0 held_MiB    -0 wait_111929
+06:34:19 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_112102
+06:34:20 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_112247
+06:34:21 used_MiB     0 live_MiB     0 held_MiB    -0 run_112383
+06:34:22 used_MiB     0 live_MiB     0 held_MiB    -0 wait_112510
+06:34:23 used_MiB     0 live_MiB     0 held_MiB    -0 wait_112681
+06:34:24 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_112814
+06:34:25 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_112981
+06:34:26 used_MiB     0 live_MiB     0 held_MiB    -0 wait_113123
+06:34:27 used_MiB     0 live_MiB     0 held_MiB    -0 wait_113266
+06:34:29 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_113408
+06:34:30 used_MiB     0 live_MiB     0 held_MiB    -0 wait_113548
+06:34:31 used_MiB     0 live_MiB     0 held_MiB    -0 wait_113756
+06:34:32 used_MiB     0 live_MiB     0 held_MiB    -0 wait_113939
+06:34:34 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_114116
+06:34:35 used_MiB     0 live_MiB     0 held_MiB    -0 wait_114290
+06:34:36 used_MiB     0 live_MiB     0 held_MiB    -0 run_114442
+06:34:37 used_MiB     0 live_MiB     0 held_MiB    -0 wait_114607
+06:34:38 used_MiB     0 live_MiB     0 held_MiB    -0 wait_114747
+06:34:39 used_MiB     0 live_MiB     0 held_MiB    -0 wait_114915
+06:34:40 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_115091
+06:34:42 used_MiB     0 live_MiB     0 held_MiB    -0 wait_115318
+06:34:43 used_MiB     0 live_MiB     0 held_MiB    -0 wait_115580
+06:34:44 used_MiB     0 live_MiB     0 held_MiB    -0 wait_115847
+06:34:45 used_MiB     0 live_MiB     0 held_MiB    -0 wait_115981
+06:34:46 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_116153
+06:34:47 used_MiB     0 live_MiB     0 held_MiB    -0 wait_116257
+06:34:48 used_MiB     0 live_MiB     0 held_MiB    -0 run_116409
+06:34:49 used_MiB     0 live_MiB     0 held_MiB    -0 wait_116578
+06:34:51 used_MiB     0 live_MiB     0 held_MiB    -0 run_116738
+06:34:52 used_MiB     0 live_MiB     0 held_MiB    -0 wait_116880
+06:34:53 used_MiB     0 live_MiB     0 held_MiB    -0 wait_117027
+06:34:54 used_MiB     0 live_MiB     0 held_MiB    -0 wait_117160
+06:34:55 used_MiB     0 live_MiB     0 held_MiB    -0 run_117347
+06:34:56 used_MiB     0 live_MiB     0 held_MiB    -0 wait_117508
+06:34:58 used_MiB     0 live_MiB     0 held_MiB    -0 run_117657
+06:34:59 used_MiB     0 live_MiB     0 held_MiB    -0 run_117786
+06:35:00 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_117959
+06:35:01 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_118105
+06:35:02 used_MiB     0 live_MiB     0 held_MiB    -0 wait_118205
+06:35:03 used_MiB     0 live_MiB     0 held_MiB    -0 wait_118349
+06:35:04 used_MiB     0 live_MiB     0 held_MiB    -0 wait_118487
+06:35:05 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_118627
+06:35:06 used_MiB     0 live_MiB     0 held_MiB    -0 wait_118776
+06:35:08 used_MiB     0 live_MiB     0 held_MiB    -0 wait_118951
+06:35:09 used_MiB     0 live_MiB     0 held_MiB    -0 wait_119062
+06:35:10 used_MiB     0 live_MiB     0 held_MiB    -0 wait_119232
+06:35:11 used_MiB     0 live_MiB     0 held_MiB    -0 wait_119379
+06:35:12 used_MiB     0 live_MiB     0 held_MiB    -0 run_119551
+06:35:14 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_119699
+06:35:15 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_119874
+06:35:16 used_MiB     0 live_MiB     0 held_MiB    -0 wait_120105
+06:35:17 used_MiB     0 live_MiB     0 held_MiB    -0 wait_120376
+06:35:18 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_120602
+06:35:19 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_120767
+06:35:20 used_MiB     0 live_MiB     0 held_MiB    -0 wait_120911
+06:35:21 used_MiB     0 live_MiB     0 held_MiB    -0 wait_121047
+06:35:22 used_MiB     0 live_MiB     0 held_MiB    -0 wait_121229
+06:35:23 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_121370
+06:35:25 used_MiB     0 live_MiB     0 held_MiB    -0 wait_121550
+06:35:26 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_121692
+06:35:27 used_MiB     0 live_MiB     0 held_MiB    -0 wait_121863
+06:35:28 used_MiB     0 live_MiB     0 held_MiB    -0 wait_121991
+06:35:29 used_MiB     0 live_MiB     0 held_MiB    -0 wait_122175
+06:35:30 used_MiB     0 live_MiB     0 held_MiB    -0 wait_122308
+06:35:31 used_MiB     0 live_MiB     0 held_MiB    -0 run_122458
+06:35:32 used_MiB     0 live_MiB     0 held_MiB    -0 wait_122627
+06:35:34 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_122766
+06:35:35 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_122912
+06:35:36 used_MiB     0 live_MiB     0 held_MiB    -0 wait_123052
+06:35:37 used_MiB     0 live_MiB     0 held_MiB    -0 wait_123230
+06:35:38 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_123382
+06:35:39 used_MiB     0 live_MiB     0 held_MiB    -0 run_123550
+06:35:40 used_MiB     0 live_MiB     0 held_MiB    -0 wait_123701
+06:35:41 used_MiB     0 live_MiB     0 held_MiB    -0 wait_123888
+06:35:43 used_MiB     0 live_MiB     0 held_MiB    -0 run_124050
+06:35:44 used_MiB     0 live_MiB     0 held_MiB    -0 wait_124201
+06:35:45 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_124380
+06:35:46 used_MiB     0 live_MiB     0 held_MiB    -0 wait_124515
+06:35:47 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_124656
+06:35:48 used_MiB     0 live_MiB     0 held_MiB    -0 wait_124801
+06:35:49 used_MiB     0 live_MiB     0 held_MiB    -0 run_124964
+06:35:50 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_125106
+06:35:51 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_125252
+06:35:53 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_125424
+06:35:54 used_MiB     0 live_MiB     0 held_MiB    -0 wait_125644
+06:35:55 used_MiB     0 live_MiB     0 held_MiB    -0 wait_125912
+06:35:56 used_MiB     0 live_MiB     0 held_MiB    -0 wait_126175
+06:35:57 used_MiB     0 live_MiB     0 held_MiB    -0 run_126317
+06:35:58 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_126469
+06:35:59 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_126602
+06:36:00 used_MiB     0 live_MiB     0 held_MiB    -0 wait_126777
+06:36:01 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_126915
+06:36:03 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_127076
+06:36:04 used_MiB     0 live_MiB     0 held_MiB    -0 wait_127216
+06:36:05 used_MiB     0 live_MiB     0 held_MiB    -0 wait_127365
+06:36:06 used_MiB     0 live_MiB     0 held_MiB    -0 wait_127521
+06:36:07 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_127701
+06:36:08 used_MiB     0 live_MiB     0 held_MiB    -0 wait_127840
+06:36:09 used_MiB     0 live_MiB     0 held_MiB    -0 wait_128009
+06:36:10 used_MiB     0 live_MiB     0 held_MiB    -0 wait_128185
+06:36:11 used_MiB     0 live_MiB     0 held_MiB    -0 run_128358
+06:36:12 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_128508
+06:36:13 used_MiB     0 live_MiB     0 held_MiB    -0 wait_128673
+06:36:15 used_MiB     0 live_MiB     0 held_MiB    -0 run_128846
+06:36:16 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_129021
+06:36:17 used_MiB     0 live_MiB     0 held_MiB    -0 run_129188
+06:36:18 used_MiB     0 live_MiB     0 held_MiB    -0 run_129354
+06:36:19 used_MiB     0 live_MiB     0 held_MiB    -0 run_129501
+06:36:20 used_MiB     0 live_MiB     0 held_MiB    -0 wait_129680
+06:36:22 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_129858
+06:36:23 used_MiB     0 live_MiB     0 held_MiB    -0 rdy_130036
+06:36:24 used_MiB     0 live_MiB     0 held_MiB    -0 wait_130214
+06:36:25 used_MiB     0 live_MiB     0 held_MiB    -0 run_130373
+06:36:26 used_MiB     0 live_MiB     0 held_MiB    -0 run_130518
+06:36:27 used_MiB     0 live_MiB     0 held_MiB    -0 wait_130690
+06:36:29 used_MiB     0 live_MiB     0 held_MiB    -0 wait_130824
+06:36:30 used_MiB     0 live_MiB     0 held_MiB    -0 run_130986

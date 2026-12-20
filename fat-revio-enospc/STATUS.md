@@ -112,3 +112,19 @@ In every FAT-alone phase one instance failed only at the very end with ftruncate
 10-s free-space samples never went below 653304 blocks, so the ENOSPC dip is shorter than 10 s. So: ENOSPC 0 of 3
 alone, 1 of 2 with /boot load. That fits the undertaker mechanism but does not prove it. Next: sample every second
 and read the undertaker's queue (KDL) when ftruncate fails; more runs.
+
+## 1 s samples, 2026-12-20 05:51-06:38 (VM 109, x86_gcc2, main + #1593 + #1615 + block cache v3, 2 runs)
+ut1-remote.sh: undertaker-remote.sh with 1 s samples, plus the KiB in live files under stress-ng's dir (du).
+- du is 0-12 KiB all the time: revio unlinks each file while it is open, so all of its space is in files that are
+  already removed. Each instance writes one 512 MiB file at a time (1 GiB split over 2 instances).
+- FAT alone: used space never above 1.5 GiB (min free 653304; 784376 = the two live files). No ENOSPC.
+- FAT + /boot, run 2: used space climbed in 512 MiB steps to 2.5 GiB (06:27:27) = five 512 MiB files while only two
+  can be open, i.e. three closed, removed files not freed yet. The sampler then stalled for 25 s, both FAT
+  instances failed with ENOSPC (ftruncate), and right after that the FAT disk was empty again. Run 1 peaked at
+  3.1 GiB used (min free 260088) and passed; /boot passed every time. checkfs -c /boot exit 0 before each run.
+Cause: the last close() of a removed file only queues its vnode for the vnode undertaker (bc46fb3e9a, from
+Haiku, Aug 2026); the blocks are freed when the undertaker gets to it. It is one thread for all volumes, and with
+/boot under load it waits in bfs_remove_vnode() for the BFS journal, so FAT's frees wait behind BFS's. Linux and
+the BSDs free an unlinked inode on its last close in the closing thread.
+Fix written: vfs-close-free-removed/ (free directly on the last userland close()). A/B queued on VM 109 (ufx.sh,
+3 runs each). evidence/ut1-1s-samples-109-x86-2026-12-20.txt

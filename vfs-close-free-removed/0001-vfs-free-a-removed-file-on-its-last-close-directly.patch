@@ -1,0 +1,127 @@
+From 5f98b931f5f008c42b63f312a87b11afd849d79d Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 20 Dec 2026 06:44:01 -0600
+Subject: [PATCH] vfs: free a removed file on its last close() directly
+
+When the last reference to a removed file goes away, its vnode is
+queued for the vnode undertaker, which frees it and with it the file's
+blocks. The undertaker is one thread for all volumes. When it waits
+for a busy volume (a BFS removal waiting for the journal, for example),
+the blocks of files that are gone on other volumes are not freed
+either. stress-ng revio unlinks its files while they are open; on a
+4 GiB FAT disk next to such load on /boot, the space of up to five
+512 MiB files that were already closed piled up, and writes failed
+with ENOSPC.
+
+A userland close() or close_range() holds no locks. If it drops the
+last reference to the descriptor, the vnode is now freed right there,
+as unlink() of a closed file does through the file system. Every other
+last reference (I/O completion, page writer, team teardown, kernel
+close) still goes through the undertaker.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ headers/private/kernel/fs/fd.h |  7 +++++--
+ src/system/kernel/fs/fd.cpp    | 14 +++++++++++---
+ src/system/kernel/fs/vfs.cpp   | 11 ++++++++++-
+ 3 files changed, 26 insertions(+), 6 deletions(-)
+
+diff --git a/headers/private/kernel/fs/fd.h b/headers/private/kernel/fs/fd.h
+index 3d52bf0d64..84cab72e7d 100644
+--- a/headers/private/kernel/fs/fd.h
++++ b/headers/private/kernel/fs/fd.h
+@@ -67,8 +67,10 @@ struct file_descriptor {
+ };
+ 
+ 
+-// additional open mode - kernel special
++// additional open modes - kernel special
+ #define O_DISCONNECTED 0x80000000
++#define O_FREE_DIRECTLY 0x40000000
++	// the last put_fd() comes from a userland close(), holding no locks
+ 
+ /* Prototypes */
+ 
+@@ -82,7 +84,8 @@ extern struct file_descriptor *get_fd(const struct io_context *, int);
+ extern struct file_descriptor *get_open_fd(const struct io_context *, int);
+ extern void close_fd(struct io_context *context,
+ 	struct file_descriptor *descriptor);
+-extern status_t close_fd_index(struct io_context *context, int fd);
++extern status_t close_fd_index(struct io_context *context, int fd,
++	bool userClose = false);
+ extern void put_fd(struct file_descriptor *descriptor);
+ extern void disconnect_fd(struct file_descriptor *descriptor);
+ extern void inc_fd_ref_count(struct file_descriptor *descriptor);
+diff --git a/src/system/kernel/fs/fd.cpp b/src/system/kernel/fs/fd.cpp
+index d73e879c9f..ed32cec16f 100644
+--- a/src/system/kernel/fs/fd.cpp
++++ b/src/system/kernel/fs/fd.cpp
+@@ -273,8 +273,14 @@ close_fd(struct io_context* context, struct file_descriptor* descriptor)
+ }
+ 
+ 
++/*!	Removes \a fd from the table, closes it, and puts the table's reference.
++	\a userClose is \c true for close() and close_range() from userland. If
++	that reference is the last one, the descriptor's object is freed in this
++	thread, which holds no locks, so it may be freed directly (see
++	file_free_fd()). The slot is gone: no new reference can appear.
++*/
+ status_t
+-close_fd_index(struct io_context* context, int fd)
++close_fd_index(struct io_context* context, int fd, bool userClose)
+ {
+ 	struct file_descriptor* descriptor = remove_fd(context, fd);
+ 
+@@ -282,6 +288,8 @@ close_fd_index(struct io_context* context, int fd)
+ 		return B_FILE_ERROR;
+ 
+ 	close_fd(context, descriptor);
++	if (userClose && atomic_get(&descriptor->ref_count) == 1)
++		descriptor->open_mode |= O_FREE_DIRECTLY;
+ 	put_fd(descriptor);
+ 		// the reference associated with the slot
+ 
+@@ -901,7 +909,7 @@ common_user_vector_io(int fd, off_t pos, const iovec* userVecs, size_t count,
+ static status_t
+ common_close(int fd, bool kernel)
+ {
+-	return close_fd_index(get_current_io_context(kernel), fd);
++	return close_fd_index(get_current_io_context(kernel), fd, !kernel);
+ }
+ 
+ 
+@@ -915,7 +923,7 @@ common_close_range(u_int minFd, u_int maxFd, int flags, bool kernel)
+ 		// close_fd_index() checks the index against the table under the lock
+ 		maxFd = min_c(maxFd, context->table_size - 1);
+ 		for (u_int fd = minFd; fd <= maxFd; fd++)
+-			close_fd_index(context, fd);
++			close_fd_index(context, fd, !kernel);
+ 	} else {
+ 		WriteLocker locker(context->lock);
+ 		// the table may have been resized: take its size under the lock
+diff --git a/src/system/kernel/fs/vfs.cpp b/src/system/kernel/fs/vfs.cpp
+index d594531b30..85d0f20bff 100644
+--- a/src/system/kernel/fs/vfs.cpp
++++ b/src/system/kernel/fs/vfs.cpp
+@@ -5865,7 +5865,16 @@ file_free_fd(struct file_descriptor* descriptor)
+ 
+ 	if (vnode != NULL) {
+ 		FS_CALL(vnode, free_cookie, descriptor->cookie);
+-		put_vnode(vnode);
++
++		// A removed file's blocks are freed with its vnode, usually by the
++		// vnode undertaker: one thread for all volumes, so behind a busy
++		// volume a disk can fill up with files that are already gone. A
++		// userland close() holds no locks: free the node right here, as
++		// unlink() of a closed file does.
++		const bool freeDirectly
++			= (descriptor->open_mode & O_FREE_DIRECTLY) != 0
++				&& vnode->IsRemoved();
++		dec_vnode_ref_count(vnode, freeDirectly, false);
+ 	}
+ }
+ 
+-- 
+2.56.1.windows.2
+
