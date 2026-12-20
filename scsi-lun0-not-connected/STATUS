@@ -12,7 +12,7 @@ LUN goes into the CDB only for SCSI-2 and older devices (SPC-3 and later reserve
 
 ## Duplicate check, 2026-12-20
 RenkuOS open + merged PRs and main 5e6e94a9e7: not present (device_scan.cpp still breaks on any LUN 0 failure). haiku/haiku: this commit.
-airos-works/haiku: not present. r5-operating-system/r5os: no PR or issue found.
+airos-works/haiku: not present. r5-operating-system/r5os (haiku/src/...): not present, same break at LUN 0 (checked 2026-12-20).
 
 ## Completeness review, 2026-12-20
 - Users of scsi_periph_qual_not_connected: only the new check in device_scan.cpp (ATA and AHCI only set _connected). Changing the enum
@@ -50,3 +50,18 @@ AHCI was not hit (its SATL answer did not disable 10 byte commands). t193 tests 
 R3, disk at virtio-scsi LUN 1 (scsi1 alone): found as /dev/disk/scsi/0/0/1/raw; past-end probe, then io193: mkfs exit 0, 2 x 256
 MiB urandom, remount, md5 same, checkfs exit 0. R4, same build, disk on AHCI: found, mkfs exit 0, md5 same, checkfs exit 0. No
 panic lines. 32-bit done; x86_64 in t194 (VM 108). Run log goes to evidence/ with the t193 rollback.
+
+## REVIEW.md pass, 2026-12-20 (nvmm-audit, commit 8c9bc994ca)
+Intake: Signed-off-by and Assisted-by added; upstream authorship kept (Jérôme Duval); "(cherry picked from commit ce17eedf6b...)"
+as RenkuOS did for eca4edb90f. §1.3: an upstream Haiku cherry-pick into files under the inherited MIT baseline, no new file, no
+Ported-from trailer needed (grandfathered case). Size: 3 files, small. Area: SCSI bus manager = disk discovery for AHCI (boot
+disks on the VMs) and virtio-scsi: boot-path risk, so both arches booted from AHCI with it and I/O tested (32-bit t191/t193 done,
+x86_64 t194 queued). Tier 1: x86 gcc2 built on VM 109, x86_64 on VBox (1 pre-existing warning). 80 columns: 3 upstream lines over
+(kept, stated in PR.md). Section 9:
+- 1 error paths: the new B_ENTRY_NOT_FOUND from scsi_scan_lun() is only a "keep scanning" signal; other errors still end the target.
+- 2 locks: none changed. 3 teardown: the temporary device is freed on the new return as on the old ones (same exit path).
+- 4 lifetimes, 6 integer width, 7 endianness, 8 ABI: nothing new (scsi_cmds.h is a private header; the enum is used in-tree only).
+- 5 device input: the qualifier comes from the device; 001b now continues, 011b still stops, as SPC-4 defines them.
+- 9 idiom: upstream code, reviewed there. 10 tested: in PR.md.
+Real hardware: the laptop's disks are NVMe and usb_disk, neither goes through the SCSI bus manager; AHCI emulation on both VMs is
+the code path. Not fully ready until t194 (x86_64 I/O on LUN 1 and AHCI) is in.
