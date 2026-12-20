@@ -7,3 +7,9 @@ to do: Revert plan, PR.md, stress tests and REVIEW.md still open; not submitted.
 2026-12-16: now exercised on VM 108: 175 'could not read block' lines in one unplug round (run-v-0058 r1), the disk was still cleaned up.
 
 2026-12-16, 32-bit: VM 109 (x86_gcc2), joint build with the other #1448 fixes and perf-scaling's four page writer/vnode fixes on main 4641666a1f, proven loaded before every round: USB unplug during a copy 5 of 5 clean (3 with a running unmount), boot disk file intact 5 of 5, 1200 image mounts ok, no panic. Soak by perf-scaling on the same build: 6 x 300 s, 572 copies, 0 bad. Not tested alone, no stock 32-bit control. Still open: 64-bit soak of the full set, REVIEW.md, PR.md.
+
+## New evidence, 2026-12-20 (nvmm-audit, t193 R2, VM 109 x86 gcc2): mkfs hangs for good without this fix
+Kernel main 76688df9fd (no #1592) + bfs with bfs-init-remove-vnode: mkfs on a disk whose read of block 524289 failed never returned;
+KDL bt: block_cache_delete + 0x100 waiting on busy_reading_condition <- DeviceOpener::~DeviceOpener <- Volume::Initialize: the
+failed read left busy_reading_count at 1. Evidence: bfs-init-remove-vnode/evidence/t193-R2-mkfs-hang-kdl-bt-2026-12-20.txt.
+t195 (32-bit) and t194 (x86_64) repeat it with #1592 in the kernel. Not yet added to the PR (only after the repeat, as agreed).
