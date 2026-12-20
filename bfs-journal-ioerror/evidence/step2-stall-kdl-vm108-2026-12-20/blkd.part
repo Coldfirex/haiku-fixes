@@ -1,0 +1,30 @@
+blkd() { # <variant>: case B with the creates in the background; at the stall, KDL stacks through the monitor
+	local v=$1 f=$OUT/blkd-$1.txt o s1 s2 p last same=0 t=0 team ids kd=$OUT/kdl-$1
+	verify $v; up bi.sh
+	$ROOT "rm -f $RAW; truncate -s 256M $RAW" || die "raw"
+	bootas plain prep-$v-d || die "no boot (prep)"
+	o=$(T=300 VQ "sh ~/jr/bi.sh prep"); echo "$o" > $f; log "blkd $v prep: $(echo "$o" | grep 'PREP\|SECTORS\|FAIL\|NODEV' | tr '\n' ' ')"
+	s1=$(echo "$o" | sed -n 's/^SECTORS bitmap \([0-9]*\) root \([0-9]*\)$/\1/p'); s2=$(echo "$o" | sed -n 's/^SECTORS bitmap \([0-9]*\) root \([0-9]*\)$/\2/p')
+	[ -n "$s1" ] && [ -n "$s2" ] || die "prep failed"
+	printf '[inject-error]\nevent = "write_aio"\nerrno = "5"\nsector = "%s"\n\n[inject-error]\nevent = "write_aio"\nerrno = "5"\nsector = "%s"\n' $s1 $s2 | $ROOT "cat > $CONF"
+	bootas err err-$v-d || die "no boot (err)"
+	verify $v
+	VQ "rm -f /tmp/bprog ~/jr/errB.out; (nohup sh ~/jr/bi.sh err B > ~/jr/errB.out 2>&1 &); sleep 2; echo started" > /dev/null
+	while [ $t -lt 900 ]; do sleep 20; t=$((t+20)); p=$(VQ "cat /tmp/bprog 2>/dev/null; grep -c 'creates rc' ~/jr/errB.out" | tr '\n' ' ')
+		case "$p" in *" 1 "*|*" 1") log "blkd $v: creates finished: $p"; break;; esac
+		if [ "$p" = "$last" ]; then same=$((same+20)); [ $same -ge 60 ] && break; else same=0; last=$p; fi; done
+	log "blkd $v: progress (last create, failed creates, done) '$p' after $t s, unchanged for $same s"
+	o=$(VQ "cat ~/jr/errB.out; echo '--- syslog'; tail -400 /var/log/syslog | grep -a 'bfs-test\|bfs:\|journal\|transaction\|could not write\|nvme' | tail -40; echo '--- ps'; ps | grep -a 'perl\|sync\| sh ' | grep -v grep")
+	echo "== err (live)" >> $f; echo "$o" >> $f; log "blkd $v: detach notes $(echo "$o" | grep -c 'bfs-test: detached'), log: $(echo "$o" | sed -n '/^--- syslog/,/^--- ps/p' | grep -v '^---' | tail -4 | tr -s ' ' | tr '\n' '|' | cut -c1-400)"
+	team=$(echo "$o" | sed -n '/^--- ps/,$p' | grep -a 'perl' | head -1 | awk '{print $(NF-3)}')
+	log "blkd $v: perl team '$team'; entering KDL"
+	bash kdlrun.sh $ID $SER $kd-1.txt "<enter-kdl>" "  " "threads $team " "threads 1 " > /dev/null
+	ids=$( { grep -a " $team  *[a-z]" $kd-1.txt | grep -a "perl" ; grep -a "bfs log flusher\|block notifier\|page writer: /dev/disk/nvme/1" $kd-1.txt; } | awk '{print $2}' | sort -un | tr '\n' ' ')
+	log "blkd $v: threads to trace: $ids"
+	set -- ; for i in $ids; do set -- "$@" "bt $i "; done
+	bash kdlrun.sh $ID $SER $kd-2.txt "  " "$@" "block_caches " > /dev/null
+	bash kdlrun.sh $ID $SER $kd-3.txt "  " "continue " > /dev/null
+	log "blkd $v: KDL saved ($(cat $kd-*.txt | wc -l) lines): $(grep -a ' <kernel\| </boot' $kd-2.txt | grep -av 'reschedule\|thread_block\|x86_64_syscall\|common_thread' | awk '{$1=$2=$3=$4=""; print}' | head -14 | tr -s ' ' | tr '\n' '|' | cut -c1-900)"
+	bootas plain check-$v-d || die "no boot (check)"
+	o=$(T=600 VQ "sh ~/jr/bi.sh check B" 2>&1); echo "== check" >> $f; echo "$o" >> $f
+	log "blkd $v check: $(echo "$o" | grep 'intact\|DAMAGED\|missing\|many:\|checkfs exit\|not allocated\|already set\|could be freed\|invalid\|MOUNT FAILED' | tr -s '\t ' ' ' | tr '\n' '|')"; }

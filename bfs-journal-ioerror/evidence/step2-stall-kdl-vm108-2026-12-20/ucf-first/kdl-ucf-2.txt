@@ -1,0 +1,40 @@
+0xffffffff9dd7cc40    160  waiting   sem       971                   -  90  0xffffffff8115d000    1  /dev/net/virtio/0 reader
+0xffffffff9df85880    162  waiting   sem       995                   -  15  0xffffffff81176000    1  loop consumer
+0xffffffff9df81e80    214  waiting   sem       1504                  -  20  0xffffffff8116c000    1  ps2 service
+0xffffffff9e3f3c40    493  waiting   sem       3059                  -  10  0xffffffff9c016000    1  bfs log flusher
+kdebug> 
+kdebug> bt 17
+stack trace for thread 17 "block notifier/writer"
+    kernel stack: 0xffffffff811cf000 to 0xffffffff811d4000
+frame                       caller             <image>:function + offset
+ 0 ffffffff811d3c10 (+ 144) ffffffff800aa88d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff811d3c60 (+  80) ffffffff800938bf   <kernel_x86_64> thread_block_with_timeout + 0xdf
+ 2 ffffffff811d3d00 (+ 160) ffffffff8007860e   <kernel_x86_64> switch_sem_etc + 0x2de
+ 3 ffffffff811d3fb0 (+ 688) ffffffff80054bb0   <kernel_x86_64> block_notifier_and_writer(void*) + 0x40
+ 4 ffffffff811d3fd0 (+  32) ffffffff80096358   <kernel_x86_64> common_thread_entry(void*) + 0x38
+ 5 0000000000000000 (+   0) ffffffff811d3fe0   159:block notifier/writer_17_kstack@0xffffffff811cf000 + 0x4fe0
+kdebug> bt 49
+stack trace for thread 49 "page writer: /dev/disk/nvme/1/r"
+    kernel stack: 0xffffffff8acb9000 to 0xffffffff8acbe000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8acbde00 (+ 144) ffffffff800aa88d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff8acbde50 (+  80) ffffffff800938bf   <kernel_x86_64> thread_block_with_timeout + 0xdf
+ 2 ffffffff8acbdeb0 (+  96) ffffffff8006006b   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0x13b
+ 3 ffffffff8acbdfb0 (+ 256) ffffffff8015f12a   <kernel_x86_64> ModifiedPageQueue::_PageWriter() + 0x6ea
+ 4 ffffffff8acbdfd0 (+  32) ffffffff80096358   <kernel_x86_64> common_thread_entry(void*) + 0x38
+ 5 0000000000000000 (+   0) ffffffff8acbdfe0   259:page writer: /dev/disk/nvme/1/r@0xffffffff8acb9000 + 0x4fe0
+kdebug> bt 63
+stack trace for thread 63 "bfs log flusher"
+    kernel stack: 0xffffffff8028a000 to 0xffffffff8028f000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8028eec0 (+ 144) ffffffff800aa88d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff8028eef0 (+  48) ffffffff800937c6   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff8028ef90 (+ 160) ffffffff80078775   <kernel_x86_64> switch_sem_etc + 0x445
+ 3 ffffffff8028efb0 (+  32) ffffffff8168a43f   <bfs> Journal::_LogFlusher(void*) + 0x1f
+ 4 ffffffff8028efd0 (+  32) ffffffff80096358   <kernel_x86_64> common_thread_entry(void*) + 0x38
+ 5 0000000000000000 (+   0) ffffffff8028efe0   391:bfs log flusher_63_kstack@0xffffffff8028a000 + 0x4fe0
+kdebug> block_caches
+Block caches:
+  0xffffffff809b9398
+  0xffffffff8254be08
+kdebug> 

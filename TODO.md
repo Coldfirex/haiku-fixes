@@ -369,9 +369,9 @@ hf bfs-new-inode-abort/ (78d61d29a1). Tests queued on VM 108.
 
 Fix written, not submitted: hf bfs-journal-ioerror/ (rebased as bfs-journal-ioerror-v5 on #1718 v5 + #1656).
 Step 2 under the kernel (blkdebug, VM 108): case A (failed write-backs) base panics, fix survives read-only.
-OPEN: case B (3000 creates, no sync, failed write-backs) stops at 905 files on BOTH builds: likely the log fills
-and no space can be freed while blocks 1/2057 cannot be written; the fix's "sync frees no log space" commit
-does not catch it. Next: KDL stacks at the stall (VM 108 queued), then fix; then 32-bit, crash campaigns, soak.
+Case B stalled on both builds: explained 2026-12-20 as the stock 2732 nvme_disk missing #1513 (lost
+notification of a partly failed bounced write). Next: rerun A and B with nvme_disk from main in the test
+package, then 32-bit, crash campaigns, soak.
 
 Seen 2026-12-01 on the laptop when the stuck USB disk (see the XHCI entry)
 was unplugged: PANIC: last transaction (20440) still open! in

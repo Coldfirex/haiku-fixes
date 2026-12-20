@@ -1,0 +1,82 @@
+0xffffffff9ddfa0c0    158  waiting   sem       960                   -  90  0xffffffff81844000    1  /dev/net/virtio/0 reader
+0xffffffff80db91c0    160  waiting   sem       980                   -  15  0xffffffff8184e000    1  loop consumer
+0xffffffff9e301040    205  waiting   sem       1418                  -  20  0xffffffff819a8000    1  ps2 service
+0xffffffff9e302d40    490  waiting   sem       3014                  -  10  0xffffffff81bd9000    1  bfs log flusher
+kdebug> 
+kdebug> bt 17
+stack trace for thread 17 "block notifier/writer"
+    kernel stack: 0xffffffff811cf000 to 0xffffffff811d4000
+frame                       caller             <image>:function + offset
+ 0 ffffffff811d3c10 (+ 144) ffffffff800aa88d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff811d3c60 (+  80) ffffffff800938bf   <kernel_x86_64> thread_block_with_timeout + 0xdf
+ 2 ffffffff811d3d00 (+ 160) ffffffff8007860e   <kernel_x86_64> switch_sem_etc + 0x2de
+ 3 ffffffff811d3fb0 (+ 688) ffffffff80054bb0   <kernel_x86_64> block_notifier_and_writer(void*) + 0x40
+ 4 ffffffff811d3fd0 (+  32) ffffffff80096358   <kernel_x86_64> common_thread_entry(void*) + 0x38
+ 5 0000000000000000 (+   0) ffffffff811d3fe0   159:block notifier/writer_17_kstack@0xffffffff811cf000 + 0x4fe0
+kdebug> bt 49
+stack trace for thread 49 "page writer: /dev/disk/nvme/1/r"
+    kernel stack: 0xffffffff8acb9000 to 0xffffffff8acbe000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8acbde00 (+ 144) ffffffff800aa88d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff8acbde50 (+  80) ffffffff800938bf   <kernel_x86_64> thread_block_with_timeout + 0xdf
+ 2 ffffffff8acbdeb0 (+  96) ffffffff8006006b   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0x13b
+ 3 ffffffff8acbdfb0 (+ 256) ffffffff8015f12a   <kernel_x86_64> ModifiedPageQueue::_PageWriter() + 0x6ea
+ 4 ffffffff8acbdfd0 (+  32) ffffffff80096358   <kernel_x86_64> common_thread_entry(void*) + 0x38
+ 5 0000000000000000 (+   0) ffffffff8acbdfe0   259:page writer: /dev/disk/nvme/1/r@0xffffffff8acb9000 + 0x4fe0
+kdebug> bt 63
+stack trace for thread 63 "bfs log flusher"
+    kernel stack: 0xffffffff8028a000 to 0xffffffff8028f000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8028eec0 (+ 144) ffffffff800aa88d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff8028eef0 (+  48) ffffffff800937c6   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff8028ef90 (+ 160) ffffffff80078775   <kernel_x86_64> switch_sem_etc + 0x445
+ 3 ffffffff8028efb0 (+  32) ffffffff81689d5f   <bfs> Journal::_LogFlusher(void*) + 0x1f
+ 4 ffffffff8028efd0 (+  32) ffffffff80096358   <kernel_x86_64> common_thread_entry(void*) + 0x38
+ 5 0000000000000000 (+   0) ffffffff8028efe0   391:bfs log flusher_63_kstack@0xffffffff8028a000 + 0x4fe0
+kdebug> bt 495
+stack trace for thread 495 "perl"
+    kernel stack: 0xffffffff9c016000 to 0xffffffff9c01b000
+      user stack: 0x00007fcd3da04000 to 0x00007fcd41a04000
+frame                       caller             <image>:function + offset
+ 0 ffffffff9c01a560 (+ 144) ffffffff800aa88d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff9c01a590 (+  48) ffffffff800937c6   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff9c01a5f0 (+  96) ffffffff8005fff9   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0xc9
+ 3 ffffffff9c01a670 (+ 128) ffffffff800ecf7c   <kernel_x86_64> IORequest::Wait(unsigned int, long) + 0x6c
+ 4 ffffffff9c01a7e0 (+ 368) ffffffff801289a8   <kernel_x86_64> vfs_write_pages + 0xc8
+ 5 ffffffff9c01a8e0 (+ 256) ffffffff8011295b   <kernel_x86_64> file_vector_io(file_descriptor*, long, iovec const*, int, bool) + 0x17b
+ 6 ffffffff9c01a940 (+  96) ffffffff80104b96   <kernel_x86_64> common_vector_io(int, long, iovec const*, unsigned long, bool, bool) + 0x126
+ 7 ffffffff9c01a960 (+  32) ffffffff80105d81   <kernel_x86_64> _kern_writev + 0x31
+ 8 ffffffff9c01a980 (+  32) ffffffff80198859   <kernel_x86_64> writev_pos + 0x19
+ 9 ffffffff9c01aaf0 (+ 368) ffffffff8168927f   <bfs> Journal::_WriteTransactionToLog[clone .localalias] () + 0x49f
+10 ffffffff9c01ab30 (+  64) ffffffff81688d07   <bfs> Journal::Unlock[clone .localalias] (Transaction*, bool) + 0x37
+11 ffffffff9c01abc0 (+ 144) ffffffff81692d0a   <bfs> bfs_create(fs_volume*, fs_vnode*, char const*, int, int, void**, long*) + 0x20a
+12 ffffffff9c01ad70 (+ 432) ffffffff8011b375   <kernel_x86_64> file_create_vnode(vnode*, char const*, int, int, bool) + 0x235
+13 ffffffff9c01aec0 (+ 336) ffffffff8011eb22   <kernel_x86_64> file_create(int, char*, int, int, bool) + 0x62
+14 ffffffff9c01af20 (+  96) ffffffff801252a4   <kernel_x86_64> _user_open + 0xd4
+15 ffffffff9c01af30 (+  16) ffffffff80172cf8   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff9c01af30 (end = 0xffffffff9c01aff8)
+ rax 0x72                  rbx 0x7fcd41a03a03        rcx 0x12403eeae0c
+ rdx 0x641                 rsi 0x2a54c47b70          rdi 0xffffff9c
+ rbp 0x7fcd41a037b0         r8 0x0                    r9 0x8080808080808080
+ r10 0x1a4                 r11 0x202                 r12 0x1b6
+ r13 0x0                   r14 0x2a54c47b70          r15 0x601
+ rip 0x12403eeae0c         rsp 0x7fcd41a03748     rflags 0x202
+ vector: 0x63, error code: 0x0
+16 00007fcd41a037b0 (+   0) 0000012403eeae0c   </boot/system/lib/libroot.so> _kern_open + 0x0c
+17 00007fcd41a037e0 (+  48) 00000180754246ee   </boot/system/lib/perl5/5.44.0/x> Perl_debstack (nearest) + 0xeb9
+18 00007fcd41a03850 (+ 112) 0000018075473b5f   </boot/system/lib/perl5/5.44.0/x> PerlIOUnix_open + 0xd7
+19 00007fcd41a038e0 (+ 144) 0000018075472c0e   </boot/system/lib/perl5/5.44.0/x> PerlIOBuf_open + 0x150
+20 00007fcd41a03980 (+ 160) 00000180754753d9   </boot/system/lib/perl5/5.44.0/x> PerlIO_openn + 0x1a8
+21 00007fcd41a03a50 (+ 208) 00000180754256f7   </boot/system/lib/perl5/5.44.0/x> Perl_debstack (nearest) + 0x1ec2
+22 00007fcd41a03ad0 (+ 128) 00000180754cfa8a   </boot/system/lib/perl5/5.44.0/x> Perl_sortsv (nearest) + 0x26f1
+23 00007fcd41a03af0 (+  32) 0000018075531ef9   </boot/system/lib/perl5/5.44.0/x> Perl_runops_standard + 0x16
+24 00007fcd41a03b80 (+ 144) 0000018075415b5b   </boot/system/lib/perl5/5.44.0/x> perl_run + 0x282
+25 00007fcd41a03bd0 (+  80) 000001e2458d2db8   </boot/system/bin/perl> main + 0xd3
+26 00007fcd41a03c00 (+  48) 000001e2458d2cbe   </boot/system/bin/perl> _start + 0x3e
+27 00007fcd41a03c30 (+  48) 0000002ef92b1975   </boot/system/runtime_loader> runtime_loader + 0x115
+28 0000000000000000 (+   0) 00007fffdcfcb258   <commpage> commpage_thread_exit + 0x00
+kdebug> block_caches
+Block caches:
+  0xffffffff809b9398
+  0xffffffff9dec4ab8
+kdebug> 
