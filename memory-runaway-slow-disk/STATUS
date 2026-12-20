@@ -37,3 +37,10 @@ RenkuOS PRs: nothing found. 32-bit paging (32bit, PAE) and arm64 to check.
 Linux frees page tables at munmap (free_pgtables with floor/ceiling of neighbouring VMAs); FreeBSD frees a page-table page when
 its last entry is removed (pmap_unwire_ptp). Both only after the TLB shootdown (paging-structure caches).
 The page-writer spam and the slow USB disk are not the cause (separate bugs).
+
+## Timeline from the time-stamped laptop syslog (16M x 8 settings kept the pre-freeze log), 2026-12-20
+08:14:51 free 95 MB (sysinfo), ssh still answered. 08:14:59 first "low resource pages: critical -> normal/note" lines, after
+66 min of steady leaking. 08:15:17 last syslog line (the syslog daemon can no longer allocate); ping kept answering, ssh not.
+So the low-resource manager warned 18 s before the end and could free nothing (the pages were wired page tables). Its
+thresholds (and the absence of any warning while wired pages grew from 1 to 31 GiB) are a separate, smaller question.
+Laptop power cycled by the user 08:34, stock 3092 restored check ok, released 08:35.
