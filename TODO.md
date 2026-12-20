@@ -650,12 +650,8 @@ for the interface lock in Interface::AddressForDestination <- datalink_is_local_
 net_server, DHCPv6, Tracker and Deskbar wait on "net interfaces". A reset fixed it. SLAAC came with #947; no
 open PR or issue found (searched 2026-12-19). Evidence: net-slaac-deadlock/evidence/. Not started.
 
-## 32-bit: trfs (so2) makes VM 109 stop answering, intermittently (found 2026-12-19, nvmm-audit)
-so2/trfs (file-cache-disable-endless-flush/tests) on VM 109 x86_gcc2, scratch disk on sata0 (QEMU AHCI, cache=none, spinning host disk).
-Tally: main 4 of 4 hung; main + #1593 3 of 5 hung (t179-t181); #1593 + page-writer-failed-writes 0 of 2; #1593 + #1658 0 of 1.
-t181 (listimage saved in the same boot): the CPU sampled with interrupts off sits right after an AHCI MMIO register read, every time:
-AHCIPort::ExecuteSataRequest+0x149 (port CMD read in FlushPostedWrites) or AHCIController::Interrupt+0x1f (HBA IS read). No lock
-waiter (t180 thread list: trfs threads in cvar:I/O). So the guest waits on QEMU's AHCI emulation: likely host side (QEMU AHCI /
-BQL under the fsync flood on the spinning disk), not a RenkuOS bug. Next: same so2 with the scratch disk on virtio-scsi or NVMe
-(VM config change: own snapshot, restore after); if that passes, record it as a VM 109 test-setup caveat and stop chasing it.
-Evidence: page-writer-failed-writes/evidence/t177..t181 files (t181-trfs-ahci-32bit-2026-12-20.txt names the addresses).
+
+## 32-bit: a disk on Proxmox virtio-scsi-pci (scsi1) is not seen by VM 109 (found 2026-12-20, nvmm-audit)
+t183: the 4 GiB scratch zvol moved from sata0 to scsi1 (scsihw virtio-scsi-pci, q35); after a cold start /dev/disk listed only
+the IDE boot disk and the CD. The same zvol as an emulated NVMe device (t184) was found. Not checked yet whether virtio_scsi
+loaded or failed (no syslog kept). Next: same config, read the boot syslog for virtio/virtio_scsi lines, compare with x86_64 VM 108.

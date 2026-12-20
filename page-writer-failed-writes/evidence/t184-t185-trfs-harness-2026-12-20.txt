@@ -1,0 +1,136 @@
+t184/t185, VM 109 x86_gcc2, 2026-12-20 (nvmm-audit): the so2/trfs 'hangs' of t177-t184 were a test-harness bug.
+poll() counted an empty so2 output file as a missed answer; so2 writes nothing until trfs ends (120 s), so 3 empty polls 30 s apart
+declared the VM dead and reset it. A ping + ssh-banner logger and a separate ssh login probe ran alongside.
+
+== t184 (kernel p3 13393007 + bfs main, scratch zvol served as emulated NVMe; t183: virtio-scsi disk not seen by the 32-bit guest)
+disks: /dev/disk/nvme/0/raw /dev/disk/scsi/0/0/0/raw /dev/disk/scsi/0/1/0/raw        Device: /dev/disk/scsi/0/0/0/1
+scratch device on NVMe: /dev/disk/nvme/0/raw
+c1 loaded: kernel 13393007 (want 13393007), bfs 03eb478a (want 03eb478a)
+so2-c1: VM NOT ANSWERING 00:57:41
+c1: EIP 8016ecb1 in kernel_x86
+c1: EIP 8016ecb1 in kernel_x86
+c1 syslog panic lines: 0
+c2 loaded: kernel 13393007 (want 13393007), bfs 03eb478a (want 03eb478a)
+so2-c2: VM NOT ANSWERING 01:00:35
+c2: EIP 8016ecb1 in kernel_x86
+c2: EIP 8016ecb1 in kernel_x86
+c2 syslog panic lines: 0
+c3 loaded: kernel 13393007 (want 13393007), bfs 03eb478a (want 03eb478a)
+so2-c3: VM NOT ANSWERING 01:03:28
+c3: EIP 80149754 in kernel_x86
+c3: EIP 8016ecb1 in kernel_x86
+c3 syslog panic lines: 0
+after rollback: kernel 5106ec28 (want 5106ec28), bfs aa58bc87 (want aa58bc87), devel 2 (want 2), my snapshot left 0, ~/b184 left 0, serial lines 0, config (want sata0 1, args 0, unused 0): sata0 1, args 0, unused 0
+c1 so2 output left on the VM after the 'hang' (read after the reset):
+  trfs 120 s ... errors: write 641 (641 short, 0 failed), trfs exit 0, checkfs exit 0, SO2END
+ping/ssh-banner log during c2 and c3 'not answering' (count, time of first, ping ok, banner):
+     20 1 SSH-
+      2 0 none
+      1 0 SSH-
+     60 1 SSH-
+      2 0 none
+      1 0 SSH-
+     20 1 SSH-
+      2 0 none
+      1 0 SSH-
+     49 1 SSH-
+
+== t185 (kernel main 3e87b746 + bfs main 03eb478a, original AHCI scratch disk, reset only after 30 misses)
+c1 loaded: kernel 3e87b746 (want 3e87b746), bfs 03eb478a (want 03eb478a)
+c1 so2: trfs 120 s, 4 files: writes 209314, fsync 26205, msync 6550, ftruncate 78920; errors: write 328, fsync 0, msync 0, ftruncate 0
+c1 so2: write errors split: 328 short (returned 0 to 65535 bytes, shortest 0), 0 failed (-1)
+c1 so2: trfs exit 0
+c1 so2: trfs took 120 s for 120 s asked; syslog grew 432 KiB
+c1 so2: failed-page lines by message (all syslogs, 12283 new; rotation may hide some):
+c1 so2:   12283 KERN: PageWriteWrapper: Failed to write page P: General system error
+c1 so2: checkfs:
+c1 so2:         12 nodes checked,
+c1 so2: 	0 blocks not allocated,
+c1 so2: 	0 blocks already set,
+c1 so2: 	0 blocks could be freed
+c1 so2: 	files		4
+c1 so2: 	directories	4
+c1 so2: 	attributes	0
+c1 so2: 	attr. dirs	0
+c1 so2: 	indices		4
+c1 so2: 	direct block runs		15 (21.14 MiB)
+c1 so2: 	indirect block runs		0 (in 0 array blocks, 0 bytes)
+c1 so2: 	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+c1 so2: checkfs exit 0
+c1 so2: unmounted after checkfs
+c1 so2: SO2END
+c1 /boot latency: 27 samples, max fsync_boot 1 s, max ls 0 s
+c1 polls: 2 missed, slowest 40 s
+c1 syslog panic lines: 0
+c2 loaded: kernel 3e87b746 (want 3e87b746), bfs 03eb478a (want 03eb478a)
+c2 so2: trfs 120 s, 4 files: writes 197472, fsync 24729, msync 6181, ftruncate 76208; errors: write 363, fsync 0, msync 0, ftruncate 0
+c2 so2: write errors split: 363 short (returned 0 to 65535 bytes, shortest 0), 0 failed (-1)
+c2 so2: trfs exit 0
+c2 so2: trfs took 120 s for 120 s asked; syslog grew -165 KiB
+c2 so2: failed-page lines by message (all syslogs, -2083 new; rotation may hide some):
+c2 so2:   10200 KERN: PageWriteWrapper: Failed to write page P: General system error
+c2 so2: checkfs:
+c2 so2:         12 nodes checked,
+c2 so2: 	0 blocks not allocated,
+c2 so2: 	0 blocks already set,
+c2 so2: 	0 blocks could be freed
+c2 so2: 	files		4
+c2 so2: 	directories	4
+c2 so2: 	attributes	0
+c2 so2: 	attr. dirs	0
+c2 so2: 	indices		4
+c2 so2: 	direct block runs		17 (18.79 MiB)
+c2 so2: 	indirect block runs		0 (in 0 array blocks, 0 bytes)
+c2 so2: 	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+c2 so2: checkfs exit 0
+c2 so2: unmounted after checkfs
+c2 so2: SO2END
+c2 /boot latency: 62 samples, max fsync_boot 1 s, max ls 1 s
+c2 polls: 3 missed, slowest 1 s
+c2 syslog panic lines: 0
+poll log (MISS in 1 s = file still empty, the VM answered):
+01:13:05 poll so2-c1: 1 s, MISS
+01:14:15 poll so2-c1: 40 s, MISS
+01:14:46 poll so2-c1: 1 s, ok
+01:15:21 poll so2-c2: 1 s, MISS
+01:15:52 poll so2-c2: 1 s, MISS
+01:16:23 poll so2-c2: 1 s, MISS
+01:16:53 poll so2-c2: 0 s, ok
+01:17:24 poll so2-c2: 1 s, ok
+separate ssh login probe during c2 (rc 124 = 45 s timeout):
+01:15:07 rc 0 1 s: OK|
+01:15:18 rc 0 1 s: OK|
+01:15:29 rc 0 1 s: OK|
+01:15:40 rc 0 0 s: OK|
+01:15:51 rc 0 0 s: OK|
+01:16:47 rc 124 45 s: OK|
+01:16:58 rc 0 1 s: OK|
+01:17:09 rc 0 1 s: OK|
+01:17:20 rc 0 1 s: OK|
+01:17:41 rc 255 11 s: ssh: connect to host HOST port 22: Connection timed out|
+01:18:01 rc 0 10 s: OK|
+01:18:13 rc 0 1 s: OK|
+ping/ssh-banner summary over t185 (count, ping ok, banner):
+      1 0 SSH-
+      5 0 none
+    173 1 SSH-
+after rollback: kernel 5106ec28 (want 5106ec28), bfs aa58bc87 (want aa58bc87), devel 2 (want 2), my snapshot left 0, ~/b185 left 0, serial lines 0
+
+== Which earlier verdicts came from the empty-output poll (answers to the PR watcher's questions)
+Every 'VM NOT ANSWERING' so2 verdict in my outputs came from that poll (all 9; t177-t184 use the same poll()):
+t177.out:so2-m: VM NOT ANSWERING 21:38:58
+t177.out:so2-we: VM NOT ANSWERING 21:48:34
+t178.out:so2-ms: VM NOT ANSWERING 23:18:18
+t180.out:so2-c: VM NOT ANSWERING 00:10:19
+t181.out:so2-c1: VM NOT ANSWERING 00:22:53
+t181.out:so2-c2: VM NOT ANSWERING 00:25:46
+t184.out:so2-c1: VM NOT ANSWERING 00:57:41
+t184.out:so2-c2: VM NOT ANSWERING 01:00:35
+t184.out:so2-c3: VM NOT ANSWERING 01:03:28
+Main-kernel so2 verdicts among them: t177 'm' and t178 'ms' (main 76688df9fd); t180/t181 used main + #1593 (p3).
+The 'main 4 of 4' in earlier notes was loosely counted: the other two were t176, where so2 ran in one blocking ssh call
+(timeout 300 s) and printed nothing on the 'we' kernel (the cause was never shown; most likely the same slow-login timeout),
+and t176 'm' never ran so2 at all ('NOT BACK after m install': no ssh after the reboot). None is evidence of a hang.
+Registers (qm monitor) and the KDL thread lists were all taken by dead() AFTER the poll had declared the VM dead, i.e. of a
+running system interrupted at a random moment: the AHCI register-read EIPs (t181) and the trfs threads in ftruncate/pwrite
+(t177/t178) are snapshots of normal work, and both CPUs in HLT (t184) is an idle moment. No lock waiter was ever found.

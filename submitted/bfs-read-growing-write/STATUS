@@ -11,3 +11,13 @@ Test, VM 109 x86_gcc2, trfs 120 s (4 threads: 64 KiB pwrite + fsync/msync, a thr
 exit 0. Same kernel with bfs main 03eb478a: 337 short writes of 241599 (t179); the t180 control boot hung (separate 32-bit trfs
 hang, TODO). Not covered: O_TRUNC truncation in bfs_open() and Inode::Create() (TODO). Could go into the PR as a test line.
 Evidence: page-writer-failed-writes/evidence/t180-trfs-32bit-2026-12-20.txt, t179-so2-split-32bit-2026-12-19.txt.
+
+## 2026-12-20: withdrawn, the 32-bit trfs "hang" was a test-harness bug (t184, t185)
+There was no hang. My poll counted an empty so2 output file as a missed answer, and so2 writes nothing until trfs ends
+(120 s), so 3 empty polls 30 s apart declared VM 109 dead and the script reset a working VM. t184: ping and the ssh banner
+answered all through the "not answering" periods, and the c1 run had finished (checkfs exit 0) before the reset. t185, main
+3e87b746 + bfs main on the original AHCI disk, with a reset only after 30 misses: 2 of 2 so2 runs finished (trfs exit 0,
+checkfs exit 0), /boot fsync and listing at most 1 s, ssh logins 0-1 s with one of 9 probes over 45 s. All earlier hang
+results and the per-kernel tallies (t177-t184) are void; the AHCI register-read addresses were just where a busy CPU was.
+The short-write counts and the failed-page log counts came from finished runs and stand.
+Evidence: page-writer-failed-writes/evidence/t184-t185-trfs-harness-2026-12-20.txt.
