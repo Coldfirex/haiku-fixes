@@ -21,3 +21,19 @@ Evidence: evidence/t198-*.txt (memory every 30 s, captures at +42 min and +63 mi
 3. Why does the page daemon / low-resource manager not warn or act before RAM is gone?
 Next: A/B on a VM with the scratch disk throttled to USB speed (px-throttle.sh), page_stats from KDL over serial; then the
 same with page-writer-truncated-transfer to see how much the spam adds.
+
+## CAUSE FOUND 2026-12-20 08:20-08:40: page tables are never freed on munmap
+KDL page_stats on the hung laptop (user photo): total 8910592, WIRED 8233220 (31.4 GiB), unused 676065, active 687, inactive 89,
+cached 10, MODIFIED 2, free 519; 21 threads waiting for 5 pages each; avail 32856543232. So not modified pages: wired pages
+outside any area. b196 had shown it: iomix alone grew "used" ~600 MB/min, trfs and hdd stayed flat, freed when iomix ended.
+stress-ng iomix's rd_wr_mmap worker maps 128 single pages (MAP_SHARED|MAP_ANONYMOUS, an fd that is ignored), writes, msyncs,
+munmaps, every 0.1 s. Micro test evidence/mmleak.c on VBox (stock 3092 x86_64, 4 GiB), 500 rounds x 128 maps:
+variants 1-7 (anon shared/private, with/without fd, with/without msync, file mapping): +362 MB each, back at process exit;
+variant 8, the same at one MAP_FIXED address: +3 pages. Cause: user mmap() places each area at a random address
+(randomization over the user space), each needs new page-table pages (PT, PD, PDPT: ~1.45 per map on average), and
+X86VMTranslationMap64Bit frees page tables only in its destructor (address-space deletion); Unmap/UnmapPages/UnmapArea never
+free an emptied table. Same in haiku/haiku, airos-works/haiku, r5os (extra frees there are only the 2 MB standby table).
+RenkuOS PRs: nothing found. 32-bit paging (32bit, PAE) and arm64 to check.
+Linux frees page tables at munmap (free_pgtables with floor/ceiling of neighbouring VMAs); FreeBSD frees a page-table page when
+its last entry is removed (pmap_unwire_ptp). Both only after the TLB shootdown (paging-structure caches).
+The page-writer spam and the slow USB disk are not the cause (separate bugs).
