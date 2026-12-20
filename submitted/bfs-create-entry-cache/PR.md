@@ -1,5 +1,5 @@
 Title: bfs: don't cache the ID of a file that wasn't created
-Branch: bfs-create-entry-cache (on main 76688df9fd)
+Branch: bfs-create-entry-cache (1c15c0f0e3 on main 76688df9fd)
 
 When several threads create the same file at the same time, the ones that lose can make other threads' `open()` of that name fail with "General system error", and BFS logs lines like
 
@@ -24,20 +24,22 @@ Revert the two commits (independent of each other and of other PRs; nothing on d
 
 ## How this was tested
 
-PENDING: x86 gcc2.
-
-x86_64 (VM), main 76688df9fd with #1511, #1532 and #1657 in both builds (so that the soak doesn't stop on the bugs they fix), so only this change differs. A small reproducer, `cerace.c` (4 threads create with `O_CREAT | O_EXCL` and unlink 4 names, 2 threads open them), 60 s per round, fresh volume, `checkfs` after each round:
+On main 76688df9fd, x86_64 (VM on SSD) and x86 gcc2 (VM on a spinning disk), with #1511, #1532 and #1657 in both builds (so that the soak doesn't stop on the bugs they fix), so only this change differs. A small reproducer, `cerace.c` (4 threads create with `O_CREAT | O_EXCL` and unlink 4 names, 2 threads open them), 60 s per round, fresh volume, `checkfs` after each round:
 
 | per round | without | with this change |
 |---|---|---|
-| `open()` fails with "General system error" | 138, 177, 157 | 0, 2, 1 |
-| "inode at N requested!" | 11, 0, 0 | 0, 0, 0 |
+| `open()` fails with "General system error", x86_64 | 138, 177, 157 | 0, 2, 1 |
+| same, x86 gcc2 | 193, 164, 209 | 7, 6, 4 |
+| "inode at N requested!", x86_64 | 11, 0, 0 | 0, 0, 0 |
+| same, x86 gcc2 | 0, 0, 10 | 0, 0, 0 |
 | `checkfs` | clean | clean |
 
-- In 8 more rounds with the change: no "inode at N requested!" at all, and 0 to 3 of these errors per round (about 1 in 20 million operations). These leftover ones don't come from this bug: they come with no bad ID, and with the kernel's B_ERROR returns on the open path logged, none of them fired. Their cause is still open.
-- stress-ng soak with the change (filerace, dir, rename, xattr, dentry, metamix, 2 runs of 1 minute each): all completed, `checkfs` clean after each run.
-- Builds without warnings in `src/add-ons/kernel/file_systems/bfs`.
+- In 8 more rounds with the change on x86_64: no "inode at N requested!" at all, and 0 to 3 of these errors per round. So with the change 0 to 7 remain per round (about 20 million operations), against 138 to 209 without. These leftover ones don't come from this bug: they come with no bad ID, and when the kernel's B_ERROR returns on the open path were logged (x86_64), none of them fired. Their cause is still open.
+- stress-ng soak with the change (filerace, dir, rename, xattr, dentry, metamix, 2 runs of 1 minute each), on both: all completed, `checkfs` clean after each run.
+- Builds without warnings in `src/add-ons/kernel/file_systems/bfs` on both.
 
 ## Known limits
 
 - `open()` of a name that another thread is unlinking can still fail with `EBUSY` or `B_BAD_DATA` (about 100 per round in the test above, with and without this change): the entry cache still has the name of a file that is being deleted. That is a separate problem in how removed vnodes are looked up, not touched here.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)

@@ -1,4 +1,4 @@
-State: TESTING (x86_64 done, 32-bit and soak open). Branch bfs-create-entry-cache (local), 2 commits on main 76688df9fd, 1 file, +7 -4.
+State: SUBMITTED as #1737 (2026-12-19).
 
 What: bfs_create() called entry_cache_add() before it knew whether Inode::Create() had worked, and entry_cache_remove()
 on failure. On failure *_vnodeID is never set: it is the VFS caller's uninitialized ino_t (create_vnode()), in practice a
@@ -59,3 +59,7 @@ completeness review + REVIEW.md, PR.md (Found by / POSIX open() / Linux d_instan
 2026-12-19 17:05 PR.md drafted (How this was tested: x86 gcc2 PENDING).
 Completeness review: siblings: all 12 entry_cache_add() calls in bfs read (create, create_symlink, create_dir, create_special_node, lookup, link-less rename paths, unlink/remove_dir failure re-adds): only bfs_create() added an unset id; bfs_remove_dir() restored ".." wrong (2nd commit). rootfs adds vnode->id of nodes it has. Error paths: Create OK + file_cache_disable() failed: no add now, else branch removes the name (as before) and the vnode reference is #1656's fix (merges cleanly). Locks: unchanged (add still inside the transaction, before Done()). 32/64-bit: no width change. Style: 80 columns, tabs, comment accurate. Merges cleanly with #1494 #1511 #1532 #1656 #1657 #1718.
 REVIEW.md: 1.1 Signed-off-by and 1.2 Assisted-by on both commits; 1.4/1.5 PR.md; 2: 1 file, +7 -4 (routine); 4: file system = high-risk path, needs the second approval; Tier 1: x86_64 done, x86 gcc2 PENDING (VM 109 queued). Section 9: (1) error paths as above; (2) no new lock, nothing sleeps under a spinlock; (3) teardown: none; (4) lifetimes: no new reference (the failure path used to cache an id with no vnode behind it, now nothing); (5) no on-disk input; (6) ino_t unchanged; (7) none; (8) no ABI change; (9) tree style; (10) reproducer, before/after counts, soak in PR.md.
+
+2026-12-19 18:05 x86 gcc2 (VM 109, spinning disk; evidence/x86-gcc2-vm109-2026-12-19/): B_ERROR per round main 193/164/209, fix 7/6/4; bad id requests main 0/0/10, fix 0; EBUSY ~110-130 and B_BAD_DATA 2-6 on both (the separate race); checkfs clean every round; soak of the fix all 12 completed, checkfs 0/0/0. PR.md filled in (leftover with the fix: 0-7 per round, 32-bit higher than x86_64).
+READY: both Tier 1 targets, soak, checkfs, REVIEW.md, duplicate check, revert plan, PR.md. Real hardware not relevant (a race in the entry cache between threads; no device behaviour involved).
+2026-12-19 18:08: OPENED as RenkuOS/Source#1737 (branch Coldfirex:bfs-create-entry-cache = 1c15c0f0e3 on main 76688df9fd), by the auto-open rule (fully ready).

@@ -35,7 +35,7 @@ Priority order (proposal):
  2. Package Kit: .hpkg / .hpkr readers. Done 2026-12-13: fuzz/hpkg/ (P1, P2); submitted 2026-12-14:
     #1428 (hpkg-strings-count), #1429 (hpkg-heap-chunk-count). Item 3 (BFS images): 20 PRs submitted
     2026-12-15, #1492-#1496 and #1498-#1512. Open there: none (T and the image-file deadlock: #1666; U: index misses = #1494,
-    bad inode ids = bfs-create-entry-cache, testing). Record: fuzz/bfs/REVIEW-STATUS.md.
+    bad inode ids = #1737). Record: fuzz/bfs/REVIEW-STATUS.md.
  3. Kernel file systems from disk images: BFS first (crafted image mounted on a scratch VM/USB, never a boot
     disk), then FAT, ext2, ISO9660/UDF, NTFS; plus attribute/index/query parsing. Kernel crashes: VM 108/109
     snapshots, KDL output captured.
