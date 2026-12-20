@@ -22,18 +22,25 @@ Revert the commit (independent of other PRs; nothing on disk changes). `open()` 
 
 ## How this was tested
 
-On main 76688df9fd with #1511, #1532, #1657 and #1737 in both builds (so that the soak doesn't stop on the bugs they fix, and #1737's errors don't mix in), so only this change differs; kernel and bfs built and installed for each build, and checked by md5 at the loaded paths. `cerace.c`, 60 s per round, fresh volume, `checkfs` after each round:
+On main 76688df9fd, x86_64 (VM on SSD) and x86 gcc2 (VM on a spinning disk), with #1511, #1532, #1657 and #1737 in both builds (so that the soak doesn't stop on the bugs they fix, and #1737's errors don't mix in), so only this change differs; kernel and bfs built and installed for each build, and checked by md5 at the loaded paths. `cerace.c`, 60 s per round, fresh volume, `checkfs` after each round:
 
 | per round | without | with this change |
 |---|---|---|
 | `open()` fails with `EBUSY`, x86_64 | 118, 132, 120 | 0, 0, 0 |
 | `open()` fails with `B_BAD_DATA`, x86_64 | 11, 9, 3 | 0, 0, 0 |
 | `open()` fails with "General system error", x86_64 | 0, 3, 2 | 0, 0, 0 |
-| same three, x86 gcc2 | PENDING | PENDING |
+| `open()` fails with `EBUSY`, x86 gcc2 | 89, 124, 121 | 0, 0, 0 |
+| `open()` fails with `B_BAD_DATA`, x86 gcc2 | 5, 5, 4 | 0, 0, 0 |
+| `open()` fails with "General system error", x86 gcc2 | 4, 1, 4 | 0, 0, 0 |
 | `checkfs` | clean | clean |
 
-- About 20 million operations per round on x86_64 with and without the change (19.6-19.9 million with it, 20.1-21.9 million without).
-- stress-ng soak with the change (filerace, dir, rename, xattr, dentry, metamix, 2 runs of 1 minute each): x86_64 all completed, `checkfs` clean after each run; x86 gcc2 PENDING.
-- Builds without warnings in `src/system/kernel/fs`: PENDING (count both arches in the next runs).
+- 18.6 to 21.9 million operations per round, with and without the change, on both.
+- The "General system error" cases are most likely the same race: #1737 left a few of them per round, and with this change there were none in 6 rounds.
+- stress-ng soak with the change (filerace, dir, rename, xattr, dentry, metamix, 2 runs of 1 minute each), on both: all completed, `checkfs` clean after each run.
+- Builds without warnings in `src/system/kernel/fs`: x86 gcc2 0 warnings; x86_64 PENDING.
+
+## Known limits
+
+- Once in about 56 million operations, on x86 gcc2 and in the build without this change, BFS logged "inode at N requested!" with an ID whose upper 32 bits were all set. That is a separate, still open problem; this change neither causes nor hides it (BFS logs the line before the VFS falls back).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

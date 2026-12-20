@@ -637,3 +637,4 @@ vm-write-error fix alike: about 1.3 per second of 64 KiB pwrite()s at offsets be
 errno 0, while a second thread ftruncate()s the same file every 1-5 ms (2309 of 295814 in 30 min). POSIX allows a short
 write only for lack of space, a signal or a size limit; Linux writes it fully (and extends the file). Not looked into yet:
 file_cache.cpp write path vs Inode::SetFileSize (does the write clip itself to a size read before the cut?).
+- BFS/VFS (finding W, owner bfs-reset): rare "inode at N requested!" with N = 0xffffffff0010000a (upper half all ones) on x86 gcc2 with #1737, 1 in ~56 M cerace operations (vfs-entry-cache-stale-hit/STATUS 20:38). Next: stack of the request on 32-bit (arch_get_stack_trace, symbolize offline).
