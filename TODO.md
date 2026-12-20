@@ -622,7 +622,7 @@ Seen once; cause not found yet. Owner perf-scaling.
 
 - FAT: stress-ng --revio ENOSPC on a fresh 4 GiB FAT32 volume (fat-revio-enospc/STATUS.md), perf-scaling.
 
-## BFS: open() of a name being unlinked fails with EBUSY or B_BAD_DATA FIX: vfs-entry-cache-stale-hit (x86_64 tested: 0 errors; 32-bit next).
+## BFS: open() of a name being unlinked fails with EBUSY or B_BAD_DATA FIX: #1738 (submitted/vfs-entry-cache-stale-hit).
 
 Seen 2026-12-19 with bfs-create-entry-cache/cerace.c (4 threads create+unlink, 2 open the same 4 names) on main and
 with that fix: per 60 s round dozens of open() failures with EBUSY (get_vnode() gives up on the busy vnode of a file
@@ -637,4 +637,4 @@ vm-write-error fix alike: about 1.3 per second of 64 KiB pwrite()s at offsets be
 errno 0, while a second thread ftruncate()s the same file every 1-5 ms (2309 of 295814 in 30 min). POSIX allows a short
 write only for lack of space, a signal or a size limit; Linux writes it fully (and extends the file). Not looked into yet:
 file_cache.cpp write path vs Inode::SetFileSize (does the write clip itself to a size read before the cut?).
-- BFS/VFS (finding W, owner bfs-reset): rare "inode at N requested!" with N = 0xffffffff0010000a (upper half all ones) on x86 gcc2 with #1737, 1 in ~56 M cerace operations (vfs-entry-cache-stale-hit/STATUS 20:38). Next: stack of the request on 32-bit (arch_get_stack_trace, symbolize offline).
+- BFS/VFS (finding W, owner bfs-reset): rare "inode at N requested!" with N = 0xffffffff0010000a (upper half all ones) on x86 gcc2 with #1737, 1 in ~56 M cerace operations (submitted/vfs-entry-cache-stale-hit/STATUS 20:38). Next: stack of the request on 32-bit (arch_get_stack_trace, symbolize offline).
