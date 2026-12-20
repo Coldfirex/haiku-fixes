@@ -651,7 +651,11 @@ net_server, DHCPv6, Tracker and Deskbar wait on "net interfaces". A reset fixed 
 open PR or issue found (searched 2026-12-19). Evidence: net-slaac-deadlock/evidence/. Not started.
 
 ## 32-bit: trfs (so2) makes VM 109 stop answering, intermittently (found 2026-12-19, nvmm-audit)
-so2/trfs (file-cache-disable-endless-flush/tests) on VM 109 x86_gcc2, AHCI scratch disk: main 4 of 4 hung, main + #1593 1 of 2,
-#1593 + page-writer-failed-writes 0 of 2, #1593 + #1658 0 of 1. Not a lock deadlock (t180 KDL thread list): trfs threads wait on
-cvar:I/O, scsi scheduler ready, one CPU spins with interrupts off in an add-on at 0x8163830x. Next: save listimage 1 in the same boot,
-more runs per kernel, compare the AHCI timeout item. Evidence: page-writer-failed-writes/evidence/t177..t180 files.
+so2/trfs (file-cache-disable-endless-flush/tests) on VM 109 x86_gcc2, scratch disk on sata0 (QEMU AHCI, cache=none, spinning host disk).
+Tally: main 4 of 4 hung; main + #1593 3 of 5 hung (t179-t181); #1593 + page-writer-failed-writes 0 of 2; #1593 + #1658 0 of 1.
+t181 (listimage saved in the same boot): the CPU sampled with interrupts off sits right after an AHCI MMIO register read, every time:
+AHCIPort::ExecuteSataRequest+0x149 (port CMD read in FlushPostedWrites) or AHCIController::Interrupt+0x1f (HBA IS read). No lock
+waiter (t180 thread list: trfs threads in cvar:I/O). So the guest waits on QEMU's AHCI emulation: likely host side (QEMU AHCI /
+BQL under the fsync flood on the spinning disk), not a RenkuOS bug. Next: same so2 with the scratch disk on virtio-scsi or NVMe
+(VM config change: own snapshot, restore after); if that passes, record it as a VM 109 test-setup caveat and stop chasing it.
+Evidence: page-writer-failed-writes/evidence/t177..t181 files (t181-trfs-ahci-32bit-2026-12-20.txt names the addresses).

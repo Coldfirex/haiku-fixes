@@ -147,3 +147,7 @@ patch. Full KDL thread list (first time): no lock waiter; 4 trfs threads wait on
 with interrupts off at 0x81638303 (0x81638309 in t178 ms), an add-on below bfs. Looks like a 32-bit I/O stall on the AHCI scratch disk
 (see the AHCI timeout item), not the page writer. Next: listimage 1 saved in the same boot to name the add-on, more runs.
 Evidence: page-writer-failed-writes/evidence/t180-trfs-32bit-2026-12-20.txt.
+
+- 2026-12-20 t181: #1593 alone hung 2 of 3 more (3 of 5 total); every hang EIP is just after an AHCI MMIO register read (ExecuteSataRequest
+  FlushPostedWrites / AHCIController::Interrupt). Likely QEMU AHCI on the spinning host disk, not the page writer. TODO item has the plan.
+  Evidence: evidence/t181-trfs-ahci-32bit-2026-12-20.txt

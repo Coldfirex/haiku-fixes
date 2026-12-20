@@ -1,0 +1,184 @@
+# t181, VM 109 (x86_gcc2), 2026-12-20: kernel p3 13393007 (main 76688df9fd + #1593) + bfs main 03eb478a, one install, so2 (trfs 120 s) x3.
+# Each run saved 'listimage 1' first; hang EIPs mapped to their image. ahci md5 bdf411e2 (stock 2732).
+stock kernel_x86 5106ec28 bfs aa58bc87
+copy kernel.p3: 13393007 13393007
+copy bfs.main: 03eb478a 03eb478a
+copy symcheck.sh: 11a46f6d 11a46f6d
+copy trfs.c: a06d73b9 a06d73b9
+copy so2.sh: faadd92a faadd92a
+tools built: 1
+sym bfs.main on kernel.p3: undefined 154, missing 0
+SYMOK
+skipping guest filesystem freeze - disabled in VM options
+snapshotting 'drive-ide0' (Storage:vm-109-disk-0)
+snapshotting 'drive-sata0' (Storage:vm-109-disk-1)
+update VM 109: -vga std
+pkg c rc 0 version	r1~beta6_hrev60072_2732-9884
+devel left 0
+== 00:20:04 install c: kernel.p3 + bfs.main
+marker 1
+A reboot is necessary to complete the installation process.
+c1 loaded: kernel 13393007 (want 13393007), bfs 03eb478a (want 03eb478a)
+so2-c1: VM NOT ANSWERING 00:22:53
+qm> info registers -a
+qm> registers: 0 CPU(s) with EDI=0x3f8 (KDL polling COM1)
+EIP=81638309 EFL=00200002 [-------] CPL=0 II=0 A20=1 SMM=0 HLT=0
+EIP=8016ecb1 EFL=00000246 [---Z-P-] CPL=0 II=0 A20=1 SMM=0 HLT=1
+qm> qm> screendump /tmp/d-so2-c1.ppm
+qm> qm> sendkey alt-sysrq-d
+qm> qm> sendkey t
+qm> qm> screendump /tmp/b-so2-c1.ppm
+qm> screen saved: shot-d-so2-c1.png
+screen saved: shot-b-so2-c1.png
+so2-c1: back after warm reset
+previous_syslog: 13860 lines kept
+13829: 9 816f3a78 (+  80) 800b6d64   <kernel_x86> kernel_debugger_loop(char const*: 0x0 "<NULL>", char const*: 0x801f7680 "»:oÅån≠Å", char*: 0x816f3ac8, in
+13830:10 816f3ac8 (+  80) 800b700f   <kernel_x86> kernel_debugger_internal(char const*: 0x0 "<NULL>", char const*: 0xdfca8b80 "XrhÅÃÃÃÃÃÃÃÃ ŸﬂË¬ˆi", char*: 0x
+13831:11 816f3ae8 (+  32) 800b73d1   <kernel_x86> kernel_debugger + 0x21
+c1: images saved before the run: 66 lines
+c1: EIP 81638309 in ahci
+c1: EIP 8016ecb1 in kernel_x86
+c1 syslog panic lines: 0
+c2 loaded: kernel 13393007 (want 13393007), bfs 03eb478a (want 03eb478a)
+so2-c2: VM NOT ANSWERING 00:25:46
+qm> info registers -a
+qm> registers: 0 CPU(s) with EDI=0x3f8 (KDL polling COM1)
+EIP=81635def EFL=00200082 [--S----] CPL=0 II=0 A20=1 SMM=0 HLT=0
+EIP=8016ecb1 EFL=00000246 [---Z-P-] CPL=0 II=0 A20=1 SMM=0 HLT=1
+qm> qm> screendump /tmp/d-so2-c2.ppm
+qm> qm> sendkey alt-sysrq-d
+qm> qm> sendkey t
+qm> qm> screendump /tmp/b-so2-c2.ppm
+qm> screen saved: shot-d-so2-c2.png
+screen saved: shot-b-so2-c2.png
+so2-c2: back after warm reset
+previous_syslog: 14268 lines kept
+14254: 9 81004dc8 (+  80) 800b6d64   <kernel_x86> kernel_debugger_loop(char const*: 0x0 "<NULL>", char const*: 0x801f7680 "N", char*: 0x81004e18, int32: 
+14255:10 81004e18 (+  80) 800b700f   <kernel_x86> kernel_debugger_internal(char const*: 0x0 "<NULL>", char const*: 0x82ccd3fc "", char*: 0x81004e78, int32:
+14256:11 81004e38 (+  32) 800b73d1   <kernel_x86> kernel_debugger + 0x21
+c2: images saved before the run: 66 lines
+c2: EIP 81635def in ahci
+c2: EIP 8016ecb1 in kernel_x86
+c2 syslog panic lines: 0
+c3 loaded: kernel 13393007 (want 13393007), bfs 03eb478a (want 03eb478a)
+c3 so2: trfs 120 s, 4 files: writes 247067, fsync 30920, msync 7727, ftruncate 86194; errors: write 294, fsync 0, msync 0, ftruncate 0
+c3 so2: trfs exit 0
+c3 so2: trfs took 120 s for 120 s asked; syslog grew -257 KiB
+c3 so2: failed-page lines by message (all syslogs, 3390 new; rotation may hide some):
+c3 so2:    6926 KERN: PageWriteWrapper: Failed to write page P: General system error
+c3 so2: checkfs:
+c3 so2:         12 nodes checked,
+c3 so2: 	0 blocks not allocated,
+c3 so2: 	0 blocks already set,
+c3 so2: 	0 blocks could be freed
+c3 so2: 	files		4
+c3 so2: 	directories	4
+c3 so2: 	attributes	0
+c3 so2: 	attr. dirs	0
+c3 so2: 	indices		4
+c3 so2: 	direct block runs		16 (21.20 MiB)
+c3 so2: 	indirect block runs		0 (in 0 array blocks, 0 bytes)
+c3 so2: 	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+c3 so2: checkfs exit 0
+c3 so2: unmounted after checkfs
+c3 so2: SO2END
+c3 syslog panic lines: 0
+== 00:29:58 rollback
+status: stopped
+`-> pre-base-update-claude      2026-12-07 12:15:56     Before base update to hrev60072_2027 (Claude alan-53, agreed with BFS side). KEEP until BFS stock baselines rerun on the new base.
+ `-> current                                            You are here!
+after rollback: kernel 5106ec28 (want 5106ec28), bfs aa58bc87 (want aa58bc87), devel 2 (want 2), my snapshot left 0, ~/b181 left 0, serial lines 0
+T181END
+
+# c1 registers
+CPU#0
+EAX=0000c017 EBX=8163d680 ECX=00000002 EDX=82c976c0
+ESI=00000001 EDI=82c976d0 EBP=81b96cd4 ESP=81b96c8c
+EIP=81638309 EFL=00200002 [-------] CPL=0 II=0 A20=1 SMM=0 HLT=0
+CPU#1
+EAX=00000000 EBX=00000001 ECX=00000000 EDX=801e09dc
+ESI=8110a203 EDI=00000000 EBP=81ad6fe4 ESP=81ad6fd8
+EIP=8016ecb1 EFL=00000246 [---Z-P-] CPL=0 II=0 A20=1 SMM=0 HLT=1
+
+# c2 registers
+CPU#0
+EAX=00000001 EBX=8163d680 ECX=00000000 EDX=cd6ff000
+ESI=82f7a170 EDI=828b3000 EBP=81004ef8 ESP=81004ed0
+EIP=81635def EFL=00200082 [--S----] CPL=0 II=0 A20=1 SMM=0 HLT=0
+CPU#1
+EAX=00000000 EBX=00000001 ECX=00000000 EDX=801e09dc
+ESI=8110a203 EDI=00000000 EBP=81ad6fe4 ESP=81ad6fd8
+EIP=8016ecb1 EFL=00000246 [---Z-P-] CPL=0 II=0 A20=1 SMM=0 HLT=1
+
+# ahci offsets (nm/objdump on VM 109, stock ahci bdf411e2):
+# 0x5309 = AHCIPort::ExecuteSataRequest+0x149, just after 'mov 0x18(%eax),%eax' (read of port CMD in FlushPostedWrites, interrupts off)
+# 0x2def = AHCIController::Interrupt+0x1f, just after 'mov 0x8(%edx),%eax' (read of the HBA interrupt status register)
+
+# images-c1.txt:
+
+KERNEL TEAM:
+   ID       Text       Data  Seq#      Init# Name
+--------------------------------------------------------------------------------
+    1 0x80000000 0x801cc000     0          0 kernel_x86
+   21 0x81884000 0x81889000     0          0 x86
+   26 0x81852000 0x81860000     0          0 usb
+   27 0x8183d000 0x81851000     0          0 uhci
+   28 0x8183b000 0x8183c000     0          0 smbios
+   31 0x81827000 0x8182d000     0          0 scsi_periph
+   32 0x81823000 0x81826000     0          0 scsi_disk
+   33 0x8181f000 0x81822000     0          0 scsi_cd
+   34 0x81816000 0x8181e000     0          0 scsi
+   35 0x81806000 0x81815000     0          0 pci
+   37 0x81788000 0x817fc000     0          0 packagefs
+   44 0x81752000 0x81753000     0          0 isa
+   46 0x81743000 0x81744000     0          0 ide_isa
+   52 0x81715000 0x8172b000     0          0 ehci
+   53 0x8170a000 0x81714000     0          0 efi_gpt
+   54 0x81708000 0x81709000     0          0 dpc
+   55 0x8164f000 0x81687000     0          0 bfs
+   58 0x8163e000 0x81647000     0          0 ata
+   59 0x81633000 0x8163d000     0          0 ahci
+   60 0x815f1000 0x81631000     0          0 acpi
+   61 0x00000000 0x00000000     0          0 commpage
+  186 0x8182e000 0x81835000     0          0 /boot/system/add-ons/kernel/drivers/disk/virtual/ram_disk
+  217 0x81648000 0x8164a000     0          0 /boot/system/add-ons/kernel/drivers/dev/pty
+  218 0x8172c000 0x81734000     0          0 /boot/system/add-ons/kernel/generic/tty
+  219 0x81bfd000 0x81bfe000     0          0 /boot/system/add-ons/kernel/drivers/dev/null
+  220 0x81836000 0x81837000     0          0 /boot/system/add-ons/kernel/drivers/dev/dprintf
+  221 0x817ff000 0x81801000     0          0 /boot/system/add-ons/kernel/drivers/dev/console
+  872 0x81802000 0x81804000     0          0 /boot/system/add-ons/kernel/cpu/generic_x86
+  876 0x81838000 0x81839000     0          0 /boot/system/add-ons/kernel/debugger/usb_keyboard
+  877 0x8164b000 0x8164c000     0          0 /boot/system/add-ons/kernel/debugger/run_on_exit
+  878 0x8164d000 0x8164e000     0          0 /boot/system/add-ons/kernel/debugger/invalidate_on_exit
+  879 0x81735000 0x81737000     0          0 /boot/system/add-ons/kernel/debugger/hangman
+  880 0x81964000 0x819d6000     0          0 /boot/system/add-ons/kernel/debugger/disasm
+  881 0x81754000 0x81763000     0          0 /boot/system/add-ons/kernel/debugger/demangle
+  883 0x81738000 0x8173a000     0          0 /boot/system/add-ons/kernel/bus_managers/random
+  933 0x8173b000 0x8173d000     0          0 /boot/system/add-ons/kernel/drivers/power/acpi_button
+13984 0xcd7ad000 0xcd7d6000     0          0 /boot/system/add-ons/kernel/file_systems/ramfs
+14206 0x819da000 0x819fa000     0          0 /boot/system/add-ons/kernel/network/stack
+14207 0xcd7d8000 0xcd7da000     0          0 /boot/system/add-ons/kernel/network/notifications
+14212 0x8177b000 0x8177e000     0          0 /boot/system/add-ons/kernel/network/policy
+14219 0x8177f000 0x81782000     0          0 /boot/system/add-ons/kernel/bluetooth/btCoreData
+14220 0x81783000 0x81786000     0          0 /boot/system/add-ons/kernel/bluetooth/hci
+14368 0x81764000 0x8176b000     0          0 /boot/system/add-ons/kernel/network/protocols/udp
+14369 0x81861000 0x8186c000     0          0 /boot/system/add-ons/kernel/network/protocols/ipv4
+14371 0x8176c000 0x8176d000     0          0 /boot/system/add-ons/kernel/network/devices/loopback
+14372 0x8176e000 0x8176f000     0          0 /boot/system/add-ons/kernel/network/datalink_protocols/loopback_frame
+14373 0x8186d000 0x81878000     0          0 /boot/system/add-ons/kernel/network/protocols/ipv6
+14375 0x81770000 0x81773000     0          0 /boot/system/add-ons/kernel/busses/virtio/virtio_pci
+14376 0x81879000 0x8187f000     0          0 /boot/system/add-ons/kernel/bus_managers/virtio
+14422 0xcd7db000 0xcd7df000     0          0 /boot/system/add-ons/kernel/drivers/network/virtio_net
+14784 0x81880000 0x81882000     0          0 /boot/system/add-ons/kernel/network/devices/ethernet
+14785 0xcd7e0000 0xcd7e4000     0          0 /boot/system/add-ons/kernel/network/datalink_protocols/arp
+14786 0x81774000 0x81775000     0          0 /boot/system/add-ons/kernel/network/datalink_protocols/ethernet_frame
+14805 0xcd7ed000 0xcd7f1000     0          0 /boot/system/add-ons/kernel/network/datalink_protocols/ipv6_datagram
+14808 0x819fb000 0x819fd000     0          0 /boot/system/add-ons/kernel/network/protocols/icmp
+14816 0x81688000 0x81697000     0          0 /boot/system/add-ons/kernel/network/protocols/tcp
+15277 0x81a68000 0x81a6d000     0          0 /boot/system/add-ons/kernel/drivers/dev/graphics/vesa
+15373 0x81a6e000 0x81a7e000     0          0 /boot/system/add-ons/kernel/drivers/dev/input/usb_hid
+15384 0x81a7f000 0x81a8c000     0          0 /boot/system/add-ons/kernel/bus_managers/ps2
+15385 0x81a8d000 0x81a9b000     0          0 /boot/system/add-ons/kernel/drivers/dev/input/bluetooth_hid
+15634 0x81a9c000 0x81aa0000     0          0 /boot/system/add-ons/kernel/drivers/dev/bus/usb_raw
+15915 0x81aa1000 0x81aaf000     0          0 /boot/system/add-ons/kernel/drivers/dev/audio/hmulti/hda
+16063 0x81ab0000 0x81abe000     0          0 /boot/system/add-ons/kernel/network/protocols/unix
