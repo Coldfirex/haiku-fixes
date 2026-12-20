@@ -667,3 +667,10 @@ LUN loop when LUN 0 is not found; scsi_scan_lun() treats an INQUIRY answer with 
 the same as no target. Linux scans sparse LUNs / uses REPORT LUNS (SPC-4 6.33), which QEMU answers at LUN 0. Fix idea: break only
 when the target does not answer at all (TUR selection timeout or no INQUIRY), keep scanning when LUN 0 answers "no LU". Before fixing:
 duplicate search; test on VM 108/109 with scsi1 only, and scsi0+scsi1 (regression). Evidence: page-writer-failed-writes/evidence/t186-virtio-scsi-2026-12-20.txt, t189-virtio-scsi-x86_64-2026-12-20.txt.
+
+## Block cache: write-back error message prints errno (bfs-reset, 2026-12-20)
+block_cache.cpp BlockWriter::_WriteBlocks(): on a short or failed writev_pos() it logs strerror(errno), but in the
+kernel writev_pos() returns the error and errno is not set, so the log says "could not write back N blocks (start
+block B): No error", and a negative result's own error code is replaced by B_IO_ERROR. Behaviour is otherwise right
+(the write counts as failed). Small cleanup: use the returned value when negative. Seen in the blkdebug runs above.
+Not started.
