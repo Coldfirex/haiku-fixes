@@ -26,3 +26,21 @@ length becomes 0x10000: a 64 KiB DMA vec over a 4 KiB page.
 Root cause: TranslateNext caps totalLength at max_transfer_size without the partial-begin block, which dmaLength counts but
 the data does not (blockSize for a write, partialBegin rounded to the alignment for a read). The maxOperationLength cap right
 after it does subtract partialBegin. Fix: the same for max_transfer_size, plus stop the loop if the cut ever leaves 0.
+
+## t209 T2: the whole chain in one trace (evidence/t209-T2-panic-trace.txt)
+  TRACE209: vec 27 base 0x2f450000 maxLength 0x1f3 transferLeft 0x1f3 dmaLength 0x1fe00 max_transfer 0x1fe00 cut 1
+            length 0x0 -> 0x10000 boundary 0x10000
+  TRACE208: write request partialBegin 499 (= 0x1f3, the bytes left), dma[29] 0x2f450000 length 0x10000, then the ASSERT.
+
+## Fix: branch dma-transfer-size-partial, commit faf78110b9 on main fbc6824e22 (worktree wtdma)
+"kernel/device_manager: count the partial begin against the transfer size": totalLength = min(RemainingBytes,
+max_transfer_size - partialBegin) (as the maxOperationLength cap does), and break if the transfer-size cut leaves 0.
+1 file, +9 -1. dma_resources.cpp is the same in 76688df9fd and fbc6824e22.
+
+## Duplicate check, 2026-12-20
+RenkuOS PRs (all states) "max_transfer_size", "partial begin", "TranslateNext", "dma_resources", "bounce buffer transfer size":
+none (#1513, #1155, #837 are other TranslateNext callers' fixes). RenkuOS main fbc6824e22: unfixed. haiku/haiku master: unfixed
+(same lines). airos-works/haiku master: unfixed (its a08e634830 bounds the low-address bounce, another case; 419f9a769d is an
+I/O scheduler stall with partial-block writes, worth reading for #14869). r5-operating-system/r5os main (haiku/ and
+distro/kernel/ copies): unfixed.
+Next: t210 (32-bit: fix + TRACE210 once, pure fix twice), x86_64 run, completeness review, REVIEW.md, PR.
