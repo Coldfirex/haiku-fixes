@@ -37,7 +37,7 @@ On main 76688df9fd, x86_64 (VM on SSD) and x86 gcc2 (VM on a spinning disk), wit
 - 18.6 to 21.9 million operations per round, with and without the change, on both.
 - The "General system error" cases are most likely the same race: #1737 left a few of them per round, and with this change there were none in 6 rounds.
 - stress-ng soak with the change (filerace, dir, rename, xattr, dentry, metamix, 2 runs of 1 minute each), on both: all completed, `checkfs` clean after each run.
-- Builds without warnings in `src/system/kernel/fs`: x86 gcc2 0 warnings; x86_64 PENDING.
+- Builds without warnings in `src/system/kernel/fs` on both.
 
 ## Known limits
 

@@ -1,4 +1,4 @@
-State: fix written, x86_64 tested (VM 108); 32-bit, reviews and PR.md still to do.
+State: READY (both arches tested, soak, checkfs, reviews, duplicate check, revert plan, PR.md).
 Branch: vfs-entry-cache-stale-hit = 10ababbaf2 on main 76688df9fd (local only, not pushed).
 Owner: bfs-reset.
 
@@ -74,3 +74,6 @@ REVIEW.md: 1.1 Signed-off-by, 1.2 Assisted-by on the commit; 1.4/1.5 PR.md to wr
   So #1737's 32-bit leftover B_ERROR (4-7 per round there, 1-4 here) goes to 0 with this fix in 3 rounds on both arches: the leftover is very likely the same race (still not seen on the cache-hit path by run 8's logging).
   FINDING W (separate, NOT caused or hidden by this fix): ust round 1 logged one "inode at N requested!" with N = -4293918710 = 0xffffffff0010000a (low half a plausible inode block on the 4 GiB scratch, high half all ones; not #1737's stack-address pattern), thread 'cerace pthread'. 1 in ~56 M operations, 32-bit, in the build without the fix; the fixed build logged 0 (BFS logs it before the VFS falls back, so the fix would not hide it). Follow-up: stack of the request (arch_get_stack_trace, symbolized offline) on 32-bit. TODO item added.
   Evidence: evidence/x86-gcc2-vm109-2026-12-19/.
+
+2026-12-19 21:14 VM 108 x86_64 compile check (vfsw.sh: main 76688df9fd + this fix, kernel_x86_64): jam rc 0, vfs.cpp rebuilt, 0 warnings in kernel/fs. PR.md complete.
+READY: both Tier 1 targets, soak, checkfs, REVIEW.md, completeness review, duplicate check, revert plan, PR.md. Real hardware not relevant (a race between threads in the VFS entry cache).
