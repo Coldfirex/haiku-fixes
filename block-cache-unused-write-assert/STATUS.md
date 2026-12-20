@@ -184,8 +184,10 @@ between them: block_cache.cpp only).
 Duplicate check 2026-12-20 02:10: RenkuOS PRs (block_cache, CanBeWritten, _GetUnusedBlock, RemoveUnusedBlocks,
 "unused block"): only #1592 (mine, failed reads) and #980 (tests). RenkuOS main block_cache.cpp: last change
 2dbf9a3b21 (cache grows with device), not this. Haiku master: e59d7b8efa and d15e207af7 (2026-12-18, the #1592
-changes, "discovered via RenkuOS"); nothing on unused-block writes. R5OS and air/OS: not re-read yet (same code
-on 2026-12-17). Repeat right before the PR.
+changes, "discovered via RenkuOS"); nothing on unused-block writes. 04:59 re-read: _GetUnusedBlock() still
+writes dirty unused blocks with the lock dropped in Haiku master 11de735b61, air/OS master 1e61734c7a and R5OS 9e54dccd99 (both
+kernel trees, haiku/ and distro/kernel/)
+Repeat the RenkuOS PR search right before the PR.
 
 ## v3 A/B on main + #1593 + #1615, 32-bit, 2026-12-20 02:00-03:06 (VM 109, x86_gcc2, serial log, bc93x)
 base = main 5e6e94a9e7 + #1593 + #1615 (kernel_x86 207e05ea), fix = base + v3 (kernel_x86 57064298); the only
@@ -217,3 +219,8 @@ So on x86_64 this load does not reproduce the race (0/2 on base; the earlier x86
 0xdeadbeef panic of 2026-12-18, came from the light FAT soak), and v3 shows no regression there (0/2).
 Overall: 32-bit base 1/1 panic in 1 min, fix 0/2; x86_64 base 0/2, fix 0/2; all checkfs clean.
 Before a PR: real hardware (laptop, FAT on the USB disk, with booking), R5OS/air/OS re-read, PR.md.
+
+## PR.md drafted, 2026-12-20 (DRAFT, not posted)
+Open before the PR: x86_64 light FAT soak A/B (bc93z, queued on VM 108 after bfs-reset and alan-be t194; the
+light soak gave the x86_64 slab panic on 2026-12-18), real hardware (laptop, FAT32 on the USB disk: the laptop is
+frozen in alan-be's t175 and waits for the user), RenkuOS PR search again just before posting.
