@@ -1,5 +1,4 @@
-<!-- DRAFT 2026-12-20, not posted. Branch dma-transfer-size-partial: faf78110b9 on main fbc6824e22. Before posting: t210 F1/F2
-rows, x86_64 row (t211b), REVIEW.md pass, final review. -->
+<!-- READY 2026-12-20: branch dma-transfer-size-partial faf78110b9 on main fbc6824e22; rows: t207-t209 (without), t210, t211/t211b, t212. -->
 kernel/device_manager: count the partial begin against the transfer size
 
 `DMAResource::TranslateNext()` can build a DMA vec that is longer than the memory it describes. With an AHCI disk it was 64 KiB over a 4 KiB page: a write then sends 60 KiB of unrelated memory to the disk after the request, and a read would let the controller write over it. With assertions on, it ends in
@@ -12,7 +11,7 @@ in the disk's I/O scheduler thread.
 
 Why: when a request does not start on a block boundary, the start goes through the bounce buffer: a whole block for a write, the partial bytes rounded to the alignment for a read. That block counts in `dmaLength`, but `totalLength` was capped at `max_transfer_size` without it. So `dmaLength` reaches the limit while a few bytes of the data are still left, and the transfer-size cut makes the next vec 0 bytes long. `_RestrictBoundaryAndSegmentSize()` computes `base + (length - 1)`, which for a 0 length on a boundary wraps below it, and the length becomes the distance to the next boundary: 64 KiB for AHCI. Off a boundary the length stays 0, and the vec is bounced whole, past the transfer limit.
 
-A trace on a 32-bit system with an AHCI disk (where `max_transfer_size` is 255 blocks) caught it in one line, right before the panic:
+A trace on a 32-bit system with an AHCI disk (where `max_transfer_size` is 255 blocks) caught it in one line, right before the panic (shortened):
 
 ```
 TRACE: vec 27 base 0x2f450000 maxLength 0x1f3 transferLeft 0x1f3 dmaLength 0x1fe00 max_transfer 0x1fe00 length 0x0 -> 0x10000
@@ -41,8 +40,9 @@ The test: 4 files at once, each with a thread writing 64 KiB blocks with `pwrite
 | x86 gcc2 VM, 10 min per run | main: both 10-minute runs panicked, after 40 s ("no more requests for owner", Haiku #14869) and after 6 min (this assertion); main + the trace below: 2 of 3 runs panicked with this assertion | 3 runs (one of them with the trace below), no panic, `checkfs` 0 after each |
 | x86 gcc2 VM, with a trace of 0-length cuts and over-long vecs | 26 zero-length cuts in 10 min; in the next run the 64 KiB vec and the panic | 0 lines in 10 min, no panic, `checkfs` 0 |
 | x86_64 VM, the test, `stress-ng --iomix 2` and `stress-ng --hdd 2 --hdd-opts fsync` | (no panic seen before either) | no panic, `checkfs` 0 after each (iomix was stopped by the OOM killer after 7 min: that kernel leaks page tables, fixed separately in #1756) |
+| Laptop (x86_64), USB disk: the test, then `stress-ng --hdd 2 --hdd-opts fsync`, 5 min each, this commit on main fbc6824e22 | | no panic, `checkfs` 0 after each |
 
-VMs: stock 2732 with the test kernel.
+VMs: stock 2732 with the test kernel. Laptop: Dell XPS 15 9560, USB disk Seagate BUP Slim 2 TB, stock build 3092 with the test kernel; its USB disk has other DMA limits, so this row only checks that nothing else breaks.
 
 Assisted-by: Claude Opus 5.5
 
