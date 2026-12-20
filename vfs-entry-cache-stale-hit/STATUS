@@ -1,0 +1,61 @@
+State: fix written, x86_64 tested (VM 108); 32-bit, reviews and PR.md still to do.
+Branch: vfs-entry-cache-stale-hit = 10ababbaf2 on main 76688df9fd (local only, not pushed).
+Owner: bfs-reset.
+
+Problem (TODO.md "BFS: open() of a name being unlinked fails with EBUSY or B_BAD_DATA"):
+open() of a name that another thread is unlinking failed with EBUSY or
+B_BAD_DATA (and sometimes B_ERROR) instead of succeeding or ENOENT.
+Reproducer: cerace.c (4 threads create O_EXCL + unlink 4 names, 2 threads
+open them, 60 s per round). POSIX open(): the name either exists (open
+succeeds) or not (ENOENT); EBUSY is only for devices/mount points, and a
+"bad data" error is never a valid result. Linux and the BSDs retry the
+lookup (Linux d_revalidate / -ESTALE retry; FreeBSD cache_lookup falls
+back to VOP_LOOKUP when vget fails on a doomed vnode).
+
+Cause: lookup_dir_entry() takes the inode ID from the entry cache
+without any lock that keeps the entry valid, then calls get_vnode(). An
+unlink that removes the entry and deletes the node in between leaves the
+caller with get_vnode() = B_BUSY (removed + busy vnode, returned at once)
+or with a failed read of the freed inode (BFS: B_BAD_DATA / B_ERROR).
+Diagnostics (run 8, udiag3) showed every EBUSY/B_BAD_DATA came from an
+entry cache hit.
+
+2026-12-19 18:23-18:50 VM 108, FIRST ATTEMPT IN BFS (no effect, dropped):
+bfs-unlink-entry-cache (25f158b2e4): bfs_unlink()/bfs_remove_dir() take
+the name out of the entry cache before Inode::Remove(), with the
+directory locked. Per round main+#1737 -> +attempt: EBUSY 122/99/113 ->
+116/108/127, B_BAD_DATA 5/4/5 -> 10/3/11; soak clean. Reason: the
+window is in the VFS (cache read without a lock), not in BFS's order.
+Evidence: evidence/x86_64-vm108-2026-12-19/bfs-unlink-attempt/.
+
+Fix (one commit, vfs.cpp +8 -2): when get_vnode() fails for a cached
+entry, fall back to the file system's lookup(). The cache is only a
+shortcut, so this is always correct: the FS finds the name (and takes the
+reference itself) or reports it missing. A failed get_vnode() holds no
+reference. Only changes the failure path; the cached success path is as
+before. lookup_dir_entry() is the only entry cache reader in the VFS
+(the other use is DebugReverseLookup in KDL).
+
+Duplicate check 2026-12-19: same code in RenkuOS main, Haiku master,
+air/OS master, R5OS main (haiku/src); no open or merged RenkuOS PR
+touches lookup_dir_entry() (search "lookup_dir_entry", "entry cache").
+
+2026-12-19 18:51-19:19 VM 108 x86_64 (jucv.sh, kernel AND bfs per variant;
+both main 76688df9fd + #1511 + #1532 + #1657 + #1737 + udiag2, ucf + this
+fix; manifests + md5 verified at the loaded paths, the two kernels differ):
+  round   main+#1737 (ust)            + fix (ucf)
+          EBUSY  BAD_DATA  B_ERROR    EBUSY  BAD_DATA  B_ERROR
+  1       118    11        0          0      0         0
+  2       132    9         3          0      0         0
+  3       120    3         2          0      0         0
+  ops/round 20.1-21.9 M vs 19.6-19.9 M; bad inode id requests 0/0;
+  checkfs clean after every round.
+  Soak of the fix (filerace, dir, rename, xattr, dentry, metamix x2): all
+  12 completed, 0 unreadable names, checkfs 0/0/0.
+  The fix also removes #1737's leftover B_ERROR (0-7 per round): those
+  were the same stale cache hits.
+Evidence: evidence/x86_64-vm108-2026-12-19/ (run-vfs-108.log, crace-*.txt,
+soak-ucf.txt, jucv.sh (scrubbed), cerace.c).
+
+TODO before PR: 32-bit run (VM 109, jucv.sh 109), completeness review,
+REVIEW.md pass, PR.md with revert plan. High-risk path (kernel VFS).

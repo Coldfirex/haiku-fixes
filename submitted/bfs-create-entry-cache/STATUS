@@ -63,3 +63,5 @@ REVIEW.md: 1.1 Signed-off-by and 1.2 Assisted-by on both commits; 1.4/1.5 PR.md;
 2026-12-19 18:05 x86 gcc2 (VM 109, spinning disk; evidence/x86-gcc2-vm109-2026-12-19/): B_ERROR per round main 193/164/209, fix 7/6/4; bad id requests main 0/0/10, fix 0; EBUSY ~110-130 and B_BAD_DATA 2-6 on both (the separate race); checkfs clean every round; soak of the fix all 12 completed, checkfs 0/0/0. PR.md filled in (leftover with the fix: 0-7 per round, 32-bit higher than x86_64).
 READY: both Tier 1 targets, soak, checkfs, REVIEW.md, duplicate check, revert plan, PR.md. Real hardware not relevant (a race in the entry cache between threads; no device behaviour involved).
 2026-12-19 18:08: OPENED as RenkuOS/Source#1737 (branch Coldfirex:bfs-create-entry-cache = 1c15c0f0e3 on main 76688df9fd), by the auto-open rule (fully ready).
+
+2026-12-19 19:35: the leftover B_ERROR (0-7 per round) is explained: stale entry cache hits in lookup_dir_entry() (VFS), fixed separately by vfs-entry-cache-stale-hit (run with #1737 + that fix: 0/0/0 B_ERROR, EBUSY and B_BAD_DATA). #1737's PR text calls the leftover an open question; add a comment when the VFS PR opens.

@@ -1,0 +1,69 @@
+From 25f158b2e4ad96837cbc61671616c11d2de1419e Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 19 Dec 2026 18:22:09 -0600
+Subject: [PATCH] bfs: take a removed name out of the entry cache before the
+ node
+
+bfs_unlink() and bfs_remove_dir() removed the name from the entry cache
+only after Inode::Remove() had returned. But Remove() drops the last
+reference to the node when no one else has it open, and the node is then
+deleted at once. A thread that looked up the same name in between found
+it in the cache and got either a node that was being deleted (open()
+failed with B_BUSY) or one that was already gone (B_BAD_DATA from
+reading the freed inode).
+
+Now the name is removed from the cache first, with the directory already
+locked in the transaction, so that no lookup can put it back before the
+transaction is done.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../file_systems/bfs/kernel_interface.cpp      | 18 +++++++++++++-----
+ 1 file changed, 13 insertions(+), 5 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index 1e8e8b8ea7..b2ea225df9 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -1170,11 +1170,17 @@ bfs_unlink(fs_volume* _volume, fs_vnode* _directory, const char* name)
+ 
+ 	Transaction transaction(volume, directory->BlockNumber());
+ 
++	// Take the name out of the entry cache before the node: when Remove()
++	// drops the last reference, the node is deleted right away, and a
++	// lookup that still found the name in the cache would get a node that
++	// is going away (B_BUSY) or already gone. With the directory locked, no
++	// lookup can put the name back before the transaction is done.
++	directory->WriteLockInTransaction(transaction);
++	entry_cache_remove(volume->ID(), directory->ID(), name);
++
+ 	off_t id;
+ 	status = directory->Remove(transaction, name, &id);
+ 	if (status == B_OK) {
+-		entry_cache_remove(volume->ID(), directory->ID(), name);
+-
+ 		status = transaction.Done();
+ 		if (status == B_OK)
+ 			notify_entry_removed(volume->ID(), directory->ID(), name, id);
+@@ -1729,12 +1735,14 @@ bfs_remove_dir(fs_volume* _volume, fs_vnode* _directory, const char* name)
+ 
+ 	Transaction transaction(volume, directory->BlockNumber());
+ 
++	// See bfs_unlink() why the name leaves the entry cache first
++	directory->WriteLockInTransaction(transaction);
++	entry_cache_remove(volume->ID(), directory->ID(), name);
++
+ 	off_t id;
+ 	status_t status = directory->Remove(transaction, name, &id, true);
+ 	if (status == B_OK) {
+-		// Remove the cache entry for the directory and potentially also
+-		// the parent entry still belonging to the directory
+-		entry_cache_remove(volume->ID(), directory->ID(), name);
++		// The parent entry still belongs to the directory, too
+ 		entry_cache_remove(volume->ID(), id, "..");
+ 
+ 		status = transaction.Done();
+-- 
+2.56.1.windows.2
+

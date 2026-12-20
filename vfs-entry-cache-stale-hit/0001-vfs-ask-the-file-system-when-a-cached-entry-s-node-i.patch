@@ -1,0 +1,48 @@
+From 10ababbaf26e070191824a0579af503480786418 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 19 Dec 2026 18:51:38 -0600
+Subject: [PATCH] vfs: ask the file system when a cached entry's node is gone
+
+lookup_dir_entry() returned whatever get_vnode() returned for an entry
+found in the entry cache. But the cache is read without holding any lock
+that keeps the entry valid: the entry can be removed, and its node
+deleted, between the cache lookup and get_vnode(). get_vnode() then
+returns B_BUSY at once for a removed node that is being deleted, or the
+file system fails to read the freed node (BFS returns B_BAD_DATA), and
+open() of a name that another thread had just unlinked failed with one
+of these instead of ENOENT.
+
+Fall back to the file system's lookup() when getting the cached node
+fails. The cache is only a shortcut, so this is always correct: the file
+system finds the name or reports it missing.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/fs/vfs.cpp | 10 ++++++++--
+ 1 file changed, 8 insertions(+), 2 deletions(-)
+
+diff --git a/src/system/kernel/fs/vfs.cpp b/src/system/kernel/fs/vfs.cpp
+index d594531b30..f36eef57cb 100644
+--- a/src/system/kernel/fs/vfs.cpp
++++ b/src/system/kernel/fs/vfs.cpp
+@@ -2200,8 +2200,14 @@ lookup_dir_entry(struct vnode* dir, const char* name, struct vnode** _vnode)
+ 	bool missing;
+ 
+ 	if (dir->mount->entry_cache.Lookup(dir->id, name, id, missing)) {
+-		return missing ? B_ENTRY_NOT_FOUND
+-			: get_vnode(dir->device, id, _vnode, true, false);
++		if (missing)
++			return B_ENTRY_NOT_FOUND;
++		if (get_vnode(dir->device, id, _vnode, true, false) == B_OK)
++			return B_OK;
++
++		// The entry may have been removed, and its node deleted, after we
++		// found it in the cache (then get_vnode() fails with B_BUSY, or the
++		// file system can no longer read the node): ask the file system.
+ 	}
+ 
+ 	status_t status = FS_CALL(dir, lookup, name, &id);
+-- 
+2.56.1.windows.2
+
