@@ -1,0 +1,68 @@
+From faf78110b938cd775f2e113f7294d3de3a9ae882 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 20 Dec 2026 16:33:57 -0600
+Subject: [PATCH] kernel/device_manager: count the partial begin against the
+ transfer size
+
+DMAResource::TranslateNext() caps the data of one operation at
+max_transfer_size, but a request that does not start on a block
+boundary also transfers the partial begin through the bounce buffer: a
+whole block for a write, the partial begin rounded to the alignment for
+a read. That counts in dmaLength but not in the data, so dmaLength
+reaches the limit while some bytes of the data are still left. The
+transfer-size cut then makes the next vec 0 bytes long, and
+_RestrictBoundaryAndSegmentSize() turns a 0 length on a boundary into
+the distance to the next boundary ("base + (length - 1)" wraps). With
+AHCI (64 KiB boundary) that gives a 64 KiB DMA vec over a 4 KiB page: a
+write sends 60 KiB of unrelated memory to the disk after the request,
+a read lets the controller write over it. Off a boundary the length
+stays 0 and the vec is bounced whole, past the transfer limit. The
+ASSERT that the last vec is a bounce vec catches the first case, with
+"ASSERT FAILED (dma_resources.cpp:656)" in the I/O scheduler thread.
+
+A trace on a 32-bit system with an AHCI disk (max_transfer_size 255
+blocks) under a write and truncate load showed the 0 length 26 times
+in 10 minutes, and once the 64 KiB vec followed by the panic.
+
+Subtract the partial begin from the transfer-size cap, as the
+maxOperationLength cap after it already does, and stop the loop should
+the cut still leave 0.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/device_manager/dma_resources.cpp | 10 +++++++++-
+ 1 file changed, 9 insertions(+), 1 deletion(-)
+
+diff --git a/src/system/kernel/device_manager/dma_resources.cpp b/src/system/kernel/device_manager/dma_resources.cpp
+index 2334fc49d0..7a0fdf5710 100644
+--- a/src/system/kernel/device_manager/dma_resources.cpp
++++ b/src/system/kernel/device_manager/dma_resources.cpp
+@@ -419,8 +419,11 @@ DMAResource::TranslateNext(IORequest* request, IOOperation* operation,
+ 	// current iteration state
+ 	uint32 vecIndex = request->VecIndex();
+ 	uint32 vecOffset = request->VecOffset();
++	// The partial begin is transferred too, like with maxOperationLength
++	// below; leaving it out would let dmaLength reach the limit before the
++	// data is done.
+ 	generic_size_t totalLength = min_c(request->RemainingBytes(),
+-		fRestrictions.max_transfer_size);
++		fRestrictions.max_transfer_size - partialBegin);
+ 
+ 	if (maxOperationLength > 0
+ 		&& maxOperationLength < totalLength + partialBegin) {
+@@ -579,6 +582,11 @@ DMAResource::TranslateNext(IORequest* request, IOOperation* operation,
+ 			length = fRestrictions.max_transfer_size - dmaLength;
+ 			TRACE("  vec %" B_PRIu32 ": restricting length to %lu due to transfer size "
+ 				"limit\n", i, length);
++			if (length == 0) {
++				// The transfer is full; a zero length would turn into one
++				// reaching the next boundary below.
++				break;
++			}
+ 		}
+ 		_RestrictBoundaryAndSegmentSize(base, length);
+ 
+-- 
+2.56.1.windows.2
+
