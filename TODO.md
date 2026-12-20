@@ -361,6 +361,9 @@ only after the fixes it needs). Order:
    clean). Left: x86_64 soak of the full set on VM 108 (main + 1 + 2a-c +
    these 3), then submit, each PR naming the order.
 
+## BFS: mkfs panics in remove_vnode() when creating an inode fails (nvmm-audit, 2026-12-20)
+hf bfs-init-remove-vnode/ (e0875e1f84, PR.md draft). Any I/O error during mkfs; tests t193 (32-bit), t194 (x86_64) queued.
+
 ## BFS: "transaction aborted, a new inode is still around!" (bfs-reset, 2026-12-17)
 Unplug round 5 on VM 108 (cp -r onto a pulled USB stick). Fix written, untested:
 hf bfs-new-inode-abort/ (78d61d29a1). Tests queued on VM 108.
@@ -650,6 +653,8 @@ open PR or issue found (searched 2026-12-19). Evidence: net-slaac-deadlock/evide
 
 
 ## SCSI bus scan: a disk at LUN 1+ with no LUN 0 is never found (virtio-scsi on Proxmox; found 2026-12-20, nvmm-audit)
+STATUS 2026-12-20: port of Haiku ce17eedf6b in hf scsi-lun0-not-connected/ (8c9bc994ca): finds the LUN 1 disk on 32-bit (t191); I/O
+on it pending (t193 VM 109, t194 VM 108, with scsi_periph 2267f98fa8: the stock 2732 one made mkfs fail, see bfs-init-remove-vnode).
 Both arches (t186 VM 109, t189 VM 108): a disk added as scsi1 on scsihw virtio-scsi-pci does not appear; virtio_scsi does attach
 (MSI-X 4 vectors), the bus scan just finds nothing. Cause: Proxmox (PVE/QemuServer/DriveDevice.pm) puts scsiN at scsi-id=0,lun=N on
 virtio-scsi, so scsi1 alone is target 0 LUN 1 with LUN 0 empty. bus_managers/scsi/device_scan.cpp scsi_scan_bus() breaks out of the
