@@ -37,3 +37,10 @@ airos-works/haiku: not present. r5-operating-system/r5os: no PR or issue found.
 - Rollback clean (kernel, scsi a17467cd, devel 2, config md5). Evidence: evidence/t191-32bit-2026-12-20.txt.
 Open: is the stop caused by virtio-scsi I/O itself (never reachable before at LUN > 0, but LUN 0 disks were) or by the port? t192
 tests stock with the disk at LUN 0, the port at LUN 1 and at LUN 0, with a QEMU serial log.
+
+## t191 stop explained (t192 phase A, 2026-12-20): not the port
+Stock 2732 (stock scsi module), disk at virtio-scsi LUN 0: the same stop, with a serial log: the harness's disk probe reads one MiB
+past the end of the disk (dd skip=4096), the device answers ILLEGAL REQUEST / LBA OUT OF RANGE, and the stock 2732 scsi_periph then
+uses 6 byte READ/WRITE for good (fixed on main by 2267f98fa8, not in 2732), so mkfs's read of block 524289 failed with B_BAD_VALUE,
+and BFS then panicked in remove_vnode() from ~InodeAllocator() (new: bfs-init-remove-vnode). t191 b used the stock scsi_periph too.
+AHCI was not hit (its SATL answer did not disable 10 byte commands). t193 tests the port with I/O on LUN 1 with scsi_periph 2267f98fa8.
