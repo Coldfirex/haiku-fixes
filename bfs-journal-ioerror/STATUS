@@ -234,3 +234,8 @@ NEXT for step 2: real kernel + QEMU blkdebug (template: merged/nvme-request-doub
   ust case A: PANIC "last transaction (2) still open!"; check: data intact, checkfs 0/0/0.
   STEP 2 DONE on both architectures. Left: step 3 crash campaigns (x86_64, 32-bit), step 4 32-bit joint run (alan-be), step 5 soak + full checkfs, completeness review, REVIEW.md, duplicate check, PR.md (stacked on #1718).
   Evidence: evidence/step2-kernel-blkdebug-32bit-vm109-2026-12-20/.
+
+2026-12-20 08:34-09:22 STEP 3 CRASH SERIES x86_64, VM 108 (new base: stock 2732 + syslog settings; same packages as step 2: ucf bfs 802cf306 = ioe-v5 + 0a18707722, ust bfs 4a5c7d1b; kernel/nvme_disk from main; md5 verified). Each series: mkfs on the 4 GiB scratch disk, then 12 rounds of stress-ng filerace/rename/dentry/metamix (30 processes) ended by a hard reset, then mount (replay), checkfs -c, name check; then a clean unmount.
+  ucf series 1 and 2, ust series 1: all 39 mounts replayed, checkfs exit 0, 0 not allocated, 0 already set, 0 unreadable names, 0 complaints in every round; no panic. "Could be freed" grows to 1.70 M / 2.03 M (ucf) and 1.98 M (ust): files deleted while open, the known baseline (#1718's own series: 1.78 M, stock the same).
+  So the fix changes nothing in crash recovery under load. Left for step 3: the same on 32-bit (VM 109).
+  Evidence: evidence/step3-crash-series-vm108-2026-12-20/.
