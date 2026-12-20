@@ -100,3 +100,15 @@ measured on stock because the stock kernel deadlocks first; this load is a 1-min
 that took the full soak about 15 minutes (see vfs-notifier-vnode-free and page-writer-unwritable-rest). Next: the same
 two phases with a serial log on stock (thread list of the hang) and on the stack with #1593 + vfs-notifier-vnode-free,
 where the fat-and-boot phase can finish and show the ENOSPC count.
+
+## With /boot load, on the fixed stack, 2026-12-19 (VM 109, nfp-fix, 2 runs; vfs-notifier-vnode-free evidence)
+| run | FAT alone | FAT + /boot |
+|---|---|---|
+| stock 16:05 | no ENOSPC | stock hung/panicked (block-cache-unused-write-assert) |
+| stock 18:28 | - | stock panicked at once |
+| nfp-fix 18:39 | no ENOSPC | no ENOSPC |
+| nfp-fix 19:04 | no ENOSPC | both FAT instances ENOSPC (ftruncate), /boot instances passed |
+In every FAT-alone phase one instance failed only at the very end with ftruncate EINTR (stress-ng's stop signal).
+10-s free-space samples never went below 653304 blocks, so the ENOSPC dip is shorter than 10 s. So: ENOSPC 0 of 3
+alone, 1 of 2 with /boot load. That fits the undertaker mechanism but does not prove it. Next: sample every second
+and read the undertaker's queue (KDL) when ftruncate fails; more runs.

@@ -1,0 +1,185 @@
+Note: the uts.log printed after the reset (fat-alone 22:05) is an older run's log; the panic came before the new log reached the disk.
+
+serial log on
+== stock: checkfs -c /boot before
+        330688 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1060454 blocks could be freed
+
+	files		299514
+	directories	28445
+	attributes	1663
+	attr. dirs	1019
+	indices		47
+
+	direct block runs		325305 (11.89 GiB)
+	indirect block runs		742 (in 78 array blocks, 6.59 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== stock: start 18:28:24 kernel 5106ec28
+stock: panic after 1 min
+stock: PANIC, vnode 
+
+dosfs_initialize(14, , 'UTS', '<NULL>', 4294967296)
+ahci: ahci_ioctl, cookie 0x828b3000
+ahci: sg_memcpy phyAddr 0x214a53a4, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x214a52a8, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x214a5444, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x214a52a8, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x214a5444, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+dosfs: device geometry: 1 heads, 1 cylinders, 8388608 sectors/track, 512 bytes/sector
+dosfs Warning: couldn't get partition information
+dosfs: size = 4294967296 bytes (8388608 sectors), 4194304 KB, 4096 MB, 4 GB
+dosfs: sector size = 512 bytes
+ahci: ahci_ioctl, cookie 0x828b3000
+dosfs: fatbits = 32, clustersize = 4096
+dosfs: FAT size is 8184 sectors
+dosfs: disk label: [ U T S                 ]
+dosfs: Writing FAT
+dosfs: Writing boot block
+dosfs: Writing first FAT sector
+dosfs: Writing boot info
+dosfs: Writing root directory
+identify(29, 0xdfcc8400)
+fat[408]: active FAT 2194787968 out of range
+raw_command: 
+ahci: AHCIPort::ScsiExecuteRequest port 0 unsupported request opcode 0x43
+ahci: sg_memcpy phyAddr 0x214ae4a4, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x214ae3a8, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x214ae544, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x214ae3a8, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x214ae544, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+slab memory manager: created area 0xe2801000 (36912)
+PANIC: ASSERT FAILED (../src/system/kernel/cache/block_cache.cpp:1164): block->CanBeWritten()
+Welcome to Kernel Debugging Land...
+revision: hrev60072+2732
+Thread 435 "stress-ng" running on CPU 0
+stack trace for thread 435 "stress-ng"
+    kernel stack: 0x811c9000 to 0x811cd000
+      user stack: 0x70f95000 to 0x74f95000
+frame               caller     <image>:function + offset
+ 0 811cc4a0 (+  32) 8016f01f   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 811cc4ac (+  12) 8015cb52   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 811cc4dc (+  48) 800b47c0   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 811cc52c (+  80) 800b5d97   <kernel_x86> kernel_debugger_loop(char const*: 0x0 "<NULL>", char const*: 0x801f1680 "|≈Å,k®Å", char*: 0x811cc57c, int32: -2146737690) + 0x1a7
+ 4 811cc57c (+  80) 800b60df   <kernel_x86> kernel_debugger_internal(char const*: 0x0 "<NULL>", char const*: 0x0 "<NULL>", char*: 0x811cc59c, int32: -2146737072) + 0x5f
+ 5 811cc59c (+  32) 800b6464   <kernel_x86> panic + 0x34
+ 6 811cc5dc (+  64) 8004bdc4   <kernel_x86> _GLOBAL__N_1::BlockWriter<0xcdf47100>::Add(_GLOBAL__N_1::cached_block*: NULL, _GLOBAL__N_1::cache_transaction*: NULL) + 0x34
+ 7 811cc70c (+ 304) 8004c0bd   <kernel_x86> _GLOBAL__N_1::BlockWriter<0xcdf47110>::WriteBlock[clone .isra.0] (_GLOBAL__N_1::block_cache*: 0xc6d87c90, _GLOBAL__N_1::cached_block*: 0x811cc74c) + 0x4d
+ 8 811cc73c (+  48) 8004c1ec   <kernel_x86> _GLOBAL__N_1::block_cache<0xe>::_GetUnusedBlock() + 0xfc
+ 9 811cc76c (+  48) 8004c576   <kernel_x86> _GLOBAL__N_1::block_cache<0x828c0060>::NewBlock(int64: 70604967378945) + 0x26
+10 811cc7cc (+  96) 8004c801   <kernel_x86> get_cached_block(_GLOBAL__N_1::block_cache*: 0x811cc7fb, int64: -9143213258323263487, bool*: 0x800000, true, _GLOBAL__N_1::cached_block**: NULL) + 0x151
+11 811cc82c (+  96) 8004d8b4   <kernel_x86> get_writable_cached_block(_GLOBAL__N_1::block_cache*: 0xffffffff, int64: -9143212828826533888, int32: -839618304, false, void**: NULL) + 0x54
+12 811cc87c (+  80) 80051594   <kernel_x86> block_cache_get_writable + 0x44
+13 811cc8fc (+ 128) 814cf0cb   </boot/system/add-ons/kernel/file_systems/fat> getblkx.localalias + 0x2db
+14 811cc94c (+  80) 814cf44e   </boot/system/add-ons/kernel/file_systems/fat> bread + 0x2e
+15 811ccc3c (+ 752) 814cc60b   </boot/system/add-ons/kernel/file_systems/fat> msdosfs_lookup_ino.localalias + 0x2cb
+16 811ccccc (+ 144) 814d386d   </boot/system/add-ons/kernel/file_systems/fat> dosfs_walk(fs_volume*: 0xc8d7d588, fs_vnode*: 0xef078ff0, char const*: 0x82cf6824 ".", long long*: 0x811cccfc) + 0xad
+17 811ccd1c (+  80) 8010b8fc   <kernel_x86> lookup_dir_entry(vnode*: 0xdfde5f01, char const*: 0xc8d6cec0 "‰5Äˇ?Ä", vnode**: 0x1010000) + 0x7c
+18 811ccd5c (+  64) 8010c109   <kernel_x86> vnode_path_to_vnode(vnode*: NULL, char*: 0xef6a16a0, true, int32: 0, io_context*: NULL, BPrivate::CObjectDeleter<vnode, void, &vfs_put_vnode>&: NULL, long long*: 0x811ccdac, char*: 0x80110026) + 0x1e9
+19 811ccdac (+  80) 8010d66a   <kernel_x86> path_to_vnode(char*: NULL, false, BPrivate::CObjectDeleter<vnode, void, &vfs_put_vnode>&: 0x1b3, long long*: 0x1b3, false) + 0x9a
+20 811ccefc (+ 336) 801101a9   <kernel_x86> file_create(int32: 384, char*: NULL, int32: 67, int32: 67, false) + 0x39
+21 811ccf4c (+  80) 80116252   <kernel_x86> _user_open + 0x82
+22 811ccfa8 (+  92) 80160865   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x811ccfa8 (end = 0x811cd000)
+ eax 0x72          ebx 0x16f6278      ecx 0x74f93a6c  edx 0x79b7e114
+ esi 0x74f93b1c    edi 0x194688       ebp 0x74f93a88  esp 0x811ccfdc
+ eip 0x79b7e114 eflags 0x202     user esp 0x74f93a6c
+ vector: 0x63, error code: 0x0
+23 74f93a88 (+   0) 79b7e114   <commpage> commpage_syscall + 0x04
+24 74f93f38 (+1200) 0276b66e   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0xcc79e
+25 74f94008 (+ 208) 0280998b   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xcdb
+26 74f944d8 (+1232) 0267cedf   </boot/system/bin/stress-ng> main + 0x2f3f
+27 74f94508 (+  48) 0267d2f0   </boot/system/bin/stress-ng> _start + 0x40
+28 74f94548 (+  64) 01cc6f30   </boot/system/runtime_loader> runtime_loader + 0x134
+29 00000000 (+   0) 79b7e258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt
+stack trace for thread 435 "stress-ng"
+    kernel stack: 0x811c9000 to 0x811cd000
+      user stack: 0x70f95000 to 0x74f95000
+frame               caller     <image>:function + offset
+ 0 811cc290 (+  32) 800b7377   <kernel_x86> invoke_command_trampoline(void*: 0x811cc2f4) + 0x17
+ 1 811cc29c (+  12) 8015cb52   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 811cc2cc (+  48) 800b47c0   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 811cc31c (+  80) 800b75a2   <kernel_x86> invoke_debugger_command + 0xe2
+ 4 811cc35c (+  64) 800b7737   <kernel_x86> invoke_pipe_segment(debugger_command_pipe*: 0x811cc440, int32: 0, char*: 0x1f00) + 0x107
+ 5 811cc38c (+  48) 800b784b   <kernel_x86> invoke_debugger_command_pipe + 0x8b
+ 6 811cc3cc (+  64) 800b9996   <kernel_x86> ExpressionParser<0x811cc438>::_ParseCommandPipe(int&: 0x811cc434) + 0x1b6
+ 7 811cc40c (+  64) 800bb0ae   <kernel_x86> ExpressionParser<0x811cc438>::EvaluateCommand(char const*: 0x801eca00 "bt", int&: 0x811cc434) + 0x45e
+ 8 811cc4dc (+ 208) 800bb6d7   <kernel_x86> evaluate_debug_command + 0x127
+ 9 811cc52c (+  80) 800b5e30   <kernel_x86> kernel_debugger_loop(char const*: 0x0 "<NULL>", char const*: 0x801f1680 "|≈Å,k®Å", char*: 0x811cc57c, int32: -2146737690) + 0x240
+10 811cc57c (+  80) 800b60df   <kernel_x86> kernel_debugger_internal(char const*: 0x0 "<NULL>", char const*: 0x0 "<NULL>", char*: 0x811cc59c, int32: -2146737072) + 0x5f
+11 811cc59c (+  32) 800b6464   <kernel_x86> panic + 0x34
+12 811cc5dc (+  64) 8004bdc4   <kernel_x86> _GLOBAL__N_1::BlockWriter<0xcdf47100>::Add(_GLOBAL__N_1::cached_block*: NULL, _GLOBAL__N_1::cache_transaction*: NULL) + 0x34
+13 811cc70c (+ 304) 8004c0bd   <kernel_x86> _GLOBAL__N_1::BlockWriter<0xcdf47110>::WriteBlock[clone .isra.0] (_GLOBAL__N_1::block_cache*: 0xc6d87c90, _GLOBAL__N_1::cached_block*: 0x811cc74c) + 0x4d
+14 811cc73c (+  48) 8004c1ec   <kernel_x86> _GLOBAL__N_1::block_cache<0xe>::_GetUnusedBlock() + 0xfc
+15 811cc76c (+  48) 8004c576   <kernel_x86> _GLOBAL__N_1::block_cache<0x828c0060>::NewBlock(int64: 70604967378945) + 0x26
+16 811cc7cc (+  96) 8004c801   <kernel_x86> get_cached_block(_GLOBAL__N_1::block_cache*: 0x811cc7fb, int64: -9143213258323263487, bool*: 0x800000, true, _GLOBAL__N_1::cached_block**: NULL) + 0x151
+17 811cc82c (+  96) 8004d8b4   <kernel_x86> get_writable_cached_block(_GLOBAL__N_1::block_cache*: 0xffffffff, int64: -9143212828826533888, int32: -839618304, false, void**: NULL) + 0x54
+18 811cc87c (+  80) 80051594   <kernel_x86> block_cache_get_writable + 0x44
+19 811cc8fc (+ 128) 814cf0cb   </boot/system/add-ons/kernel/file_systems/fat> getblkx.localalias + 0x2db
+20 811cc94c (+  80) 814cf44e   </boot/system/add-ons/kernel/file_systems/fat> bread + 0x2e
+21 811ccc3c (+ 752) 814cc60b   </boot/system/add-ons/kernel/file_systems/fat> msdosfs_lookup_ino.localalias + 0x2cb
+22 811ccccc (+ 144) 814d386d   </boot/system/add-ons/kernel/file_systems/fat> dosfs_walk(fs_volume*: 0xc8d7d588, fs_vnode*: 0xef078ff0, char const*: 0x82cf6824 ".", long long*: 0x811cccfc) + 0xad
+23 811ccd1c (+  80) 8010b8fc   <kernel_x86> lookup_dir_entry(vnode*: 0xdfde5f01, char const*: 0xc8d6cec0 "‰5Äˇ?Ä", vnode**: 0x1010000) + 0x7c
+24 811ccd5c (+  64) 8010c109   <kernel_x86> vnode_path_to_vnode(vnode*: NULL, char*: 0xef6a16a0, true, int32: 0, io_context*: NULL, BPrivate::CObjectDeleter<vnode, void, &vfs_put_vnode>&: NULL, long long*: 0x811ccdac, char*: 0x80110026) + 0x1e9
+25 811ccdac (+  80) 8010d66a   <kernel_x86> path_to_vnode(char*: NULL, false, BPrivate::CObjectDeleter<vnode, void, &vfs_put_vnode>&: 0x1b3, long long*: 0x1b3, false) + 0x9a
+26 811ccefc (+ 336) 801101a9   <kernel_x86> file_create(int32: 384, char*: NULL, int32: 67, int32: 67, false) + 0x39
+27 811ccf4c (+  80) 80116252   <kernel_x86> _user_open + 0x82
+28 811ccfa8 (+  92) 80160865   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x811ccfa8 (end = 0x811cd000)
+ eax 0x72          ebx 0x16f6278      ecx 0x74f93a6c  edx 0x79b7e114
+ esi 0x74f93b1c    edi 0x194688       ebp 0x74f93a88  esp 0x811ccfdc
+ eip 0x79b7e114 eflags 0x202     user esp 0x74f93a6c
+ vector: 0x63, error code: 0x0
+29 74f93a88 (+   0) 79b7e114   <commpage> commpage_syscall + 0x04
+30 74f93f38 (+1200) 0276b66e   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0xcc79e
+31 74f94008 (+ 208) 0280998b   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xcdb
+32 74f944d8 (+1232) 0267cedf   </boot/system/bin/stress-ng> main + 0x2f3f
+33 74f94508 (+  48) 0267d2f0   </boot/system/bin/stress-ng> _start + 0x40
+34 74f94548 (+  64) 01cc6f30   </boot/system/runtime_loader> runtime_loader + 0x134
+35 00000000 (+   0) 79b7e258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+== stock: logs and checkfs -c /boot after the reset
+kernel 5106ec28
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate15UninitializeJob
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate13InitializeJob
+scratch:  Total Blocks:    4.0 GiB (1046526 blocks)
+== fat-alone 22:05:19
+   after the phase + 20 s: FAT free 1046522
+   FAT free: start 1046522 min 784376 samples 60
+   undertaker lines:      60  
+   uts-fat-alone-fat.log: skipped: 0;passed: 1: revio (1);failed: 1: revio (1);
+stress-ng: fail:  [435] revio: ftruncate failed, errno=-2147483638 (Interrupted system call)
+== fat-and-boot 22:16:11
+tail: cannot open '/boot/home/uts-*-samples.log' for reading: No such file or directory
+        330688 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1060454 blocks could be freed
+
+	files		299514
+	directories	28445
+	attributes	1663
+	attr. dirs	1019
+	indices		47
+
+	direct block runs		325305 (11.89 GiB)
+	indirect block runs		742 (in 78 array blocks, 6.59 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0

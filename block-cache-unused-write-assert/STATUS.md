@@ -91,3 +91,17 @@ block_cache::NewBlock() <- block_cache_prefetch() <- getblkx() <- dosfs_mkdir():
 after it was freed (RemoveUnusedBlocks() freeing a block someone took while the lock was dropped). So the race
 is not 32-bit only. (The gap-only build before it, 18:20, deadlocked in fsync within minutes, see
 fat-fsync-nested-read-deadlock, and never got this far.)
+
+## 1-minute reproduction on stock 32-bit, 2026-12-19 (VM 109, kernel_x86 5106ec28, stock 2732)
+Load: stress-ng --revio 2 on a fresh 4 GiB FAT32 scratch disk and --revio 2 on /boot at the same time
+(fat-revio-enospc/undertaker-remote.sh, phase fat-and-boot). Stock panicked within 1 minute:
+PANIC: ASSERT FAILED (block_cache.cpp:1164): block->CanBeWritten(), stress-ng open(O_CREAT) -> file_create ->
+dosfs_walk -> msdosfs_lookup_ino -> bread -> getblkx -> block_cache_get_writable -> get_cached_block -> NewBlock ->
+_GetUnusedBlock -> BlockWriter::WriteBlock -> Add. Same stack as the first sighting. An earlier run of the same load
+on stock without a serial port looked like a hang (1 MiB of "vnode ... is busy!", one CPU in the debugger's input
+loop), most likely the same panic. evidence/stock-revio-fat-boot-109-x86-2026-12-19.txt
+With fix v2 in the FAT stack (nfp-fix: FAT fixes + #1686 + #1592 + vfs-notifier-vnode-free + #1593; kernel 2249a8dd,
+bfs 7129d0b1, fat 5acb7dcb, proven loaded) the same load ran 2 x 2 phases x 10 min with no panic and no hang;
+checkfs -c /boot exit 0 before each run (evidence in vfs-notifier-vnode-free/evidence/
+revio-fat-boot-nfp-fix-109-x86-2026-12-19.txt). Next: the same A/B with v2 alone on stock (no other changes), both
+archs, to prove v2 by itself.

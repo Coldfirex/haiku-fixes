@@ -1,0 +1,327 @@
+70269628 kernel/vm: page writer rests when it can write nothing
+7ee4c71a block_cache: a block whose read failed is not being read any more
+6f269200 kernel/fs: do not free a vnode in the I/O notifier
+3da04ae6 vfs: reject a negative size in write_stat
+fix: block cache fix calls 9
+fix: put_vnode_async vfs 2 fat 1; #1657 discard calls 2
+fix: #1593 SetUnwritablePages 3
+jam 1 00:32
+jam 0 00:34
+BUILT fix kernel 2249a8dd bfs 7129d0b1 fat 5acb7dcb
+
+== fix: kernel 2249a8dd bfs 7129d0b1 fat 5acb7dcb in place
+== fix1: checkfs -c /boot before
+        330832 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1060454 blocks could be freed
+
+	files		299640
+	directories	28461
+	attributes	1664
+	attr. dirs	1020
+	indices		47
+
+	direct block runs		325479 (11.94 GiB)
+	indirect block runs		742 (in 78 array blocks, 6.59 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== fix1: start 18:39:34 kernel 2249a8dd
+fix1: end after 19 min
+kernel 2249a8dd
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate15UninitializeJob
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate13InitializeJob
+scratch:  Total Blocks:    4.0 GiB (1046526 blocks)
+== fat-alone 18:39:36
+   after the phase + 20 s: FAT free 1046522
+   FAT free: start 1046522 min 653304 samples 60
+   undertaker lines:       1 wait_958       1 wait_830       1 wait_74       1 wait_7252 
+   uts-fat-alone-fat.log: skipped: 0;passed: 1: revio (1);failed: 1: revio (1);
+stress-ng: fail:  [444] revio: ftruncate failed, errno=-2147483638 (Interrupted system call)
+== fat-and-boot 18:50:27
+   after the phase + 20 s: FAT free 1046522
+   FAT free: start 915448 min 653304 samples 59
+   undertaker lines:       1 wait_9927       1 wait_9822       1 wait_9724       1 wait_9637 
+   uts-fat-and-boot-boot.log: skipped: 0;passed: 2: revio (2);failed: 0;
+   uts-fat-and-boot-fat.log: skipped: 0;passed: 1: revio (1);failed: 1: revio (1);
+stress-ng: fail:  [1227] revio: ftruncate failed, errno=-2147483638 (Interrupted system call)
+UTS-END
+== /boot/home/uts-fat-alone-samples.log
+18:39:36 free 1046522 undertaker wait_0
+18:39:46 free 784376 undertaker wait_74
+18:39:56 free 653304 undertaker wait_118
+18:40:06 free 784376 undertaker wait_143
+18:40:16 free 784376 undertaker wait_215
+18:40:26 free 784376 undertaker wait_313
+18:40:36 free 784376 undertaker wait_443
+18:40:46 free 784376 undertaker wait_566
+18:40:56 free 784376 undertaker wait_705
+18:41:06 free 784376 undertaker wait_830
+18:41:16 free 784376 undertaker wait_958
+18:41:26 free 653304 undertaker wait_1092
+18:41:36 free 784376 undertaker wait_1226
+18:41:46 free 784376 undertaker wait_1356
+18:41:56 free 784376 undertaker wait_1482
+18:42:07 free 784376 undertaker wait_1612
+18:42:17 free 784376 undertaker wait_1745
+18:42:27 free 784376 undertaker wait_1887
+18:42:37 free 784376 undertaker wait_2007
+18:42:47 free 653304 undertaker wait_2131
+18:42:57 free 784376 undertaker wait_2264
+18:43:07 free 653304 undertaker wait_2383
+18:43:17 free 653304 undertaker wait_2503
+18:43:27 free 784376 undertaker wait_2633
+18:43:37 free 784376 undertaker wait_2760
+18:43:47 free 784376 undertaker wait_2892
+18:43:57 free 784376 undertaker wait_3014
+18:44:07 free 784376 undertaker wait_3138
+18:44:17 free 784376 undertaker wait_3266
+18:44:27 free 784376 undertaker wait_3406
+18:44:37 free 784880 undertaker rdy_3533
+18:44:47 free 784376 undertaker wait_3691
+18:44:57 free 784376 undertaker wait_3819
+18:45:07 free 784376 undertaker wait_3949
+18:45:17 free 784376 undertaker wait_4074
+18:45:27 free 784376 undertaker wait_4200
+18:45:38 free 784376 undertaker wait_4329
+18:45:48 free 784376 undertaker wait_4463
+18:45:58 free 784376 undertaker wait_4601
+18:46:08 free 784376 undertaker wait_4734
+18:46:18 free 784376 undertaker wait_4867
+18:46:28 free 784376 undertaker wait_4989
+18:46:38 free 784376 undertaker wait_5114
+18:46:48 free 784376 undertaker wait_5239
+18:46:58 free 653304 undertaker wait_5362
+18:47:08 free 784376 undertaker wait_5491
+18:47:18 free 784376 undertaker wait_5615
+18:47:28 free 784376 undertaker wait_5745
+18:47:38 free 784376 undertaker wait_5866
+18:47:48 free 653304 undertaker wait_5993
+18:47:58 free 784376 undertaker wait_6119
+18:48:08 free 784376 undertaker wait_6239
+18:48:18 free 784376 undertaker wait_6368
+18:48:28 free 784376 undertaker wait_6501
+18:48:38 free 784376 undertaker wait_6627
+18:48:49 free 784376 undertaker wait_6750
+18:48:59 free 784376 undertaker wait_6877
+18:49:09 free 784376 undertaker wait_6998
+18:49:19 free 653304 undertaker rdy_7122
+18:49:29 free 784376 undertaker wait_7252
+== /boot/home/uts-fat-and-boot-samples.log
+18:50:27 free 915448 undertaker rdy_7349
+18:50:37 free 784376 undertaker wait_7423
+18:50:47 free 784376 undertaker wait_7520
+18:50:58 free 784376 undertaker wait_7596
+18:51:08 free 784376 undertaker wait_7682
+18:51:18 free 784376 undertaker wait_7771
+18:51:28 free 784376 undertaker wait_7870
+18:51:38 free 784376 undertaker wait_7940
+18:51:49 free 784376 undertaker wait_8039
+18:51:59 free 784376 undertaker wait_8086
+18:52:09 free 784376 undertaker wait_8181
+18:52:19 free 784376 undertaker wait_8262
+18:52:29 free 653304 undertaker wait_8356
+18:52:42 free 784376 undertaker wait_8479
+18:52:52 free 653304 undertaker wait_8582
+18:53:02 free 784376 undertaker wait_8651
+18:53:13 free 784376 undertaker wait_8749
+18:53:23 free 784376 undertaker wait_8816
+18:53:33 free 784376 undertaker wait_8925
+18:53:43 free 784376 undertaker wait_9007
+18:53:53 free 653304 undertaker rdy_9103
+18:54:03 free 784376 undertaker wait_9178
+18:54:14 free 784376 undertaker wait_9274
+18:54:24 free 653304 undertaker wait_9328
+18:54:34 free 784376 undertaker wait_9380
+18:54:44 free 784376 undertaker wait_9453
+18:54:54 free 784376 undertaker wait_9549
+18:55:04 free 784376 undertaker wait_9637
+18:55:14 free 653304 undertaker wait_9724
+18:55:24 free 784376 undertaker wait_9822
+18:55:34 free 784376 undertaker wait_9927
+18:55:45 free 784376 undertaker wait_10021
+18:55:55 free 784376 undertaker wait_10125
+18:56:05 free 784376 undertaker wait_10168
+18:56:16 free 784376 undertaker wait_10272
+18:56:26 free 784376 undertaker wait_10370
+18:56:36 free 784376 undertaker wait_10479
+18:56:46 free 784376 undertaker wait_10580
+18:56:56 free 784376 undertaker wait_10669
+18:57:07 free 784376 undertaker wait_10773
+18:57:17 free 784376 undertaker wait_10868
+18:57:27 free 784376 undertaker wait_10960
+18:57:37 free 784376 undertaker wait_11054
+18:57:47 free 784376 undertaker run_11156
+18:57:57 free 784376 undertaker wait_11217
+18:58:07 free 784376 undertaker wait_11311
+18:58:17 free 784376 undertaker wait_11410
+18:58:27 free 784376 undertaker wait_11497
+18:58:38 free 784376 undertaker wait_11603
+18:58:48 free 784376 undertaker wait_11682
+18:58:58 free 784376 undertaker wait_11783
+18:59:08 free 784376 undertaker wait_11883
+18:59:18 free 784376 undertaker wait_11983
+18:59:29 free 784376 undertaker wait_12084
+18:59:39 free 784376 undertaker wait_12181
+18:59:49 free 653304 undertaker wait_12274
+18:59:59 free 784376 undertaker wait_12371
+19:00:09 free 784376 undertaker wait_12472
+19:00:19 free 784376 undertaker wait_12570
+
+== fix2: checkfs -c /boot before
+        330837 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1060454 blocks could be freed
+
+	files		299645
+	directories	28461
+	attributes	1664
+	attr. dirs	1020
+	indices		47
+
+	direct block runs		325486 (11.94 GiB)
+	indirect block runs		742 (in 78 array blocks, 6.59 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== fix2: start 19:04:00 kernel 2249a8dd
+fix2: end after 19 min
+kernel 2249a8dd
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate15UninitializeJob
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate13InitializeJob
+scratch:  Total Blocks:    4.0 GiB (1046526 blocks)
+== fat-alone 19:04:03
+   after the phase + 20 s: FAT free 1046522
+   FAT free: start 1046522 min 653304 samples 60
+   undertaker lines:       1 wait_967       1 wait_832       1 wait_83       1 wait_698 
+   uts-fat-alone-fat.log: skipped: 0;passed: 1: revio (1);failed: 1: revio (1);
+stress-ng: fail:  [435] revio: ftruncate failed, errno=-2147483638 (Interrupted system call)
+== fat-and-boot 19:14:55
+   after the phase + 20 s: FAT free 1046522
+   FAT free: start 915448 min 653304 samples 59
+   undertaker lines:       1 wait_9983       1 wait_9970       1 wait_9957       1 wait_9944 
+   uts-fat-and-boot-boot.log: skipped: 0;passed: 2: revio (2);failed: 0;
+   uts-fat-and-boot-fat.log: skipped: 0;passed: 0;failed: 2: revio (2);
+stress-ng: fail:  [1215] revio: ftruncate failed, errno=-2147459065 (No space left on device)
+UTS-END
+== /boot/home/uts-fat-alone-samples.log
+19:04:03 free 1046522 undertaker wait_0
+19:04:13 free 784376 undertaker wait_83
+19:04:23 free 784376 undertaker wait_162
+19:04:33 free 784376 undertaker wait_230
+19:04:43 free 653304 undertaker wait_341
+19:04:53 free 653304 undertaker wait_466
+19:05:03 free 784376 undertaker wait_587
+19:05:13 free 784376 undertaker wait_698
+19:05:23 free 784376 undertaker wait_832
+19:05:34 free 784376 undertaker wait_967
+19:05:44 free 784376 undertaker wait_1100
+19:05:54 free 784376 undertaker wait_1227
+19:06:04 free 784376 undertaker wait_1353
+19:06:14 free 784376 undertaker wait_1477
+19:06:24 free 784376 undertaker wait_1601
+19:06:34 free 784376 undertaker wait_1729
+19:06:44 free 784376 undertaker wait_1865
+19:06:54 free 653304 undertaker wait_1987
+19:07:04 free 653304 undertaker wait_2111
+19:07:14 free 653304 undertaker wait_2233
+19:07:24 free 784376 undertaker wait_2363
+19:07:34 free 784376 undertaker wait_2491
+19:07:44 free 784376 undertaker wait_2607
+19:07:54 free 784376 undertaker wait_2732
+19:08:04 free 784376 undertaker wait_2856
+19:08:14 free 784376 undertaker wait_2978
+19:08:24 free 784376 undertaker wait_3107
+19:08:34 free 784376 undertaker wait_3230
+19:08:44 free 784376 undertaker wait_3354
+19:08:55 free 784376 undertaker wait_3462
+19:09:05 free 784376 undertaker wait_3538
+19:09:15 free 784376 undertaker wait_3625
+19:09:25 free 784376 undertaker wait_3740
+19:09:35 free 786160 undertaker wait_3865
+19:09:45 free 784376 undertaker wait_3973
+19:09:55 free 784376 undertaker wait_4099
+19:10:05 free 784376 undertaker wait_4226
+19:10:15 free 784376 undertaker wait_4338
+19:10:25 free 784376 undertaker wait_4446
+19:10:35 free 784376 undertaker wait_4555
+19:10:45 free 784376 undertaker wait_4651
+19:10:55 free 784376 undertaker wait_4723
+19:11:05 free 784376 undertaker wait_4806
+19:11:15 free 653304 undertaker wait_4918
+19:11:25 free 784376 undertaker wait_5033
+19:11:35 free 784376 undertaker wait_5131
+19:11:45 free 784376 undertaker wait_5234
+19:11:56 free 784376 undertaker wait_5332
+19:12:06 free 784376 undertaker wait_5426
+19:12:16 free 784376 undertaker wait_5514
+19:12:26 free 784376 undertaker wait_5615
+19:12:36 free 784376 undertaker wait_5725
+19:12:46 free 784376 undertaker wait_5832
+19:12:56 free 784376 undertaker wait_5911
+19:13:06 free 784376 undertaker wait_6028
+19:13:16 free 784376 undertaker wait_6136
+19:13:26 free 784376 undertaker wait_6249
+19:13:36 free 784376 undertaker wait_6345
+19:13:46 free 784376 undertaker wait_6448
+19:13:56 free 784376 undertaker wait_6553
+== /boot/home/uts-fat-and-boot-samples.log
+19:14:55 free 915448 undertaker wait_6635
+19:15:05 free 784376 undertaker wait_6707
+19:15:16 free 784376 undertaker wait_6791
+19:15:26 free 784376 undertaker wait_6861
+19:15:36 free 784376 undertaker wait_6892
+19:15:46 free 784376 undertaker wait_6968
+19:15:56 free 784376 undertaker wait_7034
+19:16:06 free 784376 undertaker wait_7105
+19:16:19 free 784376 undertaker wait_7171
+19:16:30 free 784376 undertaker wait_7267
+19:16:40 free 653304 undertaker wait_7333
+19:16:50 free 653304 undertaker wait_7415
+19:17:00 free 784376 undertaker wait_7472
+19:17:11 free 784376 undertaker wait_7539
+19:17:21 free 784376 undertaker wait_7603
+19:17:31 free 784376 undertaker wait_7679
+19:17:41 free 784376 undertaker wait_7762
+19:17:51 free 653304 undertaker wait_7857
+19:18:02 free 784376 undertaker wait_7964
+19:18:12 free 784376 undertaker wait_8064
+19:18:22 free 653304 undertaker wait_8158
+19:18:32 free 784376 undertaker wait_8250
+19:18:42 free 653304 undertaker wait_8332
+19:18:52 free 784376 undertaker wait_8391
+19:19:03 free 784376 undertaker wait_8494
+19:19:13 free 653304 undertaker wait_8545
+19:19:23 free 653304 undertaker wait_8648
+19:19:33 free 784376 undertaker wait_8752
+19:19:43 free 784376 undertaker wait_8851
+19:19:53 free 784376 undertaker wait_8955
+19:20:04 free 784376 undertaker wait_9031
+19:20:14 free 784376 undertaker wait_9117
+19:20:24 free 784376 undertaker wait_9163
+19:20:34 free 784376 undertaker wait_9227
+19:20:44 free 784376 undertaker wait_9303
+19:20:54 free 784376 undertaker wait_9373
+19:21:04 free 784376 undertaker wait_9434
+19:21:15 free 784376 undertaker wait_9485
+19:21:25 free 653304 undertaker wait_9581
+19:21:35 free 784376 undertaker wait_9653
+19:21:45 free 653304 undertaker wait_9712
+19:21:55 free 1046522 undertaker wait_9774
+19:22:06 free 1046522 undertaker wait_9784
+19:22:16 free 1046522 undertaker wait_9795
+19:22:26 free 1046522 undertaker wait_9806
+19:22:36 free 1046522 undertaker wait_9819
+19:22:46 free 1046522 undertaker wait_9832
+19:22:56 free 1046522 undertaker wait_9843
+19:23:06 free 1046522 undertaker wait_9854
+19:23:16 free 1046522 undertaker wait_9865
+19:23:26 free 1046522 undertaker wait_9877
+19:23:37 free 1046522 undertaker wait_9890
+19:23:47 free 1046522 undertaker wait_9902
+19:23:57 free 1046522 undertaker wait_9915
+19:24:07 free 1046522 undertaker wait_9930
+19:24:17 free 1046522 undertaker wait_9944
+19:24:27 free 1046522 undertaker wait_9957
+19:24:37 free 1046522 undertaker wait_9970
+19:24:47 free 1046522 undertaker wait_9983

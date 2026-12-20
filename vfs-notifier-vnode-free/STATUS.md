@@ -300,3 +300,11 @@ the same for both). Read and ruled out:
 No cause found by reading. Not seen again in the full run that followed. Next: the 1-minute revio load (fat-revio-enospc
 STATUS) on this stack, 2 runs with a serial log and a panic capture that reads the node (`vnode <address>`: mount, id,
 flags) and the backtrace. No PR while this is open.
+
+## Two more 32-bit runs, 2026-12-19 18:39 and 19:04 (VM 109, nfp-fix, kernel 2249a8dd, bfs 7129d0b1, fat 5acb7dcb)
+Load: revio 2 on FAT alone for 10 min, then revio 2 on FAT + revio 2 on /boot for 10 min (fat-revio-enospc
+undertaker-remote.sh), serial log, panic capture ready. Both runs: no panic, no hang, every phase ended; checkfs -c
+/boot exit 0 before each (0/0, 1060454 could be freed, same as on stock). The stock kernel panicked under the same
+load within 1 minute (block-cache-unused-write-assert, fixed in this stack by its v2). The run-1 refcount panic did
+not come back: so far 1 panic in 4 runs of this stack (2 soaks, 2 of these runs). Still open.
+evidence/revio-fat-boot-nfp-fix-109-x86-2026-12-19.txt
