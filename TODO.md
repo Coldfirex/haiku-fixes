@@ -139,14 +139,15 @@ VM 108 also has the ~/nvmm test kit.
 ## NVMM: send our merged NVMM-specific fixes to DragonFlyBSD (user request, 2026-12-20)
 RenkuOS pulls NVMM from DragonFlyBSD (sys/dev/virtual/nvmm). Send our merged changes to shared NVMM code there, not the
 Haiku/RenkuOS glue (nvmm_haiku.cpp, os_* wrappers in nvmm_os.h). Checked against DragonFlyBSD master on 2026-12-20:
-- To send: #1223 (vmx: report no crystal clock in CPUID leaf 0x15, so Linux guests calibrate the LAPIC timer).
+- Sent 2026-12-20: #1223 as DragonFlyBSD PR #103 (https://github.com/DragonFlyBSD/DragonFlyBSD/pull/103, fork branch
+  Coldfirex/DragonFlyBSD nvmm-cpuid-15-no-crystal). Watch it; DragonFlyBSD lands PRs by pushing to master (shows "closed").
   DragonFlyBSD still passes the host leaf through (x86/nvmm_x86_vmx.c:1477, `case 0x15` falls into `case 0x16: break`).
   The patch applies as is. Its commit message cites the Linux guest symptom.
 - Not applicable: #1262 (kick only CPUs running the guest): vmx/svm_tlb_flush() are `#ifdef __NetBSD__` there, and
   DragonFlyBSD's nvmm_os.h says "os_ipi_kickall() not used". The guest_enter/leave half is glue for our kick.
 - Glue only, nothing to send: #1224, #1225, #1226, #1227, #1234. Not ours: #612, #1444 (Haiku imports), #619 (12akakor).
-Recheck this list when another NVMM PR of ours merges. How DragonFlyBSD takes patches (GitHub PR on the mirror,
-bugs.dragonflybsd.org or the mailing list) is still open. Ask the user before sending anything.
+Recheck this list when another NVMM PR of ours merges. DragonFlyBSD takes GitHub PRs (user, 2026-12-20). Author
+commits with the GitHub no-reply address, not the user email. Ask the user before sending anything.
 
 ## libnetapi audit: leftovers (libnetapi-audit/README.md)
 - Audit items 8 and 10: on hold (user's choice, 2026-12-11).
