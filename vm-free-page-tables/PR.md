@@ -1,5 +1,5 @@
-<!-- DRAFT 2026-12-20, not posted. Branch vm-free-page-tables: a7cf91eafc on main a1021a7817. Before posting: (all rows filled 2026-12-20)
-VM 109 x86_gcc2h build + run (rows marked TODO). -->
+<!-- DRAFT 2026-12-20, not posted. Branch vm-free-page-tables: a7cf91eafc on main a1021a7817. All rows filled (t200, t201,
+t202). Before posting: rebase on current main, range-diff, final review. -->
 kernel/vm: free the page tables of an unmapped user area
 
 On x86_64, the page tables of a user address space are freed only when the team exits. A program that maps and unmaps memory in a loop wires new page tables until it exits, and can wire all of the RAM. On a laptop with 32 GB, `stress-ng --iomix` wired everything in 66 minutes and the system hung (KDL `page_stats`: 8233220 wired pages, 2 modified, 21 threads waiting for pages).
