@@ -1,0 +1,100 @@
+# t175 (laptop, USB disk Seagate 1.82 TB via XHCI/usb_disk, kernel main 0c089b9d + bfs.fs 74ba64d8): froze ~18:55 2026-12-19, black screen, power cycled 2026-12-20.
+# Loads: fsstall loop, 2 GiB dd loop, stress-ng hdd(fsync)+iomix, trfs (truncate races). Progress file:
+17:18:23 dd 1 rc 0
+17:31:29 dd 2 rc 0
+17:43:51 dd 3 rc 0
+18:02:47 dd 4 rc 0
+18:43:19 dd 5 rc 0
+# trfs/stress-ng output:
+stress-ng: info:  [472] sync-file stressor will be skipped, it is not implemented on this system: x86_64 Haiku R1~beta6+development gcc 13.3.0 (built without sync_file_range() system call)
+stress-ng: info:  [472] setting to a 4 hours run per stressor
+stress-ng: info:  [472] dispatching hogs: 2 hdd, 2 iomix
+stress-ng: info:  [484] hdd: using 128MB file system space per stressor instance (total 256MB of 1.82TB available file system space)
+stress-ng: info:  [486] iomix: using 64MB file system space per stressor instance (total 128MB of 1.82TB available file system space)
+write failed: No error
+write failed: No error
+write failed: No error
+write failed: No error
+write failed: No error
+# Syslog of the run (tail -F from the start; 'Failed to write page' lines collapsed):
+failed-page lines in the run log: 9805
+USER 'stress-ng': invoked with 'stress-ng --hdd 2 --hdd-opts fsync --hdd-bytes 256M --iomix 2 --iomix-bytes 128M --sync-file 2 --sync-file-bytes 64M -t 14400 --metrics-brief' by user 0 'user'
+USER 'stress-ng': system: 'shredder' Haiku R1~beta6+development hrev60072+3092 Dec 19 2026 02:4 x86_64
+KERN: slab memory manager: created area 0xffffffffbf001000 (60558)
+KERN: intel_extreme: IsConnected: Digital Display Interface A PortRegister: 0x2004000
+KERN: intel_extreme: IsConnected: Digital Display Interface A: port found in VBT
+KERN: intel_extreme: IsConnected: Digital Display Interface A Maximum Lanes: 4
+KERN: intel_extreme: IsConnected: PIPE_DDI_FUNC_CTL_EDP: 0x82000006
+KERN: intel_extreme: Power: Digital Display Interface A DDI enabled: false
+KERN: intel_extreme: CALLED void Pipe::Enable(bool)
+KERN: intel_extreme: IsConnected: Digital Display Interface A PortRegister: 0x2004000
+KERN: intel_extreme: IsConnected: Digital Display Interface A: port found in VBT
+KERN: intel_extreme: IsConnected: Digital Display Interface A Maximum Lanes: 4
+KERN: intel_extreme: IsConnected: PIPE_DDI_FUNC_CTL_EDP: 0x82000006
+KERN: intel_extreme: Power: Digital Display Interface A DDI enabled: false
+KERN: intel_extreme: CALLED void Pipe::Enable(bool)
+KERN: slab memory manager: created area 0xffffffffbf801000 (119843)
+KERN: intel_extreme: IsConnected: Digital Display Interface A PortRegister: 0x2004000
+KERN: intel_extreme: IsConnected: Digital Display Interface A: port found in VBT
+KERN: intel_extreme: IsConnected: Digital Display Interface A Maximum Lanes: 4
+KERN: intel_extreme: IsConnected: PIPE_DDI_FUNC_CTL_EDP: 0x82000006
+KERN: intel_extreme: Power: Digital Display Interface A DDI enabled: true
+KERN: intel_extreme: CALLED void Pipe::Enable(bool)
+KERN: intel_extreme: Enable: planeReg 0x3000180 before: 0x04000000, writing: 0x84000000
+KERN: intel_extreme: Enable: planeReg 0x3000180 after: 0x84000000
+KERN: intel_extreme: IsConnected: Digital Display Interface A PortRegister: 0x2004000
+KERN: intel_extreme: IsConnected: Digital Display Interface A: port found in VBT
+KERN: intel_extreme: IsConnected: Digital Display Interface A Maximum Lanes: 4
+KERN: intel_extreme: IsConnected: PIPE_DDI_FUNC_CTL_EDP: 0x82000006
+KERN: intel_extreme: Power: Digital Display Interface A DDI enabled: false
+KERN: intel_extreme: CALLED void Pipe::Enable(bool)
+KERN: intel_extreme: IsConnected: Digital Display Interface A PortRegister: 0x2004000
+KERN: intel_extreme: IsConnected: Digital Display Interface A: port found in VBT
+KERN: intel_extreme: IsConnected: Digital Display Interface A Maximum Lanes: 4
+KERN: intel_extreme: IsConnected: PIPE_DDI_FUNC_CTL_EDP: 0x82000006
+KERN: intel_extreme: Power: Digital Display Interface A DDI enabled: false
+KERN: intel_extreme: CALLED void Pipe::Enable(bool)
+Last message repeated 1 time
+KERN: low resource pages: normal -> note
+KERN: low resource pages: note -> normal
+KERN: low resource pages: normal -> note
+KERN: low resource pages: critical -> normal
+KERN: low resource pages: normal -> note
+KERN: low resource pages: critical -> note
+KERN: Last message repeated 5 times.
+KERN: low resource pages: critical -> warning
+Last message repeated 1 time
+KERN: low resource pages: warning -> note
+KERN: low resource pages: critical -> note
+KERN: Last message repeated 4 times.
+KERN: Last message repeated 7 times.
+# End of the frozen boot (syslog.1 lines before the next boot, same filter):
+KERN: intel_extreme: IsConnected: Digital Display Interface A PortRegister: 0x2004000
+KERN: intel_extreme: IsConnected: Digital Display Interface A: port found in VBT
+KERN: intel_extreme: IsConnected: Digital Display Interface A Maximum Lanes: 4
+KERN: intel_extreme: IsConnected: PIPE_DDI_FUNC_CTL_EDP: 0x82000006
+KERN: intel_extreme: Power: Digital Display Interface A DDI enabled: false
+KERN: intel_extreme: CALLED void Pipe::Enable(bool)
+KERN: intel_extreme: IsConnected: Digital Display Interface A PortRegister: 0x2004000
+KERN: intel_extreme: IsConnected: Digital Display Interface A: port found in VBT
+KERN: intel_extreme: IsConnected: Digital Display Interface A Maximum Lanes: 4
+KERN: intel_extreme: IsConnected: PIPE_DDI_FUNC_CTL_EDP: 0x82000006
+KERN: intel_extreme: Power: Digital Display Interface A DDI enabled: false
+KERN: intel_extreme: CALLED void Pipe::Enable(bool)
+Last message repeated 1 time
+KERN: low resource pages: normal -> note
+KERN: low resource pages: note -> normal
+KERN: low resource pages: normal -> note
+KERN: low resource pages: critical -> normal
+KERN: low resource pages: normal -> note
+KERN: low resource pages: critical -> note
+KERN: Last message repeated 5 times.
+KERN: low resource pages: critical -> warning
+Last message repeated 1 time
+KERN: low resource pages: warning -> note
+KERN: low resource pages: critical -> note
+KERN: Last message repeated 4 times.
+KERN: Last message repeated 7 times.
+KERN: options = 0
+KERN: No APM available.
+# Distinct failing page addresses (both logs): 9766; 4673 logged once, 5093 twice.

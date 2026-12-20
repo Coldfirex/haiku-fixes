@@ -300,6 +300,13 @@ old autocomplete grouping) is unreliable. Left alone in
 webpositive-history-save.
 
 ## XHCI: lost transfer after an endpoint stall hangs usb_disk I/O forever
+LAPTOP FREEZE 2026-12-19 ~18:55 (t175, the 12-01 repro conditions, USB disk healthy): NOT an XHCI stall. No xhci/usb_disk lines at all;
+from the first seconds of stress-ng, "PageWriteWrapper: Failed to write page ...: General system error" (B_ERROR), ~10k distinct pages,
+then "low resource pages: critical", then a black-screen freeze after ~1 h 50 min (power cycled 2026-12-20). Lead: pages beyond the
+end of a file being truncated (trfs/iomix): FileMap::_Cache() returns B_ERROR past the cached map end, and PageWriteWrapper::Done()
+requeues failed file pages, so they pin memory for good. Kernel was main (no page-writer-failed-writes). Next: reproduce on a VM
+(trfs + iomix on a scratch disk, watch "Failed to write page" and free pages), then decide: drop pages past EOF, or fix the race.
+Evidence: page-writer-failed-writes/evidence/t175-laptop-freeze-2026-12-19.txt.
 
 Seen 2026-12-01 on the laptop (XPS 15 9560) with the Seagate Backup Plus
 Slim (0bc2:ab26) during fsync-heavy testing: "transfer error on slot 12
