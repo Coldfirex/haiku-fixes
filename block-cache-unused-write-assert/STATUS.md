@@ -120,3 +120,20 @@ Load: revio 2 on the FAT scratch disk, then revio 2 on FAT + revio 2 on /boot (1
 So v2 alone removes the panic; with v2 the load gets far enough to hit the known #1593 deadlock. evidence/
 ab-main-v2-revio-fat-boot-109-x86-2026-12-19.txt. Still to do before a PR: the same A/B on x86_64 (VM 108), v2 +
 #1593 on main (both archs), REVIEW.md, PR.md.
+
+## v2 alone on main, A/B on x86_64, 2026-12-19 23:52 - 2026-12-20 01:55 (VM 108, SSD, serial log)
+Same branches as the 32-bit A/B: base kernel_x86_64 08ce30ba, fix 7f1e98dc (source _WriteUnusedBlock 0 / 3, md5s
+differ); bfs 83642875 and fat 5276b2ba from main in both, proven loaded. Same load.
+- base, 1 run: no panic; stopped after 14 min in the #1593 journal circle (vnode undertaker in bfs_remove_vnode ->
+  Transaction::Start, a page writer looping in get_vnode, "is busy!" flood).
+- fix1: the same #1593 circle after 15 min.
+- fix2: no panic; stuck in fat-alone after about 10 min: the FAT page writer waits for the FAT lock (pm_fatlock read
+  in get_nth_fat_entry <- dosfs_get_file_map <- FileMap::_Cache <- do_iterative_fd_io) and "sync" waits for a mutex.
+  The capture did not show who held the lock (my KDL script cut the mutex address to 32 bits and had no rwlock dump;
+  fixed for later runs). Not linked to v2 yet; FAT lock holders are dosfs_sync, detrunc (wstat, remove_vnode) and
+  rename. Kept as an open question here and in fat-revio-enospc.
+- checkfs -c /boot exit 0 (0/0) before every run and after every reset.
+So on x86_64 this load hits the #1593 circle before the block cache race shows (on 32-bit the race came in 1 min).
+The x86_64 A/B neither proves nor disproves v2; v2 caused no panic in 2 runs. evidence/
+ab-main-v2-revio-fat-boot-108-x86_64-2026-12-20.txt. Next: base = main + #1593 vs fix = main + #1593 + v2, both
+archs (queued), so the circle cannot hide the result.
