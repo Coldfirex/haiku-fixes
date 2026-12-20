@@ -1,0 +1,36 @@
+<!-- DRAFT 2026-12-20, not posted. Branch vm-free-page-tables: a7cf91eafc on main a1021a7817. Before posting: VM 108 x86_64 soak,
+VM 109 x86_gcc2h build + run (rows marked TODO). -->
+kernel/vm: free the page tables of an unmapped user area
+
+On x86_64, the page tables of a user address space are freed only when the team exits. A program that maps and unmaps memory in a loop wires new page tables until it exits, and can wire all of the RAM. On a laptop with 32 GB, `stress-ng --iomix` wired everything in 66 minutes and the system hung (KDL `page_stats`: 8233220 wired pages, 2 modified, 21 threads waiting for pages).
+
+Why: user areas are placed at a random address up to 512 GB from the base (`kMaxRandomize`), so nearly every new area needs a new page table (2 MB range) and often a new page directory (1 GB range). `munmap()` clears the entries but keeps the tables. stress-ng's iomix `rd_wr_mmap` worker maps, writes, msyncs and unmaps 128 single pages every 0.1 s, which leaks about 1.45 pages per mapping.
+
+When an area of a user address space is deleted, cut or shrunk, the translation map now frees the tables of that range that map nothing anymore: a new `VMTranslationMap::FreeUnusedPagingStructures()`, implemented for x86_64. Each table is freed only after its entry in the table above was cleared and every CPU running the map has flushed an address it covered (`INVLPG` also drops the paging-structure caches), so no CPU can still walk into a page that is reused. The address space is write-locked at all callers, which keeps page faults out. Kernel tables are never touched. Other architectures keep the tables as before; on 32-bit x86, areas are randomized within 8 MB only, so the tables are reused anyway.
+
+## Found by / Standard / Other systems
+
+- **Found by:** hunting a laptop hang under stress-ng `--iomix` with a slow USB disk; memory samples showed "used" growing ~600 MB/min while every team stayed near 1 GB, and KDL showed the pages wired. A small test (map, write, msync, unmap 64000 single pages) wired 362 MB, but only 3 pages when it reused one fixed address.
+- **Standard:** POSIX `munmap()` removes the mappings; it says nothing about page tables, but no system keeps them for the life of the process.
+- **Other systems:** Linux frees page tables at `munmap()` (`free_pgtables()`); FreeBSD frees a page-table page when its last entry goes (`pmap_unwire_ptp()`). Haiku has the same code as RenkuOS (tables freed only in `~X86VMTranslationMap64Bit()`).
+
+## Revert plan
+
+Revert the commit; nothing depends on it and nothing outside the kernel changes. Page tables are then kept until a team exits again.
+
+## How this was tested
+
+| | without the change | with the change |
+|---|---|---|
+| Laptop (x86_64, 32 GB): map + write + msync + unmap 64000 single pages, anonymous shared / private | +363 MB / +362 MB wired until exit | +1 / -128 pages |
+| Same at one fixed address | +3 pages | 0 |
+| Laptop: `stress-ng --iomix 2` 600 s on a USB disk, memory every 30 s | +425 MB after 30 s, +5984 MB after 9.5 min, freed at exit | +18 MB after 30 s, +21 MB after 9.5 min |
+| Laptop: 14 stress-ng stressors 60 s each (mmap, mmapmany, madvise, vm, brk, stack, mmapaddr, mmapfixed, mprotect, fork, mremap, mmapfork, munmap, exec) + `checkfs` | all pass, checkfs 0 | all pass, checkfs 0, no panic or assert |
+| x86_64 VM: soak | | TODO |
+| x86 gcc2 VM: build + the same test | | TODO |
+
+Laptop: Dell XPS 15 9560 (x86_64, 32 GB), stock build 3092 with the kernel from main 76688df9fd + #1592 (without) and + this commit (with); loaded md5s checked after each restart. mremap, mmapfork, munmap and exec are skipped by stress-ng on RenkuOS with both kernels.
+
+Assisted-by: Claude Opus 5.5
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
