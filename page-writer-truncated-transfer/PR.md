@@ -35,6 +35,7 @@ A test that runs, for 4 files at once, a thread writing 64 KiB blocks with `pwri
 | Laptop: the test, then `stress-ng --iomix 2`, then `stress-ng --hdd 2 --hdd-opts fsync`, 5 min each | | 0 lines in each, `checkfs` 0 each |
 | x86_64 VM, 5 min (without) / 15 min (with) | 15709 lines (11413 pages), `checkfs` 0 | 31 lines, all in the same second (see below), `checkfs` 0 |
 | x86_64 VM: `stress-ng --hdd 2 --hdd-opts fsync`, 15 min | | 0 lines, `checkfs` 0 |
+| Laptop, this commit rebased on main fbc6824e22: the test, then `stress-ng --hdd 2 --hdd-opts fsync`, 5 min each | | 0 lines in each, `checkfs` 0 each |
 | x86 gcc2 VM | TODO | TODO |
 
 The 31 lines on the VM came from one write at one moment, in 15 minutes with about 313000 truncates: the case the change leaves alone on purpose, most likely a file grown again after the truncate before the transfer was checked, so the stale end fails it as before. The test's own "write failed" counts (a `pwrite()` cut short by the truncate) are the same with and without the change, about 0.2 % of the writes.
