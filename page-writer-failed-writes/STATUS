@@ -72,3 +72,10 @@ have been missed. The soaks prove only the three block counters. Repeat one soak
 
 2026-12-19: owner now nvmm-audit (alan-be), taken over from perf-scaling (they keep vfs-notifier-vnode-free). Left: unplug test of the
 2026-12-17 version in the #1448 set, rebase on #1593 fork head cb4b69bda9 (same lines), REVIEW.md, duplicate check, PR.md with revert plan.
+
+2026-12-19 rebase (nvmm-audit): onto #1593 fork head cb4b69bda9 (which sits on f975fabb3d), git am -3 clean, range-diff "=" (93ecf6debd ->
+78e35d4c43, branch page-writer-failed-writes-1593 in nvmm-audit wtpw). The .patch is now this commit. Merges cleanly with main 5e6e94a9e7.
+Overlap with file-cache-disable-endless-flush (vm-write-error-alone 4030c3d499): both change SetStatus (B_ERROR -> B_PARTIAL_WRITE, the
+same line) and the Done() loop of vm_page_write_modified_page_range; this fix keeps the last error only for its dprintf and still
+returns B_OK. Textual conflict; resolved stack 9659fe29a9 (that fix on this one: first error kept, returned) saved as
+file-cache-disable-endless-flush/vm-write-error-alone-on-page-writer-failed-writes.patch. Whichever PR goes second is rebased that way.

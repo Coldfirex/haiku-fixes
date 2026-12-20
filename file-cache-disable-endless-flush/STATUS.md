@@ -143,3 +143,9 @@ mapping every 32) and a thread that ftruncate()s it every 1-5 ms; 4 files; stres
 - Both kernels log "PageWriteWrapper: Failed to write page: General system error" during the soak (main: 10000+ in one boot,
   the syslog rotated twice); those are page writes cut short by a truncate. The fix boot's lines were rotated away before
   they were read; t173 (VM 109) now counts them by message (so2.sh): with the fix they should say "Partial write".
+
+## 2026-12-19: overlap with page-writer-failed-writes (now also nvmm-audit)
+
+Both change the same SetStatus line (identical change) and the Done() loop of vm_page_write_modified_page_range. Resolved stack
+9659fe29a9 on page-writer-failed-writes 78e35d4c43 (on #1593 cb4b69bda9): its failedPages count and one dprintf stay, the first error is
+kept and returned. Saved as vm-write-error-alone-on-page-writer-failed-writes.patch. The PR says which goes second.
