@@ -1,6 +1,8 @@
-<!-- DRAFT 2026-12-20, not posted. Branch bfs-init-remove-vnode: e0875e1f84 on main 5e6e94a9e7. Before posting: t193 (x86 gcc2,
-VM 109) and t194 (x86_64, VM 108) rows filled from the runs, evidence in hf. -->
+<!-- DRAFT 2026-12-20, not posted. Branch bfs-init-remove-vnode: e0875e1f84 on main 5e6e94a9e7. Before posting: t195 (x86 gcc2,
+VM 109) and t194 (x86_64, VM 108) rows filled from the runs, evidence in hf. Merge after #1592. -->
 bfs: don't remove a vnode when creating an inode fails during mkfs
+
+Merge after #1592: without it, mkfs after a read error no longer panics but hangs (see below).
 
 When creating an inode fails while BFS initializes a volume (`mkfs -t bfs`, or DriveSetup's Initialize), the kernel panics instead of the initialization failing (stack trace shortened):
 
@@ -20,6 +22,8 @@ Thread 425 "mkfs" running on CPU 0
 
 Any read or write error while mkfs creates the root directory or the index directories leads here, for example a USB disk that fails during the initialization.
 
+With this change alone, such an mkfs then hangs for good in `block_cache_delete()` (from `DeviceOpener::~DeviceOpener()`), because the block cache never ends the busy state of the block whose read failed. #1592 fixes that; with both, mkfs fails with the read error and the system stays usable.
+
 ## Found by / Standard / Other systems
 
 - **Found by:** a test that initialized a virtio-scsi disk on x86 gcc2 after reading past the end of the disk. On the 2732 build that read made `scsi_periph` fall back to 6 byte commands (fixed on main by 2267f98fa8), so the next read above 1 GiB failed, and mkfs panicked the kernel. The tests below use that `scsi_periph` deliberately to get a read error during mkfs.
@@ -32,7 +36,7 @@ Revert the commit; nothing depends on it and nothing on disk changes. A failed m
 
 ## How this was tested
 
-Kernel and BFS from main 76688df9fd, with and without this commit (x86 gcc2 built on the VM, x86_64 on a separate build VM); the md5 of the loaded kernel, BFS, `scsi_periph` and SCSI bus manager was checked after each restart. A serial log was kept on the VM host.
+Kernel from main 76688df9fd + #1592, BFS from the same tree with and without this commit (x86 gcc2 built on the VM, x86_64 on a separate build VM); the md5 of the loaded kernel, BFS, `scsi_periph` and SCSI bus manager was checked after each restart. A serial log was kept on the VM host.
 
 | | without the change | with the change |
 |---|---|---|
