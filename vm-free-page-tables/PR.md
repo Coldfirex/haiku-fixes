@@ -1,5 +1,4 @@
-<!-- DRAFT 2026-12-20, not posted. Branch vm-free-page-tables-r1: 6b2d712204 on main fbc6824e22 (range-diff = a7cf91eafc). Rows: t200, t201,
-t202 (on 76688df9fd). Before posting: final build on fbc6824e22 + short run (t204), final review. -->
+<!-- READY 2026-12-20: branch vm-free-page-tables-r1 6b2d712204 on main fbc6824e22, all rows filled (t200, t201, t202, t204). -->
 kernel/vm: free the page tables of an unmapped user area
 
 On x86_64, the page tables of a user address space are freed only when the team exits. A program that maps and unmaps memory in a loop wires new page tables until it exits, and can wire all of the RAM. On a laptop with 32 GB, `stress-ng --iomix` wired everything in 66 minutes and the system hung (KDL `page_stats`: 8233220 wired pages, 2 modified, 21 threads waiting for pages).
@@ -33,6 +32,7 @@ Revert the commit; nothing depends on it and nothing outside the kernel changes.
 | x86_64 VM: `stress-ng --iomix 2` | out of memory after about 3 minutes (stopped at 700 MB free) | 1 hour, +6 to +28 MB, 3.9 GB free throughout; `checkfs` 0 |
 | x86_64 VM: the 14 stressors + `checkfs` | killed around the test's memory watchdog stops: mmap (started as iomix was stopped), mmapmany (at 92 MB free), madvise and vm right after it; the rest pass; `checkfs` 0 | mmapmany stopped by the watchdog at 4.8 MB free (it maps until `mmap()` fails, which takes all of a 4 GB VM; on the 32 GB laptop it passes with both kernels), and madvise and vm, started within the same second; the rest pass; `checkfs` 0, no panic |
 | x86 gcc2 VM: build, race test, single-page test, iomix 10 min, stressors, `checkfs` | no leak (+0 MB), all pass | builds without warnings; the same results |
+| Laptop, this commit rebased on main fbc6824e22: single-page test, iomix 600 s, the 14 stressors, `checkfs` | | 0 pages; +3 to +19 MB; all pass; `checkfs` 0, no panic |
 
 VMs: x86_64 (stock 2732 with the kernel from main 76688df9fd, without and with this commit) and x86 gcc2 (both kernels built on the VM from the same commit); a serial log was kept on the VM host, with no panic. On x86 gcc2, areas are randomized within 8 MB, so the tables are reused and nothing leaks even without the change; the run checks that the shared code still builds and behaves.
 
