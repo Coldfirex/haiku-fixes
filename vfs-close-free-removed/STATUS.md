@@ -58,6 +58,18 @@ checkfs -c /boot exit 0 before every run (0 not allocated, 0 already set; "10604
 same on every run and on the stock image). No panics, no hangs. VM rolled back, snapshot deleted.
 Evidence: evidence/ab-ufx-109-x86_gcc2-2026-12-20.txt.
 
+## x86_64 A/B, 2026-12-20 (VM 110, a clone of VM 108's base on the same NVMe; ufx110.sh, 3 runs each)
+Base = main 5e6e94a9e7 + block cache v3 (bc93-fix), kernel b5b51555; fix = + this patch, kernel 3b3ed25a
+(O_FREE_DIRECTLY 0/1; close_fd_index 0x116/0x146 bytes in nm). Same bfs 83642875, fat d9ca9897.
+Lowest FAT free (clusters, start 1046522) and FAT instance failures, FAT alone / FAT + /boot:
+- base: min 129016 (ENOSPC + EINTR, 2/2 failed) / 522232 (1/2); 653304 (1/2) / 653304 (0/2); 653304 (0/2) / 653304 (1/2)
+- fix:  653304 (0/2) / 784376 (1/2); 653304 (2/2) / 784376 (1/2); 653304 (1/2) / 653304 (1/2)
+Every fix failure is EINTR from ftruncate; the only ENOSPC (and the only drop far below the live files) is base1.
+/boot instances passed 6/6 in both. checkfs -c /boot exit 0 before every run (0 not allocated, 0 already set).
+No panics, no hangs. VM rolled back, snapshot deleted, VM stopped.
+So on x86_64 the ENOSPC is rarer than on 32-bit (1 of 3 base runs), and the fix shows none; the EINTR failures
+are the same in both and hide part of the picture. Evidence: evidence/ab-ufx110-x86_64-2026-12-20.txt.
+
 ## Next
-x86_64 A/B on VM 108; look at the EINTR from ftruncate on FAT (separate); wide fd soak on both archs;
-REVIEW.md; real hardware.
+Find the EINTR from ftruncate on FAT (both kernels, both archs; separate issue, may be its own fix), then rerun
+both A/Bs without that noise; wide fd soak on both archs; REVIEW.md; real hardware.
