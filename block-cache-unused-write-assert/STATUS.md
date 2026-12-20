@@ -138,3 +138,47 @@ So on x86_64 this load hits the #1593 circle before the block cache race shows (
 The x86_64 A/B neither proves nor disproves v2; v2 caused no panic in 2 runs. evidence/
 ab-main-v2-revio-fat-boot-108-x86_64-2026-12-20.txt. Next: base = main + #1593 vs fix = main + #1593 + v2, both
 archs (queued), so the circle cannot hide the result.
+
+## v3 = v2 with two comment/style fixes, 2026-12-20 (7f6c9a89e1 on main 5e6e94a9e7; patch in this folder)
+Completeness review of v2 found no code change needed, only:
+- The comment "(blocks whose write failed stay dirty: write each one once)" was wrong: writesLeft caps the writes
+  of one call at the number of unused blocks when it started, so a block whose write keeps failing can be written
+  again after the Rewind. Comment now says what the code does.
+- put_cached_block()'s definition (touched to move the default argument to the new forward declaration) wrapped
+  to 80 columns. Same object code apart from line numbers.
+The queued A/B runs (bc93x VM 109, bc93y VM 108) use v3: base = main + #1593 + #1615, fix = base + v3 (diff
+between them: block_cache.cpp only).
+
+## Completeness review (v3), 2026-12-20
+- Siblings: every caller of RemoveUnusedBlocks() checked. writeDirty = true only in _LowMemoryHandler() (own
+  WriteLocker, nothing else held) and block_notifier_and_writer() (after writer.Write(), nothing held across the
+  call); both already wrote dirty unused blocks in stock. Allocate() (from NewBlock() and
+  get_writable_cached_block()) passes false. _GetUnusedBlock() is only called from NewBlock(). So v3 only removes
+  lock-dropping sites, it adds none.
+- Locks: BlockWriter::Write(canUnlock = true) drops and retakes the cache write lock; the block is off the unused
+  list and holds a reference meanwhile, so the lock-free paths (block_cache_get_etc(), the read-lock fast path of
+  put_cached_block()) cannot put it back or reuse it; RemoveUnusedBlocks() skips busy_writing blocks. After the
+  write put_cached_block(NULL locker) runs under the write lock: ref_count 0 -> back on the unused list (or freed if
+  discard was set meanwhile), as for any other put.
+- Iterators: every write is followed by Rewind(); the cached next pointer is never used after the lock was dropped.
+  Cost: a Rewind re-walks skipped busy blocks; bounded by writesLeft (unused count at the start). Noted in Known
+  limits for the PR.
+- Error paths: a failed write leaves the block dirty; it goes back on the list and is retried at most writesLeft
+  times in that call, next time otherwise (stock retried forever from the block writer as well).
+- Behaviour change: _GetUnusedBlock() no longer hands out dirty unused blocks. If object_cache_alloc() fails and
+  every unused block is dirty or busy, NewBlock() returns NULL (stock did the same when the list was empty); FAT's
+  getblkx() turns that into EIO. Before, it wrote the block with the lock dropped (the bug). Known limit.
+- 32/64-bit: no new integer widths (int32 writesLeft from uint32 unused_block_count, as count already is).
+- Style: 80 columns on every added line (tabs = 4), Haiku style, comments accurate (fixed above).
+
+## REVIEW.md pass (v3), 2026-12-20
+- §1: Signed-off-by and Assisted-by in the commit; no ported code (§1.3 n/a); summary and tests in PR.md.
+- §2: 1 file, +65/-13: normal review.
+- §3/§4: src/system/kernel/** = high-risk path: 2 approvals, real hardware + stress run + revert plan. Real
+  hardware still TODO (laptop, FAT on the USB disk, with booking). Stress: revio FAT+/boot A/Bs on both archs
+  (above, and the queued v2+#1593+#1615 runs). Revert plan: single commit, git revert, no on-disk or ABI change.
+- §3 Tier 1: built and run on x86_gcc2 (VM 109) and x86_64 (VM 108).
+- §9: 1 error paths (above), 2 lock held across BlockWriter I/O only where stock already dropped it, 4 lifetimes
+  (reference held across the write, discard handled in put), 6 widths ok, 8 no ABI change, 10 reproduction
+  (1 min on stock 32-bit) and A/B in PR.md.
+Duplicate check repeated 2026-12-20: still to do just before the PR (RenkuOS PRs/main, Haiku, R5OS, air/OS).

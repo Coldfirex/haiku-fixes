@@ -1,4 +1,4 @@
-From 8e8bcce8cd8f68ff20e092a4ad4ff41965fd62df Mon Sep 17 00:00:00 2001
+From 7f6c9a89e12363b7a3d9750391255c625d8a397a Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Fri, 18 Dec 2026 15:37:39 -0600
 Subject: [PATCH] block_cache: do not drop the lock to reuse or free an unused
@@ -31,11 +31,11 @@ back afterwards like any other block, and starts over on the list.
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- src/system/kernel/cache/block_cache.cpp | 76 ++++++++++++++++++++-----
- 1 file changed, 63 insertions(+), 13 deletions(-)
+ src/system/kernel/cache/block_cache.cpp | 78 ++++++++++++++++++++-----
+ 1 file changed, 65 insertions(+), 13 deletions(-)
 
 diff --git a/src/system/kernel/cache/block_cache.cpp b/src/system/kernel/cache/block_cache.cpp
-index a08bc4c8ad..7b165f3453 100644
+index a08bc4c8ad..5232049221 100644
 --- a/src/system/kernel/cache/block_cache.cpp
 +++ b/src/system/kernel/cache/block_cache.cpp
 @@ -259,7 +259,8 @@ struct block_cache : DoublyLinkedListLinkImpl<block_cache> {
@@ -92,7 +92,7 @@ index a08bc4c8ad..7b165f3453 100644
  		if (minSecondsOld >= block->LastAccess()) {
  			// The list is sorted by last access
  			break;
-@@ -1824,10 +1838,16 @@ block_cache::RemoveUnusedBlocks(int32 count, int32 minSecondsOld)
+@@ -1824,10 +1838,17 @@ block_cache::RemoveUnusedBlocks(int32 count, int32 minSecondsOld)
  
  		// this can only happen if no transactions are used
  		if (block->is_dirty && !block->discard) {
@@ -100,7 +100,8 @@ index a08bc4c8ad..7b165f3453 100644
 +			if (!writeDirty)
 +				continue;
 +
-+			// (blocks whose write failed stay dirty: write each one once)
++			// A block whose write fails stays dirty: write no more blocks
++			// than there were unused ones when this call started.
 +			if (writesLeft-- <= 0)
  				continue;
  
@@ -111,7 +112,7 @@ index a08bc4c8ad..7b165f3453 100644
  		}
  
  		// remove block from lists
-@@ -1914,7 +1934,7 @@ block_cache::_LowMemoryHandler(void* data, uint32 resources, int32 level)
+@@ -1914,7 +1935,7 @@ block_cache::_LowMemoryHandler(void* data, uint32 resources, int32 level)
  	uint32 oldUnused = cache->unused_block_count;
  #endif
  
@@ -120,7 +121,7 @@ index a08bc4c8ad..7b165f3453 100644
  
  	TRACE(("block_cache::_LowMemoryHandler(): %p: unused: %" B_PRIu32 " -> %" B_PRIu32 "\n",
  		cache, oldUnused, cache->unused_block_count));
-@@ -1928,11 +1948,17 @@ block_cache::_GetUnusedBlock()
+@@ -1928,11 +1949,17 @@ block_cache::_GetUnusedBlock()
  
  	for (block_list::Iterator iterator = unused_blocks.GetIterator();
  			cached_block* block = iterator.Next();) {
@@ -142,7 +143,7 @@ index a08bc4c8ad..7b165f3453 100644
  
  		// remove block from lists
  		iterator.Remove();
-@@ -1954,6 +1980,30 @@ block_cache::_GetUnusedBlock()
+@@ -1954,6 +1981,30 @@ block_cache::_GetUnusedBlock()
  }
  
  
@@ -173,16 +174,17 @@ index a08bc4c8ad..7b165f3453 100644
  //	#pragma mark - private block functions
  
  
-@@ -2062,7 +2112,7 @@ wait_for_busy_writing_blocks(block_cache* cache)
+@@ -2062,7 +2113,8 @@ wait_for_busy_writing_blocks(block_cache* cache)
  	but not necessarily the \a block it just released.
  */
  static void
 -put_cached_block(block_cache* cache, cached_block* block, WriteLocker* writeLocker = NULL)
-+put_cached_block(block_cache* cache, cached_block* block, WriteLocker* writeLocker)
++put_cached_block(block_cache* cache, cached_block* block,
++	WriteLocker* writeLocker)
  {
  #if BLOCK_CACHE_DEBUG_CHANGED
  	if (block->compare != NULL
-@@ -2936,7 +2986,7 @@ block_notifier_and_writer(void* /*data*/)
+@@ -2936,7 +2988,7 @@ block_notifier_and_writer(void* /*data*/)
  					> vm_page_num_pages() / 2) {
  				// Try to reduce memory usage to half of the available
  				// RAM at maximum
