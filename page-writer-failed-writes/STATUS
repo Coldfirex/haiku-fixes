@@ -79,3 +79,8 @@ Overlap with file-cache-disable-endless-flush (vm-write-error-alone 4030c3d499):
 same line) and the Done() loop of vm_page_write_modified_page_range; this fix keeps the last error only for its dprintf and still
 returns B_OK. Textual conflict; resolved stack 9659fe29a9 (that fix on this one: first error kept, returned) saved as
 file-cache-disable-endless-flush/vm-write-error-alone-on-page-writer-failed-writes.patch. Whichever PR goes second is rebased that way.
+
+duplicates (2026-12-19, nvmm-audit): RenkuOS PRs (WaitIfOverQuota, page writer quota, modified page queue, unplug write hang): only
+merged #960/#1085/#1525 and open #1593/#1657 (Coldfirex), #1549/#1726 (vm.cpp, vm_page.cpp, Bitmap.cpp; no vm_page_writer.cpp). Haiku master
+(haiku/master fetched today), air/OS (airos-works/haiku) and R5OS (haiku/ and distro/kernel/ trees): WaitIfOverQuota waits on the
+condition with the caller timeout only (file_cache passes 0, no limit) and nothing detects a queue that cannot be written. No fix found.
