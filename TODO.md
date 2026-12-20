@@ -320,6 +320,8 @@ end of a file being truncated (trfs/iomix): FileMap::_Cache() returns B_ERROR pa
 requeues failed file pages, so they pin memory for good. Kernel was main (no page-writer-failed-writes). Next: reproduce on a VM
 (trfs + iomix on a scratch disk, watch "Failed to write page" and free pages), then decide: drop pages past EOF, or fix the race.
 Evidence: page-writer-failed-writes/evidence/t175-laptop-freeze-2026-12-19.txt.
+UPDATE 2026-12-20: the "Failed to write page" lines are fixed by RenkuOS/Source#1757 (hf submitted/page-writer-truncated-transfer):
+a write cut short by a truncate was counted as failed. They were not the freeze (memory stayed flat in b196). Freeze itself: still open.
 
 Seen 2026-12-01 on the laptop (XPS 15 9560) with the Seagate Backup Plus
 Slim (0bc2:ab26) during fsync-heavy testing: "transfer error on slot 12
@@ -738,4 +740,4 @@ the page-writer fix, thread "scsi scheduler 1":
   joins the bounce segment onto a data vec that ends at the bounce buffer, so the "last vec is bounce" assumption and the
   block-cut decision after it are wrong. Same code in Haiku master. Not seen on x86_64 VM 108 (t203) or the laptop.
 Next: reproduce each with tracing (vec list at the ASSERT; owner state at the panic), then fix. Evidence: hf
-page-writer-truncated-transfer/evidence/t205-*, t207-* (after t207).
+submitted/page-writer-truncated-transfer/evidence/t205-*, t207-*.
