@@ -361,6 +361,11 @@ only after the fixes it needs). Order:
    clean). Left: x86_64 soak of the full set on VM 108 (main + 1 + 2a-c +
    these 3), then submit, each PR naming the order.
 
+## Boot stalls after a warm reset (qm reset) on VM 109, once (nvmm-audit, 2026-12-20)
+t192 B: after the mkfs panic, qm reset; the boot stopped right after package_daemon verified /boot/home/config, where a good boot
+publishes graphics/virtio/0 (virtio_gpu) next; no ping, CPU in HLT, 20 min. Phase A's warm reset came back fine. Suspect virtio_gpu
+after a reset without power-off. Evidence: scsi-lun0-not-connected/evidence/t192-B-warm-reset-boot-stall.txt. Low priority; repeat later.
+
 ## BFS: mkfs panics in remove_vnode() when creating an inode fails (nvmm-audit, 2026-12-20)
 hf bfs-init-remove-vnode/ (e0875e1f84, PR.md draft). Any I/O error during mkfs; tests t193 (32-bit), t194 (x86_64) queued.
 
