@@ -47,6 +47,25 @@ RenkuOS PRs: none ("fill_gap_with_zeros", "fat zero", "fat ftruncate", "fat gap"
 finds #1085/#960/#1593/#1657, all file cache/page writer, not this). RenkuOS main: cae9ca4aec (gap loop on
 truncation) only. Haiku master: same code.
 
+## v1 A/B, 2026-12-20 (VM 110 x86_64; kernel 9c0f006f from main fbc6824e22, fat base 5276b2ba / v1 4e366072)
+- base: rounds 1-4 ftruncate EINTR with 165-334 MB of old data; writes past the end ok with old data in 3 rounds.
+- v1 (FAT undo only): no old data in any round; every failed call left the file at size 0. But from round 4 on
+  every grow failed (ftruncate and write both EINTR, 7 of 10 rounds): with the undo, each failed fill starts over,
+  and under a 20 ms timer it never ends once the modified-page quota stays exceeded. Programs with timers could no
+  longer grow files on FAT. checkfs -c /boot exit 0 (0/0) before both.
+Evidence: evidence/ab-v1-110-x86_64-2026-12-20.txt.
+
+## BFS has the same exposure (code reading)
+bfs_write_stat() ignores FillGapWithZeros()'s result (ftruncate succeeds with old data); Inode::WriteAt() sets the
+size before FillGapWithZeros() and returns its error with the size kept. Same file cache wait.
+
+## v2 (branch fat-zero-fill-undo: c460480694 + 57759375e9)
+1. file_cache: a zero fill (file_cache_write() without a buffer) waits for the quota with B_KILL_CAN_INTERRUPT, so
+   only a kill ends it. Fixes the signal case for BFS and FAT, and the v1 livelock.
+2. fat: the v1 undo, kept for what can still fail (kill, I/O error, no memory) and for the old dosfs_write() undo
+   that ran detrunc() through the file cache with the node locked.
+BFS's ignored error (other failures than signals) stays open: separate, higher-risk BFS patch, later.
+
 ## Next
-x86_64 A/B (fgz110.sh: base kernel+fat of main vs + fix, fatgap 10 rounds); then 32-bit, revio FAT soak with the fix,
-R5OS/air/OS check, completeness review, REVIEW.md, real hardware (laptop USB FAT partition), PR.md.
+v2 A/B on VM 110 on FAT and BFS (running); then 32-bit, a revio soak, R5OS/air/OS, Linux/FreeBSD source check,
+completeness review, REVIEW.md, real hardware, PR.md.

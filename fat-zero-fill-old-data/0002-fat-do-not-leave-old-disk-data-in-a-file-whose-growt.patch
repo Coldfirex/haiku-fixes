@@ -1,19 +1,17 @@
-From 89010b35f34616160063e9dcca34d812cd680d3c Mon Sep 17 00:00:00 2001
+From 57759375e9b655a5dfbd796ae2adb61910d176fa Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
-Date: Sun, 20 Dec 2026 15:21:53 -0600
-Subject: [PATCH] fat: do not leave old disk data in a file whose growth failed
+Date: Sun, 20 Dec 2026 15:42:17 -0600
+Subject: [PATCH 2/2] fat: do not leave old disk data in a file whose growth
+ failed
 
 A FAT file has no holes: growing it with ftruncate() or a write past its
 end allocates clusters at once, and fill_gap_with_zeros() then writes
-zeros through the file cache. That fill can fail: the file cache waits
-for the modified-page quota with B_CAN_INTERRUPT, so any caught signal
-(stress-ng's run timer, an interval timer) ends it with B_INTERRUPTED.
-
-ftruncate() then returned EINTR but kept the new size, and the part not
-yet filled showed whatever the disk held there, for example the data of
-deleted files. A write past the end filled the gap only after writing
-the data and ignored a failure, so it succeeded with old disk data in
-the gap. POSIX requires both to read as zeros.
+zeros through the file cache. If that fill fails (a kill signal, an I/O
+error, no memory), dosfs_wstat() returned the error but kept the new
+size, and the part not yet filled showed whatever the disk held there,
+for example deleted files. A write past the end filled the gap only
+after writing the data and ignored a failure, so it succeeded with old
+disk data in the gap. POSIX requires both to read as zeros.
 
 On a failed fill, return the file to its previous size and fail the
 call. A write fills the gap before writing its data, so the same undo

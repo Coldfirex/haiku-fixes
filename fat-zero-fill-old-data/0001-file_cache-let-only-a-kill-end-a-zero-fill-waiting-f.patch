@@ -1,0 +1,55 @@
+From c4604806949c8e0526ace5d4c9dde0978ee3c84c Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 20 Dec 2026 15:42:07 -0600
+Subject: [PATCH 1/2] file_cache: let only a kill end a zero fill waiting for
+ the quota
+
+BFS and FAT have no holes in files: growing a file with ftruncate() or
+a write past its end fills the new part with zeros through
+file_cache_write() with a NULL buffer. When the modified-page quota is
+exceeded, the write waits for the page writer with B_CAN_INTERRUPT, so
+any caught signal (an interval timer, stress-ng's run timer) ends the
+fill half way. The file has its new size already; the part not yet
+filled shows whatever the disk held there, for example deleted files.
+BFS's bfs_write_stat() ignores the fill's error, FAT's returns EINTR
+with the size kept, and both write paths keep the grown size.
+
+A program that grew a file on FAT under a 20 ms timer saw 4 of 10
+ftruncate(512 MiB) calls fail with EINTR and 195-386 MB of old data in
+the file, and 4 of 10 writes past the end succeed with old data in the
+gap.
+
+Wait with B_KILL_CAN_INTERRUPT when there is no buffer: only a kill
+signal ends a zero fill, and then the process is gone. Writes from a
+buffer still stop at any signal and return what they wrote.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/cache/file_cache.cpp | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/src/system/kernel/cache/file_cache.cpp b/src/system/kernel/cache/file_cache.cpp
+index f577893672..633635297c 100644
+--- a/src/system/kernel/cache/file_cache.cpp
++++ b/src/system/kernel/cache/file_cache.cpp
+@@ -865,8 +865,15 @@ do_cache_io(void* _cacheRef, void* cookie, off_t offset, addr_t buffer,
+ 				if (status != B_OK)
+ 					return partial(status);
+ 
++				// Without a buffer, this is a file system filling the new
++				// part of a growing file with zeros: if a signal ended the
++				// fill half way, the rest would show old disk contents.
++				// Only a kill signal may end it.
++				const uint32 waitFlags
++					= useBuffer ? B_CAN_INTERRUPT : B_KILL_CAN_INTERRUPT;
+ 				locker.Unlock();
+-				status = modifiedQueue->WaitIfOverQuota(toModified, 0, B_CAN_INTERRUPT);
++				status = modifiedQueue->WaitIfOverQuota(toModified, 0,
++					waitFlags);
+ 				locker.Lock();
+ 				if (status != B_OK)
+ 					return partial(status);
+-- 
+2.56.1.windows.2
+
