@@ -120,3 +120,12 @@ Mechanism suspected for the dma_resources ASSERT (by reading, not proven): _AddB
 previous vec when that vec ends exactly at the bounce buffer's physical address; the joined vec's base is then the data page,
 so the "last vec is a bounce vec" ASSERT in the partial-end-write check fails, and the "dmaVec.length < fBlockSize" decision
 after it looks at the joined length. Same code in Haiku master.
+
+## t207 result, VM 109 32-bit, 2026-12-20 14:43-15:31 (evidence/t207-vm109-32bit-panics.txt, t207.sh, pf2-32bit.sh)
+  A  main: PANIC "no more requests for owner" (IOSchedulerSimple, Haiku #14869) ~40 s in
+  B  fix:  600 s, 38 lines (bursts), checkfs 0, no panic
+  A2 main: PANIC ASSERT dma_resources.cpp:656 (the same as t205 B) ~6 min in
+  B2 fix:  600 s, 33 lines, checkfs 0, no panic
+Both panics on plain main: an existing 32-bit disk I/O bug (TODO "32-bit disk I/O panics"), not the fix. Main panicked 2 of 2,
+the fix 1 of 3 (t205 B). PR.md 32-bit row and a paragraph say so. VM 109 rolled back, released 15:31.
+All testing and reviews done: READY to post.

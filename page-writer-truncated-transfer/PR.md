@@ -1,4 +1,4 @@
-<!-- DRAFT 2026-12-20, not posted. Branch page-writer-truncated-transfer-r1: 4e85a533b4 on main fbc6824e22 (range-diff = 2578a723ba). Before posting: 32-bit row (t205), final build + short run, duplicate recheck. -->
+<!-- READY 2026-12-20: branch page-writer-truncated-transfer-r1 4e85a533b4 on main fbc6824e22; all rows filled (t197, t203, t205, t206, t207). -->
 kernel/vm: a write cut short by a truncate is not a failed write
 
 When a file is truncated while the page writer is writing its pages, the kernel logs every page of that write as failed and writes it again, although the disk is fine:
@@ -36,11 +36,13 @@ A test that runs, for 4 files at once, a thread writing 64 KiB blocks with `pwri
 | x86_64 VM, 5 min (without) / 15 min (with) | 15709 lines (11413 pages), `checkfs` 0 | 31 lines, all in the same second (see below), `checkfs` 0 |
 | x86_64 VM: `stress-ng --hdd 2 --hdd-opts fsync`, 15 min | | 0 lines, `checkfs` 0 |
 | Laptop, this commit rebased on main fbc6824e22: the test, then `stress-ng --hdd 2 --hdd-opts fsync`, 5 min each | | 0 lines in each, `checkfs` 0 each |
-| x86 gcc2 VM | TODO | TODO |
+| x86 gcc2 VM, 10 min each, twice (and once more before) | 22537 lines in 4 min (capped); then both 10-minute runs ended in a kernel panic in the disk driver's I/O thread, after 40 s and after 6 min (see below) | 38 and 33 lines (the same case as the 31 below), `checkfs` 0 both times; the earlier run ended in the `dma_resources.cpp` panic after 3 min |
 
-The 31 lines on the VM came from one write at one moment, in 15 minutes with about 313000 truncates: the case the change leaves alone on purpose, most likely a file grown again after the truncate before the transfer was checked, so the stale end fails it as before. The test's own "write failed" counts (a `pwrite()` cut short by the truncate) are the same with and without the change, about 0.2 % of the writes.
+The 31 lines on the x86_64 VM came from one write at one moment, in 15 minutes with about 313000 truncates: the case the change leaves alone on purpose, most likely a file grown again after the truncate before the transfer was checked, so the stale end fails it as before. The test's own "write failed" counts (a `pwrite()` cut short by the truncate) are the same with and without the change, about 0.2 % of the writes.
 
-Laptop: Dell XPS 15 9560 (x86_64), USB disk Seagate BUP Slim 2 TB, stock build 3092 with the test kernel; its "without" kernel also had #1592, which only changes how the block cache ends a failed read (there were none). VMs: stock 2732 with the test kernel; a serial log was kept on the VM host, with no panic.
+The x86 gcc2 VM (AHCI disk) panics under this test with and without this change, in the I/O scheduler thread: once with "no more requests for owner" (Haiku ticket #14869, still open) and twice with `ASSERT FAILED (dma_resources.cpp:656)`, the partial-end-write check of `DMAResource::TranslateNext()` (once without this change, once with it). This change does not alter any I/O request, only how a finished one is counted; those panics are a separate bug in the 32-bit I/O path and need their own fix. The x86_64 VM and the laptop did not show them.
+
+Laptop: Dell XPS 15 9560 (x86_64), USB disk Seagate BUP Slim 2 TB, stock build 3092 with the test kernel; its "without" kernel also had #1592, which only changes how the block cache ends a failed read (there were none). VMs: stock 2732 with the test kernel; a serial log was kept on the VM host (no panic on the x86_64 VM; the 32-bit panics are described above).
 
 Assisted-by: Claude Opus 5.5
 

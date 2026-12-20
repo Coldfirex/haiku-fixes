@@ -1,0 +1,312 @@
+t207, VM 109 32-bit (x86_gcc2h), 2026-12-20: A/A2 = main 76688df9fd kernel_x86 46364b37, B/B2 = + fix 5c9e12d1, bfs 03eb478a; trfs 600 s, no cap. VM clock UTC.
+
+=== driver
+config md5 before: 12b921cc, MAC MAC
+snapshotting 'drive-ide0' (Storage:vm-109-disk-0)
+snapshotting 'drive-sata0' (Storage:vm-109-disk-1)
+
+update VM 109: -args -serial file:/tmp/nvmm207-ser109.log
+identity: VM 109 MAC matches; kernel 5106ec28 (want 5106ec28), arch BePC
+copy b207.sh: 71b4ad79 71b4ad79
+copy 0004-pw.patch: a142e0c9 a142e0c9
+copy symcheck.sh: 11a46f6d 11a46f6d
+copy pf2.sh: 51635720 51635720
+copy trfs.c: a06d73b9 a06d73b9
+stress-ng: /boot/system/bin/stress-ng
+== 14:43:39 build on the VM
+configure rc 0
+20:46:12 building main
+marker: 1 (want 1)
+20:48:36 building with the fix
+warnings: a 0 b 0 (vm + x86 paging)
+46364b37  kernel.main
+5c9e12d1  kernel.pw
+03eb478a  bfs.base
+kernels differ
+B207END
+sym bfs on kernel.main: undefined 154, missing 0
+SYMOK
+sym bfs on kernel.pw: undefined 154, missing 0
+SYMOK
+4 GiB scratch disk: /dev/disk/scsi/0/0/0/raw
+== 14:55:57 A (kernel 46364b37)
+A reboot is necessary to complete the installation process.
+A loaded: kernel 46364b37 (want 46364b37), bfs 03eb478a (want 03eb478a)
+A started 14:56:59
+14:57:40 A: login miss 1
+A: PANIC in the serial log
+A: VM NOT ANSWERING 14:57:40, ping no
+qm> info registers -a
+qm> EIP=8017543a EFL=00200097 [--S-APC] CPL=0 II=0 A20=1 SMM=0 HLT=0
+EIP=8017543a EFL=00000097 [--S-APC] CPL=0 II=0 A20=1 SMM=0 HLT=0
+A serial panic lines: 2
+PANIC: no more requests for owner 0x809807e0 (thread 459)
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 50 "scsi scheduler 1" running on CPU 1
+stack trace for thread 50 "scsi scheduler 1"
+    kernel stack: 0x81a8f000 to 0x81a93000
+frame               caller     <image>:function + offset
+ 0 81a92df8 (+  32) 80174c4f   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 81a92e04 (+  12) 80162482   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 81a92e34 (+  48) 800b5660   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 81a92e84 (+  80) 800b6c87   <kernel_x86> kernel_debugger_loop(char const*: [34m0x1[0m [31m"<???>"[0m, char const*: [34m0x801f7684[0m [36m"‘.
+ 4 81a92ed4 (+  80) 800b6fcf   <kernel_x86> kernel_debugger_internal(char const*: [34m0x1[0m [31m"<???>"[0m, char const*: [34m0x828b8340[0m [36
+ 5 81a92ef4 (+  32) 800b734a   <kernel_x86> panic + 0x2a
+ 6 81a92fc4 (+ 208) 800e7919   <kernel_x86> IOSchedulerSimple<[32m0x82881f00[0m>::_Scheduler() + 0x8a9
+ 7 81a92fe4 (+  32) 8008d926   <kernel_x86> common_thread_entry(void*: [34m0x81a92ff0[0m) + 0x36
+kdebug> 
+== 14:57:43 B (kernel 5c9e12d1)
+B: VM not answering before the run (KDL?), reset
+A reboot is necessary to complete the installation process.
+B loaded: kernel 5c9e12d1 (want 5c9e12d1), bfs 03eb478a (want 03eb478a)
+B started 14:59:48
+md5sum: /boot/system/kernel_x86_64: No such file or directory
+kernel  bfs 03eb478a
+== 20:59:47 trfs start; mem: 4014174208 bytes free (used/max 278519808 / 4292694016); (cached 379961344);
+21:00:17 trfs failed pages 0; mem: 4010123264 bytes free (used/max 282570752 / 4292694016); (cached 402538496);
+21:00:47 trfs failed pages 0; mem: 4016836608 bytes free (used/max 275857408 / 4292694016); (cached 407691264);
+21:01:17 trfs failed pages 0; mem: 4014145536 bytes free (used/max 278548480 / 4292694016); (cached 408096768);
+21:01:47 trfs failed pages 0; mem: 4019552256 bytes free (used/max 273141760 / 4292694016); (cached 404934656);
+21:02:17 trfs failed pages 0; mem: 4013854720 bytes free (used/max 278839296 / 4292694016); (cached 391565312);
+21:02:47 trfs failed pages 7; mem: 4014264320 bytes free (used/max 278429696 / 4292694016); (cached 404037632);
+21:03:17 trfs failed pages 7; mem: 4013322240 bytes free (used/max 279371776 / 4292694016); (cached 402796544);
+21:03:47 trfs failed pages 7; mem: 4016771072 bytes free (used/max 275922944 / 4292694016); (cached 404295680);
+21:04:17 trfs failed pages 7; mem: 4013477888 bytes free (used/max 279216128 / 4292694016); (cached 408002560);
+21:04:47 trfs failed pages 7; mem: 4014018560 bytes free (used/max 278675456 / 4292694016); (cached 404930560);
+21:05:17 trfs failed pages 7; mem: 4019806208 bytes free (used/max 272887808 / 4292694016); (cached 412069888);
+21:05:48 trfs failed pages 17; mem: 4017479680 bytes free (used/max 275214336 / 4292694016); (cached 408379392);
+21:06:18 trfs failed pages 17; mem: 4017078272 bytes free (used/max 275615744 / 4292694016); (cached 404439040);
+21:06:48 trfs failed pages 17; mem: 4020314112 bytes free (used/max 272379904 / 4292694016); (cached 407121920);
+21:07:18 trfs failed pages 38; mem: 4014256128 bytes free (used/max 278437888 / 4292694016); (cached 406446080);
+21:07:48 trfs failed pages 38; mem: 4017676288 bytes free (used/max 275017728 / 4292694016); (cached 414027776);
+21:08:18 trfs failed pages 38; mem: 4014047232 bytes free (used/max 278646784 / 4292694016); (cached 405008384);
+21:08:48 trfs failed pages 38; mem: 4013309952 bytes free (used/max 279384064 / 4292694016); (cached 406478848);
+21:09:18 trfs failed pages 38; mem: 4015353856 bytes free (used/max 277340160 / 4292694016); (cached 404942848);
+21:09:48 trfs failed pages 38; mem: 4025696256 bytes free (used/max 266997760 / 4292694016); (cached 415612928);
+trfs end 21:09:58: failed pages 38, distinct 38; first: 29:2026-12-20 21:02:24 KERN: PageWriteWrapper: Failed to write page 0x8381be64: General sy
+trfs low resource lines: 0
+write failed: No error
+write failed: No error
+trfs 600 s, 4 files: writes 1207226, fsync 151132, msync 37781, ftruncate 438193; errors: write 1831, fsync 0, msync 0, ftruncate 0
+trfs unmounted: yes
+
+	direct block runs		20 (22.72 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+trfs checkfs exit 0
+PF2END
+== 15:10:20 A2 (kernel 46364b37)
+A reboot is necessary to complete the installation process.
+A2 loaded: kernel 46364b37 (want 46364b37), bfs 03eb478a (want 03eb478a)
+A2 started 15:11:20
+15:17:43 A2: login miss 1
+A2: PANIC in the serial log
+A2: VM NOT ANSWERING 15:17:43, ping no
+qm> info registers -a
+qm> EIP=8017543a EFL=00200097 [--S-APC] CPL=0 II=0 A20=1 SMM=0 HLT=0
+EIP=8017543a EFL=00000097 [--S-APC] CPL=0 II=0 A20=1 SMM=0 HLT=0
+A2 serial panic lines: 2
+PANIC: ASSERT FAILED (../src/system/kernel/device_manager/dma_resources.cpp:656): dmaVec.base >= dmaBuffer->PhysicalBounceBufferAddress() && dmaVec.ba
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 50 "scsi scheduler 1" running on CPU 0
+stack trace for thread 50 "scsi scheduler 1"
+    kernel stack: 0x81a8f000 to 0x81a93000
+frame               caller     <image>:function + offset
+ 0 81a92cc8 (+  32) 80174c4f   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 81a92cd4 (+  12) 80162482   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 81a92d04 (+  48) 800b5660   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 81a92d54 (+  80) 800b6c87   <kernel_x86> kernel_debugger_loop(char const*: [34m0x0[0m [31m"<NULL>"[0m, char const*: [34m0x801f7680[0m [36m"§
+ 4 81a92da4 (+  80) 800b6fcf   <kernel_x86> kernel_debugger_internal(char const*: [34m0x0[0m [31m"<NULL>"[0m, char const*: [34m0x808b7328[0m [3
+ 5 81a92dc4 (+  32) 800b734a   <kernel_x86> panic + 0x2a
+ 6 81a92e94 (+ 208) 800ddd33   <kernel_x86> DMAResource<[32m0x828a0b80[0m>::TranslateNext(IORequest*: [34m0x828b81c0[0m, IOOperation*: [34m0x828c
+ 7 81a92ee4 (+  80) 800e5476   <kernel_x86> IOSchedulerSimple<[32m0x82881f00[0m>::_PrepareRequestOperations(IORequest*: [34m0x828b81c0[0m, DoublyL
+ 8 81a92fc4 (+ 224) 800e760d   <kernel_x86> IOSchedulerSimple<[32m0x82881f00[0m>::_Scheduler() + 0x59d
+ 9 81a92fe4 (+  32) 8008d926   <kernel_x86> common_thread_entry(void*: [34m0x81a92ff0[0m) + 0x36
+kdebug> 
+== 15:17:46 B2 (kernel 5c9e12d1)
+B2: VM not answering before the run (KDL?), reset
+A reboot is necessary to complete the installation process.
+B2 loaded: kernel 5c9e12d1 (want 5c9e12d1), bfs 03eb478a (want 03eb478a)
+B2 started 15:19:51
+md5sum: /boot/system/kernel_x86_64: No such file or directory
+kernel  bfs 03eb478a
+== 15:19:51 trfs start; mem: 4013383680 bytes free (used/max 279310336 / 4292694016); (cached 380039168);
+15:20:21 trfs failed pages 0; mem: 4009127936 bytes free (used/max 283566080 / 4292694016); (cached 405581824);
+15:20:51 trfs failed pages 0; mem: 4012847104 bytes free (used/max 279846912 / 4292694016); (cached 402694144);
+15:21:21 trfs failed pages 0; mem: 4020240384 bytes free (used/max 272453632 / 4292694016); (cached 407085056);
+15:21:51 trfs failed pages 0; mem: 4014379008 bytes free (used/max 278315008 / 4292694016); (cached 407339008);
+15:22:21 trfs failed pages 0; mem: 4014419968 bytes free (used/max 278274048 / 4292694016); (cached 407650304);
+15:22:51 trfs failed pages 0; mem: 4012945408 bytes free (used/max 279748608 / 4292694016); (cached 403185664);
+15:23:21 trfs failed pages 0; mem: 4013490176 bytes free (used/max 279203840 / 4292694016); (cached 406835200);
+15:23:51 trfs failed pages 0; mem: 4020248576 bytes free (used/max 272445440 / 4292694016); (cached 410701824);
+15:24:21 trfs failed pages 0; mem: 4013256704 bytes free (used/max 279437312 / 4292694016); (cached 407494656);
+15:24:51 trfs failed pages 0; mem: 4012855296 bytes free (used/max 279838720 / 4292694016); (cached 407048192);
+15:25:21 trfs failed pages 0; mem: 4018118656 bytes free (used/max 274575360 / 4292694016); (cached 405680128);
+15:25:51 trfs failed pages 33; mem: 4012707840 bytes free (used/max 279986176 / 4292694016); (cached 403914752);
+15:26:22 trfs failed pages 33; mem: 4013830144 bytes free (used/max 278863872 / 4292694016); (cached 405053440);
+15:26:52 trfs failed pages 33; mem: 4012613632 bytes free (used/max 280080384 / 4292694016); (cached 408297472);
+15:27:22 trfs failed pages 33; mem: 4012703744 bytes free (used/max 279990272 / 4292694016); (cached 405913600);
+15:27:52 trfs failed pages 33; mem: 4012511232 bytes free (used/max 280182784 / 4292694016); (cached 406188032);
+15:28:22 trfs failed pages 33; mem: 4014350336 bytes free (used/max 278343680 / 4292694016); (cached 402411520);
+15:28:52 trfs failed pages 33; mem: 4017827840 bytes free (used/max 274866176 / 4292694016); (cached 404897792);
+15:29:22 trfs failed pages 33; mem: 4011945984 bytes free (used/max 280748032 / 4292694016); (cached 401379328);
+15:29:52 trfs failed pages 33; mem: 4018520064 bytes free (used/max 274173952 / 4292694016); (cached 409870336);
+trfs end 15:30:02: failed pages 33, distinct 33; first: 56:2026-12-20 15:25:21 KERN: PageWriteWrapper: Failed to write page 0x838b5d48: General sy
+trfs low resource lines: 0
+write failed: No error
+write failed: No error
+trfs 600 s, 4 files: writes 1157835, fsync 144960, msync 36238, ftruncate 424895; errors: write 1847, fsync 0, msync 0, ftruncate 0
+trfs unmounted: yes
+
+	direct block runs		17 (23.18 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+trfs checkfs exit 0
+PF2END
+serial log: 1654 lines, PANIC lines 0
+== 15:30:17 rollback (t207 done)
+after rollback: VM 109 up, kernel 5106ec28 (want 5106ec28), devel 2 (want 2)
+after rollback: snapshot left 0, status: running, config 12b921cc (want 12b921cc), serial file left 0
+T207END
+
+=== A
+--- serial tail A
+PageWriteWrapper: Failed to write page 0x836d7344: General system error
+PageWriteWrapper: Failed to write page 0x83756c10: General system error
+PageWriteWrapper: Failed to write page 0x836e0b68: General system error
+PANIC: no more requests for owner 0x809807e0 (thread 459)
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 50 "scsi scheduler 1" running on CPU 1
+stack trace for thread 50 "scsi scheduler 1"
+    kernel stack: 0x81a8f000 to 0x81a93000
+frame               caller     <image>:function + offset
+ 0 81a92df8 (+  32) 80174c4f   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 81a92e04 (+  12) 80162482   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 81a92e34 (+  48) 800b5660   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 81a92e84 (+  80) 800b6c87   <kernel_x86> kernel_debugger_loop(char const*: 0x1 "<???>", char const*: 0x801f7684 "‘.©Å", char*: 0x81a92ed4, int32: -2146733866) + 0x1a7
+ 4 81a92ed4 (+  80) 800b6fcf   <kernel_x86> kernel_debugger_internal(char const*: 0x1 "<???>", char const*: 0x828b8340 "∞tÄ‡ÅÅ", char*: 0x81a92ef4, int32: -2146733258) + 0x5f
+ 5 81a92ef4 (+  32) 800b734a   <kernel_x86> panic + 0x2a
+ 6 81a92fc4 (+ 208) 800e7919   <kernel_x86> IOSchedulerSimple<0x82881f00>::_Scheduler() + 0x8a9
+ 7 81a92fe4 (+  32) 8008d926   <kernel_x86> common_thread_entry(void*: 0x81a92ff0) + 0x36
+kdebug> 
+--- registers A
+EIP=8017543a EFL=00200097 [--S-APC] CPL=0 II=0 A20=1 SMM=0 HLT=0
+EIP=8017543a EFL=00000097 [--S-APC] CPL=0 II=0 A20=1 SMM=0 HLT=0
+
+=== B
+md5sum: /boot/system/kernel_x86_64: No such file or directory
+kernel  bfs 03eb478a
+== 20:59:47 trfs start; mem: 4014174208 bytes free (used/max 278519808 / 4292694016); (cached 379961344);
+21:00:17 trfs failed pages 0; mem: 4010123264 bytes free (used/max 282570752 / 4292694016); (cached 402538496);
+21:00:47 trfs failed pages 0; mem: 4016836608 bytes free (used/max 275857408 / 4292694016); (cached 407691264);
+21:01:17 trfs failed pages 0; mem: 4014145536 bytes free (used/max 278548480 / 4292694016); (cached 408096768);
+21:01:47 trfs failed pages 0; mem: 4019552256 bytes free (used/max 273141760 / 4292694016); (cached 404934656);
+21:02:17 trfs failed pages 0; mem: 4013854720 bytes free (used/max 278839296 / 4292694016); (cached 391565312);
+21:02:47 trfs failed pages 7; mem: 4014264320 bytes free (used/max 278429696 / 4292694016); (cached 404037632);
+21:03:17 trfs failed pages 7; mem: 4013322240 bytes free (used/max 279371776 / 4292694016); (cached 402796544);
+21:03:47 trfs failed pages 7; mem: 4016771072 bytes free (used/max 275922944 / 4292694016); (cached 404295680);
+21:04:17 trfs failed pages 7; mem: 4013477888 bytes free (used/max 279216128 / 4292694016); (cached 408002560);
+21:04:47 trfs failed pages 7; mem: 4014018560 bytes free (used/max 278675456 / 4292694016); (cached 404930560);
+21:05:17 trfs failed pages 7; mem: 4019806208 bytes free (used/max 272887808 / 4292694016); (cached 412069888);
+21:05:48 trfs failed pages 17; mem: 4017479680 bytes free (used/max 275214336 / 4292694016); (cached 408379392);
+21:06:18 trfs failed pages 17; mem: 4017078272 bytes free (used/max 275615744 / 4292694016); (cached 404439040);
+21:06:48 trfs failed pages 17; mem: 4020314112 bytes free (used/max 272379904 / 4292694016); (cached 407121920);
+21:07:18 trfs failed pages 38; mem: 4014256128 bytes free (used/max 278437888 / 4292694016); (cached 406446080);
+21:07:48 trfs failed pages 38; mem: 4017676288 bytes free (used/max 275017728 / 4292694016); (cached 414027776);
+21:08:18 trfs failed pages 38; mem: 4014047232 bytes free (used/max 278646784 / 4292694016); (cached 405008384);
+21:08:48 trfs failed pages 38; mem: 4013309952 bytes free (used/max 279384064 / 4292694016); (cached 406478848);
+21:09:18 trfs failed pages 38; mem: 4015353856 bytes free (used/max 277340160 / 4292694016); (cached 404942848);
+21:09:48 trfs failed pages 38; mem: 4025696256 bytes free (used/max 266997760 / 4292694016); (cached 415612928);
+trfs end 21:09:58: failed pages 38, distinct 38; first: 29:2026-12-20 21:02:24 KERN: PageWriteWrapper: Failed to write page 0x8381be64: General sy
+trfs low resource lines: 0
+write failed: No error
+write failed: No error
+trfs 600 s, 4 files: writes 1207226, fsync 151132, msync 37781, ftruncate 438193; errors: write 1831, fsync 0, msync 0, ftruncate 0
+trfs unmounted: yes
+
+	direct block runs		20 (22.72 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+trfs checkfs exit 0
+PF2END
+
+=== A2
+md5sum: /boot/system/kernel_x86_64: No such file or directory
+kernel  bfs 03eb478a
+== 15:11:21 trfs start; mem: 4013596672 bytes free (used/max 279097344 / 4292694016); (cached 380272640);
+15:11:51 trfs failed pages 4393; mem: 4010225664 bytes free (used/max 282468352 / 4292694016); (cached 410025984);
+15:12:21 trfs failed pages 7979; mem: 4013658112 bytes free (used/max 279035904 / 4292694016); (cached 400072704);
+15:12:51 trfs failed pages 11874; mem: 4013621248 bytes free (used/max 279072768 / 4292694016); (cached 397541376);
+15:13:21 trfs failed pages 14974; mem: 4012478464 bytes free (used/max 280215552 / 4292694016); (cached 397402112);
+15:13:51 trfs failed pages 18114; mem: 4012838912 bytes free (used/max 279855104 / 4292694016); (cached 399294464);
+15:14:21 trfs failed pages 21203; mem: 4013228032 bytes free (used/max 279465984 / 4292694016); (cached 406908928);
+15:14:51 trfs failed pages 24428; mem: 4016476160 bytes free (used/max 276217856 / 4292694016); (cached 419110912);
+15:15:21 trfs failed pages 27670; mem: 4013842432 bytes free (used/max 278851584 / 4292694016); (cached 409374720);
+15:15:51 trfs failed pages 30929; mem: 4013998080 bytes free (used/max 278695936 / 4292694016); (cached 410931200);
+15:16:21 trfs failed pages 33857; mem: 4012863488 bytes free (used/max 279830528 / 4292694016); (cached 409776128);
+15:16:51 trfs failed pages 37356; mem: 4012457984 bytes free (used/max 280236032 / 4292694016); (cached 410116096);
+--- serial tail A2
+PageWriteWrapper: Failed to write page 0x839b2aec: General system error
+PageWriteWrapper: Failed to write page 0x839b2b20: General system error
+PageWriteWrapper: Failed to write page 0x839b2b54: General system error
+PANIC: ASSERT FAILED (../src/system/kernel/device_manager/dma_resources.cpp:656): dmaVec.base >= dmaBuffer->PhysicalBounceBufferAddress() && dmaVec.base < dmaBuffer->PhysicalBounceBufferAddress() + fBounceBufferSize
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 50 "scsi scheduler 1" running on CPU 0
+stack trace for thread 50 "scsi scheduler 1"
+    kernel stack: 0x81a8f000 to 0x81a93000
+frame               caller     <image>:function + offset
+ 0 81a92cc8 (+  32) 80174c4f   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 81a92cd4 (+  12) 80162482   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 81a92d04 (+  48) 800b5660   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 81a92d54 (+  80) 800b6c87   <kernel_x86> kernel_debugger_loop(char const*: 0x0 "<NULL>", char const*: 0x801f7680 "§-©ÅåÓûÅ", char*: 0x81a92da4, int32: -2146733866) + 0x1a7
+ 4 81a92da4 (+  80) 800b6fcf   <kernel_x86> kernel_debugger_internal(char const*: 0x0 "<NULL>", char const*: 0x808b7328 "", char*: 0x81a92dc4, int32: -2146733258) + 0x5f
+ 5 81a92dc4 (+  32) 800b734a   <kernel_x86> panic + 0x2a
+ 6 81a92e94 (+ 208) 800ddd33   <kernel_x86> DMAResource<0x828a0b80>::TranslateNext(IORequest*: 0x828b81c0, IOOperation*: 0x828ce280, int64: 523776) + 0x8c3
+ 7 81a92ee4 (+  80) 800e5476   <kernel_x86> IOSchedulerSimple<0x82881f00>::_PrepareRequestOperations(IORequest*: 0x828b81c0, DoublyLinkedList<IOOperation, DoublyLinkedListStandardGetLink<IOOperation> >&: 0x81a92f54, int&: 0x81a92f40, int64: 523776, long long&: 0x81a92f64) + 0x146
+ 8 81a92fc4 (+ 224) 800e760d   <kernel_x86> IOSchedulerSimple<0x82881f00>::_Scheduler() + 0x59d
+ 9 81a92fe4 (+  32) 8008d926   <kernel_x86> common_thread_entry(void*: 0x81a92ff0) + 0x36
+kdebug> 
+--- registers A2
+EIP=8017543a EFL=00200097 [--S-APC] CPL=0 II=0 A20=1 SMM=0 HLT=0
+EIP=8017543a EFL=00000097 [--S-APC] CPL=0 II=0 A20=1 SMM=0 HLT=0
+
+=== B2
+md5sum: /boot/system/kernel_x86_64: No such file or directory
+kernel  bfs 03eb478a
+== 15:19:51 trfs start; mem: 4013383680 bytes free (used/max 279310336 / 4292694016); (cached 380039168);
+15:20:21 trfs failed pages 0; mem: 4009127936 bytes free (used/max 283566080 / 4292694016); (cached 405581824);
+15:20:51 trfs failed pages 0; mem: 4012847104 bytes free (used/max 279846912 / 4292694016); (cached 402694144);
+15:21:21 trfs failed pages 0; mem: 4020240384 bytes free (used/max 272453632 / 4292694016); (cached 407085056);
+15:21:51 trfs failed pages 0; mem: 4014379008 bytes free (used/max 278315008 / 4292694016); (cached 407339008);
+15:22:21 trfs failed pages 0; mem: 4014419968 bytes free (used/max 278274048 / 4292694016); (cached 407650304);
+15:22:51 trfs failed pages 0; mem: 4012945408 bytes free (used/max 279748608 / 4292694016); (cached 403185664);
+15:23:21 trfs failed pages 0; mem: 4013490176 bytes free (used/max 279203840 / 4292694016); (cached 406835200);
+15:23:51 trfs failed pages 0; mem: 4020248576 bytes free (used/max 272445440 / 4292694016); (cached 410701824);
+15:24:21 trfs failed pages 0; mem: 4013256704 bytes free (used/max 279437312 / 4292694016); (cached 407494656);
+15:24:51 trfs failed pages 0; mem: 4012855296 bytes free (used/max 279838720 / 4292694016); (cached 407048192);
+15:25:21 trfs failed pages 0; mem: 4018118656 bytes free (used/max 274575360 / 4292694016); (cached 405680128);
+15:25:51 trfs failed pages 33; mem: 4012707840 bytes free (used/max 279986176 / 4292694016); (cached 403914752);
+15:26:22 trfs failed pages 33; mem: 4013830144 bytes free (used/max 278863872 / 4292694016); (cached 405053440);
+15:26:52 trfs failed pages 33; mem: 4012613632 bytes free (used/max 280080384 / 4292694016); (cached 408297472);
+15:27:22 trfs failed pages 33; mem: 4012703744 bytes free (used/max 279990272 / 4292694016); (cached 405913600);
+15:27:52 trfs failed pages 33; mem: 4012511232 bytes free (used/max 280182784 / 4292694016); (cached 406188032);
+15:28:22 trfs failed pages 33; mem: 4014350336 bytes free (used/max 278343680 / 4292694016); (cached 402411520);
+15:28:52 trfs failed pages 33; mem: 4017827840 bytes free (used/max 274866176 / 4292694016); (cached 404897792);
+15:29:22 trfs failed pages 33; mem: 4011945984 bytes free (used/max 280748032 / 4292694016); (cached 401379328);
+15:29:52 trfs failed pages 33; mem: 4018520064 bytes free (used/max 274173952 / 4292694016); (cached 409870336);
+trfs end 15:30:02: failed pages 33, distinct 33; first: 56:2026-12-20 15:25:21 KERN: PageWriteWrapper: Failed to write page 0x838b5d48: General sy
+trfs low resource lines: 0
+write failed: No error
+write failed: No error
+trfs 600 s, 4 files: writes 1157835, fsync 144960, msync 36238, ftruncate 424895; errors: write 1847, fsync 0, msync 0, ftruncate 0
+trfs unmounted: yes
+
+	direct block runs		17 (23.18 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+trfs checkfs exit 0
+PF2END
