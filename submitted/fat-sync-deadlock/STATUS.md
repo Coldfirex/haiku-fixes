@@ -75,3 +75,11 @@ panic. main not run on the laptop (nobody could reset it). Evidence: evidence/fa
 Side finding: the disk device manager's Uninitialize of that partition map never returned (helper thread stuck in a
 kernel wait; partition node stays until reboot). Not related to the FAT change; sector 0 was zeroed with dd instead.
 Also: CreateChild fails with B_BAD_VALUE in the kernel if name/parameters are NULL (DriveSetup passes "").
+
+## 2026-12-20 01:45: seen again on main, x86_64 (VM 108), without the page writer stack
+In the block cache v2 A/B (block-cache-unused-write-assert, run fix2: main 5e6e94a9e7 + block cache v2 only, no
+#1615), revio 2 on a FAT scratch disk stopped after about 10 min: the FAT page writer waited for pm_fatlock (reader)
+in get_nth_fat_entry() <- dosfs_get_file_map() <- FileMap::_Cache() <- VMVnodeCache::WriteAsync(), and the sync
+command waited for a mutex (mnt_mtx). Same shape as Found by; the holder's stack was not captured (script fixed).
+This covers plan step 1 (on main without the page writer stack) except for the holder's stack. Evidence:
+../../block-cache-unused-write-assert/evidence/ab-main-v2-revio-fat-boot-108-x86_64-2026-12-20.txt (######## fix2).

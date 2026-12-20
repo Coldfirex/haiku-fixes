@@ -127,11 +127,12 @@ differ); bfs 83642875 and fat 5276b2ba from main in both, proven loaded. Same lo
 - base, 1 run: no panic; stopped after 14 min in the #1593 journal circle (vnode undertaker in bfs_remove_vnode ->
   Transaction::Start, a page writer looping in get_vnode, "is busy!" flood).
 - fix1: the same #1593 circle after 15 min.
-- fix2: no panic; stuck in fat-alone after about 10 min: the FAT page writer waits for the FAT lock (pm_fatlock read
+- fix2: no panic; stuck in fat-alone after about 10 min, the #1615 FAT sync deadlock by its shape: the FAT page writer waits for the FAT lock (pm_fatlock read
   in get_nth_fat_entry <- dosfs_get_file_map <- FileMap::_Cache <- do_iterative_fd_io) and "sync" waits for a mutex.
   The capture did not show who held the lock (my KDL script cut the mutex address to 32 bits and had no rwlock dump;
   fixed for later runs). Not linked to v2 yet; FAT lock holders are dosfs_sync, detrunc (wstat, remove_vnode) and
-  rename. Kept as an open question here and in fat-revio-enospc.
+  rename; dosfs_sync holding it while syncing file data is #1615 (submitted/fat-sync-deadlock). The next runs
+  include #1615.
 - checkfs -c /boot exit 0 (0/0) before every run and after every reset.
 So on x86_64 this load hits the #1593 circle before the block cache race shows (on 32-bit the race came in 1 min).
 The x86_64 A/B neither proves nor disproves v2; v2 caused no panic in 2 runs. evidence/
