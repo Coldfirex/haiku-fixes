@@ -34,3 +34,9 @@ inode lock while writing pages back (file_write_and_wait_range()).
 
 ## Left
 Build; test x86_64 + 32-bit (light FAT soak, filerace phase); REVIEW.md; completeness review.
+
+## Seen again on x86_64, 2026-12-20 (VM 108, light FAT soak, main + #1593 + #1615 + block cache v3)
+Both runs hung in the filerace phase, rwlock dump of the node: "fat vnode", 1 active reader, waiting 514/w 485/r 51/r
+(page writer) 552/r (sync). Same shape as Found (stress-ng stacks not captured). Evidence:
+../block-cache-unused-write-assert/evidence/ab-main1593-1615-v3-fatlite-108-x86_64-2026-12-20.txt. The fix
+(9e7cf15944, cherry-picked as 588e635604/43bd9ae469) is in both kernels of the next light-soak A/B (bfz on VM 108).

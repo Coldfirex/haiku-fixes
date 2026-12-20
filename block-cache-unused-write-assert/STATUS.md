@@ -224,3 +224,18 @@ Before a PR: real hardware (laptop, FAT on the USB disk, with booking), R5OS/air
 Open before the PR: x86_64 light FAT soak A/B (bc93z, queued on VM 108 after bfs-reset and alan-be t194; the
 light soak gave the x86_64 slab panic on 2026-12-18), real hardware (laptop, FAT32 on the USB disk: the laptop is
 frozen in alan-be's t175 and waits for the user), RenkuOS PR search again just before posting.
+
+## Light FAT soak A/B on x86_64, 2026-12-20 06:17-08:31 (VM 108, bc93z)
+Same branches as bc93y (base kernel_x86_64 5c3a1948, fix 8ea06f52; bfs 83642875, fat d9ca9897 in both, proven
+loaded). Load: fatlite-remote.sh (filerace, hdd, meta, mmapmix, 300 s each, FAT scratch disk + /boot).
+- base1: PANIC after 1 min: FAT integrity error, cluster freed twice (usemap_free <- freeclusterchain <- detrunc <-
+  dosfs_remove_vnode, in the vnode undertaker), same as fat-cluster-double-free (12-18, then with and without v2).
+- fix1, fix2: no panic; both hung in the filerace phase (45 min limit): the FAT page writer and sync wait for a
+  "fat vnode" rw_lock with 1 active reader and a writer queued (rwlock dump: waiting 514/w 485/r 51/r 552/r).
+  That is fat-fsync-nested-read-deadlock (fsync holds the node read lock and read-locks it again in dosfs_io()
+  behind a waiting dosfs_wstat() writer); its fix is written but was not in this stack.
+- checkfs -c /boot exit 0, 0 not allocated, 0 already set, before every run and after every reset.
+So the light soak on this stack is blocked by two FAT bugs before it can show anything about v3 (double free 1/1 on
+base, 0/2 with v3 but both v3 runs ended in the fsync deadlock). Next: the same A/B with the fsync fix in both
+(bfz, queued on VM 108 after bfs-reset); it also tests that fix. evidence/
+ab-main1593-1615-v3-fatlite-108-x86_64-2026-12-20.txt
