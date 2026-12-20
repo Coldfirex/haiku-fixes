@@ -52,8 +52,9 @@ fix; manifests + md5 verified at the loaded paths, the two kernels differ):
   checkfs clean after every round.
   Soak of the fix (filerace, dir, rename, xattr, dentry, metamix x2): all
   12 completed, 0 unreadable names, checkfs 0/0/0.
-  The fix also removes #1737's leftover B_ERROR (0-7 per round): those
-  were the same stale cache hits.
+  B_ERROR 0/0/0 with the fix vs 0/3/2 without: suggests #1737.s leftover
+  (0-7 per round) is the same race, but run 8 did not log it on the cache
+  hit path; 32-bit (leftover 4-7 per round there) has to confirm.
 Evidence: evidence/x86_64-vm108-2026-12-19/ (run-vfs-108.log, crace-*.txt,
 soak-ucf.txt, jucv.sh (scrubbed), cerace.c).
 
