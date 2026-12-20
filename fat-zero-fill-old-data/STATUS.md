@@ -30,10 +30,16 @@ past the previous end "shall be returned as bytes with the value 0 until data is
 EINTR from ftruncate() is allowed ("A signal was caught during execution"), but not a grown file with old data.
 
 ## Other systems
-Upstream Haiku master 5afcf56f25: the same code in both places (dosfs_wstat returns the error with the size kept;
-dosfs_write logs the gap fill error). R5OS and air/OS: to check. FreeBSD msdosfs: deextend() zeroes the new clusters
-itself under the vnode lock (no file cache quota wait, so no signal can stop it half way). Linux vfat: growth goes
-through cont_expand_zero(), which stops only for a fatal signal and advances i_size only past zeroed pages.
+Checked in source on 2026-12-20:
+- Upstream Haiku master 5afcf56f25: file_cache.cpp waits for the quota with B_CAN_INTERRUPT; FAT dosfs_wstat()
+  returns the fill error with the size kept, dosfs_write() only logs the gap fill error; BFS ignores it.
+- R5OS f2cf4c693e (haiku/ tree): the same file_cache wait and the same FAT code.
+- air/OS 1e61734c7a: the wait is B_CAN_INTERRUPT | B_RELATIVE_TIMEOUT (10 s timeout); the same FAT code.
+- FreeBSD main, sys/fs/msdosfs/msdosfs_denode.c deextend(): extendfile(..., DE_CLEAR) clears the new clusters,
+  and only then are vnode_pager_setsize() and de_FileSize set to the new length.
+- Linux master: fs/buffer.c cont_expand_zero() (used to grow FAT and other block-mapped files) ends its zero loop
+  only on fatal_signal_pending() with -EINTR; mm/page-writeback.c balance_dirty_pages() sleeps TASK_KILLABLE and
+  stops waiting on fatal_signal_pending(). So no caught signal ends a zero fill there.
 
 ## Fix
 On a failed fill, return the file to its previous size and fail the call (EINTR or the fill's error). dosfs_write()
