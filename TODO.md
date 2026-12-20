@@ -666,14 +666,6 @@ ftruncate() case fixed by #1658. open(O_TRUNC) fixed by bfs-open-trunc-gaplock (
 Inode::Create() O_TRUNC is not reached for files (the VFS creates with O_EXCL). Left: real hardware run (laptop), then PR (stacked on #1658).
 - BFS/VFS (finding W, owner bfs-reset): rare "inode at N requested!" with N = 0xffffffff0010000a (upper half all ones) on x86 gcc2 with #1737, 1 in ~56 M cerace operations (submitted/vfs-entry-cache-stale-hit/STATUS 20:38). Next: stack of the request on 32-bit (arch_get_stack_trace, symbolize offline).
 
-## Network: boot hangs in a lock order deadlock between SLAAC and the receive thread (bfs-reset, 2026-12-19)
-Seen once on VM 108 x86_64 (stock 2732 kernel = main 76688df9fd + a test bfs): blank desktop, no ping, no ssh.
-KDL: net_server SLAAC thread holds the interface lock (/dev/net/virtio/0) via get_interface ->
-Interface::CreateDomainDatalinkIfNeeded -> ipv6_datalink_init -> register_device_handler and waits for the
-device's "device interface receive" lock; the device consumer thread holds that (and "net interfaces") and waits
-for the interface lock in Interface::AddressForDestination <- datalink_is_local_address <- ipv4_receive_data.
-net_server, DHCPv6, Tracker and Deskbar wait on "net interfaces". A reset fixed it. SLAAC came with #947; no
-open PR or issue found (searched 2026-12-19). Evidence: net-slaac-deadlock/evidence/. Not started.
 
 
 ## SCSI bus scan: a disk at LUN 1+ with no LUN 0 is never found (virtio-scsi on Proxmox; found 2026-12-20, nvmm-audit)
