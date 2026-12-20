@@ -35,5 +35,15 @@ too): none. haiku/haiku, airos-works/haiku: tables freed only in ~X86VMTranslati
 are the 2 MB standby table). Other systems: Linux free_pgtables() at munmap; FreeBSD pmap_unwire_ptp().
 
 ## Tests
-t200 laptop A/B (running): mmleak, iomix 10 min, mmap stress-ng sweep, checkfs. To do: VM 108 x86_64 soak (long mmap and
+t200 laptop A/B, PASSED 2026-12-20 (evidence/t200-laptop-ab.txt):
+                     A (no fix)                      B (fix)
+  mmleak v1/v7/v8    +363 MB / +362 MB / +3 pages    +1 / -128 / 0 pages
+  iomix 2, 600 s     +425 MB at 30 s, +5984 MB at    +18 MB at 30 s, +21 MB at 9.5 min
+                     9.5 min (~600 MB/min), freed
+                     at exit
+  14 mmap/fork/exec  all exit 0, failed 0            all exit 0, failed 0 (mremap, mmapfork, munmap,
+  stressors 60 s                                     exec skip on RenkuOS on both)
+  checkfs            exit 0                          exit 0
+  PANIC/ASSERT       0                               0
+To do: VM 108 x86_64 soak (long mmap and
 fork/exec loads, crash/KDL-free), VM 109 32-bit (no change expected: default no-op, build + boot + same sweep), REVIEW.md.
