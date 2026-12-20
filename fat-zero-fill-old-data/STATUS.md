@@ -85,7 +85,20 @@ call on both file systems succeeded (40/40 calls each) and no round had old data
 (0 not allocated, 0 already set) before both. VM rolled back, snapshot deleted, VM stopped.
 Evidence: evidence/ab-v2-110-x86_64-fat-bfs-2026-12-20.txt.
 
+## 32-bit A/B on FAT and BFS, 2026-12-20 (VM 110's x86_gcc2h disk, a clone of VM 109's base; NVMe, not 109's HDD)
+Plain main (fbc6824e22) on 32-bit hung in both kernels while fatgap wrote its first 1 GiB to FAT (before any round,
+so not this change; plain main is known to fall over under FAT load on 32-bit). So the 32-bit A/B is on the stack
+that survives it: base = bc93-fix (main 5e6e94a9e7 + #1593 + #1615 + block cache v3), fix = + the two commits
+(cherry-picked cleanly as 5c27e9c32a, b1634f837c). Built in ~/perf32/tree with gcc2 (md5s below and in the
+evidence: base kernel 535ab15d bfs 03eb478a fat d6c6fd38, fix kernel bb0010d8 bfs 03eb478a fat 795e8168); 0 compiler warnings in the two files; undo symbol in the fix fat only.
+| 20 calls per file system | FAT: calls with old data | FAT: EINTR | BFS: calls with old data | BFS: EINTR |
+|---|---|---|---|---|
+| base | 12 (A: 4, B: 8 "ok") | 4 | 2 (ftruncate "ok", 146-156 MB) | 3 |
+| fix | 0 | 0 | 0 | 0 |
+checkfs -c /boot exit 0 (0 not allocated, 0 already set) before both. Rolled back, snapshot deleted, VM stopped.
+Evidence: evidence/ab-32bit-110-x86_gcc2-fat-bfs-2026-12-20.txt (attempts 1-3 with plain main: hangs, no rounds).
+
 ## Next
-32-bit (VM 109, gcc2 build of kernel_x86 + fat); revio FAT soak and a BFS soak with the fix (the file cache change
-touches every zero fill); R5OS/air/OS; Linux/FreeBSD source check for the PR text; completeness review; REVIEW.md;
-real hardware (laptop: NVMe BFS + USB FAT); PR.md. BFS's ignored FillGapWithZeros() error: separate patch later.
+Soaks with the change (it touches every zero fill): revio FAT + /boot on both archs (ut1-remote), a BFS-heavy
+stress-ng run; completeness review; REVIEW.md; real hardware (laptop: NVMe BFS + USB FAT); PR.md.
+BFS's ignored FillGapWithZeros() error (non-signal failures): separate patch later.
