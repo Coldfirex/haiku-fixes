@@ -712,6 +712,7 @@ locally (own equivalent e6cff8a548, to be replaced by the cherry-pick) for the 3
 2026-12-20: import branch nvme-phys-addr-import made (cherry-pick -x of f1a3959524 + ledger row), see nvme-qpair-phys-addr-import/STATUS; next: builds and NVMe I/O tests on both archs, laptop NVMe, PR.
 
 ## Page tables never freed on munmap: random mmap+munmap loops wire all RAM, laptop hangs (nvmm-audit, 2026-12-20)
+SUBMITTED 2026-12-20 as RenkuOS/Source#1756 (hf submitted/vm-free-page-tables). Left: arm64 follow-up, riscv64 check.
 hf memory-runaway-slow-disk/. t198 (stock 3092, t175 load): "used" +600 MB/min to all of RAM in 66 min, processes ~1 GB,
 no "low resource" warning, then ssh dead, ping alive. Likely the t175 freeze. Next: VM repro with a throttled disk.
 
