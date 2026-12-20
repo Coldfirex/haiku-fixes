@@ -71,3 +71,8 @@ Same method as t195, stock 2732 scsi_periph, disk at LUN 0: R1 bfs.base: PANIC i
 checkfs exit 0 on virtio-scsi LUN 1 and on AHCI. No PANIC lines in R2-R4 boots. Rollback clean (config md5 c83c685c).
 Both arches done: before = panic, after = clean mkfs failure (with #1592). Left: the stress/soak campaign the fs rule asks for
 (mkfs/mount cycles and a BFS load on bfs.fix, both arches, plus repeated failing mkfs). Then a PR, "merge after #1592".
+
+## Own open PRs checked 2026-12-20 (the first check missed own PRs)
+13 of my open PRs touch bfs/Inode.cpp. Only #1656, #1572 and #1502 change remove_vnode lines, and none in ~InodeAllocator()'s
+IsInitializing path: #1656 TransactionDone (only with fCreatedInTransaction, never set while initializing), #1572
+unremove_vnode in TransactionDone, #1502 vnode-in-use check in the allocator. No duplicate.
