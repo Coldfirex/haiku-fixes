@@ -112,3 +112,8 @@ bus module (src/add-ons/kernel/bus_managers/scsi) -> 1 area reviewer; hardware n
 §4: bus_managers is not on the list (busses/** is); no headers/os change (scsi_cmds.h is private). Revert plan in PR.md.
 §9: error paths, locks, teardown, lifetimes, widths: nothing new. Both Tier 1 arches tested.
 
+
+## Upstream, noted 2026-12-20
+Haiku merged ce17eedf6b (Jerome Duval, 2026-12-18, reviewed by waddlesplash) "scsi: fix drives not detected on virtio-scsi, for
+non-zero luns", made from this PR (credits "problems also noticed by Coldfirex"). Same changes except #1613 also requires device
+type 1Fh for "target present". User: keep #1613 as it is.
