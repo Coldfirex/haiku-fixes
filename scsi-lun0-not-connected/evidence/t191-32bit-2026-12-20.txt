@@ -1,0 +1,63 @@
+stock kernel 5106ec28 bfs aa58bc87 scsi a17467cd devel 2
+config md5 before: 8b206751
+scratch volume: Storage:vm-109-disk-1
+== 03:11:49 build scsi on the VM
+configure rc 0
+marker: 1 (want 1)
+warnings in bus_managers/scsi (a): 1
+warnings in bus_managers/scsi (b): 1
+b9eb4a1d  scsi.base
+e58e821c  scsi.fix
+binaries differ
+B191END
+sym scsi.base on kernel.main: undefined 52, missing 0
+SYMOK
+sym scsi.fix on kernel.main: undefined 52, missing 0
+SYMOK
+skipping guest filesystem freeze - disabled in VM options
+pkg a rc 0 version	r1~beta6_hrev60072_2732-9896
+pkg b rc 0 version	r1~beta6_hrev60072_2732-9897
+== 03:23:57 install a: kernel.main + scsi.base
+marker 1
+A reboot is necessary to complete the installation process.
+a loaded: kernel 3e87b746 (want 3e87b746), scsi b9eb4a1d (want b9eb4a1d)
+a-sata0 disks: /dev/disk/scsi/0/0/0/raw /dev/disk/scsi/1/0/0/raw /dev/disk/scsi/1/1/0/raw 
+a-sata0 4 GiB disk: /dev/disk/scsi/0/0/0/raw
+update VM 109: -delete sata0
+update VM 109: -scsi1 Storage:vm-109-disk-1,cache=none,discard=on
+slots: scsi1: Storage:vm-109-disk-1 scsihw: virtio-scsi-pci 
+a-scsi1 disks: /dev/disk/scsi/1/0/0/raw /dev/disk/scsi/1/1/0/raw 
+a-scsi1 4 GiB disk: none
+== 03:26:40 install b: kernel.main + scsi.fix
+marker 1
+A reboot is necessary to complete the installation process.
+b loaded: kernel 3e87b746 (want 3e87b746), scsi e58e821c (want e58e821c)
+b-scsi1 disks: /dev/disk/scsi/0/0/1/raw /dev/disk/scsi/1/0/0/raw /dev/disk/scsi/1/1/0/raw 
+b-scsi1 4 GiB disk: /dev/disk/scsi/0/0/1/raw
+VM quit/powerdown failed - got timeout
+update VM 109: -delete scsi1
+update VM 109: -sata0 Storage:vm-109-disk-1,cache=none,discard=on
+slots: sata0: Storage:vm-109-disk-1 scsihw: virtio-scsi-pci 
+b-sata0 disks: /dev/disk/scsi/0/0/0/raw /dev/disk/scsi/1/0/0/raw /dev/disk/scsi/1/1/0/raw 
+b-sata0 4 GiB disk: /dev/disk/scsi/0/0/0/raw
+b-sata0 md5 after remount: same
+        9 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		2
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		15 (512.26 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+b-sata0 checkfs exit 0
+IOEND
+b syslog panic lines: 0
+== 03:33:17 rollback
+`-> pre-base-update-claude      2026-12-07 12:15:56     Before base update to hrev60072_2027 (Claude alan-53, agreed with BFS side). KEEP until BFS stock baselines rerun on the new base.
+ `-> current                                            You are here!
+after rollback: kernel 5106ec28 (want 5106ec28), scsi a17467cd (want a17467cd), devel 2 (want 2), my snapshot left 0, ~/b190 left 0, config md5 8b206751 (want 8b206751)
+T191END

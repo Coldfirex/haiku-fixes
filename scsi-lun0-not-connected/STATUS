@@ -1,0 +1,39 @@
+scsi-lun0-not-connected: port of Haiku ce17eedf6b "scsi: fix drives not detected on virtio-scsi, for non-zero luns" (nvmm-audit, 2026-12-20)
+Author Jérôme Duval, reviewed by waddlesplash (review.haiku-os.org 13593), Haiku 2026-12-18, fixes Haiku #17059 ("problems also noticed by
+Coldfirex"). Applied unchanged with git am -3 on RenkuOS main 5e6e94a9e7; message kept, "(cherry picked from commit ce17eedf6b3d...)",
+Assisted-by and Signed-off-by added, as RenkuOS did for eca4edb90f (btrfs). Local branch scsi-lun0-not-connected 8c9bc994ca.
+
+## Bug (found by nvmm-audit t183/t186/t189)
+A disk added on Proxmox as scsi1 with scsihw virtio-scsi-pci is not seen on either arch. Proxmox (PVE/QemuServer/DriveDevice.pm) puts
+scsiN at scsi-id=0,lun=N on virtio-scsi; with no scsi0, LUN 0 is empty. scsi_scan_bus() stopped at a LUN 0 that was not "connected",
+so LUN 1 was never probed. The port: the peripheral qualifier value for "not connected" is 001b (SPC-4, standard INQUIRY data, PERIPHERAL QUALIFIER field; the old enum said 2, which is reserved),
+an INQUIRY answer with that qualifier at LUN 0 now lets the scan go on to the other LUNs, the INQUIRY CDB is cleared first, and the
+LUN goes into the CDB only for SCSI-2 and older devices (SPC-3 and later reserve those bits).
+
+## Duplicate check, 2026-12-20
+RenkuOS open + merged PRs and main 5e6e94a9e7: not present (device_scan.cpp still breaks on any LUN 0 failure). haiku/haiku: this commit.
+airos-works/haiku: not present. r5-operating-system/r5os: no PR or issue found.
+
+## Completeness review, 2026-12-20
+- Users of scsi_periph_qual_not_connected: only the new check in device_scan.cpp (ATA and AHCI only set _connected). Changing the enum
+  value from 2 to 1 affects nothing else.
+- scsi_scan_lun() has one caller, scsi_scan_bus(); the new B_ENTRY_NOT_FOUND return is handled there.
+- scsi_io.cpp: the LUN is copied into the CDB only when inquiry_data.ansi_version <= 2. During the scan the temporary device has zeroed
+  inquiry data (version 0), so the scan INQUIRY still carries the LUN; emulation.cpp scsi_finish_inquiry() rewrites
+  ATAPI INQUIRY data to version 2, so ATAPI devices keep the LUN in the CDB as before.
+- Devices that misbehave when LUNs above 0 are probed: before, they were probed whenever LUN 0 existed; now also when LUN 0 answers
+  "not connected". Targets that do not answer at LUN 0 (selection timeout) are still skipped.
+- 80 columns: three lines of the upstream change in device_scan.cpp (two conditions and one comment: 87, 90 and 91 columns at
+  tab 4) exceed 80; kept as upstream for an exact cherry-pick, to be wrapped if a reviewer asks.
+- 32/64-bit: no new types.
+- Build: x86_64 (VBox) scsi.base 7d6c152c, scsi.fix 24c356d6; 1 warning in both, pre-existing (busses.cpp:90 'res' set but not used).
+
+## t191, VM 109 x86_gcc2 (HDD host), 2026-12-20: kernel main 3e87b746, scsi built on the VM (scsi.base b9eb4a1d, scsi.fix e58e821c)
+- a (base), disk on AHCI (sata0): found as scsi/0/0/0. Moved to virtio-scsi scsi1 (target 0 LUN 1): NOT found (the bug).
+- b (fix), disk on scsi1: found as /dev/disk/scsi/0/0/1/raw (bus 0, target 0, LUN 1). The I/O check (io190: mkfs, 2 x 256 MiB,
+  remount, md5, checkfs) printed nothing and the VM stopped answering ssh; the next ACPI shutdown timed out (hard stop). The
+  previous_syslog of that session is only a "vnode ... is busy!" flood (the shutdown), so the cause is not in it.
+- b (fix), disk back on AHCI: found, io190 md5 same after remount, checkfs exit 0, no panic lines (no regression on AHCI).
+- Rollback clean (kernel, scsi a17467cd, devel 2, config md5). Evidence: evidence/t191-32bit-2026-12-20.txt.
+Open: is the stop caused by virtio-scsi I/O itself (never reachable before at LUN > 0, but LUN 0 disks were) or by the port? t192
+tests stock with the disk at LUN 0, the port at LUN 1 and at LUN 0, with a QEMU serial log.
