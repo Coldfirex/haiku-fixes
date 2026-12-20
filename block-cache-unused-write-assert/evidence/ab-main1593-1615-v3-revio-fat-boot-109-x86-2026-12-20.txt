@@ -1,0 +1,485 @@
+# block cache v3 A/B on main + #1593 + #1615, VM 109 x86_gcc2 (spinning disk), 2026-12-20 02:00 - 03:06
+# base = main 5e6e94a9e7 + #1593 + #1615 (60405a87), fix = base + v3 (0a577f0a; diff block_cache.cpp only)
+
+######## build
+60405a87 fat: sync file data without holding the FAT or the vcache lock
+8dcca135 kernel/vm: page writer rests when it can write nothing
+base: _WriteUnusedBlock 0 fUnwritablePages 5
+jam 1 08:02
+jam 0 08:04
+base: _WriteUnusedBlock symbols in the kernel: 0
+0a577f0a fat: sync file data without holding the FAT or the vcache lock
+c225fd3f kernel/vm: page writer rests when it can write nothing
+fix: _WriteUnusedBlock 3 fUnwritablePages 5
+jam 0 08:04
+fix: _WriteUnusedBlock symbols in the kernel: 0
+BUILT base kernel 207e05ea bfs 03eb478a fat d6c6fd38
+BUILT fix kernel 57064298 bfs 03eb478a fat d6c6fd38
+
+######## base
+== base: kernel 207e05ea bfs 03eb478a fat d6c6fd38 in place
+
+######## base1
+== base1: checkfs -c /boot before
+        330944 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1060454 blocks could be freed
+
+	files		299740
+	directories	28473
+	attributes	1664
+	attr. dirs	1020
+	indices		47
+
+	direct block runs		325650 (12.00 GiB)
+	indirect block runs		744 (in 79 array blocks, 6.60 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== base1: start 02:14:05 kernel 207e05ea
+base1: panic after 1 min
+base1: PANIC, vnode 
+
+IPv4::getsockopt(): get unknown option: 1
+dosfs_initialize(21, , 'UTS', '<NULL>', 4294967296)
+ahci: ahci_ioctl, cookie 0x828b3000
+ahci: sg_memcpy phyAddr 0x20372394, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20372298, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20372434, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20372298, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20372434, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+dosfs: device geometry: 1 heads, 1 cylinders, 8388608 sectors/track, 512 bytes/sector
+dosfs Warning: couldn't get partition information
+dosfs: size = 4294967296 bytes (8388608 sectors), 4194304 KB, 4096 MB, 4 GB
+dosfs: sector size = 512 bytes
+ahci: ahci_ioctl, cookie 0x828b3000
+dosfs: fatbits = 32, clustersize = 4096
+dosfs: FAT size is 8184 sectors
+dosfs: disk label: [ U T S                 ]
+dosfs: Writing FAT
+dosfs: Writing boot block
+dosfs: Writing first FAT sector
+dosfs: Writing boot info
+dosfs: Writing root directory
+identify(29, 0xdf73cce0)
+raw_command: 
+ahci: AHCIPort::ScsiExecuteRequest port 0 unsupported request opcode 0x43
+ahci: sg_memcpy phyAddr 0x203a7494, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x203a7398, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x203a7534, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x203a7398, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x203a7534, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+PANIC: ASSERT FAILED (../src/system/kernel/cache/block_cache.cpp:1164): block->CanBeWritten()
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 444 "stress-ng" running on CPU 0
+stack trace for thread 444 "stress-ng"
+    kernel stack: 0x817e6000 to 0x817ea000
+      user stack: 0x70891000 to 0x74891000
+frame               caller     <image>:function + offset
+ 0 817e94c0 (+  32) 80174f6f   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 817e94cc (+  12) 801627a2   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 817e94fc (+  48) 800b57e0   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 817e954c (+  80) 800b6e07   <kernel_x86> kernel_debugger_loop(char const*: 0x0 "<NULL>", char const*: 0x801f7680 "úï~Å<+©Å", char*: 0x817e959c, int32: -2146733482) + 0x1a7
+ 4 817e959c (+  80) 800b714f   <kernel_x86> kernel_debugger_internal(char const*: 0x0 "<NULL>", char const*: 0xffff8000 "<???>", char*: 0x817e95bc, int32: -2146732874) + 0x5f
+ 5 817e95bc (+  32) 800b74ca   <kernel_x86> panic + 0x2a
+ 6 817e95fc (+  64) 8004bde4   <kernel_x86> _GLOBAL__N_1::BlockWriter<0xcdf55600>::Add(_GLOBAL__N_1::cached_block*: 0x817e9580, _GLOBAL__N_1::cache_transaction*: 0x80197407) + 0x34
+ 7 817e972c (+ 304) 8004c0ed   <kernel_x86> _GLOBAL__N_1::BlockWriter<0x200>::WriteBlock[clone .isra.0] (_GLOBAL__N_1::block_cache*: 0x817e9740, _GLOBAL__N_1::cached_block*: 0x100) + 0x4d
+ 8 817e975c (+  48) 8004c21c   <kernel_x86> _GLOBAL__N_1::block_cache<0x0>::_GetUnusedBlock() + 0xfc
+ 9 817e977c (+  32) 8004c595   <kernel_x86> _GLOBAL__N_1::block_cache<0x828c0060>::NewBlock(int64: 4294967317) + 0x25
+10 817e97dc (+  96) 8004d0e1   <kernel_x86> get_cached_block(_GLOBAL__N_1::block_cache*: 0x817e980b, int64: -9115681418444275711, bool*: 0x800000, true, _GLOBAL__N_1::cached_block**: NULL) + 0x151
+11 817e983c (+  96) 8004d914   <kernel_x86> get_writable_cached_block(_GLOBAL__N_1::block_cache*: 0xffffffff, int64: -9115680988947546112, int32: -839559680, false, void**: NULL) + 0x54
+12 817e988c (+  80) 80051884   <kernel_x86> block_cache_get_writable + 0x44
+13 817e990c (+ 128) 818c331f   <fat> getblkx.localalias + 0x43f
+14 817e995c (+  80) 818c357e   <fat> bread + 0x2e
+15 817e9c4c (+ 752) 818c06d7   <fat> msdosfs_lookup_ino.localalias + 0x2d7
+16 817e9cdc (+ 144) 818c790b   <fat> dosfs_walk(fs_volume*: 0xdfe940f0, fs_vnode*: 0xe5030bf0, char const*: 0x82cfe424 ".", long long*: 0x817e9d0c) + 0xab
+17 817e9d2c (+  80) 8010e24c   <kernel_x86> lookup_dir_entry(vnode*: 0xdfec29cc, char const*: 0x1 "<???>", vnode**: 0x17e9d5c) + 0x7c
+18 817e9d6c (+  64) 8010eaf9   <kernel_x86> vnode_path_to_vnode(vnode*: NULL, char*: 0xca2859b0, true, int32: 0, io_context*: NULL, BPrivate::CObjectDeleter<vnode, void, &vfs_put_vnode>&: 0x817e9df0, long long*: 0x817e9dbc, char*: 0x80112b7b) + 0x249
+19 817e9dbc (+  80) 8011010a   <kernel_x86> path_to_vnode(char*: NULL, false, BPrivate::CObjectDeleter<vnode, void, &vfs_put_vnode>&: NULL, long long*: 0x108e000, true) + 0x9a
+20 817e9f0c (+ 336) 80112cf9   <kernel_x86> file_create(int32: 384, char*: NULL, int32: 67, int32: 67, true) + 0x39
+21 817e9f4c (+  64) 80118f96   <kernel_x86> _user_open + 0x86
+22 817e9fa8 (+  92) 801664d5   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x817e9fa8 (end = 0x817ea000)
+ eax 0x72          ebx 0xd24278       ecx 0x7488fdfc  edx 0x7bba4114
+ esi 0x7488feac    edi 0x129688       ebp 0x7488fe18  esp 0x817e9fdc
+ eip 0x7bba4114 eflags 0x202     user esp 0x7488fdfc
+ vector: 0x63, error code: 0x0
+23 7488fe18 (+   0) 7bba4114   <commpage> commpage_syscall + 0x04
+24 748902c8 (+1200) 0116466e   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0xcc79e
+25 74890398 (+ 208) 0120298b   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xcdb
+26 74890868 (+1232) 01075edf   </boot/system/bin/stress-ng> main + 0x2f3f
+27 74890898 (+  48) 010762f0   </boot/system/bin/stress-ng> _start + 0x40
+28 748908d8 (+  64) 0048df30   </boot/system/runtime_loader> runtime_loader + 0x134
+29 00000000 (+   0) 7bba4258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt
+stack trace for thread 444 "stress-ng"
+    kernel stack: 0x817e6000 to 0x817ea000
+      user stack: 0x70891000 to 0x74891000
+frame               caller     <image>:function + offset
+ 0 817e92b0 (+  32) 800b83e7   <kernel_x86> invoke_command_trampoline(void*: 0x817e9314) + 0x17
+ 1 817e92bc (+  12) 801627a2   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 817e92ec (+  48) 800b57e0   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 817e933c (+  80) 800b8612   <kernel_x86> invoke_debugger_command + 0xe2
+ 4 817e937c (+  64) 800b878a   <kernel_x86> invoke_pipe_segment(debugger_command_pipe*: 0x817e9460, int32: 0, char*: 0x67a100) + 0xea
+ 5 817e93ac (+  48) 800b888b   <kernel_x86> invoke_debugger_command_pipe + 0x8b
+ 6 817e93ec (+  64) 800ba9ae   <kernel_x86> ExpressionParser<0x817e9458>::_ParseCommandPipe(int&: 0x817e9454) + 0x1ae
+ 7 817e942c (+  64) 800bbf5b   <kernel_x86> ExpressionParser<0x817e9458>::EvaluateCommand(char const*: 0x801f2a00 "bt", int&: 0x817e9454) + 0x2db
+ 8 817e94fc (+ 208) 800bc707   <kernel_x86> evaluate_debug_command + 0x127
+ 9 817e954c (+  80) 800b6ea4   <kernel_x86> kernel_debugger_loop(char const*: 0x0 "<NULL>", char const*: 0x801f7680 "úï~Å<+©Å", char*: 0x817e959c, int32: -2146733482) + 0x244
+10 817e959c (+  80) 800b714f   <kernel_x86> kernel_debugger_internal(char const*: 0x0 "<NULL>", char const*: 0xffff8000 "<???>", char*: 0x817e95bc, int32: -2146732874) + 0x5f
+11 817e95bc (+  32) 800b74ca   <kernel_x86> panic + 0x2a
+12 817e95fc (+  64) 8004bde4   <kernel_x86> _GLOBAL__N_1::BlockWriter<0xcdf55600>::Add(_GLOBAL__N_1::cached_block*: 0x817e9580, _GLOBAL__N_1::cache_transaction*: 0x80197407) + 0x34
+13 817e972c (+ 304) 8004c0ed   <kernel_x86> _GLOBAL__N_1::BlockWriter<0x200>::WriteBlock[clone .isra.0] (_GLOBAL__N_1::block_cache*: 0x817e9740, _GLOBAL__N_1::cached_block*: 0x100) + 0x4d
+14 817e975c (+  48) 8004c21c   <kernel_x86> _GLOBAL__N_1::block_cache<0x0>::_GetUnusedBlock() + 0xfc
+15 817e977c (+  32) 8004c595   <kernel_x86> _GLOBAL__N_1::block_cache<0x828c0060>::NewBlock(int64: 4294967317) + 0x25
+16 817e97dc (+  96) 8004d0e1   <kernel_x86> get_cached_block(_GLOBAL__N_1::block_cache*: 0x817e980b, int64: -9115681418444275711, bool*: 0x800000, true, _GLOBAL__N_1::cached_block**: NULL) + 0x151
+17 817e983c (+  96) 8004d914   <kernel_x86> get_writable_cached_block(_GLOBAL__N_1::block_cache*: 0xffffffff, int64: -9115680988947546112, int32: -839559680, false, void**: NULL) + 0x54
+18 817e988c (+  80) 80051884   <kernel_x86> block_cache_get_writable + 0x44
+19 817e990c (+ 128) 818c331f   <fat> getblkx.localalias + 0x43f
+20 817e995c (+  80) 818c357e   <fat> bread + 0x2e
+21 817e9c4c (+ 752) 818c06d7   <fat> msdosfs_lookup_ino.localalias + 0x2d7
+22 817e9cdc (+ 144) 818c790b   <fat> dosfs_walk(fs_volume*: 0xdfe940f0, fs_vnode*: 0xe5030bf0, char const*: 0x82cfe424 ".", long long*: 0x817e9d0c) + 0xab
+23 817e9d2c (+  80) 8010e24c   <kernel_x86> lookup_dir_entry(vnode*: 0xdfec29cc, char const*: 0x1 "<???>", vnode**: 0x17e9d5c) + 0x7c
+24 817e9d6c (+  64) 8010eaf9   <kernel_x86> vnode_path_to_vnode(vnode*: NULL, char*: 0xca2859b0, true, int32: 0, io_context*: NULL, BPrivate::CObjectDeleter<vnode, void, &vfs_put_vnode>&: 0x817e9df0, long long*: 0x817e9dbc, char*: 0x80112b7b) + 0x249
+25 817e9dbc (+  80) 8011010a   <kernel_x86> path_to_vnode(char*: NULL, false, BPrivate::CObjectDeleter<vnode, void, &vfs_put_vnode>&: NULL, long long*: 0x108e000, true) + 0x9a
+26 817e9f0c (+ 336) 80112cf9   <kernel_x86> file_create(int32: 384, char*: NULL, int32: 67, int32: 67, true) + 0x39
+27 817e9f4c (+  64) 80118f96   <kernel_x86> _user_open + 0x86
+28 817e9fa8 (+  92) 801664d5   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x817e9fa8 (end = 0x817ea000)
+ eax 0x72          ebx 0xd24278       ecx 0x7488fdfc  edx 0x7bba4114
+ esi 0x7488feac    edi 0x129688       ebp 0x7488fe18  esp 0x817e9fdc
+ eip 0x7bba4114 eflags 0x202     user esp 0x7488fdfc
+ vector: 0x63, error code: 0x0
+29 7488fe18 (+   0) 7bba4114   <commpage> commpage_syscall + 0x04
+30 748902c8 (+1200) 0116466e   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0xcc79e
+31 74890398 (+ 208) 0120298b   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xcdb
+32 74890868 (+1232) 01075edf   </boot/system/bin/stress-ng> main + 0x2f3f
+33 74890898 (+  48) 010762f0   </boot/system/bin/stress-ng> _start + 0x40
+34 748908d8 (+  64) 0048df30   </boot/system/runtime_loader> runtime_loader + 0x134
+35 00000000 (+   0) 7bba4258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+== base1: logs and checkfs -c /boot after the reset
+cat: /boot/home/uts.log: No such file or directory
+tail: cannot open '/boot/home/uts-*-samples.log' for reading: No such file or directory
+        330944 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1060454 blocks could be freed
+
+	files		299740
+	directories	28473
+	attributes	1664
+	attr. dirs	1020
+	indices		47
+
+	direct block runs		325650 (12.00 GiB)
+	indirect block runs		744 (in 79 array blocks, 6.60 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+
+######## fix
+== fix: kernel 57064298 bfs 03eb478a fat d6c6fd38 in place
+
+######## fix1
+== fix1: checkfs -c /boot before
+        330947 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1060454 blocks could be freed
+
+	files		299742
+	directories	28474
+	attributes	1664
+	attr. dirs	1020
+	indices		47
+
+	direct block runs		325653 (12.04 GiB)
+	indirect block runs		744 (in 79 array blocks, 6.60 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== fix1: start 02:19:01 kernel 57064298
+fix1: end after 20 min
+kernel 57064298
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate15UninitializeJob
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate13InitializeJob
+scratch:  Total Blocks:    4.0 GiB (1046526 blocks)
+== fat-alone 02:19:04
+   after the phase + 20 s: FAT free 1046522
+   FAT free: start 1046522 min 653304 samples 60
+   undertaker lines:       1 wait_9011       1 wait_7820       1 wait_749       1 wait_69528 
+   uts-fat-alone-fat.log: skipped: 0;passed: 1: revio (1);failed: 1: revio (1);
+stress-ng: fail:  [444] revio: ftruncate failed, errno=-2147483638 (Interrupted system call)
+== fat-and-boot 02:29:56
+   after the phase + 20 s: FAT free 1046522
+   FAT free: start 915448 min 522232 samples 32
+   undertaker lines:       2 wait_70445       1 wait_90509       1 wait_89836       1 wait_88930 
+   uts-fat-and-boot-boot.log: skipped: 0;passed: 2: revio (2);failed: 0;
+   uts-fat-and-boot-fat.log: skipped: 0;passed: 0;failed: 2: revio (2);
+stress-ng: fail:  [1233] revio: ftruncate failed, errno=-2147459065 (No space left on device)
+stress-ng: fail:  [1234] revio: ftruncate failed, errno=-2147483638 (Interrupted system call)
+UTS-END
+== /boot/home/uts-fat-alone-samples.log
+02:19:04 free 1046522 undertaker wait_0
+02:19:14 free 784376 undertaker wait_255
+02:19:24 free 653304 undertaker wait_749
+02:19:34 free 784376 undertaker run_1796
+02:19:45 free 784376 undertaker rdy_3150
+02:19:55 free 653304 undertaker wait_4264
+02:20:05 free 653304 undertaker run_5457
+02:20:15 free 784376 undertaker wait_6657
+02:20:25 free 653304 undertaker wait_7820
+02:20:35 free 653304 undertaker wait_9011
+02:20:45 free 784376 undertaker rdy_10209
+02:20:55 free 784376 undertaker wait_11431
+02:21:05 free 784376 undertaker wait_12508
+02:21:15 free 653304 undertaker run_13660
+02:21:25 free 784376 undertaker rdy_14809
+02:21:35 free 784376 undertaker wait_15947
+02:21:45 free 784376 undertaker wait_17138
+02:21:55 free 784376 undertaker wait_18205
+02:22:05 free 784376 undertaker wait_19396
+02:22:15 free 653304 undertaker wait_20640
+02:22:25 free 784376 undertaker wait_21966
+02:22:35 free 784376 undertaker wait_23216
+02:22:45 free 784376 undertaker wait_24420
+02:22:56 free 784376 undertaker wait_25755
+02:23:06 free 784376 undertaker wait_27019
+02:23:16 free 784376 undertaker rdy_28166
+02:23:26 free 653304 undertaker wait_29387
+02:23:36 free 784376 undertaker wait_30643
+02:23:46 free 784376 undertaker rdy_31804
+02:23:56 free 653304 undertaker run_32923
+02:24:06 free 653304 undertaker wait_34301
+02:24:16 free 784376 undertaker rdy_35530
+02:24:26 free 784376 undertaker wait_36831
+02:24:36 free 784376 undertaker wait_38176
+02:24:46 free 784376 undertaker wait_39333
+02:24:56 free 756935 undertaker rdy_40549
+02:25:06 free 784376 undertaker wait_41681
+02:25:16 free 784376 undertaker rdy_42820
+02:25:26 free 784376 undertaker wait_44036
+02:25:36 free 784376 undertaker wait_45239
+02:25:47 free 784376 undertaker wait_46530
+02:25:57 free 784376 undertaker rdy_47742
+02:26:07 free 784376 undertaker wait_48977
+02:26:17 free 784376 undertaker wait_50132
+02:26:27 free 784376 undertaker run_51275
+02:26:37 free 784376 undertaker rdy_52493
+02:26:47 free 784376 undertaker wait_53782
+02:26:57 free 653304 undertaker wait_54941
+02:27:07 free 784376 undertaker wait_56196
+02:27:17 free 784376 undertaker rdy_57395
+02:27:27 free 784376 undertaker wait_58474
+02:27:37 free 784376 undertaker wait_59643
+02:27:47 free 784376 undertaker wait_60992
+02:27:57 free 653304 undertaker wait_62129
+02:28:08 free 784376 undertaker wait_63370
+02:28:18 free 784376 undertaker run_64579
+02:28:28 free 784376 undertaker rdy_65828
+02:28:38 free 653304 undertaker wait_67031
+02:28:48 free 784376 undertaker wait_68265
+02:28:58 free 784376 undertaker wait_69528
+== /boot/home/uts-fat-and-boot-samples.log
+02:29:56 free 915448 undertaker wait_70445
+02:30:06 free 522232 undertaker wait_70445
+02:30:23 free 522232 undertaker wait_70712
+02:30:35 free 784376 undertaker wait_71080
+02:30:46 free 784376 undertaker rdy_71717
+02:30:56 free 784376 undertaker wait_72343
+02:31:17 free 784376 undertaker wait_72946
+02:31:28 free 784376 undertaker wait_73357
+02:31:46 free 522232 undertaker wait_73511
+02:33:16 free 915449 undertaker wait_74005
+02:33:27 free 915449 undertaker wait_74244
+02:33:37 free 915449 undertaker wait_74663
+02:33:47 free 784377 undertaker wait_75282
+02:34:03 free 653305 undertaker wait_75456
+02:34:16 free 915449 undertaker wait_75965
+02:34:26 free 915449 undertaker wait_76336
+02:34:38 free 915449 undertaker wait_76816
+02:34:48 free 653305 undertaker wait_77466
+02:35:01 free 784377 undertaker wait_78292
+02:36:01 free 915449 undertaker wait_79427
+02:36:12 free 522233 undertaker wait_79997
+02:36:27 free 915449 undertaker wait_81370
+02:36:37 free 915449 undertaker wait_82250
+02:36:48 free 653305 undertaker wait_83406
+02:37:43 free 915449 undertaker wait_84392
+02:37:54 free 915449 undertaker wait_84985
+02:38:04 free 784377 undertaker wait_85365
+02:38:22 free 915449 undertaker wait_86918
+02:38:33 free 915449 undertaker wait_87442
+02:38:56 free 915449 undertaker wait_88930
+02:39:06 free 915449 undertaker wait_89836
+02:39:22 free 915449 undertaker wait_90509
+
+######## fix2
+== fix2: checkfs -c /boot before
+        330953 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1060454 blocks could be freed
+
+	files		299748
+	directories	28474
+	attributes	1664
+	attr. dirs	1020
+	indices		47
+
+	direct block runs		325659 (12.00 GiB)
+	indirect block runs		744 (in 79 array blocks, 6.60 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== fix2: start 02:43:37 kernel 57064298
+fix2: end after 18 min
+kernel 57064298
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate15UninitializeJob
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate13InitializeJob
+scratch:  Total Blocks:    4.0 GiB (1046526 blocks)
+== fat-alone 02:43:39
+   after the phase + 20 s: FAT free 1046522
+   FAT free: start 1046522 min 653304 samples 60
+   undertaker lines:       1 wait_9470       1 wait_8668       1 wait_8004       1 wait_783 
+   uts-fat-alone-fat.log: skipped: 0;passed: 2: revio (2);failed: 0;
+== fat-and-boot 02:54:30
+   after the phase + 20 s: FAT free 1046522
+   FAT free: start 915449 min 260089 samples 29
+   undertaker lines:       1 wait_73995       1 wait_73518       1 wait_73087       1 wait_72846 
+   uts-fat-and-boot-boot.log: skipped: 0;passed: 2: revio (2);failed: 0;
+   uts-fat-and-boot-fat.log: skipped: 0;passed: 0;failed: 2: revio (2);
+stress-ng: fail:  [1221] revio: ftruncate failed, errno=-2147459065 (No space left on device)
+stress-ng: fail:  [1222] revio: ftruncate failed, errno=-2147459065 (No space left on device)
+UTS-END
+== /boot/home/uts-fat-alone-samples.log
+02:43:39 free 1046522 undertaker wait_0
+02:43:49 free 784376 undertaker wait_357
+02:43:59 free 653304 undertaker wait_783
+02:44:09 free 653304 undertaker wait_1297
+02:44:19 free 653304 undertaker wait_1985
+02:44:30 free 784376 undertaker wait_2547
+02:44:40 free 653304 undertaker wait_3101
+02:44:50 free 784376 undertaker wait_3716
+02:45:00 free 653304 undertaker wait_4401
+02:45:10 free 778835 undertaker run_5047
+02:45:20 free 653304 undertaker wait_5634
+02:45:30 free 784376 undertaker wait_6178
+02:45:40 free 784376 undertaker wait_6745
+02:45:50 free 784376 undertaker wait_7454
+02:46:00 free 784376 undertaker wait_8004
+02:46:10 free 784376 undertaker wait_8668
+02:46:20 free 784376 undertaker wait_9470
+02:46:30 free 653304 undertaker wait_10108
+02:46:40 free 653304 undertaker wait_10859
+02:46:50 free 784376 undertaker rdy_11598
+02:47:00 free 784376 undertaker wait_12247
+02:47:10 free 784376 undertaker wait_13342
+02:47:20 free 784376 undertaker rdy_14682
+02:47:30 free 653304 undertaker wait_15986
+02:47:41 free 784376 undertaker wait_17217
+02:47:51 free 784376 undertaker wait_18327
+02:48:01 free 653304 undertaker wait_19580
+02:48:11 free 784376 undertaker wait_20764
+02:48:21 free 784376 undertaker wait_21978
+02:48:31 free 653304 undertaker rdy_23078
+02:48:41 free 784376 undertaker wait_24248
+02:48:51 free 784376 undertaker wait_25582
+02:49:01 free 784376 undertaker wait_26651
+02:49:11 free 784376 undertaker rdy_27903
+02:49:21 free 784376 undertaker wait_29146
+02:49:31 free 653304 undertaker wait_30313
+02:49:41 free 784376 undertaker wait_31546
+02:49:51 free 784376 undertaker rdy_32627
+02:50:01 free 784376 undertaker wait_33669
+02:50:11 free 784376 undertaker wait_34734
+02:50:21 free 653304 undertaker wait_35819
+02:50:31 free 784376 undertaker wait_36967
+02:50:42 free 784376 undertaker wait_38181
+02:50:52 free 784376 undertaker rdy_39213
+02:51:02 free 784376 undertaker rdy_40281
+02:51:12 free 784376 undertaker wait_41498
+02:51:22 free 784376 undertaker wait_42561
+02:51:32 free 784376 undertaker run_43648
+02:51:42 free 784376 undertaker wait_44724
+02:51:52 free 653304 undertaker run_46019
+02:52:02 free 784376 undertaker wait_47383
+02:52:12 free 653304 undertaker wait_48619
+02:52:22 free 784376 undertaker wait_49775
+02:52:32 free 784376 undertaker rdy_50897
+02:52:42 free 784376 undertaker wait_51987
+02:52:52 free 784376 undertaker wait_53025
+02:53:03 free 653304 undertaker wait_54166
+02:53:13 free 784376 undertaker wait_55202
+02:53:23 free 784376 undertaker wait_56300
+02:53:33 free 784376 undertaker wait_57374
+== /boot/home/uts-fat-and-boot-samples.log
+02:54:30 free 915449 undertaker wait_58187
+02:54:40 free 653304 undertaker wait_58586
+02:54:55 free 522232 undertaker wait_59055
+02:55:06 free 522232 undertaker wait_59895
+02:56:04 free 915449 undertaker wait_60493
+02:56:15 free 915449 undertaker wait_60785
+02:56:25 free 915449 undertaker wait_61197
+02:56:35 free 915449 undertaker wait_61776
+02:56:46 free 522233 undertaker wait_62400
+02:57:01 free 915449 undertaker wait_62850
+02:59:16 free 915449 undertaker wait_63312
+02:59:27 free 915449 undertaker wait_64141
+02:59:46 free 915449 undertaker wait_65136
+02:59:57 free 915449 undertaker wait_66588
+03:00:07 free 784377 undertaker wait_66781
+03:00:26 free 915449 undertaker run_67464
+03:00:36 free 915449 undertaker wait_68101
+03:00:46 free 260089 undertaker wait_68139
+03:02:02 free 1046522 undertaker wait_69091
+03:02:16 free 1046522 undertaker wait_69236
+03:02:30 free 1046522 undertaker wait_69746
+03:02:52 free 1046522 undertaker wait_70365
+03:03:02 free 1046522 undertaker wait_70874
+03:03:12 free 1046522 undertaker wait_71983
+03:03:24 free 1046522 undertaker wait_72237
+03:03:36 free 1046522 undertaker wait_72846
+03:03:53 free 1046522 undertaker wait_73087
+03:04:03 free 1046522 undertaker wait_73518
+03:04:19 free 1046522 undertaker wait_73995
+
+######## script log tail
+02:59:16 free 915449 undertaker wait_63312
+02:59:27 free 915449 undertaker wait_64141
+02:59:46 free 915449 undertaker wait_65136
+02:59:57 free 915449 undertaker wait_66588
+03:00:07 free 784377 undertaker wait_66781
+03:00:26 free 915449 undertaker run_67464
+03:00:36 free 915449 undertaker wait_68101
+03:00:46 free 260089 undertaker wait_68139
+03:02:02 free 1046522 undertaker wait_69091
+03:02:16 free 1046522 undertaker wait_69236
+03:02:30 free 1046522 undertaker wait_69746
+03:02:52 free 1046522 undertaker wait_70365
+03:03:02 free 1046522 undertaker wait_70874
+03:03:12 free 1046522 undertaker wait_71983
+03:03:24 free 1046522 undertaker wait_72237
+03:03:36 free 1046522 undertaker wait_72846
+03:03:53 free 1046522 undertaker wait_73087
+03:04:03 free 1046522 undertaker wait_73518
+03:04:19 free 1046522 undertaker wait_73995
+rolled back
+`-> pre-base-update-claude      2026-12-07 12:15:5
+ `-> current                                      
+plain 2732 again
+0
+NF109V-DONE

@@ -186,3 +186,19 @@ Duplicate check 2026-12-20 02:10: RenkuOS PRs (block_cache, CanBeWritten, _GetUn
 2dbf9a3b21 (cache grows with device), not this. Haiku master: e59d7b8efa and d15e207af7 (2026-12-18, the #1592
 changes, "discovered via RenkuOS"); nothing on unused-block writes. R5OS and air/OS: not re-read yet (same code
 on 2026-12-17). Repeat right before the PR.
+
+## v3 A/B on main + #1593 + #1615, 32-bit, 2026-12-20 02:00-03:06 (VM 109, x86_gcc2, serial log, bc93x)
+base = main 5e6e94a9e7 + #1593 + #1615 (kernel_x86 207e05ea), fix = base + v3 (kernel_x86 57064298); the only
+difference is block_cache.cpp (source: _WriteUnusedBlock 0 / 3, fUnwritablePages 5 in both; kernel md5s differ;
+nm shows no _WriteUnusedBlock symbol in either because it is inlined). bfs 03eb478a and fat d6c6fd38 the same
+in both, all proven loaded. Load as before (revio 2 FAT 10 min, then revio 2 FAT + revio 2 /boot 10 min).
+- base1: PANIC after 1 min, ASSERT FAILED (block_cache.cpp:1164): block->CanBeWritten(), stress-ng in the FAT path.
+- fix1: both phases ran to the end (20 min), no panic, no hang. FAT revio: ftruncate EINTR at the end of phase 1;
+  phase 2 ENOSPC + EINTR on FAT (the open fat-revio-enospc question); /boot revio passed 2/2.
+- fix2: both phases to the end (18 min), no panic, no hang. FAT phase 1 passed 2/2; phase 2 FAT ENOSPC 2/2, /boot
+  passed 2/2.
+- checkfs -c /boot exit 0, 0 not allocated, 0 already set, before every run and after the base reset (the check
+  before fix2 covers fix1; none after fix2, the snapshot rollback followed). Full output in the evidence.
+VM rolled back to stock 2732 (kernel md5 checked), snapshot deleted. evidence/
+ab-main1593-1615-v3-revio-fat-boot-109-x86-2026-12-20.txt. With #1593 and #1615 in both, nothing else hides the
+result on 32-bit: base 1/1 panic in 1 min, fix 0/2 in 38 min. x86_64 run (bc93y, VM 108) started 03:07.
