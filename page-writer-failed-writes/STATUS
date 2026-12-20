@@ -95,3 +95,26 @@ Soak 6 x 300 s on the 4 GiB scratch + /boot: copies 1036 bad 0, 0 panics; only r
 other builds there); checkfs -c scratch exit 0 0/0/0, /boot exit 0 0/0 (88512 could be freed). Evidence:
 usb-disk-removed-request/evidence/j108-joint-x86_64-2026-12-19.txt. Left: the same set on VM 109 (32-bit) once vfs-notifier-vnode-free and
 bfs-journal-ioerror are final; then REVIEW.md refresh and submit in the TODO order.
+
+## Completeness review and REVIEW.md pass, 2026-12-19 (nvmm-audit, commit 78e35d4c43)
+Intake: Signed-off-by, Assisted-by; no new file, no SPDX change. Size: 2 files, +91/-11. Kernel VM = high-risk path: revert plan in
+PR.md, both arches, stress reproducer before/after (trunc-big control and fix), unplug rounds. No line over 80 columns (tab 4),
+git diff --check clean. Section 9, by reading:
+- locks: fFailedPages, fFailingSince and fUnwritablePages only under fLock (_SetFailedPages, _IsFailing). WaitIfOverQuota() calls
+  _IsFailing() with no lock held (IsOverQuota() takes fLock the same way), so the spinlock is never taken twice. The early return
+  leaves through the ConditionVariableEntry destructor, as the existing "return B_OK" there does.
+- waiters: the page writer calls NotifyAll() after every run once failing, so a thread already in Wait() wakes, loops, sees
+  _IsFailing() and returns B_IO_ERROR. B_CAN_INTERRUPT and the caller's timeout behave as before.
+- recovery: one run that writes any page sets failedPagesInARow and fFailedPages to 0, so a disk that comes back stops the errors
+  at once; an empty queue resets both, too.
+- callers: only do_cache_io() calls WaitIfOverQuota(); it returns what was written so far, or the error, to write().
+- short writes: SetStatus() now says B_PARTIAL_WRITE instead of B_ERROR. Done() treats any non-B_OK alike, so page handling is
+  unchanged; only the new dprintf of vm_page_write_modified_page_range() leaves them out (the file was cut, settled 2026-12-16).
+  In the page writer's own runs they still count as failed; such pages go with the cut, and a single good page resets the count.
+- shared default queue: when a failing disk shares a queue with a working one, the working disk's writes keep resetting the
+  count, so writers of the failing disk can still wait as before. Not made worse; noted as a limit in PR.md.
+- cost: on working disks nothing changes but one comparison per run (soaks: no "failed to write" line, so it never fired). When
+  failing, the page writer sleeps 100 ms between runs instead of spinning.
+- 32/64-bit: failedPages is uint32 printed with B_PRIu32; page_num_t math uses min_c/max_c of the same type; bigtime_t compare.
+- unplug test of this version: done inside the x86_64 #1448 set (j108, 5 of 5 cleaned up). 32-bit with full checkfs output: the
+  32-bit #1448 joint run (pending on vfs-notifier-vnode-free and bfs-journal-ioerror being final).
