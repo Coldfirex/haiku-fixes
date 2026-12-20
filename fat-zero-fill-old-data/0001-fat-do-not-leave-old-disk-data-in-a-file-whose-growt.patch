@@ -1,0 +1,153 @@
+From 89010b35f34616160063e9dcca34d812cd680d3c Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 20 Dec 2026 15:21:53 -0600
+Subject: [PATCH] fat: do not leave old disk data in a file whose growth failed
+
+A FAT file has no holes: growing it with ftruncate() or a write past its
+end allocates clusters at once, and fill_gap_with_zeros() then writes
+zeros through the file cache. That fill can fail: the file cache waits
+for the modified-page quota with B_CAN_INTERRUPT, so any caught signal
+(stress-ng's run timer, an interval timer) ends it with B_INTERRUPTED.
+
+ftruncate() then returned EINTR but kept the new size, and the part not
+yet filled showed whatever the disk held there, for example the data of
+deleted files. A write past the end filled the gap only after writing
+the data and ignored a failure, so it succeeded with old disk data in
+the gap. POSIX requires both to read as zeros.
+
+On a failed fill, return the file to its previous size and fail the
+call. A write fills the gap before writing its data, so the same undo
+path covers it. The undo takes the node lock itself and sets v_resizing
+around detrunc(), as dosfs_wstat() does, so that detrunc() does not go
+through the file cache with the node locked; the old undo in
+dosfs_write() did not. It does nothing if the size changed meanwhile.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../file_systems/fat/kernel_interface.cpp     | 76 +++++++++++++------
+ 1 file changed, 54 insertions(+), 22 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp b/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp
+index 9407cd50cb..d4a5a3048c 100644
+--- a/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp
+@@ -135,6 +135,7 @@ static status_t iterative_io_finished_hook(void* cookie, io_request* request, st
+ 
+ static status_t _dosfs_sync(mount* volume, bool data = true);
+ static status_t _dosfs_fsync(vnode* bsdNode);
++static void _dosfs_undo_grow(vnode* bsdNode, off_t size, off_t grownSize);
+ static status_t _dosfs_read_vnode(mount* bsdVolume, const ino_t id, vnode** newNode, bool createFileCache = true);
+ 
+ static status_t bsd_volume_init(fs_volume* fsVolume, const uint32 flags, mount** volume);
+@@ -1354,6 +1355,40 @@ _dosfs_fsync(struct vnode* bsdNode)
+ }
+ 
+ 
++/*! Shrink a file back to \a size after its growth to \a grownSize could
++	not be completed, for example because filling the new part with zeros
++	was interrupted by a signal: the new clusters still hold whatever the
++	disk had there before. Does nothing if the size changed meanwhile.
++	The caller must not hold the node lock.
++*/
++static void
++_dosfs_undo_grow(vnode* bsdNode, off_t size, off_t grownSize)
++{
++	denode* fatNode = reinterpret_cast<denode*>(bsdNode->v_data);
++	msdosfsmount* fatVolume = fatNode->de_pmp;
++	int truncFlag
++		= (bsdNode->v_mount->mnt_flag & MNT_SYNCHRONOUS) != 0 ? IO_SYNC : 0;
++
++	WriteLocker locker(bsdNode->v_vnlock->haikuRW);
++	if (static_cast<off_t>(fatNode->de_FileSize) != grownSize)
++		return;
++
++	// As in dosfs_wstat(): detrunc() must not zero the end of the last
++	// cluster through the file cache while the node is locked.
++	bsdNode->v_resizing = true;
++	rw_lock_write_lock(&fatVolume->pm_fatlock.haikuRW);
++	status_t status = B_FROM_POSIX_ERROR(detrunc(fatNode, size, truncFlag,
++		NOCRED));
++	rw_lock_write_unlock(&fatVolume->pm_fatlock.haikuRW);
++	bsdNode->v_resizing = false;
++	if (status != B_OK)
++		REPORT_ERROR(status);
++	locker.Unlock();
++
++	file_cache_set_size(bsdNode->v_cache, fatNode->de_FileSize);
++}
++
++
+ static status_t
+ dosfs_link(fs_volume* volume, fs_vnode* dir, const char* name, fs_vnode* vnode)
+ {
+@@ -1993,9 +2028,13 @@ dosfs_wstat(fs_volume* volume, fs_vnode* vnode, const struct stat* stat, uint32
+ 			// avoid deadlock with dosfs_io
+ 		file_cache_set_size(bsdNode->v_cache, fatNode->de_FileSize);
+ 		if (shrinking == false && (statMask & B_STAT_SIZE_INSECURE) == 0) {
+-			status = fill_gap_with_zeros(bsdNode, previousSize, fatNode->de_FileSize);
+-			if (status != B_OK)
++			off_t grownSize = fatNode->de_FileSize;
++			status = fill_gap_with_zeros(bsdNode, previousSize, grownSize);
++			if (status != B_OK) {
++				// Do not leave old disk contents readable in the new part
++				_dosfs_undo_grow(bsdNode, previousSize, grownSize);
+ 				RETURN_ERROR(status);
++			}
+ 		}
+ 		locker.Lock();
+ 
+@@ -2517,8 +2556,17 @@ dosfs_write(fs_volume* volume, fs_vnode* vnode, void* cookie, off_t pos, const v
+ 		ASSERT(fatNode->de_FileSize == static_cast<unsigned long>(pos) + *length);
+ 	}
+ 
++	const off_t grownSize = fatNode->de_FileSize;
+ 	locker.Unlock();
+-	status = file_cache_set_size(bsdNode->v_cache, fatNode->de_FileSize);
++	status = file_cache_set_size(bsdNode->v_cache, grownSize);
++	if (status == B_OK && static_cast<u_long>(pos) > origSize) {
++		// Do the zeroing that is disabled in deextend, before the data: if
++		// it fails, the write fails and the file returns to its previous
++		// size below, so no old disk contents stay readable in the gap.
++		status = fill_gap_with_zeros(bsdNode, origSize, pos);
++		if (status != B_OK)
++			REPORT_ERROR(status);
++	}
+ 	if (status == B_OK) {
+ 		status = file_cache_write(bsdNode->v_cache, fatCookie, pos, buffer, length);
+ 		if (status != B_OK) {
+@@ -2530,28 +2578,12 @@ dosfs_write(fs_volume* volume, fs_vnode* vnode, void* cookie, off_t pos, const v
+ 	}
+ 	if (status != B_OK) {
+ 		// complete write failure
+-		if (origSize < fatNode->de_FileSize) {
+-			// return file to its previous size
+-			int truncFlag = ((bsdVolume->mnt_flag & MNT_SYNCHRONOUS) != 0) ? IO_SYNC : 0;
+-			locker.Lock();
+-			rw_lock_write_lock(&fatVolume->pm_fatlock.haikuRW);
+-			status_t undoStatus = B_FROM_POSIX_ERROR(detrunc(fatNode, origSize, truncFlag, NOCRED));
+-			if (undoStatus != 0)
+-				REPORT_ERROR(undoStatus);
+-			rw_lock_write_unlock(&fatVolume->pm_fatlock.haikuRW);
+-			locker.Unlock();
+-			file_cache_set_size(bsdNode->v_cache, origSize);
+-		}
++		// return file to its previous size
++		if (static_cast<off_t>(origSize) < grownSize)
++			_dosfs_undo_grow(bsdNode, origSize, grownSize);
+ 		RETURN_ERROR(status);
+ 	}
+ 
+-	// do the zeroing that is disabled in deextend
+-	if (static_cast<u_long>(pos) > origSize) {
+-		status = fill_gap_with_zeros(bsdNode, origSize, pos);
+-		if (status != B_OK)
+-			REPORT_ERROR(status);
+-	}
+-
+ 	if ((bsdVolume->mnt_flag & MNT_SYNCHRONOUS) != 0) {
+ 		status = _dosfs_fsync(bsdNode);
+ 		if (status != B_OK)
+-- 
+2.56.1.windows.2
+
