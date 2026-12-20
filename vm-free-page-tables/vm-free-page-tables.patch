@@ -1,0 +1,319 @@
+From a7cf91eafc48b6c01fefced41e85a0cb4f3d90a9 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 20 Dec 2026 08:42:31 -0600
+Subject: [PATCH] kernel/vm: free the page tables of an unmapped user area
+
+Page tables, page directories and PDPTs of a user address space were
+freed only when the address space was deleted. User areas are placed at
+random addresses (up to 512 GB from the base on x86_64), so nearly every
+new area needs a new page table, and often a new page directory. A team
+that maps and unmaps memory in a loop wired about 1.45 pages per mapping
+until it exited: stress-ng --iomix wired all 32 GB of a laptop in 66
+minutes, after which the system hung (KDL page_stats: 8233220 wired
+pages, 2 modified). A test that maps, writes and unmaps 64000 single
+pages wired 362 MB; at one fixed address it wired 3 pages.
+
+When an area of a user address space is deleted, cut or shrunk, the
+translation map now frees the tables of the unmapped range that no
+longer map anything: VMTranslationMap::FreeUnusedPagingStructures(),
+implemented for x86_64 (the other maps keep the tables as before; on
+32-bit x86 areas are randomized over 8 MB only, so the tables are
+reused). A table is freed after its entry above was cleared and all
+CPUs running the map invalidated an address it covered, so no CPU can
+still walk into it. The address space is write-locked, which keeps page
+faults and the lookups without the map lock out of the range.
+
+Linux frees page tables at munmap() (free_pgtables()), FreeBSD when the
+last entry of a page-table page is removed (pmap_unwire_ptp()).
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ headers/private/kernel/vm/VMTranslationMap.h  |   2 +
+ .../paging/64bit/X86VMTranslationMap64Bit.cpp | 147 ++++++++++++++++++
+ .../paging/64bit/X86VMTranslationMap64Bit.h   |   2 +
+ src/system/kernel/vm/VMTranslationMap.cpp     |  13 ++
+ src/system/kernel/vm/vm.cpp                   |  24 +++
+ 5 files changed, 188 insertions(+)
+
+diff --git a/headers/private/kernel/vm/VMTranslationMap.h b/headers/private/kernel/vm/VMTranslationMap.h
+index a44793f6b3..0f7e766df3 100644
+--- a/headers/private/kernel/vm/VMTranslationMap.h
++++ b/headers/private/kernel/vm/VMTranslationMap.h
+@@ -51,6 +51,8 @@ public:
+ 	virtual	void				UnmapArea(VMArea* area,
+ 									bool deletingAddressSpace,
+ 									bool ignoreTopCachePageFlags);
++	virtual	void				FreeUnusedPagingStructures(addr_t start,
++									addr_t end);
+ 
+ 	virtual	status_t			Query(addr_t virtualAddress,
+ 									phys_addr_t* _physicalAddress,
+diff --git a/src/system/kernel/arch/x86/paging/64bit/X86VMTranslationMap64Bit.cpp b/src/system/kernel/arch/x86/paging/64bit/X86VMTranslationMap64Bit.cpp
+index 4f918e48ff..add625c42d 100644
+--- a/src/system/kernel/arch/x86/paging/64bit/X86VMTranslationMap64Bit.cpp
++++ b/src/system/kernel/arch/x86/paging/64bit/X86VMTranslationMap64Bit.cpp
+@@ -465,6 +465,153 @@ X86VMTranslationMap64Bit::UnmapPages(VMArea* area, addr_t base, size_t size,
+ }
+ 
+ 
++static bool
++is_table_empty(const uint64* table)
++{
++	for (uint32 i = 0; i < k64BitTableEntryCount; i++) {
++		if (table[i] != 0)
++			return false;
++	}
++
++	return true;
++}
++
++
++/*!	Frees the page tables, page directories and PDPTs covering [start, end]
++	that no longer map anything. Without this they are kept until the address
++	space is deleted, and as user areas are placed at random addresses, a team
++	that maps and unmaps memory in a loop wires new tables until it exits.
++
++	The address space must be write-locked: page faults, and the lookups that
++	run without the map lock (UnmapPage(), QueryInterrupt()), hold at least its
++	read lock or only look at addresses that are mapped.
++*/
++void
++X86VMTranslationMap64Bit::FreeUnusedPagingStructures(addr_t start, addr_t end)
++{
++	if (fIsKernelMap || end < start)
++		return;
++
++	RecursiveLocker locker(fLock);
++	ThreadCPUPinner pinner(thread_get_current_thread());
++
++	// A table is freed only after no CPU can reach it anymore: its entry in
++	// the table above is cleared, then all CPUs running this map invalidate
++	// an address it covered (INVLPG also drops the paging-structure caches)
++	// before the page is reused.
++	phys_addr_t freeTables[32];
++	uint32 freeCount = 0;
++
++	struct Freer {
++		X86VMTranslationMap64Bit*	map;
++		phys_addr_t*				tables;
++		uint32&						count;
++
++		void Free(uint64* entry, addr_t address)
++		{
++			if (count == 32)
++				Flush();
++
++			tables[count++] = X86PagingMethod64Bit::ClearTableEntry(entry)
++				& X86_64_PDE_ADDRESS_MASK;
++			map->InvalidatePage(address);
++			map->fMapCount--;
++		}
++
++		void Flush()
++		{
++			if (count == 0)
++				return;
++
++			map->Flush();
++
++			vm_page_reservation reservation = {};
++			for (uint32 i = 0; i < count; i++) {
++				vm_page* page = vm_lookup_page(tables[i] / B_PAGE_SIZE);
++				if (page == NULL) {
++					panic("paging structure on invalid page %#"
++						B_PRIxPHYSADDR "\n", tables[i]);
++					continue;
++				}
++
++				DEBUG_PAGE_ACCESS_START(page);
++				vm_page_free_etc(NULL, page, &reservation);
++			}
++			vm_page_unreserve_pages(&reservation);
++			count = 0;
++		}
++	} freer = { this, freeTables, freeCount };
++
++	addr_t address = start;
++	while (address <= end) {
++		const addr_t pml4Base = ROUNDDOWN(address, k64BitPDPTRange);
++
++		uint64* virtualPML4 = fPagingStructures->VirtualPMLTop();
++		if (fLA57) {
++			// The PML4s themselves are kept: one covers 256 TB.
++			const uint64 pml5e = virtualPML4[VADDR_TO_PML5E(address)];
++			if ((pml5e & X86_64_PML5E_PRESENT) == 0) {
++				address = ROUNDDOWN(address, k64BitPML4TRange)
++					+ k64BitPML4TRange;
++				if (address == 0)
++					break;
++				continue;
++			}
++			virtualPML4 = (uint64*)fPageMapper->GetPageTableAt(
++				pml5e & X86_64_PML5E_ADDRESS_MASK);
++		}
++
++		uint64* pml4e = &virtualPML4[VADDR_TO_PML4E(address)];
++		if ((*pml4e & X86_64_PML4E_PRESENT) == 0) {
++			address = pml4Base + k64BitPDPTRange;
++			if (address == 0)
++				break;
++			continue;
++		}
++
++		uint64* virtualPDPT = (uint64*)fPageMapper->GetPageTableAt(
++			*pml4e & X86_64_PML4E_ADDRESS_MASK);
++		while (address <= end && ROUNDDOWN(address, k64BitPDPTRange)
++				== pml4Base) {
++			const addr_t pdBase = ROUNDDOWN(address, k64BitPageDirectoryRange);
++			uint64* pdpte = &virtualPDPT[VADDR_TO_PDPTE(address)];
++			if ((*pdpte & X86_64_PDPTE_PRESENT) != 0
++				&& (*pdpte & X86_64_PDPTE_LARGE_PAGE) == 0) {
++				uint64* virtualPageDir = (uint64*)fPageMapper->GetPageTableAt(
++					*pdpte & X86_64_PDPTE_ADDRESS_MASK);
++				while (address <= end
++						&& ROUNDDOWN(address, k64BitPageDirectoryRange)
++							== pdBase) {
++					const addr_t ptBase
++						= ROUNDDOWN(address, k64BitPageTableRange);
++					uint64* pde = &virtualPageDir[VADDR_TO_PDE(address)];
++					if ((*pde & X86_64_PDE_PRESENT) != 0
++						&& (*pde & X86_64_PDE_LARGE_PAGE) == 0
++						&& is_table_empty((uint64*)fPageMapper->GetPageTableAt(
++							*pde & X86_64_PDE_ADDRESS_MASK))) {
++						freer.Free(pde, ptBase);
++					}
++					address = ptBase + k64BitPageTableRange;
++				}
++
++				if (is_table_empty(virtualPageDir))
++					freer.Free(pdpte, pdBase);
++			}
++			address = pdBase + k64BitPageDirectoryRange;
++		}
++
++		if (is_table_empty(virtualPDPT))
++			freer.Free(pml4e, pml4Base);
++
++		address = pml4Base + k64BitPDPTRange;
++		if (address == 0)
++			break;
++	}
++
++	freer.Flush();
++}
++
++
+ status_t
+ X86VMTranslationMap64Bit::Query(addr_t virtualAddress,
+ 	phys_addr_t* _physicalAddress, uint32* _flags)
+diff --git a/src/system/kernel/arch/x86/paging/64bit/X86VMTranslationMap64Bit.h b/src/system/kernel/arch/x86/paging/64bit/X86VMTranslationMap64Bit.h
+index cd233d9a18..b4cdbc2a56 100644
+--- a/src/system/kernel/arch/x86/paging/64bit/X86VMTranslationMap64Bit.h
++++ b/src/system/kernel/arch/x86/paging/64bit/X86VMTranslationMap64Bit.h
+@@ -34,6 +34,8 @@ struct X86VMTranslationMap64Bit : X86VMTranslationMap {
+ 	virtual	void				UnmapPages(VMArea* area, addr_t base,
+ 									size_t size, bool updatePageQueue,
+ 									bool deletingAddressSpace);
++	virtual	void				FreeUnusedPagingStructures(addr_t start,
++									addr_t end);
+ 
+ 	virtual	status_t			Query(addr_t virtualAddress,
+ 									phys_addr_t* _physicalAddress,
+diff --git a/src/system/kernel/vm/VMTranslationMap.cpp b/src/system/kernel/vm/VMTranslationMap.cpp
+index cf2ad6c8ea..b5439102ea 100644
+--- a/src/system/kernel/vm/VMTranslationMap.cpp
++++ b/src/system/kernel/vm/VMTranslationMap.cpp
+@@ -31,6 +31,19 @@ VMTranslationMap::~VMTranslationMap()
+ }
+ 
+ 
++/*!	Frees the paging structures (page tables and the like) in the range
++	[start, end] that map nothing anymore. Called after an area of a user
++	address space was unmapped; the address space must be write-locked.
++
++	The default implementation does nothing: the structures are kept until the
++	address space is deleted.
++*/
++void
++VMTranslationMap::FreeUnusedPagingStructures(addr_t start, addr_t end)
++{
++}
++
++
+ /*!	Unmaps a range of pages of an area.
+ 
+ 	The default implementation just iterates over all virtual pages of the
+diff --git a/src/system/kernel/vm/vm.cpp b/src/system/kernel/vm/vm.cpp
+index 995e1a3a75..9ffe4d1c69 100644
+--- a/src/system/kernel/vm/vm.cpp
++++ b/src/system/kernel/vm/vm.cpp
+@@ -722,6 +722,21 @@ unmap_pages(VMArea* area, addr_t base, size_t size)
+ }
+ 
+ 
++/*!	Frees the page tables of the range that map nothing anymore, once the
++	range was unmapped for good (the area left it). The address space must be
++	write-locked.
++*/
++static inline void
++free_unused_paging_structures(VMArea* area, addr_t base, size_t size)
++{
++	if (size == 0)
++		return;
++
++	area->address_space->TranslationMap()->FreeUnusedPagingStructures(base,
++		base + (size - 1));
++}
++
++
+ static inline bool
+ intersect_area(VMArea* area, addr_t& address, addr_t& size, addr_t& offset)
+ {
+@@ -893,6 +908,7 @@ cut_area(VMAddressSpace* addressSpace, VMArea* area, addr_t address,
+ 
+ 		// unmap pages
+ 		unmap_pages(area, address, size);
++		free_unused_paging_structures(area, address, size);
+ 
+ 		if (onlyCacheUser) {
+ 			// Since VMCache::Resize() can temporarily drop the lock, we must
+@@ -949,6 +965,7 @@ cut_area(VMAddressSpace* addressSpace, VMArea* area, addr_t address,
+ 
+ 		// unmap pages
+ 		unmap_pages(area, address, size);
++		free_unused_paging_structures(area, address, size);
+ 
+ 		if (onlyCacheUser) {
+ 			// Since VMCache::Rebase() can temporarily drop the lock, we must
+@@ -1021,6 +1038,7 @@ cut_area(VMAddressSpace* addressSpace, VMArea* area, addr_t address,
+ 	// the second area below: an I/O may have them wired (lock_memory_etc())
+ 	// and find them through the page tables while it runs.
+ 	unmap_pages(area, address, size);
++	free_unused_paging_structures(area, address, size);
+ 
+ 	// resize the area
+ 	status_t error = addressSpace->ResizeArea(area, firstNewSize,
+@@ -3115,6 +3133,10 @@ delete_area(VMAddressSpace* addressSpace, VMArea* area,
+ 			deletingAddressSpace, ignoreTopCachePageFlags);
+ 	}
+ 
++	// The address space is deleted as a whole otherwise, with all its tables.
++	if (!deletingAddressSpace)
++		free_unused_paging_structures(area, area->Base(), area->Size());
++
+ 	if (!area->cache->temporary) {
+ 		// UnmapArea() has moved the area's modified flags to its pages, so
+ 		// write back only the area's range, and only the pages marked
+@@ -5134,6 +5156,8 @@ vm_resize_area(area_id areaID, size_t newSize, bool kernel)
+ 
+ 			unmap_pages(current, current->Base() + newSize,
+ 				oldSize - newSize);
++			free_unused_paging_structures(current, current->Base() + newSize,
++				oldSize - newSize);
+ 
+ 			cacheChainLocker.Unlock(cache);
+ 		}
+-- 
+2.56.1.windows.2
+

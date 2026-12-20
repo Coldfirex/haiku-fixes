@@ -1,0 +1,39 @@
+vm-free-page-tables: kernel/vm: free the page tables of an unmapped user area (nvmm-audit, 2026-12-20)
+Commit a7cf91eafc on main a1021a7817, local branch vm-free-page-tables (worktree S/wtpg). Not pushed. 5 files, +188.
+Bug and proof: hf memory-runaway-slow-disk/STATUS (t198 laptop hang, KDL page_stats 8233220 wired, mmleak 362 MB vs 3 pages).
+
+## Fix
+- VMTranslationMap::FreeUnusedPagingStructures(start, end): new virtual, default does nothing (other maps unchanged).
+- X86VMTranslationMap64Bit: walks the PML4/PDPT/PD covering [start, end] (user maps only), frees each page table, page
+  directory and PDPT that is all zero. Per table: clear the entry above (atomic), InvalidatePage(an address it covered),
+  fMapCount--; after at most 32 tables, and at the end: Flush() (synchronous ICI to the CPUs running the map; INVLPG
+  also drops the paging-structure caches, SDM 4.10.4.1; no PCID in this kernel), then vm_page_free_etc(). LA57: PML4s kept.
+- vm.cpp: free_unused_paging_structures() after the area's range is unmapped for good: delete_area() (not while the whole
+  address space is deleted: its destructor frees all), cut_area() front/back/middle cuts, vm_resize_area() shrink.
+  discard_area_range() is NOT a caller: the area stays and it may hold only the read lock.
+
+## Completeness review, 2026-12-20
+- Locks: all 5 call sites hold the address space write-locked (delete_area callers: vm_delete_area, cut_area via
+  unmap_address_range, vm_map_physical_memory, vm_copy_area (MultiAddressSpaceLocker, target write), vm_delete_areas;
+  vm_resize_area: AddAreaCacheAndLock(write)). The function takes the map lock and pins the thread.
+- Readers without the map lock: page faults hold the AS read lock (excluded). Query() callers all take map->Lock() (11
+  sites in vm.cpp checked). QueryInterrupt(): KDL only, and get_memory_map_etc with interrupts off on mapped addresses;
+  a table with a mapping is never freed. UnmapPage() looks up before locking, but only for addresses that are mapped.
+- Reservations: MaxPagesNeededToMap() is a worst case independent of which tables exist, so a fault that reserved before
+  locking still has pages if a table it needs was freed meanwhile.
+- Kernel map: fIsKernelMap returns early (kernel tables are shared by all address spaces).
+- Large pages: PDE/PDPTE with the large bit are skipped (user space does not use them).
+- 32-bit x86 (32bit, PAE) and arm64/riscv64: default no-op. 32-bit randomizes areas over 8 MB (kMaxRandomize), so
+  tables are reused and the waste is bounded (user space 2 GB: at most 512 tables). arm64: same leak likely (48-bit), not
+  done here; follow-up after this one is proven.
+- Cost: delete of a large area scans only present tables (absent PDPT/PD skip 512 GB/1 GB); 512 loads per present table.
+- 80 cols, diff --check clean. VBox build x86_64 on 76688df9fd: 0 warnings, kernel.pt fdaec932 (string + symbol present).
+
+## Duplicate check, 2026-12-20
+RenkuOS PRs ("page table unmap", "free page tables", "page tables leak", "paging structures munmap"; my own open PRs
+too): none. haiku/haiku, airos-works/haiku: tables freed only in ~X86VMTranslationMap64Bit. r5os: same (its extra frees
+are the 2 MB standby table). Other systems: Linux free_pgtables() at munmap; FreeBSD pmap_unwire_ptp().
+
+## Tests
+t200 laptop A/B (running): mmleak, iomix 10 min, mmap stress-ng sweep, checkfs. To do: VM 108 x86_64 soak (long mmap and
+fork/exec loads, crash/KDL-free), VM 109 32-bit (no change expected: default no-op, build + boot + same sweep), REVIEW.md.
