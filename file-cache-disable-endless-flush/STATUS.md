@@ -149,3 +149,22 @@ mapping every 32) and a thread that ftruncate()s it every 1-5 ms; 4 files; stres
 Both change the same SetStatus line (identical change) and the Done() loop of vm_page_write_modified_page_range. Resolved stack
 9659fe29a9 on page-writer-failed-writes 78e35d4c43 (on #1593 cb4b69bda9): its failedPages count and one dprintf stay, the first error is
 kept and returned. Saved as vm-write-error-alone-on-page-writer-failed-writes.patch. The PR says which goes second.
+
+## 2026-12-19: 32-bit A/B (t177, VM 109 x86_gcc2), PR table filled
+Kernels built on VM 109 from main 76688df9fd: kernel.main 3e87b746, kernel.we 5f2a6720 (this fix); bfs.main 03eb478a in both; md5 of
+the loaded files checked after each restart.
+- we1 (2048-run file, write-back fails with "Bad data"): main: fsync() = 0, open(O_NOCACHE) still running after 2 min (load 0.9).
+  Fix: fsync() = -1 "Bad data", open(O_NOCACHE) = -1 "Bad data" after 0.6 s, file removed, unmounted, checkfs -c exit 0,
+  0 not allocated, 0 already set (16 could be freed). 0 panics.
+- so2 (trfs: fsync/msync racing truncates on a fresh 2048-block BFS) stopped answering on BOTH kernels, ~1-2 min in (as in t176
+  with the fix). So the t176 silence is not caused by this fix.
+  - main: both CPUs idle (HLT), no KDL entered; the 1 MB previous_syslog is 14548 "PageWriteWrapper: Failed to write page ...:
+    General system error" lines.
+  - fix: Alt+SysRq+D entered KDL. Thread 457 "trfs pthread" was running in ftruncate: bfs_write_stat -> Inode::SetFileSize ->
+    file_cache_set_size -> VMCache::Resize -> _FreePageRange -> vm_page_free_etc (BFS transaction held). The syslog up to the
+    halt: 12078 "Failed to write page ...: Data written partially" lines (short writes are B_PARTIAL_WRITE now, as intended).
+  - Guess, not proven: per-page dprintf of short writes over COM1 is so slow on 32-bit that the system crawls with the
+    transaction held. Next (t178): main's kernel with serial debug output off, and the stack #1593 + page-writer-failed-writes +
+    this fix (one line per run). Tracked in TODO as a separate 32-bit hang.
+Evidence: evidence/t177-32bit-2026-12-19.txt (driver log, registers, KDL threads + bt).
+PR.md: X32 row filled; one line added that trfs hangs the 32-bit VM with and without the change.

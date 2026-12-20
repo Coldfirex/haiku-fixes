@@ -25,10 +25,11 @@ A file whose write-back keeps failing: on a fresh BFS volume (2048-byte blocks),
 |---|---|---|
 | x86_64 laptop (real hardware, USB disk, nightly hrev60072+3092) | `fsync()` = 0 (also on the nightly's own kernel); 2048-run file | `fsync()` = -1 "Bad data"; `open(O_NOCACHE)` = -1 "Bad data" after 0.6 s |
 | x86_64 VM (nightly hrev60072+2732) | `fsync()` = 0; `open(O_NOCACHE)` still running after 7 minutes, one CPU busy; 8192-run file | `fsync()` = -1 "Bad data"; `open(O_NOCACHE)` = -1 "Bad data" after 6.4 s |
-| x86 gcc2 VM (nightly hrev60072+2732, kernel built there) | X32-WITHOUT | X32-WITH |
+| x86 gcc2 VM (nightly hrev60072+2732, kernel built there) | `fsync()` = 0; `open(O_NOCACHE)` still running after 2 minutes, one CPU busy; 2048-run file | `fsync()` = -1 "Bad data"; `open(O_NOCACHE)` = -1 "Bad data" after 0.6 s |
 
 - With the change, the file was then removed, the volume unmounted, and `checkfs -c` found no blocks lost or used twice.
 - Regression soak on a working disk (laptop, USB disk): 4 files written at random offsets, each `fsync()`ed every 8 writes and `msync(MS_SYNC)`ed through a shared mapping every 32, while another thread cuts each file to a random size every 1-5 ms, with `stress-ng --hdd 2 --hdd-opts fsync,wr-rnd` alongside. With the change, 30 minutes: 37,265 `fsync()` and 9,314 `msync()` calls, 0 errors, stress-ng passed; without it, 10 minutes, 0 errors as well. `checkfs -c` clean after both.
+- On the x86 gcc2 VM, a stress test that truncates files while they are fsync()ed (trfs) makes the VM stop answering with and without this change, on main 76688df9fd alike. It is not caused by this change and is investigated separately.
 
 Assisted-by: Claude Opus 5.5
 

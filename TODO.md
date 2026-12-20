@@ -638,3 +638,11 @@ errno 0, while a second thread ftruncate()s the same file every 1-5 ms (2309 of 
 write only for lack of space, a signal or a size limit; Linux writes it fully (and extends the file). Not looked into yet:
 file_cache.cpp write path vs Inode::SetFileSize (does the write clip itself to a size read before the cut?).
 - BFS/VFS (finding W, owner bfs-reset): rare "inode at N requested!" with N = 0xffffffff0010000a (upper half all ones) on x86 gcc2 with #1737, 1 in ~56 M cerace operations (submitted/vfs-entry-cache-stale-hit/STATUS 20:38). Next: stack of the request on 32-bit (arch_get_stack_trace, symbolize offline).
+
+## 32-bit: trfs makes VM 109 stop answering, stock main too (found 2026-12-19, nvmm-audit)
+so2/trfs (file-cache-disable-endless-flush/tests: fsync/msync racing ftruncate on a fresh 2048-block BFS) on VM 109 x86_gcc2: ssh stops
+answering 1-2 min in, on main 76688df9fd and with vm-write-error alike (t176, t177). KDL: "trfs pthread" running in ftruncate ->
+VMCache::Resize -> vm_page_free_etc with the BFS transaction held; 12-14 thousand per-page "PageWriteWrapper: Failed to write page"
+lines (short writes against the cut) just before. Guess: per-page dprintf over COM1 (interrupts off per character) makes the system
+crawl. Next: t178 on VM 109 after perf-scaling: main with serial_debug_output false, and #1593 + page-writer-failed-writes + the
+stacked vm-write-error (one line per run), with the syslog growth rate. Evidence: file-cache-disable-endless-flush/evidence/t177-32bit-2026-12-19.txt

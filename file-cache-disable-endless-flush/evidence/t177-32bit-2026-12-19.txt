@@ -1,0 +1,258 @@
+# t177, VM 109 (x86_gcc2), 2026-12-19: kernel.main 3e87b746 (main 76688df9fd) vs kernel.we 5f2a6720 (+ vm-write-error-alone), bfs.main 03eb478a in both.
+# Driver log:
+stock kernel_x86 5106ec28 bfs aa58bc87
+copy out/kernel.main: 3e87b746 3e87b746
+copy out/kernel.we: 5f2a6720 5f2a6720
+copy out/bfs.main: 03eb478a 03eb478a
+copy symcheck.sh: 11a46f6d 11a46f6d
+copy we1.sh: e4e535bc e4e535bc
+copy frag.c: de38645e de38645e
+copy ncopen.c: ee47fb25 ee47fb25
+copy trfs.c: a06d73b9 a06d73b9
+copy so2.sh: 8ffa1ce5 8ffa1ce5
+tools built: 3
+sym bfs.main on kernel.main: undefined 154, missing 0
+SYMOK
+sym bfs.main on kernel.we: undefined 154, missing 0
+SYMOK
+skipping guest filesystem freeze - disabled in VM options
+snapshotting 'drive-ide0' (Storage:vm-109-disk-0)
+snapshotting 'drive-sata0' (Storage:vm-109-disk-1)
+update VM 109: -vga std
+pkg we rc 0 version	r1~beta6_hrev60072_2732-9876
+pkg m rc 0 version	r1~beta6_hrev60072_2732-9877
+devel left 0
+== 21:35:28 install m: kernel.main + bfs main
+marker 1
+A reboot is necessary to complete the installation process.
+m loaded: kernel 3e87b746 (want 3e87b746), bfs 03eb478a (want 03eb478a)
+so2-m: VM NOT ANSWERING 21:38:58
+qm> info registers -a
+qm> registers: 0 CPU(s) with EDI=0x3f8 (KDL polling COM1)
+EIP=8016ead1 EFL=00200246 [---Z-P-] CPL=0 II=0 A20=1 SMM=0 HLT=1
+EIP=8016ead1 EFL=00000246 [---Z-P-] CPL=0 II=0 A20=1 SMM=0 HLT=1
+qm> qm> screendump /tmp/d-so2-m.ppm
+qm> qm> sendkey b
+qm> sendkey t
+qm> sendkey ret
+qm> qm> screendump /tmp/b-so2-m.ppm
+qm> screen saved: shot-d-so2-m.png
+screen saved: shot-b-so2-m.png
+so2-m: back after warm reset
+previous_syslog: 14577 lines kept
+sed: can't read LOCAL No such file or directory
+21:40:10 frag: fsync of 2048 x 4096 bytes ... ok
+syslog since start:
+21:42:30 ncopen: 
+ncopen still running: 1
+LOOP: ncopen did not return, no cleanup (needs a reset)
+ 21:42:30  up ???? days ??:??,  0 users,  load average: 0.90, 0.37, 0.15
+panic lines: 0
+WE1END
+m syslog panic lines: 0
+m after 3 more minutes: answering ncopen running: 1  21:45:43  up ???? days ??:??,  0 users,  load average: 1.15, 0.71, 0.33 
+== 21:45:43 install we: kernel.we + bfs main
+marker 1
+A reboot is necessary to complete the installation process.
+we loaded: kernel 5f2a6720 (want 5f2a6720), bfs 03eb478a (want 03eb478a)
+so2-we: VM NOT ANSWERING 21:48:34
+qm> info registers -a
+qm> registers: 0 CPU(s) with EDI=0x3f8 (KDL polling COM1)
+EIP=81635def EFL=00200082 [--S----] CPL=0 II=0 A20=1 SMM=0 HLT=0
+EIP=8016eb11 EFL=00000246 [---Z-P-] CPL=0 II=0 A20=1 SMM=0 HLT=1
+qm> qm> screendump /tmp/d-so2-we.ppm
+qm> qm> sendkey alt-sysrq-d
+qm> qm> sendkey t
+qm> sendkey h
+qm> sendkey r
+qm> sendkey e
+qm> sendkey a
+qm> sendkey d
+qm> sendkey s
+qm> sendkey ret
+qm> sendkey q
+qm> sendkey ret
+qm> sendkey b
+qm> sendkey t
+qm> sendkey ret
+qm> qm> screendump /tmp/b-so2-we.ppm
+qm> screen saved: shot-d-so2-we.png
+screen saved: shot-b-so2-we.png
+so2-we: back after warm reset
+previous_syslog: 13687 lines kept
+13656: 9 de825a78 (+  80) 800b6d24   <kernel_x86> kernel_debugger_loop(char const*: 0x0 "<NULL>", char const*: 0x801f7680 "»ZÇﬁån≠Å", char*: 0xde825ac8, in
+13657:10 de825ac8 (+  80) 800b6fcf   <kernel_x86> kernel_debugger_internal(char const*: 0x0 "<NULL>", char const*: 0x82ccd3fc "", char*: 0xde825b18, int32:
+13658:11 de825ae8 (+  32) 800b7391   <kernel_x86> kernel_debugger + 0x21
+sed: can't read LOCAL No such file or directory
+21:49:51 frag: fsync of 2048 x 4096 bytes ... Bad data
+syslog since start:
+    838 KERN: PageWriteWrapper: Failed to write page P: Bad data
+21:50:23 ncopen: open(O_NOCACHE) = -1 (Bad data) after 0.6 s
+ncopen still running: 0
+unmounted: yes
+checkfs:
+        2056 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	16 blocks could be freed
+
+	files		2048
+	directories	4
+	attributes	0
+	attr. dirs	0
+	indices		4
+
+	direct block runs		2069 (8.43 MiB)
+	indirect block runs		9 (in 1 array blocks, 34.00 KiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+panic lines: 0
+WE1END
+we syslog panic lines: 0
+== 21:50:53 rollback
+status: stopped
+`-> pre-base-update-claude      2026-12-07 12:15:56     Before base update to hrev60072_2027 (Claude alan-53, agreed with BFS side). KEEP until BFS stock baselines rerun on the new base.
+ `-> current                                            You are here!
+after rollback: kernel 5106ec28 (want 5106ec28), bfs aa58bc87 (want aa58bc87), devel 2 (want 2), my snapshot left 0
+T177END
+
+# Registers when so2 stopped answering:
+## main:
+CPU#0
+EAX=00000000 EBX=801df320 ECX=00000000 EDX=801e057c
+ESI=001096d3 EDI=8193b4c3 EBP=81004ff0 ESP=81004fe4
+EIP=8016ead1 EFL=00200246 [---Z-P-] CPL=0 II=0 A20=1 SMM=0 HLT=1
+CPU#1
+EAX=00000000 EBX=00000001 ECX=00000000 EDX=801e09dc
+ESI=8110a203 EDI=00000000 EBP=81ad6fe4 ESP=81ad6fd8
+EIP=8016ead1 EFL=00000246 [---Z-P-] CPL=0 II=0 A20=1 SMM=0 HLT=1
+## we:
+CPU#0
+EAX=00000001 EBX=8163d680 ECX=00000000 EDX=81bd3000
+ESI=82f7a170 EDI=828b3000 EBP=81004ef8 ESP=81004ed0
+EIP=81635def EFL=00200082 [--S----] CPL=0 II=0 A20=1 SMM=0 HLT=0
+CPU#1
+EAX=00000000 EBX=00000001 ECX=00000000 EDX=801e09dc
+ESI=8110a203 EDI=00000000 EBP=81ad6fe4 ESP=81ad6fd8
+EIP=8016eb11 EFL=00000246 [---Z-P-] CPL=0 II=0 A20=1 SMM=0 HLT=1
+
+# previous_syslog after the warm reset, fixed kernel: failed-page lines by message, then the KDL part (Alt+SysRq+D, threads, bt)
+  12078 Data written partially
+Keyboard Requested Halt.
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 457 "trfs pthread" running on CPU 0
+kdebug> threads
+thread         id  state     wait for  object      cpu pri  stack      team  name
+0x801e0500      1  ready     -                       -   0  0x81001000    1  idle thread 1
+0x801e0960      2  running   -                       1   0  0x81ad3000    1  idle thread 2
+0x82cc0000      3  waiting   cvar:unde 0x801e0494    -  15  0x81105000    1  thread undertaker
+0x82cc0480      4  waiting   sem       9             -   5  0x81adb000    1  kernel daemon
+0x82cc0900      5  waiting   sem       13            -   5  0x81adf000    1  resource resizer
+0x82cc0d80      6  waiting   sem       17            -  21  0x81ae3000    1  acpi_task
+0x82cc1200      7  waiting   sem       21            -  21  0x81ae7000    1  acpi_notify
+0x82cc1680      8  zzz                               -   1  0x81aeb000    1  page scrubber
+0x82cc1b00      9  waiting   cvar:pgwr 0x801fff48    -  11  0x81aef000    1  page writer: default
+0x82cc1f80     10  waiting   cvar:page 0x801ffe68    -  10  0x81af3000    1  page daemon
+0x82cc2400     11  waiting   cvar:obje 0x801ffda0    - 110  0x81af7000    1  object cache resizer
+0x82cc2880     12  waiting   sem       38            -   5  0x81afb000    1  low resource manager
+0x82cc2d00     13  waiting   cvar:dpc  0x801d97b8    -  10  0x81aff000    1  dpc: normal priority
+0x82cc3180     14  waiting   cvar:dpc  0x801d9778    -  20  0x81b03000    1  dpc: high priority
+0x82cc3600     15  waiting   cvar:dpc  0x801d9738    - 100  0x81b07000    1  dpc: real-time priority
+0x82cc3a80     16  waiting   cvar:vnod 0x801fda90    -  10  0x81b0b000    1  vnode undertaker
+0x82cc3f00     17  waiting   sem       54            -   5  0x81b0f000    1  block notifier/writer
+0x82cc4800     19  waiting   sem       61            -   5  0x81b17000    1  usb explore
+0x82cc4c80     20  waiting   sem       65            -  20  0x81b1b000    1  uhci finish thread
+0x82cc5100     21  waiting   sem       66            -  10  0x81b1f000    1  uhci cleanup thread
+0x82cc5580     22  waiting   sem       73            -  20  0x81b23000    1  uhci isochronous finish thread
+0x82cc5a00     23  waiting   sem       78            -  20  0x81b27000    1  uhci finish thread
+0x82cc5e80     24  waiting   sem       79            -  10  0x81b2b000    1  uhci cleanup thread
+0x82cc6300     25  waiting   sem       86            -  20  0x81b2f000    1  uhci isochronous finish thread
+0x82cc6780     26  waiting   sem       91            -  20  0x81b33000    1  uhci finish thread
+0x82cc6c00     27  waiting   sem       92            -  10  0x81b37000    1  uhci cleanup thread
+0x82cc7080     28  waiting   sem       99            -  20  0x81b3b000    1  uhci isochronous finish thread
+0x82cc7500     29  waiting   sem       105           - 110  0x81b3f000    1  ehci finish thread
+0x82cc7980     30  waiting   sem       110           - 109  0x81b43000    1  ehci isochronous finish thread
+0x82cc7e00     31  waiting   sem       106           -  10  0x81b47000    1  ehci cleanup thread
+0x82cc8280     32  waiting   sem       118           -  20  0x81b4b000    1  uhci finish thread
+0x82cc8700     33  waiting   sem       119           -  10  0x81b4f000    1  uhci cleanup thread
+0x82cc8b80     34  waiting   sem       126           -  20  0x81b53000    1  uhci isochronous finish thread
+0x82cc9000     35  waiting   sem       131           -  20  0x81b57000    1  uhci finish thread
+0x82cc9480     36  waiting   sem       132           -  10  0x81b5b000    1  uhci cleanup thread
+0x82cc9900     37  waiting   sem       139           -  20  0x81b5f000    1  uhci isochronous finish thread
+0x82cc9d80     38  waiting   sem       144           -  20  0x81b63000    1  uhci finish thread
+0x82cca200     39  waiting   sem       145           -  10  0x81b67000    1  uhci cleanup thread
+0x82cca680     40  waiting   sem       152           -  20  0x81b6b000    1  uhci isochronous finish thread
+0x82ccab00     41  waiting   sem       158           - 110  0x81b6f000    1  ehci finish thread
+0x82ccaf80     42  waiting   sem       163           - 109  0x81b73000    1  ehci isochronous finish thread
+0x82ccb400     43  waiting   sem       159           -  10  0x81b77000    1  ehci cleanup thread
+0x82ccbd00     45  zzz                               -  10  0x81b7f000    1  media checker
+0x82ccc180     46  waiting   sem       202           -  20  0x81b83000    1  scsi_bus_service
+0x82ccc600     47  waiting   sem       261           -  20  0x81b87000    1  scsi_bus_service
+0x82ccca80     48  waiting   sem       317           -  20  0x81b8b000    1  scsi_bus_service
+0x82cccf00     49  waiting   sem       337           -  20  0x81b8f000    1  scsi_bus_service
+0x82ccd380     50  waiting   sem       190           -  12  0x81b93000    1  scsi scheduler 1
+0x82ccd800     51  waiting   cvar:I/O  0x82881f8c    -  12  0x81b97000    1  scsi notifier 1
+0x82ccdc80     52  waiting   cvar:pgwr 0x80919450    -  11  0x81b9b000    1  page writer: /dev/disk/scsi/0/0
+0x82cce100     53  waiting   cvar:I/O  0x82882254    -  12  0x81b9f000    1  scsi scheduler 2
+0x82cce580     54  waiting   cvar:I/O  0x8288228c    -  12  0x81ba3000    1  scsi notifier 2
+0x82ccea00     55  waiting   cvar:pgwr 0x80a51540    -  11  0x81ba7000    1  page writer: /dev/disk/scsi/1/0
+0x82ccee80     56  waiting   cvar:pgwr 0x80a515a0    -  11  0x81bab000    1  page writer: /dev/disk/scsi/1/1
+0x80a60940     61  waiting   sem       449           -  10  0x81bb3000    1  bfs log flusher
+0x80a61b40     65  waiting   sem       484           -  10  0xcd6d9000    1  run_on_exit_loop
+0x80a61fc0     66  waiting   sem       488           -  10  0xcd6dd000    1  invalidate_loop
+0x80a62440     67  waiting   cvar:port 0x80ce0b98    -  10  0xcd6e1000   67  launch_daemon
+0x80a628c0     68  waiting   sem       505           -  10  0xcd6e5000   67  main worker
+0x80a63640     71  waiting   cvar:port 0x8296aaf0    -  10  0xcd6f1000   71  debug_server
+0x80a64840     75  waiting   cvar:port 0x80ce7b78    -  10  0xcd701000   75  mount_server
+0x80a64cc0     76  waiting   cvar:port 0x80ce4f18    -  10  0xcd705000   76  net_server
+kdebug> 
+kdebug> bt
+stack trace for thread 457 "trfs pthread"
+    kernel stack: 0xde822000 to 0xde826000
+      user stack: 0x7575b000 to 0x7579b000
+frame               caller     <image>:function + offset
+ 0 de8257dc (+  32) 800b8267   <kernel_x86> invoke_command_trampoline(void*: 0xde825840) + 0x17
+ 1 de8257e8 (+  12) 801624c2   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 de825818 (+  48) 800b5660   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 de825868 (+  80) 800b8492   <kernel_x86> invoke_debugger_command + 0xe2
+ 4 de8258a8 (+  64) 800b860a   <kernel_x86> invoke_pipe_segment(debugger_command_pipe*: 0xde82598c, int32: 0, char*: NULL) + 0xea
+ 5 de8258d8 (+  48) 800b870b   <kernel_x86> invoke_debugger_command_pipe + 0x8b
+ 6 de825918 (+  64) 800ba82e   <kernel_x86> ExpressionParser<0xde825984>::_ParseCommandPipe(int&: 0xde825980) + 0x1ae
+ 7 de825958 (+  64) 800bbddb   <kernel_x86> ExpressionParser<0xde825984>::EvaluateCommand(char const*: 0x801f2e00 "bt", int&: 0xde825980) + 0x2db
+ 8 de825a28 (+ 208) 800bc587   <kernel_x86> evaluate_debug_command + 0x127
+ 9 de825a78 (+  80) 800b6d24   <kernel_x86> kernel_debugger_loop(char const*: 0x0 "<NULL>", char const*: 0x801f7680 "»ZÇﬁån≠Å", char*: 0xde825ac8, int32: -2146733866) + 0x244
+10 de825ac8 (+  80) 800b6fcf   <kernel_x86> kernel_debugger_internal(char const*: 0x0 "<NULL>", char const*: 0x82ccd3fc "", char*: 0xde825b18, int32: -2146733187) + 0x5f
+11 de825ae8 (+  32) 800b7391   <kernel_x86> kernel_debugger + 0x21
+12 de825b18 (+  48) 800b7415   <kernel_x86> debug_emergency_key_pressed + 0x65
+13 de825b68 (+  80) de834384   </boot/system/add-ons/kernel/bus_managers/ps2> keyboard_handle_int(ps2_dev*: 0xde83a670) + 0x1a4
+14 de825ba8 (+  64) de8308ed   </boot/system/add-ons/kernel/bus_managers/ps2> ps2_interrupt(void*: NULL) + 0xdd
+15 de825c08 (+  96) 80061447   <kernel_x86> io_interrupt_handler + 0xb7
+16 de825c38 (+  48) 801762c7   <kernel_x86> x86_hardware_interrupt + 0x67
+17 de825c44 (+  12) 80165ffc   <kernel_x86> intr_bottom + 0x3c
+kernel iframe at 0xde825c44 (end = 0xde825c94)
+ eax 0x1c9         ebx 0x836f19f8     ecx 0xffffffff  edx 0x1c9
+ esi 0x0           edi 0x0            ebp 0xde825cbc  esp 0xde825c78
+ eip 0x8014c7e7 eflags 0x210246  
+ vector: 0x21, error code: 0x0
+18 de825cbc (+ 120) 8014c7e7   <kernel_x86> vm_page_free_etc + 0x1c7
+19 de825cfc (+  64) 8015b945   <kernel_x86> VMCache<0xdff1ba78>::_FreePageRange(IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xde825d38, unsigned long long*: NULL, unsigned long long*: NULL) + 0x155
+20 de825d5c (+  96) 8015bbb9   <kernel_x86> VMCache<0xdff1ba78>::Resize(int64: 2877697, int32: 0) + 0x1c9
+21 de825dac (+  80) 80055be5   <kernel_x86> file_cache_set_size + 0x35
+22 de825dfc (+  80) 8166f3e0   <bfs> Inode<0xdf9cfaa0>::SetFileSize[clone .localalias] (Transaction&: 0xde825e54, int64: 2877697) + 0x80
+23 de825e7c (+ 128) 81681720   <bfs> bfs_write_stat(fs_volume*: 0xdfe2bf10, fs_vnode*: 0xdff23fe8, stat const*: 0xde825edc, uint32: 0x8 (8)) + 0x120
+24 de825e9c (+  32) 80106263   <kernel_x86> common_write_stat(file_descriptor*: 0xdf9ed300, stat const*: 0xde825edc, int32: 8) + 0x33
+25 de825f4c (+ 176) 8011a418   <kernel_x86> _user_write_stat + 0xe8
+26 de825fa8 (+  92) 801661f5   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0xde825fa8 (end = 0xde826000)
+ eax 0x9d          ebx 0xd53278       ecx 0x75799f1c  edx 0x7c4e4114
+ esi 0x75799fdc    edi 0x3            ebp 0x75799fa8  esp 0xde825fdc
+ eip 0x7c4e4114 eflags 0x202     user esp 0x75799f1c
+ vector: 0x63, error code: 0x0
+27 75799fa8 (+   0) 7c4e4114   <commpage> commpage_syscall + 0x04
+28 75799ff8 (+  80) 0202cba6   </boot/home/b173/trfs> _start (nearest) + 0x1c6
+29 7579a018 (+  32) 00ca61e2   </boot/system/lib/x86/libroot.so> pthread_exit (nearest) + 0x52
+30 00000000 (+   0) 7c4e4258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+# previous_syslog, main kernel: failed-page lines by message (no KDL entered; the 1 MB syslog starts inside the flood)
+  14548 General system error
