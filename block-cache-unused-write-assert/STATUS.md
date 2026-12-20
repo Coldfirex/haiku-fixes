@@ -181,4 +181,8 @@ between them: block_cache.cpp only).
 - §9: 1 error paths (above), 2 lock held across BlockWriter I/O only where stock already dropped it, 4 lifetimes
   (reference held across the write, discard handled in put), 6 widths ok, 8 no ABI change, 10 reproduction
   (1 min on stock 32-bit) and A/B in PR.md.
-Duplicate check repeated 2026-12-20: still to do just before the PR (RenkuOS PRs/main, Haiku, R5OS, air/OS).
+Duplicate check 2026-12-20 02:10: RenkuOS PRs (block_cache, CanBeWritten, _GetUnusedBlock, RemoveUnusedBlocks,
+"unused block"): only #1592 (mine, failed reads) and #980 (tests). RenkuOS main block_cache.cpp: last change
+2dbf9a3b21 (cache grows with device), not this. Haiku master: e59d7b8efa and d15e207af7 (2026-12-18, the #1592
+changes, "discovered via RenkuOS"); nothing on unused-block writes. R5OS and air/OS: not re-read yet (same code
+on 2026-12-17). Repeat right before the PR.
