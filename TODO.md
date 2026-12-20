@@ -729,3 +729,13 @@ no "low resource" warning, then ssh dead, ping alive. Likely the t175 freeze. Ne
   removes (crash with a growing open file). A repair on the mounted /boot writes back the check bitmap: blocks of files deleted
   but still open are unreachable by the walk, so they would be freed while in use (double free later). Next: after a fresh
   reboot, checkfs -c again; if "could be freed" drops a lot it was open-deleted files, if not, repair from another boot medium.
+
+## 32-bit disk I/O panics under write+truncate load (nvmm-audit, 2026-12-20)
+VM 109 (x86_gcc2h, AHCI scratch disk), trfs (pwrite+fsync / msync / ftruncate on 4 files), both on plain main 76688df9fd and with
+the page-writer fix, thread "scsi scheduler 1":
+- PANIC: no more requests for owner ... in IOSchedulerSimple::_Scheduler() (main, t207 A, ~40 s in). Haiku ticket #14869 (open).
+- ASSERT dma_resources.cpp:656 in DMAResource::TranslateNext() partial-end-write check (t205 B). Suspected: _AddBounceBuffer()
+  joins the bounce segment onto a data vec that ends at the bounce buffer, so the "last vec is bounce" assumption and the
+  block-cut decision after it are wrong. Same code in Haiku master. Not seen on x86_64 VM 108 (t203) or the laptop.
+Next: reproduce each with tracing (vec list at the ASSERT; owner state at the panic), then fix. Evidence: hf
+page-writer-truncated-transfer/evidence/t205-*, t207-* (after t207).
