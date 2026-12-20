@@ -688,10 +688,11 @@ when the target does not answer at all (TUR selection timeout or no INQUIRY), ke
 duplicate search; test on VM 108/109 with scsi1 only, and scsi0+scsi1 (regression). Evidence: page-writer-failed-writes/evidence/t186-virtio-scsi-2026-12-20.txt, t189-virtio-scsi-x86_64-2026-12-20.txt.
 
 ## Block cache: write-back error message prints errno (bfs-reset, 2026-12-20)
-block_cache.cpp BlockWriter::_WriteBlocks(): on a short or failed writev_pos() it logs strerror(errno), but in the
-kernel writev_pos() returns the error and errno is not set, so the log says "could not write back N blocks (start
-block B): No error", and a negative result's own error code is replaced by B_IO_ERROR. Behaviour is otherwise right
-(the write counts as failed). Small cleanup: use the returned value when negative. Seen in the blkdebug runs above.
+block_cache.cpp BlockWriter::_WriteBlocks() and get_cached_block(): after a short transfer (the device failed partway)
+they log and return errno, but read_pos()/writev_pos() set errno only when they return -1 (also in the kernel,
+libroot uio.c is built into it), so the log says "could not write back N blocks (start block B): No error" and a short
+read can return a stale error code. Behaviour is otherwise right
+(the write counts as failed). Fix: errno only after -1, B_IO_ERROR after a short transfer. Seen in the blkdebug runs above.
 Branch block-cache-write-error made 2026-12-20 (Haiku 38f6c0f8d1 import + own fix, read path too), see block-cache-write-error/STATUS; next: builds and a blkdebug run.
 
 ## vfs: removed files wait for the single vnode undertaker (found 2026-12-20)
