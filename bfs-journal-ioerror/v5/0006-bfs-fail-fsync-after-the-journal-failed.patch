@@ -1,0 +1,44 @@
+From e9da945612c51da1df38d918dfa0b2a331064d9c Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 20 Dec 2026 09:26:45 -0600
+Subject: [PATCH] bfs: fail fsync() after the journal failed
+
+After a failed log write, the volume switches to read-only mode, and
+bfs_fsync() returned B_OK for read-only volumes before it got to the
+journal. So fsync() reported success for a file whose size and block
+changes will never reach the disk.
+
+Return B_IO_ERROR for an open file instead. POSIX requires fsync() to
+fail when the data cannot be made durable, and Linux ext4 returns EIO
+from fsync() once its journal is aborted. Volumes mounted read-only
+are not affected.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index 44b1f79d22..9bef301679 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -910,8 +910,14 @@ bfs_fsync(fs_volume* _volume, fs_vnode* _node, bool dataOnly)
+ 	if (status != B_OK)
+ 		return status;
+ 
+-	if (volume->IsReadOnly())
++	if (volume->IsReadOnly()) {
++		// After a journal failure, the changes made since the last
++		// transaction in the log never reach the disk (see
++		// Journal::_FailTransaction())
++		if (volume->JournalFailed() && inode->IsOpen())
++			return B_IO_ERROR;
+ 		return B_OK;
++	}
+ 
+ 	// The VFS also calls fsync() for every unused vnode it frees (after
+ 	// each unlink() even for the directory). Writing the log for those
+-- 
+2.56.1.windows.2
+
