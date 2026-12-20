@@ -77,3 +77,14 @@ Section 9:
 page-writer-truncated-transfer-r1 = 4e85a533b4 (git replay; range-diff "=" to 2578a723ba). No commit on main touched
 vm_page_writer.cpp since 5e6e94a9e7. Merges cleanly with my open #1593 (cb4b69bda9, git merge-tree: no conflicts).
 Left: 32-bit row (t205), final build on fbc6824e22 + short laptop run, duplicate recheck, PR.
+
+## Duplicate recheck before posting, 2026-12-20 14:20
+RenkuOS PRs (all states) for "page writer", "PageWriteTransfer", "Failed to write page", "truncate page writer", "SetStatus": none
+change PageWriteTransfer::SetStatus(). Nearby: #1726 (idumych, vm_page.cpp only), #1711 (mine, file_cache.cpp read path:
+virtual_end there is the read clamp), #1593 (mine, ModifiedPageQueue only). main fbc6824e22: vm_page_writer.cpp unchanged since.
+
+## t205 try 1 on VM 109 (32-bit), 2026-12-20 13:50-14:12: B lost to the test script
+A (main, d6bf758c): trfs over the 20000 cap in 3 min 40 s: 23462 lines, 14939 distinct. Then trfs could not be stopped (no pkill on
+2732 x86_gcc2h), so the volume stayed mounted and checkfs did not run. B (fix, 37f2a5d6): NOMOUNT for both phases: the volume
+was mounted again at boot, and pf2.sh did not see it (df prints a table on that build). No panic. Script fixed (vols() reads both
+df formats, pk() kills by team id; both tested on VM 109), whole A/B rerun.
