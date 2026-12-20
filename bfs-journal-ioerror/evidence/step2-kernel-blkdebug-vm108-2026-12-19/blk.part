@@ -1,0 +1,27 @@
+# blkdebug step: extra 256 MiB NVMe drive; prep and check boots plain, err boot with write EIO on chosen sectors
+HD=/var/lib/vz/images/$ID; RAW=$HD/bfsioe-claude.raw; CONF=$HD/bfsioe-claude.conf; SER=$HD/bfsioe-claude-serial.log
+ORIG=$($ROOT "qm config $ID" | sed -n 's/^args: //p')
+setargs() { local f=$RAW; [ $1 = err ] && f=blkdebug:$CONF:$RAW
+	$ROOT "qm set $ID --args '$ORIG -drive file=$f,if=none,id=bfsioe,format=raw -device nvme,serial=bfsioe01,drive=bfsioe -serial file:$SER'" > /dev/null || die "qm set failed"; }
+bootas() { # <plain|err> <tag>
+	$ROOT "qm stop $ID" > /dev/null 2>&1; sleep 3; setargs $1; $ROOT "rm -f $SER; qm start $ID" > /dev/null 2>&1; sleep 40
+	waitssh 60 && return 0; shot nossh-$2; log "$2: NO SSH (serial: $($ROOT "grep -a 'PANIC\|panic' $SER | head -2" | tr '\n' ' '))"; return 1; }
+blk() { # <variant> <A|B>
+	local v=$1 c=$2 f=$OUT/blk-$1-$2.txt o s1 s2
+	verify $v; up bi.sh
+	$ROOT "rm -f $RAW; truncate -s 256M $RAW" || die "raw"
+	bootas plain prep-$v-$c || die "no boot (prep)"
+	o=$(T=300 VQ "sh ~/jr/bi.sh prep"); echo "$o" > $f; log "blk $v $c prep: $(echo "$o" | grep 'PREP\|SECTORS\|FAIL\|NODEV' | tr '\n' ' ')"
+	s1=$(echo "$o" | sed -n 's/^SECTORS bitmap \([0-9]*\) root \([0-9]*\)$/\1/p'); s2=$(echo "$o" | sed -n 's/^SECTORS bitmap \([0-9]*\) root \([0-9]*\)$/\2/p')
+	[ -n "$s1" ] && [ -n "$s2" ] || die "prep failed"
+	printf '[inject-error]\nevent = "write_aio"\nerrno = "5"\nsector = "%s"\n\n[inject-error]\nevent = "write_aio"\nerrno = "5"\nsector = "%s"\n' $s1 $s2 | $ROOT "cat > $CONF"
+	bootas err err-$v-$c || die "no boot (err)"
+	verify $v
+	o=$(T=600 VQ "sh ~/jr/bi.sh err $c" 2>&1); echo "== err" >> $f; echo "$o" >> $f
+	if [ "$(alive)" = NO ]; then sleep 5; $ROOT "cat $SER" > $OUT/serial-$v-$c.log; shot dead-$v-$c; log "blk $v $c err: VM DOWN: $(grep -a 'PANIC\|panic' $OUT/serial-$v-$c.log | head -3 | tr '\n' ' ')"
+	else log "blk $v $c err: $(echo "$o" | grep 'cp rc\|cp2 rc\|sync\|creates failed\|ops rc\|after the failure\|unmount rc\|STILL\|MOUNT FAILED' | tr '\n' '|')"
+		log "blk $v $c err syslog: $(echo "$o" | sed -n '/^--- syslog/,$p' | grep -v '^---' | tr -s ' ' | head -8 | tr '\n' '|' | cut -c1-700)"; fi
+	bootas plain check-$v-$c || die "no boot (check)"
+	o=$(T=600 VQ "sh ~/jr/bi.sh check $c" 2>&1); echo "== check" >> $f; echo "$o" >> $f
+	log "blk $v $c check: $(echo "$o" | grep 'intact\|DAMAGED\|missing\|many:\|checkfs exit\|not allocated\|already set\|could be freed\|invalid\|MOUNT FAILED' | tr -s '\t ' ' ' | tr '\n' '|')"; }
+argscheck() { local now; now=$($ROOT "qm config $ID" | sed -n 's/^args: //p'); [ "$now" = "$ORIG0" ] && log "args restored" || log "ARGS DIFFER: '$now'"; $ROOT "rm -f $RAW $CONF $SER"; log "test drive files removed"; }
