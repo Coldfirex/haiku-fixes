@@ -44,3 +44,21 @@ none (#1513, #1155, #837 are other TranslateNext callers' fixes). RenkuOS main f
 I/O scheduler stall with partial-block writes, worth reading for #14869). r5-operating-system/r5os main (haiku/ and
 distro/kernel/ copies): unfixed.
 Next: t210 (32-bit: fix + TRACE210 once, pure fix twice), x86_64 run, completeness review, REVIEW.md, PR.
+
+## Completeness review, 2026-12-20 (faf78110b9)
+- Arithmetic: write: partial-begin bounce = blockSize, transferred = blockSize - pB, so transferLeft = max - blockSize and
+  dmaLength ends at max. Read: bounce = roundup(pB, alignment), transferred = bounce - pB, dmaLength ends at max. Same as the
+  maxOperationLength cap right after (totalLength = maxOperationLength - partialBegin).
+- max_transfer_size is blocks * blockSize >= blockSize > partialBegin, or ~0 when unset: no underflow.
+- Early break: operation range = SetOriginalRange(originalOffset, min(offset + dmaLength, requestEnd) - originalOffset),
+  request->Advance(OriginalLength()): the rest goes to the next operation, as when the limit is hit with no bytes left.
+  dmaLength = max_transfer_size is a whole number of blocks, so the partial-end code after the loop sees diff 0 and
+  offset + dmaLength < requestEnd: no partial end.
+- Other max_transfer_size users: line 581 (the cut, now with the guard), 706 (read padding: truncates when the padded length
+  would pass the limit; unaffected). Callers: IOSchedulerSimple (maxOperationLength from bandwidth), IOCache x2 (whole cache
+  lines, partialBegin 0: totalLength unchanged).
+- Not changed, noted: the "length == 0 after the alignment mask: bounce the complete vec" path can still add a bounce segment
+  rounded up past max_transfer_size by < alignment; separate and pre-existing.
+- _RestrictBoundaryAndSegmentSize() still wraps for length 0; with the guard no caller passes 0 any more (the other call
+  sites: _AddBounceBuffer with vecLength >= 1). Left as is to keep the change small.
+- 32/64-bit: generic_size_t arithmetic, no casts added. 80 columns, diff --check clean.
