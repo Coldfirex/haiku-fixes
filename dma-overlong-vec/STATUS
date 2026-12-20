@@ -78,3 +78,10 @@ Tier 1: x86_64 built on VBox (0 warnings), x86_gcc2h built on VM 109 (0 warnings
 Section 9: 1 error paths: the guard only ends the loop early; the rest goes to the next operation (Advance by OriginalLength).
 2 locks: none touched (under fLock as before). 3 teardown: n/a. 4 lifetimes: n/a. 5 input: n/a. 6 width: generic_size_t
 only. 7/8: n/a. 9 idiom: mirrors the maxOperationLength cap. 10 tested: reproduced on main (traces), fixed (0 trace lines).
+
+## t210, VM 109 32-bit, the fix, 2026-12-20 (evidence/t210-vm109-32bit-fix.txt, 0011-trace210.patch)
+  T1 fix + TRACE210: 600 s, no panic, checkfs 0, TRACE210 lines 0 (neither the guard nor an over-long vec)
+  F1 fix:            600 s, no panic, checkfs 0
+  F2 fix:            600 s, no panic, checkfs 0; serial log 0 PANIC
+Against main: both 10-minute runs panicked (t207 A, A2); main + TRACE208/209: 2 of 3 runs panicked (t208 T1, t209 T2), and
+26 zero-length cuts in the run that did not. VM 109 rolled back, released 17:27.

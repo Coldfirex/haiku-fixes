@@ -1,0 +1,22 @@
+diff --git a/src/system/kernel/device_manager/dma_resources.cpp b/src/system/kernel/device_manager/dma_resources.cpp
+index 7a0fdf5710..23d27422db 100644
+--- a/src/system/kernel/device_manager/dma_resources.cpp
++++ b/src/system/kernel/device_manager/dma_resources.cpp
+@@ -585,10 +585,17 @@ DMAResource::TranslateNext(IORequest* request, IOOperation* operation,
+ 			if (length == 0) {
+ 				// The transfer is full; a zero length would turn into one
+ 				// reaching the next boundary below.
++				dprintf("TRACE210: full, vec %" B_PRIu32 " transferLeft %#"
++					B_PRIxGENADDR "\n", i, (generic_addr_t)transferLeft);
+ 				break;
+ 			}
+ 		}
+ 		_RestrictBoundaryAndSegmentSize(base, length);
++		if (length > maxLength) {
++			dprintf("TRACE210: overlong vec %" B_PRIu32 " %#" B_PRIxGENADDR
++				" > %#" B_PRIxGENADDR "\n", i, (generic_addr_t)length,
++				(generic_addr_t)maxLength);
++		}
+ 
+ 		phys_size_t useBounceBufferSize = 0;
+ 
