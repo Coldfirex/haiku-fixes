@@ -103,3 +103,11 @@ Build on the VM (b202.sh, ~/perf32/tree clone at 76688df9fd): kernel_x86 + bfs, 
   stressor sweep       all pass (mmapmany too)               all pass (mmapmany too)
   checkfs / panics     exit 0 / 0                            exit 0 / 0 (serial log 0 PANIC)
 Rollback: VM 109 up on stock 5106ec28, devel 2, config as before, snapshot deleted.
+
+## Rebase onto main fbc6824e22, 2026-12-20
+Branch copy vm-free-page-tables-r1 (git replay; the worktree has Windows case-collision noise in data/catalogs/.../Screenshot
+and CollatorTest.cpp, not mine): 6b2d712204, range-diff "=" with a7cf91eafc. Since 76688df9fd, main got the OOM killer
+(#1107: 292903b986..7d53b4c00c, vm.cpp/vm_page.cpp/oom_killer.cpp) and 0cce66486e (one line in vm.cpp); none touch the lines
+of this change. Interaction: count_team_memory() counts committed cache memory per team; page tables are not counted, so on
+main the leak would make the killer pick the team with the most cache memory, not the leaker (by reading the code; not run).
+Final x86_64 build on fbc6824e22 + short VM run: t204 (VBox build running).

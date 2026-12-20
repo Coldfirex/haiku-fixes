@@ -1,10 +1,12 @@
-<!-- DRAFT 2026-12-20, not posted. Branch vm-free-page-tables: a7cf91eafc on main a1021a7817. All rows filled (t200, t201,
-t202). Before posting: rebase on current main, range-diff, final review. -->
+<!-- DRAFT 2026-12-20, not posted. Branch vm-free-page-tables-r1: 6b2d712204 on main fbc6824e22 (range-diff = a7cf91eafc). Rows: t200, t201,
+t202 (on 76688df9fd). Before posting: final build on fbc6824e22 + short run (t204), final review. -->
 kernel/vm: free the page tables of an unmapped user area
 
 On x86_64, the page tables of a user address space are freed only when the team exits. A program that maps and unmaps memory in a loop wires new page tables until it exits, and can wire all of the RAM. On a laptop with 32 GB, `stress-ng --iomix` wired everything in 66 minutes and the system hung (KDL `page_stats`: 8233220 wired pages, 2 modified, 21 threads waiting for pages).
 
 Why: user areas are placed at a random address up to 512 GB from the base (`kMaxRandomize`), so nearly every new area needs a new page table (2 MB range) and often a new page directory (1 GB range). `munmap()` clears the entries but keeps the tables. stress-ng's iomix `rd_wr_mmap` worker maps, writes, msyncs and unmaps 128 single pages every 0.1 s, which leaks about 1.45 pages per mapping.
+
+Since the OOM killer (#1107), such a hang ends in a kill instead, but the killer ranks teams by the memory of the caches they map; page tables are not counted, so it cannot pick the team that holds them.
 
 When an area of a user address space is deleted, cut or shrunk, the translation map now frees the tables of that range that map nothing anymore: a new `VMTranslationMap::FreeUnusedPagingStructures()`, implemented for x86_64. Each table is freed only after its entry in the table above was cleared and every CPU running the map has flushed an address it covered (`INVLPG` also drops the paging-structure caches), so no CPU can still walk into a page that is reused. The address space is write-locked at all callers, which keeps page faults out. Kernel tables are never touched. Other architectures keep the tables as before; on 32-bit x86, areas are randomized within 8 MB only, so the tables are reused anyway.
 
