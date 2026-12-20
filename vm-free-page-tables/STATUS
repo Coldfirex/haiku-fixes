@@ -91,3 +91,15 @@ mmleak, iomix (length per run), the 14-stressor sweep, checkfs, memory watchdog.
 B's first try stopped at NOMOUNT: A's run left BFS "pt" on the scratch disk, and these images mount BFS disks at boot
 (seen by the PR watcher on VM 110), so mkfs refused. pt2.sh now unmounts volumes on the scratch disk and logs mkfs/mount
 errors; the rerun (disk rolled back, blank) mounted fine.
+
+## t202 VM 109 x86_gcc2h (32-bit) A/B, 2026-12-20 (evidence/t202-vm109-32bit-ab.txt)
+Build on the VM (b202.sh, ~/perf32/tree clone at 76688df9fd): kernel_x86 + bfs, then kernel_x86 with the fix: marker 6/6,
+0 warnings in kernel/vm and x86 paging for both, kernels differ, new symbol only in B. Tier 1 32-bit build: done.
+                       A (plain main, d1452935)             B (+ fix, 5495ac3c)
+  ptrace 16 thr 600 s  11.2M rounds, 20545 forks, 0 errors   10.9M rounds, 24007 forks, 0 errors
+  mmleak v1/v7/v8      +2 / 0 / +1 pages (no leak: 8 MB      +4 / 0 / +1 pages
+                       randomization reuses the tables)
+  iomix 600 s          exit 0                                exit 0
+  stressor sweep       all pass (mmapmany too)               all pass (mmapmany too)
+  checkfs / panics     exit 0 / 0                            exit 0 / 0 (serial log 0 PANIC)
+Rollback: VM 109 up on stock 5106ec28, devel 2, config as before, snapshot deleted.

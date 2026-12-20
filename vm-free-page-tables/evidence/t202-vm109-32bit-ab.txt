@@ -1,0 +1,327 @@
+t202 VM 109 x86_gcc2h, 2026-12-20 (stock 2732 base; kernels built on the VM from 76688df9fd: A = kernel.main d1452935, B = + the fix 5495ac3c; bfs 03eb478a from the same tree). VM clock UTC.
+
+=== driver
+config md5 before: 12b921cc, MAC MAC
+snapshotting 'drive-ide0' (Storage:vm-109-disk-0)
+snapshotting 'drive-sata0' (Storage:vm-109-disk-1)
+
+update VM 109: -args -serial file:/tmp/nvmm202-ser109.log
+identity: VM 109 MAC matches; kernel 5106ec28 (want 5106ec28), arch BePC
+copy b202.sh: c860471f c860471f
+copy 0005-pt.patch: 684601d4 684601d4
+copy symcheck.sh: 11a46f6d 11a46f6d
+copy pt2.sh: 67726edf 67726edf
+copy mmleak.c: fcecc748 fcecc748
+copy ptrace.c: 6c6211e0 6c6211e0
+stress-ng: /boot/system/bin/stress-ng
+== 11:50:05 build on the VM
+configure rc 0
+11:52:57 building main
+marker: 6 (want 6)
+11:56:00 building with the fix
+warnings: a 0 b 0 (vm + x86 paging)
+d1452935  kernel.main
+5495ac3c  kernel.pt
+03eb478a  bfs.base
+kernels differ
+fix string in kernel.pt: 2, in kernel.main: 0
+B202END
+sym bfs on kernel.main: undefined 154, missing 0
+SYMOK
+sym bfs on kernel.pt: undefined 154, missing 0
+SYMOK
+4 GiB scratch disk: /dev/disk/scsi/0/0/0/raw
+== 12:03:59 A: main (kernel d1452935)
+A reboot is necessary to complete the installation process.
+A loaded: kernel d1452935 (want d1452935), bfs 03eb478a (want 03eb478a)
+A started 12:05:02
+d1452935 03eb478a 
+== 12:05:02 ptrace (used 276090880)
+ptrace: 16 threads 600 s, rounds 11204784, forks 20545, errors 0
+ptrace exit 0, used 275726336
+== 12:15:02 mmleak (used 275902464)
+variant 1: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 67370 -> 67372 (+2 = +0 MB)
+variant 7: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 67336 -> 67336 (+0 = +0 MB)
+variant 8: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 67334 -> 67335 (+1 = +0 MB)
+used after mmleak exits: 276131840
+== 12:15:03 iomix 600 s (used 278876160)
+12:15:33 used 291512320 (+10 MB) free 4001681408
+12:16:03 used 291737600 (+10 MB) free 4001701888
+12:16:33 used 291282944 (+10 MB) free 4001636352
+12:17:03 used 291102720 (+11 MB) free 4001521664
+12:17:33 used 291655680 (+11 MB) free 4001660928
+12:18:03 used 291270656 (+11 MB) free 4001476608
+12:18:33 used 291155968 (+11 MB) free 4001587200
+12:19:03 used 291573760 (+10 MB) free 4001374208
+12:19:33 used 294854656 (+14 MB) free 3998330880
+12:20:04 used 300134400 (+19 MB) free 3992211456
+12:20:34 used 294850560 (+14 MB) free 3998072832
+12:21:04 used 294711296 (+14 MB) free 3998035968
+12:21:34 used 295260160 (+14 MB) free 3998113792
+12:22:04 used 294977536 (+14 MB) free 3997769728
+12:22:34 used 294948864 (+13 MB) free 3997941760
+12:23:04 used 294928384 (+14 MB) free 3998076928
+12:23:34 used 294723584 (+14 MB) free 3997986816
+12:24:04 used 295170048 (+14 MB) free 3997859840
+12:24:34 used 294555648 (+14 MB) free 3997974528
+12:25:04 used 281718784 (+1 MB) free 4011413504
+iomix exit 0; used after exit 281649152
+stress-ng: info:  [21431] skipped: 0
+stress-ng: info:  [21431] passed: 2: iomix (2)
+stress-ng: info:  [21431] failed: 0
+12:26:04 mmap: exit 0, skipped: 0 passed: 4: mmap (4) failed: 0  used 301580288
+12:27:07 mmapmany: exit 0, skipped: 0 passed: 2: mmapmany (2) failed: 0  used 388820992
+12:27:07 mremap: exit 0, skipped: 2: mremap (2) passed: 0 failed: 0  used 388927488
+12:28:07 madvise: exit 0, skipped: 0 passed: 2: madvise (2) failed: 0  used 389148672
+12:28:07 mmapfork: exit 0, skipped: 2: mmapfork (2) passed: 0 failed: 0  used 388870144
+12:29:07 vm: exit 0, skipped: 0 passed: 2: vm (2) failed: 0  used 394395648
+12:30:07 brk: exit 0, skipped: 0 passed: 2: brk (2) failed: 0  used 389025792
+12:31:07 stack: exit 0, skipped: 0 passed: 2: stack (2) failed: 0  used 389201920
+12:31:07 mmapaddr: exit 0, skipped: 0 passed: 2: mmapaddr (2) failed: 0  used 389017600
+12:32:07 mmapfixed: exit 0, skipped: 0 passed: 2: mmapfixed (2) failed: 0  used 389017600
+12:32:07 munmap: exit 0, skipped: 2: munmap (2) passed: 0 failed: 0  used 389058560
+12:33:07 mprotect: exit 0, skipped: 0 passed: 2: mprotect (2) failed: 0  used 389132288
+12:34:08 fork: exit 0, skipped: 0 passed: 4: fork (4) failed: 0  used 390078464
+12:34:08 exec: exit 0, skipped: 2: exec (2) passed: 0 failed: 0  used 390275072
+unmounted: yes
+        7 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+
+	files		0
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+
+	direct block runs		7 (264.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+panic/assert lines: 0
+PT2END
+== 12:34:28 B: with the fix (kernel 5495ac3c)
+A reboot is necessary to complete the installation process.
+B loaded: kernel 5495ac3c (want 5495ac3c), bfs 03eb478a (want 03eb478a)
+B started 12:35:31
+5495ac3c 03eb478a 
+== 12:35:30 ptrace (used 275574784)
+ptrace: 16 threads 600 s, rounds 10889527, forks 24007, errors 0
+ptrace exit 0, used 275836928
+== 12:45:30 mmleak (used 276557824)
+variant 1: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 67394 -> 67398 (+4 = +0 MB)
+variant 7: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 67362 -> 67362 (+0 = +0 MB)
+variant 8: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 67364 -> 67365 (+1 = +0 MB)
+used after mmleak exits: 209223680
+== 12:45:32 iomix 600 s (used 278867968)
+12:46:02 used 291074048 (+10 MB) free 4001775616
+12:46:32 used 291205120 (+11 MB) free 4001681408
+12:47:02 used 291147776 (+10 MB) free 4001632256
+12:47:32 used 291356672 (+10 MB) free 4001382400
+12:48:02 used 290922496 (+10 MB) free 4001439744
+12:48:32 used 291332096 (+10 MB) free 4001579008
+12:49:02 used 291426304 (+10 MB) free 4001341440
+12:49:32 used 291594240 (+11 MB) free 4000677888
+12:50:02 used 295104512 (+14 MB) free 3998294016
+12:50:32 used 294793216 (+14 MB) free 3998089216
+12:51:02 used 294748160 (+14 MB) free 3998040064
+12:51:32 used 295358464 (+14 MB) free 3998117888
+12:52:02 used 294858752 (+14 MB) free 3998314496
+12:52:32 used 294637568 (+14 MB) free 3998007296
+12:53:02 used 294215680 (+14 MB) free 3997978624
+12:53:32 used 294699008 (+14 MB) free 3997818880
+12:54:02 used 294752256 (+14 MB) free 3998027776
+12:54:32 used 294400000 (+14 MB) free 3998072832
+12:55:02 used 294785024 (+14 MB) free 3997876224
+12:55:32 used 282517504 (+2 MB) free 4010086400
+iomix exit 0; used after exit 282652672
+stress-ng: info:  [24889] skipped: 0
+stress-ng: info:  [24889] passed: 2: iomix (2)
+stress-ng: info:  [24889] failed: 0
+12:56:33 mmap: exit 0, skipped: 0 passed: 4: mmap (4) failed: 0  used 300605440
+12:57:36 mmapmany: exit 0, skipped: 0 passed: 2: mmapmany (2) failed: 0  used 391307264
+12:57:36 mremap: exit 0, skipped: 2: mremap (2) passed: 0 failed: 0  used 391639040
+12:58:36 madvise: exit 0, skipped: 0 passed: 2: madvise (2) failed: 0  used 391045120
+12:58:36 mmapfork: exit 0, skipped: 2: mmapfork (2) passed: 0 failed: 0  used 391032832
+12:59:36 vm: exit 0, skipped: 0 passed: 2: vm (2) failed: 0  used 400916480
+13:00:36 brk: exit 0, skipped: 0 passed: 2: brk (2) failed: 0  used 391360512
+13:01:36 stack: exit 0, skipped: 0 passed: 2: stack (2) failed: 0  used 391512064
+13:01:36 mmapaddr: exit 0, skipped: 0 passed: 2: mmapaddr (2) failed: 0  used 391438336
+13:02:36 mmapfixed: exit 0, skipped: 0 passed: 2: mmapfixed (2) failed: 0  used 391237632
+13:02:36 munmap: exit 0, skipped: 2: munmap (2) passed: 0 failed: 0  used 391327744
+13:03:36 mprotect: exit 0, skipped: 0 passed: 2: mprotect (2) failed: 0  used 391364608
+13:04:36 fork: exit 0, skipped: 0 passed: 4: fork (4) failed: 0  used 392609792
+13:04:36 exec: exit 0, skipped: 2: exec (2) passed: 0 failed: 0  used 392208384
+unmounted: yes
+        7 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+
+	files		0
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+
+	direct block runs		7 (264.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+panic/assert lines: 0
+PT2END
+serial log: 1707 lines, PANIC lines 0
+== 13:04:58 rollback (t202 done)
+after rollback: VM 109 up, kernel 5106ec28 (want 5106ec28), devel 2 (want 2)
+after rollback: snapshot left 0, status: running, config 12b921cc (want 12b921cc), serial file left 0
+T202END
+
+=== build
+configure rc 0
+11:52:57 building main
+marker: 6 (want 6)
+11:56:00 building with the fix
+warnings: a 0 b 0 (vm + x86 paging)
+d1452935  kernel.main
+5495ac3c  kernel.pt
+03eb478a  bfs.base
+kernels differ
+fix string in kernel.pt: 2, in kernel.main: 0
+B202END
+
+=== A
+d1452935 03eb478a 
+== 12:05:02 ptrace (used 276090880)
+ptrace: 16 threads 600 s, rounds 11204784, forks 20545, errors 0
+ptrace exit 0, used 275726336
+== 12:15:02 mmleak (used 275902464)
+variant 1: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 67370 -> 67372 (+2 = +0 MB)
+variant 7: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 67336 -> 67336 (+0 = +0 MB)
+variant 8: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 67334 -> 67335 (+1 = +0 MB)
+used after mmleak exits: 276131840
+== 12:15:03 iomix 600 s (used 278876160)
+12:15:33 used 291512320 (+10 MB) free 4001681408
+12:16:03 used 291737600 (+10 MB) free 4001701888
+12:16:33 used 291282944 (+10 MB) free 4001636352
+12:17:03 used 291102720 (+11 MB) free 4001521664
+12:17:33 used 291655680 (+11 MB) free 4001660928
+12:18:03 used 291270656 (+11 MB) free 4001476608
+12:18:33 used 291155968 (+11 MB) free 4001587200
+12:19:03 used 291573760 (+10 MB) free 4001374208
+12:19:33 used 294854656 (+14 MB) free 3998330880
+12:20:04 used 300134400 (+19 MB) free 3992211456
+12:20:34 used 294850560 (+14 MB) free 3998072832
+12:21:04 used 294711296 (+14 MB) free 3998035968
+12:21:34 used 295260160 (+14 MB) free 3998113792
+12:22:04 used 294977536 (+14 MB) free 3997769728
+12:22:34 used 294948864 (+13 MB) free 3997941760
+12:23:04 used 294928384 (+14 MB) free 3998076928
+12:23:34 used 294723584 (+14 MB) free 3997986816
+12:24:04 used 295170048 (+14 MB) free 3997859840
+12:24:34 used 294555648 (+14 MB) free 3997974528
+12:25:04 used 281718784 (+1 MB) free 4011413504
+iomix exit 0; used after exit 281649152
+stress-ng: info:  [21431] skipped: 0
+stress-ng: info:  [21431] passed: 2: iomix (2)
+stress-ng: info:  [21431] failed: 0
+12:26:04 mmap: exit 0, skipped: 0 passed: 4: mmap (4) failed: 0  used 301580288
+12:27:07 mmapmany: exit 0, skipped: 0 passed: 2: mmapmany (2) failed: 0  used 388820992
+12:27:07 mremap: exit 0, skipped: 2: mremap (2) passed: 0 failed: 0  used 388927488
+12:28:07 madvise: exit 0, skipped: 0 passed: 2: madvise (2) failed: 0  used 389148672
+12:28:07 mmapfork: exit 0, skipped: 2: mmapfork (2) passed: 0 failed: 0  used 388870144
+12:29:07 vm: exit 0, skipped: 0 passed: 2: vm (2) failed: 0  used 394395648
+12:30:07 brk: exit 0, skipped: 0 passed: 2: brk (2) failed: 0  used 389025792
+12:31:07 stack: exit 0, skipped: 0 passed: 2: stack (2) failed: 0  used 389201920
+12:31:07 mmapaddr: exit 0, skipped: 0 passed: 2: mmapaddr (2) failed: 0  used 389017600
+12:32:07 mmapfixed: exit 0, skipped: 0 passed: 2: mmapfixed (2) failed: 0  used 389017600
+12:32:07 munmap: exit 0, skipped: 2: munmap (2) passed: 0 failed: 0  used 389058560
+12:33:07 mprotect: exit 0, skipped: 0 passed: 2: mprotect (2) failed: 0  used 389132288
+12:34:08 fork: exit 0, skipped: 0 passed: 4: fork (4) failed: 0  used 390078464
+12:34:08 exec: exit 0, skipped: 2: exec (2) passed: 0 failed: 0  used 390275072
+unmounted: yes
+        7 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+
+	files		0
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+
+	direct block runs		7 (264.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+panic/assert lines: 0
+PT2END
+
+=== B
+5495ac3c 03eb478a 
+== 12:35:30 ptrace (used 275574784)
+ptrace: 16 threads 600 s, rounds 10889527, forks 24007, errors 0
+ptrace exit 0, used 275836928
+== 12:45:30 mmleak (used 276557824)
+variant 1: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 67394 -> 67398 (+4 = +0 MB)
+variant 7: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 67362 -> 67362 (+0 = +0 MB)
+variant 8: 500 rounds x 128 maps, mmap failed 0, msync ok 64000, used pages 67364 -> 67365 (+1 = +0 MB)
+used after mmleak exits: 209223680
+== 12:45:32 iomix 600 s (used 278867968)
+12:46:02 used 291074048 (+10 MB) free 4001775616
+12:46:32 used 291205120 (+11 MB) free 4001681408
+12:47:02 used 291147776 (+10 MB) free 4001632256
+12:47:32 used 291356672 (+10 MB) free 4001382400
+12:48:02 used 290922496 (+10 MB) free 4001439744
+12:48:32 used 291332096 (+10 MB) free 4001579008
+12:49:02 used 291426304 (+10 MB) free 4001341440
+12:49:32 used 291594240 (+11 MB) free 4000677888
+12:50:02 used 295104512 (+14 MB) free 3998294016
+12:50:32 used 294793216 (+14 MB) free 3998089216
+12:51:02 used 294748160 (+14 MB) free 3998040064
+12:51:32 used 295358464 (+14 MB) free 3998117888
+12:52:02 used 294858752 (+14 MB) free 3998314496
+12:52:32 used 294637568 (+14 MB) free 3998007296
+12:53:02 used 294215680 (+14 MB) free 3997978624
+12:53:32 used 294699008 (+14 MB) free 3997818880
+12:54:02 used 294752256 (+14 MB) free 3998027776
+12:54:32 used 294400000 (+14 MB) free 3998072832
+12:55:02 used 294785024 (+14 MB) free 3997876224
+12:55:32 used 282517504 (+2 MB) free 4010086400
+iomix exit 0; used after exit 282652672
+stress-ng: info:  [24889] skipped: 0
+stress-ng: info:  [24889] passed: 2: iomix (2)
+stress-ng: info:  [24889] failed: 0
+12:56:33 mmap: exit 0, skipped: 0 passed: 4: mmap (4) failed: 0  used 300605440
+12:57:36 mmapmany: exit 0, skipped: 0 passed: 2: mmapmany (2) failed: 0  used 391307264
+12:57:36 mremap: exit 0, skipped: 2: mremap (2) passed: 0 failed: 0  used 391639040
+12:58:36 madvise: exit 0, skipped: 0 passed: 2: madvise (2) failed: 0  used 391045120
+12:58:36 mmapfork: exit 0, skipped: 2: mmapfork (2) passed: 0 failed: 0  used 391032832
+12:59:36 vm: exit 0, skipped: 0 passed: 2: vm (2) failed: 0  used 400916480
+13:00:36 brk: exit 0, skipped: 0 passed: 2: brk (2) failed: 0  used 391360512
+13:01:36 stack: exit 0, skipped: 0 passed: 2: stack (2) failed: 0  used 391512064
+13:01:36 mmapaddr: exit 0, skipped: 0 passed: 2: mmapaddr (2) failed: 0  used 391438336
+13:02:36 mmapfixed: exit 0, skipped: 0 passed: 2: mmapfixed (2) failed: 0  used 391237632
+13:02:36 munmap: exit 0, skipped: 2: munmap (2) passed: 0 failed: 0  used 391327744
+13:03:36 mprotect: exit 0, skipped: 0 passed: 2: mprotect (2) failed: 0  used 391364608
+13:04:36 fork: exit 0, skipped: 0 passed: 4: fork (4) failed: 0  used 392609792
+13:04:36 exec: exit 0, skipped: 2: exec (2) passed: 0 failed: 0  used 392208384
+unmounted: yes
+        7 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+
+	files		0
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+
+	direct block runs		7 (264.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+panic/assert lines: 0
+PT2END

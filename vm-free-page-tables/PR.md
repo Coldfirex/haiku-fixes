@@ -1,4 +1,4 @@
-<!-- DRAFT 2026-12-20, not posted. Branch vm-free-page-tables: a7cf91eafc on main a1021a7817. Before posting: VM 108 x86_64 soak,
+<!-- DRAFT 2026-12-20, not posted. Branch vm-free-page-tables: a7cf91eafc on main a1021a7817. Before posting: (all rows filled 2026-12-20)
 VM 109 x86_gcc2h build + run (rows marked TODO). -->
 kernel/vm: free the page tables of an unmapped user area
 
@@ -26,8 +26,12 @@ Revert the commit; nothing depends on it and nothing outside the kernel changes.
 | Same at one fixed address | +3 pages | 0 |
 | Laptop: `stress-ng --iomix 2` 600 s on a USB disk, memory every 30 s | +425 MB after 30 s, +5984 MB after 9.5 min, freed at exit | +18 MB after 30 s, +21 MB after 9.5 min |
 | Laptop: 14 stress-ng stressors 60 s each (mmap, mmapmany, madvise, vm, brk, stack, mmapaddr, mmapfixed, mprotect, fork, mremap, mmapfork, munmap, exec) + `checkfs` | all pass, checkfs 0 | all pass, checkfs 0, no panic or assert |
-| x86_64 VM: soak | | TODO |
-| x86 gcc2 VM: build + the same test | | TODO |
+| x86_64 VM (4 GB): race test (16 threads map/write/check/unmap single pages in one 2 MB range, plus fork), 10 min | 0 errors | 0 errors |
+| x86_64 VM: the single-page test | +362 MB | 0 |
+| x86_64 VM: `stress-ng --iomix 2` | out of memory after about 3 minutes (stopped at 700 MB free) | 1 hour, +6 to +28 MB, 3.9 GB free throughout; `checkfs` 0 |
+| x86 gcc2 VM: build, race test, single-page test, iomix 10 min, stressors, `checkfs` | no leak (+0 MB), all pass | builds without warnings; the same results |
+
+VMs: x86_64 (stock 2732 with the kernel from main 76688df9fd, without and with this commit) and x86 gcc2 (both kernels built on the VM from the same commit); a serial log was kept on the VM host, with no panic. On x86 gcc2, areas are randomized within 8 MB, so the tables are reused and nothing leaks even without the change; the run checks that the shared code still builds and behaves.
 
 Laptop: Dell XPS 15 9560 (x86_64, 32 GB), stock build 3092 with the kernel from main 76688df9fd + #1592 (without) and + this commit (with); loaded md5s checked after each restart. (#1592 only changes how the block cache ends a failed read, which these tests do not hit; the VM runs use main without it as the "without" kernel.) mremap, mmapfork, munmap and exec are skipped by stress-ng on RenkuOS with both kernels.
 
