@@ -34,6 +34,6 @@ On main 76688df9fd with #1511, #1532, #1657 and #1737 in both builds (so that th
 
 - About 20 million operations per round on x86_64 with and without the change (19.6-19.9 million with it, 20.1-21.9 million without).
 - stress-ng soak with the change (filerace, dir, rename, xattr, dentry, metamix, 2 runs of 1 minute each): x86_64 all completed, `checkfs` clean after each run; x86 gcc2 PENDING.
-- Builds without warnings in `src/system/kernel/fs` on both.
+- Builds without warnings in `src/system/kernel/fs`: PENDING (count both arches in the next runs).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
