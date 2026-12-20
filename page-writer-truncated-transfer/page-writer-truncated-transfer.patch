@@ -1,0 +1,58 @@
+From 2578a723bad66a23277382b98dfbf00d91a3c8b8 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 20 Dec 2026 06:13:48 -0600
+Subject: [PATCH] kernel/vm: a write cut short by a truncate is not a failed
+ write
+
+When a file is truncated while the page writer writes some of its pages,
+the file system stops at the new end of the file and the transfer comes
+back short. PageWriteTransfer::SetStatus() then failed the whole
+transfer, though every page still in the file had been written and the
+pages after the new end had already been taken out of the cache by
+VMCache::Resize(). Each page of such a transfer was logged as "Failed
+to write page ...: General system error" and put back into the
+modified queue, to be written again. A test that truncates files while
+they are written made more than 14000 of these in 5 minutes.
+
+A short transfer now succeeds if it wrote everything up to the end of
+the cache: Resize() sets the new end only after the pages beyond it are
+gone. A stale, larger end read without the cache lock only fails the
+transfer as before.
+
+This is the SetStatus() part of AirOS commit 2771f1d3ef by jmgasper;
+the other two parts of that commit are in RenkuOS already (#322, #996).
+
+Ported-from: airos-works/haiku 2771f1d3ef src/system/kernel/vm/vm_page_writer.cpp
+Ported-from-license: MIT
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/vm/vm_page_writer.cpp | 11 +++++++++--
+ 1 file changed, 9 insertions(+), 2 deletions(-)
+
+diff --git a/src/system/kernel/vm/vm_page_writer.cpp b/src/system/kernel/vm/vm_page_writer.cpp
+index f59fd6d657..e8d6f2c953 100644
+--- a/src/system/kernel/vm/vm_page_writer.cpp
++++ b/src/system/kernel/vm/vm_page_writer.cpp
+@@ -393,9 +393,16 @@ void
+ PageWriteTransfer::SetStatus(status_t status, size_t transferred)
+ {
+ 	// only succeed if all pages up to the last one have been written fully
+-	// and the last page has at least been written partially
+-	if (status == B_OK && transferred <= (fPageCount - 1) * B_PAGE_SIZE)
++	// and the last page has at least been written partially -- or all up to
++	// the end of the cache: a truncate while the pages were written makes
++	// the file system stop at the new end, and the pages after it are no
++	// longer in the cache (Resize() takes them away from the writer). (Read
++	// without the cache lock: a stale, larger end only fails as before.)
++	if (status == B_OK && transferred <= (fPageCount - 1) * B_PAGE_SIZE
++		&& ((off_t)fOffset << PAGE_SHIFT) + (off_t)transferred
++			< fCache->virtual_end) {
+ 		status = B_ERROR;
++	}
+ 
+ 	fStatus = status;
+ }
+-- 
+2.56.1.windows.2
+

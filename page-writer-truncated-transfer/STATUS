@@ -1,0 +1,35 @@
+page-writer-truncated-transfer: kernel/vm: a write cut short by a truncate is not a failed write (nvmm-audit, 2026-12-20)
+Commit 2578a723ba on main 5e6e94a9e7, local branch page-writer-truncated-transfer. Not pushed. Port of the SetStatus() part of
+AirOS 2771f1d3ef (jmgasper, 2026-12-16); Ported-from / Ported-from-license: MIT trailers (REVIEW.md 1.3).
+
+## Bug (found from the t175 laptop freeze, reproduced by b196, 2026-12-20)
+t175 (laptop, USB disk, fsync + truncate loads) logged ~10k "PageWriteWrapper: Failed to write page ...: General system error"
+on a healthy disk. b196 on stock 3092: trfs alone (pwrite+fsync, msync, ftruncate racing) gives 14158 such lines in 5 min (11803
+distinct pages); stress-ng iomix and hdd(fsync) alone give 0. Cause: PageWriteTransfer::SetStatus() fails a whole transfer that
+came back short. A truncate during the write makes bfs_io stop at the new end (file_map_translate() returns 0 vecs past the end:
+partial transfer, B_OK), VMCache::Resize() has already taken the pages beyond the end away (busy_io cleared, FreeRemovedPage), but
+every page before the cut, though written, is logged as failed, marked modified and put back into the modified queue, to be
+written again. fsync() is not affected in RenkuOS (the synchronous path returns B_OK regardless); in AirOS it failed fsync().
+Not shown to be the cause of the t175 freeze: in b196 memory stayed flat during 14k failures (see TODO for the freeze).
+
+## Fix (AirOS's)
+A short transfer succeeds if offset + transferred reaches the cache's virtual_end: Resize() sets virtual_end only after the pages
+beyond it are gone (checked in RenkuOS VMCache::Resize(): _FreePageRange() first, virtual_end = newSize last), and BFS resizes the
+file cache before the file map (Inode.cpp 2398-2399), so a write cut by the map always sees the new end. A stale larger end read
+without the cache lock only fails as before.
+
+## Duplicate check, 2026-12-20
+RenkuOS open + merged PRs ("page writer", "PageWriteTransfer", "Failed to write page", "page writer truncate"): none (#322 and #996,
+merged, are the other two parts of the AirOS commit; #1726 is page-out under memory pressure). RenkuOS main: unchanged condition.
+haiku/haiku vm_page_writer.cpp: unchanged. airos-works/haiku: fixed by 2771f1d3ef. r5os (distro/kernel/...): unchanged.
+
+## Completeness review, 2026-12-20
+- Callers of SetStatus(): Schedule() (synchronous: fsync/sync via vm_page_write_modified_page_range) and IOFinished() (page writer
+  thread, asynchronous). Both get the fix; both apply the status to every page of the transfer (Go(), and the loop at ~876).
+- Any cache type: the condition holds only when the unwritten pages lie at or beyond virtual_end, i.e. are no longer in the cache;
+  a genuine short write of pages still in the cache (swap, a failing disk) fails as before.
+- Units: fOffset is the first page's cache_offset (pages, absolute like virtual_end); off_t casts, so no 32-bit overflow.
+- Locks: virtual_end read unlocked in IOFinished(); a race only makes it fail as before (AirOS's comment kept).
+- 80 columns, diff --check clean (only the changed file is committed; the worktree's CRLF noise is not).
+Tests to do: laptop A/B (kernel.m vs kernel.pw, trfs 5 min: failed-page lines), x86_64 and 32-bit VM runs with checkfs and data
+checks, soak (cache rule).
