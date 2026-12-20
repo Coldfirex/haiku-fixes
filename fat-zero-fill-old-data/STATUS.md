@@ -66,6 +66,20 @@ size before FillGapWithZeros() and returns its error with the size kept. Same fi
    that ran detrunc() through the file cache with the node locked.
 BFS's ignored error (other failures than signals) stays open: separate, higher-risk BFS patch, later.
 
+## v2 A/B on FAT and BFS, 2026-12-20 (VM 110 x86_64, 4 GiB scratch disk, fatgap 10 rounds per file system)
+Kernel base 40035855 (main fbc6824e22) / fix f996ab39 (+ file_cache change); fat base 5276b2ba / fix 4e366072; bfs
+from the 2914 package in both. Source checks: _dosfs_undo_grow 0/4, kill-only zero fill 0/1; 0 compiler warnings in
+the two files; undo symbol in the fix fat binary.
+| | FAT: rounds with old data | FAT: EINTR | BFS: rounds with old data | BFS: EINTR |
+|---|---|---|---|---|
+| base | 6 (A: 4 with EINTR; B: 4 "ok") | 5 ftruncate | 3 ftruncate "ok" with 16-361 MB | 3 pwrite (size 0) |
+| fix | 0 | 0 | 0 | 0 |
+BFS on stock is confirmed silent: ftruncate succeeds and the file holds up to 361 MB of old data. With the fix every
+call on both file systems succeeded (40/40 calls each) and no round had old data. checkfs -c /boot exit 0
+(0 not allocated, 0 already set) before both. VM rolled back, snapshot deleted, VM stopped.
+Evidence: evidence/ab-v2-110-x86_64-fat-bfs-2026-12-20.txt.
+
 ## Next
-v2 A/B on VM 110 on FAT and BFS (running); then 32-bit, a revio soak, R5OS/air/OS, Linux/FreeBSD source check,
-completeness review, REVIEW.md, real hardware, PR.md.
+32-bit (VM 109, gcc2 build of kernel_x86 + fat); revio FAT soak and a BFS soak with the fix (the file cache change
+touches every zero fill); R5OS/air/OS; Linux/FreeBSD source check for the PR text; completeness review; REVIEW.md;
+real hardware (laptop: NVMe BFS + USB FAT); PR.md. BFS's ignored FillGapWithZeros() error: separate patch later.

@@ -1,0 +1,145 @@
+57759375e9 fat: do not leave old disk data in a file whose growth failed
+fix: _dosfs_undo_grow 4, kill-only zero fill 1
+jam 0 15:47
+fix: warnings in fat/kernel_interface.cpp or file_cache.cpp: 0; undo_grow symbols in fat: 1
+BUILT fix kernel f996ab39 fat 4e366072
+5276b2ba *fat-base
+4e366072 *fat-fix
+40035855 *kernel-base
+f996ab39 *kernel-fix
+0
+0
+VBFGZ-DONE
+VM 110 at <lan-ip>: kernel d4292f36
+-rwxr-xr-x 1 user root 10784 Dec 20 21:49 fatgap
+packed base version	r1~beta6_hrev60072_2914-372
+packed fix version	r1~beta6_hrev60072_2914-373
+    upgrade package haiku-r1~beta6_hrev60072_2732-1 to r1~beta6_hrev60072_2914-372 from local file
+== base: kernel 40035855 fat 5276b2ba loaded
+checkfs /boot exit 0
+        524156 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+	files		477496
+	directories	34523
+	attributes	8083
+	attr. dirs	4007
+	indices		47
+	direct block runs		511828 (20.82 GiB)
+	indirect block runs		1922 (in 22 array blocks, 6.47 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+-- base on fat
+filled and freed 1024 MiB of 0xAA
+round 1 A ftruncate: Interrupted system call, size 536870912, non-zero bytes 262827056 (first at 273022976)
+round 1 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 323800807 (first at 211812352)
+round 2 A ftruncate: Interrupted system call, size 536870912, non-zero bytes 294816533 (first at 240910336)
+round 2 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 243377410 (first at 292552704)
+round 3 A ftruncate: Interrupted system call, size 536870912, non-zero bytes 299519829 (first at 236191744)
+round 3 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 164626432 (first at 372244480)
+round 4 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 4 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 5 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 5 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 6 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 6 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 7 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 7 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 8 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 8 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 9 A ftruncate: Interrupted system call, size 536870912, non-zero bytes 294816533 (first at 240906240)
+round 9 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 24803839 (first at 511967232)
+round 10 A ftruncate: Interrupted system call, size 536870912, non-zero bytes 0 (first at -1)
+round 10 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+FATGAP-END
+unmount 0
+-- base on bfs
+filled and freed 1024 MiB of 0xAA
+round 1 A ftruncate: ok, size 536870912, non-zero bytes 113117184 (first at 423624704)
+round 1 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 2 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 2 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 3 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 3 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 4 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 4 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 5 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 5 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 6 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 6 B pwrite past end: Interrupted system call, size 0, non-zero bytes in the gap 0 (first at -1)
+round 7 A ftruncate: ok, size 536870912, non-zero bytes 360717974 (first at 136445952)
+round 7 B pwrite past end: Interrupted system call, size 0, non-zero bytes in the gap 0 (first at -1)
+round 8 A ftruncate: ok, size 536870912, non-zero bytes 16429073 (first at 520378368)
+round 8 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 9 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 9 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 10 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 10 B pwrite past end: Interrupted system call, size 0, non-zero bytes in the gap 0 (first at -1)
+FATGAP-END
+unmount 0
+    upgrade package haiku-r1~beta6_hrev60072_2914-372 to r1~beta6_hrev60072_2914-373 from local file
+== fix: kernel f996ab39 fat 4e366072 loaded
+checkfs /boot exit 0
+        524159 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+	files		477498
+	directories	34524
+	attributes	8083
+	attr. dirs	4007
+	indices		47
+	direct block runs		511832 (20.86 GiB)
+	indirect block runs		1922 (in 22 array blocks, 6.47 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+-- fix on fat
+filled and freed 1024 MiB of 0xAA
+round 1 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 1 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 2 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 2 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 3 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 3 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 4 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 4 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 5 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 5 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 6 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 6 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 7 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 7 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 8 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 8 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 9 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 9 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 10 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 10 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+FATGAP-END
+unmount 0
+-- fix on bfs
+filled and freed 1024 MiB of 0xAA
+round 1 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 1 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 2 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 2 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 3 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 3 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 4 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 4 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 5 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 5 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 6 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 6 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 7 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 7 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 8 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 8 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 9 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 9 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 10 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 10 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+FATGAP-END
+unmount 0
+1
+status: stopped
+FGZ110-DONE
