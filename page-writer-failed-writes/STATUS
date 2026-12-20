@@ -84,3 +84,14 @@ duplicates (2026-12-19, nvmm-audit): RenkuOS PRs (WaitIfOverQuota, page writer q
 merged #960/#1085/#1525 and open #1593/#1657 (Coldfirex), #1549/#1726 (vm.cpp, vm_page.cpp, Bitmap.cpp; no vm_page_writer.cpp). Haiku master
 (haiku/master fetched today), air/OS (airos-works/haiku) and R5OS (haiku/ and distro/kernel/ trees): WaitIfOverQuota waits on the
 condition with the caller timeout only (file_cache passes 0, no limit) and nothing detects a queue that cannot be written. No fix found.
+
+2026-12-19 19:27-20:25, VM 108 (x86_64), the 64-bit joint run (nvmm-audit j108): tree f1eba7837b = main 5e6e94a9e7 + #1592 + #1593 +
+page-writer-failed-writes 78e35d4c43 + vfs-notifier-vnode-free (hf patch) + #1495/#1563/#1717/#1718 v5 (to d0a68b64f7) + bfs-journal-ioerror-v5
+(4 patches, with #1656) + io-scheduler-notifier-teardown + usb-disk-removed-request + vfs-unmount-root-ref. Built on VBox, jam rc 0, no
+warnings in changed files. Loaded, md5 checked: kernel 2855e1d8, bfs 6fdcb0bc, usb_disk cb5299df.
+Unplug (v1448: 3 manual, early, 2 auto; cp -r onto an ehci usb-storage stick, device_del): CLEANED UP 5 of 5, 0 panics (no "still open",
+no "new inode"), sync after the pull done 5 of 5, re-added stick mounted + writable 5 of 5, boot disk file intact after power cut 6 of 6.
+Soak 6 x 300 s on the 4 GiB scratch + /boot: copies 1036 bad 0, 0 panics; only revio ENOSPC on the 4 GiB scratch (2x, also seen with
+other builds there); checkfs -c scratch exit 0 0/0/0, /boot exit 0 0/0 (88512 could be freed). Evidence:
+usb-disk-removed-request/evidence/j108-joint-x86_64-2026-12-19.txt. Left: the same set on VM 109 (32-bit) once vfs-notifier-vnode-free and
+bfs-journal-ioerror are final; then REVIEW.md refresh and submit in the TODO order.

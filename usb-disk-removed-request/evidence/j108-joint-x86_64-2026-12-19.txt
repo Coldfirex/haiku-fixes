@@ -1,0 +1,342 @@
+# j108, VM 108 (x86_64), 2026-12-19: #1448 joint tree f1eba7837b (main 5e6e94a9e7 + 18 commits, list below)
+f1eba7837b vfs: lock the disk device before sMountOpLock
+288e5948bd vfs: don't hold the root vnode while waiting to unmount it
+088fd0ad3c usb_disk: finish requests for a disk that was removed
+56cc7cc66f kernel/device_manager: let the I/O notifier delete its own scheduler
+4a962391e5 bfs: check that a transaction could be started
+2e590ac5ff bfs: fail the transaction when a sync frees no log space
+a5dfde0771 bfs: survive a failed log write without panicking or corrupting the log
+bbc4581644 bfs: remove a new inode when its transaction is aborted
+684b26bec1 bfs: don't reuse freed blocks before the freeing change is on disk
+c7bc80bfdb bfs: only write the log in fsync() for open nodes
+7f99dd441e bfs: make fsync() durable by writing the journal log
+0f736fd985 bfs: flush the drive cache before moving the log start
+50257db471 bfs: fix journal races that can make replay skip or misread a log entry
+27dc2fccc2 bfs: restore the used block count and the groups on abort
+578687a7c4 kernel/fs: do not free a vnode in the I/O notifier
+95d66ad1af kernel/vm: fail writes when the page writer cannot write anything
+5c3eeb0115 kernel/vm: page writer rests when it can write nothing
+00df4ac076 block_cache: a block whose read failed is not being read any more
+
+## driver output
+stock kernel d4292f36 bfs e4be21fa usb_disk 5f02b705
+copy kernel_x86_64: 2855e1d8 2855e1d8
+copy bfs: 6fdcb0bc 6fdcb0bc
+copy usb_disk: cb5299df cb5299df
+copy symcheck.sh: 11a46f6d 11a46f6d
+copy jsoak.sh: fc7d05c8 fc7d05c8
+sym bfs on kernel.j: undefined 156, missing 0
+SYMOK
+sym usb_disk on kernel.j: undefined 46, missing 0
+SYMOK
+pkg rc 0 version	r1~beta6_hrev60072_2732-9879
+devel left 0
+== 19:27:27 snapshot + install
+[19:27:27] === #1448 test VM 108: snap jinstall
+[19:27:29] snapshot taken; vga was "vga":"virtio"
+[19:28:21] up again
+[19:28:22] stock bfs e4be21fa, uname hrev60072+2732 Dec 13 2026 19:4
+A reboot is necessary to complete the installation process.
+verify: LOADED kernel_x86_64 2855e1d895aaea40dc39bd3e0be80d32
+verify: LOADED usb_disk cb5299df41202d143be46bfc80b8d9b5
+verify: LOADED bfs 6fdcb0bc905254281bee566c0d34302b
+verify: hrev60072+2732 Dec 19 2026 02:4
+[19:29:39] === done
+LOADED kernel_x86_64
+LOADED bfs
+LOADED usb_disk
+== 19:29:40 unplug rounds
+[19:29:40] === v1448: manual manual manual early auto auto
+[19:31:13] r1: CLEANED UP (event thread seen: 0)
+[19:31:14] r1: log: could not read block=0 _IOFinished: transferred=0 is still referenced=0 Failed to unmount=0 PANIC\|panic:=0 
+[19:31:39] r1: sync: done
+[19:33:24] r1: BOOT DISK FILE INTACT
+[19:34:56] r2: CLEANED UP (event thread seen: 0)
+[19:34:56] r2: log: could not read block=0 _IOFinished: transferred=0 is still referenced=0 Failed to unmount=0 PANIC\|panic:=0 
+[19:35:22] r2: sync: done
+[19:37:09] r2: BOOT DISK FILE INTACT
+[19:38:40] r3: CLEANED UP (event thread seen: 1)
+[19:38:41] r3: log: could not read block=0 _IOFinished: transferred=0 is still referenced=1 Failed to unmount=0 PANIC\|panic:=0 
+[19:39:07] r3: sync: done
+[19:40:52] r3: BOOT DISK FILE INTACT
+[19:43:23] r4: BOOT DISK FILE INTACT (30 s)
+[19:44:56] r5: CLEANED UP (event thread seen: 0)
+[19:44:57] r5: log: could not read block=5 _IOFinished: transferred=0 is still referenced=0 Failed to unmount=0 PANIC\|panic:=0 
+[19:45:22] r5: sync: done
+[19:47:19] r5: BOOT DISK FILE INTACT
+[19:48:49] r6: CLEANED UP (event thread seen: 0)
+[19:48:49] r6: log: could not read block=5 _IOFinished: transferred=0 is still referenced=0 Failed to unmount=0 PANIC\|panic:=0 
+[19:49:15] r6: sync: done
+[19:51:02] r6: BOOT DISK FILE INTACT
+[19:51:02] === done
+== 19:51:02 soak
+kernel 2855e1d8
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+        bfs   79.9 GiB  51.6 GiB QAM-P-W    35% /dev/disk/scsi/1/0/0/1  
+scratch:  Total Blocks:    4.0 GiB (2097152 blocks)
+== revio 01:51:05
+   pwsoak: skipped: 0;passed: 1: revio (1);failed: 1: revio (1);
+stress-ng: fail:  [472] revio: ftruncate failed, errno=-2147459065 (No space left on device)
+stress-ng: error: [462] revio: [472] terminated with an error, exit status=2 (stressor failed)
+   pwsoak-boot: skipped: 0;passed: 2: revio (2);failed: 0;
+== filerace 01:56:06
+   pwsoak: skipped: 0;passed: 2: filerace (2);failed: 1: revio (1);
+stress-ng: fail:  [1089] revio: ftruncate failed, errno=-2147459065 (No space left on device)
+stress-ng: error: [1078] revio: [1089] terminated with an error, exit status=2 (stressor failed)
+   pwsoak-boot: skipped: 0;passed: 3: revio (1) filerace (2);failed: 0;
+== hdd 02:01:18
+   pwsoak: skipped: 0;passed: 2: hdd (2);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 2: hdd (2);failed: 0;
+== meta 02:06:18
+   pwsoak: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+   pwsoak-boot: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+== mmapmix 02:11:22
+   pwsoak: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+== memory 02:16:23
+   pwsoak: skipped: 0;passed: 4: vm (2) hdd (1) revio (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 4: vm (2) hdd (1) revio (1);failed: 0;
+unmounted after 1 tries
+after remount: same
+        12 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+
+	files		5
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+
+	direct block runs		35 (161.07 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs scratch exit 0
+        524131 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	88512 blocks could be freed
+
+	files		477474
+	directories	34520
+	attributes	8083
+	attr. dirs	4007
+	indices		47
+
+	direct block runs		511812 (20.78 GiB)
+	indirect block runs		1966 (in 26 array blocks, 6.54 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs boot exit 0
+unmounted after 1 tries
+copies 1036 bad 0; busy lines 3483; panics 0
+SOAK-END
+syslog panic lines: 0
+== 20:24:11 finish
+[20:24:23] rolled back (vga: "vga":"virtio")
+[20:24:24] snapshot deleted
+image removed: ls: cannot access '/var/lib/vz/images/108/j1448-usb.raw': No such file or directory
+[20:24:25] config after rollback: "vga":"virtio"
+[20:25:09] up on stock
+e4be21fa7ee52897b50b7a6c84664ab5  /boot/system/add-ons/kernel/file_systems/bfs
+ 02:25:07  up  0:00,  0 users,  load average: 0.00, 0.00, 0.00
+[20:25:09] === done
+after finish: kernel d4292f36 (want d4292f36), bfs e4be21fa (want e4be21fa), devel 0 (want 1), my snapshot left 0, stick image left 0
+J108END
+
+## v1448 unplug log
+[19:29:40] === v1448: manual manual manual early auto auto
+[19:29:41] kernel 2855e1d8 bfs 6fdcb0bc
+[19:29:41] usb_disk loaded from cb5299df
+image: 0 -rw-r--r-- 1 root root 2147483648 Dec 19 19:29 /var/lib/vz/images/108/j1448-usb.raw
+[19:29:43] drive_add: OK 
+[19:29:44] device_add: 
+[19:29:55] r1 (manual): disk /dev/disk/usb/0/0/raw
+mkfs rc=0
+262144 /usbt
+writer on
+[19:30:21] device_del: 
+[19:30:25] usb now:  Device 0.2, Port 1, Speed 480 Mb/s, Product QEMU USB Tablet, ID: tablet 
+[19:30:27] r1: unmount started
+[19:30:32] r1 +7 s: ev=0 unmount=0 writer=0 onfile=no err5s=0
+[19:30:46] r1 +21 s: ev=0 unmount=0 writer=0 onfile=no err5s=0
+[19:30:59] r1 +34 s: ev=0 unmount=0 writer=0 onfile=no err5s=0
+[19:31:13] r1 +48 s: ev=0 unmount=0 writer=0 onfile=no err5s=0
+[19:31:13] r1: CLEANED UP (event thread seen: 0)
+[19:31:13] r1: manual unmount said: unmount: unmounting failed: Invalid Argument rc=1 
+[19:31:14] r1: log: could not read block=0 _IOFinished: transferred=0 is still referenced=0 Failed to unmount=0 PANIC\|panic:=0 
+[19:31:39] r1: sync: done
+image: 675060 -rw-r--r-- 1 root root 2147483648 Dec 19 19:30 /var/lib/vz/images/108/j1448-usb.raw
+[19:31:41] drive_add: OK 
+[19:31:42] device_add: 
+[19:32:01] r1: re-added /dev/disk/usb/1/0/raw; volumes: usage: mount [-ro] [-t fstype] [-p parameter] [device] directory|	-ro	mounts the volume read-only|	-t	specifies the file system to use (defaults to automatic recognition)|	-p	specifies parameters to pass to the file system (-o also accepted)|	if device is not specified, NULL is passed (for in-memory filesystems)|[1m/usbt1 [0m| bfs 2.0 GiB 1.6 GiB QAM-P-W 18% /dev/disk/usb/1/0/raw |
+r1: c6
+r1: c7
+r1: c8
+r1: writable
+r1: 
+r1: 	direct block runs		1571 (348.86 MiB)
+r1: 	indirect block runs		0 (in 0 array blocks, 0 bytes)
+r1: 	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+r1: unmount /usbt1 rc=0
+sync rc=0
+[19:32:04] r1: wrote /boot/home/t1448-r1.bin md5 d77c1afc503be6d4d3098ba5f15a1811, waiting 30 s, then power cut
+[19:33:24] up again
+[19:33:24] r1: after power cut: size+md5 262144 d77c1afc503be6d4d3098ba5f15a1811  (want 262144 d77c1afc503be6d4d3098ba5f15a1811)
+[19:33:24] r1: BOOT DISK FILE INTACT
+image: 677328 -rw-r--r-- 1 root root 2147483648 Dec 19 19:32 /var/lib/vz/images/108/j1448-usb.raw
+[19:33:26] drive_add: OK 
+[19:33:27] device_add: 
+[19:33:38] r2 (manual): disk /dev/disk/usb/0/0/raw
+mkfs rc=0
+262144 /usbt
+writer on
+[19:34:04] device_del: 
+[19:34:08] usb now:  Device 0.2, Port 1, Speed 480 Mb/s, Product QEMU USB Tablet, ID: tablet 
+[19:34:10] r2: unmount started
+[19:34:15] r2 +7 s: ev=0 unmount=0 writer=0 onfile=no err5s=0
+[19:34:29] r2 +20 s: ev=0 unmount=0 writer=0 onfile=no err5s=0
+[19:34:42] r2 +34 s: ev=0 unmount=0 writer=0 onfile=no err5s=0
+[19:34:56] r2 +47 s: ev=0 unmount=0 writer=0 onfile=no err5s=0
+[19:34:56] r2: CLEANED UP (event thread seen: 0)
+[19:34:56] r2: manual unmount said: unmount: unmounting failed: Invalid Argument rc=1 
+[19:34:56] r2: log: could not read block=0 _IOFinished: transferred=0 is still referenced=0 Failed to unmount=0 PANIC\|panic:=0 
+[19:35:22] r2: sync: done
+image: 677492 -rw-r--r-- 1 root root 2147483648 Dec 19 19:34 /var/lib/vz/images/108/j1448-usb.raw
+[19:35:24] drive_add: OK 
+[19:35:25] device_add: 
+[19:35:44] r2: re-added /dev/disk/usb/1/0/raw; volumes: usage: mount [-ro] [-t fstype] [-p parameter] [device] directory|	-ro	mounts the volume read-only|	-t	specifies the file system to use (defaults to automatic recognition)|	-p	specifies parameters to pass to the file system (-o also accepted)|	if device is not specified, NULL is passed (for in-memory filesystems)|[1m/usbt1 [0m| bfs 2.0 GiB 1.7 GiB QAM-P-W 13% /dev/disk/usb/1/0/raw |
+r2: c1
+r2: c2
+r2: c3
+r2: writable
+r2: 
+r2: 	direct block runs		1226 (257.05 MiB)
+r2: 	indirect block runs		0 (in 0 array blocks, 0 bytes)
+r2: 	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+r2: unmount /usbt1 rc=0
+sync rc=0
+[19:35:46] r2: wrote /boot/home/t1448-r2.bin md5 f2f4f8851056125aea21d75ceb6f403b, waiting 30 s, then power cut
+[19:37:09] up again
+[19:37:09] r2: after power cut: size+md5 262144 f2f4f8851056125aea21d75ceb6f403b  (want 262144 f2f4f8851056125aea21d75ceb6f403b)
+[19:37:09] r2: BOOT DISK FILE INTACT
+image: 677492 -rw-r--r-- 1 root root 2147483648 Dec 19 19:35 /var/lib/vz/images/108/j1448-usb.raw
+[19:37:11] drive_add: OK 
+[19:37:12] device_add: 
+[19:37:22] r3 (manual): disk /dev/disk/usb/0/0/raw
+mkfs rc=0
+262144 /usbt
+writer on
+[19:37:49] device_del: 
+[19:37:53] usb now:  Device 0.2, Port 1, Speed 480 Mb/s, Product QEMU USB Tablet, ID: tablet 
+[19:37:54] r3: unmount started
+[19:38:00] r3 +7 s: ev=1 unmount=1 writer=2 onfile=yes err5s=0
+[19:38:13] r3 +20 s: ev=0 unmount=0 writer=0 onfile=no err5s=0
+[19:38:27] r3 +34 s: ev=0 unmount=0 writer=0 onfile=no err5s=0
+[19:38:40] r3 +47 s: ev=0 unmount=0 writer=0 onfile=no err5s=0
+[19:38:40] r3: CLEANED UP (event thread seen: 1)
+[19:38:41] r3: manual unmount said: unmount: unmounting failed: Invalid Argument rc=1 
+[19:38:41] r3: log: could not read block=0 _IOFinished: transferred=0 is still referenced=1 Failed to unmount=0 PANIC\|panic:=0 
+[19:39:07] r3: sync: done
+image: 721388 -rw-r--r-- 1 root root 2147483648 Dec 19 19:37 /var/lib/vz/images/108/j1448-usb.raw
+[19:39:09] drive_add: OK 
+[19:39:10] device_add: 
+[19:39:29] r3: re-added /dev/disk/usb/1/0/raw; volumes: usage: mount [-ro] [-t fstype] [-p parameter] [device] directory|	-ro	mounts the volume read-only|	-t	specifies the file system to use (defaults to automatic recognition)|	-p	specifies parameters to pass to the file system (-o also accepted)|	if device is not specified, NULL is passed (for in-memory filesystems)|[1m/usbt1 [0m| bfs 2.0 GiB 1.7 GiB QAM-P-W 14% /dev/disk/usb/1/0/raw |
+r3: c4
+r3: c5
+r3: c6
+r3: writable
+r3: 
+r3: 	direct block runs		1288 (281.14 MiB)
+r3: 	indirect block runs		0 (in 0 array blocks, 0 bytes)
+r3: 	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+r3: unmount /usbt1 rc=0
+sync rc=0
+[19:39:32] r3: wrote /boot/home/t1448-r3.bin md5 05669dd6054b6626a4d9f712af31f0e8, waiting 30 s, then power cut
+[19:40:51] up again
+[19:40:52] r3: after power cut: size+md5 262144 05669dd6054b6626a4d9f712af31f0e8  (want 262144 05669dd6054b6626a4d9f712af31f0e8)
+[19:40:52] r3: BOOT DISK FILE INTACT
+image: 721388 -rw-r--r-- 1 root root 2147483648 Dec 19 19:39 /var/lib/vz/images/108/j1448-usb.raw
+[19:40:54] drive_add: OK 
+[19:40:55] device_add: 
+[19:41:05] r4 (early): disk /dev/disk/usb/0/0/raw
+mkfs rc=0
+262144 /usbt
+writer on
+[19:41:31] device_del: 
+[19:41:36] usb now:  Device 0.2, Port 1, Speed 480 Mb/s, Product QEMU USB Tablet, ID: tablet 
+[19:42:01] r4: ev=0 unmount=0 writer=0 onfile=no err5s=0
+[19:42:01] r4: wrote /boot/home/t1448-r4.bin md5 e88ada688cc3fa68b65023c5c14da843, sync in the background, power cut in 30 s
+[19:42:29] r4: sync done
+[19:43:22] up again
+[19:43:23] r4: BOOT DISK FILE INTACT (30 s)
+image: 724852 -rw-r--r-- 1 root root 2147483648 Dec 19 19:41 /var/lib/vz/images/108/j1448-usb.raw
+[19:43:25] drive_add: OK 
+[19:43:26] device_add: 
+[19:43:40] r5 (auto): disk /dev/disk/usb/0/0/raw
+mkfs rc=0
+262144 /usbt
+writer on
+[19:44:06] device_del: 
+[19:44:10] usb now:  Device 0.2, Port 1, Speed 480 Mb/s, Product QEMU USB Tablet, ID: tablet 
+[19:44:16] r5 +6 s: ev=0 unmount=0 writer=1 onfile=yes err5s=209
+[19:44:29] r5 +19 s: ev=0 unmount=0 writer=0 onfile=no err5s=0
+[19:44:43] r5 +33 s: ev=0 unmount=0 writer=0 onfile=no err5s=0
+[19:44:56] r5 +46 s: ev=0 unmount=0 writer=0 onfile=no err5s=0
+[19:44:56] r5: CLEANED UP (event thread seen: 0)
+[19:44:57] r5: log: could not read block=5 _IOFinished: transferred=0 is still referenced=0 Failed to unmount=0 PANIC\|panic:=0 
+[19:45:22] r5: sync: done
+image: 724876 -rw-r--r-- 1 root root 2147483648 Dec 19 19:44 /var/lib/vz/images/108/j1448-usb.raw
+[19:45:24] drive_add: OK 
+[19:45:25] device_add: 
+[19:45:44] r5: re-added /dev/disk/usb/1/0/raw; volumes: usage: mount [-ro] [-t fstype] [-p parameter] [device] directory|	-ro	mounts the volume read-only|	-t	specifies the file system to use (defaults to automatic recognition)|	-p	specifies parameters to pass to the file system (-o also accepted)|	if device is not specified, NULL is passed (for in-memory filesystems)|[1m/usbt1 [0m| bfs 2.0 GiB 1.7 GiB QAM-P-W 14% /dev/disk/usb/1/0/raw |
+r5: c4
+r5: c5
+r5: c6
+r5: writable
+r5: 
+r5: 	direct block runs		1287 (281.09 MiB)
+r5: 	indirect block runs		0 (in 0 array blocks, 0 bytes)
+r5: 	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+r5: unmount /usbt1 rc=0
+sync rc=0
+[19:45:57] r5: wrote /boot/home/t1448-r5.bin md5 cce5c2922700782697461d8b94c73767, waiting 30 s, then power cut
+[19:47:19] up again
+[19:47:19] r5: after power cut: size+md5 262144 cce5c2922700782697461d8b94c73767  (want 262144 cce5c2922700782697461d8b94c73767)
+[19:47:19] r5: BOOT DISK FILE INTACT
+image: 724876 -rw-r--r-- 1 root root 2147483648 Dec 19 19:45 /var/lib/vz/images/108/j1448-usb.raw
+[19:47:21] drive_add: OK 
+[19:47:22] device_add: 
+[19:47:33] r6 (auto): disk /dev/disk/usb/0/0/raw
+mkfs rc=0
+262144 /usbt
+writer on
+[19:47:59] device_del: 
+[19:48:03] usb now:  Device 0.2, Port 1, Speed 480 Mb/s, Product QEMU USB Tablet, ID: tablet 
+[19:48:08] r6 +5 s: ev=0 unmount=0 writer=1 onfile=yes err5s=50
+[19:48:22] r6 +19 s: ev=0 unmount=0 writer=0 onfile=no err5s=0
+[19:48:35] r6 +32 s: ev=0 unmount=0 writer=0 onfile=no err5s=0
+[19:48:49] r6 +46 s: ev=0 unmount=0 writer=0 onfile=no err5s=0
+[19:48:49] r6: CLEANED UP (event thread seen: 0)
+[19:48:49] r6: log: could not read block=5 _IOFinished: transferred=0 is still referenced=0 Failed to unmount=0 PANIC\|panic:=0 
+[19:49:15] r6: sync: done
+image: 724876 -rw-r--r-- 1 root root 2147483648 Dec 19 19:47 /var/lib/vz/images/108/j1448-usb.raw
+[19:49:17] drive_add: OK 
+[19:49:18] device_add: 
+[19:49:36] r6: re-added /dev/disk/usb/1/0/raw; volumes: usage: mount [-ro] [-t fstype] [-p parameter] [device] directory|	-ro	mounts the volume read-only|	-t	specifies the file system to use (defaults to automatic recognition)|	-p	specifies parameters to pass to the file system (-o also accepted)|	if device is not specified, NULL is passed (for in-memory filesystems)|[1m/usbt1 [0m| bfs 2.0 GiB 1.7 GiB QAM-P-W 14% /dev/disk/usb/1/0/raw |
+r6: c4
+r6: c5
+r6: c6
+r6: writable
+r6: 
+r6: 	direct block runs		1288 (281.14 MiB)
+r6: 	indirect block runs		0 (in 0 array blocks, 0 bytes)
+r6: 	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+r6: unmount /usbt1 rc=0
+sync rc=0
+[19:49:39] r6: wrote /boot/home/t1448-r6.bin md5 962c064665e87e38f53946255c1fe5cb, waiting 30 s, then power cut
+[19:51:01] up again
+[19:51:02] r6: after power cut: size+md5 262144 962c064665e87e38f53946255c1fe5cb  (want 262144 962c064665e87e38f53946255c1fe5cb)
+[19:51:02] r6: BOOT DISK FILE INTACT
+[19:51:02] === done
