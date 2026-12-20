@@ -1,0 +1,47 @@
+diff --git a/src/system/kernel/device_manager/dma_resources.cpp b/src/system/kernel/device_manager/dma_resources.cpp
+index 2334fc4..c1c5f4d 100644
+--- a/src/system/kernel/device_manager/dma_resources.cpp
++++ b/src/system/kernel/device_manager/dma_resources.cpp
+@@ -653,6 +653,42 @@ DMAResource::TranslateNext(IORequest* request, IOOperation* operation,
+ 		if (diff == 0 && offset + (off_t)dmaLength > requestEnd) {
+ 			const generic_io_vec& dmaVec
+ 				= dmaBuffer->VecAt(dmaBuffer->VecCount() - 1);
++			// TRACE208: dump the state before the ASSERT fires.
++			if (!(dmaVec.base >= dmaBuffer->PhysicalBounceBufferAddress()
++					&& dmaVec.base < dmaBuffer->PhysicalBounceBufferAddress()
++						+ fBounceBufferSize)) {
++				dprintf("TRACE208: request %p offset %" B_PRIdOFF " length %"
++					B_PRIuGENADDR " remaining %" B_PRIuGENADDR " write %d"
++					" virtual %d; offset %" B_PRIdOFF " partialBegin %"
++					B_PRIuGENADDR " dmaLength %" B_PRIuGENADDR " requestEnd %"
++					B_PRIdOFF " block %" B_PRIuGENADDR "\n", request,
++					request->Offset(), (generic_addr_t)request->Length(),
++					(generic_addr_t)request->RemainingBytes(),
++					request->IsWrite(), buffer->IsVirtual(), offset,
++					(generic_addr_t)partialBegin, (generic_addr_t)dmaLength,
++					requestEnd, (generic_addr_t)fBlockSize);
++				dprintf("TRACE208: bounce %#" B_PRIxPHYSADDR " size %#"
++					B_PRIxPHYSADDR " left %#" B_PRIxPHYSADDR " alignment %"
++					B_PRIuGENADDR " low %#" B_PRIxGENADDR " high %#"
++					B_PRIxGENADDR " maxseg %" B_PRIuGENADDR " vecs %" B_PRIu32
++					"\n", dmaBuffer->PhysicalBounceBufferAddress(),
++					(phys_addr_t)fBounceBufferSize, (phys_addr_t)bounceLeft,
++					(generic_addr_t)fRestrictions.alignment,
++					(generic_addr_t)fRestrictions.low_address,
++					(generic_addr_t)fRestrictions.high_address,
++					(generic_addr_t)fRestrictions.max_segment_size,
++					dmaBuffer->VecCount());
++				for (uint32 k = 0; k < dmaBuffer->VecCount(); k++) {
++					dprintf("TRACE208:  dma[%" B_PRIu32 "] %#" B_PRIxGENADDR
++						" %#" B_PRIxGENADDR "\n", k, dmaBuffer->VecAt(k).base,
++						dmaBuffer->VecAt(k).length);
++				}
++				for (uint32 k = vecIndex; k < vecIndex + segmentCount; k++) {
++					dprintf("TRACE208:  src[%" B_PRIu32 "] %#" B_PRIxGENADDR
++						" %#" B_PRIxGENADDR "\n", k, vecs[k].base,
++						vecs[k].length);
++				}
++			}
+ 			ASSERT(dmaVec.base >= dmaBuffer->PhysicalBounceBufferAddress()
+ 				&& dmaVec.base
+ 					< dmaBuffer->PhysicalBounceBufferAddress()

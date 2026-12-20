@@ -1,0 +1,18 @@
+dma-overlong-vec: DMAResource::TranslateNext() builds a DMA vec longer than its source page (nvmm-audit, 2026-12-20)
+Found from the 32-bit panics under the write+truncate load (TODO "32-bit disk I/O panics"; page-writer-truncated-transfer t205/t207).
+
+## t208 trace (evidence/t208-vm109-trace.txt, 0008-trace208.patch), VM 109 32-bit, AHCI scratch disk
+The dma_resources.cpp ASSERT ("last vec must be a bounce vec") fired on a physical write request:
+  request offset 2317523580 length 142724 (partialBegin 124, block 512), dmaLength 196096 (0x2FE00) > requestEnd
+  bounce 0x18a4000 (only the 0x200 partial-begin block used), alignment 2, boundary 64 KiB (AHCI), 31 dma vecs
+  dma[30] = 0x28fc0000 length 0x10000   but its source src[28] = 0x28fc0000 length 0x1000
+The vecs before it add up to exactly 0x1FE00 (= 255 * 512). So one data vec came out 64 KiB long over a 4 KiB page: the
+controller would read 60 KiB of unrelated memory and write it to disk past the request (or, for a read, DMA over unrelated
+memory). With ASSERTs off nothing stops it. The first guess (bounce segment joined onto a data vec) is WRONG: the bounce
+buffer is nowhere near.
+Suspected (not proven): a length of 0 reaches _RestrictBoundaryAndSegmentSize(), whose "base + (length - 1)" underflows and
+turns it into the distance to the next 64 KiB boundary (here exactly 0x10000: the page is 64 KiB aligned). How length gets
+to 0: the transfer-size cut (max_transfer_size - dmaLength) when the partial-begin block made dmaLength reach the limit
+while transferLeft still had the 0x7C the block does not count. Needs max_transfer_size = 0x1FE00, which the source does not
+obviously give (AHCI says 65536 or 256 blocks): t209 traces the exact values.
+Same code in Haiku master (unchanged loop, _RestrictBoundaryAndSegmentSize and ASSERT).

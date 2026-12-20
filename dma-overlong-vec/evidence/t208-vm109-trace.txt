@@ -1,0 +1,151 @@
+t208, VM 109 32-bit (x86_gcc2h), 2026-12-20: main 76688df9fd + TRACE208 (0008-trace208.patch: dump before the dma_resources.cpp ASSERT), trfs on an AHCI scratch disk. VM clock UTC.
+
+config md5 before: 12b921cc, MAC MAC
+snapshotting 'drive-ide0' (Storage:vm-109-disk-0)
+snapshotting 'drive-sata0' (Storage:vm-109-disk-1)
+
+update VM 109: -args -serial file:/tmp/nvmm208-ser109.log
+identity: VM 109 MAC matches; kernel 5106ec28 (want 5106ec28), arch BePC
+copy b208.sh: c9cedc74 c9cedc74
+copy 0008-trace208.patch: 753d533e 753d533e
+copy symcheck.sh: 11a46f6d 11a46f6d
+copy pf2.sh: ced9ff61 ced9ff61
+copy trfs.c: a06d73b9 a06d73b9
+stress-ng: /boot/system/bin/stress-ng
+== 15:42:56 build on the VM
+configure rc 0
+15:45:32 building main
+marker: 1 (want 1)
+15:48:04 building with the trace
+warnings: a 0 b 0 (device_manager)
+4b688034  kernel.main
+031a6a55  kernel.pw
+03eb478a  bfs.base
+kernels differ
+B208END
+sym bfs on kernel.main: undefined 154, missing 0
+SYMOK
+sym bfs on kernel.pw: undefined 154, missing 0
+SYMOK
+4 GiB scratch disk: /dev/disk/scsi/0/0/0/raw
+== 15:56:09 T1 (kernel 031a6a55)
+A reboot is necessary to complete the installation process.
+T1 loaded: kernel 031a6a55 (want 031a6a55), bfs 03eb478a (want 03eb478a)
+T1 started 15:57:11
+15:59:57 T1: login miss 1
+T1: PANIC in the serial log
+T1: VM NOT ANSWERING 15:59:57, ping no
+qm> info registers -a
+qm> EIP=801756ba EFL=00200097 [--S-APC] CPL=0 II=0 A20=1 SMM=0 HLT=0
+EIP=801756ba EFL=00000097 [--S-APC] CPL=0 II=0 A20=1 SMM=0 HLT=0
+T1 serial panic lines: 2
+PANIC: ASSERT FAILED (../src/system/kernel/device_manager/dma_resources.cpp:692): dmaVec.base >= dmaBuffer->PhysicalBounceBufferAddress() && dmaVec.ba
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 50 "scsi scheduler 1" running on CPU 0
+stack trace for thread 50 "scsi scheduler 1"
+    kernel stack: 0x81a8f000 to 0x81a93000
+frame               caller     <image>:function + offset
+ 0 81a92cb8 (+  32) 80174ecf   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 81a92cc4 (+  12) 80162702   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 81a92cf4 (+  48) 800b5660   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 81a92d44 (+  80) 800b6c87   <kernel_x86> kernel_debugger_loop(char const*: [34m0x0[0m [31m"<NULL>"[0m, char const*: [34m0x801f8680[0m [36m"î
+ 4 81a92d94 (+  80) 800b6fcf   <kernel_x86> kernel_debugger_internal(char const*: [34m0x0[0m [31m"<NULL>"[0m, char const*: [34m0x3e00[0m [31m"<
+ 5 81a92db4 (+  32) 800b734a   <kernel_x86> panic + 0x2a
+ 6 81a92e94 (+ 224) 800ddf89   <kernel_x86> DMAResource<[32m0x828a0b80[0m>::TranslateNext(IORequest*: [34m0x828b8ac0[0m, IOOperation*: [34m0x828c
+ 7 81a92ee4 (+  80) 800e56f6   <kernel_x86> IOSchedulerSimple<[32m0x82881f00[0m>::_PrepareRequestOperations(IORequest*: [34m0x828b8ac0[0m, DoublyL
+ 8 81a92fc4 (+ 224) 800e788d   <kernel_x86> IOSchedulerSimple<[32m0x82881f00[0m>::_Scheduler() + 0x59d
+ 9 81a92fe4 (+  32) 8008d926   <kernel_x86> common_thread_entry(void*: [34m0x81a92ff0[0m) + 0x36
+kdebug> 
+T1: TRACE208 captured, stop
+serial log: 17646 lines, PANIC lines 1
+== 16:00:01 rollback (t208 done)
+after rollback: VM 109 up, kernel 5106ec28 (want 5106ec28), devel 2 (want 2)
+after rollback: snapshot left 0, status: running, config 12b921cc (want 12b921cc), serial file left 0
+T208END
+
+=== serial, T1 (ANSI stripped)
+PageWriteWrapper: Failed to write page 0x8381fbbc: General system error
+PageWriteWrapper: Failed to write page 0x837a720c: General system error
+TRACE208: request 0x828b8ac0 offset 2317523580 length 142724 remaining 142724 write 1 virtual 0; offset 2317523456 partialBegin 124 dmaLength 196096 requestEnd 2317666304 block 512
+TRACE208: bounce 0x18a4000 size 0x4000 left 0x3e00 alignment 2 low 0x0 high 0xffffffffffffffff maxseg 33554432 vecs 31
+TRACE208:  dma[0] 0x18a4000 0x200
+TRACE208:  dma[1] 0x288f1400 0xc00
+TRACE208:  dma[2] 0x283b2000 0x1000
+TRACE208:  dma[3] 0x289c6000 0x1000
+TRACE208:  dma[4] 0x27d88000 0x1000
+TRACE208:  dma[5] 0x2827b000 0x1000
+TRACE208:  dma[6] 0x29385000 0x1000
+TRACE208:  dma[7] 0x29384000 0x1000
+TRACE208:  dma[8] 0x2761e000 0x1000
+TRACE208:  dma[9] 0x289ba000 0x1000
+TRACE208:  dma[10] 0x27e1d000 0x1000
+TRACE208:  dma[11] 0x27664000 0x1000
+TRACE208:  dma[12] 0x275b2000 0x1000
+TRACE208:  dma[13] 0x26d18000 0x1000
+TRACE208:  dma[14] 0x28cf0000 0x1000
+TRACE208:  dma[15] 0x24fde000 0x1000
+TRACE208:  dma[16] 0x28499000 0x1000
+TRACE208:  dma[17] 0x21b62000 0x1000
+TRACE208:  dma[18] 0x244d0000 0x1000
+TRACE208:  dma[19] 0x28c7c000 0x1000
+TRACE208:  dma[20] 0x24e00000 0x1000
+TRACE208:  dma[21] 0x28b84000 0x1000
+TRACE208:  dma[22] 0x2924c000 0x4000
+TRACE208:  dma[23] 0x29250000 0x1000
+TRACE208:  dma[24] 0x26240000 0x1000
+TRACE208:  dma[25] 0x2519a000 0x1000
+TRACE208:  dma[26] 0x27e71000 0x1000
+TRACE208:  dma[27] 0x25b45000 0x1000
+TRACE208:  dma[28] 0x2644f000 0x1000
+TRACE208:  dma[29] 0x27a8a000 0x1000
+TRACE208:  dma[30] 0x28fc0000 0x10000
+TRACE208:  src[0] 0x288f127c 0xd84
+TRACE208:  src[1] 0x283b2000 0x1000
+TRACE208:  src[2] 0x289c6000 0x1000
+TRACE208:  src[3] 0x27d88000 0x1000
+TRACE208:  src[4] 0x2827b000 0x1000
+TRACE208:  src[5] 0x29385000 0x1000
+TRACE208:  src[6] 0x29384000 0x1000
+TRACE208:  src[7] 0x2761e000 0x1000
+TRACE208:  src[8] 0x289ba000 0x1000
+TRACE208:  src[9] 0x27e1d000 0x1000
+TRACE208:  src[10] 0x27664000 0x1000
+TRACE208:  src[11] 0x275b2000 0x1000
+TRACE208:  src[12] 0x26d18000 0x1000
+TRACE208:  src[13] 0x28cf0000 0x1000
+TRACE208:  src[14] 0x24fde000 0x1000
+TRACE208:  src[15] 0x28499000 0x1000
+TRACE208:  src[16] 0x21b62000 0x1000
+TRACE208:  src[17] 0x244d0000 0x1000
+TRACE208:  src[18] 0x28c7c000 0x1000
+TRACE208:  src[19] 0x24e00000 0x1000
+TRACE208:  src[20] 0x28b84000 0x1000
+TRACE208:  src[21] 0x2924c000 0x5000
+TRACE208:  src[22] 0x26240000 0x1000
+TRACE208:  src[23] 0x2519a000 0x1000
+TRACE208:  src[24] 0x27e71000 0x1000
+TRACE208:  src[25] 0x25b45000 0x1000
+TRACE208:  src[26] 0x2644f000 0x1000
+TRACE208:  src[27] 0x27a8a000 0x1000
+TRACE208:  src[28] 0x28fc0000 0x1000
+TRACE208:  src[29] 0x28569000 0x1000
+TRACE208:  src[30] 0x27e5d000 0x1000
+PANIC: ASSERT FAILED (../src/system/kernel/device_manager/dma_resources.cpp:692): dmaVec.base >= dmaBuffer->PhysicalBounceBufferAddress() && dmaVec.base < dmaBuffer->PhysicalBounceBufferAddress() + fBounceBufferSize
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 50 "scsi scheduler 1" running on CPU 0
+stack trace for thread 50 "scsi scheduler 1"
+    kernel stack: 0x81a8f000 to 0x81a93000
+frame               caller     <image>:function + offset
+ 0 81a92cb8 (+  32) 80174ecf   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 81a92cc4 (+  12) 80162702   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 81a92cf4 (+  48) 800b5660   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 81a92d44 (+  80) 800b6c87   <kernel_x86> kernel_debugger_loop(char const*: 0x0 "<NULL>", char const*: 0x801f8680 "î-©ÅËúÖﬁ", char*: 0x81a92d94, int32: -2146733866) + 0x1a7
+ 4 81a92d94 (+  80) 800b6fcf   <kernel_x86> kernel_debugger_internal(char const*: 0x0 "<NULL>", char const*: 0x3e00 "<???>", char*: 0x81a92db4, int32: -2146733258) + 0x5f
+ 5 81a92db4 (+  32) 800b734a   <kernel_x86> panic + 0x2a
+ 6 81a92e94 (+ 224) 800ddf89   <kernel_x86> DMAResource<0x828a0b80>::TranslateNext(IORequest*: 0x828b8ac0, IOOperation*: 0x828cc540, int64: 523776) + 0xb19
+ 7 81a92ee4 (+  80) 800e56f6   <kernel_x86> IOSchedulerSimple<0x82881f00>::_PrepareRequestOperations(IORequest*: 0x828b8ac0, DoublyLinkedList<IOOperation, DoublyLinkedListStandardGetLink<IOOperation> >&: 0x81a92f54, int&: 0x81a92f40, int64: 523776, long long&: 0x81a92f64) + 0x146
+ 8 81a92fc4 (+ 224) 800e788d   <kernel_x86> IOSchedulerSimple<0x82881f00>::_Scheduler() + 0x59d
+ 9 81a92fe4 (+  32) 8008d926   <kernel_x86> common_thread_entry(void*: 0x81a92ff0) + 0x36
+kdebug> 
