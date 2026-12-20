@@ -62,3 +62,19 @@ Next: t210 (32-bit: fix + TRACE210 once, pure fix twice), x86_64 run, completene
 - _RestrictBoundaryAndSegmentSize() still wraps for length 0; with the guard no caller passes 0 any more (the other call
   sites: _AddBounceBuffer with vecLength >= 1). Left as is to keep the change small.
 - 32/64-bit: generic_size_t arithmetic, no casts added. 80 columns, diff --check clean.
+
+## x86_64 regression, VM 108 (AHCI scratch disk), 2026-12-20 (evidence/t211-vm108-x86_64.txt)
+t211: kernel.dma 6ee415a2 (fbc6824e22 + the fix): iomix 600 s: stress-ng killed after 7 min ("Kill Thread"; this kernel has
+no #1756, so iomix leaks page tables until the OOM killer of #1107 acts: same as t201 A), checkfs 0; hdd fsync 600 s: checkfs
+0; no panic. Its trfs phase did not run (my pf2.sh pointed at ~/b210/trfs).
+t211b: trfs 600 s: ran (42709 bogus page-writer lines: no #1757 in this kernel), checkfs 0, serial 0 PANIC.
+x86_64 never panicked before either (no 255-block limit there), so this row is a regression check.
+
+## REVIEW.md pass, 2026-12-20 (faf78110b9)
+Intake (1): Signed-off-by + Assisted-by; own code. Size (2): 1 file, +9 -1. Class (3/4): src/system/kernel/** device manager =
+high-risk: 2 approvals, stress run on x86 gcc2 (3 x 10 min with the fix, 1 traced) and x86_64 (trfs + iomix + hdd), revert
+plan in PR.md. Real hardware: the laptop's disks (NVMe, usb_disk) do not use this AHCI limit; not run there (say so in PR).
+Tier 1: x86_64 built on VBox (0 warnings), x86_gcc2h built on VM 109 (0 warnings). No headers/os change.
+Section 9: 1 error paths: the guard only ends the loop early; the rest goes to the next operation (Advance by OriginalLength).
+2 locks: none touched (under fLock as before). 3 teardown: n/a. 4 lifetimes: n/a. 5 input: n/a. 6 width: generic_size_t
+only. 7/8: n/a. 9 idiom: mirrors the maxOperationLength cap. 10 tested: reproduced on main (traces), fixed (0 trace lines).
