@@ -108,3 +108,15 @@ Open question: does it come with the fix or is it there anyway? A ran only ~4 mi
 The fix changes no I/O request (only how a finished short transfer is counted), so a pre-existing bug made visible by a
 different write pattern is the likely reading, but that is unproven. t207: A, B, A2, B2 with trfs 600 s each, no cap.
 NOT READY until this is answered.
+
+## t207 (running), VM 109 32-bit: main panics too, 2026-12-20 14:57
+A (main 76688df9fd, 46364b37), trfs no cap: ~40 s after the start, after a burst of the bogus "Failed to write page" lines,
+  PANIC: no more requests for owner 0x809807e0 (thread 459)  in IOSchedulerSimple::_Scheduler(), thread "scsi scheduler 1"
+(a debugging panic left in the scheduler loop: the active owner has neither requests nor operations). Known upstream: Haiku
+ticket #14869 (open, unassigned, from a dd to a disk); #3048 (2008, closed) similar. Not in RenkuOS PRs/issues or hf.
+So the 32-bit truncate load breaks the disk I/O layer (scheduler/DMA) on plain main as well; the B panic of t205 (dma_resources
+ASSERT, same thread) is most likely the same family and not caused by the fix. Remaining runs (B, A2, B2) for the record.
+Mechanism suspected for the dma_resources ASSERT (by reading, not proven): _AddBounceBuffer() joins a bounce segment onto the
+previous vec when that vec ends exactly at the bounce buffer's physical address; the joined vec's base is then the data page,
+so the "last vec is a bounce vec" ASSERT in the partial-end-write check fails, and the "dmaVec.length < fBlockSize" decision
+after it looks at the joined length. Same code in Haiku master.
