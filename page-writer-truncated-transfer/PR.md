@@ -1,5 +1,4 @@
-<!-- DRAFT 2026-12-20, not posted. Branch page-writer-truncated-transfer: 2578a723ba on main 5e6e94a9e7. Before posting: 32-bit row
-(t205), REVIEW.md pass, rebase on current main + final build. -->
+<!-- DRAFT 2026-12-20, not posted. Branch page-writer-truncated-transfer-r1: 4e85a533b4 on main fbc6824e22 (range-diff = 2578a723ba). Before posting: 32-bit row (t205), final build + short run, duplicate recheck. -->
 kernel/vm: a write cut short by a truncate is not a failed write
 
 When a file is truncated while the page writer is writing its pages, the kernel logs every page of that write as failed and writes it again, although the disk is fine:
