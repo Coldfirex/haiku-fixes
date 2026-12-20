@@ -1,0 +1,41 @@
+From e0875e1f844741607088deaa311c05772db36422 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 20 Dec 2026 03:45:09 -0600
+Subject: [PATCH] bfs: don't remove a vnode when creating an inode fails during
+ mkfs
+
+When creating an inode fails while a volume is being initialized (for
+example the root directory, after a read error from the device),
+InodeAllocator's destructor called remove_vnode() with the volume's
+fs_volume, which is NULL until the volume is mounted. The kernel
+panicked with a page fault in remove_vnode() under mkfs instead of mkfs
+failing with the error.
+
+During initialization New() publishes no vnode, so skip remove_vnode()
+there, as New() and Keep() already skip new_vnode() and publish_vnode().
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Inode.cpp | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index de7ec1dfbe..1886b65fc1 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -181,7 +181,10 @@ InodeAllocator::~InodeAllocator()
+ 				fTransaction->RemoveListener(fInode->fTree);
+ 			fTransaction->RemoveListener(fInode);
+ 
+-			remove_vnode(volume->FSVolume(), fInode->ID());
++			// While the volume is initialized, New() made no vnode, and
++			// there is no fs_volume to remove one from.
++			if (!volume->IsInitializing())
++				remove_vnode(volume->FSVolume(), fInode->ID());
+ 		} else
+ 			volume->Free(*fTransaction, fRun);
+ 	}
+-- 
+2.56.1.windows.2
+

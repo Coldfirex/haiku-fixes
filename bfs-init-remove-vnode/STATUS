@@ -1,0 +1,28 @@
+bfs-init-remove-vnode: bfs: don't remove a vnode when creating an inode fails during mkfs (nvmm-audit, 2026-12-20)
+Commit e0875e1f84 on main 5e6e94a9e7, local branch bfs-init-remove-vnode. Not pushed.
+
+## Bug (found by t192, VM 109 x86_gcc2, stock 2732)
+mkfs -t bfs on a virtio-scsi disk: a read of block 524289 failed ("could not read block 524289: bytesRead: -1, error: Invalid
+Argument", a separate virtio-scsi bug on 32-bit, see TODO), Inode::Create() for the root directory failed in Volume::Initialize(),
+and ~InodeAllocator() called remove_vnode(volume->FSVolume(), id). During initialization fVolume is NULL (IsInitializing() is
+defined as fVolume == NULL), so the VFS dereferenced NULL: "PANIC: vm_page_fault: unhandled page fault in kernel space at 0x0,
+ip 0x801111ff", remove_vnode + 0x2f <- InodeAllocator::~InodeAllocator <- Inode::Create <- Volume::Initialize <- bfs_initialize
+<- _user_initialize_partition, thread "mkfs". Any device error while mkfs creates the root, index or other initial inodes does this.
+Expected: mkfs fails with the error (POSIX: errors are reported, not a system halt); Linux mkfs.* runs in user space and only fails.
+
+## Fix
+Skip remove_vnode() while initializing: New() calls new_vnode() and Keep() publish_vnode() only when !IsInitializing(), so there is
+no vnode to remove and no fs_volume to remove it from.
+
+## Duplicate check, 2026-12-20
+RenkuOS open + merged PRs and main 5e6e94a9e7: not present (#1656 and #1502 touch InodeAllocator but not the destructor). haiku/haiku
+and airos-works/haiku: same unguarded call. r5os: not checked yet.
+
+## Completeness review, 2026-12-20
+- Siblings: the other failure cleanups during initialize: Inode::TransactionDone()/listeners are removed just above; volume->Free()
+  in the else branch needs no fs_volume. #1656 adds a remove_vnode() in Inode::TransactionDone(), only when fCreatedInTransaction, which
+  its Keep() sets only for "status == B_OK && !volume->IsInitializing()": never during mkfs. No conflict (different hunks).
+- Published path unchanged (mounted volume: remove_vnode as before). BFS_DO_NOT_PUBLISH_VNODE on a mounted volume: unchanged (the
+  VFS returns an error for an unknown vnode).
+- Locks, lifetimes: delete fInode follows as before. 32/64-bit: no types. 80 columns: yes; diff --check clean.
+Tests: to do: 32-bit A/B with mkfs on the virtio-scsi disk (stock panics; with the fix mkfs must fail cleanly), x86_64 build.
