@@ -1,0 +1,357 @@
+588e635604 fat: do not hold the node lock while fsync writes the file cache
+60405a87d6 fat: sync file data without holding the FAT or the vcache lock
+base: fsync fix 1 _WriteUnusedBlock 0 fUnwritablePages 5
+jam 0 15:28
+BUILT base kernel cf998175 bfs 83642875 fat 995947c6
+43bd9ae469 fat: do not hold the node lock while fsync writes the file cache
+0a577f0a82 fat: sync file data without holding the FAT or the vcache lock
+fix: fsync fix 1 _WriteUnusedBlock 3 fUnwritablePages 5
+jam 0 15:30
+BUILT fix kernel 3e31ec0c bfs 83642875 fat 995947c6
+    upgrade package haiku-r1~beta6_hrev60072_2732-1 to r1~beta6_hrev60072_2914-367 from local file
+== base: kernel cf998175 bfs 83642875 fat 995947c6 in place
+== base1: checkfs -c /boot before
+        556009 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+
+	files		506439
+	directories	37413
+	attributes	8093
+	attr. dirs	4017
+	indices		47
+
+	direct block runs		543530 (21.17 GiB)
+	indirect block runs		1922 (in 22 array blocks, 6.47 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== base1: start 09:35:38 kernel cf998175
+base1: panic after 3 min
+base1: PANIC, vnode 
+== base1: logs and checkfs -c /boot after the reset
+kernel cf998175
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+        bfs   79.9 GiB  51.0 GiB QAM-P-W    36% /dev/disk/scsi/1/0/0/1  
+scratch:  Total Blocks:    4.0 GiB (1046526 blocks)
+== filerace 15:35:43
+        556575 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	888636 blocks could be freed
+
+	files		506973
+	directories	37445
+	attributes	8093
+	attr. dirs	4017
+	indices		47
+
+	direct block runs		543683 (21.31 GiB)
+	indirect block runs		1975 (in 27 array blocks, 6.54 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+    upgrade package haiku-r1~beta6_hrev60072_2914-367 to r1~beta6_hrev60072_2914-368 from local file
+== fix: kernel 3e31ec0c bfs 83642875 fat 995947c6 in place
+== fix1: checkfs -c /boot before
+        556578 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	888636 blocks could be freed
+
+	files		506975
+	directories	37446
+	attributes	8093
+	attr. dirs	4017
+	indices		47
+
+	direct block runs		543697 (21.34 GiB)
+	indirect block runs		1981 (in 28 array blocks, 6.55 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== fix1: start 09:46:35 kernel 3e31ec0c
+fix1: panic after 6 min
+fix1: PANIC, vnode 
+trying to acquire lock...
+can't lock file '/var/lock/qemu-server/lock-108.conf' - got timeout
+== fix1: logs and checkfs -c /boot after the reset
+cat: /boot/home/pwsoak.log: No such file or directory
+bash: /boot/home/nf/ckboot.sh: No such file or directory
+=== bfz-base1.out
+== base1: checkfs -c /boot before
+        556009 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+
+	files		506439
+	directories	37413
+	attributes	8093
+	attr. dirs	4017
+	indices		47
+
+	direct block runs		543530 (21.17 GiB)
+	indirect block runs		1922 (in 22 array blocks, 6.47 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== base1: start 09:35:38 kernel cf998175
+base1: panic after 3 min
+base1: PANIC, vnode 
+
+IPv4::getsockopt(): get unknown option: 1
+dosfs_initialize(53, , 'PWSOAK', '<NULL>', 4294967296)
+ahci: ahci_ioctl, cookie 0xffffffff821f4930
+ahci: sg_memcpy phyAddr 0x226c93d0, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x226c92d0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x226c9460, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x226c92d0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x226c9460, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+dosfs: device geometry: 1 heads, 1 cylinders, 8388608 sectors/track, 512 bytes/sector
+dosfs Warning: couldn't get partition information
+dosfs: size = 4294967296 bytes (8388608 sectors), 4194304 KB, 4096 MB, 4 GB
+dosfs: sector size = 512 bytes
+ahci: ahci_ioctl, cookie 0xffffffff821f4930
+dosfs: fatbits = 32, clustersize = 4096
+dosfs: FAT size is 8184 sectors
+dosfs: disk label: [ P W S O A K           ]
+dosfs: Writing FAT
+dosfs: Writing boot block
+dosfs: Writing first FAT sector
+dosfs: Writing boot info
+dosfs: Writing root directory
+identify(54, 0xffffffff9e051be8)
+raw_command: 
+ahci: AHCIPort::ScsiExecuteRequest port 0 unsupported request opcode 0x43
+ahci: sg_memcpy phyAddr 0x226b53f0, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x226b52f0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x226b5480, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x226b52f0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x226b5480, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+slab memory manager: created area 0xffffffffa1001000 (39384)
+PageWriteWrapper: Failed to write page 0xffffffff834003a0: General system error
+PageWriteWrapper: Failed to write page 0xffffffff83421e60: General system error
+PageWriteWrapper: Failed to write page 0xffffffff83421b40: General system error
+PageWriteWrapper: Failed to write page 0xffffffff83421960: General system error
+PageWriteWrapper: Failed to write page 0xffffffff83421870: General system error
+PageWriteWrapper: Failed to write page 0xffffffff834214b0: General system error
+PageWriteWrapper: Failed to write page 0xffffffff83420f10: General system error
+bfs: inode at -2120319800 requested!
+slab memory manager: created area 0xfffffff042001000 (40954)
+bfs: inode at -2120176440 requested!
+bfs: Oh no, value 8639937 not found in fragments of node 63488..., inode 6757
+bfs: Oh no, value 8639862 not found in fragments of node 63488..., inode 6757
+bfs: Oh no, value 8639937 not found in fragments of node 63488..., inode 6757
+PageWriteWrapper: Failed to write page 0xffffffff89fecc80: General system error
+PageWriteWrapper: Failed to write page 0xffffffff83489ba0: General system error
+IPv4::getsockopt(): get unknown option: 1
+bfs: bfs_lookup:651: Device/File/Resource busy
+IPv4::getsockopt(): get unknown option: 1
+Last message repeated 2 times.
+Last message repeated 4 times.
+Last message repeated 2 times.
+Last message repeated 3 times.
+Last message repeated 5 times.
+Last message repeated 2 times.
+fat[497]: dosfs_unlink:1443: No such file or directory
+printf(`%s: Freeing unused sector %ld %ld %x
+',...)
+PANIC: /dev/disk/scsi/0/0/0/raw will be switched to read-only mode due to possible corruption.
+Install dosfstools and use fsck.fat to inspect it.
+
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 16 "vnode undertaker" running on CPU 1
+stack trace for thread 16 "vnode undertaker"
+    kernel stack: 0xffffffff811ca000 to 0xffffffff811cf000
+frame                       caller             <image>:function + offset
+ 0 ffffffff811ceba0 (+  32) ffffffff80170ebb   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff811cebf0 (+  80) ffffffff800bf3d0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff811cec50 (+  96) ffffffff800c0c59   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff811cecb0 (+  96) ffffffff800c0fe6   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff811ceda0 (+ 240) ffffffff800c13d4   <kernel_x86_64> panic + 0xb4
+ 5 ffffffff811cedc0 (+  32) ffffffff818c78d1   <fat> msdosfs_integrity_error + 0x51
+ 6 ffffffff811cede0 (+  32) ffffffff818c42d6   <fat> usemap_free + 0x116
+ 7 ffffffff811cee50 (+ 112) ffffffff818c5617   <fat> freeclusterchain + 0x137
+ 8 ffffffff811ceec0 (+ 112) ffffffff818c3f4c   <fat> detrunc.localalias + 0x29c
+ 9 ffffffff811cef10 (+  80) ffffffff818ccb6b   <fat> dosfs_remove_vnode(fs_volume*, fs_vnode*, bool) + 0x11b
+10 ffffffff811cef60 (+  80) ffffffff80115647   <kernel_x86_64> free_vnode(vnode*, bool) + 0x267
+11 ffffffff811cefb0 (+  80) ffffffff80117600   <kernel_x86_64> vnode_undertaker(void*) + 0x80
+12 ffffffff811cefd0 (+  32) ffffffff80096458   <kernel_x86_64> common_thread_entry(void*) + 0x38
+13 0000000000000000 (+   0) ffffffff811cefe0   160:vnode undertaker_16_kstack@0xffffffff811ca000 + 0x4fe0
+kdebug> bt
+stack trace for thread 16 "vnode undertaker"
+    kernel stack: 0xffffffff811ca000 to 0xffffffff811cf000
+frame                       caller             <image>:function + offset
+ 0 ffffffff811ce910 (+  32) ffffffff800c24f9   <kernel_x86_64> invoke_command_trampoline(void*) + 0x19
+ 1 ffffffff811ce930 (+  32) ffffffff80170ebb   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 2 ffffffff811ce980 (+  80) ffffffff800bf3d0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 3 ffffffff811ce9e0 (+  96) ffffffff800c2748   <kernel_x86_64> invoke_debugger_command + 0xe8
+ 4 ffffffff811cea30 (+  80) ffffffff800c28e0   <kernel_x86_64> invoke_pipe_segment(debugger_command_pipe*, int, char*) + 0x100
+ 5 ffffffff811cea80 (+  80) ffffffff800c29fc   <kernel_x86_64> invoke_debugger_command_pipe + 0x9c
+ 6 ffffffff811ceac0 (+  64) ffffffff800c4d06   <kernel_x86_64> ExpressionParser::_ParseCommandPipe(int&) + 0x1e6
+ 7 ffffffff811ceb00 (+  64) ffffffff800c615a   <kernel_x86_64> ExpressionParser::EvaluateCommand(char const*, int&) + 0x2ba
+ 8 ffffffff811cebf0 (+ 240) ffffffff800c690f   <kernel_x86_64> evaluate_debug_command + 0x12f
+ 9 ffffffff811cec50 (+  96) ffffffff800c0d08   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x278
+10 ffffffff811cecb0 (+  96) ffffffff800c0fe6   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+11 ffffffff811ceda0 (+ 240) ffffffff800c13d4   <kernel_x86_64> panic + 0xb4
+12 ffffffff811cedc0 (+  32) ffffffff818c78d1   <fat> msdosfs_integrity_error + 0x51
+13 ffffffff811cede0 (+  32) ffffffff818c42d6   <fat> usemap_free + 0x116
+14 ffffffff811cee50 (+ 112) ffffffff818c5617   <fat> freeclusterchain + 0x137
+15 ffffffff811ceec0 (+ 112) ffffffff818c3f4c   <fat> detrunc.localalias + 0x29c
+16 ffffffff811cef10 (+  80) ffffffff818ccb6b   <fat> dosfs_remove_vnode(fs_volume*, fs_vnode*, bool) + 0x11b
+17 ffffffff811cef60 (+  80) ffffffff80115647   <kernel_x86_64> free_vnode(vnode*, bool) + 0x267
+18 ffffffff811cefb0 (+  80) ffffffff80117600   <kernel_x86_64> vnode_undertaker(void*) + 0x80
+19 ffffffff811cefd0 (+  32) ffffffff80096458   <kernel_x86_64> common_thread_entry(void*) + 0x38
+20 0000000000000000 (+   0) ffffffff811cefe0   160:vnode undertaker_16_kstack@0xffffffff811ca000 + 0x4fe0
+kdebug> 
+== base1: logs and checkfs -c /boot after the reset
+kernel cf998175
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+        bfs   79.9 GiB  51.0 GiB QAM-P-W    36% /dev/disk/scsi/1/0/0/1  
+scratch:  Total Blocks:    4.0 GiB (1046526 blocks)
+== filerace 15:35:43
+        556575 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	888636 blocks could be freed
+
+	files		506973
+	directories	37445
+	attributes	8093
+	attr. dirs	4017
+	indices		47
+
+	direct block runs		543683 (21.31 GiB)
+	indirect block runs		1975 (in 27 array blocks, 6.54 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+=== bfz-fix1.out
+== fix1: checkfs -c /boot before
+        556578 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	888636 blocks could be freed
+
+	files		506975
+	directories	37446
+	attributes	8093
+	attr. dirs	4017
+	indices		47
+
+	direct block runs		543697 (21.34 GiB)
+	indirect block runs		1981 (in 28 array blocks, 6.55 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== fix1: start 09:46:35 kernel 3e31ec0c
+fix1: panic after 6 min
+fix1: PANIC, vnode 
+
+IPv4::getsockopt(): get unknown option: 1
+dosfs_initialize(53, , 'PWSOAK', '<NULL>', 4294967296)
+ahci: ahci_ioctl, cookie 0xffffffff821f4930
+ahci: sg_memcpy phyAddr 0x21ae13d0, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21ae12d0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21ae1460, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21ae12d0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21ae1460, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+dosfs: device geometry: 1 heads, 1 cylinders, 8388608 sectors/track, 512 bytes/sector
+dosfs Warning: couldn't get partition information
+dosfs: size = 4294967296 bytes (8388608 sectors), 4194304 KB, 4096 MB, 4 GB
+dosfs: sector size = 512 bytes
+ahci: ahci_ioctl, cookie 0xffffffff821f4930
+dosfs: fatbits = 32, clustersize = 4096
+dosfs: FAT size is 8184 sectors
+dosfs: disk label: [ P W S O A K           ]
+dosfs: Writing FAT
+dosfs: Writing boot block
+dosfs: Writing first FAT sector
+dosfs: Writing boot info
+dosfs: Writing root directory
+identify(54, 0xffffffff9e1cfb70)
+raw_command: 
+ahci: AHCIPort::ScsiExecuteRequest port 0 unsupported request opcode 0x43
+ahci: sg_memcpy phyAddr 0x21fd93f0, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21fd92f0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21fd9480, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21fd92f0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21fd9480, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+slab memory manager: created area 0xffffffffa1001000 (38024)
+bfs: inode at -2120155960 requested!
+slab memory manager: created area 0xfffffff042001000 (40500)
+bfs: inode at -2120115000 requested!
+bfs: inode at -2120504120 requested!
+bfs: inode at -2120524600 requested!
+bfs: bfs_lookup:651: Device/File/Resource busy
+bfs: inode at -2120176440 requested!
+bfs: Oh no, value 8713411 not found in fragments of node 2972672..., inode 6757
+IPv4::getsockopt(): get unknown option: 1
+IPv4::getsockopt(): get unknown option: 1
+bfs: Oh no, value 8648516 not found in fragments of node 2817024..., inode 6757
+fat[509]: dosfs_unlink:1443: No such file or directory
+bfs: inode at -2120483640 requested!
+IPv4::getsockopt(): get unknown option: 1
+Last message repeated 2 times.
+IPv4::getsockopt(): get unknown option: 1
+fat[485]: dosfs_write:2568: Interrupted system call
+fat[510]: dosfs_write:2568: Interrupted system call
+fat[514]: dosfs_write:2568: Interrupted system call
+IPv4::getsockopt(): get unknown option: 1
+Last message repeated 10 times.
+printf(`%s: Freeing unused sector %ld %ld %x
+',...)
+PANIC: /dev/disk/scsi/0/0/0/raw will be switched to read-only mode due to possible corruption.
+Install dosfstools and use fsck.fat to inspect it.
+
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 16 "vnode undertaker" running on CPU 1
+stack trace for thread 16 "vnode undertaker"
+    kernel stack: 0xffffffff811ca000 to 0xffffffff811cf000
+frame                       caller             <image>:function + offset
+ 0 ffffffff811ceba0 (+  32) ffffffff8017103b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff811cebf0 (+  80) ffffffff800bf550   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff811cec50 (+  96) ffffffff800c0dd9   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff811cecb0 (+  96) ffffffff800c1166   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff811ceda0 (+ 240) ffffffff800c1554   <kernel_x86_64> panic + 0xb4
+ 5 ffffffff811cedc0 (+  32) ffffffff818c78d1   <fat> msdosfs_integrity_error + 0x51
+ 6 ffffffff811cede0 (+  32) ffffffff818c42d6   <fat> usemap_free + 0x116
+ 7 ffffffff811cee50 (+ 112) ffffffff818c5617   <fat> freeclusterchain + 0x137
+ 8 ffffffff811ceec0 (+ 112) ffffffff818c3f4c   <fat> detrunc.localalias + 0x29c
+ 9 ffffffff811cef10 (+  80) ffffffff818ccb6b   <fat> dosfs_remove_vnode(fs_volume*, fs_vnode*, bool) + 0x11b
+10 ffffffff811cef60 (+  80) ffffffff801157c7   <kernel_x86_64> free_vnode(vnode*, bool) + 0x267
+11 ffffffff811cefb0 (+  80) ffffffff80117780   <kernel_x86_64> vnode_undertaker(void*) + 0x80
+12 ffffffff811cefd0 (+  32) ffffffff800965d8   <kernel_x86_64> common_thread_entry(void*) + 0x38
+13 0000000000000000 (+   0) ffffffff811cefe0   160:vnode undertaker_16_kstack@0xffffffff811ca000 + 0x4fe0
+kdebug> 
+== fix1: logs and checkfs -c /boot after the reset
+cat: /boot/home/pwsoak.log: No such file or directory
+bash: /boot/home/nf/ckboot.sh: No such file or directory

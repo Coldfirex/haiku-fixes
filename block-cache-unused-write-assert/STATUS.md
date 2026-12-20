@@ -239,3 +239,21 @@ So the light soak on this stack is blocked by two FAT bugs before it can show an
 base, 0/2 with v3 but both v3 runs ended in the fsync deadlock). Next: the same A/B with the fsync fix in both
 (bfz, queued on VM 108 after bfs-reset); it also tests that fix. evidence/
 ab-main1593-1615-v3-fatlite-108-x86_64-2026-12-20.txt
+
+## Light-soak A/B with the FAT fsync fix, 2026-12-20 (VM 108 x86_64, bfz; stopped early)
+Base kernel cf998175 (main + #1593 + #1615 + fsync fix), fix kernel 3e31ec0c (+ v3); bfs 83642875, fat 995947c6.
+base1: FAT double-free panic after 3 min; fix1: the same panic after 6 min (usemap_free <- freeclusterchain).
+checkfs -c /boot exit 0 before both. The run was stopped after fix1: during its post-reset step a newly cloned VM
+briefly took VM 108's address, so that step ran on the wrong VM (it only failed to find its files). VM 108
+rolled back and checked. No fsync hang in either run, but each ran only a few minutes.
+Evidence: evidence/ab-bfz-108-x86_64-2026-12-20-partial.txt.
+
+## Real hardware, 2026-12-20 (Dell laptop x86_64, NVMe /boot + USB 2 TB disk with an 8 GiB FAT32 partition)
+Fix kernel 96013445 (same tree as bfz fix, built separately), bfs 83642875, fat 995947c6, packed into the stock
+3092 package and proven loaded (md5). revio FAT alone 10 min + FAT and /boot 10 min: ended normally, /boot passed
+2/2, FAT 1 of 2 failed with EINTR in ftruncate (as on the VMs). Light FAT soak: FAT double-free panic in the
+vnode undertaker after about 2 min (KDL photo, transcribed in the evidence). Same panic as on the base kernels.
+Evidence: evidence/laptop-v3-fsync-2026-12-20.txt.
+Conclusion: the light soak cannot judge v3 until the double-free fix (fat-cluster-double-free, 66a8e8173c) is
+in both kernels. Next: rerun light-soak A/B on VM 108 and the laptop with that fix stacked (plus sysinfo -mem
+samples), and the VM reset loops now find the VM by its MAC.

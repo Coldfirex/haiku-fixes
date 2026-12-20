@@ -63,3 +63,10 @@ Evidence: evidence/ab-108-x86_64-{base,fix}-2026-12-18.txt. 32-bit A/B running o
 Evidence: evidence/ab-109-x86_gcc2-{base,fix}-2026-12-19.txt.
 Both architectures now pass the light soak. Next: full FAT soak (with revio/memory phases), REVIEW.md,
 completeness review, PR.md.
+
+## Seen on real hardware, 2026-12-20 (laptop x86_64, USB disk 8 GiB FAT32 partition, light soak)
+Same stack from the vnode undertaker (msdosfs_integrity_error <- usemap_free <- freeclusterchain <- detrunc <-
+dosfs_remove_vnode <- free_vnode), on a kernel without this fix (main + #1593 + #1615 + FAT fsync fix + block
+cache v3). Also seen the same day on VM 108 x86_64 with and without v3. Evidence:
+../block-cache-unused-write-assert/evidence/laptop-v3-fsync-2026-12-20.txt.
+Also open: msdosfs_integrity_error() panics although its message says the volume will be switched to read-only.

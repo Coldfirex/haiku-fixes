@@ -43,3 +43,21 @@ and R5OS 9e54dccd99 (both kernel trees): the same undertaker and file_free_fd() 
 ## Next
 A/B on VM 109 (ufx.sh: base bc93-fix vs + this, ut1-remote.sh, 3 runs each), then x86_64, then a wide soak (fd-heavy
 stress-ng: filerace, dentry, open, dup, fork with fds) on both archs, REVIEW.md, real hardware.
+
+## 32-bit A/B, 2026-12-20 (VM 109 x86_gcc2, spinning disk; ufx.sh, ut1-remote.sh, 3 runs each)
+Base = main 5e6e94a9e7 + block cache v3 (bc93-fix), kernel 804281ad; fix = base + this patch, kernel a598646c
+(O_FREE_DIRECTLY in vfs.cpp 0/1; close_fd_index 0x105/0x138 bytes in nm). Same bfs 03eb478a and fat d6c6fd38.
+Each run: revio on the 4 GiB FAT volume alone (10 min), then FAT + /boot together (10 min), 1 s samples.
+FAT + /boot phase, FAT instances failed / lowest FAT free (clusters, start 915449):
+- base: 2/2 min 358125, 1/2 min 522232, 2/2 min 653304 (one ENOSPC, the rest EINTR in ftruncate)
+- fix:  0/2 min 784376, 0/2 min 653304, 1/2 min 653304 (EINTR in ftruncate)
+FAT alone: failures in both (base 1, 2, 0 of 2; fix 2, 1, 0 of 2), all EINTR in ftruncate: a separate
+issue, not the undertaker (FAT free never drops below one live file there). /boot instances passed 6/6 in both.
+So with the fix, FAT space no longer drops below what the live files hold, and the only ENOSPC was on base.
+checkfs -c /boot exit 0 before every run (0 not allocated, 0 already set; "1060454 blocks could be freed" is the
+same on every run and on the stock image). No panics, no hangs. VM rolled back, snapshot deleted.
+Evidence: evidence/ab-ufx-109-x86_gcc2-2026-12-20.txt.
+
+## Next
+x86_64 A/B on VM 108; look at the EINTR from ftruncate on FAT (separate); wide fd soak on both archs;
+REVIEW.md; real hardware.
