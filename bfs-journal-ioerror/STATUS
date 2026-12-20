@@ -252,3 +252,7 @@ NEXT for step 2: real kernel + QEMU blkdebug (template: merged/nvme-request-doub
   Caveat: the xattr runs end in 0 s (the same in #1718's soak evidence); the stressor most likely does not run on RenkuOS, and the script's tail -2 hides why. Count it as not tested here.
   Left for step 5: the same soak + fsync check on 32-bit (VM 109, together with the step 3 crash series), then REVIEW.md, duplicate check and PR.md.
   Evidence: evidence/step5-fsync-soak-vm108-2026-12-20/.
+
+2026-12-20 10:45 DUPLICATE CHECK (existing-prs): RenkuOS/Source PRs by others for "bfs read-only", "bfs write error", "bfs I/O error", "journal failed", "log write", "journal": none (only #964, volume grow, merged). My own open BFS PRs: none handle a failed log write; #1572 (undo a failed deletion in the VFS) touches Inode.cpp/h and kernel_interface.cpp too: check with merge-tree when the PR is opened.
+  Haiku master Journal.cpp (last change 4bfbe9e3c7, 2026-11-17, "owner could be null in Unlock()", Gerrit 10249): still the "backup plan" TODO, panic("no space in log after sync"), and writev_pos() < 0 with FATAL only. Open Gerrit changes touching Journal.cpp: 10064 (bfs resize) and the old 950: neither about write errors.
+  R5OS (distro/kernel overlay Journal.cpp) and air/OS (airos-works/haiku): the same three spots unchanged; air/OS bfs_fsync() also returns Inode::Sync()'s status on read-only volumes. No duplicate.
