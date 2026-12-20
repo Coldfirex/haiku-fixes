@@ -29,7 +29,7 @@ Revert the commit; nothing depends on it and nothing outside the kernel changes.
 | x86_64 VM: soak | | TODO |
 | x86 gcc2 VM: build + the same test | | TODO |
 
-Laptop: Dell XPS 15 9560 (x86_64, 32 GB), stock build 3092 with the kernel from main 76688df9fd + #1592 (without) and + this commit (with); loaded md5s checked after each restart. mremap, mmapfork, munmap and exec are skipped by stress-ng on RenkuOS with both kernels.
+Laptop: Dell XPS 15 9560 (x86_64, 32 GB), stock build 3092 with the kernel from main 76688df9fd + #1592 (without) and + this commit (with); loaded md5s checked after each restart. (#1592 only changes how the block cache ends a failed read, which these tests do not hit; the VM runs use main without it as the "without" kernel.) mremap, mmapfork, munmap and exec are skipped by stress-ng on RenkuOS with both kernels.
 
 Assisted-by: Claude Opus 5.5
 
