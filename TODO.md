@@ -373,9 +373,9 @@ only after the fixes it needs). Order:
 2. Not submitted, must go first:
    a. vfs-notifier-vnode-free (perf-scaling): open question in its STATUS.
    b. page-writer-failed-writes (nvmm-audit since 2026-12-19): x86_64 and
-      32-bit soaks done; left: unplug test of the 12-17 version, rebase on
-      #1593 (same lines), REVIEW.md, duplicates, PR.md. No code overlap with a.
-      Overlaps vm_page_writer.cpp with file-cache-disable-endless-flush.
+      done: x86_64 joint unplug (j108), review, duplicates, rebase on #1593.
+      Left: the 32-bit joint run, waiting on a. Overlaps vm_page_writer.cpp
+      with file-cache-disable-endless-flush and #1757 (see its STATUS).
    c. bfs-journal-ioerror (headless-boot), on #1718: without it the joint
       set panicked 5 of 5 ("last transaction still open").
       READY for the joint tree (2026-12-20): bfs-journal-ioerror-v5 at

@@ -162,39 +162,14 @@ results and the per-kernel tallies (t177-t184) are void; the AHCI register-read 
 The short-write counts and the failed-page log counts came from finished runs and stand.
 Evidence: page-writer-failed-writes/evidence/t184-t185-trfs-harness-2026-12-20.txt.
 
-## 2026-12-21: base and overlap check (nvmm-audit)
-The patch applies to #1593's head (its intended base), not to main 1c67d1c1fa alone (#1593 still open, 1 of 2 approvals
-pending). It conflicts textually with my #1757 (page-writer-truncated-transfer) in PageWriteTransfer::SetStatus():
-#1757 adds "&& the transfer stops before fCache->virtual_end" to the short-write test, this patch changes its result from
-B_ERROR to B_PARTIAL_WRITE. They combine without a semantic clash: a short write that stops before the end of the cache
-gets B_PARTIAL_WRITE; one that reaches the (truncated) end succeeds. Whichever goes second rebases to that combined
-condition (and gets its own run of the trfs test that #1757 was checked with). #1593 and #1757 merge with each other cleanly.
-Still open for this item: unplug test of the 12-17 version, REVIEW.md, duplicate search, PR.md refresh.
-
-## Duplicate check, 2026-12-21
-RenkuOS PRs (WaitIfOverQuota, page writer, B_PARTIAL_WRITE, modified queue, failed writes): related but not the same:
-my merged #960 (fair-share quota wait) and #1085 (write the pending gap before waiting), my open #1593 (base) and #1757
-(see above), idumych's open #1726 (vm_page.cpp only: page out while threads wait for pages; no overlap). Main 1c67d1c1fa:
-file_cache.cpp:869 still waits with timeout 0 and WaitIfOverQuota() has no failure exit. haiku/haiku, airos-works/haiku,
-r5-operating-system/r5os: no PR or commit on WaitIfOverQuota failing (haiku 3a2a886f5a is an unrelated unlock order).
-No duplicate.
-
-## REVIEW.md pass, 2026-12-21 (nvmm-audit, patch as in this folder, base #1593)
-Intake: Signed-off-by + Assisted-by present; no new file. Size: 2 files, +91/-11: normal review. Class: src/system/kernel/vm
-= high-risk: 2 approvals, real hardware + stress + revert plan (PR.md has one; real hardware = the unplug test, open).
-Section 9:
-- 1 error paths: the new early return in WaitIfOverQuota() leaves with the ConditionVariableEntry still added; its
-  destructor removes it (same as the existing timeout return). No allocation added.
-- 2 locks: _IsFailing()/_SetFailedPages() take fLock (InterruptsSpinLocker) like IsOverQuota(); WaitIfOverQuota() holds
-  no lock at that point (IsOverQuota() released it), _PageWriter() calls them unlocked. No sleep under the spinlock; the
-  new snooze() is outside any lock. No lock across a callback.
-- 3 teardown/hot-unplug: this is the unplug case; a device that comes back ends the failing state with its first
-  written page (_SetFailedPages(0) path through failedPages != numPages).
-- 4 lifetimes: nothing stored. 5 untrusted input: none. 6 widths: page_num_t arithmetic, min_c(fUnwritablePages, fCount)
-  guards the subtraction; formats B_PRIu32 for uint32. 7 endianness: n/a. 8 ABI: ModifiedPageQueue is kernel-private, not
-  allocated by add-ons (unlike IOSchedulerSimple): new fields are fine.
-- Note, not a blocker: PageWriterRun::Go() counts B_PARTIAL_WRITE (a truncate race) as failed too, unlike
-  vm_page_write_modified_page_range(); it only matters if every page of every run is cut short for 5 s while also half
-  the queue: not reachable by a truncate race. With #1757 such writes succeed anyway.
-80 columns: OK (0 lines over). Result: no blocker; open = the unplug test, PR.md refresh, rebase to the combined
-SetStatus() condition if #1757 merges first.
+## 2026-12-21 (nvmm-audit): rechecks, nothing new to do here
+I worked from a stale TODO line and repeated the 2026-12-19 duplicate search and REVIEW.md pass: same results (no duplicate;
+no blocker, the B_PARTIAL_WRITE-in-Go() point is the one already noted above). New: my #1757 (page-writer-truncated-transfer)
+also changes PageWriteTransfer::SetStatus(); combined, a short write that stops before fCache->virtual_end gets
+B_PARTIAL_WRITE and one that reaches the cut end succeeds. Whichever goes second takes that condition. The patch still applies
+to #1593's head (cb4b69bda9); #1593 and #1757 merge with each other cleanly.
+Built on VBox (lapn b228, not run): #1593 head + this + usb-disk-removed-request + io-scheduler-notifier-teardown +
+vfs-unmount-root-ref + vfs-notifier-vnode-free, x86_64: 0 warnings in changed files, kernel 936c7b7e. It lacks the BFS chain, and
+the set panicked 5 of 5 without it (bfs-journal-ioerror STATUS), so it's not an unplug-test kernel.
+Still the only open item: the 32-bit #1448 joint run (unplug + soak, full checkfs), which waits for vfs-notifier-vnode-free
+(perf-scaling, 1 refcount panic in 4 runs, "no PR while this is open").
