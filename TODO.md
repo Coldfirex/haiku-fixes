@@ -614,6 +614,11 @@ recovered fully (8 files md5 OK, new write, unmount), no panic. Not reproduced t
 failed with "Device timeout"; afterwards all reads OK, a new 8 MiB file written and read back the same,
 unmount OK (a first "busy" was the test's own writer still running). x86_64 recovers. VM 109 next.
 Owner since 2026-12-19: nvmm-audit (handed over by perf-scaling, part of their disk/USB hang work). Script: perf-scaling S1/ahcito.sh.
+2026-12-21 t238 VM 109 (x86_gcc2, stock 3092), 300 s at 512 B/s: 16 device timeouts (8 aborts each of 0x25 reads and 0x35 writes, port
+reset after each), 2 dd reads failed "Device timeout", sync: "device 8 couldn't sync"; afterwards all 8 files md5 OK, new 8 MiB file written
+and read back the same, unmount at once; 0 PANIC/ASSERT/deadbeef in the serial log. 32-bit recovers too: a slow disk does not
+reproduce the 12-16 failure. What differed then: the whole VM sat in KDL for minutes during a checkfs read, then `co`. Next:
+that literally (Alt+SysRq+D during checkfs -c on the scratch disk, a few minutes, co). Evidence: nvmm-audit/ahci-timeout/.
 - BFS: a repairing checkfs can leave blocks of files that grow meanwhile marked as free (fuzz/bfs/repair-misses-growing-files)
 - **BFS panics when one block can't be written:** "could not write back 2 blocks" ~1780 times, then PANIC "no space in log after sync (8 for 1020 blocks)!" in bfs_create() (perf-scaling, VM 108, blkdebug bad sector; evidence submitted/block-cache-failed-read/evidence/journal-panic-bad-sector-108-x86_64.txt). Journal waits for blocks that can never be written. Taken by headless-boot: bfs-journal-ioerror-1448 (_FailTransaction(), fixup be1129769f), see bfs-journal-ioerror/STATUS.
 - **FAT deadlock between sync and the page writer** (perf-scaling, found 2026-12-17): dosfs_sync() holds pm_fatlock while it writes file data; the page writer holds a file map and wants pm_fatlock. Same in Haiku, air/OS, R5OS. Plan in fat-sync-deadlock/STATUS.md.

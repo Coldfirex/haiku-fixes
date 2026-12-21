@@ -1,0 +1,59 @@
+# t238 VM 109 (x86_gcc2, stock 3092), perf-scaling's ahcito (sata0 BFS, 8 x 64 MiB files, raw readers + sync writer), sata0 throttled to 512 B/s for 300 s, 2026-12-21
+PREP-DONE (files written, volume remounted, cache cold)
+raw readers and a sync writer running
+throttle on 16:22:48: 512, for 300 s
+throttle off 16:27:50: 0
+ 16:28:22  up  0:07,  0 users,  load average: 0.00, 0.06, 0.04
+read errors: 2, error lines: 4
+dd: error reading '/dev/disk/scsi/0/0/0/raw': Device timeout
+READERR 16:25:30
+dd: error reading '/dev/disk/scsi/0/0/0/raw': Device timeout
+READERR 16:28:11
+2026-12-21 16:27:10 KERN: ahci: ExecuteAtaRequest port 0: device timeout
+2026-12-21 16:27:10 KERN: ahci: sata_request::abort called for command 0x25
+2026-12-21 16:27:30 KERN: ahci: Probe: port 0 link speed 1.5Gb/s
+2026-12-21 16:27:30 KERN: ahci: ExecuteAtaRequest port 0: device timeout
+2026-12-21 16:27:30 KERN: ahci: sata_request::abort called for command 0x25
+2026-12-21 16:27:51 KERN: ahci: Probe: port 0 link speed 1.5Gb/s
+2026-12-21 16:27:51 KERN: ahci: ExecuteAtaRequest port 0: device timeout
+2026-12-21 16:27:51 KERN: ahci: sata_request::abort called for command 0x25
+2026-12-21 16:28:11 KERN: ahci: Probe: port 0 link speed 1.5Gb/s
+2026-12-21 16:28:11 KERN: ahci: ExecuteAtaRequest port 0: device timeout
+2026-12-21 16:28:11 KERN: ahci: sata_request::abort called for command 0x25
+2026-12-21 16:28:11 KERN: sync: device 8 couldn't sync: Device timeout
+/ahcito/f1: OK
+/ahcito/f2: OK
+/ahcito/f3: OK
+/ahcito/f4: OK
+/ahcito/f5: OK
+/ahcito/f6: OK
+/ahcito/f7: OK
+/ahcito/f8: OK
+new file:
+write-ok
+left running:
+unmounted (try 1)
+new file reads back the same
+unmounted at the end
+     16 ahci: ExecuteAtaRequest port 0: device timeout
+     16 ahci: Probe: port 0 link speed 1.5Gb/s
+      8 ahci: sata_request::abort called for command 0x25
+      8 ahci: sata_request::abort called for command 0x35
+      2 ahci: sg_memcpy phyAddr 0x1fd33788, size 7
+      2 ahci: sg_memcpy phyAddr 0x1fd337d8, size 7
+      1 ahci: sg_memcpy phyAddr 0x1fd33884, size 32
+      1 ahci: sg_memcpy phyAddr 0x1fd338d4, size 32
+      1 ahci: sg_memcpy phyAddr 0x1fd33924, size 64
+      1 ahci: sg_memcpy phyAddr 0x1fd33924, size 8
+      1 ahci: sg_memcpy phyAddr 0x1fd33974, size 64
+      1 ahci: sg_memcpy phyAddr 0x1fd33974, size 8
+      1 bfs: mounted "ahcito" (root node at 524288, device = /dev/disk/scsi/0/0/0/raw)
+== leave VM as it is for a look? set KEEP=1
+rolled back
+cannot delete 'args' - not set in current configuration!
+`-> pre-base-update-claude      2026-12-07 12:15:5
+ `-> current                                      
+plain 3092 again
+AHCITO-DONE
+after: kernel b4583a43 (want b4583a43), snapshot/args/serial left: 0 0 0  (want 0 0 0)
+T238END
