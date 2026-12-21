@@ -137,3 +137,10 @@ Open: completeness review (in progress), REVIEW.md pass, t220 (32-bit), t221 (US
   still allocate enough; only non-virtual private methods added.
 - 9.9 foreign idioms: provenance stated (air/OS). 9.10: reproduction (t213 2/6 panics) + after-fix runs.
 Result so far: no blocker; open = tests (t220, t222, laptop) and the PR text.
+
+## t221, VM 110 + emulated USB disk, air/OS kernel (69f3dd61), 2026-12-20 (evidence/t221-vm110-usb-airos.txt)
+B1 trfs 600 s + iomix (ended at 7 min, no #1756 in this kernel as in t215) + hdd 600 s; B2, B3 trfs 600 s. All checkfs 0,
+"usb_disk scheduler" in wait after each (256-437 s kernel time), serial 37989 lines, 0 PANIC. Caveat: kernel with the
+added field and stock drivers (see the class-size note); t222 repeats this on the four-commit kernel bf2e762e.
+Also: branch applies cleanly to main 1c67d1c1fa (no device_manager changes since fbc6824e22). Duplicate search again
+(RenkuOS PRs: IOSchedulerSimple, 14869, "no more requests for owner", "I/O scheduler"; haiku PRs): none.
