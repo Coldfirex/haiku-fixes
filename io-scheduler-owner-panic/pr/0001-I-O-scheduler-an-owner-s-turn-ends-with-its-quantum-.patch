@@ -1,0 +1,272 @@
+From fc8ed6ef09cd8cad65b266fe2f2dbdab1e9c2def Mon Sep 17 00:00:00 2001
+From: jmgasper <jmgasper@gmail.com>
+Date: Tue, 24 Nov 2026 13:32:51 +1100
+Subject: [PATCH 1/3] I/O scheduler: an owner's turn ends with its quantum
+ (writes starved behind the page writer, airos-works/haiku#152)
+
+IOSchedulerSimple serves the threads that have requests queued in turn,
+a quantum of 512 KiB each. Since upstream's e6155d0411 (the marker keeps
+the place in the owner list after every iteration, not only when the
+owner is about to go) each iteration started by stepping from the marker
+to the owner it had stopped at and giving it a new quantum. The turn
+passed on only when that owner had nothing queued at that moment.
+
+usb_disk's scheduler has a single DMA buffer, so an iteration is one
+operation there, and a quantum was never used up. The page writer keeps
+two runs in flight (airos-works/haiku#103) and has something queued for as long as pages
+are being modified: it had the disk to itself until it paused. The block
+cache's writer and the journal waited in the queue, and a thread that
+ends a transaction waits for the block writer with the journal locked
+(cache_end_transaction()), so every create, unlink and fsync() on the
+volume stopped while a program went on rewriting a file. The drivers
+with more buffers (mmc_disk 16; scsi_disk and virtio_block 1024) gave
+the same owner a new quantum with every iteration as well.
+
+The cubie image is the one image the CI's smoke test boots from a disk
+it writes to (the ISOs run on write_overlay, where
+fragmented_write_test's 2500 operations never reach the stick), which is
+why only its job failed. Stacks of a stalled run: a metadata thread in
+Journal::_WriteTransactionToLog -> cache_end_transaction with the
+journal's lock, the others waiting for that lock, "block notifier/
+writer" in BlockWriter::Write -> writev_pos -> IORequest::Wait, the
+page writer in PageWriterRun::Finish. QEMU's trace of the stick: 450 to
+570 writes a second, all of them pages of the test's files. Counted in
+the scheduler: 463 to 506 iterations a second of one operation each, all
+of the page writer's thread, with two or three other owners waiting in
+every one of them, for eight seconds on end.
+
+- The turn survives the end of an iteration: the marker goes in front of
+  the owner that has quantum left, which goes on with what is left if it
+  is still there, and behind the one whose quantum is used up.
+- An operation takes at least an eighth of a quantum: a command has a
+  fixed cost, and a page per extent made 128 commands of one turn.
+- An owner with nothing more to add passes the turn on within the
+  iteration. That ended the iteration (and the next one began with the
+  same owner), with operations and buffers to spare.
+
+Cubie image 20261123-1125 (c1e4517e23) in QEMU as the smoke test boots
+it (virt, TCG, the image as a USB 3 stick), its haiku package replaced,
+host load 12 to 55:
+- before (the image's kernel, and c1e4517e23 built here): 0 to 102
+  metadata operations in the 10 s, and in every run none for the last
+  5 to 10 s (10 runs: 2 FAIL, the others ended inside the 8 s allowed);
+- with the page writer fix of airos-works/haiku#146 alone (8e4cf38eac): the same, 4 of 4
+  runs without an operation for 5.5 to 7.8 s;
+- with this on top of it: 21 to 152 operations, the longest time without
+  one 1.3 to 3.5 s (12 runs, all PASS, the other guest tests too; 13
+  more before the rebase, 13 to 120 operations).
+The same test for 20 s on a second disk of the x86_64 image (KVM): a USB
+stick FAILs 2 of 4 runs before, 4 of 4 with airos-works/haiku#146 alone, 0 of 5 with
+both; a SATA disk 1 of 6 before, 1 of 5 with this alone (that is airos-works/haiku#146's
+stall), 0 of 8 with both.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+Ported-from: airos-works/haiku 75517b5ab413 src/system/kernel/device_manager (IOSchedulerSimple.cpp, IOSchedulerSimple.h)
+Ported-from-license: MIT
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <EMAIL>
+---
+ .../device_manager/IOSchedulerSimple.cpp      | 93 ++++++++++++++++---
+ .../kernel/device_manager/IOSchedulerSimple.h |  3 +
+ 2 files changed, 84 insertions(+), 12 deletions(-)
+
+diff --git a/src/system/kernel/device_manager/IOSchedulerSimple.cpp b/src/system/kernel/device_manager/IOSchedulerSimple.cpp
+index 67235d26a8..1b20fd73bf 100644
+--- a/src/system/kernel/device_manager/IOSchedulerSimple.cpp
++++ b/src/system/kernel/device_manager/IOSchedulerSimple.cpp
+@@ -225,6 +225,12 @@ IOSchedulerSimple::Init(const char* name)
+ 	fMinOwnerBandwidth = fBlockSize * 1024;
+ 	fMaxOwnerBandwidth = fBlockSize * 4096;
+ 
++	// What an operation takes of its owner's quantum at least: a command has
++	// a fixed cost on every device, so an owner of many small operations (the
++	// page writer with a fragmented file, a page per extent) would otherwise
++	// keep a slow device for a hundred commands and more per turn.
++	fMinOperationBandwidth = fMinOwnerBandwidth / 8;
++
+ 	// start threads
+ 	char buffer[B_OS_NAME_LENGTH];
+ 	strlcpy(buffer, name, sizeof(buffer));
+@@ -484,7 +490,7 @@ IOSchedulerSimple::_PrepareRequestOperations(IORequest* request,
+ 				continue;
+ 			}
+ 
+-			off_t bandwidth = operation->Length();
++			off_t bandwidth = _OperationBandwidth(operation);
+ 			quantum -= bandwidth;
+ 			usedBandwidth += bandwidth;
+ 
+@@ -514,7 +520,7 @@ IOSchedulerSimple::_PrepareRequestOperations(IORequest* request,
+ 			return true;
+ 		}
+ 
+-		off_t bandwidth = operation->Length();
++		off_t bandwidth = _OperationBandwidth(operation);
+ 		quantum -= bandwidth;
+ 		usedBandwidth += bandwidth;
+ 
+@@ -526,6 +532,16 @@ IOSchedulerSimple::_PrepareRequestOperations(IORequest* request,
+ }
+ 
+ 
++/*!	What \a operation takes of its owner's quantum and of the iteration: its
++	length, but no less than what a command costs by itself.
++*/
++off_t
++IOSchedulerSimple::_OperationBandwidth(IOOperation* operation) const
++{
++	return max_c((off_t)operation->Length(), fMinOperationBandwidth);
++}
++
++
+ bool
+ IOSchedulerSimple::_CheckAndBlockWrites(IOOperationList& operations, IOOperation* operation)
+ {
+@@ -723,6 +739,10 @@ IOSchedulerSimple::_Scheduler()
+ 
+ 	RequestOwner* owner = NULL;
+ 	off_t quantum = 0;
++	RequestOwner* turnOwner = NULL;
++		// The owner the last iteration stopped at with part of its quantum
++		// left; it sits right behind the marker. Only ever compared: the
++		// owner may be gone by the time the lock is held again.
+ 
+ 	while (!fTerminating) {
+ //dprintf("IOSchedulerSimple::_Scheduler(): next iteration: request owner: %p, quantum: %lld\n", owner, quantum);
+@@ -735,8 +755,26 @@ IOSchedulerSimple::_Scheduler()
+ 		off_t iterationBandwidth = fIterationBandwidth;
+ 
+ 		if (owner == NULL) {
+-			owner = fActiveRequestOwners.GetPrevious(&marker);
+-			quantum = 0;
++			// Go on where the last iteration stopped: with the owner behind
++			// the marker and what is left of its quantum, if it is still
++			// that owner. Giving it a new quantum with every iteration, as
++			// this did before, means that the turn never passes on while the
++			// owner has something queued whenever an iteration starts. With a
++			// device that takes one operation per iteration (usb_disk has a
++			// single DMA buffer) that is all a busy owner needs: the page
++			// writer, with two runs in flight, kept the disk for as long as
++			// pages were being modified, and the block cache's writer and the
++			// journal (and with them every fsync() and every change of a
++			// directory) waited for it to pause (airos-works/haiku#152).
++			RequestOwner* next = fActiveRequestOwners.GetNext(&marker);
++			if (turnOwner != NULL && next == turnOwner
++				&& quantum >= (off_t)fBlockSize) {
++				owner = next;
++			} else {
++				owner = fActiveRequestOwners.GetPrevious(&marker);
++				quantum = 0;
++			}
++			turnOwner = NULL;
+ 			fActiveRequestOwners.Remove(&marker);
+ 		}
+ 
+@@ -747,10 +785,18 @@ IOSchedulerSimple::_Scheduler()
+ 			}
+ 		}
+ 
++		// An iteration takes operations from the active owners in turn, a
++		// quantum each, until its bandwidth is used up, the operations or DMA
++		// buffers run out, or no owner has anything left to add.
++		const int32 activeOwnerCount = fActiveRequestOwners.Count();
++		int32 ownersWithoutWork = 0;
++			// the owners in a row that had nothing (more) to add
++
+ 		while (resourcesAvailable && iterationBandwidth >= (off_t)fBlockSize) {
+ //dprintf("IOSchedulerSimple::_Scheduler(): request owner: %p (thread %ld)\n",
+ //owner, owner->thread);
+ 			// Prepare operations for the owner.
++			const int32 previousOperationCount = operationCount;
+ 
+ 			// There might still be unfinished ones.
+ 			while (IOOperation* operation = owner->operations.RemoveHead()) {
+@@ -763,7 +809,7 @@ IOSchedulerSimple::_Scheduler()
+ 
+ 				operations.Add(operation);
+ 				operationCount++;
+-				off_t bandwidth = operation->Length();
++				off_t bandwidth = _OperationBandwidth(operation);
+ 				quantum -= bandwidth;
+ 				iterationBandwidth -= bandwidth;
+ 
+@@ -780,9 +826,9 @@ IOSchedulerSimple::_Scheduler()
+ 					&& iterationBandwidth >= (off_t)fBlockSize) {
+ 				IORequest* request = owner->requests.Head();
+ 				if (request == NULL) {
+-					resourcesAvailable = false;
+-if (operationCount == 0)
+-panic("no more requests for owner %p (thread %" B_PRId32 ")", owner, owner->thread);
++					// All this owner has for now: on to the next one. (This
++					// ended the iteration, and the next one started with
++					// the same owner again.)
+ 					break;
+ 				}
+ 
+@@ -800,15 +846,38 @@ panic("no more requests for owner %p (thread %" B_PRId32 ")", owner, owner->thre
+ 				}
+ 			}
+ 
++			if (!resourcesAvailable) {
++				// This owner goes on in the next iteration.
++				break;
++			}
++
++			if (operationCount != previousOperationCount) {
++				ownersWithoutWork = 0;
++			} else if (++ownersWithoutWork >= activeOwnerCount) {
++				// once around the owners, and nobody had anything to add
++				if (operationCount == 0) {
++					panic("IOSchedulerSimple: no requests for any of the %"
++						B_PRId32 " active owners (owner %p, thread %" B_PRId32
++						")", activeOwnerCount, owner, owner->thread);
++				}
++				break;
++			}
++
+ 			// Get the next owner.
+-			if (resourcesAvailable)
+-				_NextActiveRequestOwner(owner, quantum);
++			if (!_NextActiveRequestOwner(owner, quantum))
++				break;
+ 		}
+ 
+ 		// Since we're going to drop the lock, we have to use the marker to
+-		// keep track of where we are in the ActiveRequestOwners list.
++		// keep track of where we are in the ActiveRequestOwners list: in
++		// front of the owner whose turn it still is, or behind the one whose
++		// quantum is used up.
+ 		if (owner != NULL) {
+-			fActiveRequestOwners.InsertBefore(owner, &marker);
++			if (quantum >= (off_t)fBlockSize) {
++				fActiveRequestOwners.InsertBefore(owner, &marker);
++				turnOwner = owner;
++			} else
++				fActiveRequestOwners.InsertAfter(owner, &marker);
+ 			owner = NULL;
+ 		}
+ 
+diff --git a/src/system/kernel/device_manager/IOSchedulerSimple.h b/src/system/kernel/device_manager/IOSchedulerSimple.h
+index 6d70f02c0a..b678e01ee8 100644
+--- a/src/system/kernel/device_manager/IOSchedulerSimple.h
++++ b/src/system/kernel/device_manager/IOSchedulerSimple.h
+@@ -67,6 +67,8 @@ private:
+ 									IOOperationList& operations,
+ 									int32& operationsPrepared, off_t quantum,
+ 									off_t& usedBandwidth);
++			off_t				_OperationBandwidth(IOOperation* operation)
++									const;
+ 			bool				_CheckAndBlockWrites(IOOperationList& operations, IOOperation* operation);
+ 			void				_RemoveWriteBlocksForOperation(IOOperation* operation);
+ 			void				_SortOperations(IOOperationList& operations,
+@@ -101,6 +103,7 @@ private:
+ 			off_t				fIterationBandwidth;
+ 			off_t				fMinOwnerBandwidth;
+ 			off_t				fMaxOwnerBandwidth;
++			off_t				fMinOperationBandwidth;
+ 	volatile bool				fTerminating;
+ };
+ 
+-- 
+2.56.1.windows.2
+

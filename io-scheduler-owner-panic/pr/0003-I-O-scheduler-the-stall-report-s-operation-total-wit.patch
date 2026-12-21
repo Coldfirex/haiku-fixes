@@ -1,0 +1,40 @@
+From 565e34337719b2e6cadfa97ae71f1e3a63462786 Mon Sep 17 00:00:00 2001
+From: jmgasper <jmgasper@gmail.com>
+Date: Wed, 2 Dec 2026 18:57:59 +1100
+Subject: [PATCH 3/3] I/O scheduler: the stall report's operation total without
+ a DMA resource (airos-works/haiku#269)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Ported-from: airos-works/haiku a81afd593daf src/system/kernel/device_manager (IOSchedulerSimple.cpp)
+Ported-from-license: MIT
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <EMAIL>
+---
+ src/system/kernel/device_manager/IOSchedulerSimple.cpp | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/src/system/kernel/device_manager/IOSchedulerSimple.cpp b/src/system/kernel/device_manager/IOSchedulerSimple.cpp
+index 8925aedf1f..8f411f23d2 100644
+--- a/src/system/kernel/device_manager/IOSchedulerSimple.cpp
++++ b/src/system/kernel/device_manager/IOSchedulerSimple.cpp
+@@ -693,6 +693,8 @@ IOSchedulerSimple::_DumpStall(const Stall& stall, bool resourcesAvailable,
+ 	uint32 buffers = fDMAResource != NULL ? fDMAResource->BufferCount() : 0;
+ 	uint32 bounceBuffers = fDMAResource != NULL
+ 		? fDMAResource->BounceBufferCount() : 0;
++	// Init() allocates one operation per DMA buffer, or 16 without them.
++	uint32 operationTotal = fDMAResource != NULL ? buffers : 16;
+ 
+ 	dprintf("I/O scheduler %s %" B_PRId32 ": %" B_PRId64 " iterations in a "
+ 		"row started no operation (resources %s): %" B_PRId32 " active "
+@@ -701,7 +703,7 @@ IOSchedulerSimple::_DumpStall(const Stall& stall, bool resourcesAvailable,
+ 		B_PRIu32 ", %" B_PRId32 " write blocks, %" B_PRId32 " pending\n",
+ 		Name(), ID(), stall.iterations,
+ 		resourcesAvailable ? "available" : "used up", owners,
+-		fUnusedOperations.Count(), buffers, freeBuffers, buffers,
++		fUnusedOperations.Count(), operationTotal, freeBuffers, buffers,
+ 		freeBounceBuffers, bounceBuffers, fWriteBlocks.Count(),
+ 		fPendingOperations);
+ 
+-- 
+2.56.1.windows.2
+
