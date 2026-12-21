@@ -101,3 +101,13 @@ bfs.fix 712df768, 0 bfs warnings. B1 (trfs first) and B2 (trfs): both panicked a
 the stock system did not come up after the snapshot restart (boot reached package_daemon / virtio_net, then silent, CPUs
 idle, no panic); fine on the next boot.
 Next: t227 = the same on main + #1758 + the I/O scheduler PR branch, cycles first.
+
+## t227, VM 109 32-bit kernel-side soak, 2026-12-21 (evidence/t227-vm109-32bit-soak.txt)
+Kernel 28581ec6 = main 1c67d1c1fa + #1758 + the I/O scheduler PR branch (markers: dma 1, scheduler panic 0, field 0, 5
+commits), bfs.fix 712df768 (0 warnings), built on the VM. B1: 40 mkfs/mount/copy/compare/checkfs cycles (block size 1-8
+KiB): 0 problems; trfs 600 s checkfs 0; hdd fsync 600 s checkfs 0. B2: trfs 600 s checkfs 0. Serial 72182 lines, 0 PANIC.
+Rollback clean. Caveat for t225 and t227 cycles: the tree compare used "find | xargs md5sum", which skips files with
+spaces in their names (Pe's extensions: ~10 of 200 files on x86_64, ~10 of 180 on 32-bit) in source and copy alike; all
+other files compared. Fixed to find -print0 | xargs -0 for later runs.
+Both arches done: userland sweep + soak (b224), x86_64 (t225), 32-bit (t227). Next: REVIEW.md pass recheck, rebase onto
+main, PR.
