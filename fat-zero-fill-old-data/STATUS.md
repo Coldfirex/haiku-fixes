@@ -222,5 +222,26 @@ block-cache-unused-write-assert (my v3, 7f6c9a89e1, not submitted yet); the earl
 their base had it. checkfs -c /boot exit 0 after every reset. Rerunning with it stacked (fgzs3-base/fix).
 Evidence: evidence/vm109-v3-on-1593-1657-panics-2026-12-21.txt.
 
+## 32-bit on main + #1593 + #1657 + block cache v3, VM 109, 2026-12-21 08:27-10:03
+base kernel_x86 be2bf679 / fat 293a99fb, fix b3bee897 / 3d19956e; bfs 03eb478a. Proven loaded, source checks ok.
+- base: FAT revio failed 4 of 8 (all EINTR); fix: 0 of 8. /boot 4/4 in both. No panic, no hang.
+- checkfs -c /boot exit 0 (0/0) before every run. Rolled back to stock 3092, snapshot deleted.
+Evidence: evidence/vm109-v3-on-1593-1657-bcv3-2026-12-21.txt.
+
+## REVIEW.md delta for v3 (2026-12-21)
+- §2: 2 files, +81/-27 (file_cache +25/-10 more than v2): normal review, one PR.
+- §3/§4: high-risk path: real hardware (laptop A/B on main+#1593+#1657, incl. the load that hung v2), stress
+  (revio soaks, both archs, no hang), revert plan (PR.md). Tier 1: x86_64 and x86_gcc2.
+- §9: 1 error paths: B_TIMED_OUT only turns into "go on" for a zero fill; other errors still end it; buffer writes
+  unchanged. 2 locks: the cache lock is dropped around the wait as before. 6 widths: bigtime_t literal 1000000.
+  10: reproduction program + A/B numbers in PR.md.
+- Completeness: the one wait site in do_cache_io(); fillOverQuota is per call (local), reset each call.
+- Duplicate check 2026-12-21 07:40: RenkuOS PRs (FillGapWithZeros, zero fill, fill_gap_with_zeros, WaitIfOverQuota,
+  ftruncate EINTR, old data, detrunc): none; main has not touched the two files since d0cd3af7f9 (820aa20b58).
+  Merges cleanly with my open #1593, #1657, #1615, #1658, #1711.
+- PR checklist: no new files (no SPDX), 80 columns, comments accurate, Assisted-by + Signed-off-by in both commits.
+- Not run with v3 on 32-bit: the fatgap program (run with v2 on both archs: 0 old data); v3 differs only once the
+  wait times out.
+
 ## Next
-32-bit A/B on main + #1593 + #1657 + block cache v3 (running); then PR.md numbers, REVIEW.md delta, PR.
+Open the PR (depends on #1593 and #1657); later: BFS's ignored fill error (separate); block cache v3 PR.

@@ -1,0 +1,62 @@
+base: _dosfs_undo_grow 0, fillOverQuota 0
+base: undo_grow in fat 0
+fix: _dosfs_undo_grow 4, fillOverQuota 3
+fix: undo_grow in fat 1
+BUILT base kernel be2bf679 bfs 03eb478a fat 293a99fb
+BUILT fix kernel b3bee897 bfs 03eb478a fat 3d19956e
+    upgrade package haiku-r1~beta6_hrev60072_3092-1 to r1~beta6_hrev60072_3092-9463 from local file
+== base1: checkfs -c /boot before
+	0 blocks not allocated,
+	0 blocks already set,
+checkfs exit 0
+== base1: start 08:27:47 kernel be2bf679
+base1: end after 19 min
+   FAT free: start 1046522 min 653304 samples 557
+   uts-fat-alone-fat.log: skipped: 0;passed: 0;failed: 2: revio (2);
+stress-ng: fail:  [439] revio: ftruncate failed, errno=-2147483638 (Interrupted system call)
+stress-ng: fail:  [440] revio: ftruncate failed, errno=-2147483638 (Interrupted system call)
+   FAT free: start 915449 min 653304 samples 504
+   uts-fat-and-boot-boot.log: skipped: 0;passed: 2: revio (2);failed: 0;
+   uts-fat-and-boot-fat.log: skipped: 0;passed: 1: revio (1);failed: 1: revio (1);
+stress-ng: fail:  [8857] revio: ftruncate failed, errno=-2147483638 (Interrupted system call)
+== base2: checkfs -c /boot before
+	0 blocks not allocated,
+	0 blocks already set,
+checkfs exit 0
+== base2: start 08:51:50 kernel be2bf679
+base2: end after 19 min
+   FAT free: start 1046522 min 653304 samples 563
+   uts-fat-alone-fat.log: skipped: 0;passed: 1: revio (1);failed: 1: revio (1);
+stress-ng: fail:  [439] revio: ftruncate failed, errno=-2147483638 (Interrupted system call)
+   FAT free: start 915449 min 653304 samples 505
+   uts-fat-and-boot-boot.log: skipped: 0;passed: 2: revio (2);failed: 0;
+   uts-fat-and-boot-fat.log: skipped: 0;passed: 2: revio (2);failed: 0;
+08:56:15 free 784376 live_kib 12 undertaker wait_3092
+    upgrade package haiku-r1~beta6_hrev60072_3092-9463 to r1~beta6_hrev60072_3092-9464 from local file
+== fix1: checkfs -c /boot before
+	0 blocks not allocated,
+	0 blocks already set,
+checkfs exit 0
+== fix1: start 09:16:30 kernel b3bee897
+fix1: end after 19 min
+   FAT free: start 1046522 min 653304 samples 559
+   uts-fat-alone-fat.log: skipped: 0;passed: 2: revio (2);failed: 0;
+   FAT free: start 915449 min 653304 samples 492
+   uts-fat-and-boot-boot.log: skipped: 0;passed: 2: revio (2);failed: 0;
+   uts-fat-and-boot-fat.log: skipped: 0;passed: 2: revio (2);failed: 0;
+== fix2: checkfs -c /boot before
+	0 blocks not allocated,
+	0 blocks already set,
+checkfs exit 0
+== fix2: start 09:40:14 kernel b3bee897
+fix2: end after 20 min
+   FAT free: start 1046522 min 653304 samples 562
+   uts-fat-alone-fat.log: skipped: 0;passed: 2: revio (2);failed: 0;
+   FAT free: start 915449 min 522232 samples 485
+   uts-fat-and-boot-boot.log: skipped: 0;passed: 2: revio (2);failed: 0;
+   uts-fat-and-boot-fat.log: skipped: 0;passed: 2: revio (2);failed: 0;
+rolled back
+stock 3092 again
+FGZ6-109-DONE
+
+[exited with code 0]

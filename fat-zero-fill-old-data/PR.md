@@ -105,7 +105,13 @@ Base = main d0cd3af7f9 + #1593 + #1657, fix = base + this change:
   fix: test program stock: FAT 20 of 20 calls with old data, /boot 1 of 20;
   fix 0 and 0. Soak with the fix: all passed, no hang, no panic;
   `checkfs -c /boot` 0/0 at every stage.
-- VM, x86_gcc2 (spinning disk): see below.
+- VM, x86_gcc2 (spinning disk): on this base, every run (base and fix)
+  panicked within a minute in `block_cache::_GetUnusedBlock()`
+  (`ASSERT FAILED ... block->CanBeWritten()`, or a page fault at 0x8), an
+  unrelated block cache bug I will send separately. With a fix for that
+  added to both: soak, 2 runs each, base FAT revio failed 4 of 8 (`EINTR`),
+  fix 0 of 8; /boot passed in both; no panic, no hang; `checkfs -c /boot`
+  0/0 before every run.
 
 Earlier, on main + #1593 + #1615 + a block cache change, with the first
 version of this change (no one-second limit): VM x86_64 soak base 4 of 8 FAT
