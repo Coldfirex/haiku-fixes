@@ -291,3 +291,7 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | bfs-inode-alloc-in-use | [1502](https://github.com/RenkuOS/Source/pull/1502) | `fc357564` | bfs: don't give a new inode the ID of a vnode in use |
 | sched-mode-root-check | [1297](https://github.com/RenkuOS/Source/pull/1297) | `0aea2e95` | scheduler: only root may change the scheduler mode |
 | sched-latency-core-index | [1296](https://github.com/RenkuOS/Source/pull/1296) | `fae5c233` | scheduler: don't pick a negative core in the latency estimate |
+| signal-actions-signal-lock | [1366](https://github.com/RenkuOS/Source/pull/1366) | `c30e7572` | kernel/signal: protect signal actions with signal_lock |
+| vfs-fd-free-hint | [1403](https://github.com/RenkuOS/Source/pull/1403) | `25cc9934` | vfs: start the search for a free descriptor at the first free slot |
+| libroot-user-mutex-release | [1464](https://github.com/RenkuOS/Source/pull/1464) | `592bc5b6` | user mutexes: unlocking releases the mutex, lockers spin briefly |
+| libroot-rwlock-reader-fast-path | [1465](https://github.com/RenkuOS/Source/pull/1465) | `223b885b` | libroot: let rw_lock readers in without taking the mutex |
