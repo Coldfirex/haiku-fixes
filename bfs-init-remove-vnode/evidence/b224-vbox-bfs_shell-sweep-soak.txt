@@ -1,0 +1,52 @@
+b224, VBox x86_64 (stock 3365), 2026-12-21: bfs_shell built from 76688df9fd + 0014 (test-only: FSSH_FAIL_READS_AFTER=N fails read N+1) + 0016 (test-only: fs_shell's block cache returns a failed read's error like the kernel's instead of fssh_panic); A = that, B = + the fix.
+vbox: 0 76688df9fd 0 
+bv224.sh e03cc415 e03cc415
+0014-fssh-fail-reads.patch 424466c6 424466c6
+0015-bfs-init.patch c428042d c428042d
+0016-fssh-cache-read-error.patch 864fc46b 864fc46b
+marker cache: 1 (want 1)
+marker fix: 1
+warnings: a 0 b 1
+tree back at 76688df9fd, status lines 0
+ea96b343  bfs_shell.A
+52d3fec9  bfs_shell.B
+== 00:01:25 sweep A
+A N=0: exit 1, failed reads 1, bfs: Initializing volume failed: General system error
+A N=1: HANG (killed after 30 s), 
+A N=2: HANG (killed after 30 s), 
+A N=3: HANG (killed after 30 s), 
+A N=4: HANG (killed after 30 s), 
+A N=5: HANG (killed after 30 s), 
+A: 5 hangs in a row, sweep stopped at N=5
+== 00:03:56 sweep B
+B N=0: exit 1, failed reads 1, bfs: Initializing volume failed: General system error
+B N=7: exit 0, failed reads 0, 
+B: N=7 is past the last read of mkfs (exit 0); crashes: 0, hangs: 0
+== 00:03:56 soak B: 300 x (mkfs, files, checkfs, remount checkfs)
+soak B: 300 cycles, problems 0
+== 00:04:28 failing mkfs on B, every N of the sweep x 3
+failing mkfs repeats on B: crashes 0
+BV224END
+tree/procs: 76688df9fd 0 0 
+RB224END
+
+=== 0016-fssh-cache-read-error.patch
+diff --git a/src/tools/fs_shell/block_cache.cpp b/src/tools/fs_shell/block_cache.cpp
+index 6fc8ae2ad4..94ef2758df 100644
+--- a/src/tools/fs_shell/block_cache.cpp
++++ b/src/tools/fs_shell/block_cache.cpp
+@@ -746,8 +746,12 @@ get_cached_block(block_cache* cache, fssh_off_t blockNumber, bool* _allocated,
+ 		if (fssh_read_pos(cache->fd, blockNumber * blockSize, block->current_data,
+ 				blockSize) < blockSize) {
+ 			cache->RemoveBlock(block);
+-			FATAL(("could not read block %" FSSH_B_PRIdOFF "\n", blockNumber));
+-			return fssh_errno;
++			// TEST ONLY: report and return the error, as the kernel's block
++			// cache does, instead of panicking.
++			int error = fssh_errno;
++			fssh_dprintf("could not read block %" FSSH_B_PRIdOFF ": %s\n",
++				blockNumber, fssh_strerror(error));
++			return error != FSSH_B_OK ? error : FSSH_B_IO_ERROR;
+ 		}
+ 	}
+ 
