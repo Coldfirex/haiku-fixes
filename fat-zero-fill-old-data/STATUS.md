@@ -194,6 +194,16 @@ Decision: test and submit this change on top of #1593 + #1657 (it should be merg
 fill can never make that cycle permanent even if they are reverted.
 Evidence: evidence/vm110-v3-main-*.
 
+## v3 A/B on main + #1593 + #1657, VM 110 x86_64, 2026-12-21 (fix run first, KDL capture armed)
+base = main d0cd3af7f9 + #1593 (cb4b69bda9) + #1657 (ae2996735c), kernel 8e1f15bc, fat 5276b2ba; fix = + v3,
+kernel c0228ef7, fat 4e366072; bfs 83642875 (same). Source checks 0/4 and 0/3; proven loaded.
+- fatgap: base FAT 2/20 calls with old data (2 EINTR), BFS 1/20 with old data and NO error (silent); fix 0/20, 0/20.
+- revio soak (FAT 10 min, FAT + /boot 10 min): NO hang in either kernel. fix: FAT 4/4 passed, /boot 2/2.
+  base: FAT 0/4 passed (EINTR, ENOSPC), /boot 2/2. 0 "is busy" lines in both.
+- checkfs -c /boot exit 0 (0 not allocated, 0 already set) before and after each soak. Rolled back, snapshot
+  and serial log removed, VM stopped.
+Evidence: evidence/vm110-v3-on-1593-1657-2026-12-21.txt.
+
 ## Next
-VM 110: v3 A/B on main + #1593 + #1657 (fatgap + revio soak, KDL capture); 32-bit; laptop (incl. revio FAT +
-/boot); REVIEW.md delta; PR search; PR.md (depends on #1593 and #1657).
+Laptop A/B on these binaries (fix kernel c0228ef7: stock 3365 base; fix + revio FAT + /boot, the load that hung);
+32-bit A/B on main + #1593 + #1657; REVIEW.md delta; PR search; PR.md (depends on #1593 and #1657).
