@@ -727,3 +727,8 @@ submitted/page-writer-truncated-transfer/evidence/t205-*, t207-*.
 ## FAT: stress-ng hdd write fails with B_IO_ERROR on the 4 GiB scratch (owner perf-scaling)
 Seen in every fatlite run on VM 110 2026-12-21, base and fix alike. Stock dosfs_write() turns a file_cache_write()
 error with nothing written into B_IO_ERROR; check whether #1772 (review fix) reports the real error (ENOSPC/EINTR).
+
+## BFS: a short or failed write past the end keeps the grown size (owner perf-scaling)
+Inode::WriteAt() sets the new size before file_cache_write() and keeps it when the write is short or fails: the end
+reads old disk data (fatwr B: half-unmapped buffer; A: 16 MiB appends under a timer). Seen on VM 110 2026-12-21.
+Same shape as the #1772 review fix for FAT. Separate BFS change, with the bfs_write_stat FillGapWithZeros item.

@@ -254,3 +254,21 @@ main d0cd3af7f9). Merge after #1593 and #1657.
 Same cycle exists on plain main (VM 110: base and fix both hung; holder syslog_daemon in bfs_write). It is the deadlock
 my open #1593 + #1657 fix; with them no hang on VM, laptop or 32-bit. #1772 (this) bounds the zero fill wait so it
 cannot make the cycle permanent.
+
+## Review by dcbeckman 2026-12-21: CHANGES_REQUESTED, fix written
+dosfs_write() dropped file_cache_write()'s result: (a) a signal before anything was written left *length at the
+full request and write() reported success; (b) after a short write the file kept the full grown size, its end old
+disk data (also without signals: a buffer whose second half is unmapped). Fix (folded into the FAT commit): nothing
+written -> fail and undo the growth; short write -> return what was written and _dosfs_undo_grow() to its end, not
+below the old size. +16/-3 in kernel_interface.cpp, 0 warnings.
+
+Test fatwr.c (scratch dir of this session; the reviewer's two cases): fill and free 1 GiB of 0xAA, then B = 3 appends
+of 2 MiB from a half-unmapped buffer, A = 40 appends of 16 MiB under a 20 ms SIGALRM timer.
+VM 110 x86_64 run 1 (base = main + #1593 + #1657 + #1772 as posted, fix = + review fix; only fat differs,
+4e366072 vs 18a87396):
+- base FAT: B 3/3 WRONG (write returned 1 MiB, size 2 MiB, ~1 MiB of 0xAA at the end); A WRONG (reported 658767872,
+  size 671088640, 1 short write, 480212716 non-0x55 bytes).
+- fix FAT: B 3/3 OK (size 1 MiB, all 0x55); A OK, but the timer cut no write short in that round, so (a) was not
+  exercised: rerun with 5 A rounds queued.
+- BFS (same in both, not changed by this PR): B 3/3 WRONG, A once WRONG (1 short write, 10 MiB of old data at the
+  end). Same bug in Inode::WriteAt(): for the separate BFS change, see TODO.
