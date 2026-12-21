@@ -716,3 +716,14 @@ the page-writer fix, thread "scsi scheduler 1":
   block-cut decision after it are wrong. Same code in Haiku master. Not seen on x86_64 VM 108 (t203) or the laptop.
 Next: reproduce each with tracing (vec list at the ASSERT; owner state at the panic), then fix. Evidence: hf
 submitted/page-writer-truncated-transfer/evidence/t205-*, t207-*.
+
+## Deadlock: write_stat holds the BFS journal while waiting for the modified-page quota (laptop, 2026-12-20 ~21:37)
+Owner perf-scaling (their zero-fill test kernel, revio FAT + /boot). KDL read by nvmm-audit from the user's photos 2026-12-21:
+`mutex <bfs journal>` holder 958, waiters 23 959 74 951 948 163. 958: bfs_write_stat -> Inode::FillGapWithZeros -> cache_io ->
+do_cache_io -> ModifiedPageQueue::WaitIfOverQuota (no timeout, file_cache.cpp:869) with the transaction open. Waiters: stress-ng
+bfs_write/bfs_create -> Transaction::Start; vnode undertaker 23: free_vnode -> bfs_remove_vnode -> Transaction::Start. Both disk
+page writers (nvme 32, usb 35) in _PageWriter -> VMVnodeCache::AcquireUnreferencedStoreRef -> vfs_get_vnode -> get_vnode ->
+dprintf ("vnode is busy" flood): the vnode the undertaker holds busy. Cycle: journal -> quota -> busy vnode -> journal.
+To check: whether main (without the zero-fill change) has it too; page-writer-failed-writes's 5 s quota exit would break it, but a
+write_stat that waits for the quota inside a transaction is the root (FillGapWithZeros before the transaction, or no quota wait
+inside one). Photos stay local (hf is public).
