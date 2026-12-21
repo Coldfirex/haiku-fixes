@@ -8,7 +8,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | Folder | RenkuOS PR | Subject | Notes |
 |---|---|---|---|
 | http-auth-same-origin | [1459](https://github.com/RenkuOS/Source/pull/1459) | libnetservices: keep request credentials to the URL's origin | services kit audit S3; was held until #1293 merged |
-| registrar-stale-gui-context | [1433](https://github.com/RenkuOS/Source/pull/1433) | registrar: don't hang on shutdown after an app_server restart | headless boot follow-up; desktop shutdown hang after an app_server restart; depends on #1362 |
 | bfs-aborted-remove | [1572](https://github.com/RenkuOS/Source/pull/1572) | bfs: undo a failed deletion in the VFS, too | laptop assertion 2026-12-17; one mv panics main without any I/O error |
 | block-cache-failed-read | [1592](https://github.com/RenkuOS/Source/pull/1592) | block_cache: finish a block's read when it fails, too | image cut while in use: unmount hung in block_cache_delete(); waiters, blkdebug bad sector |
 | page-writer-unwritable-rest | [1593](https://github.com/RenkuOS/Source/pull/1593) | kernel/vm: page writer rests when it can write nothing | stress-ng revio hangs /boot within 30 s; air/OS 8e4cf38eac part 1 |
@@ -19,7 +18,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | bfs-create-entry-cache | [1737](https://github.com/RenkuOS/Source/pull/1737) | bfs: don't cache the ID of a file that wasn't created | racing creates: open() B_ERROR 138-209 per round -> 0-7, bad inode ids -> 0, x86_64 + x86 gcc2, soak clean |
 | vfs-entry-cache-stale-hit | [1738](https://github.com/RenkuOS/Source/pull/1738) | vfs: ask the file system when a cached entry's node is gone | open() vs unlink: EBUSY 89-132 and B_BAD_DATA 3-11 per round -> 0, x86_64 + x86 gcc2, soak clean |
 | bfs-no-trim-during-check | [1532](https://github.com/RenkuOS/Source/pull/1532) | bfs: don't wait for the journal in bfs_put_vnode() during a check | stock missed an inode in 9 of 10 checks on VM 109, fixed 0 of 10 |
-| libnetservices2-redirect-credentials | [1491](https://github.com/RenkuOS/Source/pull/1491) | libnetservices2: drop credentials on a redirect to another origin | services-kit audit S13; on main after #1305 |
 | signal-actions-signal-lock | [1366](https://github.com/RenkuOS/Source/pull/1366) | kernel/signal: protect signal actions with signal_lock | perf audit F23; pthread_kill 2 threads 95k -> 1.55M; #1275 merged, rebased 2026-12-15 |
 | vfs-fd-free-hint | [1403](https://github.com/RenkuOS/Source/pull/1403) | vfs: start the search for a free descriptor at the first free slot | perf audit F9; open/close with 8000 fds open 190k -> 831k (x86_64), 179k -> 754k (32-bit) |
 | libroot-user-mutex-release | [1464](https://github.com/RenkuOS/Source/pull/1464) | user mutexes: unlocking releases the mutex, lockers spin briefly (port of air/OS bffd3e0) | perf-audit F27 2026-12-14 |

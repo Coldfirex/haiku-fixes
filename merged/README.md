@@ -284,3 +284,5 @@ Fixed in other upstream projects by the maintainer (our PR closed, fix done diff
 | stress-ng-close-fds-heap | [stress-ng 701](https://github.com/ColinIanKing/stress-ng/pull/701) (closed) | `c069afde` | stress-close: allocate fds from the heap and not on the stack |
 
 Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (not submitted).
+| libnetservices2-redirect-credentials | [1491](https://github.com/RenkuOS/Source/pull/1491) | `81fb6ad1` | libnetservices2: drop credentials on a redirect to another origin |
+| registrar-stale-gui-context | [1433](https://github.com/RenkuOS/Source/pull/1433) | `c48a681d` | registrar: don't hang on shutdown after an app_server restart |
