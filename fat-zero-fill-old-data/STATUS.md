@@ -204,6 +204,15 @@ kernel c0228ef7, fat 4e366072; bfs 83642875 (same). Source checks 0/4 and 0/3; p
   and serial log removed, VM stopped.
 Evidence: evidence/vm110-v3-on-1593-1657-2026-12-21.txt.
 
+## Laptop (real hardware), v3 on main + #1593 + #1657, 2026-12-21 07:04-07:32
+Stock 3365 vs kernel c0228ef7 + bfs 83642875 + fat 4e366072 (the VM 110 fix binaries), proven loaded.
+- fatgap stock: FAT (USB) 20/20 calls with old data (10 EINTR); /boot (NVMe BFS) 1/20 with old data (2 EINTR):
+  stock BFS on real hardware too.
+- fatgap fix: FAT 0/20, /boot 0/20, no EINTR.
+- fix revio (FAT 5 min, FAT + /boot 5 min, the load that hung v2 on plain main): all passed (FAT 4/4, /boot 2/2),
+  no hang, 0 PANIC lines (6639 "is busy" lines in the syslog, none of them stuck: #1593 at work).
+- checkfs -c /boot exit 0 (0/0) at every stage. Restored: stock 3365, haiku_devel, USB whole-disk BFS fstest.
+Evidence: evidence/laptop-v3-on-1593-1657-2026-12-21.txt.
+
 ## Next
-Laptop A/B on these binaries (fix kernel c0228ef7: stock 3365 base; fix + revio FAT + /boot, the load that hung);
-32-bit A/B on main + #1593 + #1657; REVIEW.md delta; PR search; PR.md (depends on #1593 and #1657).
+32-bit A/B on main + #1593 + #1657 (VM 109); REVIEW.md delta; PR search; PR.md (depends on #1593 and #1657).
