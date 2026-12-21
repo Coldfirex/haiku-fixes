@@ -47,3 +47,8 @@ Open points to test: an iteration that starts nothing is still a "continue" (no 
 row and each "owner had nothing" case (evidence/0013-trace212.patch). AbortRequest() being empty is a separate issue
 (a TranslateNext() error loops on the same request; not touched).
 Plan: t214 on VM 109 after its update to 3365: T1 traced + B1..B5 fix, 10 min trfs each (b214.sh/t214.sh ready).
+
+## t213 complete: baseline (DMA fix alone), 2026-12-20 (evidence/t213-vm109-baseline.txt)
+F1 F2 F4 F6: 600 s, checkfs 0. F3: panic after < 4 min (owner thread 463). F5: panic (owner thread 459). Both in thread
+50 "scsi scheduler 1", _Scheduler() + 0x8a9. So 2 of 6 ten-minute runs panic; t214 (B1..B5 with the fix) should have none.
+VM 109 rolled back, released 18:56 for the PR watcher's 3365 update.
