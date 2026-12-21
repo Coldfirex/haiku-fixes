@@ -199,3 +199,12 @@ results and the per-kernel tallies (t177-t184) are void; the AHCI register-read 
 The short-write counts and the failed-page log counts came from finished runs and stand.
 Evidence: page-writer-failed-writes/evidence/t184-t185-trfs-harness-2026-12-20.txt.
 - 2026-12-20: the PR.md line saying trfs hangs the 32-bit VM is removed (see above: no hang).
+
+## 2026-12-21: stacked on #1774 (page-writer-failed-writes, opened today); duplicate search repeated
+Order: #1593 -> #1774 -> this (9659fe29a9 on 78e35d4c43; the stack merges cleanly onto main c95e0cc8e0).
+Duplicates again: RenkuOS PRs for FlushAndRemoveAllPages, vm_page_write_modified_page_range, O_NOCACHE, fsync error,
+file_cache_disable, B_PARTIAL_WRITE: only the merged #322/#343/#996/#1084/#1106/#1136/#1144 (other changes) and my own
+#1656/#1774. Haiku master 73d5045944 (2026-12-21): vm_page_writer.cpp still ends in `return B_OK`, no fix; its newer
+vm/cache commits (cefc4b60c3, d99bb541c2, f6e33e245e) are other changes. AirOS prior art as before.
+x86_64 run of the stacked version: VBox build b234 (main c95e0cc8e0 + 3 commits, tree 6f441de67c, 0 warnings; kernel 7de6d48d,
+bfs d2f3b2a6), VM 108 t234 (we1 full + so2 600 s) running.
