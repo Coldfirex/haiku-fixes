@@ -9,10 +9,8 @@ Not yet submitted: repo root. On hold: `../hold/`.
 |---|---|---|---|
 | http-auth-same-origin | [1459](https://github.com/RenkuOS/Source/pull/1459) | libnetservices: keep request credentials to the URL's origin | services kit audit S3; was held until #1293 merged |
 | bfs-aborted-remove | [1572](https://github.com/RenkuOS/Source/pull/1572) | bfs: undo a failed deletion in the VFS, too | laptop assertion 2026-12-17; one mv panics main without any I/O error |
-| block-cache-failed-read | [1592](https://github.com/RenkuOS/Source/pull/1592) | block_cache: finish a block's read when it fails, too | image cut while in use: unmount hung in block_cache_delete(); waiters, blkdebug bad sector |
 | page-writer-unwritable-rest | [1593](https://github.com/RenkuOS/Source/pull/1593) | kernel/vm: page writer rests when it can write nothing | stress-ng revio hangs /boot within 30 s; air/OS 8e4cf38eac part 1 |
 | vnode-free-discard | [1657](https://github.com/RenkuOS/Source/pull/1657) | vfs: free a removed node's pages before the file system removes it | soak (revio/filerace/hdd + copies) hangs /boot: the undertaker waits for a journal held in WaitIfOverQuota(); both archs |
-| bfs-journal-replay-races | [1563](https://github.com/RenkuOS/Source/pull/1563) | bfs: fix journal races that can make replay skip or misread a log entry | debug build on x86_64: 7 hits before, 0 after (13 runs each) |
 | bfs-log-flush-before-start | [1717](https://github.com/RenkuOS/Source/pull/1717) | bfs: flush the drive cache before moving the log start | resets and soak on x86_64 and x86 gcc2, flush cost on real hardware (about 10 % on deletes) |
 | bfs-no-early-block-reuse | [1718](https://github.com/RenkuOS/Source/pull/1718) | bfs: make fsync() durable, and don't reuse freed blocks too early | after 12 hard resets 0 unreadable names (main: 941-1910), 0 files with foreign data (main: up to 377 of 500); depends on #1495, #1563, #1717 |
 | bfs-create-entry-cache | [1737](https://github.com/RenkuOS/Source/pull/1737) | bfs: don't cache the ID of a file that wasn't created | racing creates: open() B_ERROR 138-209 per round -> 0-7, bad inode ids -> 0, x86_64 + x86 gcc2, soak clean |
@@ -32,7 +30,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | bfs-allocated-size | [1499](https://github.com/RenkuOS/Source/pull/1499) | bfs: check an inode's data stream sizes when reading the inode | BFS fuzzing 2026-12-15 |
 | bfs-inode-small-data | [1500](https://github.com/RenkuOS/Source/pull/1500) | bfs: check an inode's small data items when reading the inode | BFS fuzzing 2026-12-15 |
 | bfs-inode-self-run | [1501](https://github.com/RenkuOS/Source/pull/1501) | bfs: an inode's block_run must name the block it is read from | BFS fuzzing 2026-12-15 |
-| bfs-inode-alloc-in-use | [1502](https://github.com/RenkuOS/Source/pull/1502) | bfs: don't give a new inode the ID of a vnode in use | BFS fuzzing 2026-12-15 |
 | bfs-btree-node-size | [1503](https://github.com/RenkuOS/Source/pull/1503) | bfs: check the B+tree header sizes before using them | BFS fuzzing 2026-12-15 |
 | bfs-btree-walk-bound | [1504](https://github.com/RenkuOS/Source/pull/1504) | bfs: stop B+tree walks that run in a cycle | BFS fuzzing 2026-12-15 |
 | bfs-btree-duplicates | [1505](https://github.com/RenkuOS/Source/pull/1505) | bfs: check duplicate fragment links before using them | BFS fuzzing 2026-12-15 |

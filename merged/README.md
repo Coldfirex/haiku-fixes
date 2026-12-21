@@ -286,3 +286,6 @@ Fixed in other upstream projects by the maintainer (our PR closed, fix done diff
 Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (not submitted).
 | libnetservices2-redirect-credentials | [1491](https://github.com/RenkuOS/Source/pull/1491) | `81fb6ad1` | libnetservices2: drop credentials on a redirect to another origin |
 | registrar-stale-gui-context | [1433](https://github.com/RenkuOS/Source/pull/1433) | `c48a681d` | registrar: don't hang on shutdown after an app_server restart |
+| block-cache-failed-read | [1592](https://github.com/RenkuOS/Source/pull/1592) | `ba376159` | block_cache: finish a block's read when it fails, too |
+| bfs-journal-replay-races | [1563](https://github.com/RenkuOS/Source/pull/1563) | `a1a13f0d` | bfs: fix journal races that can make replay skip or misread a log entry |
+| bfs-inode-alloc-in-use | [1502](https://github.com/RenkuOS/Source/pull/1502) | `fc357564` | bfs: don't give a new inode the ID of a vnode in use |
