@@ -1,0 +1,61 @@
+# BFS: a file written before a crash comes back with a deleted file's data
+
+Owner: bfs-reset. TODO item "BFS: stale data from deleted files after a crash".
+
+## Duplicate check (2026-12-21)
+No RenkuOS PR (open or merged) orders file data before the metadata that
+allocates it. #1718 (deferred frees) only stops blocks freed in an
+uncommitted transaction from being reused: a different half of the problem
+(old file comes back with new data). #1772 (perf-scaling) zero-fills a
+growing file in file_cache/FAT, not crash ordering. #1770 (Haiku imports)
+has only 6a800dda5b for BFS (deadlock). Haiku master, R5OS and air/OS: BFS
+has no ordered mode.
+
+## How stock BFS commits metadata (src, main 1c67d1c1fa)
+Journal::_TransactionDone batches transactions until fMaxTransactionSize;
+the log is written then, at sync()/unmount, or by the log flusher that the
+block cache wakes when the transaction is idle for kTransactionIdleTime
+(2 s, block_cache.cpp). File data goes through the file cache and the page
+writer, with no ordering against the log. fs_sync() writes the vnodes'
+modified pages first and then calls the FS sync hook, so sync() alone is
+ordered except for writes racing with it. Stock fsync() does not write the
+log (the fsynced "tick" file was lost in every round of run 3; #1718 fixes
+that).
+
+## Reproducer: stalecrash.c + stale.sh (VM 109 test disk, own snapshot)
+prep: 1 GiB "SECRET" file, fsync, unlink, sync -> free space holds SECRET.
+run: NEWDATA files 16 KiB..4 MiB, no fsync; every <tick> files fsync a
+small tick file and pause <pause> ms. Proxmox hard reset (qm reset) after
+a random 5..60 s; mount (replay), check every 512-byte sector, checkfs -c.
+
+Runs 2026-12-21 on VM 109 (32-bit, stock 3092: kernel b4583a43, bfs
+79901044), 5 rounds each, rolled back after each run:
+1. no pause, 64 files kept: 0 files after the crash (nothing committed).
+2. one file per 50 ms, all kept: 0 files after the crash.
+3. as 2 + fsync of a tick file every 40 files: 0 files, tick lost too.
+4. bursts of 20 files, fsync tick, pause 3 s (tick 20, pause 3000):
+   | round | reset after | files | SECRET sectors | checkfs |
+   | 1 | 17 s | 120 | 1782 in f00000120 (from offset 1032192) | rc 0, 0/0/0 |
+   | 2 | 55 s | 380 | 1990 in f00000380 (from offset 1601536) | rc 0, 0/0/0 |
+   | 3 | 17 s | 100 | 0 | rc 0, 0/0/0 |
+   | 4 | 25 s | 160 | 0 | rc 0, 0/0/0 |
+   | 5 | 25 s | 160 | 0 | rc 0, 0/0/0 |
+   The bad file is each time the last file of a burst: its size and blocks
+   were committed in the idle log flush, the page writer had written only
+   its first part, and the rest still holds the deleted file's data.
+   checkfs cannot see it. Evidence: evidence/vm109-*.
+
+## Standard / other systems
+POSIX does not promise unsynced data after a crash, but a file must never
+show another (deleted) file's data: an information leak. ext4 data=ordered
+(default) writes a transaction's new data blocks before its commit
+(jbd2 inode lists, ext4_jbd2_inode_add_write); XFS records unwritten
+extents and converts them only after the data I/O completes; btrfs is
+copy-on-write. ext3 had the same leak in data=writeback mode.
+
+## Next
+- Repeat on x86_64 (VM 108).
+- Fix design: before BFS writes a log entry, write (or wait for) the file
+  cache pages of the inodes whose data streams grew in it (ordered mode),
+  or keep newly allocated ranges beyond the written size out of the
+  committed size. Needs a plan agreed before code (high-risk path).
