@@ -59,3 +59,33 @@ copy-on-write. ext3 had the same leak in data=writeback mode.
   cache pages of the inodes whose data streams grew in it (ordered mode),
   or keep newly allocated ranges beyond the written size out of the
   committed size. Needs a plan agreed before code (high-risk path).
+
+## Where the order breaks (Inode::WriteAt, main 1c67d1c1fa)
+A growing write calls SetFileSize() (allocates the blocks) and WriteBack()
+(the new size) inside the transaction, then file_cache_write() puts the
+data into the file cache. The transaction ends and is batched
+(Journal::_TransactionDone); the log entry is written later (size limit,
+sync, idle flush after 2 s). The page writer writes the data whenever it
+gets to it. Anything that writes the log in between commits blocks that
+still hold old disk contents. Inode listeners (Inode::TransactionDone)
+fire at each transaction's end, not when the batched log entry is written.
+
+## Fix options (not chosen yet; high-risk path, needs agreement first)
+A. Ordered mode (ext4 data=ordered): the journal keeps a list of inodes
+   whose data stream grew since the last log write; _WriteTransactionToLog
+   first writes (and waits for) their modified file cache pages, then the
+   log. Smallest code change; adds the data writes to the log write's
+   latency (ext4 accepts that). Risk: lock order between the journal lock,
+   Inode::fLock and busy cache pages, the area where Haiku's 6a800dda5b
+   (in #1770) found a deadlock. Must flush outside fLock and must not run
+   from inside a transaction.
+B. Committed size follows written data (XFS di_size): grow the size in the
+   inode only after the data I/O for it completed (I/O completion queues a
+   small transaction). Blocks past the size are already normal in BFS
+   (preallocation, trimmed at close). No log-write latency, but needs a
+   completion hook and a deferred transaction: more code, new paths.
+C. Zero new blocks on disk before they are committed (write zeros through
+   the block device when allocating for a grow): simple, but doubles the
+   I/O for every growing write: not acceptable for throughput.
+Leaning to A, measured (stalecrash before/after on both archs, flush cost
+with the benchmark set), as its own PR after #1718.
