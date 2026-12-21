@@ -377,6 +377,9 @@ only after the fixes it needs). Order:
       done: x86_64 joint unplug (j108), review, duplicates, rebase on #1593.
       Left: the 32-bit joint run, waiting on a. Overlaps vm_page_writer.cpp
       with file-cache-disable-endless-flush and #1757 (see its STATUS).
+      NOTE 2026-12-21 (perf-scaling): 32-bit main + #1593 + #1657 panics within 1 min in block_cache
+      _GetUnusedBlock (CanBeWritten assert / fault at 0x8) unless their block-cache-unused-write-assert v3 is
+      stacked: put it in the 32-bit joint tree.
    c. bfs-journal-ioerror (headless-boot), on #1718: without it the joint
       set panicked 5 of 5 ("last transaction still open").
       READY for the joint tree (2026-12-20): bfs-journal-ioerror-v5 at
