@@ -30,3 +30,10 @@ Finding W (owner bfs-reset): rare "inode at N requested!" with N = 0xffffffff001
   | v2 fix 1 | 164,417 | 771 M | 0 | 0 |
   | v2 fix 2 | 159,818 | 788 M | 0 | 0 |
   Evidence: evidence/vm110-32bit-aligned-2026-12-21.log. Patch 0001 replaced by v2. Left: x86_64 object identity v1/v2 (VBox), real hardware (laptop), REVIEW.md, PR.md.
+
+2026-12-21 04:48-05:25 LAPTOP REAL HARDWARE (x86_64, NVMe /boot, stock 3365): kernel-only package, kernel 5590428b (main 76688df9fd + 6e2310a1fa, built on VBox; x86_64 EntryCache.o byte-identical for v1 and v2, 8d3f4fab), stock bfs 8d4446d7; md5 verified loaded. entrytear in ~/lap7 on /boot (BFS), 3 stat() threads, 10 min each:
+  | run | cycles | lookups | "inode at -1 requested!" | stat() OTHER |
+  | stock ea0c935c | 2,446,747 | 500 M | 12 | 588 (first: General system error) |
+  | fix 5590428b | 2,435,569 | 481 M | 0 | 295 (first: Device/File/Resource busy = #1738's race) |
+  Soak on the fix (USB disk, fresh BFS 2048): stress-ng filerace/dir/rename/dentry/metamix x 2: 10/10 failed 0, checkfs rc 0 and 0/0/0 each (7 nodes), 0 panics. Stock 3365 restored and checked.
+  Evidence: evidence/laptop-x86_64-2026-12-21.log. Left: REVIEW.md, duplicate recheck, PR.
