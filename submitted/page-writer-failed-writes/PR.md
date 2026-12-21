@@ -24,14 +24,15 @@ Revert the commit. Nothing else depends on it. Writes to an unplugged disk then 
 
 ## How this was tested
 
-Each build was installed over nightly hrev60072+2732, and the md5 of the loaded kernel and add-ons was checked after the restart. checkfs output was kept in full, with its exit status.
+Each build was installed over a nightly (x86_64: hrev60072+2732, later +3365; x86 gcc2: hrev60072+3092), and the md5 of the loaded kernel and add-ons was checked after the restart. checkfs output was kept in full, with its exit status.
 
 | | Without the change | With the change |
 |---|---|---|
 | x86_64 VM, unplug during `cp -r` onto an EHCI usb-storage stick (`device_del`), with usb-disk-removed-request and the vfs lock order fix (version before untried pages stopped counting) | cp never ends; unmount and sync hang | 5 of 5 rounds pass, 4 of them with a manual unmount: cp fails 16-22 s after the unplug, unmount returns, sync 0 s, stick works again when plugged back |
 | x86_64 VM, the whole #1448 set (this, #1592, #1593, vfs-notifier-vnode-free, #1495/#1563/#1717/#1718, bfs-journal-ioerror, io-scheduler-notifier-teardown, usb-disk-removed-request, vfs-unmount-root-ref) | | unplug: cleaned up 5 of 5, 0 panics, sync done 5 of 5, re-plugged stick writable 5 of 5, boot disk file intact after power cut 6 of 6 |
 | x86 gcc2 VM, a BFS volume in an image file that is cut while 4 processes write to it (10 rounds) | writers hang in round 3 | all writers end; 10 of 10 rounds with #1592, every unmount done, `checkfs -c` exit 0, 0/0/0 |
-| x86 gcc2 VM, the whole #1448 set | | X32-JOINT |
+| x86 gcc2 VM, the whole #1448 set | | unplug: cleaned up 5 of 5, sync done, file on the boot disk intact 6 of 6 after a power cut, 0 panics; 6 x 300 s soak: 676 copies, 0 bad; checkfs exit 0 on both disks |
+| x86_64 laptop (Dell XPS 15 9560, real USB 3 disk), the whole #1448 set: USB disk pulled out by hand during `cp -r`, 3 times | | each time the volume unmounted by itself, cp stopped (within 15 s), sync done, 0 panics; failed writes logged as one line per file; plugged back in: mounted, `checkfs -c` exit 0, 0/0/0, 1.35 GiB / 1.32 GiB of copied files intact |
 
 - Slow disk that doesn't fail (1 MB/s limit, 120 MB file, x86_64): cp ends without an error after 124 s, data identical, nothing logged.
 - Log volume on a working disk (x86 gcc2 VM, on #1593): 4 threads write, `fsync()` and `msync()` files that another thread truncates every 1-5 ms, 120 s. With #1593 alone: 7275 "Failed to write page" lines (one per short write against the cut). With this change too: none, 2 of 2 runs; `checkfs -c` exit 0.
