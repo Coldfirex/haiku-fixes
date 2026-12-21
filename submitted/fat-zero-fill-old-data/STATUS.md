@@ -272,3 +272,10 @@ VM 110 x86_64 run 1 (base = main + #1593 + #1657 + #1772 as posted, fix = + revi
   exercised: rerun with 5 A rounds queued.
 - BFS (same in both, not changed by this PR): B 3/3 WRONG, A once WRONG (1 short write, 10 MiB of old data at the
   end). Same bug in Inode::WriteAt(): for the separate BFS change, see TODO.
+
+VM 110 x86_64 run 2 (5 A rounds; evidence/review-fix-fatwr-vm110-x86_64-2026-12-21.txt):
+- base FAT: B 3/3 WRONG; A 5/5 WRONG: 0 EINTR ever returned, 8 short writes, reported total below the size each
+  round, 159-478 MB non-0x55 bytes (case (a): interrupted writes reported as written).
+- fix FAT: B 3/3 OK; A 5/5 OK, rounds 3-5 hit 31 EINTR and 25 short writes: size = reported total, every byte 0x55.
+- BFS (not changed here): B 3/3 WRONG; A 2-3 of 5 WRONG in each kernel. For the BFS TODO.
+checkfs /boot exit 0 before each kernel.
