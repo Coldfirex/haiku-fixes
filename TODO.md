@@ -372,7 +372,7 @@ only after the fixes it needs). Order:
    (perf-scaling), BFS chain #1495 -> #1563 -> #1717 -> #1718.
 2. Not submitted, must go first:
    a. vfs-notifier-vnode-free (perf-scaling): open question in its STATUS.
-   b. page-writer-failed-writes (nvmm-audit since 2026-12-19): x86_64 and
+   b. page-writer-failed-writes (nvmm-audit since 2026-12-19):
       done: x86_64 joint unplug (j108), review, duplicates, rebase on #1593.
       Left: the 32-bit joint run, waiting on a. Overlaps vm_page_writer.cpp
       with file-cache-disable-endless-flush and #1757 (see its STATUS).
