@@ -147,5 +147,36 @@ fatgap in a directory on the VBox VM's large, mostly unused BFS /boot: no old da
 file fresh blocks (which read as zeros) instead of the freed 0xAA ones; the 4 GiB scratch disks force reuse.
 Evidence: evidence/vbox-stock3365-bfs-boot-2026-12-20.txt.
 
+## 32-bit revio soak A/B, 2026-12-20 (VM 109, x86_gcc2, stock 3092 + test packages; 2 runs each)
+base = bc93-fix (kernel_x86 b763ab69, fat d6c6fd38), fix = fgz32-fix (v2; kernel d7256736, fat 795e8168), bfs 03eb478a.
+- base: FAT instances failed 7 of 8 (6 ftruncate EINTR, 1 ENOSPC). fix: 0 of 8. /boot 4/4 passed in both.
+- checkfs -c /boot exit 0 (0/0) before every run; rolled back to stock 3092, snapshot deleted.
+Evidence: evidence/soak-revio-109-x86-2026-12-20.txt.
+
+## Laptop (real hardware), 2026-12-20: v2 A/B, then a HANG with v2
+Stock 3365 vs test kernel bf581f3b + bfs 83642875 + fat 4e366072 (fgz-main v2 on main d0cd3af7f9), proven loaded.
+fatgap 10 rounds on an 8 GiB FAT32 partition of the USB disk and in a directory on /boot (NVMe BFS):
+- stock: FAT 20 of 20 calls left old data (10 ftruncate EINTR; 4-456 MB of 0xAA each); /boot 0 of 20.
+- v2: FAT 0 of 20, /boot 0 of 20, no EINTR. checkfs -c /boot exit 0 (0/0).
+Then revio FAT + /boot with v2: the laptop HUNG at 21:37 (ping yes, ssh no). KDL (user's photos, 2026-12-21; alan-be
+ran `mutex` on the journal lock): a DEADLOCK that v2 made permanent:
+- stress-ng 958: bfs_write_stat -> Inode::FillGapWithZeros -> do_cache_io -> WaitIfOverQuota, HOLDING the BFS
+  journal (mutex "bfs journal" holder 958; waiters 23 959 74 951 948 163).
+- vnode undertaker 23: free_vnode -> bfs_remove_vnode -> Transaction::Start -> Journal::Lock (waits for 958).
+- page writers nvme (32) and usb (35): _PageWriter -> AcquireUnreferencedStoreRef -> get_vnode(canWait false) on
+  the removed file's busy vnode: "vnode 3:... is busy!" flood; its dirty pages keep the queue over the quota.
+Stock has the same cycle, but its B_CAN_INTERRUPT wait ends at stress-ng's next signal (with the old-data bug as the
+price); v2's kill-only wait made it a hang. A stock process with no signal to receive could hang the same way
+(not shown yet).
+Laptop restored 2026-12-21: stock 3365 (ea0c935c 8d4446d7 e0d219b7), haiku_devel back, USB whole-disk BFS fstest,
+checkfs -c /boot exit 0 (0/0) before and after. Evidence: evidence/laptop-*.
+
+## v3 (2026-12-21), fgz-main 38d03c059e + 2c7b007414 on main d0cd3af7f9
+file_cache: a zero fill waits for the quota with B_KILL_CAN_INTERRUPT | B_RELATIVE_TIMEOUT, 1 s; on B_TIMED_OUT it
+goes on over the quota for the rest of that call (the quota is "best effort" per the comment above it). Data
+writes from a buffer are unchanged (B_CAN_INTERRUPT, no timeout). FAT commit unchanged. Commit message explains
+the deadlock. v2 kept as branch fgz-main-v2.
+
 ## Next
-Laptop A/B (queued), RenkuOS PR search again, PR.md.
+v3: fatgap A/B (both archs), revio soak (both archs), laptop A/B incl. revio FAT + /boot (the hang's load), and a
+revio /boot-only stress on the laptop; REVIEW.md delta; PR search; PR.md.
