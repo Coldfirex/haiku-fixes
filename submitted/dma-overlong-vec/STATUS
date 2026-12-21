@@ -99,3 +99,10 @@ Follow-up: Haiku #14869 ("no more requests for owner", seen once on main under t
 VM 109 32-bit, kernel from main 1c67d1c1fa built on the VM (no #1758): the write/fsync/truncate test panicked with the
 dma_resources.cpp:656 assertion in both 10-minute runs (B1, B2) of the bfs-init-remove-vnode soak (t226). Usable as an
 "unchanged on current main" note if a reviewer asks.
+
+## 2026-12-21: the same panic on x86_64 main, VM 108 (evidence/t236-vm108-x86_64-main-dma-panic.txt)
+First x86_64 reproduction. t236: kernel = main c95e0cc8e0 + #1593 + #1774 + vm-write-error (vm only, no DMA change, no #1758), so2
+(trfs: 4 writers at random offsets + fsync/msync + ftruncate every 1-5 ms) on the AHCI scratch disk. About 2.5 min in:
+PANIC: ASSERT FAILED (dma_resources.cpp:656) in thread "scsi scheduler 1": TranslateNext <- IOSchedulerSimple::_PrepareRequestOperations
+<- _Scheduler; the VM stopped answering (ping 0). One so2 run of the same kernel passed (t235), t234's ended silent (likely the same).
+Next: the same kernel + #1758 (b237), so2 twice (t237a/b).
