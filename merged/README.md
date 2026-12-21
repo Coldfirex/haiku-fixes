@@ -289,3 +289,5 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | block-cache-failed-read | [1592](https://github.com/RenkuOS/Source/pull/1592) | `ba376159` | block_cache: finish a block's read when it fails, too |
 | bfs-journal-replay-races | [1563](https://github.com/RenkuOS/Source/pull/1563) | `a1a13f0d` | bfs: fix journal races that can make replay skip or misread a log entry |
 | bfs-inode-alloc-in-use | [1502](https://github.com/RenkuOS/Source/pull/1502) | `fc357564` | bfs: don't give a new inode the ID of a vnode in use |
+| sched-mode-root-check | [1297](https://github.com/RenkuOS/Source/pull/1297) | `0aea2e95` | scheduler: only root may change the scheduler mode |
+| sched-latency-core-index | [1296](https://github.com/RenkuOS/Source/pull/1296) | `fae5c233` | scheduler: don't pick a negative core in the latency estimate |

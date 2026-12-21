@@ -42,8 +42,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | bfs-reserved-repair | [1510](https://github.com/RenkuOS/Source/pull/1510) | bfs: reserve only the free blocks when repairing the reserved area | BFS fuzzing 2026-12-15 |
 | bfs-visitor-vnode-refs | [1511](https://github.com/RenkuOS/Source/pull/1511) | bfs: put on the walker's stack only nodes it holds a reference to | BFS fuzzing 2026-12-15 |
 | bfs-visitor-dir-cycle | [1512](https://github.com/RenkuOS/Source/pull/1512) | bfs: do not walk a directory twice in FileSystemVisitor | BFS fuzzing 2026-12-15 |
-| sched-latency-core-index | [1296](https://github.com/RenkuOS/Source/pull/1296) | scheduler: don't pick a negative core in the latency estimate | see STATUS |
-| sched-mode-root-check | [1297](https://github.com/RenkuOS/Source/pull/1297) | scheduler: only root may change the scheduler mode | see STATUS |
 | scsi-lun-nonzero | [1613](https://github.com/RenkuOS/Source/pull/1613) | scsi: find and use devices at LUNs other than 0 | virtio-scsi disks not found, TODO 2026-12-14 |
 | bfs-index-stale-entry | [1614](https://github.com/RenkuOS/Source/pull/1614) | bfs: remove a stale size or last_modified index entry by its value | crash with a growing file open: size query finds a wrong or unrelated file |
 | fat-sync-deadlock | [1615](https://github.com/RenkuOS/Source/pull/1615) | fat: sync file data without holding the FAT or the vcache lock | sync during writes hangs a FAT volume for good |
