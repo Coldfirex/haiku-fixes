@@ -208,3 +208,11 @@ file_cache_disable, B_PARTIAL_WRITE: only the merged #322/#343/#996/#1084/#1106/
 vm/cache commits (cefc4b60c3, d99bb541c2, f6e33e245e) are other changes. AirOS prior art as before.
 x86_64 run of the stacked version: VBox build b234 (main c95e0cc8e0 + 3 commits, tree 6f441de67c, 0 warnings; kernel 7de6d48d,
 bfs d2f3b2a6), VM 108 t234 (we1 full + so2 600 s) running.
+t234 VM 108 (x86_64, stock 3365 + stacked kernel 7de6d48d, bfs d2f3b2a6, md5 checked after the restart):
+- we1 full (8192-run file): fsync() = "Bad data"; one "failed to write 7169 pages" summary line + "page writer: failed to write 256
+  pages" lines (#1774's per-run lines); open(O_NOCACHE) = -1 "Bad data" at once (0.0 s); file removed, unmounted, checkfs exit 0,
+  0 not allocated / 0 already set / 112 could be freed (the #1493 file's blocks, same as t171); 0 panic lines. PASS.
+- so2 600 s: NO OUTPUT. The ssh call ran into its 20 min limit (13:10-13:30) and the 30 s panic-line check after it got no answer.
+  Not proven a hang (so2 writes nothing until it ends; see the t184 harness lesson): the driver rolled back with no ping/banner check.
+  Rerun t235 queued after bfs-reset: so2 under nohup, polled by ping + banner + ssh, serial chardev log, registers before any key.
+Evidence: evidence/t234-vm108-stacked-2026-12-21.txt.
