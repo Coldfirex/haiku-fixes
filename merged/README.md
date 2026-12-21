@@ -295,3 +295,4 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | vfs-fd-free-hint | [1403](https://github.com/RenkuOS/Source/pull/1403) | `25cc9934` | vfs: start the search for a free descriptor at the first free slot |
 | libroot-user-mutex-release | [1464](https://github.com/RenkuOS/Source/pull/1464) | `592bc5b6` | user mutexes: unlocking releases the mutex, lockers spin briefly |
 | libroot-rwlock-reader-fast-path | [1465](https://github.com/RenkuOS/Source/pull/1465) | `223b885b` | libroot: let rw_lock readers in without taking the mutex |
+| libroot-user-mutex-contention-test | [1477](https://github.com/RenkuOS/Source/pull/1477) | `f9b00947` | libroot: test contended user mutexes |

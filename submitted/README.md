@@ -18,7 +18,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | bfs-init-remove-vnode | [1767](https://github.com/RenkuOS/Source/pull/1767) | bfs: don't remove a vnode when creating an inode fails during mkfs | mkfs after a read error panicked (remove_vnode with no fs_volume); bfs_shell read-failure sweep + soak, x86_64 and 32-bit soaks |
 | io-scheduler-owner-panic | [1768](https://github.com/RenkuOS/Source/pull/1768) | kernel/device_manager: I/O scheduler owner turns, and no panic when an owner has nothing to start (Haiku #14869) | port of 3 air/OS commits + class-size commit; 32-bit 6/6, emulated USB, laptop USB |
 | bfs-no-trim-during-check | [1532](https://github.com/RenkuOS/Source/pull/1532) | bfs: don't wait for the journal in bfs_put_vnode() during a check | stock missed an inode in 9 of 10 checks on VM 109, fixed 0 of 10 |
-| libroot-user-mutex-contention-test | [1477](https://github.com/RenkuOS/Source/pull/1477) | libroot: test contended user mutexes (split from #1464, stacked on it) | perf-audit F27 2026-12-14 |
 | bfs-file-map-unaligned | [1492](https://github.com/RenkuOS/Source/pull/1492) | bfs: don't map a file beyond its last block | BFS fuzzing 2026-12-15 |
 | bfs-double-indirect-port | [1493](https://github.com/RenkuOS/Source/pull/1493) | bfs: keep the blocks of files in the double indirect range | BFS fuzzing 2026-12-15 |
 | bfs-free-cookie-deleted | [1494](https://github.com/RenkuOS/Source/pull/1494) | bfs: do not index an inode removed while it was being closed | BFS fuzzing 2026-12-15 |
