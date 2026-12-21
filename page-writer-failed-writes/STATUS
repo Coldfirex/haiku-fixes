@@ -178,3 +178,23 @@ my merged #960 (fair-share quota wait) and #1085 (write the pending gap before w
 file_cache.cpp:869 still waits with timeout 0 and WaitIfOverQuota() has no failure exit. haiku/haiku, airos-works/haiku,
 r5-operating-system/r5os: no PR or commit on WaitIfOverQuota failing (haiku 3a2a886f5a is an unrelated unlock order).
 No duplicate.
+
+## REVIEW.md pass, 2026-12-21 (nvmm-audit, patch as in this folder, base #1593)
+Intake: Signed-off-by + Assisted-by present; no new file. Size: 2 files, +91/-11: normal review. Class: src/system/kernel/vm
+= high-risk: 2 approvals, real hardware + stress + revert plan (PR.md has one; real hardware = the unplug test, open).
+Section 9:
+- 1 error paths: the new early return in WaitIfOverQuota() leaves with the ConditionVariableEntry still added; its
+  destructor removes it (same as the existing timeout return). No allocation added.
+- 2 locks: _IsFailing()/_SetFailedPages() take fLock (InterruptsSpinLocker) like IsOverQuota(); WaitIfOverQuota() holds
+  no lock at that point (IsOverQuota() released it), _PageWriter() calls them unlocked. No sleep under the spinlock; the
+  new snooze() is outside any lock. No lock across a callback.
+- 3 teardown/hot-unplug: this is the unplug case; a device that comes back ends the failing state with its first
+  written page (_SetFailedPages(0) path through failedPages != numPages).
+- 4 lifetimes: nothing stored. 5 untrusted input: none. 6 widths: page_num_t arithmetic, min_c(fUnwritablePages, fCount)
+  guards the subtraction; formats B_PRIu32 for uint32. 7 endianness: n/a. 8 ABI: ModifiedPageQueue is kernel-private, not
+  allocated by add-ons (unlike IOSchedulerSimple): new fields are fine.
+- Note, not a blocker: PageWriterRun::Go() counts B_PARTIAL_WRITE (a truncate race) as failed too, unlike
+  vm_page_write_modified_page_range(); it only matters if every page of every run is cut short for 5 s while also half
+  the queue: not reachable by a truncate race. With #1757 such writes succeed anyway.
+80 columns: OK (0 lines over). Result: no blocker; open = the unplug test, PR.md refresh, rebase to the combined
+SetStatus() condition if #1757 merges first.
