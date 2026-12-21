@@ -1,0 +1,183 @@
+t226, VM 109 32-bit (3092), 2026-12-21: kernel bf358fbb (main 1c67d1c1fa, built on the VM) + bfs.fix 712df768. Try 1 stopped at the start (stock system did not come up; logs under try1).
+config md5 before: 12b921cc, MAC MAC
+snapshotting 'drive-ide0' (Storage:vm-109-disk-0)
+snapshotting 'drive-sata0' (Storage:vm-109-disk-1)
+
+update VM 109: -args -serial file:/tmp/nvmm226-ser109.log
+identity: VM 109 MAC matches; kernel b4583a43 (want b4583a43), arch BePC
+copy b226.sh: 5fd2e908 5fd2e908
+copy 0001-bfs-init.patch: c428042d c428042d
+copy symcheck.sh: 11a46f6d 11a46f6d
+copy pf2.sh: c712d164 c712d164
+copy trfs.c: a06d73b9 a06d73b9
+stress-ng: /boot/system/bin/stress-ng
+== 01:03:10 build on the VM
+configure rc 0
+marker 1592: 9 (want > 2)
+07:05:47 building main
+marker fix: 1 (want 1)
+07:08:12 building bfs with the fix
+warnings: bfs a 0 f 0
+bf358fbb  kernel.main
+f1b0ec9e  bfs.base
+712df768  bfs.fix
+bfs binaries differ
+B226END
+sym bfs on kernel.main: undefined 154, missing 0
+SYMOK
+sym bfs on kernel.pw: undefined 154, missing 0
+SYMOK
+4 GiB scratch disk: /dev/disk/scsi/0/0/0/raw
+== 01:15:29 B1 (kernel bf358fbb, bfs.fix)
+A reboot is necessary to complete the installation process.
+B1 loaded: kernel bf358fbb (want bf358fbb), bfs 712df768 (want 712df768)
+B1 started 01:16:32
+01:26:35 B1: login miss 1
+B1: PANIC in the serial log
+B1: VM NOT ANSWERING 01:26:35, ping no
+qm> info registers -a
+qm> EIP=801777c8 EFL=00200097 [--S-APC] CPL=0 II=0 A20=1 SMM=0 HLT=0
+EIP=801777cc EFL=00000097 [--S-APC] CPL=0 II=0 A20=1 SMM=0 HLT=0
+B1 serial panic lines: 2
+PANIC: ASSERT FAILED (../src/system/kernel/device_manager/dma_resources.cpp:656): dmaVec.base >= dmaBuffer->PhysicalBounceBufferAddress() && dmaVec.ba
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 51 "scsi scheduler 1" running on CPU 1
+stack trace for thread 51 "scsi scheduler 1"
+    kernel stack: 0x81ade000 to 0x81ae2000
+frame               caller     <image>:function + offset
+ 0 81ae1cc8 (+  32) 80176fdf   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 81ae1cd4 (+  12) 80164812   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 81ae1d04 (+  48) 800b5ca0   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 81ae1d54 (+  80) 800b72c7   <kernel_x86> kernel_debugger_loop(char const*: [34m0x1[0m [31m"<???>"[0m, char const*: [34m0x801fa704[0m [36m"§
+ 4 81ae1da4 (+  80) 800b760f   <kernel_x86> kernel_debugger_internal(char const*: [34m0x1[0m [31m"<???>"[0m, char const*: [34m0x808a6ba0[0m [36
+ 5 81ae1dc4 (+  32) 800b798a   <kernel_x86> panic + 0x2a
+ 6 81ae1e94 (+ 208) 800de373   <kernel_x86> DMAResource<[32m0x828a0b80[0m>::TranslateNext(IORequest*: [34m0x828b8dc0[0m, IOOperation*: [34m0x828c
+ 7 81ae1ee4 (+  80) 800e5ab6   <kernel_x86> IOSchedulerSimple<[32m0x82881f00[0m>::_PrepareRequestOperations(IORequest*: [34m0x828b8dc0[0m, DoublyL
+ 8 81ae1fc4 (+ 224) 800e7c4d   <kernel_x86> IOSchedulerSimple<[32m0x82881f00[0m>::_Scheduler() + 0x59d
+ 9 81ae1fe4 (+  32) 8008df66   <kernel_x86> common_thread_entry(void*: [34m0x81ae1ff0[0m) + 0x36
+kdebug> 
+== 01:26:39 B2 (kernel bf358fbb, bfs.fix)
+B2: VM not answering before the run (KDL?), reset
+A reboot is necessary to complete the installation process.
+B2 loaded: kernel bf358fbb (want bf358fbb), bfs 712df768 (want 712df768)
+B2 started 01:28:44
+01:34:37 B2: login miss 1
+B2: PANIC in the serial log
+B2: VM NOT ANSWERING 01:34:38, ping no
+qm> info registers -a
+qm> EIP=801777ca EFL=00000097 [--S-APC] CPL=0 II=0 A20=1 SMM=0 HLT=0
+EIP=801777ca EFL=00000097 [--S-APC] CPL=0 II=0 A20=1 SMM=0 HLT=0
+B2 serial panic lines: 2
+PANIC: ASSERT FAILED (../src/system/kernel/device_manager/dma_resources.cpp:656): dmaVec.base >= dmaBuffer->PhysicalBounceBufferAddress() && dmaVec.ba
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 51 "scsi scheduler 1" running on CPU 1
+stack trace for thread 51 "scsi scheduler 1"
+    kernel stack: 0x81ade000 to 0x81ae2000
+frame               caller     <image>:function + offset
+ 0 81ae1cc8 (+  32) 80176fdf   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 81ae1cd4 (+  12) 80164812   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 81ae1d04 (+  48) 800b5ca0   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 81ae1d54 (+  80) 800b72c7   <kernel_x86> kernel_debugger_loop(char const*: [34m0x1[0m [31m"<???>"[0m, char const*: [34m0x801fa704[0m [36m"§
+ 4 81ae1da4 (+  80) 800b760f   <kernel_x86> kernel_debugger_internal(char const*: [34m0x1[0m [31m"<???>"[0m, char const*: [34m0x808ee640[0m [36
+ 5 81ae1dc4 (+  32) 800b798a   <kernel_x86> panic + 0x2a
+ 6 81ae1e94 (+ 208) 800de373   <kernel_x86> DMAResource<[32m0x828a0b80[0m>::TranslateNext(IORequest*: [34m0x828b4980[0m, IOOperation*: [34m0x8091
+ 7 81ae1ee4 (+  80) 800e5ab6   <kernel_x86> IOSchedulerSimple<[32m0x82881f00[0m>::_PrepareRequestOperations(IORequest*: [34m0x828b4980[0m, DoublyL
+ 8 81ae1fc4 (+ 224) 800e7c4d   <kernel_x86> IOSchedulerSimple<[32m0x82881f00[0m>::_Scheduler() + 0x59d
+ 9 81ae1fe4 (+  32) 8008df66   <kernel_x86> common_thread_entry(void*: [34m0x81ae1ff0[0m) + 0x36
+kdebug> 
+serial log: 38403 lines, PANIC lines 1
+== 01:34:42 rollback (t226 done)
+after rollback: VM 109 up, kernel b4583a43 (want b4583a43), devel 2 (want 2)
+after rollback: snapshot left 0, status: running, config 12b921cc (want 12b921cc), serial file left 0
+T226END
+
+=== B1
+md5sum: /boot/system/kernel_x86_64: No such file or directory
+kernel  bfs 712df768
+== 07:16:31 trfs start; mem: 4014526464 bytes free (used/max 278167552 / 4292694016); (cached 380592128);
+07:17:01 trfs failed pages 4165; mem: 4006502400 bytes free (used/max 286191616 / 4292694016); (cached 409063424);
+07:17:31 trfs failed pages 7507; mem: 4017496064 bytes free (used/max 275197952 / 4292694016); (cached 409583616);
+07:18:01 trfs failed pages 10843; mem: 4012576768 bytes free (used/max 280117248 / 4292694016); (cached 407846912);
+07:18:31 trfs failed pages 14591; mem: 4016799744 bytes free (used/max 275894272 / 4292694016); (cached 412729344);
+07:19:01 trfs failed pages 17876; mem: 4013719552 bytes free (used/max 278974464 / 4292694016); (cached 411705344);
+07:19:31 trfs failed pages 21284; mem: 4019822592 bytes free (used/max 272871424 / 4292694016); (cached 403992576);
+07:20:01 trfs failed pages 24947; mem: 4014936064 bytes free (used/max 277757952 / 4292694016); (cached 407101440);
+07:20:31 trfs failed pages 28188; mem: 4013670400 bytes free (used/max 279023616 / 4292694016); (cached 416665600);
+07:21:01 trfs failed pages 31777; mem: 4020916224 bytes free (used/max 271777792 / 4292694016); (cached 412766208);
+07:21:31 trfs failed pages 35503; mem: 4015996928 bytes free (used/max 276697088 / 4292694016); (cached 421068800);
+07:22:01 trfs failed pages 38801; mem: 4015685632 bytes free (used/max 277008384 / 4292694016); (cached 407568384);
+07:22:31 trfs failed pages 42104; mem: 4019400704 bytes free (used/max 273293312 / 4292694016); (cached 416653312);
+07:23:01 trfs failed pages 45614; mem: 4012789760 bytes free (used/max 279904256 / 4292694016); (cached 419926016);
+07:23:32 trfs failed pages 48600; mem: 4014268416 bytes free (used/max 278425600 / 4292694016); (cached 417234944);
+07:24:02 trfs failed pages 51730; mem: 4013367296 bytes free (used/max 279326720 / 4292694016); (cached 419184640);
+07:24:32 trfs failed pages 54459; mem: 4012273664 bytes free (used/max 280420352 / 4292694016); (cached 407998464);
+07:25:02 trfs failed pages 57995; mem: 4013899776 bytes free (used/max 278794240 / 4292694016); (cached 412381184);
+07:25:32 trfs failed pages 61748; mem: 4014170112 bytes free (used/max 278523904 / 4292694016); (cached 422965248);
+=== ser-B1 (panic)
+PANIC: ASSERT FAILED (../src/system/kernel/device_manager/dma_resources.cpp:656): dmaVec.base >= dmaBuffer->PhysicalBounceBufferAddress() && dmaVec.base < dmaBuffer->PhysicalBounceBufferAddress() + fBounceBufferSize
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 51 "scsi scheduler 1" running on CPU 1
+stack trace for thread 51 "scsi scheduler 1"
+    kernel stack: 0x81ade000 to 0x81ae2000
+frame               caller     <image>:function + offset
+ 0 81ae1cc8 (+  32) 80176fdf   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 81ae1cd4 (+  12) 80164812   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 81ae1d04 (+  48) 800b5ca0   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 81ae1d54 (+  80) 800b72c7   <kernel_x86> kernel_debugger_loop(char const*: 0x1 "<???>", char const*: 0x801fa704 "§ÆÅ", char*: 0x81ae1da4, int32: -2146732266) + 0x1a7
+ 4 81ae1da4 (+  80) 800b760f   <kernel_x86> kernel_debugger_internal(char const*: 0x1 "<???>", char const*: 0x808a6ba0 "", char*: 0x81ae1dc4, int32: -2146731658) + 0x5f
+ 5 81ae1dc4 (+  32) 800b798a   <kernel_x86> panic + 0x2a
+ 6 81ae1e94 (+ 208) 800de373   <kernel_x86> DMAResource<0x828a0b80>::TranslateNext(IORequest*: 0x828b8dc0, IOOperation*: 0x828cbb20, int64: 523776) + 0x8c3
+ 7 81ae1ee4 (+  80) 800e5ab6   <kernel_x86> IOSchedulerSimple<0x82881f00>::_PrepareRequestOperations(IORequest*: 0x828b8dc0, DoublyLinkedList<IOOperation, DoublyLinkedListStandardGetLink<IOOperation> >&: 0x81ae1f54, int&: 0x81ae1f40, int64: 523776, long long&: 0x81ae1f64) + 0x146
+ 8 81ae1fc4 (+ 224) 800e7c4d   <kernel_x86> IOSchedulerSimple<0x82881f00>::_Scheduler() + 0x59d
+ 9 81ae1fe4 (+  32) 8008df66   <kernel_x86> common_thread_entry(void*: 0x81ae1ff0) + 0x36
+
+=== B2
+md5sum: /boot/system/kernel_x86_64: No such file or directory
+kernel  bfs 712df768
+== 01:28:44 trfs start; mem: 4013715456 bytes free (used/max 278978560 / 4292694016); (cached 380899328);
+01:29:14 trfs failed pages 4173; mem: 4014518272 bytes free (used/max 278175744 / 4292694016); (cached 403636224);
+01:29:44 trfs failed pages 6941; mem: 4013596672 bytes free (used/max 279097344 / 4292694016); (cached 405733376);
+01:30:14 trfs failed pages 10315; mem: 4018057216 bytes free (used/max 274636800 / 4292694016); (cached 410230784);
+01:30:44 trfs failed pages 13371; mem: 4015316992 bytes free (used/max 277377024 / 4292694016); (cached 411406336);
+01:31:14 trfs failed pages 16797; mem: 4012957696 bytes free (used/max 279736320 / 4292694016); (cached 409534464);
+01:31:45 trfs failed pages 20338; mem: 4017156096 bytes free (used/max 275537920 / 4292694016); (cached 417349632);
+01:32:15 trfs failed pages 23596; mem: 4011520000 bytes free (used/max 281174016 / 4292694016); (cached 406216704);
+01:32:45 trfs failed pages 26528; mem: 4014280704 bytes free (used/max 278413312 / 4292694016); (cached 419172352);
+01:33:15 trfs failed pages 29972; mem: 4020977664 bytes free (used/max 271716352 / 4292694016); (cached 409096192);
+01:33:45 trfs failed pages 33394; mem: 4013883392 bytes free (used/max 278810624 / 4292694016); (cached 414453760);
+=== ser-B2 (panic)
+PANIC: ASSERT FAILED (../src/system/kernel/device_manager/dma_resources.cpp:656): dmaVec.base >= dmaBuffer->PhysicalBounceBufferAddress() && dmaVec.base < dmaBuffer->PhysicalBounceBufferAddress() + fBounceBufferSize
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 51 "scsi scheduler 1" running on CPU 1
+stack trace for thread 51 "scsi scheduler 1"
+    kernel stack: 0x81ade000 to 0x81ae2000
+frame               caller     <image>:function + offset
+ 0 81ae1cc8 (+  32) 80176fdf   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 81ae1cd4 (+  12) 80164812   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 81ae1d04 (+  48) 800b5ca0   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 81ae1d54 (+  80) 800b72c7   <kernel_x86> kernel_debugger_loop(char const*: 0x1 "<???>", char const*: 0x801fa704 "§ÆÅ", char*: 0x81ae1da4, int32: -2146732266) + 0x1a7
+ 4 81ae1da4 (+  80) 800b760f   <kernel_x86> kernel_debugger_internal(char const*: 0x1 "<???>", char const*: 0x808ee640 "", char*: 0x81ae1dc4, int32: -2146731658) + 0x5f
+ 5 81ae1dc4 (+  32) 800b798a   <kernel_x86> panic + 0x2a
+ 6 81ae1e94 (+ 208) 800de373   <kernel_x86> DMAResource<0x828a0b80>::TranslateNext(IORequest*: 0x828b4980, IOOperation*: 0x809166c8, int64: 523776) + 0x8c3
+ 7 81ae1ee4 (+  80) 800e5ab6   <kernel_x86> IOSchedulerSimple<0x82881f00>::_PrepareRequestOperations(IORequest*: 0x828b4980, DoublyLinkedList<IOOperation, DoublyLinkedListStandardGetLink<IOOperation> >&: 0x81ae1f54, int&: 0x81ae1f40, int64: 523776, long long&: 0x81ae1f64) + 0x146
+ 8 81ae1fc4 (+ 224) 800e7c4d   <kernel_x86> IOSchedulerSimple<0x82881f00>::_Scheduler() + 0x59d
+ 9 81ae1fe4 (+  32) 8008df66   <kernel_x86> common_thread_entry(void*: 0x81ae1ff0) + 0x36
+
+=== try1
+config md5 before: 12b921cc, MAC MAC
+snapshotting 'drive-ide0' (Storage:vm-109-disk-0)
+snapshotting 'drive-sata0' (Storage:vm-109-disk-1)
+
+update VM 109: -args -serial file:/tmp/nvmm226-ser109.log
+start: VM NOT ANSWERING 01:00:41, ping no
+qm> info registers -a
+qm> EIP=8016c201 EFL=00200246 [---Z-P-] CPL=0 II=0 A20=1 SMM=0 HLT=1
+EIP=8016c201 EFL=00000246 [---Z-P-] CPL=0 II=0 A20=1 SMM=0 HLT=1
+start serial panic lines: 0
+== 01:00:45 rollback (did not come up)
+after rollback: VM 109 up, kernel b4583a43 (want b4583a43), devel 2 (want 2)
+after rollback: snapshot left 0, status: running, config 12b921cc (want 12b921cc), serial file left 0

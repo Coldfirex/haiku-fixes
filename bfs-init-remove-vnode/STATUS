@@ -94,3 +94,10 @@ kernel e9f7c15a from main 1c67d1c1fa (#1592 merged) + bfs.fix 384497d4 (0 bfs wa
 4 GiB scratch disk (virtio-scsi LUN 0): trfs 600 s checkfs 0; hdd fsync 600 s checkfs 0; 40 cycles of mkfs (block size
 1/2/4/8 KiB in turn) + mount + copy /boot/system/apps + unmount + mount + compare + checkfs -c + unmount: 0 problems;
 serial 48346 lines, 0 PANIC. Rollback clean (config c6ad459a). Next: the same on 32-bit (t226, VM 109, build on the VM).
+
+## t226, VM 109 32-bit, kernel = main 1c67d1c1fa, 2026-12-21 (evidence/t226-vm109-main-dma-panic.txt): not about this fix
+bfs.fix 712df768, 0 bfs warnings. B1 (trfs first) and B2 (trfs): both panicked after 7-10 min with the DMA assertion
+(dma_resources.cpp:656, "scsi scheduler" thread): main's kernel without #1758. The cycles never ran. Try 1 before it:
+the stock system did not come up after the snapshot restart (boot reached package_daemon / virtio_net, then silent, CPUs
+idle, no panic); fine on the next boot.
+Next: t227 = the same on main + #1758 + the I/O scheduler PR branch, cycles first.
