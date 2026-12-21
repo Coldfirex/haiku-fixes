@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, Alan Shearer, sakison@gmail.com.
+ * Copyright 2026, Alan Shearer.
  * Distributed under the terms of the MIT License.
  *
  * SPDX-License-Identifier: MIT
