@@ -58,3 +58,15 @@ kernel.ios 1148ec67 (fbc6824e22 + b1b19e00c8, built on VBox: marker 1, panic lin
 trfs 600 s (28048 bogus page-writer lines: no #1757 here), checkfs 0; iomix: killed by the OOM killer after 7 min (no #1756
 here; same as with the DMA fix kernel in t211), checkfs 0; hdd fsync 600 s: 0 lines, checkfs 0; serial 0 PANIC. Rollback OK.
 (Try 1 stopped at my snapshot check: pre-3365-claude was new; nothing changed.)
+
+## t216 laptop (USB disk): THE FIX LIVELOCKS usb_disk, 2026-12-20 18:56 (evidence/t216-laptop-*.txt)
+kernel.ios 1148ec67 on stock 3365, trfs on the Seagate USB disk: the files stopped growing within the first minute (18:56);
+an hour later trfs (9 threads) all "wait", "usb_disk scheduler 1" state RUN with 3448 s of kernel time: _Scheduler() spins.
+So with nothing it can start and nothing in flight, the scheduler now loops (iteration empty -> continue) where main
+panicked. usb_disk has one DMA buffer (air/OS #269/#152 notes), so "nothing can start" happens there and does not clear:
+whatever holds the write block or buffer never runs. FIX NOT READY. Needs: why nothing can start (which owner, what
+blocks it: WriteBlock left behind? waiting operation needing a buffer?), i.e. air/OS 419f9a769d's part ("run the
+operations that wait for their next phase when nothing else can start") and its stall report. Next: port the stall report
+(owners, waiting ops, write blocks, free buffers) as a test patch, reproduce on a VM with a usb_disk (QEMU USB storage) or
+the laptop, then decide: port air/OS 75517b5ab4 + 419f9a769d (+ a81afd593d) together instead of my minimal change.
+VM 108 (AHCI, many buffers) did not show it in t215; VM 109 32-bit t214 runs so far clean (B1 done).
