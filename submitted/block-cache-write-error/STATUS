@@ -38,3 +38,16 @@ block-cache-write-error: the block cache logs and returns errno after a failed r
 
 2026-12-20 20:56-21:12 REAL HARDWARE SOAK, laptop Dell XPS 15 9560 (x86_64), USB hard disk Seagate Backup Plus Slim (whole-disk BFS, 2 KiB blocks, fresh mkfs). Test package = stock 3365 + kernel 988d66b9 (76688df9fd = build 3365 + this branch's src diff, so the only difference from stock), stock bfs 8d4446d7; loaded md5s checked after the install boot. stress-ng 0.21.04 filerace, dir, rename, dentry, metamix, 2 instances, 2 x 60 s each, unmount + mount + checkfs -c after each: 10/10 runs completed, failed 0, checkfs exit 0 and 0 not allocated / 0 already set / 0 could be freed every time, 0 panics, unmount on the first try every time. Stock 3365 restored and checked (ea0c935c / 8d4446d7). Evidence: evidence/laptop-2026-12-20/.
 2026-12-20 21:13 #1592 (block-cache-failed-read, same function) MERGED into main meanwhile. Branch rebased onto main 1c67d1c1fa (bcc4250bb7, ledger 965fbec1db, import 3576700482), merge clean; combined read path read: errno is still read after rw_lock_write_lock()/mark_block_unbusy_reading()/RemoveBlock(), exactly where main reads it (none of them sets errno in the kernel), so no new risk. The combined code had not run: VM 108 case A rerun on it started 21:14.
+
+2026-12-20 21:14-21:25 VM 108 x86_64 RERUN on the combined code (main 76688df9fd + #1592's block_cache.cpp change + this branch, i.e. block_cache.cpp as on the rebased branch; kernel 1abde219, bfs ucf 2ddedd4f, nvme_disk 589bf5d9, md5 verified at the loaded paths): case A as before: all four write-back failures say "I/O error"; read-only switch, fsync EIO, unmount rc 0, clean replay (checkfs 0/0/0). The 32-bit run (VM 110, 14:56) was before #1592; #1592 is independent (busy-reading flag) and was tested on 32-bit for its own PR.
+
+2026-12-20 21:30 REVIEW.md PASS (blob 9e9e8aa3) for 3576700482 + 965fbec1db + bcc4250bb7 on main 1c67d1c1fa:
+  1.1/1.2: import keeps the upstream message + our Signed-off-by (cherry-pick -x -s); ledger commit Assisted-by: claude-opus-5-5 + Signed-off-by; fix Assisted-by + Signed-off-by. 1.3: Haiku cherry-pick into an inherited file, grandfathered (as #771). 1.4/1.5 in PR.md.
+  2 size: 2 files, +68/-56 (124 lines; 98 of them the verbatim import): smallest band.
+  3/4 class: high-risk path (src/system/kernel/**): 2 approvals, real hardware (laptop soak 20:56) + stress run + revert plan: all in PR.md. Both Tier 1 targets: x86_64 (VM 108 twice, laptop) and x86_gcc2h (VM 110 ide1).
+  Style: own commit no lines over 80 columns, no trailing spaces; the import's long TRACE lines stay verbatim.
+  9: no locks changed; errno read at the same point main reads it; only the returned code and log text change.
+  Duplicates/overlap: no open RenkuOS PR touches block_cache.cpp (checked 21:28 over all open PRs); Haiku master still uses errno there; #1592 merged and rebased onto.
+
+## Submitted 2026-12-20 21:26 as RenkuOS/Source#1760
+Branch Coldfirex:block-cache-write-error = 3576700482 (import 38f6c0f8d1), 965fbec1db (ledger), bcc4250bb7 (fix) on main 1c67d1c1fa. Body = PR.md without the title line. No dependencies.

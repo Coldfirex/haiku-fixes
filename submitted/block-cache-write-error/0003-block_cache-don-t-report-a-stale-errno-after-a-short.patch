@@ -1,4 +1,4 @@
-From b2881453c80675c055d6bb3c4ae8bb5e5e5b838d Mon Sep 17 00:00:00 2001
+From bcc4250bb7d7f3ae71d2105db2cff8ab7b7ac0dd Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sun, 20 Dec 2026 11:54:25 -0600
 Subject: [PATCH 3/3] block_cache: don't report a stale errno after a short
@@ -21,7 +21,7 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  1 file changed, 18 insertions(+), 7 deletions(-)
 
 diff --git a/src/system/kernel/cache/block_cache.cpp b/src/system/kernel/cache/block_cache.cpp
-index a2b3a9ad66..0be861b617 100644
+index 60883498b0..a3a68d7cd9 100644
 --- a/src/system/kernel/cache/block_cache.cpp
 +++ b/src/system/kernel/cache/block_cache.cpp
 @@ -1321,6 +1321,21 @@ BlockWriter::_Data(cached_block* block) const
@@ -61,7 +61,7 @@ index a2b3a9ad66..0be861b617 100644
  	}
  
  	return B_OK;
-@@ -2216,11 +2229,9 @@ retry:
+@@ -2219,11 +2232,9 @@ retry:
  			cache->RemoveBlock(block);
  			TB(Error(cache, blockNumber, "read failed", bytesRead));
  
