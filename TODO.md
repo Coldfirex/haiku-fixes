@@ -704,6 +704,10 @@ no "low resource" warning, then ssh dead, ping alive. Likely the t175 freeze. Ne
   removes (crash with a growing open file). A repair on the mounted /boot writes back the check bitmap: blocks of files deleted
   but still open are unreachable by the walk, so they would be freed while in use (double free later). Next: after a fresh
   reboot, checkfs -c again; if "could be freed" drops a lot it was open-deleted files, if not, repair from another boot medium.
+- t229 2026-12-21 05:26 (stock 3365, up 1 min after a fresh boot, read-only checkfs -c /boot): exit 0, 0 not allocated, 0 already
+  set, 1897550 blocks could be freed (2 KiB blocks: 3.6 GiB; 2.6 GiB on 12-20). So not open-deleted files: allocated blocks no file
+  owns, grown across the power cycles since (t198, perf-scaling's 21:37 hang). Space only; no double use. Repair = checkfs on
+  /boot unmounted (another boot medium) and needs the user's OK.
 
 ## 32-bit disk I/O panics under write+truncate load (nvmm-audit, 2026-12-20)
 UPDATE 2026-12-20: the dma_resources ASSERT is fixed by RenkuOS/Source#1758 (hf submitted/dma-overlong-vec: a 0-length vec turned
