@@ -88,3 +88,9 @@ Soak B: 300 x (mkfs, mkdir + 2 x 300 KB copies + rm + sync, remount + checkfs + 
 Failing mkfs on B, every N of the sweep x 3: 0 crashes. Tree back clean at 76688df9fd, no processes left.
 #1592 (the hang half) merged 2026-12-21 (ba376159), so the "merge after #1592" condition is met; rebase onto main before PR.
 Left: kernel side of the soak (mkfs/mount cycles + BFS load with bfs.fix on both arches), then PR.
+
+## t225, VM 108 x86_64 kernel-side soak, 2026-12-21 (evidence/t225-vm108-kernel-soak.txt)
+kernel e9f7c15a from main 1c67d1c1fa (#1592 merged) + bfs.fix 384497d4 (0 bfs warnings; bfs.base d2f3b2a6 differs), symbols OK.
+4 GiB scratch disk (virtio-scsi LUN 0): trfs 600 s checkfs 0; hdd fsync 600 s checkfs 0; 40 cycles of mkfs (block size
+1/2/4/8 KiB in turn) + mount + copy /boot/system/apps + unmount + mount + compare + checkfs -c + unmount: 0 problems;
+serial 48346 lines, 0 PANIC. Rollback clean (config c6ad459a). Next: the same on 32-bit (t226, VM 109, build on the VM).
