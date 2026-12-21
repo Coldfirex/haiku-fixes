@@ -1,0 +1,50 @@
+# j232, VM 108 (x86_64, stock 3365): emulated-USB check (ehci usb-storage, device_del) of the same build before the laptop, 2026-12-21
+stock kernel ea0c935c bfs 8d4446d7 usb_disk 5f02b705
+copy kernel_x86_64: 795b06a9 795b06a9
+copy bfs: c65dbae8 c65dbae8
+copy usb_disk: cb5299df cb5299df
+copy symcheck.sh: 11a46f6d 11a46f6d
+copy jsoak.sh: fc7d05c8 fc7d05c8
+sym bfs on kernel.j: undefined 156, missing 0
+SYMOK
+sym usb_disk on kernel.j: undefined 46, missing 0
+SYMOK
+pkg rc 0 version	r1~beta6_hrev60072_3365-9879
+devel left 0
+== 12:31:52 snapshot + install
+[12:31:53] === #1448 test VM 108: snap jinstall
+[12:31:55] snapshot taken; vga was "vga":"virtio"
+[12:32:48] up again
+[12:32:49] stock bfs 8d4446d7, uname hrev60072+3365 Dec 19 2026 10:2
+A reboot is necessary to complete the installation process.
+verify: LOADED kernel_x86_64 795b06a9360754fc23c8296756ad615d
+verify: LOADED usb_disk cb5299df41202d143be46bfc80b8d9b5
+verify: LOADED bfs c65dbae83722fef87e214c5941169d09
+verify: hrev60072+3365 Dec 21 2026 12:2
+[12:34:08] === done
+LOADED kernel_x86_64
+LOADED bfs
+LOADED usb_disk
+== 12:34:09 unplug rounds
+[12:34:09] === v1448: manual auto
+[12:35:54] r1: CLEANED UP (event thread seen: 0)
+[12:35:55] r1: log: could not read block=3 _IOFinished: transferred=0 is still referenced=0 Failed to unmount=0 PANIC\|panic:=0 
+[12:36:21] r1: sync: done
+[12:38:18] r1: BOOT DISK FILE INTACT
+[12:40:05] r2: CLEANED UP (event thread seen: 1)
+[12:40:06] r2: log: could not read block=3 _IOFinished: transferred=0 is still referenced=1 Failed to unmount=0 PANIC\|panic:=0 
+[12:40:31] r2: sync: done
+[12:43:01] r2: BOOT DISK FILE INTACT
+[12:43:01] === done
+syslog panic lines: 0
+== 12:43:02 finish
+[12:43:13] rolled back (vga: "vga":"virtio")
+[12:43:14] snapshot deleted
+image removed: ls: cannot access '/var/lib/vz/images/108/j1448-usb.raw': No such file or directory
+[12:43:15] config after rollback: "vga":"virtio"
+[12:44:00] up on stock
+8d4446d7a42e6ecac851f8141655ae7d  /boot/system/add-ons/kernel/file_systems/bfs
+ 18:43:59  up  0:00,  0 users,  load average: 0.17, 0.05, 0.02
+[12:44:00] === done
+after finish: kernel ea0c935c (want ea0c935c), bfs 8d4446d7 (want 8d4446d7), devel 0 (want 1), my snapshot left 0, stick image left 0
+J232END

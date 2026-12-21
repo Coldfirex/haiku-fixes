@@ -88,3 +88,12 @@ bfs 81c66d8c, usb_disk 767adf4a). Unplug (ehci usb-storage stick, cp -r loop, de
 300 s on the 4 GiB scratch + /boot: copies 676 bad 0, after remount same, checkfs scratch exit 0 (0/0/0), /boot exit 0 (0/0,
 1060454 could be freed = the stock base's number); only revio ENOSPC on the 4 GiB scratch (as in j108). Serial 43845 lines,
 0 PANIC/ASSERT. Rolled back, snapshot deleted, released. The 32-bit joint run is done.
+
+## j232 + t233: real hardware, physical USB pulls, 2026-12-21 (evidence: usb-disk-removed-request/evidence/j232-*, t233-*)
+x86_64 build of the j231 tree (0 warnings; usb_disk cb5299df = the j108 one). j232 VM 108 emulated USB (manual + auto): both
+CLEANED UP, sync done, boot-disk file intact after the power cut, 0 panic lines; rolled back. t233 laptop (loaded md5 checked:
+kernel 795b06a9, bfs c65dbae8, usb_disk cb5299df): the user pulled the Seagate USB disk by hand 3 times during a cp -r loop.
+Each time: volume unmounted by itself, copy stopped, write errors stopped (round 3 within 15 s), sync rc 0, 0 panic lines; failed
+writes logged as per-cache summary lines ("failed to write N pages of cache ..."). Replugged: mounted, checkfs exit 0 (0/0/0) all
+3 times (1.35 GiB / empty / 1.32 GiB of copied files), 8 MiB write + unmount ok. Stock 3365 restored, laptop released.
+Real-hardware requirement (REVIEW.md, kernel = high-risk) met for this set.
