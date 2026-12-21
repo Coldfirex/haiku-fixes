@@ -1,0 +1,40 @@
+From aa182edf3147d5c0ff5572cbd57dc7fee6e1b0de Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 21 Dec 2026 12:19:12 -0600
+Subject: [PATCH] fat: say why sync_all_files() drops the cache lock to sync
+
+sync_all_files() notes the nodes under the vcache lock and syncs them
+after dropping it (#1615). Its comment gave only one reason, the
+removed node that put_vnode() frees. dcbeckman found a second one in
+review: syncing a file takes its node lock in dosfs_io(), while
+dosfs_unlink() holds that node lock and waits for the vcache lock in
+vcache_set_entry(). Name it in the comment too, so that nobody takes the
+lock around the loop again.
+
+Comment only, no code change.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/fat/vcache.cpp | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/file_systems/fat/vcache.cpp b/src/add-ons/kernel/file_systems/fat/vcache.cpp
+index 1dbd4fa564..f269c9b33d 100644
+--- a/src/add-ons/kernel/file_systems/fat/vcache.cpp
++++ b/src/add-ons/kernel/file_systems/fat/vcache.cpp
+@@ -510,7 +510,10 @@ sync_all_files(mount* vol)
+ 	// Note the nodes first, then sync them without the cache lock: put_vnode()
+ 	// frees a node that was removed in the meantime, and dosfs_remove_vnode()
+ 	// takes the cache lock. Taking it again while a writer waits for it would
+-	// not return.
++	// not return. Syncing a file also takes its node lock in dosfs_io(), and
++	// dosfs_unlink() holds that lock while it waits for the cache lock in
++	// vcache_set_entry(), so the cache lock must stay dropped while the files
++	// are synced.
+ 	ino_t* vnids = NULL;
+ 	uint32 vnidCount = 0;
+ 	for (uint32 capacity = 64; ; ) {
+-- 
+2.56.1.windows.2
+
