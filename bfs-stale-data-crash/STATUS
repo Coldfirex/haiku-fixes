@@ -89,3 +89,38 @@ C. Zero new blocks on disk before they are committed (write zeros through
    I/O for every growing write: not acceptable for throughput.
 Leaning to A, measured (stalecrash before/after on both archs, flush cost
 with the benchmark set), as its own PR after #1718.
+
+## Fix A written (2026-12-21): branch bfs-ordered-data, 5fc38885be on main c95e0cc8e0
+Journal keeps the files that grew since its last log entry (AddOrderedInode()
+from Inode::SetFileSize() on growth; vnode reference held), and
+_WriteTransactionToLog() first writes their data (file_cache_sync()) and
+flushes the drive cache. _TransactionDone() leaves the entry to Unlock()
+when files are waiting, so it is written after the listeners released
+the inode write locks (bfs_write_pages takes the inode read lock; the
+page writer may hold busy pages while waiting for it). References are
+put after unlocking (the last put may delete the file). Lock review: all
+inode write locks are taken inside transactions (journal held) except
+WriteAt's short non-growing one, which waits for nothing while held.
+Builds: x86_64 (VBox, 76688df9fd + diff): bfs c18ea1d5, 0 bfs warnings,
+bfs_shell builds (3 pre-existing fs_shell vfs.cpp offsetof warnings).
+32-bit (VM 109 ~/j1448/src): base and ord bfs, 0 bfs warnings.
+Patch: 0001-bfs-write-a-growing-file-s-data-before-the-log-entry.patch.
+
+## 32-bit A/B, VM 109, 2026-12-21 13:43-14:27
+kernel_x86 13fe7e86 (76688df9fd) with bfs "base" 03eb478a (76688df9fd) or
+"ord" (+ fix), md5 verified after install and after every reset (22 OK).
+stalecrash run 120 0 0 20 3000, qm reset after 10..60 s, 10 rounds each:
+| variant | rounds with SECRET | SECRET sectors per bad round |
+| base | 4 of 10 | 1390, 88, 796, 916 (one file each, last of a burst) |
+| ord  | 0 of 10 | - |
+checkfs -c after every round: rc 0, 0/0/0 (all 20). Evidence:
+evidence/vm109-ab-2026-12-21/ (log has Proxmox reset JSON instead of the
+round number: script bug, fixed in ord.sh; round files are complete).
+x86_64 stock on VM 108 (SSD): 0 of 5 rounds showed it (window smaller).
+
+## Next
+- x86_64: more rounds / slower disk to show base fails there too, then ord.
+- Cost: benchmark set (flush cost) base vs ord, laptop USB + VMs.
+- Soaks with checkfs (stress-ng filerace/dir/rename/dentry/metamix,
+  fsync-heavy) on both archs; deadlock watch (KDL if a hang).
+- Interaction with #1718 (fsync writes the log there): rebase test.
