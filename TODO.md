@@ -707,6 +707,7 @@ no "low resource" warning, then ssh dead, ping alive. Likely the t175 freeze. Ne
   set, 1897550 blocks could be freed (2 KiB blocks: 3.6 GiB; 2.6 GiB on 12-20). So not open-deleted files: allocated blocks no file
   owns, grown across the power cycles since (t198, perf-scaling's 21:37 hang). Space only; no double use. Repair = checkfs on
   /boot unmounted (another boot medium) and needs the user's OK.
+- Decision 2026-12-21 (user): leave it, no repair. Recheck only if the count grows a lot or checkfs shows anything else.
 
 ## 32-bit disk I/O panics under write+truncate load (nvmm-audit, 2026-12-20)
 UPDATE 2026-12-20: the dma_resources ASSERT is fixed by RenkuOS/Source#1758 (hf submitted/dma-overlong-vec: a 0-length vec turned
