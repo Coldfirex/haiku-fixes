@@ -117,3 +117,23 @@ Open: completeness review (in progress), REVIEW.md pass, t220 (32-bit), t221 (US
   same value; header now differs from main only by method declarations; a81afd593d already keeps Stall out of the class
   for the same reason). Kernel kernel.air4 bf2e762e (VBox, 0 warnings). t222 = t221 again on it (queued on VM 110);
   t220 (32-bit) now applies all four commits and checks the field is gone.
+
+## REVIEW.md pass (PlanAndGovernance, 2026-12-20), branch io-scheduler-airos-pr (4 commits)
+- 1.1 Signed-off-by on all four (DCO (b) for the three ported ones). 1.2 Assisted-by on all four.
+- 1.3 Ported-from + Ported-from-license: MIT on the three air/OS commits (files carry Haiku's MIT notice; D3 permissive).
+  Commit 4 is mine (no Ported-from). lint.yml pairs them: OK.
+- 1.4/1.5 PR text to write (summary in my words, How this was tested, Revert plan before it).
+- 2 size: 4 files, +286 -13 (about 300 lines incl. commit 4): <= 400, normal review.
+- 3/4 class: src/system/kernel/** = high-risk: 2 approvals, REAL HARDWARE + stress run + revert plan. Real hardware =
+  the laptop (USB disk + NVMe boot) after VM 110 passes t222 (rule: USB scheduler kernels on VM 110 first). x86_gcc2h
+  32-bit: t220 on VM 109 + CI.
+- 9.1 error paths: no new allocation; the stall path unlocks the per-iteration MutexLocker before snooze and continues.
+- 9.2 locks: no mutex under spinlock added; DMA lock under the scheduler lock (existing order); no lock across callback.
+- 9.3 teardown: fTerminating still checked each iteration; a gone device that leaves the scheduler with nothing to start
+  gets a report every 10 s and a 10 ms snooze, not a spin.
+- 9.4 lifetimes: turnOwner never dereferenced. Stall is a local of _Scheduler().
+- 9.6 widths: off_t/int32/int64/generic_size_t formats checked; t220 builds x86_gcc2h.
+- 9.8 ABI: headers/os untouched; private class IOSchedulerSimple keeps its size (commit 4) so drivers built before it
+  still allocate enough; only non-virtual private methods added.
+- 9.9 foreign idioms: provenance stated (air/OS). 9.10: reproduction (t213 2/6 panics) + after-fix runs.
+Result so far: no blocker; open = tests (t220, t222, laptop) and the PR text.
