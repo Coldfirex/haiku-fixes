@@ -10,3 +10,12 @@ nvme-qpair-phys-addr-import: import Haiku f1a3959524 (Jerome Duval, 2026-10-16) 
 
 2026-12-20 14:39 32-BIT BUILD on VM 110 (ide1, gcc 15 x86, main 76688df9fd + the import): nvme_disk md5 32f1f26a = byte-identical to the build with the local equivalent e6cff8a548. So all of today's 32-bit NVMe runs used exactly this binary: VM 109 blkdebug cases A/B (06:40-07:52), the VM 109 step 3/5 run (10:34-11:46, nvme drive attached, case A), and VM 110 case A (14:56-15:02): the driver attached, read and wrote the 256 MiB test drive, reported the injected errors, and every replay check was clean.
   Left: REVIEW.md, PR.md (topic import like #771).
+
+2026-12-20 16:05 REVIEW.md PASS (PlanAndGovernance REVIEW.md, blob 9e9e8aa3, current) for 9ad99aa9fe + 00df49d2ba:
+  1.1/1.2 the import keeps the upstream message verbatim plus our Signed-off-by (cherry-pick -x -s, as #771); the ledger commit has Assisted-by: claude-opus-5-5 + Signed-off-by. 1.3 upstream Haiku cherry-pick into an inherited file: grandfathered per 1.3/D3, no Ported-from pair (same as #771). 1.4/1.5 in PR.md.
+  2 size: 6 changed lines + 1 ledger row: smallest band.
+  3 class: driver (src/add-ons/kernel/drivers/disk/nvme): 1 area reviewer, real hardware + model and PCI ID. x86_64: binary identical with and without, so the laptop's NVMe (SK hynix PC300, 1c5c:1285, read with listdev 16:00) sees no change; 32-bit: no real NVMe hardware, QEMU emulation only. Stated under Known limits.
+  Both Tier 1 targets: x86_64 build (VBox, gcc 15.3.0) + x86_gcc2h build (VM 110 ide1, gcc 15.3.0), runtime on both (VM 108; VM 109/110).
+  9: no locks or error paths touched; the change is exactly the 32/64-bit type defect; no ABI change.
+  Duplicate recheck 16:00: RenkuOS PRs with nvme in the title: #1678 (mine, other files, no overlap), the rest merged and unrelated. main moved to d0cd3af7f9 (28 commits): merge-tree clean, nothing under drivers/disk/nvme or UPSTREAM.md changed.
+  PR.md written. Ready to open once rebased onto current main (then fill in the revert-plan hashes).
