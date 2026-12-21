@@ -13,3 +13,10 @@ Finding W (owner bfs-reset): rare "inode at N requested!" with N = 0xffffffff001
   | fix 1 | 173,626 | 794 M | 0 | 206 |
   | fix 2 | 169,777 | 808 M | 0 | 208 |
   On 64-bit the torn read cannot happen; the 17 lines are the ID/flag mismatch (node ID -1 read while missing already said false), the second problem the fix removes. EBUSY is #1738's race (not touched here). VBox (stock 3365) also showed 3 such lines in 10 min. Evidence: evidence/vm108-x86_64-2026-12-20.log. 32-bit A/B queued on VM 110 (alan-be has it).
+
+2026-12-20 22:56-23:38 VM 110 32-BIT A/B (ide1, stock 3092 kernel b4583a43; fix = kernel-only package, kernel_x86 3c1f7350 = main 76688df9fd + 34262a79f0, md5 verified loaded). entrytear, 3 stat() threads, 10 min each:
+  | run | cycles | lookups | "inode at -1" | torn 0xffffffff........ | torn 0x00000000ffffffff |
+  | stock | 69,050 | 740 M | 23 | 12 | 3 |
+  | fix 1 | 159,730 | 743 M | 0 | 2 | 3 |
+  | fix 2 | 158,569 | 738 M | 0 | 0 | 4 |
+  RESULT: the ID/flag mismatch (-1) is gone, but TORN IDs REMAIN on 32-bit: the fix is NOT complete. 4294967295 = high half 0 (new ID) + low half of -1: the other tearing order. Suspect: node_id sits at offset 4 of EntryCacheEntry (i386 ABI aligns int64 to 4 in a struct; hash_link is 4 bytes), and __atomic_load_n()/__atomic_store_n() on 8 bytes are only atomic for an 8-byte aligned address, or the kernel's compiler flags make gcc split them. Next: disassemble the 32-bit EntryCache.o (VM 110 object check running 23:39), then align node_id (or move it first) and rerun the 32-bit A/B.
