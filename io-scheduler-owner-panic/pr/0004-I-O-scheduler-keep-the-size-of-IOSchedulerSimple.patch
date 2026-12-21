@@ -1,0 +1,73 @@
+From 2f944fbbaf20f4b3902ab0da4feb291f3947c1f5 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <EMAIL>
+Date: Sun, 20 Dec 2026 21:01:05 -0600
+Subject: [PATCH 4/4] I/O scheduler: keep the size of IOSchedulerSimple
+
+Drivers (usb_disk, scsi_disk, mmc_disk, the sdhci busses and others)
+allocate the scheduler with new, so its size is built into them. The
+minimum operation bandwidth added with the owner turns was a new field:
+with a kernel and drivers from different builds, the constructor wrote
+past the end of what the driver had allocated. Compute it where it is
+used instead, as the stall state is already kept out of the class.
+
+No change in behaviour: the same value, fMinOwnerBandwidth / 8.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <EMAIL>
+---
+ .../kernel/device_manager/IOSchedulerSimple.cpp   | 15 +++++++--------
+ .../kernel/device_manager/IOSchedulerSimple.h     |  1 -
+ 2 files changed, 7 insertions(+), 9 deletions(-)
+
+diff --git a/src/system/kernel/device_manager/IOSchedulerSimple.cpp b/src/system/kernel/device_manager/IOSchedulerSimple.cpp
+index 8f411f23d2..d11f70b0a8 100644
+--- a/src/system/kernel/device_manager/IOSchedulerSimple.cpp
++++ b/src/system/kernel/device_manager/IOSchedulerSimple.cpp
+@@ -225,12 +225,6 @@ IOSchedulerSimple::Init(const char* name)
+ 	fMinOwnerBandwidth = fBlockSize * 1024;
+ 	fMaxOwnerBandwidth = fBlockSize * 4096;
+ 
+-	// What an operation takes of its owner's quantum at least: a command has
+-	// a fixed cost on every device, so an owner of many small operations (the
+-	// page writer with a fragmented file, a page per extent) would otherwise
+-	// keep a slow device for a hundred commands and more per turn.
+-	fMinOperationBandwidth = fMinOwnerBandwidth / 8;
+-
+ 	// start threads
+ 	char buffer[B_OS_NAME_LENGTH];
+ 	strlcpy(buffer, name, sizeof(buffer));
+@@ -533,12 +527,17 @@ IOSchedulerSimple::_PrepareRequestOperations(IORequest* request,
+ 
+ 
+ /*!	What \a operation takes of its owner's quantum and of the iteration: its
+-	length, but no less than what a command costs by itself.
++	length, but no less than what a command costs by itself. A command has a
++	fixed cost on every device, so an owner of many small operations (the page
++	writer with a fragmented file, a page per extent) would otherwise keep a
++	slow device for a hundred commands and more per turn.
++	Computed rather than kept in a field: drivers allocate the scheduler, and
++	its size stays what they were built with.
+ */
+ off_t
+ IOSchedulerSimple::_OperationBandwidth(IOOperation* operation) const
+ {
+-	return max_c((off_t)operation->Length(), fMinOperationBandwidth);
++	return max_c((off_t)operation->Length(), fMinOwnerBandwidth / 8);
+ }
+ 
+ 
+diff --git a/src/system/kernel/device_manager/IOSchedulerSimple.h b/src/system/kernel/device_manager/IOSchedulerSimple.h
+index 7cd938f4a5..01793c68c5 100644
+--- a/src/system/kernel/device_manager/IOSchedulerSimple.h
++++ b/src/system/kernel/device_manager/IOSchedulerSimple.h
+@@ -112,7 +112,6 @@ private:
+ 			off_t				fIterationBandwidth;
+ 			off_t				fMinOwnerBandwidth;
+ 			off_t				fMaxOwnerBandwidth;
+-			off_t				fMinOperationBandwidth;
+ 	volatile bool				fTerminating;
+ };
+ 
+-- 
+2.56.1.windows.2
+

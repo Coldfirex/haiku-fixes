@@ -97,3 +97,23 @@ kernel.air), with RenkuOS provenance per REVIEW.md 1.3 / CONTRIBUTING 1.3, follo
 Issue numbers in the messages qualified as airos-works/haiku#N (bare #N would link RenkuOS issues).
 Added code within 80 columns. Email replaced by EMAIL in the hf copies.
 Open: completeness review (in progress), REVIEW.md pass, t220 (32-bit), t221 (USB, running), x86_64 AHCI regression.
+
+## Completeness review of the air/OS commits (2026-12-20)
+- Remaining panic ("no requests for any of the N active owners"): the scheduler waits for all its operations before the
+  next iteration, so at the start of one every write block belongs to an operation parked in an owner's list, which
+  passes its own check; a chain of write blocks ends at such an operation. So the panic needs an active owner with no
+  request and no operation at all, which the finisher removes. Edge kept from before: a request moved to
+  completed_requests with no operation prepared (status <= 0 before any operation) is never finished; same as main.
+- _AddParkedOperations when resources are used up: always finds the head of such a chain, so it returns > 0 unless
+  buffers leak; then the stall report and snooze(10 ms) instead of a spin.
+- Locks: _DumpStall takes the DMAResource lock under the scheduler lock, the order RecycleBuffer already uses.
+- dprintf formats checked for 32/64-bit (int32 Count(), off_t B_PRIdOFF, generic_size_t B_PRIuGENADDR, int64).
+- turnOwner is only compared; an owner freed and reallocated at the same address gets the leftover quantum: harmless.
+- FOUND: 75517b5ab4 adds fMinOperationBandwidth to IOSchedulerSimple. Drivers allocate the class with new (usb_disk,
+  scsi_disk, scsi_cd, mmc_disk, sdhci*, bcm2711_emmc2, sunxi_mmc), so a kernel newer than the drivers writes 8 bytes past
+  their allocation. Harmless in a full build, but it is exactly what a kernel-only update or my kernel-only test
+  packages do: t219 B and t221 ran kernel.air with stock drivers (results kept, marked with this caveat).
+  Fixed by my commit 2f944fbbaf "I/O scheduler: keep the size of IOSchedulerSimple" (computed in _OperationBandwidth,
+  same value; header now differs from main only by method declarations; a81afd593d already keeps Stall out of the class
+  for the same reason). Kernel kernel.air4 bf2e762e (VBox, 0 warnings). t222 = t221 again on it (queued on VM 110);
+  t220 (32-bit) now applies all four commits and checks the field is gone.
