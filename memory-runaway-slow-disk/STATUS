@@ -1,5 +1,5 @@
 memory-runaway-slow-disk: file-cache pages fill all RAM while writing to a slow USB disk; the laptop hangs (nvmm-audit, 2026-12-20)
-The likely cause of the t175 laptop freeze (2026-12-19, ~1 h 50 min). Not fixed; cause not yet proven.
+The cause of the t175 laptop freeze (2026-12-19, ~1 h 50 min): page tables never freed on munmap, fixed by #1756. Proven 2026-12-21 by t230 (see submitted/vm-free-page-tables): the same load ran 2 h with memory flat.
 
 ## t198, laptop, stock 3092 (kernel 088ec583, bfs 444af93b), USB disk (Seagate 1.82 TB, fresh BFS, block size 2048)
 Load = t175's (b175/xr1.sh): fsstall loop, 2 GiB dd loop, stress-ng hdd(fsync)+iomix+sync-file 2 each, trfs 4 threads.

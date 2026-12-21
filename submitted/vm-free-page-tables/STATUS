@@ -129,3 +129,9 @@ and level-0 table, as on x86_64. Bound per process: the user half of Sv39 is 256
 tables, about 513 MiB of wired pages (x86_64's 4-level bound is far higher). Fix shape as arm64: free a table when its last
 entry goes, after the TLB flush (sfence.vma), under the map lock. Separate change after #1756 merges; no riscv64 hardware or VM
 here, so it would need a QEMU riscv64 boot for testing.
+
+## t230 laptop, the full t175 load for 2 h, 2026-12-21 (evidence/t230-laptop-t175-load-2h.txt)
+kernel.pt1 b4a896a1 (#1756 head) + bfs 83642875 on stock 3365, loaded md5 checked. Same load as t198 (stock froze at +66 min,
+free 30 GiB -> 0.8 GiB): free memory 31176-31221 MiB for all 120 min (225 samples), 0 low-resource lines, 0 panic/assert,
+stress-ng hdd+iomix passed, dd 13 rounds rc 0, USB disk checkfs exit 0. trfs exit 1 = 1515 short writes (truncate races, the
+known pwrite item; #1757 covers the failed-page lines, 23444 here). Stock 3365 restored. So #1756 fixes the laptop freeze.

@@ -321,7 +321,8 @@ requeues failed file pages, so they pin memory for good. Kernel was main (no pag
 (trfs + iomix on a scratch disk, watch "Failed to write page" and free pages), then decide: drop pages past EOF, or fix the race.
 Evidence: page-writer-failed-writes/evidence/t175-laptop-freeze-2026-12-19.txt.
 UPDATE 2026-12-20: the "Failed to write page" lines are fixed by RenkuOS/Source#1757 (hf submitted/page-writer-truncated-transfer):
-a write cut short by a truncate was counted as failed. They were not the freeze (memory stayed flat in b196). Freeze itself: still open.
+a write cut short by a truncate was counted as failed. They were not the freeze (memory stayed flat in b196). Freeze: page tables
+never freed on munmap, fixed by #1756; t230 2026-12-21 ran the t175 load 2 h on #1756 with memory flat (stock froze at 66 min).
 
 Seen 2026-12-01 on the laptop (XPS 15 9560) with the Seagate Backup Plus
 Slim (0bc2:ab26) during fsync-heavy testing: "transfer error on slot 12
@@ -688,7 +689,7 @@ userland close()), A/B queued on VM 109. Owner perf-scaling.
 ## Page tables never freed on munmap: random mmap+munmap loops wire all RAM, laptop hangs (nvmm-audit, 2026-12-20)
 SUBMITTED 2026-12-20 as RenkuOS/Source#1756 (hf submitted/vm-free-page-tables). Left: arm64 and riscv64 follow-ups (both leak the same way, see its STATUS), after #1756 merges.
 hf memory-runaway-slow-disk/. t198 (stock 3092, t175 load): "used" +600 MB/min to all of RAM in 66 min, processes ~1 GB,
-no "low resource" warning, then ssh dead, ping alive. Likely the t175 freeze. Next: VM repro with a throttled disk.
+no "low resource" warning, then ssh dead, ping alive. Was the t175 freeze: t230 (2026-12-21) ran that load 2 h on #1756, memory flat.
 
 ## Laptop /boot: index "size"/"last_modified" values not found, 1373260 blocks could be freed (nvmm-audit, 2026-12-20)
 - First "Could not find value in index" at 07:06:15, right after stock 3092 came back from t197 (BFS from main 83642875 on /boot

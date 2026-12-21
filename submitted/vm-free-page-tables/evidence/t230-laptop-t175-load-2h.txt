@@ -1,0 +1,308 @@
+# t230, laptop (x86_64, stock 3365), #1756 kernel.pt1 b4a896a1 (its PR head) + bfs 83642875, the t175 load (fsstall + 2 GiB dd + stress-ng hdd/iomix/sync-file 2 each + trfs 4 threads, USB disk) for 7200 s, 2026-12-21
+# compare: stock 3092 under the same load (t198, memory-runaway-slow-disk/STATUS): free 30 GiB -> 0.8 GiB in 66 min, then frozen
+
+## driver log
+copy kernel.pt1: b4a896a1 b4a896a1
+copy bfs.base: 83642875 83642875
+copy symcheck.sh: 11a46f6d 11a46f6d
+copy cap.sh: 8be7cd0c 8be7cd0c
+sym bfs.base on kernel.pt1: undefined 155, missing 0
+SYMOK
+== 07:48:06 install P
+marker 1
+A reboot is necessary to complete the installation process.
+P loaded: kernel b4a896a1 (want b4a896a1), bfs 83642875 (want 83642875)
+== 07:49:42 load started
+b4a896a1 83642875 
+07:55:23 +5m free 31217 MiB used 0 MiB cached 0 MiB; failed-page 9504, low-resource 0 (critical 0), panic/assert 0; 07:54:38 dd 2 rc 0
+08:00:44 +10m free 31195 MiB used 970 MiB cached 0 MiB; failed-page 13204, low-resource 0 (critical 0), panic/assert 0; 07:57:04 dd 3 rc 0
+08:06:05 +16m free 31196 MiB used 969 MiB cached 0 MiB; failed-page 13813, low-resource 0 (critical 0), panic/assert 0; 08:03:49 dd 4 rc 0
+08:11:25 +21m free 31199 MiB used 967 MiB cached 0 MiB; failed-page 14457, low-resource 0 (critical 0), panic/assert 0; 08:03:49 dd 4 rc 0
+08:16:46 +26m free 31192 MiB used 973 MiB cached 0 MiB; failed-page 14727, low-resource 0 (critical 0), panic/assert 0; 08:03:49 dd 4 rc 0
+08:22:06 +32m free 31198 MiB used 968 MiB cached 0 MiB; failed-page 15307, low-resource 0 (critical 0), panic/assert 0; 08:17:27 dd 5 rc 0
+08:27:26 +37m free 31194 MiB used 971 MiB cached 0 MiB; failed-page 15815, low-resource 0 (critical 0), panic/assert 0; 08:17:27 dd 5 rc 0
+08:32:50 +42m free 31194 MiB used 971 MiB cached 0 MiB; failed-page 16263, low-resource 0 (critical 0), panic/assert 0; 08:30:51 dd 6 rc 0
+08:38:14 +48m free 31193 MiB used 972 MiB cached 0 MiB; failed-page 16627, low-resource 0 (critical 0), panic/assert 0; 08:30:51 dd 6 rc 0
+08:43:37 +53m free 31184 MiB used 981 MiB cached 0 MiB; failed-page 17196, low-resource 0 (critical 0), panic/assert 0; 08:30:51 dd 6 rc 0
+08:49:00 +58m free 31196 MiB used 969 MiB cached 0 MiB; failed-page 17818, low-resource 0 (critical 0), panic/assert 0; 08:43:52 dd 7 rc 0
+08:54:21 +64m free 31186 MiB used 980 MiB cached 0 MiB; failed-page 18366, low-resource 0 (critical 0), panic/assert 0; 08:43:52 dd 7 rc 0
+08:59:43 +69m free 31192 MiB used 973 MiB cached 0 MiB; failed-page 19169, low-resource 0 (critical 0), panic/assert 0; 08:56:27 dd 8 rc 0
+09:05:05 +75m free 31191 MiB used 974 MiB cached 0 MiB; failed-page 19773, low-resource 0 (critical 0), panic/assert 0; 08:56:27 dd 8 rc 0
+09:10:28 +80m free 31180 MiB used 985 MiB cached 0 MiB; failed-page 20139, low-resource 0 (critical 0), panic/assert 0; 09:08:28 dd 9 rc 0
+09:15:50 +85m free 31183 MiB used 982 MiB cached 0 MiB; failed-page 20577, low-resource 0 (critical 0), panic/assert 0; 09:08:28 dd 9 rc 0
+09:21:13 +91m free 31194 MiB used 972 MiB cached 0 MiB; failed-page 20871, low-resource 0 (critical 0), panic/assert 0; 09:20:41 dd 10 rc 0
+09:26:38 +96m free 31194 MiB used 972 MiB cached 0 MiB; failed-page 21355, low-resource 0 (critical 0), panic/assert 0; 09:20:41 dd 10 rc 0
+09:32:02 +101m free 31193 MiB used 973 MiB cached 0 MiB; failed-page 21918, low-resource 0 (critical 0), panic/assert 0; 09:20:41 dd 10 rc 0
+09:37:25 +107m free 31193 MiB used 972 MiB cached 0 MiB; failed-page 22450, low-resource 0 (critical 0), panic/assert 0; 09:32:46 dd 11 rc 0
+09:42:46 +112m free 31177 MiB used 988 MiB cached 0 MiB; failed-page 22859, low-resource 0 (critical 0), panic/assert 0; 09:32:46 dd 11 rc 0
+09:48:08 +118m free 31176 MiB used 989 MiB cached 0 MiB; failed-page 23293, low-resource 0 (critical 0), panic/assert 0; 09:44:14 dd 12 rc 0
+== 09:50:49 state ended, lowest free 31176 MiB
+b4a896a1 83642875 
+waiting for the loads to end (09:49:58)
+loads still running: 0
+probes 240, longest probe 8 s, stall captures 0
+fsstall rounds: 1
+dd rounds: 13
+stress-ng: info:  [472] passed: 4: hdd (2) iomix (2)
+stress-ng: info:  [472] failed: 0
+stress-ng exit 0
+trfs 7200 s, 4 files: writes 202862, fsync 25547, msync 6386, ftruncate 83559; errors: write 1515, fsync 0, msync 0, ftruncate 0
+trfs exit 1
+usb/xhci syslog lines during the run (tail -F, survives rotation):
+unmounted: yes
+checkfs:
+        15 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+
+	files		5
+	directories	6
+	attributes	0
+	attr. dirs	0
+	indices		4
+
+	direct block runs		44 (24.73 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+panic lines: 0
+XR1END
+07:50:34 +0m free 31220 MiB used 0 MiB cached 0 MiB; failed-page 0, low-resource 0 (critical 0), panic/assert 0; 
+07:51:06 +1m free 31220 MiB used 0 MiB cached 0 MiB; failed-page 2102, low-resource 0 (critical 0), panic/assert 0; 
+07:51:39 +1m free 31221 MiB used 0 MiB cached 0 MiB; failed-page 2820, low-resource 0 (critical 0), panic/assert 0; 
+09:49:45 +119m free 31206 MiB used 959 MiB cached 0 MiB; failed-page 23444, low-resource 0 (critical 0), panic/assert 0; 09:44:14 dd 12 rc 0
+09:50:17 +120m free 31196 MiB used 969 MiB cached 0 MiB; failed-page 23444, low-resource 0 (critical 0), panic/assert 0; 09:50:33 fsstall 1 rc 0
+09:50:49 +120m free 31199 MiB used 966 MiB cached 0 MiB; failed-page 23444, low-resource 0 (critical 0), panic/assert 0; 09:50:33 fsstall 1 rc 0
+== 09:50:51 restore stock
+marker 1
+A reboot is necessary to complete the installation process.
+after restore: kernel ea0c935c, bfs 8d4446d7 (want 8d4446d7), haiku pkg d2dbbb23 (want d2dbbb23), devel 1 (want 1)
+T230END
+
+## memory every 30 s
+07:50:34 +0m free 31220 MiB used 0 MiB cached 0 MiB; failed-page 0, low-resource 0 (critical 0), panic/assert 0; 
+07:51:06 +1m free 31220 MiB used 0 MiB cached 0 MiB; failed-page 2102, low-resource 0 (critical 0), panic/assert 0; 
+07:51:39 +1m free 31221 MiB used 0 MiB cached 0 MiB; failed-page 2820, low-resource 0 (critical 0), panic/assert 0; 
+07:52:11 +2m free 31219 MiB used 0 MiB cached 0 MiB; failed-page 3723, low-resource 0 (critical 0), panic/assert 0; 
+07:52:43 +2m free 31219 MiB used 0 MiB cached 0 MiB; failed-page 4340, low-resource 0 (critical 0), panic/assert 0; 07:52:16 dd 1 rc 0
+07:53:15 +3m free 31218 MiB used 0 MiB cached 0 MiB; failed-page 4822, low-resource 0 (critical 0), panic/assert 0; 07:52:16 dd 1 rc 0
+07:53:47 +3m free 31223 MiB used 0 MiB cached 0 MiB; failed-page 5481, low-resource 0 (critical 0), panic/assert 0; 07:52:16 dd 1 rc 0
+07:54:19 +4m free 31227 MiB used 0 MiB cached 0 MiB; failed-page 6454, low-resource 0 (critical 0), panic/assert 0; 07:52:16 dd 1 rc 0
+07:54:51 +4m free 31216 MiB used 0 MiB cached 0 MiB; failed-page 8653, low-resource 0 (critical 0), panic/assert 0; 07:54:38 dd 2 rc 0
+07:55:23 +5m free 31217 MiB used 0 MiB cached 0 MiB; failed-page 9504, low-resource 0 (critical 0), panic/assert 0; 07:54:38 dd 2 rc 0
+07:55:55 +5m free 31217 MiB used 0 MiB cached 0 MiB; failed-page 9801, low-resource 0 (critical 0), panic/assert 0; 07:54:38 dd 2 rc 0
+07:56:28 +6m free 31216 MiB used 0 MiB cached 0 MiB; failed-page 10391, low-resource 0 (critical 0), panic/assert 0; 07:54:38 dd 2 rc 0
+07:57:00 +6m free 31220 MiB used 0 MiB cached 0 MiB; failed-page 11068, low-resource 0 (critical 0), panic/assert 0; 07:54:38 dd 2 rc 0
+07:57:32 +7m free 31216 MiB used 0 MiB cached 0 MiB; failed-page 12060, low-resource 0 (critical 0), panic/assert 0; 07:57:04 dd 3 rc 0
+07:58:04 +8m free 31215 MiB used 0 MiB cached 0 MiB; failed-page 12810, low-resource 0 (critical 0), panic/assert 0; 07:57:04 dd 3 rc 0
+07:58:36 +8m free 31196 MiB used 969 MiB cached 0 MiB; failed-page 13127, low-resource 0 (critical 0), panic/assert 0; 07:57:04 dd 3 rc 0
+07:59:08 +9m free 31201 MiB used 964 MiB cached 0 MiB; failed-page 13162, low-resource 0 (critical 0), panic/assert 0; 07:57:04 dd 3 rc 0
+07:59:40 +9m free 31205 MiB used 960 MiB cached 0 MiB; failed-page 13162, low-resource 0 (critical 0), panic/assert 0; 07:57:04 dd 3 rc 0
+08:00:12 +10m free 31195 MiB used 970 MiB cached 0 MiB; failed-page 13204, low-resource 0 (critical 0), panic/assert 0; 07:57:04 dd 3 rc 0
+08:00:44 +10m free 31195 MiB used 970 MiB cached 0 MiB; failed-page 13204, low-resource 0 (critical 0), panic/assert 0; 07:57:04 dd 3 rc 0
+08:01:16 +11m free 31201 MiB used 964 MiB cached 0 MiB; failed-page 13212, low-resource 0 (critical 0), panic/assert 0; 07:57:04 dd 3 rc 0
+08:01:48 +11m free 31200 MiB used 965 MiB cached 0 MiB; failed-page 13291, low-resource 0 (critical 0), panic/assert 0; 07:57:04 dd 3 rc 0
+08:02:20 +12m free 31195 MiB used 970 MiB cached 0 MiB; failed-page 13357, low-resource 0 (critical 0), panic/assert 0; 07:57:04 dd 3 rc 0
+08:02:52 +12m free 31200 MiB used 965 MiB cached 0 MiB; failed-page 13357, low-resource 0 (critical 0), panic/assert 0; 07:57:04 dd 3 rc 0
+08:03:24 +13m free 31197 MiB used 968 MiB cached 0 MiB; failed-page 13390, low-resource 0 (critical 0), panic/assert 0; 07:57:04 dd 3 rc 0
+08:03:56 +13m free 31197 MiB used 968 MiB cached 0 MiB; failed-page 13445, low-resource 0 (critical 0), panic/assert 0; 08:03:49 dd 4 rc 0
+08:04:28 +14m free 31197 MiB used 968 MiB cached 0 MiB; failed-page 13503, low-resource 0 (critical 0), panic/assert 0; 08:03:49 dd 4 rc 0
+08:05:00 +14m free 31197 MiB used 968 MiB cached 0 MiB; failed-page 13615, low-resource 0 (critical 0), panic/assert 0; 08:03:49 dd 4 rc 0
+08:05:33 +15m free 31198 MiB used 967 MiB cached 0 MiB; failed-page 13758, low-resource 0 (critical 0), panic/assert 0; 08:03:49 dd 4 rc 0
+08:06:05 +16m free 31196 MiB used 969 MiB cached 0 MiB; failed-page 13813, low-resource 0 (critical 0), panic/assert 0; 08:03:49 dd 4 rc 0
+08:06:37 +16m free 31191 MiB used 974 MiB cached 0 MiB; failed-page 13852, low-resource 0 (critical 0), panic/assert 0; 08:03:49 dd 4 rc 0
+08:07:09 +17m free 31196 MiB used 969 MiB cached 0 MiB; failed-page 13945, low-resource 0 (critical 0), panic/assert 0; 08:03:49 dd 4 rc 0
+08:07:41 +17m free 31193 MiB used 972 MiB cached 0 MiB; failed-page 14044, low-resource 0 (critical 0), panic/assert 0; 08:03:49 dd 4 rc 0
+08:08:13 +18m free 31195 MiB used 970 MiB cached 0 MiB; failed-page 14095, low-resource 0 (critical 0), panic/assert 0; 08:03:49 dd 4 rc 0
+08:08:45 +18m free 31193 MiB used 972 MiB cached 0 MiB; failed-page 14186, low-resource 0 (critical 0), panic/assert 0; 08:03:49 dd 4 rc 0
+08:09:17 +19m free 31199 MiB used 967 MiB cached 0 MiB; failed-page 14261, low-resource 0 (critical 0), panic/assert 0; 08:03:49 dd 4 rc 0
+08:09:49 +19m free 31199 MiB used 966 MiB cached 0 MiB; failed-page 14355, low-resource 0 (critical 0), panic/assert 0; 08:03:49 dd 4 rc 0
+08:10:21 +20m free 31193 MiB used 972 MiB cached 0 MiB; failed-page 14366, low-resource 0 (critical 0), panic/assert 0; 08:03:49 dd 4 rc 0
+08:10:53 +20m free 31193 MiB used 973 MiB cached 0 MiB; failed-page 14419, low-resource 0 (critical 0), panic/assert 0; 08:03:49 dd 4 rc 0
+08:11:25 +21m free 31199 MiB used 967 MiB cached 0 MiB; failed-page 14457, low-resource 0 (critical 0), panic/assert 0; 08:03:49 dd 4 rc 0
+08:11:57 +21m free 31193 MiB used 973 MiB cached 0 MiB; failed-page 14496, low-resource 0 (critical 0), panic/assert 0; 08:03:49 dd 4 rc 0
+08:12:29 +22m free 31199 MiB used 966 MiB cached 0 MiB; failed-page 14525, low-resource 0 (critical 0), panic/assert 0; 08:03:49 dd 4 rc 0
+08:13:01 +22m free 31193 MiB used 972 MiB cached 0 MiB; failed-page 14539, low-resource 0 (critical 0), panic/assert 0; 08:03:49 dd 4 rc 0
+08:13:33 +23m free 31199 MiB used 966 MiB cached 0 MiB; failed-page 14555, low-resource 0 (critical 0), panic/assert 0; 08:03:49 dd 4 rc 0
+08:14:05 +24m free 31192 MiB used 973 MiB cached 0 MiB; failed-page 14648, low-resource 0 (critical 0), panic/assert 0; 08:03:49 dd 4 rc 0
+08:14:37 +24m free 31198 MiB used 967 MiB cached 0 MiB; failed-page 14648, low-resource 0 (critical 0), panic/assert 0; 08:03:49 dd 4 rc 0
+08:15:09 +25m free 31199 MiB used 966 MiB cached 0 MiB; failed-page 14693, low-resource 0 (critical 0), panic/assert 0; 08:03:49 dd 4 rc 0
+08:15:41 +25m free 31198 MiB used 967 MiB cached 0 MiB; failed-page 14707, low-resource 0 (critical 0), panic/assert 0; 08:03:49 dd 4 rc 0
+08:16:13 +26m free 31193 MiB used 972 MiB cached 0 MiB; failed-page 14707, low-resource 0 (critical 0), panic/assert 0; 08:03:49 dd 4 rc 0
+08:16:46 +26m free 31192 MiB used 973 MiB cached 0 MiB; failed-page 14727, low-resource 0 (critical 0), panic/assert 0; 08:03:49 dd 4 rc 0
+08:17:18 +27m free 31198 MiB used 967 MiB cached 0 MiB; failed-page 14781, low-resource 0 (critical 0), panic/assert 0; 08:03:49 dd 4 rc 0
+08:17:50 +27m free 31192 MiB used 973 MiB cached 0 MiB; failed-page 14915, low-resource 0 (critical 0), panic/assert 0; 08:17:27 dd 5 rc 0
+08:18:22 +28m free 31198 MiB used 967 MiB cached 0 MiB; failed-page 14936, low-resource 0 (critical 0), panic/assert 0; 08:17:27 dd 5 rc 0
+08:18:54 +28m free 31188 MiB used 977 MiB cached 0 MiB; failed-page 14946, low-resource 0 (critical 0), panic/assert 0; 08:17:27 dd 5 rc 0
+08:19:26 +29m free 31188 MiB used 977 MiB cached 0 MiB; failed-page 15017, low-resource 0 (critical 0), panic/assert 0; 08:17:27 dd 5 rc 0
+08:19:58 +29m free 31198 MiB used 967 MiB cached 0 MiB; failed-page 15069, low-resource 0 (critical 0), panic/assert 0; 08:17:27 dd 5 rc 0
+08:20:30 +30m free 31200 MiB used 966 MiB cached 0 MiB; failed-page 15094, low-resource 0 (critical 0), panic/assert 0; 08:17:27 dd 5 rc 0
+08:21:02 +30m free 31198 MiB used 967 MiB cached 0 MiB; failed-page 15116, low-resource 0 (critical 0), panic/assert 0; 08:17:27 dd 5 rc 0
+08:21:34 +31m free 31191 MiB used 975 MiB cached 0 MiB; failed-page 15189, low-resource 0 (critical 0), panic/assert 0; 08:17:27 dd 5 rc 0
+08:22:06 +32m free 31198 MiB used 968 MiB cached 0 MiB; failed-page 15307, low-resource 0 (critical 0), panic/assert 0; 08:17:27 dd 5 rc 0
+08:22:38 +32m free 31195 MiB used 971 MiB cached 0 MiB; failed-page 15337, low-resource 0 (critical 0), panic/assert 0; 08:17:27 dd 5 rc 0
+08:23:10 +33m free 31195 MiB used 970 MiB cached 0 MiB; failed-page 15420, low-resource 0 (critical 0), panic/assert 0; 08:17:27 dd 5 rc 0
+08:23:42 +33m free 31195 MiB used 971 MiB cached 0 MiB; failed-page 15454, low-resource 0 (critical 0), panic/assert 0; 08:17:27 dd 5 rc 0
+08:24:14 +34m free 31194 MiB used 971 MiB cached 0 MiB; failed-page 15498, low-resource 0 (critical 0), panic/assert 0; 08:17:27 dd 5 rc 0
+08:24:46 +34m free 31188 MiB used 978 MiB cached 0 MiB; failed-page 15562, low-resource 0 (critical 0), panic/assert 0; 08:17:27 dd 5 rc 0
+08:25:18 +35m free 31194 MiB used 971 MiB cached 0 MiB; failed-page 15579, low-resource 0 (critical 0), panic/assert 0; 08:17:27 dd 5 rc 0
+08:25:50 +35m free 31187 MiB used 978 MiB cached 0 MiB; failed-page 15579, low-resource 0 (critical 0), panic/assert 0; 08:17:27 dd 5 rc 0
+08:26:22 +36m free 31194 MiB used 971 MiB cached 0 MiB; failed-page 15703, low-resource 0 (critical 0), panic/assert 0; 08:17:27 dd 5 rc 0
+08:26:54 +36m free 31194 MiB used 971 MiB cached 0 MiB; failed-page 15771, low-resource 0 (critical 0), panic/assert 0; 08:17:27 dd 5 rc 0
+08:27:26 +37m free 31194 MiB used 971 MiB cached 0 MiB; failed-page 15815, low-resource 0 (critical 0), panic/assert 0; 08:17:27 dd 5 rc 0
+08:27:59 +37m free 31194 MiB used 971 MiB cached 0 MiB; failed-page 15845, low-resource 0 (critical 0), panic/assert 0; 08:17:27 dd 5 rc 0
+08:28:31 +38m free 31186 MiB used 979 MiB cached 0 MiB; failed-page 15899, low-resource 0 (critical 0), panic/assert 0; 08:17:27 dd 5 rc 0
+08:29:03 +38m free 31194 MiB used 971 MiB cached 0 MiB; failed-page 15998, low-resource 0 (critical 0), panic/assert 0; 08:17:27 dd 5 rc 0
+08:29:36 +39m free 31194 MiB used 971 MiB cached 0 MiB; failed-page 15998, low-resource 0 (critical 0), panic/assert 0; 08:17:27 dd 5 rc 0
+08:30:08 +40m free 31194 MiB used 971 MiB cached 0 MiB; failed-page 16067, low-resource 0 (critical 0), panic/assert 0; 08:17:27 dd 5 rc 0
+08:30:40 +40m free 31194 MiB used 971 MiB cached 0 MiB; failed-page 16067, low-resource 0 (critical 0), panic/assert 0; 08:17:27 dd 5 rc 0
+08:31:13 +41m free 31194 MiB used 971 MiB cached 0 MiB; failed-page 16095, low-resource 0 (critical 0), panic/assert 0; 08:30:51 dd 6 rc 0
+08:31:45 +41m free 31186 MiB used 979 MiB cached 0 MiB; failed-page 16151, low-resource 0 (critical 0), panic/assert 0; 08:30:51 dd 6 rc 0
+08:32:18 +42m free 31194 MiB used 972 MiB cached 0 MiB; failed-page 16197, low-resource 0 (critical 0), panic/assert 0; 08:30:51 dd 6 rc 0
+08:32:50 +42m free 31194 MiB used 971 MiB cached 0 MiB; failed-page 16263, low-resource 0 (critical 0), panic/assert 0; 08:30:51 dd 6 rc 0
+08:33:23 +43m free 31194 MiB used 971 MiB cached 0 MiB; failed-page 16283, low-resource 0 (critical 0), panic/assert 0; 08:30:51 dd 6 rc 0
+08:33:56 +43m free 31186 MiB used 979 MiB cached 0 MiB; failed-page 16350, low-resource 0 (critical 0), panic/assert 0; 08:30:51 dd 6 rc 0
+08:34:29 +44m free 31186 MiB used 979 MiB cached 0 MiB; failed-page 16394, low-resource 0 (critical 0), panic/assert 0; 08:30:51 dd 6 rc 0
+08:35:01 +44m free 31193 MiB used 972 MiB cached 0 MiB; failed-page 16440, low-resource 0 (critical 0), panic/assert 0; 08:30:51 dd 6 rc 0
+08:35:34 +45m free 31194 MiB used 972 MiB cached 0 MiB; failed-page 16450, low-resource 0 (critical 0), panic/assert 0; 08:30:51 dd 6 rc 0
+08:36:06 +46m free 31194 MiB used 972 MiB cached 0 MiB; failed-page 16535, low-resource 0 (critical 0), panic/assert 0; 08:30:51 dd 6 rc 0
+08:36:38 +46m free 31186 MiB used 980 MiB cached 0 MiB; failed-page 16554, low-resource 0 (critical 0), panic/assert 0; 08:30:51 dd 6 rc 0
+08:37:10 +47m free 31185 MiB used 980 MiB cached 0 MiB; failed-page 16609, low-resource 0 (critical 0), panic/assert 0; 08:30:51 dd 6 rc 0
+08:37:42 +47m free 31193 MiB used 972 MiB cached 0 MiB; failed-page 16609, low-resource 0 (critical 0), panic/assert 0; 08:30:51 dd 6 rc 0
+08:38:14 +48m free 31193 MiB used 972 MiB cached 0 MiB; failed-page 16627, low-resource 0 (critical 0), panic/assert 0; 08:30:51 dd 6 rc 0
+08:38:46 +48m free 31184 MiB used 981 MiB cached 0 MiB; failed-page 16647, low-resource 0 (critical 0), panic/assert 0; 08:30:51 dd 6 rc 0
+08:39:19 +49m free 31193 MiB used 972 MiB cached 0 MiB; failed-page 16693, low-resource 0 (critical 0), panic/assert 0; 08:30:51 dd 6 rc 0
+08:39:51 +49m free 31193 MiB used 972 MiB cached 0 MiB; failed-page 16762, low-resource 0 (critical 0), panic/assert 0; 08:30:51 dd 6 rc 0
+08:40:23 +50m free 31185 MiB used 981 MiB cached 0 MiB; failed-page 16823, low-resource 0 (critical 0), panic/assert 0; 08:30:51 dd 6 rc 0
+08:40:56 +50m free 31193 MiB used 972 MiB cached 0 MiB; failed-page 16905, low-resource 0 (critical 0), panic/assert 0; 08:30:51 dd 6 rc 0
+08:41:28 +51m free 31193 MiB used 972 MiB cached 0 MiB; failed-page 16958, low-resource 0 (critical 0), panic/assert 0; 08:30:51 dd 6 rc 0
+08:42:00 +51m free 31193 MiB used 972 MiB cached 0 MiB; failed-page 16990, low-resource 0 (critical 0), panic/assert 0; 08:30:51 dd 6 rc 0
+08:42:33 +52m free 31193 MiB used 972 MiB cached 0 MiB; failed-page 17011, low-resource 0 (critical 0), panic/assert 0; 08:30:51 dd 6 rc 0
+08:43:05 +53m free 31193 MiB used 972 MiB cached 0 MiB; failed-page 17073, low-resource 0 (critical 0), panic/assert 0; 08:30:51 dd 6 rc 0
+08:43:37 +53m free 31184 MiB used 981 MiB cached 0 MiB; failed-page 17196, low-resource 0 (critical 0), panic/assert 0; 08:30:51 dd 6 rc 0
+08:44:10 +54m free 31196 MiB used 969 MiB cached 0 MiB; failed-page 17251, low-resource 0 (critical 0), panic/assert 0; 08:43:52 dd 7 rc 0
+08:44:42 +54m free 31196 MiB used 969 MiB cached 0 MiB; failed-page 17345, low-resource 0 (critical 0), panic/assert 0; 08:43:52 dd 7 rc 0
+08:45:14 +55m free 31196 MiB used 970 MiB cached 0 MiB; failed-page 17412, low-resource 0 (critical 0), panic/assert 0; 08:43:52 dd 7 rc 0
+08:45:47 +55m free 31187 MiB used 979 MiB cached 0 MiB; failed-page 17428, low-resource 0 (critical 0), panic/assert 0; 08:43:52 dd 7 rc 0
+08:46:19 +56m free 31195 MiB used 970 MiB cached 0 MiB; failed-page 17549, low-resource 0 (critical 0), panic/assert 0; 08:43:52 dd 7 rc 0
+08:46:51 +56m free 31187 MiB used 979 MiB cached 0 MiB; failed-page 17565, low-resource 0 (critical 0), panic/assert 0; 08:43:52 dd 7 rc 0
+08:47:24 +57m free 31196 MiB used 970 MiB cached 0 MiB; failed-page 17565, low-resource 0 (critical 0), panic/assert 0; 08:43:52 dd 7 rc 0
+08:47:56 +57m free 31186 MiB used 979 MiB cached 0 MiB; failed-page 17621, low-resource 0 (critical 0), panic/assert 0; 08:43:52 dd 7 rc 0
+08:48:28 +58m free 31196 MiB used 969 MiB cached 0 MiB; failed-page 17720, low-resource 0 (critical 0), panic/assert 0; 08:43:52 dd 7 rc 0
+08:49:00 +58m free 31196 MiB used 969 MiB cached 0 MiB; failed-page 17818, low-resource 0 (critical 0), panic/assert 0; 08:43:52 dd 7 rc 0
+08:49:32 +59m free 31186 MiB used 979 MiB cached 0 MiB; failed-page 17886, low-resource 0 (critical 0), panic/assert 0; 08:43:52 dd 7 rc 0
+08:50:04 +60m free 31195 MiB used 970 MiB cached 0 MiB; failed-page 17946, low-resource 0 (critical 0), panic/assert 0; 08:43:52 dd 7 rc 0
+08:50:36 +60m free 31196 MiB used 970 MiB cached 0 MiB; failed-page 17986, low-resource 0 (critical 0), panic/assert 0; 08:43:52 dd 7 rc 0
+08:51:08 +61m free 31186 MiB used 979 MiB cached 0 MiB; failed-page 18047, low-resource 0 (critical 0), panic/assert 0; 08:43:52 dd 7 rc 0
+08:51:40 +61m free 31186 MiB used 979 MiB cached 0 MiB; failed-page 18090, low-resource 0 (critical 0), panic/assert 0; 08:43:52 dd 7 rc 0
+08:52:13 +62m free 31195 MiB used 970 MiB cached 0 MiB; failed-page 18128, low-resource 0 (critical 0), panic/assert 0; 08:43:52 dd 7 rc 0
+08:52:45 +62m free 31186 MiB used 979 MiB cached 0 MiB; failed-page 18197, low-resource 0 (critical 0), panic/assert 0; 08:43:52 dd 7 rc 0
+08:53:17 +63m free 31183 MiB used 982 MiB cached 0 MiB; failed-page 18280, low-resource 0 (critical 0), panic/assert 0; 08:43:52 dd 7 rc 0
+08:53:49 +63m free 31195 MiB used 970 MiB cached 0 MiB; failed-page 18309, low-resource 0 (critical 0), panic/assert 0; 08:43:52 dd 7 rc 0
+08:54:21 +64m free 31186 MiB used 980 MiB cached 0 MiB; failed-page 18366, low-resource 0 (critical 0), panic/assert 0; 08:43:52 dd 7 rc 0
+08:54:53 +64m free 31195 MiB used 970 MiB cached 0 MiB; failed-page 18494, low-resource 0 (critical 0), panic/assert 0; 08:43:52 dd 7 rc 0
+08:55:26 +65m free 31186 MiB used 980 MiB cached 0 MiB; failed-page 18557, low-resource 0 (critical 0), panic/assert 0; 08:43:52 dd 7 rc 0
+08:55:58 +65m free 31195 MiB used 970 MiB cached 0 MiB; failed-page 18613, low-resource 0 (critical 0), panic/assert 0; 08:43:52 dd 7 rc 0
+08:56:30 +66m free 31195 MiB used 970 MiB cached 0 MiB; failed-page 18641, low-resource 0 (critical 0), panic/assert 0; 08:56:27 dd 8 rc 0
+08:57:02 +66m free 31185 MiB used 980 MiB cached 0 MiB; failed-page 18720, low-resource 0 (critical 0), panic/assert 0; 08:56:27 dd 8 rc 0
+08:57:34 +67m free 31185 MiB used 980 MiB cached 0 MiB; failed-page 18744, low-resource 0 (critical 0), panic/assert 0; 08:56:27 dd 8 rc 0
+08:58:07 +68m free 31185 MiB used 980 MiB cached 0 MiB; failed-page 18843, low-resource 0 (critical 0), panic/assert 0; 08:56:27 dd 8 rc 0
+08:58:39 +68m free 31182 MiB used 983 MiB cached 0 MiB; failed-page 18910, low-resource 0 (critical 0), panic/assert 0; 08:56:27 dd 8 rc 0
+08:59:11 +69m free 31192 MiB used 973 MiB cached 0 MiB; failed-page 19014, low-resource 0 (critical 0), panic/assert 0; 08:56:27 dd 8 rc 0
+08:59:43 +69m free 31192 MiB used 973 MiB cached 0 MiB; failed-page 19169, low-resource 0 (critical 0), panic/assert 0; 08:56:27 dd 8 rc 0
+09:00:15 +70m free 31181 MiB used 984 MiB cached 0 MiB; failed-page 19199, low-resource 0 (critical 0), panic/assert 0; 08:56:27 dd 8 rc 0
+09:00:48 +70m free 31189 MiB used 976 MiB cached 0 MiB; failed-page 19274, low-resource 0 (critical 0), panic/assert 0; 08:56:27 dd 8 rc 0
+09:01:20 +71m free 31181 MiB used 984 MiB cached 0 MiB; failed-page 19300, low-resource 0 (critical 0), panic/assert 0; 08:56:27 dd 8 rc 0
+09:01:52 +71m free 31181 MiB used 984 MiB cached 0 MiB; failed-page 19345, low-resource 0 (critical 0), panic/assert 0; 08:56:27 dd 8 rc 0
+09:02:24 +72m free 31192 MiB used 974 MiB cached 0 MiB; failed-page 19345, low-resource 0 (critical 0), panic/assert 0; 08:56:27 dd 8 rc 0
+09:02:56 +72m free 31192 MiB used 974 MiB cached 0 MiB; failed-page 19443, low-resource 0 (critical 0), panic/assert 0; 08:56:27 dd 8 rc 0
+09:03:28 +73m free 31181 MiB used 985 MiB cached 0 MiB; failed-page 19527, low-resource 0 (critical 0), panic/assert 0; 08:56:27 dd 8 rc 0
+09:04:01 +73m free 31181 MiB used 985 MiB cached 0 MiB; failed-page 19615, low-resource 0 (critical 0), panic/assert 0; 08:56:27 dd 8 rc 0
+09:04:33 +74m free 31180 MiB used 985 MiB cached 0 MiB; failed-page 19644, low-resource 0 (critical 0), panic/assert 0; 08:56:27 dd 8 rc 0
+09:05:05 +75m free 31191 MiB used 974 MiB cached 0 MiB; failed-page 19773, low-resource 0 (critical 0), panic/assert 0; 08:56:27 dd 8 rc 0
+09:05:38 +75m free 31180 MiB used 985 MiB cached 0 MiB; failed-page 19846, low-resource 0 (critical 0), panic/assert 0; 08:56:27 dd 8 rc 0
+09:06:10 +76m free 31180 MiB used 985 MiB cached 0 MiB; failed-page 19847, low-resource 0 (critical 0), panic/assert 0; 08:56:27 dd 8 rc 0
+09:06:42 +76m free 31180 MiB used 985 MiB cached 0 MiB; failed-page 19891, low-resource 0 (critical 0), panic/assert 0; 08:56:27 dd 8 rc 0
+09:07:14 +77m free 31191 MiB used 974 MiB cached 0 MiB; failed-page 19929, low-resource 0 (critical 0), panic/assert 0; 08:56:27 dd 8 rc 0
+09:07:47 +77m free 31191 MiB used 974 MiB cached 0 MiB; failed-page 19947, low-resource 0 (critical 0), panic/assert 0; 08:56:27 dd 8 rc 0
+09:08:19 +78m free 31180 MiB used 985 MiB cached 0 MiB; failed-page 19947, low-resource 0 (critical 0), panic/assert 0; 09:08:28 dd 9 rc 0
+09:08:52 +78m free 31191 MiB used 974 MiB cached 0 MiB; failed-page 20007, low-resource 0 (critical 0), panic/assert 0; 09:08:28 dd 9 rc 0
+09:09:24 +79m free 31191 MiB used 974 MiB cached 0 MiB; failed-page 20015, low-resource 0 (critical 0), panic/assert 0; 09:08:28 dd 9 rc 0
+09:09:56 +79m free 31180 MiB used 986 MiB cached 0 MiB; failed-page 20089, low-resource 0 (critical 0), panic/assert 0; 09:08:28 dd 9 rc 0
+09:10:28 +80m free 31180 MiB used 985 MiB cached 0 MiB; failed-page 20139, low-resource 0 (critical 0), panic/assert 0; 09:08:28 dd 9 rc 0
+09:11:01 +80m free 31191 MiB used 974 MiB cached 0 MiB; failed-page 20154, low-resource 0 (critical 0), panic/assert 0; 09:08:28 dd 9 rc 0
+09:11:33 +81m free 31191 MiB used 974 MiB cached 0 MiB; failed-page 20214, low-resource 0 (critical 0), panic/assert 0; 09:08:28 dd 9 rc 0
+09:12:05 +82m free 31194 MiB used 971 MiB cached 0 MiB; failed-page 20255, low-resource 0 (critical 0), panic/assert 0; 09:08:28 dd 9 rc 0
+09:12:38 +82m free 31184 MiB used 981 MiB cached 0 MiB; failed-page 20320, low-resource 0 (critical 0), panic/assert 0; 09:08:28 dd 9 rc 0
+09:13:10 +83m free 31194 MiB used 971 MiB cached 0 MiB; failed-page 20370, low-resource 0 (critical 0), panic/assert 0; 09:08:28 dd 9 rc 0
+09:13:42 +83m free 31194 MiB used 971 MiB cached 0 MiB; failed-page 20401, low-resource 0 (critical 0), panic/assert 0; 09:08:28 dd 9 rc 0
+09:14:14 +84m free 31181 MiB used 984 MiB cached 0 MiB; failed-page 20521, low-resource 0 (critical 0), panic/assert 0; 09:08:28 dd 9 rc 0
+09:14:46 +84m free 31182 MiB used 983 MiB cached 0 MiB; failed-page 20551, low-resource 0 (critical 0), panic/assert 0; 09:08:28 dd 9 rc 0
+09:15:18 +85m free 31182 MiB used 983 MiB cached 0 MiB; failed-page 20575, low-resource 0 (critical 0), panic/assert 0; 09:08:28 dd 9 rc 0
+09:15:50 +85m free 31183 MiB used 982 MiB cached 0 MiB; failed-page 20577, low-resource 0 (critical 0), panic/assert 0; 09:08:28 dd 9 rc 0
+09:16:22 +86m free 31194 MiB used 971 MiB cached 0 MiB; failed-page 20577, low-resource 0 (critical 0), panic/assert 0; 09:08:28 dd 9 rc 0
+09:16:54 +86m free 31194 MiB used 971 MiB cached 0 MiB; failed-page 20624, low-resource 0 (critical 0), panic/assert 0; 09:08:28 dd 9 rc 0
+09:17:27 +87m free 31182 MiB used 984 MiB cached 0 MiB; failed-page 20635, low-resource 0 (critical 0), panic/assert 0; 09:08:28 dd 9 rc 0
+09:17:59 +87m free 31194 MiB used 971 MiB cached 0 MiB; failed-page 20657, low-resource 0 (critical 0), panic/assert 0; 09:08:28 dd 9 rc 0
+09:18:31 +88m free 31194 MiB used 971 MiB cached 0 MiB; failed-page 20706, low-resource 0 (critical 0), panic/assert 0; 09:08:28 dd 9 rc 0
+09:19:04 +89m free 31181 MiB used 984 MiB cached 0 MiB; failed-page 20738, low-resource 0 (critical 0), panic/assert 0; 09:08:28 dd 9 rc 0
+09:19:36 +89m free 31182 MiB used 984 MiB cached 0 MiB; failed-page 20771, low-resource 0 (critical 0), panic/assert 0; 09:08:28 dd 9 rc 0
+09:20:08 +90m free 31194 MiB used 971 MiB cached 0 MiB; failed-page 20788, low-resource 0 (critical 0), panic/assert 0; 09:08:28 dd 9 rc 0
+09:20:41 +90m free 31181 MiB used 984 MiB cached 0 MiB; failed-page 20812, low-resource 0 (critical 0), panic/assert 0; 09:20:41 dd 10 rc 0
+09:21:13 +91m free 31194 MiB used 972 MiB cached 0 MiB; failed-page 20871, low-resource 0 (critical 0), panic/assert 0; 09:20:41 dd 10 rc 0
+09:21:46 +91m free 31193 MiB used 972 MiB cached 0 MiB; failed-page 20925, low-resource 0 (critical 0), panic/assert 0; 09:20:41 dd 10 rc 0
+09:22:18 +92m free 31181 MiB used 984 MiB cached 0 MiB; failed-page 21003, low-resource 0 (critical 0), panic/assert 0; 09:20:41 dd 10 rc 0
+09:22:51 +92m free 31181 MiB used 984 MiB cached 0 MiB; failed-page 21075, low-resource 0 (critical 0), panic/assert 0; 09:20:41 dd 10 rc 0
+09:23:23 +93m free 31194 MiB used 972 MiB cached 0 MiB; failed-page 21146, low-resource 0 (critical 0), panic/assert 0; 09:20:41 dd 10 rc 0
+09:23:56 +93m free 31180 MiB used 985 MiB cached 0 MiB; failed-page 21208, low-resource 0 (critical 0), panic/assert 0; 09:20:41 dd 10 rc 0
+09:24:28 +94m free 31181 MiB used 985 MiB cached 0 MiB; failed-page 21249, low-resource 0 (critical 0), panic/assert 0; 09:20:41 dd 10 rc 0
+09:25:01 +94m free 31194 MiB used 971 MiB cached 0 MiB; failed-page 21302, low-resource 0 (critical 0), panic/assert 0; 09:20:41 dd 10 rc 0
+09:25:33 +95m free 31193 MiB used 972 MiB cached 0 MiB; failed-page 21312, low-resource 0 (critical 0), panic/assert 0; 09:20:41 dd 10 rc 0
+09:26:06 +96m free 31193 MiB used 972 MiB cached 0 MiB; failed-page 21312, low-resource 0 (critical 0), panic/assert 0; 09:20:41 dd 10 rc 0
+09:26:38 +96m free 31194 MiB used 972 MiB cached 0 MiB; failed-page 21355, low-resource 0 (critical 0), panic/assert 0; 09:20:41 dd 10 rc 0
+09:27:10 +97m free 31180 MiB used 985 MiB cached 0 MiB; failed-page 21385, low-resource 0 (critical 0), panic/assert 0; 09:20:41 dd 10 rc 0
+09:27:43 +97m free 31177 MiB used 988 MiB cached 0 MiB; failed-page 21436, low-resource 0 (critical 0), panic/assert 0; 09:20:41 dd 10 rc 0
+09:28:15 +98m free 31182 MiB used 983 MiB cached 0 MiB; failed-page 21482, low-resource 0 (critical 0), panic/assert 0; 09:20:41 dd 10 rc 0
+09:28:48 +98m free 31180 MiB used 985 MiB cached 0 MiB; failed-page 21541, low-resource 0 (critical 0), panic/assert 0; 09:20:41 dd 10 rc 0
+09:29:20 +99m free 31180 MiB used 985 MiB cached 0 MiB; failed-page 21566, low-resource 0 (critical 0), panic/assert 0; 09:20:41 dd 10 rc 0
+09:29:53 +99m free 31193 MiB used 972 MiB cached 0 MiB; failed-page 21647, low-resource 0 (critical 0), panic/assert 0; 09:20:41 dd 10 rc 0
+09:30:25 +100m free 31193 MiB used 972 MiB cached 0 MiB; failed-page 21746, low-resource 0 (critical 0), panic/assert 0; 09:20:41 dd 10 rc 0
+09:30:58 +100m free 31180 MiB used 986 MiB cached 0 MiB; failed-page 21813, low-resource 0 (critical 0), panic/assert 0; 09:20:41 dd 10 rc 0
+09:31:30 +101m free 31193 MiB used 972 MiB cached 0 MiB; failed-page 21877, low-resource 0 (critical 0), panic/assert 0; 09:20:41 dd 10 rc 0
+09:32:02 +101m free 31193 MiB used 973 MiB cached 0 MiB; failed-page 21918, low-resource 0 (critical 0), panic/assert 0; 09:20:41 dd 10 rc 0
+09:32:35 +102m free 31179 MiB used 986 MiB cached 0 MiB; failed-page 21955, low-resource 0 (critical 0), panic/assert 0; 09:32:46 dd 11 rc 0
+09:33:07 +103m free 31179 MiB used 986 MiB cached 0 MiB; failed-page 22011, low-resource 0 (critical 0), panic/assert 0; 09:32:46 dd 11 rc 0
+09:33:39 +103m free 31193 MiB used 972 MiB cached 0 MiB; failed-page 22033, low-resource 0 (critical 0), panic/assert 0; 09:32:46 dd 11 rc 0
+09:34:12 +104m free 31190 MiB used 976 MiB cached 0 MiB; failed-page 22104, low-resource 0 (critical 0), panic/assert 0; 09:32:46 dd 11 rc 0
+09:34:44 +104m free 31192 MiB used 973 MiB cached 0 MiB; failed-page 22141, low-resource 0 (critical 0), panic/assert 0; 09:32:46 dd 11 rc 0
+09:35:16 +105m free 31178 MiB used 987 MiB cached 0 MiB; failed-page 22181, low-resource 0 (critical 0), panic/assert 0; 09:32:46 dd 11 rc 0
+09:35:49 +105m free 31193 MiB used 972 MiB cached 0 MiB; failed-page 22282, low-resource 0 (critical 0), panic/assert 0; 09:32:46 dd 11 rc 0
+09:36:21 +106m free 31193 MiB used 973 MiB cached 0 MiB; failed-page 22329, low-resource 0 (critical 0), panic/assert 0; 09:32:46 dd 11 rc 0
+09:36:53 +106m free 31179 MiB used 986 MiB cached 0 MiB; failed-page 22430, low-resource 0 (critical 0), panic/assert 0; 09:32:46 dd 11 rc 0
+09:37:25 +107m free 31193 MiB used 972 MiB cached 0 MiB; failed-page 22450, low-resource 0 (critical 0), panic/assert 0; 09:32:46 dd 11 rc 0
+09:37:57 +107m free 31192 MiB used 973 MiB cached 0 MiB; failed-page 22523, low-resource 0 (critical 0), panic/assert 0; 09:32:46 dd 11 rc 0
+09:38:29 +108m free 31179 MiB used 987 MiB cached 0 MiB; failed-page 22588, low-resource 0 (critical 0), panic/assert 0; 09:32:46 dd 11 rc 0
+09:39:01 +108m free 31179 MiB used 986 MiB cached 0 MiB; failed-page 22600, low-resource 0 (critical 0), panic/assert 0; 09:32:46 dd 11 rc 0
+09:39:33 +109m free 31192 MiB used 973 MiB cached 0 MiB; failed-page 22650, low-resource 0 (critical 0), panic/assert 0; 09:32:46 dd 11 rc 0
+09:40:06 +110m free 31192 MiB used 973 MiB cached 0 MiB; failed-page 22686, low-resource 0 (critical 0), panic/assert 0; 09:32:46 dd 11 rc 0
+09:40:38 +110m free 31192 MiB used 973 MiB cached 0 MiB; failed-page 22686, low-resource 0 (critical 0), panic/assert 0; 09:32:46 dd 11 rc 0
+09:41:10 +111m free 31193 MiB used 972 MiB cached 0 MiB; failed-page 22726, low-resource 0 (critical 0), panic/assert 0; 09:32:46 dd 11 rc 0
+09:41:42 +111m free 31189 MiB used 976 MiB cached 0 MiB; failed-page 22757, low-resource 0 (critical 0), panic/assert 0; 09:32:46 dd 11 rc 0
+09:42:14 +112m free 31192 MiB used 973 MiB cached 0 MiB; failed-page 22833, low-resource 0 (critical 0), panic/assert 0; 09:32:46 dd 11 rc 0
+09:42:46 +112m free 31177 MiB used 988 MiB cached 0 MiB; failed-page 22859, low-resource 0 (critical 0), panic/assert 0; 09:32:46 dd 11 rc 0
+09:43:19 +113m free 31192 MiB used 973 MiB cached 0 MiB; failed-page 22898, low-resource 0 (critical 0), panic/assert 0; 09:32:46 dd 11 rc 0
+09:43:51 +113m free 31192 MiB used 973 MiB cached 0 MiB; failed-page 22935, low-resource 0 (critical 0), panic/assert 0; 09:32:46 dd 11 rc 0
+09:44:23 +114m free 31192 MiB used 973 MiB cached 0 MiB; failed-page 22954, low-resource 0 (critical 0), panic/assert 0; 09:44:14 dd 12 rc 0
+09:44:55 +114m free 31177 MiB used 988 MiB cached 0 MiB; failed-page 22987, low-resource 0 (critical 0), panic/assert 0; 09:44:14 dd 12 rc 0
+09:45:27 +115m free 31192 MiB used 973 MiB cached 0 MiB; failed-page 22994, low-resource 0 (critical 0), panic/assert 0; 09:44:14 dd 12 rc 0
+09:45:59 +115m free 31177 MiB used 988 MiB cached 0 MiB; failed-page 23102, low-resource 0 (critical 0), panic/assert 0; 09:44:14 dd 12 rc 0
+09:46:32 +116m free 31177 MiB used 988 MiB cached 0 MiB; failed-page 23123, low-resource 0 (critical 0), panic/assert 0; 09:44:14 dd 12 rc 0
+09:47:04 +117m free 31191 MiB used 974 MiB cached 0 MiB; failed-page 23215, low-resource 0 (critical 0), panic/assert 0; 09:44:14 dd 12 rc 0
+09:47:36 +117m free 31177 MiB used 988 MiB cached 0 MiB; failed-page 23245, low-resource 0 (critical 0), panic/assert 0; 09:44:14 dd 12 rc 0
+09:48:08 +118m free 31176 MiB used 989 MiB cached 0 MiB; failed-page 23293, low-resource 0 (critical 0), panic/assert 0; 09:44:14 dd 12 rc 0
+09:48:40 +118m free 31177 MiB used 988 MiB cached 0 MiB; failed-page 23334, low-resource 0 (critical 0), panic/assert 0; 09:44:14 dd 12 rc 0
+09:49:12 +119m free 31193 MiB used 972 MiB cached 0 MiB; failed-page 23379, low-resource 0 (critical 0), panic/assert 0; 09:44:14 dd 12 rc 0
+09:49:45 +119m free 31206 MiB used 959 MiB cached 0 MiB; failed-page 23444, low-resource 0 (critical 0), panic/assert 0; 09:44:14 dd 12 rc 0
+09:50:17 +120m free 31196 MiB used 969 MiB cached 0 MiB; failed-page 23444, low-resource 0 (critical 0), panic/assert 0; 09:50:33 fsstall 1 rc 0
+09:50:49 +120m free 31199 MiB used 966 MiB cached 0 MiB; failed-page 23444, low-resource 0 (critical 0), panic/assert 0; 09:50:33 fsstall 1 rc 0
