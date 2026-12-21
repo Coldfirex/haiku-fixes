@@ -141,5 +141,11 @@ Patches now from fgz-main (rebased cleanly on main d0cd3af7f9): 1cd2873a2c file_
 - Style: 80 columns (tab 4) in all added lines, no new files (no SPDX/copyright header change needed).
 Duplicate check: see above; repeat the RenkuOS PR search right before the PR.
 
+## VBox VM, stock 3365 BFS /boot (userland only), 2026-12-20
+fatgap in a directory on the VBox VM's large, mostly unused BFS /boot: no old data in 20 calls, one pwrite EINTR
+(file left at size 0). Inconclusive, not a negative: on a big volume with never-written space BFS can give the new
+file fresh blocks (which read as zeros) instead of the freed 0xAA ones; the 4 GiB scratch disks force reuse.
+Evidence: evidence/vbox-stock3365-bfs-boot-2026-12-20.txt.
+
 ## Next
-Laptop A/B (queued), VBox stock-3365 BFS run (running), RenkuOS PR search again, PR.md.
+Laptop A/B (queued), RenkuOS PR search again, PR.md.
