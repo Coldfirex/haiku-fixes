@@ -36,3 +36,14 @@ I/O scheduler), evidence in submitted/page-writer-truncated-transfer/evidence/t2
 VM 109 32-bit, kernel 76688df9fd + the DMA fix (#1758, d5b54db7), bfs 03eb478a, trfs: F1 and F2 10 min clean (checkfs 0);
 F3 panicked within 4 min of its start: "no more requests for owner 0xcd859318 (thread 463)" in thread 50 "scsi scheduler
 1", _Scheduler() + 0x8a9. So #14869 is its own bug; this load hits it in about 10 to 30 minutes on this VM.
+
+## Fix (own, minimal): branch io-scheduler-owner-turn b1b19e00c8 on main fbc6824e22, 2026-12-20
+IOSchedulerSimple.cpp +16 -4: the panic line goes; an owner with nothing it can start ends its turn (break out of its
+request loop, no longer resourcesAvailable = false), the next owner's turn begins; the iteration ends after a full round
+of owners without a new operation (idleOwner), or when resources or the iteration bandwidth run out, as before. This is
+air/OS 75517b5ab4's third point only (their quantum carry-over and the 1/8 quantum minimum are left out: fairness, not
+this bug). device_manager is the same on 76688df9fd and fbc6824e22.
+Open points to test: an iteration that starts nothing is still a "continue" (no wait): TRACE212 counts such iterations in a
+row and each "owner had nothing" case (evidence/0013-trace212.patch). AbortRequest() being empty is a separate issue
+(a TranslateNext() error loops on the same request; not touched).
+Plan: t214 on VM 109 after its update to 3365: T1 traced + B1..B5 fix, 10 min trfs each (b214.sh/t214.sh ready).

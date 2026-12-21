@@ -1,0 +1,89 @@
+From b1b19e00c8641e78e565444ca0f5e2bf8ff43218 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 20 Dec 2026 18:25:25 -0600
+Subject: [PATCH] kernel/device_manager: pass the turn on instead of panicking
+
+IOSchedulerSimple's _Scheduler() panicked with "no more requests for
+owner" when the owner whose turn it was had no queued request left and
+none of its waiting operations could start. That is a normal state: the
+operations wait for the next phase of a partial block write, and a
+write that overlaps a block another owner's partial write still holds
+(_CheckAndBlockWrites()) has to wait for that one. A truncate to an
+odd size makes such writes; under writes, fsync() and truncates on a
+32-bit system with an AHCI disk it panicked every 10 to 30 minutes.
+
+When an owner has nothing more it can start, its turn now ends and the
+next owner's begins, so the one holding the block gets to run. Without
+the panic, the iteration ended there instead, and the next one began
+with the same owner again: the owner holding the block might never have
+had a turn. The iteration ends once every owner had its turn since the
+last one that started something, or when the resources or the
+iteration's bandwidth are used up, as before.
+
+This is Haiku ticket #14869.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../device_manager/IOSchedulerSimple.cpp      | 24 ++++++++++++++-----
+ 1 file changed, 18 insertions(+), 6 deletions(-)
+
+diff --git a/src/system/kernel/device_manager/IOSchedulerSimple.cpp b/src/system/kernel/device_manager/IOSchedulerSimple.cpp
+index 67235d26a8..31bceeae04 100644
+--- a/src/system/kernel/device_manager/IOSchedulerSimple.cpp
++++ b/src/system/kernel/device_manager/IOSchedulerSimple.cpp
+@@ -733,6 +733,7 @@ IOSchedulerSimple::_Scheduler()
+ 		int32 operationCount = 0;
+ 		bool resourcesAvailable = true;
+ 		off_t iterationBandwidth = fIterationBandwidth;
++		RequestOwner* idleOwner = NULL;
+ 
+ 		if (owner == NULL) {
+ 			owner = fActiveRequestOwners.GetPrevious(&marker);
+@@ -751,6 +752,7 @@ IOSchedulerSimple::_Scheduler()
+ //dprintf("IOSchedulerSimple::_Scheduler(): request owner: %p (thread %ld)\n",
+ //owner, owner->thread);
+ 			// Prepare operations for the owner.
++			int32 ownerOperationCount = operationCount;
+ 
+ 			// There might still be unfinished ones.
+ 			while (IOOperation* operation = owner->operations.RemoveHead()) {
+@@ -780,9 +782,9 @@ IOSchedulerSimple::_Scheduler()
+ 					&& iterationBandwidth >= (off_t)fBlockSize) {
+ 				IORequest* request = owner->requests.Head();
+ 				if (request == NULL) {
+-					resourcesAvailable = false;
+-if (operationCount == 0)
+-panic("no more requests for owner %p (thread %" B_PRId32 ")", owner, owner->thread);
++					// All this owner can start for now. Its waiting operations
++					// may be blocked by another owner's partial block write,
++					// which then has to get its turn.
+ 					break;
+ 				}
+ 
+@@ -800,9 +802,19 @@ panic("no more requests for owner %p (thread %" B_PRId32 ")", owner, owner->thre
+ 				}
+ 			}
+ 
+-			// Get the next owner.
+-			if (resourcesAvailable)
+-				_NextActiveRequestOwner(owner, quantum);
++			if (!resourcesAvailable)
++				break;
++
++			// Get the next owner, unless all of them had their turn since the
++			// last one that started something.
++			if (operationCount > ownerOperationCount)
++				idleOwner = NULL;
++			else if (idleOwner == NULL)
++				idleOwner = owner;
++
++			_NextActiveRequestOwner(owner, quantum);
++			if (owner == idleOwner)
++				break;
+ 		}
+ 
+ 		// Since we're going to drop the lock, we have to use the marker to
+-- 
+2.56.1.windows.2
+

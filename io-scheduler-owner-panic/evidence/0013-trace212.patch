@@ -1,0 +1,29 @@
+diff --git a/src/system/kernel/device_manager/IOSchedulerSimple.cpp b/src/system/kernel/device_manager/IOSchedulerSimple.cpp
+index 31bceeae04..7a30f3e42b 100644
+--- a/src/system/kernel/device_manager/IOSchedulerSimple.cpp
++++ b/src/system/kernel/device_manager/IOSchedulerSimple.cpp
+@@ -782,6 +782,11 @@ IOSchedulerSimple::_Scheduler()
+ 					&& iterationBandwidth >= (off_t)fBlockSize) {
+ 				IORequest* request = owner->requests.Head();
+ 				if (request == NULL) {
++					if (operationCount == ownerOperationCount && operationCount == 0) {
++						static int32 sIdle212 = 0;
++						if ((++sIdle212 & (sIdle212 - 1)) == 0)
++							dprintf("TRACE212: owner %p (thread %" B_PRId32 ") had nothing, waiting %d, %" B_PRId32 " times\n", owner, owner->thread, !owner->operations.IsEmpty(), sIdle212);
++					}
+ 					// All this owner can start for now. Its waiting operations
+ 					// may be blocked by another owner's partial block write,
+ 					// which then has to get its turn.
+@@ -824,6 +829,12 @@ IOSchedulerSimple::_Scheduler()
+ 			owner = NULL;
+ 		}
+ 
++		static int32 sEmpty212 = 0;
++		if (operations.IsEmpty()) {
++			if ((++sEmpty212 & (sEmpty212 - 1)) == 0)
++				dprintf("TRACE212: empty iteration %" B_PRId32 " in a row\n", sEmpty212);
++		} else
++			sEmpty212 = 0;
+ 		if (operations.IsEmpty())
+ 			continue;
+ 
