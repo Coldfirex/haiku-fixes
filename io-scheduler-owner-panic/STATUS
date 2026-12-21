@@ -52,3 +52,9 @@ Plan: t214 on VM 109 after its update to 3365: T1 traced + B1..B5 fix, 10 min tr
 F1 F2 F4 F6: 600 s, checkfs 0. F3: panic after < 4 min (owner thread 463). F5: panic (owner thread 459). Both in thread
 50 "scsi scheduler 1", _Scheduler() + 0x8a9. So 2 of 6 ten-minute runs panic; t214 (B1..B5 with the fix) should have none.
 VM 109 rolled back, released 18:56 for the PR watcher's 3365 update.
+
+## t215, x86_64 regression, VM 108 on the new base 3365, 2026-12-20 (evidence/t215-vm108-x86_64.txt)
+kernel.ios 1148ec67 (fbc6824e22 + b1b19e00c8, built on VBox: marker 1, panic line 0, 0 warnings) + bfs 83642875 (symcheck OK):
+trfs 600 s (28048 bogus page-writer lines: no #1757 here), checkfs 0; iomix: killed by the OOM killer after 7 min (no #1756
+here; same as with the DMA fix kernel in t211), checkfs 0; hdd fsync 600 s: 0 lines, checkfs 0; serial 0 PANIC. Rollback OK.
+(Try 1 stopped at my snapshot check: pre-3365-claude was new; nothing changed.)
