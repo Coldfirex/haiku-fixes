@@ -76,3 +76,14 @@ T1 (with TRACE212) + B1..B5: 6 x 600 s, no panic, no stall, checkfs 0 each, seri
 old panic case did not come up in those 10 min; trace strings checked in the binary, syslog captured). Baseline t213: 2
 of 6 runs panic. So on AHCI the minimal fix holds, but t216 showed it livelocks usb_disk: not the fix to submit.
 t214b (6 more traced runs) cancelled. Next: the same test with the air/OS commits (t220, queued behind perf-scaling).
+
+## t219, VM 110 with an emulated USB disk: livelock reproduced, air/OS port clean, 2026-12-20 (evidence/t219-vm110-usb.txt)
+Setup: qemu-xhci + usb-storage on a 4 GiB raw file (args), own pre-snapshot; RenkuOS sees /dev/disk/usb/0/0/raw.
+B, air/OS port (branch io-scheduler-airos: 75517b5ab4 + 419f9a769d + a81afd593d cherry-picked clean on fbc6824e22; kernel
+69f3dd61): trfs 600 s on the USB disk, checkfs 0; after: "usb_disk scheduler" wait, 258 s kernel time.
+A, my minimal fix (1148ec67): files stopped growing at the first minute, no end marker; "usb_disk scheduler" RUN with
+1476 s of kernel time: the same livelock as the laptop (t216). So VM 110 + emulated USB is a reproducer (no laptop needed).
+VM 110 restored (config as before, no args, raw deleted, stopped).
+Decision: go with the air/OS commits (port with credit: authorship kept by git am, Co-Authored-By lines as in air/OS),
+not my minimal change. Next: t220 (32-bit, queued on VM 109), then more USB runs of the port (several, plus iomix/hdd),
+x86_64 AHCI regression (VM 108), REVIEW.md, completeness review of the three commits against RenkuOS main.
