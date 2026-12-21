@@ -372,7 +372,8 @@ only after the fixes it needs). Order:
    #1593 page-writer-unwritable-rest, #1592 block-cache-failed-read
    (perf-scaling), BFS chain #1495 -> #1563 -> #1717 -> #1718,
    #1774 page-writer-failed-writes (nvmm-audit, stacked on #1593; opened 2026-12-21; overlaps
-   vm_page_writer.cpp with file-cache-disable-endless-flush and #1757, see its STATUS).
+   vm_page_writer.cpp with #1757, see its STATUS),
+   #1779 file-cache-disable-endless-flush (nvmm-audit, stacked on #1774; opened 2026-12-21).
    32-bit joint trees need perf-scaling's block-cache-unused-write-assert v3 (main + #1593 + #1657
    panics in block_cache _GetUnusedBlock without it).
 2. Not submitted, must go first:
@@ -617,10 +618,6 @@ Owner since 2026-12-19: nvmm-audit (handed over by perf-scaling, part of their d
 - **BFS panics when one block can't be written:** "could not write back 2 blocks" ~1780 times, then PANIC "no space in log after sync (8 for 1020 blocks)!" in bfs_create() (perf-scaling, VM 108, blkdebug bad sector; evidence submitted/block-cache-failed-read/evidence/journal-panic-bad-sector-108-x86_64.txt). Journal waits for blocks that can never be written. Taken by headless-boot: bfs-journal-ioerror-1448 (_FailTransaction(), fixup be1129769f), see bfs-journal-ioerror/STATUS.
 - **FAT deadlock between sync and the page writer** (perf-scaling, found 2026-12-17): dosfs_sync() holds pm_fatlock while it writes file data; the page writer holds a file map and wants pm_fatlock. Same in Haiku, air/OS, R5OS. Plan in fat-sync-deadlock/STATUS.md.
 - **vfs, follow-ups of #1558:** a dup()/fork()/SCM_RIGHTS at the same time as the last put_fd() leaves a disconnected descriptor open, and the forced unmount waits for it; src/tools/fs_shell/fd.cpp has the old put_fd(); "2 blocks could be freed" after dd loads with forced unmounts, on main too. See submitted/vfs-put-fd-race/STATUS.
-
-## VM: opening a file without cache loops forever when it cannot be written back (found 2026-12-17)
-file-cache-disable-endless-flush/: fix written, not built or tested. fsync() hides such errors, too (from reading). Goes on top of page-writer-failed-writes.
-Owner since 2026-12-19: nvmm-audit (handed over by perf-scaling; branch vm-write-error-report, bundle in perf-scaling's scratchpad, base main 535b0729ea, stacked on #1593, vfs-notifier-vnode-free and page-writer-failed-writes).
 
 ## uptime prints "up ???? days ??:??" with the Renku repository's coreutils 9.11-2 (user request, 2026-12-18)
 Seen on a fresh x86_64 install (nightly hrev60072+3092, built 2026-12-17; a VirtualBox VM), right after a reboot:

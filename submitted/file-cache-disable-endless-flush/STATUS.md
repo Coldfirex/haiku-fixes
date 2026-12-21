@@ -233,3 +233,6 @@ Intake: Signed-off-by + Assisted-by; 1 file +8/-3; no new file, no SPDX. 80 colu
 c95e0cc8e0. Kernel VM = high-risk: revert plan, before/after on both arches, real hardware (laptop t172/t174, the same change on
 main alone; the stack's only difference is the context of #1774), soaks. Section 9: no lock or allocation change; 32/64: status_t only.
 Duplicates: searched again 2026-12-21 (section above): none.
+
+## PR opened 2026-12-21: https://github.com/RenkuOS/Source/pull/1779
+Branch Coldfirex:vm-write-error = d622ab53eb on #1774 78e35d4c43 on #1593 cb4b69bda9 (3 commits). Body = PR.md without its title.
