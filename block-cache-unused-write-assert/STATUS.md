@@ -265,3 +265,18 @@ samples), and the VM reset loops now find the VM by its MAC.
 j232 VM 108 emulated USB clean. t233 laptop x86_64, j231 tree (this change included): USB disk pulled by hand 3x during
 cp -r: volume unmounted itself, copy stopped, sync done, 0 panics; checkfs exit 0 after each re-plug. Evidence:
 usb-disk-removed-request/evidence/t233-* and j232-*.
+
+## Light-soak A/B with both FAT fixes stacked, VM 110 x86_64 (2026-12-21)
+Base = main f9b0094700 + #1593 + #1657 + #1615 + FAT fsync nested-read fix + FAT double-free fix (kernel 1a1f2813),
+fix = + block cache v3 (kernel be81d387); bfs d2f3b2a6 and fat 4ba5c08e the same in both. fatlite soak
+(filerace, hdd, meta, mmapmix; FAT 4 GiB scratch + /boot), 2 runs each, fix first. Loaded md5s checked.
+- fix1: ended after 40 min, 336 copies 0 bad, 0 panics, 0 "is busy". checkfs /boot exit 0.
+- fix2: ended after 40 min, 378 copies 0 bad, 0 panics, 0 "is busy". checkfs /boot exit 0.
+- base1: ended after 39 min, 390 copies 0 bad, 0 panics. checkfs /boot exit 0.
+- base2: still running at the 45-min limit (runs take 39-40 min; filerace alone takes about 25). KDL capture: two
+  stress-ng threads running, page writers and vnode undertaker idle, no thread blocked in the file system,
+  0 PANIC and 0 "is busy" in the serial log. Read as slow, not hung. checkfs /boot exit 0 after the reset.
+- In every run (both kernels) stress-ng hdd on the FAT scratch failed with "write failed, I/O error"; /boot hdd
+  passed. Same in base and fix, so not this change: see TODO (FAT hdd write I/O error).
+Result: with the FAT double free gone, no block cache panic on x86_64 in either kernel; the fix adds no regression.
+32-bit (where the panic shows) is covered by j231 (clean, with v3) and the earlier VM 109 runs.

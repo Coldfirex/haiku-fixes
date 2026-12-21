@@ -723,3 +723,7 @@ the page-writer fix, thread "scsi scheduler 1":
 Next: reproduce each with tracing (vec list at the ASSERT; owner state at the panic), then fix. Evidence: hf
 submitted/page-writer-truncated-transfer/evidence/t205-*, t207-*.
 
+
+## FAT: stress-ng hdd write fails with B_IO_ERROR on the 4 GiB scratch (owner perf-scaling)
+Seen in every fatlite run on VM 110 2026-12-21, base and fix alike. Stock dosfs_write() turns a file_cache_write()
+error with nothing written into B_IO_ERROR; check whether #1772 (review fix) reports the real error (ENOSPC/EINTR).
