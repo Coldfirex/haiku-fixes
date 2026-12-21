@@ -216,3 +216,20 @@ t234 VM 108 (x86_64, stock 3365 + stacked kernel 7de6d48d, bfs d2f3b2a6, md5 che
   Not proven a hang (so2 writes nothing until it ends; see the t184 harness lesson): the driver rolled back with no ping/banner check.
   Rerun t235 queued after bfs-reset: so2 under nohup, polled by ping + banner + ssh, serial chardev log, registers before any key.
 Evidence: evidence/t234-vm108-stacked-2026-12-21.txt.
+t235 (stack, polled, serial log): so2 END after 617 s, fsync 81094 / msync 20273 calls, 0 errors, checkfs exit 0, 0 panics.
+t236 (same kernel): PANIC dma_resources.cpp:656 (#1758's bug, first x86_64 reproduction; submitted/dma-overlong-vec/STATUS). t234's
+silent so2 was most likely the same. b237 = the stack + #1758 (tree 3e84ffb7bd, checked by a local am; kernel 49002415, 0 warnings):
+t237a/b so2 END both, ~82000 fsync / ~20500 msync each, 0 errors, checkfs exit 0, 0 panics. The "write" error counts (911-1172) are the
+short pwrite()s with errno 0 while the file is cut: same rate without the fix (t174), own TODO item.
+Evidence: evidence/t235-t237-vm108-so2-2026-12-21.txt.
+
+## Completeness review and REVIEW.md pass, 2026-12-21 (stacked commit d622ab53eb = 9659fe29a9 with a corrected message)
+Message fixed: it still said this commit marks short writes B_PARTIAL_WRITE, which #1774 does in the stack; same tree as 9659fe29a9,
+so every test of 9659fe29a9 applies. Diff vs #1774: SetStatus comment only; doc comment of the function; `error` keeps the first
+failure (was the last, used only in #1774's summary dprintf); `return error`. Callers rechecked on the stack: as in the 2026-12-19
+review (file_cache write-behind, free unused vnodes, sync, delete_area ignore it; msync and file_cache_sync -> fsync return it;
+FlushAndRemoveAllPages stops). bfs_fsync is Inode::Sync() = file_cache_sync() alone, so an error skips nothing.
+Intake: Signed-off-by + Assisted-by; 1 file +8/-3; no new file, no SPDX. 80 columns, git diff --check clean, merges onto main
+c95e0cc8e0. Kernel VM = high-risk: revert plan, before/after on both arches, real hardware (laptop t172/t174, the same change on
+main alone; the stack's only difference is the context of #1774), soaks. Section 9: no lock or allocation change; 32/64: status_t only.
+Duplicates: searched again 2026-12-21 (section above): none.
