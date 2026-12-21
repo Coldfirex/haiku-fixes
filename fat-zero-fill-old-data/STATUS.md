@@ -177,6 +177,23 @@ goes on over the quota for the rest of that call (the quota is "best effort" per
 writes from a buffer are unchanged (B_CAN_INTERRUPT, no timeout). FAT commit unchanged. Commit message explains
 the deadlock. v2 kept as branch fgz-main-v2.
 
+## v3 on plain main, VM 110 x86_64 (stock 3365 + test packages), 2026-12-21: both kernels HANG in the revio soak
+base = main d0cd3af7f9 (kernel 601bd465, fat 5276b2ba), fix = + v3 (kernel d7da27eb, fat 4e366072); bfs 83642875.
+- fatgap: base FAT 7/20 calls with old data (3 EINTR), BFS 2/20 (2 EINTR); v3 0/20 and 0/20, no EINTR.
+- revio soak: run 1 base hung after ~18 min (no capture); run 2 v3 hung after ~21 min, KDL captured by the script:
+  journal ("bfs journal") holder = syslog_daemon in bfs_write -> Inode::WriteAt -> cache_io -> WaitIfOverQuota
+  (a BUFFER write, B_CAN_INTERRUPT, no timeout; syslog_daemon gets no signal); undertaker waits for the journal;
+  page writers loop on "vnode ... is busy!" (356k lines).
+This is NOT the zero-fill path: it is the deadlock my open PRs #1593 (page writer rests / unwritable pages do not
+count against the quota; part of air/OS 8e4cf38eac, their #146) and #1657 (free a removed node's pages before the
+file system removes it) fix. main has neither, so plain main hangs under this load with or without this change.
+The earlier VM soaks passed because their base (bc93-fix) has #1593; the laptop hang (v2 on plain main) was the same
+cycle through the zero fill. air/OS also bounds this wait: 10 s for every write, then it writes
+(kModifiedQuotaTimeout, same commit). v3 bounds only the zero fill (1 s, then on over the quota for that call).
+Decision: test and submit this change on top of #1593 + #1657 (it should be merged after them); v3 kept, so a zero
+fill can never make that cycle permanent even if they are reverted.
+Evidence: evidence/vm110-v3-main-*.
+
 ## Next
-v3: fatgap A/B (both archs), revio soak (both archs), laptop A/B incl. revio FAT + /boot (the hang's load), and a
-revio /boot-only stress on the laptop; REVIEW.md delta; PR search; PR.md.
+VM 110: v3 A/B on main + #1593 + #1657 (fatgap + revio soak, KDL capture); 32-bit; laptop (incl. revio FAT +
+/boot); REVIEW.md delta; PR search; PR.md (depends on #1593 and #1657).
