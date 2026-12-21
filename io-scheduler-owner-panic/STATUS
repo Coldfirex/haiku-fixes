@@ -70,3 +70,9 @@ operations that wait for their next phase when nothing else can start") and its 
 (owners, waiting ops, write blocks, free buffers) as a test patch, reproduce on a VM with a usb_disk (QEMU USB storage) or
 the laptop, then decide: port air/OS 75517b5ab4 + 419f9a769d (+ a81afd593d) together instead of my minimal change.
 VM 108 (AHCI, many buffers) did not show it in t215; VM 109 32-bit t214 runs so far clean (B1 done).
+
+## t214, VM 109 32-bit AHCI, the minimal fix, 2026-12-20 (evidence/t214-vm109-minimal-fix.txt)
+T1 (with TRACE212) + B1..B5: 6 x 600 s, no panic, no stall, checkfs 0 each, serial 0 PANIC. TRACE212: 0 lines in T1 (the
+old panic case did not come up in those 10 min; trace strings checked in the binary, syslog captured). Baseline t213: 2
+of 6 runs panic. So on AHCI the minimal fix holds, but t216 showed it livelocks usb_disk: not the fix to submit.
+t214b (6 more traced runs) cancelled. Next: the same test with the air/OS commits (t220, queued behind perf-scaling).

@@ -1,0 +1,503 @@
+t214 (retry), VM 109 32-bit (base 3092), 2026-12-20: 76688df9fd + DMA fix + b1b19e00c8 (kernel.main 095f329b) and + TRACE212 (kernel.pw 1bab04c9), bfs 03eb478a. Try 1 stopped at the build (trace did not compile). VM clock UTC.
+config md5 before: 12b921cc, MAC MAC
+snapshotting 'drive-ide0' (Storage:vm-109-disk-0)
+snapshotting 'drive-sata0' (Storage:vm-109-disk-1)
+
+update VM 109: -args -serial file:/tmp/nvmm214-ser109.log
+identity: VM 109 MAC matches; kernel b4583a43 (want b4583a43), arch BePC
+copy b214.sh: 45dd52de 45dd52de
+copy 0010-dma.patch: c8b40117 c8b40117
+copy 0012-ios.patch: 176ee669 176ee669
+copy 0013-trace212.patch: c4ca5e42 c4ca5e42
+copy symcheck.sh: 11a46f6d 11a46f6d
+copy pf2.sh: b9dbd57e b9dbd57e
+copy trfs.c: a06d73b9 a06d73b9
+stress-ng: /boot/system/bin/stress-ng
+== 19:12:48 build on the VM
+configure rc 0
+marker dma: 1 (want 1)
+01:15:33 building main + the DMA fix
+marker fix: 1 (want 1), panic left: 0 (want 0)
+01:18:27 building the fix
+marker trace: 2 (want 2)
+01:18:38 building with the trace
+warnings: a 0 f 0 b 0 (device_manager)
+b6cd1092  kernel.plain
+095f329b  kernel.main
+1bab04c9  kernel.pw
+03eb478a  bfs.base
+kernels differ (plain/fix)
+kernels differ (fix/trace)
+B214END
+sym bfs on kernel.main: undefined 154, missing 0
+SYMOK
+sym bfs on kernel.pw: undefined 154, missing 0
+SYMOK
+4 GiB scratch disk: /dev/disk/scsi/0/0/0/raw
+== 19:26:51 T1 (kernel 1bab04c9)
+A reboot is necessary to complete the installation process.
+T1 loaded: kernel 1bab04c9 (want 1bab04c9), bfs 03eb478a (want 03eb478a)
+T1 started 19:27:54
+md5sum: /boot/system/kernel_x86_64: No such file or directory
+kernel  bfs 03eb478a
+== 01:27:54 trfs start; mem: 4012756992 bytes free (used/max 279937024 / 4292694016); (cached 380076032);
+01:28:24 trfs failed pages 3798; mem: 3991515136 bytes free (used/max 301178880 / 4292694016); (cached 403681280);
+01:28:54 trfs failed pages 6408; mem: 4016689152 bytes free (used/max 276004864 / 4292694016); (cached 402018304);
+01:29:24 trfs failed pages 8914; mem: 4014256128 bytes free (used/max 278437888 / 4292694016); (cached 404082688);
+01:29:54 trfs failed pages 11657; mem: 4013568000 bytes free (used/max 279126016 / 4292694016); (cached 402546688);
+01:30:24 trfs failed pages 14168; mem: 4013293568 bytes free (used/max 279400448 / 4292694016); (cached 406880256);
+01:30:54 trfs failed pages 16719; mem: 4016594944 bytes free (used/max 276099072 / 4292694016); (cached 409378816);
+01:31:24 trfs failed pages 19937; mem: 4013891584 bytes free (used/max 278802432 / 4292694016); (cached 407846912);
+01:31:54 trfs failed pages 22998; mem: 4016058368 bytes free (used/max 276635648 / 4292694016); (cached 401543168);
+01:32:25 trfs failed pages 26189; mem: 4017909760 bytes free (used/max 274784256 / 4292694016); (cached 408965120);
+01:32:55 trfs failed pages 29435; mem: 4012990464 bytes free (used/max 279703552 / 4292694016); (cached 412786688);
+01:33:25 trfs failed pages 32472; mem: 4014919680 bytes free (used/max 277774336 / 4292694016); (cached 416747520);
+01:33:55 trfs failed pages 35587; mem: 4013150208 bytes free (used/max 279543808 / 4292694016); (cached 407355392);
+01:34:25 trfs failed pages 38385; mem: 4017111040 bytes free (used/max 275582976 / 4292694016); (cached 409944064);
+01:34:55 trfs failed pages 41203; mem: 4012441600 bytes free (used/max 280252416 / 4292694016); (cached 417599488);
+01:35:25 trfs failed pages 44172; mem: 4016345088 bytes free (used/max 276348928 / 4292694016); (cached 414920704);
+01:35:55 trfs failed pages 47610; mem: 4013092864 bytes free (used/max 279601152 / 4292694016); (cached 406016000);
+01:36:25 trfs failed pages 50679; mem: 4019019776 bytes free (used/max 273674240 / 4292694016); (cached 419741696);
+01:36:55 trfs failed pages 53976; mem: 4013064192 bytes free (used/max 279629824 / 4292694016); (cached 407932928);
+01:37:25 trfs failed pages 56714; mem: 4011749376 bytes free (used/max 280944640 / 4292694016); (cached 419786752);
+01:37:55 trfs failed pages 59430; mem: 4014141440 bytes free (used/max 278552576 / 4292694016); (cached 418951168);
+trfs end 01:38:05: failed pages 59430, distinct 35062; first: 1:2026-12-21 01:27:54 KERN: PageWriteWrapper: Failed to write page 0x83721a64: General sys
+trfs low resource lines: 0
+write failed: No error
+write failed: No error
+trfs 600 s, 4 files: writes 852252, fsync 106755, msync 26688, ftruncate 336702; errors: write 1790, fsync 0, msync 0, ftruncate 0
+trfs unmounted: yes
+
+	direct block runs		18 (24.62 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+trfs checkfs exit 0
+PF2END
+== 19:38:21 B1 (kernel 095f329b)
+A reboot is necessary to complete the installation process.
+B1 loaded: kernel 095f329b (want 095f329b), bfs 03eb478a (want 03eb478a)
+B1 started 19:39:24
+md5sum: /boot/system/kernel_x86_64: No such file or directory
+kernel  bfs 03eb478a
+== 01:39:23 trfs start; mem: 4012879872 bytes free (used/max 279814144 / 4292694016); (cached 380178432);
+01:39:54 trfs failed pages 3743; mem: 4013486080 bytes free (used/max 279207936 / 4292694016); (cached 411942912);
+01:40:24 trfs failed pages 7015; mem: 4013551616 bytes free (used/max 279142400 / 4292694016); (cached 414973952);
+01:40:54 trfs failed pages 9655; mem: 4016504832 bytes free (used/max 276189184 / 4292694016); (cached 421900288);
+01:41:24 trfs failed pages 12742; mem: 4011900928 bytes free (used/max 280793088 / 4292694016); (cached 416075776);
+01:41:54 trfs failed pages 15742; mem: 4012904448 bytes free (used/max 279789568 / 4292694016); (cached 419688448);
+01:42:24 trfs failed pages 18751; mem: 4012142592 bytes free (used/max 280551424 / 4292694016); (cached 412545024);
+01:42:54 trfs failed pages 21673; mem: 4016693248 bytes free (used/max 276000768 / 4292694016); (cached 421732352);
+01:43:24 trfs failed pages 24443; mem: 4012941312 bytes free (used/max 279752704 / 4292694016); (cached 428056576);
+01:43:54 trfs failed pages 27503; mem: 4011204608 bytes free (used/max 281489408 / 4292694016); (cached 418312192);
+01:44:24 trfs failed pages 30306; mem: 4013064192 bytes free (used/max 279629824 / 4292694016); (cached 414097408);
+01:44:54 trfs failed pages 33483; mem: 4012752896 bytes free (used/max 279941120 / 4292694016); (cached 424878080);
+01:45:24 trfs failed pages 36395; mem: 4011802624 bytes free (used/max 280891392 / 4292694016); (cached 429285376);
+01:45:54 trfs failed pages 39400; mem: 4020813824 bytes free (used/max 271880192 / 4292694016); (cached 429146112);
+01:46:25 trfs failed pages 41902; mem: 4017471488 bytes free (used/max 275222528 / 4292694016); (cached 431149056);
+01:46:55 trfs failed pages 44813; mem: 4020105216 bytes free (used/max 272588800 / 4292694016); (cached 430833664);
+01:47:25 trfs failed pages 47713; mem: 4008988672 bytes free (used/max 283705344 / 4292694016); (cached 428130304);
+01:47:55 trfs failed pages 51069; mem: 4011495424 bytes free (used/max 281198592 / 4292694016); (cached 418779136);
+01:48:25 trfs failed pages 54143; mem: 4019875840 bytes free (used/max 272818176 / 4292694016); (cached 431198208);
+01:48:55 trfs failed pages 57315; mem: 4012789760 bytes free (used/max 279904256 / 4292694016); (cached 431411200);
+01:49:25 trfs failed pages 60552; mem: 4014067712 bytes free (used/max 278626304 / 4292694016); (cached 426278912);
+trfs end 01:49:35: failed pages 60552, distinct 37855; first: 1:2026-12-21 01:39:24 KERN: PageWriteWrapper: Failed to write page 0x83720614: General sys
+Last message repeated 1 time
+Last message repeated 1 time
+trfs low resource lines: 0
+write failed: No error
+write failed: No error
+trfs 600 s, 4 files: writes 912035, fsync 114215, msync 28552, ftruncate 353362; errors: write 1685, fsync 0, msync 0, ftruncate 0
+trfs unmounted: yes
+
+	direct block runs		17 (21.10 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+trfs checkfs exit 0
+PF2END
+== 19:49:41 B2 (kernel 095f329b)
+A reboot is necessary to complete the installation process.
+B2 loaded: kernel 095f329b (want 095f329b), bfs 03eb478a (want 03eb478a)
+B2 started 19:50:42
+md5sum: /boot/system/kernel_x86_64: No such file or directory
+kernel  bfs 03eb478a
+== 19:50:43 trfs start; mem: 4013219840 bytes free (used/max 279474176 / 4292694016); (cached 380534784);
+19:51:13 trfs failed pages 3866; mem: 4009996288 bytes free (used/max 282697728 / 4292694016); (cached 400834560);
+19:51:43 trfs failed pages 7264; mem: 4012519424 bytes free (used/max 280174592 / 4292694016); (cached 402391040);
+19:52:13 trfs failed pages 10108; mem: 4013260800 bytes free (used/max 279433216 / 4292694016); (cached 395100160);
+19:52:43 trfs failed pages 12656; mem: 4013330432 bytes free (used/max 279363584 / 4292694016); (cached 410177536);
+19:53:13 trfs failed pages 15885; mem: 4020142080 bytes free (used/max 272551936 / 4292694016); (cached 417509376);
+19:53:43 trfs failed pages 19413; mem: 4013481984 bytes free (used/max 279212032 / 4292694016); (cached 407289856);
+19:54:13 trfs failed pages 22217; mem: 4013215744 bytes free (used/max 279478272 / 4292694016); (cached 411721728);
+19:54:43 trfs failed pages 24843; mem: 4017299456 bytes free (used/max 275394560 / 4292694016); (cached 409411584);
+19:55:13 trfs failed pages 27925; mem: 4017500160 bytes free (used/max 275193856 / 4292694016); (cached 415666176);
+19:55:43 trfs failed pages 31389; mem: 4011782144 bytes free (used/max 280911872 / 4292694016); (cached 415268864);
+19:56:13 trfs failed pages 34592; mem: 4012765184 bytes free (used/max 279928832 / 4292694016); (cached 412950528);
+19:56:43 trfs failed pages 37250; mem: 4012007424 bytes free (used/max 280686592 / 4292694016); (cached 412983296);
+19:57:13 trfs failed pages 40219; mem: 4012376064 bytes free (used/max 280317952 / 4292694016); (cached 410058752);
+19:57:43 trfs failed pages 43298; mem: 4019531776 bytes free (used/max 273162240 / 4292694016); (cached 423256064);
+19:58:13 trfs failed pages 46393; mem: 4018163712 bytes free (used/max 274530304 / 4292694016); (cached 417509376);
+19:58:44 trfs failed pages 49524; mem: 4018073600 bytes free (used/max 274620416 / 4292694016); (cached 423583744);
+19:59:14 trfs failed pages 53041; mem: 4012584960 bytes free (used/max 280109056 / 4292694016); (cached 420265984);
+19:59:44 trfs failed pages 56314; mem: 4012924928 bytes free (used/max 279769088 / 4292694016); (cached 409321472);
+20:00:14 trfs failed pages 59112; mem: 4012318720 bytes free (used/max 280375296 / 4292694016); (cached 417792000);
+20:00:44 trfs failed pages 62355; mem: 4018003968 bytes free (used/max 274690048 / 4292694016); (cached 411619328);
+trfs end 20:00:54: failed pages 62355, distinct 36408; first: 1:2026-12-20 19:50:43 KERN: PageWriteWrapper: Failed to write page 0x836e3060: General sys
+trfs low resource lines: 0
+write failed: No error
+write failed: No error
+trfs 600 s, 4 files: writes 961910, fsync 120469, msync 30116, ftruncate 367686; errors: write 1848, fsync 0, msync 0, ftruncate 0
+trfs unmounted: yes
+
+	direct block runs		16 (13.00 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+trfs checkfs exit 0
+PF2END
+== 20:01:08 B3 (kernel 095f329b)
+A reboot is necessary to complete the installation process.
+B3 loaded: kernel 095f329b (want 095f329b), bfs 03eb478a (want 03eb478a)
+B3 started 20:02:10
+md5sum: /boot/system/kernel_x86_64: No such file or directory
+kernel  bfs 03eb478a
+== 20:02:10 trfs start; mem: 4013580288 bytes free (used/max 279113728 / 4292694016); (cached 380526592);
+20:02:40 trfs failed pages 4758; mem: 4010545152 bytes free (used/max 282148864 / 4292694016); (cached 396320768);
+20:03:10 trfs failed pages 8217; mem: 4013588480 bytes free (used/max 279105536 / 4292694016); (cached 408514560);
+20:03:40 trfs failed pages 11699; mem: 4014407680 bytes free (used/max 278286336 / 4292694016); (cached 408363008);
+20:04:10 trfs failed pages 14897; mem: 4012630016 bytes free (used/max 280064000 / 4292694016); (cached 411373568);
+20:04:40 trfs failed pages 17897; mem: 4014964736 bytes free (used/max 277729280 / 4292694016); (cached 416256000);
+20:05:10 trfs failed pages 21683; mem: 4013322240 bytes free (used/max 279371776 / 4292694016); (cached 412581888);
+20:05:40 trfs failed pages 25052; mem: 4032028672 bytes free (used/max 260665344 / 4292694016); (cached 420257792);
+20:06:11 trfs failed pages 28305; mem: 4013703168 bytes free (used/max 278990848 / 4292694016); (cached 413679616);
+20:06:41 trfs failed pages 31659; mem: 4017434624 bytes free (used/max 275259392 / 4292694016); (cached 416669696);
+20:07:11 trfs failed pages 35331; mem: 4017864704 bytes free (used/max 274829312 / 4292694016); (cached 418672640);
+20:07:41 trfs failed pages 38513; mem: 4013383680 bytes free (used/max 279310336 / 4292694016); (cached 414441472);
+20:08:11 trfs failed pages 41676; mem: 4013547520 bytes free (used/max 279146496 / 4292694016); (cached 418869248);
+20:08:41 trfs failed pages 44896; mem: 4013457408 bytes free (used/max 279236608 / 4292694016); (cached 413118464);
+20:09:11 trfs failed pages 48807; mem: 4012826624 bytes free (used/max 279867392 / 4292694016); (cached 410148864);
+20:09:41 trfs failed pages 52159; mem: 4013187072 bytes free (used/max 279506944 / 4292694016); (cached 416129024);
+20:10:11 trfs failed pages 55128; mem: 4013191168 bytes free (used/max 279502848 / 4292694016); (cached 411009024);
+20:10:41 trfs failed pages 58465; mem: 4012421120 bytes free (used/max 280272896 / 4292694016); (cached 422834176);
+20:11:11 trfs failed pages 62171; mem: 4013395968 bytes free (used/max 279298048 / 4292694016); (cached 416485376);
+20:11:41 trfs failed pages 65230; mem: 4013518848 bytes free (used/max 279175168 / 4292694016); (cached 418693120);
+20:12:11 trfs failed pages 68351; mem: 4020506624 bytes free (used/max 272187392 / 4292694016); (cached 427921408);
+trfs end 20:12:21: failed pages 68351, distinct 38503; first: 1:2026-12-20 20:02:10 KERN: PageWriteWrapper: Failed to write page 0x8373bf78: General sys
+Last message repeated 1 time
+trfs low resource lines: 0
+write failed: No error
+write failed: No error
+trfs 600 s, 4 files: writes 1037297, fsync 129886, msync 32471, ftruncate 386003; errors: write 1801, fsync 0, msync 0, ftruncate 0
+trfs unmounted: yes
+
+	direct block runs		17 (25.20 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+trfs checkfs exit 0
+PF2END
+== 20:12:36 B4 (kernel 095f329b)
+A reboot is necessary to complete the installation process.
+B4 loaded: kernel 095f329b (want 095f329b), bfs 03eb478a (want 03eb478a)
+B4 started 20:13:38
+md5sum: /boot/system/kernel_x86_64: No such file or directory
+kernel  bfs 03eb478a
+== 02:13:37 trfs start; mem: 4013125632 bytes free (used/max 279568384 / 4292694016); (cached 380227584);
+02:14:07 trfs failed pages 3855; mem: 4013785088 bytes free (used/max 278908928 / 4292694016); (cached 401174528);
+02:14:37 trfs failed pages 6573; mem: 4014972928 bytes free (used/max 277721088 / 4292694016); (cached 407011328);
+02:15:07 trfs failed pages 9549; mem: 4013355008 bytes free (used/max 279339008 / 4292694016); (cached 404619264);
+02:15:37 trfs failed pages 12689; mem: 4013449216 bytes free (used/max 279244800 / 4292694016); (cached 398774272);
+02:16:08 trfs failed pages 16003; mem: 4012892160 bytes free (used/max 279801856 / 4292694016); (cached 411430912);
+02:16:38 trfs failed pages 18908; mem: 4013490176 bytes free (used/max 279203840 / 4292694016); (cached 403881984);
+02:17:08 trfs failed pages 21872; mem: 4023881728 bytes free (used/max 268812288 / 4292694016); (cached 409014272);
+02:17:38 trfs failed pages 24954; mem: 4020621312 bytes free (used/max 272072704 / 4292694016); (cached 410083328);
+02:18:08 trfs failed pages 27820; mem: 4018167808 bytes free (used/max 274526208 / 4292694016); (cached 415047680);
+02:18:38 trfs failed pages 31099; mem: 4013015040 bytes free (used/max 279678976 / 4292694016); (cached 409591808);
+02:19:08 trfs failed pages 34401; mem: 4014915584 bytes free (used/max 277778432 / 4292694016); (cached 411881472);
+02:19:38 trfs failed pages 37440; mem: 4012371968 bytes free (used/max 280322048 / 4292694016); (cached 414916608);
+02:20:08 trfs failed pages 40047; mem: 4013498368 bytes free (used/max 279195648 / 4292694016); (cached 416534528);
+02:20:38 trfs failed pages 43114; mem: 4012879872 bytes free (used/max 279814144 / 4292694016); (cached 413040640);
+02:21:08 trfs failed pages 46483; mem: 4013125632 bytes free (used/max 279568384 / 4292694016); (cached 416546816);
+02:21:38 trfs failed pages 49314; mem: 4013195264 bytes free (used/max 279498752 / 4292694016); (cached 416567296);
+02:22:08 trfs failed pages 52812; mem: 4012720128 bytes free (used/max 279973888 / 4292694016); (cached 413130752);
+02:22:38 trfs failed pages 55942; mem: 4015616000 bytes free (used/max 277078016 / 4292694016); (cached 419512320);
+02:23:08 trfs failed pages 59037; mem: 4013502464 bytes free (used/max 279191552 / 4292694016); (cached 422068224);
+02:23:39 trfs failed pages 62180; mem: 4020555776 bytes free (used/max 272138240 / 4292694016); (cached 419471360);
+trfs end 02:23:49: failed pages 62180, distinct 36262; first: 1:2026-12-21 02:13:37 KERN: PageWriteWrapper: Failed to write page 0x836b7bb8: General sys
+trfs low resource lines: 0
+write failed: No error
+write failed: No error
+trfs 600 s, 4 files: writes 945154, fsync 118383, msync 29594, ftruncate 363348; errors: write 1916, fsync 0, msync 0, ftruncate 0
+trfs unmounted: yes
+
+	direct block runs		16 (18.87 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+trfs checkfs exit 0
+PF2END
+== 20:24:02 B5 (kernel 095f329b)
+A reboot is necessary to complete the installation process.
+B5 loaded: kernel 095f329b (want 095f329b), bfs 03eb478a (want 03eb478a)
+B5 started 20:25:04
+md5sum: /boot/system/kernel_x86_64: No such file or directory
+kernel  bfs 03eb478a
+== 20:25:04 trfs start; mem: 4014026752 bytes free (used/max 278667264 / 4292694016); (cached 381054976);
+20:25:34 trfs failed pages 4183; mem: 4013395968 bytes free (used/max 279298048 / 4292694016); (cached 399368192);
+20:26:04 trfs failed pages 7078; mem: 4012531712 bytes free (used/max 280162304 / 4292694016); (cached 408293376);
+20:26:34 trfs failed pages 9644; mem: 4019826688 bytes free (used/max 272867328 / 4292694016); (cached 408952832);
+20:27:04 trfs failed pages 12825; mem: 4021911552 bytes free (used/max 270782464 / 4292694016); (cached 412090368);
+20:27:34 trfs failed pages 16142; mem: 4012982272 bytes free (used/max 279711744 / 4292694016); (cached 405872640);
+20:28:04 trfs failed pages 18884; mem: 4016041984 bytes free (used/max 276652032 / 4292694016); (cached 411697152);
+20:28:34 trfs failed pages 21860; mem: 4013436928 bytes free (used/max 279257088 / 4292694016); (cached 414515200);
+20:29:04 trfs failed pages 24602; mem: 4011859968 bytes free (used/max 280834048 / 4292694016); (cached 412020736);
+20:29:34 trfs failed pages 26908; mem: 4013105152 bytes free (used/max 279588864 / 4292694016); (cached 403722240);
+20:30:05 trfs failed pages 29867; mem: 4015591424 bytes free (used/max 277102592 / 4292694016); (cached 414810112);
+20:30:35 trfs failed pages 33464; mem: 4022370304 bytes free (used/max 270323712 / 4292694016); (cached 415211520);
+20:31:05 trfs failed pages 36774; mem: 4018003968 bytes free (used/max 274690048 / 4292694016); (cached 416378880);
+20:31:35 trfs failed pages 40301; mem: 4014555136 bytes free (used/max 278138880 / 4292694016); (cached 411287552);
+20:32:05 trfs failed pages 43090; mem: 4012285952 bytes free (used/max 280408064 / 4292694016); (cached 416022528);
+20:32:35 trfs failed pages 46607; mem: 4013457408 bytes free (used/max 279236608 / 4292694016); (cached 406839296);
+20:33:05 trfs failed pages 49856; mem: 4012290048 bytes free (used/max 280403968 / 4292694016); (cached 411119616);
+20:33:35 trfs failed pages 53306; mem: 4013633536 bytes free (used/max 279060480 / 4292694016); (cached 420532224);
+20:34:05 trfs failed pages 56642; mem: 4018601984 bytes free (used/max 274092032 / 4292694016); (cached 414502912);
+20:34:35 trfs failed pages 59452; mem: 4012134400 bytes free (used/max 280559616 / 4292694016); (cached 409874432);
+20:35:05 trfs failed pages 62489; mem: 4015480832 bytes free (used/max 277213184 / 4292694016); (cached 417574912);
+trfs end 20:35:15: failed pages 62489, distinct 36273; first: 1:2026-12-20 20:25:04 KERN: PageWriteWrapper: Failed to write page 0x83681964: General sys
+trfs low resource lines: 0
+write failed: No error
+write failed: No error
+trfs 600 s, 4 files: writes 980894, fsync 122813, msync 30702, ftruncate 371431; errors: write 1611, fsync 0, msync 0, ftruncate 0
+trfs unmounted: yes
+
+	direct block runs		17 (21.05 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+trfs checkfs exit 0
+PF2END
+serial log: 64123 lines, PANIC lines 0
+== 20:35:30 rollback (t214 done)
+after rollback: VM 109 up, kernel b4583a43 (want b4583a43), devel 2 (want 2)
+after rollback: snapshot left 0, status: running, config 12b921cc (want 12b921cc), serial file left 0
+T214END
+
+=== T1
+md5sum: /boot/system/kernel_x86_64: No such file or directory
+kernel  bfs 03eb478a
+== 01:27:54 trfs start; mem: 4012756992 bytes free (used/max 279937024 / 4292694016); (cached 380076032);
+01:28:24 trfs failed pages 3798; mem: 3991515136 bytes free (used/max 301178880 / 4292694016); (cached 403681280);
+01:28:54 trfs failed pages 6408; mem: 4016689152 bytes free (used/max 276004864 / 4292694016); (cached 402018304);
+01:29:24 trfs failed pages 8914; mem: 4014256128 bytes free (used/max 278437888 / 4292694016); (cached 404082688);
+01:29:54 trfs failed pages 11657; mem: 4013568000 bytes free (used/max 279126016 / 4292694016); (cached 402546688);
+01:30:24 trfs failed pages 14168; mem: 4013293568 bytes free (used/max 279400448 / 4292694016); (cached 406880256);
+01:30:54 trfs failed pages 16719; mem: 4016594944 bytes free (used/max 276099072 / 4292694016); (cached 409378816);
+01:31:24 trfs failed pages 19937; mem: 4013891584 bytes free (used/max 278802432 / 4292694016); (cached 407846912);
+01:31:54 trfs failed pages 22998; mem: 4016058368 bytes free (used/max 276635648 / 4292694016); (cached 401543168);
+01:32:25 trfs failed pages 26189; mem: 4017909760 bytes free (used/max 274784256 / 4292694016); (cached 408965120);
+01:32:55 trfs failed pages 29435; mem: 4012990464 bytes free (used/max 279703552 / 4292694016); (cached 412786688);
+01:33:25 trfs failed pages 32472; mem: 4014919680 bytes free (used/max 277774336 / 4292694016); (cached 416747520);
+01:33:55 trfs failed pages 35587; mem: 4013150208 bytes free (used/max 279543808 / 4292694016); (cached 407355392);
+01:34:25 trfs failed pages 38385; mem: 4017111040 bytes free (used/max 275582976 / 4292694016); (cached 409944064);
+01:34:55 trfs failed pages 41203; mem: 4012441600 bytes free (used/max 280252416 / 4292694016); (cached 417599488);
+01:35:25 trfs failed pages 44172; mem: 4016345088 bytes free (used/max 276348928 / 4292694016); (cached 414920704);
+01:35:55 trfs failed pages 47610; mem: 4013092864 bytes free (used/max 279601152 / 4292694016); (cached 406016000);
+01:36:25 trfs failed pages 50679; mem: 4019019776 bytes free (used/max 273674240 / 4292694016); (cached 419741696);
+01:36:55 trfs failed pages 53976; mem: 4013064192 bytes free (used/max 279629824 / 4292694016); (cached 407932928);
+01:37:25 trfs failed pages 56714; mem: 4011749376 bytes free (used/max 280944640 / 4292694016); (cached 419786752);
+01:37:55 trfs failed pages 59430; mem: 4014141440 bytes free (used/max 278552576 / 4292694016); (cached 418951168);
+trfs end 01:38:05: failed pages 59430, distinct 35062; first: 1:2026-12-21 01:27:54 KERN: PageWriteWrapper: Failed to write page 0x83721a64: General sys
+trfs low resource lines: 0
+write failed: No error
+write failed: No error
+trfs 600 s, 4 files: writes 852252, fsync 106755, msync 26688, ftruncate 336702; errors: write 1790, fsync 0, msync 0, ftruncate 0
+trfs unmounted: yes
+
+	direct block runs		18 (24.62 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+trfs checkfs exit 0
+PF2END
+
+=== B1
+md5sum: /boot/system/kernel_x86_64: No such file or directory
+kernel  bfs 03eb478a
+== 01:39:23 trfs start; mem: 4012879872 bytes free (used/max 279814144 / 4292694016); (cached 380178432);
+01:39:54 trfs failed pages 3743; mem: 4013486080 bytes free (used/max 279207936 / 4292694016); (cached 411942912);
+01:40:24 trfs failed pages 7015; mem: 4013551616 bytes free (used/max 279142400 / 4292694016); (cached 414973952);
+01:40:54 trfs failed pages 9655; mem: 4016504832 bytes free (used/max 276189184 / 4292694016); (cached 421900288);
+01:41:24 trfs failed pages 12742; mem: 4011900928 bytes free (used/max 280793088 / 4292694016); (cached 416075776);
+01:41:54 trfs failed pages 15742; mem: 4012904448 bytes free (used/max 279789568 / 4292694016); (cached 419688448);
+01:42:24 trfs failed pages 18751; mem: 4012142592 bytes free (used/max 280551424 / 4292694016); (cached 412545024);
+01:42:54 trfs failed pages 21673; mem: 4016693248 bytes free (used/max 276000768 / 4292694016); (cached 421732352);
+01:43:24 trfs failed pages 24443; mem: 4012941312 bytes free (used/max 279752704 / 4292694016); (cached 428056576);
+01:43:54 trfs failed pages 27503; mem: 4011204608 bytes free (used/max 281489408 / 4292694016); (cached 418312192);
+01:44:24 trfs failed pages 30306; mem: 4013064192 bytes free (used/max 279629824 / 4292694016); (cached 414097408);
+01:44:54 trfs failed pages 33483; mem: 4012752896 bytes free (used/max 279941120 / 4292694016); (cached 424878080);
+01:45:24 trfs failed pages 36395; mem: 4011802624 bytes free (used/max 280891392 / 4292694016); (cached 429285376);
+01:45:54 trfs failed pages 39400; mem: 4020813824 bytes free (used/max 271880192 / 4292694016); (cached 429146112);
+01:46:25 trfs failed pages 41902; mem: 4017471488 bytes free (used/max 275222528 / 4292694016); (cached 431149056);
+01:46:55 trfs failed pages 44813; mem: 4020105216 bytes free (used/max 272588800 / 4292694016); (cached 430833664);
+01:47:25 trfs failed pages 47713; mem: 4008988672 bytes free (used/max 283705344 / 4292694016); (cached 428130304);
+01:47:55 trfs failed pages 51069; mem: 4011495424 bytes free (used/max 281198592 / 4292694016); (cached 418779136);
+01:48:25 trfs failed pages 54143; mem: 4019875840 bytes free (used/max 272818176 / 4292694016); (cached 431198208);
+01:48:55 trfs failed pages 57315; mem: 4012789760 bytes free (used/max 279904256 / 4292694016); (cached 431411200);
+01:49:25 trfs failed pages 60552; mem: 4014067712 bytes free (used/max 278626304 / 4292694016); (cached 426278912);
+trfs end 01:49:35: failed pages 60552, distinct 37855; first: 1:2026-12-21 01:39:24 KERN: PageWriteWrapper: Failed to write page 0x83720614: General sys
+Last message repeated 1 time
+Last message repeated 1 time
+trfs low resource lines: 0
+write failed: No error
+write failed: No error
+trfs 600 s, 4 files: writes 912035, fsync 114215, msync 28552, ftruncate 353362; errors: write 1685, fsync 0, msync 0, ftruncate 0
+trfs unmounted: yes
+
+	direct block runs		17 (21.10 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+trfs checkfs exit 0
+PF2END
+
+=== B2
+md5sum: /boot/system/kernel_x86_64: No such file or directory
+kernel  bfs 03eb478a
+== 19:50:43 trfs start; mem: 4013219840 bytes free (used/max 279474176 / 4292694016); (cached 380534784);
+19:51:13 trfs failed pages 3866; mem: 4009996288 bytes free (used/max 282697728 / 4292694016); (cached 400834560);
+19:51:43 trfs failed pages 7264; mem: 4012519424 bytes free (used/max 280174592 / 4292694016); (cached 402391040);
+19:52:13 trfs failed pages 10108; mem: 4013260800 bytes free (used/max 279433216 / 4292694016); (cached 395100160);
+19:52:43 trfs failed pages 12656; mem: 4013330432 bytes free (used/max 279363584 / 4292694016); (cached 410177536);
+19:53:13 trfs failed pages 15885; mem: 4020142080 bytes free (used/max 272551936 / 4292694016); (cached 417509376);
+19:53:43 trfs failed pages 19413; mem: 4013481984 bytes free (used/max 279212032 / 4292694016); (cached 407289856);
+19:54:13 trfs failed pages 22217; mem: 4013215744 bytes free (used/max 279478272 / 4292694016); (cached 411721728);
+19:54:43 trfs failed pages 24843; mem: 4017299456 bytes free (used/max 275394560 / 4292694016); (cached 409411584);
+19:55:13 trfs failed pages 27925; mem: 4017500160 bytes free (used/max 275193856 / 4292694016); (cached 415666176);
+19:55:43 trfs failed pages 31389; mem: 4011782144 bytes free (used/max 280911872 / 4292694016); (cached 415268864);
+19:56:13 trfs failed pages 34592; mem: 4012765184 bytes free (used/max 279928832 / 4292694016); (cached 412950528);
+19:56:43 trfs failed pages 37250; mem: 4012007424 bytes free (used/max 280686592 / 4292694016); (cached 412983296);
+19:57:13 trfs failed pages 40219; mem: 4012376064 bytes free (used/max 280317952 / 4292694016); (cached 410058752);
+19:57:43 trfs failed pages 43298; mem: 4019531776 bytes free (used/max 273162240 / 4292694016); (cached 423256064);
+19:58:13 trfs failed pages 46393; mem: 4018163712 bytes free (used/max 274530304 / 4292694016); (cached 417509376);
+19:58:44 trfs failed pages 49524; mem: 4018073600 bytes free (used/max 274620416 / 4292694016); (cached 423583744);
+19:59:14 trfs failed pages 53041; mem: 4012584960 bytes free (used/max 280109056 / 4292694016); (cached 420265984);
+19:59:44 trfs failed pages 56314; mem: 4012924928 bytes free (used/max 279769088 / 4292694016); (cached 409321472);
+20:00:14 trfs failed pages 59112; mem: 4012318720 bytes free (used/max 280375296 / 4292694016); (cached 417792000);
+20:00:44 trfs failed pages 62355; mem: 4018003968 bytes free (used/max 274690048 / 4292694016); (cached 411619328);
+trfs end 20:00:54: failed pages 62355, distinct 36408; first: 1:2026-12-20 19:50:43 KERN: PageWriteWrapper: Failed to write page 0x836e3060: General sys
+trfs low resource lines: 0
+write failed: No error
+write failed: No error
+trfs 600 s, 4 files: writes 961910, fsync 120469, msync 30116, ftruncate 367686; errors: write 1848, fsync 0, msync 0, ftruncate 0
+trfs unmounted: yes
+
+	direct block runs		16 (13.00 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+trfs checkfs exit 0
+PF2END
+
+=== B3
+md5sum: /boot/system/kernel_x86_64: No such file or directory
+kernel  bfs 03eb478a
+== 20:02:10 trfs start; mem: 4013580288 bytes free (used/max 279113728 / 4292694016); (cached 380526592);
+20:02:40 trfs failed pages 4758; mem: 4010545152 bytes free (used/max 282148864 / 4292694016); (cached 396320768);
+20:03:10 trfs failed pages 8217; mem: 4013588480 bytes free (used/max 279105536 / 4292694016); (cached 408514560);
+20:03:40 trfs failed pages 11699; mem: 4014407680 bytes free (used/max 278286336 / 4292694016); (cached 408363008);
+20:04:10 trfs failed pages 14897; mem: 4012630016 bytes free (used/max 280064000 / 4292694016); (cached 411373568);
+20:04:40 trfs failed pages 17897; mem: 4014964736 bytes free (used/max 277729280 / 4292694016); (cached 416256000);
+20:05:10 trfs failed pages 21683; mem: 4013322240 bytes free (used/max 279371776 / 4292694016); (cached 412581888);
+20:05:40 trfs failed pages 25052; mem: 4032028672 bytes free (used/max 260665344 / 4292694016); (cached 420257792);
+20:06:11 trfs failed pages 28305; mem: 4013703168 bytes free (used/max 278990848 / 4292694016); (cached 413679616);
+20:06:41 trfs failed pages 31659; mem: 4017434624 bytes free (used/max 275259392 / 4292694016); (cached 416669696);
+20:07:11 trfs failed pages 35331; mem: 4017864704 bytes free (used/max 274829312 / 4292694016); (cached 418672640);
+20:07:41 trfs failed pages 38513; mem: 4013383680 bytes free (used/max 279310336 / 4292694016); (cached 414441472);
+20:08:11 trfs failed pages 41676; mem: 4013547520 bytes free (used/max 279146496 / 4292694016); (cached 418869248);
+20:08:41 trfs failed pages 44896; mem: 4013457408 bytes free (used/max 279236608 / 4292694016); (cached 413118464);
+20:09:11 trfs failed pages 48807; mem: 4012826624 bytes free (used/max 279867392 / 4292694016); (cached 410148864);
+20:09:41 trfs failed pages 52159; mem: 4013187072 bytes free (used/max 279506944 / 4292694016); (cached 416129024);
+20:10:11 trfs failed pages 55128; mem: 4013191168 bytes free (used/max 279502848 / 4292694016); (cached 411009024);
+20:10:41 trfs failed pages 58465; mem: 4012421120 bytes free (used/max 280272896 / 4292694016); (cached 422834176);
+20:11:11 trfs failed pages 62171; mem: 4013395968 bytes free (used/max 279298048 / 4292694016); (cached 416485376);
+20:11:41 trfs failed pages 65230; mem: 4013518848 bytes free (used/max 279175168 / 4292694016); (cached 418693120);
+20:12:11 trfs failed pages 68351; mem: 4020506624 bytes free (used/max 272187392 / 4292694016); (cached 427921408);
+trfs end 20:12:21: failed pages 68351, distinct 38503; first: 1:2026-12-20 20:02:10 KERN: PageWriteWrapper: Failed to write page 0x8373bf78: General sys
+Last message repeated 1 time
+trfs low resource lines: 0
+write failed: No error
+write failed: No error
+trfs 600 s, 4 files: writes 1037297, fsync 129886, msync 32471, ftruncate 386003; errors: write 1801, fsync 0, msync 0, ftruncate 0
+trfs unmounted: yes
+
+	direct block runs		17 (25.20 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+trfs checkfs exit 0
+PF2END
+
+=== B4
+md5sum: /boot/system/kernel_x86_64: No such file or directory
+kernel  bfs 03eb478a
+== 02:13:37 trfs start; mem: 4013125632 bytes free (used/max 279568384 / 4292694016); (cached 380227584);
+02:14:07 trfs failed pages 3855; mem: 4013785088 bytes free (used/max 278908928 / 4292694016); (cached 401174528);
+02:14:37 trfs failed pages 6573; mem: 4014972928 bytes free (used/max 277721088 / 4292694016); (cached 407011328);
+02:15:07 trfs failed pages 9549; mem: 4013355008 bytes free (used/max 279339008 / 4292694016); (cached 404619264);
+02:15:37 trfs failed pages 12689; mem: 4013449216 bytes free (used/max 279244800 / 4292694016); (cached 398774272);
+02:16:08 trfs failed pages 16003; mem: 4012892160 bytes free (used/max 279801856 / 4292694016); (cached 411430912);
+02:16:38 trfs failed pages 18908; mem: 4013490176 bytes free (used/max 279203840 / 4292694016); (cached 403881984);
+02:17:08 trfs failed pages 21872; mem: 4023881728 bytes free (used/max 268812288 / 4292694016); (cached 409014272);
+02:17:38 trfs failed pages 24954; mem: 4020621312 bytes free (used/max 272072704 / 4292694016); (cached 410083328);
+02:18:08 trfs failed pages 27820; mem: 4018167808 bytes free (used/max 274526208 / 4292694016); (cached 415047680);
+02:18:38 trfs failed pages 31099; mem: 4013015040 bytes free (used/max 279678976 / 4292694016); (cached 409591808);
+02:19:08 trfs failed pages 34401; mem: 4014915584 bytes free (used/max 277778432 / 4292694016); (cached 411881472);
+02:19:38 trfs failed pages 37440; mem: 4012371968 bytes free (used/max 280322048 / 4292694016); (cached 414916608);
+02:20:08 trfs failed pages 40047; mem: 4013498368 bytes free (used/max 279195648 / 4292694016); (cached 416534528);
+02:20:38 trfs failed pages 43114; mem: 4012879872 bytes free (used/max 279814144 / 4292694016); (cached 413040640);
+02:21:08 trfs failed pages 46483; mem: 4013125632 bytes free (used/max 279568384 / 4292694016); (cached 416546816);
+02:21:38 trfs failed pages 49314; mem: 4013195264 bytes free (used/max 279498752 / 4292694016); (cached 416567296);
+02:22:08 trfs failed pages 52812; mem: 4012720128 bytes free (used/max 279973888 / 4292694016); (cached 413130752);
+02:22:38 trfs failed pages 55942; mem: 4015616000 bytes free (used/max 277078016 / 4292694016); (cached 419512320);
+02:23:08 trfs failed pages 59037; mem: 4013502464 bytes free (used/max 279191552 / 4292694016); (cached 422068224);
+02:23:39 trfs failed pages 62180; mem: 4020555776 bytes free (used/max 272138240 / 4292694016); (cached 419471360);
+trfs end 02:23:49: failed pages 62180, distinct 36262; first: 1:2026-12-21 02:13:37 KERN: PageWriteWrapper: Failed to write page 0x836b7bb8: General sys
+trfs low resource lines: 0
+write failed: No error
+write failed: No error
+trfs 600 s, 4 files: writes 945154, fsync 118383, msync 29594, ftruncate 363348; errors: write 1916, fsync 0, msync 0, ftruncate 0
+trfs unmounted: yes
+
+	direct block runs		16 (18.87 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+trfs checkfs exit 0
+PF2END
+
+=== B5
+md5sum: /boot/system/kernel_x86_64: No such file or directory
+kernel  bfs 03eb478a
+== 20:25:04 trfs start; mem: 4014026752 bytes free (used/max 278667264 / 4292694016); (cached 381054976);
+20:25:34 trfs failed pages 4183; mem: 4013395968 bytes free (used/max 279298048 / 4292694016); (cached 399368192);
+20:26:04 trfs failed pages 7078; mem: 4012531712 bytes free (used/max 280162304 / 4292694016); (cached 408293376);
+20:26:34 trfs failed pages 9644; mem: 4019826688 bytes free (used/max 272867328 / 4292694016); (cached 408952832);
+20:27:04 trfs failed pages 12825; mem: 4021911552 bytes free (used/max 270782464 / 4292694016); (cached 412090368);
+20:27:34 trfs failed pages 16142; mem: 4012982272 bytes free (used/max 279711744 / 4292694016); (cached 405872640);
+20:28:04 trfs failed pages 18884; mem: 4016041984 bytes free (used/max 276652032 / 4292694016); (cached 411697152);
+20:28:34 trfs failed pages 21860; mem: 4013436928 bytes free (used/max 279257088 / 4292694016); (cached 414515200);
+20:29:04 trfs failed pages 24602; mem: 4011859968 bytes free (used/max 280834048 / 4292694016); (cached 412020736);
+20:29:34 trfs failed pages 26908; mem: 4013105152 bytes free (used/max 279588864 / 4292694016); (cached 403722240);
+20:30:05 trfs failed pages 29867; mem: 4015591424 bytes free (used/max 277102592 / 4292694016); (cached 414810112);
+20:30:35 trfs failed pages 33464; mem: 4022370304 bytes free (used/max 270323712 / 4292694016); (cached 415211520);
+20:31:05 trfs failed pages 36774; mem: 4018003968 bytes free (used/max 274690048 / 4292694016); (cached 416378880);
+20:31:35 trfs failed pages 40301; mem: 4014555136 bytes free (used/max 278138880 / 4292694016); (cached 411287552);
+20:32:05 trfs failed pages 43090; mem: 4012285952 bytes free (used/max 280408064 / 4292694016); (cached 416022528);
+20:32:35 trfs failed pages 46607; mem: 4013457408 bytes free (used/max 279236608 / 4292694016); (cached 406839296);
+20:33:05 trfs failed pages 49856; mem: 4012290048 bytes free (used/max 280403968 / 4292694016); (cached 411119616);
+20:33:35 trfs failed pages 53306; mem: 4013633536 bytes free (used/max 279060480 / 4292694016); (cached 420532224);
+20:34:05 trfs failed pages 56642; mem: 4018601984 bytes free (used/max 274092032 / 4292694016); (cached 414502912);
+20:34:35 trfs failed pages 59452; mem: 4012134400 bytes free (used/max 280559616 / 4292694016); (cached 409874432);
+20:35:05 trfs failed pages 62489; mem: 4015480832 bytes free (used/max 277213184 / 4292694016); (cached 417574912);
+trfs end 20:35:15: failed pages 62489, distinct 36273; first: 1:2026-12-20 20:25:04 KERN: PageWriteWrapper: Failed to write page 0x83681964: General sys
+trfs low resource lines: 0
+write failed: No error
+write failed: No error
+trfs 600 s, 4 files: writes 980894, fsync 122813, msync 30702, ftruncate 371431; errors: write 1611, fsync 0, msync 0, ftruncate 0
+trfs unmounted: yes
+
+	direct block runs		17 (21.05 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+trfs checkfs exit 0
+PF2END
