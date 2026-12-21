@@ -98,7 +98,34 @@ evidence: base kernel 535ab15d bfs 03eb478a fat d6c6fd38, fix kernel bb0010d8 bf
 checkfs -c /boot exit 0 (0 not allocated, 0 already set) before both. Rolled back, snapshot deleted, VM stopped.
 Evidence: evidence/ab-32bit-110-x86_gcc2-fat-bfs-2026-12-20.txt (attempts 1-3 with plain main: hangs, no rounds).
 
+## revio soak A/B, 2026-12-20 (VM 110 x86_64; stress-ng 0.21.04 --revio, 2 runs each: FAT alone 10 min, FAT + /boot 10 min)
+Base = bc93-fix (main 5e6e94a9e7 + #1593 + #1615 + block cache v3), kernel bdc6263c, fat d9ca9897; fix = + the two
+commits, kernel 389759a9, fat 47b15074 (undo symbol 0/1). Same bfs 83642875.
+- base: FAT instances failed 4 of 8 (one per phase), every one "revio: ftruncate failed ... Interrupted system call".
+- fix: FAT instances failed 0 of 8. /boot instances passed 4/4 in both.
+So this is the cause of the EINTR failures seen in every FAT revio run since 2026-12-19 (fat-revio-enospc,
+vfs-close-free-removed): with the fix, stress-ng revio passes on FAT. No panics, no hangs; FAT free never below the
+live files except one dip in fix2 (522232, two 512 MiB files at once). checkfs -c /boot exit 0 (0 not allocated,
+0 already set) before every run. VM rolled back, snapshot deleted, VM stopped.
+Evidence: evidence/soak-revio-110-x86_64-2026-12-20.txt.
+
+## VM 110 boot hang (not this change)
+The soak's first try found VM 110 (stock 2732, x86_64 disk, right after the 32-bit run's rollback) on a black
+screen with no network; one qm reset and it booted in 10 s. Nothing of mine was installed then.
+
+## Completeness review (2026-12-20)
+- Callers of file_cache_write() without a buffer: bfs FillGapWithZeros, ext2 FillGapWithZeros, fat
+  fill_gap_with_zeros, nfs4 (zeroes the start of a page before a write past the end). All are zero fills, all get
+  the kill-only wait; no caller with data is affected (useBuffer is true for them).
+- Locks: _dosfs_undo_grow() takes the node lock, then pm_fatlock, the order used everywhere in the FAT code; called
+  only with the node lock released (both callers unlock before the fill). detrunc() runs with v_resizing set.
+- Error paths: a failed fill returns the error and the old size; if the size changed meanwhile the undo does nothing
+  (Known limit). The old dosfs_write() undo (detrunc() through the file cache under the node lock) is replaced.
+- 32/64-bit: off_t vs u_long/size_t casts explicit; built and run on x86_64 and x86_gcc2 with 0 warnings.
+- Style: 80 columns in the new code, tabs, comments say what and why.
+Known limits: a zero fill waiting while the page writer cannot make progress can now only be ended by a kill
+(before, any signal); the BFS fill error is still ignored in bfs_write_stat() (separate change).
+
 ## Next
-Soaks with the change (it touches every zero fill): revio FAT + /boot on both archs (ut1-remote), a BFS-heavy
-stress-ng run; completeness review; REVIEW.md; real hardware (laptop: NVMe BFS + USB FAT); PR.md.
-BFS's ignored FillGapWithZeros() error (non-signal failures): separate patch later.
+Laptop A/B (queued: stock 3365 vs fgz-main c03d91242c kernel+bfs+fat), VBox stock-3365 BFS run (running),
+REVIEW.md pass, PR.md.

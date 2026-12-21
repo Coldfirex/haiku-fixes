@@ -1,0 +1,170 @@
+0a577f0a82 fat: sync file data without holding the FAT or the vcache lock
+c225fd3f58 kernel/vm: page writer rests when it can write nothing
+base: _dosfs_undo_grow 0
+jam 0 18:01
+base: undo_grow in fat 0
+BUILT base kernel bdc6263c bfs 83642875 fat d9ca9897
+b1634f837c fat: do not leave old disk data in a file whose growth failed
+5c27e9c32a file_cache: let only a kill end a zero fill waiting for the quota
+fix: _dosfs_undo_grow 4
+jam 0 18:03
+fix: undo_grow in fat 1
+BUILT fix kernel 389759a9 bfs 83642875 fat 47b15074
+    upgrade package haiku-r1~beta6_hrev60072_2732-1 to r1~beta6_hrev60072_2914-367 from local file
+== base: kernel bdc6263c bfs 83642875 fat d9ca9897 in place
+== base1: checkfs -c /boot before
+        556004 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+
+	files		506434
+	directories	37413
+	attributes	8093
+	attr. dirs	4017
+	indices		47
+
+	direct block runs		543541 (21.13 GiB)
+	indirect block runs		1928 (in 24 array blocks, 6.50 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== base1: start 18:09:09 kernel bdc6263c
+base1: end after 22 min
+kernel bdc6263c
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+scratch:  Total Blocks:    4.0 GiB (1046526 blocks)
+== fat-alone 18:09:11
+   after the phase + 20 s: FAT free 1046522
+   FAT free: start 1046522 min 653304 samples 546
+   undertaker lines:       7 wait_3       7 wait_223       7 wait_165       7 wait_1 
+   uts-fat-alone-fat.log: skipped: 0;passed: 1: revio (1);failed: 1: revio (1);
+stress-ng: fail:  [497] revio: ftruncate failed, errno=-2147483638 (Interrupted system call)
+== fat-and-boot 18:20:01
+   after the phase + 20 s: FAT free 1046522
+   FAT free: start 1046522 min 391160 samples 229
+   undertaker lines:       5 wait_65343       4 wait_65220       4 wait_59111       4 wait_55152 
+   uts-fat-and-boot-boot.log: skipped: 0;passed: 2: revio (2);failed: 0;
+   uts-fat-and-boot-fat.log: skipped: 0;passed: 1: revio (1);failed: 1: revio (1);
+stress-ng: fail:  [8764] revio: ftruncate failed, errno=-2147483638 (Interrupted system call)
+UTS-END
+== /boot/home/uts-fat-alone-samples.log
+== /boot/home/uts-fat-and-boot-samples.log
+== base2: checkfs -c /boot before
+        556010 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+
+	files		506440
+	directories	37413
+	attributes	8093
+	attr. dirs	4017
+	indices		47
+
+	direct block runs		543549 (21.09 GiB)
+	indirect block runs		1928 (in 24 array blocks, 6.50 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== base2: start 18:35:49 kernel bdc6263c
+base2: end after 20 min
+kernel bdc6263c
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+scratch:  Total Blocks:    4.0 GiB (1046526 blocks)
+== fat-alone 18:35:51
+   after the phase + 20 s: FAT free 1046522
+   FAT free: start 1046522 min 653304 samples 552
+   undertaker lines:       6 wait_1       4 wait_57913       4 wait_27       4 wait_2 
+   uts-fat-alone-fat.log: skipped: 0;passed: 1: revio (1);failed: 1: revio (1);
+stress-ng: fail:  [491] revio: ftruncate failed, errno=-2147483638 (Interrupted system call)
+== fat-and-boot 18:46:41
+   after the phase + 20 s: FAT free 1046522
+   FAT free: start 1046522 min 653304 samples 292
+   undertaker lines:       7 wait_58486       7 wait_58450       7 wait_58373       6 wait_59766 
+   uts-fat-and-boot-boot.log: skipped: 0;passed: 2: revio (2);failed: 0;
+   uts-fat-and-boot-fat.log: skipped: 0;passed: 1: revio (1);failed: 1: revio (1);
+stress-ng: fail:  [8855] revio: ftruncate failed, errno=-2147483638 (Interrupted system call)
+UTS-END
+== /boot/home/uts-fat-alone-samples.log
+== /boot/home/uts-fat-and-boot-samples.log
+    upgrade package haiku-r1~beta6_hrev60072_2914-367 to r1~beta6_hrev60072_2914-368 from local file
+== fix: kernel 389759a9 bfs 83642875 fat 47b15074 in place
+== fix1: checkfs -c /boot before
+        556013 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+
+	files		506442
+	directories	37414
+	attributes	8093
+	attr. dirs	4017
+	indices		47
+
+	direct block runs		543554 (21.12 GiB)
+	indirect block runs		1930 (in 25 array blocks, 6.50 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== fix1: start 19:01:58 kernel 389759a9
+fix1: end after 22 min
+kernel 389759a9
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+scratch:  Total Blocks:    4.0 GiB (1046526 blocks)
+== fat-alone 01:01:59
+   after the phase + 20 s: FAT free 1046522
+   FAT free: start 1046522 min 653304 samples 553
+   undertaker lines:       7 wait_28883       6 wait_28882       6 wait_17113       5 wait_2 
+   uts-fat-alone-fat.log: skipped: 0;passed: 2: revio (2);failed: 0;
+== fat-and-boot 01:12:49
+   after the phase + 20 s: FAT free 1046522
+   FAT free: start 1046522 min 653304 samples 305
+   undertaker lines:       7 wait_32457       6 wait_38793       5 wait_36750       5 wait_30360 
+   uts-fat-and-boot-boot.log: skipped: 0;passed: 2: revio (2);failed: 0;
+   uts-fat-and-boot-fat.log: skipped: 0;passed: 2: revio (2);failed: 0;
+UTS-END
+== /boot/home/uts-fat-alone-samples.log
+== /boot/home/uts-fat-and-boot-samples.log
+== fix2: checkfs -c /boot before
+        556013 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+
+	files		506442
+	directories	37414
+	attributes	8093
+	attr. dirs	4017
+	indices		47
+
+	direct block runs		543554 (21.12 GiB)
+	indirect block runs		1933 (in 25 array blocks, 6.50 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== fix2: start 19:28:17 kernel 389759a9
+fix2: end after 21 min
+kernel 389759a9
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+scratch:  Total Blocks:    4.0 GiB (1046526 blocks)
+== fat-alone 19:28:19
+   after the phase + 20 s: FAT free 1046522
+   FAT free: start 1046522 min 653304 samples 551
+   undertaker lines:       7 wait_1       6 wait_3       5 wait_6634       5 wait_2 
+   uts-fat-alone-fat.log: skipped: 0;passed: 2: revio (2);failed: 0;
+== fat-and-boot 19:39:09
+   after the phase + 20 s: FAT free 1046522
+   FAT free: start 1046522 min 522232 samples 214
+   undertaker lines:       5 wait_59696       3 wait_76298       3 wait_68753       3 wait_60158 
+   uts-fat-and-boot-boot.log: skipped: 0;passed: 2: revio (2);failed: 0;
+   uts-fat-and-boot-fat.log: skipped: 0;passed: 2: revio (2);failed: 0;
+UTS-END
+== /boot/home/uts-fat-alone-samples.log
+== /boot/home/uts-fat-and-boot-samples.log
+rolled back
+`-> current                                       
+plain 2732 again
+0
+status: stopped
+FGZS110-DONE
