@@ -6,3 +6,10 @@ Finding W (owner bfs-reset): rare "inode at N requested!" with N = 0xffffffff001
   Fix: branch vfs-entry-cache-torn-id on main 1c67d1c1fa, 34262a79f0 "vfs: read and change a cached entry's node ID in one atomic step": drop the missing flag, kMissingNodeID (-1) marks a missing entry, atomic_set64() in Add()'s update, atomic_get64() in Lookup() (plain loads/stores on 64-bit; cmpxchg8b on x86). Patch 0001 here.
   Test: entrytear.c (here): one thread creates (O_CREAT|O_EXCL) and unlinks <dir>/x in a loop, N threads stat() it; counts results other than found / ENOENT; the syslog "requested!" count is read before and after.
   VBox x86_64 stock 3365, 60 s, 3 readers: 11134 cycles, 30.8 M lookups, 185 stat() EBUSY (= #1738's race via stat(): POSIX stat() has no EBUSY; #1738 fixes it), 0 "requested!" lines. 10 min run going; 32-bit run (VM 110 ide1, stock 3092) queued after alan-be.
+
+2026-12-20 21:52-22:25 VM 108 x86_64 A/B (stock 3365; fix = kernel-only package, kernel 3e84c715 = main 76688df9fd (= build 3365) + 34262a79f0, md5 verified at the loaded path; 0 warnings in kernel/fs). entrytear, 3 stat() threads, 10 min each:
+  | run | cycles | lookups | "inode at -1 requested!" | stat() EBUSY |
+  | stock | 178,041 | 761 M | 17 | 395 |
+  | fix 1 | 173,626 | 794 M | 0 | 206 |
+  | fix 2 | 169,777 | 808 M | 0 | 208 |
+  On 64-bit the torn read cannot happen; the 17 lines are the ID/flag mismatch (node ID -1 read while missing already said false), the second problem the fix removes. EBUSY is #1738's race (not touched here). VBox (stock 3365) also showed 3 such lines in 10 min. Evidence: evidence/vm108-x86_64-2026-12-20.log. 32-bit A/B queued on VM 110 (alan-be has it).
