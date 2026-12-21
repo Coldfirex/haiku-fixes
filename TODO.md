@@ -727,3 +727,8 @@ dprintf ("vnode is busy" flood): the vnode the undertaker holds busy. Cycle: jou
 To check: whether main (without the zero-fill change) has it too; page-writer-failed-writes's 5 s quota exit would break it, but a
 write_stat that waits for the quota inside a transaction is the root (FillGapWithZeros before the transaction, or no quota wait
 inside one). Photos stay local (hf is public).
+UPDATE 2026-12-21 (perf-scaling): their v2 made it a hang: a zero fill (NULL buffer) waited with B_KILL_CAN_INTERRUPT; stock waits with
+B_CAN_INTERRUPT, so stress-ng's timer signal broke the cycle (at the price of the old-data bug). v3 (fgz-main 38d03c059e): a zero fill
+waits at most 1 s, kill-only, then goes on over the quota for that call; VM and laptop runs to come. The cycle exists on stock too:
+a process that blocks or ignores signals and grows a BFS file under quota pressure, while a removed file waits in the undertaker,
+can hang it. page-writer-failed-writes's 5 s exit would cover that as well.
