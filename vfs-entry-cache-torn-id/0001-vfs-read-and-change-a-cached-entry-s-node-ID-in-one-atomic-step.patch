@@ -1,0 +1,102 @@
+From 34262a79f04fe5172ae32488ba1b54b0cff198c7 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 20 Dec 2026 21:34:34 -0600
+Subject: [PATCH] vfs: read and change a cached entry's node ID in one atomic
+ step
+
+EntryCache::Add() updates an entry that is already in the cache while
+it holds only the read lock, and EntryCache::Lookup() reads the entry
+under the read lock, too, so both run at the same time. The node ID
+and the "missing" flag were two separate stores and loads:
+
+- On 32-bit x86 a 64-bit ino_t is stored and loaded in two halves. A
+  lookup that ran while a missing entry (node ID -1) got its new node
+  could see half of each, and BFS logged "inode at -4293918710
+  requested!" (0xffffffff0010000a: the high half of -1, the low half of
+  the new inode's block) during a stress-ng run.
+- On every architecture, a lookup could see a node ID that didn't
+  match the flag next to it.
+
+A missing entry always has the node ID -1, so drop the flag, mark a
+missing entry by its ID (kMissingNodeID), and change and read the ID
+with atomic_set64()/atomic_get64(). On 64-bit these are plain loads and
+stores. Linux protects i_size against the same tearing on 32-bit SMP
+with a seqcount (i_size_read()/i_size_write()).
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/fs/EntryCache.cpp | 15 +++++++++------
+ src/system/kernel/fs/EntryCache.h   |  7 ++++++-
+ 2 files changed, 15 insertions(+), 7 deletions(-)
+
+diff --git a/src/system/kernel/fs/EntryCache.cpp b/src/system/kernel/fs/EntryCache.cpp
+index 926c1fee35..6839b50c1f 100644
+--- a/src/system/kernel/fs/EntryCache.cpp
++++ b/src/system/kernel/fs/EntryCache.cpp
+@@ -117,10 +117,9 @@ EntryCache::Add(ino_t dirID, const char* name, ino_t nodeID, bool missing)
+ 	if (entry == NULL)
+ 		return B_NO_MEMORY;
+ 
+-	entry->node_id = nodeID;
++	entry->node_id = missing ? kMissingNodeID : nodeID;
+ 	entry->dir_id = dirID;
+ 	entry->hash = key.hash;
+-	entry->missing = missing;
+ 	entry->index = kEntryNotInArray;
+ 	entry->generation = -1;
+ 	memcpy(entry->name, name, nameLen + 1);
+@@ -137,8 +136,11 @@ EntryCache::Add(ino_t dirID, const char* name, ino_t nodeID, bool missing)
+ 		free(entry);
+ 		entry = existingEntry;
+ 
+-		entry->node_id = nodeID;
+-		entry->missing = missing;
++		// Lookup() reads the ID under the read lock, too: change it in one
++		// atomic step, so that it never sees half of the old and half of
++		// the new ID (on 32-bit) or an ID that doesn't match the "missing"
++		// state.
++		atomic_set64(&entry->node_id, missing ? kMissingNodeID : nodeID);
+ 	}
+ 
+ 	readLocker.Detach();
+@@ -188,8 +190,9 @@ EntryCache::Lookup(ino_t dirID, const char* name, ino_t& _nodeID,
+ 	if (entry == NULL)
+ 		return false;
+ 
+-	_nodeID = entry->node_id;
+-	_missing = entry->missing;
++	const ino_t nodeID = atomic_get64(&entry->node_id);
++	_nodeID = nodeID;
++	_missing = nodeID == kMissingNodeID;
+ 
+ 	readLocker.Detach();
+ 	return _AddEntryToCurrentGeneration(entry, true);
+diff --git a/src/system/kernel/fs/EntryCache.h b/src/system/kernel/fs/EntryCache.h
+index efd5e5be45..3faf294637 100644
+--- a/src/system/kernel/fs/EntryCache.h
++++ b/src/system/kernel/fs/EntryCache.h
+@@ -39,14 +39,19 @@ struct EntryCacheKey {
+ };
+ 
+ 
++// The node ID of an entry that is cached as missing
++static const ino_t kMissingNodeID = -1;
++
++
+ struct EntryCacheEntry {
+ 	EntryCacheEntry*	hash_link;
+ 	ino_t				node_id;
++		// kMissingNodeID, if the entry is missing; changed and read with
++		// atomic_set64()/atomic_get64()
+ 	ino_t				dir_id;
+ 	uint32				hash;
+ 	int32				generation;
+ 	int32				index;
+-	bool				missing;
+ 	char				name[1];
+ };
+ 
+-- 
+2.56.1.windows.2
+

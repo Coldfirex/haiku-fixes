@@ -674,7 +674,7 @@ exact counts (cerace now counts each kind), Haiku code compare, cause of each, f
 ## pwrite() returns a short count when the file is cut by open(O_TRUNC) during the write FIX: bfs-open-trunc-gaplock (on #1658)
 ftruncate() case fixed by #1658. open(O_TRUNC) fixed by bfs-open-trunc-gaplock (32-bit t188: 1171 and 1305 short writes -> 0 and 0);
 Inode::Create() O_TRUNC is not reached for files (the VFS creates with O_EXCL). Left: real hardware run (laptop), then PR (stacked on #1658).
-- BFS/VFS (finding W, owner bfs-reset): rare "inode at N requested!" with N = 0xffffffff0010000a (upper half all ones) on x86 gcc2 with #1737, 1 in ~56 M cerace operations (submitted/vfs-entry-cache-stale-hit/STATUS 20:38). Next: stack of the request on 32-bit (arch_get_stack_trace, symbolize offline).
+- BFS/VFS (finding W, owner bfs-reset): rare "inode at N requested!" with N = 0xffffffff0010000a (upper half all ones) on x86 gcc2 with #1737, 1 in ~56 M cerace operations (submitted/vfs-entry-cache-stale-hit/STATUS 20:38). Next: stack of the request on 32-bit (arch_get_stack_trace, symbolize offline). CAUSE FOUND 2026-12-20: torn 64-bit read of the entry cache's node_id on 32-bit (EntryCache::Add updates under the read lock); fix branch vfs-entry-cache-torn-id, see hf vfs-entry-cache-torn-id/STATUS.
 
 
 
