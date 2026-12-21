@@ -1,4 +1,4 @@
-nvme-qpair-phys-addr-import: import Haiku f1a3959524 (Jerome Duval, 2026-10-16) "nvme: use phys_addr_t in nvme_qpair_construct()"
+MERGED 2026-12-21 as RenkuOS #1759 (merge commit cc50fe73). nvme-qpair-phys-addr-import: import Haiku f1a3959524 (Jerome Duval, 2026-10-16) "nvme: use phys_addr_t in nvme_qpair_construct()"
 
 2026-12-20 11:55 BRANCH nvme-phys-addr-import on RenkuOS main a1021a7817: 9ad99aa9fe = git cherry-pick -x -s f1a3959524 (verbatim, author kept), 00df49d2ba = UPSTREAM.md ledger row (format of #771). Patches 0001/0002 here.
   Bug: in nvme_qpair_construct() the local phys_addr is unsigned long (4 bytes on x86) and its address goes to nvme_mem_alloc_node(..., phys_addr_t* paddr), which stores a 64-bit phys_addr_t: 4 bytes of the stack are overwritten, and the tracker DMA addresses derived from it lose their upper 32 bits. gcc 15 (gcc-x86 15.3.0 on VM 109) refuses to compile it even with -Wno-error, so nvme_disk from main does not build for x86_gcc2 hybrid images. Found while building the bfs-journal-ioerror 32-bit test package (local equivalent e6cff8a548 used there).
