@@ -173,3 +173,9 @@ vfs-unmount-root-ref + vfs-notifier-vnode-free, x86_64: 0 warnings in changed fi
 the set panicked 5 of 5 without it (bfs-journal-ioerror STATUS), so it's not an unplug-test kernel.
 Still the only open item: the 32-bit #1448 joint run (unplug + soak, full checkfs), which waits for vfs-notifier-vnode-free
 (perf-scaling, 1 refcount panic in 4 runs, "no PR while this is open").
+
+## 2026-12-21: a second case this covers (laptop KDL, see TODO "Deadlock: write_stat holds the BFS journal ...")
+bfs_write_stat -> FillGapWithZeros waits in WaitIfOverQuota() with the journal held; the page writers loop on a vnode the
+undertaker holds busy while it waits for the journal. Hung on perf-scaling's v2 (kill-only wait); on stock the same cycle
+holds for any writer with no deliverable signal. The 5 s "nothing written" exit returns B_IO_ERROR there and breaks it.
+Candidate for the PR text (a second reproducer) once a VM run shows it; not tested yet.
