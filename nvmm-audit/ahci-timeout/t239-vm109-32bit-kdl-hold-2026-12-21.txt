@@ -1,0 +1,175 @@
+# t239 VM 109 (x86_gcc2, stock 3092): KDL entered by Alt+SysRq+D during checkfs -c + raw reads on the sata0 scratch disk (BFS, 8 x 64 MiB, cold cache), held 180 s / 300 s, then co. Try 1 had a driver bug (setup never sent; no volume), kept below.
+PREP-DONE
+== round A (180 s in KDL), 16:43:36
+started
+qm> sendkey alt-sysrq-d
+qm> in KDL: 1 (ping 0)
+co at 16:46:49
+checkfs:
+        15 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+
+	files		8
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+
+	direct block runs		25 (512.26 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+read errors: 0
+files OK: 8
+new write reads back the same
+2026-12-21 22:43:35 KERN: ahci: sg_memcpy phyAddr 0x2014f788, size 7
+2026-12-21 22:43:35 KERN: ahci: sg_memcpy phyAddr 0x2014f924, size 64
+2026-12-21 22:46:49 KERN: ahci: Probe: port 0 link speed 1.5Gb/s
+2026-12-21 22:46:49 KERN: ahci: ExecuteAtaRequest port 0: device timeout
+2026-12-21 22:46:49 KERN: ahci: sata_request::abort called for command 0x25
+serial round A: 0 PANIC/ASSERT, 0 deadbeef, 1 device timeouts
+== round B (300 s in KDL), 16:47:25
+started
+qm> sendkey alt-sysrq-d
+qm> in KDL: 1 (ping 0)
+co at 16:52:38
+checkfs:
+        16 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+
+	files		9
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+
+	direct block runs		27 (520.26 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+read errors: 0
+files OK: 8
+new write reads back the same
+2026-12-21 22:47:25 KERN: ahci: sg_memcpy phyAddr 0x2017d788, size 7
+2026-12-21 22:47:25 KERN: ahci: sg_memcpy phyAddr 0x2017d924, size 8
+2026-12-21 22:47:25 KERN: ahci: sg_memcpy phyAddr 0x2017d788, size 7
+2026-12-21 22:47:25 KERN: ahci: sg_memcpy phyAddr 0x2017d924, size 64
+serial round B: 0 PANIC/ASSERT, 0 deadbeef, 0 device timeouts
+unmounted at the end
+== rollback 16:53:17
+rolled back
+`-> pre-base-update-claude      2026-12-07 12:15:5
+ `-> current                                      
+after: kernel b4583a43 (want b4583a43), snapshot/args/serial left: 0 0 0 
+T239END
+
+##### try 1 (invalid: no volume)
+== round A (180 s in KDL), 16:31:22
+started
+qm> sendkey alt-sysrq-d
+qm> in KDL: 1 (ping 0)
+co at 16:34:36
+checkfs:
+checkfs: Failed to get disk device for path "/kdlt": No such file or directory
+checkfs exit 1
+read errors: 0
+files OK: 0
+serial round A: 0 PANIC/ASSERT, 0 deadbeef, 0 device timeouts
+== round B (300 s in KDL), 16:35:08
+started
+qm> sendkey alt-sysrq-d
+qm> in KDL: 1 (ping 0)
+co at 16:40:22
+checkfs:
+checkfs: Failed to get disk device for path "/kdlt": No such file or directory
+checkfs exit 1
+read errors: 0
+files OK: 0
+2026-12-21 16:40:23 KERN: ahci: Probe: port 0 link speed 1.5Gb/s
+2026-12-21 16:40:23 KERN: ahci: ExecuteAtaRequest port 0: device timeout
+2026-12-21 16:40:23 KERN: ahci: sata_request::abort called for command 0x25
+serial round B: 0 PANIC/ASSERT, 0 deadbeef, 1 device timeouts
+UNMOUNT FAILED at the end
+== rollback 16:40:55
+rolled back
+`-> pre-base-update-claude      2026-12-07 12:15:5
+ `-> current                                      
+after: kernel b4583a43 (want b4583a43), snapshot/args/serial left: 0 0 0 
+T239END
+
+##### serial (round A/B)
+
+IPv4::getsockopt(): get unknown option: 1
+ahci: sg_memcpy phyAddr 0x2014f8d4, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2014f7d8, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2014f974, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2014f7d8, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2014f974, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+ahci: sg_memcpy phyAddr 0x2014f884, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2014f788, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2014f924, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2014f788, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2014f924, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+bfs: mounted "kdlt" (root node at 524288, device = /dev/disk/scsi/0/0/0/raw)
+Keyboard Requested Halt.
+Welcome to Kernel Debugging Land...
+revision: hrev60072+3092
+Thread 2 "idle thread 2" running on CPU 1
+kdebug> co
+ahci: Probe: port 0 link speed 1.5Gb/s
+ahci: ExecuteAtaRequest port 0: device timeout
+ahci: sata_request::abort called for command 0x25
+IPv4::getsockopt(): get unknown option: 1
+Last message repeated 2 times.
+
+Last message repeated 2 times.
+ahci: sg_memcpy phyAddr 0x2017d8d4, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2017d7d8, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2017d974, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2017d7d8, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2017d974, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+ahci: sg_memcpy phyAddr 0x2017d884, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2017d788, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2017d924, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2017d788, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x2017d924, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+bfs: mounted "kdlt" (root node at 524288, device = /dev/disk/scsi/0/0/0/raw)
+Keyboard Requested Halt.
+Welcome to Kernel Debugging Land...
+revision: hrev60072+3092
+Thread 2 "idle thread 2" running on CPU 1
+kdebug> co
+IPv4::getsockopt(): get unknown option: 1
+Last message repeated 2 times.

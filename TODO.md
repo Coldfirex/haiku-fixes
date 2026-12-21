@@ -619,6 +619,11 @@ reset after each), 2 dd reads failed "Device timeout", sync: "device 8 couldn't 
 and read back the same, unmount at once; 0 PANIC/ASSERT/deadbeef in the serial log. 32-bit recovers too: a slow disk does not
 reproduce the 12-16 failure. What differed then: the whole VM sat in KDL for minutes during a checkfs read, then `co`. Next:
 that literally (Alt+SysRq+D during checkfs -c on the scratch disk, a few minutes, co). Evidence: nvmm-audit/ahci-timeout/.
+2026-12-21 t239 VM 109 stock 3092: KDL held 180 s and 300 s during checkfs -c + raw reads on the sata0 scratch disk, then co: one device
+timeout (abort 0x25) after co in round A, then all fine: checkfs exit 0 (0/0/0), 8 files md5 OK, new write reads back, unmount; 0
+PANIC/ASSERT/deadbeef in the serial log. NOT reproduced on 3092. Left from 12-16: base 2732 (since then #1757/#1758 and others in
+main, not in 3092 though) and the BOOT disk (checkfs -c /boot). Low priority now; next try, if any: the same on /boot of a 2732 VM
+image. Evidence: nvmm-audit/ahci-timeout/t239-*.
 - BFS: a repairing checkfs can leave blocks of files that grow meanwhile marked as free (fuzz/bfs/repair-misses-growing-files)
 - **BFS panics when one block can't be written:** "could not write back 2 blocks" ~1780 times, then PANIC "no space in log after sync (8 for 1020 blocks)!" in bfs_create() (perf-scaling, VM 108, blkdebug bad sector; evidence submitted/block-cache-failed-read/evidence/journal-panic-bad-sector-108-x86_64.txt). Journal waits for blocks that can never be written. Taken by headless-boot: bfs-journal-ioerror-1448 (_FailTransaction(), fixup be1129769f), see bfs-journal-ioerror/STATUS.
 - **FAT deadlock between sync and the page writer** (perf-scaling, found 2026-12-17): dosfs_sync() holds pm_fatlock while it writes file data; the page writer holds a file map and wants pm_fatlock. Same in Haiku, air/OS, R5OS. Plan in fat-sync-deadlock/STATUS.md.
