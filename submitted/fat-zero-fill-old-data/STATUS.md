@@ -279,3 +279,17 @@ VM 110 x86_64 run 2 (5 A rounds; evidence/review-fix-fatwr-vm110-x86_64-2026-12-
 - fix FAT: B 3/3 OK; A 5/5 OK, rounds 3-5 hit 31 EINTR and 25 short writes: size = reported total, every byte 0x55.
 - BFS (not changed here): B 3/3 WRONG; A 2-3 of 5 WRONG in each kernel. For the BFS TODO.
 checkfs /boot exit 0 before each kernel.
+
+VM 109 x86_gcc2 (base = main d0cd3af7f9 + #1593 + #1657 + block cache v3 + #1772 as posted, fix = + review fix;
+kernel 2c322f20 and bfs 03eb478a the same, fat 3d19956e vs 2127233f; evidence/review-fix-fatwr-vm109-*):
+- base FAT: B 3/3 WRONG; A 3/5 WRONG. fix FAT: B 3/3 OK; A 5/5 OK (11 EINTR, 25 short writes). BFS wrong in both.
+- checkfs -c /boot exit 0, 0/0, before and after each kernel. Rolled back to stock 3092.
+(First attempt built nothing: bundle base missing on VM 109; rebuilt against perf-main 4641666a1f.)
+
+Completeness review of the review fix: nothing written -> *length 0 and the error, growth undone by the existing
+failure path; short write -> B_OK, undo to max(written end, old size), so a zero-filled gap before pos stays;
+*length 0 with B_OK -> B_IO_ERROR as before. The cache-disabled path (vfs_write_pages) returns the size written, so
+"size unchanged = nothing written" only misreads a full write that also returned an error (not seen). off_t casts
+fine on 32-bit. 80 cols, 0 warnings. REVIEW.md delta: still 2 commits, size fine, tests on both archs.
+Pushed 70f03321cf (lease on d5b2184fd6) 2026-12-21; description updated, reply issuecomment-7926313652.
+Re-requesting review via gh failed (no permission); the comment asks dcbeckman implicitly.

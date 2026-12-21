@@ -1,8 +1,7 @@
-From d5b2184fd696fc374dbb63b1b0618b76fa4e89bf Mon Sep 17 00:00:00 2001
+From 70f03321cf180640495dbef7eceb2c87ba2dd8ef Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sun, 20 Dec 2026 15:42:17 -0600
-Subject: [PATCH 2/2] fat: do not leave old disk data in a file whose growth
- failed
+Subject: [PATCH] fat: do not leave old disk data in a file whose growth failed
 
 A FAT file has no holes: growing it with ftruncate() or a write past its
 end allocates clusters at once, and fill_gap_with_zeros() then writes
@@ -20,14 +19,24 @@ around detrunc(), as dosfs_wstat() does, so that detrunc() does not go
 through the file cache with the node locked; the old undo in
 dosfs_write() did not. It does nothing if the size changed meanwhile.
 
+dosfs_write() also dropped file_cache_write()'s result: when the write
+stopped at a signal before writing anything, the file cache returned
+the error with the size untouched, and write() reported the whole
+request as written. After a short write (a buffer that is only partly
+mapped, a signal half way), the file kept the full grown size, and its
+end showed old disk data. Now a write that wrote nothing fails and
+gives the file its old size back, and a short write returns what it
+wrote and cuts the file back to its end (not below the old size).
+Found by dcbeckman in review.
+
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- .../file_systems/fat/kernel_interface.cpp     | 76 +++++++++++++------
- 1 file changed, 54 insertions(+), 22 deletions(-)
+ .../file_systems/fat/kernel_interface.cpp     | 95 ++++++++++++++-----
+ 1 file changed, 70 insertions(+), 25 deletions(-)
 
 diff --git a/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp b/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp
-index 9407cd50cb..d4a5a3048c 100644
+index 9407cd50cb..1efb6c0aac 100644
 --- a/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp
 +++ b/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp
 @@ -135,6 +135,7 @@ static status_t iterative_io_finished_hook(void* cookie, io_request* request, st
@@ -95,7 +104,7 @@ index 9407cd50cb..d4a5a3048c 100644
  		}
  		locker.Lock();
  
-@@ -2517,8 +2556,17 @@ dosfs_write(fs_volume* volume, fs_vnode* vnode, void* cookie, off_t pos, const v
+@@ -2517,41 +2556,47 @@ dosfs_write(fs_volume* volume, fs_vnode* vnode, void* cookie, off_t pos, const v
  		ASSERT(fatNode->de_FileSize == static_cast<unsigned long>(pos) + *length);
  	}
  
@@ -112,9 +121,29 @@ index 9407cd50cb..d4a5a3048c 100644
 +			REPORT_ERROR(status);
 +	}
  	if (status == B_OK) {
++		const size_t requested = *length;
  		status = file_cache_write(bsdNode->v_cache, fatCookie, pos, buffer, length);
  		if (status != B_OK) {
-@@ -2530,28 +2578,12 @@ dosfs_write(fs_volume* volume, fs_vnode* vnode, void* cookie, off_t pos, const v
+ 			REPORT_ERROR(status);
+-			status = B_OK;
+-		}
+-		if (*length == 0)
++			// The file cache leaves the size alone when it wrote nothing
++			// before the error; otherwise the size is what it wrote.
++			if (*length == requested)
++				*length = 0;
++			if (*length > 0)
++				status = B_OK;
++		} else if (*length == 0)
+ 			status = B_IO_ERROR;
++
++		const off_t writtenEnd = pos + static_cast<off_t>(*length);
++		if (status == B_OK && writtenEnd < grownSize) {
++			// A short write: the file keeps only what was written, so its
++			// end shows no old disk contents.
++			_dosfs_undo_grow(bsdNode,
++				max_c(writtenEnd, static_cast<off_t>(origSize)), grownSize);
++		}
  	}
  	if (status != B_OK) {
  		// complete write failure

@@ -15,6 +15,8 @@ Two commits.
 
 `fat`: when a fill fails anyway (a kill, an I/O error), `dosfs_wstat()` and `dosfs_write()` give the file its old size back (`_dosfs_undo_grow()`, which truncates with `detrunc()`), so no old data stays readable. `dosfs_write()` now fills the gap before it writes the data, and does not write the data if the fill failed.
 
+`fat` also checks the result of `file_cache_write()` in `dosfs_write()` (found by @dcbeckman in review). Before, a write that a signal stopped before it wrote anything reported the whole request as written, and after a short write the file kept the full grown size with old data at its end. Now a write that wrote nothing fails and gives the file its old size back; a short write returns what it wrote and cuts the file back to the end of it, not below its old size.
+
 ## Depends on
 
 #1593 and #1657. Without them, main hangs under the stress test below, with
@@ -50,6 +52,11 @@ Base = main d0cd3af7f9 + #1593 + #1657, fix = base + this change:
 - Laptop, x86_64 (NVMe /boot, FAT32 partition on a USB disk), stock build vs fix: test program stock: FAT 20 of 20 calls with old data, /boot 1 of 20; fix 0 and 0. Soak with the fix: all passed, no hang, no panic; `checkfs -c /boot` 0/0 at every stage.
 - VM, x86_gcc2 (spinning disk): on this base, every run (base and fix) panicked within a minute in `block_cache::_GetUnusedBlock()` (`ASSERT FAILED ... block->CanBeWritten()`, or a page fault at 0x8), an unrelated block cache bug I will send separately. With a fix for that added to both: soak, 2 runs each, base FAT revio failed 4 of 8 (`EINTR`), fix 0 of 8; /boot passed in both; no panic, no hang; `checkfs -c /boot` 0/0 before every run.
 
+Review fix (base = main d0cd3af7f9 + #1593 + #1657 + this change as first posted, fix = with the review fix; only the fat binary differs). Test program: fill and free 1 GiB of 0xAA; append 2 MiB 3 times from a buffer whose second MiB is unmapped; then 5 rounds of 40 appends of 16 MiB under a 20 ms timer, comparing the sum of the returned sizes with the file size and scanning every byte:
+
+- VM, x86_64: first version: FAT 3 of 3 unmapped-buffer appends left 1 MiB of old data; 5 of 5 timer rounds wrong (reported total below the file size, 159 to 478 MB of wrong bytes, no `EINTR` ever returned). Review fix: 3 of 3 and 5 of 5 right; rounds 3 to 5 got 31 `EINTR` and 25 short writes, and the file size always matched the returned total.
+- VM, x86_gcc2 (with the block cache fix, as above): first version: FAT 3 of 3 and 3 of 5 wrong; review fix: 3 of 3 and 5 of 5 right (11 `EINTR`, 25 short writes). `checkfs -c /boot` 0/0 before and after.
+
 Earlier, on main + #1593 + #1615 + a block cache change, with the first version of this change (no one-second limit): VM x86_64 soak base 4 of 8 FAT instances failed, fix 0 of 8; VM x86_gcc2 base 7 of 8, fix 0 of 8; test program on both architectures 0 calls with old data with the fix.
 
 ## Known limits
@@ -57,8 +64,10 @@ Earlier, on main + #1593 + #1615 + a block cache change, with the first version 
 - A zero fill that waits while the page writers make no progress goes on over the quota after one second, so it can dirty more memory than the quota allows. Writes from a buffer still wait without a limit (#1593 covers the case seen here).
 - If the file's size was changed by someone else while the fill ran, the FAT undo leaves the file alone.
 - BFS still ignores a failed fill in `bfs_write_stat()` (an I/O error, a kill); that is for a separate change.
+- BFS has the same short-write problem in `Inode::WriteAt()` (the test above shows it with and without this change); that is for the same separate change.
 
 Assisted-by: Claude Opus 5.5
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
 
