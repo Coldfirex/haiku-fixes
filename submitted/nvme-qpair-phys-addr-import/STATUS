@@ -19,3 +19,8 @@ nvme-qpair-phys-addr-import: import Haiku f1a3959524 (Jerome Duval, 2026-10-16) 
   9: no locks or error paths touched; the change is exactly the 32/64-bit type defect; no ABI change.
   Duplicate recheck 16:00: RenkuOS PRs with nvme in the title: #1678 (mine, other files, no overlap), the rest merged and unrelated. main moved to d0cd3af7f9 (28 commits): merge-tree clean, nothing under drivers/disk/nvme or UPSTREAM.md changed.
   PR.md written. Ready to open once rebased onto current main (then fill in the revert-plan hashes).
+
+## Submitted 2026-12-20 18:56 as RenkuOS/Source#1759
+Branch Coldfirex:nvme-phys-addr-import = 609b009703 (import, cherry-pick -x -s of f1a3959524) + e6363490a5 (ledger) on main d0cd3af7f9; src diff identical to the tested one (checked). Body = PR.md without the title line. No dependencies.
+Completeness check before opening: every other nvme_mem_alloc_node() caller passes NULL or a uint64_t (nvme_qpair.c tracker allocation), nvme_mem_vtophys() returns phys_addr_t everywhere; nvme_parse_sysfs_value()'s unsigned long is unrelated (Linux sysfs, unused). No sibling defect.
+Slip: the PR was created with an empty body (the body file was read from a checkout without PR.md); filled in with gh pr edit a minute later.

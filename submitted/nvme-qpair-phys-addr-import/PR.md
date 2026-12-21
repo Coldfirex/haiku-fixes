@@ -20,7 +20,7 @@ fix.
 
 ## Revert plan
 
-Revert the two commits (`<ledger>` first, then `<import>`); nothing else
+Revert the two commits (`e6363490a5` first, then `609b009703`); nothing else
 depends on them. After a revert, `nvme_disk` again fails to build for
 32-bit x86 with gcc 15, and the x86_64 driver stays the same.
 
