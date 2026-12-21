@@ -56,6 +56,7 @@ Review fix (base = main d0cd3af7f9 + #1593 + #1657 + this change as first posted
 
 - VM, x86_64: first version: FAT 3 of 3 unmapped-buffer appends left 1 MiB of old data; 5 of 5 timer rounds wrong (reported total below the file size, 159 to 478 MB of wrong bytes, no `EINTR` ever returned). Review fix: 3 of 3 and 5 of 5 right; rounds 3 to 5 got 31 `EINTR` and 25 short writes, and the file size always matched the returned total.
 - VM, x86_gcc2 (with the block cache fix, as above): first version: FAT 3 of 3 and 3 of 5 wrong; review fix: 3 of 3 and 5 of 5 right (11 `EINTR`, 25 short writes). `checkfs -c /boot` 0/0 before and after.
+- Overwrites that end before the end of the file must not run the undo: 20000 random 4 KiB overwrites and 20000 1-byte overwrites at offset 0 of a 64 MiB FAT file, 3 rounds, before (an earlier push of the review fix that undid on every such write) and after: x86_64 0.093-0.129 s and 0.075-0.099 s before, 0.023-0.037 s and 0.012-0.014 s after; x86_gcc2 0.100-0.132 s and 0.087-0.106 s before, 0.033-0.038 s and 0.018-0.022 s after. The size stayed 64 MiB in every round.
 
 Earlier, on main + #1593 + #1615 + a block cache change, with the first version of this change (no one-second limit): VM x86_64 soak base 4 of 8 FAT instances failed, fix 0 of 8; VM x86_gcc2 base 7 of 8, fix 0 of 8; test program on both architectures 0 calls with old data with the fix.
 
@@ -69,5 +70,6 @@ Earlier, on main + #1593 + #1615 + a block cache change, with the first version 
 Assisted-by: Claude Opus 5.5
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
 
 

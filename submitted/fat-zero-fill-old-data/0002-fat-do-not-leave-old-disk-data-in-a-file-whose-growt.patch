@@ -1,4 +1,4 @@
-From 70f03321cf180640495dbef7eceb2c87ba2dd8ef Mon Sep 17 00:00:00 2001
+From 5c448d246839573b58381614734bd4562d4dfc1b Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sun, 20 Dec 2026 15:42:17 -0600
 Subject: [PATCH] fat: do not leave old disk data in a file whose growth failed
@@ -36,7 +36,7 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  1 file changed, 70 insertions(+), 25 deletions(-)
 
 diff --git a/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp b/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp
-index 9407cd50cb..1efb6c0aac 100644
+index 9407cd50cb..b1497f6e64 100644
 --- a/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp
 +++ b/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp
 @@ -135,6 +135,7 @@ static status_t iterative_io_finished_hook(void* cookie, io_request* request, st
@@ -137,13 +137,13 @@ index 9407cd50cb..1efb6c0aac 100644
 +		} else if (*length == 0)
  			status = B_IO_ERROR;
 +
-+		const off_t writtenEnd = pos + static_cast<off_t>(*length);
-+		if (status == B_OK && writtenEnd < grownSize) {
-+			// A short write: the file keeps only what was written, so its
-+			// end shows no old disk contents.
-+			_dosfs_undo_grow(bsdNode,
-+				max_c(writtenEnd, static_cast<off_t>(origSize)), grownSize);
-+		}
++		// A short write into the grown part: the file keeps only what was
++		// written, so its end shows no old disk contents. A write that did
++		// not grow the file keeps its size.
++		const off_t keep = max_c(pos + static_cast<off_t>(*length),
++			static_cast<off_t>(origSize));
++		if (status == B_OK && keep < grownSize)
++			_dosfs_undo_grow(bsdNode, keep, grownSize);
  	}
  	if (status != B_OK) {
  		// complete write failure

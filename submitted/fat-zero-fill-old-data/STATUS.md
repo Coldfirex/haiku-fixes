@@ -293,3 +293,17 @@ failure path; short write -> B_OK, undo to max(written end, old size), so a zero
 fine on 32-bit. 80 cols, 0 warnings. REVIEW.md delta: still 2 commits, size fine, tests on both archs.
 Pushed 70f03321cf (lease on d5b2184fd6) 2026-12-21; description updated, reply issuecomment-7926313652.
 Re-requesting review via gh failed (no permission); the comment asks dcbeckman implicitly.
+
+## Review fix 2 (PR watcher finding on 70f03321cf), pushed 5c448d2468 2026-12-21
+70f03321cf ran _dosfs_undo_grow() (a same-length detrunc: cluster read+write, direntry write, FAT write under the
+node and FAT locks) on every overwrite ending before EOF, since grownSize is the file size even when the write did
+not grow it. Now: keep = max(pos + written, origSize); undo only if keep < grownSize.
+Overwrite benchmark fatow (64 MiB FAT file, 20000 random 4 KiB pwrite + 20000 1-byte pwrite at 0, 3 rounds):
+- x86_64 VM 110: 70f03321cf 0.093-0.129 s / 0.075-0.099 s; 5c448d2468 0.023-0.037 s / 0.012-0.014 s.
+- x86_gcc2 VM 109: 70f03321cf 0.100-0.132 s / 0.087-0.106 s; 5c448d2468 0.033-0.038 s / 0.018-0.022 s.
+fatwr with 5c448d2468: all B and A rounds OK on both archs (x86_64 4 runs, x86_gcc2 2 runs); checkfs /boot exit 0.
+Unexplained: in fgzx-110 the 70f03321cf run produced no fatwr output after fatow and the job took ~1 h 45 min;
+serial log was on but deleted by cleanup without capture (foreground ssh step, no stall watch). Rerun with nohup +
+poll + KDL capture (fgzy): 70f03321cf 2/2 and 5c448d2468 2/2 finished in about 1 min each, no stall. Not reproduced.
+Since then all scripts keep the full serial log (memory keep-serial-log-every-run).
+Description updated (benchmark line); comment issuecomment-7930038067.
