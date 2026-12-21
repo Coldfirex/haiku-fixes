@@ -20,3 +20,13 @@ Finding W (owner bfs-reset): rare "inode at N requested!" with N = 0xffffffff001
   | fix 1 | 159,730 | 743 M | 0 | 2 | 3 |
   | fix 2 | 158,569 | 738 M | 0 | 0 | 4 |
   RESULT: the ID/flag mismatch (-1) is gone, but TORN IDs REMAIN on 32-bit: the fix is NOT complete. 4294967295 = high half 0 (new ID) + low half of -1: the other tearing order. Suspect: node_id sits at offset 4 of EntryCacheEntry (i386 ABI aligns int64 to 4 in a struct; hash_link is 4 bytes), and __atomic_load_n()/__atomic_store_n() on 8 bytes are only atomic for an 8-byte aligned address, or the kernel's compiler flags make gcc split them. Next: disassemble the 32-bit EntryCache.o (VM 110 object check running 23:39), then align node_id (or move it first) and rerun the 32-bit A/B.
+
+2026-12-20 23:39-23:45 OBJECT CHECK (VM 110 ide1, gcc x86 for the 32-bit kernel): EntryCache::Lookup() loads node_id with fildll 0x4(%%ebx) and Add() stores it with fistpll 0x4(%%ebx): gcc makes the 64-bit __atomic_load_n/__atomic_store_n one x87 8-byte access, atomic only if 8-byte aligned; node_id is at offset 4 (i386 ABI aligns int64 in a struct to 4, hash_link is 4 bytes). That is why torn IDs remained.
+  FIX v2 (amended, 6e2310a1fa): node_id __attribute__((aligned(8))); kernel malloc() returns 8-byte aligned blocks (slab kMinObjectAlignment = 8). x86_64 layout unchanged (hash_link is 8 bytes there).
+2026-12-20 23:46 - 2026-12-21 00:19 VM 110 32-BIT RERUN with v2: object: fildll 0x8(%%ebx) / fistpll 0x8(%%ebx) (aligned); kernel_x86 ac4ec16c (main 76688df9fd + 6e2310a1fa), md5 verified loaded, 0 warnings in kernel/fs.
+  | run | cycles | lookups | "inode at -1" | torn IDs |
+  | stock (22:58) | 69,050 | 740 M | 23 | 15 |
+  | v1 fix 1/2 | 159,730 / 158,569 | 743 / 738 M | 0 / 0 | 5 / 4 |
+  | v2 fix 1 | 164,417 | 771 M | 0 | 0 |
+  | v2 fix 2 | 159,818 | 788 M | 0 | 0 |
+  Evidence: evidence/vm110-32bit-aligned-2026-12-21.log. Patch 0001 replaced by v2. Left: x86_64 object identity v1/v2 (VBox), real hardware (laptop), REVIEW.md, PR.md.

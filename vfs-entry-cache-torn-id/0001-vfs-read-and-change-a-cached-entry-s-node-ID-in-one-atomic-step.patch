@@ -1,4 +1,4 @@
-From 34262a79f04fe5172ae32488ba1b54b0cff198c7 Mon Sep 17 00:00:00 2001
+From 6e2310a1fa7c067b91573d681212f17de7d6b9fa Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sun, 20 Dec 2026 21:34:34 -0600
 Subject: [PATCH] vfs: read and change a cached entry's node ID in one atomic
@@ -15,20 +15,26 @@ and the "missing" flag were two separate stores and loads:
   requested!" (0xffffffff0010000a: the high half of -1, the low half of
   the new inode's block) during a stress-ng run.
 - On every architecture, a lookup could see a node ID that didn't
-  match the flag next to it.
+  match the flag next to it: "inode at -1 requested!".
 
 A missing entry always has the node ID -1, so drop the flag, mark a
 missing entry by its ID (kMissingNodeID), and change and read the ID
-with atomic_set64()/atomic_get64(). On 64-bit these are plain loads and
-stores. Linux protects i_size against the same tearing on 32-bit SMP
-with a seqcount (i_size_read()/i_size_write()).
+with atomic_set64()/atomic_get64(). On 32-bit x86 gcc makes these one
+8-byte x87 load or store, which is only atomic for an 8-byte aligned
+address; the i386 ABI aligns an int64 in a struct to 4 bytes, and
+node_id was at offset 4. Align it to 8 bytes (kernel malloc() returns
+8-byte aligned blocks). On 64-bit the layout doesn't change and the
+accesses are plain loads and stores.
+
+Linux protects i_size against the same tearing on 32-bit SMP with a
+seqcount (i_size_read()/i_size_write()).
 
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
  src/system/kernel/fs/EntryCache.cpp | 15 +++++++++------
- src/system/kernel/fs/EntryCache.h   |  7 ++++++-
- 2 files changed, 15 insertions(+), 7 deletions(-)
+ src/system/kernel/fs/EntryCache.h   | 10 ++++++++--
+ 2 files changed, 17 insertions(+), 8 deletions(-)
 
 diff --git a/src/system/kernel/fs/EntryCache.cpp b/src/system/kernel/fs/EntryCache.cpp
 index 926c1fee35..6839b50c1f 100644
@@ -73,10 +79,10 @@ index 926c1fee35..6839b50c1f 100644
  	readLocker.Detach();
  	return _AddEntryToCurrentGeneration(entry, true);
 diff --git a/src/system/kernel/fs/EntryCache.h b/src/system/kernel/fs/EntryCache.h
-index efd5e5be45..3faf294637 100644
+index efd5e5be45..2b99656336 100644
 --- a/src/system/kernel/fs/EntryCache.h
 +++ b/src/system/kernel/fs/EntryCache.h
-@@ -39,14 +39,19 @@ struct EntryCacheKey {
+@@ -39,14 +39,20 @@ struct EntryCacheKey {
  };
  
  
@@ -86,9 +92,11 @@ index efd5e5be45..3faf294637 100644
 +
  struct EntryCacheEntry {
  	EntryCacheEntry*	hash_link;
- 	ino_t				node_id;
+-	ino_t				node_id;
++	ino_t				node_id __attribute__((aligned(8)));
 +		// kMissingNodeID, if the entry is missing; changed and read with
-+		// atomic_set64()/atomic_get64()
++		// atomic_set64()/atomic_get64(), which are only atomic on 32-bit x86
++		// if the value is 8-byte aligned
  	ino_t				dir_id;
  	uint32				hash;
  	int32				generation;
