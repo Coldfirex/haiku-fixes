@@ -1,4 +1,4 @@
-State: SUBMITTED 2026-12-14 as RenkuOS/Source#1477 (https://github.com/RenkuOS/Source/pull/1477), branch Coldfirex:libroot-user-mutex-contention-test, commit 1cab6b1367 (author jmgasper), stacked on #1464 (14900d0a00). Rebase onto main once #1464 merges.
+State: SUBMITTED 2026-12-14 as RenkuOS/Source#1477 (https://github.com/RenkuOS/Source/pull/1477), branch Coldfirex:libroot-user-mutex-contention-test. 2026-12-21: rebased onto main 223b885b70 after #1464 merged (KevinAdams05 asked); now one commit, 783fad2462 (author jmgasper), same patch-id as 1cab6b1367 (a91788a42a). Approval 1/2.
 topic: split out of #1464 (libroot-user-mutex-release) after the CodeReviewer FAIL_REVIEW on size (1,045 lines > 1,000); perf-scaling asked for the split 2026-12-14.
 content: src/tests/system/libroot/posix/pthread_mutex_contention_test.cpp (air/OS bffd3e0) + Jamfile entry. Ported-from/Ported-from-license MIT trailers; copyright "2026, jmgasper, jmgasper@gmail.com."; "#226" -> air/OS issue #226 with link.
 tests: those of libroot-user-mutex-release (passes with and without the change, laptop + VM 109 gcc2); file differs from the tested one only in the copyright line and the comment.
@@ -6,3 +6,10 @@ review: REVIEW.md: tests only, 2 files +820; SPDX present; Signed-off-by + Assis
 2026-12-16: CodeReviewer PASS + approval on 1cab6b1367. Minor point, to do with the rebase after #1464 merges (a push
 now could drop the approval): test_starvation() measures the longest wait but never fails on it; add a generous limit
 (re-test on both VMs) or reword the header comment and commit message.
+2026-12-21 rebase: KevinAdams05 (1/2) asked for the rebase so that only the test commit is left, and for the
+commit message to name #1464 instead of "the previous commit". Done: cherry-picked onto main 223b885b70,
+force-pushed with lease from 1cab6b1367. The test file is byte-identical; the Jamfile hunk applies with main's
+new sem_post_wake_test line next to it. The starvation minor point is handled in the message: the commit message
+and the PR description now say the starvation phase fails only if its 2000 locks miss the phase deadline and that
+the longest wait is printed, not checked. No code change, so no re-test (KevinAdams05 ran it on main + #1464 on
+x86_64, x86_gcc2h and arm64). PR.md revert plan updated to 783fad2462.

@@ -1,15 +1,17 @@
-From 1cab6b1367323b58b9ca1f33585a50a43ba99f4d Mon Sep 17 00:00:00 2001
+From 783fad24626e7293fde183209292ce7f5ef5740f Mon Sep 17 00:00:00 2001
 From: jmgasper <jmgasper@gmail.com>
 Date: Mon, 14 Dec 2026 16:56:49 -0600
 Subject: [PATCH] libroot: test contended user mutexes
 
 pthread_mutex_contention_test checks contended pthread mutexes,
 libroot's private mutex, condition variables and rwlocks built on them,
-timed locks, waiters that are killed, process-shared mutexes, and that
-no waiter starves while another thread keeps taking the mutex (the
-release-and-compete unlock of the previous commit). Every phase has a
-deadline; the test prints what it checked and exits 1 on the first
-failure. It passes before and after that change.
+timed locks, waiters that are killed, and process-shared mutexes. The
+starvation phase has a third thread take the mutex 2000 times while two
+others keep taking it (the release-and-compete unlock of #1464); it
+fails only if those 2000 locks miss the phase deadline, and prints the
+longest single wait without checking it. Every phase has a deadline;
+the test prints what it checked and exits 1 on the first failure. It
+passes before and after #1464.
 
 Ported from air/OS (https://github.com/airos-works/haiku), commit
 bffd3e09648129f74e2e97c850573db16b001f5c. Changes for RenkuOS: an SPDX
@@ -27,7 +29,7 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  create mode 100644 src/tests/system/libroot/posix/pthread_mutex_contention_test.cpp
 
 diff --git a/src/tests/system/libroot/posix/Jamfile b/src/tests/system/libroot/posix/Jamfile
-index cee582f7ce..fa5de724ae 100644
+index 0946c6ef77..0105030261 100644
 --- a/src/tests/system/libroot/posix/Jamfile
 +++ b/src/tests/system/libroot/posix/Jamfile
 @@ -55,6 +55,10 @@ SimpleTest fork_signal_env_test : fork_signal_env_test.c ;

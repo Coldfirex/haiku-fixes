@@ -1,4 +1,4 @@
-**Stacked on #1464**: this branch contains #1464's commit too. Merge #1464 first; the only commit of this PR is 1cab6b1367 (2 files, +820). Split out of #1464 to keep that one under the 1,000-line limit.
+Split out of #1464 (merged 2026-12-21) to keep that one under the 1,000-line limit. Rebased onto main 223b885b70 after #1464 merged: the only commit is now 783fad2462 (2 files, +820), the same patch as before (identical `git patch-id`).
 
 Port of the test from air/OS commit [bffd3e0](https://github.com/airos-works/haiku/commit/bffd3e09648129f74e2e97c850573db16b001f5c) by jmgasper. The commit keeps him as author.
 
@@ -8,7 +8,7 @@ Port of the test from air/OS commit [bffd3e0](https://github.com/airos-works/hai
 - condvar signal, broadcast and 1 ms timed waits;
 - rwlocks and timed locks;
 - 100 rounds of killed waiters;
-- a starvation check next to two busy lockers;
+- a starvation check next to two busy lockers (it fails only if the 2000 locks miss the phase deadline; the longest single wait is printed, not checked);
 - process-shared mutexes across 4 teams.
 
 Changes from the air/OS commit:
@@ -18,7 +18,7 @@ Changes from the air/OS commit:
 
 ## Revert plan
 
-Revert 1cab6b1367. Nothing else uses the test.
+Revert 783fad2462. Nothing else uses the test.
 
 ## How this was tested
 
@@ -31,3 +31,4 @@ The only differences from the tested file are the copyright line and the comment
 Assisted-by: Claude Opus 5.5
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
