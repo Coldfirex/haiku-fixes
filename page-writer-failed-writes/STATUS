@@ -170,3 +170,11 @@ B_ERROR to B_PARTIAL_WRITE. They combine without a semantic clash: a short write
 gets B_PARTIAL_WRITE; one that reaches the (truncated) end succeeds. Whichever goes second rebases to that combined
 condition (and gets its own run of the trfs test that #1757 was checked with). #1593 and #1757 merge with each other cleanly.
 Still open for this item: unplug test of the 12-17 version, REVIEW.md, duplicate search, PR.md refresh.
+
+## Duplicate check, 2026-12-21
+RenkuOS PRs (WaitIfOverQuota, page writer, B_PARTIAL_WRITE, modified queue, failed writes): related but not the same:
+my merged #960 (fair-share quota wait) and #1085 (write the pending gap before waiting), my open #1593 (base) and #1757
+(see above), idumych's open #1726 (vm_page.cpp only: page out while threads wait for pages; no overlap). Main 1c67d1c1fa:
+file_cache.cpp:869 still waits with timeout 0 and WaitIfOverQuota() has no failure exit. haiku/haiku, airos-works/haiku,
+r5-operating-system/r5os: no PR or commit on WaitIfOverQuota failing (haiku 3a2a886f5a is an unrelated unlock order).
+No duplicate.
