@@ -137,3 +137,28 @@ verified after install and every reset (22 OK). 10 rounds each:
 checkfs -c after every round: rc 0, 0/0/0 (all 20).
 Evidence: evidence/vm108-ab-2026-12-21/.
 Both archs: base 7 of 20 rounds, ord 0 of 20.
+
+## Cost, laptop (Dell XPS 15 9560, x86_64), Seagate BUP Slim USB disk, 2026-12-21
+speed.pl, fresh 2 KiB BFS each run, stock 3365 kernel; bfs stock 8d4446d7,
+fix c18ea1d5, fix without the new drive flush 1a6e74b6 (measurement only,
+not a candidate). Loaded md5s checked before each run. Seconds; mix =
+steps in 120 s (more is better):
+| run | create | delete | write1g | copy | rmtree | mix |
+| fix 1 | 14.88 | 6.11 | 14.67 | 13.71 | 7.04 | 11329 |
+| stock 2 | 13.72 | 6.19 | 14.72 | 11.58 | 6.98 | 18958 |
+| fix 3 | 15.15 | 6.28 | 14.74 | 13.72 | 6.81 | 10678 |
+| stock 4 | 13.93 | 6.31 | 14.66 | 12.21 | 6.48 | 20087 |
+| noflush 1 | 14.48 | 6.14 | 14.72 | 11.73 | 6.52 | 11855 |
+| stock 2 | 14.21 | 6.04 | 14.88 | 11.55 | 6.93 | 17700 |
+| noflush 3 | 14.35 | 6.06 | 14.82 | 18.75 | 6.44 | 11747 |
+Fix vs stock: create +8 %, copy +15 %, mix -44 %; delete, write1g, rmtree
+same. Without the flush: create +2 %, copy same (one outlier), mix -33 %.
+checkfs rc 0, 0/0/0 after all 7, 0 panics, 0 failed steps.
+Why mix: every step deletes and rewrites a file (1 MiB data, or a 1 MiB
+truncate-grow, which BFS zero-fills: no holes). Stock mostly never writes
+that data: the file is deleted before the page writer reaches it and its
+pages are dropped. With the fix every log write first writes the data of
+all grown files still alive; BFS writes its log far more often than
+ext4's 5 s commit. The flush is a part; the data writes are most of it.
+DECISION NEEDED: accept A's cost, or option B (committed size follows
+written data: no forced writes), or a cheaper A variant.
