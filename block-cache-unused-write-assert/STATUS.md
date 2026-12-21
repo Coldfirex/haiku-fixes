@@ -260,3 +260,8 @@ samples), and the VM reset loops now find the VM by its MAC.
 
 ## j231 (nvmm-audit joint 32-bit run, VM 109, 2026-12-21): clean with v3 (7f6c9a89e1) in the stack
 6 unplug rounds + 6 x 300 s soak, 0 PANIC/ASSERT, 676 copies 0 bad. Evidence: usb-disk-removed-request/evidence/j231-*.
+
+## j232 + t233 (nvmm-audit joint tree, 2026-12-21): clean, incl. real hardware
+j232 VM 108 emulated USB clean. t233 laptop x86_64, j231 tree (this change included): USB disk pulled by hand 3x during
+cp -r: volume unmounted itself, copy stopped, sync done, 0 panics; checkfs exit 0 after each re-plug. Evidence:
+usb-disk-removed-request/evidence/t233-* and j232-*.

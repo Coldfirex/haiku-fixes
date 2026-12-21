@@ -313,3 +313,8 @@ evidence/revio-fat-boot-nfp-fix-109-x86-2026-12-19.txt
 32-bit main 1c67d1c1fa + 25 commits incl. this change (6f2692005e) and block cache v3: 6 USB unplug rounds, then
 6 x 300 s soak (scratch + /boot): 676 copies 0 bad, 0 PANIC/ASSERT in 43845 serial lines, checkfs exit 0. Refcount
 panic not seen: now 1 panic in 5 runs of stacks with this change. Evidence: usb-disk-removed-request/evidence/j231-*.
+
+## j232 + t233 (nvmm-audit joint tree, 2026-12-21): clean, incl. real hardware
+j232 VM 108 emulated USB clean. t233 laptop x86_64, j231 tree (this change included): USB disk pulled by hand 3x during
+cp -r: volume unmounted itself, copy stopped, sync done, 0 panics; checkfs exit 0 after each re-plug. Evidence:
+usb-disk-removed-request/evidence/t233-* and j232-*.
