@@ -678,16 +678,8 @@ Inode::Create() O_TRUNC is not reached for files (the VFS creates with O_EXCL). 
 
 
 
-## SCSI bus scan: a disk at LUN 1+ with no LUN 0 is never found (virtio-scsi on Proxmox; found 2026-12-20, nvmm-audit)
-STATUS 2026-12-20: port of Haiku ce17eedf6b in hf scsi-lun0-not-connected/ (8c9bc994ca): finds the LUN 1 disk on 32-bit (t191); I/O
-on it pending (t193 VM 109, t194 VM 108, with scsi_periph 2267f98fa8: the stock 2732 one made mkfs fail, see bfs-init-remove-vnode).
-Both arches (t186 VM 109, t189 VM 108): a disk added as scsi1 on scsihw virtio-scsi-pci does not appear; virtio_scsi does attach
-(MSI-X 4 vectors), the bus scan just finds nothing. Cause: Proxmox (PVE/QemuServer/DriveDevice.pm) puts scsiN at scsi-id=0,lun=N on
-virtio-scsi, so scsi1 alone is target 0 LUN 1 with LUN 0 empty. bus_managers/scsi/device_scan.cpp scsi_scan_bus() breaks out of the
-LUN loop when LUN 0 is not found; scsi_scan_lun() treats an INQUIRY answer with peripheral qualifier 3 (no LU, target present)
-the same as no target. Linux scans sparse LUNs / uses REPORT LUNS (SPC-4 6.33), which QEMU answers at LUN 0. Fix idea: break only
-when the target does not answer at all (TUR selection timeout or no INQUIRY), keep scanning when LUN 0 answers "no LU". Before fixing:
-duplicate search; test on VM 108/109 with scsi1 only, and scsi0+scsi1 (regression). Evidence: page-writer-failed-writes/evidence/t186-virtio-scsi-2026-12-20.txt, t189-virtio-scsi-x86_64-2026-12-20.txt.
+## SCSI bus scan: a disk at LUN 1+ with no LUN 0 is never found (nvmm-audit): in review as my #1613 (user decision
+2026-12-20: keep #1613; hf scsi-lun0-not-connected/ is the record of the unposted ce17eedf6b port). Nothing left here.
 
 ## vfs: removed files wait for the single vnode undertaker (found 2026-12-20)
 vfs-close-free-removed/: the last close() of a removed file only queues it for the one undertaker thread; behind
@@ -695,7 +687,7 @@ BFS journal waits, a FAT disk filled with removed files (fat-revio-enospc). Fix 
 userland close()), A/B queued on VM 109. Owner perf-scaling.
 
 ## Page tables never freed on munmap: random mmap+munmap loops wire all RAM, laptop hangs (nvmm-audit, 2026-12-20)
-SUBMITTED 2026-12-20 as RenkuOS/Source#1756 (hf submitted/vm-free-page-tables). Left: arm64 follow-up, riscv64 check.
+SUBMITTED 2026-12-20 as RenkuOS/Source#1756 (hf submitted/vm-free-page-tables). Left: arm64 and riscv64 follow-ups (both leak the same way, see its STATUS), after #1756 merges.
 hf memory-runaway-slow-disk/. t198 (stock 3092, t175 load): "used" +600 MB/min to all of RAM in 66 min, processes ~1 GB,
 no "low resource" warning, then ssh dead, ping alive. Likely the t175 freeze. Next: VM repro with a throttled disk.
 

@@ -120,3 +120,12 @@ All testing and reviews done: completeness review, REVIEW.md pass, duplicate che
 ## Submitted 2026-12-20 13:38 as RenkuOS/Source#1756
 Branch Coldfirex:vm-free-page-tables = 6b2d712204 on main fbc6824e22. Body = PR.md without the header. Follow-ups: arm64 (see
 above), riscv64 check.
+
+## Follow-up: riscv64 (checked 2026-12-21 by reading main 1c67d1c1fa, not part of this PR)
+Same leak. RISCV64VMTranslationMap::LookupPte(alloc) allocates level-1 and level-0 tables as wired pages; Unmap(), UnmapPage()
+and UnmapPages() only exchange the leaf PTE with {} and never free an emptied table; FreePageTable() runs only from the
+destructor. Sv39 (3 levels): kMaxRandomize is 512 GiB on every 64-bit arch, so each randomly placed area can need a new level-1
+and level-0 table, as on x86_64. Bound per process: the user half of Sv39 is 256 GiB = 256 level-1 tables + 131072 level-0
+tables, about 513 MiB of wired pages (x86_64's 4-level bound is far higher). Fix shape as arm64: free a table when its last
+entry goes, after the TLB flush (sfence.vma), under the map lock. Separate change after #1756 merges; no riscv64 hardware or VM
+here, so it would need a QEMU riscv64 boot for testing.
