@@ -69,3 +69,13 @@ Soak 6 x 300 s on the 4 GiB scratch + /boot: copies 1036 bad 0, 0 panics; only r
 other builds there); checkfs -c scratch exit 0 0/0/0, /boot exit 0 0/0 (88512 could be freed). Evidence:
 usb-disk-removed-request/evidence/j108-joint-x86_64-2026-12-19.txt. Left: the same set on VM 109 (32-bit) once vfs-notifier-vnode-free and
 bfs-journal-ioerror are final; then REVIEW.md refresh and submit in the TODO order.
+
+## j231, 32-bit #1448 joint run, VM 109, 2026-12-21 (evidence: usb-disk-removed-request/evidence/j231-joint-32bit-2026-12-21.txt)
+Tree: main 1c67d1c1fa + 25 commits (tree 2cc9c42ced): #1593, #1657, page-writer-failed-writes, vfs-notifier-vnode-free 6f2692005e,
+#1718 stack + #1656 + bfs-journal-ioerror v5, io-scheduler-notifier-teardown, usb-disk-removed-request, vfs-unmount-root-ref (2),
+block cache v3 7f6c9a89e1, #1758, #1768. Built on the VM: 0 warnings in changed files; loaded md5 checked (kernel d4cd1292,
+bfs 81c66d8c, usb_disk 767adf4a). Unplug (ehci usb-storage stick, cp -r loop, device_del): 3 manual, early, 2 auto: CLEANED UP
+5 of 5, sync done 5 of 5, re-added stick mounted 5 of 5, boot-disk file intact after the power cut 6 of 6, 0 panics. Soak 6 x
+300 s on the 4 GiB scratch + /boot: copies 676 bad 0, after remount same, checkfs scratch exit 0 (0/0/0), /boot exit 0 (0/0,
+1060454 could be freed = the stock base's number); only revio ENOSPC on the 4 GiB scratch (as in j108). Serial 43845 lines,
+0 PANIC/ASSERT. Rolled back, snapshot deleted, released. The 32-bit joint run is done.

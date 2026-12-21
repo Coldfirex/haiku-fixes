@@ -375,7 +375,7 @@ only after the fixes it needs). Order:
    a. vfs-notifier-vnode-free (perf-scaling): open question in its STATUS.
    b. page-writer-failed-writes (nvmm-audit since 2026-12-19):
       done: x86_64 joint unplug (j108), review, duplicates, rebase on #1593.
-      Left: the 32-bit joint run, waiting on a. Overlaps vm_page_writer.cpp
+      32-bit joint run DONE (j231 2026-12-21, clean). Overlaps vm_page_writer.cpp
       with file-cache-disable-endless-flush and #1757 (see its STATUS).
       NOTE 2026-12-21 (perf-scaling): 32-bit main + #1593 + #1657 panics within 1 min in block_cache
       _GetUnusedBlock (CanBeWritten assert / fault at 0x8) unless their block-cache-unused-write-assert v3 is

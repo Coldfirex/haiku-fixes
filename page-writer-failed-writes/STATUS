@@ -178,3 +178,13 @@ Still the only open item: the 32-bit #1448 joint run (unplug + soak, full checkf
 First noted here as a second case; wrong. _IsFailing() counts pages of page-writer runs that ended with every page failed. In
 that hang the page writers never end a run: they wait in AcquireUnreferencedStoreRef() -> get_vnode() for a vnode the undertaker
 holds busy, so fFailedPages stays 0 and WaitIfOverQuota() keeps waiting. Not a case for this PR's text.
+
+## j231, 32-bit #1448 joint run, VM 109, 2026-12-21 (evidence: usb-disk-removed-request/evidence/j231-joint-32bit-2026-12-21.txt)
+Tree: main 1c67d1c1fa + 25 commits (tree 2cc9c42ced): #1593, #1657, page-writer-failed-writes, vfs-notifier-vnode-free 6f2692005e,
+#1718 stack + #1656 + bfs-journal-ioerror v5, io-scheduler-notifier-teardown, usb-disk-removed-request, vfs-unmount-root-ref (2),
+block cache v3 7f6c9a89e1, #1758, #1768. Built on the VM: 0 warnings in changed files; loaded md5 checked (kernel d4cd1292,
+bfs 81c66d8c, usb_disk 767adf4a). Unplug (ehci usb-storage stick, cp -r loop, device_del): 3 manual, early, 2 auto: CLEANED UP
+5 of 5, sync done 5 of 5, re-added stick mounted 5 of 5, boot-disk file intact after the power cut 6 of 6, 0 panics. Soak 6 x
+300 s on the 4 GiB scratch + /boot: copies 676 bad 0, after remount same, checkfs scratch exit 0 (0/0/0), /boot exit 0 (0/0,
+1060454 could be freed = the stock base's number); only revio ENOSPC on the 4 GiB scratch (as in j108). Serial 43845 lines,
+0 PANIC/ASSERT. Rolled back, snapshot deleted, released. The 32-bit joint run is done.
