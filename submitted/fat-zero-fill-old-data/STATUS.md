@@ -249,3 +249,8 @@ Open the PR (depends on #1593 and #1657); later: BFS's ignored fill error (separ
 ## Submitted
 RenkuOS/Source#1772, opened 2026-12-21 (branch Coldfirex:fat-zero-fill-old-data = 35a06c6e72 + d5b2184fd6 on
 main d0cd3af7f9). Merge after #1593 and #1657.
+
+## The journal/quota deadlock (TODO entry from nvmm-audit, closed 2026-12-21)
+Same cycle exists on plain main (VM 110: base and fix both hung; holder syslog_daemon in bfs_write). It is the deadlock
+my open #1593 + #1657 fix; with them no hang on VM, laptop or 32-bit. #1772 (this) bounds the zero fill wait so it
+cannot make the cycle permanent.

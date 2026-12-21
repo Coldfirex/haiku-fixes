@@ -721,20 +721,3 @@ the page-writer fix, thread "scsi scheduler 1":
   block-cut decision after it are wrong. Same code in Haiku master. Not seen on x86_64 VM 108 (t203) or the laptop.
 Next: reproduce each with tracing (vec list at the ASSERT; owner state at the panic), then fix. Evidence: hf
 submitted/page-writer-truncated-transfer/evidence/t205-*, t207-*.
-
-## Deadlock: write_stat holds the BFS journal while waiting for the modified-page quota (laptop, 2026-12-20 ~21:37)
-Owner perf-scaling (their zero-fill test kernel, revio FAT + /boot). KDL read by nvmm-audit from the user's photos 2026-12-21:
-`mutex <bfs journal>` holder 958, waiters 23 959 74 951 948 163. 958: bfs_write_stat -> Inode::FillGapWithZeros -> cache_io ->
-do_cache_io -> ModifiedPageQueue::WaitIfOverQuota (no timeout, file_cache.cpp:869) with the transaction open. Waiters: stress-ng
-bfs_write/bfs_create -> Transaction::Start; vnode undertaker 23: free_vnode -> bfs_remove_vnode -> Transaction::Start. Both disk
-page writers (nvme 32, usb 35) in _PageWriter -> VMVnodeCache::AcquireUnreferencedStoreRef -> vfs_get_vnode -> get_vnode ->
-dprintf ("vnode is busy" flood): the vnode the undertaker holds busy. Cycle: journal -> quota -> busy vnode -> journal.
-To check: whether main (without the zero-fill change) has it too (page-writer-failed-writes does not break it, see below); a
-write_stat that waits for the quota inside a transaction is the root (FillGapWithZeros before the transaction, or no quota wait
-inside one). Photos stay local (hf is public).
-UPDATE 2026-12-21 (perf-scaling): their v2 made it a hang: a zero fill (NULL buffer) waited with B_KILL_CAN_INTERRUPT; stock waits with
-B_CAN_INTERRUPT, so stress-ng's timer signal broke the cycle (at the price of the old-data bug). v3 (fgz-main 38d03c059e): a zero fill
-waits at most 1 s, kill-only, then goes on over the quota for that call; VM and laptop runs to come. The cycle exists on stock too:
-a process that blocks or ignores signals and grows a BFS file under quota pressure, while a removed file waits in the undertaker,
-can hang it. Correction (nvmm-audit): page-writer-failed-writes does NOT break it: its exit needs page-writer runs
-that fail every page, and here the writers never finish a run (stuck in get_vnode on the busy vnode).
