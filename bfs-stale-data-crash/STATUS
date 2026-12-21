@@ -124,3 +124,16 @@ x86_64 stock on VM 108 (SSD): 0 of 5 rounds showed it (window smaller).
 - Soaks with checkfs (stress-ng filerace/dir/rename/dentry/metamix,
   fsync-heavy) on both archs; deadlock watch (KDL if a hang).
 - Interaction with #1718 (fsync writes the log there): rebase test.
+
+## x86_64 A/B, VM 108, 2026-12-21 14:29-15:21
+Test disk slowed with a Proxmox write limit (sata0 mbps_wr=20, set after
+my snapshot, gone with the rollback; at full SSD speed stock showed 0 of 5
+earlier). base = stock 3365 (kernel ea0c935c, bfs 8d4446d7 = 76688df9fd),
+ord = stock + bfs c18ea1d5 (76688df9fd + fix, built on VBox); md5
+verified after install and every reset (22 OK). 10 rounds each:
+| variant | rounds with SECRET | SECRET sectors |
+| base | 3 of 10 | 86 (1 file), 1406 (1 file), 53225 (12 files) |
+| ord  | 0 of 10 | - |
+checkfs -c after every round: rc 0, 0/0/0 (all 20).
+Evidence: evidence/vm108-ab-2026-12-21/.
+Both archs: base 7 of 20 rounds, ord 0 of 20.
