@@ -707,7 +707,7 @@ no "low resource" warning, then ssh dead, ping alive. Likely the t175 freeze. Ne
 
 ## 32-bit disk I/O panics under write+truncate load (nvmm-audit, 2026-12-20)
 UPDATE 2026-12-20: the dma_resources ASSERT is fixed by RenkuOS/Source#1758 (hf submitted/dma-overlong-vec: a 0-length vec turned
-into a 64 KiB one). Left: "no more requests for owner" (Haiku #14869), seen once (t207 A).
+into a 64 KiB one). "no more requests for owner" (Haiku #14869): submitted as RenkuOS/Source#1768 (hf submitted/io-scheduler-owner-panic). Nothing left here.
 VM 109 (x86_gcc2h, AHCI scratch disk), trfs (pwrite+fsync / msync / ftruncate on 4 files), both on plain main 76688df9fd and with
 the page-writer fix, thread "scsi scheduler 1":
 - PANIC: no more requests for owner ... in IOSchedulerSimple::_Scheduler() (main, t207 A, ~40 s in). Haiku ticket #14869 (open).
