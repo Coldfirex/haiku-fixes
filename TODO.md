@@ -739,3 +739,5 @@ error with nothing written into B_IO_ERROR; check whether #1772 (review fix) rep
 Inode::WriteAt() sets the new size before file_cache_write() and keeps it when the write is short or fails: the end
 reads old disk data (fatwr B: half-unmapped buffer; A: 16 MiB appends under a timer). Seen on VM 110 2026-12-21.
 Same shape as the #1772 review fix for FAT. Separate BFS change, with the bfs_write_stat FillGapWithZeros item.
+Duplicate check 2026-12-21: no RenkuOS PR (open or merged) fixes it; #553 (merged) is gap zeroing vs another write,
+#1658 (mine, open) is reads of new blocks only; nothing in Haiku, R5OS or air/OS for FillGapWithZeros/short writes.
