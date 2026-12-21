@@ -398,9 +398,9 @@ only after the fixes it needs). Order:
 t192 B: after the mkfs panic, qm reset; the boot stopped right after package_daemon verified /boot/home/config, where a good boot
 publishes graphics/virtio/0 (virtio_gpu) next; no ping, CPU in HLT, 20 min. Phase A's warm reset came back fine. Suspect virtio_gpu
 after a reset without power-off. Evidence: scsi-lun0-not-connected/evidence/t192-B-warm-reset-boot-stall.txt. Low priority; repeat later.
-
-## BFS: mkfs panics in remove_vnode() when creating an inode fails (nvmm-audit, 2026-12-20)
-hf bfs-init-remove-vnode/ (e0875e1f84, PR.md draft). Any I/O error during mkfs; tests t193 (32-bit), t194 (x86_64) queued.
+UPDATE 2026-12-21: seen again on VM 109 (t226 try 1, stock 3092, after qm shutdown + qm start, not a reset): the boot stopped after
+package_daemon verified /boot/home/config, no ping, both CPUs in HLT with IF set, no panic, 15 min; fine on the next boot.
+Evidence: submitted/bfs-init-remove-vnode/evidence/t226-vm109-main-dma-panic.txt (section try1). So not only after a warm reset.
 
 ## BFS: panic after a journal write error ("last transaction still open")
 
