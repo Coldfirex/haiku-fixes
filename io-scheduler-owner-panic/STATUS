@@ -31,3 +31,8 @@ I/O scheduler), evidence in submitted/page-writer-truncated-transfer/evidence/t2
 - t213 (VM 109, 6 x 10 min trfs on the DMA fix kernel): does the panic still happen without the DMA bug?
 - Then: port air/OS 75517b5ab4 (+ 419f9a769d) with credit, or a minimal change (pass the turn to the next owner when this
   one has nothing it can start; end the iteration only after a full round without progress). Reproduce first.
+
+## Reproduced without the DMA bug: t213 F3, 2026-12-20 18:17 (evidence/t213-F3-panic.txt)
+VM 109 32-bit, kernel 76688df9fd + the DMA fix (#1758, d5b54db7), bfs 03eb478a, trfs: F1 and F2 10 min clean (checkfs 0);
+F3 panicked within 4 min of its start: "no more requests for owner 0xcd859318 (thread 463)" in thread 50 "scsi scheduler
+1", _Scheduler() + 0x8a9. So #14869 is its own bug; this load hits it in about 10 to 30 minutes on this VM.
