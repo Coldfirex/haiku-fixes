@@ -724,3 +724,8 @@ the page-writer fix, thread "scsi scheduler 1":
   block-cut decision after it are wrong. Same code in Haiku master. Not seen on x86_64 VM 108 (t203) or the laptop.
 Next: reproduce each with tracing (vec list at the ASSERT; owner state at the panic), then fix. Evidence: hf
 submitted/page-writer-truncated-transfer/evidence/t205-*, t207-*.
+
+## #1615 follow-up: comment in sync_all_files() (owner perf-scaling)
+After #1615 merges: add to the comment in fat sync_all_files() that the vcache lock must not be held while the
+nodes are synced (dosfs_unlink() holds the node lock and waits for it in vcache_set_entry(); second hang found by
+dcbeckman in review, 2026-12-21). Promised in the PR comment.

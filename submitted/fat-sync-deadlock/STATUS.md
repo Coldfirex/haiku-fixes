@@ -83,3 +83,7 @@ in get_nth_fat_entry() <- dosfs_get_file_map() <- FileMap::_Cache() <- VMVnodeCa
 command waited for a mutex (mnt_mtx). Same shape as Found by; the holder's stack was not captured (script fixed).
 This covers plan step 1 (on main without the page writer stack) except for the holder's stack. Evidence:
 ../../block-cache-unused-write-assert/evidence/ab-main-v2-revio-fat-boot-108-x86_64-2026-12-20.txt (######## fix2).
+
+## Review 2026-12-21
+dcbeckman approved (QEMU x86_64, 4 writers + sync loop: main hung, PR 2 x 55 s passed, fsck.fat clean); found a
+second hang the change fixes (unlink node lock vs vcache lock). Added to the description; comment follow-up in TODO.
