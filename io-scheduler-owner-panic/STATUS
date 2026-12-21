@@ -154,3 +154,14 @@ Same as t221 without the class-size caveat. Next: t223 laptop (real hardware), t
 Built on the VM: markers dma 1, three air/OS commits, field 0, panic 0; 0 device_manager warnings (x86_gcc2h).
 B1..B6 trfs 600 s: all checkfs 0, serial 68430 lines, 0 PANIC. Baseline t213 (same test, without): 2 of 6 panicked.
 Rollback OK. Left: t223 laptop (queued behind perf-scaling, whose kernel hung the laptop at 21:37; needs the user).
+
+## t223, laptop (real hardware), USB disk, PR branch kernel bf2e762e, 2026-12-21 (evidence/t223-laptop-usb-pr-branch.txt)
+Loaded md5 checked (kernel bf2e762e, bfs 83642875). trfs 600 s: checkfs 0, unmounted; 21014 "Failed to write page" lines
+(short writes against the truncate: #1757, not in this kernel). hdd fsync 600 s: 0 failed pages, checkfs 0, stress-ng
+"successful run completed". "usb_disk scheduler" in wait afterwards. Restore without sync before shutdown: stock back
+(ea0c935c / 8d4446d7 / d2dbbb23, devel 1), laptop released 04:47. All tests done.
+
+## PR, 2026-12-21
+Rebased onto main 1c67d1c1fa with commit-tree (authors and dates kept): 22e4f3df2d 5110548188 c52a1fab14 bdff898deb; range-diff
+all "=", changed lines identical; main since fbc6824e22 touches no device_manager file. Duplicate search repeated (RenkuOS PRs
+since 12-20, haiku PRs, haiku master IOSchedulerSimple.cpp since 12-15): none. PR body = PR.md.

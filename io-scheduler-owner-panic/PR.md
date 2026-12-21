@@ -1,4 +1,3 @@
-<!-- DRAFT 2026-12-20: branch io-scheduler-airos-pr (4 commits) on main fbc6824e22, applies cleanly to 1c67d1c1fa. Open: t220 (32-bit), t222 (VM 110 USB), t223 (laptop). Fill the TODO rows, then rebase onto current main and open. -->
 kernel/device_manager: I/O scheduler owner turns, and no panic when an owner has nothing to start (Haiku #14869)
 
 `IOSchedulerSimple::_Scheduler()` panics with
@@ -37,11 +36,11 @@ The test: 4 files at once, each with a thread writing 64 KiB blocks with `pwrite
 
 | | without the change | with the change |
 |---|---|---|
-| x86 gcc2 VM (AHCI disk, 3092), 6 runs | main + #1758: 2 of 6 runs panicked with "no more requests for owner" | TODO t220 |
-| x86_64 VM with an emulated USB disk (QEMU xHCI + usb-storage), the test, `stress-ng --iomix 2`, `stress-ng --hdd 2 --hdd-opts fsync`, then the test twice more | a minimal fix (only the panic removed, turn passed on): the scheduler thread spun from the first minute, the test never finished | TODO t222 |
-| Laptop (x86_64), USB disk: the test, then `stress-ng --hdd 2 --hdd-opts fsync`, 10 min each | the minimal fix: the same spin; shutdown hung in `sync()` | TODO t223 |
+| x86 gcc2 VM (AHCI disk, 3092), 6 runs | main + #1758: 2 of 6 runs panicked with "no more requests for owner" | 6 of 6 runs: no panic, `checkfs` 0 after each |
+| x86_64 VM with an emulated USB disk (QEMU xHCI + usb-storage), the test, `stress-ng --iomix 2`, `stress-ng --hdd 2 --hdd-opts fsync`, then the test twice more | a minimal fix (only the panic removed, turn passed on): the scheduler thread spun from the first minute, the test never finished | all 5 runs finished, `checkfs` 0 after each, the scheduler thread idle afterwards, no panic in the serial log |
+| Laptop (x86_64), USB disk: the test, then `stress-ng --hdd 2 --hdd-opts fsync`, 10 min each | the minimal fix: the same spin; shutdown hung in `sync()` | both finished, `checkfs` 0 after each, the scheduler thread idle afterwards, normal shutdown |
 
-TODO machine lines (VMs: stock 3365 / 3092 with the test kernel; laptop: Dell XPS 15 9560, USB disk Seagate BUP Slim 2 TB, stock 3365 with the test kernel). iomix on x86_64: stopped by the OOM killer after 7 min in every run (page-table leak fixed separately in #1756).
+Machines: Proxmox VMs (QEMU, q35) on hrev60072+3365 (x86_64) and hrev60072+3092 (x86 gcc2), each with the test kernel; a Dell XPS 15 9560 laptop with a Seagate Backup Plus Slim 2 TB USB disk, on hrev60072+3365 with the test kernel. The truncate test logs "Failed to write page" lines with and without this change (short writes against the truncation, fixed by #1757). iomix on x86_64: stopped by the OOM killer after 7 min in every run (page-table leak fixed separately in #1756).
 
 Assisted-by: Claude Opus 5.5
 
