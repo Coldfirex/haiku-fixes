@@ -161,3 +161,12 @@ checkfs exit 0), /boot fsync and listing at most 1 s, ssh logins 0-1 s with one 
 results and the per-kernel tallies (t177-t184) are void; the AHCI register-read addresses were just where a busy CPU was.
 The short-write counts and the failed-page log counts came from finished runs and stand.
 Evidence: page-writer-failed-writes/evidence/t184-t185-trfs-harness-2026-12-20.txt.
+
+## 2026-12-21: base and overlap check (nvmm-audit)
+The patch applies to #1593's head (its intended base), not to main 1c67d1c1fa alone (#1593 still open, 1 of 2 approvals
+pending). It conflicts textually with my #1757 (page-writer-truncated-transfer) in PageWriteTransfer::SetStatus():
+#1757 adds "&& the transfer stops before fCache->virtual_end" to the short-write test, this patch changes its result from
+B_ERROR to B_PARTIAL_WRITE. They combine without a semantic clash: a short write that stops before the end of the cache
+gets B_PARTIAL_WRITE; one that reaches the (truncated) end succeeds. Whichever goes second rebases to that combined
+condition (and gets its own run of the trfs test that #1757 was checked with). #1593 and #1757 merge with each other cleanly.
+Still open for this item: unplug test of the 12-17 version, REVIEW.md, duplicate search, PR.md refresh.
