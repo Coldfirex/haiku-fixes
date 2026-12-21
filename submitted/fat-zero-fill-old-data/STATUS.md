@@ -245,3 +245,7 @@ Evidence: evidence/vm109-v3-on-1593-1657-bcv3-2026-12-21.txt.
 
 ## Next
 Open the PR (depends on #1593 and #1657); later: BFS's ignored fill error (separate); block cache v3 PR.
+
+## Submitted
+RenkuOS/Source#1772, opened 2026-12-21 (branch Coldfirex:fat-zero-fill-old-data = 35a06c6e72 + d5b2184fd6 on
+main d0cd3af7f9). Merge after #1593 and #1657.
