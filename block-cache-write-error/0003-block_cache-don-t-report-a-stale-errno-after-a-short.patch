@@ -1,59 +1,52 @@
-From 39cea2752ca95c79aba03bd137575201b7969d05 Mon Sep 17 00:00:00 2001
+From b2881453c80675c055d6bb3c4ae8bb5e5e5b838d Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sun, 20 Dec 2026 11:54:25 -0600
-Subject: [PATCH 2/2] block_cache: report the error that failed a read or
- write-back
+Subject: [PATCH 3/3] block_cache: don't report a stale errno after a short
+ read or write
 
-When a block could not be read or written back, the block cache logged
-and returned errno. But the kernel's read_pos() and writev_pos() return
-the error and do not set errno, so the log said "could not write back
-N blocks (start block B): No error" (seen with I/O errors injected by
-QEMU), and a failed read returned B_IO_ERROR or a stale errno instead
-of the device's error.
+When a device fails in the middle of a request, read_pos() and
+writev_pos() return the bytes transferred, not -1, and leave errno
+alone. The block cache still logged and returned errno then: the log
+said "could not write back 1 blocks (start block 1): No error" (seen
+with I/O errors injected by QEMU), and a short read could return a
+stale error code from an earlier call.
 
-Use the returned error in the kernel, and errno only in the userlandfs
-server, which builds this file in userland. A transfer that stops
-early still counts as B_IO_ERROR.
+Report B_IO_ERROR for a short transfer, and errno only when the call
+failed.
 
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- src/system/kernel/cache/block_cache.cpp | 31 +++++++++++++++++++------
- 1 file changed, 24 insertions(+), 7 deletions(-)
+ src/system/kernel/cache/block_cache.cpp | 25 ++++++++++++++++++-------
+ 1 file changed, 18 insertions(+), 7 deletions(-)
 
 diff --git a/src/system/kernel/cache/block_cache.cpp b/src/system/kernel/cache/block_cache.cpp
-index a2b3a9ad66..a814e5fcba 100644
+index a2b3a9ad66..0be861b617 100644
 --- a/src/system/kernel/cache/block_cache.cpp
 +++ b/src/system/kernel/cache/block_cache.cpp
-@@ -1321,6 +1321,27 @@ BlockWriter::_Data(cached_block* block) const
+@@ -1321,6 +1321,21 @@ BlockWriter::_Data(cached_block* block) const
  }
  
  
 +/*!	Returns the error of a read_pos() or writev_pos() call that returned
-+	\a result instead of the full size. The kernel functions return the
-+	error itself, the userland ones -1 and set errno. A positive \a result
-+	means the device failed in the middle of the request.
++	\a result instead of the full size. A negative \a result comes with the
++	error in errno (in the kernel, too). A positive \a result means that the
++	device failed in the middle of the request; errno is not set then.
 +*/
 +static status_t
 +transfer_error(ssize_t result)
 +{
-+	if (result >= 0)
-+		return B_IO_ERROR;
-+
-+#ifdef BUILDING_USERLAND_FS_SERVER
-+	if (errno != 0)
++	if (result < 0 && errno != B_OK)
 +		return errno;
++
 +	return B_IO_ERROR;
-+#else
-+	return (status_t)result;
-+#endif
 +}
 +
 +
  status_t
  BlockWriter::_WriteBlocks(cached_block** blocks, uint32 count)
  {
-@@ -1346,12 +1367,10 @@ BlockWriter::_WriteBlocks(cached_block** blocks, uint32 count)
+@@ -1346,12 +1361,10 @@ BlockWriter::_WriteBlocks(cached_block** blocks, uint32 count)
  
  	if (written != (ssize_t)(blockSize * count)) {
  		TB(Error(fCache, blocks[0]->block_number, "write failed", written));
@@ -68,7 +61,7 @@ index a2b3a9ad66..a814e5fcba 100644
  	}
  
  	return B_OK;
-@@ -2216,11 +2235,9 @@ retry:
+@@ -2216,11 +2229,9 @@ retry:
  			cache->RemoveBlock(block);
  			TB(Error(cache, blockNumber, "read failed", bytesRead));
  

@@ -689,6 +689,13 @@ the same as no target. Linux scans sparse LUNs / uses REPORT LUNS (SPC-4 6.33), 
 when the target does not answer at all (TUR selection timeout or no INQUIRY), keep scanning when LUN 0 answers "no LU". Before fixing:
 duplicate search; test on VM 108/109 with scsi1 only, and scsi0+scsi1 (regression). Evidence: page-writer-failed-writes/evidence/t186-virtio-scsi-2026-12-20.txt, t189-virtio-scsi-x86_64-2026-12-20.txt.
 
+## fs_shell: NULL dereference after a failed block read (bfs-reset, 2026-12-20)
+Host bfs_shell (x86_64, main 76688df9fd) crashes with SIGSEGV at address 0 right after a block read comes back short: mount a
+filled 32 MiB image, cut the file to 1 MiB while mounted, list a directory whose node lies past the cut (hf
+block-cache-write-error/evidence/vbox-fs_shell-2026-12-20/fst.sh). Same with the fs_shell short-read fix (branch fs-shell-short-read),
+so the crash is further up: BFS or fs_shell using a NULL block. Find the frame (run bfs_shell under Debugger with a crash report), check
+whether the kernel BFS has the same unchecked path (a b+tree node read error), then submit fs-shell-short-read together with the fix.
+
 ## Block cache: write-back error message prints errno (bfs-reset, 2026-12-20)
 block_cache.cpp BlockWriter::_WriteBlocks() and get_cached_block(): after a short transfer (the device failed partway)
 they log and return errno, but read_pos()/writev_pos() set errno only when they return -1 (also in the kernel,
