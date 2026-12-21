@@ -308,3 +308,8 @@ undertaker-remote.sh), serial log, panic capture ready. Both runs: no panic, no 
 load within 1 minute (block-cache-unused-write-assert, fixed in this stack by its v2). The run-1 refcount panic did
 not come back: so far 1 panic in 4 runs of this stack (2 soaks, 2 of these runs). Still open.
 evidence/revio-fat-boot-nfp-fix-109-x86-2026-12-19.txt
+
+## j231 (nvmm-audit joint 32-bit run, VM 109, 2026-12-21): clean
+32-bit main 1c67d1c1fa + 25 commits incl. this change (6f2692005e) and block cache v3: 6 USB unplug rounds, then
+6 x 300 s soak (scratch + /boot): 676 copies 0 bad, 0 PANIC/ASSERT in 43845 serial lines, checkfs exit 0. Refcount
+panic not seen: now 1 panic in 5 runs of stacks with this change. Evidence: usb-disk-removed-request/evidence/j231-*.

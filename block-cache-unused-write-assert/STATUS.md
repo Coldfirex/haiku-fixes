@@ -257,3 +257,6 @@ Evidence: evidence/laptop-v3-fsync-2026-12-20.txt.
 Conclusion: the light soak cannot judge v3 until the double-free fix (fat-cluster-double-free, 66a8e8173c) is
 in both kernels. Next: rerun light-soak A/B on VM 108 and the laptop with that fix stacked (plus sysinfo -mem
 samples), and the VM reset loops now find the VM by its MAC.
+
+## j231 (nvmm-audit joint 32-bit run, VM 109, 2026-12-21): clean with v3 (7f6c9a89e1) in the stack
+6 unplug rounds + 6 x 300 s soak, 0 PANIC/ASSERT, 676 copies 0 bad. Evidence: usb-disk-removed-request/evidence/j231-*.
