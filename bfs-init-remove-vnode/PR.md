@@ -1,8 +1,5 @@
-<!-- DRAFT 2026-12-20, not posted. Branch bfs-init-remove-vnode: e0875e1f84 on main 5e6e94a9e7. Rows filled (t195, t194). Before posting: the stress/soak campaign
-(fs rule). Merge after #1592. -->
+<!-- DRAFT 2026-12-21, not posted. Branch bfs-init-remove-vnode: e0875e1f84; applies cleanly to main 1c67d1c1fa (has #1592). Rows: t195, t194, b224, t225; TODO t226 (32-bit soak). Rebase onto main before posting. -->
 bfs: don't remove a vnode when creating an inode fails during mkfs
-
-Merge after #1592: without it, mkfs after a read error no longer panics but hangs (see below).
 
 When creating an inode fails while BFS initializes a volume (`mkfs -t bfs`, or DriveSetup's Initialize), the kernel panics instead of the initialization failing (stack trace shortened):
 
@@ -22,7 +19,7 @@ Thread 425 "mkfs" running on CPU 0
 
 Any read or write error while mkfs creates the root directory or the index directories leads here, for example a USB disk that fails during the initialization.
 
-With this change alone, such an mkfs then hangs for good in `block_cache_delete()` (from `DeviceOpener::~DeviceOpener()`), because the block cache never ends the busy state of the block whose read failed. #1592 fixes that; with both, mkfs fails with an error ("General system error") and the system stays usable.
+Before #1592 (now merged), such an mkfs then hung for good in `block_cache_delete()` (from `DeviceOpener::~DeviceOpener()`), because the block cache never ended the busy state of the block whose read failed. On main, with this change, mkfs fails with an error ("General system error") and the system stays usable.
 
 ## Found by / Standard / Other systems
 
@@ -45,6 +42,15 @@ Kernel from main 76688df9fd + #1592, BFS from the same tree with and without thi
 | x86 gcc2 / x86_64: mkfs, 2 x 256 MiB written, remount, md5, `checkfs -c` (main `scsi_periph`) | | x86 gcc2: mkfs ok, md5 same, `checkfs` exit 0 (virtio-scsi and AHCI); x86_64: the same |
 
 The x86 gcc2 I/O row ran on the kernel from main without #1592, the x86_64 one with it; no read error occurs there.
+
+Then, for the stress and soak runs, kernel and BFS from main 1c67d1c1fa (with #1592) and BFS with this commit:
+
+| | without the change | with the change |
+|---|---|---|
+| `bfs_shell` (BFS in user space, x86_64), each read of a fresh mkfs on a 32 MiB image made to fail in turn (a test-only hook in fs_shell, whose block cache was also made to return the error like the kernel's instead of panicking) | the 2nd to 6th read failing: mkfs hangs (5 of 5, stopped there) | every read failing: mkfs exits with "Initializing volume failed"; repeated 3 more times, no hang or crash |
+| `bfs_shell`: 300 cycles of mkfs, copy 2 files, delete one, remount, `checkfs`, read back and compare | | 0 problems |
+| x86_64 VM (4 GiB virtio-scsi disk): 40 cycles of mkfs (block size 1, 2, 4, 8 KiB in turn), copy `/boot/system/apps`, remount, compare, `checkfs -c`; then the write/fsync/truncate test and `stress-ng --hdd 2 --hdd-opts fsync`, 10 min each | | 0 problems in the cycles, `checkfs` 0 after each run, no panic in the serial log |
+| x86 gcc2 VM: the same | | TODO t226 |
 
 Assisted-by: Claude Opus 5.5
 
