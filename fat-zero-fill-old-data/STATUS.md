@@ -126,6 +126,20 @@ screen with no network; one qm reset and it booted in 10 s. Nothing of mine was 
 Known limits: a zero fill waiting while the page writer cannot make progress can now only be ended by a kill
 (before, any signal); the BFS fill error is still ignored in bfs_write_stat() (separate change).
 
+## REVIEW.md pass, 2026-12-20
+Patches now from fgz-main (rebased cleanly on main d0cd3af7f9): 1cd2873a2c file_cache, c03d91242c fat.
+- §1: Signed-off-by and Assisted-by in both commits; no ported code (§1.3 n/a); summary and tests go in PR.md.
+- §2: 2 files, +62/-23 over two commits: normal review; one PR (the FAT commit's undo is only safe to keep simple
+  because the file cache commit removes the signal case; together they are one fix).
+- §3/§4: src/system/kernel/** and a file system write path = high-risk: 2 approvals, real hardware + stress run +
+  revert plan. Stress: revio soak A/B (above). Real hardware: laptop A/B queued. Revert plan: revert both commits
+  (or only the file cache one); no on-disk format, ABI or API change.
+- §3 Tier 1: built and run on x86_64 and x86_gcc2 (fatgap A/B on FAT and BFS both archs; soak on x86_64).
+- §9: 1 error paths (fill failure, undo failure logged, size-changed race), 2 locks (node then pm_fatlock; undo
+  only with the node unlocked), 4 lifetimes n/a, 6 widths (explicit off_t casts), 8 no ABI change, 10 reproduction
+  program (evidence/fatgap.c) and A/B results in PR.md.
+- Style: 80 columns (tab 4) in all added lines, no new files (no SPDX/copyright header change needed).
+Duplicate check: see above; repeat the RenkuOS PR search right before the PR.
+
 ## Next
-Laptop A/B (queued: stock 3365 vs fgz-main c03d91242c kernel+bfs+fat), VBox stock-3365 BFS run (running),
-REVIEW.md pass, PR.md.
+Laptop A/B (queued), VBox stock-3365 BFS run (running), RenkuOS PR search again, PR.md.
