@@ -724,11 +724,12 @@ do_cache_io -> ModifiedPageQueue::WaitIfOverQuota (no timeout, file_cache.cpp:86
 bfs_write/bfs_create -> Transaction::Start; vnode undertaker 23: free_vnode -> bfs_remove_vnode -> Transaction::Start. Both disk
 page writers (nvme 32, usb 35) in _PageWriter -> VMVnodeCache::AcquireUnreferencedStoreRef -> vfs_get_vnode -> get_vnode ->
 dprintf ("vnode is busy" flood): the vnode the undertaker holds busy. Cycle: journal -> quota -> busy vnode -> journal.
-To check: whether main (without the zero-fill change) has it too; page-writer-failed-writes's 5 s quota exit would break it, but a
+To check: whether main (without the zero-fill change) has it too (page-writer-failed-writes does not break it, see below); a
 write_stat that waits for the quota inside a transaction is the root (FillGapWithZeros before the transaction, or no quota wait
 inside one). Photos stay local (hf is public).
 UPDATE 2026-12-21 (perf-scaling): their v2 made it a hang: a zero fill (NULL buffer) waited with B_KILL_CAN_INTERRUPT; stock waits with
 B_CAN_INTERRUPT, so stress-ng's timer signal broke the cycle (at the price of the old-data bug). v3 (fgz-main 38d03c059e): a zero fill
 waits at most 1 s, kill-only, then goes on over the quota for that call; VM and laptop runs to come. The cycle exists on stock too:
 a process that blocks or ignores signals and grows a BFS file under quota pressure, while a removed file waits in the undertaker,
-can hang it. page-writer-failed-writes's 5 s exit would cover that as well.
+can hang it. Correction (nvmm-audit): page-writer-failed-writes does NOT break it: its exit needs page-writer runs
+that fail every page, and here the writers never finish a run (stuck in get_vnode on the busy vnode).
