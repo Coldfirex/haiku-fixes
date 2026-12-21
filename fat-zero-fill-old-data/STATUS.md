@@ -214,5 +214,13 @@ Stock 3365 vs kernel c0228ef7 + bfs 83642875 + fat 4e366072 (the VM 110 fix bina
 - checkfs -c /boot exit 0 (0/0) at every stage. Restored: stock 3365, haiku_devel, USB whole-disk BFS fstest.
 Evidence: evidence/laptop-v3-on-1593-1657-2026-12-21.txt.
 
+## 32-bit on main + #1593 + #1657, VM 109, 2026-12-21: all 4 runs panic in the block cache (not this change)
+base kernel_x86 528f07b0 / fat 293a99fb, fix 192d605e / 3d19956e (source checks 0/0 and 4/3). Every run, base and
+fix, panicked within 1 min of revio on FAT: 3 x ASSERT FAILED block_cache.cpp:1164 block->CanBeWritten(), 1 x page
+fault at 0x8 in block_cache::_GetUnusedBlock() (from fat bread -> block_cache_prefetch -> NewBlock). That is
+block-cache-unused-write-assert (my v3, 7f6c9a89e1, not submitted yet); the earlier 32-bit runs passed because
+their base had it. checkfs -c /boot exit 0 after every reset. Rerunning with it stacked (fgzs3-base/fix).
+Evidence: evidence/vm109-v3-on-1593-1657-panics-2026-12-21.txt.
+
 ## Next
-32-bit A/B on main + #1593 + #1657 (VM 109); REVIEW.md delta; PR search; PR.md (depends on #1593 and #1657).
+32-bit A/B on main + #1593 + #1657 + block cache v3 (running); then PR.md numbers, REVIEW.md delta, PR.
