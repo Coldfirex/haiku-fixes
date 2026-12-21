@@ -87,3 +87,7 @@ This covers plan step 1 (on main without the page writer stack) except for the h
 ## Review 2026-12-21
 dcbeckman approved (QEMU x86_64, 4 writers + sync loop: main hung, PR 2 x 55 s passed, fsck.fat clean); found a
 second hang the change fixes (unlink node lock vs vcache lock). Added to the description; comment follow-up in TODO.
+
+## 2026-12-21: merged
+
+Merged as RenkuOS PR 1615, merge 70c71eb1, 2026-12-21 17:38 UTC (approved by dcbeckman). Follow-up still open: the sync_all_files() comment about the unlink/sync hang (hf TODO).

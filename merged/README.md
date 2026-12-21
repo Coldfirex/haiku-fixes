@@ -296,3 +296,4 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | libroot-user-mutex-release | [1464](https://github.com/RenkuOS/Source/pull/1464) | `592bc5b6` | user mutexes: unlocking releases the mutex, lockers spin briefly |
 | libroot-rwlock-reader-fast-path | [1465](https://github.com/RenkuOS/Source/pull/1465) | `223b885b` | libroot: let rw_lock readers in without taking the mutex |
 | libroot-user-mutex-contention-test | [1477](https://github.com/RenkuOS/Source/pull/1477) | `f9b00947` | libroot: test contended user mutexes |
+| fat-sync-deadlock | [1615](https://github.com/RenkuOS/Source/pull/1615) | `70c71eb1` | fat: sync file data without holding the FAT or the vcache lock |
