@@ -80,3 +80,7 @@ READY: both Tier 1 targets, soak, checkfs, REVIEW.md, completeness review, dupli
 
 Duplicate check update 21:18: current main 5e6e94a9e7 merges cleanly, no vfs.cpp change since 76688df9fd; #1534 (DruSatori, entry cache hash resize, EntryCache.cpp only) does not overlap and merges cleanly.
 2026-12-19 21:19: OPENED as RenkuOS/Source#1738 (branch Coldfirex:vfs-entry-cache-stale-hit = 10ababbaf2 on main 76688df9fd), by the auto-open rule (fully ready).
+
+2026-12-22 REVIEW (12akakor, 05:22 UTC): approve once a real-hardware run is added; non-blocking: ENOENT sentence in the commit message, cerace in src/tests.
+2026-12-22 06:4x-07:16 LAPTOP (x86_64, USB BFS 2 KiB fresh): stock kernel ea0c935c vs a113c839 (76688df9fd + this), both with bfs 26b895a8 (76688df9fd + #1511: checkfs after cerace panicked twice in FileSystemVisitor::Next put_vnode underflow, with either kernel; unmount for a remount fails busy). md5 verified loaded. cerace 3x60 s: stock bad 5230/5109/4838 (general, 3 EBUSY) in ~32 M ops; fix 0/0/0 in 32.8/32.6/33.5 M. checkfs -c exit 0, 0/0/0 every round both. ~11.7k "requested!" lines per run both kernels = #1737 pattern. Laptop restored to stock (d2dbbb23).
+Commit message amended (ENOENT on read error sentence): 858a3899a0, same tree as 10ababbaf2; pushed with lease; PR body + Howdy reply updated.
