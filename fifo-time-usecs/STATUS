@@ -59,7 +59,24 @@ Tests:
   right after boot, as the stock one. Open: clock step after boot vs. a
   real effect; VM 110 run repeats stress-ng 3 x 60 s with wall-clock
   and uptime around each, on stock and fix.
-- x86_gcc2h VM 110 ide1: queued (scripts run110.sh, sngrep.sh).
+- x86_gcc2h VM 110 ide1 (2026-12-22 15:08-15:28, own snapshot, rolled back,
+  stopped): kernel_x86 built on the VM in a 3092 tree (535b0729ea + fix,
+  gcc2, jam 0, 0 warnings in fifo.cpp, fifo.o references only
+  real_time_clock_usecs), haiku package 3092-9412 = stock 3092 with only
+  kernel_x86 = 7c3e8ef4 (loaded md5 checked). Stock b4583a43: mkfifo and
+  pipe 1969-12-31 (1797.99 s); fix: mkfifo mtime/ctime = birth time, pipe
+  the current time. stress-ng fifo x2 + pipe x2 60 s then fifo x2 60 s x 3
+  (wall clock and uptime logged around each): stock 4/4 runs 60 s, all
+  passed; fix 4/4 runs 60 s, all passed. The VM clock read 21:15 before
+  the install reboot and 15:24 after (the RTC/local time differs between
+  boots), as on VM 108 (21:03 there): a clock step is the likely reason
+  for VM 108's 1.01 s run.
+- stress-ng tally: fix kernel 10 runs, 2 anomalies (laptop: 1 fifo
+  instance failed in the first run, log lost; VM 108: run ended after 1 s,
+  all passed); stock 9 runs, none. stress-fifo.c and stress-pipe.c
+  (V0.21.04) never stat the FIFO or read its times (only a 1 s select
+  timeout), so the changed value cannot reach them. Unexplained, not
+  reproduced in the 8 later fix runs; stated in the PR.
 
 Completeness review: the only place the FIFO layer sets times; CreationTime()
 is not read anywhere (birth time comes from the file system). Both named
