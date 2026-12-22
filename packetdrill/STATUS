@@ -181,3 +181,40 @@ packetdrill BSD suite, VM 108 with both fixes (r2): 10 of 19 pass
   the same result as with both fixes (r2), udp_client hangs the same way:
   F8 is not caused by the fixes. PRs opened: #1792 (tunnel), #1793 (stack);
   hf submitted/tunnel-delete-while-open, submitted/net-consumer-before-queue.
+Correction: the entry above marked "2026-12-22 00:4x" was 2026-12-21
+  about 23:45 (host clock); the VMs' clocks run 6 h ahead.
+
+2026-12-21 23:30-00:10, bfs-reset, VM 108:
+F5 reproduced WITHOUT the tunnel on stock 3365: tools/f5repro.sh (FIFO on a
+  fresh BFS on the NVMe scratch, tuntest poll, unmount -f, close) -> same
+  PANIC at 0x50 in deselect_select_infos() <- close_fd_index(). Any program
+  polling a file on a volume that is force-unmounted (or a device that is
+  unpublished with disconnect) can panic the kernel on close().
+  Fix (branch vfs-deselect-disconnected 731316efde, fd.h/fd.cpp/vfs.cpp
+  +16 -4): disconnect_fd(context, fd, descriptor) deselects the slot's
+  select infos like remove_fd() does (same lock held), before setting
+  O_DISCONNECTED; pollers wake with B_EVENT_INVALID (POLLNVAL).
+  x86_64 (kernel 210e4e3b = 3365 tree + fix, haiku package 3365-9401,
+  verifyload OK): f5repro: poll wakes at the unmount (revents 0x1000 after
+  2.00 s), read EBADF, close OK, no panic. tools/f5stress.sh: 30 forced
+  unmounts under 3 pollers + holder + file poller, 0 failures, checkfs
+  clean (exit 0, 0/0/0). Other call site (per-vnode, devfs unpublish with
+  disconnect): test-only tunnel built with disconnect=true: tunmodes all
+  modes OK, poll gets POLLNVAL (this exact case panicked before). stress-ng
+  0.21.04 poll/fifo/pipe/dup x2, 60 s: passed 8, failed 0.
+  existing-prs: none (searched disconnect/deselect/poll close); Haiku master
+  same code (6ef16c3bf6 fixes put_fd races only). TODO: 32-bit (queued for
+  VM 109/110), laptop real-hardware run (§4 kernel path), PR.
+F8 root cause (udp_client hang): the outbound UDP datagram has source
+  0.0.0.0 (tcpdump on tun/0), so packetdrill never matches it and its pcap
+  read has no timeout. tun/0 has an unconfigured first address ("inet addr:
+  --", from "ifconfig tun/0 up") and 10.99.0.1 as a second one (the port adds
+  it with SIOCAIFADDR). routes.cpp control_routes() gives a route added with
+  "route add" interface->FirstForFamily() as its address, even when that
+  address is unconfigured and the gateway lies on another address's subnet;
+  UDP then sends from 0.0.0.0. RFC 1122 3.2.1.3: 0.0.0.0 only as a source
+  while the host learns its address. BSD rtrequest uses ifa_ifwithnet(gw).
+  Same code in Haiku master and R5OS; only IPv6 got scope-based sources
+  (#1268). Plain python test (address set with ifconfig = first) was fine.
+  Next: fix (prefer the address on the gateway's subnet, else the first
+  configured one) or make the port set the first address; decide.
