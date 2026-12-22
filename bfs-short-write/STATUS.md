@@ -83,3 +83,31 @@ fatgap (512 MiB growth) then fatow 10 rounds, 3 runs per kernel: base 29 of 30 r
 (base3 round 5); fix 30 of 30 0.023-0.033 s. 1-byte pass 0.011-0.015 s in both. The ~0.85 s rounds are noise
 (page writer after the big growth), not this change. checkfs /boot exit 0 after every run.
 Next: light soak A/B (bsl110: fatlite, FAT scratch + /boot BFS, 2 runs each) running; then 32-bit soak, REVIEW.md.
+
+## Completeness review, 2026-12-22
+- Paths: WriteAt (short write after growth -> SetFileSize(keep); partial error -> B_OK with the part; nothing written
+  -> error, transaction aborts, TransactionDone(false) -> UpdateNodeFromDisk resets size, file cache and map);
+  bfs_write_stat (FillGapWithZeros error -> return -> abort). Shrink failure -> error -> abort (old size).
+- Locks: SetFileSize under fLock (writeLocker) with fGapLock still held exclusively, as the grow path; the journal
+  transaction is held by this thread from the grow, so no truncate runs in between. fLock released before
+  file_cache_write as before.
+- keep = oldSize when nothing was written but B_OK (no 0-byte growth kept); keep >= pos when the gap was zero-filled
+  and data written, so the zeroed gap stays.
+- 32/64-bit: off_t arithmetic with an explicit (off_t) cast of the size_t length; tested on both.
+- Dependency: #1495 (abort must restore the allocator's group info; without it the new frees assert at
+  BlockAllocator.cpp:484, seen on both archs) and #1772 (fill ends only on a kill; without it a big ftruncate under a
+  frequent timer always returns EINTR, though correctly). #1772 needs #1657.
+- Siblings: ext2 Inode::WriteAt has the same pattern (Resize before the write, FillGapWithZeros result ignored, no
+  cut back after a short write): separate follow-up. ntfs grows with ntfs_attr_truncate; reads past the initialized
+  size return zeros in ntfs-3g, so probably no old data there (not tested). FAT: #1772. nfs4/userlandfs: server side.
+- Style: 80 columns (tab 4), comments say why; no new files.
+
+## REVIEW.md pass, 2026-12-22
+- §1: Signed-off-by + Assisted-by in the commit; no ported code; tests and summary go in PR.md.
+- §2: 2 files, +30/-3, one commit: small. Stacked on #1495 and #1772 (say so in the PR; merge after them).
+- §3/§4: file system write path = high-risk: 2 approvals, stress run, revert plan, real hardware. Stress: light soak
+  x86_64 (bsl110, queued behind bfs-reset on VM 110) and 32-bit revio soak (bss3-109, queued behind alan-be on VM 109).
+  Real hardware: laptop A/B still to do. Revert plan: revert the one commit; no on-disk format, ABI or API change.
+- §3 Tier 1: built and run on x86_64 and x86_gcc2 (A/B on main, on #1495, on the full stack; both archs).
+- §9: error paths above; locks above; widths cast; no ABI change; reproduction = fatgap.c + fatwr.c + fatow.c.
+Open before a PR: soaks (both archs), laptop run, PR.md, duplicate re-check, #1495 and #1772 merged (or stack noted).

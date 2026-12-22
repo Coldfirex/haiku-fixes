@@ -430,7 +430,9 @@ Same shape as the #1772 review fix for FAT. Separate BFS change, with the bfs_wr
 Duplicate check 2026-12-21: no RenkuOS PR (open or merged) fixes it; #553 (merged) is gap zeroing vs another write,
 #1658 (mine, open) is reads of new blocks only; nothing in Haiku, R5OS or air/OS for FillGapWithZeros/short writes.
 Fix written 2026-12-21 (c9130eda65 on main 4e920a21cf, hf bfs-short-write/): WriteAt cuts a grown file back to the end
-of a short write; bfs_write_stat returns a failed fill (abort restores the size). A/B running on VM 110 + VM 109.
+of a short write; bfs_write_stat returns a failed fill (abort restores the size). Needs #1495 (allocator restore on
+abort; panics without it) and #1772. A/B clean on both archs on the full stack; soaks queued; laptop, PR.md to do.
+Sibling for later: ext2 Inode::WriteAt has the same pattern (grow, ignored fill error, no cut back after a short write).
 
 ## Started items without their own section (moved from TODO.md 2026-12-21)
 - BFS: checkfs (repair) writes its bitmap back even if inodes could not be opened (Out of memory on 32-bit): data loss risk, not reproduced yet: fuzz/bfs/checkfs-enomem-repair/
