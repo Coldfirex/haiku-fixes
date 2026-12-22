@@ -108,3 +108,14 @@ stress-ng on it, rm of files on /boot alongside):
   file -> bfs_remove_vnode -> Transaction::Start -> /boot journal lock.
   That hook is stock bfs code: next, the same rounds on stock kernel+bfs
   to see whether this one is #1718's or pre-existing.
+- Stock control (same VM, stock 3365-1: kernel ea0c935c, bfs 8d4446d7,
+  loaded md5s checked): 5 of 5 runs stalled (after 3 s to 9.5 min). KDL
+  bt of "scsi notifier 2": the same chain as round 2 (NotifyFinished ->
+  iterative_io_finished_hook -> put_vnode -> bfs_remove_vnode ->
+  Transaction::Start -> /boot journal lock). So the round-2 stall is
+  pre-existing, not caused by #1718; the rework removed the round-1 chain
+  (notifier -> fsync of the image file). Tracked separately in
+  IN-PROGRESS.md.
+- VM 110 rolled back, snapshot deleted, released 12:03 (stopped).
+- Still to do for the rework push: enospc-mkfifo/attr + fsync checks,
+  32-bit run (needs a VM slot), then push, PR body, "Howdy!" reply.

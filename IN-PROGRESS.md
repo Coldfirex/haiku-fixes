@@ -646,3 +646,11 @@ F10 in packetdrill/STATUS (19 copies of one address via SIOCAIFADDR). Not looked
 
 ## BFS: a FIFO made with mkfifo lists with time 0 (found 2026-12-22, bfs-reset)
 Seen on the laptop during the F5 run (packetdrill/STATUS); regular files get the real time. Not looked at yet.
+
+## BFS: I/O completion thread deletes a file and waits on the journal (found 2026-12-22, bfs-reset)
+A BFS image file on /boot under stress-ng, with rm of files on /boot alongside, hangs /boot writes
+(stock 3365: 5 of 5 runs, VM 110). KDL: the disk's I/O scheduler notifier thread runs
+bfs iterative_io_finished_hook -> put_vnode; when that is the last reference to an unlinked file,
+bfs_remove_vnode starts a transaction there and blocks on the journal lock, while the lock holder waits
+for I/O that only this thread completes. Details in submitted/bfs-no-early-block-reuse/STATUS. Not
+fixed; check RenkuOS/Haiku/forks first. Likely direction: defer the final put_vnode out of the hook.
