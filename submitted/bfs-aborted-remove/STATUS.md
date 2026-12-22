@@ -85,3 +85,13 @@ Change: commit d7a202b5c6 on the PR branch (not pushed yet): on failure the old 
 Test: test-only hook (every other cross-directory move of a directory named *failmv* fails in Done(); evidence
 mvfail-test-only.patch to add), mvfail-remote.sh: 20 rounds, "dir/.." after the failed move must be the old parent;
 A/B on main 4e920a21cf + the PR (bar2-base / bar2-fix), VM 110 x86_64 queued (wchain.sh); 32-bit after.
+
+## Conflict with #1656 (merged 6a9177bf99), rebased locally 2026-12-22 (not pushed)
+Fork head fetched first (d6f338205c). Rebased onto main 88374a7ef7 (branch bar-rb2: df75511e47, 3efac2457b, a3bfda9670 =
+the ".." fix). Only conflict: Inode::TransactionDone(). Merge: #1656's fCreatedInTransaction branch kept as merged (no
+disk read, flags cleared, INODE_DONT_FREE_SPACE, unconditional remove_vnode()); this PR's revert (UpdateNodeFromDisk
+status, fTransactionOldDeleted fallback, unremove_vnode()) runs only for inodes the transaction did not create, so an
+inode created and removed in the aborted transaction stays removed (12akakor's note). First commit message gains one
+sentence saying so. Retest on the rebased code queued: VBox build of bar3-baset/bar3-fixt (+ test hook), then VM 110
+mvfail A/B; #1656's own abort test to be rerun on it (asked bfs-reset for the script); 32-bit after.
+First #1572 VM run (old base) was invalid: mv falls back / mount check / ren build bugs, all fixed in mvfail-remote.sh.
