@@ -341,3 +341,32 @@ F10 the stack accepts the same address many times on one interface (19 x
 - Port: the RenkuOS client never removes local_ip at the end (upstream
   wire client does not either; net_setup_dev_address relies on
   getifaddrs, so with F9 fixed it no longer piles up).
+
+2026-12-22 08:40-09:40, bfs-reset, remote-mode client hang (VM 110 + VM 101):
+- Suite r4 (fresh boot, fixed libnetwork so the address never piles up,
+  watchdog 90 s + one retry, no timeout(1)): pass 5 of 19 (fr-4pkt-sack-bsd,
+  listen-incoming-no-tcp-flags (2nd try), -syn-ack, -syn-rst, udp_bug);
+  hung on both tries: listen-incoming-ack, listen-incoming-rst, udp_client
+  (F8, expected on stock), udp_server. So duplicate addresses (F10) are
+  NOT the cause.
+- The hang is intermittent: plain runs of listen-incoming-ack pass and hang
+  about half the time (4/8); under GNU timeout(1) nearly always. Inherited
+  signal mask/dispositions are the same with and without timeout(1) (only
+  the process group differs; --foreground hangs too). system() itself is
+  fine under timeout(1).
+- Not the accept()/ACK race I suspected: with accept() moved 100 ms after
+  the final ACK the script hung 8 of 8 (as written: 4 of 8).
+- Wire capture of the control connection (port 8081) during a hang: the
+  server sends its last two messages (8 + 9 bytes, WIRE_PACKETS_DONE) and a
+  FIN; RenkuOS ACKs both and the FIN, but the client never reads them (it
+  closes only when killed). The client reads them with a plain read() in
+  wire_client_receive_packets_done(); the second thread is the syscall
+  thread (packetdrill's blocking-call runner; is_thread_sleeping() in the
+  port counts any waiting thread, like Linux's /proc 'S').
+- Debugger -s --team <hung client> saves a report without thread stacks
+  (threads, images, areas only), so where the threads wait is still open.
+- --debug on the client is forwarded to the wire server, and a server built
+  without DEBUG exits on it: restart the server after a --debug run.
+Next: find where the two client threads wait (kernel thread info from
+  KDL on VM 110, or a client with a watchdog thread that prints its own
+  state), then decide port bug vs RenkuOS socket wakeup bug.
