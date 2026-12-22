@@ -1,0 +1,245 @@
+# #1614 + review change, laptop (real hardware) crash test A/B, lapidx.sh + idx2-remote.sh, 2026-12-22
+# base = main 4e920a21cf; fix = + #1614 + the walk-error change (kernel/bfs/fat packages from vbbis-bin).
+# 8 GiB BFS partition of the USB hard disk. Round 1: 300000 files, f grown while open + sync, hard reset by hreset
+# (poke port 0xcf9, no sync; OK'd by the user); round 2: no files, hreset, delete f. /boot on NVMe BFS.
+
+== 2026-12-22 07:41:48 lapidx
+stock: ea0c935c 8d4446d7 e0d219b7 
+USB disk /dev/disk/usb/0/0/raw, partition /dev/disk/usb/0/0/0
+block size 2048, size 2000398933504, system Be File System
+initialize: No error
+commit: No error
+block size 2048, size 2000398933504, system Intel Partition Map
+partition 0: offset 1048576 size 8589934592 type FAT 32-bit, LBA-mapped path /dev/disk/usb/0/0/0
+brw-r--r-- 1 user root 8589934592 Dec 22 07:42 /dev/disk/usb/0/0/0
+PACKED base 644e65b2 8528416a d9ca9897 
+PACKED fix 644e65b2 e8071580 d9ca9897 
+[system] Done.
+Refreshing repository "Renku" failed: Connection refused
+    upgrade package haiku-r1~beta6_hrev60072_3365-1 to r1~beta6_hrev60072_3365-9741 from local file
+== base loaded: 644e65b2 8528416a d9ca9897 
+checkfs /boot exit 0
+        592496 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1897550 blocks could be freed
+	files		532261
+	directories	50322
+	attributes	6259
+	attr. dirs	3607
+	indices		47
+	direct block runs		585607 (41.06 GiB)
+	indirect block runs		1471 (in 83 array blocks, 32.83 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+300000 files made in 244216 ms; size index entries for size==42: 3000
+before: f
+grown to 201234, synced, still open
+PREP-DONE
+hard reset in 5 s
+-- base1: back, uptime up  0:00,  0 users,  load average: 0.09, 0.03, 0.01
+mounted at /bfsidx, size of f: 201234, uptime up  0:00,  0 users,  load average: 0.09, 0.03, 0.01
+after replay, size==1234: [f]
+after replay, size==201234: []
+first append+close after the crash: 16 ms
+second append+close: 12 ms
+after append+close, size==1234: [f]
+after append+close, size==203234: [f]
+2026-12-22 07:53:20 KERN: bfs: Could not find value in index "size"!
+2026-12-22 07:53:20 KERN: bfs: Could not find value in index "last_modified"!
+(syslog lines above can be from earlier rounds)
+checkfs exit 0
+        300309 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		300001
+	directories	304
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		299740 (593.71 MiB)
+	indirect block runs		323 (in 3 array blocks, 20.62 MiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+CHECK-DONE base1
+checkfs /boot exit 0
+        592497 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1897550 blocks could be freed
+	files		532262
+	directories	50322
+	attributes	6259
+	attr. dirs	3607
+	indices		47
+	direct block runs		585608 (41.06 GiB)
+	indirect block runs		1471 (in 83 array blocks, 32.83 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+before: f
+grown to 201234, synced, still open
+PREP-DONE
+hard reset in 5 s
+-- base2: back, uptime up  0:00,  0 users,  load average: 0.09, 0.03, 0.01
+mounted at /bfsidx, size of f: 201234, uptime up  0:00,  0 users,  load average: 0.09, 0.03, 0.01
+after replay, size==1234: [f]
+after replay, size==201234: []
+delete f + sync: 137 ms
+deleted f (inode 262147), new file g (inode 262147, 4 bytes)
+after delete, size==1234: [g]
+after delete, size==4: [g]
+2026-12-22 07:53:20 KERN: bfs: Could not find value in index "size"!
+2026-12-22 07:53:20 KERN: bfs: Could not find value in index "last_modified"!
+2026-12-22 07:57:55 KERN: bfs: Could not find value in index "size"!
+2026-12-22 07:57:55 KERN: bfs: Could not find value in index "last_modified"!
+(syslog lines above can be from earlier rounds)
+checkfs exit 0
+        8 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		1
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		8 (270.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+CHECK-DONE base2
+checkfs /boot exit 0
+        592497 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1897550 blocks could be freed
+	files		532262
+	directories	50322
+	attributes	6259
+	attr. dirs	3607
+	indices		47
+	direct block runs		585609 (41.06 GiB)
+	indirect block runs		1471 (in 83 array blocks, 32.83 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+Refreshing repository "Renku" failed: Connection refused
+    upgrade package haiku-r1~beta6_hrev60072_3365-9741 to r1~beta6_hrev60072_3365-9742 from local file
+== fix loaded: 644e65b2 e8071580 d9ca9897 
+checkfs /boot exit 0
+        592500 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1897550 blocks could be freed
+	files		532264
+	directories	50323
+	attributes	6259
+	attr. dirs	3607
+	indices		47
+	direct block runs		585614 (41.10 GiB)
+	indirect block runs		1471 (in 83 array blocks, 32.83 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+300000 files made in 243918 ms; size index entries for size==42: 3000
+before: f
+grown to 201234, synced, still open
+PREP-DONE
+hard reset in 5 s
+-- fix1: back, uptime up  0:00,  0 users,  load average: 0.07, 0.03, 0.01
+mounted at /bfsidx, size of f: 201234, uptime up  0:00,  0 users,  load average: 0.07, 0.03, 0.01
+after replay, size==1234: [f]
+after replay, size==201234: []
+first append+close after the crash: 4254 ms
+second append+close: 12 ms
+after append+close, size==1234: []
+after append+close, size==203234: [f]
+2026-12-22 08:07:37 KERN: bfs: Could not find value in index "size"!
+2026-12-22 08:07:38 KERN: bfs: Removing stale index entry of inode 349677
+2026-12-22 08:07:38 KERN: bfs: Could not find value in index "last_modified"!
+2026-12-22 08:07:42 KERN: bfs: Removing stale index entry of inode 349677
+(syslog lines above can be from earlier rounds)
+checkfs exit 0
+        300309 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		300001
+	directories	304
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		299740 (593.71 MiB)
+	indirect block runs		322 (in 3 array blocks, 20.62 MiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+CHECK-DONE fix1
+checkfs /boot exit 0
+        592500 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1897550 blocks could be freed
+	files		532264
+	directories	50323
+	attributes	6259
+	attr. dirs	3607
+	indices		47
+	direct block runs		585614 (41.10 GiB)
+	indirect block runs		1471 (in 83 array blocks, 32.83 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+before: f
+grown to 201234, synced, still open
+PREP-DONE
+hard reset in 5 s
+-- fix2: back, uptime up  0:00,  0 users,  load average: 0.16, 0.06, 0.02
+mounted at /bfsidx, size of f: 201234, uptime up  0:00,  0 users,  load average: 0.16, 0.06, 0.02
+after replay, size==1234: [f]
+after replay, size==201234: []
+delete f + sync: 147 ms
+deleted f (inode 262147), new file g (inode 262147, 4 bytes)
+after delete, size==1234: []
+after delete, size==4: [g]
+2026-12-22 08:12:19 KERN: bfs: Could not find value in index "size"!
+2026-12-22 08:12:19 KERN: bfs: 2026-12-22 08:12:19 KERN: Removing stale index entry of inode 262147
+2026-12-22 08:12:19 KERN: bfs: Could not find value in index "last_modified"!
+2026-12-22 08:12:19 KERN: bfs: 2026-12-22 08:12:19 KERN: Removing stale index entry of inode 262147
+(syslog lines above can be from earlier rounds)
+checkfs exit 0
+        8 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		1
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		8 (270.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+CHECK-DONE fix2
+checkfs /boot exit 0
+        592500 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1897550 blocks could be freed
+	files		532264
+	directories	50323
+	attributes	6259
+	attr. dirs	3607
+	indices		47
+	direct block runs		585614 (41.10 GiB)
+	indirect block runs		1472 (in 84 array blocks, 32.83 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+512 bytes copied, 0.336941 s, 1.5 kB/s
+Refreshing repository "Renku" failed: Connection refused
+    upgrade package haiku-r1~beta6_hrev60072_3365-9742 to r1~beta6_hrev60072_3365-1 from local file
+== back to: ea0c935c 8d4446d7 e0d219b7 
+/dev/disk/usb/0/0/raw fstest again: 0
+fstest 1SFBEGIB 1
+ 08:15:06  up  0:00,  0 users,  load average: 0.03, 0.01, 0.00
+checkfs /boot exit 0
+        592486 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1897550 blocks could be freed
+	files		532251
+	directories	50322
+	attributes	6259
+	attr. dirs	3607
+	indices		47
+	direct block runs		585563 (41.06 GiB)
+	indirect block runs		1468 (in 83 array blocks, 32.83 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)

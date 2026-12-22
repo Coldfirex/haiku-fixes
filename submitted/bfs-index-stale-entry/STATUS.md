@@ -120,3 +120,16 @@ Builds proven by source counts and md5 (bfs 8528416a base, e8071580 fix; same ke
 - hreset: after each round-1 crash the VM was still running (no qm reset), with 1 new boot banner and uptime 0:00:
   the poke port 0xcf9 reset works, no sync. No PANIC in the serial log.
 Next: VM 109 32-bit (queued), then the laptop (needs the user's OK for the software hard reset).
+
+## Laptop (real hardware) crash test A/B, 2026-12-22 (evidence/laptop-hreset-300k-2026-12-22.txt)
+Files proven loaded by md5 (kernel 644e65b2; bfs 8528416a base / e8071580 fix; fat d9ca9897). 8 GiB BFS partition of
+the USB hard disk, 300000 files (size==42 query: 3000 entries, so the index is full). All four software hard resets
+(hreset, port 0xcf9, no sync) came back by themselves (uptime 0:00 each time).
+- Round 1: base keeps the stale size==1234 entry after the append + close; fix removes it ("Removing stale index entry
+  of inode 349677"). First append + close after the crash (the walk, journal locked): 4254 ms with the fix on the USB
+  hard disk (base 16 ms, no walk); second one 12 ms. This is the number 12akakor asked for (non-blocking point a).
+- Round 2: base, the stale entry points at the new file g after the delete (inode reused); fix: none.
+- checkfs exit 0 on the partition every round, and on /boot 7 times (before, after every crash, after the restore),
+  0 not allocated / 0 already set.
+After: stock 3365 back (ea0c935c 8d4446d7 e0d219b7) + haiku_devel, USB disk whole-disk BFS fstest again.
+Open: VM 109 32-bit run (queued twice, waiter stopped for low memory on the host PC both times), then push 8452981bc3.
