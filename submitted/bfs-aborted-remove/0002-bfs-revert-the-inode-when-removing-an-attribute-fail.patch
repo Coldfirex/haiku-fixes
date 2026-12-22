@@ -1,7 +1,7 @@
-From d6f338205cf492c089ef534e76033f4b77f14bdc Mon Sep 17 00:00:00 2001
+From 3efac2457bd6391893d4f95089fae6cd304a2661 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Thu, 17 Dec 2026 10:18:11 -0600
-Subject: [PATCH 2/2] bfs: revert the inode when removing an attribute fails
+Subject: [PATCH 2/3] bfs: revert the inode when removing an attribute fails
 
 When the last attribute file of an inode is removed, _RemoveAttribute()
 also removes the attribute directory and clears the "attributes" run in
@@ -26,10 +26,10 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  2 files changed, 3 insertions(+)
 
 diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
-index b5f279730e..ee9b11369e 100644
+index da98b4f34a..17f7faec3a 100644
 --- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
 +++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
-@@ -1221,6 +1221,8 @@ Inode::WriteAttribute(Transaction& transaction, const char* name, int32 type,
+@@ -1235,6 +1235,8 @@ Inode::WriteAttribute(Transaction& transaction, const char* name, int32 type,
  		if (status == B_OK) {
  			// it does - remove its file
  			writeLocker.Unlock();
@@ -39,10 +39,10 @@ index b5f279730e..ee9b11369e 100644
  		} else {
  			// The attribute type might have been changed - we need to
 diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
-index 61824e3c79..3e70c3e8c4 100644
+index ae24ab167f..493d8c4d25 100644
 --- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
 +++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
-@@ -2071,6 +2071,7 @@ bfs_remove_attr(fs_volume* _volume, fs_vnode* _node, const char* name)
+@@ -2083,6 +2083,7 @@ bfs_remove_attr(fs_volume* _volume, fs_vnode* _node, const char* name)
  		return status;
  
  	Transaction transaction(volume, inode->BlockNumber());

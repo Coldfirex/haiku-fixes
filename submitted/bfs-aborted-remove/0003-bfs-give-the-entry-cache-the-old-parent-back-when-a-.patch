@@ -1,0 +1,92 @@
+From a3bfda9670feaf14897927dd20ff4bb3bf19a2c9 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 22 Dec 2026 00:37:32 -0600
+Subject: [PATCH 3/3] bfs: give the entry cache the old parent back when a move
+ fails
+
+When bfs_rename() moves a directory to another parent, it puts the
+new parent into the entry cache as "..". If a later step fails
+(ContainerContentsChanged(), WriteBack() or transaction.Done()), the
+abort gives the directory its old parent back on disk, but the cache
+kept the new one: "cd dir/.." then went to the wrong directory. Put
+the old parent back in the cache when the move fails.
+
+Also tell watchers that the replaced file was removed only after the
+transaction is done: a failed move keeps that file.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../file_systems/bfs/kernel_interface.cpp     | 21 ++++++++++++++++---
+ 1 file changed, 18 insertions(+), 3 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index 493d8c4d25..48819a4835 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -1277,6 +1277,9 @@ bfs_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 			RETURN_ERROR(B_BAD_VALUE);
+ 	}
+ 
++	// the file replaced by the new name, if any
++	ino_t replaced = -1;
++
+ 	status = newTree->Insert(transaction, (const uint8*)newName,
+ 		strlen(newName), id);
+ 	if (status == B_NAME_IN_USE) {
+@@ -1304,9 +1307,7 @@ bfs_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 			return status;
+ 
+ 		entry_cache_remove(volume->ID(), newDirectory->ID(), newName);
+-
+-		notify_entry_removed(volume->ID(), newDirectory->ID(), newName,
+-			clobber);
++		replaced = clobber;
+ 
+ 		status = newTree->Insert(transaction, (const uint8*)newName,
+ 			strlen(newName), id);
+@@ -1328,6 +1329,7 @@ bfs_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 		}
+ 	}
+ 
++	bool parentCached = false;
+ 	if (status == B_OK) {
+ 		status = tree->Remove(transaction, (const uint8*)oldName,
+ 			strlen(oldName), id);
+@@ -1346,6 +1348,7 @@ bfs_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 				if (status == B_OK) {
+ 					// update/add the cache entry for the parent
+ 					entry_cache_add(volume->ID(), id, "..", newDirectory->ID());
++					parentCached = true;
+ 				}
+ 			}
+ 
+@@ -1363,6 +1366,12 @@ bfs_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 
+ 				status = transaction.Done();
+ 				if (status == B_OK) {
++					// Only now is the replaced file really gone: if the
++					// move failed, it would have been kept.
++					if (replaced >= 0) {
++						notify_entry_removed(volume->ID(), newDirectory->ID(),
++							newName, replaced);
++					}
+ 					notify_entry_moved(volume->ID(), oldDirectory->ID(),
+ 						oldName, newDirectory->ID(), newName, id);
+ 					volume->UpdateLiveQueriesRenameMove(inode, oldDirectory->ID(), oldName,
+@@ -1376,6 +1385,12 @@ bfs_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 		}
+ 	}
+ 
++	if (parentCached) {
++		// The move failed, and its abort gives the directory its old
++		// parent back: so must the entry cache.
++		entry_cache_add(volume->ID(), id, "..", oldDirectory->ID());
++	}
++
+ 	return status;
+ }
+ 
+-- 
+2.56.1.windows.2
+
