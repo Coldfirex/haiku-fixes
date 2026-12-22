@@ -81,7 +81,6 @@ bfs aa89604a, scsi be3efff6, all three proven loaded (md5). Same 9 extra 2 GiB d
   it is not known yet what kept running: stress-ng processes that did not die, or a kernel retry loop. The
   12-18 laptop hang had the same picture and was the #1593 busy loop, but #1593 is in this build.
 - The rollback left unused0-8 entries for the freed volumes in the VM config; removed by hand.
-- Next: t243b, the same with `ps -as`, stress-ng output and syslog captured at 15 and 17 min, then kill -9 of every
 - t243b (same build, captures at 15/17/20 min): run 1 finished (load 4.5 min, stress-ng failed 0 on all 9, 0 bad copies,
   checkfs 0/0/0 on all 9; one transient "unmount busy", see the 12-18 follow-up). Run 2 hung again after the guard
   stopped the load (one volume nearly full). ps -as: 7 page writers (scsi/1/*, virtio) at 10-17% CPU each for 15 min,
@@ -99,7 +98,6 @@ bfs aa89604a, scsi be3efff6, all three proven loaded (md5). Same 9 extra 2 GiB d
   Transaction::Start. The page writers sit in AcquireUnreferencedStoreRef -> get_vnode -> dprintf, queued on the
   "debug output" mutex: the busy-message flood itself costs a CPU. Confirms the #1657 cycle.
 - Next: t249 = b249 (b243 + #1657 ae2996735c, kernel 8c6025fe) on the same load, 3 runs.
-  stress-ng and a capture at 20 min (does the busy storm stop without stress-ng?).
 
 ## USB phase, laptop (real hardware, x86_64, stock 2732), 2026-12-18
 BFS volume "pwsoak" on the 2 TB Seagate USB disk (usb_disk driver), in a directory on the existing volume (no mkfs):
