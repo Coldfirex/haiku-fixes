@@ -92,7 +92,13 @@ bfs aa89604a, scsi be3efff6, all three proven loaded (md5). Same 9 extra 2 GiB d
   Inode::WriteAt -> file_cache_write -> WaitIfOverQuota with no timeout; the undertaker waits for the journal in
   bfs_remove_vnode; the quota is full of a removed node's pages the page writer cannot get). #1593 alone does not
   break it; this tree lacked #1657. AirOS fixed the same with a timeout on that wait (kModifiedQuotaTimeout).
-- Next: t243c (KDL stacks of a hang, to confirm) and b249 = b243 + #1657 (ae2996735c) on the same load, 3 runs.
+- t243c (same build, KDL over the Proxmox monitor at 15 min): hung on its first run; KDL in phase2-108/t243c-hang-kdl.txt.
+  On one volume: cp (654) holds its "bfs journal" and waits on cvar "pguq" (the under-quota condition, WaitIfOverQuota);
+  the vnode undertaker (17) waits for that journal: free_vnode -> bfs_remove_vnode -> Transaction::Start. Another
+  volume's journal is held by stress-ng 775 (wait object not captured), with 16 stress-ng waiting in bfs_create ->
+  Transaction::Start. The page writers sit in AcquireUnreferencedStoreRef -> get_vnode -> dprintf, queued on the
+  "debug output" mutex: the busy-message flood itself costs a CPU. Confirms the #1657 cycle.
+- Next: t249 = b249 (b243 + #1657 ae2996735c, kernel 8c6025fe) on the same load, 3 runs.
   stress-ng and a capture at 20 min (does the busy storm stop without stress-ng?).
 
 ## USB phase, laptop (real hardware, x86_64, stock 2732), 2026-12-18
