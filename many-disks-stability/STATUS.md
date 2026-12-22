@@ -109,8 +109,11 @@ bfs aa89604a, scsi be3efff6, all three proven loaded (md5). Same 9 extra 2 GiB d
   turned away busy and requeued with a bus overflow; if the running request finished in that window, nothing clears
   the overflow and the bus sends nothing more. The t243c "pguq" wait may be the same stall seen from above (pages that
   never get written). Fix candidate: virtio-scsi-one-request 0c26036d05 (queue size 1), not pushed.
-- Next: t250 = b249 with only the 2 virtio-scsi disks, LUN 0+1 on one controller vs one controller each, 3 pairs;
-  then t251 = t250 (LUN 0+1) with the fix, 3 runs. #1613 (finds LUN 1 when LUN 0 is absent) is on hold until then.
+- t250 (b249, only 2 extra 2 GiB disks, 3 pairs, 2026-12-22): LUN 0+1 on one virtio-scsi controller (virtio-scsi-pci)
+  hung 3 of 3; one controller per disk (virtio-scsi-single) 0 of 3 (stress-ng failed 0, the only bad copies were cp
+  ENOSPC near full, counts match; full checkfs 0/0/0 on all volumes; 0 PANIC). So two devices on one virtio-scsi
+  controller are the trigger. #1613 is not the cause: main already scans LUN 1 when LUN 0 exists.
+- Next: t251 = t250 (LUN 0+1) with the fix 0c26036d05 (virtio_scsi 5ffa7162), 3 runs; then a 32-bit run and the PR.
 
 ## USB phase, laptop (real hardware, x86_64, stock 2732), 2026-12-18
 BFS volume "pwsoak" on the 2 TB Seagate USB disk (usb_disk driver), in a directory on the existing volume (no mkfs):
