@@ -11,7 +11,6 @@ fetches, so the ticket text has to come from the user (paste) or a browser.
 - #7995 https://dev.haiku-os.org/ticket/7995
 - #16635 https://dev.haiku-os.org/ticket/16635
 - #13411 https://dev.haiku-os.org/ticket/13411
-- #16319 https://dev.haiku-os.org/ticket/16319
 
 ## Fuzzing: targets not started (user request, 2026-12-10)
 Method for each: a seeded, reproducible harness that keeps failing inputs; guarded heap
