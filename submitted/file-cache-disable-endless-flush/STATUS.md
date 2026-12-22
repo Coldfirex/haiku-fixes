@@ -236,3 +236,10 @@ Duplicates: searched again 2026-12-21 (section above): none.
 
 ## PR opened 2026-12-21: https://github.com/RenkuOS/Source/pull/1779
 Branch Coldfirex:vm-write-error = d622ab53eb on #1774 78e35d4c43 on #1593 cb4b69bda9 (3 commits). Body = PR.md without its title.
+
+## 2026-12-22: rebased onto #1774 v2c
+#1779 was on 78e35d4c43 (#1774's first commit before its rebase); #1774 is now d599d86ea9 + b9605a00dd. Rebased:
+a9de035b85 (lease d622ab53eb). range-diff: the commit is identical; it touches vm_page_write_modified_page_range() and a
+SetStatus() comment, which b9605a00dd does not change. Build b267 (VBox x86_64, main d189dfbbeb + the 3 commits):
+kernel 813a67b7, 0 warnings in vm_page_writer.cpp; merges with main d189dfbbeb. The earlier test results stand (code
+unchanged).

@@ -1,5 +1,5 @@
-From 9659fe29a946b6f2ed550254616be7e62a640ce7 Mon Sep 17 00:00:00 2001
-From: Alan Shearer <sakison@gmail.com>
+From a9de035b85acdf2b48baa87950e3b41f47cd4028 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <EMAIL>
 Date: Sat, 19 Dec 2026 15:01:24 -0600
 Subject: [PATCH] kernel/vm: report that modified pages could not be written
 
@@ -11,22 +11,20 @@ opening a file with O_NOCACHE, as mounting a disk image does, never
 returned when the image could not be written.
 
 Return the first error. FlushAndRemoveAllPages() already stops at one.
-
-A short write is not an error of the disk: the file was cut after its pages
-were taken. Mark it B_PARTIAL_WRITE so that it is not reported; such pages
-are still handled as before.
+Short writes, where the file was cut after its pages were taken, are
+B_PARTIAL_WRITE and are not reported.
 
 Assisted-by: Claude Opus 5.5
-Signed-off-by: Alan Shearer <sakison@gmail.com>
+Signed-off-by: Alan Shearer <EMAIL>
 ---
  src/system/kernel/vm/vm_page_writer.cpp | 11 ++++++++---
  1 file changed, 8 insertions(+), 3 deletions(-)
 
 diff --git a/src/system/kernel/vm/vm_page_writer.cpp b/src/system/kernel/vm/vm_page_writer.cpp
-index 6e3a6aabbe..ad303e3ef9 100644
+index 547ee2e5e9..a74aa64712 100644
 --- a/src/system/kernel/vm/vm_page_writer.cpp
 +++ b/src/system/kernel/vm/vm_page_writer.cpp
-@@ -398,7 +398,8 @@ void
+@@ -400,7 +400,8 @@ void
  PageWriteTransfer::SetStatus(status_t status, size_t transferred)
  {
  	// only succeed if all pages up to the last one have been written fully
@@ -36,7 +34,7 @@ index 6e3a6aabbe..ad303e3ef9 100644
  	if (status == B_OK && transferred <= (fPageCount - 1) * B_PAGE_SIZE)
  		status = B_PARTIAL_WRITE;
  
-@@ -839,6 +840,9 @@ ModifiedPageQueue::_WriterThreadEntry(void* _this)
+@@ -873,6 +874,9 @@ ModifiedPageQueue::_WriterThreadEntry(void* _this)
  		at this offset is not included.
  	\param markedOnly Write only pages already known to be modified, without
  		asking the translation maps of all their mappings.
@@ -46,7 +44,7 @@ index 6e3a6aabbe..ad303e3ef9 100644
  */
  status_t
  vm_page_write_modified_page_range(struct VMCache* cache, uint32 firstPage,
-@@ -935,7 +939,8 @@ vm_page_write_modified_page_range(struct VMCache* cache, uint32 firstPage,
+@@ -969,7 +973,8 @@ vm_page_write_modified_page_range(struct VMCache* cache, uint32 firstPage,
  			// took its pages, and those behind its new end are about to go)
  			if (!wrappers[i]->Done(status) && status != B_PARTIAL_WRITE) {
  				failedPages++;
@@ -56,7 +54,7 @@ index 6e3a6aabbe..ad303e3ef9 100644
  			}
  		}
  
-@@ -975,7 +980,7 @@ vm_page_write_modified_page_range(struct VMCache* cache, uint32 firstPage,
+@@ -1009,7 +1014,7 @@ vm_page_write_modified_page_range(struct VMCache* cache, uint32 firstPage,
  		delete[] wrappers;
  	}
  
