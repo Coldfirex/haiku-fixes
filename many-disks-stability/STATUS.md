@@ -82,6 +82,17 @@ bfs aa89604a, scsi be3efff6, all three proven loaded (md5). Same 9 extra 2 GiB d
   12-18 laptop hang had the same picture and was the #1593 busy loop, but #1593 is in this build.
 - The rollback left unused0-8 entries for the freed volumes in the VM config; removed by hand.
 - Next: t243b, the same with `ps -as`, stress-ng output and syslog captured at 15 and 17 min, then kill -9 of every
+- t243b (same build, captures at 15/17/20 min): run 1 finished (load 4.5 min, stress-ng failed 0 on all 9, 0 bad copies,
+  checkfs 0/0/0 on all 9; one transient "unmount busy", see the 12-18 follow-up). Run 2 hung again after the guard
+  stopped the load (one volume nearly full). ps -as: 7 page writers (scsi/1/*, virtio) at 10-17% CPU each for 15 min,
+  68 stress-ng threads surviving kill -9 with no semaphore as wait object, vnode undertaker idle; "vnode N is busy!"
+  from AcquireUnreferencedStoreRef (vnode_store.cpp:167, canWait=false), one hot node per volume. Run 3: the VM did
+  not come up after the disks were added (no panic in the serial; probably the #1529 boot hang, not checked).
+- Cause: the cycle my open #1657 (vnode-free-discard) fixes (a growing write holds the BFS journal in
+  Inode::WriteAt -> file_cache_write -> WaitIfOverQuota with no timeout; the undertaker waits for the journal in
+  bfs_remove_vnode; the quota is full of a removed node's pages the page writer cannot get). #1593 alone does not
+  break it; this tree lacked #1657. AirOS fixed the same with a timeout on that wait (kModifiedQuotaTimeout).
+- Next: t243c (KDL stacks of a hang, to confirm) and b249 = b243 + #1657 (ae2996735c) on the same load, 3 runs.
   stress-ng and a capture at 20 min (does the busy storm stop without stress-ng?).
 
 ## USB phase, laptop (real hardware, x86_64, stock 2732), 2026-12-18
