@@ -1,5 +1,4 @@
 <!-- READY 2026-12-20: branch page-writer-truncated-transfer-r1 4e85a533b4 on main fbc6824e22; all rows filled (t197, t203, t205, t206, t207). -->
-kernel/vm: a write cut short by a truncate is not a failed write
 
 When a file is truncated while the page writer is writing its pages, the kernel logs every page of that write as failed and writes it again, although the disk is fine:
 
@@ -21,6 +20,8 @@ This is the `SetStatus()` part of AirOS 2771f1d3ef by jmgasper (MIT); its other 
 - **Standard:** POSIX `ftruncate()` discards the data past the new size; a write of that data is not owed.
 - **Other systems:** Haiku has the same code as RenkuOS. AirOS fixed it in 2771f1d3ef (where the same short transfer also made `fsync()` fail; in RenkuOS the synchronous path ignores the status).
 
+- **Merge note:** #1774 changes the same lines in `PageWriteTransfer::SetStatus()` and sets `B_PARTIAL_WRITE` instead of `B_ERROR`. Whichever of the two merges second keeps both: this condition on `virtual_end` and `B_PARTIAL_WRITE` as the status. With `B_ERROR`, #1779 would make `fsync()` fail on a healthy disk in the cut-and-grown-again case. I will rebase the second one to that.
+
 ## Revert plan
 
 Revert the commit; nothing depends on it and nothing on disk changes. The bogus "Failed to write page" lines and the extra writes come back.
@@ -40,10 +41,11 @@ A test that runs, for 4 files at once, a thread writing 64 KiB blocks with `pwri
 
 The 31 lines on the x86_64 VM came from one write at one moment, in 15 minutes with about 313000 truncates: the case the change leaves alone on purpose, most likely a file grown again after the truncate before the transfer was checked, so the stale end fails it as before. The test's own "write failed" counts (a `pwrite()` cut short by the truncate) are the same with and without the change, about 0.2 % of the writes.
 
-The x86 gcc2 VM (AHCI disk) panics under this test with and without this change, in the I/O scheduler thread: once with "no more requests for owner" (Haiku ticket #14869, still open) and twice with `ASSERT FAILED (dma_resources.cpp:656)`, the partial-end-write check of `DMAResource::TranslateNext()` (once without this change, once with it). This change does not alter any I/O request, only how a finished one is counted; those panics are a separate bug in the 32-bit I/O path and need their own fix. The x86_64 VM and the laptop did not show them.
+The x86 gcc2 VM (AHCI disk) panics under this test with and without this change, in the I/O scheduler thread: once with "no more requests for owner" (Haiku ticket #14869, still open) and twice with `ASSERT FAILED (dma_resources.cpp:656)`, the partial-end-write check of `DMAResource::TranslateNext()` (once without this change, once with it). This change does not alter any I/O request, only how a finished one is counted; those panics are separate bugs in the 32-bit I/O path, with their own fixes: the `dma_resources.cpp` assertion in #1758, "no more requests for owner" in #1768. The x86_64 VM and the laptop did not show them.
 
 Laptop: Dell XPS 15 9560 (x86_64), USB disk Seagate BUP Slim 2 TB, stock build 3092 with the test kernel; its "without" kernel also had #1592, which only changes how the block cache ends a failed read (there were none). VMs: stock 2732 with the test kernel; a serial log was kept on the VM host (no panic on the x86_64 VM; the 32-bit panics are described above).
 
 Assisted-by: Claude Opus 5.5
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
