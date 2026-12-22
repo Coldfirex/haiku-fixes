@@ -128,3 +128,52 @@ F6 network stack (new): put_device_interface() calls uninit_fifo() on the
   air/OS; no PR. Fix: wake (delete the semaphore) and wait for the consumer
   first, then clear the queue and destroy the lock. Todo, separate PR.
 Panic syslogs kept in the session scratch (pdlogs/vm108-panic1..5).
+
+2026-12-22 (early), bfs-reset:
+Fixes committed locally (from RenkuOS main 4e920a21cf; not pushed yet):
+- tunnel-delete-while-open f1612c3f92 (tunnel.cpp +53 -18)
+- net-consumer-before-queue 27e62ab086 (device_interfaces.cpp +6 -1)
+existing-prs: none for either (RenkuOS open+merged searched incl. my own;
+  no open PR touches tunnel/, device_interfaces.cpp or stack/utility.cpp);
+  Haiku master ae58f226a2, R5OS (haiku/ + distro/rest/) and air/OS master
+  have the same code. Haiku 6ef16c3bf6 (put_fd O_DISCONNECTED races) does
+  not cover F5.
+Tests (both fixes; tunnel fix with stock stack where noted):
+- x86_64 VM 108, stock 3365 + modules in non-packaged, loaded at boot
+  (listimage path, file mtime < boot): tunnel fix alone: tunmodes (read,
+  poll, write, hold) all ENXIO within the delete, close OK; 50 random
+  stress cycles clean; then F6 panicked in the write flood (stock stack).
+  Both fixes: 300 random cycles, 0 failures, memory 361->377 MB flat over
+  cycles 50-250 (388 at 300), no leftover /dev/tun, getifaddrs OK.
+- x86_gcc2h VM 109, stock 3092 + both modules built by gcc2 on the VM from
+  535b0729ea (= build 3092) + both patches, 0 warnings: repro, tunmodes
+  identical to x86_64, 300 random cycles 0 failures, memory flat 292->288.
+review (completeness): error paths (init failures still delete directly,
+  before the ref count is used), lock order (no lock held across the
+  devfs unpublish; select_lock only around the pool notify; uninit is
+  called with no stack lock), lifetimes (device freed by the last of
+  stack/open file; select pool entries removed by deselect before free),
+  32/64-bit (int32 atomics only), siblings (tap shares the code; other
+  device modules' uninit never fail), behaviour vs Linux tun_detach_all
+  (EBADFD) / FreeBSD tun_destroy (ENXIO). Known window: a reader between
+  the fifo check and acquire_sem misses the wake (same as tunnel_close
+  today). B_KEEP_LOADED: 12 KiB resident from boot (stack probes every
+  device module). F6: every consumer path checked (blocked -> BAD_SEM_ID;
+  just woke -> intact queue, exits on ref_count 0); error2 path has no
+  consumer, keeps uninit_fifo().
+REVIEW.md: §1 Signed-off-by + Assisted-by, summary, testing section; §2
+  under 400 lines; §3 network add-ons (not §4 high-risk), virtual device:
+  no hardware ID, QEMU VMs named; Tier 1 both built + run (gcc2 too); §9
+  items above. 80 columns: new lines OK.
+packetdrill BSD suite, VM 108 with both fixes (r2): 10 of 19 pass
+  (blocking-accept, fr-4pkt-sack-bsd, listen x5, udp_bug, udp_server);
+  Linux 8 of 19. Differences worth a look:
+  F7 iw10-base-case: RenkuOS sends 3 segments (RFC 3390 IW), then RTO
+     retransmit after 200 ms; Linux and FreeBSD use IW10 (RFC 6928). Tuning,
+     not a bug; open PRs #1373/#1452 touch TCP recovery but not the IW.
+  F8 udp_client: packetdrill hangs before its first event (60 s timeout),
+     then its SIGTERM handler (die() in a signal handler) deadlocks. Plain
+     unbound UDP sendto through tun/0 works (python, packet seen on
+     /dev/tun/0). Stock-module run pending to rule out the fixes.
+  Others: TCP_INFO missing (2), FreeBSD window values (4), timing (Linux
+  same), icmpv6-ra (packetdrill has no router_advertisement type).
