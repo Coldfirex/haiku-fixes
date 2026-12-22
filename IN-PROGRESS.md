@@ -217,6 +217,11 @@ clearly the same place: the serial log (kernel only, no package_daemon lines) al
 calls, then driver probing ending in "hda: bad codec status" and a slab area. Logs kept on perf-scaling's side (scratch
 bi109-hungboot-previous_syslog.txt, wk-try1-bootstall-serial.txt).
 
+UPDATE 2026-12-22 (nvmm-audit, 1 more): VM 108 x86_64, stock 3365 + kernel 7f3c3d80 (main 41e3a916cf) + bfs #1732, after a
+hard power-off (qm stop/start) in t272: the serial log ends with package_daemon verifying /boot/home/config, app_server
+"desktop is not composited", EDID lines and a slab area; no ssh for 11 min, no panic. Not diagnosed (no ping/registers taken):
+the test scripts now check ping, ssh banner, registers and a screendump before giving up. Log: alan-be scratch
+lapn/b272/serial-t272.txt (last boot from line 8876).
 ## BFS: panic after a journal write error ("last transaction still open")
 
 Fix written, not submitted: hf bfs-journal-ioerror/ (rebased as bfs-journal-ioerror-v5 on #1718 v5 + #1656).
