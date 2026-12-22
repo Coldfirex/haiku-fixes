@@ -315,3 +315,8 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | bfs-reserved-repair | [1510](https://github.com/RenkuOS/Source/pull/1510) | `fc90b238` | bfs: reserve only the free blocks when repairing the reserved area |
 | bfs-visitor-vnode-refs | [1511](https://github.com/RenkuOS/Source/pull/1511) | `3d191694` | bfs: put on the walker's stack only nodes it holds a reference to |
 | bfs-no-trim-during-check | [1532](https://github.com/RenkuOS/Source/pull/1532) | `39cbd84d` | bfs: don't wait for the journal in bfs_put_vnode() during a check |
+| bfs-file-map-unaligned | [1492](https://github.com/RenkuOS/Source/pull/1492) | `286b066c` | bfs: don't map a file beyond its last block |
+| bfs-double-indirect-port | [1493](https://github.com/RenkuOS/Source/pull/1493) | `42f9f50f` | bfs: keep the blocks of files in the double indirect range |
+| bfs-free-cookie-deleted | [1494](https://github.com/RenkuOS/Source/pull/1494) | `87c396cb` | bfs: do not index an inode removed while it was being closed |
+| bfs-read-growing-write | [1658](https://github.com/RenkuOS/Source/pull/1658) | `ac61cdcd` | bfs: don't let reads see a file's new blocks before they are filled |
+| drivesetup-keyboard | [1786](https://github.com/RenkuOS/Source/pull/1786) | `1fbcc9a6` | DriveSetup: make the partition dialogs work from the keyboard |
