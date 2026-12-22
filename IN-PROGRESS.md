@@ -445,3 +445,167 @@ build has only just written many small files at that time.
 - **vfs, follow-ups of #1558:** a dup()/fork()/SCM_RIGHTS at the same time as the last put_fd() leaves a disconnected descriptor open, and the forced unmount waits for it; src/tools/fs_shell/fd.cpp has the old put_fd(); "2 blocks could be freed" after dd loads with forced unmounts, on main too. See submitted/vfs-put-fd-race/STATUS.
 
 - FAT: stress-ng --revio ENOSPC on a fresh 4 GiB FAT32 volume (fat-revio-enospc/STATUS.md), perf-scaling.
+
+<!-- moved from TODO.md 2026-12-21 (second pass): items already looked at -->
+
+## App audits: leftovers (app-audits/README.md)
+- Minor code-reading findings listed in app-audits/README.md (StyledEdit, Expander, CodyCam). Not started.
+
+## NVMM: follow-ups (nvmm-audit/README.md, performance.md; #1234 nvmm-user-copy-order merged 2026-12-17)
+Not for submission alone: nvmm-ept-flush-reset (correct, no measurable effect).
+Submitted: #1261 nvmm-nested-protect (move to merged/ when merged).
+#1234 review (12akakor, 2026-12-12): nvmm_control_hook() passes the caller's data pointer to user_memcpy() without
+IS_USER_ADDRESS() too (pre-existing). Separate PR, now possible: #1234 merged (it adds the check to os_copy_from/to_user).
+Unexplained: 4-vCPU Alpine fork 1.3 s on the Dec 8 nightly kernel (2027-18) vs 0.45 s on the LAB kernel. That
+"2027-18 + U" run almost surely used the stock packaged driver (U panics on that kernel; README "driver
+overrides"), so compare stock driver vs U on matching kernels before hunting a kernel change.
+Later (performance.md): x86_cstates latency-aware state choice (core; 56 us -> 5.5 us wakeups when blocked);
+runtime_loader __tls_get_addr fast path (8.6 ns extra per access); nvmm_vcpu_stop() (NetBSD libnvmm v2; QEMU still signals,
+but a kick can no longer be lost: s3 fix, IPI latency); 2 MB EPT pages; BFS small-append
+cost (2.7 us). Robustness PR from the code-read list in README (unchecked allocations, new/free mismatch, etc.).
+From kvm-unit-tests (README "Second round"): libnvmm emulator has no ADD (a guest ADD on device memory aborts
+QEMU); unknown MSRs read 0 instead of #GP; s3 test fails because libnvmm is v1 (no nvmm_vcpu_stop): QEMU re-enters
+the guest after a stop request (README).
+Tools kept: nvmm-audit/test/dfly-port (calc-vm, toyvirt, smallkern), cpuidmask.c, kut.sh (kvm-unit-tests runner).
+Laptop: qemu 8.2.2 left installed; ~/nvmm workspace kept (kvm-unit-tests in ~/nvmm/kut, demo port in ~/nvmm/dfly).
+VM 108 also has the ~/nvmm test kit.
+
+## libnetapi audit: leftovers (libnetapi-audit/README.md)
+- Audit items 8 and 10: on hold (user's choice, 2026-12-11).
+- About 15 code-read findings in the README, not started.
+
+## BUrl and Services Kit audit (services-kit-audit/README.md, started 2026-12-12)
+
+- Optional, only if the user or a reviewer asks: follow-up PR so BUrl(const BPath&) encodes its
+  path (only that constructor, not the general encode flag; B3 stays closed). Offered in the
+  #1372 reply. Callers: WebPositive BrowserApp.cpp:512, BrowserWindow.cpp:1009.
+
+## Media Kit (ffmpeg add-on): encoder leftovers
+Background: mediaconverter-audit/results/aenc-matrix.txt, mediaconverter-audit/trac-checks.md.
+- One avcodec_receive_packet() per sent frame: no encoder offered returns more than one packet per frame, so
+  harmless today.
+- The writer offers FLAC for dv/mpg muxers that reject it; avformat_query_codec() returns "unknown" for
+  dv/mpeg/ogg, so filtering needs a per-muxer table or a writer query in the plugin API. The error shows at the
+  first write.
+- Opus (needs resampling to 48 kHz) and MP3 in AVI are not offered (Trac #9616 leftovers).
+- Trac #14330 (two tracks after changing the output format): not reproduced; ask the reporter for a sample.
+- Trac #11657 (b): MediaConverter converts one file at a time; parallel files (4 parallel encodes gave ~3.4x
+  throughput on the laptop); also possible: threaded color conversion (sws).
+
+## MediaPlayer: a second video stream is selected but not shown
+
+Seen 2026-12-09 on the laptop, RenkuOS main 4fc9da25f (stock MediaPlayer and with the
+mediaplayer-video-track-size fix). green2.mkv: stream 0 320x240 testsrc, stream 1 640x480 green
+(made with ffmpeg on VM 101, recipe in mediaplayer-audit/STATUS). Video > Track 2 (mpsend 10001):
+the log shows a new MediaTrackVideoSupplier (_SwitchFormat), but the picture keeps showing stream 0.
+Not investigated: BMediaTrack index vs. stream mapping in the ffmpeg reader, or the producer/proxy
+keeping the old supplier's frames. Needed to runtime-test the decoded path of the track-size fix.
+
+## net_server: no address at boot, one CPU at 100%
+
+Seen once on 2026-11-30 on the VM with the udp-unicast-enqueue overlay.
+DHCP_OFFER and DHCP_ACK were received, then "DHCP status = Bad port ID",
+a retry, and net_server spun. Restarting net_server 10 times did not
+reproduce it. Probably not the DHCP deadlock (#1130): that one leaves the
+threads waiting, not spinning. Not investigated (on request).
+
+## WebPositive: saved logins wiped by a second launch or any quit
+
+CredentialsStorage.cpp: both static instances save in their destructor
+without checking fPersistent or fSettingsLoaded. A process that never
+needed a login (normal quit with no auth prompt, or a second launch that
+only forwards its arguments) writes an empty CredentialsStorage; the
+session-only instance also writes "don't remember" logins to the same
+file first. Seen 2026-12-01: the file was rewritten as an empty BMessage
+by a forwarding second launch. Fix: save only from the persistent
+instance, only if loaded and changed (same as webpositive-history-save).
+
+## WebPositive: history order is undefined
+
+BrowsingHistoryItem::operator< is `date < || url <` (not a strict weak
+ordering) and _AddItem inserts at the last index where item < existing,
+so the list order is arbitrary. Anything that assumes it is sorted (the
+old autocomplete grouping) is unreliable. Left alone in
+webpositive-history-save.
+
+## IPv6 multicast (found 2026-12-08 during PR 802 v2 review; re-scoped 2026-12-12)
+Already done by others: janos-szenfner on main (dce7d495f0 ref leak, baa5890da2 template sync incl. ClearStates in
+the destructor, b46e1f100c) and open PR #1183 (deliver_multicast socket refs, IPv4+IPv6 = the close-while-joined
+use-after-free). Open janos PRs in the same file: #1194 (RFC 3678 joins), #1129 (MCAST_* option size).
+- NEW (2026-12-12): virtio_net reopen hang: after ifconfig --delete freed the interface, the re-add hung in the
+  virtio device reopen (no MSI-X line, syslog stops, no panic), 1 of ~22 reopens on VM 108 under an IPv6 flood.
+  ipv6-leave-busy-interface/results-vm108.txt (4-L). Not started; needs a KDL look (bt of ifconfig) next time.
+  2026-12-15, VM 109 (32-bit), stock and with net-receive-lock-order: after `ifconfig --delete /dev/net/virtio/0`
+  the re-add fails every time ("Could not add interface: General system error", 15 tries in 15 s), with and
+  without traffic: 9 of 9 runs with that fix, 8 of 8 readable runs without. Needs a reboot. Not a hang, no lock
+  waiters in KDL. submitted/net-interface-lock-deadlock/readd.sh. Cause not looked for.
+- IP_MULTICAST_IF / IPV6_MULTICAST_IF (2026-12-12): IPv4 getsockopt = PR #1290 (submitted/ipv4-multicast-if-getsockopt/);
+  IPv4 send = #1112 (idumych), IPv6 = issue #1142 (wait for #1112). Original note: setsockopt deletes protocol->multicast_address while
+  the send path (ipv4_send_routed_data / ipv6 send) reads it without any lock -> use-after-free if a send races
+  the option change on the same socket. IPv4 takes sMulticastGroupsLock in setsockopt only, which protects
+  nothing. Both stacks; not started. Check first whether the socket layer serializes send vs setsockopt.
+
+## Interface not freed under a multicast flood (no multicast sockets)
+- 1 of 4 flood-only runs on main (VM 108, 2026-12-08): removed virtio interface never torn down, re-add fails
+  "General system error", network lost. Not group references. Investigate later (buffers holding
+  interface_address refs?).
+- Clue (C5/F2/B6 syslogs): failing runs log exactly one 'virtio_net: acquire_sem(rxDone) failed (Bad semaphore ID)'
+  (device closed) and then no teardown; later deletes have no effect, joins keep working. Removal gets stuck after
+  the device close. Next: Alt+SysRq+D via Proxmox sendkey + vga=std screenshot (snap108.sh) for thread backtraces.
+
+## ShowImage: possible speed-ups (measured 2026-12-09, laptop i7-7700HQ, libjpeg-turbo 3.1.4.1, files in cache)
+- Cold open: 2 MP 0.1 s, 12 MP 0.27 s, 48 MP 0.8 s. App start ~50 ms; JPEG decode is most of it (~100 Mpx/s,
+  single thread, SIMD active); ShowImage's own window work ~4 ms; first draw 15/38/78 ms (2/12/48 MP).
+- Next image: <= 50 ms when preloaded; stepping faster than one decode per picture waits for the decode (by design).
+- Possible improvements, none done:
+  - JPEGTranslator: ask libjpeg-turbo for BGRX directly instead of RGB + own conversion (translate is 10-13% slower
+    than raw libjpeg; raw BGRA output costs ~3%).
+  - First draw of a new big bitmap: app_server's first touch of the memory (2nd draw ~4 ms). Kernel soft-fault cost
+    per page; a fault-around (map neighbouring resident pages) would help every app. Needs its own investigation.
+  - Decode at screen size first (bitmap:maxPixels from the large-images PR): only ~25-35% faster, entropy decoding
+    dominates. EXIF thumbnail as instant preview would be the bigger win for huge photos.
+  - Unexplained: ~1 in 10 48 MP decodes inside ShowImage take 2x (1.3 s); not seen in a standalone decode loop.
+- Not measured: cold disk cache, other formats (PNG/WebP/...), slower machines. Tickets #12205/#11968 not read
+  (dev.haiku-os.org blocks automated fetches).
+
+## Post-quantum cryptography support (user request, 2026-12-12)
+First-pass review done: pqc-review/STATUS (TLS already hybrid X25519MLKEM768 on x86_64/x86_gcc2/arm64; SSH PQ
+on x86_64). Open work, in order:
+- riscv64: openssl3 3.0.14 -> >= 3.5.
+- Package/repo signing: Haiku repos are minisign-signed (Ed25519) but pkgman never verifies; RenkuOS repos unsigned.
+  Step 1 verify repo.minisig in the package kit (OpenSSL can do it, see pqc-review), step 2 add a hybrid
+  ML-DSA signature. SAVED FOR LATER (user 2026-12-12: "no, save for later"); plan in pqc-review/STATUS.
+
+## Performance and scaling audit: open items (perf-audit/README.md)
+- F19 page allocator: thread page faults collapse (VM 109 pagechurn threads 479k -> 35k pages/s); measure on the 8-core laptop (bench/pagechurn.c), then decide on a per-CPU free-page cache.
+- F24 follow-up: registrar timer_thread cost per message (BList::IndexOf over all runners, EventQueue memmove per firing); limits 1000 runners x 10 ms even with #1370.
+- F25 (nice-19 hogs slow program start 15x): decided 2026-12-13 to record only (floor fix starves niced threads; #1274 does not cover it). When #978 or #1105 merges, rerun the shell-loop + forklat test with two nice-19 cspin (results/vm108-f25-sched-kernels.txt).
+
+## MediaPlayer: feature gaps vs VLC / mpv (saved 2026-12-14, user request)
+
+List in mediaplayer-audit/feature-gaps.md. Next step: check each against RenkuOS PRs and upstream Haiku,
+then rank (speed control in the UI looks easiest; hardware decoding the biggest).
+
+## t15585 lead: stress-ng filerace/revio stall stock BFS (from nvmm-audit)
+2026-12-14, reported by nvmm-audit (alan-be): on stock bfs, stress-ng
+--filerace 2 / --revio 2 (30 s, on /boot/home) stall VM 108 and VM 109:
+no KDL, ssh and I/O gone for minutes, checkfs afterwards not done in
+15 min. Logs: alan-be's session scratchpad bfsk/soak-108-stock and
+soak-109-stock. Next: reproduce on VM 108 under a snapshot, take
+thread stacks (bt of the blocked threads, journal and block cache
+state) during the stall; check whether it is the journal-full wait.
+
+## HaikuBench: changes to make it work better on RenkuOS (saved 2026-12-14, user: revisit later)
+https://github.com/atomozero/HaikuBench (main, last push 2026-08-04; author atomozero, who also wrote RenkuOS's
+intel_cpu_thermal). Runs on RenkuOS as is; read only, not built or run. Nothing posted upstream yet: an issue or PR
+there is public under the user's account, so ask first.
+ 1. OS shown as Haiku: GetHaikuVersion() uses uname(), whose sysname RenkuOS libroot hard-codes to "Haiku", so
+    exports say "Haiku hrev60072+2732 ..." and mix with Haiku on leaderboards. Read /boot/system/data/renkuos/build
+    (build/jam/RenkuOSRules; AboutSystem reads it) and report "RenkuOS build N (hrev...)" + a distro JSON field.
+ 2. Temperature only from /dev/power/acpi_thermal/0..7 (MainWindow, TempOverlay, StatsCollector, Bench2DWindow),
+    zone 0 labelled CPU and 1 GPU. Also read power/intel_cpu_thermal (RenkuOS only), pch_thermal, amd_thermal (same
+    "Current Temperature:" text) and label by driver.
+ 3. "Syscall overhead" times system_time(), which on x86 does not enter the kernel: use a real syscall.
+ 4. No pthread_mutex/rwlock contention test, so RenkuOS's #1464/#1465 lock work cannot show; add one.
+ OK as is: accelerant list matches RenkuOS (virtio_gpu.accelerant etc.); recipe builds x86 secondary on gcc2.
+ Minor: Machine ID (CPU|cores|RAM) collides for identical machines.
