@@ -282,6 +282,17 @@ stop workers, media players and network threads in page teardown or
 BWebPage::ShutdownOnce(). Not yet checked whether stock crashes the same
 way (likely: page with video or a worker open, then quit).
 
+## WebPositive: memory grows about 570 MiB a minute on en.wikipedia.org/wiki/BeOS (Haiku #20504)
+Checked 2026-12-21 at the user's request: REPRODUCED on RenkuOS (VM 108, x86_64 nightly hrev60072+3365 built
+2026-12-19, HaikuWebKit 1.10.0-2, saved session moved aside so only that page opened). WebPositive went from
+143 MiB to 1857 MiB in 3 minutes with the page idle (about 9.5 MiB/s), all of it in the malloc "heap" area;
+the main thread (WebCore runs there) used 86 s of CPU in those 3 minutes. Cause not looked into (HaikuWebKit,
+not in this tree). Not checked: other pages, or JavaScript off.
+Same day, Haiku #20478 (MediaPlayer crash on quit under LD_PRELOAD=libroot_debug.so MALLOC_DEBUG=g):
+NOT reproduced on RenkuOS 3365, 12 runs (wav, AAC mkv, FLAC mkv; quit while playing, paused, and after
+the end; HDA audio output). RenkuOS has about 20 Media Kit fixes Haiku lacks; the ticket's crash reports
+were not available to compare.
+
 ## WebPositive: saved logins wiped by a second launch or any quit
 
 CredentialsStorage.cpp: both static instances save in their destructor
