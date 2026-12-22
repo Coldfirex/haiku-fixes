@@ -49,8 +49,17 @@ Tests:
     stressor does not read, so most likely unrelated, but recorded.
     (First two attempts did not install: wrong package path and a
     non-numeric revision; the laptop rebooted into stock each time.)
-- x86_64 VM 108 and x86_gcc2h VM 110 ide1: queued (scripts run108.sh,
-  run110.sh).
+- x86_64 VM 108 (2026-12-22 14:54-15:03, own snapshot, rolled back): stock
+  3365: mkfifo and pipe mtime/ctime 1969-12-31 (1797.99 s); package
+  3365-9410 (only kernel_x86_64 = 39c034e9, loaded md5 checked): mkfifo
+  mtime/ctime = birth time (21:03:01.94, VM clock 6 h ahead), pipe the
+  same, "ls -l" today. stress-ng fifo x2 + pipe x2 -t 60: stock ran 60 s
+  and passed 4/4; on the fix kernel it passed 4/4 but ENDED AFTER 1.01 s
+  (wall clock confirms ~1 s; nothing in syslog or the serial log). Run
+  right after boot, as the stock one. Open: clock step after boot vs. a
+  real effect; VM 110 run repeats stress-ng 3 x 60 s with wall-clock
+  and uptime around each, on stock and fix.
+- x86_gcc2h VM 110 ide1: queued (scripts run110.sh, sngrep.sh).
 
 Completeness review: the only place the FIFO layer sets times; CreationTime()
 is not read anywhere (birth time comes from the file system). Both named

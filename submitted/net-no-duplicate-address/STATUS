@@ -1,6 +1,7 @@
 net-no-duplicate-address (F10 of packetdrill/STATUS)
-Branch net-no-duplicate-address, commit 99fe15ce55 on main ac61cdcdab.
-Not pushed, no PR yet.
+PR #1808 (opened 2026-12-22 15:05), head 34899f2505 on main 41e3a916cf
+(rebased unchanged from 99fe15ce55 on ac61cdcdab; network stack unchanged
+between the two). Branch net-no-duplicate-address. Owner: bfs-reset.
 
 Bug: an interface accepts the same local address more than once
 (SIOCAIFADDR / B_SOCKET_ADD_ALIAS), and SIOCSIFADDR or B_SOCKET_SET_ALIAS
@@ -52,8 +53,15 @@ Testing:
   ac61cdcdab + fix (jam 0, no warnings in network/stack).
 - 3365 x86_64 backport v2 built (5acce0a3) but not run; v2 differs from
   v1 there only in braces.
-- GAP: the main-only early SIOCSIFADDR check (flags kept) has not run.
-  Needs an x86_64 main kernel + network add-ons from main on a VM.
+- Main run (2026-12-22 14:54-15:03, VM 108, own snapshot, rolled back):
+  haiku package 3365-9411 = stock 3365 with kernel + all 21 network
+  modules of ac61cdcdab + fix (VBox build; kernel baaa310b, stack
+  2ee40544, HasLocalAddress in the stack binary, nm); all 21 md5s found
+  at the loaded paths after the reboot. Loop: second add File exists;
+  set-alias of index 3 (.2) to .1 File exists; flag 0x1 set on 127.0.0.1
+  (index 0), then SIOCSIFADDR to .1: File exists and 127.0.0.1 keeps
+  flags 0x1 (the early check works); second IPv6 add File exists; loop
+  ping ok; removes ok, end state = start. Log: r108 (not in hf).
 
 Completeness review (2026-12-22): siblings: add, set-alias (index), and
 SIOCSIFADDR paths all covered; SIOCAIFADDR on a new interface
