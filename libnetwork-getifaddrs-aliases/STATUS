@@ -1,0 +1,59 @@
+libnetwork-getifaddrs-aliases (F9 of packetdrill/STATUS)
+Owner: bfs-reset. Branch libnetwork-getifaddrs-aliases, commit b5ccaa015b
+on main c76a90eefd (not pushed; getifaddrs.cpp unchanged on main since
+then, rebase on the current main before the PR).
+
+Bug: getifaddrs() lists only the first address of each family per
+interface. It builds the list from SIOCGIFCONF and asks SIOCGIFNETMASK /
+SIOCGIFDSTADDR, which all answer for the first address. Addresses added
+with SIOCAIFADDR never appear; a tunnel whose first address is
+unconfigured lists an entry with no address. Found by packetdrill remote
+mode: net_setup_dev_address() uses getifaddrs() to see whether its test
+address is already there, misses it, and adds it again on every run (19
+copies of 10.99.0.2 after the suite). getifaddrs(3) on Linux, FreeBSD,
+NetBSD, OpenBSD and macOS returns one entry per address.
+
+Prior work: none (RenkuOS open + merged PRs "getifaddrs"; RenkuOS main last
+change bf0c6bfb90 2025-03-14; Haiku master same code; AirOS same history;
+R5OS d3bf0a1c9e same SIOCGIFCONF-only code).
+
+Fix: per interface, B_SOCKET_COUNT_ALIASES + B_SOCKET_GET_ALIAS by index
+(as BNetworkInterface does), one entry per address of the requested
+family with its mask and destination from the same reply, walked
+backwards so the list keeps the address order. No address of that family,
+or AF_LINK: the single SIOCGIFCONF entry as before. 1 file, +82 -24.
+
+Tests (details in packetdrill/STATUS, 2026-12-22 09:30-09:55):
+- x86_64 VM 110, installed system-wide (haiku package 3365-9406,
+  libnetwork a3423116, net_server maps it): aliases listed with masks in
+  ifconfig order; tun/0 with an unconfigured first address lists
+  10.99.0.1 (stock: an entry with no address); removal reflected; inet6
+  and AF_LINK entries unchanged; ifconfig output unchanged; getaddrinfo
+  localhost / a public name with and without AI_ADDRCONFIG: same answers;
+  stress-ng 0.21.04 sock/udp/sockpair x2 60 s: passed 6, failed 0. Stock
+  comparison per state (655b6266 via LIBRARY_PATH, loaded image printed).
+- x86_gcc2h (VM 110 ide1, 3092 tree + fix, gcc2, jam 0, 0 warnings;
+  libnetwork 89bf260d vs stock 2c1e1b9c): same states, same results.
+- packetdrill remote mode with the fix: a second run adds no address.
+
+Completeness review (2026-12-22): siblings: AF_INET and AF_INET6 go
+through the alias walk, AF_LINK keeps the old path; the only in-tree
+caller (netresolv getaddrinfo AI_ADDRCONFIG) only checks for a family and
+was tested. Error paths: allocation failure returns -1 with errno
+B_NO_MEMORY and the caller frees the partial list (unchanged contract);
+an alias removed between count and get is skipped; if every address of
+the family vanished, the SIOCGIFCONF entry is used. Lifetimes: each entry
+owns its name and addresses, freed by freeifaddrs(); copy_address() turns
+an empty mask/destination (AF_UNSPEC) into NULL as before. Widths: int32
+index from ifr_count; no off_t/size_t changes. No locks (userland).
+Style: 80 columns, tabs, braces on multi-line conditions.
+
+REVIEW.md: 106 lines (normal review). src/system/libnetwork is not on the
+§4 list (libroot is): userland library class, smoke pass; done on x86_64
+and x86_gcc2h (Tier 1). §1: Signed-off-by + Assisted-by present; no new
+files (no SPDX needed). §9: error paths and lifetimes above; ABI: no
+struct or header change, but the meaning of an exported function changes
+(more entries per interface): the PR must say so explicitly. Endianness /
+alignment: sockaddr_storage cast to sockaddr&, as elsewhere in the file.
+
+Next: rebase on main, PR (with the ABI note and a Revert plan).
