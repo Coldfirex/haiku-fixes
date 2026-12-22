@@ -254,3 +254,18 @@ the AHCI fix PR (its own branch on main) with these t247/t252 numbers.
   (bfs-journal-ioerror, reported to its session). On FAT: v2b 8 lines in 104 s, v2c 8 in 104 s, one every 10 s,
   0 panics: the flood does not happen with v2b or v2c; v2c removes the remaining path.
 - Next: t262 = v2c on 32-bit (VM 109, queued), then push v2c and reply (Kevin's two notes, 12akakor's two points).
+
+## 2026-12-22: v2c pushed
+- t262 (VM 109 x86 gcc2, built on the VM: kernel dc9701d7 = main 4e920a21cf + v1 + v2c + AHCI fix, 0 warnings):
+  blkdebug disk, 4 writers that cut their files, 80 s: 7 lines in 88 s; the last failures 3 s after the writers
+  stopped; checkfs -c exit 0 (0/0/0), 0 panics, rollback verified.
+- t261 rerun (v2c, VM 108 x86_64, FAT, drive_del 15 s in): 8 lines in 104 s, one every 10 s, 0 panics. (The first
+  v2c attempt found no disk: v2b's FAT volume was mounted at boot; the test now unmounts it.)
+- Completeness review of b9605a00dd: B_PARTIAL_WRITE handled as in vm_page_write_modified_page_range(); lastError
+  only from failed pages; the top-of-loop print runs without locks; B_PRIu32 for uint32 (32/64-bit); 80 columns;
+  git diff --check clean; the comment's 3 s wait matches PAGES_FLUSH_DURATION_LOCAL_QUOTA. Merges with main d189dfbbeb.
+- REVIEW.md: kernel change (needs 2 approvals; Kevin approved v1), 2 commits, 130+/16-; tests on both arches and real
+  hardware (v1); revert plan names both commits.
+- Pushed b9605a00dd (lease d599d86ea9); PR body updated (logging bullet, short writes, revert plan, new tests);
+  reply issuecomment-7958879998 to KevinAdams05's two notes and 12akakor's two points.
+- #1757: whichever of #1757/#1774 merges second must keep both the virtual_end condition and B_PARTIAL_WRITE.
