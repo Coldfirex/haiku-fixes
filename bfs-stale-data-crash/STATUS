@@ -162,3 +162,36 @@ all grown files still alive; BFS writes its log far more often than
 ext4's 5 s commit. The flush is a part; the data writes are most of it.
 DECISION NEEDED: accept A's cost, or option B (committed size follows
 written data: no forced writes), or a cheaper A variant.
+
+## Option B (XFS style: the size on disk follows written data), 2026-12-21
+User: "ok try the xfs method" after fix A's cost. Branch bfs-size-after-data
+(local, WIP), diff optionB-v2.diff (6 files, about +550). Design:
+- Inode::WriteBack() writes min(size, fDiskSize) to the inode on disk;
+  fDiskSize only moves up after the data up to it has been written
+  (file_cache_sync), in its own transaction; the log write's existing drive
+  cache flush before the log end moves keeps data before the log entry.
+- a grown inode is listed in the journal with a vnode reference; a size
+  writer thread commits growth older than 5 s every 5 s (by then the page
+  writer has mostly written it); fsync, sync() and unmount (Volume::Sync)
+  commit at once. Deleted files leave the list at once (never written).
+- growth whose data is not in the cache yet (WriteAt between growing and
+  copying, truncate before its zero fill) is marked (BeginFill/EndFill) and
+  not covered; a shrink during a commit skips that inode for that run; an
+  aborted transaction restores the size from before it, not the disk's.
+v1 (commit every 5 s, all growth) VM 109 32-bit, build on the VM from
+76688df9fd: 0 of 10 crash rounds with SECRET (base 4 of 10 earlier),
+checkfs 0/0/0 all; speed.pl one run each: copy +82 %, create +10 %, mix -6 %.
+v2 (only growth older than 5 s) VM 109: 0 of 5 crash rounds with SECRET,
+checkfs 0/0/0 after all 5 + 4 speed runs, 0 panics, 9 VERIFY-OK.
+speed.pl A/B/A/B (ord base ord base), test disk on the spinning-disk storage:
+| run | create | delete | write1g | copy | rmtree | mix |
+| B 1 | 7.05 | 2.09 | 4.56 | 2.45 | 0.51 | 57195 |
+| base 2 | 6.22 | 2.07 | 7.47 | 2.11 | 0.52 | 58483 |
+| B 3 | 6.91 | 2.05 | 7.01 | 2.33 | 0.65 | 57795 |
+| base 4 | 6.10 | 1.92 | 4.42 | 2.15 | 0.51 | 58747 |
+Means: create +13 %, copy +12 %, rmtree +13 %, mix -2 %, delete same,
+write1g noisy. The rest is each new file's inode block written once more
+when its size catches up.
+Crash round 3 of v2: 60 files, all still size 0 on disk after the reset
+(15 s run): data younger than the commit lag is lost, as in stock without
+a log write (stock runs 1-3 showed 0 files).

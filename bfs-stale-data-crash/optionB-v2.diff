@@ -1,0 +1,816 @@
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index a384110b7c..1784200cdc 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -364,7 +364,18 @@ Inode::Inode(Volume* volume, ino_t id)
+ 	fTree(NULL),
+ 	fAttributes(NULL),
+ 	fCache(NULL),
+-	fMap(NULL)
++	fMap(NULL),
++	fDiskSize(0),
++	fUnfilledStart(0),
++	fUnfilledCount(0),
++	fShrinkCount(0),
++	fSizeBeforeTransaction(0),
++	fSizeChanged(false),
++	fNextGrown(NULL),
++	fPreviousGrown(NULL),
++	fGrown(false),
++	fGrownListed(false),
++	fGrownTime(0)
+ {
+ 	PRINT(("Inode::Inode(volume = %p, id = %" B_PRIdINO ") @ %p\n",
+ 		volume, id, this));
+@@ -399,7 +410,18 @@ Inode::Inode(Volume* volume, Transaction& transaction, ino_t id, mode_t mode,
+ 	fTree(NULL),
+ 	fAttributes(NULL),
+ 	fCache(NULL),
+-	fMap(NULL)
++	fMap(NULL),
++	fDiskSize(0),
++	fUnfilledStart(0),
++	fUnfilledCount(0),
++	fShrinkCount(0),
++	fSizeBeforeTransaction(0),
++	fSizeChanged(false),
++	fNextGrown(NULL),
++	fPreviousGrown(NULL),
++	fGrown(false),
++	fGrownListed(false),
++	fGrownTime(0)
+ {
+ 	PRINT(("Inode::Inode(volume = %p, transaction = %p, id = %" B_PRIdINO
+ 		") @ %p\n", volume, &transaction, id, this));
+@@ -442,6 +464,12 @@ Inode::~Inode()
+ {
+ 	PRINT(("Inode::~Inode() @ %p\n", this));
+ 
++	if (fGrown) {
++		// only when the vnodes are freed without their references (a forced
++		// unmount): the size on disk stays behind
++		fVolume->GetJournal(0)->RemoveGrownInode(this);
++	}
++
+ 	file_cache_delete(FileCache());
+ 	file_map_delete(Map());
+ 	delete fTree;
+@@ -528,12 +556,28 @@ Inode::WriteBack(Transaction& transaction)
+ 		return status;
+ 
+ 	memcpy(node.WritableNode(), &Node(), sizeof(bfs_inode));
++
++	if (fCache != NULL) {
++		// The blocks that grew the file hold whatever was on the disk
++		// before, maybe a deleted file's data, until the file's own data
++		// is written: the size on disk only covers what has been written
++		// (see Journal::WriteDataSizes())
++		if (fDiskSize > Size())
++			fDiskSize = Size();
++		if (fDiskSize < Size()) {
++			node.WritableNode()->data.size
++				= HOST_ENDIAN_TO_BFS_INT64(fDiskSize);
++		}
++	}
+ 	return B_OK;
+ }
+ 
+ 
++/*!	Reads the inode from the disk again. If \a size is larger than the size
++	on disk, it is the file's size (see TransactionDone()).
++*/
+ status_t
+-Inode::UpdateNodeFromDisk()
++Inode::UpdateNodeFromDisk(off_t size)
+ {
+ 	NodeGetter node(fVolume);
+ 	status_t status = node.SetTo(this);
+@@ -546,6 +590,10 @@ Inode::UpdateNodeFromDisk()
+ 	memcpy(&fNode, node.Node(), sizeof(bfs_inode));
+ 	fNode.flags &= HOST_ENDIAN_TO_BFS_INT32(INODE_PERMANENT_FLAGS);
+ 
++	fDiskSize = fNode.data.Size();
++	if (size > fDiskSize)
++		fNode.data.size = HOST_ENDIAN_TO_BFS_INT64(size);
++
+ 	if (fCache != NULL)
+ 		file_cache_set_size(fCache, fNode.data.Size());
+ 	if (fMap != NULL) {
+@@ -1681,6 +1729,7 @@ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
+ 
+ 	off_t oldSize = Size();
+ 	status_t status = B_OK;
++	bool filling = false;
+ 
+ 	if ((uint64)pos + (uint64)length > (uint64)oldSize) {
+ 		// let's grow the data stream to the size needed
+@@ -1689,6 +1738,10 @@ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
+ 			*_length = 0;
+ 			writeLocker.Unlock();
+ 		} else {
++			// the new part is not in the file cache before it is written below
++			BeginFill(oldSize);
++			filling = true;
++
+ 			// TODO: In theory we would need to update the file size
+ 			// index here as part of the current transaction - this might
+ 			// just be a bit too expensive, but worth a try.
+@@ -1719,6 +1772,10 @@ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
+ 
+ 	if (transaction.IsStarted())
+ 		WriteLockInTransaction(transaction);
++	if (filling) {
++		WriteLocker fillLocker(fLock);
++		EndFill();
++	}
+ 
+ 	if (status != B_OK)
+ 		RETURN_ERROR(status);
+@@ -1753,6 +1810,25 @@ Inode::FillGapWithZeros(off_t pos, off_t newSize)
+ }
+ 
+ 
++/*!	Tells that the file has grown from \a from, but its data is not in the
++	file cache yet: its size on disk must not grow past \a from before
++	EndFill(). The inode must be write locked for both.
++*/
++void
++Inode::BeginFill(off_t from)
++{
++	if (fUnfilledCount++ == 0 || from < fUnfilledStart)
++		fUnfilledStart = from;
++}
++
++
++void
++Inode::EndFill()
++{
++	fUnfilledCount--;
++}
++
++
+ /*!	Allocates \a length blocks, and clears their contents. Growing
+ 	the indirect and double indirect range uses this method.
+ 	The allocated block_run is saved in "run"
+@@ -2397,6 +2473,12 @@ Inode::SetFileSize(Transaction& transaction, off_t size)
+ 
+ 	T(Resize(this, oldSize, size, false));
+ 
++	if (!fSizeChanged) {
++		// see TransactionDone()
++		fSizeChanged = true;
++		fSizeBeforeTransaction = oldSize;
++	}
++
+ 	// should the data stream grow or shrink?
+ 	status_t status;
+ 	if (size > oldSize) {
+@@ -2406,8 +2488,11 @@ Inode::SetFileSize(Transaction& transaction, off_t size)
+ 			// fails, so we should shrink the stream to its former size
+ 			_ShrinkStream(transaction, oldSize);
+ 		}
+-	} else
++	} else {
++		// see Journal::WriteDataSizes()
++		fShrinkCount++;
+ 		status = _ShrinkStream(transaction, size);
++	}
+ 
+ 	if (status < B_OK)
+ 		return status;
+@@ -2415,6 +2500,11 @@ Inode::SetFileSize(Transaction& transaction, off_t size)
+ 	file_cache_set_size(FileCache(), size);
+ 	file_map_set_size(Map(), size);
+ 
++	if (size > oldSize) {
++		// the size on disk stays behind until the data is written
++		fVolume->GetJournal(0)->AddGrownInode(this);
++	}
++
+ 	return WriteBack(transaction);
+ }
+ 
+@@ -2504,8 +2594,10 @@ Inode::Free(Transaction& transaction)
+ status_t
+ Inode::Sync()
+ {
+-	if (FileCache())
+-		return file_cache_sync(FileCache());
++	if (FileCache()) {
++		// writes the data, and then the size on disk that covers it
++		return fVolume->GetJournal(0)->WriteDataSize(this);
++	}
+ 
+ 	// We may also want to flush the attribute's data stream to
+ 	// disk here... (do we?)
+@@ -2609,14 +2701,21 @@ void
+ Inode::TransactionDone(bool success)
+ {
+ 	if (!success) {
+-		// Revert any changes made to the cached bfs_inode
++		// Revert any changes made to the cached bfs_inode. A file's size on
++		// disk can be behind its size (see WriteBack()), so that one is
++		// restored from before the transaction.
++		off_t size = -1;
++		if (fCache != NULL) {
++			size = fSizeChanged ? fSizeBeforeTransaction : Size();
++		}
+ 		// TODO: return code gets eaten
+-		UpdateNodeFromDisk();
++		UpdateNodeFromDisk(size);
+ 
+ 		// The indices are reverted as well
+ 		fOldSize = fTransactionOldSize;
+ 		fOldLastModified = fTransactionOldLastModified;
+ 	}
++	fSizeChanged = false;
+ }
+ 
+ 
+@@ -2626,9 +2725,14 @@ Inode::RemovedFromTransaction()
+ 	Node().flags &= ~HOST_ENDIAN_TO_BFS_INT32(INODE_IN_TRANSACTION);
+ 
+ 	// See AddInode() why we do this here
+-	if ((Flags() & INODE_DELETED) != 0)
++	if ((Flags() & INODE_DELETED) != 0) {
+ 		fVolume->RemovedInodes().Add(this);
+ 
++		// a deleted file's size on disk does not matter any more
++		if (fCache != NULL)
++			fVolume->GetJournal(0)->DeletedGrownInode(this);
++	}
++
+ 	rw_lock_write_unlock(&Lock());
+ 
+ 	if (!fVolume->IsInitializing() && this != fVolume->IndicesNode())
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.h b/src/add-ons/kernel/file_systems/bfs/Inode.h
+index 0f55ced15a..5f19416e8d 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.h
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.h
+@@ -49,7 +49,7 @@ public:
+ 			recursive_lock&		SmallDataLock() { return fSmallDataLock; }
+ 
+ 			status_t			WriteBack(Transaction& transaction);
+-			status_t			UpdateNodeFromDisk();
++			status_t			UpdateNodeFromDisk(off_t size = -1);
+ 
+ 			bool				IsContainer() const
+ 									{ return S_ISDIR(Mode()); }
+@@ -149,6 +149,8 @@ public:
+ 			status_t			WriteAt(Transaction& transaction, off_t pos,
+ 									const uint8* buffer, size_t* length);
+ 			status_t			FillGapWithZeros(off_t oldSize, off_t newSize);
++			void				BeginFill(off_t from);
++			void				EndFill();
+ 
+ 			status_t			SetFileSize(Transaction& transaction,
+ 									off_t size);
+@@ -220,6 +222,7 @@ private:
+ 
+ 	friend class AttributeIterator;
+ 	friend class InodeAllocator;
++	friend class Journal;
+ 
+ 			// small_data access methods
+ 			status_t			_MakeSpaceForSmallData(Transaction& transaction,
+@@ -283,6 +286,29 @@ private:
+ 				// we need those values to ensure we will remove
+ 				// the correct keys from the indices
+ 
++			off_t				fDiskSize;
++				// the size in the inode on disk: the data up to there is on
++				// the disk; Size() is ahead until the data that grew the
++				// file has been written (see Journal::WriteDataSizes())
++			off_t				fUnfilledStart;
++			int32				fUnfilledCount;
++				// a growth from fUnfilledStart whose data is not in the
++				// file cache yet (see BeginFill())
++			int32				fShrinkCount;
++			off_t				fSizeBeforeTransaction;
++			bool				fSizeChanged;
++				// the size to restore if a transaction is aborted: the
++				// disk has fDiskSize, not the size before the transaction
++			Inode*				fNextGrown;
++			Inode*				fPreviousGrown;
++			bool				fGrown;
++			bool				fGrownListed;
++			bigtime_t			fGrownTime;
++				// fGrown: holds a vnode reference while the size on disk is
++				// behind; fGrownListed: in the journal's list of those
++				// (both guarded by the journal's fGrownLock); fGrownTime: when
++				// the part not on disk yet began to grow
++
+ 			mutable recursive_lock fSmallDataLock;
+ 			SinglyLinkedList<AttributeIterator> fIterators;
+ };
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+index 573148c5c9..f2b2ec631f 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+@@ -15,6 +15,12 @@
+ #include "Inode.h"
+ 
+ 
++static const bigtime_t kDataSizeWriteInterval = 5000000;
++	// how long the size on disk of a grown file can stay behind its data
++static const int32 kDataSizeBatch = 64;
++	// inodes per transaction of WriteDataSizes()
++
++
+ struct run_array {
+ 	int32		count;
+ 	int32		max_runs;
+@@ -407,21 +413,44 @@ Journal::Journal(Volume* volume)
+ 	fUsed(0),
+ 	fUnwrittenTransactions(0),
+ 	fHasSubtransaction(false),
+-	fSeparateSubTransactions(false)
++	fSeparateSubTransactions(false),
++	fGrownInodes(NULL),
++	fDeletedGrown(NULL),
++	fDeletedGrownCount(0),
++	fDeletedGrownSize(0)
+ {
+ 	recursive_lock_init(&fLock, "bfs journal");
+ 	mutex_init(&fEntriesLock, "bfs journal entries");
++	mutex_init(&fSizeWriterLock, "bfs size writer");
++	mutex_init(&fGrownLock, "bfs grown inodes");
+ 
+ 	fLogFlusherSem = create_sem(0, "bfs log flusher");
+ 	fLogFlusher = spawn_kernel_thread(&Journal::_LogFlusher, "bfs log flusher",
+ 		B_NORMAL_PRIORITY, this);
+ 	if (fLogFlusher > 0)
+ 		resume_thread(fLogFlusher);
++
++	fSizeWriterSem = create_sem(0, "bfs size writer");
++	fSizeWriter = spawn_kernel_thread(&Journal::_SizeWriter, "bfs size writer",
++		B_NORMAL_PRIORITY, this);
++	if (fSizeWriter > 0)
++		resume_thread(fSizeWriter);
+ }
+ 
+ 
+ Journal::~Journal()
+ {
++	sem_id sizeWriter = fSizeWriterSem;
++	fSizeWriterSem = -1;
++	delete_sem(sizeWriter);
++	wait_for_thread(fSizeWriter, NULL);
++
++	// The vnodes are gone by now; Volume::Sync() put their references, unless
++	// the volume is forcibly unmounted
++	free(fDeletedGrown);
++	mutex_destroy(&fSizeWriterLock);
++	mutex_destroy(&fGrownLock);
++
+ 	FlushLogAndBlocks();
+ 
+ 	recursive_lock_destroy(&fLock);
+@@ -1276,6 +1305,365 @@ Journal::MoveLog(block_run newLog)
+ }
+ 
+ 
++//	#pragma mark - sizes on disk of grown files
++
++
++/*!	The blocks that grow a file hold whatever was on the disk before, often
++	the data of a deleted file, until the file's own data is written. The
++	file cache writes that data later than the log entry that gives the
++	blocks to the file, so a crash in between left the old data in the file.
++	Instead, the size in the inode on disk stays behind (see
++	Inode::WriteBack()), and only moves up to data that has been written:
++	the size writer thread does that every kDataSizeWriteInterval, and
++	fsync(), sync() and unmounting do it at once. The log entry that has the
++	new size is written after the data then, and the drive cache flush
++	before the log end moves makes that order hold on the disk, too.
++	A file deleted in between costs nothing: its data is never written.
++
++	Each inode in the list (or taken from it by WriteDataSizes()) holds a
++	reference to its vnode, so that its size cannot be lost with it.
++*/
++
++
++/*!	Called by Inode::SetFileSize() when a file grows; the inode is write
++	locked, in a transaction.
++*/
++void
++Journal::AddGrownInode(Inode* inode)
++{
++	if (inode->FileCache() == NULL || inode->IsDeleted()
++		|| fVolume->IsInitializing()) {
++		return;
++	}
++
++	{
++		MutexLocker locker(fGrownLock);
++		if (inode->fGrown)
++			return;
++
++		inode->fGrown = true;
++		inode->fGrownTime = system_time();
++		_LinkGrown(inode);
++	}
++
++	// No one can put this reference before the inode is unlocked (see
++	// _KeepOrPutGrown())
++	acquire_vnode(fVolume->FSVolume(), inode->ID());
++}
++
++
++/*!	Called when a deleted inode leaves its transaction (it is still write
++	locked): the size on disk of a deleted file does not matter, and its
++	reference must go, so that the file can be freed (with its data, which
++	is never written).
++*/
++void
++Journal::DeletedGrownInode(Inode* inode)
++{
++	MutexLocker locker(fGrownLock);
++	if (!inode->fGrown || !inode->fGrownListed) {
++		// not grown, or WriteDataSizes() has it and puts it
++		return;
++	}
++
++	if (fDeletedGrownCount == fDeletedGrownSize) {
++		int32 size = fDeletedGrownSize > 0 ? fDeletedGrownSize * 2 : 32;
++		ino_t* ids = (ino_t*)realloc(fDeletedGrown, size * sizeof(ino_t));
++		if (ids == NULL) {
++			// WriteDataSizes() puts it
++			return;
++		}
++		fDeletedGrown = ids;
++		fDeletedGrownSize = size;
++	}
++
++	_UnlinkGrown(inode);
++	inode->fGrown = false;
++	fDeletedGrown[fDeletedGrownCount++] = inode->ID();
++	locker.Unlock();
++
++	// the size writer puts the reference: this is still in the transaction
++	release_sem_etc(fSizeWriterSem, 1, B_DO_NOT_RESCHEDULE);
++}
++
++
++/*!	Called when the inode is destroyed while it still has a reference here,
++	which only happens when the volume is forcibly unmounted.
++*/
++void
++Journal::RemoveGrownInode(Inode* inode)
++{
++	MutexLocker locker(fGrownLock);
++	if (inode->fGrownListed)
++		_UnlinkGrown(inode);
++	inode->fGrown = false;
++}
++
++
++/*!	fsync(): writes the file's data, and then its size on disk. */
++status_t
++Journal::WriteDataSize(Inode* inode)
++{
++	bool failed;
++	return _WriteDataSizes(&inode, 1, true, &failed);
++}
++
++
++/*!	Writes the data of the grown files, and then their sizes on disk: of
++	all of them, or (for the size writer) of those that grew at least
++	kDataSizeWriteInterval ago. By then, the page writer has mostly written
++	their data, and files that only live shortly are deleted.
++*/
++status_t
++Journal::WriteDataSizes(bool all)
++{
++	MutexLocker writerLocker(fSizeWriterLock);
++
++	_PutDeletedGrown();
++
++	// Take the whole list; the inodes keep their references
++	Inode* list;
++	{
++		MutexLocker locker(fGrownLock);
++		list = fGrownInodes;
++		fGrownInodes = NULL;
++		for (Inode* inode = list; inode != NULL; inode = inode->fNextGrown)
++			inode->fGrownListed = false;
++	}
++
++	bigtime_t grownBefore = all
++		? B_INFINITE_TIMEOUT : system_time() - kDataSizeWriteInterval;
++	status_t result = B_OK;
++	while (list != NULL) {
++		Inode* inodes[kDataSizeBatch];
++		bool failed[kDataSizeBatch];
++		int32 count = 0;
++		while (list != NULL && count < kDataSizeBatch) {
++			inodes[count++] = list;
++			list = list->fNextGrown;
++		}
++
++		status_t status = _WriteDataSizes(inodes, count, false, failed,
++			grownBefore);
++		if (status != B_OK && result == B_OK)
++			result = status;
++
++		_KeepOrPutGrown(inodes, count, failed);
++	}
++
++	return result;
++}
++
++
++void
++Journal::_LinkGrown(Inode* inode)
++{
++	inode->fPreviousGrown = NULL;
++	inode->fNextGrown = fGrownInodes;
++	if (fGrownInodes != NULL)
++		fGrownInodes->fPreviousGrown = inode;
++	fGrownInodes = inode;
++	inode->fGrownListed = true;
++}
++
++
++void
++Journal::_UnlinkGrown(Inode* inode)
++{
++	if (inode->fPreviousGrown != NULL)
++		inode->fPreviousGrown->fNextGrown = inode->fNextGrown;
++	else
++		fGrownInodes = inode->fNextGrown;
++	if (inode->fNextGrown != NULL)
++		inode->fNextGrown->fPreviousGrown = inode->fPreviousGrown;
++
++	inode->fNextGrown = inode->fPreviousGrown = NULL;
++	inode->fGrownListed = false;
++}
++
++
++/*!	Writes the data of the \a inodes (all of it when \a sync is \c true,
++	else only of those that grew), and then, in one transaction, the size on
++	disk of each up to the data that has been written. The caller holds
++	references to the inodes. \a failed tells which data could not be
++	written.
++*/
++status_t
++Journal::_WriteDataSizes(Inode** inodes, int32 count, bool sync,
++	bool* failed, bigtime_t grownBefore)
++{
++	off_t sizes[kDataSizeBatch];
++	int32 shrinks[kDataSizeBatch];
++	bool grown = false;
++	status_t result = B_OK;
++
++	ASSERT(count <= kDataSizeBatch);
++
++	// The data first. The inodes must not be locked meanwhile: the file
++	// cache's I/O locks them.
++	for (int32 i = 0; i < count; i++) {
++		Inode* inode = inodes[i];
++		sizes[i] = -1;
++		failed[i] = false;
++
++		if (inode->fGrownTime > grownBefore) {
++			// it stays in the list until the next run
++			continue;
++		}
++
++		off_t size;
++		{
++			InodeReadLocker locker(inode);
++
++			// The data of a growth is in the file cache, or written, from
++			// here on, unless it is still being copied there
++			size = inode->Size();
++			if (inode->fUnfilledCount > 0 && inode->fUnfilledStart < size)
++				size = inode->fUnfilledStart;
++			if (inode->IsDeleted() || size <= inode->fDiskSize)
++				size = -1;
++			shrinks[i] = inode->fShrinkCount;
++		}
++		if (!sync) {
++			// (taken from the list: no one else uses it) a growth from now
++			// on waits for the next run
++			inode->fGrownTime = system_time();
++		}
++		if (size < 0 && !sync)
++			continue;
++
++		status_t status = file_cache_sync(inode->FileCache());
++		if (status != B_OK) {
++			dprintf("bfs: could not write the data of inode %" B_PRIdINO
++				": %s\n", inode->ID(), strerror(status));
++			failed[i] = true;
++			if (result == B_OK)
++				result = status;
++			continue;
++		}
++
++		sizes[i] = size;
++		if (size >= 0)
++			grown = true;
++	}
++
++	if (!grown || fVolume->IsReadOnly())
++		return result;
++
++	// Then the sizes that cover it
++	Transaction transaction;
++	status_t status = transaction.Start(fVolume, inodes[0]->BlockNumber());
++	if (status != B_OK)
++		return status;
++
++	for (int32 i = 0; i < count; i++) {
++		Inode* inode = inodes[i];
++		if (sizes[i] < 0)
++			continue;
++
++		inode->WriteLockInTransaction(transaction);
++
++		// After a shrink, the blocks may belong to the file again with data
++		// that is not written yet; the next run catches up
++		if (inode->IsDeleted() || inode->fShrinkCount != shrinks[i])
++			continue;
++
++		off_t size = min_c(sizes[i], inode->Size());
++		if (size <= inode->fDiskSize)
++			continue;
++
++		inode->fDiskSize = size;
++		status = inode->WriteBack(transaction);
++		if (status != B_OK) {
++			// the transaction is aborted, and fDiskSize read again
++			return status;
++		}
++	}
++
++	status = transaction.Done();
++	return result != B_OK ? result : status;
++}
++
++
++/*!	Puts the inodes whose size on disk has caught up (or that are deleted,
++	or whose data could not be written), and lists the others again.
++*/
++void
++Journal::_KeepOrPutGrown(Inode** inodes, int32 count, bool* failed)
++{
++	for (int32 i = 0; i < count; i++) {
++		Inode* inode = inodes[i];
++		bool put;
++		{
++			// (a growth adds the inode with it write locked)
++			InodeReadLocker locker(inode);
++			MutexLocker _(fGrownLock);
++
++			put = failed[i] || inode->IsDeleted()
++				|| inode->fDiskSize >= inode->Size();
++			if (put)
++				inode->fGrown = false;
++			else
++				_LinkGrown(inode);
++		}
++
++		if (put)
++			put_vnode(fVolume->FSVolume(), inode->ID());
++	}
++}
++
++
++void
++Journal::_PutDeletedGrown()
++{
++	ino_t* ids;
++	int32 count;
++	{
++		MutexLocker locker(fGrownLock);
++		ids = fDeletedGrown;
++		count = fDeletedGrownCount;
++		fDeletedGrown = NULL;
++		fDeletedGrownCount = 0;
++		fDeletedGrownSize = 0;
++	}
++
++	for (int32 i = 0; i < count; i++)
++		put_vnode(fVolume->FSVolume(), ids[i]);
++
++	free(ids);
++}
++
++
++/*static*/ status_t
++Journal::_SizeWriter(void* _journal)
++{
++	Journal* journal = (Journal*)_journal;
++	bigtime_t next = system_time() + kDataSizeWriteInterval;
++
++	while (true) {
++		status_t status = acquire_sem_etc(journal->fSizeWriterSem, 1,
++			B_ABSOLUTE_TIMEOUT, next);
++		if (status != B_OK && status != B_TIMED_OUT) {
++			// the journal is going away
++			break;
++		}
++
++		if (status == B_OK) {
++			// files were deleted
++			MutexLocker locker(journal->fSizeWriterLock);
++			journal->_PutDeletedGrown();
++		}
++
++		if (system_time() >= next) {
++			journal->WriteDataSizes(false);
++			next = system_time() + kDataSizeWriteInterval;
++		}
++	}
++
++	return B_OK;
++}
++
++
+ //	#pragma mark - debugger commands
+ 
+ 
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.h b/src/add-ons/kernel/file_systems/bfs/Journal.h
+index 778eeed431..b1485f6987 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.h
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.h
+@@ -47,6 +47,13 @@ public:
+ 			void			LogResized();
+ 			bool			IsEmpty();
+ 
++			// the size on disk of files that grew (see Inode::WriteBack())
++			void			AddGrownInode(Inode* inode);
++			void			DeletedGrownInode(Inode* inode);
++			void			RemoveGrownInode(Inode* inode);
++			status_t		WriteDataSize(Inode* inode);
++			status_t		WriteDataSizes(bool all = true);
++
+ #ifdef BFS_DEBUGGER_COMMANDS
+ 			void			Dump();
+ #endif
+@@ -69,6 +76,16 @@ private:
+ 								void* _journal);
+ 	static	status_t		_LogFlusher(void* _journal);
+ 
++			void			_LinkGrown(Inode* inode);
++			void			_UnlinkGrown(Inode* inode);
++			status_t		_WriteDataSizes(Inode** inodes, int32 count,
++								bool sync, bool* failed,
++								bigtime_t grownBefore = B_INFINITE_TIMEOUT);
++			void			_KeepOrPutGrown(Inode** inodes, int32 count,
++								bool* failed);
++			void			_PutDeletedGrown();
++	static	status_t		_SizeWriter(void* _journal);
++
+ private:
+ 			Volume*			fVolume;
+ 			recursive_lock	fLock;
+@@ -86,6 +103,15 @@ private:
+ 
+ 			thread_id		fLogFlusher;
+ 			sem_id			fLogFlusherSem;
++
++			mutex			fSizeWriterLock;
++			mutex			fGrownLock;
++			Inode*			fGrownInodes;
++			ino_t*			fDeletedGrown;
++			int32			fDeletedGrownCount;
++			int32			fDeletedGrownSize;
++			thread_id		fSizeWriter;
++			sem_id			fSizeWriterSem;
+ };
+ 
+ 
+diff --git a/src/add-ons/kernel/file_systems/bfs/Volume.cpp b/src/add-ons/kernel/file_systems/bfs/Volume.cpp
+index 9ece879163..93e4107a6e 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Volume.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Volume.cpp
+@@ -320,6 +320,8 @@ Volume::Unmount()
+ status_t
+ Volume::Sync()
+ {
++	// the sizes on disk of grown files catch up with their data first
++	fJournal->WriteDataSizes();
+ 	return fJournal->FlushLogAndBlocks();
+ }
+ 
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index 4a2c05da64..5c48dd17c5 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -944,9 +944,13 @@ bfs_write_stat(fs_volume* _volume, fs_vnode* _node, const struct stat* stat,
+ 		if ((mask & B_STAT_SIZE_INSECURE) == 0) {
+ 			// We must not keep the inode locked during a write operation,
+ 			// or else we might deadlock.
++			// Until the zeros are in the file cache, the size on disk must
++			// not cover the new blocks.
++			inode->BeginFill(oldSize);
+ 			rw_lock_write_unlock(&inode->Lock());
+ 			inode->FillGapWithZeros(oldSize, inode->Size());
+ 			rw_lock_write_lock(&inode->Lock());
++			inode->EndFill();
+ 		}
+ 
+ 		if (!inode->IsDeleted()) {
