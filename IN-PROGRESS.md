@@ -665,6 +665,8 @@ fixed; check RenkuOS/Haiku/forks first. Likely direction: defer the final put_vn
 - virtio_scsi: one request at a time with 2 LUNs (0c26036d05, hf virtio-scsi-one-request/): not submitted; stock
   rerun q253f queued on VM 109, then REVIEW.md and PR (needs #1613, merged).
 - bfs-short-growing-write: see the "short or failed write past the end" entry above (owner now nvmm-audit); t273 queued.
+- #1558 vfs-disconnected-fd-close (put_fd race; head 9670f75f3e, approved 1/2 by DruSatori): owner nvmm-audit, no change
+  planned. bfs-reset stacks the #1801 rework on it (the select_fd() recheck goes in #1801); tell them before any #1558 push.
 
 ## stress-ng runs sometimes end after 1 s instead of -t 60 right after boot (found 2026-12-22, bfs-reset)
 Seen on stock 3365 on the laptop (1 of 10 boots) and with the #1809 kernel (laptop 2 of 12, VM 108 once): `stress-ng --fifo 2 --pipe 2 -t 60` as the first run after boot; every instance exits after 1 bogo op and reports success, wall clock confirms ~1 s. Logs in submitted/fifo-time-usecs/STATUS (2026-12-22 15:36). Not looked at yet (clock step after boot vs. stress-ng's time check). Not claimed.
