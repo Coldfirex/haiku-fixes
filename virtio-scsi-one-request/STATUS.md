@@ -19,5 +19,8 @@ same trylock/B_BUSY in VirtioSCSIRequest::Start().
   controller per disk 0 of 3.
 - Build: VBox x86_64, virtio_scsi 5ffa7162, 0 warnings; objdump: PathInquiry stores the constant 1 (stock reads
   fConfig.cmd_per_lun).
-- t251 (same as t250 LUN 0+1, with the fix), 3 runs: running.
-Next: 32-bit run (VM 109), REVIEW.md, PR.
+- t251 (same as t250 LUN 0+1, with the fix; loaded md5 virtio_scsi 5ffa7162, kernel 8c6025fe, bfs aa89604a), 3 runs:
+  0 of 3 hung (stock driver: 3 of 3). stress-ng failed 0, copies 64-82 per volume, 0 bad; full checkfs 0/0/0 both
+  volumes each run; 0 PANIC; rolled back, volumes freed.
+Next: t253 32-bit (VM 109, queued): stock vs fix virtio_scsi on stock 3092, LUN 0+1, 1 GiB raw read speed + load x2
+  each; then REVIEW.md, PR.

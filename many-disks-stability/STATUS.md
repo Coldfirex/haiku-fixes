@@ -113,7 +113,7 @@ bfs aa89604a, scsi be3efff6, all three proven loaded (md5). Same 9 extra 2 GiB d
   hung 3 of 3; one controller per disk (virtio-scsi-single) 0 of 3 (stress-ng failed 0, the only bad copies were cp
   ENOSPC near full, counts match; full checkfs 0/0/0 on all volumes; 0 PANIC). So two devices on one virtio-scsi
   controller are the trigger. #1613 is not the cause: main already scans LUN 1 when LUN 0 exists.
-- Next: t251 = t250 (LUN 0+1) with the fix 0c26036d05 (virtio_scsi 5ffa7162), 3 runs; then a 32-bit run and the PR.
+- t251 (LUN 0+1 with the fix 0c26036d05): 0 of 3 hung; clean (see virtio-scsi-one-request/STATUS.md). 32-bit run next.
 
 ## USB phase, laptop (real hardware, x86_64, stock 2732), 2026-12-18
 BFS volume "pwsoak" on the 2 TB Seagate USB disk (usb_disk driver), in a directory on the existing volume (no mkfs):
