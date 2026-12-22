@@ -1,0 +1,138 @@
+From e89fc9da3f1ba42e5dfd21193a370def96ee922d Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 21 Dec 2026 23:58:57 -0600
+Subject: [PATCH] network/stack: give a route the address on its gateway's
+ subnet
+
+A route added with SIOCADDRT ("route add", or the net_server's default
+route) always got the interface's first IPv4 address, whatever the
+gateway. That address gives the source of what the route sends, so:
+
+- an interface whose first address is not configured yet, with the
+  real address added later (SIOCAIFADDR, as packetdrill does), sent
+  through the route with the source 0.0.0.0;
+- an interface with addresses on two subnets sent through a gateway on
+  the second subnet with the address of the first one.
+
+RFC 1122 3.2.1.3 allows 0.0.0.0 as a source only while a host learns its
+address. Linux picks the address whose subnet holds the gateway
+(inet_select_addr()), and the BSDs do the same (ifa_ifwithnet()).
+
+Interface::AddressForRoute() now picks, for IPv4, the configured
+address whose subnet holds the gateway, else the first configured one;
+when there is none, and for IPv6, which selects its source per
+destination, it returns the first address as before. SIOCDELRT uses
+the same choice and falls back to the interface's other addresses, since
+they may have changed since the route was added.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/network/stack/interfaces.cpp       | 39 +++++++++++++++++++
+ src/add-ons/kernel/network/stack/interfaces.h |  2 +
+ src/add-ons/kernel/network/stack/routes.cpp   | 18 ++++++++-
+ 3 files changed, 58 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/network/stack/interfaces.cpp b/src/add-ons/kernel/network/stack/interfaces.cpp
+index e908c3cdb0..7f205c12e2 100644
+--- a/src/add-ons/kernel/network/stack/interfaces.cpp
++++ b/src/add-ons/kernel/network/stack/interfaces.cpp
+@@ -612,6 +612,45 @@ Interface::FirstUnconfiguredForFamily(int family)
+ }
+ 
+ 
++/*!	Returns a reference to the address of this interface that a route
++	through \a gateway in \a domain uses as its source: for IPv4 the
++	configured address whose subnet holds the gateway, else the first
++	configured one; else, and always for IPv6 (which chooses its source for
++	each destination, see SourceAddressForDestination()), the first address
++	of the family, which may be unconfigured.
++*/
++InterfaceAddress*
++Interface::AddressForRoute(net_domain* domain, const sockaddr* gateway)
++{
++	RecursiveLocker locker(fLock);
++
++	InterfaceAddress* configured = NULL;
++	if (domain->family == AF_INET) {
++		AddressList::Iterator iterator = fAddresses.GetIterator();
++		while (InterfaceAddress* address = iterator.Next()) {
++			if (address->domain != domain || !address->LocalIsDefined())
++				continue;
++
++			if (gateway != NULL && gateway->sa_family == AF_INET
++				&& address->mask != NULL
++				&& domain->address_module->equal_masked_addresses(
++					address->local, gateway, address->mask)) {
++				address->AcquireReference();
++				return address;
++			}
++			if (configured == NULL)
++				configured = address;
++		}
++	}
++
++	if (configured == NULL)
++		configured = _FirstForFamily(domain->family);
++	if (configured != NULL)
++		configured->AcquireReference();
++	return configured;
++}
++
++
+ /*!	Returns a reference to the InterfaceAddress that has the specified
+ 	\a destination address.
+ */
+diff --git a/src/add-ons/kernel/network/stack/interfaces.h b/src/add-ons/kernel/network/stack/interfaces.h
+index fe3ddbd940..f1f5eefab6 100644
+--- a/src/add-ons/kernel/network/stack/interfaces.h
++++ b/src/add-ons/kernel/network/stack/interfaces.h
+@@ -126,6 +126,8 @@ public:
+ 
+ 			InterfaceAddress*	FirstForFamily(int family);
+ 			InterfaceAddress*	FirstUnconfiguredForFamily(int family);
++			InterfaceAddress*	AddressForRoute(net_domain* domain,
++									const sockaddr* gateway);
+ 			InterfaceAddress*	AddressForDestination(net_domain* domain,
+ 									const sockaddr* destination);
+ 			InterfaceAddress*	SourceAddressForDestination(net_domain* domain,
+diff --git a/src/add-ons/kernel/network/stack/routes.cpp b/src/add-ons/kernel/network/stack/routes.cpp
+index bf8cb33ca7..6b1f0e5ed0 100644
+--- a/src/add-ons/kernel/network/stack/routes.cpp
++++ b/src/add-ons/kernel/network/stack/routes.cpp
+@@ -434,8 +434,10 @@ control_routes(struct net_interface* _interface, net_domain* domain,
+ 					!= B_OK)
+ 				return status;
+ 
++			// The address gives the source of what the route sends: an
++			// unconfigured first address would make it 0.0.0.0.
+ 			InterfaceAddress* address
+-				= interface->FirstForFamily(domain->family);
++				= interface->AddressForRoute(domain, route.gateway);
+ 
+ 			route.mtu = entry.mtu;
+ 			route.flags = entry.flags;
+@@ -446,6 +448,20 @@ control_routes(struct net_interface* _interface, net_domain* domain,
+ 			else
+ 				status = remove_route(domain, &route);
+ 
++			// The addresses may have changed since the route was added, so
++			// it may have another address of this interface.
++			for (size_t i = 0; option == SIOCDELRT
++					&& status == B_ENTRY_NOT_FOUND; i++) {
++				InterfaceAddress* other = interface->AddressAt(i);
++				if (other == NULL)
++					break;
++				if (other != address && other->domain == domain) {
++					route.interface_address = other;
++					status = remove_route(domain, &route);
++				}
++				other->ReleaseReference();
++			}
++
+ 			if (address != NULL)
+ 				address->ReleaseReference();
+ 			return status;
+-- 
+2.56.1.windows.2
+
