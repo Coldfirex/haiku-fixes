@@ -1,0 +1,87 @@
+drivesetup-keyboard: DriveSetup fully usable from the keyboard (user request 2026-12-21:
+first install with a dead mouse/trackpad). Owner: bfs-reset. Branch drivesetup-keyboard
+(2 commits on main 4e920a21cf): 0001 slider keys, 0002 dialogs. PR text: PR.md.
+
+## Prior work (checked 2026-12-21, before writing code)
+RenkuOS PRs/issues (open and merged): nothing on DriveSetup keyboard use (#965, #1253,
+#353, #351 touch DriveSetup, none the keyboard). Haiku: ticket #17231 open ("can't issue
+keybinds to Create/Format, Disk and Partition menus only by mouse"), #4746 old and fixed;
+dev.haiku-os.org blocks automated fetches, found through a web search. haiku/master:
+AbstractParametersPanel.cpp, CreateParametersPanel.cpp, Support.cpp identical to RenkuOS
+main. R5OS: no DriveSetup change. air/OS: "change partition type", "remove trailing
+space", #1253's fix; nothing on the keyboard.
+
+## Keyboard walk-through, stock (VM 108, x86_64 3365, 2026-12-21)
+Works: Alt+Esc opens the menu bar, arrows through menus and submenus (Initialize, Format);
+Alt+C/D/M/U/E; list arrows; alerts: Tab moves to the other button, Space presses it,
+Enter = default (Cancel on destructive alerts); dialogs: Tab order, Space opens pop-ups,
+arrows pick, Enter = OK, Escape = Cancel; Installer Tab to "Set up partitions...", Space
+starts DriveSetup and it gets the focus.
+Broken (fixed by the branch):
+1. Create/Format/Change/Resize dialogs open with nothing focused.
+2. Escape in an open pop-up menu of a dialog cancels the whole dialog (the panel's
+   EscapeFilter runs before the menu bar, which steals the focus while tracking).
+3. Create slider: key step int32(1 MiB * kMaxSliderLimit / (size/granule)) overflows,
+   one key press throws the slider to an end.
+4. SizeSlider::SetValue() set fSize after BSlider::SetValue() redrew the label: label
+   lags one step behind.
+5. Create's size field has no label or unit (MiB).
+Not fixed here (follow-ups, see TODO):
+- From a fresh start the first Down in the disk list selects row 2 (BColumnListView
+  focus row starts at row 0). On VM 109 this put Initialize on the boot disk; DriveSetup
+  stopped at "The partition cannot be unmounted", nothing written. Shared
+  libcolumnlistview: separate change.
+- After Create the list has no selection; the next Down starts from the top.
+- The RenkuOS-only "Set this disk up for booting Haiku?" alert (MainWindow.cpp, from
+  #133) says Haiku.
+- No keyboard key for the list's context menu (all its items are in the Partition menu).
+Side finding: VM 108 shows "Be File System" ~40 times in Format, VM 109 too: each test bfs
+add-on in ~/config/non-packaged/add-ons/kernel/file_systems (45 / 29 of them, other
+sessions' A/B binaries) registers as its own disk system. VBox lists BFS once. Not a bug.
+
+## Test method
+qm sendkey for keys, qm monitor screendump -> PPM -> PNG (python on the Proxmox host;
+Haiku's own screenshot tool returned black frames on the virtio display), crops of the
+dialogs in evidence/. DriveSetup built outside the tree against the installed devel
+package (g++ + libcolumnlistview.a, libshared.a, liblocalestub.a, rc, xres); src/apps/
+drivesetup is identical in 76688df9fd (build 3365) and main. Source md5 checked on the
+build machine against the branch before each run. Snapshot ds-claude before, rollback
+and delete after, on both VMs.
+
+## Results, final branch (2026-12-21)
+x86_64, VM 108, 3365, binary 70ba7c4e (VBox gcc 15.3, 0 warnings): Initialize GPT on
+the scratch disk, Create opens with "Size in MiB:" focused and selected; 1024 + Right =
+1065 MiB, label 1.04 GiB; Escape in the type menu closes only the menu; Enter creates;
+Format opens with the name selected; Resize opens with the size field selected, two
+Right = 1065 -> 1125 MiB, Enter, confirm: 1.10 GiB; checkfs 0/0/0 exit 0.
+32-bit, VM 109, 3092, binary d0dcc080 (gcc 2.95.3, only the old multi-character
+constant warnings): the same, 1024 + Right = 1065 MiB; Resize is disabled on 3092 (its
+disk device manager predates partition resizing), so Resize is x86_64 only. Change
+parameters opens with the name selected. checkfs 0/0/0 exit 0.
+Before (stock, VM 108): evidence/before-*.png.
+
+## Completeness review (2026-12-21)
+Siblings: all four dialogs derive from AbstractParametersPanel; Init and Change use the
+first-control walk (Init's controls come from the BFS add-on's editor view), Create and
+Resize name the size field. Resize slider got the same 1% step. Error paths: Go()'s
+no-editor path never shows the window and is unchanged; no allocation added.
+Locks: focus is set with the panel locked (just after Lock() in Go()). Lifetimes:
+fInitialFocus points at a child view owned by the window. 32/64-bit: both built and run;
+kMaxSliderLimit / 100 and steps / 100 are int32, SetValue() clamps before computing the
+off_t size. Style: 80 columns, git diff --check clean, includes sorted, braces on both
+branches.
+
+## REVIEW.md pass (2026-12-21)
+Intake: Signed-off-by and Assisted-by in both commits; no new file, no SPDX change;
+summary written for the PR. Size: 5 files, +71/-6. Class: userland app (1 area reviewer,
+smoke pass); not a high-risk path; revert plan in PR.md anyway. Tier 1: x86_64 and x86
+gcc2 built and run. Section 9: 1 error paths: none added; 2 locks: panel lock held, no
+callbacks under it; 3 teardown: n/a; 4 lifetimes: no new ownership; 5 untrusted input:
+none; 6 integer width: the overflow fixed here was exactly this class, new arithmetic
+int32 in range; 7 endianness: n/a; 8 ABI: private app headers only; 9 idiom: dynamic_cast
+of the target as elsewhere in DriveSetup, B_NAVIGABLE walk like BWindow's own; 10
+tested: before/after in PR.md.
+
+## Submitted 2026-12-21
+PR #1786 (https://github.com/RenkuOS/Source/pull/1786), branch Coldfirex:drivesetup-keyboard
+(0b692f75a4, b60eff014b on main 4e920a21cf).

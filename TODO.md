@@ -467,14 +467,14 @@ use-after-free). Open janos PRs in the same file: #1194 (RFC 3678 joins), #1129 
   the device close. Next: Alt+SysRq+D via Proxmox sendkey + vga=std screenshot (snap108.sh) for thread backtraces.
 
 ## DriveSetup: full control with the keyboard only (user request, 2026-12-21)
-On a first install the mouse or trackpad may not work (the user has had that happen), and DriveSetup is
-where the install disk gets partitioned and initialized. Every step must work from the keyboard alone:
-moving through the disk and partition list, opening the Disk/Partition menus and their items, the
-Initialize/Create/Format dialogs (fields, popups such as the file system and block size, OK/Cancel),
-the confirmation alerts, and back again. To do: try it keyboard-only on a VM from the install media
-(Installer -> "Set up partitions..." too), list every step that needs a mouse, check Haiku and RenkuOS
-PRs and tickets for existing work first, then fix (focus, keyboard navigation, shortcuts, default
-buttons). Not started; no owner.
+The dialogs are fixed by #1786 (submitted/drivesetup-keyboard: no focus on open, Escape in a pop-up
+cancelled the dialog, slider arrow keys, size label). Left, from the same keyboard walk-through:
+- First Down in the disk list selects row 2, not row 1 (BColumnListView focus row; shared library,
+  so its own change). On VM 109 this put Initialize on the boot disk (stopped safely).
+- After Create the list has no selection; the next Down starts from the top.
+- The RenkuOS-only alert "Set this disk up for booting Haiku?" (MainWindow.cpp, from #133) says Haiku.
+- No key for the list context menu (its items are all in the Partition menu, so nothing is lost).
+Owner: bfs-reset.
 
 ## ShowImage: possible speed-ups (measured 2026-12-09, laptop i7-7700HQ, libjpeg-turbo 3.1.4.1, files in cache)
 - Cold open: 2 MP 0.1 s, 12 MP 0.27 s, 48 MP 0.8 s. App start ~50 ms; JPEG decode is most of it (~100 Mpx/s,

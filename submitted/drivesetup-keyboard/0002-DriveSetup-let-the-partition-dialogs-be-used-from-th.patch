@@ -1,0 +1,186 @@
+From b60eff014bf4036b118ecb0bee8b9a0389f3375c Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 21 Dec 2026 19:50:06 -0600
+Subject: [PATCH 2/2] DriveSetup: let the partition dialogs be used from the
+ keyboard
+
+The Create, Format, Change parameters and Resize dialogs opened with no
+control focused, so typing did nothing until Tab was pressed. Focus the
+size field in Create and Resize, and the first enabled control (the
+name) in the others, with its text selected.
+
+Escape while a pop-up menu in the dialog was open (partition type,
+block size) cancelled the whole dialog: the panel's Escape filter saw
+the key before the menu, whose menu bar has the focus while it tracks.
+Leave keys aimed at a menu alone, so Escape only closes the menu.
+
+Label the size field in Create "Size in MiB:" like the Resize dialog
+does; the unit was not shown anywhere. An arrow key on the Resize
+slider moves the size by 1% of the range, as in Create, instead of
+1 MiB.
+
+Haiku ticket #17231 reports DriveSetup cannot be fully used without a
+mouse; the same code is in Haiku.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../drivesetup/AbstractParametersPanel.cpp    | 50 +++++++++++++++++++
+ src/apps/drivesetup/AbstractParametersPanel.h |  2 +
+ src/apps/drivesetup/CreateParametersPanel.cpp |  4 +-
+ src/apps/drivesetup/ResizeParametersPanel.cpp |  3 ++
+ 4 files changed, 58 insertions(+), 1 deletion(-)
+
+diff --git a/src/apps/drivesetup/AbstractParametersPanel.cpp b/src/apps/drivesetup/AbstractParametersPanel.cpp
+index 8a51587d09..edb0360f28 100644
+--- a/src/apps/drivesetup/AbstractParametersPanel.cpp
++++ b/src/apps/drivesetup/AbstractParametersPanel.cpp
+@@ -16,11 +16,15 @@
+ 
+ #include <Button.h>
+ #include <Catalog.h>
++#include <Control.h>
+ #include <DiskSystemAddOn.h>
+ #include <DiskSystemAddOnManager.h>
+ #include <GroupLayout.h>
++#include <Menu.h>
++#include <MenuField.h>
+ #include <MessageFilter.h>
+ #include <String.h>
++#include <TextView.h>
+ 
+ 
+ #undef B_TRANSLATION_CONTEXT
+@@ -51,6 +55,10 @@ public:
+ 			case B_KEY_DOWN:
+ 			case B_UNMAPPED_KEY_DOWN: {
+ 				uint32 key;
++				// While a pop-up menu is open, its menu bar has the focus:
++				// leave the key to it, so Escape only closes the menu.
++				if (dynamic_cast<BMenu*>(*target) != NULL)
++					break;
+ 				if (message->FindInt32("raw_char", (int32*)&key) >= B_OK) {
+ 					if (key == B_ESCAPE) {
+ 						result = B_SKIP_MESSAGE;
+@@ -70,6 +78,31 @@ private:
+ };
+ 
+ 
++static bool
++focus_first_control(BView* parent)
++{
++	for (int32 i = 0; BView* child = parent->ChildAt(i); i++) {
++		if (child->IsHidden(child))
++			continue;
++
++		BControl* control = dynamic_cast<BControl*>(child);
++		BMenuField* menuField = dynamic_cast<BMenuField*>(child);
++		if ((control != NULL && !control->IsEnabled())
++			|| (menuField != NULL && !menuField->IsEnabled())) {
++			continue;
++		}
++
++		if ((child->Flags() & B_NAVIGABLE) != 0) {
++			child->MakeFocus(true);
++			return true;
++		}
++		if (focus_first_control(child))
++			return true;
++	}
++	return false;
++}
++
++
+ // #pragma mark -
+ 
+ 
+@@ -81,6 +114,7 @@ AbstractParametersPanel::AbstractParametersPanel(BWindow* window)
+ 	fOkButton(new BButton(B_TRANSLATE("OK"), new BMessage(kMsgOk))),
+ 	fReturnStatus(B_CANCELED),
+ 	fEditor(NULL),
++	fInitialFocus(NULL),
+ 	fEscapeFilter(new EscapeFilter(this)),
+ 	fExitSemaphore(create_sem(0, "AbstractParametersPanel exit")),
+ 	fWindow(window)
+@@ -215,6 +249,22 @@ AbstractParametersPanel::Go(BString& parameters, BMessage& storage)
+ 		if (!Lock())
+ 			return B_CANCELED;
+ 
++		// Give the keyboard a starting point: without a focused control,
++		// typing does nothing until the first Tab.
++		if (CurrentFocus() == NULL) {
++			if (fInitialFocus != NULL) {
++				fInitialFocus->MakeFocus(true);
++			} else {
++				for (int32 i = 0; BView* child = ChildAt(i); i++) {
++					if (focus_first_control(child))
++						break;
++				}
++			}
++			// typing replaces a preset value, as after a Tab
++			if (BTextView* textView = dynamic_cast<BTextView*>(CurrentFocus()))
++				textView->SelectAll();
++		}
++
+ 		// center the panel above the parent window
+ 		CenterIn(fWindow->Frame());
+ 
+diff --git a/src/apps/drivesetup/AbstractParametersPanel.h b/src/apps/drivesetup/AbstractParametersPanel.h
+index 4a83defecd..b4dca369a4 100644
+--- a/src/apps/drivesetup/AbstractParametersPanel.h
++++ b/src/apps/drivesetup/AbstractParametersPanel.h
+@@ -51,6 +51,8 @@ protected:
+ 			status_t			fReturnStatus;
+ 
+ 			BPartitionParameterEditor* fEditor;
++			BView*				fInitialFocus;
++				// focused when the panel opens; NULL: the first control
+ 
+ private:
+ 	class EscapeFilter;
+diff --git a/src/apps/drivesetup/CreateParametersPanel.cpp b/src/apps/drivesetup/CreateParametersPanel.cpp
+index b1d1c1ae91..665870eafd 100644
+--- a/src/apps/drivesetup/CreateParametersPanel.cpp
++++ b/src/apps/drivesetup/CreateParametersPanel.cpp
+@@ -148,7 +148,8 @@ CreateParametersPanel::_CreateCreateControls(BPartition* parent, off_t offset,
+ 	fSizeSlider->SetPosition(1.0);
+ 	fSizeSlider->SetModificationMessage(new BMessage(MSG_SIZE_SLIDER));
+ 
+-	fSizeTextControl = new BTextControl("Size Control", "", "", NULL);
++	fSizeTextControl = new BTextControl("Size Control",
++		B_TRANSLATE("Size in MiB:"), "", NULL);
+ 	for(int32 i = 0; i < 256; i++)
+ 		fSizeTextControl->TextView()->DisallowChar(i);
+ 	for(int32 i = '0'; i <= '9'; i++)
+@@ -156,6 +157,7 @@ CreateParametersPanel::_CreateCreateControls(BPartition* parent, off_t offset,
+ 	_UpdateSizeTextControl();
+ 	fSizeTextControl->SetModificationMessage(
+ 		new BMessage(MSG_SIZE_TEXTCONTROL));
++	fInitialFocus = fSizeTextControl;
+ 
+ 	CreateChangeControls(NULL, parent);
+ 
+diff --git a/src/apps/drivesetup/ResizeParametersPanel.cpp b/src/apps/drivesetup/ResizeParametersPanel.cpp
+index b02a466d91..eb7a320b22 100644
+--- a/src/apps/drivesetup/ResizeParametersPanel.cpp
++++ b/src/apps/drivesetup/ResizeParametersPanel.cpp
+@@ -171,6 +171,8 @@ ResizeParametersPanel::_CreateControls()
+ 	fSizeSlider->UseFillColor(true, &fillColor);
+ 	fSizeSlider->SetModificationMessage(new BMessage(MSG_SIZE_SLIDER));
+ 	fSizeSlider->SetEnabled(steps > 0);
++	// An arrow key moves the size by 1% of the range, like in Create
++	fSizeSlider->SetKeyIncrementValue(steps >= 100 ? steps / 100 : 1);
+ 
+ 	char minString[64];
+ 	char maxString[64];
+@@ -188,6 +190,7 @@ ResizeParametersPanel::_CreateControls()
+ 	_UpdateSizeTextControl();
+ 	fSizeTextControl->SetModificationMessage(
+ 		new BMessage(MSG_SIZE_TEXTCONTROL));
++	fInitialFocus = fSizeTextControl;
+ 
+ 	fResultView = new BStringView("result", "");
+ }
+-- 
+2.56.1.windows.2
+

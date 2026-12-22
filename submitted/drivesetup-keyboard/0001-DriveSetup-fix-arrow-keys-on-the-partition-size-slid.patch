@@ -1,0 +1,63 @@
+From 0b692f75a4632b7797d65e0f7492697dba891c97 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 21 Dec 2026 19:50:05 -0600
+Subject: [PATCH 1/2] DriveSetup: fix arrow keys on the partition size slider
+
+The key increment was computed as 1 MiB times the slider steps per
+granule, which overflows int32 for any disk larger than a few MiB: one
+arrow key press threw the slider to the other end. An arrow key now
+moves the size by 1% of the space; exact sizes are typed into the field
+below the slider.
+
+SizeSlider::SetValue() updated the size after BSlider::SetValue() had
+already redrawn the "Partition size" label from it, so after a key press
+the label showed the previous size. Compute the size first.
+
+The same code is in Haiku (src/apps/drivesetup/Support.cpp).
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/apps/drivesetup/Support.cpp | 18 +++++++++++++-----
+ 1 file changed, 13 insertions(+), 5 deletions(-)
+
+diff --git a/src/apps/drivesetup/Support.cpp b/src/apps/drivesetup/Support.cpp
+index 0ca097bcb4..8e539c6ff0 100644
+--- a/src/apps/drivesetup/Support.cpp
++++ b/src/apps/drivesetup/Support.cpp
+@@ -120,8 +120,9 @@ SizeSlider::SizeSlider(const char* name, const char* label,
+ 	while (size / fGranularity > kMaxSliderLimit)
+ 		fGranularity *= 2;
+ 
+-	SetKeyIncrementValue(int32(1024 * 1024 * 1.0 * kMaxSliderLimit
+-		/ ((MaxPartitionSize() - 1) / fGranularity) + 0.5));
++	// An arrow key moves the size by 1% of the space; exact sizes are
++	// typed into the text field next to the slider.
++	SetKeyIncrementValue(kMaxSliderLimit / 100);
+ 
+ 	char buffer[64];
+ 	char minString[64];
+@@ -142,10 +143,17 @@ SizeSlider::~SizeSlider()
+ void
+ SizeSlider::SetValue(int32 value)
+ {
+-	BSlider::SetValue(value);
+-
+-	fSize = (off_t(1.0 * (MaxPartitionSize() - 1) * Value()
++	if (value < 0)
++		value = 0;
++	else if (value > kMaxSliderLimit)
++		value = kMaxSliderLimit;
++
++	// BSlider::SetValue() redraws the label from UpdateText(), so the size
++	// must be current before it is called.
++	fSize = (off_t(1.0 * (MaxPartitionSize() - 1) * value
+ 		/ kMaxSliderLimit + 0.5) / fGranularity) * fGranularity;
++
++	BSlider::SetValue(value);
+ }
+ 
+ 
+-- 
+2.56.1.windows.2
+
