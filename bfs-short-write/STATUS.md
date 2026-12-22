@@ -117,3 +117,11 @@ fix1 panicked after 1 min in FAT (fat-cluster-double-free: usemap_free from dosf
 FAT scratch); not this fix (FAT is the same in base and fix, and this stack lacks the FAT fix). checkfs -c /boot
 exit 0 before the run. Rerun queued with the same load on a BFS-formatted scratch (bfslite-remote.sh: scratch + /boot,
 checkfs on both after), which tests this change on both disks.
+
+## 32-bit revio soak A/B, VM 109 x86_gcc2, full stack, 2026-12-22 (evidence/vm109-soak-revio-2026-12-22.txt)
+base = main + #1495 + #1657 + #1772 + block cache v3, fix = + this fix; loaded files proven by md5 (kernel 495bff08
+in both, bfs 328957e9 base / d18901b3 fix, fat 65117d39). 2 runs each, 20 min: revio on the 4 GiB FAT scratch alone,
+then FAT scratch + /boot. All 4 runs ended: revio passed 2/2 in every phase, no panic, no KDL (serial log: 0 PANIC
+lines). checkfs -c /boot before each run: exit 0, 0 blocks not allocated, 0 already set, "1060454 blocks could be
+freed" each time (the image's state before the soak; the count stayed the same, so no run leaked blocks). There is no
+checkfs after fix2: the VM was rolled back right after it (a gap to close in the next run).
