@@ -1,0 +1,49 @@
+From 27e62ab086b6242662b9e26cb74b868e9780675f Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 21 Dec 2026 23:32:51 -0600
+Subject: [PATCH] network/stack: stop the consumer thread before freeing its
+ queue
+
+put_device_interface() called uninit_fifo() on the receive queue, which
+frees the queued buffers and destroys the queue's mutex and semaphore,
+and only then waited for the consumer thread. A consumer that had just
+taken the semaphore for a queued buffer then locked the destroyed mutex:
+
+  PANIC: _mutex_lock(): using uninitialized lock
+  fifo_dequeue_buffer() <- device_consumer_thread() ("tun/2 consumer")
+
+Any interface deleted while it receives can hit this; here a tun
+interface was deleted while a program wrote packets into it.
+
+Delete the semaphore first, which wakes the consumer and makes its next
+wait fail, wait for the thread, and only then free the remaining buffers
+and destroy the mutex.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/network/stack/device_interfaces.cpp | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/network/stack/device_interfaces.cpp b/src/add-ons/kernel/network/stack/device_interfaces.cpp
+index d4b092977d..0bcc012ac7 100644
+--- a/src/add-ons/kernel/network/stack/device_interfaces.cpp
++++ b/src/add-ons/kernel/network/stack/device_interfaces.cpp
+@@ -433,8 +433,13 @@ put_device_interface(struct net_device_interface* interface)
+ 	sInterfaces.Remove(interface);
+ 	locker.Unlock();
+ 
+-	uninit_fifo(&interface->receive_queue);
++	// Stop the consumer thread before the queue goes away: deleting the
++	// semaphore wakes it, but a consumer that has just taken the semaphore
++	// still locks the queue and may find a buffer in it.
++	delete_sem(interface->receive_queue.notify);
+ 	wait_for_thread(interface->consumer_thread, NULL);
++	clear_fifo(&interface->receive_queue);
++	mutex_destroy(&interface->receive_queue.lock);
+ 
+ 	net_device* device = interface->device;
+ 	const char* moduleName = device->module->info.name;
+-- 
+2.56.1.windows.2
+

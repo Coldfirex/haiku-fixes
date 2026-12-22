@@ -1,0 +1,201 @@
+From f1612c3f92b889a6a8c934e72b74bf9c66f707ce Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 21 Dec 2026 23:32:50 -0600
+Subject: [PATCH] tunnel: survive deleting an interface whose device file is
+ open
+
+Deleting a tun/tap interface while /dev/tun/N or /dev/tap/N was open made
+tunnel_uninit() return EBUSY and free nothing. The stack ignores that
+result (put_device_interface()) and puts the module, so the module was
+unloaded while devfs still had the device published and open:
+
+- closing the open device file (or the process exiting) jumped into the
+  unloaded module from vfs_put_io_context() and panicked;
+- opening the stale /dev/tun/N later panicked in LegacyDevice::Open();
+- until then, the name stayed in gDevices, so creating the interface again
+  failed with "No such device".
+
+packetdrill hits this: it deletes tun/0 while it still has the device
+open.
+
+Give the device a reference count, one for the stack and one for an open
+device file. tunnel_uninit() now always succeeds: it removes the device
+from the array and devfs, wakes a reader and select() waiters, and drops
+the stack's reference. An open device file keeps the device; read(),
+write() and select() on it report ENXIO (select() reports it readable),
+and its tunnel_free() deletes the device. The module is B_KEEP_LOADED,
+as devfs calls the device hooks of the open file after the stack has put
+the module.
+
+The device file is unpublished without disconnecting it: the VFS cannot
+yet close a disconnected descriptor that was in select()/poll(), so
+disconnecting would trade this panic for another one.
+
+Linux (tun_detach_all()) and FreeBSD (tun_destroy()) also let the
+interface go while the device is open; the open file then gets EBADFD
+or ENXIO.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/network/devices/tunnel/tunnel.cpp  | 71 ++++++++++++++-----
+ 1 file changed, 53 insertions(+), 18 deletions(-)
+
+diff --git a/src/add-ons/kernel/network/devices/tunnel/tunnel.cpp b/src/add-ons/kernel/network/devices/tunnel/tunnel.cpp
+index 9e33f75992..a451c116c5 100644
+--- a/src/add-ons/kernel/network/devices/tunnel/tunnel.cpp
++++ b/src/add-ons/kernel/network/devices/tunnel/tunnel.cpp
+@@ -46,6 +46,10 @@ struct tunnel_device : net_device {
+ 	net_fifo			send_queue, receive_queue;
+ 
+ 	int32				open_count;
++	int32				ref_count;
++		// one for the stack, one for an open device file
++	int32				detached;
++		// the interface is gone; an open device file only gets errors
+ 
+ 	mutex				select_lock;
+ 	select_sync_pool*	select_pool;
+@@ -93,6 +97,24 @@ remove_tunnel_device(tunnel_device* device)
+ }
+ 
+ 
++/*!	Releases a reference to \a device and deletes it with the last one.
++	The network stack holds a reference until tunnel_uninit(), and an open
++	device file holds one until tunnel_free(), which can come later: an
++	interface can be deleted while its device file is still open.
++*/
++static void
++put_tunnel_device(tunnel_device* device)
++{
++	if (atomic_add(&device->ref_count, -1) != 1)
++		return;
++
++	gStackModule->uninit_fifo(&device->send_queue);
++	gStackModule->uninit_fifo(&device->receive_queue);
++	mutex_destroy(&device->select_lock);
++	delete device;
++}
++
++
+ //	#pragma mark - devfs device
+ 
+ 
+@@ -120,6 +142,7 @@ tunnel_open(const char* name, uint32 flags, void** _cookie)
+ 
+ 	cookie->device = device;
+ 	cookie->flags = flags;
++	atomic_add(&device->ref_count, 1);
+ 
+ 	*_cookie = cookie;
+ 	return B_OK;
+@@ -142,8 +165,10 @@ status_t
+ tunnel_free(void* _cookie)
+ {
+ 	tunnel_cookie* cookie = (tunnel_cookie*)_cookie;
+-	atomic_and(&cookie->device->open_count, 0);
++	tunnel_device* device = cookie->device;
++	atomic_and(&device->open_count, 0);
+ 	delete cookie;
++	put_tunnel_device(device);
+ 	return B_OK;
+ }
+ 
+@@ -171,11 +196,14 @@ tunnel_read(void* _cookie, off_t position, void* data, size_t* _length)
+ {
+ 	tunnel_cookie* cookie = (tunnel_cookie*)_cookie;
+ 
++	if (atomic_get(&cookie->device->detached) != 0)
++		return ENXIO;
++
+ 	net_buffer* buffer = NULL;
+ 	status_t status = gStackModule->fifo_dequeue_buffer(
+ 		&cookie->device->send_queue, 0, B_INFINITE_TIMEOUT, &buffer);
+ 	if (status != B_OK)
+-		return status;
++		return atomic_get(&cookie->device->detached) != 0 ? ENXIO : status;
+ 
+ 	const size_t length = min_c(*_length, buffer->size);
+ 	status = gBufferModule->read(buffer, 0, data, length);
+@@ -195,6 +223,9 @@ tunnel_write(void* _cookie, off_t position, const void* data, size_t* _length)
+ {
+ 	tunnel_cookie* cookie = (tunnel_cookie*)_cookie;
+ 
++	if (atomic_get(&cookie->device->detached) != 0)
++		return ENXIO;
++
+ 	net_buffer* buffer = gBufferModule->create(256);
+ 	if (buffer == NULL)
+ 		return B_NO_MEMORY;
+@@ -258,7 +289,8 @@ tunnel_select(void* _cookie, uint8 event, uint32 ref, selectsync* sync)
+ 	selectLocker.Unlock();
+ 
+ 	MutexLocker fifoLocker(cookie->device->send_queue.lock);
+-	if (event == B_SELECT_READ && cookie->device->send_queue.current_bytes != 0)
++	if (event == B_SELECT_READ && (cookie->device->send_queue.current_bytes != 0
++			|| atomic_get(&cookie->device->detached) != 0))
+ 		notify_select_event(sync, event);
+ 	if (event == B_SELECT_WRITE)
+ 		notify_select_event(sync, event);
+@@ -329,6 +361,7 @@ tunnel_init(const char* name, net_device** _device)
+ 
+ 	memset(device, 0, sizeof(tunnel_device));
+ 	strcpy(device->name, name);
++	device->ref_count = 1;
+ 
+ 	device->mtu = ETHER_MAX_FRAME_SIZE;
+ 	device->media = IFM_ACTIVE;
+@@ -389,25 +422,25 @@ tunnel_uninit(net_device* _device)
+ {
+ 	tunnel_device* device = (tunnel_device*)_device;
+ 
+-	MutexLocker devicesLocker(gDevicesLock);
+-	if (atomic_get(&device->open_count) != 0)
+-		return EBUSY;
++	// The stack ignores a failure here and puts the module, so this must
++	// not fail when the device file is still open. Once the device is out
++	// of the array, tunnel_open() cannot find it any more.
++	remove_tunnel_device(device);
+ 
+-	for (size_t i = 0; i < B_COUNT_OF(gDevices); i++) {
+-		if (gDevices[i] != device)
+-			continue;
+-
+-		gDevices[i] = NULL;
+-		break;
+-	}
++	// An open device file stays connected and keeps its reference: it gets
++	// ENXIO from then on, and the device goes with its tunnel_free().
+ 	status_t status = devfs_unpublish_device(device->name, false);
+ 	if (status != B_OK)
+ 		panic("devfs_unpublish_device failed: %" B_PRId32, status);
+ 
+-	gStackModule->uninit_fifo(&device->send_queue);
+-	gStackModule->uninit_fifo(&device->receive_queue);
+-	mutex_destroy(&device->select_lock);
+-	delete device;
++	// Wake a reader in tunnel_read() and threads in select().
++	atomic_set(&device->detached, 1);
++	release_sem_etc(device->send_queue.notify, B_INTERRUPTED, B_RELEASE_ALL);
++	MutexLocker selectLocker(device->select_lock);
++	notify_select_event_pool(device->select_pool, B_SELECT_READ);
++	selectLocker.Unlock();
++
++	put_tunnel_device(device);
+ 	return B_OK;
+ }
+ 
+@@ -511,7 +544,9 @@ tunnel_remove_multicast(net_device* device, const sockaddr* address)
+ net_device_module_info sTunModule = {
+ 	{
+ 		"network/devices/tunnel/v1",
+-		0,
++		// devfs calls the device hooks of an open device file even after
++		// the stack has put this module (see tunnel_uninit()).
++		B_KEEP_LOADED,
+ 		NULL
+ 	},
+ 	tunnel_init,
+-- 
+2.56.1.windows.2
+
