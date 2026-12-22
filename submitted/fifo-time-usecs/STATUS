@@ -88,3 +88,20 @@ REVIEW.md: 1 line. src/system/kernel/** is on the §4 high-risk list:
 real hardware (laptop, done) + stress run (stress-ng fifo/pipe) + revert
 plan in the PR; 2 approvals expected. §1: Signed-off-by + Assisted-by.
 §9: no error paths, no locks; integer width checked; no ABI change.
+
+2026-12-22 15:36-16:18, laptop repeat of the stress-ng fifo failure (user
+asked why the laptop was not tried again; it had been, but not under the
+failing conditions: first stress-ng run right after a fresh boot, fifo x2 +
+pipe x2 60 s):
+- try 1 (fix kernel): boot 1 pass, boot 2 FAILED again (1 fifo instance);
+  the script reused a loop variable and overwrote that log. Stopped, fixed.
+- try 2: 10 boots fix kernel 39c034e9, then 10 boots stock ea0c935c, logs
+  per boot with stress-ng -v (rlap/boot, not in hf): fix 10/10 pass,
+  stock 10/10 pass.
+- Tally, first run after a fresh boot on the laptop: fix 2 failures in 12,
+  stock 0 in 10. Not significant either way; no failing output captured.
+  PR #1809 text updated to say exactly this.
+- 1-second runs (timeout 60, every instance exits after 1 bogo op, all
+  pass): fix 2/12, stock 1/10 (stock-8), plus VM 108's fix run: PRE-EXISTING,
+  not the fix. Recorded in IN-PROGRESS as its own item.
+- Laptop back on stock (ea0c935c / 0911daff / 3365-1), released 16:19.
