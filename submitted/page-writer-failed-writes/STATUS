@@ -221,3 +221,18 @@ hides the errors; the AHCI fix is its own PR (next). Next: t247 again with 3d280
 must follow within 5 s), then x86_64, REVIEW.md, push with a lease on d599d86ea9, reply.
 - 2026-12-22: #1757 approved 1/2; it and this PR change the same SetStatus() lines. Second to merge: virtual_end condition
   + B_PARTIAL_WRITE (see page-writer-truncated-transfer STATUS).
+
+## 2026-12-22: v2 3d2809f0b6 tested on 32-bit; completeness review and REVIEW.md pass
+t247 run 3 (VM 109, x86_gcc2h, kernel main 4e920a21cf + v1 + 3d2809f0b6, stock ahci vs the AHCI fix): AHCI fix 12 lines in
+the 120 s watch; file removed 3 s after a line (06:58:46): the next line came at 06:58:50, 4 s after the last one, which
+only the empty-queue print can do (the 10 s limit would hold it to 06:58:56). Short-write phase 0 lines; full checkfs exit 0
+on all four volumes (0/0/0); 0 PANIC; rolled back. Stock ahci: 0 lines (the driver hides the errors), as before.
+Completeness review: one caller of Go() (_PageWriter); the sibling vm_page_write_modified_page_range() already leaves
+B_PARTIAL_WRITE out the same way; new state is local to the writer thread (no lock); counters uint32 (a run has at most a
+few thousand pages), times bigtime_t, same on 32/64-bit; 80 columns; comments match the code (the "printed at the top of
+the loop" one points to the block). No error path added.
+REVIEW.md: intake = reviewer's requested changes on an open PR; size: PR about 150 changed lines with v2 (one file);
+section 3: 32-bit done (3 runs), x86_64 t252 queued on VM 108 (b252: kernel f0b972a0, ahci ee51bdda, 0 warnings);
+section 9: no lock, allocation or ABI change. No blocker.
+Next: t252 x86_64, then push 3d2809f0b6 with a lease on d599d86ea9, update PR.md/body (v2 paragraph), reply Howdy!, and
+the AHCI fix PR (its own branch on main) with these t247/t252 numbers.
