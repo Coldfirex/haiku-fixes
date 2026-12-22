@@ -56,3 +56,9 @@ the zero fill. #1772's file_cache commit (a fill ends only on a kill, waits at m
 #1772 fill change already keeps signals out), B 3/3 WRONG, A 5/5 OK. Fix: fatgap 10/10 ftruncate OK (no EINTR now),
 B 3/3 OK, A 5/5 OK (4 EINTR, no short write this run). Overwrites 0.030-0.036 / 0.018-0.020 s, same in both.
 => Stack for the PR: #1495 + #1772 (needs #1657). x86_64 full-stack run queued (VBox build, then VM 110).
+
+## VM 110 x86_64 on #1495 (main + #1495 vs + fix), 2 runs each, 2026-12-21 (evidence/vm110-on-1495-*)
+No panic. Base: ftruncate returned 0 with 1 to 363 MB of old data in 6 of 20 rounds; B 6/6 WRONG; A 10/10 OK.
+Fix: ftruncate EINTR with the size back at 0 in rounds 4-10 of both runs (no old data; see the #1772 note); B 6/6 OK;
+A 10/10 OK incl. 2 short writes (shrink path ran, size = reported). Overwrites 0.023-0.028 / 0.011-0.013 s in both,
+except one 0.864 s first round in fix run 1 (to re-check on the full-stack run). checkfs /boot exit 0.
