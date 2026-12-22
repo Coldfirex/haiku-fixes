@@ -143,3 +143,11 @@ Branch Coldfirex:page-writer-truncated-transfer = 4e85a533b4 on main fbc6824e22.
 - Merge with #1774 (same SetStatus() lines): the second to merge keeps the virtual_end condition AND B_PARTIAL_WRITE as
   the status (with B_ERROR, #1779 would fail fsync() on a healthy disk in the cut-and-grown-again case). Rebase whichever
   is second; retest the page-writer short-write phase (t247 phase 1) on the combined tree.
+
+## 2026-12-22: #1774 merged first; rebased on main 41e3a916cf, NOT pushed yet
+- Conflict in SetStatus(), resolved as planned: virtual_end condition kept, status B_PARTIAL_WRITE (not B_ERROR).
+  Comment and commit message updated (Done() takes every status but B_OK as a failure: pages requeued). 173bde7517
+  (local branch page-writer-truncated-transfer-v2). VBox build b272: kernel.1757 806a2aca, 0 warnings.
+- Since #1774, main no longer logs short writes, so the old "Failed to write page" count cannot show the effect:
+  t272 measures disk bytes written by QEMU (sata0 wr_bytes) during trfs, main vs #1757, plus t247 phase 1 and
+  stress-ng hdd fsync. Push, then ping 12akakor for the re-check, after t272.

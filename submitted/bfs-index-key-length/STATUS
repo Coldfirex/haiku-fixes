@@ -62,3 +62,11 @@ REVIEW.md (full): 1.1/1.2 Assisted-by + Signed-off-by present; 1.3 no ported cod
   the "file" cases are small data too (the short value fits); the attribute-file path is covered by the padded soak files.
   Ready for the PR.
 2026-12-19 PR #1732 opened (branch bfs-index-key-length 14e73d00ee on the fork, on main 5e6e94a9e7). Patch file = format-patch of that commit.
+
+## 2026-12-22: rebased on main 41e3a916cf (conflict with #1614), pushed
+- Kevin asked for the rebase (issuecomment-7963665971). Conflict only in Index::Update(): kept #1614's _RemoveByValue()
+  block (stale size/last_modified entry, B_ENTRY_NOT_FOUND branch) and #1732's IsValidKeyLength() guards; main's
+  B_BAD_VALUE branch dropped as before. BPlusTree.h, CheckVisitor.cpp merged cleanly.
+- 14e73d00ee -> 3d1fbe2236, pushed with a lease. VBox build b272: bfs.1732 48aa64a0, 0 warnings; tree matches the branch.
+- Comment issuecomment-7964976207: rebase explained, asked to hold the renewed approval until the retest.
+- Retest queued (t272, VM 108, after t271): kl2 + 600 s soak, #1614's crash case (2 rounds, qm stop), main vs #1732.
