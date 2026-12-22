@@ -133,3 +133,13 @@ All testing and reviews done: READY to post.
 ## Submitted 2026-12-20 15:35 as RenkuOS/Source#1757
 Branch Coldfirex:page-writer-truncated-transfer = 4e85a533b4 on main fbc6824e22. Body = PR.md without the header. Independent of
 #1593 (merges cleanly). Follow-up: the 32-bit disk I/O panics (TODO).
+
+## 2026-12-22: approved 1/2 by 12akakor; review points done
+- Comment in SetStatus(): on 32-bit the virtual_end read can tear while a file grows across 4 GiB (their non-blocking
+  note). Amended, comment only: 4e85a533b4 -> bfd27fbc9b, pushed with a lease; merges cleanly on main 88374a7ef7. Binary
+  unchanged (comment), so the tests stand.
+- Description: #1758 (dma_resources.cpp assertion) and #1768 ("no more requests for owner") named for the 32-bit panics;
+  merge note for #1774 added. Reply: issuecomment-7950912634.
+- Merge with #1774 (same SetStatus() lines): the second to merge keeps the virtual_end condition AND B_PARTIAL_WRITE as
+  the status (with B_ERROR, #1779 would fail fsync() on a healthy disk in the cut-and-grown-again case). Rebase whichever
+  is second; retest the page-writer short-write phase (t247 phase 1) on the combined tree.
