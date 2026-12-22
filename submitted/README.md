@@ -24,15 +24,7 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | bfs-free-cookie-deleted | [1494](https://github.com/RenkuOS/Source/pull/1494) | bfs: do not index an inode removed while it was being closed | BFS fuzzing 2026-12-15 |
 | bfs-abort-used-blocks | [1495](https://github.com/RenkuOS/Source/pull/1495) | bfs: restore the used block count and the groups on abort | BFS fuzzing 2026-12-15; updated 2026-12-18 with the group info (fuzz/bfs/abort-group-counters) |
 | bfs-superblock-check | [1496](https://github.com/RenkuOS/Source/pull/1496) | bfs: check the super block before using its values | BFS fuzzing 2026-12-15 |
-| bfs-block-range | [1498](https://github.com/RenkuOS/Source/pull/1498) | bfs: do not ask the block cache for blocks that are not on the volume | BFS fuzzing 2026-12-15 |
-| bfs-allocated-size | [1499](https://github.com/RenkuOS/Source/pull/1499) | bfs: check an inode's data stream sizes when reading the inode | BFS fuzzing 2026-12-15 |
-| bfs-inode-small-data | [1500](https://github.com/RenkuOS/Source/pull/1500) | bfs: check an inode's small data items when reading the inode | BFS fuzzing 2026-12-15 |
-| bfs-inode-self-run | [1501](https://github.com/RenkuOS/Source/pull/1501) | bfs: an inode's block_run must name the block it is read from | BFS fuzzing 2026-12-15 |
-| bfs-btree-node-size | [1503](https://github.com/RenkuOS/Source/pull/1503) | bfs: check the B+tree header sizes before using them | BFS fuzzing 2026-12-15 |
 | bfs-btree-walk-bound | [1504](https://github.com/RenkuOS/Source/pull/1504) | bfs: stop B+tree walks that run in a cycle | BFS fuzzing 2026-12-15 |
-| bfs-btree-duplicates | [1505](https://github.com/RenkuOS/Source/pull/1505) | bfs: check duplicate fragment links before using them | BFS fuzzing 2026-12-15 |
-| bfs-btree-remove-key | [1506](https://github.com/RenkuOS/Source/pull/1506) | bfs: check that a removed B+tree key lies within the node's keys | BFS fuzzing 2026-12-15 |
-| bfs-index-tree | [1507](https://github.com/RenkuOS/Source/pull/1507) | bfs: refuse an index that has no B+tree | BFS fuzzing 2026-12-15 |
 | bfs-checkblocks-bound | [1508](https://github.com/RenkuOS/Source/pull/1508) | bfs: CheckBlocks() must not read past the allocation groups | BFS fuzzing 2026-12-15 |
 | bfs-treecheck-levels | [1509](https://github.com/RenkuOS/Source/pull/1509) | bfs: limit the B+tree levels TreeCheck allocates for | BFS fuzzing 2026-12-15 |
 | bfs-reserved-repair | [1510](https://github.com/RenkuOS/Source/pull/1510) | bfs: reserve only the free blocks when repairing the reserved area | BFS fuzzing 2026-12-15 |

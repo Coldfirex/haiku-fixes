@@ -302,3 +302,11 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | nvme-qpair-phys-addr-import | [1759](https://github.com/RenkuOS/Source/pull/1759) | `cc50fe73` | Upstream Haiku import: nvme (f1a3959524) |
 | bfs-new-inode-abort | [1656](https://github.com/RenkuOS/Source/pull/1656) | `6a9177bf` | bfs: remove a new inode when its transaction is aborted |
 | bfs-log-flush-before-start | [1717](https://github.com/RenkuOS/Source/pull/1717) | `88374a7e` | bfs: flush the drive cache before moving the log start |
+| bfs-block-range | [1498](https://github.com/RenkuOS/Source/pull/1498) | `ebf3a61c` | bfs: do not ask the block cache for blocks that are not on the volume |
+| bfs-allocated-size | [1499](https://github.com/RenkuOS/Source/pull/1499) | `134164cf` | bfs: check an inode's data stream sizes when reading the inode |
+| bfs-inode-small-data | [1500](https://github.com/RenkuOS/Source/pull/1500) | `a3d7a8d0` | bfs: check an inode's small data items when reading the inode |
+| bfs-inode-self-run | [1501](https://github.com/RenkuOS/Source/pull/1501) | `348d1192` | bfs: an inode's block_run must name the block it is read from |
+| bfs-btree-node-size | [1503](https://github.com/RenkuOS/Source/pull/1503) | `d6f73a41` | bfs: check the B+tree header sizes before using them |
+| bfs-btree-duplicates | [1505](https://github.com/RenkuOS/Source/pull/1505) | `fbb4994c` | bfs: check duplicate fragment links before using them |
+| bfs-btree-remove-key | [1506](https://github.com/RenkuOS/Source/pull/1506) | `1c7c6019` | bfs: check that a removed B+tree key lies within the node's keys |
+| bfs-index-tree | [1507](https://github.com/RenkuOS/Source/pull/1507) | `3c9365de` | bfs: refuse an index that has no B+tree |
