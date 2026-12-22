@@ -370,3 +370,20 @@ F10 the stack accepts the same address many times on one interface (19 x
 Next: find where the two client threads wait (kernel thread info from
   KDL on VM 110, or a client with a watchdog thread that prints its own
   state), then decide port bug vs RenkuOS socket wakeup bug.
+
+2026-12-22 09:30-09:55, bfs-reset, F9 (getifaddrs) testing on VM 110:
+- Commit b5ccaa015b (branch libnetwork-getifaddrs-aliases, on main
+  c76a90eefd), same changed lines as the tested diff.
+- x86_64 installed system-wide (haiku package 3365-9406, libnetwork
+  a3423116, net_server maps it): aliases listed with masks, order = ifconfig
+  order (primary first); tun/0 with an unconfigured first address now lists
+  10.99.0.1 (stock: an entry with no address); removal of one copy
+  (SIOCDIFADDR) reflected; inet6 and AF_LINK entries unchanged; ifconfig
+  output unchanged; getaddrinfo localhost / a public name with and without
+  AI_ADDRCONFIG: same answers; stress-ng 0.21.04 sock/udp/sockpair x2 60 s:
+  passed 6, failed 0. Stock comparison per state with the stock library
+  (655b6266) via LIBRARY_PATH, loaded image printed each run.
+- x86_gcc2h (VM 110 ide1, 3092 tree + fix, gcc2, jam 0, 0 warnings in
+  getifaddrs.cpp; libnetwork 89bf260d vs stock 2c1e1b9c): same A/B states,
+  same results as x86_64. Tests built with gcc2 (as C++; gcc2 C is C89).
+- VM 110 rolled back to its snapshot after. TODO: reviews, PR.
