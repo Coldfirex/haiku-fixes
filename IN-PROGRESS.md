@@ -162,6 +162,11 @@ code is Stopped (length invalid), the stop event for the stalled TD after
 recovery, not a lost transfer. Not reproduced again; the next try needs the
 12-01 conditions (the fsync patch plus several fsync-heavy writers).
 Owner since 2026-12-19: nvmm-audit (alan-be), handed over by the PR watcher.
+Repro x244 2026-12-21 22:22 to 12-22 02:22 on the laptop (stock 3365, same Seagate disk, /fstest): closer to
+12-01: stress-ng hdd 4 with fsync, 2 dd conv=fsync loops and fsstall at once, a probe every 30 s with a
+thread capture after 120 s. 0 stalls (longest probe 16 s; fsstall 692850 rounds, dd 599 each), 0 xhci lines,
+0 TRB not found, 0 PANIC, stress-ng failed 0. Not reproduced on 3365 either. Left open: 12-01 also had the
+old fsync patch, which is not in any tree now; no further repro planned unless the hang is seen again.
 
 ## #1448: USB unplug loops write-backs and loses boot-disk data (owner nvmm-audit since 2026-12-19)
 
