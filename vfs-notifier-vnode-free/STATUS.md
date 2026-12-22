@@ -366,3 +366,10 @@ threads wait for the journal too. Same circle as the 4e920a21cf sighting, now on
 still needed. This is the reproduction the PR was waiting for (hang on main without the fix); the 6-run A/B and the
 laptop show the fix changes nothing else. Next: PR.md update with both sightings, then open (both archs: the 32-bit
 run of this fix is in the page writer stack runs above; re-check before opening).
+
+## 2026-12-22 evening: PR.md rewritten (both circle variants, Depends on #1657 since #1593 merged, current-main
+reproduction, A/B, laptop). Rebased: vnf3 = main b2f4bd0324 + 498ef4a5eb (clean). Open before the PR:
+1. The 2026-12-19 run-1 ref-count panic (1 in ~13 runs with this change since). More runs now: vn3-110.sh, 4 x bfslite
+   on vnf3s (main b2f4bd0324 + #1495 + #1657 + #1772 + this change; kernel 545b33f3), queued on VM 110; panic capture on.
+2. fs_shell tools and userlandfs server for x86_gcc2: not built yet (x86_64 built).
+3. Duplicate check on the current main, REVIEW.md pass.
