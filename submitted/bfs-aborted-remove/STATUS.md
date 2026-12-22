@@ -110,3 +110,14 @@ per run (both runs), fix 0 BAD, 40 ok per run. #1656's abort tests on both build
 20 rounds each = 40 rounds per build, checkfs exit 0 in all 40, 0 not allocated / 0 already set, "could be freed" 0-5
 (#1495's part, not merged, as bfs-reset expects), "panics/aborts in syslog: 0". checkfs exit 0 on the scratch and
 /boot every run; no PANIC in the serial log. VM rolled back, snapshot deleted. Next: the same on VM 109 (32-bit, queued).
+
+## Rebased code, VM 109 32-bit (x86 gcc2), 2026-12-22 (evidence/vm109-32bit-mvfail-enospc-2026-12-22.txt)
+Builds proven by source counts and md5 (bfs 1c539ea9 base / 5bd2444d fix, same kernel 1ab42eb5, fat d6c6fd38; packages
+3092-9465/9466). mvfail: base 40 BAD per run (both runs: a/dN/.. lists the new parent, cd -P .. goes there), fix 0 BAD,
+40 ok per run; 21 injected failures per run. #1656's tests: enospc-mkfifo + enospc-attr, 20 rounds each per build,
+checkfs exit 0 in all 80 rounds, 0 not allocated / 0 already set, could be freed 0-5 (#1495's part). checkfs /boot exit
+0 after every run (0/0; 1060454-1064551 could be freed, as on stock). Serial log: 0 PANIC in 5226 lines. The final
+"unmount: busy" line is the script's second unmount right after checkfs -c; the checked unmount succeeded in every run.
+VM rolled back to stock; its first boot after the rollback hung at the splash (CPU idle, no KDL; previous_syslog stops
+after package_daemon), one warm reset and it booted normally: not related to these builds (stock files).
+Both archs done. Next: push bar-rb2 (lease d6f338205c), PR body update (3 commits, review tests), "Howdy!" reply.

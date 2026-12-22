@@ -133,3 +133,13 @@ the USB hard disk, 300000 files (size==42 query: 3000 entries, so the index is f
   0 not allocated / 0 already set.
 After: stock 3365 back (ea0c935c 8d4446d7 e0d219b7) + haiku_devel, USB disk whole-disk BFS fstest again.
 Open: VM 109 32-bit run (queued twice, waiter stopped for low memory on the host PC both times), then push 8452981bc3.
+
+## MERGED 2026-12-22 (ec53179940, head 497f2632e1) before the review follow-ups were pushed
+Not in the merge: the real-hardware run (laptop, above) and the walk-error change 8452981bc3 (non-blocking point b).
+## VM 109 32-bit (x86 gcc2) crash test A/B, 2026-12-22 (evidence/vm109-32bit-hreset-300k-2026-12-22.txt)
+Builds with both commits (bfs 9631a5b7 base / e1f852d3 fix, kernel 1ab42eb5), proven by md5 and source counts
+("Could not walk" 1 in fix). Spinning disk scratch, 300000 files (size==42: 3000). Round 1 (hreset, poke 0xcf9, no
+sync): base keeps the stale size==1234 entry [f] after append+close; fix: []. First append+close after the crash (the
+walk, journal locked): 2416 ms with the fix (base 25 ms, no walk); second 18 ms. Round 2 (delete f, create g): base
+size==1234 -> [g] (reused inode); fix []. checkfs exit 0 (0/0/0) every round, /boot exit 0 after each build.
+Follow-ups: (1) "Howdy!" comment on #1614 with the hardware and 32-bit numbers; (2) small PR with 8452981bc3 on main.
