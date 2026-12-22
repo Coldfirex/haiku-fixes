@@ -332,3 +332,14 @@ main, soak A/B on the full stack (both archs), then PR.
 Rebased 2026-12-22: branch vnf2 = main 4e920a21cf + bc1b26ef17 (cherry-pick of b508bd66e3, clean, 7 files). Duplicate
 check repeated (RenkuOS PRs: put_vnode_async, iterative_io_finished_hook, notifier vnode): none; #1361 and #1311
 (merged, mine) touch put_vnode/free_vnode but not this path; nvmm-audit's #1657 covers only the undertaker side.
+
+## Laptop (real hardware), fix only, 2026-12-22: clean
+x86_64 laptop, base build of the A/B (main 4e920a21cf + #1495 + #1657 + #1772 + block cache v3) + this change: kernel
+82b8fd3b, bfs 427e44eb, fat a7523cd4, proven loaded by md5 after the reboot. Fix only: the base can hang (the bug) and a
+hung laptop needs a person. Load: bfslite (filerace, hdd, meta, mmapmix, 4 x 300 s) on a BFS partition of the USB disk
+(mkfs gave 2.0 GiB) + /boot (NVMe BFS), 2 runs. Both ran to the end (21 min each), no hang, PANIC lines 0 in the live
+syslog; every stressor passed on both disks; after each run unmount at the first try, remount: last copy the same,
+checkfs exit 0 on the scratch (0/0/0) and on /boot. 24 bad copies on the scratch, all 24 with "cp: No space left on
+device" (the small scratch filled; same as the earlier soaks). Stock 3365 restored after (ea0c935c 8d4446d7 e0d219b7),
+checkfs /boot exit 0. Evidence: evidence/laptop-fix-bfslite-2026-12-22.txt, evidence/lapbfslite-remote.sh.
+VM 110 A/B (3 runs each) running.
