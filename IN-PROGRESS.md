@@ -3,6 +3,8 @@
 Started and not finished: being investigated, fix written but not submitted, submitted and waiting, or parked.
 Work nobody has started is in TODO.md. When an item here is finished, drop it (record it in its STATUS and in
 merged/ or submitted/README.md).
+CLAIM BEFORE CODING (user, 2026-12-22): before any fix or investigation, search this file and TODO.md, then add or update
+the entry here with the owner session and branch, push, and SendMessage every session. A claimed item: message its owner.
 
 ## Fuzzing: BMessage, BArchivable, .hpkg/.hpkr readers and BFS images (started 2026-12-12)
 Targets 1 to 3 of the fuzzing plan (plan and the targets not started: TODO.md). Fixes are submitted;
