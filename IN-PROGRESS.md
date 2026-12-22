@@ -210,6 +210,11 @@ after a reset without power-off. Evidence: scsi-lun0-not-connected/evidence/t192
 UPDATE 2026-12-21: seen again on VM 109 (t226 try 1, stock 3092, after qm shutdown + qm start, not a reset): the boot stopped after
 package_daemon verified /boot/home/config, no ping, both CPUs in HLT with IF set, no panic, 15 min; fine on the next boot.
 Evidence: submitted/bfs-init-remove-vnode/evidence/t226-vm109-main-dma-panic.txt (section try1). So not only after a warm reset.
+UPDATE 2026-12-22 (perf-scaling, 2 more): VM 109 stock 3092 after qm rollback + start (13:30): stopped after package_daemon
+verified /boot/home/config (last line a slab area), no ping, CPU HLT with IF set, 19 min; one warm reset, fine. VM 110 x86_64
+stock 3365 after another session's rollback + my qm start with a serial log (15:28): same place on the serial port (last lines
+hda: bad codec status / slab area), 6 min, no network. So x86_64 too. Logs kept on perf-scaling's side (scratch
+bi109-hungboot-previous_syslog.txt, wk-try1-bootstall-serial.txt).
 
 ## BFS: panic after a journal write error ("last transaction still open")
 
