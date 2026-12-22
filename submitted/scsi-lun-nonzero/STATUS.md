@@ -117,3 +117,7 @@ bus module (src/add-ons/kernel/bus_managers/scsi) -> 1 area reviewer; hardware n
 Haiku merged ce17eedf6b (Jerome Duval, 2026-12-18, reviewed by waddlesplash) "scsi: fix drives not detected on virtio-scsi, for
 non-zero luns", made from this PR (credits "problems also noticed by Coldfirex"). Same changes except #1613 also requires device
 type 1Fh for "target present". User: keep #1613 as it is.
+
+## 2026-12-22: review by 12akakor
+
+12akakor: "Approve after one trailer fix" (issuecomment-7939008255). Fixed: head 5f8582f425 replaces the Co-Authored-By line with "Assisted-by: Claude Opus 5.5"; message only, same tree, author and date as 03667e904c (force-pushed with a lease). Non-blocking, answered on the PR (issuecomment-7939940327): one boot on a real machine with a SATA disk (promised, still to do), and the REQUEST SENSE CDB LUN for SCSI-3+ in scsi_create_autosense_request() as a follow-up.
