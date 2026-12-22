@@ -310,3 +310,8 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | bfs-btree-duplicates | [1505](https://github.com/RenkuOS/Source/pull/1505) | `fbb4994c` | bfs: check duplicate fragment links before using them |
 | bfs-btree-remove-key | [1506](https://github.com/RenkuOS/Source/pull/1506) | `1c7c6019` | bfs: check that a removed B+tree key lies within the node's keys |
 | bfs-index-tree | [1507](https://github.com/RenkuOS/Source/pull/1507) | `3c9365de` | bfs: refuse an index that has no B+tree |
+| bfs-checkblocks-bound | [1508](https://github.com/RenkuOS/Source/pull/1508) | `a24cb463` | bfs: CheckBlocks() must not read past the allocation groups |
+| bfs-treecheck-levels | [1509](https://github.com/RenkuOS/Source/pull/1509) | `6517cdf0` | bfs: limit the B+tree levels TreeCheck allocates for |
+| bfs-reserved-repair | [1510](https://github.com/RenkuOS/Source/pull/1510) | `fc90b238` | bfs: reserve only the free blocks when repairing the reserved area |
+| bfs-visitor-vnode-refs | [1511](https://github.com/RenkuOS/Source/pull/1511) | `3d191694` | bfs: put on the walker's stack only nodes it holds a reference to |
+| bfs-no-trim-during-check | [1532](https://github.com/RenkuOS/Source/pull/1532) | `39cbd84d` | bfs: don't wait for the journal in bfs_put_vnode() during a check |
