@@ -1,0 +1,102 @@
+From 8eb2fb19bdd903c3dbb2065741da4df56750e904 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <EMAIL>
+Date: Tue, 22 Dec 2026 07:17:53 -0600
+Subject: [PATCH] bfs: don't keep the new size of a growing write that fell
+ short
+
+Inode::WriteAt() sets the new size of a growing write, and writes the
+inode back, before it copies the data into the file cache. When the copy
+ends early (part of the user buffer is not mapped, or a signal ends the
+wait for the modified page quota), file_cache_write() returns B_OK with
+the bytes it did copy, and the transaction committed the full size
+anyway: the part that was never written read what its new blocks held
+before, which can be the data of another user's deleted files. On a
+failed copy the caller aborts the transaction, but WriteAt() released
+fGapLock first, so readers could see the new size until then.
+
+Take the size back to the end of what was written (to the old size on
+an error) while fGapLock still keeps the other writers out.
+
+bfs_write_stat() ignored the result of FillGapWithZeros() when
+ftruncate() grows a file, and so committed a size over blocks it may not
+have zeroed. Fail it instead; the aborted transaction takes the size
+back.
+
+Reported-by: Akakor <197073812+12akakor@users.noreply.github.com>
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <EMAIL>
+---
+ src/add-ons/kernel/file_systems/bfs/Inode.cpp | 23 +++++++++++++++++++
+ .../file_systems/bfs/kernel_interface.cpp     |  7 +++++-
+ 2 files changed, 29 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index f17289b987..91836ef279 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -1676,6 +1676,7 @@ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
+ 	off_t oldSize = Size();
+ 	status_t status = B_OK;
+ 
++	bool grown = false;
+ 	if ((uint64)pos + (uint64)length > (uint64)oldSize) {
+ 		// let's grow the data stream to the size needed
+ 		status = SetFileSize(transaction, pos + length);
+@@ -1683,6 +1684,8 @@ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
+ 			*_length = 0;
+ 			writeLocker.Unlock();
+ 		} else {
++			grown = true;
++
+ 			// TODO: In theory we would need to update the file size
+ 			// index here as part of the current transaction - this might
+ 			// just be a bit too expensive, but worth a try.
+@@ -1706,6 +1709,26 @@ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
+ 			status = file_cache_write(FileCache(), NULL, pos, buffer, _length);
+ 	}
+ 
++	// A growing write that did not get all its data into the file must not
++	// keep the new size: the part it did not write would read what its new
++	// blocks held before, data of deleted files, for example. Take the size
++	// back to the end of what was written, or to the old size on an error
++	// (the caller aborts the transaction then, but readers must not see the
++	// new size until it has), while fGapLock still keeps other writers out.
++	if (grown) {
++		off_t keepSize = status == B_OK
++			? max_c(oldSize, pos + (off_t)*_length) : oldSize;
++		if (keepSize < pos + (off_t)length) {
++			writeLocker.Lock();
++			if (Size() > keepSize) {
++				status_t shrinkStatus = SetFileSize(transaction, keepSize);
++				if (status == B_OK)
++					status = shrinkStatus;
++			}
++			writeLocker.Unlock();
++		}
++	}
++
+ 	if (gapLockedExclusively)
+ 		rw_lock_write_unlock(&fGapLock);
+ 	else
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index db88b856f8..3c5feff733 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -945,8 +945,13 @@ bfs_write_stat(fs_volume* _volume, fs_vnode* _node, const struct stat* stat,
+ 			// We must not keep the inode locked during a write operation,
+ 			// or else we might deadlock.
+ 			rw_lock_write_unlock(&inode->Lock());
+-			inode->FillGapWithZeros(oldSize, inode->Size());
++			status = inode->FillGapWithZeros(oldSize, inode->Size());
+ 			rw_lock_write_lock(&inode->Lock());
++
++			// Blocks that were not zeroed would show what they held
++			// before: fail, and the aborted transaction takes the size back
++			if (status != B_OK)
++				return status;
+ 		}
+ 
+ 		if (!inode->IsDeleted()) {
+-- 
+2.56.1.windows.2
+
