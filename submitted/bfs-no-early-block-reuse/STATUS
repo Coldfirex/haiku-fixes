@@ -119,3 +119,5 @@ stress-ng on it, rm of files on /boot alongside):
 - VM 110 rolled back, snapshot deleted, released 12:03 (stopped).
 - Still to do for the rework push: enospc-mkfifo/attr + fsync checks,
   32-bit run (needs a VM slot), then push, PR body, "Howdy!" reply.
+2026-12-22 17:4x (bfs-reset, from alan-be): #1563 and #1717 are in main now. Applying #1718's 3 own commits (93671e22e9, c151ecac3a, d0a68b64f7) to main 41e3a916cf conflicts twice; alan-be resolved both by keeping both sides: (1) Inode members, main's fCreatedInTransaction (#1767) next to fOpenCount/fDataWritten; (2) bfs_write_stat, main's gap-lock WriteLocker followed by PrepareDataAllocation, both before the Transaction. On the rebase: check that PrepareDataAllocation() may run with the gap lock held (lock order vs. the log flush it can wait for) before keeping that order.
+alan-be's t275 (VM 108) runs base main+#1495+#1657+#1772 vs. + #1718 under 4 power cuts each (their claim: power cut under append+truncate corrupts the volume). If #1718 alone removes the corruption, cite t275 in #1718.
