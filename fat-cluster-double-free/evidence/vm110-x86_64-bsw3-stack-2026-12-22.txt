@@ -1,0 +1,60 @@
+== fix1: kernel fc554d93 bfs 3fb0accc fat 0173508a loaded, 00:34:45
+checkfs /boot exit 0
+        524168 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+	files		477507
+	directories	34524
+	attributes	8083
+	attr. dirs	4007
+	indices		47
+	direct block runs		511839 (20.83 GiB)
+	indirect block runs		1922 (in 22 array blocks, 6.47 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+fix1: panic after 1 min
+fix1: PANIC, capturing
+PANIC: /dev/disk/scsi/0/0/0/raw will be switched to read-only mode due to possible corruption.
+Install dosfstools and use fsck.fat to inspect it.
+
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 17 "vnode undertaker" running on CPU 0
+stack trace for thread 17 "vnode undertaker"
+    kernel stack: 0xffffffff811cf000 to 0xffffffff811d4000
+frame                       caller             <image>:function + offset
+ 0 ffffffff811d3ba0 (+  32) ffffffff801736bb   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff811d3bf0 (+  80) ffffffff800bfe10   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff811d3c50 (+  96) ffffffff800c1699   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff811d3cb0 (+  96) ffffffff800c1a26   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff811d3da0 (+ 240) ffffffff800c1e14   <kernel_x86_64> panic + 0xb4
+ 5 ffffffff811d3dc0 (+  32) ffffffff818c78d1   <fat> msdosfs_integrity_error + 0x51
+ 6 ffffffff811d3de0 (+  32) ffffffff818c42d6   <fat> usemap_free + 0x116
+ 7 ffffffff811d3e50 (+ 112) ffffffff818c5617   <fat> freeclusterchain + 0x137
+ 8 ffffffff811d3ec0 (+ 112) ffffffff818c3f4c   <fat> detrunc.localalias + 0x29c
+ 9 ffffffff811d3f10 (+  80) ffffffff818ccb4b   <fat> dosfs_remove_vnode(fs_volume*, fs_vnode*, bool) + 0x11b
+10 ffffffff811d3f60 (+  80) ffffffff80116077   <kernel_x86_64> free_vnode(vnode*, bool) + 0x117
+11 ffffffff811d3fb0 (+  80) ffffffff80118190   <kernel_x86_64> vnode_undertaker(void*) + 0x80
+12 ffffffff811d3fd0 (+  32) ffffffff80096c98   <kernel_x86_64> common_thread_entry(void*) + 0x38
+13 0000000000000000 (+   0) ffffffff811d3fe0   161:vnode undertaker_17_kstack@0xffffffff811cf000 + 0x4fe0
+kdebug> bt
+stack trace for thread 17 "vnode undertaker"
+    kernel stack: 0xffffffff811cf000 to 0xffffffff811d4000
+frame                       caller             <image>:function + offset
+ 0 ffffffff811d3910 (+  32) ffffffff800c2f39   <kernel_x86_64> invoke_command_trampoline(void*) + 0x19
+ 1 ffffffff811d3930 (+  32) ffffffff801736bb   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 2 ffffffff811d3980 (+  80) ffffffff800bfe10   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 3 ffffffff811d39e0 (+  96) ffffffff800c3188   <kernel_x86_64> invoke_debugger_command + 0xe8
+ 4 ffffffff811d3a30 (+  80) ffffffff800c3320   <kernel_x86_64> invoke_pipe_segment(debugger_command_pipe*, int, char*) + 0x100
+ 5 ffffffff811d3a80 (+  80) ffffffff800c343c   <kernel_x86_64> invoke_debugger_command_pipe + 0x9c
+ 6 ffffffff811d3ac0 (+  64) ffffffff800c5746   <kernel_x86_64> ExpressionParser::_ParseCommandPipe(int&) + 0x1e6
+ 7 ffffffff811d3b00 (+  64) ffffffff800c6b9a   <kernel_x86_64> ExpressionParser::EvaluateCommand(char const*, int&) + 0x2ba
+ 8 ffffffff811d3bf0 (+ 240) ffffffff800c734f   <kernel_x86_64> evaluate_debug_command + 0x12f
+ 9 ffffffff811d3c50 (+  96) ffffffff800c1748   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x278
+10 ffffffff811d3cb0 (+  96) ffffffff800c1a26   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+11 ffffffff811d3da0 (+ 240) ffffffff800c1e14   <kernel_x86_64> panic + 0xb4
+12 ffffffff811d3dc0 (+  32) ffffffff818c78d1   <fat> msdosfs_integrity_error + 0x51
+13 ffffffff811d3de0 (+  32) ffffffff818c42d6   <fat> usemap_free + 0x116
+14 ffffffff811d3e50 (+ 112) ffffffff818c5617   <fat> freeclusterchain + 0x137
+15 ffffffff811d3ec0 (+ 112) ffffffff818c3f4c   <fat> detrunc.localalias + 0x29c
+16 ffffffff811d3f10 (+  80) ffffffff818ccb4b   <fat> dosfs_remove_vnode(fs_volume*, fs_vnode*, bool) + 0x11b

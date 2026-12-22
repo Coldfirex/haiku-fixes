@@ -71,3 +71,9 @@ cache v3). Also seen the same day on VM 108 x86_64 with and without v3. Evidence
 ../block-cache-unused-write-assert/evidence/laptop-v3-fsync-2026-12-20.txt.
 Note: the panic is deliberate (msdosfs_vfsops.c: "alert the user"); "continue" in KDL then spawns the thread that
 remounts the volume read-only. Not a separate bug (a policy choice; FreeBSD only prints and remounts).
+
+## Seen again, 2026-12-22 (VM 110 x86_64)
+Light soak of the BFS short-write fix (bfs-short-write) on main 4e920a21cf + #1495 + #1657 + #1772 + block cache v3,
+which does NOT include this fix: same panic in the first minute of the first run (--filerace on the FAT scratch):
+msdosfs_integrity_error <- usemap_free <- freeclusterchain <- detrunc <- dosfs_remove_vnode <- vnode undertaker.
+Evidence: evidence/vm110-x86_64-bsw3-stack-2026-12-22.txt. More reason to finish this one's soaks and PR.

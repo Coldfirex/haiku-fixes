@@ -111,3 +111,9 @@ Next: light soak A/B (bsl110: fatlite, FAT scratch + /boot BFS, 2 runs each) run
 - §3 Tier 1: built and run on x86_64 and x86_gcc2 (A/B on main, on #1495, on the full stack; both archs).
 - §9: error paths above; locks above; widths cast; no ABI change; reproduction = fatgap.c + fatwr.c + fatow.c.
 Open before a PR: soaks (both archs), laptop run, PR.md, duplicate re-check, #1495 and #1772 merged (or stack noted).
+
+## x86_64 light soak, first try, 2026-12-22: stopped by the known FAT double free
+fix1 panicked after 1 min in FAT (fat-cluster-double-free: usemap_free from dosfs_remove_vnode, --filerace on the
+FAT scratch); not this fix (FAT is the same in base and fix, and this stack lacks the FAT fix). checkfs -c /boot
+exit 0 before the run. Rerun queued with the same load on a BFS-formatted scratch (bfslite-remote.sh: scratch + /boot,
+checkfs on both after), which tests this change on both disks.
