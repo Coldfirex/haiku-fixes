@@ -421,6 +421,7 @@ Duplicate check 2026-12-21: no RenkuOS PR (open or merged) fixes it; #553 (merge
 Fix written 2026-12-21 (c9130eda65 on main 4e920a21cf, hf bfs-short-write/): WriteAt cuts a grown file back to the end
 of a short write; bfs_write_stat returns a failed fill (abort restores the size). Needs #1495 (allocator restore on
 abort; panics without it) and #1772. A/B clean on both archs on the full stack; soaks queued; laptop, PR.md to do.
+DUPLICATE 2026-12-22 (PR watcher): alan-be (nvmm-audit) is fixing the same bug from a private report on #1658 (user: public PR crediting Akakor), local branch bfs-short-growing-write 8eb2fb19bd, in testing. perf-scaling and alan-be to agree on one fix before any PR.
 Sibling for later: ext2 Inode::WriteAt has the same pattern (grow, ignored fill error, no cut back after a short write).
 
 ## Started items without their own section (moved from TODO.md 2026-12-21)
