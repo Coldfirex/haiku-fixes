@@ -654,3 +654,15 @@ fixed; check RenkuOS/Haiku/forks first. Likely direction: defer the final put_vn
 - fat-cluster-double-free (66a8e8173c), fat-fsync-nested-read-deadlock, fat-hdd-write-eio (hf folders of those names):
   parked behind the items above; owner perf-scaling.
 - bfs-short-write: SUPERSEDED by alan-be's bfs-short-growing-write (see the BFS short write entry above); no work here.
+
+## nvmm-audit (alan-be): open work not listed elsewhere (added 2026-12-22 under the claim rule)
+- #1680 bfs-append-atomic (O_APPEND writes overwrite each other): rebased on main df33b144cd as b567288fb4 (local
+  bfs-append-atomic-v2), not pushed; x86_64 t269 clean; 32-bit t270 queued on VM 109; then push + ask Kevin again.
+- #1732 bfs-index-key-length: rebased on 41e3a916cf (conflict with #1614), pushed 3d1fbe2236; retest t272 (VM 108).
+- #1757 page-writer-truncated-transfer: rebased on 41e3a916cf after #1774 merged (virtual_end + B_PARTIAL_WRITE),
+  local 173bde7517, not pushed; retest t272 (VM 108), then push and ping 12akakor.
+- AHCI: report failed reads and writes (branch ahci-report-rw-errors 84952359b5, hf ahci-report-failed-io/): not
+  submitted; 32-bit healthy-disk run, REVIEW.md, then PR.
+- virtio_scsi: one request at a time with 2 LUNs (0c26036d05, hf virtio-scsi-one-request/): not submitted; stock
+  rerun q253f queued on VM 109, then REVIEW.md and PR (needs #1613, merged).
+- bfs-short-growing-write: see the "short or failed write past the end" entry above (owner now nvmm-audit); t273 queued.
