@@ -1,0 +1,51 @@
+From 0c26036d056255ac923b2995538f5a2601589916 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <EMAIL>
+Date: Tue, 22 Dec 2026 04:51:44 -0600
+Subject: [PATCH] virtio_scsi: take one request at a time
+
+The controller told the SCSI bus manager it could take cmd_per_lun
+requests at once (128 with QEMU), but ExecuteRequest() has a single
+VirtioSCSIRequest and waits for it to finish. With two devices on one
+controller (two LUNs, or two targets), a second device's request is
+sent while the first runs: Start() turns it away as busy and scsi_io()
+requeues it with a bus overflow. If the running request finishes
+between the two, scsi_request_finished() has already found no overflow
+to clear, the overflow set afterwards is never cleared, and the bus
+sends nothing more: all I/O to the controller's devices waits for
+good.
+
+Seen on QEMU with two disks on one virtio-scsi controller (LUN 0 and
+1) under a BFS write and delete load: both volumes stopped, the
+writers holding their journals behind inode locks that in-flight I/O
+kept, with every I/O scheduler idle.
+
+Report a queue of one request, which is what the driver can do; the
+bus manager then sends the next request when the last one finished.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <EMAIL>
+---
+ .../kernel/busses/scsi/virtio/VirtioSCSIController.cpp     | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/busses/scsi/virtio/VirtioSCSIController.cpp b/src/add-ons/kernel/busses/scsi/virtio/VirtioSCSIController.cpp
+index d49a176efc..12ecc26ad5 100644
+--- a/src/add-ons/kernel/busses/scsi/virtio/VirtioSCSIController.cpp
++++ b/src/add-ons/kernel/busses/scsi/virtio/VirtioSCSIController.cpp
+@@ -153,7 +153,12 @@ VirtioSCSIController::PathInquiry(scsi_path_inquiry *info)
+ 	info->hba_inquiry = SCSI_PI_TAG_ABLE;
+ 	info->hba_misc = 0;
+ 	info->initiator_id = VIRTIO_SCSI_INITIATOR_ID;
+-	info->hba_queue_size = fConfig.cmd_per_lun != 0 ? fConfig.cmd_per_lun : 1;
++	// One request at a time: ExecuteRequest() has a single fRequest and
++	// waits for it. A second request, for another device on this
++	// controller, would be turned away as busy, and requeued with a bus
++	// overflow that nothing clears if the running request has finished
++	// in the meantime: then the bus sends nothing more.
++	info->hba_queue_size = 1;
+ 	memset(info->vuhba_flags, 0, sizeof(info->vuhba_flags));
+ 
+ 	strlcpy(info->sim_vid, "Haiku", SCSI_SIM_ID);
+-- 
+2.56.1.windows.2
+
