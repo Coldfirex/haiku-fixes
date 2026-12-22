@@ -95,3 +95,11 @@ inode created and removed in the aborted transaction stays removed (12akakor's n
 sentence saying so. Retest on the rebased code queued: VBox build of bar3-baset/bar3-fixt (+ test hook), then VM 110
 mvfail A/B; #1656's own abort test to be rerun on it (asked bfs-reset for the script); 32-bit after.
 First #1572 VM run (old base) was invalid: mv falls back / mount check / ren build bugs, all fixed in mvfail-remote.sh.
+
+## VM 110 x86_64 A/B of the ".." fix, 2026-12-22 (evidence/vm110-mvfail-2026-12-22.txt; old base 4e920a21cf)
+Builds proven by md5 (bfs 5c7b3c26 base / ab1e01e6 fix, same kernel f31f3a12). Base: in all 20 rounds of both runs the
+failed move left a/dN/.. listing b (the new, empty parent) and cd -P .. going there: 40 BAD per run. Fix: 40 ok, 0 BAD
+per run. checkfs exit 0 (0/0/0) on the scratch every run and on /boot. No PANIC. Test notes: mv retries rename() once
+after the EIO (traced: first call I/O error, second OK), which is why the first run (mv) saw no failure; the test now
+calls rename() directly (ren.c). The final extra "unmount: busy" line is the script's second unmount (the volume had
+already unmounted cleanly in every run, base and fix). Rebased run (main 88374a7ef7, with #1656's enospc tests) next.

@@ -1,0 +1,437 @@
+# #1572 review change (".." after a failed move), VM 110 x86_64 A/B, 2026-12-22, bar-110.sh + mvfail-remote.sh
+# base = main 4e920a21cf + #1572 (2 commits) + test hook; fix = + d7a202b5c6. Test hook (test only, not in the PR):
+# mvfail-test-only.patch. Each round: rename() a dir to b/dN-failmv (injected failure in transaction Done()), then
+# check a/dN/.. and cd -P .., then the next rename works. 2 runs each. Before the rebase onto main 88374a7ef7.
+
+## base1
+== base1: kernel f31f3a12 bfs 5c7b3c26 fat d9ca9897 loaded, 06:23:36
+base1: end after 1 min
+round 0: mv under strace: [   476] rename(0xffffff9c, "a/d0", 0xffffff9c, "b/d0-failmv") = 0x80000001 I/O error (562 us) [   476] rename(0xffffff9c, "a/d0", 0xffffff9c, "b/d0-failmv") = 0x0 No error (25 us) 
+round 0: in a: , in b: d0-failmv 
+     round 1: rename said: I/O error
+BAD  round 1: a/d1/.. lists: 
+BAD  round 1: cd -P .. from a/d1 is not a
+ok   round 1: moved, b/d1-failmv/.. is b
+     round 2: rename said: I/O error
+BAD  round 2: a/d2/.. lists: 
+BAD  round 2: cd -P .. from a/d2 is not a
+ok   round 2: moved, b/d2-failmv/.. is b
+     round 3: rename said: I/O error
+BAD  round 3: a/d3/.. lists: 
+BAD  round 3: cd -P .. from a/d3 is not a
+ok   round 3: moved, b/d3-failmv/.. is b
+     round 4: rename said: I/O error
+BAD  round 4: a/d4/.. lists: 
+BAD  round 4: cd -P .. from a/d4 is not a
+ok   round 4: moved, b/d4-failmv/.. is b
+     round 5: rename said: I/O error
+BAD  round 5: a/d5/.. lists: 
+BAD  round 5: cd -P .. from a/d5 is not a
+ok   round 5: moved, b/d5-failmv/.. is b
+     round 6: rename said: I/O error
+BAD  round 6: a/d6/.. lists: 
+BAD  round 6: cd -P .. from a/d6 is not a
+ok   round 6: moved, b/d6-failmv/.. is b
+     round 7: rename said: I/O error
+BAD  round 7: a/d7/.. lists: 
+BAD  round 7: cd -P .. from a/d7 is not a
+ok   round 7: moved, b/d7-failmv/.. is b
+     round 8: rename said: I/O error
+BAD  round 8: a/d8/.. lists: 
+BAD  round 8: cd -P .. from a/d8 is not a
+ok   round 8: moved, b/d8-failmv/.. is b
+     round 9: rename said: I/O error
+BAD  round 9: a/d9/.. lists: 
+BAD  round 9: cd -P .. from a/d9 is not a
+ok   round 9: moved, b/d9-failmv/.. is b
+     round 10: rename said: I/O error
+BAD  round 10: a/d10/.. lists: 
+BAD  round 10: cd -P .. from a/d10 is not a
+ok   round 10: moved, b/d10-failmv/.. is b
+     round 11: rename said: I/O error
+BAD  round 11: a/d11/.. lists: 
+BAD  round 11: cd -P .. from a/d11 is not a
+ok   round 11: moved, b/d11-failmv/.. is b
+     round 12: rename said: I/O error
+BAD  round 12: a/d12/.. lists: 
+BAD  round 12: cd -P .. from a/d12 is not a
+ok   round 12: moved, b/d12-failmv/.. is b
+     round 13: rename said: I/O error
+BAD  round 13: a/d13/.. lists: 
+BAD  round 13: cd -P .. from a/d13 is not a
+ok   round 13: moved, b/d13-failmv/.. is b
+     round 14: rename said: I/O error
+BAD  round 14: a/d14/.. lists: 
+BAD  round 14: cd -P .. from a/d14 is not a
+ok   round 14: moved, b/d14-failmv/.. is b
+     round 15: rename said: I/O error
+BAD  round 15: a/d15/.. lists: 
+BAD  round 15: cd -P .. from a/d15 is not a
+ok   round 15: moved, b/d15-failmv/.. is b
+     round 16: rename said: I/O error
+BAD  round 16: a/d16/.. lists: 
+BAD  round 16: cd -P .. from a/d16 is not a
+ok   round 16: moved, b/d16-failmv/.. is b
+     round 17: rename said: I/O error
+BAD  round 17: a/d17/.. lists: 
+BAD  round 17: cd -P .. from a/d17 is not a
+ok   round 17: moved, b/d17-failmv/.. is b
+     round 18: rename said: I/O error
+BAD  round 18: a/d18/.. lists: 
+BAD  round 18: cd -P .. from a/d18 is not a
+ok   round 18: moved, b/d18-failmv/.. is b
+     round 19: rename said: I/O error
+BAD  round 19: a/d19/.. lists: 
+BAD  round 19: cd -P .. from a/d19 is not a
+ok   round 19: moved, b/d19-failmv/.. is b
+     round 20: rename said: I/O error
+BAD  round 20: a/d20/.. lists: 
+BAD  round 20: cd -P .. from a/d20 is not a
+ok   round 20: moved, b/d20-failmv/.. is b
+unmounted
+checkfs exit 0
+        9 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		0
+	directories	5
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		9 (268.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+unmount: unmounting failed: Device/File/Resource busy
+injected failures: 21
+MVFAIL-END bad 40
+BSW-END
+checkfs /boot exit 0
+        524169 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+	files		477508
+	directories	34524
+	attributes	8083
+	attr. dirs	4007
+	indices		47
+	direct block runs		511837 (20.83 GiB)
+	indirect block runs		1922 (in 22 array blocks, 6.47 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+
+## base2
+== base2: kernel f31f3a12 bfs 5c7b3c26 fat d9ca9897 loaded, 06:27:46
+base2: end after 1 min
+unmounting /mvfail
+round 0: mv under strace: [   477] rename(0xffffff9c, "a/d0", 0xffffff9c, "b/d0-failmv") = 0x80000001 I/O error (733 us) [   477] rename(0xffffff9c, "a/d0", 0xffffff9c, "b/d0-failmv") = 0x0 No error (34 us) 
+round 0: in a: , in b: d0-failmv 
+     round 1: rename said: I/O error
+BAD  round 1: a/d1/.. lists: 
+BAD  round 1: cd -P .. from a/d1 is not a
+ok   round 1: moved, b/d1-failmv/.. is b
+     round 2: rename said: I/O error
+BAD  round 2: a/d2/.. lists: 
+BAD  round 2: cd -P .. from a/d2 is not a
+ok   round 2: moved, b/d2-failmv/.. is b
+     round 3: rename said: I/O error
+BAD  round 3: a/d3/.. lists: 
+BAD  round 3: cd -P .. from a/d3 is not a
+ok   round 3: moved, b/d3-failmv/.. is b
+     round 4: rename said: I/O error
+BAD  round 4: a/d4/.. lists: 
+BAD  round 4: cd -P .. from a/d4 is not a
+ok   round 4: moved, b/d4-failmv/.. is b
+     round 5: rename said: I/O error
+BAD  round 5: a/d5/.. lists: 
+BAD  round 5: cd -P .. from a/d5 is not a
+ok   round 5: moved, b/d5-failmv/.. is b
+     round 6: rename said: I/O error
+BAD  round 6: a/d6/.. lists: 
+BAD  round 6: cd -P .. from a/d6 is not a
+ok   round 6: moved, b/d6-failmv/.. is b
+     round 7: rename said: I/O error
+BAD  round 7: a/d7/.. lists: 
+BAD  round 7: cd -P .. from a/d7 is not a
+ok   round 7: moved, b/d7-failmv/.. is b
+     round 8: rename said: I/O error
+BAD  round 8: a/d8/.. lists: 
+BAD  round 8: cd -P .. from a/d8 is not a
+ok   round 8: moved, b/d8-failmv/.. is b
+     round 9: rename said: I/O error
+BAD  round 9: a/d9/.. lists: 
+BAD  round 9: cd -P .. from a/d9 is not a
+ok   round 9: moved, b/d9-failmv/.. is b
+     round 10: rename said: I/O error
+BAD  round 10: a/d10/.. lists: 
+BAD  round 10: cd -P .. from a/d10 is not a
+ok   round 10: moved, b/d10-failmv/.. is b
+     round 11: rename said: I/O error
+BAD  round 11: a/d11/.. lists: 
+BAD  round 11: cd -P .. from a/d11 is not a
+ok   round 11: moved, b/d11-failmv/.. is b
+     round 12: rename said: I/O error
+BAD  round 12: a/d12/.. lists: 
+BAD  round 12: cd -P .. from a/d12 is not a
+ok   round 12: moved, b/d12-failmv/.. is b
+     round 13: rename said: I/O error
+BAD  round 13: a/d13/.. lists: 
+BAD  round 13: cd -P .. from a/d13 is not a
+ok   round 13: moved, b/d13-failmv/.. is b
+     round 14: rename said: I/O error
+BAD  round 14: a/d14/.. lists: 
+BAD  round 14: cd -P .. from a/d14 is not a
+ok   round 14: moved, b/d14-failmv/.. is b
+     round 15: rename said: I/O error
+BAD  round 15: a/d15/.. lists: 
+BAD  round 15: cd -P .. from a/d15 is not a
+ok   round 15: moved, b/d15-failmv/.. is b
+     round 16: rename said: I/O error
+BAD  round 16: a/d16/.. lists: 
+BAD  round 16: cd -P .. from a/d16 is not a
+ok   round 16: moved, b/d16-failmv/.. is b
+     round 17: rename said: I/O error
+BAD  round 17: a/d17/.. lists: 
+BAD  round 17: cd -P .. from a/d17 is not a
+ok   round 17: moved, b/d17-failmv/.. is b
+     round 18: rename said: I/O error
+BAD  round 18: a/d18/.. lists: 
+BAD  round 18: cd -P .. from a/d18 is not a
+ok   round 18: moved, b/d18-failmv/.. is b
+     round 19: rename said: I/O error
+BAD  round 19: a/d19/.. lists: 
+BAD  round 19: cd -P .. from a/d19 is not a
+ok   round 19: moved, b/d19-failmv/.. is b
+     round 20: rename said: I/O error
+BAD  round 20: a/d20/.. lists: 
+BAD  round 20: cd -P .. from a/d20 is not a
+ok   round 20: moved, b/d20-failmv/.. is b
+unmounted
+checkfs exit 0
+        9 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		0
+	directories	5
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		9 (268.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+unmount: unmounting failed: Device/File/Resource busy
+injected failures: 42
+MVFAIL-END bad 40
+BSW-END
+checkfs /boot exit 0
+        524169 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+	files		477508
+	directories	34524
+	attributes	8083
+	attr. dirs	4007
+	indices		47
+	direct block runs		511837 (20.83 GiB)
+	indirect block runs		1923 (in 23 array blocks, 6.47 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+
+## fix1
+== fix1: kernel f31f3a12 bfs ab1e01e6 fat d9ca9897 loaded, 06:33:39
+fix1: end after 1 min
+unmounting /mvfail
+round 0: mv under strace: [   478] rename(0xffffff9c, "a/d0", 0xffffff9c, "b/d0-failmv") = 0x80000001 I/O error (624 us) [   478] rename(0xffffff9c, "a/d0", 0xffffff9c, "b/d0-failmv") = 0x0 No error (27 us) 
+round 0: in a: , in b: d0-failmv 
+     round 1: rename said: I/O error
+ok   round 1: a/d1/.. is a
+ok   round 1: moved, b/d1-failmv/.. is b
+     round 2: rename said: I/O error
+ok   round 2: a/d2/.. is a
+ok   round 2: moved, b/d2-failmv/.. is b
+     round 3: rename said: I/O error
+ok   round 3: a/d3/.. is a
+ok   round 3: moved, b/d3-failmv/.. is b
+     round 4: rename said: I/O error
+ok   round 4: a/d4/.. is a
+ok   round 4: moved, b/d4-failmv/.. is b
+     round 5: rename said: I/O error
+ok   round 5: a/d5/.. is a
+ok   round 5: moved, b/d5-failmv/.. is b
+     round 6: rename said: I/O error
+ok   round 6: a/d6/.. is a
+ok   round 6: moved, b/d6-failmv/.. is b
+     round 7: rename said: I/O error
+ok   round 7: a/d7/.. is a
+ok   round 7: moved, b/d7-failmv/.. is b
+     round 8: rename said: I/O error
+ok   round 8: a/d8/.. is a
+ok   round 8: moved, b/d8-failmv/.. is b
+     round 9: rename said: I/O error
+ok   round 9: a/d9/.. is a
+ok   round 9: moved, b/d9-failmv/.. is b
+     round 10: rename said: I/O error
+ok   round 10: a/d10/.. is a
+ok   round 10: moved, b/d10-failmv/.. is b
+     round 11: rename said: I/O error
+ok   round 11: a/d11/.. is a
+ok   round 11: moved, b/d11-failmv/.. is b
+     round 12: rename said: I/O error
+ok   round 12: a/d12/.. is a
+ok   round 12: moved, b/d12-failmv/.. is b
+     round 13: rename said: I/O error
+ok   round 13: a/d13/.. is a
+ok   round 13: moved, b/d13-failmv/.. is b
+     round 14: rename said: I/O error
+ok   round 14: a/d14/.. is a
+ok   round 14: moved, b/d14-failmv/.. is b
+     round 15: rename said: I/O error
+ok   round 15: a/d15/.. is a
+ok   round 15: moved, b/d15-failmv/.. is b
+     round 16: rename said: I/O error
+ok   round 16: a/d16/.. is a
+ok   round 16: moved, b/d16-failmv/.. is b
+     round 17: rename said: I/O error
+ok   round 17: a/d17/.. is a
+ok   round 17: moved, b/d17-failmv/.. is b
+     round 18: rename said: I/O error
+ok   round 18: a/d18/.. is a
+ok   round 18: moved, b/d18-failmv/.. is b
+     round 19: rename said: I/O error
+ok   round 19: a/d19/.. is a
+ok   round 19: moved, b/d19-failmv/.. is b
+     round 20: rename said: I/O error
+ok   round 20: a/d20/.. is a
+ok   round 20: moved, b/d20-failmv/.. is b
+unmounted
+checkfs exit 0
+        9 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		0
+	directories	5
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		9 (268.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+unmount: unmounting failed: Device/File/Resource busy
+injected failures: 63
+MVFAIL-END bad 0
+BSW-END
+checkfs /boot exit 0
+        524172 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+	files		477510
+	directories	34525
+	attributes	8083
+	attr. dirs	4007
+	indices		47
+	direct block runs		511841 (20.87 GiB)
+	indirect block runs		1924 (in 23 array blocks, 6.47 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+
+## fix2
+== fix2: kernel f31f3a12 bfs ab1e01e6 fat d9ca9897 loaded, 06:38:33
+fix2: end after 1 min
+unmounting /mvfail
+round 0: mv under strace: [   482] rename(0xffffff9c, "a/d0", 0xffffff9c, "b/d0-failmv") = 0x80000001 I/O error (773 us) [   482] rename(0xffffff9c, "a/d0", 0xffffff9c, "b/d0-failmv") = 0x0 No error (26 us) 
+round 0: in a: , in b: d0-failmv 
+     round 1: rename said: I/O error
+ok   round 1: a/d1/.. is a
+ok   round 1: moved, b/d1-failmv/.. is b
+     round 2: rename said: I/O error
+ok   round 2: a/d2/.. is a
+ok   round 2: moved, b/d2-failmv/.. is b
+     round 3: rename said: I/O error
+ok   round 3: a/d3/.. is a
+ok   round 3: moved, b/d3-failmv/.. is b
+     round 4: rename said: I/O error
+ok   round 4: a/d4/.. is a
+ok   round 4: moved, b/d4-failmv/.. is b
+     round 5: rename said: I/O error
+ok   round 5: a/d5/.. is a
+ok   round 5: moved, b/d5-failmv/.. is b
+     round 6: rename said: I/O error
+ok   round 6: a/d6/.. is a
+ok   round 6: moved, b/d6-failmv/.. is b
+     round 7: rename said: I/O error
+ok   round 7: a/d7/.. is a
+ok   round 7: moved, b/d7-failmv/.. is b
+     round 8: rename said: I/O error
+ok   round 8: a/d8/.. is a
+ok   round 8: moved, b/d8-failmv/.. is b
+     round 9: rename said: I/O error
+ok   round 9: a/d9/.. is a
+ok   round 9: moved, b/d9-failmv/.. is b
+     round 10: rename said: I/O error
+ok   round 10: a/d10/.. is a
+ok   round 10: moved, b/d10-failmv/.. is b
+     round 11: rename said: I/O error
+ok   round 11: a/d11/.. is a
+ok   round 11: moved, b/d11-failmv/.. is b
+     round 12: rename said: I/O error
+ok   round 12: a/d12/.. is a
+ok   round 12: moved, b/d12-failmv/.. is b
+     round 13: rename said: I/O error
+ok   round 13: a/d13/.. is a
+ok   round 13: moved, b/d13-failmv/.. is b
+     round 14: rename said: I/O error
+ok   round 14: a/d14/.. is a
+ok   round 14: moved, b/d14-failmv/.. is b
+     round 15: rename said: I/O error
+ok   round 15: a/d15/.. is a
+ok   round 15: moved, b/d15-failmv/.. is b
+     round 16: rename said: I/O error
+ok   round 16: a/d16/.. is a
+ok   round 16: moved, b/d16-failmv/.. is b
+     round 17: rename said: I/O error
+ok   round 17: a/d17/.. is a
+ok   round 17: moved, b/d17-failmv/.. is b
+     round 18: rename said: I/O error
+ok   round 18: a/d18/.. is a
+ok   round 18: moved, b/d18-failmv/.. is b
+     round 19: rename said: I/O error
+ok   round 19: a/d19/.. is a
+ok   round 19: moved, b/d19-failmv/.. is b
+     round 20: rename said: I/O error
+ok   round 20: a/d20/.. is a
+ok   round 20: moved, b/d20-failmv/.. is b
+unmounted
+checkfs exit 0
+        9 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		0
+	directories	5
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		9 (268.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+unmount: unmounting failed: Device/File/Resource busy
+injected failures: 84
+MVFAIL-END bad 0
+BSW-END
+checkfs /boot exit 0
+        524172 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+	files		477510
+	directories	34525
+	attributes	8083
+	attr. dirs	4007
+	indices		47
+	direct block runs		511841 (20.87 GiB)
+	indirect block runs		1924 (in 23 array blocks, 6.47 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+
+## serial log: PANIC lines: 0

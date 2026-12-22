@@ -1,0 +1,51 @@
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+index a116cdf662..7e69f47ff0 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+@@ -1105,9 +1105,19 @@ Journal::_TransactionSize() const
+ }
+ 
+ 
++bool gTestFailTransaction;
++
+ status_t
+ Journal::_TransactionDone(bool success)
+ {
++	if (gTestFailTransaction) {
++		gTestFailTransaction = false;
++		if (success) {
++			dprintf("TESTFAIL transaction\n");
++			return B_IO_ERROR;
++		}
++	}
++
+ 	if (!success) {
+ 		if (_HasSubTransaction()) {
+ 			cache_abort_sub_transaction(fVolume->BlockCache(), fTransactionID);
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index 320905c9f9..67e3f3878a 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -1185,6 +1185,9 @@ bfs_unlink(fs_volume* _volume, fs_vnode* _directory, const char* name)
+ }
+ 
+ 
++extern bool gTestFailTransaction;
++static int32 sTestMoveCount;
++
+ status_t
+ bfs_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 	fs_vnode* _newDir, const char* newName)
+@@ -1352,6 +1355,12 @@ bfs_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 				entry_cache_remove(volume->ID(), oldDirectory->ID(), oldName);
+ 				entry_cache_add(volume->ID(), newDirectory->ID(), newName, id);
+ 
++				if (oldDirectory != newDirectory && inode->IsDirectory()
++					&& strstr(newName, "failmv") != NULL
++					&& (atomic_add(&sTestMoveCount, 1) & 1) == 0) {
++					dprintf("TESTFAIL move %s\n", newName);
++					gTestFailTransaction = true;
++				}
+ 				status = transaction.Done();
+ 				if (status == B_OK) {
+ 					// Only now is the replaced file really gone: if the
