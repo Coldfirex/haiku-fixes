@@ -329,3 +329,6 @@ for a request whose notification thread is 53. The undertaker (17) and 20 more t
 So #1657 (undertaker side) does not cover this path; with #1657 in, the earlier worry that this fix hands the free
 to the undertaker and makes that circle more likely is covered too. This fix should go forward: next, rebase onto
 main, soak A/B on the full stack (both archs), then PR.
+Rebased 2026-12-22: branch vnf2 = main 4e920a21cf + bc1b26ef17 (cherry-pick of b508bd66e3, clean, 7 files). Duplicate
+check repeated (RenkuOS PRs: put_vnode_async, iterative_io_finished_hook, notifier vnode): none; #1361 and #1311
+(merged, mine) touch put_vnode/free_vnode but not this path; nvmm-audit's #1657 covers only the undertaker side.
