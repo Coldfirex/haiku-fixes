@@ -86,3 +86,45 @@ F3 route(8): no CIDR (needs prefixlen), "delete" needs the interface AND the
   uninit_device(); tunnel_uninit() EBUSY while open).
 - tools/tunrepro.sh + tools/gifa.c: F2 repro (delete tun/0 while open,
   re-add, getifaddrs). Waiting for a free Proxmox VM.
+
+2026-12-21 (night), bfs-reset, VM 108 (stock 3365, own snapshot pd108-claude):
+F2 is a kernel panic, root cause found, fix written (branch tunnel-delete-while-open):
+- Deleting tun/N while /dev/tun/N is open: tunnel_uninit() returns EBUSY and
+  frees nothing; put_device_interface() (device_interfaces.cpp) ignores that
+  and put_module()s, so the tunnel module is unloaded while devfs still has
+  the node published and open. Then:
+  a) the holder closing it/exiting -> PANIC page fault, exec at an address no
+     area covers, from vfs_put_io_context() (repro tools/tunrepro.sh, 1/1);
+  b) opening the stale /dev/tun/N -> PANIC in LegacyDevice::Open() (1/1);
+  c) with the module kept loaded (tun/1 up): no panic, but tun/0 cannot be
+     re-added ("No such device"): the name stays in gDevices.
+  Same code: RenkuOS main, Haiku master ae58f226a2, R5OS (haiku/ and
+  distro/rest/), air/OS. No PR (searched; #1250 = create error paths only).
+- Fix: device reference count (stack + open file), tunnel_uninit() always
+  succeeds (out of gDevices, unpublished WITHOUT disconnect, readers and
+  select() woken), detached device gives ENXIO on read/write and reads as
+  readable in select(), module B_KEEP_LOADED. Matches Linux tun_detach_all()
+  (EBADFD) and FreeBSD tun_destroy() (dead cdev, ENXIO).
+  A first version unpublished WITH disconnect; that hit F5 (below).
+- Tested so far (x86_64): repro a/b/c pass; tools tuntest (read/poll/write/
+  hold while the interface is deleted): all return ENXIO within the delete,
+  close OK, tun/0 re-adds, getifaddrs OK. Random stress: 50 cycles clean,
+  memory flat; then F6 (below) panicked in the write-flood case.
+  Note: B_KEEP_LOADED loads the module at boot (the stack offers every device
+  name to every network/devices module), so a replaced test module needs a
+  reboot to take effect: prove by file mtime < boot time, not by md5 alone.
+F5 VFS (new): close() of a descriptor that was disconnected while in poll():
+  deselect_fd() returns B_FILE_ERROR for a disconnected descriptor without
+  unlinking its select_info, poll() frees the info, close() walks the list in
+  deselect_select_infos() through descriptor->ops == NULL -> PANIC at 0x50
+  (fd.cpp:591). Seen with the first tunnel fix (disconnect=true); generic:
+  forced unmount or devfs unpublish(disconnect) under poll(). Repro without
+  the tunnel: tools/f5repro.sh (FIFO on a scratch volume, unmount -f). Todo.
+F6 network stack (new): put_device_interface() calls uninit_fifo() on the
+  receive queue (destroys its mutex) BEFORE wait_for_thread(consumer); a
+  consumer that just took the semaphore then locks a destroyed mutex ->
+  PANIC "_mutex_lock(): using uninitialized lock" in "tun/2 consumer".
+  Any interface deleted under receive load. Same code in Haiku, R5OS,
+  air/OS; no PR. Fix: wake (delete the semaphore) and wait for the consumer
+  first, then clear the queue and destroy the lock. Todo, separate PR.
+Panic syslogs kept in the session scratch (pdlogs/vm108-panic1..5).
