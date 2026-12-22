@@ -70,3 +70,10 @@ B 3/3 OK, A 5/5 OK with 4 short writes (size = reported). Overwrites 0.023-0.027
 0.864 s outlier did not recur). checkfs /boot exit 0.
 Fix run 2 did not test: the BFS scratch volume from run 1 was mounted at boot and the remote script stopped
 ("scratch mounted"); harness issue. The remote script now unmounts it; fix kernel re-run twice (bsw3b-110) started.
+
+Fix-kernel rerun on the full stack, 2 runs (evidence/vm110-full-stack-fix-rerun-*): fatgap ftruncate 20/20 OK, pwrite
+past end 19/20 OK + 1 EINTR with the size left at 0 (correct: nothing written, nothing kept); B 6/6 OK; A 10/10 OK
+with 6 short writes; checkfs /boot exit 0; no panic.
+Open: overwrite outlier 0.888 s / 0.368 s in one fatow round (fix run 2, round 2); with the 0.864 s one on #1495 that is
+2 of ~21 fix rounds, 0 of ~21 base rounds. The change does not reach overwrites (they never grow the file). A/B
+benchmark started (bow-110: fatgap then fatow 10 rounds, 3 runs per kernel).
