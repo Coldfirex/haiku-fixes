@@ -636,3 +636,13 @@ while it is used (setup script vm101.sh).
 - Found by alan-be in review of the mkfs fail_io sweep (t248). In `Keep()`, after `publish_vnode()` fails, `fTransaction` and `fInode` are still set to NULL, so `~InodeAllocator()` neither frees the inode's block in the transaction nor deletes the `Inode`; the VFS frees only its own vnode. Possible fix: return before clearing the members when `publish_vnode()` fails, so the destructor cleans up (check that `remove_vnode()` on an unpublished ID is harmless, and the listener removal).
 - When it happens: `publish_vnode()` fails on low memory or "vnode already exists" (a leaked removed vnode, the case #1656 fixes). Separate PR after #1656 and #1767 (alan-be's 0578470d77 makes `Inode::Create()` check `Keep()`'s result); the change sits next to #1656's `fCreatedInTransaction` hunk, so stack it on #1656 or wait for its merge.
 - Haiku has the same code. Needs a fault injection (publish_vnode forced to fail) for the A/B.
+
+## libnetwork: getifaddrs() lists only the first address of each interface (found 2026-12-22, bfs-reset)
+F9 in packetdrill/STATUS. Fix on branch libnetwork-getifaddrs-aliases, built and A/B-tested in userland on
+VM 110; still to do: package install + getaddrinfo/ifconfig checks, 32-bit, reviews, PR.
+
+## Network stack: the same address can be added many times to one interface (found 2026-12-22, bfs-reset)
+F10 in packetdrill/STATUS (19 copies of one address via SIOCAIFADDR). Not looked at yet.
+
+## BFS: a FIFO made with mkfifo lists with time 0 (found 2026-12-22, bfs-reset)
+Seen on the laptop during the F5 run (packetdrill/STATUS); regular files get the real time. Not looked at yet.

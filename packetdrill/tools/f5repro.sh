@@ -1,7 +1,7 @@
 #!/bin/sh
 # F5: close() of a descriptor that was disconnected while in poll().
-# Uses VM 108's shared NVMe scratch disk (free to format).
-DEV=/dev/disk/nvme/0/raw
+# DEV: scratch disk (formatted).
+DEV=${DEV:-/dev/disk/usb/0/0/raw}
 MNT=/f5test
 [ -e $DEV ] || { echo "no $DEV"; exit 1; }
 mkfs -q -t bfs $DEV f5test > /dev/null 2>&1 || mkfs -t bfs $DEV f5test < /dev/null

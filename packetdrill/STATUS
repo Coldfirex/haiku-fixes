@@ -270,3 +270,74 @@ F5 completeness review (731316efde): only caller vfs.cpp
   and run on both. Style: 80 columns, comment on why.
   REVIEW.md: §4 high-risk (kernel VFS) -> needs a real-hardware run: laptop
   queued (after nvmm-audit x244 and the #1738 run). PR after that.
+
+2026-12-22 08:20-08:35, bfs-reset, laptop (Dell XPS 15 9560, real hardware):
+F5 real-hardware run: haiku package 3365-9405 = stock 3365 with kernel
+  210e4e3b (3365 tree + vfs-deselect-disconnected 731316efde), stock bfs
+  8d4446d7; after the reboot only that kernel present, package 9405 active,
+  uname shows the test build's stamp. Scratch = USB disk (whole-disk BFS,
+  formatted by the scripts; DEV= parameter added, default usb/0/0).
+  f5repro: forced unmount=0; poll revents 0x1000 (POLLNVAL) after 2.00 s;
+    read EBADF; close 0; no panic.
+  f5stress: 30 forced-unmount cycles under 3 FIFO pollers + holder + file
+    poller: 0 failures, every process ended.
+  The script's checkfs ran on the unmounted device and was refused (rc 1,
+    "not mounted"): script fixed to mount first; checkfs -c on the mounted
+    volume: exit 0, 10 nodes, 0/0/0. Laptop restored to stock 3365-1,
+    USB disk relabelled fstest.
+  F5 testing complete (x86_64 VM, 32-bit VM, real hardware): PR next.
+Side finding: a FIFO made with mkfifo on BFS lists with time 0 (Dec 31
+  1969) while files get the real time. Not looked at yet.
+
+2026-12-22 07:20-08:20, bfs-reset, remote mode (wire server: Ubuntu VM 101,
+nplab be0a3b9 as before; client: RenkuOS VM 110 x86_64 stock 3365, port
+diff applied, libpcap_devel copied from VBox since pkgman reports
+"Network is unreachable" for HaikuPorts downloads):
+- This nplab version takes --wire_client --wire_server_ip=<server>
+  (no --wire_server_at). Needs --local_ip/--gateway_ip/--remote_ip: the
+  default "primary" address on Ubuntu is 127.0.1.1.
+- Setup error (mine, first run): --gateway_ip set to the server's own LAN
+  address. The wire server adds gateway_ip to its NIC and deletes it at the
+  end (wire_server_netdev.c:143), so the Ubuntu VM lost its address after
+  the first script (restored via the guest agent). Use a free test subnet:
+  local 10.99.0.2, gateway 10.99.0.1, netmask /24, remote 192.0.2.1.
+- Suite r2 (stock): 3 of 19. Same as local mode: TCP_INFO missing (2),
+  FreeBSD window values 1026 (4), IW3 (F7). Remote-only: VM 110's virtio
+  NIC reports MTU 1486, so MSS 1446 instead of 1460 (blocking-accept,
+  iw10); 6 scripts hang (timeout 124) on the client after the last packet
+  (wire capture complete, matches the script, server sends its RST);
+  icmpv6-ra needs IPv6 addresses (only IPv4 ones given).
+- The hang also happens with stock libnetwork on a fresh boot from the 2nd
+  run on; the 1st run after a boot passed. Not yet explained.
+F9 libnetwork getifaddrs() lists only the FIRST address of each family per
+  interface: it walks SIOCGIFCONF (list_interfaces(): FirstForFamily()) and
+  asks SIOCGIFNETMASK/SIOCGIFDSTADDR (first address again). Alias addresses
+  never appear. packetdrill's net_setup_dev_address() uses get_ip_device()
+  (getifaddrs) to see whether local_ip is already there, misses it, and adds
+  it again on every run: 19 copies of 10.99.0.2 after the suite. POSIX/BSD
+  getifaddrs(3) and Linux return one entry per address.
+  existing-prs: none (RenkuOS open + merged "getifaddrs"; RenkuOS main
+  last change bf0c6bfb90 2025-03-14; Haiku master same; air/OS
+  (airos-works/haiku) same history; R5OS d3bf0a1c9e same SIOCGIFCONF-only
+  code).
+  Fix (branch libnetwork-getifaddrs-aliases, getifaddrs.cpp +82 -24): per
+  interface, B_SOCKET_COUNT_ALIASES + B_SOCKET_GET_ALIAS by index, keep the
+  addresses of the requested family (the interface keeps all families in
+  one list), entry per address with mask/destination from the same reply,
+  walked backwards so the list keeps the address order; no address of that
+  family (or AF_LINK): the single SIOCGIFCONF entry as before.
+  Built on VBox (76688df9fd + fix): libnetwork.so a3423116, 0 warnings.
+  A/B on VM 110 with LIBRARY_PATH (loaded image printed by the test
+  program; note: the loader also searches <app dir>/lib, so the first try
+  silently loaded the fix for both sides; the library now lives outside the
+  app directory): stock lists 1 inet address for virtio/0, fix lists all 20
+  (192.168.x LAN address + 19 x 10.99.0.2) with masks; loop and inet6
+  unchanged; with the fix a 2nd packetdrill run does not add another
+  address (count stays 2). TODO: package install + full checks
+  (getaddrinfo AI_ADDRCONFIG, ifconfig, NetworkStatus), 32-bit, reviews.
+F10 the stack accepts the same address many times on one interface (19 x
+  10.99.0.2 via SIOCAIFADDR). Linux refuses a duplicate (EEXIST); BSD
+  in_aifaddr updates the existing one. Not looked at yet.
+- Port: the RenkuOS client never removes local_ip at the end (upstream
+  wire client does not either; net_setup_dev_address relies on
+  getifaddrs, so with F9 fixed it no longer piles up).

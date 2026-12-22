@@ -1,7 +1,7 @@
 #!/bin/sh
 # F5 stress: 30 cycles of forced unmount under poll() on FIFOs and plain
 # files, with a holder; every process must end; checkfs after remount.
-DEV=/dev/disk/nvme/0/raw; MNT=/f5test; T=~/pd/tuntest; fail=0
+DEV=${DEV:-/dev/disk/usb/0/0/raw}; MNT=/f5test; T=~/pd/tuntest; fail=0
 mkfs -q -t bfs $DEV f5test > /dev/null 2>&1 < /dev/null
 mkdir -p $MNT
 for i in $(seq 1 30); do
@@ -16,5 +16,7 @@ for i in $(seq 1 30); do
 	j=0; while [ $j -lt 40 ]; do alive=0; for p in $pids; do kill -0 $p 2>/dev/null && alive=1; done; [ $alive = 0 ] && break; sleep 0.25; j=$((j+1)); done
 	for p in $pids; do kill -0 $p 2>/dev/null && { echo "cycle $i: process $p still running"; kill $p; fail=$((fail+1)); }; done
 done
-r=$(checkfs -c $DEV 2>&1); echo "checkfs rc=$?"; echo "$r"
+mount -t bfs $DEV $MNT || echo "final mount failed"
+checkfs -c $MNT; echo "checkfs exit=$?"
+unmount $MNT
 echo "failures: $fail"
