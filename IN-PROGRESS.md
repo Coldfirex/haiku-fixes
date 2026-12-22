@@ -642,7 +642,8 @@ F9 in packetdrill/STATUS. Fix on branch libnetwork-getifaddrs-aliases, built and
 VM 110; still to do: package install + getaddrinfo/ifconfig checks, 32-bit, reviews, PR.
 
 ## Network stack: the same address can be added many times to one interface (found 2026-12-22, bfs-reset)
-F10 in packetdrill/STATUS (19 copies of one address via SIOCAIFADDR). Not looked at yet.
+F10 in packetdrill/STATUS (19 copies of one address via SIOCAIFADDR). Fixed on branch net-no-duplicate-address (EEXIST like Linux),
+tested x86_64 + 32-bit; one main-only check still to run on a VM, then PR. Record: net-no-duplicate-address/STATUS.
 
 ## BFS: a FIFO made with mkfifo lists with time 0 (found 2026-12-22, bfs-reset)
 Seen on the laptop during the F5 run (packetdrill/STATUS); regular files get the real time. Not looked at yet.
