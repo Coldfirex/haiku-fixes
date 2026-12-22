@@ -236,3 +236,21 @@ section 3: 32-bit done (3 runs), x86_64 t252 queued on VM 108 (b252: kernel f0b9
 section 9: no lock, allocation or ABI change. No blocker.
 Next: t252 x86_64, then push 3d2809f0b6 with a lease on d599d86ea9, update PR.md/body (v2 paragraph), reply Howdy!, and
 the AHCI fix PR (its own branch on main) with these t247/t252 numbers.
+
+## 2026-12-22: t252 x86_64 (v2b), v2c, flood tests
+- t252 (VM 108 x86_64, kernel f0b972a0 = main 4e920a21cf + v1 + v2b + AHCI fix, VBox build): same as the 32-bit t247:
+  stock ahci hides errors (raw write ENOSPC, raw read rc 0 / 0 bytes, 0 page writer lines); with the AHCI fix "General
+  system error" and 13 lines, one every ~11 s; the empty-queue line 1 s after the file was removed. Short-write phase
+  0 lines; checkfs exit 0 (0/0/0) everywhere; 0 panics.
+- v2c (b9605a00dd, local): KevinAdams05 saw 2781 lines in 80 s (with v1) when writers kept cutting their files on an
+  unplugged disk. v2b still printed at once whenever the queue emptied, which writers that cut their files can make
+  happen again and again. v2c drops that exception: only the 10 s limit; the writer's wait ends at least every 3 s
+  (PAGES_FLUSH_DURATION_LOCAL_QUOTA), so the last failures still get printed. Build b259 (VBox x86_64): kernel
+  0ba66f88, 0 warnings; _PageWriter() 724 instructions in v2b, 720 in v2c.
+- t259 (VM 108, blkdebug disk, 4 writers 56 MiB + cut, 80 s): v2b 8 lines in 90 s, v2c 7 in 87 s; v2c printed the
+  last failures 3 s after the writers stopped (13 s after the previous line); checkfs exit 0, 0 panics.
+- t261 (VM 108, QEMU drive_del of the disk 15 s in, 4 writers, 100 s): on BFS: panic in block_cache_discard()
+  (block->previous_transaction == NULL) after "could not write log area": BFS's journal write error, not this PR
+  (bfs-journal-ioerror, reported to its session). On FAT: v2b 8 lines in 104 s, v2c 8 in 104 s, one every 10 s,
+  0 panics: the flood does not happen with v2b or v2c; v2c removes the remaining path.
+- Next: t262 = v2c on 32-bit (VM 109, queued), then push v2c and reply (Kevin's two notes, 12akakor's two points).
