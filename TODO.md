@@ -64,6 +64,15 @@ InitializeParameterEditor.cpp "Any volume that is intended for booting Haiku mus
 disk_systems add-ons and Installer for the same. Put the strings behind HAIKU_DISTRO_COMPATIBILITY_OFFICIAL like the
 Installer does, or just say RenkuOS. (Also listed under DriveSetup keyboard leftovers.)
 
+## pkgman: why is it so slow, and what can be done (user request, 2026-12-22)
+Not looked at yet; nothing in TODO, IN-PROGRESS or RenkuOS PRs (only #1175, job titles flushed as they start).
+First measure where the time goes for `pkgman refresh`, `pkgman search`, `pkgman install <small pkg>` and
+`pkgman full-sync` on VM 108, VM 109 and the laptop: repository download (HTTP, compression, deltas?), cache parse
+and libsolv pool load on every command, solver time, package downloads (one at a time? keep-alive?), checksums,
+package_daemon activation (packagefs, per-file work), and any fsync or sync. Use the system profiler on a VM (never
+kill -9 it) and syslog time stamps. Then compare with Haiku upstream and with apt and pacman (parallel downloads,
+cached solver pool, delta repos) and list fixes by gain and risk.
+
 ## ShowImage: clear load error messages (user request, 2026-12-09)
 ShowImageWindow::_LoadError shows only strerror_l(status), e.g. "Invalid argument" for a missing file
 or a too-large picture, and no file name. Map the common codes (not found, unsupported, too large or
