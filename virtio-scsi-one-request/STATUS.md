@@ -24,3 +24,13 @@ same trylock/B_BUSY in VirtioSCSIRequest::Start().
   volumes each run; 0 PANIC; rolled back, volumes freed.
 Next: t253 32-bit (VM 109, queued): stock vs fix virtio_scsi on stock 3092, LUN 0+1, 1 GiB raw read speed + load x2
   each; then REVIEW.md, PR.
+
+## 2026-12-22: 32-bit runs (t253, VM 109, built on the VM)
+- Runs 1-2: only one disk seen: main's SCSI bus manager does not scan LUN 1; #1613 (scsi-lun-nonzero) is needed.
+- Run 3 (main 4e920a21cf + #1613 scsi, stock kernel 3092): stock virtio_scsi HUNG under load 1 (2 x BFS on LUN 0+1,
+  stress-ng filerace+hdd and cp/compare): stress-ng still running 15 min after a 300 s run, every scsi/page writer
+  thread waiting, 0 panics. Same as x86_64 t250. Script stopped at the first hang; reordered to run the fix first.
+- Run 4 (fix first, stock kernel and BFS 3092): the load got through the I/O, then the load's checkfs panicked:
+  ASSERT vfs.cpp:1109 oldRefCount > 0 in put_vnode <- FileSystemVisitor::Next <- bfs_ioctl (checkfs Repair), after
+  filerace. That is #1511 (bfs-visitor-vnode-refs, merged), missing from stock 3092's BFS: not this fix.
+- Run 5 queued: kernel_x86 + bfs from main d189dfbbeb (has #1511) + #1613 scsi, virtio_scsi fix then stock.
