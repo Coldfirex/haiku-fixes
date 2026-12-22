@@ -1,0 +1,84 @@
+a5c10f738 bfs: do not leave old disk data after a short write or a failed fill
+BUILT base kernel f6df9796 bfs 328957e9 fat 65117d39
+BUILT fix kernel f6df9796 bfs d18901b3 fat 65117d39
+== base: kernel f6df9796 bfs 328957e9 fat 65117d39 in place
+== base: checkfs -c /boot
+checkfs exit 0
+base: end after 1 min
+round 1 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 1 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 2 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 2 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 3 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 3 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 4 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 4 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 5 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 5 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 6 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 6 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 7 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 7 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 8 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 8 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 9 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 9 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 10 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 10 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+fatgap exit 0 22:09:10
+OW round 1: 20000 random 4 KiB overwrites 0.030 s, 20000 1-byte overwrites at 0 0.018 s, size 67108864 OK
+OW round 2: 20000 random 4 KiB overwrites 0.030 s, 20000 1-byte overwrites at 0 0.018 s, size 67108864 OK
+OW round 3: 20000 random 4 KiB overwrites 0.031 s, 20000 1-byte overwrites at 0 0.018 s, size 67108864 OK
+fatow exit 0 22:09:13
+B round 1: write returned 1048576, size 2097152, non-0x55 bytes 1048576 (first at 1048576) WRONG
+B round 2: write returned 1048576, size 2097152, non-0x55 bytes 1048576 (first at 1048576) WRONG
+B round 3: write returned 1048576, size 2097152, non-0x55 bytes 1048576 (first at 1048576) WRONG
+A round 1: 40 appends of 16 MiB: reported 671088640, size 671088640, EINTR 0, short 0, other errors 0, non-0x55 bytes 0 (first at -1) OK
+A round 2: 40 appends of 16 MiB: reported 671088640, size 671088640, EINTR 0, short 0, other errors 0, non-0x55 bytes 0 (first at -1) OK
+A round 3: 40 appends of 16 MiB: reported 671088640, size 671088640, EINTR 0, short 0, other errors 0, non-0x55 bytes 0 (first at -1) OK
+A round 4: 40 appends of 16 MiB: reported 637534208, size 637534208, EINTR 2, short 0, other errors 0, non-0x55 bytes 0 (first at -1) OK
+A round 5: 40 appends of 16 MiB: reported 671088640, size 671088640, EINTR 0, short 0, other errors 0, non-0x55 bytes 0 (first at -1) OK
+fatwr exit 0 22:09:33
+== base: checkfs -c /boot after
+checkfs exit 0
+== fix: kernel f6df9796 bfs d18901b3 fat 65117d39 in place
+== fix: checkfs -c /boot
+checkfs exit 0
+fix: end after 2 min
+round 1 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 1 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 2 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 2 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 3 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 3 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 4 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 4 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 5 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 5 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 6 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 6 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 7 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 7 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 8 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 8 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 9 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 9 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 10 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 10 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+fatgap exit 0 22:13:21
+OW round 1: 20000 random 4 KiB overwrites 0.036 s, 20000 1-byte overwrites at 0 0.019 s, size 67108864 OK
+OW round 2: 20000 random 4 KiB overwrites 0.036 s, 20000 1-byte overwrites at 0 0.018 s, size 67108864 OK
+OW round 3: 20000 random 4 KiB overwrites 0.035 s, 20000 1-byte overwrites at 0 0.020 s, size 67108864 OK
+fatow exit 0 22:13:24
+B round 1: write returned 1048576, size 1048576, non-0x55 bytes 0 (first at -1) OK
+B round 2: write returned 1048576, size 1048576, non-0x55 bytes 0 (first at -1) OK
+B round 3: write returned 1048576, size 1048576, non-0x55 bytes 0 (first at -1) OK
+A round 1: 40 appends of 16 MiB: reported 671088640, size 671088640, EINTR 0, short 0, other errors 0, non-0x55 bytes 0 (first at -1) OK
+A round 2: 40 appends of 16 MiB: reported 671088640, size 671088640, EINTR 0, short 0, other errors 0, non-0x55 bytes 0 (first at -1) OK
+A round 3: 40 appends of 16 MiB: reported 671088640, size 671088640, EINTR 0, short 0, other errors 0, non-0x55 bytes 0 (first at -1) OK
+A round 4: 40 appends of 16 MiB: reported 620756992, size 620756992, EINTR 3, short 0, other errors 0, non-0x55 bytes 0 (first at -1) OK
+A round 5: 40 appends of 16 MiB: reported 654311424, size 654311424, EINTR 1, short 0, other errors 0, non-0x55 bytes 0 (first at -1) OK
+fatwr exit 0 22:13:46
+== fix: checkfs -c /boot after
+checkfs exit 0
+rolled back

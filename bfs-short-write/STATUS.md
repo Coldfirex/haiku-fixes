@@ -50,3 +50,9 @@ Fix fatgap: ftruncate to 512 MiB under the 20 ms timer returned EINTR in rounds 
 data). Correct, but a program with a frequent timer could never grow a file that way, because on main any signal ends
 the zero fill. #1772's file_cache commit (a fill ends only on a kill, waits at most 1 s for the quota) removes that:
 => stack on #1495 AND #1772 (file_cache commit) before a PR; re-test the ftruncate case on that stack.
+
+## VM 109 x86_gcc2, full stack (main + #1495 + #1657 + #1772 + block cache v3; vs + fix), 2026-12-21
+(evidence/vm109-full-stack-*) No panic, checkfs /boot exit 0 before and after each. Base: fatgap 0 old data (the
+#1772 fill change already keeps signals out), B 3/3 WRONG, A 5/5 OK. Fix: fatgap 10/10 ftruncate OK (no EINTR now),
+B 3/3 OK, A 5/5 OK (4 EINTR, no short write this run). Overwrites 0.030-0.036 / 0.018-0.020 s, same in both.
+=> Stack for the PR: #1495 + #1772 (needs #1657). x86_64 full-stack run queued (VBox build, then VM 110).
