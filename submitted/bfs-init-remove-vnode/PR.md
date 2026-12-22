@@ -1,5 +1,3 @@
-bfs: don't remove a vnode when creating an inode fails during mkfs
-
 When creating an inode fails while BFS initializes a volume (`mkfs -t bfs`, or DriveSetup's Initialize), the kernel panics instead of the initialization failing (stack trace shortened):
 
 ```
@@ -20,6 +18,18 @@ Any read or write error while mkfs creates the root directory or the index direc
 
 Before #1592 (now merged), such an mkfs then hung for good in `block_cache_delete()` (from `DeviceOpener::~DeviceOpener()`), because the block cache never ended the busy state of the block whose read failed. On main, with this change, mkfs fails with an error ("General system error") and the system stays usable.
 
+## Update after review (2026-12-22)
+
+Rebased on main 88374a7ef7, which has #1656: a new inode no longer registers the abort listener that panicked ("transaction %d aborted, inode %p still around!") when a later step of mkfs failed, so that panic is gone on this base (12akakor's first point).
+
+A test that failed each block access of a kernel mkfs in turn (a test-only hook, not part of this PR) found two more ways for a failed inode creation to go wrong; both are fixed in two new commits:
+- `bfs: fail creating an inode whose block could not be had`: when the constructor of a new inode could not get its block, it left the inode data uninitialized, and `InodeAllocator::New()` went on with it. The data is now cleared first, and `New()` fails when the magic is not set; the allocator then frees the block, as it does when `new_vnode()` fails.
+- `bfs: fail creating an inode that could not be written`: `Inode::Create()` ignored what `InodeAllocator::Keep()` returned, so when writing the new inode failed, the allocator freed it and `Create()` still returned it: mkfs crashed in `Volume::CreateVolumeID()`, and on a mounted volume `bfs_create()` would get the same freed inode. `Create()` now returns the error; the caller's aborted transaction takes back the directory and index entries, as for the other errors there.
+
+Tested with kernel and BFS from main 88374a7ef7 plus these three commits (each build proven loaded by its md5):
+- x86 gcc2 VM (built on the VM) and x86_64 VM: with the test hook, each of the 44 block accesses of a mkfs on a 4 GiB disk made to fail in turn, 3 times each (132 runs): 93 failed with an error as expected ("I/O error", "Out of memory", "General system error"), 39 succeeded; every volume that mkfs made mounted and passed `checkfs -c`; then a full mkfs, copy, unmount: `checkfs -c` exit 0. No panic on either architecture.
+- Real hardware (Dell XPS 15 9560, USB hard disk), without the hook: 8 cycles of mkfs (block size 1, 2, 4, 8 KiB, twice each), copy `/boot/system/apps` (202 files), unmount, mount, compare every file, `checkfs -c`: all identical, `checkfs` exit 0 every time, no panic (12akakor's second point).
+
 ## Found by / Standard / Other systems
 
 - **Found by:** a test that initialized a virtio-scsi disk on x86 gcc2 after reading past the end of the disk. On the 2732 build that read made `scsi_periph` fall back to 6 byte commands (fixed on main by 2267f98fa8), so the next read above 1 GiB failed, and mkfs panicked the kernel. The tests below use that `scsi_periph` deliberately to get a read error during mkfs.
@@ -28,7 +38,7 @@ Before #1592 (now merged), such an mkfs then hung for good in `block_cache_delet
 
 ## Revert plan
 
-Revert the commit; nothing depends on it and nothing on disk changes. A failed mkfs then panics the kernel again.
+Revert the three commits (or the PR); nothing depends on them and nothing on disk changes. A failed mkfs then panics the kernel again, and a failed inode creation can again use uninitialized or freed inode data.
 
 ## How this was tested
 
@@ -56,3 +66,4 @@ On x86 gcc2 the kernel also carried #1758 and a fix for Haiku #14869 ("no more r
 Assisted-by: Claude Opus 5.5
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+

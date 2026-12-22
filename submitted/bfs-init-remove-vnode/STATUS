@@ -117,3 +117,24 @@ Branch Coldfirex:bfs-init-remove-vnode = be768172aa (e0875e1f84 rebuilt on main 
 tested t225/t227 bfs.fix were built from exactly this tree). Duplicate search repeated 2026-12-21 (RenkuOS PRs since
 12-19: remove_vnode, InodeAllocator, mkfs panic, IsInitializing; haiku PRs InodeAllocator): none. REVIEW.md pass as
 above (real hardware judged optional: error path no device code reaches; both arches on VMs). PR body = PR.md.
+
+## Review round 2026-12-22 (12akakor, via Kevin's REVIEW.md)
+1. Abort listener panic: gone on main since #1656 (merged); v4 = the 3 commits rebased on main 88374a7ef7.
+2. Real hardware asked for: t260 below.
+New commits (found with the test-only mkfs fault hook, t246/t248): 9444a53004 (clear the inode data before getting
+its block; New() fails without the magic, the allocator frees the block as on a new_vnode() failure) and b0b97f6a6e
+(Create() returns Keep()'s error). Completeness review: ~InodeAllocator() with fInode NULL frees fRun (same path as a
+failed new_vnode()); the constructor's only failure is block_cache_get_empty (no memory), so B_NO_MEMORY fits;
+Create()'s callers abort their transaction on any error; no locks or 32/64-bit concerns; 80 columns. Duplicate search
+(RenkuOS PRs InodeAllocator / Inode::Create / Keep, haiku PRs InodeAllocator, AirOS and R5OS Inode.cpp still ignore
+Keep()'s status): none. REVIEW.md: file system (high risk, 2 approvals), 3 commits +18/-5 in one file, both archs,
+real hardware, revert plan updated.
+Tests:
+- t248 run 5 (VM 109 32-bit, kernel main 1c67d1c1fa, bfs v3 with the hook, A and A+#1656): 132 mkfs runs each, 93
+  failed as expected, 39 succeeded, 0 bad volumes, final checkfs exit 0, 0 panics.
+- t256 (VM 108 x86_64, kernel 255df897 = main 88374a7ef7, bfs v4 + hook cac02c0b): the same numbers, checkfs 0, 0 panics.
+- t260 (laptop, real hardware, kernel 255df897, bfs v4 clean c1b0d9a9 = VBox build b260, same tree e901cd2e1f): 8
+  cycles mkfs 1/2/4/8 KiB x2, copy /boot/system/apps (202 files), remount, compare: all identical, checkfs exit 0, 0
+  panics; stock 3365 restored.
+Pushed b0b97f6a6e to Coldfirex:bfs-init-remove-vnode (lease be768172aa), merges with main d189dfbbeb; PR body: update
+section + revert plan for three commits (PR.md); reply issuecomment-7956181705.
