@@ -1,0 +1,1371 @@
+diff --git a/gtests/net/packetdrill/Makefile.Haiku b/gtests/net/packetdrill/Makefile.Haiku
+new file mode 100644
+index 0000000..bb97693
+--- /dev/null
++++ b/gtests/net/packetdrill/Makefile.Haiku
+@@ -0,0 +1,6 @@
++packetdrill-ext-libs := -lnetwork -lbsd -lpcap -lcrypto
++# types.h defines bool, true and false itself; they are keywords in C23,
++# the default of gcc 15.
++CC := cc -std=gnu17
++CFLAGS += -Wall -Werror -Wno-deprecated-declarations
++include Makefile.common
+diff --git a/gtests/net/packetdrill/Makefile.common b/gtests/net/packetdrill/Makefile.common
+index f7548d7..85458c1 100644
+--- a/gtests/net/packetdrill/Makefile.common
++++ b/gtests/net/packetdrill/Makefile.common
+@@ -21,6 +21,7 @@ packetdrill-lib := \
+          symbols_netbsd.o \
+          symbols_darwin.o \
+          symbols_solaris.o \
++         symbols_haiku.o \
+          gre_packet.o icmp_packet.o ip_packet.o \
+          sctp_packet.o tcp_packet.o udp_packet.o udplite_packet.o \
+          mpls_packet.o \
+diff --git a/gtests/net/packetdrill/config.c b/gtests/net/packetdrill/config.c
+index 4dc9b6f..a69e2ee 100644
+--- a/gtests/net/packetdrill/config.c
++++ b/gtests/net/packetdrill/config.c
+@@ -64,7 +64,8 @@ enum option_codes {
+ 	OPT_DEBUG,
+ 	OPT_TCP_MD5_SECRET,
+ 	OPT_UDP_ENCAPS,
+-#if defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
++#if defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || \
++    defined(__HAIKU__)
+ 	OPT_TUN_DEV,
+ 	OPT_PERSISTENT_TUN_DEV,
+ #endif
+@@ -106,7 +107,8 @@ struct option options[] = {
+ 	{ "debug",                .has_arg = false, NULL, OPT_DEBUG },
+ 	{ "tcp_md5_secret",       .has_arg = true,  NULL, OPT_TCP_MD5_SECRET },
+ 	{ "udp_encapsulation",    .has_arg = true,  NULL, OPT_UDP_ENCAPS },
+-#if defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
++#if defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || \
++    defined(__HAIKU__)
+ 	{ "tun_dev",              .has_arg = true,  NULL, OPT_TUN_DEV },
+ 	{ "persistent_tun_dev",   .has_arg = false, NULL, OPT_PERSISTENT_TUN_DEV },
+ #endif
+@@ -148,7 +150,8 @@ void show_usage(void)
+ 		"\t[--debug] * requires compilation with DEBUG *\n"
+ 		"\t[--tcp_md5_secret=secret]\n"
+ 		"\t[--udp_encapsulation=[sctp,tcp]]\n"
+-#if defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
++#if defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || \
++    defined(__HAIKU__)
+ 		"\t[--tun_dev=<tun_dev_name>]\n"
+ 		"\t[--persistent_tun_dev]\n"
+ #endif
+@@ -304,6 +307,9 @@ void set_default_config(struct config *config)
+ #ifdef __OpenBSD__
+ 	definition_set(&config->defines, strdup("OpenBSD"), NULL);
+ #endif
++#ifdef __HAIKU__
++	definition_set(&config->defines, strdup("Haiku"), NULL);
++#endif
+ #ifdef __SunOS_5_11
+ 	definition_set(&config->defines, strdup("Solaris"), NULL);
+ #endif
+@@ -415,7 +421,8 @@ void finalize_config(struct config *config)
+ 			die("wire_server_ip not specified\n");
+ 		}
+ 	}
+-#if defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
++#if defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || \
++    defined(__HAIKU__)
+ 	if ((config->tun_device == NULL) &&
+ 	    (config->persistent_tun_device == true)) {
+ 		die("tun_dev not specified\n");
+@@ -445,7 +452,8 @@ void cleanup_config(struct config *config)
+ 	free(config->script_path);
+ 	free(config->tcp_md5_secret);
+ 	config->tcp_md5_secret_length = 0;
+-#if defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
++#if defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || \
++    defined(__HAIKU__)
+ 	free(config->tun_device);
+ #endif
+ 	cur_def = config->defines;
+@@ -656,7 +664,8 @@ static void process_option(int opt, char *optarg, struct config *config,
+ 		else
+ 			die("%s: bad --udp_encapsulation: %s\n", where, optarg);
+ 		break;
+-#if defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
++#if defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || \
++    defined(__HAIKU__)
+ 	case OPT_TUN_DEV:
+ 		assert(optarg != NULL);
+ 		config->tun_device = strdup(optarg);
+diff --git a/gtests/net/packetdrill/config.h b/gtests/net/packetdrill/config.h
+index e71dfd9..d2e7436 100644
+--- a/gtests/net/packetdrill/config.h
++++ b/gtests/net/packetdrill/config.h
+@@ -167,7 +167,8 @@ struct config {
+ 	u32 tcp_md5_secret_length;
+ 
+ 	/* For local testing using a tun interface. */
+-#if defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
++#if defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || \
++    defined(__HAIKU__)
+ 	char *tun_device;
+ 	bool persistent_tun_device;
+ #endif
+diff --git a/gtests/net/packetdrill/ip_address.c b/gtests/net/packetdrill/ip_address.c
+index 6682632..ecaff48 100644
+--- a/gtests/net/packetdrill/ip_address.c
++++ b/gtests/net/packetdrill/ip_address.c
+@@ -168,7 +168,8 @@ static void ipv4_to_sockaddr(const struct ip_address *ipv4, u16 port,
+ {
+ 	struct sockaddr_in sa_v4;
+ 	memset(&sa_v4, 0, sizeof(sa_v4));
+-#if defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || defined(__APPLE__)
++#if defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || defined(__APPLE__) || \
++    defined(__HAIKU__)
+ 	sa_v4.sin_len = sizeof(sa_v4);
+ #endif
+ 	sa_v4.sin_family = AF_INET;
+@@ -186,7 +187,8 @@ static void ipv6_to_sockaddr(const struct ip_address *ipv6, u16 port,
+ {
+ 	struct sockaddr_in6 sa_v6;
+ 	memset(&sa_v6, 0, sizeof(sa_v6));
+-#if defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || defined(__APPLE__)
++#if defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || defined(__APPLE__) || \
++    defined(__HAIKU__)
+ 	sa_v6.sin6_len = sizeof(sa_v6);
+ #endif
+ 	sa_v6.sin6_family = AF_INET6;
+diff --git a/gtests/net/packetdrill/net_utils.c b/gtests/net/packetdrill/net_utils.c
+index cb04aad..1cf9a3d 100644
+--- a/gtests/net/packetdrill/net_utils.c
++++ b/gtests/net/packetdrill/net_utils.c
+@@ -112,12 +112,71 @@ static void net_add_ipv6_address(const char *dev_name,
+ #endif
+ }
+ 
++#if defined(__HAIKU__)
++#include <errno.h>
++#include <sys/ioctl.h>
++#include <sys/sockio.h>
++
++/* Add or remove one address with the alias ioctls. ifconfig cannot be
++ * used for this: it replaces the first address of the interface instead
++ * of adding one, which in remote mode would take the LAN address away.
++ */
++static void haiku_change_dev_address(const char *dev_name,
++				     const struct ip_address *ip,
++				     int prefix_len, bool add)
++{
++	struct ip_address mask;
++	socklen_t length;
++	int fd, i;
++
++	memset(&mask, 0, sizeof(mask));
++	mask.address_family = ip->address_family;
++	for (i = 0; i < prefix_len && i < 128; i++)
++		mask.ip.bytes[i / 8] |= 0x80 >> (i % 8);
++
++	fd = socket(ip->address_family, SOCK_DGRAM, 0);
++	if (fd < 0)
++		die_perror("socket for an address change");
++
++	if (add) {
++		struct ifaliasreq request;
++
++		memset(&request, 0, sizeof(request));
++		strlcpy(request.ifra_name, dev_name, sizeof(request.ifra_name));
++		request.ifra_index = -1;
++		ip_to_sockaddr(ip, 0, (struct sockaddr *)&request.ifra_addr,
++			       &length);
++		ip_to_sockaddr(&mask, 0, (struct sockaddr *)&request.ifra_mask,
++			       &length);
++		if (ioctl(fd, SIOCAIFADDR, &request, sizeof(request)) < 0)
++			DEBUGP("SIOCAIFADDR on %s: %s\n", dev_name,
++			       strerror(errno));
++	} else {
++		struct ifreq request;
++
++		memset(&request, 0, sizeof(request));
++		strlcpy(request.ifr_name, dev_name, sizeof(request.ifr_name));
++		ip_to_sockaddr(ip, 0, &request.ifr_addr, &length);
++		if (ioctl(fd, SIOCDIFADDR, &request, sizeof(request)) < 0)
++			DEBUGP("SIOCDIFADDR on %s: %s\n", dev_name,
++			       strerror(errno));
++	}
++	close(fd);
++}
++#endif  /* defined(__HAIKU__) */
++
+ static void net_add_dev_address(const char *dev_name,
+ 				const struct ip_address *local_ip,
+ 				int prefix_len,
+ 				const struct ip_address *local_linklocal_ip,
+ 				const struct ip_address *gateway_ip)
+ {
++#if defined(__HAIKU__)
++	if (local_ip->address_family == AF_INET6)
++		haiku_change_dev_address(dev_name, local_linklocal_ip, 64, true);
++	haiku_change_dev_address(dev_name, local_ip, prefix_len, true);
++	return;
++#endif
+ 	switch (local_ip->address_family) {
+ 	case AF_INET:
+ 		net_add_ipv4_address(dev_name, local_ip, prefix_len, gateway_ip);
+@@ -139,6 +198,10 @@ void net_del_dev_address(const char *dev_name,
+ 	char *command = NULL;
+ 	char ip_string[ADDR_STR_LEN];
+ 
++#if defined(__HAIKU__)
++	haiku_change_dev_address(dev_name, ip, prefix_len, false);
++	return;
++#endif
+ 	ip_to_string(ip, ip_string);
+ #if defined(linux)
+ 	asprintf(&command, "ip addr del %s/%d dev %s > /dev/null 2>&1",
+diff --git a/gtests/net/packetdrill/netdev.c b/gtests/net/packetdrill/netdev.c
+index b59ebb7..8fc0751 100644
+--- a/gtests/net/packetdrill/netdev.c
++++ b/gtests/net/packetdrill/netdev.c
+@@ -176,6 +176,62 @@ static void create_device(struct config *config, struct local_netdev *netdev)
+ 		free(command);
+ 	}
+ }
++#elif defined(__HAIKU__)
++static void create_device(struct config *config, struct local_netdev *netdev)
++{
++	const char *name = config->tun_device != NULL ?
++		config->tun_device : "tun/0";
++	char *command;
++	char *tun_path;
++	int tun_fd;
++
++	netdev->persistent = config->persistent_tun_device;
++	if (!netdev->persistent) {
++		/* A tunnel interface stays until it is deleted, so remove
++		 * one left behind by an earlier run.
++		 */
++		asprintf(&command, "ifconfig --delete %s > /dev/null 2>&1",
++			 name);
++		if (system(command) < 0)
++			die("Error executing %s\n", command);
++		free(command);
++	}
++
++	/* Adding the interface makes the tunnel driver publish the device
++	 * node. The driver reads and writes bare IP packets.
++	 */
++	asprintf(&command, "ifconfig %s up > /dev/null 2>&1", name);
++	if (system(command) != 0 && !netdev->persistent)
++		die("error creating the tunnel interface %s\n", name);
++	free(command);
++
++	asprintf(&tun_path, "%s/%s", TUN_DIR, name);
++	tun_fd = open(tun_path, O_RDWR);
++	if (tun_fd < 0)
++		die_perror(tun_path);
++	free(tun_path);
++	netdev->tun_fd = tun_fd;
++	netdev->name = strdup(name);
++
++	netdev->index = if_nametoindex(netdev->name);
++	if (netdev->index == 0)
++		die_perror("if_nametoindex");
++	DEBUGP("tun name: '%s', index: %d\n", netdev->name, netdev->index);
++
++	if (config->mtu != TUN_DRIVER_DEFAULT_MTU) {
++		asprintf(&command, "ifconfig %s mtu %d",
++			 netdev->name, config->mtu);
++		if (system(command) < 0)
++			die("Error executing %s\n", command);
++		free(command);
++	}
++
++	netdev->ipv4_control_fd = -1;
++	netdev->ipv6_control_fd = -1;
++	netdev->ipv4_control_fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_IP);
++	if (netdev->ipv4_control_fd < 0)
++		die_perror("opening AF_INET, SOCK_DGRAM, IPPROTO_IP socket");
++}
+ #else
+ static void create_device(struct config *config, struct local_netdev *netdev)
+ {
+@@ -349,7 +405,12 @@ static void bring_up_device(struct local_netdev *netdev)
+ 	if (ioctl(netdev->ipv4_control_fd, SIOCGIFFLAGS, &ifr) < 0)
+ 		die_perror("SIOCGIFFLAGS");
+ 	ifr.ifr_flags |= IFF_UP | IFF_RUNNING;
++#if defined(__HAIKU__)
++	/* The stack rejects interface changes whose length is not given. */
++	if (ioctl(netdev->ipv4_control_fd, SIOCSIFFLAGS, &ifr, sizeof(ifr)) < 0)
++#else
+ 	if (ioctl(netdev->ipv4_control_fd, SIOCSIFFLAGS, &ifr) < 0)
++#endif
+ 		die_perror("SIOCSIFFLAGS");
+ }
+ #endif
+@@ -367,6 +428,24 @@ static void route_traffic_to_device(struct config *config,
+ 		 config->live_remote_prefix_string,
+ 		 netdev->name,
+ 		 config->live_gateway_ip_string);
++#elif defined(__HAIKU__)
++	/* route(8) wants the interface, "prefixlen" instead of a CIDR suffix,
++	 * and the gateway to find the route it deletes.
++	 */
++	char prefix_ip[ADDR_STR_LEN];
++	const char *family =
++		config->wire_protocol == AF_INET6 ? "inet6" : "inet";
++
++	ip_to_string(&config->live_remote_prefix.ip, prefix_ip);
++	asprintf(&route_command,
++		 "route delete %s %s %s prefixlen %d gw %s > /dev/null 2>&1 ; "
++		 "route add %s %s %s prefixlen %d gw %s > /dev/null",
++		 netdev->name, family, prefix_ip,
++		 config->live_remote_prefix.prefix_len,
++		 config->live_gateway_ip_string,
++		 netdev->name, family, prefix_ip,
++		 config->live_remote_prefix.prefix_len,
++		 config->live_gateway_ip_string);
+ #else
+ 	if (config->wire_protocol == AF_INET) {
+ 		asprintf(&route_command,
+@@ -445,6 +524,17 @@ static void local_netdev_free(struct netdev *a_netdev)
+ 			system(cleanup_command);
+ 			free(cleanup_command);
+ 		}
++#endif
++#if defined(__HAIKU__)
++		if ((netdev->name != NULL) && !netdev->persistent) {
++			char *cleanup_command = NULL;
++
++			asprintf(&cleanup_command,
++				 "ifconfig --delete %s > /dev/null 2>&1",
++				 netdev->name);
++			system(cleanup_command);
++			free(cleanup_command);
++		}
+ #endif
+ 	}
+ 	if (netdev->ipv4_control_fd >= 0)
+@@ -480,7 +570,7 @@ static void bsd_tun_write(struct local_netdev *netdev,
+ }
+ #endif /* defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || defined(__APPLE__) */
+ 
+-#ifdef linux
++#if defined(linux) || defined(__HAIKU__)
+ static void linux_tun_write(struct local_netdev *netdev,
+ 			    struct packet *packet)
+ {
+@@ -507,7 +597,7 @@ static int local_netdev_send(struct netdev *a_netdev,
+ 	bsd_tun_write(netdev, packet);
+ #endif /* defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || defined(__APPLE__) */
+ 
+-#ifdef linux
++#if defined(linux) || defined(__HAIKU__)
+ 	linux_tun_write(netdev, packet);
+ #endif  /* linux */
+ 
+diff --git a/gtests/net/packetdrill/packet_socket_pcap.c b/gtests/net/packetdrill/packet_socket_pcap.c
+index 85aba05..223dd8c 100644
+--- a/gtests/net/packetdrill/packet_socket_pcap.c
++++ b/gtests/net/packetdrill/packet_socket_pcap.c
+@@ -36,7 +36,7 @@
+ 
+ #if defined(__FreeBSD__) || defined(__APPLE__) || defined(__SunOS_5_11)
+ #include <pcap/pcap.h>
+-#elif defined(__OpenBSD__) || defined(__NetBSD__)
++#elif defined(__OpenBSD__) || defined(__NetBSD__) || defined(__HAIKU__)
+ #include <pcap.h>
+ #endif
+ 
+@@ -260,7 +260,8 @@ int packet_socket_receive(struct packet_socket *psock,
+ 	       (u32)pkt_header->ts.tv_sec,
+ 	       (u32)pkt_header->ts.tv_usec);
+ 
+-#if defined(__FreeBSD__) || defined(__NetBSD__) || defined(__APPLE__) || defined(__SunOS_5_11)
++#if defined(__FreeBSD__) || defined(__NetBSD__) || defined(__APPLE__) || defined(__SunOS_5_11) || \
++    defined(__HAIKU__)
+ 	packet->time_usecs = timeval_to_usecs(&pkt_header->ts);
+ #elif defined(__OpenBSD__)
+ 	packet->time_usecs = bpf_timeval_to_usecs(&pkt_header->ts);
+diff --git a/gtests/net/packetdrill/platforms.h b/gtests/net/packetdrill/platforms.h
+index 4d22f83..a72cbc2 100644
+--- a/gtests/net/packetdrill/platforms.h
++++ b/gtests/net/packetdrill/platforms.h
+@@ -169,5 +169,31 @@
+ 
+ #endif  /* __SunOS_5_11 */
+ 
++/* ------------------------- Haiku and RenkuOS --------------------- */
++
++#if defined(__HAIKU__)
++
++#include <sys/sockio.h>
++
++#define USE_LIBPCAP             1
++/* "ifconfig tun/N" creates the interface tun/N, and the tunnel driver
++ * then publishes the device /dev/tun/N.
++ */
++#define TUN_DIR                 "/dev"
++#define HAVE_TCP_INFO           0
++#define HAVE_FMEMOPEN           1
++/* Missing from the system headers; the values are the IANA protocol
++ * numbers. The interface flag is only ever set, never checked.
++ */
++#define IPPROTO_IPIP            4
++#define IPPROTO_GRE             47
++#define IFF_RUNNING             0
++
++#define HAVE_OPEN_MEMSTREAM     1
++
++#define __always_inline __attribute__((__always_inline__))
++
++#endif  /* __HAIKU__ */
++
+ 
+ #endif /* __PLATFORMS_H__ */
+diff --git a/gtests/net/packetdrill/run.c b/gtests/net/packetdrill/run.c
+index 3b50131..5e74d88 100644
+--- a/gtests/net/packetdrill/run.c
++++ b/gtests/net/packetdrill/run.c
+@@ -491,7 +491,7 @@ void set_scheduling_priority(void)
+ 	if (num_cpus <= 1)
+ 		return;
+ 
+-#if !defined(__OpenBSD__) && !defined(__APPLE__)
++#if !defined(__OpenBSD__) && !defined(__APPLE__) && !defined(__HAIKU__)
+ 	/* Chose a real-time policy, but use SCHED_RR instead of
+ 	 * SCHED_FIFO, so that we round-robin among real-time threads
+ 	 * of the same priority. In practice this shouldn't matter,
+@@ -510,7 +510,7 @@ void set_scheduling_priority(void)
+ 	param.sched_priority = priority;
+ 	if (sched_setscheduler(0, policy, &param))
+ 		die_perror("sched_setscheduler");
+-#endif  /* !defined(__OpenBSD__) && !defined(__APPLE__) */
++#endif  /* !defined(__OpenBSD__) && !defined(__APPLE__) && !defined(__HAIKU__) */
+ }
+ 
+ /* To ensure timing that's as consistent as possible, pull all our
+@@ -518,7 +518,7 @@ void set_scheduling_priority(void)
+  */
+ void lock_memory(void)
+ {
+-#if !defined(__APPLE__) && !defined(WSL1)
++#if !defined(__APPLE__) && !defined(WSL1) && !defined(__HAIKU__)
+ 	if (mlockall(MCL_CURRENT | MCL_FUTURE))
+ 		die_perror("mlockall(MCL_CURRENT | MCL_FUTURE)");
+ #endif
+diff --git a/gtests/net/packetdrill/run_system_call.c b/gtests/net/packetdrill/run_system_call.c
+index 0907019..7b740d4 100644
+--- a/gtests/net/packetdrill/run_system_call.c
++++ b/gtests/net/packetdrill/run_system_call.c
+@@ -50,7 +50,9 @@
+ #include <libprocstat.h>
+ #endif
+ #include <sys/socket.h>
++#if !defined(__HAIKU__)
+ #include <sys/syscall.h>
++#endif
+ #include <sys/types.h>
+ #include <sys/uio.h>
+ #if defined(linux)
+@@ -264,6 +266,23 @@ static bool is_thread_sleeping(pid_t process_id, mach_port_t port)
+ 	}
+ 	return is_sleeping;
+ }
++#elif defined(__HAIKU__)
++#include <OS.h>
++
++static bool is_thread_sleeping(pid_t process_id, int thread_id)
++{
++	thread_info info;
++
++	if (get_thread_info(thread_id, &info) != B_OK)
++		die("unable to get state of thread %d\n", thread_id);
++
++	/* Blocked in a system call (waiting on a semaphore or condition
++	 * variable), in snooze(), or in receive_data().
++	 */
++	return info.state == B_THREAD_WAITING
++		|| info.state == B_THREAD_ASLEEP
++		|| info.state == B_THREAD_RECEIVING;
++}
+ #else
+ static bool is_thread_sleeping(pid_t process_id, int thread_id)
+ {
+@@ -7463,7 +7482,7 @@ static int yield(void)
+ #if defined(__FreeBSD__) || defined(__OpenBSD__)
+ 	pthread_yield();
+ 	return 0;
+-#elif defined(__NetBSD__) || defined(linux)
++#elif defined(__NetBSD__) || defined(linux) || defined(__HAIKU__)
+ 	return sched_yield();
+ #elif defined(__APPLE__)
+ 	pthread_yield_np();
+@@ -7592,6 +7611,8 @@ static void *system_call_thread(void *arg)
+ 	state->syscalls->thread_id = pthread_getthreadid_np();
+ #elif defined(__APPLE__)
+ 	state->syscalls->thread_id = pthread_mach_thread_np(pthread_self());
++#elif defined(__HAIKU__)
++	state->syscalls->thread_id = find_thread(NULL);
+ #else
+ 	state->syscalls->thread_id = 0;		/* FIXME */
+ #endif
+diff --git a/gtests/net/packetdrill/symbols_haiku.c b/gtests/net/packetdrill/symbols_haiku.c
+new file mode 100644
+index 0000000..56be46a
+--- /dev/null
++++ b/gtests/net/packetdrill/symbols_haiku.c
+@@ -0,0 +1,812 @@
++/*
++ * Copyright 2013 Google Inc.
++ *
++ * This program is free software; you can redistribute it and/or
++ * modify it under the terms of the GNU General Public License
++ * as published by the Free Software Foundation; either version 2
++ * of the License, or (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program; if not, write to the Free Software
++ * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA
++ * 02110-1301, USA.
++ */
++/*
++ * Author: ncardwell@google.com (Neal Cardwell)
++ *
++ * Definitions of strace-style symbols for Haiku and RenkuOS.
++ * Allows us to map from symbolic strings to integers for system call inputs.
++ */
++
++#if defined(__HAIKU__)
++
++#include "symbols.h"
++
++#include <errno.h>
++#include <fcntl.h>
++#include <netinet/in.h>
++#include <netinet/udp.h>
++#include <poll.h>
++#include <stdlib.h>
++#include <string.h>
++#include <sys/ioctl.h>
++#include <sys/socket.h>
++#include <sys/stat.h>
++#include <sys/types.h>
++#include <unistd.h>
++
++#include "tcp.h"
++
++/* A table of platform-specific string->int mappings. */
++struct int_symbol platform_symbols_table[] = {
++
++	/* /usr/include/sys/socket.h */
++#ifdef SO_DEBUG
++	{ SO_DEBUG,                         "SO_DEBUG"                        },
++#endif
++#ifdef SO_ACCEPTCONN
++	{ SO_ACCEPTCONN,                    "SO_ACCEPTCONN"                   },
++#endif
++#ifdef SO_REUSEADDR
++	{ SO_REUSEADDR,                     "SO_REUSEADDR"                    },
++#endif
++#ifdef SO_KEEPALIVE
++	{ SO_KEEPALIVE,                     "SO_KEEPALIVE"                    },
++#endif
++#ifdef SO_DONTROUTE
++	{ SO_DONTROUTE,                     "SO_DONTROUTE"                    },
++#endif
++#ifdef SO_BROADCAST
++	{ SO_BROADCAST,                     "SO_BROADCAST"                    },
++#endif
++#ifdef SO_USELOOPBACK
++	{ SO_USELOOPBACK,                   "SO_USELOOPBACK"                  },
++#endif
++#ifdef SO_LINGER
++	{ SO_LINGER,                        "SO_LINGER"                       },
++#endif
++#ifdef SO_OOBINLINE
++	{ SO_OOBINLINE,                     "SO_OOBINLINE"                    },
++#endif
++#ifdef SO_REUSEPORT
++	{ SO_REUSEPORT,                     "SO_REUSEPORT"                    },
++#endif
++#ifdef SO_NOSIGPIPE
++	{ SO_NOSIGPIPE,                     "SO_NOSIGPIPE"                    },
++#endif
++#ifdef SO_ACCEPTFILTER
++	{ SO_ACCEPTFILTER,                  "SO_ACCEPTFILTER"                 },
++#endif
++#ifdef SO_TIMESTAMP
++	{ SO_TIMESTAMP,                     "SO_TIMESTAMP"                    },
++#endif
++#ifdef SO_SNDBUF
++	{ SO_SNDBUF,                        "SO_SNDBUF"                       },
++#endif
++#ifdef SO_RCVBUF
++	{ SO_RCVBUF,                        "SO_RCVBUF"                       },
++#endif
++#ifdef SO_SNDLOWAT
++	{ SO_SNDLOWAT,                      "SO_SNDLOWAT"                     },
++#endif
++#ifdef SO_RCVLOWAT
++	{ SO_RCVLOWAT,                      "SO_RCVLOWAT"                     },
++#endif
++#ifdef SO_ERROR
++	{ SO_ERROR,                         "SO_ERROR"                        },
++#endif
++#ifdef SO_TYPE
++	{ SO_TYPE,                          "SO_TYPE"                         },
++#endif
++#ifdef SO_OVERFLOWED
++	{ SO_OVERFLOWED,                    "SO_OVERFLOWED"                   },
++#endif
++#ifdef SO_NOHEADER
++	{ SO_NOHEADER,                      "SO_NOHEADER"                     },
++#endif
++#ifdef SO_SNDTIMEO
++	{ SO_SNDTIMEO,                      "SO_SNDTIMEO"                     },
++#endif
++#ifdef SO_RCVTIMEO
++	{ SO_RCVTIMEO,                      "SO_RCVTIMEO"                     },
++#endif
++
++	/* /usr/include/netinet/tcp.h */
++#ifdef TCP_NODELAY
++	{ TCP_NODELAY,                      "TCP_NODELAY"                     },
++#endif
++#ifdef TCP_MAXSEG
++	{ TCP_MAXSEG,                       "TCP_MAXSEG"                      },
++#endif
++#ifdef TCP_KEEPIDLE
++	{ TCP_KEEPIDLE,                     "TCP_KEEPIDLE"                    },
++#endif
++#ifdef TCP_KEEPINTVL
++	{ TCP_KEEPINTVL,                    "TCP_KEEPINTVL"                   },
++#endif
++#ifdef TCP_KEEPCNT
++	{ TCP_KEEPCNT,                      "TCP_KEEPCNT"                     },
++#endif
++#ifdef TCP_KEEPINIT
++	{ TCP_KEEPINIT,                     "TCP_KEEPINIT"                    },
++#endif
++#ifdef TCP_MD5SIG
++	{ TCP_MD5SIG,                       "TCP_MD5SIG"                      },
++#endif
++#ifdef TCP_CONGCTL
++	{ TCP_CONGCTL,                      "TCP_CONGCTL"                     },
++#endif
++
++	/* /usr/include/sys/fcntl.h */
++#ifdef O_RDONLY
++	{ O_RDONLY,                         "O_RDONLY"                        },
++#endif
++#ifdef O_WRONLY
++	{ O_WRONLY,                         "O_WRONLY"                        },
++#endif
++#ifdef O_RDWR
++	{ O_RDWR,                           "O_RDWR"                          },
++#endif
++#ifdef O_ACCMODE
++	{ O_ACCMODE,                        "O_ACCMODE"                       },
++#endif
++#ifdef FREAD
++	{ FREAD,                            "FREAD"                           },
++#endif
++#ifdef FWRITE
++	{ FWRITE,                           "FWRITE"                          },
++#endif
++#ifdef O_NONBLOCK
++	{ O_NONBLOCK,                       "O_NONBLOCK"                      },
++#endif
++#ifdef O_APPEND
++	{ O_APPEND,                         "O_APPEND"                        },
++#endif
++#ifdef O_SHLOCK
++	{ O_SHLOCK,                         "O_SHLOCK"                        },
++#endif
++#ifdef O_EXLOCK
++	{ O_EXLOCK,                         "O_EXLOCK"                        },
++#endif
++#ifdef O_ASYNC
++	{ O_ASYNC,                          "O_ASYNC"                         },
++#endif
++#ifdef O_SYNC
++	{ O_SYNC,                           "O_SYNC"                          },
++#endif
++#ifdef O_NOFOLLOW
++	{ O_NOFOLLOW,                       "O_NOFOLLOW"                      },
++#endif
++#ifdef O_CREAT
++	{ O_CREAT,                          "O_CREAT"                         },
++#endif
++#ifdef O_TRUNC
++	{ O_TRUNC,                          "O_TRUNC"                         },
++#endif
++#ifdef O_EXCL
++	{ O_EXCL,                           "O_EXCL"                          },
++#endif
++#ifdef O_NOCTTY
++	{ O_NOCTTY,                         "O_NOCTTY"                        },
++#endif
++#ifdef O_DSYNC
++	{ O_DSYNC,                          "O_DSYNC"                         },
++#endif
++#ifdef O_RSYNC
++	{ O_RSYNC,                          "O_RSYNC"                         },
++#endif
++#ifdef O_ALT_IO
++	{ O_ALT_IO,                         "O_ALT_IO"                        },
++#endif
++#ifdef O_DIRECT
++	{ O_DIRECT,                         "O_DIRECT"                        },
++#endif
++#ifdef O_DIRECTORY
++	{ O_DIRECTORY,                      "O_DIRECTORY"                     },
++#endif
++#ifdef O_CLOEXEC
++	{ O_CLOEXEC,                        "O_CLOEXEC"                       },
++#endif
++#ifdef O_NOSIGPIPE
++	{ O_NOSIGPIPE,                      "O_NOSIGPIPE"                     },
++#endif
++#ifdef FAPPEND
++	{ FAPPEND,                          "FAPPEND"                         },
++#endif
++#ifdef FASYNC
++	{ FASYNC,                           "FASYNC"                          },
++#endif
++#ifdef O_FSYNC
++	{ O_FSYNC,                          "O_FSYNC"                         },
++#endif
++#ifdef FNDELAY
++	{ FNDELAY,                          "FNDELAY"                         },
++#endif
++#ifdef O_NDELAY
++	{ O_NDELAY,                         "O_NDELAY"                        },
++#endif
++#ifdef F_DUPFD
++	{ F_DUPFD,                          "F_DUPFD"                         },
++#endif
++#ifdef F_GETFD
++	{ F_GETFD,                          "F_GETFD"                         },
++#endif
++#ifdef F_SETFD
++	{ F_SETFD,                          "F_SETFD"                         },
++#endif
++#ifdef F_GETFL
++	{ F_GETFL,                          "F_GETFL"                         },
++#endif
++#ifdef F_SETFL
++	{ F_SETFL,                          "F_SETFL"                         },
++#endif
++#ifdef F_GETOWN
++	{ F_GETOWN,                         "F_GETOWN"                        },
++#endif
++#ifdef F_SETOWN
++	{ F_SETOWN,                         "F_SETOWN"                        },
++#endif
++#ifdef F_GETLK
++	{ F_GETLK,                          "F_GETLK"                         },
++#endif
++#ifdef F_SETLK
++	{ F_SETLK,                          "F_SETLK"                         },
++#endif
++#ifdef F_SETLKW
++	{ F_SETLKW,                         "F_SETLKW"                        },
++#endif
++#ifdef F_CLOSEM
++	{ F_CLOSEM,                         "F_CLOSEM"                        },
++#endif
++#ifdef F_MAXFD
++	{ F_MAXFD,                          "F_MAXFD"                         },
++#endif
++#ifdef F_DUPFD_CLOEXEC
++	{ F_DUPFD_CLOEXEC,                  "F_DUPFD_CLOEXEC"                 },
++#endif
++#ifdef F_GETNOSIGPIPE
++	{ F_GETNOSIGPIPE,                   "F_GETNOSIGPIPE"                  },
++#endif
++#ifdef F_SETNOSIGPIPE
++	{ F_SETNOSIGPIPE,                   "F_SETNOSIGPIPE"                  },
++#endif
++#ifdef FD_CLOEXEC
++	{ FD_CLOEXEC,                       "FD_CLOEXEC"                      },
++#endif
++#ifdef F_RDLCK
++	{ F_RDLCK,                          "F_RDLCK"                         },
++#endif
++#ifdef F_UNLCK
++	{ F_UNLCK,                          "F_UNLCK"                         },
++#endif
++#ifdef F_WRLCK
++	{ F_WRLCK,                          "F_WRLCK"                         },
++#endif
++#ifdef F_PARAM_MASK
++	{ F_PARAM_MASK,                     "F_PARAM_MASK"                    },
++#endif
++#ifdef F_PARAM_MAX
++	{ F_PARAM_MAX,                      "F_PARAM_MAX"                     },
++#endif
++#ifdef F_FSCTL
++	{ F_FSCTL,                          "F_FSCTL"                         },
++#endif
++#ifdef F_FSVOID
++	{ F_FSVOID,                         "F_FSVOID"                        },
++#endif
++#ifdef F_FSOUT
++	{ F_FSOUT,                          "F_FSOUT"                         },
++#endif
++#ifdef F_FSIN
++	{ F_FSIN,                           "F_FSIN"                          },
++#endif
++#ifdef F_FSINOUT
++	{ F_FSINOUT,                        "F_FSINOUT"                       },
++#endif
++#ifdef F_FSDIRMASK
++	{ F_FSDIRMASK,                      "F_FSDIRMASK"                     },
++#endif
++#ifdef F_FSPRIV
++	{ F_FSPRIV,                         "F_FSPRIV"                        },
++#endif
++#ifdef LOCK_SH
++	{ LOCK_SH,                          "LOCK_SH"                         },
++#endif
++#ifdef LOCK_EX
++	{ LOCK_EX,                          "LOCK_EX"                         },
++#endif
++#ifdef LOCK_NB
++	{ LOCK_NB,                          "LOCK_NB"                         },
++#endif
++#ifdef LOCK_UN
++	{ LOCK_UN,                          "LOCK_UN"                         },
++#endif
++#ifdef SEEK_SET
++	{ SEEK_SET,                         "SEEK_SET"                        },
++#endif
++#ifdef SEEK_CUR
++	{ SEEK_CUR,                         "SEEK_CUR"                        },
++#endif
++#ifdef SEEK_END
++	{ SEEK_END,                         "SEEK_END"                        },
++#endif
++#ifdef POSIX_FADV_NORMAL
++	{ POSIX_FADV_NORMAL,                "POSIX_FADV_NORMAL"               },
++#endif
++#ifdef POSIX_FADV_RANDOM
++	{ POSIX_FADV_RANDOM,                "POSIX_FADV_RANDOM"               },
++#endif
++#ifdef POSIX_FADV_SEQUENTIAL
++	{ POSIX_FADV_SEQUENTIAL,            "POSIX_FADV_SEQUENTIAL"           },
++#endif
++#ifdef POSIX_FADV_WILLNEED
++	{ POSIX_FADV_WILLNEED,              "POSIX_FADV_WILLNEED"             },
++#endif
++#ifdef POSIX_FADV_DONTNEED
++	{ POSIX_FADV_DONTNEED,              "POSIX_FADV_DONTNEED"             },
++#endif
++#ifdef POSIX_FADV_NOREUSE
++	{ POSIX_FADV_NOREUSE,               "POSIX_FADV_NOREUSE"              },
++#endif
++
++	/* /usr/include/sys/unistd.h */
++#ifdef F_OK
++	{ F_OK,                             "F_OK"                            },
++#endif
++#ifdef X_OK
++	{ X_OK,                             "X_OK"                            },
++#endif
++#ifdef W_OK
++	{ W_OK,                             "W_OK"                            },
++#endif
++#ifdef R_OK
++	{ R_OK,                             "R_OK"                            },
++#endif
++#ifdef SEEK_SET
++	{ SEEK_SET,                         "SEEK_SET"                        },
++#endif
++#ifdef SEEK_CUR
++	{ SEEK_CUR,                         "SEEK_CUR"                        },
++#endif
++#ifdef SEEK_END
++	{ SEEK_END,                         "SEEK_END"                        },
++#endif
++#ifdef L_SET
++	{ L_SET,                            "L_SET"                           },
++#endif
++#ifdef L_INCR
++	{ L_INCR,                           "L_INCR"                          },
++#endif
++#ifdef L_XTND
++	{ L_XTND,                           "L_XTND"                          },
++#endif
++#ifdef FDATASYNC
++	{ FDATASYNC,                        "FDATASYNC"                       },
++#endif
++#ifdef FFILESYNC
++	{ FFILESYNC,                        "FFILESYNC"                       },
++#endif
++#ifdef FDISKSYNC
++	{ FDISKSYNC,                        "FDISKSYNC"                       },
++#endif
++
++	/* /usr/include/sys/socket.h */
++#ifdef MSG_OOB
++	{ MSG_OOB,                          "MSG_OOB"                         },
++#endif
++#ifdef MSG_PEEK
++	{ MSG_PEEK,                         "MSG_PEEK"                        },
++#endif
++#ifdef MSG_DONTROUTE
++	{ MSG_DONTROUTE,                    "MSG_DONTROUTE"                   },
++#endif
++#ifdef MSG_EOR
++	{ MSG_EOR,                          "MSG_EOR"                         },
++#endif
++#ifdef MSG_TRUNC
++	{ MSG_TRUNC,                        "MSG_TRUNC"                       },
++#endif
++#ifdef MSG_CTRUNC
++	{ MSG_CTRUNC,                       "MSG_CTRUNC"                      },
++#endif
++#ifdef MSG_WAITALL
++	{ MSG_WAITALL,                      "MSG_WAITALL"                     },
++#endif
++#ifdef MSG_DONTWAIT
++	{ MSG_DONTWAIT,                     "MSG_DONTWAIT"                    },
++#endif
++#ifdef MSG_BCAST
++	{ MSG_BCAST,                        "MSG_BCAST"                       },
++#endif
++#ifdef MSG_MCAST
++	{ MSG_MCAST,                        "MSG_MCAST"                       },
++#endif
++#ifdef MSG_NOSIGNAL
++	{ MSG_NOSIGNAL,                     "MSG_NOSIGNAL"                    },
++#endif
++#ifdef MSG_CMSG_CLOEXEC
++	{ MSG_CMSG_CLOEXEC,                 "MSG_CMSG_CLOEXEC"                },
++#endif
++#ifdef MSG_NBIO
++	{ MSG_NBIO,                         "MSG_NBIO"                        },
++#endif
++
++	/* /usr/include/sys/filio.h */
++#ifdef FIOCLEX
++	{ FIOCLEX,                          "FIOCLEX"                         },
++#endif
++#ifdef FIONCLEX
++	{ FIONCLEX,                         "FIONCLEX"                        },
++#endif
++#ifdef FIONREAD
++	{ FIONREAD,                         "FIONREAD"                        },
++#endif
++#ifdef FIONBIO
++	{ FIONBIO,                          "FIONBIO"                         },
++#endif
++#ifdef FIOASYNC
++	{ FIOASYNC,                         "FIOASYNC"                        },
++#endif
++#ifdef FIOSETOWN
++	{ FIOSETOWN,                        "FIOSETOWN"                       },
++#endif
++#ifdef FIOGETOWN
++	{ FIOGETOWN,                        "FIOGETOWN"                       },
++#endif
++#ifdef FIOGETBMAP
++	{ FIOGETBMAP,                       "FIOGETBMAP"                      },
++#endif
++#ifdef FIONWRITE
++	{ FIONWRITE,                        "FIONWRITE"                       },
++#endif
++#ifdef FIONSPACE
++	{ FIONSPACE,                        "FIONSPACE"                       },
++#endif
++#ifdef FIBMAP
++	{ FIBMAP,                           "FIBMAP"                          },
++#endif
++
++	/* /usr/include/sys/poll.h */
++#ifdef POLLIN
++	{ POLLIN,                           "POLLIN"                          },
++#endif
++#ifdef POLLPRI
++	{ POLLPRI,                          "POLLPRI"                         },
++#endif
++#ifdef POLLOUT
++	{ POLLOUT,                          "POLLOUT"                         },
++#endif
++#ifdef POLLRDNORM
++	{ POLLRDNORM,                       "POLLRDNORM"                      },
++#endif
++#ifdef POLLWRNORM
++	{ POLLWRNORM,                       "POLLWRNORM"                      },
++#endif
++#ifdef POLLRDBAND
++	{ POLLRDBAND,                       "POLLRDBAND"                      },
++#endif
++#ifdef POLLWRBAND
++	{ POLLWRBAND,                       "POLLWRBAND"                      },
++#endif
++#ifdef POLLERR
++	{ POLLERR,                          "POLLERR"                         },
++#endif
++#ifdef POLLHUP
++	{ POLLHUP,                          "POLLHUP"                         },
++#endif
++#ifdef POLLNVAL
++	{ POLLNVAL,                         "POLLNVAL"                        },
++#endif
++
++	/* /usr/include/sys/errno.h */
++#ifdef EPERM
++	{ EPERM,                            "EPERM"                           },
++#endif
++#ifdef ENOENT
++	{ ENOENT,                           "ENOENT"                          },
++#endif
++#ifdef ESRCH
++	{ ESRCH,                            "ESRCH"                           },
++#endif
++#ifdef EINTR
++	{ EINTR,                            "EINTR"                           },
++#endif
++#ifdef EIO
++	{ EIO,                              "EIO"                             },
++#endif
++#ifdef ENXIO
++	{ ENXIO,                            "ENXIO"                           },
++#endif
++#ifdef E2BIG
++	{ E2BIG,                            "E2BIG"                           },
++#endif
++#ifdef ENOEXEC
++	{ ENOEXEC,                          "ENOEXEC"                         },
++#endif
++#ifdef EBADF
++	{ EBADF,                            "EBADF"                           },
++#endif
++#ifdef ECHILD
++	{ ECHILD,                           "ECHILD"                          },
++#endif
++#ifdef EDEADLK
++	{ EDEADLK,                          "EDEADLK"                         },
++#endif
++#ifdef ENOMEM
++	{ ENOMEM,                           "ENOMEM"                          },
++#endif
++#ifdef EACCES
++	{ EACCES,                           "EACCES"                          },
++#endif
++#ifdef EFAULT
++	{ EFAULT,                           "EFAULT"                          },
++#endif
++#ifdef ENOTBLK
++	{ ENOTBLK,                          "ENOTBLK"                         },
++#endif
++#ifdef EBUSY
++	{ EBUSY,                            "EBUSY"                           },
++#endif
++#ifdef EEXIST
++	{ EEXIST,                           "EEXIST"                          },
++#endif
++#ifdef EXDEV
++	{ EXDEV,                            "EXDEV"                           },
++#endif
++#ifdef ENODEV
++	{ ENODEV,                           "ENODEV"                          },
++#endif
++#ifdef ENOTDIR
++	{ ENOTDIR,                          "ENOTDIR"                         },
++#endif
++#ifdef EISDIR
++	{ EISDIR,                           "EISDIR"                          },
++#endif
++#ifdef EINVAL
++	{ EINVAL,                           "EINVAL"                          },
++#endif
++#ifdef ENFILE
++	{ ENFILE,                           "ENFILE"                          },
++#endif
++#ifdef EMFILE
++	{ EMFILE,                           "EMFILE"                          },
++#endif
++#ifdef ENOTTY
++	{ ENOTTY,                           "ENOTTY"                          },
++#endif
++#ifdef ETXTBSY
++	{ ETXTBSY,                          "ETXTBSY"                         },
++#endif
++#ifdef EFBIG
++	{ EFBIG,                            "EFBIG"                           },
++#endif
++#ifdef ENOSPC
++	{ ENOSPC,                           "ENOSPC"                          },
++#endif
++#ifdef ESPIPE
++	{ ESPIPE,                           "ESPIPE"                          },
++#endif
++#ifdef EROFS
++	{ EROFS,                            "EROFS"                           },
++#endif
++#ifdef EMLINK
++	{ EMLINK,                           "EMLINK"                          },
++#endif
++#ifdef EPIPE
++	{ EPIPE,                            "EPIPE"                           },
++#endif
++#ifdef EDOM
++	{ EDOM,                             "EDOM"                            },
++#endif
++#ifdef ERANGE
++	{ ERANGE,                           "ERANGE"                          },
++#endif
++#ifdef EAGAIN
++	{ EAGAIN,                           "EAGAIN"                          },
++#endif
++#ifdef EWOULDBLOCK
++	{ EWOULDBLOCK,                      "EWOULDBLOCK"                     },
++#endif
++#ifdef EINPROGRESS
++	{ EINPROGRESS,                      "EINPROGRESS"                     },
++#endif
++#ifdef EALREADY
++	{ EALREADY,                         "EALREADY"                        },
++#endif
++#ifdef ENOTSOCK
++	{ ENOTSOCK,                         "ENOTSOCK"                        },
++#endif
++#ifdef EDESTADDRREQ
++	{ EDESTADDRREQ,                     "EDESTADDRREQ"                    },
++#endif
++#ifdef EMSGSIZE
++	{ EMSGSIZE,                         "EMSGSIZE"                        },
++#endif
++#ifdef EPROTOTYPE
++	{ EPROTOTYPE,                       "EPROTOTYPE"                      },
++#endif
++#ifdef ENOPROTOOPT
++	{ ENOPROTOOPT,                      "ENOPROTOOPT"                     },
++#endif
++#ifdef EPROTONOSUPPORT
++	{ EPROTONOSUPPORT,                  "EPROTONOSUPPORT"                 },
++#endif
++#ifdef ESOCKTNOSUPPORT
++	{ ESOCKTNOSUPPORT,                  "ESOCKTNOSUPPORT"                 },
++#endif
++#ifdef EOPNOTSUPP
++	{ EOPNOTSUPP,                       "EOPNOTSUPP"                      },
++#endif
++#ifdef EPFNOSUPPORT
++	{ EPFNOSUPPORT,                     "EPFNOSUPPORT"                    },
++#endif
++#ifdef EAFNOSUPPORT
++	{ EAFNOSUPPORT,                     "EAFNOSUPPORT"                    },
++#endif
++#ifdef EADDRINUSE
++	{ EADDRINUSE,                       "EADDRINUSE"                      },
++#endif
++#ifdef EADDRNOTAVAIL
++	{ EADDRNOTAVAIL,                    "EADDRNOTAVAIL"                   },
++#endif
++#ifdef ENETDOWN
++	{ ENETDOWN,                         "ENETDOWN"                        },
++#endif
++#ifdef ENETUNREACH
++	{ ENETUNREACH,                      "ENETUNREACH"                     },
++#endif
++#ifdef ENETRESET
++	{ ENETRESET,                        "ENETRESET"                       },
++#endif
++#ifdef ECONNABORTED
++	{ ECONNABORTED,                     "ECONNABORTED"                    },
++#endif
++#ifdef ECONNRESET
++	{ ECONNRESET,                       "ECONNRESET"                      },
++#endif
++#ifdef ENOBUFS
++	{ ENOBUFS,                          "ENOBUFS"                         },
++#endif
++#ifdef EISCONN
++	{ EISCONN,                          "EISCONN"                         },
++#endif
++#ifdef ENOTCONN
++	{ ENOTCONN,                         "ENOTCONN"                        },
++#endif
++#ifdef ESHUTDOWN
++	{ ESHUTDOWN,                        "ESHUTDOWN"                       },
++#endif
++#ifdef ETOOMANYREFS
++	{ ETOOMANYREFS,                     "ETOOMANYREFS"                    },
++#endif
++#ifdef ETIMEDOUT
++	{ ETIMEDOUT,                        "ETIMEDOUT"                       },
++#endif
++#ifdef ECONNREFUSED
++	{ ECONNREFUSED,                     "ECONNREFUSED"                    },
++#endif
++#ifdef ELOOP
++	{ ELOOP,                            "ELOOP"                           },
++#endif
++#ifdef ENAMETOOLONG
++	{ ENAMETOOLONG,                     "ENAMETOOLONG"                    },
++#endif
++#ifdef EHOSTDOWN
++	{ EHOSTDOWN,                        "EHOSTDOWN"                       },
++#endif
++#ifdef EHOSTUNREACH
++	{ EHOSTUNREACH,                     "EHOSTUNREACH"                    },
++#endif
++#ifdef ENOTEMPTY
++	{ ENOTEMPTY,                        "ENOTEMPTY"                       },
++#endif
++#ifdef EPROCLIM
++	{ EPROCLIM,                         "EPROCLIM"                        },
++#endif
++#ifdef EUSERS
++	{ EUSERS,                           "EUSERS"                          },
++#endif
++#ifdef EDQUOT
++	{ EDQUOT,                           "EDQUOT"                          },
++#endif
++#ifdef ESTALE
++	{ ESTALE,                           "ESTALE"                          },
++#endif
++#ifdef EREMOTE
++	{ EREMOTE,                          "EREMOTE"                         },
++#endif
++#ifdef EBADRPC
++	{ EBADRPC,                          "EBADRPC"                         },
++#endif
++#ifdef ERPCMISMATCH
++	{ ERPCMISMATCH,                     "ERPCMISMATCH"                    },
++#endif
++#ifdef EPROGUNAVAIL
++	{ EPROGUNAVAIL,                     "EPROGUNAVAIL"                    },
++#endif
++#ifdef EPROGMISMATCH
++	{ EPROGMISMATCH,                    "EPROGMISMATCH"                   },
++#endif
++#ifdef EPROCUNAVAIL
++	{ EPROCUNAVAIL,                     "EPROCUNAVAIL"                    },
++#endif
++#ifdef ENOLCK
++	{ ENOLCK,                           "ENOLCK"                          },
++#endif
++#ifdef ENOSYS
++	{ ENOSYS,                           "ENOSYS"                          },
++#endif
++#ifdef EFTYPE
++	{ EFTYPE,                           "EFTYPE"                          },
++#endif
++#ifdef EAUTH
++	{ EAUTH,                            "EAUTH"                           },
++#endif
++#ifdef ENEEDAUTH
++	{ ENEEDAUTH,                        "ENEEDAUTH"                       },
++#endif
++#ifdef EIDRM
++	{ EIDRM,                            "EIDRM"                           },
++#endif
++#ifdef ENOMSG
++	{ ENOMSG,                           "ENOMSG"                          },
++#endif
++#ifdef EOVERFLOW
++	{ EOVERFLOW,                        "EOVERFLOW"                       },
++#endif
++#ifdef EILSEQ
++	{ EILSEQ,                           "EILSEQ"                          },
++#endif
++#ifdef ENOTSUP
++	{ ENOTSUP,                          "ENOTSUP"                         },
++#endif
++#ifdef ECANCELED
++	{ ECANCELED,                        "ECANCELED"                       },
++#endif
++#ifdef EBADMSG
++	{ EBADMSG,                          "EBADMSG"                         },
++#endif
++#ifdef ENODATA
++	{ ENODATA,                          "ENODATA"                         },
++#endif
++#ifdef ENOSR
++	{ ENOSR,                            "ENOSR"                           },
++#endif
++#ifdef ENOSTR
++	{ ENOSTR,                           "ENOSTR"                          },
++#endif
++#ifdef ETIME
++	{ ETIME,                            "ETIME"                           },
++#endif
++#ifdef ENOATTR
++	{ ENOATTR,                          "ENOATTR"                         },
++#endif
++#ifdef EMULTIHOP
++	{ EMULTIHOP,                        "EMULTIHOP"                       },
++#endif
++#ifdef ENOLINK
++	{ ENOLINK,                          "ENOLINK"                         },
++#endif
++#ifdef EPROTO
++	{ EPROTO,                           "EPROTO"                          },
++#endif
++#ifdef ELAST
++	{ ELAST,                            "ELAST"                           },
++#endif
++
++	/* Sentinel marking the end of the table. */
++	{ 0, NULL },
++};
++
++struct int_symbol *platform_symbols(void)
++{
++	return platform_symbols_table;
++}
++
++#endif  /* __HAIKU__ */
++
+diff --git a/gtests/net/packetdrill/wire_client_netdev.c b/gtests/net/packetdrill/wire_client_netdev.c
+index 6c58099..e26934c 100644
+--- a/gtests/net/packetdrill/wire_client_netdev.c
++++ b/gtests/net/packetdrill/wire_client_netdev.c
+@@ -75,6 +75,24 @@ static void route_traffic_to_wire_server(struct config *config,
+ 		 config->live_remote_prefix_string,
+ 		 netdev->name,
+ 		 config->live_gateway_ip_string);
++#elif defined(__HAIKU__)
++	/* route(8) wants the interface, "prefixlen" instead of a CIDR suffix,
++	 * and the gateway to find the route it deletes.
++	 */
++	char prefix_ip[ADDR_STR_LEN];
++	const char *family =
++		config->wire_protocol == AF_INET6 ? "inet6" : "inet";
++
++	ip_to_string(&config->live_remote_prefix.ip, prefix_ip);
++	asprintf(&route_command,
++		 "route delete %s %s %s prefixlen %d gw %s > /dev/null 2>&1 ; "
++		 "route add %s %s %s prefixlen %d gw %s > /dev/null 2>&1",
++		 netdev->name, family, prefix_ip,
++		 config->live_remote_prefix.prefix_len,
++		 config->live_gateway_ip_string,
++		 netdev->name, family, prefix_ip,
++		 config->live_remote_prefix.prefix_len,
++		 config->live_gateway_ip_string);
+ #else
+ 	if (config->wire_protocol == AF_INET) {
+ 		asprintf(&route_command,
+diff --git a/gtests/net/packetdrill/wire_conn.c b/gtests/net/packetdrill/wire_conn.c
+index 5c744a5..5250385 100644
+--- a/gtests/net/packetdrill/wire_conn.c
++++ b/gtests/net/packetdrill/wire_conn.c
+@@ -125,7 +125,8 @@ void wire_conn_bind_listen(struct wire_conn *listen_conn, u16 port)
+ 	}
+ 
+ 	memset(&sa_v4, 0, sizeof(sa_v4));
+-#if defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || defined(__APPLE__)
++#if defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || defined(__APPLE__) || \
++    defined(__HAIKU__)
+ 	sa_v4.sin_len = sizeof(sa_v4);
+ #endif
+ 	sa_v4.sin_family = AF_INET;

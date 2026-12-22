@@ -69,3 +69,20 @@ F2 After a few packetdrill runs on the VirtualBox VM: getifaddrs() fails with
 F3 route(8): no CIDR (needs prefixlen), "delete" needs the interface AND the
    gateway, and the exit status is 0 when add/delete fail. Tool behaviour;
    minor.
+- Port diff saved: port/renkuos-port-on-nplab-be0a3b9.diff (14 files, +1069
+  -18; most of it is symbols_haiku.c). Apply with `git apply` on nplab be0a3b9.
+- Linux reference (Ubuntu 26.04.1 VM 101, kernel 7.0.0-48, gcc 15.2; stock
+  nplab be0a3b9 built with -std=gnu17: the C23 bool clash hits Linux too):
+  tests/bsd, IPv4, same addresses: 8 of 19 pass (listen/* 5, udp/* 3,
+  blocking-accept). The other 11 stop on FreeBSD-specific values (advertised
+  window 65535/1026, segment sizes, timing), so tests/bsd mostly checks
+  FreeBSD tuning; the listen, udp and blocking scripts check behaviour.
+- RenkuOS first run (VirtualBox, before is_thread_sleeping): 0 of 19, but
+  only 1 run got far enough to compare packets (close-fin, window only);
+  the rest stopped on the port (tcp_info, is_thread_sleeping) and then on F2.
+- Checked 2026-12-21: no RenkuOS PR covers F1 or F2 (#1250 = tunnel create
+  error paths, #1553 = freebsd_network device-node ioctls). Haiku master
+  ae58f226a2 has the same code (device_interfaces.cpp:409 ignores
+  uninit_device(); tunnel_uninit() EBUSY while open).
+- tools/tunrepro.sh + tools/gifa.c: F2 repro (delete tun/0 while open,
+  re-add, getifaddrs). Waiting for a free Proxmox VM.
