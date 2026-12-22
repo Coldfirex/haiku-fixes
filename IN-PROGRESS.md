@@ -623,9 +623,6 @@ while it is used (setup script vm101.sh).
 - When it happens: `publish_vnode()` fails on low memory or "vnode already exists" (a leaked removed vnode, the case #1656 fixes). Separate PR after #1656 and #1767 (alan-be's 0578470d77 makes `Inode::Create()` check `Keep()`'s result); the change sits next to #1656's `fCreatedInTransaction` hunk, so stack it on #1656 or wait for its merge.
 - Haiku has the same code. Needs a fault injection (publish_vnode forced to fail) for the A/B.
 
-## FIFOs and pipes report mtime/ctime of about 1970 (found 2026-12-22, bfs-reset; not BFS, kernel fs/fifo.cpp)
-Seen on the laptop during the F5 run (packetdrill/STATUS). Cause: Inode() in fifo.cpp divides real_time_clock() (seconds) by 1000000 as if it were microseconds, and fifo_read_stat() reports that as st_mtim/st_ctim for every FIFO and anonymous pipe (VBox: 1797.97 s after the epoch). Same in Haiku master, AirOS, both R5OS. CLAIMED by bfs-reset, branch fifo-time-usecs (one-line fix: real_time_clock_usecs()).
-
 ## BFS: I/O completion thread deletes a file and waits on the journal (found 2026-12-22, bfs-reset)
 A BFS image file on /boot under stress-ng, with rm of files on /boot alongside, hangs /boot writes
 (stock 3365: 5 of 5 runs, VM 110). KDL: the disk's I/O scheduler notifier thread runs
