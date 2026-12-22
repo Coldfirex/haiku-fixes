@@ -31,3 +31,17 @@ bfsleak.c (this folder): fill free space with 0x02, delete; A) 20 x 512 KiB writ
 B) 10 x ftruncate grow to 256 MiB under a 20 ms timer, C) 10 x 256 MiB write under the timer; each: size == what the call
 reported, no 0x02 byte, other bytes as written. A/B stock vs fix: x86_64 VM 108 (b254, VBox build), 32-bit VM 109,
 laptop USB; heavy stress (stress-ng filerace/hdd/iomix/revio soak, power cuts), full checkfs.
+
+## Results
+Build b254 (VBox, x86_64, main 88374a7ef7): kernel 255df897, bfs.stock af2f3a6e, bfs.fix eaad83e8, bfsleak 6ffc57ec;
+0 warnings. Inode::WriteAt (full signature, not the @plt stub): stock 1 SetFileSize call, 0 cmov; fix 2 calls, 2 cmov.
+
+t254, VM 108 x86_64 (SSD), 2026-12-22, files proven loaded by md5, fresh BFS on the 4 GiB scratch, 4087 MiB of 0x02
+written and deleted first:
+- stock: A 20 of 20 BAD (write returned 262144, size 524288, the last 262144 bytes all 0x02: deleted data shown);
+  B 10/10 and C 10/10 ok (the 20 ms timer did not cut them short here); bfsleak exit 1; checkfs exit 0 (0/0/0).
+- fix: BAD 0 (A 20/20, B 10/10, C 10/10 ok); bfsleak exit 0; checkfs exit 0 (0/0/0).
+- both: 0 panics (serial); rollback to stock 3365 verified.
+- both, on the remount for checkfs: "bfs: volume reports 4201 used blocks, correct is 4364", same numbers with and
+  without the fix: not from this change (to look at separately).
+Next: 32-bit (t255, VM 109, queued), then stress-ng soaks, power cuts, laptop USB.
