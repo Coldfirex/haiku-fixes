@@ -65,15 +65,6 @@ out of memory, I/O error, permission) to clear, localized messages with the file
 ## Kernel RNG: replace Yarrow with ChaCha20 (saved for later, user 2026-12-12)
 Notes: pqc-review/STATUS ("RNG note").
 
-## Network compliance tests with packetdrill, Linux VM 101 as the peer (user plan, 2026-12-07)
-packetdrill checks TCP/UDP behaviour packet by packet against scripted expectations (RFC 9293 TCP, RFC 768
-UDP, congestion control, options, timers). Remote mode: the packetdrill server runs on VM 101 (Ubuntu
-26.04.1) and injects and checks packets on the wire; the client half has to be ported to RenkuOS (size of
-that work unknown). Then run the upstream test scripts against RenkuOS and compare with Linux running the
-same scripts. Each failure gets the RFC section and the Linux/BSD behaviour in its write-up.
-Planned to start after the stress-ng batch; all 15 batch fixes are merged. VM 101 stays shut down except
-while it is used (setup script vm101.sh).
-
 ## stress-ng: update to the latest release and re-run everything (user plan, 2026-12-07)
 The runs used stress-ng 0.21.04. Update to the newest release (newer stressors), re-run every category on
 x86_64 and VM 109, and treat failures as before (own fix each, presented together). Also lift upstream

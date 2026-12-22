@@ -609,3 +609,13 @@ there is public under the user's account, so ask first.
  4. No pthread_mutex/rwlock contention test, so RenkuOS's #1464/#1465 lock work cannot show; add one.
  OK as is: accelerant list matches RenkuOS (virtio_gpu.accelerant etc.); recipe builds x86 secondary on gcc2.
  Minor: Machine ID (CPU|cores|RAM) collides for identical machines.
+
+## Network compliance tests with packetdrill (started 2026-12-21, bfs-reset; record: packetdrill/STATUS)
+packetdrill checks TCP/UDP behaviour packet by packet against scripted expectations (RFC 9293 TCP, RFC 768
+UDP, congestion control, options, timers). Remote mode: the packetdrill server runs on VM 101 (Ubuntu
+26.04.1) and injects and checks packets on the wire; the client half has to be ported to RenkuOS (size of
+that work unknown). Then run the upstream test scripts against RenkuOS and compare with Linux running the
+same scripts. Each failure gets the RFC section and the Linux/BSD behaviour in its write-up.
+Planned to start after the stress-ng batch; all 15 batch fixes are merged. VM 101 stays shut down except
+while it is used (setup script vm101.sh).
+

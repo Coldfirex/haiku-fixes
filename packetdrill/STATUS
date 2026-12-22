@@ -1,0 +1,30 @@
+packetdrill on RenkuOS: network compliance tests (user request 2026-12-21: "start on packetdrill")
+
+Goal: run packetdrill TCP/UDP scripts against the RenkuOS network stack and
+compare with Linux running the same scripts. Each real failure becomes its own
+small fix (RFC section, Linux/BSD behaviour in the write-up).
+
+Prior work (checked 2026-12-21):
+- RenkuOSPorts net-misc/packetdrill/packetdrill-20160707.recipe: Jerome Duval's
+  2016 Haiku port (local mode over /dev/tun0 + libpcap, symbols_haiku.c,
+  Makefile.Haiku). ARCHITECTURES="!all": disabled on every architecture.
+- No packetdrill PRs in RenkuOS/Source; upstream google/packetdrill has no Haiku
+  support.
+- User decision 2026-12-21: port the LATEST google/packetdrill, using the 2016
+  patch only as a guide; the recipe update (and re-enabling it) comes later and
+  needs the user's OK before anything is pushed to RenkuOSPorts.
+
+RenkuOS tun driver (src/add-ons/kernel/network/devices/tunnel, 2023):
+`ifconfig tun/N ...` creates the interface and publishes /dev/tun/N; TUN mode
+reads/writes bare IP packets (no BSD TUNSIFHEAD address-family header);
+packet capture sees the traffic (listeners run in the receive thread).
+
+Plan:
+1. Build latest packetdrill on the VirtualBox VM (x86_64, gcc 15), then gcc2
+   (VM 109) later.
+2. Local mode over tun/N: run the bundled and freebsd-net/tcp-testsuite scripts.
+3. Remote mode: wire server on Ubuntu VM 101, client on a RenkuOS VM on the same
+   bridge.
+4. Same scripts on Linux (VM 101 local mode) as the reference.
+
+Log:
