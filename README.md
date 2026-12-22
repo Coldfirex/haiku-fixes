@@ -98,7 +98,7 @@ hold/mediaconverter-default-codecs/ waits for working audio encoding (TODO.md)
 hold/mediaconverter-buffers/  defensive only; buffer sizes never changed in tests
 ```
 
-Known issues found while testing, no patch yet: [`TODO.md`](TODO.md).
+Known issues and work not started yet: [`TODO.md`](TODO.md). Work started but not finished: [`IN-PROGRESS.md`](IN-PROGRESS.md).
 
 Merged upstream lives under [`merged/`](merged/README.md).
 Abandoned changes live under [`abandoned/`](abandoned/README.md):
