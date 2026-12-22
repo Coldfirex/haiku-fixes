@@ -68,3 +68,16 @@ symbols resolved; loaded md5 checked after each restart. trfs 120 s as in t188, 
   bfs.ot,   O_TRUNC mode: 0 of 327406, 0 of 295963; checkfs exit 0 both.
   bfs.ot,   ftruncate mode (regression): 0 short of 164322, all calls ok, checkfs exit 0. No panic lines.
 Evidence: evidence/t189-otrunc-x86_64-2026-12-20.txt. Left before a PR: real hardware (laptop USB disk), #1658 order.
+
+## Real hardware, t242 (laptop XPS 15 9560, stock 3365, USB disk), 2026-12-21 (evidence/t242-laptop-otrunc-2026-12-21.txt)
+kernel.m 0c089b9d + bfs.1658 e44eea63 / bfs.ot 6656cc62 (the t189 VBox builds), loaded md5 checked after each restart; trfs from
+tests/trfs.c compiled on the laptop; 120 s per run on a fresh BFS on the USB disk.
+  bfs.1658, O_TRUNC: 2739 short of 269262, 2693 of 260055 (shortest 0); checkfs exit 0, 0/0/0 both.
+  bfs.ot,   O_TRUNC: 0 of 249795, 0 of 256535; checkfs exit 0, 0/0/0 both.
+  bfs.ot,   ftruncate (regression): 0 short of 50509, all fsync/msync/ftruncate ok, checkfs exit 0. 0 panic lines.
+Stock 3365 restored (ea0c935c / 8d4446d7 / d2dbbb23 / devel 1), /fstest recreated, laptop released.
+Duplicate search repeated 2026-12-21: RenkuOS PRs (O_TRUNC, bfs_open, gap lock): only #1658 (base) and #1681 (attributes);
+Haiku master 73d5045944: bfs_open() still truncates without a lock. All tests done.
+
+## PR opened 2026-12-21: https://github.com/RenkuOS/Source/pull/1788
+Branch Coldfirex:bfs-open-trunc-gaplock = ab5499a19c on #1658 0b0a53a002 (2 commits); merges onto main 4e920a21cf.

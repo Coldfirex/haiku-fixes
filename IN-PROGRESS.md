@@ -372,9 +372,8 @@ it). POSIX open() can only succeed or fail with ENOENT here; Linux holds the den
 exact counts (cerace now counts each kind), Haiku code compare, cause of each, fix. Owner: bfs-reset.
 2026-12-19 run 8 (bfs-create-entry-cache/STATUS): all EBUSY and B_BAD_DATA come from entry cache hits (the name still maps to the id of a file being deleted). Also open: about 1 open() per 20 million operations fails with B_ERROR that no kernel B_ERROR path logged.
 
-## pwrite() returns a short count when the file is cut by open(O_TRUNC) during the write FIX: bfs-open-trunc-gaplock (on #1658)
-ftruncate() case fixed by #1658. open(O_TRUNC) fixed by bfs-open-trunc-gaplock (32-bit t188: 1171 and 1305 short writes -> 0 and 0);
-Inode::Create() O_TRUNC is not reached for files (the VFS creates with O_EXCL). Left: real hardware run (laptop), then PR (stacked on #1658).
+## pwrite() returns a short count when the file is cut by open(O_TRUNC) during the write: SUBMITTED as #1788 (stacked on #1658)
+ftruncate() case: #1658. open(O_TRUNC): #1788 (hf submitted/bfs-open-trunc-gaplock), 32-bit, x86_64 and laptop 0 short writes. Nothing left but the merge.
 
 ## SCSI bus scan: a disk at LUN 1+ with no LUN 0 is never found (nvmm-audit): in review as my #1613 (user decision
 2026-12-20: keep #1613; hf scsi-lun0-not-connected/ is the record of the unposted ce17eedf6b port). Nothing left here.
