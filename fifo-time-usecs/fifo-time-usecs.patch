@@ -1,0 +1,37 @@
+From c6fc1e3b6b67b53d8db5bdaf2529c2a06d69a867 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 22 Dec 2026 14:20:12 -0600
+Subject: [PATCH] kernel/fs: give FIFOs and pipes the real time
+
+The FIFO layer's Inode constructor read the time with real_time_clock(),
+which returns seconds, and split it as if it were microseconds. Every
+FIFO and anonymous pipe then reported st_mtim and st_ctim about half an
+hour after the epoch (1797 s on 2026-12-22), while st_atim and the file
+system's st_birthtim were right: "ls -l" lists a FIFO made with mkfifo
+on BFS with a 1969 or 1970 date. Linux and the BSDs report the time the
+pipe or FIFO was created.
+
+Use real_time_clock_usecs(), as the conversion below expects.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/fs/fifo.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/system/kernel/fs/fifo.cpp b/src/system/kernel/fs/fifo.cpp
+index 0a2471bf99..3ed287bd73 100644
+--- a/src/system/kernel/fs/fifo.cpp
++++ b/src/system/kernel/fs/fifo.cpp
+@@ -493,7 +493,7 @@ Inode::Inode()
+ 	rw_lock_init(&fChangeLock, "fifo change");
+ 	fActiveCondition.Init(this, "fifo");
+ 
+-	bigtime_t time = real_time_clock();
++	bigtime_t time = real_time_clock_usecs();
+ 	fModificationTime.tv_sec = time / 1000000;
+ 	fModificationTime.tv_nsec = (time % 1000000) * 1000;
+ 	fCreationTime = fModificationTime;
+-- 
+2.56.1.windows.2
+

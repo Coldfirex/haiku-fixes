@@ -1,0 +1,64 @@
+fifo-time-usecs: FIFOs and pipes report mtime/ctime of about 1970
+Owner: bfs-reset. Branch fifo-time-usecs, commit c6fc1e3b6b on main
+41e3a916cf (not pushed).
+
+Bug: "ls -l" lists a FIFO made with mkfifo on BFS with a 1969/1970 date,
+regular files get the real time (seen on the laptop during the F5 run,
+packetdrill/STATUS). Not BFS: every FIFO and anonymous pipe. The FIFO
+layer's Inode() constructor (src/system/kernel/fs/fifo.cpp) takes
+real_time_clock(), which returns SECONDS, and splits it as microseconds:
+tv_sec = t / 1000000, tv_nsec = (t % 1000000) * 1000. fifo_read_stat()
+reports that as st_mtim and st_ctim (st_atim = time(NULL), st_birthtim
+from the file system are right). On 2026-12-22: 1797.97 s after the
+epoch (1797970558 s / 10^6), on VBox, the laptop and both VMs.
+POSIX: stat() st_mtim/st_ctim are the last data modification / status
+change times. Linux and the BSDs give a new pipe or FIFO the current
+time (Linux: pipe inode times set at creation, updated on write).
+
+Prior work: none. RenkuOS main and PRs (fifo, pipe stat time,
+real_time_clock), Haiku master fifo.cpp (latest 1b96c60781 2026-12-19,
+same line), AirOS, R5OS (janos-szenfner/r5os and r5-operating-system/r5os,
+same line). No other real_time_clock() misuse in src/ (git grep).
+
+Fix (1 line): real_time_clock_usecs(), as the split below it expects.
+Kept small on purpose. Not done (separate, larger): a named FIFO still
+reports the time its FIFO vnode was loaded, not the time stored by the
+file system (after a reboot that is the first access), and writes do not
+update mtime (POSIX marks it on write). Doing that needs the write path,
+which holds the change lock only for reading, to update the time safely.
+
+Tests:
+- Repro (VBox, stock 3365): mkfifo + stat: mtime/ctime 1969-12-31
+  18:29:57.97 CST, birth and atime now; anonymous pipe (echo x | stat -)
+  same 1969 mtime/ctime.
+- Build: 3365 base 76688df9fd + fix, x86_64 kernel on VBox, jam 0, no
+  warnings in fifo.cpp; kernel_x86_64 39c034e9; fifo.o references only
+  real_time_clock_usecs (nm).
+- Laptop (Dell XPS 15 9560, real hardware), stock 3365 vs haiku package
+  3365-9410 = stock with only kernel_x86_64 replaced (loaded md5 39c034e9
+  checked after the reboot):
+    stock: mkfifo mtime/ctime 1969-12-31 (1797.97 s), pipe the same.
+    fix:   mkfifo mtime/ctime 2026-12-22 14:33:40.28 (= birth time to
+           the millisecond), pipe 14:33:42.31, "ls -l" shows today.
+    stress-ng 0.21.04 fifo x2 60 s: stock 3/3 runs pass, fix 3/3 pass;
+    fifo x2 + pipe x2 60 s: stock pass (4/4), fix pass (4/4) in the
+    second run. In the FIRST fix run one fifo instance failed (passed 3,
+    failed 1); its log was deleted by my cleanup before I read it. 10/10
+    instances passed in the four fix runs after it; not reproduced. The
+    change only alters the value of two timestamps that stress-ng's fifo
+    stressor does not read, so most likely unrelated, but recorded.
+    (First two attempts did not install: wrong package path and a
+    non-numeric revision; the laptop rebooted into stock each time.)
+- x86_64 VM 108 and x86_gcc2h VM 110 ide1: queued (scripts run108.sh,
+  run110.sh).
+
+Completeness review: the only place the FIFO layer sets times; CreationTime()
+is not read anywhere (birth time comes from the file system). Both named
+FIFOs (BFS, any fs) and pipe() (rootfs node) go through this Inode().
+32/64-bit: bigtime_t (int64) on both, real_time_clock_usecs() returns
+bigtime_t. No lock or lifetime change. Style unchanged.
+
+REVIEW.md: 1 line. src/system/kernel/** is on the §4 high-risk list:
+real hardware (laptop, done) + stress run (stress-ng fifo/pipe) + revert
+plan in the PR; 2 approvals expected. §1: Signed-off-by + Assisted-by.
+§9: no error paths, no locks; integer width checked; no ABI change.
