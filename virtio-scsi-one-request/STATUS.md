@@ -44,3 +44,10 @@ Next: t253 32-bit (VM 109, queued): stock vs fix virtio_scsi on stock 3092, LUN 
 - Speed: 1 GiB raw read on one disk: fix 688/702 MB/s (run 5), stock 816 MB/s / 1.0 GB/s (run 6): different kernel
   builds and VM 109's disk is spinning: no conclusion. A same-kernel A/B (raw read/write, one disk and both disks,
   5 reps) goes before the PR (hba_queue_size 1 may cost throughput).
+- t274 speed A/B (VM 109, spinning disk, one kernel c83f1404 for both, built on the VM; stock fix stock fix, md5
+  loaded; temporary 2 GiB disks LUN 0+1): raw read 1 GiB one disk stock 715-973 / fix 714-960 MB/s; raw write 512 MiB
+  stock 290-326 / fix 279-325 (round 2) but 124-186 (round 4); both disks read at once stock 339-407 / fix 186-432 MB/s
+  per disk. No hang (raw concurrent reads do not trigger it), 0 PANIC, rolled back. Inconclusive: fix round 4 writes
+  ran while t272b on VM 108 wrote heavily to the same host storage. By design no cost is expected (stock has one
+  request object too; the fix only stops the SCSI layer offering more, which Start() turned back with B_BUSY).
+  Rerun with more rounds at a quiet time (other VMs idle) before the PR.
