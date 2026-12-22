@@ -1,0 +1,184 @@
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index de7ec1dfbe..f78142d4ae 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -150,9 +150,6 @@ public:
+ 			status_t		Keep(fs_vnode_ops* vnodeOps, uint32 publishFlags);
+ 
+ private:
+-	static	void			_TransactionListener(int32 id, int32 event,
+-								void* _inode);
+-
+ 			Transaction*	fTransaction;
+ 			block_run		fRun;
+ 			Inode*			fInode;
+@@ -280,9 +277,11 @@ InodeAllocator::Keep(fs_vnode_ops* vnodeOps, uint32 publishFlags)
+ 			publishFlags);
+ 	}
+ 
+-	if (status == B_OK) {
+-		cache_add_transaction_listener(volume->BlockCache(), fTransaction->ID(),
+-			TRANSACTION_ABORTED, &_TransactionListener, fInode);
++	if (status == B_OK && !volume->IsInitializing()
++		&& (publishFlags & BFS_DO_NOT_PUBLISH_VNODE) == 0) {
++		// The caller may still fail after this, and abort the transaction:
++		// then the inode has to go again (see Inode::TransactionDone()).
++		fInode->fCreatedInTransaction = true;
+ 	}
+ 
+ 	fTransaction = NULL;
+@@ -292,16 +291,6 @@ InodeAllocator::Keep(fs_vnode_ops* vnodeOps, uint32 publishFlags)
+ }
+ 
+ 
+-/*static*/ void
+-InodeAllocator::_TransactionListener(int32 id, int32 event, void* _inode)
+-{
+-	Inode* inode = (Inode*)_inode;
+-
+-	if (event == TRANSACTION_ABORTED)
+-		panic("transaction %d aborted, inode %p still around!\n", (int)id, inode);
+-}
+-
+-
+ //	#pragma mark -
+ 
+ 
+@@ -344,7 +333,8 @@ Inode::Inode(Volume* volume, ino_t id)
+ 	fTree(NULL),
+ 	fAttributes(NULL),
+ 	fCache(NULL),
+-	fMap(NULL)
++	fMap(NULL),
++	fCreatedInTransaction(false)
+ {
+ 	PRINT(("Inode::Inode(volume = %p, id = %" B_PRIdINO ") @ %p\n",
+ 		volume, id, this));
+@@ -379,7 +369,8 @@ Inode::Inode(Volume* volume, Transaction& transaction, ino_t id, mode_t mode,
+ 	fTree(NULL),
+ 	fAttributes(NULL),
+ 	fCache(NULL),
+-	fMap(NULL)
++	fMap(NULL),
++	fCreatedInTransaction(false)
+ {
+ 	PRINT(("Inode::Inode(volume = %p, transaction = %p, id = %" B_PRIdINO
+ 		") @ %p\n", volume, &transaction, id, this));
+@@ -1211,8 +1202,11 @@ Inode::WriteAttribute(Transaction& transaction, const char* name, int32 type,
+ 		// check if the data fits into the small_data section again
+ 		NodeGetter node(fVolume);
+ 		status = node.SetToWritable(transaction, this);
+-		if (status != B_OK)
++		if (status != B_OK) {
++			writeLocker.Unlock();
++			ReleaseAttribute(attribute);
+ 			return status;
++		}
+ 
+ 		status = _AddSmallData(transaction, node, name, type, pos, buffer,
+ 			*_length);
+@@ -2589,14 +2583,39 @@ void
+ Inode::TransactionDone(bool success)
+ {
+ 	if (!success) {
+-		// Revert any changes made to the cached bfs_inode
+-		// TODO: return code gets eaten
+-		UpdateNodeFromDisk();
++		if (fCreatedInTransaction) {
++			// The block on disk does not hold this inode anymore, it could
++			// hold anything: do not read it. Leave the inode without data
++			// instead, so that nothing writes to its runs, which the abort
++			// has freed already.
++			memset(&fNode.data, 0, sizeof(fNode.data));
++			if (fCache != NULL)
++				file_cache_set_size(fCache, 0);
++			if (fMap != NULL)
++				file_map_set_size(fMap, 0);
++		} else {
++			// Revert any changes made to the cached bfs_inode
++			// TODO: return code gets eaten
++			UpdateNodeFromDisk();
++		}
+ 
+ 		// The indices are reverted as well
+ 		fOldSize = fTransactionOldSize;
+ 		fOldLastModified = fTransactionOldLastModified;
++
++		if (fCreatedInTransaction) {
++			// The aborted transaction created this inode: its block, and its
++			// entry in the parent directory are gone again, and the space is
++			// free already. The vnode has been published, though, and must
++			// not stay around: a new inode in the same block would get it.
++			Node().flags &= ~HOST_ENDIAN_TO_BFS_INT32(INODE_IN_USE
++				| INODE_DELETED);
++			Node().flags |= HOST_ENDIAN_TO_BFS_INT32(INODE_DONT_FREE_SPACE);
++			remove_vnode(fVolume->FSVolume(), ID());
++		}
+ 	}
++
++	fCreatedInTransaction = false;
+ }
+ 
+ 
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.h b/src/add-ons/kernel/file_systems/bfs/Inode.h
+index 0f55ced15a..ba4bc26db0 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.h
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.h
+@@ -283,6 +283,10 @@ private:
+ 				// we need those values to ensure we will remove
+ 				// the correct keys from the indices
+ 
++			bool				fCreatedInTransaction;
++				// published by a transaction that has not ended yet, see
++				// TransactionDone()
++
+ 			mutable recursive_lock fSmallDataLock;
+ 			SinglyLinkedList<AttributeIterator> fIterators;
+ };
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index 1e8e8b8ea7..a069f7f7a1 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -1048,6 +1048,8 @@ bfs_create(fs_volume* _volume, fs_vnode* _directory, const char* name,
+ 	bool created;
+ 	status_t status = Inode::Create(transaction, directory, name,
+ 		S_FILE | (mode & S_IUMSK), openMode, 0, &created, _vnodeID, &inode);
++	bool haveVnode = status == B_OK;
++		// the reference goes to the caller only if we succeed
+ 
+ 	// Disable the file cache, if requested?
+ 	if (status == B_OK && (openMode & O_NOCACHE) != 0
+@@ -1071,6 +1073,8 @@ bfs_create(fs_volume* _volume, fs_vnode* _directory, const char* name,
+ 	} else {
+ 		entry_cache_remove(volume->ID(), directory->ID(), name);
+ 		delete cookie;
++		if (haveVnode)
++			put_vnode(volume->FSVolume(), *_vnodeID);
+ 	}
+ 
+ 	return status;
+@@ -2125,11 +2129,22 @@ bfs_create_special_node(fs_volume* _volume, fs_vnode* _directory,
+ 
+ 		entry_cache_add(volume->ID(), directory->ID(), name, id);
+ 
+-		status = transaction.Done();
++		// TEST ONLY: fail every third FIFO like a failed Done() would; the
++		// destructor then aborts the transaction
++		static int32 sInject = 0;
++		if (S_ISFIFO(mode) && atomic_add(&sInject, 1) % 3 == 2) {
++			status = B_IO_ERROR;
++			dprintf("bfs TEST: injected special node failure %" B_PRIdINO "\n",
++				id);
++		} else
++			status = transaction.Done();
+ 		if (status == B_OK)
+ 			notify_entry_created(volume->ID(), directory->ID(), name, id);
+-		else
++		else {
+ 			entry_cache_remove(volume->ID(), directory->ID(), name);
++			put_vnode(volume->FSVolume(), id);
++				// the reference goes to the caller only if we succeed
++		}
+ 	}
+ 
+ 	return status;

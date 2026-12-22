@@ -247,3 +247,47 @@ WriteAttribute and kernel_interface.cpp merge by themselves. Whichever lands
 second takes that resolution.
 
 2026-12-21 02:18 UTC REVIEW on #1656: KevinAdams05 APPROVED (1 of 2; file system write path needs 2 under REVIEW.md 4). His note: merge after #1572 and a rebase; the TransactionDone() conflict with #1572 resolves with #1572's block first, then the fCreatedInTransaction block (as the PR description says); with #1718 only context conflicts in Inode.h/Inode.cpp (keep both members). Nothing to do until #1572 merges (it is approved too). Then rebase #1656 from the fork head, run merge-tree against #1718, rebuild, and run the quick check before force-pushing with a lease.
+
+2026-12-22 05:32 UTC REVIEW on #1656 (12akakor, review.md): two changes requested:
+(1) bfs_create_special_node() keeps the Create() reference when
+transaction.Done() fails; (2) TransactionDone() must not read a newly created
+inode back from disk on abort (UpdateNodeFromDisk), but empty its data stream
+and set the file cache / file map size to 0.
+
+2026-12-22 00:00-02:30 FIX + TESTS. Commit 42ed356bc3 (on main 1bc93cc89c):
+put_vnode() in the Done() failure branch of bfs_create_special_node(); for
+fCreatedInTransaction TransactionDone() memsets fNode.data and sets cache/map
+size 0 instead of UpdateNodeFromDisk(). Commit message lists the special node
+path and the no-read paragraph. Builds from main 4e920a21cf: 0 BFS warnings.
+VM 110 ide0 (x86_64, main kernel 6140a0eb, own snapshot, md5 of kernel and bfs
+checked at the loaded path before every run):
+- v2 + traces, enospc-mkfifo (every 5th create a mkfifo) 20 rounds: checkfs
+  exit 0 every round, 0 panics, new-inode abort path 18 times. The special
+  node Done() failure is never reached on a full disk (Create() fails first).
+- TEST-ONLY injection (every 3rd FIFO: B_IO_ERROR instead of Done()),
+  fifoinj.sh 5 rounds x 60 mkfifo on a fresh 8 MiB image:
+  * old head 81a7ddb27d + injection (bfs 5c9de185): reference leaked; the
+    volume can't be unmounted, "fs_unmount(): inode 791 is still referenced"
+    (791 = the first injected FIFO), the script stuck in round 1.
+  * new head + injection (bfs 42fa605b), two runs: 5/5 rounds, 40 ok / 20 EIO,
+    40 entries after remount, checkfs exit 0, unmount 0, no panic.
+- exact PR binary (bfs 32461397), enospc-mkfifo 20 rounds: 207-235 made,
+  309-364 failed, checkfs exit 0, 0 not allocated / 0 already set every round,
+  could be freed 0-5 (#1495's part), 0 panics.
+VM 110 ide1 (32-bit, stock 3092 + kernel_x86 72c1a980/bfs bd6f888a from main
+4e920a21cf + this + #1769, md5 verified): enospc-mkfifo 20/20 rounds, checkfs
+exit 0, 0 not allocated / 0 already set, could be freed 0-5, no panic.
+Side finding (not this PR): diskimage unregister of a still-mounted image
+paniced the "media checker" thread in KPartition::UninitializeContents
+(NULL) on the main kernel; see IN-PROGRESS. The remount "busy" unmounts in
+fifoinj also happen on stock.
+Completeness: mkdir and symlink already put their reference on all paths;
+create_special_node is the last Create() caller. Lock: TransactionDone runs
+with the journal lock as before; no new lock. 32/64-bit both run.
+REVIEW.md: unchanged class (file system write path, 2 approvals); §3 testing
+above; Revert plan updated in the PR body.
+
+2026-12-22 PUSHED: fork bfs-new-inode-abort 81a7ddb27d -> 42ed356bc3 (lease),
+PR body updated (leak list, abort no-read, review test results), "Howdy!"
+reply posted. alan-be told (testing #1767 v3 against it). #1572 still
+conflicts in TransactionDone(): whichever merges second rebases.

@@ -1,18 +1,19 @@
-From 78d61d29a16ca12445e35449301d55d83f4ff37b Mon Sep 17 00:00:00 2001
+From 42ed356bc3eef63affbc286337a3d7c2dacdd4e8 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
-Date: Thu, 17 Dec 2026 20:25:22 -0600
+Date: Fri, 18 Dec 2026 03:48:56 -0600
 Subject: [PATCH] bfs: remove a new inode when its transaction is aborted
 
 Inode::Create() publishes the new inode's vnode, but the caller may
 still fail afterwards in the same transaction: Inode::CreateAttribute()
 (second Create() after the attribute directory), Inode::WriteAttribute()
 and _MakeSpaceForSmallData() (WriteAt() after CreateAttribute()),
-bfs_create() (file_cache_disable(), Transaction::Done()) and
+bfs_create() (file_cache_disable(), Transaction::Done()),
+bfs_create_special_node() (Transaction::Done()) and
 bfs_create_symlink() (WriteAt() of a long link). A read or write error
 on a removed USB disk, or a full disk, gets there. The transaction is
 then aborted: the inode's block and its directory entry are reverted,
 but the vnode stayed published, and InodeAllocator's transaction
-listener panicked with "transaction N aborted, a new inode is still
+listener panicked with "transaction N aborted, inode 0x... still
 around!".
 
 Mark an inode kept by InodeAllocator::Keep() as created in the
@@ -22,22 +23,30 @@ freed its space), and removes its vnode; bfs_remove_vnode() then just
 deletes it when the last reference goes. The flag is cleared when the
 transaction ends. The listener and its panic are removed.
 
-For the removed vnode to go away, two references that were leaked on
-errors are now released: bfs_create() kept the reference from
-Inode::Create() when it failed afterwards (the VFS only takes it on
-success), and Inode::WriteAttribute() did not release the attribute
-when reading its own inode block failed.
+TransactionDone() does not read the block of an aborted new inode back
+from disk: the block no longer holds the inode, it could hold anything,
+another inode even. The inode is left without data instead, with its
+file cache and file map at size 0, so that a page writer waiting in
+bfs_io() cannot write to the runs that the abort freed.
+
+For the removed vnode to go away, three references that were leaked on
+errors are now released: bfs_create() and bfs_create_special_node()
+kept the reference from Inode::Create() when they failed afterwards
+(the VFS only takes it on success), and Inode::WriteAttribute() did not
+release the attribute when reading its own inode block failed. The
+inode's own reference for the transaction is put after the abort
+(Inode::RemovedFromTransaction()), so that is where the vnode goes.
 
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- src/add-ons/kernel/file_systems/bfs/Inode.cpp | 50 ++++++++++---------
- src/add-ons/kernel/file_systems/bfs/Inode.h   |  3 ++
- .../file_systems/bfs/kernel_interface.cpp     |  4 ++
- 3 files changed, 33 insertions(+), 24 deletions(-)
+ src/add-ons/kernel/file_systems/bfs/Inode.cpp | 63 ++++++++++++-------
+ src/add-ons/kernel/file_systems/bfs/Inode.h   |  4 ++
+ .../file_systems/bfs/kernel_interface.cpp     |  9 ++-
+ 3 files changed, 53 insertions(+), 23 deletions(-)
 
 diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
-index ce7fa069e7..96596edfad 100644
+index de7ec1dfbe..f78142d4ae 100644
 --- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
 +++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
 @@ -150,9 +150,6 @@ public:
@@ -45,7 +54,7 @@ index ce7fa069e7..96596edfad 100644
  
  private:
 -	static	void			_TransactionListener(int32 id, int32 event,
--								void* _volume);
+-								void* _inode);
 -
  			Transaction*	fTransaction;
  			block_run		fRun;
@@ -56,7 +65,7 @@ index ce7fa069e7..96596edfad 100644
  
 -	if (status == B_OK) {
 -		cache_add_transaction_listener(volume->BlockCache(), fTransaction->ID(),
--			TRANSACTION_ABORTED, &_TransactionListener, volume);
+-			TRANSACTION_ABORTED, &_TransactionListener, fInode);
 +	if (status == B_OK && !volume->IsInitializing()
 +		&& (publishFlags & BFS_DO_NOT_PUBLISH_VNODE) == 0) {
 +		// The caller may still fail after this, and abort the transaction:
@@ -65,49 +74,44 @@ index ce7fa069e7..96596edfad 100644
  	}
  
  	fTransaction = NULL;
-@@ -292,21 +291,6 @@ InodeAllocator::Keep(fs_vnode_ops* vnodeOps, uint32 publishFlags)
+@@ -292,16 +291,6 @@ InodeAllocator::Keep(fs_vnode_ops* vnodeOps, uint32 publishFlags)
  }
  
  
 -/*static*/ void
--InodeAllocator::_TransactionListener(int32 id, int32 event, void* _volume)
+-InodeAllocator::_TransactionListener(int32 id, int32 event, void* _inode)
 -{
--	Volume* volume = (Volume*)_volume;
+-	Inode* inode = (Inode*)_inode;
 -
--	// A transaction that could not be logged is only aborted when the volume
--	// is unmounted (see Journal::_FailTransaction()); its inodes are gone by
--	// then.
--	if (event == TRANSACTION_ABORTED && !volume->JournalFailed()) {
--		panic("transaction %d aborted, a new inode is still around!\n",
--			(int)id);
--	}
+-	if (event == TRANSACTION_ABORTED)
+-		panic("transaction %d aborted, inode %p still around!\n", (int)id, inode);
 -}
 -
 -
  //	#pragma mark -
  
  
-@@ -351,7 +335,8 @@ Inode::Inode(Volume* volume, ino_t id)
+@@ -344,7 +333,8 @@ Inode::Inode(Volume* volume, ino_t id)
+ 	fTree(NULL),
+ 	fAttributes(NULL),
  	fCache(NULL),
- 	fMap(NULL),
- 	fOpenCount(0),
--	fDataWritten(0)
-+	fDataWritten(0),
+-	fMap(NULL)
++	fMap(NULL),
 +	fCreatedInTransaction(false)
  {
  	PRINT(("Inode::Inode(volume = %p, id = %" B_PRIdINO ") @ %p\n",
  		volume, id, this));
-@@ -388,7 +373,8 @@ Inode::Inode(Volume* volume, Transaction& transaction, ino_t id, mode_t mode,
+@@ -379,7 +369,8 @@ Inode::Inode(Volume* volume, Transaction& transaction, ino_t id, mode_t mode,
+ 	fTree(NULL),
+ 	fAttributes(NULL),
  	fCache(NULL),
- 	fMap(NULL),
- 	fOpenCount(0),
--	fDataWritten(0)
-+	fDataWritten(0),
+-	fMap(NULL)
++	fMap(NULL),
 +	fCreatedInTransaction(false)
  {
  	PRINT(("Inode::Inode(volume = %p, transaction = %p, id = %" B_PRIdINO
  		") @ %p\n", volume, &transaction, id, this));
-@@ -1220,8 +1206,11 @@ Inode::WriteAttribute(Transaction& transaction, const char* name, int32 type,
+@@ -1211,8 +1202,11 @@ Inode::WriteAttribute(Transaction& transaction, const char* name, int32 type,
  		// check if the data fits into the small_data section again
  		NodeGetter node(fVolume);
  		status = node.SetToWritable(transaction, this);
@@ -120,7 +124,29 @@ index ce7fa069e7..96596edfad 100644
  
  		status = _AddSmallData(transaction, node, name, type, pos, buffer,
  			*_length);
-@@ -2611,7 +2600,20 @@ Inode::TransactionDone(bool success)
+@@ -2589,14 +2583,39 @@ void
+ Inode::TransactionDone(bool success)
+ {
+ 	if (!success) {
+-		// Revert any changes made to the cached bfs_inode
+-		// TODO: return code gets eaten
+-		UpdateNodeFromDisk();
++		if (fCreatedInTransaction) {
++			// The block on disk does not hold this inode anymore, it could
++			// hold anything: do not read it. Leave the inode without data
++			// instead, so that nothing writes to its runs, which the abort
++			// has freed already.
++			memset(&fNode.data, 0, sizeof(fNode.data));
++			if (fCache != NULL)
++				file_cache_set_size(fCache, 0);
++			if (fMap != NULL)
++				file_map_set_size(fMap, 0);
++		} else {
++			// Revert any changes made to the cached bfs_inode
++			// TODO: return code gets eaten
++			UpdateNodeFromDisk();
++		}
+ 
  		// The indices are reverted as well
  		fOldSize = fTransactionOldSize;
  		fOldLastModified = fTransactionOldLastModified;
@@ -142,24 +168,25 @@ index ce7fa069e7..96596edfad 100644
  
  
 diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.h b/src/add-ons/kernel/file_systems/bfs/Inode.h
-index e1d565ed8d..73e574c178 100644
+index 0f55ced15a..ba4bc26db0 100644
 --- a/src/add-ons/kernel/file_systems/bfs/Inode.h
 +++ b/src/add-ons/kernel/file_systems/bfs/Inode.h
-@@ -299,6 +299,9 @@ private:
- 				// cookies from open(), create(), open_dir() and of attributes
- 				// that are not freed yet
- 			int32				fDataWritten;
+@@ -283,6 +283,10 @@ private:
+ 				// we need those values to ensure we will remove
+ 				// the correct keys from the indices
+ 
 +			bool				fCreatedInTransaction;
 +				// published by a transaction that has not ended yet, see
 +				// TransactionDone()
- 
++
  			mutable recursive_lock fSmallDataLock;
  			SinglyLinkedList<AttributeIterator> fIterators;
+ };
 diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
-index ed07cdceb8..44b1f79d22 100644
+index 1e8e8b8ea7..f5e1548690 100644
 --- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
 +++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
-@@ -1114,6 +1114,8 @@ bfs_create(fs_volume* _volume, fs_vnode* _directory, const char* name,
+@@ -1048,6 +1048,8 @@ bfs_create(fs_volume* _volume, fs_vnode* _directory, const char* name,
  	bool created;
  	status_t status = Inode::Create(transaction, directory, name,
  		S_FILE | (mode & S_IUMSK), openMode, 0, &created, _vnodeID, &inode);
@@ -168,12 +195,25 @@ index ed07cdceb8..44b1f79d22 100644
  
  	// Disable the file cache, if requested?
  	if (status == B_OK && (openMode & O_NOCACHE) != 0
-@@ -1138,6 +1140,8 @@ bfs_create(fs_volume* _volume, fs_vnode* _directory, const char* name,
+@@ -1071,6 +1073,8 @@ bfs_create(fs_volume* _volume, fs_vnode* _directory, const char* name,
  	} else {
  		entry_cache_remove(volume->ID(), directory->ID(), name);
  		delete cookie;
 +		if (haveVnode)
 +			put_vnode(volume->FSVolume(), *_vnodeID);
+ 	}
+ 
+ 	return status;
+@@ -2128,8 +2132,11 @@ bfs_create_special_node(fs_volume* _volume, fs_vnode* _directory,
+ 		status = transaction.Done();
+ 		if (status == B_OK)
+ 			notify_entry_created(volume->ID(), directory->ID(), name, id);
+-		else
++		else {
+ 			entry_cache_remove(volume->ID(), directory->ID(), name);
++			put_vnode(volume->FSVolume(), id);
++				// the reference goes to the caller only if we succeed
++		}
  	}
  
  	return status;

@@ -1,6 +1,6 @@
-From 6e2310a1fa7c067b91573d681212f17de7d6b9fa Mon Sep 17 00:00:00 2001
+From d32b366aacf24a81b072f5791c17f1e48dae80f6 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
-Date: Sun, 20 Dec 2026 21:34:34 -0600
+Date: Tue, 22 Dec 2026 02:33:47 -0600
 Subject: [PATCH] vfs: read and change a cached entry's node ID in one atomic
  step
 
@@ -18,13 +18,21 @@ and the "missing" flag were two separate stores and loads:
   match the flag next to it: "inode at -1 requested!".
 
 A missing entry always has the node ID -1, so drop the flag, mark a
-missing entry by its ID (kMissingNodeID), and change and read the ID
-with atomic_set64()/atomic_get64(). On 32-bit x86 gcc makes these one
-8-byte x87 load or store, which is only atomic for an 8-byte aligned
-address; the i386 ABI aligns an int64 in a struct to 4 bytes, and
-node_id was at offset 4. Align it to 8 bytes (kernel malloc() returns
-8-byte aligned blocks). On 64-bit the layout doesn't change and the
-accesses are plain loads and stores.
+missing entry by its ID (kMissingNodeID), and change and read the ID in
+one atomic step. On 64-bit these are plain loads and stores
+(atomic_get64()/atomic_set64()), and the layout doesn't change.
+
+On 32-bit x86, gcc makes atomic_get64()/atomic_set64() an 8-byte x87
+load and store (fildll/fistpll). In a syscall these run on the FPU
+state the user thread left: with a non-empty x87 stack (MMX code
+without emms) the load gives the integer-indefinite value
+0x8000000000000000, and a wrong ID would go into a cache that all
+teams share. So 32-bit uses lock cmpxchg8b instead:
+atomic_test_and_set64(&id, 0, 0) to read, atomic_get_and_set64() to
+write. cmpxchg8b needs an 8-byte aligned address to be atomic, and the
+i386 ABI aligns an int64 in a struct to 4 bytes (node_id was at offset
+4), so node_id is aligned to 8 bytes (kernel malloc() returns 8-byte
+aligned blocks).
 
 Linux protects i_size against the same tearing on 32-bit SMP with a
 seqcount (i_size_read()/i_size_write()).
@@ -32,15 +40,54 @@ seqcount (i_size_read()/i_size_write()).
 Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- src/system/kernel/fs/EntryCache.cpp | 15 +++++++++------
- src/system/kernel/fs/EntryCache.h   | 10 ++++++++--
- 2 files changed, 17 insertions(+), 8 deletions(-)
+ src/system/kernel/fs/EntryCache.cpp | 47 +++++++++++++++++++++++++----
+ src/system/kernel/fs/EntryCache.h   | 10 ++++--
+ 2 files changed, 49 insertions(+), 8 deletions(-)
 
 diff --git a/src/system/kernel/fs/EntryCache.cpp b/src/system/kernel/fs/EntryCache.cpp
-index 926c1fee35..6839b50c1f 100644
+index 926c1fee35..28125fbcf7 100644
 --- a/src/system/kernel/fs/EntryCache.cpp
 +++ b/src/system/kernel/fs/EntryCache.cpp
-@@ -117,10 +117,9 @@ EntryCache::Add(ino_t dirID, const char* name, ino_t nodeID, bool missing)
+@@ -15,6 +15,38 @@ static const int32 kEntryNotInArray = -1;
+ static const int32 kEntryRemoved = -2;
+ 
+ 
++/*!	Reads the node ID of \a entry in one atomic step.
++	On 32-bit x86, gcc 4.7 and later make atomic_get64() and atomic_set64()
++	an x87 load and store (fildll/fistpll). In a syscall these use the FPU
++	state the user thread left, and with a non-empty x87 stack (MMX code
++	without emms) they give the integer-indefinite value. Use lock
++	cmpxchg8b there, as gcc 2 does anyway; 64-bit keeps the plain load and
++	store, as lookups are hot.
++*/
++static inline ino_t
++get_node_id(EntryCacheEntry* entry)
++{
++#ifdef __i386__
++	return atomic_test_and_set64(&entry->node_id, 0, 0);
++#else
++	return atomic_get64(&entry->node_id);
++#endif
++}
++
++
++/*!	Changes the node ID of \a entry in one atomic step, see get_node_id().
++*/
++static inline void
++set_node_id(EntryCacheEntry* entry, ino_t nodeID)
++{
++#ifdef __i386__
++	atomic_get_and_set64(&entry->node_id, nodeID);
++#else
++	atomic_set64(&entry->node_id, nodeID);
++#endif
++}
++
++
+ // #pragma mark - EntryCacheGeneration
+ 
+ 
+@@ -117,10 +149,9 @@ EntryCache::Add(ino_t dirID, const char* name, ino_t nodeID, bool missing)
  	if (entry == NULL)
  		return B_NO_MEMORY;
  
@@ -52,7 +99,7 @@ index 926c1fee35..6839b50c1f 100644
  	entry->index = kEntryNotInArray;
  	entry->generation = -1;
  	memcpy(entry->name, name, nameLen + 1);
-@@ -137,8 +136,11 @@ EntryCache::Add(ino_t dirID, const char* name, ino_t nodeID, bool missing)
+@@ -137,8 +168,11 @@ EntryCache::Add(ino_t dirID, const char* name, ino_t nodeID, bool missing)
  		free(entry);
  		entry = existingEntry;
  
@@ -62,24 +109,24 @@ index 926c1fee35..6839b50c1f 100644
 +		// atomic step, so that it never sees half of the old and half of
 +		// the new ID (on 32-bit) or an ID that doesn't match the "missing"
 +		// state.
-+		atomic_set64(&entry->node_id, missing ? kMissingNodeID : nodeID);
++		set_node_id(entry, missing ? kMissingNodeID : nodeID);
  	}
  
  	readLocker.Detach();
-@@ -188,8 +190,9 @@ EntryCache::Lookup(ino_t dirID, const char* name, ino_t& _nodeID,
+@@ -188,8 +222,9 @@ EntryCache::Lookup(ino_t dirID, const char* name, ino_t& _nodeID,
  	if (entry == NULL)
  		return false;
  
 -	_nodeID = entry->node_id;
 -	_missing = entry->missing;
-+	const ino_t nodeID = atomic_get64(&entry->node_id);
++	const ino_t nodeID = get_node_id(entry);
 +	_nodeID = nodeID;
 +	_missing = nodeID == kMissingNodeID;
  
  	readLocker.Detach();
  	return _AddEntryToCurrentGeneration(entry, true);
 diff --git a/src/system/kernel/fs/EntryCache.h b/src/system/kernel/fs/EntryCache.h
-index efd5e5be45..2b99656336 100644
+index efd5e5be45..75ee451af3 100644
 --- a/src/system/kernel/fs/EntryCache.h
 +++ b/src/system/kernel/fs/EntryCache.h
 @@ -39,14 +39,20 @@ struct EntryCacheKey {
@@ -94,9 +141,9 @@ index efd5e5be45..2b99656336 100644
  	EntryCacheEntry*	hash_link;
 -	ino_t				node_id;
 +	ino_t				node_id __attribute__((aligned(8)));
-+		// kMissingNodeID, if the entry is missing; changed and read with
-+		// atomic_set64()/atomic_get64(), which are only atomic on 32-bit x86
-+		// if the value is 8-byte aligned
++		// kMissingNodeID, if the entry is missing; changed and read in one
++		// atomic step (EntryCache.cpp get_node_id()), which on 32-bit x86
++		// needs the value to be 8-byte aligned
  	ino_t				dir_id;
  	uint32				hash;
  	int32				generation;

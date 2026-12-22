@@ -626,3 +626,7 @@ same scripts. Each failure gets the RFC section and the Linux/BSD behaviour in i
 Planned to start after the stress-ng batch; all 15 batch fixes are merged. VM 101 stays shut down except
 while it is used (setup script vm101.sh).
 
+
+## Media checker panic on diskimage unregister of a mounted image (bfs-reset, 2026-12-22)
+- VM 110 x86_64, main kernel 4e920a21cf (+ #1656 test bfs): `diskimage unregister` and `rm` of an image whose BFS volume was still mounted (unmount had failed "busy") -> KDL in thread "media checker": NULL deref at `KPartition::UninitializeContents+0xc3` <- `KDiskDevice::UninitializeMedia` <- `KDiskDeviceManager::_CheckMediaStatus`.
+- Not checked on stock yet; needs a crash-capable VM (not VBox). Check RenkuOS/Haiku PRs and tickets first.

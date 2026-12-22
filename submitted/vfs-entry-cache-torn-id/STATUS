@@ -49,3 +49,30 @@ Finding W (owner bfs-reset): rare "inode at N requested!" with N = 0xffffffff001
 
 ## Submitted 2026-12-21 as RenkuOS/Source#1769
 Branch Coldfirex:vfs-entry-cache-torn-id = 6e2310a1fa on main 1c67d1c1fa. Body = PR.md without the title line. No dependencies; complements #1738 (EBUSY race, separate).
+
+2026-12-22 05:49 UTC REVIEW on #1769 (12akakor, review.md): 64-bit ready;
+32-bit change requested: gcc's x87 fildll/fistpll for atomic_get64/set64 runs
+on the user thread's FPU state; with MMX without emms the result is the
+integer indefinite 0x8000000000000000. Use atomic_test_and_set64(&id,0,0) /
+atomic_get_and_set64() (lock cmpxchg8b) on 32-bit, keep plain on 64-bit.
+
+2026-12-22 FIX: commit d32b366aac (on main 1c67d1c1fa): get_node_id() /
+set_node_id() helpers, #ifdef __i386__ -> cmpxchg8b, else atomic_get64/set64.
+Commit message explains the x87 problem. Applies cleanly on main 4e920a21cf.
+- x86_64: VBox build (tree 76688df9fd), objdump -d of EntryCache.o v1 vs this:
+  one difference, a __LINE__ constant 0x52 -> 0x72 (32 new lines). So the
+  x86_64 tests of v1 (VM 108, laptop) stand.
+- 32-bit (VM 110 ide1, built on it from main 4e920a21cf + this + #1656,
+  x86_gcc2h, 0 warnings in changed files; stock 3092 with kernel_x86
+  72c1a980 + bfs, md5 verified at the loaded path): objdump of the kernel:
+  Lookup and Add 1 cmpxchg8b each, 0 fild/fistp. entrytear (new optional
+  5th arg "mmx": pxor %mm0 without emms before every call) 60 s 8 readers:
+  plain 12,432 cycles 65.7 M lookups OTHER 25 (all EBUSY, #1738);
+  mmx 8,559 cycles 79.3 M lookups OTHER 19 (EBUSY); 0 "requested!" this boot.
+- A/B: v1 kernel_x86 59ac5b8b (main + 6e2310a1fa, Lookup has 2 x87 insns),
+  md5 verified: entrytear mmx -> 0 cycles, 530,638 create errors (first
+  ENOENT), no lookup found the file. The x87 hazard is real, not just theory.
+REVIEW.md: unchanged class; §3 testing above (32-bit run new; 64-bit object
+proven unchanged); Revert plan updated to d32b366aac.
+PUSHED: fork 6e2310a1fa -> d32b366aac (lease), PR body updated, "Howdy!"
+reply posted.
