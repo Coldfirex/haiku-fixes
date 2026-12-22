@@ -62,3 +62,11 @@ No panic. Base: ftruncate returned 0 with 1 to 363 MB of old data in 6 of 20 rou
 Fix: ftruncate EINTR with the size back at 0 in rounds 4-10 of both runs (no old data; see the #1772 note); B 6/6 OK;
 A 10/10 OK incl. 2 short writes (shrink path ran, size = reported). Overwrites 0.023-0.028 / 0.011-0.013 s in both,
 except one 0.864 s first round in fix run 1 (to re-check on the full-stack run). checkfs /boot exit 0.
+
+## VM 110 x86_64, full stack (main + #1495 + #1657 + #1772 + block cache v3; vs + fix), 2026-12-21
+(evidence/vm110-full-stack-*) No panic. Base (2 runs): fatgap 0 old data; B 6/6 WRONG; A 3 of 10 rounds WRONG (short
+writes: size above the reported total, up to 10706385 bytes of old data). Fix run 1: fatgap 10/10 OK (no EINTR),
+B 3/3 OK, A 5/5 OK with 4 short writes (size = reported). Overwrites 0.023-0.027 / 0.012-0.013 s in both (the
+0.864 s outlier did not recur). checkfs /boot exit 0.
+Fix run 2 did not test: the BFS scratch volume from run 1 was mounted at boot and the remote script stopped
+("scratch mounted"); harness issue. The remote script now unmounts it; fix kernel re-run twice (bsw3b-110) started.
