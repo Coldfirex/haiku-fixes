@@ -201,3 +201,21 @@ Real-hardware requirement (REVIEW.md, kernel = high-risk) met for this set.
 ## PR opened 2026-12-21: https://github.com/RenkuOS/Source/pull/1774
 Branch Coldfirex:page-writer-failed-writes = 78e35d4c43 on #1593 head cb4b69bda9 (2 commits). Merges cleanly onto main c95e0cc8e0
 (60 commits past the tested 1c67d1c1fa; the only vm change there is vm.cpp, sem owners, unrelated). Body = PR.md without its title.
+
+## 2026-12-22: v2 for the review of 12akakor (log partly failed runs; short writes don't count)
+Local commit on the fork head d599d86ea9 (= v1 rebased on main): first 8065802f5d, now 3d2809f0b6 (branch
+page-writer-failed-writes-v2, not pushed). Go() returns the unwritten pages and reports the failed ones apart, without
+B_PARTIAL_WRITE; the writer adds failed pages up and prints one line at most every 10 s. Own review of 8065802f5d found a
+gap: pages still waiting to be printed were only printed by a later run, so a burst whose file was then removed stayed
+unprinted (the queue empties and the loop continues before the log). 3d2809f0b6 prints at the top of the loop, at once
+when the queue is empty. Same tree otherwise; message says so.
+t247 (VM 109, x86_gcc2h, main 4e920a21cf + v1 + 8065802f5d, stock ahci vs the AHCI fix ahci-report-failed-reads-and-writes;
+256 MiB QEMU blkdebug disk: write EIO at 100/150/200 MiB, read EIO at 80 MiB), runs 1 and 2 the same:
+- stock ahci: raw write past the bad sector = "No space left on device", raw read = rc 0 with 0 bytes; 230 MiB BFS write:
+  0 page writer lines (the failed writes look like short ones: AHCI reports no error).
+- AHCI fix: raw write and read = "General system error"; 12-13 page writer lines ("failed to write 288 pages: General
+  system error", one every 10-11 s), the volume stays usable; short-write phase (iomix + truncate loop): 0 lines.
+- run 2 with full checkfs: all four volumes exit 0, 0 blocks not allocated / already set / could be freed; 0 PANIC.
+So v2's logging works and the short writes of a cut file print nothing. #1774 alone can't show it on AHCI: the driver
+hides the errors; the AHCI fix is its own PR (next). Next: t247 again with 3d2809f0b6 (adds: remove the file, a line
+must follow within 5 s), then x86_64, REVIEW.md, push with a lease on d599d86ea9, reply.
