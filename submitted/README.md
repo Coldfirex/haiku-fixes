@@ -8,7 +8,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | Folder | RenkuOS PR | Subject | Notes |
 |---|---|---|---|
 | http-auth-same-origin | [1459](https://github.com/RenkuOS/Source/pull/1459) | libnetservices: keep request credentials to the URL's origin | services kit audit S3; was held until #1293 merged |
-| bfs-aborted-remove | [1572](https://github.com/RenkuOS/Source/pull/1572) | bfs: undo a failed deletion in the VFS, too | laptop assertion 2026-12-17; one mv panics main without any I/O error |
 | vnode-free-discard | [1657](https://github.com/RenkuOS/Source/pull/1657) | vfs: free a removed node's pages before the file system removes it | soak (revio/filerace/hdd + copies) hangs /boot: the undertaker waits for a journal held in WaitIfOverQuota(); both archs |
 | bfs-no-early-block-reuse | [1718](https://github.com/RenkuOS/Source/pull/1718) | bfs: make fsync() durable, and don't reuse freed blocks too early | after 12 hard resets 0 unreadable names (main: 941-1910), 0 files with foreign data (main: up to 377 of 500); depends on #1495, #1563, #1717 |
 | bfs-create-entry-cache | [1737](https://github.com/RenkuOS/Source/pull/1737) | bfs: don't cache the ID of a file that wasn't created | racing creates: open() B_ERROR 138-209 per round -> 0-7, bad inode ids -> 0, x86_64 + x86 gcc2, soak clean |

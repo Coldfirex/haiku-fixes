@@ -637,7 +637,6 @@ fixed; check RenkuOS/Haiku/forks first. Likely direction: defer the final put_vn
   VM 110 A/B running; then 32-bit, PR.
 - bfs-index-walk-error (hf bfs-index-walk-error/, branch bfs-index-walk-error 736e5696ff on main 41e3a916cf): #1614
   review follow-up (a failed index walk must not fail the update). Soak open, then PR.
-- bfs-aborted-remove (#1572, open; hf submitted/bfs-aborted-remove/): rebased + review change pushed 2026-12-22 (a3bfda9670).
 - block cache v3 (block_cache: do not drop the lock to reuse or free an unused block, 49f1d4bbb8; hf
   block-cache-unused-write-assert/): PR not opened yet.
 - fat-cluster-double-free (66a8e8173c), fat-fsync-nested-read-deadlock, fat-hdd-write-eio (hf folders of those names):

@@ -324,3 +324,4 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | page-writer-failed-writes | [1774](https://github.com/RenkuOS/Source/pull/1774) | `bd6f484d` | kernel/vm: fail writes when the page writer cannot write anything |
 | bfs-init-remove-vnode | [1767](https://github.com/RenkuOS/Source/pull/1767) | `41e3a916` | bfs: don't remove a vnode when creating an inode fails during mkfs |
 | bfs-index-stale-entry | [1614](https://github.com/RenkuOS/Source/pull/1614) | `ec531799` | bfs: remove a stale size or last_modified index entry by its value |
+| bfs-aborted-remove | [1572](https://github.com/RenkuOS/Source/pull/1572) | `35a7c686` | bfs: undo a failed deletion in the VFS, too |
