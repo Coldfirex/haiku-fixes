@@ -63,3 +63,18 @@ Next: stress-ng soaks and power cuts (VM 108), laptop USB.
   ftruncate() under a frequent timer returns EINTR (correct, size back to the old one): name #1772 in the PR.
 - Before the PR: their fatgap/fatwr/fatow on this fix, base vs fix, on the #1495 (+ #1657 + #1772) stack, both archs,
   plus the laptop; credit their finding and tests in the PR. t271 (VM 108, main df33b144cd without #1495) is running.
+
+## t271, VM 108 x86_64, main df33b144cd (no #1495), kernel main 1165b336; bfs fix 99a2cfb0 vs main 94d900c0
+Loaded files proven by md5 and symcheck. Serial log: 0 PANIC/ASSERT. Rolled back after.
+- bfsleak (Akakor's case): fix 0 BAD; main 20 BAD (exit 1). checkfs exit 0 both.
+- stress-ng 2 min each, checkfs -c after each (all exit 0): filerace, hdd, iomix, metamix, dir passed on both;
+  revio: fix "failed: 1", main passed. Details lost (only the summary line was kept): rerun with full output in t273.
+- 4 hard power cuts (qm stop) per bfs while 4 writers append 0x5a and cut files to a third, on a disk pre-filled with
+  0x02: 0 bytes of old data in any file with either; checkfs exit 0 after every replay. Zero bytes: fix 4 of 16
+  files (183, 640, 907, 2893 bytes), main 0 of 16. Each run is shorter than a page: likely the tail of a cut page
+  flushed with zeros, then refilled by appends that were not flushed before the cut (ordered data, parked). This
+  fix's code does not run here (no short write). t273 repeats the cuts (6 per variant, on the #1495 stack) and
+  prints where each zero run lies.
+## t273 queued (VM 108 after t272): stack main 41e3a916cf + #1495 + #1657 + #1772 (VBox b273: kernel 5767fb6a,
+bfs base 558539d9 / fix b81e38ea, fat c7a1298e, 0 warnings); fatgap/fatwr/fatow (perf-scaling) + bfsleak + revio x2,
+base1 fix1 base2 fix2, power cuts in base1 and fix1.
