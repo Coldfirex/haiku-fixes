@@ -77,3 +77,9 @@ with 6 short writes; checkfs /boot exit 0; no panic.
 Open: overwrite outlier 0.888 s / 0.368 s in one fatow round (fix run 2, round 2); with the 0.864 s one on #1495 that is
 2 of ~21 fix rounds, 0 of ~21 base rounds. The change does not reach overwrites (they never grow the file). A/B
 benchmark started (bow-110: fatgap then fatow 10 rounds, 3 runs per kernel).
+
+## Overwrite outlier A/B, VM 110 x86_64 full stack, 2026-12-22 (evidence/vm110-overwrite-ab-*)
+fatgap (512 MiB growth) then fatow 10 rounds, 3 runs per kernel: base 29 of 30 rounds 0.023-0.030 s and one 0.820 s
+(base3 round 5); fix 30 of 30 0.023-0.033 s. 1-byte pass 0.011-0.015 s in both. The ~0.85 s rounds are noise
+(page writer after the big growth), not this change. checkfs /boot exit 0 after every run.
+Next: light soak A/B (bsl110: fatlite, FAT scratch + /boot BFS, 2 runs each) running; then 32-bit soak, REVIEW.md.
