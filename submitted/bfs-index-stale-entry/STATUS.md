@@ -96,3 +96,14 @@ Evidence: evidence/soak-109-stock-*.txt.
 ## Submitted 2026-12-18 as RenkuOS/Source#1614
 Rebased onto main 1bc93cc89c (no bfs change since f975fabb3d; range-diff "="), merges cleanly with #1494 and #1507.
 Duplicate search repeated before posting: none.
+
+## Review by 12akakor, 2026-12-22 (issuecomment-7938911131): approve once a real-hardware run is added (§4)
+Non-blocking: (a) a number for the index walk (journal locked) on a volume with a few hundred thousand files on a
+hard disk; (b) an error while walking a damaged index made the update (close, ftruncate) fail: ignore walk errors,
+pass on only Remove() errors.
+Change for (b): commit 8452981bc3 on the PR branch (not pushed yet): _RemoveByValue() logs a failed walk and returns
+B_ENTRY_NOT_FOUND (the old behaviour); only tree->Remove() errors are returned.
+Tests: idx2-remote.sh (crash test with N small files first; timed first append+close after the replay = the walk,
+and a second one = no walk). VM 110 x86_64 A/B queued (main 4e920a21cf vs + both commits; round 1: 300000 files,
+crash by hreset = poke port 0xcf9 write, no sync; round 2: qm reset, delete case). Then: 32-bit (VM 109, spinning
+disk, 300000 files: the timing on a hard disk), and the laptop (real hardware: hreset, USB hard disk partition).

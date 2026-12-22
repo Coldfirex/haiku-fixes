@@ -73,3 +73,15 @@ x86_gcc2: rename without the fix, soak. Rebase on main, build, submit.
   flags changed with HOST_ENDIAN_TO_BFS_INT32().
 
 Submitted 2026-12-17 as https://github.com/RenkuOS/Source/pull/1572 (head d6f338205c, on main cd6dde9dff).
+
+## Review by 12akakor, 2026-12-22 (issuecomment-7939095673): approve with one addition
+1. bfs_rename(): a directory moved to another parent gets ".." = new parent in the entry cache before
+   ContainerContentsChanged()/WriteBack()/transaction.Done(); a failure there left the new parent cached.
+2. (non-blocking) notify_entry_removed() for the replaced file was sent before the transaction was done.
+3. (non-blocking) conflict with #1656 in TransactionDone(): whichever merges second rebases; an inode created in the
+   same transaction must stay removed.
+Change: commit d7a202b5c6 on the PR branch (not pushed yet): on failure the old parent goes back into the cache
+(parentCached), and the replaced file's removal is notified only after Done(). 80 cols checked.
+Test: test-only hook (every other cross-directory move of a directory named *failmv* fails in Done(); evidence
+mvfail-test-only.patch to add), mvfail-remote.sh: 20 rounds, "dir/.." after the failed move must be the old parent;
+A/B on main 4e920a21cf + the PR (bar2-base / bar2-fix), VM 110 x86_64 queued (wchain.sh); 32-bit after.
