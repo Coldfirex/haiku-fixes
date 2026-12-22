@@ -41,3 +41,12 @@ WRONG; A one round WRONG (short write, 11796480 bytes old data); overwrites 0.02
 checkfs /boot exit 0.
 Fix: 2/2 PANIC within 1 min, the same ASSERT BlockAllocator.cpp:484 via _ShrinkStream. Confirms the #1495 dependency.
 Stacked x86_64 run (VBox build bsw2, VM 110 bsw2-110.sh) started.
+
+## VM 109 x86_gcc2 on #1495 (main + #1495 vs + fix), 2026-12-21 (evidence/vm109-on-1495-*)
+No panic. Base: fatgap no old data this run; fatwr B 3/3 WRONG; A round 4 WRONG (1 EINTR + 1 short, size 654311424
+vs reported 646709248). Fix: B 3/3 OK, A 5/5 OK (no write cut short this run), overwrites unchanged
+(0.029-0.037 / 0.018-0.024 s both). checkfs /boot exit 0 before and after each.
+Fix fatgap: ftruncate to 512 MiB under the 20 ms timer returned EINTR in rounds 4-10 with the size back at 0 (no old
+data). Correct, but a program with a frequent timer could never grow a file that way, because on main any signal ends
+the zero fill. #1772's file_cache commit (a fill ends only on a kill, waits at most 1 s for the quota) removes that:
+=> stack on #1495 AND #1772 (file_cache commit) before a PR; re-test the ftruncate case on that stack.
