@@ -151,3 +151,10 @@ Branch Coldfirex:page-writer-truncated-transfer = 4e85a533b4 on main fbc6824e22.
 - Since #1774, main no longer logs short writes, so the old "Failed to write page" count cannot show the effect:
   t272 measures disk bytes written by QEMU (sata0 wr_bytes) during trfs, main vs #1757, plus t247 phase 1 and
   stress-ng hdd fsync. Push, then ping 12akakor for the re-check, after t272.
+- t272 + t272b (VM 108, bfs main 99c19667; kernel main 7f3c3d80 vs #1757 rebased 806a2aca; md5 loaded): t247 phase 1
+  (iomix + 16 MiB writes cut every 0.2 s) 0 page writer lines with both; stress-ng hdd fsync 300 s failed 0 both;
+  trfs 300 s: main 338617 writes (20.7 GiB) -> 54.1 GiB to the disk (2.62 x), #1757 330749 (20.2 GiB) -> 53.1 GiB
+  (2.63 x): no measurable difference after #1774. checkfs 0, 0 PANIC.
+- Pushed 173bde7517 (lease bfd27fbc9b), MERGEABLE. Body: "Update after #1774 merged" paragraph at the top, 2 new test
+  rows, revert plan sentence updated. Comment issuecomment-7970582611: results, and asked 12akakor whether it is
+  still wanted or should be closed (no visible effect left after #1774; correctness only).

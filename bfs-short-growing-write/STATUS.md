@@ -78,3 +78,14 @@ Loaded files proven by md5 and symcheck. Serial log: 0 PANIC/ASSERT. Rolled back
 ## t273 queued (VM 108 after t272): stack main 41e3a916cf + #1495 + #1657 + #1772 (VBox b273: kernel 5767fb6a,
 bfs base 558539d9 / fix b81e38ea, fat c7a1298e, 0 warnings); fatgap/fatwr/fatow (perf-scaling) + bfsleak + revio x2,
 base1 fix1 base2 fix2, power cuts in base1 and fix1.
+## t273 (VM 108 x86_64, stack main 41e3a916cf + #1495 + #1657 + #1772, kernel 5767fb6a, fat c7a1298e; base bfs
+558539d9 vs fix b81e38ea; md5 loaded), base1 fix1 base2 fix2
+- fatgap 10 rounds: all OK in all 4 (the stack's #1772 file_cache fill already keeps ftruncate clean).
+- fatwr B (append from a half-unmapped buffer): base 3/3 WRONG both runs (write returns 1 MiB, size 2 MiB); fix 3/3 OK.
+  fatwr A (16 MiB appends under a 20 ms timer): base WRONG in 1 and 2 rounds (size above the reported sum, up to 61 MB
+  of old data); fix 10/10 OK with 2-15 EINTR and 2-12 short writes per round (size = reported, 0 old bytes).
+- fatow 3 rounds: OK in all 4 (overwrites 0.025-0.034 s).
+- bfsleak (Akakor): base 22 BAD both runs; fix 0 BAD both runs.
+- stress-ng revio 2 x 2 min: passed in all 4 (t271's one fix failure did not recur in 4 runs).
+- checkfs -c exit 0 after every tool; 0 PANIC/ASSERT; rolled back.
+- Power cuts: no data (the mount point was missing after each reboot; script bug). t273b (4 variants x 4 cuts) running.

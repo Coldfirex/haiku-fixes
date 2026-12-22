@@ -70,3 +70,8 @@ REVIEW.md (full): 1.1/1.2 Assisted-by + Signed-off-by present; 1.3 no ported cod
 - 14e73d00ee -> 3d1fbe2236, pushed with a lease. VBox build b272: bfs.1732 48aa64a0, 0 warnings; tree matches the branch.
 - Comment issuecomment-7964976207: rebase explained, asked to hold the renewed approval until the retest.
 - Retest queued (t272, VM 108, after t271): kl2 + 600 s soak, #1614's crash case (2 rounds, qm stop), main vs #1732.
+- t272 + t272b (VM 108, kernel 7f3c3d80 from main 41e3a916cf; bfs main 99c19667 vs #1732 48aa64a0; md5 loaded):
+  kl2 main 21 BAD (8 short attributes not removable, also after remount; soak 5 failures in 52 steps / 300 s),
+  #1732 0 BAD (soak 11463 steps / 600 s). #1614 crash case (2 rounds, qm stop): query size==1234 on the volume finds 0
+  with both. checkfs -c exit 0 everywhere, 0 PANIC. t272's first B boot after a power-off stalled (known boot stall,
+  IN-PROGRESS); t272b came back from both power-offs. Posted: issuecomment-7970559344 (asked Kevin to look again).

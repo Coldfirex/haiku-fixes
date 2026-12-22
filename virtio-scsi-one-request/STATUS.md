@@ -51,3 +51,8 @@ Next: t253 32-bit (VM 109, queued): stock vs fix virtio_scsi on stock 3092, LUN 
   ran while t272b on VM 108 wrote heavily to the same host storage. By design no cost is expected (stock has one
   request object too; the fix only stops the SCSI layer offering more, which Start() turned back with B_BUSY).
   Rerun with more rounds at a quiet time (other VMs idle) before the PR.
+- t274b speed rerun (VM 109, one kernel e701e46d, 6 rounds alternating, 5 reps, host load logged; VMs 102 108 109 110
+  running throughout). Speed follows host load, not the driver. Quiet rounds (load 2.5-4.6): raw write 512 MiB stock
+  154-321 / fix 289-326 MB/s (one fix rep 53 MB/s); raw read 1 GiB stock 760-946 / fix 764-901; both disks read at once
+  stock 386-468 / fix 427-479 per disk. Busy rounds (load 7.4 stock5, 10.7 fix4) were slow for both. No hang, 0 PANIC,
+  rolled back. Conclusion: no measurable cost (as expected: stock also has one request in flight).
