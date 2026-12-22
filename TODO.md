@@ -437,9 +437,7 @@ disk. Privacy issue as well as corruption. bfs-fsync-durable (deferred
 frees) only stops freed blocks from being reused before the free is
 logged; it does not order new data before the allocating transaction.
 The reuse itself was confirmed byte for byte on 2026-12-15: see upstream-notes/bfs-crash-reused-freed-blocks.md.
-REPRODUCED 2026-12-21 for NEW data never written (stock 32-bit, 2 of 5 crash rounds, checkfs clean): bfs-stale-data-crash/STATUS. Owner: bfs-reset.
-Fix would be ext4-style "ordered" mode: write a transaction's newly
-allocated data blocks before its log entry.
+REPRODUCED 2026-12-21 (stock: 7 of 20 crash rounds on both archs, checkfs clean). PARKED 2026-12-21: two fixes were written and tested (ext4-style ordered data, XFS-style size-follows-data); both stop it, both cost too much (fix A: rewrite/delete load -44 %; option B: small-file create/copy +31 % on a USB hard disk). Likely needs a larger redesign (delayed allocation). All in bfs-stale-data-crash/STATUS. Owner: bfs-reset.
 
 ## BFS: used-blocks count drifts after aborted transactions
 
