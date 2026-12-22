@@ -265,23 +265,8 @@ Other ideas not yet tried: jam -j level vs CPU count, ccache, precompiled header
 test builds, generated/ on a faster disk or tmpfs.
 Reference: Linux 7.5 faster builds, https://www.phoronix.com/news/Linux-7.5-Faster-Builds
 
-## virtio-scsi: disks on the Proxmox virtio-scsi controller are not found (user request, 2026-12-14)
-Submitted as #1613 (2026-12-18), hf submitted/scsi-lun-nonzero. Three causes found 2026-12-17/18 (PR watcher session): the bus scan stops when LUN 0 is empty, the scan sends INQUIRY with an
-uninitialized CDB, and every command carries the LUN in CDB byte 1 (RDPROTECT for SCSI-3). Fixed in scsi-lun-nonzero/:
-32-bit (VM 109) and x86_64 (VM 108) tested 2026-12-18, all cases pass, no boot-time cost; review and PR text still to do.
-Seen on VM 108 (x86_64, hrev60072+2732 nightly, q35, scsihw virtio-scsi-pci)
-while setting up the #1448 unplug test. A volume attached as scsi1 through the
-Proxmox config did not appear in /dev/disk after a hot-add, nor after a full
-power cycle with it in the config: `listdev` shows the Virtio SCSI controller
-(1af4:1004), but `mountvolume -lh` lists only nvme/0, the AHCI disks and the
-DVD drive. So it is not only a missing hot-plug rescan: either the virtio_scsi
-driver does not attach on this setup, or it finds no targets. Hot-add support
-(rescan on a virtio-scsi event) would be a second step after that.
-Why it matters: with the API token (no root, so no drive_add/device_add), a
-virtio-scsi hot-unplug is the only way to pull a disk out from under a
-running VM, for #1448-style tests. Start: src/add-ons/kernel/busses/scsi/
-virtio, its syslog lines at boot, and whether the disk shows with
-scsi1 attached on VM 109.
+## virtio-scsi disks at LUN 1+ (user request, 2026-12-14)
+#1613 MERGED 2026-12-22 (hf merged/scsi-lun-nonzero). Left, promised on #1613: an autosense LUN follow-up PR, and one boot on a real SATA machine (needs the user). Hot-add rescan on a virtio-scsi event is still not done. alan-be has the virtio_scsi hang fix (one request at a time) as its own PR.
 
 ## One disk timeout: all later I/O fails, freed memory is overwritten (AHCI, VM 109)
 
@@ -381,9 +366,6 @@ exact counts (cerace now counts each kind), Haiku code compare, cause of each, f
 
 ## pwrite() returns a short count when the file is cut by open(O_TRUNC) during the write: SUBMITTED as #1788 (#1658 merged 2026-12-22)
 ftruncate() case: #1658. open(O_TRUNC): #1788 (hf submitted/bfs-open-trunc-gaplock), 32-bit, x86_64 and laptop 0 short writes. Nothing left but the merge.
-
-## SCSI bus scan: a disk at LUN 1+ with no LUN 0 is never found (nvmm-audit): in review as my #1613 (user decision
-2026-12-20: keep #1613; hf scsi-lun0-not-connected/ is the record of the unposted ce17eedf6b port). Nothing left here.
 
 ## vfs: removed files wait for the single vnode undertaker (found 2026-12-20)
 vfs-close-free-removed/: the last close() of a removed file only queues it for the one undertaker thread; behind

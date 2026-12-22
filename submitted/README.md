@@ -22,7 +22,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | bfs-superblock-check | [1496](https://github.com/RenkuOS/Source/pull/1496) | bfs: check the super block before using its values | BFS fuzzing 2026-12-15 |
 | bfs-btree-walk-bound | [1504](https://github.com/RenkuOS/Source/pull/1504) | bfs: stop B+tree walks that run in a cycle | BFS fuzzing 2026-12-15 |
 | bfs-visitor-dir-cycle | [1512](https://github.com/RenkuOS/Source/pull/1512) | bfs: do not walk a directory twice in FileSystemVisitor | BFS fuzzing 2026-12-15 |
-| scsi-lun-nonzero | [1613](https://github.com/RenkuOS/Source/pull/1613) | scsi: find and use devices at LUNs other than 0 | virtio-scsi disks not found, TODO 2026-12-14 |
 | bfs-index-stale-entry | [1614](https://github.com/RenkuOS/Source/pull/1614) | bfs: remove a stale size or last_modified index entry by its value | crash with a growing file open: size query finds a wrong or unrelated file |
 | vfs-image-io | [1666](https://github.com/RenkuOS/Source/pull/1666) | kernel/fs: fix stack overflow and deadlock with volumes in image files | BFS fuzzing: double fault on fsync of a fragmented file in an image; scsi notifier deadlock in bfs_io (both archs) |
 | vfs-fd-position-lock | [1679](https://github.com/RenkuOS/Source/pull/1679) | kernel/fs: give each write through a shared descriptor its own position | shared-fd fuzzing: forked writers / threads on one descriptor lost about 5 of 6 lines |
