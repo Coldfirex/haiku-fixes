@@ -63,3 +63,5 @@ filesystem stressor alone for 15 s with checkfs -c after each. After 23 stressor
 (BFSPartitionHandle::Repair), after a burst of "vnode 7:... is busy!" (35 lines). That is the put_vnode(fCurrent) when the directory's
 iterator ends, for a directory put on the stack without a reference. evidence/v108-t145-main-panic.txt. The VM sat in KDL (RIP in
 arch_debug_snooze) until reset. Redone with #1511 in both boots as t151.
+
+2026-12-22 REAL HARDWARE REPRO (laptop, stock 3365 kernel and main 76688df9fd + #1738 kernel): checkfs -c on the USB /fstest right after 60 s cerace + rm -rf + sync panicked twice: "ASSERT FAILED (vfs.cpp:1110): oldRefCount > 0" in dec_vnode_ref_count <- put_vnode <- FileSystemVisitor::Next <- bfs_ioctl, thread "checkfs" (BFSPartitionHandle::Repair). The screen went blank/unreachable over the network, so it first looked like a hang. Exactly what this PR fixes (removed inode pushed after a failed get_vnode()). Photo kept locally only.
