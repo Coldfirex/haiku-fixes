@@ -125,3 +125,11 @@ then FAT scratch + /boot. All 4 runs ended: revio passed 2/2 in every phase, no 
 lines). checkfs -c /boot before each run: exit 0, 0 blocks not allocated, 0 already set, "1060454 blocks could be
 freed" each time (the image's state before the soak; the count stayed the same, so no run leaked blocks). There is no
 checkfs after fix2: the VM was rolled back right after it (a gap to close in the next run).
+
+## x86_64 light soak A/B on a BFS scratch, VM 110 full stack, 2026-12-22 (evidence/vm110-bfslite-soak-2026-12-22.txt)
+Loaded files proven by md5 (kernel fc554d93 both, bfs 04ef8464 base / 3fb0accc fix, fat 0173508a). fix1, fix2, base1:
+all 4 phases ended, stress-ng passed every phase on both disks, checkfs exit 0 on the scratch and /boot (0 not
+allocated, 0 already set), no panic. Copies: fix 342/10 bad and 274/24 bad, base1 516/14 bad; every bad copy follows a
+"No space left on device" from cp (disk full by the load), none with a silent mismatch. base2 (without the fix) hung
+after 8 min: the known vfs-notifier-vnode-free deadlock (I/O notifier thread frees a deleted file and waits for the
+journal), not this change; capture in that folder. checkfs /boot exit 0 after the reset.

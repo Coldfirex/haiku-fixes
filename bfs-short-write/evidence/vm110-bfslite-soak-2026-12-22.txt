@@ -1,0 +1,596 @@
+# BFS short-write light soak A/B on a BFS scratch, VM 110 x86_64 (stock 3365 + test kernel/bfs/fat), bsl2-110.sh +
+# bfslite-remote.sh, 2026-12-22. base = main + #1495 + #1657 + #1772 + block cache v3; fix = + the fix. 2 runs each, fix first.
+# Phases filerace, hdd, meta, mmapmix (5 min each) on the 4 GiB scratch + /boot, with a cp/md5 loop on both.
+
+== fix1: kernel fc554d93 bfs 3fb0accc fat 0173508a loaded, 03:50:45
+checkfs /boot exit 0
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+	indirect block runs		1922 (in 22 array blocks, 6.47 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+fix1: end after 23 min
+scratch:  Total Blocks:    4.0 GiB (2097152 blocks)
+== filerace 03:53:18
+cp: error writing '/pwsoak/copy3': No space left on device
+BAD COPY in /pwsoak
+   pwsoak: skipped: 0;passed: 3: filerace (2) unlink (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: filerace (2) unlink (1);failed: 0;
+== hdd 03:58:22
+cp: error writing '/pwsoak/copy1': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy2': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy3': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy0': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy1': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy2': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy3': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy0': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy3': No space left on device
+BAD COPY in /pwsoak
+   pwsoak: skipped: 0;passed: 2: hdd (2);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 2: hdd (2);failed: 0;
+== meta 04:03:23
+   pwsoak: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+   pwsoak-boot: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+== mmapmix 04:08:36
+   pwsoak: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+checkfs /pwsoak exit 0
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	indirect block runs		9 (in 3 array blocks, 53.56 MiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs /boot exit 0
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+	indirect block runs		2006 (in 26 array blocks, 6.56 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+copies 342 bad 10; busy lines 1; panics 0
+== fix2: kernel fc554d93 bfs 3fb0accc fat 0173508a loaded, 04:17:21
+checkfs /boot exit 0
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+	indirect block runs		1924 (in 23 array blocks, 6.47 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+fix2: end after 23 min
+scratch:  Total Blocks:    4.0 GiB (2097152 blocks)
+== filerace 04:21:33
+cp: error writing '/pwsoak/copy2': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy3': No space left on device
+BAD COPY in /pwsoak
+   pwsoak: skipped: 0;passed: 3: filerace (2) unlink (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: filerace (2) unlink (1);failed: 0;
+== hdd 04:26:39
+cp: error writing '/pwsoak/copy0': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy1': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy3': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy0': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy1': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy3': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy1': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy2': No space left on device
+BAD COPY in /pwsoak
+   pwsoak: skipped: 0;passed: 2: hdd (2);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 2: hdd (2);failed: 0;
+== meta 04:31:40
+   pwsoak: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+   pwsoak-boot: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+== mmapmix 04:36:52
+cp: error writing '/pwsoak/copy3': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy0': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy1': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy2': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy3': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy0': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy1': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy2': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy3': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy0': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy1': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy2': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy3': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy0': No space left on device
+BAD COPY in /pwsoak
+   pwsoak: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+checkfs /pwsoak exit 0
+	0 blocks not allocated,
+	0 blocks already set,
+	2 blocks could be freed
+	indirect block runs		2 (in 1 array blocks, 4.69 MiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs /boot exit 0
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+	indirect block runs		1974 (in 27 array blocks, 6.54 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+copies 274 bad 24; busy lines 1; panics 0
+== base1: kernel fc554d93 bfs 04ef8464 fat 0173508a loaded, 04:45:48
+checkfs /boot exit 0
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+	indirect block runs		1925 (in 23 array blocks, 6.47 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+base1: end after 23 min
+scratch:  Total Blocks:    4.0 GiB (2097152 blocks)
+== filerace 04:48:51
+cp: error writing '/pwsoak/copy2': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy2': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy1': No space left on device
+BAD COPY in /pwsoak
+   pwsoak: skipped: 0;passed: 3: filerace (2) unlink (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: filerace (2) unlink (1);failed: 0;
+== hdd 04:54:02
+cp: error writing '/pwsoak/copy1': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy2': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy3': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy0': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy2': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy3': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy0': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy1': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy3': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy0': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy2': No space left on device
+BAD COPY in /pwsoak
+   pwsoak: skipped: 0;passed: 2: hdd (2);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 2: hdd (2);failed: 0;
+== meta 04:59:04
+   pwsoak: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+   pwsoak-boot: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+== mmapmix 05:04:19
+   pwsoak: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+checkfs /pwsoak exit 0
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	indirect block runs		2 (in 1 array blocks, 14.69 MiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs /boot exit 0
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+	indirect block runs		2053 (in 27 array blocks, 6.57 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+copies 516 bad 14; busy lines 1; panics 0
+== base2: kernel fc554d93 bfs 04ef8464 fat 0173508a loaded, 05:12:56
+checkfs /boot exit 0
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+	indirect block runs		1926 (in 23 array blocks, 6.47 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+base2: hang after 8 min
+base2: HANG, capturing
+checkfs /boot exit 0
+	0 blocks not allocated,
+	0 blocks already set,
+	2054018 blocks could be freed
+	indirect block runs		2018 (in 27 array blocks, 6.56 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+
+## base2 hang capture (KDL)
+base2: HANG, capturing
+bfs: mounted "PWSOAK" (root node at 524288, device = /dev/disk/scsi/0/0/0/raw)
+slab memory manager: created area 0xfffffff039001000 (41469)
+bfs: inode at -2120119096 requested!
+bfs: inode at -2119996216 requested!
+bfs: inode at -2120201016 requested!
+bfs: inode at -2120201016 requested!
+slab memory manager: created area 0xfffffff039801000 (42309)
+bfs: inode at -2122036024 requested!
+bfs: Oh no, value 1574003 not found in fragments of node 11264..., inode 4327
+bfs: inode at -2120508216 requested!
+bfs: bfs_lookup:652: Device/File/Resource busy
+slab memory manager: created area 0xfffffff03a001000 (42310)
+bfs: inode at -1587884856 requested!
+slab memory manager: created area 0xfffffff03a801000 (43739)
+IPv4::getsockopt(): get unknown option: 1
+IPv4::getsockopt(): get unknown option: 1
+slab memory manager: created area 0xffffffeffe001000 (46915)
+slab memory manager: created area 0xfffffff03b001000 (49248)
+IPv4::getsockopt(): get unknown option: 1
+IPv4::getsockopt(): get unknown option: 1
+slab memory manager: created area 0xfffffff03b801000 (52683)
+bfs: Oh no, value 1221820 not found in fragments of node 9216..., inode 4327
+Keyboard Requested Halt.
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 2 "idle thread 2" running on CPU 1
+kdebug> threads | grep -v uhci | grep -v ehci | grep -v acpi | grep -v dpc
+thread                 id  state     wait for  object              cpu pri  stack              team  name
+0xffffffff801fa140      1  running   -                               0   0  0xffffffff81001000    1  idle thread 1
+0xffffffff801fafc0      2  running   -                               1   0  0xffffffff81ac9000    1  idle thread 2
+0xffffffff824d0000      3  waiting   cvar:unde 0xffffffff801fa0a0    -  15  0xffffffff81189000    1  thread undertaker
+0xffffffff824d0e80      4  waiting   sem       9                     -   5  0xffffffff8118e000    1  kernel daemon
+0xffffffff824d1d00      5  waiting   sem       13                    -   5  0xffffffff81193000    1  resource resizer
+0xffffffff824d4880      8  waiting   cvar      0xffffffff80246360    -   1  0xffffffff811a2000    1  page scrubber
+0xffffffff824d5700      9  waiting   cvar:pgwr 0xffffffff80246480    -  11  0xffffffff811a7000    1  page writer: default
+0xffffffff824d6580     10  waiting   cvar:page 0xffffffff80246308    -  10  0xffffffff811ac000    1  page daemon
+0xffffffff824d7400     11  waiting   cvar:obje 0xffffffff80246200    - 110  0xffffffff811b1000    1  object cache resizer
+0xffffffff824d8280     12  waiting   sem       38                    -   5  0xffffffff811b6000    1  low resource manager
+0xffffffff824d9100     13  waiting   sem       42                    -   5  0xffffffff811bb000    1  oom killer notifier
+0xffffffff824dcb00     17  waiting   mutex     0xffffffff8213f468    -  10  0xffffffff811cf000    1  vnode undertaker
+0xffffffff824dd980     18  waiting   sem       58                    -   5  0xffffffff811d4000    1  block notifier/writer
+0xffffffff80980040     20  waiting   sem       65                    -   5  0xffffffff812de000    1  usb explore
+0xffffffff809c8300     46  zzz                                       -  10  0xffffffff81370000    1  media checker
+0xffffffff809c9180     47  waiting   sem       206                   -  20  0xffffffff81375000    1  scsi_bus_service
+0xffffffff809ca000     48  waiting   sem       265                   -  20  0xffffffff8137a000    1  scsi_bus_service
+0xffffffff809cae80     49  waiting   cvar:I/O  0xffffffff80a38268    -  12  0xffffffff8137f000    1  scsi scheduler 1
+0xffffffff809cbd00     50  waiting   cvar:I/O  0xffffffff80a382c8    -  12  0xffffffff81384000    1  scsi notifier 1
+0xffffffff809ccb80     51  waiting   cvar:pgwr 0xffffffff8213e960    -  11  0xffffffff81389000    1  page writer: /dev/disk/scsi/0/0
+0xffffffff809cda00     52  waiting   cvar:I/O  0xffffffff80a385e8    -  12  0xffffffff8138e000    1  scsi scheduler 2
+0xffffffff809ce880     53  waiting   mutex     0xffffffff8213f468    -  12  0xffffffff81393000    1  scsi notifier 2
+0xffffffff80c200c0     54  waiting   cvar:page 0xffffffff8136ff50    -  11  0xffffffff8136b000    1  page writer: /dev/disk/scsi/1/0
+0xffffffff80c20f40     55  waiting   cvar:pgwr 0xffffffff8213eaa0    -  11  0xffffffff81ae2000    1  page writer: /dev/disk/scsi/1/1
+0xffffffff80c21dc0     56  waiting   cvar:I/O  0xffffffff80a38ce8    -  12  0xffffffff80264000    1  scsi scheduler 3
+0xffffffff80c22c40     57  waiting   cvar:I/O  0xffffffff80a38d48    -  12  0xffffffff8ab97000    1  scsi notifier 3
+0xffffffff80c23ac0     58  waiting   cvar:pgwr 0xffffffff8213eb40    -  11  0xffffffff81ae7000    1  page writer: /dev/disk/scsi/1/2
+0xffffffff80c2aec0     66  waiting   sem       476                   -  10  0xffffffff8aba6000    1  bfs log flusher
+0xffffffff80c274c0     72  waiting   sem       533                   -  10  0xffffffff80269000    1  run_on_exit_loop
+0xffffffff80c26640     73  waiting   sem       537                   -  10  0xffffffff8ab9c000    1  invalidate_loop
+0xffffffff80c257c0     74  waiting   cvar:port 0xffffffff821cb378    -  10  0xffffffff81aec000   74  launch_daemon
+0xffffffff80c2da40     75  waiting   sem       554                   -  10  0xffffffff8026e000   74  main worker
+0xffffffff9dab0100     79  waiting   cvar:port 0xffffffff8207ae98    -  10  0xffffffff81af6000   79  debug_server
+0xffffffff9dab2c80     82  waiting   cvar:port 0xffffffff9d47eb00    -  10  0xffffffff81afb000   82  mount_server
+0xffffffff9dab3b00     83  waiting   cvar:port 0xffffffff821cbd78    -  10  0xffffffff8027d000   83  net_server
+0xffffffff9dab4980     84  waiting   cvar:port 0xffffffff821cbaf8    -  10  0xffffffff811d9000   84  package_daemon
+0xffffffff9dab5800     85  waiting   cvar:port 0xffffffff8205b4a0    -  10  0xffffffff81abe000   85  power_daemon
+0xffffffff9dab6680     86  waiting   cvar:port 0xffffffff8206eeb0    -  11  0xffffffff817d3000   86  roster
+0xffffffff9dab7500     87  waiting   cvar:port 0xffffffff9d47e740    -  10  0xffffffff81623000   87  syslog_daemon
+0xffffffff9dab8380     88  zzz                                       -  11  0xffffffff815e0000   86  message deliverer
+0xffffffff9dab9200     89  waiting   sem       628                   -  16  0xffffffff817d8000   86  timer_thread
+0xffffffff9daba080     90  waiting   cvar:port 0xffffffff8206e5f0    -  11  0xffffffff81628000   86  authentication manager
+0xffffffff9dabaf00     91  waiting   cvar:port 0xffffffff9d47ec40    -  10  0xffffffff8162d000   91  launch_daemon
+0xffffffff9dabbd80     92  waiting   cvar:port 0xffffffff80cfb490    -  10  0xffffffff81632000   86  main_mime
+0xffffffff9dabcc00     93  waiting   sem       677                   -  15  0xffffffff81637000   86  messaging command processor
+0xffffffff9dc32cc0     99  waiting   cvar:umtx 0xffffffff9d60bec0    -  10  0xffffffff815f4000   84  job runner
+0xffffffff9dc349c0    101  waiting   cvar:port 0xffffffff80a6b5c0    -  10  0xffffffff815fe000   79  kernel listener
+0xffffffff9dabda80    102  waiting   cvar:port 0xffffffff8206e370    -  10  0xffffffff81603000   83  PathMonitor looper
+0xffffffff9dc35840    104  waiting   mutex     0xffffffff8213f468    -  10  0xffffffff817e7000   87  daemon
+0xffffffff9dc366c0    105  waiting   sem       532                   -   5  0xffffffff817ec000    1  syslog sender
+0xffffffff9dc30fc0    106  waiting   sem       737                   -  10  0xffffffff817f1000   91  main worker
+0xffffffff9dc37540    107  waiting   cvar:port 0xffffffff9d6cfed0    -  20  0xffffffff817f6000    1  BT Kernel RX assembly thread
+0xffffffff9dc39240    114  waiting   sem       773                   -  10  0xffffffff81859000    1  net timer
+0xffffffff9dc3af40    116  waiting   sem       785                   -  10  0xffffffff81863000   85  _power_daemon_event_loop_
+0xffffffff9dc3bdc0    117  waiting   sem       786                   -  15  0xffffffff81868000    1  loop consumer
+0xffffffff9de10180    121  waiting   sem       814                   -  10  0xffffffff815e5000    1  bfs log flusher
+0xffffffff9de12d00    125  waiting   cvar:port 0xffffffff9e0b78b0    -  10  0xffffffff80273000  125  media_server
+0xffffffff824de800    150  waiting   cvar:port 0xffffffff9e0c9ef8    -  10  0xffffffff8186d000  150  app_server
+0xffffffff80c291c0    158  waiting   cvar:port 0xffffffff9e0c8140    -  20  0xffffffff8185e000  150  DMT is here for you, eventually
+0xffffffff9dc33b40    162  waiting   cvar:port 0xffffffff9e0c9278    -  10  0xffffffff81149000  162  Tracker
+0xffffffff9dc3e940    163  waiting   cvar:port 0xffffffff821cb878    -  10  0xffffffff81144000  163  Deskbar
+0xffffffff9dc383c0    167  waiting   cvar:port 0xffffffff9e0818a8    -  10  0xffffffff8115d000  150  GlobalFontManager
+0xffffffff80c28340    168  waiting   sem       1064                  -  15  0xffffffff81162000    1  /dev/net/virtio/0 consumer
+0xffffffff80c2a040    169  waiting   sem       1063                  -   5  0xffffffff8116c000    1  ethernet link state checker
+0xffffffff9de19280    170  waiting   sem       1080                  -  90  0xffffffff81167000    1  /dev/net/virtio/0 reader
+0xffffffff9dc31e40    171  waiting   cvar:port 0xffffffff9e0e0a08    -  10  0xffffffff81171000   83  /dev/net/virtio/0
+0xffffffff80c2e8c0    173  waiting   sem       29158                 -  10  0xffffffff817fb000   83  SLAAC
+0xffffffff9de1af80    174  waiting   sem       29159                 -  10  0xffffffff8117b000   83  DHCPv6
+0xffffffff9de1be00    175  waiting   sem       29125                 -  10  0xffffffff814d7000  175  sshd
+0xffffffff9dabe900    176  waiting   sem       1203                  -  10  0xffffffff81180000   83  services listener
+0xffffffff9de1cc80    178  zzz                                       -  15  0xffffffff817dd000    1  virtio_gpu update
+0xffffffff80c2bd40    180  waiting   cvar:port 0xffffffff9e0b7630    -  10  0xffffffff81845000  150  screen manager
+0xffffffff9de18400    182  waiting   cvar:port 0xffffffff9e0e0508    -  20  0xffffffff8184f000  182  input_server
+0xffffffff9dc3a0c0    184  waiting   sem       1312                  -  20  0xffffffff81136000  150  parallel rows
+0xffffffff9de11e80    185  waiting   cvar:port 0xffffffff9d6d8398    -  15  0xffffffff815ef000  150  d:0:baron
+0xffffffff9dc3cc40    186  waiting   cvar:port 0xffffffff9e0c8f00    -  15  0xffffffff81854000  150  a:125:x-vnd.Be.media-server
+0xffffffff9de1e980    187  waiting   cvar:port 0xffffffff9e0e0f08    -  15  0xffffffff8114e000  150  a:163:x-vnd.Be-TSKB
+0xffffffff9e2401c0    188  waiting   cvar:port 0xffffffff9e0c83c0    -  15  0xffffffff81158000  150  a:87:x-vnd.Haiku-SystemLogger
+0xffffffff9e241040    189  waiting   cvar:port 0xffffffff9e0c8b40    -  15  0xffffffff8184a000  150  a:79:x-vnd.Haiku-debug_server
+0xffffffff9e241ec0    190  waiting   cvar:port 0xffffffff9e0c8280    -  15  0xffffffff81153000  150  a:85:x-vnd.Haiku-powermanagemen
+0xffffffff9e242d40    191  waiting   cvar:port 0xffffffff9d6e3c60    -  15  0xffffffff8163c000  150  a:84:x-vnd.haiku-package_daemon
+0xffffffff9e243bc0    192  waiting   cvar:port 0xffffffff9e0e1b50    -  15  0xffffffff81176000  150  a:83:x-vnd.haiku-net_server
+0xffffffff9e244a40    193  waiting   cvar:port 0xffffffff9e0e1510    -  15  0xffffffff814dc000  150  a:182:x-vnd.Be-input_server
+0xffffffff9e246740    195  waiting   cvar:port 0xffffffff8252abd0    -  15  0xffffffff81af1000  150  a:162:x-vnd.Be-TRAK
+0xffffffff809c7480    200  waiting   sem       1466                  -  19  0xffffffff8113f000  125  notification broadcast
+0xffffffff9dc30140    201  waiting   cvar:port 0xffffffff9e0c8500    - 103  0xffffffff802af000  182  _input_server_event_loop_
+0xffffffff9e2492c0    203  waiting   cvar:port 0xffffffff9e0e1c90    -  10  0xffffffff814f7000  162  launch looper
+0xffffffff9dab0f80    205  waiting   cvar:port 0xffffffff8205b5e0    -  15  0xffffffff81525000  150  w:162:Desktop
+0xffffffff9e24afc0    206  waiting   cvar:port 0xffffffff9e0e1150    -  15  0xffffffff8152a000  162  w>Desktop
+0xffffffff9e24be40    208  waiting   cvar:port 0xffffffff9d6cf9d0    -  15  0xffffffff81534000  150  w:163:Deskbar
+0xffffffff9de17580    211  waiting   cvar:port 0xffffffff9d6c7248    - 105  0xffffffff81543000  125  media_server control
+0xffffffff80c2cbc0    213  waiting   cvar:port 0xffffffff9e0c99f8    -  10  0xffffffff8154d000  213  media_addon_server
+0xffffffff9de1a100    214  waiting   cvar:port 0xffffffff9e0e0c88    -  10  0xffffffff81741000  182  AddOnMonitor
+0xffffffff9e440200    215  waiting   cvar:port 0xffffffff9e0e1f10    -  90  0xffffffff81746000  150  event loop
+0xffffffff9e441080    216  waiting   sem       1556                  -  95  0xffffffff8174b000  150  cursor loop
+0xffffffff9de1db00    223  waiting   cvar:port 0xffffffff9e081128    -  15  0xffffffff817e2000  150  a:213:x-vnd.Be.addon-host
+0xffffffff9de11000    224  waiting   cvar:port 0xffffffff9e0c9778    -  20  0xffffffff814fc000  213  _BMediaRoster_
+0xffffffff9de14a00    225  waiting   sem       1623                  -  20  0xffffffff81539000    1  ps2 service
+0xffffffff9de15880    226  waiting   cvar:port 0xffffffff9e3f6660    -  12  0xffffffff8153e000  213  media_addon_server control
+0xffffffff9e444a80    228  waiting   cvar:port 0xffffffff9e087518    -  10  0xffffffff81767000  162  PathMonitor looper
+0xffffffff9e445900    229  waiting   cvar:port 0xffffffff9e087a18    -  12  0xffffffff8176c000  213  System clock control
+0xffffffff9e248440    230  waiting   cvar:port 0xffffffff821cb5f8    -  10  0xffffffff81771000  182  PathMonitor looper
+0xffffffff9e446780    232  waiting   cvar:hid  0xffffffff9d6118e0    - 104  0xffffffff8177b000  182  USB Tablet 1 watcher
+0xffffffff9e442d80    233  waiting   cvar:port 0xffffffff9e0e0788    -  20  0xffffffff81780000  125  _BMediaRoster_
+0xffffffff9e447600    234  waiting   sem       1675                  - 104  0xffffffff81785000  182  Extended PS/2 Mouse 1 watcher
+0xffffffff9e448480    236  waiting   sem       1684                  - 104  0xffffffff8178f000  182  AT Keyboard 1 LEDs
+0xffffffff9e449300    237  waiting   sem       1691                  - 104  0xffffffff81794000  182  AT Keyboard 1 watcher
+0xffffffff9e44b000    239  waiting   cvar:port 0xffffffff9e0e0148    -  10  0xffffffff8179e000  182  Shortcuts map watcher
+0xffffffff9e44be80    240  waiting   cvar:port 0xffffffff9e087c98    -  10  0xffffffff817a3000  182  Shortcuts commands executor
+0xffffffff9e44cd00    241  waiting   cvar:port 0xffffffff9e3f6a20    -   5  0xffffffff817a8000  182  screensaver controller
+0xffffffff9e44db80    242  waiting   cvar:port 0xffffffff9d6d8618    -  20  0xffffffff817ad000  163  _BMediaRoster_
+0xffffffff9e44ea00    243  zzz                                       -   5  0xffffffff817b2000  163  Expando Window Watcher
+0xffffffff9e450240    244  waiting   cvar:port 0xffffffff9e3f6de0    -  20  0xffffffff817b7000  162  _BMediaRoster_
+0xffffffff9e451f40    246  waiting   sem       1775                  -  20  0xffffffff81750000  162  source refresh
+0xffffffff9e452dc0    247  waiting   cvar:port 0xffffffff9d6cf610    -  15  0xffffffff815ea000  150  w:162:offscreen
+0xffffffff9e453c40    248  waiting   sem       1793                  -  20  0xffffffff8abab000  162  source refresh
+0xffffffff9e454ac0    249  waiting   cvar:port 0xffffffff9e0c9c78    -  15  0xffffffff815f9000  150  w:162:offscreen
+0xffffffff9e455940    250  waiting   cvar:port 0xffffffff821cb238    -  15  0xffffffff80278000  150  w:162:Tracker status
+0xffffffff9e457640    252  waiting   cvar:port 0xffffffff9d6cf890    -  15  0xffffffff81548000  162  w>Tracker status
+0xffffffff9e4584c0    253  waiting   cvar:port 0xffffffff9e0e13d0    -  15  0xffffffff81776000  150  w:163:Twitcher
+0xffffffff9e459340    254  waiting   cvar:port 0xffffffff9e3d2670    -  15  0xffffffff81799000  150  w:163:offscreen
+0xffffffff9e45a1c0    255  waiting   cvar:port 0xffffffff9e081268    -  15  0xffffffff819a1000  163  w>Twitcher
+0xffffffff9e45b040    256  waiting   cvar:port 0xffffffff9e0e0b48    -  15  0xffffffff819a6000  163  w>Deskbar
+0xffffffff9e24e9c0    261  waiting   cvar:port 0xffffffff9e3eea28    -   5  0xffffffff819bf000  162  TrashWatcher
+0xffffffff9e2458c0    262  waiting   cvar:port 0xffffffff9e3d27b0    -   5  0xffffffff819c4000  162  ClipboardRefsWatcher
+0xffffffff9e4510c0    264  zzz                                       -   5  0xffffffff819ce000  162  TrackerTaskLoop
+0xffffffff9e45cd40    266  waiting   cvar:port 0xffffffff9e3d0a38    -  15  0xffffffff819d8000  150  w:162:home
+0xffffffff9e45dbc0    267  waiting   cvar:port 0xffffffff9d6d84d8    -  15  0xffffffff819dd000  162  w>home
+0xffffffff9e45ea40    268  waiting   cvar:port 0xffffffff9e3d0538    -  15  0xffffffff819e2000  150  w:162:wptest
+0xffffffff9e460280    269  waiting   cvar:port 0xffffffff9e3f6f20    -  15  0xffffffff819e7000  162  w>wptest
+0xffffffff9e461100    270  waiting   cvar:port 0xffffffff9e3d2cb0    -  15  0xffffffff819ec000  150  w:162:reload
+0xffffffff9e461f80    271  waiting   cvar:port 0xffffffff9e3eeca8    -  15  0xffffffff819f1000  162  w>reload
+0xffffffff9e24ccc0    312  waiting   cvar:port 0xffffffff9e3bbb80    - 120  0xffffffff81a19000  213  Audio Mixer control
+0xffffffff9e462e00    468  waiting   cvar:team 0xffffffff9e01bf50    -  10  0xffffffff8152f000  468  bash
+0xffffffff9e466800    475  waiting   sem       3437                  -  10  0xffffffff819ab000    1  bfs log flusher
+0xffffffff9e464b00    481  waiting   sem       3478                  -  10  0xffffffff819fb000    1  bfs log flusher
+0xffffffff9e443c00    495  waiting   cvar:team 0xffffffff9e01f150    -  10  0xffffffff819b0000  495  stress-ng
+0xffffffff9e46a200    498  waiting   cvar:team 0xffffffff9e015150    -  10  0xffffffff81a41000  498  stress-ng
+0xffffffff9e46b080    503  waiting   mutex     0xffffffff8213f468    -  10  0xffffffff81a2d000  503  stress-ng
+0xffffffff9e46dc00    504  waiting   mutex     0xffffffff8213f468    -  10  0xffffffff81840000  504  stress-ng
+0xffffffff9e46ea80    505  waiting   mutex     0xffffffff8213f468    -  10  0xffffffff819d3000  505  stress-ng
+0xffffffff9dc3dac0    506  waiting   cvar:I/O  0xffffffff81a22430    -  10  0xffffffff81a1e000  506  stress-ng
+0xffffffff9e465980    507  waiting   other     0xffffffff89a0fba0    -  10  0xffffffff819f6000  507  stress-ng
+0xfffffff0383802c0    509  waiting   mutex     0xffffffff8213f468    -  10  0xffffffff819ba000  509  stress-ng
+0xfffffff038381140    510  waiting   mutex     0xffffffff8213f468    -  10  0xffffffff819b5000  510  stress-ng
+0xfffffff038381fc0    511  waiting   mutex     0xffffffff8213f468    -  10  0xffffffff81a00000  511  stress-ng
+0xfffffff038382e40    512  waiting   mutex     0xffffffff8213f468    -  10  0xffffffff81a23000  512  stress-ng
+0xffffffff9e467680    513  waiting   mutex     0xffffffff8213f468    -  10  0xffffffff81a0f000  513  stress-ng
+0xfffffff038383cc0    514  waiting   mutex     0xffffffff8213f468    -  10  0xffffffff81a14000  514  stress-ng
+0xfffffff038384b40    515  waiting   mutex     0xffffffff8213f468    -  10  0xffffffff81a32000  515  stress-ng
+0xfffffff0383859c0    516  waiting   cvar:I/O  0xffffffff81a0e7c0    -  10  0xffffffff81a0a000  516  stress-ng
+0xfffffff038386840    517  waiting   mutex     0xffffffff8213f468    -  10  0xffffffff81a37000  517  stress-ng
+0xfffffff0383876c0    518  waiting   mutex     0xffffffff8213f468    -  10  0xffffffff81a46000  518  stress-ng
+0xfffffff038388540    519  waiting   mutex     0xffffffff8213f468    -  10  0xffffffff802b4000  519  stress-ng
+0xfffffff0383893c0    520  waiting   mutex     0xffffffff8213f468    -  10  0xffffffff819c9000  520  stress-ng
+0xfffffff03838a240    521  waiting   mutex     0xffffffff8213f468    -  10  0xffffffff81a28000  521  stress-ng
+0xfffffff03838b0c0    522  waiting   mutex     0xffffffff8213f468    -  10  0xffffffff8aba1000  522  stress-ng
+0xfffffff03838bf40    523  waiting   cvar:I/O  0xffffffff8178ee00    -  10  0xffffffff8178a000  523  stress-ng
+0xfffffff03838cdc0    524  waiting   mutex     0xffffffff8213f468    -  10  0xffffffff81a62000  524  stress-ng
+0xfffffff03838dc40    525  waiting   mutex     0xffffffff8213f468    -  10  0xffffffff81a67000  525  stress-ng
+0xfffffff038a85a40    797  waiting   cvar:I/O  0xffffffffa163da00    -  10  0xffffffffa1639000  797  sync
+0xffffffff9e45bec0    798  waiting   cvar:I/O  0xffffffffa161fe00    -  10  0xffffffffa161b000  798  stress-ng
+0xffffffff9e44a180    799  waiting   cvar:I/O  0xffffffffa16511c0    -  10  0xffffffffa164d000  799  sshd
+0xfffffff038a84bc0    800  waiting   other     0xffffffff89d4b850    -  10  0xffffffffa1652000  800  sshd
+0xfffffff03873eb00    801  waiting   other     0xffffffff89d4b850    -  10  0xffffffffa1648000  801  sshd
+0xffffffff9e468500    802  waiting   other     0xffffffff89d4b850    -  10  0xffffffffa1643000  802  sshd
+kdebug>  12
+expected command or assignment, at position: 1, in command line:  12
+kdebug> bt 17
+stack trace for thread 17 "vnode undertaker"
+    kernel stack: 0xffffffff811cf000 to 0xffffffff811d4000
+frame                       caller             <image>:function + offset
+ 0 ffffffff811d3db0 (+ 144) ffffffff800ab3ad   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff811d3de0 (+  48) ffffffff80094116   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff811d3e40 (+  96) ffffffff800a4d51   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0xd1
+ 3 ffffffff811d3e60 (+  32) ffffffff800a4f77   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff811d3ea0 (+  64) ffffffff8159e8d3   <bfs> Journal::Lock[clone .localalias] (Transaction*, bool) + 0x23
+ 5 ffffffff811d3ec0 (+  32) ffffffff8159fb78   <bfs> Transaction::Start(Volume*, long) + 0x38
+ 6 ffffffff811d3f10 (+  80) ffffffff815a8dfd   <bfs> bfs_remove_vnode(fs_volume*, fs_vnode*, bool) + 0x5d
+ 7 ffffffff811d3f60 (+  80) ffffffff80116077   <kernel_x86_64> free_vnode(vnode*, bool) + 0x117
+ 8 ffffffff811d3fb0 (+  80) ffffffff80118190   <kernel_x86_64> vnode_undertaker(void*) + 0x80
+ 9 ffffffff811d3fd0 (+  32) ffffffff80096c98   <kernel_x86_64> common_thread_entry(void*) + 0x38
+10 0000000000000000 (+   0) ffffffff811d3fe0   161:vnode undertaker_17_kstack@0xffffffff811cf000 + 0x4fe0
+kdebug> bt 50
+stack trace for thread 50 "scsi notifier 1"
+    kernel stack: 0xffffffff81384000 to 0xffffffff81389000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81388eb0 (+ 144) ffffffff800ab3ad   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff81388ee0 (+  48) ffffffff80094116   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff81388f40 (+  96) ffffffff80060639   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0xc9
+ 3 ffffffff81388fb0 (+ 112) ffffffff800f19bc   <kernel_x86_64> IOSchedulerSimple::_RequestNotifier() + 0x17c
+ 4 ffffffff81388fd0 (+  32) ffffffff80096c98   <kernel_x86_64> common_thread_entry(void*) + 0x38
+ 5 0000000000000000 (+   0) ffffffff81388fe0   262:scsi notifier 1_50_kstack@0xffffffff81384000 + 0x4fe0
+kdebug> bt 51
+stack trace for thread 51 "page writer: /dev/disk/scsi/0/0"
+    kernel stack: 0xffffffff81389000 to 0xffffffff8138e000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8138ddf0 (+ 144) ffffffff800ab3ad   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff8138de40 (+  80) ffffffff8009420f   <kernel_x86_64> thread_block_with_timeout + 0xdf
+ 2 ffffffff8138dea0 (+  96) ffffffff800606ab   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0x13b
+ 3 ffffffff8138dfb0 (+ 272) ffffffff801609f9   <kernel_x86_64> ModifiedPageQueue::_PageWriter() + 0x749
+ 4 ffffffff8138dfd0 (+  32) ffffffff80096c98   <kernel_x86_64> common_thread_entry(void*) + 0x38
+ 5 0000000000000000 (+   0) ffffffff8138dfe0   263:page writer: /dev/disk/scsi/0/0@0xffffffff81389000 + 0x4fe0
+kdebug> bt 53
+stack trace for thread 53 "scsi notifier 2"
+    kernel stack: 0xffffffff81393000 to 0xffffffff81398000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81397ba0 (+ 144) ffffffff800ab3ad   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff81397bd0 (+  48) ffffffff80094116   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff81397c30 (+  96) ffffffff800a4d51   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0xd1
+ 3 ffffffff81397c50 (+  32) ffffffff800a4f77   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff81397c90 (+  64) ffffffff8159e8d3   <bfs> Journal::Lock[clone .localalias] (Transaction*, bool) + 0x23
+ 5 ffffffff81397cb0 (+  32) ffffffff8159fb78   <bfs> Transaction::Start(Volume*, long) + 0x38
+ 6 ffffffff81397d00 (+  80) ffffffff815a8dfd   <bfs> bfs_remove_vnode(fs_volume*, fs_vnode*, bool) + 0x5d
+ 7 ffffffff81397d50 (+  80) ffffffff80116077   <kernel_x86_64> free_vnode(vnode*, bool) + 0x117
+ 8 ffffffff81397db0 (+  96) ffffffff80117a36   <kernel_x86_64> dec_vnode_ref_count[clone .isra.0] (vnode*, bool, bool) + 0x456
+ 9 ffffffff81397de0 (+  48) ffffffff80120850   <kernel_x86_64> put_vnode + 0xa0
+10 ffffffff81397e00 (+  32) ffffffff815a790e   <bfs> iterative_io_finished_hook(void*, IORequest*, int, bool, unsigned long) + 0x2e
+11 ffffffff81397e40 (+  64) ffffffff801130a2   <kernel_x86_64> do_iterative_fd_io_finish(void*, IORequest*, int, bool, unsigned long) + 0x32
+12 ffffffff81397ec0 (+ 128) ffffffff800edf01   <kernel_x86_64> IORequest::NotifyFinished() + 0x151
+13 ffffffff81397f40 (+ 128) ffffffff800edf23   <kernel_x86_64> IORequest::NotifyFinished() + 0x173
+14 ffffffff81397fb0 (+ 112) ffffffff800f18db   <kernel_x86_64> IOSchedulerSimple::_RequestNotifier() + 0x9b
+15 ffffffff81397fd0 (+  32) ffffffff80096c98   <kernel_x86_64> common_thread_entry(void*) + 0x38
+16 0000000000000000 (+   0) ffffffff81397fe0   265:scsi notifier 2_53_kstack@0xffffffff81393000 + 0x4fe0
+kdebug> bt 54
+stack trace for thread 54 "page writer: /dev/disk/scsi/1/0"
+    kernel stack: 0xffffffff8136b000 to 0xffffffff81370000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8136fd90 (+ 144) ffffffff800ab3ad   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff8136fdc0 (+  48) ffffffff80094116   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff8136fe20 (+  96) ffffffff80060639   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0xc9
+ 3 ffffffff8136fea0 (+ 128) ffffffff8015eefe   <kernel_x86_64> PageWriterRun::Go() + 0x7e
+ 4 ffffffff8136ffb0 (+ 272) ffffffff801608b0   <kernel_x86_64> ModifiedPageQueue::_PageWriter() + 0x600
+ 5 ffffffff8136ffd0 (+  32) ffffffff80096c98   <kernel_x86_64> common_thread_entry(void*) + 0x38
+ 6 0000000000000000 (+   0) ffffffff8136ffe0   257:page writer: /dev/disk/scsi/1/0@0xffffffff8136b000 + 0x4fe0
+kdebug> bt 55
+stack trace for thread 55 "page writer: /dev/disk/scsi/1/1"
+    kernel stack: 0xffffffff81ae2000 to 0xffffffff81ae7000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81ae6df0 (+ 144) ffffffff800ab3ad   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff81ae6e40 (+  80) ffffffff8009420f   <kernel_x86_64> thread_block_with_timeout + 0xdf
+ 2 ffffffff81ae6ea0 (+  96) ffffffff800606ab   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0x13b
+ 3 ffffffff81ae6fb0 (+ 272) ffffffff801609f9   <kernel_x86_64> ModifiedPageQueue::_PageWriter() + 0x749
+ 4 ffffffff81ae6fd0 (+  32) ffffffff80096c98   <kernel_x86_64> common_thread_entry(void*) + 0x38
+ 5 0000000000000000 (+   0) ffffffff81ae6fe0   354:page writer: /dev/disk/scsi/1/1@0xffffffff81ae2000 + 0x4fe0
+kdebug> bt 57
+stack trace for thread 57 "scsi notifier 3"
+    kernel stack: 0xffffffff8ab97000 to 0xffffffff8ab9c000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8ab9beb0 (+ 144) ffffffff800ab3ad   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff8ab9bee0 (+  48) ffffffff80094116   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff8ab9bf40 (+  96) ffffffff80060639   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0xc9
+ 3 ffffffff8ab9bfb0 (+ 112) ffffffff800f19bc   <kernel_x86_64> IOSchedulerSimple::_RequestNotifier() + 0x17c
+ 4 ffffffff8ab9bfd0 (+  32) ffffffff80096c98   <kernel_x86_64> common_thread_entry(void*) + 0x38
+ 5 0000000000000000 (+   0) ffffffff8ab9bfe0   356:scsi notifier 3_57_kstack@0xffffffff8ab97000 + 0x4fe0
+kdebug> bt 58
+stack trace for thread 58 "page writer: /dev/disk/scsi/1/2"
+    kernel stack: 0xffffffff81ae7000 to 0xffffffff81aec000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81aebdf0 (+ 144) ffffffff800ab3ad   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff81aebe40 (+  80) ffffffff8009420f   <kernel_x86_64> thread_block_with_timeout + 0xdf
+ 2 ffffffff81aebea0 (+  96) ffffffff800606ab   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0x13b
+ 3 ffffffff81aebfb0 (+ 272) ffffffff801609f9   <kernel_x86_64> ModifiedPageQueue::_PageWriter() + 0x749
+ 4 ffffffff81aebfd0 (+  32) ffffffff80096c98   <kernel_x86_64> common_thread_entry(void*) + 0x38
+ 5 0000000000000000 (+   0) ffffffff81aebfe0   357:page writer: /dev/disk/scsi/1/2@0xffffffff81ae7000 + 0x4fe0
+kdebug> bt 87
+stack trace for thread 87 "syslog_daemon"
+    kernel stack: 0xffffffff81623000 to 0xffffffff81628000
+      user stack: 0x00007f46c61cf000 to 0x00007f46ca1cf000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81627d90 (+ 144) ffffffff800ab3ad   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff81627de0 (+  80) ffffffff8009420f   <kernel_x86_64> thread_block_with_timeout + 0xdf
+ 2 ffffffff81627e40 (+  96) ffffffff800606ab   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0x13b
+ 3 ffffffff81627ed0 (+ 144) ffffffff800752b1   <kernel_x86_64> _get_port_message_info_etc + 0x121
+ 4 ffffffff81627f20 (+  80) ffffffff80076499   <kernel_x86_64> _user_port_buffer_size_etc + 0x49
+ 5 ffffffff81627f30 (+  16) ffffffff801756b8   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81627f30 (end = 0xffffffff81627ff8)
+ rax 0xe4                  rbx 0x7f46ca1ce4d0        rcx 0x7a35d3e58c
+ rdx 0x7fffffffffffffff    rsi 0x8                   rdi 0x22
+ rbp 0x7f46ca1ce410         r8 0x0                    r9 0x0
+ r10 0x7fffffffffffffff    r11 0x202                 r12 0x7fffffffffffffff
+ r13 0x7f46ca1ce428        r14 0x7f46ca1ce424        r15 0x7f46ca1ce4d0
+ rip 0x7a35d3e58c          rsp 0x7f46ca1ce3d8     rflags 0x202
+ vector: 0x63, error code: 0x0
+ 6 00007f46ca1ce410 (+   0) 0000007a35d3e58c   </boot/system/lib/libroot.so> _kern_port_buffer_size_etc + 0x0c
+ 7 00007f46ca1ce450 (+  64) 000001a75dd2b2be   </boot/system/lib/libbe.so> BLooper::ReadMessageFromPort(long) + 0x1e
+ 8 00007f46ca1ce4a0 (+  80) 000001a75dd2c912   </boot/system/lib/libbe.so> BLooper::task_looper() + 0x62
+ 9 00007f46ca1ce4c0 (+  32) 000001a75dd213e1   </boot/system/lib/libbe.so> BApplication::Run() + 0x21
+10 00007f46ca1ce6b0 (+ 496) 0000017f23fc0765   </boot/system/servers/syslog_dae> main + 0x25
+11 00007f46ca1ce6e0 (+  48) 0000017f23fc090e   </boot/system/servers/syslog_dae> _start + 0x3e
+12 00007f46ca1ce710 (+  48) 0000017c87c2c9a5   </boot/system/runtime_loader> runtime_loader + 0x115
+13 0000000000000000 (+   0) 00007fe0194f0258   <commpage> commpage_thread_exit + 0x00
+kdebug> mutex 0xffffffff8213f468
+mutex 0xffffffff8213f468:
+  name:            bfs journal
+  flags:           0x0
+  holder:          516
+  waiting threads: 503 515 513 53 521 520 509 525 510 524 514 504 517 518 505 512 519 511 522 17 104
+kdebug> bt 516
+stack trace for thread 516 "stress-ng"
+    kernel stack: 0xffffffff81a0a000 to 0xffffffff81a0f000
+      user stack: 0x00007f9482861000 to 0x00007f9486861000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81a0e5c0 (+ 144) ffffffff800ab3ad   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff81a0e5f0 (+  48) ffffffff80094116   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff81a0e650 (+  96) ffffffff80060639   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0xc9
+ 3 ffffffff81a0e6d0 (+ 128) ffffffff800eda7c   <kernel_x86_64> IORequest::Wait(unsigned int, long) + 0x6c
+ 4 ffffffff81a0e840 (+ 368) ffffffff801295d8   <kernel_x86_64> vfs_read_pages + 0xc8
+ 5 ffffffff81a0ec00 (+ 960) ffffffff8005bd95   <kernel_x86_64> write_to_cache(file_cache_ref*, void*, long, int, unsigned long, unsigned long, bool, vm_page_reservation*, unsigned long) + 0x635
+ 6 ffffffff81a0ed10 (+ 272) ffffffff8005cd1f   <kernel_x86_64> do_cache_io(void*, void*, long, unsigned long, unsigned long*, bool) + 0x79f
+ 7 ffffffff81a0ed90 (+ 128) ffffffff8005d309   <kernel_x86_64> cache_io(void*, void*, long, unsigned long, unsigned long*, bool) + 0x49
+ 8 ffffffff81a0ede0 (+  80) ffffffff81598288   <bfs> Inode::FillGapWithZeros[clone .localalias] (long, long) + 0x68
+ 9 ffffffff81a0ee50 (+ 112) ffffffff81599f36   <bfs> Inode::WriteAt[clone .localalias] (Transaction&, long, unsigned char const*, unsigned long*) + 0x2e6
+10 ffffffff81a0eed0 (+ 128) ffffffff815a92de   <bfs> bfs_write(fs_volume*, fs_vnode*, void*, long, void const*, unsigned long*) + 0xae
+11 ffffffff81a0ef20 (+  80) ffffffff801054a3   <kernel_x86_64> common_user_io(int, long, void*, unsigned long, bool) + 0x153
+12 ffffffff81a0ef30 (+  16) ffffffff801756b8   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81a0ef30 (end = 0xffffffff81a0eff8)
+ rax 0x97                  rbx 0x19                  rcx 0xd6e4f3d0bc
+ rdx 0x7f948685dc14        rsi 0xffffffffffffffff    rdi 0x19
+ rbp 0x7f948685dc00         r8 0x80                   r9 0x30
+ r10 0x4                   r11 0x206                 r12 0xd6e50190e8
+ r13 0x7f948685df20        r14 0x133885da040         r15 0x14
+ rip 0xd6e4f3d0bc          rsp 0x7f948685dbe8     rflags 0x206
+ vector: 0x63, error code: 0x0
+13 00007f948685dc00 (+   0) 000000d6e4f3d0bc   </boot/system/lib/libroot.so> _kern_write + 0x0c
+14 00007f948685dc30 (+  48) 000001338845aee8   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x50878
+15 00007f948685dc70 (+  64) 00000133884596a4   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x4f034
+16 00007f948685e760 (+2800) 000001338845a797   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x50127
+17 00007f948685fad0 (+4976) 000001338845ac0d   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x5059d
+18 00007f948685fbc0 (+ 240) 0000013388558116   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xc26
+19 00007f9486860120 (+1376) 00000133883ec653   </boot/system/bin/stress-ng> main + 0x1ae3
+20 00007f9486860150 (+  48) 00000133883ee18e   </boot/system/bin/stress-ng> _start + 0x3e
+21 00007f9486860180 (+  48) 000000a7adfd09a5   </boot/system/runtime_loader> runtime_loader + 0x115
+22 0000000000000000 (+   0) 00007ffffcbf3258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+checkfs /boot exit 0
+        524393 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	2054018 blocks could be freed
+	files		477707
+	directories	34549
+	attributes	8083
+	attr. dirs	4007
+	indices		47
+	direct block runs		511957 (20.92 GiB)
+	indirect block runs		2018 (in 27 array blocks, 6.56 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)

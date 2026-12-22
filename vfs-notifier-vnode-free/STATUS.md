@@ -318,3 +318,14 @@ panic not seen: now 1 panic in 5 runs of stacks with this change. Evidence: usb-
 j232 VM 108 emulated USB clean. t233 laptop x86_64, j231 tree (this change included): USB disk pulled by hand 3x during
 cp -r: volume unmounted itself, copy stopped, sync done, 0 panics; checkfs exit 0 after each re-plug. Evidence:
 usb-disk-removed-request/evidence/t233-* and j232-*.
+
+## Seen again 2026-12-22, with #1657 in (evidence/vm110-bsl2-base2-hang-2026-12-22.txt)
+VM 110 x86_64, main 4e920a21cf + #1495 + #1657 + #1772 + block cache v3 (the BFS short-write soak's base build),
+bfslite load on a BFS scratch + /boot: hung after 8 min. Same circle: "scsi notifier 2" (53) in
+IOSchedulerSimple::_RequestNotifier -> IORequest::NotifyFinished -> iterative_io_finished_hook -> put_vnode ->
+free_vnode -> bfs_remove_vnode -> Transaction::Start, waiting for "bfs journal"; its holder, stress-ng 516, is in
+bfs_write -> Inode::WriteAt -> FillGapWithZeros -> cache_io -> write_to_cache -> vfs_read_pages -> IORequest::Wait,
+for a request whose notification thread is 53. The undertaker (17) and 20 more threads wait for the journal.
+So #1657 (undertaker side) does not cover this path; with #1657 in, the earlier worry that this fix hands the free
+to the undertaker and makes that circle more likely is covered too. This fix should go forward: next, rebase onto
+main, soak A/B on the full stack (both archs), then PR.
