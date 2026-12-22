@@ -165,7 +165,7 @@ REVIEW.md: §1 Signed-off-by + Assisted-by, summary, testing section; §2
   under 400 lines; §3 network add-ons (not §4 high-risk), virtual device:
   no hardware ID, QEMU VMs named; Tier 1 both built + run (gcc2 too); §9
   items above. 80 columns: new lines OK.
-packetdrill BSD suite, VM 108 with both fixes (r2): 10 of 19 pass
+packetdrill BSD suite, VM 108 with both fixes (r2): 9 of 19 pass
   (blocking-accept, fr-4pkt-sack-bsd, listen x5, udp_bug, udp_server);
   Linux 8 of 19. Differences worth a look:
   F7 iw10-base-case: RenkuOS sends 3 segments (RFC 3390 IW), then RTO
@@ -218,3 +218,34 @@ F8 root cause (udp_client hang): the outbound UDP datagram has source
   (#1268). Plain python test (address set with ifconfig = first) was fine.
   Next: fix (prefer the address on the gateway's subnet, else the first
   configured one) or make the port set the first address; decide.
+
+2026-12-22 00:00-01:15, bfs-reset, VM 108 (F5 kernel 210e4e3b loaded):
+Correction: stock and both-fixes suite runs (r2, r3) pass 9 of 19, not 10
+  (the names listed were 9); fixed above. The PRs only say "same results".
+F8 fix (branch net-route-source-address, stack only, +58 -1):
+  Interface::AddressForRoute(): for IPv4 the configured address whose
+  subnet holds the gateway, else the first configured one, else (and for
+  IPv6, unchanged) FirstForFamily(). control_routes() uses it for
+  SIOCADDRT/SIOCDELRT; delete falls back to the interface's other addresses
+  (the addresses may have changed since the add). Tested as the same change
+  on the 3365 tree (main's stack has #946/#1268/#1662/#1669 on top; not
+  loaded on a 3365 system): stack 4987c11a, non-packaged, loaded path
+  checked with listimage + mtime before boot (verifyload flags the stock
+  copy, as for every non-packaged override).
+  tools/f8routes.sh (tools/addaddr.c adds a 2nd address, SIOCAIFADDR):
+    case                                      stock          fix
+    A gw on 2nd subnet (10.1/16 + 10.2/16)    src 10.1.0.1   src 10.2.0.1
+    B gw on 1st subnet                        10.1.0.1       10.1.0.1
+    C gw on no subnet: add/list/delete        OK             OK
+    D 1st addr unconfigured (packetdrill)     src 0.0.0.0    src 10.99.0.1
+    E 1st addr set after the add; delete      keeps 10.99.0.5 keeps 10.99.0.1,
+                                              deleted        deleted (fallback)
+    "route" exits 0 on failure: deletes proven by no "Could not delete"
+    message and route list count 0.
+  Suite r4/r5 (fix): 10 of 19; only udp_client changed (hang -> pass).
+  stress-ng 0.21.04 udp/sock/sockpair x2 60 s: passed 6, failed 0 (netdev
+  not implemented on Haiku). Default route via DHCP intact after reboots.
+  Linux: inet_select_addr() picks the primary address whose subnet holds
+  the gateway; BSD rtrequest uses ifa_ifwithnet(gateway). RFC 1122
+  3.2.1.3: 0.0.0.0 only while a host learns its address.
+  TODO: 32-bit (queued for VM 109/110), reviews, PR.
