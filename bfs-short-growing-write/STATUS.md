@@ -52,3 +52,14 @@ efbee60f, bfs.fix 786e1e53, bfsleak b3f7e0dc; 0 warnings; WriteAt: stock 1 SetFi
 - fix: BAD 0 (A, B, C all ok); checkfs exit 0 (0/0/0). Both: the #1495 used-blocks line; 0 panics; rollback verified.
 - (first run: bfsleak not found, path fixed; it ran nothing.)
 Next: stress-ng soaks and power cuts (VM 108), laptop USB.
+
+## 2026-12-22: duplicate with perf-scaling's bfs-short-write (c9130eda65), settled: this one goes up
+- The PR watcher found it; perf-scaling compared: the zero-fill in bfs_write_stat() is the same; the shrink is the
+  same idea, but this one also shrinks on the error path while fGapLock is held (readers never see the new size
+  before the abort). Theirs also returns B_OK with the bytes written when file_cache_write() fails part way (POSIX
+  partial write): outside the reported bug, not taken; a follow-up, to be named in the PR.
+- From their tests: (1) the shrink can hit ASSERT BlockAllocator.cpp:484 (AllocationGroup::Free) without #1495
+  (an abort does not restore the groups' in-memory info): this PR is stacked on #1495. (2) Without #1772 a big
+  ftruncate() under a frequent timer returns EINTR (correct, size back to the old one): name #1772 in the PR.
+- Before the PR: their fatgap/fatwr/fatow on this fix, base vs fix, on the #1495 (+ #1657 + #1772) stack, both archs,
+  plus the laptop; credit their finding and tests in the PR. t271 (VM 108, main df33b144cd without #1495) is running.
