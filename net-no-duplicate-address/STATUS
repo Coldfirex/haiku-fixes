@@ -1,0 +1,75 @@
+net-no-duplicate-address (F10 of packetdrill/STATUS)
+Branch net-no-duplicate-address, commit 99fe15ce55 on main ac61cdcdab.
+Not pushed, no PR yet.
+
+Bug: an interface accepts the same local address more than once
+(SIOCAIFADDR / B_SOCKET_ADD_ALIAS), and SIOCSIFADDR or B_SOCKET_SET_ALIAS
+with an index can set one entry to another entry's address. The copies
+share one ARP "local" entry and one set of routes; removing one copy
+deletes them, so the address stays listed but other hosts can no longer
+reach it (ARP is not answered).
+
+Found: packetdrill remote runs (2026-12-22): the client re-added its
+local_ip each run, 19 copies (packetdrill/STATUS).
+
+Prior work (2026-12-22): RenkuOS PRs searched ("duplicate address",
+"SIOCAIFADDR", "add_interface_address", "same address interface",
+"alias exists"): #1353, #1662 (merged, same file, no duplicate check),
+#1794 (mine, open, same file, other function: no textual conflict
+expected), #1268/#1369/#947 unrelated. haiku/haiku history of
+interfaces.cpp: nothing. AirOS (airos-works/haiku) da138c500b and
+f02f5d1bc8: no duplicate check. R5OS search: nothing.
+
+Other OSes: Linux refuses ("RTNETLINK answers: File exists", EEXIST from
+__inet_insert_ifa when the address is already on the interface).
+FreeBSD in_aifaddr() removes the existing entry and adds it again;
+NetBSD updates it in place. Chosen: EEXIST like Linux, since the tree's
+callers (net_server, DHCPv6) check first and SLAACClient already treats
+B_FILE_EXISTS as success; ifconfig uses B_SOCKET_SET_ALIAS index -1,
+which matches the existing entry first.
+
+Fix: Interface::HasLocalAddress(domain, local, except); add path
+(add_interface_address) and _ChangeAddress(SIOCSIFADDR) return
+B_FILE_EXISTS; the SIOCSIFADDR case of Interface::Control checks before
+SetUserFlags(0) so a refused request leaves the flags alone (that code
+exists on main only, from #1662).
+
+Testing:
+- Stock 3365 x86_64 (VBox NIC + loop; laptop wifi, real hardware): add
+  twice -> rc 0 both, 2 entries + 2 route pairs; remove once -> entry
+  listed, ARP entry gone; ARP who-has from another LAN host 3/3 -> 0/3.
+- Laptop, 3365 backport v1 (stack 539ea588, VBox build, loaded md5 +
+  symbol checked): second add -> File exists, ARP 3/3 kept.
+- 32-bit x86_gcc2h, VM 109: 3092 backport v2 built with gcc2 on the VM
+  (jam 0, 0 warnings in network/stack, stack 99ce6f80 vs stock 52494945,
+  loaded md5 checked). Loop tests (indices printed first): second add,
+  set-alias of index 3 to an existing address, SIOCSIFADDR to an existing
+  address, second IPv6 add: all File exists; loop ping ok; set-alias
+  index -1 to the same address rc 0. Same script on stock 3092: all
+  succeed, 3 copies of 10.99.5.1 + 2 of fd00:99::1, SIOCSIFADDR replaced
+  127.0.0.1 (loop ping fails), a later remove EINVAL, copies left over.
+- Main: commit 99fe15ce55 compiled on VBox in ~/b133/src at
+  ac61cdcdab + fix (jam 0, no warnings in network/stack).
+- 3365 x86_64 backport v2 built (5acce0a3) but not run; v2 differs from
+  v1 there only in braces.
+- GAP: the main-only early SIOCSIFADDR check (flags kept) has not run.
+  Needs an x86_64 main kernel + network add-ons from main on a VM.
+
+Completeness review (2026-12-22): siblings: add, set-alias (index), and
+SIOCSIFADDR paths all covered; SIOCAIFADDR on a new interface
+(add_interface) cannot duplicate; B_SOCKET_SET_ALIAS index -1 matches
+the existing entry. Error paths: refused address is deleted (never
+listed); _ChangeAddress returns before taking a reference or dropping
+the lock; Control returns before touching flags. Locks: recursive
+interface lock, already held by every caller; no spinlock, no callback.
+_ChangeAddress still drops the lock around change_address() (existing
+TODO): a concurrent add of the same address in that window is not
+caught; not widened by this change. Same address on two interfaces
+stays allowed (as in Linux). 32/64-bit: no width changes. Style: braces
+on multi-line conditions, 80 columns.
+
+REVIEW.md: 48 lines (normal review); kernel network add-on, not on the
+§4 high-risk list: 1 area reviewer, smoke pass; real hardware used
+(laptop wifi). §1: Signed-off-by + Assisted-by present. §9: error paths,
+locks, lifetimes, ABI (no public headers) checked. Tier 1: x86_64 and
+x86_gcc2h tested.
