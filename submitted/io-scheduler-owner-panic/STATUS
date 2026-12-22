@@ -167,3 +167,12 @@ all "=", changed lines identical; main since fbc6824e22 touches no device_manage
 since 12-20, haiku PRs, haiku master IOSchedulerSimple.cpp since 12-15): none. PR body = PR.md.
 
 Submitted 2026-12-21 as RenkuOS/Source#1768 (Coldfirex:io-scheduler-airos = bdff898deb).
+
+## 2026-12-21: review by 12akakor (issuecomment-7928786582), answered (issuecomment-7936693853)
+Asked: 4 KiB random read/write before/after on an SSD; Assisted-by in place of Co-Authored-By. Non-blocking: drop the last panic.
+- Measurement: t241 on VM 108 (raw sata0, SSD host), tests/rio4k.c; A/B alternating boots, medians at host load < 3.5.
+  IOPS -3 % to +7 % (noise), p50 the same; p99 with 8 threads up: reads 2811 -> 3319 us (+18 %, consistent), mix +12 %,
+  writes +4 %. t240 discarded (host load 4-8). Evidence: evidence/t240-t241-*. Reply text: review-reply-2026-12-21.md.
+- Trailers: Co-Authored-By lines dropped, "Assisted-by: Claude Fable 5.2" added to 22e4f3df2d's successor; same trees, authors,
+  dates; force-pushed with lease bdff898deb -> 5f2e8c669f (3b562b4352, 6c3220e43d, 6f5de51e42, 5f2e8c669f).
+- Panic "no requests for any of the N active owners": kept (owner-list bookkeeping bug, names the owner); offered a log line.
