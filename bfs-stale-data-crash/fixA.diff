@@ -1,0 +1,293 @@
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index a384110b7c..1a46fc43cb 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -364,7 +364,9 @@ Inode::Inode(Volume* volume, ino_t id)
+ 	fTree(NULL),
+ 	fAttributes(NULL),
+ 	fCache(NULL),
+-	fMap(NULL)
++	fMap(NULL),
++	fNextOrdered(NULL),
++	fOrdered(false)
+ {
+ 	PRINT(("Inode::Inode(volume = %p, id = %" B_PRIdINO ") @ %p\n",
+ 		volume, id, this));
+@@ -399,7 +401,9 @@ Inode::Inode(Volume* volume, Transaction& transaction, ino_t id, mode_t mode,
+ 	fTree(NULL),
+ 	fAttributes(NULL),
+ 	fCache(NULL),
+-	fMap(NULL)
++	fMap(NULL),
++	fNextOrdered(NULL),
++	fOrdered(false)
+ {
+ 	PRINT(("Inode::Inode(volume = %p, transaction = %p, id = %" B_PRIdINO
+ 		") @ %p\n", volume, &transaction, id, this));
+@@ -2415,6 +2419,12 @@ Inode::SetFileSize(Transaction& transaction, off_t size)
+ 	file_cache_set_size(FileCache(), size);
+ 	file_map_set_size(Map(), size);
+ 
++	if (size > oldSize) {
++		// The new blocks hold whatever was on the disk before; their data
++		// must be written before the log entry that makes them ours
++		fVolume->GetJournal(0)->AddOrderedInode(this);
++	}
++
+ 	return WriteBack(transaction);
+ }
+ 
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.h b/src/add-ons/kernel/file_systems/bfs/Inode.h
+index 0f55ced15a..b475a5d1a8 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.h
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.h
+@@ -220,6 +220,7 @@ private:
+ 
+ 	friend class AttributeIterator;
+ 	friend class InodeAllocator;
++	friend class Journal;
+ 
+ 			// small_data access methods
+ 			status_t			_MakeSpaceForSmallData(Transaction& transaction,
+@@ -283,6 +284,12 @@ private:
+ 				// we need those values to ensure we will remove
+ 				// the correct keys from the indices
+ 
++			Inode*				fNextOrdered;
++			bool				fOrdered;
++				// in the journal's list of files whose data it writes before
++				// its next log entry (see Journal::AddOrderedInode());
++				// guarded by the journal's lock
++
+ 			mutable recursive_lock fSmallDataLock;
+ 			SinglyLinkedList<AttributeIterator> fIterators;
+ };
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+index 573148c5c9..a0dfe203d6 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+@@ -407,7 +407,12 @@ Journal::Journal(Volume* volume)
+ 	fUsed(0),
+ 	fUnwrittenTransactions(0),
+ 	fHasSubtransaction(false),
+-	fSeparateSubTransactions(false)
++	fSeparateSubTransactions(false),
++	fLogWriteDeferred(false),
++	fOrderedInodes(NULL),
++	fWrittenIDs(NULL),
++	fWrittenCount(0),
++	fWrittenSize(0)
+ {
+ 	recursive_lock_init(&fLock, "bfs journal");
+ 	mutex_init(&fEntriesLock, "bfs journal entries");
+@@ -743,6 +748,9 @@ Journal::_WriteTransactionToLog()
+ 	// TODO: in case of a failure, we need a backup plan like writing all
+ 	//	changed blocks back to disk immediately (hello disk corruption!)
+ 
++	fLogWriteDeferred = false;
++	_WriteOrderedData();
++
+ 	bool detached = false;
+ 
+ 	if (_TransactionSize() >= fLogSize) {
+@@ -983,7 +991,12 @@ Journal::_FlushLog(bool canWait, bool flushBlocks, bool alreadyLocked)
+ 	if (flushBlocks)
+ 		status = fVolume->FlushDevice();
+ 
++	ino_t* written = NULL;
++	int32 writtenCount = 0;
++	if (!alreadyLocked)
++		_TakeWrittenInodes(written, writtenCount);
+ 	recursive_lock_unlock(&fLock);
++	_PutWrittenInodes(fVolume, written, writtenCount);
+ 	return status;
+ }
+ 
+@@ -1097,8 +1110,24 @@ Journal::Unlock(Transaction* owner, bool success)
+ 	} else if (owner != NULL)
+ 		owner->MoveListenersTo(fOwner);
+ 
++	status_t status = B_OK;
++	ino_t* written = NULL;
++	int32 writtenCount = 0;
++	if (recursive_lock_get_recursion(&fLock) == 1) {
++		if (fLogWriteDeferred) {
++			// see _TransactionDone(): the inodes are unlocked now
++			status = _WriteTransactionToLog();
++			if (status != B_OK) {
++				FATAL(("writing current log entry failed: %s\n",
++					strerror(status)));
++			}
++		}
++		_TakeWrittenInodes(written, writtenCount);
++	}
++
+ 	recursive_lock_unlock(&fLock);
+-	return B_OK;
++	_PutWrittenInodes(fVolume, written, writtenCount);
++	return status;
+ }
+ 
+ 
+@@ -1145,10 +1174,120 @@ Journal::_TransactionDone(bool success)
+ 		return B_OK;
+ 	}
+ 
++	if (fOrderedInodes != NULL) {
++		// The data of the files that grew must be written first, but the
++		// inodes of this transaction are still write locked, and the page
++		// writer may wait for one of them with its pages busy. Unlock()
++		// writes the log entry once they are unlocked.
++		fUnwrittenTransactions++;
++		fLogWriteDeferred = true;
++		return B_OK;
++	}
++
+ 	return _WriteTransactionToLog();
+ }
+ 
+ 
++/*!	Makes the next log entry wait for the data of \a inode, which has grown
++	in the current transaction: the new blocks still hold whatever was on
++	the disk before, and must not become part of the file before its data is
++	written over them (like ext4's data=ordered mode). Keeps a reference to
++	the inode until then. The journal must be locked.
++*/
++void
++Journal::AddOrderedInode(Inode* inode)
++{
++	AssertLocked();
++
++	if (inode->fOrdered || inode->FileCache() == NULL
++		|| fVolume->IsInitializing()) {
++		return;
++	}
++
++	if (acquire_vnode(fVolume->FSVolume(), inode->ID()) != B_OK)
++		return;
++
++	inode->fOrdered = true;
++	inode->fNextOrdered = fOrderedInodes;
++	fOrderedInodes = inode;
++}
++
++
++/*!	Writes the data of the files in fOrderedInodes before the log entry that
++	makes their new blocks theirs. The caller must hold the journal lock, but
++	no inode lock: writing back a page takes the inode's read lock.
++*/
++void
++Journal::_WriteOrderedData()
++{
++	Inode* inodes = fOrderedInodes;
++	if (inodes == NULL)
++		return;
++
++	fOrderedInodes = NULL;
++
++	while (inodes != NULL) {
++		Inode* inode = inodes;
++		inodes = inode->fNextOrdered;
++
++		if (!inode->IsDeleted()) {
++			status_t status = file_cache_sync(inode->FileCache());
++			if (status != B_OK) {
++				dprintf("bfs: could not write the data of inode %" B_PRIdINO
++					": %s\n", inode->ID(), strerror(status));
++			}
++		}
++
++		if (fWrittenCount == fWrittenSize) {
++			int32 size = fWrittenSize == 0 ? 32 : fWrittenSize * 2;
++			ino_t* ids = (ino_t*)realloc(fWrittenIDs, size * sizeof(ino_t));
++			if (ids == NULL) {
++				// keep it (and its reference) for the next log entry
++				inode->fNextOrdered = fOrderedInodes;
++				fOrderedInodes = inode;
++				continue;
++			}
++			fWrittenIDs = ids;
++			fWrittenSize = size;
++		}
++
++		inode->fOrdered = false;
++		inode->fNextOrdered = NULL;
++		fWrittenIDs[fWrittenCount++] = inode->ID();
++	}
++
++	// the data must be on the disk before the log entry
++	fVolume->FlushDevice();
++}
++
++
++/*!	Hands the references of the inodes whose data has been written over to
++	the caller, who must put them with _PutWrittenInodes() after unlocking
++	the journal: putting the last one may delete the file, which needs a
++	transaction of its own.
++*/
++void
++Journal::_TakeWrittenInodes(ino_t*& ids, int32& count)
++{
++	ids = fWrittenIDs;
++	count = fWrittenCount;
++
++	fWrittenIDs = NULL;
++	fWrittenCount = 0;
++	fWrittenSize = 0;
++}
++
++
++/*static*/ void
++Journal::_PutWrittenInodes(Volume* volume, ino_t* ids, int32 count)
++{
++	for (int32 i = 0; i < count; i++)
++		put_vnode(volume->FSVolume(), ids[i]);
++
++	free(ids);
++}
++
++
+ /*!	Takes over the volume's new journal size; the journal must be locked
+ 	and empty.
+ */
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.h b/src/add-ons/kernel/file_systems/bfs/Journal.h
+index 778eeed431..44164de18c 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.h
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.h
+@@ -38,6 +38,8 @@ public:
+ 			status_t		FlushLogAndBlocks();
+ 			status_t		FlushLogAndLockJournal();
+ 
++			void			AddOrderedInode(Inode* inode);
++
+ 			Volume*			GetVolume() const { return fVolume; }
+ 			int32			TransactionID() const { return fTransactionID; }
+ 
+@@ -62,6 +64,10 @@ private:
+ 			status_t		_CheckRunArray(const run_array* array);
+ 			status_t		_ReplayRunArray(int32* start);
+ 			status_t		_TransactionDone(bool success);
++			void			_WriteOrderedData();
++			void			_TakeWrittenInodes(ino_t*& ids, int32& count);
++	static	void			_PutWrittenInodes(Volume* volume, ino_t* ids,
++								int32 count);
+ 
+ 	static	void			_TransactionWritten(int32 transactionID,
+ 								int32 event, void* _logEntry);
+@@ -83,6 +89,16 @@ private:
+ 			int32			fTransactionID;
+ 			bool			fHasSubtransaction;
+ 			bool			fSeparateSubTransactions;
++			bool			fLogWriteDeferred;
++
++			Inode*			fOrderedInodes;
++				// files whose new blocks the next log entry makes theirs:
++				// their data is written first (ordered data)
++			ino_t*			fWrittenIDs;
++			int32			fWrittenCount;
++			int32			fWrittenSize;
++				// files of fOrderedInodes whose data was written; their
++				// references are put once the lock is released
+ 
+ 			thread_id		fLogFlusher;
+ 			sem_id			fLogFlusherSem;

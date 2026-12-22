@@ -195,3 +195,49 @@ when its size catches up.
 Crash round 3 of v2: 60 files, all still size 0 on disk after the reset
 (15 s run): data younger than the commit lag is lost, as in stock without
 a log write (stock runs 1-3 showed 0 files).
+
+## Option B v2, x86_64 and laptop, 2026-12-21
+VM 108 (x86_64, test disk limited to 20 MB/s writes, bfs a913a0f6):
+0 of 10 crash rounds with SECRET, checkfs 0/0/0 all, 12 VERIFY-OK. BUT in
+rounds 4 and 5 only 60 of 200 and 20 of 350 files were there after the
+reset, all with size 0 (stock on the same setup keeps nearly all, with
+their data). Cause found: the commit took each inode's write lock in its
+transaction, which waits for the file's page I/O (bfs_io holds read
+locks) with the journal locked; the idle log flush only try-locks the
+journal, so no log entry was written for most of the run. v3 commits
+under the read lock (fDiskSize changes guarded by fGrownLock as well):
+optionB-v3.diff, VM 108 run below.
+Laptop (Dell XPS 15 9560), Seagate USB disk, speed.pl A/B/A/B, bfs a913a0f6
+vs stock 8d4446d7 (stock 3365 kernel), md5 checked before each run:
+| run | create | delete | write1g | copy | rmtree | mix |
+| B 1 | 18.71 | 5.97 | 15.07 | 15.41 | 6.95 | 20031 |
+| stock 2 | 14.14 | 6.23 | 14.73 | 11.70 | 6.37 | 18615 |
+| B 3 | 18.76 | 6.22 | 15.26 | 15.94 | 6.92 | 18579 |
+| stock 4 | 14.38 | 6.15 | 14.96 | 12.07 | 6.89 | 17971 |
+Means: create +31 %, copy +32 %, mix +5 %, delete/write1g/rmtree same.
+checkfs 0/0/0, 0 panics, 0 failed steps in all 4. Stock restored.
+The cost: every new small file's inode block is written a second time
+(log and in place, a random write on a hard disk) when its size catches
+up with its data.
+
+## PARKED 2026-12-21 (user: "park it and record both attempts in hf. We
+## might need a larger redesign")
+Both fixes stop the stale data in the crash test, and both cost too much
+for a small BFS change:
+| | mix (rewrite/delete) | create / copy (small files) |
+| fix A (data before the log entry, ext4 ordered) | -44 % | +8 / +15 % |
+| option B v2 (size on disk follows data, XFS) | +5 % | +31 / +32 % |
+(laptop USB hard disk; on VM 109's spinning-disk storage B v2 was -2 % /
++13 % / +12 %.) The common cause: BFS allocates a file's blocks when it is
+written, long before its data reaches the disk. ext4 and XFS avoid the
+cost with delayed allocation (no blocks until writeback, so short-lived
+files never get any). A real fix probably needs that redesign: allocate
+in bfs_io()/write_pages (or a writeback hook) instead of WriteAt(), with
+the file cache keeping unallocated dirty ranges; or unwritten extents,
+which need an on-disk format change.
+Kept: fixA.diff (= 0001 patch, branch bfs-ordered-data 5fc38885be),
+optionB-v2.diff, optionB-v3.diff (branch bfs-size-after-data df974b3fa6,
+WIP commits); both branches local only, not pushed, no PR. Test tools:
+stalecrash.c (prep/run/check), stale.sh, ord.sh steps (see evidence).
+Measured costs: laptop-speed-2026-12-21/ (fix A, fix A without the drive
+flush), laptop-optionB-v2-2026-12-21/, vm109-optionB-*.
