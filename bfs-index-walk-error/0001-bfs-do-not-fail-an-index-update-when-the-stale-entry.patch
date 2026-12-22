@@ -1,0 +1,40 @@
+From 736e5696ff8915b9ca6d598c351530966fe3d211 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 22 Dec 2026 00:45:30 -0600
+Subject: [PATCH] bfs: do not fail an index update when the stale entry walk
+ fails
+
+If walking a damaged size or last_modified index fails, the update
+now goes on as it did before the stale entry removal: the entry is left
+behind and the error logged. Only a failed removal fails the update
+(and with it the close or ftruncate() that updates the index).
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Index.cpp | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Index.cpp b/src/add-ons/kernel/file_systems/bfs/Index.cpp
+index 467b229c19..52249981b7 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Index.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Index.cpp
+@@ -330,7 +330,14 @@ Index::_RemoveByValue(Transaction& transaction, BPlusTree* tree, ino_t id)
+ 		return tree->Remove(transaction, key, length, id);
+ 	}
+ 
+-	return status;
++	// B_ENTRY_NOT_FOUND is the end of the index. A walk that fails in a
++	// damaged index is no reason to fail the update either: the entry is
++	// left behind as before. Only a failed removal is passed on.
++	if (status != B_ENTRY_NOT_FOUND) {
++		INFORM(("Could not walk the index to remove inode %" B_PRIdINO
++			": %s\n", id, strerror(status)));
++	}
++	return B_ENTRY_NOT_FOUND;
+ }
+ 
+ 
+-- 
+2.56.1.windows.2
+
