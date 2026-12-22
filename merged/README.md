@@ -321,3 +321,6 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | bfs-read-growing-write | [1658](https://github.com/RenkuOS/Source/pull/1658) | `ac61cdcd` | bfs: don't let reads see a file's new blocks before they are filled |
 | drivesetup-keyboard | [1786](https://github.com/RenkuOS/Source/pull/1786) | `1fbcc9a6` | DriveSetup: make the partition dialogs work from the keyboard |
 | scsi-lun-nonzero | [1613](https://github.com/RenkuOS/Source/pull/1613) | `a0181b6a` | scsi: find and use devices at LUNs other than 0 |
+| page-writer-failed-writes | [1774](https://github.com/RenkuOS/Source/pull/1774) | `bd6f484d` | kernel/vm: fail writes when the page writer cannot write anything |
+| bfs-init-remove-vnode | [1767](https://github.com/RenkuOS/Source/pull/1767) | `41e3a916` | bfs: don't remove a vnode when creating an inode fails during mkfs |
+| bfs-index-stale-entry | [1614](https://github.com/RenkuOS/Source/pull/1614) | `ec531799` | bfs: remove a stale size or last_modified index entry by its value |
