@@ -1,4 +1,5 @@
 <!-- READY 2026-12-20: branch page-writer-truncated-transfer-r1 4e85a533b4 on main fbc6824e22; all rows filled (t197, t203, t205, t206, t207). -->
+kernel/vm: a write cut short by a truncate is not a failed write
 
 When a file is truncated while the page writer is writing its pages, the kernel logs every page of that write as failed and writes it again, although the disk is fine:
 
