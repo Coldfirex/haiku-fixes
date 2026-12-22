@@ -1,0 +1,150 @@
+# BFS short-write fix, laptop (real hardware: /boot on NVMe BFS, USB hard disk), lapbsw.sh, 2026-12-22
+# base = stock 3365; fix = main + #1495 + #1657 + #1772 + block cache v3 + the fix (kernel/bfs/fat package).
+# fatgap 10 rounds (A ftruncate grow, B pwrite past end), fatwr 3 (B: short write), fatow 3 in a dir on /boot;
+# then with the fix revio 2 x 5 min (FAT partition of the USB disk alone, + /boot). After: stock restored.
+
+== 2026-12-22 07:18:07 lapbsw: fix kernel fc554d93 bfs 3fb0accc fat 0173508a
+stock: ea0c935c 8d4446d7 e0d219b7 
+USB disk /dev/disk/usb/0/0/raw, partition /dev/disk/usb/0/0/0
+block size 2048, size 2000398933504, system Be File System
+initialize: No error
+commit: No error
+block size 2048, size 2000398933504, system Intel Partition Map
+partition 0: offset 1048576 size 8589934592 type FAT 32-bit, LBA-mapped path /dev/disk/usb/0/0/0
+brw-r--r-- 1 user root 8589934592 Dec 22 07:18 /dev/disk/usb/0/0/0
+== base (stock 3365)
+checkfs /boot exit 0
+        592478 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1897550 blocks could be freed
+	files		532249
+	directories	50316
+	attributes	6259
+	attr. dirs	3607
+	indices		47
+	direct block runs		585556 (40.86 GiB)
+	indirect block runs		1466 (in 82 array blocks, 32.83 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+-- base on /boot (BFS, NVMe)
+filled and freed 1024 MiB of 0xAA
+round 1 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 1 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 2 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 2 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 3 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 3 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 4 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 4 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 5 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 5 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 6 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 6 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 7 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 7 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 8 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 8 B pwrite past end: Interrupted system call, size 0, non-zero bytes in the gap 0 (first at -1)
+round 9 A ftruncate: ok, size 536870912, non-zero bytes 265629625 (first at 87687168)
+round 9 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 10 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 10 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+FATGAP-END
+filled and freed 1024 MiB of 0xAA
+B round 1: write returned 1048576, size 2097152, non-0x55 bytes 1048576 (first at 1048576) WRONG
+B round 2: write returned 1048576, size 2097152, non-0x55 bytes 1048576 (first at 1048576) WRONG
+B round 3: write returned 1048576, size 2097152, non-0x55 bytes 1048576 (first at 1048576) WRONG
+A round 1: 40 appends of 16 MiB: reported 671088640, size 671088640, EINTR 0, short 0, other errors 0, non-0x55 bytes 0 (first at -1) OK
+A round 2: 40 appends of 16 MiB: reported 671088640, size 671088640, EINTR 0, short 0, other errors 0, non-0x55 bytes 0 (first at -1) OK
+A round 3: 40 appends of 16 MiB: reported 671088640, size 671088640, EINTR 0, short 0, other errors 0, non-0x55 bytes 0 (first at -1) OK
+A round 4: 40 appends of 16 MiB: reported 671088640, size 671088640, EINTR 0, short 0, other errors 0, non-0x55 bytes 0 (first at -1) OK
+A round 5: 40 appends of 16 MiB: reported 671088640, size 671088640, EINTR 0, short 0, other errors 0, non-0x55 bytes 0 (first at -1) OK
+FATWR-END
+OW round 1: 20000 random 4 KiB overwrites 0.024 s, 20000 1-byte overwrites at 0 0.014 s, size 67108864 OK
+OW round 2: 20000 random 4 KiB overwrites 0.027 s, 20000 1-byte overwrites at 0 0.014 s, size 67108864 OK
+OW round 3: 20000 random 4 KiB overwrites 0.025 s, 20000 1-byte overwrites at 0 0.014 s, size 67108864 OK
+FATOW-END
+PACKED fc554d93 3fb0accc 0173508a 
+[system] Done.
+Refreshing repository "Renku" failed: Connection refused
+    upgrade package haiku-r1~beta6_hrev60072_3365-1 to r1~beta6_hrev60072_3365-9732 from local file
+== fix loaded: fc554d93 3fb0accc 0173508a 
+checkfs /boot exit 0
+        592484 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1897550 blocks could be freed
+	files		532253
+	directories	50318
+	attributes	6259
+	attr. dirs	3607
+	indices		47
+	direct block runs		585569 (40.94 GiB)
+	indirect block runs		1466 (in 82 array blocks, 32.83 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+-- fix on /boot (BFS, NVMe)
+filled and freed 1024 MiB of 0xAA
+round 1 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 1 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 2 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 2 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 3 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 3 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 4 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 4 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 5 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 5 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 6 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 6 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 7 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 7 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 8 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 8 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 9 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 9 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+round 10 A ftruncate: ok, size 536870912, non-zero bytes 0 (first at -1)
+round 10 B pwrite past end: ok, size 536870913, non-zero bytes in the gap 0 (first at -1)
+FATGAP-END
+filled and freed 1024 MiB of 0xAA
+B round 1: write returned 1048576, size 1048576, non-0x55 bytes 0 (first at -1) OK
+B round 2: write returned 1048576, size 1048576, non-0x55 bytes 0 (first at -1) OK
+B round 3: write returned 1048576, size 1048576, non-0x55 bytes 0 (first at -1) OK
+A round 1: 40 appends of 16 MiB: reported 671088640, size 671088640, EINTR 0, short 0, other errors 0, non-0x55 bytes 0 (first at -1) OK
+A round 2: 40 appends of 16 MiB: reported 671088640, size 671088640, EINTR 0, short 0, other errors 0, non-0x55 bytes 0 (first at -1) OK
+A round 3: 40 appends of 16 MiB: reported 665583616, size 665583616, EINTR 0, short 1, other errors 0, non-0x55 bytes 0 (first at -1) OK
+A round 4: 40 appends of 16 MiB: reported 671088640, size 671088640, EINTR 0, short 0, other errors 0, non-0x55 bytes 0 (first at -1) OK
+A round 5: 40 appends of 16 MiB: reported 671088640, size 671088640, EINTR 0, short 0, other errors 0, non-0x55 bytes 0 (first at -1) OK
+FATWR-END
+OW round 1: 20000 random 4 KiB overwrites 0.025 s, 20000 1-byte overwrites at 0 0.014 s, size 67108864 OK
+OW round 2: 20000 random 4 KiB overwrites 0.025 s, 20000 1-byte overwrites at 0 0.014 s, size 67108864 OK
+OW round 3: 20000 random 4 KiB overwrites 0.049 s, 20000 1-byte overwrites at 0 0.786 s, size 67108864 OK
+FATOW-END
+== revio after 11 min
+== fat-alone 07:24:57
+   FAT free: start 523257 min 261111 samples 30
+   uts-fat-alone-fat.log: skipped: 0;passed: 2: revio (2);failed: 0;
+== fat-and-boot 07:30:50
+   FAT free: start 392184 min 130039 samples 27
+   uts-fat-and-boot-boot.log: skipped: 0;passed: 2: revio (2);failed: 0;
+   uts-fat-and-boot-fat.log: skipped: 0;passed: 2: revio (2);failed: 0;
+UTS-END
+PANIC lines: 0
+512 bytes copied, 0.101083 s, 5.1 kB/s
+Refreshing repository "Renku" failed: Connection refused
+    upgrade package haiku-r1~beta6_hrev60072_3365-9732 to r1~beta6_hrev60072_3365-1 from local file
+== back to: ea0c935c 8d4446d7 e0d219b7 
+/dev/disk/usb/0/0/raw fstest again: 0
+fstest 1SFBEGIB 1
+ 07:38:26  up  0:01,  0 users,  load average: 0.05, 0.02, 0.01
+checkfs /boot exit 0
+        592474 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1897550 blocks could be freed
+	files		532243
+	directories	50318
+	attributes	6259
+	attr. dirs	3607
+	indices		47
+	direct block runs		585544 (40.94 GiB)
+	indirect block runs		1466 (in 82 array blocks, 32.83 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)

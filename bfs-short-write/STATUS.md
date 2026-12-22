@@ -133,3 +133,13 @@ allocated, 0 already set), no panic. Copies: fix 342/10 bad and 274/24 bad, base
 "No space left on device" from cp (disk full by the load), none with a silent mismatch. base2 (without the fix) hung
 after 8 min: the known vfs-notifier-vnode-free deadlock (I/O notifier thread frees a deleted file and waits for the
 journal), not this change; capture in that folder. checkfs /boot exit 0 after the reset.
+
+## Laptop (real hardware) A/B, 2026-12-22 (evidence/laptop-ab-2026-12-22.txt)
+Fix files proven loaded by md5 (kernel fc554d93, bfs 3fb0accc, fat 0173508a); stock ea0c935c 8d4446d7 e0d219b7 back
+after. On /boot (NVMe BFS). Stock: fatgap round 9 A, the ftruncate grow left 265629625 non-zero bytes (old disk data,
+first at 87687168) in the file; round 8 B EINTR; fatwr B 3/3 WRONG (short write reported 1 MiB, size 2 MiB, 1 MiB
+not written). Fix: fatgap 10/10 A and B clean, fatwr B 3/3 OK (size follows what was written), fatwr A 5/5 OK (one
+reported short append, size matches it), fatow 3/3 OK. revio with the fix: FAT alone and FAT + /boot passed 2/2 each,
+0 PANIC lines. checkfs /boot exit 0 before, on the fix and after the restore (0 not allocated, 0 already set;
+"1897550 could be freed" the same each time: the laptop's state). No checkfs right after the load (#1511 caveat).
+Open before a PR: PR.md, duplicate re-check, #1495 and #1772 merged (or the stack noted).
