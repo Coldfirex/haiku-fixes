@@ -668,3 +668,6 @@ fixed; check RenkuOS/Haiku/forks first. Likely direction: defer the final put_vn
 
 ## stress-ng runs sometimes end after 1 s instead of -t 60 right after boot (found 2026-12-22, bfs-reset)
 Seen on stock 3365 on the laptop (1 of 10 boots) and with the #1809 kernel (laptop 2 of 12, VM 108 once): `stress-ng --fifo 2 --pipe 2 -t 60` as the first run after boot; every instance exits after 1 bogo op and reports success, wall clock confirms ~1 s. Logs in submitted/fifo-time-usecs/STATUS (2026-12-22 15:36). Not looked at yet (clock step after boot vs. stress-ng's time check). Not claimed.
+
+## #1801 review: deselect on shared and just-polled disconnected descriptors (bfs-reset, 2026-12-22)
+12akakor requested changes on #1801 (vfs-deselect-disconnected): (1) after dup()/fork() several slots share one descriptor; disconnect_mount_or_vnode_fds() deselects only the first slot, later slots are skipped as "already disconnected" and put_fd() may close the object early; (2) select_fd() drops the context lock around the select hooks and only rechecks the slot, so an info can be added after the disconnect (#1558 lacks that check too). Suggested order: #1558 first, #1801 on top. CLAIMED by bfs-reset, branch vfs-deselect-disconnected (rework stacked on #1558 vfs-disconnected-fd-close). Record: submitted/vfs-deselect-disconnected/STATUS.
