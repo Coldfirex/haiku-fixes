@@ -143,3 +143,12 @@ reported short append, size matches it), fatow 3/3 OK. revio with the fix: FAT a
 0 PANIC lines. checkfs /boot exit 0 before, on the fix and after the restore (0 not allocated, 0 already set;
 "1897550 could be freed" the same each time: the laptop's state). No checkfs right after the load (#1511 caveat).
 Open before a PR: PR.md, duplicate re-check, #1495 and #1772 merged (or the stack noted).
+
+## SUPERSEDED 2026-12-22: alan-be's fix goes up instead (no PR from this folder)
+Same bug as alan-be's bfs-short-growing-write 8eb2fb19bd (private report by Akakor on #1658; the user decided that fix
+goes up as a public PR with Reported-by Akakor). Diff comparison: bfs_write_stat FillGapWithZeros hunk identical; both cut
+a short growing write back to the end of what was written. Theirs also takes the size back to the old size on an error
+while fGapLock is held (readers never see the new size before the abort), which this one left to the abort. This one
+also turned a part-written-then-failed file_cache_write() into a partial count (POSIX), outside the reported bug:
+offered to alan-be, their call. The reproducers (fatgap, fatwr, fatow) and the evidence here (VM 110 / VM 109 soaks,
+laptop A/B) are offered for reuse on their branch.
