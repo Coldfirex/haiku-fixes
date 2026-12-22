@@ -630,3 +630,8 @@ while it is used (setup script vm101.sh).
 ## Media checker panic on diskimage unregister of a mounted image (bfs-reset, 2026-12-22)
 - VM 110 x86_64, main kernel 4e920a21cf (+ #1656 test bfs): `diskimage unregister` and `rm` of an image whose BFS volume was still mounted (unmount had failed "busy") -> KDL in thread "media checker": NULL deref at `KPartition::UninitializeContents+0xc3` <- `KDiskDevice::UninitializeMedia` <- `KDiskDeviceManager::_CheckMediaStatus`.
 - Not checked on stock yet; needs a crash-capable VM (not VBox). Check RenkuOS/Haiku PRs and tickets first.
+
+## BFS InodeAllocator::Keep(): publish_vnode() failure leaks the Inode (bfs-reset, 2026-12-22)
+- Found by alan-be in review of the mkfs fail_io sweep (t248). In `Keep()`, after `publish_vnode()` fails, `fTransaction` and `fInode` are still set to NULL, so `~InodeAllocator()` neither frees the inode's block in the transaction nor deletes the `Inode`; the VFS frees only its own vnode. Possible fix: return before clearing the members when `publish_vnode()` fails, so the destructor cleans up (check that `remove_vnode()` on an unpublished ID is harmless, and the listener removal).
+- When it happens: `publish_vnode()` fails on low memory or "vnode already exists" (a leaked removed vnode, the case #1656 fixes). Separate PR after #1656 and #1767 (alan-be's 0578470d77 makes `Inode::Create()` check `Keep()`'s result); the change sits next to #1656's `fCreatedInTransaction` hunk, so stack it on #1656 or wait for its merge.
+- Haiku has the same code. Needs a fault injection (publish_vnode forced to fail) for the A/B.
