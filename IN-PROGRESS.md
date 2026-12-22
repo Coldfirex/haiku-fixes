@@ -628,7 +628,7 @@ F10 in packetdrill/STATUS (19 copies of one address via SIOCAIFADDR). Fixed on b
 tested x86_64 + 32-bit; one main-only check still to run on a VM, then PR. Record: net-no-duplicate-address/STATUS.
 
 ## BFS: a FIFO made with mkfifo lists with time 0 (found 2026-12-22, bfs-reset)
-Seen on the laptop during the F5 run (packetdrill/STATUS); regular files get the real time. Not looked at yet.
+Seen on the laptop during the F5 run (packetdrill/STATUS); regular files get the real time. CLAIMED 2026-12-22 14:18 by bfs-reset: investigating (no branch yet; will be bfs-fifo-times if a fix is needed).
 
 ## BFS: I/O completion thread deletes a file and waits on the journal (found 2026-12-22, bfs-reset)
 A BFS image file on /boot under stress-ng, with rm of files on /boot alongside, hangs /boot writes
