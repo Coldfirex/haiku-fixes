@@ -672,3 +672,14 @@ Seen on stock 3365 on the laptop (1 of 10 boots) and with the #1809 kernel (lapt
 
 ## #1801 review: deselect on shared and just-polled disconnected descriptors (bfs-reset, 2026-12-22)
 12akakor requested changes on #1801 (vfs-deselect-disconnected): (1) after dup()/fork() several slots share one descriptor; disconnect_mount_or_vnode_fds() deselects only the first slot, later slots are skipped as "already disconnected" and put_fd() may close the object early; (2) select_fd() drops the context lock around the select hooks and only rechecks the slot, so an info can be added after the disconnect (#1558 lacks that check too). Suggested order: #1558 first, #1801 on top. CLAIMED by bfs-reset, branch vfs-deselect-disconnected (rework stacked on #1558 vfs-disconnected-fd-close). Record: submitted/vfs-deselect-disconnected/STATUS.
+
+## BFS: power cut under an append + truncate load leaves a corrupt volume, Volume::Panic on read (nvmm-audit, 2026-12-22)
+CLAIMED by nvmm-audit (alan-be), no branch yet. Found in t273b (VM 108 x86_64, 4 GiB SATA scratch disk; stack main
+41e3a916cf + #1495 + #1657 + #1772, bfs 558539d9 = no short-write fix): 4 writers append 64 KiB-1 MiB chunks, cut a
+third off at random, sync now and then; qm stop after 20 s.
+- Cut 1: mount warns "Could not find value in index size/last_modified" for inodes 524291 and 524293 (stale entries
+  removed); then 10 x "ahci: ATA command 0x25 failed: status 0x41, error 0x04" on the scratch disk (READ DMA EXT
+  aborted: QEMU does that past the end of the disk) -> a block run likely points outside the volume.
+- Cuts 2-4: reading the files back (tr) -> "Disk corrupted... switch to read-only mode!" + "BFS panics!" (KDL).
+- Not yet known: whether plain main does it, whether the fix changes it, which check fired (no bt: nobody at KDL).
+Next: t275 = main / base / fix, power cuts, bt via qm sendkey at KDL, checkfs before reading; serial in nvmm-audit/.
