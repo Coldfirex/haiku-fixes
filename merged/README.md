@@ -300,3 +300,5 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | page-writer-unwritable-rest | [1593](https://github.com/RenkuOS/Source/pull/1593) | `214b515a` | kernel/vm: page writer rests when it can write nothing |
 | nvme-lost-completion | [1678](https://github.com/RenkuOS/Source/pull/1678) | `193b57ad` | nvme_disk: keep ASPM off on the SK hynix PC300, and read a register before giving up on an interrupt |
 | nvme-qpair-phys-addr-import | [1759](https://github.com/RenkuOS/Source/pull/1759) | `cc50fe73` | Upstream Haiku import: nvme (f1a3959524) |
+| bfs-new-inode-abort | [1656](https://github.com/RenkuOS/Source/pull/1656) | `6a9177bf` | bfs: remove a new inode when its transaction is aborted |
+| bfs-log-flush-before-start | [1717](https://github.com/RenkuOS/Source/pull/1717) | `88374a7e` | bfs: flush the drive cache before moving the log start |

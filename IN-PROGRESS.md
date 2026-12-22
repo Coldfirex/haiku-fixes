@@ -175,7 +175,7 @@ Handed over by the PR watcher (user request: part of the disk/USB hangs, but
 only after the fixes it needs). Order:
 1. Submitted, waiting to merge (keep green; the PR watcher rebases #1718):
    #1592 block-cache-failed-read
-   (perf-scaling), BFS chain #1495 -> #1563 -> #1717 -> #1718,
+   (perf-scaling), BFS chain #1495 -> #1718 (#1563 merged 2026-12-21, #1717 merged 2026-12-22),
    #1774 page-writer-failed-writes (nvmm-audit; opened 2026-12-21, rebased onto main after #1593 merged on 2026-12-21; overlaps
    vm_page_writer.cpp with #1757, see its STATUS),
    #1779 file-cache-disable-endless-flush (nvmm-audit, stacked on #1774; opened 2026-12-21).
