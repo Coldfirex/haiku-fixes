@@ -43,5 +43,6 @@ written and deleted first:
 - fix: BAD 0 (A 20/20, B 10/10, C 10/10 ok); bfsleak exit 0; checkfs exit 0 (0/0/0).
 - both: 0 panics (serial); rollback to stock 3365 verified.
 - both, on the remount for checkfs: "bfs: volume reports 4201 used blocks, correct is 4364", same numbers with and
-  without the fix: not from this change (to look at separately).
+  without the fix: not from this change; the known drift after aborted transactions (the 0x02 fill ends in
+  ENOSPC), IN-PROGRESS.md "BFS: used-blocks count drifts", fixed by #1495.
 Next: 32-bit (t255, VM 109, queued), then stress-ng soaks, power cuts, laptop USB.
