@@ -167,9 +167,9 @@ Owner since 2026-12-19: nvmm-audit (alan-be), handed over by the PR watcher.
 Handed over by the PR watcher (user request: part of the disk/USB hangs, but
 only after the fixes it needs). Order:
 1. Submitted, waiting to merge (keep green; the PR watcher rebases #1718):
-   #1593 page-writer-unwritable-rest, #1592 block-cache-failed-read
+   #1592 block-cache-failed-read
    (perf-scaling), BFS chain #1495 -> #1563 -> #1717 -> #1718,
-   #1774 page-writer-failed-writes (nvmm-audit, stacked on #1593; opened 2026-12-21; overlaps
+   #1774 page-writer-failed-writes (nvmm-audit; opened 2026-12-21, rebased onto main after #1593 merged on 2026-12-21; overlaps
    vm_page_writer.cpp with #1757, see its STATUS),
    #1779 file-cache-disable-endless-flush (nvmm-audit, stacked on #1774; opened 2026-12-21).
    32-bit joint trees need perf-scaling's block-cache-unused-write-assert v3 (main + #1593 + #1657
