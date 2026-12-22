@@ -343,3 +343,14 @@ checkfs exit 0 on the scratch (0/0/0) and on /boot. 24 bad copies on the scratch
 device" (the small scratch filled; same as the earlier soaks). Stock 3365 restored after (ea0c935c 8d4446d7 e0d219b7),
 checkfs /boot exit 0. Evidence: evidence/laptop-fix-bfslite-2026-12-22.txt, evidence/lapbfslite-remote.sh.
 VM 110 A/B (3 runs each) running.
+
+## VM 110 x86_64 A/B, 3 runs each, 2026-12-22: no hang on either side (evidence/vm110-ab-6runs-2026-12-22.txt)
+Base = the build that hung in bsl2 base2 (main 4e920a21cf + #1495 + #1657 + #1772 + block cache v3: kernel fc554d93,
+bfs 04ef8464, fat 0173508a); fix = base + this change (kernel 82b8fd3b, bfs 427e44eb, fat a7523cd4). Each proven
+loaded by md5 after the reboot. bfslite (4 x 300 s, BFS scratch + /boot), fix first. All 6 runs ran to the end (22-26
+min): panics 0, serial log 0 PANIC in 5143 lines, checkfs exit 0 (scratch after remount, /boot) every run. Bad copies
+8-12 per run, each with a "No space left on device" (full scratch), on both sides.
+Result: the base did not hang in 3 runs (so far 1 hang in 5 base runs of this load); the A/B does not show the fix
+working, only that it changes nothing else (with the laptop: 5 clean fix runs). Next: a targeted reproducer that makes
+the circle likely (FillGapWithZeros under the journal while removed-but-open files see their last I/O finish), before
+the PR. Not opening a PR on the soak alone.
