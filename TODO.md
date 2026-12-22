@@ -238,17 +238,6 @@ a retry, and net_server spun. Restarting net_server 10 times did not
 reproduce it. Probably not the DHCP deadlock (#1130): that one leaves the
 threads waiting, not spinning. Not investigated (on request).
 
-## setsockopt: MCAST_* options always fail with EINVAL
-
-Found 2026-11-30 while testing ipv4-multicast-refs. _user_setsockopt()
-(src/system/kernel/fs/socket.cpp) copies the value into a
-MAX_SOCKET_OPTION_LENGTH (128) byte buffer and returns B_BAD_VALUE for
-anything longer. struct group_req is 136 bytes on x86_64 and
-group_source_req is larger, so MCAST_JOIN_GROUP, MCAST_LEAVE_GROUP and the
-source variants (RFC 3678) can never be used from userland, IPv4 and IPv6.
-Same in Haiku master; _user_getsockopt has the same limit. Likely fix:
-raise the limit to at least sizeof(struct group_source_req).
-
 ## HaikuWebKit: synchronous XMLHttpRequest can freeze WebPositive for good
 
 Found 2026-12-01 on the VM (haikuwebkit 1.10.0-2) with
@@ -476,6 +465,16 @@ use-after-free). Open janos PRs in the same file: #1194 (RFC 3678 joins), #1129 
 - Clue (C5/F2/B6 syslogs): failing runs log exactly one 'virtio_net: acquire_sem(rxDone) failed (Bad semaphore ID)'
   (device closed) and then no teardown; later deletes have no effect, joins keep working. Removal gets stuck after
   the device close. Next: Alt+SysRq+D via Proxmox sendkey + vga=std screenshot (snap108.sh) for thread backtraces.
+
+## DriveSetup: full control with the keyboard only (user request, 2026-12-21)
+On a first install the mouse or trackpad may not work (the user has had that happen), and DriveSetup is
+where the install disk gets partitioned and initialized. Every step must work from the keyboard alone:
+moving through the disk and partition list, opening the Disk/Partition menus and their items, the
+Initialize/Create/Format dialogs (fields, popups such as the file system and block size, OK/Cancel),
+the confirmation alerts, and back again. To do: try it keyboard-only on a VM from the install media
+(Installer -> "Set up partitions..." too), list every step that needs a mouse, check Haiku and RenkuOS
+PRs and tickets for existing work first, then fix (focus, keyboard navigation, shortcuts, default
+buttons). Not started; no owner.
 
 ## ShowImage: possible speed-ups (measured 2026-12-09, laptop i7-7700HQ, libjpeg-turbo 3.1.4.1, files in cache)
 - Cold open: 2 MP 0.1 s, 12 MP 0.27 s, 48 MP 0.8 s. App start ~50 ms; JPEG decode is most of it (~100 Mpx/s,
