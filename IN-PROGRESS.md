@@ -641,3 +641,16 @@ bfs iterative_io_finished_hook -> put_vnode; when that is the last reference to 
 bfs_remove_vnode starts a transaction there and blocks on the journal lock, while the lock holder waits
 for I/O that only this thread completes. Details in submitted/bfs-no-early-block-reuse/STATUS. Not
 fixed; check RenkuOS/Haiku/forks first. Likely direction: defer the final put_vnode out of the hook.
+
+## perf-scaling (4b00da) active items, claimed 2026-12-22 (CLAIM BEFORE CODING rule)
+- vfs-notifier-vnode-free (hf vfs-notifier-vnode-free/, branch vnf2 bc1b26ef17 on main 4e920a21cf): scsi notifier frees
+  a vnode and waits for the BFS journal; fix = put_vnode_async in the iterative I/O finished hook. Laptop fix run clean;
+  VM 110 A/B running; then 32-bit, PR.
+- bfs-index-walk-error (hf bfs-index-walk-error/, branch bfs-index-walk-error 736e5696ff on main 41e3a916cf): #1614
+  review follow-up (a failed index walk must not fail the update). Soak open, then PR.
+- bfs-aborted-remove (#1572, open; hf submitted/bfs-aborted-remove/): rebased + review change pushed 2026-12-22 (a3bfda9670).
+- block cache v3 (block_cache: do not drop the lock to reuse or free an unused block, 49f1d4bbb8; hf
+  block-cache-unused-write-assert/): PR not opened yet.
+- fat-cluster-double-free (66a8e8173c), fat-fsync-nested-read-deadlock, fat-hdd-write-eio (hf folders of those names):
+  parked behind the items above; owner perf-scaling.
+- bfs-short-write: SUPERSEDED by alan-be's bfs-short-growing-write (see the BFS short write entry above); no work here.
