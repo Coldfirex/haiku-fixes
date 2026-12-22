@@ -23,6 +23,16 @@ Rebased on main 4015550761, which can grow a mounted volume (#965). `Volume::Gro
 - `grow_test.sh` from #965 with 1, 2 and 4 KiB blocks, main with all 11 of my open BFS PRs merged: all files identical, growing and the refusals as expected.
 - Running kernel, x86 gcc2 VM, main and main with these 11 PRs: a mounted volume grown from 1 GiB to 9 GiB, files written and compared, then `stress-ng` filerace, dir, rename and metamix: no failure, `checkfs` clean before and after mounting it again. The wrong count did not occur there with main either, so this run only shows that the change does no harm.
 
+## Update after review (2026-12-22)
+
+KevinAdams05 found that the log check refused intact volumes. `Volume::Initialize()` puts the log right after the block bitmap and lets it run on into the next allocation group, while `is_run_in_volume()` wanted every run to end in its group: with 1 KiB blocks, a volume of 480 to 512 GiB (and the 32 GiB below each further 512 GiB), and with 2 KiB blocks, one of 1,920 to 2,048 GiB, did not mount, and mkfs failed on it. Now only the log's start must lie in its group; its end is checked against the end of the volume, as before. The root and index runs still have to end in their group. `grow_super_block()` (from #965) moves only the log's start, within its group, and its `IsValid()` call goes through the same check, so it no longer refuses these volumes either. The fix is folded into the first commit; the second is unchanged.
+
+Tested with sparse disks of 500 GiB (1 KiB blocks) and 2,000 GiB (2 KiB blocks) on both x86_64 (main 88374a7ef7 kernel, VM on SSD) and x86 gcc2 (built on the VM, VM on a spinning disk), each with main's bfs, this version, and the version before it; every bfs proven loaded by its md5. On both disks the log starts at block 64,001 of group 0 and runs 4,096 blocks into group 1.
+- main: mkfs, mount, about 550 MiB (x86_64) or 230 MiB (x86 gcc2) written, remount, `checkfs -c`: clean, exit 0.
+- the version before: the volumes do not mount ("invalid superblock!") and mkfs fails ("Initializing volume failed"), on both architectures.
+- this version: the volumes main made mount; mkfs, write, remount, `checkfs -c` exit 0 on both disks and on a 4 GiB one. Damaged log fields written into the super block of the 500 GiB volume and refused: start in the last group past the volume's end, group = number of groups, group -1, start 0 (inside the bitmap), length 65,535 (over the root directory), `log_start` 2^31-1, `log_end` -5. A log length of 0 is not refused (neither before): the journal does not replay it and the volume is mounted read-only. After restoring the super block the volume mounts again with the same data and `checkfs -c` exit 0.
+- No panics on either architecture.
+
 ## Found by / Other systems
 
 - **Found by:** fuzzing BFS images with `bfs_shell` built with AddressSanitizer and UBSan (bfsfuzz, 80000 damaged images per final build); then confirmed with the running kernel's bfs on the same images (VM 108 x86_64, VM 109 x86_gcc2).
@@ -56,4 +66,5 @@ On current main (ee10160f62) with all 20 BFS fixes, kernel from the nightly hrev
 Assisted-by: Claude Opus 5.5
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
 
