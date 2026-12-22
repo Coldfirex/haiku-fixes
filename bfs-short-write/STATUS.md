@@ -34,3 +34,10 @@ The fix makes aborts (failed ftruncate fill) and frees (shrink after a short wri
 at once. My #1495 (approved, MERGEABLE) restores that info on abort and names the same assertion.
 => This change depends on #1495. Restacked: bsw2-base = main + #1495 (3d2c3855e0), bsw2-fix = + fix (b4b4ab1966).
 Re-running VM 109 on the stack. The unstacked VM 110 x86_64 run (bsw-110) is still going.
+
+## VM 110 x86_64, unstacked (main 4e920a21cf vs + fix), 2026-12-21 (evidence/vm110-unstacked-*)
+Base (2 runs): fatgap ftruncate returned 0 with 1 MB to 422 MB of old disk data in 12 of 20 rounds; fatwr B 6/6
+WRONG; A one round WRONG (short write, 11796480 bytes old data); overwrites 0.023-0.032 s / 0.011-0.013 s.
+checkfs /boot exit 0.
+Fix: 2/2 PANIC within 1 min, the same ASSERT BlockAllocator.cpp:484 via _ShrinkStream. Confirms the #1495 dependency.
+Stacked x86_64 run (VBox build bsw2, VM 110 bsw2-110.sh) started.
