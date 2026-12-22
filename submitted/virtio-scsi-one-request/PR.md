@@ -1,3 +1,4 @@
+<!-- POSTED 2026-12-22 as #1817, branch virtio-scsi-one-request 0c26036d05. -->
 virtio_scsi: take one request at a time
 
 With two disks on one virtio-scsi controller (two LUNs, or two targets), all I/O to both disks can stop for good under load. The machine stays up and answers on the network, but every process using either disk waits forever.

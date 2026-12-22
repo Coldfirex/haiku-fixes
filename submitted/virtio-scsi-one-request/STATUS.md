@@ -74,3 +74,7 @@ Next: t253 32-bit (VM 109, queued): stock vs fix virtio_scsi on stock 3092, LUN 
 - §3 Tier 1: x86_64 (t250/t251) and x86 gcc2 built on the VM (t253 runs 3, 5, 6; t274/t274b speed).
 - §9: no error path/lock/lifetime/width/ABI change; reproduction described.
 Ready: PR.md written; open the PR.
+
+## Submitted 2026-12-22 as RenkuOS/Source#1817
+Branch Coldfirex:virtio-scsi-one-request = 0c26036d05 (on main 4e920a21cf; merges cleanly on b2f4bd0324). Body = PR.md
+without the title line.
