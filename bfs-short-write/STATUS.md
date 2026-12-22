@@ -22,3 +22,15 @@ Duplicate check: see IN-PROGRESS.md (none).
 ## Tests (running)
 VBox build (kernel + bfs + fat from main and main + fix), VM 110 x86_64 bsw-110.sh: BFS scratch, fatgap 10 + fatow 3
 + fatwr, 2 runs each, nohup + poll + KDL capture, full serial log kept. VM 109 x86_gcc2 bsw-109.sh: the same, once each.
+
+## VM 109 x86_gcc2, unstacked (main 4e920a21cf vs + fix), 2026-12-21
+Base: fatgap round 1 ftruncate left 234116769 bytes of old data (the bug; other rounds clean, 0 EINTR returned),
+fatwr B 3/3 WRONG, A 5/5 OK (no write was cut short). checkfs /boot 0/0.
+Fix: PANIC within 1 min (evidence/panic-32bit-unstacked-*): ASSERT BlockAllocator.cpp:484 in AllocationGroup::Free
+<- _ShrinkStream <- SetFileSize <- the new shrink in WriteAt (fatwr A, 16 MiB append at 496 MiB cut short).
+Cause: an aborted transaction restores the bitmap but not the groups' in-memory info (first free, free count, largest
+free range); a later allocation then leaves the largest-range hint covering allocated blocks, and freeing them asserts.
+The fix makes aborts (failed ftruncate fill) and frees (shrink after a short write) much more common, so it hits it
+at once. My #1495 (approved, MERGEABLE) restores that info on abort and names the same assertion.
+=> This change depends on #1495. Restacked: bsw2-base = main + #1495 (3d2c3855e0), bsw2-fix = + fix (b4b4ab1966).
+Re-running VM 109 on the stack. The unstacked VM 110 x86_64 run (bsw-110) is still going.

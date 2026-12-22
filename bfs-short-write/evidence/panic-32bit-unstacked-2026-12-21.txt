@@ -1,0 +1,33 @@
+PANIC: ASSERT FAILED (../src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp:484): !fLargestValid || start + length <= fLargestStart || start > fLargestStart
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 422 "fatwr" running on CPU 0
+stack trace for thread 422 "fatwr"
+    kernel stack: 0x813a5000 to 0x813a9000
+      user stack: 0x7281b000 to 0x7681b000
+frame               caller     <image>:function + offset
+ 0 813a8ab0 (+  32) 8017780f   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 813a8abc (+  12) 80165042   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 813a8aec (+  48) 800b6140   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 813a8b3c (+  80) 800b7767   <kernel_x86> kernel_debugger_loop(char const*: 0x0 "<NULL>", char const*: 0x801fa700 "åã:Ååﬁ°Å", char*: 0x813a8b8c, int32: -2146731082) + 0x1a7
+ 4 813a8b8c (+  80) 800b7aaf   <kernel_x86> kernel_debugger_internal(char const*: 0x0 "<NULL>", char const*: 0x813a8c0c "å:Å§é:Å", char*: 0x813a8bac, int32: -2146730474) + 0x5f
+ 5 813a8bac (+  32) 800b7e2a   <kernel_x86> panic + 0x2a
+ 6 813a8c1c (+ 112) 81572823   <bfs> AllocationGroup<0xdf3ece60>::Free[clone .localalias] (Transaction&: 0x813a8ea4, uint16: 0x0 (0), int32: 20) + 0x2b3
+ 7 813a8c6c (+  80) 815739a5   <bfs> BlockAllocator<0x82ce6520>::Free(Transaction&: 0x813a8ea4, block_run: 0x13) + 0xb5
+ 8 813a8cdc (+ 112) 81586f95   <bfs> Inode<0xdfcee570>::_FreeStreamArray[clone .localalias] (Transaction&: 0x813a8ea4, block_run*: 0xdfcee620, uint32: 0xc (12), int64: 520093696, long long&: 0x813a8d3c, long long&: 0x813a8d44) + 0x185
+ 9 813a8d6c (+ 144) 8158730e   <bfs> Inode<0xdfcee570>::_ShrinkStream[clone .localalias] (Transaction&: 0x813a8ea4, int64: 520093696) + 0x2fe
+10 813a8dbc (+  80) 81587563   <bfs> Inode<0xdfcee570>::SetFileSize[clone .localalias] (Transaction&: 0x813a8ea4, int64: 536870912) + 0xe3
+11 813a8e4c (+ 144) 8158774a   <bfs> Inode<0xdfcee570>::WriteAt[clone .localalias] (Transaction&: 0x813a8ea4, int64: 520093696, unsigned char const*: 0x42d31000, unsigned long*: 0x813a8f58) + 0x1ba
+12 813a8ecc (+ 128) 81598ca1   <bfs> bfs_write(fs_volume*: 0xdff1bbc0, fs_vnode*: 0xc9d01fa0, void*: 0xdfce4830, int64: 520093696, void const*: 0x42d31000, unsigned long*: 0x813a8f58) + 0xd1
+13 813a8efc (+  48) 80106d99   <kernel_x86> file_write(file_descriptor*: 0xdf747b00, int64: 520093696, void const*: 0x42d31000, unsigned long*: 0x813a8f58) + 0x59
+14 813a8f4c (+  80) 800fa1ad   <kernel_x86> common_user_io(int32: 1121128448, int64: 4311744512, void*: 0x42d31000, uint32: 0x1000000, false) + 0xed
+15 813a8fa8 (+  92) 80168d75   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x813a8fa8 (end = 0x813a9000)
+ eax 0x97          ebx 0x1d6d278      ecx 0x7681a6ec  edx 0x7ba7a114
+ esi 0x1f000000    edi 0x0            ebp 0x7681a718  esp 0x813a8fdc
+ eip 0x7ba7a114 eflags 0x202     user esp 0x7681a6ec
+ vector: 0x63, error code: 0x0
+16 7681a718 (+   0) 7ba7a114   <commpage> commpage_syscall + 0x04
+17 7681ac58 (+1344) 01204e10   </boot/home/nf/fatwr> main + 0x620
+18 7681ac88 (+  48) 01205340   </boot/home/nf/fatwr> _start + 0x40
+19 7681acc8 (+  64) 02323f30   </boot/system/runtime_loader> runtime_loader + 0x134
