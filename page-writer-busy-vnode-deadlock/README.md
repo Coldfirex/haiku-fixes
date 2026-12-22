@@ -37,3 +37,11 @@ fix, 180 s per load):
 The second hang has the call trace of the boot disk's page writer
 (109-second-hang-bt.txt): _PageWriter -> AcquireUnreferencedStoreRef ->
 get_vnode -> dprintf. Step 2 above is confirmed.
+
+## Update 2026-12-22: the fix is #1657, not #1593
+nvmm-audit saw this circle again on VM 108 (x86_64, main 4e920a21cf + #1511 + #1613, 9 BFS volumes under load, 2
+hangs in 3 runs): the merged #1593 (page-writer-unwritable-rest) alone does not break it. That tree lacked
+nvmm-audit's open #1657 (vnode-free-discard), whose KDL shows the same three parts (journal held in WaitIfOverQuota,
+undertaker in bfs_remove_vnode -> Transaction::Start, page writer B_BUSY on removed nodes); #1657 is the fix. AirOS
+breaks it with a timeout on the file_cache WaitIfOverQuota instead. No separate fix planned here; nvmm-audit runs the
+many-disks load with #1657 as more evidence.
