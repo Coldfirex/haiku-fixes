@@ -354,3 +354,15 @@ Result: the base did not hang in 3 runs (so far 1 hang in 5 base runs of this lo
 working, only that it changes nothing else (with the laptop: 5 clean fix runs). Next: a targeted reproducer that makes
 the circle likely (FillGapWithZeros under the journal while removed-but-open files see their last I/O finish), before
 the PR. Not opening a PR on the soak alone.
+
+## Seen on current main, 2026-12-22 16:40 (evidence/vm110-main41e3-hang-2026-12-22.txt)
+VM 110 x86_64, main 41e3a916cf + #1495 + #1657 + #1772 + the bfs index walk-error change (a soak for that change; this
+fix NOT in it), kernel b2647534, bfs 0c4d0cfa. bfslite filerace phase hung after about 5 min, VM otherwise responsive
+(ssh, load 0.07). KDL: "scsi notifier 1" (50): IOSchedulerSimple::_RequestNotifier -> IORequest::NotifyFinished ->
+do_iterative_fd_io_finish -> iterative_io_finished_hook -> put_vnode -> dec_vnode_ref_count -> free_vnode ->
+bfs_remove_vnode -> Transaction::Start -> Journal::Lock, waiting for "bfs journal", held by stress-ng 637 in
+bfs_write -> Inode::WriteAt -> file_cache_write -> vfs_write_pages -> IORequest::Wait. Undertaker (17) and 16 stress-ng
+threads wait for the journal too. Same circle as the 4e920a21cf sighting, now on current main with #1657: the fix is
+still needed. This is the reproduction the PR was waiting for (hang on main without the fix); the 6-run A/B and the
+laptop show the fix changes nothing else. Next: PR.md update with both sightings, then open (both archs: the 32-bit
+run of this fix is in the page writer stack runs above; re-check before opening).
