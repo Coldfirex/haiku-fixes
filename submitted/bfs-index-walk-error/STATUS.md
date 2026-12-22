@@ -36,3 +36,5 @@ REVIEW.md pass (2026-12-22): intake = review finding of #1614 (12akakor), claime
 test on x86_64 VM, x86 gcc2 VM, laptop (real hardware) + this soak; §4 file system: revert plan in PR.md; trailers
 (Assisted-by, Signed-off-by); 80 cols. Duplicate check repeated: none. Merges cleanly with main b2f4bd0324 (Index.cpp
 unchanged since 41e3a916cf). Ready: opening the PR.
+
+## SUBMITTED 2026-12-22 as RenkuOS PR #1819 (head 736e5696ff, base main)

@@ -646,7 +646,7 @@ fixed; check RenkuOS/Haiku/forks first. Likely direction: defer the final put_vn
 - vfs-notifier-vnode-free (hf vfs-notifier-vnode-free/, branch vnf2 bc1b26ef17 on main 4e920a21cf): scsi notifier frees
   a vnode and waits for the BFS journal; fix = put_vnode_async in the iterative I/O finished hook. Laptop fix run clean;
   VM 110 A/B running; then 32-bit, PR.
-- bfs-index-walk-error (hf bfs-index-walk-error/, branch bfs-index-walk-error 736e5696ff on main 41e3a916cf): #1614
+- bfs-index-walk-error (#1819 open, hf submitted/bfs-index-walk-error/, 736e5696ff): #1614
   review follow-up (a failed index walk must not fail the update). Soak open, then PR.
 - block cache v3 (block_cache: do not drop the lock to reuse or free an unused block, 49f1d4bbb8; hf
   block-cache-unused-write-assert/): PR not opened yet.
