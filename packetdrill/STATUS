@@ -28,3 +28,44 @@ Plan:
 4. Same scripts on Linux (VM 101 local mode) as the reference.
 
 Log:
+
+2026-12-21 (evening), bfs-reset:
+- Base changed: google/packetdrill master (953fe85, 2026-12-07) no longer builds
+  on any non-Linux system (platforms.h uses u8/u16 before types.h defines them;
+  packetdrill.h includes <sys/epoll.h> unconditionally). The maintained BSD fork
+  is nplab/packetdrill (Michael Tuexen; FreeBSD, NetBSD, OpenBSD, macOS,
+  Solaris; last merge be0a3b9 2026-12-19); freebsd-net/tcp-testsuite is
+  written for it. The port is on nplab master be0a3b9.
+- Port (local branch "renkuos" in the session scratch clone pd3; diff kept in
+  packetdrill/port/ when it settles): platform block (USE_LIBPCAP, TUN_DIR,
+  IPPROTO_IPIP/GRE, IFF_RUNNING), Makefile.Haiku (-std=gnu17: types.h defines
+  bool/true/false, keywords in C23 = gcc 15 default), symbols_haiku.c (NetBSD
+  table, every entry under #ifdef), own create_device() (ifconfig tun/N up
+  creates /dev/tun/N; bare IP packets like Linux), addresses via
+  SIOCAIFADDR/SIOCDIFADDR (ifconfig replaces the first address instead of
+  adding one), route with interface + prefixlen + gw, is_thread_sleeping()
+  via get_thread_info(), no sched_setscheduler()/mlockall() (missing in
+  RenkuOS, skipped like macOS).
+- Builds clean (-Werror) on the VirtualBox VM (x86_64, gcc 15.3, 3365) with
+  libpcap_devel installed. First script runs end to end: close-fin.pkt got
+  through handshake, data and FIN, failed only on FreeBSD's advertised window
+  (1026 expected, RenkuOS 255): buffer size, not an RFC difference.
+
+Findings so far (RenkuOS; each needs its own check against PRs/Haiku first):
+F1 SIOCSIFFLAGS (and B_SOCKET_SET_ALIAS, SIOCSIFADDR/NETMASK/BRDADDR/DSTADDR,
+   SIOCDIFADDR) fail with EINVAL from a 3-argument ioctl(): Interface::Control()
+   (stack/interfaces.cpp:898, 934, 1027) requires length == sizeof(ifreq),
+   but RenkuOS makes the length optional (unistd.h _IOCTL3 passes 0) and
+   datalink.cpp:140 treats 0 as "not given". Portable code (packetdrill,
+   BSD/Linux ports) cannot bring an interface up. Same code in Haiku master.
+F2 After a few packetdrill runs on the VirtualBox VM: getifaddrs() fails with
+   ENOBUFS for good and "ifconfig tun/0" fails ("General system error").
+   Lead: device_interfaces.cpp:442 ignores uninit_device()'s result;
+   tunnel_uninit() returns EBUSY while /dev/tun/N is open and frees nothing,
+   so the tunnel device stays (gDevices, devfs) after its interface is gone,
+   and tunnel_init() then fails EEXIST. Not yet reproduced from a clean boot
+   (all Proxmox VMs booked; VirtualBox VM is not rebooted by rule, state left
+   as is). Next: hold /dev/tun/0 open, delete the interface, re-add, getifaddrs.
+F3 route(8): no CIDR (needs prefixlen), "delete" needs the interface AND the
+   gateway, and the exit status is 0 when add/delete fail. Tool behaviour;
+   minor.
