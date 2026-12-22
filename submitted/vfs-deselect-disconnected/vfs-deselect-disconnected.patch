@@ -1,0 +1,95 @@
+From 2b559f86176803e33667db30118893913fa0c4a1 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 21 Dec 2026 23:52:24 -0600
+Subject: [PATCH] vfs: deselect a descriptor when it is disconnected
+
+Closing a descriptor that had been disconnected while poll() or select()
+waited on it panicked the kernel:
+
+  PANIC: vm_page_fault: unhandled page fault in kernel space at 0x50
+  deselect_select_infos() <- close_fd_index() <- _user_close()
+
+A descriptor is disconnected when its volume is unmounted by force, or
+when a driver unpublishes its device with disconnect. deselect_fd() then
+cannot get the descriptor any more, so poll() and select() returned
+without unlinking their select infos, which they then freed. close()
+later walked those infos and called the deselect hook through
+descriptor->ops, which put_fd() had set to NULL when it closed the
+disconnected descriptor.
+
+disconnect_fd() now takes the select infos of the descriptor and
+deselects them like close() does, while the descriptor is still
+connected. The waiting poll() or select() wakes up with B_EVENT_INVALID
+(POLLNVAL), as it would after a close(). disconnect_fd() needs the I/O
+context and the slot for that; its only caller has both and holds the
+context lock, as close() does.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ headers/private/kernel/fs/fd.h |  3 ++-
+ src/system/kernel/fs/fd.cpp    | 13 ++++++++++++-
+ src/system/kernel/fs/vfs.cpp   |  4 ++--
+ 3 files changed, 16 insertions(+), 4 deletions(-)
+
+diff --git a/headers/private/kernel/fs/fd.h b/headers/private/kernel/fs/fd.h
+index 3d52bf0d64..a15026f85f 100644
+--- a/headers/private/kernel/fs/fd.h
++++ b/headers/private/kernel/fs/fd.h
+@@ -84,7 +84,8 @@ extern void close_fd(struct io_context *context,
+ 	struct file_descriptor *descriptor);
+ extern status_t close_fd_index(struct io_context *context, int fd);
+ extern void put_fd(struct file_descriptor *descriptor);
+-extern void disconnect_fd(struct file_descriptor *descriptor);
++extern void disconnect_fd(struct io_context *context, int fd,
++	struct file_descriptor *descriptor);
+ extern void inc_fd_ref_count(struct file_descriptor *descriptor);
+ extern void inc_fd_open_count(struct file_descriptor *descriptor);
+ extern int dup_foreign_fd(team_id fromTeam, int fd, bool kernel);
+diff --git a/src/system/kernel/fs/fd.cpp b/src/system/kernel/fs/fd.cpp
+index 54533a3f36..f935b2a5e2 100644
+--- a/src/system/kernel/fs/fd.cpp
++++ b/src/system/kernel/fs/fd.cpp
+@@ -301,10 +301,21 @@ close_fd_index(struct io_context* context, int fd)
+ 	succeed on this descriptor).
+ 	This is useful if the underlying object is gone, for instance when a
+ 	(mounted) volume got removed unexpectedly.
++	The caller must hold the \a context lock for writing.
+ */
+ void
+-disconnect_fd(struct file_descriptor* descriptor)
++disconnect_fd(struct io_context* context, int fd,
++	struct file_descriptor* descriptor)
+ {
++	// Deselect it like close() does: deselect_fd() cannot get a disconnected
++	// descriptor, so poll() and select() would leave their infos here after
++	// freeing them, and close() would deselect those through a descriptor
++	// that has been closed already.
++	select_info* selectInfos = context->select_infos[fd];
++	context->select_infos[fd] = NULL;
++	if (selectInfos != NULL)
++		deselect_select_infos(descriptor, selectInfos, true);
++
+ 	descriptor->open_mode |= O_DISCONNECTED;
+ }
+ 
+diff --git a/src/system/kernel/fs/vfs.cpp b/src/system/kernel/fs/vfs.cpp
+index 48b392d20d..153e57e908 100644
+--- a/src/system/kernel/fs/vfs.cpp
++++ b/src/system/kernel/fs/vfs.cpp
+@@ -2062,10 +2062,10 @@ disconnect_mount_or_vnode_fds(struct fs_mount* mount,
+ 			struct vnode* vnode = fd_vnode(descriptor);
+ 			if (vnodeToDisconnect != NULL) {
+ 				if (vnode == vnodeToDisconnect)
+-					disconnect_fd(descriptor);
++					disconnect_fd(context, i, descriptor);
+ 			} else if ((vnode != NULL && vnode->mount == mount)
+ 				|| (vnode == NULL && descriptor->u.mount == mount))
+-				disconnect_fd(descriptor);
++				disconnect_fd(context, i, descriptor);
+ 
+ 			put_fd(descriptor);
+ 		}
+-- 
+2.56.1.windows.2
+
