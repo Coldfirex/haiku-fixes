@@ -68,6 +68,22 @@ existing sata0 and the nvme-test disk. Own snapshot md-claude. Files: phase2-108
 - Per-volume results and checkfs counters are therefore missing for phase 2. Next: rerun once #1511 is in (or with a
   kernel that has it), and with #1529 so boots do not hang.
 
+## Phase 2 rerun (t243), VM 108 (x86_64, stock hrev60072+3365), 2026-12-22
+Build b243: kernel, bfs and scsi from main 4e920a21cf (has #1593, page writer rests) + #1511 + #1613; kernel aefbf5d6,
+bfs aa89604a, scsi be3efff6, all three proven loaded (md5). Same 9 extra 2 GiB disks, own snapshot, serial log.
+- Detection: 10 cold boots, all 9 disks found every time (scsi1 at LUN 1 too: #1613 works), 17-28 s to ssh, no panic,
+  no boot hang.
+- Load (load.sh, T=300, all 9 disks): the disk guard stopped it after 2.4 min (one volume down to 71358 free blocks;
+  stress-ng killed, copy loops told to stop). It still had not ended an hour later (LOAD TIMEOUT); ssh answered
+  all the time. The serial log had "vnode N is busy!" lines until the rollback, about 32 a second over many vnodes
+  (114702 in all), plus 468 "Could not find value in index size/last_modified" and 2 "Oh no, value N not found in
+  fragments of node". No panic. Thread states were not captured (the load output is lost with the rollback), so
+  it is not known yet what kept running: stress-ng processes that did not die, or a kernel retry loop. The
+  12-18 laptop hang had the same picture and was the #1593 busy loop, but #1593 is in this build.
+- The rollback left unused0-8 entries for the freed volumes in the VM config; removed by hand.
+- Next: t243b, the same with `ps -as`, stress-ng output and syslog captured at 15 and 17 min, then kill -9 of every
+  stress-ng and a capture at 20 min (does the busy storm stop without stress-ng?).
+
 ## USB phase, laptop (real hardware, x86_64, stock 2732), 2026-12-18
 BFS volume "pwsoak" on the 2 TB Seagate USB disk (usb_disk driver), in a directory on the existing volume (no mkfs):
 3 x stress-ng --filerace 2 --hdd 1 --hdd-bytes 512M -t 600, plus a 20 MB cp loop with md5 checks (usb-laptop/load.sh).

@@ -76,7 +76,8 @@ enough to find two kernel bugs on 2026-12-15 (page-writer-foreign-page, vfs-noti
 - Afterwards checkfs on every volume, compare checksums, look for leaked threads, areas and memory.
 - With and without the fixes named above.
 Phase 1 (32-bit) done 2026-12-18: many-disks-stability/STATUS.md (found a scsi_periph bug, PR #1616; full-disk hang that matches #1593).
-Owner since 2026-12-19: nvmm-audit (alan-be), handed over by the PR watcher. Phase 2 (x86_64) rerun with #1511.
+Owner since 2026-12-19: nvmm-audit (alan-be), handed over by the PR watcher. Phase 2 (x86_64) rerun with #1511 (t243,
+2026-12-22): boots and detection fine; the load hung with #1593 in (busy-vnode storm), t243b captures thread states.
 
 ## NVMM: send our merged NVMM-specific fixes to DragonFlyBSD (user request, 2026-12-20)
 RenkuOS pulls NVMM from DragonFlyBSD (sys/dev/virtual/nvmm). Send our merged changes to shared NVMM code there, not the
