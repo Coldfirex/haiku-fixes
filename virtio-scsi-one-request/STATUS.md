@@ -56,3 +56,21 @@ Next: t253 32-bit (VM 109, queued): stock vs fix virtio_scsi on stock 3092, LUN 
   154-321 / fix 289-326 MB/s (one fix rep 53 MB/s); raw read 1 GiB stock 760-946 / fix 764-901; both disks read at once
   stock 386-468 / fix 427-479 per disk. Busy rounds (load 7.4 stock5, 10.7 fix4) were slow for both. No hang, 0 PANIC,
   rolled back. Conclusion: no measurable cost (as expected: stock also has one request in flight).
+
+## Completeness review, 2026-12-22
+- Paths: PathInquiry only; no error path, lock or lifetime change. ExecuteRequest()/Start() unchanged (Start() still
+  answers B_BUSY, now never reached by the bus manager in normal use).
+- Siblings: ata (ATAChannel) and ahci already report 1; hyperv reports HV_SCSI_MAX_REQUESTS (2) with 2 request
+  objects: consistent. The bus manager race (overflow set after the last request finished, never cleared) stays: named
+  in the PR as a follow-up (scsi_requeue_request() or several requests in virtio_scsi).
+- 32/64-bit: a constant; tested on both. Style: comment says why; 80 columns.
+- Merges cleanly with main b2f4bd0324.
+
+## REVIEW.md pass, 2026-12-22 (fetched today)
+- §1: Signed-off-by + Assisted-by in the commit; no ported code; tests + summary in PR.md; hardware named (QEMU
+  virtio-scsi-pci 1af4:1004, QEMU 11.1.3, Proxmox VE 9.3; no physical device exists).
+- §2: 1 file, +6/-1. §3/§4: src/add-ons/kernel/busses/** = high-risk: 2 approvals, stress run (stress-ng load on
+  both archs), revert plan (in PR.md). Real hardware: virtual-only device, stated.
+- §3 Tier 1: x86_64 (t250/t251) and x86 gcc2 built on the VM (t253 runs 3, 5, 6; t274/t274b speed).
+- §9: no error path/lock/lifetime/width/ABI change; reproduction described.
+Ready: PR.md written; open the PR.
