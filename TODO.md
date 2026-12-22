@@ -56,6 +56,14 @@ or black-padded picture. Read the ticket first (user paste) and check whether Ha
 - The RenkuOS-only alert "Set this disk up for booting Haiku?" (MainWindow.cpp) says Haiku.
 - No key opens the list's context menu (its items are all in the Partition menu).
 
+## DriveSetup and BFS: say RenkuOS, not Haiku (user request, 2026-12-22)
+Default names are already RenkuOS (c9244e4830, d638294fb0: new BFS volumes, the boot layout's partition, image label).
+User-visible text still says Haiku: MainWindow.cpp "Set the disk up for booting Haiku instead?" (~1694), "Set this disk up
+for booting Haiku?" (~1862), "Could not create the Haiku partition." (~2102), the EFI note (~2175); BFS
+InitializeParameterEditor.cpp "Any volume that is intended for booting Haiku must have query" (~157). Check the other
+disk_systems add-ons and Installer for the same. Put the strings behind HAIKU_DISTRO_COMPATIBILITY_OFFICIAL like the
+Installer does, or just say RenkuOS. (Also listed under DriveSetup keyboard leftovers.)
+
 ## ShowImage: clear load error messages (user request, 2026-12-09)
 ShowImageWindow::_LoadError shows only strerror_l(status), e.g. "Invalid argument" for a missing file
 or a too-large picture, and no file name. Map the common codes (not found, unsupported, too large or
