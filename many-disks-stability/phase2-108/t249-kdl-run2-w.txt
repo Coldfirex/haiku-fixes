@@ -1,0 +1,568 @@
+Keyboard Requested Halt.
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 2 "idle thread 2" running on CPU 1
+kdebug> mutex 0xffffffff9f2f6918
+mutex 0xffffffff9f2f6918:
+  name:            bfs journal
+  flags:           0x0
+  holder:          640
+  waiting threads: 722 649 681 670 662 732 2219 643 633 693 657 752 714 762 629 702 741 17
+kdebug> bt 722
+stack trace for thread 722 "stress-ng"
+    kernel stack: 0xffffffff80541000 to 0xffffffff80546000
+      user stack: 0x00007fe6e217d000 to 0x00007fe6e617d000
+frame                       caller             <image>:function + offset
+ 0 ffffffff80545c00 (+ 144) ffffffff800ab12d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff80545c30 (+  48) ffffffff80093e96   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff80545c90 (+  96) ffffffff800a4ad1   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0xd1
+ 3 ffffffff80545cb0 (+  32) ffffffff800a4cf7   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff80545cf0 (+  64) ffffffff8159e7b3   <bfs> Journal::Lock[clone .localalias] (Transaction*, bool) + 0x23
+ 5 ffffffff80545d10 (+  32) ffffffff8159fa18   <bfs> Transaction::Start(Volume*, long) + 0x38
+ 6 ffffffff80545d90 (+ 128) ffffffff815a8547   <bfs> bfs_unlink(fs_volume*, fs_vnode*, char const*) + 0x97
+ 7 ffffffff80545ed0 (+ 320) ffffffff8011f8bd   <kernel_x86_64> common_unlink(int, char*, bool) + 0x5d
+ 8 ffffffff80545f20 (+  80) ffffffff80126bac   <kernel_x86_64> _user_unlink + 0x7c
+ 9 ffffffff80545f30 (+  16) ffffffff80175438   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff80545f30 (end = 0xffffffff80545ff8)
+ rax 0x80                  rbx 0x7fe6e617a880        rcx 0xda1cc76f4c
+ rdx 0x0                   rsi 0x7fe6e617a880        rdi 0xffffff9c
+ rbp 0x7fe6e617a5d0         r8 0x7fe6e6179ed8         r9 0x1b
+ r10 0xda1cc77129          r11 0x246                 r12 0x12e09557740
+ r13 0x35                  r14 0x7fe6e617bcf0        r15 0xdb9857f0c0
+ rip 0xda1cc76f4c          rsp 0x7fe6e617a5b8     rflags 0x246
+ vector: 0x63, error code: 0x0
+10 00007fe6e617a5d0 (+   0) 000000da1cc76f4c   </boot/system/lib/libroot.so> _kern_unlink + 0x0c
+11 00007fe6e617b0c0 (+2800) 000000db984408c9   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x50259
+12 00007fe6e617c430 (+4976) 000000db98440c0d   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x5059d
+13 00007fe6e617c520 (+ 240) 000000db9853e116   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xc26
+14 00007fe6e617ca80 (+1376) 000000db983d2653   </boot/system/bin/stress-ng> main + 0x1ae3
+15 00007fe6e617cab0 (+  48) 000000db983d418e   </boot/system/bin/stress-ng> _start + 0x3e
+16 00007fe6e617cae0 (+  48) 000001643733c9a5   </boot/system/runtime_loader> runtime_loader + 0x115
+17 0000000000000000 (+   0) 00007ffffc62e258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 649
+stack trace for thread 649 "stress-ng"
+    kernel stack: 0xffffffff81ab8000 to 0xffffffff81abd000
+      user stack: 0x00007fe6e217d000 to 0x00007fe6e617d000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81abcbe0 (+ 144) ffffffff800ab12d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff81abcc10 (+  48) ffffffff80093e96   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff81abcc70 (+  96) ffffffff800a4ad1   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0xd1
+ 3 ffffffff81abcc90 (+  32) ffffffff800a4cf7   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff81abccd0 (+  64) ffffffff8159e7b3   <bfs> Journal::Lock[clone .localalias] (Transaction*, bool) + 0x23
+ 5 ffffffff81abccf0 (+  32) ffffffff8159fa18   <bfs> Transaction::Start(Volume*, long) + 0x38
+ 6 ffffffff81abcd70 (+ 128) ffffffff815a818c   <bfs> bfs_remove_dir(fs_volume*, fs_vnode*, char const*) + 0x4c
+ 7 ffffffff81abced0 (+ 352) ffffffff8011fae1   <kernel_x86_64> dir_remove(int, char*, bool) + 0x131
+ 8 ffffffff81abcf20 (+  80) ffffffff80126526   <kernel_x86_64> _user_remove_dir + 0x86
+ 9 ffffffff81abcf30 (+  16) ffffffff80175438   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81abcf30 (end = 0xffffffff81abcff8)
+ rax 0x7c                  rbx 0x7fe6e617a880        rcx 0xda1cc76f0c
+ rdx 0x0                   rsi 0x7fe6e617a880        rdi 0xffffff9c
+ rbp 0x7fe6e617a5d0         r8 0x7fe6e6179ed8         r9 0x13
+ r10 0xda1cc76f4c          r11 0x206                 r12 0x12e09557740
+ r13 0x2c                  r14 0x7fe6e617bcf0        r15 0xdb9857f0c0
+ rip 0xda1cc76f0c          rsp 0x7fe6e617a5b8     rflags 0x206
+ vector: 0x63, error code: 0x0
+10 00007fe6e617a5d0 (+   0) 000000da1cc76f0c   </boot/system/lib/libroot.so> _kern_remove_dir + 0x0c
+11 00007fe6e617b0c0 (+2800) 000000db984408d1   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x50261
+12 00007fe6e617c430 (+4976) 000000db98440c0d   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x5059d
+13 00007fe6e617c520 (+ 240) 000000db9853e116   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xc26
+14 00007fe6e617ca80 (+1376) 000000db983d2653   </boot/system/bin/stress-ng> main + 0x1ae3
+15 00007fe6e617cab0 (+  48) 000000db983d418e   </boot/system/bin/stress-ng> _start + 0x3e
+16 00007fe6e617cae0 (+  48) 000001643733c9a5   </boot/system/runtime_loader> runtime_loader + 0x115
+17 0000000000000000 (+   0) 00007ffffc62e258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 681
+stack trace for thread 681 "stress-ng"
+    kernel stack: 0xffffffff80528000 to 0xffffffff8052d000
+      user stack: 0x00007fe6e217d000 to 0x00007fe6e617d000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8052ca20 (+ 144) ffffffff800ab12d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff8052ca50 (+  48) ffffffff80093e96   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff8052cab0 (+  96) ffffffff800a4ad1   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0xd1
+ 3 ffffffff8052cad0 (+  32) ffffffff800a4cf7   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff8052cb10 (+  64) ffffffff8159e7b3   <bfs> Journal::Lock[clone .localalias] (Transaction*, bool) + 0x23
+ 5 ffffffff8052cb30 (+  32) ffffffff8159fa18   <bfs> Transaction::Start(Volume*, long) + 0x38
+ 6 ffffffff8052cbc0 (+ 144) ffffffff815a8905   <bfs> bfs_create(fs_volume*, fs_vnode*, char const*, int, int, void**, long*) + 0xb5
+ 7 ffffffff8052cd70 (+ 432) ffffffff8011bda5   <kernel_x86_64> file_create_vnode(vnode*, char const*, int, int, bool) + 0x235
+ 8 ffffffff8052cec0 (+ 336) ffffffff8011f542   <kernel_x86_64> file_create(int, char*, int, int, bool) + 0x62
+ 9 ffffffff8052cf20 (+  96) ffffffff80125ce4   <kernel_x86_64> _user_open + 0xd4
+10 ffffffff8052cf30 (+  16) ffffffff80175438   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff8052cf30 (end = 0xffffffff8052cff8)
+ rax 0x72                  rbx 0x7fe6e617a880        rcx 0xda1cc76e6c
+ rdx 0x80202               rsi 0x7fe6e617a880        rdi 0xffffff9c
+ rbp 0x7fe6e617a5d0         r8 0x7fe6e6179ed8         r9 0x17
+ r10 0x180                 r11 0x202                 r12 0x12e09557740
+ r13 0x26                  r14 0x7fe6e617bcf0        r15 0xdb9857f0c0
+ rip 0xda1cc76e6c          rsp 0x7fe6e617a568     rflags 0x202
+ vector: 0x63, error code: 0x0
+11 00007fe6e617a5d0 (+   0) 000000da1cc76e6c   </boot/system/lib/libroot.so> _kern_open + 0x0c
+12 00007fe6e617b0c0 (+2800) 000000db984408b5   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x50245
+13 00007fe6e617c430 (+4976) 000000db98440c0d   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x5059d
+14 00007fe6e617c520 (+ 240) 000000db9853e116   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xc26
+15 00007fe6e617ca80 (+1376) 000000db983d2653   </boot/system/bin/stress-ng> main + 0x1ae3
+16 00007fe6e617cab0 (+  48) 000000db983d418e   </boot/system/bin/stress-ng> _start + 0x3e
+17 00007fe6e617cae0 (+  48) 000001643733c9a5   </boot/system/runtime_loader> runtime_loader + 0x115
+18 0000000000000000 (+   0) 00007ffffc62e258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 670
+stack trace for thread 670 "stress-ng"
+    kernel stack: 0xffffffff80587000 to 0xffffffff8058c000
+      user stack: 0x00007fe6e217d000 to 0x00007fe6e617d000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8058bbe0 (+ 144) ffffffff800ab12d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff8058bc10 (+  48) ffffffff80093e96   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff8058bc70 (+  96) ffffffff800a4ad1   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0xd1
+ 3 ffffffff8058bc90 (+  32) ffffffff800a4cf7   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff8058bcd0 (+  64) ffffffff8159e7b3   <bfs> Journal::Lock[clone .localalias] (Transaction*, bool) + 0x23
+ 5 ffffffff8058bcf0 (+  32) ffffffff8159fa18   <bfs> Transaction::Start(Volume*, long) + 0x38
+ 6 ffffffff8058bd70 (+ 128) ffffffff815a818c   <bfs> bfs_remove_dir(fs_volume*, fs_vnode*, char const*) + 0x4c
+ 7 ffffffff8058bed0 (+ 352) ffffffff8011fae1   <kernel_x86_64> dir_remove(int, char*, bool) + 0x131
+ 8 ffffffff8058bf20 (+  80) ffffffff80126526   <kernel_x86_64> _user_remove_dir + 0x86
+ 9 ffffffff8058bf30 (+  16) ffffffff80175438   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff8058bf30 (end = 0xffffffff8058bff8)
+ rax 0x7c                  rbx 0x7fe6e617a880        rcx 0xda1cc76f0c
+ rdx 0x0                   rsi 0x7fe6e617a880        rdi 0xffffff9c
+ rbp 0x7fe6e617a5d0         r8 0x7fe6e6179ed8         r9 0x0
+ r10 0xda1cc76f4c          r11 0x206                 r12 0x12e095573b0
+ r13 0x15                  r14 0x7fe6e617bcf0        r15 0xdb9857f0c0
+ rip 0xda1cc76f0c          rsp 0x7fe6e617a5b8     rflags 0x206
+ vector: 0x63, error code: 0x0
+10 00007fe6e617a5d0 (+   0) 000000da1cc76f0c   </boot/system/lib/libroot.so> _kern_remove_dir + 0x0c
+11 00007fe6e617b0c0 (+2800) 000000db984408d1   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x50261
+12 00007fe6e617c430 (+4976) 000000db98440c0d   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x5059d
+13 00007fe6e617c520 (+ 240) 000000db9853e116   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xc26
+14 00007fe6e617ca80 (+1376) 000000db983d2653   </boot/system/bin/stress-ng> main + 0x1ae3
+15 00007fe6e617cab0 (+  48) 000000db983d418e   </boot/system/bin/stress-ng> _start + 0x3e
+16 00007fe6e617cae0 (+  48) 000001643733c9a5   </boot/system/runtime_loader> runtime_loader + 0x115
+17 0000000000000000 (+   0) 00007ffffc62e258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 662
+stack trace for thread 662 "stress-ng"
+    kernel stack: 0xffffffff8055f000 to 0xffffffff80564000
+      user stack: 0x00007fe6e217d000 to 0x00007fe6e617d000
+frame                       caller             <image>:function + offset
+ 0 ffffffff80563cd0 (+ 144) ffffffff800ab12d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff80563d00 (+  48) ffffffff80093e96   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff80563d60 (+  96) ffffffff800a4ad1   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0xd1
+ 3 ffffffff80563d80 (+  32) ffffffff800a4cf7   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff80563dc0 (+  64) ffffffff8159e7b3   <bfs> Journal::Lock[clone .localalias] (Transaction*, bool) + 0x23
+ 5 ffffffff80563de0 (+  32) ffffffff8159fa18   <bfs> Transaction::Start(Volume*, long) + 0x38
+ 6 ffffffff80563e50 (+ 112) ffffffff81599f70   <bfs> Inode::WriteAt[clone .localalias] (Transaction&, long, unsigned char const*, unsigned long*) + 0x440
+ 7 ffffffff80563ed0 (+ 128) ffffffff815a918e   <bfs> bfs_write(fs_volume*, fs_vnode*, void*, long, void const*, unsigned long*) + 0xae
+ 8 ffffffff80563f20 (+  80) ffffffff80105223   <kernel_x86_64> common_user_io(int, long, void*, unsigned long, bool) + 0x153
+ 9 ffffffff80563f30 (+  16) ffffffff80175438   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff80563f30 (end = 0xffffffff80563ff8)
+ rax 0x97                  rbx 0x7fe6e617a350        rcx 0xda1cc770bc
+ rdx 0x7fe6e617a34c        rsi 0xffffffffffffffff    rdi 0x6e
+ rbp 0x7fe6e617a320         r8 0x80                   r9 0x8
+ r10 0x4                   r11 0x202                 r12 0x7fe6e617a550
+ r13 0x7fe6e617a880        r14 0x6e                  r15 0x7fe6e617a4c4
+ rip 0xda1cc770bc          rsp 0x7fe6e617a308     rflags 0x202
+ vector: 0x63, error code: 0x0
+10 00007fe6e617a320 (+   0) 000000da1cc770bc   </boot/system/lib/libroot.so> _kern_write + 0x0c
+11 00007fe6e617a590 (+ 624) 000000db98440dfd   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x5078d
+12 00007fe6e617a5d0 (+  64) 000000db9843f6a4   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x4f034
+13 00007fe6e617b0c0 (+2800) 000000db98440797   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x50127
+14 00007fe6e617c430 (+4976) 000000db98440c0d   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x5059d
+15 00007fe6e617c520 (+ 240) 000000db9853e116   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xc26
+16 00007fe6e617ca80 (+1376) 000000db983d2653   </boot/system/bin/stress-ng> main + 0x1ae3
+17 00007fe6e617cab0 (+  48) 000000db983d418e   </boot/system/bin/stress-ng> _start + 0x3e
+18 00007fe6e617cae0 (+  48) 000001643733c9a5   </boot/system/runtime_loader> runtime_loader + 0x115
+19 0000000000000000 (+   0) 00007ffffc62e258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 732
+stack trace for thread 732 "stress-ng"
+    kernel stack: 0xffffffff80686000 to 0xffffffff8068b000
+      user stack: 0x00007fe6e217d000 to 0x00007fe6e617d000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8068abe0 (+ 144) ffffffff800ab12d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff8068ac10 (+  48) ffffffff80093e96   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff8068ac70 (+  96) ffffffff800a4ad1   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0xd1
+ 3 ffffffff8068ac90 (+  32) ffffffff800a4cf7   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff8068acd0 (+  64) ffffffff8159e7b3   <bfs> Journal::Lock[clone .localalias] (Transaction*, bool) + 0x23
+ 5 ffffffff8068acf0 (+  32) ffffffff8159fa18   <bfs> Transaction::Start(Volume*, long) + 0x38
+ 6 ffffffff8068ad70 (+ 128) ffffffff815a818c   <bfs> bfs_remove_dir(fs_volume*, fs_vnode*, char const*) + 0x4c
+ 7 ffffffff8068aed0 (+ 352) ffffffff8011fae1   <kernel_x86_64> dir_remove(int, char*, bool) + 0x131
+ 8 ffffffff8068af20 (+  80) ffffffff80126526   <kernel_x86_64> _user_remove_dir + 0x86
+ 9 ffffffff8068af30 (+  16) ffffffff80175438   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff8068af30 (end = 0xffffffff8068aff8)
+ rax 0x7c                  rbx 0x7fe6e617a880        rcx 0xda1cc76f0c
+ rdx 0x0                   rsi 0x7fe6e617a880        rdi 0xffffff9c
+ rbp 0x7fe6e617a5d0         r8 0x7fe6e6179ed8         r9 0x15
+ r10 0xda1cc76f4c          r11 0x206                 r12 0x12e095573b0
+ r13 0x39                  r14 0x7fe6e617bcf0        r15 0xdb9857f0c0
+ rip 0xda1cc76f0c          rsp 0x7fe6e617a5b8     rflags 0x206
+ vector: 0x63, error code: 0x0
+10 00007fe6e617a5d0 (+   0) 000000da1cc76f0c   </boot/system/lib/libroot.so> _kern_remove_dir + 0x0c
+11 00007fe6e617b0c0 (+2800) 000000db984408d1   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x50261
+12 00007fe6e617c430 (+4976) 000000db98440c0d   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x5059d
+13 00007fe6e617c520 (+ 240) 000000db9853e116   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xc26
+14 00007fe6e617ca80 (+1376) 000000db983d2653   </boot/system/bin/stress-ng> main + 0x1ae3
+15 00007fe6e617cab0 (+  48) 000000db983d418e   </boot/system/bin/stress-ng> _start + 0x3e
+16 00007fe6e617cae0 (+  48) 000001643733c9a5   </boot/system/runtime_loader> runtime_loader + 0x115
+17 0000000000000000 (+   0) 00007ffffc62e258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 2219
+stack trace for thread 2219 "cp"
+    kernel stack: 0xffffffff807f3000 to 0xffffffff807f8000
+      user stack: 0x00007ffbb1114000 to 0x00007ffbb5114000
+frame                       caller             <image>:function + offset
+ 0 ffffffff807f7cd0 (+ 144) ffffffff800ab12d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff807f7d00 (+  48) ffffffff80093e96   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff807f7d60 (+  96) ffffffff800a4ad1   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0xd1
+ 3 ffffffff807f7d80 (+  32) ffffffff800a4cf7   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff807f7dc0 (+  64) ffffffff8159e7b3   <bfs> Journal::Lock[clone .localalias] (Transaction*, bool) + 0x23
+ 5 ffffffff807f7de0 (+  32) ffffffff8159fa18   <bfs> Transaction::Start(Volume*, long) + 0x38
+ 6 ffffffff807f7e50 (+ 112) ffffffff81599f70   <bfs> Inode::WriteAt[clone .localalias] (Transaction&, long, unsigned char const*, unsigned long*) + 0x440
+ 7 ffffffff807f7ed0 (+ 128) ffffffff815a918e   <bfs> bfs_write(fs_volume*, fs_vnode*, void*, long, void const*, unsigned long*) + 0xae
+ 8 ffffffff807f7f20 (+  80) ffffffff80105223   <kernel_x86_64> common_user_io(int, long, void*, unsigned long, bool) + 0x153
+ 9 ffffffff807f7f30 (+  16) ffffffff80175438   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff807f7f30 (end = 0xffffffff807f7ff8)
+ rax 0x97                  rbx 0x40000               rcx 0x2529ae10bc
+ rdx 0x103908c6000         rsi 0xffffffffffffffff    rdi 0x4
+ rbp 0x7ffbb5113220         r8 0x10390845000          r9 0x103908c6001
+ r10 0x40000               r11 0x202                 r12 0x40000
+ r13 0x103908c6000         r14 0x4                   r15 0x40000
+ rip 0x2529ae10bc          rsp 0x7ffbb5113208     rflags 0x202
+ vector: 0x63, error code: 0x0
+10 00007ffbb5113220 (+   0) 0000002529ae10bc   </boot/system/lib/libroot.so> _kern_write + 0x0c
+11 00007ffbb5113250 (+  48) 000000d2fdb1a996   </boot/system/bin/cp> safe_write + 0x26
+12 00007ffbb5113280 (+  48) 000000d2fdb162ee   </boot/system/bin/cp> full_write + 0x3e
+13 00007ffbb5113300 (+ 128) 000000d2fdb12d11   </boot/system/bin/cp> copy (nearest) + 0x461
+14 00007ffbb51133c0 (+ 192) 000000d2fdb13344   </boot/system/bin/cp> copy_file_data + 0x2c4
+15 00007ffbb5113700 (+ 832) 000000d2fdb117a6   </boot/system/bin/cp> cached_umask (nearest) + 0x2ca6
+16 00007ffbb5113750 (+  80) 000000d2fdb12928   </boot/system/bin/cp> copy + 0x78
+17 00007ffbb5113870 (+ 288) 000000d2fdb0ddf4   </boot/system/bin/cp> usage (nearest) + 0x7e4
+18 00007ffbb5113950 (+ 224) 000000d2fdb0c694   </boot/system/bin/cp> main + 0x624
+19 00007ffbb5113980 (+  48) 000000d2fdb0c92e   </boot/system/bin/cp> _start + 0x3e
+20 00007ffbb51139b0 (+  48) 000001697a23b9a5   </boot/system/runtime_loader> runtime_loader + 0x115
+21 0000000000000000 (+   0) 00007fffea937258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 643
+stack trace for thread 643 "stress-ng"
+    kernel stack: 0xffffffff81a9a000 to 0xffffffff81a9f000
+      user stack: 0x00007fe6e217d000 to 0x00007fe6e617d000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81a9ebe0 (+ 144) ffffffff800ab12d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff81a9ec10 (+  48) ffffffff80093e96   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff81a9ec70 (+  96) ffffffff800a4ad1   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0xd1
+ 3 ffffffff81a9ec90 (+  32) ffffffff800a4cf7   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff81a9ecd0 (+  64) ffffffff8159e7b3   <bfs> Journal::Lock[clone .localalias] (Transaction*, bool) + 0x23
+ 5 ffffffff81a9ecf0 (+  32) ffffffff8159fa18   <bfs> Transaction::Start(Volume*, long) + 0x38
+ 6 ffffffff81a9ed70 (+ 128) ffffffff815a818c   <bfs> bfs_remove_dir(fs_volume*, fs_vnode*, char const*) + 0x4c
+ 7 ffffffff81a9eed0 (+ 352) ffffffff8011fae1   <kernel_x86_64> dir_remove(int, char*, bool) + 0x131
+ 8 ffffffff81a9ef20 (+  80) ffffffff80126526   <kernel_x86_64> _user_remove_dir + 0x86
+ 9 ffffffff81a9ef30 (+  16) ffffffff80175438   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81a9ef30 (end = 0xffffffff81a9eff8)
+ rax 0x7c                  rbx 0x7fe6e617a880        rcx 0xda1cc76f0c
+ rdx 0x0                   rsi 0x7fe6e617a880        rdi 0xffffff9c
+ rbp 0x7fe6e617a5d0         r8 0x7fe6e6179ed8         r9 0x1
+ r10 0xda1cc76f4c          r11 0x206                 r12 0x12e095573b0
+ r13 0x38                  r14 0x7fe6e617bcf0        r15 0xdb9857f0c0
+ rip 0xda1cc76f0c          rsp 0x7fe6e617a5b8     rflags 0x206
+ vector: 0x63, error code: 0x0
+10 00007fe6e617a5d0 (+   0) 000000da1cc76f0c   </boot/system/lib/libroot.so> _kern_remove_dir + 0x0c
+11 00007fe6e617b0c0 (+2800) 000000db984408d1   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x50261
+12 00007fe6e617c430 (+4976) 000000db98440c0d   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x5059d
+13 00007fe6e617c520 (+ 240) 000000db9853e116   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xc26
+14 00007fe6e617ca80 (+1376) 000000db983d2653   </boot/system/bin/stress-ng> main + 0x1ae3
+15 00007fe6e617cab0 (+  48) 000000db983d418e   </boot/system/bin/stress-ng> _start + 0x3e
+16 00007fe6e617cae0 (+  48) 000001643733c9a5   </boot/system/runtime_loader> runtime_loader + 0x115
+17 0000000000000000 (+   0) 00007ffffc62e258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 633
+stack trace for thread 633 "stress-ng"
+    kernel stack: 0xffffffff8054b000 to 0xffffffff80550000
+      user stack: 0x00007fe6e217d000 to 0x00007fe6e617d000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8054fcd0 (+ 144) ffffffff800ab12d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff8054fd00 (+  48) ffffffff80093e96   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff8054fd60 (+  96) ffffffff800a4ad1   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0xd1
+ 3 ffffffff8054fd80 (+  32) ffffffff800a4cf7   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff8054fdc0 (+  64) ffffffff8159e7b3   <bfs> Journal::Lock[clone .localalias] (Transaction*, bool) + 0x23
+ 5 ffffffff8054fde0 (+  32) ffffffff8159fa18   <bfs> Transaction::Start(Volume*, long) + 0x38
+ 6 ffffffff8054fe50 (+ 112) ffffffff81599f70   <bfs> Inode::WriteAt[clone .localalias] (Transaction&, long, unsigned char const*, unsigned long*) + 0x440
+ 7 ffffffff8054fed0 (+ 128) ffffffff815a918e   <bfs> bfs_write(fs_volume*, fs_vnode*, void*, long, void const*, unsigned long*) + 0xae
+ 8 ffffffff8054ff20 (+  80) ffffffff80105223   <kernel_x86_64> common_user_io(int, long, void*, unsigned long, bool) + 0x153
+ 9 ffffffff8054ff30 (+  16) ffffffff80175438   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff8054ff30 (end = 0xffffffff8054fff8)
+ rax 0x97                  rbx 0x11                  rcx 0xda1cc770bc
+ rdx 0x7fe6e617a370        rsi 0xffffffffffffffff    rdi 0x11
+ rbp 0x7fe6e617a360         r8 0x80                   r9 0x15
+ r10 0x200                 r11 0x206                 r12 0xda1cd530e8
+ r13 0x7fe6e617a880        r14 0xdb985c0040          r15 0x2
+ rip 0xda1cc770bc          rsp 0x7fe6e617a348     rflags 0x206
+ vector: 0x63, error code: 0x0
+10 00007fe6e617a360 (+   0) 000000da1cc770bc   </boot/system/lib/libroot.so> _kern_write + 0x0c
+11 00007fe6e617a590 (+ 560) 000000db98440275   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x4fc05
+12 00007fe6e617a5d0 (+  64) 000000db9843f6a4   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x4f034
+13 00007fe6e617b0c0 (+2800) 000000db98440797   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x50127
+14 00007fe6e617c430 (+4976) 000000db98440b20   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x504b0
+15 00007fe6e617c520 (+ 240) 000000db9853e116   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xc26
+16 00007fe6e617ca80 (+1376) 000000db983d2653   </boot/system/bin/stress-ng> main + 0x1ae3
+17 00007fe6e617cab0 (+  48) 000000db983d418e   </boot/system/bin/stress-ng> _start + 0x3e
+18 00007fe6e617cae0 (+  48) 000001643733c9a5   </boot/system/runtime_loader> runtime_loader + 0x115
+19 0000000000000000 (+   0) 00007ffffc62e258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 693
+stack trace for thread 693 "stress-ng"
+    kernel stack: 0xffffffff805e1000 to 0xffffffff805e6000
+      user stack: 0x00007fe6e217d000 to 0x00007fe6e617d000
+frame                       caller             <image>:function + offset
+ 0 ffffffff805e5c00 (+ 144) ffffffff800ab12d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff805e5c30 (+  48) ffffffff80093e96   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff805e5c90 (+  96) ffffffff800a4ad1   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0xd1
+ 3 ffffffff805e5cb0 (+  32) ffffffff800a4cf7   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff805e5cf0 (+  64) ffffffff8159e7b3   <bfs> Journal::Lock[clone .localalias] (Transaction*, bool) + 0x23
+ 5 ffffffff805e5d10 (+  32) ffffffff8159fa18   <bfs> Transaction::Start(Volume*, long) + 0x38
+ 6 ffffffff805e5d90 (+ 128) ffffffff815a8547   <bfs> bfs_unlink(fs_volume*, fs_vnode*, char const*) + 0x97
+ 7 ffffffff805e5ed0 (+ 320) ffffffff8011f8bd   <kernel_x86_64> common_unlink(int, char*, bool) + 0x5d
+ 8 ffffffff805e5f20 (+  80) ffffffff80126bac   <kernel_x86_64> _user_unlink + 0x7c
+ 9 ffffffff805e5f30 (+  16) ffffffff80175438   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff805e5f30 (end = 0xffffffff805e5ff8)
+ rax 0x80                  rbx 0x7fe6e617a880        rcx 0xda1cc76f4c
+ rdx 0x0                   rsi 0x7fe6e617a880        rdi 0xffffff9c
+ rbp 0x7fe6e617a5d0         r8 0x7fe6e6179ed8         r9 0x6
+ r10 0xda1cc77129          r11 0x246                 r12 0x12e095573b0
+ r13 0x9                   r14 0x7fe6e617bcf0        r15 0xdb9857f0c0
+ rip 0xda1cc76f4c          rsp 0x7fe6e617a5b8     rflags 0x246
+ vector: 0x63, error code: 0x0
+10 00007fe6e617a5d0 (+   0) 000000da1cc76f4c   </boot/system/lib/libroot.so> _kern_unlink + 0x0c
+11 00007fe6e617b0c0 (+2800) 000000db984408c9   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x50259
+12 00007fe6e617c430 (+4976) 000000db98440c0d   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x5059d
+13 00007fe6e617c520 (+ 240) 000000db9853e116   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xc26
+14 00007fe6e617ca80 (+1376) 000000db983d2653   </boot/system/bin/stress-ng> main + 0x1ae3
+15 00007fe6e617cab0 (+  48) 000000db983d418e   </boot/system/bin/stress-ng> _start + 0x3e
+16 00007fe6e617cae0 (+  48) 000001643733c9a5   </boot/system/runtime_loader> runtime_loader + 0x115
+17 0000000000000000 (+   0) 00007ffffc62e258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 657
+stack trace for thread 657 "stress-ng"
+    kernel stack: 0xffffffff81a8b000 to 0xffffffff81a90000
+      user stack: 0x00007fe6e217d000 to 0x00007fe6e617d000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81a8fcd0 (+ 144) ffffffff800ab12d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff81a8fd00 (+  48) ffffffff80093e96   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff81a8fd60 (+  96) ffffffff800a4ad1   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0xd1
+ 3 ffffffff81a8fd80 (+  32) ffffffff800a4cf7   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff81a8fdc0 (+  64) ffffffff8159e7b3   <bfs> Journal::Lock[clone .localalias] (Transaction*, bool) + 0x23
+ 5 ffffffff81a8fde0 (+  32) ffffffff8159fa18   <bfs> Transaction::Start(Volume*, long) + 0x38
+ 6 ffffffff81a8fe50 (+ 112) ffffffff81599f70   <bfs> Inode::WriteAt[clone .localalias] (Transaction&, long, unsigned char const*, unsigned long*) + 0x440
+ 7 ffffffff81a8fed0 (+ 128) ffffffff815a918e   <bfs> bfs_write(fs_volume*, fs_vnode*, void*, long, void const*, unsigned long*) + 0xae
+ 8 ffffffff81a8ff20 (+  80) ffffffff80105223   <kernel_x86_64> common_user_io(int, long, void*, unsigned long, bool) + 0x153
+ 9 ffffffff81a8ff30 (+  16) ffffffff80175438   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81a8ff30 (end = 0xffffffff81a8fff8)
+ rax 0x97                  rbx 0x7fe6e617a350        rcx 0xda1cc770bc
+ rdx 0x7fe6e617a34c        rsi 0xffffffffffffffff    rdi 0x76
+ rbp 0x7fe6e617a320         r8 0x80                   r9 0x30
+ r10 0x4                   r11 0x202                 r12 0x7fe6e617a550
+ r13 0x7fe6e617a880        r14 0x76                  r15 0x7fe6e617a4e8
+ rip 0xda1cc770bc          rsp 0x7fe6e617a308     rflags 0x202
+ vector: 0x63, error code: 0x0
+10 00007fe6e617a320 (+   0) 000000da1cc770bc   </boot/system/lib/libroot.so> _kern_write + 0x0c
+11 00007fe6e617a590 (+ 624) 000000db98440dfd   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x5078d
+12 00007fe6e617a5d0 (+  64) 000000db9843f6a4   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x4f034
+13 00007fe6e617b0c0 (+2800) 000000db98440797   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x50127
+14 00007fe6e617c430 (+4976) 000000db98440c0d   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x5059d
+15 00007fe6e617c520 (+ 240) 000000db9853e116   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xc26
+16 00007fe6e617ca80 (+1376) 000000db983d2653   </boot/system/bin/stress-ng> main + 0x1ae3
+17 00007fe6e617cab0 (+  48) 000000db983d418e   </boot/system/bin/stress-ng> _start + 0x3e
+18 00007fe6e617cae0 (+  48) 000001643733c9a5   </boot/system/runtime_loader> runtime_loader + 0x115
+19 0000000000000000 (+   0) 00007ffffc62e258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 752
+stack trace for thread 752 "stress-ng"
+    kernel stack: 0xffffffff806ef000 to 0xffffffff806f4000
+      user stack: 0x00007fe6e217d000 to 0x00007fe6e617d000
+frame                       caller             <image>:function + offset
+ 0 ffffffff806f3be0 (+ 144) ffffffff800ab12d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff806f3c10 (+  48) ffffffff80093e96   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff806f3c70 (+  96) ffffffff800a4ad1   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0xd1
+ 3 ffffffff806f3c90 (+  32) ffffffff800a4cf7   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff806f3cd0 (+  64) ffffffff8159e7b3   <bfs> Journal::Lock[clone .localalias] (Transaction*, bool) + 0x23
+ 5 ffffffff806f3cf0 (+  32) ffffffff8159fa18   <bfs> Transaction::Start(Volume*, long) + 0x38
+ 6 ffffffff806f3d70 (+ 128) ffffffff815a818c   <bfs> bfs_remove_dir(fs_volume*, fs_vnode*, char const*) + 0x4c
+ 7 ffffffff806f3ed0 (+ 352) ffffffff8011fae1   <kernel_x86_64> dir_remove(int, char*, bool) + 0x131
+ 8 ffffffff806f3f20 (+  80) ffffffff80126526   <kernel_x86_64> _user_remove_dir + 0x86
+ 9 ffffffff806f3f30 (+  16) ffffffff80175438   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff806f3f30 (end = 0xffffffff806f3ff8)
+ rax 0x7c                  rbx 0x7fe6e617a880        rcx 0xda1cc76f0c
+ rdx 0x0                   rsi 0x7fe6e617a880        rdi 0xffffff9c
+ rbp 0x7fe6e617a5d0         r8 0x7fe6e6179ed8         r9 0x19
+ r10 0xda1cc76f4c          r11 0x206                 r12 0x12e095573b0
+ r13 0x16                  r14 0x7fe6e617bcf0        r15 0xdb9857f0c0
+ rip 0xda1cc76f0c          rsp 0x7fe6e617a5b8     rflags 0x206
+ vector: 0x63, error code: 0x0
+10 00007fe6e617a5d0 (+   0) 000000da1cc76f0c   </boot/system/lib/libroot.so> _kern_remove_dir + 0x0c
+11 00007fe6e617b0c0 (+2800) 000000db984408d1   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x50261
+12 00007fe6e617c430 (+4976) 000000db98440c0d   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x5059d
+13 00007fe6e617c520 (+ 240) 000000db9853e116   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xc26
+14 00007fe6e617ca80 (+1376) 000000db983d2653   </boot/system/bin/stress-ng> main + 0x1ae3
+15 00007fe6e617cab0 (+  48) 000000db983d418e   </boot/system/bin/stress-ng> _start + 0x3e
+16 00007fe6e617cae0 (+  48) 000001643733c9a5   </boot/system/runtime_loader> runtime_loader + 0x115
+17 0000000000000000 (+   0) 00007ffffc62e258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 714
+stack trace for thread 714 "stress-ng"
+    kernel stack: 0xffffffff8063b000 to 0xffffffff80640000
+      user stack: 0x00007fe6e217d000 to 0x00007fe6e617d000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8063fa20 (+ 144) ffffffff800ab12d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff8063fa50 (+  48) ffffffff80093e96   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff8063fab0 (+  96) ffffffff800a4ad1   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0xd1
+ 3 ffffffff8063fad0 (+  32) ffffffff800a4cf7   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff8063fb10 (+  64) ffffffff8159e7b3   <bfs> Journal::Lock[clone .localalias] (Transaction*, bool) + 0x23
+ 5 ffffffff8063fb30 (+  32) ffffffff8159fa18   <bfs> Transaction::Start(Volume*, long) + 0x38
+ 6 ffffffff8063fbc0 (+ 144) ffffffff815a8905   <bfs> bfs_create(fs_volume*, fs_vnode*, char const*, int, int, void**, long*) + 0xb5
+ 7 ffffffff8063fd70 (+ 432) ffffffff8011bda5   <kernel_x86_64> file_create_vnode(vnode*, char const*, int, int, bool) + 0x235
+ 8 ffffffff8063fec0 (+ 336) ffffffff8011f542   <kernel_x86_64> file_create(int, char*, int, int, bool) + 0x62
+ 9 ffffffff8063ff20 (+  96) ffffffff80125ce4   <kernel_x86_64> _user_open + 0xd4
+10 ffffffff8063ff30 (+  16) ffffffff80175438   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff8063ff30 (end = 0xffffffff8063fff8)
+ rax 0x72                  rbx 0x7fe6e617a880        rcx 0xda1cc76e6c
+ rdx 0x242                 rsi 0x7fe6e617a880        rdi 0xffffff9c
+ rbp 0x7fe6e617a5d0         r8 0x7fe6e6179ed8         r9 0x15
+ r10 0x180                 r11 0x202                 r12 0x12e095573b0
+ r13 0xf                   r14 0x7fe6e617bcf0        r15 0xdb9857f0c0
+ rip 0xda1cc76e6c          rsp 0x7fe6e617a568     rflags 0x202
+ vector: 0x63, error code: 0x0
+11 00007fe6e617a5d0 (+   0) 000000da1cc76e6c   </boot/system/lib/libroot.so> _kern_open + 0x0c
+12 00007fe6e617b0c0 (+2800) 000000db984408b5   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x50245
+13 00007fe6e617c430 (+4976) 000000db98440c0d   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x5059d
+14 00007fe6e617c520 (+ 240) 000000db9853e116   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xc26
+15 00007fe6e617ca80 (+1376) 000000db983d2653   </boot/system/bin/stress-ng> main + 0x1ae3
+16 00007fe6e617cab0 (+  48) 000000db983d418e   </boot/system/bin/stress-ng> _start + 0x3e
+17 00007fe6e617cae0 (+  48) 000001643733c9a5   </boot/system/runtime_loader> runtime_loader + 0x115
+18 0000000000000000 (+   0) 00007ffffc62e258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 762
+stack trace for thread 762 "stress-ng"
+    kernel stack: 0xffffffff8070d000 to 0xffffffff80712000
+      user stack: 0x00007fe6e217d000 to 0x00007fe6e617d000
+frame                       caller             <image>:function + offset
+ 0 ffffffff80711be0 (+ 144) ffffffff800ab12d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff80711c10 (+  48) ffffffff80093e96   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff80711c70 (+  96) ffffffff800a4ad1   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0xd1
+ 3 ffffffff80711c90 (+  32) ffffffff800a4cf7   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff80711cd0 (+  64) ffffffff8159e7b3   <bfs> Journal::Lock[clone .localalias] (Transaction*, bool) + 0x23
+ 5 ffffffff80711cf0 (+  32) ffffffff8159fa18   <bfs> Transaction::Start(Volume*, long) + 0x38
+ 6 ffffffff80711d70 (+ 128) ffffffff815a818c   <bfs> bfs_remove_dir(fs_volume*, fs_vnode*, char const*) + 0x4c
+ 7 ffffffff80711ed0 (+ 352) ffffffff8011fae1   <kernel_x86_64> dir_remove(int, char*, bool) + 0x131
+ 8 ffffffff80711f20 (+  80) ffffffff80126526   <kernel_x86_64> _user_remove_dir + 0x86
+ 9 ffffffff80711f30 (+  16) ffffffff80175438   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff80711f30 (end = 0xffffffff80711ff8)
+ rax 0x7c                  rbx 0x7fe6e617a880        rcx 0xda1cc76f0c
+ rdx 0x0                   rsi 0x7fe6e617a880        rdi 0xffffff9c
+ rbp 0x7fe6e617a5d0         r8 0x7fe6e6179ed8         r9 0x2
+ r10 0xda1cc76f4c          r11 0x206                 r12 0x12e09557740
+ r13 0x6                   r14 0x7fe6e617bcf0        r15 0xdb9857f0c0
+ rip 0xda1cc76f0c          rsp 0x7fe6e617a5b8     rflags 0x206
+ vector: 0x63, error code: 0x0
+10 00007fe6e617a5d0 (+   0) 000000da1cc76f0c   </boot/system/lib/libroot.so> _kern_remove_dir + 0x0c
+11 00007fe6e617b0c0 (+2800) 000000db984408d1   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x50261
+12 00007fe6e617c430 (+4976) 000000db98440c0d   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x5059d
+13 00007fe6e617c520 (+ 240) 000000db9853e116   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xc26
+14 00007fe6e617ca80 (+1376) 000000db983d2653   </boot/system/bin/stress-ng> main + 0x1ae3
+15 00007fe6e617cab0 (+  48) 000000db983d418e   </boot/system/bin/stress-ng> _start + 0x3e
+16 00007fe6e617cae0 (+  48) 000001643733c9a5   </boot/system/runtime_loader> runtime_loader + 0x115
+17 0000000000000000 (+   0) 00007ffffc62e258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 629
+stack trace for thread 629 "stress-ng"
+    kernel stack: 0xffffffff80537000 to 0xffffffff8053c000
+      user stack: 0x00007fe6e217d000 to 0x00007fe6e617d000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8053bc00 (+ 144) ffffffff800ab12d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff8053bc30 (+  48) ffffffff80093e96   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff8053bc90 (+  96) ffffffff800a4ad1   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0xd1
+ 3 ffffffff8053bcb0 (+  32) ffffffff800a4cf7   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff8053bcf0 (+  64) ffffffff8159e7b3   <bfs> Journal::Lock[clone .localalias] (Transaction*, bool) + 0x23
+ 5 ffffffff8053bd10 (+  32) ffffffff8159fa18   <bfs> Transaction::Start(Volume*, long) + 0x38
+ 6 ffffffff8053bd90 (+ 128) ffffffff815a8547   <bfs> bfs_unlink(fs_volume*, fs_vnode*, char const*) + 0x97
+ 7 ffffffff8053bed0 (+ 320) ffffffff8011f8bd   <kernel_x86_64> common_unlink(int, char*, bool) + 0x5d
+ 8 ffffffff8053bf20 (+  80) ffffffff80126bac   <kernel_x86_64> _user_unlink + 0x7c
+ 9 ffffffff8053bf30 (+  16) ffffffff80175438   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff8053bf30 (end = 0xffffffff8053bff8)
+ rax 0x80                  rbx 0x7fe6e617a880        rcx 0xda1cc76f4c
+ rdx 0x0                   rsi 0x7fe6e617a880        rdi 0xffffff9c
+ rbp 0x7fe6e617a5d0         r8 0x7fe6e6179ed8         r9 0xb
+ r10 0xda1cc77129          r11 0x246                 r12 0x12e095573b0
+ r13 0xf                   r14 0x7fe6e617bcf0        r15 0xdb9857f0c0
+ rip 0xda1cc76f4c          rsp 0x7fe6e617a5b8     rflags 0x246
+ vector: 0x63, error code: 0x0
+10 00007fe6e617a5d0 (+   0) 000000da1cc76f4c   </boot/system/lib/libroot.so> _kern_unlink + 0x0c
+11 00007fe6e617b0c0 (+2800) 000000db984408c9   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x50259
+12 00007fe6e617c430 (+4976) 000000db98440b20   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x504b0
+13 00007fe6e617c520 (+ 240) 000000db9853e116   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xc26
+14 00007fe6e617ca80 (+1376) 000000db983d2653   </boot/system/bin/stress-ng> main + 0x1ae3
+15 00007fe6e617cab0 (+  48) 000000db983d418e   </boot/system/bin/stress-ng> _start + 0x3e
+16 00007fe6e617cae0 (+  48) 000001643733c9a5   </boot/system/runtime_loader> runtime_loader + 0x115
+17 0000000000000000 (+   0) 00007ffffc62e258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 702
+stack trace for thread 702 "stress-ng"
+    kernel stack: 0xffffffff80523000 to 0xffffffff80528000
+      user stack: 0x00007fe6e217d000 to 0x00007fe6e617d000
+frame                       caller             <image>:function + offset
+ 0 ffffffff80527c00 (+ 144) ffffffff800ab12d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff80527c30 (+  48) ffffffff80093e96   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff80527c90 (+  96) ffffffff800a4ad1   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0xd1
+ 3 ffffffff80527cb0 (+  32) ffffffff800a4cf7   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff80527cf0 (+  64) ffffffff8159e7b3   <bfs> Journal::Lock[clone .localalias] (Transaction*, bool) + 0x23
+ 5 ffffffff80527d10 (+  32) ffffffff8159fa18   <bfs> Transaction::Start(Volume*, long) + 0x38
+ 6 ffffffff80527d90 (+ 128) ffffffff815a8547   <bfs> bfs_unlink(fs_volume*, fs_vnode*, char const*) + 0x97
+ 7 ffffffff80527ed0 (+ 320) ffffffff8011f8bd   <kernel_x86_64> common_unlink(int, char*, bool) + 0x5d
+ 8 ffffffff80527f20 (+  80) ffffffff80126bac   <kernel_x86_64> _user_unlink + 0x7c
+ 9 ffffffff80527f30 (+  16) ffffffff80175438   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff80527f30 (end = 0xffffffff80527ff8)
+ rax 0x80                  rbx 0x7fe6e617a880        rcx 0xda1cc76f4c
+ rdx 0x0                   rsi 0x7fe6e617a880        rdi 0xffffff9c
+ rbp 0x7fe6e617a5b0         r8 0x7fe6e6179ed8         r9 0x4
+ r10 0x7fffffd7            r11 0x246                 r12 0x12e09557740
+ r13 0xd                   r14 0x7fe6e617bcf0        r15 0xdb9857f0c0
+ rip 0xda1cc76f4c          rsp 0x7fe6e617a598     rflags 0x246
+ vector: 0x63, error code: 0x0
+10 00007fe6e617a5b0 (+   0) 000000da1cc76f4c   </boot/system/lib/libroot.so> _kern_unlink + 0x0c
+11 00007fe6e617a5d0 (+  32) 000000db983e6df1   </boot/system/bin/stress-ng> shim_force_unlink + 0x11
+12 00007fe6e617b0c0 (+2800) 000000db984408ef   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x5027f
+13 00007fe6e617c430 (+4976) 000000db98440c0d   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x5059d
+14 00007fe6e617c520 (+ 240) 000000db9853e116   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xc26
+15 00007fe6e617ca80 (+1376) 000000db983d2653   </boot/system/bin/stress-ng> main + 0x1ae3
+16 00007fe6e617cab0 (+  48) 000000db983d418e   </boot/system/bin/stress-ng> _start + 0x3e
+17 00007fe6e617cae0 (+  48) 000001643733c9a5   </boot/system/runtime_loader> runtime_loader + 0x115
+18 0000000000000000 (+   0) 00007ffffc62e258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 741
+stack trace for thread 741 "stress-ng"
+    kernel stack: 0xffffffff806c2000 to 0xffffffff806c7000
+      user stack: 0x00007fe6e217d000 to 0x00007fe6e617d000
+frame                       caller             <image>:function + offset
+ 0 ffffffff806c6c30 (+ 144) ffffffff800ab12d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff806c6c60 (+  48) ffffffff80093e96   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff806c6cc0 (+  96) ffffffff800a4ad1   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0xd1
+ 3 ffffffff806c6ce0 (+  32) ffffffff800a4cf7   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff806c6d20 (+  64) ffffffff8159e7b3   <bfs> Journal::Lock[clone .localalias] (Transaction*, bool) + 0x23
+ 5 ffffffff806c6d40 (+  32) ffffffff8159fa18   <bfs> Transaction::Start(Volume*, long) + 0x38
+ 6 ffffffff806c6de0 (+ 160) ffffffff815a9bf1   <bfs> bfs_write_stat(fs_volume*, fs_vnode*, stat const*, unsigned int) + 0x61
+ 7 ffffffff806c6e30 (+  80) ffffffff8011cf89   <kernel_x86_64> common_path_write_stat(int, char*, bool, stat const*, int, bool) + 0x59
+ 8 ffffffff806c6f20 (+ 240) ffffffff801277c2   <kernel_x86_64> _user_write_stat + 0x212
+ 9 ffffffff806c6f30 (+  16) ffffffff80175438   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff806c6f30 (end = 0xffffffff806c6ff8)
+ rax 0x9d                  rbx 0x1                   rcx 0xda1cc7711c
+ rdx 0x1                   rsi 0x7fe6e617a880        rdi 0xffffff9c
+ rbp 0x7fe6e617a530         r8 0x80                   r9 0x30
+ r10 0x7fe6e617a4a0        r11 0x202                 r12 0x7fe6e617a880
+ r13 0x3ffffffff           r14 0xdb985c0040          r15 0x14
+ rip 0xda1cc7711c          rsp 0x7fe6e617a498     rflags 0x202
+ vector: 0x63, error code: 0x0
+10 00007fe6e617a530 (+   0) 000000da1cc7711c   </boot/system/lib/libroot.so> _kern_write_stat + 0x0c
+11 00007fe6e617a590 (+  96) 000000db9843ff93   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x4f923
+12 00007fe6e617a5d0 (+  64) 000000db9843f6a4   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x4f034
+13 00007fe6e617b0c0 (+2800) 000000db98440797   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x50127
+14 00007fe6e617c430 (+4976) 000000db98440c0d   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x5059d
+15 00007fe6e617c520 (+ 240) 000000db9853e116   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xc26
+16 00007fe6e617ca80 (+1376) 000000db983d2653   </boot/system/bin/stress-ng> main + 0x1ae3
+17 00007fe6e617cab0 (+  48) 000000db983d418e   </boot/system/bin/stress-ng> _start + 0x3e
+18 00007fe6e617cae0 (+  48) 000001643733c9a5   </boot/system/runtime_loader> runtime_loader + 0x115
+19 0000000000000000 (+   0) 00007ffffc62e258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 17
+stack trace for thread 17 "vnode undertaker"
+    kernel stack: 0xffffffff811cf000 to 0xffffffff811d4000
+frame                       caller             <image>:function + offset
+ 0 ffffffff811d3db0 (+ 144) ffffffff800ab12d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff811d3de0 (+  48) ffffffff80093e96   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff811d3e40 (+  96) ffffffff800a4ad1   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0xd1
+ 3 ffffffff811d3e60 (+  32) ffffffff800a4cf7   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff811d3ea0 (+  64) ffffffff8159e7b3   <bfs> Journal::Lock[clone .localalias] (Transaction*, bool) + 0x23
+ 5 ffffffff811d3ec0 (+  32) ffffffff8159fa18   <bfs> Transaction::Start(Volume*, long) + 0x38
+ 6 ffffffff811d3f10 (+  80) ffffffff815a8cad   <bfs> bfs_remove_vnode(fs_volume*, fs_vnode*, bool) + 0x5d
+ 7 ffffffff811d3f60 (+  80) ffffffff80115df7   <kernel_x86_64> free_vnode(vnode*, bool) + 0x117
+ 8 ffffffff811d3fb0 (+  80) ffffffff80117f10   <kernel_x86_64> vnode_undertaker(void*) + 0x80
+ 9 ffffffff811d3fd0 (+  32) ffffffff80096a18   <kernel_x86_64> common_thread_entry(void*) + 0x38
+10 0000000000000000 (+   0) ffffffff811d3fe0   161:vnode undertaker_17_kstack@0xffffffff811cf000 + 0x4fe0
+kdebug> continue

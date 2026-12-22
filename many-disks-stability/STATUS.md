@@ -97,7 +97,20 @@ bfs aa89604a, scsi be3efff6, all three proven loaded (md5). Same 9 extra 2 GiB d
   volume's journal is held by stress-ng 775 (wait object not captured), with 16 stress-ng waiting in bfs_create ->
   Transaction::Start. The page writers sit in AcquireUnreferencedStoreRef -> get_vnode -> dprintf, queued on the
   "debug output" mutex: the busy-message flood itself costs a CPU. Confirms the #1657 cycle.
-- Next: t249 = b249 (b243 + #1657 ae2996735c, kernel 8c6025fe) on the same load, 3 runs.
+- t249 (b249 = + #1657, kernel 8c6025fe), 2026-12-22: runs 1 and 2 hung too, with no "vnode is busy" lines (#1657 works).
+  KDL on run 2 (live): the two hung journals belong to /mnt/md1 and /mnt/md2, the two volumes on the virtio-scsi
+  controller (target 0, LUN 0 and 1); the holders (stress-ng 640, cp 2253) wait in Inode::WriteAt for the inode lock,
+  which only readers hold; 17 threads wait for the journal (unlink, rmdir, create, write_stat, the undertaker). The
+  readers are not threads (KDL: phase2-108/t249-kdl-run2-*.txt): bfs_io() takes the inode read lock and its finished hook drops it, so in-flight I/O that
+  never completes holds it. In every hang so far (t243c, t249 1 and 2) only the virtio-scsi volumes stopped; AHCI and
+  virtio-blk volumes went on.
+- Cause found in the driver (main 4e920a21cf, same in Haiku, AirOS, R5OS): virtio_scsi reports cmd_per_lun (128 on
+  QEMU) as its queue size but runs one request at a time. A request for the other LUN that comes while one runs is
+  turned away busy and requeued with a bus overflow; if the running request finished in that window, nothing clears
+  the overflow and the bus sends nothing more. The t243c "pguq" wait may be the same stall seen from above (pages that
+  never get written). Fix candidate: virtio-scsi-one-request 0c26036d05 (queue size 1), not pushed.
+- Next: t250 = b249 with only the 2 virtio-scsi disks, LUN 0+1 on one controller vs one controller each, 3 pairs;
+  then t251 = t250 (LUN 0+1) with the fix, 3 runs. #1613 (finds LUN 1 when LUN 0 is absent) is on hold until then.
 
 ## USB phase, laptop (real hardware, x86_64, stock 2732), 2026-12-18
 BFS volume "pwsoak" on the 2 TB Seagate USB disk (usb_disk driver), in a directory on the existing volume (no mkfs):

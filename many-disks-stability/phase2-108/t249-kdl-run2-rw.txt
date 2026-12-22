@@ -1,0 +1,45 @@
+Keyboard Requested Halt.
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 2 "idle thread 2" running on CPU 1
+kdebug> help rw
+debugger commands starting with "rw":
+ rwlock              		Dump info about an rw lock
+kdebug> rwlock 0xffffffffa8d84218
+rw lock 0xffffffffa8d84218:
+  name:            bfs inode
+  holder:          -1
+  count:           0x10002
+  active readers   2
+  pending readers  0
+  owner count:     0x0
+  flags:           0x0
+  waiting threads: 2253/w
+kdebug> rwlock 0xffffffffa32fe018
+rw lock 0xffffffffa32fe018:
+  name:            bfs inode
+  holder:          -1
+  count:           0x10005
+  active readers   5
+  pending readers  0
+  owner count:     0x0
+  flags:           0x0
+  waiting threads: 640/w
+kdebug> bt 1
+stack trace for thread 1 "idle thread 1"
+    kernel stack: 0xffffffff81001000 to 0xffffffff81005000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81004c80 (+ 144) ffffffff800ab12d   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff81004cb0 (+  48) ffffffff8018292d   <kernel_x86_64> x86_hardware_interrupt + 0xdd
+ 2 ffffffff81004ef8 (+ 584) ffffffff80175113   <kernel_x86_64> intr_bottom + 0x80
+kernel iframe at 0xffffffff81004ef8 (end = 0xffffffff81004fc0)
+ rax 0x246                 rbx 0x0                   rcx 0xc0000101
+ rdx 0x0                   rsi 0xffffffff801fa1ec    rdi 0xffffffff801fa1ec
+ rbp 0xffffffff81004ff0     r8 0xffffffff8209c040     r9 0x0
+ r10 0x38                  r11 0xffffffff8a5fe318    r12 0x0
+ r13 0x0                   r14 0x0                   r15 0x0
+ rip 0xffffffff8017b2d1    rsp 0xffffffff81004fc8 rflags 0x10246
+ vector: 0xfb, error code: 0x0
+ 3 ffffffff81004ff0 (+ 248) ffffffff8017b2d1   <kernel_x86_64> halt_idle() + 0x01
+ 4 0000000000000000 (+   0) 0000000000015f2a   
+kdebug> continue
