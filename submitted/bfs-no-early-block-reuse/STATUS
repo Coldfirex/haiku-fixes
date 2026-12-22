@@ -91,3 +91,20 @@ Rest of section 9: error paths (pending list realloc failure frees at once as be
 2026-12-21 02:47 UTC: #1563 merged (a1a13f0d); #1718 now shows CONFLICTING. Decision: no rebase yet. One rebase after #1495 and #1717 also merge (each 1/2), as the user asked, instead of two force-pushes. The PR watcher reports each merge.
 
 2026-12-21 (PR watcher): KevinAdams05 opened draft #1770 (Haiku imports 2026-12-14..20, 51 commits). It conflicts with #1718 in Journal.cpp (a file #1718 already conflicts with main on). At the #1718 rebase: check whether #1770 has merged; if so, rebase onto it and resolve Journal.cpp once. Its 6afc9fa7a5 (BFS: shrink file caches at the top of bfs_remove_vnode, FillGapWithZeros journal-lock deadlock) touches kernel_interface.cpp and merges cleanly with #1656/#1718.
+
+2026-12-22 09:50-11:30, bfs-reset, file-image deadlock rounds (VM 110,
+x86_64, kernel_r 616b809a; imgdead.sh: BFS image file on /boot, 10 min
+stress-ng on it, rm of files on /boot alongside):
+- Round 1, pre-review bfs fd128c23: writes to /boot stopped after 4-12 s,
+  2 of 2. KDL: "block notifier/writer" -> image Journal::_TransactionWritten
+  -> ioctl -> FileDevice::Control -> fsync(image file) -> /boot bfs_fsync ->
+  Journal::_FlushLog -> /boot journal lock. The deadlock the reviewer
+  described.
+- Round 2, reworked bfs 5624da8a: notifier thread idle (round-1 chain
+  gone), but 4 of 6 runs still stalled (2 ran 10 min clean, checkfs 0/0/0,
+  exit 0). KDL each time: "scsi notifier 2" (/boot) ->
+  IORequest::NotifyFinished -> do_iterative_fd_io_finish ->
+  bfs iterative_io_finished_hook -> put_vnode -> last ref of a deleted
+  file -> bfs_remove_vnode -> Transaction::Start -> /boot journal lock.
+  That hook is stock bfs code: next, the same rounds on stock kernel+bfs
+  to see whether this one is #1718's or pre-existing.

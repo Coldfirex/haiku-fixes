@@ -387,3 +387,33 @@ Next: find where the two client threads wait (kernel thread info from
   getifaddrs.cpp; libnetwork 89bf260d vs stock 2c1e1b9c): same A/B states,
   same results as x86_64. Tests built with gcc2 (as C++; gcc2 C is C89).
 - VM 110 rolled back to its snapshot after. TODO: reviews, PR.
+
+2026-12-22 11:00-11:30, bfs-reset, F10 (duplicate interface address):
+- Cause: add_interface_address() (SIOCAIFADDR / B_SOCKET_ADD_ALIAS) never
+  checks whether the interface already has the address; the address hash
+  allows duplicates. SIOCSIFADDR and B_SOCKET_SET_ALIAS with an index can
+  also set one entry to another entry's address (via _ChangeAddress).
+- Harm, stock 3365 (VBox, NIC + loop; laptop, real wifi): add 10.99.5.1
+  twice -> rc 0 both, 2 entries, 2 route pairs, one "permanent local" ARP
+  entry. Remove once -> 1 entry still listed, routes for it kept, but the
+  ARP entry is gone: ARP probes from the LAN (raw-socket who-has from the
+  Proxmox host) answered 3/3 before, 0/3 after. The host still lists the
+  address but cannot be reached on it.
+- Prior work: none (RenkuOS PRs incl. #1353/#1662/#1794, haiku/haiku log of
+  interfaces.cpp, AirOS commits; R5OS search empty). Linux: EEXIST
+  ("RTNETLINK answers: File exists"); FreeBSD in_aifaddr replaces the
+  existing entry; NetBSD updates it in place.
+- Fix 5a9ce3325f (branch net-no-duplicate-address on main ac61cdcdab, not
+  pushed): Interface::HasLocalAddress(); add path and _ChangeAddress
+  (SIOCSIFADDR) return B_FILE_EXISTS. Callers: net_server, DHCPv6 check
+  first (ipv6_has_address walks every alias), SLAAC accepts B_FILE_EXISTS,
+  ifconfig uses SET_ALIAS index -1 (matches the existing entry first).
+- Laptop A/B, 3365 backport (stack 539ea588 vs stock 0911daff, built on
+  VBox, loaded path md5 checked, symbol in binary): second add -> "File
+  exists", 1 entry, ARP 3/3 kept. Set-alias refusal NOT yet tested: my
+  index guess was wrong (index 3 was the address itself), and a following
+  SET_ALIAS index -1 with no match replaced the laptop's first (LAN)
+  address; recovered via a relay on VM 101 + auto-config, stock restored.
+  Lesson: test set/alias ioctls on loop or a VM, print indices first.
+- TODO: set-alias + SIOCSIFADDR refusal on loop (VM), IPv6 add, 32-bit,
+  network stress-ng, reviews, PR.
