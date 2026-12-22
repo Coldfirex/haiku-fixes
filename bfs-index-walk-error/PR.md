@@ -12,6 +12,8 @@ Revert the commit; nothing depends on it, and nothing on disk changes. An error 
 
 The #1614 crash test builds already had this commit: 300000 small files, a hard reset with no sync, then append + close. Results on a laptop with a USB hard disk (x86_64), an x86 gcc2 VM and an x86_64 VM: the stale entry is removed, the first update after the crash walks the index once (4.25 s, 2.4 s, 1.8 s), and `checkfs -c` is clean every time. The walk-error path itself is not reached by these tests, because the index was not damaged.
 
+Soak on the x86_64 VM: main 41e3a916cf plus #1495, #1657 and #1772 plus this change, `stress-ng` filerace, hdd, metadata and mmap loads, 4 x 5 minutes on a BFS scratch disk and the boot volume at once. The second run ran to the end, every stressor passed, no panic, and `checkfs -c` was clean on both volumes. The first run hung in a known deadlock between the I/O notifier and the BFS journal, outside the index code: it is fixed separately and that fix was not in this build.
+
 Assisted-by: Claude Opus 5.5
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

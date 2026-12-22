@@ -21,3 +21,18 @@ which Update() treats as "go on"; only a failed tree->Remove() is returned. 8 li
   exit 0). The walk-error path itself is not reached by those tests (the index was not damaged).
 - REVIEW.md: file system (§4, 2 approvals): x86 gcc2 + real hardware + revert plan covered by the runs above;
   open: a soak of a build with it (bfslite, checkfs of both volumes) before the PR.
+
+## Soak, VM 110 x86_64, 2026-12-22 (vm110-soak-2026-12-22.txt)
+Build wk-soak = main 41e3a916cf + #1495 + #1657 + #1772 + this change (kernel b2647534, bfs 0c4d0cfa with "Could not walk
+the index" in the binary, fat 0173508a), proven loaded by md5. bfslite (filerace, hdd, meta, mmapmix, 4 x 300 s) on a
+4 GiB BFS scratch + /boot, 2 runs.
+- Run 1 hung in filerace: the vfs-notifier-vnode-free deadlock (scsi notifier -> put_vnode -> bfs_remove_vnode waits for
+  the journal held by a writer in vfs_write_pages -> IORequest::Wait). Not this change (index code is not in the
+  circle); that fix was not in this build. Capture: vfs-notifier-vnode-free/evidence/vm110-main41e3-hang-2026-12-22.txt.
+- Run 2: ran to the end (21 min), every stressor passed on both disks, 760 copies, 2 bad both with "No space left on
+  device", panics 0, serial 0 PANIC. checkfs exit 0: scratch 0/0/0 after a remount, /boot 0/0 (6400312 could be freed,
+  the same before and after run 2: blocks of files that were open and deleted at run 1's hard reset; 104935 before it).
+REVIEW.md pass (2026-12-22): intake = review finding of #1614 (12akakor), claimed in IN-PROGRESS; size 8 lines; §3: crash
+test on x86_64 VM, x86 gcc2 VM, laptop (real hardware) + this soak; §4 file system: revert plan in PR.md; trailers
+(Assisted-by, Signed-off-by); 80 cols. Duplicate check repeated: none. Merges cleanly with main b2f4bd0324 (Index.cpp
+unchanged since 41e3a916cf). Ready: opening the PR.
