@@ -1,0 +1,88 @@
+From c9130eda651b7a0c4b7a65b87034e8037f8f30f3 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 21 Dec 2026 20:47:47 -0600
+Subject: [PATCH] bfs: do not leave old disk data after a short write or a
+ failed fill
+
+A write past the end of a file grows it first and then writes the data
+through the file cache. When that write came up short (a buffer that is
+only partly mapped, a signal half way), Inode::WriteAt() kept the full
+new size, so the end of the file showed whatever the disk held there,
+for example deleted files. If the file cache stopped with an error after
+writing part of the data, the write failed although data was written.
+
+Now a short write that grew the file cuts it back to the end of what was
+written (not below its old size), and a write the file cache stopped
+part way returns what it wrote. A write that wrote nothing still fails,
+and the transaction's abort restores the old size, as before.
+
+bfs_write_stat() ignored a failed zero fill of the part ftruncate()
+added, and returned success with old disk data in the file. It now
+returns the error, and the aborted transaction restores the old size.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Inode.cpp | 24 ++++++++++++++++++-
+ .../file_systems/bfs/kernel_interface.cpp     |  8 ++++++-
+ 2 files changed, 30 insertions(+), 2 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index a384110b7c..60f833b99f 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -1708,8 +1708,30 @@ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
+ 
+ 		// If we don't want to write anything, we can now return (we may
+ 		// just have changed the file size using the position parameter)
+-		if (status == B_OK && length != 0)
++		if (status == B_OK && length != 0) {
+ 			status = file_cache_write(FileCache(), NULL, pos, buffer, _length);
++			// The file cache leaves the size alone when it wrote nothing
++			// before an error; otherwise the size is what it wrote, and the
++			// write returns that.
++			if (status != B_OK && *_length != length && *_length > 0)
++				status = B_OK;
++		}
++
++		if (status == B_OK && *_length < length
++			&& (uint64)pos + (uint64)length > (uint64)oldSize) {
++			// A short write that grew the file: keep only what was written,
++			// or the end of the file would show old disk contents. (A failed
++			// write needs nothing here: the transaction is not done, and its
++			// abort restores the old size.)
++			off_t keep = oldSize;
++			if (*_length > 0)
++				keep = max_c(oldSize, pos + (off_t)*_length);
++			writeLocker.Lock();
++			status_t shrinkStatus = SetFileSize(transaction, keep);
++			writeLocker.Unlock();
++			if (shrinkStatus != B_OK)
++				status = shrinkStatus;
++		}
+ 	}
+ 
+ 	if (gapLockedExclusively)
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index 4a2c05da64..206d89dd31 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -945,8 +945,14 @@ bfs_write_stat(fs_volume* _volume, fs_vnode* _node, const struct stat* stat,
+ 			// We must not keep the inode locked during a write operation,
+ 			// or else we might deadlock.
+ 			rw_lock_write_unlock(&inode->Lock());
+-			inode->FillGapWithZeros(oldSize, inode->Size());
++			status = inode->FillGapWithZeros(oldSize, inode->Size());
+ 			rw_lock_write_lock(&inode->Lock());
++
++			// If the fill failed (an I/O error, a kill), the rest of the
++			// new part would show old disk contents: fail, and let the
++			// transaction's abort restore the old size.
++			if (status != B_OK)
++				return status;
+ 		}
+ 
+ 		if (!inode->IsDeleted()) {
+-- 
+2.56.1.windows.2
+
