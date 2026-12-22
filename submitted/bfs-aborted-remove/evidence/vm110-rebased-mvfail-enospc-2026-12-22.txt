@@ -1,0 +1,1627 @@
+# #1572 rebased onto main 88374a7ef7 (after #1656), VM 110 x86_64 A/B, 2026-12-22, bar3-110.sh
+# base = main 88374a7ef7 + df75511e47 + 3efac2457b (incl. the TransactionDone merge with #1656) + test hook;
+# fix = + a3bfda9670 (the ".." fix) + test hook. mvfail-remote.sh 2 runs each, then #1656's tests (bfs-reset,
+# merged/bfs-new-inode-abort/evidence): enospc-mkfifo.sh and enospc-attr.sh, 20 rounds each, per build.
+
+## build
+base: parentCached 0, TESTFAIL move 1
+base: warnings in fat/kernel_interface.cpp or file_cache.cpp: 0; undo_grow symbols in fat: 0
+BUILT base kernel 7cb22335 bfs 9ca98381 fat d9ca9897
+fix: parentCached 3, TESTFAIL move 1
+fix: warnings in fat/kernel_interface.cpp or file_cache.cpp: 0; undo_grow symbols in fat: 0
+BUILT fix kernel 7cb22335 bfs 4b836da2 fat d9ca9897
+
+## base1
+== base1: kernel 7cb22335 bfs 9ca98381 fat d9ca9897 loaded, 06:51:29
+base1: end after 1 min
+round 0: mv under strace: [   478] rename(0xffffff9c, "a/d0", 0xffffff9c, "b/d0-failmv") = 0x80000001 I/O error (749 us) [   478] rename(0xffffff9c, "a/d0", 0xffffff9c, "b/d0-failmv") = 0x0 No error (30 us) 
+round 0: in a: , in b: d0-failmv 
+     round 1: rename said: I/O error
+BAD  round 1: a/d1/.. lists: 
+BAD  round 1: cd -P .. from a/d1 is not a
+ok   round 1: moved, b/d1-failmv/.. is b
+     round 2: rename said: I/O error
+BAD  round 2: a/d2/.. lists: 
+BAD  round 2: cd -P .. from a/d2 is not a
+ok   round 2: moved, b/d2-failmv/.. is b
+     round 3: rename said: I/O error
+BAD  round 3: a/d3/.. lists: 
+BAD  round 3: cd -P .. from a/d3 is not a
+ok   round 3: moved, b/d3-failmv/.. is b
+     round 4: rename said: I/O error
+BAD  round 4: a/d4/.. lists: 
+BAD  round 4: cd -P .. from a/d4 is not a
+ok   round 4: moved, b/d4-failmv/.. is b
+     round 5: rename said: I/O error
+BAD  round 5: a/d5/.. lists: 
+BAD  round 5: cd -P .. from a/d5 is not a
+ok   round 5: moved, b/d5-failmv/.. is b
+     round 6: rename said: I/O error
+BAD  round 6: a/d6/.. lists: 
+BAD  round 6: cd -P .. from a/d6 is not a
+ok   round 6: moved, b/d6-failmv/.. is b
+     round 7: rename said: I/O error
+BAD  round 7: a/d7/.. lists: 
+BAD  round 7: cd -P .. from a/d7 is not a
+ok   round 7: moved, b/d7-failmv/.. is b
+     round 8: rename said: I/O error
+BAD  round 8: a/d8/.. lists: 
+BAD  round 8: cd -P .. from a/d8 is not a
+ok   round 8: moved, b/d8-failmv/.. is b
+     round 9: rename said: I/O error
+BAD  round 9: a/d9/.. lists: 
+BAD  round 9: cd -P .. from a/d9 is not a
+ok   round 9: moved, b/d9-failmv/.. is b
+     round 10: rename said: I/O error
+BAD  round 10: a/d10/.. lists: 
+BAD  round 10: cd -P .. from a/d10 is not a
+ok   round 10: moved, b/d10-failmv/.. is b
+     round 11: rename said: I/O error
+BAD  round 11: a/d11/.. lists: 
+BAD  round 11: cd -P .. from a/d11 is not a
+ok   round 11: moved, b/d11-failmv/.. is b
+     round 12: rename said: I/O error
+BAD  round 12: a/d12/.. lists: 
+BAD  round 12: cd -P .. from a/d12 is not a
+ok   round 12: moved, b/d12-failmv/.. is b
+     round 13: rename said: I/O error
+BAD  round 13: a/d13/.. lists: 
+BAD  round 13: cd -P .. from a/d13 is not a
+ok   round 13: moved, b/d13-failmv/.. is b
+     round 14: rename said: I/O error
+BAD  round 14: a/d14/.. lists: 
+BAD  round 14: cd -P .. from a/d14 is not a
+ok   round 14: moved, b/d14-failmv/.. is b
+     round 15: rename said: I/O error
+BAD  round 15: a/d15/.. lists: 
+BAD  round 15: cd -P .. from a/d15 is not a
+ok   round 15: moved, b/d15-failmv/.. is b
+     round 16: rename said: I/O error
+BAD  round 16: a/d16/.. lists: 
+BAD  round 16: cd -P .. from a/d16 is not a
+ok   round 16: moved, b/d16-failmv/.. is b
+     round 17: rename said: I/O error
+BAD  round 17: a/d17/.. lists: 
+BAD  round 17: cd -P .. from a/d17 is not a
+ok   round 17: moved, b/d17-failmv/.. is b
+     round 18: rename said: I/O error
+BAD  round 18: a/d18/.. lists: 
+BAD  round 18: cd -P .. from a/d18 is not a
+ok   round 18: moved, b/d18-failmv/.. is b
+     round 19: rename said: I/O error
+BAD  round 19: a/d19/.. lists: 
+BAD  round 19: cd -P .. from a/d19 is not a
+ok   round 19: moved, b/d19-failmv/.. is b
+     round 20: rename said: I/O error
+BAD  round 20: a/d20/.. lists: 
+BAD  round 20: cd -P .. from a/d20 is not a
+ok   round 20: moved, b/d20-failmv/.. is b
+unmounted
+checkfs exit 0
+        9 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		0
+	directories	5
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		9 (268.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+unmount: unmounting failed: Device/File/Resource busy
+injected failures: 21
+MVFAIL-END bad 40
+BSW-END
+checkfs /boot exit 0
+        524171 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+	files		477510
+	directories	34524
+	attributes	8083
+	attr. dirs	4007
+	indices		47
+	direct block runs		511838 (20.83 GiB)
+	indirect block runs		1922 (in 22 array blocks, 6.47 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+
+## base2
+== base2: kernel 7cb22335 bfs 9ca98381 fat d9ca9897 loaded, 06:57:07
+base2: end after 1 min
+unmounting /mvfail
+round 0: mv under strace: [   481] rename(0xffffff9c, "a/d0", 0xffffff9c, "b/d0-failmv") = 0x80000001 I/O error (558 us) [   481] rename(0xffffff9c, "a/d0", 0xffffff9c, "b/d0-failmv") = 0x0 No error (24 us) 
+round 0: in a: , in b: d0-failmv 
+     round 1: rename said: I/O error
+BAD  round 1: a/d1/.. lists: 
+BAD  round 1: cd -P .. from a/d1 is not a
+ok   round 1: moved, b/d1-failmv/.. is b
+     round 2: rename said: I/O error
+BAD  round 2: a/d2/.. lists: 
+BAD  round 2: cd -P .. from a/d2 is not a
+ok   round 2: moved, b/d2-failmv/.. is b
+     round 3: rename said: I/O error
+BAD  round 3: a/d3/.. lists: 
+BAD  round 3: cd -P .. from a/d3 is not a
+ok   round 3: moved, b/d3-failmv/.. is b
+     round 4: rename said: I/O error
+BAD  round 4: a/d4/.. lists: 
+BAD  round 4: cd -P .. from a/d4 is not a
+ok   round 4: moved, b/d4-failmv/.. is b
+     round 5: rename said: I/O error
+BAD  round 5: a/d5/.. lists: 
+BAD  round 5: cd -P .. from a/d5 is not a
+ok   round 5: moved, b/d5-failmv/.. is b
+     round 6: rename said: I/O error
+BAD  round 6: a/d6/.. lists: 
+BAD  round 6: cd -P .. from a/d6 is not a
+ok   round 6: moved, b/d6-failmv/.. is b
+     round 7: rename said: I/O error
+BAD  round 7: a/d7/.. lists: 
+BAD  round 7: cd -P .. from a/d7 is not a
+ok   round 7: moved, b/d7-failmv/.. is b
+     round 8: rename said: I/O error
+BAD  round 8: a/d8/.. lists: 
+BAD  round 8: cd -P .. from a/d8 is not a
+ok   round 8: moved, b/d8-failmv/.. is b
+     round 9: rename said: I/O error
+BAD  round 9: a/d9/.. lists: 
+BAD  round 9: cd -P .. from a/d9 is not a
+ok   round 9: moved, b/d9-failmv/.. is b
+     round 10: rename said: I/O error
+BAD  round 10: a/d10/.. lists: 
+BAD  round 10: cd -P .. from a/d10 is not a
+ok   round 10: moved, b/d10-failmv/.. is b
+     round 11: rename said: I/O error
+BAD  round 11: a/d11/.. lists: 
+BAD  round 11: cd -P .. from a/d11 is not a
+ok   round 11: moved, b/d11-failmv/.. is b
+     round 12: rename said: I/O error
+BAD  round 12: a/d12/.. lists: 
+BAD  round 12: cd -P .. from a/d12 is not a
+ok   round 12: moved, b/d12-failmv/.. is b
+     round 13: rename said: I/O error
+BAD  round 13: a/d13/.. lists: 
+BAD  round 13: cd -P .. from a/d13 is not a
+ok   round 13: moved, b/d13-failmv/.. is b
+     round 14: rename said: I/O error
+BAD  round 14: a/d14/.. lists: 
+BAD  round 14: cd -P .. from a/d14 is not a
+ok   round 14: moved, b/d14-failmv/.. is b
+     round 15: rename said: I/O error
+BAD  round 15: a/d15/.. lists: 
+BAD  round 15: cd -P .. from a/d15 is not a
+ok   round 15: moved, b/d15-failmv/.. is b
+     round 16: rename said: I/O error
+BAD  round 16: a/d16/.. lists: 
+BAD  round 16: cd -P .. from a/d16 is not a
+ok   round 16: moved, b/d16-failmv/.. is b
+     round 17: rename said: I/O error
+BAD  round 17: a/d17/.. lists: 
+BAD  round 17: cd -P .. from a/d17 is not a
+ok   round 17: moved, b/d17-failmv/.. is b
+     round 18: rename said: I/O error
+BAD  round 18: a/d18/.. lists: 
+BAD  round 18: cd -P .. from a/d18 is not a
+ok   round 18: moved, b/d18-failmv/.. is b
+     round 19: rename said: I/O error
+BAD  round 19: a/d19/.. lists: 
+BAD  round 19: cd -P .. from a/d19 is not a
+ok   round 19: moved, b/d19-failmv/.. is b
+     round 20: rename said: I/O error
+BAD  round 20: a/d20/.. lists: 
+BAD  round 20: cd -P .. from a/d20 is not a
+ok   round 20: moved, b/d20-failmv/.. is b
+unmounted
+checkfs exit 0
+        9 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		0
+	directories	5
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		9 (268.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+unmount: unmounting failed: Device/File/Resource busy
+injected failures: 42
+MVFAIL-END bad 40
+BSW-END
+checkfs /boot exit 0
+        524171 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+	files		477510
+	directories	34524
+	attributes	8083
+	attr. dirs	4007
+	indices		47
+	direct block runs		511838 (20.83 GiB)
+	indirect block runs		1923 (in 23 array blocks, 6.47 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+
+## base
+-- base: enospc-mkfifo 20 rounds
+kernel 7cb22335 
+bfs 9ca98381
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 1: made 235, failed 309, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	1 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 2: made 233, failed 313, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	3 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 3: made 229, failed 320, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 4: made 228, failed 322, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	4 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 5: made 227, failed 323, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 6: made 226, failed 327, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	1 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 7: made 224, failed 329, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 8: made 223, failed 332, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	4 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 9: made 223, failed 334, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 10: made 221, failed 337, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	4 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 11: made 219, failed 338, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 12: made 218, failed 342, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 13: made 216, failed 345, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	5 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 14: made 215, failed 348, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	3 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 15: made 213, failed 350, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 16: made 213, failed 351, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 17: made 210, failed 354, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 18: made 210, failed 358, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	4 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 19: made 208, failed 360, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	1 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 20: made 207, failed 364, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	4 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+panics/aborts in syslog: 0
+ENOSPC-END
+-- base: enospc-attr 20 rounds
+kernel 7cb22335 
+bfs 9ca98381
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 1: made 183, failed 327, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	3 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 2: made 181, failed 328, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 3: made 181, failed 331, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	5 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 4: made 179, failed 333, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	3 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 5: made 177, failed 335, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	1 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 6: made 176, failed 337, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	3 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 7: made 175, failed 339, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 8: made 173, failed 342, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	5 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 9: made 172, failed 343, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 10: made 171, failed 346, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	4 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 11: made 169, failed 347, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 12: made 167, failed 350, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 13: made 167, failed 352, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	1 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 14: made 164, failed 354, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 15: made 163, failed 357, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	4 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 16: made 161, failed 358, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 17: made 161, failed 361, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	1 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 18: made 159, failed 364, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	4 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 19: made 157, failed 366, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	1 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 20: made 155, failed 369, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	4 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+panics/aborts in syslog: 0
+ENOSPC-END
+
+## fix1
+== fix1: kernel 7cb22335 bfs 4b836da2 fat d9ca9897 loaded, 07:05:16
+fix1: end after 1 min
+unmounting /mvfail
+round 0: mv under strace: [   481] rename(0xffffff9c, "a/d0", 0xffffff9c, "b/d0-failmv") = 0x80000001 I/O error (622 us) [   481] rename(0xffffff9c, "a/d0", 0xffffff9c, "b/d0-failmv") = 0x0 No error (20 us) 
+round 0: in a: , in b: d0-failmv 
+     round 1: rename said: I/O error
+ok   round 1: a/d1/.. is a
+ok   round 1: moved, b/d1-failmv/.. is b
+     round 2: rename said: I/O error
+ok   round 2: a/d2/.. is a
+ok   round 2: moved, b/d2-failmv/.. is b
+     round 3: rename said: I/O error
+ok   round 3: a/d3/.. is a
+ok   round 3: moved, b/d3-failmv/.. is b
+     round 4: rename said: I/O error
+ok   round 4: a/d4/.. is a
+ok   round 4: moved, b/d4-failmv/.. is b
+     round 5: rename said: I/O error
+ok   round 5: a/d5/.. is a
+ok   round 5: moved, b/d5-failmv/.. is b
+     round 6: rename said: I/O error
+ok   round 6: a/d6/.. is a
+ok   round 6: moved, b/d6-failmv/.. is b
+     round 7: rename said: I/O error
+ok   round 7: a/d7/.. is a
+ok   round 7: moved, b/d7-failmv/.. is b
+     round 8: rename said: I/O error
+ok   round 8: a/d8/.. is a
+ok   round 8: moved, b/d8-failmv/.. is b
+     round 9: rename said: I/O error
+ok   round 9: a/d9/.. is a
+ok   round 9: moved, b/d9-failmv/.. is b
+     round 10: rename said: I/O error
+ok   round 10: a/d10/.. is a
+ok   round 10: moved, b/d10-failmv/.. is b
+     round 11: rename said: I/O error
+ok   round 11: a/d11/.. is a
+ok   round 11: moved, b/d11-failmv/.. is b
+     round 12: rename said: I/O error
+ok   round 12: a/d12/.. is a
+ok   round 12: moved, b/d12-failmv/.. is b
+     round 13: rename said: I/O error
+ok   round 13: a/d13/.. is a
+ok   round 13: moved, b/d13-failmv/.. is b
+     round 14: rename said: I/O error
+ok   round 14: a/d14/.. is a
+ok   round 14: moved, b/d14-failmv/.. is b
+     round 15: rename said: I/O error
+ok   round 15: a/d15/.. is a
+ok   round 15: moved, b/d15-failmv/.. is b
+     round 16: rename said: I/O error
+ok   round 16: a/d16/.. is a
+ok   round 16: moved, b/d16-failmv/.. is b
+     round 17: rename said: I/O error
+ok   round 17: a/d17/.. is a
+ok   round 17: moved, b/d17-failmv/.. is b
+     round 18: rename said: I/O error
+ok   round 18: a/d18/.. is a
+ok   round 18: moved, b/d18-failmv/.. is b
+     round 19: rename said: I/O error
+ok   round 19: a/d19/.. is a
+ok   round 19: moved, b/d19-failmv/.. is b
+     round 20: rename said: I/O error
+ok   round 20: a/d20/.. is a
+ok   round 20: moved, b/d20-failmv/.. is b
+unmounted
+checkfs exit 0
+        9 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		0
+	directories	5
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		9 (268.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+unmount: unmounting failed: Device/File/Resource busy
+injected failures: 63
+MVFAIL-END bad 0
+BSW-END
+checkfs /boot exit 0
+        524176 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	109032 blocks could be freed
+	files		477514
+	directories	34525
+	attributes	8083
+	attr. dirs	4007
+	indices		47
+	direct block runs		511844 (20.87 GiB)
+	indirect block runs		1924 (in 23 array blocks, 6.47 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+
+## fix2
+== fix2: kernel 7cb22335 bfs 4b836da2 fat d9ca9897 loaded, 07:09:54
+fix2: end after 1 min
+unmounting /mvfail
+round 0: mv under strace: [   478] rename(0xffffff9c, "a/d0", 0xffffff9c, "b/d0-failmv") = 0x80000001 I/O error (638 us) [   478] rename(0xffffff9c, "a/d0", 0xffffff9c, "b/d0-failmv") = 0x0 No error (26 us) 
+round 0: in a: , in b: d0-failmv 
+     round 1: rename said: I/O error
+ok   round 1: a/d1/.. is a
+ok   round 1: moved, b/d1-failmv/.. is b
+     round 2: rename said: I/O error
+ok   round 2: a/d2/.. is a
+ok   round 2: moved, b/d2-failmv/.. is b
+     round 3: rename said: I/O error
+ok   round 3: a/d3/.. is a
+ok   round 3: moved, b/d3-failmv/.. is b
+     round 4: rename said: I/O error
+ok   round 4: a/d4/.. is a
+ok   round 4: moved, b/d4-failmv/.. is b
+     round 5: rename said: I/O error
+ok   round 5: a/d5/.. is a
+ok   round 5: moved, b/d5-failmv/.. is b
+     round 6: rename said: I/O error
+ok   round 6: a/d6/.. is a
+ok   round 6: moved, b/d6-failmv/.. is b
+     round 7: rename said: I/O error
+ok   round 7: a/d7/.. is a
+ok   round 7: moved, b/d7-failmv/.. is b
+     round 8: rename said: I/O error
+ok   round 8: a/d8/.. is a
+ok   round 8: moved, b/d8-failmv/.. is b
+     round 9: rename said: I/O error
+ok   round 9: a/d9/.. is a
+ok   round 9: moved, b/d9-failmv/.. is b
+     round 10: rename said: I/O error
+ok   round 10: a/d10/.. is a
+ok   round 10: moved, b/d10-failmv/.. is b
+     round 11: rename said: I/O error
+ok   round 11: a/d11/.. is a
+ok   round 11: moved, b/d11-failmv/.. is b
+     round 12: rename said: I/O error
+ok   round 12: a/d12/.. is a
+ok   round 12: moved, b/d12-failmv/.. is b
+     round 13: rename said: I/O error
+ok   round 13: a/d13/.. is a
+ok   round 13: moved, b/d13-failmv/.. is b
+     round 14: rename said: I/O error
+ok   round 14: a/d14/.. is a
+ok   round 14: moved, b/d14-failmv/.. is b
+     round 15: rename said: I/O error
+ok   round 15: a/d15/.. is a
+ok   round 15: moved, b/d15-failmv/.. is b
+     round 16: rename said: I/O error
+ok   round 16: a/d16/.. is a
+ok   round 16: moved, b/d16-failmv/.. is b
+     round 17: rename said: I/O error
+ok   round 17: a/d17/.. is a
+ok   round 17: moved, b/d17-failmv/.. is b
+     round 18: rename said: I/O error
+ok   round 18: a/d18/.. is a
+ok   round 18: moved, b/d18-failmv/.. is b
+     round 19: rename said: I/O error
+ok   round 19: a/d19/.. is a
+ok   round 19: moved, b/d19-failmv/.. is b
+     round 20: rename said: I/O error
+ok   round 20: a/d20/.. is a
+ok   round 20: moved, b/d20-failmv/.. is b
+unmounted
+checkfs exit 0
+        9 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		0
+	directories	5
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		9 (268.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+unmount: unmounting failed: Device/File/Resource busy
+injected failures: 84
+MVFAIL-END bad 0
+BSW-END
+checkfs /boot exit 0
+        524176 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	109032 blocks could be freed
+	files		477514
+	directories	34525
+	attributes	8083
+	attr. dirs	4007
+	indices		47
+	direct block runs		511844 (20.87 GiB)
+	indirect block runs		1924 (in 23 array blocks, 6.47 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+
+## fix
+-- fix: enospc-mkfifo 20 rounds
+kernel 7cb22335 
+bfs 4b836da2
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 1: made 235, failed 309, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	1 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 2: made 233, failed 313, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	3 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 3: made 229, failed 320, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 4: made 228, failed 322, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	4 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 5: made 227, failed 323, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 6: made 226, failed 327, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	1 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 7: made 224, failed 329, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 8: made 223, failed 332, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	4 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 9: made 223, failed 334, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 10: made 221, failed 337, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	4 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 11: made 219, failed 338, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 12: made 218, failed 342, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 13: made 216, failed 345, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	5 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 14: made 215, failed 348, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	3 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 15: made 213, failed 350, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 16: made 213, failed 351, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 17: made 210, failed 354, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 18: made 210, failed 358, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	4 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 19: made 208, failed 360, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	1 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 20: made 207, failed 364, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	4 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+panics/aborts in syslog: 0
+ENOSPC-END
+-- fix: enospc-attr 20 rounds
+kernel 7cb22335 
+bfs 4b836da2
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 1: made 183, failed 327, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	3 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 2: made 181, failed 328, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 3: made 181, failed 331, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	5 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 4: made 179, failed 333, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	3 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 5: made 177, failed 335, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	1 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 6: made 176, failed 337, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	3 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 7: made 175, failed 339, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 8: made 173, failed 342, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	5 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 9: made 172, failed 343, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 10: made 171, failed 346, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	4 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 11: made 169, failed 347, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 12: made 167, failed 350, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 13: made 167, failed 352, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	1 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 14: made 164, failed 354, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 15: made 163, failed 357, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	4 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 16: made 161, failed 358, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	0 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 17: made 161, failed 361, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	1 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 18: made 159, failed 364, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	4 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 19: made 157, failed 366, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	1 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+round 20: made 155, failed 369, checkfs exit 0
+           7 nodes checked,
+   	0 blocks not allocated,
+   	0 blocks already set,
+   	4 blocks could be freed
+   	files		0
+   	directories	3
+   	attributes	0
+   	attr. dirs	0
+   	indices		4
+   	direct block runs		7 (268.00 KiB)
+   	indirect block runs		0 (in 0 array blocks, 0 bytes)
+   	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+panics/aborts in syslog: 0
+ENOSPC-END
+
+## serial log: PANIC lines: 0

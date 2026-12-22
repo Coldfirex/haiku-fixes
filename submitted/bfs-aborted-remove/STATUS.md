@@ -103,3 +103,10 @@ per run. checkfs exit 0 (0/0/0) on the scratch every run and on /boot. No PANIC.
 after the EIO (traced: first call I/O error, second OK), which is why the first run (mv) saw no failure; the test now
 calls rename() directly (ren.c). The final extra "unmount: busy" line is the script's second unmount (the volume had
 already unmounted cleanly in every run, base and fix). Rebased run (main 88374a7ef7, with #1656's enospc tests) next.
+
+## Rebased code, VM 110 x86_64, 2026-12-22 (evidence/vm110-rebased-mvfail-enospc-2026-12-22.txt)
+Builds proven by source counts and md5 (bfs 9ca98381 base / 4b836da2 fix, same kernel 7cb22335). mvfail: base 40 BAD
+per run (both runs), fix 0 BAD, 40 ok per run. #1656's abort tests on both builds: enospc-mkfifo.sh and enospc-attr.sh,
+20 rounds each = 40 rounds per build, checkfs exit 0 in all 40, 0 not allocated / 0 already set, "could be freed" 0-5
+(#1495's part, not merged, as bfs-reset expects), "panics/aborts in syslog: 0". checkfs exit 0 on the scratch and
+/boot every run; no PANIC in the serial log. VM rolled back, snapshot deleted. Next: the same on VM 109 (32-bit, queued).
