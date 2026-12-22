@@ -34,3 +34,13 @@ Next: t253 32-bit (VM 109, queued): stock vs fix virtio_scsi on stock 3092, LUN 
   ASSERT vfs.cpp:1109 oldRefCount > 0 in put_vnode <- FileSystemVisitor::Next <- bfs_ioctl (checkfs Repair), after
   filerace. That is #1511 (bfs-visitor-vnode-refs, merged), missing from stock 3092's BFS: not this fix.
 - Run 5 queued: kernel_x86 + bfs from main d189dfbbeb (has #1511) + #1613 scsi, virtio_scsi fix then stock.
+- Run 5 (kernel_x86 e4783fb7 + bfs from main d189dfbbeb + #1613 scsi): fix (virtio_scsi d21d06a3) passed load 1 and 2
+  on LUN 0+1 (stress-ng filerace+hdd failed 0 on both volumes; copies 83/72 and 54/44, 0 bad; GUARD stopped each load
+  early when a volume got full); 0 PANIC. The stock half then saw only LUN 1 ("NOT 2 DISKS"): stopped.
+- Run 6 (stock only, kernel_x86 e502bf27 + bfs e0289a69 + scsi a1487062 from main + #1613, built on the VM; virtio_scsi
+  ca57a67b): HUNG in load 1. stress-ng still running 15 min after start; every scsi scheduler/notifier and page writer
+  thread waiting; ssh fine; 0 PANIC. Rolled back, temporary volumes removed.
+- So on 32-bit: stock hung 2 of 2 (runs 3, 6), fix 0 of 2 loads (run 5) and passed run 4's I/O.
+- Speed: 1 GiB raw read on one disk: fix 688/702 MB/s (run 5), stock 816 MB/s / 1.0 GB/s (run 6): different kernel
+  builds and VM 109's disk is spinning: no conclusion. A same-kernel A/B (raw read/write, one disk and both disks,
+  5 reps) goes before the PR (hba_queue_size 1 may cost throughput).
