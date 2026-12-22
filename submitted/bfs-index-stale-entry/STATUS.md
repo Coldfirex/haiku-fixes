@@ -107,3 +107,16 @@ Tests: idx2-remote.sh (crash test with N small files first; timed first append+c
 and a second one = no walk). VM 110 x86_64 A/B queued (main 4e920a21cf vs + both commits; round 1: 300000 files,
 crash by hreset = poke port 0xcf9 write, no sync; round 2: qm reset, delete case). Then: 32-bit (VM 109, spinning
 disk, 300000 files: the timing on a hard disk), and the laptop (real hardware: hreset, USB hard disk partition).
+
+## VM 110 x86_64 A/B with the review change, 2026-12-22 (evidence/vm110-hreset-300k-2026-12-22.txt)
+Builds proven by source counts and md5 (bfs 8528416a base, e8071580 fix; same kernel 644e65b2, fat d9ca9897).
+- Round 1 (300000 files, crash by hreset): base keeps the stale size==1234 entry for f after the append + close; fix
+  removes it ("Removing stale index entry of inode 524291" in the syslog). First append + close after the crash
+  (the walk, journal locked): 1800 ms with the fix (base 20 ms: no walk); second one 12 ms. Virtual disk on the
+  shared host pool: the spinning-disk number comes from VM 109.
+- Round 2 (qm reset, then delete f and create g): base, the stale size==1234 entry now points at g (the inode was
+  reused): a query for size 1234 returns a 4-byte file. Fix: no entry.
+- checkfs exit 0 on the scratch every round and on /boot after each build (checkfs does not check indices).
+- hreset: after each round-1 crash the VM was still running (no qm reset), with 1 new boot banner and uptime 0:00:
+  the poke port 0xcf9 reset works, no sync. No PANIC in the serial log.
+Next: VM 109 32-bit (queued), then the laptop (needs the user's OK for the software hard reset).

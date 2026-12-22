@@ -1,0 +1,172 @@
+# #1614 review change A/B, VM 110 x86_64 (stock 3365 + test kernel/bfs/fat packages), idx-110.sh + idx2-remote.sh, 2026-12-22
+# base = main 4e920a21cf; fix = + #1614 (6c11cd352e) + the walk-error change (8452981bc3, cherry-picked as 983f5ac8ac).
+# Round 1: new BFS on the 4 GiB scratch, 300000 small files, f grown while open + sync, hard reset by hreset
+# (poke port 0xcf9, no sync); round 2: same without the files, qm reset, then delete f. Virtual disk on the shared
+# host pool, not a spinning disk. Note: the 'size==42' count is 0 because that query call lacks -v (script bug);
+# the 1800 ms walk shows the index was full.
+
+## build (VirtualBox, vbbis.sh)
+base: _RemoveByValue 0, Could not walk 0
+base: warnings in fat/kernel_interface.cpp or file_cache.cpp: 0; undo_grow symbols in fat: 0
+BUILT base kernel 644e65b2 bfs 8528416a fat d9ca9897
+fix: _RemoveByValue 2, Could not walk 1
+fix: warnings in fat/kernel_interface.cpp or file_cache.cpp: 0; undo_grow symbols in fat: 0
+BUILT fix kernel 644e65b2 bfs e8071580 fat d9ca9897
+
+## base
+== base: kernel 644e65b2 bfs 8528416a fat d9ca9897 loaded, 03:26:09
+300000 files made in 103436 ms; size index entries for size==42: 0
+before: f
+grown to 201234, synced, still open
+PREP-DONE
+hard reset in 5 s
+-- base1: back, uptime up  0:00,  0 users,  load average: 0.00, 0.00, 0.00, serial: 1 boot banners since prep
+mounted at /bfsidx, size of f: 201234, uptime up  0:00,  0 users,  load average: 0.00, 0.00, 0.00
+after replay, size==1234: [f]
+after replay, size==201234: []
+first append+close after the crash: 20 ms
+second append+close: 15 ms
+after append+close, size==1234: [f]
+after append+close, size==203234: [f]
+KERN: Could not find value in index "size"!
+KERN: bfs: KERN: package_daemon: [9169708:    78] Could not find value in index "last_modified"!
+2026-12-22 03:28:59 KERN: bfs: Could not find value in index "size"!
+2026-12-22 03:28:59 KERN: bfs: Could not find value in index "last_modified"!
+(syslog lines above can be from earlier rounds)
+checkfs exit 0
+        300309 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		300001
+	directories	304
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		299740 (593.71 MiB)
+	indirect block runs		310 (in 3 array blocks, 20.62 MiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+CHECK-DONE base1
+before: f
+grown to 201234, synced, still open
+PREP-DONE
+-- base2: back, uptime up  0:00,  0 users,  load average: 0.11, 0.03, 0.01, serial: 1 boot banners since prep
+mounted at /bfsidx, size of f: 201234, uptime up  0:00,  0 users,  load average: 0.11, 0.03, 0.01
+after replay, size==1234: [f]
+after replay, size==201234: []
+delete f + sync: 53 ms
+deleted f (inode 524291), new file g (inode 524291, 4 bytes)
+after delete, size==1234: [g]
+after delete, size==4: [g]
+2026-12-22 03:28:59 KERN: bfs: Could not find value in index "size"!
+2026-12-22 03:28:59 KERN: bfs: Could not find value in index "last_modified"!
+2026-12-22 03:31:39 KERN: bfs: Could not find value in index "size"!
+2026-12-22 03:31:39 KERN: bfs: Could not find value in index "last_modified"!
+(syslog lines above can be from earlier rounds)
+checkfs exit 0
+        8 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		1
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		8 (270.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+CHECK-DONE base2
+checkfs /boot exit 0
+        524171 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+	files		477509
+	directories	34525
+	attributes	8083
+	attr. dirs	4007
+	indices		47
+	direct block runs		511840 (20.83 GiB)
+	indirect block runs		1922 (in 22 array blocks, 6.47 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+
+## fix
+== fix: kernel 644e65b2 bfs e8071580 fat d9ca9897 loaded, 03:35:45
+300000 files made in 92205 ms; size index entries for size==42: 0
+before: f
+grown to 201234, synced, still open
+PREP-DONE
+hard reset in 5 s
+-- fix1: back, uptime up  0:00,  0 users,  load average: 0.00, 0.00, 0.00, serial: 1 boot banners since prep
+mounted at /bfsidx, size of f: 201234, uptime up  0:00,  0 users,  load average: 0.00, 0.00, 0.00
+after replay, size==1234: [f]
+after replay, size==201234: []
+first append+close after the crash: 1800 ms
+second append+close: 12 ms
+after append+close, size==1234: []
+after append+close, size==203234: [f]
+2026-12-22 03:38:23 KERN: bfs: Could not find value in index "size"!
+2026-12-22 03:38:24 KERN: bfs: Removing stale index entry of inode 524291
+2026-12-22 03:38:24 KERN: bfs: Could not find value in index "last_modified"!
+2026-12-22 03:38:25 KERN: bfs: Removing stale index entry of inode 524291
+(syslog lines above can be from earlier rounds)
+checkfs exit 0
+        300309 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		300001
+	directories	304
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		299740 (593.71 MiB)
+	indirect block runs		312 (in 3 array blocks, 20.62 MiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+CHECK-DONE fix1
+before: f
+grown to 201234, synced, still open
+PREP-DONE
+-- fix2: back, uptime up  0:00,  0 users,  load average: 0.35, 0.08, 0.03, serial: 1 boot banners since prep
+mounted at /bfsidx, size of f: 201234, uptime up  0:00,  0 users,  load average: 0.40, 0.09, 0.03
+after replay, size==1234: [f]
+after replay, size==201234: []
+delete f + sync: 47 ms
+deleted f (inode 524291), new file g (inode 524291, 4 bytes)
+after delete, size==1234: []
+after delete, size==4: [g]
+2026-12-22 03:40:07 KERN: bfs: Could not find value in index "size"!
+2026-12-22 03:40:07 KERN: bfs: 2026-12-22 03:40:07 KERN: Removing stale index entry of inode 524291
+2026-12-22 03:40:07 KERN: bfs: Could not find value in index "last_modified"!
+2026-12-22 03:40:07 KERN: bfs: 2026-12-22 03:40:07 KERN: Removing stale index entry of inode 524291
+(syslog lines above can be from earlier rounds)
+checkfs exit 0
+        8 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		1
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		8 (270.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+CHECK-DONE fix2
+checkfs /boot exit 0
+        524174 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+	files		477511
+	directories	34526
+	attributes	8083
+	attr. dirs	4007
+	indices		47
+	direct block runs		511844 (20.87 GiB)
+	indirect block runs		1923 (in 23 array blocks, 6.47 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+
+## serial log: PANIC lines: 0, 5831 lines
