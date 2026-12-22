@@ -212,8 +212,9 @@ package_daemon verified /boot/home/config, no ping, both CPUs in HLT with IF set
 Evidence: submitted/bfs-init-remove-vnode/evidence/t226-vm109-main-dma-panic.txt (section try1). So not only after a warm reset.
 UPDATE 2026-12-22 (perf-scaling, 2 more): VM 109 stock 3092 after qm rollback + start (13:30): stopped after package_daemon
 verified /boot/home/config (last line a slab area), no ping, CPU HLT with IF set, 19 min; one warm reset, fine. VM 110 x86_64
-stock 3365 after another session's rollback + my qm start with a serial log (15:28): same place on the serial port (last lines
-hda: bad codec status / slab area), 6 min, no network. So x86_64 too. Logs kept on perf-scaling's side (scratch
+stock 3365 after another session's rollback + my qm start with a serial log (15:28): stopped 6 min, no network, but NOT
+clearly the same place: the serial log (kernel only, no package_daemon lines) already shows virtio_gpu frame buffer/EDID
+calls, then driver probing ending in "hda: bad codec status" and a slab area. Logs kept on perf-scaling's side (scratch
 bi109-hungboot-previous_syslog.txt, wk-try1-bootstall-serial.txt).
 
 ## BFS: panic after a journal write error ("last transaction still open")
