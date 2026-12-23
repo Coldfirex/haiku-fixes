@@ -101,3 +101,10 @@ retest identical to t291 (32-bit). Stress (tt292): fresh BFS on the 4 GiB SATA s
 x2 for 480 s, checkfs -c every 20 s: main.inj 22 checks exit 0, v2 23 checks exit 0; repair after the load exit 0, then
 checkfs -c clean, on both. 0 PANIC/ASSERT. stress-ng revio "failed: 2" on BOTH builds (not the fix; reason not captured,
 look at it on the next run). Rolled back; key file checked. Left: laptop real-hardware run, then PR.
+2026-12-23 t293 (laptop, real hardware, base 3596, kernel of main fe316a2968, bfs main.inj 4e6278b2 / fix2.inj 8a13e4b0 /
+fix2 146a6997, md5 loaded after each reboot): tt291 identical to the VMs on all three variants; tt292 on a 4 GiB image on
+NVMe /boot: main.inj 23 of 23 checks exit 0, fix2 24 of 24, repair after the load exit 0 on both. In the fix2 round the
+unmount after the repair failed with B_BUSY (the remount check then ran on the still-mounted volume); during the
+restore reboot afterwards: PANIC ASSERT vfs.cpp:1019 advisory_locking == NULL in free_vnode() <- vnode_undertaker
+(the laptop's KDL, kernel of main). That is a VFS bug, not this fix: claimed separately (vfs-advisory-free),
+repeat on stock 3596 running (t296q). Stock restored and checked after the user's reboot.
