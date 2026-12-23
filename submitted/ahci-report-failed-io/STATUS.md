@@ -76,3 +76,6 @@ User decision (relayed by bfs-reset): post with the real-hardware gap stated. PR
 
 ## 2026-12-23
 Opened as #1895 (branch Coldfirex:ahci-report-rw-errors at 84952359b5, merges cleanly with main 1de195b389) after the user confirmed directly ("yes"): posted with the real-hardware gap stated.
+
+## 2026-12-23 11:01Z review
+12akakor (comment, not yet approval): code OK, cause and mapping confirmed against ATAChannel::FinishRequest(). Approves after request 1: a run on a real AHCI controller with a SATA disk (model + PCI ID in the description), healthy-disk part plus one read past the end of the raw disk. Non-blocking: host-side errors (PORT_INT_IF/HBF/HBD/OF) still end as success (follow-up, line added); injection only covers the ABORTED COMMAND branch (said in the tests now); a failed FLUSH CACHE is still reported as success (an issue would help). Description updated the same day. Open: real hardware needs a machine from the user (the laptop controller is in RAID mode with no SATA disk).

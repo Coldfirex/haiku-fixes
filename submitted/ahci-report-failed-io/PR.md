@@ -8,6 +8,7 @@ The change reports the errors of READ DMA and WRITE DMA (and their EXT forms) wi
 
 - None; merges cleanly with main. With #1774 (merged) the page writer now logs the failed writes this change reports.
 - Reads past the end of a raw disk: nothing clips them before the drive (devfs clips only partitions), so the drive answers ABRT. Stock returned 0 bytes with no error; with this change it is "General system error", as virtio-scsi already reports. `scsi_periph` retries ABORTED COMMAND 3 times and each failed try re-probes the AHCI port, as with IDE disks under the ATA bus manager: more syslog lines (193 vs 49 for 4 past-end reads), no other effect. Not changed here.
+- Not changed here (follow-up): errors on the host side can still end as success. For PORT_INT_IF, PORT_INT_HBF, PORT_INT_HBD and PORT_INT_OF, `InterruptErrorHandler()` sets `fError` and `WaitForTransfer()` returns `B_ERROR`, but `ExecuteSataRequest()` only checks for `B_TIMED_OUT`; if the task file then has no ERR or DF bit, `Finish()` reports `SCSI_REQ_CMP`. This predates the change, and `fError` can also be set while no command is active, so it needs its own fix. A failed FLUSH CACHE is also still reported as success (see above).
 
 ## Found by / Standard / Other systems
 
@@ -34,6 +35,8 @@ Error injection (QEMU `blkdebug` on a 256 MiB disk on `ahci0.3`: write EIO at 10
 | 230 MiB BFS write without fsync | 0 page writer lines (errors hidden) | 12-13 page writer lines, volume usable, `sync` rc 0 |
 | full `checkfs` on every volume | exit 0 | exit 0 |
 
+The injected errors all take the ABORTED COMMAND branch of the mapping: QEMU answers a `blkdebug` EIO with ABRT, which gives `B_ERROR` ("General system error"). The medium, hardware, CRC, write-protect and IDNF branches are not covered by these tests; they use the same sense keys and codes as the ATA bus manager.
+
 x86 gcc2 hybrid VM (32-bit, built on the VM; t247, 3 runs) and x86_64 VM (t252): same results.
 
 Healthy disk (plain 3 GiB disk on `ahci0.3`), stock vs this change: raw 1 GiB write 745-895 / 850-877 MB/s, read 791-893 / 861-877 MB/s (same within noise); stress-ng `filerace`, `dir`, `rename`, `metamix`, `hdd`, `iomix` (2 x 2 min each) failed 0 with both, `checkfs -c` exit 0 after each; 20 x 50 MB copies compared after a remount: 0 bad with both; 0 panics. Same on x86_64 (t266) and on the x86 gcc2 hybrid (32-bit, built on the VM; t282).
@@ -43,3 +46,4 @@ Real hardware: not tested. There is no SATA disk on a real AHCI controller in th
 Assisted-by: Claude Opus 5.5
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
