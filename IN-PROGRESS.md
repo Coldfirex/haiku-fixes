@@ -670,7 +670,7 @@ fixed; check RenkuOS/Haiku/forks first. Likely direction: defer the final put_vn
 - AHCI: report failed reads and writes (branch ahci-report-rw-errors 84952359b5, hf ahci-report-failed-io/): not
   submitted; 32-bit healthy-disk run, REVIEW.md, then PR.
 - virtio_scsi: one request at a time with 2 LUNs: submitted 2026-12-22 as #1817 (hf submitted/virtio-scsi-one-request/).
-- bfs-short-growing-write: see the "short or failed write past the end" entry above (owner now nvmm-audit); t273 queued.
+- bfs-short-growing-write: submitted as #1852 (see the "short or failed write past the end" entry above).
 - #1558 vfs-disconnected-fd-close (put_fd race; head 9670f75f3e, approved 1/2 by DruSatori): owner nvmm-audit, no change
   planned. bfs-reset stacks the #1801 rework on it (the select_fd() recheck goes in #1801); tell them before any #1558 push.
 
