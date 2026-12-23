@@ -222,6 +222,11 @@ hard power-off (qm stop/start) in t272: the serial log ends with package_daemon 
 "desktop is not composited", EDID lines and a slab area; no ssh for 11 min, no panic. Not diagnosed (no ping/registers taken):
 the test scripts now check ping, ssh banner, registers and a screendump before giving up. Log: alan-be scratch
 lapn/b272/serial-t272.txt (last boot from line 8876).
+UPDATE 2026-12-22 (nvmm-audit, t276): VM 108, plain main 41e3a916cf (kernel 7f3c3d80, bfs 99c19667), after a hard power cut
+(qm stop/start) under a write load: same place (package_daemon verified /boot/home/config, then hda probing "bad codec
+status", slab area). No ping, no ssh banner for 25 min; RIP ffffffff8017d391 = halt_idle()+1, so the CPU is idle: something
+WAITS, nothing spins. Screen black 1280x800 (mode set, nothing drawn); 0 KDL prompts. Next time: t278 and later scripts
+enter KDL via qm sendkey alt-sysrq-d, "paging off", teams, threads, sc of every waiting thread, then reset and go on.
 ## BFS: panic after a journal write error ("last transaction still open")
 
 Fix written, not submitted: hf bfs-journal-ioerror/ (rebased as bfs-journal-ioerror-v5 on #1718 v5 + #1656).
