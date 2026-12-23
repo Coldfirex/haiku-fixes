@@ -694,6 +694,10 @@ Next: t275 = main / base / fix, power cuts, bt via qm sendkey at KDL, checkfs be
   corrupt series in 9 (about 1 in 40 cuts). Base vol 2 cut 4: two 8 KiB zero runs in the MIDDLE of a 3.4 MB file (zeros, not
   the 0x02 fill: data lost, not leaked; the parked ordered-data topic, not reopened). Main cut 4: the boot stall (see that
   entry). Next: t278, 40 cuts on base, KDL thread dump (Alt+SysRq+D) if a boot stalls.
+- t278 (2026-12-22, base, 8 fresh volumes x 5 cuts; died with the PC reboot after 39 cuts): NOT reproduced (0 KDL,
+  checkfs 0 every cut, no boot stall). Two cuts left OLD DISK DATA (the 0x02 fill) in a file: 64676 and 392917 bytes =
+  the parked stale-data bug, recorded only. Tally: 1 corrupt series in 17 (t273b), about 1 in 80 cuts.
+  Note: the scripts' ssh banner check (bash /dev/tcp) can come back empty while sshd answers; ping is the reliable part.
 
 ## DriveSetup and BFS: say RenkuOS, not Haiku (pr-watch, branch drivesetup-renkuos-text, claimed 2026-12-22)
 User request 2026-12-22; the user picks which strings change. Installer already says RenkuOS (HAIKU_DISTRO_COMPATIBILITY_OFFICIAL).
