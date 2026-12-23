@@ -716,4 +716,4 @@ and for basic use. Desk check on main b2f4bd0324 (hardware from the usual specs;
 Plan: (1) bce port first (both machines, and FreeBSD 14.1 sources match our compat sync), tested first on any BCM5709/5716 card,
 or in VM 110 by passthrough if the host has one; (2) ciss port for the P410i; (3) on arrival, boot a nightly from USB on each,
 listdev + syslog, confirm the list above, then decide on mps.
-Searched 2026-12-22: RenkuOS PRs (bce, ciss, hpsa, SAS2008, mps, BCM5709/5716), haiku/haiku, R5OS: nothing. AirOS: to check.
+Searched 2026-12-22: RenkuOS PRs (bce, ciss, hpsa, SAS2008, mps, BCM5709/5716), haiku/haiku, R5OS (code and PRs): nothing; air/OS (airos-works/haiku): nothing. Ported code needs the Ported-from + Ported-from-license trailer pair (AGENTS.md).
