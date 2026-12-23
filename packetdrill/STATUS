@@ -417,3 +417,23 @@ Next: find where the two client threads wait (kernel thread info from
   Lesson: test set/alias ioctls on loop or a VM, print indices first.
 - TODO: set-alias + SIOCSIFADDR refusal on loop (VM), IPv6 add, 32-bit,
   network stress-ng, reviews, PR.
+
+2026-12-22 20:00-20:04, bfs-reset, remote-mode hang: where the client waits
+(VM 110 x86_64 stock 3365, client rebuilt on the VM from nplab be0a3b9 +
+port/renkuos-port-on-nplab-be0a3b9.diff, wire server VM 101):
+- listen-incoming-ack hung on run 1. KDL (qm sendkey alt-sysrq-d, output on
+  the serial chardev) on the client team, 2 threads:
+  main thread: _user_accept -> common_accept -> socket_accept ->
+    TCPEndpoint::Accept -> switch_sem_etc, i.e. the script's last line
+    "0.300 accept(3, ..., ...) = 4"; the connection never reached the
+    accept queue.
+  "packetdrill pthread": pthread_cond_wait in run_system_call_event, the
+    idle blocking-call runner (normal).
+- So this morning's guess (client stuck in read() of the control
+  connection) was wrong: read() is never reached because accept() never
+  returns. Not a port wakeup bug. The same tests pass in local mode (tun),
+  so the question is the wire path: did the final ACK (0.300 < . 1:1(0)
+  ack 1) reach the RenkuOS NIC with the right ack number, and if it did, why
+  did the stack not complete the handshake?
+Next (running): capture on VM 110's tap device on the Proxmox host and on
+  VM 101 during a hang, plus RenkuOS netstat during the hang.
