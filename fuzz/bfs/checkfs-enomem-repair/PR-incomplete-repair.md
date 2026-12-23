@@ -42,7 +42,7 @@ Test builds of this change and of main returned `B_BUSY` for chosen names while 
 - x86 gcc2 VM (Proxmox, spinning disk), nightly hrev60072+3092 (built 2026-12-17) with the kernel of main fe316a2968: every row above, the same results.
 - `checkfs -c` under load, x86_64 VM: a fresh 4 GiB volume with stress-ng hdd, revio, filerace and dentry (2 each) for 480 s, `checkfs -c` every 20 s: 23 of 23 checks exit 0 with this change (22 of 22 on main), 0 blocks wrong in each; a repair after the load and a check after remounting were clean. stress-ng's revio stressor reported "failed" on both builds; its reason was not kept.
 - `checkfs -c /boot` twice on each test system and build: exit 0.
-- Laptop (Dell XPS 15 9560, NVMe): LAPTOP_PENDING
+- Laptop (Dell XPS 15 9560, NVMe), the same base and kernel as the x86_64 VM, images on the NVMe system volume: every row above with the same results; under load 24 of 24 checks exit 0 (23 of 23 on main).
 - No KDL, panic or assertion in any run.
 
 Assisted-by: Claude Opus 5.5
