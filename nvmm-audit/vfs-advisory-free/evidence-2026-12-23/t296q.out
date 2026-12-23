@@ -1,0 +1,29 @@
+snapshotting 'drive-ide0' (local-lvm:vm-108-disk-0)
+  Logical volume "snap_vm-108-disk-0_nvmm296q-claude" created.
+snapshotting 'drive-sata0' (local-lvm:vm-108-disk-1)
+  Logical volume "snap_vm-108-disk-1_nvmm296q-claude" created.
+update VM 108: -args -drive file=/var/lib/vz/images/108/nvme-test.raw,if=none,id=nvmtest,format=raw -device nvme,serial=nvmtest01,drive=nvmtest -chardev file,id=ser296,path=/tmp/nvmm296q-ser108.log,append=on -serial chardev:ser296
+== 15:13:24 round 1
+VM SILENT: serial PANIC: ASSERT FAILED (../src/system/kernel/fs/vfs.cpp:1110): oldRefCount > 0; vnode 0xffffffffa11aafb8
+== 15:16:46 reboot
+NOT BACK
+serial assert/panic lines: 1
+PANIC: ASSERT FAILED (../src/system/kernel/fs/vfs.cpp:1110): oldRefCount > 0; vnode 0xffffffffa11aafb8
+
+Welcome to Kernel Debugging Land...
+revision: hrev60072+3596
+Thread 517 "checkfs" running on CPU 1
+stack trace for thread 517 "checkfs"
+    kernel stack: 0xffffffffa0fb3000 to 0xffffffffa0fb8000
+      user stack: 0x00007fc925fac000 to 0x00007fc929fac000
+frame                       caller             <image>:function + offset
+ 0 ffffffffa0fb7a10 (+  32) ffffffff8016df8b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffffa0fb7a60 (+  80) ffffffff800be7c0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffffa0fb7ac0 (+  96) ffffffff800c0049   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffffa0fb7b20 (+  96) ffffffff800c03de   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x6e
+== 15:38:21 rollback (t296q done)
+  Logical volume pve/vm-108-disk-1 changed.
+  Logical volume "snap_vm-108-disk-1_nvmm296q-claude" successfully removed.
+after rollback: kernel b661f318 (want b661f318), snapshot left 0, config c6ad459a (want c6ad459a), files left 0, status: running
+key file after rollback: 38d6f914 (want 38d6f914)
+T296QEND

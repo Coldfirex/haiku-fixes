@@ -1,0 +1,38 @@
+snapshotting 'drive-ide0' (local-lvm:vm-108-disk-0)
+  Logical volume "snap_vm-108-disk-0_nvmm299q-claude" created.
+snapshotting 'drive-sata0' (local-lvm:vm-108-disk-1)
+  Logical volume "snap_vm-108-disk-1_nvmm299q-claude" created.
+update VM 108: -args -drive file=/var/lib/vz/images/108/nvme-test.raw,if=none,id=nvmtest,format=raw -device nvme,serial=nvmtest01,drive=nvmtest -chardev file,id=ser299,path=/tmp/nvmm299q-ser108.log,append=on -serial chardev:ser299
+copied
+A reboot is necessary to complete the installation process.
+main: LOADED c95d45b1
+== 16:38:42 nock
+kernel 69f9a268 bfs c95d45b1 check 0 secs 240
+stress-ng: stress-ng: info:  [486] passed: 6: hdd (2) filerace (2) dentry (2) stress-ng: info:  [486] failed: 2: revio (2) 
+stress-ng: fail:  [492] revio: ftruncate failed, errno=-2147459065 (No space left on device)
+stress-ng: error: [486] revio: [492] terminated with an error, exit status=2 (stressor failed)
+stress-ng: fail:  [491] revio: ftruncate failed, errno=-2147459065 (No space left on device)
+stress-ng: error: [486] revio: [491] terminated with an error, exit status=2 (stressor failed)
+stress-ng: info:  [486] failed: 2: revio (2)
+checks 0, nonzero 0
+unmount after load: ok
+TT299END
+== 16:43:05 ck
+kernel 69f9a268 bfs c95d45b1 check 1 secs 240
+stress-ng: stress-ng: info:  [701] passed: 6: hdd (2) filerace (2) dentry (2) stress-ng: info:  [701] failed: 2: revio (2) 
+stress-ng: fail:  [704] revio: ftruncate failed, errno=-2147459065 (No space left on device)
+stress-ng: error: [701] revio: [704] terminated with an error, exit status=2 (stressor failed)
+stress-ng: fail:  [705] revio: ftruncate failed, errno=-2147459065 (No space left on device)
+stress-ng: error: [701] revio: [705] terminated with an error, exit status=2 (stressor failed)
+stress-ng: info:  [701] failed: 2: revio (2)
+checks 12, nonzero 0
+unmount after load: ok
+repair (remounted) exit 0
+unmount after repair: ok
+TT299END
+== 16:47:29 rollback (t299q done)
+  Logical volume pve/vm-108-disk-1 changed.
+  Logical volume "snap_vm-108-disk-1_nvmm299q-claude" successfully removed.
+after rollback: kernel b661f318 (want b661f318), snapshot left 0, config c6ad459a (want c6ad459a), files left 0, status: running
+key file after rollback: 38d6f914 (want 38d6f914)
+T299QEND

@@ -1,0 +1,27 @@
+snapshotting 'drive-ide0' (local-lvm:vm-108-disk-0)
+  Logical volume "snap_vm-108-disk-0_nvmm298q-claude" created.
+snapshotting 'drive-sata0' (local-lvm:vm-108-disk-1)
+  Logical volume "snap_vm-108-disk-1_nvmm298q-claude" created.
+update VM 108: -args -drive file=/var/lib/vz/images/108/nvme-test.raw,if=none,id=nvmtest,format=raw -device nvme,serial=nvmtest01,drive=nvmtest -chardev file,id=ser298,path=/tmp/nvmm298q-ser108.log,append=on -serial chardev:ser298
+== 16:25:13 filerace
+stress-ng exit 0: stress-ng: info:  [479] passed: 2: filerace (2) stress-ng: info:  [479] failed: 0 
+unmount 1: ok
+TT298END
+== 16:27:16 dentry
+stress-ng exit 0: stress-ng: info:  [684] passed: 2: dentry (2) stress-ng: info:  [684] failed: 0 
+unmount 1: ok
+TT298END
+== 16:29:19 revio
+stress-ng exit 0: stress-ng: info:  [778] passed: 2: revio (2) stress-ng: info:  [778] failed: 0 
+unmount 1: ok
+TT298END
+== 16:31:22 hdd
+stress-ng exit 0: stress-ng: info:  [872] passed: 2: hdd (2) stress-ng: info:  [872] failed: 0 
+unmount 1: ok
+TT298END
+== 16:33:25 rollback (t298q done)
+  Logical volume pve/vm-108-disk-1 changed.
+  Logical volume "snap_vm-108-disk-1_nvmm298q-claude" successfully removed.
+after rollback: kernel b661f318 (want b661f318), snapshot left 0, config c6ad459a (want c6ad459a), files left 0, status: running
+key file after rollback: 38d6f914 (want 38d6f914)
+T298QEND

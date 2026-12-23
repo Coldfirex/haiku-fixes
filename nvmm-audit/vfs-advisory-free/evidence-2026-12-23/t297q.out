@@ -1,0 +1,63 @@
+snapshotting 'drive-ide0' (local-lvm:vm-108-disk-0)
+  Logical volume "snap_vm-108-disk-0_nvmm297q-claude" created.
+snapshotting 'drive-sata0' (local-lvm:vm-108-disk-1)
+  Logical volume "snap_vm-108-disk-1_nvmm297q-claude" created.
+update VM 108: -args -drive file=/var/lib/vz/images/108/nvme-test.raw,if=none,id=nvmtest,format=raw -device nvme,serial=nvmtest01,drive=nvmtest -chardev file,id=ser297,path=/tmp/nvmm297q-ser108.log,append=on -serial chardev:ser297
+copied
+A reboot is necessary to complete the installation process.
+fix2: LOADED 146a6997
+== 15:43:56 round 1
+stress-ng: stress-ng: info:  [485] passed: 6: hdd (2) filerace (2) dentry (2) stress-ng: info:  [485] failed: 2: revio (2) stress-ng: info:  [485] metrics untrustworthy: 0 
+checks under load: 23, exit 0: 23, exit 1: 0, other: 0
+repair after the load, exit 0, FULL output:
+after remount checkfs -c exit 0, FULL output:
+syslog bfs lines: 8, 'not all inodes': 0, PANIC lines: 0
+  leftover: 0
+0
+== 15:52:05 round 2
+stress-ng: stress-ng: info:  [1107] passed: 6: hdd (2) filerace (2) dentry (2) stress-ng: info:  [1107] failed: 2: revio (2) stress-ng: info:  [1107] metrics untrustworthy: 0 
+checks under load: 23, exit 0: 23, exit 1: 0, other: 0
+repair after the load, exit 0, FULL output:
+after remount checkfs -c exit 0, FULL output:
+syslog bfs lines: 7, 'not all inodes': 0, PANIC lines: 0
+  leftover: 0
+0
+== 16:00:14 round 3
+stress-ng: stress-ng: info:  [1787] passed: 6: hdd (2) filerace (2) dentry (2) stress-ng: info:  [1787] failed: 2: revio (2) stress-ng: info:  [1787] metrics untrustworthy: 0 
+checks under load: 23, exit 0: 23, exit 1: 0, other: 0
+repair after the load, exit 0, FULL output:
+after remount checkfs -c exit 0, FULL output:
+syslog bfs lines: 5, 'not all inodes': 0, PANIC lines: 0
+  leftover: 0
+0
+== 16:08:21 reboot
+came back
+serial assert/panic lines: 0
+A reboot is necessary to complete the installation process.
+main: LOADED c95d45b1
+== 16:12:12 round 1
+stress-ng: stress-ng: info:  [491] passed: 6: hdd (2) filerace (2) dentry (2) stress-ng: info:  [491] failed: 2: revio (2) stress-ng: info:  [491] metrics untrustworthy: 0 
+checks under load: 23, exit 0: 23, exit 1: 0, other: 0
+repair after the load, exit 0, FULL output:
+unmount: unmounting failed: Device/File/Resource busy
+mount: Device/File/Resource busy
+after remount checkfs -c exit 0, FULL output:
+unmount: unmounting failed: Device/File/Resource busy
+syslog bfs lines: 8, 'not all inodes': 0, PANIC lines: 0
+  leftover: 0
+1
+== 16:20:22 round 2
+  leftover: 0
+1
+== 16:20:44 round 3
+  leftover: 0
+1
+== 16:21:04 reboot
+came back
+serial assert/panic lines: 0
+== 16:22:20 rollback (t297q done)
+  Logical volume pve/vm-108-disk-1 changed.
+  Logical volume "snap_vm-108-disk-1_nvmm297q-claude" successfully removed.
+after rollback: kernel b661f318 (want b661f318), snapshot left 0, config c6ad459a (want c6ad459a), files left 0, status: running
+key file after rollback: 38d6f914 (want 38d6f914)
+T297QEND

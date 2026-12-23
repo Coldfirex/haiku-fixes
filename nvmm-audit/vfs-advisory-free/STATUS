@@ -1,0 +1,24 @@
+vfs-advisory-free (nvmm-audit, claimed 2026-12-23)
+
+Seen once: laptop, kernel of main fe316a2968 + bfs-check-incomplete-repair v2, at the reboot after t293:
+PANIC: ASSERT FAILED (vfs.cpp:1019): vnode->advisory_locking == NULL, free_vnode() <- vnode_undertaker.
+Before it, the 4 GiB BFS image could not be unmounted after stress-ng (hdd, revio, filerace, dentry x2,
+480 s) + checkfs -c every 20 s + a repair: "Device/File/Resource busy", no stress-ng process left.
+
+Repeats (VM 108, x86_64, SSD; evidence-2026-12-23/):
+- t294 locklk: fcntl(F_SETLK)/flock() racing close() of the same fd, 3000 rounds each: no lock left.
+- t295 lockw: a waiter blocked in F_SETLKW / flock while the fd is closed: it gets EBADF, no lock left.
+- t296q stock 3596 + tt292: other panic in round 1, ASSERT vfs.cpp:1110 oldRefCount > 0, put_vnode() from
+  FileSystemVisitor::Next() in checkfs: the known bug fixed in main by c72bc08ce9 (#1682), not in 3596.
+- t297q kernel of main: bfs fix2 3 rounds clean + reboot clean; bfs main round 1: unmount BUSY after the
+  repair (the same as the laptop, so not the checkfs fix), reboot clean, no assert.
+- t298q stock: each stressor alone for 120 s: unmount ok every time.
+- t299q main: the four together for 240 s, with and without checkfs: unmount ok both times.
+- t300q main: tt292 (with fdinfo when busy) 4 rounds: never busy.
+So far: busy unmount 2 of 11 full-length runs (laptop fix2, VM main), assert 1 of 3 reboots after a busy one.
+Not reproduced on demand. revio's "failed" is ENOSPC from ftruncate (hdd fills the disk), not a bug.
+
+Found while reading, separate: release_advisory_lock() splitting a POSIX lock sets lock->end before copying it
+into the second lock, so the upper part gets an inverted range. Haiku master has the same code.
+Next: a deterministic test for the split bug; for the busy unmount, more rounds with fdinfo and a KDL
+"vnodes" dump when it happens.
