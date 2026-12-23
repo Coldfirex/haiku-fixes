@@ -7,80 +7,26 @@ CLAIM BEFORE CODING (user, 2026-12-22): before any fix or investigation, search 
 the entry here with the owner session and branch, push, and SendMessage every session. A claimed item: message its owner.
 
 ## Fuzzing: BMessage, BArchivable, .hpkg/.hpkr readers and BFS images (started 2026-12-12)
-Targets 1 to 3 of the fuzzing plan (plan and the targets not started: TODO.md). Fixes are submitted;
-move each to merged/ as it merges.
- 1. BMessage::Unflatten (every app, every IPC message; also old R5 formats) and BArchivable instantiation.
-    IN PROGRESS 2026-12-12 (nvmm-audit): fuzz/bmessage/ (harness, findings). 3 fixes on branches
-    bmessage-validate-field-layout, bmessage-validate-converted, dano-message-64bit: submitted as #1299, #1300, #1301; tested
-    x86_64 + VM 109 gcc2/x86. Next: BArchivable instantiation; the infinite-timeout auto reply (README "Noted").
-    BArchivable instantiation 2026-12-13 (nvmm-audit): fuzz/barchivable/ (harness, archtest, findings 1-47;
-    campaign 7 on all fixes found nothing new). 27 fix branches submitted 2026-12-13 as #1374-#1402
-    (not #1377, #1378; folders in submitted/). CodeReviewer FAILs on #1375, #1380, #1388 fixed and
-    answered 2026-12-13. Submitted 2026-12-14: #1424 (spinner), #1426 (font widths), #1427 (app_server font size).
- 2. Package Kit: .hpkg / .hpkr readers. Done 2026-12-13: fuzz/hpkg/ (P1, P2); submitted 2026-12-14:
-    #1428 (hpkg-strings-count), #1429 (hpkg-heap-chunk-count). Item 3 (BFS images): 20 PRs submitted
-    2026-12-15, #1492-#1496 and #1498-#1512. Open there: none (T and the image-file deadlock: #1666; U: index misses = #1494,
-    bad inode ids = #1737). Record: fuzz/bfs/REVIEW-STATUS.md.
+Targets 1 to 3 of the fuzzing plan (plan and the targets not started: TODO.md). All BMessage, BArchivable and hpkg fixes
+merged. Still open (submitted/ folders): BFS images #1495, #1496, #1504, #1512, image-file deadlock #1666, bad inode ids
+#1737. Left unstarted: the infinite-timeout BMessage auto reply (fuzz/bmessage README "Noted"). Record: fuzz/bfs/REVIEW-STATUS.md.
 
 ## Audit the SMP and scheduler code (user request, 2026-12-12)
-
-- Scope: src/system/kernel/smp.cpp (ICI/IPI paths, smp_*_ici, call_all_cpus,
-  the deadlock/timeout handling), arch/x86 SMP bits (APIC IPIs, TLB
-  shootdown), src/system/kernel/scheduler/ (load balancing, priorities,
-  pinning, cpufreq/cpuidle hooks), thread.cpp sleep/wake paths.
-- Known leads: priority-1 spinners delay priority-10 wakeups
-  (nvmm-audit/performance.md); x86_cstates latency choices (KDL reboot fix: #1263).
-- Found so far: ICI pool assert under a signal storm (#1275); wake-up penalty cycle (#1274); x86 TLB invalidation context skipped for foreign flushes (#1281); latency core index (#1296); set_scheduler_mode root check (#1297). Power saving choose_core NULL candidate (no repro), load/cpufreq read OK: see smp-audit/README.md.
-  Open: KDL `cpu N` prints "PANIC: -1/8 CPUs are not trapped in the kernel
-  debugger!" every time (photos PXL_20261212_165236672 ff). Cosmetic: after a
-  hand-over the new CPU is still counted in sCPUsTrapped (it runs the debugger
-  from debug_trap_cpu_in_kdl), so kernel_debugger_loop() sees 8, expects 7;
-  expected count should add 1 when sCPUTrapped[cpu] (debug.cpp:875);
-  invoke_smp_msg() gets haltCPU NULL in the multicast-self and !sICIEnabled
-  broadcast paths (NULL deref if the message is SMP_MSG_CPU_HALT).
-  _user_estimate_max_scheduling_latency() (scheduler.cpp:874, since 2013, Haiku
-  same): get_random<int32>() % gCoreCount is negative half the time -> reads
-  gCoreEntries[-1..-3] for a thread with no core (spawned, never resumed);
-  and threadCount -= threadCount * 120 / priority makes the result always
-  minimal_quantum for priority < 120. smp-audit/latest.c: 1M calls, all 100 us,
-  no panic (laptop, stock 2027-18). Low impact; fix = get_random<uint32>, formula
-  intent unclear. _user_set_scheduler_mode() has no root check (set_cpu_enabled has).
-  -> both fixed, submitted as #1296 (core index) and #1297 (root check) (priority
-  formula left alone).
-  low_latency.cpp rebalance_irqs(): uses other->CPUHeap()->PeekRoot() before
-  ASSERT(other != NULL), and reads that core's CPU heap without its lock (minor).
-  Read and found OK: thread block/unblock/timeout (cancel_timer waits for a running
-  hook), signal interrupt locking, ChooseNextThread, ChooseCoreAndCPU.
-  arch_smp.cpp: arch_smp_send_ici() / arch_smp_send_broadcast_ici() write the
-  x2APIC ICR (WRMSR) after only sfence; multicast has sfence+lfence since
-  46b8479173 (its comment says WRMSR needs the load fence; Linux
-  weak_wrmsr_fence = mfence;lfence). Effect if hit: target finds empty mailbox,
-  message waits for its next interrupt (delay, no hang). x2APIC only under a
-  hypervisor (VM exit serializes) or if firmware enabled it. Candidate one-line
-  fix (add memory_read_barrier()); no reproduction, so not PR-ready.
-- Method as for the other audits: read, write targeted stress tests
-  (stress-ng --cpu-sched/--affinity/--yield, IPI storms, hotplug-less
-  pin/unpin churn), test on the laptop and VM 108/109 (32-bit too).
+Fixes merged (#1263, #1274, #1275, #1281, #1296, #1297); record in smp-audit/README.md. Left, all minor, not started:
+- KDL `cpu N` prints "PANIC: -1/8 CPUs are not trapped": after a hand-over the new CPU is still counted in sCPUsTrapped;
+  the expected count should add 1 when sCPUTrapped[cpu] (debug.cpp:875). Cosmetic.
+- invoke_smp_msg() gets haltCPU NULL in the multicast-self and !sICIEnabled broadcast paths (NULL deref if the message is
+  SMP_MSG_CPU_HALT).
+- low_latency.cpp rebalance_irqs(): uses other->CPUHeap()->PeekRoot() before ASSERT(other != NULL) and reads that core's
+  CPU heap without its lock.
+- arch_smp.cpp x2APIC ICR write after only sfence (multicast has sfence+lfence since 46b8479173; Linux mfence;lfence):
+  candidate memory_read_barrier(), no reproduction, so not PR-ready.
+- _user_estimate_max_scheduling_latency() priority formula always gives minimal_quantum below 120 (intent unclear).
 
 ## Stability with many disks attached (user request, 2026-12-15)
-Attach about 10 disks to a test VM and look for anything that breaks: panics, hangs, wrong data, slowdowns.
-Why: each disk has its own page writer, modified page queue, I/O scheduler and notifier thread. Two disks were
-enough to find two kernel bugs on 2026-12-15 (page-writer-foreign-page, vfs-notifier-vnode-free).
-- Setup: Proxmox VM with 10 small virtual disks (4 to 8 GB), mixed controllers: SCSI/AHCI, virtio, emulated NVMe and
-  USB. Snapshot first, x86_64 (VM 108) and 32-bit (VM 109). Check free space on the host before. The disks share one
-  host drive, so this is a stability test, not a speed test.
-- Boot and detection: all disks found on every boot (20 boots); boot time with 1, 5 and 10 disks.
-- Load on all disks at once: stress-ng revio, filerace, hdd and file copies with checksums, with some disks full.
-- Mixed file systems: BFS, FAT, exFAT, ext2; also one slow disk (Proxmox I/O limit) among fast ones: it must not
-  stall the others (global modified page quota).
-- Mount and unmount in a loop while the other disks are busy; hot-plug and unplug USB disks under load (#1448).
-- Low memory while all disks write.
-- Afterwards checkfs on every volume, compare checksums, look for leaked threads, areas and memory.
-- With and without the fixes named above.
-Phase 1 (32-bit) done 2026-12-18: many-disks-stability/STATUS.md (found a scsi_periph bug, PR #1616; full-disk hang that matches #1593).
-Owner since 2026-12-19: nvmm-audit (alan-be), handed over by the PR watcher. Phase 2 (x86_64) rerun with #1511 (t243,
-2026-12-22): boots and detection fine; the load hung with #1593 in: the #1657 cycle (tree lacked #1657); with #1657
-(t249) it still hangs: virtio_scsi loses the bus with 2 LUNs on one controller; fix 0c26036d05 under test (t250/t251).
+Owner nvmm-audit (alan-be). Plan and phase 1 (32-bit): many-disks-stability/STATUS.md. Fixes from it merged (#1511,
+#1593, #1616, #1657). Left: phase 2 (x86_64) load still hangs because virtio_scsi loses the bus with 2 LUNs on one
+controller; fix submitted as #1817. Rerun phase 2 load after #1817 merges.
 
 ## NVMM: send our merged NVMM-specific fixes to DragonFlyBSD (user request, 2026-12-20)
 RenkuOS pulls NVMM from DragonFlyBSD (sys/dev/virtual/nvmm). Send our merged changes to shared NVMM code there, not the
@@ -116,147 +62,20 @@ and MediaConverter (hf mediaconverter-audit tools: mcgen, mcprobe, mcrun.sh); an
 FFmpeg libraries in the image (packages linked against ffmpeg6).
 
 ## XHCI: lost transfer after an endpoint stall hangs usb_disk I/O forever
-LAPTOP FREEZE 2026-12-19 ~18:55 (t175, the 12-01 repro conditions, USB disk healthy): NOT an XHCI stall. No xhci/usb_disk lines at all;
-from the first seconds of stress-ng, "PageWriteWrapper: Failed to write page ...: General system error" (B_ERROR), ~10k distinct pages,
-then "low resource pages: critical", then a black-screen freeze after ~1 h 50 min (power cycled 2026-12-20). Lead: pages beyond the
-end of a file being truncated (trfs/iomix): FileMap::_Cache() returns B_ERROR past the cached map end, and PageWriteWrapper::Done()
-requeues failed file pages, so they pin memory for good. Kernel was main (no page-writer-failed-writes). Next: reproduce on a VM
-(trfs + iomix on a scratch disk, watch "Failed to write page" and free pages), then decide: drop pages past EOF, or fix the race.
-Evidence: page-writer-failed-writes/evidence/t175-laptop-freeze-2026-12-19.txt.
-UPDATE 2026-12-20: the "Failed to write page" lines are fixed by RenkuOS/Source#1757 (hf submitted/page-writer-truncated-transfer):
-a write cut short by a truncate was counted as failed. They were not the freeze (memory stayed flat in b196). Freeze: page tables
-never freed on munmap, fixed by #1756; t230 2026-12-21 ran the t175 load 2 h on #1756 with memory flat (stock froze at 66 min).
-
-Seen 2026-12-01 on the laptop (XPS 15 9560) with the Seagate Backup Plus
-Slim (0bc2:ab26) during fsync-heavy testing: "transfer error on slot 12
-endpoint 3: Stall", "recovered halted endpoint 3", then "TRB 0x... was not
-found in the endpoint!". The waiting I/O never completes: a process stays
-blocked on the "usb_disk callback notify" semaphore (1 h+, unkillable),
-and the volume cannot be unmounted. 19 such errors in one syslog. Probably
-in the xhci stall/halt recovery (the TD is dropped or not completed).
-Evidence: laptop ~/t15585/evidence-usb-xhci-hang.txt.
-Repro attempt 2026-12-04: fsstall loop plus a 2 GB dd write loop on
-/fstest (stock bfs), then extended to 9 h overnight: 12 h in all, 0 XHCI
-errors, no stall. Same physical port as 12-01 (hub 2 port 17,
-SuperSpeed). So the fsstall + dd load alone does not trigger it; 12-01
-also had the fsync patch and more concurrent fsync-heavy I/O. Not
-reproduced; left open.
-Re-read 2026-12-18 (code on main 76688df9fd, evidence file): the Stall /
-"recovered halted endpoint" / "TRB not found" lines all came at plug-in,
-during partition identify (iso9660/bfs probes), and every one recovered:
-the volume mounted right after. None is near the 07:14 hang, so they are
-not shown to be its cause (the "not found" is probably the stalled TD's
-Event Data TRB event arriving after the TD was completed: harmless). All
-usb_disk notify waits time out after 10 s (also in the 2026-11-30 tree) and
-its retries are bounded (3-8), so a single lost transfer cannot block for
-1 h; the hang needs a loop above usb_disk or a wait elsewhere. Next: a
-repro on the laptop (3092) with the fsync-heavy load, capturing every
-thread's state and syslog at the moment of the stall. Owner: PR watcher
-session (claimed 2026-12-18 in COORDINATION.md).
-Repro 2026-12-18 19:45-23:46 on the laptop (stock 3092, same Seagate disk,
-scratch BFS /fstest): fsstall + 2 GB dd loop + stress-ng hdd with fsync,
-4 h, never restarted: 0 stalls (dd 217, hdd 120, fsstall 65 rounds; longest
-single fs op 2.9 s), checkfs clean after. The syslog has 12 "TRB ... was not
-found in the endpoint (slot 5 endpoint 3: Stopped (length invalid))" lines,
-each after "transfer error ...: Stall" and "recovered halted endpoint 3",
-but all at plug-in during partition identify, before the volume mounted,
-and none during the 4 h load. That fits the 12-18 re-read: the completion
-code is Stopped (length invalid), the stop event for the stalled TD after
-recovery, not a lost transfer. Not reproduced again; the next try needs the
-12-01 conditions (the fsync patch plus several fsync-heavy writers).
-Owner since 2026-12-19: nvmm-audit (alan-be), handed over by the PR watcher.
-Repro x244 2026-12-21 22:22 to 12-22 02:22 on the laptop (stock 3365, same Seagate disk, /fstest): closer to
-12-01: stress-ng hdd 4 with fsync, 2 dd conv=fsync loops and fsstall at once, a probe every 30 s with a
-thread capture after 120 s. 0 stalls (longest probe 16 s; fsstall 692850 rounds, dd 599 each), 0 xhci lines,
-0 TRB not found, 0 PANIC, stress-ng failed 0. Not reproduced on 3365 either. Left open: 12-01 also had the
-old fsync patch, which is not in any tree now; no further repro planned unless the hang is seen again.
+Owner nvmm-audit (alan-be) since 2026-12-19. Full history: xhci-stall-hang/STATUS.md. Seen once (2026-12-01, laptop,
+Seagate 0bc2:ab26, with an old fsync patch no tree has now). Three repros (12-04 12 h, 12-18 4 h, 12-21 4 h on 3365)
+found nothing; the Stall / "TRB not found" lines come only at plug-in and recover. The 12-19 laptop freeze was not XHCI
+(page tables, #1756; "Failed to write page" lines, #1757). No further repro planned unless the hang is seen again.
 
 ## #1448: USB unplug loops write-backs and loses boot-disk data (owner nvmm-audit since 2026-12-19)
+Merged so far: #1563, #1592, #1593, #1657, #1717, #1774. Order of what is left:
+1. Waiting to merge: BFS chain #1495 -> #1718 (bfs-reset rebases #1718), #1779 file-cache-disable-endless-flush (mine),
+   #1875 vfs-notifier-vnode-free (perf-scaling).
+2. 2c bfs-journal-ioerror (bfs-reset, head e9da945612, tested): bfs-reset opens it after #1495 merges (on #1718 r3).
+3. Then mine: io-scheduler-notifier-teardown, usb-disk-removed-request, vfs-unmount-root-ref (reviewed, PR.md drafted,
+   x86_64/32-bit/laptop USB pulls done; still apply to main 1de195b389 on 2026-12-23). Submit after 2c, each PR naming
+   the order, REVIEW.md refresh first.
 
-Handed over by the PR watcher (user request: part of the disk/USB hangs, but
-only after the fixes it needs). Order:
-1. Submitted, waiting to merge (keep green; the PR watcher rebases #1718):
-   #1592 block-cache-failed-read
-   (perf-scaling), BFS chain #1495 -> #1718 (#1563 merged 2026-12-21, #1717 merged 2026-12-22),
-   #1774 page-writer-failed-writes (nvmm-audit; opened 2026-12-21, rebased onto main after #1593 merged on 2026-12-21; overlaps
-   vm_page_writer.cpp with #1757, see its STATUS),
-   #1779 file-cache-disable-endless-flush (nvmm-audit, stacked on #1774; opened 2026-12-21).
-   32-bit joint trees need perf-scaling's block-cache-unused-write-assert v3 (main + #1593 + #1657
-   panics in block_cache _GetUnusedBlock without it).
-2. Not submitted, must go first:
-   a. vfs-notifier-vnode-free (perf-scaling): SUBMITTED as #1875 (2026-12-23), depends on #1657.
-   c. bfs-journal-ioerror (headless-boot), on #1718: without it the joint
-      set panicked 5 of 5 ("last transaction still open").
-      READY for the joint tree (2026-12-20): bfs-journal-ioerror-v5 at
-      0a18707722, step 2 passed on x86_64 and 32-bit (VM 109, 07:52). A 32-bit
-      NVMe build of nvme_disk from main needs f1a3959524 (or e6cff8a548), GCC 15.
-      UPDATE 2026-12-20 09:20: take e9da945612 ("bfs: fail fsync() after the journal
-      failed", on 0a18707722, 7 lines in kernel_interface.cpp) too. x86_64 step 3
-      done (36 hard resets, clean); 32-bit step 3 + fsync check queued on VM 109.
-      FINAL 2026-12-20 11:46 (bfs-reset): head e9da945612 passed 32-bit (VM 109: fsync
-      after the failure = I/O error, 39 replays clean, soak clean), x86_64 the same,
-      laptop USB real-hardware soak clean. Nothing else lands on it (a72e40d6cc
-      message reworded at PR time: new ids, same code). Left on my side: the
-      32-bit step 4 unplug run of the joint set; a physical USB pull if the user can.
-3. Then io-scheduler-notifier-teardown, usb-disk-removed-request,
-   vfs-unmount-root-ref (reviewed, PR.md drafted, 32-bit joint 5 of 5
-   clean). x86_64 (j108, j232), 32-bit (j231) and laptop USB pulls (t233) all done;
-   2026-12-23: all three still apply to main 1de195b389. Left: submit after 2a and
-   2c are submitted, each PR naming the order. 2a = #1875 (perf-scaling, 2026-12-23, on #1657). 2c: bfs-reset
-   opens it after #1495 merges (#1718 r3 push, rerun; about half a day).
-
-## Boot stalls after a warm reset (qm reset) on VM 109, once (nvmm-audit, 2026-12-20)
-t192 B: after the mkfs panic, qm reset; the boot stopped right after package_daemon verified /boot/home/config, where a good boot
-publishes graphics/virtio/0 (virtio_gpu) next; no ping, CPU in HLT, 20 min. Phase A's warm reset came back fine. Suspect virtio_gpu
-after a reset without power-off. Evidence: scsi-lun0-not-connected/evidence/t192-B-warm-reset-boot-stall.txt. Low priority; repeat later.
-UPDATE 2026-12-21: seen again on VM 109 (t226 try 1, stock 3092, after qm shutdown + qm start, not a reset): the boot stopped after
-package_daemon verified /boot/home/config, no ping, both CPUs in HLT with IF set, no panic, 15 min; fine on the next boot.
-Evidence: submitted/bfs-init-remove-vnode/evidence/t226-vm109-main-dma-panic.txt (section try1). So not only after a warm reset.
-UPDATE 2026-12-22 (perf-scaling, 2 more): VM 109 stock 3092 after qm rollback + start (13:30): stopped after package_daemon
-verified /boot/home/config (last line a slab area), no ping, CPU HLT with IF set, 19 min; one warm reset, fine. VM 110 x86_64
-stock 3365 after another session's rollback + my qm start with a serial log (15:28): stopped 6 min, no network, but NOT
-clearly the same place: the serial log (kernel only, no package_daemon lines) already shows virtio_gpu frame buffer/EDID
-calls, then driver probing ending in "hda: bad codec status" and a slab area. Logs kept on perf-scaling's side (scratch
-bi109-hungboot-previous_syslog.txt, wk-try1-bootstall-serial.txt).
-
-UPDATE 2026-12-22 (nvmm-audit, 1 more): VM 108 x86_64, stock 3365 + kernel 7f3c3d80 (main 41e3a916cf) + bfs #1732, after a
-hard power-off (qm stop/start) in t272: the serial log ends with package_daemon verifying /boot/home/config, app_server
-"desktop is not composited", EDID lines and a slab area; no ssh for 11 min, no panic. Not diagnosed (no ping/registers taken):
-the test scripts now check ping, ssh banner, registers and a screendump before giving up. Log: alan-be scratch
-lapn/b272/serial-t272.txt (last boot from line 8876).
-UPDATE 2026-12-22 (nvmm-audit, t276): VM 108, plain main 41e3a916cf (kernel 7f3c3d80, bfs 99c19667), after a hard power cut
-(qm stop/start) under a write load: same place (package_daemon verified /boot/home/config, then hda probing "bad codec
-status", slab area). No ping, no ssh banner for 25 min; RIP ffffffff8017d391 = halt_idle()+1, so the CPU is idle: something
-WAITS, nothing spins. Screen black 1280x800 (mode set, nothing drawn); 0 KDL prompts. Next time: t278 and later scripts
-enter KDL via qm sendkey alt-sysrq-d, "paging off", teams, threads, sc of every waiting thread, then reset and go on.
-- 2026-12-23 05:47 (perf-scaling): VM 110 STOCK 3365 (x86_64, ide0) stalled at boot before any test package; serial
-  ends after "hda: ... No such device(80007007)" and "slab memory manager: created area", the same place as the 12-22
-  VM 110 sighting. Log: nvmm-audit/boot-stall/2026-12-23-vm110-stock3365-serial.txt. So it happens on stock too.
-  perf-scaling's watcher now takes registers + Alt+SysRq+D + threads/bt if it recurs.
-- 2026-12-23 04:26 (t285, VM 108, #1718 r3 = main b2f4bd0324 + #1495 + r3, which HAS #1529): first KDL dump of a
-  "stall". It is NOT a boot stall: app_server, Tracker, Deskbar and input_server run; only the network is dead (no ping,
-  no ssh). Lock chain: SLAAC 159 holds the virtio Interface lock (CreateDomainDatalinkIfNeeded) + device_interfaces
-  sLock and waits for the virtio device interface's receive_lock in register_device_deframer() (ethernet_frame_init);
-  the consumer 155 waits for the Interface lock in ipv4_receive_data -> AddressForDestination; DHCPv6 160 waits for
-  the Interface lock; net_server 77 (loopback_frame_init) waits for sLock; Tracker/Deskbar wait in count_interfaces().
-  Same family as #1529 (merged), but the receive_lock holder is not visible: per main's code the consumer drops
-  receive_lock while a handler runs (#1529) and the reader 157 is idle in virtio_net_ioctl. Capture script did not
-  ask KDL for the owner. Next capture: "mutex <addr>" for every lock a thread waits on (owner), then sc of the owner.
-  Dump: nvmm-audit/boot-stall/2026-12-23-t285-vm108-r3-kdl-threads.txt.
-- t288 (2026-12-23, VM 108 stock 3365, idle): 60 cold boots, 60/60 with network, no dump. So it needs load or the
-  post-power-cut boot of t285. Code (main): every receive_lock user is short (register/unregister handler and
-  deframer, consumer drops it around handlers per #1529) except up_device_interface(), which holds it across the
-  driver's up(); no thread in the dump is in any of them. Release kernels keep no mutex holder, but recursive_lock has
-  a holder field after the mutex: capture scripts now also do "dl <lock> 6" (mine: kdl.sh; perf-scaling's watcher).
-- SOLVED 2026-12-23 (t289, VM 108 stock 3365, first boot after a power cut; KDL with lock owners): the consumer 153
-  HOLDS the device interface receive lock and the "net interfaces" lock while in ipv4_receive_data ->
-  AddressForDestination, waiting for the virtio Interface lock held by SLAAC 157, which waits for the receive lock.
-  That is exactly the #1529 deadlock. Stock 3365's network stack add-on is from 2026-12-19 04:35 and has no
-  run_device_handler (added by #1529, merged 13:20 UTC that day), and test packages replace only kernel/bfs/fat, so
-  every test machine still runs the pre-#1529 stack (t285's r3 run too: same device_consumer_thread+0x154). Main is
-  fixed. No new bug. It stays until the test machines move to a base with #1529 (test-machine update at a quiet
-  point). Dump: nvmm-audit/boot-stall/2026-12-23-t289-vm108-stock-kdl-owners.txt. The hda line where serial logs
-  stop is only the last boot message; the system comes up without network.
 ## BFS: panic after a journal write error ("last transaction still open")
 
 Fix written, not submitted: hf bfs-journal-ioerror/ (rebased as bfs-journal-ioerror-v5 on #1718 v5 + #1656).
@@ -314,7 +133,9 @@ test builds, generated/ on a faster disk or tmpfs.
 Reference: Linux 7.5 faster builds, https://www.phoronix.com/news/Linux-7.5-Faster-Builds
 
 ## virtio-scsi disks at LUN 1+ (user request, 2026-12-14)
-#1613 MERGED 2026-12-22 (hf merged/scsi-lun-nonzero). Left, promised on #1613: an autosense LUN follow-up PR, and one boot on a real SATA machine (needs the user). Hot-add rescan on a virtio-scsi event is still not done. alan-be has the virtio_scsi hang fix (one request at a time) as its own PR.
+#1613 merged 2026-12-22 (hf merged/scsi-lun-nonzero); the virtio_scsi hang fix is #1817 (open). Left, promised on #1613:
+an autosense LUN follow-up PR, and one boot on a real SATA machine (needs the user). Hot-add rescan on a virtio-scsi
+event not started.
 
 ## One disk timeout: all later I/O fails, freed memory is overwritten (AHCI, VM 109)
 
@@ -417,40 +238,8 @@ BFS journal waits, a FAT disk filled with removed files (fat-revio-enospc). Fix 
 userland close()), A/B queued on VM 109. Owner perf-scaling.
 
 ## Page tables never freed on munmap: random mmap+munmap loops wire all RAM, laptop hangs (nvmm-audit, 2026-12-20)
-SUBMITTED 2026-12-20 as RenkuOS/Source#1756 (hf submitted/vm-free-page-tables). Left: arm64 and riscv64 follow-ups (both leak the same way, see its STATUS), after #1756 merges.
-hf memory-runaway-slow-disk/. t198 (stock 3092, t175 load): "used" +600 MB/min to all of RAM in 66 min, processes ~1 GB,
-no "low resource" warning, then ssh dead, ping alive. Was the t175 freeze: t230 (2026-12-21) ran that load 2 h on #1756, memory flat.
-
-## Laptop /boot: index "size"/"last_modified" values not found, 1373260 blocks could be freed (nvmm-audit, 2026-12-20)
-- First "Could not find value in index" at 07:06:15, right after stock 3092 came back from t197 (BFS from main 83642875 on /boot
-  about 06:35-07:04, no index lines then; none in syslog.1 up to 06:32). 351 lines until 10:35, all "size" or "last_modified".
-- checkfs -c /boot 10:34 (perf-scaling, live volume): exit 0, 0 not allocated, 0 already set, 1373260 blocks could be freed.
-- BFS on main since the 3092 build (Dec 17): only f812caeaad (grow) and b38557d0db (Reinitialize); nothing in Index/Inode
-  update paths. Candidates: the t175 freeze + power cycle about 06:00 (journal replay) and the t198 freeze at 08:34.
-- Next: which inodes (bfs debug or a find over size/last_modified queries vs stat); repair (checkfs without -c) only with the
-  user's OK (no laptop disk repairs without asking).
-- Decision 2026-12-20 (user asked; advice: no repair now): checkfs never checks index contents (CheckVisitor rebuilds an index
-  only when its B+tree is structurally invalid), so a repair would not touch these entries; they are the stale entries my #1614
-  removes (crash with a growing open file). A repair on the mounted /boot writes back the check bitmap: blocks of files deleted
-  but still open are unreachable by the walk, so they would be freed while in use (double free later). Next: after a fresh
-  reboot, checkfs -c again; if "could be freed" drops a lot it was open-deleted files, if not, repair from another boot medium.
-- t229 2026-12-21 05:26 (stock 3365, up 1 min after a fresh boot, read-only checkfs -c /boot): exit 0, 0 not allocated, 0 already
-  set, 1897550 blocks could be freed (2 KiB blocks: 3.6 GiB; 2.6 GiB on 12-20). So not open-deleted files: allocated blocks no file
-  owns, grown across the power cycles since (t198, perf-scaling's 21:37 hang). Space only; no double use. Repair = checkfs on
-  /boot unmounted (another boot medium) and needs the user's OK.
-- Decision 2026-12-21 (user): leave it, no repair. Recheck only if the count grows a lot or checkfs shows anything else.
-
-## 32-bit disk I/O panics under write+truncate load (nvmm-audit, 2026-12-20): both submitted (#1758, #1768), waits for merge
-UPDATE 2026-12-20: the dma_resources ASSERT is fixed by RenkuOS/Source#1758 (hf submitted/dma-overlong-vec: a 0-length vec turned
-into a 64 KiB one). "no more requests for owner" (Haiku #14869): submitted as RenkuOS/Source#1768 (hf submitted/io-scheduler-owner-panic). Nothing left here.
-VM 109 (x86_gcc2h, AHCI scratch disk), trfs (pwrite+fsync / msync / ftruncate on 4 files), both on plain main 76688df9fd and with
-the page-writer fix, thread "scsi scheduler 1":
-- PANIC: no more requests for owner ... in IOSchedulerSimple::_Scheduler() (main, t207 A, ~40 s in). Haiku ticket #14869 (open).
-- ASSERT dma_resources.cpp:656 in DMAResource::TranslateNext() partial-end-write check (t205 B). Suspected: _AddBounceBuffer()
-  joins the bounce segment onto a data vec that ends at the bounce buffer, so the "last vec is bounce" assumption and the
-  block-cut decision after it are wrong. Same code in Haiku master. Not seen on x86_64 VM 108 (t203) or the laptop.
-Next: reproduce each with tracing (vec list at the ASSERT; owner state at the panic), then fix. Evidence: hf
-submitted/page-writer-truncated-transfer/evidence/t205-*, t207-*.
+SUBMITTED as #1756 (hf submitted/vm-free-page-tables). Left: arm64 and riscv64 follow-ups (same leak, see its STATUS),
+after #1756 merges.
 
 ## FAT: stress-ng hdd write fails with B_IO_ERROR on the 4 GiB scratch (owner perf-scaling)
 Seen in every fatlite run on VM 110 2026-12-21, base and fix alike. Stock dosfs_write() turns a file_cache_write()
@@ -478,24 +267,18 @@ build has only just written many small files at that time.
 ## App audits: leftovers (app-audits/README.md)
 - Minor code-reading findings listed in app-audits/README.md (StyledEdit, Expander, CodyCam). Not started.
 
-## NVMM: follow-ups (nvmm-audit/README.md, performance.md; #1234 nvmm-user-copy-order merged 2026-12-17)
-Not for submission alone: nvmm-ept-flush-reset (correct, no measurable effect).
-Submitted: #1261 nvmm-nested-protect (move to merged/ when merged).
-#1234 review (12akakor, 2026-12-12): nvmm_control_hook() passes the caller's data pointer to user_memcpy() without
-IS_USER_ADDRESS() too (pre-existing). Separate PR, now possible: #1234 merged (it adds the check to os_copy_from/to_user).
-Unexplained: 4-vCPU Alpine fork 1.3 s on the Dec 8 nightly kernel (2027-18) vs 0.45 s on the LAB kernel. That
-"2027-18 + U" run almost surely used the stock packaged driver (U panics on that kernel; README "driver
-overrides"), so compare stock driver vs U on matching kernels before hunting a kernel change.
-Later (performance.md): x86_cstates latency-aware state choice (core; 56 us -> 5.5 us wakeups when blocked);
-runtime_loader __tls_get_addr fast path (8.6 ns extra per access); nvmm_vcpu_stop() (NetBSD libnvmm v2; QEMU still signals,
-but a kick can no longer be lost: s3 fix, IPI latency); 2 MB EPT pages; BFS small-append
-cost (2.7 us). Robustness PR from the code-read list in README (unchecked allocations, new/free mismatch, etc.).
-From kvm-unit-tests (README "Second round"): libnvmm emulator has no ADD (a guest ADD on device memory aborts
-QEMU); unknown MSRs read 0 instead of #GP; s3 test fails because libnvmm is v1 (no nvmm_vcpu_stop): QEMU re-enters
-the guest after a stop request (README).
-Tools kept: nvmm-audit/test/dfly-port (calc-vm, toyvirt, smallkern), cpuidmask.c, kut.sh (kvm-unit-tests runner).
-Laptop: qemu 8.2.2 left installed; ~/nvmm workspace kept (kvm-unit-tests in ~/nvmm/kut, demo port in ~/nvmm/dfly).
-VM 108 also has the ~/nvmm test kit.
+## NVMM: follow-ups (nvmm-audit/README.md, performance.md)
+Not started unless noted:
+- nvmm_control_hook() passes the caller's data pointer to user_memcpy() without IS_USER_ADDRESS() (pre-existing, from
+  the #1234 review): separate PR.
+- Unexplained: 4-vCPU Alpine fork 1.3 s on the 2027-18 kernel vs 0.45 s on the LAB kernel; likely stock driver vs U, so
+  compare on matching kernels first.
+- performance.md: x86_cstates latency-aware state choice; runtime_loader __tls_get_addr fast path; nvmm_vcpu_stop()
+  (libnvmm v2); 2 MB EPT pages; BFS small-append cost. Robustness PR from the README code-read list.
+- kvm-unit-tests (README "Second round"): libnvmm emulator has no ADD; unknown MSRs read 0 instead of #GP; s3 test
+  fails with libnvmm v1.
+- Not for submission alone: nvmm-ept-flush-reset (correct, no measurable effect).
+Tools: nvmm-audit/test/dfly-port, cpuidmask.c, kut.sh. Laptop keeps qemu 8.2.2 and ~/nvmm; VM 108 has ~/nvmm.
 
 ## libnetapi audit: leftovers (libnetapi-audit/README.md)
 - Audit items 8 and 10: on hold (user's choice, 2026-12-11).
@@ -672,86 +455,30 @@ fixed; check RenkuOS/Haiku/forks first. Likely direction: defer the final put_vn
   parked behind the items above; owner perf-scaling.
 
 ## nvmm-audit (alan-be): open work not listed elsewhere (added 2026-12-22 under the claim rule)
-- #1680 bfs-append-atomic (O_APPEND writes overwrite each other): rebased on main df33b144cd as b567288fb4 (local
-  bfs-append-atomic-v2), not pushed; x86_64 t269 clean; 32-bit t270 queued on VM 109; then push + ask Kevin again.
-- #1732 bfs-index-key-length: rebased on 41e3a916cf (conflict with #1614), pushed 3d1fbe2236; retest t272 (VM 108).
-- #1757 page-writer-truncated-transfer: rebased on 41e3a916cf after #1774 merged (virtual_end + B_PARTIAL_WRITE),
-  local 173bde7517, not pushed; retest t272 (VM 108), then push and ping 12akakor.
-- AHCI: report failed reads and writes (branch ahci-report-rw-errors 84952359b5, hf ahci-report-failed-io/): not
-  submitted; 32-bit healthy-disk run, REVIEW.md, then PR.
-- virtio_scsi: one request at a time with 2 LUNs: submitted 2026-12-22 as #1817 (hf submitted/virtio-scsi-one-request/).
-- bfs-short-growing-write: submitted as #1852 (see the "short or failed write past the end" entry above).
-- #1558 vfs-disconnected-fd-close (put_fd race; head 9670f75f3e, approved 1/2 by DruSatori): owner nvmm-audit, no change
-  planned. bfs-reset stacks the #1801 rework on it (the select_fd() recheck goes in #1801); tell them before any #1558 push.
+All submitted; the submitted/ folders track them. Waiting on reviews or merges:
+- #1732 bfs-index-key-length: 2 of 2 approvals, waits for a merge.
+- #1680 bfs-append-atomic (b567288fb4) and #1496 bfs super block check: 1 of 2 approvals (KevinAdams05).
+- #1757 page-writer-truncated-transfer (173bde7517): waits for 12akakor; stays open (user).
+- #1895 ahci-report-rw-errors: 12akakor approves after one run on a real AHCI controller with a SATA disk (the laptop
+  has none; PR watcher checks the DL380 G6).
+- #1817 virtio_scsi one request at a time; #1852 bfs-short-growing-write (rebase after #1495 merges).
+- #1558 vfs-disconnected-fd-close (approved 1/2): bfs-reset stacks #1801 on it; tell them before any #1558 push.
+- Laptop /boot: about 1.9M allocated blocks no file owns (checkfs -c exit 0). User 2026-12-21: no repair; recheck only if
+  the count grows a lot.
 
 ## stress-ng runs sometimes end after 1 s instead of -t 60 right after boot (found 2026-12-22, bfs-reset)
 Seen on stock 3365 on the laptop (1 of 10 boots) and with the #1809 kernel (laptop 2 of 12, VM 108 once): `stress-ng --fifo 2 --pipe 2 -t 60` as the first run after boot; every instance exits after 1 bogo op and reports success, wall clock confirms ~1 s. Logs in submitted/fifo-time-usecs/STATUS (2026-12-22 15:36). Not looked at yet (clock step after boot vs. stress-ng's time check). Not claimed.
 
 ## BFS: power cut under an append + truncate load leaves a corrupt volume, Volume::Panic on read (nvmm-audit, 2026-12-22)
-CLAIMED by nvmm-audit (alan-be), no branch yet. Found in t273b (VM 108 x86_64, 4 GiB SATA scratch disk; stack main
-41e3a916cf + #1495 + #1657 + #1772, bfs 558539d9 = no short-write fix): 4 writers append 64 KiB-1 MiB chunks, cut a
-third off at random, sync now and then; qm stop after 20 s.
-- Cut 1: mount warns "Could not find value in index size/last_modified" for inodes 524291 and 524293 (stale entries
-  removed); then 10 x "ahci: ATA command 0x25 failed: status 0x41, error 0x04" on the scratch disk (READ DMA EXT
-  aborted: QEMU does that past the end of the disk) -> a block run likely points outside the volume.
-- Cuts 2-4: reading the files back (tr) -> "Disk corrupted... switch to read-only mode!" + "BFS panics!" (KDL).
-- Not yet known: whether plain main does it, whether the fix changes it, which check fired (no bt: nobody at KDL).
-Next: t275 = main / base / fix, power cuts, bt via qm sendkey at KDL, checkfs before reading; serial in nvmm-audit/.
-- t275 (2026-12-22, same VM and load; md5 loaded): base, main (kernel 7f3c3d80, bfs 99c19667), base + #1718's 3 commits
-  (bfs f91bd2eb), base + short-write fix: 4 cuts each, 16 in all: NOT reproduced. 0 KDL, checkfs -c 0 every cut, no old
-  disk data in any file (0x02 fill never seen). Sub-page zero runs at the end of the written range in all variants (base 1,
-  main 1, b1718 5, fix 1 of 16 files). The AHCI 0x25 aborts (360) and index warnings (28) also appear in t275, so they
-  are routine after a cut, not a sign. Next: t276, 15 cuts each on base and main (3 fresh volumes x 5).
-- t276 (2026-12-22): base 15 cuts (3 fresh volumes x 5), main 3 cuts: NOT reproduced (0 KDL, checkfs 0 every cut). So far 1
-  corrupt series in 9 (about 1 in 40 cuts). Base vol 2 cut 4: two 8 KiB zero runs in the MIDDLE of a 3.4 MB file (zeros, not
-  the 0x02 fill: data lost, not leaked; the parked ordered-data topic, not reopened). Main cut 4: the boot stall (see that
-  entry). Next: t278, 40 cuts on base, KDL thread dump (Alt+SysRq+D) if a boot stalls.
-- t278 (2026-12-22, base, 8 fresh volumes x 5 cuts; died with the PC reboot after 39 cuts): NOT reproduced (0 KDL,
-  checkfs 0 every cut, no boot stall). Two cuts left OLD DISK DATA (the 0x02 fill) in a file: 64676 and 392917 bytes =
-  the parked stale-data bug, recorded only. Tally: 1 corrupt series in 17 (t273b), about 1 in 80 cuts.
-  Note: the scripts' ssh banner check (bash /dev/tcp) can come back empty while sshd answers; ping is the reliable part.
-- t281 (2026-12-22 22:58-23:58, VM 108, base, 8 fresh volumes x 5 cuts = 40): NOT reproduced (0 KDL, 0 serial
-  PANIC/ASSERT, 0 boot stalls, checkfs exit 0 40 of 40). Tally: 1 corrupt series in 25, about 1 in 120 cuts. VBox
-  hunt (t279) did not run: the guest started headless is unreachable through the host firewall (needs the user).
-- t283 (2026-12-23 00:47-02:07, VM 108, base, same load): REPRODUCED after 28 cuts (series 6, cut 3; tally 2 corrupt
-  series in 31, about 1 in 130 cuts). Mount after the cut replayed nothing (log start = end), then the first read of
-  w1 (tr) -> "invalid run(1515870810,23130,23130)" = 0x5A5A5A5A/0x5A5A = the test's own "Z" data, "BFS panics!", bt:
-  Volume::ValidateBlockRun <- Inode::FindBlockRun <- bfs_get_file_map <- FileMap::_Cache <- vfs_read_pages <-
-  Inode::ReadFileAt. Scratch image saved (Proxmox host, not in hf). Offline look at it: w1's indirect array run
-  (9,18525,4) holds 4 blocks of "Z" file data; its last direct run is (9,18301,224), which ends exactly at 18525.
-  Only w1 owns those blocks, and the bitmap marks 18525-18528 used and 18529+ free, so this is not a double
-  allocation. Because the log was empty, the indirect block had already been written home. So file data was written
-  over it AFTER that write (or the home write never happened). Likely: w1's direct run 11 was longer before a
-  truncate, and the freed tail was reused as the indirect array; then a late data write went through a stale
-  mapping, or a dirty page of the old tail was written back. Code read so far: bfs_get_file_map clips extents to
-  round_up(size) (preallocation never mapped); FileMap::SetSize/_InvalidateAfter cut at the new size;
-  block_cache_discard is cleared by get_writable_cached_block. No culprit found yet.
-  Next: t284 (stock 3365, no install): the same load with unmount/mount instead of power cuts, 100 rounds, to see
-  whether a cut is needed at all and whether stock has it.
-  Mechanism (code, main 1de195b389): Inode::SetFileSize runs _ShrinkStream (frees the tail blocks) BEFORE
-  file_cache_set_size/file_map_set_size, and VMCache::_FreePageRange does not wait for a page under writeback (it
-  clears busy_io and lets the write finish to the old disk spot). Without #1718 ("no early block reuse",
-  bfs-reset) the allocator hands the freed tail straight back (here as w1's indirect array), so a queued write of
-  the old tail can land on it. bfs-reset: #1718 closes the reuse window until the freeing transaction's log write,
-  but not a write that comes later still. Next: t285 = t283 load on #1718 r3 (kernel a0f9e269, bfs 1c46bc7d), 80
-  cuts. Clean -> evidence for #1718 (window smaller, not proven gone). Corrupt -> separate late-write bug (mine).
-- t284 (2026-12-23, VM 108, STOCK 3365, kernel ea0c935c bfs 8d4446d7, nothing installed): the same writers, with
-  unmount/mount instead of power cuts, 20 fresh volumes x 5 rounds = 100: 0 KDL, checkfs exit 0 100/100, 0 bad bytes.
-  Not conclusive at about 1 in 130, but no sign the corruption shows without a cut.
-- Running: t285 (VM 108, #1718 r3, 80 cuts) and t286 (VBox, #1718 r3, 40 cuts, second hypervisor). t279's script
-  never worked: its power-cut function was called cut(), which shadowed cut(1), so every "md5sum | cut" check
-  power-cycled the VM (fixed as pcut in t286).
-- t287 (2026-12-23, laptop XPS 15 9560 NVMe, stock 3365, 4 GiB image file on /boot, nothing installed): t284's
-  unmount/mount load, 10 volumes x 5 = 50 rounds: 0 checkfs errors, 0 bad bytes, 0 hangs.
-- t286 (2026-12-23 03:41-04:35, VBox RenkuOS-64, #1718 r3: kernel a0f9e269, bfs 1c46bc7d, md5 loaded; 8 fresh volumes
-  x 5 = 40 VBox poweroffs): NOT reproduced: 0 KDL, checkfs exit 0 40/40, no "Disk corrupted", 0 boot stalls. Parked
-  data-only effects still there (recorded only): sub-page zero runs in 17 file checks, and one cut (series 6, cut 1)
-  left 350946 bytes of OLD DISK DATA (0x02 fill) in w1 = the parked stale-data bug, which #1718 does not address.
-- t285 (2026-12-23 03:33-06:06, VM 108, #1718 r3, md5 loaded; 16 fresh volumes x 5 = 80 qm stop cuts): NOT
-  reproduced: 0 KDL from BFS, checkfs exit 0 80/80, 0 serial PANIC/ASSERT. Data-only (parked): 25 file checks with
-  sub-page zero runs, two cuts left old disk data (392929 and 1048289 bytes of the 0x02 fill). With t286: 120 r3
-  cuts, 0 metadata corruption (base: 2 corrupt series in 31). One boot "stall" (series 4, cut 3): see the boot-stall entry.
-
+Owner nvmm-audit (alan-be), no branch. Full run log: nvmm-audit/bfs-power-cut/STATUS.md.
+- Reproduced twice on main 41e3a916cf + #1495 + #1657 + #1772 (t273b, t283: 2 corrupt series in 31, about 1 in 130
+  cuts): a file's indirect array holds the file's own data, then "BFS panics!" on read.
+- Mechanism (code): Inode::SetFileSize frees the tail blocks before file_cache_set_size/file_map_set_size, and
+  VMCache::_FreePageRange does not wait for a page under writeback, so a freed tail reused at once can take a late write.
+  #1718 (bfs-reset, "no early block reuse") closes that window: 120 cuts on #1718 r3 (t285 VM 108, t286 VBox) gave 0
+  metadata corruption. Not proof, so #1718 says "not reproduced".
+- Running: t289, 80 cuts on stock 3365 (VM 108). Then: done here unless corruption shows up again on #1718.
+- Old-data leaks and sub-page zero runs after cuts are the parked stale-data bug, recorded only.
 
 ## intel_extreme: security and correctness audit (pr-watch, claimed 2026-12-23, user request)
 Owner: pr-watch (peers told 2026-12-23; nothing open from them in intel_extreme). Scope as queued: kernel driver
