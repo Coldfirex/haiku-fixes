@@ -804,3 +804,14 @@ Agents/skills/security-reviewer/references/linux-cve-patterns-for-renku.md count
 two weeks of fixes, skewed by whatever is being fixed). Rework: weight by CVSS severity over a longer window, and add FreeBSD and
 OpenBSD security advisories and the CISA Known Exploited Vulnerabilities catalog; a script to regenerate the counts.
 Submitted 2026-12-23 as #1897 (submitted/agents-cve-sources). Waiting for review.
+
+## Legacy nfs client: start RPC transaction IDs at a random value (found 2026-12-23, pr-watch)
+Owner: pr-watch (not started, user asked to list it). src/add-ons/kernel/file_systems/nfs/nfs_add_on.c: each mount starts its
+RPC xid at 0 and counts up, so replies are easy to match by guessing. Linux (sunrpc) and the BSDs seed the xid randomly.
+Found while testing the #1897 reference on #1896; not caused by #1896. Before a fix: check upstream Haiku and the forks, and test
+against an NFSv2 server.
+
+## TCP: cap the duplicate-ACK counter arithmetic (found 2026-12-23, pr-watch)
+Owner: pr-watch (not started, user asked to list it). TCPEndpoint::_DuplicateAcknowledge(): the uncapped uint32 counter times
+the segment size wraps after about 2.9 million duplicate ACKs, and the congestion window then keeps growing. Low impact. Found
+while reading #1877; not caused by it. Before a fix: check upstream Haiku and the forks, and write a packetdrill test (VM 101).
