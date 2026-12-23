@@ -567,3 +567,16 @@ after the delete, no lock trouble. No persistent switch: net_server always
 adds a link-local address (SLAAC when there is no IPv6 setting, at once
 for static IPv6), so the delete has to be redone after each boot. The
 "Renku" repo (renkuos.freemyip.com) separately refused the connection.
+2026-12-23 10:44-10:56, bfs-reset, 32-bit REMOTE run (VM 110 32-bit disk,
+stock 3092 kernel b4583a43 checked; client built on the VM, make exit 0;
+wire server on VM 101; every run with --no_cleanup and a fresh
+--bind_port; VM 110 rolled back and stopped, VM 101 shut down after):
+- listen-incoming-ack 6/6 rc=0, listen-incoming-rst 6/6 rc=0, 0 hung
+  (same as x86_64 with --no_cleanup).
+- listen/ and close/ once each: 8 runs, 0 hung. All 5 listen/ tests rc=0.
+  The 3 close/ tests fail only on the advertised window: script expects
+  FreeBSD's "win 1026" (65535 buffer, wscale 7), RenkuOS sends 255 or 252.
+  The same as on x86_64 (see above): a FreeBSD value in tests/bsd, not a
+  RenkuOS bug. Handshake, data, FIN and RST all matched.
+So 32-bit behaves like x86_64 in remote mode. Next: IPv6 icmpv6-ra and a
+full suite run, after the 15:00 base update.
