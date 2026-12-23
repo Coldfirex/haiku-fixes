@@ -768,3 +768,10 @@ Searched 2026-12-22: RenkuOS PRs (bce, ciss, hpsa, SAS2008, mps, BCM5709/5716), 
 USER 2026-12-22: port from FreeBSD 15.2, not 14.1, for bce, ciss and mps. Source: freebsd-src releng/15.2 @ 188a89823921121b43c933fdee8060a1775d8dab
 (sys/dev/bce, ciss, mps + mps/mpi; all BSD-2/BSD-3, bce firmware BSD-2 QLogic). Note: our freebsd_network compat layer is synced to 14.1,
 so the 15.2 drivers may need compat additions (if_t accessors, epoch, busdma); do those as their own commits.
+
+## security-reviewer skill: CVE reference by severity and from several sources (user request, 2026-12-23)
+Owner: pr-watch. Branch: agents-cve-sources (Coldfirex fork). Follows the user's comment on #1704 (2026-12-22): the reference in
+Agents/skills/security-reviewer/references/linux-cve-patterns-for-renku.md counts the 1,000 highest-numbered Linux CVEs (about
+two weeks of fixes, skewed by whatever is being fixed). Rework: weight by CVSS severity over a longer window, and add FreeBSD and
+OpenBSD security advisories and the CISA Known Exploited Vulnerabilities catalog; a script to regenerate the counts.
+IN PROGRESS 2026-12-23: gathering the data.
