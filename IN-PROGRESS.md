@@ -697,3 +697,23 @@ USER 2026-12-22: change all of them (DriveSetup alerts x4, BFS format note, FAT/
 that switch shows the neutral text). Update the catkeys in the same commit, as c9244e4830 did. Side note: Installer's
 "no BFS partition" text has RenkuOS only in the OFFICIAL branch, so RenkuOS builds show "This operating system". USER 2026-12-22: yes, fix it in the same PR (say RenkuOS outright).
 Status: COMMITTED 2026-12-22 fbe9084f24 on main b2f4bd0324 (fork branch drivesetup-renkuos-text, no PR yet), 36 files +44/-52. Next: x86_64 build on VBox (login being sorted out), 32-bit build on VM 109 (queued after t277), look at the texts, reviews, then the PR.
+
+## Servers: HP ProLiant DL380 G6 and Dell PowerEdge R210 II, boot and run RenkuOS (pr-watch, claimed 2026-12-22)
+User request 2026-12-22: the machines arrive soon. Will they boot and run RenkuOS? If not, port or write the drivers needed to boot
+and for basic use. Desk check on main b2f4bd0324 (hardware from the usual specs; confirm with listdev once the machines are here):
+- CPU/chipset: Xeon 5500/5600 on Intel 5520 (DL380 G6); Xeon E3-1200 on Intel C202/C204 (R210 II). Both are plain x86_64, no blocker.
+- Boot firmware: legacy BIOS (DL380 G6 has no UEFI; R210 II: check). The RenkuOS BIOS loader is still in the tree.
+- Storage, DL380 G6: Smart Array P410i (PCI 103c:323a) has NO driver (no ciss/hpsa in RenkuOS, Haiku, R5OS; AirOS not checked
+  yet). It has no HBA mode, so the internal disks can't be used. Boot from USB (EHCI/UHCI are there) until ciss is ported
+  (FreeBSD sys/dev/ciss, BSD licence).
+- Storage, R210 II: onboard C200 SATA works with our ahci if the BIOS is set to AHCI (not ATA/RAID). A PERC H200 (LSI SAS2008,
+  1000:0072) would need FreeBSD's mps (none in the tree); a PERC S100/S300 is software RAID, so use AHCI mode instead.
+- Network: both onboard NICs need FreeBSD bce: BCM5709 (14e4:1639, NC382i) in the DL380 G6, BCM5716 (14e4:163b) in the R210 II.
+  broadcom570x ships only if_bcereg.h (for brgphy); if_bce.c isn't ported. Port bce into broadcom570x (or its own add-on) via
+  the freebsd_network compat layer. Until then: a supported PCIe NIC (Intel ipro1000) or a USB NIC.
+- Video: DL380 G6 ATI ES1000 (RN50), R210 II Matrox G200eW: VESA framebuffer should work on both (no acceleration needed).
+- Nice to have: iLO 2 / iDRAC6 virtual serial port for KDL, IPMI (no driver; not needed to boot).
+Plan: (1) bce port first (both machines, and FreeBSD 14.1 sources match our compat sync), tested first on any BCM5709/5716 card,
+or in VM 110 by passthrough if the host has one; (2) ciss port for the P410i; (3) on arrival, boot a nightly from USB on each,
+listdev + syslog, confirm the list above, then decide on mps.
+Searched 2026-12-22: RenkuOS PRs (bce, ciss, hpsa, SAS2008, mps, BCM5709/5716), haiku/haiku, R5OS: nothing. AirOS: to check.
