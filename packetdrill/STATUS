@@ -437,3 +437,28 @@ port/renkuos-port-on-nplab-be0a3b9.diff, wire server VM 101):
   did the stack not complete the handshake?
 Next (running): capture on VM 110's tap device on the Proxmox host and on
   VM 101 during a hang, plus RenkuOS netstat during the hang.
+2026-12-22 20:05-20:08, bfs-reset, two-point capture of a hang (VM 110's
+tap device on the Proxmox host + VM 101 ens18, MAC addresses shown):
+- Hung on run 1. On the wire, in order: injected bare ACK -> RenkuOS RST;
+  injected SYN -> RenkuOS SYN-ACK (correct); injected ACK (ack 1, right
+  value) and, 0.1 ms later, an injected RST seq 1 (VM 101's MAC, ttl 255,
+  id 0: written by packetdrill, not by the Linux kernel). The script has
+  no RST.
+- Source: the wire server runs state_free() -> close_all_sockets() ->
+  reset_connection() as soon as its own packet events are done
+  (wire_server.c:498, run.c:127-155; the wire *client* skips it). The
+  client's last event, accept() at 0.300, has the same script time as the
+  last packet. If RenkuOS handles the RST before the client calls
+  accept(), the completed connection is dropped from the accept queue and
+  accept() blocks forever: the intermittent hang (about half the runs;
+  worse under load or timeout(1), which delays the client).
+- RenkuOS behaviour: an RST on a completed but not yet accepted connection
+  drops it silently. That is the classic Berkeley behaviour (Stevens, UNP
+  vol. 1, 5.11); POSIX also allows accept() to fail with ECONNABORTED;
+  Linux keeps the reset child in the queue so accept() returns it, which
+  is why the race does not show with Linux clients. Not a RenkuOS bug as
+  far as this test goes; a wire-mode harness race in packetdrill (cleanup
+  should wait for the client's events).
+Next (running): A/B with --no_cleanup (forwarded to the server, disables
+  the RST): listen-incoming-ack 12+12 runs, listen-incoming-rst and
+  udp_server 6+6.
