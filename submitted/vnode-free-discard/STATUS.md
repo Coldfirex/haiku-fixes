@@ -130,3 +130,11 @@ lag after a big discard; timing of the last put of a few-GB deleted file (frees 
 completion thread); "no FS lock held" only on the undertaker path (say so); name the laptop model.
 Plan: A/B on VM 110, the same bfslite load: main 1de195b389 (bc3y, running) vs + #1657 (vfd-ab 8b6983197b, vfdz).
 Then rebase onto the newest main for the push, text updates, timing test.
+
+## Answer to review question 1: current main still hits this cycle (2026-12-23)
+VM 110 x86_64, main 1de195b389 + block cache v3 (block_cache.cpp only; #1593 and #1774 are in main), bfslite, run 3 of 3
+hung (evidence/currentmain-quota-cycle-vm110-2026-12-23.txt): journal holder stress-ng 530 in bfs_write -> WriteAt ->
+do_cache_io -> ModifiedPageQueue::WaitIfOverQuota; vnode undertaker in free_vnode -> bfs_remove_vnode -> Journal::Lock;
+scsi notifier 2 in put_vnode -> bfs_remove_vnode -> Journal::Lock. = this PR's cycle, despite #1593.
+Main without v3, same load, 3 runs: 1 hang, but the other variant (holder in vfs_write_pages -> IORequest::Wait = #1875).
+Both variants on current main, 2 hangs in 6 runs. A/B with #1657 (vfdz, 3 runs) running next.
