@@ -464,6 +464,11 @@ Tested: x86_64 build on VBox (-Werror clean, imports identical to stock); laptop
 1080p/2160p/720p and brightness OK; then back to the stock driver. x86_gcc2 compile of both on VM 109 clean (2026-12-23). Still to do: completeness + REVIEW.md
 checks, PR text. Notes: the DP AUX "IO Error" lines on DDI B/C repeat on every port probe (each mode list/set), not only at
 boot. The boot-time 2560x1600 is not in the driver's mode list, so screenmode cannot set it again (laptop left at 2560x1440).
+- intel-scaled-modes (claimed 2026-12-23, user request: "2560x1600 should be an option, it was before"): the
+  intermediate modes of #703 (2048x1152, 2304x1296, 2560x1440, 2560x1600) never appear on the XPS 15 9560, because
+  edid_is_high_dpi_internal_panel() requires the VBT panel to be 3000+ wide and this VBT's LFP entry says 1366x768.
+  Fix: decide by the port the EDID came from (Port::IsInternalPanel(), the same test the mode set uses to scale) and the
+  EDID's native width. Near but not overlapping ltouati's #1453/#1456/#1460 (hot-plug lines in the same loop).
 ## DriveSetup and BFS: say RenkuOS, not Haiku (pr-watch, branch drivesetup-renkuos-text, claimed 2026-12-22)
 User request 2026-12-22; the user picks which strings change. Installer already says RenkuOS (HAIKU_DISTRO_COMPATIBILITY_OFFICIAL).
 Candidates on main b2f4bd0324: drivesetup MainWindow.cpp 1694 "Set the disk up for booting Haiku instead?", 1862 "Set this disk up
