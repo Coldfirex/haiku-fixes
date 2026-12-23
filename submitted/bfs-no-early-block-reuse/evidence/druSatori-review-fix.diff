@@ -1,0 +1,77 @@
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+index 894e207..967e939 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+@@ -774,7 +774,7 @@ Journal::_LogFlusher(void* _journal)
+ 	try to detach an existing sub-transaction.
+ */
+ status_t
+-Journal::_WriteTransactionToLog()
++Journal::_WriteTransactionToLog(bool* _written)
+ {
+ 	// TODO: in case of a failure, we need a backup plan like writing all
+ 	//	changed blocks back to disk immediately (hello disk corruption!)
+@@ -992,6 +992,10 @@ Journal::_WriteTransactionToLog()
+ 	// is written back in place (that can start once it has ended).
+ 	ioctl(fVolume->Device(), B_FLUSH_DRIVE_CACHE);
+ 	atomic_set(&fRetiredBelow, (int32)flushedRetired);
++	if (_written != NULL) {
++		// this entry, and the data written before it, are on the disk now
++		*_written = true;
++	}
+ 
+ 	if (!detached) {
+ 		// The blocks freed so far are in this entry or earlier ones; they
+@@ -1026,7 +1030,7 @@ Journal::_WriteTransactionToLog()
+ 			if (id >= B_OK) {
+ 				fTransactionID = id;
+ 				fUnwrittenTransactions = 1;
+-				return _WriteTransactionToLog();
++				return _WriteTransactionToLog(_written);
+ 			}
+ 		}
+ 	}
+@@ -1061,11 +1065,9 @@ Journal::_FlushLog(bool canWait, bool flushBlocks, bool alreadyLocked,
+ 	// write the current log entry to disk
+ 
+ 	if (fUnwrittenTransactions != 0) {
+-		status = _WriteTransactionToLog();
+-		if (status < B_OK) {
++		status = _WriteTransactionToLog(_written);
++		if (status < B_OK)
+ 			FATAL(("writing current log entry failed: %s\n", strerror(status)));
+-		} else if (_written != NULL)
+-			*_written = true;
+ 	}
+ 
+ 	if (flushBlocks) {
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.h b/src/add-ons/kernel/file_systems/bfs/Journal.h
+index e894f57..2411db0 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.h
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.h
+@@ -68,7 +68,7 @@ private:
+ 								bool* _written = NULL);
+ 			uint32			_TransactionSize() const;
+ 			void			_FlushAndPromoteRetired();
+-			status_t		_WriteTransactionToLog();
++			status_t		_WriteTransactionToLog(bool* _written = NULL);
+ 			status_t		_CheckRunArray(const run_array* array);
+ 			status_t		_ReplayRunArray(int32* start);
+ 			status_t		_TransactionDone(bool success);
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index 8dd9805..2ef906e 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -907,7 +907,11 @@ bfs_fsync(fs_volume* _volume, fs_vnode* _node, bool dataOnly)
+ 	bool dataWritten = inode->TestAndClearDataWritten();
+ 	bool logWritten;
+ 	status = volume->GetJournal(inode->BlockNumber())->FlushLog(&logWritten);
+-	if (status == B_OK && dataWritten && !logWritten)
++	if (status != B_OK) {
++		// keep the data marked, so that the next fsync() still flushes it
++		if (dataWritten)
++			inode->SetDataWritten();
++	} else if (dataWritten && !logWritten)
+ 		ioctl(volume->Device(), B_FLUSH_DRIVE_CACHE);
+ 
+ 	return status;
