@@ -1,8 +1,8 @@
 From c0cddb95e9a994bac05700e300b47021bae889c4 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Wed, 23 Dec 2026 13:50:07 -0600
-Subject: [PATCH] intel_extreme: ask the port whether it drives the internal
- panel
+Subject: [PATCH 1/2] intel_extreme: ask the port whether it drives the
+ internal panel
 
 Commit 45dc2bd183 ("offer intermediate modes on high-DPI panels") only
 adds the scaled modes (2560x1600, 2560x1440, 2304x1296, 2048x1152) when
@@ -102,6 +102,71 @@ index 16727500f7..694285e27b 100644
  		uint32 scaledModeCount = 0;
 -		if (edid_is_high_dpi_internal_panel()) {
 +		if (edid_is_high_dpi_internal_panel(edidPort)) {
+ 			scaledModes = kScaledHighDPIModes;
+ 			scaledModeCount = B_COUNT_OF(kScaledHighDPIModes);
+ 		}
+-- 
+2.56.1.windows.2
+
+
+From 166ea20163ec7e610b00d77b0b555f1e83e77550 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 23 Dec 2026 14:03:10 -0600
+Subject: [PATCH 2/2] intel_extreme: no scaled modes when another display is
+ connected
+
+intel_set_display_mode() gives every connected port the same mode, and
+only an internal panel scales a smaller one through the panel fitter. A
+monitor connected next to the panel would be sent the nominal timings of
+2560x1440 and the other intermediate modes, which it may not sync to.
+
+Offer them only when the panel's port is the only one in gInfo->ports,
+the ports the mode set drives. Where the driver adds a port on hot-plug
+(Valleyview HDMI), it rebuilds the mode list, so this is checked again.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../accelerants/intel_extreme/mode.cpp        | 22 ++++++++++++++++++-
+ 1 file changed, 21 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/accelerants/intel_extreme/mode.cpp b/src/add-ons/accelerants/intel_extreme/mode.cpp
+index 694285e27b..c6c343286d 100644
+--- a/src/add-ons/accelerants/intel_extreme/mode.cpp
++++ b/src/add-ons/accelerants/intel_extreme/mode.cpp
+@@ -299,6 +299,25 @@ edid_is_high_dpi_internal_panel(Port* edidPort)
+ }
+ 
+ 
++/*!	Returns whether \a panelPort is the only display. The mode set gives
++	every port in gInfo->ports (the ones found connected) the same mode, and
++	only the panel scales a smaller one; a monitor next to it would be sent
++	the nominal timings. Without the port, allow at most one display.
++*/
++static bool
++is_only_display(Port* panelPort)
++{
++	uint32 count = 0;
++	for (uint32 i = 0; i < gInfo->port_count; i++) {
++		if (gInfo->ports[i] == NULL)
++			continue;
++		if (panelPort != NULL ? gInfo->ports[i] != panelPort : ++count > 1)
++			return false;
++	}
++	return true;
++}
++
++
+ //! Lowest pixel clock limit (kHz) of the connected ports' sink paths, 0 if none
+ static uint32
+ max_port_pixel_clock()
+@@ -405,7 +424,8 @@ create_mode_list(void)
+ 		// Otherwise return the 'real' list of modes
+ 		const display_mode* scaledModes = NULL;
+ 		uint32 scaledModeCount = 0;
+-		if (edid_is_high_dpi_internal_panel(edidPort)) {
++		if (edid_is_high_dpi_internal_panel(edidPort)
++			&& is_only_display(edidPort)) {
  			scaledModes = kScaledHighDPIModes;
  			scaledModeCount = B_COUNT_OF(kScaledHighDPIModes);
  		}

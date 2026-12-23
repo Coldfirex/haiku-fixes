@@ -1,4 +1,4 @@
-Opened 2026-12-23 as #1930, head c0cddb95e9 on main 32c6b96712 (merges clean with main 2ee28948ca; no accelerant change on main since).
+Opened 2026-12-23 as #1930, head c0cddb95e9 on main 32c6b96712; second commit 166ea20163 pushed 14:10 (head now 166ea20163).
 
 Why: user request 2026-12-23 ("2560x1600 should be an option, it was before"). #703 (45dc2bd183) gated its intermediate
 modes on the VBT panel timing; the XPS 15 9560's VBT LFP entry is a 1366x768 placeholder, so the modes were never listed
@@ -23,3 +23,14 @@ or ABI. 80 columns, no CRLF, one file.
 REVIEW.md: class Driver (1 area reviewer, real hardware + model + PCI ID: given); +26/-13 under the 400 cap; not a §4 path;
 Signed-off-by + Assisted-by present; no new file (no SPDX needed); summary, "unsure" note, Revert plan before How this was
 tested. §9: error paths/locks/lifetimes n/a; integer widths uint16 compares only; no ABI.
+
+2026-12-23 14:10: second commit 166ea20163 "no scaled modes when another display is connected", from alan-6b's
+read of #1930: intel_set_display_mode() sets the same mode on every connected port, so with a monitor next to the panel
+the intermediate modes would reach it with nominal timings (a gap #703 already had). Now offered only when the panel's
+port is the only one in gInfo->ports; on main that array holds only ports found connected at probe time; only
+Valleyview HDMI adds ports on hot-plug, and that path rebuilds the mode list. Combine mode builds from the same list.
+Tests: x86_64 VBox build 5126d38c, laptop panel-only: 82 modes, all four listed, 2560x1600 set; user's mode restored
+(workspaces md5 unchanged, screenshot checked). x86_gcc2 VM 109 build JAM_EXIT=0, mode.o rebuilt, no warnings. PR body
+updated (second-commit paragraph, +46/-13, tests). Not tested: an external monitor (none attached).
+Note for the user (2026-12-23): the "75 Hz" of the scaled 2560x1600 was only a label; the driver log shows "Hardware
+mode will actually be 3840x2160 at 59Hz" with the panel fitter on.
