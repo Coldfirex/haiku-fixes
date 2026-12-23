@@ -733,6 +733,8 @@ Next: t275 = main / base / fix, power cuts, bt via qm sendkey at KDL, checkfs be
 - Running: t285 (VM 108, #1718 r3, 80 cuts) and t286 (VBox, #1718 r3, 40 cuts, second hypervisor). t279's script
   never worked: its power-cut function was called cut(), which shadowed cut(1), so every "md5sum | cut" check
   power-cycled the VM (fixed as pcut in t286).
+- t287 (2026-12-23, laptop XPS 15 9560 NVMe, stock 3365, 4 GiB image file on /boot, nothing installed): t284's
+  unmount/mount load, 10 volumes x 5 = 50 rounds: 0 checkfs errors, 0 bad bytes, 0 hangs.
 
 ## DriveSetup and BFS: say RenkuOS, not Haiku (pr-watch, branch drivesetup-renkuos-text, claimed 2026-12-22)
 User request 2026-12-22; the user picks which strings change. Installer already says RenkuOS (HAIKU_DISTRO_COMPATIBILITY_OFFICIAL).
