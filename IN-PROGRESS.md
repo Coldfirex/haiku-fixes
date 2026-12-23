@@ -690,4 +690,8 @@ Candidates on main b2f4bd0324: drivesetup MainWindow.cpp 1694 "Set the disk up f
 for booting Haiku?", 2102 "Could not create the Haiku partition.", 2175 EFI note "installing onto the Haiku partition"; bfs
 InitializeParameterEditor.cpp 157 "booting Haiku must have query"; FATAddOn.rdef and IntelDiskAddOn.rdef long_info "Haiku ...
 disk add-on.". App signatures (application/x-vnd.Haiku-*) stay: changing them breaks settings, catalogs and launches.
-Status: waiting for the user's pick, then one small PR.
+USER 2026-12-22: change all of them (DriveSetup alerts x4, BFS format note, FAT/Intel long_info), and write "RenkuOS" outright
+(not the HAIKU_DISTRO_COMPATIBILITY_OFFICIAL switch: RenkuOS nightlies and CI build with --distro-compatibility default, so
+that switch shows the neutral text). Update the catkeys in the same commit, as c9244e4830 did. Side note: Installer's
+"no BFS partition" text has RenkuOS only in the OFFICIAL branch, so RenkuOS builds show "This operating system"; asked the user.
+Status: queued (one small PR; build x86_64 + x86_gcc2h, look at each alert on VM 108/109).
