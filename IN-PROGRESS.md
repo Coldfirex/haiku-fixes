@@ -419,7 +419,6 @@ fixed; check RenkuOS/Haiku/forks first. Likely direction: defer the final put_vn
 ## nvmm-audit (alan-be): open work not listed elsewhere (added 2026-12-22 under the claim rule)
 All submitted; the submitted/ folders track them. Waiting on reviews or merges:
 - #1680 bfs-append-atomic (b567288fb4) and #1496 bfs super block check: 1 of 2 approvals (KevinAdams05).
-- #1757 page-writer-truncated-transfer (173bde7517): waits for 12akakor; stays open (user).
 - #1817 virtio_scsi one request at a time; #1852 bfs-short-growing-write (rebase after #1495 merges).
 - #1558 vfs-disconnected-fd-close (approved 1/2): bfs-reset stacks #1801 on it; tell them before any #1558 push.
 - Laptop /boot: about 1.9M allocated blocks no file owns (checkfs -c exit 0). User 2026-12-21: no repair; recheck only if
