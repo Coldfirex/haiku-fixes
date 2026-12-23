@@ -340,3 +340,5 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | dma-overlong-vec | [1758](https://github.com/RenkuOS/Source/pull/1758) | `f02cdf2c` | kernel/device_manager: count the partial begin against the transfer size |
 | vfs-entry-cache-torn-id | [1769](https://github.com/RenkuOS/Source/pull/1769) | `b0b1f4fe` | vfs: read and change a cached entry's node ID in one atomic step |
 | vfs-truncate-negative | [1686](https://github.com/RenkuOS/Source/pull/1686) | `8f9103ee` | vfs: reject a negative size in write_stat |
+| vfs-notifier-vnode-free | [1875](https://github.com/RenkuOS/Source/pull/1875) | `114697e8` | kernel/fs: do not free a vnode in the I/O notifier |
+| vfs-put-fd-race | [1558](https://github.com/RenkuOS/Source/pull/1558) | `1594cecd` | kernel/fs: close disconnected descriptors only once |

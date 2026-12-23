@@ -68,9 +68,8 @@ found nothing; the Stall / "TRB not found" lines come only at plug-in and recove
 (page tables, #1756; "Failed to write page" lines, #1757). No further repro planned unless the hang is seen again.
 
 ## #1448: USB unplug loops write-backs and loses boot-disk data (owner nvmm-audit since 2026-12-19)
-Merged so far: #1563, #1592, #1593, #1657, #1717, #1774. Order of what is left:
-1. Waiting to merge: BFS chain #1495 -> #1718 (bfs-reset rebases #1718), #1779 file-cache-disable-endless-flush (mine),
-   #1875 vfs-notifier-vnode-free (perf-scaling).
+Merged so far: #1563, #1592, #1593, #1657, #1717, #1774, #1875. Order of what is left:
+1. Waiting to merge: BFS chain #1495 -> #1718 (bfs-reset rebases #1718), #1779 file-cache-disable-endless-flush (mine).
 2. 2c bfs-journal-ioerror (bfs-reset, head e9da945612, tested): bfs-reset opens it after #1495 merges (on #1718 r3).
 3. Then mine: io-scheduler-notifier-teardown, usb-disk-removed-request, vfs-unmount-root-ref (reviewed, PR.md drafted,
    x86_64/32-bit/laptop USB pulls done; still apply to main 1de195b389 on 2026-12-23). Submit after 2c, each PR naming
@@ -410,7 +409,6 @@ for I/O that only this thread completes. Details in submitted/bfs-no-early-block
 fixed; check RenkuOS/Haiku/forks first. Likely direction: defer the final put_vnode out of the hook.
 
 ## perf-scaling (4b00da) active items, claimed 2026-12-22 (CLAIM BEFORE CODING rule)
-- vfs-notifier-vnode-free: #1875 open (approved by 12akakor; #1657 merged 12-23, merges clean), waits for a 2nd approval.
 - bfs-index-walk-error: #1819 open, waits for review.
 - block cache v3: #1933 open, waits for review.
 - fat-cluster-double-free (66a8e8173c), fat-fsync-nested-read-deadlock, fat-hdd-write-eio (hf folders of those names):
@@ -420,7 +418,6 @@ fixed; check RenkuOS/Haiku/forks first. Likely direction: defer the final put_vn
 All submitted; the submitted/ folders track them. Waiting on reviews or merges:
 - #1680 bfs-append-atomic (b567288fb4) and #1496 bfs super block check: 1 of 2 approvals (KevinAdams05).
 - #1817 virtio_scsi one request at a time; #1852 bfs-short-growing-write (rebase after #1495 merges).
-- #1558 vfs-disconnected-fd-close (approved 1/2): bfs-reset stacks #1801 on it; tell them before any #1558 push.
 - Laptop /boot: about 1.9M allocated blocks no file owns (checkfs -c exit 0). User 2026-12-21: no repair; recheck only if
   the count grows a lot.
 

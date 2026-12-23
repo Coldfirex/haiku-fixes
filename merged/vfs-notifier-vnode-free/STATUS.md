@@ -408,3 +408,5 @@ vnf3 (code identical to 1081d933c2; the bundle had the commit before the message
 bsdVolume/bsdNode, in an unchanged function (on main too). All open items done: opening the PR.
 
 ## SUBMITTED 2026-12-23 as RenkuOS PR #1875 (head 1081d933c2, base main 1de195b389, depends on #1657)
+
+MERGED 2026-12-23 19:52 UTC as 114697e827 (approved by 12akakor and KevinAdams05); moved to merged/ by the PR watcher.
