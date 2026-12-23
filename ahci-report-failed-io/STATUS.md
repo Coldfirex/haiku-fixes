@@ -47,3 +47,16 @@ writer side; the raw-device results stand alone).
 - Real hardware: none available (laptop SATA controller in RAID mode with no disks; others NVMe).
 - AHCI and SCSI code unchanged between 4e920a21cf and df33b144cd.
 Next: 32-bit healthy-disk run, REVIEW.md, PR.
+
+## 2026-12-23: REVIEW.md pass (PlanAndGovernance 276548e), PR.md draft
+- §1: Signed-off-by + Assisted-by; no ported code (the sense mapping follows RenkuOS's own ATAChannel.cpp); tests and
+  summary in PR.md. §2: 1 file, +59/-15.
+- §3/§4: src/add-ons/kernel/busses/** = driver/bus module and high-risk: 2 approvals, stress run (t266 stress-ng),
+  revert plan (PR.md), REAL HARDWARE + model and PCI ID: QEMU ICH9 AHCI 8086:2922 named; no real SATA disk on a real
+  AHCI controller here (laptop: controller in RAID mode, no SATA disk; other machines NVMe or virtual). Open: needs
+  the user's decision (hardware, or post with the gap stated).
+- §3 Tier 1: x86_64 (t252, t266, t268) and x86 gcc2 (t247; healthy disk t282 running).
+- §9: error path only sets status and sense (no lock, lifetime or allocation); sense copy bounded by
+  min(sizeof(ccb->sense), sizeof(scsi_sense)), sense_resid from SCSI_MAX_SENSE_SIZE; uint8/uint16 only, no width
+  issue; no ABI change; reproduction described.
+- Merges cleanly with main 1de195b389. #1774 merged, so the page writer side shows on plain main.

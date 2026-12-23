@@ -1,0 +1,46 @@
+<!-- DRAFT 2026-12-23, not posted. Missing before posting: t282 (32-bit healthy disk, running); real hardware (REVIEW.md §3: no SATA disk on a real AHCI controller here, needs the user's decision). -->
+ahci: report failed reads and writes
+
+When a SATA disk on the AHCI driver fails a read or a write, the error never reaches the caller. `sata_request::Finish()` sets `SCSI_REQ_CMP_ERR` but leaves the device status GOOD and gives no sense data, so `scsi_periph`'s `periph_check_error()` takes the command for one that succeeded. The transfer ends with `B_OK` and nothing moved: a write that never reached the disk looks like a short write (`dd` to the raw device stops with "No space left on device"), and a failed read like one that ended early (rc 0, 0 bytes). The page writer never sees a failed write, so data is lost without a log line.
+
+The change reports the errors of READ DMA and WRITE DMA (and their EXT forms) with CHECK CONDITION and sense data, mapped from the ATA error register in the same way as the ATA bus manager (`ATAChannel.cpp`): interface CRC, write protected, uncorrectable, invalid address (IDNF), aborted, other. These are the only commands the driver uses for reads and writes (no NCQ). Errors of other commands (FLUSH CACHE, IDENTIFY, DATA SET MANAGEMENT) are still not reported, because some devices fail commands they do not support. `SCSI_DIS_AUTOSENSE` is honoured; the ATAPI path is unchanged. It replaces the commented-out TODO block at the same place.
+
+## Dependencies and related changes
+
+- None; merges cleanly with main. With #1774 (merged) the page writer now logs the failed writes this change reports.
+- Reads past the end of a raw disk: nothing clips them before the drive (devfs clips only partitions), so the drive answers ABRT. Stock returned 0 bytes with no error; with this change it is "General system error", as virtio-scsi already reports. `scsi_periph` retries ABORTED COMMAND 3 times and each failed try re-probes the AHCI port, as with IDE disks under the ATA bus manager: more syslog lines (193 vs 49 for 4 past-end reads), no other effect. Not changed here.
+
+## Found by / Standard / Other systems
+
+- Found while testing #1774 with QEMU `blkdebug` error injection on an AHCI disk: the page writer logged nothing for writes that failed.
+- SCSI Primary Commands (SPC) sense data with CHECK CONDITION; SAT (SCSI/ATA Translation) maps the ATA error register to sense keys in the same way.
+- Linux `libata` (`ata_to_sense_error()`), FreeBSD CAM `ata_da`/`ahci` and the RenkuOS ATA bus manager all report failed reads and writes as errors.
+- Haiku has the same code.
+
+## Revert plan
+
+Revert the commit; the driver is self-contained and nothing on disk changes. Failed reads and writes on AHCI disks then again end as successes with no data moved.
+
+## How this was tested
+
+QEMU 11.1.3 / Proxmox VE 9.3, q35 machine, built-in ICH9 AHCI controller (PCI 8086:2922). md5 of the loaded kernel and driver checked after each reboot.
+
+Error injection (QEMU `blkdebug` on a 256 MiB disk on `ahci0.3`: write EIO at 100, 150 and 200 MiB, read EIO at 80 MiB), stock driver vs this change:
+
+| | stock | with this change |
+|---|---|---|
+| `dd` write to the raw disk past a bad sector | "No space left on device" | "General system error" |
+| `dd` read of the raw disk past a bad sector | rc 0, 0 bytes | "General system error" |
+| reads and writes elsewhere | fine | fine |
+| 230 MiB BFS write without fsync | 0 page writer lines (errors hidden) | 12-13 page writer lines, volume usable, `sync` rc 0 |
+| full `checkfs` on every volume | exit 0 | exit 0 |
+
+x86 gcc2 hybrid VM (32-bit, built on the VM; t247, 3 runs) and x86_64 VM (t252): same results.
+
+Healthy disk (plain 3 GiB disk on `ahci0.3`), stock vs this change: raw 1 GiB write 745-895 / 850-877 MB/s, read 791-893 / 861-877 MB/s (same within noise); stress-ng `filerace`, `dir`, `rename`, `metamix`, `hdd`, `iomix` (2 x 2 min each) failed 0 with both, `checkfs -c` exit 0 after each; 20 x 50 MB copies compared after a remount: 0 bad with both; 0 panics. x86_64 (t266); 32-bit: TODO (t282).
+
+Real hardware: TODO.
+
+Assisted-by: Claude Opus 5.5
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
