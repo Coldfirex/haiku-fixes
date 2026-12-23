@@ -400,9 +400,9 @@ fat-extendfile-flush-deadlock/: stock deadlock under low memory (cp in extendfil
 file_cache_disable waits for a page the FAT page writer holds; the page writer waits for cp's node lock).
 Seen in the FAT soak of vfs-notifier-vnode-free on VM 108 (control build). Not fixed; owner perf-scaling.
 
-## block_cache: ASSERT CanBeWritten() reusing an unused dirty block (32-bit, FAT; found 2026-12-18)
-block-cache-unused-write-assert/: panic at the start of the FAT soak on VM 109 (control build, no #1592).
-Seen once; cause not found yet. Owner perf-scaling.
+## block_cache: ASSERT CanBeWritten() reusing an unused dirty block (owner perf-scaling)
+Not fixed by #1592. Fix = block cache v3 (hf block-cache-unused-write-assert/, rebased 212d3cf423 on main 2b56b8905f):
+32-bit main panics within 1 min, v3 runs clean; x86_64 runs show main's own hangs, not v3's. PR being written.
 
 ## BFS: open() of a name being unlinked fails with EBUSY or B_BAD_DATA FIX: #1738 (submitted/vfs-entry-cache-stale-hit).
 
@@ -461,20 +461,9 @@ submitted/page-writer-truncated-transfer/evidence/t205-*, t207-*.
 Seen in every fatlite run on VM 110 2026-12-21, base and fix alike. Stock dosfs_write() turns a file_cache_write()
 error with nothing written into B_IO_ERROR; check whether #1772 (review fix) reports the real error (ENOSPC/EINTR).
 
-## BFS: a short or failed write past the end keeps the grown size (owner perf-scaling)
-Inode::WriteAt() sets the new size before file_cache_write() and keeps it when the write is short or fails: the end
-reads old disk data (fatwr B: half-unmapped buffer; A: 16 MiB appends under a timer). Seen on VM 110 2026-12-21.
-Same shape as the #1772 review fix for FAT. Separate BFS change, with the bfs_write_stat FillGapWithZeros item.
-Duplicate check 2026-12-21: no RenkuOS PR (open or merged) fixes it; #553 (merged) is gap zeroing vs another write,
-#1658 (mine, open) is reads of new blocks only; nothing in Haiku, R5OS or air/OS for FillGapWithZeros/short writes.
-Fix written 2026-12-21 (c9130eda65 on main 4e920a21cf, hf bfs-short-write/): WriteAt cuts a grown file back to the end
-of a short write; bfs_write_stat returns a failed fill (abort restores the size). Needs #1495 (allocator restore on
-abort; panics without it) and #1772. A/B clean on both archs on the full stack; soaks queued; laptop, PR.md to do.
-DUPLICATE 2026-12-22 (PR watcher): alan-be (nvmm-audit) is fixing the same bug from a private report on #1658 (user: public PR crediting Akakor), local branch bfs-short-growing-write 8eb2fb19bd, in testing. perf-scaling and alan-be to agree on one fix before any PR.
-RESOLVED 2026-12-22 (perf-scaling with alan-be): one fix, alan-be's 8eb2fb19bd (Reported-by Akakor) goes up; perf-scaling opens no PR. Compared: same zero-fill change, same cut-back idea; theirs also cuts back on the error path under fGapLock (better); mine also returned a part-written-then-failed write as a partial count (offered to them, their call). My tests and evidence (hf bfs-short-write/) offered for reuse.
-SUBMITTED 2026-12-22 as RenkuOS/Source#1852 (nvmm-audit, Coldfirex:bfs-short-growing-write, stacked on #1495): x86_64,
-32-bit and laptop A/B clean (hf submitted/bfs-short-growing-write). Waits for review and #1495.
-Sibling for later: ext2 Inode::WriteAt has the same pattern (grow, ignored fill error, no cut back after a short write).
+## BFS: a short or failed write past the end keeps the grown size
+SUBMITTED 2026-12-22 as #1852 by nvmm-audit (hf submitted/bfs-short-growing-write; stacked on #1495); perf-scaling's
+fix superseded, no PR from it. Sibling for later: ext2 Inode::WriteAt has the same pattern.
 
 ## Started items without their own section (moved from TODO.md 2026-12-21)
 - BFS: checkfs (repair) writes its bitmap back even if inodes could not be opened (Out of memory on 32-bit): data loss risk, not reproduced yet: fuzz/bfs/checkfs-enomem-repair/
@@ -681,16 +670,11 @@ for I/O that only this thread completes. Details in submitted/bfs-no-early-block
 fixed; check RenkuOS/Haiku/forks first. Likely direction: defer the final put_vnode out of the hook.
 
 ## perf-scaling (4b00da) active items, claimed 2026-12-22 (CLAIM BEFORE CODING rule)
-- vfs-notifier-vnode-free (#1875 open, hf submitted/vfs-notifier-vnode-free/, 1081d933c2): scsi notifier frees
-  a vnode and waits for the BFS journal; fix = put_vnode_async in the iterative I/O finished hook. Laptop fix run clean;
-  VM 110 A/B running; then 32-bit, PR.
-- bfs-index-walk-error (#1819 open, hf submitted/bfs-index-walk-error/, 736e5696ff): #1614
-  review follow-up (a failed index walk must not fail the update). Soak open, then PR.
-- block cache v3 (block_cache: do not drop the lock to reuse or free an unused block, 49f1d4bbb8; hf
-  block-cache-unused-write-assert/): PR not opened yet.
+- vfs-notifier-vnode-free: #1875 open (approved by 12akakor; #1657 merged 12-23, merges clean), waits for a 2nd approval.
+- bfs-index-walk-error: #1819 open, waits for review.
+- block cache v3: see the block_cache ASSERT entry; PR being written.
 - fat-cluster-double-free (66a8e8173c), fat-fsync-nested-read-deadlock, fat-hdd-write-eio (hf folders of those names):
   parked behind the items above; owner perf-scaling.
-- bfs-short-write: SUPERSEDED by alan-be's bfs-short-growing-write (see the BFS short write entry above); no work here.
 
 ## nvmm-audit (alan-be): open work not listed elsewhere (added 2026-12-22 under the claim rule)
 - #1680 bfs-append-atomic (O_APPEND writes overwrite each other): rebased on main df33b144cd as b567288fb4 (local
