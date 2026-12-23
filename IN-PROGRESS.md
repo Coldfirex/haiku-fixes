@@ -705,6 +705,21 @@ Next: t275 = main / base / fix, power cuts, bt via qm sendkey at KDL, checkfs be
 - t281 (2026-12-22 22:58-23:58, VM 108, base, 8 fresh volumes x 5 cuts = 40): NOT reproduced (0 KDL, 0 serial
   PANIC/ASSERT, 0 boot stalls, checkfs exit 0 40 of 40). Tally: 1 corrupt series in 25, about 1 in 120 cuts. VBox
   hunt (t279) did not run: the guest started headless is unreachable through the host firewall (needs the user).
+- t283 (2026-12-23 00:47-02:07, VM 108, base, same load): REPRODUCED after 28 cuts (series 6, cut 3; tally 2 corrupt
+  series in 31, about 1 in 130 cuts). Mount after the cut replayed nothing (log start = end), then the first read of
+  w1 (tr) -> "invalid run(1515870810,23130,23130)" = 0x5A5A5A5A/0x5A5A = the test's own "Z" data, "BFS panics!", bt:
+  Volume::ValidateBlockRun <- Inode::FindBlockRun <- bfs_get_file_map <- FileMap::_Cache <- vfs_read_pages <-
+  Inode::ReadFileAt. Scratch image saved (Proxmox host, not in hf). Offline look at it: w1's indirect array run
+  (9,18525,4) holds 4 blocks of "Z" file data; its last direct run is (9,18301,224), which ends exactly at 18525.
+  Only w1 owns those blocks, and the bitmap marks 18525-18528 used and 18529+ free, so this is not a double
+  allocation. Because the log was empty, the indirect block had already been written home. So file data was written
+  over it AFTER that write (or the home write never happened). Likely: w1's direct run 11 was longer before a
+  truncate, and the freed tail was reused as the indirect array; then a late data write went through a stale
+  mapping, or a dirty page of the old tail was written back. Code read so far: bfs_get_file_map clips extents to
+  round_up(size) (preallocation never mapped); FileMap::SetSize/_InvalidateAfter cut at the new size;
+  block_cache_discard is cleared by get_writable_cached_block. No culprit found yet.
+  Next: t284 (stock 3365, no install): the same load with unmount/mount instead of power cuts, 100 rounds, to see
+  whether a cut is needed at all and whether stock has it.
 
 ## DriveSetup and BFS: say RenkuOS, not Haiku (pr-watch, branch drivesetup-renkuos-text, claimed 2026-12-22)
 User request 2026-12-22; the user picks which strings change. Installer already says RenkuOS (HAIKU_DISTRO_COMPATIBILITY_OFFICIAL).
