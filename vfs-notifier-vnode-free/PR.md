@@ -44,7 +44,8 @@ Every changed file was checked by md5 against the loaded one before each run.
 - **Real hardware**, laptop (x86_64, NVMe boot disk, BFS partition of a USB hard disk), the same load, 2 runs with this change: no hang, no panic, `checkfs -c` exit 0 on both volumes. Also in the laptop build used for #1572: 30 minutes of stress-ng and copies, no panic.
 - **FAT**: x86_64 6 x 600 s soak with the scratch disk as FAT32 (stress-ng revio, filerace, hdd, metadata, mmap, vm; copies with checksums), with and without this change: every stressor passed, no bad copy, no panic. x86_gcc2: 2 runs with #1593 passed.
 - **Unmount right after deleting files under write**, x86_64, 60 rounds each on BFS and FAT: the first unmount is sometimes refused as busy, with and without this change alike, and the next try works; no damaged or leftover file, `checkfs -c` clean. So the queued node does not make unmount fail.
-- Builds: x86_64 and x86_gcc2 kernel, bfs and fat with no new warnings.
+- **Soak on current main**, x86_64 VM: main b2f4bd0324 + #1495 + #1657 + #1772 + this change, the same loads, 3 runs to the end: no hang, no panic, `checkfs -c` exit 0 on both volumes; every bad copy was "No space left on device".
+- Builds: x86_64 and x86_gcc2 kernel, bfs and fat with no new warnings; on x86_gcc2 also `bfs_shell`, `fat_shell`, `userlandfs_server` and `libuserlandfs_haiku_kernel.so` (changed files compiled, no new warnings).
 
 ## Known limits
 

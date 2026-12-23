@@ -400,3 +400,9 @@ A 4th run can follow when VM 110 is free again.
   kernel and bfs/fat built on both.
 Still open: x86_gcc2 build of the fs_shell tools and the userlandfs server (VM 109: waits for the ssh key, user decision
 2026-12-22 keys only). Then the PR.
+
+## x86_gcc2 userland build, VM 109, 2026-12-23
+vnf3 (code identical to 1081d933c2; the bundle had the commit before the message amend) in ~/perf32/tree: <build>bfs_shell,
+<build>fat_shell, userlandfs_server, libuserlandfs_haiku_kernel.so all jam exit 0. The changed files were compiled
+(bfs/fat kernel_interface, vfs.cpp of fs_shell, haiku_kernel_emu). Only warning: fat kernel_interface.cpp:1205/1206 unused
+bsdVolume/bsdNode, in an unchanged function (on main too). All open items done: opening the PR.
