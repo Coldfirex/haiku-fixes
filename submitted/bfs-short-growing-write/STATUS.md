@@ -138,3 +138,4 @@ All testing and reviews done: PR opened from bfs-short-growing-write-v3 (stacked
 
 ## Submitted 2026-12-22 as RenkuOS/Source#1852
 Branch Coldfirex:bfs-short-growing-write at 8dc36f3f13 (on #1495 5995331f2d).
+2026-12-23 07:22Z: approved by 12akakor on 8dc36f3 (the fix commit; merge after #1495), no changes asked. Rebase onto main when #1495 merges.
