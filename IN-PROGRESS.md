@@ -799,6 +799,15 @@ Searched 2026-12-22: RenkuOS PRs (bce, ciss, hpsa, SAS2008, mps, BCM5709/5716), 
 USER 2026-12-22: port from FreeBSD 15.2, not 14.1, for bce, ciss and mps. Source: freebsd-src releng/15.2 @ 188a89823921121b43c933fdee8060a1775d8dab
 (sys/dev/bce, ciss, mps + mps/mpi; all BSD-2/BSD-3, bce firmware BSD-2 QLogic). Note: our freebsd_network compat layer is synced to 14.1,
 so the 15.2 drivers may need compat additions (if_t accessors, epoch, busdma); do those as their own commits.
+Status 2026-12-23: bce ported (Coldfirex bce-port, 6c8907c087). Its audit of the Haiku side found two bugs, both fixed: bce_probe()
+wrote through the NULL softc __haiku_probe_drivers() passes at load (a KDL on any machine; bge has the same guard), and
+the glue INTx check read the status block, which detach frees before removing the handler. Load test on VBox running.
+USER 2026-12-23: give ciss and mps the same audit when ported, before any hardware: glue (allocation, locking, error
+paths, interrupt hooks), every compat call they make (probe without softc, bus_dma, MSI, taskqueues, sleeps, CAM),
+comparison with the existing ported drivers (their __HAIKU__ changes), the checks of idumych's renku-driver-release
+skill (references/compat-pitfalls.md: %D/%b printf, -errno, EWOULDBLOCK, sync attach; scripts/check_symbols.sh:
+every undefined symbol exported by the kernel; implicit declarations as errors), and a no-hardware load test on a
+snapshot VM (loading runs every probe).
 
 ## security-reviewer skill: CVE reference by severity and from several sources (user request, 2026-12-23)
 Owner: pr-watch. Branch: agents-cve-sources (Coldfirex fork). Follows the user's comment on #1704 (2026-12-22): the reference in
