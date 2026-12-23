@@ -306,3 +306,13 @@ Laptop: the 05:23 hang's syslog stops at 05:19:45 in a flood of "vnode 3:... is 
 last other error: usb xhci transfer Stall on slot 5 endpoint 3 at 05:18:17. Earlier laptop runs of the same load on
 #1495+#1657+#1772+v3+#1875 had 389 such lines; VM runs on that stack 0-2. So the flood, the panic and the hang look
 like main without #1495/#1657/#1875, not v3. To prove it: the same load on main without v3 (vbbc3b build, VM 110).
+
+## VM 110 x86_64, main WITHOUT v3, the same load, 2026-12-23 (evidence/currentmain-110-base-2026-12-23.txt)
+Only the kernel differs from the v3 runs (bfs/fat md5 identical).
+- run 1: HANG, the same #1875 circle (scsi notifier 1 in put_vnode -> bfs_remove_vnode -> Journal::Lock "bfs journal";
+  undertaker on the same lock).
+- runs 2, 3: to the end (22 min), checkfs exit 0 both, 197160 and 226916 "vnode is busy!" lines.
+Result: the hang and the "is busy" flood are main's (without #1657/#1875), not v3's; the laptop hang came with the same
+flood. Not explained: the BFS allocator ASSERT (BlockAllocator.cpp:484, from the undertaker) once in 3 v3 runs, 0 in 3
+main runs; BFS code, not the block cache; noted as an open sighting. On 32-bit v3 removes a panic that main hits 2/2
+within a minute.
