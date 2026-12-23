@@ -416,7 +416,6 @@ fixed; check RenkuOS/Haiku/forks first. Likely direction: defer the final put_vn
 
 ## nvmm-audit (alan-be): open work not listed elsewhere (added 2026-12-22 under the claim rule)
 All submitted; the submitted/ folders track them. Waiting on reviews or merges:
-- #1732 bfs-index-key-length: 2 of 2 approvals, waits for a merge.
 - #1680 bfs-append-atomic (b567288fb4) and #1496 bfs super block check: 1 of 2 approvals (KevinAdams05).
 - #1757 page-writer-truncated-transfer (173bde7517): waits for 12akakor; stays open (user).
 - #1895 ahci-report-rw-errors: 12akakor approves after one run on a real AHCI controller with a SATA disk (the laptop

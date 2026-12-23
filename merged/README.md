@@ -330,3 +330,4 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | bfs-check-report-entry | [1682](https://github.com/RenkuOS/Source/pull/1682) | `d7dcf138` | bfs: report a directory entry that can't be opened under its own name |
 | file-cache-short-read | [1711](https://github.com/RenkuOS/Source/pull/1711) | `41eac106` | file_cache: don't return old memory when a file is shortened during a read |
 | bfs-small-data-rename | [1710](https://github.com/RenkuOS/Source/pull/1710) | `a17bebde` | bfs: move several attributes out of the inode when one is not enough |
+| bfs-index-key-length | [1732](https://github.com/RenkuOS/Source/pull/1732) | `33457097` | bfs: let attributes that are too short for their index be removed |
