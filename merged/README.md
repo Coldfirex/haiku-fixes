@@ -331,3 +331,12 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | file-cache-short-read | [1711](https://github.com/RenkuOS/Source/pull/1711) | `41eac106` | file_cache: don't return old memory when a file is shortened during a read |
 | bfs-small-data-rename | [1710](https://github.com/RenkuOS/Source/pull/1710) | `a17bebde` | bfs: move several attributes out of the inode when one is not enough |
 | bfs-index-key-length | [1732](https://github.com/RenkuOS/Source/pull/1732) | `33457097` | bfs: let attributes that are too short for their index be removed |
+| ahci-report-failed-io | [1895](https://github.com/RenkuOS/Source/pull/1895) | `354ab1db` | ahci: report failed reads and writes |
+| fifo-time-usecs | [1809](https://github.com/RenkuOS/Source/pull/1809) | `fe316a29` | kernel/fs: give FIFOs and pipes the real time |
+| io-scheduler-owner-panic | [1768](https://github.com/RenkuOS/Source/pull/1768) | `204fcbb2` | kernel/device_manager: I/O scheduler owner turns, and no panic when an owner has nothing to start (Haiku #14869) |
+| vfs-entry-cache-stale-hit | [1738](https://github.com/RenkuOS/Source/pull/1738) | `4cc44575` | vfs: ask the file system when a cached entry's node is gone |
+| vfs-fd-position-lock | [1679](https://github.com/RenkuOS/Source/pull/1679) | `1b7b3a80` | kernel/fs: give each write through a shared descriptor its own position |
+| block-cache-write-error | [1760](https://github.com/RenkuOS/Source/pull/1760) | `30e17cc2` | block_cache: don't report a stale errno after a short read or write |
+| dma-overlong-vec | [1758](https://github.com/RenkuOS/Source/pull/1758) | `f02cdf2c` | kernel/device_manager: count the partial begin against the transfer size |
+| vfs-entry-cache-torn-id | [1769](https://github.com/RenkuOS/Source/pull/1769) | `b0b1f4fe` | vfs: read and change a cached entry's node ID in one atomic step |
+| vfs-truncate-negative | [1686](https://github.com/RenkuOS/Source/pull/1686) | `8f9103ee` | vfs: reject a negative size in write_stat |

@@ -185,8 +185,8 @@ Seen in the FAT soak of vfs-notifier-vnode-free on VM 108 (control build). Not f
 Not fixed by #1592. Fix = block cache v3 (hf block-cache-unused-write-assert/, rebased 212d3cf423 on main 2b56b8905f):
 32-bit main panics within 1 min, v3 runs clean; x86_64 runs show main's own hangs, not v3's. PR being written.
 
-## BFS: open() of a name being unlinked fails with EBUSY or B_BAD_DATA FIX: #1738 (submitted/vfs-entry-cache-stale-hit).
-Owner: bfs-reset. EBUSY/B_BAD_DATA (stale entry cache hits, cerace.c) are fixed by #1738: only its merge is left.
+## BFS: open() of a name being unlinked fails with a rare B_ERROR (EBUSY/B_BAD_DATA fixed by #1738, merged 2026-12-23)
+Owner: bfs-reset. EBUSY/B_BAD_DATA (stale entry cache hits, cerace.c) are fixed by #1738 (merged 2026-12-23, merged/vfs-entry-cache-stale-hit).
 Still open: about 1 open() per 20 million operations fails with B_ERROR that no kernel B_ERROR path logged (bfs-create-entry-cache/STATUS run 8).
 
 ## pwrite() returns a short count when the file is cut by open(O_TRUNC) during the write: SUBMITTED as #1788 (#1658 merged 2026-12-22)
@@ -420,8 +420,6 @@ fixed; check RenkuOS/Haiku/forks first. Likely direction: defer the final put_vn
 All submitted; the submitted/ folders track them. Waiting on reviews or merges:
 - #1680 bfs-append-atomic (b567288fb4) and #1496 bfs super block check: 1 of 2 approvals (KevinAdams05).
 - #1757 page-writer-truncated-transfer (173bde7517): waits for 12akakor; stays open (user).
-- #1895 ahci-report-rw-errors: 12akakor approves after one run on a real AHCI controller with a SATA disk (the laptop
-  has none; PR watcher checks the DL380 G6).
 - #1817 virtio_scsi one request at a time; #1852 bfs-short-growing-write (rebase after #1495 merges).
 - #1558 vfs-disconnected-fd-close (approved 1/2): bfs-reset stacks #1801 on it; tell them before any #1558 push.
 - Laptop /boot: about 1.9M allocated blocks no file owns (checkfs -c exit 0). User 2026-12-21: no repair; recheck only if

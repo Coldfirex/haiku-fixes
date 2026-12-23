@@ -111,3 +111,4 @@ Evidence: evidence/laptop-v2-2026-12-19.txt, evidence/laptop-v2-soak-2026-12-19.
 ## Opened 2026-12-19 as https://github.com/RenkuOS/Source/pull/1686
 All gates met: both archs, soaks with full checkfs, real hardware (A/B + stress run), REVIEW.md, duplicate check
 (rechecked before posting: none), revert plan, ABI note.
+2026-12-23: MERGED as #1686 (merge commit 8f9103ee).
