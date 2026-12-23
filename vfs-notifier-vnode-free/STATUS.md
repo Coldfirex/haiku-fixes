@@ -382,3 +382,20 @@ loaded. bfslite (filerace, hdd, meta, mmapmix) on a 4 GiB BFS scratch + /boot.
 - Run 4: stopped 4 minutes in, not by the test: the host killed my job script for low memory. VM rolled back.
 So with this change, since the 2026-12-19 run-1 ref-count panic: 3 more clean runs on current main (none of the panic).
 A 4th run can follow when VM 110 is free again.
+
+## Rebase + review pass, 2026-12-22 evening
+- vnf3 = main b2f4bd0324 + the change, now 1081d933c2: the commit message names both holders (its own write / gap
+  fill, or the page writer over quota), as seen on current main; code unchanged (diff of the amend empty).
+  Patch regenerated: 0001-kernel-fs-do-not-free-a-vnode-in-the-I-O-notifier.patch (replaces vfs-notifier-vnode-free.patch).
+- Duplicate check on 2026-12-22: RenkuOS open + merged PRs (put_vnode_async, iterative_io_finished_hook, notifier
+  vnode), main (no put_vnode_async), none. #1770 (Haiku imports) touches bfs_remove_vnode() and another part of vfs.cpp,
+  not this path; it merges cleanly with vnf3.
+- REVIEW.md: intake = own finding (stress soak), claimed in IN-PROGRESS; size 7 files, +56/-2; §3: direct reproduction
+  without / clean with on x86_gcc2, x86_64 A/B, 3 clean runs on current main, laptop (real hardware), FAT soaks, unmount
+  rounds; §4 kernel/fs: ABI section (new exported function, nothing changed), revert plan; trailers Assisted-by +
+  Signed-off-by; code lines <= 80 cols, message lines <= 80.
+- Completeness: siblings checked (exfat hook unreachable, ext2/others have no finished hook that puts a node); error
+  path: put_vnode_async() on a missing vnode panics like put_vnode(); lock: takes sVnodeLock like put_vnode(); 32/64-bit
+  kernel and bfs/fat built on both.
+Still open: x86_gcc2 build of the fs_shell tools and the userlandfs server (VM 109: waits for the ssh key, user decision
+2026-12-22 keys only). Then the PR.
