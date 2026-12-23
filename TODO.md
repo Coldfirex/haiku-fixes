@@ -72,3 +72,10 @@ stress-ng's __HAIKU__ exceptions that RenkuOS no longer needs (e.g. the chroot l
 ## Missing POSIX features found by stress-ng (feature-gaps.md, user plan, 2026-12-07)
 Implement after the stress-ng batch: RLIMIT_FSIZE (SIGXFSZ/EFBIG), RLIMIT_AS, RLIMIT_MEMLOCK, tcflow() and
 IXON output flow control on ttys. Details, standards and other OSes per gap in feature-gaps.md.
+
+## intel_extreme: security and correctness audit (user request, 2026-12-23)
+Queued for pr-watch. Audit src/add-ons/kernel/drivers/graphics/intel_extreme/ and the accelerant
+(src/add-ons/accelerants/intel_extreme/) with the security-reviewer skill and the #1897 reference: ioctl input from userland
+(lengths, indices, user_memcpy), the shared info area cloned to app_server, MMIO/GTT ranges, interrupts and hot-plug,
+teardown. Test on the user's Kaby Lake laptop (to be set up as a test machine). Open PRs touching it first: #1789 (Kaby Lake
+ULT GT3), #1752, #1456, #1453, #1460, #1438, #1746, #1745, #98 (Gen9 render node, draft-era); do not duplicate them.
