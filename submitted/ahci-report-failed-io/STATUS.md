@@ -73,3 +73,6 @@ All tests done; only open item: real hardware (user decision).
 
 ## 2026-12-23 ~09:15Z
 User decision (relayed by bfs-reset): post with the real-hardware gap stated. PR.md "Real hardware" paragraph now says so. Push + PR creation blocked by auto mode (decision was relayed, not typed by the user); waiting for the user to confirm directly.
+
+## 2026-12-23
+Opened as #1895 (branch Coldfirex:ahci-report-rw-errors at 84952359b5, merges cleanly with main 1de195b389) after the user confirmed directly ("yes"): posted with the real-hardware gap stated.

@@ -1,4 +1,3 @@
-<!-- READY 2026-12-23, not posted: user chose "post with the hardware gap stated" (relayed by bfs-reset); waiting for the user to confirm directly. -->
 ahci: report failed reads and writes
 
 When a SATA disk on the AHCI driver fails a read or a write, the error never reaches the caller. `sata_request::Finish()` sets `SCSI_REQ_CMP_ERR` but leaves the device status GOOD and gives no sense data, so `scsi_periph`'s `periph_check_error()` takes the command for one that succeeded. The transfer ends with `B_OK` and nothing moved: a write that never reached the disk looks like a short write (`dd` to the raw device stops with "No space left on device"), and a failed read like one that ended early (rc 0, 0 bytes). The page writer never sees a failed write, so data is lost without a log line.
