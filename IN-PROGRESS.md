@@ -535,3 +535,7 @@ upper part gets an inverted range (Haiku has the same). Branch vfs-advisory-free
 t294/t295 (VM 108, stock): lock taken while another thread closes the fd: no leak (a waiter gets EBADF). t296q (stock
 3596, same stress-ng load): other panic, ASSERT vfs.cpp:1110 oldRefCount > 0 from FileSystemVisitor::Next() in checkfs:
 the known bug fixed in main by c72bc08ce9 (#1682), not in 3596. t297q: same load on the kernel of main, bfs fix2 then main.
+Confirmed 2026-12-23 (VM 108, stock 3596, lockcases.c/getlkrd.c): (a) unlocking the middle of a POSIX lock loses the
+upper part (lock 0-99, unlock 40-59: 60-99 free for others); (b) F_GETLK for a read lock reports F_RDLCK against
+another read lock, though F_SETLK grants it. Haiku master and air/OS have both; R5OS distro kernel fixed (a), not (b).
+No RenkuOS PR. Fixing both on branch vfs-advisory-lock-split (nvmm-audit). The busy unmount stays open here.
