@@ -373,3 +373,12 @@ reproduction, A/B, laptop). Rebased: vnf3 = main b2f4bd0324 + 498ef4a5eb (clean)
    on vnf3s (main b2f4bd0324 + #1495 + #1657 + #1772 + this change; kernel 545b33f3), queued on VM 110; panic capture on.
 2. fs_shell tools and userlandfs server for x86_gcc2: not built yet (x86_64 built).
 3. Duplicate check on the current main, REVIEW.md pass.
+
+## Soak on current main, VM 110 x86_64, 2026-12-22 (evidence/vm110-currentmain-soak-2026-12-22.txt)
+vnf3s (main b2f4bd0324 + #1495 + #1657 + #1772 + this change), kernel 545b33f3 / bfs 965a4fee / fat a7523cd4, md5-proven
+loaded. bfslite (filerace, hdd, meta, mmapmix) on a 4 GiB BFS scratch + /boot.
+- Runs 1-3: each ran to the end (23-24 min), no hang, no panic (serial 0 PANIC), checkfs -c exit 0 on both volumes;
+  copies 300/306/254, bad 17/13/12, every bad one "No space left on device".
+- Run 4: stopped 4 minutes in, not by the test: the host killed my job script for low memory. VM rolled back.
+So with this change, since the 2026-12-19 run-1 ref-count panic: 3 more clean runs on current main (none of the panic).
+A 4th run can follow when VM 110 is free again.
