@@ -182,8 +182,8 @@ file_cache_disable waits for a page the FAT page writer holds; the page writer w
 Seen in the FAT soak of vfs-notifier-vnode-free on VM 108 (control build). Not fixed; owner perf-scaling.
 
 ## block_cache: ASSERT CanBeWritten() reusing an unused dirty block (owner perf-scaling)
-Not fixed by #1592. Fix = block cache v3 (hf block-cache-unused-write-assert/, rebased 212d3cf423 on main 2b56b8905f):
-32-bit main panics within 1 min, v3 runs clean; x86_64 runs show main's own hangs, not v3's. PR being written.
+SUBMITTED 2026-12-23 as #1933 (hf submitted/block-cache-unused-write-assert/, 560c696aa5 on main 2ee28948ca).
+Waits for review (2 approvals, §4).
 
 ## BFS: open() of a name being unlinked fails with a rare B_ERROR (EBUSY/B_BAD_DATA fixed by #1738, merged 2026-12-23)
 Owner: bfs-reset. EBUSY/B_BAD_DATA (stale entry cache hits, cerace.c) are fixed by #1738 (merged 2026-12-23, merged/vfs-entry-cache-stale-hit).
@@ -412,7 +412,7 @@ fixed; check RenkuOS/Haiku/forks first. Likely direction: defer the final put_vn
 ## perf-scaling (4b00da) active items, claimed 2026-12-22 (CLAIM BEFORE CODING rule)
 - vfs-notifier-vnode-free: #1875 open (approved by 12akakor; #1657 merged 12-23, merges clean), waits for a 2nd approval.
 - bfs-index-walk-error: #1819 open, waits for review.
-- block cache v3: see the block_cache ASSERT entry; PR being written.
+- block cache v3: #1933 open, waits for review.
 - fat-cluster-double-free (66a8e8173c), fat-fsync-nested-read-deadlock, fat-hdd-write-eio (hf folders of those names):
   parked behind the items above; owner perf-scaling.
 
