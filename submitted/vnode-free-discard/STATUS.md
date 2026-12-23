@@ -150,3 +150,6 @@ The BFS ASSERT (AllocationGroup::Free <- _ShrinkStream <- Inode::Free <- bfs_rem
 with v3 and once with #1657, never in main's 2 completed runs; neither patch touches BFS. Likely a BFS allocator bug
 reached once the hangs stop; separate investigation (claim before work). Not a #1657 blocker, but say it in the PR.
 Clock note: VM wall time in fix2 jumps 09:17 -> 15:19 (guest clock), durations from the host are 23 min.
+Identified 2026-12-23: the BlockAllocator.cpp:484 ASSERT is the known abort-group-counters bug (fuzz/bfs/abort-group-counters,
+fixed by my open #1495: an aborted transaction restores the bitmap but not fLargest*; the ENOSPC aborts of this load
+reach it). These kernels are main without #1495, so it is expected, not caused by #1657 or v3.

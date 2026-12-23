@@ -316,3 +316,7 @@ Result: the hang and the "is busy" flood are main's (without #1657/#1875), not v
 flood. Not explained: the BFS allocator ASSERT (BlockAllocator.cpp:484, from the undertaker) once in 3 v3 runs, 0 in 3
 main runs; BFS code, not the block cache; noted as an open sighting. On 32-bit v3 removes a panic that main hits 2/2
 within a minute.
+
+Identified 2026-12-23: the BlockAllocator.cpp:484 ASSERT is the known abort-group-counters bug (fuzz/bfs/abort-group-counters,
+fixed by my open #1495: an aborted transaction restores the bitmap but not fLargest*; the ENOSPC aborts of this load
+reach it). These kernels are main without #1495, so it is expected, not caused by #1657 or v3.
