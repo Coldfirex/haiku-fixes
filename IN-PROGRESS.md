@@ -8,8 +8,8 @@ the entry here with the owner session and branch, push, and SendMessage every se
 
 ## Fuzzing: BMessage, BArchivable, .hpkg/.hpkr readers and BFS images (started 2026-12-12)
 Targets 1 to 3 of the fuzzing plan (plan and the targets not started: TODO.md). All BMessage, BArchivable and hpkg fixes
-merged. Still open (submitted/ folders): BFS images #1495, #1496, #1504, #1512, bad inode ids
-#1737. Left unstarted: the infinite-timeout BMessage auto reply (fuzz/bmessage README "Noted"). Record: fuzz/bfs/REVIEW-STATUS.md.
+merged. BFS images #1495, #1496, #1504, #1512 and bad inode ids #1737 MERGED 2026-12-23 (merged/ folders).
+Left unstarted: the infinite-timeout BMessage auto reply (fuzz/bmessage README "Noted"). Record: fuzz/bfs/REVIEW-STATUS.md.
 
 ## Audit the SMP and scheduler code (user request, 2026-12-12)
 Fixes merged (#1263, #1274, #1275, #1281, #1296, #1297); record in smp-audit/README.md. Left, all minor, not started:
@@ -121,7 +121,7 @@ slightly wrong until then. Not harmless: a full group with too high a free
 count gets a "largest range" of length 0, and freeing a run at its block 0
 then fails the assertion in AllocationGroup::Free() (kernel panic, VM 109,
 2026-12-16). Evidence: perf-audit/results/bfs-allocator-assert-109/README.md.
-Fix: #1495 (updated 2026-12-18 to restore the groups too); waits for review and merge.
+Fix: #1495 (updated 2026-12-18 to restore the groups too); MERGED 2026-12-23.
 
 ## Build: look into making compiles faster (PAUSED 2026-12-09, user: save for later)
 First pass: see build-speed/STATUS (kernel builds in 25 s; OS overhead ~14%: runtime_loader eager binding with
@@ -461,13 +461,8 @@ Tested: x86_64 build on VBox (-Werror clean, imports identical to stock); laptop
 1080p/2160p/720p and brightness OK; then back to the stock driver. x86_gcc2 compile of both on VM 109 clean (2026-12-23). Still to do: completeness + REVIEW.md
 checks, PR text. Notes: the DP AUX "IO Error" lines on DDI B/C repeat on every port probe (each mode list/set), not only at
 boot. The boot-time 2560x1600 is not in the driver's mode list, so screenmode cannot set it again (laptop left at 2560x1440).
-- intel-scaled-modes: OPENED 2026-12-23 as #1930 (submitted/intel-scaled-modes; tested on the laptop, both archs built). Was: the
-  intermediate modes of #703 (2048x1152, 2304x1296, 2560x1440, 2560x1600) never appear on the XPS 15 9560, because
-  edid_is_high_dpi_internal_panel() requires the VBT panel to be 3000+ wide and this VBT's LFP entry says 1366x768.
-  Fix: decide by the port the EDID came from (Port::IsInternalPanel(), the same test the mode set uses to scale) and the
-  EDID's native width. Near but not overlapping ltouati's #1453/#1456/#1460 (hot-plug lines in the same loop).
-- intel-panel-real-refresh: OPENED 2026-12-23 as #1945 (submitted/intel-panel-real-refresh; stacked on #1930, which must merge
-  first; laptop A/B + stress, x86_gcc2 compile). Was: the claim from the user request "we should not have it show non-real data".
+- intel-panel-real-refresh: OPENED 2026-12-23 as #1945 (submitted/intel-panel-real-refresh; #1930 MERGED 2026-12-23, rebase onto main
+  done; laptop A/B + stress, x86_gcc2 compile). Was: the claim from the user request "we should not have it show non-real data".
 ## DriveSetup and BFS: say RenkuOS, not Haiku (pr-watch, branch drivesetup-renkuos-text, claimed 2026-12-22)
 User request 2026-12-22; the user picks which strings change. Installer already says RenkuOS (HAIKU_DISTRO_COMPATIBILITY_OFFICIAL).
 Candidates on main b2f4bd0324: drivesetup MainWindow.cpp 1694 "Set the disk up for booting Haiku instead?", 1862 "Set this disk up

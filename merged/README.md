@@ -344,3 +344,9 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | vfs-put-fd-race | [1558](https://github.com/RenkuOS/Source/pull/1558) | `1594cecd` | kernel/fs: close disconnected descriptors only once |
 | http-auth-same-origin | [1459](https://github.com/RenkuOS/Source/pull/1459) | `39bbd53a` | libnetservices: keep request credentials to the URL's origin |
 | vfs-image-io | [1666](https://github.com/RenkuOS/Source/pull/1666) | `6d0f17f4` | kernel/fs: fix stack overflow and deadlock with volumes in image files |
+| intel-scaled-modes | [1930](https://github.com/RenkuOS/Source/pull/1930) | `e9177c25` | intel_extreme: list the scaled high-DPI modes when the VBT panel size is a placeholder |
+| bfs-create-entry-cache | [1737](https://github.com/RenkuOS/Source/pull/1737) | `748596e5` | bfs: don't cache the ID of a file that wasn't created |
+| bfs-visitor-dir-cycle | [1512](https://github.com/RenkuOS/Source/pull/1512) | `c5f84502` | bfs: do not walk a directory twice in FileSystemVisitor |
+| bfs-btree-walk-bound | [1504](https://github.com/RenkuOS/Source/pull/1504) | `66b74e07` | bfs: stop B+tree walks that run in a cycle |
+| bfs-superblock-check | [1496](https://github.com/RenkuOS/Source/pull/1496) | `48ed0a97` | bfs: check the super block before using its values |
+| bfs-abort-used-blocks | [1495](https://github.com/RenkuOS/Source/pull/1495) | `56538c91` | bfs: restore the used block count and the groups on abort |
