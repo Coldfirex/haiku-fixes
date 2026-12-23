@@ -720,6 +720,13 @@ Next: t275 = main / base / fix, power cuts, bt via qm sendkey at KDL, checkfs be
   block_cache_discard is cleared by get_writable_cached_block. No culprit found yet.
   Next: t284 (stock 3365, no install): the same load with unmount/mount instead of power cuts, 100 rounds, to see
   whether a cut is needed at all and whether stock has it.
+  Mechanism (code, main 1de195b389): Inode::SetFileSize runs _ShrinkStream (frees the tail blocks) BEFORE
+  file_cache_set_size/file_map_set_size, and VMCache::_FreePageRange does not wait for a page under writeback (it
+  clears busy_io and lets the write finish to the old disk spot). Without #1718 ("no early block reuse",
+  bfs-reset) the allocator hands the freed tail straight back (here as w1's indirect array), so a queued write of
+  the old tail can land on it. bfs-reset: #1718 closes the reuse window until the freeing transaction's log write,
+  but not a write that comes later still. Next: t285 = t283 load on #1718 r3 (kernel a0f9e269, bfs 1c46bc7d), 80
+  cuts. Clean -> evidence for #1718 (window smaller, not proven gone). Corrupt -> separate late-write bug (mine).
 
 ## DriveSetup and BFS: say RenkuOS, not Haiku (pr-watch, branch drivesetup-renkuos-text, claimed 2026-12-22)
 User request 2026-12-22; the user picks which strings change. Installer already says RenkuOS (HAIKU_DISTRO_COMPATIBILITY_OFFICIAL).
