@@ -1,0 +1,41 @@
+Opened 2026-12-23 as #1945, head 787cc8e9fa, stacked on #1930 (166ea20163); own commits f5ed564ef1, 4e906eadff,
+787cc8e9fa (787cc8e9fa = 76aa66ed34 with a reworded message: "reprogramming the display", no code change).
+
+Why: user request 2026-12-23 ("we should not have it show non-real data"). The internal panel scales every lower mode
+and always runs its own timing: Screen showed 2560x1600 at 75 Hz while the driver log said "Hardware mode will actually
+be 3840x2160 at 59Hz"; the stock list offers 2048x1152 at 84 Hz (checked on stock 3596 after the tests).
+
+Duplicate check (2026-12-23): RenkuOS open+merged PRs (searched refresh, Screen::SetMode, panel fitter; #1746 touches
+AccelerantHWInterface and intel_extreme hooks/dpms, not Screen.cpp, mode.cpp or Ports.cpp; #586/#1035 merged, other
+problems): none. haiku/haiku master: current_mode = target (requested mode, no write-back); its a40b01c172 (2026-12-19)
+changes Screen::SetMode() to ignore B_PARALLEL_ACCESS, still an exact timing compare: related, not a duplicate, named in
+the PR. R5OS (r5-operating-system/r5os, haiku/src/servers/app/Screen.cpp): plain memcmp; intel_extreme mode.cpp has no
+refresh write-back. air/OS (airos-works/haiku): plain memcmp, no write-back.
+
+Tests: Dell XPS 15 9560, HD Graphics 630 8086:591b, panel only, build hrev60072+3596 (built 2026-12-22). x86_64 build on
+VBox at 3596 with #1930 + this branch cherry-picked (app_server f6656ed4, accelerant a5a254ad; rebuilt objects Screen.o,
+Ports.o, mode.o only; tree restored). Accelerant via non-packaged, app_server via a user launch override; listimage
+showed both loaded, md5s matched.
+- A (fixed accelerant, stock app_server) and B (both fixed): 82 modes, all 60 Hz; saved "75 Hz" mode reports 60 Hz.
+- First run switched 0->1->0: 2 sets in A and B, because workspace 0 stores another 75 Hz timing (2720x1646,
+  335778 kHz) than workspaces 1-3 (3536x1670, 442884 kHz) (read with a small dump tool): a real mode change, not the
+  case fixed. Rerun 1->2->1 (same stored mode): A 2 sets, B 0.
+- Stress (B): 200 workspace switches 250 ms apart + a mode change every tenth, 257 s; app_server same pid, 50 mode
+  sets, no crash/debug_server/"Unable to set" lines.
+- Restore after each run: overrides removed, stock driver + app_server, user's 2560x1600 "75 Hz" set, workspaces file
+  md5 unchanged (ee0b2c7a), screenshot checked.
+- x86_gcc2 on VM 109: Ports.o, mode.o, Screen.o JAM_EXIT=0, no warnings in these files; tree back at a44e5870.
+Not tested: LVDS or pre-Gen9 DisplayPort panels (code moved unchanged), external monitor (none attached).
+
+Completeness review: ScaledTiming() is the unchanged LVDS/DP/DDI logic out of SetDisplayMode(), base Port returns the
+requested timing; every SetDisplayMode() override checked. use_panel_refresh() changes only pixel_clock, 64-bit math,
+guards a zero total. list_panel_refresh() runs before the combine block and mode_count is set after it; combine needs
+two ports, so it never sees the changed list. intel_set_display_mode() adjusts target before current_mode = target, so
+GET_DISPLAY_MODE reports the same rate; the caller's mode gets the same pixel clock. Screen::SetMode(): cache set only
+on success, cleared on failure, both constructors initialise it; SetPreferredMode/SetBestMode go through SetMode; any
+other change of the current mode misses the cache. No locks, allocations or ABI. 80 columns, no CRLF.
+
+REVIEW.md: driver class (real hardware + model + PCI ID: given) and app_server (1 area maintainer; smoke pass + relevant
+stress run: given); own commits about 417 lines (+279/-138): over 400, the PR says why (the Ports.cpp move); not a §4
+path; Signed-off-by + Assisted-by present; no new file; Revert plan before How this was tested; stacked on #1930 stated.
+§9: error paths (failed set keeps no cache), integer widths (uint64 products), no lifetimes or ABI.
