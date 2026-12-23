@@ -683,3 +683,11 @@ third off at random, sync now and then; qm stop after 20 s.
 - Cuts 2-4: reading the files back (tr) -> "Disk corrupted... switch to read-only mode!" + "BFS panics!" (KDL).
 - Not yet known: whether plain main does it, whether the fix changes it, which check fired (no bt: nobody at KDL).
 Next: t275 = main / base / fix, power cuts, bt via qm sendkey at KDL, checkfs before reading; serial in nvmm-audit/.
+
+## DriveSetup and BFS: say RenkuOS, not Haiku (pr-watch, branch drivesetup-renkuos-text, claimed 2026-12-22)
+User request 2026-12-22; the user picks which strings change. Installer already says RenkuOS (HAIKU_DISTRO_COMPATIBILITY_OFFICIAL).
+Candidates on main b2f4bd0324: drivesetup MainWindow.cpp 1694 "Set the disk up for booting Haiku instead?", 1862 "Set this disk up
+for booting Haiku?", 2102 "Could not create the Haiku partition.", 2175 EFI note "installing onto the Haiku partition"; bfs
+InitializeParameterEditor.cpp 157 "booting Haiku must have query"; FATAddOn.rdef and IntelDiskAddOn.rdef long_info "Haiku ...
+disk add-on.". App signatures (application/x-vnd.Haiku-*) stay: changing them breaks settings, catalogs and launches.
+Status: waiting for the user's pick, then one small PR.
