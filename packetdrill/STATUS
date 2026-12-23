@@ -473,3 +473,27 @@ Next: redo with a fresh port per run (packetdrill's script port is fixed:
   reboot between runs, or a copy of the script per run with its own port)
   once VM 110 has the key; expected result if the cleanup RST is the cause:
   no hangs with --no_cleanup.
+2026-12-23 04:10-04:36, bfs-reset, --no_cleanup A/B (VM 110 x86_64 stock
+3365, wire server VM 101; a fresh --bind_port per run; 30 s watchdog; hung
+clients killed by team id and the server restarted after each hang):
+  test                  cleanup (default)   --no_cleanup
+  listen-incoming-ack   10 of 12 hung       0 of 12 hung (12 rc=0)
+  listen-incoming-rst    4 of 6 hung        0 of 6 hung (6 rc=0)
+  udp_server             6 of 6 hung        6 of 6 hung
+- CONFIRMED for the TCP listen tests: the remote-mode hang is the wire
+  server's end-of-test cleanup RST racing the client's last accept()
+  (14 of 18 hung vs 0 of 18). Raw results:
+  evidence/nocleanup-ab-2026-12-23.txt.
+- udp_server hangs with and without cleanup: a different cause (no TCP
+  RST in a UDP test). Not looked at yet.
+- RenkuOS: dropping a reset, not yet accepted connection silently is the
+  Berkeley behaviour (Stevens UNP vol. 1, 5.11) and allowed by POSIX
+  (ECONNABORTED is optional); Linux keeps the child so accept() returns
+  it. Not a RenkuOS bug for these tests.
+- Options for the packetdrill side (port, not RenkuOS): run remote-mode
+  suites with --no_cleanup and a fresh --bind_port per test, or make the
+  wire server wait for the client's events before close_all_sockets().
+- Two earlier tries were invalid (script bugs, not data): 20:10 bind()
+  EADDRINUSE (fixed port), 03:29 Haiku has no pkill so hung clients piled
+  up. Both fixed; kill path tested on a fake hung client first.
+Next: udp_server remote-mode hang (KDL bt like 2026-12-22 20:02).
