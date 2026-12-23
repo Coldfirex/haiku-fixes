@@ -784,7 +784,7 @@ USER 2026-12-22: change all of them (DriveSetup alerts x4, BFS format note, FAT/
 (not the HAIKU_DISTRO_COMPATIBILITY_OFFICIAL switch: RenkuOS nightlies and CI build with --distro-compatibility default, so
 that switch shows the neutral text). Update the catkeys in the same commit, as c9244e4830 did. Side note: Installer's
 "no BFS partition" text has RenkuOS only in the OFFICIAL branch, so RenkuOS builds show "This operating system". USER 2026-12-22: yes, fix it in the same PR (say RenkuOS outright).
-Status: COMMITTED 2026-12-22 fbe9084f24 on main b2f4bd0324 (fork branch drivesetup-renkuos-text, no PR yet), 36 files +44/-52. Next: x86_64 build on VBox (login being sorted out), 32-bit build on VM 109 (queued after t277), look at the texts, reviews, then the PR.
+Status 2026-12-23: rebased onto main e10607964c as 302bef3aa2 (fork branch drivesetup-renkuos-text, no PR yet), 36 files +75/-83. Fix found before the PR: the 31 BFS catalogs kept the old header fingerprint after the key change; recomputed (a checker matching all 32 catalogs on main agrees; the runtime plain-text loader enforces it, the linkcatkeys build check is #if 0). Built x86_64 on VBox (DriveSetup, Installer, bfs, fat, intel: all OK) and the changed objects with x86_gcc2 on VM 109 (OK). Next: look at the texts, reviews, then the PR.
 
 ## Servers: HP ProLiant DL380 G6 and Dell PowerEdge R210 II, boot and run RenkuOS (pr-watch, claimed 2026-12-22)
 User request 2026-12-22: the machines arrive soon. Will they boot and run RenkuOS? If not, port or write the drivers needed to boot
@@ -817,6 +817,7 @@ comparison with the existing ported drivers (their __HAIKU__ changes), the check
 skill (references/compat-pitfalls.md: %D/%b printf, -errno, EWOULDBLOCK, sync attach; scripts/check_symbols.sh:
 every undefined symbol exported by the kernel; implicit declarations as errors), and a no-hardware load test on a
 snapshot VM (loading runs every probe).
+Status 2026-12-23 (ciss): native SCSI SIM (no CAM in the tree) in busses/scsi/ciss, Coldfirex ciss-port 2d5cae2302 (WIP, 3 commits): verbatim cissreg.h + ciss_haiku.h + ciss.cpp from FreeBSD 15.2 ciss.c (board table, Simple and Performant transports, BMIC identify/status, logical drives as targets, polled internal commands). Builds -Werror clean on x86_64 and x86_gcc2; all 23 strong undefined symbols are exported by the stock 3365 kernel. FreeBSD issues not carried over: unchecked logical drive indexes, unclamped sense length and physical list, unchecked transport_offset. Not in v1: physical passthrough, notify thread, proxy buses, MSI-X, ioctl. Next: no-hardware load test on the 3596 base, review, then hardware.
 
 ## security-reviewer skill: CVE reference by severity and from several sources (user request, 2026-12-23)
 Owner: pr-watch. Branch: agents-cve-sources (Coldfirex fork). Follows the user's comment on #1704 (2026-12-22): the reference in
