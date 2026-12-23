@@ -233,6 +233,16 @@ enter KDL via qm sendkey alt-sysrq-d, "paging off", teams, threads, sc of every 
   ends after "hda: ... No such device(80007007)" and "slab memory manager: created area", the same place as the 12-22
   VM 110 sighting. Log: nvmm-audit/boot-stall/2026-12-23-vm110-stock3365-serial.txt. So it happens on stock too.
   perf-scaling's watcher now takes registers + Alt+SysRq+D + threads/bt if it recurs.
+- 2026-12-23 04:26 (t285, VM 108, #1718 r3 = main b2f4bd0324 + #1495 + r3, which HAS #1529): first KDL dump of a
+  "stall". It is NOT a boot stall: app_server, Tracker, Deskbar and input_server run; only the network is dead (no ping,
+  no ssh). Lock chain: SLAAC 159 holds the virtio Interface lock (CreateDomainDatalinkIfNeeded) + device_interfaces
+  sLock and waits for the virtio device interface's receive_lock in register_device_deframer() (ethernet_frame_init);
+  the consumer 155 waits for the Interface lock in ipv4_receive_data -> AddressForDestination; DHCPv6 160 waits for
+  the Interface lock; net_server 77 (loopback_frame_init) waits for sLock; Tracker/Deskbar wait in count_interfaces().
+  Same family as #1529 (merged), but the receive_lock holder is not visible: per main's code the consumer drops
+  receive_lock while a handler runs (#1529) and the reader 157 is idle in virtio_net_ioctl. Capture script did not
+  ask KDL for the owner. Next capture: "mutex <addr>" for every lock a thread waits on (owner), then sc of the owner.
+  Dump: nvmm-audit/boot-stall/2026-12-23-t285-vm108-r3-kdl-threads.txt.
 ## BFS: panic after a journal write error ("last transaction still open")
 
 Fix written, not submitted: hf bfs-journal-ioerror/ (rebased as bfs-journal-ioerror-v5 on #1718 v5 + #1656).
@@ -743,6 +753,10 @@ Next: t275 = main / base / fix, power cuts, bt via qm sendkey at KDL, checkfs be
   x 5 = 40 VBox poweroffs): NOT reproduced: 0 KDL, checkfs exit 0 40/40, no "Disk corrupted", 0 boot stalls. Parked
   data-only effects still there (recorded only): sub-page zero runs in 17 file checks, and one cut (series 6, cut 1)
   left 350946 bytes of OLD DISK DATA (0x02 fill) in w1 = the parked stale-data bug, which #1718 does not address.
+- t285 (2026-12-23 03:33-06:06, VM 108, #1718 r3, md5 loaded; 16 fresh volumes x 5 = 80 qm stop cuts): NOT
+  reproduced: 0 KDL from BFS, checkfs exit 0 80/80, 0 serial PANIC/ASSERT. Data-only (parked): 25 file checks with
+  sub-page zero runs, two cuts left old disk data (392929 and 1048289 bytes of the 0x02 fill). With t286: 120 r3
+  cuts, 0 metadata corruption (base: 2 corrupt series in 31). One boot "stall" (series 4, cut 3): see the boot-stall entry.
 
 ## DriveSetup and BFS: say RenkuOS, not Haiku (pr-watch, branch drivesetup-renkuos-text, claimed 2026-12-22)
 User request 2026-12-22; the user picks which strings change. Installer already says RenkuOS (HAIKU_DISTRO_COMPATIBILITY_OFFICIAL).
