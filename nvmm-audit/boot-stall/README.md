@@ -53,3 +53,5 @@ enter KDL via qm sendkey alt-sysrq-d, "paging off", teams, threads, sc of every 
   fixed. No new bug. It stays until the test machines move to a base with #1529 (test-machine update at a quiet
   point). Dump: nvmm-audit/boot-stall/2026-12-23-t289-vm108-stock-kdl-owners.txt. The hda line where serial logs
   stop is only the last boot message; the system comes up without network.
+- t289 second dump (2026-12-23 09:20, VM 108 stock 3365, series 6 cut 2): the same chain again (holders 153 consumer and
+  157 SLAAC; consumer in ipv4_receive_data -> Interface::AddressForDestination).

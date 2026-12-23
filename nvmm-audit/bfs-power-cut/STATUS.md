@@ -67,3 +67,8 @@ Next: t275 = main / base / fix, power cuts, bt via qm sendkey at KDL, checkfs be
   cuts, 0 metadata corruption (base: 2 corrupt series in 31). One boot "stall" (series 4, cut 3): see the boot-stall entry.
 
 
+- t289 (2026-12-23, ended 12:00, VM 108, STOCK 3365: kernel ea0c935c, bfs 8d4446d7, nothing installed; 16 fresh volumes x 5
+  = 80 qm stop cuts, t283 load): NOT reproduced: 0 KDL from BFS, checkfs exit 0 80/80, 0 serial PANIC/ASSERT, no old
+  disk data in any file. Data-only (parked): 36 sub-page zero runs. 2 network "stalls" (series 1 cut 1, series 6 cut 2),
+  both the #1529 deadlock (consumer 153 holds the receive lock, SLAAC 157 holds the Interface lock). Rolled back,
+  snapshot deleted. Tally on stock-family builds: base 2 corrupt series in 31; stock 0 in 16; #1718 r3 0 in 24.

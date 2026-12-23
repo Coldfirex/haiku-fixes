@@ -436,7 +436,9 @@ Owner nvmm-audit (alan-be), no branch. Full run log: nvmm-audit/bfs-power-cut/ST
   VMCache::_FreePageRange does not wait for a page under writeback, so a freed tail reused at once can take a late write.
   #1718 (bfs-reset, "no early block reuse") closes that window: 120 cuts on #1718 r3 (t285 VM 108, t286 VBox) gave 0
   metadata corruption. Not proof, so #1718 says "not reproduced".
-- Running: t289, 80 cuts on stock 3365 (VM 108). Then: done here unless corruption shows up again on #1718.
+- t289 (2026-12-23, VM 108 STOCK 3365, 80 cuts): 0 BFS KDL, checkfs exit 0 80/80, no old-data leak, 36 sub-page
+  zero runs (parked). Stock did not reproduce either, so the rate stays about 1 in 130 cuts. Done here unless corruption
+  shows up again on #1718.
 - Old-data leaks and sub-page zero runs after cuts are the parked stale-data bug, recorded only.
 
 ## intel_extreme: security and correctness audit (pr-watch, claimed 2026-12-23, user request)
