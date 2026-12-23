@@ -464,7 +464,7 @@ Haiku's f60dfc88e6/b6999bc490/cf2cd02307 are already on main as 62028aed55, #663
   the next open then gets B_BUSY from configure_msi() and no interrupts.
 Tested: x86_64 build on VBox (-Werror clean, imports identical to stock); laptop boot with both (revision 4111529812 +
 99f04216a3): same VBT values as stock (panel type 2, LFP, child devices, min brightness 23), MSI on, mode switches
-1080p/2160p/720p and brightness OK; then back to the stock driver. Still to do: gcc2 compile on VM 109, completeness + REVIEW.md
+1080p/2160p/720p and brightness OK; then back to the stock driver. x86_gcc2 compile of both on VM 109 clean (2026-12-23). Still to do: completeness + REVIEW.md
 checks, PR text. Notes: the DP AUX "IO Error" lines on DDI B/C repeat on every port probe (each mode list/set), not only at
 boot. The boot-time 2560x1600 is not in the driver's mode list, so screenmode cannot set it again (laptop left at 2560x1440).
 ## DriveSetup and BFS: say RenkuOS, not Haiku (pr-watch, branch drivesetup-renkuos-text, claimed 2026-12-22)
