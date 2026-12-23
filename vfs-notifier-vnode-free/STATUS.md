@@ -394,7 +394,8 @@ A 4th run can follow when VM 110 is free again.
   without / clean with on x86_gcc2, x86_64 A/B, 3 clean runs on current main, laptop (real hardware), FAT soaks, unmount
   rounds; §4 kernel/fs: ABI section (new exported function, nothing changed), revert plan; trailers Assisted-by +
   Signed-off-by; code lines <= 80 cols, message lines <= 80.
-- Completeness: siblings checked (exfat hook unreachable, ext2/others have no finished hook that puts a node); error
+- Completeness: siblings checked in vnf3: of the do_iterative_fd_io() users, btrfs (unlocks only), iso9660 and udf
+  (empty) do not put a node, exfat puts one but its hook is unreachable; userlandfs forwards to the server; error
   path: put_vnode_async() on a missing vnode panics like put_vnode(); lock: takes sVnodeLock like put_vnode(); 32/64-bit
   kernel and bfs/fat built on both.
 Still open: x86_gcc2 build of the fs_shell tools and the userlandfs server (VM 109: waits for the ssh key, user decision
