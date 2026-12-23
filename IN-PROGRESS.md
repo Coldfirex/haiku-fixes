@@ -393,6 +393,7 @@ UserBuildConfig on the VirtualBox VM. Old plan, only if #1352 is dropped: add th
 prototypes/includes and return types, give the two stubs the Linux return types and values. No BCM43224 here, so
 build-only testing plus a careful review; tell the driver's author. Local workaround on the VirtualBox VM:
 build/jam/UserBuildConfig turns the two errors into warnings for this directory.
+2026-12-23: DruSatori split the declarations and the two stub return values out of #1352 into #1912 ("broadcom43xxn: declare what the glue calls instead of relaxing errors", head 749c9b5787). Reviewed: Not ready (build-only testing); brcms_c_stf_phytxchain_sel() turned out to have no caller (brcms_c_beacon_phytxctl_txant_upd() is never called), so the only runtime change is brcms_b_txstatus() returning false. #1352 still carries the clang -Wno-error Jamfile lines. Recheck the gcc 15 native build and drop the VirtualBox UserBuildConfig when #1912 merges.
 
 ## FAT: extendfile() flushes the file's own cache with the node lock held (found 2026-12-18)
 fat-extendfile-flush-deadlock/: stock deadlock under low memory (cp in extendfile -> vn_fsync_buf ->
@@ -772,6 +773,21 @@ Next: t275 = main / base / fix, power cuts, bt via qm sendkey at KDL, checkfs be
   sub-page zero runs, two cuts left old disk data (392929 and 1048289 bytes of the 0x02 fill). With t286: 120 r3
   cuts, 0 metadata corruption (base: 2 corrupt series in 31). One boot "stall" (series 4, cut 3): see the boot-stall entry.
 
+
+## intel_extreme: security and correctness audit (pr-watch, claimed 2026-12-23, user request)
+Owner: pr-watch (peers told 2026-12-23; nothing open from them in intel_extreme). Scope as queued: kernel driver
+src/add-ons/kernel/drivers/graphics/intel_extreme/ and accelerant src/add-ons/accelerants/intel_extreme/, with the
+security-reviewer skill and the #1897 reference: ioctl input from userland (lengths, indices, user_memcpy), the shared
+info area cloned to app_server, MMIO/GTT ranges, interrupts and hot-plug, teardown. Do not duplicate the open PRs
+#1789 (Kaby Lake ULT GT3), #1752, #1456, #1453, #1460, #1438, #1746, #1745, #98. Also look at the internal-panel check of
+45dc2bd183 ("offer intermediate modes on high-DPI panels", tested on an XPS 15 9560 before that check was added; alan-be).
+Test machine: the user's laptop (Dell XPS 15 9560, i7-7700HQ, HD Graphics 630 8086:591b, plus GTX 1050 Mobile which
+RenkuOS leaves alone), stock 3365. First data 2026-12-23 (read-only): intel_extreme drives the eDP panel on DDI A; the
+mode list goes up to the panel's 3840x2160, the desktop runs at 2560x1600 75 Hz (an intermediate mode from 45dc2bd183 via
+the panel fitter); every boot spends dozens of DP AUX transfers with "aux reply defer" and "IO Error. 7 attempts" on DDI B
+and C (no display attached); "Power: DDI A enabled: false" logged when the screen blanks.
+Next: code read (ioctls, shared info, GTT/MMIO bounds, interrupt handler, uninit), then userland tests on the laptop
+(mode list, mode set to panel modes, DPMS) with the syslog kept.
 ## DriveSetup and BFS: say RenkuOS, not Haiku (pr-watch, branch drivesetup-renkuos-text, claimed 2026-12-22)
 User request 2026-12-22; the user picks which strings change. Installer already says RenkuOS (HAIKU_DISTRO_COMPATIBILITY_OFFICIAL).
 Candidates on main b2f4bd0324: drivesetup MainWindow.cpp 1694 "Set the disk up for booting Haiku instead?", 1862 "Set this disk up

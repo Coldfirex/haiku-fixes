@@ -53,7 +53,6 @@ or black-padded picture. Read the ticket first (user paste) and check whether Ha
 - The first Down in the disk list selects row 2, not row 1 (BColumnListView, shared library). On a
   machine with the boot disk in row 2 this makes the boot disk the target.
 - After Create the list has no selection.
-- The RenkuOS-only alert "Set this disk up for booting Haiku?" (MainWindow.cpp): now in IN-PROGRESS "DriveSetup and BFS: say RenkuOS" (pr-watch).
 - No key opens the list's context menu (its items are all in the Partition menu).
 
 ## ShowImage: clear load error messages (user request, 2026-12-09)
@@ -72,10 +71,3 @@ stress-ng's __HAIKU__ exceptions that RenkuOS no longer needs (e.g. the chroot l
 ## Missing POSIX features found by stress-ng (feature-gaps.md, user plan, 2026-12-07)
 Implement after the stress-ng batch: RLIMIT_FSIZE (SIGXFSZ/EFBIG), RLIMIT_AS, RLIMIT_MEMLOCK, tcflow() and
 IXON output flow control on ttys. Details, standards and other OSes per gap in feature-gaps.md.
-
-## intel_extreme: security and correctness audit (user request, 2026-12-23)
-Queued for pr-watch. Audit src/add-ons/kernel/drivers/graphics/intel_extreme/ and the accelerant
-(src/add-ons/accelerants/intel_extreme/) with the security-reviewer skill and the #1897 reference: ioctl input from userland
-(lengths, indices, user_memcpy), the shared info area cloned to app_server, MMIO/GTT ranges, interrupts and hot-plug,
-teardown. Test on the user's Kaby Lake laptop (to be set up as a test machine). Open PRs touching it first: #1789 (Kaby Lake
-ULT GT3), #1752, #1456, #1453, #1460, #1438, #1746, #1745, #98 (Gen9 render node, draft-era); do not duplicate them.
