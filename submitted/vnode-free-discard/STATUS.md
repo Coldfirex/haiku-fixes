@@ -138,3 +138,15 @@ do_cache_io -> ModifiedPageQueue::WaitIfOverQuota; vnode undertaker in free_vnod
 scsi notifier 2 in put_vnode -> bfs_remove_vnode -> Journal::Lock. = this PR's cycle, despite #1593.
 Main without v3, same load, 3 runs: 1 hang, but the other variant (holder in vfs_write_pages -> IORequest::Wait = #1875).
 Both variants on current main, 2 hangs in 6 runs. A/B with #1657 (vfdz, 3 runs) running next.
+
+## A/B on current main, VM 110, the same bfslite load, 3 runs each (2026-12-23)
+| kernel (bfs/fat identical) | hangs | "vnode is busy!" lines per run | other |
+|---|---|---|---|
+| main 1de195b389 | 1 (#1875 variant) | 197160, 226916 (hang run not counted) | - |
+| main + v3 (block_cache only) | 1 (this PR's quota variant) | 178688, ... | 1 BFS ASSERT BlockAllocator.cpp:484 |
+| main + #1657 | 0 | 0, 0 | 1 BFS ASSERT BlockAllocator.cpp:484 (run 3) |
+Evidence: evidence/ab-main-plus-1657-vm110-2026-12-23.txt; main: ../../block-cache-unused-write-assert/evidence/currentmain-110-base-2026-12-23.txt.
+The BFS ASSERT (AllocationGroup::Free <- _ShrinkStream <- Inode::Free <- bfs_remove_vnode <- vnode_undertaker) came once
+with v3 and once with #1657, never in main's 2 completed runs; neither patch touches BFS. Likely a BFS allocator bug
+reached once the hangs stop; separate investigation (claim before work). Not a #1657 blocker, but say it in the PR.
+Clock note: VM wall time in fix2 jumps 09:17 -> 15:19 (guest clock), durations from the host are 23 min.
