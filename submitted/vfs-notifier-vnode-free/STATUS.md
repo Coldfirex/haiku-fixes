@@ -406,3 +406,5 @@ vnf3 (code identical to 1081d933c2; the bundle had the commit before the message
 <build>fat_shell, userlandfs_server, libuserlandfs_haiku_kernel.so all jam exit 0. The changed files were compiled
 (bfs/fat kernel_interface, vfs.cpp of fs_shell, haiku_kernel_emu). Only warning: fat kernel_interface.cpp:1205/1206 unused
 bsdVolume/bsdNode, in an unchanged function (on main too). All open items done: opening the PR.
+
+## SUBMITTED 2026-12-23 as RenkuOS PR #1875 (head 1081d933c2, base main 1de195b389, depends on #1657)

@@ -184,7 +184,7 @@ only after the fixes it needs). Order:
    32-bit joint trees need perf-scaling's block-cache-unused-write-assert v3 (main + #1593 + #1657
    panics in block_cache _GetUnusedBlock without it).
 2. Not submitted, must go first:
-   a. vfs-notifier-vnode-free (perf-scaling): open question in its STATUS.
+   a. vfs-notifier-vnode-free (perf-scaling): SUBMITTED as #1875 (2026-12-23), depends on #1657.
    c. bfs-journal-ioerror (headless-boot), on #1718: without it the joint
       set panicked 5 of 5 ("last transaction still open").
       READY for the joint tree (2026-12-20): bfs-journal-ioerror-v5 at
@@ -652,7 +652,7 @@ for I/O that only this thread completes. Details in submitted/bfs-no-early-block
 fixed; check RenkuOS/Haiku/forks first. Likely direction: defer the final put_vnode out of the hook.
 
 ## perf-scaling (4b00da) active items, claimed 2026-12-22 (CLAIM BEFORE CODING rule)
-- vfs-notifier-vnode-free (hf vfs-notifier-vnode-free/, branch vnf2 bc1b26ef17 on main 4e920a21cf): scsi notifier frees
+- vfs-notifier-vnode-free (#1875 open, hf submitted/vfs-notifier-vnode-free/, 1081d933c2): scsi notifier frees
   a vnode and waits for the BFS journal; fix = put_vnode_async in the iterative I/O finished hook. Laptop fix run clean;
   VM 110 A/B running; then 32-bit, PR.
 - bfs-index-walk-error (#1819 open, hf submitted/bfs-index-walk-error/, 736e5696ff): #1614
