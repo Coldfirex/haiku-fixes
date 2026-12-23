@@ -77,3 +77,14 @@ md5 proven loaded; bfs main.inj / fix.inj (TEST ONLY, inject.pl) / fix (e272fb28
 - Noted, pre-existing in checkfs userland: it prints "Repairing failed" also for -c.
 Evidence: evidence-2026-12-23/ (full outputs, scripts, the patch). Left: REVIEW.md pass, upstream/forks recheck, a
 checkfs-under-load run, PR.
+2026-12-23 upstream/forks recheck: Haiku HAS an equivalent since 2026-12-16: 4f350f6a64 "BFS: Do not write back the block
+bitmap if we failed to open inodes" (Augustin Cavalier, "Problem discovered via RenkuOS"): counts failed opens (busy/
+no-memory ones, damaged ones not removed, B+tree open failures) and makes WriteBackCheckBitmap() return B_PARTIAL_READ.
+Differences to mine: kernel_interface.cpp ignores that return, so Haiku's checkfs still exits 0 and skips the index pass
+silently; no check in the index pass (INJLATE case); no stop on a failed push; it returns before the stats are counted
+(-c prints no "could be freed"). R5OS main: file not changed since 12-15 (no equivalent); air/OS master: no
+equivalent. Per the standing rule (keep mine, name Haiku's in the PR), mine stays; v2 takes Haiku's one extra case:
+- v2 42c004e49d (wtcr bcir-v3): a damaged inode (B_BAD_VALUE/B_BAD_DATA/B_IO_ERROR) that stays in its directory (not
+  removed: -c, no parent, or the removal failed) also marks the check incomplete. Closes the B_IO_ERROR leftover noted above.
+- t291 (VM 109, 32-bit): v2 retest + a new damaged-inode test (inode magic zeroed: -c, then repair). x86_64 v2 retest
+  after VM 108's 3596 update (VM 108's 3365 has no haiku_devel; VBox busy).
