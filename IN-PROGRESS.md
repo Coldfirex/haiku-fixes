@@ -717,3 +717,6 @@ Plan: (1) bce port first (both machines, and FreeBSD 14.1 sources match our comp
 or in VM 110 by passthrough if the host has one; (2) ciss port for the P410i; (3) on arrival, boot a nightly from USB on each,
 listdev + syslog, confirm the list above, then decide on mps.
 Searched 2026-12-22: RenkuOS PRs (bce, ciss, hpsa, SAS2008, mps, BCM5709/5716), haiku/haiku, R5OS (code and PRs): nothing; air/OS (airos-works/haiku): nothing. Ported code needs the Ported-from + Ported-from-license trailer pair (AGENTS.md).
+USER 2026-12-22: port from FreeBSD 15.2, not 14.1, for bce, ciss and mps. Source: freebsd-src releng/15.2 @ 188a89823921121b43c933fdee8060a1775d8dab
+(sys/dev/bce, ciss, mps + mps/mpi; all BSD-2/BSD-3, bce firmware BSD-2 QLogic). Note: our freebsd_network compat layer is synced to 14.1,
+so the 15.2 drivers may need compat additions (if_t accessors, epoch, busdma); do those as their own commits.
