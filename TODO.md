@@ -53,25 +53,8 @@ or black-padded picture. Read the ticket first (user paste) and check whether Ha
 - The first Down in the disk list selects row 2, not row 1 (BColumnListView, shared library). On a
   machine with the boot disk in row 2 this makes the boot disk the target.
 - After Create the list has no selection.
-- The RenkuOS-only alert "Set this disk up for booting Haiku?" (MainWindow.cpp) says Haiku.
+- The RenkuOS-only alert "Set this disk up for booting Haiku?" (MainWindow.cpp): now in IN-PROGRESS "DriveSetup and BFS: say RenkuOS" (pr-watch).
 - No key opens the list's context menu (its items are all in the Partition menu).
-
-## DriveSetup and BFS: say RenkuOS, not Haiku (user request, 2026-12-22)
-Default names are already RenkuOS (c9244e4830, d638294fb0: new BFS volumes, the boot layout's partition, image label).
-User-visible text still says Haiku: MainWindow.cpp "Set the disk up for booting Haiku instead?" (~1694), "Set this disk up
-for booting Haiku?" (~1862), "Could not create the Haiku partition." (~2102), the EFI note (~2175); BFS
-InitializeParameterEditor.cpp "Any volume that is intended for booting Haiku must have query" (~157). Check the other
-disk_systems add-ons and Installer for the same. Put the strings behind HAIKU_DISTRO_COMPATIBILITY_OFFICIAL like the
-Installer does, or just say RenkuOS. (Also listed under DriveSetup keyboard leftovers.)
-
-## pkgman: why is it so slow, and what can be done (user request, 2026-12-22)
-Not looked at yet; nothing in TODO, IN-PROGRESS or RenkuOS PRs (only #1175, job titles flushed as they start).
-First measure where the time goes for `pkgman refresh`, `pkgman search`, `pkgman install <small pkg>` and
-`pkgman full-sync` on VM 108, VM 109 and the laptop: repository download (HTTP, compression, deltas?), cache parse
-and libsolv pool load on every command, solver time, package downloads (one at a time? keep-alive?), checksums,
-package_daemon activation (packagefs, per-file work), and any fsync or sync. Use the system profiler on a VM (never
-kill -9 it) and syslog time stamps. Then compare with Haiku upstream and with apt and pacman (parallel downloads,
-cached solver pool, delta repos) and list fixes by gain and risk.
 
 ## ShowImage: clear load error messages (user request, 2026-12-09)
 ShowImageWindow::_LoadError shows only strerror_l(status), e.g. "Invalid argument" for a missing file
