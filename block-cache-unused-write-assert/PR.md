@@ -1,10 +1,10 @@
 # block_cache: do not drop the lock to reuse or free an unused block
 
-DRAFT, not posted: real hardware and the x86_64 light-soak A/B are still open (see STATUS.md).
+DRAFT, not posted: x86_64 and laptop runs on the newest main (with #1657) still to do after the 2026-12-23 base update (see STATUS.md).
 
-Under memory pressure, a FAT volume can panic the kernel within a minute: `ASSERT FAILED (block_cache.cpp:1164): block->CanBeWritten()` in `BlockWriter::Add()`. Other signs of the same bug: a page fault at 0x8 in `block_cache::_GetUnusedBlock()`, and a slab panic for a freed `cached_block` that was written after it was freed.
+Under memory pressure, a FAT volume can panic the kernel within a minute: `ASSERT FAILED (block_cache.cpp:1164): block->CanBeWritten()` in `BlockWriter::Add()`. Other signs of the same bug: `ASSERT FAILED (block_cache.cpp:2126): !block->unused` in `put_cached_block()`, a page fault at 0x8 in `block_cache::_GetUnusedBlock()`, and a slab panic for a freed `cached_block` that was written after it was freed.
 
-The cause: caches without transactions, like FAT's, can have dirty blocks on the unused list. `_GetUnusedBlock()` and `RemoveUnusedBlocks()` write such a block while they walk that list, and `BlockWriter` drops the cache lock during the write. Meanwhile another thread can find the block in the hash and use it, and the list can change under the iterator. Afterwards the block was taken off the list a second time and reused or freed, although someone was using it. Also, `NewBlock()` calls both, and its callers look the block number up before and insert the new block after it. While the lock is dropped, another thread can insert a block for the same number, and the cache then holds two blocks for one disk block. And `_GetUnusedBlock()` reused blocks that were still being read or written.
+The cause: caches without transactions, like FAT's, can have dirty blocks on the unused list. `_GetUnusedBlock()` and `RemoveUnusedBlocks()` write such a block while they walk that list, and `BlockWriter` drops the cache lock during the write. Meanwhile another thread can find the block in the hash and use it, and the list can change under the iterator. Afterwards the block was taken off the list a second time and reused or freed, although someone was using it: one block then has two owners, and the second `put` finds it already on the unused list. Also, `NewBlock()` calls both, and its callers look the block number up before and insert the new block after it. While the lock is dropped, another thread can insert a block for the same number, and the cache then holds two blocks for one disk block. And `_GetUnusedBlock()` reused blocks that were still being read or written.
 
 Now `_GetUnusedBlock()` takes only clean blocks that are not busy, and never drops the lock. `RemoveUnusedBlocks()` writes dirty blocks only for the two callers that hold nothing else across the call: the low memory handler and the block writer thread. Both wrote them before, too. To write a block, it takes the block off the unused list and holds a reference meanwhile. Afterwards it puts the block back like any other block, and starts the walk again.
 
@@ -19,6 +19,14 @@ No standard applies. Haiku master has the same code; its block cache changes of 
 One commit, one file (src/system/kernel/cache/block_cache.cpp): `git revert` it. No on-disk format or ABI change, and no merged change depends on it.
 
 ## How this was tested
+
+On current main (2b56b8905f, 2026-12-23), x86_gcc2 VM, 2 CPUs, kernel, BFS and FAT built on the VM (BFS and FAT identical in both builds). Load: stress-ng `revio` 2 on a FAT32 scratch disk, then on the FAT disk and on /boot at the same time.
+
+| | without this change | with it |
+|---|---|---|
+| x86_gcc2 (32-bit), current main | 2 of 2 panicked within 1 min (`CanBeWritten()` once, `!block->unused` once) | 0 of 2, 21 and 19 min |
+
+Earlier runs, on older main with #1593 and #1615 applied (before they merged):
 
 Base: main 5e6e94a9e7 with #1593 (page writer) and #1615 (FAT sync), which fix two deadlocks that the same load hits first. The only difference between the two kernels is this commit. Load: stress-ng `revio` 2 on the FAT disk for 10 min, then `revio` 2 on the FAT disk and on /boot for 10 min. VMs with 2 CPUs.
 
