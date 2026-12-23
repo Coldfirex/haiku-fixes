@@ -685,6 +685,10 @@ Next: t275 = main / base / fix, power cuts, bt via qm sendkey at KDL, checkfs be
   disk data in any file (0x02 fill never seen). Sub-page zero runs at the end of the written range in all variants (base 1,
   main 1, b1718 5, fix 1 of 16 files). The AHCI 0x25 aborts (360) and index warnings (28) also appear in t275, so they
   are routine after a cut, not a sign. Next: t276, 15 cuts each on base and main (3 fresh volumes x 5).
+- t276 (2026-12-22): base 15 cuts (3 fresh volumes x 5), main 3 cuts: NOT reproduced (0 KDL, checkfs 0 every cut). So far 1
+  corrupt series in 9 (about 1 in 40 cuts). Base vol 2 cut 4: two 8 KiB zero runs in the MIDDLE of a 3.4 MB file (zeros, not
+  the 0x02 fill: data lost, not leaked; the parked ordered-data topic, not reopened). Main cut 4: the boot stall (see that
+  entry). Next: t278, 40 cuts on base, KDL thread dump (Alt+SysRq+D) if a boot stalls.
 
 ## DriveSetup and BFS: say RenkuOS, not Haiku (pr-watch, branch drivesetup-renkuos-text, claimed 2026-12-22)
 User request 2026-12-22; the user picks which strings change. Installer already says RenkuOS (HAIKU_DISTRO_COMPATIBILITY_OFFICIAL).
