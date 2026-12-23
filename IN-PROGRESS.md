@@ -542,3 +542,10 @@ or bottom edge of a larger mode is out of reach after switching to a smaller one
 replicant whose frame ends up outside the new screen back inside, as is done for icons, and save the shelf. Haiku has the
 same code.
 Claimed 2026-12-23 14:30 (moved from TODO). Next: PR search (RenkuOS, Haiku, R5OS, air/OS), then the fix.
+
+## vfs: ASSERT advisory_locking == NULL in free_vnode() from the vnode undertaker (found 2026-12-23, owner nvmm-audit)
+Laptop, kernel of main fe316a2968: PANIC vfs.cpp:1019 in free_vnode() <- vnode_undertaker, during the reboot after a
+stress-ng run (hdd, revio, filerace, dentry) on a 4 GiB BFS image whose unmount had failed with B_BUSY. A vnode
+was freed with advisory locks still attached. Same code in Haiku master. Also seen while reading: when an unlock
+splits a POSIX lock in two, release_advisory_lock() sets lock->end before copying it into the second lock, so the
+upper part gets an inverted range (Haiku has the same). Branch vfs-advisory-free (not started). Investigating.
