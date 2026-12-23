@@ -1,4 +1,4 @@
-<!-- DRAFT 2026-12-22, not posted. Missing before posting: laptop A/B, completeness review + REVIEW.md pass recorded in STATUS, rebase on current main. -->
+<!-- DRAFT 2026-12-22, not posted. Missing before posting: laptop A/B (t280 running); then push branch bfs-short-growing-write-v3 (fork/bfs-abort-used-blocks 5995331f2d + fix 8dc36f3f13, merges cleanly with main 1de195b389). -->
 bfs: don't keep the new size of a growing write that fell short
 
 A write that grows a BFS file can return fewer bytes than asked for, and the file still gets the full new size. The part that was never written then reads whatever its newly allocated blocks held before, which can be data from another user's deleted files. Any user can trigger it, and no race is needed: a write from a buffer whose second half is not mapped is enough.
