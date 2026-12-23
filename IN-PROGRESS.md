@@ -248,6 +248,15 @@ enter KDL via qm sendkey alt-sysrq-d, "paging off", teams, threads, sc of every 
   deframer, consumer drops it around handlers per #1529) except up_device_interface(), which holds it across the
   driver's up(); no thread in the dump is in any of them. Release kernels keep no mutex holder, but recursive_lock has
   a holder field after the mutex: capture scripts now also do "dl <lock> 6" (mine: kdl.sh; perf-scaling's watcher).
+- SOLVED 2026-12-23 (t289, VM 108 stock 3365, first boot after a power cut; KDL with lock owners): the consumer 153
+  HOLDS the device interface receive lock and the "net interfaces" lock while in ipv4_receive_data ->
+  AddressForDestination, waiting for the virtio Interface lock held by SLAAC 157, which waits for the receive lock.
+  That is exactly the #1529 deadlock. Stock 3365's network stack add-on is from 2026-12-19 04:35 and has no
+  run_device_handler (added by #1529, merged 13:20 UTC that day), and test packages replace only kernel/bfs/fat, so
+  every test machine still runs the pre-#1529 stack (t285's r3 run too: same device_consumer_thread+0x154). Main is
+  fixed. No new bug. It stays until the test machines move to a base with #1529 (test-machine update at a quiet
+  point). Dump: nvmm-audit/boot-stall/2026-12-23-t289-vm108-stock-kdl-owners.txt. The hda line where serial logs
+  stop is only the last boot message; the system comes up without network.
 ## BFS: panic after a journal write error ("last transaction still open")
 
 Fix written, not submitted: hf bfs-journal-ioerror/ (rebased as bfs-journal-ioerror-v5 on #1718 v5 + #1656).
