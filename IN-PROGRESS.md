@@ -539,3 +539,12 @@ Confirmed 2026-12-23 (VM 108, stock 3596, lockcases.c/getlkrd.c): (a) unlocking 
 upper part (lock 0-99, unlock 40-59: 60-99 free for others); (b) F_GETLK for a read lock reports F_RDLCK against
 another read lock, though F_SETLK grants it. Haiku master and air/OS have both; R5OS distro kernel fixed (a), not (b).
 No RenkuOS PR. Fixing both on branch vfs-advisory-lock-split (nvmm-audit). The busy unmount stays open here.
+## BFS: ld link fails with "No space left on device" while the volume has tens of GiB free (noted 2026-12-23; CLAIMED by perf-scaling (4b00da), branch bfs-false-enospc)
+Seen on VM 108 /boot (about 62 GB free, 5 times since 2026-12-07, stress-ng-batch.md line 44, perf-scaling) and twice on VM 109
+2026-12-23 (58.6 GiB free, pr-watch: the merge link of objects/haiku_host/x86/release/build/libbe/icon/icon_kit.o, same
+checkout both times; it passed at another checkout a minute later). Always an ld link of a large object; fine on retry, so
+build scripts retry jam on that message. Nobody has looked at it: possible BFS allocator false ENOSPC (fragmentation, or the
+reserved/pending-free blocks counted as used).
+
+Claimed 2026-12-23 ~17:00 (moved from TODO). Next: duplicate check, read BlockAllocator/Inode allocation paths for ENOSPC returns, then reproduce with a large ld link.
+
