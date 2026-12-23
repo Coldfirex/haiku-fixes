@@ -38,10 +38,10 @@ Build; test x86_64 + 32-bit (light FAT soak, filerace phase); REVIEW.md; complet
 ## Seen again on x86_64, 2026-12-20 (VM 108, light FAT soak, main + #1593 + #1615 + block cache v3)
 Both runs hung in the filerace phase, rwlock dump of the node: "fat vnode", 1 active reader, waiting 514/w 485/r 51/r
 (page writer) 552/r (sync). Same shape as Found (stress-ng stacks not captured). Evidence:
-../block-cache-unused-write-assert/evidence/ab-main1593-1615-v3-fatlite-108-x86_64-2026-12-20.txt. The fix
+../submitted/block-cache-unused-write-assert/evidence/ab-main1593-1615-v3-fatlite-108-x86_64-2026-12-20.txt. The fix
 (9e7cf15944, cherry-picked as 588e635604/43bd9ae469) is in both kernels of the next light-soak A/B (bfz on VM 108).
 
 ## 2026-12-20: first runs with the fix (VM 108 bfz, laptop)
 No fsync hang, but every light-soak run ended early in the FAT double-free panic (base 3 min, fix 6 min, laptop
 about 2 min), so this is not yet evidence. Rerun with the double-free fix stacked. See
-../block-cache-unused-write-assert/STATUS.md.
+../submitted/block-cache-unused-write-assert/STATUS.md.

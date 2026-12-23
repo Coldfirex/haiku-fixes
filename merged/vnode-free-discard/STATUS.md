@@ -145,7 +145,7 @@ Both variants on current main, 2 hangs in 6 runs. A/B with #1657 (vfdz, 3 runs) 
 | main 1de195b389 | 1 (#1875 variant) | 197160, 226916 (hang run not counted) | - |
 | main + v3 (block_cache only) | 1 (this PR's quota variant) | 178688, ... | 1 BFS ASSERT BlockAllocator.cpp:484 |
 | main + #1657 | 0 | 0, 0 | 1 BFS ASSERT BlockAllocator.cpp:484 (run 3) |
-Evidence: evidence/ab-main-plus-1657-vm110-2026-12-23.txt; main: ../../block-cache-unused-write-assert/evidence/currentmain-110-base-2026-12-23.txt.
+Evidence: evidence/ab-main-plus-1657-vm110-2026-12-23.txt; main: ../../submitted/block-cache-unused-write-assert/evidence/currentmain-110-base-2026-12-23.txt.
 The BFS ASSERT (AllocationGroup::Free <- _ShrinkStream <- Inode::Free <- bfs_remove_vnode <- vnode_undertaker) came once
 with v3 and once with #1657, never in main's 2 completed runs; neither patch touches BFS. Likely a BFS allocator bug
 reached once the hangs stop; separate investigation (claim before work). Not a #1657 blocker, but say it in the PR.

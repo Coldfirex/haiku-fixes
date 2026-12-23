@@ -68,7 +68,7 @@ completeness review, PR.md.
 Same stack from the vnode undertaker (msdosfs_integrity_error <- usemap_free <- freeclusterchain <- detrunc <-
 dosfs_remove_vnode <- free_vnode), on a kernel without this fix (main + #1593 + #1615 + FAT fsync fix + block
 cache v3). Also seen the same day on VM 108 x86_64 with and without v3. Evidence:
-../block-cache-unused-write-assert/evidence/laptop-v3-fsync-2026-12-20.txt.
+../submitted/block-cache-unused-write-assert/evidence/laptop-v3-fsync-2026-12-20.txt.
 Note: the panic is deliberate (msdosfs_vfsops.c: "alert the user"); "continue" in KDL then spawns the thread that
 remounts the volume read-only. Not a separate bug (a policy choice; FreeBSD only prints and remounts).
 
