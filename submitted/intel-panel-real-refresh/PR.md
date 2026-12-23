@@ -1,4 +1,4 @@
-**Stacked on #1930.** This branch starts from #1930's two commits; the three commits after them are this change. Please merge #1930 first. GitHub shows all five commits until then.
+**Was stacked on #1930, which merged on 2026-12-23.** This branch starts from #1930's two commits, which are now on main; the three commits after them are this change. No rebase was needed: it merges cleanly and all checks pass.
 
 ## Summary
 
