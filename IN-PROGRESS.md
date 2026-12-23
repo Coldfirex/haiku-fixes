@@ -405,13 +405,8 @@ Not fixed by #1592. Fix = block cache v3 (hf block-cache-unused-write-assert/, r
 32-bit main panics within 1 min, v3 runs clean; x86_64 runs show main's own hangs, not v3's. PR being written.
 
 ## BFS: open() of a name being unlinked fails with EBUSY or B_BAD_DATA FIX: #1738 (submitted/vfs-entry-cache-stale-hit).
-
-Seen 2026-12-19 with bfs-create-entry-cache/cerace.c (4 threads create+unlink, 2 open the same 4 names) on main and
-with that fix: per 60 s round dozens of open() failures with EBUSY (get_vnode() gives up on the busy vnode of a file
-being removed) and a few B_BAD_DATA (bfs_lookup() found the entry, the inode was freed before bfs_get_vnode() read
-it). POSIX open() can only succeed or fail with ENOENT here; Linux holds the dentry until the inode is gone. To do:
-exact counts (cerace now counts each kind), Haiku code compare, cause of each, fix. Owner: bfs-reset.
-2026-12-19 run 8 (bfs-create-entry-cache/STATUS): all EBUSY and B_BAD_DATA come from entry cache hits (the name still maps to the id of a file being deleted). Also open: about 1 open() per 20 million operations fails with B_ERROR that no kernel B_ERROR path logged.
+Owner: bfs-reset. EBUSY/B_BAD_DATA (stale entry cache hits, cerace.c) are fixed by #1738: only its merge is left.
+Still open: about 1 open() per 20 million operations fails with B_ERROR that no kernel B_ERROR path logged (bfs-create-entry-cache/STATUS run 8).
 
 ## pwrite() returns a short count when the file is cut by open(O_TRUNC) during the write: SUBMITTED as #1788 (#1658 merged 2026-12-22)
 ftruncate() case: #1658. open(O_TRUNC): #1788 (hf submitted/bfs-open-trunc-gaplock), 32-bit, x86_64 and laptop 0 short writes. Nothing left but the merge.
@@ -654,11 +649,11 @@ while it is used (setup script vm101.sh).
 
 ## Media checker panic on diskimage unregister of a mounted image (bfs-reset, 2026-12-22)
 - VM 110 x86_64, main kernel 4e920a21cf (+ #1656 test bfs): `diskimage unregister` and `rm` of an image whose BFS volume was still mounted (unmount had failed "busy") -> KDL in thread "media checker": NULL deref at `KPartition::UninitializeContents+0xc3` <- `KDiskDevice::UninitializeMedia` <- `KDiskDeviceManager::_CheckMediaStatus`.
-- Not checked on stock yet; needs a crash-capable VM (not VBox). Check RenkuOS/Haiku PRs and tickets first.
+- Not fixed by #1656 (merged 2026-12-22, that was only the test bfs). Not checked on stock yet; needs a crash-capable VM. Check RenkuOS/Haiku PRs and tickets first.
 
 ## BFS InodeAllocator::Keep(): publish_vnode() failure leaks the Inode (bfs-reset, 2026-12-22)
 - Found by alan-be in review of the mkfs fail_io sweep (t248). In `Keep()`, after `publish_vnode()` fails, `fTransaction` and `fInode` are still set to NULL, so `~InodeAllocator()` neither frees the inode's block in the transaction nor deletes the `Inode`; the VFS frees only its own vnode. Possible fix: return before clearing the members when `publish_vnode()` fails, so the destructor cleans up (check that `remove_vnode()` on an unpublished ID is harmless, and the listener removal).
-- When it happens: `publish_vnode()` fails on low memory or "vnode already exists" (a leaked removed vnode, the case #1656 fixes). Separate PR after #1656 and #1767 (alan-be's 0578470d77 makes `Inode::Create()` check `Keep()`'s result); the change sits next to #1656's `fCreatedInTransaction` hunk, so stack it on #1656 or wait for its merge.
+- When it happens: `publish_vnode()` fails on low memory or "vnode already exists" (a leaked removed vnode, the case #1656 fixes). Not fixed by #1656 or #1767 (both merged 2026-12-22). Now unblocked: a separate PR on main; first check whether main already has alan-be's `Inode::Create()` check of `Keep()`'s result (0578470d77).
 - Haiku has the same code. Needs a fault injection (publish_vnode forced to fail) for the A/B.
 
 ## BFS: I/O completion thread deletes a file and waits on the journal (found 2026-12-22, bfs-reset)
