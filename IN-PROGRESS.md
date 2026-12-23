@@ -415,7 +415,7 @@ no "low resource" warning, then ssh dead, ping alive. Was the t175 freeze: t230 
   /boot unmounted (another boot medium) and needs the user's OK.
 - Decision 2026-12-21 (user): leave it, no repair. Recheck only if the count grows a lot or checkfs shows anything else.
 
-## 32-bit disk I/O panics under write+truncate load (nvmm-audit, 2026-12-20)
+## 32-bit disk I/O panics under write+truncate load (nvmm-audit, 2026-12-20): both submitted (#1758, #1768), waits for merge
 UPDATE 2026-12-20: the dma_resources ASSERT is fixed by RenkuOS/Source#1758 (hf submitted/dma-overlong-vec: a 0-length vec turned
 into a 64 KiB one). "no more requests for owner" (Haiku #14869): submitted as RenkuOS/Source#1768 (hf submitted/io-scheduler-owner-panic). Nothing left here.
 VM 109 (x86_gcc2h, AHCI scratch disk), trfs (pwrite+fsync / msync / ftruncate on 4 files), both on plain main 76688df9fd and with
