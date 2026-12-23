@@ -1,0 +1,82 @@
+---- output
++ D=/boot/home/r3
++ N=1
++ cd /boot/home/r3
++ T=/boot/home/r3/kqtest
++ MNT=/kqt
++ IMG=/boot/home/r3/kqt.img
++ fail=0
++ '[' -x /boot/home/r3/kqtest ']'
++ rm -f /boot/home/r3/kqt.img
++ dd if=/dev/zero of=/boot/home/r3/kqt.img bs=1M count=64
+++ grep -o '/dev/disk/virtual/files/[0-9]*/raw'
+++ diskimage register /boot/home/r3/kqt.img
++ DEV=/dev/disk/virtual/files/4/raw
++ '[' -e /dev/disk/virtual/files/4/raw ']'
++ mkfs -q -t bfs /dev/disk/virtual/files/4/raw kqt
++ mkdir -p /kqt
+++ seq 1 1
++ for c in $(seq 1 $N)
++ for cs in exit exec
++ mount -t bfs /dev/disk/virtual/files/4/raw /kqt
++ '[' -f /kqt/f ']'
++ echo data
+++ /boot/home/r3/kqtest exit /kqt/f
++ out='exit: child registered /kqt/f and exited'
++ r=0
+++ umnt
+++ for t in 1 2 3 4 5 6 7 8 9 10
+++ unmount /kqt
+++ sleep 0.5
+++ for t in 1 2 3 4 5 6 7 8 9 10
+++ unmount /kqt
+++ sleep 0.5
+++ for t in 1 2 3 4 5 6 7 8 9 10
+++ unmount /kqt
+++ sleep 0.5
+++ for t in 1 2 3 4 5 6 7 8 9 10
+++ unmount /kqt
+++ sleep 0.5
+++ for t in 1 2 3 4 5 6 7 8 9 10
+++ unmount /kqt
+++ sleep 0.5
+++ for t in 1 2 3 4 5 6 7 8 9 10
+++ unmount /kqt
+++ sleep 0.5
+++ for t in 1 2 3 4 5 6 7 8 9 10
+++ unmount /kqt
+++ sleep 0.5
+++ for t in 1 2 3 4 5 6 7 8 9 10
+++ unmount /kqt
+++ sleep 0.5
+++ for t in 1 2 3 4 5 6 7 8 9 10
+++ unmount /kqt
+++ sleep 0.5
+++ for t in 1 2 3 4 5 6 7 8 9 10
+++ unmount /kqt
+++ sleep 0.5
++++ cat /tmp/kqu.txt
+++ echo 'unmount FAILED: unmount: unmounting failed: Device/File/Resource busy'
+++ unmount -f /kqt
+---- processes
+/bin/bash -c (sh -x ~/r3/kqtest.sh ~/r3 1 > ~/r3/r2kq.out 2>&1    366        1    0    0 
+/boot/system/bin/sh -x /boot/home/r3/kqtest.sh /boot/home/r3 1   368        1    0    0 
+/boot/system/bin/sh -x /boot/home/r3/kqtest.sh /boot/home/r3 1   390        1    0    0 
+/boot/system/bin/unmount -f /kqt                     414        1    0    0 
+---- mounts
+---- syslog
+KERN: bfs: mounted "kqt" (root node at 2051, device = /dev/disk/virtual/files/4/raw)
+KERN: fs_unmount(): inode 2051 is still referenced
+KERN: fs_unmount(): inode 2189 is still referenced
+KERN: Last message repeated 8 times.
+KERN: Last message repeated 39 times.
+KERN: Last message repeated 40 times.
+KERN: Last message repeated 39 times.
+KERN: Last message repeated 40 times.
+Last message repeated 1 time
+KERN: Last message repeated 37 times.
+KERN: Last message repeated 29 times.
+KERN: Last message repeated 37 times.
+KERN: Last message repeated 40 times.
+KERN: Last message repeated 39 times.
+KERN: Last message repeated 40 times.
