@@ -497,3 +497,18 @@ clients killed by team id and the server restarted after each hang):
   EADDRINUSE (fixed port), 03:29 Haiku has no pkill so hung clients piled
   up. Both fixed; kill path tested on a fake hung client first.
 Next: udp_server remote-mode hang (KDL bt like 2026-12-22 20:02).
+2026-12-23 04:40-04:44, bfs-reset, udp_server remote-mode hang (VM 110,
+same setup, --bind_port=8301): hung on run 1. KDL backtraces:
+  main thread: _kern_read on the control connection, in
+    wire_client_receive_packets_done() (static; the KDL "nearest" symbol
+    shows wire_client_send_client_starting), from wire_client_next_event().
+    The client has sent PACKETS_START for "+1.000 < udp(1000)" and waits
+    for the server's PACKETS_DONE, which never comes: the server side is
+    stuck (or never injected the datagram), before recvfrom() runs.
+  "packetdrill pthread": idle (pthread_cond_wait), as before.
+- So a different cause from the TCP cleanup race (which is why
+  --no_cleanup does not help). The server log is empty (server built
+  without DEBUG).
+Next: two-point capture (tap110i0 + VM 101) during a udp_server run to see
+  whether the datagram is injected at all, and a wire server built with
+  DEBUG (gdb/strace on VM 101 if needed) to see where it waits.
