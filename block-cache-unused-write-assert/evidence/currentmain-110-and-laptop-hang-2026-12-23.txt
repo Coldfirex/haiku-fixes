@@ -1,0 +1,1002 @@
+VM 110 x86_64, main 1de195b389 + block cache v3 (kernel 2621e84e, bfs fd180900, fat d9ca9897), bfslite on a 4 GiB BFS scratch + /boot, 3 runs.
+===== bc3x-fix1.out
+== fix1: kernel 2621e84e bfs fd180900 fat d9ca9897 loaded, 06:02:45
+checkfs /boot exit 0
+        524164 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+	files		477503
+	directories	34524
+	attributes	8083
+	attr. dirs	4007
+	indices		47
+	direct block runs		511816 (20.79 GiB)
+	indirect block runs		1922 (in 22 array blocks, 6.47 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+fix1: end after 21 min
+kernel 2621e84e
+        bfs   79.9 GiB  51.5 GiB QAM-P-W    36% /dev/disk/scsi/1/0/0/1  
+        bfs   79.9 GiB  58.7 GiB QAM-P-W    27% /dev/disk/scsi/1/2/0/1  
+scratch:  Total Blocks:    4.0 GiB (2097152 blocks)
+== filerace 06:05:36
+cp: error writing '/pwsoak/copy2': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy0': No space left on device
+BAD COPY in /pwsoak
+   pwsoak: skipped: 0;passed: 3: filerace (2) unlink (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: filerace (2) unlink (1);failed: 0;
+== hdd 06:10:50
+cp: error writing '/pwsoak/copy1': No space left on device
+BAD COPY in /pwsoak
+   pwsoak: skipped: 0;passed: 2: hdd (2);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 2: hdd (2);failed: 0;
+== meta 06:16:04
+   pwsoak: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+   pwsoak-boot: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+== mmapmix 06:21:10
+   pwsoak: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+unmounted after 1 tries
+after remount: same
+checkfs /pwsoak exit 0
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		5
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		56 (143.45 MiB)
+	indirect block runs		2 (in 1 array blocks, 17.69 MiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+unmounted after 1 tries
+checkfs /boot exit 0
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+	files		477518
+	directories	34525
+	attributes	8083
+	attr. dirs	4007
+	indices		47
+	direct block runs		511889 (20.81 GiB)
+	indirect block runs		2066 (in 28 array blocks, 6.58 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+copies 582 bad 3; busy lines 178688; panics 0
+SOAK-END
+===== bc3x-fix2.out
+== fix2: kernel 2621e84e bfs fd180900 fat d9ca9897 loaded, 06:28:37
+checkfs /boot exit 0
+        524174 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+	files		477513
+	directories	34524
+	attributes	8083
+	attr. dirs	4007
+	indices		47
+	direct block runs		511839 (20.75 GiB)
+	indirect block runs		1954 (in 24 array blocks, 6.49 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+fix2: panic after 18 min
+fix2: PANIC, capturing
+PANIC: ASSERT FAILED (../src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp:484): !fLargestValid || start + length <= fLargestStart || start > fLargestStart
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 17 "vnode undertaker" running on CPU 0
+stack trace for thread 17 "vnode undertaker"
+    kernel stack: 0xffffffff811cf000 to 0xffffffff811d4000
+frame                       caller             <image>:function + offset
+ 0 ffffffff811d3910 (+  32) ffffffff801756fb   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff811d3960 (+  80) ffffffff800c1110   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff811d39c0 (+  96) ffffffff800c2999   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff811d3a20 (+  96) ffffffff800c2d26   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff811d3b10 (+ 240) ffffffff800c3114   <kernel_x86_64> panic + 0xb4
+ 5 ffffffff811d3b90 (+ 128) ffffffff81587dd9   <bfs> AllocationGroup::Free[clone .localalias] (Transaction&, unsigned short, int) + 0x289
+ 6 ffffffff811d3be0 (+  80) ffffffff81588d3f   <bfs> BlockAllocator::Free(Transaction&, block_run) + 0x9f
+ 7 ffffffff811d3c40 (+  96) ffffffff8159a4fe   <bfs> Inode::_FreeStreamArray[clone .localalias] (Transaction&, block_run*, unsigned int, long, long&, long&) + 0x11e
+ 8 ffffffff811d3ce0 (+ 160) ffffffff8159a7f0   <bfs> Inode::_ShrinkStream[clone .localalias] (Transaction&, long) + 0x270
+ 9 ffffffff811d3d20 (+  64) ffffffff8159a912   <bfs> Inode::SetFileSize[clone .localalias] (Transaction&, long) + 0x32
+10 ffffffff811d3ec0 (+ 416) ffffffff8159c6dd   <bfs> Inode::Free[clone .localalias] (Transaction&) + 0x15d
+11 ffffffff811d3f10 (+  80) ffffffff815aa202   <bfs> bfs_remove_vnode(fs_volume*, fs_vnode*, bool) + 0x82
+12 ffffffff811d3f60 (+  80) ffffffff801177c7   <kernel_x86_64> free_vnode(vnode*, bool) + 0x267
+13 ffffffff811d3fb0 (+  80) ffffffff801197a0   <kernel_x86_64> vnode_undertaker(void*) + 0x80
+14 ffffffff811d3fd0 (+  32) ffffffff80097f58   <kernel_x86_64> common_thread_entry(void*) + 0x38
+15 0000000000000000 (+   0) ffffffff811d3fe0   161:vnode undertaker_17_kstack@0xffffffff811cf000 + 0x4fe0
+kdebug> bt
+stack trace for thread 17 "vnode undertaker"
+    kernel stack: 0xffffffff811cf000 to 0xffffffff811d4000
+frame                       caller             <image>:function + offset
+ 0 ffffffff811d3680 (+  32) ffffffff800c4239   <kernel_x86_64> invoke_command_trampoline(void*) + 0x19
+ 1 ffffffff811d36a0 (+  32) ffffffff801756fb   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 2 ffffffff811d36f0 (+  80) ffffffff800c1110   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 3 ffffffff811d3750 (+  96) ffffffff800c4488   <kernel_x86_64> invoke_debugger_command + 0xe8
+ 4 ffffffff811d37a0 (+  80) ffffffff800c4620   <kernel_x86_64> invoke_pipe_segment(debugger_command_pipe*, int, char*) + 0x100
+ 5 ffffffff811d37f0 (+  80) ffffffff800c473c   <kernel_x86_64> invoke_debugger_command_pipe + 0x9c
+ 6 ffffffff811d3830 (+  64) ffffffff800c6a46   <kernel_x86_64> ExpressionParser::_ParseCommandPipe(int&) + 0x1e6
+ 7 ffffffff811d3870 (+  64) ffffffff800c7e9a   <kernel_x86_64> ExpressionParser::EvaluateCommand(char const*, int&) + 0x2ba
+ 8 ffffffff811d3960 (+ 240) ffffffff800c864f   <kernel_x86_64> evaluate_debug_command + 0x12f
+ 9 ffffffff811d39c0 (+  96) ffffffff800c2a48   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x278
+10 ffffffff811d3a20 (+  96) ffffffff800c2d26   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+11 ffffffff811d3b10 (+ 240) ffffffff800c3114   <kernel_x86_64> panic + 0xb4
+12 ffffffff811d3b90 (+ 128) ffffffff81587dd9   <bfs> AllocationGroup::Free[clone .localalias] (Transaction&, unsigned short, int) + 0x289
+13 ffffffff811d3be0 (+  80) ffffffff81588d3f   <bfs> BlockAllocator::Free(Transaction&, block_run) + 0x9f
+14 ffffffff811d3c40 (+  96) ffffffff8159a4fe   <bfs> Inode::_FreeStreamArray[clone .localalias] (Transaction&, block_run*, unsigned int, long, long&, long&) + 0x11e
+15 ffffffff811d3ce0 (+ 160) ffffffff8159a7f0   <bfs> Inode::_ShrinkStream[clone .localalias] (Transaction&, long) + 0x270
+16 ffffffff811d3d20 (+  64) ffffffff8159a912   <bfs> Inode::SetFileSize[clone .localalias] (Transaction&, long) + 0x32
+17 ffffffff811d3ec0 (+ 416) ffffffff8159c6dd   <bfs> Inode::Free[clone .localalias] (Transaction&) + 0x15d
+18 ffffffff811d3f10 (+  80) ffffffff815aa202   <bfs> bfs_remove_vnode(fs_volume*, fs_vnode*, bool) + 0x82
+checkfs /boot exit 0
+        524184 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	897201 blocks could be freed
+	files		477522
+	directories	34525
+	attributes	8083
+	attr. dirs	4007
+	indices		47
+	direct block runs		511937 (20.84 GiB)
+	indirect block runs		2101 (in 32 array blocks, 6.62 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+===== bc3x-fix3.out
+== fix3: kernel 2621e84e bfs fd180900 fat d9ca9897 loaded, 06:57:20
+checkfs /boot exit 0
+        524184 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	897201 blocks could be freed
+	files		477522
+	directories	34525
+	attributes	8083
+	attr. dirs	4007
+	indices		47
+	direct block runs		511937 (20.84 GiB)
+	indirect block runs		2102 (in 32 array blocks, 6.62 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+fix3: hang after 6 min
+fix3: HANG, capturing
+ 127203 vnode 8:1576031 is busy!
+ 121124 vnode 8:1573173 is busy!
+   3074 vnode 8:1578602 is busy!
+   1984 vnode 3:8216780 is busy!
+   1442 vnode 8:1575312 is busy!
+ahci: sg_memcpy phyAddr 0x21f4a580, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+ahci: sg_memcpy phyAddr 0x21f4a4f0, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21f4a3f0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21f4a580, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21f4a3f0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x21f4a580, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+identify(55, 0xffffffff9e683980)
+raw_command: 
+ahci: AHCIPort::ScsiExecuteRequest port 0 unsupported request opcode 0x43
+ahci: sg_memcpy phyAddr 0x216a28a0, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x216a27a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x216a2930, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x216a27a0, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x216a2930, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+ahci: sg_memcpy phyAddr 0x216a2820, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x216a2720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x216a28b0, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x216a2720, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x216a28b0, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+bfs: mounted "PWSOAK" (root node at 524288, device = /dev/disk/scsi/0/0/0/raw)
+slab memory manager: created area 0xfffffff03b001000 (41092)
+bfs: inode at -2119672632 requested!
+slab memory manager: created area 0xfffffff03b801000 (42283)
+bfs: bfs_lookup:663: Device/File/Resource busy
+bfs: inode at -2119549752 requested!
+bfs: inode at -2120819512 requested!
+bfs: inode at -2120319800 requested!
+bfs: inode at -2120012600 requested!
+bfs: inode at -2120319800 requested!
+bfs: inode at -2119549752 requested!
+slab memory manager: created area 0xfffffff03c001000 (42284)
+slab memory manager: created area 0xfffffff03c801000 (43713)
+IPv4::getsockopt(): get unknown option: 1
+IPv4::getsockopt(): get unknown option: 1
+slab memory manager: created area 0xfffffff03d001000 (47790)
+slab memory manager: created area 0xfffffff03d801000 (49986)
+Last message repeated 3 times.
+Last message repeated 2 times.
+Keyboard Requested Halt.
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 2 "idle thread 2" running on CPU 1
+kdebug> threads | grep -v uhci | grep -v ehci | grep -v acpi | grep -v dpc
+thread                 id  state     wait for  object              cpu pri  stack              team  name
+0xffffffff801fd240      1  ready     -                               -   0  0xffffffff81001000    1  idle thread 1
+0xffffffff801fe0c0      2  running   -                               1   0  0xffffffff81aca000    1  idle thread 2
+0xffffffff824d0000      3  waiting   cvar:unde 0xffffffff801fd1a0    -  15  0xffffffff81189000    1  thread undertaker
+0xffffffff824d0e80      4  waiting   sem       9                     -   5  0xffffffff8118e000    1  kernel daemon
+0xffffffff824d1d00      5  waiting   sem       13                    -   5  0xffffffff81193000    1  resource resizer
+0xffffffff824d4880      8  waiting   cvar      0xffffffff8024d480    -   1  0xffffffff811a2000    1  page scrubber
+0xffffffff824d5700      9  waiting   cvar:pgwr 0xffffffff8024d5a0    -  11  0xffffffff811a7000    1  page writer: default
+0xffffffff824d6580     10  waiting   cvar:page 0xffffffff8024d428    -  10  0xffffffff811ac000    1  page daemon
+0xffffffff824d7400     11  waiting   cvar:obje 0xffffffff8024d320    - 110  0xffffffff811b1000    1  object cache resizer
+0xffffffff824d8280     12  waiting   sem       38                    -   5  0xffffffff811b6000    1  low resource manager
+0xffffffff824d9100     13  waiting   sem       42                    -   5  0xffffffff811bb000    1  oom killer notifier
+0xffffffff824dcb00     17  waiting   mutex     0xffffffff8213f508    -  10  0xffffffff811cf000    1  vnode undertaker
+0xffffffff824dd980     18  waiting   sem       58                    -   5  0xffffffff811d4000    1  block notifier/writer
+0xffffffff80980040     20  waiting   sem       65                    -   5  0xffffffff812de000    1  usb explore
+0xffffffff809c8300     46  zzz                                       -  10  0xffffffff81370000    1  media checker
+0xffffffff809c9180     47  waiting   sem       206                   -  20  0xffffffff81375000    1  scsi_bus_service
+0xffffffff809ca000     48  waiting   sem       265                   -  20  0xffffffff8137a000    1  scsi_bus_service
+0xffffffff809cae80     49  waiting   cvar:I/O  0xffffffff80a39268    -  12  0xffffffff8137f000    1  scsi scheduler 1
+0xffffffff809cbd00     50  waiting   cvar:I/O  0xffffffff80a392c8    -  12  0xffffffff81384000    1  scsi notifier 1
+0xffffffff809ccb80     51  running   -                               0  11  0xffffffff81389000    1  page writer: /dev/disk/scsi/0/0
+0xffffffff809cda00     52  waiting   cvar:I/O  0xffffffff80a395e8    -  12  0xffffffff8138e000    1  scsi scheduler 2
+0xffffffff809ce880     53  waiting   mutex     0xffffffff8213f508    -  12  0xffffffff81393000    1  scsi notifier 2
+0xffffffff80c200c0     54  waiting   cvar:page 0xffffffff8136ff50    -  11  0xffffffff8136b000    1  page writer: /dev/disk/scsi/1/0
+0xffffffff80c20f40     55  waiting   cvar:pgwr 0xffffffff8213ebe0    -  11  0xffffffff81ae3000    1  page writer: /dev/disk/scsi/1/1
+0xffffffff80c21dc0     56  waiting   cvar:I/O  0xffffffff80a397a8    -  12  0xffffffff8026b000    1  scsi scheduler 3
+0xffffffff80c22c40     57  waiting   cvar:I/O  0xffffffff80a39808    -  12  0xffffffff8ab97000    1  scsi notifier 3
+0xffffffff80c23ac0     58  waiting   cvar:pgwr 0xffffffff8213ec80    -  11  0xffffffff81ae8000    1  page writer: /dev/disk/scsi/1/2
+0xffffffff80c2aec0     66  waiting   sem       476                   -  10  0xffffffff8aba6000    1  bfs log flusher
+0xffffffff80c274c0     72  waiting   sem       533                   -  10  0xffffffff80270000    1  run_on_exit_loop
+0xffffffff80c26640     73  waiting   sem       537                   -  10  0xffffffff8ab9c000    1  invalidate_loop
+0xffffffff80c257c0     74  waiting   cvar:port 0xffffffff820535f8    -  10  0xffffffff81aed000   74  launch_daemon
+0xffffffff80c2da40     75  waiting   sem       554                   -  10  0xffffffff80275000   74  main worker
+0xffffffff9dac0100     79  waiting   cvar:port 0xffffffff9d465880    -  10  0xffffffff81af7000   79  mount_server
+0xffffffff9dac0f80     80  waiting   cvar:port 0xffffffff8206c860    -  10  0xffffffff8027f000   80  debug_server
+0xffffffff9dac2c80     82  waiting   cvar:port 0xffffffff9d47d9c8    -  10  0xffffffff81afc000   82  net_server
+0xffffffff9dac3b00     83  waiting   cvar:port 0xffffffff82054730    -  10  0xffffffff80284000   83  package_daemon
+0xffffffff9dac4980     84  waiting   cvar:port 0xffffffff9d47db08    -  10  0xffffffff811d9000   84  power_daemon
+0xffffffff9dac5800     85  waiting   cvar:port 0xffffffff9d465b00    -  11  0xffffffff81abf000   85  roster
+0xffffffff9dac6680     86  waiting   cvar:port 0xffffffff9d47d888    -  10  0xffffffff817d4000   86  syslog_daemon
+0xffffffff9dac7500     87  zzz                                       -  11  0xffffffff81624000   85  message deliverer
+0xffffffff9dac8380     88  waiting   sem       649                   -  16  0xffffffff815e1000   85  timer_thread
+0xffffffff9dac9200     89  waiting   cvar:port 0xffffffff9d4659c0    -  11  0xffffffff817d9000   85  authentication manager
+0xffffffff9daca080     90  waiting   cvar:port 0xffffffff9d47dc48    -  10  0xffffffff81629000   90  launch_daemon
+0xffffffff9dacaf00     91  waiting   cvar:port 0xffffffff9d6c5750    -  10  0xffffffff8162e000   85  main_mime
+0xffffffff9dacbd80     92  waiting   sem       674                   -  15  0xffffffff81633000   85  messaging command processor
+0xffffffff9dbc0fc0     97  waiting   cvar:port 0xffffffff9d465d80    -  10  0xffffffff815eb000   80  kernel listener
+0xffffffff9dbc1e40     98  waiting   cvar:umtx 0xffffffff9d60b6c0    -  10  0xffffffff815f0000   83  job runner
+0xffffffff9dbc49c0    101  waiting   cvar:port 0xffffffff82053238    -  10  0xffffffff815ff000   82  PathMonitor looper
+0xffffffff9dbc0140    103  waiting   mutex     0xffffffff8213f508    -  10  0xffffffff817e3000   86  daemon
+0xffffffff80c2e8c0    104  ready     -                               -   5  0xffffffff817e8000    1  syslog sender
+0xffffffff9daccc00    105  waiting   sem       733                   -  10  0xffffffff817ed000   90  main worker
+0xffffffff9dbc66c0    107  waiting   cvar:port 0xffffffff9d6c54d0    -  20  0xffffffff817f7000    1  BT Kernel RX assembly thread
+0xffffffff9dbca0c0    112  waiting   sem       766                   -  10  0xffffffff81850000    1  net timer
+0xffffffff9dbcaf40    113  waiting   sem       771                   -  15  0xffffffff81855000    1  loop consumer
+0xffffffff9dbcbdc0    114  waiting   sem       791                   -  10  0xffffffff8185a000    1  bfs log flusher
+0xffffffff80c291c0    116  waiting   cvar:port 0xffffffff9d6f9270    -  10  0xffffffff81864000  116  media_server
+0xffffffff9dbc3b40    137  waiting   sem       896                   -  10  0xffffffff8187d000   84  _power_daemon_event_loop_
+0xffffffff80c2cbc0    149  waiting   cvar:port 0xffffffff8b6d9358    -  10  0xffffffff814dc000  149  app_server
+0xffffffff9dfb8400    155  waiting   cvar:port 0xffffffff9d6dd9e8    -  20  0xffffffff81604000  149  DMT is here for you, eventually
+0xffffffff9dbce940    160  waiting   cvar:port 0xffffffff9e0384f8    -  10  0xffffffff8027a000  160  Tracker
+0xffffffff9dbc9240    161  waiting   cvar:port 0xffffffff9d6f9c70    -  10  0xffffffff8117e000  161  Deskbar
+0xffffffff9dbc7540    165  waiting   cvar:port 0xffffffff9e0388b8    -  10  0xffffffff81878000  149  GlobalFontManager
+0xffffffff9dfb0180    166  waiting   sem       1057                  -  15  0xffffffff81887000    1  /dev/net/virtio/0 consumer
+0xffffffff9dfb3b80    167  waiting   sem       1056                  -   5  0xffffffff8188c000    1  ethernet link state checker
+0xffffffff9dfb9280    168  waiting   sem       1073                  -  90  0xffffffff81891000    1  /dev/net/virtio/0 reader
+0xffffffff9dfba100    169  waiting   cvar:port 0xffffffff9e048140    -  10  0xffffffff81896000   82  /dev/net/virtio/0
+0xffffffff9dace900    171  waiting   cvar:port 0xffffffff9d47d778    -  10  0xffffffff818a5000   82  SLAAC
+0xffffffff9dfbaf80    172  waiting   sem       17024                 -  10  0xffffffff817f2000   82  DHCPv6
+0xffffffff9dfbbe00    173  waiting   sem       17008                 -  10  0xffffffff818a0000  173  sshd
+0xffffffff9dfbcc80    174  waiting   sem       1197                  -  10  0xffffffff818aa000   82  services listener
+0xffffffff9dbc5840    177  zzz                                       -  15  0xffffffff818af000    1  virtio_gpu update
+0xffffffff9dfbdb00    178  waiting   cvar:port 0xffffffff9d6ca9d8    -  10  0xffffffff817fc000  149  screen manager
+0xffffffff9dfb6700    184  waiting   cvar:port 0xffffffff9d6dd3a8    -  20  0xffffffff8186e000  184  input_server
+0xffffffff9dfb1000    186  waiting   sem       1353                  -  20  0xffffffff81638000  149  parallel rows
+0xffffffff9dbc83c0    187  waiting   cvar:port 0xffffffff9e038db8    -  15  0xffffffff81873000  149  d:0:baron
+0xffffffff9dbccc40    189  waiting   cvar:port 0xffffffff82054870    -  15  0xffffffff81882000  149  a:116:x-vnd.Be.media-server
+0xffffffff80c28340    190  waiting   cvar:port 0xffffffff9d6ddc68    -  15  0xffffffff8185f000  149  a:160:x-vnd.Be-TRAK
+0xffffffff80c24940    191  waiting   cvar:port 0xffffffff9e06b8d0    -  15  0xffffffff8aba1000  149  a:161:x-vnd.Be-TSKB
+0xffffffff9dfbe980    192  waiting   cvar:port 0xffffffff9e05d3c8    -  15  0xffffffff8189b000  149  a:84:x-vnd.Haiku-powermanagemen
+0xffffffff9e4001c0    193  waiting   cvar:port 0xffffffff9d6f9db0    -  15  0xffffffff818b4000  149  a:80:x-vnd.Haiku-debug_server
+0xffffffff9e401040    194  waiting   cvar:port 0xffffffff9e06b3d0    -  15  0xffffffff814d7000  149  a:82:x-vnd.haiku-net_server
+0xffffffff9e401ec0    195  waiting   cvar:port 0xffffffff9e05dc88    -  15  0xffffffff8abab000  149  a:83:x-vnd.haiku-package_daemon
+0xffffffff9e402d40    196  waiting   cvar:port 0xffffffff9e05da08    -  15  0xffffffff81af2000  149  a:86:x-vnd.Haiku-SystemLogger
+0xffffffff9e403bc0    197  waiting   cvar:port 0xffffffff9e06bf10    -  15  0xffffffff815f5000  149  a:184:x-vnd.Be-input_server
+0xffffffff9e404a40    198  waiting   sem       1457                  -  19  0xffffffff8163d000  116  notification broadcast
+0xffffffff9e406740    200  waiting   cvar:port 0xffffffff9e05d288    - 103  0xffffffff815fa000  184  _input_server_event_loop_
+0xffffffff9dac1e00    202  waiting   cvar:port 0xffffffff9d6c5610    -  10  0xffffffff81846000  160  launch looper
+0xffffffff9e408440    203  waiting   cvar:port 0xffffffff9d6f99f0    -  15  0xffffffff81841000  149  w:160:Desktop
+0xffffffff9e4092c0    204  waiting   cvar:port 0xffffffff9e06bb50    -  15  0xffffffff802b6000  160  w>Desktop
+0xffffffff9e40a140    205  waiting   cvar:port 0xffffffff9d465100    - 105  0xffffffff814fb000  116  media_server control
+0xffffffff9e40ccc0    208  waiting   cvar:port 0xffffffff9d6dd268    -  15  0xffffffff8150a000  149  w:161:Deskbar
+0xffffffff9e40e9c0    211  waiting   cvar:port 0xffffffff820679a8    -  10  0xffffffff81519000  211  media_addon_server
+0xffffffff9e420200    212  waiting   cvar:port 0xffffffff9d6d53a0    -  10  0xffffffff81742000  184  AddOnMonitor
+0xffffffff9dfb7580    213  waiting   cvar:port 0xffffffff9e05db48    -  90  0xffffffff81747000  149  event loop
+0xffffffff9dfb2d00    214  waiting   sem       1547                  -  95  0xffffffff8174c000  149  cursor loop
+0xffffffff9dfb4a00    216  waiting   sem       1567                  -  20  0xffffffff81756000    1  ps2 service
+0xffffffff80c2a040    220  waiting   cvar:port 0xffffffff9e2a4518    -  15  0xffffffff8176a000  149  a:211:x-vnd.Be.addon-host
+0xffffffff9e4075c0    221  waiting   cvar:port 0xffffffff9e048a00    -  10  0xffffffff81869000  184  PathMonitor looper
+0xffffffff9e423c00    223  waiting   cvar:port 0xffffffff9e06b510    -  20  0xffffffff81500000  211  _BMediaRoster_
+0xffffffff9e426780    226  waiting   cvar:port 0xffffffff9d6d5760    -  12  0xffffffff8176f000  211  media_addon_server control
+0xffffffff9e427600    227  waiting   cvar:port 0xffffffff9e038c78    -  10  0xffffffff81774000  160  PathMonitor looper
+0xffffffff9e428480    228  waiting   cvar:hid  0xffffffff9d618960    - 104  0xffffffff81779000  184  USB Tablet 1 watcher
+0xffffffff9e429300    229  waiting   cvar:port 0xffffffff9e06b790    -  12  0xffffffff8177e000  211  System clock control
+0xffffffff9e42a180    230  waiting   sem       1662                  - 104  0xffffffff81783000  184  Extended PS/2 Mouse 1 watcher
+0xffffffff9e42cd00    233  waiting   sem       1682                  - 104  0xffffffff81792000  184  AT Keyboard 1 LEDs
+0xffffffff9e42db80    234  waiting   sem       1689                  - 104  0xffffffff81797000  184  AT Keyboard 1 watcher
+0xffffffff9e42ea00    235  waiting   cvar:port 0xffffffff9e2a4a18    -  20  0xffffffff8179c000  116  _BMediaRoster_
+0xffffffff9e430240    236  waiting   cvar:port 0xffffffff9e05d788    -  20  0xffffffff817a1000  161  _BMediaRoster_
+0xffffffff9dbc2cc0    237  zzz                                       -   5  0xffffffff817a6000  161  Expando Window Watcher
+0xffffffff824de800    238  waiting   cvar:port 0xffffffff9e2b17a0    -  10  0xffffffff817ab000  184  Shortcuts map watcher
+0xffffffff9dfb1e80    239  waiting   cvar:port 0xffffffff9e2b1b60    -  10  0xffffffff817b0000  184  Shortcuts commands executor
+0xffffffff9dfb5880    240  waiting   cvar:port 0xffffffff9e2b1de0    -   5  0xffffffff817b5000  184  screensaver controller
+0xffffffff9e40afc0    243  waiting   cvar:port 0xffffffff9e2b12a0    -  15  0xffffffff815e6000  149  w:161:Twitcher
+0xffffffff9e40db40    244  waiting   cvar:port 0xffffffff9e2997a8    -  15  0xffffffff81751000  149  w:161:offscreen
+0xffffffff809c7480    245  waiting   cvar:port 0xffffffff9e2a48d8    -  15  0xffffffff8175b000  161  w>Twitcher
+0xffffffff9dbcdac0    246  waiting   cvar:port 0xffffffff82053af8    -  15  0xffffffff81760000  161  w>Deskbar
+0xffffffff80c2bd40    247  waiting   cvar:port 0xffffffff9e299528    -  20  0xffffffff81765000  160  _BMediaRoster_
+0xffffffff9e421f00    248  waiting   sem       1792                  -  20  0xffffffff817de000  160  source refresh
+0xffffffff9e421080    249  waiting   cvar:port 0xffffffff9e299b68    -  15  0xffffffff8150f000  149  w:160:offscreen
+0xffffffff9dacda80    250  waiting   sem       1810                  -  20  0xffffffff81514000  160  source refresh
+0xffffffff9e422d80    251  waiting   cvar:port 0xffffffff9e299ca8    -  15  0xffffffff819a7000  149  w:160:offscreen
+0xffffffff9e424a80    253  waiting   cvar:port 0xffffffff9e295530    -  15  0xffffffff819b1000  149  w:160:Tracker status
+0xffffffff9e432dc0    254  waiting   cvar:port 0xffffffff9e299de8    -  15  0xffffffff819b6000  160  w>Tracker status
+0xffffffff9e4367c0    259  waiting   cvar:port 0xffffffff9e048dc0    -   5  0xffffffff819cf000  160  TrashWatcher
+0xffffffff9e437640    260  waiting   cvar:port 0xffffffff9e2957b0    -   5  0xffffffff819d4000  160  ClipboardRefsWatcher
+0xffffffff9e439340    262  zzz                                       -   5  0xffffffff819de000  160  TrackerTaskLoop
+0xffffffff9e43b040    264  waiting   cvar:port 0xffffffff9e2a4298    -  15  0xffffffff819e8000  149  w:160:home
+0xffffffff9e43bec0    265  waiting   cvar:port 0xffffffff9e2a4b58    -  15  0xffffffff819ed000  160  w>home
+0xffffffff9e43cd40    266  waiting   cvar:port 0xffffffff9e295670    -  15  0xffffffff819f2000  149  w:160:wptest
+0xffffffff9e43dbc0    267  waiting   cvar:port 0xffffffff9e2a43d8    -  15  0xffffffff819f7000  160  w>wptest
+0xffffffff9e43ea40    268  waiting   cvar:port 0xffffffff9e2b1520    -  15  0xffffffff8178d000  149  w:160:reload
+0xffffffff9e460280    269  waiting   cvar:port 0xffffffff9e2b1a20    -  15  0xffffffff817ba000  160  w>reload
+0xffffffff9e425900    310  waiting   cvar:port 0xffffffff9e2a4dd8    - 120  0xffffffff81a1f000  211  Audio Mixer control
+0xffffffff9e42be80    466  waiting   cvar:team 0xffffffff9e120150    -  10  0xffffffff81505000  466  bash
+0xffffffff9e435940    473  waiting   sem       3426                  -  10  0xffffffff819ac000    1  bfs log flusher
+0xffffffff9e46b080    479  waiting   sem       3467                  -  10  0xffffffff81a01000    1  bfs log flusher
+0xffffffff9e4058c0    493  waiting   cvar:team 0xffffffff9e129750    -  10  0xffffffff81a42000  493  stress-ng
+0xffffffff9e462e00    496  waiting   cvar:team 0xffffffff9e124750    -  10  0xffffffff819d9000  496  stress-ng
+0xffffffff9e43a1c0    501  waiting   mutex     0xffffffff8213f508    -  10  0xffffffff81a38000  501  stress-ng
+0xffffffff9e4384c0    502  waiting   mutex     0xffffffff8213f508    -  10  0xffffffff819ca000  502  stress-ng
+0xffffffff9e463c80    503  waiting   mutex     0xffffffff8213f508    -  10  0xffffffff81969000  503  stress-ng
+0xffffffff9e467680    504  waiting   cvar:I/O  0xffffffff81a288f0    -  10  0xffffffff81a24000  504  stress-ng
+0xffffffff9e433c40    506  waiting   mutex     0xffffffff8213f508    -  10  0xffffffff81a06000  506  stress-ng
+0xffffffff9e46dc00    507  waiting   cvar:I/O  0xffffffff81a143f0    -  10  0xffffffff81a10000  507  stress-ng
+0xffffffff9e46ea80    509  waiting   mutex     0xffffffff8213f508    -  10  0xffffffff819e3000  509  stress-ng
+0xfffffff0390502c0    510  waiting   mutex     0xffffffff8213f508    -  10  0xffffffff81a1a000  510  stress-ng
+0xfffffff039051140    511  waiting   mutex     0xffffffff8213f508    -  10  0xffffffff81a2e000  511  stress-ng
+0xfffffff039051fc0    512  waiting   cvar:I/O  0xffffffff81a19dc0    -  10  0xffffffff81a15000  512  stress-ng
+0xfffffff039052e40    513  waiting   mutex     0xffffffff8213f508    -  10  0xffffffff81a29000  513  stress-ng
+0xfffffff039056840    517  waiting   mutex     0xffffffff8213f508    -  10  0xffffffff819c5000  517  stress-ng
+0xfffffff0390576c0    518  waiting   mutex     0xffffffff8213f508    -  10  0xffffffff81a68000  518  stress-ng
+0xfffffff039058540    519  waiting   mutex     0xffffffff8213f508    -  10  0xffffffff819c0000  519  stress-ng
+0xfffffff03905eac0    526  waiting   mutex     0xffffffff8213f508    -  10  0xffffffff81a72000  526  stress-ng
+0xfffffff03a8c0300    527  waiting   mutex     0xffffffff8213f508    -  10  0xffffffff81a81000  527  stress-ng
+0xfffffff03a8c1180    528  waiting   mutex     0xffffffff8213f508    -  10  0xffffffff81a86000  528  stress-ng
+0xfffffff03a8c2e80    530  waiting   cvar:pguq 0xffffffff8024d680    -  10  0xffffffff81a95000  530  stress-ng
+0xfffffff03a8c4b80    532  waiting   mutex     0xffffffff8213f508    -  10  0xffffffff81a90000  532  stress-ng
+0xfffffff03a8c6880    534  waiting   mutex     0xffffffff8213f508    -  10  0xffffffff81a9a000  534  stress-ng
+0xfffffff03a8c7700    535  waiting   mutex     0xffffffff8213f508    -  10  0xffffffff81a9f000  535  stress-ng
+0xffffffff9e42b000    694  waiting   rwlock    0xfffffff03cf0cc40    -  10  0xffffffffa1611000  694  stress-ng
+0xffffffff9e465980    705  waiting   cvar:I/O  0xffffffffa163ddc0    -  10  0xffffffffa1639000  705  stress-ng
+0xfffffff03ab72ec0    706  waiting   cvar:I/O  0xffffffffa16568f0    -  10  0xffffffffa1652000  706  stress-ng
+0xfffffff03a8ceb00    709  waiting   rwlock    0xfffffff03b8d4240    -  10  0xffffffffa15da000  709  stress-ng
+0xffffffff9e466800    722  waiting   cvar:I/O  0xffffffffa15f29f0    -  10  0xffffffffa15ee000  722  sync
+0xffffffff9e46a200    723  waiting   cvar:I/O  0xffffffffa15c0190    -  10  0xffffffffa15bc000  723  sshd
+0xffffffff9e46cd80    725  waiting   other     0xffffffff83081e40    -  10  0xffffffffa15f8000  725  sshd
+0xffffffff9e461f80    726  waiting   other     0xffffffff83081e40    -  10  0xffffffffa15cb000  726  sshd
+0xffffffff9e461100    727  waiting   other     0xffffffff83081e40    -  10  0xffffffff81a47000  727  sshd
+kdebug>  12
+expected command or assignment, at position: 1, in command line:  12
+kdebug> bt 17
+stack trace for thread 17 "vnode undertaker"
+    kernel stack: 0xffffffff811cf000 to 0xffffffff811d4000
+frame                       caller             <image>:function + offset
+ 0 ffffffff811d3db0 (+ 144) ffffffff800ac6ad   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff811d3de0 (+  48) ffffffff800953d6   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff811d3e40 (+  96) ffffffff800a6051   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0xd1
+ 3 ffffffff811d3e60 (+  32) ffffffff800a6277   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff811d3ea0 (+  64) ffffffff8159fad3   <bfs> Journal::Lock[clone .localalias] (Transaction*, bool) + 0x23
+ 5 ffffffff811d3ec0 (+  32) ffffffff815a0d38   <bfs> Transaction::Start(Volume*, long) + 0x38
+ 6 ffffffff811d3f10 (+  80) ffffffff815aa1dd   <bfs> bfs_remove_vnode(fs_volume*, fs_vnode*, bool) + 0x5d
+ 7 ffffffff811d3f60 (+  80) ffffffff801177c7   <kernel_x86_64> free_vnode(vnode*, bool) + 0x267
+ 8 ffffffff811d3fb0 (+  80) ffffffff801197a0   <kernel_x86_64> vnode_undertaker(void*) + 0x80
+ 9 ffffffff811d3fd0 (+  32) ffffffff80097f58   <kernel_x86_64> common_thread_entry(void*) + 0x38
+10 0000000000000000 (+   0) ffffffff811d3fe0   161:vnode undertaker_17_kstack@0xffffffff811cf000 + 0x4fe0
+kdebug> bt 50
+stack trace for thread 50 "scsi notifier 1"
+    kernel stack: 0xffffffff81384000 to 0xffffffff81389000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81388eb0 (+ 144) ffffffff800ac6ad   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff81388ee0 (+  48) ffffffff800953d6   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff81388f40 (+  96) ffffffff800608b9   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0xc9
+ 3 ffffffff81388fb0 (+ 112) ffffffff800f2fbc   <kernel_x86_64> IOSchedulerSimple::_RequestNotifier() + 0x17c
+ 4 ffffffff81388fd0 (+  32) ffffffff80097f58   <kernel_x86_64> common_thread_entry(void*) + 0x38
+ 5 0000000000000000 (+   0) ffffffff81388fe0   262:scsi notifier 1_50_kstack@0xffffffff81384000 + 0x4fe0
+kdebug> bt 53
+stack trace for thread 53 "scsi notifier 2"
+    kernel stack: 0xffffffff81393000 to 0xffffffff81398000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81397ba0 (+ 144) ffffffff800ac6ad   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff81397bd0 (+  48) ffffffff800953d6   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff81397c30 (+  96) ffffffff800a6051   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0xd1
+ 3 ffffffff81397c50 (+  32) ffffffff800a6277   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff81397c90 (+  64) ffffffff8159fad3   <bfs> Journal::Lock[clone .localalias] (Transaction*, bool) + 0x23
+ 5 ffffffff81397cb0 (+  32) ffffffff815a0d38   <bfs> Transaction::Start(Volume*, long) + 0x38
+ 6 ffffffff81397d00 (+  80) ffffffff815aa1dd   <bfs> bfs_remove_vnode(fs_volume*, fs_vnode*, bool) + 0x5d
+ 7 ffffffff81397d50 (+  80) ffffffff801177c7   <kernel_x86_64> free_vnode(vnode*, bool) + 0x267
+ 8 ffffffff81397db0 (+  96) ffffffff80119046   <kernel_x86_64> dec_vnode_ref_count[clone .isra.0] (vnode*, bool, bool) + 0x446
+ 9 ffffffff81397de0 (+  48) ffffffff801222f0   <kernel_x86_64> put_vnode + 0xa0
+10 ffffffff81397e00 (+  32) ffffffff815a8c8e   <bfs> iterative_io_finished_hook(void*, IORequest*, int, bool, unsigned long) + 0x2e
+11 ffffffff81397e40 (+  64) ffffffff801146e2   <kernel_x86_64> do_iterative_fd_io_finish(void*, IORequest*, int, bool, unsigned long) + 0x32
+12 ffffffff81397ec0 (+ 128) ffffffff800ef501   <kernel_x86_64> IORequest::NotifyFinished() + 0x151
+13 ffffffff81397f40 (+ 128) ffffffff800ef523   <kernel_x86_64> IORequest::NotifyFinished() + 0x173
+14 ffffffff81397fb0 (+ 112) ffffffff800f2edb   <kernel_x86_64> IOSchedulerSimple::_RequestNotifier() + 0x9b
+15 ffffffff81397fd0 (+  32) ffffffff80097f58   <kernel_x86_64> common_thread_entry(void*) + 0x38
+16 0000000000000000 (+   0) ffffffff81397fe0   265:scsi notifier 2_53_kstack@0xffffffff81393000 + 0x4fe0
+kdebug> bt 54
+stack trace for thread 54 "page writer: /dev/disk/scsi/1/0"
+    kernel stack: 0xffffffff8136b000 to 0xffffffff81370000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8136fd50 (+ 144) ffffffff800ac6ad   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff8136fd80 (+  48) ffffffff800953d6   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff8136fde0 (+  96) ffffffff800608b9   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0xc9
+ 3 ffffffff8136fe70 (+ 144) ffffffff80160b21   <kernel_x86_64> PageWriterRun::Go(unsigned int&, int&) + 0xa1
+ 4 ffffffff8136ffb0 (+ 320) ffffffff8016272f   <kernel_x86_64> ModifiedPageQueue::_PageWriter() + 0x65f
+ 5 ffffffff8136ffd0 (+  32) ffffffff80097f58   <kernel_x86_64> common_thread_entry(void*) + 0x38
+ 6 0000000000000000 (+   0) ffffffff8136ffe0   257:page writer: /dev/disk/scsi/1/0@0xffffffff8136b000 + 0x4fe0
+kdebug> bt 55
+stack trace for thread 55 "page writer: /dev/disk/scsi/1/1"
+    kernel stack: 0xffffffff81ae3000 to 0xffffffff81ae8000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81ae7dc0 (+ 144) ffffffff800ac6ad   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff81ae7e10 (+  80) ffffffff800954cf   <kernel_x86_64> thread_block_with_timeout + 0xdf
+ 2 ffffffff81ae7e70 (+  96) ffffffff8006092b   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0x13b
+ 3 ffffffff81ae7fb0 (+ 320) ffffffff80162a16   <kernel_x86_64> ModifiedPageQueue::_PageWriter() + 0x946
+ 4 ffffffff81ae7fd0 (+  32) ffffffff80097f58   <kernel_x86_64> common_thread_entry(void*) + 0x38
+ 5 0000000000000000 (+   0) ffffffff81ae7fe0   354:page writer: /dev/disk/scsi/1/1@0xffffffff81ae3000 + 0x4fe0
+kdebug> bt 57
+stack trace for thread 57 "scsi notifier 3"
+    kernel stack: 0xffffffff8ab97000 to 0xffffffff8ab9c000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8ab9beb0 (+ 144) ffffffff800ac6ad   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff8ab9bee0 (+  48) ffffffff800953d6   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff8ab9bf40 (+  96) ffffffff800608b9   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0xc9
+ 3 ffffffff8ab9bfb0 (+ 112) ffffffff800f2fbc   <kernel_x86_64> IOSchedulerSimple::_RequestNotifier() + 0x17c
+ 4 ffffffff8ab9bfd0 (+  32) ffffffff80097f58   <kernel_x86_64> common_thread_entry(void*) + 0x38
+ 5 0000000000000000 (+   0) ffffffff8ab9bfe0   356:scsi notifier 3_57_kstack@0xffffffff8ab97000 + 0x4fe0
+kdebug> bt 58
+stack trace for thread 58 "page writer: /dev/disk/scsi/1/2"
+    kernel stack: 0xffffffff81ae8000 to 0xffffffff81aed000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81aecdc0 (+ 144) ffffffff800ac6ad   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff81aece10 (+  80) ffffffff800954cf   <kernel_x86_64> thread_block_with_timeout + 0xdf
+ 2 ffffffff81aece70 (+  96) ffffffff8006092b   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0x13b
+ 3 ffffffff81aecfb0 (+ 320) ffffffff80162a16   <kernel_x86_64> ModifiedPageQueue::_PageWriter() + 0x946
+ 4 ffffffff81aecfd0 (+  32) ffffffff80097f58   <kernel_x86_64> common_thread_entry(void*) + 0x38
+ 5 0000000000000000 (+   0) ffffffff81aecfe0   357:page writer: /dev/disk/scsi/1/2@0xffffffff81ae8000 + 0x4fe0
+kdebug> bt 86
+stack trace for thread 86 "syslog_daemon"
+    kernel stack: 0xffffffff817d4000 to 0xffffffff817d9000
+      user stack: 0x00007f87269db000 to 0x00007f872a9db000
+frame                       caller             <image>:function + offset
+ 0 ffffffff817d8d90 (+ 144) ffffffff800ac6ad   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff817d8de0 (+  80) ffffffff800954cf   <kernel_x86_64> thread_block_with_timeout + 0xdf
+ 2 ffffffff817d8e40 (+  96) ffffffff8006092b   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0x13b
+ 3 ffffffff817d8ed0 (+ 144) ffffffff80076571   <kernel_x86_64> _get_port_message_info_etc + 0x121
+ 4 ffffffff817d8f20 (+  80) ffffffff80077759   <kernel_x86_64> _user_port_buffer_size_etc + 0x49
+ 5 ffffffff817d8f30 (+  16) ffffffff801776f8   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff817d8f30 (end = 0xffffffff817d8ff8)
+ rax 0xe4                  rbx 0x7f872a9dab90        rcx 0x18da592958c
+ rdx 0x7fffffffffffffff    rsi 0x8                   rdi 0x22
+ rbp 0x7f872a9daad0         r8 0x0                    r9 0x0
+ r10 0x7fffffffffffffff    r11 0x206                 r12 0x7fffffffffffffff
+ r13 0x7f872a9daae8        r14 0x7f872a9daae4        r15 0x7f872a9dab90
+ rip 0x18da592958c         rsp 0x7f872a9daa98     rflags 0x206
+ vector: 0x63, error code: 0x0
+ 6 00007f872a9daad0 (+   0) 0000018da592958c   </boot/system/lib/libroot.so> _kern_port_buffer_size_etc + 0x0c
+ 7 00007f872a9dab10 (+  64) 0000011f301692be   </boot/system/lib/libbe.so> BLooper::ReadMessageFromPort(long) + 0x1e
+ 8 00007f872a9dab60 (+  80) 0000011f3016a912   </boot/system/lib/libbe.so> BLooper::task_looper() + 0x62
+ 9 00007f872a9dab80 (+  32) 0000011f3015f3e1   </boot/system/lib/libbe.so> BApplication::Run() + 0x21
+10 00007f872a9dad70 (+ 496) 0000002f5897b765   </boot/system/servers/syslog_dae> main + 0x25
+11 00007f872a9dada0 (+  48) 0000002f5897b90e   </boot/system/servers/syslog_dae> _start + 0x3e
+12 00007f872a9dadd0 (+  48) 0000019385ef79a5   30704:runtime_loader_seg0rx@0x0000019385ee7000 + 0x109a5
+13 0000000000000000 (+   0) 00007f73000a6258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 9
+stack trace for thread 9 "page writer: default"
+    kernel stack: 0xffffffff811a7000 to 0xffffffff811ac000
+frame                       caller             <image>:function + offset
+ 0 ffffffff811abdc0 (+ 144) ffffffff800ac6ad   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff811abe10 (+  80) ffffffff800954cf   <kernel_x86_64> thread_block_with_timeout + 0xdf
+ 2 ffffffff811abe70 (+  96) ffffffff8006092b   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0x13b
+ 3 ffffffff811abfb0 (+ 320) ffffffff80162a16   <kernel_x86_64> ModifiedPageQueue::_PageWriter() + 0x946
+ 4 ffffffff811abfd0 (+  32) ffffffff80097f58   <kernel_x86_64> common_thread_entry(void*) + 0x38
+ 5 0000000000000000 (+   0) ffffffff811abfe0   153:page writer: default_9_kstack@0xffffffff811a7000 + 0x4fe0
+kdebug> mutex 0xffffffff8213f508
+mutex 0xffffffff8213f508:
+  name:            bfs journal
+  flags:           0x0
+  holder:          530
+  waiting threads: 518 532 501 527 526 103 511 510 513 506 528 517 509 535 53 503 534 502 519 17
+kdebug> bt 530
+stack trace for thread 530 "stress-ng"
+    kernel stack: 0xffffffff81a95000 to 0xffffffff81a9a000
+      user stack: 0x00007f84087c7000 to 0x00007f840c7c7000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81a99b70 (+ 144) ffffffff800ac6ad   <kernel_x86_64> reschedule(int) + 0x6ad
+ 1 ffffffff81a99ba0 (+  48) ffffffff800953d6   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff81a99c00 (+  96) ffffffff800608b9   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0xc9
+ 3 ffffffff81a99c80 (+ 128) ffffffff80162f4b   <kernel_x86_64> ModifiedPageQueue::WaitIfOverQuota(unsigned long, long, unsigned int) + 0xbb
+ 4 ffffffff81a99d60 (+ 224) ffffffff8005cb7e   <kernel_x86_64> do_cache_io(void*, void*, long, unsigned long, unsigned long*, bool) + 0x27e
+ 5 ffffffff81a99de0 (+ 128) ffffffff8005d589   <kernel_x86_64> cache_io(void*, void*, long, unsigned long, unsigned long*, bool) + 0x49
+ 6 ffffffff81a99e50 (+ 112) ffffffff8159acbd   <bfs> Inode::WriteAt[clone .localalias] (Transaction&, long, unsigned char const*, unsigned long*) + 0x31d
+ 7 ffffffff81a99ed0 (+ 128) ffffffff815aa6be   <bfs> bfs_write(fs_volume*, fs_vnode*, void*, long, void const*, unsigned long*) + 0xae
+===== laptop syslog of the 05:23 hang, non-'is busy' lines 04:00-05:59
+2026-12-23 05:08:02 KERN: vnode 3:20841090 is bus2026-12-23 05:08:02 KERN: y!
+2026-12-23 05:08:02 KERN: vnode 3:20841150 is b2026-12-23 05:08:02 KERN: usy!
+2026-12-23 05:08:02 KERN: vnode 3:20841090 is2026-12-23 05:08:03 KERN:  busy!
+2026-12-23 05:08:06 KERN: vnode 3:20841090 is bus2026-12-23 05:08:06 KERN: y!
+2026-12-23 05:08:06 KERN: vnode 3:20841150 is b2026-12-23 05:08:06 KERN: usy!
+2026-12-23 05:08:06 KERN: vnode 3:20841090 is2026-12-23 05:08:06 KERN:  busy!
+2026-12-23 05:08:08 KERN: vnode 3:20841090 is bus2026-12-23 05:08:08 KERN: y!
+2026-12-23 05:08:08 KERN: vnode 3:20841150 is b2026-12-23 05:08:08 KERN: usy!
+2026-12-23 05:08:08 KERN: vnode 3:20841090 is2026-12-23 05:08:08 KERN:  busy!
+2026-12-23 05:08:09 KERN: vnode 3:20841092026-12-23 05:08:09 AUTH 'sshd-session'[1360]: Accepted password for user from <lan-address> port 58116 ssh2
+2026-12-23 05:08:09 AUTH 'sshd-session'[1362]: Received disconnect from <lan-address> port 58116:11: disconnected by user
+2026-12-23 05:08:10 AUTH 'sshd-session'[1362]: Disconnected from user user <lan-address> port 58116
+2026-12-23 05:08:19 KERN: vnode 3:20841090 is bus2026-12-23 05:08:20 KERN: y!
+2026-12-23 05:08:20 KERN: vnode 3:20841150 is b2026-12-23 05:08:20 KERN: usy!
+2026-12-23 05:08:20 KERN: vnode 3:20841090 is2026-12-23 05:08:21 KERN:  busy!
+2026-12-23 05:08:31 KERN: vnode 3:20841090 is bus2026-12-23 05:08:32 KERN: y!
+2026-12-23 05:08:32 KERN: vnode 3:20841150 is b2026-12-23 05:08:32 KERN: usy!
+2026-12-23 05:08:32 KERN: vnode 3:20841090 is2026-12-23 05:08:33 KERN:  busy!
+2026-12-23 05:08:35 KERN: vnode 3:20841090 is bus2026-12-23 05:08:35 KERN: y!
+2026-12-23 05:08:35 KERN: vnode 3:20841150 is b2026-12-23 05:08:36 KERN: usy!
+2026-12-23 05:08:36 KERN: vnode 3:20841090 is2026-12-23 05:08:36 KERN:  busy!
+2026-12-23 05:08:44 KERN: vnode 3:20841090 is bus2026-12-23 05:08:44 KERN: y!
+2026-12-23 05:08:44 KERN: vnode 3:20841150 is b2026-12-23 05:08:44 KERN: usy!
+2026-12-23 05:08:44 KERN: vnode 3:20841090 is2026-12-23 05:08:44 KERN:  busy!
+2026-12-23 05:08:47 KERN: vnode 3:20841090 is bus2026-12-23 05:08:47 KERN: y!
+2026-12-23 05:08:47 KERN: vnode 3:20841150 is b2026-12-23 05:08:47 KERN: usy!
+2026-12-23 05:08:47 KERN: vnode 3:20841090 is2026-12-23 05:08:49 KERN:  busy!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119570232 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112353080 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119570232 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119795512 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112353080 requested!
+2026-12-23 05:08:49 KERN: slab memory manager: created area 0xfffffff091801000 (78832)
+2026-12-23 05:08:49 KERN: bfs: inode at -2119734072 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119570232 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119795512 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119570232 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:08:49 KERN: slab memory manager: created area 0xfffffff092001000 (79276)
+2026-12-23 05:08:49 KERN: bfs: inode at -2119775032 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112353080 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119570232 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119836472 requ2026-12-23 05:08:49 KERN: ested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119570232 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119795512 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119795512 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119795512 requested!
+2026-12-23 05:08:49 KERN: IPv4::getsockopt(): get unknown option: 1
+2026-12-23 05:08:49 KERN: slab memory manager: created area 0xfffffff092801000 (79862)
+2026-12-23 05:08:49 KERN: bfs: inode at -2119734072 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119734072 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119734072 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119795512 requested!
+2026-12-23 05:08:49 KERN: slab memory manager: created area 0xfffffff093001000 (81333)
+2026-12-23 05:08:49 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119795512 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119795512 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112353080 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119734072 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2119734072 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112353080 requested!
+2026-12-23 05:08:49 KERN: bfs: 2026-12-23 05:08:49 KERN: inode at -2112353080 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:08:49 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:08:52 KERN: bfs: inode at -2119795512 requested!
+2026-12-23 05:08:57 KERN: bfs: inode at -2119570232 requested!
+2026-12-23 05:08:57 KERN: bfs: 2026-12-23 05:08:57 KERN: inode at -2112475960 requested!
+2026-12-23 05:09:00 KERN: bfs: inode at -2119795512 requested!
+2026-12-23 05:09:00 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:09:00 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:09:00 KERN: bfs: inode at -2119795512 requested!
+2026-12-23 05:09:02 KERN: bfs: 2026-12-23 05:09:02 KERN: inode at -2112373560 requested!
+2026-12-23 05:09:02 KERN: bfs: inode at -2119795512 requested!
+2026-12-23 05:09:03 KERN: bfs: inode at -2119775032 requested!
+2026-12-23 05:09:04 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:09:04 KERN: bfs: inode at -2112353080 requested!
+2026-12-23 05:09:06 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:09:06 KERN: bfs: 2026-12-23 05:09:06 KERN: inode at -2119795512 requested!
+2026-12-23 05:09:07 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:09:08 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:09:08 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:09:08 KERN: bfs: 2026-12-23 05:09:08 KERN: inode at -2112373560 requested!
+2026-12-23 05:09:08 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:09:09 KERN: bfs: inode at -2112353080 requested!
+2026-12-23 05:09:10 KERN: IPv4::getsockopt(): get unknown option: 1
+2026-12-23 05:09:10 AUTH 'sshd-session'[1435]: Accepted password for user from <lan-address> port 58132 ssh2
+2026-12-23 05:09:10 AUTH 'sshd-session'[1437]: Received disconnect from <lan-address> port 58132:11: disconnected by user
+2026-12-23 05:09:10 AUTH 'sshd-session'[1437]: Disconnected from user user <lan-address> port 58132
+2026-12-23 05:09:13 KERN: bfs: inode at -2119775032 requested!
+2026-12-23 05:09:13 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:09:13 KERN: bfs: inode at -2119795512 requested!
+2026-12-23 05:09:14 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:09:17 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:09:19 KERN: bfs: inode at -2119570232 requested!
+2026-12-23 05:09:20 KERN: bfs: inode at -2119795512 requested!
+2026-12-23 05:09:20 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:09:22 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:09:23 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:09:26 KERN: bfs: 2026-12-23 05:09:26 KERN: inode at -2119775032 requested!
+2026-12-23 05:09:28 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:09:29 KERN: bfs: inode at -2119795512 requested!
+2026-12-23 05:09:29 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:09:30 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:09:31 KERN: bfs: inode at -2112353080 requested!
+2026-12-23 05:09:32 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:09:32 KERN: slab memory manager: created area 0xfffffff093801000 (84714)
+2026-12-23 05:09:33 KERN: bfs: inode at -2119734072 requested!
+2026-12-23 05:09:34 KERN: bfs: 2026-12-23 05:09:34 KERN: inode at -2112373560 requested!
+2026-12-23 05:09:34 KERN: bfs: 2026-12-23 05:09:34 KERN: inode at -2112475960 requested!
+2026-12-23 05:09:34 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:09:35 KERN: bfs: inode at -2119570232 requested!
+2026-12-23 05:09:37 KERN: bfs: inode at -2119734072 requested!
+2026-12-23 05:09:38 KERN: bfs: 2026-12-23 05:09:38 KERN: inode at -2119775032 requested!
+2026-12-23 05:09:40 KERN: bfs: 2026-12-23 05:09:40 KERN: inode at -2119775032 requested!
+2026-12-23 05:09:41 KERN: bfs: inode at -2119570232 requested!
+2026-12-23 05:09:41 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:09:43 KERN: bfs: inode at -2119570232 requested!
+2026-12-23 05:09:43 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:09:44 KERN: bfs: inode at -2112353080 requested!
+2026-12-23 05:09:44 KERN: bfs: inode at -2119570232 requested!
+2026-12-23 05:09:44 KERN: bfs: inode at -2112353080 requested!
+2026-12-23 05:09:47 KERN: slab memory manager: created area 0xfffffff094001000 (85603)
+2026-12-23 05:09:48 KERN: bfs: 2026-12-23 05:09:48 KERN: inode at -2112475960 requested!
+2026-12-23 05:09:48 KERN: bfs: inode at -2119570232 requested!
+2026-12-23 05:09:48 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:09:49 KERN: bfs: inode at -2112353080 requested!
+2026-12-23 05:09:51 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:09:54 KERN: bfs: inode at -2119795512 requested!
+2026-12-23 05:09:55 KERN: bfs: 2026-12-23 05:09:55 KERN: inode at -2119795512 requested!
+2026-12-23 05:10:01 KERN: bfs: inode at -2112353080 requested!
+2026-12-23 05:10:01 KERN: bfs: inode at -2119570232 requested!
+2026-12-23 05:10:01 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:10:01 KERN: bfs: 2026-12-23 05:10:01 KERN: inode at -2112475960 requested!
+2026-12-23 05:10:01 KERN: bfs: 2026-12-23 05:10:01 KERN: inode at -2119836472 requested!
+2026-12-23 05:10:01 KERN: bfs: inode at -2119775032 requested!
+2026-12-23 05:10:04 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:10:04 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:10:04 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:10:04 KERN: bfs: inode at -2119734072 requested!
+2026-12-23 05:10:04 KERN: bfs: inode at -2119795512 requested!
+2026-12-23 05:10:06 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:10:10 KERN: IPv4::getsockopt(): get unknown option: 1
+2026-12-23 05:10:10 AUTH 'sshd-session'[1512]: Accepted password for user from <lan-address> port 58147 ssh2
+2026-12-23 05:10:10 AUTH 'sshd-session'[1514]: Received disconnect from <lan-address> port 58147:11: disconnected by user
+2026-12-23 05:10:10 AUTH 'sshd-session'[1514]: Disconnected from user user <lan-address> port 58147
+2026-12-23 05:10:11 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:10:11 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:10:11 KERN: bfs: 2026-12-23 05:10:11 KERN: inode at -2112373560 requested!
+2026-12-23 05:10:12 KERN: bfs: inode at -2119734072 requested!
+2026-12-23 05:10:13 KERN: bfs: inode at -2119775032 requested!
+2026-12-23 05:10:13 KERN: bfs: inode at -2119734072 requested!
+2026-12-23 05:10:13 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:10:15 KERN: bfs: inode at -2119775032 requested!
+2026-12-23 05:10:17 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:10:17 KERN: bfs: 2026-12-23 05:10:17 KERN: inode at -2112475960 requested!
+2026-12-23 05:10:18 KERN: bfs: 2026-12-23 05:10:18 KERN: inode at -2119795512 requested!
+2026-12-23 05:10:18 KERN: bfs: 2026-12-23 05:10:18 KERN: inode at -2112475960 requested!
+2026-12-23 05:10:19 KERN: bfs: inode at -2119775032 requested!
+2026-12-23 05:10:19 KERN: bfs: 2026-12-23 05:10:19 KERN: inode at -2119775032 requested!
+2026-12-23 05:10:20 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:10:20 KERN: bfs: inode at -2112353080 requested!
+2026-12-23 05:10:20 KERN: bfs: inode at -2119775032 requested!
+2026-12-23 05:10:20 KERN: bfs: inode at -2112353080 requested!
+2026-12-23 05:10:26 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:10:26 KERN: bfs: inode at -2119734072 requested!
+2026-12-23 05:10:27 KERN: bfs: inode at -2112353080 requested!
+2026-12-23 05:10:29 KERN: bfs: 2026-12-23 05:10:29 KERN: inode at -2119795512 requested!
+2026-12-23 05:10:32 KERN: bfs: inode at -2119795512 requested!
+2026-12-23 05:10:33 KERN: bfs: inode at -2119570232 requested!
+2026-12-23 05:10:33 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:10:34 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:10:36 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:10:36 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:10:38 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:10:39 KERN: bfs: inode at -2119570232 requested!
+2026-12-23 05:10:40 KERN: slab memory manager: created area 0xfffffff094801000 (88551)
+2026-12-23 05:10:40 KERN: bfs: inode at 5 requested!
+2026-12-23 05:10:40 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:10:40 KERN: bfs: inode at -2119795512 requested!
+2026-12-23 05:10:40 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:10:40 KERN: bfs: inode at -2119795512 requested!
+2026-12-23 05:10:41 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:10:42 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:10:47 KERN: bfs: inode at -2119570232 requested!
+2026-12-23 05:10:48 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:10:48 KERN: bfs: inode at -2119734072 requested!
+2026-12-23 05:10:49 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:10:51 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:10:54 KERN: bfs: inode at -2112353080 requested!
+2026-12-23 05:10:54 KERN: bfs: inode at -2119775032 requested!
+2026-12-23 05:10:55 KERN: bfs: 2026-12-23 05:10:55 KERN: inode at -2119795512 requested!
+2026-12-23 05:10:55 KERN: bfs: inode at -2119570232 requested!
+2026-12-23 05:10:55 KERN: bfs: inode at -2119734072 requested!
+2026-12-23 05:10:56 KERN: bfs: inode at -2119570232 requested!
+2026-12-23 05:10:56 KERN: bfs: inode at -2112353080 requested!
+2026-12-23 05:10:57 KERN: bfs: 2026-12-23 05:10:57 KERN: inode at -2112475960 requested!
+2026-12-23 05:10:57 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:10:58 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:11:02 KERN: bfs: 2026-12-23 05:11:02 KERN: inode at -2119775032 requested!
+2026-12-23 05:11:02 KERN: bfs: inode at -2112353080 requested!
+2026-12-23 05:11:02 KERN: bfs: 2026-12-23 05:11:02 KERN: inode at -2119775032 requested!
+2026-12-23 05:11:02 KERN: bfs: inode at -2112353080 requested!
+2026-12-23 05:11:03 KERN: bfs: inode at -2119775032 requested!
+2026-12-23 05:11:04 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:11:04 KERN: bfs: 2026-12-23 05:11:04 KERN: inode at -2119836472 requested!
+2026-12-23 05:11:04 KERN: bfs: 2026-12-23 05:11:04 KERN: inode at -2119836472 requested!
+2026-12-23 05:11:05 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:11:07 KERN: bfs: inode at -2119570232 requested!
+2026-12-23 05:11:08 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:11:10 KERN: bfs: inode at -2119570232 requested!
+2026-12-23 05:11:11 KERN: bfs: 2026-12-23 05:11:11 KERN: inode at -2119795512 requested!
+2026-12-23 05:11:11 KERN: IPv4::getsockopt(): get unknown option: 1
+2026-12-23 05:11:11 AUTH 'sshd-session'[1585]: Accepted password for user from <lan-address> port 58162 ssh2
+2026-12-23 05:11:11 AUTH 'sshd-session'[1587]: Received disconnect from <lan-address> port 58162:11: disconnected by user
+2026-12-23 05:11:11 AUTH 'sshd-session'[1587]: Disconnected from user user <lan-address> port 58162
+2026-12-23 05:11:13 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:11:14 KERN: bfs: 2026-12-23 05:11:14 KERN: inode at -2112475960 requested!
+2026-12-23 05:11:14 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:11:17 KERN: bfs: 2026-12-23 05:11:17 KERN: inode at -2119795512 requested!
+2026-12-23 05:11:19 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:11:19 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:11:19 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:11:22 KERN: bfs: 2026-12-23 05:11:22 KERN: inode at -2112373560 requested!
+2026-12-23 05:11:23 KERN: bfs: 2026-12-23 05:11:23 KERN: inode at -2119734072 requested!
+2026-12-23 05:11:23 KERN: bfs: inode at -2119570232 requested!
+2026-12-23 05:11:26 KERN: bfs: 2026-12-23 05:11:26 KERN: inode at -2119795512 requested!
+2026-12-23 05:11:30 KERN: bfs: inode at -2119570232 requested!
+2026-12-23 05:11:31 KERN: bfs: inode at -2119734072 requested!
+2026-12-23 05:11:31 KERN: bfs: 2026-12-23 05:11:31 KERN: inode at -2119795512 requested!
+2026-12-23 05:11:32 KERN: bfs: inode at -2119795512 requested!
+2026-12-23 05:11:33 KERN: bfs: inode at -2119734072 requested!
+2026-12-23 05:11:33 KERN: slab memory manager: created area 0xfffffff095001000 (91488)
+2026-12-23 05:11:33 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:11:36 KERN: bfs: inode at -2119795512 requested!
+2026-12-23 05:11:36 KERN: bfs: inode at -2119570232 requested!
+2026-12-23 05:11:36 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:11:36 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:11:38 KERN: bfs: inode at -2119570232 requested!
+2026-12-23 05:11:39 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:11:39 KERN: bfs: 2026-12-23 05:11:39 KERN: inode at -2119570232 requested!
+2026-12-23 05:11:41 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:11:41 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:11:41 KERN: bfs: inode at -2119775032 requested!
+2026-12-23 05:11:42 KERN: bfs: 2026-12-23 05:11:42 KERN: inode at -2119795512 requested!
+2026-12-23 05:11:43 KERN: bfs: 2026-12-23 05:11:43 KERN: inode at -2112373560 requested!
+2026-12-23 05:11:43 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:11:43 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:11:44 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:11:45 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:11:45 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:11:45 KERN: bfs: inode at -2119734072 requested!
+2026-12-23 05:11:46 KERN: bfs: inode at -2119570232 requested!
+2026-12-23 05:11:47 KERN: bfs: 2026-12-23 05:11:47 KERN: inode at -2119836472 requested!
+2026-12-23 05:11:48 KERN: bfs: inode at -2112373560 requested!
+2026-12-23 05:11:49 KERN: bfs: inode at -2119795512 requested!
+2026-12-23 05:11:51 KERN: bfs: inode at -2119570232 requested!
+2026-12-23 05:11:53 KERN: bfs: inode at -2119775032 requested!
+2026-12-23 05:11:53 KERN: bfs: inode at -2119836472 requested!
+2026-12-23 05:11:57 KERN: bfs: inode at -2119795512 requested!
+2026-12-23 05:11:57 KERN: bfs: inode at -2112475960 requested!
+2026-12-23 05:11:58 KERN: slab memory manager: created area 0xfffffff095801000 (92436)
+2026-12-23 05:12:00 KERN: slab memory manager: created area 0xfffffff096001000 (92437)
+2026-12-23 05:12:01 KERN: slab memory manager: created area 0xfffffff096801000 (92438)
+2026-12-23 05:12:07 KERN: slab memory manager: created area 0xfffffff097001000 (92440)
+2026-12-23 05:12:11 KERN: IPv4::getsockopt(): get unknown option: 1
+2026-12-23 05:12:11 AUTH 'sshd-session'[1641]: Accepted password for user from <lan-address> port 58176 ssh2
+2026-12-23 05:12:11 AUTH 'sshd-session'[1643]: Received disconnect from <lan-address> port 58176:11: disconnected by user
+2026-12-23 05:12:11 AUTH 'sshd-session'[1643]: Disconnected from user user <lan-address> port 58176
+2026-12-23 05:12:16 KERN: slab memory manager: created area 0xfffffff097801000 (93612)
+2026-12-23 05:12:19 USER 'stress-ng': invoked with 'stress-ng --mmap 2 --mmap-bytes 256m --mmap-file --hdd 1 --hdd-bytes 128m --timeout 300s --verify --temp-path /pwsoak/s --metrics-brief' by user 0 'user'
+2026-12-23 05:12:19 USER 'stress-ng': system: 'RenkuOS-Laptop' Haiku R1~beta6+development hrev60072+3365 Dec 23 2026 04:4 x86_64
+2026-12-23 05:12:19 USER 'stress-ng': invoked with 'stress-ng --mmap 2 --mmap-bytes 256m --mmap-file --hdd 1 --hdd-bytes 128m --timeout 300s --verify --temp-path /boot/home/pwsoak-boot/s --metrics-brief' by user 0 'user'
+2026-12-23 05:12:19 USER 'stress-ng': system: 'RenkuOS-Laptop' Haiku R1~beta6+development hrev60072+3365 Dec 23 2026 04:4 x86_64
+2026-12-23 05:12:22 KERN: slab memory manager: created area 0xfffffff098001000 (118289)
+2026-12-23 05:12:23 KERN: slab memory manager: created area 0xfffffff098801000 (153632)
+2026-12-23 05:12:23 KERN: slab memory manager: created area 0xfffffff099001000 (190717)
+2026-12-23 05:12:23 KERN: vnode 3:20840540 i2026-12-23 05:12:23 KERN: s busy!
+2026-12-23 05:12:26 KERN: vnode 3:20840528 is bu2026-12-23 05:12:26 KERN: sy!
+2026-12-23 05:12:32 KERN: vnode 3:20840995 is bu2026-12-23 05:12:32 KERN: sy!
+2026-12-23 05:12:32 KERN: vnode 3:20840995 is 2026-12-23 05:12:32 KERN: busy!
+2026-12-23 05:12:40 KERN: vnode 3:20840540 is bu2026-12-23 05:12:40 KERN: sy!
+2026-12-23 05:12:40 KERN: vnode 3:20840540 is 2026-12-23 05:12:40 KERN: busy!
+2026-12-23 05:12:40 KERN: vnode 3:20840540 i2026-12-23 05:12:40 KERN: s busy!
+2026-12-23 05:12:40 KERN: vnode 3:20840830 i2026-12-23 05:12:40 KERN: s busy!
+2026-12-23 05:12:40 KERN: vnode 3:20841090 is 2026-12-23 05:12:40 KERN: busy!
+2026-12-23 05:12:40 KERN: vnode 3:20840933 is bu2026-12-23 05:12:40 KERN: sy!
+2026-12-23 05:12:40 KERN: vnode 3:20840830 is bu2026-12-23 05:12:40 KERN: sy!
+2026-12-23 05:12:40 KERN: vnode 3:20840540 is 2026-12-23 05:12:40 KERN: busy!
+2026-12-23 05:12:40 KERN: vnode 3:20841150 is 2026-12-23 05:12:40 KERN: busy!
+2026-12-23 05:12:40 KERN: vnode 3:20841150 is bu2026-12-23 05:12:40 KERN: sy!
+2026-12-23 05:12:40 KERN: vnode 3:20841150 is bu2026-12-23 05:12:40 KERN: sy!
+2026-12-23 05:12:40 KERN: vnode 3:20841150 is bu2026-12-23 05:12:40 KERN: sy!
+2026-12-23 05:12:40 KERN: vnode 3:20840938 is bu2026-12-23 05:12:40 KERN: sy!
+2026-12-23 05:12:40 KERN: vnode 3:20841150 is bu2026-12-23 05:12:40 KERN: sy!
+2026-12-23 05:12:40 KERN: vnode 3:20841150 is 2026-12-23 05:12:40 KERN: busy!
+2026-12-23 05:12:40 KERN: vnode 3:20840938 is 2026-12-23 05:12:40 KERN: busy!
+2026-12-23 05:12:40 KERN: vnode 3:20841160 i2026-12-23 05:12:40 KERN: s busy!
+2026-12-23 05:12:40 KERN: vnode 3:20840938 is bu2026-12-23 05:12:40 KERN: sy!
+2026-12-23 05:12:40 KERN: vnode 3:20840528 i2026-12-23 05:12:40 KERN: s busy!
+2026-12-23 05:12:40 KERN: vnode 7:786435 is bu2026-12-23 05:12:40 KERN: sy!
+2026-12-23 05:12:40 KERN: vnode 3:20840948 i2026-12-23 05:12:40 KERN: s busy!
+2026-12-23 05:12:40 KERN: vnode 3:20840948 i2026-12-23 05:12:40 KERN: s busy!
+2026-12-23 05:12:40 KERN: vnode 3:20840528 is bu2026-12-23 05:12:40 KERN: sy!
+2026-12-23 05:12:40 KERN: vnode 3:20840869 is 2026-12-23 05:12:40 KERN: busy!
+2026-12-23 05:12:40 KERN: vnode 3:20841312 i2026-12-23 05:12:40 KERN: s busy!
+2026-12-23 05:12:40 KERN: vnode 3:20840974 is 2026-12-23 05:12:40 KERN: busy!
+2026-12-23 05:12:40 KERN: vnode 3:20841476 is bu2026-12-23 05:12:40 KERN: sy!
+2026-12-23 05:12:40 KERN: vnode 3:20840869 is bu2026-12-23 05:12:40 KERN: sy!
+2026-12-23 05:12:40 KERN: vnode 3:20840974 is 2026-12-23 05:12:40 KERN: busy!
+2026-12-23 05:12:40 KERN: vnode 3:20840528 i2026-12-23 05:12:40 KERN: s busy!
+2026-12-23 05:12:49 KERN: vnode 3:20842644 is bu2026-12-23 05:12:49 KERN: sy!
+2026-12-23 05:12:49 KERN: vnode 3:20841766 is 2026-12-23 05:12:49 KERN: busy!
+2026-12-23 05:12:49 KERN: vnode 3:20842644 i2026-12-23 05:12:49 KERN: s busy!
+2026-12-23 05:12:49 KERN: vnode 3:20843118 is bu2026-12-23 05:12:49 KERN: sy!
+2026-12-23 05:12:49 KERN: vnode 3:20843118 is bu2026-12-23 05:12:49 KERN: sy!
+2026-12-23 05:12:49 KERN: vnode 3:20841822 is 2026-12-23 05:12:49 KERN: busy!
+2026-12-23 05:12:49 KERN: vnode 3:20843118 i2026-12-23 05:12:49 KERN: s busy!
+2026-12-23 05:12:54 KERN: vnode 3:20843385 is bu2026-12-23 05:12:57 KERN: sy!
+2026-12-23 05:12:57 KERN: vnode 3:20841887 is 2026-12-23 05:13:00 KERN: busy!
+2026-12-23 05:13:00 KERN: vnode 3:20843385 i2026-12-23 05:13:00 KERN: s busy!
+2026-12-23 05:13:12 KERN: vnode 3:2026-12-23 05:13:12 AUTH 'sshd-session'[1765]: Accepted password for user from <lan-address> port 58188 ssh2
+2026-12-23 05:13:12 AUTH 'sshd-session'[1767]: Received disconnect from <lan-address> port 58188:11: disconnected by user
+2026-12-23 05:13:12 AUTH 'sshd-session'[1767]: Disconnected from user user <lan-address> port 58188
+2026-12-23 05:13:30 KERN: vnode 3:20842644 is b2026-12-23 05:13:32 KERN: usy!
+2026-12-23 05:13:32 KERN: vnode 3:20841766 is2026-12-23 05:13:35 KERN:  busy!
+2026-12-23 05:14:10 KERN: vnode 3:20841822 is bus2026-12-23 05:14:11 KERN: y!
+2026-12-23 05:14:11 KERN: vnode 3:20843072 is b2026-12-23 05:14:12 KERN: usy!
+2026-12-23 05:14:12 KERN: vnode 3:20841822 is2026-12-23 05:14:13 AUTH 'sshd-session'[1890]: Accepted password for user from <lan-address> port 58195 ssh2
+2026-12-23 05:14:13 AUTH 'sshd-session'[1892]: Received disconnect from <lan-address> port 58195:11: disconnected by user
+2026-12-23 05:14:13 AUTH 'sshd-session'[1892]: Disconnected from user user <lan-address> port 58195
+2026-12-23 05:14:16 KERN:  busy!
+2026-12-23 05:14:51 KERN: vnode 3:20841887 is bus2026-12-23 05:14:54 KERN: y!
+2026-12-23 05:14:54 KERN: vnode 3:20843343 is b2026-12-23 05:14:59 KERN: usy!
+2026-12-23 05:14:59 KERN: vnode 3:20841887 is2026-12-23 05:15:02 KERN:  busy!
+2026-12-23 05:15:13 KERN: vnode 3:2082026-12-23 05:15:13 AUTH 'sshd-session'[2015]: Accepted password for user from <lan-address> port 58206 ssh2
+2026-12-23 05:15:13 AUTH 'sshd-session'[2017]: Received disconnect from <lan-address> port 58206:11: disconnected by user
+2026-12-23 05:15:13 AUTH 'sshd-session'[2017]: Disconnected from user user <lan-address> port 58206
+2026-12-23 05:15:31 KERN: vnode 3:20841887 is2026-12-23 05:15:36 KERN:  busy!
+2026-12-23 05:15:39 KERN: IPv4::getsockopt(): get unknown option: 1
+2026-12-23 05:15:39 KERN: IPv4::getsockopt(): get unknown option: 1
+2026-12-23 05:15:39 KERN: IPv4::getsockopt(): get unknown option: 1
+2026-12-23 05:16:13 KERN: IPv4::getsockopt(): get unknown option: 1
+2026-12-23 05:16:14 AUTH 'sshd-session'[2140]: Accepted password for user from <lan-address> port 58214 ssh2
+2026-12-23 05:16:14 AUTH 'sshd-session'[2142]: Received disconnect from <lan-address> port 58214:11: disconnected by user
+2026-12-23 05:16:14 AUTH 'sshd-session'[2142]: Disconnected from user user <lan-address> port 58214
+2026-12-23 05:17:14 KERN: IPv4::getsockopt(): get unknown option: 1
+2026-12-23 05:17:14 AUTH 'sshd-session'[2265]: Accepted password for user from <lan-address> port 58226 ssh2
+2026-12-23 05:17:14 AUTH 'sshd-session'[2267]: Received disconnect from <lan-address> port 58226:11: disconnected by user
+2026-12-23 05:17:14 AUTH 'sshd-session'[2267]: Disconnected from user user <lan-address> port 58226
+2026-12-23 05:17:24 KERN: bfs: mounted "PWSOAK" (root node at 262144, device = /dev/disk/usb/0/0/0)
+2026-12-23 05:17:24 KERN: bfs: volume reports 81086 used blocks, correct is 86673
+2026-12-23 05:18:15 KERN: IPv4::getsockopt(): get unknown option: 1
+2026-12-23 05:18:15 AUTH 'sshd-session'[2341]: Accepted password for user from <lan-address> port 58240 ssh2
+2026-12-23 05:18:15 AUTH 'sshd-session'[2343]: Received disconnect from <lan-address> port 58240:11: disconnected by user
+2026-12-23 05:18:15 AUTH 'sshd-session'[2343]: Disconnected from user user <lan-address> port 58240
+2026-12-23 05:18:15 AUTH 'sshd-session'[2346]: Accepted password for user from <lan-address> port 58241 ssh2
+2026-12-23 05:18:15 AUTH 'sshd-session'[2348]: Received disconnect from <lan-address> port 58241:11: disconnected by user
+2026-12-23 05:18:15 AUTH 'sshd-session'[2348]: Disconnected from user user <lan-address> port 58241
+2026-12-23 05:18:15 AUTH 'sshd-session'[2350]: Accepted password for user from <lan-address> port 58242 ssh2
+2026-12-23 05:18:17 KERN: identify(63, 0xffffffffbbe459c0)
+2026-12-23 05:18:17 KERN: usb xhci 0: transfer error on slot 5 endpoint 3: Stall
+2026-12-23 05:18:17 KERN: usb xhci 0: recovered halted endpoint 3 on slot 5
+2026-12-23 05:18:17 KERN: usb error xhci 0: TRB 0x1f4c230 was not found in the endpoint (slot 5 endpoint 3: Stopped (length invalid))!
+2026-12-23 05:18:17 KERN: bfs: mounted "PWSOAK" (root node at 262144, device = /dev/disk/usb/0/0/0)
+2026-12-23 05:18:21 USER 'stress-ng': invoked with 'stress-ng --filerace 2 --unlink 1 --timeout 300s --verify --temp-path /pwsoak/s --metrics-brief' by user 0 'user'
+2026-12-23 05:18:21 USER 'stress-ng': system: 'RenkuOS-Laptop' Haiku R1~beta6+development hrev60072+3365 Dec 23 2026 04:4 x86_64
+2026-12-23 05:18:21 USER 'stress-ng': invoked with 'stress-ng --filerace 2 --unlink 1 --timeout 300s --verify --temp-path /boot/home/pwsoak-boot/s --metrics-brief' by user 0 'user'
+2026-12-23 05:18:21 USER 'stress-ng': system: 'RenkuOS-Laptop' Haiku R1~beta6+development hrev60072+3365 Dec 23 2026 04:4 x86_64
+2026-12-23 05:18:21 KERN: bfs: inode at -2140517176 requested!
+2026-12-23 05:18:21 KERN: bfs: inode at -2119160632 requested!
+2026-12-23 05:18:21 KERN: bfs: inode at -2120041272 requested!
+2026-12-23 05:18:22 KERN: bfs: inode at -2140517176 requested!
+2026-12-23 05:18:22 AUTH 'sshd-session'[2352]: Received disconnect from <lan-address> port 58242:11: disconnected by user
+2026-12-23 05:18:22 AUTH 'sshd-session'[2352]: Disconnected from user user <lan-address> port 58242
+2026-12-23 05:18:22 KERN: bfs: inode at -2112291640 requested!
+2026-12-23 05:18:22 KERN: bfs: inode at -2120102712 requested!
+2026-12-23 05:18:22 KERN: bfs: 2026-12-23 05:18:22 KERN: inode at -2139571000 requested!
+2026-12-23 05:18:22 KERN: bfs: inode at -2112557880 requested!
+2026-12-23 05:18:22 KERN: bfs: 2026-12-23 05:18:22 KERN: inode at -2112435000 requested!
+2026-12-23 05:18:22 KERN: bfs: inode at -1359012664 requested!
+2026-12-23 05:18:22 KERN: bfs: inode at -2120041272 requested!
+2026-12-23 05:18:22 KERN: bfs: inode at -1362080568 requested!
+2026-12-23 05:18:22 KERN: bfs: inode at -2112578360 requested!
+2026-12-23 05:18:22 KERN: bfs: inode at -2139841336 requested!
+2026-12-23 05:18:22 KERN: bfs: inode at -1359012664 requested!
+2026-12-23 05:18:22 KERN: bfs: 2026-12-23 05:18:22 KERN: inode at -2120102712 requested!
+2026-12-23 05:18:23 KERN: bfs: inode at -2139550520 requested!
+2026-12-23 05:18:25 KERN: bfs: inode at -2119959352 requested!
+2026-12-23 05:18:26 KERN: bfs: inode at -2120041272 requested!
+2026-12-23 05:18:26 KERN: bfs: inode at -2112291640 requested!
+2026-12-23 05:18:32 KERN: bfs: inode at -2119201592 requested!
+2026-12-23 05:18:33 KERN: bfs: inode at -2119959352 requested!
+2026-12-23 05:18:33 KERN: bfs: 2026-12-23 05:18:33 KERN: inode at -2119201592 requested!
+2026-12-23 05:18:36 KERN: bfs: inode at -2119201592 requested!
+2026-12-23 05:18:36 KERN: bfs: inode at -2112516920 requested!
+2026-12-23 05:18:37 KERN: bfs: 2026-12-23 05:18:37 KERN: inode at -2119201592 requested!
+2026-12-23 05:18:40 KERN: bfs: inode at -2140435256 requested!
+2026-12-23 05:18:49 KERN: vnode 3:21761722 is bu2026-12-23 05:18:49 KERN: sy!
+2026-12-23 05:18:49 KERN: vnode 3:22810303 is 2026-12-23 05:18:49 KERN: busy!
+2026-12-23 05:18:49 KERN: vnode 3:21759291 is 2026-12-23 05:18:49 KERN: busy!
+2026-12-23 05:18:49 KERN: vnode 3:21039299 i2026-12-23 05:18:49 KERN: s busy!
+2026-12-23 05:18:49 KERN: vnode 3:22860303 i2026-12-23 05:18:49 KERN: s busy!
+2026-12-23 05:18:49 KERN: vnode 3:21758912 is bu2026-12-23 05:18:49 KERN: sy!
+2026-12-23 05:18:49 KERN: vnode 3:22863037 is bu2026-12-23 05:18:49 KERN: sy!
+2026-12-23 05:18:49 KERN: vnode 3:21561524 is 2026-12-23 05:18:49 KERN: busy!
+2026-12-23 05:18:49 KERN: vnode 3:21757984 i2026-12-23 05:18:49 KERN: s busy!
+2026-12-23 05:18:49 KERN: vnode 9:788881 i2026-12-23 05:18:49 KERN: s busy!
+2026-12-23 05:18:50 KERN: vnode 3:21889204 is bu2026-12-23 05:18:50 KERN: sy!
+2026-12-23 05:18:50 KERN: vnode 3:21758360 is 2026-12-23 05:18:50 KERN: busy!
+2026-12-23 05:18:50 KERN: vnode 3:22863794 i2026-12-23 05:18:50 KERN: s busy!
+2026-12-23 05:18:51 KERN: vnode 3:21373411 is bu2026-12-23 05:18:51 KERN: sy!
+2026-12-23 05:18:51 KERN: vnode 3:21837122 is 2026-12-23 05:18:51 KERN: busy!
+2026-12-23 05:18:51 KERN: vnode 3:21890437 i2026-12-23 05:18:51 KERN: s busy!
+2026-12-23 05:18:52 KERN: vnode 3:23334127 is bu2026-12-23 05:18:52 KERN: sy!
+2026-12-23 05:18:52 KERN: vnode 3:22810299 is 2026-12-23 05:18:52 KERN: busy!
+2026-12-23 05:18:52 KERN: vnode 3:23335448 i2026-12-23 05:18:53 KERN: s busy!
+2026-12-23 05:18:57 KERN: vnode 3:21444450 is bu2026-12-23 05:18:57 KERN: sy!
+2026-12-23 05:18:58 KERN: vnode 3:22809203 i2026-12-23 05:18:59 KERN: s busy!
+2026-12-23 05:19:22 KERN: vnode 3:218892026-12-23 05:19:22 AUTH 'sshd-session'[2515]: Accepted password for user from <lan-address> port 58257 ssh2
+2026-12-23 05:19:23 AUTH 'sshd-session'[2526]: Received disconnect from <lan-address> port 58257:11: disconnected by user
+2026-12-23 05:19:24 AUTH 'sshd-session'[2526]: Disconnected from user user <lan-address> port 58257

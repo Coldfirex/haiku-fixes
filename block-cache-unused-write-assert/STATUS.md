@@ -294,3 +294,15 @@ v3 cherry-picked clean onto main 1de195b389 (bc3-fix 9a1c2ec0f1).
   fixed: start checked, missing log no longer a hang.) Run 2 HUNG at about 05:23: ping answers, TCP 22 does not.
   Laptop hangs with this signature happened before (laptop-hangs-can-be-nvme); not yet known whether v3 is involved.
   Waiting for the user (KDL photos, reboot). Next: same load on stock and on v3 on the laptop.
+
+## VM 110 x86_64, main + v3, 2026-12-23 (evidence/currentmain-110-and-laptop-hang-2026-12-23.txt)
+bfslite (the load that hung the laptop), 3 runs (first boot attempt stalled on stock, retried):
+- run 1: to the end (21 min), checkfs exit 0 both, 582 copies 3 bad (No space), BUT 178688 "vnode 8:... is busy!" lines.
+- run 2: PANIC ASSERT (bfs/BlockAllocator.cpp:484) !fLargestValid || ... in AllocationGroup::Free <- Inode::Free <-
+  bfs_remove_vnode <- free_vnode <- vnode_undertaker. BFS allocator state, not the block cache (#1495 area).
+- run 3: HANG = the vfs-notifier-vnode-free circle (#1875, not in main): scsi notifier 2 in iterative_io_finished_hook ->
+  put_vnode -> bfs_remove_vnode -> Journal::Lock; undertaker on the same mutex; holder stress-ng 530.
+Laptop: the 05:23 hang's syslog stops at 05:19:45 in a flood of "vnode 3:... is busy!" (/boot; 222729 lines that boot);
+last other error: usb xhci transfer Stall on slot 5 endpoint 3 at 05:18:17. Earlier laptop runs of the same load on
+#1495+#1657+#1772+v3+#1875 had 389 such lines; VM runs on that stack 0-2. So the flood, the panic and the hang look
+like main without #1495/#1657/#1875, not v3. To prove it: the same load on main without v3 (vbbc3b build, VM 110).
