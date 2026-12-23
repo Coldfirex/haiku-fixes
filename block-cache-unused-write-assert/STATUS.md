@@ -344,3 +344,12 @@ on the 8 GiB scratch. Stock 3596 restored (kernel b661f318). This morning's lapt
 Ran on the 3365 userland (my waiter matched pr-watch's announcement line, started before the 3596 update); only
 kernel/bfs/fat matter here. Release line in COORDINATION says "bc3x done" (stale label in the script; it was bc3z).
 All runs done: ready for the REVIEW.md pass and the PR.
+
+## Before the PR, 2026-12-23 14:10
+- Rebased onto main 2ee28948ca (#1760 and Haiku's tracing build fix e9815044be merged since 2b56b8905f): bc3p-fix 560c696aa5,
+  same diff (md5 of the +/- lines equal). Hunks do not overlap; v3's one moved trace line is TB(), which e9815044be leaves
+  alone; no TRACE(( left. Build check of this head on VBox (vbbc3p).
+- Duplicate search repeated (block_cache, _GetUnusedBlock, RemoveUnusedBlocks, "unused block", CanBeWritten): none; Haiku
+  master block_cache.cpp last changes 2026-12-18 (#1592's) and the tracing fix; nothing on unused-block writes.
+- REVIEW.md pass of 12-20 stands (code unchanged); its open item, real hardware, is done (laptop 12-20 FAT revio,
+  12-23 BFS soak on current main). §4: 2 approvals needed. PR.md final.

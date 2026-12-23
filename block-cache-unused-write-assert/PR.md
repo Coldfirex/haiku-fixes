@@ -1,7 +1,5 @@
 # block_cache: do not drop the lock to reuse or free an unused block
 
-DRAFT, not posted: x86_64 and laptop runs on the newest main (with #1657) still to do after the 2026-12-23 base update (see STATUS.md).
-
 Under memory pressure, a FAT volume can panic the kernel within a minute: `ASSERT FAILED (block_cache.cpp:1164): block->CanBeWritten()` in `BlockWriter::Add()`. Other signs of the same bug: `ASSERT FAILED (block_cache.cpp:2126): !block->unused` in `put_cached_block()`, a page fault at 0x8 in `block_cache::_GetUnusedBlock()`, and a slab panic for a freed `cached_block` that was written after it was freed.
 
 The cause: caches without transactions, like FAT's, can have dirty blocks on the unused list. `_GetUnusedBlock()` and `RemoveUnusedBlocks()` write such a block while they walk that list, and `BlockWriter` drops the cache lock during the write. Meanwhile another thread can find the block in the hash and use it, and the list can change under the iterator. Afterwards the block was taken off the list a second time and reused or freed, although someone was using it: one block then has two owners, and the second `put` finds it already on the unused list. Also, `NewBlock()` calls both, and its callers look the block number up before and insert the new block after it. While the lock is dropped, another thread can insert a block for the same number, and the cache then holds two blocks for one disk block. And `_GetUnusedBlock()` reused blocks that were still being read or written.
@@ -20,26 +18,22 @@ One commit, one file (src/system/kernel/cache/block_cache.cpp): `git revert` it.
 
 ## How this was tested
 
-On current main (2b56b8905f, 2026-12-23), x86_gcc2 VM, 2 CPUs, kernel, BFS and FAT built on the VM (BFS and FAT identical in both builds). Load: stress-ng `revio` 2 on a FAT32 scratch disk, then on the FAT disk and on /boot at the same time.
+All runs below are on current main (2b56b8905f, with #1593, #1615 and #1657 merged); the branch is that commit rebased onto 2ee28948ca (#1760 merged since, other hunks of the same file; the diff is the same), built for x86_64 at that head. In each A/B, BFS and FAT are the same binaries in both builds; only the kernel differs.
+
+**FAT, 32-bit (the bug).** x86_gcc2 VM, 2 CPUs. stress-ng `revio` 2 on a FAT32 scratch disk for 10 min, then `revio` 2 on the FAT disk and on /boot at the same time for 10 min.
 
 | | without this change | with it |
 |---|---|---|
-| x86_gcc2 (32-bit), current main | 2 of 2 panicked within 1 min (`CanBeWritten()` once, `!block->unused` once) | 0 of 2, 21 and 19 min |
+| x86_gcc2 | 2 of 2 panicked within 1 min (`CanBeWritten()` once, `!block->unused` in `put_cached_block()` once) | 0 of 2, to the end (21 and 19 min) |
 
-Earlier runs, on older main with #1593 and #1615 applied (before they merged):
+**No regression on x86_64 and on real hardware.** A BFS soak: 4 x 300 s phases of stress-ng (filerace, hdd, dentry/rename/unlink, mmap) on a BFS scratch disk and on /boot at the same time, plus file copies.
+- QEMU x86_64 VM, 3 runs with this change: 2 to the end; run 3 hung in the I/O notifier deadlock that #1875 fixes (an I/O scheduler notifier frees a vnode and waits for the BFS journal). Main without this change hung the same way in 1 of 3 runs.
+- Dell XPS 15 9560 (NVMe /boot, USB 2 TB disk with an 8 GiB BFS partition), 2 runs with this change: both to the end, no panic.
+- Earlier, on 2026-12-20, the same laptop ran the FAT `revio` load with this change (FAT32 partition on the USB disk) to the end.
 
-Base: main 5e6e94a9e7 with #1593 (page writer) and #1615 (FAT sync), which fix two deadlocks that the same load hits first. The only difference between the two kernels is this commit. Load: stress-ng `revio` 2 on the FAT disk for 10 min, then `revio` 2 on the FAT disk and on /boot for 10 min. VMs with 2 CPUs.
+`checkfs -c` found no damage on /boot and the scratch disk before and after every run, and after every reset. FAT's `revio` sometimes ended with `ftruncate` failing (EINTR at the timeout, ENOSPC on the small FAT disk) on both kernels: a separate FAT issue. On the laptop, 29 file copies failed with "No space left on device" on the 8 GiB scratch partition.
 
-| | without this change | with it |
-|---|---|---|
-| x86_gcc2 (32-bit) | 1 of 1 panicked within 1 min | 0 of 2, 38 min |
-| x86_64 | 0 of 2, 39 min | 0 of 2, 42 min |
-
-`checkfs -c /boot` found no damage before every run and after the reset. FAT's `revio` sometimes ended with `ftruncate` failing (EINTR at the timeout, on both kernels; ENOSPC on the 32-bit FAT disk), which is a separate FAT issue.
-
-Without #1593 and #1615, on main alone: 32-bit panicked within 1 min without this change, and with it ran until the #1593 deadlock (11 and 12 min).
-
-TODO: x86_64 light FAT soak A/B; real hardware (laptop, FAT32 on a USB disk).
+Earlier runs on older main with #1593 and #1615 applied, before they merged: 32-bit 1 of 1 panicked within 1 min without this change, 0 of 2 with it (38 min); x86_64 0 of 2 either way.
 
 ## Known limits
 
