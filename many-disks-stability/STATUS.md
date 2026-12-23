@@ -87,7 +87,7 @@ bfs aa89604a, scsi be3efff6, all three proven loaded (md5). Same 9 extra 2 GiB d
   68 stress-ng threads surviving kill -9 with no semaphore as wait object, vnode undertaker idle; "vnode N is busy!"
   from AcquireUnreferencedStoreRef (vnode_store.cpp:167, canWait=false), one hot node per volume. Run 3: the VM did
   not come up after the disks were added (no panic in the serial; probably the #1529 boot hang, not checked).
-- Cause: the cycle my open #1657 (vnode-free-discard) fixes (a growing write holds the BFS journal in
+- Cause: the cycle #1657 (vnode-free-discard, merged 2026-12-23) fixes (a growing write holds the BFS journal in
   Inode::WriteAt -> file_cache_write -> WaitIfOverQuota with no timeout; the undertaker waits for the journal in
   bfs_remove_vnode; the quota is full of a removed node's pages the page writer cannot get). #1593 alone does not
   break it; this tree lacked #1657. AirOS fixed the same with a timeout on that wait (kModifiedQuotaTimeout).
