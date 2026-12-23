@@ -121,3 +121,12 @@ page quota": nothing related. air/OS master: same free_vnode(), but no WaitIfOve
   virtual_end passed straight to Discard(off_t, off_t); 7 n/a; 8 no ABI change (static helper); 9 code in the
   tree's own style; 10 reproduction (main hang + KDL) and the after-fix soak are in PR.md.
 - 2026-12-18: PR watcher renewed the commit time to restart CI (checkout network failure): head 95848ce585 -> ae2996735c, same tree, parent and message.
+
+## Owner: perf-scaling (4b00da). Review by 12akakor, 2026-12-23 (issuecomment-7994493614)
+Code right by them; approve after a rerun on current main (#1593 merged 12-21 attacks the same cycle). Requests: rebase,
+A/B on current main ("does stock main still hang?"), description + commit message to the result, recheck "WaitIfOverQuota()
+still has no timeout" (since #1774 it returns B_IO_ERROR when the queue cannot be written). Non-blocking: fUnwritablePages
+lag after a big discard; timing of the last put of a few-GB deleted file (frees pages in the caller, maybe an I/O
+completion thread); "no FS lock held" only on the undertaker path (say so); name the laptop model.
+Plan: A/B on VM 110, the same bfslite load: main 1de195b389 (bc3y, running) vs + #1657 (vfd-ab 8b6983197b, vfdz).
+Then rebase onto the newest main for the push, text updates, timing test.
