@@ -46,3 +46,22 @@ for 6 of the items while checking, one round each):
 - check that fails to start (bad buffer, tests/startfail.cpp): unfixed, the next checkfs -c fails with "busy", rc 1;
   fixed, it runs, rc 0.
 Open: the same on 32-bit (perf-scaling, VM 109, about 12:30); Stack::Push() with a failing realloc() shown (tests/stacktest.cpp, x86_64: old 4 bytes beyond the array, new 0); drafts: PR-*.md.
+
+2026-12-23 (nvmm-audit, alan-be): CLAIMED again; #1511 merged, so the fix is unblocked. Rebased onto main fe316a2968
+as e272fb2827 (local branch bcir-v3; the old branch bfs-check-incomplete-repair 162f501f77 is kept).
+- Conflict with merged 882bbaf1d6 ("let checkfs report directories it could not open"): main now pushes the index
+  directory and attribute directories without a reference when they can't be opened, and Next() calls
+  OpenInodeFailed() for them. So the NodeNotVisited() hook is dropped; CheckVisitor::OpenInodeFailed() records the
+  reason itself (the branch for reasons that are not B_BAD_VALUE/B_BAD_DATA/B_IO_ERROR).
+- _Push()/_AcquireAndPush() return the Stack::Push() status; every caller stops the traversal on failure and keeps
+  its vnode reference (Keep() only after a successful push).
+- New in this version, from the completeness review: a traversal that stops early (Next() returns an error other
+  than B_ENTRY_NOT_FOUND) sets Control().status, so checkfs no longer exits 0 with the status of the last node.
+  Nothing is written back in that case (unchanged).
+- Siblings: ResizeVisitor also uses FileSystemVisitor; a failed push now stops a resize walk too (safer than skipping
+  a directory). bfs_shell command_checkfs and BFSAddOn return Control().status as before.
+- Left as is (pre-existing, noted for the PR): an inode that gives B_IO_ERROR and is not removed (no
+  BFS_REMOVE_INVALID) still counts as checked, so a repair frees its blocks; the TODO there asks for a force mode.
+- Duplicate check 2026-12-23: no RenkuOS PR (open or merged) for this; main has only 882bbaf1d6 (reporting) and
+  #1532/#1533 (merged parts of this series).
+- Builds queued: VBox (x86_64) and VM 109 (x86_gcc2): main, fix, and TEST-ONLY injected main/fix (inject.pl).
