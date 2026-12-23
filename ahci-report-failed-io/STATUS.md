@@ -60,3 +60,13 @@ Next: 32-bit healthy-disk run, REVIEW.md, PR.
   min(sizeof(ccb->sense), sizeof(scsi_sense)), sense_resid from SCSI_MAX_SENSE_SIZE; uint8/uint16 only, no width
   issue; no ABI change; reproduction described.
 - Merges cleanly with main 1de195b389. #1774 merged, so the page writer side shows on plain main.
+
+## t282 (VM 109 x86 gcc2 hybrid, built on the VM from main 1de195b389: kernel_x86 bfe702e4, ahci stock af213f05 /
+fix 57f19d80 (tree 089537500f, 0 sata_request warnings); plain 3 GiB disk on ahci0.3; md5 loaded), 2026-12-23
+- raw 1 GiB: stock write 826/939 MB/s, read 996 MB/s / 1.0 GB/s; fix write 907/935 MB/s, read 1.0/1.0 GB/s.
+- stress-ng filerace, dir, rename, metamix, hdd, iomix (2 x 2 min): failed 0 with both; checkfs -c exit 0 after each.
+- 20 x 50 MB copies after a remount: 0 bad with both; checkfs exit 0. 0 PANIC/ASSERT (syslog and serial).
+- 1 ahci line per run: READ DMA EXT (0x25) ABRT from the test's own probe one MiB past the end of the disk (finds
+  the 3 GiB disk); same with both drivers, see t268.
+- Rolled back (kernel b4583a43, config 12b921cc), VM 109 released.
+All tests done; only open item: real hardware (user decision).

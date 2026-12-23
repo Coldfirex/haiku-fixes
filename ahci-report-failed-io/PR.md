@@ -1,4 +1,4 @@
-<!-- DRAFT 2026-12-23, not posted. Missing before posting: t282 (32-bit healthy disk, running); real hardware (REVIEW.md §3: no SATA disk on a real AHCI controller here, needs the user's decision). -->
+<!-- DRAFT 2026-12-23, not posted. Missing before posting: real hardware (REVIEW.md §3: no SATA disk on a real AHCI controller here, needs the user's decision). -->
 ahci: report failed reads and writes
 
 When a SATA disk on the AHCI driver fails a read or a write, the error never reaches the caller. `sata_request::Finish()` sets `SCSI_REQ_CMP_ERR` but leaves the device status GOOD and gives no sense data, so `scsi_periph`'s `periph_check_error()` takes the command for one that succeeded. The transfer ends with `B_OK` and nothing moved: a write that never reached the disk looks like a short write (`dd` to the raw device stops with "No space left on device"), and a failed read like one that ended early (rc 0, 0 bytes). The page writer never sees a failed write, so data is lost without a log line.
@@ -37,7 +37,7 @@ Error injection (QEMU `blkdebug` on a 256 MiB disk on `ahci0.3`: write EIO at 10
 
 x86 gcc2 hybrid VM (32-bit, built on the VM; t247, 3 runs) and x86_64 VM (t252): same results.
 
-Healthy disk (plain 3 GiB disk on `ahci0.3`), stock vs this change: raw 1 GiB write 745-895 / 850-877 MB/s, read 791-893 / 861-877 MB/s (same within noise); stress-ng `filerace`, `dir`, `rename`, `metamix`, `hdd`, `iomix` (2 x 2 min each) failed 0 with both, `checkfs -c` exit 0 after each; 20 x 50 MB copies compared after a remount: 0 bad with both; 0 panics. x86_64 (t266); 32-bit: TODO (t282).
+Healthy disk (plain 3 GiB disk on `ahci0.3`), stock vs this change: raw 1 GiB write 745-895 / 850-877 MB/s, read 791-893 / 861-877 MB/s (same within noise); stress-ng `filerace`, `dir`, `rename`, `metamix`, `hdd`, `iomix` (2 x 2 min each) failed 0 with both, `checkfs -c` exit 0 after each; 20 x 50 MB copies compared after a remount: 0 bad with both; 0 panics. Same on x86_64 (t266) and on the x86 gcc2 hybrid (32-bit, built on the VM; t282).
 
 Real hardware: TODO.
 
