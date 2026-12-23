@@ -51,7 +51,9 @@ replicants on top of each other, and they stayed moved after switching back.
   with the user's shelf: stock cuts off the lower (CPU) replicant at 2560x1440; fix shows both, moved up
   together and still stacked; back at 2560x1600 both are at their exact old positions. Icons unchanged.
   evidence/laptop-x86_64-ab-2026-12-23.txt, screenshots in evidence/.
-- VM 109 x86_gcc2 screen test with vga std: queued behind bfs-reset.
+- VM 109 x86_gcc2 screen test (16:42, own snapshot, vga std for the run, rolled back after): same shelf on 1280x800,
+  1280x800 -> 800x600 -> 640x480 -> back. Stock: replicants off screen at 640x480. Fix: both in the corner, stacked;
+  back at 1280x800 both at the exact old positions. evidence/vm109-x86_gcc2-ab-vga-std-2026-12-23.txt, screenshots.
 
 ## Pre-PR checks
 
