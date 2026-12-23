@@ -1,4 +1,4 @@
-# Tracker: move desktop replicants back on screen after a mode change
+# Tracker: move desktop replicants back on screen after a mode change (RenkuOS/Source#1948)
 
 When the screen resolution gets smaller, Tracker moves the desktop icons that end up off screen back on screen, but it leaves the replicants on the desktop where they were. A replicant near the right or bottom edge is then partly or fully off screen and out of reach of the mouse. For example, two Activity Monitor replicants stacked in the bottom right corner at 2560x1600: after a switch to 2560x1440 the lower one is cut off.
 

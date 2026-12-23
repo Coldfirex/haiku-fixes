@@ -526,23 +526,6 @@ Owner: pr-watch (not started, user asked to list it). TCPEndpoint::_DuplicateAck
 the segment size wraps after about 2.9 million duplicate ACKs, and the congestion window then keeps growing. Low impact. Found
 while reading #1877; not caused by it. Before a fix: check upstream Haiku and the forks, and write a packetdrill test (VM 101).
 
-## Desktop replicants stay off screen after a resolution change (user request 2026-12-23; CLAIMED by perf-scaling (4b00da), branch replicant-screen-change)
-Tracker moves desktop icons back on screen when the resolution changes (BDeskWindow::ScreenChanged calls
-PoseView()->CheckPoseVisibility() in src/kits/tracker/DeskWindow.cpp), but nothing moves the replicants on the desktop shelf
-(BShelf has no screen-change handling; AdjustReplicantBy() only runs when a replicant is added). A replicant near the right
-or bottom edge of a larger mode is out of reach after switching to a smaller one. Fix idea: on a screen change, move any
-replicant whose frame ends up outside the new screen back inside, as is done for icons, and save the shelf. Haiku has the
-same code.
-Claimed 2026-12-23 14:30 (moved from TODO). Duplicate check done: no RenkuOS PR, Haiku Shelf.cpp/DeskWindow.cpp history
-unrelated, nothing in air/OS or R5OS. Fix v2 (3188b03a71 on main 2ee28948ca, DeskWindow.cpp/.h, +117 lines): replicants
-the new screen cuts off move back inside by the smallest offset; replicants that touch move together (a stack keeps its
-layout); each goes back to its place when the screen is large enough again; one the user drags keeps its new place.
-v1 (each replicant alone, no memory) was dropped: on VBox it stacked two replicants on top of each other and left them
-moved after switching back. Tests: VBox x86_64 A/B 1024x768 -> 800x600 -> 640x480 -> 1024x768 with two stacked
-ActivityView replicants: stock leaves both off screen; fix shows both in the corner, stacked, and puts them back at the
-exact old positions (639,679 / 639,570). VM 109 x86_gcc2: base and fix build, 0 warnings (virtio GPU would not switch
-modes, so no screen A/B there). Next: laptop A/B at 2560x1440 (the reported case), review + REVIEW.md, hf folder, PR.
-
 ## vfs: ASSERT advisory_locking == NULL in free_vnode() from the vnode undertaker (found 2026-12-23, owner nvmm-audit)
 Laptop, kernel of main fe316a2968: PANIC vfs.cpp:1019 in free_vnode() <- vnode_undertaker, during the reboot after a
 stress-ng run (hdd, revio, filerace, dentry) on a 4 GiB BFS image whose unmount had failed with B_BUSY. A vnode

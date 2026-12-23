@@ -20,3 +20,4 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | net-no-duplicate-address | [1808](https://github.com/RenkuOS/Source/pull/1808) | network/stack: refuse a second copy of an interface address | the same address could be added to an interface many times; removing one copy broke ARP for it (packetdrill remote mode); x86_64 + x86 gcc2 + laptop |
 | intel-panel-real-refresh | [1945](https://github.com/RenkuOS/Source/pull/1945) | intel_extreme: report the refresh rate a scaling panel really runs at | user request 2026-12-23, stacked on #1930 |
 | block-cache-unused-write-assert | [1933](https://github.com/RenkuOS/Source/pull/1933) | block_cache: do not drop the lock to reuse or free an unused block |
+| tracker-replicants-screen-change | [1948](https://github.com/RenkuOS/Source/pull/1948) | Tracker: move desktop replicants back on screen after a mode change |

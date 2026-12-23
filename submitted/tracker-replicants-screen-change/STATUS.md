@@ -77,3 +77,5 @@ replicants on top of each other, and they stayed moved after switching back.
   - §7: revert plan in PR.md.
   - §9: behaviour change only on a screen frame change; no file format change; the shelf file keeps its
     format.
+
+## SUBMITTED 2026-12-23 as RenkuOS/Source#1948 (Coldfirex:replicant-screen-change, 3188b03a71 on main 2ee28948ca; main had no DeskWindow/Shelf change since). Needs 1 area reviewer (§3 userland).
