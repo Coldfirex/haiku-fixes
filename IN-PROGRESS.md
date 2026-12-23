@@ -469,6 +469,11 @@ boot. The boot-time 2560x1600 is not in the driver's mode list, so screenmode ca
   edid_is_high_dpi_internal_panel() requires the VBT panel to be 3000+ wide and this VBT's LFP entry says 1366x768.
   Fix: decide by the port the EDID came from (Port::IsInternalPanel(), the same test the mode set uses to scale) and the
   EDID's native width. Near but not overlapping ltouati's #1453/#1456/#1460 (hot-plug lines in the same loop).
+- intel-panel-real-refresh (claimed 2026-12-23 by pr-watch, user request: "we should not have it show non-real data";
+  branch intel-panel-real-refresh, stacked on #1930): on an internal panel every mode smaller than native is scaled by
+  the panel fitter and sent at the panel's native timing (log: "Hardware mode will actually be 3840x2160 at 59Hz"), but
+  the accelerant reports the requested timing, so Screen showed 2560x1600 at 75 Hz (and lists 2048x1152 at 84 Hz). Fix:
+  report and list scaled modes with the native refresh.
 ## DriveSetup and BFS: say RenkuOS, not Haiku (pr-watch, branch drivesetup-renkuos-text, claimed 2026-12-22)
 User request 2026-12-22; the user picks which strings change. Installer already says RenkuOS (HAIKU_DISTRO_COMPATIBILITY_OFFICIAL).
 Candidates on main b2f4bd0324: drivesetup MainWindow.cpp 1694 "Set the disk up for booting Haiku instead?", 1862 "Set this disk up
