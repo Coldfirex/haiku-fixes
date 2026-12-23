@@ -353,3 +353,6 @@ All runs done: ready for the REVIEW.md pass and the PR.
   master block_cache.cpp last changes 2026-12-18 (#1592's) and the tracing fix; nothing on unused-block writes.
 - REVIEW.md pass of 12-20 stands (code unchanged); its open item, real hardware, is done (laptop 12-20 FAT revio,
   12-23 BFS soak on current main). §4: 2 approvals needed. PR.md final.
+
+## SUBMITTED 2026-12-23 as RenkuOS/Source#1933 (Coldfirex:block-cache-unused-block, 560c696aa5 on main 2ee28948ca).
+- 2026-12-23 21:11Z: approved by 12akakor (review 6487031526, checked on 560c696aa5). 1 of 2; needs a second approval.

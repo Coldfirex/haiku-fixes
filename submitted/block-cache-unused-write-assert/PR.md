@@ -1,4 +1,4 @@
-# block_cache: do not drop the lock to reuse or free an unused block
+# block_cache: do not drop the lock to reuse or free an unused block (RenkuOS/Source#1933)
 
 Under memory pressure, a FAT volume can panic the kernel within a minute: `ASSERT FAILED (block_cache.cpp:1164): block->CanBeWritten()` in `BlockWriter::Add()`. Other signs of the same bug: `ASSERT FAILED (block_cache.cpp:2126): !block->unused` in `put_cached_block()`, a page fault at 0x8 in `block_cache::_GetUnusedBlock()`, and a slab panic for a freed `cached_block` that was written after it was freed.
 
