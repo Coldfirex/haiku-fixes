@@ -492,8 +492,18 @@ RenkuOS leaves alone), stock 3365. First data 2026-12-23 (read-only): intel_extr
 mode list goes up to the panel's 3840x2160, the desktop runs at 2560x1600 75 Hz (an intermediate mode from 45dc2bd183 via
 the panel fitter); every boot spends dozens of DP AUX transfers with "aux reply defer" and "IO Error. 7 attempts" on DDI B
 and C (no display attached); "Power: DDI A enabled: false" logged when the screen blanks.
-Next: code read (ioctls, shared info, GTT/MMIO bounds, interrupt handler, uninit), then userland tests on the laptop
-(mode list, mode set to panel modes, DPMS) with the syslog kept.
+Code read 2026-12-23 (driver: device.cpp ioctls, intel_extreme.cpp init/interrupts/uninit, bios.cpp VBT parser). Two fixes,
+each its own branch and PR, both checked against RenkuOS open+merged PRs, haiku/haiku, R5OS and air/OS (none has them;
+Haiku's f60dfc88e6/b6999bc490/cf2cd02307 are already on main as 62028aed55, #663 and the entry_size check):
+- intel-vbt-bounds 24af187cd4: parse_vbt_from_bios() follows the VBT's offsets and sizes without checking them against the
+  mapping (8 KiB OpRegion); a bad BDB signature also went on reading the unmapped area. Checks as Linux i915 does.
+- intel-msi-cleanup 0bb3f9fccb: init_interrupt_handler() leaves MSI configured and enabled when the handler install fails;
+  the next open then gets B_BUSY from configure_msi() and no interrupts.
+Tested: x86_64 build on VBox (-Werror clean, imports identical to stock); laptop boot with both (revision 4111529812 +
+99f04216a3): same VBT values as stock (panel type 2, LFP, child devices, min brightness 23), MSI on, mode switches
+1080p/2160p/720p and brightness OK; then back to the stock driver. Still to do: gcc2 compile on VM 109, completeness + REVIEW.md
+checks, PR text. Notes: the DP AUX "IO Error" lines on DDI B/C repeat on every port probe (each mode list/set), not only at
+boot. The boot-time 2560x1600 is not in the driver's mode list, so screenmode cannot set it again (laptop left at 2560x1440).
 ## DriveSetup and BFS: say RenkuOS, not Haiku (pr-watch, branch drivesetup-renkuos-text, claimed 2026-12-22)
 User request 2026-12-22; the user picks which strings change. Installer already says RenkuOS (HAIKU_DISTRO_COMPATIBILITY_OFFICIAL).
 Candidates on main b2f4bd0324: drivesetup MainWindow.cpp 1694 "Set the disk up for booting Haiku instead?", 1862 "Set this disk up
