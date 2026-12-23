@@ -329,3 +329,9 @@ reach it). These kernels are main without #1495, so it is expected, not caused b
 - 2126 explained: main's _GetUnusedBlock() writes the block with the lock dropped; another thread can take it from the
   hash meanwhile (unused = false, ref 1); the walker then still removes it and hands it out for reuse: two owners of one
   block, so a later put finds it already unused. Same root cause; add it to the commit message.
+
+## Laptop (real hardware), main 2b56b8905f + v3 c60dbaf2fa on stock 3596, 2026-12-23 (evidence/laptop-newestmain-3596-2026-12-23.txt)
+2 x bfslite to the end (21 min each), all stressors passed, PANIC lines 0, checkfs /pwsoak and /boot exit 0 (also after
+the restore), 0 "is busy" lines written during the runs (the 231426 the soak printed are this morning's 05:08-05:19 lines:
+the counter counts the whole syslog; fixed to count from the soak start). 29 bad copies = all "No space left on device"
+on the 8 GiB scratch. Stock 3596 restored (kernel b661f318). This morning's laptop hang was main's #1657 cycle, not v3.

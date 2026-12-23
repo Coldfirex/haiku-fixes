@@ -1,0 +1,500 @@
+Laptop (Dell XPS 15 9560, NVMe /boot BFS + USB 2 TB disk, 8 GiB BFS scratch partition), stock 3596 userland, test kernel/bfs/fat = main 2b56b8905f + v3 c60dbaf2fa (kernel 9ac69a6c, bfs 05b2a81e, fat d9ca9897), 2026-12-23. 2 x bfslite (filerace/hdd/meta/mmapmix x 300 s on the scratch and /boot, file copies).
+NOTE: the soak's 'busy lines' counts all of /var/log/syslog; the 231426 lines are all from 05:08-05:19 (this morning's hung 3365 run). Lines written during these runs (12:33-13:20): 0.
+== 2026-12-23 12:32:54 lapbc3: fix kernel 9ac69a6c bfs 05b2a81e fat d9ca9897
+stock: b661f318 a775cff0 8f5e13b9 
+USB disk /dev/disk/usb/0/0/raw, partition /dev/disk/usb/0/0/0
+block size 2048, size 2000398933504, system Be File System
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+initialize: No error
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate14CreateChildJobE
+commit: No error
+block size 2048, size 2000398933504, system Intel Partition Map
+partition 0: offset 1048576 size 8589934592 type FAT 32-bit, LBA-mapped path /dev/disk/usb/0/0/0
+brw-r--r-- 1 user root 8589934592 Dec 23 12:33 /dev/disk/usb/0/0/0
+PACKED 9ac69a6c 05b2a81e d9ca9897 
+[system] Done.
+Refreshing repository "Renku" failed: Connection refused
+    upgrade package haiku-r1~beta6_hrev60072_3596-1 to r1~beta6_hrev60072_3596-9741 from local file
+== fix loaded: 9ac69a6c 05b2a81e d9ca9897 
+checkfs /boot exit 0
+        592675 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	4880431 blocks could be freed
+	files		532391
+	directories	50371
+	attributes	6259
+	attr. dirs	3607
+	indices		47
+	direct block runs		586025 (42.74 GiB)
+	indirect block runs		1657 (in 93 array blocks, 33.00 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+== run 1: end after 21 min
+kernel 9ac69a6c
+scratch:  Total Blocks:    2.0 GiB (1048576 blocks)
+== filerace 12:38:01
+cp: error writing '/pwsoak/copy1': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy1': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy2': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy0': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy1': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy0': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy1': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy2': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy3': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy0': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy1': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy2': No space left on device
+BAD COPY in /pwsoak
+   pwsoak: skipped: 0;passed: 3: filerace (2) unlink (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: filerace (2) unlink (1);failed: 0;
+== hdd 12:43:06
+cp: error writing '/pwsoak/copy1': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy3': No space left on device
+BAD COPY in /pwsoak
+   pwsoak: skipped: 0;passed: 2: hdd (2);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 2: hdd (2);failed: 0;
+== meta 12:48:10
+   pwsoak: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+   pwsoak-boot: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+== mmapmix 12:53:32
+   pwsoak: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+unmounted after 1 tries
+after remount: same
+checkfs /pwsoak exit 0
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		5
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		57 (161.13 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+unmounted after 1 tries
+checkfs /boot exit 0
+	0 blocks not allocated,
+	0 blocks already set,
+	4880431 blocks could be freed
+	files		532405
+	directories	50372
+	attributes	6259
+	attr. dirs	3607
+	indices		47
+	direct block runs		586086 (42.79 GiB)
+	indirect block runs		1836 (in 97 array blocks, 33.10 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+copies 400 bad 14; busy lines 231426; panics 0
+SOAK-END
+== run 2: end after 21 min
+kernel 9ac69a6c
+scratch:  Total Blocks:    2.0 GiB (1048576 blocks)
+== filerace 12:59:20
+cp: error writing '/pwsoak/copy1': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy2': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy3': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy0': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy1': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy2': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy2': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy3': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy1': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy2': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy3': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy0': No space left on device
+BAD COPY in /pwsoak
+   pwsoak: skipped: 0;passed: 3: filerace (2) unlink (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: filerace (2) unlink (1);failed: 0;
+== hdd 13:04:27
+cp: error writing '/pwsoak/copy1': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy0': No space left on device
+BAD COPY in /pwsoak
+cp: error writing '/pwsoak/copy3': No space left on device
+BAD COPY in /pwsoak
+   pwsoak: skipped: 0;passed: 2: hdd (2);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 2: hdd (2);failed: 0;
+== meta 13:09:30
+   pwsoak: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+   pwsoak-boot: skipped: 1: link (1);passed: 4: dentry (1) rename (1) unlink (1) dir (1);failed: 0;
+== mmapmix 13:14:50
+   pwsoak: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+   pwsoak-boot: skipped: 0;passed: 3: mmap (2) hdd (1);failed: 0;
+unmounted after 1 tries
+after remount: same
+checkfs /pwsoak exit 0
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		5
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		56 (153.45 MiB)
+	indirect block runs		2 (in 1 array blocks, 7.69 MiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+unmounted after 1 tries
+checkfs /boot exit 0
+	0 blocks not allocated,
+	0 blocks already set,
+	4880431 blocks could be freed
+	files		532405
+	directories	50372
+	attributes	6259
+	attr. dirs	3607
+	indices		47
+	direct block runs		586085 (42.79 GiB)
+	indirect block runs		1831 (in 97 array blocks, 33.10 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+copies 398 bad 15; busy lines 231426; panics 0
+SOAK-END
+PANIC lines: 0
+512 bytes copied, 0.337055 s, 1.5 kB/s
+Refreshing repository "Renku" failed: Connection refused
+    upgrade package haiku-r1~beta6_hrev60072_3596-9741 to r1~beta6_hrev60072_3596-1 from local file
+== back to: b661f318 a775cff0 8f5e13b9 
+/dev/disk/usb/0/0/raw fstest again: 0
+fstest 1SFBEGIB 1
+ 13:21:50  up  0:00,  0 users,  load average: 0.09, 0.03, 0.01
+checkfs /boot exit 0
+        592671 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	4880431 blocks could be freed
+	files		532387
+	directories	50371
+	attributes	6259
+	attr. dirs	3607
+	indices		47
+	direct block runs		586014 (42.75 GiB)
+	indirect block runs		1653 (in 93 array blocks, 32.99 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+===== syslog lines from 12:30 on (KERN)
+2026-12-23 12:30:01 KERN: Last message repeated 2 times.
+2026-12-23 12:30:05 KERN: Last message repeated 7 times.
+2026-12-23 12:30:10 KERN: package_daemon: [4867602442:    75] CommitTransactionHandler::_ChangePackageActivation(): activating 8, deactivating 6 packages
+2026-12-23 12:30:10 KERN: slab memory manager: created area 0xffffffffbf001000 (42469)
+2026-12-23 12:30:10 KERN: IPv4::getsockopt(): get unknown option: 1
+2026-12-23 12:30:10 KERN: package_daemon: [4868102585:    75] Volume::_PackagesEntryRemoved("haiku_devel-r1~beta6_hrev60072_3365-1-x86_64.hpkg")
+2026-12-23 12:30:10 KERN: package_daemon: [4868103365:    75] 2026-12-23 12:30:10 KERN: Volume::_PackagesEntryRemoved("haiku_datatranslators-r1~beta6_hrev60072_3365-1-x86_64.hpkg")
+2026-12-23 12:30:10 KERN: package_daemon: [4868104164:    75] 2026-12-23 12:30:10 KERN: Volume::_PackagesEntryRemoved("haiku_loader-r1~beta6_hrev60072_3365-1-x86_64.hpkg")
+2026-12-23 12:30:10 KERN: package_daemon: [4868104918:    75] 2026-12-23 12:30:10 KERN: Volume::_PackagesEntryRemoved("makefile_engine-r1~beta6_hrev60072_3365-1-any.hpkg")
+2026-12-23 12:30:10 KERN: package_daemon: [4868105660:    75] 2026-12-23 12:30:10 KERN: Volume::_PackagesEntryRemoved("haiku-r1~beta6_hrev60072_3365-1-x86_64.hpkg")
+2026-12-23 12:30:10 KERN: package_daemon: [4868106360:    75] 2026-12-23 12:30:10 KERN: Volume::_PackagesEntryRemoved("webpositive-r1~beta6_hrev60072_3365-1-x86_64.hpkg")
+2026-12-23 12:30:10 KERN: package_daemon: [4868107095:    75] 2026-12-23 12:30:10 KERN: Volume::_PackagesEntryCreated("haiku-r1~beta6_hrev60072_3596-1-x86_64.hpkg")
+2026-12-23 12:30:10 KERN: package_daemon: [4868107793:    75] 2026-12-23 12:30:10 KERN: Volume::_PackagesEntryCreated("haiku_loader-r1~beta6_hrev60072_3596-1-x86_64.hpkg")
+2026-12-23 12:30:10 KERN: package_daemon: [4868108535:    75] 2026-12-23 12:30:10 KERN: Volume::_PackagesEntryCreated("makefile_engine-r1~beta6_hrev60072_3596-1-any.hpkg")
+2026-12-23 12:30:10 KERN: package_daemon: [4868109278:    75] 2026-12-23 12:30:10 KERN: Volume::_PackagesEntryCreated("haiku_devel-r1~beta6_hrev60072_3596-1-x86_64.hpkg")
+2026-12-23 12:30:10 KERN: package_daemon: [4868110013:    75] 2026-12-23 12:30:10 KERN: Volume::_PackagesEntryCreated("openexr30-3.0.5-2-x86_64.hpkg")
+2026-12-23 12:30:10 KERN: package_daemon: [4868110632:    75] 2026-12-23 12:30:10 KERN: Volume::_PackagesEntryCreated("libjxl-0.6.1-4-x86_64.hpkg")
+2026-12-23 12:30:10 KERN: package_daemon: [4868111228:    75] 2026-12-23 12:30:10 KERN: Volume::_PackagesEntryCreated("haiku_datatranslators-r1~beta6_hrev60072_3596-1-x86_64.hpkg")
+2026-12-23 12:30:10 KERN: package_daemon: [4868112064:    75] 2026-12-23 12:30:10 KERN: Volume::_PackagesEntryCreated("webpositive-r1~beta6_hrev60072_3596-1-x86_64.hpkg")
+2026-12-23 12:30:11 KERN: hda_stream_stop()
+2026-12-23 12:30:11 KERN: msi_free_vectors: freeing 1 vectors starting from 125
+2026-12-23 12:30:11 KERN: free_io_interrupt_vectors: freeing 1 vectors starting from 125
+2026-12-23 12:30:35 KERN: options = 0
+2026-12-23 12:30:35 KERN: No APM available.
+2026-12-23 12:30:35 KERN: smp: using ACPI to detect MP configuration
+2026-12-23 12:30:35 KERN: smp: local apic address is 0xfee00000
+2026-12-23 12:30:35 KERN: smp: found local APIC with id 0
+2026-12-23 12:30:35 KERN: smp: found local APIC with id 2
+2026-12-23 12:30:35 KERN: smp: found local APIC with id 4
+2026-12-23 12:30:35 KERN: smp: found local APIC with id 6
+2026-12-23 12:30:35 KERN: smp: found local APIC with id 1
+2026-12-23 12:30:35 KERN: smp: found local APIC with id 3
+2026-12-23 12:30:35 KERN: smp: found local APIC with id 5
+2026-12-23 12:30:35 KERN: smp: found local APIC with id 7
+2026-12-23 12:30:35 KERN: smp: found io APIC with id 2 and address 0xfec00000
+2026-12-23 12:30:35 KERN: VESA version = 3.0, capabilities 1
+2026-12-23 12:30:35 KERN: OEM string: Intel(R) SKL/KBL Mobile/Desktop Graphics Chipset Accelerated VGA BIOS
+2026-12-23 12:30:35 KERN:  0x13c: 1920 x 1440 x 8 (a = 155, mem = 4, phy = 80000000, p = 1, b = 1)
+2026-12-23 12:30:35 KERN: 	mask: r: 0 0 g: 0 0 b: 0 0 dcmi: 0
+2026-12-23 12:30:35 KERN:  0x14d: 1920 x 1440 x 16 (a = 155, mem = 6, phy = 80000000, p = 1, b = 1)
+2026-12-23 12:30:35 KERN: 	mask: r: 5 11 g: 6 5 b: 5 0 dcmi: 0
+2026-12-23 12:30:35 KERN:  0x15c: 1920 x 1440 x 32 (a = 155, mem = 6, phy = 80000000, p = 1, b = 1)
+2026-12-23 12:30:35 KERN: 	mask: r: 8 16 g: 8 8 b: 8 0 dcmi: 0
+2026-12-23 12:30:35 KERN:  0x13a: 1600 x 1200 x 8 (a = 155, mem = 4, phy = 80000000, p = 1, b = 1)
+2026-12-23 12:30:35 KERN: 	mask: r: 0 0 g: 0 0 b: 0 0 dcmi: 0
+2026-12-23 12:30:35 KERN:  0x14b: 1600 x 1200 x 16 (a = 155, mem = 6, phy = 80000000, p = 1, b = 1)
+2026-12-23 12:30:35 KERN: 	mask: r: 5 11 g: 6 5 b: 5 0 dcmi: 0
+2026-12-23 12:30:35 KERN:  0x15a: 1600 x 1200 x 32 (a = 155, mem = 6, phy = 80000000, p = 1, b = 1)
+2026-12-23 12:30:35 KERN: 	mask: r: 8 16 g: 8 8 b: 8 0 dcmi: 0
+2026-12-23 12:30:35 KERN:  0x107: 1280 x 1024 x 8 (a = 155, mem = 4, phy = 80000000, p = 1, b = 1)
+2026-12-23 12:30:35 KERN: 	mask: r: 0 0 g: 0 0 b: 0 0 dcmi: 0
+2026-12-23 12:30:35 KERN:  0x11a: 1280 x 1024 x 16 (a = 155, mem = 6, phy = 80000000, p = 1, b = 1)
+2026-12-23 12:30:35 KERN: 	mask: r: 5 11 g: 6 5 b: 5 0 dcmi: 0
+2026-12-23 12:30:35 KERN:  0x11b: 1280 x 1024 x 32 (a = 155, mem = 6, phy = 80000000, p = 1, b = 1)
+2026-12-23 12:30:35 KERN: 	mask: r: 8 16 g: 8 8 b: 8 0 dcmi: 0
+2026-12-23 12:30:35 KERN:  0x105: 1024 x 768 x 8 (a = 155, mem = 4, phy = 80000000, p = 1, b = 1)
+2026-12-23 12:30:35 KERN: 	mask: r: 0 0 g: 0 0 b: 0 0 dcmi: 0
+2026-12-23 12:30:35 KERN:  0x117: 1024 x 768 x 16 (a = 155, mem = 6, phy = 80000000, p = 1, b = 1)
+2026-12-23 12:30:35 KERN: 	mask: r: 5 11 g: 6 5 b: 5 0 dcmi: 0
+2026-12-23 12:30:35 KERN:  0x118: 1024 x 768 x 32 (a = 155, mem = 6, phy = 80000000, p = 1, b = 1)
+2026-12-23 12:30:35 KERN: 	mask: r: 8 16 g: 8 8 b: 8 0 dcmi: 0
+2026-12-23 12:30:35 KERN:  0x112: 640 x 480 x 32 (a = 155, mem = 6, phy = 80000000, p = 1, b = 1)
+2026-12-23 12:30:35 KERN: 	mask: r: 8 16 g: 8 8 b: 8 0 dcmi: 0
+2026-12-23 12:30:35 KERN:  0x114: 800 x 600 x 16 (a = 155, mem = 6, phy = 80000000, p = 1, b = 1)
+2026-12-23 12:30:35 KERN: 	mask: r: 5 11 g: 6 5 b: 5 0 dcmi: 0
+2026-12-23 12:30:35 KERN:  0x115: 800 x 600 x 32 (a = 155, mem = 6, phy = 80000000, p = 1, b = 1)
+2026-12-23 12:30:35 KERN: 	mask: r: 8 16 g: 8 8 b: 8 0 dcmi: 0
+2026-12-23 12:30:35 KERN:  0x101: 640 x 480 x 8 (a = 155, mem = 4, phy = 80000000, p = 1, b = 1)
+2026-12-23 12:30:35 KERN: 	mask: r: 0 0 g: 0 0 b: 0 0 dcmi: 0
+2026-12-23 12:30:35 KERN:  0x103: 800 x 600 x 8 (a = 155, mem = 4, phy = 80000000, p = 1, b = 1)
+2026-12-23 12:30:35 KERN: 	mask: r: 0 0 g: 0 0 b: 0 0 dcmi: 0
+2026-12-23 12:30:35 KERN:  0x111: 640 x 480 x 16 (a = 155, mem = 6, phy = 80000000, p = 1, b = 1)
+2026-12-23 12:30:35 KERN: 	mask: r: 5 11 g: 6 5 b: 5 0 dcmi: 0
+2026-12-23 12:30:35 KERN:  0x17d: 3840 x 2160 x 8 (a = 155, mem = 4, phy = 80000000, p = 1, b = 1)
+2026-12-23 12:30:35 KERN: 	mask: r: 0 0 g: 0 0 b: 0 0 dcmi: 0
+2026-12-23 12:30:35 KERN:  0x17e: 3840 x 2160 x 16 (a = 155, mem = 6, phy = 80000000, p = 1, b = 1)
+2026-12-23 12:30:35 KERN: 	mask: r: 5 11 g: 6 5 b: 5 0 dcmi: 0
+2026-12-23 12:30:35 KERN:  0x17f: 3840 x 2160 x 32 (a = 155, mem = 6, phy = 80000000, p = 1, b = 1)
+2026-12-23 12:30:35 KERN: 	mask: r: 8 16 g: 8 8 b: 8 0 dcmi: 0
+2026-12-23 12:30:35 KERN: Using mode 0x118
+2026-12-23 12:30:35 KERN: VESA compatible graphics!
+2026-12-23 12:30:35 KERN: EDID1: 4f
+2026-12-23 12:30:35 KERN: EDID2: ebx 102
+2026-12-23 12:30:35 KERN: EDID3: 4f
+2026-12-23 12:30:35 KERN: EDID info:
+2026-12-23 12:30:35 KERN:   EDID version: 1.4
+2026-12-23 12:30:35 KERN:   Vendor: SHP Product ID: 0x1476
+2026-12-23 12:30:35 KERN:   Serial #: 0
+2026-12-23 12:30:35 KERN:   Produced in week/year: 49/2016
+2026-12-23 12:30:35 KERN:   Type: Digital
+2026-12-23 12:30:35 KERN:   Digital Bit Depth: 8
+2026-12-23 12:30:35 KERN:   DisplayPort interface
+2026-12-23 12:30:35 KERN:   Size: 35 cm x 19 cm
+2026-12-23 12:30:35 KERN:   Gamma=2.2
+2026-12-23 12:30:35 KERN:   Red (X,Y)=(0.655,0.327)
+2026-12-23 12:30:35 KERN:   Green (X,Y)=(0.207,0.728)
+2026-12-23 12:30:35 KERN:   Blue (X,Y)=(0.145,0.043)
+2026-12-23 12:30:35 KERN:   White (X,Y)=(0.296,0.322)
+2026-12-23 12:30:35 KERN: Supported Future Video Modes:
+2026-12-23 12:30:35 KERN: Supported VESA Video Modes:
+2026-12-23 12:30:35 KERN: Additional Video Mode (3840x2160@59Hz):
+2026-12-23 12:30:35 KERN: clock=533.25 MHz
+2026-12-23 12:30:35 KERN: h: (3840, 3888, 3920, 4000)
+2026-12-23 12:30:35 KERN: v: (2160, 2163, 2168, 2222)
+2026-12-23 12:30:35 KERN: size: 34.6 cm x 19.399 cm
+2026-12-23 12:30:35 KERN: border: 0 cm x 0 cm
+2026-12-23 12:30:35 KERN: Ascii Data: Y2XND
+2026-12-23 12:30:35 KERN: crtc: h 3888/3920/4000, v 2163/2168/2222, pixel clock 533250000, refresh 6005
+2026-12-23 12:30:35 KERN: Welcome to the Haiku boot loader!
+2026-12-23 12:30:35 KERN: Haiku revision: hrev60072+3596
+2026-12-23 12:30:35 KERN: number of drives: 1
+2026-12-23 12:30:35 KERN: add_partitions_for(0x00101420, mountFS = no)
+2026-12-23 12:30:35 KERN: add_partitions_for(fd = 0, mountFS = no)
+2026-12-23 12:30:35 KERN: 0x00101588 Partition::Partition
+2026-12-23 12:30:35 KERN: 0x00101588 Partition::Scan()
+2026-12-23 12:30:35 KERN: check for partitioning_system: GUID Partition Map
+2026-12-23 12:30:35 KERN: check for partitioning_system: Intel Partition Map
+2026-12-23 12:30:35 KERN:   priority: 810
+2026-12-23 12:30:35 KERN: check for partitioning_system: Intel Extended Partition
+2026-12-23 12:30:35 KERN: 0x00101708 Partition::Partition
+2026-12-23 12:30:35 KERN: 0x00101588 Partition::AddChild 0x00101708
+2026-12-23 12:30:35 KERN: 0x00101708 Partition::SetParent 0x00101588
+2026-12-23 12:30:35 KERN: new child partition!
+2026-12-23 12:30:35 KERN: 0x00101588 Partition::Scan(): scan child 0x00101708 (start = 32768, size = 1024209190912, parent = 0x00101588)!
+2026-12-23 12:30:35 KERN: 0x00101708 Partition::Scan()
+2026-12-23 12:30:35 KERN: check for partitioning_system: GUID Partition Map
+2026-12-23 12:30:35 KERN: check for partitioning_system: Intel Partition Map
+2026-12-23 12:30:35 KERN: check for partitioning_system: Intel Extended Partition
+2026-12-23 12:30:35 KERN: 0x00101588 Partition::~Partition
+2026-12-23 12:30:35 KERN: 0x00101708 Partition::SetParent 0x00000000
+2026-12-23 12:30:35 KERN: boot partition offset: 32768
+2026-12-23 12:30:35 KERN: 0x00101708 Partition::_Mount check for file_system: BFS Filesystem
+2026-12-23 12:30:35 KERN: PackageVolumeInfo::SetTo()
+2026-12-23 12:30:35 KERN: load kernel kernel_x86_64...
+2026-12-23 12:30:35 KERN: video mode: 1920x1440x32
+2026-12-23 12:30:35 KERN: load_modules: file systems: boot volume BFS, loading only bfs, packagefs, write_overlay, skipped 17 (safemode load_all_file_systems loads all)
+2026-12-23 12:30:35 KERN: ucode_load: system/non-packaged/data/firmware/intel-ucode/06-9e-09
+2026-12-23 12:30:35 KERN: ucode_load: couldn't find microcode
+2026-12-23 12:30:35 KERN: smp: found 8 cpus
+2026-12-23 12:30:35 KERN: smp: apic_phys = 0xfee00000
+2026-12-23 12:30:35 KERN: smp: ioapic_phys = 0xfec00000
+2026-12-23 12:30:35 KERN: smp: apic (mapped) = 0x81fc6000
+2026-12-23 12:30:35 KERN: GDT at 0x5bcc0
+2026-12-23 12:30:35 KERN: phys memory ranges:
+2026-12-23 12:30:35 KERN:     base 0x0000000000100000, length 0x000000005a826000
+2026-12-23 12:30:35 KERN:     base 0x0000000078000000, length 0x0000000000600000
+2026-12-23 12:30:35 KERN:     base 0x0000000100000000, length 0x000000077f800000
+2026-12-23 12:30:35 KERN: allocated phys memory ranges:
+2026-12-23 12:30:35 KERN:     base 0x0000000000100000, length 0x0000000000181000
+2026-12-23 12:30:35 KERN:     base 0x0000000000317000, length 0x0000000000020000
+2026-12-23 12:30:35 KERN:     base 0x0000000000800000, length 0x00000000006d4000
+2026-12-23 12:30:35 KERN:     base 0x0000000003f00000, length 0x0000000000100000
+2026-12-23 12:30:35 KERN: allocated virt memory ranges:
+2026-12-23 12:30:35 KERN:     base 0xffffffff80000000, length 0x0000000001fe4000
+2026-12-23 12:30:35 KERN: maximum boot loader heap usage: 689856, currently used: 575944
+2026-12-23 12:30:35 KERN: kernel args ranges:
+2026-12-23 12:30:35 KERN:     base 0xffffffff81109000, length 0x0000000000080000
+2026-12-23 12:30:35 KERN:     base 0xffffffff81c6c000, length 0x0000000000080000
+2026-12-23 12:30:35 KERN:     base 0xffffffff81ec2000, length 0x0000000000080000
+2026-12-23 12:30:35 KERN: kernel entry at 0xffffffff8006c450
+2026-12-23 12:30:35 KERN: Welcome to kernel debugger output!
+2026-12-23 12:30:35 KERN: Haiku revision: hrev60072+3596, debug level: 2
+2026-12-23 12:30:35 KERN: CPU: no microcode provided
+2026-12-23 12:30:35 KERN: CPU: using TSC frequency from CPUID: 1533956
+2026-12-23 12:30:35 KERN: CPU 0: type 0 family 6 extended_family 0 model 14 extended_model 9 stepping 9, string 'GenuineIntel'
+2026-12-23 12:30:35 KERN: CPU 0: vendor 'Intel' model name 'Intel(R) Core(TM) i7-7700HQ CPU @ 2.80GHz'
+2026-12-23 12:30:35 KERN: CPU 0: apic id 0, package 0, core 0, smt 0
+2026-12-23 12:30:35 KERN: CPU 0: cache sharing: L1 id 0, L2 id 0, L3 id 0
+2026-12-23 12:30:35 KERN: CPU 0: features: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clfsh ds acpi mmx fxsr sse sse2 ss htt tm pbe sse3 pclmulqdq dtes64 monitor dscpl vmx est tm2 ssse3 fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tscdeadline aes xsave avx f16c rdrnd syscall nx pdpe1gb long dts itb arat pln ecmd ptm hwp hwp_notify hwp_actwin hwp_epp hdc aperfmperf epb tsc_adjust sgx bmi1 avx2 smep bmi2 erms invpcid mpx rdseed adx smap cflushopt intel_pt ibrs stibp l1d_flush ssbd constant_tsc xsaveopt xsavec xgetbv1 xsaves 
+2026-12-23 12:30:35 KERN: CPU 0: patch_level 0xea
+2026-12-23 12:30:35 KERN: using PAT for memory type configuration
+2026-12-23 12:30:35 KERN: PAT MSR on CPU 0 before init: 0x7040600070406
+2026-12-23 12:30:35 KERN: PAT MSR on CPU 0 after init: 0x7040100070406
+2026-12-23 12:30:35 KERN: reserve_io_interrupt_vectors: reserved 16 vectors starting from 0
+2026-12-23 12:30:35 KERN: kernel malloc: using slab_heap
+2026-12-23 12:30:35 KERN: mark_page_range_in_use(0x0, 0x100): start page is before free list
+2026-12-23 12:30:35 KERN: mark_page_range_in_use(0x0, 0xa0): start page is before free list
+2026-12-23 12:30:35 KERN: Welcome to syslog debug output!
+2026-12-23 12:30:35 KERN: Haiku revision: hrev60072+3596
+2026-12-23 12:30:35 KERN: enable SMEP
+2026-12-23 12:30:35 KERN: enable SMAP
+2026-12-23 12:30:35 KERN: arch_altcodepatch_replace found 21 altcodepatches for tag 1
+2026-12-23 12:30:35 KERN: arch_altcodepatch_replace found 284 altcodepatches for tag 2
+2026-12-23 12:30:35 KERN: arch_altcodepatch_replace found 2 altcodepatches for tag 3
+2026-12-23 12:30:35 KERN: arch_altcodepatch_replace found 5 altcodepatches for tag 4
+2026-12-23 12:30:35 KERN: arch_altcodepatch_replace found 4 altcodepatches for tag 5
+2026-12-23 12:30:35 KERN: enable XSAVEC 0x7 832
+2026-12-23 12:30:35 KERN: CPU 4: type 0 family 6 extended_family 0 model 14 extended_model 9 stepping 9, string 'GenuineIntel'
+2026-12-23 12:30:35 KERN: CPU 5: type 0 family 6 extended_family 0 model 14 extended_model 9 stepping 9, string 'GenuineIntel'
+2026-12-23 12:30:35 KERN: CPU 4: vendor 'Intel' model name 'Intel(R) Core(TM) i7-7700HQ CPU @ 2.80GHz'
+2026-12-23 12:30:35 KERN: CPU 1: type 0 family 6 extended_family 0 model 14 extended_model 9 stepping 9, string 'GenuineIntel'
+2026-12-23 12:30:35 KERN: CPU 5: vendor 'Intel' model name 'Intel(R) Core(TM) i7-7700HQ CPU @ 2.80GHz'
+2026-12-23 12:30:35 KERN: CPU 2: type 0 family 6 extended_family 0 model 14 extended_model 9 stepping 9, string 'GenuineIntel'
+2026-12-23 12:30:35 KERN: CPU 6:2026-12-23 12:30:35 KERN:  type 0 family 6 extended_family 0 model 14 extended_model 9 stepping 9, string 'GenuineIntel'
+2026-12-23 12:30:35 KERN: CPU 2: vendor 'Intel' model name 'Intel(R) Core(TM) i7-7700HQ CPU @ 2.80GHz'
+2026-12-23 12:30:35 KERN: CPU 6: vendor 'Intel' model name 'Intel(R) Core(TM) i7-7700HQ CPU @ 2.80GHz'
+2026-12-23 12:30:35 KERN: CPU 2: apic id 4, package 0, core 2, smt 0
+2026-12-23 12:30:35 KERN: CPU 6: apic id 5, package 0, core 2, smt 1
+2026-12-23 12:30:35 KERN: CPU 1: vendor 'Intel' model name 'Intel(R) Core(TM) i7-7700HQ CPU @ 2.80GHz'
+2026-12-23 12:30:35 KERN: CPU 5: apic id 3, package 0, core 1, smt 1
+2026-12-23 12:30:35 KERN: CPU 2: cache sharing: L1 id 4, L2 id 4, L3 id 0
+2026-12-23 12:30:35 KERN: CPU 6: cache sharing: L1 id 4, L2 id 4, L3 id 0
+2026-12-23 12:30:35 KERN: CPU 3: type 0 family 6 extended_family 0 model 14 extended_model 9 stepping 9, string 'GenuineIntel'
+2026-12-23 12:30:35 KERN: CPU 7: type 0 family 6 extended_family 0 model 14 extended_model 9 stepping 9, string 'GenuineIntel'
+2026-12-23 12:30:35 KERN: CPU 2: patch_level 0xea
+2026-12-23 12:30:35 KERN: CPU 6: patch_level 0xea
+2026-12-23 12:30:35 KERN: CPU 4: apic id 1, package 0, core 0, smt 1
+2026-12-23 12:30:35 KERN: CPU 1: apic id 2, package 0, core 1, smt 0
+2026-12-23 12:30:35 KERN: CPU 5: cache sharing: L1 id 2, L2 id 2, L3 id 0
+2026-12-23 12:30:35 KERN: CPU 1: cache sharing: L1 id 2, L2 id 2, L3 id 0
+2026-12-23 12:30:35 KERN: CPU 5: patch_level 0xea
+2026-12-23 12:30:35 KERN: CPU 1: patch_level 0xea
+2026-12-23 12:30:35 KERN: CPU 3: vendor 'Intel' model name 'Intel(R) Core(TM) i7-7700HQ CPU @ 2.80GHz'
+2026-12-23 12:30:35 KERN: CPU 7: vendor 'Intel' model name 'Intel(R) Core(TM) i7-7700HQ CPU @ 2.80GHz'
+2026-12-23 12:30:35 KERN: CPU 4: cache sharing: L1 id 0, L2 id 0, L3 id 0
+2026-12-23 12:30:35 KERN: CPU 7: apic id 7, package 0, core 3, smt 1
+2026-12-23 12:30:35 KERN: CPU 3: apic id 6, package 0, core 3, smt 0
+2026-12-23 12:30:35 KERN: CPU 7: cache sharing: L1 id 6, L2 id 6, L3 id 0
+2026-12-23 12:30:35 KERN: CPU 3: cache sharing: L1 id 6, L2 id 6, L3 id 0
+2026-12-23 12:30:35 KERN: CPU 7: patch_level 0xea
+2026-12-23 12:30:35 KERN: CPU 4: patch_level 0xea
+2026-12-23 12:30:35 KERN: PAT MSR on CPU 5 before init: 0x7040600070406
+2026-12-23 12:30:35 KERN: PAT MSR on CPU 2 before init: 0x7040600070406
+2026-12-23 12:30:35 KERN: PAT MSR on CPU 6 before init: 0x7040600070406
+2026-12-23 12:30:35 KERN: PAT MSR on CPU 7 before init: 0x7040600070406
+2026-12-23 12:30:35 KERN: PAT MSR on CPU 5 after init: 0x7040100070406
+2026-12-23 12:30:35 KERN: CPU 3: patch_level 0xea
+2026-12-23 12:30:35 KERN: PAT MSR on CPU 4 before init: 0x7040600070406
+2026-12-23 12:30:35 KERN: PAT MSR on CPU 7 after init: 0x7040100070406
+2026-12-23 12:30:35 KERN: PAT MSR on CPU 4 after init: 0x7040100070406
+2026-12-23 12:30:35 KERN: PAT MSR on CPU 6 after init: 0x7040100070406
+2026-12-23 12:30:35 KERN: PAT MSR on CPU 3 before init: 0x7040600070406
+2026-12-23 12:30:35 KERN: PAT MSR on CPU 2 after init: 0x7040100070406
+2026-12-23 12:30:35 KERN: PAT MSR on CPU 1 before init: 0x7040600070406
+2026-12-23 12:30:35 KERN: PAT MSR on CPU 3 after init: 0x7040100070406
+2026-12-23 12:30:35 KERN: PAT MSR on CPU 1 after init: 0x7040100070406
+2026-12-23 12:30:35 KERN: reserve_io_interrupt_vectors: reserved 3 vectors starting from 221
+2026-12-23 12:30:35 KERN: APIC timer frequency: 23930993
+2026-12-23 12:30:35 KERN: reserve_io_interrupt_vectors: reserved 1 vectors starting from 219
+2026-12-23 12:30:35 KERN: arch_init_timer: using APIC timer.
+2026-12-23 12:30:35 KERN: allocate_commpage_entry(2, 16) -> 0x0000000000000200
+2026-12-23 12:30:35 KERN: scheduler_init: found 8 logical cpus and 3 cache levels
+2026-12-23 12:30:35 KERN: scheduler switches: single core: false, cpu load tracking: false, core load tracking: true
+2026-12-23 12:30:35 KERN: scheduler: burst-based priority penalty on
+2026-12-23 12:30:35 KERN: scheduler: switching to low latency mode
+2026-12-23 12:30:35 KERN: msi support enabled
+2026-12-23 12:30:35 KERN: PCI: pci_module_init
+2026-12-23 12:30:35 KERN: ACPI: RSDP 0x00000000000F05B0 000024 (v02 DELL  )
+2026-12-23 12:30:35 KERN: ACPI: XSDT 0x000000006E9A70C8 000114 (v01 DELL   CBX3     01072009 AMI  00010013)
+2026-12-23 12:30:35 KERN: ACPI: FACP 0x000000006E9CCA78 00010C (v05 DELL   CBX3     01072009 AMI  00010013)
+2026-12-23 12:30:35 KERN: ACPI: DSDT 0x000000006E9A7270 025806 (v02 DELL   CBX3     01072009 INTL 20160422)
+2026-12-23 12:30:35 KERN: ACPI: FACS 0x000000006F0D0180 000040
+2026-12-23 12:30:35 KERN: ACPI: APIC 0x000000006E9CCB88 0000BC (v03 DELL   CBX3     01072009 AMI  00010013)
+2026-12-23 12:30:35 KERN: ACPI: FPDT 0x000000006E9CCC48 000044 (v01 DELL   CBX3     01072009 AMI  00010013)
+2026-12-23 12:30:35 KERN: ACPI: FIDT 0x000000006E9CCC90 0000AC (v01 DELL   CBX3     01072009 AMI  00010013)
+2026-12-23 12:30:35 KERN: ACPI: MCFG 0x000000006E9CCD40 00003C (v01 DELL   CBX3     01072009 MSFT 00000097)
+2026-12-23 12:30:35 KERN: ACPI: HPET 0x000000006E9CCD80 000038 (v01 DELL   CBX3     01072009 AMI. 0005000B)
+2026-12-23 12:30:35 KERN: ACPI: SSDT 0x000000006E9CCDB8 0004B8 (v01 SataRe SataTabl 00001000 INTL 20160422)
+2026-12-23 12:30:35 KERN: ACPI: BOOT 0x000000006E9CD270 000028 (v01 DELL   CBX3     01072009 AMI  00010013)
+2026-12-23 12:30:35 KERN: ACPI: SSDT 0x000000006E9CD298 0012FE (v02 SaSsdt SaSsdt   00003000 INTL 20160422)
+2026-12-23 12:30:35 KERN: ACPI: SSDT 0x000000006E9CE598 002959 (v02 PegSsd PegSsdt  00001000 INTL 20160422)
+2026-12-23 12:30:35 KERN: ACPI: HPET 0x000000006E9D0EF8 000038 (v01 INTEL  KBL      00000001 MSFT 0000005F)
+2026-12-23 12:30:35 KERN: ACPI: SSDT 0x000000006E9D0F30 000B8C (v02 INTEL  xh_rvp11 00000000 INTL 20160422)
+2026-12-23 12:30:35 KERN: ACPI: UEFI 0x000000006E9D1AC0 000042 (v01                 00000000      00000000)
+2026-12-23 12:30:35 KERN: ACPI: SSDT 0x000000006E9D1B08 000EDE (v02 CpuRef CpuSsdt  00003000 INTL 20160422)
+2026-12-23 12:30:35 KERN: ACPI: LPIT 0x000000006E9D29E8 000094 (v01 INTEL  KBL      00000000 MSFT 0000005F)
+2026-12-23 12:30:35 KERN: ACPI: SSDT 0x000000006E9D2A80 00011E (v02 INTEL  HdaDsp   00000000 INTL 20160422)
+2026-12-23 12:30:35 KERN: ACPI: SSDT 0x000000006E9D2BA0 00029F (v02 INTEL  sensrhub 00000000 INTL 20160422)
+2026-12-23 12:30:35 KERN: ACPI: SSDT 0x000000006E9D2E40 003002 (v02 INTEL  PtidDevc 00001000 INTL 20160422)
+2026-12-23 12:30:35 KERN: ACPI: SSDT 0x000000006E9D5E48 00050D (v02 INTEL  TbtTypeC 00000000 INTL 20160422)
+2026-12-23 12:30:35 KERN: ACPI: DBGP 0x000000006E9D6358 000034 (v01 INTEL           00000002 MSFT 0000005F)
+2026-12-23 12:30:35 KERN: ACPI: DBG2 0x000000006E9D6390 000054 (v00 INTEL           00000002 MSFT 0000005F)
+2026-12-23 12:30:35 KERN: ACPI: SSDT 0x000000006E9D63E8 005322 (v02 DptfTa DptfTabl 00001000 INTL 20160422)
+2026-12-23 12:30:35 KERN: ACPI: MSDM 0x000000006E9DB710 000055 (v03 DELL   CBX3     06222004 AMI  00010013)
+2026-12-23 12:30:35 KERN: ACPI: SLIC 0x000000006E9DB768 000176 (v03 DELL   CBX3     01072009 MSFT 00010013)
+2026-12-23 12:30:35 KERN: ACPI: SSDT 0x000000006E9DB8E0 0000AE (v02 SgRef  SgPeg    00001000 INTL 20160422)
+2026-12-23 12:30:35 KERN: ACPI: NHLT 0x000000006E9DB990 00002D (v00 INTEL  EDK2     00000002      01000013)
+2026-12-23 12:30:35 KERN: ACPI: TPM2 0x000000006E9DB9C0 000034 (v03        Tpm2Tabl 00000001 AMI  00000000)
+2026-12-23 12:30:35 KERN: ACPI: SSDT 0x000000006E9DB9F8 001C70 (v01 OptRef OptTabl  00001000 INTL 20160422)
+2026-12-23 12:30:35 KERN: ACPI: ASF! 0x000000006E9DD668 0000A0 (v32 INTEL   HCG     00000001 TFSM 000F4240)
+2026-12-23 12:30:35 KERN: ACPI: DMAR 0x000000006E9DD708 000110 (v01 INTEL  KBL      00000001 INTL 00000001)
+2026-12-23 12:30:35 KERN: smbios_scan
+2026-12-23 12:30:35 KERN: found System Information at 0xffffffff82235435
+2026-12-23 12:30:35 KERN: found vendor 2 product 3
+2026-12-23 12:30:35 KERN: smbios_scan found vendor Dell Inc. product XPS 15 9560
+2026-12-23 12:30:35 KERN: ACPI: Forced DSDT copy: length 0x25806 copied locally, original unmapped
+2026-12-23 12:30:35 KERN: ACPI: 13 ACPI AML tables successfully acquired and loaded
+2026-12-23 12:30:35 KERN: ACPI: Enabled 8 GPEs in block 00 to 7F
+2026-12-23 12:30:35 KERN: found io-apic with address 0xfec00000, global interrupt base 0, apic-id 2
+2026-12-23 12:30:35 KERN: mapping io-apic 0 at physical address 0xfec00000
+2026-12-23 12:30:35 KERN: io-apic 0 has range 0-119, 120 entries, version 0x00770020, apic-id 2
+2026-12-23 12:30:35 KERN: setting ACPI interrupt model to APIC
+2026-12-23 12:30:35 KERN: found interrupt override for bus 0, source irq 0, global irq 2, flags 0x00000000
+2026-12-23 12:30:35 KERN: found interrupt override for bus 0, source irq 9, global irq 9, flags 0x0000000d
+2026-12-23 12:30:35 KERN: free_io_interrupt_vectors: freeing 16 vectors starting from 0
+2026-12-23 12:30:35 KERN: reserve_io_interrupt_vectors: reserved 120 vectors starting from 0
+2026-12-23 12:30:35 KERN: using io-apics for interrupt routing
+2026-12-23 12:30:35 KERN: oom_killer: on
+2026-12-23 12:30:35 KERN: allocate_commpage_entry(3, 69) -> 0x0000000000000210
+2026-12-23 12:30:35 KERN: slab memory manager: created area 0xffffffff80801000 (751)
