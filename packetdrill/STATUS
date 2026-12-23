@@ -547,3 +547,11 @@ to line 16, then "can't find getsockopt to get TCP info" (Linux TCP_INFO
 check in the script, same as on x86_64), so the binary parses and runs
 scripts. A 32-bit remote (wire) run needs VM 110's 32-bit disk on the
 10.99 net: next when a slot is free.
+CORRECTION 2026-12-23 07:20 (bfs-reset): the 06:13 entry said VM 109 "has no
+internet route". Wrong: its gateway, DNS and IPv4 internet are fine (DHCP
+gateway and two nameservers; ping and DNS work; curl over HTTPS to the repo
+returns 200). Only pkgman fails. The repo URL redirects to
+haikuports-repository.cdn.haiku-os.org, which has an IPv6 (AAAA) address as
+well as IPv4. The VM has only a link-local IPv6 address (no router answers its
+router solicitations), and pkgman fails with "Network is unreachable"
+instead of falling back to IPv4. curl falls back to IPv4 and works.
