@@ -1,4 +1,4 @@
-**Was stacked on #1930, which merged on 2026-12-23.** This branch starts from #1930's two commits, which are now on main; the three commits after them are this change. No rebase was needed: it merges cleanly and all checks pass.
+**Was stacked on #1930, which merged on 2026-12-23.** This branch starts from #1930's two commits, which are now on main; the four commits after them are this change (the fourth answers the first review). No rebase was needed: it merges cleanly and all checks pass.
 
 ## Summary
 
@@ -11,14 +11,15 @@ The driver now reports the refresh rate the panel really runs each mode at, both
 1. **intel_extreme: let the ports tell which timing they send.** The LVDS, DisplayPort and DDI ports each decided inside `SetDisplayMode()` whether an internal panel gets the requested timing or its own (with the panel fitter scaling). That decision moves, unchanged, into a new `Port::ScaledTiming()`, so the mode code can ask for it without setting a mode. Ports without a panel return the requested timing. No change in behaviour; most of this PR's line count is this move.
 2. **intel_extreme: report the refresh rate a scaling panel runs at.** When an internal panel is the only display, every listed mode gets the refresh rate of the timing the port really sends (only the pixel clock changes, so width, height and totals stay as listed), and modes that become identical are listed once. After a mode set, the same pixel clock is written back to the caller's mode and to the driver's current mode. With another display connected, nothing changes.
 3. **app_server: no new mode set when the driver already set the request.** A saved mode (such as the 75 Hz one above) now differs from the mode the driver set for it, so `Screen::SetMode()` saw a change on every workspace switch and reprogrammed the display each time. `Screen` now remembers the last mode asked for and the mode the driver set for it, and treats asking for it again as no change. Any other change of the current mode still leads to a mode set.
+4. **intel_extreme: no trace for every listed mode, return the whole timing.** From the first review: `ScaledTiming()` runs for every listed mode, so its traces now stay quiet there and print only during a mode set; and the whole corrected timing goes back to the caller, not only the pixel clock, since `intel_propose_display_mode()` may have changed the totals.
 
-This PR's own commits change about 417 lines. It is over 400 because of the move in the first commit, which has no logic change; the second and third commits are about 120 lines together. The app_server commit belongs with the driver one: without it, the driver change makes every workspace switch with a saved non-list mode set the mode again.
+This PR's own commits change about 427 lines (417 before the review fix). It is over 400 because of the move in the first commit, which has no logic change; the second and third commits are about 120 lines together. The app_server commit belongs with the driver one: without it, the driver change makes every workspace switch with a saved non-list mode set the mode again.
 
 Other systems: upstream Haiku keeps the requested mode as the current mode, as RenkuOS did. Haiku's a40b01c172 (2026-12-19) changes `Screen::SetMode()` to ignore `B_PARALLEL_ACCESS` when comparing modes, a different cause; it still compares the timing exactly, so it would not cover a driver that sets another timing than the one asked for. R5OS and air/OS have the plain `memcmp()` comparison and no refresh write-back.
 
 ## Revert plan
 
-Revert the three commits (or the app_server one alone). Saved settings stay valid: a saved mode is set as before, and the stock driver reports it as before.
+Revert the four commits (or the app_server one alone). Saved settings stay valid: a saved mode is set as before, and the stock driver reports it as before.
 
 ## How this was tested
 
@@ -28,7 +29,8 @@ Dell XPS 15 9560, HD Graphics 630 (PCI 8086:591b), internal 3840x2160 eDP panel 
 - Workspace switches between two workspaces that store the same 75 Hz mode (1 → 2 → 1), counting the driver's mode sets in the syslog: stock app_server 2, this app_server 0.
 - Stress, with this driver and app_server: 200 switches across the four workspaces (250 ms apart) with a mode change every tenth (2560x1600, 2048x1152, 3840x2160, 1920x1080), 257 s. app_server stayed the same process, the syslog has no crash, debug_server or "Unable to set" lines, and the screen ended in a valid mode.
 - After the tests the stock driver and app_server were restored, and the saved mode and workspaces file came back unchanged.
-- x86_gcc2: `Ports.o`, `mode.o` and `Screen.o` compile with gcc 2.95 (jam exit 0, no warnings in these files).
+- After the review fix (c47ba0e402), rebuilt and rerun on the same laptop: 82 modes, all 60 Hz; the "Using EDID detailed timing" trace appears 5 times in the test boot, once per mode set, the same as the stock boot before it; workspace switch 1 → 2 → 1 still 0 mode sets; a 2048x1152 set goes through the normal path (`screenmode` asks to confirm and reverts after 10 s without an answer, on stock too). Stock restored after.
+- x86_gcc2: `Ports.o`, `mode.o` and `Screen.o` compile with gcc 2.95 (jam exit 0, no warnings in these files). Repeated for c47ba0e402: clean.
 
 Not tested: an LVDS or a pre-Gen9 DisplayPort panel (their code path moved unchanged), and an external monitor (none attached; with one, the new code does nothing).
 

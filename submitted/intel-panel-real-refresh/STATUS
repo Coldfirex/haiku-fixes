@@ -39,3 +39,14 @@ REVIEW.md: driver class (real hardware + model + PCI ID: given) and app_server (
 stress run: given); own commits about 417 lines (+279/-138): over 400, the PR says why (the Ports.cpp move); not a §4
 path; Signed-off-by + Assisted-by present; no new file; Revert plan before How this was tested; stacked on #1930 stated.
 §9: error paths (failed set keeps no cache), integer widths (uint64 products), no lifetimes or ABI.
+
+2026-12-23 review round 1: 12akakor APPROVED 787cc8e9fa with three non-blocking notes. Two taken in c47ba0e402
+(pushed with a lease over 787cc8e9fa, so the approval needs repeating): ScaledTiming() takes a quiet flag, so its
+traces no longer print for every listed mode (about 80 lines per start); intel_set_display_mode() writes the whole
+target timing back to the caller, not only the pixel clock (the totals may differ after intel_propose_display_mode()).
+Not taken: merging is_only_display() into only_display() (from #1930, cosmetic). Tests of c47ba0e402: VBox x86_64 build
+(accelerant 6e651aed, app_server f6656ed4, unchanged); laptop: 82 modes all 60 Hz, 5 EDID traces in the test boot =
+stock boot count (one per mode set), 1->2->1 switch 0 sets, 2048x1152 set path OK (screenmode reverts without an
+answer, stock too, checked), restore + workspaces md5 ee0b2c7a + screenshot; VM 109 x86_gcc2 Ports.o/mode.o/Screen.o
+JAM_EXIT=0, no warnings in these files, tree back at a44e5870. Completeness: every ScaledTiming() override and caller
+updated (4 declarations, 4 definitions, 3 SetDisplayMode callers pass false, use_panel_refresh passes true); 80 cols.
