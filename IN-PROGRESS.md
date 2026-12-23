@@ -441,6 +441,8 @@ of a short write; bfs_write_stat returns a failed fill (abort restores the size)
 abort; panics without it) and #1772. A/B clean on both archs on the full stack; soaks queued; laptop, PR.md to do.
 DUPLICATE 2026-12-22 (PR watcher): alan-be (nvmm-audit) is fixing the same bug from a private report on #1658 (user: public PR crediting Akakor), local branch bfs-short-growing-write 8eb2fb19bd, in testing. perf-scaling and alan-be to agree on one fix before any PR.
 RESOLVED 2026-12-22 (perf-scaling with alan-be): one fix, alan-be's 8eb2fb19bd (Reported-by Akakor) goes up; perf-scaling opens no PR. Compared: same zero-fill change, same cut-back idea; theirs also cuts back on the error path under fGapLock (better); mine also returned a part-written-then-failed write as a partial count (offered to them, their call). My tests and evidence (hf bfs-short-write/) offered for reuse.
+SUBMITTED 2026-12-22 as RenkuOS/Source#1852 (nvmm-audit, Coldfirex:bfs-short-growing-write, stacked on #1495): x86_64,
+32-bit and laptop A/B clean (hf submitted/bfs-short-growing-write). Waits for review and #1495.
 Sibling for later: ext2 Inode::WriteAt has the same pattern (grow, ignored fill error, no cut back after a short write).
 
 ## Started items without their own section (moved from TODO.md 2026-12-21)

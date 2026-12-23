@@ -126,3 +126,15 @@ Left before the PR: laptop A/B, completeness review + REVIEW.md pass, rebase on 
 - §3 Tier 1: x86_64 (t273, VM 108) and x86 gcc2 hybrid (t277, VM 109). Real hardware: t280 running.
 - §9: error paths/locks/transaction checked above; no teardown, on-disk input, endianness or ABI change; no foreign
   idiom (max_c, WriteLocker as used in the file); reproduction and checks described in PR.md.
+
+## t280 (laptop Dell XPS 15 9560, test kernel 5767fb6a from the stack, bfs base 558539d9 / fix b81e38ea, scratch =
+4 GiB image on the NVMe /boot via diskimage; md5 loaded each variant), base1 fix1 base2 fix2, 2026-12-22 22:15-22:50
+- fatwr B: base WRONG 3/3 both runs; fix OK 3/3 both runs. fatwr A: base WRONG 0 rounds (run 1), 2 rounds (run 2;
+  one with 16 MB of old data); fix OK 5/5 both runs.
+- bfsleak: base 21 BAD both runs; fix 0 BAD both runs. fatgap, fatow, stress-ng revio (2 x 2) OK in all 4.
+- checkfs -c exit 0 24 of 24; syslog bfs errors 0, PANIC/ASSERT 0. Stock 3365 restored (kernel ea0c935c, haiku
+  d2dbbb23, devel 1), laptop released 22:50.
+All testing and reviews done: PR opened from bfs-short-growing-write-v3 (stacked on #1495).
+
+## Submitted 2026-12-22 as RenkuOS/Source#1852
+Branch Coldfirex:bfs-short-growing-write at 8dc36f3f13 (on #1495 5995331f2d).

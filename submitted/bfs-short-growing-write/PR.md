@@ -1,4 +1,3 @@
-<!-- DRAFT 2026-12-22, not posted. Missing before posting: laptop A/B (t280 running); then push branch bfs-short-growing-write-v3 (fork/bfs-abort-used-blocks 5995331f2d + fix 8dc36f3f13, merges cleanly with main 1de195b389). -->
 bfs: don't keep the new size of a growing write that fell short
 
 A write that grows a BFS file can return fewer bytes than asked for, and the file still gets the full new size. The part that was never written then reads whatever its newly allocated blocks held before, which can be data from another user's deleted files. Any user can trigger it, and no race is needed: a write from a buffer whose second half is not mapped is enough.
@@ -38,6 +37,8 @@ x86_64 VM (QEMU/KVM on Proxmox VE 9.3, 4 GiB SATA scratch disk; free space fille
 | `checkfs -c` after every tool | exit 0 | exit 0 |
 
 x86 gcc2 hybrid VM (32-bit; the same stack built on the VM, 2 runs each): base `fatwr` B WRONG 6 of 6, `fatwr` A WRONG in 1 round, `bfsleak` 21 and 20 BAD; with this commit `fatwr` B OK 6 of 6, `fatwr` A OK 10 of 10, `bfsleak` 0 BAD. `fatgap`, `fatow` and stress-ng `--revio` passed and `checkfs -c` exited 0 after every tool in all runs.
+
+Real hardware (Dell XPS 15 9560, NVMe; the same x86_64 kernel and base/fix `bfs` as on the VM, 2 runs each, scratch = a 4 GiB image file on the NVMe BFS volume registered with `diskimage`): base `fatwr` B WRONG 6 of 6, `fatwr` A WRONG in 2 rounds, `bfsleak` 21 BAD in both runs; with this commit `fatwr` B OK 6 of 6, `fatwr` A OK 10 of 10, `bfsleak` 0 BAD. `fatgap`, `fatow` and stress-ng `--revio` passed and `checkfs -c` exited 0 after every tool in all runs (24 of 24); no BFS errors, panics or asserts in the syslog.
 
 Normal writes are unaffected: the new code runs only when the copy returned fewer bytes than asked for, or an error.
 
