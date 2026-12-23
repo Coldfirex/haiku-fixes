@@ -696,4 +696,4 @@ USER 2026-12-22: change all of them (DriveSetup alerts x4, BFS format note, FAT/
 (not the HAIKU_DISTRO_COMPATIBILITY_OFFICIAL switch: RenkuOS nightlies and CI build with --distro-compatibility default, so
 that switch shows the neutral text). Update the catkeys in the same commit, as c9244e4830 did. Side note: Installer's
 "no BFS partition" text has RenkuOS only in the OFFICIAL branch, so RenkuOS builds show "This operating system". USER 2026-12-22: yes, fix it in the same PR (say RenkuOS outright).
-Status: queued (one small PR; build x86_64 + x86_gcc2h, look at each alert on VM 108/109).
+Status: COMMITTED 2026-12-22 fbe9084f24 on main b2f4bd0324 (fork branch drivesetup-renkuos-text, no PR yet), 36 files +44/-52. Next: x86_64 build on VBox (login being sorted out), 32-bit build on VM 109 (queued after t277), look at the texts, reviews, then the PR.
