@@ -320,3 +320,12 @@ within a minute.
 Identified 2026-12-23: the BlockAllocator.cpp:484 ASSERT is the known abort-group-counters bug (fuzz/bfs/abort-group-counters,
 fixed by my open #1495: an aborted transaction restores the bitmap but not fLargest*; the ENOSPC aborts of this load
 reach it). These kernels are main without #1495, so it is expected, not caused by #1657 or v3.
+
+## VM 109 x86_gcc2, newest main 2b56b8905f (with #1657) vs + v3 rebased 212d3cf423, 2026-12-23 (evidence/newestmain-109-2026-12-23.txt)
+- base: PANIC within 1 min in 2/2 runs: run 1 ASSERT block_cache.cpp:1164 block->CanBeWritten(); run 2 ASSERT
+  block_cache.cpp:2126 !block->unused in put_cached_block() <- block_cache_put <- fat _bwrite <- updatefats <- chainalloc
+  <- extendfile <- dosfs_wstat. checkfs -c /boot exit 0 after both resets.
+- fix: 2/2 runs to the end (21, 19 min), no panic; FAT revio failures = the known ftruncate EINTR/ENOSPC (separate).
+- 2126 explained: main's _GetUnusedBlock() writes the block with the lock dropped; another thread can take it from the
+  hash meanwhile (unused = false, ref 1); the walker then still removes it and hands it out for reuse: two owners of one
+  block, so a later put finds it already unused. Same root cause; add it to the commit message.
