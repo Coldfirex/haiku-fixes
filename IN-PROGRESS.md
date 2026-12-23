@@ -243,6 +243,11 @@ enter KDL via qm sendkey alt-sysrq-d, "paging off", teams, threads, sc of every 
   receive_lock while a handler runs (#1529) and the reader 157 is idle in virtio_net_ioctl. Capture script did not
   ask KDL for the owner. Next capture: "mutex <addr>" for every lock a thread waits on (owner), then sc of the owner.
   Dump: nvmm-audit/boot-stall/2026-12-23-t285-vm108-r3-kdl-threads.txt.
+- t288 (2026-12-23, VM 108 stock 3365, idle): 60 cold boots, 60/60 with network, no dump. So it needs load or the
+  post-power-cut boot of t285. Code (main): every receive_lock user is short (register/unregister handler and
+  deframer, consumer drops it around handlers per #1529) except up_device_interface(), which holds it across the
+  driver's up(); no thread in the dump is in any of them. Release kernels keep no mutex holder, but recursive_lock has
+  a holder field after the mutex: capture scripts now also do "dl <lock> 6" (mine: kdl.sh; perf-scaling's watcher).
 ## BFS: panic after a journal write error ("last transaction still open")
 
 Fix written, not submitted: hf bfs-journal-ioerror/ (rebased as bfs-journal-ioerror-v5 on #1718 v5 + #1656).
