@@ -79,10 +79,3 @@ checkout both times; it passed at another checkout a minute later). Always an ld
 build scripts retry jam on that message. Nobody has looked at it: possible BFS allocator false ENOSPC (fragmentation, or the
 reserved/pending-free blocks counted as used). Unowned.
 
-## Desktop replicants stay off screen after a resolution change (user request, 2026-12-23)
-Tracker moves desktop icons back on screen when the resolution changes (BDeskWindow::ScreenChanged calls
-PoseView()->CheckPoseVisibility() in src/kits/tracker/DeskWindow.cpp), but nothing moves the replicants on the desktop shelf
-(BShelf has no screen-change handling; AdjustReplicantBy() only runs when a replicant is added). A replicant near the right
-or bottom edge of a larger mode is out of reach after switching to a smaller one. Fix idea: on a screen change, move any
-replicant whose frame ends up outside the new screen back inside, as is done for icons, and save the shelf. Haiku has the
-same code. Unowned.

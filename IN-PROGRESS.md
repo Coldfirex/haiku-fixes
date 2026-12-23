@@ -538,4 +538,10 @@ the segment size wraps after about 2.9 million duplicate ACKs, and the congestio
 while reading #1877; not caused by it. Before a fix: check upstream Haiku and the forks, and write a packetdrill test (VM 101).
 
 ## Desktop replicants stay off screen after a resolution change (user request 2026-12-23; CLAIMED by perf-scaling (4b00da), branch replicant-screen-change)
+Tracker moves desktop icons back on screen when the resolution changes (BDeskWindow::ScreenChanged calls
+PoseView()->CheckPoseVisibility() in src/kits/tracker/DeskWindow.cpp), but nothing moves the replicants on the desktop shelf
+(BShelf has no screen-change handling; AdjustReplicantBy() only runs when a replicant is added). A replicant near the right
+or bottom edge of a larger mode is out of reach after switching to a smaller one. Fix idea: on a screen change, move any
+replicant whose frame ends up outside the new screen back inside, as is done for icons, and save the shelf. Haiku has the
+same code.
 Claimed 2026-12-23 14:30 (moved from TODO). Next: PR search (RenkuOS, Haiku, R5OS, air/OS), then the fix.
