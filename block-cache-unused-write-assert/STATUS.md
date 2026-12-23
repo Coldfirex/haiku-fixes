@@ -335,3 +335,12 @@ reach it). These kernels are main without #1495, so it is expected, not caused b
 the restore), 0 "is busy" lines written during the runs (the 231426 the soak printed are this morning's 05:08-05:19 lines:
 the counter counts the whole syslog; fixed to count from the soak start). 29 bad copies = all "No space left on device"
 on the 8 GiB scratch. Stock 3596 restored (kernel b661f318). This morning's laptop hang was main's #1657 cycle, not v3.
+
+## VM 110 x86_64, main 2b56b8905f (with #1657) + v3 c60dbaf2fa, bfslite, 3 runs, 2026-12-23 (evidence/newestmain-110-2026-12-23.txt)
+- runs 1, 2: to the end (23 min), checkfs /pwsoak and /boot exit 0, 0 "is busy" lines (with #1657 the flood is gone), 0 panics.
+- run 3: HANG = the #1875 circle (scsi notifier 1 in put_vnode -> free_vnode -> bfs_remove_vnode -> Journal::Lock; holder
+  stress-ng 524 in bfs_write -> file_cache_write -> vfs_write_pages -> IORequest::Wait; undertaker on the journal too).
+  Main without v3 hung the same way (bc3y run 1); #1875 (open) fixes it. Not v3. checkfs /boot exit 0 after the reset.
+Ran on the 3365 userland (my waiter matched pr-watch's announcement line, started before the 3596 update); only
+kernel/bfs/fat matter here. Release line in COORDINATION says "bc3x done" (stale label in the script; it was bc3z).
+All runs done: ready for the REVIEW.md pass and the PR.
