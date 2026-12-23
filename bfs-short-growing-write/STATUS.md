@@ -100,3 +100,29 @@ rerun 21:2x, password login approved by the user)
 - fatgap 10 rounds, fatow 3 rounds: OK in all 4. stress-ng revio 2 x 2 min: failed 0 in all 4 (8 runs).
 - checkfs -c exit 0 all 24 times; 0 PANIC/ASSERT in syslog and serial; rolled back (kernel b4583a43, config 12b921cc).
 Left before the PR: laptop A/B, completeness review + REVIEW.md pass, rebase on current main.
+
+## Completeness review, 2026-12-22 (fix eb14985a40 = PR branch b6f0eab054: same changed lines, offsets differ)
+- Growing paths in BFS: Inode::WriteAt() (data and attribute writes) and bfs_write_stat() size change are the only
+  user-reachable growers; both covered. Append() and BPlusTree growth are metadata-only (directory/index streams,
+  written through the block cache), Attribute.cpp/Inode.cpp/kernel_interface.cpp SetFileSize(0) calls shrink.
+- Error paths: WriteAt: SetFileSize() failure keeps grown=false (SetFileSize already undoes its own growth);
+  WriteBack(), FillGapWithZeros() or file_cache_write() failure -> size back to oldSize, then bfs_write() skips
+  Done() and the Transaction destructor aborts. bfs_write_stat: the new return mirrors the existing return after
+  SetFileSize(): fLock is held again (WriteLockInTransaction, released by the abort), gapLocker is a WriteLocker.
+- Lock order: fGapLock (exclusive when grown is true: growing needs it exclusively) -> fLock, same as at the top of
+  WriteAt(); file_cache_set_size() under fLock as in the existing SetFileSize() callers.
+- Transaction: SetFileSize() ends with WriteBack(), so the smaller size goes into the same transaction as the
+  earlier WriteBack() of the grown inode.
+- 32/64-bit: off_t arithmetic; (off_t)*_length from size_t widens on both; tested on x86_64 (t273) and x86 gcc2
+  (t277, built on the VM). Style: 80 columns (checked), comments say why, commit message lines <= 72.
+- Minor, not a leak: a growing write past EOF that returns B_OK with 0 bytes keeps the size at pos; the gap was
+  zero-filled by FillGapWithZeros(). Not changed here.
+- PR diff vs main 1de195b389: fix alone +29/-1; posted stacked on #1495 (+130/-3) = about 160 lines.
+
+## REVIEW.md pass, 2026-12-22 (PlanAndGovernance 276548e, 2026-12-08)
+- §1: Signed-off-by + Assisted-by + Reported-by (Akakor) in the commit; no ported code; tests + summary in PR.md.
+- §2: about 160 lines with #1495 (< 400). §4: src/add-ons/kernel/file_systems/** write path = high-risk:
+  2 approvals, real hardware (laptop t280), stress run (stress-ng revio in t273/t277/t280), revert plan in PR.md.
+- §3 Tier 1: x86_64 (t273, VM 108) and x86 gcc2 hybrid (t277, VM 109). Real hardware: t280 running.
+- §9: error paths/locks/transaction checked above; no teardown, on-disk input, endianness or ABI change; no foreign
+  idiom (max_c, WriteLocker as used in the file); reproduction and checks described in PR.md.
