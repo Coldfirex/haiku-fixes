@@ -89,3 +89,14 @@ base1 fix1 base2 fix2, power cuts in base1 and fix1.
 - stress-ng revio 2 x 2 min: passed in all 4 (t271's one fix failure did not recur in 4 runs).
 - checkfs -c exit 0 after every tool; 0 PANIC/ASSERT; rolled back.
 - Power cuts: no data (the mount point was missing after each reboot; script bug). t273b (4 variants x 4 cuts) running.
+
+## t277 (VM 109 x86 gcc2 hybrid, 32-bit, built on the VM: main 41e3a916cf + #1495 + #1657 + #1772, base tree f4f4369a54,
+fix tree def4177f2f, 0 warnings; kernel_x86 18b1e3e9, bfs base d9d47213 / fix b7b2e899, fat 65117d39; tools x86 gcc;
+md5 loaded each variant), base1 fix1 base2 fix2 (first try 2026-12-22 19:14 reaped for low host memory after base1;
+rerun 21:2x, password login approved by the user)
+- fatwr B: base WRONG 3/3 both runs; fix OK 3/3 both runs.
+- fatwr A: base WRONG in 1 round (run 1), 0 (run 2); fix OK 5/5 both runs.
+- bfsleak: base 21 and 20 BAD; fix 0 BAD both runs.
+- fatgap 10 rounds, fatow 3 rounds: OK in all 4. stress-ng revio 2 x 2 min: failed 0 in all 4 (8 runs).
+- checkfs -c exit 0 all 24 times; 0 PANIC/ASSERT in syslog and serial; rolled back (kernel b4583a43, config 12b921cc).
+Left before the PR: laptop A/B, completeness review + REVIEW.md pass, rebase on current main.

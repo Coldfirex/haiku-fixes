@@ -1,4 +1,4 @@
-<!-- DRAFT 2026-12-22, not posted. Missing before posting: t277 32-bit fix variant (base1 done, see STATUS), laptop A/B, completeness review + REVIEW.md pass recorded in STATUS, rebase on current main. -->
+<!-- DRAFT 2026-12-22, not posted. Missing before posting: laptop A/B, completeness review + REVIEW.md pass recorded in STATUS, rebase on current main. -->
 bfs: don't keep the new size of a growing write that fell short
 
 A write that grows a BFS file can return fewer bytes than asked for, and the file still gets the full new size. The part that was never written then reads whatever its newly allocated blocks held before, which can be data from another user's deleted files. Any user can trigger it, and no race is needed: a write from a buffer whose second half is not mapped is enough.
@@ -37,7 +37,7 @@ x86_64 VM (QEMU/KVM on Proxmox VE 9.3, 4 GiB SATA scratch disk; free space fille
 | `fatgap` 10 rounds, `fatow` 3 rounds, stress-ng `--revio 2` 2 x 2 min | OK, passed | OK, passed |
 | `checkfs -c` after every tool | exit 0 | exit 0 |
 
-x86 gcc2 hybrid VM (32-bit, the same stack built on the VM): base `fatwr` B WRONG 3 of 3, `fatwr` A WRONG 3 of 5, `bfsleak` 20 BAD; with this commit: TODO (t277).
+x86 gcc2 hybrid VM (32-bit; the same stack built on the VM, 2 runs each): base `fatwr` B WRONG 6 of 6, `fatwr` A WRONG in 1 round, `bfsleak` 21 and 20 BAD; with this commit `fatwr` B OK 6 of 6, `fatwr` A OK 10 of 10, `bfsleak` 0 BAD. `fatgap`, `fatow` and stress-ng `--revio` passed and `checkfs -c` exited 0 after every tool in all runs.
 
 Normal writes are unaffected: the new code runs only when the copy returned fewer bytes than asked for, or an error.
 
