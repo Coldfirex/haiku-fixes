@@ -1,17 +1,20 @@
 /*
- * kqtest: the two cases of 12akakor's #1801 review (comment 8002205028).
+ * kqtest: the two cases of the #1801 reviews (12akakor, comment 8002205028;
+ * KevinAdams05, comment 8008539670).
  *
- *   kqtest exit <file>
- *	A child opens <file>, registers it in a kqueue and exits without
- *	closing anything. The caller then unmounts the volume without -f: it
- *	must not be busy.
- *   kqtest exec <file> [rounds]
- *	Opens <file> close-on-exec, registers it in a kqueue (kqueue
+ *   kqtest exit <path> [<path>...]
+ *	A child opens each <path>, registers them all in one kqueue and exits
+ *	without closing anything. The caller then unmounts the volume without
+ *	-f: it must not be busy.
+ *   kqtest exec <path> [rounds]
+ *	Opens <path> close-on-exec, registers it in a kqueue (kqueue
  *	descriptors survive exec) and execs itself. The new image opens
- *	<file> again, which gets the same descriptor number, and closes it;
+ *	<path> again, which gets the same descriptor number, and closes it;
  *	that repeats [rounds] times (default 100), then the queue is polled.
  *
- * Exit status 0 when every step behaved; prints one line per check.
+ * A <path> that is a FIFO is opened read-write and non-blocking, so that no
+ * writer is needed. Exit status 0 when every step behaved; prints one line
+ * per check.
  */
 #include <errno.h>
 #include <fcntl.h>
@@ -19,8 +22,19 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/event.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
+
+
+static int
+open_path(const char* path, int flags)
+{
+	struct stat st;
+	if (stat(path, &st) == 0 && S_ISFIFO(st.st_mode))
+		return open(path, O_RDWR | O_NONBLOCK | flags);
+	return open(path, O_RDONLY | flags);
+}
 
 
 static int
@@ -37,7 +51,7 @@ register_read(int kq, int fd)
 
 
 static int
-case_exit(const char* file)
+case_exit(int count, char** paths)
 {
 	pid_t child = fork();
 	if (child < 0) {
@@ -45,12 +59,16 @@ case_exit(const char* file)
 		return 1;
 	}
 	if (child == 0) {
-		int fd = open(file, O_RDONLY);
 		int kq = kqueue();
-		if (fd < 0 || kq < 0 || register_read(kq, fd) != 0)
+		if (kq < 0)
 			_exit(2);
+		for (int i = 0; i < count; i++) {
+			int fd = open_path(paths[i], 0);
+			if (fd < 0 || register_read(kq, fd) != 0)
+				_exit(2);
+		}
 		_exit(0);
-			// nothing closed: the exit closes fd and kq
+			// nothing closed: the exit closes the descriptors and kq
 	}
 
 	int status;
@@ -62,15 +80,15 @@ case_exit(const char* file)
 		printf("exit: child failed (status %#x)\n", status);
 		return 1;
 	}
-	printf("exit: child registered %s and exited\n", file);
+	printf("exit: child registered %d path(s) and exited\n", count);
 	return 0;
 }
 
 
 static int
-case_exec(const char* self, const char* file, int rounds)
+case_exec(const char* self, const char* path, int rounds)
 {
-	int fd = open(file, O_RDONLY | O_CLOEXEC);
+	int fd = open_path(path, O_CLOEXEC);
 	int kq = kqueue();
 	if (fd < 0 || kq < 0) {
 		printf("exec: open/kqueue: %s\n", strerror(errno));
@@ -83,7 +101,7 @@ case_exec(const char* self, const char* file, int rounds)
 	snprintf(kqArg, sizeof(kqArg), "%d", kq);
 	snprintf(fdArg, sizeof(fdArg), "%d", fd);
 	snprintf(roundsArg, sizeof(roundsArg), "%d", rounds);
-	execl(self, self, "exec-child", file, kqArg, fdArg, roundsArg,
+	execl(self, self, "exec-child", path, kqArg, fdArg, roundsArg,
 		(char*)NULL);
 	printf("exec: execl: %s\n", strerror(errno));
 	return 1;
@@ -91,7 +109,7 @@ case_exec(const char* self, const char* file, int rounds)
 
 
 static int
-case_exec_child(const char* file, int kq, int oldFD, int rounds)
+case_exec_child(const char* path, int kq, int oldFD, int rounds)
 {
 	int bad = 0;
 
@@ -105,7 +123,7 @@ case_exec_child(const char* file, int kq, int oldFD, int rounds)
 	}
 
 	for (int i = 0; i < rounds; i++) {
-		int fd = open(file, O_RDONLY);
+		int fd = open_path(path, 0);
 		if (fd < 0) {
 			printf("exec-child: open: %s\n", strerror(errno));
 			return 1;
@@ -115,7 +133,8 @@ case_exec_child(const char* file, int kq, int oldFD, int rounds)
 				oldFD);
 		}
 		char c;
-		if (read(fd, &c, 1) < 0) {
+		if (read(fd, &c, 1) < 0 && errno != EAGAIN) {
+			// an empty FIFO has nothing to read
 			printf("exec-child: read fd %d: %s\n", fd, strerror(errno));
 			bad++;
 		}
@@ -139,14 +158,14 @@ int
 main(int argc, char** argv)
 {
 	if (argc >= 3 && strcmp(argv[1], "exit") == 0)
-		return case_exit(argv[2]);
+		return case_exit(argc - 2, argv + 2);
 	if (argc >= 3 && strcmp(argv[1], "exec") == 0)
 		return case_exec(argv[0], argv[2], argc > 3 ? atoi(argv[3]) : 100);
 	if (argc == 6 && strcmp(argv[1], "exec-child") == 0) {
 		return case_exec_child(argv[2], atoi(argv[3]), atoi(argv[4]),
 			atoi(argv[5]));
 	}
-	fprintf(stderr, "usage: %s exit <file> | exec <file> [rounds]\n",
+	fprintf(stderr, "usage: %s exit <path>... | exec <path> [rounds]\n",
 		argv[0]);
 	return 2;
 }

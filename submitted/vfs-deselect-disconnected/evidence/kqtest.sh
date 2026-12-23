@@ -4,7 +4,9 @@
 #   closing; then unmount WITHOUT -f must work (tried for up to 5 s).
 # exec: close-on-exec descriptor registered in a kqueue, exec, the new image
 #   reopens the file (same number) and closes it 100 times; then unmount
-#   without -f. Ends with checkfs -c.
+#   without -f. exit-fifo: the exit case with a file and a FIFO of the
+#   volume; exec-fifo: the exec case on a FIFO (KevinAdams05). Ends with
+#   checkfs -c.
 D=$1; N=${2:-10}
 cd "$D" || exit 1
 T=$D/kqtest; MNT=/kqt; IMG=$D/kqt.img; fail=0
@@ -19,10 +21,16 @@ umnt() { # plain unmount, retried for 5 s; then -f so the run can go on
 	echo "unmount FAILED: $(cat /tmp/kqu.txt)"; unmount -f $MNT 2>&1; return 1
 }
 for c in $(seq 1 $N); do
-	for cs in exit exec; do
+	for cs in exit exec exit-fifo exec-fifo; do
 		mount -t bfs $DEV $MNT || { echo "$cs: mount failed"; fail=$((fail+1)); continue; }
 		[ -f $MNT/f ] || echo data > $MNT/f
-		out=$($T $cs $MNT/f 2>&1); r=$?
+		[ -p $MNT/p ] || mkfifo $MNT/p
+		case $cs in
+		exit-fifo) args="exit $MNT/f $MNT/p" ;;
+		exec-fifo) args="exec $MNT/p" ;;
+		*) args="$cs $MNT/f" ;;
+		esac
+		out=$($T $args 2>&1); r=$?
 		u=$(umnt); ur=$?
 		echo "--- cycle $c $cs: exit $r; $u"; echo "$out" | sed 's/^/    /'
 		[ $r = 0 ] || fail=$((fail+1)); [ $ur = 0 ] || fail=$((fail+1))
