@@ -735,6 +735,10 @@ Next: t275 = main / base / fix, power cuts, bt via qm sendkey at KDL, checkfs be
   power-cycled the VM (fixed as pcut in t286).
 - t287 (2026-12-23, laptop XPS 15 9560 NVMe, stock 3365, 4 GiB image file on /boot, nothing installed): t284's
   unmount/mount load, 10 volumes x 5 = 50 rounds: 0 checkfs errors, 0 bad bytes, 0 hangs.
+- t286 (2026-12-23 03:41-04:35, VBox RenkuOS-64, #1718 r3: kernel a0f9e269, bfs 1c46bc7d, md5 loaded; 8 fresh volumes
+  x 5 = 40 VBox poweroffs): NOT reproduced: 0 KDL, checkfs exit 0 40/40, no "Disk corrupted", 0 boot stalls. Parked
+  data-only effects still there (recorded only): sub-page zero runs in 17 file checks, and one cut (series 6, cut 1)
+  left 350946 bytes of OLD DISK DATA (0x02 fill) in w1 = the parked stale-data bug, which #1718 does not address.
 
 ## DriveSetup and BFS: say RenkuOS, not Haiku (pr-watch, branch drivesetup-renkuos-text, claimed 2026-12-22)
 User request 2026-12-22; the user picks which strings change. Installer already says RenkuOS (HAIKU_DISTRO_COMPATIBILITY_OFFICIAL).
