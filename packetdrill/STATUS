@@ -536,3 +536,14 @@ So all three remote-mode hangs are explained, none is a RenkuOS bug:
 listen-incoming-ack/-rst (wire server cleanup RST race, confirmed by A/B)
 and udp_server (remote port mismatch). Evidence scripts and pcaps local.
 Next on packetdrill: 32-bit build, IPv6 icmpv6-ra, suite runs.
+2026-12-23 06:13-06:20, bfs-reset, 32-bit build (VM 109, stock 3092
+x86_gcc2h, own snapshot, rolled back after): same source as x86_64 (nplab
+be0a3b9 + hf port diff), "setarch x86 make -f Makefile.Haiku": make exit 0,
+0 warnings with -Werror; ELF 32-bit i386 binary. Needs libpcap_x86_devel
+1.11.1-1 (HaikuPorts x86_gcc2). VM 109 has no internet route, so pkgman
+cannot fetch it there: copy the hpkg in and "pkgman install" the file.
+Local-mode smoke run: tests/bsd/tcp/ack_processing/tcp_dup_acks.pkt runs
+to line 16, then "can't find getsockopt to get TCP info" (Linux TCP_INFO
+check in the script, same as on x86_64), so the binary parses and runs
+scripts. A 32-bit remote (wire) run needs VM 110's 32-bit disk on the
+10.99 net: next when a slot is free.
