@@ -96,3 +96,8 @@ Left: x86_64 v2 retest (after VM 108's 3596 update), checkfs under load (stress)
 REVIEW.md pass (2026-12-23): §4 high-risk (file_systems write path): 2 approvals, revert plan, stress + real hardware;
 §1 trailers present; §2 ~70 lines; §9: error paths release every vnode reference (Stop() frees stack refs; a failed push
 keeps the caller's ref in its Vnode), no new locks, no on-disk or ABI change, no width issues.
+2026-12-23 t292q (VM 108 x86_64, base 3596, kernel of main fe316a2968, v2 bfs 146a6997 / fix2.inj 8a13e4b0, md5 loaded):
+retest identical to t291 (32-bit). Stress (tt292): fresh BFS on the 4 GiB SATA scratch, stress-ng hdd/revio/filerace/dentry
+x2 for 480 s, checkfs -c every 20 s: main.inj 22 checks exit 0, v2 23 checks exit 0; repair after the load exit 0, then
+checkfs -c clean, on both. 0 PANIC/ASSERT. stress-ng revio "failed: 2" on BOTH builds (not the fix; reason not captured,
+look at it on the next run). Rolled back; key file checked. Left: laptop real-hardware run, then PR.
