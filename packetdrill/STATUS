@@ -512,3 +512,27 @@ same setup, --bind_port=8301): hung on run 1. KDL backtraces:
 Next: two-point capture (tap110i0 + VM 101) during a udp_server run to see
   whether the datagram is injected at all, and a wire server built with
   DEBUG (gdb/strace on VM 101 if needed) to see where it waits.
+2026-12-23 04:46-04:48, bfs-reset, udp_server part 2 (capture on VM 110's
+tap + VM 101, strace of the wire server): ROOT CAUSE FOUND, packetdrill
+wire mode, not RenkuOS.
+- Wire: server injects 192.0.2.1:59041 -> 10.99.0.2:8401 UDP 1000 bytes;
+  RenkuOS receives it (recvfrom() returns, server sends PACKETS_DONE);
+  the script's "sendto(3, ..., 1000, 0, ..., ...)" then makes RenkuOS
+  send 10.99.0.2:8401 -> 192.0.2.1:8080. The server waits in recvmsg()
+  for the reply to port 59041, ignores the one to 8080, and never sends
+  the second PACKETS_DONE: the client waits in
+  wire_client_receive_packets_done() forever.
+- Source: for a flow started by an inbound packet packetdrill picks an
+  ephemeral remote port (run_packet.c:205, next_ephemeral_port(), on the
+  server: strace shows bind(port 0) + getsockname -> 59041). In local mode
+  the same process then fills the "..." sendto address from that socket;
+  in wire mode the client never learns the port and fills it from
+  live_connect_port (8080 default, run_system_call.c:2127).
+- Any client OS would hang the same way (Linux too): a packetdrill wire
+  mode limitation for UDP server-style tests. Workarounds: pass
+  --connect_port and make the server use it for inbound-started flows in
+  wire mode, or skip such tests in remote mode.
+So all three remote-mode hangs are explained, none is a RenkuOS bug:
+listen-incoming-ack/-rst (wire server cleanup RST race, confirmed by A/B)
+and udp_server (remote port mismatch). Evidence scripts and pcaps local.
+Next on packetdrill: 32-bit build, IPv6 icmpv6-ra, suite runs.
