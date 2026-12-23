@@ -776,4 +776,4 @@ Owner: pr-watch. Branch: agents-cve-sources (Coldfirex fork). Follows the user's
 Agents/skills/security-reviewer/references/linux-cve-patterns-for-renku.md counts the 1,000 highest-numbered Linux CVEs (about
 two weeks of fixes, skewed by whatever is being fixed). Rework: weight by CVSS severity over a longer window, and add FreeBSD and
 OpenBSD security advisories and the CISA Known Exploited Vulnerabilities catalog; a script to regenerate the counts.
-IN PROGRESS 2026-12-23: gathering the data.
+Submitted 2026-12-23 as #1897 (submitted/agents-cve-sources). Waiting for review.
