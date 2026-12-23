@@ -555,3 +555,15 @@ haikuports-repository.cdn.haiku-os.org, which has an IPv6 (AAAA) address as
 well as IPv4. The VM has only a link-local IPv6 address (no router answers its
 router solicitations), and pkgman fails with "Network is unreachable"
 instead of falling back to IPv4. curl falls back to IPv4 and works.
+2026-12-23 07:15 (bfs-reset), VM 109 pkgman / IPv6 test (own snapshot,
+rolled back after): "ifconfig --delete /dev/net/virtio/0 inet6 <link-local>"
+then "pkgman refresh": HaikuPorts fetched and activated (it failed before).
+The getaddrinfo() AI_ADDRCONFIG check (netresolv addrconfig()) counts any
+address on an up, non-loopback interface, so the link-local IPv6 address
+alone makes it return the CDN's AAAA, and libnetservices does not try the
+IPv4 address next. Open fixes, not in main: #1815 (IPv4 fallback in
+HttpRequest), #1847 (RFC 6724 sorting). The VM kept its network for 20 s
+after the delete, no lock trouble. No persistent switch: net_server always
+adds a link-local address (SLAAC when there is no IPv6 setting, at once
+for static IPv6), so the delete has to be redone after each boot. The
+"Renku" repo (renkuos.freemyip.com) separately refused the connection.
