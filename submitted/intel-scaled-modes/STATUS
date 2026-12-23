@@ -1,0 +1,25 @@
+Opened 2026-12-23 as #1930, head c0cddb95e9 on main 32c6b96712 (merges clean with main 2ee28948ca; no accelerant change on main since).
+
+Why: user request 2026-12-23 ("2560x1600 should be an option, it was before"). #703 (45dc2bd183) gated its intermediate
+modes on the VBT panel timing; the XPS 15 9560's VBT LFP entry is a 1366x768 placeholder, so the modes were never listed
+after #703 merged. The user's 2560x1600 survived as a saved mode until a mode test overwrote it.
+
+Duplicate check (2026-12-23): RenkuOS open+merged PRs (intel_extreme mode PRs #1453, #1460, #703, #708, #633, #433;
+#1453 touches create_mode_list() near the EDID loop, different lines, not a duplicate), haiku/haiku master (no #703 code),
+R5OS and air/OS (no edid_is_high_dpi_internal_panel): none has this fix.
+
+Tests: Dell XPS 15 9560, HD Graphics 630 8086:591b, build hrev60072+3596 (built 2026-12-22). Accelerant via non-packaged,
+listimage proved it loaded. Control (same sources, unpatched mode.cpp, md5 43e799af): 76 modes, no 2560x1600/2304x1296.
+Fix (b9606aea): 82 modes, all four listed; screenmode set 2560x1600, 2304x1296, 2048x1152, 3840x2160; DPMS off/on OK.
+Stock accelerant restored; user's 2560x1600@75 and workspaces file restored (md5 unchanged), screenshot checked.
+Builds: x86_64 on VBox JAM_EXIT=0; x86_gcc2 on VM 109 JAM_EXIT=0 (one transient false ENOSPC, retry passed), no warnings
+in the accelerant. Not tested: external monitor (none attached).
+
+Completeness review: every Port::IsInternalPanel() checked (LVDS/eDP true; DisplayPort and DDI port A only, Gen9+ with
+VBT children by the eDP flag); ports are probed and pipes assigned before create_mode_list(), also on the hot-plug
+rebuild; the port pointer is local to the call; the NULL-port path keeps the old VBT comparison. No locks, allocations
+or ABI. 80 columns, no CRLF, one file.
+
+REVIEW.md: class Driver (1 area reviewer, real hardware + model + PCI ID: given); +26/-13 under the 400 cap; not a §4 path;
+Signed-off-by + Assisted-by present; no new file (no SPDX needed); summary, "unsure" note, Revert plan before How this was
+tested. §9: error paths/locks/lifetimes n/a; integer widths uint16 compares only; no ABI.
