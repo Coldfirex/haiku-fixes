@@ -280,3 +280,17 @@ fix = + block cache v3 (kernel be81d387); bfs d2f3b2a6 and fat 4ba5c08e the same
   passed. Same in base and fix, so not this change: see TODO (FAT hdd write I/O error).
 Result: with the FAT double free gone, no block cache panic on x86_64 in either kernel; the fix adds no regression.
 32-bit (where the panic shows) is covered by j231 (clean, with v3) and the earlier VM 109 runs.
+
+## Current main, 2026-12-23 (evidence/currentmain-109-laptop-2026-12-23.txt)
+v3 cherry-picked clean onto main 1de195b389 (bc3-fix 9a1c2ec0f1).
+- 32-bit A/B, VM 109 x86_gcc2, revio FAT alone + FAT and /boot (ut1-remote.sh), 2 runs each:
+  base (main, kernel_x86 16b3759a): PANIC within 1 min in BOTH runs, ASSERT FAILED (block_cache.cpp:1164)
+  block->CanBeWritten() from stress-ng. fix (9d5a1ba6): both runs to the end (18/19 min), no panic; checkfs -c /boot
+  exit 0 before every run and after each base reset. revio on FAT fails with ftruncate EINTR / ENOSPC in both
+  fix runs: known, separate (fat-zero-fill-old-data / #1772 notes).
+- Laptop x86_64 (real hardware), fix only (kernel 2621e84e), bfslite on a USB BFS partition (seen as 2 GiB) + NVMe /boot:
+  run 1 clean (20 min, all stressors passed, 0 panics, checkfs exit 0 on both; 20 bad copies = 20 "No space left").
+  (The scripted start of run 1 was lost; the poll read the missing log as a hang; run 1 was started by hand, script
+  fixed: start checked, missing log no longer a hang.) Run 2 HUNG at about 05:23: ping answers, TCP 22 does not.
+  Laptop hangs with this signature happened before (laptop-hangs-can-be-nvme); not yet known whether v3 is involved.
+  Waiting for the user (KDL photos, reboot). Next: same load on stock and on v3 on the laptop.
