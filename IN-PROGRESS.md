@@ -200,8 +200,9 @@ only after the fixes it needs). Order:
       32-bit step 4 unplug run of the joint set; a physical USB pull if the user can.
 3. Then io-scheduler-notifier-teardown, usb-disk-removed-request,
    vfs-unmount-root-ref (reviewed, PR.md drafted, 32-bit joint 5 of 5
-   clean). Left: x86_64 soak of the full set on VM 108 (main + 1 + 2a-c +
-   these 3), then submit, each PR naming the order.
+   clean). x86_64 (j108, j232), 32-bit (j231) and laptop USB pulls (t233) all done;
+   2026-12-23: all three still apply to main 1de195b389. Left: submit after 2a and
+   2c are submitted (asked perf-scaling and bfs-reset for ETAs), each PR naming the order.
 
 ## Boot stalls after a warm reset (qm reset) on VM 109, once (nvmm-audit, 2026-12-20)
 t192 B: after the mkfs panic, qm reset; the boot stopped right after package_daemon verified /boot/home/config, where a good boot
