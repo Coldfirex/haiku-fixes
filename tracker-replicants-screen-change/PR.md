@@ -1,6 +1,6 @@
 # Tracker: move desktop replicants back on screen after a mode change
 
-DRAFT: the laptop run (real hardware, 2560x1600 -> 2560x1440) is still to come.
+DRAFT: the 32-bit screen test (VM with standard VGA) is still to come.
 
 When the screen resolution gets smaller, Tracker moves the desktop icons that end up off screen back on screen, but it leaves the replicants on the desktop where they were. A replicant near the right or bottom edge is then partly or fully off screen and out of reach of the mouse. For example, two Activity Monitor replicants stacked in the bottom right corner at 2560x1600: after a switch to 2560x1440 the lower one is cut off.
 
@@ -34,7 +34,9 @@ All runs compare the stock `libtracker.so` of main 2ee28948ca with this change. 
   - stock: both replicants stay off screen at 800x600 and 640x480 (only a sliver shows); positions never change;
   - this change: both are in the bottom right corner at 800x600 and at 640x480, still stacked and not overlapping; back at 1024x768 both are at their exact old positions (639,570 and 639,679).
 - x86 (gcc2), Proxmox VM: `libtracker.so` builds with gcc2, no warnings in DeskWindow. That VM's virtio GPU does not switch modes, so there was no screen test on 32-bit.
-- Real hardware: LAPTOP RESULT TO COME.
+- x86_64, real hardware (laptop, Intel graphics, intel_extreme), the reported case: two stacked Activity Monitor replicants in the bottom right corner of 2560x1600, switching 2560x1600 -> 2560x1440 -> 2560x1600:
+  - stock: at 2560x1440 the lower (CPU) replicant is cut off at the bottom;
+  - this change: both are moved up together and fully visible, still stacked; back at 2560x1600 both are at their exact old positions. The desktop icons are unchanged.
 
 Assisted-by: Claude Opus 5.5
 

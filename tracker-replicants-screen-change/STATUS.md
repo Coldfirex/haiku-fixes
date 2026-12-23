@@ -47,7 +47,11 @@ replicants on top of each other, and they stayed moved after switching back.
 - VM 109 x86_gcc2 (hrev60072+3596): gcc2 build of libtracker.so, base and fix, jam 0, 0 warnings in
   DeskWindow. The virtio GPU did not switch modes, so no screen test there.
   evidence/vm109-x86_gcc2-build-2026-12-23.txt.
-- Laptop (real hardware, the reported case 2560x1600 -> 2560x1440): queued.
+- Laptop (real hardware, Intel graphics, hrev60072+3596), the reported case 2560x1600 75 Hz -> 2560x1440 -> back,
+  with the user's shelf: stock cuts off the lower (CPU) replicant at 2560x1440; fix shows both, moved up
+  together and still stacked; back at 2560x1600 both are at their exact old positions. Icons unchanged.
+  evidence/laptop-x86_64-ab-2026-12-23.txt, screenshots in evidence/.
+- VM 109 x86_gcc2 screen test with vga std: queued behind bfs-reset.
 
 ## Pre-PR checks
 
