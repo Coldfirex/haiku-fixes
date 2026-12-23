@@ -462,3 +462,14 @@ tap device on the Proxmox host + VM 101 ens18, MAC addresses shown):
 Next (running): A/B with --no_cleanup (forwarded to the server, disables
   the RST): listen-incoming-ack 12+12 runs, listen-incoming-rst and
   udp_server 6+6.
+2026-12-22 20:10-20:22, bfs-reset, --no_cleanup A/B (stopped early):
+- Stopped after 13 runs (user decision at ~20:35: key logins only, VM 110
+  has no key yet). Not usable as evidence: after the first two runs (both
+  passed, one each way) nearly every run failed at line 9, bind() ->
+  EADDRINUSE, because the previous run's connection on port 8080 was
+  still there (both ways; with --no_cleanup nothing resets it, and with
+  cleanup the hung runs leave it too).
+Next: redo with a fresh port per run (packetdrill's script port is fixed:
+  reboot between runs, or a copy of the script per run with its own port)
+  once VM 110 has the key; expected result if the cleanup RST is the cause:
+  no hangs with --no_cleanup.
