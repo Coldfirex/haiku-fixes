@@ -1,4 +1,4 @@
-<!-- DRAFT 2026-12-23, not posted. Missing before posting: real hardware (REVIEW.md §3: no SATA disk on a real AHCI controller here, needs the user's decision). -->
+<!-- READY 2026-12-23, not posted: user chose "post with the hardware gap stated" (relayed by bfs-reset); waiting for the user to confirm directly. -->
 ahci: report failed reads and writes
 
 When a SATA disk on the AHCI driver fails a read or a write, the error never reaches the caller. `sata_request::Finish()` sets `SCSI_REQ_CMP_ERR` but leaves the device status GOOD and gives no sense data, so `scsi_periph`'s `periph_check_error()` takes the command for one that succeeded. The transfer ends with `B_OK` and nothing moved: a write that never reached the disk looks like a short write (`dd` to the raw device stops with "No space left on device"), and a failed read like one that ended early (rc 0, 0 bytes). The page writer never sees a failed write, so data is lost without a log line.
@@ -39,7 +39,7 @@ x86 gcc2 hybrid VM (32-bit, built on the VM; t247, 3 runs) and x86_64 VM (t252):
 
 Healthy disk (plain 3 GiB disk on `ahci0.3`), stock vs this change: raw 1 GiB write 745-895 / 850-877 MB/s, read 791-893 / 861-877 MB/s (same within noise); stress-ng `filerace`, `dir`, `rename`, `metamix`, `hdd`, `iomix` (2 x 2 min each) failed 0 with both, `checkfs -c` exit 0 after each; 20 x 50 MB copies compared after a remount: 0 bad with both; 0 panics. Same on x86_64 (t266) and on the x86 gcc2 hybrid (32-bit, built on the VM; t282).
 
-Real hardware: TODO.
+Real hardware: not tested. There is no SATA disk on a real AHCI controller in this test setup (the only machine with an AHCI controller, a Dell XPS 15 9560, has it in RAID mode with no SATA disk attached; the other machines use NVMe or are virtual). All results above are from the QEMU ICH9 AHCI controller (8086:2922). REVIEW.md §3 asks for a real-hardware run on driver changes; this is the gap. A run on any real AHCI controller with a SATA disk (healthy-disk part at least: raw read/write speed, stress-ng, checkfs) would close it.
 
 Assisted-by: Claude Opus 5.5
 

@@ -70,3 +70,6 @@ fix 57f19d80 (tree 089537500f, 0 sata_request warnings); plain 3 GiB disk on ahc
   the 3 GiB disk); same with both drivers, see t268.
 - Rolled back (kernel b4583a43, config 12b921cc), VM 109 released.
 All tests done; only open item: real hardware (user decision).
+
+## 2026-12-23 ~09:15Z
+User decision (relayed by bfs-reset): post with the real-hardware gap stated. PR.md "Real hardware" paragraph now says so. Push + PR creation blocked by auto mode (decision was relayed, not typed by the user); waiting for the user to confirm directly.
