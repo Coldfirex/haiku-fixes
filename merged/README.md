@@ -342,3 +342,5 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | vfs-truncate-negative | [1686](https://github.com/RenkuOS/Source/pull/1686) | `8f9103ee` | vfs: reject a negative size in write_stat |
 | vfs-notifier-vnode-free | [1875](https://github.com/RenkuOS/Source/pull/1875) | `114697e8` | kernel/fs: do not free a vnode in the I/O notifier |
 | vfs-put-fd-race | [1558](https://github.com/RenkuOS/Source/pull/1558) | `1594cecd` | kernel/fs: close disconnected descriptors only once |
+| http-auth-same-origin | [1459](https://github.com/RenkuOS/Source/pull/1459) | `39bbd53a` | libnetservices: keep request credentials to the URL's origin |
+| vfs-image-io | [1666](https://github.com/RenkuOS/Source/pull/1666) | `6d0f17f4` | kernel/fs: fix stack overflow and deadlock with volumes in image files |

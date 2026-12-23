@@ -8,7 +8,7 @@ the entry here with the owner session and branch, push, and SendMessage every se
 
 ## Fuzzing: BMessage, BArchivable, .hpkg/.hpkr readers and BFS images (started 2026-12-12)
 Targets 1 to 3 of the fuzzing plan (plan and the targets not started: TODO.md). All BMessage, BArchivable and hpkg fixes
-merged. Still open (submitted/ folders): BFS images #1495, #1496, #1504, #1512, image-file deadlock #1666, bad inode ids
+merged. Still open (submitted/ folders): BFS images #1495, #1496, #1504, #1512, bad inode ids
 #1737. Left unstarted: the infinite-timeout BMessage auto reply (fuzz/bmessage README "Noted"). Record: fuzz/bfs/REVIEW-STATUS.md.
 
 ## Audit the SMP and scheduler code (user request, 2026-12-12)
@@ -212,7 +212,7 @@ fix superseded, no PR from it. Sibling for later: ext2 Inode::WriteAt has the sa
 - BFS: checkfs (repair) writes its bitmap back even if inodes could not be opened: data loss (10 of 13 files wrong in the
   injected test). CLAIMED 2026-12-23 by nvmm-audit (alan-be), branch bfs-check-incomplete-repair (fix written 12-16, waited
   for #1511, merged): rebase on main, x86_64 + 32-bit runs, review, PR. fuzz/bfs/checkfs-enomem-repair/
-BFS image-file deadlock (fix: #1666, open): seen again 2026-12-16 15:05:58 (VM clock), VM 108, x86_64, 1 to 2 minutes after a boot: ld of kernel_core.o, 47 GiB
+BFS image-file deadlock (fix: #1666, MERGED 2026-12-23): seen again 2026-12-16 15:05:58 (VM clock), VM 108, x86_64, 1 to 2 minutes after a boot: ld of kernel_core.o, 47 GiB
 free, 3.8 GB memory free, nothing from BFS in the syslog (bfs 3e9b26ac); three repeats were fine. The
 build has only just written many small files at that time.
 

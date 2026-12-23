@@ -7,7 +7,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 
 | Folder | RenkuOS PR | Subject | Notes |
 |---|---|---|---|
-| http-auth-same-origin | [1459](https://github.com/RenkuOS/Source/pull/1459) | libnetservices: keep request credentials to the URL's origin | services kit audit S3; was held until #1293 merged |
 | bfs-no-early-block-reuse | [1718](https://github.com/RenkuOS/Source/pull/1718) | bfs: make fsync() durable, and don't reuse freed blocks too early | after 12 hard resets 0 unreadable names (main: 941-1910), 0 files with foreign data (main: up to 377 of 500); depends on #1495, #1563, #1717 |
 | bfs-create-entry-cache | [1737](https://github.com/RenkuOS/Source/pull/1737) | bfs: don't cache the ID of a file that wasn't created | racing creates: open() B_ERROR 138-209 per round -> 0-7, bad inode ids -> 0, x86_64 + x86 gcc2, soak clean |
 | file-cache-disable-endless-flush | [1779](https://github.com/RenkuOS/Source/pull/1779) | kernel/vm: report that modified pages could not be written | stacked on #1774: fsync()/msync() report failed write-back (were 0), open(O_NOCACHE) of an unwritable file fails at once instead of looping forever; tested x86_64 + 32-bit VMs, laptop (on main alone), 3 x86_64 truncate soaks |
@@ -16,7 +15,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | bfs-superblock-check | [1496](https://github.com/RenkuOS/Source/pull/1496) | bfs: check the super block before using its values | BFS fuzzing 2026-12-15 |
 | bfs-btree-walk-bound | [1504](https://github.com/RenkuOS/Source/pull/1504) | bfs: stop B+tree walks that run in a cycle | BFS fuzzing 2026-12-15 |
 | bfs-visitor-dir-cycle | [1512](https://github.com/RenkuOS/Source/pull/1512) | bfs: do not walk a directory twice in FileSystemVisitor | BFS fuzzing 2026-12-15 |
-| vfs-image-io | [1666](https://github.com/RenkuOS/Source/pull/1666) | kernel/fs: fix stack overflow and deadlock with volumes in image files | BFS fuzzing: double fault on fsync of a fragmented file in an image; scsi notifier deadlock in bfs_io (both archs) |
 | bfs-append-atomic | [1680](https://github.com/RenkuOS/Source/pull/1680) | bfs: don't let two O_APPEND writes land at the same end of the file | shared-fd fuzzing: writers with their own O_APPEND descriptors lost about 5 of 6 lines |
 | virtio-scsi-one-request | [1817](https://github.com/RenkuOS/Source/pull/1817) | virtio_scsi: take one request at a time | many-disks phase 2: two disks on one virtio-scsi controller hang under load (bus overflow never cleared); x86_64 + x86 gcc2, speed unchanged |
 | bfs-short-growing-write | [1852](https://github.com/RenkuOS/Source/pull/1852) | bfs: don't keep the new size of a growing write that fell short | Akakor's report on #1658 + perf-scaling's fatwr: a short growing write kept the full size and showed old disk data; stacked on #1495 |
