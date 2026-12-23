@@ -680,6 +680,11 @@ third off at random, sync now and then; qm stop after 20 s.
 - Cuts 2-4: reading the files back (tr) -> "Disk corrupted... switch to read-only mode!" + "BFS panics!" (KDL).
 - Not yet known: whether plain main does it, whether the fix changes it, which check fired (no bt: nobody at KDL).
 Next: t275 = main / base / fix, power cuts, bt via qm sendkey at KDL, checkfs before reading; serial in nvmm-audit/.
+- t275 (2026-12-22, same VM and load; md5 loaded): base, main (kernel 7f3c3d80, bfs 99c19667), base + #1718's 3 commits
+  (bfs f91bd2eb), base + short-write fix: 4 cuts each, 16 in all: NOT reproduced. 0 KDL, checkfs -c 0 every cut, no old
+  disk data in any file (0x02 fill never seen). Sub-page zero runs at the end of the written range in all variants (base 1,
+  main 1, b1718 5, fix 1 of 16 files). The AHCI 0x25 aborts (360) and index warnings (28) also appear in t275, so they
+  are routine after a cut, not a sign. Next: t276, 15 cuts each on base and main (3 fresh volumes x 5).
 
 ## DriveSetup and BFS: say RenkuOS, not Haiku (pr-watch, branch drivesetup-renkuos-text, claimed 2026-12-22)
 User request 2026-12-22; the user picks which strings change. Installer already says RenkuOS (HAIKU_DISTRO_COMPATIBILITY_OFFICIAL).
