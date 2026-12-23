@@ -549,3 +549,6 @@ stress-ng run (hdd, revio, filerace, dentry) on a 4 GiB BFS image whose unmount 
 was freed with advisory locks still attached. Same code in Haiku master. Also seen while reading: when an unlock
 splits a POSIX lock in two, release_advisory_lock() sets lock->end before copying it into the second lock, so the
 upper part gets an inverted range (Haiku has the same). Branch vfs-advisory-free (not started). Investigating.
+t294/t295 (VM 108, stock): lock taken while another thread closes the fd: no leak (a waiter gets EBADF). t296q (stock
+3596, same stress-ng load): other panic, ASSERT vfs.cpp:1110 oldRefCount > 0 from FileSystemVisitor::Next() in checkfs:
+the known bug fixed in main by c72bc08ce9 (#1682), not in 3596. t297q: same load on the kernel of main, bfs fix2 then main.
