@@ -65,3 +65,15 @@ as e272fb2827 (local branch bcir-v3; the old branch bfs-check-incomplete-repair 
 - Duplicate check 2026-12-23: no RenkuOS PR (open or merged) for this; main has only 882bbaf1d6 (reporting) and
   #1532/#1533 (merged parts of this series).
 - Builds queued: VBox (x86_64) and VM 109 (x86_gcc2): main, fix, and TEST-ONLY injected main/fix (inject.pl).
+2026-12-23 t290 (VM 109 x86_gcc2, stock 3092) and t290q (VM 108 x86_64, stock 3365): kernel of main fe316a2968 each time,
+md5 proven loaded; bfs main.inj / fix.inj (TEST ONLY, inject.pl) / fix (e272fb2827). Same result on both archs:
+- injrem: main.inj: check and repair exit 0, 4413 blocks "could be freed" are the INJECT* files: 10 of 13 files wrong
+  after remount + fill. fix.inj: check and repair exit 1 "Repairing failed: Device/File/Resource busy", nothing
+  written: 0 of 13 wrong. fix (nothing injected): exit 0, 0 of 13 wrong, final checkfs -c clean.
+- late (damaged size index, INJLATE1 busy only in the index pass): main.inj exit 0 with 600 of 601 in the index (silent);
+  fix.inj exit 1, same 600 of 601 (reported); fix: 601 of 601.
+- checkfs -c /boot x2 per variant: exit 0 (VM 109 1060454 and VM 108 104967 blocks "could be freed" on every variant:
+  pre-existing on both VMs). 0 PANIC/ASSERT in syslog and serial. Both rolled back, checks passed.
+- Noted, pre-existing in checkfs userland: it prints "Repairing failed" also for -c.
+Evidence: evidence-2026-12-23/ (full outputs, scripts, the patch). Left: REVIEW.md pass, upstream/forks recheck, a
+checkfs-under-load run, PR.
