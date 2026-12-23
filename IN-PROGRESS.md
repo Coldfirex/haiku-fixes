@@ -727,6 +727,12 @@ Next: t275 = main / base / fix, power cuts, bt via qm sendkey at KDL, checkfs be
   the old tail can land on it. bfs-reset: #1718 closes the reuse window until the freeing transaction's log write,
   but not a write that comes later still. Next: t285 = t283 load on #1718 r3 (kernel a0f9e269, bfs 1c46bc7d), 80
   cuts. Clean -> evidence for #1718 (window smaller, not proven gone). Corrupt -> separate late-write bug (mine).
+- t284 (2026-12-23, VM 108, STOCK 3365, kernel ea0c935c bfs 8d4446d7, nothing installed): the same writers, with
+  unmount/mount instead of power cuts, 20 fresh volumes x 5 rounds = 100: 0 KDL, checkfs exit 0 100/100, 0 bad bytes.
+  Not conclusive at about 1 in 130, but no sign the corruption shows without a cut.
+- Running: t285 (VM 108, #1718 r3, 80 cuts) and t286 (VBox, #1718 r3, 40 cuts, second hypervisor). t279's script
+  never worked: its power-cut function was called cut(), which shadowed cut(1), so every "md5sum | cut" check
+  power-cycled the VM (fixed as pcut in t286).
 
 ## DriveSetup and BFS: say RenkuOS, not Haiku (pr-watch, branch drivesetup-renkuos-text, claimed 2026-12-22)
 User request 2026-12-22; the user picks which strings change. Installer already says RenkuOS (HAIKU_DISTRO_COMPATIBILITY_OFFICIAL).
