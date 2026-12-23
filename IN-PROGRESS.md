@@ -229,6 +229,10 @@ UPDATE 2026-12-22 (nvmm-audit, t276): VM 108, plain main 41e3a916cf (kernel 7f3c
 status", slab area). No ping, no ssh banner for 25 min; RIP ffffffff8017d391 = halt_idle()+1, so the CPU is idle: something
 WAITS, nothing spins. Screen black 1280x800 (mode set, nothing drawn); 0 KDL prompts. Next time: t278 and later scripts
 enter KDL via qm sendkey alt-sysrq-d, "paging off", teams, threads, sc of every waiting thread, then reset and go on.
+- 2026-12-23 05:47 (perf-scaling): VM 110 STOCK 3365 (x86_64, ide0) stalled at boot before any test package; serial
+  ends after "hda: ... No such device(80007007)" and "slab memory manager: created area", the same place as the 12-22
+  VM 110 sighting. Log: nvmm-audit/boot-stall/2026-12-23-vm110-stock3365-serial.txt. So it happens on stock too.
+  perf-scaling's watcher now takes registers + Alt+SysRq+D + threads/bt if it recurs.
 ## BFS: panic after a journal write error ("last transaction still open")
 
 Fix written, not submitted: hf bfs-journal-ioerror/ (rebased as bfs-journal-ioerror-v5 on #1718 v5 + #1656).
