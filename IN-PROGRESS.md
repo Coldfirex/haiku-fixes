@@ -536,3 +536,6 @@ against an NFSv2 server.
 Owner: pr-watch (not started, user asked to list it). TCPEndpoint::_DuplicateAcknowledge(): the uncapped uint32 counter times
 the segment size wraps after about 2.9 million duplicate ACKs, and the congestion window then keeps growing. Low impact. Found
 while reading #1877; not caused by it. Before a fix: check upstream Haiku and the forks, and write a packetdrill test (VM 101).
+
+## Desktop replicants stay off screen after a resolution change (user request 2026-12-23; CLAIMED by perf-scaling (4b00da), branch replicant-screen-change)
+Claimed 2026-12-23 14:30 (moved from TODO). Next: PR search (RenkuOS, Haiku, R5OS, air/OS), then the fix.
