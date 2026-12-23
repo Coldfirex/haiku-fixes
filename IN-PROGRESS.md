@@ -700,6 +700,9 @@ Next: t275 = main / base / fix, power cuts, bt via qm sendkey at KDL, checkfs be
   checkfs 0 every cut, no boot stall). Two cuts left OLD DISK DATA (the 0x02 fill) in a file: 64676 and 392917 bytes =
   the parked stale-data bug, recorded only. Tally: 1 corrupt series in 17 (t273b), about 1 in 80 cuts.
   Note: the scripts' ssh banner check (bash /dev/tcp) can come back empty while sshd answers; ping is the reliable part.
+- t281 (2026-12-22 22:58-23:58, VM 108, base, 8 fresh volumes x 5 cuts = 40): NOT reproduced (0 KDL, 0 serial
+  PANIC/ASSERT, 0 boot stalls, checkfs exit 0 40 of 40). Tally: 1 corrupt series in 25, about 1 in 120 cuts. VBox
+  hunt (t279) did not run: the guest started headless is unreachable through the host firewall (needs the user).
 
 ## DriveSetup and BFS: say RenkuOS, not Haiku (pr-watch, branch drivesetup-renkuos-text, claimed 2026-12-22)
 User request 2026-12-22; the user picks which strings change. Installer already says RenkuOS (HAIKU_DISTRO_COMPATIBILITY_OFFICIAL).
