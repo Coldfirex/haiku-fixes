@@ -52,3 +52,5 @@ does not (the 159 "missing" are the same for stock bfs vs stock kernel: C++ runt
 - checkfs -c exit 0 on all 4 (it does not check index contents).
 No panic, Volume::Panic not reached (the index was not damaged, only the walk failed). Rolled back, snapshot deleted.
 evidence/walk-failure-injection-108-x86_64.txt.
+
+## MERGED 2026-12-24 as ec216302 (head 736e5696ff, approved by 12akakor and KevinAdams05, merged by KevinAdams05 17:55 UTC).

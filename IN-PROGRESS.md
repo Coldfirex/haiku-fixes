@@ -213,7 +213,7 @@ ext2-short-growing-write: SUBMITTED 2026-12-24 as #1968 (hf submitted/ext2-short
 ## Started items without their own section (moved from TODO.md 2026-12-21)
 - BFS: checkfs (repair) wrote its bitmap back even if inodes could not be opened (10 of 13 files lost in the injected
   test): MERGED 2026-12-24 as #1959 (nvmm-audit), hf merged/bfs-check-incomplete-repair. Was APPROVED 1/2
-  2026-12-24 (12akakor). Follow-up "checkfs says the bitmap was left unchanged": SUBMITTED 2026-12-24 as #1979
+  2026-12-24 (12akakor). Follow-up "checkfs says the bitmap was left unchanged": MERGED 2026-12-24 as #1979 (9b100af6)
   by nvmm-audit (alan-be), stacked on #1959 (hf submitted/bfs-checkfs-incomplete-message). Follow-up "WriteBackCheckBitmap() ignores transaction.Done()":
   CLAIMED 2026-12-24 by bfs-reset, branch bfs-check-transaction-done (WriteBackCheckBitmap() + _RemoveInvalidNode()
   check transaction.Done()). Checked: no RenkuOS PR (open or merged) touches it; same code in Haiku master
@@ -416,7 +416,7 @@ for I/O that only this thread completes. Details in submitted/bfs-no-early-block
 fixed; check RenkuOS/Haiku/forks first. Likely direction: defer the final put_vnode out of the hook.
 
 ## perf-scaling (4b00da) active items, claimed 2026-12-22 (CLAIM BEFORE CODING rule)
-- bfs-index-walk-error: #1819 open, waits for review.
+- bfs-index-walk-error: #1819 MERGED 2026-12-24 (ec216302).
 - block cache v3: #1933 MERGED 2026-12-24 (8c395cb2); follow-up PR promised.
 - fat-cluster-double-free (66a8e8173c), fat-fsync-nested-read-deadlock, fat-hdd-write-eio (hf folders of those names):
   parked behind the items above; owner perf-scaling.
@@ -583,7 +583,7 @@ R5OS PRs). Each becomes its own PR, author jmgasper, Ported-from/Ported-from-lic
 Tell perf-scaling before touching src/system/kernel/fs/fd.cpp, locks/lock.cpp or vm/ for these.
 
 ## Network PR review follow-ups (claimed 2026-12-24 by bfs-reset; replies posted on each PR)
-From 12akakor's approvals of #1792/#1793/#1794/#1807/#1808 (all verified in the code). Descriptions updated; no pushes to the approved PRs.
+(#1792, #1793, #1794, #1807 MERGED 2026-12-24; the follow-ups below can start.) From 12akakor's approvals of #1792/#1793/#1794/#1807/#1808 (all verified in the code). Descriptions updated; no pushes to the approved PRs.
 - tunnel-uninit-delete-sem (after #1792 merges): tunnel_uninit() deletes send_queue.notify instead of release_sem_etc(B_RELEASE_ALL), closing #1792's known wake-up window. Same tunnel tests on both archs.
 - net-route-source-followup (after #1794 merges): AddressForRoute() skips addresses is_empty_address() calls empty (0.0.0.0 after unconfigure); the SIOCDELRT fallback compares the gateway when one was given. Duplicate on re-add after the preferred address changes stays a known limit unless a safe SIOCADDRT check turns up.
 - net-dup-address-followup (after #1808 merges): datalink_control() no notify_interface_changed() when add_interface_address() failed; DHCPv6Client treats B_FILE_EXISTS from AddAddress() as success (as SLAACClient).

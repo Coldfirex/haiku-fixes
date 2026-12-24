@@ -12,3 +12,5 @@ dcbeckman (approval 12-23) and 12akakor both noted that dosfs_rename() (both vca
 also hold node locks at vcache_set_entry(). Checked in kernel_interface.cpp and taken in: amended to 7680969c43 (comment
 only, names unlink, rename and rmdir; 80 cols), force-pushed with lease from aa182edf31. Both approvals now stale
 (REVIEW_REQUIRED); asked both to re-approve (issuecomment-8037988681).
+
+## MERGED 2026-12-24 as bac79fed (head 7680969c43, approved again by 12akakor, merged 18:18 UTC). 12akakor's non-blocking note: the commit message still names only dosfs_unlink().

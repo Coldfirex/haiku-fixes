@@ -361,3 +361,11 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | bfs-short-growing-write | [1852](https://github.com/RenkuOS/Source/pull/1852) | `45083de7` | bfs: don't keep the new size of a growing write that fell short |
 | bfs-open-trunc-gaplock | [1788](https://github.com/RenkuOS/Source/pull/1788) | `fa59c361` | bfs: let open(O_TRUNC) wait for the writes in progress |
 | file-cache-disable-endless-flush | [1779](https://github.com/RenkuOS/Source/pull/1779) | `656e11cb` | kernel/vm: report that modified pages could not be written |
+| bfs-checkfs-incomplete-message | [1979](https://github.com/RenkuOS/Source/pull/1979) | `9b100af6` | bfs: say in checkfs when a check could not be completed |
+| libnetwork-getifaddrs-aliases | [1807](https://github.com/RenkuOS/Source/pull/1807) | `f712d77c` | libnetwork: list every address in getifaddrs() |
+| net-route-source-address | [1794](https://github.com/RenkuOS/Source/pull/1794) | `d302e2f7` | network/stack: give a route the address on its gateway's subnet |
+| net-consumer-before-queue | [1793](https://github.com/RenkuOS/Source/pull/1793) | `82b07605` | network/stack: stop the consumer thread before freeing its queue |
+| tunnel-delete-while-open | [1792](https://github.com/RenkuOS/Source/pull/1792) | `9c8c67ce` | tunnel: survive deleting an interface whose device file is open |
+| vfs-deselect-disconnected | [1801](https://github.com/RenkuOS/Source/pull/1801) | `7f0eaa24` | vfs: deselect a descriptor when it is disconnected |
+| bfs-index-walk-error | [1819](https://github.com/RenkuOS/Source/pull/1819) | `ec216302` | bfs: do not fail an index update when the stale entry walk fails |
+| fat-sync-comment | [1773](https://github.com/RenkuOS/Source/pull/1773) | `bac79fed` | fat: say why sync_all_files() drops the cache lock to sync |
