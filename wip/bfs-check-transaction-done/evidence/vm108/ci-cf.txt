@@ -1,0 +1,64 @@
+device /dev/disk/nvme/1/raw
+PREP bs 1024 blocks 20971520 bitmap blocks 2560 (1..2560) log 2561..6656 (4096)
+extra bits: bitmap block 2559 set to 0xff
+checkfs -c exit 0
+        9 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	8192 blocks could be freed
+	files		1
+	directories	4
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		9 (559.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+unmount took 2 tries
+LOGSECTORS 10338 10340 10342 10344
+PREP OK
+== err
+device /dev/disk/nvme/1/raw
+syslog before checkfs:
+      1 2026-12-24 13:14:36 KERN: bfs: 2026-12-24 13:14:36 KERN: mounted "ci" (root node at 524288, device = /dev/disk/nvme/1/raw)
+checkfs  exit 1
+checkfs: Repairing failed: I/O error
+        9 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	8192 blocks could be freed
+	files		1
+	directories	4
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		9 (557.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+write after checkfs: rc 1
+unmount rc 0
+--- syslog since checkfs:
+      1 2026-12-24 13:14:36 KERN: bfs: writing the log failed (I/O error), the volume is now read-only
+      1 2026-12-24 13:14:36 KERN: bfs: CheckVisitor didn't run through
+      1 2026-12-24 13:14:36 KERN: bfs: 2026-12-24 13:14:36 KERN: could not write log area: I/O error!
+      1 2026-12-24 13:14:36 KERN: bfs: 2026-12-24 13:14:36 KERN: could not write bitmap: I/O error
+      1 2026-12-24 13:14:36 KERN: [33mnvme_disk:[0m write at LBA 10336 of 32 blocks failed!
+== check
+device /dev/disk/nvme/1/raw
+before/data: intact
+checkfs -c exit 0
+        9 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	8192 blocks could be freed
+	files		1
+	directories	4
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		9 (557.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+unmount rc 0
+--- syslog since mount:
+      1 2026-12-24 13:15:26 KERN: bfs: mounted "ci" (root node at 524288, device = /dev/disk/nvme/1/raw)

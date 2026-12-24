@@ -33,7 +33,7 @@ prep)
 	# extra bits: the second last bitmap block covers the end of the disk,
 	# which nothing uses on a nearly empty volume
 	B=$(( NBM - 1 ))
-	[ "$(dd if=$DEV bs=$BS skip=$B count=1 2>/dev/null | od -An -tx1 | tr -d ' \n' | tr -d 0)" = "" ] || { echo "PREP FAILED: bitmap block $B in use"; exit 1; }
+	[ "$(dd if=$DEV bs=$BS skip=$B count=1 2>/dev/null | od -v -An -tx1 | tr -d ' \n' | tr -d 0)" = "" ] || { echo "PREP FAILED: bitmap block $B in use"; exit 1; }
 	perl -e 'print "\xff" x 1024' | dd of=$DEV bs=$BS seek=$B count=1 conv=notrunc 2>/dev/null
 	echo "extra bits: bitmap block $B set to 0xff"
 	mount -t bfs $DEV $M || { echo "MOUNT FAILED"; exit 1; }

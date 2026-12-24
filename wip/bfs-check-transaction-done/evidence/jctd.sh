@@ -4,7 +4,7 @@
 ID=$1; shift; case $ID in 109) PA=x86_gcc2; K=kernel_x86; IP=120; TREE=j1448;; 108) PA=x86_64; K=kernel_x86_64; IP=133; TREE=k1448;; *) exit 9;; esac
 X=<scratchpad>; D=$X/jr; cd $D || exit 9
 STEPS=("$@"); sed '/^log "=== #1448 test/,$d' $X/i1448/t1448.sh > lib.sh; set -- $ID; . ./lib.sh; set +u
-rmdir $OUT 2>/dev/null; OUT=$X/ctd/out-$ID; mkdir -p $OUT; SNAP=ctd-claude; MAIN=8b52506f3f
+rmdir $OUT 2>/dev/null; OUT=$X/ctd/out-$ID; mkdir -p $OUT; SNAP=ctd-claude; MAIN=8b52506f3f75bac67462343f8df73db9e003ef21
 VQ() { timeout ${T:-150} sh $H/vm$ID.sh "$1" 2>&1 | clean; }
 die() { log "STOP: $*"; exit 1; }
 booked() { tac $S/t15585/COORDINATION.md | grep -m1 "VM $ID.*BOOKED\|VM $ID.*RELEASED" | grep -q "bfs-reset.*VM $ID BOOKED" || die "VM $ID is not booked by me"; }
@@ -130,7 +130,24 @@ ci() { # <variant>: 20 GiB drive, 1 KiB blocks, extra bitmap bits; err boot with
 	bootas plain check-$v || die "no boot (check)"
 	o=$(T=1200 VQ "sh ~/jr/ci.sh check" 2>&1); echo "== check" >> $f; echo "$o" >> $f
 	log "ci $v check: $(echo "$o" | grep 'intact\|DAMAGED\|checkfs\|not alloc\|already set\|could be f\|MOUNT FAILED' | tr -s '\t ' ' ' | tr '\n' '|')"; }
+cok() { # <variant>: as ci, but no write errors: the repair must succeed and checkfs -c be clean afterwards
+	local v=$1 f=$OUT/cok-$1.txt o
+	verify $v; up ci.sh
+	$ROOT "rm -f $RAW; truncate -s 20G $RAW" || die "raw"
+	bootas plain prep-ok-$v || die "no boot (prep)"
+	o=$(T=1200 VQ "sh ~/jr/ci.sh prep"); echo "$o" > $f; log "cok $v prep: $(echo "$o" | grep 'PREP\|extra bits\|checkfs\|could be f\|NODEV\|SEVERAL' | tr -s '\t ' ' ' | tr '\n' '|')"
+	echo "$o" | grep -q "^PREP OK" || die "prep failed"
+	verify $v
+	o=$(T=1500 VQ "sh ~/jr/ci.sh err" 2>&1); echo "== repair (no errors)" >> $f; echo "$o" >> $f
+	log "cok $v repair: $(echo "$o" | grep 'checkfs\|could be f\|not alloc\|already set\|write after\|unmount rc\|STILL\|MOUNT FAILED' | tr -s '\t ' ' ' | tr '\n' '|')"
+	log "cok $v repair syslog: $(echo "$o" | sed -n '/^--- syslog since/,$p' | tr -s ' ' | head -8 | tr '\n' '|' | cut -c1-600)"
+	bootas plain check-ok-$v || die "no boot (check)"
+	o=$(T=1200 VQ "sh ~/jr/ci.sh check" 2>&1); echo "== check" >> $f; echo "$o" >> $f
+	log "cok $v check: $(echo "$o" | grep 'intact\|DAMAGED\|checkfs\|not alloc\|already set\|could be f\|MOUNT FAILED' | tr -s '\t ' ' ' | tr '\n' '|')"; }
+fetchbin() { # copy kernel + bfs-cf to the host for the laptop
+	mkdir -p $X/ctd/bin-$ID; for b in kernel bfs-cf bfs-cs; do VQ "base64 < ~/jr/b/$b" | tr -d '\r' | base64 -d > $X/ctd/bin-$ID/$b; done
+	log "fetched: $(cd $X/ctd/bin-$ID; md5sum kernel bfs-cf bfs-cs | cut -c1-8 | tr '\n' ' ') vs VM: $(VQ 'cd ~/jr/b; md5sum kernel bfs-cf bfs-cs | cut -c1-8' | tr '\n' ' ')"; }
 argscheck() { local now; now=$($ROOT "qm config $ID" | sed -n 's/^args: //p'); [ "$now" = "$ORIG0" ] && log "args restored" || log "ARGS DIFFER: '$now'"; $ROOT "rm -f $RAW $CONF $SER"; log "test drive files removed"; }
 ORIG0=${ORIGARGS:-$($ROOT "qm config $ID" | sed -n "s/^args: //p")}
 booked; log "=== jr VM $ID: ${STEPS[*]}"
-for s in "${STEPS[@]}"; do IFS=: read -r a v n <<< "$s"; case $a in snap) dosnap;; ci) ci $v;; argscheck) argscheck;; build) build;; install) install_ $v;; reset) series $v $n;; soak) soak $v;; ufr) ufr $v $n;; crace) crace $v $n;; speed) speed $v $n;; fulld) fulld $v;; grow) grow $v;; reuse2) reuse2 $v;; finish) dofinish;; *) die "unknown step $s";; esac; done; log "=== done"
+for s in "${STEPS[@]}"; do IFS=: read -r a v n <<< "$s"; case $a in snap) dosnap;; ci) ci $v;; cok) cok $v;; fetchbin) fetchbin;; argscheck) argscheck;; build) build;; install) install_ $v;; reset) series $v $n;; soak) soak $v;; ufr) ufr $v $n;; crace) crace $v $n;; speed) speed $v $n;; fulld) fulld $v;; grow) grow $v;; reuse2) reuse2 $v;; finish) dofinish;; *) die "unknown step $s";; esac; done; log "=== done"
