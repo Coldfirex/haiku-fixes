@@ -184,7 +184,7 @@ Seen in the FAT soak of vfs-notifier-vnode-free on VM 108 (control build). Not f
 ## block_cache: ASSERT CanBeWritten() reusing an unused dirty block (owner perf-scaling)
 MERGED 2026-12-24 as #1933 (8c395cb2; hf merged/block-cache-unused-write-assert/, 560c696aa5 on main 2ee28948ca).
 Merged with 12akakor's approval. Follow-up PROMISED in the PR (2026-12-24): written block back at the head of the unused list + cost of walking dirty blocks in low memory. USER 2026-12-24 agreed: separate follow-up PR, not folded into #1933; work on it starts now (branch block-cache-unused-followup, stacked on #1933) so it is tested and ready when #1933 merges. Owner perf-scaling.
-Follow-up branch block-cache-unused-followup (64fad6cea0 on main e23bb95155). x86_64 A/B on VM 108 (stress-ng revio on FAT + /boot, 4 runs) was INCONCLUSIVE: the test counters show 'unused written 0' in every run (only clean unused blocks freed). revio writes file data through the file cache, so the block cache's dirty-unused path never ran. Next: a metadata-churn workload (many creates/renames/unlinks on FAT and BFS) under memory pressure, which must show unused written > 0 before the A/B counts. 32-bit revio run on VM 109 still running for completeness.
+Follow-up branch block-cache-unused-followup: DRAFT PR #2054 (2026-12-24, rebased on main bac79fed01, 14985b311f; tests ran on 64fad6cea0). x86_64 A/B on VM 108 (stress-ng revio on FAT + /boot, 4 runs) was INCONCLUSIVE: the test counters show 'unused written 0' in every run (only clean unused blocks freed). revio writes file data through the file cache, so the block cache's dirty-unused path never ran. Next: a metadata-churn workload (many creates/renames/unlinks on FAT and BFS) under memory pressure, which must show unused written > 0 before the A/B counts. 32-bit revio run on VM 109 still running for completeness.
 
 ## BFS: open() of a name being unlinked fails with a rare B_ERROR (EBUSY/B_BAD_DATA fixed by #1738, merged 2026-12-23)
 Owner: bfs-reset. EBUSY/B_BAD_DATA (stale entry cache hits, cerace.c) are fixed by #1738 (merged 2026-12-23, merged/vfs-entry-cache-stale-hit).
@@ -601,7 +601,7 @@ R5OS PRs). Each becomes its own PR, author jmgasper, Ported-from/Ported-from-lic
    vfs.h, +22/-6 (perf-audit F4). Branch port-select-readlock. SUBMITTED 2026-12-24 as #2013 (hf submitted/port-select-readlock).
 2. kernel mutexes spin while the holder runs, no direct hand-off: airos-works/haiku 72d400ef13 (#96), lock.cpp,
    lock.h, cpu.h, scheduler.cpp, thread.cpp, +491/-158 (perf-audit "root cause"; my exp-mutex-spin was never a PR).
-   Branch port-mutex-spin. Long soaks on both archs + laptop.
+   Branch port-mutex-spin. DRAFT PR #2055 (2026-12-24, rebased on main bac79fed01, 240b06fca6). Long soaks on both archs + laptop; spin-limit test queued on VBox.
 3. VM scalable faults, page allocation and page daemon: airos-works/haiku c904deeeba (#97-#100), 16 files,
    +1643/-142. Overlaps my VM PRs (#1593 merged, #1756, #1779 merged 2026-12-24): merge carefully. Branch port-vm-scalable.
 Tell perf-scaling before touching src/system/kernel/fs/fd.cpp, locks/lock.cpp or vm/ for these.
