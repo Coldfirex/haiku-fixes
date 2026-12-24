@@ -38,7 +38,7 @@ The tests use a test build of the `bfs` file system of #1959 that returns `B_BUS
 
 - x86_64 VM (VirtualBox), nightly hrev60072+3596 (built 2026-12-22): every row, with this commit (add-on e6a5593c).
 - x86_64 VM (Proxmox, SSD), the same base: every row, with the commit before the message moved from standard error to standard output (only the stream differs).
-- x86 gcc2 hybrid VM (Proxmox, spinning disk), the same base: every row. RESULT32
+- x86 gcc2 hybrid VM (Proxmox, spinning disk), the same base: every row, with this commit (add-on db84b8b5), and before that with the earlier version.
 - `bfs_shell` (`<build>bfs_shell`) builds; no warnings in the two changed files.
 
 No KDL, panic or assertion in any run.

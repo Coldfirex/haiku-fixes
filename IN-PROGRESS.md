@@ -213,9 +213,8 @@ ext2-short-growing-write: SUBMITTED 2026-12-24 as #1968 (hf submitted/ext2-short
 ## Started items without their own section (moved from TODO.md 2026-12-21)
 - BFS: checkfs (repair) wrote its bitmap back even if inodes could not be opened (10 of 13 files lost in the injected
   test): SUBMITTED 2026-12-23 as #1959 by nvmm-audit (alan-be), hf submitted/bfs-check-incomplete-repair. APPROVED 1/2
-  2026-12-24 (12akakor). Follow-up "checkfs says the bitmap was left unchanged": CLAIMED 2026-12-24 by nvmm-audit
-  (alan-be), branch bfs-checkfs-incomplete-message. Tested x86_64 (VBox final, VM 108) and 32-bit (VM 109, v2;
-  final commit queued); record bfs-checkfs-incomplete-message/. Follow-up "WriteBackCheckBitmap() ignores transaction.Done()":
+  2026-12-24 (12akakor). Follow-up "checkfs says the bitmap was left unchanged": SUBMITTED 2026-12-24 as #1979
+  by nvmm-audit (alan-be), stacked on #1959 (hf submitted/bfs-checkfs-incomplete-message). Follow-up "WriteBackCheckBitmap() ignores transaction.Done()":
   CLAIMED 2026-12-24 by bfs-reset, branch bfs-check-transaction-done (WriteBackCheckBitmap() + _RemoveInvalidNode()
   check transaction.Done()). Checked: no RenkuOS PR (open or merged) touches it; same code in Haiku master
   (4f350f6a64), airos-works/haiku and r5-operating-system/r5os.
