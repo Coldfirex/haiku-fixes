@@ -61,6 +61,42 @@ No panic/assert in any syslog. Machines back to stock after (VM rollbacks; lapto
   (Checked with alan-6b, who owns the stress-ng batch: an upstream stress-ng fix, not a kernel one.)
 - VM 109 rerun without --sockpair, 30 min on the fix: queued.
 
+## Completeness review (port), 2026-12-24
+
+- Every user of io_context::select_infos (grep over src/system/kernel, src/add-ons, headers/private):
+  remove_fd() (fd.cpp 454), dup2_fd() (533) and vfs_resize_fd_table() (vfs.cpp, called with the write lock) take
+  the lists away or replace the array under the WRITE lock, so they exclude every read-locked select_fd()/
+  deselect_fd() and need no spinlock. dup_fd() (502) does not touch the lists. select_fd()/deselect_fd() change a
+  list only with the read lock AND select_infos_lock. vfs_free_io_context() frees the array when the team is gone.
+  port.cpp, sem.cpp, thread.cpp have their own select_infos fields, unrelated.
+- The select_fd() "closed meanwhile" path: the info was never put on a list, so deselect_select_infos() on it
+  without any lock is safe (comment added).
+- deselect_fd(): the "not found" return leaves through the spinlock and read-lock guards; the lists are only
+  walked under the spinlock; fd_deselect() is called after both are released, as before.
+- Locks: no blocking call under the spinlock (two pointer stores, a list walk); acquire_select_sync() is
+  taken before it. Order rwlock (read) -> spinlock everywhere. InterruptsSpinLocker as for other spinlocks
+  in fd.cpp; nothing takes it from interrupt context.
+- Creation: io_context is only made by vfs_new_io_context() (malloc + memset), which now initializes the
+  spinlock; fork copies descriptors through it.
+- ABI: io_context is in the private kernel header vfs.h; no add-on uses it (grep), so the struct change
+  ships with the kernel only.
+- 32/64-bit: one spinlock field; built x86_64 (gcc 13) and x86_gcc2 (gcc 2.95), 0 warnings.
+- Style: tabs, no added line over 80 columns, comments accurate; file headers unchanged (Haiku MIT).
+
+## REVIEW.md pass, 2026-12-24
+
+- §1.1/1.2: Signed-off-by and Assisted-by in the commit. §1.3: ported: Ported-from (repo, full sha, files) +
+  Ported-from-license: MIT; air/OS is MIT like the files' headers; author jmgasper and date kept.
+- §1.4/1.5: How this was tested and summary in PR.md.
+- §2: 3 files, +22/-6: small.
+- §3/§4: core kernel locking: stress (stress-ng fd/poll mix on both archs), 30 min soaks, real hardware
+  (laptop 8 CPUs), A/B numbers, revert plan (single commit, git revert).
+- §3 Tier 1: x86_64 (VM 108, VBox, laptop) and x86_gcc2 (VM 109).
+- §9: error paths unchanged; locks reviewed above; lifetimes: lists still owned by the table, freed with it;
+  widths ok; ABI private.
+- Speed (reviews-weigh-speed-costs): no slower workload found; the control (readers without poll) is equal
+  within noise (VM 108 7.78M vs 7.69M reads/s, laptop 10.34M vs 10.43M).
+
 ## Still to do before the PR
 - 32-bit soak rerun on VM 109 (queued).
-- Completeness review and REVIEW.md pass, dupcheck, PR.md with revert plan.
+- Dupcheck again just before opening, PR.md with revert plan.
