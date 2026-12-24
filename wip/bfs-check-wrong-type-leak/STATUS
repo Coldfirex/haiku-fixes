@@ -1,0 +1,19 @@
+bfs-check-wrong-type-leak (bfs-reset), branch bfs-check-wrong-type-leak (local, from main bac79fed01)
+
+2026-12-24 16:38 REPRODUCED on VBox (x86_64, bfs_shell built from main cf3514884f; evidence/stock-repro-vbox.txt):
+  16 MiB image, 2 KiB blocks, a 256 KiB file wt_victim, S_ATTR set in its inode mode (wt.pl), then
+  checkfs -c / checkfs / checkfs -c / checkfs / checkfs -c.
+  1st checkfs (repair): "has wrong type", entry removed, 0 blocks could be freed.
+  checkfs -c afterwards: "129 blocks could be freed" (the removed file's 128 data blocks + its inode block).
+  The 2nd repair frees them; the last -c is clean. So the space leaks until checkfs runs again.
+CAUSE: _RemoveInvalidNode() sets INODE_DONT_FREE_SPACE so that bfs_remove_vnode() leaves the blocks to the
+  repair, but VisitInode() then visits the removed inode and _CheckInodeBlocks() marks them used.
+  (b) the flag is set in memory before the transaction; Remove() can fail before the inode joins it
+  (tree Find/vnode Get), so the abort does not restore it and the flag can stick.
+SEARCH: no RenkuOS PR (open/merged: "wrong type checkfs", INODE_DONT_FREE_SPACE, _RemoveInvalidNode, leak;
+  hits only #1656 merged and #2010, both mine, neither touches this). Same code in Haiku master and
+  airos-works/haiku. #2049 (alan-be) changes neither (confirmed by alan-be).
+FIX a366dab833 (+14, CheckVisitor.cpp): VisitInode() skips the bitmap check for inodes with
+  INODE_DONT_FREE_SPACE; _RemoveInvalidNode() clears the flag again when Remove() fails.
+NEXT: bfs_shell build + same test on x86_64 and 32-bit (asked for VM 110), then completeness review,
+  REVIEW.md, ponytail audit, PR.
