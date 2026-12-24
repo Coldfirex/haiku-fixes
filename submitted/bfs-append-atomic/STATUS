@@ -22,3 +22,14 @@ Opened 2026-12-19 as #1680, head 1412dfa1e9 on main 76688df9fd. History, tests, 
 - Pushed b567288fb4 (lease 1412dfa1e9); merges cleanly with main 41e3a916cf. Body: "Rebased on main df33b144cd"
   test bullet (x86_64 t269 + 32-bit t270). Kevin approved 1/2 at the old head; asked to re-check:
   issuecomment-7966708126.
+
+## 2026-12-24: second rebase, onto main 656e11cb20 (after #1788, #1852, #1779); local b52c6ae6ec, not pushed
+- Conflict in Inode.h only: the fGapLock comment, where #1788 added "and by bfs_open() with O_TRUNC". Both kept:
+  main's wording, then the Append() line. Inode.cpp and kernel_interface.cpp merged without conflict; range-diff
+  shows only that comment changed; diffstat identical (3 files, +33 -5).
+- Re-read against the merged WriteAt(): Append() holds fGapLock exclusively; WriteAt() takes it again, write or
+  read, including the read-to-write upgrade path, all as the write holder; order fGapLock, transaction, fLock
+  unchanged. #1788's O_TRUNC open takes fGapLock exclusively too, so it waits for an append in progress.
+- Tests queued on builds from 656e11cb20 (stock 3596 machines): t360 VM 110 x86_64 and t361 VM 109 32-bit, each
+  bfs.1680 vs bfs.main: pwr 6 x 20000 lines in both O_APPEND modes x 2 rounds, stress-ng filesystem class,
+  checkfs -c. Push with lease b567288fb4 only after both pass.
