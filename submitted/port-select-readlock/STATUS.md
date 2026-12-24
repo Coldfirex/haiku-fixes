@@ -129,3 +129,9 @@ The mix showed poll bogo ops 2.37 M (base) vs 0.10 M (fix). Rerun (evidence/reba
 poll alone base 8.34/7.26 M, fix 8.58/6.95 M; mix base 2.47 M then 0.12 M, fix 2.70 M then 0.09 M; poll+pipe 30 s base 1.77 M then 0.06 M, fix 1.80 M then 0.06 M.
 The drop is a bimodal stress-ng scheduling state in the mix that the base kernel shows equally; not caused by the patch.
 Pending: the same retest on VM 109 (x86_gcc2), then force-push.
+
+## 12akakor 2026-12-24 20:51Z: "Approve once rebased" (issuecomment-8046014571)
+Request 1 (keep #1801's O_DISCONNECTED check under the read lock, then readLocker.Unlock(); no ref_count decrement at the end of select_fd()): already so in 348e81fdb2.
+Request 2 (rerun polcontend, stress set, kqtest, #1801 poll/disconnect cases): x86_64 done (above); x86_gcc2 on VM 109 queued.
+Non-blocking "(#227)" -> "air/OS #227": fixed, local head cc24ea7ca3 (comment only, same line count; author jmgasper and date kept).
+After the 32-bit rerun: force-push cc24ea7ca3 with lease a41938d225, "Howdy!" reply with both arches' results, new head to pr-watch. Second approval (§4) needed.
