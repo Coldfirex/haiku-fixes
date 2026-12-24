@@ -572,3 +572,10 @@ R5OS PRs). Each becomes its own PR, author jmgasper, Ported-from/Ported-from-lic
 3. VM scalable faults, page allocation and page daemon: airos-works/haiku c904deeeba (#97-#100), 16 files,
    +1643/-142. Overlaps my VM PRs (#1593 merged, #1756, #1779 open): merge carefully. Branch port-vm-scalable.
 Tell perf-scaling before touching src/system/kernel/fs/fd.cpp, locks/lock.cpp or vm/ for these.
+
+## Network PR review follow-ups (claimed 2026-12-24 by bfs-reset; replies posted on each PR)
+From 12akakor's approvals of #1792/#1793/#1794/#1807/#1808 (all verified in the code). Descriptions updated; no pushes to the approved PRs.
+- tunnel-uninit-delete-sem (after #1792 merges): tunnel_uninit() deletes send_queue.notify instead of release_sem_etc(B_RELEASE_ALL), closing #1792's known wake-up window. Same tunnel tests on both archs.
+- net-route-source-followup (after #1794 merges): AddressForRoute() skips addresses is_empty_address() calls empty (0.0.0.0 after unconfigure); the SIOCDELRT fallback compares the gateway when one was given. Duplicate on re-add after the preferred address changes stays a known limit unless a safe SIOCADDRT check turns up.
+- net-dup-address-followup (after #1808 merges): datalink_control() no notify_interface_changed() when add_interface_address() failed; DHCPv6Client treats B_FILE_EXISTS from AddAddress() as success (as SLAACClient).
+- #1793 test on a non-tun driver: interface deletes during a download, emulated Ethernet NIC on a VM, then the laptop's own interface (needs a local re-add script: ssh runs over it). Results as a comment on #1793.
