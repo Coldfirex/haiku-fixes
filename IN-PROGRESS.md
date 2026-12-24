@@ -26,7 +26,7 @@ Fixes merged (#1263, #1274, #1275, #1281, #1296, #1297); record in smp-audit/REA
 ## Stability with many disks attached (user request, 2026-12-15)
 Owner nvmm-audit (alan-be). Plan and phase 1 (32-bit): many-disks-stability/STATUS.md. Fixes from it merged (#1511,
 #1593, #1616, #1657). Left: phase 2 (x86_64) load still hangs because virtio_scsi loses the bus with 2 LUNs on one
-controller; fix submitted as #1817 (approved). Phase 2 load on main + #1817 (t317, 2026-12-24): 3 of 3 runs clean, 0 panic; left: the merge. USB phase on main (t318, laptop) clean. Mount/unmount loop (t319, 3 x 40 cycles x 9 disks) clean; brief (< 50 ms) EBUSY on virtio-blk volumes from an extra root-vnode reference, holder not found, harmless, parked (t320). Still to do: mixed file systems, slow disk, low memory.
+controller; fix submitted as #1817 (approved). Phase 2 load on main + #1817 (t317, 2026-12-24): 3 of 3 runs clean, 0 panic; left: the merge. USB phase on main (t318, laptop) clean. Mount/unmount loop (t319, 3 x 40 cycles x 9 disks) clean; brief (< 50 ms) EBUSY on virtio-blk volumes from an extra root-vnode reference, holder not found, harmless, parked (t320). Mixed fs (t321): hang on the FAT volumes only, handed to perf-scaling (FAT owner). Slow disks (t322) clean. Still to do: low memory.
 
 ## NVMM: send our merged NVMM-specific fixes to DragonFlyBSD (user request, 2026-12-20)
 RenkuOS pulls NVMM from DragonFlyBSD (sys/dev/virtual/nvmm). Send our merged changes to shared NVMM code there, not the

@@ -219,3 +219,13 @@ BFS on the other six. One boot (the runner stops after a hung run).
 - Same three controllers that ran BFS fine, so a FAT driver hang under load, probably one of perf-scaling's known
   open FAT deadlocks (IN-PROGRESS: extendfile flush vs the page writer; dosfs_sync vs the page writer). Handed to
   perf-scaling (FAT owner) with these files (phase2-108/t321/).
+
+## Slow disks (t322), VM 108, same build (main 574549a9fa + #1817), 2026-12-24
+load.sh (BFS on all 9) with two disks throttled by Proxmox: sata1 and virtio0 at 5 MB/s read/write and 50 IOPS
+(mbps_rd/mbps_wr/iops_rd/iops_wr). 3 runs, one boot, 30 min before a hang capture.
+- No hang: every run ended normally (the guard stopped the load after 1-1.5 min when a fast volume got near full).
+  stress-ng failed 0, rc 0 on all 9 volumes in all 3 runs; checkfs 0/0/0 on all 27 volume checks; 0 PANIC/ASSERT,
+  0 "vnode is busy". The throttled volumes managed only 3-8 copies per run, against 23-80 on the others.
+- 10 bad copies on md9 in run 1, all cp "No space left on device" (that volume filled before the guard saw it):
+  short copies on a full disk, not wrong data.
+- Rolled back, volumes freed, config as before. (phase2-108/t322.out)
