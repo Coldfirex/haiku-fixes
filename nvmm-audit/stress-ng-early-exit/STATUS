@@ -46,3 +46,14 @@
   Verdict: fine to proceed; no blocking findings.
   Not checked: 32-bit build/run; real-hardware A/B (t367 running); epoll-style users (none in RenkuOS besides
   poll/select/wait_for_objects, all through Select()).
+- 2026-12-24 t367 (laptop, stock 3596 + kernel only; kernel.fix b2fe191f, kernel.main 1977ca2c, both main bac79fed01, built
+  on VBox v366): stress-ng --fifo 2 --pipe 2 -t 60 first after each of 30 boots, no strace: fix 0/30 short, failed 0
+  in all; main 0/30 short, one run "failed 1: fifo" (its log was overwritten: the boot loop's variable was reused by
+  up(), so files and labels all said boot 1; the count itself read each file right after the run). PANIC 0 both.
+  Stock restored (kernel b661f318, pkg a5f9b537, devel 1, key ok).
+  Bogo-op drop explained: live stress-ng processes 10 s into --fifo 2: fix 13, main 8 (main's readers have exited on
+  the early EOF); with --fifo-readers 1 both 7 processes and equal bogo ops (fix 10669193, main 10459510). The fix
+  doesn't make the FIFO slower; main only counted more because fewer readers competed.
+  Open: main didn't reproduce the 1 s exit without load (stock 3596 did: 4/30 with the alarm probe t351, 5/30 under
+  strace t354). t373 queued (laptop, after t372): stock plain control, then fix and main under the t354 strace, 30
+  boots each, loop variable fixed.
