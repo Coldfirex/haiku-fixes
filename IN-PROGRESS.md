@@ -429,7 +429,20 @@ All submitted; the submitted/ folders track them. Waiting on reviews or merges:
   the count grows a lot.
 
 ## stress-ng runs sometimes end after 1 s instead of -t 60 right after boot (found 2026-12-22, bfs-reset)
-CLAIMED 2026-12-24 by nvmm-audit (alan-be) (user decision), branch stress-ng-early-exit, starts after bfs-repair-growing-files. First reproduce (first stress-ng run after a boot, many boots, VM + laptop) and find the cause (bfs-reset suspects a clock step after boot vs stress-ng's time check) before any fix.
+CAUSE FOUND 2026-12-24 (nvmm-audit): not a clock step. t354 (laptop, stock 3596, 30 boots under strace): 5/30 short, no
+early SIGALRM and no timer change. Chain (strace in nvmm-audit/stress-ng-early-exit/strace-hit.txt):
+(1) a fifo reader that opens O_RDONLY|O_NONBLOCK before the writer gets POLLHUP at once (fifo.cpp Inode::Select():
+B_SELECT_DISCONNECTED while fWriterCount == 0) and, since #1407, read() = 0, so it exits with status 0;
+(2) its SIGCHLD (default action: ignore) interrupts the writer's blocking open(O_WRONLY) with EINTR (signal.cpp
+send_signal_to_thread_locked() interrupts for SIGCHLD even when blocked; _user_open() does not restart); stress-fifo
+treats EINTR as a quiet stop;
+(3) the writer SIGALRMs its readers, and a reader's handler zeroes max_ops in the shared stats of EVERY stressor
+(stress_continue_set_flag(false) -> stress_bogo_max_ops_zero()), so pipe and the other fifo stop too (pipe after its
+1 s re-alarm). Proof without stress-ng: nvmm-audit/stress-ng-early-exit/fifoeintr.c, laptop stock 3596, 3/3: open
+EINTR after 0.10 s with SIGCHLD ignored; reader poll revents 0x80 (POLLHUP), read 0.
+Two fixes, separate PRs: A fifo-reader-no-early-hup (fixes the symptom; Linux pipe_poll w_counter, FreeBSD
+pipe_wgen); B signal-ignored-no-eintr (POSIX: EINTR only for a caught signal; Linux drops ignored signals at send).
+CLAIMED 2026-12-24 by nvmm-audit (alan-be) (user decision), branch stress-ng-early-exit (fix branch fifo-reader-no-early-hup), starts after bfs-repair-growing-files. First reproduce (first stress-ng run after a boot, many boots, VM + laptop) and find the cause (bfs-reset suspects a clock step after boot vs stress-ng's time check) before any fix.
 Seen on stock 3365 on the laptop (1 of 10 boots) and with the #1809 kernel (laptop 2 of 12, VM 108 once): `stress-ng --fifo 2 --pipe 2 -t 60` as the first run after boot; every instance exits after 1 bogo op and reports success, wall clock confirms ~1 s. Logs in submitted/fifo-time-usecs/STATUS (2026-12-22 15:36). Not looked at yet (clock step after boot vs. stress-ng's time check). Not claimed.
 
 ## stress-ng upstream: sockpair --verify false alarm on stream sockets (found 2026-12-24, perf-scaling)
@@ -596,3 +609,12 @@ Each starts after its PR merges, so the open PR keeps its approval. Queue: after
 - #1953 follow-up, branch posix-lock-test-getlk-len: lockcases/getlkrd into src/tests/system/kernel as a POSIX lock test; F_GETLK reports l_len 0 for a lock to EOF that starts above 0 (normalize_flock() leaves OFF_MAX - start). 12akakor's note. #1953 MERGED 2026-12-24 (607c42c5), so this can start. 12akakor's hints (issuecomment-8038716490): in test_advisory_lock() test lock->end == OFF_MAX - 1, not the computed length (normalize_flock() stores OFF_MAX - start); test cases: open-ended lock starting above 0, the upper part after unlocking the middle of an open-ended lock, a read lock request against another team's read lock (F_UNLCK) and against a write lock (F_WRLCK).
 - #1968 follow-up, branch ext2-resize-restore: restore the file cache and map inside Inode::Resize() when its WriteBack() fails (ext2_write_stat() returns directly today); bfsleak under src/tests (BFS + ext2). 12akakor's notes.
 - #1817 follow-up, branch virtio-scsi-busy-abort: ExecuteRequest() Abort()s and still returns B_BUSY when queue_request_v() has too few descriptors, so scsi_io() requeues a finished request (panic "Unsent ccb was request to requeue"); return an error that doesn't requeue. Issue for the race in scsi_requeue_request(): OPENED 2026-12-24 as #1984. 12akakor's notes. 12akakor's hints (issuecomment-8041778202): only the case where Abort() already finished the request returns something other than B_BUSY; the B_BUSY from VirtioSCSIRequest::Start() (another request still running) stays, so scsi_io() requeues it. Test: a TEST ONLY build where queue_request_v() returns B_BUSY once under load (before: ccb finished and requeued; after: finished once with an error, I/O goes on). Mention in #1984 that other SIMs reporting a queue depth above one can hit the requeue issue too. Done 2026-12-24 (issuecomment-8042741490): virtio_scsi until #1817 merges, and Hyper-V (2 slots; B_BUSY only when both are taken, so only if both finish in the window). Needs 2 approvals (§4 path).
+
+## kernel: a signal whose action is ignore (SIGCHLD by default) interrupts blocking syscalls with EINTR (found 2026-12-24, nvmm-audit)
+CLAIMED 2026-12-24 by nvmm-audit (alan-be), branch signal-ignored-no-eintr, after fifo-reader-no-early-hup. A child's exit
+makes the parent's blocking open() of a FIFO fail with EINTR while SIGCHLD has its default action (proof:
+nvmm-audit/stress-ng-early-exit/fifoeintr.c check 1). send_signal_to_thread_locked() interrupts any B_CAN_INTERRUPT wait
+for a pending signal that is not blocked, and for SIGCHLD even when blocked; only syscalls that call
+syscall_restart_handle_post() restart, so open() and others return EINTR. POSIX XSH 2.4.3 / errno EINTR: only for a
+caught signal. Linux sig_ignored() drops it at send time; wait_for_child() here has its own condition variable. Haiku has
+the same code. Signal core, §4: careful review of sigwait/sigsuspend/wait paths first.
