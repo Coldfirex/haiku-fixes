@@ -33,3 +33,11 @@ Opened 2026-12-19 as #1680, head 1412dfa1e9 on main 76688df9fd. History, tests, 
 - Tests queued on builds from 656e11cb20 (stock 3596 machines): t360 VM 110 x86_64 and t361 VM 109 32-bit, each
   bfs.1680 vs bfs.main: pwr 6 x 20000 lines in both O_APPEND modes x 2 rounds, stress-ng filesystem class,
   checkfs -c. Push with lease b567288fb4 only after both pass.
+- t360 (VM 110 x86_64, stock 3596, built in own snapshot from 656e11cb20: kernel 87be4ce7, bfs.main c604cd48,
+  bfs.1680 47aa871d, 0 warnings, symcheck OK, md5 of the loaded kernel and bfs matched):
+  #1680: 120000/120000 in both modes, both rounds (0 bad, 0 twice); stress-ng filesystem class 62 passed,
+  0 failed; checkfs exit 0 (0/0/0) after each part; 0 bfs syslog errors; 0 PANIC.
+  main: open-append 20150 / 21580 of 120000 (still broken); shared-append 120000 / 120000 now: #1679
+  (10bdbfdac1, per-descriptor position lock) merged since t269 and fixed the shared-descriptor case.
+  So #1680 is needed for appends through separate descriptors only; the PR body must say so.
+  Rolled back: kernel b661f318, key 38d6f914, config 7f4caa3c, no snapshot.
