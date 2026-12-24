@@ -1,0 +1,71 @@
+From 6394a0fe580b95b24c49a9cf990906d8aa759418 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 24 Dec 2026 10:43:17 -0600
+Subject: [PATCH] stress-sockpair: read and write whole blocks
+
+The socket pair is SOCK_STREAM, which keeps no write boundaries: a
+read() can return part of a block. With --verify, each read was
+checksummed as if it were a whole block, so a short read failed the
+check, and so did every later read on that pair, which then started
+in the middle of a block. On Haiku this shows up within minutes; the
+data itself was intact (a byte-by-byte check of the same stream found
+no wrong byte in over 600000 such failures). After 5 failures the
+stressor stops all others, so the run ends early.
+
+Read the rest of a block after a short read before checking it, and
+finish a short write in the parent, so that both ends stay at block
+boundaries.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ stress-sockpair.c | 26 ++++++++++++++++++++++++++
+ 1 file changed, 26 insertions(+)
+
+diff --git a/stress-sockpair.c b/stress-sockpair.c
+index 5a4ee040c..4075851c0 100644
+--- a/stress-sockpair.c
++++ b/stress-sockpair.c
+@@ -292,6 +292,22 @@ static int stress_sockpair_oomable(stress_args_t *args, void *context)
+ 						goto abort;
+ 					}
+ 				}
++				/*
++				 *  A stream socket keeps no write boundaries, so a
++				 *  read can return part of a block. Read the rest,
++				 *  so that the next read starts at a block again.
++				 */
++				while (((size_t)n < sockpair_max_size) && stress_continue(args)) {
++					const ssize_t ret = read(sockpair_fds[i][0], buf + n,
++						sockpair_max_size - (size_t)n);
++
++					if (ret > 0)
++						n += ret;
++					else if ((ret == 0) || ((errno != EAGAIN) && (errno != EINTR)))
++						break;
++				}
++				if ((size_t)n < sockpair_max_size)
++					continue;
+ 				if (UNLIKELY(verify && socket_pair_memchk(buf, (size_t)n))) {
+ 					pr_fail("%s: socket_pair read error detected, "
+ 						"failed to read expected data\n", args->name);
+@@ -335,6 +351,16 @@ abort:
+ 				t = stress_time_now();
+ 				wret = write(sockpair_fds[i][1], buf, sockpair_max_size);
+ 				if (LIKELY(wret > 0)) {
++					/* finish a short write, or the reader loses its place */
++					while (((size_t)wret < sockpair_max_size) && stress_continue(args)) {
++						const ssize_t ret = write(sockpair_fds[i][1], buf + wret,
++							sockpair_max_size - (size_t)wret);
++
++						if (ret > 0)
++							wret += ret;
++						else if ((ret == 0) || ((errno != EAGAIN) && (errno != EINTR)))
++							break;
++					}
+ 					bytes += (double)wret;
+ 					duration += stress_time_now() - t;
+ 				} else {
+-- 
+2.56.1.windows.2
+
