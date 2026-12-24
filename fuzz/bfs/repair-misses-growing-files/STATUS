@@ -48,3 +48,21 @@ For the rebase with #1718 (bfs-reset, 2026-12-24): report frees where bits chang
   64 KiB-block fill, so the 18 KB checkfs output never hit ENOSPC (v1 fix5 was
   clean on it too). tt341.sh now also fills with bs=2048 (8 KiB free); t349
   reruns F with v1 and fix6 on VM 110; t348 (32-bit) picks up the new F.
+
+2026-12-24 t349 + t352 (VM 110 x86_64): case F with the volume filled down to
+the reserve. The checkfs output write now hits ENOSPC (output cut from 18327 to
+10109 bytes). v1 (0f5ca830) and v2 (37ecc67d) both repair 0/0/0, -c 0/0/0.
+t352, TEST ONLY trace build of v2 (dprintf in NoteTransactionAborted and
+_ApplyAllocationChanges, bfs 5744b4d7), cases F and A1, syslog:
+  abort, mark 1 count 1     <- case F: the checking thread's transaction
+  apply 1 changes              aborts, but it had noted nothing yet: the
+  apply 0 changes              failing write allocated no block first
+  apply 1 changes           <- case A1
+  apply 0 changes
+So case F reaches the abort hook but not the branch that drops runs, which
+is why v1 is clean on it. New case G (tt341.sh): 2 KiB files interleaved
+with kept ones, volume filled, the 8 small files deleted, so the free space
+is 8 separate 1-block holes and a multi-block write allocates some blocks
+before it fails. t353 (laptop, queued behind pr-watch) runs v1 on G (should
+leave blocks marked used: "could be freed" in -c) and v2 on all cases.
+Rolled back after both runs: kernel b661f318, key 38d6f914, no snapshot.
