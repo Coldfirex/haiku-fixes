@@ -1,0 +1,51 @@
+bfs-checkfs-incomplete-message: follow-up to #1959 (12akakor's review 6496023138, "do the checkfs message first").
+CLAIMED 2026-12-24 by nvmm-audit (alan-be); branch bfs-checkfs-incomplete-message, commit 0e4fc03f75 on #1959's
+befd6fcdfa (main f3caf70166). Files: src/add-ons/disk_systems/bfs/BFSAddOn.cpp, src/tools/bfs_shell/command_checkfs.cpp.
+The other follow-up (WriteBackCheckBitmap() ignores transaction.Done()) is bfs-reset's, branch bfs-check-transaction-done.
+
+## What it does
+After STOP_CHECKING, if result.status is neither B_OK nor B_ENTRY_NOT_FOUND: pass BITMAP -> "The check could not be
+completed: <err>" + "the number of blocks that could be freed is not known" (+ ", and the block bitmap was not repaired
+completely" unless -c); pass INDEX -> "The broken indices could not be rebuilt completely: <err>. They may lack some
+entries." Wording "not repaired completely": bitmap written in 512-block transactions (bfs-reset's remark), so a write
+error in a later part leaves earlier parts written. bfs-reset confirmed fef3e6f0e7 keeps the pass at BITMAP for the
+Done() error, and _RemoveInvalidNode() errors end as an incomplete bitmap pass: both get the bitmap message.
+History: v1 981e5b73e0 ("was not repaired"), v2 a568c2267b ("not repaired completely", stderr), v3 0e4fc03f75 (stdout,
+because with output in a file the stderr message came before the buffered counters; seen in t330).
+
+## Duplicate check (2026-12-24)
+RenkuOS open/merged PRs ("checkfs", "BFSAddOn OR bfs_shell"): none; #1964 changes other files of the bfs add-on
+(InitializeParameterEditor.cpp, catalogs). Haiku master BFSAddOn.cpp: no such message. air/OS, R5OS: same code as Haiku.
+
+## Completeness review
+- Siblings: every front end of BFS_IOCTL_CHECK_*: BFSAddOn.cpp (checkfs via BPartition::Repair) and bfs_shell
+  command_checkfs.cpp; userlandfs only lists the ioctl numbers. Both changed the same way.
+- Error paths: START/STOP ioctl failures return early, unchanged (no message, the error is returned). B_ENTRY_NOT_FOUND
+  (normal end) prints nothing. Per-node status values are replaced by the final status in #1959's ioctl code.
+- Locks/memory: none. 32/64-bit: no size-dependent code (strerror of status_t). 80 columns, tabs, Haiku style.
+- Streams: printf to stdout like the rest of the add-on's report; bfs_shell uses fssh_dprintf like its other lines.
+- Translation: the add-on's report strings were never B_TRANSLATE'd; kept consistent.
+- Left over (not in this change): the counters still say "0 blocks could be freed" above the message; the message
+  says the number is not known.
+
+## REVIEW.md pass
+Intake: follow-up asked for in a review, claimed in IN-PROGRESS before coding, peers told. Size: 30 lines, one commit,
+stacked on #1959 (stated first in the PR). Risk: userland disk-system add-on and a build tool, no kernel or on-disk
+change: normal risk (1 approval), but the add-on is file-system tooling, so it was tested like a BFS change on both
+archs. §3 testing: x86_64 (VBox, final commit), x86_64 (VM 108, v2), x86 gcc2 (VM 109, v2; final commit QUEUED),
+md5 of kernel, bfs and add-on checked after reboot each time, full checkfs output kept. Revert plan in PR.md. SPDX:
+existing Haiku MIT headers, no new files.
+
+## Tests (evidence-2026-12-24/, tt330.sh; injected bfs = #1959 v4 + inject.pl + inject4.pl, TEST ONLY)
+- t330 VM 108 x86_64 (stock 3596, kernel of main f3caf70166 385cee55, bfs.fix4.inj4 5d9b74c8, add-on v2 71cc45b3):
+  injroot -> exit 1 index message (Bad data); INJIDX1 -> exit 1 index message (Out of memory); plain -> 0, none;
+  read-only -c -> exit 1 bitmap message without the repair part; read-write repair -> exit 1 with "not repaired
+  completely"; healthy repair, checkfs -c /boot -> 0, none. 0 PANIC. Rolled back, key 38d6f914, config c6ad459a.
+  Message printed before the counters when saved to a file -> v3.
+- t331 VM 109 x86 gcc2 (stock 3596, kernel_x86 690fbd3a, bfs 7a9ffa8f, add-on v2 8ef95e3f): same as t330. 0 PANIC,
+  serial 0. Rolled back, key 38d6f914, config 12b921cc.
+- t332v VBox x86_64 (stock 3596, same kernel and bfs, add-on v3 e6a5593c): same results; the message now follows the
+  counters. Restored, key 2aa24685.
+- Builds: b330r (VM 108; zstd 1.5.7 build packages from the HaikuPorts repo, same md5 as the installed ones, as the
+  build-packages CDN returns 404), b331x (VM 109), bv332 (VBox ~/b133, zstd copied from /boot/system/packages):
+  0 warnings in the changed files; <build>bfs_shell builds.
