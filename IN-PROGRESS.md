@@ -429,6 +429,7 @@ All submitted; the submitted/ folders track them. Waiting on reviews or merges:
   the count grows a lot.
 
 ## stress-ng runs sometimes end after 1 s instead of -t 60 right after boot (found 2026-12-22, bfs-reset)
+CLAIMED 2026-12-24 by nvmm-audit (alan-be) (user decision), branch stress-ng-early-exit, starts after bfs-repair-growing-files. First reproduce (first stress-ng run after a boot, many boots, VM + laptop) and find the cause (bfs-reset suspects a clock step after boot vs stress-ng's time check) before any fix.
 Seen on stock 3365 on the laptop (1 of 10 boots) and with the #1809 kernel (laptop 2 of 12, VM 108 once): `stress-ng --fifo 2 --pipe 2 -t 60` as the first run after boot; every instance exits after 1 bogo op and reports success, wall clock confirms ~1 s. Logs in submitted/fifo-time-usecs/STATUS (2026-12-22 15:36). Not looked at yet (clock step after boot vs. stress-ng's time check). Not claimed.
 
 ## BFS: power cut under an append + truncate load leaves a corrupt volume, Volume::Panic on read (nvmm-audit, 2026-12-22)
