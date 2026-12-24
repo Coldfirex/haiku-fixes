@@ -1,0 +1,16 @@
+ext2-short-growing-write (nvmm-audit, claimed 2026-12-23; sibling of #1852 for BFS)
+
+Commit afac7c31d8 on main f3caf70166, branch ext2-short-growing-write. ext2/Inode.cpp WriteAt() + kernel_interface.cpp
+ext2_write_stat(): take the size back after a short or failed growing write; fail on FillGapWithZeros() errors;
+put the file cache/map size back when the grow fails (the abort only reloads the inode). 2 files, +40/-14.
+Haiku master: same code. Duplicate check: RenkuOS open/merged PRs on ext2 (#905, #968) do not touch WriteAt.
+
+Testing note: on main, e2leak's first step (fill the volume) panics the kernel (ASSERT DataStream.cpp:125, see
+nvmm-audit/ext2-enospc); open PR #905 fixes that, so the A/B is on main + #905 (a5d5642a6c).
+
+2026-12-24 VBox x86_64 (stock 3596 + kernel of main f3caf70166 7670e6d2), fresh 1 GiB ext2 (mke2fs 1.47.3):
+- main+#905 ext2 306f1d2e: e2leak BAD 21: A 20/20 size 512 KiB for 256 KiB written, the tail = deleted data;
+  B7 ftruncate 256 MiB holds 148 MB of deleted data. e2fsck -fn rc 0 (only "Free blocks count wrong").
+- + this change ext2 4b990918: BAD 0; B1-8 interrupted ftruncate returns EINTR with size 0; C8 short write
+  reported (105381888). e2fsck -fn rc 0 (same summary note). No panic either run. (t312v.out, bv313.out)
+Next: 32-bit VM 109; review + REVIEW.md; R5OS/air/OS check; PR (names #905 for the test).

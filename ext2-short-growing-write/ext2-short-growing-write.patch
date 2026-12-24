@@ -1,0 +1,131 @@
+From afac7c31d8869740d1797fbd7c0fcc4736dffa4f Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 23 Dec 2026 23:05:19 -0600
+Subject: [PATCH] ext2: don't keep the new size of a growing write that fell
+ short
+
+Inode::WriteAt() sets the new size of a growing write, and writes the
+inode back, before it copies the data into the file cache. When the copy
+ends early (part of the user buffer is not mapped, or a signal ends the
+wait for the modified page quota), file_cache_write() returns B_OK with
+the bytes it did copy, and the transaction committed the full size
+anyway: the part that was never written read what its new blocks held
+before, which can be the data of deleted files. On a failed copy the
+caller aborts the transaction, which reloads the inode with its old
+size, but the file cache and file map kept the new one.
+
+Take the size back to the end of what was written, or to the old size
+on an error. Also fail the write when zeroing the gap before it fails,
+and put the file cache and map back when growing the file fails.
+
+ext2_write_stat() ignored the result of FillGapWithZeros() when
+ftruncate() grows a file, and so committed a size over blocks it may not
+have zeroed. Fail it instead, and take the size back.
+
+This is the same change as for BFS in "bfs: don't keep the new size of a
+growing write that fell short".
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/file_systems/ext2/Inode.cpp        | 45 +++++++++++++------
+ .../file_systems/ext2/kernel_interface.cpp    |  9 +++-
+ 2 files changed, 40 insertions(+), 14 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/ext2/Inode.cpp b/src/add-ons/kernel/file_systems/ext2/Inode.cpp
+index 3b0af4767c..e6b8931c82 100644
+--- a/src/add-ons/kernel/file_systems/ext2/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/Inode.cpp
+@@ -286,14 +286,13 @@ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
+ 
+ 	if (end > oldSize) {
+ 		status_t status = Resize(transaction, end);
++		if (status == B_OK)
++			status = WriteBack(transaction);
+ 		if (status != B_OK) {
+-			*_length = 0;
+-			WriteLockInTransaction(transaction);
+-			return status;
+-		}
+-
+-		status = WriteBack(transaction);
+-		if (status != B_OK) {
++			// The caller aborts the transaction, which reloads the inode
++			// with its old size; the file cache and map must follow it.
++			file_cache_set_size(FileCache(), oldSize);
++			file_map_set_size(Map(), oldSize);
+ 			*_length = 0;
+ 			WriteLockInTransaction(transaction);
+ 			return status;
+@@ -302,21 +301,41 @@ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
+ 
+ 	writeLocker.Unlock();
+ 
++	status_t status = B_OK;
+ 	if (oldSize < pos)
+-		FillGapWithZeros(oldSize, pos);
++		status = FillGapWithZeros(oldSize, pos);
+ 
+-	if (length == 0) {
++	if (status == B_OK && length == 0) {
+ 		// Probably just changed the file size with the pos parameter
+ 		return B_OK;
+ 	}
+ 
+-	TRACE("Inode::WriteAt(): Performing write: %p, %" B_PRIdOFF ", %p, %"
+-		B_PRIuSIZE "\n", FileCache(), pos, buffer, *_length);
+-	status_t status = file_cache_write(FileCache(), NULL, pos, buffer,
+-		_length);
++	if (status == B_OK) {
++		TRACE("Inode::WriteAt(): Performing write: %p, %" B_PRIdOFF ", %p, %"
++			B_PRIuSIZE "\n", FileCache(), pos, buffer, *_length);
++		status = file_cache_write(FileCache(), NULL, pos, buffer, _length);
++	} else
++		*_length = 0;
+ 
+ 	WriteLockInTransaction(transaction);
+ 
++	// A growing write that did not get all of its data into the file must
++	// not keep the new size: the part it did not write would read what its
++	// new blocks held before, data of deleted files, for example. Take the
++	// size back to the end of what was written, or to the old size on an
++	// error (the caller aborts the transaction then, but that only reloads
++	// the inode, not the size of the file cache and map).
++	if (end > oldSize) {
++		off_t keepSize = oldSize;
++		if (status == B_OK && pos + (off_t)*_length > oldSize)
++			keepSize = pos + (off_t)*_length;
++		if (keepSize < end && Size() > keepSize) {
++			status_t shrinkStatus = Resize(transaction, keepSize);
++			if (status == B_OK)
++				status = shrinkStatus;
++		}
++	}
++
+ 	TRACE("Inode::WriteAt(): Done\n");
+ 
+ 	return status;
+diff --git a/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp b/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
+index c192207341..146cacb45f 100644
+--- a/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
+@@ -643,8 +643,15 @@ ext2_write_stat(fs_volume* _volume, fs_vnode* _node, const struct stat* stat,
+ 
+ 		if ((mask & B_STAT_SIZE_INSECURE) == 0) {
+ 			rw_lock_write_unlock(inode->Lock());
+-			inode->FillGapWithZeros(oldSize, inode->Size());
++			status = inode->FillGapWithZeros(oldSize, inode->Size());
+ 			rw_lock_write_lock(inode->Lock());
++			if (status != B_OK) {
++				// the new part may still hold old data: don't keep it (the
++				// aborted transaction only reloads the inode, not the size
++				// of the file cache and map)
++				inode->Resize(transaction, oldSize);
++				return status;
++			}
+ 		}
+ 
+ 		updateTime = true;
+-- 
+2.56.1.windows.2
+
