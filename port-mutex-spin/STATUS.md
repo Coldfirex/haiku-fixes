@@ -93,3 +93,8 @@ with the numbers; check whether air/OS saw it, and consider measuring on VM 110 
 - 32-bit (VM 109): x86_gcc2 hybrid haiku package at level 1, base + fix.
 - Soak (team creation/exit, fork, VM pressure), as #96 found a mutex_destroy() use-after-free in team exit.
 - Completeness review, REVIEW.md pass, dupcheck, PR.md with revert plan.
+
+## Next: lower spin limit on VMs (planned 2026-12-24)
+Question: does a shorter spin (kMutexSpinTime 25 us -> 5 and 10 us) remove the 12-15% port create/delete slowdown at 4/8 threads on VMs while keeping the fault gains?
+Plan (VBox, 2 vCPU): build only kernel_x86_64 at KDEBUG_LEVEL 1 from 373dcafa2b with the constant changed (own clone, no install), swap it into a copy of mtxpk/haiku-fix-kdl1.hpkg
+(same source otherwise, so the add-ons match), then mtxbench A/B base / fix-25 / fix-10 / fix-5 with kernel md5 checks, host snapshot, restored after. Then VM 110 at 8 vCPUs if it helps.
