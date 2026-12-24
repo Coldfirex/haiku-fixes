@@ -66,3 +66,13 @@ is 8 separate 1-block holes and a multi-block write allocates some blocks
 before it fails. t353 (laptop, queued behind pr-watch) runs v1 on G (should
 leave blocks marked used: "could be freed" in -c) and v2 on all cases.
 Rolled back after both runs: kernel b661f318, key 38d6f914, no snapshot.
+
+2026-12-24 t348 (VM 109 32-bit x86 gcc2, stock 3596 + kernel_x86 690fbd3a), v2:
+- Built inside own snapshot: bfs.fix6 9dcebea3, bfs.fix6.zero 270e3dca
+  (symbols present, symcheck OK, md5 of the loaded kernel and bfs matched).
+- fix6.zero: exit 1 "Repairing failed: Value too large for defined type",
+  syslog "too many blocks were allocated or freed during the check", -c clean.
+- fix6: A1 A2 B D H X F all 0/0/0 and -c 0/0/0; X back to 1000 entries;
+  F hit ENOSPC (output 10109 bytes). 0 PANIC in syslog and serial log.
+- Rolled back: kernel 0433ef4d, config 12b921cc, key 38d6f914, no snapshot.
+- Case G was added after t348 copied tt341.sh: 32-bit G still to run.
