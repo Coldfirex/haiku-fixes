@@ -17,3 +17,11 @@ t341 (VM 110, x86_64 stock 3596 + kernel 385cee55 (f3caf70166), each bfs md5 loa
 - bfs.fix5.small (limit 2, TEST ONLY): A1 clean, but the limit was not reached (checkfs output needs fewer than 3 runs), so the overflow path is still to be tested (t342: the limit check always true).
 - Case X (index rebuild with output into the volume) did not run in t341: a test script bug (mount point missing after the remount), the same on fix4. Fixed for t342.
 Next: t342 (overflow + X, VM 110), t343 (32-bit, VM 109), laptop, reviews, PR.
+
+## 2026-12-24 t342 (VM 110, x86_64) and t343 (VM 109, 32-bit x86_gcc2h)
+- t342: INVALID for the overflow case: the TEST ONLY edit did not apply (a sed quoting slip), so "fix5.zero" was the fix itself (same md5 0f5ca830). Build scripts now stop when the edit does not apply or both builds are identical. Its case X was invalid too (below).
+- Case X design was wrong: with the size index damaged, BFS cannot create any new file on that volume (every new file goes into the size index), so checkfs output could not be created there. New design (t345 on): an int32 index Test:dup on 1000 files, damaged with idxdmg.pl; the output file does not carry the attribute; after the repair a query must find all 1000.
+- t343, 32-bit (kernel_x86 690fbd3a of f3caf70166 + bfs built from #1959 + a87b746e72, each md5 loaded; own snapshot, serial log 0 PANIC/ASSERT, rolled back, key 38d6f914):
+  - bfs.fix5.zero (a464e547, TEST ONLY: the limit check always true): A1 repair exit 1 "Repairing failed: Value too large for defined type", syslog "too many blocks were allocated or freed during the check", following checkfs -c clean (0/0/0): the bitmap was not written. Overflow path works.
+  - bfs.fix5 (5295f135, 0 warnings): A1, A2 (output into the volume), B, D (writer appending 8 MB), H all clean in the repair and in checkfs -c. Case X: old design, not counted.
+- Review note: B_BUFFER_OVERFLOW shows as "Value too large for defined type" to the user; B_BUSY may read better. Decide in the completeness review.
