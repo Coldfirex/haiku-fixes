@@ -41,3 +41,11 @@ Opened 2026-12-19 as #1680, head 1412dfa1e9 on main 76688df9fd. History, tests, 
   (10bdbfdac1, per-descriptor position lock) merged since t269 and fixed the shared-descriptor case.
   So #1680 is needed for appends through separate descriptors only; the PR body must say so.
   Rolled back: kernel b661f318, key 38d6f914, config 7f4caa3c, no snapshot.
+- t361 (VM 109 x86 gcc2, stock 3596, built on the VM from 656e11cb20: kernel_x86 3748a47a, bfs.main 19b3d1b9,
+  bfs.1680 604cebd7, 0 warnings, symcheck OK, md5-loaded): #1680 120000/120000 both modes both rounds; main
+  open-append 21156 / 20237, shared 120000 / 120000; soak 62 passed 0 failed both; checkfs exit 0; 0 PANIC
+  (syslog and serial). Rolled back: kernel 0433ef4d, config 12b921cc, key 38d6f914, no snapshot.
+- Pushed b52c6ae6ec (lease b567288fb4, forced update); merges cleanly with main bac79fed01 (later BFS commits
+  736e5696ff, face46458a, da9d7fbc19: index update and small data, not the write path). Body updated: new
+  rebase bullet (x86_64 t360 + 32-bit t361), #1679 noted as merged. KevinAdams05's approval of the code stands
+  (he asked only for the rebase); re-approval needed after the push.

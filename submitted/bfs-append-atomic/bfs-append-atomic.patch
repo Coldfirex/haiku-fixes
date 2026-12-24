@@ -1,4 +1,4 @@
-From 1412dfa1e90ebc6e953ab1b3529c1b36e83f3a96 Mon Sep 17 00:00:00 2001
+From b52c6ae6ecaac358808ea5712a2427fe6cd113ed Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Fri, 18 Dec 2026 19:35:51 -0600
 Subject: [PATCH] bfs: don't let two O_APPEND writes land at the same end of
@@ -27,13 +27,13 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  3 files changed, 33 insertions(+), 5 deletions(-)
 
 diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
-index de7ec1dfbe..009bab21d1 100644
+index 35652b341e..2680867abb 100644
 --- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
 +++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
-@@ -1712,6 +1712,28 @@ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
- 	length differences of more than just 4 GB, and it never uses
- 	the log, even if the INODE_LOGGED flag is set.
- */
+@@ -1854,6 +1854,28 @@ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
+ }
+ 
+ 
 +/*!	Writes at the end of the file (O_APPEND). Holding fGapLock exclusively
 +	from reading the size to the end of the write keeps another write from
 +	growing the file in between: two appending writers would otherwise both
@@ -56,15 +56,15 @@ index de7ec1dfbe..009bab21d1 100644
 +}
 +
 +
- status_t
- Inode::FillGapWithZeros(off_t pos, off_t newSize)
- {
+ /*!	Fills the gap between the old file size and the new file size
+ 	with zeros.
+ 	It's more or less a copy of Inode::WriteAt() but it can handle
 diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.h b/src/add-ons/kernel/file_systems/bfs/Inode.h
-index 0f55ced15a..4e608d0339 100644
+index 4b521bd725..e073ac3746 100644
 --- a/src/add-ons/kernel/file_systems/bfs/Inode.h
 +++ b/src/add-ons/kernel/file_systems/bfs/Inode.h
-@@ -148,6 +148,8 @@ public:
- 			status_t			ReadAt(off_t pos, uint8* buffer, size_t* length);
+@@ -151,6 +151,8 @@ public:
+ 									size_t* length);
  			status_t			WriteAt(Transaction& transaction, off_t pos,
  									const uint8* buffer, size_t* length);
 +			status_t			Append(Transaction& transaction,
@@ -72,20 +72,20 @@ index 0f55ced15a..4e608d0339 100644
  			status_t			FillGapWithZeros(off_t oldSize, off_t newSize);
  
  			status_t			SetFileSize(Transaction& transaction,
-@@ -267,6 +269,8 @@ private:
- 				// WriteAt(): held exclusively by a write that grows the file
- 				// (across the growth, zeroing the gap and its own data),
- 				// shared by all others; always taken before fLock
+@@ -272,6 +274,8 @@ private:
+ 				// shared by all others and by ReadFileAt(), exclusively by
+ 				// bfs_write_stat() for a size change and by bfs_open() with
+ 				// O_TRUNC; always taken before the transaction and fLock
 +				// Append(): held exclusively from reading the size to the end
 +				// of the write
  			Volume*				fVolume;
  			ino_t				fID;
  			BPlusTree*			fTree;
 diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
-index 1e8e8b8ea7..196f9d8a30 100644
+index ed7e6e2845..7006dd0ad4 100644
 --- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
 +++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
-@@ -1470,16 +1470,18 @@ bfs_write(fs_volume* _volume, fs_vnode* _node, void* _cookie, off_t pos,
+@@ -1546,16 +1546,18 @@ bfs_write(fs_volume* _volume, fs_vnode* _node, void* _cookie, off_t pos,
  
  	file_cookie* cookie = (file_cookie*)_cookie;
  
