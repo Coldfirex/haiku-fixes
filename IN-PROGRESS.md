@@ -69,7 +69,7 @@ found nothing; the Stall / "TRB not found" lines come only at plug-in and recove
 
 ## #1448: USB unplug loops write-backs and loses boot-disk data (owner nvmm-audit since 2026-12-19)
 Merged so far: #1563, #1592, #1593, #1657, #1717, #1774, #1875. Order of what is left:
-1. Waiting to merge: #1718 r4 (bfs-reset, #1495 merged 2026-12-23), #1779 file-cache-disable-endless-flush (mine).
+1. Waiting to merge: #1718 r4 (bfs-reset, #1495 merged 2026-12-23; ON HOLD 2026-12-24, bfs-reset fixing). #1779 file-cache-disable-endless-flush MERGED 2026-12-24 (656e11cb).
 2. 2c dropped 2026-12-23 (user decision via bfs-reset): DruSatori's #1855 fixes the same journal panic; bfs-reset
    rebuilds its extras as a follow-up: #1962 (stacked on #1855 + #1718; hf submitted/bfs-journal-ioerror),
    commit 1 removes the "no space in log after sync" panic seen on USB pulls. Step 3 waits on #1855; test on
@@ -189,8 +189,8 @@ Merged with 12akakor's approval. Follow-up PROMISED in the PR (2026-12-24): writ
 Owner: bfs-reset. EBUSY/B_BAD_DATA (stale entry cache hits, cerace.c) are fixed by #1738 (merged 2026-12-23, merged/vfs-entry-cache-stale-hit).
 Still open: about 1 open() per 20 million operations fails with B_ERROR that no kernel B_ERROR path logged (bfs-create-entry-cache/STATUS run 8).
 
-## pwrite() returns a short count when the file is cut by open(O_TRUNC) during the write: SUBMITTED as #1788 (#1658 merged 2026-12-22)
-ftruncate() case: #1658. open(O_TRUNC): #1788 (hf submitted/bfs-open-trunc-gaplock), 32-bit, x86_64 and laptop 0 short writes. Nothing left but the merge.
+## pwrite() returns a short count when the file is cut by open(O_TRUNC) during the write: MERGED 2026-12-24 as #1788 (fa59c361; #1658 merged 2026-12-22)
+ftruncate() case: #1658. open(O_TRUNC): #1788 (hf merged/bfs-open-trunc-gaplock), 32-bit, x86_64 and laptop 0 short writes. Merged 2026-12-24.
 
 ## vfs: removed files wait for the single vnode undertaker (found 2026-12-20)
 vfs-close-free-removed/: the last close() of a removed file only queues it for the one undertaker thread; behind
@@ -579,7 +579,7 @@ R5OS PRs). Each becomes its own PR, author jmgasper, Ported-from/Ported-from-lic
    lock.h, cpu.h, scheduler.cpp, thread.cpp, +491/-158 (perf-audit "root cause"; my exp-mutex-spin was never a PR).
    Branch port-mutex-spin. Long soaks on both archs + laptop.
 3. VM scalable faults, page allocation and page daemon: airos-works/haiku c904deeeba (#97-#100), 16 files,
-   +1643/-142. Overlaps my VM PRs (#1593 merged, #1756, #1779 open): merge carefully. Branch port-vm-scalable.
+   +1643/-142. Overlaps my VM PRs (#1593 merged, #1756, #1779 merged 2026-12-24): merge carefully. Branch port-vm-scalable.
 Tell perf-scaling before touching src/system/kernel/fs/fd.cpp, locks/lock.cpp or vm/ for these.
 
 ## Network PR review follow-ups (claimed 2026-12-24 by bfs-reset; replies posted on each PR)

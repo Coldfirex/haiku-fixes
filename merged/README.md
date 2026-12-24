@@ -359,3 +359,5 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | vfs-advisory-lock-split | [1953](https://github.com/RenkuOS/Source/pull/1953) | `607c42c5` | vfs: fix two POSIX byte-range lock bugs |
 | block-cache-unused-write-assert | [1933](https://github.com/RenkuOS/Source/pull/1933) | `8c395cb2` | block_cache: do not drop the lock to reuse or free an unused block |
 | bfs-short-growing-write | [1852](https://github.com/RenkuOS/Source/pull/1852) | `45083de7` | bfs: don't keep the new size of a growing write that fell short |
+| bfs-open-trunc-gaplock | [1788](https://github.com/RenkuOS/Source/pull/1788) | `fa59c361` | bfs: let open(O_TRUNC) wait for the writes in progress |
+| file-cache-disable-endless-flush | [1779](https://github.com/RenkuOS/Source/pull/1779) | `656e11cb` | kernel/vm: report that modified pages could not be written |
