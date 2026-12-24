@@ -206,3 +206,16 @@ at the end (the serial log stops after boot, so they are only in the syslog). Tw
   undertaker freeing the removed previous file. Next if it is picked up: KDL "vnode" on the root at the first
   busy, or a kernel tracing build; and the same loop on stock to see if it is older than the merged vfs PRs.
 - Impact: harmless (unmount(2) fails with EBUSY for < 50 ms; a retry works; no data effect). Low priority; parked.
+
+## Mixed file systems (t321), VM 108, same build, 2026-12-24
+mixload.sh = load.sh with FAT32 (mkfs -t fat, 4 KiB clusters) on md2 (AHCI), md5 (virtio-scsi) and md7 (virtio-blk),
+BFS on the other six. One boot (the runner stops after a hung run).
+- Hung on run 1, on the three FAT volumes only. The BFS volumes all finished: stress-ng failed 0 rc 0, 0 bad copies.
+  The guard stopped the load at 1.6 min (md9 nearly full); 15 min later the stress-ng on md2/md5/md7 were still
+  there (parents in wait_for_child, 12 children "wait"), plus cp to /mnt/md2 and /mnt/md5; kill -9 left 24
+  stress-ng threads alive. Syslog: only 78 "fat: dosfs_write: Interrupted system call" (from the kills), no
+  error. 0 PANIC. KDL got only the parents' stacks (wait_for_child), not the stuck children or cp: next time bt
+  the children and cp and "waiting | grep rw" / mutex holders.
+- Same three controllers that ran BFS fine, so a FAT driver hang under load, probably one of perf-scaling's known
+  open FAT deadlocks (IN-PROGRESS: extendfile flush vs the page writer; dosfs_sync vs the page writer). Handed to
+  perf-scaling (FAT owner) with these files (phase2-108/t321/).
