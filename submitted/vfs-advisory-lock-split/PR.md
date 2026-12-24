@@ -1,4 +1,4 @@
-DRAFT, not submitted. Open: 32-bit run (t305q), final REVIEW.md check.
+Submitted as #1953.
 Title: vfs: fix two POSIX byte-range lock bugs
 Branch: vfs-advisory-lock-split (2 commits on main e9177c259c)
 
@@ -35,7 +35,7 @@ Test programs: `lockcases` locks 0-99, unlocks a range (all, start, end, middle,
 
 - x86_64 VM (Proxmox, SSD): the table above, 2 rounds each.
 - Laptop (Dell XPS 15 9560): the same, 2 rounds each.
-- x86 gcc2 hybrid VM (Proxmox, spinning disk): X86_PENDING
+- x86 gcc2 hybrid VM (Proxmox, spinning disk), nightly hrev60072+3596 (built 2026-12-22), kernel built on the VM: the same, 2 rounds each (test programs built with the x86 secondary compiler).
 - No KDL, panic or assertion in the serial logs or the syslog.
 
 Assisted-by: Claude Opus 5.5
