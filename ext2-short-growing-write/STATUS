@@ -30,3 +30,12 @@ Completeness review 2026-12-24:
   still see the new size while the data copy runs (fLock is dropped for file_cache_write; ext2 has no gap lock like
   BFS): unchanged by this patch, named in the PR as a remaining window.
 - 32/64-bit: off_t arithmetic, (off_t)*_length cast; no new printf formats. 80 columns: yes. Style: Haiku.
+
+2026-12-24 more runs (same builds; 32-bit: kernel_x86 3d1e4caa, ext2 b905 577d1c2c / fix 74c18ff4):
+- laptop (NVMe, 1 GiB image on /boot, e2fsprogs added + removed): b905 BAD 1 (A0 size 512 KiB for 256 KiB), fix BAD 0;
+  stress-ng hdd 2 --verify 120 s passed both; e2fsck -fn rc 0 both. Stock restored + checked. (t315.out)
+- VM 109 x86 gcc2h (image made on VBox, t316v; e2fsprogs_x86 has no mke2fs): b905 BAD 21 (A 20/20, B7 7 MB fill
+  data), fix BAD 0; serial PANIC/ASSERT 0; rolled back + key checked. (t314.out, b314x.out)
+REVIEW.md pass: kernel/fs = high risk (§4): 2 approvals; real hardware (laptop) done; stress (stress-ng hdd --verify)
+done; revert plan in PR.md; size small (2 files, +40/-14); one subject; §3 testing table with build ids; §9 AI
+assistance stated (Assisted-by). PR checklist: SPDX unchanged files, no HW IDs, 80 columns, comments match the code.
