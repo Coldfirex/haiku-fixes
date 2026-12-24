@@ -20,6 +20,7 @@
 #include <string.h>
 #include <sys/statvfs.h>
 #include <time.h>
+#include <TypeConstants.h>
 #include <unistd.h>
 
 #define FILES		4
