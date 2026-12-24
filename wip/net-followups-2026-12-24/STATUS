@@ -8,3 +8,11 @@ Network review follow-ups (bfs-reset, claimed in IN-PROGRESS). Branches local, n
 - route: did NOT boot: "PANIC: did not find any boot partitions" (0 devices) in vfs_mount_boot_file_system, twice (shutdown -r, then reset). The tun boot showed the same panic once and came up after a reset; main booted first time. It happens before any network module loads, so it is not from either change; suspect: main bac79fed01 kernel with the stock 3596 disk drivers (intermittent). Screenshot screen-boot2-route.png. To look at separately (repeat with a stock kernel? with main drivers?).
 Retry queued on VBox after pr-watch (route + main, setaddr case F, up to 3 resets).
 32-bit runs (VM 110 ide1) still to do for both.
+
+2026-12-24 run 2 (route retry), VBox x86_64, same binaries (md5s identical to run 1), setaddr.c for case F:
+- route (stack 911fcc22): booted first time. F: setaddr 0.0.0.0 leaves "inet addr: --" + 10.2.0.1; a route via 172.16.0.1 sends from 10.2.0.1. G: delete with the wrong gateway 10.2.0.9 fails ("Could not delete route ... No such file"), the default route through 10.1.0.2 stays (1); the right gateway removes it (0). f8 A-E as on main.
+- main (5de7b8c8): F sends from 0.0.0.0 (the bug); G: the wrong-gateway delete removes the default route (1 -> 0, the bug). f8 A-E same as route.
+- Boot panic "did not find any boot partitions" hit main this time (came up after a reset); so it is not from either change. Separate item (main kernel bac79fed01 + stock 3596 drivers on VBox).
+- Side finding: the route tool exits 0 even when it prints "Could not delete route" (scripts must count routes, not trust $?). Possible TODO.
+- No panic/assert. VBox snapshot restored and deleted, keys 2aa24685, released 14:55.
+Still to do: 32-bit runs (VM 109, queued after the #1718 r7 32-bit run), then completeness review + REVIEW.md, PRs.
