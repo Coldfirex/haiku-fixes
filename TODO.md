@@ -81,3 +81,9 @@ TCPEndpoint already tracks state, MSS both ways, window scale, SRTT/RTTVAR, RTO,
 and sequence numbers; GetOption() only answers TCP_NODELAY and TCP_MAXSEG. OPEN: model the struct on Linux or
 FreeBSD (TBD; both share the same leading fields). Adds a struct + constant to headers/posix/netinet/tcp.h
 (public ABI, REVIEW.md high-risk: ABI note, two approvals). Before coding: check RenkuOS PRs, Haiku, forks.
+
+## Network preferences: DNS server field accepts invalid addresses (user report, 2026-12-23)
+- The DNS settings accept "1.1.1.1." (trailing dot) as a server address; it should be refused like any
+  other malformed IPv4/IPv6 address before it is saved. Not looked at yet: check which add-on of
+  src/preferences/network writes the resolver settings, what it saves for such input, and whether the
+  resolver then ignores the entry. Before coding: check RenkuOS PRs, Haiku, forks.
