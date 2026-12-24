@@ -152,3 +152,16 @@ unmount; retry after 60 s and after killing leftover stress-ng. Files: busy-109/
   Not a leaked reference. Open, low priority: whether unmount should wait for this instead of returning EBUSY (as
   Linux umount does); would need a run that unmounts at once and retries every second to measure how long it lasts.
 - Copies bad 64-1034 per volume, again together with "No space left on device" (full disks).
+
+## Phase 2 on main + #1817 (t317), VM 108 (x86_64, stock hrev60072+3596), 2026-12-24
+Build b317 (VBox): main 574549a9fa (has #1511, #1593, #1613, #1657) + #1817 0c26036d05; kernel efe4b80d, bfs 8da14772,
+scsi be3efff6, virtio_scsi 5ffa7162, 0 warnings in changed files; all four proven loaded (md5). Same 9 extra 2 GiB disks
+(sata1-3, virtio0-3, scsi0-1 on one virtio-scsi controller = LUN 0 + 1), own snapshot, serial log.
+- Boot: 17 s to ssh, all 9 disks found, 0 PANIC.
+- Load (load.sh, all 9 disks), 3 runs with a reboot between: every run ended normally (the disk guard stopped the load
+  after about 1.5 min when one volume got near full, as designed); stress-ng failed 0 on all 9 volumes in every run,
+  0 bad copies, checkfs 0/0/0 on all 9 after every run. Serial log: 0 PANIC/ASSERT, 0 "vnode is busy",
+  0 "Could not find value in index".
+- Before (t243/t249/t250, without #1817): this load hung every time the two virtio-scsi devices shared a controller.
+- Rolled back, the 9 volumes freed, config c6ad459a as before, key file 38d6f914. (phase2-108/t317.out)
+Left for this item: #1817 to merge; the later phases (USB/NVMe/mixed fs/slow disk/hot unplug) per the plan above.
