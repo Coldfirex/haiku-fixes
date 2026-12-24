@@ -28,3 +28,7 @@ Next: a deterministic test for the split bug; for the busy unmount, more rounds 
 - t309v (VBox, same builds): 8 rounds back to back without reboots: unmount OK every round, 23/23 checks each,
   0 assert/panic in syslog + syslog.1 after a reboot. Busy now 2 of 25. Next: t310v, the laptop's order (tt291 then
   tt292 in the same boot), 4 cycles. If that is clean too, park: not reproducible on VBox.
+- t310v (VBox, same builds): the laptop's order, tt291 then tt292b in the same boot, 4 cycles with reboots: unmount
+  OK every time, 0 assert/panic. Busy 2 of 29 runs overall (laptop 1, VM 108 1, VBox 0 of 18).
+PARKED 2026-12-23: not reproduced on demand. If a busy unmount is seen again: keep the state, run fdinfo -d on the
+device, and drop into KDL for "vnodes <mount>" and "vnode <id>" before rebooting (the assert fires at reboot).

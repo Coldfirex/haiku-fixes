@@ -207,7 +207,8 @@ error with nothing written into B_IO_ERROR; check whether #1772 (review fix) rep
 
 ## BFS: a short or failed write past the end keeps the grown size
 SUBMITTED 2026-12-22 as #1852 by nvmm-audit (hf submitted/bfs-short-growing-write; stacked on #1495); perf-scaling's
-fix superseded, no PR from it. Sibling for later: ext2 Inode::WriteAt has the same pattern.
+fix superseded, no PR from it. Sibling: ext2 Inode::WriteAt has the same pattern: CLAIMED 2026-12-23 by nvmm-audit (alan-be), branch
+ext2-short-growing-write (check main, Haiku, R5OS, air/OS and open PRs first).
 
 ## Started items without their own section (moved from TODO.md 2026-12-21)
 - BFS: checkfs (repair) wrote its bitmap back even if inodes could not be opened (10 of 13 files lost in the injected
@@ -526,7 +527,8 @@ the known bug fixed in main by c72bc08ce9 (#1682), not in 3596. t297q: same load
 Confirmed 2026-12-23 (VM 108, stock 3596, lockcases.c/getlkrd.c): (a) unlocking the middle of a POSIX lock loses the
 upper part (lock 0-99, unlock 40-59: 60-99 free for others); (b) F_GETLK for a read lock reports F_RDLCK against
 another read lock, though F_SETLK grants it. Haiku master and air/OS have both; R5OS distro kernel fixed (a), not (b).
-SUBMITTED as #1953 (hf submitted/vfs-advisory-lock-split). The busy unmount stays open here.
+SUBMITTED as #1953 (hf submitted/vfs-advisory-lock-split). Busy unmount + assert PARKED 2026-12-23: 2 of 29 runs
+(laptop, VM 108), 0 of 18 on VBox; what to capture next time: nvmm-audit/vfs-advisory-free/STATUS.
 ## BFS: ld link fails with "No space left on device" while the volume has tens of GiB free (noted 2026-12-23; perf-scaling (4b00da), PARKED: not reproduced)
 Seen on VM 108 /boot (about 62 GB free, 5 times since 2026-12-07, stress-ng-batch.md line 44, perf-scaling) and twice on VM 109
 2026-12-23 (58.6 GiB free, pr-watch: the merge link of objects/haiku_host/x86/release/build/libbe/icon/icon_kit.o, same
