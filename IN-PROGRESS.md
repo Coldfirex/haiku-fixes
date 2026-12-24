@@ -208,7 +208,7 @@ error with nothing written into B_IO_ERROR; check whether #1772 (review fix) rep
 ## BFS: a short or failed write past the end keeps the grown size
 SUBMITTED 2026-12-22 as #1852 by nvmm-audit (hf submitted/bfs-short-growing-write; stacked on #1495); perf-scaling's
 fix superseded, no PR from it. Sibling: ext2 Inode::WriteAt has the same pattern: CLAIMED 2026-12-23 by nvmm-audit (alan-be), branch
-ext2-short-growing-write (check main, Haiku, R5OS, air/OS and open PRs first).
+ext2-short-growing-write: SUBMITTED 2026-12-24 as #1968 (hf submitted/ext2-short-growing-write).
 
 ## Started items without their own section (moved from TODO.md 2026-12-21)
 - BFS: checkfs (repair) wrote its bitmap back even if inodes could not be opened (10 of 13 files lost in the injected
@@ -568,4 +568,4 @@ already checks Enlarge()/Shrink() in _EnlargeDataStream/_ShrinkDataStream: no co
 (ext2_write_pages -> ext2_get_file_map -> Inode::FindBlock). Cause: Inode::_EnlargeDataStream() ignores the result of
 DataStream/ExtentStream::Enlarge() and sets the full size even when allocation stopped at ENOSPC (_ShrinkDataStream
 ignores Shrink() too). Haiku has the same code; Haiku ticket #16972 "Assert in ext2/DataStream.cpp" may be this.
-ext2-short-growing-write (claimed above) is tested on main + #905 (#905 does not touch WriteAt). Evidence: nvmm-audit/ext2-enospc/.
+ext2-short-growing-write (#1968) was tested on main + #905 (#905 does not touch WriteAt). Evidence: nvmm-audit/ext2-enospc/.
