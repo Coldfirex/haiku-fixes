@@ -76,3 +76,13 @@ Rolled back after both runs: kernel b661f318, key 38d6f914, no snapshot.
   F hit ENOSPC (output 10109 bytes). 0 PANIC in syslog and serial log.
 - Rolled back: kernel 0433ef4d, config 12b921cc, key 38d6f914, no snapshot.
 - Case G was added after t348 copied tt341.sh: 32-bit G still to run.
+
+2026-12-24 #1718 interplay, agreed with bfs-reset (their r5 gap reproduced,
+fix 1e206b5a18 local): #1718 will mark the pending runs still unapplied at
+write-back as used in the check bitmap, at the start of WriteBackCheckBitmap().
+When the two fixes meet: that marking goes AFTER my _ApplyAllocationChanges()
+and before the used-block count loop; whoever rebases second moves my free
+note from Free() to where bits really clear (_FreeNow()/ApplyPendingFrees()).
+Other threads cannot apply pending frees during a pass: both apply paths take
+the allocator lock, which the checking thread holds from StartBitmapPass().
+To go in the PR text's #1718 note.
