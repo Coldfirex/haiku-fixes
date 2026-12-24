@@ -183,7 +183,7 @@ Seen in the FAT soak of vfs-notifier-vnode-free on VM 108 (control build). Not f
 
 ## block_cache: ASSERT CanBeWritten() reusing an unused dirty block (owner perf-scaling)
 SUBMITTED 2026-12-23 as #1933 (hf submitted/block-cache-unused-write-assert/, 560c696aa5 on main 2ee28948ca).
-Waits for review (2 approvals, §4; 1 from 12akakor). Follow-up PROMISED in the PR (2026-12-24): written block back at the head of the unused list + cost of walking dirty blocks in low memory; after #1933 merges, owner perf-scaling.
+Waits for review (2 approvals, §4; 1 from 12akakor). Follow-up PROMISED in the PR (2026-12-24): written block back at the head of the unused list + cost of walking dirty blocks in low memory. USER 2026-12-24 agreed: separate follow-up PR, not folded into #1933; work on it starts now (branch block-cache-unused-followup, stacked on #1933) so it is tested and ready when #1933 merges. Owner perf-scaling.
 
 ## BFS: open() of a name being unlinked fails with a rare B_ERROR (EBUSY/B_BAD_DATA fixed by #1738, merged 2026-12-23)
 Owner: bfs-reset. EBUSY/B_BAD_DATA (stale entry cache hits, cerace.c) are fixed by #1738 (merged 2026-12-23, merged/vfs-entry-cache-stale-hit).
