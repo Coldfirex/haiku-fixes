@@ -1,0 +1,222 @@
+From 8b023ca721ec64b5ff81a2a9615d5360d6697458 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 24 Dec 2026 16:49:40 -0600
+Subject: [PATCH] bfs: mark pending frees per bitmap part when checkfs writes
+ it back
+
+WriteBackCheckBitmap() marked the runs freed since the last log write
+as used in the check bitmap once, and then wrote the bitmap in parts of
+512 blocks, each in its own transaction. With more than about 2048
+bitmap blocks (over 16 GiB with 1 KiB blocks), one of these
+transactions writes the log, which applies the pending frees and takes
+them off the list. The parts after it were still written with those
+runs marked used: nobody owned the blocks anymore, nothing would free
+them, and used_blocks did not count them.
+
+The log is now written before the bitmap, so that normally nothing is
+pending anymore, and each part is marked right before it is written,
+with only the runs that are still pending then. The check holds the
+journal lock, so Journal::FlushLog() gets an alreadyLocked argument.
+
+When the extra log entry for frees that did not fit into the first one
+failed, _WriteTransactionToLog() returned that error for the whole
+transaction, and the caller reverted changes that were in the log
+already. Only the extra entry is aborted now.
+
+Also moves BlockAllocator::UnappliedFreeAt() above the comment of
+DiscardPendingFrees(), where it had been inserted.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../file_systems/bfs/BlockAllocator.cpp       | 10 ++--
+ .../kernel/file_systems/bfs/CheckVisitor.cpp  | 46 +++++++++++--------
+ .../kernel/file_systems/bfs/CheckVisitor.h    |  2 +-
+ .../kernel/file_systems/bfs/Journal.cpp       | 15 ++++--
+ src/add-ons/kernel/file_systems/bfs/Journal.h |  3 +-
+ 5 files changed, 47 insertions(+), 29 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
+index 1f0a1f2f6c..2b9696a7b2 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
+@@ -1629,11 +1629,6 @@ BlockAllocator::KeepAppliedFrees()
+ }
+ 
+ 
+-/*!	Forgets the pending runs after the first \a keep ones; the journal calls
+-	this when the transaction (or sub-transaction) that freed them is aborted.
+-	The runs applied in it are pending again, since the abort restores their
+-	bits in the bitmap; the runs freed in it are still in use.
+-*/
+ /*!	Returns the run at \a index of those that are freed but not marked free
+ 	in the bitmap yet; \a index goes up to CountUnappliedFrees(). The caller
+ 	holds the lock.
+@@ -1646,6 +1641,11 @@ BlockAllocator::UnappliedFreeAt(int32 index) const
+ }
+ 
+ 
++/*!	Forgets the pending runs after the first \a keep ones; the journal calls
++	this when the transaction (or sub-transaction) that freed them is aborted.
++	The runs applied in it are pending again, since the abort restores their
++	bits in the bitmap; the runs freed in it are still in use.
++*/
+ void
+ BlockAllocator::DiscardPendingFrees(int32 keep)
+ {
+diff --git a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
+index 700366a7f7..5c94a33bdc 100644
+--- a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
+@@ -99,11 +99,17 @@ CheckVisitor::WriteBackCheckBitmap()
+ 	if (GetVolume()->IsReadOnly())
+ 		return B_OK;
+ 
+-	off_t unappliedBlocks = _MarkUnappliedFrees();
+-
+-	// calculate the number of used blocks in the check bitmap
++	// Write the log first, so that the blocks freed before are no longer
++	// pending: normally, nothing is left to mark below. The journal is
++	// locked by us already.
++	if ((Control().flags & BFS_FIX_BITMAP_ERRORS) != 0)
++		GetVolume()->GetJournal(0)->FlushLog(NULL, true);
++
++	// calculate the number of used blocks in the check bitmap; blocks freed
++	// since the last log write are not in it, and the super block's
++	// used_blocks does not count them either
+ 	size_t size = _BitmapSize();
+-	off_t usedBlocks = -unappliedBlocks;
++	off_t usedBlocks = 0;
+ 
+ 	// TODO: update the allocation groups used blocks info
+ 	for (uint32 i = size >> 2; i-- > 0;) {
+@@ -150,6 +156,7 @@ CheckVisitor::WriteBackCheckBitmap()
+ 
+ 		size_t blockSize = GetVolume()->BlockSize();
+ 		off_t numBitmapBlocks = GetVolume()->NumBitmapBlocks();
++		off_t bitsPerBlock = (off_t)blockSize * 8;
+ 
+ 		for (uint32 i = 0; i < numBitmapBlocks; i += 512) {
+ 			Transaction transaction(GetVolume(), 1 + i);
+@@ -158,6 +165,11 @@ CheckVisitor::WriteBackCheckBitmap()
+ 			if (blocksToWrite + i > numBitmapBlocks)
+ 				blocksToWrite = numBitmapBlocks - i;
+ 
++			// The transactions may write the log, which applies the pending
++			// frees: mark only those that are still pending now.
++			_MarkUnappliedFrees(i * bitsPerBlock,
++				(i + blocksToWrite) * bitsPerBlock);
++
+ 			status_t status = transaction.WriteBlocks(1 + i,
+ 				(uint8*)fCheckBitmap + i * blockSize, blocksToWrite);
+ 			if (status < B_OK) {
+@@ -510,32 +522,28 @@ CheckVisitor::_SetCheckBitmapAt(off_t block)
+ }
+ 
+ 
+-/*!	Marks the blocks freed since the last log write that the bitmap still
+-	shows as used (see BlockAllocator::Free()) as used in the check bitmap.
++/*!	Marks the blocks from \a first to before \a end that were freed since the
++	last log write, and that the bitmap still shows as used (see
++	BlockAllocator::Free()), as used in the check bitmap.
+ 	No file refers to them anymore, but writing them back as free would let
+ 	them be allocated again before the change that freed them is in the log;
+ 	BlockAllocator::ApplyPendingFrees() then frees them under their new owner.
+-	Returns how many blocks it marked: they do not count as used blocks, as
+-	the super block's used_blocks does not count them either.
++	A log write applies them, so this is called for each part of the bitmap
++	right before it is written.
+ 	The caller holds the block allocator lock.
+ */
+-off_t
+-CheckVisitor::_MarkUnappliedFrees()
++void
++CheckVisitor::_MarkUnappliedFrees(off_t first, off_t end)
+ {
+ 	BlockAllocator& allocator = GetVolume()->Allocator();
+-	off_t marked = 0;
+ 
+ 	for (int32 i = 0; i < allocator.CountUnappliedFrees(); i++) {
+ 		block_run run = allocator.UnappliedFreeAt(i);
+-		off_t start = GetVolume()->ToBlock(run);
+-		for (off_t block = start; block < start + run.Length(); block++) {
+-			if (!_CheckBitmapIsUsedAt(block)) {
+-				_SetCheckBitmapAt(block);
+-				marked++;
+-			}
+-		}
++		off_t start = max_c(GetVolume()->ToBlock(run), first);
++		off_t stop = min_c(GetVolume()->ToBlock(run) + run.Length(), end);
++		for (off_t block = start; block < stop; block++)
++			_SetCheckBitmapAt(block);
+ 	}
+-	return marked;
+ }
+ 
+ 
+diff --git a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.h b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.h
+index 9b42971ef0..17291e9a48 100644
+--- a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.h
++++ b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.h
+@@ -58,7 +58,7 @@ private:
+ 			bool				_ControlValid();
+ 			bool				_CheckBitmapIsUsedAt(off_t block) const;
+ 			void				_SetCheckBitmapAt(off_t block);
+-			off_t				_MarkUnappliedFrees();
++			void				_MarkUnappliedFrees(off_t first, off_t end);
+ 			status_t			_CheckInodeBlocks(Inode* inode,
+ 									const char* name);
+ 			status_t			_CheckAllocated(block_run run,
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+index 35006bca2a..516fecba92 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+@@ -1104,7 +1104,14 @@ Journal::_WriteTransactionToLog(bool* _flushed)
+ 				fPendingFreesAtStart
+ 					= fVolume->Allocator().CountPendingFrees();
+ 				fPendingFreesAtBatchStart = fPendingFreesAtStart;
+-				return _WriteTransactionToLog();
++				if (_WriteTransactionToLog() != B_OK
++					&& fUnwrittenTransactions != 0) {
++					// Only this entry failed: abort it here, as the caller's
++					// changes are in the log already, and must not be
++					// reverted. Not TransactionAborted(): the allocation
++					// state it restores is from before the first entry.
++					_TransactionDone(false);
++				}
+ 			}
+ 		}
+ 	}
+@@ -1179,11 +1186,13 @@ Journal::_FlushAndPromoteRetired()
+ 	survive a crash (they will be replayed from the log). Writing it ends
+ 	with flushing the drive's cache; \a _flushed tells whether that happened
+ 	(there may have been nothing to write, or nothing that changed blocks).
++	Pass \a alreadyLocked if the caller holds the journal lock, but is not in
++	a transaction; otherwise, nothing is written then.
+ */
+ status_t
+-Journal::FlushLog(bool* _flushed)
++Journal::FlushLog(bool* _flushed, bool alreadyLocked)
+ {
+-	return _FlushLog(true, false, false, _flushed);
++	return _FlushLog(true, false, alreadyLocked, _flushed);
+ }
+ 
+ 
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.h b/src/add-ons/kernel/file_systems/bfs/Journal.h
+index a7f8a2ded6..aa0de1dbaa 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.h
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.h
+@@ -35,7 +35,8 @@ public:
+ 			size_t			CurrentTransactionSize() const;
+ 			bool			CurrentTransactionTooLarge() const;
+ 
+-			status_t		FlushLog(bool* _flushed = NULL);
++			status_t		FlushLog(bool* _flushed = NULL,
++								bool alreadyLocked = false);
+ 			status_t		FlushLogAndBlocks();
+ 			status_t		FlushLogAndLockJournal();
+ 
+-- 
+2.56.1.windows.2
+
