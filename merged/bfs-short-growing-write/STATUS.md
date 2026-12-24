@@ -141,3 +141,5 @@ Branch Coldfirex:bfs-short-growing-write at 8dc36f3f13 (on #1495 5995331f2d).
 2026-12-23 07:22Z: approved by 12akakor on 8dc36f3 (the fix commit; merge after #1495), no changes asked. Rebase onto main when #1495 merges.
 
 - 2026-12-24 15:28Z: rebased onto main db670ee098 by pr-watch (user decision), as one commit: 8dc36f3f13 -> bd66760765, patch-id identical (2e7d0033c1b9, checked by nvmm-audit), force-pushed with a lease. #1495 base commit 5995331f2d dropped (in main). 12akakor's approval on 8dc36f3f13 needs renewing.
+
+## MERGED 2026-12-24 as 45083de7 (rebased head bd66760765, re-approved by 12akakor, merged 16:08 UTC).

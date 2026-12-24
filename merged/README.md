@@ -355,3 +355,7 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | vm-free-page-tables | [1756](https://github.com/RenkuOS/Source/pull/1756) | `1d417e0e` | kernel/vm: free the page tables of an unmapped user area |
 | bfs-check-incomplete-repair | [1959](https://github.com/RenkuOS/Source/pull/1959) | `db670ee0` | bfs: don't repair the block bitmap when inodes could not be checked |
 | net-timer-heap | [1966](https://github.com/RenkuOS/Source/pull/1966) | `70858934` | net/stack: keep the timers in a pairing heap (airos-works/haiku#121) |
+| drivesetup-renkuos-text | [1964](https://github.com/RenkuOS/Source/pull/1964) | `1475bc33` | drivesetup, bfs, installer: say RenkuOS, not Haiku |
+| vfs-advisory-lock-split | [1953](https://github.com/RenkuOS/Source/pull/1953) | `607c42c5` | vfs: fix two POSIX byte-range lock bugs |
+| block-cache-unused-write-assert | [1933](https://github.com/RenkuOS/Source/pull/1933) | `8c395cb2` | block_cache: do not drop the lock to reuse or free an unused block |
+| bfs-short-growing-write | [1852](https://github.com/RenkuOS/Source/pull/1852) | `45083de7` | bfs: don't keep the new size of a growing write that fell short |

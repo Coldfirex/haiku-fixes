@@ -182,8 +182,8 @@ file_cache_disable waits for a page the FAT page writer holds; the page writer w
 Seen in the FAT soak of vfs-notifier-vnode-free on VM 108 (control build). Not fixed; owner perf-scaling.
 
 ## block_cache: ASSERT CanBeWritten() reusing an unused dirty block (owner perf-scaling)
-SUBMITTED 2026-12-23 as #1933 (hf submitted/block-cache-unused-write-assert/, 560c696aa5 on main 2ee28948ca).
-Waits for review (2 approvals, §4; 1 from 12akakor). Follow-up PROMISED in the PR (2026-12-24): written block back at the head of the unused list + cost of walking dirty blocks in low memory. USER 2026-12-24 agreed: separate follow-up PR, not folded into #1933; work on it starts now (branch block-cache-unused-followup, stacked on #1933) so it is tested and ready when #1933 merges. Owner perf-scaling.
+MERGED 2026-12-24 as #1933 (8c395cb2; hf merged/block-cache-unused-write-assert/, 560c696aa5 on main 2ee28948ca).
+Merged with 12akakor's approval. Follow-up PROMISED in the PR (2026-12-24): written block back at the head of the unused list + cost of walking dirty blocks in low memory. USER 2026-12-24 agreed: separate follow-up PR, not folded into #1933; work on it starts now (branch block-cache-unused-followup, stacked on #1933) so it is tested and ready when #1933 merges. Owner perf-scaling.
 
 ## BFS: open() of a name being unlinked fails with a rare B_ERROR (EBUSY/B_BAD_DATA fixed by #1738, merged 2026-12-23)
 Owner: bfs-reset. EBUSY/B_BAD_DATA (stale entry cache hits, cerace.c) are fixed by #1738 (merged 2026-12-23, merged/vfs-entry-cache-stale-hit).
@@ -206,7 +206,7 @@ Seen in every fatlite run on VM 110 2026-12-21, base and fix alike. Stock dosfs_
 error with nothing written into B_IO_ERROR; check whether #1772 (review fix) reports the real error (ENOSPC/EINTR).
 
 ## BFS: a short or failed write past the end keeps the grown size
-SUBMITTED 2026-12-22 as #1852 by nvmm-audit (hf submitted/bfs-short-growing-write; stacked on #1495); perf-scaling's
+MERGED 2026-12-24 as #1852 (45083de7) by nvmm-audit (hf merged/bfs-short-growing-write; stacked on #1495); perf-scaling's
 fix superseded, no PR from it. Sibling: ext2 Inode::WriteAt has the same pattern: CLAIMED 2026-12-23 by nvmm-audit (alan-be), branch
 ext2-short-growing-write: SUBMITTED 2026-12-24 as #1968 (hf submitted/ext2-short-growing-write).
 
@@ -417,14 +417,14 @@ fixed; check RenkuOS/Haiku/forks first. Likely direction: defer the final put_vn
 
 ## perf-scaling (4b00da) active items, claimed 2026-12-22 (CLAIM BEFORE CODING rule)
 - bfs-index-walk-error: #1819 open, waits for review.
-- block cache v3: #1933 open, waits for review.
+- block cache v3: #1933 MERGED 2026-12-24 (8c395cb2); follow-up PR promised.
 - fat-cluster-double-free (66a8e8173c), fat-fsync-nested-read-deadlock, fat-hdd-write-eio (hf folders of those names):
   parked behind the items above; owner perf-scaling.
 
 ## nvmm-audit (alan-be): open work not listed elsewhere (added 2026-12-22 under the claim rule)
 All submitted; the submitted/ folders track them. Waiting on reviews or merges:
 - #1680 bfs-append-atomic (b567288fb4) and #1496 bfs super block check: 1 of 2 approvals (KevinAdams05).
-- #1817 virtio_scsi one request at a time; #1852 bfs-short-growing-write (rebase after #1495 merges).
+- #1817 virtio_scsi one request at a time; #1852 bfs-short-growing-write MERGED 2026-12-24 (45083de7).
 - Laptop /boot: about 1.9M allocated blocks no file owns (checkfs -c exit 0). User 2026-12-21: no repair; recheck only if
   the count grows a lot.
 
@@ -527,7 +527,7 @@ the known bug fixed in main by c72bc08ce9 (#1682), not in 3596. t297q: same load
 Confirmed 2026-12-23 (VM 108, stock 3596, lockcases.c/getlkrd.c): (a) unlocking the middle of a POSIX lock loses the
 upper part (lock 0-99, unlock 40-59: 60-99 free for others); (b) F_GETLK for a read lock reports F_RDLCK against
 another read lock, though F_SETLK grants it. Haiku master and air/OS have both; R5OS distro kernel fixed (a), not (b).
-SUBMITTED as #1953 (hf submitted/vfs-advisory-lock-split). Busy unmount + assert PARKED 2026-12-23: 2 of 29 runs
+MERGED 2026-12-24 as #1953 (607c42c5; hf merged/vfs-advisory-lock-split). Busy unmount + assert PARKED 2026-12-23: 2 of 29 runs
 (laptop, VM 108), 0 of 18 on VBox; what to capture next time: nvmm-audit/vfs-advisory-free/STATUS.
 ## BFS: ld link fails with "No space left on device" while the volume has tens of GiB free (noted 2026-12-23; perf-scaling (4b00da), PARKED: not reproduced)
 Seen on VM 108 /boot (about 62 GB free, 5 times since 2026-12-07, stress-ng-batch.md line 44, perf-scaling) and twice on VM 109

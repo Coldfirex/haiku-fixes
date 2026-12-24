@@ -365,3 +365,5 @@ All runs done: ready for the REVIEW.md pass and the PR.
     the block after put. (2) _GetUnusedBlock() walks the dirty prefix of the unused list with the write lock held for
     every NewBlock() in low resource state: count the walked blocks in the low-memory FAT soak; if more than a few
     dozen, keep a cursor past the dirty prefix. Full block cache stress cycle (both archs + laptop) for the follow-up.
+
+## MERGED 2026-12-24 as 8c395cb2 (head 560c696aa, approved by 12akakor, merged 16:02 UTC). Follow-up PR for the two notes promised (perf-scaling); 12akakor's three hints in issuecomment-8038774463.
