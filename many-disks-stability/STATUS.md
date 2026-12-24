@@ -175,3 +175,17 @@ directory, no mkfs), T=600: 3 x stress-ng --filerace 2 --hdd 1 --hdd-bytes 512M 
   0 PANIC/ASSERT, 0 "vnode is busy", 0 usb_disk/xhci lines. (The script's last whole-syslog count, 24, includes
   older boots.)
 - Stock restored and booted (kernel b661f318, haiku package a5f9b537), key file 38d6f914. (usb-laptop/t318.out)
+
+## Mount/unmount loop (t319), VM 108 (x86_64, stock 3596 + b317 build: main 574549a9fa + #1817), 2026-12-24
+mloop.sh on the same 9 extra disks (md1-3 AHCI, md4-5 virtio-scsi LUN 0/1, md6-9 virtio-blk): per cycle, on all 9 at
+once write a 20 MB file + sync + md5 check, delete the previous one; then unmount each (retry every 1 s, 5 tries),
+remount, check the file again. 40 cycles per boot, 3 boots, full checkfs at the end. (A first try, t319-try1, was
+invalid: my script read the device name from df with a pattern that missed Haiku's indented "Device:" line.)
+- 3 x 40 cycles x 9 volumes: 0 unmount/remount failures, 0 files differing after remount, checkfs rc 0 and 0/0/0 on
+  all 9 after every boot; 0 PANIC/ASSERT, 0 "vnode is busy" in the serial log.
+- Finding: the first unmount try returned busy 177 times (63/60/54 per boot), 176 of them on the four virtio-blk
+  volumes (md6 36, md7 56, md8 41, md9 43), 1 on md4 (virtio-scsi), 0 on AHCI. Every one succeeded on the retry
+  1 s later. No process had a file open on the volume (all writers waited for), so something in the kernel keeps
+  a reference for a short time after the I/O, apparently tied to virtio-blk. POSIX unmount(2)/umount(2) gives EBUSY
+  only for files in use; Linux and the BSDs do not fail here. Next: a probe that catches the holder at the first
+  busy (fdinfo -d, KDL vnode listing), and an A/B against stock.
