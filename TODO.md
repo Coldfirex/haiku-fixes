@@ -87,3 +87,6 @@ FreeBSD (TBD; both share the same leading fields). Adds a struct + constant to h
   other malformed IPv4/IPv6 address before it is saved. Not looked at yet: check which add-on of
   src/preferences/network writes the resolver settings, what it saves for such input, and whether the
   resolver then ignores the entry. Before coding: check RenkuOS PRs, Haiku, forks.
+- Related, 2026-12-23 (pr-watch): VM 110 had DNS server 0.0.0.0; sshd's reverse lookups then stalled until
+  the login timed out (looked like a hung VM). Check whether 0.0.0.0 (and other unusable addresses) should
+  be refused too, and why a lookup against it hangs instead of failing at once.
