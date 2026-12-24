@@ -1,0 +1,67 @@
+10:42:08 VM 108: b661f318 0 
+10:42:10 booked; steps: snap build install:cs ci:cs install:cf ci:cf cok:cf finish argscheck
+[10:42:13] === jr VM 108: snap build install:cs ci:cs install:cf ci:cf cok:cf finish argscheck
+[10:42:14] snapshot ctd-claude taken
+[10:43:05] up again
+[10:43:05] vga std (KDL visible), cold restarted
+cs jam rc=0, bfs warnings: 0
+cf jam rc=0, bfs warnings: 0
+8355686c9915c109700f60b287ceeb67  b/bfs-cf
+f1d982285a00dfaa0ed58bc452717a28  b/bfs-cs
+7996fa4cf50127cd6ada24d3a964b634  b/kernel
+package cs ok
+package cf ok
+BUILD-DONE
+[10:49:48] manifests written
+[10:49:48] symbol check ok (WriteBackCheckBitmap size cs 00000000000002e0, cf 000000000000031f)
+[10:49:54] install cs: A reboot is necessary to complete the installation process.
+[10:51:05] restarted, up for 67 s
+verify cs: checked /boot/system/kernel_x86_64 7996fa4cf50127cd6ada24d3a964b634
+verify cs: checked /boot/system/add-ons/kernel/file_systems/bfs f1d982285a00dfaa0ed58bc452717a28
+verify cs: VERIFY-OK-loaded
+verify cs: checked /boot/system/kernel_x86_64 7996fa4cf50127cd6ada24d3a964b634
+verify cs: checked /boot/system/add-ons/kernel/file_systems/bfs f1d982285a00dfaa0ed58bc452717a28
+verify cs: VERIFY-OK-loaded
+[10:52:02] ci cs prep: PREP bs 1024 blocks 20971520 bitmap blocks 2560 (1..2560) log 2561..6656 (4096)|extra bits: bitmap block 2559 set to 0xff|checkfs -c exit 0| 0 blocks not allocated,| 0 blocks already set,| 8192 blocks could be freed|LOGSECTORS 10338 10340 10342 10344|PREP OK|
+[10:52:02] ci cs: write errors on log sectors 10338 10340 10342 10344
+verify cs: checked /boot/system/kernel_x86_64 7996fa4cf50127cd6ada24d3a964b634
+verify cs: checked /boot/system/add-ons/kernel/file_systems/bfs f1d982285a00dfaa0ed58bc452717a28
+verify cs: VERIFY-OK-loaded
+[10:52:53] ci cs err: syslog before checkfs:|checkfs exit 0| 0 blocks not allocated,| 0 blocks already set,| 8192 blocks could be freed|write after checkfs: rc 1|unmount rc 0|--- syslog since checkfs:|
+[10:52:53] ci cs err syslog: syslog before checkfs:| 1 2026-12-24 16:52:51 KERN: bfs: 2026-12-24 16:52:51 KERN: mounted "ci" (root node at 524288, device = /dev/disk/nvme/1/raw)|checkfs exit 0| 9 nodes checked,|	0 blocks not allocated,|	0 blocks already set,|	8192 blocks could be freed|	files		1|	directories	4|	attributes	0|	attr. dirs	0|	indices		4|	direct block runs		9 (557.00 KiB)|	indirect block runs		0 (in 0 array blocks, 0 bytes)|	double indirect block runs	0 (in 0 array blocks, 0 bytes)|write after checkfs: rc 1|unmount rc 0|--- syslog since checkfs:| 1 2026-12-24 16:52:52 KERN: bfs: writing the log failed (I/O error), the volume is now read-only| 1 2026-12-24 16:52:52 KERN: bfs: 2026-12-24 16:52:52 KERN: could not write log area: I/O error!| 1 2026-12-24 16:52:52 KERN: [33mnvme_disk:[0m write at LBA 10338 of 254 blocks failed!| 1 2026-12-24 16:52:52 KERN: [33mnvme_disk:[0m I/O failed: I/O error|
+[10:53:42] ci cs check: before/data: intact|checkfs -c exit 0| 0 blocks not allocated,| 0 blocks already set,| 8192 blocks could be freed|
+[10:53:46] install cf: A reboot is necessary to complete the installation process.
+[10:54:57] restarted, up for 67 s
+verify cf: checked /boot/system/kernel_x86_64 7996fa4cf50127cd6ada24d3a964b634
+verify cf: checked /boot/system/add-ons/kernel/file_systems/bfs 8355686c9915c109700f60b287ceeb67
+verify cf: VERIFY-OK-loaded
+verify cf: checked /boot/system/kernel_x86_64 7996fa4cf50127cd6ada24d3a964b634
+verify cf: checked /boot/system/add-ons/kernel/file_systems/bfs 8355686c9915c109700f60b287ceeb67
+verify cf: VERIFY-OK-loaded
+[10:55:53] ci cf prep: PREP bs 1024 blocks 20971520 bitmap blocks 2560 (1..2560) log 2561..6656 (4096)|extra bits: bitmap block 2559 set to 0xff|checkfs -c exit 0| 0 blocks not allocated,| 0 blocks already set,| 8192 blocks could be freed|LOGSECTORS 10338 10340 10342 10344|PREP OK|
+[10:55:54] ci cf: write errors on log sectors 10338 10340 10342 10344
+verify cf: checked /boot/system/kernel_x86_64 7996fa4cf50127cd6ada24d3a964b634
+verify cf: checked /boot/system/add-ons/kernel/file_systems/bfs 8355686c9915c109700f60b287ceeb67
+verify cf: VERIFY-OK-loaded
+[10:56:45] ci cf err: syslog before checkfs:|checkfs exit 1|checkfs: Repairing failed: I/O error| 0 blocks not allocated,| 0 blocks already set,| 8192 blocks could be freed|write after checkfs: rc 1|unmount rc 0|--- syslog since checkfs:|
+[10:56:45] ci cf err syslog: syslog before checkfs:| 1 2026-12-24 16:56:43 KERN: bfs: 2026-12-24 16:56:43 KERN: mounted "ci" (root node at 524288, device = /dev/disk/nvme/1/raw)|checkfs exit 1|checkfs: Repairing failed: I/O error| 9 nodes checked,|	0 blocks not allocated,|	0 blocks already set,|	8192 blocks could be freed|	files		1|	directories	4|	attributes	0|	attr. dirs	0|	indices		4|	direct block runs		9 (557.00 KiB)|	indirect block runs		0 (in 0 array blocks, 0 bytes)|	double indirect block runs	0 (in 0 array blocks, 0 bytes)|write after checkfs: rc 1|unmount rc 0|--- syslog since checkfs:| 1 2026-12-24 16:56:43 KERN: bfs: writing the log failed (I/O error), the volume is now read-only| 1 2026-12-24 16:56:43 KERN: bfs: CheckVisitor didn't run through| 1 2026-12-24 16:56:43 KERN: bfs: 2026-12-24 16:56:43 KERN: could not write log area: I/O error!| 1 2026-12-24 16:56:43 KERN: bfs: 2026-12-24 16:56:43 KERN: could n
+[10:57:35] ci cf check: before/data: intact|checkfs -c exit 0| 0 blocks not allocated,| 0 blocks already set,| 8192 blocks could be freed|
+verify cf: checked /boot/system/kernel_x86_64 7996fa4cf50127cd6ada24d3a964b634
+verify cf: checked /boot/system/add-ons/kernel/file_systems/bfs 8355686c9915c109700f60b287ceeb67
+verify cf: VERIFY-OK-loaded
+[10:58:31] cok cf prep: PREP bs 1024 blocks 20971520 bitmap blocks 2560 (1..2560) log 2561..6656 (4096)|extra bits: bitmap block 2559 set to 0xff|checkfs -c exit 0| 8192 blocks could be freed|PREP OK|
+verify cf: checked /boot/system/kernel_x86_64 7996fa4cf50127cd6ada24d3a964b634
+verify cf: checked /boot/system/add-ons/kernel/file_systems/bfs 8355686c9915c109700f60b287ceeb67
+verify cf: VERIFY-OK-loaded
+[10:58:32] cok cf repair: syslog before checkfs:|checkfs exit 0| 0 blocks not allocated,| 0 blocks already set,| 8192 blocks could be freed|write after checkfs: rc 0|unmount rc 0|--- syslog since checkfs:|
+[10:58:33] cok cf repair syslog: --- syslog since checkfs:|
+[10:59:21] cok cf check: before/data: intact|checkfs -c exit 0| 0 blocks not allocated,| 0 blocks already set,| 0 blocks could be freed|
+[10:59:32] rolled back
+[10:59:33] snapshot deleted
+[11:00:17] up: hrev60072+3596 Dec 22 2026 12:1
+haiku-r1~beta6_hrev60072_3596-1-x86_64.hpkg
+[11:00:18] args restored
+[11:00:18] test drive files removed
+[11:00:18] === done
+11:00:19 released
+11:00:19 GOCTD-DONE
