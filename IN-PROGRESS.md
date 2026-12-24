@@ -215,7 +215,9 @@ ext2-short-growing-write: SUBMITTED 2026-12-24 as #1968 (hf submitted/ext2-short
   test): SUBMITTED 2026-12-23 as #1959 by nvmm-audit (alan-be), hf submitted/bfs-check-incomplete-repair. APPROVED 1/2
   2026-12-24 (12akakor). Follow-up "checkfs says the bitmap was left unchanged": CLAIMED 2026-12-24 by nvmm-audit
   (alan-be), branch bfs-checkfs-incomplete-message. Follow-up "WriteBackCheckBitmap() ignores transaction.Done()":
-  offered to bfs-reset (journal failure follow-ups), unclaimed.
+  CLAIMED 2026-12-24 by bfs-reset, branch bfs-check-transaction-done (WriteBackCheckBitmap() + _RemoveInvalidNode()
+  check transaction.Done()). Checked: no RenkuOS PR (open or merged) touches it; same code in Haiku master
+  (4f350f6a64), airos-works/haiku and r5-operating-system/r5os.
 BFS image-file deadlock (fix: #1666, MERGED 2026-12-23): seen again 2026-12-16 15:05:58 (VM clock), VM 108, x86_64, 1 to 2 minutes after a boot: ld of kernel_core.o, 47 GiB
 free, 3.8 GB memory free, nothing from BFS in the syslog (bfs 3e9b26ac); three repeats were fine. The
 build has only just written many small files at that time.
