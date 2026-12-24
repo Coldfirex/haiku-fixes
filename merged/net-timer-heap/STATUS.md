@@ -168,3 +168,5 @@ confirmed the list of net_timer-embedding modules, merges cleanly with main, #14
 fast-forward; (b) userland heap test -> left out (file-static functions, would mean refactoring the port; offered
 as a follow-up); (c) sTimerTimeout not updated in set_timer -> left as in air/OS, cheap with the heap.
 Reply: issuecomment-8033574341 ("Howdy!"). Needs a second approval with write access.
+
+MERGED 2026-12-24 13:28Z as #1966 (merge 7085893467, head e049e826b). Approved by 12akakor.

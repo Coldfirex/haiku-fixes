@@ -212,7 +212,7 @@ ext2-short-growing-write: SUBMITTED 2026-12-24 as #1968 (hf submitted/ext2-short
 
 ## Started items without their own section (moved from TODO.md 2026-12-21)
 - BFS: checkfs (repair) wrote its bitmap back even if inodes could not be opened (10 of 13 files lost in the injected
-  test): SUBMITTED 2026-12-23 as #1959 by nvmm-audit (alan-be), hf submitted/bfs-check-incomplete-repair. APPROVED 1/2
+  test): MERGED 2026-12-24 as #1959 (nvmm-audit), hf merged/bfs-check-incomplete-repair. Was APPROVED 1/2
   2026-12-24 (12akakor). Follow-up "checkfs says the bitmap was left unchanged": SUBMITTED 2026-12-24 as #1979
   by nvmm-audit (alan-be), stacked on #1959 (hf submitted/bfs-checkfs-incomplete-message). Follow-up "WriteBackCheckBitmap() ignores transaction.Done()":
   CLAIMED 2026-12-24 by bfs-reset, branch bfs-check-transaction-done (WriteBackCheckBitmap() + _RemoveInvalidNode()
@@ -551,22 +551,6 @@ PARKED (not reproduced). Next sighting: do not retry at once; keep the tree, rer
 `strace -o`, save `df`, syslog tail and `checkfs -c` output, and tell perf-scaling. If it is not seen again on
 kernels with #1495 (main since 2026-12-23), close it as fixed by #1495.
 
-
-## net stack: every TCP timer on one unsorted list, scanned fully per wakeup (perf-audit F8; perf-scaling (4b00da): SUBMITTED as #1966, hf submitted/net-timer-heap)
-perf-audit README F8 (VM 108, tcpchurn): with ~47k TIME_WAIT timers, timer_thread() rescans the whole sTimers list
-(stack/utility.cpp) after every fired timer and on every set_timer() wake: median RTT x100, connection rate / 3.
-Plan: keep sTimers sorted by due time with the existing list_link (insert walking from both ends), timer thread
-looks at the head only, set_timer() updates the wake time instead of forcing a scan; utility.cpp only, no
-net_timer layout change. Related, no overlap: #1440 (janos-szenfner, draft) compresses TIME_WAIT endpoints in tcp
-(fewer timers), does not touch utility.cpp. Duplicate check: no RenkuOS PR on the timer list; Haiku master
-utility.cpp has no such change. Next: patch, tcpchurn A/B (VM 108 + laptop), net stress, 32-bit.
-2026-12-23 ~20:45: air/OS fixed this on 2026-11-13 (airos-works/haiku ba2792e0b2, jmgasper: pairing heap, net_timer gets
-3 pointers instead of the list link; also urgent timer-thread priority and an immediate TCP ACK). The forks check came after
-my own sorted-list fix (branch net-timer-sorted, tested VM 108/109/laptop; superseded). USER 2026-12-23: port the air/OS heap
-part only (net_stack.h + utility.cpp, author jmgasper, Ported-from/Ported-from-license MIT trailers as in #1768), without the
-priority and TCP ACK changes. Branch net-timer-heap d08bf5f178 on main f3caf70166 (test copy net-timer-heap-3596 b169019e11).
-The struct change means stack, tcp, ipv4, ipv6, arp, ipv6_datagram and l2cap must be rebuilt together (all in the network
-package). Next: A/B + stress on VM 108 and 109 (running), laptop, packetdrill (bfs-reset; stock baseline done 21:24).
 
 ## ext2: kernel panic when the volume fills during a growing write (found 2026-12-24, nvmm-audit)
 CLAIM WITHDRAWN 2026-12-24: open PR #905 (janos-szenfner, "ext2: harden on-disk metadata validation", CHANGES_REQUESTED)

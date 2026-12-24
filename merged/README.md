@@ -353,3 +353,5 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | tracker-replicants-screen-change | [1948](https://github.com/RenkuOS/Source/pull/1948) | `f3caf701` | Tracker: move desktop replicants back on screen after a mode change |
 | agents-cve-sources | [1897](https://github.com/RenkuOS/Source/pull/1897) | `2c357f12` | Agents/security-reviewer: rank kernel bugs by severity and more sources |
 | vm-free-page-tables | [1756](https://github.com/RenkuOS/Source/pull/1756) | `1d417e0e` | kernel/vm: free the page tables of an unmapped user area |
+| bfs-check-incomplete-repair | [1959](https://github.com/RenkuOS/Source/pull/1959) | `db670ee0` | bfs: don't repair the block bitmap when inodes could not be checked |
+| net-timer-heap | [1966](https://github.com/RenkuOS/Source/pull/1966) | `70858934` | net/stack: keep the timers in a pairing heap (airos-works/haiku#121) |
