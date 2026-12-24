@@ -1,0 +1,140 @@
+VM 108 x86_64, 2026-12-24. Test-only failure injection for the #1819 review: kernel + bfs from main 41e3a916cf (base) and 736e5696ff (fix), each + the same TEST ONLY patch (first stale-entry index walk of each boot fails once with B_IO_ERROR). Stale-entry reproducer from #1614: file grown while open, qm reset, replay, then append+close (round 1) or delete + new file on the same inode (round 2). checkfs -c after each.
+11992aa9e4 TEST ONLY: fail the first stale-entry index walk once (review of #1819) 41e3a916cf Merge pull request #1767 from Coldfirex/bfs-init-remove-vnode 
+base: test markers 2, fix marker 0
+jam 0 15:53
+BUILT base bfs cd7d8666 (0 walk message)
+cd39abccb1 TEST ONLY: fail the first stale-entry index walk once (review of #1819) 736e5696ff bfs: do not fail an index update when the stale entry walk fails 
+fix: test markers 2, fix marker 1
+jam 0 15:53
+BUILT fix bfs 1a33bf74 (1 walk message)
+symcheck: control (stock bfs vs stock kernel) 159 missing, new bfs vs new kernel 159 missing, new-only 0
+  control: _ZSt7nothrow@KERNEL_BASE
+  control: _ZTVN10__cxxabiv117__class_type_infoE@KERNEL_BASE
+  control: _ZTVN10__cxxabiv120__si_class_type_infoE@KERNEL_BASE
+PACKED base kernel 3ab24cf3 bfs cd7d8666
+PACKED fix kernel 3ab24cf3 bfs 1a33bf74
+    upgrade package haiku-r1~beta6_hrev60072_3596-1 to r1~beta6_hrev60072_3596-951 from local file
+== base: loaded 3ab24cf3 cd7d8666 (want 3ab24cf3 cd7d8666)
+before: f
+grown to 201234, synced, still open
+PREP-DONE
+mounted at /bfsidx, size of f: 201234
+after replay, size==1234: [f]
+after replay, size==201234: []
+append+close rc 0
+after append+close, size==1234: [f]
+after append+close, size==202234: []
+KERN: Could not find value in index "size"!
+KERN: bfs: KERN: package_daemon: [9169708:    78] Could not find value in index "last_modified"!
+2026-12-24 15:58:18 KERN: bfs: Could not find value in index "size"!
+(syslog lines above can be from earlier rounds)
+checkfs exit 0
+        8 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		1
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		8 (466.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+CHECK-DONE base1
+before: f
+grown to 201234, synced, still open
+PREP-DONE
+mounted at /bfsidx, size of f: 201234
+after replay, size==1234: [f]
+after replay, size==201234: []
+deleted f (inode 524291), new file g (inode 524291, 4 bytes)
+after delete, size==1234: [g]
+after delete, size==4: [g]
+KERN: Could not find value in index "size"!
+KERN: bfs: KERN: package_daemon: [9169708:    78] Could not find value in index "last_modified"!
+2026-12-24 15:58:18 KERN: bfs: Could not find value in index "size"!
+2026-12-24 15:59:08 KERN: bfs: Could not find value in index "size"!
+2026-12-24 15:59:08 KERN: bfs: Could not find value in index "last_modified"!
+2026-12-24 15:59:08 KERN: bfs: 2026-12-24 15:59:08 KERN: Removing stale index entry of inode 524291
+(syslog lines above can be from earlier rounds)
+checkfs exit 0
+        8 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		1
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		8 (270.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+CHECK-DONE base2
+    upgrade package haiku-r1~beta6_hrev60072_3596-951 to r1~beta6_hrev60072_3596-952 from local file
+== fix: loaded 3ab24cf3 1a33bf74 (want 3ab24cf3 1a33bf74)
+before: f
+grown to 201234, synced, still open
+PREP-DONE
+mounted at /bfsidx, size of f: 201234
+after replay, size==1234: [f]
+after replay, size==201234: []
+append+close rc 0
+after append+close, size==1234: [f]
+after append+close, size==202234: [f]
+2026-12-24 15:59:08 KERN: bfs: Could not find value in index "last_modified"!
+2026-12-24 15:59:08 KERN: bfs: 2026-12-24 15:59:08 KERN: Removing stale index entry of inode 524291
+2026-12-24 16:00:44 KERN: bfs: Could not find value in index "size"!
+2026-12-24 16:00:44 KERN: bfs: 2026-12-24 16:00:44 KERN: Could not walk the index to remove inode 524291: I/O error
+2026-12-24 16:00:44 KERN: bfs: Could not find value in index "last_modified"!
+2026-12-24 16:00:44 KERN: bfs: 2026-12-24 16:00:44 KERN: Removing stale index entry of inode 524291
+(syslog lines above can be from earlier rounds)
+checkfs exit 0
+        8 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		1
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		8 (466.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+CHECK-DONE fix1
+before: f
+grown to 201234, synced, still open
+PREP-DONE
+mounted at /bfsidx, size of f: 201234
+after replay, size==1234: [f]
+after replay, size==201234: []
+deleted f (inode 524291), new file g (inode 524291, 4 bytes)
+after delete, size==1234: [g]
+after delete, size==4: [g]
+2026-12-24 16:00:44 KERN: bfs: Could not find value in index "last_modified"!
+2026-12-24 16:00:44 KERN: bfs: 2026-12-24 16:00:44 KERN: Removing stale index entry of inode 524291
+2026-12-24 16:01:34 KERN: bfs: Could not find value in index "size"!
+2026-12-24 16:01:34 KERN: bfs: 2026-12-24 16:01:34 KERN: Could not walk the index to remove inode 524291: I/O error
+2026-12-24 16:01:34 KERN: bfs: Could not find value in index "last_modified"!
+2026-12-24 16:01:34 KERN: bfs: 2026-12-24 16:01:34 KERN: Removing stale index entry of inode 524291
+(syslog lines above can be from earlier rounds)
+checkfs exit 0
+        8 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		1
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		8 (270.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+CHECK-DONE fix2
+rolled back
+0
+after: kernel b661f318 (stock b661f318), ls: cannot access '/boot/home/idxw': No such file or directory
+IDXW-DONE

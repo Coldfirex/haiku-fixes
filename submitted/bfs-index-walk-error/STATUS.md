@@ -38,3 +38,17 @@ test on x86_64 VM, x86 gcc2 VM, laptop (real hardware) + this soak; §4 file sys
 unchanged since 41e3a916cf). Ready: opening the PR.
 
 ## SUBMITTED 2026-12-22 as RenkuOS PR #1819 (head 736e5696ff, base main)
+
+## Review note (1) test, 2026-12-24: walk failure injected (test only, not in the PR)
+VM 108 x86_64; kernel + bfs from main 41e3a916cf (base, bfs cd7d8666) and 736e5696ff (fix, bfs 1a33bf74, has the walk
+message), same kernel 3ab24cf3, each + evidence/test-only-fail-walk-once.patch (first stale-entry walk of each boot
+returns B_IO_ERROR once); loaded files proven by md5. Symbol check: the new bfs needs no kernel symbol the stock bfs
+does not (the 159 "missing" are the same for stock bfs vs stock kernel: C++ runtime symbols the check cannot match).
+#1614 reproducer, 2 rounds per build, qm reset in each, checkfs -c after:
+- round 1 (append + close after the replay): close rc 0 on both. base: file NOT found under its new size 202234 (the
+  failed walk failed the whole size index update), no message. fix: found under 202234, "Could not walk the index to
+  remove inode 524291: I/O error" logged; the stale 1234 entry stays (the walk that would remove it failed).
+- round 2 (delete, new file on the same inode): same on both: new size found, stale 1234 entry stays (walk failed).
+- checkfs -c exit 0 on all 4 (it does not check index contents).
+No panic, Volume::Panic not reached (the index was not damaged, only the walk failed). Rolled back, snapshot deleted.
+evidence/walk-failure-injection-108-x86_64.txt.

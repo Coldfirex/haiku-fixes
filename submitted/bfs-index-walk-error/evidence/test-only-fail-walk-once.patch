@@ -1,0 +1,40 @@
+From cd39abccb10c3ea15dc8a24e62af2c56c3e3d744 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 24 Dec 2026 09:25:36 -0600
+Subject: [PATCH] TEST ONLY: fail the first stale-entry index walk once (review
+ of #1819)
+
+---
+ src/add-ons/kernel/file_systems/bfs/Index.cpp | 9 +++++++--
+ 1 file changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Index.cpp b/src/add-ons/kernel/file_systems/bfs/Index.cpp
+index 52249981b7..af8530b347 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Index.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Index.cpp
+@@ -312,6 +312,10 @@ Index::Update(Transaction& transaction, const char* name, int32 type,
+ 	This goes through the whole index, so it is only meant for an entry that
+ 	could not be found under the key it should have.
+ */
++// TEST ONLY (review of #1819): the first walk after loading fails once.
++static int32 sFailWalkOnce = 1;
++
++
+ status_t
+ Index::_RemoveByValue(Transaction& transaction, BPlusTree* tree, ino_t id)
+ {
+@@ -321,8 +325,9 @@ Index::_RemoveByValue(Transaction& transaction, BPlusTree* tree, ino_t id)
+ 	uint16 length;
+ 	off_t value;
+ 	status_t status;
+-	while ((status = iterator.GetNextEntry(key, &length,
+-			MAX_INDEX_KEY_LENGTH + 1, &value)) == B_OK) {
++	while ((status = (atomic_test_and_set(&sFailWalkOnce, 0, 1) == 1
++			? B_IO_ERROR : iterator.GetNextEntry(key, &length,
++			MAX_INDEX_KEY_LENGTH + 1, &value))) == B_OK) {
+ 		if (value != id)
+ 			continue;
+ 
+-- 
+2.56.1.windows.2
+
