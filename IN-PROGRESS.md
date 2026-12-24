@@ -229,7 +229,7 @@ free, 3.8 GB memory free, nothing from BFS in the syslog (bfs 3e9b26ac); three r
 build has only just written many small files at that time.
 
 - BFS: a repairing checkfs can leave blocks of files that grow meanwhile marked as free (fuzz/bfs/repair-misses-growing-files)
-  CLAIMED 2026-12-24 by nvmm-audit (alan-be), branch bfs-repair-growing-files (DRAFT PR #2049, testing): first reproduce on main (scratch
+  CLAIMED 2026-12-24 by nvmm-audit (alan-be), branch bfs-repair-growing-files (PR #2049, ready for review): first reproduce on main (scratch
   volume, a file growing during a repairing checkfs, then checkfs -c); fix only if it still happens.
 
 - BFS: checkfs wrong-type removal, two questions from the #2010 audit (pre-existing, CheckVisitor.cpp): (a) after a
