@@ -165,3 +165,8 @@ To go in the PR text's #1718 note.
   runtime (only by reading, order agreed: #1718's marking first).
 - 2026-12-24 #1718 r8 (bfs-reset, 24be81b09d: FlushLog(NULL, true) before the chunk loop, _MarkUnappliedFrees per chunk, count straight from fCheckBitmap): order with #2049 must become FlushLog -> _ApplyChangedRuns -> count -> chunks. If apply runs before the flush, a pending checker free reads as used, gets set, the flush frees it and the chunk write sets it back: leaked block. Told bfs-reset; update the #2049 body when r8 is pushed.
 - 2026-12-24 #1718 r8 = 8b023ca721 (local): flush at the top of WriteBackCheckBitmap when BFS_FIX_BITMAP_ERRORS. Merge-second rule (agreed): condition '... || fChangedRunCount > 0', _ApplyChangedRuns between flush and count. Put in the #2049 body when r8 is pushed.
+- 2026-12-24 t370 (VM 109 x86_gcc2h, stock 3596 + main bac79fed01 kernel_x86 e811ade1, v3.1 edf6c79abd bfs 7fbe0746,
+  own snapshot + serial log, rolled back, key file ok): all tt341 cases A1 A2 B D H X F G repair exit 0, checkfs -c
+  exit 0 clean, PANIC 0. TEST ONLY v3inj (bfs 96b863dc, unbuffered add-on ce0d7774): injection fired (9+0), repair
+  exit 0, checkfs -c clean. Serial PANIC/ASSERT 0. 32-bit done; laptop (t372, v3.1 bfs 2efdd479 / inj 795b55cb on
+  main kernel 1977ca2c) queued after t367.
