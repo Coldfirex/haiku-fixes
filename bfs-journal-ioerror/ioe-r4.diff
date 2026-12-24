@@ -1,0 +1,943 @@
+diff --git a/src/add-ons/kernel/file_systems/bfs/Attribute.cpp b/src/add-ons/kernel/file_systems/bfs/Attribute.cpp
+index 205f16cc44..ca5029e77b 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Attribute.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Attribute.cpp
+@@ -234,6 +234,9 @@ Attribute::_Truncate()
+ 	if (fAttribute != NULL) {
+ 		Transaction transaction(fAttribute->GetVolume(),
+ 			fAttribute->BlockNumber());
++		if (transaction.InitCheck() != B_OK)
++			return transaction.InitCheck();
++
+ 		fAttribute->WriteLockInTransaction(transaction);
+ 
+ 		status_t status = fAttribute->SetFileSize(transaction, 0);
+diff --git a/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp b/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
+index fffc2bc048..c2a70b84a5 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/BPlusTree.cpp
+@@ -892,6 +892,9 @@ BPlusTree::MakeEmpty()
+ {
+ 	// Put all nodes into the free list in order
+ 	Transaction transaction(fStream->GetVolume(), fStream->BlockNumber());
++	if (transaction.InitCheck() != B_OK)
++		return transaction.InitCheck();
++
+ 	fStream->WriteLockInTransaction(transaction);
+ 
+ 	// Reset the header, and root node
+@@ -938,6 +941,9 @@ BPlusTree::MakeEmpty()
+ 		if (offset % (1024 * 1024) == 0) {
+ 			transaction.Done();
+ 			transaction.Start(fStream->GetVolume(), fStream->BlockNumber());
++			if (transaction.InitCheck() != B_OK)
++				return transaction.InitCheck();
++
+ 			fStream->WriteLockInTransaction(transaction);
+ 		}
+ 	}
+diff --git a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
+index f6a2e958b1..4158c28e81 100644
+--- a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
+@@ -246,7 +246,9 @@ CheckVisitor::VisitDirectoryEntry(Inode* inode, Inode* parent,
+ 
+ 				// Note, this may need extra blocks, but the inode will
+ 				// only be checked afterwards, so that it won't be lost
+-				status_t status = inode->SetName(transaction, treeName);
++				status_t status = transaction.InitCheck();
++				if (status == B_OK)
++					status = inode->SetName(transaction, treeName);
+ 				if (status == B_OK)
+ 					status = inode->WriteBack(transaction);
+ 				if (status == B_OK)
+@@ -446,7 +448,9 @@ CheckVisitor::_RemoveInvalidNode(Inode* parent, BPlusTree* tree,
+ 	// if we set the INODE_DONT_FREE_SPACE flag - since we fix
+ 	// the bitmap anyway.
+ 	Transaction transaction(GetVolume(), parent->BlockNumber());
+-	status_t status;
++	status_t status = transaction.InitCheck();
++	if (status != B_OK)
++		return status;
+ 
+ 	if (inode != NULL) {
+ 		inode->Node().flags |= HOST_ENDIAN_TO_BFS_INT32(INODE_DONT_FREE_SPACE);
+@@ -778,6 +782,8 @@ status_t
+ CheckVisitor::_AddInodeToIndex(Inode* inode)
+ {
+ 	Transaction transaction(GetVolume(), inode->BlockNumber());
++	if (transaction.InitCheck() != B_OK)
++		return transaction.InitCheck();
+ 
+ 	for (int32 i = 0; i < Indices().CountItems(); i++) {
+ 		check_index* index = Indices().Array()[i];
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index 59e7ba8f4c..3621bf2dc0 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -1774,7 +1774,13 @@ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
+ 	off_t oldSize = Size();
+ 	status_t status = B_OK;
+ 
+-	if ((uint64)pos + (uint64)length > (uint64)oldSize) {
++	if ((uint64)pos + (uint64)length > (uint64)oldSize
++		&& !transaction.IsStarted()) {
++		// the journal failed, the file can't grow anymore
++		status = transaction.InitCheck();
++		*_length = 0;
++		writeLocker.Unlock();
++	} else if ((uint64)pos + (uint64)length > (uint64)oldSize) {
+ 		// let's grow the data stream to the size needed
+ 		status = SetFileSize(transaction, pos + length);
+ 		if (status != B_OK) {
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+index 85eb550814..305ef9653e 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+@@ -182,6 +182,28 @@ add_to_iovec(iovec* vecs, int32& index, int32 max, const void* address,
+ }
+ 
+ 
++/*!	Writes \a vecs to the log area at \a offset. A write that stops early
++	counts as failed: writev_pos() then only reports the bytes written.
++*/
++static status_t
++write_log_vecs(int device, off_t offset, const iovec* vecs, int32 count,
++	size_t length)
++{
++	ssize_t written = writev_pos(device, offset, vecs, count);
++	if (written < 0) {
++		// writev_pos() returns -1 and sets errno, also in the kernel;
++		// any other negative value is the error itself
++		if (written == -1 && errno != 0)
++			return errno;
++		return (status_t)written;
++	}
++	if ((size_t)written != length)
++		return B_IO_ERROR;
++
++	return B_OK;
++}
++
++
+ //	#pragma mark - LogEntry
+ 
+ 
+@@ -428,6 +450,7 @@ Journal::Journal(Volume* volume)
+ 	fUnwrittenTransactions(0),
+ 	fHasSubtransaction(false),
+ 	fSeparateSubTransactions(false),
++	fWriteFailed(false),
+ 	fPendingFreesAtStart(0),
+ 	fPendingFreesAtBatchStart(0),
+ 	fNextSequence(1),
+@@ -461,6 +484,15 @@ Journal::~Journal()
+ 
+ 	FlushLogAndBlocks();
+ 
++	if (fWriteFailed) {
++		// The transaction that could not be logged is still open, and the
++		// block cache cannot be deleted with it; nothing uses it anymore.
++		// Syncing waits for the abort notifications to be delivered while
++		// the volume still exists.
++		cache_abort_transaction(fVolume->BlockCache(), fTransactionID);
++		cache_sync_transaction(fVolume->BlockCache(), fTransactionID);
++	}
++
+ 	recursive_lock_destroy(&fLock);
+ 	mutex_destroy(&fEntriesLock);
+ 	mutex_destroy(&fRetireLock);
+@@ -836,16 +868,73 @@ Journal::_LogFlusher(void* _journal)
+ }
+ 
+ 
++/*!	Called when the current transaction cannot be written to the log. Its
++	changes must never reach the disk, since nothing could replay them after
++	a crash. They cannot be undone either: the changes batched into it have
++	already been reported as done, and may have published new inodes.
++	So the transaction is left open, which keeps the block cache from ever
++	writing back its blocks, and the volume switches to read-only mode. The
++	disk keeps the state of the last transaction in the log, and the
++	journal refuses any further transaction.
++*/
++status_t
++Journal::_FailTransaction(const char* what, status_t error)
++{
++	FATAL(("journal: %s: %s; switching to read-only mode\n", what,
++		strerror(error)));
++	fVolume->SetJournalFailed();
++	fWriteFailed = true;
++	return error;
++}
++
++
++/*!	Ends the current transaction in the block cache, or only its parent if
++	\a detached is \c true, after \a logEntry has been written to the log.
++	This first writes back blocks that still belong to an earlier
++	transaction, and fails if the device does not accept them. The
++	transaction is still open then, and must not be aborted.
++*/
++status_t
++Journal::_EndTransaction(bool detached, LogEntry* logEntry)
++{
++	transaction_notification_hook hook
++		= logEntry != NULL ? _TransactionWritten : NULL;
++
++	if (detached) {
++		int32 id = cache_detach_sub_transaction(fVolume->BlockCache(),
++			fTransactionID, hook, logEntry);
++		if (id < 0)
++			return _FailTransaction("detaching transaction", id);
++
++		fTransactionID = id;
++		fUnwrittenTransactions = 1;
++		fPendingFreesAtBatchStart = fPendingFreesAtStart;
++		return B_OK;
++	}
++
++	status_t status = cache_end_transaction(fVolume->BlockCache(),
++		fTransactionID, hook, logEntry);
++	if (status != B_OK)
++		return _FailTransaction("ending transaction", status);
++
++	fUnwrittenTransactions = 0;
++	return B_OK;
++}
++
++
+ /*!	Writes the blocks that are part of current transaction into the log,
+ 	and ends the current transaction.
+ 	If the current transaction is too large to fit into the log, it will
+ 	try to detach an existing sub-transaction.
++	If the transaction cannot be written, it stays open, and the volume
++	switches to read-only mode (see _FailTransaction()). A transaction that
++	only contains the current change, and is too large, is aborted instead.
+ */
+ status_t
+ Journal::_WriteTransactionToLog(bool* _flushed)
+ {
+-	// TODO: in case of a failure, we need a backup plan like writing all
+-	//	changed blocks back to disk immediately (hello disk corruption!)
++	if (fWriteFailed)
++		return B_READ_ONLY_DEVICE;
+ 
+ 	bool detached = false;
+ 
+@@ -856,13 +945,20 @@ Journal::_WriteTransactionToLog(bool* _flushed)
+ 		if (_HasSubTransaction() && cache_blocks_in_main_transaction(
+ 				fVolume->BlockCache(), fTransactionID) < (int32)fLogSize - 1) {
+ 			detached = true;
+-		} else {
++		} else if (!_HasSubTransaction()) {
+ 			// We created a transaction larger than one we can write back to
+ 			// disk - the only option we have (besides risking disk corruption
+-			// by writing it back anyway), is to let it fail.
++			// by writing it back anyway), is to let it fail. It only contains
++			// the current change, so just undo that.
+ 			dprintf("transaction too large (%d blocks, log size %d)!\n",
+ 				(int)_TransactionSize(), (int)fLogSize);
++			fVolume->Allocator().DiscardPendingFrees(fPendingFreesAtStart);
++			cache_abort_transaction(fVolume->BlockCache(), fTransactionID);
++			fUnwrittenTransactions = 0;
+ 			return B_BUFFER_OVERFLOW;
++		} else {
++			return _FailTransaction("transaction too large",
++				B_BUFFER_OVERFLOW);
+ 		}
+ 	}
+ 
+@@ -910,25 +1006,13 @@ Journal::_WriteTransactionToLog(bool* _flushed)
+ 			fTransactionID, detached, &cookie, &blockNumber, NULL,
+ 			NULL) == B_OK) {
+ 		status = runArrays.Insert(blockNumber);
+-		if (status < B_OK) {
+-			FATAL(("filling log entry failed!"));
+-			return status;
+-		}
++		if (status < B_OK)
++			return _FailTransaction("filling log entry", status);
+ 	}
+ 
+ 	if (runArrays.CountBlocks() == 0) {
+ 		// nothing has changed during this transaction
+-		if (detached) {
+-			fTransactionID = cache_detach_sub_transaction(fVolume->BlockCache(),
+-				fTransactionID, NULL, NULL);
+-			fUnwrittenTransactions = 1;
+-			fPendingFreesAtBatchStart = fPendingFreesAtStart;
+-		} else {
+-			cache_end_transaction(fVolume->BlockCache(), fTransactionID, NULL,
+-				NULL);
+-			fUnwrittenTransactions = 0;
+-		}
+-		return B_OK;
++		return _EndTransaction(detached, NULL);
+ 	}
+ 
+ 	// If necessary, flush the log, so that we have enough space for this
+@@ -936,11 +1020,17 @@ Journal::_WriteTransactionToLog(bool* _flushed)
+ 	// would then equal the log start, which means "empty", so a crash would
+ 	// replay nothing, and later entries would overwrite pending ones.
+ 	if (runArrays.LogEntryLength() >= FreeLogBlocks()) {
+-		cache_sync_transaction(fVolume->BlockCache(), fTransactionID);
++		status_t status = cache_sync_transaction(fVolume->BlockCache(),
++			fTransactionID);
+ 		_RetireWrittenEntries();
+ 		if (runArrays.LogEntryLength() >= FreeLogBlocks()) {
+-			panic("no space in log after sync (%ld for %ld blocks)!",
+-				(long)FreeLogBlocks(), (long)runArrays.LogEntryLength());
++			// The blocks of the earlier transactions could not be written
++			// back (the device failed or is gone), so their log space is
++			// still in use.
++			FATAL(("no space in log after sync (%ld for %ld blocks)\n",
++				(long)FreeLogBlocks(), (long)runArrays.LogEntryLength()));
++			return _FailTransaction("no space in log after sync",
++				status != B_OK ? status : B_IO_ERROR);
+ 		}
+ 	}
+ 
+@@ -950,21 +1040,21 @@ Journal::_WriteTransactionToLog(bool* _flushed)
+ 		// one extra for the index block
+ 
+ 	BStackOrHeapArray<iovec, 8> vecs(maxVecs);
+-	if (!vecs.IsValid()) {
+-		// TODO: write back log entries directly?
+-		return B_NO_MEMORY;
+-	}
++	if (!vecs.IsValid())
++		return _FailTransaction("writing log entry", B_NO_MEMORY);
+ 
+ 	for (int32 k = 0; k < runArrays.CountArrays(); k++) {
+ 		run_array* array = runArrays.ArrayAt(k);
+ 		int32 index = 0, count = 1;
+ 		int32 wrap = fLogSize - logStart;
++		int32 gotBlocks = 0;
++		status = B_OK;
+ 
+ 		add_to_iovec(vecs, index, maxVecs, (void*)array, fVolume->BlockSize());
+ 
+ 		// add block runs
+ 
+-		for (int32 i = 0; i < array->CountRuns(); i++) {
++		for (int32 i = 0; status == B_OK && i < array->CountRuns(); i++) {
+ 			const block_run& run = array->RunAt(i);
+ 			off_t blockNumber = fVolume->ToBlock(run);
+ 
+@@ -972,9 +1062,11 @@ Journal::_WriteTransactionToLog(bool* _flushed)
+ 				if (count >= wrap) {
+ 					// We need to write back the first half of the entry
+ 					// directly as the log wraps around
+-					if (writev_pos(fVolume->Device(), logOffset
+-						+ (logStart << blockShift), vecs, index) < 0)
+-						FATAL(("could not write log area!\n"));
++					status = write_log_vecs(fVolume->Device(), logOffset
++						+ (logStart << blockShift), vecs, index,
++						(size_t)count << blockShift);
++					if (status != B_OK)
++						break;
+ 
+ 					logPosition = logStart + count;
+ 					logStart = 0;
+@@ -986,8 +1078,11 @@ Journal::_WriteTransactionToLog(bool* _flushed)
+ 				// make blocks available in the cache
+ 				const void* data = block_cache_get(fVolume->BlockCache(),
+ 					blockNumber + j);
+-				if (data == NULL)
+-					return B_IO_ERROR;
++				if (data == NULL) {
++					status = B_IO_ERROR;
++					break;
++				}
++				gotBlocks++;
+ 
+ 				add_to_iovec(vecs, index, maxVecs, data, fVolume->BlockSize());
+ 				count++;
+@@ -995,23 +1090,27 @@ Journal::_WriteTransactionToLog(bool* _flushed)
+ 		}
+ 
+ 		// write back the rest of the log entry
+-		if (count > 0) {
++		if (status == B_OK && count > 0) {
+ 			logPosition = logStart + count;
+-			if (writev_pos(fVolume->Device(), logOffset
+-					+ (logStart << blockShift), vecs, index) < 0)
+-				FATAL(("could not write log area: %s!\n", strerror(errno)));
++			status = write_log_vecs(fVolume->Device(), logOffset
++				+ (logStart << blockShift), vecs, index,
++				(size_t)count << blockShift);
+ 		}
+ 
+ 		// release blocks again
+-		for (int32 i = 0; i < array->CountRuns(); i++) {
++		for (int32 i = 0; gotBlocks > 0 && i < array->CountRuns(); i++) {
+ 			const block_run& run = array->RunAt(i);
+ 			off_t blockNumber = fVolume->ToBlock(run);
+ 
+-			for (int32 j = 0; j < run.Length(); j++) {
++			for (int32 j = 0; gotBlocks > 0 && j < run.Length(); j++) {
+ 				block_cache_put(fVolume->BlockCache(), blockNumber + j);
++				gotBlocks--;
+ 			}
+ 		}
+ 
++		if (status != B_OK)
++			return _FailTransaction("writing log entry", status);
++
+ 		logStart = logPosition % fLogSize;
+ 	}
+ 
+@@ -1021,10 +1120,8 @@ Journal::_WriteTransactionToLog(bool* _flushed)
+ 
+ 	LogEntry* logEntry = new(std::nothrow) LogEntry(this, fVolume->LogEnd(),
+ 		runArrays.LogEntryLength());
+-	if (logEntry == NULL) {
+-		FATAL(("no memory to allocate log entries!"));
+-		return B_NO_MEMORY;
+-	}
++	if (logEntry == NULL)
++		return _FailTransaction("allocating log entry", B_NO_MEMORY);
+ 
+ #ifdef BFS_DEBUGGER_COMMANDS
+ 	logEntry->SetTransactionID(fTransactionID);
+@@ -1044,15 +1141,25 @@ Journal::_WriteTransactionToLog(bool* _flushed)
+ 	// from overlapping.
+ 
+ 	mutex_lock(&fEntriesLock);
+-	logEntry->SetSequence(fNextSequence++);
+-	fEntries.Add(logEntry);
+-	fUsed += logEntry->Length();
+ 
++	off_t previousLogEnd = fVolume->LogEnd();
+ 	fVolume->SuperBlock().flags = SUPER_BLOCK_DISK_DIRTY;
+ 	fVolume->SuperBlock().log_end = HOST_ENDIAN_TO_BFS_INT64(logPosition);
+ 
+ 	status = fVolume->WriteSuperBlock();
++	if (status != B_OK) {
++		// The entry is not reachable from the superblock on disk, so the
++		// transaction must not be written back in place
++		fVolume->SuperBlock().log_end
++			= HOST_ENDIAN_TO_BFS_INT64(previousLogEnd);
++		mutex_unlock(&fEntriesLock);
++		delete logEntry;
++		return _FailTransaction("writing superblock", status);
++	}
+ 
++	logEntry->SetSequence(fNextSequence++);
++	fEntries.Add(logEntry);
++	fUsed += logEntry->Length();
+ 	fVolume->LogEnd() = logPosition;
+ 	T(LogEntry(logEntry, fVolume->LogEnd(), true));
+ 	uint32 flushedRetired = fRetiredPending;
+@@ -1074,37 +1181,32 @@ Journal::_WriteTransactionToLog(bool* _flushed)
+ 	// at this point, we can finally end the transaction - we're in
+ 	// a guaranteed valid state
+ 
+-	if (detached) {
+-		fTransactionID = cache_detach_sub_transaction(fVolume->BlockCache(),
+-			fTransactionID, _TransactionWritten, logEntry);
+-		fUnwrittenTransactions = 1;
+-		fPendingFreesAtBatchStart = fPendingFreesAtStart;
+-			// the detached sub-transaction is all that is not in the log
++	status = _EndTransaction(detached, logEntry);
++	if (status != B_OK)
++		return status;
+ 
+-		if (status == B_OK && _TransactionSize() >= fLogSize) {
+-			// If the transaction is too large after writing, there is no way to
+-			// recover, so let this transaction fail.
+-			dprintf("transaction too large (%d blocks, log size %d)!\n",
+-				(int)_TransactionSize(), (int)fLogSize);
+-			return B_BUFFER_OVERFLOW;
+-		}
+-	} else {
+-		cache_end_transaction(fVolume->BlockCache(), fTransactionID,
+-			_TransactionWritten, logEntry);
++	if (detached && _TransactionSize() >= fLogSize) {
++		// The detached sub-transaction, which only contains the current
++		// change, can never be written to the log: let it fail.
++		dprintf("transaction too large (%d blocks, log size %d)!\n",
++			(int)_TransactionSize(), (int)fLogSize);
++		fVolume->Allocator().DiscardPendingFrees(fPendingFreesAtStart);
++		cache_abort_transaction(fVolume->BlockCache(), fTransactionID);
+ 		fUnwrittenTransactions = 0;
++		return B_BUFFER_OVERFLOW;
++	}
+ 
+-		if (moreFrees) {
+-			// Not all freed blocks fit into this entry; write another one
+-			int32 id = cache_start_transaction(fVolume->BlockCache());
+-			if (id >= B_OK) {
+-				fTransactionID = id;
+-				fUnwrittenTransactions = 1;
+-				return _WriteTransactionToLog();
+-			}
++	if (!detached && moreFrees) {
++		// Not all freed blocks fit into this entry; write another one
++		int32 id = cache_start_transaction(fVolume->BlockCache());
++		if (id >= B_OK) {
++			fTransactionID = id;
++			fUnwrittenTransactions = 1;
++			return _WriteTransactionToLog();
+ 		}
+ 	}
+ 
+-	return status;
++	return B_OK;
+ }
+ 
+ 
+@@ -1133,13 +1235,16 @@ Journal::_FlushLog(bool canWait, bool flushBlocks, bool alreadyLocked,
+ 
+ 	// write the current log entry to disk
+ 
+-	if (fUnwrittenTransactions != 0) {
++	if (fWriteFailed) {
++		// whatever was not in the log already will never reach the disk
++		status = B_IO_ERROR;
++	} else if (fUnwrittenTransactions != 0) {
+ 		status = _WriteTransactionToLog(_flushed);
+ 		if (status < B_OK)
+ 			FATAL(("writing current log entry failed: %s\n", strerror(status)));
+ 	}
+ 
+-	if (flushBlocks) {
++	if (flushBlocks && status == B_OK) {
+ 		status = fVolume->FlushDevice();
+ 		// the log entries of the blocks just written back can go now
+ 		_RetireWrittenEntries();
+@@ -1188,7 +1293,13 @@ Journal::FlushLog(bool* _flushed)
+ status_t
+ Journal::FlushLogAndBlocks()
+ {
+-	return _FlushLog(true, true);
++	status_t status = _FlushLog(true, true);
++	if (fWriteFailed) {
++		// Nothing can be done about it anymore, and it has been reported
++		// already; this must not keep the volume from being unmounted.
++		return B_OK;
++	}
++	return status;
+ }
+ 
+ 
+@@ -1224,6 +1335,13 @@ Journal::Lock(Transaction* owner, bool separateSubTransactions)
+ 		return B_OK;
+ 	}
+ 
++	if (owner != NULL && fVolume->IsReadOnly()) {
++		// the journal could not write a transaction earlier (see
++		// _FailTransaction())
++		recursive_lock_unlock(&fLock);
++		return B_READ_ONLY_DEVICE;
++	}
++
+ 	if (separateSubTransactions)
+ 		fSeparateSubTransactions = true;
+ 
+@@ -1271,14 +1389,26 @@ Journal::Lock(Transaction* owner, bool separateSubTransactions)
+ status_t
+ Journal::Unlock(Transaction* owner, bool success)
+ {
++	status_t result = B_OK;
++
+ 	if (fSeparateSubTransactions || recursive_lock_get_recursion(&fLock) == 1) {
+ 		// we only end the transaction if we would really unlock it
+ 		// TODO: what about failing transactions that do not unlock?
+ 		// (they must make the parent fail, too)
+ 		if (owner != NULL) {
+ 			status_t status = _TransactionDone(success);
+-			if (status != B_OK)
+-				return status;
++			if (status != B_OK && !fWriteFailed) {
++				// The transaction has been aborted: the listeners must undo
++				// their changes, and the journal must be unlocked as always.
++				result = status;
++				success = false;
++			}
++				// If the log could not be written, the change stays in the
++				// (open) transaction and in memory, like the changes batched
++				// into it before, which have been reported done as well; the
++				// error is reported by syncing (see _FailTransaction()). The
++				// callers could not undo the change anyway (a new inode has
++				// already been published, for example).
+ 
+ 			if (!success)
+ 				fVolume->Allocator().TransactionAborted();
+@@ -1304,7 +1434,7 @@ Journal::Unlock(Transaction* owner, bool success)
+ 		owner->MoveListenersTo(fOwner);
+ 
+ 	recursive_lock_unlock(&fLock);
+-	return B_OK;
++	return result;
+ }
+ 
+ 
+@@ -1463,6 +1593,8 @@ Journal::MoveLog(block_run newLog)
+ 			allocatedRun = newLog;
+ 
+ 		Transaction transaction(fVolume, 0);
++		if (transaction.InitCheck() != B_OK)
++			return transaction.InitCheck();
+ 
+ 		status = allocator.AllocateBlockRun(transaction, allocatedRun);
+ 		if (status != B_OK) {
+@@ -1492,7 +1624,9 @@ Journal::MoveLog(block_run newLog)
+ 		// if we had to allocate some blocks, try to free them
+ 		if (!allocatedRun.IsZero()) {
+ 			Transaction transaction(fVolume, 0);
+-			status_t freeStatus = allocator.Free(transaction, allocatedRun);
++			status_t freeStatus = transaction.InitCheck();
++			if (freeStatus == B_OK)
++				freeStatus = allocator.Free(transaction, allocatedRun);
+ 			if (freeStatus == B_OK)
+ 				freeStatus = transaction.Done();
+ 
+@@ -1518,7 +1652,9 @@ Journal::MoveLog(block_run newLog)
+ 
+ 		Transaction transaction(fVolume, 0);
+ 
+-		status = allocator.Free(transaction, runToFree);
++		status = transaction.InitCheck();
++		if (status == B_OK)
++			status = allocator.Free(transaction, runToFree);
+ 		if (status == B_OK)
+ 			status = transaction.Done();
+ 
+@@ -1610,11 +1746,15 @@ Transaction::Start(Volume* volume, off_t refBlock)
+ 		return B_OK;
+ 
+ 	fJournal = volume->GetJournal(refBlock);
+-	if (fJournal != NULL && fJournal->Lock(this, false) == B_OK)
++	status_t status = B_ERROR;
++	if (fJournal != NULL)
++		status = fJournal->Lock(this, false);
++	if (status == B_OK)
+ 		return B_OK;
+ 
+ 	fJournal = NULL;
+-	return B_ERROR;
++	fStatus = status;
++	return status;
+ }
+ 
+ 
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.h b/src/add-ons/kernel/file_systems/bfs/Journal.h
+index a7f8a2ded6..060302566f 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.h
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.h
+@@ -72,6 +72,10 @@ private:
+ 			void			_RetireWrittenEntries();
+ 			void			_KeepAppliedFrees();
+ 			status_t		_WriteTransactionToLog(bool* _flushed = NULL);
++			status_t		_FailTransaction(const char* what,
++								status_t error);
++			status_t		_EndTransaction(bool detached,
++								LogEntry* logEntry);
+ 			status_t		_CheckRunArray(const run_array* array);
+ 			status_t		_ReplayRunArray(int32* start);
+ 			status_t		_TransactionDone(bool success);
+@@ -96,6 +100,9 @@ private:
+ 			int32			fTransactionID;
+ 			bool			fHasSubtransaction;
+ 			bool			fSeparateSubTransactions;
++			bool			fWriteFailed;
++				// a transaction could not be written to the log; it stays
++				// open, and no other transaction is allowed
+ 			int32			fPendingFreesAtStart;
+ 				// pending block allocator frees when the current
+ 				// (sub-)transaction started; an abort discards the rest
+@@ -148,7 +155,8 @@ public:
+ 	Transaction(Volume* volume, off_t refBlock)
+ 		:
+ 		fJournal(NULL),
+-		fParent(NULL)
++		fParent(NULL),
++		fStatus(B_NO_INIT)
+ 	{
+ 		Start(volume, refBlock);
+ 	}
+@@ -156,7 +164,8 @@ public:
+ 	Transaction(Volume* volume, block_run refRun)
+ 		:
+ 		fJournal(NULL),
+-		fParent(NULL)
++		fParent(NULL),
++		fStatus(B_NO_INIT)
+ 	{
+ 		Start(volume, volume->ToBlock(refRun));
+ 	}
+@@ -164,7 +173,8 @@ public:
+ 	Transaction()
+ 		:
+ 		fJournal(NULL),
+-		fParent(NULL)
++		fParent(NULL),
++		fStatus(B_NO_INIT)
+ 	{
+ 	}
+ 
+@@ -177,13 +187,20 @@ public:
+ 	status_t Start(Volume* volume, off_t refBlock);
+ 	bool IsStarted() const { return fJournal != NULL; }
+ 
++	/*!	Returns why the transaction could not be started. This can happen at any
++		time, as the journal refuses new transactions after a write error.
++	*/
++	status_t InitCheck() const
++		{ return fJournal != NULL ? B_OK : fStatus; }
++
+ 	status_t Done()
+ 	{
+ 		status_t status = B_OK;
+ 		if (fJournal != NULL) {
+ 			status = fJournal->Unlock(this, true);
+-			if (status == B_OK)
+-				fJournal = NULL;
++				// the journal is unlocked even on failure; the transaction
++				// has been aborted then
++			fJournal = NULL;
+ 		}
+ 		return status;
+ 	}
+@@ -249,6 +266,7 @@ private:
+ 	Journal*				fJournal;
+ 	TransactionListeners	fListeners;
+ 	Transaction*			fParent;
++	status_t				fStatus;
+ };
+ 
+ 
+diff --git a/src/add-ons/kernel/file_systems/bfs/Volume.h b/src/add-ons/kernel/file_systems/bfs/Volume.h
+index 2ceb2f8bd3..d0f97dfae3 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Volume.h
++++ b/src/add-ons/kernel/file_systems/bfs/Volume.h
+@@ -19,7 +19,8 @@ class Query;
+ 
+ 
+ enum volume_flags {
+-	VOLUME_READ_ONLY	= 0x0001
++	VOLUME_READ_ONLY	= 0x0001,
++	VOLUME_JOURNAL_FAILED	= 0x0002
+ };
+ 
+ enum volume_initialize_flags {
+@@ -46,6 +47,12 @@ public:
+ 			bool			IsValidBlockRange(off_t block, off_t count = 1)
+ 								const;
+ 			bool			IsReadOnly() const;
++			void			SetJournalFailed()
++								{ fFlags |= VOLUME_READ_ONLY
++									| VOLUME_JOURNAL_FAILED; }
++			bool			JournalFailed() const
++								{ return
++									(fFlags & VOLUME_JOURNAL_FAILED) != 0; }
+ 			void			Panic();
+ 			mutex&			Lock();
+ 
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index 5307ff51fb..7422d74b3e 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -388,9 +388,10 @@ bfs_put_vnode(fs_volume* _volume, fs_vnode* _node, bool reenter)
+ 		&& inode->NeedsTrimming()) {
+ 		Transaction transaction(volume, inode->BlockNumber());
+ 
+-		if (inode->TrimPreallocation(transaction) == B_OK)
++		if (transaction.IsStarted()
++			&& inode->TrimPreallocation(transaction) == B_OK) {
+ 			transaction.Done();
+-		else if (transaction.HasParent()) {
++		} else if (transaction.HasParent()) {
+ 			// TODO: for now, we don't let sub-transactions fail
+ 			transaction.Done();
+ 		}
+@@ -425,6 +426,20 @@ bfs_remove_vnode(fs_volume* _volume, fs_vnode* _node, bool reenter)
+ 
+ 	ASSERT((inode->Flags() & INODE_DELETED) != 0);
+ 
++	if (!transaction.IsStarted()) {
++		// The journal failed, so the inode's space can't be freed anymore. The
++		// VFS gets rid of the vnode in any case, so the inode must go, too.
++		// The journal lock protects the list of removed inodes.
++		Journal* journal = volume->GetJournal(0);
++		status_t lockStatus = journal->Lock(NULL, false);
++		volume->RemovedInodes().Remove(inode);
++		if (lockStatus == B_OK)
++			journal->Unlock(NULL, true);
++
++		delete inode;
++		return transaction.InitCheck();
++	}
++
+ 	status_t status = inode->Free(transaction);
+ 	volume->RemovedInodes().Remove(inode);
+ 
+@@ -550,7 +565,13 @@ bfs_io(fs_volume* _volume, fs_vnode* _node, void* _cookie, io_request* request)
+ 	Inode* inode = (Inode*)_node->private_node;
+ 
+ #ifndef FS_SHELL
+-	if (io_request_is_write(request) && volume->IsReadOnly()) {
++	// After a journal failure, the data of files that is still in the file
++	// cache must be written back as before: it can only go to blocks that
++	// are either allocated to the file on disk, or free there. Refusing it
++	// would leave the pages modified forever, so that the volume could not
++	// be synced and unmounted anymore.
++	if (io_request_is_write(request) && volume->IsReadOnly()
++		&& !volume->JournalFailed()) {
+ 		notify_io_request(request, B_READ_ONLY_DEVICE);
+ 		return B_READ_ONLY_DEVICE;
+ 	}
+@@ -918,8 +939,14 @@ bfs_fsync(fs_volume* _volume, fs_vnode* _node, bool dataOnly)
+ 	if (status != B_OK)
+ 		return status;
+ 
+-	if (volume->IsReadOnly())
++	if (volume->IsReadOnly()) {
++		// After a journal failure, the changes made since the last
++		// transaction in the log never reach the disk (see
++		// Journal::_FailTransaction())
++		if (volume->JournalFailed() && inode->IsOpen())
++			return B_IO_ERROR;
+ 		return B_OK;
++	}
+ 
+ 	// The VFS also calls fsync() for every unused vnode it frees (after
+ 	// each unlink() even for the directory). Writing the log for those
+@@ -989,6 +1016,9 @@ bfs_write_stat(fs_volume* _volume, fs_vnode* _node, const struct stat* stat,
+ 	WriteLocker gapLocker((mask & B_STAT_SIZE) != 0 ? &inode->GapLock() : NULL);
+ 
+ 	Transaction transaction(volume, inode->BlockNumber());
++	if (transaction.InitCheck() != B_OK)
++		return transaction.InitCheck();
++
+ 	inode->WriteLockInTransaction(transaction);
+ 
+ 	if (check_write_stat_permissions(node.GroupID(), node.UserID(), node.Mode(),
+@@ -1121,6 +1151,10 @@ bfs_create(fs_volume* _volume, fs_vnode* _directory, const char* name,
+ 	cookie->last_notification = system_time();
+ 
+ 	Transaction transaction(volume, directory->BlockNumber());
++	if (transaction.InitCheck() != B_OK) {
++		delete cookie;
++		return transaction.InitCheck();
++	}
+ 
+ 	Inode* inode;
+ 	bool created;
+@@ -1188,6 +1222,8 @@ bfs_create_symlink(fs_volume* _volume, fs_vnode* _directory, const char* name,
+ 	}
+ 
+ 	Transaction transaction(volume, directory->BlockNumber());
++	if (transaction.InitCheck() != B_OK)
++		return transaction.InitCheck();
+ 
+ 	Inode* link;
+ 	off_t id;
+@@ -1260,6 +1296,8 @@ bfs_unlink(fs_volume* _volume, fs_vnode* _directory, const char* name)
+ 		return status;
+ 
+ 	Transaction transaction(volume, directory->BlockNumber());
++	if (transaction.InitCheck() != B_OK)
++		return transaction.InitCheck();
+ 
+ 	off_t id;
+ 	status = directory->Remove(transaction, name, &id);
+@@ -1292,6 +1330,8 @@ bfs_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 		return B_OK;
+ 
+ 	Transaction transaction(volume, oldDirectory->BlockNumber());
++	if (transaction.InitCheck() != B_OK)
++		return transaction.InitCheck();
+ 
+ 	oldDirectory->WriteLockInTransaction(transaction);
+ 	if (oldDirectory != newDirectory)
+@@ -1516,6 +1556,9 @@ bfs_open(fs_volume* _volume, fs_vnode* _node, int openMode, void** _cookie)
+ 			return B_NOT_ALLOWED;
+ 
+ 		Transaction transaction(volume, inode->BlockNumber());
++		if (transaction.InitCheck() != B_OK)
++			return transaction.InitCheck();
++
+ 		inode->WriteLockInTransaction(transaction);
+ 
+ 		status_t status = inode->SetFileSize(transaction, 0);
+@@ -1685,10 +1728,11 @@ bfs_free_cookie(fs_volume* _volume, fs_vnode* _node, void* _cookie)
+ 			// Trimming frees blocks: commit it on its own, so that it is not
+ 			// undone if updating the indices fails below (as it can when the
+ 			// disk is full)
+-			if ((inode->OldSize() != inode->Size()
+-					|| inode->OldLastModified() != inode->LastModified())
+-				&& transaction.Done() == B_OK) {
+-				status = transaction.Start(volume, inode->BlockNumber());
++			if (inode->OldSize() != inode->Size()
++				|| inode->OldLastModified() != inode->LastModified()) {
++				status = transaction.Done();
++				if (status == B_OK)
++					status = transaction.Start(volume, inode->BlockNumber());
+ 				if (status == B_OK)
+ 					inode->WriteLockInTransaction(transaction);
+ 			}
+@@ -1827,6 +1871,8 @@ bfs_create_dir(fs_volume* _volume, fs_vnode* _directory, const char* name,
+ 		RETURN_ERROR(status);
+ 
+ 	Transaction transaction(volume, directory->BlockNumber());
++	if (transaction.InitCheck() != B_OK)
++		return transaction.InitCheck();
+ 
+ 	// Inode::Create() locks the inode if we pass the "id" parameter, but we
+ 	// need it anyway
+@@ -1858,6 +1904,8 @@ bfs_remove_dir(fs_volume* _volume, fs_vnode* _directory, const char* name)
+ 	Inode* directory = (Inode*)_directory->private_node;
+ 
+ 	Transaction transaction(volume, directory->BlockNumber());
++	if (transaction.InitCheck() != B_OK)
++		return transaction.InitCheck();
+ 
+ 	off_t id;
+ 	status_t status = directory->Remove(transaction, name, &id, true);
+@@ -2143,6 +2191,9 @@ bfs_write_attr(fs_volume* _volume, fs_vnode* _file, void* _cookie,
+ 		*_length >> volume->BlockShift());
+ 
+ 	Transaction transaction(volume, inode->BlockNumber());
++	if (transaction.InitCheck() != B_OK)
++		return transaction.InitCheck();
++
+ 	Attribute attribute(inode, cookie);
+ 
+ 	bool created;
+@@ -2214,6 +2265,8 @@ bfs_remove_attr(fs_volume* _volume, fs_vnode* _node, const char* name)
+ 		return status;
+ 
+ 	Transaction transaction(volume, inode->BlockNumber());
++	if (transaction.InitCheck() != B_OK)
++		return transaction.InitCheck();
+ 	inode->WriteLockInTransaction(transaction);
+ 
+ 	status = inode->RemoveAttribute(transaction, name);
+@@ -2257,6 +2310,8 @@ bfs_create_special_node(fs_volume* _volume, fs_vnode* _directory,
+ 		RETURN_ERROR(status);
+ 
+ 	Transaction transaction(volume, directory->BlockNumber());
++	if (transaction.InitCheck() != B_OK)
++		return transaction.InitCheck();
+ 
+ 	off_t id;
+ 	Inode* inode;
+@@ -2389,6 +2444,8 @@ bfs_create_index(fs_volume* _volume, const char* name, uint32 type,
+ 		return B_UNSUPPORTED;
+ 
+ 	Transaction transaction(volume, volume->Indices());
++	if (transaction.InitCheck() != B_OK)
++		return transaction.InitCheck();
+ 
+ 	Index index(volume);
+ 	status_t status = index.Create(transaction, name, type);
+@@ -2419,6 +2476,8 @@ bfs_remove_index(fs_volume* _volume, const char* name)
+ 		return B_ENTRY_NOT_FOUND;
+ 
+ 	Transaction transaction(volume, volume->Indices());
++	if (transaction.InitCheck() != B_OK)
++		return transaction.InitCheck();
+ 
+ 	status_t status = indices->Remove(transaction, name);
+ 	if (status == B_OK)
