@@ -79,3 +79,5 @@ replicants on top of each other, and they stayed moved after switching back.
     format.
 
 ## SUBMITTED 2026-12-23 as RenkuOS/Source#1948 (Coldfirex:replicant-screen-change, 3188b03a71 on main 2ee28948ca; main had no DeskWindow/Shelf change since). Needs 1 area reviewer (§3 userland).
+
+## MERGED 2026-12-23 as f3caf70166 (12akakor approved 3188b03a71, merged 23:32 UTC).

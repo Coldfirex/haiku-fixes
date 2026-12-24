@@ -350,3 +350,4 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | bfs-btree-walk-bound | [1504](https://github.com/RenkuOS/Source/pull/1504) | `66b74e07` | bfs: stop B+tree walks that run in a cycle |
 | bfs-superblock-check | [1496](https://github.com/RenkuOS/Source/pull/1496) | `48ed0a97` | bfs: check the super block before using its values |
 | bfs-abort-used-blocks | [1495](https://github.com/RenkuOS/Source/pull/1495) | `56538c91` | bfs: restore the used block count and the groups on abort |
+| tracker-replicants-screen-change | [1948](https://github.com/RenkuOS/Source/pull/1948) | `f3caf701` | Tracker: move desktop replicants back on screen after a mode change |
