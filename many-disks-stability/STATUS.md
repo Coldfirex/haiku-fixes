@@ -189,3 +189,20 @@ invalid: my script read the device name from df with a pattern that missed Haiku
   a reference for a short time after the I/O, apparently tied to virtio-blk. POSIX unmount(2)/umount(2) gives EBUSY
   only for files in use; Linux and the BSDs do not fail here. Next: a probe that catches the holder at the first
   busy (fdinfo -d, KDL vnode listing), and an A/B against stock.
+
+## Busy-unmount probe (t320), VM 108, same build, 2026-12-24
+mprobe.sh = mloop.sh, but at the first busy it retries every 50 ms (and runs fdinfo -d, which only listed the
+kernel team's boot-volume descriptors: no process held the test volume), and it prints the syslog's unmount lines
+at the end (the serial log stops after boot, so they are only in the syslog). Two boots of 40 cycles each.
+- Every busy cleared after one 50 ms retry (64 and 66 busies; all on the virtio-blk volumes md6-9).
+- The refusing check is the ref count in fs_unmount(): all 66 lines "fs_unmount(): inode 524288 is still
+  referenced", the same id on every volume. 524288 = allocation group 8, start 0 with ag_shift 16 = the root
+  directory (AllocateForInode puts a directory 8 groups after its parent). So a short extra reference on the
+  root vnode, not on the file just written/read.
+- Ruled out as the cause: the IORequest::NotifyFinished() order (waiters woken before the finished callbacks, so
+  bfs's iterative_io_finished_hook puts the *file* node after the reader returns): that would show the file's id.
+- Not found: who holds the root vnode for < 50 ms after all writers were waited for. Candidates: team teardown of
+  the waited subshells finishing after wait() returns (cwd/descriptors), entry cache / node monitor, the vnode
+  undertaker freeing the removed previous file. Next if it is picked up: KDL "vnode" on the root at the first
+  busy, or a kernel tracing build; and the same loop on stock to see if it is older than the merged vfs PRs.
+- Impact: harmless (unmount(2) fails with EBUSY for < 50 ms; a retry works; no data effect). Low priority; parked.
