@@ -17,7 +17,7 @@ whole team (they read-lock it), and two pollers serialize each other.
 - Hand placement: RenkuOS's io_context has first_free_fd, so the new field is placed by hand. 22 +, 6 -.
 
 ## Overlaps
-- #1801 (bfs-reset's, vfs-deselect-disconnected): same functions, compatible; whichever merges second rebases.
+- #1801 (bfs-reset's, vfs-deselect-disconnected): same functions, compatible; whichever merges second rebases. bfs-reset 2026-12-24: every select_infos writer in #1801 r3 (3c7f45d650 + 6026a916c7) holds the write lock; only deselect_fd() is changed by both. If #1801 merges first, the #2013 rebase keeps its range check + context->fds[fd] lookup and swaps the write lock for read lock + select_infos_lock.
 - #1953 (vfs.cpp, advisory locks) and #1869 (fd.cpp/vfs.cpp, empty I/O vectors): different hunks. No open PR touches vfs.h.
 
 ## Tests (kernel only swapped: copy of the stock haiku package, kernel md5 of the running system checked)
