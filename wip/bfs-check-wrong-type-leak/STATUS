@@ -17,3 +17,10 @@ FIX a366dab833 (+14, CheckVisitor.cpp): VisitInode() skips the bitmap check for 
   INODE_DONT_FREE_SPACE; _RemoveInvalidNode() clears the flag again when Remove() fails.
 NEXT: bfs_shell build + same test on x86_64 and 32-bit (asked for VM 110), then completeness review,
   REVIEW.md, ponytail audit, PR.
+2026-12-24 (bfs-reset) WIDENED (completeness review: the removed entry's attribute directory, and a removed directory's contents, are pushed and visited after VisitDirectoryEntry(), so their blocks stayed used too). FIX now 93b97d266b (+23, CheckVisitor.cpp + FileSystemVisitor.cpp): after VisitDirectoryEntry() removed the entry (inode deleted + INODE_DONT_FREE_SPACE), FileSystemVisitor visits only the inode itself; VisitInode() leaves it out of the check bitmap; both require IsDeleted() too, so a stray flag bit on a live inode changes nothing; flag cleared when Remove() fails.
+2026-12-24 17:08-17:22 (bfs-reset) VM 110 x86_64 + x86_gcc2h (evidence vm110-wide-2026-12-24), bfs_shell main / narrow (bae1f87184) / wide, 16 MiB 2 KiB-block images, victim gets S_ATTR, checkfs then checkfs -c; identical on both:
+  file (256 KiB): main 129 could be freed on recheck; narrow 0; wide 0.
+  attr (256 KiB + 3000 byte attribute): main 134; narrow 5; wide 0.
+  dir (directory with a 256 KiB child): main 131; narrow 129; wide 0.
+  All builds jam=0, 0 bfs warnings; add-on main/wide both arches, VisitInode and FileSystemVisitor::Next sizes differ.
+TODO: fault test of the failed-removal path (Remove() forced to fail: entry stays, blocks kept, later rm frees them), completeness/REVIEW.md/ponytail notes, then PR.

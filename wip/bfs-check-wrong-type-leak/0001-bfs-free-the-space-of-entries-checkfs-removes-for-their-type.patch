@@ -1,0 +1,87 @@
+From 93b97d266bc7e87e46daa42db56b000385138b60 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 24 Dec 2026 16:39:15 -0600
+Subject: [PATCH] bfs: free the space of entries checkfs removes for their type
+
+When checkfs removes a directory entry whose inode has the wrong type
+for its parent, it sets INODE_DONT_FREE_SPACE, so that removing the
+inode leaves its blocks to the bitmap repair. But the traversal went on
+as if nothing had happened: the inode was visited like any other, and
+its attribute directory and, for a directory, its contents were pushed
+and visited later. All their blocks were marked as used in the check
+bitmap, so the repair kept them, and they stayed allocated without an
+owner until the next checkfs (129 blocks for a removed 256 KiB file
+with 2 KiB blocks).
+
+FileSystemVisitor now visits only the inode itself after its entry was
+removed that way, and CheckVisitor::VisitInode() leaves it out of the
+check bitmap. Both check that the inode is deleted as well, so that a
+stray INODE_DONT_FREE_SPACE bit on a live inode changes nothing.
+
+If Remove() fails before the inode joined the transaction, the abort
+does not restore its flags, and the flag stayed set: a later deletion
+of that file would not have freed its space. The flag is now cleared
+again when the removal fails.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/file_systems/bfs/CheckVisitor.cpp      | 15 +++++++++++++++
+ .../kernel/file_systems/bfs/FileSystemVisitor.cpp |  8 ++++++++
+ 2 files changed, 23 insertions(+)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
+index 94df7b2c43..6d48f97c21 100644
+--- a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
+@@ -319,6 +319,14 @@ CheckVisitor::VisitInode(Inode* inode, const char* treeName)
+ 	switch (Pass()) {
+ 		case BFS_CHECK_PASS_BITMAP:
+ 		{
++			if ((inode->Flags() & INODE_DONT_FREE_SPACE) != 0
++				&& inode->IsDeleted()) {
++				// VisitDirectoryEntry() removed this inode, but left its
++				// blocks to this repair (see _RemoveInvalidNode()): leave
++				// them out of the check bitmap, so that they are freed.
++				break;
++			}
++
+ 			status = _CheckInodeBlocks(inode, NULL);
+ 			if (status != B_OK)
+ 				return status;
+@@ -476,6 +484,13 @@ CheckVisitor::_RemoveInvalidNode(Inode* parent, BPlusTree* tree,
+ 		inode->Node().flags |= HOST_ENDIAN_TO_BFS_INT32(INODE_DONT_FREE_SPACE);
+ 
+ 		status = parent->Remove(transaction, name, NULL, false, true);
++		if (status != B_OK) {
++			// Remove() may fail before the inode is part of the
++			// transaction, so that the abort would not restore its flags.
++			// The inode stays, and keeps its space.
++			inode->Node().flags
++				&= ~HOST_ENDIAN_TO_BFS_INT32(INODE_DONT_FREE_SPACE);
++		}
+ 	} else {
+ 		parent->WriteLockInTransaction(transaction);
+ 
+diff --git a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
+index 9e0b01339a..0fe1fe66e8 100644
+--- a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
+@@ -148,6 +148,14 @@ FileSystemVisitor::Next()
+ 			if (status != B_OK)
+ 				return status;
+ 
++			if (inode->IsDeleted()
++				&& (inode->Flags() & INODE_DONT_FREE_SPACE) != 0) {
++				// VisitDirectoryEntry() removed the entry, and left the
++				// space of the inode to the bitmap repair: its directory
++				// contents and attributes are gone with it.
++				return VisitInode(inode, treeName);
++			}
++
+ 			if (inode->IsContainer() && !inode->IsIndex()) {
+ 				if (_AlreadyPushed(inode->BlockRun())) {
+ 					// Only one entry may refer to a directory; another one
+-- 
+2.56.1.windows.2
+
