@@ -31,3 +31,20 @@ An aborted transaction puts the bitmap back through the block cache and Allocati
 For the rebase with #1718 (bfs-reset, 2026-12-24): report frees where bits change (_FreeNow, ApplyPendingFrees), allocations next to _RecordBatchAllocation(). ApplyPendingFrees() also runs inside AllocateBlocks() when the disk is full; an abort then restores the bits and DiscardPendingFrees() makes the runs pending again; the TransactionAborted() hook drops those notes. Rerun case F after that rebase.
 - t345 (VM 110, x86_64, v1): fix5.zero (6295e52a, real TEST ONLY build): repair exit 1 "Repairing failed: Value too large for defined type", syslog "too many blocks ...", checkfs -c clean. fix5 (0f5ca830) new case X: Test:dup 1000 before, damaged (duplicate node with 125 values), repair with output into the volume exit 0 and clean, checkfs -c clean, Test:dup 1000 after. 0 PANIC.
 - t344 (laptop Dell XPS 15 9560, real hardware, v1 0f5ca830 on kernel 385cee55, md5 loaded): A1, A2, B, D, H, X all clean in the repair and checkfs -c; X twice: Test:dup 1000 after repair. 0 PANIC; stock 3596 restored (kernel b661f318, package a5f9b537, haiku_devel 1, key 38d6f914). v1 only: the laptop reruns v2 with the t347 binary.
+
+2026-12-24 t347 (VM 110 x86_64, stock 3596 + test kernel 385cee55), fix v2 b7649da108:
+- Built inside own snapshot: bfs.fix6 37ecc67d (NoteAllocationChange and
+  NoteTransactionAborted present), bfs.fix6.zero 9c8c937c (TEST ONLY: every
+  change counts as overflow). symcheck OK for all three binaries; md5 of the
+  loaded kernel and bfs matched each package.
+- fix6.zero: repair exits 1, "Repairing failed: Value too large for defined
+  type", syslog "too many blocks were allocated or freed during the check";
+  checkfs -c clean after. The overflow path leaves the bitmap alone.
+- fix6: A1 A2 B D H X F all repair with 0/0/0 and checkfs -c 0/0/0; X brings
+  Test:dup back to 1000 entries. tt292: 23 checks under load all exit 0, the
+  repair after the load and the remount check clean, 0 PANIC.
+- Rolled back: kernel b661f318, key 38d6f914, config 7f4caa3c, no snapshot.
+- Case F did NOT test what it was meant to: 128 KiB stayed free after the
+  64 KiB-block fill, so the 18 KB checkfs output never hit ENOSPC (v1 fix5 was
+  clean on it too). tt341.sh now also fills with bs=2048 (8 KiB free); t349
+  reruns F with v1 and fix6 on VM 110; t348 (32-bit) picks up the new F.
