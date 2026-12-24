@@ -1,0 +1,10 @@
+Network review follow-ups (bfs-reset, claimed in IN-PROGRESS). Branches local, not pushed.
+- tunnel-uninit-delete-sem 06f19c0a1d (#1792 follow-up), on main bac79fed01.
+- net-route-source-followup fbd58c4605 (#1794 follow-up), on main bac79fed01.
+
+2026-12-24 run 1, VBox x86_64 (stock 3596 + test packages: kernel 2444fd6f, stack, tunnel built from bac79fed01; loaded md5 proven; variant md5s differ only where expected: tunnel main 9a5e7c01 vs tun c93612e7, stack main 5de7b8c8 vs route 911fcc22):
+- main: tunmodes (read/poll/write/hold) all return, re-add 0; tunrepro re-add 0; tunstress 300 cycles, 0 failures, /dev/tun 0 left, memory flat. f8routes A-E as for #1794. f9 case G REPRODUCES the bug: "route delete tun/0 default gw 10.2.0.9" (wrong gateway) returned 0 and removed the default route through 10.1.0.2 (1 -> 0). f9 case F did not set up: "ifconfig tun/0 0.0.0.0" leaves 10.1.0.1 (Haiku's ifconfig cannot unconfigure one address) -> new tool setaddr.c (SIOCSIFADDR 0.0.0.0) for the retry.
+- tun: same tunnel tests, all pass (300 cycles, 0 failures). The race itself (reader between the detached check and acquire_sem) is not hit by these tests; the change is from reading (12akakor agreed).
+- route: did NOT boot: "PANIC: did not find any boot partitions" (0 devices) in vfs_mount_boot_file_system, twice (shutdown -r, then reset). The tun boot showed the same panic once and came up after a reset; main booted first time. It happens before any network module loads, so it is not from either change; suspect: main bac79fed01 kernel with the stock 3596 disk drivers (intermittent). Screenshot screen-boot2-route.png. To look at separately (repeat with a stock kernel? with main drivers?).
+Retry queued on VBox after pr-watch (route + main, setaddr case F, up to 3 resets).
+32-bit runs (VM 110 ide1) still to do for both.
