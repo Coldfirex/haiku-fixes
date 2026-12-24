@@ -1,0 +1,133 @@
+21:07:34 === checks
+21:07:35 module base: 6e23531bc7e17e8895009d02c964510c
+21:07:35 module fix: eef9b799eaef97cdb4a78481aa3e2749
+status: stopped
+status: stopped
+`-> current                                             You are here!
+boot: order=ide0
+21:07:41 === VM 101 wire server
+
+2212 ./packetdrill --wire_server --wire_server_dev=ens18
+21:08:08 wire server listening on 8081
+21:08:08 === VM 110 snapshot, serial, boot ide0 (x86_64)
+snapshotting 'drive-ide0' (local-lvm:vm-110-disk-0)
+  WARNING: You have not turned on protection against thin pools running out of space.
+  WARNING: Set activation/thin_pool_autoextend_threshold below 100 to trigger automatic extension of thin pools before they get full.
+  Consider pruning pve VG archive with more than 61 MiB in 8786 files (see archiving settings in lvm.conf).
+  Consider pruning pve VG archive with more than 61 MiB in 8787 files (see archiving settings in lvm.conf).
+  Logical volume "snap_vm-110-disk-0_bfsreset-pdnt" created.
+  WARNING: Sum of all thin volume sizes (496.00 GiB) exceeds the size of thin pool pve/data and the size of whole volume group (<222.57 GiB).
+snapshotting 'drive-ide1' (local-lvm:vm-110-disk-2)
+  WARNING: You have not turned on protection against thin pools running out of space.
+  WARNING: Set activation/thin_pool_autoextend_threshold below 100 to trigger automatic extension of thin pools before they get full.
+  Consider pruning pve VG archive with more than 61 MiB in 8788 files (see archiving settings in lvm.conf).
+  Consider pruning pve VG archive with more than 61 MiB in 8789 files (see archiving settings in lvm.conf).
+  Logical volume "snap_vm-110-disk-2_bfsreset-pdnt" created.
+  WARNING: Sum of all thin volume sizes (576.00 GiB) exceeds the size of thin pool pve/data and the size of whole volume group (<222.57 GiB).
+snapshotting 'drive-sata0' (local-lvm:vm-110-disk-1)
+  WARNING: You have not turned on protection against thin pools running out of space.
+  WARNING: Set activation/thin_pool_autoextend_threshold below 100 to trigger automatic extension of thin pools before they get full.
+  Consider pruning pve VG archive with more than 61 MiB in 8790 files (see archiving settings in lvm.conf).
+  Consider pruning pve VG archive with more than 61 MiB in 8791 files (see archiving settings in lvm.conf).
+  Logical volume "snap_vm-110-disk-1_bfsreset-pdnt" created.
+  WARNING: Sum of all thin volume sizes (580.00 GiB) exceeds the size of thin pool pve/data and the size of whole volume group (<222.57 GiB).
+update VM 110: -args -chardev file,id=serbr,path=/tmp/bfsreset-ser110-nt.log,append=on -serial chardev:serbr
+update VM 110: -boot order=ide0
+21:08:27 up:  03:08:25  up  6:00,  0 users,  load average: 0.08, 0.02, 0.01
+x86_64
+<lan> dev vmbr0 lladdr bc:24:11:dc:46:70 DELAY 
+21:08:27 === client build (nplab be0a3b9 + hf port diff, libpcap_devel copied in)
+[system] Done.
+make=0
+b661f318
+hrev60072+3596 Dec 22 2026 12:1
+-rwxr-xr-x 1 user 197121 1359616 Dec 24 03:08 /boot/home/pd/packetdrill/gtests/net/packetdrill/packetdrill
+21:08:38 tests: 19
+21:08:38 === round base: module into non-packaged, reboot
+6e23531b
+21:09:20 up:  03:09:17  up  0:00,  0 users,  load average: 0.05, 0.01, 0.00
+x86_64
+<lan> dev vmbr0 lladdr bc:24:11:dc:46:70 DELAY 
+15337 0xffffffff8150d000 0xffffffff81534000     0          0 /boot/system/non-packaged/add-ons/kernel/network/stack
+6e23531b
+21:09:21 loaded: 15337 0xffffffff8150d000 0xffffffff81534000 0 0 /boot/system/non-packaged/add-ons/kernel/network/stack 6e23531b 
+21:10:06 base tcp_dup_acks.pkt: tests/bsd/tcp/ack_processing/tcp_dup_acks.pkt:16: runtime error in code: can't find getsockopt to get TCP info rc=1 
+21:10:52 base tcp_partial_ack.pkt: pthread_join: No such process rc=1 
+21:11:38 base blocking-accept.pkt: tests/bsd/tcp/blocking/blocking-accept.pkt:18: error handling packet: live packet field ipv4_total_length: expected: 1500 (0x5dc) vs actual: 1486 (0x5ce) script
+21:12:23 base blocking-read.pkt: tests/bsd/tcp/blocking/blocking-read.pkt:16: error handling packet: (null) rc=1 
+21:13:09 base close-fin.pkt: tests/bsd/tcp/close/close-fin.pkt:16: error handling packet: live packet field tcp_window: expected: 1026 (0x402) vs actual: 255 (0xff) script packet:  0.300000
+21:13:55 base close-read-data-fin.pkt: tests/bsd/tcp/close/close-read-data-fin.pkt:19: error handling packet: live packet field tcp_window: expected: 1026 (0x402) vs actual: 252 (0xfc) script packet:
+21:14:40 base close-unread-data-rst.pkt: tests/bsd/tcp/close/close-unread-data-rst.pkt:19: error handling packet: live packet field tcp_window: expected: 1026 (0x402) vs actual: 252 (0xfc) script packe
+21:15:26 base fr-4pkt-sack-bsd.pkt: rc=0 
+21:16:12 base icmp-all-types.pkt: tests/bsd/tcp/icmp/icmp-all-types.pkt:61: error handling packet: live packet field tcp_window: expected: 1026 (0x402) vs actual: 255 (0xff) script packet:  0.50
+21:16:58 base icmpv6-ra.pkt: bad IPv6 address: 10.99.0.2 rc=1 
+21:17:43 base iw10-base-case.pkt: tests/bsd/tcp/initial_window/iw10-base-case.pkt:15: error handling packet: live packet field ipv4_total_length: expected: 1500 (0x5dc) vs actual: 1486 (0x5ce) s
+21:18:29 base listen-incoming-ack.pkt: rc=0 
+21:19:15 base listen-incoming-no-tcp-flags.pkt: rc=0 
+21:20:01 base listen-incoming-rst.pkt: rc=0 
+21:20:46 base listen-incoming-syn-ack.pkt: rc=0 
+21:21:32 base listen-incoming-syn-rst.pkt: rc=0 
+21:22:18 base udp_bug.pkt: rc=0 
+21:23:06 base udp_client.pkt: HUNG (left after kill: 0)
+21:23:08 wire server not listening (try 1): restarting
+21:24:01 base udp_server.pkt: HUNG (left after kill: 0)
+21:24:04 round base: rc=0 7, hung 2, of 19; syslog PANIC/ASSERT: 0
+21:24:04 === round fix: module into non-packaged, reboot
+eef9b799
+21:24:14 === stopped after round base (perf-scaling: fix module obsolete, skip round 2)
+21:24:14 === cleanup
+21:24:15 serial log 3917 lines
+  Consider pruning pve VG archive with more than 62 MiB in 8806 files (see archiving settings in lvm.conf).
+  Consider pruning pve VG archive with more than 62 MiB in 8807 files (see archiving settings in lvm.conf).
+  Logical volume "vm-110-disk-0" successfully removed.
+  WARNING: You have not turned on protection against thin pools running out of space.
+  WARNING: Set activation/thin_pool_autoextend_threshold below 100 to trigger automatic extension of thin pools before they get full.
+  Consider pruning pve VG archive with more than 62 MiB in 8808 files (see archiving settings in lvm.conf).
+  Consider pruning pve VG archive with more than 62 MiB in 8809 files (see archiving settings in lvm.conf).
+  Logical volume "vm-110-disk-0" created.
+  WARNING: Sum of all thin volume sizes (496.00 GiB) exceeds the size of thin pool pve/data and the size of whole volume group (<222.57 GiB).
+  Consider pruning pve VG archive with more than 62 MiB in 8810 files (see archiving settings in lvm.conf).
+  Logical volume pve/vm-110-disk-0 changed.
+  Consider pruning pve VG archive with more than 62 MiB in 8811 files (see archiving settings in lvm.conf).
+  Consider pruning pve VG archive with more than 62 MiB in 8812 files (see archiving settings in lvm.conf).
+  Logical volume "vm-110-disk-2" successfully removed.
+  WARNING: You have not turned on protection against thin pools running out of space.
+  WARNING: Set activation/thin_pool_autoextend_threshold below 100 to trigger automatic extension of thin pools before they get full.
+  Consider pruning pve VG archive with more than 62 MiB in 8813 files (see archiving settings in lvm.conf).
+  Consider pruning pve VG archive with more than 62 MiB in 8814 files (see archiving settings in lvm.conf).
+  Logical volume "vm-110-disk-2" created.
+  WARNING: Sum of all thin volume sizes (496.00 GiB) exceeds the size of thin pool pve/data and the size of whole volume group (<222.57 GiB).
+  Consider pruning pve VG archive with more than 62 MiB in 8815 files (see archiving settings in lvm.conf).
+  Logical volume pve/vm-110-disk-2 changed.
+  Consider pruning pve VG archive with more than 62 MiB in 8816 files (see archiving settings in lvm.conf).
+  Consider pruning pve VG archive with more than 62 MiB in 8817 files (see archiving settings in lvm.conf).
+  Logical volume "vm-110-disk-1" successfully removed.
+  WARNING: You have not turned on protection against thin pools running out of space.
+  WARNING: Set activation/thin_pool_autoextend_threshold below 100 to trigger automatic extension of thin pools before they get full.
+  Consider pruning pve VG archive with more than 62 MiB in 8818 files (see archiving settings in lvm.conf).
+  Consider pruning pve VG archive with more than 62 MiB in 8819 files (see archiving settings in lvm.conf).
+  Logical volume "vm-110-disk-1" created.
+  WARNING: Sum of all thin volume sizes (496.00 GiB) exceeds the size of thin pool pve/data and the size of whole volume group (<222.57 GiB).
+  Consider pruning pve VG archive with more than 62 MiB in 8820 files (see archiving settings in lvm.conf).
+  Logical volume pve/vm-110-disk-1 changed.
+  Consider pruning pve VG archive with more than 62 MiB in 8821 files (see archiving settings in lvm.conf).
+  Consider pruning pve VG archive with more than 62 MiB in 8822 files (see archiving settings in lvm.conf).
+  Logical volume "snap_vm-110-disk-0_bfsreset-pdnt" successfully removed.
+  Consider pruning pve VG archive with more than 62 MiB in 8823 files (see archiving settings in lvm.conf).
+  Consider pruning pve VG archive with more than 62 MiB in 8824 files (see archiving settings in lvm.conf).
+  Logical volume "snap_vm-110-disk-2_bfsreset-pdnt" successfully removed.
+  Consider pruning pve VG archive with more than 62 MiB in 8825 files (see archiving settings in lvm.conf).
+  Consider pruning pve VG archive with more than 62 MiB in 8826 files (see archiving settings in lvm.conf).
+  Logical volume "snap_vm-110-disk-1_bfsreset-pdnt" successfully removed.
+boot: order=ide0
+status: stopped
+`-> current                                             You are here!
+
+
+tests/bsd/tcp/initial_window/iw10-base-case.pkt:15: error handling packet: live packet field ipv4_total_length: expected: 1500 (0x5dc) vs actual: 1486 (0x5ce)
+script packet:  0.200177 . 1:1461(1460) ack 1
+actual packet:  0.200059 . 1:1447(1446) ack 1 win 65535
+
+status: stopped
+21:24:30 === done
+STOP-DONE
