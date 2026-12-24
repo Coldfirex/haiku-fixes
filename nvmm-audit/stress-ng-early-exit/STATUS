@@ -23,3 +23,26 @@
   write wakes them all. Check with --fifo-readers 1 on both kernels (laptop A/B) and count live readers.
 - Kernels were not copied off VM 110 before rollback; rebuilt compile-only on VBox (v366) for the laptop A/B.
 - 2026-12-24 draft PR opened early (user rule 2026-12-24: drafts for major work in progress): #2050, branch fifo-reader-no-early-hup = b396d9a681. Mark ready (gh pr ready) only after all testing + reviews.
+- 2026-12-24 PONYTAIL AUDIT of #2050 (b396d9a681), read-only, no code changed.
+  Map: kernel FIFO/pipe layer (src/system/kernel/fs/fifo.cpp), used by mkfifo FIFOs and pipe(). Entry points
+  fifo_open -> Inode::Open, fifo_select -> Inode::Select, fifo_close -> Inode::Close/NotifyEndClosed. Shared state:
+  Inode::fWriterGeneration and file_cookie::writer_generation, both written and read only under fChangeLock (Open
+  and Select take the WriteLocker; open_mode is read after taking it). No background jobs. Load: every pipe and FIFO
+  open/poll; the change adds one increment and one compare.
+  Traced: (a) reader opens before any writer: cookie gen 0, poll quiet; writer opens (gen 1) and closes -> HUP,
+  read 0. (b) reader opens while a writer is open: cookie gen-1 -> HUP once that writer leaves, as before. (c) O_RDWR:
+  counts as writer, never HUP while it is open. (d) pipe(): read end first, write end bumps gen -> HUP after the
+  write end closes (fifoeintr check 4). (e) a reader already waiting in poll gets the DISCONNECTED notify from
+  NotifyEndClosed only when the last writer leaves; every such reader opened before or while that writer was
+  open, so its cookie gen differs -- no wrong wakeup, none missed. read() of a non-blocking reader with no writer
+  still returns 0 (#1407); Linux does the same, and poll() quiet + read 0 is also Linux's behaviour.
+  Must fix: none.
+  Should fix: none.
+  Nice to have: (1) Inode::Open now tests "O_WRONLY || O_RDWR" twice (fifo.cpp:842 and :873): one bool writer would
+  do; kept to stay a minimal diff. (2) Select() takes the cookie, Deselect() still takes openMode: harmless
+  asymmetry, Deselect needs only the mode. (3) uint32 generation wraps after 2^32 writer opens of one FIFO: a
+  reader opened before any writer exactly 2^32 opens earlier would miss one HUP; not reachable in practice.
+  Risky logic has an in-tree test (fifo_nonblocking_eof_test.cpp: test_poll_waits_for_writer).
+  Verdict: fine to proceed; no blocking findings.
+  Not checked: 32-bit build/run; real-hardware A/B (t367 running); epoll-style users (none in RenkuOS besides
+  poll/select/wait_for_objects, all through Select()).
