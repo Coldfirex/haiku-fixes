@@ -71,7 +71,9 @@ found nothing; the Stall / "TRB not found" lines come only at plug-in and recove
 Merged so far: #1563, #1592, #1593, #1657, #1717, #1774, #1875. Order of what is left:
 1. Waiting to merge: #1718 r4 (bfs-reset, #1495 merged 2026-12-23), #1779 file-cache-disable-endless-flush (mine).
 2. 2c dropped 2026-12-23 (user decision via bfs-reset): DruSatori's #1855 fixes the same journal panic; bfs-reset
-   rebuilds its extras as a follow-up on #1855 + #1718. Step 3 now waits on #1855 instead of 2c.
+   rebuilds its extras as a follow-up: #1962 (stacked on #1855 + #1718; hf submitted/bfs-journal-ioerror),
+   commit 1 removes the "no space in log after sync" panic seen on USB pulls. Step 3 waits on #1855; test on
+   #1855 + #1962 so the pull run is free of that panic (all 3 apply on #1962 head a67dfa09fe, checked 2026-12-23).
 3. Then mine: io-scheduler-notifier-teardown, usb-disk-removed-request, vfs-unmount-root-ref (reviewed, PR.md drafted,
    x86_64/32-bit/laptop USB pulls done; all 3 apply on main f3caf70166 + #1855 d4fd6c1a37, checked 2026-12-23).
    When #1855 merges: rebase, one emulated-USB pull run (VM 110) + 32-bit on top of it, then submit, each PR naming
