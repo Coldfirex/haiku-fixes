@@ -7,3 +7,13 @@ State: 2026-12-16, OPEN, seen once on the laptop (x86_64, build 2419, mounted bo
 Guess: blocks allocated during the check (the log file, the system log) are missing in the bitmap the repair writes back.
 To do: reproduce on a scratch disk (append to a file during a repair), read WriteBackCheckBitmap()/_CheckAllocated(), check main.
 Until fixed: send checkfs output elsewhere, always check again after a repair, restart when it was clean.
+
+## 2026-12-24 fix written: bfs-repair-growing-files a87b746e72 (on #1959 befd6fcdfa, now in main)
+Cause: a check locks the journal and the block allocator, but both locks are recursive, so the checking thread itself can still allocate. When checkfs writes its output to the checked volume, the file grows after it was visited; the repair writes back a bitmap without those blocks. Other threads wait for the check (an appending process during the check left the volume clean).
+Fix: while the bitmap pass runs, the block allocator reports the runs the checking thread allocates or frees (AllocateBlocks, AllocateBlockRun, Free) to the CheckVisitor (up to 256; more -> the check is incomplete, #1959's mechanism, the bitmap is not written). WriteBackCheckBitmap() gives them their current state before it counts and writes. SetCheckingThread() now also at BFS_IOCTL_START_CHECKING, not only at the first CHECK_NEXT_NODE.
+t341 (VM 110, x86_64 stock 3596 + kernel 385cee55 (f3caf70166), each bfs md5 loaded; 512 MiB image, 30000 empty files; after each repair checkfs -c, full output kept):
+- bfs.fix4 = #1959 without the fix (941fec5b): A1/A2 (output into the volume) repair "32 blocks could be freed", then checkfs -c "9 blocks not allocated" and "18446744073709551593 blocks could be freed" (exit 0). B/D/H (output elsewhere, a writer appending 8 MB meanwhile, empty volume): clean.
+- bfs.fix5 = the fix (0f5ca830, 0 warnings): A1, A2, B, D, H all clean (0/0/0 in the repair and in checkfs -c). tt292 (stress-ng hdd/revio/filerace/dentry 8 min, checkfs -c every 20 s): 23 checks, all exit 0, 0 not allocated, repair after the load and the remount check clean, 0 PANIC.
+- bfs.fix5.small (limit 2, TEST ONLY): A1 clean, but the limit was not reached (checkfs output needs fewer than 3 runs), so the overflow path is still to be tested (t342: the limit check always true).
+- Case X (index rebuild with output into the volume) did not run in t341: a test script bug (mount point missing after the remount), the same on fix4. Fixed for t342.
+Next: t342 (overflow + X, VM 110), t343 (32-bit, VM 109), laptop, reviews, PR.
