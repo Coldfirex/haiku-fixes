@@ -170,3 +170,24 @@ To go in the PR text's #1718 note.
   exit 0 clean, PANIC 0. TEST ONLY v3inj (bfs 96b863dc, unbuffered add-on ce0d7774): injection fired (9+0), repair
   exit 0, checkfs -c clean. Serial PANIC/ASSERT 0. 32-bit done; laptop (t372, v3.1 bfs 2efdd479 / inj 795b55cb on
   main kernel 1977ca2c) queued after t367.
+- 2026-12-24 t372 (laptop, stock 3596 + main kernel 1977ca2c, v3.1 bfs 2efdd479; TEST ONLY inj 795b55cb + add-on 4e32a70d):
+  all tt341 cases repair exit 0 (case X shows the planted "Test:dup ... invalid b+tree", rebuilt), checkfs -c exit 0
+  clean after every case, PANIC 0; injection fired (9+0), repair exit 0, checkfs -c clean. Stock restored (kernel
+  b661f318, pkg a5f9b537, devel 1, key ok). ALL TESTING DONE: x86_64 VM (t369), 32-bit VM (t370), laptop (t372).
+- 2026-12-24 COMPLETENESS REVIEW v3.1 (edf6c79abd): siblings: checkfs exists only in bfs; all bitmap writers traced
+  (see the ponytail audit). Error paths: _ApplyChangedRuns takes no lock and allocates nothing; on a CheckBlocks I/O
+  error it returns before the write-back, WriteBackCheckBitmap returns it, the ioctl stores it in Control().status
+  and the index pass is not started (kernel_interface.cpp:791-796) -- the half-updated check bitmap is never
+  written. Locks: called with the allocator lock (recursive) held by the check; NoteChangedRun runs under the same
+  lock from the allocator. Runs noted only on the success paths of AllocateBlocks/AllocateBlockRun/Free, after the
+  allocator validated them, so on-disk run values reach _ApplyChangedRuns only after that check. 32/64-bit: block
+  math in off_t, counts int32 (max 256), tested on x86_gcc2h. Style: 80 columns, tabs, tree comment style.
+  Comments match the code (the "allocates" wording now says "allocates or frees").
+- 2026-12-24 REVIEW.md pass (#2049): 1.1 Signed-off-by yes; 1.2 Assisted-by yes; 1.3 no foreign code; 1.4 "How this
+  was tested" yes; 1.5 summary yes. 2: 5 files +141 -1, under 400. 3/4: filesystem write path = high risk: needs 2
+  approvals, real hardware (laptop t372 yes), stress run (tt341 incl. case D with a concurrent appender + fault
+  injection), revert plan yes. Tier 1: x86_64 and x86_gcc2h both tested. 9: error paths, locks, lifetimes (fixed
+  array in the visitor), bounded buffer (256, FATAL + incomplete on overflow), off_t widths, endianness (same
+  HOST_ENDIAN_TO_BFS_INT32 as the set helper), no public ABI, tree idioms -- nothing found. Dupcheck: only my own
+  BFS PRs (#1718/#2010 coordinated, #1962/#1680 other functions) and #1770 (imports; bfs_remove_vnode only).
+  Ready to mark ready for review.
