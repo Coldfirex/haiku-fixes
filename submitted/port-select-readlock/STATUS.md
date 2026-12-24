@@ -17,7 +17,7 @@ whole team (they read-lock it), and two pollers serialize each other.
 - Hand placement: RenkuOS's io_context has first_free_fd, so the new field is placed by hand. 22 +, 6 -.
 
 ## Overlaps
-- #1801 (mine, vfs-deselect-disconnected): same functions, compatible; whichever merges second rebases.
+- #1801 (bfs-reset's, vfs-deselect-disconnected): same functions, compatible; whichever merges second rebases.
 - #1953 (vfs.cpp, advisory locks) and #1869 (fd.cpp/vfs.cpp, empty I/O vectors): different hunks. No open PR touches vfs.h.
 
 ## Tests (kernel only swapped: copy of the stock haiku package, kernel md5 of the running system checked)
@@ -102,7 +102,7 @@ No panic/assert in any syslog. Machines back to stock after (VM rollbacks; lapto
 
 ## Duplicate check, 2026-12-24
 Open PRs on fd.cpp, vfs.cpp, vfs.h: #1916 (merges clean), #1770 (conflict only in PluginManager.cpp, unrelated), #1801
-(mine, same function: whichever merges second rebases). Search for select_fd/deselect_fd/select_infos: only #1801 and
+(bfs-reset's, same function: whichever merges second rebases; told bfs-reset). Search for select_fd/deselect_fd/select_infos: only #1801 and
 merged #1558 (different change). Merges clean with main 656e11cb20.
 
 ## SUBMITTED 2026-12-24 as RenkuOS/Source#2013 (Coldfirex:port-select-readlock, a41938d225)

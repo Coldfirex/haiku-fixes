@@ -12,7 +12,7 @@ io_context is in the private kernel header vfs.h, and no add-on uses it, so the 
 
 Found while looking for kernel scaling bottlenecks, then measured with a small test (polcontend: N threads pread() one byte from /dev/zero in a loop, while one thread polls 64 idle pipes with timeout 0). No standard applies: POSIX says nothing about how poll() and read() share locks. Linux and FreeBSD do not take a table-wide write lock in poll(): Linux looks up each descriptor under RCU and queues on the file's own wait queue, and FreeBSD looks up descriptors without a lock (fget_unlocked) and keeps select records per thread. air/OS fixed it on 2026-11-27 with this change.
 
-Related: #1801 (mine) changes deselect handling for disconnected descriptors in the same two functions. The changes work together; whichever merges second needs a small rebase.
+Related: #1801 changes deselect handling for disconnected descriptors in the same two functions. The changes work together; whichever merges second needs a small rebase.
 
 ## Revert plan
 
