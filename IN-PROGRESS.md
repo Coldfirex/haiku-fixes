@@ -184,10 +184,16 @@ Seen in the FAT soak of vfs-notifier-vnode-free on VM 108 (control build). Not f
 ## block_cache: ASSERT CanBeWritten() reusing an unused dirty block (owner perf-scaling)
 MERGED 2026-12-24 as #1933 (8c395cb2; hf merged/block-cache-unused-write-assert/, 560c696aa5 on main 2ee28948ca).
 Merged with 12akakor's approval. Follow-up PROMISED in the PR (2026-12-24): written block back at the head of the unused list + cost of walking dirty blocks in low memory. USER 2026-12-24 agreed: separate follow-up PR, not folded into #1933; work on it starts now (branch block-cache-unused-followup, stacked on #1933) so it is tested and ready when #1933 merges. Owner perf-scaling.
+Follow-up branch block-cache-unused-followup (64fad6cea0 on main e23bb95155). x86_64 A/B on VM 108 (stress-ng revio on FAT + /boot, 4 runs) was INCONCLUSIVE: the test counters show 'unused written 0' in every run (only clean unused blocks freed). revio writes file data through the file cache, so the block cache's dirty-unused path never ran. Next: a metadata-churn workload (many creates/renames/unlinks on FAT and BFS) under memory pressure, which must show unused written > 0 before the A/B counts. 32-bit revio run on VM 109 still running for completeness.
 
 ## BFS: open() of a name being unlinked fails with a rare B_ERROR (EBUSY/B_BAD_DATA fixed by #1738, merged 2026-12-23)
 Owner: bfs-reset. EBUSY/B_BAD_DATA (stale entry cache hits, cerace.c) are fixed by #1738 (merged 2026-12-23, merged/vfs-entry-cache-stale-hit).
 Still open: about 1 open() per 20 million operations fails with B_ERROR that no kernel B_ERROR path logged (bfs-create-entry-cache/STATUS run 8).
+
+## stress-ng revio: ftruncate() fails with EINTR at the end of a run (owner perf-scaling, stress-ng part; RenkuOS part unclaimed)
+Found 2026-12-24 in the #1933 follow-up A/B (VM 108, stock 3596 userland, base and fix kernels alike): 'revio: ftruncate failed, errno=B_INTERRUPTED (EINTR)' in 3 of 4 runs, both instances of one stress-ng together. alan-6b (nvmm-audit) traced it: the end-of-run SIGALRM is caught, and POSIX allows EINTR from ftruncate() then, so it's not their signal-ignored-no-eintr fix.
+(1) stress-ng: stress-revio treats EINTR as a failure instead of checking stress_continue(). Stress-ng batch item, perf-scaling, not started.
+(2) RenkuOS: truncate on FAT/BFS waits interruptibly where Linux doesn't; which wait is unknown. UNCLAIMED. Next: a timestamped revio run to confirm the failures come at time = -t.
 
 ## pwrite() returns a short count when the file is cut by open(O_TRUNC) during the write: MERGED 2026-12-24 as #1788 (fa59c361; #1658 merged 2026-12-22)
 ftruncate() case: #1658. open(O_TRUNC): #1788 (hf merged/bfs-open-trunc-gaplock), 32-bit, x86_64 and laptop 0 short writes. Merged 2026-12-24.
