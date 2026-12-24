@@ -7,6 +7,8 @@
  * 2. A reader that opens a FIFO O_RDONLY | O_NONBLOCK before any writer
  *    has opened it: poll() for POLLIN must not report anything (Linux,
  *    FreeBSD); RenkuOS reports POLLHUP and read() returns 0 (EOF).
+ * 3. and 4. must keep working: POLLHUP for a reader once its writer left,
+ *    for a FIFO and for pipe().
  */
 #include <errno.h>
 #include <fcntl.h>
@@ -97,5 +99,43 @@ main(void)
 	}
 	close(fd);
 	unlink(path);
+	/* 3: reader opened while a writer is open: POLLHUP once it leaves */
+	snprintf(path, sizeof(path), "/tmp/fifoeintr-%d-3", (int)getpid());
+	unlink(path);
+	mkfifo(path, 0600);
+	fd = open(path, O_RDONLY | O_NONBLOCK);
+	int w = open(path, O_WRONLY | O_NONBLOCK);
+	int fd2 = open(path, O_RDONLY | O_NONBLOCK);
+	close(w);
+	struct pollfd p3 = { fd2, POLLIN, 0 };
+	n = poll(&p3, 1, 200);
+	if (w >= 0 && n == 1 && (p3.revents & POLLHUP) != 0) {
+		printf("check 3: OK, POLLHUP after the writer left\n");
+	} else {
+		printf("check 3: FAIL, writer fd %d, poll %d revents 0x%x\n", w, n,
+			p3.revents);
+		bad = 1;
+	}
+	close(fd2);
+	close(fd);
+	unlink(path);
+
+	/* 4: pipe(): POLLHUP on the read end once the write end is closed */
+	int pfd[2];
+	if (pipe(pfd) == 0) {
+		struct pollfd p4 = { pfd[0], POLLIN, 0 };
+		int before = poll(&p4, 1, 0);
+		close(pfd[1]);
+		p4.revents = 0;
+		n = poll(&p4, 1, 200);
+		if (before == 0 && n == 1 && (p4.revents & POLLHUP) != 0) {
+			printf("check 4: OK, pipe read end quiet, then POLLHUP\n");
+		} else {
+			printf("check 4: FAIL, poll before %d, after %d revents 0x%x\n",
+				before, n, p4.revents);
+			bad = 1;
+		}
+		close(pfd[0]);
+	}
 	return bad;
 }

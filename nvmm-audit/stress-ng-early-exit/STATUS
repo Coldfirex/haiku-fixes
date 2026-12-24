@@ -1,0 +1,13 @@
+# stress-ng early exit: fix A, fifo-reader-no-early-hup (nvmm-audit, alan-be)
+- 2026-12-24 local commit b396d9a681 on main bac79fed01 (not pushed): kernel/fifo.cpp counts writer opens
+  (fWriterGeneration); a reader's file_cookie keeps the count it saw (one less if a writer was open); Select()
+  reports B_SELECT_DISCONNECTED only when no writer AND the count moved (Linux pipe_poll w_counter, FreeBSD
+  pipe_wgen). read() unchanged (#1407: 0 with no writer). fifo_nonblocking_eof_test (idumych, #1407): new check
+  test_poll_waits_for_writer; its old poll check is "(revents & POLLHUP) == 0 || read == 0", still holds;
+  stale comment reworded. Only caller of Open()/Select() is fifo_open()/fifo_select() (pipe() goes through them).
+- Duplicate search: RenkuOS open/merged PRs (fifo EINTR/POLLHUP/open interrupted/select disconnected), main and
+  haiku/master fifo.cpp history, R5OS/AirOS: none. Haiku has the same Select() code.
+- Evidence: fifoeintr.c (checks 1-2 fail on stock 3596 laptop 3/3; 3-4 are regression checks), strace-hit.txt.
+- Queued: t364 VM 110 x86_64 (kernel.main vs kernel.fix: first stress-ng run after boot, fifoeintr, eoftest,
+  stress-ng fifo/pipe/poll). Then laptop A/B 30+30 boots, VM 109 32-bit, reviews (completeness, REVIEW.md).
+- Fix B (signal-ignored-no-eintr) is separate: fifoeintr check 1 stays failing with fix A alone.
