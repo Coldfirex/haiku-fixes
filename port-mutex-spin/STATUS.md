@@ -62,8 +62,34 @@ stress-ng mmap, fork, pthread, 8 workers, 30 s, --verify: all passed on both. No
 either syslog (the 16 counted are the 09:07 stress-ng --close crashes of an earlier run, before these boots).
 Same shape as on VBox: 2 threads gain most; area/port at 4-8 threads stay flat (rw_lock-bound, efabfee08d).
 
+### VM 110, x86_64, 8 vCPUs (shared Proxmox host), same level-1 packages (2026-12-24)
+Own snapshot, cores 2 -> 8 for the run, each package installed + reboot, kernel md5 checked (ad284897 / 5167788b),
+rolled back after (cores 2, stock 3596). evidence/vm110-8vcpu-kdl1-ab.txt (5 s runs, mean of 3):
+
+| mtxbench | base | fix | |
+|---|---|---|---|
+| fault 1 thread (MiB/s) | 2391 | 2356 | 0.99x |
+| fault 2 threads | 154 | 2863 | 18.6x |
+| fault 4 threads | 132 | 3297 | 25x |
+| fault 8 threads | 128 | 2932 | 23x |
+| stat 1/2/4/8 threads (ops/s) | 1.08M/833k/887k/953k | 1.01M/839k/881k/993k | ~1x |
+| area 1/2 threads (ops/s) | 705k/31.4k | 716k/33.7k | 1.02x/1.07x |
+| area 4/8 threads | 27.0k/25.8k | 27.1k/23.2k | 1.00x/0.90x (8: noisy, 20.9k-25.7k) |
+| port 1 thread (ops/s) | 1.04M | 1.14M | 1.10x |
+| port 2 threads | 24.2k | 108k | 4.5x |
+| port 4 threads | 19.1k | 16.2k | **0.85x** |
+| port 8 threads | 18.4k | 16.8k | **0.91x** |
+
+stress-ng mmap, vm, fork, malloc, pthread, dir (and others), 8 workers, 45 s, --verify: all 19 runs passed on both;
+no panic/assert/debugger line.
+
+**Slower case (reviews-weigh-speed-costs):** port create/delete with 4 and 8 threads is 12-15% slower with the fix in
+both clean runs on this VM (run 3 noisy on both kernels), and VBox showed the same (port 4 threads 9.9k -> 8.1k). On
+real hardware (laptop, 8 CPUs) port 4/8 threads are flat (149k/157k both). Likely cause (not measured): spinning on
+virtual CPUs, where the lock holder's vCPU can be descheduled by the host while others spin. Must be stated in the PR
+with the numbers; check whether air/OS saw it, and consider measuring on VM 110 with the spin limit lowered.
+
 ### To do
-- 8 vCPUs on VM 110 (queued).
 - 32-bit (VM 109): x86_gcc2 hybrid haiku package at level 1, base + fix.
 - Soak (team creation/exit, fork, VM pressure), as #96 found a mutex_destroy() use-after-free in team exit.
 - Completeness review, REVIEW.md pass, dupcheck, PR.md with revert plan.
