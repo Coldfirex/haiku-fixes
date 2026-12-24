@@ -1,0 +1,59 @@
+stock kernel b661f318
+helpers built
+bac79fed01 Merge pull request #1773 from Coldfirex/fat-sync-comment
+base: spinlock marker 0, O_DISCONNECTED uses 5
+jam 0 19:39
+348e81fdb2 kernel: poll() and select() no longer write-lock the descriptor table
+fix: spinlock marker 3, O_DISCONNECTED uses 6
+jam 0 19:40
+BUILT base kernel 2a3c3217
+BUILT fix kernel 63e30e13
+== base: running kernel 2a3c3217 (want 2a3c3217)
+polcontend poll: poll   readers 4 pipes 64: 4.86 M reads/s, 70 polls/s
+polcontend poll: poll   readers 4 pipes 64: 4.90 M reads/s, 71 polls/s
+polcontend poll: poll   readers 4 pipes 64: 4.43 M reads/s, 71 polls/s
+polcontend select: select readers 4 pipes 64: 4.41 M reads/s, 60 selects/s
+polcontend select: select readers 4 pipes 64: 4.09 M reads/s, 62 selects/s
+polcontend select: select readers 4 pipes 64: 4.25 M reads/s, 58 selects/s
+stress-ng: metrc: [480] stressor       bogo ops real time  usr time  sys time   bogo ops/s     bogo ops/s
+stress-ng: metrc: [480]                           (secs)    (secs)    (secs)   (real time) (usr+sys time)
+stress-ng: metrc: [480] poll            2374096     60.02      2.75     40.76     39555.92       54555.58
+stress-ng: metrc: [480] pipe           16192023     60.02      3.46     30.24    269771.88      480591.76
+stress-ng: metrc: [480] dup              387976     59.89      1.03      5.03      6478.68       63945.33
+stress-ng: metrc: [480] fd-fork             208     59.80      0.68      7.04         3.48          26.95
+stress-ng: metrc: [480] sock                363     59.90      0.25      5.53         6.06          62.89
+stress-ng: info:  [480] passed: 16: poll (4) pipe (4) dup (4) fd-fork (2) sock (2)
+stress-ng: info:  [480] failed: 0
+stress-ng rc 0
+checkfs exit=0
+failures: 0
+checkfs rc=0
+failures: 0
+panic|assert|debugger lines: 0
+== fix: running kernel 63e30e13 (want 63e30e13)
+polcontend poll: poll   readers 4 pipes 64: 7.28 M reads/s, 1425 polls/s
+polcontend poll: poll   readers 4 pipes 64: 7.29 M reads/s, 1170 polls/s
+polcontend poll: poll   readers 4 pipes 64: 6.89 M reads/s, 1451 polls/s
+polcontend select: select readers 4 pipes 64: 7.29 M reads/s, 1414 selects/s
+polcontend select: select readers 4 pipes 64: 7.49 M reads/s, 1152 selects/s
+polcontend select: select readers 4 pipes 64: 7.29 M reads/s, 1164 selects/s
+stress-ng: metrc: [477] stressor       bogo ops real time  usr time  sys time   bogo ops/s     bogo ops/s
+stress-ng: metrc: [477]                           (secs)    (secs)    (secs)   (real time) (usr+sys time)
+stress-ng: metrc: [477] poll             100854     59.99      0.40      8.56      1681.24       11253.60
+stress-ng: metrc: [477] pipe           24025337     60.00      5.29     41.71    400416.29      511139.71
+stress-ng: metrc: [477] dup              277775     59.90      1.02      5.19      4637.64       44770.78
+stress-ng: metrc: [477] fd-fork             256     60.30      0.50      4.83         4.25          47.97
+stress-ng: metrc: [477] sock               2922     59.87      0.68     11.28        48.80         244.33
+stress-ng: info:  [477] passed: 16: poll (4) pipe (4) dup (4) fd-fork (2) sock (2)
+stress-ng: info:  [477] failed: 0
+stress-ng rc 0
+checkfs exit=0
+failures: 0
+checkfs rc=0
+failures: 0
+panic|assert|debugger lines: 0
+== end: base + fix tested (2/2 stress-ng rc 0, 4/4 f5stress+kqtest clean)
+rolled back
+args restored
+0
+after: b661f318 0  (stock b661f318)

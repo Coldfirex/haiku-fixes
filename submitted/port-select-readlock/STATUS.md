@@ -119,3 +119,13 @@ disconnect_fd() and the kept check. +24/-6, 80 columns.
 NOT PUSHED YET: retest first (kernel from the rebased branch on main; polcontend; stress-ng poll/pipe/dup/fd-fork/sock
 mix; #1801's disconnect reproducer from packetdrill/STATUS F5; x86_64 and x86_gcc2), then force-push with lease from
 a41938d225 and tell pr-watch.
+
+## Retest of the rebased head 348e81fdb2, x86_64 (VM 108, 2 vCPU, stock 3596 userland), 2026-12-24
+Kernels built from main bac79fed01 (base) and 348e81fdb2 (fix); loaded kernel md5 checked against each build. evidence/rebased-vm108-x86_64-retest.txt:
+polcontend 4 readers x 64 pipes: poll 70 -> ~1,350 polls/s, select 60 -> ~1,240 selects/s (reads/s 4.7 M -> 7.2 M). stress-ng poll/pipe/dup/fd-fork/sock 60 s --verify (no fifo:
+alan-6b's early-stop bug): passed on both. #1801's f5stress (30 forced unmounts under poll) and kqtest (exit/exec, 10 cycles): failures 0, checkfs 0 on both.
+No panic/assert lines.
+The mix showed poll bogo ops 2.37 M (base) vs 0.10 M (fix). Rerun (evidence/rebased-vm108-x86_64-poll-mix-rerun.txt), poll alone and the mix twice each per kernel:
+poll alone base 8.34/7.26 M, fix 8.58/6.95 M; mix base 2.47 M then 0.12 M, fix 2.70 M then 0.09 M; poll+pipe 30 s base 1.77 M then 0.06 M, fix 1.80 M then 0.06 M.
+The drop is a bimodal stress-ng scheduling state in the mix that the base kernel shows equally; not caused by the patch.
+Pending: the same retest on VM 109 (x86_gcc2), then force-push.
