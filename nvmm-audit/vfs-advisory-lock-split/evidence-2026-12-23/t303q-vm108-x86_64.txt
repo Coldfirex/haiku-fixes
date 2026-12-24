@@ -1,0 +1,83 @@
+snapshotting 'drive-ide0' (local-lvm:vm-108-disk-0)
+  Logical volume "snap_vm-108-disk-0_nvmm303q-claude" created.
+snapshotting 'drive-sata0' (local-lvm:vm-108-disk-1)
+  Logical volume "snap_vm-108-disk-1_nvmm303q-claude" created.
+update VM 108: -args -drive file=/var/lib/vz/images/108/nvme-test.raw,if=none,id=nvmtest,format=raw -device nvme,serial=nvmtest01,drive=nvmtest -chardev file,id=ser303,path=/tmp/nvmm303q-ser108.log,append=on -serial chardev:ser303
+compiled
+copied
+A reboot is necessary to complete the installation process.
+main: LOADED 86475344
+== main round 1
+kernel 86475344
+unlock   0 len 100 (set 0 0): .......... want .......... ok
+unlock  50 len  50 (set 0 0): XXXXX..... want XXXXX..... ok
+unlock   0 len  50 (set 0 0): .....XXXXX want .....XXXXX ok
+unlock  40 len  20 (set 0 0): XXXX...... want XXXX..XXXX WRONG
+unlock   0 len   0 (set 0 0): .......... want .......... ok
+parent read lock 0-99: 0
+F_GETLK read 10-19: F_RDLCK (want F_UNLCK) WRONG
+F_SETLK read 10-19: 0 (want 0)
+F_GETLK write 50-59: F_RDLCK (want F_RDLCK) ok
+stress-ng exit 0
+stress-ng: info:  [455] passed: 6: fcntl (2) lockf (2) flock (2)
+stress-ng: info:  [455] failed: 0
+syslog PANIC/ASSERT: 0
+TT303END
+== main round 2
+kernel 86475344
+unlock   0 len 100 (set 0 0): .......... want .......... ok
+unlock  50 len  50 (set 0 0): XXXXX..... want XXXXX..... ok
+unlock   0 len  50 (set 0 0): .....XXXXX want .....XXXXX ok
+unlock  40 len  20 (set 0 0): XXXX...... want XXXX..XXXX WRONG
+unlock   0 len   0 (set 0 0): .......... want .......... ok
+parent read lock 0-99: 0
+F_GETLK read 10-19: F_RDLCK (want F_UNLCK) WRONG
+F_SETLK read 10-19: 0 (want 0)
+F_GETLK write 50-59: F_RDLCK (want F_RDLCK) ok
+stress-ng exit 0
+stress-ng: info:  [524] passed: 6: fcntl (2) lockf (2) flock (2)
+stress-ng: info:  [524] failed: 0
+syslog PANIC/ASSERT: 0
+TT303END
+A reboot is necessary to complete the installation process.
+lk: LOADED e22c3347
+== lk round 1
+kernel e22c3347
+unlock   0 len 100 (set 0 0): .......... want .......... ok
+unlock  50 len  50 (set 0 0): XXXXX..... want XXXXX..... ok
+unlock   0 len  50 (set 0 0): .....XXXXX want .....XXXXX ok
+unlock  40 len  20 (set 0 0): XXXX..XXXX want XXXX..XXXX ok
+unlock   0 len   0 (set 0 0): .......... want .......... ok
+parent read lock 0-99: 0
+F_GETLK read 10-19: F_UNLCK (want F_UNLCK) ok
+F_SETLK read 10-19: 0 (want 0)
+F_GETLK write 50-59: F_RDLCK (want F_RDLCK) ok
+stress-ng exit 0
+stress-ng: info:  [454] passed: 6: fcntl (2) lockf (2) flock (2)
+stress-ng: info:  [454] failed: 0
+syslog PANIC/ASSERT: 0
+TT303END
+== lk round 2
+kernel e22c3347
+unlock   0 len 100 (set 0 0): .......... want .......... ok
+unlock  50 len  50 (set 0 0): XXXXX..... want XXXXX..... ok
+unlock   0 len  50 (set 0 0): .....XXXXX want .....XXXXX ok
+unlock  40 len  20 (set 0 0): XXXX..XXXX want XXXX..XXXX ok
+unlock   0 len   0 (set 0 0): .......... want .......... ok
+parent read lock 0-99: 0
+F_GETLK read 10-19: F_UNLCK (want F_UNLCK) ok
+F_SETLK read 10-19: 0 (want 0)
+F_GETLK write 50-59: F_RDLCK (want F_RDLCK) ok
+stress-ng exit 0
+stress-ng: info:  [523] passed: 6: fcntl (2) lockf (2) flock (2)
+stress-ng: info:  [523] failed: 0
+syslog PANIC/ASSERT: 0
+TT303END
+serial PANIC/ASSERT: 0
+== 17:48:41 rollback (t303q done)
+  Logical volume pve/vm-108-disk-1 changed.
+  Logical volume "snap_vm-108-disk-1_nvmm303q-claude" successfully removed.
+after rollback: kernel b661f318 (want b661f318), snapshot left 0, config c6ad459a (want c6ad459a), files left 0, status: running
+key file after rollback: 38d6f914 (want 38d6f914)
+T303QEND
+DONE

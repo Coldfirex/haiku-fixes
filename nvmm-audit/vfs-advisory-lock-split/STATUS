@@ -1,0 +1,13 @@
+vfs-advisory-lock-split (nvmm-audit, 2026-12-23): two POSIX lock bugs in vfs.cpp.
+Commits (branch vfs-advisory-lock-split on main e9177c259c): 2fc99fda46 (split keeps upper part),
+2d98ea4627 (F_GETLK read vs read). Patches here.
+Duplicate check: RenkuOS open PRs touching vfs.cpp (#1916, #1869, #1801, #1770) don't touch the lock code;
+merged: none; Haiku master + air/OS: both bugs present; R5OS distro kernel: first fixed, second present.
+Completeness: no other implementation of the split (acquire never merges; release's cut-start/cut-end
+branches are right); nfs4's test_lock goes to the server (LOCKT), not this code. secondLock is still
+filled and added under the locking's lock; the B_NO_MEMORY path returns before any change, as before.
+off_t is 64-bit on both architectures. 80 columns. Comments accurate.
+Tests: t303q (VM 108 x86_64): without both bugs 2/2 rounds, with fixed 2/2, stress-ng passed both.
+t304 (laptop): the same. t305q (VM 109 32-bit): pending.
+REVIEW.md: kernel = high-risk (§4): 2 approvals, real hardware (laptop done) + stress (stress-ng
+fcntl/lockf/flock --verify) + revert plan (in PR.md). §1 trailers OK; §2 size 2 small commits; §9 no issues.

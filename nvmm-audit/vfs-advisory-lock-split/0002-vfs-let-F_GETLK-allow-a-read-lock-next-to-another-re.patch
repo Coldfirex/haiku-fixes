@@ -1,0 +1,46 @@
+From 2d98ea462738032ffe736ec62df1f06d94d3d880 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 23 Dec 2026 17:32:53 -0600
+Subject: [PATCH 2/2] vfs: let F_GETLK allow a read lock next to another read
+ lock
+
+test_advisory_lock() set the caller's lock type to F_UNLCK before it
+looked at it, so the check for a shared request was never true: asked
+whether a read lock could be placed where another team holds a read
+lock, F_GETLK answered F_RDLCK, while F_SETLK then granted the lock.
+POSIX says F_GETLK returns F_UNLCK when the lock could be placed.
+
+Keep the requested type before overwriting it.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/fs/vfs.cpp | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/src/system/kernel/fs/vfs.cpp b/src/system/kernel/fs/vfs.cpp
+index a496915f26..d4aa9f43f2 100644
+--- a/src/system/kernel/fs/vfs.cpp
++++ b/src/system/kernel/fs/vfs.cpp
+@@ -1722,6 +1722,9 @@ advisory_lock_intersects(struct advisory_lock* lock, struct flock* flock)
+ static status_t
+ test_advisory_lock(struct vnode* vnode, struct flock* flock)
+ {
++	// the type asked for decides what collides; F_UNLCK is the answer if
++	// nothing does
++	const bool shared = flock->l_type == F_RDLCK;
+ 	flock->l_type = F_UNLCK;
+ 
+ 	struct advisory_locking* locking = get_advisory_locking(vnode);
+@@ -1736,7 +1739,7 @@ test_advisory_lock(struct vnode* vnode, struct flock* flock)
+ 
+ 		 if (lock->team != team && advisory_lock_intersects(lock, flock)) {
+ 			// locks do overlap
+-			if (flock->l_type != F_RDLCK || !lock->shared) {
++			if (!shared || !lock->shared) {
+ 				// collision
+ 				flock->l_type = lock->shared ? F_RDLCK : F_WRLCK;
+ 				flock->l_whence = SEEK_SET;
+-- 
+2.56.1.windows.2
+

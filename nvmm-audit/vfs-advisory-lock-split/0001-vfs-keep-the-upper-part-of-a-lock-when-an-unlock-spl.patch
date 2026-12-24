@@ -1,0 +1,48 @@
+From 2fc99fda46243486a365f9ce16353a70690de2b4 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 23 Dec 2026 17:32:26 -0600
+Subject: [PATCH 1/2] vfs: keep the upper part of a lock when an unlock splits
+ it
+
+Unlocking a range in the middle of a POSIX lock divides the lock in two.
+release_advisory_lock() cut the first part before it copied the old end
+into the second part, so the second part got an end below its start and
+never matched anything: after locking bytes 0-99 and unlocking 40-59,
+another process could lock 60-99. POSIX requires the remaining parts to
+stay locked.
+
+Take the end for the second part before cutting the first.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/fs/vfs.cpp | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/src/system/kernel/fs/vfs.cpp b/src/system/kernel/fs/vfs.cpp
+index cf45d95ef6..a496915f26 100644
+--- a/src/system/kernel/fs/vfs.cpp
++++ b/src/system/kernel/fs/vfs.cpp
+@@ -1805,16 +1805,17 @@ release_advisory_lock(struct vnode* vnode, struct io_context* context,
+ 					return B_NO_MEMORY;
+ 				}
+ 
+-				lock->end = flock->l_start - 1;
+-
+ 				secondLock->bound_to = context;
+ 				secondLock->team = lock->team;
+ 				secondLock->session = lock->session;
+ 				// values must already be normalized when getting here
+ 				secondLock->start = flock->l_start + flock->l_len;
++				// the second part keeps the old end, so take it before the cut
+ 				secondLock->end = lock->end;
+ 				secondLock->shared = lock->shared;
+ 
++				lock->end = flock->l_start - 1;
++
+ 				locking->locks.Add(secondLock);
+ 			}
+ 		}
+-- 
+2.56.1.windows.2
+
