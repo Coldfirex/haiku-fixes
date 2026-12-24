@@ -163,3 +163,4 @@ To go in the PR text's #1718 note.
   Verdict: fine to proceed; no blocking findings.
   Not checked: 32-bit and laptop runs of v3.1 (t370, t372 pending); volumes > 512 MiB; interplay with #1718 at
   runtime (only by reading, order agreed: #1718's marking first).
+- 2026-12-24 #1718 r8 (bfs-reset, 24be81b09d: FlushLog(NULL, true) before the chunk loop, _MarkUnappliedFrees per chunk, count straight from fCheckBitmap): order with #2049 must become FlushLog -> _ApplyChangedRuns -> count -> chunks. If apply runs before the flush, a pending checker free reads as used, gets set, the flush frees it and the chunk write sets it back: leaked block. Told bfs-reset; update the #2049 body when r8 is pushed.
