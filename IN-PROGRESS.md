@@ -78,11 +78,11 @@ Merged so far: #1563, #1592, #1593, #1657, #1717, #1774, #1875. Order of what is
 
 ## BFS: panic after a journal write error ("last transaction still open")
 
-Fix written, not submitted: hf bfs-journal-ioerror/ (rebased as bfs-journal-ioerror-v5 on #1718 v5 + #1656).
-Step 2 under the kernel (blkdebug, VM 108): case A (failed write-backs) base panics, fix survives read-only.
-Case B stalled on both builds: explained 2026-12-20 as the stock 2732 nvme_disk missing #1513 (lost
-notification of a partly failed bounced write). Next: rerun A and B with nvme_disk from main in the test
-package, then 32-bit, crash campaigns, soak.
+Owner bfs-reset. Changed 2026-12-23 (user decision): DruSatori's #1855 fixes the core panic (Coldfirex review "Merge"),
+so the 5-commit series is not submitted. Follow-up on #1718 r4 + #1855, branch ioe-on1855 (wt-ioe), 3 commits: no
+panic when a sync frees no log space, a log write that stops early counts as failed, fsync() returns EIO after the
+journal failed (#1855 returns B_OK). Testing: VM 108 blkdebug base vs follow-up (queued ~19:40), then 32-bit.
+Opened as a PR after #1855 merges, or stacked on it. Record: bfs-journal-ioerror/STATUS.
 
 Seen 2026-12-01 on the laptop when the stuck USB disk (see the XHCI entry)
 was unplugged: PANIC: last transaction (20440) still open! in
@@ -218,7 +218,7 @@ free, 3.8 GB memory free, nothing from BFS in the syslog (bfs 3e9b26ac); three r
 build has only just written many small files at that time.
 
 - BFS: a repairing checkfs can leave blocks of files that grow meanwhile marked as free (fuzz/bfs/repair-misses-growing-files)
-- **BFS panics when one block can't be written:** "could not write back 2 blocks" ~1780 times, then PANIC "no space in log after sync (8 for 1020 blocks)!" in bfs_create() (perf-scaling, VM 108, blkdebug bad sector; evidence submitted/block-cache-failed-read/evidence/journal-panic-bad-sector-108-x86_64.txt). Journal waits for blocks that can never be written. Taken by headless-boot: bfs-journal-ioerror-1448 (_FailTransaction(), fixup be1129769f), see bfs-journal-ioerror/STATUS.
+- **BFS panics when one block can't be written:** "could not write back 2 blocks" ~1780 times, then PANIC "no space in log after sync (8 for 1020 blocks)!" in bfs_create() (perf-scaling, VM 108, blkdebug bad sector; evidence submitted/block-cache-failed-read/evidence/journal-panic-bad-sector-108-x86_64.txt). Journal waits for blocks that can never be written. Taken by bfs-reset: in the #1855 follow-up (branch ioe-on1855, "fail the journal when a sync frees no log space"), see bfs-journal-ioerror/STATUS.
 - **FAT deadlock between sync and the page writer** (perf-scaling, found 2026-12-17): dosfs_sync() holds pm_fatlock while it writes file data; the page writer holds a file map and wants pm_fatlock. Same in Haiku, air/OS, R5OS. Plan in fat-sync-deadlock/STATUS.md.
 - **vfs, follow-ups of #1558:** a dup()/fork()/SCM_RIGHTS at the same time as the last put_fd() leaves a disconnected descriptor open, and the forced unmount waits for it; src/tools/fs_shell/fd.cpp has the old put_fd(); "2 blocks could be freed" after dd loads with forced unmounts, on main too. See submitted/vfs-put-fd-race/STATUS.
 
