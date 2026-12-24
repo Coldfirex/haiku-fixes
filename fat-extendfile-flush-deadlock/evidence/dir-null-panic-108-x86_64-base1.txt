@@ -1,0 +1,43 @@
+slab memory manager: created area 0xfffffff042001000 (40007)
+vm_page_fault: vm_soft_fault returned error 'Bad address' on fault at 0x0, ip 0xffffffff8005e708, write 0, kernel, exec 0, thread 483
+PANIC: vm_page_fault: unhandled page fault in kernel space at 0x0, ip 0xffffffff8005e708
+
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 483 "stress-ng" running on CPU 1
+stack trace for thread 483 "stress-ng"
+    kernel stack: 0xffffffff81162000 to 0xffffffff81167000
+      user stack: 0x00007fb0430d2000 to 0x00007fb0470d2000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81166230 (+  32) ffffffff801781bb   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff81166280 (+  80) ffffffff800c2290   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff811662e0 (+  96) ffffffff800c3b19   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff81166340 (+  96) ffffffff800c3ea6   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff81166430 (+ 240) ffffffff800c4294   <kernel_x86_64> panic + 0xb4
+ 5 ffffffff81166520 (+ 240) ffffffff80158ff8   <kernel_x86_64> vm_page_fault(unsigned long, unsigned long, bool, bool, bool, unsigned long*) + 0x2a8
+ 6 ffffffff81166570 (+  80) ffffffff80188b4e   <kernel_x86_64> x86_page_fault_exception + 0x13e
+ 7 ffffffff81166788 (+ 536) ffffffff80179e93   <kernel_x86_64> intr_bottom + 0x80
+kernel iframe at 0xffffffff81166788 (end = 0xffffffff81166850)
+ rax 0x3                   rbx 0xfffffff0418c2e98    rcx 0x10000
+ rdx 0x3                   rsi 0x1                   rdi 0x0
+ rbp 0xffffffff81166870     r8 0x30                   r9 0x6
+ r10 0x6                   r11 0x82                  r12 0x1
+ r13 0xffffffff9cbf9ab0    r14 0x0                   r15 0xfffffff0418c2db8
+ rip 0xffffffff8005e708    rsp 0xffffffff81166850 rflags 0x10286
+ vector: 0xe, error code: 0x0
+ 8 ffffffff81166870 (+ 232) ffffffff8005e708   <kernel_x86_64> file_cache_disable + 0x08
+ 9 ffffffff811668a0 (+  48) ffffffff8035f18c   </boot/system/add-ons/kernel/file_systems/fat> vn_fsync_buf + 0x3c
+10 ffffffff81166940 (+ 160) ffffffff8035bc53   </boot/system/add-ons/kernel/file_systems/fat> extendfile + 0x243
+11 ffffffff811669f0 (+ 176) ffffffff8035cbf6   </boot/system/add-ons/kernel/file_systems/fat> createde + 0x66
+12 ffffffff81166bc0 (+ 464) ffffffff80366bb1   </boot/system/add-ons/kernel/file_systems/fat> dosfs_create(fs_volume*, fs_vnode*, char const*, int, int, void**, long*) + 0x311
+13 ffffffff81166d70 (+ 432) ffffffff80120075   <kernel_x86_64> file_create_vnode(vnode*, char const*, int, int, bool) + 0x235
+14 ffffffff81166ec0 (+ 336) ffffffff80123902   <kernel_x86_64> file_create(int, char*, int, int, bool) + 0x62
+15 ffffffff81166f20 (+  96) ffffffff8012a364   <kernel_x86_64> _user_open + 0xd4
+16 ffffffff81166f30 (+  16) ffffffff8017a1b8   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81166f30 (end = 0xffffffff81166ff8)
+ rax 0x72                  rbx 0x126282b53b0         rcx 0xa780acecec
+ rdx 0x202                 rsi 0x7fb0470d0500        rdi 0xffffff9c
+ rbp 0x7fb0470d0060         r8 0x7fb0470cfc20         r9 0x1a
+ r10 0x180                 r11 0x202                 r12 0x7fb0470d0500
+ r13 0x2a                  r14 0x20                  r15 0x3
+ rip 0xa780acecec          rsp 0x7fb0470cfff8     rflags 0x202

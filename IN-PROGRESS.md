@@ -179,7 +179,7 @@ build/jam/UserBuildConfig turns the two errors into warnings for this directory.
 ## FAT: extendfile() flushes the file's own cache with the node lock held (found 2026-12-18)
 fat-extendfile-flush-deadlock/: stock deadlock under low memory (cp in extendfile -> vn_fsync_buf ->
 file_cache_disable waits for a page the FAT page writer holds; the page writer waits for cp's node lock).
-Seen in the FAT soak of vfs-notifier-vnode-free on VM 108 (control build). Not fixed; owner perf-scaling.
+Seen in the FAT soak of vfs-notifier-vnode-free on VM 108 (control build). Owner perf-scaling. 2026-12-24: also a kernel PANIC (NULL file cache) when a directory grows under low memory; fix branch fat-fsync-buf-no-wait d593ad6180 covers both, testing.
 
 ## block_cache: ASSERT CanBeWritten() reusing an unused dirty block (owner perf-scaling)
 MERGED 2026-12-24 as #1933 (8c395cb2; hf merged/block-cache-unused-write-assert/, 560c696aa5 on main 2ee28948ca).

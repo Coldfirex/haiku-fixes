@@ -41,3 +41,13 @@ vn_fsync_buf() writes the file back with file_cache_sync() instead of file_cache
 vm_page_write_modified_page_range() skips busy pages, so it cannot wait for the page writer; written pages can
 be freed under memory pressure (the purpose of the call). bwrite() already syncs this way. The race: the page
 writer marked the page busy and entered dosfs_io() while v_sync was still false, then blocked on the node lock.
+
+## 2026-12-24: second case on the same line: kernel PANIC for a directory (stock code)
+Found in the #1933 follow-up A/B (bcf2-108, VM 108 x86_64, kernels main + block cache counters with and without the follow-up, fat from main bac79fed01):
+stress-ng --dentry 4 --dir 2 --rename 2 on a 4 GiB FAT scratch disk plus stress-ng --vm 2 --vm-bytes 45% --vm-keep. All 4 runs (base and fix) panicked within 1 min:
+PANIC: vm_page_fault: unhandled page fault in kernel space at 0x0 in file_cache_disable+0x08 <- vn_fsync_buf+0x3c <- extendfile+0x243 <- createde+0x66 <- dosfs_create / dosfs_mkdir.
+Cause: extendfile() also grows directories (createde() for a new entry); under vm_page_count_severe() it calls vn_fsync_buf(), and a directory has no file cache (only VREG gets one,
+kernel_interface.cpp:768), so file_cache_disable(NULL). Evidence: evidence/dir-null-panic-108-x86_64-{base1,fix1}.txt.
+Fix added to the branch: vn_fsync_buf() returns 0 when v_cache is NULL (a directory's blocks are in the block cache, which writes and frees them itself; without a journal those are
+exactly the dirty unused blocks the #1933 follow-up handles). Branch fat-fsync-buf-no-wait rebased on main bac79fed01: d593ad6180 (+15/-7, commit message names both cases).
+Next: A/B on VM 108 (fat from main vs fat with the fix, same kernel): the churn workload (must panic on base, pass on fix) and the revio + cp workload of the original hang; then 32-bit, soak, reviews (completeness, REVIEW.md, ponytail), draft PR.
