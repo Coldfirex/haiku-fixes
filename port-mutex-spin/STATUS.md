@@ -35,8 +35,35 @@ stress-ng mmap vm fork malloc pthread fstat dir dentry sem mutex, 2 workers, 60 
 no panic/assert in either syslog. pthread 2791 -> 3665 bogo ops/s, dentry 791 -> 1144, dir 176 -> 224.
 4-thread area/port stay flat: those are rw_lock-bound (what efabfee08d addresses).
 
+### Laptop, x86_64, 8 CPUs (real hardware), same level-1 packages (2026-12-24, short run)
+Each package installed + reboot, kernel md5 checked; stock haiku + haiku_devel reinstalled after (b661f318, 2560x1600 75 Hz).
+evidence/laptop-8cpu-kdl1-ab.txt (4 s runs, mean of 2):
+
+| mtxbench | base | fix |
+|---|---|---|
+| area 1 threads (ops/s) | 230210 | 232048 |
+| area 2 threads (ops/s) | 103948 | 193385 |
+| area 4 threads (ops/s) | 108134 | 108614 |
+| area 8 threads (ops/s) | 111238 | 109070 |
+| fault 1 threads (MiB/s) | 2424 | 2432 |
+| fault 2 threads (MiB/s) | 856 | 3066 |
+| fault 4 threads (MiB/s) | 752 | 3556 |
+| fault 8 threads (MiB/s) | 800 | 2114 |
+| port 1 threads (ops/s) | 1118928 | 1132531 |
+| port 2 threads (ops/s) | 161404 | 1192942 |
+| port 4 threads (ops/s) | 149412 | 148640 |
+| port 8 threads (ops/s) | 156770 | 157211 |
+| stat 1 threads (ops/s) | 970269 | 967422 |
+| stat 2 threads (ops/s) | 1000530 | 991381 |
+| stat 4 threads (ops/s) | 1007808 | 1021048 |
+| stat 8 threads (ops/s) | 1148316 | 1211021 |
+
+stress-ng mmap, fork, pthread, 8 workers, 30 s, --verify: all passed on both. No new panic/assert/debugger line in
+either syslog (the 16 counted are the 09:07 stress-ng --close crashes of an earlier run, before these boots).
+Same shape as on VBox: 2 threads gain most; area/port at 4-8 threads stay flat (rw_lock-bound, efabfee08d).
+
 ### To do
-- 8 CPUs (Proxmox VM with 8 cores under own snapshot) and the laptop (8 CPUs, real hardware), level-1 packages.
+- 8 vCPUs on VM 110 (queued).
 - 32-bit (VM 109): x86_gcc2 hybrid haiku package at level 1, base + fix.
 - Soak (team creation/exit, fork, VM pressure), as #96 found a mutex_destroy() use-after-free in team exit.
 - Completeness review, REVIEW.md pass, dupcheck, PR.md with revert plan.
