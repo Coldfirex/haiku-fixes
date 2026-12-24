@@ -550,7 +550,7 @@ PARKED (not reproduced). Next sighting: do not retry at once; keep the tree, rer
 kernels with #1495 (main since 2026-12-23), close it as fixed by #1495.
 
 
-## net stack: every TCP timer on one unsorted list, scanned fully per wakeup (perf-audit F8; CLAIMED 2026-12-23 by perf-scaling (4b00da), branch net-timer-sorted)
+## net stack: every TCP timer on one unsorted list, scanned fully per wakeup (perf-audit F8; CLAIMED 2026-12-23 by perf-scaling (4b00da), branch net-timer-heap: port of air/OS ba2792e0b2)
 perf-audit README F8 (VM 108, tcpchurn): with ~47k TIME_WAIT timers, timer_thread() rescans the whole sTimers list
 (stack/utility.cpp) after every fired timer and on every set_timer() wake: median RTT x100, connection rate / 3.
 Plan: keep sTimers sorted by due time with the existing list_link (insert walking from both ends), timer thread
@@ -558,3 +558,10 @@ looks at the head only, set_timer() updates the wake time instead of forcing a s
 net_timer layout change. Related, no overlap: #1440 (janos-szenfner, draft) compresses TIME_WAIT endpoints in tcp
 (fewer timers), does not touch utility.cpp. Duplicate check: no RenkuOS PR on the timer list; Haiku master
 utility.cpp has no such change. Next: patch, tcpchurn A/B (VM 108 + laptop), net stress, 32-bit.
+2026-12-23 ~20:45: air/OS fixed this on 2026-11-13 (airos-works/haiku ba2792e0b2, jmgasper: pairing heap, net_timer gets
+3 pointers instead of the list link; also urgent timer-thread priority and an immediate TCP ACK). The forks check came after
+my own sorted-list fix (branch net-timer-sorted, tested VM 108/109/laptop; superseded). USER 2026-12-23: port the air/OS heap
+part only (net_stack.h + utility.cpp, author jmgasper, Ported-from/Ported-from-license MIT trailers as in #1768), without the
+priority and TCP ACK changes. Branch net-timer-heap d08bf5f178 on main f3caf70166 (test copy net-timer-heap-3596 b169019e11).
+The struct change means stack, tcp, ipv4, ipv6, arp, ipv6_datagram and l2cap must be rebuilt together (all in the network
+package). Next: A/B + stress on VM 108 and 109 (running), laptop, packetdrill (bfs-reset; stock baseline done 21:24).
