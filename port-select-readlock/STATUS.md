@@ -50,6 +50,17 @@ No panic/assert in any syslog. Machines back to stock after (VM rollbacks; lapto
   A first attempt at 09:16 printed nothing after the kernel check (its ssh call returned at once; the restore removed
   any trace). The rerun with liveness checks found the VM up and ran the full 30 min: a connection problem, not the kernel.
 
+- VM 109 x86_gcc2, fix kernel 07332007, 2026-12-24 10:19: no panic/assert, polcontend 169 loops all passed, stress-ng
+  "passed 10, failed 0", but "sockpair: socket_pair read error detected, failed to read expected data" x5, after which
+  stress-ng's own failure limit stopped all stressors at about 179 s of 1800 (sock at 299 s). Not counted as a soak.
+  Cause: a stress-ng false alarm, not this change. stress-sockpair (0.21.04 and upstream master) uses SOCK_STREAM and
+  checksums each read() as if it were one 4096-byte write; a stream socket keeps no write boundaries. Proven on the
+  STOCK kernel (VBox b661f318) with evidence/sockn.c, the same loop plus a byte-exact check of the stream: idle 120 s,
+  624,573 checksum failures, 0 bytes wrong; under load 240 s, 3,051 failures, 0 bytes wrong. Each run of failures
+  starts at one 4095-byte read, after which every read is one byte out of step. evidence/sockpair-false-alarm-vbox-stock.txt.
+  (Checked with alan-6b, who owns the stress-ng batch: an upstream stress-ng fix, not a kernel one.)
+- VM 109 rerun without --sockpair, 30 min on the fix: queued.
+
 ## Still to do before the PR
-- 32-bit soak on VM 109 (queued).
+- 32-bit soak rerun on VM 109 (queued).
 - Completeness review and REVIEW.md pass, dupcheck, PR.md with revert plan.
