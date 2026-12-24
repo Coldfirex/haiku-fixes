@@ -90,3 +90,17 @@ FreeBSD (TBD; both share the same leading fields). Adds a struct + constant to h
 - Related, 2026-12-23 (pr-watch): VM 110 had DNS server 0.0.0.0; sshd's reverse lookups then stalled until
   the login timed out (looked like a hung VM). Check whether 0.0.0.0 (and other unusable addresses) should
   be refused too, and why a lookup against it hangs instead of failing at once.
+
+## Network: many long-lived connections at once, torrent-like load (user request, 2026-12-24)
+Not tested yet. Our network tests so far are either many short connections (tcpchurn, listenstress,
+stress-ng sock/sockmany) or a few fast streams (iperf3), almost all over loopback. A torrent client
+instead keeps hundreds of slow two-way connections open for hours on a real NIC, runs UDP (DHT, uTP)
+to many peers beside them, waits on all those sockets with poll/select, and writes pieces in random
+order into large sparse files (BFS + file cache under network load; see ticket 15585 stalls).
+1. Synthetic test first: one program on RenkuOS keeps 300-500 TCP connections to a peer for 1 h+,
+   each sending and receiving at a slow, uneven rate, data checked on both ends; a UDP flood to many
+   ports beside it; received data written at random offsets into a file on BFS. VMs and laptop,
+   x86_64 and 32-bit. Peer: Ubuntu VM 101 (stays off until stress-ng is done or paused).
+2. Then a real client (e.g. Transmission from HaikuDepot) downloading a large public Linux ISO on
+   the laptop's real NIC; compare the published checksum, run checkfs after.
+Before coding: check RenkuOS PRs, Haiku, forks for an existing test.
