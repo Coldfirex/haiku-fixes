@@ -1,0 +1,584 @@
+From e47b3adff159b833e947eb1e8fce99a17756db7c Mon Sep 17 00:00:00 2001
+From: Alan Shearer <EMAIL>
+Date: Tue, 22 Dec 2026 19:05:15 -0600
+Subject: [PATCH] drivesetup, bfs, installer: say RenkuOS, not Haiku
+
+Some user-visible text still named Haiku. DriveSetup's alerts for
+setting up a disk to boot (raw disk, empty disk, partition failure, and
+the EFI note), the BFS initialize panel's note about query support,
+and the long_info of the FAT and Intel disk add-ons now name RenkuOS.
+The default volume names already did (c9244e4830, d638294fb0).
+
+Installer's "no BFS partition" status had RenkuOS only under
+HAIKU_DISTRO_COMPATIBILITY_OFFICIAL, but RenkuOS builds use
+--distro-compatibility default, so they showed "This operating
+system ...". It now always names RenkuOS. That key is already in the
+Installer catalogs.
+
+The BFS catalogs change in the same commit, keys and translations
+both, with the header fingerprint recomputed for the new key
+(the plain-text catalog loader refuses a catalog whose fingerprint
+does not match its keys; the Pootle updates keep it in step too).
+The DriveSetup strings are newer than its catalogs.
+
+Application signatures (application/x-vnd.Haiku-*) are not changed:
+settings, catalogs and launching depend on them.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <EMAIL>
+---
+ data/catalogs/add-ons/disk_systems/bfs/be.catkeys |  4 ++--
+ data/catalogs/add-ons/disk_systems/bfs/ca.catkeys |  4 ++--
+ data/catalogs/add-ons/disk_systems/bfs/cs.catkeys |  4 ++--
+ data/catalogs/add-ons/disk_systems/bfs/da.catkeys |  4 ++--
+ data/catalogs/add-ons/disk_systems/bfs/de.catkeys |  4 ++--
+ data/catalogs/add-ons/disk_systems/bfs/el.catkeys |  4 ++--
+ .../add-ons/disk_systems/bfs/en_GB.catkeys        |  4 ++--
+ data/catalogs/add-ons/disk_systems/bfs/eo.catkeys |  4 ++--
+ data/catalogs/add-ons/disk_systems/bfs/es.catkeys |  4 ++--
+ data/catalogs/add-ons/disk_systems/bfs/fi.catkeys |  4 ++--
+ data/catalogs/add-ons/disk_systems/bfs/fr.catkeys |  4 ++--
+ .../catalogs/add-ons/disk_systems/bfs/fur.catkeys |  4 ++--
+ data/catalogs/add-ons/disk_systems/bfs/hu.catkeys |  4 ++--
+ data/catalogs/add-ons/disk_systems/bfs/id.catkeys |  4 ++--
+ data/catalogs/add-ons/disk_systems/bfs/it.catkeys |  4 ++--
+ data/catalogs/add-ons/disk_systems/bfs/ja.catkeys |  4 ++--
+ data/catalogs/add-ons/disk_systems/bfs/ko.catkeys |  4 ++--
+ data/catalogs/add-ons/disk_systems/bfs/lt.catkeys |  4 ++--
+ data/catalogs/add-ons/disk_systems/bfs/nb.catkeys |  4 ++--
+ data/catalogs/add-ons/disk_systems/bfs/nl.catkeys |  4 ++--
+ data/catalogs/add-ons/disk_systems/bfs/pl.catkeys |  4 ++--
+ data/catalogs/add-ons/disk_systems/bfs/pt.catkeys |  4 ++--
+ .../add-ons/disk_systems/bfs/pt_BR.catkeys        |  4 ++--
+ data/catalogs/add-ons/disk_systems/bfs/ro.catkeys |  4 ++--
+ data/catalogs/add-ons/disk_systems/bfs/ru.catkeys |  4 ++--
+ data/catalogs/add-ons/disk_systems/bfs/sv.catkeys |  4 ++--
+ data/catalogs/add-ons/disk_systems/bfs/th.catkeys |  4 ++--
+ data/catalogs/add-ons/disk_systems/bfs/tr.catkeys |  4 ++--
+ data/catalogs/add-ons/disk_systems/bfs/uk.catkeys |  4 ++--
+ .../add-ons/disk_systems/bfs/zh_Hans.catkeys      |  4 ++--
+ .../add-ons/disk_systems/bfs/zh_Hant.catkeys      |  4 ++--
+ .../bfs/InitializeParameterEditor.cpp             |  2 +-
+ src/add-ons/disk_systems/fat/FATAddOn.rdef        |  2 +-
+ .../disk_systems/intel/IntelDiskAddOn.rdef        |  2 +-
+ src/apps/drivesetup/MainWindow.cpp                | 15 ++++++++-------
+ src/apps/installer/InstallerWindow.cpp            | 13 ++-----------
+ 36 files changed, 75 insertions(+), 83 deletions(-)
+
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/be.catkeys b/data/catalogs/add-ons/disk_systems/bfs/be.catkeys
+index 7bc09cd013..1491f3e86c 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/be.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/be.catkeys
+@@ -1,6 +1,6 @@
+-1	belarusian	x-vnd.Haiku-BFSAddOn	1570987954
++1	belarusian	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		Уключыць падтрымку запытаў
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		Адключэнне падтрымкі запытаў можа паскорыць некаторыя аперацыі файлавай\nсістэмы, але абмяжоўвае магчымасці пошуку на гэтым раздзеле ў будучыні.\nНа раздзелах, з якіх плануецца загрузка Haiku, неабходна мець падтрымку запытаў уключанай.
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		Адключэнне падтрымкі запытаў можа паскорыць некаторыя аперацыі файлавай\nсістэмы, але абмяжоўвае магчымасці пошуку на гэтым раздзеле ў будучыні.\nНа раздзелах, з якіх плануецца загрузка RenkuOS, неабходна мець падтрымку запытаў уключанай.
+ Name:	BFS_Initialize_Parameter		Імя:
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192 (пераважна для вялікіх файлаў)
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048 (рэкамендуецца)
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/ca.catkeys b/data/catalogs/add-ons/disk_systems/bfs/ca.catkeys
+index 10955b1556..56937362ff 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/ca.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/ca.catkeys
+@@ -1,6 +1,6 @@
+-1	catalan; valencian	x-vnd.Haiku-BFSAddOn	1570987954
++1	catalan; valencian	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		Habilita el suport per a fer consultes
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		La inhabilitació del suport de consultes pot accelerar algunes operacions del sistema\nde fitxers, però només s'hauria d'usar si es té la certesa que no es necessitaran consultes.\nQualsevol volum que estigui destinat a arrencar el Haiku ha de tenir habilitat el suport de consulta.
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		La inhabilitació del suport de consultes pot accelerar algunes operacions del sistema\nde fitxers, però només s'hauria d'usar si es té la certesa que no es necessitaran consultes.\nQualsevol volum que estigui destinat a arrencar el RenkuOS ha de tenir habilitat el suport de consulta.
+ Name:	BFS_Initialize_Parameter		Nom:
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192 (Principalment fitxers grossos)
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048 (Recomanat)
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/cs.catkeys b/data/catalogs/add-ons/disk_systems/bfs/cs.catkeys
+index 1679b06197..83ce3067a9 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/cs.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/cs.catkeys
+@@ -1,6 +1,6 @@
+-1	czech	x-vnd.Haiku-BFSAddOn	1570987954
++1	czech	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		Zapnout podporu dotazování
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		Zakázání podpory dotazů může urychlit určité operace se souborovým systémem, ale mělo by\nbýt použito pouze v případě, že je zcela jistě nepotřebujete.\nKaždý svazek, který je určen ke spouštění Haiku, musí mít podporu dotazů povolenu.
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		Zakázání podpory dotazů může urychlit určité operace se souborovým systémem, ale mělo by\nbýt použito pouze v případě, že je zcela jistě nepotřebujete.\nKaždý svazek, který je určen ke spouštění RenkuOS, musí mít podporu dotazů povolenu.
+ Name:	BFS_Initialize_Parameter		Jméno svazku:
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192 (Hlavně velké soubory)
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048 (Doporučeno)
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/da.catkeys b/data/catalogs/add-ons/disk_systems/bfs/da.catkeys
+index 25b7151bf4..bb0fa55dac 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/da.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/da.catkeys
+@@ -1,6 +1,6 @@
+-1	danish	x-vnd.Haiku-BFSAddOn	1570987954
++1	danish	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		Slå understøttelse af forespørgsler til
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		At slå understøttelse af forespørgsler fra, kan øge hastigheden af bestemte filsystemhandlinger, \nmen bør kun bruges, hvis du er helt sikker på, at der ikke bliver brug for forespørgsler.\nDiskenheder, som bruges til at boote Haiku, skal have understøttelse af forespørgsler slået til.
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		At slå understøttelse af forespørgsler fra, kan øge hastigheden af bestemte filsystemhandlinger, \nmen bør kun bruges, hvis du er helt sikker på, at der ikke bliver brug for forespørgsler.\nDiskenheder, som bruges til at boote RenkuOS, skal have understøttelse af forespørgsler slået til.
+ Name:	BFS_Initialize_Parameter		Navn:
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192 (hovedsageligt store filer)
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048 (anbefalet)
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/de.catkeys b/data/catalogs/add-ons/disk_systems/bfs/de.catkeys
+index e631c2dfce..2efd419eb3 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/de.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/de.catkeys
+@@ -1,6 +1,6 @@
+-1	german	x-vnd.Haiku-BFSAddOn	1570987954
++1	german	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		Query-Unterstützung aktivieren
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		Ohne Query-Unterstützung sind manche Dateisystem Aktionen vielleicht etwas schneller,\nman sollte sich jedoch wirklich sicher sein, dass man keine Queries benötigen wird.\nDatenträger zum Booten von Haiku müssen mit Query-Unterstützung formatiert werden.
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		Ohne Query-Unterstützung sind manche Dateisystem Aktionen vielleicht etwas schneller,\nman sollte sich jedoch wirklich sicher sein, dass man keine Queries benötigen wird.\nDatenträger zum Booten von RenkuOS müssen mit Query-Unterstützung formatiert werden.
+ Name:	BFS_Initialize_Parameter		Name:
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192 (überwiegend große Dateien)
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048 (empfohlen)
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/el.catkeys b/data/catalogs/add-ons/disk_systems/bfs/el.catkeys
+index d81ef7d40d..ac5ad3804e 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/el.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/el.catkeys
+@@ -1,6 +1,6 @@
+-1	greek, modern (1453-)	x-vnd.Haiku-BFSAddOn	1570987954
++1	greek, modern (1453-)	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		Ενεργοποίηση υποστήριξης αιτημάτων
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		Η απενεργοποίηση της υποστήριξης για αιτήματα ίσως αυξήσει την ταχύτητα ορισμένων διεργασιών του συστήματος αρχείων, αλλά πρέπει\nνα χρησιμοποιείται μόνο αν κάποιος είναι απόλυτα σίγουρος ότι δεν θα χρειαστεί τα αιτήματα.\nΟποιοσδήποτε αποθηκευτικός χώρος, ο οποίος προορίζεται για εκκίνηση του Haiku, πρέπει να έχει την υποστήριξη των αιτημάτων ενεργοποιημένη.
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		Η απενεργοποίηση της υποστήριξης για αιτήματα ίσως αυξήσει την ταχύτητα ορισμένων διεργασιών του συστήματος αρχείων, αλλά πρέπει\nνα χρησιμοποιείται μόνο αν κάποιος είναι απόλυτα σίγουρος ότι δεν θα χρειαστεί τα αιτήματα.\nΟποιοσδήποτε αποθηκευτικός χώρος, ο οποίος προορίζεται για εκκίνηση του RenkuOS, πρέπει να έχει την υποστήριξη των αιτημάτων ενεργοποιημένη.
+ Name:	BFS_Initialize_Parameter		Όνομα:
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192 (Κυρίως μεγάλα αρχεία)
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048 (Συνιστώμενη)
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/en_GB.catkeys b/data/catalogs/add-ons/disk_systems/bfs/en_GB.catkeys
+index e9fef61cdd..daefc981ab 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/en_GB.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/en_GB.catkeys
+@@ -1,6 +1,6 @@
+-1	english (united kingdom)	x-vnd.Haiku-BFSAddOn	1570987954
++1	english (united kingdom)	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		Enable query support
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.
+ Name:	BFS_Initialize_Parameter		Name:
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192 (Mostly large files)
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048 (Recommended)
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/eo.catkeys b/data/catalogs/add-ons/disk_systems/bfs/eo.catkeys
+index cba3a096a7..f9e2e72a5c 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/eo.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/eo.catkeys
+@@ -1,6 +1,6 @@
+-1	esperanto	x-vnd.Haiku-BFSAddOn	1570987954
++1	esperanto	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		Ŝalti subtenon por informpetoj
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		Malŝalto de informpetoj povas rapidigi iujn operaciojn de dosiera sistemo, sed malŝalton devas\nuzi nur se vi certas ke nenio bezonos la informpetojn.\nAjna diskparto uzata por praŝargi sistemon Haiku bezonas ŝaltitan subtenon por informpetoj.
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		Malŝalto de informpetoj povas rapidigi iujn operaciojn de dosiera sistemo, sed malŝalton devas\nuzi nur se vi certas ke nenio bezonos la informpetojn.\nAjna diskparto uzata por praŝargi sistemon RenkuOS bezonas ŝaltitan subtenon por informpetoj.
+ Name:	BFS_Initialize_Parameter		Nomo:
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192 (Taŭgas por grandaj dosieroj)
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048 (Konsilata)
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/es.catkeys b/data/catalogs/add-ons/disk_systems/bfs/es.catkeys
+index 9b62fa753d..657f56de8b 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/es.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/es.catkeys
+@@ -1,6 +1,6 @@
+-1	spanish; castilian	x-vnd.Haiku-BFSAddOn	1570987954
++1	spanish; castilian	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		Activar soporte de consultas
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		Deshabilitar el soporte para consultas puede acelerar ciertas operaciones del sistema de archivos,\npero solo debe usarse si está absolutamente seguro que no necesitará realizar búsquedas de archivos.\nCualquier volumen que desee ser usado para iniciar Haiku debe tener habilitado el soporte para consultas.
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		Deshabilitar el soporte para consultas puede acelerar ciertas operaciones del sistema de archivos,\npero solo debe usarse si está absolutamente seguro que no necesitará realizar búsquedas de archivos.\nCualquier volumen que desee ser usado para iniciar RenkuOS debe tener habilitado el soporte para consultas.
+ Name:	BFS_Initialize_Parameter		Nombre:
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192 (mayormente archivos grandes)
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048 (recomendado)
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/fi.catkeys b/data/catalogs/add-ons/disk_systems/bfs/fi.catkeys
+index 90fdeced9a..32a03336e5 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/fi.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/fi.catkeys
+@@ -1,6 +1,6 @@
+-1	finnish	x-vnd.Haiku-BFSAddOn	1570987954
++1	finnish	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		Ota käyttöön kyselytuki
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		Kyselytuen ottaminen pois käytöstä voi nopeuttaa tiettyjä tiedostojärjestelmä-\ntoimia, mutta silloin on oltava aivan varma, että missään ei tarvita kyselyjä.\nKyselytuen on oltava kaikissa taltioissa, jotka on tarkoitettu Haikun käynnistämiseen.
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		Kyselytuen ottaminen pois käytöstä voi nopeuttaa tiettyjä tiedostojärjestelmä-\ntoimia, mutta silloin on oltava aivan varma, että missään ei tarvita kyselyjä.\nKyselytuen on oltava kaikissa taltioissa, jotka on tarkoitettu RenkuOSn käynnistämiseen.
+ Name:	BFS_Initialize_Parameter		Nimi:
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192 (Enimmäkseen isoja tiedostoja)
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048 (Suositeltu)
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/fr.catkeys b/data/catalogs/add-ons/disk_systems/bfs/fr.catkeys
+index 6256a3ec08..7284b6bc71 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/fr.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/fr.catkeys
+@@ -1,6 +1,6 @@
+-1	french	x-vnd.Haiku-BFSAddOn	1570987954
++1	french	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		Activer le support des requêtes
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		Désactiver le support de requête peut accélérer quelques opérations du système\nde fichiers, mais doit seulement être utilisé que si l’on est absolument certain de\nne pas avoir besoin de requêtes.\nTout volume destiné à démarrer Haiku doit pouvoir répondre aux requêtes.
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		Désactiver le support de requête peut accélérer quelques opérations du système\nde fichiers, mais doit seulement être utilisé que si l’on est absolument certain de\nne pas avoir besoin de requêtes.\nTout volume destiné à démarrer RenkuOS doit pouvoir répondre aux requêtes.
+ Name:	BFS_Initialize_Parameter		Label :
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192 (Surtout des gros fichiers)
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048 (Recommandé)
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/fur.catkeys b/data/catalogs/add-ons/disk_systems/bfs/fur.catkeys
+index 9ad93f2add..3c00c3e90e 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/fur.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/fur.catkeys
+@@ -1,6 +1,6 @@
+-1	friulian	x-vnd.Haiku-BFSAddOn	1570987954
++1	friulian	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		Ative supuart pes interogazions
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		Disabilitant il supuart pes interogazions si podarès sveltî cualchi operazion dal file system,\nma si varès di fâlu dome se un al è sigûr dal dut che no i coventaran lis interogazions.\nCualsisei volum che al è destinât al inviament di Haiku al scugne vê abilitât il supuart pes interogazions.
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		Disabilitant il supuart pes interogazions si podarès sveltî cualchi operazion dal file system,\nma si varès di fâlu dome se un al è sigûr dal dut che no i coventaran lis interogazions.\nCualsisei volum che al è destinât al inviament di RenkuOS al scugne vê abilitât il supuart pes interogazions.
+ Name:	BFS_Initialize_Parameter		Non:
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192 (Pai files grancj)
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048 (Conseât)
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/hu.catkeys b/data/catalogs/add-ons/disk_systems/bfs/hu.catkeys
+index 5accdb9d6d..c64cccc216 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/hu.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/hu.catkeys
+@@ -1,6 +1,6 @@
+-1	hungarian	x-vnd.Haiku-BFSAddOn	1570987954
++1	hungarian	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		Lekérdezéstámogatás engedélyezése
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		A lekérdezés támogatásának letiltása felgyorsíthatja bizonyos fájlrendszer-műveleteket,\nde csak akkor használható, ha teljesen biztos vagy benne, hogy nincs szükséged lekérdezésekre.\nA Haiku indításához szánt köteteknek engedélyezni kell a lekérdezés támogatást.
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		A lekérdezés támogatásának letiltása felgyorsíthatja bizonyos fájlrendszer-műveleteket,\nde csak akkor használható, ha teljesen biztos vagy benne, hogy nincs szükséged lekérdezésekre.\nA RenkuOS indításához szánt köteteknek engedélyezni kell a lekérdezés támogatást.
+ Name:	BFS_Initialize_Parameter		Név:
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192 (nagyrészt nagy fájlok)
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048 (ajánlott)
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/id.catkeys b/data/catalogs/add-ons/disk_systems/bfs/id.catkeys
+index 21b84924c3..9664436e7d 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/id.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/id.catkeys
+@@ -1,6 +1,6 @@
+-1	indonesian	x-vnd.Haiku-BFSAddOn	1570987954
++1	indonesian	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		Aktifkan dukungan kueri
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		Nonaktifkan dukungan kueri dapat mempercepat operasi sistem berkas tertentu, tetapi seharusnya\nhanya digunakan jika seseorang benar-benar yakin bahwa ia tidak akan membutuhkan kuery.\nVolume apa pun yang dimaksudkan untuk mem-boot Haiku harus mengaktifkan dukungan kueri.
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		Nonaktifkan dukungan kueri dapat mempercepat operasi sistem berkas tertentu, tetapi seharusnya\nhanya digunakan jika seseorang benar-benar yakin bahwa ia tidak akan membutuhkan kuery.\nVolume apa pun yang dimaksudkan untuk mem-boot RenkuOS harus mengaktifkan dukungan kueri.
+ Name:	BFS_Initialize_Parameter		Nama:
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192 (Sebagian besar berkas ukuran besar)
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048 (Direkomendasikan)
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/it.catkeys b/data/catalogs/add-ons/disk_systems/bfs/it.catkeys
+index 11c5ff9f3c..1bba41066c 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/it.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/it.catkeys
+@@ -1,6 +1,6 @@
+-1	italian	x-vnd.Haiku-BFSAddOn	1570987954
++1	italian	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		Attiva supporto per le interrogazioni
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		Disabilitare il supporto alle interrogazioni può velocizzare alcune operazioni sul file system, ma dovrebbe\nessere utilizzato solo se si è completamente sicuri di non averne bisogno.\nOgni disco atto ad avviare Haiku deve avere il supporto alle interrogazioni abilitato.
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		Disabilitare il supporto alle interrogazioni può velocizzare alcune operazioni sul file system, ma dovrebbe\nessere utilizzato solo se si è completamente sicuri di non averne bisogno.\nOgni disco atto ad avviare RenkuOS deve avere il supporto alle interrogazioni abilitato.
+ Name:	BFS_Initialize_Parameter		Nome:
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192 (Per file di grandi dimensioni)
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048 (Raccomandato)
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/ja.catkeys b/data/catalogs/add-ons/disk_systems/bfs/ja.catkeys
+index e08868b3f1..fc5c715b99 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/ja.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/ja.catkeys
+@@ -1,6 +1,6 @@
+-1	japanese	x-vnd.Haiku-BFSAddOn	1570987954
++1	japanese	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		クエリを有効にする
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		クエリを無効にすると、ファイルシステム動作の一部が早くなりますが、\n絶対にそれを必要としないと確信している場合のみに使用するべきです。\nHaiku の起動ボリュームは、クエリを有効にする必要があります。
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		クエリを無効にすると、ファイルシステム動作の一部が早くなりますが、\n絶対にそれを必要としないと確信している場合のみに使用するべきです。\nRenkuOS の起動ボリュームは、クエリを有効にする必要があります。
+ Name:	BFS_Initialize_Parameter		ボリューム名:
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192 (主に大きいファイル用)
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048 (推奨)
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/ko.catkeys b/data/catalogs/add-ons/disk_systems/bfs/ko.catkeys
+index 98045ddcee..5d1c50b292 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/ko.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/ko.catkeys
+@@ -1,6 +1,6 @@
+-1	korean	x-vnd.Haiku-BFSAddOn	1570987954
++1	korean	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		쿼리 기능 활성화
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		쿼리 지원을 비활성화하면 특정 파일 시스템 작업 속도가 빨라지지만\n쿼리가 필요하지 않다고 확신하는 경우에만 사용하십시오.\nHaiku 부팅용 볼륨에는 반드시 쿼리 지원이 활성화되어 있어야합니다.
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		쿼리 지원을 비활성화하면 특정 파일 시스템 작업 속도가 빨라지지만\n쿼리가 필요하지 않다고 확신하는 경우에만 사용하십시오.\nRenkuOS 부팅용 볼륨에는 반드시 쿼리 지원이 활성화되어 있어야합니다.
+ Name:	BFS_Initialize_Parameter		이름:
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192 (대용량 파일이 대부분인 경우)
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048 (권장)
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/lt.catkeys b/data/catalogs/add-ons/disk_systems/bfs/lt.catkeys
+index 6d105728db..2ad4b2abf3 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/lt.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/lt.catkeys
+@@ -1,6 +1,6 @@
+-1	lithuanian	x-vnd.Haiku-BFSAddOn	1570987954
++1	lithuanian	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		Leisti užklausas
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		Uždraudus užklausas, kai kurios failų sistemos operacijos gali veikti sparčiau,\ntačiau tai turėtumėte daryti tik būdami visiškai tikri, jog užklausų nereikės.\nBet koks tomas, naudojamas „Haiku“ sistemos įkėlimui, turi leisti užklausas.
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		Uždraudus užklausas, kai kurios failų sistemos operacijos gali veikti sparčiau,\ntačiau tai turėtumėte daryti tik būdami visiškai tikri, jog užklausų nereikės.\nBet koks tomas, naudojamas „RenkuOS“ sistemos įkėlimui, turi leisti užklausas.
+ Name:	BFS_Initialize_Parameter		Pavadinimas:
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192 (daugiausia dideli failai)
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048 (rekomenduojamas)
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/nb.catkeys b/data/catalogs/add-ons/disk_systems/bfs/nb.catkeys
+index d716444023..c279abe01b 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/nb.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/nb.catkeys
+@@ -1,6 +1,6 @@
+-1	bokmål, norwegian; norwegian bokmål	x-vnd.Haiku-BFSAddOn	1570987954
++1	bokmål, norwegian; norwegian bokmål	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		Slå på støtte for spørringer
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		Å deaktivere spørringsstøtte kan øke hastigheten på visse filsystemoperasjoner, men man bør\nkun gjøre det hvis man er helt sikker på at man ikke trenger spørringer.\nEthvert volum som er ment for oppstart av Haiku, må ha spørringsstøtte aktivert.
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		Å deaktivere spørringsstøtte kan øke hastigheten på visse filsystemoperasjoner, men man bør\nkun gjøre det hvis man er helt sikker på at man ikke trenger spørringer.\nEthvert volum som er ment for oppstart av RenkuOS, må ha spørringsstøtte aktivert.
+ Name:	BFS_Initialize_Parameter		Navn:
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192 (hovedsakelig store filer)
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048 (anbefalt)
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/nl.catkeys b/data/catalogs/add-ons/disk_systems/bfs/nl.catkeys
+index f0f04567d2..4a8852253c 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/nl.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/nl.catkeys
+@@ -1,6 +1,6 @@
+-1	dutch; flemish	x-vnd.Haiku-BFSAddOn	1570987954
++1	dutch; flemish	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		Ondersteuning voor zoekopdrachten inschakelen
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		Zoekopdrachtondersteuning uitschakelen kan de snelheid van het bestandssysteem versnellen, maar moet\nenkel gebruikt worden als iemand absoluut zeker is dat niemand deze zal nodig hebben.\nElk volume dat bedoeld is voor het opstarten van Haiku moet deze optie ingeschakeld hebben.
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		Zoekopdrachtondersteuning uitschakelen kan de snelheid van het bestandssysteem versnellen, maar moet\nenkel gebruikt worden als iemand absoluut zeker is dat niemand deze zal nodig hebben.\nElk volume dat bedoeld is voor het opstarten van RenkuOS moet deze optie ingeschakeld hebben.
+ Name:	BFS_Initialize_Parameter		Naam:
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192 (vooral grote bestanden)
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048 (aanbevolen)
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/pl.catkeys b/data/catalogs/add-ons/disk_systems/bfs/pl.catkeys
+index 390865c2e4..0674ded159 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/pl.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/pl.catkeys
+@@ -1,6 +1,6 @@
+-1	polish	x-vnd.Haiku-BFSAddOn	1570987954
++1	polish	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		Włącz obsługę zapytań
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		Wyłączenie obsługi zapytań może przyspieszyć operacje na dysku, ale powinno\nbyć używane tylko kiedy wiadomo, że nie bedą one potrzebne.\nKażda partycja przeznaczona do uruchamiania Haiku musi mieć włączoną obsługę zapytań.
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		Wyłączenie obsługi zapytań może przyspieszyć operacje na dysku, ale powinno\nbyć używane tylko kiedy wiadomo, że nie bedą one potrzebne.\nKażda partycja przeznaczona do uruchamiania RenkuOS musi mieć włączoną obsługę zapytań.
+ Name:	BFS_Initialize_Parameter		Nazwa:
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192 (głównie duże pliki)
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048 (zalecane)
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/pt.catkeys b/data/catalogs/add-ons/disk_systems/bfs/pt.catkeys
+index 01ea5390fa..1196c28127 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/pt.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/pt.catkeys
+@@ -1,6 +1,6 @@
+-1	portuguese	x-vnd.Haiku-BFSAddOn	1570987954
++1	portuguese	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		Ativar suporte a consulta
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		Desativar o suporte a consultas pode acelerar algumas operações do sistema de ficheiros, mas apenas deve\nser usado se tiver a certeza de que não vai necessitar de efetuar consultas.\nQualquer volume que seja destinado a arrancar o Haiku deve ter ativo o suporte a consultas.
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		Desativar o suporte a consultas pode acelerar algumas operações do sistema de ficheiros, mas apenas deve\nser usado se tiver a certeza de que não vai necessitar de efetuar consultas.\nQualquer volume que seja destinado a arrancar o RenkuOS deve ter ativo o suporte a consultas.
+ Name:	BFS_Initialize_Parameter		Nome:
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192 (Maioritariamente ficheiros grandes)
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048 (Recomendado)
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/pt_BR.catkeys b/data/catalogs/add-ons/disk_systems/bfs/pt_BR.catkeys
+index abb2cb5cbc..832021e850 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/pt_BR.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/pt_BR.catkeys
+@@ -1,6 +1,6 @@
+-1	portuguese (brazil)	x-vnd.Haiku-BFSAddOn	1570987954
++1	portuguese (brazil)	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		Habilitar suporte a consultas
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		Desativar o suporte a consultas pode acelerar certas operações do sistema de arquivos, mas\nsó deve ser usado se houver certeza absoluta de que não será necessário fazer consultas.\nQualquer volume destinado a inicializar o Haiku deve ter o suporte a consultas habilitado.
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		Desativar o suporte a consultas pode acelerar certas operações do sistema de arquivos, mas\nsó deve ser usado se houver certeza absoluta de que não será necessário fazer consultas.\nQualquer volume destinado a inicializar o RenkuOS deve ter o suporte a consultas habilitado.
+ Name:	BFS_Initialize_Parameter		Nome:
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192 (Majoritariamente arquivos grandes)
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048 (Recomendado)
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/ro.catkeys b/data/catalogs/add-ons/disk_systems/bfs/ro.catkeys
+index bb6db44954..cd22271003 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/ro.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/ro.catkeys
+@@ -1,6 +1,6 @@
+-1	romanian	x-vnd.Haiku-BFSAddOn	1570987954
++1	romanian	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		Activează suportul de interogare
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		Dezactivarea suportului de interogare poate accelera anumite operații ale sistemului de fișiere, dar ar trebui\nsă fie utilizat doar dacă sunteți absolut sigur că nu veți avea nevoie de interogări.\nOrice volum care este destinat pentru pornirea Haiku trebuie să aibă suportul de interogare activat.
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		Dezactivarea suportului de interogare poate accelera anumite operații ale sistemului de fișiere, dar ar trebui\nsă fie utilizat doar dacă sunteți absolut sigur că nu veți avea nevoie de interogări.\nOrice volum care este destinat pentru pornirea RenkuOS trebuie să aibă suportul de interogare activat.
+ Name:	BFS_Initialize_Parameter		Nume:
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192 (mai ales fișiere mari)
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048 (recomandat)
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/ru.catkeys b/data/catalogs/add-ons/disk_systems/bfs/ru.catkeys
+index b08e405008..bcc0bc5692 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/ru.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/ru.catkeys
+@@ -1,6 +1,6 @@
+-1	russian	x-vnd.Haiku-BFSAddOn	1570987954
++1	russian	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		Включить поддержку запросов
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		Отключение поддержки запросов может ускорить некоторые операции файловой системы.\nНо ее следует отключать только если вы уверены, что запросы на этом разделе вам не понадобятся.\nДля загрузочных разделов поддержка запросов обязательна.
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		Отключение поддержки запросов может ускорить некоторые операции файловой системы.\nНо ее следует отключать только если вы уверены, что запросы на этом разделе вам не понадобятся.\nДля загрузочных разделов поддержка запросов обязательна.
+ Name:	BFS_Initialize_Parameter		Название раздела:
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192 (Обычно для больших файлов)
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048 (Рекомендуемый)
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/sv.catkeys b/data/catalogs/add-ons/disk_systems/bfs/sv.catkeys
+index 1f794a5a4c..c706593033 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/sv.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/sv.catkeys
+@@ -1,6 +1,6 @@
+-1	swedish	x-vnd.Haiku-BFSAddOn	1570987954
++1	swedish	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		Aktivera sökstöd
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		Att inaktivera frågestöd kan snabba upp vissa filsystemoperationer, men bör\nbara användas om man är helt säker på att man inte behöver frågestöd.\nAlla volymer som är avsedda för start av Haiku måste ha frågestöd aktiverat.
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		Att inaktivera frågestöd kan snabba upp vissa filsystemoperationer, men bör\nbara användas om man är helt säker på att man inte behöver frågestöd.\nAlla volymer som är avsedda för start av RenkuOS måste ha frågestöd aktiverat.
+ Name:	BFS_Initialize_Parameter		Namn:
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192 (Huvudsakligen stora filer)
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048 (Rekommenderat)
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/th.catkeys b/data/catalogs/add-ons/disk_systems/bfs/th.catkeys
+index a6e90a7820..652cc872a4 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/th.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/th.catkeys
+@@ -1,6 +1,6 @@
+-1	thai	x-vnd.Haiku-BFSAddOn	1570987954
++1	thai	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		เปิดใช้งานสนับสนุนการสืบค้น
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		การปิดใช้งานการสนับสนุนการสืบค้นอาจทำให้การทำงานของระบบไฟล์เร็วขึ้น แต่ควร\nใช้เฉพาะเมื่อมีข้อสงสัยว่าจะไม่ต้องการข้อความค้นหา\nไดรฟ์ข้อมูลใด ๆ ที่มีไว้สำหรับการบูต Haiku ต้องเปิดใช้งานการสนับสนุนการสืบค้น
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		การปิดใช้งานการสนับสนุนการสืบค้นอาจทำให้การทำงานของระบบไฟล์เร็วขึ้น แต่ควร\nใช้เฉพาะเมื่อมีข้อสงสัยว่าจะไม่ต้องการข้อความค้นหา\nไดรฟ์ข้อมูลใด ๆ ที่มีไว้สำหรับการบูต RenkuOS ต้องเปิดใช้งานการสนับสนุนการสืบค้น
+ Name:	BFS_Initialize_Parameter		ชื่อ
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192 (ส่วนใหญ่ไฟล์ขนาดใหญ่)
+ 2048 (Recommended)	BFS_Initialize_Parameter		2591 (แนะนำ)
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/tr.catkeys b/data/catalogs/add-ons/disk_systems/bfs/tr.catkeys
+index 2b334a2c14..483cad1185 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/tr.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/tr.catkeys
+@@ -1,6 +1,6 @@
+-1	turkish	x-vnd.Haiku-BFSAddOn	1570987954
++1	turkish	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		Sorgu desteğini etkinleştir
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		Sorgulama desteğini devre dışı bırakmak bazı dosya sistemi işlemlerini hızlandırabilir; ancak\nyalnızca sorgulamaya gerek duymayacağınızdan eminseniz kullanılmalıdır.\nHaiku’yu önyüklemek için kullanacağınız bölümde sorgulama desteği etkin durumda olmalıdır.
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		Sorgulama desteğini devre dışı bırakmak bazı dosya sistemi işlemlerini hızlandırabilir; ancak\nyalnızca sorgulamaya gerek duymayacağınızdan eminseniz kullanılmalıdır.\nRenkuOS’yu önyüklemek için kullanacağınız bölümde sorgulama desteği etkin durumda olmalıdır.
+ Name:	BFS_Initialize_Parameter		Ad:
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192 (Çoğunlukla büyük dosyalar)
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048 (Önerilen)
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/uk.catkeys b/data/catalogs/add-ons/disk_systems/bfs/uk.catkeys
+index 0a5b2e1e8c..f7ae2f1752 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/uk.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/uk.catkeys
+@@ -1,6 +1,6 @@
+-1	ukrainian	x-vnd.Haiku-BFSAddOn	1570987954
++1	ukrainian	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		Увімкнути підтримку запитів
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		Вимкнення підтримки запитів може прискорити певні операції файлової системи, але може\nвикористовуватись тільки тоді, якщо ви абсолютно впевнені, що запити не потрібні.\nБудь-який том, призначений для завантаження Haiku, повинен мати підтримку запитів.
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		Вимкнення підтримки запитів може прискорити певні операції файлової системи, але може\nвикористовуватись тільки тоді, якщо ви абсолютно впевнені, що запити не потрібні.\nБудь-який том, призначений для завантаження RenkuOS, повинен мати підтримку запитів.
+ Name:	BFS_Initialize_Parameter		Назва розділу:
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192 (Переважно для великих файлів)
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048 (Рекомендовано)
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/zh_Hans.catkeys b/data/catalogs/add-ons/disk_systems/bfs/zh_Hans.catkeys
+index 4abdd3a144..a49c2dc7de 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/zh_Hans.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/zh_Hans.catkeys
+@@ -1,6 +1,6 @@
+-1	english	x-vnd.Haiku-BFSAddOn	1570987954
++1	english	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		启用查询支持
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		禁用查询支持可能会提高某些文件系统操作的速度，\n但请您仅在完全确定不需要查询功能时再这样做。\n任何用于启动 Haiku 的分区都必须开启查询支持。
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		禁用查询支持可能会提高某些文件系统操作的速度，\n但请您仅在完全确定不需要查询功能时再这样做。\n任何用于启动 RenkuOS 的分区都必须开启查询支持。
+ Name:	BFS_Initialize_Parameter		名称：
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192（多用于大文件）
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048（推荐使用）
+diff --git a/data/catalogs/add-ons/disk_systems/bfs/zh_Hant.catkeys b/data/catalogs/add-ons/disk_systems/bfs/zh_Hant.catkeys
+index 88cc42197f..82e7bb8f2a 100644
+--- a/data/catalogs/add-ons/disk_systems/bfs/zh_Hant.catkeys
++++ b/data/catalogs/add-ons/disk_systems/bfs/zh_Hant.catkeys
+@@ -1,6 +1,6 @@
+-1	english	x-vnd.Haiku-BFSAddOn	1570987954
++1	english	x-vnd.Haiku-BFSAddOn	585786899
+ Enable query support	BFS_Initialize_Parameter		啟用查詢支持
+-Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting Haiku must have query support enabled.	BFS_Initialize_Parameter		停用查詢支援可能會加快某些檔案系統操作的速度，\n但應該僅當完全確定不需要查詢時才使用。\n任何用於啟動Haiku的磁碟區都必須啟用查詢支援。
++Disabling query support may speed up certain file system operations, but should\nonly be used if one is absolutely certain that one will not need queries.\nAny volume that is intended for booting RenkuOS must have query support enabled.	BFS_Initialize_Parameter		停用查詢支援可能會加快某些檔案系統操作的速度，\n但應該僅當完全確定不需要查詢時才使用。\n任何用於啟動RenkuOS的磁碟區都必須啟用查詢支援。
+ Name:	BFS_Initialize_Parameter		名稱:
+ 8192 (Mostly large files)	BFS_Initialize_Parameter		8192（多用於大檔案）
+ 2048 (Recommended)	BFS_Initialize_Parameter		2048（建議）
+diff --git a/src/add-ons/disk_systems/bfs/InitializeParameterEditor.cpp b/src/add-ons/disk_systems/bfs/InitializeParameterEditor.cpp
+index 61d7ad41fb..2e7a61be51 100644
+--- a/src/add-ons/disk_systems/bfs/InitializeParameterEditor.cpp
++++ b/src/add-ons/disk_systems/bfs/InitializeParameterEditor.cpp
+@@ -154,7 +154,7 @@ InitializeBFSEditor::_CreateViewControls()
+ 	fUseIndicesCheckBox->SetToolTip(B_TRANSLATE("Disabling query support "
+ 		"may speed up certain file system operations, but should\nonly be "
+ 		"used if one is absolutely certain that one will not need queries."
+-		"\nAny volume that is intended for booting Haiku must have query "
++		"\nAny volume that is intended for booting RenkuOS must have query "
+ 		"support enabled."));
+ 
+ 	float spacing = be_control_look->DefaultItemSpacing();
+diff --git a/src/add-ons/disk_systems/fat/FATAddOn.rdef b/src/add-ons/disk_systems/fat/FATAddOn.rdef
+index f2dcf70e83..7b19ebd0ca 100644
+--- a/src/add-ons/disk_systems/fat/FATAddOn.rdef
++++ b/src/add-ons/disk_systems/fat/FATAddOn.rdef
+@@ -11,5 +11,5 @@ resource app_version {
+ 	variety = 0,
+ 	internal = 0,
+ 	short_info = "0.0.1",
+-	long_info = "Haiku FAT disk add-on."
++	long_info = "RenkuOS FAT disk add-on."
+ };
+diff --git a/src/add-ons/disk_systems/intel/IntelDiskAddOn.rdef b/src/add-ons/disk_systems/intel/IntelDiskAddOn.rdef
+index 18ca93a59f..097c874cf3 100644
+--- a/src/add-ons/disk_systems/intel/IntelDiskAddOn.rdef
++++ b/src/add-ons/disk_systems/intel/IntelDiskAddOn.rdef
+@@ -11,5 +11,5 @@ resource app_version {
+ 	variety = 0,
+ 	internal = 0,
+ 	short_info = "1.0.0",
+-	long_info = "Haiku Intel disk add-on."
++	long_info = "RenkuOS Intel disk add-on."
+ };
+diff --git a/src/apps/drivesetup/MainWindow.cpp b/src/apps/drivesetup/MainWindow.cpp
+index 93bd5df070..7b38c60e54 100644
+--- a/src/apps/drivesetup/MainWindow.cpp
++++ b/src/apps/drivesetup/MainWindow.cpp
+@@ -1691,9 +1691,10 @@ MainWindow::_Initialize(BDiskDevice* disk, partition_id selectedPartition,
+ 			BAlert* rawAlert = new BAlert("raw disk",
+ 				B_TRANSLATE("Formatting the whole disk leaves it without a "
+ 					"partition table, which EFI firmware cannot boot from.\n\n"
+-					"Set the disk up for booting Haiku instead? That writes a "
+-					"GUID partition table, a 64 MiB EFI system partition for "
+-					"the boot loader, and gives the rest to Be File System.\n\n"
++					"Set the disk up for booting RenkuOS instead? That "
++					"writes a GUID partition table, a 64 MiB EFI system "
++					"partition for the boot loader, and gives the rest to Be "
++					"File System.\n\n"
+ 					"Either way, everything on the disk is lost."),
+ 				B_TRANSLATE("Set up for booting"),
+ 				B_TRANSLATE("Format the whole disk"), B_TRANSLATE("Cancel"),
+@@ -1859,7 +1860,7 @@ MainWindow::_Initialize(BDiskDevice* disk, partition_id selectedPartition,
+ 			if (strcmp(diskSystem.PrettyName(), kPartitionTypeEFI) == 0
+ 				&& partition != NULL && partition->IsDevice()) {
+ 				BAlert* layoutAlert = new BAlert("boot layout",
+-					B_TRANSLATE("Set this disk up for booting Haiku?\n\n"
++					B_TRANSLATE("Set this disk up for booting RenkuOS?\n\n"
+ 						"This creates a 64 MiB EFI system partition for the "
+ 						"boot loader, and gives the rest of the disk to a Be "
+ 						"File System partition to install onto.\n\n"
+@@ -2099,7 +2100,7 @@ MainWindow::_CreateBootLayout(BDiskDevice* disk)
+ 		if (status != B_OK) {
+ 			_DisplayPartitionError(pass == 0
+ 				? B_TRANSLATE("Could not create the EFI system partition.")
+-				: B_TRANSLATE("Could not create the Haiku partition."),
++				: B_TRANSLATE("Could not create the RenkuOS partition."),
+ 				NULL, status);
+ 			_ScanDrives();
+ 			return;
+@@ -2172,8 +2173,8 @@ MainWindow::_CreateBootLayout(BDiskDevice* disk)
+ 	}
+ 
+ 	_DisplayPartitionError(B_TRANSLATE("The disk is ready. The boot loader is "
+-		"already on the EFI partition, so installing onto the Haiku partition "
+-		"is all that is left."));
++		"already on the EFI partition, so installing onto the RenkuOS "
++		"partition is all that is left."));
+ 
+ 	_ScanDrives();
+ }
+diff --git a/src/apps/installer/InstallerWindow.cpp b/src/apps/installer/InstallerWindow.cpp
+index a38020e819..9633fe4f32 100644
+--- a/src/apps/installer/InstallerWindow.cpp
++++ b/src/apps/installer/InstallerWindow.cpp
+@@ -825,22 +825,13 @@ InstallerWindow::_UpdateControls()
+ 		statusText.SetToFormat(B_TRANSLATE("Press the 'Begin' button to install "
+ 			"from '%1s' onto '%2s'."), srcItem->Name(), dstItem->Name());
+ 	} else if (srcItem != NULL) {
+-		BString partitionRequiredHaiku = B_TRANSLATE(
++		BString partitionRequired = B_TRANSLATE(
+ 			"RenkuOS has to be installed on a partition that uses "
+ 			"the Be File System, but there are currently no such "
+ 			"partitions available on your system.");
+ 
+-		BString partitionRequiredDebranded = B_TRANSLATE(
+-			"This operating system has to be installed on a partition "
+-			"that uses the Be File System, but there are currently "
+-			"no such partitions available on your system.");
+-
+ 		if (!foundOneSuitableTarget) {
+-#ifdef HAIKU_DISTRO_COMPATIBILITY_OFFICIAL
+-			statusText.Append(partitionRequiredHaiku);
+-#else
+-			statusText.Append(partitionRequiredDebranded);
+-#endif
++			statusText.Append(partitionRequired);
+ 			statusText.Append(" ");
+ 			statusText.Append(B_TRANSLATE(
+ 				"Click on 'Set up partitions" B_UTF8_ELLIPSIS
+-- 
+2.56.1.windows.2
+

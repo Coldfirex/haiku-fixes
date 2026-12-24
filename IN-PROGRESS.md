@@ -463,18 +463,6 @@ checks, PR text. Notes: the DP AUX "IO Error" lines on DDI B/C repeat on every p
 boot. The boot-time 2560x1600 is not in the driver's mode list, so screenmode cannot set it again (laptop left at 2560x1440).
 - intel-panel-real-refresh: OPENED 2026-12-23 as #1945 (submitted/intel-panel-real-refresh; #1930 MERGED 2026-12-23, rebase onto main
   done; laptop A/B + stress, x86_gcc2 compile). Was: the claim from the user request "we should not have it show non-real data".
-## DriveSetup and BFS: say RenkuOS, not Haiku (pr-watch, branch drivesetup-renkuos-text, claimed 2026-12-22)
-User request 2026-12-22; the user picks which strings change. Installer already says RenkuOS (HAIKU_DISTRO_COMPATIBILITY_OFFICIAL).
-Candidates on main b2f4bd0324: drivesetup MainWindow.cpp 1694 "Set the disk up for booting Haiku instead?", 1862 "Set this disk up
-for booting Haiku?", 2102 "Could not create the Haiku partition.", 2175 EFI note "installing onto the Haiku partition"; bfs
-InitializeParameterEditor.cpp 157 "booting Haiku must have query"; FATAddOn.rdef and IntelDiskAddOn.rdef long_info "Haiku ...
-disk add-on.". App signatures (application/x-vnd.Haiku-*) stay: changing them breaks settings, catalogs and launches.
-USER 2026-12-22: change all of them (DriveSetup alerts x4, BFS format note, FAT/Intel long_info), and write "RenkuOS" outright
-(not the HAIKU_DISTRO_COMPATIBILITY_OFFICIAL switch: RenkuOS nightlies and CI build with --distro-compatibility default, so
-that switch shows the neutral text). Update the catkeys in the same commit, as c9244e4830 did. Side note: Installer's
-"no BFS partition" text has RenkuOS only in the OFFICIAL branch, so RenkuOS builds show "This operating system". USER 2026-12-22: yes, fix it in the same PR (say RenkuOS outright).
-Status 2026-12-23: rebased onto main e10607964c as 302bef3aa2 (fork branch drivesetup-renkuos-text, no PR yet), 36 files +75/-83. Fix found before the PR: the 31 BFS catalogs kept the old header fingerprint after the key change; recomputed (a checker matching all 32 catalogs on main agrees; the runtime plain-text loader enforces it, the linkcatkeys build check is #if 0). Built x86_64 on VBox (DriveSetup, Installer, bfs, fat, intel: all OK) and the changed objects with x86_gcc2 on VM 109 (OK). Next: look at the texts, reviews, then the PR.
-
 ## Servers: HP ProLiant DL380 G6 and Dell PowerEdge R210 II, boot and run RenkuOS (pr-watch, claimed 2026-12-22)
 User request 2026-12-22: the machines arrive soon. Will they boot and run RenkuOS? If not, port or write the drivers needed to boot
 and for basic use. Desk check on main b2f4bd0324 (hardware from the usual specs; confirm with listdev once the machines are here):

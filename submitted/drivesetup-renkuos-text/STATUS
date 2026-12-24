@@ -1,0 +1,24 @@
+Opened 2026-12-23 as #1964, head e47b3adff1 on main 748596e596 (302bef3aa2 replayed onto current main; every changed
+file byte-identical, no conflicts). One commit, 36 files +75/-83.
+
+Why: user request 2026-12-22: user-visible text should say RenkuOS, not Haiku. USER chose "change all of them" and to
+write RenkuOS outright (not the HAIKU_DISTRO_COMPATIBILITY_OFFICIAL switch), and to fix Installer's "no BFS partition"
+text in the same PR.
+
+Duplicate check (2026-12-23): no open RenkuOS PR touches drivesetup/MainWindow.cpp, installer/InstallerWindow.cpp or
+disk_systems/bfs|fat|intel; merged DriveSetup PRs (#1786, #965, #1253, #353) are unrelated. Upstream Haiku and the forks
+(R5OS, air/OS): not applicable, this is RenkuOS naming.
+
+Tests (2026-12-23):
+- x86_64 VBox (3596 base, tree 76688df9fd + this commit): DriveSetup, Installer, bfs/fat/intel disk add-ons build OK.
+  (disk_systems/btrfs fails on that older tree: BDiskSystemAddOn constructor mismatch, untouched by this change.)
+  Builds over ssh need bash -l, or the host tools cannot find libroot/libbsd.
+- x86_gcc2h VM 109 (morning, 302bef3aa2): changed objects build OK; the rebase left these files byte-identical.
+- Runtime BFS catalog: catalogs built from the branch; de.catalog for x-vnd.Haiku-BFSAddOn in ~/config/non-packaged;
+  BCatalog test program: stock = fingerprint 1570987954, old key translated, new key unknown; new = InitCheck No error,
+  fingerprint 585786899, new RenkuOS key translated, old key gone. Removed after.
+
+Completeness review: remaining "Haiku" in the touched areas is app signatures (must stay), copyright lines, file names
+(haiku_loader.efi, logo artwork) and code comments. Other disk add-on long_info strings do not name an OS.
+REVIEW.md: Signed-off-by + Assisted-by, summary, testing section, revert plan; size 158 lines (under 400); UI text +
+catalogs class; no new files (no SPDX needed); no hardware IDs; 80 columns OK; gcc2 built.
