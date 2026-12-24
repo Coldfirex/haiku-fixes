@@ -104,3 +104,7 @@ To go in the PR text's #1718 note.
   through a fully buffered stdout, so on case A1 the first flush (the failed allocation) comes after the bitmap pass,
   and CheckVisitor only notes changes during the bitmap pass. Next: t365 with a TEST ONLY setvbuf(stdout, _IONBF)
   in BFSAddOn::Repair so the progress lines are written during the bitmap pass; expect v1 "could be freed", v2 clean.
+- t365 (VM 110, as t363 plus a TEST ONLY unbuffered BFS disk system add-on 7b9185c3): the failure now lands in the
+  bitmap pass (only one progress line lost, 18325 -> 18295), still clean on v1 AND v2: the failed run was 9+0, the
+  abort freed it, and the next progress write got 9+0 again for real, so v1's stale note marks blocks really in use.
+  Next: t368, every data allocation of the checking thread fails (inject2.pl), so the noted run is never reused.
