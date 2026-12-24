@@ -151,3 +151,4 @@ Not checked: arm64/riscv64 builds (no change specific to them); fs_shell/kernell
 ## x86_gcc2 retest of the rebased head (VM 109), and force-push, 2026-12-24
 evidence/rebased-vm109-x86_gcc2-retest.txt: polcontend poll 72 -> ~1,330/s, select 59 -> ~1,310/s; stress-ng mix passed on both; f5stress + kqtest 0 failures, checkfs 0, both; no panic/assert.
 Force-pushed cc24ea7ca3 with lease a41938d225 (fork head checked first). "Howdy!" reply with both arches: issuecomment-8048165858. Waiting for 12akakor's approval + a second approval (§4).
+12akakor APPROVED cc24ea7ca3 2026-12-24 22:38Z (pullrequestreview-6501701144), 1/2; second approval needed (§4).
