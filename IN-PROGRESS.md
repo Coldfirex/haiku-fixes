@@ -73,7 +73,8 @@ Merged so far: #1563, #1592, #1593, #1657, #1717, #1774, #1875. Order of what is
 2. 2c dropped 2026-12-23 (user decision via bfs-reset): DruSatori's #1855 fixes the same journal panic; bfs-reset
    rebuilds its extras as a follow-up on #1855 + #1718. Step 3 now waits on #1855 instead of 2c.
 3. Then mine: io-scheduler-notifier-teardown, usb-disk-removed-request, vfs-unmount-root-ref (reviewed, PR.md drafted,
-   x86_64/32-bit/laptop USB pulls done; still apply to main 1de195b389 on 2026-12-23). Submit after #1855 merges, each PR naming
+   x86_64/32-bit/laptop USB pulls done; all 3 apply on main f3caf70166 + #1855 d4fd6c1a37, checked 2026-12-23).
+   When #1855 merges: rebase, one emulated-USB pull run (VM 110) + 32-bit on top of it, then submit, each PR naming
    the order, REVIEW.md refresh first.
 
 ## BFS: panic after a journal write error ("last transaction still open")
