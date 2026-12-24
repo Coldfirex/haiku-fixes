@@ -560,3 +560,11 @@ part only (net_stack.h + utility.cpp, author jmgasper, Ported-from/Ported-from-l
 priority and TCP ACK changes. Branch net-timer-heap d08bf5f178 on main f3caf70166 (test copy net-timer-heap-3596 b169019e11).
 The struct change means stack, tcp, ipv4, ipv6, arp, ipv6_datagram and l2cap must be rebuilt together (all in the network
 package). Next: A/B + stress on VM 108 and 109 (running), laptop, packetdrill (bfs-reset; stock baseline done 21:24).
+
+## ext2: kernel panic when the volume fills during a growing write (found 2026-12-24, owner nvmm-audit)
+CLAIMED 2026-12-24 by nvmm-audit (alan-be), branch ext2-enlarge-enospc. A write that fills a fresh 1 GiB ext2 volume
+(VBox, kernel+ext2 of main f3caf70166) panics: ASSERT DataStream.cpp:125 block != 0 in the page writer
+(ext2_write_pages -> ext2_get_file_map -> Inode::FindBlock). Cause: Inode::_EnlargeDataStream() ignores the result of
+DataStream/ExtentStream::Enlarge() and sets the full size even when allocation stopped at ENOSPC (_ShrinkDataStream
+ignores Shrink() too). Haiku has the same code; Haiku ticket #16972 "Assert in ext2/DataStream.cpp" may be this.
+ext2-short-growing-write (claimed above) stacks on it. Evidence: nvmm-audit/ext2-enospc/.
