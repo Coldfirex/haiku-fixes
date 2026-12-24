@@ -24,3 +24,20 @@ NEXT: bfs_shell build + same test on x86_64 and 32-bit (asked for VM 110), then 
   dir (directory with a 256 KiB child): main 131; narrow 129; wide 0.
   All builds jam=0, 0 bfs warnings; add-on main/wide both arches, VisitInode and FileSystemVisitor::Next sizes differ.
 TODO: fault test of the failed-removal path (Remove() forced to fail: entry stays, blocks kept, later rm frees them), completeness/REVIEW.md/ponytail notes, then PR.
+2026-12-24 17:30-17:46 (bfs-reset) FAULT TEST (evidence vm110-fault-2026-12-24), x86_64 + x86_gcc2h: Remove() forced to fail: main-fault and wide-fault keep the entry and its blocks (checkfs -c: still wrong type, 0 not allocated, 0 could be freed), so the IsDeleted() guard never skips a live inode. The flag-clear effect on a later deletion is NOT shown: the test's rm of the wrong-type file did not remove it in any build (cause not found). wide without fault: removal + 129 freed, recheck 0.
+COMPLETENESS REVIEW (bfs-reset, 93b97d266b):
+- Siblings: _RemoveInvalidNode() has two callers. The wrong-type one (inode != NULL) sets the flag; the other (entry of an inode that cannot be opened, inode NULL) removes only the tree entry, sets nothing, and has no inode to visit. INODE_DONT_FREE_SPACE is also set in Inode::TransactionDone() for an aborted new inode (#1656): that clears INODE_DELETED and the inode is in no directory, so neither new check can match it.
+- Traversal: VisitDirectoryEntry() is the only place that removes during traversal; the new FileSystemVisitor check sits right after it, before the directory push and the attribute push. ResizeVisitor (the other FileSystemVisitor user) never removes, so the check never matches there.
+- Removal requires BFS_REMOVE_WRONG_TYPES and BFS_FIX_BITMAP_ERRORS, so the bitmap is always written back when the blocks are skipped.
+- Error path: the flag is cleared when Remove() fails; the IsDeleted() checks also keep a failed removal (inode not deleted) from being skipped.
+- Locks: no new locks. _RemoveInvalidNode() sets and clears the flag outside the inode's write lock, as main already does for setting it; the check holds the journal and block allocator locks, and only bfs_remove_vnode() and the check read the flag.
+- 32/64-bit: no arithmetic. Style: tabs, 80 columns checked, comments match the code.
+PONYTAIL AUDIT (read-only):
+Map: FileSystemVisitor::Next() (directory entry branch) -> CheckVisitor::VisitDirectoryEntry() -> _RemoveInvalidNode() -> Inode::Remove(force) -> bfs_remove_vnode() later; then VisitInode() in the bitmap pass.
+Must: none.
+Should: none found.
+Nice: (1) the "is deleted and left to the repair" condition is written twice (FileSystemVisitor.cpp and CheckVisitor.cpp); an Inode helper would keep them in step, at the cost of touching Inode.h. Kept local to stay small.
+Bugs: none found. Risk: a removed directory's children are no longer visited, so their blocks are freed by the repair: intended (the directory is gone and bfs_remove_vnode() frees nothing with the flag); the child inodes stay on disk unreferenced, as any freed blocks do. Scale: O(1) per entry. Untested risky logic: none left after the fault test (pending). Slow: no. Lean: 0 (no dead code).
+Not checked: a wrong-type entry inside an attribute directory or the index directory (the same code path; the test covers a regular directory only).
+REVIEW.md (bfs-reset): intake = bug found by own audit, reproduced; size +23 in 2 files; section 3: reproduced on main, fixed, both arches, add-on builds clean; section 9: Assisted-by + Signed-off-by; revert plan; searched RenkuOS PRs (open+merged), Haiku master, AirOS: same code, no fix. Merges cleanly with #2010 r2, #1718 r8, #2049.
+2026-12-24 ~18:00 (bfs-reset) OPENED #2073 (Coldfirex bfs-check-wrong-type-leak 93b97d266b), body PR.md.

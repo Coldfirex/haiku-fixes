@@ -232,7 +232,7 @@ build has only just written many small files at that time.
   CLAIMED 2026-12-24 by nvmm-audit (alan-be), branch bfs-repair-growing-files (PR #2049, ready for review): first reproduce on main (scratch
   volume, a file growing during a repairing checkfs, then checkfs -c); fix only if it still happens.
 
-- BFS: checkfs wrong-type removal, two questions from the #2010 audit (pre-existing, CheckVisitor.cpp): (a) after a
+- BFS: checkfs wrong-type removal, two questions from the #2010 audit (pre-existing, CheckVisitor.cpp): (a) after a SUBMITTED as #2073 (hf submitted/bfs-check-wrong-type-leak).
   successful removal VisitInode() still visits the removed inode, so its blocks may stay marked used although
   INODE_DONT_FREE_SPACE leaves them to the repair (space leak?); (b) _RemoveInvalidNode() sets INODE_DONT_FREE_SPACE
   in memory before the transaction, so a failed Remove() may leave it set. CLAIMED 2026-12-24 by bfs-reset, branch bfs-check-wrong-type-leak (both confirmed: 129-134 blocks leak per removal;
