@@ -1,0 +1,20 @@
+ext2: kernel panic when a growing write fills the volume (nvmm-audit, found 2026-12-24)
+
+Covered by open PR #905 (janos-szenfner): no fix from me. Found while testing ext2-short-growing-write.
+
+Setup: VBox (x86_64, stock 3596) with the kernel of main f3caf70166 (7670e6d2) and ext2 of main (3c97b51e),
+fresh 1 GiB ext2 volume (e2fsprogs 1.47.3 mke2fs -t ext2; needs util_linux_libuuid installed too, or mke2fs and
+e2fsck fail on uuid_generate), e2leak.c (bfsleak + unbuffered output): its first step writes 1 MiB blocks until
+the write fails, deletes the file and syncs.
+
+Result: within 3 minutes, KDL (VM screenshots shot312-main.png, shot312-fix-0009.png):
+  PANIC: ASSERT FAILED (../src/add-ons/kernel/file_systems/ext2/DataStream.cpp:125): block != 0
+  thread 33 "page writer: /dev/disk/scsi/0/2": DataStream::FindBlock <- Inode::FindBlock <- ext2_get_file_map
+  <- FileMap::_Cache <- FileMap::Translate <- ext2_write_pages <- VnodeIO::IO <- synchronous_io <- vfs_vnode_io
+  <- VMVnodeCache::WriteAsync <- PageWriteTransfer::Schedule <- PageWriterRun::Go <- ModifiedPageQueue::_PageWriter
+The same with ext2-short-growing-write (9dada849), so that change does not cause or fix it.
+
+Cause (code): Inode::_EnlargeDataStream() ignores DataStream/ExtentStream::Enlarge()'s result and sets the full new
+size when allocation stopped at ENOSPC; the file cache then has dirty pages over blocks that do not exist.
+_ShrinkDataStream() ignores Shrink() the same way. #905 checks both. Haiku: same code; ticket #16972 "Assert in
+ext2/DataStream.cpp" may be this (not read). Try 1-2 outputs: e2fsprogs broken / no progress capture.
