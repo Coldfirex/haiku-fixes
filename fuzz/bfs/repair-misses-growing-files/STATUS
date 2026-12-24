@@ -136,3 +136,30 @@ To go in the PR text's #1718 note.
   unbuffered add-on 4e32a70d): injection fired in the bitmap pass (9+0), repair exit 0, checkfs -c clean -- v1 overflowed
   and refused here; v3's dedupe keeps the run once. v3.1 (edf6c79abd) differs only in how the state is read (one
   CheckBlocks per stretch); it gets the 32-bit (t370) and laptop runs.
+- 2026-12-24 PONYTAIL AUDIT of #2049 (edf6c79abd), read-only, no code changed.
+  Map: bfs add-on; checkfs drives it through bfs_ioctl BFS_IOCTL_START_CHECKING / CHECK_NEXT_NODE / STOP_CHECKING
+  (kernel_interface.cpp:741-781). Input path: the checking thread's own writes (checkfs output on the checked volume,
+  _RemoveInvalidNode frees). Data-write path: BlockAllocator::AllocateBlocks / AllocateBlockRun (journal log entries)
+  / Free -> _NoteCheckChange -> CheckVisitor::NoteChangedRun; WriteBackCheckBitmap -> _ApplyChangedRuns ->
+  CheckBlocks -> check bitmap -> volume bitmap. Shared state: fChangedRuns, written only by the checking thread
+  under the allocator lock (held by the check from StartBitmapPass to StopChecking). No background jobs. Load: one
+  check at a time; typically a handful of runs (t369: output 18 KB = few runs; injection: one run, deduped).
+  Traced: every bitmap writer in bfs (AllocationGroup::Allocate/Free callers BlockAllocator.cpp:690 mkfs, 840
+  init, 1144 AllocateBlocks, 1330 AllocateBlockRun, 1385 Free) -- all checking-thread changes during a check go
+  through the three hooked functions. CheckBlocks(start, len, used, &firstError) stops at the first mismatch and
+  returns B_BAD_DATA with *firstError: the loop in _ApplyChangedRuns either advances or flips state, and two flips
+  at the same block are impossible, so it ends. Stale fCheckingThread after the error paths (736, 748) is harmless:
+  CheckVisitor() is NULL then. stats.freed is now right for blocks the checker allocated (was inflated by them).
+  Must fix: none.
+  Should fix: none.
+  Nice to have: (1) BlockAllocator.cpp _CheckingThreadVisitor() has one caller (left from v2's hooks): fold it into
+  _NoteCheckChange(); skipped: no behaviour change, keeps the tested binary; do it if a reviewer asks.
+  (2) CheckVisitor.cpp _ClearCheckBitmapAt copies the bound check "index > size / 4" of _SetCheckBitmapAt, which
+  lets index == size/4 through; unreachable (block < NumBlocks and the bitmap is rounded up to whole blocks),
+  pre-existing pattern, left as is for symmetry. (3) A checkfs output of thousands of fragmented runs on a nearly
+  full volume would hit the 256-run limit: the repair is then refused with a FATAL message (safe, no damage);
+  merging adjacent runs would raise the practical limit; skipped until it is seen. (4) No in-tree test (bfs checks
+  need a mounted volume + checkfs; covered by tt341 + the TEST ONLY injection on VM 110/109 + laptop).
+  Verdict: fine to proceed; no blocking findings.
+  Not checked: 32-bit and laptop runs of v3.1 (t370, t372 pending); volumes > 512 MiB; interplay with #1718 at
+  runtime (only by reading, order agreed: #1718's marking first).
