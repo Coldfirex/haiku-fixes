@@ -352,3 +352,4 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | bfs-abort-used-blocks | [1495](https://github.com/RenkuOS/Source/pull/1495) | `56538c91` | bfs: restore the used block count and the groups on abort |
 | tracker-replicants-screen-change | [1948](https://github.com/RenkuOS/Source/pull/1948) | `f3caf701` | Tracker: move desktop replicants back on screen after a mode change |
 | agents-cve-sources | [1897](https://github.com/RenkuOS/Source/pull/1897) | `2c357f12` | Agents/security-reviewer: rank kernel bugs by severity and more sources |
+| vm-free-page-tables | [1756](https://github.com/RenkuOS/Source/pull/1756) | `1d417e0e` | kernel/vm: free the page tables of an unmapped user area |

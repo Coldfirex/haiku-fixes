@@ -198,8 +198,8 @@ BFS journal waits, a FAT disk filled with removed files (fat-revio-enospc). Fix 
 userland close()), A/B queued on VM 109. Owner perf-scaling.
 
 ## Page tables never freed on munmap: random mmap+munmap loops wire all RAM, laptop hangs (nvmm-audit, 2026-12-20)
-SUBMITTED as #1756 (hf submitted/vm-free-page-tables). Left: arm64 and riscv64 follow-ups (same leak, see its STATUS),
-after #1756 merges.
+MERGED 2026-12-24 as #1756 (1d417e0eed, hf merged/vm-free-page-tables). Left: arm64 and riscv64 follow-ups (same leak, see its STATUS),
+now unblocked (#1756 merged).
 
 ## FAT: stress-ng hdd write fails with B_IO_ERROR on the 4 GiB scratch (owner perf-scaling)
 Seen in every fatlite run on VM 110 2026-12-21, base and fix alike. Stock dosfs_write() turns a file_cache_write()
