@@ -229,3 +229,4 @@ PONYTAIL AUDIT r8 delta (read-only): Map: WriteBackCheckBitmap() -> FlushLog(alr
   Must: none. Should: none. Nice: _SetCheckBitmapAt() bounds check is "index > size / 4" (pre-existing, should be >=); pending runs are inside the volume, so it is not reached.
   Bugs: none found. Risk: a repairing checkfs now always writes the log once (cheap; the volume is locked anyway). Scale: _MarkUnappliedFrees() walks the pending list once per 512-block chunk: O(chunks x pending), small after the flush. Untested risky logic: the aborted extra log entry (needs a failing log write right after a too-full entry), stated in the PR. Slow: no. Lean: -1 (marked counter gone).
   Not checked: kernel-level run of commit 8 (bfs_shell runs the same CheckVisitor/Journal code; r7's kernel tests cover commits 1-7).
+2026-12-24 ~17:55 (bfs-reset) PUSHED r8 with lease (97b03d623b -> 8b023ca721), body updated (PR.md), reply issuecomment-8049942956 asks 12akakor and KevinAdams05 to review again.
