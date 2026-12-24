@@ -108,3 +108,13 @@ To go in the PR text's #1718 note.
   bitmap pass (only one progress line lost, 18325 -> 18295), still clean on v1 AND v2: the failed run was 9+0, the
   abort freed it, and the next progress write got 9+0 again for real, so v1's stale note marks blocks really in use.
   Next: t368, every data allocation of the checking thread fails (inject2.pl), so the noted run is never reused.
+- t368 (VM 110, every data allocation of the checking thread fails after it succeeded, inject2.pl; v1inj 14ea6621,
+  v2inj 755a42f8, unbuffered add-on 7b9185c3, kernel 385cee55, all md5-loaded): THE DROP PATH DIFFERS.
+  v1: every aborted allocation stays noted until the list overflows: syslog "too many blocks were allocated or freed
+  during the check", repair refused "Value too large for defined type" (exit 1, output 385 bytes), bitmap not
+  written, checkfs -c 0/0/0 (safe refusal, no damage).
+  v2: NoteTransactionAborted drops the notes of each aborted transaction: repair exit 0 (output 325 bytes, the rest
+  lost to the injected failures), checkfs -c 0/0/0. 0 PANIC both. Rolled back, key 38d6f914, no snapshot.
+  So v2's abort hook is what lets a repair finish while the checker's own writes keep failing (ENOSPC on the volume
+  being checked); with fewer failures, v1 would carry the stale bits instead. Testing for the fix is now complete
+  on x86_64 (t347, t349, t353 laptop, t362/t363/t365/t368 injection) and 32-bit t348; remaining: reviews, PR body.
