@@ -69,10 +69,11 @@ found nothing; the Stall / "TRB not found" lines come only at plug-in and recove
 
 ## #1448: USB unplug loops write-backs and loses boot-disk data (owner nvmm-audit since 2026-12-19)
 Merged so far: #1563, #1592, #1593, #1657, #1717, #1774, #1875. Order of what is left:
-1. Waiting to merge: BFS chain #1495 -> #1718 (bfs-reset rebases #1718), #1779 file-cache-disable-endless-flush (mine).
-2. 2c bfs-journal-ioerror (bfs-reset, head e9da945612, tested): bfs-reset opens it after #1495 merges (on #1718 r3).
+1. Waiting to merge: #1718 r4 (bfs-reset, #1495 merged 2026-12-23), #1779 file-cache-disable-endless-flush (mine).
+2. 2c dropped 2026-12-23 (user decision via bfs-reset): DruSatori's #1855 fixes the same journal panic; bfs-reset
+   rebuilds its extras as a follow-up on #1855 + #1718. Step 3 now waits on #1855 instead of 2c.
 3. Then mine: io-scheduler-notifier-teardown, usb-disk-removed-request, vfs-unmount-root-ref (reviewed, PR.md drafted,
-   x86_64/32-bit/laptop USB pulls done; still apply to main 1de195b389 on 2026-12-23). Submit after 2c, each PR naming
+   x86_64/32-bit/laptop USB pulls done; still apply to main 1de195b389 on 2026-12-23). Submit after #1855 merges, each PR naming
    the order, REVIEW.md refresh first.
 
 ## BFS: panic after a journal write error ("last transaction still open")
