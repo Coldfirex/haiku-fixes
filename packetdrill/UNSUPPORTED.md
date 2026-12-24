@@ -19,8 +19,8 @@ and history: STATUS (search for the script name).
 | icmp/icmp-all-types | fail | same window value | FreeBSD value in the script |
 | icmp/icmpv6-ra | fail | needs IPv6 addresses; packetdrill also has no router_advertisement type | test setup / packetdrill |
 | initial_window/iw10-base-case | fail | MSS 1446 (above), and RenkuOS uses the RFC 3390 initial window (3 segments), not IW10 (RFC 6928) | tuning, not a bug |
-| udp/udp_client | hang | client hangs before its first event; its SIGTERM handler deadlocks; also with a stock module (2026-12-22) | open (F8 in STATUS) |
-| udp/udp_server | hang | hangs on its own too (seen when it ran before udp_client, 2026-12-23); after a hang the wire server cannot bind until it is killed with SIGKILL | open |
+| udp/udp_client | hang | the datagram leaves with source 0.0.0.0: the route takes the interface's unconfigured first address (RFC 1122 3.2.1.3); passes with PR #1794 | RenkuOS bug, fix open (#1794) |
+| udp/udp_server | hang | packetdrill wire-mode limitation: the client fills the reply port from live_connect_port (8080) while the server waits on its ephemeral port, so any client OS hangs (2026-12-23 04:46 capture); after a hang the wire server cannot bind until it is killed with SIGKILL | packetdrill, not RenkuOS |
 
 Running the suite: restart the wire server with SIGKILL (SIGTERM deadlocks
 packetdrill), check it listens on 8081 before every script, give each run a
