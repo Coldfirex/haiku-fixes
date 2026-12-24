@@ -1,6 +1,5 @@
-DRAFT, not submitted. Open: final REVIEW.md pass; the vfs assert seen at the laptop reboot after the test (separate bug, being checked).
 Title: bfs: don't repair the block bitmap when inodes could not be checked
-Branch: bfs-check-incomplete-repair (commit 42c004e49d on main fe316a2968)
+Branch: bfs-check-incomplete-repair (commit e17b572b5e on main f3caf70166)
 
 ## Summary
 
@@ -38,12 +37,17 @@ Test builds of this change and of main returned `B_BUSY` for chosen names while 
 | One inode's magic zeroed, `checkfs -c` | exit 0 | exit 1 ("Bad data") |
 | Same, repairing `checkfs` | entry removed, exit 0, other 5 files intact | the same |
 
-- x86_64 VM (Proxmox, SSD), nightly hrev60072+3596 (main 4e920a21cf, built 2026-12-22) with the kernel and `bfs` of main fe316a2968: every row above.
-- x86 gcc2 VM (Proxmox, spinning disk), nightly hrev60072+3092 (built 2026-12-17) with the kernel of main fe316a2968: every row above, the same results.
-- `checkfs -c` under load, x86_64 VM: a fresh 4 GiB volume with stress-ng hdd, revio, filerace and dentry (2 each) for 480 s, `checkfs -c` every 20 s: 23 of 23 checks exit 0 with this change (22 of 22 on main), 0 blocks wrong in each; a repair after the load and a check after remounting were clean. stress-ng's revio stressor reported "failed" on both builds; its reason was not kept.
-- `checkfs -c /boot` twice on each test system and build: exit 0.
-- Laptop (Dell XPS 15 9560, NVMe), the same base and kernel as the x86_64 VM, images on the NVMe system volume: every row above with the same results; under load 24 of 24 checks exit 0 (23 of 23 on main).
-- No KDL, panic or assertion in any run.
+This commit, on main f3caf70166 (rebased today over #1512, which also changed the walker's pushes; the conflict was resolved so both work together):
+- x86_64 VM (VirtualBox, nightly hrev60072+3365, built 2026-12-19) with the kernel and `bfs` of main f3caf70166: every row above. `checkfs -c` under load: a fresh 4 GiB volume with stress-ng hdd, revio, filerace and dentry (2 each) for 480 s, `checkfs -c` every 20 s: 23 of 23 checks exit 0 with this change (22 of 22 on main); a repair after the load and a check after remounting were clean.
+- x86 gcc2 hybrid VM (Proxmox, spinning disk), nightly hrev60072+3596 (built 2026-12-22) with the kernel of main f3caf70166: every row above, the same results.
+
+The same change before the rebase, on main fe316a2968:
+- x86_64 VM (Proxmox, SSD), nightly hrev60072+3596 (main 4e920a21cf, built 2026-12-22): every row above; under load 23 of 23 checks exit 0 (22 of 22 on main).
+- Laptop (Dell XPS 15 9560, NVMe), the same base and kernel: every row above with the same results; under load 24 of 24 checks exit 0 (23 of 23 on main).
+- x86 gcc2 hybrid VM, nightly hrev60072+3092 (built 2026-12-17): every row above.
+
+On every system and build, `checkfs -c /boot` twice: exit 0. stress-ng's revio stressor reports "failed" on all builds, with and without this change: hdd fills the volume and revio's `ftruncate()` gets "No space left on device". In one laptop round and in one of eleven VM rounds on main, the volume could not be unmounted after the load ("Device/File/Resource busy"), with and without this change; that is looked into separately.
+No KDL, panic or assertion in any run.
 
 Assisted-by: Claude Opus 5.5
 

@@ -108,3 +108,21 @@ unmount after the repair failed with B_BUSY (the remount check then ran on the s
 restore reboot afterwards: PANIC ASSERT vfs.cpp:1019 advisory_locking == NULL in free_vnode() <- vnode_undertaker
 (the laptop's KDL, kernel of main). That is a VFS bug, not this fix: claimed separately (vfs-advisory-free),
 repeat on stock 3596 running (t296q). Stock restored and checked after the user's reboot.
+
+## 2026-12-23: v3 rebased, tested, SUBMITTED as #1959
+v2 (42c004e49d) no longer merged on main f3caf70166: #1512 (bfs-visitor-dir-cycle) changed FileSystemVisitor's pushes.
+v3 = e17b572b5e on f3caf70166: _Push(run, referenced) returns status_t, _AcquireAndPush and _PushAttributeDirectory
+return the push status, Start()/Next() return it, #1512's _AlreadyPushed kept after each push. CheckVisitor and
+kernel_interface unchanged from v2. 5 files, +61/-16, no line over 80 columns. Patch: bfs-check-incomplete-repair-v3.patch.
+- x86_64 VBox (stock 3365): kernel 7670e6d2 + bfs main.inj d426806e / fix3.inj 6f61876c / fix3 0fbd6583, md5 checked
+  loaded. tt291: main.inj injrem exit 0 + 10/13 files wrong; fix3.inj exit 1, 0/13; late main 0 / fix 1; dmg -c main 0 /
+  fix 1; fix3 plain all clean. tt292: main.inj 22/22 exit 0, fix3 23/23, repair + remount check clean, 0 PANIC.
+  Host snapshot restored + deleted. (v3-bv306.out, v3-t307v.out)
+- x86 gcc2h VM 109 (stock 3596): kernel 9aa142e1 + bfs main.inj 918081fb / fix3.inj 3745fc44 / fix3 ae47763d: tt291 same
+  results as x86_64, serial PANIC/ASSERT 0, rolled back, key file checked. (v3-b306x.out, v3-t306.out)
+- Duplicate check again before opening: RenkuOS open/merged, Haiku 4f350f6a64 (same code), R5OS, air/OS: none.
+- REVIEW.md pass: kernel/fs = high risk (§4): 2 approvals needed; real hardware = laptop (v2, same CheckVisitor change);
+  stress = tt292 on 3 systems; revert plan in PR. SPDX unchanged files. 80 columns OK.
+- Busy unmount after the load seen on main too (2 of 11 VM rounds, 1 laptop round): stated in the PR; tracked in
+  nvmm-audit/vfs-advisory-free.
+SUBMITTED 2026-12-23: https://github.com/RenkuOS/Source/pull/1959 (fork branch bfs-check-incomplete-repair, head e17b572b5e).

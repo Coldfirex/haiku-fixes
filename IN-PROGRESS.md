@@ -210,9 +210,8 @@ SUBMITTED 2026-12-22 as #1852 by nvmm-audit (hf submitted/bfs-short-growing-writ
 fix superseded, no PR from it. Sibling for later: ext2 Inode::WriteAt has the same pattern.
 
 ## Started items without their own section (moved from TODO.md 2026-12-21)
-- BFS: checkfs (repair) writes its bitmap back even if inodes could not be opened: data loss (10 of 13 files wrong in the
-  injected test). CLAIMED 2026-12-23 by nvmm-audit (alan-be), branch bfs-check-incomplete-repair (fix written 12-16, waited
-  for #1511, merged): rebase on main, x86_64 + 32-bit runs, review, PR. fuzz/bfs/checkfs-enomem-repair/
+- BFS: checkfs (repair) wrote its bitmap back even if inodes could not be opened (10 of 13 files lost in the injected
+  test): SUBMITTED 2026-12-23 as #1959 by nvmm-audit (alan-be), hf submitted/bfs-check-incomplete-repair.
 BFS image-file deadlock (fix: #1666, MERGED 2026-12-23): seen again 2026-12-16 15:05:58 (VM clock), VM 108, x86_64, 1 to 2 minutes after a boot: ld of kernel_core.o, 47 GiB
 free, 3.8 GB memory free, nothing from BFS in the syslog (bfs 3e9b26ac); three repeats were fine. The
 build has only just written many small files at that time.
