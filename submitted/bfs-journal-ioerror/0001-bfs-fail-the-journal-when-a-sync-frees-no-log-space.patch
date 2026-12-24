@@ -1,0 +1,49 @@
+From b53c0a753b4f1bb968e78f3e7c5eaf8eeb194321 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 23 Dec 2026 19:05:04 -0600
+Subject: [PATCH 1/3] bfs: fail the journal when a sync frees no log space
+
+When the log has no room for a transaction, _WriteTransactionToLog()
+syncs the earlier transactions to free their log space. If their blocks
+cannot be written back, for example because the disk was unplugged, the
+space stays in use and BFS panicked with "no space in log after sync".
+
+Fail the journal like the other log write errors instead (_Fail()): the
+transaction is aborted and the volume becomes read-only.
+
+Seen while testing RenkuOS issue #1448: removing a USB disk while files
+were copied to it panicked in rm -> bfs_unlink -> Journal::Unlock.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Journal.cpp | 11 ++++++++---
+ 1 file changed, 8 insertions(+), 3 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+index 01349459d6..237e657a7e 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+@@ -945,11 +945,16 @@ Journal::_WriteTransactionToLog(bool* _flushed)
+ 	// would then equal the log start, which means "empty", so a crash would
+ 	// replay nothing, and later entries would overwrite pending ones.
+ 	if (runArrays.LogEntryLength() >= FreeLogBlocks()) {
+-		cache_sync_transaction(fVolume->BlockCache(), fTransactionID);
++		status_t syncStatus = cache_sync_transaction(fVolume->BlockCache(),
++			fTransactionID);
+ 		_RetireWrittenEntries();
+ 		if (runArrays.LogEntryLength() >= FreeLogBlocks()) {
+-			panic("no space in log after sync (%ld for %ld blocks)!",
+-				(long)FreeLogBlocks(), (long)runArrays.LogEntryLength());
++			// The blocks of the earlier transactions could not be written
++			// back (the device failed or is gone), so their log space is
++			// still in use.
++			FATAL(("no space in log after sync (%ld for %ld blocks)\n",
++				(long)FreeLogBlocks(), (long)runArrays.LogEntryLength()));
++			return _Fail(syncStatus != B_OK ? syncStatus : B_IO_ERROR);
+ 		}
+ 	}
+ 
+-- 
+2.56.1.windows.2
+

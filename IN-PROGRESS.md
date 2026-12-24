@@ -79,11 +79,8 @@ Merged so far: #1563, #1592, #1593, #1657, #1717, #1774, #1875. Order of what is
 
 ## BFS: panic after a journal write error ("last transaction still open")
 
-Owner bfs-reset. Changed 2026-12-23 (user decision): DruSatori's #1855 fixes the core panic (Coldfirex review "Merge"),
-so the 5-commit series is not submitted. Follow-up on #1718 r4 + #1855, branch ioe-on1855 (wt-ioe), 3 commits: no
-panic when a sync frees no log space, a log write that stops early counts as failed, fsync() returns EIO after the
-journal failed (#1855 returns B_OK). Testing: VM 108 blkdebug base vs follow-up (queued ~19:40), then 32-bit.
-Opened as a PR after #1855 merges, or stacked on it. Record: bfs-journal-ioerror/STATUS.
+Owner bfs-reset. SUBMITTED 2026-12-23 as #1962 (follow-up to DruSatori's #1855, stacked on #1855 + #1718; record:
+submitted/bfs-journal-ioerror/STATUS). Left: rebase + retest when #1855 and #1718 merge.
 
 Seen 2026-12-01 on the laptop when the stuck USB disk (see the XHCI entry)
 was unplugged: PANIC: last transaction (20440) still open! in

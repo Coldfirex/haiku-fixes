@@ -1,0 +1,59 @@
+From a67dfa09fe97c1e4f45790f52323720381d1f16d Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 23 Dec 2026 19:06:06 -0600
+Subject: [PATCH 3/3] bfs: fail fsync() after the journal failed
+
+After a failed log write, the volume becomes read-only, and
+bfs_fsync() returned B_OK for read-only volumes before it got to the
+journal. So fsync() reported success for a file whose size and block
+changes will never reach the disk.
+
+Return B_IO_ERROR for an open file instead. POSIX requires fsync() to
+fail when the data cannot be made durable, and Linux ext4 returns EIO
+from fsync() once its journal is aborted. Volumes mounted read-only
+are not affected.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Journal.h            | 2 ++
+ src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp | 9 ++++++++-
+ 2 files changed, 10 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.h b/src/add-ons/kernel/file_systems/bfs/Journal.h
+index e22cd73bfb..43ed2db2a0 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.h
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.h
+@@ -34,6 +34,8 @@ public:
+ 
+ 			size_t			CurrentTransactionSize() const;
+ 			bool			CurrentTransactionTooLarge() const;
++			bool			Failed() const { return fFailed; }
++								// the log could not be written (see _Fail())
+ 
+ 			status_t		FlushLog(bool* _flushed = NULL);
+ 			status_t		FlushLogAndBlocks();
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index 5307ff51fb..534222d5e6 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -918,8 +918,15 @@ bfs_fsync(fs_volume* _volume, fs_vnode* _node, bool dataOnly)
+ 	if (status != B_OK)
+ 		return status;
+ 
+-	if (volume->IsReadOnly())
++	if (volume->IsReadOnly()) {
++		// After a journal failure, the changes made since the last
++		// transaction in the log never reach the disk (see
++		// Journal::_Fail())
++		if (volume->GetJournal(0) != NULL
++			&& volume->GetJournal(0)->Failed() && inode->IsOpen())
++			return B_IO_ERROR;
+ 		return B_OK;
++	}
+ 
+ 	// The VFS also calls fsync() for every unused vnode it frees (after
+ 	// each unlink() even for the directory). Writing the log for those
+-- 
+2.56.1.windows.2
+
