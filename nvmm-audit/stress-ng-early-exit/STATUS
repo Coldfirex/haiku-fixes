@@ -67,3 +67,14 @@
   returns 1 on failure (main returns failed).
   32-bit done. Left for #2050: t373 (laptop strace A/B, running), then reviews (completeness, REVIEW.md done in the
   ponytail pass? no: still to do) and mark ready.
+- 2026-12-24 COMPLETENESS REVIEW of #2050 found a regression the ponytail audit missed: Inode::Open() took the
+  reader's writer generation AFTER a blocking open's wait. A writer that opens and closes before the woken reader
+  re-takes fChangeLock leaves that reader with the current generation and no writer: poll() never reports POLLHUP
+  and a reader polling for EOF waits forever (main reports POLLHUP there; Linux too, its blocking reader's f_version
+  stays stale). Fix: take the snapshot at the top of Open(), before the own counts and any wait (counts before this
+  open: one less if a writer was already counted). Re-traced: non-blocking reader first (quiet, HUP after a writer),
+  reader while a writer is open, blocking reader with a writer coming and going in the wait (now HUP), O_RDWR, pipe()
+  (read end opened first), reader while a writer still waits for readers. Amended + pushed: 7dc8335624 (draft #2050,
+  lease from b396d9a681). The non-blocking path stress-ng uses is unchanged, so t373's 1 s A/B stays valid.
+  fifoeintr check 5 added: 200 rounds of a blocking reader + a writer that opens and closes at once; a reader that
+  sees nothing in 500 ms fails. t375 queued (VM 109, 32-bit: main, first fix, current fix); then x86_64 and laptop.
