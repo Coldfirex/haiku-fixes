@@ -574,3 +574,15 @@ already checks Enlarge()/Shrink() in _EnlargeDataStream/_ShrinkDataStream: no co
 DataStream/ExtentStream::Enlarge() and sets the full size even when allocation stopped at ENOSPC (_ShrinkDataStream
 ignores Shrink() too). Haiku has the same code; Haiku ticket #16972 "Assert in ext2/DataStream.cpp" may be this.
 ext2-short-growing-write (#1968) was tested on main + #905 (#905 does not touch WriteAt). Evidence: nvmm-audit/ext2-enospc/.
+
+## Ports of air/OS kernel scaling fixes (USER 2026-12-23: port all three; CLAIMED by perf-scaling (4b00da))
+Found while checking the forks for the open perf-audit findings; none is in RenkuOS or R5OS (searched PRs, main log,
+R5OS PRs). Each becomes its own PR, author jmgasper, Ported-from/Ported-from-license MIT, as #1966. Order:
+1. poll()/select() stop write-locking the descriptor table: airos-works/haiku ca687070e8 (#227), fd.cpp, vfs.cpp,
+   vfs.h, +22/-6 (perf-audit F4). Branch port-select-readlock.
+2. kernel mutexes spin while the holder runs, no direct hand-off: airos-works/haiku 72d400ef13 (#96), lock.cpp,
+   lock.h, cpu.h, scheduler.cpp, thread.cpp, +491/-158 (perf-audit "root cause"; my exp-mutex-spin was never a PR).
+   Branch port-mutex-spin. Long soaks on both archs + laptop.
+3. VM scalable faults, page allocation and page daemon: airos-works/haiku c904deeeba (#97-#100), 16 files,
+   +1643/-142. Overlaps my VM PRs (#1593 merged, #1756, #1779 open): merge carefully. Branch port-vm-scalable.
+Tell perf-scaling before touching src/system/kernel/fs/fd.cpp, locks/lock.cpp or vm/ for these.
