@@ -106,3 +106,16 @@ Open PRs on fd.cpp, vfs.cpp, vfs.h: #1916 (merges clean), #1770 (conflict only i
 merged #1558 (different change). Merges clean with main 656e11cb20.
 
 ## SUBMITTED 2026-12-24 as RenkuOS/Source#2013 (Coldfirex:port-select-readlock, a41938d225)
+
+## Rebase after #1801 merged (7f0eaa24), 2026-12-24
+Local head 348e81fdb2 on main bac79fed01 (author and date kept). One conflict, in select_fd(): kept #1801's
+O_DISCONNECTED check under the read lock. disconnect_fd() is the only place that sets O_DISCONNECTED and takes a slot's
+infos, and its only caller (vfs.cpp, unmount path) holds the context WRITE lock, so it still excludes a read-locked
+select_fd() of the same context; across teams each slot is cleared under its own context's write lock, as before.
+deselect_fd() merged by itself: #1801's range check + context->fds[fd] lookup (a plain table read, covered by the
+read lock) with the read lock and select_infos_lock. Every other select_infos[] user holds the write lock
+(remove_fd, dup2_fd, disconnect_fd, vfs.cpp 2095 read under the caller's write lock). Commit message names
+disconnect_fd() and the kept check. +24/-6, 80 columns.
+NOT PUSHED YET: retest first (kernel from the rebased branch on main; polcontend; stress-ng poll/pipe/dup/fd-fork/sock
+mix; #1801's disconnect reproducer from packetdrill/STATUS F5; x86_64 and x86_gcc2), then force-push with lease from
+a41938d225 and tell pr-watch.
