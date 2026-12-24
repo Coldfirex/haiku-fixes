@@ -30,3 +30,15 @@ Left: VM 109 32-bit success path, then the PR (stacked on #1959).
     fix, no fault: rename done, status No error; checkfs -c: no mismatch, No error.
   Not tested: the wrong-type removal path (needs a crafted wrong-type entry); shares _RepairFailed() with the rename path.
   Still to do: 32-bit (gcc2 build + same bfs_shell test on VM 109, asked perf-scaling), then push with lease, update body (draft scratchpad ctd2/body-r2.md), Howdy! reply + re-approval ask.
+2026-12-24 ~16:35 (bfs-reset) PONYTAIL AUDIT of #2010 r2 (f190ed22df + bc767bb285), new standing rule (relayed by pr-watch):
+  What this does: checkfs on BFS: CheckVisitor walks every node in the bitmap pass (repairs names, removes wrong-type/unopenable entries), writes the repaired bitmap back in log transactions, then the index pass; driven by BFS_IOCTL_START/CHECK_NEXT_NODE/STOP from BFSAddOn (checkfs) or bfs_shell. Load assumed: one admin run at a time, single checking thread holding the journal and allocator locks; other writers wait. Paths read in full: WriteBackCheckBitmap, VisitDirectoryEntry, VisitInode, OpenInodeFailed, _RemoveInvalidNode, _RepairFailed, the CHECK_NEXT_NODE and STOP_CHECKING ioctls, the BFSAddOn/command_checkfs loops (how status reaches the user).
+  Must fix: none.
+  Should fix: none in the PR's code.
+  Nice to have:
+  1. kernel_interface.cpp CHECK_NEXT_NODE: two branches now set the end status (incomplete, then repair). What: an if/else-if pair. Problem: none in behaviour; a reader must see that the incomplete status wins. Fix: none needed, the comments say which is which. If skipped: nothing.
+  Risk/scale/slow: none added (O(1) per failure, no allocation, no new lock).
+  Risky logic without a test: wrong-type removal failure (shares _RepairFailed with the tested rename path); _RemoveInvalidNode's Done() failure for unopenable inodes (commit 1, stated in the PR).
+  Lean: RepairStatus()/_RepairFailed used once/twice, no duplicate helper (grep of the tree incl. tests: no other users of the names).
+  Verdict: ready to push after the 32-bit check.
+  Lean: -0 lines, -0 dependencies possible.
+  Not checked (pre-existing, outside the diff, needs its own look): (a) after a SUCCESSFUL wrong-type removal, VisitInode() still visits the removed inode, and _CheckInodeBlocks() may mark its blocks used in the check bitmap although INODE_DONT_FREE_SPACE expects the repair to free them (possible space leak); (b) _RemoveInvalidNode() sets INODE_DONT_FREE_SPACE in memory before the transaction: if Remove() fails before the inode joins the transaction, the flag may stay set and a later normal delete would not free the space. Both to investigate as separate items (added to my notes, not claimed yet).
