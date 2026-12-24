@@ -42,6 +42,14 @@ implemented on Haiku (skipped). --close crashes in stress_close_func on BOTH ker
 upstream by merged/stress-ng-close-fds-heap, not in the pinned 0.21.04); debug_server holds the crashed teams, killed by hand.
 No panic/assert in any syslog. Machines back to stock after (VM rollbacks; laptop stock haiku + haiku_devel, b661f318).
 
+## Soak
+- VBox x86_64 (2 vCPU), fix kernel 7bf5b931 in a copy of the stock 3596 package, host snapshot first: 30 min stress-ng
+  poll 2 + pipe 2 + sock 1 + dup 2 + fd-fork 1 + sockpair 1 + pipeherd 1 with --verify, polcontend poll/select loops
+  alongside (load 17): passed 10/10, failed 0; polcontend 16 loops, none failed; no panic/assert/debugger line in the
+  syslog. Snapshot restored after (stock b661f318). evidence/vbox-x86_64-soak-30min.txt.
+  A first attempt at 09:16 printed nothing after the kernel check (its ssh call returned at once; the restore removed
+  any trace). The rerun with liveness checks found the VM up and ran the full 30 min: a connection problem, not the kernel.
+
 ## Still to do before the PR
-- Soak (30 min mixed poll/pipe/sock/dup/fd-fork + polcontend) on both archs.
+- 32-bit soak on VM 109 (queued).
 - Completeness review and REVIEW.md pass, dupcheck, PR.md with revert plan.
