@@ -149,3 +149,11 @@ fails; read-only mount -c), tt293.sh. main.inj4 / fix3.inj4 (v3) / fix4.inj4 / f
 - VM 109 32-bit (stock 3596, kernel ea97fb6d): same as x86_64; serial 0 PANIC; rolled back, key checked. (t326.out)
 Note in the PR: case 1 leaves the index empty (as before), checkfs now fails so the user reruns it.
 REVIEW.md refresh: still high risk (§4), 1 conditional approval, real hardware + stress done, revert plan unchanged.
+
+## 2026-12-24 12:14Z: APPROVED by 12akakor (review 6496023138) on befd6fcdfa; 1 of 2, high risk needs a second
+They checked: no false alarm on a healthy volume; merges cleanly with main, no conflict with #1718, #1855, #1962.
+Follow-ups they suggest (separate changes):
+- checkfs message first: users see only "Repairing failed: <reason>", not that the bitmap was left unchanged.
+  CLAIMED by nvmm-audit (alan-be), branch bfs-checkfs-incomplete-message (BFSAddOn.cpp + bfs_shell checkfs).
+- Not from #1959: WriteBackCheckBitmap() ignores transaction.Done(), so a failed log write still reports the bitmap
+  as written (more visible with #1855). Offered to bfs-reset (owner of #1962, journal failure follow-ups).

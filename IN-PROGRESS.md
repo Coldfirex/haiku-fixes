@@ -212,7 +212,10 @@ ext2-short-growing-write: SUBMITTED 2026-12-24 as #1968 (hf submitted/ext2-short
 
 ## Started items without their own section (moved from TODO.md 2026-12-21)
 - BFS: checkfs (repair) wrote its bitmap back even if inodes could not be opened (10 of 13 files lost in the injected
-  test): SUBMITTED 2026-12-23 as #1959 by nvmm-audit (alan-be), hf submitted/bfs-check-incomplete-repair.
+  test): SUBMITTED 2026-12-23 as #1959 by nvmm-audit (alan-be), hf submitted/bfs-check-incomplete-repair. APPROVED 1/2
+  2026-12-24 (12akakor). Follow-up "checkfs says the bitmap was left unchanged": CLAIMED 2026-12-24 by nvmm-audit
+  (alan-be), branch bfs-checkfs-incomplete-message. Follow-up "WriteBackCheckBitmap() ignores transaction.Done()":
+  offered to bfs-reset (journal failure follow-ups), unclaimed.
 BFS image-file deadlock (fix: #1666, MERGED 2026-12-23): seen again 2026-12-16 15:05:58 (VM clock), VM 108, x86_64, 1 to 2 minutes after a boot: ld of kernel_core.o, 47 GiB
 free, 3.8 GB memory free, nothing from BFS in the syslog (bfs 3e9b26ac); three repeats were fine. The
 build has only just written many small files at that time.
