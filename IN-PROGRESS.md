@@ -540,12 +540,25 @@ Confirmed 2026-12-23 (VM 108, stock 3596, lockcases.c/getlkrd.c): (a) unlocking 
 upper part (lock 0-99, unlock 40-59: 60-99 free for others); (b) F_GETLK for a read lock reports F_RDLCK against
 another read lock, though F_SETLK grants it. Haiku master and air/OS have both; R5OS distro kernel fixed (a), not (b).
 SUBMITTED as #1953 (hf submitted/vfs-advisory-lock-split). The busy unmount stays open here.
-## BFS: ld link fails with "No space left on device" while the volume has tens of GiB free (noted 2026-12-23; CLAIMED by perf-scaling (4b00da), branch bfs-false-enospc)
+## BFS: ld link fails with "No space left on device" while the volume has tens of GiB free (noted 2026-12-23; perf-scaling (4b00da), PARKED: not reproduced)
 Seen on VM 108 /boot (about 62 GB free, 5 times since 2026-12-07, stress-ng-batch.md line 44, perf-scaling) and twice on VM 109
 2026-12-23 (58.6 GiB free, pr-watch: the merge link of objects/haiku_host/x86/release/build/libbe/icon/icon_kit.o, same
 checkout both times; it passed at another checkout a minute later). Always an ld link of a large object; fine on retry, so
 build scripts retry jam on that message. Nobody has looked at it: possible BFS allocator false ENOSPC (fragmentation, or the
 reserved/pending-free blocks counted as used).
 
-Claimed 2026-12-23 ~17:00 (moved from TODO). Next: duplicate check, read BlockAllocator/Inode allocation paths for ENOSPC returns, then reproduce with a large ld link.
+Claimed 2026-12-23 ~17:00 (moved from TODO). Duplicate check: no RenkuOS PR; bfs-reset's #1718 rewrites the free side and
+the ENOSPC retry paths (agreed: any fix on main, outside those functions, diff to bfs-reset first). Sightings: all on
+kernels without #1495 (VM 108 on 2027-era builds, kernel_core.o ld -r; VM 109 three times on 2026-12-23 on 3092/3596,
+icon_kit.o ld -r, 58.6 GiB free, once twice in a row). Logs: pr-watch's VM 109 ~/pw/ie-g2-*.log.
+Reading: icon_kit.o is ~460 KB, so its allocations ask for runs of minimum 1 block; AllocateBlocks() only returns
+B_DEVICE_FULL then if every group is skipped (IsFull() or a valid cached largest range of 0), so not fragmentation.
+Before #1495 an aborted allocation left a group's free count and largest range as if allocated while the bitmap was
+free; that is the leading suspect. Other B_DEVICE_FULL sources checked: _GrowStream FreeBlocks() check (count
+drift was too low, wrong direction), small_data (_MakeSpaceForSmallData), Volume grow.
+Reproduction, stock 3596 (no #1495), VM 108 /boot: 50 rounds of ld -r merges (kernel sub-objects + icon) and 145
+fresh host-libbe builds in an own clone (libbe_build.so, icon_kit.o merge each time, ~100 min): 0 failures.
+PARKED (not reproduced). Next sighting: do not retry at once; keep the tree, rerun the failing ld under
+`strace -o`, save `df`, syslog tail and `checkfs -c` output, and tell perf-scaling. If it is not seen again on
+kernels with #1495 (main since 2026-12-23), close it as fixed by #1495.
 
