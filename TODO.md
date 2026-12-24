@@ -72,3 +72,12 @@ stress-ng's __HAIKU__ exceptions that RenkuOS no longer needs (e.g. the chroot l
 Implement after the stress-ng batch: RLIMIT_FSIZE (SIGXFSZ/EFBIG), RLIMIT_AS, RLIMIT_MEMLOCK, tcflow() and
 IXON output flow control on ttys. Details, standards and other OSes per gap in feature-gaps.md.
 
+
+## TCP: getsockopt(TCP_INFO) (user decision 2026-12-23: TODO, not queued)
+RenkuOS has no TCP_INFO, so packetdrill scripts that read the stack's TCP state stop at "can't find getsockopt
+to get TCP info" (2 of the 19 BSD-suite scripts so far, and most Linux-tree scripts). Also useful for a stall
+diagnostic tool and for ported software that reports RTT/cwnd/retransmits (iperf3, nginx $tcpinfo_rtt).
+TCPEndpoint already tracks state, MSS both ways, window scale, SRTT/RTTVAR, RTO, cwnd, ssthresh, dup-ACK count
+and sequence numbers; GetOption() only answers TCP_NODELAY and TCP_MAXSEG. OPEN: model the struct on Linux or
+FreeBSD (TBD; both share the same leading fields). Adds a struct + constant to headers/posix/netinet/tcp.h
+(public ABI, REVIEW.md high-risk: ABI note, two approvals). Before coding: check RenkuOS PRs, Haiku, forks.
