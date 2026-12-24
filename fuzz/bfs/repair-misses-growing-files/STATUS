@@ -118,3 +118,13 @@ To go in the PR text's #1718 note.
   So v2's abort hook is what lets a repair finish while the checker's own writes keep failing (ENOSPC on the volume
   being checked); with fewer failures, v1 would carry the stale bits instead. Testing for the fix is now complete
   on x86_64 (t347, t349, t353 laptop, t362/t363/t365/t368 injection) and 32-bit t348; remaining: reviews, PR body.
+- 2026-12-24 completeness review of v2 found a gap: CheckVisitor holds the journal with separateSubTransactions, so
+  every transaction the checking thread nests becomes a separate sub-transaction with its own TransactionStarted();
+  one mark cannot undo "outer starts, inner succeeds, outer aborts": the outer notes before the inner start stay,
+  and for an aborted FREE that writes a block in use as free. v3 (6538e4e130, on main bac79fed01, branch
+  bfs-repair-growing-files-v3, 5 files +130 -1): keep only WHICH runs the checking thread touched in the bitmap
+  pass (each distinct run once, 256 max), and at write-back give their blocks the state of the volume's bitmap
+  (BlockAllocator::CheckBlocks(block, 1, true); an I/O error stops the write-back). No journal hooks, no mark:
+  correct for any abort nesting, since no other thread can change the bitmap during the check. Retest t369 queued
+  (VM 110: all tt341 cases + every-allocation injection with the unbuffered add-on; expect repair to finish and
+  checkfs -c clean); then 32-bit and laptop. #1718 interplay simpler: nothing in Free() to move any more.
