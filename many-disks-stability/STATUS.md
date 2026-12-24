@@ -229,3 +229,18 @@ load.sh (BFS on all 9) with two disks throttled by Proxmox: sata1 and virtio0 at
 - 10 bad copies on md9 in run 1, all cp "No space left on device" (that volume filled before the guard saw it):
   short copies on a full disk, not wrong data.
 - Rolled back, volumes freed, config as before. (phase2-108/t322.out)
+
+## Low memory (t324), VM 108 memory 1024 MB (set under the snapshot), same build, 2026-12-24
+load.sh, BFS on all 9 extra disks, 3 runs, one boot.
+- No hang: every run ended normally (guard after 1.1-1.4 min). stress-ng failed 0, rc 0 on all 9 in all runs;
+  checkfs 0/0/0 on all 27 checks; 0 PANIC/ASSERT, 0 "vnode is busy". Fewer copies than with 4 GiB (5-24 per run).
+- 1 bad copy (md8, run 2): cp "No space left on device", a short copy on a full volume.
+- One unmount after run 2 failed busy (md1, AHCI; load.sh tries once, no retry), so that volume was checked while
+  still mounted (clean). Probably the same short root-vnode busy as t319/t320, here on AHCI.
+- Rolled back (memory 4095 again, config c6ad459a), volumes freed. (phase2-108/t324.out)
+
+## Plan status, 2026-12-24
+All phases run on main + #1817 (x86_64): load, USB (laptop), mount/unmount loop, mixed file systems, slow disks, low
+memory. Open from it: #1817 to merge (approved); the FAT hang with mixed file systems (t321, handed to perf-scaling,
+FAT owner); the short busy unmounts (t320, harmless, parked). 32-bit phase 1 was done on 12-18 (virtio-blk is not
+packaged for 32-bit, a feature gap).
