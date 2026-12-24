@@ -98,3 +98,9 @@ To go in the PR text's #1718 note.
   checking thread's 2nd data allocation fails once after it succeeded, so its
   transaction aborts with a noted run. Expected: v1 leaves that run marked used
   ("could be freed" in -c), v2 clean.
+- t363 (VM 110, injection on the checking thread's FIRST data allocation, v1inj d94b0002 / v2inj 4607211f on kernel
+  385cee55): injection fired on both ("failing data allocation 9+0"), output cut 18325 -> 10105 (one 8 KiB stdio
+  buffer lost), repair exit 0 and checkfs -c 0/0/0 on BOTH. Not a v1 failure to reproduce: BFSAddOn::Repair prints
+  through a fully buffered stdout, so on case A1 the first flush (the failed allocation) comes after the bitmap pass,
+  and CheckVisitor only notes changes during the bitmap pass. Next: t365 with a TEST ONLY setvbuf(stdout, _IONBF)
+  in BFSAddOn::Repair so the progress lines are written during the bitmap pass; expect v1 "could be freed", v2 clean.
