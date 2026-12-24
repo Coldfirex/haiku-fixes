@@ -1,0 +1,62 @@
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+index 5c10a4bc00..7eb64f79f3 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+@@ -436,6 +436,13 @@ Journal::~Journal()
+ }
+ 
+ 
++void
++Journal::TestRequestFlush()
++{
++	release_sem(fLogFlusherSem);
++}
++
++
+ status_t
+ Journal::InitCheck()
+ {
+@@ -945,6 +952,8 @@ Journal::_WriteTransactionToLog()
+ 	// is written back in place (that can start once it has ended).
+ 	ioctl(fVolume->Device(), B_FLUSH_DRIVE_CACHE);
+ 
++	{ static int32 sTestDelay = 0; if (atomic_add(&sTestDelay, 1) == 0) dprintf("bfs-test: log write delay 500 ms\n"); snooze(500000); }
++
+ 	// at this point, we can finally end the transaction - we're in
+ 	// a guaranteed valid state
+ 
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.h b/src/add-ons/kernel/file_systems/bfs/Journal.h
+index 34bd53ec4e..e1ee4959ff 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.h
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.h
+@@ -36,6 +36,7 @@ public:
+ 			bool			CurrentTransactionTooLarge() const;
+ 
+ 			status_t		FlushLogAndBlocks();
++			void			TestRequestFlush();
+ 			status_t		FlushLogAndLockJournal();
+ 
+ 			Volume*			GetVolume() const { return fVolume; }
+diff --git a/src/add-ons/kernel/file_systems/bfs/Volume.cpp b/src/add-ons/kernel/file_systems/bfs/Volume.cpp
+index 6817f70acd..8e7551e4b6 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Volume.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Volume.cpp
+@@ -373,6 +373,18 @@ Volume::Unmount()
+ {
+ 	put_vnode(fVolume, ToVnode(Root()));
+ 
++	if (strcmp(Name(), "unm") == 0 && !IsReadOnly() && fIndicesNode != NULL) {
++		// bfs-test (never pushed): a change after the VFS sync, and the log
++		// flusher writing it while the allocator lock is taken below
++		Transaction transaction(this, fIndicesNode->BlockNumber());
++		fIndicesNode->WriteLockInTransaction(transaction);
++		if (fIndicesNode->WriteBack(transaction) == B_OK)
++			transaction.Done();
++		fJournal->TestRequestFlush();
++		dprintf("bfs-test: unmount kick\n");
++		snooze(100000);
++	}
++
+ 	fBlockAllocator.Uninitialize();
+ 
+ 	// This will also flush the log & all blocks to disk

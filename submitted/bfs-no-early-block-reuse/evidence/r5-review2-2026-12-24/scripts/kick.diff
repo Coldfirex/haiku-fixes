@@ -1,0 +1,54 @@
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+index 35006bca2a..5c2fc52486 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+@@ -467,6 +467,14 @@ Journal::~Journal()
+ }
+ 
+ 
++void
++Journal::TestRequestFlush()
++{
++	atomic_set(&fFlushRequested, 1);
++	release_sem(fLogFlusherSem);
++}
++
++
+ status_t
+ Journal::InitCheck()
+ {
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.h b/src/add-ons/kernel/file_systems/bfs/Journal.h
+index a7f8a2ded6..08bac60e2e 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.h
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.h
+@@ -37,6 +37,7 @@ public:
+ 
+ 			status_t		FlushLog(bool* _flushed = NULL);
+ 			status_t		FlushLogAndBlocks();
++			void			TestRequestFlush();
+ 			status_t		FlushLogAndLockJournal();
+ 
+ 			Volume*			GetVolume() const { return fVolume; }
+diff --git a/src/add-ons/kernel/file_systems/bfs/Volume.cpp b/src/add-ons/kernel/file_systems/bfs/Volume.cpp
+index 6817f70acd..8e7551e4b6 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Volume.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Volume.cpp
+@@ -373,6 +373,18 @@ Volume::Unmount()
+ {
+ 	put_vnode(fVolume, ToVnode(Root()));
+ 
++	if (strcmp(Name(), "unm") == 0 && !IsReadOnly() && fIndicesNode != NULL) {
++		// bfs-test (never pushed): a change after the VFS sync, and the log
++		// flusher writing it while the allocator lock is taken below
++		Transaction transaction(this, fIndicesNode->BlockNumber());
++		fIndicesNode->WriteLockInTransaction(transaction);
++		if (fIndicesNode->WriteBack(transaction) == B_OK)
++			transaction.Done();
++		fJournal->TestRequestFlush();
++		dprintf("bfs-test: unmount kick\n");
++		snooze(100000);
++	}
++
+ 	fBlockAllocator.Uninitialize();
+ 
+ 	// This will also flush the log & all blocks to disk

@@ -1,0 +1,37 @@
+From d440b4beb33cd614ab46fdf76c84dc1ab6e30cac Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 24 Dec 2026 03:29:21 -0600
+Subject: [PATCH 5/6] bfs: fail fsync() when the journal fails during it
+
+When the log write in fsync()'s own FlushLog() failed, _FlushLog()
+still returned B_OK (so that the volume can be unmounted), and the
+first fsync() after the failure reported success; only the next one
+failed. Check the journal again after the flush.
+
+Reported by 12akakor in the review.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index 534222d5e6..a39b0dbebe 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -943,6 +943,11 @@ bfs_fsync(fs_volume* _volume, fs_vnode* _node, bool dataOnly)
+ 	int32 dataWritten = inode->DataWritten();
+ 	bool flushed;
+ 	status = volume->GetJournal(inode->BlockNumber())->FlushLog(&flushed);
++	if (status == B_OK && volume->GetJournal(0)->Failed()) {
++		// The journal failed in this flush: FlushLog() still returns B_OK
++		// then, so that the volume can be unmounted
++		return B_IO_ERROR;
++	}
+ 	if (status == B_OK && !flushed && !inode->DataSynced(dataWritten)) {
+ 		if (ioctl(volume->Device(), B_FLUSH_DRIVE_CACHE) == 0)
+ 			flushed = true;
+-- 
+2.56.1.windows.2
+

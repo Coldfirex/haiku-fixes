@@ -1,0 +1,38 @@
+From 0c7ab50c9420238f4a2f622fa65ae2cb86afd4a2 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 24 Dec 2026 03:29:22 -0600
+Subject: [PATCH 6/6] bfs: keep used_blocks right when a failed log write is
+ aborted
+
+When the log write fails, _FlushLog() aborts the open transaction. The
+blocks freed by its changes stay in use then, but they were still
+counted as pending frees, so used_blocks stayed too low, and the
+superblock written when log entries are retired could carry that
+number. Drop them as _TransactionDone() does.
+
+Suggested by 12akakor in the review.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Journal.cpp | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+index 6bf6abb6f3..ccd9831f42 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+@@ -1233,7 +1233,9 @@ Journal::_FlushLog(bool canWait, bool flushBlocks, bool alreadyLocked,
+ 			FATAL(("writing current log entry failed: %s\n", strerror(status)));
+ 		if (fFailed && fUnwrittenTransactions != 0) {
+ 			// nobody owns the open transaction, so it is aborted here, see
+-			// _Fail()
++			// _Fail(). As in _TransactionDone(), the blocks freed by the
++			// aborted changes stay in use, which keeps used_blocks right.
++			fVolume->Allocator().DiscardPendingFrees(fPendingFreesAtBatchStart);
+ 			cache_abort_transaction(fVolume->BlockCache(), fTransactionID);
+ 			fUnwrittenTransactions = 0;
+ 			fHasSubtransaction = false;
+-- 
+2.56.1.windows.2
+

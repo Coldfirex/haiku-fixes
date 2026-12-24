@@ -1,0 +1,41 @@
+device /dev/disk/nvme/1/raw
+unmount took 2 tries
+PREP OK bs 2048 log blocks 9..2056 root inode block 2057
+SECTORS bitmap 4 root 8228
+LOGSECTORS 200 204 208 212
+== err
+device /dev/disk/nvme/1/raw
+fsync 1: ok
+fsync 2: I/O error
+ops rc 0
+write after the failure: rc 1
+fsync after the failure: I/O error
+unmount rc 0
+--- syslog since mount:
+      1 2026-12-24 09:44:25 KERN: bfs: 2026-12-24 09:44:25 KERN: writing the log failed (I/O error), the volume is now read-only
+      1 2026-12-24 09:44:25 KERN: bfs: 2026-12-24 09:44:25 KERN: writing current log entry failed: I/O error
+      1 2026-12-24 09:44:25 KERN: bfs: 2026-12-24 09:44:25 KERN: mounted "bi" (root node at 2057, device = /dev/disk/nvme/1/raw)
+      1 2026-12-24 09:44:25 KERN: bfs: 2026-12-24 09:44:25 KERN: could not write log area: I/O error!
+      1 2026-12-24 09:44:25 KERN: [33mnvme_disk:[0m write at LBA 200 of 32 blocks failed!
+== check
+device /dev/disk/nvme/1/raw
+before
+trash
+before/data: intact
+during/data: missing
+checkfs exit 0
+        9 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		1
+	directories	4
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		9 (560.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+unmount rc 0
+--- syslog since mount:
+      1 2026-12-24 09:45:14 KERN: bfs: 2026-12-24 09:45:14 KERN: mounted "bi" (root node at 2057, device = /dev/disk/nvme/1/raw)
