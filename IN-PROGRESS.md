@@ -562,3 +562,12 @@ PARKED (not reproduced). Next sighting: do not retry at once; keep the tree, rer
 `strace -o`, save `df`, syslog tail and `checkfs -c` output, and tell perf-scaling. If it is not seen again on
 kernels with #1495 (main since 2026-12-23), close it as fixed by #1495.
 
+
+## net stack: every TCP timer on one unsorted list, scanned fully per wakeup (perf-audit F8; CLAIMED 2026-12-23 by perf-scaling (4b00da), branch net-timer-sorted)
+perf-audit README F8 (VM 108, tcpchurn): with ~47k TIME_WAIT timers, timer_thread() rescans the whole sTimers list
+(stack/utility.cpp) after every fired timer and on every set_timer() wake: median RTT x100, connection rate / 3.
+Plan: keep sTimers sorted by due time with the existing list_link (insert walking from both ends), timer thread
+looks at the head only, set_timer() updates the wake time instead of forcing a scan; utility.cpp only, no
+net_timer layout change. Related, no overlap: #1440 (janos-szenfner, draft) compresses TIME_WAIT endpoints in tcp
+(fewer timers), does not touch utility.cpp. Duplicate check: no RenkuOS PR on the timer list; Haiku master
+utility.cpp has no such change. Next: patch, tcpchurn A/B (VM 108 + laptop), net stress, 32-bit.
