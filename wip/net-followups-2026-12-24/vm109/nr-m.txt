@@ -1,0 +1,42 @@
+	inet addr: 10.1.0.1, Mask: 255.255.0.0
+	inet addr: 10.2.0.1, Mask: 255.255.0.0
+case A: gateway on the second subnet
+  expect 10.2.0.1 -> IP 10.2.0.1.61043
+  delete=0
+case B: gateway on the first subnet
+  expect 10.1.0.1 -> IP 10.1.0.1.59185
+  delete=0
+case C: gateway on no subnet (first configured)
+  add=0
+    203.0.113.0   255.255.255.0      172.16.0.1 ------ tun/0
+  delete=0
+case D: unconfigured first address (packetdrill layout)
+  expect 10.99.0.1 -> IP 10.99.0.1.54802
+  delete=0
+case E: first address configured after the route was added
+  add=0
+	inet addr: 10.99.0.5, Mask: 255.255.0.0
+	inet addr: 10.99.0.1, Mask: 255.255.0.0
+  route keeps 10.99.0.1 -> IP 10.99.0.1.58674
+  delete=0
+0
+routes left on tun/0: 4
+default route:         0.0.0.0         0.0.0.0 <LAN-GW> D----- /dev/net/virtio/0
+F8-END
+case F: first address unconfigured to 0.0.0.0
+  setaddr 0.0.0.0: 0
+	inet addr: --, Mask: 255.0.0.0
+	inet addr: 10.2.0.1, Mask: 255.255.0.0
+  add=0
+  expect 10.2.0.1 (not 0.0.0.0) -> IP 0.0.0.0.56308
+  delete=0
+case G: default route delete with a wrong gateway
+  add default gw 10.1.0.2: 0
+  tun/0 default routes: 1
+  delete with gw 10.2.0.9 (wrong, other subnet): 0 (expect failure)
+  tun/0 default routes after the wrong delete: 0 (expect 1)
+route: Could not delete route for tun/0: No such file or directory
+  delete with gw 10.1.0.2: 0 (expect 0)
+  tun/0 default routes at the end: 0 (expect 0)
+default route:         0.0.0.0         0.0.0.0 <LAN-GW> D----- /dev/net/virtio/0
+F9-END

@@ -16,3 +16,9 @@ Retry queued on VBox after pr-watch (route + main, setaddr case F, up to 3 reset
 - Side finding: the route tool exits 0 even when it prints "Could not delete route" (scripts must count routes, not trust $?). Possible TODO.
 - No panic/assert. VBox snapshot restored and deleted, keys 2aa24685, released 14:55.
 Still to do: 32-bit runs (VM 109, queued after the #1718 r7 32-bit run), then completeness review + REVIEW.md, PRs.
+
+2026-12-24 15:28-15:56 32-bit run, VM 109 (x86_gcc2h, stock 3596 + test packages built on the VM from main bac79fed01: kernel_x86 8fb74f45, m/t/r = main / + tunnel fix / + route fix; jam 0 warnings each; variants differ only where expected; loaded md5 verified after every reboot):
+- tunnel (m and t): tunmodes all return, re-add 0; tunrepro re-add 0; tunstress 300 cycles, 0 failures, /dev/tun 0 left, memory flat. Same as x86_64.
+- route (m vs r): f8 A-E same on both. F: m sends from 0.0.0.0 (bug), r from 10.2.0.1. G: m's wrong-gateway delete removes the default route (1 -> 0, bug), r refuses it ("Could not delete route"), 1 left, the right gateway removes it.
+- No boot panic on VM 109 (the "no boot partitions" panic is VBox only so far). No panic/assert. Rolled back, snapshot net-claude deleted, args restored.
+Both follow-ups now tested on both architectures. Next: completeness review + REVIEW.md for each, then the PRs.
