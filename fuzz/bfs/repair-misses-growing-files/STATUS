@@ -86,3 +86,15 @@ note from Free() to where bits really clear (_FreeNow()/ApplyPendingFrees()).
 Other threads cannot apply pending frees during a pass: both apply paths take
 the allocator lock, which the checking thread holds from StartBitmapPass().
 To go in the PR text's #1718 note.
+
+2026-12-24 t353 (laptop, real hardware, stock 3596 + kernel 385cee55):
+- v1 (0f5ca830) case G: repair 0/0/0, -c 0/0/0. v2 (37ecc67d) A1 A2 B D H X F G: all
+  0/0/0 and -c 0/0/0, X back to 1000, 0 PANIC. Stock restored (b661f318, a5f9b537,
+  devel 1, key 38d6f914).
+- Case G did not hit ENOSPC either (output written in full, 18327 bytes), so it
+  does not separate v1 from v2. No disk-filling case so far reaches the branch
+  that drops runs of an aborted transaction.
+- Next: t362 (VM 110, queued after t360), TEST ONLY fault injection: the
+  checking thread's 2nd data allocation fails once after it succeeded, so its
+  transaction aborts with a noted run. Expected: v1 leaves that run marked used
+  ("could be freed" in -c), v2 clean.
