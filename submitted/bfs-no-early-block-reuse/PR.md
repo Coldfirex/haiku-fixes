@@ -1,10 +1,7 @@
-Title: bfs: make fsync() durable, and don't reuse freed blocks too early
-Branch: bfs-no-early-block-reuse (6b98ba472a, r4: four commits on main e9177c259c)
 
+The five commits are on `main` e9177c259c (they merge cleanly with current `main`); #1495, #1563 and #1717, which this was stacked on, are merged.
 
-The four commits are on current `main`; #1495, #1563 and #1717, which this was stacked on, are merged.
-
-**Size:** 1,182 hand-reviewable lines (+1100 -82): commit 1 +23 -1, commit 2 +80 -15, commit 3 +795 -30 (about half comments), commit 4 +228 -90. That is over the 1,000 lines of REVIEW.md section 2. It cannot be split safely: commit 1 without commit 3 makes the early reuse of freed blocks much more likely (see the revert plan), and commit 4 is the review fixes for commits 1 and 3. A maintainer, please apply `oversize-approved` if you agree; I am glad to walk through any part.
+**Size:** 1,191 hand-reviewable lines (+1108 -83): commit 1 +23 -1, commit 2 +80 -15, commit 3 +795 -30 (about half comments), commit 4 +228 -90, commit 5 +12 -5. That is over the 1,000 lines of REVIEW.md section 2. It cannot be split safely: commit 1 without commit 3 makes the early reuse of freed blocks much more likely (see the revert plan), and commits 4 and 5 are review fixes for commits 1 and 3. It has the `oversize-approved` label; I am glad to walk through any part.
 
 After a crash, BFS replays its log and goes back to the state of the last log entry. Two things made that state lose data that had been written and synced:
 
@@ -17,6 +14,7 @@ Making `fsync()` write the log (commit 1) makes the second problem much more lik
 - **Commit 2** skips that log write for nodes that are not open: the VFS also calls `fsync()` from `free_vnode()` for every unused vnode, and after every `unlink()` for the directory, which made deleting many files about 30 times slower.
 - **Commit 3** keeps freed blocks in a pending list until the log entry that frees them is written. Blocks allocated since the last log write are freed at once, as no state on disk owns them. Freed blocks that may still have an old copy in a log entry that can be replayed are not used for file data until that entry is retired. When the disk is otherwise full, the pending frees are applied for metadata, and `bfs_write()` writes the log and tries again; `truncate()`, attributes and symbolic links write the log first when the delayed space could matter.
 - **Commit 4** has the fixes from 12akakor's review: the journal retires log entries (and flushes the drive) in its log flusher thread, no longer in the block cache's notifier, which could deadlock with a sync on the host volume of a mounted image file; a failed log write now undoes all pending frees of the batch, and `KeepAppliedFrees()` moves both list positions; `fsync()` marks data as flushed only after a flush succeeded, counts writes when they finish, and `FlushLog()` reports a flush only when the log write ended with one (a transaction without changed blocks does not).
+- **Commit 5** has the fixes from 12akakor's second review: `BlockAllocator::Uninitialize()` no longer keeps the allocator lock (unmount could hang with the log flusher, which needs that lock since commit 4); when the freed blocks need a second log entry and its write fails, the runs not applied yet stay pending; and the `HasRoomFor()` comment is back above its function.
 
 Commit 3 is about 830 lines (half of them comments) and cannot be split further without making things worse: deferring the frees alone spreads new files over the disk and fills it with pending frees (worse than before in our tests), and the busy blocks are needed for the replay to stay correct.
 
@@ -27,7 +25,7 @@ Commit 3 is about 830 lines (half of them comments) and cannot be split further 
 
 ## Revert plan
 
-Revert the four commits together, newest first: commit 1 without commit 3 makes the early reuse of freed blocks much more likely. The on-disk format does not change; a volume written with these changes mounts and checks clean without them.
+Revert the five commits together, newest first: commit 1 without commit 3 makes the early reuse of freed blocks much more likely. The on-disk format does not change; a volume written with these changes mounts and checks clean without them.
 
 ## How this was tested
 
@@ -56,8 +54,15 @@ Revert the four commits together, newest first: commit 1 without commit 3 makes 
   Creating and deleting many files costs about 5 to 10 % on the USB disk, about the cost of the drive cache flush in #1717 alone; writing large files is unchanged. A loop of 1 MiB writes, truncates, attributes and symbolic links did 9 % more steps on the laptop and 4 % fewer on the VM. The laptop runs used the code before the last fix (freeing the busy tables of groups without busy blocks), which only changes memory use.
 - Both architectures build without warnings in `src/add-ons/kernel/file_systems/bfs`.
 
+**This revision (r5, commit 5 on top of r4):** kernel and BFS add-on built from `main` e9177c259c plus the five commits, installed on nightly hrev60072+3596 (built 2026-12-22); x86_64 in VirtualBox (the loop) and in a Proxmox/QEMU VM on SSD (the hook), x86_gcc2h in a Proxmox/QEMU VM on a spinning disk. The md5 of the loaded kernel and BFS add-on was checked after every reboot.
 
-**This revision (r4, the four commits on `main` e9177c259c):**
+- Unmount right after a change, as asked in the review: a loop that mounts a 64 MiB image, runs `checkfs`, writes a new file and removes the previous one, creates a directory of 60 entries, waits 1.6 to 4.5 s (in 0.1 s steps, around the ~2 s idle flush) and unmounts. With commit 5: 120 of 120 unmounts on x86_64, and again 60 of 60 with a test-only 500 ms delay in every log write; on x86_gcc2h the same counts with an earlier version of the loop (without the directory). `checkfs` clean before every mount, no hang.
+- That loop did not hang without commit 5 either (40 of 40 with the delay, on each architecture): `fs_unmount()` syncs the volume first, and the sync takes the journal lock, so it waits for a log write already running. The hang needs a new transaction after that sync, written by the flusher while `Uninitialize()` takes the lock, for example one from `put_vnode()` trimming a directory's preallocated blocks. A test-only hook (not part of this PR) makes that happen every time: on a volume named "unm", `Volume::Unmount()` makes one change, wakes the flusher and waits 100 ms before `Uninitialize()`, with the 500 ms delay right before `AssignBusyRuns()`. Without commit 5 the first unmount hangs (unmount and the "bfs log flusher" thread both waiting), on x86_64 and on x86_gcc2h; with commit 5, 30 of 30 unmounts, `checkfs` clean, on both. With the hook on `main` (no PR), x86_64: 10 of 10, `checkfs` clean.
+- The second-entry change is not tested on its own: it needs the write of a second log entry to fail.
+- Real hardware: laptop (Dell XPS 15 9560, x86_64), stock nightly hrev60072+3596 (built 2026-12-22) with the kernel and BFS add-on of this PR installed, loaded md5 checked after the reboot. r4 (2026-12-23) and r5 (2026-12-24), the same steps each time: a stress-ng soak on a USB hard disk (Seagate Backup Plus Slim 2 TB, fresh whole-disk BFS; filerace, dir, rename, dentry, metamix, 2 runs of 60 s each; unmount, mount and `checkfs -c` after every run): 10 of 10 runs, `checkfs` exit 0 and nothing to fix after every run; 10 rounds each of filling a volume with FIFOs and with attributes until ENOSPC: `checkfs` exit 0 in all 20. r5 also: the unmount loop above, 60 of 60 unmounts, `checkfs` clean, no hang. No panic, assert or BFS error line in the syslog in either run.
+- The power-cut runs above (120 cuts, on Proxmox/QEMU and VirtualBox) are on r3; I have not run power cuts on the laptop.
+
+**r4 (the first four commits on `main` e9177c259c):**
 
 - Builds: x86_64 kernel and BFS add-on built from `main` e9177c259c plus this PR, installed on stock nightly hrev60072+3365 (built 2026-12-19) as a repackaged `haiku` package; x86_gcc2h the same on hrev60072+3596 (built 2026-12-22). No warnings in `src/add-ons/kernel/file_systems/bfs`; the md5 of the loaded kernel and BFS add-on was checked after every reboot.
 - fsync durability in `bfs_shell` (a crash snapshot right after `fsync()` returns, then replay and read back): `main` lost all three fsynced files in 3 of 3 runs; with this PR all three were intact and `checkfs` clean in 3 of 3.
@@ -77,3 +82,4 @@ An automated review of the old head (d0a68b64f7) flagged `fsync()` skipping the 
 Assisted-by: Claude Opus 5.5
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
