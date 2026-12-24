@@ -243,3 +243,5 @@ a9de035b85 (lease d622ab53eb). range-diff: the commit is identical; it touches v
 SetStatus() comment, which b9605a00dd does not change. Build b267 (VBox x86_64, main d189dfbbeb + the 3 commits):
 kernel 813a67b7, 0 warnings in vm_page_writer.cpp; merges with main d189dfbbeb. The earlier test results stand (code
 unchanged).
+
+- 2026-12-24 15:28Z: #1779 rebased onto main db670ee098 by pr-watch (user decision), as one commit: a9de035b85 -> 3d89fccf1f, force-pushed with a lease. The changed lines are byte-identical; the patch-id differs because main's 0750cfa904 (vm: refused swap pages are no failed writes) added "&& status != B_SWAP_PAGE_REFUSED" to the same condition. Checked by nvmm-audit (own git replay, bedac6aed0): a refused page is no error for the new return value either, as 0750cfa904 intends; main without #1779 also returns B_OK for it. No rerun: the tested behavior (return the first real write error) is unchanged, and no test touched the refused path on either base. Approvals of 12akakor and KevinAdams05 need renewing.
