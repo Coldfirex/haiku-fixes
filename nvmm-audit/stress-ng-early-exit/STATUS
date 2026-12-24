@@ -57,3 +57,13 @@
   Open: main didn't reproduce the 1 s exit without load (stock 3596 did: 4/30 with the alarm probe t351, 5/30 under
   strace t354). t373 queued (laptop, after t372): stock plain control, then fix and main under the t354 strace, 30
   boots each, loop variable fixed.
+- 2026-12-24 t374 (VM 109 x86_gcc2h, stock 3596 + kernel only; kernel.fix b0681fb1, kernel.main 7deb9be4, both main
+  bac79fed01, built in own snapshot, rolled back, key ok, serial PANIC/ASSERT 0): same picture as x86_64 (t364).
+  fix: first stress-ng --fifo 2 --pipe 2 -t 60 after boot ran 60 s; fifoeintr x3: check 1 FAIL (EINTR = fix B,
+  expected), checks 2/3/4 OK; eof test all ok incl. the new check; fifo/pipe 30 s, poll 15 s pass; PANIC 0.
+  main: first run 60 s; fifoeintr check 2 FAIL (POLLHUP 0x80 + read 0 before any writer) x3; eof test: only the new
+  check FAILED; stress-ng passes; PANIC 0. Fifo bogo ops again lower with the fix (all readers alive, see t367).
+  Harness note: tt364/tt374 print sed's exit status after the eof test ("exit 0" under FAILED); the test itself
+  returns 1 on failure (main returns failed).
+  32-bit done. Left for #2050: t373 (laptop strace A/B, running), then reviews (completeness, REVIEW.md done in the
+  ponytail pass? no: still to do) and mark ready.
