@@ -231,6 +231,12 @@ build has only just written many small files at that time.
 - BFS: a repairing checkfs can leave blocks of files that grow meanwhile marked as free (fuzz/bfs/repair-misses-growing-files)
   CLAIMED 2026-12-24 by nvmm-audit (alan-be), branch bfs-repair-growing-files (DRAFT PR #2049, testing): first reproduce on main (scratch
   volume, a file growing during a repairing checkfs, then checkfs -c); fix only if it still happens.
+
+- BFS: checkfs wrong-type removal, two questions from the #2010 audit (pre-existing, CheckVisitor.cpp): (a) after a
+  successful removal VisitInode() still visits the removed inode, so its blocks may stay marked used although
+  INODE_DONT_FREE_SPACE leaves them to the repair (space leak?); (b) _RemoveInvalidNode() sets INODE_DONT_FREE_SPACE
+  in memory before the transaction, so a failed Remove() may leave it set. INVESTIGATING 2026-12-24 by bfs-reset,
+  read-only so far (no branch). Overlaps CheckVisitor.cpp with #2049 (alan-be) and #2010 (mine).
 - **BFS panics when one block can't be written:** "could not write back 2 blocks" ~1780 times, then PANIC "no space in log after sync (8 for 1020 blocks)!" in bfs_create() (perf-scaling, VM 108, blkdebug bad sector; evidence submitted/block-cache-failed-read/evidence/journal-panic-bad-sector-108-x86_64.txt). Journal waits for blocks that can never be written. Taken by bfs-reset: in the #1855 follow-up (branch ioe-on1855, "fail the journal when a sync frees no log space"), see bfs-journal-ioerror/STATUS.
 - **vfs, follow-ups of #1558:** a dup()/fork()/SCM_RIGHTS at the same time as the last put_fd() leaves a disconnected descriptor open, and the forced unmount waits for it; src/tools/fs_shell/fd.cpp has the old put_fd(); "2 blocks could be freed" after dd loads with forced unmounts, on main too. See submitted/vfs-put-fd-race/STATUS.
 
