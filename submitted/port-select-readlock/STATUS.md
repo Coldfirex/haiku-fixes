@@ -59,7 +59,10 @@ No panic/assert in any syslog. Machines back to stock after (VM rollbacks; lapto
   624,573 checksum failures, 0 bytes wrong; under load 240 s, 3,051 failures, 0 bytes wrong. Each run of failures
   starts at one 4095-byte read, after which every read is one byte out of step. evidence/sockpair-false-alarm-vbox-stock.txt.
   (Checked with alan-6b, who owns the stress-ng batch: an upstream stress-ng fix, not a kernel one.)
-- VM 109 rerun without --sockpair, 30 min on the fix: queued.
+- VM 109 x86_gcc2 rerun without --sockpair, fix kernel 07332007, 30 min (17:10-17:40 VM time): poll 2, pipe 2, sock 1,
+  dup 2, fd-fork 1, pipeherd 1, --verify, polcontend loops alongside (load 14): passed 9/9, failed 0, full 1800 s;
+  polcontend 73 loops, none failed; no panic/assert/debugger line. Rolled back (stock 0433ef4d), snapshot deleted.
+  evidence/vm109-x86_gcc2-soak-30min.txt.
 
 ## Completeness review (port), 2026-12-24
 
@@ -97,6 +100,9 @@ No panic/assert in any syslog. Machines back to stock after (VM rollbacks; lapto
 - Speed (reviews-weigh-speed-costs): no slower workload found; the control (readers without poll) is equal
   within noise (VM 108 7.78M vs 7.69M reads/s, laptop 10.34M vs 10.43M).
 
-## Still to do before the PR
-- 32-bit soak rerun on VM 109 (queued).
-- Dupcheck again just before opening, PR.md with revert plan.
+## Duplicate check, 2026-12-24
+Open PRs on fd.cpp, vfs.cpp, vfs.h: #1916 (merges clean), #1770 (conflict only in PluginManager.cpp, unrelated), #1801
+(mine, same function: whichever merges second rebases). Search for select_fd/deselect_fd/select_infos: only #1801 and
+merged #1558 (different change). Merges clean with main 656e11cb20.
+
+## SUBMITTED 2026-12-24 as RenkuOS/Source#2013 (Coldfirex:port-select-readlock, a41938d225)

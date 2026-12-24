@@ -437,7 +437,7 @@ CLAIMED 2026-12-24 by perf-scaling (4b00da), branch stress-ng-sockpair-whole-blo
 batch: present together with the other stress-ng PRs, never on its own. stress-sockpair (0.21.04 and upstream master) uses
 SOCK_STREAM and checksums each read() as if it were one 4096-byte write; one short read (n=4095) puts every later read of
 that pair one byte out of step, each fails, and stress-ng's failure limit stops ALL stressors (seen at 179 s of 1800 on
-VM 109). Proven a test bug on the stock kernel: port-select-readlock/evidence/sockn.c (byte-exact stream check), 624,573
+VM 109). Proven a test bug on the stock kernel: submitted/port-select-readlock/evidence/sockn.c (byte-exact stream check), 624,573
 checksum failures, 0 bytes wrong. Fix: the reader loops until a whole block is read before the checksum. Also in the
 write-up: stress-ng reported "passed 10, failed 0", rc 0, while aborting on 5 failures.
 
@@ -574,7 +574,7 @@ ext2-short-growing-write (#1968) was tested on main + #905 (#905 does not touch 
 Found while checking the forks for the open perf-audit findings; none is in RenkuOS or R5OS (searched PRs, main log,
 R5OS PRs). Each becomes its own PR, author jmgasper, Ported-from/Ported-from-license MIT, as #1966. Order:
 1. poll()/select() stop write-locking the descriptor table: airos-works/haiku ca687070e8 (#227), fd.cpp, vfs.cpp,
-   vfs.h, +22/-6 (perf-audit F4). Branch port-select-readlock.
+   vfs.h, +22/-6 (perf-audit F4). Branch port-select-readlock. SUBMITTED 2026-12-24 as #2013 (hf submitted/port-select-readlock).
 2. kernel mutexes spin while the holder runs, no direct hand-off: airos-works/haiku 72d400ef13 (#96), lock.cpp,
    lock.h, cpu.h, scheduler.cpp, thread.cpp, +491/-158 (perf-audit "root cause"; my exp-mutex-spin was never a PR).
    Branch port-mutex-spin. Long soaks on both archs + laptop.

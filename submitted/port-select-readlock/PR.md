@@ -42,7 +42,7 @@ With one thread polling, the readers on the laptop got about a tenth of their no
 
 **Soak.** 30 minutes of stress-ng poll 2, pipe 2, sock 1, dup 2, fd-fork 1 and pipeherd 1 with `--verify`, with polcontend poll and select loops running alongside:
 - x86_64 VM (2 CPUs), also with sockpair 1: 10 of 10 passed, no polcontend failure, no panic or assert.
-- x86_gcc2 VM: PENDING (rerun queued).
+- x86_gcc2 VM (2 CPUs), without sockpair (see below): 9 of 9 passed over the full 30 minutes, no polcontend failure, no panic or assert.
 
 On the x86_gcc2 VM, a first soak that included sockpair stopped after 3 minutes on sockpair "read error detected". That is a false alarm in stress-ng, not this change, and the stock kernel shows it too. The stressor checksums each read() of a stream socket as if it were exactly one 4096-byte write, but stream sockets keep no write boundaries, so one short read makes every later read on that socket fail. A copy of its loop that also checks every byte of the stream found 624,573 such failures on the stock kernel, with 0 bytes wrong. The 32-bit soak was rerun without sockpair.
 
