@@ -98,3 +98,12 @@ with the numbers; check whether air/OS saw it, and consider measuring on VM 110 
 Question: does a shorter spin (kMutexSpinTime 25 us -> 5 and 10 us) remove the 12-15% port create/delete slowdown at 4/8 threads on VMs while keeping the fault gains?
 Plan (VBox, 2 vCPU): build only kernel_x86_64 at KDEBUG_LEVEL 1 from 373dcafa2b with the constant changed (own clone, no install), swap it into a copy of mtxpk/haiku-fix-kdl1.hpkg
 (same source otherwise, so the add-ons match), then mtxbench A/B base / fix-25 / fix-10 / fix-5 with kernel md5 checks, host snapshot, restored after. Then VM 110 at 8 vCPUs if it helps.
+
+## 2026-12-24: intermittent BOOT FAILURE with the fix package on VBox (blocks the PR)
+Spin-limit test (vbspin.sh 15:26, vbspin2.sh 16:41): base level-1 package booted and tested fine both times; after installing the fix level-1 package (kernel 5167788b,
+the same package that booted and was measured in vbmab at 08:36 today) the VM did not come back, twice. Screenshot (evidence/vbox-fix-boot-no-partitions-kdl.png):
+PANIC: did not find any boot partitions (vfs_mount_boot_file_system), "boot: no boot partition after 29 scan(s), 0 device(s) so far": no disk device was published at all.
+VBox unchanged: 2 vCPUs, 4 GiB, AHCI, nested paging off. So: 1 good boot, 2 failed boots of the same fix kernel; base never failed. Suspect a race/hang in the mutex port in early
+boot (e.g. the AHCI or device manager thread stuck on a mutex before the disks are published). Not proven.
+Next: reproduce with a reboot loop at 2 vCPUs on a VM with a serial log (VM 110), and on a hang get threads + backtraces of the disk driver threads from KDL.
+The spin-limit comparison itself was not reached (only base measured). Draft #2055 must not go ready before this is understood.
