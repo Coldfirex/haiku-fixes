@@ -11,3 +11,14 @@
 - Queued: t364 VM 110 x86_64 (kernel.main vs kernel.fix: first stress-ng run after boot, fifoeintr, eoftest,
   stress-ng fifo/pipe/poll). Then laptop A/B 30+30 boots, VM 109 32-bit, reviews (completeness, REVIEW.md).
 - Fix B (signal-ignored-no-eintr) is separate: fifoeintr check 1 stays failing with fix A alone.
+- t364 (VM 110 x86_64, stock 3596 userland, kernels from main bac79fed01: kernel.main e89d515e, kernel.fix 2c6b16e9, 0
+  warnings, only fifo.o rebuilt, md5 of the loaded kernel checked; the nm Select() count printed 0 for both, wrong
+  pattern, the behaviour change below proves the build). Per kernel, first thing after boot:
+  fix:  stress-ng --fifo 2 --pipe 2 -t 60: 60 s, passed 4; fifoeintr x3: check 1 FAIL (fix B), 2 OK, 3 OK, 4 OK;
+        fifo_nonblocking_eof_test all ok (new check ok); --fifo 4 --pipe 2 -t 30 passed; --poll 2 -t 15 passed; 0 PANIC.
+  main: first run 60 s (one boot cannot show the 1-in-6 exit); fifoeintr check 1 FAIL, 2 FAIL (POLLHUP 0x80, read 0),
+        3 OK, 4 OK; eoftest new check FAILED, old checks ok; same stress-ng passes; 0 PANIC.
+  TO EXPLAIN before any PR: fifo bogo ops fix 469786 vs main 24495007 (60 s), 338029 vs 17246515 (30 s). Expected:
+  on main the readers die at start (POLLHUP + EOF) so a writer has 1 or 0 readers; with the fix all 4 live and each
+  write wakes them all. Check with --fifo-readers 1 on both kernels (laptop A/B) and count live readers.
+- Kernels were not copied off VM 110 before rollback; rebuilt compile-only on VBox (v366) for the laptop A/B.
