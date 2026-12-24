@@ -165,3 +165,13 @@ scsi be3efff6, virtio_scsi 5ffa7162, 0 warnings in changed files; all four prove
 - Before (t243/t249/t250, without #1817): this load hung every time the two virtio-scsi devices shared a controller.
 - Rolled back, the 9 volumes freed, config c6ad459a as before, key file 38d6f914. (phase2-108/t317.out)
 Left for this item: #1817 to merge; the later phases (USB/NVMe/mixed fs/slow disk/hot unplug) per the plan above.
+
+## USB phase rerun (t318), laptop (real hardware, x86_64, stock 3596 + kernel/bfs of main), 2026-12-24
+Kernel efe4b80d + bfs 8da14772 from main 574549a9fa (has #1593, #1657; the b317 build), installed as a test package and
+proven loaded (md5). Same usb-laptop/load.sh (volume check changed to the "fstest" volume on the 2 TB USB disk; own
+directory, no mkfs), T=600: 3 x stress-ng --filerace 2 --hdd 1 --hdd-bytes 512M plus the 20 MB cp loop.
+- No hang (the 12-18 stock run hung here): all three stress-ng finished in 10 min 3 s, failed 0, rc 0; copies 190
+  bad 0; unmount rc 0; after remount the 5 kept files all matched; final unmount rc 0. Syslog lines since the start:
+  0 PANIC/ASSERT, 0 "vnode is busy", 0 usb_disk/xhci lines. (The script's last whole-syslog count, 24, includes
+  older boots.)
+- Stock restored and booted (kernel b661f318, haiku package a5f9b537), key file 38d6f914. (usb-laptop/t318.out)
