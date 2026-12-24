@@ -1,0 +1,76 @@
+device /dev/disk/nvme/1/raw
+unmount took 2 tries
+PREP OK bs 2048 log blocks 9..2056 root inode block 2057
+SECTORS bitmap 4 root 8228
+== err
+device /dev/disk/nvme/1/raw
+cp rc 0
+sync1 done
+sync2 done
+cp: cannot create regular file '/mnt/bi/before/data2': Read-only file system
+cp2 rc 1
+sync3 done
+ops rc 0
+write after the failure: rc 1
+fsync after the failure: I/O error
+unmount rc 0
+--- syslog since mount:
+      2 2026-12-24 01:50:22 KERN: could not write back 2 blocks (start block 2057): I/O error
+      2 2026-12-24 01:50:22 KERN: [33mnvme_disk:[0m I/O failed: I/O error
+      1 2026-12-24 01:50:22 KERN: could not write back 2 blocks (start block 1): I/O error
+      1 2026-12-24 01:50:22 KERN: could not write back 1 blocks (start block 1): I/O error
+      1 2026-12-24 01:50:22 KERN: bfs: 2026-12-24 01:50:22 KERN: writing the log failed (I/O error), the volume is now read-only
+      1 2026-12-24 01:50:22 KERN: bfs: 2026-12-24 01:50:22 KERN: writing current log entry failed: I/O error
+      1 2026-12-24 01:50:22 KERN: [33mnvme_disk:[0m write at LBA 8228 of 8 blocks failed!
+      1 2026-12-24 01:50:22 KERN: [33mnvme_disk:[0m write at LBA 4 of 4 blocks failed!
+      1 2026-12-24 01:50:22 KERN: [33mnvme_disk:[0m read at LBA 8224 of 8 blocks failed!
+      1 2026-12-24 01:50:22 KERN: [33mnvme_disk:[0m read at LBA 0 of 8 blocks failed!
+      1 2026-12-24 01:50:21 KERN: bfs: 2026-12-24 01:50:21 KERN: mounted "bi" (root node at 2057, device = /dev/disk/nvme/1/raw)
+== check
+device /dev/disk/nvme/1/raw
+after
+before
+during
+trash
+before/data: intact
+during/data: intact
+checkfs exit 0
+        13 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		3
+	directories	6
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		12 (862.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+unmount rc 0
+--- syslog since mount:
+      1 2026-12-24 01:51:13 KERN: bfs: replay block run 0:2:1 in log at 43!
+      1 2026-12-24 01:51:13 KERN: bfs: replay block run 0:2209:1 in log at 66!
+      1 2026-12-24 01:51:13 KERN: bfs: replay block run 0:2207:1 in log at 65!
+      1 2026-12-24 01:51:13 KERN: bfs: replay block run 0:2206:1 in log at 64!
+      1 2026-12-24 01:51:13 KERN: bfs: replay block run 0:2205:1 in log at 56!
+      1 2026-12-24 01:51:13 KERN: bfs: replay block run 0:2203:1 in log at 55!
+      1 2026-12-24 01:51:13 KERN: bfs: replay block run 0:2202:1 in log at 54!
+      1 2026-12-24 01:51:13 KERN: bfs: replay block run 0:2195:1 in log at 53!
+      1 2026-12-24 01:51:13 KERN: bfs: replay block run 0:2164:1 in log at 52!
+      1 2026-12-24 01:51:13 KERN: bfs: replay block run 0:2163:1 in log at 63!
+      1 2026-12-24 01:51:13 KERN: bfs: replay block run 0:2163:1 in log at 51!
+      1 2026-12-24 01:51:13 KERN: bfs: replay block run 0:2162:1 in log at 50!
+      1 2026-12-24 01:51:13 KERN: bfs: replay block run 0:2130:1 in log at 62!
+      1 2026-12-24 01:51:13 KERN: bfs: replay block run 0:2130:1 in log at 49!
+      1 2026-12-24 01:51:13 KERN: bfs: replay block run 0:2065:1 in log at 48!
+      1 2026-12-24 01:51:13 KERN: bfs: replay block run 0:2064:1 in log at 61!
+      1 2026-12-24 01:51:13 KERN: bfs: replay block run 0:2064:1 in log at 47!
+      1 2026-12-24 01:51:13 KERN: bfs: replay block run 0:2063:1 in log at 46!
+      1 2026-12-24 01:51:13 KERN: bfs: replay block run 0:2058:1 in log at 60!
+      1 2026-12-24 01:51:13 KERN: bfs: replay block run 0:2058:1 in log at 45!
+      1 2026-12-24 01:51:13 KERN: bfs: replay block run 0:2057:1 in log at 59!
+      1 2026-12-24 01:51:13 KERN: bfs: replay block run 0:2057:1 in log at 44!
+      1 2026-12-24 01:51:13 KERN: bfs: replay block run 0:1:1 in log at 58!
+      1 2026-12-24 01:51:13 KERN: bfs: replay block run 0:1:1 in log at 42!
+      1 2026-12-24 01:51:13 KERN: bfs: mounted "bi" (root node at 2057, device = /dev/disk/nvme/1/raw)
