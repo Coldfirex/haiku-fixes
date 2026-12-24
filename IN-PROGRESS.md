@@ -497,13 +497,6 @@ every undefined symbol exported by the kernel; implicit declarations as errors),
 snapshot VM (loading runs every probe).
 Status 2026-12-23 (ciss): native SCSI SIM (no CAM in the tree) in busses/scsi/ciss, Coldfirex ciss-port 2d5cae2302 (WIP, 3 commits): verbatim cissreg.h + ciss_haiku.h + ciss.cpp from FreeBSD 15.2 ciss.c (board table, Simple and Performant transports, BMIC identify/status, logical drives as targets, polled internal commands). Builds -Werror clean on x86_64 and x86_gcc2; all 23 strong undefined symbols are exported by the stock 3365 kernel. FreeBSD issues not carried over: unchecked logical drive indexes, unclamped sense length and physical list, unchecked transport_offset. Not in v1: physical passthrough, notify thread, proxy buses, MSI-X, ioctl. Next: no-hardware load test on the 3596 base, review, then hardware.
 
-## security-reviewer skill: CVE reference by severity and from several sources (user request, 2026-12-23)
-Owner: pr-watch. Branch: agents-cve-sources (Coldfirex fork). Follows the user's comment on #1704 (2026-12-22): the reference in
-Agents/skills/security-reviewer/references/linux-cve-patterns-for-renku.md counts the 1,000 highest-numbered Linux CVEs (about
-two weeks of fixes, skewed by whatever is being fixed). Rework: weight by CVSS severity over a longer window, and add FreeBSD and
-OpenBSD security advisories and the CISA Known Exploited Vulnerabilities catalog; a script to regenerate the counts.
-Submitted 2026-12-23 as #1897 (submitted/agents-cve-sources). Waiting for review.
-
 ## Legacy nfs client: start RPC transaction IDs at a random value (found 2026-12-23, pr-watch)
 Owner: pr-watch (not started, user asked to list it). src/add-ons/kernel/file_systems/nfs/nfs_add_on.c: each mount starts its
 RPC xid at 0 and counts up, so replies are easy to match by guessing. Linux (sunrpc) and the BSDs seed the xid randomly.
