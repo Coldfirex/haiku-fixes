@@ -20,7 +20,7 @@ and history: STATUS (search for the script name).
 | icmp/icmpv6-ra | fail | needs IPv6 addresses; packetdrill also has no router_advertisement type | test setup / packetdrill |
 | initial_window/iw10-base-case | fail | MSS 1446 (above), and RenkuOS uses the RFC 3390 initial window (3 segments), not IW10 (RFC 6928) | tuning, not a bug |
 | udp/udp_client | hang | client hangs before its first event; its SIGTERM handler deadlocks; also with a stock module (2026-12-22) | open (F8 in STATUS) |
-| udp/udp_server | fail or hang | runs after udp_client, whose hang leaves the wire server unable to bind | follows udp_client |
+| udp/udp_server | hang | hangs on its own too (seen when it ran before udp_client, 2026-12-23); after a hang the wire server cannot bind until it is killed with SIGKILL | open |
 
 Running the suite: restart the wire server with SIGKILL (SIGTERM deadlocks
 packetdrill), check it listens on 8081 before every script, give each run a
