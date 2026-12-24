@@ -504,14 +504,14 @@ USER 2026-12-22: port from FreeBSD 15.2, not 14.1, for bce, ciss and mps. Source
 so the 15.2 drivers may need compat additions (if_t accessors, epoch, busdma); do those as their own commits.
 Status 2026-12-23: bce ported (Coldfirex bce-port, 6c8907c087). Its audit of the Haiku side found two bugs, both fixed: bce_probe()
 wrote through the NULL softc __haiku_probe_drivers() passes at load (a KDL on any machine; bge has the same guard), and
-the glue INTx check read the status block, which detach frees before removing the handler. Load test on VBox running.
+the glue INTx check read the status block, which detach frees before removing the handler. No-hardware load test on VBox 2026-12-23: the old build hung the guest at load (the probe bug), 6c8907c087 loads and attaches nothing. Builds x86_64.
 USER 2026-12-23: give ciss and mps the same audit when ported, before any hardware: glue (allocation, locking, error
 paths, interrupt hooks), every compat call they make (probe without softc, bus_dma, MSI, taskqueues, sleeps, CAM),
 comparison with the existing ported drivers (their __HAIKU__ changes), the checks of idumych's renku-driver-release
 skill (references/compat-pitfalls.md: %D/%b printf, -errno, EWOULDBLOCK, sync attach; scripts/check_symbols.sh:
 every undefined symbol exported by the kernel; implicit declarations as errors), and a no-hardware load test on a
 snapshot VM (loading runs every probe).
-Status 2026-12-23 (ciss): native SCSI SIM (no CAM in the tree) in busses/scsi/ciss, Coldfirex ciss-port 2d5cae2302 (WIP, 3 commits): verbatim cissreg.h + ciss_haiku.h + ciss.cpp from FreeBSD 15.2 ciss.c (board table, Simple and Performant transports, BMIC identify/status, logical drives as targets, polled internal commands). Builds -Werror clean on x86_64 and x86_gcc2; all 23 strong undefined symbols are exported by the stock 3365 kernel. FreeBSD issues not carried over: unchecked logical drive indexes, unclamped sense length and physical list, unchecked transport_offset. Not in v1: physical passthrough, notify thread, proxy buses, MSI-X, ioctl. Next: no-hardware load test on the 3596 base, review, then hardware.
+Status 2026-12-23 (ciss): native SCSI SIM (no CAM in the tree) in busses/scsi/ciss, Coldfirex ciss-port 2d5cae2302 (WIP, 3 commits): verbatim cissreg.h + ciss_haiku.h + ciss.cpp from FreeBSD 15.2 ciss.c (board table, Simple and Performant transports, BMIC identify/status, logical drives as targets, polled internal commands). Builds -Werror clean on x86_64 and x86_gcc2; all 23 strong undefined symbols are exported by the stock 3365 kernel. FreeBSD issues not carried over: unchecked logical drive indexes, unclamped sense length and physical list, unchecked transport_offset. Not in v1: physical passthrough, notify thread, proxy buses, MSI-X, ioctl. No-hardware load test on VBox 2026-12-23 passed (the device manager offered the SATA controller to ciss twice, it declined, boot and listdev unchanged). Next: finish the audit list above (compat-pitfalls checks, comparison with the other ported drivers), then hardware. mps: not started (no branch).
 
 ## Legacy nfs client: start RPC transaction IDs at a random value (found 2026-12-23, pr-watch)
 Owner: pr-watch (not started, user asked to list it). src/add-ons/kernel/file_systems/nfs/nfs_add_on.c: each mount starts its
