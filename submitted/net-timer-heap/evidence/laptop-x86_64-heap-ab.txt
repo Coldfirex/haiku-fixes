@@ -1,0 +1,87 @@
+/boot/home/nth/tcpchurn
+base: stack loaded /boot/system/non-packaged/add-ons/kernel/network/stack 6e23531b (want 6e23531b)
+base: tcp loaded /boot/system/non-packaged/add-ons/kernel/network/protocols/tcp 82b33c59 (want 82b33c59)
+base: ipv4 loaded /boot/system/non-packaged/add-ons/kernel/network/protocols/ipv4 d91e385b (want d91e385b)
+base: ipv6 loaded /boot/system/non-packaged/add-ons/kernel/network/protocols/ipv6 22aea402 (want 22aea402)
+base: arp loaded /boot/system/non-packaged/add-ons/kernel/network/datalink_protocols/arp d27f80fa (want d27f80fa)
+base: ipv6_datagram loaded /boot/system/non-packaged/add-ons/kernel/network/datalink_protocols/ipv6_datagram 9e383336 (want 9e383336)
+== base: tcpchurn 400 conn/s, 200 s
+# t(s)  conn/s  total-closed  rtt-p50(us)  rtt-p99(us)  rtt-max(us)
+   20     385         7701          93          313         1130
+   40     367        15055          40          188         1927
+   60     341        21891          29          175          763
+   80     280        27492          24          272         6552
+  100     232        32133          94          993         1613
+  120     196        36065         712         1793         6058
+  140     179        39655        2643         6133         8995
+  160     230        44255        1070         3965         5914
+  180     229        48836         805         2683         3494
+  200     246        53772          85         1448         2815
+== base: tcpchurn unpaced, 4 threads, 60 s
+# t(s)  conn/s  total-closed  rtt-p50(us)  rtt-p99(us)  rtt-max(us)
+   20    1094        21898        2161        17426        21361
+   40     396        29819       16285        25763        28246
+   60     235        34528       18700        51484        65224
+== base: tcpchurn unpaced, 8 threads, 60 s
+# t(s)  conn/s  total-closed  rtt-p50(us)  rtt-p99(us)  rtt-max(us)
+   20     333         6668       25069        58143        86971
+   40     331        13307       28510        58796        88722
+   60     285        19022       34565       103550       130492
+== base: stress-ng --sock 8 -t 60 --verify
+stress-ng: metrc: [516] sock                876     65.67      0.25      2.67        13.34         300.39
+stress-ng: info:  [516] passed: 8: sock (8)
+stress-ng: info:  [516] failed: 0
+rc 0
+== base: stress-ng --sockmany 8 -t 60 --verify
+stress-ng: metrc: [540] sockmany          45002     60.92      0.29      1.63       738.74       23434.45
+stress-ng: info:  [540] passed: 8: sockmany (8)
+stress-ng: info:  [540] failed: 0
+rc 0
+base: panic|assert lines in syslog: 0
+fix: stack loaded /boot/system/non-packaged/add-ons/kernel/network/stack 725d2db1 (want 725d2db1)
+fix: tcp loaded /boot/system/non-packaged/add-ons/kernel/network/protocols/tcp a05d185d (want a05d185d)
+fix: ipv4 loaded /boot/system/non-packaged/add-ons/kernel/network/protocols/ipv4 7d7e770c (want 7d7e770c)
+fix: ipv6 loaded /boot/system/non-packaged/add-ons/kernel/network/protocols/ipv6 df212eec (want df212eec)
+fix: arp loaded /boot/system/non-packaged/add-ons/kernel/network/datalink_protocols/arp d1b243f3 (want d1b243f3)
+fix: ipv6_datagram loaded /boot/system/non-packaged/add-ons/kernel/network/datalink_protocols/ipv6_datagram 7e4b5adb (want 7e4b5adb)
+== fix: tcpchurn 400 conn/s, 200 s
+# t(s)  conn/s  total-closed  rtt-p50(us)  rtt-p99(us)  rtt-max(us)
+   20     387         7742          76          200          499
+   40     388        15506          61          194         2574
+   60     389        23293          17          104          172
+   80     386        31014          26          172         8746
+  100     380        38625          62          200          547
+  120     376        46160          41          184         4058
+  140     389        53957          19          164          737
+  160     389        61754          54          204          299
+  180     389        69553          19          140          796
+  200     390        77355          18          112          348
+== fix: tcpchurn unpaced, 4 threads, 60 s
+# t(s)  conn/s  total-closed  rtt-p50(us)  rtt-p99(us)  rtt-max(us)
+   20    1292        25844        1200         8039        18708
+   40     376        33381        1283         8456        13072
+   60     389        41179        1368         8893        13148
+== fix: tcpchurn unpaced, 8 threads, 60 s
+# t(s)  conn/s  total-closed  rtt-p50(us)  rtt-p99(us)  rtt-max(us)
+   20     393         7868        7204        22289        28268
+   40     389        15667        6765        22280        27458
+   60     556        26801        6631        21963        28826
+== fix: stress-ng --sock 8 -t 60 --verify
+stress-ng: metrc: [516] sock              39095     78.13      4.51     83.85       500.35         442.45
+stress-ng: info:  [516] passed: 8: sock (8)
+stress-ng: info:  [516] failed: 0
+rc 0
+== fix: stress-ng --sockmany 8 -t 60 --verify
+stress-ng: fail:  [555] sockmany: connect failed, errno=-2147454954 (Address already in use)
+stress-ng: metrc: [540] sockmany          64519     60.00      0.42      4.67      1075.31       12669.68
+stress-ng: info:  [540] passed: 8: sockmany (8)
+stress-ng: info:  [540] failed: 0
+rc 0
+fix: panic|assert lines in syslog: 0
+ls: cannot access '/boot/system/non-packaged/add-ons/kernel/network': No such file or directory
+/boot/system/add-ons/kernel/network/stack
+961e6f67
+b661f318
+Resolution: 2560 1600, 24 bits, 75 Hz
+ls: cannot access '/boot/home/nth': No such file or directory
+NTLAP2-DONE

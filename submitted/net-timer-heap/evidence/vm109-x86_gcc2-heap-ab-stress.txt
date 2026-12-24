@@ -1,0 +1,194 @@
+4e920a21c Merge pull request #1669 from idumych/net/route-mask-overflow
+base: markers 0 0
+jam 0 03:38
+base: warnings in network sources: 0
+BUILT base stack 6e360e4e objects/haiku/x86_gcc2/release/add-ons/kernel/network/stack/stack
+BUILT base tcp e06a0b01 objects/haiku/x86_gcc2/release/add-ons/kernel/network/protocols/tcp/tcp
+BUILT base ipv4 f48a151e objects/haiku/x86_gcc2/release/add-ons/kernel/network/protocols/ipv4/ipv4
+BUILT base ipv6 b365dc7c objects/haiku/x86_gcc2/release/add-ons/kernel/network/protocols/ipv6/ipv6
+BUILT base arp 5639accb objects/haiku/x86_gcc2/release/add-ons/kernel/network/datalink_protocols/arp/arp
+BUILT base ipv6_datagram 24a3d93b objects/haiku/x86_gcc2/release/add-ons/kernel/network/datalink_protocols/ipv6_datagram/ipv6_datagram
+BUILT base l2cap 87584607 objects/haiku/x86_gcc2/release/add-ons/kernel/network/protocols/bluetooth/l2cap/l2cap
+b169019e1 net/stack: keep the timers in a pairing heap (airos-works/haiku#121)
+fix: markers 5 1
+jam 0 03:39
+fix: warnings in network sources: 0
+BUILT fix stack 8ef37158 objects/haiku/x86_gcc2/release/add-ons/kernel/network/stack/stack
+BUILT fix tcp 84e05e9c objects/haiku/x86_gcc2/release/add-ons/kernel/network/protocols/tcp/tcp
+BUILT fix ipv4 129de26c objects/haiku/x86_gcc2/release/add-ons/kernel/network/protocols/ipv4/ipv4
+BUILT fix ipv6 8faf0196 objects/haiku/x86_gcc2/release/add-ons/kernel/network/protocols/ipv6/ipv6
+BUILT fix arp 1d1e38ee objects/haiku/x86_gcc2/release/add-ons/kernel/network/datalink_protocols/arp/arp
+BUILT fix ipv6_datagram 7035f583 objects/haiku/x86_gcc2/release/add-ons/kernel/network/datalink_protocols/ipv6_datagram/ipv6_datagram
+BUILT fix l2cap 8fbf0595 objects/haiku/x86_gcc2/release/add-ons/kernel/network/protocols/bluetooth/l2cap/l2cap
+base: stack loaded /boot/system/non-packaged/add-ons/kernel/network/stack 6e360e4e (want 6e360e4e)
+base: tcp loaded /boot/system/non-packaged/add-ons/kernel/network/protocols/tcp e06a0b01 (want e06a0b01)
+base: ipv4 loaded /boot/system/non-packaged/add-ons/kernel/network/protocols/ipv4 f48a151e (want f48a151e)
+base: ipv6 loaded /boot/system/non-packaged/add-ons/kernel/network/protocols/ipv6 b365dc7c (want b365dc7c)
+base: arp loaded /boot/system/non-packaged/add-ons/kernel/network/datalink_protocols/arp 5639accb (want 5639accb)
+base: ipv6_datagram loaded /boot/system/non-packaged/add-ons/kernel/network/datalink_protocols/ipv6_datagram 24a3d93b (want 24a3d93b)
+== base: tcpchurn 400 conn/s, 200 s
+# t(s)  conn/s  total-closed  rtt-p50(us)  rtt-p99(us)  rtt-max(us)
+   20     382         7654          61          253         2145
+   40     336        14374          51          174         2301
+   60     250        19393          52          910         4794
+   80     268        24760         755         1695        83553
+  100     238        29531        1684         6217        12030
+  120     140        32332        2262        10119        18527
+  140     140        35142        3648        10455        13048
+  160     167        38493        3291         6944         9994
+  180     201        42530        2321         5086         9142
+  200     196        46450        2244         4758        45890
+== base: tcpchurn unpaced, 4 threads, 60 s
+# t(s)  conn/s  total-closed  rtt-p50(us)  rtt-p99(us)  rtt-max(us)
+   20     820        16402        4398        13735        24344
+   40     362        23656       10717        15422        18019
+   60     290        29470       14325        22824        77543
+== base: stress-ng --sock 4 -t 60 --verify
+stress-ng: metrc: [487] sock                434     71.76      0.15      1.85         6.05         216.65
+stress-ng: info:  [487] skipped: 0
+stress-ng: info:  [487] passed: 4: sock (4)
+stress-ng: info:  [487] failed: 0
+rc 0
+== base: stress-ng --sockabuse 4 -t 60 --verify
+stress-ng: metrc: [507] sockabuse          2583     60.00      0.81      5.52        43.05         407.91
+stress-ng: info:  [507] skipped: 0
+stress-ng: info:  [507] passed: 4: sockabuse (4)
+stress-ng: info:  [507] failed: 0
+rc 0
+== base: stress-ng --sockfd 4 -t 60 --verify
+stress-ng: info:  [527] sockfd stressor will be skipped, it is not implemented on this system: BePC Haiku R1~beta6+development gcc 13.3.0 (only supported on Linux)
+stress-ng: info:  [527] skipped: 4: sockfd (4)
+stress-ng: info:  [527] passed: 0
+stress-ng: info:  [527] failed: 0
+rc 0
+== base: stress-ng --udp 4 -t 60 --verify
+stress-ng: metrc: [539] udp             2642824     60.00      2.22     54.46     44048.62       46627.73
+stress-ng: info:  [539] skipped: 0
+stress-ng: info:  [539] passed: 4: udp (4)
+stress-ng: info:  [539] failed: 0
+rc 0
+== base: stress-ng --udp-flood 4 -t 60 --verify
+stress-ng: info:  [559] udp-flood stressor will be skipped, it is not implemented on this system: BePC Haiku R1~beta6+development gcc 13.3.0 (built with undefined AF_PACKET)
+stress-ng: info:  [559] skipped: 4: udp-flood (4)
+stress-ng: info:  [559] passed: 0
+stress-ng: info:  [559] failed: 0
+rc 0
+== base: stress-ng --epoll 4 -t 60 --verify
+stress-ng: info:  [571] epoll stressor will be skipped, it is not implemented on this system: BePC Haiku R1~beta6+development gcc 13.3.0 (built without sys/epoll.h or librt or timer support)
+stress-ng: info:  [571] skipped: 4: epoll (4)
+stress-ng: info:  [571] passed: 0
+stress-ng: info:  [571] failed: 0
+rc 0
+== base: stress-ng --poll 4 -t 60 --verify
+stress-ng: metrc: [583] poll            7611953     60.00      8.13    109.75    126857.94       64575.18
+stress-ng: info:  [583] skipped: 0
+stress-ng: info:  [583] passed: 4: poll (4)
+stress-ng: info:  [583] failed: 0
+rc 0
+== base: stress-ng --ping-sock 4 -t 60 --verify
+stress-ng: info:  [603] ping-sock stressor will be skipped, it is not implemented on this system: BePC Haiku R1~beta6+development gcc 13.3.0 (built without netinet/ip_icmp.h, SOCK_DGRAM, IPPROTO_ICMP or struct icmphdr)
+stress-ng: info:  [603] skipped: 4: ping-sock (4)
+stress-ng: info:  [603] passed: 0
+stress-ng: info:  [603] failed: 0
+rc 0
+== base: stress-ng --sockmany 4 -t 60 --verify
+stress-ng: metrc: [615] sockmany          29223     61.39      0.23      2.64       476.03       10215.05
+stress-ng: info:  [615] skipped: 0
+stress-ng: info:  [615] passed: 4: sockmany (4)
+stress-ng: info:  [615] failed: 0
+rc 0
+base: panic|assert lines in syslog: 0
+fix: stack loaded /boot/system/non-packaged/add-ons/kernel/network/stack 8ef37158 (want 8ef37158)
+fix: tcp loaded /boot/system/non-packaged/add-ons/kernel/network/protocols/tcp 84e05e9c (want 84e05e9c)
+fix: ipv4 loaded /boot/system/non-packaged/add-ons/kernel/network/protocols/ipv4 129de26c (want 129de26c)
+fix: ipv6 loaded /boot/system/non-packaged/add-ons/kernel/network/protocols/ipv6 8faf0196 (want 8faf0196)
+fix: arp loaded /boot/system/non-packaged/add-ons/kernel/network/datalink_protocols/arp 1d1e38ee (want 1d1e38ee)
+fix: ipv6_datagram loaded /boot/system/non-packaged/add-ons/kernel/network/datalink_protocols/ipv6_datagram 7035f583 (want 7035f583)
+== fix: tcpchurn 400 conn/s, 200 s
+# t(s)  conn/s  total-closed  rtt-p50(us)  rtt-p99(us)  rtt-max(us)
+   20     383         7662          74          181        84740
+   40     381        15296          81          188         3163
+   60     386        23021          58          167          854
+   80     384        30719          68          161         7839
+  100     383        38385          90          205         3451
+  120     381        46006          75          181         1851
+  140     386        53742          54          180         5986
+  160     385        61451          57          174         1034
+  180     386        69184          59          157         1396
+  200     386        76911          63          161         1374
+== fix: tcpchurn unpaced, 4 threads, 60 s
+# t(s)  conn/s  total-closed  rtt-p50(us)  rtt-p99(us)  rtt-max(us)
+   20    1304        26093        2907        18378        58525
+   40     381        33714        4095        18651        25379
+   60     386        41451        4188        18861        65214
+== fix: stress-ng --sock 4 -t 60 --verify
+stress-ng: metrc: [484] sock              15086    111.32      2.52     48.24       135.52         297.21
+stress-ng: info:  [484] skipped: 0
+stress-ng: info:  [484] passed: 4: sock (4)
+stress-ng: info:  [484] failed: 0
+rc 0
+== fix: stress-ng --sockabuse 4 -t 60 --verify
+stress-ng: metrc: [504] sockabuse          2618     60.00      0.89      6.05        43.63         376.97
+stress-ng: info:  [504] skipped: 0
+stress-ng: info:  [504] passed: 4: sockabuse (4)
+stress-ng: info:  [504] failed: 0
+rc 0
+== fix: stress-ng --sockfd 4 -t 60 --verify
+stress-ng: info:  [524] sockfd stressor will be skipped, it is not implemented on this system: BePC Haiku R1~beta6+development gcc 13.3.0 (only supported on Linux)
+stress-ng: info:  [524] skipped: 4: sockfd (4)
+stress-ng: info:  [524] passed: 0
+stress-ng: info:  [524] failed: 0
+rc 0
+== fix: stress-ng --udp 4 -t 60 --verify
+stress-ng: metrc: [536] udp             2566509     60.00      2.23     54.42     42775.54       45300.24
+stress-ng: info:  [536] skipped: 0
+stress-ng: info:  [536] passed: 4: udp (4)
+stress-ng: info:  [536] failed: 0
+rc 0
+== fix: stress-ng --udp-flood 4 -t 60 --verify
+stress-ng: info:  [556] udp-flood stressor will be skipped, it is not implemented on this system: BePC Haiku R1~beta6+development gcc 13.3.0 (built with undefined AF_PACKET)
+stress-ng: info:  [556] skipped: 4: udp-flood (4)
+stress-ng: info:  [556] passed: 0
+stress-ng: info:  [556] failed: 0
+rc 0
+== fix: stress-ng --epoll 4 -t 60 --verify
+stress-ng: info:  [568] epoll stressor will be skipped, it is not implemented on this system: BePC Haiku R1~beta6+development gcc 13.3.0 (built without sys/epoll.h or librt or timer support)
+stress-ng: info:  [568] skipped: 4: epoll (4)
+stress-ng: info:  [568] passed: 0
+stress-ng: info:  [568] failed: 0
+rc 0
+== fix: stress-ng --poll 4 -t 60 --verify
+stress-ng: metrc: [580] poll            7705616     60.00      8.01    109.95    128429.83       65319.18
+stress-ng: info:  [580] skipped: 0
+stress-ng: info:  [580] passed: 4: poll (4)
+stress-ng: info:  [580] failed: 0
+rc 0
+== fix: stress-ng --ping-sock 4 -t 60 --verify
+stress-ng: info:  [600] ping-sock stressor will be skipped, it is not implemented on this system: BePC Haiku R1~beta6+development gcc 13.3.0 (built without netinet/ip_icmp.h, SOCK_DGRAM, IPPROTO_ICMP or struct icmphdr)
+stress-ng: info:  [600] skipped: 4: ping-sock (4)
+stress-ng: info:  [600] passed: 0
+stress-ng: info:  [600] failed: 0
+rc 0
+== fix: stress-ng --sockmany 4 -t 60 --verify
+stress-ng: metrc: [612] sockmany          45214     60.36      0.31      2.88       749.03       14159.98
+stress-ng: info:  [612] skipped: 0
+stress-ng: info:  [612] passed: 4: sockmany (4)
+stress-ng: info:  [612] failed: 0
+rc 0
+== fix: tcpchurn soak 1200 s at 400 conn/s
+# t(s)  conn/s  total-closed  rtt-p50(us)  rtt-p99(us)  rtt-max(us)
+  120     370        44492          61         1782       561626
+  240     384        90659          60          175         4283
+  360     386       137062          58          157         2202
+  480     384       183195          57          152        43055
+  600     387       229671          50          141        37474
+  720     387       276171          59          138        80628
+  840     385       322432          54          132         2357
+  960     387       368911          55          122         1277
+ 1080     386       415343          57          125         2162
+ 1200     387       461793          53          128         1902
+fix: panic|assert lines in syslog: 0
+rolled back
+0
+ls: cannot access '/boot/system/non-packaged/add-ons/kernel/network': No such file or directory
+ls: cannot access '/boot/home/nth': No such file or directory

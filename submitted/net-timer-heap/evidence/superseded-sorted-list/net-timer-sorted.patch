@@ -1,0 +1,168 @@
+From 101847ec3d4b9327ce3eca985fa0bb825052d60f Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 23 Dec 2026 19:37:50 -0600
+Subject: [PATCH] net/stack: keep the timers sorted by due time
+
+All timers of the network stack (TCP retransmit, delayed ACK, persist,
+keepalive and TIME_WAIT, ARP, IP fragment reassembly) are on one list.
+The list was unsorted: timer_thread() walked all of it to find the
+next due time, and walked it again from the head after every timer it
+ran, because it drops sTimerLock to run one. set_timer() woke the
+thread for every timer due before the current earliest one, and each
+wakeup was another full walk, holding sTimerLock while every
+set_timer() and cancel_timer() of every connection waited.
+
+With many connections this is quadratic. A loopback test that opens
+and closes 400 TCP connections a second leaves about 47000 endpoints in
+TIME_WAIT, each with a 120 s timer; once those expire at 400 a second,
+the median round trip time on another connection grows from 60 us to
+several ms and the connection rate drops to a third.
+
+Now set_timer() puts the timer in its place in the sorted list,
+walking from both ends at once, so that short timers near the head and
+long ones near the tail are placed in a few steps. The timer thread
+only looks at the head of the list, both to run the timers that are due
+and to find when to wake up next. set_timer() also records the new
+earliest due time, so several new timers do not wake the thread more
+than once. net_timer and the timer API do not change.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/network/stack/utility.cpp | 98 ++++++++++++--------
+ 1 file changed, 61 insertions(+), 37 deletions(-)
+
+diff --git a/src/add-ons/kernel/network/stack/utility.cpp b/src/add-ons/kernel/network/stack/utility.cpp
+index 4ff80555ed..a4365e32b7 100644
+--- a/src/add-ons/kernel/network/stack/utility.cpp
++++ b/src/add-ons/kernel/network/stack/utility.cpp
+@@ -324,50 +324,71 @@ fifo_socket_enqueue_buffer(net_fifo* fifo, net_socket* socket, uint8 event,
+ //	#pragma mark - Timer
+ 
+ 
++/*!	Adds \a timer to sTimers, which is kept sorted by due time; a timer goes
++	after the ones that are due at the same time. The list is walked from
++	both ends at once, so that a short timer (near the head) as well as a
++	long one (near the tail) finds its place after a few steps.
++	You need to hold sTimerLock.
++*/
++static void
++insert_timer(net_timer* timer)
++{
++	net_timer* front = (net_timer*)list_get_next_item(&sTimers, NULL);
++	net_timer* back = (net_timer*)list_get_last_item(&sTimers);
++
++	// Everything before "front" is due no later than the timer, everything
++	// after "back" is due later.
++	while (front != NULL) {
++		if (front->due > timer->due) {
++			list_insert_item_before(&sTimers, front, timer);
++			return;
++		}
++		if (back->due <= timer->due) {
++			net_timer* next = (net_timer*)list_get_next_item(&sTimers, back);
++			if (next != NULL)
++				list_insert_item_before(&sTimers, next, timer);
++			else
++				list_add_item(&sTimers, timer);
++			return;
++		}
++
++		front = (net_timer*)list_get_next_item(&sTimers, front);
++		back = (net_timer*)list_get_prev_item(&sTimers, back);
++	}
++
++	list_add_item(&sTimers, timer);
++}
++
++
+ static status_t
+ timer_thread(void* /*data*/)
+ {
+ 	status_t status = B_OK;
+ 
+ 	do {
+-		bigtime_t timeout = B_INFINITE_TIMEOUT;
++		// execute the timers that are due; sTimers is sorted, so they are
++		// at its head
++		mutex_lock(&sTimerLock);
+ 
+-		if (status == B_TIMED_OUT || status == B_OK) {
+-			// scan timers for new timeout and/or execute a timer
+-			mutex_lock(&sTimerLock);
+-
+-			struct net_timer* timer = NULL;
+-			while (true) {
+-				timer = (net_timer*)list_get_next_item(&sTimers, timer);
+-				if (timer == NULL)
+-					break;
+-
+-				if (timer->due < system_time()) {
+-					// execute timer
+-					list_remove_item(&sTimers, timer);
+-					timer->due = -1;
+-					sCurrentTimer = timer;
+-
+-					mutex_unlock(&sTimerLock);
+-					timer->hook(timer, timer->data);
+-					mutex_lock(&sTimerLock);
+-
+-					sCurrentTimer = NULL;
+-					sWaitForTimerCondition.NotifyAll();
+-
+-					timer = NULL;
+-						// restart scanning as we unlocked the list
+-				} else {
+-					// calculate new timeout
+-					if (timer->due < timeout)
+-						timeout = timer->due;
+-				}
+-			}
++		struct net_timer* timer;
++		while ((timer = (net_timer*)list_get_next_item(&sTimers, NULL)) != NULL
++			&& timer->due <= system_time()) {
++			list_remove_item(&sTimers, timer);
++			timer->due = -1;
++			sCurrentTimer = timer;
+ 
+-			sTimerTimeout = timeout;
+ 			mutex_unlock(&sTimerLock);
++			timer->hook(timer, timer->data);
++			mutex_lock(&sTimerLock);
++
++			sCurrentTimer = NULL;
++			sWaitForTimerCondition.NotifyAll();
+ 		}
+ 
++		bigtime_t timeout = timer != NULL ? timer->due : B_INFINITE_TIMEOUT;
++		sTimerTimeout = timeout;
++		mutex_unlock(&sTimerLock);
++
+ 		status = acquire_sem_etc(sTimerWaitSem, 1, B_ABSOLUTE_TIMEOUT, timeout);
+ 			// the wait sem normally can't be acquired, so we
+ 			// have to look at the status value the call returns:
+@@ -418,14 +439,17 @@ set_timer(net_timer* timer, bigtime_t delay)
+ 
+ 	if (delay >= 0) {
+ 		// reschedule or add this timer
+-		if (timer->due <= 0)
+-			list_add_item(&sTimers, timer);
++		if (timer->due > 0)
++			list_remove_item(&sTimers, timer);
+ 
+ 		timer->due = system_time() + delay;
++		insert_timer(timer);
+ 
+-		// notify timer about the change if necessary
+-		if (sTimerTimeout > timer->due)
++		// wake up the timer thread if it waits for a later timer
++		if (sTimerTimeout > timer->due) {
++			sTimerTimeout = timer->due;
+ 			release_sem(sTimerWaitSem);
++		}
+ 	}
+ }
+ 
+-- 
+2.56.1.windows.2
+

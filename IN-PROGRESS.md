@@ -550,7 +550,7 @@ PARKED (not reproduced). Next sighting: do not retry at once; keep the tree, rer
 kernels with #1495 (main since 2026-12-23), close it as fixed by #1495.
 
 
-## net stack: every TCP timer on one unsorted list, scanned fully per wakeup (perf-audit F8; CLAIMED 2026-12-23 by perf-scaling (4b00da), branch net-timer-heap: port of air/OS ba2792e0b2)
+## net stack: every TCP timer on one unsorted list, scanned fully per wakeup (perf-audit F8; perf-scaling (4b00da): SUBMITTED as #1966, hf submitted/net-timer-heap)
 perf-audit README F8 (VM 108, tcpchurn): with ~47k TIME_WAIT timers, timer_thread() rescans the whole sTimers list
 (stack/utility.cpp) after every fired timer and on every set_timer() wake: median RTT x100, connection rate / 3.
 Plan: keep sTimers sorted by due time with the existing list_link (insert walking from both ends), timer thread

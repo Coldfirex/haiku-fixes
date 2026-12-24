@@ -48,7 +48,7 @@ EXPERIMENT (not a PR): exp-mutex-spin = spin up to 400 cpu_pause() before blocki
 | F5 | mmap/munmap, create/delete_area | 432k -> 117k | 451k -> 160k | global sCacheListLock write-locked in every VMCache::Delete() (also in release builds), address space lock | open |
 | F6 | create_port/delete_port | 739k -> 121k | 745k -> 124k | sPortsLock write | open (convoy) |
 | F7 | socket()/close() UDP / TCP | 419k -> 112k / 386k -> 66k | 393k -> 117k / 360k -> 36k | sSocketLock, sChainLock, TCP: 4x cancel_timer + 4x wait_for_timer on sTimerLock | open |
-| F8 | TCP timers | - | - | all TCP timers of all connections on one unsorted list (stack/utility.cpp), scanned fully on every timer-thread wakeup and rescanned from the head after every fired timer; TIME_WAIT keeps a timer 120 s per closed connection | open, bench/tcpchurn.c |
+| F8 | TCP timers | - | - | all TCP timers of all connections on one unsorted list (stack/utility.cpp), scanned fully on every timer-thread wakeup and rescanned from the head after every fired timer; TIME_WAIT keeps a timer 120 s per closed connection | fix: #1966 (port of the air/OS timer heap), bench/tcpchurn.c |
 | F9 | new fd | - | - | insert_fd() scans the table linearly from slot 0 under the write lock: O(open fds) per open/socket/dup | fix: #1403 (8000 held: 190k -> 831k open/close/s) |
 | F10 | readdir /boot/system/lib | 27k -> 18k | 28k -> 18k | packagefs | not analysed |
 | F11 | pthread cond ping-pong pairs (one team) | 143k -> 76k (N=4 already 83k) | - | user_mutex / condvar | not analysed |
