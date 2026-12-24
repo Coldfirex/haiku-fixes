@@ -229,7 +229,7 @@ free, 3.8 GB memory free, nothing from BFS in the syslog (bfs 3e9b26ac); three r
 build has only just written many small files at that time.
 
 - BFS: a repairing checkfs can leave blocks of files that grow meanwhile marked as free (fuzz/bfs/repair-misses-growing-files)
-  CLAIMED 2026-12-24 by nvmm-audit (alan-be), branch bfs-repair-growing-files: first reproduce on main (scratch
+  CLAIMED 2026-12-24 by nvmm-audit (alan-be), branch bfs-repair-growing-files (DRAFT PR #2049, testing): first reproduce on main (scratch
   volume, a file growing during a repairing checkfs, then checkfs -c); fix only if it still happens.
 - **BFS panics when one block can't be written:** "could not write back 2 blocks" ~1780 times, then PANIC "no space in log after sync (8 for 1020 blocks)!" in bfs_create() (perf-scaling, VM 108, blkdebug bad sector; evidence submitted/block-cache-failed-read/evidence/journal-panic-bad-sector-108-x86_64.txt). Journal waits for blocks that can never be written. Taken by bfs-reset: in the #1855 follow-up (branch ioe-on1855, "fail the journal when a sync frees no log space"), see bfs-journal-ioerror/STATUS.
 - **vfs, follow-ups of #1558:** a dup()/fork()/SCM_RIGHTS at the same time as the last put_fd() leaves a disconnected descriptor open, and the forced unmount waits for it; src/tools/fs_shell/fd.cpp has the old put_fd(); "2 blocks could be freed" after dd loads with forced unmounts, on main too. See submitted/vfs-put-fd-race/STATUS.
@@ -448,7 +448,7 @@ treats EINTR as a quiet stop;
 EINTR after 0.10 s with SIGCHLD ignored; reader poll revents 0x80 (POLLHUP), read 0.
 Two fixes, separate PRs: A fifo-reader-no-early-hup (fixes the symptom; Linux pipe_poll w_counter, FreeBSD
 pipe_wgen); B signal-ignored-no-eintr (POSIX: EINTR only for a caught signal; Linux drops ignored signals at send).
-CLAIMED 2026-12-24 by nvmm-audit (alan-be) (user decision), branch stress-ng-early-exit (fix branch fifo-reader-no-early-hup), starts after bfs-repair-growing-files. First reproduce (first stress-ng run after a boot, many boots, VM + laptop) and find the cause (bfs-reset suspects a clock step after boot vs stress-ng's time check) before any fix.
+CLAIMED 2026-12-24 by nvmm-audit (alan-be) (user decision), branch stress-ng-early-exit (fix branch fifo-reader-no-early-hup, DRAFT PR #2050, testing), starts after bfs-repair-growing-files. First reproduce (first stress-ng run after a boot, many boots, VM + laptop) and find the cause (bfs-reset suspects a clock step after boot vs stress-ng's time check) before any fix.
 Seen on stock 3365 on the laptop (1 of 10 boots) and with the #1809 kernel (laptop 2 of 12, VM 108 once): `stress-ng --fifo 2 --pipe 2 -t 60` as the first run after boot; every instance exits after 1 bogo op and reports success, wall clock confirms ~1 s. Logs in submitted/fifo-time-usecs/STATUS (2026-12-22 15:36). Not looked at yet (clock step after boot vs. stress-ng's time check). Not claimed.
 
 ## stress-ng upstream: sockpair --verify false alarm on stream sockets (found 2026-12-24, perf-scaling)
