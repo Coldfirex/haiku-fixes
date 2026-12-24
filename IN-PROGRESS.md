@@ -432,6 +432,15 @@ All submitted; the submitted/ folders track them. Waiting on reviews or merges:
 CLAIMED 2026-12-24 by nvmm-audit (alan-be) (user decision), branch stress-ng-early-exit, starts after bfs-repair-growing-files. First reproduce (first stress-ng run after a boot, many boots, VM + laptop) and find the cause (bfs-reset suspects a clock step after boot vs stress-ng's time check) before any fix.
 Seen on stock 3365 on the laptop (1 of 10 boots) and with the #1809 kernel (laptop 2 of 12, VM 108 once): `stress-ng --fifo 2 --pipe 2 -t 60` as the first run after boot; every instance exits after 1 bogo op and reports success, wall clock confirms ~1 s. Logs in submitted/fifo-time-usecs/STATUS (2026-12-22 15:36). Not looked at yet (clock step after boot vs. stress-ng's time check). Not claimed.
 
+## stress-ng upstream: sockpair --verify false alarm on stream sockets (found 2026-12-24, perf-scaling)
+CLAIMED 2026-12-24 by perf-scaling (4b00da), branch stress-ng-sockpair-whole-block (stress-ng, not RenkuOS). For the stress-ng
+batch: present together with the other stress-ng PRs, never on its own. stress-sockpair (0.21.04 and upstream master) uses
+SOCK_STREAM and checksums each read() as if it were one 4096-byte write; one short read (n=4095) puts every later read of
+that pair one byte out of step, each fails, and stress-ng's failure limit stops ALL stressors (seen at 179 s of 1800 on
+VM 109). Proven a test bug on the stock kernel: port-select-readlock/evidence/sockn.c (byte-exact stream check), 624,573
+checksum failures, 0 bytes wrong. Fix: the reader loops until a whole block is read before the checksum. Also in the
+write-up: stress-ng reported "passed 10, failed 0", rc 0, while aborting on 5 failures.
+
 ## BFS: power cut under an append + truncate load leaves a corrupt volume, Volume::Panic on read (nvmm-audit, 2026-12-22)
 Owner nvmm-audit (alan-be), no branch. Full run log: nvmm-audit/bfs-power-cut/STATUS.md.
 - Reproduced twice on main 41e3a916cf + #1495 + #1657 + #1772 (t273b, t283: 2 corrupt series in 31, about 1 in 130
