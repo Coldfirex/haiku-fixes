@@ -608,8 +608,8 @@ Tell perf-scaling before touching src/system/kernel/fs/fd.cpp, locks/lock.cpp or
 
 ## Network PR review follow-ups (claimed 2026-12-24 by bfs-reset; replies posted on each PR)
 (#1792, #1793, #1794, #1807 MERGED 2026-12-24; the follow-ups below can start.) From 12akakor's approvals of #1792/#1793/#1794/#1807/#1808 (all verified in the code). Descriptions updated; no pushes to the approved PRs.
-- tunnel-uninit-delete-sem (after #1792 merges) — STARTED: local commit 06f19c0a1d on main bac79fed01 (also sets send_queue.notify to -1 before the delete, so later releases/uninit_fifo cannot hit a reused ID; "detached" first, as 12akakor asked); tests queued on VBox (~13:45) and VM 110 ide1: tunnel_uninit() deletes send_queue.notify instead of release_sem_etc(B_RELEASE_ALL), closing #1792's known wake-up window. Same tunnel tests on both archs.
-- net-route-source-followup (after #1794 merges) — STARTED: local commit fbd58c4605 on main bac79fed01 (is_empty_address(local, false) skip; new static remove_route_through_gateway() in the SIOCDELRT fallback only, find_route() unchanged per 12akakor); tests with tools/f8routes.sh: AddressForRoute() skips addresses is_empty_address() calls empty (0.0.0.0 after unconfigure); the SIOCDELRT fallback compares the gateway when one was given. Duplicate on re-add after the preferred address changes stays a known limit unless a safe SIOCADDRT check turns up.
+- tunnel-uninit-delete-sem (after #1792 merges) — SUBMITTED 2026-12-24 as #2047 (submitted/tunnel-uninit-delete-sem).
+- net-route-source-followup (after #1794 merges) — SUBMITTED 2026-12-24 as #2048 (submitted/net-route-source-followup); first-lookup gateway check left as a stated known limit.
 - net-dup-address-followup (after #1808 merges): datalink_control() no notify_interface_changed() when add_interface_address() failed; DHCPv6Client treats B_FILE_EXISTS from AddAddress() as success (as SLAACClient).
 - #1793 test on a non-tun driver: interface deletes during a download, emulated Ethernet NIC on a VM, then the laptop's own interface (needs a local re-add script: ssh runs over it). Results as a comment on #1793.
 

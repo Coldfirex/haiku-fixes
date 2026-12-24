@@ -1,0 +1,90 @@
+From fbd58c4605a1bca97830c8e905685f8e8e72d8bc Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 24 Dec 2026 12:39:08 -0600
+Subject: [PATCH] net: skip 0.0.0.0 for route sources, check the gateway on
+ delete
+
+Two follow-ups to #1794, from its review:
+
+AddressForRoute() skipped only undefined addresses. An address that
+was unconfigured is 0.0.0.0, not undefined, so a route could still get
+it as its source. It now also skips addresses that is_empty_address()
+calls empty; with no usable address left, the fallback to the first
+address of the family stays as before.
+
+When SIOCDELRT finds no route for the address AddressForRoute() picked,
+it tries the other addresses of the interface. find_route() matches a
+default route by its interface address alone, so that fallback could
+remove a default route through another gateway than the one given. It
+now removes a default route only when its gateway matches, if one was
+given. find_route() itself stays as it is: add_route() uses it to
+refuse a second default route for one interface address.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/network/stack/interfaces.cpp       |  5 +++-
+ src/add-ons/kernel/network/stack/routes.cpp   | 24 ++++++++++++++++++-
+ 2 files changed, 27 insertions(+), 2 deletions(-)
+
+diff --git a/src/add-ons/kernel/network/stack/interfaces.cpp b/src/add-ons/kernel/network/stack/interfaces.cpp
+index 7f205c12e2..20150d64d8 100644
+--- a/src/add-ons/kernel/network/stack/interfaces.cpp
++++ b/src/add-ons/kernel/network/stack/interfaces.cpp
+@@ -628,7 +628,10 @@ Interface::AddressForRoute(net_domain* domain, const sockaddr* gateway)
+ 	if (domain->family == AF_INET) {
+ 		AddressList::Iterator iterator = fAddresses.GetIterator();
+ 		while (InterfaceAddress* address = iterator.Next()) {
+-			if (address->domain != domain || !address->LocalIsDefined())
++			// An address that was unconfigured is 0.0.0.0, not undefined.
++			if (address->domain != domain || !address->LocalIsDefined()
++				|| domain->address_module->is_empty_address(address->local,
++					false))
+ 				continue;
+ 
+ 			if (gateway != NULL && gateway->sa_family == AF_INET
+diff --git a/src/add-ons/kernel/network/stack/routes.cpp b/src/add-ons/kernel/network/stack/routes.cpp
+index 0f10076862..4db6be822a 100644
+--- a/src/add-ons/kernel/network/stack/routes.cpp
++++ b/src/add-ons/kernel/network/stack/routes.cpp
+@@ -401,6 +401,28 @@ list_routes(net_domain_private* domain, void* buffer, size_t size)
+ }
+ 
+ 
++/*!	Like remove_route(), but if \a removeRoute has a gateway, a default route
++	is only removed when it goes through that gateway: find_route() matches a
++	default route by its interface address alone, since add_route() allows
++	only one default route for each of them.
++*/
++static status_t
++remove_route_through_gateway(net_domain* _domain,
++	const net_route* removeRoute)
++{
++	net_domain_private* domain = (net_domain_private*)_domain;
++	RecursiveLocker locker(domain->lock);
++
++	net_route_private* route = find_route(domain, removeRoute);
++	if (route == NULL || (removeRoute->gateway != NULL
++			&& !domain->address_module->equal_addresses(route->gateway,
++				removeRoute->gateway)))
++		return B_ENTRY_NOT_FOUND;
++
++	return remove_route(domain, removeRoute);
++}
++
++
+ status_t
+ control_routes(struct net_interface* _interface, net_domain* domain,
+ 	int32 option, void* argument, size_t length)
+@@ -457,7 +479,7 @@ control_routes(struct net_interface* _interface, net_domain* domain,
+ 					break;
+ 				if (other != address && other->domain == domain) {
+ 					route.interface_address = other;
+-					status = remove_route(domain, &route);
++					status = remove_route_through_gateway(domain, &route);
+ 				}
+ 				other->ReleaseReference();
+ 			}
+-- 
+2.56.1.windows.2
+

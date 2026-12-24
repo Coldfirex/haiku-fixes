@@ -1,0 +1,53 @@
+From 06f19c0a1d119e84bc01f3874712274d110419f5 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 24 Dec 2026 12:37:02 -0600
+Subject: [PATCH] tunnel: delete the send queue semaphore when the device goes
+ away
+
+tunnel_uninit() woke the readers in tunnel_read() with
+release_sem_etc(B_RELEASE_ALL), which only wakes the threads that
+already wait on the semaphore. A reader that had checked "detached" but
+had not started to wait yet missed it and blocked until the file was
+closed. Deleting the semaphore makes that reader's wait fail as well,
+and it returns ENXIO like the others.
+
+"detached" is still set first, so that the reader returns ENXIO rather
+than the error of its wait. The queue's semaphore field is set to -1
+before the delete, so that the later release in tunnel_close() and the
+delete in uninit_fifo() cannot reach a semaphore that got the same ID.
+
+Follow-up to #1792; the window was listed there as a known limit.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/network/devices/tunnel/tunnel.cpp | 12 ++++++++++--
+ 1 file changed, 10 insertions(+), 2 deletions(-)
+
+diff --git a/src/add-ons/kernel/network/devices/tunnel/tunnel.cpp b/src/add-ons/kernel/network/devices/tunnel/tunnel.cpp
+index a451c116c5..6168d3fb10 100644
+--- a/src/add-ons/kernel/network/devices/tunnel/tunnel.cpp
++++ b/src/add-ons/kernel/network/devices/tunnel/tunnel.cpp
+@@ -433,9 +433,17 @@ tunnel_uninit(net_device* _device)
+ 	if (status != B_OK)
+ 		panic("devfs_unpublish_device failed: %" B_PRId32, status);
+ 
+-	// Wake a reader in tunnel_read() and threads in select().
++	// Wake a reader in tunnel_read() and threads in select(). Releasing the
++	// semaphore would only wake the readers that already wait on it, not
++	// one that has checked "detached" but not started to wait yet; once it
++	// is deleted, that reader's wait fails as well, and it returns ENXIO.
++	// "detached" has to be set first, or the reader could return the error
++	// of its wait instead. The later releases and the uninit_fifo() of the
++	// queue then get -1 instead of a semaphore ID that may be in use again.
+ 	atomic_set(&device->detached, 1);
+-	release_sem_etc(device->send_queue.notify, B_INTERRUPTED, B_RELEASE_ALL);
++	sem_id notify = device->send_queue.notify;
++	device->send_queue.notify = -1;
++	delete_sem(notify);
+ 	MutexLocker selectLocker(device->select_lock);
+ 	notify_select_event_pool(device->select_pool, B_SELECT_READ);
+ 	selectLocker.Unlock();
+-- 
+2.56.1.windows.2
+
