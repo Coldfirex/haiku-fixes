@@ -356,3 +356,12 @@ All runs done: ready for the REVIEW.md pass and the PR.
 
 ## SUBMITTED 2026-12-23 as RenkuOS/Source#1933 (Coldfirex:block-cache-unused-block, 560c696aa5 on main 2ee28948ca).
 - 2026-12-23 21:11Z: approved by 12akakor (review 6487031526, checked on 560c696aa5). 1 of 2; needs a second approval.
+
+## Review notes answered 2026-12-24 (issuecomment-8037621318)
+12akakor APPROVED 560c696aa5 (2026-12-23). Two non-blocking notes, both agreed, promised as ONE FOLLOW-UP PR after this merges:
+(1) _WriteUnusedBlock() -> put_cached_block() appends the written block to the TAIL with its old last_accessed, so
+    RemoveUnusedBlocks() stops before it and does not free it in that pass. Fix: release the reference in
+    _WriteUnusedBlock() itself, put a clean non-discarded block back at the HEAD (discarded: RemoveBlock), never touch
+    the block after put. (2) _GetUnusedBlock() walks the dirty prefix of the unused list with the write lock held for
+    every NewBlock() in low resource state: count the walked blocks in the low-memory FAT soak; if more than a few
+    dozen, keep a cursor past the dirty prefix. Full block cache stress cycle (both archs + laptop) for the follow-up.
