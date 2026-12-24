@@ -130,3 +130,9 @@ To go in the PR text's #1718 note.
   checkfs -c clean); then 32-bit and laptop. #1718 interplay simpler: nothing in Free() to move any more.
 - 2026-12-24 draft PR opened early (user rule 2026-12-24: drafts for major work in progress): #2049, branch bfs-repair-growing-files = edf6c79abd (v3.1). Mark ready (gh pr ready) only after all testing + reviews.
 - 2026-12-24 with #1718 (bfs-reset, recorded in bfs-no-early-block-reuse/STATUS): its _MarkUnappliedFrees() must run BEFORE _ApplyChangedRuns() in WriteBackCheckBitmap() (#1718 lowers used_blocks at queue time; applying first would hide checker-freed pending runs from its count -> used_blocks too high). Noted in the #2049 body; keep that order in any conflict resolution.
+- 2026-12-24 t369 (VM 110 x86_64, stock 3596 + main bac79fed01 kernel fe4980c4, v3 6538e4e130 bfs 5fa731d3, own snapshot,
+  rolled back): all tt341 cases A1 A2 B D H X F G: repair exit 0, "0 not allocated / 0 already set / 0 could be freed",
+  checkfs -c exit 0 clean, PANIC 0. TEST ONLY v3inj (bfs e775e4d0, every data allocation of the checking thread fails,
+  unbuffered add-on 4e32a70d): injection fired in the bitmap pass (9+0), repair exit 0, checkfs -c clean -- v1 overflowed
+  and refused here; v3's dedupe keeps the run once. v3.1 (edf6c79abd) differs only in how the state is read (one
+  CheckBlocks per stretch); it gets the 32-bit (t370) and laptop runs.
