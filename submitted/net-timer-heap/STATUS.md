@@ -159,3 +159,12 @@ stack 961e6f67 loaded, kernel b661f318, 2560x1600 75 Hz.
 ## SUBMITTED 2026-12-23 as RenkuOS/Source#1966 (Coldfirex:net-timer-heap, 520303d17b on main f3caf70166)
 
 dupcheck.ps1 1966: no other open PR changes the same files or names the same functions.
+
+## Review 2026-12-24
+
+12akakor APPROVED 520303d17b (review 6493821978): checked the heap against an own model over 150k random steps,
+confirmed the list of net_timer-embedding modules, merges cleanly with main, #1418 and #1440. Non-blocking:
+(a) amortized cost after in-order adds -> comment-only commit e049e826ba (mine, on top of the port), pushed
+fast-forward; (b) userland heap test -> left out (file-static functions, would mean refactoring the port; offered
+as a follow-up); (c) sTimerTimeout not updated in set_timer -> left as in air/OS, cheap with the heap.
+Reply: issuecomment-8033574341 ("Howdy!"). Needs a second approval with write access.
