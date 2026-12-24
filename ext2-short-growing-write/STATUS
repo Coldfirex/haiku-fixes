@@ -14,3 +14,19 @@ nvmm-audit/ext2-enospc); open PR #905 fixes that, so the A/B is on main + #905 (
 - + this change ext2 4b990918: BAD 0; B1-8 interrupted ftruncate returns EINTR with size 0; C8 short write
   reported (105381888). e2fsck -fn rc 0 (same summary note). No panic either run. (t312v.out, bv313.out)
 Next: 32-bit VM 109; review + REVIEW.md; R5OS/air/OS check; PR (names #905 for the test).
+
+Duplicate check 2026-12-24: RenkuOS open+merged PRs on ext2 (#905 hardening, #968 on-disk checks): neither touches
+WriteAt/ext2_write_stat. Haiku master, air/OS (airos-works/haiku master), R5OS (r5-operating-system/r5os haiku/ and
+distro/rest/, janos-szenfner/r5os): all still ignore FillGapWithZeros() in WriteAt and keep the grown size. None fixed.
+
+Completeness review 2026-12-24:
+- Siblings: ext2 has one data write path (Inode::WriteAt from ext2_write); ext2_write_stat is the only other
+  FillGapWithZeros caller (fixed). Attributes are not written through WriteAt. BFS done in #1852; FAT has its own
+  claimed work (perf-scaling). ExtentStream and DataStream inodes both go through Resize: covered.
+- Error paths: Resize/WriteBack failure -> cache+map size back to oldSize, then the caller aborts (inode reloaded by
+  Inode::TransactionDone). FillGapWithZeros failure -> no data write, *_length 0, size back to oldSize. Short copy ->
+  size = max(oldSize, pos + written). Failed copy -> size back to oldSize before the abort. length == 0 path kept.
+- Locks: shrink runs after WriteLockInTransaction (fLock write-held), as Resize does in ext2_write_stat. Readers can
+  still see the new size while the data copy runs (fLock is dropped for file_cache_write; ext2 has no gap lock like
+  BFS): unchanged by this patch, named in the PR as a remaining window.
+- 32/64-bit: off_t arithmetic, (off_t)*_length cast; no new printf formats. 80 columns: yes. Style: Haiku.
