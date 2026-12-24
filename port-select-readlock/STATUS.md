@@ -1,0 +1,47 @@
+# port-select-readlock: poll()/select() take the descriptor table read lock (air/OS ca687070e8, airos-works/haiku#227)
+
+Claimed by perf-scaling (4b00da), IN-PROGRESS "Ports of air/OS kernel scaling fixes" (USER 2026-12-23: port all three).
+Branch port-select-readlock a41938d225 on origin/main (author jmgasper, 2026-11-27; Ported-from + Ported-from-license: MIT).
+Test copy port-select-readlock-3596 2ee7d4abea = 4e920a21cf (nightly build hrev60072+3596) + the same change.
+
+## The problem
+select_fd() and deselect_fd() took io_context::lock as a WRITE lock for every descriptor of every poll()/select()
+call, so one thread polling many descriptors serializes every read(), write() and other descriptor lookup of the
+whole team (they read-lock it), and two pollers serialize each other.
+
+## The change
+- select_fd()/deselect_fd() read-lock io_context::lock; the select_infos list is protected by a new spinlock
+  io_context::select_infos_lock (placed after select_infos: unix.cpp only uses ->lock, whose offset is unchanged).
+- Other writers of select_infos (remove_fd, dup_fd, dup2_fd, vfs_resize_fd_table) hold the write lock, so they
+  exclude the read-locked pollers; the context free has no concurrent users. close_fd() is already called unlocked.
+- Hand placement: RenkuOS's io_context has first_free_fd, so the new field is placed by hand. 22 +, 6 -.
+
+## Overlaps
+- #1801 (mine, vfs-deselect-disconnected): same functions, compatible; whichever merges second rebases.
+- #1953 (vfs.cpp, advisory locks) and #1869 (fd.cpp/vfs.cpp, empty I/O vectors): different hunks. No open PR touches vfs.h.
+
+## Tests (kernel only swapped: copy of the stock haiku package, kernel md5 of the running system checked)
+evidence/polcontend.c: N readers pread() 1 byte of /dev/zero; one thread poll()s/select()s 64 idle pipes, timeout 0.
+Means in evidence/polcontend-summary.txt (5 s runs, 3 runs where n=3).
+
+| machine | test | base reads/s | fix reads/s | base calls/s | fix calls/s |
+|---|---|---|---|---|---|
+| VM 108 x86_64, 2 vCPU | 4 readers, no poll (control) | 7.78 M | 7.69 M | - | - |
+| | 4 readers + poll | 5.07 M | 7.44 M | 74 | 1474 |
+| | 4 readers + select | 4.21 M | 8.06 M | 59 | 1474 |
+| VM 109 x86_gcc2, 2 vCPU | 4 readers, control | 6.40 M | 6.34 M | - | - |
+| | 4 readers + poll | 4.18 M | 6.00 M | 71 | 1396 |
+| | 4 readers + select | 3.49 M | 6.15 M | 59 | 1308 |
+| laptop x86_64, 8 CPUs | 8 readers, control | 10.34 M | 10.43 M | - | - |
+| | 8 readers + poll | 1.11 M | 9.74 M | 579 | 7106 |
+| | 8 readers + select | 1.23 M | 9.42 M | 372 | 4751 |
+
+stress-ng 0.21.04, --verify: poll, pipe, fifo, dup, fd-fork, sock, sockpair, pipeherd (VMs, 4 x 60 s) and poll, pipe,
+fifo, dup, sock (laptop, 8 x 45 s): all passed on base and fix, same bogo ops within noise. fd-race and eventfd are not
+implemented on Haiku (skipped). --close crashes in stress_close_func on BOTH kernels (pthread stack overflow, fixed
+upstream by merged/stress-ng-close-fds-heap, not in the pinned 0.21.04); debug_server holds the crashed teams, killed by hand.
+No panic/assert in any syslog. Machines back to stock after (VM rollbacks; laptop stock haiku + haiku_devel, b661f318).
+
+## Still to do before the PR
+- Soak (30 min mixed poll/pipe/sock/dup/fd-fork + polcontend) on both archs.
+- Completeness review and REVIEW.md pass, dupcheck, PR.md with revert plan.

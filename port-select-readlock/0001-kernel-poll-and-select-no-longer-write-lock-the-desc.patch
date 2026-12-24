@@ -1,0 +1,134 @@
+From a41938d225d07773d0a890c8514c089418c181ed Mon Sep 17 00:00:00 2001
+From: jmgasper <jmgasper@gmail.com>
+Date: Fri, 27 Nov 2026 06:53:27 +0000
+Subject: [PATCH] kernel: poll() and select() no longer write-lock the
+ descriptor table
+
+select_fd() and deselect_fd() write-locked the team's descriptor table
+(io_context::lock, which get_fd() read-locks in every read(), write(),
+recv() and the other descriptor calls), once each per descriptor and
+call, only to put a select_info on, or take it off, the descriptor's
+list. A thread in a poll() loop thus queued the team's other threads
+behind each of those locks.
+
+The lists now have a spinlock of their own, select_infos_lock, and
+select_fd()/deselect_fd() only read-lock the table: the read lock keeps
+the table and its lists from being replaced or taken away (remove_fd(),
+dup_fd(), dup2_fd() and vfs_resize_fd_table() write-lock it, and need
+not take the spinlock), the spinlock orders selecting threads among
+themselves. select_fd() no longer calls deselect_select_infos() and
+close_fd() under the table lock when the descriptor was closed
+meanwhile (the info is on no list then; close_fd_index() calls
+close_fd() unlocked too).
+
+This is air/OS ca687070e8 (airos-works/haiku#227). The io_context hunk
+is placed by hand: RenkuOS has first_free_fd in it.
+
+Ported-from: airos-works/haiku ca687070e85435ea13c65451117ada993b98bd10 headers/private/kernel/vfs.h, src/system/kernel/fs/fd.cpp, src/system/kernel/fs/vfs.cpp
+Ported-from-license: MIT
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ headers/private/kernel/vfs.h |  3 +++
+ src/system/kernel/fs/fd.cpp  | 24 ++++++++++++++++++------
+ src/system/kernel/fs/vfs.cpp |  1 +
+ 3 files changed, 22 insertions(+), 6 deletions(-)
+
+diff --git a/headers/private/kernel/vfs.h b/headers/private/kernel/vfs.h
+index 0e83ffa86f..7570f0f15b 100644
+--- a/headers/private/kernel/vfs.h
++++ b/headers/private/kernel/vfs.h
+@@ -57,6 +57,9 @@ typedef struct io_context {
+ 		// all slots below it are in use; may be lower than the first free one
+ 	struct file_descriptor **fds;
+ 	struct select_info **select_infos;
++		// changed with lock write-locked, or read-locked and
++		// select_infos_lock held (select_fd(), deselect_fd())
++	spinlock	select_infos_lock;
+ 	uint8		*fds_close_on_exec;
+ 	uint8		*fds_close_on_fork;
+ 	struct list node_monitors;
+diff --git a/src/system/kernel/fs/fd.cpp b/src/system/kernel/fs/fd.cpp
+index 7ddd10424b..6e9225b4ff 100644
+--- a/src/system/kernel/fs/fd.cpp
++++ b/src/system/kernel/fs/fd.cpp
+@@ -746,10 +746,17 @@ select_fd(int32 fd, struct select_info* info, bool kernel)
+ 
+ 	// Add the info to the IO context. Even if nothing has been selected -- we
+ 	// always support B_EVENT_INVALID.
+-	WriteLocker writeLocker(context->lock);
++	// The table is only read-locked: remove_fd() and dup2_fd(), which take
++	// the lists away, write-lock it, and select_infos_lock orders the
++	// selecting threads among themselves. A write lock here, once per
++	// descriptor and call, queued every read(), write() and get_fd() of the
++	// team's other threads behind each poll() (#227).
++	readLocker.Lock();
+ 	if (context->fds[fd] != descriptor.Get()) {
++		readLocker.Unlock();
++
+ 		// Someone close()d the index in the meantime. deselect() all
+-		// events.
++		// events. The info is on no list, nobody else sees it.
+ 		info->next = NULL;
+ 		deselect_select_infos(descriptor.Get(), info, false);
+ 
+@@ -761,13 +768,15 @@ select_fd(int32 fd, struct select_info* info, bool kernel)
+ 
+ 	// The FD index hasn't changed, so we add the select info to the table.
+ 
+-	info->next = context->select_infos[fd];
+-	context->select_infos[fd] = info;
+-
+ 	// As long as the info is in the list, we keep a reference to the sync
+ 	// object.
+ 	acquire_select_sync(info->sync);
+ 
++	InterruptsSpinLocker listLocker(context->select_infos_lock);
++	info->next = context->select_infos[fd];
++	context->select_infos[fd] = info;
++	listLocker.Unlock();
++
+ 	// Finally release our open reference. It is safe just to decrement,
+ 	// since as long as the descriptor is associated with the slot,
+ 	// someone else still has it open.
+@@ -788,7 +797,8 @@ deselect_fd(int32 fd, struct select_info* info, bool kernel)
+ 		// define before the context locker, so it will be destroyed after it
+ 
+ 	io_context* context = get_current_io_context(kernel);
+-	WriteLocker locker(context->lock);
++	ReadLocker locker(context->lock);
++		// see select_fd()
+ 
+ 	descriptor.SetTo(get_fd_locked(context, fd));
+ 	if (!descriptor.IsSet())
+@@ -796,6 +806,7 @@ deselect_fd(int32 fd, struct select_info* info, bool kernel)
+ 
+ 	// remove the info from the IO context
+ 
++	InterruptsSpinLocker listLocker(context->select_infos_lock);
+ 	select_info** infoLocation = &context->select_infos[fd];
+ 	while (*infoLocation != NULL && *infoLocation != info)
+ 		infoLocation = &(*infoLocation)->next;
+@@ -806,6 +817,7 @@ deselect_fd(int32 fd, struct select_info* info, bool kernel)
+ 
+ 	*infoLocation = info->next;
+ 
++	listLocker.Unlock();
+ 	locker.Unlock();
+ 
+ 	// deselect the selected events
+diff --git a/src/system/kernel/fs/vfs.cpp b/src/system/kernel/fs/vfs.cpp
+index cf45d95ef6..3d043ff478 100644
+--- a/src/system/kernel/fs/vfs.cpp
++++ b/src/system/kernel/fs/vfs.cpp
+@@ -5259,6 +5259,7 @@ vfs_new_io_context(const io_context* parentContext, bool purgeCloseOnExec)
+ 	memset(context, 0, sizeof(io_context));
+ 	context->ref_count = 1;
+ 	rw_lock_init(&context->lock, "I/O context");
++	B_INITIALIZE_SPINLOCK(&context->select_infos_lock);
+ 
+ 	WriteLocker contextLocker(context->lock);
+ 	ReadLocker parentLocker;
+-- 
+2.56.1.windows.2
+

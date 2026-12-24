@@ -1,0 +1,166 @@
+4e920a21c Merge pull request #1669 from idumych/net/route-mask-overflow
+base: marker 0
+jam 0 13:31
+base: warnings in kernel/fs: 0
+BUILT base kernel_x86 3132d440
+2ee7d4abe kernel: poll() and select() no longer write-lock the descriptor table
+fix: marker 3
+jam 0 13:32
+fix: warnings in kernel/fs: 0
+BUILT fix kernel_x86 07332007
+PACKED base version	r1~beta6_hrev60072_3596-602 from haiku-r1~beta6_hrev60072_3596-1-x86_gcc2.hpkg
+PACKED fix version	r1~beta6_hrev60072_3596-603 from haiku-r1~beta6_hrev60072_3596-1-x86_gcc2.hpkg
+fix: running kernel 07332007 (want 07332007), hrev60072+3596 Dec 24 2026 13:3
+fix run1: none   readers 4 pipes 64: 6.29 M reads/s, 0 polls/s
+fix run1: poll   readers 4 pipes 64: 5.74 M reads/s, 1403 polls/s
+fix run1: select readers 4 pipes 64: 6.26 M reads/s, 1392 selects/s
+fix run2: none   readers 4 pipes 64: 6.33 M reads/s, 0 polls/s
+fix run2: poll   readers 4 pipes 64: 6.30 M reads/s, 1404 polls/s
+fix run2: select readers 4 pipes 64: 6.08 M reads/s, 1157 selects/s
+fix run3: none   readers 4 pipes 64: 6.39 M reads/s, 0 polls/s
+fix run3: poll   readers 4 pipes 64: 5.95 M reads/s, 1382 polls/s
+fix run3: select readers 4 pipes 64: 6.12 M reads/s, 1375 selects/s
+fix 2 readers: poll   readers 2 pipes 64: 4.31 M reads/s, 11596 polls/s
+fix 2 readers: select readers 2 pipes 64: 4.35 M reads/s, 11069 selects/s
+== fix: stress-ng --poll 4 -t 60 --verify
+stress-ng: metrc: [480] poll            7891028     60.00      8.31    109.57    131514.08       66940.84
+stress-ng: info:  [480] skipped: 0
+stress-ng: info:  [480] passed: 4: poll (4)
+stress-ng: info:  [480] failed: 0
+rc 0
+== fix: stress-ng --pipe 4 -t 60 --verify
+stress-ng: metrc: [500] pipe           53739935     60.00     12.45    101.80    895651.62      470397.72
+stress-ng: info:  [500] skipped: 0
+stress-ng: info:  [500] passed: 4: pipe (4)
+stress-ng: info:  [500] failed: 0
+rc 0
+== fix: stress-ng --fifo 4 -t 60 --verify
+stress-ng: metrc: [524] fifo           38303981     60.01     11.80    105.00    638344.77      327952.12
+stress-ng: info:  [524] skipped: 0
+stress-ng: info:  [524] passed: 4: fifo (4)
+stress-ng: info:  [524] failed: 0
+rc 0
+== fix: stress-ng --dup 4 -t 60 --verify
+stress-ng: metrc: [555] dup             1260600     60.22      4.82     46.31     20933.72       24655.06
+stress-ng: info:  [555] skipped: 0
+stress-ng: info:  [555] passed: 4: dup (4)
+stress-ng: info:  [555] failed: 0
+rc 0
+== fix: stress-ng --close 4 -t 60 --verify
+== fix: stress-ng --fd-race 4 -t 60 --verify
+stress-ng: info:  [625] fd-race stressor will be skipped, it is not implemented on this system: BePC Haiku R1~beta6+development gcc 13.3.0 (only supported on Linux with pthread support and pthread_barrier)
+stress-ng: info:  [625] skipped: 4: fd-race (4)
+stress-ng: info:  [625] passed: 0
+stress-ng: info:  [625] failed: 0
+rc 0
+== fix: stress-ng --fd-fork 4 -t 60 --verify
+stress-ng: metrc: [637] fd-fork             864     60.82      1.65     23.36        14.21          34.54
+stress-ng: info:  [637] skipped: 0
+stress-ng: info:  [637] passed: 4: fd-fork (4)
+stress-ng: info:  [637] failed: 0
+rc 0
+== fix: stress-ng --sock 4 -t 60 --verify
+stress-ng: metrc: [1516] sock              14453     60.00      2.58     49.12       240.88         279.56
+stress-ng: info:  [1516] skipped: 0
+stress-ng: info:  [1516] passed: 4: sock (4)
+stress-ng: info:  [1516] failed: 0
+rc 0
+== fix: stress-ng --sockpair 4 -t 60 --verify
+stress-ng: metrc: [1550] sockpair         337788     60.59      1.94     75.95      5574.90        4336.66
+stress-ng: info:  [1550] skipped: 0
+stress-ng: info:  [1550] passed: 4: sockpair (4)
+stress-ng: info:  [1550] failed: 0
+rc 0
+== fix: stress-ng --pipeherd 4 -t 60 --verify
+stress-ng: metrc: [1574] pipeherd        7810576     60.44     11.56     81.41    129226.62       84012.49
+stress-ng: info:  [1574] skipped: 0
+stress-ng: info:  [1574] passed: 4: pipeherd (4)
+stress-ng: info:  [1574] failed: 0
+rc 0
+== fix: stress-ng --eventfd 4 -t 60 --verify
+stress-ng: info:  [1990] eventfd stressor will be skipped, it is not implemented on this system: BePC Haiku R1~beta6+development gcc 13.3.0 (built without sys/eventfd.h or eventfd() support)
+stress-ng: info:  [1990] skipped: 4: eventfd (4)
+stress-ng: info:  [1990] passed: 0
+stress-ng: info:  [1990] failed: 0
+rc 0
+fix: panic|assert lines in syslog: 0
+base: running kernel 3132d440 (want 3132d440), hrev60072+3596 Dec 24 2026 13:3
+base run1: none   readers 4 pipes 64: 6.50 M reads/s, 0 polls/s
+base run1: poll   readers 4 pipes 64: 4.32 M reads/s, 72 polls/s
+base run1: select readers 4 pipes 64: 3.60 M reads/s, 58 selects/s
+base run2: none   readers 4 pipes 64: 6.51 M reads/s, 0 polls/s
+base run2: poll   readers 4 pipes 64: 4.05 M reads/s, 72 polls/s
+base run2: select readers 4 pipes 64: 3.41 M reads/s, 59 selects/s
+base run3: none   readers 4 pipes 64: 6.19 M reads/s, 0 polls/s
+base run3: poll   readers 4 pipes 64: 4.16 M reads/s, 69 polls/s
+base run3: select readers 4 pipes 64: 3.47 M reads/s, 59 selects/s
+base 2 readers: poll   readers 2 pipes 64: 3.45 M reads/s, 121 polls/s
+base 2 readers: select readers 2 pipes 64: 1.15 M reads/s, 121 selects/s
+== base: stress-ng --poll 4 -t 60 --verify
+stress-ng: metrc: [481] poll            7948596     60.00      8.01    110.09    132474.78       67306.06
+stress-ng: info:  [481] skipped: 0
+stress-ng: info:  [481] passed: 4: poll (4)
+stress-ng: info:  [481] failed: 0
+rc 0
+== base: stress-ng --pipe 4 -t 60 --verify
+stress-ng: metrc: [501] pipe           54226650     60.00     11.94    102.39    903768.61      474278.45
+stress-ng: info:  [501] skipped: 0
+stress-ng: info:  [501] passed: 4: pipe (4)
+stress-ng: info:  [501] failed: 0
+rc 0
+== base: stress-ng --fifo 4 -t 60 --verify
+stress-ng: metrc: [525] fifo           36682228     60.00     10.67    106.48    611328.60      313101.38
+stress-ng: info:  [525] skipped: 0
+stress-ng: info:  [525] passed: 4: fifo (4)
+stress-ng: info:  [525] failed: 0
+rc 0
+== base: stress-ng --dup 4 -t 60 --verify
+stress-ng: metrc: [557] dup             1377783     60.21      4.48     47.56     22882.83       26475.12
+stress-ng: info:  [557] skipped: 0
+stress-ng: info:  [557] passed: 4: dup (4)
+stress-ng: info:  [557] failed: 0
+rc 0
+== base: stress-ng --close 4 -t 60 --verify
+rc 137
+== base: stress-ng --fd-race 4 -t 60 --verify
+stress-ng: info:  [635] fd-race stressor will be skipped, it is not implemented on this system: BePC Haiku R1~beta6+development gcc 13.3.0 (only supported on Linux with pthread support and pthread_barrier)
+stress-ng: info:  [635] skipped: 4: fd-race (4)
+stress-ng: info:  [635] passed: 0
+stress-ng: info:  [635] failed: 0
+rc 0
+== base: stress-ng --fd-fork 4 -t 60 --verify
+stress-ng: metrc: [647] fd-fork             872     60.89      1.80     22.66        14.32          35.64
+stress-ng: info:  [647] skipped: 0
+stress-ng: info:  [647] passed: 4: fd-fork (4)
+stress-ng: info:  [647] failed: 0
+rc 0
+== base: stress-ng --sock 4 -t 60 --verify
+stress-ng: metrc: [1562] sock              11819     69.01      2.65     46.80       171.26         239.00
+stress-ng: info:  [1562] skipped: 0
+stress-ng: info:  [1562] passed: 4: sock (4)
+stress-ng: info:  [1562] failed: 0
+rc 0
+== base: stress-ng --sockpair 4 -t 60 --verify
+stress-ng: metrc: [1662] sockpair         325948     60.64      1.94     75.31      5375.24        4219.61
+stress-ng: info:  [1662] skipped: 0
+stress-ng: info:  [1662] passed: 4: sockpair (4)
+stress-ng: info:  [1662] failed: 0
+rc 0
+== base: stress-ng --pipeherd 4 -t 60 --verify
+stress-ng: metrc: [1732] pipeherd        7031154     60.48     11.78     80.36    116246.78       76312.00
+stress-ng: info:  [1732] skipped: 0
+stress-ng: info:  [1732] passed: 4: pipeherd (4)
+stress-ng: info:  [1732] failed: 0
+rc 0
+== base: stress-ng --eventfd 4 -t 60 --verify
+stress-ng: info:  [2192] eventfd stressor will be skipped, it is not implemented on this system: BePC Haiku R1~beta6+development gcc 13.3.0 (built without sys/eventfd.h or eventfd() support)
+stress-ng: info:  [2192] skipped: 4: eventfd (4)
+stress-ng: info:  [2192] passed: 0
+stress-ng: info:  [2192] failed: 0
+rc 0
+base: panic|assert lines in syslog: 0
+rolled back
+0
+0433ef4d
+1
+ls: cannot access '/boot/home/kps': No such file or directory
