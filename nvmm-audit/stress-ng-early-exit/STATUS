@@ -129,3 +129,7 @@
   check 2 FAIL 3/3 = the #2050 bug, not in this branch (expected). stress-ng fifo/pipe/poll pass.
   main: check 1 FAIL 3/3 (EINTR after 0.10 s, SIGCHLD ignored), 6 FAIL 3/3 (EINTR despite SA_RESTART), 7 OK, 2 FAIL.
   Rollback clean (kernel b661f318, key 38d6f914, MAC ok, config 7f4caa3c, snapshot deleted). t379 (#1868) next.
+- 2026-12-24 t379 (VM 110 x86_64, main vs main+#1868 f0e2ca135d; md5 loaded fix 595188fb, main ae536347; 0 signal.cpp warnings):
+  #1868: check 1 OK 3/3 (ignored SIGCHLD no longer ends the waiting open), check 6 FAIL 3/3 (SA_RESTART handler: open still EINTR),
+  7 OK, 2 FAIL (#2050 bug), stress-ng pass. So #1868 alone fixes the stress-ng link; #2076's only extra is the SA_RESTART restart.
+  Decision for the user: close #2076, or narrow it to SA_RESTART. Rollback clean.
