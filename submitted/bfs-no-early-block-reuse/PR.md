@@ -1,7 +1,7 @@
 
-The eight commits are on `main` e9177c259c (they merge cleanly with current `main`); #1495, #1563 and #1717, which this was stacked on, are merged. It conflicts with #1855 in `Journal.cpp` and `Journal.h`: whichever of the two is merged second has to be rebased, and I will do that here if #1855 goes in first. #2049 (`checkfs` keeps blocks allocated during a check) also changes `WriteBackCheckBitmap()`; its description gives the order for whichever is merged second: the log write of commit 8 first, then its `_ApplyChangedRuns()`, then the count and the write-back.
+The nine commits are on `main` e9177c259c (they merge cleanly with current `main`); #1495, #1563 and #1717, which this was stacked on, are merged. It conflicts with #1855 in `Journal.cpp` and `Journal.h`: whichever of the two is merged second has to be rebased, and I will do that here if #1855 goes in first. #2049 (`checkfs` keeps blocks allocated during a check) also changes `WriteBackCheckBitmap()`; its description gives the order for whichever is merged second: the log write of commit 8 first, then its `_ApplyChangedRuns()`, then the count and the write-back.
 
-**Size:** 1,392 hand-reviewable lines (+1267 -125): commit 1 +23 -1, commit 2 +80 -15, commit 3 +795 -30 (about half comments), commit 4 +228 -90, commit 5 +12 -5, commit 6 +48 -1, commit 7 +104 -52, commit 8 +47 -29. That is over the 1,000 lines of REVIEW.md section 2. It cannot be split safely: commit 1 without commit 3 makes the early reuse of freed blocks much more likely (see the revert plan), and commits 4 to 8 are review and test fixes for commits 1 and 3. It has the `oversize-approved` label; I am glad to walk through any part.
+**Size:** 1,399 hand-reviewable lines (+1273 -126): commit 1 +23 -1, commit 2 +80 -15, commit 3 +795 -30 (about half comments), commit 4 +228 -90, commit 5 +12 -5, commit 6 +48 -1, commit 7 +104 -52, commit 8 +47 -29, commit 9 +6 -1 (comments only). That is over the 1,000 lines of REVIEW.md section 2. It cannot be split safely: commit 1 without commit 3 makes the early reuse of freed blocks much more likely (see the revert plan), and commits 4 to 9 are review and test fixes for commits 1 and 3. It has the `oversize-approved` label; I am glad to walk through any part.
 
 After a crash, BFS replays its log and goes back to the state of the last log entry. Two things made that state lose data that had been written and synced:
 
@@ -18,6 +18,7 @@ Making `fsync()` write the log (commit 1) makes the second problem much more lik
 - **Commit 6** fixes `checkfs` with pending frees: when `checkfs` wrote its block bitmap back, blocks freed but not yet applied went to disk as free, while the pending list still applied them later. A file written in between could get those blocks, and the next check reported them as "not allocated" (1536 blocks in the test below). `checkfs` now marks the runs that are still pending as used in its bitmap before writing it back.
 - **Commit 7** fixes KevinAdams05's review point: `ftruncate()` and `truncate()` (and the rest of `write_stat`), attribute writes and long symbolic links returned ENOSPC on a full volume while the space was only waiting in pending frees. They now write the log once and retry, as `write()` already did.
 - **Commit 8** has the fixes from 12akakor's third review: `checkfs` marked the pending frees in its bitmap once and then wrote the bitmap in parts of 512 blocks, each in its own transaction. On volumes with more than about 2048 bitmap blocks (over 16 GiB with 1 KiB blocks), one of those transactions writes the log, which applies the pending frees; the parts after it were still written with those blocks marked used, so nobody owned them and `used_blocks` did not count them. `checkfs` now writes the log before the bitmap (`Journal::FlushLog()` gets an `alreadyLocked` argument, as the check holds the journal lock), and marks the frees that are still pending for each part right before it is written. Also: when the extra log entry for frees that did not fit into the first one fails, only that entry is aborted, instead of failing the whole transaction whose changes are already in the log; and `UnappliedFreeAt()` moved above the comment of `DiscardPendingFrees()`.
+- **Commit 9** corrects two comments, from 12akakor's review of commit 8: when the extra log entry fails, only the runs it did not get to stay pending; the ones it applied are lost until the next `checkfs`, as after any failed log write (see "Known limits"). No code change.
 
 Commit 3 is about 830 lines (half of them comments) and cannot be split further without making things worse: deferring the frees alone spreads new files over the disk and fills it with pending frees (worse than before in our tests), and the busy blocks are needed for the replay to stay correct.
 
@@ -28,7 +29,7 @@ Commit 3 is about 830 lines (half of them comments) and cannot be split further 
 
 ## Revert plan
 
-Revert the eight commits together, newest first: commit 1 without commit 3 makes the early reuse of freed blocks much more likely. The on-disk format does not change; a volume written with these changes mounts and checks clean without them.
+Revert the nine commits together, newest first: commit 1 without commit 3 makes the early reuse of freed blocks much more likely. The on-disk format does not change; a volume written with these changes mounts and checks clean without them.
 
 ## How this was tested
 
@@ -90,7 +91,7 @@ An automated review of the old head (d0a68b64f7) flagged `fsync()` skipping the 
 ## Known limits
 
 - `fsync()` does not wait for pages that the page writer is writing at that moment (`vm_page_write_modified_page_range()` skips busy pages). That is already in `main`, but it limits what durable means here.
-- If writing the log itself fails (I/O error, no memory), the frees of that batch stay unapplied until the next `checkfs`.
+- If writing the log itself fails (I/O error, no memory), the frees of that batch stay unapplied until the next `checkfs`. That includes an extra log entry for frees that did not fit into the first one.
 - With many `fsync()` calls this is slower than `main`: in the ftruncate test above, r6 and r7 made about half as many calls as `main` in the same time (10 to 11 thousand against 21 to 22 thousand), as every `fsync()` now writes the log. That is the cost of a durable `fsync()` (commit 1), not of commits 6 and 7.
 - On a nearly full disk this is slower than before, as it has to write the log to get space back (on x86_64 about 22 % fewer steps in the test above, measured on an earlier version).
 - Files deleted while still open leak their blocks after a crash, as before; that is a separate bug.
