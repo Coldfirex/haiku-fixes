@@ -84,3 +84,9 @@
   15 s pass; PANIC 0. main: check 2 FAIL x3, check 5 OK, eof test new check FAILED; stress-ng passes; PANIC 0.
   (First attempt stopped at the build: my rename had changed the bundle ref name; rolled back cleanly, rerun.)
   Kernels copied to the host (kernel376.fix/main) for the laptop run t377 after t373.
+- 2026-12-24 t375 (VM 109 x86_gcc2h, stock 3596 + kernel only; current fix b54173a9, first fix 46844951, main 9b73b0b9,
+  own snapshot + serial log, rolled back, key ok, serial PANIC/ASSERT 0): current fix: first stress-ng 60 s, fifoeintr
+  checks 2-5 OK x3, eof test all ok, stress-ng passes, PANIC 0. main: check 2 FAIL x3, eof new check FAILED, rest ok.
+  First fix: also check 5 OK in all 600 rounds -- the window (writer opens and closes before the woken blocking reader
+  re-takes the lock) is too narrow to hit here. The regression rests on the code trace, not a reproduction; check 5
+  stays as a guard. 32-bit done for the current fix; x86_64 done (t376); laptop t377 queued after t373.
