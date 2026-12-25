@@ -29,3 +29,4 @@
   Build: "warnings ahci 2" (lines not captured; b421*.sh now print them for t422/t423).
 - Description and commit message corrected: the sector-count case is defensive (bus manager refuses it), the LBA case is the
   release-kernel panic. Message-only amend 45f840f8fd -> 511e7b2c8f (tree same).
+- 2026-12-25 t423 (v2 + a 4Kn disk on a second ich9-ahci) stopped before boot: QEMU refuses logical_block_size=4096 on ide-hd ("discard_granularity must be 512 for ide"; probe on the host confirmed), so a 4Kn AHCI disk cannot be emulated. Clean rollback. 4Kn stays covered by review only (fSectorSize is the READ CAPACITY block size). t424 = v2 without it on VM 110; t422 = v2 on VM 109 running.
