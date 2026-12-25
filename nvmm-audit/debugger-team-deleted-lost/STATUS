@@ -1,0 +1,26 @@
+# Debugger TEAM_DELETED lost on a full port (strace -t never exits)
+
+Owner nvmm-audit (alan-be). Branch debugger-team-deleted-lost, ff2c892c31 on main 6ad8872a93. DRAFT PR #2130 (2026-12-25).
+
+## Finding
+- From the #2050 investigation (nvmm-audit/stress-ng-early-exit/STATUS, t394/t397/t398/t399). KDL (t397): stuck strace
+  blocks in read_port on its "debugger port" (capacity 10, empty), 2 memory-reader ports = 2 traced teams in its map;
+  all threads belong to listed teams (no team stuck in deletion).
+- Cause: user_debug_team_deleted() writes TEAM_DELETED with B_RELATIVE_TIMEOUT, 0: dropped when the port is full.
+  strace -t quits only when debuggedTeams is empty (strace.cpp TEAM_DELETED case).
+- Stock 3596: stress-ng --fifo 4 --pipe 4 -t 20 under strace -t -T: strace not exited 9/10 (VM 110, t398), 10/10
+  (laptop, t399).
+
+## Existing work checked (2026-12-25)
+- RenkuOS open/merged PRs: none (pr-watch: only #1410 touches a user_debugger.cpp, arm64 arch file). Haiku master,
+  air/OS master, R5OS main: same zero-timeout write. perf-scaling and bfs-reset: no overlap.
+
+## Fix
+- Bounded wait (kTeamDeletedMessageTimeout 5 s). team_delete_team() runs from thread_exit after team_remove_team()
+  and SIGCHLD, with no locks held, so only the exiting thread waits. THREAD_DELETED already waits unbounded
+  (B_KILL_CAN_INTERRUPT). Left alone: HANDED_OVER notifications (also zero timeout; not seen to matter).
+
+## Tests
+- t400 (VM 110 x86_64): main vs fix; tdel.c (lapn/b400): port full, kill child, read after 1 s -> must arrive;
+  "late" read after 7 s -> no message, waitpid fast; 10 strace -t -T fifo4 runs. RUNNING.
+- To do: 32-bit (VM 109), laptop, reviews (completeness, REVIEW.md, ponytail, dupcheck).
