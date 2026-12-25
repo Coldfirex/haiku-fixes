@@ -126,5 +126,5 @@ VBox, 2 vCPUs, stock 3596 + level-1 packages; each package installed on a freshl
 | port ops/s | 1 / 2 / 4 | 214581 / 7143 / 7443 | 231582 / 42639 / 7308 | +8% / +497% / -2% |
 stress-ng mutex/fork/vm/pthread 2 x 60 s --verify: all passed on both; panic/assert lines 0 on both.
 The 4-thread port slowdown is -2% here (it was -12..-15% in the first runs), and area at 4 threads -5%: both within run-to-run noise on this VM so far.
-The fix25/10/5 kernels did not run: the VBox host (Windows) rebooted at 20:54 while fix25 ran stress-ng mutex (VBox.log ends with WM_ENDSESSION, host LastBootUpTime 20:54), not a kernel fault. After that the VM would not start headless over ssh; VM state unverified, user asked.
+The fix25/10/5 kernels did not run: the VBox host's Windows user session was logged off at 20:48-20:54 (VMs saved, host rebooted) while fix25 ran stress-ng mutex (VBox.log ends with WM_ENDSESSION, host LastBootUpTime 20:54), not a kernel fault. After that the VM would not start headless over ssh until the user logged back in (23:37). The restore had not run, so the fix25 package was still active and the VM hung at boot; booted the previous package state from the boot menu, reinstalled stock haiku + haiku_devel 3596-1: kernel b661f318, checkfs exit 0.
 Evidence: vbspin3 log kept in the session scratchpad (not in hf, raw).
