@@ -219,10 +219,10 @@ Follow-up branch block-cache-unused-followup: DRAFT PR #2054 (2026-12-24, rebase
 Owner: bfs-reset. EBUSY/B_BAD_DATA (stale entry cache hits, cerace.c) are fixed by #1738 (merged 2026-12-23, merged/vfs-entry-cache-stale-hit).
 Still open: about 1 open() per 20 million operations fails with B_ERROR that no kernel B_ERROR path logged (bfs-create-entry-cache/STATUS run 8).
 
-## stress-ng revio: ftruncate() fails with EINTR at the end of a run (owner perf-scaling, stress-ng part; RenkuOS part unclaimed)
+## stress-ng revio: ftruncate() fails with EINTR at the end of a run (CLAIMED by perf-scaling (4b00da) 2026-12-25, RenkuOS fix, branch truncate-no-eintr)
 Found 2026-12-24 in the #1933 follow-up A/B (VM 108, stock 3596 userland, base and fix kernels alike): 'revio: ftruncate failed, errno=B_INTERRUPTED (EINTR)' in 3 of 4 runs, both instances of one stress-ng together. alan-6b (nvmm-audit) traced it: the end-of-run SIGALRM is caught, and POSIX allows EINTR from ftruncate() then, so it's not their signal-ignored-no-eintr fix.
-(1) stress-ng: stress-revio treats EINTR as a failure instead of checking stress_continue(). Stress-ng batch item, perf-scaling, not started.
-(2) RenkuOS: truncate on FAT/BFS waits interruptibly where Linux doesn't; which wait is unknown. UNCLAIMED. Next: a timestamped revio run to confirm the failures come at time = -t.
+(1) stress-ng side DROPPED 2026-12-25 (user agreed): upstream master still fails on any ftruncate() error, but Linux does not return EINTR here, so a stress-ng patch would only hide RenkuOS behaviour.
+(2) RenkuOS: truncate on FAT/BFS waits interruptibly where Linux doesn't; which wait is unknown. CLAIMED 2026-12-25 by perf-scaling (4b00da) (user decision), branch truncate-no-eintr. Checks before code: RenkuOS open + merged PRs, upstream Haiku, air/OS, R5OS. Next: a timestamped revio run to confirm the failures come at time = -t.
 
 ## pwrite() returns a short count when the file is cut by open(O_TRUNC) during the write: MERGED 2026-12-24 as #1788 (fa59c361; #1658 merged 2026-12-22)
 ftruncate() case: #1658. open(O_TRUNC): #1788 (hf merged/bfs-open-trunc-gaplock), 32-bit, x86_64 and laptop 0 short writes. Merged 2026-12-24.
