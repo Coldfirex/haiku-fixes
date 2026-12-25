@@ -123,6 +123,9 @@ checkfs's own printf after the repair; serial log kept). Found by the #2049 revi
 Pre-existing check in progress: t383 (VM 110, main + test-only injection). Checked: bfs-reset's #1718 r9,
 #2010 r2, #2073 r2 don't touch it; no RenkuOS PR (open or merged) found. Same TODO, no rebuild, in Haiku master,
 R5OS (haiku/ subdir) and AirOS. Meets #1718 (group rebuild after the last chunk, must not count pending frees as free).
+Merge rule agreed with bfs-reset 2026-12-24: no extra skip needed (each #1718 chunk marks pending frees in fCheckBitmap
+before writing, RebuildGroups() reads it after the loop; edge case is lost space, never double allocation). Whoever
+merges second adds a comment at the call that it relies on that marking. Tests: t383 (pre-existing check), t384 (x86_64).
 
 ## BFS: used-blocks count drifts after aborted transactions
 
