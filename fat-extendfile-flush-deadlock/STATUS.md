@@ -128,3 +128,8 @@ Remaining before ready: laptop run 3 (90% memory, queued), the x86_64 soak (runn
 Fix package (kernel cfe107d7, bfs 3f5364b6, fat 3f54642c), stress-ng --vm 4 --vm-bytes 90% (total). Lowest free memory 0.99 GB of 32 GB (runs 1-2 never went below 16 GB), so the low-memory path in extendfile() was reached.
 2 runs x 25 min: no panic, no hang; churn dentry 4 + dir 2 + rename 2 + vm 4 passed both runs; 3362 / 3496 cp copies; hang phase revio: in each run one of the 2 instances failed with the known end-of-run ftruncate EINTR (stress-ng side, batch item; the second log of run 2 shows 2/2 passed). Stock 3596 restored (kernel b661f318), checkfs exit 0 (the same pre-existing 4881290 could-be-freed count as before the runs).
 Evidence: evidence/laptop-x86_64-run3.txt. Remaining: the x86_64 soak (VM 108, running), PR.md + revert plan, ready.
+
+## 2026-12-25: x86_64 soak passed; duplicate check; ready
+Soak (ffs-108, VM 108, fix package only, 5 x 25 min back to back, churn + revio + cp under memory pressure): no panic, no hang, churn passed 5/5, cp copies 296/302/345/376/336, checkfs exit 0 after each run; one revio instance in each run hit the known end-of-run ftruncate EINTR. VM rolled back to stock. Evidence: evidence/ffs-108-x86_64-soak.txt.
+Duplicate check: pr-watch dupcheck.ps1 2056: no other open PR touches the files or names the functions; RenkuOS open-PR search (vn_fsync_buf / extendfile / fat fsync): none; upstream Haiku vfs_vnops.c last changed 2024-07-30 (f99ca9a5a2), unchanged. Branch 6c04ab423b merges cleanly with current main, CI green.
+All steps done (A/B x86_64, 32-bit A/B, real hardware under pressure, soak, completeness review, REVIEW.md, ponytail audit, revert plan, PR.md): PR body replaced with PR.md and #2056 marked ready.
