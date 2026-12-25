@@ -1,0 +1,26 @@
+# io-abort-request: DRAFT RenkuOS/Source#2178 (Coldfirex:io-abort-request)
+
+v1 b347ad940a (17:2x) -> v2 d421481141 (17:40, pushed with lease).
+Base main f26aa04d2a. Files: device_manager/IOSchedulerSimple.cpp/.h. Related: #1906 (jasonkfirth, DMA buffer leak in TranslateNext).
+Checked first: RenkuOS open+merged PRs, air/OS, R5OS: no AbortRequest work; haiku/haiku master: same empty AbortRequest.
+
+## Reviews (four tools)
+- renkuos-code-reviewer on v1: BLOCKER 1 double free / use-after-free of the RequestOwner when one owner gets two aborted
+  requests in one iteration (local abortedRequests list freed the owner on the first) -> fixed in v2 (aborted requests stay in
+  owner->completed_requests, _FinishAbortedRequests() after the marker; owner freed only with the last). BLOCKER 2 DMA
+  buffer leak keeps the stall reachable on single-buffer devices -> not taken: #1906 fixes those returns; claim narrowed in
+  commit + PR, dependency stated. Nit 3 comment wording -> fixed. Re-review of v2 requested.
+- /code-review high (io-abort-pr = v1): same double free (important) -> fixed in v2.
+- ponytail (own): Bugs: v1 double free (above). Risk: kernel I/O path, all disks; abort path only runs on a translation
+  failure, normal path changes only by the _Finisher() extraction (same code). Scale: _FinishAbortedRequests() walks all active
+  owners, only in iterations with an abort. untested: real-world trigger unknown -> fault injection. Slow: none on the normal
+  path. Lean: +101/-25, no new members (driver-allocated size unchanged).
+- renkuos-pr-review: pending (after tests).
+
+## Tests
+- t425 (scheduler candidates) n/a. t426 started on v1, stopped during its build when v1 was found broken; rollback clean.
+- t427 VM 110 (queued 17:38): kernel.test = v2 + injection (A: userland read at 48 MiB fails at once; B: at 49 MiB fails past
+  its first op; window: one read at 50 MiB fails every request of that device, any team, for 3 s, used on a 1 GiB scratch BFS
+  volume under write load to get owners with several aborted requests, IOABORT-MULTI marks them), kernel.inject = injection
+  only (expected: endless loop, disk stall).
+- 32-bit VM 109: pending (VM booked by perf-scaling).
