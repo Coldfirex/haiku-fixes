@@ -1,0 +1,32 @@
+scsi-autosense-lun: PR #2136 (draft), branch Coldfirex:scsi-autosense-lun, head f8c5ec3429 on main bec45c8f90
+
+Bug: scsi_create_autosense_request() (bus_managers/scsi/devices.cpp) always put the LUN into the REQUEST SENSE CDB.
+#1613 made scsi_async_io() copy the LUN only for ansi_version <= 2, but the autosense request is queued directly by
+submit_autosense() and never goes through scsi_async_io(). SPC-3+ reserve byte 1 bits 5-7 of REQUEST SENSE, so a
+device may refuse it (ILLEGAL REQUEST) and the original command's sense data is lost. Affects manual autosense:
+virtio_scsi (every device; Proxmox puts disks 2+ at LUN 1+); AHCI and ATA ATAPI accept only LUN 0 (no change).
+Fix: the same version check in scsi_create_autosense_request(). 1 file +5 -1.
+
+Duplicate check (2026-12-25): no RenkuOS open/merged PR; Haiku, R5OS and air/OS have the same unfixed line.
+dupcheck: none.
+
+## Reviews (four tools, 2026-12-25, head f8c5ec3429)
+- /code-review high: no important findings.
+- renkuos-code-reviewer agent: no blockers. inquiry_data assigned once (devices.cpp:303) before the request is
+  made (:325), never updated (rescan returns B_NAME_IN_USE); ATAPI emulation's ansi_version=2 only in the copy
+  returned to the driver. Every manual-autosense SIM checked (virtio_scsi addresses by header LUN; AHCI/ATA LUN 0
+  only; Hyper-V uses SIM autosense; usb_scsi not built). Nit: "as for any other command" ignores scan INQUIRY.
+  PR note: list the ATA ATAPI path -> done.
+- renkuos-pr-review: class Driver/bus module (1 area reviewer, not a §4 path). Process only: draft, results
+  pending, hardware ID -> added (QEMU virtio-scsi-pci 1af4:1004). Self-review, does not count.
+- ponytail: Must none. Should: INQUIRY LUN follow-up (device_scan.cpp:80, same class, separate PR). Nice: comment.
+- REVIEW.md: §1 trailers OK (Signed-off-by, Assisted-by), §2 size 6 lines, §3 tests pending, revert plan present.
+
+## Tests
+- t413 VM 110 x86_64 (stock 3596, kernel b661f318), modules built in the VM: fix 986ade03, fix+trace d445eb3e,
+  main+trace 366aaeb9 (SYMOK, LOADED md5 checked each round). Fix: BFS on the LUN 1 disk, 300 MiB + 2000 files,
+  md5 EQUAL after remount, checkfs -c exit 0 (0/0/0). Trace: INCONCLUSIVE, the LUN 1 disk never got CHECK
+  CONDITION (boot and live resize gave none); only LUN 0 (ATAPI CD, ansi 0, "medium not present") traced.
+  Cleanup gap: Proxmox kept the test disk as unused0 after rollback; removed by hand, config md5 back to 7f4caa3c.
+- t415 VM 110 (queued): rerun with rawsense.c (raw invalid opcode + READ past the end on LUN 1), t413 modules.
+- t414 VM 109 32-bit (queued): build, raw test, data test.
