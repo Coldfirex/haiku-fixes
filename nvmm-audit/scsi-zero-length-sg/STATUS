@@ -24,3 +24,12 @@ SCSI_DATA_RUN_ERR; PrepareDMA() refuses a request without S/G entries.
   disks are on AHCI, so this is the only ATA bus manager disk). Rounds: #2136 main/fix trace; #2145 v2: virtio nodata x200, rawio
   guard cases (PIIX/AHCI/virtio), BFS data on both disks; v1: one PIIX READ without buffer; stock: virtio nodata (expected panic).
 - 2026-12-25 user decision: leave the #2145 description as it is (stale-DMA detail stays public; no private report to the project lead).
+- 2026-12-25 t418 VM 110 x86_64 (stock 3596 b661f318; modules built in the VM: scsi.zl2 6e625561 = scsi.v1, ata.zl2 b39c62f3; stock
+  scsi 9eb12682, ata 6d1e5103; all SYMOK, LOADED md5 checked per round). v3: virtio DATA_IN without buffer x200 survived (opcode ff:
+  ILLEGAL REQUEST sense 200/200; READ past end: data run error); PIIX IDE (piix3-ide via QEMU args, generic_ide_pci, 8086:7010):
+  rd-nobuf x200, wr-nobuf x200, rd-short x200 all SCSI_DATA_RUN_ERR ("does not fit" in syslog), rd-full 400/400 completed; virtio
+  rd-nobuf/rd-short x50 data run error, rd-full 50/50; BFS 300 MiB + 2000 files on virtio LUN 1 and on PIIX: md5 EQUAL after remount,
+  checkfs -c 0/0/0 exit 0 on both. Stock AHCI rd-short: PANIC "ASSERT FAILED ahci_port.cpp:995 request->data_length == sectorCount *
+  512" (AHCIPort::ScsiReadWrite < scsi_sync_io < periph_ioctl), on main, not this PR. INVALID rounds: v1 (package built from the
+  newest installed haiku package, so it carried ata.zl2: refused, proves nothing) -> rerun t420 with the original stock package;
+  stock virtio nodata (stock 3596 predates #1613, no LUN 1 disk; the main-code panic is t414/t415). Rollback clean, image freed.

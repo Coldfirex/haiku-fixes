@@ -30,3 +30,9 @@ dupcheck: none.
   Cleanup gap: Proxmox kept the test disk as unused0 after rollback; removed by hand, config md5 back to 7f4caa3c.
 - t415 VM 110 (queued): rerun with rawsense.c (raw invalid opcode + READ past the end on LUN 1), t413 modules.
 - t414 VM 109 32-bit (queued): build, raw test, data test.
+- 2026-12-25 t418 VM 110 (t413 modules main+trace 366aaeb9, fix+trace d445eb3e): raw CHECK CONDITION on the virtio LUN 1 disk (opcode
+  ff, READ past end x50 each) returned valid sense (cam 0x84, key 5 asc 20/21) on both, with NO bus-manager REQUEST SENSE (0 trace
+  lines for LUN 1). Reason: virtio_scsi Finish() copies the device's sense from its response and sets SCSI_AUTOSNS_VALID; the bus
+  manager's manual autosense runs only when a SIM reports CHECK CONDITION without sense data. Its users today: AHCI and ATA ATAPI,
+  LUN 0 only. So #2136 is a correct consistency fix that no current SIM reaches (a virtio device answering CHECK CONDITION without
+  sense would). Asked the user whether to keep #2136 with an honest description or close it.
