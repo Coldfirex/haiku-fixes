@@ -26,7 +26,7 @@ Fixes merged (#1263, #1274, #1275, #1281, #1296, #1297); record in smp-audit/REA
 ## Stability with many disks attached (user request, 2026-12-15)
 Owner nvmm-audit (alan-be). Plan and phase 1 (32-bit): many-disks-stability/STATUS.md. Fixes from it merged (#1511,
 #1593, #1616, #1657). Left: phase 2 (x86_64) load still hangs because virtio_scsi loses the bus with 2 LUNs on one
-controller; fix submitted as #1817 (approved). Phase 2 load on main + #1817 (t317, 2026-12-24): 3 of 3 runs clean, 0 panic; left: the merge. USB phase on main (t318, laptop) clean. Mount/unmount loop (t319, 3 x 40 cycles x 9 disks) clean; brief (< 50 ms) EBUSY on virtio-blk volumes from an extra root-vnode reference, holder not found, harmless, parked (t320). Mixed fs (t321): hang on the FAT volumes only, handed to perf-scaling (FAT owner). Slow disks (t322) clean. Low memory (t324, 1 GB) clean. All phases done; left: #1817 merge, then move to done.
+controller; fix #1817 MERGED 2026-12-25. Phase 2 load on main + #1817 (t317, 2026-12-24): 3 of 3 runs clean, 0 panic; #1817 now merged. USB phase on main (t318, laptop) clean. Mount/unmount loop (t319, 3 x 40 cycles x 9 disks) clean; brief (< 50 ms) EBUSY on virtio-blk volumes from an extra root-vnode reference, holder not found, harmless, parked (t320). Mixed fs (t321): hang on the FAT volumes only, handed to perf-scaling (FAT owner). Slow disks (t322) clean. Low memory (t324, 1 GB) clean. All phases done; left: #1817 merge, then move to done.
 
 ## NVMM: send our merged NVMM-specific fixes to DragonFlyBSD (user request, 2026-12-20)
 RenkuOS pulls NVMM from DragonFlyBSD (sys/dev/virtual/nvmm). Send our merged changes to shared NVMM code there, not the
@@ -162,7 +162,7 @@ test builds, generated/ on a faster disk or tmpfs.
 Reference: Linux 7.5 faster builds, https://www.phoronix.com/news/Linux-7.5-Faster-Builds
 
 ## virtio-scsi disks at LUN 1+ (user request, 2026-12-14)
-#1613 merged 2026-12-22 (hf merged/scsi-lun-nonzero); the virtio_scsi hang fix is #1817 (open). Left, promised on #1613:
+#1613 merged 2026-12-22 (hf merged/scsi-lun-nonzero); the virtio_scsi hang fix #1817 MERGED 2026-12-25. Left, promised on #1613:
 an autosense LUN follow-up PR, and one boot on a real SATA machine (needs the user). Hot-add rescan on a virtio-scsi
 event not started.
 - 2026-12-25 nvmm-audit (alan-be): PR #2136 READY (db0fd7a084, consistency fix, user kept it), branch scsi-autosense-lun; x86_64 data test passed, raw-sense reruns t418 (VM 110) and t419 (VM 109) queued (t414/t415 hit the #2145 panic instead); STATUS in nvmm-audit/scsi-autosense-lun. Was: scsi_create_autosense_request() (devices.cpp) puts the LUN into the REQUEST SENSE CDB for every device; #1613 made scsi_io.cpp copy it only for ansi_version <= 2. Manual autosense is used by virtio_scsi (noAutoSense = true) and AHCI ATAPI. Checked: no RenkuOS PR; Haiku, R5OS, air/OS have the same line (unfixed).

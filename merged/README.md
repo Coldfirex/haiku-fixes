@@ -374,3 +374,4 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | bfs-check-transaction-done | [2010](https://github.com/RenkuOS/Source/pull/2010) | `f5358ec8` | bfs: check the result of ending a transaction in checkfs |
 | port-select-readlock | [2013](https://github.com/RenkuOS/Source/pull/2013) | `6ad8872a` | kernel: poll() and select() no longer write-lock the descriptor table |
 | net-no-duplicate-address | [1808](https://github.com/RenkuOS/Source/pull/1808) | `b712b7f2` | network/stack: refuse a second copy of an interface address |
+| virtio-scsi-one-request | [1817](https://github.com/RenkuOS/Source/pull/1817) | `f26aa04d` | virtio_scsi: take one request at a time |
