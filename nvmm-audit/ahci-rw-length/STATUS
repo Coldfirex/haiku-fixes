@@ -35,3 +35,7 @@
   wr-short, wr-nobuf, READ(16) at LBA 2^48: 200/200 each SCSI_REQ_INVALID; READ(16) 65537 sectors: bus manager data run error;
   BFS md5 EQUAL, checkfs 0/0/0 exit 0. Stock: the ASSERT and the 48-bit-LBA panic() again. Build warnings: the two are the old
   -Waddress-of-packed-member ones (ahci_controller.cpp:372, ahci_port.cpp:67), none in the change. Rollback clean.
+- 2026-12-25 t422 VM 109 32-bit x86_gcc2h (stock 0433ef4d; v2 test build 62a55dcfa4: ahci.fix 1994173e, stock bdf411e2, SYMOK,
+  LOADED): identical to t424 (all refusals SCSI_REQ_INVALID 200/200, normal + larger-buffer reads completed, 65537-sector READ(16)
+  bus-manager data run error, BFS md5 EQUAL, checkfs exit 0; stock ASSERT + 48-bit-LBA panic()). Same two old warnings.
+  Rollback clean. Controller confirmed by listdev: 8086:2922 ICH9 AHCI. #2174 testing section filled in.
