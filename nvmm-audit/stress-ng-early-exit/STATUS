@@ -78,3 +78,9 @@
   lease from b396d9a681). The non-blocking path stress-ng uses is unchanged, so t373's 1 s A/B stays valid.
   fifoeintr check 5 added: 200 rounds of a blocking reader + a writer that opens and closes at once; a reader that
   sees nothing in 500 ms fails. t375 queued (VM 109, 32-bit: main, first fix, current fix); then x86_64 and laptop.
+- 2026-12-24 t376 (VM 110 x86_64, stock 3596 + kernel only; current fix 7dc8335624 kernel 8674476e, main 27d2ef25, both
+  bac79fed01, own snapshot, rolled back): fix: first stress-ng after boot 60 s; fifoeintr x3: check 1 FAIL (fix B),
+  checks 2/3/4/5 OK (check 5: 200 rounds, every blocking reader saw POLLHUP); eof test all ok; fifo/pipe 30 s, poll
+  15 s pass; PANIC 0. main: check 2 FAIL x3, check 5 OK, eof test new check FAILED; stress-ng passes; PANIC 0.
+  (First attempt stopped at the build: my rename had changed the bundle ref name; rolled back cleanly, rerun.)
+  Kernels copied to the host (kernel376.fix/main) for the laptop run t377 after t373.
