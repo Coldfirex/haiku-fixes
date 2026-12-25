@@ -204,3 +204,18 @@ To go in the PR text's #1718 note.
   lowers used_blocks, repair with the injection build so the output allocation takes and gives back those blocks; want
   checkfs -c clean + file md5 unchanged. t381 on VM 110: v32 all cases incl R, v32inj A1+R, v31inj R (expected FAIL,
   proves R). Then 32-bit (VM 109), push, reply draft for the user.
+- 2026-12-24 t381 (VM 110 x86_64, kernel a24aaa81, bfs.v32 3148ec0c): A1 A2 B D H X F G all clean (repair exit 0, checkfs -c 0/0/0).
+  Case R without injection: repair "16 not allocated, 8 could be freed", then checkfs -c "victim has blocks already set, 8
+  already set", victim md5 changed: checkfs's own (buffered) output was given 8 of the victim's blocks and kept them.
+  v32inj: A1 clean, then the VM went silent in case R; rollback lost the evidence (no serial log in t381).
+- 2026-12-24 t382 (VM 109 32-bit, kernel_x86 b3a1463b, bfs.v32 af3a1cb2): same as t381 for every case (A1..G clean, R cross-link).
+  v32inj (cc82f339) case R: serial log has the panic: "AllocationBlock::Allocate(): some blocks are already allocated" ->
+  PANIC: blocks already set! in AllocationGroup::Allocate <- BlockAllocator::AllocateBlocks(group 9) <- Inode::_GrowStream
+  <- bfs_write <- checkfs printf in BFSPartitionHandle::Repair (after the repair). Serial: lapn/b382/serial-t382.txt.
+  READING: CheckVisitor::WriteBackCheckBitmap() writes the check bitmap over the volume's ("TODO: update the allocation
+  groups used blocks info") but the in-memory AllocationGroup info (fFirstFree, fFreeBits, largest range) is not rebuilt
+  (BlockAllocator::Reinitialize() is only used by resize). After a repair that marks missing blocks in use, the next
+  allocation can be given those blocks: cross-linked files on a release build, the KDEBUG panic above. Not in #2049's
+  code (it only reports runs); looks pre-existing in main -> t383 (VM 110, serial log) repeats case R with injection for
+  main, v3.1, v3.2. If main panics too: new bug, claim it (not yet claimed; not the #1495 used-blocks drift).
+  Comment-only amend after the test build: 899f07d69d (NoteChangedRun doc + kernel_interface comment no longer say "frees").
