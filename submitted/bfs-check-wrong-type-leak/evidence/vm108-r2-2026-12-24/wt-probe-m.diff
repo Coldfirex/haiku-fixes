@@ -1,0 +1,11 @@
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -413,6 +413,8 @@
+ 	// situations where this does not cause any harm as the block bitmap will
+ 	// get fixed anyway in this case).
+ 	if ((inode->Flags() & INODE_DONT_FREE_SPACE) != 0) {
++		if (volume->RemovedInodes().Contains(inode))	// TEST ONLY
++			dprintf("bfs-probe: inode %" B_PRIdINO " deleted in the removed list\n", inode->ID());
+ 		delete inode;
+ 		return B_OK;
+ 	}

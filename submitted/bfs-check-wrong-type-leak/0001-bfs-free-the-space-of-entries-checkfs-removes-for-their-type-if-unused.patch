@@ -1,0 +1,115 @@
+From be95dad957da56a20850b86110e89e1b3ca285fc Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 24 Dec 2026 16:39:15 -0600
+Subject: [PATCH] bfs: free the space of entries checkfs removes for their
+ type, if unused
+
+When a repairing checkfs finds an entry whose inode has the wrong type
+for its directory, _RemoveInvalidNode() removes it with
+INODE_DONT_FREE_SPACE set, so that bfs_remove_vnode() deletes the inode
+without freeing its blocks: the bitmap repair is meant to free them.
+But VisitInode() still marked them used in the check bitmap, so they
+leaked until the next checkfs.
+
+VisitInode() now leaves out the blocks of an inode removed that way. As
+the volume is mounted, the inode may still be open, and be written to:
+WriteBackCheckBitmap() marks the blocks of any such inode still in the
+list of removed inodes before it counts them. Its attributes and
+directory contents are visited as before, as they may be in use (or
+cached) as well; the next checkfs frees them.
+
+bfs_remove_vnode() deleted an inode with INODE_DONT_FREE_SPACE without
+taking it out of the list of removed inodes, which
+RemovedFromTransaction() had put it into: the list then pointed to
+freed memory. It is now taken out when it is deleted.
+
+When Remove() fails, _RemoveInvalidNode() clears the flag again, as the
+inode stays.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/file_systems/bfs/CheckVisitor.cpp  | 36 +++++++++++++++++++
+ .../file_systems/bfs/kernel_interface.cpp     |  5 +++
+ 2 files changed, 41 insertions(+)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
+index 94df7b2c43..65fbb33a2d 100644
+--- a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
+@@ -110,6 +110,24 @@ CheckVisitor::WriteBackCheckBitmap()
+ 	if (GetVolume()->IsReadOnly())
+ 		return B_OK;
+ 
++	// VisitInode() left out the blocks of the inodes that VisitDirectoryEntry()
++	// removed. One that is still in the list of removed inodes now is still in
++	// use, and may be written to: keep its blocks. It does not free them when
++	// it is deleted, so the next check does. The journal is locked by us, so
++	// that the list cannot change.
++	InodeList::Iterator iterator = GetVolume()->RemovedInodes().GetIterator();
++	while (Inode* inode = iterator.Next()) {
++		if ((inode->Flags() & INODE_DONT_FREE_SPACE) == 0
++			|| _CheckBitmapIsUsedAt(GetVolume()->ToBlock(inode->BlockRun()))) {
++			// Not left out, or OpenRemovedInodeFailed() marked it already
++			continue;
++		}
++
++		status_t status = _CheckInodeBlocks(inode, NULL);
++		if (status != B_OK)
++			return status;
++	}
++
+ 	// calculate the number of used blocks in the check bitmap
+ 	size_t size = _BitmapSize();
+ 	off_t usedBlocks = 0LL;
+@@ -319,6 +337,17 @@ CheckVisitor::VisitInode(Inode* inode, const char* treeName)
+ 	switch (Pass()) {
+ 		case BFS_CHECK_PASS_BITMAP:
+ 		{
++			if ((inode->Flags() & INODE_DONT_FREE_SPACE) != 0
++				&& inode->IsDeleted()) {
++				// VisitDirectoryEntry() removed this inode, but left its
++				// blocks to this repair (see _RemoveInvalidNode()): leave
++				// them out of the check bitmap, so that they are freed,
++				// unless it is still in use (see WriteBackCheckBitmap()).
++				// Its attributes and directory contents are kept, as they
++				// may still be in use as well.
++				break;
++			}
++
+ 			status = _CheckInodeBlocks(inode, NULL);
+ 			if (status != B_OK)
+ 				return status;
+@@ -476,6 +505,13 @@ CheckVisitor::_RemoveInvalidNode(Inode* parent, BPlusTree* tree,
+ 		inode->Node().flags |= HOST_ENDIAN_TO_BFS_INT32(INODE_DONT_FREE_SPACE);
+ 
+ 		status = parent->Remove(transaction, name, NULL, false, true);
++		if (status != B_OK) {
++			// Remove() may fail before the inode is part of the
++			// transaction, so that the abort would not restore its flags.
++			// The inode stays, and keeps its space.
++			inode->Node().flags
++				&= ~HOST_ENDIAN_TO_BFS_INT32(INODE_DONT_FREE_SPACE);
++		}
+ 	} else {
+ 		parent->WriteLockInTransaction(transaction);
+ 
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index ed7e6e2845..34c2a7afe1 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -413,6 +413,11 @@ bfs_remove_vnode(fs_volume* _volume, fs_vnode* _node, bool reenter)
+ 	// situations where this does not cause any harm as the block bitmap will
+ 	// get fixed anyway in this case).
+ 	if ((inode->Flags() & INODE_DONT_FREE_SPACE) != 0) {
++		// RemovedFromTransaction() put it into the list if it is deleted.
++		// An inode that the aborted transaction created is not deleted, and
++		// was never in the list.
++		if ((inode->Flags() & INODE_DELETED) != 0)
++			volume->RemovedInodes().Remove(inode);
+ 		delete inode;
+ 		return B_OK;
+ 	}
+-- 
+2.56.1.windows.2
+

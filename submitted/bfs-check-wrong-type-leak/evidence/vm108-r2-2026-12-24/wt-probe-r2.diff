@@ -1,0 +1,11 @@
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -418,6 +418,8 @@
+ 		// was never in the list.
+ 		if ((inode->Flags() & INODE_DELETED) != 0)
+ 			volume->RemovedInodes().Remove(inode);
++		if (volume->RemovedInodes().Contains(inode))	// TEST ONLY
++			dprintf("bfs-probe: inode %" B_PRIdINO " deleted in the removed list\n", inode->ID());
+ 		delete inode;
+ 		return B_OK;
+ 	}
