@@ -236,6 +236,7 @@ userland close()), A/B queued on VM 109. Owner perf-scaling.
 MERGED 2026-12-24 as #1756 (1d417e0eed, hf merged/vm-free-page-tables). Left: arm64 and riscv64 follow-ups (same leak, see its STATUS),
 now unblocked (#1756 merged).
 - 2026-12-25 nvmm-audit: open arm64 work by DruSatori in VMSAv8TranslationMap.cpp: #1973 (faster FreeTable() in the destructor only, does NOT free tables at runtime, so not this leak), #2129, #1454, #1560, #1577. The arm64 fix needs a lock-free design (tables installed with atomic_test_and_set64) and arm64 testing (DruSatori has a Raspberry Pi 4; here only QEMU TCG). Not started: ask the user before taking it, or leave it to DruSatori. riscv64: no overlap found, QEMU-only testing.
+- 2026-12-25 user decision: do not take other people's work. arm64 stays with DruSatori; nvmm-audit does not take it.
 
 ## FAT: stress-ng hdd write fails with B_IO_ERROR on the 4 GiB scratch (owner perf-scaling)
 Seen in every fatlite run on VM 110 2026-12-21, base and fix alike. Stock dosfs_write() turns a file_cache_write()
