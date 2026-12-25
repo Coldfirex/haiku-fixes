@@ -141,3 +141,9 @@
   t385 (laptop, current fix 8674476e vs main 27d2ef25, 30 boots each under strace, ps of hung runs kept) queued.
   #2050 stays draft until t385 shows no hangs.
 - 2026-12-24 20:48 t377 (laptop, real hardware, current fix kernel 8674476e loaded): fifoeintr checks 2-5 OK (3/3), eof test all ok (7 cases incl. poll-before-writer and HUP-after-writer), stress-ng fifo/pipe and poll pass, 0 PANIC. Checks 1 and 6 FAIL as expected (ignored-signal EINTR / SA_RESTART: #1868 and #2076, not in this branch). Stock restored. t385 (30 boots under strace) running next.
+- 2026-12-24 t385 (laptop, 30 boots each, stress-ng --fifo 2 --pipe 2 -t 60 under strace): main 27d2ef25: 7 of 30 short
+  (1 s exits, the #2050 bug), 0 hung. CURRENT FIX 8674476e: 22 of 30 HUNG (start line, then no output by the 120 s
+  limit; stress-ng gone afterwards because ssh hang-up killed it; strace file empty), 8 of 30 full 60 s runs.
+  => #2050 NOT READY. Like the first fix (19/30 in t373), so the hang is not the old snapshot-after-wait bug alone.
+  Pipes go through Inode::Open() too (checked), so it isn't missing generation bumps on pipe(). t390 (queued behind
+  perf-scaling): fix under strace and plain, 10 boots each, stress-ng detached, ps -a + strace tail at 100 s.
