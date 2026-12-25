@@ -34,3 +34,19 @@ Candidates (none reproduced yet):
 - C4 _user_estimate_max_scheduling_latency(): `threadCount -= threadCount * 120 / priority` makes the count negative
   for every priority below 120, so the result is always minimal_quantum (12-12 leftover; intent unclear). Reads
   threadData->Core() without locks (harmless, a pointer into gCoreEntries).
+
+## I/O scheduler, IOSchedulerSimple.cpp read in full 2026-12-25 (main f26aa04d2a)
+Fine: marker/turnOwner handling (an owner is only compared, never dereferenced after the lock drop); parked operations
+(airos#269 fix); stall reporting; owner free only when inactive and not the fallback (-1).
+- I1 AbortRequest() is an empty TODO (IOSchedulerSimple and IOCache; Haiku same). _PrepareRequestOperations(): a
+  TranslateNext() or IOOperation::Prepare() failure other than B_BUSY calls it and returns true with bandwidth 0 and the
+  request still at owner->requests.Head(), status still in progress, nothing advanced -> the inner loop in _Scheduler()
+  retries the same request without end with fLock held (quantum never shrinks): the device's I/O stops, the scheduler
+  thread spins. Also TranslateNext() leaks its DMA buffer (and bounce buffer, already RemoveHead()ed) when Prepare() fails
+  at its end, and the scheduler puts the operation back without RecycleBuffer().
+  Failure sources: get_memory_map_etc() finding no mapping (B_ERROR; memory is locked by LockMemory, so needs the
+  mapping gone anyway), _AddBounceBuffer() returning 0 for a partial begin/end (B_BAD_VALUE; bounce buffer smaller than a
+  block: "TODO: Maybe enforce fBounceBufferSize >= 2 * fBlockSize" in dma_resources.cpp), CopyData() failing for a
+  partial write. Reachability: none found from userland yet; driver-dependent (bounce buffer size vs block size).
+  Fix shape if pursued: fail the request (SetStatusAndNotify-style via request->SetTransferredBytes/SetStatus, move to
+  completed) + recycle the buffer. Low priority until a reachable trigger is found.
