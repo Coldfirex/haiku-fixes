@@ -133,3 +133,10 @@
   #1868: check 1 OK 3/3 (ignored SIGCHLD no longer ends the waiting open), check 6 FAIL 3/3 (SA_RESTART handler: open still EINTR),
   7 OK, 2 FAIL (#2050 bug), stress-ng pass. So #1868 alone fixes the stress-ng link; #2076's only extra is the SA_RESTART restart.
   Decision for the user: close #2076, or narrow it to SA_RESTART. Rollback clean.
+- 2026-12-24 20:37 t373 (laptop, 30 boots each, first stress-ng --fifo 2 --pipe 2 -t 60 after boot):
+  stock plain: 3/30 short (1.00-1.01 s), 0 hung. main 1977ca2c under strace: 9/30 short, 1 hung (no result in 120 s).
+  FIRST fix b2fe191f under strace: 0 short but 19/30 HUNG (stress-ng still running at the 120 s limit; strace files empty).
+  Fits the regression the completeness review found in the first fix (blocking reader's snapshot taken after the wait
+  -> it never sees the writer leave). Current fix 7dc8335624 moves the snapshot before the wait; t377 (functional) and
+  t385 (laptop, current fix 8674476e vs main 27d2ef25, 30 boots each under strace, ps of hung runs kept) queued.
+  #2050 stays draft until t385 shows no hangs.
