@@ -147,3 +147,4 @@
   => #2050 NOT READY. Like the first fix (19/30 in t373), so the hang is not the old snapshot-after-wait bug alone.
   Pipes go through Inode::Open() too (checked), so it isn't missing generation bumps on pipe(). t390 (queued behind
   perf-scaling): fix under strace and plain, 10 boots each, stress-ng detached, ps -a + strace tail at 100 s.
+- 2026-12-25 t390 (laptop) first half: fix under strace 10 boots: stress-ng ALWAYS completes 60 s (failed 0, 0 short), but in 7 of 10 the STRACE process (traced parent) never exits; stress-ng teams all gone, strace in wait with ~24 s kernel time, its -o file empty. Plain (no strace) runs exit normally (4/4 so far). So the t385 'hangs' are strace not seeing the traced team end, fix-kernel only (main 0/30 in t385). t394 (VM 110, after t393): ps -a/listport/listsem of the stuck strace, SIGINT, fix vs main.
