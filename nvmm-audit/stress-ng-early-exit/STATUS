@@ -107,3 +107,18 @@
   9: error paths/locks/lifetimes as above; no on-disk input; no ABI (fifo.cpp internals; file_cookie is private to
   fifo.cpp); tree idioms. Dupcheck: only #1770 (imports, NotifyBytesRead/Written; no overlap in function).
   Left before ready: t373 + t377 results.
+- 2026-12-24 FIX B started (branch signal-ignored-no-eintr, local 51f53c9509 on main bac79fed01, 1 file +14 -5).
+  Design: the send side (signal.cpp default case) interrupts a thread for every unblocked pending signal, even an
+  ignored one, and for SIGCHLD even when blocked (exception from 2007, when wait_for_child slept on an interruptible
+  semaphore; today wait_for_child uses dead_children's condition variable, sigwait unblocks its set, sigsuspend sets
+  its own mask). Not touched: dropping ignored signals at send (Linux sig_ignored) would need a "real blocked" set,
+  or sigwait(SIGCHLD) with SIG_DFL would never wake -- too big for this bug. Instead the receive side: handle_signals()
+  already restarts a syscall after only ignored signals, or after an SA_RESTART handler, IF the syscall set
+  THREAD_FLAGS_RESTART_SYSCALL via syscall_restart_handle_post() -- flock() and F_SETLKW do, _user_open did not.
+  Fix: _user_open() and _user_open_entry_ref() call syscall_restart_handle_post(). Matches Linux (fifo_open
+  -ERESTARTSYS) and POSIX (EINTR only for a caught signal without SA_RESTART). RenkuOS signal() sets no SA_RESTART,
+  so signal()+alarm() still ends a waiting open with EINTR.
+  Follow-ups noted, not in this fix: FIFO read()/write() don't call syscall_restart_handle_post either (same EINTR
+  after an ignored signal); the blocked-SIGCHLD interrupt exception in signal.cpp.
+  fifoeintr gets check 6 (SA_RESTART handler: open restarts) and check 7 (signal() handler: EINTR). t378 queued on
+  VM 110 (main vs main+B).
