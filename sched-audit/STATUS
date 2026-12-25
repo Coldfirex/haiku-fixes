@@ -12,3 +12,25 @@ Open PRs in the area (not to duplicate): #1105 (sleeper penalty setting), #1916 
 #1906 (DMA buffers on prepare failure), #1868 (signals), and my own io-scheduler-notifier-teardown (held for #1855).
 Method: read every function with locks/lifetimes/error paths first; for each finding check RenkuOS PRs, Haiku master, R5OS and
 air/OS; reproduce on a VM before calling anything a bug; four review tools + 32-bit for any fix.
+
+## CPU scheduler, read 2026-12-25 (main f26aa04d2a): scheduler.cpp, scheduler_cpu.cpp, scheduler_thread.cpp/.h, low_latency.cpp,
+## power_saving.cpp, RunQueue.h iterator
+Checked and fine: affinity path (e5d8d37d9b: thread->scheduler_lock held, thread->cpu stable; PeekThread(cpu) walks the run
+queue in priority order; a mask with no enabled CPU means "any" via GetCPUMask() & gCPUEnabled, so a thread bound to a
+disabled CPU is not stranded); pinned threads keep their core (2a8cac43e0); enqueue of the still-running old thread is safe
+(the other CPU spins on its scheduler_lock until thread_resumes()); burst penalty (#978) stays within [1, priority].
+Candidates (none reproduced yet):
+- C1 power_saving.cpp choose_core(): `core = choose_idle_core(); if (useMask && !core->CPUMask()...)` still dereferences NULL
+  (12-12 finding, unfixed). Needs: power saving mode, a thread with a CPU mask (any non-empty mask), every core in the
+  high-load heap (no core in gCoreLoadHeap matching the mask) and no idle core, and a wake after > 100 ms sleep (cache
+  expired -> choose_core). The 12-12 psmask run on VM 109 (2 CPUs, 30/60 s) did not hit it. Next: longer run, more CPUs.
+- C2 reschedule() on a disabled CPU: a thread pinned to it (thread_pin_to_current_cpu, e.g. in the physical page mapper)
+  is put back into that CPU's run queue and the CPU then only runs its idle thread: the thread waits until the CPU is
+  enabled again (Haiku same). Test: pinned-heavy load (the 2a8cac43e0 test) while toggling _kern_set_cpu_enabled.
+- C3 unlocked reads of another core's CPU heap: low_latency/power_saving rebalance_irqs() and pack_irqs() call
+  other->CPUHeap()->PeekRoot()->ID() without that core's fCPULock (12-12 noted low_latency); in pack_irqs() the small task
+  core can lose its last CPU in between (sSmallTaskCore is reset on disable, but read before), PeekRoot() NULL -> crash.
+  Race window small; needs CPU disable during IRQ rebalancing.
+- C4 _user_estimate_max_scheduling_latency(): `threadCount -= threadCount * 120 / priority` makes the count negative
+  for every priority below 120, so the result is always minimal_quantum (12-12 leftover; intent unclear). Reads
+  threadData->Core() without locks (harmless, a pointer into gCoreEntries).
