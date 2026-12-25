@@ -307,3 +307,7 @@ serial log was on but deleted by cleanup without capture (foreground ssh step, n
 poll + KDL capture (fgzy): 70f03321cf 2/2 and 5c448d2468 2/2 finished in about 1 min each, no stall. Not reproduced.
 Since then all scripts keep the full serial log (memory keep-serial-log-every-run).
 Description updated (benchmark line); comment issuecomment-7930038067.
+
+## 2026-12-24/25: approvals and KevinAdams05's gap
+KevinAdams05 APPROVED 22:14Z (1/2; QEMU x86_64 + Supermicro NVMe real hardware, FAT32 image). DruSatori APPROVED 04:35Z (read only; pr-watch: DruSatori's approval does not count for branch protection). Still needed: dcbeckman's re-review (ping ~12-27) and a second counting approval.
+Gap found by KevinAdams05 (non-blocking for both reviewers): dosfs_write() copies without the node lock, so a short first write's _dosfs_undo_grow() can cut off a second writer's data in the grown part. Partly introduced by this PR (the short-write undo is from the dcbeckman fix; before, a short write left old disk data). Not fixed here: holding the node lock over the copy is the page-writer deadlock; a fix needs a "did another write reach the grown part" check. Added to Known limits; reply issuecomment-8057212899. Tracked in IN-PROGRESS (unclaimed).

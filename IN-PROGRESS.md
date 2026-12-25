@@ -662,3 +662,6 @@ for a pending signal that is not blocked, and for SIGCHLD even when blocked; onl
 syscall_restart_handle_post() restart, so open() and others return EINTR. POSIX XSH 2.4.3 / errno EINTR: only for a
 caught signal. Linux sig_ignored() drops it at send time; wait_for_child() here has its own condition variable. Haiku has
 the same code. Signal core, §4: careful review of sigwait/sigsuspend/wait paths first.
+
+### FAT: short-write undo can cut off a concurrent writer's data (UNCLAIMED)
+Found by KevinAdams05 reviewing #1772 (2026-12-24). dosfs_write() copies without the node lock; if a write falls short while a second writer writes into the part the first write grew, _dosfs_undo_grow() truncates that part, the second writer's data with it. Needs a way to tell whether another write reached the grown part before undoing (e.g. a per-node write generation taken under the node lock); holding the node lock over the copy deadlocks with the page writer. Listed in #1772's Known limits. Not claimed by anyone yet.
