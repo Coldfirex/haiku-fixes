@@ -633,7 +633,7 @@ ext2-short-growing-write (#1968) was tested on main + #905 (#905 does not touch 
 Found while checking the forks for the open perf-audit findings; none is in RenkuOS or R5OS (searched PRs, main log,
 R5OS PRs). Each becomes its own PR, author jmgasper, Ported-from/Ported-from-license MIT, as #1966. Order:
 1. poll()/select() stop write-locking the descriptor table: airos-works/haiku ca687070e8 (#227), fd.cpp, vfs.cpp,
-   vfs.h, +22/-6 (perf-audit F4). Branch port-select-readlock. SUBMITTED 2026-12-24 as #2013 (hf submitted/port-select-readlock).
+   vfs.h, +22/-6 (perf-audit F4). Branch port-select-readlock. SUBMITTED 2026-12-24 as #2013, MERGED 2026-12-25 (6ad8872a93; hf merged/port-select-readlock).
 2. kernel mutexes spin while the holder runs, no direct hand-off: airos-works/haiku 72d400ef13 (#96), lock.cpp,
    lock.h, cpu.h, scheduler.cpp, thread.cpp, +491/-158 (perf-audit "root cause"; my exp-mutex-spin was never a PR).
    Branch port-mutex-spin. DRAFT PR #2055 (2026-12-24, rebased on main bac79fed01, 240b06fca6). Long soaks on both archs + laptop; spin-limit test queued on VBox.

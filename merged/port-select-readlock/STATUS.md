@@ -1,3 +1,5 @@
+**State: MERGED 2026-12-25 as #2013 (6ad8872a93).**
+
 # port-select-readlock: poll()/select() take the descriptor table read lock (air/OS ca687070e8, airos-works/haiku#227)
 
 Claimed by perf-scaling (4b00da), IN-PROGRESS "Ports of air/OS kernel scaling fixes" (USER 2026-12-23: port all three).
@@ -152,3 +154,7 @@ Not checked: arm64/riscv64 builds (no change specific to them); fs_shell/kernell
 evidence/rebased-vm109-x86_gcc2-retest.txt: polcontend poll 72 -> ~1,330/s, select 59 -> ~1,310/s; stress-ng mix passed on both; f5stress + kqtest 0 failures, checkfs 0, both; no panic/assert.
 Force-pushed cc24ea7ca3 with lease a41938d225 (fork head checked first). "Howdy!" reply with both arches: issuecomment-8048165858. Waiting for 12akakor's approval + a second approval (§4).
 12akakor APPROVED cc24ea7ca3 2026-12-24 22:38Z (pullrequestreview-6501701144), 1/2; second approval needed (§4).
+
+## MERGED
+
+2026-12-25 09:03Z: #2013 merged by the maintainers as 6ad8872a93 (pr-watch).

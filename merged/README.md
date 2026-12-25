@@ -372,3 +372,4 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | bfs-append-atomic | [1680](https://github.com/RenkuOS/Source/pull/1680) | `ae408cff` | bfs: don't let two O_APPEND writes land at the same end of the file |
 | ext2-short-growing-write | [1968](https://github.com/RenkuOS/Source/pull/1968) | `5495c9f8` | ext2: don't keep the new size of a growing write that fell short |
 | bfs-check-transaction-done | [2010](https://github.com/RenkuOS/Source/pull/2010) | `f5358ec8` | bfs: check the result of ending a transaction in checkfs |
+| port-select-readlock | [2013](https://github.com/RenkuOS/Source/pull/2013) | `6ad8872a` | kernel: poll() and select() no longer write-lock the descriptor table |
