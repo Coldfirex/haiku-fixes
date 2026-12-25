@@ -147,3 +147,39 @@ SCSI hot-plug in the bus manager.
 7. Proof: multi-day soak runs on server hardware (disk + network + memory load), power-cut tests
    (as for #1718), fuzzing of the network and file system entry points (fuzzing item above).
 Before coding any of these: check RenkuOS PRs, Haiku, and the forks for existing work.
+
+## Data point: critical code with little churn in 10 years (user request, 2026-12-25)
+Audit candidates: core components that nearly every boot, disk access or window uses, yet that barely
+changed. Measured on RenkuOS main 501792db59 (2026-12-25), git history since 2016-12-25 (full history,
+Haiku's included). Tree-wide commits (more than 300 files) are not counted. Only areas that already
+existed in 2016. NIC drivers synced from FreeBSD and legacy hardware are left out. "L/KB" = lines
+changed per KB of current source (busy core for comparison: BFS 19.7, kernel VM 27, VFS 15, TCP 18.7,
+USB host controllers 24, NVMe 47).
+
+| # | Area (under src/) | What depends on it | Commits | Lines | Size | L/KB |
+|---|---|---|---|---|---|---|
+| 1 | add-ons/kernel/bus_managers/ata | every IDE/legacy-SATA disk; VM 110 boots from it | 9 | 58 | 88 KB | 0.65 |
+| 2 | kits/interface/textview_support | BTextView internals: every text field | 3 | 30 | 56 KB | 0.53 |
+| 3 | kits/translation | Translation Kit: every image load/save | 11 | 96 | 90 KB | 1.06 |
+| 4 | kits/interface/layouter | layout engine in every window | 4 | 79 | 71 KB | 1.11 |
+| 5 | add-ons/kernel/partitioning_systems/session | CD/DVD sessions, booting from ISO | 7 | 54 | 54 KB | 0.98 |
+| 6 | add-ons/kernel/file_systems/packagefs/indices + volume | packagefs mounts the system at boot | 31 | 423 | 135 KB | 2.3-3.6 |
+| 7 | kits/package/hpkg | .hpkg reader (packagefs, pkgman, boot loader) | 35 | 632 | 254 KB | 2.49 |
+| 8 | kits/storage/mime | MIME database | 18 | 561 | 175 KB | 3.20 |
+| 9 | system/boot/loader/file_systems | boot loader's BFS and packagefs readers | 27 | 547 | 137 KB | 3.99 |
+| 10 | system/kernel/disk_device_manager + kits/storage/disk_device | partitions, mounting | 50 | 1881 | 350 KB | 4.0-7.0 |
+| 11 | add-ons/kernel/bus_managers/scsi | all AHCI, virtio-scsi and USB disk I/O | 23 | 516 | 122 KB | 4.22 |
+| 12 | servers/registrar | app launch, roster, MIME, shutdown | 50 | 1974 | 354 KB | 5.56 |
+| 13 | kits/app | BApplication, BLooper, BMessage | 86 | 2332 | 404 KB | 5.77 |
+| 14 | system/kernel/scheduler | every thread switch | 46 | 986 | 143 KB | 6.85 |
+| 15 | system/kernel/slab | kernel object allocator | 53 | 1108 | 143 KB | 7.72 |
+
+Next quietest: kernel device_manager, network stack core, UDP, AHCI and ATA bus drivers (7-9.5 L/KB).
+Suggested angles:
+- Disk I/O path (ata -> scsi bus manager -> disk_device_manager): every disk access, the SCSI layer
+  already gave panics (nvmm-audit's SCSI fixes).
+- Boot path (packagefs, hpkg reader, boot loader readers): parses on-disk data; fits the fuzzing list
+  above.
+- scheduler and slab: performance/scaling audit candidates.
+- kits/app and registrar: hangs and shutdown problems (#1362, #1433 were registrar hangs).
+Caveat: few changes may mean stable, not neglected. kernel/cache (12.8) left out, it is being worked on.
