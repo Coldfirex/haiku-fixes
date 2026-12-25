@@ -201,3 +201,17 @@ Two full haiku.hpkg builds at the default level 2 on VM 108 (lv2-108): base 4e92
 stress-ng 8 workers x 45 s --verify, bogo ops/s base -> fix: mutex 1.63M -> 1.57M (-3%), fork 831 -> 1108 (+33%), vm flat, pthread 8062 -> 9050 (+12%), mmap 2.15 -> 3.44, sem 3.96M -> 4.13M, dir 56.5 -> 54.6 (-3%). 14/14 passed, panic/assert lines 0 on both. Rolled back (cores 2, stock), stopped.
 Reading: at level 2 nothing gets measurably slower (all within about +-5% except port 2 threads +68% and fork +33%); the page-fault gain needs the level-1 mutex part.
 Evidence: evidence/vm110-8vcpu-level2-ab.txt. Next: a 2-hour soak of the level-1 fix package at 8 vCPUs (mtx110s, running), then PR.md + ready.
+
+## 2026-12-25 (09:05 host time): 2-hour soak, part 1 of 4: 3 pthread workers killed by the OOM killer (OPEN)
+mtx110s on VM 110 (8 vCPUs, fix25 package, kernel 299485c9): part 1 "stress-ng --fork 4 --vfork 2 --pthread 4 --mutex 4 --vm 2 --vm-bytes 256M -t 1800 --verify": 13 passed, 3 pthread failed, rc 2. Syslog: oom_killer killed 5 stress-ng teams at 14:11-14:16 VM time while it reported ~3.8 GB left. No panic. Parts 2-4 continue.
+Not yet known whether the port causes it: the 45-s pthread runs passed on every build, and the base was never run with this 30-min mix. NEXT: run the same part-1 mix for 30 min on the base package (scratchpad spinpk/haiku-base-v.hpkg, kernel ad284897) at 8 vCPUs; if the base shows the same oom_killer kills, it is not this PR (then a separate OOM-killer-with-free-memory issue). Do NOT mark #2055 ready before that comparison.
+
+## 2026-12-25: four-tool review of 9fee527b73 (user rule: ponytail, renkuos-pr-review, renkuos-code-reviewer, /code-review)
+- renkuos-pr-review (d3c208575f, up to date): Changes required, PROCESS only: still a draft; 703 lines need the §2 "why not smaller" sentence; final summary + testing not posted yet (draft in scratchpad pr2055-final.md). No code blockers. Nit: commit 1 message has a short reflow line ("24 bytes). cpu_ent::running_thread_id lets").
+- renkuos-code-reviewer (checklist followed inline; the agent was installed after this session started): no blockers. gcc2: lock.h changes are plain integer fields under !KDEBUG, x86_gcc2h CI green. Hot path: mutex lock/unlock are now calls (cost inside the measurements). Stale holder_cpu after migration only makes contenders sleep early.
+- ponytail: the 2026-12-25 audit above stands.
+- /code-review medium, 4 findings, TRIAGE PENDING (all in ported air/OS code; air/OS main still has the same mutex_destroy loop, no later fix):
+  1. lock.cpp ~1004 mutex_destroy(): busy-waits (Unlock/cpu_pause/Lock) while woken != 0 and never yields; a real-time-priority destroyer on every CPU could starve the woken lower-priority waiter forever (normal priorities get the scheduler's penalty, so it ends). Rare hang; candidate fix: yield/snooze after a few spins, needs a retest.
+  2. lock.cpp ~1330 mutex_spin(): spinners (count decremented, not queued, not counted in woken) can touch a mutex that is destroyed and freed meanwhile; same race existed before but the window grows from a spinlock wait to up to 25 us. Destroying a mutex that others still try to lock is a caller bug either way; at least document it.
+  3. lock.h: 32-bit struct grows 4 bytes (already documented as a known limit; reviewer suggests keeping the 32-bit layout or an ABI bump).
+  4. lock.cpp 803: rw writer spin also runs while the caller itself holds a read lock (it would deadlock anyway) and in KDEBUG builds (measured neutral at level 2). Note only.
