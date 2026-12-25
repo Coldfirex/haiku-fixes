@@ -192,3 +192,15 @@ To go in the PR text's #1718 note.
   BFS PRs (#1718/#2010 coordinated, #1962/#1680 other functions) and #1770 (imports; bfs_remove_vnode only).
   Ready to mark ready for review.
 - 2026-12-24 17:35 #2049 marked READY FOR REVIEW (head edf6c79abd), body rewritten (tests on all 3 machines, the #1718 merge order, the 256-run doubt). Needs 2 approvals (fs write path).
+- 2026-12-25 REVIEW: 12akakor CHANGES_REQUESTED on edf6c79abd (pullrequestreview-6502505765): _ApplyChangedRuns() must only set
+  bits. On a damaged volume (in use but marked free) the checking thread can be given a block a visited file owns; if that
+  allocation is undone (aborted transaction, _ShrinkStream after a half-failed SetFileSize) the bitmap says free and
+  _ClearCheckBitmapAt() removed the owner's bit -> repair writes it free. Verified by code reading: correct, a regression vs
+  main (main left that bit set). Agreed and fixed, not deferred.
+  v3.2 local e3b532c91e (backup branch bfsrg-v31 = edf6c79abd): set-only loop, _ClearCheckBitmapAt() removed, Free() no
+  longer reports runs (a freed run can no longer change anything; every block that can be in use again comes from a
+  reported allocation), comments + FATAL text + commit message updated. 5 files +126 -1 (was +141 -1).
+  Test: tt341 case R (reviewer's test): 16 marked blocks of a file, volume filled, clrbits.pl clears their bitmap bits and
+  lowers used_blocks, repair with the injection build so the output allocation takes and gives back those blocks; want
+  checkfs -c clean + file md5 unchanged. t381 on VM 110: v32 all cases incl R, v32inj A1+R, v31inj R (expected FAIL,
+  proves R). Then 32-bit (VM 109), push, reply draft for the user.
