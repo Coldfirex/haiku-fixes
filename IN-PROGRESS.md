@@ -665,3 +665,6 @@ the same code. Signal core, §4: careful review of sigwait/sigsuspend/wait paths
 
 ### FAT: short-write undo can cut off a concurrent writer's data (UNCLAIMED)
 Found by KevinAdams05 reviewing #1772 (2026-12-24). dosfs_write() copies without the node lock; if a write falls short while a second writer writes into the part the first write grew, _dosfs_undo_grow() truncates that part, the second writer's data with it. Needs a way to tell whether another write reached the grown part before undoing (e.g. a per-node write generation taken under the node lock); holding the node lock over the copy deadlocks with the page writer. Listed in #1772's Known limits. Not claimed by anyone yet.
+
+### block_cache: bound the dirty-block walk in _GetUnusedBlock() (CLAIMED by perf-scaling (4b00da), 2026-12-25)
+Under low resources every NewBlock() walks the unused list past all dirty (non-journal, e.g. FAT) blocks with the cache lock held; on 32-bit VM 109 a FAT churn run did 13-35 M skips and up to 14033 full walks that found nothing (details: submitted/block-cache-unused-followup/STATUS.md). The skip was added by #1933 (mine). Timing runs queued (bf3-108 x86_64, ff3-109 32-bit). Fix will go into #2054 (branch block-cache-unused-followup) or its own branch block-cache-dirty-walk if it grows; nothing coded yet.
