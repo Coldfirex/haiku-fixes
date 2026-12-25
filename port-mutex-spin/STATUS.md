@@ -107,3 +107,11 @@ VBox unchanged: 2 vCPUs, 4 GiB, AHCI, nested paging off. So: 1 good boot, 2 fail
 boot (e.g. the AHCI or device manager thread stuck on a mutex before the disks are published). Not proven.
 Next: reproduce with a reboot loop at 2 vCPUs on a VM with a serial log (VM 110), and on a hang get threads + backtraces of the disk driver threads from KDL.
 The spin-limit comparison itself was not reached (only base measured). Draft #2055 must not go ready before this is understood.
+
+## 2026-12-24: VBox boot failure is not caused by the port
+Reboot loops on VBox (host snapshot each, restored after):
+- fix level-1 package (kernel 5167788b): boot 1 up, boot 2 PANIC "did not find any boot partitions".
+- base level-1 package, unpatched (kernel ad284897): boot 1 up, boot 2 the same PANIC (evidence/vbox-base-boot-no-partitions-kdl.png).
+KDL on the fix failure: no thread waiting on a mutex; the one scsi_bus_service thread is idle on its semaphore; 0 devices after 29 scans, so the disk was never published, not stuck. Both packages are full builds of build 3596's source made the same way, so the second-boot failure belongs to that packaging or to the VM, not to the mutex change. Earlier "base boots, fix doesn't" came from booting each package once, base first.
+Draft #2055: the "Open problem" paragraph was replaced with this result.
+Next: rerun the spin-limit comparison with one boot per package from a clean host snapshot (restore between packages).
