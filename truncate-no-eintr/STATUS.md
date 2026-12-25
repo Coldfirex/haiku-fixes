@@ -37,3 +37,24 @@ for a non-fatal signal. Fix: useBuffer ? B_CAN_INTERRUPT : B_KILL_CAN_INTERRUPT.
   checkfs /boot exit 0 before each; no panic/assert lines.
 - Queued: x86_64 soak on VM 108 (tns-108.sh, fix only, 4 x 12 min revio/hdd/fallocate/dentry/iomix on BFS + FAT
   with vm pressure). Still to do: four-tool review, REVIEW.md, dupcheck, PR.md.
+
+## Review findings and the second commit (2026-12-25)
+renkuos-code-reviewer agent and /code-review (medium) both found: B_KILL_CAN_INTERRUPT wakes only for KILL_SIGNALS
+(SIGKILL, SIGKILLTHR). A pending SIGINT/SIGTERM with the default action is not one (the team ends only in
+handle_signals() on the way back to userland; no Linux-style promotion to SIGKILL at send time), so with the port
+alone Ctrl-C cannot stop a large growing ftruncate() on a slow disk (BFS holds its transaction meanwhile). R5OS and
+air/OS have the same gap. User chose (2026-12-25) the bounded wait: commit 99bd9a564f "file_cache: a fatal signal
+stops the zeros of ftruncate() again" (own, not ported): zero-fill waits WaitIfOverQuota in 100 ms steps
+(B_KILL_CAN_INTERRUPT | B_RELATIVE_TIMEOUT) and returns B_INTERRUPTED when new is_fatal_signal_pending() (signal.cpp,
+same default actions as handle_signals()) says a signal will end the team. Second /code-review point (stop and
+debugger signals wait until the fill ends) matches Linux killable waits: Known limit.
+The VM 108 soak of the port alone was stopped before it ran (rolled back, snapshot deleted, released).
+
+## 3-way test x86_64 (VM 108, tn3-108.sh, own snapshot, rolled back; main e8a96502, port 4e2126db, fix 381f5910)
+- truncintr 2 x 30 s on BFS and FAT: main EINTR (BFS 14/0, FAT 1896/2071); port 0; fix 0.
+- truncsigint (one growing ftruncate() to 16 GiB on BFS, caught 500 us timer, dirty writer, SIGINT with the default
+  action after 3 s): port 94.6 s and 107.3 s until the program ended (signal 2); fix 0.28 s and 0.56 s. main: not
+  measurable, the ftruncate() already failed with EINTR before the SIGINT (exit 4). FAT probe (3900 MiB) INVALID in
+  all three (exit 5 = another error at once; scratch disk likely smaller), rerun with a smaller size.
+- stress-ng revio 3 x 20 s on BFS and FAT: main "ftruncate failed" 6/6 runs; port 0/6; fix 0/6.
+- checkfs /boot exit 0 before each kernel; no panic/assert.
