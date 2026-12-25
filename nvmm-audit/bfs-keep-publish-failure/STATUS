@@ -1,0 +1,26 @@
+# BFS InodeAllocator::Keep(): publish_vnode() failure leaks the Inode (draft PR #2134)
+
+Found by bfs-reset (alan-be) 2026-12-22, see IN-PROGRESS. Claimed by nvmm-audit 2026-12-25; the user chose to PORT the R5OS fix.
+
+## Existing work checked (2026-12-25)
+- RenkuOS open + merged PRs: none (#1767 is the mkfs case, merged; pr-watch checked all open PRs: nothing touches Keep()).
+- Haiku, air/OS: same code as RenkuOS main, unfixed.
+- R5OS: fixed in 46982ad9db (PR #5975, a bundle). Ported only the Keep() + fVnodeGone part; Ported-from trailer.
+- Main already checks Keep()'s result in Inode::Create().
+
+## Bug
+Keep() sets fTransaction/fInode to NULL even when publish_vnode() fails, so ~InodeAllocator() does nothing; the Inode stays a listener of the transaction the caller aborts and is never deleted.
+When the VFS cannot create a special node's sub vnode (FIFO on low memory), publish_vnode() frees the vnode itself; the aborted transaction's Inode::RemovedFromTransaction() then put_vnode()s a missing vnode (panic "not found!" on KDEBUG).
+
+## Fix (branch bfs-keep-publish-failure, def6080bbd on main bec45c8f90)
+Keep() returns before clearing; Inode::fVnodeGone (set when get_vnode_removed() no longer finds the vnode); Inode and BPlusTree RemovedFromTransaction() skip put_vnode() when set. 3 files +28 -5.
+fVnodeGone is declared at the end of the class and set in the constructor bodies, clear of the #1718/#1962 initializer lists (bfs-reset told).
+
+## Tests
+TEST ONLY kernel: create_special_sub_node() fails with B_NO_MEMORY for a thread named "bfs failpub" (8caa0179c6). tfp.c: 3 x 20000 failing mkfifo, entries left, normal FIFOs after, used memory vs control; stress-ng; full checkfs. 300 MB disk image.
+- t407 VM 108 x86_64: running.
+- t408 VM 109 32-bit: running.
+- laptop: to follow.
+
+## Reviews
+To do: completeness, ponytail, REVIEW.md, dupcheck.
