@@ -272,3 +272,10 @@ PONYTAIL AUDIT r8 delta (read-only): Map: WriteBackCheckBitmap() -> FlushLog(alr
   - VM 109 x86_gcc2h spinning disk: main 39/28/15 (27 s), r11 18/18/21 (19 s), r10 18/17/18 (18 s); churn main 2 s, r11 4 s, r10 3 s.
   - Verdict: rm -rf has no measurable cost (the single-run 21 vs 66 s on VM 109 was noise: VMs share the host). Churn with frequent fsync is 1.5-2.5x slower on r10 and r11 alike: the durable-fsync cost the PR body already states (every fsync writes the log); r11 adds nothing over r10.
   NEXT: r11 suite (hard resets, reuse2, fulld, grow, soak) on VM 108 + 109, then push r11 with the body updated (loop + prune, the r10x double fault as the reason, timings).
+2026-12-25 r11 SUITE PASSED on VM 108 x86_64 (jr11.sh = jctd4.sh steps on r11 2341b2be9c rebuilt on main e2d39e62de, no probes: bfs-r11c, _WriteTransactionToLog 0x8c; loaded md5 checked; 13:02-13:43, rolled back, snapshot deleted):
+  - Hard resets: 12 resets under stress-ng (filerace, rename, dentry, metamix) on the 4 GiB crash disk, never repaired in between: every round checkfs rc 0, 0 not allocated, 0 already set, UNREADABLE 0 of all names (last: 0 of 9608), COMPLAINTS 0. "Could be freed" climbs to 2006669 by the last round, as in v5 (1958657) and earlier rounds: files deleted while open, the known separate leak stated in the body.
+  - reuse2 (500 synced 4 MiB files, 150 MiB free, hard reset at 2/3/4/6 s while replacing): OLD FILES WITH FOREIGN DATA 0 in 4 of 4; checkfs counters 0.
+  - fulld (nearly full, 240 s): 57551 steps, false no space none, wrong contents 0, checkfs rc 0, counters 0.
+  - grow (BFS_IOCTL_RESIZE into new groups): checkfs -c exit 0 mounted and remounted, counters 0.
+  - soak (filerace, dir, rename, xattr, dentry, metamix, 2x60 s): 12/12 completed, checkfs rc 0, counters 0, UNREADABLE 0, COMPLAINTS 0; unmount rc 0.
+  NEXT: the same on VM 109 (queued), then push r11.
