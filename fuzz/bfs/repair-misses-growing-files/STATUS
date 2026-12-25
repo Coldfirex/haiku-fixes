@@ -219,3 +219,10 @@ To go in the PR text's #1718 note.
   code (it only reports runs); looks pre-existing in main -> t383 (VM 110, serial log) repeats case R with injection for
   main, v3.1, v3.2. If main panics too: new bug, claim it (not yet claimed; not the #1495 used-blocks drift).
   Comment-only amend after the test build: 899f07d69d (NoteChangedRun doc + kernel_interface comment no longer say "frees").
+- 2026-12-24 20:39 t383 (VM 110 x86_64, kernel 04e29732, serial log): tt341 case R with TEST ONLY injection.
+  main+inj (bfs 6d3dab9f, no #2049): PANIC "blocks already set!" in AllocationGroup::Allocate <- _GrowStream <- bfs_write
+  (checkfs output after the repair), same as t382. v31inj (795b55cb): no panic this time, checkfs -c "1 already set".
+  v32inj (2a9b71a9): same panic as main. Serial + previous_syslog kept (lapn/b383). => PRE-EXISTING in main, not caused
+  by #2049. Separate fix: draft #2090 (bfs-check-refresh-groups). Rollback clean.
+  #2049 v3.2 (899f07d69d) is correct for the reviewer's point; case R can't pass on any build until #2090 is in.
+  Plan: push v3.2, reply to 12akakor (user's OK first) with the results and #2090 as the reason R needs it.
