@@ -20,3 +20,12 @@
   hardware). ponytail: Must none; untested 4Kn -> planned (QEMU logical_block_size=4096).
 - v2 45f840f8fd (test build 62a55dcfa4 = same file on bec45c8f90). t421 (VM 110) runs v1 (built before the change): stock panics
   + normal I/O through the check. t422 (VM 109, queued behind perf-scaling) runs v2 with rd-bigbuf. Next: t423 VM 110 v2 + a 4Kn disk.
+- 2026-12-25 t421 VM 110 x86_64 (stock 3596 b661f318; v1 test build e3d7e58d71 built in the VM: ahci.fix c87fa29c, stock
+  2c2e3215, SYMOK, LOADED checked; own 1 GiB sata1 disk). v1: rd-full and READ(16) 256 sectors 400/400 each completed; rd-short,
+  rd-nobuf, wr-short, wr-nobuf, READ(16) at LBA 2^48: 200/200 each refused (cam 0x6 SCSI_REQ_INVALID); READ(16) 65537 sectors:
+  data run error (0x12) from the bus manager, also on stock (never reaches the driver); BFS 300 MiB + 2000 files md5 EQUAL,
+  checkfs 0/0/0 exit 0. Stock: rd-short -> PANIC ASSERT ahci_port.cpp:995; READ(16) at LBA 2^48 -> PANIC "achi: ScsiReadWrite
+  position too large for 48-bit LBA" (a plain panic(), any kernel). Rollback clean (kernel, key, config 7f4caa3c, stopped).
+  Build: "warnings ahci 2" (lines not captured; b421*.sh now print them for t422/t423).
+- Description and commit message corrected: the sector-count case is defensive (bus manager refuses it), the LBA case is the
+  release-kernel panic. Message-only amend 45f840f8fd -> 511e7b2c8f (tree same).
