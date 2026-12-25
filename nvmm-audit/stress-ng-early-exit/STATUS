@@ -165,3 +165,13 @@
   Not checked: blocking device opens (tty) on real hardware.
   REVIEW.md: kernel syscall path = high risk, 2 approvals; size +14 -5, 1 file; revert plan in body; tests x86_64 VM and
   32-bit VM done, laptop t395 pending.
+- 2026-12-25 t397 KDL capture (VM 110, fix kernel, strace stuck on boot 5): all 167 threads belong to listed teams (no team
+  stuck in deletion). strace (team 508) blocks in read_port on its "debugger port" 347 (capacity 10, read_count 0, total
+  1806011 messages). It has 2 memory-reader ports = 2 teams in its map: our command uses -t (trace child teams) and -T,
+  so every forked stressor child is traced; strace quits only when every traced team sent TEAM_DELETED. Kernel:
+  user_debug_team_deleted() sends TEAM_DELETED with write_port_etc(..., B_RELATIVE_TIMEOUT, 0) (THREAD_DELETED too):
+  dropped if the 10-slot port is full -- with -t -T every thread of every traced child has a synchronous syscall
+  message queued, so the port is full under load. Hypothesis: a PRE-EXISTING kernel race (Haiku has the same code), which
+  the #2050 fix only exposes by keeping the FIFO readers busy until the end (on main they often quit early). Ruled out:
+  install_team_debugger vs team_shutdown_team (prepare_debugger_change + team_is_visible under the team lock).
+  t398: stock kernel, more children (--fifo 4 --pipe 4) and the usual run, 10 each under strace -t -T.
