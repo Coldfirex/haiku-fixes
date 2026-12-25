@@ -123,3 +123,8 @@ Same fat binaries as run 1 (base d8ce6654, fix b9fa4e67), kernel 2a59b77b (+ TES
 checkfs -c /boot exit 0 before each run and after the base resets. Both architectures now show the same thing: the stock driver panics within a minute under FAT create churn with memory nearly full, the fixed one does not.
 Evidence: evidence/ff3-109-x86_gcc2-ab.txt.
 Remaining before ready: laptop run 3 (90% memory, queued), the x86_64 soak (running on VM 108), PR.md with revert plan, ready.
+
+## 2026-12-25: laptop run 3 (real hardware, 90% memory): fix passes under real pressure
+Fix package (kernel cfe107d7, bfs 3f5364b6, fat 3f54642c), stress-ng --vm 4 --vm-bytes 90% (total). Lowest free memory 0.99 GB of 32 GB (runs 1-2 never went below 16 GB), so the low-memory path in extendfile() was reached.
+2 runs x 25 min: no panic, no hang; churn dentry 4 + dir 2 + rename 2 + vm 4 passed both runs; 3362 / 3496 cp copies; hang phase revio: run 1 one instance failed with the known end-of-run ftruncate EINTR (stress-ng side, batch item), run 2 2/2 passed. Stock 3596 restored (kernel b661f318), checkfs exit 0 (the same pre-existing 4881290 could-be-freed count as before the runs).
+Evidence: evidence/laptop-x86_64-run3.txt. Remaining: the x86_64 soak (VM 108, running), PR.md + revert plan, ready.
