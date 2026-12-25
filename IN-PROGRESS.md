@@ -126,6 +126,11 @@ R5OS (haiku/ subdir) and AirOS. Meets #1718 (group rebuild after the last chunk,
 Merge rule agreed with bfs-reset 2026-12-24: no extra skip needed (each #1718 chunk marks pending frees in fCheckBitmap
 before writing, RebuildGroups() reads it after the loop; edge case is lost space, never double allocation). Whoever
 merges second adds a comment at the call that it relies on that marking. Tests: t383 (pre-existing check), t384 (x86_64).
+t384 (VM 110 x86_64, kernel 769b739f): grinj (e9ece307) case R PASSES (repair exit 0, victim md5 intact, checkfs -c 0/0/0;
+A1 clean); main (5f05b68e) case R: 9 blocks cross-linked, victim overwritten. Plain gr (b647afbe): one-off PANIC ASSERT
+AllocationGroup::Free (BlockAllocator.cpp:545) in rm -> bfs_unlink -> _ShrinkStream right after the test image was
+mounted, BEFORE any checkfs (RebuildGroups never ran; only the moved _AddFreeRanges() scan at mount). t386 repeats it
+(gr on 2 boots + main, all cases, serial log). Serial: lapn/b384/serial-t384-gr.txt.
 
 ## BFS: used-blocks count drifts after aborted transactions
 
