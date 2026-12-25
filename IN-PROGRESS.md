@@ -135,6 +135,10 @@ t386: the ASSERT repeats on 3 of 3 boots with #2090 alone (case A1, rm of the ch
 Cause: without #2049 the check bitmap marks the growing checkfs output free; the stale groups used to hide that until
 remount, rebuilt groups expose it at once. => #2090 restacked on #2049 (comment + commit message say why). t387
 (VM 110: stack, all cases + injection A1/R) running; 32-bit after.
+t387 (VM 110 x86_64, kernel 45e9a7a4, bfs.st 8a041046 = #2049 v3.2 + #2090): A1 A2 B D H X F G clean, 0 PANIC; stinj
+(1d5c3478) A1 clean and case R PASSES (victim intact, checkfs -c 0/0/0, injection fired). Plain st case R: 8 blocks
+cross-linked as on main -- the output takes the victim's on-disk-free blocks DURING the pass and keeps them (known
+limit of writing to a volume being repaired, not fixable here). Next: 32-bit stack (VM 109), laptop v3.2 + stack.
 
 ## BFS: used-blocks count drifts after aborted transactions
 
