@@ -8,3 +8,15 @@
   Haiku master and R5OS: ASSERT unchanged. air/OS: fixed in 9287b70490 (jmgasper, 2026-09-13, "ahci: prepare ARM64 DMA and
   managed PCI interrupts"), a validation block in ScsiReadWrite that fails with SCSI_REQ_INVALID; file license MIT (Haiku header).
 - 2026-12-25 user: port air/OS's check (adapted), with Ported-from/Ported-from-license trailers. Claimed, branch ahci-rw-length.
+- 2026-12-25 v1 77bb49e24a (air/OS check: fSectorSize/zero/limit/SIZE_MAX/data_length != /lba > max -> SCSI_REQ_INVALID), draft PR #2174.
+  Reviews of v1: /code-review high: (1) exact != refuses a larger raw buffer that a release kernel handled (PRD covers the buffer,
+  the drive moves fewer bytes, sata_request::Finish sets data_resid) -> confirmed, fixed (<); (2) only the start LBA is checked ->
+  past the disk end the drive fails the command (no crash/corruption), a 28-bit-only drive cannot exceed 2^28 sectors: commit
+  message reworded to "starting past". renkuos-code-reviewer: no blockers; normal I/O cannot be refused (scsi_periph sets
+  data_length = numBlocks * blockSize, blockSize = fSectorSize from READ CAPACITY; bounce buffers and emulation keep data_length;
+  ATAPI never reaches ScsiReadWrite; fSectorSize set at INQUIRY before registration); SIZE_MAX works on gcc2; the 4Kn case was a
+  KDEBUG panic on every I/O on main. Nits taken: TRACE on refusal, full Ported-from form, panic()s kept as invariants (said so).
+  Nit left: RWTRACE prints lba*512 (tracing only, pre-existing). Notes: busses/** is REVIEW.md §4 high risk (2 approvals, real
+  hardware). ponytail: Must none; untested 4Kn -> planned (QEMU logical_block_size=4096).
+- v2 45f840f8fd (test build 62a55dcfa4 = same file on bec45c8f90). t421 (VM 110) runs v1 (built before the change): stock panics
+  + normal I/O through the check. t422 (VM 109, queued behind perf-scaling) runs v2 with rd-bigbuf. Next: t423 VM 110 v2 + a 4Kn disk.
