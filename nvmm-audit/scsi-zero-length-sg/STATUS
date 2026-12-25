@@ -1,0 +1,24 @@
+scsi-zero-length-sg: draft PR #2145 "scsi, ata: handle requests without data safely", branch Coldfirex:scsi-zero-length-sg,
+head 572b6e8df3 (a17c994831 ata guard + 572b6e8df3 sg_count) on main bec45c8f90.
+
+Bug (found 2026-12-25 testing #2136, t414 VM 109 32-bit and t415 VM 110 x86_64): raw B_RAW_DEVICE_COMMAND, DATA_IN, no buffer, to a
+virtio-scsi disk panics the kernel: periph_ioctl > scsi_sync_io > scsi_async_io > virtio_scsi ExecuteRequest > FillRequest memcpy from
+NULL with a stale sg_count (0xcc fill on KDEBUG). scsi_alloc_ccb() resets sg_list, never sg_count; only scsi_sync_io() builds an S/G
+list, and only for data_length > 0. Unfixed in RenkuOS (no PR), Haiku, R5OS, air/OS. dupcheck: none.
+
+v1 (93c3486fdf, sg_count = 0 in scsi_async_io() only) was rejected by the renkuos-code-reviewer agent with a traced BLOCKER, confirmed
+by reading the code: on the ATA bus manager, ExecuteReadWrite() never checks sectors against data_length; with sg_count 0,
+ata_adapter/silicon_image_3112 prepare_dma() write no PRD entry but still start the bus master on the old PRD table, so a raw
+READ(10)/WRITE(10) without a buffer DMAs through the previous request's entries (memory corruption instead of a panic). Same on main
+when a CCB's stale sg_count happens to be 0. v2 adds the ata guard first: ExecuteReadWrite() fails such a request with
+SCSI_DATA_RUN_ERR; PrepareDMA() refuses a request without S/G entries.
+
+## Reviews
+- v1: /code-review high: no important findings. renkuos-code-reviewer: BLOCKER (above) -> fixed in v2. Other notes: description
+  claims fixed (only scsi_sync_io builds S/G; autosense skips scsi_async_io but always has data; AHCI was safe).
+- v2 (572b6e8df3): /code-review and renkuos-code-reviewer running.
+
+## Tests
+- t418 VM 110 x86_64 and t419 VM 109 32-bit (queued 12:02): virtio LUN 1 disk + a PIIX3 IDE image via QEMU args (the q35 "ide"
+  disks are on AHCI, so this is the only ATA bus manager disk). Rounds: #2136 main/fix trace; #2145 v2: virtio nodata x200, rawio
+  guard cases (PIIX/AHCI/virtio), BFS data on both disks; v1: one PIIX READ without buffer; stock: virtio nodata (expected panic).
