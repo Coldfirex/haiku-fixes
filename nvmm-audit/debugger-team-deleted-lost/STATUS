@@ -24,3 +24,14 @@ Owner nvmm-audit (alan-be). Branch debugger-team-deleted-lost, ff2c892c31 on mai
 - t400 (VM 110 x86_64): main vs fix; tdel.c (lapn/b400): port full, kill child, read after 1 s -> must arrive;
   "late" read after 7 s -> no message, waitpid fast; 10 strace -t -T fifo4 runs. RUNNING.
 - To do: 32-bit (VM 109), laptop, reviews (completeness, REVIEW.md, ponytail, dupcheck).
+- 2026-12-25 t400 (VM 110 x86_64, v1 ff2c892c31 = 5 s wait in the dying thread; kernels main acb139b3, fix 35a7ac44, 0
+  warnings, user_debug_team_deleted 0x52 -> 0x55 bytes): strace -t -T fifo4: fix 0/10 hangs, main 9/10. BUT tdel on
+  the fix: waitpid() took 5.00 s whenever the port was full (wait_for_child() does wait_for_thread() on the dead
+  main thread, team.cpp "wait until the thread is really gone"), and the message was still lost because tdel reads
+  only after waitpid. => v1 REJECTED: a debugger that is the parent and waits before reading stalls 5 s per exit.
+  (One fix run lost it with 0.00 s: possibly the kill raced the install; tdel now sleeps 100 ms after install.)
+- t401 (VM 109 32-bit, v1; fix aafb9cc8, main c747e7e6): fix strace 0/10, same tdel 5 s stalls. main running.
+- v2 c9346175aa (force-pushed with lease over ff2c892c31): zero-timeout write as before; on B_WOULD_BLOCK a kernel
+  thread "debugger team deleted" delivers it with a 30 s timeout; at most 64 pending (atomic counter), else dropped.
+  #2130 body updated. t402 (VM 110, v2): tdel x5 (1 s), late x2 (7 s, must arrive), never (35 s, none + no
+  delivery thread left), strace fifo4 x10. RUNNING.
