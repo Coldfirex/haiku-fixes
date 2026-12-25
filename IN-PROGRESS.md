@@ -113,7 +113,7 @@ REPRODUCED 2026-12-21 (stock: 7 of 20 crash rounds on both archs, checkfs clean)
 
 ## BFS: allocation groups not rebuilt after checkfs writes its bitmap back
 
-CLAIMED 2026-12-24 by nvmm-audit (alan-be), branch bfs-check-refresh-groups: DRAFT PR #2090, now STACKED on #2049 (155fe37300 on 899f07d69d; v1 on main kept as bfsgr-v1-main = a22e3d8cc0), testing.
+CLAIMED 2026-12-24 by nvmm-audit (alan-be), branch bfs-check-refresh-groups: DRAFT PR #2090, now STACKED on #2049 (rebased 2026-12-24: 82393ec42e on 82945d7802, main e2d39e62de; before: 155fe37300 on 899f07d69d; v1 on main kept as bfsgr-v1-main = a22e3d8cc0), testing.
 CheckVisitor::WriteBackCheckBitmap() writes the check bitmap over the volume's ("TODO: update the
 allocation groups used blocks info"), but the in-memory AllocationGroup info (fFirstFree, fFreeBits,
 largest range) is not rebuilt; BlockAllocator::Reinitialize() is only used by resize. After a repair
