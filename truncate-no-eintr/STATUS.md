@@ -27,4 +27,13 @@ for a non-fatal signal. Fix: useBuffer ? B_CAN_INTERRUPT : B_KILL_CAN_INTERRUPT.
   - base: "ftruncate failed" in 6 of 10 runs (FAT 5/5, BFS 1/5).
   - fix: 0 of 10, all revio passed.
   checkfs /boot exit 0 before each; no panic/assert lines.
-- Queued: 32-bit on VM 109 (tne-109.sh). Still to do: soak, four-tool review, REVIEW.md, dupcheck, PR.md.
+- 2026-12-25 VM 109 32-bit x86_gcc2 (tne-109.sh; own snapshot, rolled back): kernel_x86 + bfs + fat built in the
+  32-bit tree, base 61bd7ea2, fix 291ac071 (same bfs/fat). truncintr 3 x 60 s each:
+  - base: BFS 129/107/0 EINTR; FAT 457/463/2887 EINTR with only 6-15 grows.
+  - fix: 0 EINTR in all 6 runs; BFS 2810-3005 grows, FAT 707-764 grows.
+  stress-ng revio 5 x 20 s each on BFS and FAT:
+  - base: "ftruncate failed" in 4 of 10 runs (FAT 3/5, BFS 1/5).
+  - fix: 0 of 10, all passed.
+  checkfs /boot exit 0 before each; no panic/assert lines.
+- Queued: x86_64 soak on VM 108 (tns-108.sh, fix only, 4 x 12 min revio/hdd/fallocate/dentry/iomix on BFS + FAT
+  with vm pressure). Still to do: four-tool review, REVIEW.md, dupcheck, PR.md.
