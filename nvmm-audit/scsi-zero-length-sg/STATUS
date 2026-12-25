@@ -38,3 +38,10 @@ SCSI_DATA_RUN_ERR; PrepareDMA() refuses a request without S/G entries.
   disk: never completed (rawio stuck past the 60 s limit, no panic, no ATA error in the serial log), i.e. DMA started on a PRD table
   with no valid entry for this request. v3 (t418): the same command refused at once with SCSI_DATA_RUN_ERR, 200/200. Confirms the
   reviewer's v1 blocker and that the ata guard is needed. Rollback clean, image freed, VM 110 stopped and released.
+- 2026-12-25 t419 VM 109 32-bit x86_gcc2h (stock 3596 0433ef4d; built in the VM: scsi.zl2 81df0c3e = scsi.v1, ata.zl2 0f6e742b; stock
+  scsi a17467cd, ata 7a698d92; SYMOK, LOADED checked per round): same as t418. v3: virtio nodata x200 survived; PIIX rd-nobuf,
+  wr-nobuf, rd-short 200/200 each SCSI_DATA_RUN_ERR, rd-full 400/400; virtio rd-nobuf/rd-short data run error, rd-full 50/50; BFS on
+  virtio LUN 1 and PIIX: md5 EQUAL, checkfs 0/0/0 exit 0. Stock AHCI rd-short: the same ASSERT panic (ahci_port.cpp:995). v1 and
+  stock-virtio rounds invalid as in t418 (v1 covered by t420). Rollback clean.
+- Real hardware: not run. The laptop's disks are NVMe and USB (nvme_disk, usb_disk), which do not use the scsi or ata bus manager;
+  a SATA/IDE machine would need the user.
