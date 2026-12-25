@@ -65,3 +65,32 @@ checkfs -c /boot exit 0 before every run and after both base resets; panic lines
 The revio failures (fix1 hang phase, and revio-ts in both fix runs) are all 'ftruncate failed ... (Interrupted system call)' with both instances in the same second as the run's end (revio-ts 00:23:37 -> 00:25:37, failures stamped 00:25:37): the end-of-run SIGALRM, tracked separately in IN-PROGRESS ("stress-ng revio: ftruncate() fails with EINTR"), on base kernels too, not this fix.
 Evidence: evidence/ff-108-x86_64-ab.txt (the whole run log incl. per-50-s samples), base panics in evidence/dir-null-panic-108-x86_64-*.txt.
 Next: 32-bit A/B on VM 109 (x86_gcc2 + x86), soak, completeness review, REVIEW.md, ponytail audit, PR.md with revert plan, then gh pr ready 2056.
+
+## 2026-12-24: completeness review (branch 6c04ab423b)
+- Callers: vn_fsync_buf() has one caller, extendfile() (msdosfs_fat.c:1108), reached for regular files (file cache) and directories (createde(), no file cache). Both cases are handled: NULL v_cache returns 0, a regular file is synced.
+- Sibling: bwrite() (vfs_bio.c:505) already syncs a file this way (v_sync = true around file_cache_sync()), with the caller holding the node lock; the fix uses the same pattern.
+- Busy pages: file_cache_sync() -> VMCache::WriteModified() -> vm_page_write_modified_page_range(), which skips busy pages (vm_page_writer.cpp:937 `if (page->busy || ...) page = NULL`). The page writer marks its pages busy and drops the cache lock before its I/O, so the sync can't wait for the page writer's node-lock wait.
+- v_sync = true during the sync makes a concurrent dosfs_io() return B_UNSUPPORTED (kernel_interface.cpp:1079), so the file cache falls back to synchronous writes; same as bwrite().
+- Error path: the return value of file_cache_sync() becomes a POSIX error, and extendfile() ignores it, as it ignored the old one; no lock or reference taken.
+- 32/64-bit: no width-dependent code. Style: the doc comment was rewrapped to 80 columns (tabs as 4); comment-only amend d593ad6180 -> 6c04ab423b, force-pushed with a lease. The tested binaries (0c1855e4f0) are the same code. Comments and commit message match the code.
+- FreeBSD: vn_fsync_buf() there flushes bufs (writes them), it does not drop them, so writing back is closer to the original meaning than dropping the cache was.
+
+## 2026-12-24: REVIEW.md pass (RenkuOS/PlanAndGovernance REVIEW.md, fetched today)
+- §1 intake: Signed-off-by and Assisted-by on the commit; no foreign code (§1.3 n/a); the draft PR needs its final "How this was tested" (§1.4) and a short summary (§1.5) when it is marked ready.
+- §2 size: +16/-11 in one file, normal review.
+- §3/§4 class: FS write path = high-risk: 2 approvals, real hardware + stress run + revert plan. Stress: VM 108 A/B done, VM 109 32-bit queued. REAL HARDWARE STILL NEEDED: laptop FAT USB run (fat add-on only, built on a VM; no jam on the laptop) before ready. Revert plan: a single-commit revert brings back the deadlock and the directory panic, no on-disk format change.
+- Tier 1: x86_64 tested; x86_gcc2 queued on VM 109 (CI builds x86_gcc2h).
+- §9: 1 error paths ok (no locks taken); 2 locks: removes a wait for busy pages under the node lock, no new lock; 3 teardown n/a; 4 lifetimes: no refs; 5 untrusted input n/a; 6 widths n/a; 7 endianness n/a; 8 ABI none; 9 idiom = same as bwrite(); 10 testing: reproducer (churn panics base 2/2, passes fix 2/2) in STATUS.
+Result: no blocker; ready once the 32-bit run, the real-hardware run and a soak are done.
+
+## 2026-12-24: ponytail audit (fat-fsync-buf-no-wait 6c04ab423b)
+What this repo does: RenkuOS FAT driver (a FreeBSD msdosfs port on Haiku's file and block caches); the change is in the low-memory path of extendfile(). Load assumed: FAT volumes on USB sticks and SD cards, written while memory is nearly full; many files and directories created at once.
+Must: none.
+Should:
+1. fat/bsd/kern/vfs_vnops.c:95-110. What: the sync writes all modified pages of the file, not only the newly extended part. Problem: with a big dirty file, extendfile() under memory pressure can write a lot with the node lock held, so other users of that file wait (no deadlock; the old code dropped the whole cache, which was worse). Fix: none needed now; a range sync (file_cache_sync has no range form) would be a larger change. If we skip it: latency spikes on one file under memory pressure, as before.
+Nice to have:
+2. msdosfs_fat.c:1106-1108. What: the call is made after every cluster when memory is severe. Problem: repeated syncs during a big append. Fix: rate-limit per call of extendfile(). If we skip it: extra writes only while memory is severe.
+3. No in-tree test (a FAT churn + memory-pressure test needs a scratch disk); evidence lives in STATUS.
+Verdict: ready once the tests above are done; the change is the smallest one that removes both the deadlock and the NULL panic.
+Lean: -0 lines (nothing removable; the NULL check and one changed call are the whole fix).
+Not checked: SD card hardware, other low-memory callers in the msdosfs port (none call vn_fsync_buf()), FAT with MNT_SYNCHRONOUS.
