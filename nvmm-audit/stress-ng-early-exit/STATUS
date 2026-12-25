@@ -140,3 +140,4 @@
   -> it never sees the writer leave). Current fix 7dc8335624 moves the snapshot before the wait; t377 (functional) and
   t385 (laptop, current fix 8674476e vs main 27d2ef25, 30 boots each under strace, ps of hung runs kept) queued.
   #2050 stays draft until t385 shows no hangs.
+- 2026-12-24 20:48 t377 (laptop, real hardware, current fix kernel 8674476e loaded): fifoeintr checks 2-5 OK (3/3), eof test all ok (7 cases incl. poll-before-writer and HUP-after-writer), stress-ng fifo/pipe and poll pass, 0 PANIC. Checks 1 and 6 FAIL as expected (ignored-signal EINTR / SA_RESTART: #1868 and #2076, not in this branch). Stock restored. t385 (30 boots under strace) running next.
