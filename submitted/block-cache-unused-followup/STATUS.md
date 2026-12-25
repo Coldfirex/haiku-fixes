@@ -16,3 +16,13 @@ Reading: the big "skipped dirty" counts come and go with the run on both kernels
 Finding for (2): a single _GetUnusedBlock() call can walk past 8333 dirty unused blocks (base2, and ff-108 with the follow-up), and 24-35 calls found nothing reusable. That is the low-memory walk cost the follow-up was to measure; neither kernel changes it.
 Evidence: evidence/bf2-108-x86_64-ab.txt.
 Next: decide what #2054 should claim. (1) is correct and harmless but unmeasurable on these workloads; the measured cost (2) is the bigger item and would need its own change (e.g. skip the dirty run in _GetUnusedBlock()). Then 32-bit, soak, reviews.
+
+## 2026-12-25: the dirty walk is much worse on 32-bit (VM 109 x86_gcc2, ff-109 runs, follow-up in all kernels)
+| run | get calls | skipped dirty | max (found only) | null (walked all, found nothing) | cp copies |
+|---|---|---|---|---|---|
+| base1 | 118532 | 13684747 | 1280 | 8223 | 337 |
+| base2 | 93843 | 20427034 | 6345 | 6353 | 345 |
+| fix1 | 369787 | 21091664 | 2123 | 11879 | 26 |
+| fix2 | 195040 | 35279059 | 6954 | 14033 | 323 |
+On 32-bit the block cache is in a low-resource state much of the time (kernel address space), so every NewBlock() walks the unused list; with FAT metadata churn it holds 13-35 M dirty-block skips per run, under the cache lock. Counter gap: "max" was only updated when a block was found, so the null walks (whole list) were not measured; fixed in the TEST ONLY commit for the reruns (bf3-108 x86_64 timing, ff3-109 32-bit timing).
+Candidate fix (for #2054 or its own PR, after the timing): bound the walk in the low-resource NewBlock() path (fall back to allocating) and keep the full walk only for the allocation-failure retry; or keep dirty unused blocks off the list _GetUnusedBlock() walks.
