@@ -111,6 +111,19 @@ logged; it does not order new data before the allocating transaction.
 The reuse itself was confirmed byte for byte on 2026-12-15: see upstream-notes/bfs-crash-reused-freed-blocks.md.
 REPRODUCED 2026-12-21 (stock: 7 of 20 crash rounds on both archs, checkfs clean). PARKED 2026-12-21: two fixes were written and tested (ext4-style ordered data, XFS-style size-follows-data); both stop it, both cost too much (fix A: rewrite/delete load -44 %; option B: small-file create/copy +31 % on a USB hard disk). Likely needs a larger redesign (delayed allocation). All in bfs-stale-data-crash/STATUS. Owner: bfs-reset.
 
+## BFS: allocation groups not rebuilt after checkfs writes its bitmap back
+
+CLAIMED 2026-12-24 by nvmm-audit (alan-be), branch bfs-check-refresh-groups (no code yet).
+CheckVisitor::WriteBackCheckBitmap() writes the check bitmap over the volume's ("TODO: update the
+allocation groups used blocks info"), but the in-memory AllocationGroup info (fFirstFree, fFreeBits,
+largest range) is not rebuilt; BlockAllocator::Reinitialize() is only used by resize. After a repair
+that marks missing blocks in use, the next allocation can be given them: cross-linked files on release
+builds, KDEBUG "PANIC: blocks already set!" in AllocationGroup::Allocate (VM 109 32-bit, 2026-12-24,
+checkfs's own printf after the repair; serial log kept). Found by the #2049 review test (tt341 case R).
+Pre-existing check in progress: t383 (VM 110, main + test-only injection). Checked: bfs-reset's #1718 r9,
+#2010 r2, #2073 r2 don't touch it; no open RenkuOS PR found. To check before the fix: Haiku master,
+R5OS, AirOS. Meets #1718 (group rebuild after the last chunk, must not count pending frees as free).
+
 ## BFS: used-blocks count drifts after aborted transactions
 
 Seen in full-disk soaks, stock included: mount reports "volume reports N
