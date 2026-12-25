@@ -33,3 +33,8 @@ SCSI_DATA_RUN_ERR; PrepareDMA() refuses a request without S/G entries.
   512" (AHCIPort::ScsiReadWrite < scsi_sync_io < periph_ioctl), on main, not this PR. INVALID rounds: v1 (package built from the
   newest installed haiku package, so it carried ata.zl2: refused, proves nothing) -> rerun t420 with the original stock package;
   stock virtio nodata (stock 3596 predates #1613, no LUN 1 disk; the main-code panic is t414/t415). Rollback clean, image freed.
+- 2026-12-25 t420 VM 110 x86_64 (v1 rerun; test packages now built from the saved original stock haiku package): old one-commit
+  #2145 (scsi 6e625561) with STOCK ata 6d1e5103 (LOADED, md5 checked). Raw READ(10) of 8 sectors, DATA_IN, no buffer, on the PIIX
+  disk: never completed (rawio stuck past the 60 s limit, no panic, no ATA error in the serial log), i.e. DMA started on a PRD table
+  with no valid entry for this request. v3 (t418): the same command refused at once with SCSI_DATA_RUN_ERR, 200/200. Confirms the
+  reviewer's v1 blocker and that the ata guard is needed. Rollback clean, image freed, VM 110 stopped and released.
