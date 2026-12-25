@@ -1,0 +1,534 @@
+== base1: checkfs -c /boot before
+        332501 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1060454 blocks could be freed
+
+	files		301165
+	directories	28591
+	attributes	1672
+	attr. dirs	1026
+	indices		47
+
+	direct block runs		327346 (12.19 GiB)
+	indirect block runs		774 (in 77 array blocks, 6.60 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== base1: start 02:42:30 kernel 2a59b77b
+base1: panic after 1 min
+base1 ssh: connect to host <lan> port 22: Connection timed out
+base1: PANIC, vnode 
+
+IPv4::getsockopt(): get unknown option: 1
+dosfs_initialize(21, , 'UTS', '<NULL>', 4294967296)
+ahci: ahci_ioctl, cookie 0x820b2400
+ahci: sg_memcpy phyAddr 0x20256394, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20256298, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20256434, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20256298, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20256434, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+dosfs: device geometry: 1 heads, 1 cylinders, 8388608 sectors/track, 512 bytes/sector
+dosfs Warning: couldn't get partition information
+dosfs: size = 4294967296 bytes (8388608 sectors), 4194304 KB, 4096 MB, 4 GB
+dosfs: sector size = 512 bytes
+ahci: ahci_ioctl, cookie 0x820b2400
+dosfs: fatbits = 32, clustersize = 4096
+dosfs: FAT size is 8184 sectors
+dosfs: disk label: [ U T S                 ]
+dosfs: Writing FAT
+dosfs: Writing boot block
+dosfs: Writing first FAT sector
+dosfs: Writing boot info
+dosfs: Writing root directory
+identify(29, 0xdfd4d2a8)
+raw_command: 
+ahci: AHCIPort::ScsiExecuteRequest port 0 unsupported request opcode 0x43
+ahci: sg_memcpy phyAddr 0x20262494, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20262398, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20262534, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20262398, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20262534, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+slab memory manager: created area 0xe2801000 (37140)
+bcstat: unused written 0 freed 0, get calls 88038 skipped dirty 5137614 max 3205 null 3206 get us 303077 max us 396
+slab memory manager: created area 0xc9001000 (38588)
+bcstat: unused written 0 freed 0, get calls 92663 skipped dirty 12411654 max 4790 null 4814 get us 347360 max us 799
+slab memory manager: created area 0xc9801000 (38589)
+vm_page_fault: vm_soft_fault returned error 'Bad address' on fault at 0x0, ip 0x80056b3a, write 0, kernel, exec 0, thread 443
+PANIC: vm_page_fault: unhandled page fault in kernel space at 0x0, ip 0x80056b3a
+
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 443 "stress-ng" running on CPU 0
+stack trace for thread 443 "stress-ng"
+    kernel stack: 0xddf22000 to 0xddf26000
+      user stack: 0x72355000 to 0x76355000
+frame               caller     <image>:function + offset
+ 0 ddf2573c (+  32) 8017d51f   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 ddf25748 (+  12) 8016a262   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 ddf25778 (+  48) 800b8970   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 ddf257c8 (+  80) 800b9f97   <kernel_x86> kernel_debugger_loop(char const*: 0x0 "<NULL>", char const*: 0x80201800 "XÚ›¸LÅ", char*: 0xddf25818, int32: -2146720794) + 0x1a7
+ 4 ddf25818 (+  80) 800ba2df   <kernel_x86> kernel_debugger_internal(char const*: 0x0 "<NULL>", char const*: 0x823a0040 "ÃÃÃ", char*: 0xddf25838, int32: -2146720186) + 0x5f
+ 5 ddf25838 (+  32) 800ba65a   <kernel_x86> panic + 0x2a
+ 6 ddf258e8 (+ 176) 8014a8b3   <kernel_x86> vm_page_fault(uint32: 0x0 (0), uint32: 0x80056b3a, false, false, false, unsigned long*: 0xddf2592c) + 0x303
+ 7 ddf25948 (+  96) 8017ed46   <kernel_x86> x86_page_fault_exception + 0x126
+ 8 ddf25954 (+  12) 8016dd9c   <kernel_x86> intr_bottom + 0x3c
+kernel iframe at 0xddf25954 (end = 0xddf259a4)
+ eax 0x0           ebx 0xde8a685c     ecx 0xdfe83d50  edx 0x0
+ esi 0xdfe83d50    edi 0xc8a07000     ebp 0xddf259bc  esp 0xddf25988
+ eip 0x80056b3a eflags 0x10282   
+ vector: 0xe, error code: 0x0
+ 9 ddf259bc (+ 104) 80056b3a   <kernel_x86> file_cache_disable + 0x0a
+10 ddf259ec (+  48) de88abb0   </boot/system/add-ons/kernel/file_systems/fat> vn_fsync_buf + 0x50
+11 ddf25a4c (+  96) de8870a8   </boot/system/add-ons/kernel/file_systems/fat> extendfile + 0x228
+12 ddf25aec (+ 160) de8881e5   </boot/system/add-ons/kernel/file_systems/fat> createde + 0x45
+13 ddf25c2c (+ 320) de89326b   </boot/system/add-ons/kernel/file_systems/fat> dosfs_create(fs_volume*: 0xdff41ab0, fs_vnode*: 0xee617178, char const*: 0xddf25df4 "stress-ng-dentry-443-3-126", int32: 770, int32: 384, void**: 0xddf25c8c, long long*: 0xddf25c94) + 0x31b
+14 ddf25dbc (+ 400) 80114693   <kernel_x86> file_create_vnode(vnode*: 0x180, char const*: 0x0 "<NULL>", int32: 2, int32: 2, false) + 0x213
+15 ddf25f0c (+ 336) 80117d72   <kernel_x86> file_create(int32: 384, char*: NULL, int32: 63, int32: 63, true) + 0x62
+16 ddf25f4c (+  64) 8011e266   <kernel_x86> _user_open + 0x86
+17 ddf25fa8 (+  92) 8016df95   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0xddf25fa8 (end = 0xddf26000)
+ eax 0x72          ebx 0xac1378       ecx 0x7635313c  edx 0x7b7b3114
+ esi 0x7635361c    edi 0x198d10       ebp 0x76353158  esp 0xddf25fdc
+ eip 0x7b7b3114 eflags 0x202     user esp 0x7635313c
+ vector: 0x63, error code: 0x0
+18 76353158 (+   0) 7b7b3114   <commpage> commpage_syscall + 0x04
+19 76353a38 (+2272) 00f12628   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x3f758
+20 76353b08 (+ 208) 0103d98b   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xcdb
+21 76353fd8 (+1232) 00eb0edf   </boot/system/bin/stress-ng> main + 0x2f3f
+22 76354008 (+  48) 00eb12f0   </boot/system/bin/stress-ng> _start + 0x40
+23 76354048 (+  64) 01ca7fa0   38060:runtime_loader_seg0rx@0x01c8f000 + 0x18fa0
+24 00000000 (+   0) 7b7b3258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt
+stack trace for thread 443 "stress-ng"
+    kernel stack: 0xddf22000 to 0xddf26000
+      user stack: 0x72355000 to 0x76355000
+frame               caller     <image>:function + offset
+ 0 ddf2552c (+  32) 800bb577   <kernel_x86> invoke_command_trampoline(void*: 0xddf25590) + 0x17
+ 1 ddf25538 (+  12) 8016a262   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 ddf25568 (+  48) 800b8970   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 ddf255b8 (+  80) 800bb7a2   <kernel_x86> invoke_debugger_command + 0xe2
+ 4 ddf255f8 (+  64) 800bb91a   <kernel_x86> invoke_pipe_segment(debugger_command_pipe*: 0xddf256dc, int32: 0, char*: 0x85d100) + 0xea
+ 5 ddf25628 (+  48) 800bba1b   <kernel_x86> invoke_debugger_command_pipe + 0x8b
+ 6 ddf25668 (+  64) 800bdb3e   <kernel_x86> ExpressionParser<0xddf256d4>::_ParseCommandPipe(int&: 0xddf256d0) + 0x1ae
+ 7 ddf256a8 (+  64) 800bf0eb   <kernel_x86> ExpressionParser<0xddf256d4>::EvaluateCommand(char const*: 0x801fcb80 "bt", int&: 0xddf256d0) + 0x2db
+ 8 ddf25778 (+ 208) 800bf897   <kernel_x86> evaluate_debug_command + 0x127
+ 9 ddf257c8 (+  80) 800ba034   <kernel_x86> kernel_debugger_loop(char const*: 0x0 "<NULL>", char const*: 0x80201800 "XÚ›¸LÅ", char*: 0xddf25818, int32: -2146720794) + 0x244
+10 ddf25818 (+  80) 800ba2df   <kernel_x86> kernel_debugger_internal(char const*: 0x0 "<NULL>", char const*: 0x823a0040 "ÃÃÃ", char*: 0xddf25838, int32: -2146720186) + 0x5f
+11 ddf25838 (+  32) 800ba65a   <kernel_x86> panic + 0x2a
+12 ddf258e8 (+ 176) 8014a8b3   <kernel_x86> vm_page_fault(uint32: 0x0 (0), uint32: 0x80056b3a, false, false, false, unsigned long*: 0xddf2592c) + 0x303
+13 ddf25948 (+  96) 8017ed46   <kernel_x86> x86_page_fault_exception + 0x126
+14 ddf25954 (+  12) 8016dd9c   <kernel_x86> intr_bottom + 0x3c
+kernel iframe at 0xddf25954 (end = 0xddf259a4)
+ eax 0x0           ebx 0xde8a685c     ecx 0xdfe83d50  edx 0x0
+ esi 0xdfe83d50    edi 0xc8a07000     ebp 0xddf259bc  esp 0xddf25988
+ eip 0x80056b3a eflags 0x10282   
+ vector: 0xe, error code: 0x0
+15 ddf259bc (+ 104) 80056b3a   <kernel_x86> file_cache_disable + 0x0a
+16 ddf259ec (+  48) de88abb0   </boot/system/add-ons/kernel/file_systems/fat> vn_fsync_buf + 0x50
+17 ddf25a4c (+  96) de8870a8   </boot/system/add-ons/kernel/file_systems/fat> extendfile + 0x228
+18 ddf25aec (+ 160) de8881e5   </boot/system/add-ons/kernel/file_systems/fat> createde + 0x45
+19 ddf25c2c (+ 320) de89326b   </boot/system/add-ons/kernel/file_systems/fat> dosfs_create(fs_volume*: 0xdff41ab0, fs_vnode*: 0xee617178, char const*: 0xddf25df4 "stress-ng-dentry-443-3-126", int32: 770, int32: 384, void**: 0xddf25c8c, long long*: 0xddf25c94) + 0x31b
+20 ddf25dbc (+ 400) 80114693   <kernel_x86> file_create_vnode(vnode*: 0x180, char const*: 0x0 "<NULL>", int32: 2, int32: 2, false) + 0x213
+21 ddf25f0c (+ 336) 80117d72   <kernel_x86> file_create(int32: 384, char*: NULL, int32: 63, int32: 63, true) + 0x62
+22 ddf25f4c (+  64) 8011e266   <kernel_x86> _user_open + 0x86
+23 ddf25fa8 (+  92) 8016df95   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0xddf25fa8 (end = 0xddf26000)
+ eax 0x72          ebx 0xac1378       ecx 0x7635313c  edx 0x7b7b3114
+ esi 0x7635361c    edi 0x198d10       ebp 0x76353158  esp 0xddf25fdc
+ eip 0x7b7b3114 eflags 0x202     user esp 0x7635313c
+ vector: 0x63, error code: 0x0
+24 76353158 (+   0) 7b7b3114   <commpage> commpage_syscall + 0x04
+25 76353a38 (+2272) 00f12628   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x3f758
+26 76353b08 (+ 208) 0103d98b   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xcdb
+27 76353fd8 (+1232) 00eb0edf   </boot/system/bin/stress-ng> main + 0x2f3f
+28 76354008 (+  48) 00eb12f0   </boot/system/bin/stress-ng> _start + 0x40
+29 76354048 (+  64) 01ca7fa0   38060:runtime_loader_seg0rx@0x01c8f000 + 0x18fa0
+30 00000000 (+   0) 7b7b3258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+== base1: logs and checkfs -c /boot after the reset
+kernel 2a59b77b
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate15UninitializeJob
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate13InitializeJob
+== churn 02:42:33, memory: 3745488896 bytes free (used/max 547205120 / 4292694016);
+   bcstat: unused written 0 freed 0, get calls 88038 skipped dirty 5137614 max 3205 null 3206 get us 303077 max us 396
+tail: cannot open '/boot/home/uts-*-samples.log' for reading: No such file or directory
+        332504 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1060454 blocks could be freed
+
+	files		301168
+	directories	28591
+	attributes	1672
+	attr. dirs	1026
+	indices		47
+
+	direct block runs		327349 (12.19 GiB)
+	indirect block runs		774 (in 77 array blocks, 6.60 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== base2: checkfs -c /boot before
+        332504 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1060454 blocks could be freed
+
+	files		301168
+	directories	28591
+	attributes	1672
+	attr. dirs	1026
+	indices		47
+
+	direct block runs		327349 (12.19 GiB)
+	indirect block runs		775 (in 77 array blocks, 6.60 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== base2: start 02:47:58 kernel 2a59b77b
+base2: panic after 1 min
+base2 ssh: connect to host <lan> port 22: Connection timed out
+base2: PANIC, vnode 
+
+IPv4::getsockopt(): get unknown option: 1
+bfs: Removing stale index entry of inode 1048675
+bfs: Removing stale index entry of inode 1048675
+bfs: Removing stale index entry of inode 1048676
+bfs: Removing stale index entry of inode 1048676
+bfs: Removing stale index entry of inode 1048674
+bfs: Removing stale index entry of inode 1048674
+dosfs_initialize(21, , 'UTS', '<NULL>', 4294967296)
+ahci: ahci_ioctl, cookie 0x820b2400
+ahci: sg_memcpy phyAddr 0x20631394, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20631298, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20631434, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20631298, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x20631434, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+dosfs: device geometry: 1 heads, 1 cylinders, 8388608 sectors/track, 512 bytes/sector
+dosfs Warning: couldn't get partition information
+dosfs: size = 4294967296 bytes (8388608 sectors), 4194304 KB, 4096 MB, 4 GB
+dosfs: sector size = 512 bytes
+ahci: ahci_ioctl, cookie 0x820b2400
+dosfs: fatbits = 32, clustersize = 4096
+dosfs: FAT size is 8184 sectors
+dosfs: disk label: [ U T S                 ]
+dosfs: Writing FAT
+dosfs: Writing boot block
+dosfs: Writing first FAT sector
+dosfs: Writing boot info
+dosfs: Writing root directory
+identify(29, 0xdfd4d950)
+raw_command: 
+ahci: AHCIPort::ScsiExecuteRequest port 0 unsupported request opcode 0x43
+ahci: sg_memcpy phyAddr 0x205fd494, size 32
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x205fd398, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x205fd534, size 8
+vpd_page_get: 
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x205fd398, size 7
+vpd_page_inquiry: 
+ahci: sg_memcpy phyAddr 0x205fd534, size 64
+periph_check_capacity: TRIM: Setting trim support to UNMAP
+slab memory manager: created area 0xe2801000 (36719)
+bcstat: unused written 0 freed 0, get calls 98210 skipped dirty 18468002 max 6077 null 6078 get us 297249 max us 1966
+slab memory manager: created area 0xc9801000 (38167)
+slab memory manager: created area 0xca001000 (38168)
+low resource address space: note -> warning
+vm_page_fault: vm_soft_fault returned error 'Bad address' on fault at 0x0, ip 0x80056b3a, write 0, kernel, exec 0, thread 438
+PANIC: vm_page_fault: unhandled page fault in kernel space at 0x0, ip 0x80056b3a
+
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 438 "stress-ng" running on CPU 1
+stack trace for thread 438 "stress-ng"
+    kernel stack: 0xddd9b000 to 0xddd9f000
+      user stack: 0x72a5e000 to 0x76a5e000
+frame               caller     <image>:function + offset
+ 0 ddd9e8ac (+  32) 8017d51f   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 ddd9e8b8 (+  12) 8016a262   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 ddd9e8e8 (+  48) 800b8970   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 ddd9e938 (+  80) 800b9f97   <kernel_x86> kernel_debugger_loop(char const*: 0x1 "<???>", char const*: 0x80201804 "àÈŸ›", char*: 0xddd9e988, int32: -2146720794) + 0x1a7
+ 4 ddd9e988 (+  80) 800ba2df   <kernel_x86> kernel_debugger_internal(char const*: 0x1 "<???>", char const*: 0x82082000 "x	Ä", char*: 0xddd9e9a8, int32: -2146720186) + 0x5f
+ 5 ddd9e9a8 (+  32) 800ba65a   <kernel_x86> panic + 0x2a
+ 6 ddd9ea58 (+ 176) 8014a8b3   <kernel_x86> vm_page_fault(uint32: 0x0 (0), uint32: 0x80056b3a, false, false, false, unsigned long*: 0xddd9ea9c) + 0x303
+ 7 ddd9eab8 (+  96) 8017ed46   <kernel_x86> x86_page_fault_exception + 0x126
+ 8 ddd9eac4 (+  12) 8016dd9c   <kernel_x86> intr_bottom + 0x3c
+kernel iframe at 0xddd9eac4 (end = 0xddd9eb14)
+ eax 0x0           ebx 0xde8a685c     ecx 0xdfc87590  edx 0x0
+ esi 0xdfc87590    edi 0xc9224000     ebp 0xddd9eb2c  esp 0xddd9eaf8
+ eip 0x80056b3a eflags 0x10286   
+ vector: 0xe, error code: 0x0
+ 9 ddd9eb2c (+ 104) 80056b3a   <kernel_x86> file_cache_disable + 0x0a
+10 ddd9eb5c (+  48) de88abb0   </boot/system/add-ons/kernel/file_systems/fat> vn_fsync_buf + 0x50
+11 ddd9ebbc (+  96) de8870a8   </boot/system/add-ons/kernel/file_systems/fat> extendfile + 0x228
+12 ddd9ec5c (+ 160) de8881e5   </boot/system/add-ons/kernel/file_systems/fat> createde + 0x45
+13 ddd9ed9c (+ 320) de89123d   </boot/system/add-ons/kernel/file_systems/fat> dosfs_mkdir(fs_volume*: 0xeea134d0, fs_vnode*: 0xc8d68878, char const*: 0xddd9edf4 "stress-ng-dir-438-0-63", int32: 384) + 0x5cd
+14 ddd9edcc (+  48) 801137dd   <kernel_x86> dir_create_vnode(vnode*: 0x80006003, char const*: 0xc8d68878 "êu»ﬂ mäﬁ¿à÷»0à÷»hÃQ«", int32: -572920036) + 0x1d
+15 ddd9ef0c (+ 320) 80117cc7   <kernel_x86> dir_create(int32: 0, char*: 0x76a5c2e6, int32: 1024, true) + 0x77
+16 ddd9ef4c (+  64) 8011e9c6   <kernel_x86> _user_create_dir + 0x76
+17 ddd9efa8 (+  92) 8016df95   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0xddd9efa8 (end = 0xddd9f000)
+ eax 0x7b          ebx 0x1c54378      ecx 0x76a5be0c  edx 0x7a8d2114
+ esi 0xffffff9c    edi 0x139054       ebp 0x76a5be28  esp 0xddd9efdc
+ eip 0x7a8d2114 eflags 0x202     user esp 0x76a5be0c
+ vector: 0x63, error code: 0x0
+18 76a5be28 (+   0) 7a8d2114   <commpage> commpage_syscall + 0x04
+19 76a5be48 (+  32) 01c16061   </boot/system/lib/x86/libroot.so> mkdir + 0x21
+20 76a5cb88 (+3392) 00e6e771   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x408a1
+21 76a5cc58 (+ 208) 00f9898b   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xcdb
+22 76a5d128 (+1232) 00e0bedf   </boot/system/bin/stress-ng> main + 0x2f3f
+23 76a5d158 (+  48) 00e0c2f0   </boot/system/bin/stress-ng> _start + 0x40
+24 76a5d198 (+  64) 01e36fa0   37751:runtime_loader_seg0rx@0x01e1e000 + 0x18fa0
+25 00000000 (+   0) 7a8d2258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt
+stack trace for thread 438 "stress-ng"
+    kernel stack: 0xddd9b000 to 0xddd9f000
+      user stack: 0x72a5e000 to 0x76a5e000
+frame               caller     <image>:function + offset
+ 0 ddd9e69c (+  32) 800bb577   <kernel_x86> invoke_command_trampoline(void*: 0xddd9e700) + 0x17
+ 1 ddd9e6a8 (+  12) 8016a262   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 ddd9e6d8 (+  48) 800b8970   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 ddd9e728 (+  80) 800bb7a2   <kernel_x86> invoke_debugger_command + 0xe2
+ 4 ddd9e768 (+  64) 800bb91a   <kernel_x86> invoke_pipe_segment(debugger_command_pipe*: 0xddd9e84c, int32: 0, char*: 0x85d100) + 0xea
+ 5 ddd9e798 (+  48) 800bba1b   <kernel_x86> invoke_debugger_command_pipe + 0x8b
+ 6 ddd9e7d8 (+  64) 800bdb3e   <kernel_x86> ExpressionParser<0xddd9e844>::_ParseCommandPipe(int&: 0xddd9e840) + 0x1ae
+ 7 ddd9e818 (+  64) 800bf0eb   <kernel_x86> ExpressionParser<0xddd9e844>::EvaluateCommand(char const*: 0x801fcb80 "bt", int&: 0xddd9e840) + 0x2db
+ 8 ddd9e8e8 (+ 208) 800bf897   <kernel_x86> evaluate_debug_command + 0x127
+ 9 ddd9e938 (+  80) 800ba034   <kernel_x86> kernel_debugger_loop(char const*: 0x1 "<???>", char const*: 0x80201804 "àÈŸ›", char*: 0xddd9e988, int32: -2146720794) + 0x244
+10 ddd9e988 (+  80) 800ba2df   <kernel_x86> kernel_debugger_internal(char const*: 0x1 "<???>", char const*: 0x82082000 "x	Ä", char*: 0xddd9e9a8, int32: -2146720186) + 0x5f
+11 ddd9e9a8 (+  32) 800ba65a   <kernel_x86> panic + 0x2a
+12 ddd9ea58 (+ 176) 8014a8b3   <kernel_x86> vm_page_fault(uint32: 0x0 (0), uint32: 0x80056b3a, false, false, false, unsigned long*: 0xddd9ea9c) + 0x303
+13 ddd9eab8 (+  96) 8017ed46   <kernel_x86> x86_page_fault_exception + 0x126
+14 ddd9eac4 (+  12) 8016dd9c   <kernel_x86> intr_bottom + 0x3c
+kernel iframe at 0xddd9eac4 (end = 0xddd9eb14)
+ eax 0x0           ebx 0xde8a685c     ecx 0xdfc87590  edx 0x0
+ esi 0xdfc87590    edi 0xc9224000     ebp 0xddd9eb2c  esp 0xddd9eaf8
+ eip 0x80056b3a eflags 0x10286   
+ vector: 0xe, error code: 0x0
+15 ddd9eb2c (+ 104) 80056b3a   <kernel_x86> file_cache_disable + 0x0a
+16 ddd9eb5c (+  48) de88abb0   </boot/system/add-ons/kernel/file_systems/fat> vn_fsync_buf + 0x50
+17 ddd9ebbc (+  96) de8870a8   </boot/system/add-ons/kernel/file_systems/fat> extendfile + 0x228
+18 ddd9ec5c (+ 160) de8881e5   </boot/system/add-ons/kernel/file_systems/fat> createde + 0x45
+19 ddd9ed9c (+ 320) de89123d   </boot/system/add-ons/kernel/file_systems/fat> dosfs_mkdir(fs_volume*: 0xeea134d0, fs_vnode*: 0xc8d68878, char const*: 0xddd9edf4 "stress-ng-dir-438-0-63", int32: 384) + 0x5cd
+20 ddd9edcc (+  48) 801137dd   <kernel_x86> dir_create_vnode(vnode*: 0x80006003, char const*: 0xc8d68878 "êu»ﬂ mäﬁ¿à÷»0à÷»hÃQ«", int32: -572920036) + 0x1d
+21 ddd9ef0c (+ 320) 80117cc7   <kernel_x86> dir_create(int32: 0, char*: 0x76a5c2e6, int32: 1024, true) + 0x77
+22 ddd9ef4c (+  64) 8011e9c6   <kernel_x86> _user_create_dir + 0x76
+23 ddd9efa8 (+  92) 8016df95   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0xddd9efa8 (end = 0xddd9f000)
+ eax 0x7b          ebx 0x1c54378      ecx 0x76a5be0c  edx 0x7a8d2114
+ esi 0xffffff9c    edi 0x139054       ebp 0x76a5be28  esp 0xddd9efdc
+ eip 0x7a8d2114 eflags 0x202     user esp 0x76a5be0c
+ vector: 0x63, error code: 0x0
+24 76a5be28 (+   0) 7a8d2114   <commpage> commpage_syscall + 0x04
+25 76a5be48 (+  32) 01c16061   </boot/system/lib/x86/libroot.so> mkdir + 0x21
+26 76a5cb88 (+3392) 00e6e771   </boot/system/bin/stress-ng> stress_opts_parse (nearest) + 0x408a1
+27 76a5cc58 (+ 208) 00f9898b   </boot/system/bin/stress-ng> stress_signal_stop_flag_handler (nearest) + 0xcdb
+28 76a5d128 (+1232) 00e0bedf   </boot/system/bin/stress-ng> main + 0x2f3f
+29 76a5d158 (+  48) 00e0c2f0   </boot/system/bin/stress-ng> _start + 0x40
+30 76a5d198 (+  64) 01e36fa0   37751:runtime_loader_seg0rx@0x01e1e000 + 0x18fa0
+31 00000000 (+   0) 7a8d2258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+== base2: logs and checkfs -c /boot after the reset
+kernel 2a59b77b
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate15UninitializeJob
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate13InitializeJob
+== churn 02:48:03, memory: 3741220864 bytes free (used/max 551473152 / 4292694016);
+   bcstat: unused written 0 freed 0, get calls 74784 skipped dirty 0 max 0 null 0 get us 192217 max us 158
+tail: cannot open '/boot/home/uts-*-samples.log' for reading: No such file or directory
+        332504 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1060454 blocks could be freed
+
+	files		301168
+	directories	28591
+	attributes	1672
+	attr. dirs	1026
+	indices		47
+
+	direct block runs		327349 (12.19 GiB)
+	indirect block runs		775 (in 77 array blocks, 6.60 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== fix1: checkfs -c /boot before
+        332508 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1060454 blocks could be freed
+
+	files		301171
+	directories	28592
+	attributes	1672
+	attr. dirs	1026
+	indices		47
+
+	direct block runs		327353 (12.23 GiB)
+	indirect block runs		776 (in 77 array blocks, 6.60 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== fix1: start 02:53:58 kernel 2a59b77b
+fix1: end after 24 min
+fix1 2026-12-25 03:11:19 KERN: bcstat: unused written 119 freed 349951, get calls 98938 skipped dirty 18302678 max 6045 null 6102 get us 350592 max us 559
+fix1 2026-12-25 03:14:06 KERN: bcstat: unused written 119 freed 361884, get calls 99130 skipped dirty 18302678 max 6045 null 6102 get us 350644 max us 559
+kernel 2a59b77b
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate15UninitializeJob
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate13InitializeJob
+== churn 02:54:03, memory: 3743617024 bytes free (used/max 549076992 / 4292694016);
+   bcstat: unused written 0 freed 0, get calls 91629 skipped dirty 4959674 max 3149 null 3150 get us 297411 max us 559
+   02:54:53 bcstat: unused written 0 freed 303106, get calls 98545 skipped dirty 18274034 max 6045 null 6046 get us 349847 max us 559 free_mem  637689856 bytes free (used/max 3655004160 / 4292694016)
+   02:55:44 bcstat: unused written 0 freed 303106, get calls 98545 skipped dirty 18274034 max 6045 null 6046 get us 349847 max us 559 free_mem  646074368 bytes free (used/max 3646619648 / 4292694016)
+   02:56:35 bcstat: unused written 0 freed 303106, get calls 98545 skipped dirty 18274034 max 6045 null 6046 get us 349847 max us 559 free_mem  593080320 bytes free (used/max 3699613696 / 4292694016)
+   02:57:25 bcstat: unused written 0 freed 303106, get calls 98545 skipped dirty 18274034 max 6045 null 6046 get us 349847 max us 559 free_mem  644419584 bytes free (used/max 3648274432 / 4292694016)
+   02:58:16 bcstat: unused written 0 freed 303106, get calls 98545 skipped dirty 18274034 max 6045 null 6046 get us 349847 max us 559 free_mem  644440064 bytes free (used/max 3648253952 / 4292694016)
+   02:59:06 bcstat: unused written 0 freed 303106, get calls 98545 skipped dirty 18274034 max 6045 null 6046 get us 349847 max us 559 free_mem  645914624 bytes free (used/max 3646779392 / 4292694016)
+   02:59:56 bcstat: unused written 0 freed 303106, get calls 98545 skipped dirty 18274034 max 6045 null 6046 get us 349847 max us 559 free_mem  644227072 bytes free (used/max 3648466944 / 4292694016)
+   03:00:46 bcstat: unused written 0 freed 303106, get calls 98545 skipped dirty 18274034 max 6045 null 6046 get us 349847 max us 559 free_mem  644268032 bytes free (used/max 3648425984 / 4292694016)
+   03:01:37 bcstat: unused written 0 freed 303106, get calls 98545 skipped dirty 18274034 max 6045 null 6046 get us 349847 max us 559 free_mem  644255744 bytes free (used/max 3648438272 / 4292694016)
+   03:02:27 bcstat: unused written 0 freed 303106, get calls 98545 skipped dirty 18274034 max 6045 null 6046 get us 349847 max us 559 free_mem  644206592 bytes free (used/max 3648487424 / 4292694016)
+   03:03:17 bcstat: unused written 0 freed 303106, get calls 98545 skipped dirty 18274034 max 6045 null 6046 get us 349847 max us 559 free_mem  435265536 bytes free (used/max 3857428480 / 4292694016)
+   03:04:08 bcstat: unused written 0 freed 303106, get calls 98545 skipped dirty 18274034 max 6045 null 6046 get us 349847 max us 559 free_mem  646459392 bytes free (used/max 3646234624 / 4292694016)
+   uts-churn-fat.log: skipped: 0;passed: 8: dentry (4) dir (2) rename (2);failed: 0;
+stress-ng: metrc: [437] stressor       bogo ops real time  usr time  sys time   bogo ops/s     bogo ops/s
+stress-ng: metrc: [437] dentry              919    669.37      0.31     73.78         1.37          12.40
+stress-ng: metrc: [437] dir                 454    603.00      0.03     14.90         0.75          30.40
+stress-ng: metrc: [437] rename            30544    600.08      0.21     15.07        50.90        1999.16
+   uts-churn-vm.log: skipped: 0;passed: 4: vm (4);failed: 0;
+stress-ng: metrc: [438] stressor       bogo ops real time  usr time  sys time   bogo ops/s     bogo ops/s
+stress-ng: metrc: [438] vm             55511168    605.68   1064.14     34.03     91650.35       50548.90
+   bcstat: unused written 0 freed 303106, get calls 98545 skipped dirty 18274034 max 6045 null 6046 get us 349847 max us 559
+== hang 03:05:53
+   bcstat: unused written 0 freed 303106, get calls 98545 skipped dirty 18274034 max 6045 null 6046 get us 349847 max us 559
+   03:06:46 bcstat: unused written 0 freed 323090, get calls 98584 skipped dirty 18274034 max 6045 null 6046 get us 349856 max us 559 cp 8 files
+   03:07:37 bcstat: unused written 0 freed 323090, get calls 98584 skipped dirty 18274034 max 6045 null 6046 get us 349856 max us 559 cp 8 files
+   03:08:27 bcstat: unused written 0 freed 323090, get calls 98584 skipped dirty 18274034 max 6045 null 6046 get us 349856 max us 559 cp 8 files
+   03:09:19 bcstat: unused written 0 freed 323090, get calls 98584 skipped dirty 18274034 max 6045 null 6046 get us 349856 max us 559 cp 8 files
+   03:10:10 bcstat: unused written 101 freed 335822, get calls 98918 skipped dirty 18302493 max 6045 null 6092 get us 350576 max us 559 cp 8 files
+   03:11:01 bcstat: unused written 101 freed 335822, get calls 98918 skipped dirty 18302493 max 6045 null 6092 get us 350576 max us 559 cp 8 files
+   03:11:51 bcstat: unused written 119 freed 349951, get calls 98938 skipped dirty 18302678 max 6045 null 6102 get us 350592 max us 559 cp 8 files
+   03:12:42 bcstat: unused written 119 freed 349951, get calls 98938 skipped dirty 18302678 max 6045 null 6102 get us 350592 max us 559 cp 8 files
+   03:13:34 bcstat: unused written 119 freed 349951, get calls 98938 skipped dirty 18302678 max 6045 null 6102 get us 350592 max us 559 cp 8 files
+   03:14:26 bcstat: unused written 119 freed 361884, get calls 99130 skipped dirty 18302678 max 6045 null 6102 get us 350644 max us 559 cp 8 files
+   03:15:16 bcstat: unused written 119 freed 361884, get calls 99130 skipped dirty 18302678 max 6045 null 6102 get us 350644 max us 559 cp 8 files
+   03:16:07 bcstat: unused written 119 freed 361884, get calls 99130 skipped dirty 18302678 max 6045 null 6102 get us 350644 max us 559 cp 8 files
+   uts-hang-fat.log: skipped: 0;passed: 2: revio (2);failed: 0;
+   uts-hang-vm.log: skipped: 0;passed: 4: vm (4);failed: 0;
+cp copies 847
+   bcstat: unused written 119 freed 361884, get calls 99130 skipped dirty 18302678 max 6045 null 6102 get us 350644 max us 559
+== revio-ts 03:16:48 (-t 120)
+== revio-ts end 03:18:48
+03:16:48 stress-ng: info:  [2605] setting to a 2 mins run per stressor
+03:18:48 stress-ng: fail:  [2607] revio: ftruncate failed, errno=-2147483638 (Interrupted system call)
+03:18:48 stress-ng: error: [2605] revio: [2607] terminated with an error, exit status=2 (stressor failed)
+03:18:48 stress-ng: fail:  [2608] revio: ftruncate failed, errno=-2147483638 (Interrupted system call)
+03:18:48 stress-ng: error: [2605] revio: [2608] terminated with an error, exit status=2 (stressor failed)
+03:18:48 stress-ng: metrc: [2605] stressor       bogo ops real time  usr time  sys time   bogo ops/s     bogo ops/s
+03:18:48 stress-ng: metrc: [2605] revio          16187334    120.07      4.78    118.14    134821.01      131689.32
+03:18:48 stress-ng: info:  [2605] passed: 0
+03:18:48 stress-ng: info:  [2605] failed: 2: revio (2)
+03:18:48 stress-ng: info:  [2605] unsuccessful run completed in 2 mins
+fat unmount 0
+   bcstat: unused written 119 freed 361884, get calls 99130 skipped dirty 18302678 max 6045 null 6102 get us 350644 max us 559
+UTS-END
+== /boot/home/uts-*-samples.log
+cat: '/boot/home/uts-*-samples.log': No such file or directory
+== fix2: checkfs -c /boot before
+        332512 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1060454 blocks could be freed
+
+	files		301175
+	directories	28592
+	attributes	1672
+	attr. dirs	1026
+	indices		47
+
+	direct block runs		327359 (12.23 GiB)
+	indirect block runs		776 (in 77 array blocks, 6.60 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== fix2: start 03:21:17 kernel 2a59b77b
+fix2: end after 24 min
+fix2 2026-12-25 03:39:23 KERN: bcstat: unused written 53 freed 340809, get calls 93272 skipped dirty 14287853 max 5151 null 5212 get us 295557 max us 4703
+fix2 2026-12-25 03:39:29 KERN: bcstat: unused written 64 freed 357261, get calls 93388 skipped dirty 14289168 max 5151 null 5245 get us 295612 max us 4703
+kernel 2a59b77b
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate15UninitializeJob
+DiskDeviceJobQueue::Execute(): executing job: Q28BPrivate13InitializeJob
+== churn 03:21:20, memory: 3745394688 bytes free (used/max 547299328 / 4292694016);
+   bcstat: unused written 0 freed 0, get calls 86572 skipped dirty 4000205 max 2828 null 2829 get us 237349 max us 1512
+   03:22:11 bcstat: unused written 0 freed 317327, get calls 93057 skipped dirty 14287160 max 5151 null 5178 get us 295447 max us 4703 free_mem  687259648 bytes free (used/max 3605434368 / 4292694016)
+   03:23:02 bcstat: unused written 0 freed 317327, get calls 93057 skipped dirty 14287160 max 5151 null 5178 get us 295447 max us 4703 free_mem  684986368 bytes free (used/max 3607707648 / 4292694016)
+   03:23:52 bcstat: unused written 0 freed 317327, get calls 93057 skipped dirty 14287160 max 5151 null 5178 get us 295447 max us 4703 free_mem  684888064 bytes free (used/max 3607805952 / 4292694016)
+   03:24:42 bcstat: unused written 0 freed 317327, get calls 93057 skipped dirty 14287160 max 5151 null 5178 get us 295447 max us 4703 free_mem  683282432 bytes free (used/max 3609411584 / 4292694016)
+   03:25:32 bcstat: unused written 0 freed 317327, get calls 93057 skipped dirty 14287160 max 5151 null 5178 get us 295447 max us 4703 free_mem  683196416 bytes free (used/max 3609497600 / 4292694016)
+   03:26:23 bcstat: unused written 0 freed 317327, get calls 93057 skipped dirty 14287160 max 5151 null 5178 get us 295447 max us 4703 free_mem  684666880 bytes free (used/max 3608027136 / 4292694016)
+   03:27:13 bcstat: unused written 0 freed 317327, get calls 93057 skipped dirty 14287160 max 5151 null 5178 get us 295447 max us 4703 free_mem  683159552 bytes free (used/max 3609534464 / 4292694016)
+   03:28:03 bcstat: unused written 0 freed 317327, get calls 93057 skipped dirty 14287160 max 5151 null 5178 get us 295447 max us 4703 free_mem  683102208 bytes free (used/max 3609591808 / 4292694016)
+   03:28:53 bcstat: unused written 0 freed 317327, get calls 93057 skipped dirty 14287160 max 5151 null 5178 get us 295447 max us 4703 free_mem  683061248 bytes free (used/max 3609632768 / 4292694016)
+   03:29:44 bcstat: unused written 0 freed 317327, get calls 93057 skipped dirty 14287160 max 5151 null 5178 get us 295447 max us 4703 free_mem  679014400 bytes free (used/max 3613679616 / 4292694016)
+   03:30:34 bcstat: unused written 0 freed 317327, get calls 93057 skipped dirty 14287160 max 5151 null 5178 get us 295447 max us 4703 free_mem  526036992 bytes free (used/max 3766657024 / 4292694016)
+   03:31:25 bcstat: unused written 0 freed 317327, get calls 93057 skipped dirty 14287160 max 5151 null 5178 get us 295447 max us 4703 free_mem 1528963072 bytes free (used/max 2763730944 / 4292694016)
+   uts-churn-fat.log: skipped: 0;passed: 8: dentry (4) dir (2) rename (2);failed: 0;
+stress-ng: metrc: [426] stressor       bogo ops real time  usr time  sys time   bogo ops/s     bogo ops/s
+stress-ng: metrc: [426] dentry             1063    671.28      0.29     80.28         1.58          13.19
+stress-ng: metrc: [426] dir                 522    603.50      0.04     16.77         0.86          31.07
+stress-ng: metrc: [426] rename            58437    600.19      0.29     16.73        97.36        3433.26
+   uts-churn-vm.log: skipped: 0;passed: 4: vm (4);failed: 0;
+stress-ng: metrc: [427] stressor       bogo ops real time  usr time  sys time   bogo ops/s     bogo ops/s
+stress-ng: metrc: [427] vm             55800062    604.45   1030.52     36.01     92316.18       52319.28
+   bcstat: unused written 0 freed 317327, get calls 93057 skipped dirty 14287160 max 5151 null 5178 get us 295447 max us 4703
+== hang 03:33:16
+   bcstat: unused written 0 freed 317327, get calls 93057 skipped dirty 14287160 max 5151 null 5178 get us 295447 max us 4703
+   03:34:09 bcstat: unused written 0 freed 317470, get calls 93066 skipped dirty 14287160 max 5151 null 5178 get us 295448 max us 4703 cp 8 files
+   03:35:00 bcstat: unused written 35 freed 333177, get calls 93156 skipped dirty 14287542 max 5151 null 5184 get us 295508 max us 4703 cp 8 files
+   03:35:51 bcstat: unused written 35 freed 333177, get calls 93156 skipped dirty 14287542 max 5151 null 5184 get us 295508 max us 4703 cp 8 files
+   03:36:41 bcstat: unused written 35 freed 333177, get calls 93156 skipped dirty 14287542 max 5151 null 5184 get us 295508 max us 4703 cp 8 files
+   03:37:32 bcstat: unused written 35 freed 333177, get calls 93156 skipped dirty 14287542 max 5151 null 5184 get us 295508 max us 4703 cp 8 files
+   03:38:24 bcstat: unused written 35 freed 333177, get calls 93156 skipped dirty 14287542 max 5151 null 5184 get us 295508 max us 4703 cp 8 files
+   03:39:14 bcstat: unused written 35 freed 333177, get calls 93156 skipped dirty 14287542 max 5151 null 5184 get us 295508 max us 4703 cp 8 files
+   03:40:06 bcstat: unused written 64 freed 357261, get calls 93388 skipped dirty 14289168 max 5151 null 5245 get us 295612 max us 4703 cp 8 files
+   03:40:57 bcstat: unused written 64 freed 357261, get calls 93388 skipped dirty 14289168 max 5151 null 5245 get us 295612 max us 4703 cp 8 files
+   03:41:48 bcstat: unused written 64 freed 357261, get calls 93388 skipped dirty 14289168 max 5151 null 5245 get us 295612 max us 4703 cp 8 files
+   03:42:39 bcstat: unused written 64 freed 357261, get calls 93388 skipped dirty 14289168 max 5151 null 5245 get us 295612 max us 4703 cp 8 files
+   03:43:29 bcstat: unused written 64 freed 357261, get calls 93388 skipped dirty 14289168 max 5151 null 5245 get us 295612 max us 4703 cp 8 files
+   uts-hang-fat.log: skipped: 0;passed: 2: revio (2);failed: 0;
+   uts-hang-vm.log: skipped: 0;passed: 4: vm (4);failed: 0;
+cp copies 1264
+   bcstat: unused written 64 freed 357261, get calls 93388 skipped dirty 14289168 max 5151 null 5245 get us 295612 max us 4703
+== revio-ts 03:44:10 (-t 120)
+== revio-ts end 03:46:10
+03:44:10 stress-ng: info:  [3428] setting to a 2 mins run per stressor
+03:46:10 stress-ng: fail:  [3430] revio: ftruncate failed, errno=-2147483638 (Interrupted system call)
+03:46:10 stress-ng: error: [3428] revio: [3430] terminated with an error, exit status=2 (stressor failed)
+03:46:10 stress-ng: metrc: [3428] stressor       bogo ops real time  usr time  sys time   bogo ops/s     bogo ops/s
+03:46:10 stress-ng: metrc: [3428] revio          17047083    120.07      4.87    123.96    141971.24      132331.71
+03:46:10 stress-ng: info:  [3428] passed: 1: revio (1)
+03:46:10 stress-ng: info:  [3428] failed: 1: revio (1)
+03:46:10 stress-ng: info:  [3428] unsuccessful run completed in 2 mins
+fat unmount 0
+   bcstat: unused written 64 freed 357261, get calls 93388 skipped dirty 14289168 max 5151 null 5245 get us 295612 max us 4703
+UTS-END
+== /boot/home/uts-*-samples.log
+cat: '/boot/home/uts-*-samples.log': No such file or directory

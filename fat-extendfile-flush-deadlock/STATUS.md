@@ -111,3 +111,15 @@ Evidence: evidence/ff-109-x86_gcc2-run1.txt.
 stress-ng splits a percentage --vm-bytes across the workers, so "--vm 2 --vm-bytes 45%" is 45% in total and "--vm 4 --vm-bytes 22%" (run 2) only 22%: lowest free memory 24.9 GB of 32. Run 2 result otherwise as run 1: no panic, no hang, churn passed both runs (vm 4 workers), hang phase revio 1 of 2 'failed' with the end-of-run EINTR in both runs, 3480/3565 cp copies; stock 3596 restored, checkfs exit 0 (same 4881290 could-be-freed as before, pre-existing).
 The VMs reached pressure at 45% total only because 4 GiB is small. Fixed: laptop run 3 queued with --vm 4 --vm-bytes 90% (behind nvmm-audit's t392/t395); the queued 32-bit rerun (ff3-109, not started) now uses 4 workers at 90% total too.
 Evidence: evidence/laptop-x86_64-run2.txt.
+
+## 2026-12-25: 32-bit (x86_gcc2) A/B on VM 109 with real memory pressure (ff3-109): fix passes, base panics
+Same fat binaries as run 1 (base d8ce6654, fix b9fa4e67), kernel 2a59b77b (+ TEST ONLY timing), bfs 048366fa; uts-vm4.sh = the VM workload with stress-ng --vm 4 --vm-bytes 90% (total).
+| run | result |
+|---|---|
+| base1 | PANIC after 1 min: file_cache_disable+0x0a <- vn_fsync_buf+0x50 <- extendfile+0x228 <- createde+0x45 <- dosfs_create (the directory case) |
+| base2 | PANIC after 1 min, same trace |
+| fix1 | passed: churn (dentry 4, dir 2, rename 2, vm 4), hang phase revio 2/2 + vm 4/4, 847 cp copies; no panic |
+| fix2 | passed, same; 1264 cp copies; no panic |
+checkfs -c /boot exit 0 before each run and after the base resets. Both architectures now show the same thing: the stock driver panics within a minute under FAT create churn with memory nearly full, the fixed one does not.
+Evidence: evidence/ff3-109-x86_gcc2-ab.txt.
+Remaining before ready: laptop run 3 (90% memory, queued), the x86_64 soak (running on VM 108), PR.md with revert plan, ready.

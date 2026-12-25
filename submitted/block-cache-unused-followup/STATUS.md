@@ -41,3 +41,12 @@ TEST ONLY timer around the whole call (system_time, us). base = without the foll
 | fix2 | 2111 | 133261 | 8346 | 2 | 1594 | 219 | 355 |
 Reading: on x86_64 the walk costs at most ~9 ms per 25-min run in total; the longest single call held the cache lock ~1.5 ms (walking past ~8300 dirty blocks). Not a bottleneck on x86_64. (base1's 452 us max with no dirty skips is probably preemption inside the timed region.) No panic, all churn passed. 32-bit timing (where skips were 40-100x higher) is queued (ff3-109); the bound is only worth doing if 32-bit shows real lock-hold time.
 Evidence: evidence/bf3-108-x86_64-timing.txt.
+
+## 2026-12-25: 32-bit timing of _GetUnusedBlock() (ff3-109, VM 109 x86_gcc2, follow-up in both, fix runs only reached the workload)
+| run | get calls | skipped dirty | max skipped (incl. null walks) | null | total us | max us |
+|---|---|---|---|---|---|---|
+| fix1 | 99130 | 18302678 | 6045 | 6102 | 350644 | 559 |
+| fix2 | 93388 | 14289168 | 5151 | 5245 | 295612 | 4703 |
+(base runs panicked in FAT within a minute, see fat-extendfile STATUS, so no counters.)
+Reading: even on 32-bit, with 14-18 M skips per run, the walk holds the cache lock about 0.3 s in total per 24-minute run (~0.02%), longest single call 4.7 ms. Not worth a change: the claim to bound the walk is RELEASED (IN-PROGRESS). The cp outlier of ff-109 fix1 (26 copies) did not repeat (847 / 1264 here).
+For #2054 itself: the same-pass free is correct and harmless but has no measurable effect on these workloads. Decision on whether to keep the PR open goes with its reviews; next for it: 32-bit build check, soak, reviews.
