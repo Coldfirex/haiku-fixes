@@ -126,5 +126,5 @@ Remaining before ready: laptop run 3 (90% memory, queued), the x86_64 soak (runn
 
 ## 2026-12-25: laptop run 3 (real hardware, 90% memory): fix passes under real pressure
 Fix package (kernel cfe107d7, bfs 3f5364b6, fat 3f54642c), stress-ng --vm 4 --vm-bytes 90% (total). Lowest free memory 0.99 GB of 32 GB (runs 1-2 never went below 16 GB), so the low-memory path in extendfile() was reached.
-2 runs x 25 min: no panic, no hang; churn dentry 4 + dir 2 + rename 2 + vm 4 passed both runs; 3362 / 3496 cp copies; hang phase revio: run 1 one instance failed with the known end-of-run ftruncate EINTR (stress-ng side, batch item), run 2 2/2 passed. Stock 3596 restored (kernel b661f318), checkfs exit 0 (the same pre-existing 4881290 could-be-freed count as before the runs).
+2 runs x 25 min: no panic, no hang; churn dentry 4 + dir 2 + rename 2 + vm 4 passed both runs; 3362 / 3496 cp copies; hang phase revio: in each run one of the 2 instances failed with the known end-of-run ftruncate EINTR (stress-ng side, batch item; the second log of run 2 shows 2/2 passed). Stock 3596 restored (kernel b661f318), checkfs exit 0 (the same pre-existing 4881290 could-be-freed count as before the runs).
 Evidence: evidence/laptop-x86_64-run3.txt. Remaining: the x86_64 soak (VM 108, running), PR.md + revert plan, ready.
