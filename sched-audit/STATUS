@@ -50,3 +50,13 @@ Fine: marker/turnOwner handling (an owner is only compared, never dereferenced a
   partial write. Reachability: none found from userland yet; driver-dependent (bounce buffer size vs block size).
   Fix shape if pursued: fail the request (SetStatusAndNotify-style via request->SetTransferredBytes/SetStatus, move to
   completed) + recycle the buffer. Low priority until a reachable trigger is found.
+
+## t425 VM 110 stock 3596 (kernel b661f318), 4 vCPUs in the own snapshot, 2026-12-25 17:18-17:28
+- C1 psmask 300 s, 16 hogs, 8 masked threads (power saving): no panic; 120 s with 4 hogs: 6304 masked wake-ups, no panic.
+  Not reproduced (choose_idle_core() needs no core in the load heap matching the mask AND no idle core at that moment).
+- C2 cpudis (new, lapn/b418/cpudis.c): 10 rounds x CPUs 1-3 disabled for 3 s each while 8 page-fault workers run: 30 windows,
+  0 stuck workers. Not reproduced (a thread must be pinned at the moment its CPU goes away).
+- serial PANIC/ASSERT lines 0; rollback clean (kernel, key, config 7f4caa3c, no snapshot left, stopped).
+Both stay candidates: C1 is a plain NULL deref by reading (one-line fix possible if wanted); C2 is a starvation only.
+
+## I1 -> fix: DRAFT #2178 (io-abort-request, b347ad940a); fault injection t426 on VM 110 queued
