@@ -1,0 +1,40 @@
+# BFS: allocation groups not rebuilt after checkfs writes its bitmap back (#2090, branch bfs-check-refresh-groups)
+
+Head 155fe37300, stacked on #2049 v3.2 (899f07d69d). v1 on main: a22e3d8cc0 (unsafe alone, see t386).
+Tests so far: see IN-PROGRESS.md entry (t383 pre-existing, t384, t386 restack reason, t387 stack x86_64 pass).
+
+## Reviews of 155fe37300 (2026-12-24)
+
+Duplicate check (pr-watch dupcheck.ps1 2090): file overlaps only (#2073 #2049 #2010 #1962 #1770 #1718 #1680), no PR
+does the same. Upstream Haiku master, R5OS (haiku/ subdir), AirOS: same TODO, no rebuild. Text conflicts of the stack:
+#2010 and #1718 (known from #2049), #1962 (from #2049: new functions at the same place, keep both); #2073 and #1855 clean.
+
+Completeness review:
+- Resets fFirstFree/fFreeBits/fLargestValid per group, AddFreeRange sets the largest range: same start state as a
+  freshly constructed group at mount. fNumBits/fStart unchanged (bitmap size doesn't change in a check).
+- Saved group state (SaveState/RestoreState) not touched: the write-back uses raw WriteBlocks (no group saves), and
+  TransactionStarted() forgets saved groups, so a later abort restores state saved after the rebuild. OK.
+- Lock: the check holds the allocator lock from StartChecking() to StopChecking(); ASSERT_LOCKED_RECURSIVE documents it.
+- Read-only volume / incomplete check / no errors: no write-back, no rebuild (groups match the unchanged bitmap). OK.
+- superblock used_blocks is set from the same check bitmap before the write-back: sum of fFreeBits matches. OK.
+- 32/64-bit: offsets are int32 * uint32 ints within the check bitmap (size = blockSize * numBitmapBlocks). OK.
+- Endianness: tests bits the same way as _Initialize() at mount (no conversion); unchanged behaviour.
+- Error path: if a write-back chunk fails, earlier chunks are written and the groups are NOT rebuilt (stale, as before
+  this change). Pre-existing; noted as a limit, not made worse.
+- Style: 80 columns, Haiku doc comments; refactor of _Initialize() is a pure move (same loop).
+Nothing must be fixed.
+
+Ponytail audit:
+- Must: none.
+- Should: (Risk) depends on #2049 -- alone it turns the #2049 bug into an ASSERT/possible double allocation (t386 3/3).
+  Handled: stacked, documented in the PR body, comment and commit message.
+- Should: (Bugs) partial write-back failure leaves groups stale (pre-existing, see above).
+- Nice: (Slow/Scale) bit-by-bit scan of the whole bitmap under the allocator lock once per repair; same loop the mount
+  runs (in a background thread there). 1 TiB at 2 KiB blocks = 512 Mi bits, likely seconds, small next to the check
+  itself; could skip 0x0/0xffffffff words. Not measured.
+- Not checked: very large volumes (time of the rebuild), fs_shell/bfs_shell build (uses the same macros elsewhere).
+Verdict: OK for draft; ready after the 32-bit stack run (t388) and the laptop run.
+
+REVIEW.md pass: kernel file system write path = high risk: needs 2 approvals, real hardware, stress, revert plan (in
+body: revert this commit; #2049 doesn't depend on it). Size small (+61 -22, 3 files). Tests: VMs done for x86_64,
+32-bit queued (t388), laptop pending. SPDX/headers unchanged. 
