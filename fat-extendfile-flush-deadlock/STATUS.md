@@ -94,3 +94,10 @@ Nice to have:
 Verdict: ready once the tests above are done; the change is the smallest one that removes both the deadlock and the NULL panic.
 Lean: -0 lines (nothing removable; the NULL check and one changed call are the whole fix).
 Not checked: SD card hardware, other low-memory callers in the msdosfs port (none call vn_fsync_buf()), FAT with MNT_SYNCHRONOUS.
+
+## 2026-12-24/25: real hardware, laptop (Dell XPS 15 9560, 32 GiB, NVMe SK hynix PC300 1c5c:1285), first run: low-memory path NOT reached
+Fix test package only (kernel cfe107d7 + bfs 3f5364b6 = main + #1933 follow-up + TEST ONLY counters, fat 3f54642c = the fix; built on VM 108, md5 checked loaded); FAT on a 4 GiB image file on /boot (diskimage), uts-lap.sh = the VM workload; 2 runs, then stock 3596 restored (kernel b661f318), checkfs -c /boot exit 0 before and after.
+Result: no panic, no hang; churn passed both runs (dentry 4, dir 2, rename 2, vm 2); hang phase run1 revio 1 of 2 'failed' with the end-of-run ftruncate EINTR (known, not this fix), run2 all passed; 3802 cp copies in run1.
+BUT free memory never went below ~15.9 GB (stress-ng --vm 2 --vm-bytes 45% took only ~8 GB per instance here), so vm_page_count_severe() was never true and extendfile() never called vn_fsync_buf(). The run shows the fix package is stable on real hardware, not that the fixed path works there. Rerun queued with --vm 4 --vm-bytes 22% (about 29 GB).
+Side note: the laptop's /boot already showed "4881290 blocks could be freed" (about 9.3 GiB leaked) in checkfs -c BEFORE this run, same count after; not from this test.
+Evidence: evidence/laptop-x86_64-run1.txt.
