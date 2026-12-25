@@ -180,6 +180,7 @@ Suggested angles:
   already gave panics (nvmm-audit's SCSI fixes).
 - Boot path (packagefs, hpkg reader, boot loader readers): parses on-disk data; fits the fuzzing list
   above.
-- scheduler and slab: performance/scaling audit candidates.
+- scheduler and slab: performance/scaling audit candidates. (2026-12-25: the scheduler correctness audit,
+  CPU and I/O scheduler, is claimed by nvmm-audit, hf sched-audit; slab is still open.)
 - kits/app and registrar: hangs and shutdown problems (#1362, #1433 were registrar hangs).
 Caveat: few changes may mean stable, not neglected. kernel/cache (12.8) left out, it is being worked on.
