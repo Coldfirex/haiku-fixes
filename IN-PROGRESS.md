@@ -165,6 +165,7 @@ Reference: Linux 7.5 faster builds, https://www.phoronix.com/news/Linux-7.5-Fast
 #1613 merged 2026-12-22 (hf merged/scsi-lun-nonzero); the virtio_scsi hang fix is #1817 (open). Left, promised on #1613:
 an autosense LUN follow-up PR, and one boot on a real SATA machine (needs the user). Hot-add rescan on a virtio-scsi
 event not started.
+- 2026-12-25 CLAIMED by nvmm-audit (alan-be), branch scsi-autosense-lun: scsi_create_autosense_request() (devices.cpp) puts the LUN into the REQUEST SENSE CDB for every device; #1613 made scsi_io.cpp copy it only for ansi_version <= 2. Manual autosense is used by virtio_scsi (noAutoSense = true) and AHCI ATAPI. Checked: no RenkuOS PR; Haiku, R5OS, air/OS have the same line (unfixed).
 
 ## One disk timeout: all later I/O fails, freed memory is overwritten (AHCI, VM 109)
 Owner nvmm-audit (alan-be) since 2026-12-19. Full history: nvmm-audit/ahci-timeout/STATUS.md. Seen once (2026-12-16,
