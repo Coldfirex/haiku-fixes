@@ -113,7 +113,7 @@ REPRODUCED 2026-12-21 (stock: 7 of 20 crash rounds on both archs, checkfs clean)
 
 ## BFS: allocation groups not rebuilt after checkfs writes its bitmap back
 
-CLAIMED 2026-12-24 by nvmm-audit (alan-be), branch bfs-check-refresh-groups: DRAFT PR #2090 (a22e3d8cc0, on main 2d1fad71eb), testing.
+CLAIMED 2026-12-24 by nvmm-audit (alan-be), branch bfs-check-refresh-groups: DRAFT PR #2090, now STACKED on #2049 (155fe37300 on 899f07d69d; v1 on main kept as bfsgr-v1-main = a22e3d8cc0), testing.
 CheckVisitor::WriteBackCheckBitmap() writes the check bitmap over the volume's ("TODO: update the
 allocation groups used blocks info"), but the in-memory AllocationGroup info (fFirstFree, fFreeBits,
 largest range) is not rebuilt; BlockAllocator::Reinitialize() is only used by resize. After a repair
@@ -131,6 +131,10 @@ A1 clean); main (5f05b68e) case R: 9 blocks cross-linked, victim overwritten. Pl
 AllocationGroup::Free (BlockAllocator.cpp:545) in rm -> bfs_unlink -> _ShrinkStream right after the test image was
 mounted, BEFORE any checkfs (RebuildGroups never ran; only the moved _AddFreeRanges() scan at mount). t386 repeats it
 (gr on 2 boots + main, all cases, serial log). Serial: lapn/b384/serial-t384-gr.txt.
+t386: the ASSERT repeats on 3 of 3 boots with #2090 alone (case A1, rm of the checkfs output after the repair), 0 with main.
+Cause: without #2049 the check bitmap marks the growing checkfs output free; the stale groups used to hide that until
+remount, rebuilt groups expose it at once. => #2090 restacked on #2049 (comment + commit message say why). t387
+(VM 110: stack, all cases + injection A1/R) running; 32-bit after.
 
 ## BFS: used-blocks count drifts after aborted transactions
 
