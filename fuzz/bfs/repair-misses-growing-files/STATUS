@@ -245,3 +245,4 @@ To go in the PR text's #1718 note.
   MERGEABLE. DruSatori CHANGES_REQUESTED: real-hardware run of v3.2 -> t391 (VM 110: build rebased v32/st/stinj, all
   cases, copy binaries out) then laptop run; t388 (VM 109) switched to the rebased stack before it started.
 - 2026-12-24 reply to 12akakor posted on #2049 (issuecomment-8057397096) after the user's OK ("whatever is recommended"): set-only fix, rebase, case R with #2090, laptop run pending.
+- 2026-12-25 perf-scaling saw on the LAPTOP /boot (NVMe, stock 3596) read-only checkfs -c: 4881290 blocks could be freed (~9.3 GiB), 0 not allocated, 0 already set, same before/after its FAT run. Not from #2049/#2090 (no repairing check ran there). Likely orphans of files unlinked-while-open at hard resets/KDL (BFS has no orphan list). Space leak only. NOT repaired: needs the user's OK.
