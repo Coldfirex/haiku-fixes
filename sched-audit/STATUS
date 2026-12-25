@@ -1,0 +1,14 @@
+# Audit of the scheduler subsystems (user request, 2026-12-25; nvmm-audit, alan-be)
+
+Scope:
+1. CPU thread scheduler, src/system/kernel/scheduler (scheduler.cpp, scheduler_cpu.*, scheduler_thread.*, low_latency.cpp,
+   power_saving.cpp, scheduler_profiler/tracing, load_tracking.h) and its syscalls (_user_set_scheduler_mode,
+   _user_estimate_max_scheduling_latency, priorities, affinity). Code merged after the 2026-12-12 audit (smp-audit/README.md)
+   first: e5d8d37d9b (CPU masks within a core), 2a8cac43e0 (pinned thread stays on its core), #1851 (SMT CPU disable). Then
+   the five minor items left from 12-12 (IN-PROGRESS "Audit the SMP and scheduler code").
+2. I/O scheduler, src/system/kernel/device_manager: IOSchedulerSimple, IORequest/IOOperation, dma_resources, IOCache,
+   including the air/OS-derived changes (#1768: owner quantum, next-phase operations, stall report) and #1758.
+Open PRs in the area (not to duplicate): #1105 (sleeper penalty setting), #1916 (I/O scheduler teardown, DruSatori),
+#1906 (DMA buffers on prepare failure), #1868 (signals), and my own io-scheduler-notifier-teardown (held for #1855).
+Method: read every function with locks/lifetimes/error paths first; for each finding check RenkuOS PRs, Haiku master, R5OS and
+air/OS; reproduce on a VM before calling anything a bug; four review tools + 32-bit for any fix.
