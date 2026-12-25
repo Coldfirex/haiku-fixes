@@ -152,3 +152,16 @@
 - 2026-12-25 t393 (VM 110 x86_64, main e2d39e62de): #2076 narrowed dc856e36bb. kernel.main 0afc6540: checks 1+6 FAIL (EINTR), 7 OK. kernel.fix 5cd3f5b3 (#2076) and kernel.both 33c0c7bb (#2076+#1868): checks 1, 6, 7 OK 3/3; eof test all ok; stress-ng fifo/pipe/poll pass; 0 PANIC. Check 2 fails on all (#2050 bug). Next: 32-bit (VM 109) + laptop with kernel393.fix/both.
 - 2026-12-25 t394 (VM 110): strace does not exit after stress-ng in 4/8 boots on the fix kernel, 0/8 on main (VM reproduces it). Stuck strace: idle (KTime unchanged over 30 s), debugger port 0 queued, 2 'memory reader reply' ports (2 traced teams), SIGINT does not end it, no stress-ng team in ps. => a traced team never finishes deletion (hidden from ps). Select/Deselect checked symmetric. t397 (queued behind perf-scaling): KDL over a serial socket at the hang: teams, threads, bt of threads whose team is gone.
 - 2026-12-25 t396 (VM 109 32-bit, main e2d39e62de): #2076 dc856e36bb tree 003b720db8, 0 warnings. main 60e69602: checks 1+6 FAIL 3/3; fix d2dcd899 and both (+#1868) 26af79a7: 1, 6, 7 OK 3/3; eof test all ok; stress-ng fifo/pipe/poll pass; 0 PANIC (serial too). Left: laptop t395.
+- 2026-12-25 REVIEWS of #2076 dc856e36bb (narrowed):
+  Duplicate check (dupcheck.ps1 2076): file overlap only (#2013, #1916, #1770 in vfs.cpp), none restarts open(). #1868 is
+  the related change (ignored signals), different file, merges clean with this one (merge-tree), tested together.
+  Completeness: both userland open entries (_user_open, _user_open_entry_ref) covered; the other blocking VFS calls that
+  already restart are flock and F_SETLKW (same helper). Restart re-runs the syscall with the same user arguments (path is
+  copied again): O_CREAT on an existing FIFO just reopens; O_EXCL fails before any wait; a newly created regular file
+  never waits, so no double create. Other opens that can block (device opens) gain the same POSIX restart. No lock held
+  across the restart. 32/64-bit: no size-dependent code. Style: 80 columns, comment accurate after narrowing.
+  Ponytail: Must none. Should: (Risk) a program that wanted EINTR from open() under an SA_RESTART handler now waits --
+  that is the POSIX and Linux behaviour; signal() handlers (no SA_RESTART) unchanged and tested (check 7). Nice: none.
+  Not checked: blocking device opens (tty) on real hardware.
+  REVIEW.md: kernel syscall path = high risk, 2 approvals; size +14 -5, 1 file; revert plan in body; tests x86_64 VM and
+  32-bit VM done, laptop t395 pending.
