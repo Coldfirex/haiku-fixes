@@ -1,0 +1,54 @@
+state: merged (RenkuOS PR 1680, merge ae408cff, 2026-12-25 UTC); submitted: Opened 2026-12-19 as #1680, head 1412dfa1e9 on main 76688df9fd. History, tests, completeness review and REVIEW.md: fuzz/vm/shared-fd-writes-lost/STATUS.
+
+## 2026-12-22: rebase onto main df33b144cd (after #1658), local b567288fb4, not pushed yet
+- #1680 conflicted with #1658 (fGapLock comment in Inode.h). Resolved: main's comment kept, the Append() line added.
+  Append() takes fGapLock exclusively, then fLock to read the size, then WriteAt(), which takes fGapLock again as
+  its holder (rw_lock allows read or write by the write holder) and starts the transaction: order fGapLock,
+  transaction, fLock, as main's comment requires. bfs_write_stat() (exclusive) and ReadFileAt() (shared) wait for
+  an append in progress, as for any growing write.
+- Also fixed: Append() sat between FillGapWithZeros()'s doc comment and its function; moved above that comment.
+- Build b269 (VBox x86_64, main df33b144cd): kernel 11595d40, bfs.main 94d900c0, bfs.1680 23e1fce3; 0 warnings.
+- t269 (VM 108 x86_64, kernel main df33b144cd + each bfs, proven loaded), pwr 6 x 20000 lines, 2 rounds:
+  main: shared-append 22720 / 20073, open-append 20715 / 28565 of 120000; #1680: 120000 / 120000 in both modes,
+  0 bad, 0 twice, 2-3 s. stress-ng --class filesystem 15 s: 62 passed, 0 failed with both; checkfs -c exit 0
+  (0/0/0) after each part; 0 panics. (pwr built on the VBox VM: VM 108 has no haiku_devel.)
+- Next: t270 = the same on 32-bit (VM 109, built on the VM), queued behind perf-scaling's booking; then push with
+  lease 1412dfa1e9, update the body, ask KevinAdams05 to look again.
+
+## 2026-12-22: 32-bit t270 on the rebase; pushed
+- VM 109 x86_gcc2, built on the VM from main df33b144cd: kernel a6dfeff6, bfs.main a62b8238, bfs.1680 fab21241
+  (0 warnings), md5-loaded, symcheck OK. pwr: #1680 120000/120000 in both modes (0 bad, 0 twice); main 22762/21125
+  shared, 20139/21176 own. stress-ng filesystem class 62 passed 0 failed both; checkfs exit 0; 0 PANIC; rolled back.
+- Pushed b567288fb4 (lease 1412dfa1e9); merges cleanly with main 41e3a916cf. Body: "Rebased on main df33b144cd"
+  test bullet (x86_64 t269 + 32-bit t270). Kevin approved 1/2 at the old head; asked to re-check:
+  issuecomment-7966708126.
+
+## 2026-12-24: second rebase, onto main 656e11cb20 (after #1788, #1852, #1779); local b52c6ae6ec, not pushed
+- Conflict in Inode.h only: the fGapLock comment, where #1788 added "and by bfs_open() with O_TRUNC". Both kept:
+  main's wording, then the Append() line. Inode.cpp and kernel_interface.cpp merged without conflict; range-diff
+  shows only that comment changed; diffstat identical (3 files, +33 -5).
+- Re-read against the merged WriteAt(): Append() holds fGapLock exclusively; WriteAt() takes it again, write or
+  read, including the read-to-write upgrade path, all as the write holder; order fGapLock, transaction, fLock
+  unchanged. #1788's O_TRUNC open takes fGapLock exclusively too, so it waits for an append in progress.
+- Tests queued on builds from 656e11cb20 (stock 3596 machines): t360 VM 110 x86_64 and t361 VM 109 32-bit, each
+  bfs.1680 vs bfs.main: pwr 6 x 20000 lines in both O_APPEND modes x 2 rounds, stress-ng filesystem class,
+  checkfs -c. Push with lease b567288fb4 only after both pass.
+- t360 (VM 110 x86_64, stock 3596, built in own snapshot from 656e11cb20: kernel 87be4ce7, bfs.main c604cd48,
+  bfs.1680 47aa871d, 0 warnings, symcheck OK, md5 of the loaded kernel and bfs matched):
+  #1680: 120000/120000 in both modes, both rounds (0 bad, 0 twice); stress-ng filesystem class 62 passed,
+  0 failed; checkfs exit 0 (0/0/0) after each part; 0 bfs syslog errors; 0 PANIC.
+  main: open-append 20150 / 21580 of 120000 (still broken); shared-append 120000 / 120000 now: #1679
+  (10bdbfdac1, per-descriptor position lock) merged since t269 and fixed the shared-descriptor case.
+  So #1680 is needed for appends through separate descriptors only; the PR body must say so.
+  Rolled back: kernel b661f318, key 38d6f914, config 7f4caa3c, no snapshot.
+- t361 (VM 109 x86 gcc2, stock 3596, built on the VM from 656e11cb20: kernel_x86 3748a47a, bfs.main 19b3d1b9,
+  bfs.1680 604cebd7, 0 warnings, symcheck OK, md5-loaded): #1680 120000/120000 both modes both rounds; main
+  open-append 21156 / 20237, shared 120000 / 120000; soak 62 passed 0 failed both; checkfs exit 0; 0 PANIC
+  (syslog and serial). Rolled back: kernel 0433ef4d, config 12b921cc, key 38d6f914, no snapshot.
+- Pushed b52c6ae6ec (lease b567288fb4, forced update); merges cleanly with main bac79fed01 (later BFS commits
+  736e5696ff, face46458a, da9d7fbc19: index update and small data, not the write path). Body updated: new
+  rebase bullet (x86_64 t360 + 32-bit t361), #1679 noted as merged. KevinAdams05's approval of the code stands
+  (he asked only for the rebase); re-approval needed after the push.
+
+## MERGED
+2026-12-25: merged on RenkuOS main; moved here by pr-watch.

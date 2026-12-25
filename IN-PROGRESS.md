@@ -243,14 +243,14 @@ error with nothing written into B_IO_ERROR; check whether #1772 (review fix) rep
 ## BFS: a short or failed write past the end keeps the grown size
 MERGED 2026-12-24 as #1852 (45083de7) by nvmm-audit (hf merged/bfs-short-growing-write; stacked on #1495); perf-scaling's
 fix superseded, no PR from it. Sibling: ext2 Inode::WriteAt has the same pattern: CLAIMED 2026-12-23 by nvmm-audit (alan-be), branch
-ext2-short-growing-write: SUBMITTED 2026-12-24 as #1968 (hf submitted/ext2-short-growing-write).
+ext2-short-growing-write: MERGED 2026-12-25 as #1968 (5495c9f8), hf merged/ext2-short-growing-write.
 
 ## Started items without their own section (moved from TODO.md 2026-12-21)
 - BFS: checkfs (repair) wrote its bitmap back even if inodes could not be opened (10 of 13 files lost in the injected
   test): MERGED 2026-12-24 as #1959 (nvmm-audit), hf merged/bfs-check-incomplete-repair. Was APPROVED 1/2
   2026-12-24 (12akakor). Follow-up "checkfs says the bitmap was left unchanged": MERGED 2026-12-24 as #1979 (9b100af6)
   by nvmm-audit (alan-be), stacked on #1959 (hf submitted/bfs-checkfs-incomplete-message). Follow-up "WriteBackCheckBitmap() ignores transaction.Done()":
-  CLAIMED 2026-12-24 by bfs-reset, branch bfs-check-transaction-done (WriteBackCheckBitmap() + _RemoveInvalidNode()
+  MERGED 2026-12-25 as #2010 (f5358ec8) by bfs-reset, hf merged/bfs-check-transaction-done (was CLAIMED 2026-12-24, branch bfs-check-transaction-done) (WriteBackCheckBitmap() + _RemoveInvalidNode()
   check transaction.Done()). Checked: no RenkuOS PR (open or merged) touches it; same code in Haiku master
   (4f350f6a64), airos-works/haiku and r5-operating-system/r5os.
 BFS image-file deadlock (fix: #1666, MERGED 2026-12-23): seen again 2026-12-16 15:05:58 (VM clock), VM 108, x86_64, 1 to 2 minutes after a boot: ld of kernel_core.o, 47 GiB
@@ -464,7 +464,7 @@ fixed; check RenkuOS/Haiku/forks first. Likely direction: defer the final put_vn
 
 ## nvmm-audit (alan-be): open work not listed elsewhere (added 2026-12-22 under the claim rule)
 All submitted; the submitted/ folders track them. Waiting on reviews or merges:
-- #1680 bfs-append-atomic (b567288fb4) and #1496 bfs super block check: 1 of 2 approvals (KevinAdams05).
+- #1680 bfs-append-atomic MERGED 2026-12-25 (ae408cff), hf merged/bfs-append-atomic. #1496 bfs super block check: 1 of 2 approvals (KevinAdams05).
 - #1817 virtio_scsi one request at a time; #1852 bfs-short-growing-write MERGED 2026-12-24 (45083de7).
 - Laptop /boot: about 1.9M allocated blocks no file owns (checkfs -c exit 0). User 2026-12-21: no repair; recheck only if
   the count grows a lot.

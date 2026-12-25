@@ -369,3 +369,6 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | vfs-deselect-disconnected | [1801](https://github.com/RenkuOS/Source/pull/1801) | `7f0eaa24` | vfs: deselect a descriptor when it is disconnected |
 | bfs-index-walk-error | [1819](https://github.com/RenkuOS/Source/pull/1819) | `ec216302` | bfs: do not fail an index update when the stale entry walk fails |
 | fat-sync-comment | [1773](https://github.com/RenkuOS/Source/pull/1773) | `bac79fed` | fat: say why sync_all_files() drops the cache lock to sync |
+| bfs-append-atomic | [1680](https://github.com/RenkuOS/Source/pull/1680) | `ae408cff` | bfs: don't let two O_APPEND writes land at the same end of the file |
+| ext2-short-growing-write | [1968](https://github.com/RenkuOS/Source/pull/1968) | `5495c9f8` | ext2: don't keep the new size of a growing write that fell short |
+| bfs-check-transaction-done | [2010](https://github.com/RenkuOS/Source/pull/2010) | `f5358ec8` | bfs: check the result of ending a transaction in checkfs |
