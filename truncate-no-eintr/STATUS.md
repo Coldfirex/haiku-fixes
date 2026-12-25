@@ -58,3 +58,13 @@ The VM 108 soak of the port alone was stopped before it ran (rolled back, snapsh
   all three (exit 5 = another error at once; scratch disk likely smaller), rerun with a smaller size.
 - stress-ng revio 3 x 20 s on BFS and FAT: main "ftruncate failed" 6/6 runs; port 0/6; fix 0/6.
 - checkfs /boot exit 0 before each kernel; no panic/assert.
+
+## 3-way test 32-bit (VM 109 x86_gcc2, spinning disk, 2 vCPUs, tn3-109.sh, own snapshot, rolled back; main 4f78e4b8, port 895cfe35, fix 9487d068)
+- truncintr 2 x 30 s on BFS and FAT: main EINTR (BFS 16/12, FAT 470/513 with 7-15 grows); port 0; fix 0.
+- truncsigint 16 GiB on BFS: main 0.14 s (2nd run failed with EINTR first, exit 4); port 33.0 s and 32.4 s; fix
+  5.28 s and 0.50 s. FAT probe 3900 MiB invalid again (exit 5 in all, old size).
+- stress-ng revio 3 x 20 s on BFS and FAT: main "ftruncate failed" in 4/6 runs; port 0/6; fix 0/6.
+- checkfs /boot exit 0 before each kernel; no panic/assert.
+OPEN: the 5.28 s fix run. The quota wait looks every 100 ms, so the time comes from another wait on the zero-fill
+path that a fatal signal does not end (candidates: vm_page_reserve_pages() under memory pressure, an in-flight disk
+write on the spinning disk). Find out before the PR (the x86_64 soak measures SIGINT 4 more times).
