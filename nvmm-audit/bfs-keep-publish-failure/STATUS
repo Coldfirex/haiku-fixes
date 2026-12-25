@@ -27,4 +27,12 @@ TEST ONLY kernel: create_special_sub_node() fails with B_NO_MEMORY for a thread 
 - Completeness: siblings: bfs_create_symlink() ignores publish_vnode()'s result (symlinks get no special sub vnode; fails only on layered volumes; out of scope, pre-existing); Volume.cpp root publish is the mount path. Error paths: WriteBack failure already returned before clearing. Locks: get_vnode_removed() takes sVnodeLock read, same as New(). 32/64: tested both.
 - Ponytail: Bugs none. Risk low: in the window after the VFS frees the vnode, a get_vnode() of the same ID could create a new one; fVnodeGone would stay false and the cleanup would put/remove that vnode (same in R5OS; very narrow). Scale/Slow: nothing on the success path. Untested: publish failure that leaves the vnode (only layered volumes). Lean: +28 -5.
 - REVIEW.md: bug fix, claimed, small; tested x86_64 + 32-bit + real hardware; Ported-from + Assisted-by + Signed-off-by; revert plan present.
-- Marked READY 2026-12-25.
+- Marked READY 2026-12-25, then back to DRAFT the same day after the four-tool review below changed the code.
+
+## Four-tool review (2026-12-25, rule relayed by pr-watch)
+- renkuos-pr-review (skill d3c208575f, UP TO DATE; self-review, does not count): intake STOP: Ported-from without Ported-from-license (lint red). Fixed: "Ported-from: r5os <sha>" + "Ported-from-license: MIT" (ac23581779, same tree).
+- renkuos-code-reviewer (agent file followed inline; the agent type was not loaded in this session): nothing beyond the trailer; builds 0 warnings both arches; lifetimes OK (VFS frees only its vnode struct for an unpublished node, no FS hook); both Inode constructors set fVnodeGone.
+- /code-review high: 2 important findings, both the race I had rated low: (1) ~InodeAllocator() still remove_vnode()s the ID after the VFS freed it; a concurrent get_vnode() can recreate it, gets marked removed, and its put frees the inode block a 2nd time; (2) deciding fVnodeGone by get_vnode_removed() after the fact races the same way (put_vnode of references never taken). Both accepted.
+- ponytail: see Reviews above (the race was listed as Risk low; /code-review showed the consequences are worse than a leak).
+- FIX (4e7bea9e71): fVnodeGone = true whenever publish_vnode() itself fails (New() made the vnode busy + unpublished with this inode, so the only failure is sub-vnode creation, after which the VFS has freed it); no lookup; destructor skips remove_vnode() when set. Worst case if the VFS ever changes: a leaked reference, never a foreign vnode touched. Differs from R5OS; commit message says so.
+- Retests: t410 VM 108 x86_64 + t411 VM 109 32-bit running (fix only; main's panic already shown in t407/t408); laptop t412 after t410.
