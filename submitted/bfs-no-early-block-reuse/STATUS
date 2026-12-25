@@ -279,3 +279,12 @@ PONYTAIL AUDIT r8 delta (read-only): Map: WriteBackCheckBitmap() -> FlushLog(alr
   - grow (BFS_IOCTL_RESIZE into new groups): checkfs -c exit 0 mounted and remounted, counters 0.
   - soak (filerace, dir, rename, xattr, dentry, metamix, 2x60 s): 12/12 completed, checkfs rc 0, counters 0, UNREADABLE 0, COMPLAINTS 0; unmount rc 0.
   NEXT: the same on VM 109 (queued), then push r11.
+2026-12-25 r11 SUITE PASSED on VM 109 x86_gcc2h (same jr11.sh, r11 2341b2be9c on main e2d39e62de, no probes: bfs-r11c fc31b8cf, kernel_x86 54bc8e06, loaded md5 checked, 0 bfs warnings; 14:04-14:48, rolled back, snapshot r11-claude deleted):
+  - Hard resets: 12 resets under stress-ng, never repaired in between: every round checkfs rc 0, 0 not allocated, 0 already set, UNREADABLE 0 of all names (last: 0 of 12505), COMPLAINTS 0. "Could be freed" climbs to 470999 (the known leak of files deleted while open, in Known limits).
+  - reuse2 (hard reset at 2/3/4/6 s while replacing): OLD FILES WITH FOREIGN DATA 0 in 4 of 4; counters 0.
+  - fulld: 34586 steps, false no space none, wrong contents 0, checkfs rc 0, counters 0.
+  - grow: checkfs -c exit 0 mounted and remounted, counters 0.
+  - soak: 12/12 completed, checkfs rc 0, counters 0, UNREADABLE 0, COMPLAINTS 0; unmount rc 0.
+2026-12-25 r11 PUSHED: 2341b2be9c to the fork branch with lease from 444933828d (commits 10 loop, 11 prune at every log write; +1325 -128 vs main, 1,453 lines). PR body updated: commit 10/11 bullets (r10x double fault / spinlock panic as the reason for 10, busy list 45k vs 2.8k runs for 11), size, "eleven commits", an r11 test section (rm -rf test, timings, forced extra entries, crash suite both arches).
+  Approvals: none on the new head (12akakor 8b023ca721, DruSatori 561473b759 old heads; KevinAdams05 CHANGES_REQUESTED on 081620ca36 still stands though commit 7 fixed it). CI on 2341b2be9c in progress at push.
+  renkuos-pr-review (self, UP TO DATE d3c208575f, delta r10->r11 read in full): no blockers; prune before assign only takes assigned runs; RetiredBelow() is atomic, no new lock order; loop keeps the old failure handling (an ended-but-failed entry still continues, an unended one aborts and stops). Process: self-review does not count; needs re-approval on the new head (§4 path).
