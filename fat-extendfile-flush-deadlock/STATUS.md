@@ -133,3 +133,23 @@ Evidence: evidence/laptop-x86_64-run3.txt. Remaining: the x86_64 soak (VM 108, r
 Soak (ffs-108, VM 108, fix package only, 5 x 25 min back to back, churn + revio + cp under memory pressure): no panic, no hang, churn passed 5/5, cp copies 296/302/345/376/336, checkfs exit 0 after each run; one revio instance in each run hit the known end-of-run ftruncate EINTR. VM rolled back to stock. Evidence: evidence/ffs-108-x86_64-soak.txt.
 Duplicate check: pr-watch dupcheck.ps1 2056: no other open PR touches the files or names the functions; RenkuOS open-PR search (vn_fsync_buf / extendfile / fat fsync): none; upstream Haiku vfs_vnops.c last changed 2024-07-30 (f99ca9a5a2), unchanged. Branch 6c04ab423b merges cleanly with current main, CI green.
 All steps done (A/B x86_64, 32-bit A/B, real hardware under pressure, soak, completeness review, REVIEW.md, ponytail audit, revert plan, PR.md): PR body replaced with PR.md and #2056 marked ready.
+
+## Four-tool review of #2056 (head 6c04ab423b, 2026-12-25)
+- renkuos-code-reviewer agent: no blockers; PR text notes (stale "no FAT changes since" after #1791, loose bwrite()
+  comparison) fixed in the PR body.
+- /code-review medium: (1) "syncs while v_resizing" = not a regression: the guard keeps file_cache_write() out of a
+  locked node; the old FlushAndRemoveAllPages() wrote the same pages at the same point (also traced by the agent).
+  (2) REAL: extendfile() calls vn_fsync_buf() once per new cluster under severe memory; file_cache_sync() keeps clean
+  pages, so each call walks all pages again under pm_fatlock. Fixed in commit 2, 451b8e5654 "fat: write the file back
+  once per extendfile() call" (local, not pushed yet: pushing drops the two approvals).
+- renkuos-pr-review skill: still to run.
+
+## r1 vs r2 on VM 109 32-bit (ffg-109.sh, own snapshot, rolled back; same kernel fdf37f64, fat r1 b9fa4e67, r2 0bb3ce81)
+Grow 1 GiB -> 3 GiB (truncate -s 3G) on FAT under stress-ng --vm 2 --vm-bytes 90%, 3 runs: r1 57.2 / 20.2 / 9.2 s,
+r2 18.7 / 8.6 / 8.6 s. Then 10 min dentry 2 + dir + rename + revio 2 on FAT + vm 90% --verify: both passed dentry,
+dir, rename; revio 1 failed in both (ftruncate EINTR, kernel without truncate-no-eintr). No panic, checkfs 0.
+NEW, OPEN: r1 run logged "dentry: 1 files did not contain the expected graycode check data" twice (8 bytes read back
+from a new file had the wrong value); the r2 run did not (one run). Also seen once in the truncate-no-eintr soak
+(kernel with the truncate fix + #2056 r1). So it is in FAT, not in the truncate fix; whether #2056 causes or only
+exposes it is unknown (FAT without #2056 panics under this load). Next: FAT without #2056 at a pressure below the
+panic path; with #1772 (zero-fill old data) applied; dgc-108.sh repro running.
