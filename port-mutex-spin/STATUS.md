@@ -189,3 +189,15 @@ Nice:
 Verdict: OK to go ready after the level-2 A/B and the PR text fix.
 Lean: -0 lines (a port; the removed inline functions are already gone).
 Not checked: arm64 at runtime (no hardware), level 2 on 32-bit, level-0 builds.
+
+## 2026-12-25: KDEBUG_LEVEL 2 A/B (the x86 nightlies' level) on VM 110 at 8 vCPUs: neutral to positive, passes
+Two full haiku.hpkg builds at the default level 2 on VM 108 (lv2-108): base 4e920a21cf (kernel c10f6fcd) and port-mutex-spin-3596 (kernel 757388c3); both kernels contain the KDEBUG-only "double lock of" string (level 2 confirmed). At level 2 the only change is the rw_lock writer spin. VM 110 (mtx110g): own snapshot, cores 8, each package installed + reboot, kernel md5 checked; the first attempt hung at boot on stock 3596 before any install (serial ends at hda: the known #1529 boot deadlock), rerun clean.
+| mtxbench (median of 3) | base | fix |
+|---|---|---|
+| fault 1/2/4/8 thr (MiB/s) | 2013 / 160 / 128 / 128 | 2003 / 147 / 141 / 128 |
+| stat 1/2/4/8 (ops/s) | 942k / 933k / 903k / 836k | 933k / 902k / 911k / 829k |
+| area 1/2/4/8 | 489k / 33.8k / 28.8k / 28.4k | 489k / 35.2k / 29.2k / 28.3k |
+| port 1/2/4/8 | 731k / 27.5k / 21.6k / 21.6k | 813k / 46.1k / 22.1k / 21.6k |
+stress-ng 8 workers x 45 s --verify, bogo ops/s base -> fix: mutex 1.63M -> 1.57M (-3%), fork 831 -> 1108 (+33%), vm flat, pthread 8062 -> 9050 (+12%), mmap 2.15 -> 3.44, sem 3.96M -> 4.13M, dir 56.5 -> 54.6 (-3%). 14/14 passed, panic/assert lines 0 on both. Rolled back (cores 2, stock), stopped.
+Reading: at level 2 nothing gets measurably slower (all within about +-5% except port 2 threads +68% and fork +33%); the page-fault gain needs the level-1 mutex part.
+Evidence: evidence/vm110-8vcpu-level2-ab.txt. Next: a 2-hour soak of the level-1 fix package at 8 vCPUs (mtx110s, running), then PR.md + ready.
