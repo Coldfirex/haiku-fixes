@@ -30,3 +30,8 @@
 - Description and commit message corrected: the sector-count case is defensive (bus manager refuses it), the LBA case is the
   release-kernel panic. Message-only amend 45f840f8fd -> 511e7b2c8f (tree same).
 - 2026-12-25 t423 (v2 + a 4Kn disk on a second ich9-ahci) stopped before boot: QEMU refuses logical_block_size=4096 on ide-hd ("discard_granularity must be 512 for ide"; probe on the host confirmed), so a 4Kn AHCI disk cannot be emulated. Clean rollback. 4Kn stays covered by review only (fSectorSize is the READ CAPACITY block size). t424 = v2 without it on VM 110; t422 = v2 on VM 109 running.
+- 2026-12-25 t424 VM 110 x86_64, v2 (test build 62a55dcfa4 = PR file; ahci.fix fdc3a6d1, SYMOK, LOADED): rd-full 420/420,
+  READ(16) 256 sectors 400/400, rd-bigbuf (8 sectors into 64 KiB) 400/400 completed (v1 refused this); rd-short, rd-nobuf,
+  wr-short, wr-nobuf, READ(16) at LBA 2^48: 200/200 each SCSI_REQ_INVALID; READ(16) 65537 sectors: bus manager data run error;
+  BFS md5 EQUAL, checkfs 0/0/0 exit 0. Stock: the ASSERT and the 48-bit-LBA panic() again. Build warnings: the two are the old
+  -Waddress-of-packed-member ones (ahci_controller.cpp:372, ahci_port.cpp:67), none in the change. Rollback clean.
