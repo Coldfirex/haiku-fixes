@@ -1,0 +1,272 @@
+stock kernel b661f318
+b43f469f3d TEST ONLY: block cache unused list counters (#1933 follow-up measurements)
+64fad6cea0 block_cache: free a written unused block in the same pass
+e23bb95155 Merge pull request #1846 from Krakty/upstream/rld-preload-missing
+base: follow-up marker 1, counters 1, fat fix marker 0
+jam 0 22:59
+base: built
+0c1855e4f0 fat: write the file back instead of dropping its cache in vn_fsync_buf()
+b43f469f3d TEST ONLY: block cache unused list counters (#1933 follow-up measurements)
+64fad6cea0 block_cache: free a written unused block in the same pass
+fix: follow-up marker 1, counters 1, fat fix marker 1
+jam 0 22:59
+fix: built
+BUILT base kernel 29b39c6d bfs 3f5364b6 fat 7f38858f
+BUILT fix kernel 29b39c6d bfs 3f5364b6 fat 3f54642c
+    upgrade package haiku-r1~beta6_hrev60072_3596-1 to r1~beta6_hrev60072_3596-9463 from local file
+== base: kernel 29b39c6d bfs 3f5364b6 fat 7f38858f in place
+== base1: checkfs -c /boot before
+        556423 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+
+	files		506766
+	directories	37494
+	attributes	8096
+	attr. dirs	4020
+	indices		47
+
+	direct block runs		543969 (21.42 GiB)
+	indirect block runs		1969 (in 24 array blocks, 6.48 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== base1: start 17:07:09 kernel 29b39c6d
+base1: panic after 1 min
+base1 ssh: connect to host <lan> port 22: Connection timed out
+base1: PANIC, vnode 
+== base1: logs and checkfs -c /boot after the reset
+kernel 29b39c6d
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+== churn 23:07:09, memory: 3291303936 bytes free (used/max 1001390080 / 4292694016);
+   bcstat: unused written 0 freed 16000, get calls 0 skipped dirty 0 max 0 null 0
+tail: cannot open '/boot/home/uts-*-samples.log' for reading: No such file or directory
+        556426 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+
+	files		506769
+	directories	37494
+	attributes	8096
+	attr. dirs	4020
+	indices		47
+
+	direct block runs		543972 (21.41 GiB)
+	indirect block runs		1969 (in 24 array blocks, 6.48 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== base2: checkfs -c /boot before
+        556426 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+
+	files		506769
+	directories	37494
+	attributes	8096
+	attr. dirs	4020
+	indices		47
+
+	direct block runs		543972 (21.41 GiB)
+	indirect block runs		1969 (in 24 array blocks, 6.48 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== base2: start 17:16:22 kernel 29b39c6d
+base2: panic after 1 min
+base2 ssh: connect to host <lan> port 22: Connection timed out
+base2: PANIC, vnode 
+== base2: logs and checkfs -c /boot after the reset
+kernel 29b39c6d
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+== churn 23:16:26, memory: 3286081536 bytes free (used/max 1006612480 / 4292694016);
+   bcstat: unused written 0 freed 16000, get calls 0 skipped dirty 0 max 0 null 0
+tail: cannot open '/boot/home/uts-*-samples.log' for reading: No such file or directory
+        556426 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+
+	files		506769
+	directories	37494
+	attributes	8096
+	attr. dirs	4020
+	indices		47
+
+	direct block runs		543972 (21.41 GiB)
+	indirect block runs		1969 (in 24 array blocks, 6.48 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+    upgrade package haiku-r1~beta6_hrev60072_3596-9463 to r1~beta6_hrev60072_3596-9464 from local file
+== fix: kernel 29b39c6d bfs 3f5364b6 fat 3f54642c in place
+== fix1: checkfs -c /boot before
+        556429 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+
+	files		506771
+	directories	37495
+	attributes	8096
+	attr. dirs	4020
+	indices		47
+
+	direct block runs		543977 (21.45 GiB)
+	indirect block runs		1970 (in 24 array blocks, 6.48 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== fix1: start 17:30:32 kernel 29b39c6d
+fix1: end after 25 min
+fix1 2026-12-24 23:31:24 KERN: bcstat: unused written 0 freed 114125, get calls 2540 skipped dirty 0 max 0 null 0
+fix1 2026-12-24 23:42:42 KERN: bcstat: unused written 120 freed 658800, get calls 3284 skipped dirty 640 max 8 null 0
+kernel 29b39c6d
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+== churn 23:30:37, memory: 3286122496 bytes free (used/max 1006571520 / 4292694016);
+   bcstat: unused written 0 freed 22000, get calls 0 skipped dirty 0 max 0 null 0
+   23:31:28 bcstat: unused written 0 freed 114125, get calls 2540 skipped dirty 0 max 0 null 0 free_mem  484700160 bytes free (used/max 3807993856 / 4292694016)
+   23:32:19 bcstat: unused written 0 freed 114125, get calls 2540 skipped dirty 0 max 0 null 0 free_mem 2474893312 bytes free (used/max 1817800704 / 4292694016)
+   23:33:09 bcstat: unused written 0 freed 114125, get calls 2540 skipped dirty 0 max 0 null 0 free_mem 2370060288 bytes free (used/max 1922633728 / 4292694016)
+   23:34:00 bcstat: unused written 0 freed 114125, get calls 2540 skipped dirty 0 max 0 null 0 free_mem 2462666752 bytes free (used/max 1830027264 / 4292694016)
+   23:34:50 bcstat: unused written 0 freed 114125, get calls 2540 skipped dirty 0 max 0 null 0 free_mem 2462609408 bytes free (used/max 1830084608 / 4292694016)
+   23:35:41 bcstat: unused written 0 freed 114125, get calls 2540 skipped dirty 0 max 0 null 0 free_mem 2462363648 bytes free (used/max 1830330368 / 4292694016)
+   23:36:31 bcstat: unused written 0 freed 114125, get calls 2540 skipped dirty 0 max 0 null 0 free_mem 2462388224 bytes free (used/max 1830305792 / 4292694016)
+   23:37:21 bcstat: unused written 0 freed 114125, get calls 2540 skipped dirty 0 max 0 null 0 free_mem 2462404608 bytes free (used/max 1830289408 / 4292694016)
+   23:38:12 bcstat: unused written 0 freed 114125, get calls 2540 skipped dirty 0 max 0 null 0 free_mem 2355785728 bytes free (used/max 1936908288 / 4292694016)
+   23:39:02 bcstat: unused written 0 freed 114125, get calls 2540 skipped dirty 0 max 0 null 0 free_mem 2355789824 bytes free (used/max 1936904192 / 4292694016)
+   23:39:53 bcstat: unused written 0 freed 114125, get calls 2540 skipped dirty 0 max 0 null 0 free_mem 2449522688 bytes free (used/max 1843171328 / 4292694016)
+   23:40:43 bcstat: unused written 0 freed 114125, get calls 2540 skipped dirty 0 max 0 null 0 free_mem 3939131392 bytes free (used/max 353562624 / 4292694016)
+   uts-churn-fat.log: skipped: 0;passed: 8: dentry (4) dir (2) rename (2);failed: 0;
+stress-ng: metrc: [476] stressor       bogo ops real time  usr time  sys time   bogo ops/s     bogo ops/s
+stress-ng: metrc: [476] dentry             1234    677.26      0.29     99.05         1.82          12.42
+stress-ng: metrc: [476] dir                 615    603.78      0.04     27.67         1.02          22.20
+stress-ng: metrc: [476] rename            54158    600.04      0.38     32.57        90.26        1643.39
+   uts-churn-vm.log: skipped: 0;passed: 2: vm (2);failed: 0;
+stress-ng: metrc: [477] stressor       bogo ops real time  usr time  sys time   bogo ops/s     bogo ops/s
+stress-ng: metrc: [477] vm             67399152    600.20    888.26     19.22    112294.61       74271.25
+   bcstat: unused written 0 freed 114125, get calls 2540 skipped dirty 0 max 0 null 0
+== hang 23:42:36
+   bcstat: unused written 0 freed 114125, get calls 2540 skipped dirty 0 max 0 null 0
+   23:43:29 bcstat: unused written 120 freed 658800, get calls 3284 skipped dirty 640 max 8 null 0 cp 1 files
+   23:44:20 bcstat: unused written 120 freed 658800, get calls 3284 skipped dirty 640 max 8 null 0 cp 2 files
+   23:45:11 bcstat: unused written 120 freed 658800, get calls 3284 skipped dirty 640 max 8 null 0 cp 7 files
+   23:46:01 bcstat: unused written 120 freed 658800, get calls 3284 skipped dirty 640 max 8 null 0 cp 8 files
+   23:46:52 bcstat: unused written 120 freed 658800, get calls 3284 skipped dirty 640 max 8 null 0 cp 8 files
+   23:47:42 bcstat: unused written 120 freed 658800, get calls 3284 skipped dirty 640 max 8 null 0 cp 8 files
+   23:48:32 bcstat: unused written 120 freed 658800, get calls 3284 skipped dirty 640 max 8 null 0 cp 8 files
+   23:49:23 bcstat: unused written 120 freed 658800, get calls 3284 skipped dirty 640 max 8 null 0 cp 8 files
+   23:50:14 bcstat: unused written 120 freed 658800, get calls 3284 skipped dirty 640 max 8 null 0 cp 8 files
+   23:51:05 bcstat: unused written 120 freed 658800, get calls 3284 skipped dirty 640 max 8 null 0 cp 8 files
+   23:51:56 bcstat: unused written 120 freed 658800, get calls 3284 skipped dirty 640 max 8 null 0 cp 8 files
+   23:52:46 bcstat: unused written 120 freed 658800, get calls 3284 skipped dirty 640 max 8 null 0 cp 8 files
+   uts-hang-fat.log: skipped: 0;passed: 1: revio (1);failed: 1: revio (1);
+stress-ng: fail:  [742] revio: ftruncate failed, errno=-2147483638 (Interrupted system call)
+   uts-hang-vm.log: skipped: 0;passed: 2: vm (2);failed: 0;
+cp copies 272
+   bcstat: unused written 120 freed 658800, get calls 3284 skipped dirty 640 max 8 null 0
+== revio-ts 23:53:26 (-t 120)
+== revio-ts end 23:55:27
+23:53:26 stress-ng: info:  [1490] setting to a 2 mins run per stressor
+23:55:26 stress-ng: fail:  [1492] revio: ftruncate failed, errno=-2147483638 (Interrupted system call)
+23:55:26 stress-ng: error: [1490] revio: [1492] terminated with an error, exit status=2 (stressor failed)
+23:55:26 stress-ng: fail:  [1494] revio: ftruncate failed, errno=-2147483638 (Interrupted system call)
+23:55:26 stress-ng: error: [1490] revio: [1494] terminated with an error, exit status=2 (stressor failed)
+23:55:26 stress-ng: metrc: [1490] stressor       bogo ops real time  usr time  sys time   bogo ops/s     bogo ops/s
+23:55:26 stress-ng: metrc: [1490] revio          14909592    120.01      2.69     93.74    124240.19      154622.38
+23:55:26 stress-ng: info:  [1490] passed: 0
+23:55:26 stress-ng: info:  [1490] failed: 2: revio (2)
+23:55:26 stress-ng: info:  [1490] unsuccessful run completed in 2 mins
+fat unmount 0
+   bcstat: unused written 120 freed 658800, get calls 3284 skipped dirty 640 max 8 null 0
+UTS-END
+== /boot/home/uts-*-samples.log
+cat: '/boot/home/uts-*-samples.log': No such file or directory
+== fix2: checkfs -c /boot before
+        556433 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	104935 blocks could be freed
+
+	files		506775
+	directories	37495
+	attributes	8096
+	attr. dirs	4020
+	indices		47
+
+	direct block runs		543981 (21.41 GiB)
+	indirect block runs		1970 (in 24 array blocks, 6.48 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+== fix2: start 18:00:41 kernel 29b39c6d
+fix2: end after 23 min
+fix2 2026-12-25 00:00:50 KERN: bcstat: unused written 0 freed 108000, get calls 1138 skipped dirty 546243 max 8301 null 23
+fix2 2026-12-25 00:12:54 KERN: bcstat: unused written 0 freed 644819, get calls 1475 skipped dirty 570985 max 8301 null 26
+kernel 29b39c6d
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate15UninitializeJobE
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+== churn 00:00:41, memory: 3287859200 bytes free (used/max 1004834816 / 4292694016);
+   bcstat: unused written 0 freed 16000, get calls 0 skipped dirty 0 max 0 null 0
+   00:01:31 bcstat: unused written 0 freed 108000, get calls 1138 skipped dirty 546243 max 8301 null 23 free_mem 2468577280 bytes free (used/max 1824116736 / 4292694016)
+   00:02:23 bcstat: unused written 0 freed 108000, get calls 1138 skipped dirty 546243 max 8301 null 23 free_mem 2462724096 bytes free (used/max 1829969920 / 4292694016)
+   00:03:13 bcstat: unused written 0 freed 108000, get calls 1138 skipped dirty 546243 max 8301 null 23 free_mem 2370064384 bytes free (used/max 1922629632 / 4292694016)
+   00:04:04 bcstat: unused written 0 freed 108000, get calls 1138 skipped dirty 546243 max 8301 null 23 free_mem 2462437376 bytes free (used/max 1830256640 / 4292694016)
+   00:04:54 bcstat: unused written 0 freed 108000, get calls 1138 skipped dirty 546243 max 8301 null 23 free_mem 2462334976 bytes free (used/max 1830359040 / 4292694016)
+   00:05:45 bcstat: unused written 0 freed 108000, get calls 1138 skipped dirty 546243 max 8301 null 23 free_mem 2462437376 bytes free (used/max 1830256640 / 4292694016)
+   00:06:35 bcstat: unused written 0 freed 108000, get calls 1138 skipped dirty 546243 max 8301 null 23 free_mem 2276696064 bytes free (used/max 2015997952 / 4292694016)
+   00:07:25 bcstat: unused written 0 freed 108000, get calls 1138 skipped dirty 546243 max 8301 null 23 free_mem 2462019584 bytes free (used/max 1830674432 / 4292694016)
+   00:08:16 bcstat: unused written 0 freed 108000, get calls 1138 skipped dirty 546243 max 8301 null 23 free_mem 2461831168 bytes free (used/max 1830862848 / 4292694016)
+   00:09:06 bcstat: unused written 0 freed 108000, get calls 1138 skipped dirty 546243 max 8301 null 23 free_mem 2461822976 bytes free (used/max 1830871040 / 4292694016)
+   00:09:57 bcstat: unused written 0 freed 108000, get calls 1138 skipped dirty 546243 max 8301 null 23 free_mem 2463260672 bytes free (used/max 1829433344 / 4292694016)
+   00:10:47 bcstat: unused written 0 freed 108000, get calls 1138 skipped dirty 546243 max 8301 null 23 free_mem 3948572672 bytes free (used/max 344121344 / 4292694016)
+   uts-churn-fat.log: skipped: 0;passed: 8: dentry (4) dir (2) rename (2);failed: 0;
+stress-ng: metrc: [469] stressor       bogo ops real time  usr time  sys time   bogo ops/s     bogo ops/s
+stress-ng: metrc: [469] dentry             1298    684.59      0.26     92.73         1.90          13.96
+stress-ng: metrc: [469] dir                 628    604.62      0.04     18.84         1.04          33.26
+stress-ng: metrc: [469] rename            27141    600.05      0.25     21.04        45.23        1274.35
+   uts-churn-vm.log: skipped: 0;passed: 2: vm (2);failed: 0;
+stress-ng: metrc: [470] stressor       bogo ops real time  usr time  sys time   bogo ops/s     bogo ops/s
+stress-ng: metrc: [470] vm             72549562    600.38   1020.22     21.19    120839.26       69664.89
+   bcstat: unused written 0 freed 108000, get calls 1138 skipped dirty 546243 max 8301 null 23
+== hang 00:12:48
+   bcstat: unused written 0 freed 108000, get calls 1138 skipped dirty 546243 max 8301 null 23
+   00:13:40 bcstat: unused written 0 freed 644819, get calls 1475 skipped dirty 570985 max 8301 null 26 cp 8 files
+   00:14:31 bcstat: unused written 0 freed 644819, get calls 1475 skipped dirty 570985 max 8301 null 26 cp 8 files
+   00:15:23 bcstat: unused written 0 freed 644819, get calls 1475 skipped dirty 570985 max 8301 null 26 cp 8 files
+   00:16:13 bcstat: unused written 0 freed 644819, get calls 1475 skipped dirty 570985 max 8301 null 26 cp 8 files
+   00:17:04 bcstat: unused written 0 freed 644819, get calls 1475 skipped dirty 570985 max 8301 null 26 cp 8 files
+   00:17:54 bcstat: unused written 0 freed 644819, get calls 1475 skipped dirty 570985 max 8301 null 26 cp 8 files
+   00:18:45 bcstat: unused written 0 freed 644819, get calls 1475 skipped dirty 570985 max 8301 null 26 cp 8 files
+   00:19:35 bcstat: unused written 0 freed 644819, get calls 1475 skipped dirty 570985 max 8301 null 26 cp 8 files
+   00:20:25 bcstat: unused written 0 freed 644819, get calls 1475 skipped dirty 570985 max 8301 null 26 cp 8 files
+   00:21:16 bcstat: unused written 0 freed 644819, get calls 1475 skipped dirty 570985 max 8301 null 26 cp 8 files
+   00:22:06 bcstat: unused written 0 freed 644819, get calls 1475 skipped dirty 570985 max 8301 null 26 cp 8 files
+   00:22:57 bcstat: unused written 0 freed 644819, get calls 1475 skipped dirty 570985 max 8301 null 26 cp 8 files
+   uts-hang-fat.log: skipped: 0;passed: 2: revio (2);failed: 0;
+   uts-hang-vm.log: skipped: 0;passed: 2: vm (2);failed: 0;
+cp copies 331
+   bcstat: unused written 0 freed 644819, get calls 1475 skipped dirty 570985 max 8301 null 26
+== revio-ts 00:23:37 (-t 120)
+== revio-ts end 00:25:37
+00:23:37 stress-ng: info:  [1597] setting to a 2 mins run per stressor
+00:25:37 stress-ng: fail:  [1599] revio: ftruncate failed, errno=-2147483638 (Interrupted system call)
+00:25:37 stress-ng: fail:  [1601] revio: ftruncate failed, errno=-2147483638 (Interrupted system call)
+00:25:37 stress-ng: error: [1597] revio: [1599] terminated with an error, exit status=2 (stressor failed)
+00:25:37 stress-ng: error: [1597] revio: [1601] terminated with an error, exit status=2 (stressor failed)
+00:25:37 stress-ng: metrc: [1597] stressor       bogo ops real time  usr time  sys time   bogo ops/s     bogo ops/s
+00:25:37 stress-ng: metrc: [1597] revio          18967014    120.07      2.89    108.52    157967.50      170240.13
+00:25:37 stress-ng: info:  [1597] passed: 0
+00:25:37 stress-ng: info:  [1597] failed: 2: revio (2)
+00:25:37 stress-ng: info:  [1597] unsuccessful run completed in 2 mins
+fat unmount 0
+   bcstat: unused written 0 freed 644819, get calls 1475 skipped dirty 570985 max 8301 null 26
+UTS-END
+== /boot/home/uts-*-samples.log
+cat: '/boot/home/uts-*-samples.log': No such file or directory
+rolled back
+`-> pre-base-update-claude      2026-12-07 12:04:4
+ `-> current                                      
+stock 3596 again
+0
+BCF-108-DONE

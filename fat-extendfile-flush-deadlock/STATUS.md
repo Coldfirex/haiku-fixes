@@ -51,3 +51,17 @@ kernel_interface.cpp:768), so file_cache_disable(NULL). Evidence: evidence/dir-n
 Fix added to the branch: vn_fsync_buf() returns 0 when v_cache is NULL (a directory's blocks are in the block cache, which writes and frees them itself; without a journal those are
 exactly the dirty unused blocks the #1933 follow-up handles). Branch fat-fsync-buf-no-wait rebased on main bac79fed01: d593ad6180 (+15/-7, commit message names both cases).
 Next: A/B on VM 108 (fat from main vs fat with the fix, same kernel): the churn workload (must panic on base, pass on fix) and the revio + cp workload of the original hang; then 32-bit, soak, reviews (completeness, REVIEW.md, ponytail), draft PR.
+
+## 2026-12-24: x86_64 A/B on VM 108 (ff-108): fix passes, base panics
+Build: one kernel for both (29b39c6d: main + #1933 follow-up 64fad6cea0 + TEST ONLY block cache counters), bfs 3f5364b6 for both; fat 7f38858f (base, main) vs fat 3f54642c (fix 0c1855e4f0, whose vfs_vnops.c change is byte-identical to d593ad6180 on the PR branch). md5 of each file checked at its loaded path before each run. Stock 3596 userland, 4 GiB FAT scratch disk.
+Workload per run: churn phase 600 s (stress-ng --dentry 4 --dentries 4096 --dir 2 --rename 2 on FAT + --vm 2 --vm-bytes 45% --vm-keep), hang phase 600 s (stress-ng --revio 2 on FAT + a loop of 32 MiB cp copies onto FAT + --vm 2 pressure, the original hang's workload), then revio-ts 120 s with timestamps.
+| run | churn phase | hang phase | result |
+|---|---|---|---|
+| base1 | PANIC after 1 min: file_cache_disable(NULL) <- vn_fsync_buf <- extendfile | not reached | panic |
+| base2 | PANIC after 1 min, same trace | not reached | panic |
+| fix1 | passed: dentry 4, dir 2, rename 2, vm 2; 0 failed | vm passed; cp loop kept copying; revio 1 of 2 'failed' (ftruncate EINTR at the end of the run, see below) | no panic, no hang |
+| fix2 | passed, same | revio 2 passed, vm 2 passed; 331 cp copies in 600 s | no panic, no hang |
+checkfs -c /boot exit 0 before every run and after both base resets; panic lines on the fix kernels: 0. FAT unmount status 0 after each fix run.
+The revio failures (fix1 hang phase, and revio-ts in both fix runs) are all 'ftruncate failed ... (Interrupted system call)' with both instances in the same second as the run's end (revio-ts 00:23:37 -> 00:25:37, failures stamped 00:25:37): the end-of-run SIGALRM, tracked separately in IN-PROGRESS ("stress-ng revio: ftruncate() fails with EINTR"), on base kernels too, not this fix.
+Evidence: evidence/ff-108-x86_64-ab.txt (the whole run log incl. per-50-s samples), base panics in evidence/dir-null-panic-108-x86_64-*.txt.
+Next: 32-bit A/B on VM 109 (x86_gcc2 + x86), soak, completeness review, REVIEW.md, ponytail audit, PR.md with revert plan, then gh pr ready 2056.
