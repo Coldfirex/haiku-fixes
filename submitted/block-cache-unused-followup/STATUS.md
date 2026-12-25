@@ -26,3 +26,7 @@ Next: decide what #2054 should claim. (1) is correct and harmless but unmeasurab
 | fix2 | 195040 | 35279059 | 6954 | 14033 | 323 |
 On 32-bit the block cache is in a low-resource state much of the time (kernel address space), so every NewBlock() walks the unused list; with FAT metadata churn it holds 13-35 M dirty-block skips per run, under the cache lock. Counter gap: "max" was only updated when a block was found, so the null walks (whole list) were not measured; fixed in the TEST ONLY commit for the reruns (bf3-108 x86_64 timing, ff3-109 32-bit timing).
 Candidate fix (for #2054 or its own PR, after the timing): bound the walk in the low-resource NewBlock() path (fall back to allocating) and keep the full walk only for the allocation-failure retry; or keep dirty unused blocks off the list _GetUnusedBlock() walks.
+
+## 2026-12-25: duplicate / fork check for bounding the dirty walk
+- Open RenkuOS PRs (pr-watch, all 409): only #2054 touches block_cache.cpp. Peers (nvmm-audit, bfs-reset): no overlap.
+- air/OS (airos-works/haiku, block_cache.cpp latest 0f9d9763ea 2026-12-24) and R5OS (r5-operating-system/r5os haiku/): _GetUnusedBlock() still writes a dirty block inline (BlockWriter::WriteBlock with the lock dropped), the race #1933 removed; no walk bound to port. air/OS's 2026-12-24 block cache commits do not touch the unused-list walk. Upstream Haiku is the same as air/OS here.
