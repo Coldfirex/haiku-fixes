@@ -90,3 +90,20 @@
   First fix: also check 5 OK in all 600 rounds -- the window (writer opens and closes before the woken blocking reader
   re-takes the lock) is too narrow to hit here. The regression rests on the code trace, not a reproduction; check 5
   stays as a guard. 32-bit done for the current fix; x86_64 done (t376); laptop t377 queued after t373.
+- 2026-12-24 REVIEWS of #2050 at 7dc8335624 (after the blocking-reader change).
+  Completeness: siblings -- pipe() and mkfifo FIFOs share fifo.cpp; fifo_deselect unchanged (needs only the mode);
+  no other Select users. Error paths: the snapshot is taken under fChangeLock before any count changes; a failed
+  open (ENXIO, interrupted wait) undoes only the counts (_UndoOpen) and frees the cookie, so the snapshot dies with
+  it; fWriterGeneration still only moves on a successful writer open. Locks: all reads/writes of the generation and
+  the cookie field under fChangeLock (Open, Select). 32/64-bit: uint32 counter, wraps harmlessly; tested on
+  x86_gcc2h. Style: 80 columns, tree comment style; comments match (file_cookie: "one less if a writer was open
+  when the reader opened" -- still true, "opened" = the open started).
+  Ponytail delta: re-traced (a)-(f) incl. the blocking-reader case; the earlier audit missed (c) because it traced
+  the counts, not the time the snapshot is taken. Must fix: none now. Should fix: none. Nice to have: unchanged
+  (double mode test in Open, Select/Deselect asymmetry, uint32 wrap).
+  REVIEW.md: 1.1/1.2 yes; 1.3 none; 1.4/1.5 yes. 2: 2 files +65 -8. 3/4: src/system/kernel/** = high risk: 2
+  approvals, real hardware (laptop: t367 done with the first version, t373 strace A/B running, t377 with this
+  version queued), stress runs (stress-ng fifo/pipe/poll), revert plan yes. Tier 1: x86_64 and x86_gcc2h done.
+  9: error paths/locks/lifetimes as above; no on-disk input; no ABI (fifo.cpp internals; file_cookie is private to
+  fifo.cpp); tree idioms. Dupcheck: only #1770 (imports, NotifyBytesRead/Written; no overlap in function).
+  Left before ready: t373 + t377 results.
