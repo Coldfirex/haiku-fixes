@@ -1,0 +1,10 @@
+# AHCI: refuse a read or write that does not match its buffer (nvmm-audit, alan-be)
+
+- 2026-12-25 found during #2145 testing (t418 x86_64, t419 32-bit): stock 3596 panics on
+  ASSERT(request->data_length == sectorCount * 512) at ahci_port.cpp:995 for a raw READ(10) of 8 sectors into 512 bytes
+  (AHCIPort::ScsiReadWrite < ScsiExecuteRequest < ahci_scsi_io < scsi_async_io < scsi_sync_io < periph_ioctl).
+  A release kernel has no ASSERT: the request goes to the device with a short buffer.
+- Existing fixes: RenkuOS open/merged PRs: none (no open PR touches ahci_port.cpp; merged AHCI PRs #1895, #559, #14 do not).
+  Haiku master and R5OS: ASSERT unchanged. air/OS: fixed in 9287b70490 (jmgasper, 2026-09-13, "ahci: prepare ARM64 DMA and
+  managed PCI interrupts"), a validation block in ScsiReadWrite that fails with SCSI_REQ_INVALID; file license MIT (Haiku header).
+- 2026-12-25 user: port air/OS's check (adapted), with Ported-from/Ported-from-license trailers. Claimed, branch ahci-rw-length.
