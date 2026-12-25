@@ -115,3 +115,16 @@ Reboot loops on VBox (host snapshot each, restored after):
 KDL on the fix failure: no thread waiting on a mutex; the one scsi_bus_service thread is idle on its semaphore; 0 devices after 29 scans, so the disk was never published, not stuck. Both packages are full builds of build 3596's source made the same way, so the second-boot failure belongs to that packaging or to the VM, not to the mutex change. Earlier "base boots, fix doesn't" came from booting each package once, base first.
 Draft #2055: the "Open problem" paragraph was replaced with this result.
 Next: rerun the spin-limit comparison with one boot per package from a clean host snapshot (restore between packages).
+
+## 2026-12-24: spin test rerun 3 (one boot per package from a clean host snapshot): base vs fix done, 25/10/5 us cut short
+VBox, 2 vCPUs, stock 3596 + level-1 packages; each package installed on a freshly restored snapshot and booted once; kernel md5 checked. mtxbench medians of 3 runs:
+| bench | threads | base | fix | change |
+|---|---|---|---|---|
+| fault MiB/s | 1 / 2 / 4 | 371 / 35 / 51 | 390 / 454 / 448 | +5% / +1197% / +778% |
+| stat ops/s | 1 / 2 / 4 | 316835 / 512479 / 447566 | 331580 / 543921 / 504881 | +5% / +6% / +13% |
+| area ops/s | 1 / 2 / 4 | 117541 / 8734 / 11272 | 122539 / 30985 / 10730 | +4% / +255% / -5% |
+| port ops/s | 1 / 2 / 4 | 214581 / 7143 / 7443 | 231582 / 42639 / 7308 | +8% / +497% / -2% |
+stress-ng mutex/fork/vm/pthread 2 x 60 s --verify: all passed on both; panic/assert lines 0 on both.
+The 4-thread port slowdown is -2% here (it was -12..-15% in the first runs), and area at 4 threads -5%: both within run-to-run noise on this VM so far.
+The fix25/10/5 kernels did not run: the VBox host (Windows) rebooted at 20:54 while fix25 ran stress-ng mutex (VBox.log ends with WM_ENDSESSION, host LastBootUpTime 20:54), not a kernel fault. After that the VM would not start headless over ssh; VM state unverified, user asked.
+Evidence: vbspin3 log kept in the session scratchpad (not in hf, raw).
