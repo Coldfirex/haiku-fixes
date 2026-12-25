@@ -30,3 +30,14 @@ Candidate fix (for #2054 or its own PR, after the timing): bound the walk in the
 ## 2026-12-25: duplicate / fork check for bounding the dirty walk
 - Open RenkuOS PRs (pr-watch, all 409): only #2054 touches block_cache.cpp. Peers (nvmm-audit, bfs-reset): no overlap.
 - air/OS (airos-works/haiku, block_cache.cpp latest 0f9d9763ea 2026-12-24) and R5OS (r5-operating-system/r5os haiku/): _GetUnusedBlock() still writes a dirty block inline (BlockWriter::WriteBlock with the lock dropped), the race #1933 removed; no walk bound to port. air/OS's 2026-12-24 block cache commits do not touch the unused-list walk. Upstream Haiku is the same as air/OS here.
+
+## 2026-12-25: x86_64 timing of _GetUnusedBlock() (bf3-108, VM 108, FAT churn + hang, FAT fix in all)
+TEST ONLY timer around the whole call (system_time, us). base = without the follow-up, fix = with it.
+| run | get calls | skipped dirty | max skipped | null | total us | max us (one call, cache lock held) | cp copies |
+|---|---|---|---|---|---|---|---|
+| base1 | 3775 | 0 | 0 | 0 | 8823 | 452 | 339 |
+| base2 | 1075 | 390124 | 8308 | 20 | 4847 | 1458 | 380 |
+| fix1 | 992 | 0 | 0 | 0 | 82 | 3 | 424 |
+| fix2 | 2111 | 133261 | 8346 | 2 | 1594 | 219 | 355 |
+Reading: on x86_64 the walk costs at most ~9 ms per 25-min run in total; the longest single call held the cache lock ~1.5 ms (walking past ~8300 dirty blocks). Not a bottleneck on x86_64. (base1's 452 us max with no dirty skips is probably preemption inside the timed region.) No panic, all churn passed. 32-bit timing (where skips were 40-100x higher) is queued (ff3-109); the bound is only worth doing if 32-bit shows real lock-hold time.
+Evidence: evidence/bf3-108-x86_64-timing.txt.
