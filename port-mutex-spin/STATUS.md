@@ -142,3 +142,15 @@ VM 110 x86_64, cores 8 in an own snapshot, stock 3596 + level-1 packages from re
 | port ops/s | 2 / 4 / 8 | 24246 / 17910 / 14974 | 117194 / 16810 / 15914 | 157606 / 19626 / 19109 | 123746 / 17978 / 19090 |
 Reading: at 25 us, port at 4 threads -6% and at 8 threads +6%, area at 4/8 threads -5% / -8%: within about 10% either way, so the -12..-15% port slowdown of the first runs did not come back. 10 us and 5 us give some port gain at 8 threads (+28%) but area at 8 threads is mixed (10 us -11%, 5 us +3%), and page-fault gains shrink a little at 8 threads. No setting wins clearly in one run of 3 reps, so the port keeps air/OS's 25 us (no change to the patch). Remaining work for #2055: 32-bit level-1 A/B, soak, reviews, rebuild on current main.
 Evidence: evidence/vm110-8vcpu-spin-limit.txt.
+
+## 2026-12-25: 32-bit (x86_gcc2 hybrid) level-1 A/B on VM 109 (mtx109): passes, same gains
+Two full haiku.hpkg builds at HAIKU_KDEBUG_LEVEL 1 on VM 109 itself: base 4e920a21cf (kernel 1ae33241) and port-mutex-spin-3596 373dcafa2b (= #2055's two commits, range-diff identical; kernel 7ba66525). TEST ONLY build tweak: kernel C flags get -fpermissive, because VM 109's gcc-x86 makes broadcom43xxn's undeclared brcms_glue_chip_report() an error (fixed by the open #1912; the x86_64 level-1 builds had the same flag). Own snapshot, each package installed (haiku_devel removed) + reboot, running kernel md5 checked against the build; 2 vCPUs (VM 109's normal config, spinning disk).
+| bench (median of 3) | 1 thread base / fix | 2 threads base / fix |
+|---|---|---|
+| fault MiB/s | 2589 / 2573 | 157 / 3350 (21x) |
+| stat ops/s | 927994 / 913330 | 970197 / 977843 |
+| area ops/s | 705339 / 724255 | 35061 / 46688 (+33%) |
+| port ops/s | 1037441 / 1044419 | 30965 / 136888 (4.4x) |
+stress-ng mutex/fork/vm/pthread/mmap/sem 2 x 45 s --verify on both: 12/12 passed; fix: 10-min soak fork 2 + vm 1 + mmap 1 + pthread 2 + mutex 2 --verify passed; panic/assert/debugger lines in syslog 0 on both. Rolled back to stock 3596 (kernel 0433ef4d), snapshot deleted.
+Evidence: evidence/vm109-32bit-kdl1-ab.txt (build progress lines left out).
+Remaining for #2055: completeness review, REVIEW.md pass, ponytail audit, duplicate check, PR.md with revert plan; the branch still applies to current main with no change to the files it touches (checked 2026-12-25).
