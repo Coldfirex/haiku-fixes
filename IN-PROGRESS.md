@@ -674,3 +674,8 @@ Under low resources every NewBlock() walks the unused list past all dirty (non-j
 CLAIMED 2026-12-25 by nvmm-audit (alan-be). CPU thread scheduler (kernel/scheduler) and I/O scheduler (device_manager
 IOSchedulerSimple, IORequest, dma_resources). Follows the 2026-12-12 SMP/scheduler audit (smp-audit/README.md; its five
 minor leftovers fold into this one). Plan and findings: sched-audit/STATUS.
+- io-abort-request: CLAIMED 2026-12-25 by nvmm-audit (alan-be), branch Coldfirex:io-abort-request (not yet created).
+  IOSchedulerSimple::AbortRequest() is empty: a non-B_BUSY TranslateNext()/Prepare() failure retries the same request
+  with fLock held, and TranslateNext() leaks its DMA buffer on every error return (permanent stall once they run out).
+  Related: #1906 (jasonkfirth) fixes the leak, which would make it an endless spin; checked RenkuOS/air/OS/R5OS/Haiku:
+  no fix. Needs fault injection to prove. Details: sched-audit/STATUS I1.
