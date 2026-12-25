@@ -18,9 +18,13 @@ fVnodeGone is declared at the end of the class and set in the constructor bodies
 
 ## Tests
 TEST ONLY kernel: create_special_sub_node() fails with B_NO_MEMORY for a thread named "bfs failpub" (8caa0179c6). tfp.c: 3 x 20000 failing mkfifo, entries left, normal FIFOs after, used memory vs control; stress-ng; full checkfs. 300 MB disk image.
-- t407 VM 108 x86_64: running.
-- t408 VM 109 32-bit: running.
-- laptop: to follow.
+- t407 VM 108 x86_64 (kernel 82418a80; bfs main a28c801c, fix f1c819e2): main: first failing mkfifo PANIC "put_vnode(..., 98310): not found!" from Transaction::NotifyListeners <- Journal::Unlock <- bfs_create_special_node (serial kept). fix: 4 x 20000 failing mkfifo all ENOMEM, 0 entries left, used memory flat (control same noise), normal FIFOs 100/100, stress-ng dir/fifo/dentry/open passed (link skipped: no hard links), checkfs -c and checkfs clean, exit 0. Rolled back, released.
+- t408 VM 109 32-bit (kernel 485462cb; bfs main 98675cbe, fix 99a571b5): same; main panic from Inode::RemovedFromTransaction <- NotifyListeners(false) <- Journal::Unlock <- bfs_create_special_node. Rolled back, released.
+- t409 laptop (t407 binaries): fix same results; the fixed bfs also ran the NVMe /boot. Stock restored (kernel b661f318, pkg a5f9b537, devel 1), released.
 
-## Reviews
-To do: completeness, ponytail, REVIEW.md, dupcheck.
+## Reviews (2026-12-25)
+- dupcheck: file overlap only with #1718, #1962 (Inode.cpp/.h, context only; member placed clear of their hunks); #1770 hit is OverlayInode::CreateCache + an unrelated bfs_remove_vnode hunk. Not a duplicate.
+- Completeness: siblings: bfs_create_symlink() ignores publish_vnode()'s result (symlinks get no special sub vnode; fails only on layered volumes; out of scope, pre-existing); Volume.cpp root publish is the mount path. Error paths: WriteBack failure already returned before clearing. Locks: get_vnode_removed() takes sVnodeLock read, same as New(). 32/64: tested both.
+- Ponytail: Bugs none. Risk low: in the window after the VFS frees the vnode, a get_vnode() of the same ID could create a new one; fVnodeGone would stay false and the cleanup would put/remove that vnode (same in R5OS; very narrow). Scale/Slow: nothing on the success path. Untested: publish failure that leaves the vnode (only layered volumes). Lean: +28 -5.
+- REVIEW.md: bug fix, claimed, small; tested x86_64 + 32-bit + real hardware; Ported-from + Assisted-by + Signed-off-by; revert plan present.
+- Marked READY 2026-12-25.
