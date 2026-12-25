@@ -104,3 +104,46 @@ order into large sparse files (BFS + file cache under network load; see ticket 1
 2. Then a real client (e.g. Transmission from HaikuDepot) downloading a large public Linux ISO on
    the laptop's real NIC; compare the published checksum, run checkfs after.
 Before coding: check RenkuOS PRs, Haiku, forks for an existing test.
+
+## General server readiness, after the BFS/disk fixes (user request, 2026-12-25)
+What RenkuOS still needs to be a stable general server platform (not counting server apps).
+Ordered by how badly each bites an unattended box. Items marked (unchecked) come from the Haiku
+base and were not verified in the RenkuOS tree yet. Suggested first three: unattended panic
+handling (dump + reboot + watchdog), a packet filter plus privilege separation for services, and
+SCSI hot-plug in the bus manager.
+1. Surviving failures unattended:
+   - A panic drops into KDL and waits for a keyboard: want panic -> save a kernel dump -> reboot,
+     and a tool to read the dump after.
+   - No hardware watchdog driver (Intel TCO, IPMI watchdog), so a hard hang never recovers.
+   - Machine-check / ECC error reporting (unchecked): log memory and CPU errors.
+   - Out of memory: the system stalls instead of failing cleanly (memory-runaway-slow-disk); no
+     OOM policy and no per-process limit (RLIMIT_AS in feature-gaps.md).
+2. Storage beyond one disk:
+   - No software RAID or volume manager (mirroring, LVM-like); only hardware RAID (ciss, mps).
+   - BFS journals metadata only; stale data after a crash (bfs-stale-data-crash, parked: needs a
+     redesign).
+   - No SMART monitoring of failing disks.
+   - SCSI bus manager has no device-removed notification: every storage driver works around it
+     (seen in the mps port, #2051).
+   - checkfs on large volumes; no snapshots for backups.
+3. Security and multiple users:
+   - In practice single-user: most things run as root, permissions are not enforced in many
+     places, no privilege separation for services.
+   - No packet filter / firewall and no NAT (unchecked).
+   - Kernel RNG still Yarrow (see the ChaCha20 item above).
+   - No containers or jails; no per-service resource controls.
+4. Networking at server load:
+   - IPv6 bugs (the laptop's repository failure; net-slaac-deadlock).
+   - Not shown to scale to thousands of connections or 10 GbE (see the torrent-like load item).
+   - No VLANs, link bonding or failover; TCP_INFO (item above).
+5. Remote operation:
+   - Headless boot works (#1362, #1433); still missing: login on the serial console, a service
+     manager that restarts crashed services (launch_daemon has weak restart/health handling),
+     remote syslog (syslog-remote-forward) and log rotation, an NTP daemon that keeps time in
+     sync, unattended pkgman updates with a rollback that needs no boot menu.
+   - No IPMI driver (BMC sensors and event log).
+6. Scaling with cores and RAM: coarse locks found by perf-scaling (VFS, network stack, page
+   writer); no NUMA awareness (dual-socket servers such as the DL380 G6).
+7. Proof: multi-day soak runs on server hardware (disk + network + memory load), power-cut tests
+   (as for #1718), fuzzing of the network and file system entry points (fuzzing item above).
+Before coding any of these: check RenkuOS PRs, Haiku, and the forks for existing work.
