@@ -16,8 +16,9 @@ When a repairing `checkfs` removes a directory entry whose inode has the wrong t
 
 ## Merge notes
 
-- Merges cleanly with current `main` and with #2010.
+- Merges cleanly with current `main` (#2010 is merged).
 - Conflicts with #1718 in `WriteBackCheckBitmap()`, as both add code right after the read-only check: keep both, #1718's `FlushLog()` first, then the loop from this PR, then the count. They do not depend on each other. Whichever merges second rebases; I will do it here if #1718 goes first.
+- Conflicts with #2049 in the same place, for the same reason: keep both before the used blocks are counted; the order between this loop and #2049's `_ApplyChangedRuns()` does not matter. Whichever merges second rebases.
 
 ## Revert plan
 
@@ -48,3 +49,4 @@ Not covered: a failed removal (`Remove()` forced to fail) was tested with the fi
 Assisted-by: Claude Opus 5.5
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
