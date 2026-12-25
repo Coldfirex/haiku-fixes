@@ -123,3 +123,4 @@
   fifoeintr gets check 6 (SA_RESTART handler: open restarts) and check 7 (signal() handler: EINTR). t378 queued on
   VM 110 (main vs main+B).
 - 2026-12-24 18:26 fix B draft PR #2076 opened (branch signal-ignored-no-eintr = 51f53c9509). perf-scaling and bfs-reset: no overlap (#2013 touches vfs_new_io_context only).
+- 2026-12-24 18:28 OVERLAP: pr-watch found #1868 (Krakty, APPROVED, f0e2ca135d, signal.cpp): ignored signals neither interrupt nor become pending, for all syscalls incl. open(). Missed: I ran no PR search before coding fix B (claim rule broken). If #1868 holds, #2076's only extra is open() restart after an SA_RESTART handler. t379 (main+#1868, same fifoeintr 1-7) queued on VM 110 after t378; then the user decides whether to close #2076 or narrow it.
