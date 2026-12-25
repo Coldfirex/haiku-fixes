@@ -227,3 +227,16 @@ To go in the PR text's #1718 note.
   #2049 v3.2 (899f07d69d) is correct for the reviewer's point; case R can't pass on any build until #2090 is in.
   Plan: push v3.2, reply to 12akakor (user's OK first) with the results and #2090 as the reason R needs it.
 - 2026-12-24 20:41 #2049 v3.2 PUSHED (899f07d69d, lease from edf6c79abd), PR body updated (set-only fix, case R + #2090, laptop v3.2 run still to come). Reply to 12akakor drafted (scratchpad reply-2049-12akakor.md), waits for the user's OK. Still to do: laptop v3.2 run, combined v3.2 + #2090 case R run, reviews of v3.2 delta (completeness/ponytail/REVIEW.md).
+- 2026-12-24 REVIEWS of the v3.2 delta (edf6c79abd -> 899f07d69d: set-only _ApplyChangedRuns, _ClearCheckBitmapAt removed,
+  Free() no longer reports, comments/FATAL text):
+  Completeness: every way a block can be "in use again" at write-back time comes from a reported allocation: (a) an
+  allocation of the checking thread -> reported; (b) an aborted Free() of a block a visited inode owns -> already set by
+  the visit; (c) an aborted Free() of a block the checker allocated earlier -> that allocation was reported. So dropping
+  the Free() report loses nothing. Freed blocks of reported runs stay set = at worst a leak until the next check (the
+  reviewer's accepted trade). Loop: for used stretches sets bits, for free stretches skips (block = next); CheckBlocks
+  B_OK/B_BAD_DATA handling unchanged. No stale "frees" wording left (grep). Header decl removed. Nothing to fix.
+  Ponytail delta: Must none; Should none; Nice: none. Not checked: a volume where the checker frees many runs (no longer
+  counted toward 256 -- fewer refusals, the safe direction).
+  REVIEW.md: high risk (fs write path), 2 approvals needed (12akakor's change request pending re-review); tests: VMs both
+  archs v3.2 clean on all old cases (t381/t382), stack with #2090 passes R (t387); laptop v3.2/stack run pending.
+  Dupcheck unchanged (only my/bfs-reset BFS PRs + #1770). New text conflict noted: #1962 (neighbouring functions).
