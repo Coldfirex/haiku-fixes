@@ -106,3 +106,8 @@ Evidence: evidence/laptop-x86_64-run1.txt.
 Same branches as ff-108 (ff-base / ff-fix 0c1855e4f0), built in ~/perf32/tree: kernel 40594e09, bfs 048366fa for both, fat d8ce6654 (base) vs b9fa4e67 (fix). 4 runs, all ended; churn passed in all 4; no panic, including the base, because free memory stayed near 2 GB (one 32-bit stress-ng vm process cannot take 45% of 4 GiB), so extendfile() never called vn_fsync_buf(). Not valid as a fix test. Rerun queued (ff3-109: vm 4 x 22%, plus TEST ONLY block cache walk timing).
 cp copies in the hang phase: base 337 / 345, fix 26 / 323. The fix1 outlier is not explained by the FAT change (its path did not run); it coincides with a block cache walk storm (369787 get calls, 21 M dirty blocks skipped, 11879 walks that found nothing), see submitted/block-cache-unused-followup/STATUS.md.
 Evidence: evidence/ff-109-x86_gcc2-run1.txt.
+
+## 2026-12-25: laptop run 2 still without memory pressure; my mistake in the stress-ng size
+stress-ng splits a percentage --vm-bytes across the workers, so "--vm 2 --vm-bytes 45%" is 45% in total and "--vm 4 --vm-bytes 22%" (run 2) only 22%: lowest free memory 24.9 GB of 32. Run 2 result otherwise as run 1: no panic, no hang, churn passed both runs (vm 4 workers), hang phase revio 1 of 2 'failed' with the end-of-run EINTR in both runs, 3480/3565 cp copies; stock 3596 restored, checkfs exit 0 (same 4881290 could-be-freed as before, pre-existing).
+The VMs reached pressure at 45% total only because 4 GiB is small. Fixed: laptop run 3 queued with --vm 4 --vm-bytes 90% (behind nvmm-audit's t392/t395); the queued 32-bit rerun (ff3-109, not started) now uses 4 workers at 90% total too.
+Evidence: evidence/laptop-x86_64-run2.txt.
