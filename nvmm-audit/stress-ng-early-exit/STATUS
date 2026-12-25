@@ -124,3 +124,8 @@
   VM 110 (main vs main+B).
 - 2026-12-24 18:26 fix B draft PR #2076 opened (branch signal-ignored-no-eintr = 51f53c9509). perf-scaling and bfs-reset: no overlap (#2013 touches vfs_new_io_context only).
 - 2026-12-24 18:28 OVERLAP: pr-watch found #1868 (Krakty, APPROVED, f0e2ca135d, signal.cpp): ignored signals neither interrupt nor become pending, for all syscalls incl. open(). Missed: I ran no PR search before coding fix B (claim rule broken). If #1868 holds, #2076's only extra is open() restart after an SA_RESTART handler. t379 (main+#1868, same fifoeintr 1-7) queued on VM 110 after t378; then the user decides whether to close #2076 or narrow it.
+- 2026-12-24 18:41 t378 (VM 110 x86_64, main bac79fed01 vs +#2076 51f53c9509; md5 loaded: main ccd6080f, fix 8fea53c4; 0 vfs.cpp warnings):
+  fix: fifoeintr check 1 OK (3/3: open waits through ignored SIGCHLD), 6 OK (SA_RESTART restarts, done 3.0 s), 7 OK (signal() handler EINTR 1.0 s);
+  check 2 FAIL 3/3 = the #2050 bug, not in this branch (expected). stress-ng fifo/pipe/poll pass.
+  main: check 1 FAIL 3/3 (EINTR after 0.10 s, SIGCHLD ignored), 6 FAIL 3/3 (EINTR despite SA_RESTART), 7 OK, 2 FAIL.
+  Rollback clean (kernel b661f318, key 38d6f914, MAC ok, config 7f4caa3c, snapshot deleted). t379 (#1868) next.
