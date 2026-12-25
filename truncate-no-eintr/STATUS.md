@@ -68,3 +68,15 @@ The VM 108 soak of the port alone was stopped before it ran (rolled back, snapsh
 OPEN: the 5.28 s fix run. The quota wait looks every 100 ms, so the time comes from another wait on the zero-fill
 path that a fatal signal does not end (candidates: vm_page_reserve_pages() under memory pressure, an in-flight disk
 write on the spinning disk). Find out before the PR (the x86_64 soak measures SIGINT 4 more times).
+
+## Soak x86_64 (VM 108, tns-108.sh, own snapshot, rolled back; final fix kernel 28a2e568, TEST ONLY + #2056 FAT fix)
+Run 1 (FAT module from main) panicked in FAT extendfile -> vn_fsync_buf -> file_cache_disable (= the #2056 bug,
+not this fix); the soak then counts nothing. Run 2 with #2056 cherry-picked into the test build (tns-test 30f2fe3d7d):
+4 x 12 min revio 2 + hdd + fallocate + dentry 2 + iomix on BFS and revio 2 + hdd + fallocate + dentry on FAT at once,
+vm 2 x 60%, --verify; truncintr 30 s and truncsigint after each part. All parts rc 0: BFS 6/6, FAT 4/4, vm 2/2 passed;
+truncintr 0 EINTR in all 8; truncsigint 8 GiB on BFS: 1.75, 1.61, 0.68, 0.35 s. checkfs /boot exit 0 before and after.
+No panic. FAT truncsigint 900 MiB finished within the 3 s (exit 0): FAT Ctrl-C still not measured (needs ~3 GiB).
+OPEN: part 4 FAT dentry logged "1 files did not contain the expected graycode check data" (8 bytes read back from a
+new file had the wrong value) although the stressor counted as passed. First sighting in hf (many FAT dentry --verify
+runs before were clean). Not obviously this fix (dentry files are written with a buffer). Repro A/B queued on VM 108
+(dgc-108.sh): main + #2056 vs main + #2056 + truncate-no-eintr, 4 x 6 min of the same FAT load each, err: lines kept.
