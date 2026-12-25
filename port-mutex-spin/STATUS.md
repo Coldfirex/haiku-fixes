@@ -131,3 +131,14 @@ Evidence: vbspin3 log kept in the session scratchpad (not in hf, raw).
 
 ## 2026-12-25: spin test rerun 4 on VBox stopped at the first package
 The unpatched level-1 package (kernel ad284897) did not come back on its FIRST boot after install from a clean snapshot (VM then hung in "stopping"; its VBoxHeadless processes killed, snapshot restored to stock 3596, deleted). So the own-built level-1 packages fail to boot on this VBox VM at random, base and fix alike, not only on a second boot. This VM is not usable for the 25/10/5 us comparison. Given rerun 3 (port 4 threads -2%, area 4 threads -5%, within noise), the spin-limit comparison moves to a Proxmox VM (VM 110 at 8 vCPUs, where the -12..-15% was also seen), booked the usual way.
+
+## 2026-12-25: spin limit test at 8 vCPUs on VM 110 (mtx110f): 25 us stays
+VM 110 x86_64, cores 8 in an own snapshot, stock 3596 + level-1 packages from rerun 3 (base ad284897, fix25 299485c9 = own build at the port's 25 us, fix10 e6e4dc55, fix5 84b779dd), installed one after the other with a reboot each, kernel md5 checked; mtxbench medians of 3; stress-ng mutex/fork/vm/pthread 8 x 45 s --verify: 16/16 rc 0, panic/assert lines 0 on every kernel; rolled back (cores 2), stopped.
+| bench | thr | base | 25 us | 10 us | 5 us |
+|---|---|---|---|---|---|
+| fault MiB/s | 2 / 4 / 8 | 141 / 128 / 128 | 2771 / 2998 / 2922 | 2742 / 3066 / 2624 | 2819 / 3462 / 2490 |
+| stat ops/s | 4 / 8 | 879265 / 963768 | 859160 / 1015126 | 870105 / 1019263 | 856655 / 1024650 |
+| area ops/s | 2 / 4 / 8 | 31207 / 26990 / 27047 | 33606 / 25730 / 24870 | 34125 / 25021 / 23961 | 36946 / 25959 / 27758 |
+| port ops/s | 2 / 4 / 8 | 24246 / 17910 / 14974 | 117194 / 16810 / 15914 | 157606 / 19626 / 19109 | 123746 / 17978 / 19090 |
+Reading: at 25 us, port at 4 threads -6% and at 8 threads +6%, area at 4/8 threads -5% / -8%: within about 10% either way, so the -12..-15% port slowdown of the first runs did not come back. 10 us and 5 us give some port gain at 8 threads (+28%) but area at 8 threads is mixed (10 us -11%, 5 us +3%), and page-fault gains shrink a little at 8 threads. No setting wins clearly in one run of 3 reps, so the port keeps air/OS's 25 us (no change to the patch). Remaining work for #2055: 32-bit level-1 A/B, soak, reviews, rebuild on current main.
+Evidence: evidence/vm110-8vcpu-spin-limit.txt.
