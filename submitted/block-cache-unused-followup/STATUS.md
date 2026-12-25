@@ -1,0 +1,18 @@
+# block_cache: free a written unused block in the same pass (#1933 follow-up)
+
+Draft PR #2054 (RenkuOS/Source), branch block-cache-unused-followup = 14985b311f (rebased on main bac79fed01; tests ran on 64fad6cea0, same change). Owner perf-scaling. Promised in #1933 to 12akakor: (1) put a written unused block back at the head of the unused list so RemoveUnusedBlocks() frees it in the same pass; (2) measure the cost of walking dirty blocks under low memory. Earlier history (revio A/B inconclusive, churn A/B found the FAT panic) is in IN-PROGRESS.md and fat-extendfile-flush-deadlock/STATUS.md.
+
+## 2026-12-25: x86_64 A/B on VM 108 (bf2-108), FAT churn + hang workload, FAT fix in both
+base = main e23bb95155 + TEST ONLY counters + FAT fix (bf2-base eab62ab44f); fix = + the follow-up 64fad6cea0 (bf2-fix = ff-fix 0c1855e4f0). Same bfs; markers checked in the source; md5 of loaded files checked. 2 runs each of churn 600 s + hang 600 s + revio-ts 120 s on a 4 GiB FAT scratch disk.
+Counters (last bcstat line of each run; "skipped dirty" = dirty unused blocks _GetUnusedBlock() walked past, "max" = most in one call, "null" = calls that found no reusable block):
+| run | unused written | freed | get calls | skipped dirty | max | null |
+|---|---|---|---|---|---|---|
+| base1 | 136 | 645763 | 2671 | 88023 | 16 | 35 |
+| base2 | 0 | 637326 | 1535 | 523842 | 8333 | 24 |
+| fix1 | 0 | 643337 | 1174 | 0 | 0 | 0 |
+| fix2 | 0 | 644412 | 2126 | 0 | 0 | 0 |
+Earlier runs WITH the follow-up (ff-108, same workload): fix1 written 120, skipped 640, max 8; fix2 written 0, skipped 570985, max 8301, null 26.
+Reading: the big "skipped dirty" counts come and go with the run on both kernels (ff-108's follow-up kernel had 570985), so they are not an effect of the follow-up. Written unused blocks are rare on this workload (0-136 per 20 min), so the same-pass free (1) has no measurable effect here, good or bad. All 4 runs: churn passed, vm passed, no panic, no hang, checkfs -c /boot exit 0; revio failures are the end-of-run ftruncate EINTR (IN-PROGRESS item), on both kernels.
+Finding for (2): a single _GetUnusedBlock() call can walk past 8333 dirty unused blocks (base2, and ff-108 with the follow-up), and 24-35 calls found nothing reusable. That is the low-memory walk cost the follow-up was to measure; neither kernel changes it.
+Evidence: evidence/bf2-108-x86_64-ab.txt.
+Next: decide what #2054 should claim. (1) is correct and harmless but unmeasurable on these workloads; the measured cost (2) is the bigger item and would need its own change (e.g. skip the dirty run in _GetUnusedBlock()). Then 32-bit, soak, reviews.
