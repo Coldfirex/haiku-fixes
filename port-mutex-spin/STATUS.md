@@ -215,3 +215,21 @@ Not yet known whether the port causes it: the 45-s pthread runs passed on every 
   2. lock.cpp ~1330 mutex_spin(): spinners (count decremented, not queued, not counted in woken) can touch a mutex that is destroyed and freed meanwhile; same race existed before but the window grows from a spinlock wait to up to 25 us. Destroying a mutex that others still try to lock is a caller bug either way; at least document it.
   3. lock.h: 32-bit struct grows 4 bytes (already documented as a known limit; reviewer suggests keeping the 32-bit layout or an ABI bump).
   4. lock.cpp 803: rw writer spin also runs while the caller itself holds a read lock (it would deadlock anyway) and in KDEBUG builds (measured neutral at level 2). Note only.
+
+### Soak OOM kills: base comparison (2026-12-25, VM 110 x86_64, 8 vCPUs, own snapshot, rolled back)
+The oom_killer kills in the 2-hour soak (parts 1 and 3) are "only N pages aren't wired" (wiredFull trigger) with ~3.8 GB
+left. Same mixes on the unpatched level-1 package (base ad284897) vs the port (fix 5167788b = 373dcafa2b, and fix25
+299485c9, both at 25 us). OOM kills counted from the serial log per run; no panic/assert in any run.
+
+| mix | run | base kills / failed | port kills / failed |
+|---|---|---|---|
+| part 1 (fork 4, vfork 2, pthread 4, mutex 4, vm 2 256M), 30 min | 1 each | 6 (one killed the stress-ng parent: rc 149, no summary) | 5 / 3 pthread |
+| part 3 (pthread 8, mutex 4, vm 4 192M, fork 4), 30 min | 1 each | 0 / 3 fork | 11 / 7 pthread + 4 fork |
+| part 3, 20 min, alternating fix/base/fix/base (mtx110c) | 2 each | 5, 7 / 5, 7 | 10, 11 / 8, 11 |
+
+Result: the wiredFull OOM kills and fork "No more threads" are PRE-EXISTING (base too). In the thread-heavy part-3
+mix the port roughly doubles the kills (base 0/5/7, port 11/10/11 over 3 runs each); part 1 is equal (6 vs 5).
+Likely cause: with faster mutex hand-off the pthread stressors create and keep more threads alive, and every thread
+wires its kernel stack, so the pageable share falls below 1/16 of RAM sooner (oom_killer.cpp wiredFull). Not a port
+bug, but a visible behaviour change under thread exhaustion: goes into Known limits. Open question for the user:
+investigate the wiredFull heuristic (kills with 3.8 GB free) separately.
