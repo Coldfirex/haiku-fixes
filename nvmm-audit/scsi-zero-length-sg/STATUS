@@ -1,5 +1,5 @@
 scsi-zero-length-sg: draft PR #2145 "scsi, ata: handle requests without data safely", branch Coldfirex:scsi-zero-length-sg,
-head 9af7142693 (8b6eca4d56 ata guard + 9af7142693 sg_count) on main bec45c8f90.
+head 5962b27b53 (1f38bb3036 ata guard + 5962b27b53 sg_count) on main de86036637 (rebased by pr-watch; was 9af7142693 on bec45c8f90).
 
 Bug (found 2026-12-25 testing #2136, t414 VM 109 32-bit and t415 VM 110 x86_64): raw B_RAW_DEVICE_COMMAND, DATA_IN, no buffer, to a
 virtio-scsi disk panics the kernel: periph_ioctl > scsi_sync_io > scsi_async_io > virtio_scsi ExecuteRequest > FillRequest memcpy from
@@ -45,3 +45,8 @@ SCSI_DATA_RUN_ERR; PrepareDMA() refuses a request without S/G entries.
   stock-virtio rounds invalid as in t418 (v1 covered by t420). Rollback clean.
 - Real hardware: not run. The laptop's disks are NVMe and USB (nvme_disk, usb_disk), which do not use the scsi or ata bus manager;
   a SATA/IDE machine would need the user.
+- 2026-12-25 renkuos-pr-review (9af7142693): no code blockers; process: draft, x86_gcc2h CI red, real hardware not run (explained:
+  only NVMe/USB here). The red x86_gcc2h build was "ERROR: SHA-256 of download/LICENCE.sof ..." (a bad fetch, boot failed for lack
+  of an image); the fork cannot rerun jobs. pr-watch rebased onto main de86036637: 9af7142693 -> 5962b27b53 (1f38bb3036 ata guard),
+  diff identical (md5 75d8d1b7); none of the 41 new main commits touch bus_managers/scsi|ata, ata_adapter, scsi_periph, busses/scsi|ata
+  or SCSI.h, so t418/t419/t420 still apply. Waiting for CI on 5962b27b53, then ready.
