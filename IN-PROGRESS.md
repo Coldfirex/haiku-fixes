@@ -121,8 +121,8 @@ that marks missing blocks in use, the next allocation can be given them: cross-l
 builds, KDEBUG "PANIC: blocks already set!" in AllocationGroup::Allocate (VM 109 32-bit, 2026-12-24,
 checkfs's own printf after the repair; serial log kept). Found by the #2049 review test (tt341 case R).
 Pre-existing check in progress: t383 (VM 110, main + test-only injection). Checked: bfs-reset's #1718 r9,
-#2010 r2, #2073 r2 don't touch it; no open RenkuOS PR found. To check before the fix: Haiku master,
-R5OS, AirOS. Meets #1718 (group rebuild after the last chunk, must not count pending frees as free).
+#2010 r2, #2073 r2 don't touch it; no RenkuOS PR (open or merged) found. Same TODO, no rebuild, in Haiku master,
+R5OS (haiku/ subdir) and AirOS. Meets #1718 (group rebuild after the last chunk, must not count pending frees as free).
 
 ## BFS: used-blocks count drifts after aborted transactions
 
