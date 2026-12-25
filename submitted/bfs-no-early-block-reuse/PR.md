@@ -1,7 +1,7 @@
 
-The nine commits are on `main` e9177c259c (they merge cleanly with current `main`); #1495, #1563 and #1717, which this was stacked on, are merged. It conflicts with #1855 in `Journal.cpp` and `Journal.h`: whichever of the two is merged second has to be rebased, and I will do that here if #1855 goes in first. #2049 (`checkfs` keeps blocks allocated during a check) also changes `WriteBackCheckBitmap()`; its description gives the order for whichever is merged second: the log write of commit 8 first, then its `_ApplyChangedRuns()`, then the count and the write-back.
+The nine commits are on `main` e2d39e62de (after #2010 and #1680 merged; they merge cleanly with current `main`); #1495, #1563 and #1717, which this was stacked on, are merged. It conflicts with #1855 in `Journal.cpp` and `Journal.h`: whichever of the two is merged second has to be rebased, and I will do that here if #1855 goes in first. #2049 (`checkfs` keeps blocks allocated during a check) also changes `WriteBackCheckBitmap()`; its description gives the order for whichever is merged second: the log write of commit 8 first, then its `_ApplyChangedRuns()`, then the count and the write-back.
 
-**Size:** 1,399 hand-reviewable lines (+1273 -126): commit 1 +23 -1, commit 2 +80 -15, commit 3 +795 -30 (about half comments), commit 4 +228 -90, commit 5 +12 -5, commit 6 +48 -1, commit 7 +104 -52, commit 8 +47 -29, commit 9 +6 -1 (comments only). That is over the 1,000 lines of REVIEW.md section 2. It cannot be split safely: commit 1 without commit 3 makes the early reuse of freed blocks much more likely (see the revert plan), and commits 4 to 9 are review and test fixes for commits 1 and 3. It has the `oversize-approved` label; I am glad to walk through any part.
+**Size:** 1,403 hand-reviewable lines (+1275 -128): commit 1 +23 -1, commit 2 +79 -15, commit 3 +828 -34 (about half comments), commit 4 +228 -90, commit 5 +12 -5, commit 6 +48 -1, commit 7 +104 -52, commit 8 +47 -29, commit 9 +6 -1 (comments only). That is over the 1,000 lines of REVIEW.md section 2. It cannot be split safely: commit 1 without commit 3 makes the early reuse of freed blocks much more likely (see the revert plan), and commits 4 to 9 are review and test fixes for commits 1 and 3. It has the `oversize-approved` label; I am glad to walk through any part.
 
 After a crash, BFS replays its log and goes back to the state of the last log entry. Two things made that state lose data that had been written and synced:
 
@@ -32,6 +32,11 @@ Commit 3 is about 830 lines (half of them comments) and cannot be split further 
 Revert the nine commits together, newest first: commit 1 without commit 3 makes the early reuse of freed blocks much more likely. The on-disk format does not change; a volume written with these changes mounts and checks clean without them.
 
 ## How this was tested
+
+- **Rebase onto main e2d39e62de (r10)**, after #2010 and #1680 merged. The only conflict was in `bfs_write()`, where #1680 makes `O_APPEND` writes go through `Inode::Append()`: that call is now inside this PR's retry on a full volume. `Append()` takes the end of the file again on each attempt, and an attempt that fails with `B_DEVICE_FULL` writes nothing, so the retry cannot append twice. Only commit 3 changed (range-diff). Kernel and BFS built from main with and without the PR, 0 warnings, md5 of the loaded files checked, on x86_64 (VM on SSD) and x86 gcc2 (VM on a spinning disk), on 64 MiB image volumes with 2 KiB blocks:
+  - 6 processes appending 20000 numbered 32-byte lines each through `O_APPEND`, every line checked, 2 rounds: 120000 / 120000 lines, 0 bad, 0 twice, with and without the PR, both architectures.
+  - A 6 MiB write that fits only once the blocks of a just-deleted 8 MiB file are free, through `O_APPEND` and through a plain write at the end: with the PR, one retry (a test-only log line in `retry_after_delayed_frees()`), all 6 MiB written, the size grew by exactly 6 MiB and the new part matches; `main` needs no retry, as it reuses the freed blocks at once. Both architectures.
+  - `checkfs -c` after each part: exit 0, 0 blocks not allocated, 0 already set, 0 could be freed.
 
 **Earlier revisions** (the first three commits, before the review fixes): on main 76688df9fd with #1495, #1563 and #1717, the kernel built from the same main, on x86_64 (VM on SSD, and a Dell XPS 15 9560 with a USB hard disk) and x86 gcc2 (VM on a spinning disk). The loaded kernel and BFS add-on were checked against the build before every step.
 
@@ -99,6 +104,7 @@ An automated review of the old head (d0a68b64f7) flagged `fsync()` skipping the 
 Assisted-by: Claude Opus 5.5
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
 
 
 

@@ -1,0 +1,46 @@
+From 444933828d8d457a32e9632f21b46bb739a1b002 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 24 Dec 2026 18:29:09 -0600
+Subject: [PATCH 9/9] bfs: correct the comments on a failed extra log entry
+
+The comment said that the runs left for a second log entry stay pending
+if that entry fails. That is true only for the runs it did not get to:
+the ones it applied are taken off the pending list before the write, as
+for any log entry, so the abort leaves them marked used until the next
+checkfs. That is the known limit of a failed log write; the comments
+now say so. No code change.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Journal.cpp | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+index 516fecba92..b5ebb5617e 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+@@ -1100,7 +1100,10 @@ Journal::_WriteTransactionToLog(bool* _flushed)
+ 				fTransactionID = id;
+ 				fUnwrittenTransactions = 1;
+ 				// The changes that freed the remaining runs are in the log
+-				// already: if this entry fails, they must stay pending.
++				// already: if this entry fails, the runs it did not get to
++				// stay pending. The ones it applied are lost until the next
++				// checkfs then, as after any failed log write: they are
++				// taken off the list before the write.
+ 				fPendingFreesAtStart
+ 					= fVolume->Allocator().CountPendingFrees();
+ 				fPendingFreesAtBatchStart = fPendingFreesAtStart;
+@@ -1110,6 +1113,8 @@ Journal::_WriteTransactionToLog(bool* _flushed)
+ 					// changes are in the log already, and must not be
+ 					// reverted. Not TransactionAborted(): the allocation
+ 					// state it restores is from before the first entry.
++					// The abort marks the runs applied in this entry used
++					// again (see above).
+ 					_TransactionDone(false);
+ 				}
+ 			}
+-- 
+2.56.1.windows.2
+

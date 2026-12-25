@@ -1,0 +1,291 @@
+From 9e14d7a5e0c9407996e70fe570606ee154db0452 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 19 Dec 2026 06:38:07 -0600
+Subject: [PATCH 2/9] bfs: only write the log in fsync() for open nodes
+
+The VFS calls fsync() from free_vnode() for every unused vnode it frees,
+and common_unlink() frees the directory's vnode after every unlink(). So
+each deleted file cost a log write and a drive cache flush, which made
+deleting many files about 30 times slower.
+
+A real fsync() always comes with an open descriptor: count the open
+cookies per inode (files, directories and attributes) and skip the log
+write when there are none; Sync() has written back the caches then. When
+the log had nothing to write but file data was written since the last
+fsync(), flush the drive's cache explicitly, as writing the log would
+have done.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Inode.cpp |  8 +++-
+ src/add-ons/kernel/file_systems/bfs/Inode.h   | 16 +++++++
+ .../kernel/file_systems/bfs/Journal.cpp       | 18 +++++--
+ src/add-ons/kernel/file_systems/bfs/Journal.h |  5 +-
+ .../file_systems/bfs/kernel_interface.cpp     | 47 ++++++++++++++++---
+ 5 files changed, 79 insertions(+), 15 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index 32820535dd..73c9babe63 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -392,7 +392,9 @@ Inode::Inode(Volume* volume, ino_t id)
+ 	fAttributes(NULL),
+ 	fCache(NULL),
+ 	fMap(NULL),
+-	fCreatedInTransaction(false)
++	fCreatedInTransaction(false),
++	fOpenCount(0),
++	fDataWritten(0)
+ {
+ 	PRINT(("Inode::Inode(volume = %p, id = %" B_PRIdINO ") @ %p\n",
+ 		volume, id, this));
+@@ -429,7 +431,9 @@ Inode::Inode(Volume* volume, Transaction& transaction, ino_t id, mode_t mode,
+ 	fAttributes(NULL),
+ 	fCache(NULL),
+ 	fMap(NULL),
+-	fCreatedInTransaction(false)
++	fCreatedInTransaction(false),
++	fOpenCount(0),
++	fDataWritten(0)
+ {
+ 	PRINT(("Inode::Inode(volume = %p, transaction = %p, id = %" B_PRIdINO
+ 		") @ %p\n", volume, &transaction, id, this));
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.h b/src/add-ons/kernel/file_systems/bfs/Inode.h
+index e073ac3746..639710c7fc 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.h
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.h
+@@ -47,6 +47,18 @@ public:
+ 			ReadLocker			ReadLock() { return ReadLocker(fLock); }
+ 			void				WriteLockInTransaction(Transaction& transaction);
+ 
++			// For fsync(): is the node open (a real fsync() always comes with
++			// an open descriptor), has file data been written to the device
++			// since the drive's cache was flushed?
++			void				Opened() { atomic_add(&fOpenCount, 1); }
++			void				Closed() { atomic_add(&fOpenCount, -1); }
++			bool				IsOpen() { return atomic_get(&fOpenCount) > 0; }
++			void				SetDataWritten()
++									{ atomic_set(&fDataWritten, 1); }
++			bool				TestAndClearDataWritten()
++									{ return atomic_get_and_set(
++										&fDataWritten, 0) != 0; }
++
+ 			recursive_lock&		SmallDataLock() { return fSmallDataLock; }
+ 
+ 			status_t			WriteBack(Transaction& transaction);
+@@ -296,6 +308,10 @@ private:
+ 			bool				fCreatedInTransaction;
+ 				// published by a transaction that has not ended yet, see
+ 				// TransactionDone()
++			int32				fOpenCount;
++				// cookies from open(), create(), open_dir() and of attributes
++				// that are not freed yet
++			int32				fDataWritten;
+ 
+ 			mutable recursive_lock fSmallDataLock;
+ 			SinglyLinkedList<AttributeIterator> fIterators;
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+index 0d4754fde8..e111999a05 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+@@ -975,8 +975,12 @@ Journal::_WriteTransactionToLog()
+ 	true, we allow the lock to be held when the function is called.
+ */
+ status_t
+-Journal::_FlushLog(bool canWait, bool flushBlocks, bool alreadyLocked)
++Journal::_FlushLog(bool canWait, bool flushBlocks, bool alreadyLocked,
++	bool* _written)
+ {
++	if (_written != NULL)
++		*_written = false;
++
+ 	status_t status = canWait ? recursive_lock_lock(&fLock)
+ 		: recursive_lock_trylock(&fLock);
+ 	if (status != B_OK)
+@@ -993,8 +997,10 @@ Journal::_FlushLog(bool canWait, bool flushBlocks, bool alreadyLocked)
+ 
+ 	if (fUnwrittenTransactions != 0) {
+ 		status = _WriteTransactionToLog();
+-		if (status < B_OK)
++		if (status < B_OK) {
+ 			FATAL(("writing current log entry failed: %s\n", strerror(status)));
++		} else if (_written != NULL)
++			*_written = true;
+ 	}
+ 
+ 	if (flushBlocks)
+@@ -1006,12 +1012,14 @@ Journal::_FlushLog(bool canWait, bool flushBlocks, bool alreadyLocked)
+ 
+ 
+ /*!	Writes the current log entry to disk, so that all changes made so far
+-	survive a crash (they will be replayed from the log).
++	survive a crash (they will be replayed from the log). Writing it ends
++	with flushing the drive's cache; \a _written tells whether that happened
++	(there may have been nothing to write).
+ */
+ status_t
+-Journal::FlushLog()
++Journal::FlushLog(bool* _written)
+ {
+-	return _FlushLog(true, false);
++	return _FlushLog(true, false, false, _written);
+ }
+ 
+ 
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.h b/src/add-ons/kernel/file_systems/bfs/Journal.h
+index 8955de9608..0e90e168f7 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.h
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.h
+@@ -35,7 +35,7 @@ public:
+ 			size_t			CurrentTransactionSize() const;
+ 			bool			CurrentTransactionTooLarge() const;
+ 
+-			status_t		FlushLog();
++			status_t		FlushLog(bool* _written = NULL);
+ 			status_t		FlushLogAndBlocks();
+ 			status_t		FlushLogAndLockJournal();
+ 
+@@ -57,7 +57,8 @@ private:
+ 								{ return fHasSubtransaction; }
+ 
+ 			status_t		_FlushLog(bool canWait, bool flushBlocks,
+-								bool alreadyLocked = false);
++								bool alreadyLocked = false,
++								bool* _written = NULL);
+ 			uint32			_TransactionSize() const;
+ 			void			_WrapLogPositions();
+ 			status_t		_WriteTransactionToLog();
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index ecbe558017..674b044922 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -527,6 +527,7 @@ bfs_write_pages(fs_volume* _volume, fs_vnode* _node, void* _cookie,
+ 		bytesLeft -= bytes;
+ 	}
+ 
++	inode->SetDataWritten();
+ 	return status;
+ }
+ 
+@@ -556,6 +557,11 @@ bfs_io(fs_volume* _volume, fs_vnode* _node, void* _cookie, io_request* request)
+ 		RETURN_ERROR(B_BAD_VALUE);
+ 	}
+ 
++#ifndef FS_SHELL
++	if (io_request_is_write(request))
++		inode->SetDataWritten();
++#endif
++
+ 	// We lock the node here and will unlock it in the "finished" hook.
+ 	rw_lock_read_lock(&inode->Lock());
+ 
+@@ -926,12 +932,28 @@ bfs_fsync(fs_volume* _volume, fs_vnode* _node, bool dataOnly)
+ 	if (status != B_OK)
+ 		return status;
+ 
+-	// The file size, block allocations and directory entries changed by
+-	// recent transactions only reach the disk when the log is written.
+-	// Write it now, so that they survive a crash as well.
+ 	if (volume->IsReadOnly())
+ 		return B_OK;
+-	return volume->GetJournal(inode->BlockNumber())->FlushLog();
++
++	// The VFS also calls fsync() for every unused vnode it frees (after
++	// each unlink() even for the directory). Writing the log for those
++	// would make large deletes and copies crawl; they only need the caches
++	// written back. A real fsync() always comes with an open descriptor.
++	if (!inode->IsOpen())
++		return B_OK;
++
++	// The file size, block allocations and directory entries changed by
++	// recent transactions only reach the disk when the log is written.
++	// Write it now, so that they survive a crash as well. Writing the log
++	// ends with flushing the drive's cache, which also covers the file data
++	// written by Sync() above; if there was nothing to write, flush it here.
++	bool dataWritten = inode->TestAndClearDataWritten();
++	bool logWritten;
++	status = volume->GetJournal(inode->BlockNumber())->FlushLog(&logWritten);
++	if (status == B_OK && dataWritten && !logWritten)
++		ioctl(volume->Device(), B_FLUSH_DRIVE_CACHE);
++
++	return status;
+ }
+ 
+ 
+@@ -1132,6 +1154,7 @@ bfs_create(fs_volume* _volume, fs_vnode* _directory, const char* name,
+ 	if (status == B_OK) {
+ 		// register the cookie
+ 		*_cookie = cookie;
++		inode->Opened();
+ 
+ 		if (created) {
+ 			notify_entry_created(volume->ID(), directory->ID(), name,
+@@ -1524,6 +1547,7 @@ bfs_open(fs_volume* _volume, fs_vnode* _node, int openMode, void** _cookie)
+ 	fileCacheEnabler.Detach();
+ 	cookieDeleter.Detach();
+ 	*_cookie = cookie;
++	inode->Opened();
+ 	return B_OK;
+ }
+ 
+@@ -1721,6 +1745,7 @@ bfs_free_cookie(fs_volume* _volume, fs_vnode* _node, void* _cookie)
+ 	if ((cookie->open_mode & O_NOCACHE) != 0 && inode->FileCache() != NULL)
+ 		file_cache_enable(inode->FileCache());
+ 
++	inode->Closed();
+ 	delete cookie;
+ 	return B_OK;
+ }
+@@ -1877,6 +1902,7 @@ bfs_open_dir(fs_volume* _volume, fs_vnode* _node, void** _cookie)
+ 		RETURN_ERROR(B_NO_MEMORY);
+ 
+ 	*_cookie = iterator;
++	inode->Opened();
+ 	return B_OK;
+ }
+ 
+@@ -1948,6 +1974,7 @@ bfs_close_dir(fs_volume* /*_volume*/, fs_vnode* /*node*/, void* /*_cookie*/)
+ static status_t
+ bfs_free_dir_cookie(fs_volume* _volume, fs_vnode* node, void* _cookie)
+ {
++	((Inode*)node->private_node)->Closed();
+ 	delete (TreeIterator*)_cookie;
+ 	return B_OK;
+ }
+@@ -2042,7 +2069,11 @@ bfs_create_attr(fs_volume* _volume, fs_vnode* _node, const char* name,
+ 	Inode* inode = (Inode*)_node->private_node;
+ 	Attribute attribute(inode);
+ 
+-	return attribute.Create(name, type, openMode, (attr_cookie**)_cookie);
++	status_t status = attribute.Create(name, type, openMode,
++		(attr_cookie**)_cookie);
++	if (status == B_OK)
++		inode->Opened();
++	return status;
+ }
+ 
+ 
+@@ -2055,7 +2086,10 @@ bfs_open_attr(fs_volume* _volume, fs_vnode* _node, const char* name,
+ 	Inode* inode = (Inode*)_node->private_node;
+ 	Attribute attribute(inode);
+ 
+-	return attribute.Open(name, openMode, (attr_cookie**)_cookie);
++	status_t status = attribute.Open(name, openMode, (attr_cookie**)_cookie);
++	if (status == B_OK)
++		inode->Opened();
++	return status;
+ }
+ 
+ 
+@@ -2069,6 +2103,7 @@ bfs_close_attr(fs_volume* _volume, fs_vnode* _file, void* cookie)
+ static status_t
+ bfs_free_attr_cookie(fs_volume* _volume, fs_vnode* _file, void* cookie)
+ {
++	((Inode*)_file->private_node)->Closed();
+ 	delete (attr_cookie*)cookie;
+ 	return B_OK;
+ }
+-- 
+2.56.1.windows.2
+
