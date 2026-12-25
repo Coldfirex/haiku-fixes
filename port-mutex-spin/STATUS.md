@@ -154,3 +154,38 @@ Two full haiku.hpkg builds at HAIKU_KDEBUG_LEVEL 1 on VM 109 itself: base 4e920a
 stress-ng mutex/fork/vm/pthread/mmap/sem 2 x 45 s --verify on both: 12/12 passed; fix: 10-min soak fork 2 + vm 1 + mmap 1 + pthread 2 + mutex 2 --verify passed; panic/assert/debugger lines in syslog 0 on both. Rolled back to stock 3596 (kernel 0433ef4d), snapshot deleted.
 Evidence: evidence/vm109-32bit-kdl1-ab.txt (build progress lines left out).
 Remaining for #2055: completeness review, REVIEW.md pass, ponytail audit, duplicate check, PR.md with revert plan; the branch still applies to current main with no change to the files it touches (checked 2026-12-25).
+
+## 2026-12-25: completeness review (fork port-mutex-spin, now 9fee527b73)
+Read the whole diff (6 files, +542/-158) and the new !KDEBUG mutex code end to end.
+- Siblings: mutex_lock/_with_timeout/trylock/unlock become functions in !KDEBUG builds; mutex_switch_lock() and mutex_switch_from_read_lock() go through mutex_lock_threads_locked(), which takes the slow path with the spinlock held and never spins (correct: it must not spin with the spinlock held); recursive_lock uses mutex_lock(); kernelland_emu updated; no remaining users of the removed *_inline functions; the boot loader has no mutex users. cpu_ent::running_thread_id is set at both places running_thread is (switch_thread(), thread_init()).
+- Error paths: timed-out waiter (commit 2's CAS loop and the hand-off when the count is -1) checked against an unlock in flight; a woken waiter that loses requeues at the front and is handed the mutex after 2 losses; mutex_destroy() waits for woken competitors.
+- Locks: holder/holder_cpu are written without the spinlock and read racily, but only as spin hints; all ownership decisions are under the spinlock or by atomic count.
+- 32/64 bit: struct mutex is unchanged on 64 bit (fields fill padding) but grows 20 -> 24 bytes on 32 bit. The comments and commit message said modules built with the old inline code "still work", which is only true on 32 bit after a rebuild if they embed a mutex. FIXED (comment-only amend of commit 1, code identical to what was tested; pushed with lease 240b06fca6 -> 9fee527b73).
+- Scope: the rw_lock writer spin (rw_lock_spin_for_write()) is NOT limited to !KDEBUG builds (same in air/OS 72d400ef13 and a562571ad0), so the level-2 x86 nightlies DO change, which the PR text denied. FIXED in the commit message; a level-2 A/B is running (lv2-108 builds two full level-2 haiku.hpkg on VM 108, then mtx110g benches them at 8 vCPUs on VM 110); the PR text will say so.
+- Style: no added line over 80 columns; commit 1 has 3 pre-existing 73-column message lines (left).
+
+## 2026-12-25: duplicate check
+pr-watch dupcheck.ps1 2055: #1888 (thread.cpp, waitpid; unrelated), #1105 (scheduler sleeper penalty; unrelated), #1770 (upstream imports: rw_lock_write_lock asserts + _rw_lock_write_unlock rename, scheduler_data NULLing, Thread ctor init). Test merge of #2055 with #1770: lock.cpp, scheduler.cpp, thread.cpp auto-merge; the only conflict is #1770's own one in PluginManager.cpp (it conflicts with main there too). No duplicate. air/OS: this is the port; R5OS: no mutex rework.
+
+## 2026-12-25: REVIEW.md pass
+- §1 intake: Ported-from + Ported-from-license: MIT on both commits, author jmgasper, Signed-off-by + Assisted-by; final summary + How this was tested + revert plan go in the PR body when ready.
+- §2 size: +542/-158 in 6 files, mostly one function family; one logical change plus a fix: large but not splittable without leaving a broken intermediate (commit 2 fixes a race of commit 1). Normal-large review.
+- §3/§4 class: core kernel locking = high-risk: 2 approvals, real hardware (laptop level-1 run done earlier: flat to positive), stress (stress-ng on VMs at 2/8 vCPUs, both arches, 10-min soaks), revert plan.
+- Tier 1: x86_64 + x86_gcc2 tested at level 1; level 2 (nightlies) A/B running; arm64 = CI build only (no hardware).
+- §9: 1 error paths ok; 2 locks reviewed above; 3 teardown: mutex_destroy() waits for woken competitors; 4 lifetimes: running_thread_id avoids touching a Thread that may be gone; 5 untrusted input n/a; 6 widths: holder_cpu uint16 (CPU counts far below); 7 endianness n/a; 8 ABI: 32-bit struct mutex grows (documented); kernel-private header, in-tree modules rebuilt; 9 idiom: follows air/OS; 10 testing: mtxbench + stress-ng evidence in this folder.
+Result: no blocker once the level-2 A/B passes and the PR text is corrected.
+
+## 2026-12-25: ponytail audit (9fee527b73)
+What this repo does: RenkuOS kernel (Haiku-derived). Assumed load: 2-8 CPU desktops/VMs, contended VM/cache mutexes under fork/fault/area-heavy workloads.
+Must: none.
+Should:
+1. lock.cpp rw_lock_spin_for_write() / rw_lock_write_lock(): What: writers spin up to 25 us before queueing, in every build. Problem: changes the level-2 nightlies, untested there until now. Fix: level-2 A/B (running) and say so in the PR. If we skip it: nightlies get an unmeasured behaviour change.
+2. lock.h struct mutex (!KDEBUG): What: 3 new fields. Problem: 32-bit struct grows by 4 bytes; out-of-tree binary modules embedding a mutex break. Fix: documented in comments + commit message (done). If we skip it: silent memory corruption in an old binary module on 32-bit level-1/0 builds.
+3. lock.cpp mutex_destroy(): What: busy-waits (spinlock dropped/retaken) while woken != 0. Problem: unbounded if a woken waiter is preempted for long. Fix: acceptable as is (the waiter only needs the spinlock once); note it. If we skip it: a destroy can spin for a scheduling quantum in rare cases.
+Nice:
+4. No in-tree test drives the new hand-off/timeout races (kernelland_emu only builds the old path semantics). If we skip it: regressions show only under load.
+5. kMutexSpinTime fixed at 25 us (10/5 us measured, no clear win). If we skip it: nothing.
+6. The old "race during mutex destruction" TODO stays. If we skip it: same as today.
+Verdict: OK to go ready after the level-2 A/B and the PR text fix.
+Lean: -0 lines (a port; the removed inline functions are already gone).
+Not checked: arm64 at runtime (no hardware), level 2 on 32-bit, level-0 builds.
