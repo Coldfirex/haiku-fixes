@@ -140,3 +140,13 @@ renkuos-code-reviewer agent: no blockers. F1 none; F3 none (every path balances 
   request made meanwhile, else clears the flags. Valid, fixed.
 Heads now: F1 aab0f10a5b, F2 c1e99c2061, F3 03d6b2e49c, F4 7bb133c503 (F2/F4 force-pushed with lease; perf-scaling told,
   their draft #2180 stacks on these). t430 (running) tests the first F2 (ff86d6f9b9); the final F2 is in the 32-bit run.
+
+## t430, VM 110 x86_64, 4 vCPUs (2026-12-25): probe = stock + dprintf, test = F1 + F2 (first version) + F3 + F4 + dprintf
+Maintainer runs for the 4 "page mappings" caches:  probe 0 at boot, 0 in the 120 s run;  test 11 each at boot, 446-471 each
+in the run. => F1's maintainer half proven: stock never refills their reserve in the background, F1 does.
+slabstress (120 s/32 threads/70%, 300 s/64/80%, 120 s/16/0%): 0 unexpected errors, 0 PANIC/ASSERT on both; 0 resizer failures
+on probe; slab areas created/deleted on probe 13/0.
+NOT shown: (1) no "low resource" line in the serial log of either kernel, so the low-memory handler never ran and F1's
+low-memory half is untested; (2) no failed resize -> F2's failure path not run; (3) no area deletion on probe -> F3's
+_FreeArea half not exercised there. The ops totals differ between the kernels, but it was one run each: no speed claim.
+Next: t432 (VM 110) and t433 (VM 109, 32-bit): final heads, 90% hog, counts low resource changes and skipped caches.
