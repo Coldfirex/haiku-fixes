@@ -740,6 +740,10 @@ reduced once per file). Fixed in v2 = 50c3b4b888 (local): count computed signed,
 as main does today. NOT TESTED YET: shr.sh got a both-deleted case; in the queued VM 109 run, and a rerun (p, m) is queued on VM 108. The results above are for v1.
 Also found, already on main, from reading only, NOT part of this fix and not reproduced: a deleted but still open file that is closed during the check is freed by the checking
 thread (FileSystemVisitor holds the last reference -> bfs_remove_vnode()) after its blocks were marked; a repair then leaks them until the next repair. #2049 does not cover it: claimed below.
+2026-12-26 00:10 v3 = 905bc5fcaa (local): v2 plus a syslog line with both counts when the number is negative, wording from the re-check (no blockers; the repair condition is equivalent to main's).
+PASSED ON VM 108 (x86_64), submitted/bfs-check-wrong-type-leak/evidence/vm108-freed-count-v3-2026-12-26: 3 trials each of one of two, both, and two of three sharing files deleted. main: 18446744073709551488 or
+...551360 "could be freed" in all 9 trials, nothing missing. v3: 128 / 0 / 128 not allocated, 0 could be freed. Same repair in both: free blocks after it 15731, next check clean, files intact.
+The syslog lines in shr-m.txt are from the v3 run before it (same times). VM 109 (32-bit) running since 00:08 with v3. NEXT: /code-review, ponytail, then the PR after VM 109 passes.
 
 ## bfs: checkfs repair leaks a deleted file that is closed during the check (CLAIMED 2026-12-25, owner bfs-reset, branch bfs-check-closed-removed, starts after #2073)
 Already on main; found by review from reading only, not reproduced. A file is deleted but still open when checkfs starts, and is closed during the check. FileSystemVisitor then

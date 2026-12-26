@@ -1,0 +1,54 @@
+diff --git a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
+index 275ac8b9fc60074add80dcf618148c39334fcc5b..23bccbc2452558fcd3feb1190ca94b173799e22d 100644
+--- a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
+@@ -52,7 +52,22 @@ CheckVisitor::StartBitmapPass()
+ 		return B_BAD_VALUE;
+ 
+ 	// Lock the volume's journal and block allocator
+-	GetVolume()->GetJournal(0)->Lock(NULL, true);
++	Journal* journal = GetVolume()->GetJournal(0);
++	journal->Lock(NULL, true);
++
++	if (!GetVolume()->IsReadOnly()) {
++		// Blocks that were freed, but are still pending, are marked used in
++		// the block bitmap, while used_blocks does not count them. If another
++		// file has them as well, they would not be found missing: write the
++		// log, which marks them free, before the first inode is visited.
++		status_t status = journal->FlushLog(NULL, true);
++		if (status != B_OK
++			&& (Control().flags & BFS_FIX_BITMAP_ERRORS) != 0) {
++			journal->Unlock(NULL, true);
++			return status;
++		}
++	}
++
+ 	recursive_lock_lock(&GetVolume()->Allocator().Lock());
+ 
+ 	size_t size = _BitmapSize();
+@@ -134,14 +149,21 @@ CheckVisitor::WriteBackCheckBitmap()
+ 		}
+ 	}
+ 
+-	Control().stats.freed = GetVolume()->UsedBlocks() - usedBlocks
++	// This can be negative, for example when several files that shared blocks
++	// were deleted: used_blocks was then reduced for each of them.
++	off_t freed = GetVolume()->UsedBlocks() - usedBlocks
+ 		+ Control().stats.missing;
+-	if (Control().stats.freed < 0)
+-		Control().stats.freed = 0;
++	if (freed < 0) {
++		FATAL(("used_blocks is %" B_PRIdOFF ", but %" B_PRIdOFF " blocks are in "
++			"use\n", GetVolume()->UsedBlocks(), usedBlocks));
++		freed = 0;
++	}
++	Control().stats.freed = freed;
+ 
+ 	// Should we fix errors? Were there any errors we can fix?
+ 	if ((Control().flags & BFS_FIX_BITMAP_ERRORS) != 0
+-		&& (Control().stats.freed != 0 || Control().stats.missing != 0)) {
++		&& (GetVolume()->UsedBlocks() != usedBlocks
++			|| Control().stats.missing != 0)) {
+ 		// If so, write the check bitmap back over the original one,
+ 		// and use transactions here to play safe - we even use several
+ 		// transactions, so that we don't blow the maximum log size
