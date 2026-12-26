@@ -67,3 +67,40 @@ M5 CONFIRMED, minor  _AllocateChunks waiters never re-check sFreeAreas -> spurio
 Nits: VIP flag dropped for >512 KiB raw allocations; FreeRawOrReturnCache DONT_LOCK panic also for cache blocks (= S9);
    DEBUG_HEAPS Init ignores _AllocateArea failure; KDL slab_areas total wraps uint32 at >=512 areas.
 Checked sound by the agent: sLock drop/retake paths, condition variable waits, lock order, chunk bookkeeping.
+
+## renkuos-code-reviewer agent on caches/depot/allocator - verified by me
+Q1 CONFIRMED, NEW (worst behaviour bug)  maintenance queue wiped after it is used: vm_init() -> create_page_mappings_object_caches()
+   (vm.cpp:4109) -> object_cache_set_minimum_reserve(cache, 1024) -> increase_object_reserve(): maintenance_pending = true +
+   sMaintenanceQueue.Add(); later vm_init_post_thread() (vm.cpp:4146) -> slab_init_post_thread() -> new(&sMaintenanceQueue)
+   (Slab.cpp:1506) empties the queue. Every "page mappings N" cache keeps maintenance_pending == true on no queue for ever:
+   reserve never refilled by the maintainer, low-memory handler skips it (depot never drained, empty slabs never returned,
+   pressure only grows), and a delete would Remove() a cache that is on no list. Since 2010 (set_minimum_reserve at vm_init),
+   multiplied by 08c53ca964 (2024, several caches). Same in Haiku master; air/OS same; no PR anywhere.
+   Fix: construct queue + condition in slab_init() (before any cache exists), keep only the thread spawn in post_thread.
+Q2 = S2 (maintainer failure leaves the flags set) - CONFIRMED, agent lists exposed caches (page mappings, swap blocks, vfs
+   path names, IOScheduler owners, SCSI CCB/SG pools).
+Q3 = S3 upgraded to CONFIRMED-by-trace: ABBA with MemoryManager::_RequestMaintenance (sLock -> sMaintenanceLock) vs the
+   low-memory handler deleting under sMaintenanceLock (-> sLock in MemoryManager::Free); trigger: unmount (block_cache deletes
+   its hashed buffer cache) during a low-memory pass. Fix: unlock before delete_object_cache_internal().
+Q4 = S7 depot counts - CONFIRMED. ALREADY FIXED in air/OS inside ea7797773e (2026-12-24, big per-CPU depot rework).
+Q5 PLAUSIBLE  object_cache_reserve_internal waits on another thread's resize entry even with CACHE_DONT_LOCK_KERNEL_SPACE ->
+   deadlock on the kernel address space lock (map_page DONT_WAIT resizer creating an area vs a DONT_LOCK waiter holding the
+   address space lock). MemoryManager returns B_WOULD_BLOCK for this case; the cache layer does not. No reproduction.
+Q6 CONFIRMED (sibling of 379b718489)  HashedObjectCache::ReturnSlab -> _ResizeHashTableIfNeeded(flags) allocates the shrunk
+   table with the free path's flags (usually 0) -> a free can wait for memory. Fix: flags | CACHE_DONT_WAIT_FOR_MEMORY
+   (NULL already handled).
+Q7 = M3 (size wrap); Q8 memalign alignment loop overflow (latent). Nits = S5, S6, S8, S9 + check_cache_quota may exceed
+   maximum by one slab (two resizers).
+Checked sound: slab counting after 0d6fe5d4b9, resize entries, depot magazine rules, lock order (except Q3), size tables,
+   alignment with colouring, depot CPU count.
+
+## Fork check (2026-12-25): R5OS has no kernel/slab tree changes visible via API (n/a). air/OS: Q4/S7 fixed in ea7797773e;
+   Q1, S2/Q2, S3/Q3, M1/M2 not fixed there (same code as RenkuOS). Haiku master: none fixed.
+
+## Fix plan (small independent PRs, lowest risk first; each claimed in IN-PROGRESS before code)
+F1 Q1 maintenance queue init order (Slab.cpp only).
+F2 S2+S3 maintainer failure flags + unlock before deferred delete (Slab.cpp only).
+F3 M1+M2 _MapChunk/_FreeArea commit accounting (MemoryManager.cpp).
+F4 Q6 hash shrink must not wait on free (HashedObjectCache.cpp).
+F5 S7 depot counts - ask the user: port the two lines from air/OS ea7797773e (Ported-from) or leave to an air/OS import.
+Later/latent: M3 size wrap (reachability check first), S1/S11 module-deletion races, S5, S6, S8, S9, Q5, M4, M5.
