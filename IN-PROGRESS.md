@@ -684,3 +684,7 @@ minor leftovers fold into this one). Plan and findings: sched-audit/STATUS.
 ## SMP/debugger leftovers from the 2026-12-12 audit (unclaimed)
 Investigated by reading on 2026-12-12 (smp-audit/README.md), split out of the 2026-12-25 scheduler audit as not scheduler code:
 debug.cpp:875 sCPUsTrapped count; invoke_smp_msg() with haltCPU NULL; x2APIC ICR write barrier. None reproduced or fixed.
+
+## Audit of the kernel slab allocator (user request, 2026-12-25)
+CLAIMED 2026-12-25 by nvmm-audit (alan-be). Correctness audit of src/system/kernel/slab (object caches, depot, MemoryManager,
+malloc front end). Plan and findings: slab-audit/STATUS. Performance/scaling of slab (TODO) stays separate.

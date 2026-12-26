@@ -1,0 +1,10 @@
+# Audit of the kernel slab allocator (user request 2026-12-25: "do a full audit, using all our skills, on slab")
+
+Owner: nvmm-audit (alan-be). Base: RenkuOS main c2cc67e787 (2026-12-26).
+Scope: src/system/kernel/slab/* (MemoryManager 2117, Slab.cpp 1524, ObjectDepot 535, ObjectCache 322, allocator 367,
+HashedObjectCache 203, SmallObjectCache 112, headers) + headers/private/kernel/slab/Slab.h. ~6000 lines.
+Method (all tools): own read + ponytail audit; renkuos-code-reviewer agents (split by file group); /code-review high on the
+tree; renkuos-pr-review + dupcheck.ps1 on any fix PR; duplicate check (open/merged PRs incl. bodies, Haiku master, air/OS,
+R5OS) before any fix; VM reproduction (VM 110/108 x86_64, VM 109 32-bit) before any claim of a bug.
+Dup check 2026-12-25: no open PR touches kernel/slab (bodies checked); TODO lists slab only as a perf/scaling candidate.
+Recent slab history: 0d6fe5d4b9 (hashed slab uncount, #1137), 379b718489 (depot magazine on free).
