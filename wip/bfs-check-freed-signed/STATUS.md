@@ -35,3 +35,5 @@ super block's used_blocks is lower than the bitmap: the drift after aborted tran
 contain #1495. Clamping to 0 would make checkfs print 0 and hide that drift, so this patch is not going forward
 as is. If anything, checkfs should print the difference signed (or say "used blocks count is off by N") and a
 repair run should correct used_blocks; decide after #1495 merges. The VM test queued for it is cancelled.
+
+CLOSED 2026-12-25, do not submit: bfs-reset's branch bfs-check-pending-frees fixes the unsigned count, together with an early log flush. This change alone would make a repair be skipped after a shared run was freed.
