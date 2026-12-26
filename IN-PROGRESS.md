@@ -770,6 +770,7 @@ wrong-type files with checkfs, run checkfs again (frees their blocks), fill the 
 Fix (local 147dcfab91, +48 -6): _EmptyLog() before the bitmap is written, only when there is something to repair, and stop when the log cannot be written. Two small text conflicts with #2049 + #2090 (keep both sides).
 Tests queued on VM 108 + 109 (jwt9.sh). Cost: one more write-back of the log and all changed blocks per check that repairs something.
 Rebase after #2049 + #2090 (agreed with alan-a1): call _EmptyLog() after _ApplyChangedRuns() and the count, before SuperBlock().used_blocks is set and before _WriteCheckBitmap(), so that an early return changes nothing.
+2026-12-26 05:25 #2049 (a4dddacb60) and #2090 (c9d6055560) are pushed. Merge check: #2073 r5 and bfs-symlink-null-cache clean; bfs-check-pending-frees v5 trivial (both add a CheckVisitor member, keep both); bfs-check-empty-log needs its rebase.
 Now 416941ee21 (commit message corrected, same code). Review 2026-12-26 (code-reviewer): no blockers; locking, stale count and error returns checked. Its one correction: a failed first log write undoes nothing on main, the message said it can.
 Noted, already on main, not in this fix: _FlushLog() overwrites a failed log write's status with FlushDevice()'s (affects Sync(), MoveLog(), Grow()); a possible deadlock when an image file mounted from the volume grows during the flush (not confirmed).
 Not in Haiku, air/OS or R5OS, no RenkuOS PR has it. See the next lines for the other reviews. VM 108 run waits for perf-scaling (booked 03:07, about 3 h).
