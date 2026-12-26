@@ -7,12 +7,12 @@ CLAIM BEFORE CODING (user, 2026-12-22): before any fix or investigation, search 
 the entry here with the owner session and branch, push, and SendMessage every session. A claimed item: message its owner.
 
 ## Three small fixes: loader symlinks, JSON writer, file copy (user request, 2026-12-26)
-Owner pr-watch. Started, code being written; draft PRs once it builds. Checked first: no open RenkuOS PR does these.
-- `runtime-loader-link-length`: runtime_loader try_open_executable(), length of symlink targets. air/OS fixed it on
+Owner pr-watch. Draft PRs open since 2026-12-26; tests on x86_64 (VBox) and 32-bit (VM 109) are next, then ready.
+- #2227 `runtime-loader-link-length`: runtime_loader try_open_executable(), length of symlink targets. air/OS fixed it on
   2026-12-06 (9abe7bbba43); port with credit. haiku/haiku and R5OS have the old code.
-- `json-writer-surrogates`: BJsonTextWriter writes characters above U+FFFF as surrogate pairs. Not in haiku, air/OS or
+- #2228 `json-writer-surrogates`: BJsonTextWriter writes characters above U+FFFF as surrogate pairs. Not in haiku, air/OS or
   R5OS. Suggested in the review of #2029 (parser side, idumych), which doesn't touch the writer.
-- `copyengine-create-mode`: BCopyEngine creates files with their final access from the start. #2096 (idumych) changes the
+- #2229 `copyengine-create-mode`: BCopyEngine creates files with their final access from the start. #2096 (idumych) changes the
   same function; whichever merges second needs a small rebase.
 
 ## Fuzzing: BMessage, BArchivable, .hpkg/.hpkr readers and BFS images (started 2026-12-12)
