@@ -1,0 +1,57 @@
+From 58c1aa7264cbaf12880c983b39aa1d26ed17c908 Mon Sep 17 00:00:00 2001
+From: Test <test@test.invalid>
+Date: Sat, 26 Dec 2026 00:55:35 -0600
+Subject: [PATCH] TEST ONLY: fail file_cache_create()/file_map_create() for
+ threads named fcfail/fmfail
+
+---
+ src/system/kernel/cache/file_cache.cpp |  4 ++++
+ src/system/kernel/cache/file_map.cpp   | 10 ++++++++++
+ 2 files changed, 14 insertions(+)
+
+diff --git a/src/system/kernel/cache/file_cache.cpp b/src/system/kernel/cache/file_cache.cpp
+index ae33bb7203..5b6f90b660 100644
+--- a/src/system/kernel/cache/file_cache.cpp
++++ b/src/system/kernel/cache/file_cache.cpp
+@@ -1366,6 +1366,10 @@ file_cache_create(dev_t mountID, ino_t vnodeID, off_t size)
+ 	TRACE(("file_cache_create(mountID = %ld, vnodeID = %lld, size = %lld)\n",
+ 		mountID, vnodeID, size));
+ 
++	// TEST ONLY
++	if (strncmp(thread_get_current_thread()->name, "fcfail", 6) == 0)
++		return NULL;
++
+ 	file_cache_ref* ref = new file_cache_ref;
+ 	if (ref == NULL)
+ 		return NULL;
+diff --git a/src/system/kernel/cache/file_map.cpp b/src/system/kernel/cache/file_map.cpp
+index 8aa17b22bf..09e9227a70 100644
+--- a/src/system/kernel/cache/file_map.cpp
++++ b/src/system/kernel/cache/file_map.cpp
+@@ -8,6 +8,10 @@
+ #include <stdlib.h>
+ #include <string.h>
+ 
++#ifndef FS_SHELL
++#include <thread.h>
++#endif
++
+ #ifdef FS_SHELL
+ #	include "vfs.h"
+ #	include "fssh_api_wrapper.h"
+@@ -602,6 +606,12 @@ file_map_init(void)
+ extern "C" void*
+ file_map_create(dev_t mountID, ino_t vnodeID, off_t size)
+ {
++#ifndef FS_SHELL
++	// TEST ONLY
++	if (strncmp(thread_get_current_thread()->name, "fmfail", 6) == 0)
++		return NULL;
++#endif
++
+ 	TRACE("file_map_create(mountID = %ld, vnodeID = %lld, size = %lld)\n",
+ 		mountID, vnodeID, size);
+ 
+-- 
+2.56.1.windows.2
+

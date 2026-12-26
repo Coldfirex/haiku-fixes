@@ -755,6 +755,14 @@ Seen by perf-scaling next to their FAT fix (fat-null-file-cache), confirmed by r
 and checks neither. When file_cache_create() returns NULL, WriteAt() -> file_cache_write(NULL) reads ref->disabled_count: kernel panic. Fix: B_NO_MEMORY when either is NULL, before
 the write; the error path after it is the one a failed write already takes. The other callers are fine: Inode::Create() checks, and InitCheck() covers the Inode constructor.
 Upstream Haiku, air/OS and R5OS (r5-operating-system/Source) have the same unchecked code, 2026-12-26. Fix written: 953794f0cb (local, +8 -3). NOT TESTED: forced-failure test on 64 and 32-bit is next.
+RESULT VM 108 (x86_64) 2026-12-26 03:06 (submitted/bfs-check-wrong-type-leak/evidence/vm108-r5-symlink-2026-12-26/slt-*), kernel with perf-scaling's TEST ONLY patch (fcinj.patch): main PANICS at the first
+long symlink without a file cache (page fault at 0x2c in file_cache_write(), from bfs_create_symlink()). Fixed: "Out of memory", link absent, 400 forced failures, checkfs clean before and after a remount. VM 109 queued.
+
+## bfs: a checkfs repair frees blocks the log still has old copies of (CLAIMED 2026-12-26, owner bfs-reset, branch bfs-check-empty-log)
+The bitmap repair does not go through BlockAllocator::Free(), so blocks it frees are not kept from file data until the log has no old copy of them (#1718). REPRODUCED on x86_64, main + the 5-line #2073 r5: remove 24
+wrong-type files with checkfs, run checkfs again (frees their blocks), fill the volume, fsync, copy the image (power cut), replay: 4 of 6 trials with 3 changed fsynced files (cr2-r5.txt). Damaged volumes only.
+Fix (local 147dcfab91, +48 -6): _EmptyLog() before the bitmap is written, only when there is something to repair, and stop when the log cannot be written. Two small text conflicts with #2049 + #2090 (keep both sides).
+Tests queued on VM 108 + 109 (jwt9.sh). Cost: one more write-back of the log and all changed blocks per check that repairs something.
 
 ## bfs: checkfs repair leaks a deleted file that is closed during the check (CLAIMED 2026-12-25, owner bfs-reset, branch bfs-check-closed-removed, starts after #2073)
 Already on main; found by review from reading only, not reproduced. A file is deleted but still open when checkfs starts, and is closed during the check. FileSystemVisitor then

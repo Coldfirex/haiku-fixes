@@ -1,0 +1,22 @@
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index e3f089e0932d7cd13b78648d59b84f58e9834d58..d68b749c1a0dd17cc58b211980dac0e2876abb7a 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -1252,9 +1252,14 @@ create_symlink(Volume* volume, Inode* directory, const char* name,
+ 		link->SetFileCache(file_cache_create(volume->ID(), link->ID(), 0));
+ 		link->SetMap(file_map_create(volume->ID(), link->ID(), 0));
+ 
+-		// The following call will have to write the inode back, so
+-		// we don't have to do that here...
+-		status = link->WriteAt(transaction, 0, (const uint8*)path, &length);
++		if (link->FileCache() == NULL || link->Map() == NULL) {
++			status = B_NO_MEMORY;
++		} else {
++			// The following call will have to write the inode back, so
++			// we don't have to do that here...
++			status = link->WriteAt(transaction, 0, (const uint8*)path,
++				&length);
++		}
+ 	}
+ 
+ 	if (status == B_OK)
