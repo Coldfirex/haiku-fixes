@@ -1,6 +1,6 @@
 # slab-depot-percpu: port of air/OS ea7797773e (kernel slab per-CPU depot stores + slab area bitmap)
 
-Claimed by perf-scaling (4b00da), 2026-12-25, user decision (port rather than a small own fix). Branch
+Draft PR #2180. Claimed by perf-scaling (4b00da), 2026-12-25, user decision (port rather than a small own fix). Branch
 slab-depot-percpu (4211c809ff on main dc576f1bff), author jmgasper (air/OS), Ported-from + Ported-from-license: MIT.
 Code identical to air/OS (git patch-id f5c57e4be89c both). Test stack sdp-stack = main + nvmm-audit slab-audit F1-F4
 (a3570f803e, 7fecb52034, 8959b5797b, 9424e2934d; they land first) + the port; PR to stack on / rebase onto F1-F4.
