@@ -1,0 +1,154 @@
+11:15:11 ######## 64-bit
+11:15:45 Haiku shredder R1~beta6+development hrev60072+3596 Dec 22 2026 12:1 x86_64 x86_64 Haiku loader 067a502765bf3f8c1accdffa981085ef
+11:15:46 bundle 84040e0308956bc17db3c5fc638be13f  - here 84040e0308956bc17db3c5fc638be13f *-
+11:15:46 == build
+tree 76688df9fd
+files of pwb-ld 41acc702db
+files of pwb-js ce3f430891
+files of pwb-ce 97329e0d30
+ src/kits/shared/JsonTextWriter.cpp                 |  12 +-
+ src/kits/storage/CopyEngine.cpp                    |  35 ++-
+ src/system/runtime_loader/runtime_loader.cpp       |  35 +--
+ src/tests/kits/shared/JsonTextWriterTest.cpp       |   9 +
+ .../kits/storage/testapps/CopyEngineModeTest.cpp   | 163 ++++++++++++++
+ src/tests/kits/storage/testapps/Jamfile            |   1 +
+ src/tests/system/runtime_loader/Jamfile            |   1 +
+ src/tests/system/runtime_loader/long_link_test.cpp | 241 +++++++++++++++++++++
+ 8 files changed, 473 insertions(+), 24 deletions(-)
+arch x86_64
+jam libsharedtest.so UnitTester JAM_EXIT=0
+jam libsharedtest.so UnitTester JAM_EXIT=0
+jam runtime_loader libbe.so long_link_test CopyEngineModeTest JAM_EXIT=0
+-rwxr-xr-x 1 user root 4685902 Dec 26 17:20 objects/haiku/x86_64/release/kits/libbe.so
+-rwxr-xr-x 1 user root 170388 Dec 26 17:20 objects/haiku/x86_64/release/system/runtime_loader/runtime_loader
+-rwxr-xr-x 1 user root 20291 Dec 26 17:20 objects/haiku/x86_64/release/tests/kits/storage/testapps/CopyEngineModeTest
+-rwxr-xr-x 1 user root 15099 Dec 26 17:20 objects/haiku/x86_64/release/tests/system/runtime_loader/long_link_test
+d81bf6ae63aa118df67b57be27098e5b  old/lib/libsharedtest.so
+e27ab131220c64b19e823c6963867b8e  new/lib/libsharedtest.so
+83c870be81a23a413c5f0cabab04bb79  be/libbe.so
+fc851cabe83cf392ada2b7dcfa06d8c2  runtime_loader
+8b43de8d2f3056485ee1b242177f3b27  long_link_test
+3d3a9088f102c8f077b2e9f931c804ba  CopyEngineModeTest
+067a502765bf3f8c1accdffa981085ef  /boot/system/runtime_loader
+648b29bec79127de7407217c9f92b1d7  /boot/system/lib/libbe.so
+BUILD-END
+11:20:48 == stock
+#### stock  loader 067a5027 want-new fc851cab
+-- long_link_test
+directory of 526 bytes, link of 300 bytes: loaded, ok
+directory of 526 bytes, link of 496 bytes: loaded, ok
+directory of 526 bytes, link of 497 bytes: not loaded, ok
+directory of 526 bytes, link of 1000 bytes: killed by signal 4, WRONG
+directory of 285 bytes, link of 500 bytes: loaded, ok
+directory of 526 bytes (%A), link of 300 bytes: loaded, ok
+directory of 526 bytes (%A), link of 496 bytes: loaded, ok
+directory of 526 bytes (%A), link of 497 bytes: not loaded, ok
+directory of 526 bytes (%A), link of 1000 bytes: killed by signal 4, WRONG
+directory of 285 bytes (%A), link of 500 bytes: loaded, ok
+FAIL
+exit 1
+-- CopyEngineModeTest, installed libbe
+source 0600: copy 0644 while copying, 0600 at the end, data same, No error: WRONG
+source 0644: copy 0644 while copying, 0644 at the end, data same, No error: WRONG
+source 0755: copy 0644 while copying, 0755 at the end, data same, No error: WRONG
+source 0600, attribute fails: 0644 at the end, No such file or directory: WRONG
+FAIL
+exit 1
+-- CopyEngineModeTest, new libbe
+source 0600: copy 0600 while copying, 0600 at the end, data same, No error: ok
+source 0644: copy 0600 while copying, 0644 at the end, data same, No error: ok
+source 0755: copy 0600 while copying, 0755 at the end, data same, No error: ok
+source 0600, attribute fails: 0600 at the end, No such file or directory: ok
+PASS
+exit 0
+-- JsonTextWriterTest old
+  + PASSED
+    Clock time: 0 ms
+
+JsonToMessageTest::TestObjectA
+  + PASSED
+    Clock time: 0 ms
+
+JsonToMessageTest::TestArrayB
+  + PASSED
+    Clock time: 0 ms
+
+JsonToMessageTest::TestArrayA
+  + PASSED
+    Clock time: 0 ms
+
+------------------------------------------------------------------------------
+Results 
+------------------------------------------------------------------------------
+- FAILURES: 1
+    JsonTextWriterTest::TestString: equality assertion failed
+- Expected: "\ud83d\ude00!"
+- Actual  : "\u1f60!"
+
+        in ../src/tests/kits/shared/JsonTextWriterTest.cpp:44
+
+exit 0
+-- JsonTextWriterTest new
+JsonToMessageTest::TestObjectC
+  + PASSED
+    Clock time: 0 ms
+
+JsonToMessageTest::TestObjectB
+  + PASSED
+    Clock time: 0 ms
+
+JsonToMessageTest::TestObjectA
+  + PASSED
+    Clock time: 0 ms
+
+JsonToMessageTest::TestArrayB
+  + PASSED
+    Clock time: 0 ms
+
+JsonToMessageTest::TestArrayA
+  + PASSED
+    Clock time: 0 ms
+
+------------------------------------------------------------------------------
+Results 
+------------------------------------------------------------------------------
++ PASSED
+
+exit 0
+11:20:49 == package
+base /boot/system/packages/haiku-r1~beta6_hrev60072_3596-1-x86_64.hpkg
+version	r1~beta6_hrev60072_3596-9451
+PACKAGE-OK
+[system] Done.
+A reboot is necessary to complete the installation process.
+haiku-r1~beta6_hrev60072_3596-9451-x86_64.hpkg
+ 17:23:10  up  0:00,  0 users,  load average: 0.18, 0.05, 0.02
+fc851cabe83cf392ada2b7dcfa06d8c2  - fc851cabe83cf392ada2b7dcfa06d8c2  -
+11:23:11 LOADER VERIFIED
+#### fixed  loader fc851cab want-new fc851cab
+-- long_link_test
+directory of 526 bytes, link of 300 bytes: loaded, ok
+directory of 526 bytes, link of 496 bytes: loaded, ok
+directory of 526 bytes, link of 497 bytes: not loaded, ok
+directory of 526 bytes, link of 1000 bytes: not loaded, ok
+directory of 285 bytes, link of 500 bytes: loaded, ok
+directory of 526 bytes (%A), link of 300 bytes: loaded, ok
+directory of 526 bytes (%A), link of 496 bytes: loaded, ok
+directory of 526 bytes (%A), link of 497 bytes: not loaded, ok
+directory of 526 bytes (%A), link of 1000 bytes: not loaded, ok
+directory of 285 bytes (%A), link of 500 bytes: loaded, ok
+PASS
+exit 0
+bash ok
+git version 2.56.1
+g++ (2026_10_11) 15.3.0
+23
+11:23:11 == rollback
+`-> current                                             You are here!
+boot: order=ide0
+cores: 2
+status: stopped
+ROLLED-BACK-OK
+VM110BEND
+
+[exited with code 0]

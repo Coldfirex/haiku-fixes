@@ -1,0 +1,68 @@
+From ce3f430891e4ba7048403d3362265d370bf8162a Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 26 Dec 2026 11:13:33 -0600
+Subject: [PATCH] JsonTextWriter: write characters above U+FFFF as surrogate
+ pairs
+
+A \u escape has exactly four hexadecimal digits. For a character above
+U+FFFF, such as an emoji, sprintf() wrote five or six, and only the
+first four of them were used: U+1F600 became \u1f60, which is a
+different character. The terminating null byte also went past the end of
+the buffer, which only has room for four digits.
+
+Write such a character as a UTF-16 surrogate pair, as RFC 8259, section
+7, describes.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/shared/JsonTextWriter.cpp           | 12 +++++++++++-
+ src/tests/kits/shared/JsonTextWriterTest.cpp |  9 +++++++++
+ 2 files changed, 20 insertions(+), 1 deletion(-)
+
+diff --git a/src/kits/shared/JsonTextWriter.cpp b/src/kits/shared/JsonTextWriter.cpp
+index c1d1ac0560..5ed4af197d 100644
+--- a/src/kits/shared/JsonTextWriter.cpp
++++ b/src/kits/shared/JsonTextWriter.cpp
+@@ -612,7 +612,17 @@ BJsonTextWriter::StreamStringEncoded(const char* string)
+ status_t
+ BJsonTextWriter::StreamStringUnicodeCharacter(uint32 c)
+ {
+-	sprintf(&fUnicodeAssemblyBuffer[2], "%04" B_PRIx32, c);
++	if (c > 0xffff) {
++		// JSON has four digits for a character; one that needs more is written
++		// as a UTF-16 surrogate pair.
++		status_t result = StreamStringUnicodeCharacter(0xd7c0 + (c >> 10));
++		if (result != B_OK)
++			return result;
++		return StreamStringUnicodeCharacter(0xdc00 + (c & 0x3ff));
++	}
++
++	snprintf(&fUnicodeAssemblyBuffer[2], sizeof(fUnicodeAssemblyBuffer) - 2,
++		"%04" B_PRIx32, c);
+ 		// note that the buffer's first two bytes are populated with the JSON
+ 		// prefix for a unicode char.
+ 	return StreamStringVerbatim(fUnicodeAssemblyBuffer, 0, 6);
+diff --git a/src/tests/kits/shared/JsonTextWriterTest.cpp b/src/tests/kits/shared/JsonTextWriterTest.cpp
+index a24c885a34..d45be372ac 100644
+--- a/src/tests/kits/shared/JsonTextWriterTest.cpp
++++ b/src/tests/kits/shared/JsonTextWriterTest.cpp
+@@ -66,6 +66,15 @@ public:
+ 			// contains an illegal character which should be ignored.
+ 		_TestStringGeneric("X", "\"X\"");
+ 			// a simple string with a single character
++		_TestStringGeneric("\xf0\x9f\x98\x80!", "\"\\ud83d\\ude00!\"");
++			// U+1F600, above U+FFFF: needs a surrogate pair
++		_TestStringGeneric("\xf0\x90\x80\x80\xf4\x8f\xbf\xbf",
++			"\"\\ud800\\udc00\\udbff\\udfff\"");
++			// the first and the last one of those, U+10000 and U+10FFFF
++		_TestStringGeneric("\xef\xbf\xbd", "\"\\ufffd\"");
++			// below U+10000: still a single escape
++		_TestStringGeneric("\xef\xbf\xbf", "\"\\uffff\"");
++			// U+FFFF, the last one of those
+ 	}
+ 
+ 	void TestFalse()
+-- 
+2.56.1.windows.2
+

@@ -1,0 +1,39 @@
+status: stopped
+`-> current                                             You are here!
+update VM 110: -boot order=ide0 -cores 4
+Haiku shredder R1~beta6+development hrev60072+3596 Dec 22 2026 12:1 x86_64 x86_64 Haiku
+0ecd41fb597ffae29cc1be2a6afaebbc  CopyEngineModeTest.cpp
+9b321b3a16486eaa32dcfdfb45ff62e2  mutant-CopyEngine.cpp
+c51669f0b17fb6985e6e9ae7a63fdd47  new-CopyEngine.cpp
+5154b00d293b2c9f69863564f9086fa2  old-CopyEngine.cpp
+-- old
+source 0600: copy 0644 while copying, 0600 at the end, data same, No error: WRONG
+source 0644: copy 0644 while copying, 0644 at the end, data same, No error: WRONG
+source 0755: copy 0644 while copying, 0755 at the end, data same, No error: WRONG
+source 0600, attribute fails: 0644 at the end, No such file or directory: WRONG
+source 0755, attribute fails: 0644 at the end, No such file or directory: WRONG
+FAIL
+exit 1
+-- mutant
+source 0600: copy 0600 while copying, 0600 at the end, data same, No error: ok
+source 0644: copy 0600 while copying, 0644 at the end, data same, No error: ok
+source 0755: copy 0600 while copying, 0755 at the end, data same, No error: ok
+source 0600, attribute fails: 0600 at the end, No such file or directory: ok
+source 0755, attribute fails: 0600 at the end, No such file or directory: WRONG
+FAIL
+exit 1
+-- new
+source 0600: copy 0600 while copying, 0600 at the end, data same, No error: ok
+source 0644: copy 0600 while copying, 0644 at the end, data same, No error: ok
+source 0755: copy 0600 while copying, 0755 at the end, data same, No error: ok
+source 0600, attribute fails: 0600 at the end, No such file or directory: ok
+source 0755, attribute fails: 0755 at the end, No such file or directory: ok
+PASS
+exit 0
+11:43:17 == rollback
+`-> current                                             You are here!
+boot: order=ide0
+cores: 2
+status: stopped
+ROLLED-BACK-OK
+VM110BEND

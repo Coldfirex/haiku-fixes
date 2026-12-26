@@ -1,0 +1,376 @@
+From 41acc702db056829416311a359ad6fd80411f247 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 26 Dec 2026 07:07:13 -0600
+Subject: [PATCH] runtime_loader: check the length of symlinks to libraries
+
+try_open_executable() reads a symlink itself, to know where the library
+is. For a relative link it gave strlcpy() a size that was too large: the
+length of the path so far was added to the size of the buffer instead of
+being subtracted. A long link in a directory with a long name was
+written past the end of the buffer, which is on the stack.
+
+It also terminated the link at the length that _kern_read_link()
+returned. That is the length of the whole link, which can be larger than
+the buffer.
+
+Return B_NAME_TOO_LONG if the resulting path doesn't fit. For that, keep
+the size of the buffer when "%A" or "$ORIGIN" is replaced; the space that
+is left after that is now counted separately.
+
+Also count the character in front of the name when no directory is
+given. A name of PATH_MAX - 1 bytes was written one byte too far.
+
+The new test loads a library through links that fit and through ones that
+don't, also from the directory of the program ("%A").
+
+Ported-from: airos-works/haiku 9abe7bbba436e1e059d25c0f7120d50cc5b62749
+Ported-from-license: MIT
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/runtime_loader/runtime_loader.cpp  |  35 ++-
+ src/tests/system/runtime_loader/Jamfile       |   1 +
+ .../system/runtime_loader/long_link_test.cpp  | 241 ++++++++++++++++++
+ 3 files changed, 263 insertions(+), 14 deletions(-)
+ create mode 100644 src/tests/system/runtime_loader/long_link_test.cpp
+
+diff --git a/src/system/runtime_loader/runtime_loader.cpp b/src/system/runtime_loader/runtime_loader.cpp
+index 363cb60f43..f47f08565c 100644
+--- a/src/system/runtime_loader/runtime_loader.cpp
++++ b/src/system/runtime_loader/runtime_loader.cpp
+@@ -193,14 +193,16 @@ try_open_executable(const char *dir, int dirLength, const char *name,
+ 	if (dirLength > 0) {
+ 		char *buffer = path;
+ 		size_t subDirLen = 0;
++		// what is left of path after a placeholder has been replaced
++		size_t remaining = pathLength;
+ 
+ 		if (programPath == NULL)
+ 			programPath = gProgramArgs->program_path;
+ 
+ 		if (replace_executable_path_placeholder(dir, dirLength, "%A", 2,
+-				programPath, buffer, pathLength, status)
++				programPath, buffer, remaining, status)
+ 			|| replace_executable_path_placeholder(dir, dirLength, "$ORIGIN", 7,
+-				requestingObjectPath, buffer, pathLength, status)) {
++				requestingObjectPath, buffer, remaining, status)) {
+ 			if (status != B_OK)
+ 				return status;
+ 		} else if (abiSpecificSubDir != NULL) {
+@@ -220,7 +222,7 @@ try_open_executable(const char *dir, int dirLength, const char *name,
+ 			}
+ 		}
+ 
+-		if (dirLength + 1 + subDirLen + nameLength >= pathLength)
++		if (dirLength + 1 + subDirLen + nameLength >= remaining)
+ 			return B_NAME_TOO_LONG;
+ 
+ 		memcpy(buffer, dir, dirLength);
+@@ -231,7 +233,7 @@ try_open_executable(const char *dir, int dirLength, const char *name,
+ 		}
+ 		strcpy(buffer + dirLength + 1 + subDirLen, name);
+ 	} else {
+-		if (nameLength >= pathLength)
++		if (dirLength + 1 + nameLength >= pathLength)
+ 			return B_NAME_TOO_LONG;
+ 
+ 		strcpy(path + dirLength + 1, name);
+@@ -247,21 +249,26 @@ try_open_executable(const char *dir, int dirLength, const char *name,
+ 
+ 	if (S_ISLNK(stat.st_mode)) {
+ 		char buffer[PATH_MAX];
+-		size_t length = PATH_MAX - 1;
+-		char *lastSlash;
++		size_t length = sizeof(buffer);
+ 
+ 		// it's a link, indeed
+ 		status = _kern_read_link(AT_FDCWD, path, buffer, &length);
+ 		if (status < B_OK)
+ 			return status;
+-		buffer[length] = '\0';
+-
+-		lastSlash = strrchr(path, '/');
+-		if (buffer[0] != '/' && lastSlash != NULL) {
+-			// relative path
+-			strlcpy(lastSlash + 1, buffer, lastSlash + 1 - path + pathLength);
+-		} else
+-			strlcpy(path, buffer, pathLength);
++
++		// a relative link replaces the leaf, an absolute one the whole path
++		char* destination = path;
++		char* lastSlash = strrchr(path, '/');
++		if (length > 0 && buffer[0] != '/' && lastSlash != NULL)
++			destination = lastSlash + 1;
++
++		// length is that of the whole link, even if the buffer is smaller
++		if (length > sizeof(buffer)
++			|| length >= pathLength - (destination - path)) {
++			return B_NAME_TOO_LONG;
++		}
++		memcpy(destination, buffer, length);
++		destination[length] = '\0';
+ 	}
+ 
+ 	return _kern_open(AT_FDCWD, path, O_RDONLY, 0);
+diff --git a/src/tests/system/runtime_loader/Jamfile b/src/tests/system/runtime_loader/Jamfile
+index a61bbb2933..a6b1c40a33 100644
+--- a/src/tests/system/runtime_loader/Jamfile
++++ b/src/tests/system/runtime_loader/Jamfile
+@@ -6,6 +6,7 @@ UsePrivateSystemHeaders ;
+ SimpleTest hook_test : hook_test.cpp ;
+ SimpleTest runtime_loader_printf_test : runtime_loader_printf_test.cpp ;
+ SimpleTest preload_missing_test : preload_missing_test.c ;
++SimpleTest long_link_test : long_link_test.cpp ;
+ 
+ # thread_local objects of a library that is dlclose()d before the thread that
+ # has them exits. The two copies of the module must be next to the program,
+diff --git a/src/tests/system/runtime_loader/long_link_test.cpp b/src/tests/system/runtime_loader/long_link_test.cpp
+new file mode 100644
+index 0000000000..1217f51475
+--- /dev/null
++++ b/src/tests/system/runtime_loader/long_link_test.cpp
+@@ -0,0 +1,241 @@
++/*
++ * Copyright 2026, Alan Shearer, <sakison@gmail.com>.
++ * Distributed under the terms of the MIT License.
++ *
++ * SPDX-License-Identifier: MIT
++ */
++
++
++/*!	The runtime_loader follows a symlink to a library itself, to find out where
++	the library is. This loads a library through relative links that fit into a
++	path together with the directory of the link, and through ones that are too
++	long for that. The latter must not be found, but must not crash either.
++	The directory is given as it is, and as the one of the program (%A).
++*/
++
++
++#include <dlfcn.h>
++#include <fcntl.h>
++#include <limits.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <sys/stat.h>
++#include <sys/wait.h>
++#include <unistd.h>
++
++#include <image.h>
++
++
++static const char* const kLibrary = "libbsd.so";
++static const char* const kLink = "liblong_link_test.so";
++static const char* const kProgram = "long_link_program";
++static const size_t kNameLength = 240;
++
++static const int kNotLoaded = 3;
++
++
++static bool
++find_library(char* path, size_t size)
++{
++	if (dlopen(kLibrary, RTLD_LAZY) == NULL)
++		return false;
++
++	image_info info;
++	int32 cookie = 0;
++	while (get_next_image_info(B_CURRENT_TEAM, &cookie, &info) == B_OK) {
++		const char* leaf = strrchr(info.name, '/');
++		if (leaf != NULL && strcmp(leaf + 1, kLibrary) == 0)
++			return strlcpy(path, info.name, size) < size;
++	}
++	return false;
++}
++
++
++static bool
++copy_program(const char* from, const char* to)
++{
++	int in = open(from, O_RDONLY);
++	int out = open(to, O_WRONLY | O_CREAT | O_TRUNC, 0755);
++	ssize_t bytes = -1;
++	if (in >= 0 && out >= 0) {
++		char buffer[4096];
++		while ((bytes = read(in, buffer, sizeof(buffer))) > 0) {
++			if (write(out, buffer, bytes) != bytes) {
++				bytes = -1;
++				break;
++			}
++		}
++	}
++	if (in >= 0)
++		close(in);
++	if (out >= 0)
++		close(out);
++	return bytes == 0;
++}
++
++
++/*!	Starts this program again, which then loads the link. Returns its exit
++	status, or 1000 plus the signal that killed it.
++*/
++static int
++load_link(const char* program, const char* directory)
++{
++	pid_t child = fork();
++	if (child < 0)
++		return -1;
++	if (child == 0) {
++		// the usual directories, too, since the program needs its libraries
++		const char* paths = getenv("LIBRARY_PATH");
++		char value[4 * PATH_MAX];
++		snprintf(value, sizeof(value), "%s:%s", directory,
++			paths != NULL ? paths : "%A/lib:/boot/system/lib");
++		setenv("LIBRARY_PATH", value, 1);
++		execl(program, program, "load", (char*)NULL);
++		_exit(127);
++	}
++
++	int status;
++	if (waitpid(child, &status, 0) != child)
++		return -1;
++	if (WIFSIGNALED(status))
++		return 1000 + WTERMSIG(status);
++	return WEXITSTATUS(status);
++}
++
++
++static void
++join(char* path, const char* directory, const char* name)
++{
++	strlcpy(path, directory, PATH_MAX);
++	strlcat(path, "/", PATH_MAX);
++	strlcat(path, name, PATH_MAX);
++}
++
++
++/*!	If \a inProgramDirectory is true, a copy of the program in \a directory
++	loads the link, and finds it through "%A".
++*/
++static bool
++test_link(const char* program, const char* directory, const char* library,
++	size_t length, int expected, bool inProgramDirectory)
++{
++	char copy[PATH_MAX];
++	join(copy, directory, kProgram);
++	if (inProgramDirectory && !copy_program(program, copy)) {
++		perror("copying the program");
++		unlink(copy);
++		return false;
++	}
++
++	// up to the root directory, and from there to the library
++	char tail[PATH_MAX] = "";
++	for (const char* c = directory; *c != '\0'; c++) {
++		if (*c == '/')
++			strlcat(tail, "../", sizeof(tail));
++	}
++	strlcat(tail, library + 1, sizeof(tail));
++
++	// "./" in front makes it as long as needed, and one more '/' for an odd
++	// number of characters
++	char target[PATH_MAX] = "";
++	if (length > strlen(tail) + 2 && (length - strlen(tail)) % 2 != 0)
++		strlcat(target, ".//", sizeof(target));
++	while (strlen(target) + strlen(tail) < length)
++		strlcat(target, "./", sizeof(target));
++	strlcat(target, tail, sizeof(target));
++
++	char link[PATH_MAX];
++	join(link, directory, kLink);
++	unlink(link);
++	if (symlink(target, link) != 0) {
++		perror("symlink");
++		if (inProgramDirectory)
++			unlink(copy);
++		return false;
++	}
++
++	int result = inProgramDirectory
++		? load_link(copy, "%A") : load_link(program, directory);
++	unlink(link);
++	if (inProgramDirectory)
++		unlink(copy);
++
++	printf("directory of %d bytes%s, link of %d bytes: ",
++		(int)strlen(directory), inProgramDirectory ? " (%A)" : "",
++		(int)strlen(target));
++	if (result >= 1000)
++		printf("killed by signal %d", result - 1000);
++	else if (result == 0)
++		printf("loaded");
++	else if (result == kNotLoaded)
++		printf("not loaded");
++	else
++		printf("exit status %d", result);
++	printf(result == expected ? ", ok\n" : ", WRONG\n");
++	return result == expected;
++}
++
++
++int
++main(int argc, char** argv)
++{
++	if (argc == 2 && strcmp(argv[1], "load") == 0) {
++		// a crash must end the program instead of waiting for the debugger
++		disable_debugger(1);
++		return dlopen(kLink, RTLD_LAZY) != NULL ? 0 : kNotLoaded;
++	}
++
++	char program[PATH_MAX];
++	char library[PATH_MAX];
++	if (realpath(argv[0], program) == NULL
++		|| !find_library(library, sizeof(library))) {
++		fprintf(stderr, "could not find the program or %s\n", kLibrary);
++		return 1;
++	}
++
++	// two directories with long names
++	char base[PATH_MAX];
++	char resolved[PATH_MAX];
++	strlcpy(base, "/tmp/long_link_test_XXXXXX", sizeof(base));
++	if (mkdtemp(base) == NULL || realpath(base, resolved) == NULL) {
++		perror("mkdtemp");
++		return 1;
++	}
++	char name[kNameLength + 1];
++	memset(name, 'd', kNameLength);
++	name[kNameLength] = '\0';
++	char middle[PATH_MAX];
++	char directory[PATH_MAX];
++	join(middle, resolved, name);
++	join(directory, middle, name);
++	bool ok = mkdir(middle, 0755) == 0 && mkdir(directory, 0755) == 0;
++	if (!ok)
++		perror("mkdir");
++
++	if (ok) {
++		// the longest link that fits: with the directory, a '/', and the
++		// terminating null byte, it is as long as the buffer
++		size_t longest = PATH_MAX - strlen(directory) - 2;
++		for (int i = 0; i < 2; i++) {
++			bool inProgramDirectory = i == 1;
++			ok = test_link(program, directory, library, 300, 0,
++				inProgramDirectory) && ok;
++			ok = test_link(program, directory, library, longest, 0,
++				inProgramDirectory) && ok;
++			ok = test_link(program, directory, library, longest + 1,
++				kNotLoaded, inProgramDirectory) && ok;
++			ok = test_link(program, directory, library, 1000, kNotLoaded,
++				inProgramDirectory) && ok;
++			ok = test_link(program, middle, library, 500, 0,
++				inProgramDirectory) && ok;
++		}
++	}
++
++	rmdir(directory);
++	rmdir(middle);
++	rmdir(resolved);
++
++	printf(ok ? "PASS\n" : "FAIL\n");
++	return ok ? 0 : 1;
++}
+-- 
+2.56.1.windows.2
+

@@ -1,0 +1,216 @@
+status: stopped
+`-> current                                             You are here!
+update VM 110: -boot order=ide1 -cores 4
+11:31:16 ######## 32-bit
+11:31:51 Haiku RenkuOS-32 R1~beta6+development hrev60072+3596 Dec 22 2026 12:1 BePC BePC Haiku loader 5b19cb268a3cc61e988b8185c3ddb3f2
+11:31:54 bundle 5cfac9535a7f41927704dbb1bdf8b394  - here 5cfac9535a7f41927704dbb1bdf8b394 *-
+11:31:54 == build
+tree df460eb5
+files of pwb-ld 41acc702db
+files of pwb-js ce3f430891
+files of pwb-ce 97329e0d30
+ src/kits/shared/JsonTextWriter.cpp                 |  12 +-
+ src/kits/storage/CopyEngine.cpp                    |  35 ++-
+ src/system/runtime_loader/runtime_loader.cpp       |  35 +--
+ src/tests/kits/shared/JsonTextWriterTest.cpp       |   9 +
+ .../kits/storage/testapps/CopyEngineModeTest.cpp   | 163 ++++++++++++++
+ src/tests/kits/storage/testapps/Jamfile            |   1 +
+ src/tests/system/runtime_loader/Jamfile            |   1 +
+ src/tests/system/runtime_loader/long_link_test.cpp | 241 +++++++++++++++++++++
+ 8 files changed, 473 insertions(+), 24 deletions(-)
+arch x86_gcc2
+jam libsharedtest.so UnitTester JAM_EXIT=0
+jam libsharedtest.so UnitTester JAM_EXIT=0
+jam runtime_loader libbe.so long_link_test CopyEngineModeTest JAM_EXIT=0
+-rwxr-xr-x 1 user root 4574638 Dec 26 17:35 objects/haiku/x86_gcc2/release/kits/libbe.so
+-rwxr-xr-x 1 user root 182988 Dec 26 17:35 objects/haiku/x86_gcc2/release/system/runtime_loader/runtime_loader
+-rwxr-xr-x 1 user root 23171 Dec 26 17:35 objects/haiku/x86_gcc2/release/tests/kits/storage/testapps/CopyEngineModeTest
+-rwxr-xr-x 1 user root 14979 Dec 26 17:35 objects/haiku/x86_gcc2/release/tests/system/runtime_loader/long_link_test
+a833e6bef16ad29060bfb14170f1207b  old/lib/libsharedtest.so
+c45fd703cb38e53e8633c82c7fbb8692  new/lib/libsharedtest.so
+d1e7919423fef6f5626bc54158ac867b  be/libbe.so
+9f9b51574a2c7ad793b381b0887facf2  runtime_loader
+f94d1840e4be8eb17696510a292950c5  long_link_test
+77c5b3b59ae25547d887ee2c2c41293c  CopyEngineModeTest
+5b19cb268a3cc61e988b8185c3ddb3f2  /boot/system/runtime_loader
+949cd4eadfa2a8660001a98cfcfded22  /boot/system/lib/libbe.so
+BUILD-END
+11:35:37 == separate programs, both compilers
+-- json x86 old
+exit 124
+-- copy x86 old
+source 0600: copy 0644 while copying, 0600 at the end, data same, No error: WRONG
+source 0644: copy 0644 while copying, 0644 at the end, data same, No error: WRONG
+source 0755: copy 0644 while copying, 0755 at the end, data same, No error: WRONG
+source 0600, attribute fails: 0644 at the end, No such file or directory: WRONG
+source 0755, attribute fails: 0644 at the end, No such file or directory: WRONG
+FAIL
+exit 1
+-- json x86 new
+ok want "\ud83d\ude00!" got "\ud83d\ude00!"
+ok want "\ud800\udc00\udbff\udfff" got "\ud800\udc00\udbff\udfff"
+ok want "\ufffd" got "\ufffd"
+ok want "X" got "X"
+PASS
+exit 0
+-- copy x86 new
+source 0600: copy 0600 while copying, 0600 at the end, data same, No error: ok
+source 0644: copy 0600 while copying, 0644 at the end, data same, No error: ok
+source 0755: copy 0600 while copying, 0755 at the end, data same, No error: ok
+source 0600, attribute fails: 0600 at the end, No such file or directory: ok
+source 0755, attribute fails: 0755 at the end, No such file or directory: ok
+PASS
+exit 0
+-- json x86_gcc2 old
+WRONG want "\ud83d\ude00!" got "\u1f60!"
+WRONG want "\ud800\udc00\udbff\udfff" got "\u1000\u10ff"
+ok want "\ufffd" got "\ufffd"
+ok want "X" got "X"
+FAIL
+exit 1
+-- copy x86_gcc2 old
+source 0600: copy 0644 while copying, 0600 at the end, data same, No error: WRONG
+source 0644: copy 0644 while copying, 0644 at the end, data same, No error: WRONG
+source 0755: copy 0644 while copying, 0755 at the end, data same, No error: WRONG
+source 0600, attribute fails: 0644 at the end, No such file or directory: WRONG
+source 0755, attribute fails: 0644 at the end, No such file or directory: WRONG
+FAIL
+exit 1
+-- json x86_gcc2 new
+ok want "\ud83d\ude00!" got "\ud83d\ude00!"
+ok want "\ud800\udc00\udbff\udfff" got "\ud800\udc00\udbff\udfff"
+ok want "\ufffd" got "\ufffd"
+ok want "X" got "X"
+PASS
+exit 0
+-- copy x86_gcc2 new
+source 0600: copy 0600 while copying, 0600 at the end, data same, No error: ok
+source 0644: copy 0600 while copying, 0644 at the end, data same, No error: ok
+source 0755: copy 0600 while copying, 0755 at the end, data same, No error: ok
+source 0600, attribute fails: 0600 at the end, No such file or directory: ok
+source 0755, attribute fails: 0755 at the end, No such file or directory: ok
+PASS
+exit 0
+gcc version 15.3.0 (2026_10_11) 
+gcc version 2.95.3-haiku-2017_07_20
+11:36:43 == stock
+#### stock  loader 5b19cb26 want-new 9f9b5157
+-- long_link_test
+directory of 526 bytes, link of 300 bytes: loaded, ok
+directory of 526 bytes, link of 496 bytes: loaded, ok
+directory of 526 bytes, link of 497 bytes: killed by signal 11, WRONG
+directory of 526 bytes, link of 1000 bytes: killed by signal 11, WRONG
+directory of 285 bytes, link of 500 bytes: loaded, ok
+directory of 526 bytes (%A), link of 300 bytes: loaded, ok
+directory of 526 bytes (%A), link of 496 bytes: loaded, ok
+directory of 526 bytes (%A), link of 497 bytes: killed by signal 11, WRONG
+directory of 526 bytes (%A), link of 1000 bytes: killed by signal 11, WRONG
+directory of 285 bytes (%A), link of 500 bytes: loaded, ok
+FAIL
+exit 1
+-- CopyEngineModeTest, installed libbe
+source 0600: copy 0644 while copying, 0600 at the end, data same, No error: WRONG
+source 0644: copy 0644 while copying, 0644 at the end, data same, No error: WRONG
+source 0755: copy 0644 while copying, 0755 at the end, data same, No error: WRONG
+source 0600, attribute fails: 0644 at the end, No such file or directory: WRONG
+source 0755, attribute fails: 0644 at the end, No such file or directory: WRONG
+FAIL
+exit 1
+-- CopyEngineModeTest, new libbe
+source 0600: copy 0600 while copying, 0600 at the end, data same, No error: ok
+source 0644: copy 0600 while copying, 0644 at the end, data same, No error: ok
+source 0755: copy 0600 while copying, 0755 at the end, data same, No error: ok
+source 0600, attribute fails: 0600 at the end, No such file or directory: ok
+source 0755, attribute fails: 0755 at the end, No such file or directory: ok
+PASS
+exit 0
+-- JsonTextWriterTest old
+  + PASSED
+    Clock time: 0 ms
+
+JsonToMessageTest::TestObjectA
+  + PASSED
+    Clock time: 0 ms
+
+JsonToMessageTest::TestArrayB
+  + PASSED
+    Clock time: 0 ms
+
+JsonToMessageTest::TestArrayA
+  + PASSED
+    Clock time: 0 ms
+
+------------------------------------------------------------------------------
+Results 
+------------------------------------------------------------------------------
+- FAILURES: 1
+    JsonTextWriterTest::TestString: equality assertion failed
+- Expected: "\ud83d\ude00!"
+- Actual  : "\u1f60!"
+
+        in ../src/tests/kits/shared/JsonTextWriterTest.cpp:44
+
+exit 0
+-- JsonTextWriterTest new
+JsonToMessageTest::TestObjectC
+  + PASSED
+    Clock time: 0 ms
+
+JsonToMessageTest::TestObjectB
+  + PASSED
+    Clock time: 0 ms
+
+JsonToMessageTest::TestObjectA
+  + PASSED
+    Clock time: 0 ms
+
+JsonToMessageTest::TestArrayB
+  + PASSED
+    Clock time: 0 ms
+
+JsonToMessageTest::TestArrayA
+  + PASSED
+    Clock time: 0 ms
+
+------------------------------------------------------------------------------
+Results 
+------------------------------------------------------------------------------
++ PASSED
+
+exit 0
+11:36:43 == package
+base /boot/system/packages/haiku-r1~beta6_hrev60072_3596-1-x86_gcc2.hpkg
+version	r1~beta6_hrev60072_3596-9451
+PACKAGE-OK
+[system] Done.
+A reboot is necessary to complete the installation process.
+haiku-r1~beta6_hrev60072_3596-9451-x86_gcc2.hpkg
+ 11:41:35  up  0:00,  0 users,  load average: 0.12, 0.03, 0.01
+9f9b51574a2c7ad793b381b0887facf2  - 9f9b51574a2c7ad793b381b0887facf2  -
+11:41:35 LOADER VERIFIED
+#### fixed  loader 9f9b5157 want-new 9f9b5157
+-- long_link_test
+directory of 526 bytes, link of 300 bytes: loaded, ok
+directory of 526 bytes, link of 496 bytes: loaded, ok
+directory of 526 bytes, link of 497 bytes: not loaded, ok
+directory of 526 bytes, link of 1000 bytes: not loaded, ok
+directory of 285 bytes, link of 500 bytes: loaded, ok
+directory of 526 bytes (%A), link of 300 bytes: loaded, ok
+directory of 526 bytes (%A), link of 496 bytes: loaded, ok
+directory of 526 bytes (%A), link of 497 bytes: not loaded, ok
+directory of 526 bytes (%A), link of 1000 bytes: not loaded, ok
+directory of 285 bytes (%A), link of 500 bytes: loaded, ok
+PASS
+exit 0
+bash ok
+git version 2.56.1
+2.95.3-haiku-2017_07_20
+23
+g++ (2026_10_11) 15.3.0
+11:41:36 == rollback
+`-> current                                             You are here!
+boot: order=ide0
+cores: 2
+status: stopped
+ROLLED-BACK-OK
+VM110BEND
