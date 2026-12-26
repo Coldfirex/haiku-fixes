@@ -1,0 +1,152 @@
+From aa24de48d2699cc23b79d7e485a7a09a881936fa Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Fri, 25 Dec 2026 21:41:32 -0600
+Subject: [PATCH] bfs: fix the number of blocks checkfs says could be freed
+
+When files on a damaged volume share blocks, and some of them were
+deleted before the check, checkfs could print a huge number of blocks
+that could be freed. The super block's used_blocks is reduced for each
+file that is deleted, while the blocks may still be in use by another
+one, or were already subtracted. The number was then negative, but it is
+stored unsigned, so that the test for that never applied.
+
+Compute the number signed, and report 0 when it is negative. As a check
+could then print only zeros for a volume that needs a repair, have
+checkfs and bfs_shell also say that the stored number of used blocks is
+too low. A new error flag, set when the check is stopped, tells them;
+the size of check_control does not change. The syslog has both numbers.
+
+Without missing blocks, the repair ran only because of the wrong number.
+Compare used_blocks directly instead, which decides the same in all
+cases.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/disk_systems/bfs/BFSAddOn.cpp     |  5 +++++
+ .../kernel/file_systems/bfs/CheckVisitor.cpp  | 22 ++++++++++++++-----
+ .../kernel/file_systems/bfs/CheckVisitor.h    |  1 +
+ .../kernel/file_systems/bfs/bfs_control.h     |  4 ++++
+ src/tools/bfs_shell/command_checkfs.cpp       |  5 +++++
+ 5 files changed, 32 insertions(+), 5 deletions(-)
+
+diff --git a/src/add-ons/disk_systems/bfs/BFSAddOn.cpp b/src/add-ons/disk_systems/bfs/BFSAddOn.cpp
+index 155987117c..9503325a6a 100644
+--- a/src/add-ons/disk_systems/bfs/BFSAddOn.cpp
++++ b/src/add-ons/disk_systems/bfs/BFSAddOn.cpp
+@@ -421,6 +421,11 @@ BFSPartitionHandle::Repair(bool checkOnly)
+ 	//printf("\tpartial block runs\t%" B_PRIu64 "\n",
+ 	//	result.stats.partial_block_runs);
+ 
++	if ((result.errors & BFS_USED_BLOCKS_TOO_LOW) != 0) {
++		printf("\nThe number of used blocks stored on the volume %s too "
++			"low.\n", checkOnly ? "is" : "was");
++	}
++
+ 	if (result.status != B_OK && result.status != B_ENTRY_NOT_FOUND) {
+ 		if (result.pass == BFS_CHECK_PASS_BITMAP) {
+ 			printf("\nThe check could not be completed: %s\n"
+diff --git a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
+index 275ac8b9fc..a8e1182f87 100644
+--- a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
+@@ -34,7 +34,8 @@ CheckVisitor::CheckVisitor(Volume* volume)
+ 	FileSystemVisitor(volume),
+ 	fCheckBitmap(NULL),
+ 	fIncompleteStatus(B_OK),
+-	fRepairStatus(B_OK)
++	fRepairStatus(B_OK),
++	fUsedBlocksTooLow(false)
+ {
+ }
+ 
+@@ -65,6 +66,7 @@ CheckVisitor::StartBitmapPass()
+ 
+ 	fIncompleteStatus = B_OK;
+ 	fRepairStatus = B_OK;
++	fUsedBlocksTooLow = false;
+ 	memset(&Control().stats, 0, sizeof(check_control::stats));
+ 
+ 	// initialize bitmap
+@@ -134,14 +136,22 @@ CheckVisitor::WriteBackCheckBitmap()
+ 		}
+ 	}
+ 
+-	Control().stats.freed = GetVolume()->UsedBlocks() - usedBlocks
++	// This can be negative, for example when several files that shared blocks
++	// were deleted: used_blocks was then reduced for each of them.
++	off_t freed = GetVolume()->UsedBlocks() - usedBlocks
+ 		+ Control().stats.missing;
+-	if (Control().stats.freed < 0)
+-		Control().stats.freed = 0;
++	if (freed < 0) {
++		FATAL(("used_blocks is %" B_PRIdOFF ", but %" B_PRIdOFF " blocks are in "
++			"use\n", GetVolume()->UsedBlocks(), usedBlocks));
++		fUsedBlocksTooLow = true;
++		freed = 0;
++	}
++	Control().stats.freed = freed;
+ 
+ 	// Should we fix errors? Were there any errors we can fix?
+ 	if ((Control().flags & BFS_FIX_BITMAP_ERRORS) != 0
+-		&& (Control().stats.freed != 0 || Control().stats.missing != 0)) {
++		&& (GetVolume()->UsedBlocks() != usedBlocks
++			|| Control().stats.missing != 0)) {
+ 		// If so, write the check bitmap back over the original one,
+ 		// and use transactions here to play safe - we even use several
+ 		// transactions, so that we don't blow the maximum log size
+@@ -239,6 +249,8 @@ CheckVisitor::StopChecking()
+ 	if (Control().status != B_ENTRY_NOT_FOUND)
+ 		FATAL(("CheckVisitor didn't run through\n"));
+ 
++	Control().errors = fUsedBlocksTooLow ? BFS_USED_BLOCKS_TOO_LOW : 0;
++
+ 	_FreeIndices();
+ 
+ 	recursive_lock_unlock(&GetVolume()->Allocator().Lock());
+diff --git a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.h b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.h
+index 2e07d784ea..7e701d3425 100644
+--- a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.h
++++ b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.h
+@@ -86,6 +86,7 @@ private:
+ 			status_t			fRepairStatus;
+ 									// why the first failed repair of an
+ 									// entry failed, or B_OK
++			bool				fUsedBlocksTooLow;
+ };
+ 
+ 
+diff --git a/src/add-ons/kernel/file_systems/bfs/bfs_control.h b/src/add-ons/kernel/file_systems/bfs/bfs_control.h
+index 2b12e535a6..ecc48fd787 100644
+--- a/src/add-ons/kernel/file_systems/bfs/bfs_control.h
++++ b/src/add-ons/kernel/file_systems/bfs/bfs_control.h
+@@ -93,6 +93,10 @@ struct check_control {
+ #define BFS_WRONG_TYPE			16
+ #define BFS_NAMES_DONT_MATCH	32
+ #define BFS_INVALID_BPLUSTREE	64
++#define BFS_USED_BLOCKS_TOO_LOW	128
++	/* The used block count of the volume was too low. This is not about a
++	 * single node, and only set by BFS_IOCTL_STOP_CHECKING.
++	 */
+ 
+ /* check control magic value */
+ #define BFS_IOCTL_CHECK_MAGIC	'BChk'
+diff --git a/src/tools/bfs_shell/command_checkfs.cpp b/src/tools/bfs_shell/command_checkfs.cpp
+index f005555cf0..ba669fdf04 100644
+--- a/src/tools/bfs_shell/command_checkfs.cpp
++++ b/src/tools/bfs_shell/command_checkfs.cpp
+@@ -133,6 +133,11 @@ command_checkfs(int argc, const char* const* argv)
+ 		result.stats.double_indirect_array_blocks,
+ 		result.stats.blocks_in_double_indirect * result.stats.block_size);
+ 
++	if ((result.errors & BFS_USED_BLOCKS_TOO_LOW) != 0) {
++		fssh_dprintf("\nThe number of used blocks stored on the volume %s too "
++			"low.\n", checkOnly ? "is" : "was");
++	}
++
+ 	if (result.status != B_OK && result.status != B_ENTRY_NOT_FOUND) {
+ 		if (result.pass == BFS_CHECK_PASS_BITMAP) {
+ 			fssh_dprintf("\nThe check could not be completed: %s\n"
+-- 
+2.56.1.windows.2
+

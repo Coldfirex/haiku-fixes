@@ -730,6 +730,7 @@ hang): check whether RenkuOS 94730af46f already covers it. Files: fat/bsd/kern/v
 kernel_interface.cpp (dev_bsd_node_uninit).
 
 ## bfs: checkfs misses shared blocks whose free is still pending (CLAIMED 2026-12-25, owner bfs-reset, branch bfs-check-pending-frees)
+2026-12-26 07:20 OPENED as #2226 (v5, aa24de48d2). See submitted/bfs-check-pending-frees/STATUS. The text below is the history.
 Regression of #1718 (merged), found by nvmm-audit by reading. Files A and B own the same blocks (damaged volume); A is deleted and
 checkfs starts before the log is written: the blocks still look used when B is visited, so "missing" stays 0.
 CORRECTED 2026-12-25: this is not known to lose data. stats.freed is uint64, so its "< 0" clamp never runs: the count becomes a

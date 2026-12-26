@@ -1,0 +1,44 @@
+From ce257b762bd47d3c69488e17e5651c489983795e Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 26 Dec 2026 00:58:56 -0600
+Subject: [PATCH] bfs: take inodes checkfs removed out of the list when they
+ are deleted
+
+When a repairing checkfs finds an entry whose inode has the wrong type
+for its directory, _RemoveInvalidNode() removes it with
+INODE_DONT_FREE_SPACE set. bfs_remove_vnode() then deletes the inode
+without freeing its blocks, but did not take it out of the list of
+removed inodes, which RemovedFromTransaction() had put it into. The list
+pointed to freed memory from then on. Deleting another file could write
+to it, and the next checkfs on that mount read it. Either could corrupt
+memory or panic the kernel.
+
+Take the inode out of the list when it is deleted. An inode created by a
+transaction that was aborted has the flag as well, but is not marked
+deleted, and never was in the list.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index e3f089e093..6ebaa75ab2 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -419,6 +419,11 @@ bfs_remove_vnode(fs_volume* _volume, fs_vnode* _node, bool reenter)
+ 	// situations where this does not cause any harm as the block bitmap will
+ 	// get fixed anyway in this case).
+ 	if ((inode->Flags() & INODE_DONT_FREE_SPACE) != 0) {
++		// RemovedFromTransaction() put it into the list if it is deleted.
++		// An inode that the aborted transaction created is not deleted, and
++		// was never in the list.
++		if ((inode->Flags() & INODE_DELETED) != 0)
++			volume->RemovedInodes().Remove(inode);
+ 		delete inode;
+ 		return B_OK;
+ 	}
+-- 
+2.56.1.windows.2
+
