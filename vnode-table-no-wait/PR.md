@@ -22,7 +22,8 @@ Revert the commits in reverse order. Nothing on disk and no public interface cha
 
 - x86_64, VM with 2 CPUs and 6 GB: 25 rounds of 45 seconds, each listing directories with 12,011 files over and over while `stress-ng --vm` uses 95% of the memory and other programs write to BFS. Without the change the system froze in round 13; the kernel debugger showed `vfs_vnode_lock` held by the low resource manager, which was waiting in `reserve_pages()` below `free_vnode()`, and an I/O thread waiting for the lock in `put_vnode_async()`. With the change, both runs finished all 25 rounds, and `checkfs` found no errors.
 - The freeze was first seen in another test (`stress-ng` with 60% memory use and writes to FAT), with the same two stack traces.
-- 32-bit: TODO vnt-109.
+- 32-bit (x86_gcc2), VM: the same test, two runs without and two with the change. All four finished, with the same number of directory listings, and `checkfs` found no errors. So the freeze did not show up on 32-bit, and this only shows that the change does no harm there.
+- TODO real hardware (vnl-lap), mount loop (vnl-vbox).
 
 Assisted-by: Claude Opus 5.6
 

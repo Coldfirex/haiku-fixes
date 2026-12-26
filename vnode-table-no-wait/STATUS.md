@@ -51,3 +51,18 @@ Reviews: code-reviewer agent and /code-review running. 32-bit (vnt-109) running.
 - Not found by review but open: high risk path (kernel), so a real hardware run (laptop) is needed.
 Branch now: 4892487ed9, 858147db1f, 562aaad969 (vnode part the same code as tested on VM 108 as 30e64d77ad, allocator renamed).
 Next: vnm-vbox.sh (16 volumes mounted and unmounted 20 times), 32-bit result, laptop.
+
+## vnt-109 result (32-bit, VM 109, 2026-12-26, ends 03:36)
+Same load as on VM 108, kernels base/fix on #2056 r2. No run froze, base included: this shows no harm, not the fix.
+| run | rounds | listings | checkfs |
+|---|---|---|---|
+| base1 | 25 | 2339 | exit 0 |
+| fix1 | 25 | 2427 | exit 0 |
+| base2 | 25 | 2550 | exit 0 |
+| fix2 | 25 | 2470 | exit 0 |
+"could be freed" 1060454 blocks in all four (unchanged by the runs).
+
+## Mount loop (x86_64, VBox, 3 commits, 2026-12-26 03:03)
+16 file backed BFS volumes mounted and unmounted 20 times: no panic, but 18 mounts/unmounts failed with "busy" at the first try, first
+4 unmounts in round 1. No stock run to compare yet: vnl-vbox.sh runs the loop on stock 3596 and on the fix (+ #2183), with
+retries, then the kernel goes to the laptop (vnl-lap.sh).
