@@ -73,6 +73,13 @@ Implement after the stress-ng batch: RLIMIT_FSIZE (SIGXFSZ/EFBIG), RLIMIT_AS, RL
 IXON output flow control on ttys. Details, standards and other OSes per gap in feature-gaps.md.
 
 
+## packetdrill: run FreeBSD's tcp-testsuite (user decision 2026-12-25: later, not queued)
+freebsd-net/tcp-testsuite is a separate set of packetdrill scripts, written for the nplab packetdrill fork our port is
+based on (packetdrill/port/renkuos-port-on-nplab-be0a3b9.diff). No run on RenkuOS is recorded; only the 19 bundled tests/bsd
+scripts were. Start after the open packetdrill items in IN-PROGRESS.md. Expect many failures that are not bugs:
+FreeBSD window values, no TCP_INFO (entry below), initial window. Sort them as in packetdrill/UNSUPPORTED.md, and run
+the same scripts on Linux or FreeBSD as the reference. Needs VM 110 (client) and VM 101 (wire server).
+
 ## TCP: getsockopt(TCP_INFO) (user decision 2026-12-23: TODO, not queued)
 RenkuOS has no TCP_INFO, so packetdrill scripts that read the stack's TCP state stop at "can't find getsockopt
 to get TCP info" (2 of the 19 BSD-suite scripts so far, and most Linux-tree scripts). Also useful for a stall

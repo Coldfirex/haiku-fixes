@@ -438,6 +438,14 @@ UDP, congestion control, options, timers). Remote mode: the packetdrill server r
 26.04.1) and injects and checks packets on the wire; the client half has to be ported to RenkuOS (size of
 that work unknown). Then run the upstream test scripts against RenkuOS and compare with Linux running the
 same scripts. Each failure gets the RFC section and the Linux/BSD behaviour in its write-up.
+TAKEN OVER 2026-12-25 by pr-watch (user decision; bfs-reset's session is no longer running). State: 19 tests/bsd
+scripts run twice on x86_64 3596 (7 pass, 10 fail, 2 hang; causes in packetdrill/UNSUPPORTED.md); the RenkuOS bugs
+found are merged (#1792, #1793, #1794, #1801, #1807, #1808). Open, in this order:
+(1) find why blocking/blocking-read fails ("error handling packet: (null)", never looked at);
+(2) re-run the suite, x86_64 and 32-bit, on a build with those fixes (udp_client should pass with #1794);
+(3) icmp/icmpv6-ra needs an IPv6 setup;
+(4) net-dup-address-followup (see "Network PR review follow-ups"), taken over as well.
+On hold until later (user): freebsd-net/tcp-testsuite, see TODO.md. VM 110 + VM 101 are queued behind nvmm-audit.
 Planned to start after the stress-ng batch; all 15 batch fixes are merged. VM 101 stays shut down except
 while it is used (setup script vm101.sh).
 
@@ -642,7 +650,7 @@ Tell perf-scaling before touching src/system/kernel/fs/fd.cpp, locks/lock.cpp or
 (#1792, #1793, #1794, #1807 MERGED 2026-12-24; the follow-ups below can start.) From 12akakor's approvals of #1792/#1793/#1794/#1807/#1808 (all verified in the code). Descriptions updated; no pushes to the approved PRs.
 - tunnel-uninit-delete-sem (after #1792 merges) — SUBMITTED 2026-12-24 as #2047 (submitted/tunnel-uninit-delete-sem).
 - net-route-source-followup (after #1794 merges) — SUBMITTED 2026-12-24 as #2048 (submitted/net-route-source-followup); first-lookup gateway check left as a stated known limit.
-- net-dup-address-followup (#1808 MERGED 2026-12-25, can start now): datalink_control() no notify_interface_changed() when add_interface_address() failed; DHCPv6Client treats B_FILE_EXISTS from AddAddress() as success (as SLAACClient).
+- net-dup-address-followup (#1808 MERGED 2026-12-25; TAKEN OVER 2026-12-25 by pr-watch, not started): datalink_control() no notify_interface_changed() when add_interface_address() failed; DHCPv6Client treats B_FILE_EXISTS from AddAddress() as success (as SLAACClient).
 - #1793 test on a non-tun driver: interface deletes during a download, emulated Ethernet NIC on a VM, then the laptop's own interface (needs a local re-add script: ssh runs over it). Results as a comment on #1793.
 
 ## nvmm-audit (alan-be): review follow-ups promised on GitHub 2026-12-24 (CLAIMED, user approved the replies)
