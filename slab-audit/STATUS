@@ -104,3 +104,27 @@ F3 M1+M2 _MapChunk/_FreeArea commit accounting (MemoryManager.cpp).
 F4 Q6 hash shrink must not wait on free (HashedObjectCache.cpp).
 F5 S7 depot counts - ask the user: port the two lines from air/OS ea7797773e (Ported-from) or leave to an air/OS import.
 Later/latent: M3 size wrap (reachability check first), S1/S11 module-deletion races, S5, S6, S8, S9, Q5, M4, M5.
+
+## Fixes written 2026-12-25 (each one commit on main dc576f1bff, pushed to Coldfirex/Source)
+F1 slab-maintenance-init  aab0f10a5b  Slab.cpp +5/-3   queue + condition constructed in slab_init()
+F2 slab-maintainer-flags  ff86d6f9b9  Slab.cpp         failed resize: clear resize, continue (flags cleared, pending delete
+                                                       done); low-memory handler unlocks before the deferred delete
+F3 slab-area-commit       03d6b2e49c  MemoryManager.cpp  mapping memory in bytes, reserved in full; _FreeArea also returns
+                                                       kAreaAdminSize (VM areas only; early areas stay 0 as before)
+F4 slab-hash-shrink-nowait cdec4e2713 HashedObjectCache.cpp  shrink with flags | CACHE_DONT_WAIT_FOR_MEMORY
+Order agreed with perf-scaling (user chose their port of air/OS ea7797773e, branch slab-depot-percpu, which rebases on
+F1-F4; their MemoryManager hunks don't touch F3's lines; the depot count fix is part of their port).
+
+## Ponytail audit (mine)
+F1 Bugs: none found; ConditionVariable::Init at slab_init is plain data (listener list empty that early); a NotifyAll before
+   it was already harmless (zero list). Risk: low - the maintainer now fills the page-mapping reserves at boot (1024 objects
+   each) and the low-memory handler can trim their empty slabs (respecting min reserve) - both were the design intent.
+   Scale: n/a. Untested: delete of a page-mapping cache (never happens). Slow: none. Lean: yes.
+F2 Bugs: none found; cache lock -> maintenance lock order as on the success path; retry not immediate (resize cleared),
+   next allocation below the reserve re-requests (Slab.cpp:1331) -> bounded by the 1 s memory wait. Risk: low.
+   Untested: both paths need a resize failure / a delete during a low-memory pass - not reproducible on demand; reviewed.
+F3 Bugs: none found; reservation and unreservation now equal on every path (create, create failure, page-reservation
+   failure, _FreeArea delete; kept free areas keep their reservation). Risk: area creation reserves page-table memory
+   (24 KiB per 8 MiB area) up front -> a DONT_WAIT creation can fail marginally earlier. Untested: the failure path.
+F4 Bugs: none; NULL already keeps the old table. Risk: a shrink skipped under pressure keeps a larger table (harmless).
+Tests: t430 on VM 110 (stock+probes vs F1-F4+probes, slabstress); 32-bit VM 109 still to do (booked by perf-scaling).
