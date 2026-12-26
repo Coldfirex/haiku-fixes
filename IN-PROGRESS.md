@@ -710,7 +710,7 @@ Fixes CLAIMED 2026-12-25 by nvmm-audit (branches in my worktrees, drafts once co
 - F2 slab-maintainer-flags (READY #2182): failed resize leaves cache flags set; low-memory handler deletes under sMaintenanceLock.
 - F3 slab-area-commit (READY #2183): _MapChunk/_FreeArea commit accounting (page count added to bytes, KDEBUG assert).
 - F4 slab-hash-shrink-nowait (READY #2184): hashed cache table shrink waits for memory on the free path.
-- F5 slab-lowmem-loop (draft #2223, nvmm-audit): object_cache_low_memory() never ends when the cache it uses as end marker is deleted during the pass (= S1; e.g. a block cache at unmount). Haiku and air/OS have the same loop. S11 not included.
+- F5 slab-lowmem-loop (READY #2223, nvmm-audit): object_cache_low_memory() never ends when the cache it uses as end marker is deleted during the pass (= S1; e.g. a block cache at unmount). Haiku and air/OS have the same loop. S11 not included.
 - F6 slab-lowmem-wakeup (draft #2224, nvmm-audit): object_cache_low_memory() queues a cache whose reserve was asked for during the pass, but does not wake the maintainer. Haiku, air/OS, R5OS: same.
 - Depot full/empty counts: user chose to port air/OS ea7797773e (perf-scaling, see "Port air/OS ea7797773e" below).
 
