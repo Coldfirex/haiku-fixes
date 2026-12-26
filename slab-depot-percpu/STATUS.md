@@ -56,3 +56,6 @@ decay daemon) not taken (separate feature).
 - sdpbench now counts failed calls (none in open; poll 1 or 2 per run, the call the alarm interrupts). Laptop, stock 3596,
   8 CPUs, one quick run: open /dev/null 613 k/s with 1 process, 167 k/s in total with 8 (negative scaling).
 - Laptop A/B queued (sdp-lap.sh: stock, base, port, port, base), starts only if both kernels pass on VBox.
+- VBox run 4 (2026-12-25): both kernels booted (md5 checked) and ran sdpbench without a panic. The low-memory mix there is
+  INCONCLUSIVE: the base kernel did not answer after it, but VirtualBox has no AMD-V on that host (Hyper-V active, NEM
+  fallback) and the guest clock lags by minutes. The low-memory soak must run on a Proxmox VM. Laptop A/B started 23:09.

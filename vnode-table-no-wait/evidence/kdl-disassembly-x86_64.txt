@@ -1,0 +1,107 @@
+dis 0xffffffff80119e40 50
+0xffffffff80119e40:   48c7c798d81b80	mov $-0x7fe42768, %rdi
+0xffffffff80119e47:             31c0	xor %eax, %eax
+0xffffffff80119e49:       e8d2a2faff	call <panic>
+0xffffffff80119e4e:       e9d4feffff	jmp <_ZL10free_vnodeP5vnodeb+0x117>
+0xffffffff80119e53:       0f1f440000	nopl %eax, (%rax,%rax,1)
+0xffffffff80119e58:   c6800801000001	movb $0x1, 0x108(%rax)
+0xffffffff80119e5f:       e9dcfeffff	jmp <_ZL10free_vnodeP5vnodeb+0x130>
+0xffffffff80119e64:         0f1f4000	nopl %eax, (%rax)
+0xffffffff80119e68:           4885c9	test %rcx, %rcx
+0xffffffff80119e6b:     0f845f010000	jz <_ZL10free_vnodeP5vnodeb+0x3c0>
+0xffffffff80119e71:         48895120	movq %rdx, 0x20(%rcx)
+0xffffffff80119e75:         498b4010	movq 0x10(%r8), %rax
+0xffffffff80119e79:         4d8b5008	movq 0x8(%r8), %r10
+0xffffffff80119e7d:         4883e801	sub $0x1, %rax
+0xffffffff80119e81:         49894010	movq %rax, 0x10(%r8)
+0xffffffff80119e85:         4983fa08	cmp $0x8, %r10
+0xffffffff80119e89:     0f8609ffffff	jbe <_ZL10free_vnodeP5vnodeb+0x188>
+0xffffffff80119e8f:         496bd232	imul $0x32, %r10, %rdx
+0xffffffff80119e93:         48c1ea08	shr $0x8, %rdx
+0xffffffff80119e97:           4839d0	cmp %rdx, %rax
+0xffffffff80119e9a:     0f83f8feffff	jnb <_ZL10free_vnodeP5vnodeb+0x188>
+0xffffffff80119ea0:           49d1ea	shr $0x1, %r10
+0xffffffff80119ea3:         4c8945d0	movq %r8, -0x30(%rbp)
+0xffffffff80119ea7: 4e8d24d500000000	lea (,%r10,8), %r12
+0xffffffff80119eaf:         4c8955d8	movq %r10, -0x28(%rbp)
+0xffffffff80119eb3:           4c89e7	mov %r12, %rdi
+0xffffffff80119eb6:       e89585fbff	call <malloc>
+0xffffffff80119ebb:           4989c1	mov %rax, %r9
+0xffffffff80119ebe:           4885c0	test %rax, %rax
+0xffffffff80119ec1:     0f84d1feffff	jz <_ZL10free_vnodeP5vnodeb+0x188>
+0xffffffff80119ec7:         4a8d1420	lea (%rax,%r12,1), %rdx
+0xffffffff80119ecb:         4183e408	and $0x8, %r12d
+0xffffffff80119ecf:         4c8b55d8	movq -0x28(%rbp), %r10
+0xffffffff80119ed3:         4c8b45d0	movq -0x30(%rbp), %r8
+0xffffffff80119ed7:             7427	jz <_ZL10free_vnodeP5vnodeb+0x2f0>
+0xffffffff80119ed9:   48c70000000000	movq $0x0, (%rax)
+0xffffffff80119ee0:         488d4008	lea 0x8(%rax), %rax
+0xffffffff80119ee4:           4839c2	cmp %rax, %rdx
+0xffffffff80119ee7:             742f	jz <_ZL10free_vnodeP5vnodeb+0x308>
+0xffffffff80119ee9:               90	nop
+0xffffffff80119eea: 66662e0f1f840000	nopw %ax, (%rax,%rax,1)
+0xffffffff80119ef5: 66662e0f1f840000	nopw %ax, (%rax,%rax,1)
+0xffffffff80119f00:   48c70000000000	movq $0x0, (%rax)
+0xffffffff80119f07:         4883c010	add $0x10, %rax
+0xffffffff80119f0b: 48c740f800000000	movq $0x0, -0x8(%rax)
+0xffffffff80119f13:           4839c2	cmp %rax, %rdx
+0xffffffff80119f16:             75e8	jnz <_ZL10free_vnodeP5vnodeb+0x2f0>
+0xffffffff80119f18:         498b4018	movq 0x18(%r8), %rax
+0xffffffff80119f1c:           4885c0	test %rax, %rax
+0xffffffff80119f1f:             7478	jz <_ZL10free_vnodeP5vnodeb+0x389>
+kdebug> low_resource
+current state: p---
+  pages:  critical (128)
+  memory: normal (1605132288)
+  sems:   normal (64438)
+  aspace: normal (545984393216)
+
+function    data         resources  prio  function-name
+0xffffffff80141f20  0x0000000000000000   p m   a         5  _ZL23object_cache_low_memoryPvji
+0xffffffff8011bf50  0x0000000000000000   p m   a         0  _ZL26vnode_low_resource_handlerPvji
+0xffffffff811baf90  0x0000000000000046                   0  <NULL>
+0xffffffff80055cb0  0xffffffff824ee1d8   p m   a         0  _ZN12_GLOBAL__N_111block_cache17_LowMemoryHandlerEPvji
+0xffffffff80055cb0  0xffffffff9d693e30   p m   a         0  _ZN12_GLOBAL__N_111block_cache17_LowMemoryHandlerEPvji
+0xffffffff80165c20  0x0000000000000000   p m          -2147483648  _ZL10oom_killerPvji
+kdebug> bt 11
+stack trace for thread 11 "object cache resizer"
+    kernel stack: 0xffffffff811b1000 to 0xffffffff811b6000
+frame                       caller             <image>:function + offset
+ 0 ffffffff811b5e70 (+ 144) ffffffff800acfdd   <kernel_x86_64> reschedule(int) + 0x69d
+ 1 ffffffff811b5ea0 (+  48) ffffffff800961b6   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff811b5f00 (+  96) ffffffff80060eb9   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0xc9
+ 3 ffffffff811b5f60 (+  96) ffffffff8006136e   <kernel_x86_64> ConditionVariable::Wait(mutex*, unsigned int, long) + 0x3e
+ 4 ffffffff811b5fb0 (+  80) ffffffff80141b77   <kernel_x86_64> object_cache_maintainer(void*) + 0x67
+ 5 ffffffff811b5fd0 (+  32) ffffffff80098e18   <kernel_x86_64> common_thread_entry(void*) + 0x38
+ 6 0000000000000000 (+   0) ffffffff811b5fe0   120:object cache resizer_11_kstack@0xffffffff811b1000 + 0x4fe0
+kdebug> bt 17
+stack trace for thread 17 "vnode undertaker"
+    kernel stack: 0xffffffff811cf000 to 0xffffffff811d4000
+frame                       caller             <image>:function + offset
+ 0 ffffffff811d3ed0 (+ 144) ffffffff800acfdd   <kernel_x86_64> reschedule(int) + 0x69d
+ 1 ffffffff811d3f00 (+  48) ffffffff800961b6   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff811d3f60 (+  96) ffffffff80060eb9   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0xc9
+ 3 ffffffff811d3fb0 (+  80) ffffffff8011bf23   <kernel_x86_64> vnode_undertaker(void*) + 0x193
+ 4 ffffffff811d3fd0 (+  32) ffffffff80098e18   <kernel_x86_64> common_thread_entry(void*) + 0x38
+ 5 0000000000000000 (+   0) ffffffff811d3fe0   126:vnode undertaker_17_kstack@0xffffffff811cf000 + 0x4fe0
+kdebug> bt 445
+stack trace for thread 445 "bash"
+    kernel stack: 0xffffffff81c7d000 to 0xffffffff81c82000
+      user stack: 0x00007f9647c71000 to 0x00007f964bc71000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81c81d70 (+ 144) ffffffff800acfdd   <kernel_x86_64> reschedule(int) + 0x69d
+ 1 ffffffff81c81da0 (+  48) ffffffff800961b6   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff81c81e00 (+  96) ffffffff80060eb9   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0xc9
+ 3 ffffffff81c81f20 (+ 288) ffffffff8008df7f   <kernel_x86_64> _user_wait_for_child + 0x67f
+ 4 ffffffff81c81f30 (+  16) ffffffff8017a1b8   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81c81f30 (end = 0xffffffff81c81ff8)
+ rax 0x2d                  rbx 0x0                   rcx 0x1e15244389c
+ rdx 0x7f964bc6fe70        rsi 0x8                   rdi 0xffffffff
+ rbp 0x7f964bc6fed0         r8 0x167aa964ec0          r9 0x0
+ r10 0x0                   r11 0x202                 r12 0x0
+ r13 0x7f964bc6ff08        r14 0x0                   r15 0x0
+ rip 0x1e15244389c         rsp 0x7f964bc6fe68     rflags 0x202
+ vector: 0x63, error code: 0x0
+ 5 00007f964bc6fed0 (+   0) 000001e15244389c   37690:libroot.so_seg0rx@0x000001e152406000 + 0x3d89c
+00007f964bc6fed0 -- read fault
+kdebug>     
