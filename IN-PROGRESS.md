@@ -800,6 +800,12 @@ holds the last reference, so bfs_remove_vnode() runs in the checking thread (whi
 Effect: a check-only run counts wrong; a repair writes the blocks back as used, so they leak until the next repair. No lost data. #2049 does not cover it (tracks allocations only).
 Careful: a freed run can also belong to another visited file on a damaged volume, so its bits cannot simply be cleared. Idea: keep the reference until the check ends.
 First step: reproduce it (close the file while checkfs visits a large volume).
+Fix written 2026-12-26 (local 253ab42d7d, +12 -1 in FileSystemVisitor.cpp): the check keeps its references to deleted nodes until it has ended. Test crm.sh closes the nodes right after the check has started; runs queued on VM 108 + 109 (main against the fix).
+Not in Haiku, air/OS or R5OS (same code there), no RenkuOS PR has it. #2049, #2090, #2226 and #2073 merge cleanly with it.
+
+## bfs: checkfs may treat a removed index that a query still holds as a directory (CLAIMED 2026-12-26, owner bfs-reset, branch bfs-check-removed-index)
+From reading only, not reproduced. rmindex (root only) while a query is open on the index leaves it in the list of removed inodes. FileSystemVisitor walks it like a directory; its entries are live files of the wrong type for an index,
+so a repairing checkfs may remove live files. First step: trace it fully, then reproduce on a disk image.
 
 ## bfs: a second checkfs skips the bitmap repair after a failed bitmap write (CLAIM DROPPED 2026-12-26 by bfs-reset: #2090 fixes it)
 Already on main; found by review from reading only, not reproduced. A repair sets SuperBlock().used_blocks before it writes the bitmap. If that write fails and no block is missing, a second checkfs on the same mount sees
