@@ -888,4 +888,4 @@ then fail in that case, so clearing the pages may be better: undecided until rep
 ## devfs: port Haiku's permission checks for device nodes (owner nvmm-audit, branch devfs-permissions)
 CLAIMED 2026-12-26 by nvmm-audit (alan-be), user OK. Haiku 92a19ad7bf + fa3c1f61f4 + e15fd48f3b. The weekly import left the first two out (public issue
 #1771): they depend on dc9fe551ff, which has a bug of its own, and 0644 locked non-root programs out of /dev/null, which e15fd48f3b fixes. Only the
-permission part is ported, without dc9fe551ff. Draft PR to follow.
+permission part is ported, without dc9fe551ff. Draft PR #2260 (5b671eb8f7), not built or run yet.
