@@ -750,6 +750,8 @@ no allocation by the checking thread until the bitmap is written back, or only f
 2026-12-26 02:32 v4 PASSED ON VM 108 (x86_64), submitted/bfs-check-wrong-type-leak/evidence/vm108-freed-count-v4-2026-12-26: 9 trials (3 cases x 3). main: huge number in all 9. v4: 0 not allocated / 0 could be freed, and "used_blocks is
 N, but M blocks are in use" in the syslog. Repair as on main: 15731 free blocks after it, next check clean, remaining files intact. 
 2026-12-26 03:56 v4 PASSED ON VM 109 (32-bit) as well, submitted/bfs-check-wrong-type-leak/evidence/vm109-freed-count-v4-2026-12-26: same as on VM 108 in all 9 trials. Next: one more review of the final diff, then its PR.
+2026-12-26 04:00 v5 (local aa24de48d2, +32 -5) replaces v4, which was reviewed again and is NOT to be sent: with the number set to 0, checkfs -c could print only zeros and succeed on a volume that needs a repair (/code-review). v5 adds the error
+flag BFS_USED_BLOCKS_TOO_LOW, returned by BFS_IOCTL_STOP_CHECKING (size of check_control unchanged), and checkfs + bfs_shell print that the stored number of used blocks is/was too low. NOT TESTED yet: queued on VM 108 + 109 (jwt10.sh).
 
 ## bfs: panic when a long symlink is created without memory for its file cache (CLAIMED 2026-12-26, owner bfs-reset, branch bfs-symlink-null-cache)
 Seen by perf-scaling next to their FAT fix (fat-null-file-cache), confirmed by reading, not reproduced. bfs_create_symlink() gives a link with a long target (SHORT_SYMLINK_NAME_LENGTH and up) a file cache and a file map
