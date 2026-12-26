@@ -837,3 +837,12 @@ item in IN-PROGRESS.md (nvmm-audit). Check open PRs again at the start.
 Tests: VM 110 boots from IDE, VM 109 uses AHCI; QEMU can inject disk errors (blkdebug). Laptop last, if at all.
 Method: all four review tools. Security bugs go to private reports, not here.
 
+
+## BFS: the low resource manager waits for the journal lock under low memory (found 2026-12-26, CLAIMED by perf-scaling (4b00da), branch bfs-put-vnode-journal-wait)
+Laptop (8 CPUs, 32 GB) froze for good under stress-ng vm (all but 80 MB) + hdd/dentry on BFS + ls -l of 24,000 files, main c639abb951
++ vnode-table-no-wait + #2183, KDL (photos, kept locally): a growing write holds the journal lock ("bfs journal") in Inode::WriteAt() ->
+file_cache_write() -> reserve_pages() (475 pages free, 512 not to be touched, 0 modified). The low resource manager waits for that lock:
+free_unused_vnodes() -> bfs_put_vnode() -> Transaction::Start() for TrimPreallocation(). Nobody frees memory any more, the OOM killer
+does not start either. Not from the two changes in that kernel: neither touches this code.
+Idea: bfs_put_vnode() only tries the journal lock and leaves the preallocated blocks for the next time, as it does while checkfs runs.
+Before writing it: check air/OS, R5OS and Haiku; repro on a VM first.

@@ -83,3 +83,9 @@ Mount loop: 320 unmounts, 10 busy at first, 1 more try each; checkfs -c 16 of 16
 same "could be freed" (4881356). Stock 3596 restored.
 Thin on low memory: vm 97% leaves 3% of 32 GB (about 850 MB), and the kernel logged no low memory. Only an extra 760 MB from round 15
 gave one "low resource pages: critical". Run 2 (vnl-lap2.sh, queued) takes all but 80 MB twice a round and counts those lines.
+
+## Laptop run 2 (low memory, vnl-lap2.sh, 2026-12-26 07:03): froze in round 12 by ANOTHER bug
+11 rounds ended, lowest free 21 to 194 MB, 13 to 47 "low resource pages" lines a round, so the vnode table path got a real test on
+hardware. Then the laptop stopped (ping yes, ssh no). KDL: BFS journal lock deadlock, see IN-PROGRESS "bfs-put-vnode-journal-wait"; no
+thread was in the vnode or mount table code. Stock restored, no panic. No more low memory runs on the laptop until the user is back.
+In rounds 2, 4 and 5 ls got "General system error" for a file or directory under low memory: not looked at yet.
