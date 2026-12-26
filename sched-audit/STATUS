@@ -60,3 +60,12 @@ Fine: marker/turnOwner handling (an owner is only compared, never dereferenced a
 Both stay candidates: C1 is a plain NULL deref by reading (one-line fix possible if wanted); C2 is a starvation only.
 
 ## I1 -> fix: DRAFT #2178 (io-abort-request, b347ad940a); fault injection t426 on VM 110 queued
+
+## Duplicate check of the CPU candidates (2026-12-25 ~19:20; titles, bodies of open PRs touching kernel/scheduler, Haiku, forks)
+- C1 choose_core() NULL deref: FIXED UPSTREAM, Haiku ee808170f9 (Augustin Cavalier, "Some fixes for power_saving mode
+  disabling CPUs"): `core != NULL &&`. Being imported by #1770 (KevinAdams05, upstream batch 12-14..12-20, open); air/OS
+  has it too. No work for me; watch #1770.
+- C3 pack_irqs(): the same Haiku commit takes gCoreHeapsLock (read) around the sSmallTaskCore/load checks and handles a
+  core with no CPUs left; the PeekRoot()->ID() in the loop after the unlock is still unlocked. Haiku d75b298c34 (also in
+  #1770) fixes a KDL when disabling CPUs (threads without scheduler data). Re-check C3 after #1770 merges.
+- C2 (pinned thread on a disabled CPU), C4 (latency estimate): no PR found; neither reproduced / low value. Left open.
