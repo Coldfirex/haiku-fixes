@@ -735,6 +735,11 @@ not run yet; compare the checkfs output, not only "xl_b intact". Own PR.
 RESULT VM 108 (x86_64) 2026-12-25 23:35, 3 trials each (submitted/bfs-check-wrong-type-leak/evidence/vm108-r4-2026-12-25/shr-*.txt): on main the check right after the
 delete says 0 not allocated and 18446744073709551488 could be freed, but repairs B: file intact after filling the volume, next check clean.
 With the fix it says 128 not allocated, 0 could be freed; intact and clean too. So a wrong report only, no lost data. VM 109 still queued.
+2026-12-25 23:45 renkuos-code-reviewer on 3834bb06e7: flush, locks and error paths fine; but deleting BOTH files that share blocks still gives the huge number (used_blocks is
+reduced once per file). Fixed in v2 = 50c3b4b888 (local): count computed signed, 0 when negative; repair condition now "UsedBlocks() != usedBlocks or missing != 0", which decides
+as main does today. NOT TESTED YET: shr.sh got a both-deleted case; in the queued VM 109 run, and a rerun (p, m) is queued on VM 108. The results above are for v1.
+Also found, already on main, from reading only, NOT part of this fix and not reproduced: a deleted but still open file that is closed during the check is freed by the checking
+thread (FileSystemVisitor holds the last reference -> bfs_remove_vnode()) after its blocks were marked; a repair then leaks them until the next repair. Asked nvmm-audit if #2049 covers it.
 
 ## vfs: low memory deadlock, the vnode table is resized with a waiting malloc() under sVnodeLock (found 2026-12-25, owner perf-scaling, branch vnode-table-no-wait)
 VM 108 (x86_64) froze for good under stress-ng vm 60% + FAT revio/hdd/dentry, main bac79fed01 + #2056 r1. KDL: the low resource
