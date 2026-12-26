@@ -94,3 +94,4 @@ In rounds 2, 4 and 5 ls got "General system error" for a file or directory under
 Merges cleanly with main c639abb951. Dupcheck: #2076, #1916, #1770 share vfs.cpp; #1916 and #1770 read, other code. renkuos-pr-review 2232:
 no blockers; 25 lines, trailers, revert plan and testing there; every resize caller keeps the old table on failure, Init() still reports
 it. Ready once CI is green. Needs 2 approvals (high risk path). Merge after #2183.
+CI green on all three platforms: #2232 is ready for review since 2026-12-26 08:31.

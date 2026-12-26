@@ -62,3 +62,13 @@ fsck.fat -n of the volume with the fix: exit 0. checkfs -c /boot after: exit 0. 
 ## 32-bit without the fix (VM 109): PANIC on open
 Creates "succeed" without a file cache, the unmount fails, and the first open after the next mount panics (page fault at 0x0,
 ip 0x80056aec). With the fix: 0 wrong, fsck.fat clean.
+
+## Root directory on FAT32, FAT16 and FAT12 (x86_64, VBox, fnc-vbox5.sh, 2026-12-26 08:49)
+Fix (4 commits) + the forced failure patch, loaded files checked. Files are created, opened, moved, replaced and removed in the root
+directory while every third file cache or file map fails on purpose, then again after a new mount:
+| volume | entries (want) | moved (want) | wrong results | fsck.fat -n |
+|---|---|---|---|---|
+| FAT32, 600 MB | 400 (400) | 100 (100) | 0 | exit 0 |
+| FAT16, 128 MB | 80 (80) | 20 (20) | 0 | exit 0 |
+| FAT12, 8 MB | 80 (80) | 20 (20) | 0 | exit 0 |
+All unmounts worked, no panic. Still open: x86_64 low memory soak (fso-108.sh, queued), USB stick on the laptop (when the user is back).
