@@ -438,7 +438,7 @@ UDP, congestion control, options, timers). Remote mode: the packetdrill server r
 26.04.1) and injects and checks packets on the wire; the client half has to be ported to RenkuOS (size of
 that work unknown). Then run the upstream test scripts against RenkuOS and compare with Linux running the
 same scripts. Each failure gets the RFC section and the Linux/BSD behaviour in its write-up.
-TAKEN OVER 2026-12-25 by pr-watch (user decision; bfs-reset's session is no longer running). State: 19 tests/bsd
+TAKEN OVER 2026-12-25 by pr-watch from bfs-reset (user decision). State: 19 tests/bsd
 scripts run twice on x86_64 3596 (7 pass, 10 fail, 2 hang; causes in packetdrill/UNSUPPORTED.md); the RenkuOS bugs
 found are merged (#1792, #1793, #1794, #1801, #1807, #1808). Open, in this order:
 (1) find why blocking/blocking-read fails ("error handling packet: (null)", never looked at);
