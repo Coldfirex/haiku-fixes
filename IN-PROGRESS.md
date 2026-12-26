@@ -748,7 +748,8 @@ the repair marks them used. In case R the output file of checkfs, on the same fu
 and #2090, which only cover allocations after the repair. Not reproduced: the same through SetName() in the check itself. Any volume with missing blocks, not only shared ones. Possible fix:
 no allocation by the checking thread until the bitmap is written back, or only from blocks known to be free. Not claimed.
 2026-12-26 02:32 v4 PASSED ON VM 108 (x86_64), submitted/bfs-check-wrong-type-leak/evidence/vm108-freed-count-v4-2026-12-26: 9 trials (3 cases x 3). main: huge number in all 9. v4: 0 not allocated / 0 could be freed, and "used_blocks is
-N, but M blocks are in use" in the syslog. Repair as on main: 15731 free blocks after it, next check clean, remaining files intact. VM 109 still queued.
+N, but M blocks are in use" in the syslog. Repair as on main: 15731 free blocks after it, next check clean, remaining files intact. 
+2026-12-26 03:56 v4 PASSED ON VM 109 (32-bit) as well, submitted/bfs-check-wrong-type-leak/evidence/vm109-freed-count-v4-2026-12-26: same as on VM 108 in all 9 trials. Next: one more review of the final diff, then its PR.
 
 ## bfs: panic when a long symlink is created without memory for its file cache (CLAIMED 2026-12-26, owner bfs-reset, branch bfs-symlink-null-cache)
 Seen by perf-scaling next to their FAT fix (fat-null-file-cache), confirmed by reading, not reproduced. bfs_create_symlink() gives a link with a long target (SHORT_SYMLINK_NAME_LENGTH and up) a file cache and a file map
