@@ -42,3 +42,6 @@ decay daemon) not taken (separate feature).
 ## Tests
 - VBox (2 vCPUs): build + first boot + sdpbench + 10 min low-memory mix, base vs port: running (sdp-vbox.sh).
 - Then: laptop 8 CPUs sdpbench scaling A/B; VM 109 32-bit boot + low-memory soak; VM soak.
+- NOTE (2026-12-25): nvmm-audit is changing F2 slab-maintainer-flags (snooze(100 ms) after a failed resize, Slab.cpp)
+  and rewording F4. The VBox build and laptop A/B use the old F2 in both base and port (fair); the final soaks must
+  re-pick F2/F4 from the fork first.
