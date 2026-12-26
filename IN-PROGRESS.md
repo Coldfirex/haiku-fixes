@@ -725,6 +725,10 @@ return an error when the needed endpoints are missing. Not in upstream Haiku, ai
 
 ## bfs: checkfs misses shared blocks whose free is still pending (CLAIMED 2026-12-25, owner bfs-reset, branch bfs-check-pending-frees)
 Regression of #1718 (merged), found by nvmm-audit by reading. Files A and B own the same blocks (damaged volume); A is deleted and
-checkfs starts before the log is written: the blocks still look used when B is visited ("missing" stays 0), then WriteBackCheckBitmap()
-writes the log, which marks them free, and with no other error nothing is repaired. B's blocks are free. Fix (local b59f854471): write the
-log in StartBitmapPass() before the first inode. Test (shr.sh) on main and fix queued on VM 108 + 109. Own PR.
+checkfs starts before the log is written: the blocks still look used when B is visited, so "missing" stays 0.
+CORRECTED 2026-12-25: this is not known to lose data. stats.freed is uint64, so its "< 0" clamp never runs: the count becomes a
+huge number, the repair condition is true, and B's blocks are written back as used. From the code, what is wrong is the report (huge
+"could be freed" number, nothing missing). Only if as many other blocks are leaked would the count be exactly 0 and the repair skipped.
+Do NOT make the clamp signed without this fix: that alone would skip the repair and leave B's blocks free.
+Fix (local 3834bb06e7): write the log in StartBitmapPass() before the first inode. Test (shr.sh) on main and fix queued on VM 108 + 109,
+not run yet; compare the checkfs output, not only "xl_b intact". Own PR.
