@@ -8,3 +8,42 @@ tree; renkuos-pr-review + dupcheck.ps1 on any fix PR; duplicate check (open/merg
 R5OS) before any fix; VM reproduction (VM 110/108 x86_64, VM 109 32-bit) before any claim of a bug.
 Dup check 2026-12-25: no open PR touches kernel/slab (bodies checked); TODO lists slab only as a perf/scaling candidate.
 Recent slab history: 0d6fe5d4b9 (hashed slab uncount, #1137), 379b718489 (depot magazine on free).
+
+## Haiku comparison: Haiku's two newest slab commits (b09c8a95b2, 7be82c7b76) are ports of RenkuOS 0d6fe5d4b9 / 379b718489
+("Problem discovered via RenkuOS"); only Haiku's extra ASSERT(used_count == total_objects) is not in RenkuOS. allocator.cpp and
+SmallObjectCache.cpp identical to Haiku master; Slab.cpp/ObjectDepot.cpp differ only by those RenkuOS fixes. => every finding
+below is also in Haiku.
+
+## /code-review high (whole tree) - 11 findings, each verified by me against c2cc67e787
+S1 CONFIRMED  Slab.cpp object_cache_low_memory(): the end marker is the list head at call time, and every call rotates the list
+   by one, so any cache (also a module's) becomes the marker; if it is deleted during the pass (delete_object_cache() removes it
+   from sObjectCaches), `cache != firstCache` never ends: the low resource thread loops through the caches for ever. Needs a
+   cache deletion during a low-memory pass. (Comment says "we assume ... never deleted" - wrong since the rotation.)
+S2 CONFIRMED  object_cache_maintainer(): object_cache_reserve_internal() failing -> break with maintenance_in_progress and
+   maintenance_pending still true: increase_object_reserve() never queues it again (pending), the low-memory handler skips it,
+   delete_object_cache() only sets maintenance_delete -> never deleted (leak). Reachable under real memory pressure on any cache
+   with a minimum reserve (page mappings caches 1024, IOSchedulerSimple owners, ...).
+S3 PLAUSIBLE  low-memory handler calls delete_object_cache_internal() with sMaintenanceLock held (maintainer unlocks first);
+   re-entry needs a destructor that allocates below a reserve or an early-boot/no-lock free (_RequestMaintenance). Cheap fix.
+S4 CONFIRMED, low  MemoryManager::_MapChunk reserves `size` but unreserves `size + reserveAdditionalMemory` on failure;
+   _FreeArea unreserves pagesNeededToMap*B_PAGE_SIZE that was never reserved, and the admin page reservation is never
+   released: ~+20 KiB phantom available memory per slab area (8 MiB) create/delete cycle.
+S5 CONFIRMED, latent  SmallObjectCache::CreateSlab leaks the chunk + tracking infos when InitSlab() fails (constructor
+   failure); also MemoryManager::Free under the cache lock on the tracking failure path. In tree the only cache with a
+   constructor is "threads" (create_kernel_stack), which is a HashedObjectCache (correct cleanup) -> unreachable today.
+S6 CONFIRMED, latent  zero objects per slab possible with alignment >> object size (SmallObjectCache slab_size from the
+   unaligned size) or objectSize > 512 KiB (hashed) -> endless CreateSlab loop. No in-tree caller has such parameters.
+S7 CONFIRMED  ObjectDepot.cpp object_depot_make_empty(): detaches full/empty lists but leaves full_count/empty_count: after
+   the first low-memory flush full_count stays inflated (each flush adds), exchange_with_empty() stops keeping full magazines
+   once full_count >= max_count -> that cache's depot is useless until reboot (every free goes through cache->lock). Reached on
+   every system after a low-memory event (object_cache_low_memory -> object_depot_make_empty for every cache with a depot).
+S8 CONFIRMED, latent  allocator.cpp posix_memalign(): returns 0 with *_pointer NULL on failure; B_BAD_VALUE instead of
+   EINVAL; no power-of-two check (same in debug/heaps.cpp). No in-tree kernel caller.
+S9 CONFIRMED, latent  realloc_etc(): raw flags to block_free/block_alloc (no CACHE_ALLOC_FLAGS mask, no deferred_free for
+   CACHE_DONT_LOCK_KERNEL_SPACE). Only caller with that flag: vm.cpp resizing a kernel area with page_protections, which also
+   needs a raw-size (>~8 KiB, i.e. ~64 MiB area) protections array -> practically unreachable.
+S10 PLAUSIBLE, unproven  _AllocateChunks waits on an allocation entry possibly owned by its own thread; needs a nested
+   allocation with neither DONT_WAIT nor DONT_LOCK inside _AllocateArea (VM paths use DONT_LOCK for the kernel space). None named.
+S11 CONFIRMED (same class as S1)  delete_object_cache() returns while the low-memory handler may still be in the owner's
+   reclaimer (no lock held) and defers the real delete (destructors with the owner's cookie) to another thread -> a module
+   that unloads right after delete_object_cache() during a low-memory pass can fault.
