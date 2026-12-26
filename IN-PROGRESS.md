@@ -819,3 +819,21 @@ _dosfs_fsync() takes a NULL cache to mean "directory". dosfs_create() also ignor
 Same code on main, Haiku, air/OS and R5OS; no PR for it. Not #2056 code (that one is about vn_fsync_buf()).
 Siblings that also store the result unchecked: btrfs, exfat, nfs4, iso9660, bfs_create_symlink() and the bfs Inode constructor
 (bfs: only bfs_create_symlink, bfs-reset has it). iso9660, exfat, nfs4 and btrfs: perf-scaling, after the FAT change.
+
+## ATA subsystem: full audit (user request, 2026-12-26)
+CLAIMED 2026-12-26 by nvmm-audit (alan-be); starts after the open slab items. No branch yet; findings will go to ata-audit/STATUS.
+Scope, in this order:
+1. bus_managers/ata (91 KB): every IDE and legacy SATA disk goes through it. First in the "little churn" table below.
+2. generic/ata_adapter (28 KB) and the busses/ata drivers: generic_ide_pci, legacy_sata, silicon_image_3112,
+   promise_tx2, highpoint_ide_pci, it8211, ide_isa.
+3. busses/scsi/ahci (110 KB): the ATA command side of modern SATA.
+4. The edges only: how requests come from bus_managers/scsi, scsi_disk and scsi_cd (ATAPI).
+Look for: timeouts, resets and late interrupts (use after free, two requests at once), error and sense mapping,
+sector counts and LBA28/LBA48 limits, scatter/gather and DMA boundaries, PIO/DMA fallback, short ATAPI transfers,
+IDENTIFY data from a bad device, cache flush and write errors that get lost, removal, locks, both archs.
+Compare with Linux libata, FreeBSD ata/ahci and upstream Haiku.
+Known already, don't redo: #2145 (requests without data; scsi, ata), #2174 (ahci length check), and the AHCI timeout
+item in IN-PROGRESS.md (nvmm-audit). Check open PRs again at the start.
+Tests: VM 110 boots from IDE, VM 109 uses AHCI; QEMU can inject disk errors (blkdebug). Laptop last, if at all.
+Method: all four review tools. Security bugs go to private reports, not here.
+

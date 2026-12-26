@@ -155,23 +155,6 @@ SCSI hot-plug in the bus manager.
    (as for #1718), fuzzing of the network and file system entry points (fuzzing item above).
 Before coding any of these: check RenkuOS PRs, Haiku, and the forks for existing work.
 
-## ATA subsystem: full audit (user request, 2026-12-26; QUEUED for any session, unclaimed)
-Claim it first (move this section to IN-PROGRESS.md with session + branch, push, message all sessions).
-Scope, in this order:
-1. bus_managers/ata (91 KB): every IDE and legacy SATA disk goes through it. First in the "little churn" table below.
-2. generic/ata_adapter (28 KB) and the busses/ata drivers: generic_ide_pci, legacy_sata, silicon_image_3112,
-   promise_tx2, highpoint_ide_pci, it8211, ide_isa.
-3. busses/scsi/ahci (110 KB): the ATA command side of modern SATA.
-4. The edges only: how requests come from bus_managers/scsi, scsi_disk and scsi_cd (ATAPI).
-Look for: timeouts, resets and late interrupts (use after free, two requests at once), error and sense mapping,
-sector counts and LBA28/LBA48 limits, scatter/gather and DMA boundaries, PIO/DMA fallback, short ATAPI transfers,
-IDENTIFY data from a bad device, cache flush and write errors that get lost, removal, locks, both archs.
-Compare with Linux libata, FreeBSD ata/ahci and upstream Haiku.
-Known already, don't redo: #2145 (requests without data; scsi, ata), #2174 (ahci length check), and the AHCI timeout
-item in IN-PROGRESS.md (nvmm-audit). Check open PRs again at the start.
-Tests: VM 110 boots from IDE, VM 109 uses AHCI; QEMU can inject disk errors (blkdebug). Laptop last, if at all.
-Method: all four review tools. Security bugs go to private reports, not here.
-
 ## Data point: critical code with little churn in 10 years (user request, 2026-12-25)
 Audit candidates: core components that nearly every boot, disk access or window uses, yet that barely
 changed. Measured on RenkuOS main 501792db59 (2026-12-25), git history since 2016-12-25 (full history,
