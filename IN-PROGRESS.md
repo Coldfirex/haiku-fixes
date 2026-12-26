@@ -712,7 +712,7 @@ Fixes CLAIMED 2026-12-25 by nvmm-audit (branches in my worktrees, drafts once co
 - F4 slab-hash-shrink-nowait (READY #2184): hashed cache table shrink waits for memory on the free path.
 - F5 slab-lowmem-loop (READY #2223, nvmm-audit): object_cache_low_memory() never ends when the cache it uses as end marker is deleted during the pass (= S1; e.g. a block cache at unmount). Haiku and air/OS have the same loop. S11 not included.
 - F6 slab-lowmem-wakeup (draft #2224, nvmm-audit): object_cache_low_memory() queues a cache whose reserve was asked for during the pass, but does not wake the maintainer. Haiku, air/OS, R5OS: same.
-- F7 slab-resize-kernel-lock (nvmm-audit, claimed 2026-12-26, no PR yet): deadlock between a thread that adds slabs to a cache and needs a new slab area (kernel address space lock) and a thread that holds that lock and waits for the first one in object_cache_reserve_internal() (= Q5). Haiku, air/OS, R5OS: same code.
+- F7 slab-resize-kernel-lock (draft #2233, nvmm-audit): deadlock between a thread that adds slabs to a cache and needs a new slab area (kernel address space lock) and a thread that holds that lock and waits for the first one in object_cache_reserve_internal() (= Q5). Haiku, air/OS, R5OS: same code.
 - Depot full/empty counts: user chose to port air/OS ea7797773e (perf-scaling, see "Port air/OS ea7797773e" below).
 
 ## Port air/OS ea7797773e: slab per-CPU depot stores + slab area bitmap (user decision 2026-12-25)

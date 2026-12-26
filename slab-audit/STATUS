@@ -233,3 +233,4 @@ vm_create_null_area() waits for the kernel address space write lock. B: holds th
 HEAP_DONT_LOCK_KERNEL_SPACE under it), needs a slab for the same cache and waits on A's resize entry. Needs no free slab area at that moment.
 MemoryManager::_AllocateChunks() returns B_WOULD_BLOCK in that case, the cache layer does not. Haiku, air/OS, R5OS: same. No open PR.
 S11 downgraded to LATENT: the only in-tree cache with callbacks is "threads", which is never deleted.
+Draft PR #2233 (5af2f05595d on main c639abb951, 2026-12-26): with CACHE_DONT_LOCK_KERNEL_SPACE add the slabs without waiting; own list per cache for re-entry. Tests: t457 (VM 110, self test with the real lock) queued; 32-bit and laptop to do.
