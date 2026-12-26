@@ -763,6 +763,7 @@ The bitmap repair does not go through BlockAllocator::Free(), so blocks it frees
 wrong-type files with checkfs, run checkfs again (frees their blocks), fill the volume, fsync, copy the image (power cut), replay: 4 of 6 trials with 3 changed fsynced files (cr2-r5.txt). Damaged volumes only.
 Fix (local 147dcfab91, +48 -6): _EmptyLog() before the bitmap is written, only when there is something to repair, and stop when the log cannot be written. Two small text conflicts with #2049 + #2090 (keep both sides).
 Tests queued on VM 108 + 109 (jwt9.sh). Cost: one more write-back of the log and all changed blocks per check that repairs something.
+Rebase after #2049 + #2090 (agreed with alan-a1): call _EmptyLog() after _ApplyChangedRuns() and the count, before SuperBlock().used_blocks is set and before _WriteCheckBitmap(), so that an early return changes nothing.
 
 ## bfs: checkfs repair leaks a deleted file that is closed during the check (CLAIMED 2026-12-25, owner bfs-reset, branch bfs-check-closed-removed, starts after #2073)
 Already on main; found by review from reading only, not reproduced. A file is deleted but still open when checkfs starts, and is closed during the check. FileSystemVisitor then
