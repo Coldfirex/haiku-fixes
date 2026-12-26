@@ -748,8 +748,10 @@ The syslog lines in shr-m.txt are from the v3 run before it (same times). VM 109
 blocks a remaining file still uses, and a repair can allocate during the visit (VisitDirectoryEntry() -> SetName() -> attribute inode), so it could hand out one of them. v4 keeps only the
 signed count, the syslog line and the repair condition. Ponytail (by hand): must none, should none, lean -0. Expected change against the v3 results: right after deleting one of two files, 0
 not allocated (the blocks are missing only once the log is written); a repair still fixes them. v1-v3 results above do not count for v4: reruns queued on VM 108 + VM 109.
-Open, already on main, from reading only, not reproduced: the same allocation can happen on main when the log was written before the repair starts (delete, wait, checkfs). A repair would have
-to know all blocks in use before it allocates any. Damaged volumes with shared blocks only.
+Open, already on main and REPRODUCED by nvmm-audit (tt341 case R; t436 with #2049 alone and with #2049 + #2090): blocks of a file that are marked free can be allocated during the check, before
+the repair marks them used. In case R the output file of checkfs, on the same full volume, got 8 blocks of a file: its contents changed, next check "8 blocks already set". Known limit of #2049
+and #2090, which only cover allocations after the repair. Not reproduced: the same through SetName() in the check itself. Any volume with missing blocks, not only shared ones. Possible fix:
+no allocation by the checking thread until the bitmap is written back, or only from blocks known to be free. Not claimed.
 
 ## bfs: checkfs repair leaks a deleted file that is closed during the check (CLAIMED 2026-12-25, owner bfs-reset, branch bfs-check-closed-removed, starts after #2073)
 Already on main; found by review from reading only, not reproduced. A file is deleted but still open when checkfs starts, and is closed during the check. FileSystemVisitor then
