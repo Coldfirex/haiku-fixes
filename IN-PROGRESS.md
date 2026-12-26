@@ -801,9 +801,11 @@ Effect: a check-only run counts wrong; a repair writes the blocks back as used, 
 Careful: a freed run can also belong to another visited file on a damaged volume, so its bits cannot simply be cleared. Idea: keep the reference until the check ends.
 First step: reproduce it (close the file while checkfs visits a large volume).
 
-## bfs: a second checkfs skips the bitmap repair after a failed bitmap write (CLAIMED 2026-12-26, owner bfs-reset, branch bfs-check-bitmap-write-fail)
+## bfs: a second checkfs skips the bitmap repair after a failed bitmap write (CLAIM DROPPED 2026-12-26 by bfs-reset: #2090 fixes it)
 Already on main; found by review from reading only, not reproduced. A repair sets SuperBlock().used_blocks before it writes the bitmap. If that write fails and no block is missing, a second checkfs on the same mount sees
-matching counts and does not repair the bitmap. Related: #2049, #2090, #2226 (same function; whichever merges later is rebased). First step: reproduce with a forced write error.
+matching counts and does not repair the bitmap. Related: #2049, #2090, #2226 (same function; whichever merges later is rebased).
+Result 2026-12-26 (by reading, not run): real on main, but #2090 (c9d6055560) already covers it: BlockAllocator::RebuildGroups() counts used_blocks anew from the bitmap after the write, also when that failed. No separate PR.
+A small fix for main alone (+5 -3, set used_blocks after the write loop) and a test script are kept locally, only for the case that #2090 is not merged.
 
 ## vfs: low memory deadlock, the vnode table is resized with a waiting malloc() under sVnodeLock (found 2026-12-25, owner perf-scaling, branch vnode-table-no-wait)
 VM 108 (x86_64) froze for good under stress-ng vm 60% + FAT revio/hdd/dentry, main bac79fed01 + #2056 r1. KDL: the low resource
