@@ -722,3 +722,9 @@ kernel_interface.cpp (dev_bsd_node_uninit).
 Three small fixes in device_added(): use the endpoints the USB stack parsed, skip interfaces without a setting, and
 return an error when the needed endpoints are missing. Not in upstream Haiku, air/OS or any open RenkuOS PR (checked
 #1775, #1938, #1981, #1987; #1938/#1981 change nearby lines). Needs an emulated USB device for the test (VM 110).
+
+## bfs: checkfs misses shared blocks whose free is still pending (CLAIMED 2026-12-25, owner bfs-reset, branch bfs-check-pending-frees)
+Regression of #1718 (merged), found by nvmm-audit by reading. Files A and B own the same blocks (damaged volume); A is deleted and
+checkfs starts before the log is written: the blocks still look used when B is visited ("missing" stays 0), then WriteBackCheckBitmap()
+writes the log, which marks them free, and with no other error nothing is repaired. B's blocks are free. Fix (local b59f854471): write the
+log in StartBitmapPass() before the first inode. Test (shr.sh) on main and fix queued on VM 108 + 109. Own PR.
