@@ -49,3 +49,12 @@ Kernel 8fc83708 (main + injection), fat ea526f60, loaded. The "errors"/"bad" cou
   existing files, 100 removed: 0 wrong. Unmount fine both times, fsck.fat -n exit 0 (105 files).
 - An earlier try (fnc-vbox3, 03:03) gave no result: the build was cut off when the VM closed the ssh connection.
 - FAT16-sized 128 MB volume, files in a subdirectory only. Still open: 32-bit + soak (fnc-109.sh), x86_64 soak, root directory and FAT32, USB.
+
+## 32-bit (VM 109, fnc-109.sh, 05:56-06:49, 2026-12-26)
+Kernel 4421b475 (#2056 r2 + 3 vnode commits + injection) for both; fat 7f245bfd (4 commits) against 0bb3ce81 (without).
+| test | without | with |
+|---|---|---|
+| low memory soak, 25 rounds | ended, unmount 0 | ended, unmount 0 |
+| 600 forced create failures | creates "succeed", entries stay, unmount FAILS | 600 of 600 ENOMEM, none left, unmount 0 |
+| 400 forced open failures + moves | not reached cleanly | 0 wrong, moves bad 0, unmount 0 |
+fsck.fat -n of the volume with the fix: exit 0. checkfs -c /boot after: exit 0. The soak alone does not show the bug on 32-bit.

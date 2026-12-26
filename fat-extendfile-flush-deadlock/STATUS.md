@@ -212,3 +212,14 @@ x86_64, r2 (dgr-108 fix1): 5 of 8 parts (0, 0, and three counting patterns).
 One hour without and one with air/OS 498fe31b93: no bad file in either, no panic. Weak: with sync() next to the load each checker
 got one round of 2048 files per 5 min part (about 18,000 files an hour), so it says nothing about that commit. Next: fst2-108.sh,
 four checkers with 256 files (two without sync) plus stress-ng dentry --verify, 90 min, without the commit only.
+
+## Wrong data. Likely cause: a signal during write() (2026-12-26, by reading, test running)
+stamp test 2 (fst2-108, x86_64, stopped early after 3 of 18 parts): stress-ng dentry --verify failed in 2 of 3 parts, always 1 file;
+the unique stamp checkers found nothing. They never get a signal; dentry does, when its time is up.
+- dosfs_write() grows the file first. do_cache_io() then waits in WaitIfOverQuota(B_CAN_INTERRUPT). A signal there returns the error,
+  but partial() leaves *_size alone when nothing was copied. dosfs_write() (main) drops the error and only looks at *length == 0, so
+  it reports a full write. The file keeps the new size over old disk contents.
+- That is old behavior on main. My open #1772 (5c448d2468) has the check for it ("*length == requested" -> nothing written -> undo the
+  growth). None of the failing builds above had #1772.
+- Test: gq-108.sh, #2056 r2 + 3 vnode commits without / with #1772, 25 x 60 s each, dentry --verify plus sigw.c (writes hit by a
+  timer signal every 7 ms, read back). If it holds, air/OS 498fe31b93 is not needed for this bug.

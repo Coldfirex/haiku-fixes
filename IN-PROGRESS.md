@@ -716,7 +716,7 @@ CLAIMED 2026-12-25 by perf-scaling (4b00da), branch fat-dirbuf-test (TEST ONLY s
 revio/hdd/fallocate at vm 60%: wrong 8 bytes in 3 to 5 of 8 parts, with and without #2056 (fat-extendfile-flush-deadlock/
 STATUS). Suspect: vfs_bio.c gives each thread its own copy of a directory cluster and writes the whole copy back, so
 neighboring entries go back to an old state. air/OS fixed that in 498fe31b93 (2026-12-25, only changed bytes written
-back). Testing that commit on #2056 r2 first; port-or-own is the user's decision. Related air/OS 2f0ac0b02c (sync()
+back). 2026-12-26: more likely a signal during write(), which open #1772 handles (test gq-108.sh running; see STATUS). Related air/OS 2f0ac0b02c (sync()
 hang): check whether RenkuOS 94730af46f already covers it. Files: fat/bsd/kern/vfs_bio.c, bsd/sys/buf.h,
 kernel_interface.cpp (dev_bsd_node_uninit).
 
