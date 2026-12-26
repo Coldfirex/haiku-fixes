@@ -762,7 +762,7 @@ RESULT VM 108 (x86_64) 2026-12-26 03:06 (submitted/bfs-check-wrong-type-leak/evi
 long symlink without a file cache (page fault at 0x2c in file_cache_write(), from bfs_create_symlink()). Fixed: "Out of memory", link absent, 400 forced failures, checkfs clean before and after a remount. VM 109 queued.
 RESULT VM 109 (32-bit) 2026-12-26 04:38 (evidence/vm109-r5-symlink-2026-12-26/slt-*): same: main PANICS (page fault at 0x24 in file_cache_write(), from bfs_create_symlink()), fixed version passes. Left: reviews of the final commit, then its PR.
 2026-12-26 04:45 v2 (local fc6c6153a4, +15 -3): /code-review found that a lookup with an ID from an old entry could reach the inode while it is published without a file cache, and bfs_read_link() would panic. Found by reading, not reproduced; bfs_read_link()
-now fails there. Symlink tests repeated on VM 108 + 109 (queued, jwt11.sh); code-reviewer on v1: none; v2 review running.
+now fails there. Symlink tests repeated on VM 108 + 109 (queued, jwt11.sh); code-reviewer on v1: none; /code-review on v2: nothing in the change.
 
 ## bfs: a checkfs repair frees blocks the log still has old copies of (CLAIMED 2026-12-26, owner bfs-reset, branch bfs-check-empty-log)
 The bitmap repair does not go through BlockAllocator::Free(), so blocks it frees are not kept from file data until the log has no old copy of them (#1718). REPRODUCED on x86_64, main + the 5-line #2073 r5: remove 24
