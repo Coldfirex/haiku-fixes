@@ -69,3 +69,17 @@ as vnodes are being freed, and goes on after 5 s without any. It does not wait a
 Tests: jdm-108.sh and jdm-109.sh (1 GB, test-only trigger) instead of jdk-*. Both reviews run on this version.
 Follow-up found by reading (on main, not reproduced): block_cache::_LowMemoryHandler() waits for the cache lock, whose holder can wait for
 pages in NewBlock(): the same kind of freeze with another trigger.
+
+## 2026-12-26 15:20: DRAFT PR #2249 (branch vnode-free-thread, 81889e5556, rebased on main c206f3bf17, same patch as tested)
+1 GB runs with the test-only trigger, checkfs -c /boot exit 0 with 0 not allocated and 0 already set after each:
+| run | without a fix | first fix (three commits) | #2249 |
+|---|---|---|---|
+| x86_gcc2h jdh-109 | frozen | got through, 84 s, OOM killer ended stress-ng | - |
+| x86_gcc2h jdm-109 | frozen | - | got through, 190 s, no OOM kill |
+| x86_64 jdm-108 | got through one (63 s), then frozen | - | got through three (30, 57, 181 s), OOM killer ended stress-ng |
+512 MB: x86_gcc2h without a fix frozen, with the first fix 78 s; x86_64 got through with and without the first fix (17 to 79 s).
+KDL in every frozen run: low resource manager and a BFS write waiting for each other over the mutex "bfs journal".
+Reviews of the version before the last small change (the progress count is now only the new thread's own): code reviewer no blockers, 3 nits,
+all fixed. /code-review: the shared count (fixed) and a large modified file on a slow disk (known limit in the PR, to be tested).
+To do before ready: soak without the trigger on both architectures, the large file on a slow disk, the laptop run when the user is back,
+renkuos-pr-review, ponytail audit, REVIEW.md pass, CI.
