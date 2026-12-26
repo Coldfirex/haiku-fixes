@@ -1,6 +1,6 @@
 # File systems: a file cache that can't be created (branch fs-null-file-cache, on main c206f3bf17)
 
-State 2026-12-26: written and reviewed by reading. Not run yet, no PR.
+State 2026-12-26: tested on x86_64, reviews done. 32-bit and nfs4 not run yet, no PR.
 
 | commit | change |
 |---|---|
@@ -14,8 +14,18 @@ State 2026-12-26: written and reviewed by reading. Not run yet, no PR.
   throughout, creating an existing name fails). Fixed after it: nfs4 open state when the inode is missing, a wrong reason in the nfs4 message,
   the unchecked result of ntfs_fuse_rm().
 - Seen, not fixed: iso9660 fs_walk() leaks the names of the matching record; nfs4 Inode::CreateInode() leaks the inode on three other errors.
-- Test: a kernel where the caches fail by thread name (test only), iso9660 and ntfs, with and without the fixes, x86_64 on the VBox VM. Waiting for
-  the result. Missing after that: 32-bit, nfs4 (needs a server), dupcheck.
+- Still missing: 32-bit, nfs4 (needs a server), dupcheck.
 - Build: all of them compile on x86_64, no new warnings.
 - /code-review medium: one finding, nfs4 leaves the new empty file on the server when the create fails. Correct, and kept on purpose: the file can
   only be removed by name, and another client may have put a different file there by then. Known limit for the PR text.
+
+## 2026-12-26, x86_64 (VBox VM, main c206f3bf17, kernel where file caches fail by thread name: evidence/test-fail-cache.diff, failcache.c)
+| | without the fixes | with the fixes |
+|---|---|---|
+| iso9660, read a file without a cache | kernel panic: page fault at 0x0 in file_cache_read() | open() returns B_NO_MEMORY |
+| ntfs, create a file | fails, but the empty file stays on the disk every time (more than 200 tries) and the volume can't be unmounted any more | fails, no file left, unmounts |
+| ntfs, files after a new mount | not reached | contents and list correct |
+Every check passed with the fixes, and none of the steps left a volume busy. Files that already had a cache were not affected.
+The unfixed ntfs build did not panic here; the use after free of the published node showed only as the busy volume.
+First try: the build without the fixes was not installed after the one with them (loaded files checked, runs not counted). Cause not known; the
+install took 5 s in the rerun, so a slow install is unlikely.

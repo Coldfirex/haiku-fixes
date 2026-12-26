@@ -1,0 +1,60 @@
+RUN  ntfs: image
+PASS ntfs: image
+RUN  ntfs: mount
+PASS ntfs: mount
+RUN  ntfs: off: write and read three files
+PASS ntfs: off: checksums
+RUN  ntfs: unmount
+PASS ntfs: unmount
+RUN  ntfs: mount 2
+PASS ntfs: mount 2
+RUN  ntfs: cache: open fails
+FAIL ntfs: cache: open fails: got 'NO_INIT', want 'ENOMEM'
+RUN  ntfs: cache: read fails
+FAIL ntfs: cache: read fails: got 'NO_INIT', want 'ENOMEM'
+RUN  ntfs: cache: open with O_CREAT fails
+PASS ntfs: cache: open with O_CREAT fails: EEXIST
+RUN  ntfs: cache: link to a file not in memory
+FAIL ntfs: cache: link to a file not in memory: got 'NO_INIT', want 'ENOMEM'
+PASS ntfs: listing unchanged
+RUN  ntfs: off again: read all files
+PASS ntfs: off again: checksums
+RUN  ntfs: cache: a file already in memory still works
+PASS ntfs: cache: a file already in memory still works: OK
+RUN  ntfs: cache: create fails
+FAIL ntfs: cache: create fails: got 'NO_INIT', want 'ENOMEM'
+FAIL ntfs: listing after failed create: got 'a.bin b.bin c.bin new.bin ', want 'a.bin b.bin c.bin '
+RUN  ntfs: off: the new file is absent
+FAIL ntfs: off: the new file is absent: got 'error 0x8000700c (Seek not allowed on file descriptor)', want 'ENOENT'
+RUN  ntfs: off: create works
+FAIL ntfs: off: create works: got 'EEXIST', want 'OK'
+RUN  ntfs: off: create again is EEXIST
+PASS ntfs: off: create again is EEXIST: EEXIST
+RUN  ntfs: write and read the new file
+FAIL ntfs: content of the new file: got ' ', want '2fd3baf077c99ca63e7b7a04e636e83d  - '
+RUN  ntfs: cache: 200 failed creates
+FAIL ntfs: cache: 200 failed creates (wrong results): got '200 ', want '0 '
+FAIL ntfs: listing after 200 failed creates: got 'a.bin b.bin c.bin many1 many10 many100 many101 many102 many103 many104 many105 many106 many107 many108 many109 many11 many110 many111 many112 many113 
+RUN  ntfs: cache: mkdir works
+PASS ntfs: cache: mkdir works: OK
+RUN  ntfs: cache: create in the new directory fails
+FAIL ntfs: cache: create in the new directory fails: got 'NO_INIT', want 'ENOMEM'
+RUN  ntfs: off: that file is absent
+FAIL ntfs: off: that file is absent: got 'error 0x8000700c (Seek not allowed on file descriptor)', want 'ENOENT'
+RUN  ntfs: off: create in the new directory works
+FAIL ntfs: off: create in the new directory works: got 'EEXIST', want 'OK'
+RUN  ntfs: cache: symlink
+PASS ntfs: cache: symlink: UNSUPPORTED
+RUN  ntfs: off: symlink
+PASS ntfs: off: symlink: UNSUPPORTED
+RUN  ntfs: cache: link
+PASS ntfs: cache: link: EROFS
+RUN  ntfs: off: link
+PASS ntfs: off: link: EROFS
+RUN  ntfs: list and read everything
+FAIL ntfs: listing at the end: got 'a.bin b.bin c.bin dir many1 many10 many100 many101 many102 many103 many104 many105 many106 many107 many108 many109 many11 many110 many111 many112 many113 many114 ma
+PASS ntfs: checksums at the end
+RUN  ntfs: unmount 2
+FAIL ntfs: unmount 2 (still busy)
+FAIL ntfs: volume is still mounted, stopping
+passed 17 failed 16
