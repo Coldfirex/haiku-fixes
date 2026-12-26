@@ -1,0 +1,138 @@
+diff --git a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
+index 275ac8b9fc60074add80dcf618148c39334fcc5b..dac426f0ea9c3018806cf3e31c046e4997c69a83 100644
+--- a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.cpp
+@@ -115,8 +115,14 @@ CheckVisitor::WriteBackCheckBitmap()
+ 	// Write the log first, so that the blocks freed before are no longer
+ 	// pending: normally, nothing is left to mark below. The journal is
+ 	// locked by us already.
+-	if ((Control().flags & BFS_FIX_BITMAP_ERRORS) != 0)
+-		GetVolume()->GetJournal(0)->FlushLog(NULL, true);
++	if ((Control().flags & BFS_FIX_BITMAP_ERRORS) != 0) {
++		status_t status = GetVolume()->GetJournal(0)->FlushLog(NULL, true);
++		if (status != B_OK) {
++			FATAL(("could not write the log (%s), the block bitmap is not "
++				"repaired\n", strerror(status)));
++			return status;
++		}
++	}
+ 
+ 	// calculate the number of used blocks in the check bitmap; blocks freed
+ 	// since the last log write are not in it, and the super block's
+@@ -164,6 +170,13 @@ CheckVisitor::WriteBackCheckBitmap()
+ 		}
+ #endif
+ 
++		status_t status = _EmptyLog();
++		if (status != B_OK) {
++			FATAL(("could not empty the log (%s), the block bitmap is not "
++				"repaired\n", strerror(status)));
++			return status;
++		}
++
+ 		GetVolume()->SuperBlock().used_blocks
+ 			= HOST_ENDIAN_TO_BFS_INT64(usedBlocks);
+ 
+@@ -183,7 +196,7 @@ CheckVisitor::WriteBackCheckBitmap()
+ 			_MarkUnappliedFrees(i * bitsPerBlock,
+ 				(i + blocksToWrite) * bitsPerBlock);
+ 
+-			status_t status = transaction.WriteBlocks(1 + i,
++			status = transaction.WriteBlocks(1 + i,
+ 				(uint8*)fCheckBitmap + i * blockSize, blocksToWrite);
+ 			if (status < B_OK) {
+ 				FATAL(("error writing bitmap: %s\n", strerror(status)));
+@@ -204,6 +217,33 @@ CheckVisitor::WriteBackCheckBitmap()
+ }
+ 
+ 
++/*!	Writes the log and all blocks back until the log is empty.
++	The bitmap repair does not go through the block allocator, which would
++	keep blocks it frees from being used for file data as long as the log may
++	have an old copy of them (of an inode the last check removed, for example):
++	replaying it after a crash would overwrite that data.
++	The journal is locked by us, so no other thread can add to the log.
++*/
++status_t
++CheckVisitor::_EmptyLog()
++{
++	Journal* journal = GetVolume()->GetJournal(0);
++
++	// Some blocks may still be on their way to disk after the flush, see
++	// Volume::Grow()
++	for (int32 tries = 0;; tries++) {
++		status_t status = journal->FlushLogAndBlocks(true);
++		if (status != B_OK)
++			return status;
++		if (journal->IsEmpty())
++			return B_OK;
++		if (tries == 100)
++			return B_BUSY;
++		snooze(50000);
++	}
++}
++
++
+ status_t
+ CheckVisitor::StartIndexPass()
+ {
+diff --git a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.h b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.h
+index 2e07d784ea1ad4ec7d29cfd1148fc9a7eaa62c64..6c3e2ae04336986ce38c031c276df0aa4fc84dca 100644
+--- a/src/add-ons/kernel/file_systems/bfs/CheckVisitor.h
++++ b/src/add-ons/kernel/file_systems/bfs/CheckVisitor.h
+@@ -63,6 +63,7 @@ private:
+ 			bool				_ControlValid();
+ 			bool				_CheckBitmapIsUsedAt(off_t block) const;
+ 			void				_SetCheckBitmapAt(off_t block);
++			status_t			_EmptyLog();
+ 			void				_MarkUnappliedFrees(off_t first, off_t end);
+ 			status_t			_CheckInodeBlocks(Inode* inode,
+ 									const char* name);
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+index 7e8b655247111c775c74176e8debb91bee6a0669..4300b7a4a87741ffa52fabfa0b827fb734dc8ac4 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+@@ -1227,11 +1227,12 @@ Journal::FlushLog(bool* _flushed, bool alreadyLocked)
+ 
+ /*!	Flushes the current log entry to disk, and also writes back all dirty
+ 	blocks for this volume (completing all open transactions).
++	For \a alreadyLocked, see FlushLog().
+ */
+ status_t
+-Journal::FlushLogAndBlocks()
++Journal::FlushLogAndBlocks(bool alreadyLocked)
+ {
+-	return _FlushLog(true, true);
++	return _FlushLog(true, true, alreadyLocked);
+ }
+ 
+ 
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.h b/src/add-ons/kernel/file_systems/bfs/Journal.h
+index 11e61724d074a21cc08282fc58d3b0416307ac50..bceebd1ef78963d6a0546ecaea7bb7553d854b5c 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.h
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.h
+@@ -37,7 +37,7 @@ public:
+ 
+ 			status_t		FlushLog(bool* _flushed = NULL,
+ 								bool alreadyLocked = false);
+-			status_t		FlushLogAndBlocks();
++			status_t		FlushLogAndBlocks(bool alreadyLocked = false);
+ 			status_t		FlushLogAndLockJournal();
+ 
+ 			Volume*			GetVolume() const { return fVolume; }
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index e3f089e0932d7cd13b78648d59b84f58e9834d58..6ebaa75ab2e1c25ea49a3e0fe63f4af2629c7fa6 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -419,6 +419,11 @@ bfs_remove_vnode(fs_volume* _volume, fs_vnode* _node, bool reenter)
+ 	// situations where this does not cause any harm as the block bitmap will
+ 	// get fixed anyway in this case).
+ 	if ((inode->Flags() & INODE_DONT_FREE_SPACE) != 0) {
++		// RemovedFromTransaction() put it into the list if it is deleted.
++		// An inode that the aborted transaction created is not deleted, and
++		// was never in the list.
++		if ((inode->Flags() & INODE_DELETED) != 0)
++			volume->RemovedInodes().Remove(inode);
+ 		delete inode;
+ 		return B_OK;
+ 	}
