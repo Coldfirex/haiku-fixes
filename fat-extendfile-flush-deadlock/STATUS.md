@@ -192,3 +192,18 @@ ping, registers and KDL thread/stack state before any rollback. Serial log kept 
   5 of 8 parts (no-write-back FAT: 3 of 8 on the same VM; too few runs to call that a difference). revio failures =
   the known ftruncate EINTR (kernel without truncate-no-eintr). VM 109 rolled back to stock.
 - NEXT: r1 vs r2 on VM 108 x86_64 (stock 3596, held until Sat 2026-12-26 20:00), with state capture on missed polls.
+
+## Wrong data: air/OS 498fe31b93 is not the whole answer (fdb-109, 32-bit, 2026-12-25/26)
+#2056 r2 without / with 498fe31b93, 8 x 6 min each, vm 60%, same kernel 8d2d9efe:
+| FAT | parts with a graycode failure | read back |
+|---|---|---|
+| r2 | 3 of 8 | 1f1e1d1c1b1a1918, c7c6c5c4c3c2c1c0, 8786858483828180 |
+| r2 + 498fe31b93 | 1 of 8 | 90e57140833df700 |
+fsck.fat -n clean after both (the test removes its files, so this only shows no lasting damage). dentry stops at its first bad
+file, so "1 file" per part is the maximum. 1 vs 3 of 8 is too few to call it a real drop; the failure is still there.
+x86_64, r2 (dgr-108 fix1): 5 of 8 parts (0, 0, and three counting patterns).
+- The counting patterns are stress-ng hdd's data (data_value(): offset + index, starts at a multiple of 8 for each 4 KiB cluster).
+- Ruled out by reading: a page write through the old file map after a truncate. detrunc() shrinks the map (vnode_pager_setsize())
+  with the node write locked.
+- Next: fst-108.sh (after vnt-108.sh): files with unique stamps on a zeroed disk, stop at the first bad one, unmount, then
+  fsck and a raw search for the missing stamp from the host. Tells apart: written elsewhere / never written / stale entry.
