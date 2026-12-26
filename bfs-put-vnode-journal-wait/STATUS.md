@@ -83,3 +83,11 @@ Reviews of the version before the last small change (the progress count is now o
 all fixed. /code-review: the shared count (fixed) and a large modified file on a slow disk (known limit in the PR, to be tested).
 To do before ready: soak without the trigger on both architectures, the large file on a slow disk, the laptop run when the user is back,
 renkuos-pr-review, ponytail audit, REVIEW.md pass, CI.
+
+## 2026-12-26 15:45: Final review of #2249 (81889e5556, code reviewer incl. REVIEW.md pass, ponytail audit, related PRs): no blockers
+- No duplicate; no conflict in meaning with #1916, #2232, #2076, #1770.
+- PR text corrected: "covers the other ways" was too broad; the new thread can also be the holder of the block cache lock (follow-up below);
+  priority change named; link to the test-only patch (evidence/test-trigger.diff, load in evidence/freeze-load.sh and tgrow.c).
+- Left as is: sStuck and the local "done" could be folded into the counters. Same behaviour, and the soak runs with this code.
+- Soak without the trigger, base vs fix, 40 rounds + 6 x a 1.5 GB new file right before memory runs short, OOM kills counted: 32-bit running
+  (sfk-109.sh, base 4281), 64-bit next (sfk-108.sh).

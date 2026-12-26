@@ -1,0 +1,91 @@
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index 1211267640..023662ea2c 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -12,6 +12,16 @@
+ #include "BPlusTree.h"
+ #include "Index.h"
+ 
++#if !defined(FS_SHELL) && !defined(_BOOT_MODE)
++#include <low_resource_manager.h>
++#include <vm/vm_page.h>
++int32 gTestTrims = 0;
++static int32 sTestRuns = 0;
++static int32 sTestBusy = 0;
++static int32 sTestHits = 0;
++static int32 sTestMisses = 0;
++#endif
++
+ 
+ #if BFS_TRACING && !defined(FS_SHELL) && !defined(_BOOT_MODE)
+ namespace BFSInodeTracing {
+@@ -1836,6 +1846,37 @@ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
+ 
+ 		// If we don't want to write anything, we can now return (we may
+ 		// just have changed the file size using the position parameter)
++#if !defined(FS_SHELL) && !defined(_BOOT_MODE)
++		if (status == B_OK && length != 0 && transaction.IsStarted()
++			&& low_resource_state(B_KERNEL_RESOURCE_PAGES)
++				>= B_LOW_RESOURCE_WARNING) {
++			int32 trims = atomic_get(&gTestTrims);
++			int32 i = 0;
++			while (i++ < 50 && atomic_get(&gTestTrims) == trims)
++				snooze(20000);
++			if (atomic_get(&gTestTrims) != trims) {
++				dprintf("jdftest: hit %" B_PRId32 " (misses %" B_PRId32 ")\n",
++					atomic_add(&sTestHits, 1) + 1, atomic_get(&sTestMisses));
++				snooze(200000);
++				if (atomic_get(&sTestRuns) < 5
++					&& atomic_test_and_set(&sTestBusy, 1, 0) == 0) {
++					// use up the memory with the journal held, as in the freeze
++					int32 run = atomic_add(&sTestRuns, 1) + 1;
++					uint32 count = vm_page_num_free_pages() + 262144;
++					dprintf("jdftest: run %" B_PRId32 " waits for %" B_PRIu32
++						" pages\n", run, count);
++					bigtime_t start = system_time();
++					vm_page_reservation reservation;
++					vm_page_reserve_pages(&reservation, count, VM_PRIORITY_USER);
++					vm_page_unreserve_pages(&reservation);
++					dprintf("jdftest: run %" B_PRId32 " got them after %" B_PRId64
++						" ms\n", run, (system_time() - start) / 1000);
++					atomic_set(&sTestBusy, 0);
++				}
++			} else
++				atomic_add(&sTestMisses, 1);
++		}
++#endif
+ 		if (status == B_OK && length != 0)
+ 			status = file_cache_write(FileCache(), NULL, pos, buffer, _length);
+ 	}
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index e3f089e093..e6dca38a66 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -374,12 +374,27 @@ bfs_get_vnode(fs_volume* _volume, ino_t id, fs_vnode* _node, int* _type,
+ }
+ 
+ 
++#if !defined(FS_SHELL)
++extern int32 gTestTrims;
++#endif
++
++
+ static status_t
+ bfs_put_vnode(fs_volume* _volume, fs_vnode* _node, bool reenter)
+ {
+ 	Volume* volume = (Volume*)_volume->private_volume;
+ 	Inode* inode = (Inode*)_node->private_node;
+ 
++#if !defined(FS_SHELL)
++	if (!volume->IsReadOnly() && inode->NeedsTrimming()) {
++		thread_info info;
++		if (get_thread_info(find_thread(NULL), &info) == B_OK
++			&& (strcmp(info.name, "low resource manager") == 0
++				|| strcmp(info.name, "unused vnode freer") == 0))
++			atomic_add(&gTestTrims, 1);
++	}
++#endif
++
+ 	// since a directory's size can be changed without having it opened,
+ 	// we need to take care about their preallocated blocks here
+ 	// While checkfs runs, leave them to the next time: it holds the journal we
