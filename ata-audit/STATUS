@@ -5,10 +5,10 @@ A1  HIGH   CONFIRMED  a cache flush after a DMA transfer is sent with interrupts
     switched off (KDEBUG) and every transfer waits for its time limit. ATARequest::Start() never resets fUseDMA. air/OS fixed it: 9e4f841d6b (4 lines,
     reproduced there in a VM).
 A2  HIGH   CONFIRMED  command/packet is written before the wait is armed and DMA started: an interrupt that comes at once is dropped, the thread sleeps
-    the whole timeout (10 s). Also silicon_image_3112. Branch ata-early-interrupt (being drafted).
+    the whole timeout (10 s). Also silicon_image_3112. No branch yet.
 A3  HIGH   CONFIRMED  no recovery after a timeout: Reset() is only called from ScanBus(), DEVICE RESET is never sent. Largest item, not started.
 A4  HIGH   CONFIRMED, needs a failing drive  device fault without ERR is reported as success for reads, writes and flushes. Branch ata-device-fault.
-A5  MEDIUM CONFIRMED  media errors count as DMA failures: a bad sector can switch the disk to PIO until reboot. Branch ata-dma-failure-count.
+A5  MEDIUM CONFIRMED  media errors count as DMA failures: a bad sector can switch the disk to PIO until reboot. No branch yet.
 A6  MEDIUM CONFIRMED  ATAPI PIO byte count limit cut to 16 bits: 64 KiB transfers send 0. Branch atapi-byte-count.
 A7  MEDIUM CONFIRMED by trace  CompactFlash in removable mode: GET MEDIA STATUS is sent without checking support, so no media. To run with ide-cf first.
 A8  LOW    CONFIRMED  PIO errors reported as timeout or sequence failure. Branch ata-pio-errors.
@@ -20,4 +20,9 @@ A12 SPEED  CONFIRMED, not measured  flush wait sleeps in 50 ms steps after 20 ms
 Nits: ATATracing's one static buffer has no lock; PACKET features byte keeps old bits; error returns leave device interrupts enabled.
 Verify by hand (hardware documents): HighPoint timing registers, VIA 6421 channels 2/3, Promise second channel index, Si3112 transfer size errata.
 Not covered: hot removal and driver unload in detail, big-endian, real hardware.
-Next: drafts of A2, A4, A5, A6, A8, then VM runs with a QEMU PIIX disk and CD-ROM.
+
+2026-12-26 16:00: A1 ported from air/OS (user OK): draft PR #2258, branch ata-flush-interrupt 7b629c6a2e. Local commits, not built yet: A4 d558cdb12c
+(ata-device-fault, checked for all commands that end in FinishRequest()), A6 df5c9fa1ea (atapi-byte-count, limit 62 KiB), A8 12f4b123bc (ata-pio-errors).
+All four merge with each other and with #2145. Independent review running. Tests queued: t464 (VM 110) and t465 (VM 109), an added PIIX IDE controller with
+two disks and a CD image; main, #2258 alone, and main / all fixes with a test-only status injection, in DMA and PIO mode.
+To measure: A6 splits large PIO transfers, and each round may wait up to 1 s for DRQ to clear.
