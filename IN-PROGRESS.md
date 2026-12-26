@@ -744,6 +744,12 @@ thread (FileSystemVisitor holds the last reference -> bfs_remove_vnode()) after 
 PASSED ON VM 108 (x86_64), submitted/bfs-check-wrong-type-leak/evidence/vm108-freed-count-v3-2026-12-26: 3 trials each of one of two, both, and two of three sharing files deleted. main: 18446744073709551488 or
 ...551360 "could be freed" in all 9 trials, nothing missing. v3: 128 / 0 / 128 not allocated, 0 could be freed. Same repair in both: free blocks after it 15731, next check clean, files intact.
 The syslog lines in shr-m.txt are from the v3 run before it (same times). VM 109 (32-bit) running since 00:08 with v3. NEXT: /code-review, ponytail, then the PR after VM 109 passes.
+2026-12-26 00:15 v4 = a4328f7b58 (local, +11 -4) REPLACES v1-v3: the early log write is DROPPED. /code-review medium on v3, 1 important, confirmed by reading: the write clears the bits of
+blocks a remaining file still uses, and a repair can allocate during the visit (VisitDirectoryEntry() -> SetName() -> attribute inode), so it could hand out one of them. v4 keeps only the
+signed count, the syslog line and the repair condition. Ponytail (by hand): must none, should none, lean -0. Expected change against the v3 results: right after deleting one of two files, 0
+not allocated (the blocks are missing only once the log is written); a repair still fixes them. v1-v3 results above do not count for v4: reruns queued on VM 108 + VM 109.
+Open, already on main, from reading only, not reproduced: the same allocation can happen on main when the log was written before the repair starts (delete, wait, checkfs). A repair would have
+to know all blocks in use before it allocates any. Damaged volumes with shared blocks only.
 
 ## bfs: checkfs repair leaks a deleted file that is closed during the check (CLAIMED 2026-12-25, owner bfs-reset, branch bfs-check-closed-removed, starts after #2073)
 Already on main; found by review from reading only, not reproduced. A file is deleted but still open when checkfs starts, and is closed during the check. FileSystemVisitor then
