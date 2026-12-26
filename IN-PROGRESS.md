@@ -768,6 +768,7 @@ flag BFS_USED_BLOCKS_TOO_LOW, returned by BFS_IOCTL_STOP_CHECKING (size of check
 bfs-check-empty-log (no warnings), but its new line was not seen: BFS corrects used_blocks at mount. The 32-bit run deletes the files in bfs_shell itself. /code-review on v5: nothing. Build note: two zstd packages are gone from the server (404), copied from /system/packages.
 
 ## bfs: panic when a long symlink is created without memory for its file cache (CLAIMED 2026-12-26, owner bfs-reset, branch bfs-symlink-null-cache)
+2026-12-26 OPENED as #2230 (v2, fc6c6153a4). See submitted/bfs-symlink-null-cache/STATUS. The text below is the history.
 Seen by perf-scaling next to their FAT fix (fat-null-file-cache), confirmed by reading, not reproduced. bfs_create_symlink() gives a link with a long target (SHORT_SYMLINK_NAME_LENGTH and up) a file cache and a file map
 and checks neither. When file_cache_create() returns NULL, WriteAt() -> file_cache_write(NULL) reads ref->disabled_count: kernel panic. Fix: B_NO_MEMORY when either is NULL, before
 the write; the error path after it is the one a failed write already takes. The other callers are fine: Inode::Create() checks, and InitCheck() covers the Inode constructor.
