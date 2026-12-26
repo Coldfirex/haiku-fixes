@@ -69,3 +69,26 @@ Both stay candidates: C1 is a plain NULL deref by reading (one-line fix possible
   core with no CPUs left; the PeekRoot()->ID() in the loop after the unlock is still unlocked. Haiku d75b298c34 (also in
   #1770) fixes a KDL when disabling CPUs (threads without scheduler data). Re-check C3 after #1770 merges.
 - C2 (pinned thread on a disabled CPU), C4 (latency estimate): no PR found; neither reproduced / low value. Left open.
+
+## Remaining scheduler pieces, read 2026-12-25 ~19:40 -> AUDIT COMPLETE (scope: CPU scheduler + I/O scheduler only)
+- RunQueue.h (whole): priority heap + per-priority lists consistent; iterator walks MaxPriority..0 correctly. Fine.
+- scheduler_locking.h: SchedulerModeLocking reads smp_get_current_cpu() at lock and unlock (wrong lock if migrated), but
+  all four users (scheduler.cpp enqueue, set_thread_priority, set_thread_affinity, reschedule) hold interrupts disabled for
+  the locker's lifetime (InterruptsSpinLocker declared first / reschedule context). Fine. Big lock = all CPUs, fixed order.
+- 12-12 leftover "rebalance_irqs PeekRoot without the lock" (and C3): both rebalance_irqs() callers run inside reschedule()
+  under the scheduler mode lock (read); scheduler_set_cpu_enabled() takes InterruptsBigSchedulerLocker (all mode locks), so
+  no core can lose its CPUs meanwhile: PeekRoot() of another core's CPU heap is never NULL, at worst a stale CPU choice.
+  Benign; C3 closed (the #1770 Haiku import tightens pack_irqs anyway).
+- IOCache.cpp scheduling side: FIFO-serialized, synchronous; TranslateNext() errors fail the request (no retry loop); its
+  AbortRequest() is empty but never called. Leaks the DMA buffer on that error like IOSchedulerSimple -> #1906 covers.
+- C4 latency estimate formula (_user_estimate_max_scheduling_latency): stays a low-value note, no fix planned.
+
+### Result
+- I1 (IOSchedulerSimple endless retry under fLock): real; fix belongs to jasonkfirth's announced #1906 follow-up (#2178
+  closed as duplicate, user decision).
+- C1 power-saving NULL deref: fixed by Haiku ee808170f9, imported by #1770.
+- C2 pinned thread on a disabled CPU: starvation by reading, not reproduced (t425 cpudis 30 windows, 0 stuck); left open.
+- Everything else read: fine.
+### Out of scope, moved out (not scheduler code): IORequest.cpp, dma_resources.cpp (#1906 owns the leak), and the three
+  SMP/debugger 12-12 leftovers (debug.cpp sCPUsTrapped, invoke_smp_msg haltCPU NULL, x2APIC ICR barrier) -> IN-PROGRESS
+  "SMP leftovers" item, unclaimed.
