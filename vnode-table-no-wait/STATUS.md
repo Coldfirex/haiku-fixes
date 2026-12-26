@@ -23,3 +23,17 @@ Branch vnode-table-no-wait (4892487ed9 + 30e64d77ad, local), owner perf-scaling.
 ## vnt-108 run (x86_64, 2026-12-26): base1 is not comparable
 base1 stopped after 22 polls, but not from this deadlock: it was the FAT panic of fat-null-file-cache (762428 pages free). The load
 of the later runs (fix1, base2, fix2) is BFS only with vm 95% (was: + FAT writers, vm 85%). Compare base2 with fix1/fix2 only.
+
+## vnt-108 result (x86_64, VM 108, 2026-12-26, ends 02:16)
+25 rounds of 45 s: vnode churn (90 listings of 12011 files), stress-ng vm 95%, BFS writers. Kernels 918aac94 (base) / 8c376976 (fix),
+both on #2056 r2 451b8e5654.
+| run | result |
+|---|---|
+| base1 | not comparable, other load, FAT panic (fat-null-file-cache) |
+| fix1 | 25 of 25 rounds, checkfs exit 0 |
+| base2 | FROZE in round 13. KDL: vfs_vnode_lock held by 12 (low resource manager), free_vnode() -> slab_memalign_etc() -> reserve_pages(); scsi notifier in put_vnode_async() |
+| fix2 | 25 of 25 rounds, checkfs exit 0 |
+checkfs "could be freed": 241836 after base1 and fix1, 335631 after base2 and fix2: lost in the resets of the two base runs, the fix
+runs added none.
+Duplicates (2026-12-26): no open PR touches the table; air/OS and Haiku have the old code.
+Reviews: code-reviewer agent and /code-review running. 32-bit (vnt-109) running.
