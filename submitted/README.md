@@ -7,6 +7,5 @@ Not yet submitted: repo root. On hold: `../hold/`.
 
 | Folder | RenkuOS PR | Subject | Notes |
 |---|---|---|---|
-| bfs-no-early-block-reuse | [1718](https://github.com/RenkuOS/Source/pull/1718) | bfs: make fsync() durable, and don't reuse freed blocks too early | after 12 hard resets 0 unreadable names (main: 941-1910), 0 files with foreign data (main: up to 377 of 500); depends on #1495, #1563, #1717 |
 | intel-panel-real-refresh | [1945](https://github.com/RenkuOS/Source/pull/1945) | intel_extreme: report the refresh rate a scaling panel really runs at | user request 2026-12-23, stacked on #1930 |
 | bfs-journal-ioerror | [1962](https://github.com/RenkuOS/Source/pull/1962) | bfs: fail fsync() and short log writes after a journal failure (follow-up to #1855) | after #1855 a failed journal still returned success from fsync(), a log write that stopped partway counted as written (stale blocks replayed), and "no space in log after sync" still panicked; stacked on #1855 + #1718 |

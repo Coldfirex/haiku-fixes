@@ -69,7 +69,7 @@ found nothing; the Stall / "TRB not found" lines come only at plug-in and recove
 
 ## #1448: USB unplug loops write-backs and loses boot-disk data (owner nvmm-audit since 2026-12-19)
 Merged so far: #1563, #1592, #1593, #1657, #1717, #1774, #1875. Order of what is left:
-1. Waiting to merge: #1718 r4 (bfs-reset, #1495 merged 2026-12-23; ON HOLD 2026-12-24, bfs-reset fixing). #1779 file-cache-disable-endless-flush MERGED 2026-12-24 (656e11cb).
+1. #1718 MERGED 2026-12-26 03:00 UTC (f0ec26a8); #2049, #2073, #2090 and #1962 now conflict with main and need a rebase (owners told). #1779 file-cache-disable-endless-flush MERGED 2026-12-24 (656e11cb).
 2. 2c dropped 2026-12-23 (user decision via bfs-reset): DruSatori's #1855 fixes the same journal panic; bfs-reset
    rebuilds its extras as a follow-up: #1962 (stacked on #1855 + #1718; hf submitted/bfs-journal-ioerror),
    commit 1 removes the "no space in log after sync" panic seen on USB pulls. Step 3 waits on #1855; test on
@@ -82,7 +82,7 @@ Merged so far: #1563, #1592, #1593, #1657, #1717, #1774, #1875. Order of what is
 ## BFS: panic after a journal write error ("last transaction still open")
 
 Owner bfs-reset. SUBMITTED 2026-12-23 as #1962 (follow-up to DruSatori's #1855, stacked on #1855 + #1718; record:
-submitted/bfs-journal-ioerror/STATUS). Left: rebase + retest when #1855 and #1718 merge.
+submitted/bfs-journal-ioerror/STATUS). Left: #1718 merged 2026-12-26; rebase + retest when #1855 merges too.
 
 Seen 2026-12-01 on the laptop when the stuck USB disk (see the XHCI entry)
 was unplugged: PANIC: last transaction (20440) still open! in
