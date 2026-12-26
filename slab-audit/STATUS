@@ -219,3 +219,8 @@ requests don't either (maintenance_pending is set). Haiku, air/OS and R5OS: same
   11 rounds, 21 to 194 MB lowest free, no panic. The freeze after that was a BFS journal lock / bfs_put_vnode() deadlock, not slab
   (perf-scaling, branch bfs-put-vnode-journal-wait).
 - #2224: laptop run t453 waits until the user is back (nothing there that could lock it up until about 2026-12-27 evening).
+- 2026-12-26 t455 (VM 110 x86_64, repeat of t454 with the test corrected; kernels 2c073bc2 = main + all six, 4c2cc459 = main + #2224 only; two boots
+  each, in turn; stock restored): all six: reserve filled and nothing pending within 0.3-0.9 s, 12 of 12. #2224 alone: never within 20 s, 12 of 12.
+  The "pending" question of t454 was the test. slabstress, 8 runs per kernel, M operations: 16 threads 2.74 (2.24-3.32) with all six, 2.99
+  (1.80-4.11) with #2224 only; 64 threads 1.79 (1.54-2.14) and 1.87 (1.11-2.64). Difference (8 %, 4 %) is within the spread: the big gap of t454
+  did not repeat, a small slowdown is not ruled out. 0 unexpected errors, 0 PANIC. Added to the #2224 description.
