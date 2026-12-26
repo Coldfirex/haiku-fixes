@@ -880,10 +880,11 @@ The low resource manager waits for memory under cache->lock when it shrinks the 
 #2183 and #2232. Written, compiles on x86_64. Details: block-cache-hash-no-wait/STATUS.md.
 
 ## VM: old data instead of zeros after fork(), shrink and regrow of an area; calloc() can be affected (owner nvmm-audit, branch vm-regrow-after-fork)
-CLAIMED 2026-12-26 by nvmm-audit (alan-be), found by reading, NOT reproduced yet. After fork() a writable area gets a new cache on top of the shared one.
+CLAIMED 2026-12-26 by nvmm-audit (alan-be), REPRODUCED 2026-12-26 on x86_64 (t463, main): 16384 of 16384 regrown bytes not 0, 16 of 16 calloc() blocks
+not empty (with malloc's cache of large blocks turned off). After fork() a writable area gets a new cache on top of the shared one.
 Shrinking only cuts the new cache; growing again shows the old pages of the shared one while the other team lives. malloc's PagesAllocator takes grown
-memory as cleared. Old data of the same program only. Haiku and air/OS: same code; no PR found. Local draft f08ed662e5 (refuses to grow; sbrk() would
-then fail in that case, so clearing the pages may be better: undecided until reproduced). Test: regrow_after_fork_test.c, first run on VM 110.
+memory as cleared. Old data of the same program only. Haiku and air/OS: same code; no PR found. Second draft hides the old pages
+instead of refusing to grow (refusing would make sbrk() fail); in rework after a review, no PR yet. Test: regrow_after_fork_test.c.
 
 ## devfs: port Haiku's permission checks for device nodes (owner nvmm-audit, branch devfs-permissions)
 CLAIMED 2026-12-26 by nvmm-audit (alan-be), user OK. Haiku 92a19ad7bf + fa3c1f61f4 + e15fd48f3b. The weekly import left the first two out (public issue
