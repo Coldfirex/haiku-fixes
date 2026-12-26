@@ -57,8 +57,7 @@ M1 CONFIRMED, KDEBUG panic (upgrades S4)  _MapChunk(): reserveAdditionalMemory i
 M2 CONFIRMED  area commit unbalanced over its life (create reserves kAreaAdminSize only; _FreeArea unreserves the page-table
    amount; admin pages never returned). Net per cycle: x86_64 +4 KiB credited, LA57 +8, PAE +4, x86 non-PAE 4 KiB leaked.
    Fix with M1: reserve/unreserve size + pages*B_PAGE_SIZE, and reserved_memory_for_mapping includes kAreaAdminSize.
-M3 CONFIRMED  AllocateRaw size overflow check missing (very large sizes); details and reachability check held locally until
-   checked (no user-reachable path searched yet). Related: block_alloc alignment loop can shift to 0 for huge sizes.
+M3 handled separately, not tracked here.
 M4 PLAUSIBLE  deleting a converted early (boot) area credits ~8 MiB twice (unmap credits + ~VMAnonymousNoSwapCache);
    unknown whether an early area ever empties.
 M5 CONFIRMED, minor  _AllocateChunks waiters never re-check sFreeAreas -> spurious B_WOULD_BLOCK for DONT_WAIT callers
@@ -89,7 +88,7 @@ Q5 PLAUSIBLE  object_cache_reserve_internal waits on another thread's resize ent
 Q6 CONFIRMED (sibling of 379b718489)  HashedObjectCache::ReturnSlab -> _ResizeHashTableIfNeeded(flags) allocates the shrunk
    table with the free path's flags (usually 0) -> a free can wait for memory. Fix: flags | CACHE_DONT_WAIT_FOR_MEMORY
    (NULL already handled).
-Q7 = M3 (size wrap); Q8 memalign alignment loop overflow (latent). Nits = S5, S6, S8, S9 + check_cache_quota may exceed
+Q7 = M3; Q8 same. Nits = S5, S6, S8, S9 + check_cache_quota may exceed
    maximum by one slab (two resizers).
 Checked sound: slab counting after 0d6fe5d4b9, resize entries, depot magazine rules, lock order (except Q3), size tables,
    alignment with colouring, depot CPU count.
@@ -103,7 +102,7 @@ F2 S2+S3 maintainer failure flags + unlock before deferred delete (Slab.cpp only
 F3 M1+M2 _MapChunk/_FreeArea commit accounting (MemoryManager.cpp).
 F4 Q6 hash shrink must not wait on free (HashedObjectCache.cpp).
 F5 S7 depot counts - ask the user: port the two lines from air/OS ea7797773e (Ported-from) or leave to an air/OS import.
-Later/latent: M3 size wrap (reachability check first), S1/S11 module-deletion races, S5, S6, S8, S9, Q5, M4, M5.
+Later/latent: S1/S11 module-deletion races, S5, S6, S8, S9, Q5, M4, M5.
 
 ## Fixes written 2026-12-25 (each one commit on main dc576f1bff, pushed to Coldfirex/Source)
 F1 slab-maintenance-init  aab0f10a5b  Slab.cpp +5/-3   queue + condition constructed in slab_init()
