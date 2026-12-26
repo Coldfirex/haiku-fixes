@@ -831,7 +831,7 @@ Siblings that also store the result unchecked: btrfs, exfat, nfs4, iso9660, bfs_
 (bfs: only bfs_create_symlink, bfs-reset has it). iso9660, exfat, nfs4 and btrfs: perf-scaling, after the FAT change.
 
 ## ATA subsystem: full audit (user request, 2026-12-26)
-CLAIMED 2026-12-26 by nvmm-audit (alan-be); starts after the open slab items. No branch yet; findings will go to ata-audit/STATUS.
+CLAIMED 2026-12-26 by nvmm-audit (alan-be), STARTED 2026-12-26: findings in ata-audit/STATUS, fixes being drafted (branches ata-*, atapi-byte-count, local).
 Scope, in this order:
 1. bus_managers/ata (91 KB): every IDE and legacy SATA disk goes through it. First in the "little churn" table below.
 2. generic/ata_adapter (28 KB) and the busses/ata drivers: generic_ide_pci, legacy_sata, silicon_image_3112,
