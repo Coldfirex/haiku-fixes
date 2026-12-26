@@ -6,14 +6,11 @@ merged/ or submitted/README.md).
 CLAIM BEFORE CODING (user, 2026-12-22): before any fix or investigation, search this file and TODO.md, then add or update
 the entry here with the owner session and branch, push, and SendMessage every session. A claimed item: message its owner.
 
-## Three small fixes: loader symlinks, JSON writer, file copy (user request, 2026-12-26)
-Owner pr-watch. Tested on x86_64 and 32-bit, reviews done (submitted/<branch>/STATUS.md). #2228 and #2229 are ready for review; #2227 stays a draft until a run on real hardware (laptop, after 2026-12-27 evening).
+## runtime_loader: long symlinks (user request, 2026-12-26)
+Owner pr-watch. Tested on x86_64 and 32-bit, reviews done (submitted/<branch>/STATUS.md). #2227 stays a draft until a run on real hardware (laptop, after 2026-12-27 evening).
 - #2227 `runtime-loader-link-length`: runtime_loader try_open_executable(), length of symlink targets. air/OS fixed it on
   2026-12-06 (9abe7bbba43); port with credit. haiku/haiku and R5OS have the old code.
-- #2228 `json-writer-surrogates`: BJsonTextWriter writes characters above U+FFFF as surrogate pairs. Not in haiku, air/OS or
-  R5OS. Suggested in the review of #2029 (parser side, idumych), which doesn't touch the writer.
-- #2229 `copyengine-create-mode`: BCopyEngine creates files with their final access from the start. #2096 (idumych) changes the
-  same function; whichever merges second needs a small rebase.
+
 
 ## Fuzzing: BMessage, BArchivable, .hpkg/.hpkr readers and BFS images (started 2026-12-12)
 Targets 1 to 3 of the fuzzing plan (plan and the targets not started: TODO.md). All BMessage, BArchivable and hpkg fixes

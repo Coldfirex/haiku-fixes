@@ -376,3 +376,5 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | net-no-duplicate-address | [1808](https://github.com/RenkuOS/Source/pull/1808) | `b712b7f2` | network/stack: refuse a second copy of an interface address |
 | virtio-scsi-one-request | [1817](https://github.com/RenkuOS/Source/pull/1817) | `f26aa04d` | virtio_scsi: take one request at a time |
 | bfs-no-early-block-reuse | [1718](https://github.com/RenkuOS/Source/pull/1718) | `f0ec26a8` | bfs: make fsync() durable, and don't reuse freed blocks too early |
+| json-writer-surrogates | [2228](https://github.com/RenkuOS/Source/pull/2228) | `81e24efe` | JsonTextWriter: write characters above U+FFFF as surrogate pairs |
+| copyengine-create-mode | [2229](https://github.com/RenkuOS/Source/pull/2229) | `a455222c` | BCopyEngine: create files only readable by their owner |

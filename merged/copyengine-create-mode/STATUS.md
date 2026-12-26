@@ -4,3 +4,4 @@ Tests: CopyEngineModeTest without / with, x86_64 and x86_gcc2h (both compilers),
 Reviews: a first version removed the file when an attribute failed, which could lose a complete file in a package rollback; now only a failed data copy removes it. Last check: nothing left to fix.
 #2096 (idumych, open) changes the same function: whichever is merged second needs a small rebase; keep our create mode.
 DruSatori approved b2e812fc98 on 2026-12-26 (doesn't count for branch protection). Partial files: nothing on main relies on them (#1824 moves partial downloads).
+MERGED 2026-12-26 19:34Z.
