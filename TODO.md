@@ -197,3 +197,9 @@ set_normal_pstate() (src/add-ons/kernel/power/cpufreq/intel_pstates/intel_pstate
 and stores the capabilities it reads in sHWPLowest/sHWPHighest before building its request from them. On a CPU with
 fast and slow cores, a core can ask for another core's maximum until the next mode change. Fix: make them locals, as
 #1982 does for amd_pstates. Needs a hybrid Intel CPU to see an effect. Check #1982 and upstream first.
+
+## h2generic: adapters unplugged before their first open are never freed (found 2026-12-26 with #2212)
+device_removed() only marks the adapter as disconnected; kill_device() runs in device_free(), so an adapter that nobody
+opened keeps its memory and its slot. The table has 16 slots (MAX_BT_GENERIC_USB_DEVICES): after 16 such unplugs no new
+adapter should be accepted until the driver is unloaded. Seen in the test logs as "still present?" at unload; the full table was not tried.
+A fix must not race with an adapter that is open or being opened. Check #1775, #1938, #1981 and upstream first.

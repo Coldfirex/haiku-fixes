@@ -1,0 +1,63 @@
+From 40e47171e28bcab146618a760799f0d76b2772fe Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 26 Dec 2026 01:43:02 -0600
+Subject: [PATCH] h2generic: check what an adapter describes before using it
+
+device_added() trusted the endpoint count in an interface descriptor.
+An adapter that announces more endpoints than it describes made the loop
+read past the end of the endpoint array. One that announces endpoints
+but describes none, or announces more interfaces than it describes, made
+it follow a NULL pointer. Plugging in such an adapter could panic the
+kernel.
+
+Skip an interface without an active setting, and use the endpoint count
+of the USB stack, which only counts endpoints that were found.
+
+Also return an error when the endpoints that Bluetooth needs are
+missing. device_added() returned B_OK with a NULL cookie then. When that
+adapter was unplugged, device_removed() looked up a NULL device, and
+marked another adapter as disconnected that was plugged in but had not
+been opened yet.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/drivers/bluetooth/h2/h2generic/h2generic.cpp   | 8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/src/add-ons/kernel/drivers/bluetooth/h2/h2generic/h2generic.cpp b/src/add-ons/kernel/drivers/bluetooth/h2/h2generic/h2generic.cpp
+index b001fddb82..97dce782d3 100644
+--- a/src/add-ons/kernel/drivers/bluetooth/h2/h2generic/h2generic.cpp
++++ b/src/add-ons/kernel/drivers/bluetooth/h2/h2generic/h2generic.cpp
+@@ -249,7 +249,6 @@ device_added(usb_device dev, void** cookie)
+ 
+ 	status_t 	err = B_ERROR;
+ 	bt_usb_dev* new_bt_dev = spawn_device(dev);
+-	int e;
+ 
+ 	TRACE("%s: device_added(%p)\n", __func__, new_bt_dev);
+ 
+@@ -333,7 +332,11 @@ device_added(usb_device dev, void** cookie)
+ 	// Find endpoints that we need
+ 	for (size_t i = 0; i < config->interface_count; i++) {
+ 		uif = config->interface[i].active;
+-		for (e = 0; e < uif->descr->num_endpoints; e++) {
++		if (uif == NULL)
++			continue;
++
++		// the descriptor may announce more endpoints than it describes
++		for (size_t e = 0; e < uif->endpoint_count; e++) {
+ 
+ 			ep = &uif->endpoint[e];
+ 			switch (ep->descr->attributes & USB_ENDPOINT_ATTR_MASK) {
+@@ -376,6 +379,7 @@ device_added(usb_device dev, void** cookie)
+ 	if (!new_bt_dev->bulk_in_ep || !new_bt_dev->bulk_out_ep
+ 		|| !new_bt_dev->intr_in_ep) {
+ 		ERROR("%s: Minimal # endpoints for BT not found\n", __func__);
++		err = B_ERROR;
+ 		goto bail;
+ 	}
+ 
+-- 
+2.56.1.windows.2
+

@@ -718,11 +718,6 @@ back). Testing that commit on #2056 r2 first; port-or-own is the user's decision
 hang): check whether RenkuOS 94730af46f already covers it. Files: fat/bsd/kern/vfs_bio.c, bsd/sys/buf.h,
 kernel_interface.cpp (dev_bsd_node_uninit).
 
-## h2generic: attach checks (pr-watch, claimed 2026-12-25, branch h2generic-attach-checks)
-Three small fixes in device_added(): use the endpoints the USB stack parsed, skip interfaces without a setting, and
-return an error when the needed endpoints are missing. Not in upstream Haiku, air/OS or any open RenkuOS PR (checked
-#1775, #1938, #1981, #1987; #1938/#1981 change nearby lines). Needs an emulated USB device for the test (VM 110).
-
 ## bfs: checkfs misses shared blocks whose free is still pending (CLAIMED 2026-12-25, owner bfs-reset, branch bfs-check-pending-frees)
 Regression of #1718 (merged), found by nvmm-audit by reading. Files A and B own the same blocks (damaged volume); A is deleted and
 checkfs starts before the log is written: the blocks still look used when B is visited, so "missing" stays 0.

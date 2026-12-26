@@ -1,0 +1,250 @@
+01:30:33 up: BePC 0433ef4d
+hrev60072+3596 Dec 22 2026 12:1
+bin
+dev
+4db3b6653ac0c8003516ed21b8739290  /boot/system/add-ons/kernel/drivers/bin/h2generic
+tree a44e58706ac21b1ea3f1015a159bbb24d5d5d083
+jam exit 0
+generated/objects/haiku/x86_gcc2/release/add-ons/kernel/drivers/bluetooth/h2/h2generic/h2generic
+80823450874250dad5b6ecc3e132ee69  /boot/home/h2g/h2generic.fix
+00002df0 000005ee t _ZL12device_addedjPPv
+01:34:05 === STOCK driver
+h2generic
+54776 0xde8a4000 0xde8af000     0          0 /boot/system/add-ons/kernel/drivers/dev/bluetooth/h2/h2generic
+01:34:22 == stock / refused: devices before [0 ] plugged [0 ] unplugged []
+01:34:22    host side: 0.000 plugged in refused;0.589 set configuration 1;0.644 set interface 0 0;6.049 unplugging;
+h2generic: device_added: Minimal # endpoints for BT not found
+h2generic: device_removed: wasnt running?
+h2generic: uninit_driver: bluetooth/h2/h2generic/0 still present?
+h2generic: device_removed: Device not present in driver.
+01:34:22 stock / refused: machine still answers
+01:34:49 == stock / more: devices before [] plugged [] unplugged []
+01:34:50    host side: 0.000 plugged in more;0.900 set configuration 1;0.955 set interface 0 0;6.160 unplugging;
+PANIC: vm_page_fault: unhandled page fault in kernel space at 0xdeadbef2, ip 0x812cc0de
+ 5 81e1ebe0 (+  32) 800b7cb4   <kernel_x86> panic + 0x34
+ 9 81e1ed84 (+ 136) 812cc0de   </boot/system/add-ons/kernel/drivers/dev/bluetooth/h2/h2generic> device_added(uint32: [34m0x46[0m ([34m70[0m), void**: [34m0xdfff2e24[0m) + 0x2de
+12 81e1ee84 (+  80) 8151ed6a   <usb> Stack<[32m0x820c0540[0m>::InstallNotify(char const*: [34m0x812d1f2d[0m [36m"h2generic"[0m, usb_notify_hooks const*: [34m0x812d43c8[0m) + 0xaa
+13 81e1eea4 (+  32) 8151c708   <usb> install_notify(char const*: [34m0x812d1f2d[0m [36m"h2generic"[0m, usb_notify_hooks const*: [34m0x812d43c8[0m) + 0x28
+14 81e1eef4 (+  80) 812cc97c   </boot/system/add-ons/kernel/drivers/dev/bluetooth/h2/h2generic> init_driver + 0x15c
+01:35:11 stock / more: MACHINE DOWN
+PANIC: vm_page_fault: unhandled page fault in kernel space at 0xdeadbef2, ip 0x812cc0de
+
+Welcome to Kernel Debugging Land...
+revision: hrev60072+3596
+Thread 20 "usb explore" running on CPU 0
+stack trace for thread 20 "usb explore"
+    kernel stack: 0x81e1b000 to 0x81e1f000
+frame               caller     <image>:function + offset
+ 0 81e1eae4 (+  32) 8017596f   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 81e1eaf0 (+  12) 80163472   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 81e1eb20 (+  48) 800b6010   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 81e1eb70 (+  80) 800b75e7   <kernel_x86> kernel_debugger_loop(char const*: [34m0x0[0m [31m"<NULL>"[0m, char const*: [34m0x801f8700[0m [36m"¿Î·Å‹}àﬁ"[0m, char*: [34m0x81e1ebc0[0m, int32: [34m-2146731466[0m) + 0x1a7
+ 4 81e1ebc0 (+  80) 800b792f   <kernel_x86> kernel_debugger_internal(char const*: [34m0x0[0m [31m"<NULL>"[0m, char const*: [34m0xdeadbef2[0m [31m"<???>"[0m, char*: [34m0x81e1ebe0[0m, int32: [34m-2146730848[0m) + 0x5f
+ 5 81e1ebe0 (+  32) 800b7cb4   <kernel_x86> panic + 0x34
+ 6 81e1ec90 (+ 176) 80144413   <kernel_x86> vm_page_fault(uint32: [34m0xdeadbef2[0m, uint32: [34m0x812cc0de[0m, [34mfalse[0m, [34mfalse[0m, [34mfalse[0m, unsigned long*: [34m0x81e1ecd4[0m) + 0x2e3
+ 7 81e1ecf0 (+  96) 8017719f   <kernel_x86> x86_page_fault_exception + 0x13f
+ 8 81e1ecfc (+  12) 80166f8c   <kernel_x86> intr_bottom + 0x3c
+kernel iframe at 0x81e1ecfc (end = 0x81e1ed4c)
+ eax 0xed7081a0    ebx 0xecf16cc0     ecx 0xed7081b8  edx 0x3
+ esi 0xdf7a9400    edi 0xdeadbeef     ebp 0x81e1ed84  esp 0x81e1ed30
+ eip 0x812cc0de eflags 0x210206  
+ vector: 0xe, error code: 0x0
+ 9 81e1ed84 (+ 136) 812cc0de   </boot/system/add-ons/kernel/drivers/dev/bluetooth/h2/h2generic> device_added(uint32: [34m0x46[0m ([34m70[0m), void**: [34m0xdfff2e24[0m) + 0x2de
+10 81e1ede4 (+  96) 816275f8   <xhci> Device<[32m0xed1e16e8[0m>::ReportDevice(usb_support_descriptor*: [34m0xecf184c0[0m, uint32: [34m0x1[0m ([34m1[0m), usb_notify_hooks const*: [34m0x812d43c8[0m, usb_driver_cookie**: [34m0xe2e86438[0m, [34mtrue[0m, [34mtrue[0m) + 0x238
+11 81e1ee34 (+  80) 8162b0cd   <xhci> Hub<[32m0x82263800[0m>::ReportDevice(usb_support_descriptor*: [34m0xecf184c0[0m, uint32: [34m0x1[0m ([34m1[0m), usb_notify_hooks const*: [34m0x812d43c8[0m, usb_driver_cookie**: [34m0xe2e86438[0m, [34mtrue[0m, [34mtrue[0m) + 0x7d
+12 81e1ee84 (+  80) 8151ed6a   <usb> Stack<[32m0x820c0540[0m>::InstallNotify(char const*: [34m0x812d1f2d[0m [36m"h2generic"[0m, usb_notify_hooks const*: [34m0x812d43c8[0m) + 0xaa
+13 81e1eea4 (+  32) 8151c708   <usb> install_notify(char const*: [34m0x812d1f2d[0m [36m"h2generic"[0m, usb_notify_hooks const*: [34m0x812d43c8[0m) + 0x28
+14 81e1eef4 (+  80) 812cc97c   </boot/system/add-ons/kernel/drivers/dev/bluetooth/h2/h2generic> init_driver + 0x15c
+15 81e1ef24 (+  48) 800daab5   <kernel_x86> load_driver(_GLOBAL__N_1::legacy_driver*: [34m0x820c0574[0m) + 0xc5
+16 81e1ef54 (+  48) 800dbeb8   <kernel_x86> legacy_driver_rescan + 0x68
+17 81e1efa4 (+  80) 8151e99b   <usb> Stack<[32m0x820c0540[0m>::Explore() + 0x17b
+18 81e1efc4 (+  32) 8151ea91   <usb> Stack<[32m0x820c0540[0m>::ExploreThread(void*: NULL) + 0x21
+19 81e1efe4 (+  32) 8008dcf6   <kernel_x86> common_thread_entry(void*: [34m0x81e1eff0[0m) + 0x36
+kdebug> 
+01:35:33 up: BePC 0433ef4d
+h2generic
+16785 0xdde82000 0xdde8d000     0          0 /boot/system/add-ons/kernel/drivers/dev/bluetooth/h2/h2generic
+TEAM  363 (/boot/system/bin/grep h2generic):
+01:36:04 == stock / missing: devices before [0 ] plugged [] unplugged []
+01:36:05    host side: 0.000 plugged in missing;0.689 set configuration 1;0.744 set interface 0 0;6.149 unplugging;
+PANIC: vm_page_fault: unhandled page fault in kernel space at 0x0, ip 0xdde85134
+ 5 8186cd00 (+  32) 800b7cb4   <kernel_x86> panic + 0x34
+ 9 8186cea4 (+ 136) dde85134   </boot/system/add-ons/kernel/drivers/dev/bluetooth/h2/h2generic> device_added(uint32: [34m0x42[0m ([34m66[0m), void**: [34m0xdfbe2c84[0m) + 0x334
+01:36:26 stock / missing: MACHINE DOWN
+PANIC: vm_page_fault: unhandled page fault in kernel space at 0x0, ip 0xdde85134
+
+Welcome to Kernel Debugging Land...
+revision: hrev60072+3596
+Thread 20 "usb explore" running on CPU 1
+stack trace for thread 20 "usb explore"
+    kernel stack: 0x81869000 to 0x8186d000
+frame               caller     <image>:function + offset
+ 0 8186cc04 (+  32) 8017596f   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 8186cc10 (+  12) 80163472   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 8186cc40 (+  48) 800b6010   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 8186cc90 (+  80) 800b75e7   <kernel_x86> kernel_debugger_loop(char const*: [34m0x1[0m [31m"<???>"[0m, char const*: [34m0x801f8704[0m [36m"‡ÃÜÅ"[0m, char*: [34m0x8186cce0[0m, int32: [34m-2146731466[0m) + 0x1a7
+ 4 8186cce0 (+  80) 800b792f   <kernel_x86> kernel_debugger_internal(char const*: [34m0x1[0m [31m"<???>"[0m, char const*: [34m0xdfbd44c0[0m [36m"ÃàRÅ"[0m, char*: [34m0x8186cd00[0m, int32: [34m-2146730848[0m) + 0x5f
+ 5 8186cd00 (+  32) 800b7cb4   <kernel_x86> panic + 0x34
+ 6 8186cdb0 (+ 176) 80144413   <kernel_x86> vm_page_fault(uint32: [34m0x0[0m ([34m0[0m), uint32: [34m0xdde85134[0m, [34mfalse[0m, [34mfalse[0m, [34mfalse[0m, unsigned long*: [34m0x8186cdf4[0m) + 0x2e3
+ 7 8186ce10 (+  96) 8017719f   <kernel_x86> x86_page_fault_exception + 0x13f
+ 8 8186ce1c (+  12) 80166f8c   <kernel_x86> intr_bottom + 0x3c
+kernel iframe at 0x8186ce1c (end = 0x8186ce6c)
+ eax 0x2           ebx 0x0            ecx 0xdfbe4dc0  edx 0xdfbe4dd8
+ esi 0x8294d400    edi 0xdfbf9110     ebp 0x8186cea4  esp 0x8186ce50
+ eip 0xdde85134 eflags 0x10297   
+ vector: 0xe, error code: 0x0
+ 9 8186cea4 (+ 136) dde85134   </boot/system/add-ons/kernel/drivers/dev/bluetooth/h2/h2generic> device_added(uint32: [34m0x42[0m ([34m66[0m), void**: [34m0xdfbe2c84[0m) + 0x334
+10 8186cf04 (+  96) 816275f8   <xhci> Device<[32m0xdf263f80[0m>::ReportDevice(usb_support_descriptor*: [34m0xdfbe2b10[0m, uint32: [34m0x1[0m ([34m1[0m), usb_notify_hooks const*: [34m0xde178c30[0m, usb_driver_cookie**: [34m0xde178c38[0m, [34mtrue[0m, [34mfalse[0m) + 0x238
+11 8186cf54 (+  80) 8151e76f   <usb> Stack<[32m0x828c0540[0m>::NotifyDeviceChange(Device*: [34m0xdf263f80[0m, rescan_item**: [34m0x8186cf84[0m, [34mtrue[0m) + 0x5f
+12 8186cfa4 (+  80) 8151e938   <usb> Stack<[32m0x828c0540[0m>::Explore() + 0x118
+13 8186cfc4 (+  32) 8151ea91   <usb> Stack<[32m0x828c0540[0m>::ExploreThread(void*: NULL) + 0x21
+14 8186cfe4 (+  32) 8008dcf6   <kernel_x86> common_thread_entry(void*: [34m0x8186cff0[0m) + 0x36
+kdebug> 
+01:36:48 up: BePC 0433ef4d
+h2generic
+16781 0x8118d000 0x81198000     0          0 /boot/system/add-ons/kernel/drivers/dev/bluetooth/h2/h2generic
+01:37:19 == stock / noeps: devices before [0 ] plugged [] unplugged []
+01:37:20    host side: 0.000 plugged in noeps;0.569 set configuration 1;0.624 set interface 0 0;6.029 unplugging;
+PANIC: vm_page_fault: unhandled page fault in kernel space at 0x0, ip 0x811900dc
+ 5 8186cd00 (+  32) 800b7cb4   <kernel_x86> panic + 0x34
+ 9 8186cea4 (+ 136) 811900dc   </boot/system/add-ons/kernel/drivers/dev/bluetooth/h2/h2generic> device_added(uint32: [34m0x42[0m ([34m66[0m), void**: [34m0xdfaea604[0m) + 0x2dc
+01:37:41 stock / noeps: MACHINE DOWN
+PANIC: vm_page_fault: unhandled page fault in kernel space at 0x0, ip 0x811900dc
+
+Welcome to Kernel Debugging Land...
+revision: hrev60072+3596
+Thread 20 "usb explore" running on CPU 1
+stack trace for thread 20 "usb explore"
+    kernel stack: 0x81869000 to 0x8186d000
+frame               caller     <image>:function + offset
+ 0 8186cc04 (+  32) 8017596f   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 8186cc10 (+  12) 80163472   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 8186cc40 (+  48) 800b6010   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 8186cc90 (+  80) 800b75e7   <kernel_x86> kernel_debugger_loop(char const*: [34m0x1[0m [31m"<???>"[0m, char const*: [34m0x801f8704[0m [36m"‡ÃÜÅ"[0m, char*: [34m0x8186cce0[0m, int32: [34m-2146731466[0m) + 0x1a7
+ 4 8186cce0 (+  80) 800b792f   <kernel_x86> kernel_debugger_internal(char const*: [34m0x1[0m [31m"<???>"[0m, char const*: [34m0x4c4b40[0m [31m"<???>"[0m, char*: [34m0x8186cd00[0m, int32: [34m-2146730848[0m) + 0x5f
+ 5 8186cd00 (+  32) 800b7cb4   <kernel_x86> panic + 0x34
+ 6 8186cdb0 (+ 176) 80144413   <kernel_x86> vm_page_fault(uint32: [34m0x0[0m ([34m0[0m), uint32: [34m0x811900dc[0m, [34mfalse[0m, [34mfalse[0m, [34mfalse[0m, unsigned long*: [34m0x8186cdf4[0m) + 0x2e3
+ 7 8186ce10 (+  96) 8017719f   <kernel_x86> x86_page_fault_exception + 0x13f
+ 8 8186ce1c (+  12) 80166f8c   <kernel_x86> intr_bottom + 0x3c
+kernel iframe at 0x8186ce1c (end = 0x8186ce6c)
+ eax 0x0           ebx 0xdfaf76a8     ecx 0x0         edx 0x0
+ esi 0xdf4d1800    edi 0xdfaeb3f0     ebp 0x8186cea4  esp 0x8186ce50
+ eip 0x811900dc eflags 0x10206   
+ vector: 0xe, error code: 0x0
+ 9 8186cea4 (+ 136) 811900dc   </boot/system/add-ons/kernel/drivers/dev/bluetooth/h2/h2generic> device_added(uint32: [34m0x42[0m ([34m66[0m), void**: [34m0xdfaea604[0m) + 0x2dc
+10 8186cf04 (+  96) 816275f8   <xhci> Device<[32m0xdf4e5e70[0m>::ReportDevice(usb_support_descriptor*: [34m0xdfaeb530[0m, uint32: [34m0x1[0m ([34m1[0m), usb_notify_hooks const*: [34m0xde0615b0[0m, usb_driver_cookie**: [34m0xde0615b8[0m, [34mtrue[0m, [34mfalse[0m) + 0x238
+11 8186cf54 (+  80) 8151e76f   <usb> Stack<[32m0x828c0540[0m>::NotifyDeviceChange(Device*: [34m0xdf4e5e70[0m, rescan_item**: [34m0x8186cf84[0m, [34mtrue[0m) + 0x5f
+12 8186cfa4 (+  80) 8151e938   <usb> Stack<[32m0x828c0540[0m>::Explore() + 0x118
+13 8186cfc4 (+  32) 8151ea91   <usb> Stack<[32m0x828c0540[0m>::ExploreThread(void*: NULL) + 0x21
+14 8186cfe4 (+  32) 8008dcf6   <kernel_x86> common_thread_entry(void*: [34m0x8186cff0[0m) + 0x36
+kdebug> 
+01:38:02 up: BePC 0433ef4d
+h2generic
+16799 0xdde86000 0xdde91000     0          0 /boot/system/add-ons/kernel/drivers/dev/bluetooth/h2/h2generic
+TEAM  395 (/boot/system/bin/grep h2generic):
+01:38:07 === FIXED driver
+01:38:08 installed h2generic.fix32 80823450874250dad5b6ecc3e132ee69
+01:38:54 up: BePC 0433ef4d
+h2generic
+16767 0x8118f000 0x8119a000     0          0 /boot/system/non-packaged/add-ons/kernel/drivers/dev/bluetooth/h2/h2generic
+TEAM  399 (/boot/system/bin/grep h2generic):
+01:39:11 == fixed 1 / refused: devices before [0 ] plugged [0 ] unplugged [0 ]
+01:39:11    host side: 0.000 plugged in refused;0.522 set configuration 1;0.577 set interface 0 0;6.182 unplugging;
+h2generic: device_added: Minimal # endpoints for BT not found
+01:39:11 fixed 1 / refused: machine still answers
+01:39:23 == fixed 1 / more: devices before [0 ] plugged [0 1 ] unplugged [0 ]
+01:39:23    host side: 0.000 plugged in more;0.791 set configuration 1;0.845 set interface 0 0;6.051 unplugging;
+h2generic: device_added: Endpoints for BT SCO not found
+h2generic: device_removed: wasnt running?
+01:39:23 fixed 1 / more: machine still answers
+01:39:34 == fixed 1 / missing: devices before [0 ] plugged [0 2 ] unplugged [0 ]
+01:39:35    host side: 0.000 plugged in missing;1.166 set configuration 1;1.220 set interface 0 0;6.025 unplugging;
+h2generic: device_removed: wasnt running?
+01:39:35 fixed 1 / missing: machine still answers
+01:39:46 == fixed 1 / noeps: devices before [0 ] plugged [0 ] unplugged [0 ]
+01:39:47    host side: 0.000 plugged in noeps;0.526 set configuration 1;0.581 set interface 0 0;6.186 unplugging;
+h2generic: device_added: Minimal # endpoints for BT not found
+01:39:47 fixed 1 / noeps: machine still answers
+01:39:58 == fixed 1 / good: devices before [0 ] plugged [0 3 ] unplugged [0 ]
+01:39:59    host side: 0.000 plugged in good;0.893 set configuration 1;0.948 set interface 0 0;6.153 unplugging;
+h2generic: device_removed: wasnt running?
+01:39:59 fixed 1 / good: machine still answers
+01:40:10 == fixed 2 / refused: devices before [0 ] plugged [0 ] unplugged [0 ]
+01:40:11    host side: 0.000 plugged in refused;0.235 set configuration 1;0.290 set interface 0 0;6.095 unplugging;
+h2generic: device_added: Minimal # endpoints for BT not found
+01:40:11 fixed 2 / refused: machine still answers
+01:40:22 == fixed 2 / more: devices before [0 ] plugged [0 4 ] unplugged [0 ]
+01:40:23    host side: 0.000 plugged in more;0.494 set configuration 1;0.549 set interface 0 0;6.155 unplugging;
+h2generic: device_added: Endpoints for BT SCO not found
+h2generic: device_removed: wasnt running?
+01:40:23 fixed 2 / more: machine still answers
+01:40:34 == fixed 2 / missing: devices before [0 ] plugged [0 5 ] unplugged [0 ]
+01:40:35    host side: 0.000 plugged in missing;0.788 set configuration 1;0.842 set interface 0 0;6.047 unplugging;
+h2generic: device_removed: wasnt running?
+01:40:35 fixed 2 / missing: machine still answers
+01:40:46 == fixed 2 / noeps: devices before [0 ] plugged [0 ] unplugged [0 ]
+01:40:46    host side: 0.000 plugged in noeps;1.064 set configuration 1;1.120 set interface 0 0;6.126 unplugging;
+h2generic: device_added: Minimal # endpoints for BT not found
+01:40:47 fixed 2 / noeps: machine still answers
+01:40:58 == fixed 2 / good: devices before [0 ] plugged [0 6 ] unplugged [0 ]
+01:40:58    host side: 0.000 plugged in good;0.364 set configuration 1;0.418 set interface 0 0;6.024 unplugging;
+h2generic: device_removed: wasnt running?
+01:40:59 fixed 2 / good: machine still answers
+01:41:10 == fixed 3 / refused: devices before [0 ] plugged [0 ] unplugged [0 ]
+01:41:10    host side: 0.000 plugged in refused;0.663 set configuration 1;0.718 set interface 0 0;6.123 unplugging;
+h2generic: device_added: Minimal # endpoints for BT not found
+01:41:11 fixed 3 / refused: machine still answers
+01:41:22 == fixed 3 / more: devices before [0 ] plugged [0 7 ] unplugged [0 ]
+01:41:22    host side: 0.000 plugged in more;0.945 set configuration 1;1.002 set interface 0 0;6.006 unplugging;
+h2generic: device_added: Endpoints for BT SCO not found
+h2generic: device_removed: wasnt running?
+01:41:23 fixed 3 / more: machine still answers
+01:41:34 == fixed 3 / missing: devices before [0 ] plugged [0 8 ] unplugged [0 ]
+01:41:34    host side: 0.000 plugged in missing;0.236 set configuration 1;0.291 set interface 0 0;6.097 unplugging;
+h2generic: device_removed: wasnt running?
+01:41:35 fixed 3 / missing: machine still answers
+01:41:46 == fixed 3 / noeps: devices before [0 ] plugged [0 ] unplugged [0 ]
+01:41:46    host side: 0.000 plugged in noeps;0.513 set configuration 1;0.568 set interface 0 0;6.174 unplugging;
+h2generic: device_added: Minimal # endpoints for BT not found
+01:41:47 fixed 3 / noeps: machine still answers
+01:41:58 == fixed 3 / good: devices before [0 ] plugged [0 9 ] unplugged [0 ]
+01:41:59    host side: 0.000 plugged in good;0.771 set configuration 1;0.826 set interface 0 0;6.031 unplugging;
+h2generic: device_removed: wasnt running?
+01:41:59 fixed 3 / good: machine still answers
+after all unplugged: []
+ 01:42:01  up  0:03,  0 users,  load average: 0.07, 0.03, 0.00
+KERN: loaded driver /boot/system/add-ons/kernel/drivers/dev/bluetooth/h2/h2generic
+KERN: h2generic: device_added: Minimal # endpoints for BT not found
+KERN: h2generic: device_added: Endpoints for BT SCO not found
+KERN: h2generic: device_removed: wasnt running?
+KERN: h2generic: device_removed: wasnt running?
+KERN: h2generic: device_added: Minimal # endpoints for BT not found
+KERN: h2generic: device_removed: wasnt running?
+KERN: h2generic: device_added: Minimal # endpoints for BT not found
+KERN: h2generic: device_added: Endpoints for BT SCO not found
+KERN: h2generic: device_removed: wasnt running?
+KERN: h2generic: device_removed: wasnt running?
+KERN: h2generic: device_added: Minimal # endpoints for BT not found
+KERN: h2generic: device_removed: wasnt running?
+KERN: h2generic: device_added: Minimal # endpoints for BT not found
+KERN: h2generic: device_added: Endpoints for BT SCO not found
+KERN: h2generic: device_removed: wasnt running?
+KERN: h2generic: device_removed: wasnt running?
+KERN: h2generic: device_added: Minimal # endpoints for BT not found
+KERN: h2generic: device_removed: wasnt running?
+KERN: h2generic: device_removed: wasnt running?
+KERN: h2generic: uninit_driver: bluetooth/h2/h2generic/0 still present?
+KERN: h2generic: uninit_driver: bluetooth/h2/h2generic/1 still present?
+KERN: h2generic: uninit_driver: bluetooth/h2/h2generic/2 still present?
+KERN: h2generic: uninit_driver: bluetooth/h2/h2generic/3 still present?
+KERN: h2generic: uninit_driver: bluetooth/h2/h2generic/4 still present?
+KERN: h2generic: uninit_driver: bluetooth/h2/h2generic/5 still present?
+KERN: h2generic: uninit_driver: bluetooth/h2/h2generic/6 still present?
+KERN: h2generic: uninit_driver: bluetooth/h2/h2generic/7 still present?
+KERN: h2generic: uninit_driver: bluetooth/h2/h2generic/8 still present?
+KERN: h2generic: uninit_driver: bluetooth/h2/h2generic/9 still present?
+01:42:03 serial log 8196 lines
+boot: order=ide0
+status: stopped
+`-> current                                             You are here!
+01:42:11 === finished
