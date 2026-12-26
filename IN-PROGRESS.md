@@ -739,7 +739,14 @@ With the fix it says 128 not allocated, 0 could be freed; intact and clean too. 
 reduced once per file). Fixed in v2 = 50c3b4b888 (local): count computed signed, 0 when negative; repair condition now "UsedBlocks() != usedBlocks or missing != 0", which decides
 as main does today. NOT TESTED YET: shr.sh got a both-deleted case; in the queued VM 109 run, and a rerun (p, m) is queued on VM 108. The results above are for v1.
 Also found, already on main, from reading only, NOT part of this fix and not reproduced: a deleted but still open file that is closed during the check is freed by the checking
-thread (FileSystemVisitor holds the last reference -> bfs_remove_vnode()) after its blocks were marked; a repair then leaks them until the next repair. Asked nvmm-audit if #2049 covers it.
+thread (FileSystemVisitor holds the last reference -> bfs_remove_vnode()) after its blocks were marked; a repair then leaks them until the next repair. #2049 does not cover it: claimed below.
+
+## bfs: checkfs repair leaks a deleted file that is closed during the check (CLAIMED 2026-12-25, owner bfs-reset, branch bfs-check-closed-removed, starts after #2073)
+Already on main; found by review from reading only, not reproduced. A file is deleted but still open when checkfs starts, and is closed during the check. FileSystemVisitor then
+holds the last reference, so bfs_remove_vnode() runs in the checking thread (which owns the journal and allocator locks) and frees blocks already marked in the check bitmap.
+Effect: a check-only run counts wrong; a repair writes the blocks back as used, so they leak until the next repair. No lost data. #2049 does not cover it (tracks allocations only).
+Careful: a freed run can also belong to another visited file on a damaged volume, so its bits cannot simply be cleared. Idea: keep the reference until the check ends.
+First step: reproduce it (close the file while checkfs visits a large volume).
 
 ## vfs: low memory deadlock, the vnode table is resized with a waiting malloc() under sVnodeLock (found 2026-12-25, owner perf-scaling, branch vnode-table-no-wait)
 VM 108 (x86_64) froze for good under stress-ng vm 60% + FAT revio/hdd/dentry, main bac79fed01 + #2056 r1. KDL: the low resource
