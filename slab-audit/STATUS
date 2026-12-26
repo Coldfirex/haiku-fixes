@@ -47,3 +47,23 @@ S10 PLAUSIBLE, unproven  _AllocateChunks waits on an allocation entry possibly o
 S11 CONFIRMED (same class as S1)  delete_object_cache() returns while the low-memory handler may still be in the owner's
    reclaimer (no lock held) and defers the real delete (destructors with the owner's cookie) to another thread -> a module
    that unloads right after delete_object_cache() during a low-memory pass can fault.
+
+## renkuos-code-reviewer agent on MemoryManager.cpp - verified by me
+M1 CONFIRMED, KDEBUG panic (upgrades S4)  _MapChunk(): reserveAdditionalMemory is a PAGE COUNT (pagesNeededToMap), added to
+   bytes; on the DONT_WAIT page-reservation failure it calls vm_unreserve_memory(20480 + 6), and vm.cpp:4916 has
+   ASSERT((amount % B_PAGE_SIZE) == 0) -> panic on KDEBUG kernels. Path: object_cache_alloc(DONT_WAIT) -> CreateSlab ->
+   MemoryManager::Allocate -> _AllocateChunks -> _AllocateArea -> _MapChunk, with no free area/chunk, memory reserve OK and
+   vm_page_try_reserve_pages failing (FreeBSD-compat M_NOWAIT/mbufs, SCSI, IOSchedulerSimple use DONT_WAIT).
+M2 CONFIRMED  area commit unbalanced over its life (create reserves kAreaAdminSize only; _FreeArea unreserves the page-table
+   amount; admin pages never returned). Net per cycle: x86_64 +4 KiB credited, LA57 +8, PAE +4, x86 non-PAE 4 KiB leaked.
+   Fix with M1: reserve/unreserve size + pages*B_PAGE_SIZE, and reserved_memory_for_mapping includes kAreaAdminSize.
+M3 CONFIRMED  AllocateRaw size overflow check missing (very large sizes); details and reachability check held locally until
+   checked (no user-reachable path searched yet). Related: block_alloc alignment loop can shift to 0 for huge sizes.
+M4 PLAUSIBLE  deleting a converted early (boot) area credits ~8 MiB twice (unmap credits + ~VMAnonymousNoSwapCache);
+   unknown whether an early area ever empties.
+M5 CONFIRMED, minor  _AllocateChunks waiters never re-check sFreeAreas -> spurious B_WOULD_BLOCK for DONT_WAIT callers
+   while a reserve area exists. (Agent checked S10's self-wait: nested allocations in vm_create_null_area use
+   DONT_LOCK_KERNEL_SPACE and return before the wait loop -> S10 DISMISSED.)
+Nits: VIP flag dropped for >512 KiB raw allocations; FreeRawOrReturnCache DONT_LOCK panic also for cache blocks (= S9);
+   DEBUG_HEAPS Init ignores _AllocateArea failure; KDL slab_areas total wraps uint32 at >=512 areas.
+Checked sound by the agent: sLock drop/retake paths, condition variable waits, lock order, chunk bookkeeping.
