@@ -169,3 +169,22 @@ Running: dgn-108 / dgn-109, TEST ONLY FAT with vn_fsync_buf() a no-op (f82c7101b
 possible) vs #2056 r2, 60% pressure, 8 x 6 min each. If the no-op has failures too, the bug is older FAT code
 exposed by surviving the load; if only #2056 does, the write back itself corrupts (look at file_cache_sync vs
 v_resizing / the new-cluster anonymous buffers).
+
+## No-write-back test (dgn, 2026-12-25): the wrong data is NOT caused by #2056
+TEST ONLY FAT whose vn_fsync_buf() does nothing (f82c7101bb), 8 x 6 min, vm 60%, same FAT load:
+| VM | parts with a graycode failure | values read back |
+|---|---|---|
+| 108 x86_64 | 4 of 8 (3, 5, 7, 8) | c7c6c5c4c3c2c1c0, 0, 1f1e1d1c1b1a1918, b7b6b5b4b3b2b1b0 |
+| 109 32-bit | 3 of 8 (2, 4, 5) | 0, 0, 4f4e4d4c4b4a4948 |
+So the write back of #2056 is not needed for the failure: an older bug. Values are zeros or counting byte patterns,
+which look like another stressor's data (not yet traced to one). Stock FAT at 60% can't be tested (panics); at 30%
+it had 0 in 4 parts. To do: own claim + investigation (new clusters / stale blocks; try #1772, zero-fill of old data).
+
+## OPEN: #2056 r2 (451b8e5654) x86_64 stopped answering ssh
+dgn-108 second half (kernel 5bcbd12f, fat 8534c4a8), start 20:19:59: all of the first 5 one-minute ssh polls failed
+("Connection timed out during banner exchange": TCP answers, sshd does not). The script called it a hang and rolled
+back, so no registers or KDL state. Serial: no panic, no KDL; last lines "low resource pages: critical -> note" and
+repeats. Could be a real hang or memory starvation; NOT proven either way. First x86_64 run of r2; r1 passed 8 parts
+of this load on x86_64 (dgc-108) and r2 passed 4 parts at 30% on 32-bit. r2 32-bit at 60% is running (dgn-109).
+Before pushing r2 / un-drafting: rerun r2 AND r1 on VM 108 under the same conditions, and on missed polls capture
+ping, registers and KDL thread/stack state before any rollback. Serial log kept locally.
