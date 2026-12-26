@@ -801,6 +801,10 @@ Effect: a check-only run counts wrong; a repair writes the blocks back as used, 
 Careful: a freed run can also belong to another visited file on a damaged volume, so its bits cannot simply be cleared. Idea: keep the reference until the check ends.
 First step: reproduce it (close the file while checkfs visits a large volume).
 
+## bfs: a second checkfs skips the bitmap repair after a failed bitmap write (CLAIMED 2026-12-26, owner bfs-reset, branch bfs-check-bitmap-write-fail)
+Already on main; found by review from reading only, not reproduced. A repair sets SuperBlock().used_blocks before it writes the bitmap. If that write fails and no block is missing, a second checkfs on the same mount sees
+matching counts and does not repair the bitmap. Related: #2049, #2090, #2226 (same function; whichever merges later is rebased). First step: reproduce with a forced write error.
+
 ## vfs: low memory deadlock, the vnode table is resized with a waiting malloc() under sVnodeLock (found 2026-12-25, owner perf-scaling, branch vnode-table-no-wait)
 VM 108 (x86_64) froze for good under stress-ng vm 60% + FAT revio/hdd/dentry, main bac79fed01 + #2056 r1. KDL: the low resource
 manager (12) holds sVnodeLock (write) in free_vnode() -> sVnodeTable->Remove() -> BOpenHashTable::_Resize() -> malloc(), which
