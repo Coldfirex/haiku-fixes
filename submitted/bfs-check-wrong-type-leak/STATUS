@@ -85,3 +85,11 @@ PUSHED r2 with lease (93b97d266b -> be95dad957), title + body updated, reply iss
   NEW with #1718 on main (found by reading, not reproduced yet): the bitmap repair frees blocks without Free(), so they get no busy runs; the log can still hold the old copy of the inode this check removed, and a replay after a crash would write it over new file data. Fix: _EmptyLog() before the bitmap is written (FlushLogAndBlocks(true) until Journal::IsEmpty(), as Volume::Grow()), and no bitmap repair when it fails; _FlushLog(true, true) keeps the error of a failed log write.
   code-reviewer on the first version (256fd79cbe): confirmed the problem, no deadlock found; its two findings (ignored flush error, blocks still on their way to disk) are fixed in c8b3ea5a7a; re-check running.
   TESTS QUEUED on VM 108 + 109 (jwt4.sh): rt.sh as for r3, and new cr.sh (repair, fill the volume, fsync, copy the image as a power cut, replay the log of the copy, compare) on r4 and r4n (r4 without the emptied log).
+2026-12-25 r4 follow-up: a second commit (Unlock in FlushLogAndLockJournal()) was added and dropped again, #1855 already has that fix; r4 stays the one commit c8b3ea5a7a. code-reviewer re-check of c8b3ea5a7a: no blockers, no deadlock found.
+2026-12-25 23:35 r4 PASSED ON VM 108 (x86_64), evidence/vm108-r4-2026-12-25. 6 bfs variants built from one tree, md5 of each checked after the reboot. VM 109 (32-bit) still queued: r4 not pushed before that passes.
+  - rt.sh r4 noreq2 + req2: open case 0 of 157 new files changed, probe silent, checkfs rc 0 every pass, 0 not allocated / 0 already set. Left for the next checkfs: file/attr/dir 0/5/129 (as r3). main: probe fires in all 4 cases, left 129/134/131.
+  - cr.sh, 6 trials each, 24 damaged files, 170 files written and fsynced after the repair, log of the copy replayed:
+      r4   0 of 6 trials with changed files        g4   (r4 on #2049 + #2090) 0 of 6
+      r4n  5 of 6 (3, 0, 3, 3, 1, 3 files changed)  g4n  (r4n on #2049 + #2090) 4 of 6 (0, 3, 3, 3, 3, 0)
+    r4n/g4n are TEST ONLY: FlushLog() in place of _EmptyLog(). The original image had 0 changed in every trial. So the stale log copy found by reading is real, and _EmptyLog() is needed. #2090 (older patch) did not make it happen more often: no reason to change the order #2049, #2090, #2073.
+  - g4/g4n used an older #2090 patch, not its current head.
