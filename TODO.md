@@ -191,3 +191,9 @@ Suggested angles:
   CPU and I/O scheduler, is claimed by nvmm-audit, hf sched-audit; slab is still open.)
 - kits/app and registrar: hangs and shutdown problems (#1362, #1433 were registrar hangs).
 Caveat: few changes may mean stable, not neglected. kernel/cache (12.8) left out, it is being worked on.
+
+## intel_pstates: HWP limits in globals that all CPUs write at once (found 2026-12-25, reading only)
+set_normal_pstate() (src/add-ons/kernel/power/cpufreq/intel_pstates/intel_pstates.cpp:390-402) runs on all CPUs at once
+and stores the capabilities it reads in sHWPLowest/sHWPHighest before building its request from them. On a CPU with
+fast and slow cores, a core can ask for another core's maximum until the next mode change. Fix: make them locals, as
+#1982 does for amd_pstates. Needs a hybrid Intel CPU to see an effect. Check #1982 and upstream first.
