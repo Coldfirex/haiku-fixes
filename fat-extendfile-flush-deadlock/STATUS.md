@@ -188,3 +188,7 @@ repeats. Could be a real hang or memory starvation; NOT proven either way. First
 of this load on x86_64 (dgc-108) and r2 passed 4 parts at 30% on 32-bit. r2 32-bit at 60% is running (dgn-109).
 Before pushing r2 / un-drafting: rerun r2 AND r1 on VM 108 under the same conditions, and on missed polls capture
 ping, registers and KDL thread/stack state before any rollback. Serial log kept locally.
+- dgn-109 second half, r2 32-bit at 60% (2026-12-25): ran all 8 parts (48 min), no hang, no panic; graycode failures in
+  5 of 8 parts (no-write-back FAT: 3 of 8 on the same VM; too few runs to call that a difference). revio failures =
+  the known ftruncate EINTR (kernel without truncate-no-eintr). VM 109 rolled back to stock.
+- NEXT: r1 vs r2 on VM 108 x86_64 (stock 3596, held until Sat 2026-12-26 20:00), with state capture on missed polls.
