@@ -11,3 +11,13 @@ bfs (truncate() trims a file nobody has open). Diagnosis: IN-PROGRESS.md. Haiku,
 - To check (bfs-reset): undertaker waiting for the journal during unmount; write_stat() trim against an open() of the same file.
 ## Tests
 jdl-108.sh (VM 108, x86_64): base = main + vnode-table-no-wait + #2183, fix = + these 3 commits, 2 runs each of 40 rounds. Queued.
+
+## First pair on VM 108 (x86_64, jdl-108.sh, 2026-12-26 08:27 to 09:50): freeze NOT reproduced
+40 rounds each: growing writes, thousands of files grown with truncate(), directories, and stress-ng taking all memory but 40 MB.
+| build | rounds | freeze | failed disk I/O | checkfs -c /boot after |
+|---|---|---|---|---|
+| without the fix (kernel f8e2efed, bfs 9f6f2c1f) | 40 | no | 0 | exit 0, 0 not allocated, 0 already set |
+| with the fix (kernel d1536f4c, bfs 6401bce7) | 40 | no | 0 | exit 0, 0 not allocated, 0 already set |
+This shows no harm from the fix, but does not prove it: the build without the fix did not freeze either. The only freeze so far is
+the one on the laptop (seen in KDL). Second pair running. Next: jdf-108.sh, the same A/B with a test-only change in both builds that
+makes a growing write hold the journal under low memory until bfs_put_vnode() wants to trim a node.
