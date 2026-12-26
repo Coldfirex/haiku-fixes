@@ -207,3 +207,8 @@ requests don't either (maintenance_pending is set). Haiku, air/OS and R5OS: same
 - 2026-12-26 #2224 reviews done (now 25be516d0a, commit message only: page mapping caches need #2181 first): code is fine; renkuos-code-reviewer
   and /code-review both: a refill that fails right after the pass strands the cache for good on main; fixed by #2182, so #2182 goes first.
   t454 (VM 110) tests that: failed refills with #2224 alone, and with all six slab fixes in one kernel.
+- 2026-12-26 t454 (VM 110 x86_64, refill forced to fail right after a low memory pass, 6 rounds; kernels 51689e96 = main + #2224 only,
+  964bf3a1 = main + #2181 #2182 #2183 #2184 #2223 #2224): #2224 alone: cache stuck, reserve never filled, 6 of 6. All six: filled 6 of 6.
+  So #2182 goes before #2224. The six merge without conflicts. 0 PANIC.
+  OPEN: with all six, "pending" still read 1 in 5 of 6 rounds (probably the test, which read it right after its own request), and
+  slabstress was slower (2.45/1.52/1.69/1.35 M against 3.59/2.11/3.06/1.59 M). t455 repeats it with a corrected test and 8 speed runs per kernel.
