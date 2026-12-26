@@ -202,3 +202,8 @@ requests don't either (maintenance_pending is set). Haiku, air/OS and R5OS: same
   the reserve is there: without 4.0/16.9/>20/4.0/16.5/>20 s, with 0-1 ms 6 of 6. slabstress 0 unexpected errors, speeds vary too much
   between runs to compare. 0 PANIC. Rolled back clean.
 - Queued: t452 (VM 109, 32-bit), t453 (laptop). Reviews running.
+- 2026-12-26 t450 (laptop, #2223 8dd25f08dd + self test, kernel 9d273dc5; stock 3596 restored): 81 caches, 81 visits 3 of 3; 3000 passes
+  with churn end, 0 caches left; 29 min load, 331.8 M operations, 0 unexpected errors, 0 PANIC; never low on memory by itself. CI green.
+- 2026-12-26 #2224 reviews done (now 25be516d0a, commit message only: page mapping caches need #2181 first): code is fine; renkuos-code-reviewer
+  and /code-review both: a refill that fails right after the pass strands the cache for good on main; fixed by #2182, so #2182 goes first.
+  t454 (VM 110) tests that: failed refills with #2224 alone, and with all six slab fixes in one kernel.
