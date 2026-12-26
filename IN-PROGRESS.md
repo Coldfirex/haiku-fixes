@@ -875,7 +875,7 @@ One commit per file system; exfat waits for #1309. Written, tests next. Details:
 
 ## block_cache: resize the hash tables without waiting for memory (claimed 2026-12-26 by perf-scaling, started, branch block-cache-hash-no-wait)
 The low resource manager waits for memory under cache->lock when it shrinks the block hash table. Uses the allocator idea of #2232; goes after
-#2183 and #2232. Written, build check running. Details: block-cache-hash-no-wait/STATUS.md.
+#2183 and #2232. Written, compiles on x86_64. Details: block-cache-hash-no-wait/STATUS.md.
 
 ## VM: old data instead of zeros after fork(), shrink and regrow of an area; calloc() can be affected (owner nvmm-audit, branch vm-regrow-after-fork)
 CLAIMED 2026-12-26 by nvmm-audit (alan-be), found by reading, NOT reproduced yet. After fork() a writable area gets a new cache on top of the shared one.
