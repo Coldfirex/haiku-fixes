@@ -24,3 +24,15 @@ Checked first: RenkuOS open+merged PRs, air/OS, R5OS: no AbortRequest work; haik
   volume under write load to get owners with several aborted requests, IOABORT-MULTI marks them), kernel.inject = injection
   only (expected: endless loop, disk stall).
 - 32-bit VM 109: pending (VM booked by perf-scaling).
+
+## Outcome 2026-12-25 ~19:10: CLOSED (user decision "Close, defer")
+- Re-review of v2 (renkuos-code-reviewer): no blockers; finding 1 fixed; leak = should-fix, not a blocker under the narrowed
+  claim; nit on the _FinishAbortedRequests() comment. It found that #1906's description announces a follow-up for exactly
+  this bug: jasonkfirth/Source pr/io-scheduler 6a12a7b113 "device_manager: Complete failed I/O requests once" (preparation
+  failures through the normal completion path, host tests, real hardware), to be submitted after #1906 merges.
+- My duplicate check missed it: searched PR titles + forks, not PR descriptions of related open PRs. Lesson recorded.
+- t427: test kernel did not compile (IORequestChunk::SetStatus() is protected; v2 was never built) -> rollback clean,
+  scratch disk freed. Not pursued further.
+- Closing comment posted (issuecomment-8081009582, approved), PR closed. Points the follow-up's review at the
+  two-aborted-requests-of-one-owner double free. Fork branch Coldfirex:io-abort-request kept.
+- Audit finding I1 stands; fix owner: jasonkfirth's follow-up. Watch #1906 / the follow-up (pr-watch relays).
