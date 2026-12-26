@@ -234,3 +234,7 @@ HEAP_DONT_LOCK_KERNEL_SPACE under it), needs a slab for the same cache and waits
 MemoryManager::_AllocateChunks() returns B_WOULD_BLOCK in that case, the cache layer does not. Haiku, air/OS, R5OS: same. No open PR.
 S11 downgraded to LATENT: the only in-tree cache with callbacks is "threads", which is never deleted.
 Draft PR #2233 (5af2f05595d on main c639abb951, 2026-12-26): with CACHE_DONT_LOCK_KERNEL_SPACE add the slabs without waiting; own list per cache for re-entry. Tests: t457 (VM 110, self test with the real lock) queued; 32-bit and laptop to do.
+- 2026-12-26 renkuos-code-reviewer on #2233 (5af2f05595d): the slab change is right, the deadlock is real from real callers; 1 blocker: lock holders
+  that don't pass the flag (VMKernelAddressSpace::DeleteArea ignores it, VMCache deletion, x86 memory type ranges). Fixed in a second commit;
+  now b0f28b28821 + 259b24677d4. Known and left: tracking builds (SLAB_ALLOCATION_TRACKING, off by default) allocate with the cache locked.
+  Not checked: every caller, other architectures. /code-review and ponytail still to do.
