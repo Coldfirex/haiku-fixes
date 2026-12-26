@@ -150,3 +150,11 @@ NOT shown: (1) no "low resource" line in the serial log of either kernel, so the
 low-memory half is untested; (2) no failed resize -> F2's failure path not run; (3) no area deletion on probe -> F3's
 _FreeArea half not exercised there. The ops totals differ between the kernels, but it was one run each: no speed claim.
 Next: t432 (VM 110) and t433 (VM 109, 32-bit): final heads, 90% hog, counts low resource changes and skipped caches.
+
+## Draft PRs opened 2026-12-25: F1 #2181, F2 #2182, F3 #2183, F4 #2184 (independent; perf-scaling's #2180 goes after them)
+dupcheck.ps1 on all four: nothing from other authors (it leaves out our own drafts by design; #2180 shares MemoryManager.cpp
+with #2183, order agreed).
+t432 (running), final heads, probe kernel (stock + dprintf) with a 90% hog: the low-memory handler made 2 passes and skipped
+all 4 "page mappings" caches in both => F1's low-memory half shown on stock. The fixed kernel (b7f4f967) boots, 11 maintainer
+runs per page-mapping cache at boot; its low-memory result is pending.
+Before ready: t432 + t433 (32-bit) results into the PR texts, renkuos-pr-review skill on each.
