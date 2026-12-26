@@ -192,3 +192,13 @@ same loop, no fix anywhere (checked 2026-12-26). Merges cleanly with #2181 and #
   74 visits 3 of 3. 3000 passes with 3 threads creating and deleting caches: end on both kernels, 0 caches left (the bug was not hit by
   chance). slabstress: 0 unexpected errors, no slowdown seen. 0 PANIC. Rolled back clean.
 - Queued: t448 (VM 109, 32-bit), t449 + t450 (laptop kernel build, laptop run). Reviews running.
+- 2026-12-26 #2223 reviews done: renkuos-code-reviewer no blockers (found F6 below, on main already), /code-review high no findings,
+  ponytail audit and renkuos-pr-review no blockers.
+
+## F6 slab-lowmem-wakeup (draft PR #2224, 1fb1536572 on main c639abb951)
+object_cache_low_memory() queues a cache whose reserve was asked for during the pass, but did not wake the maintainer thread. Later
+requests don't either (maintenance_pending is set). Haiku, air/OS and R5OS: same, no fix. Merges cleanly with #2181, #2182, #2223.
+- 2026-12-26 t451 (VM 110 x86_64, main +- the fix, both with a TEST ONLY self test; kernels 75f86183 without, b9bba76c with): time until
+  the reserve is there: without 4.0/16.9/>20/4.0/16.5/>20 s, with 0-1 ms 6 of 6. slabstress 0 unexpected errors, speeds vary too much
+  between runs to compare. 0 PANIC. Rolled back clean.
+- Queued: t452 (VM 109, 32-bit), t453 (laptop). Reviews running.
