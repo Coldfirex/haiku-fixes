@@ -26,7 +26,18 @@ decay daemon) not taken (separate feature).
   8 KiB, KERNEL_TOP no overflow, stores_buffer size/alignment/destroy correct, gcc2 constructs have precedents.
   Note fixed: commit message said "64 instead of 16 bytes per processor" (64-bit only; 8 on 32-bit, plus padding).
 - /code-review medium: no important findings.
-- ponytail audit: see below.
+- ponytail audit (2026-12-25):
+  Bugs: none found beyond the reviewers' (none).
+  Risk: core allocator, every kernel allocation; a mistake fails boot or corrupts memory. One commit, reverts cleanly
+  (no ABI, no on-disk state).
+  Scale: the point of it. Cost: per depot 64 B x CPUs (+ up to a cache line) instead of 16 B; 43 cache create sites
+  in src, so ~43 x 64 CPUs x 64 B = ~176 KiB worst case on a 64-CPU box; bitmap 16 KiB BSS on x86_64.
+  Untested so far: KDEBUG_LEVEL 2 (the default config, PARANOID_KERNEL_FREE: obtain/store FIFO variant and
+  object_depot_contains_object() on every free, which now takes ALL store spinlocks + inner with interrupts off;
+  before it took the depot rw_lock for WRITE on every free, so still cheaper) is what the running build uses; the
+  non-paranoid path (KDEBUG_LEVEL < 2, release builds) needs its own build + run. Also 32-bit, >8 CPUs.
+  Slow: nothing new on hot paths; make_empty takes N spinlocks one at a time (rare).
+  Lean: verbatim port, no extra code.
 
 ## Tests
 - VBox (2 vCPUs): build + first boot + sdpbench + 10 min low-memory mix, base vs port: running (sdp-vbox.sh).
