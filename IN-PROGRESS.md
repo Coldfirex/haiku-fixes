@@ -846,3 +846,11 @@ free_unused_vnodes() -> bfs_put_vnode() -> Transaction::Start() for TrimPrealloc
 does not start either. Not from the two changes in that kernel: neither touches this code.
 Idea: bfs_put_vnode() only tries the journal lock and leaves the preallocated blocks for the next time, as it does while checkfs runs.
 Before writing it: check air/OS, R5OS and Haiku; repro on a VM first.
+
+## Disk I/O fails with "Out of memory" under low memory (found 2026-12-26, CLAIMED by perf-scaling (4b00da), branch wired-range-low-memory)
+Laptop syslog, low memory run of 07:09: "nvme_disk: failed to lock memory: Out of memory", then "could not read block ...: I/O error",
+"could not read inode", and ls prints "General system error". lock_memory_etc() allocates its VMAreaWiredRange for a kernel buffer with
+HEAP_DONT_WAIT_FOR_MEMORY at normal priority; with few free pages that fails, and with it the whole read or write. Same code for every
+disk driver (IOSchedulerSimple, nvme, IOCache, scsi), so block cache and BFS log writes can fail this way too. Not in this run: seen for
+reads only. Same code in Haiku, air/OS and R5OS; no PR found. Idea: VIP priority for that allocation, maybe a reserve. To check: what a
+failed log write does to the volume. Separate, small: BPlusTree::_SeekDown() returns B_ERROR for any failed block read.
