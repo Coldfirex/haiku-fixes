@@ -688,3 +688,9 @@ debug.cpp:875 sCPUsTrapped count; invoke_smp_msg() with haltCPU NULL; x2APIC ICR
 ## Audit of the kernel slab allocator (user request, 2026-12-25)
 CLAIMED 2026-12-25 by nvmm-audit (alan-be). Correctness audit of src/system/kernel/slab (object caches, depot, MemoryManager,
 malloc front end). Plan and findings: slab-audit/STATUS. Performance/scaling of slab (TODO) stays separate.
+Fixes CLAIMED 2026-12-25 by nvmm-audit (branches in my worktrees, drafts once code exists):
+- F1 slab-maintenance-init: maintenance queue re-constructed after vm_init queued the page mapping caches (Slab.cpp).
+- F2 slab-maintainer-flags: failed resize leaves cache flags set; low-memory handler deletes under sMaintenanceLock.
+- F3 slab-area-commit: _MapChunk/_FreeArea commit accounting (page count added to bytes, KDEBUG assert).
+- F4 slab-hash-shrink-nowait: hashed cache table shrink waits for memory on the free path.
+- Not claimed: depot full/empty counts (fixed in air/OS ea7797773e; awaiting user decision).
