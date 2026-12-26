@@ -753,6 +753,12 @@ the repair marks them used. In case R the output file of checkfs, on the same fu
 and #2090, which only cover allocations after the repair. Not reproduced: the same through SetName() in the check itself. Any volume with missing blocks, not only shared ones. Possible fix:
 no allocation by the checking thread until the bitmap is written back, or only from blocks known to be free. Not claimed.
 
+## bfs: panic when a long symlink is created without memory for its file cache (CLAIMED 2026-12-26, owner bfs-reset, branch bfs-symlink-null-cache)
+Seen by perf-scaling next to their FAT fix (fat-null-file-cache), confirmed by reading, not reproduced. bfs_create_symlink() gives a link with a long target (SHORT_SYMLINK_NAME_LENGTH and up) a file cache and a file map
+and checks neither. When file_cache_create() returns NULL, WriteAt() -> file_cache_write(NULL) reads ref->disabled_count: kernel panic. Fix: B_NO_MEMORY when either is NULL, before
+the write; the error path after it is the one a failed write already takes. The other callers are fine: Inode::Create() checks, and InitCheck() covers the Inode constructor.
+TODO first: check upstream Haiku, air/OS and R5OS; test with a forced failure (TEST ONLY build), 64 and 32-bit.
+
 ## bfs: checkfs repair leaks a deleted file that is closed during the check (CLAIMED 2026-12-25, owner bfs-reset, branch bfs-check-closed-removed, starts after #2073)
 Already on main; found by review from reading only, not reproduced. A file is deleted but still open when checkfs starts, and is closed during the check. FileSystemVisitor then
 holds the last reference, so bfs_remove_vnode() runs in the checking thread (which owns the journal and allocator locks) and frees blocks already marked in the check bitmap.
