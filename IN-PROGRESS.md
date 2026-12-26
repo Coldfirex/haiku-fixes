@@ -732,3 +732,11 @@ huge number, the repair condition is true, and B's blocks are written back as us
 Do NOT make the clamp signed without this fix: that alone would skip the repair and leave B's blocks free.
 Fix (local 3834bb06e7): write the log in StartBitmapPass() before the first inode. Test (shr.sh) on main and fix queued on VM 108 + 109,
 not run yet; compare the checkfs output, not only "xl_b intact". Own PR.
+
+## vfs: low memory deadlock, the vnode table is resized with a waiting malloc() under sVnodeLock (found 2026-12-25, owner perf-scaling, branch vnode-table-no-wait)
+VM 108 (x86_64) froze for good under stress-ng vm 60% + FAT revio/hdd/dentry, main bac79fed01 + #2056 r1. KDL: the low resource
+manager (12) holds sVnodeLock (write) in free_vnode() -> sVnodeTable->Remove() -> BOpenHashTable::_Resize() -> malloc(), which
+waits for pages (133 free, 388251 modified). Both scsi notifiers wait for sVnodeLock in put_vnode_async() (I/O completion of FAT
+and of BFS), so no write finishes and no page is freed. Same code on main, Haiku, air/OS and R5OS; no PR for it. Not caused by
+#2056. Fix: give the table an allocator that does not wait (a failed resize is already harmless). Siblings to check: swap hash
+table (VMAnonymousCache.cpp), block cache tables, publish_vnode()/create_new_vnode_and_lock() -> Insert().
