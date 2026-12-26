@@ -26,3 +26,21 @@ makes a growing write hold the journal under low memory until bfs_put_vnode() wa
 40 rounds each, both builds: no freeze, 0 failed disk I/O, lowest free memory 4 MB (without the fix) and 10 MB (with it), about 280,000
 files grown with truncate() per build with 0 errors and 0 wrong sizes, checkfs exit 0 with 0/0. Forced timing runs: jdf-108.sh (x86_64)
 and jdf-109.sh (32-bit).
+
+## REPRODUCED on 32-bit with a test-only change, and the fix gets through it (VM 109, x86_gcc2h, jde-109.sh, 2026-12-26 13:10 to 13:37)
+Forced timing alone (jdf) did not freeze either build: the load left 20 to 40 MB free, so the write never waited for memory. The test-only
+change in both builds now also makes the write, with the journal held, reserve more pages than there are (free + 512 MB).
+| build | result |
+|---|---|
+| without the fix (bfs ae8a88ed) | frozen for good at the first forced write, about 1 min in. KDL below |
+| with the fix (bfs c9dbd1ff) | the write waited 78 s, the OOM killer ended one stress-ng --vm process, the write went on, the 10 min load ended normally |
+KDL without the fix, the same two sides as on the laptop:
+- thread 12 "low resource manager": free_unused_vnodes -> dec_vnode_ref_count -> free_vnode -> bfs_put_vnode -> Transaction::Start ->
+  Journal::Lock, waits for the mutex "bfs journal"
+- its holder, thread 421 (stress-ng hdd): bfs_write -> Inode::WriteAt -> reserve_pages, waits for pages
+- waiting for the same journal: 420, 419, 422, 407 (tgrow), 92, 406 (bash)
+checkfs after the reset: exit 0, 0 not allocated, 0 already set.
+With 128 MB instead of 512 MB both builds got through: without the fix by freeing cached files (up to 17.6 s, the OOM killer never ran),
+with it after 77 s through the OOM killer.
+Open: the write waits long with the fix too (77 and 78 s until the OOM killer ran). x86_64 without the fix recovered at 512 MB (16 to 74 s).
+Running: both architectures with 1 GB (jdh-108.sh, jdh-109.sh).
