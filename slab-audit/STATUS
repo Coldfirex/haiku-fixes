@@ -212,3 +212,10 @@ requests don't either (maintenance_pending is set). Haiku, air/OS and R5OS: same
   So #2182 goes before #2224. The six merge without conflicts. 0 PANIC.
   OPEN: with all six, "pending" still read 1 in 5 of 6 rounds (probably the test, which read it right after its own request), and
   slabstress was slower (2.45/1.52/1.69/1.35 M against 3.59/2.11/3.06/1.59 M). t455 repeats it with a corrected test and 8 speed runs per kernel.
+- 2026-12-26 t448 (VM 109 x86_gcc2h, #2223; kernels 7e9e804e = with fix, 04f86b30 = without; stock restored): without: never ends (20002 visits) 3 of 3;
+  with: 71 visits for 71 caches 3 of 3. 3000 passes with 27580/29137 caches created and deleted: end on both. slabstress 2 runs each, 0 unexpected
+  errors, 0 PANIC, no slowdown. All tests and reviews done, CI green: #2223 marked READY 2026-12-26.
+- 2026-12-26 #2183 on the laptop under real low memory (run by perf-scaling together with vnode-table-no-wait, kernel c07ccb5f, their report):
+  11 rounds, 21 to 194 MB lowest free, no panic. The freeze after that was a BFS journal lock / bfs_put_vnode() deadlock, not slab
+  (perf-scaling, branch bfs-put-vnode-journal-wait).
+- #2224: laptop run t453 waits until the user is back (nothing there that could lock it up until about 2026-12-27 evening).
