@@ -238,3 +238,10 @@ Draft PR #2233 (5af2f05595d on main c639abb951, 2026-12-26): with CACHE_DONT_LOC
   that don't pass the flag (VMKernelAddressSpace::DeleteArea ignores it, VMCache deletion, x86 memory type ranges). Fixed in a second commit;
   now b0f28b28821 + 259b24677d4. Known and left: tracking builds (SLAB_ALLOCATION_TRACKING, off by default) allocate with the cache locked.
   Not checked: every caller, other architectures. /code-review and ponytail still to do.
+- 2026-12-26 /code-review high on #2233 (b0f28b28821 + 259b24677d4): 4 findings. The second commit (flags in the VM and x86 callers) made allocations
+  fail when no slab area is free: vm_clone_area() has ASSERT_ALWAYS on arch_vm_set_memory_type() -> panic; mapping device memory could fail;
+  tracking builds would panic on free. Dropped. REWORKED as one commit af3d10f931c: the slab code checks itself whether the current thread holds
+  the kernel address space write lock (rw_lock holder), in object_cache_reserve_internal() and _AllocateChunks(). No caller changes.
+  Left and stated in the PR: a flagged caller no longer waits for a slab another thread is adding, so it can fail in that window.
+  Tests: t457 (old version, for the hang on stock), t459 (af3d10f931c, also holders without the flag and two caches) on VM 110.
+  Both reviews have to be repeated on af3d10f931c.
