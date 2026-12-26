@@ -50,3 +50,9 @@ decay daemon) not taken (separate feature).
   VM restored to stock 3596. Next: sdp-vbox2.sh (same packages, power off + start instead of guest reset).
 - Order after that: laptop A/B (8 CPUs; Seagate is an empty BFS disk now, so reboots are safe), then sdp-stack2
   (62b860c7c6 = F1, new F2 c1e99c2061, F3, F4 7bb133c503 + port) on VM 109 32-bit and a soak; a KDEBUG_LEVEL < 2 build.
+- VBox runs 2 and 3 (2026-12-25): "base did not come back" was NOT a kernel problem. Cold starts of that VM stall in the
+  BIOS (CPU 0 in real mode, cr3 0), stock 3596 too (2 of 2), until the VirtualBox debugger touches a CPU; after that main +
+  F1-F4 boots normally. Run 4 (sdp-vbox4.sh) uses that workaround; VBox speed numbers are not usable (poll ~3 k calls/s).
+- sdpbench now counts failed calls (none in open; poll 1 or 2 per run, the call the alarm interrupts). Laptop, stock 3596,
+  8 CPUs, one quick run: open /dev/null 613 k/s with 1 process, 167 k/s in total with 8 (negative scaling).
+- Laptop A/B queued (sdp-lap.sh: stock, base, port, port, base), starts only if both kernels pass on VBox.
