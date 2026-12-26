@@ -2,7 +2,7 @@
 
 Now the file is created for its owner only (0600). It gets the permissions of the source at the end, as before.
 
-If the data can't be copied, the partial file is now removed. `BPackageManager` goes on with a download into such a file, which would have stayed readable only by its owner. If only an attribute can't be copied, the file stays, as before, but now it gets the permissions of the source.
+If the data can't be copied, the partial file is now removed. It would have stayed incomplete, and readable only by its owner. If only an attribute can't be copied, the file stays, as before, but now it gets the permissions of the source.
 
 What this doesn't cover: copying into a directory where another user may replace entries. They could swap the file while it is being copied.
 
