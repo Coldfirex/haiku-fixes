@@ -20,4 +20,6 @@ free_vnode() -> _dosfs_fsync() -> sync_clusters().
 ## Open
 - rerun with the second commit (fnc-vbox2.sh, running)
 - 32-bit (VM 109), low memory soak on FAT on both, the four reviews, dupcheck, PR.md with revert plan
-- siblings not read yet: btrfs, exfat, nfs4, iso9660 (bfs_create_symlink is claimed by bfs-reset)
+- siblings, read 2026-12-26, own small changes after this one (from reading only, not reproduced):
+  iso9660 (get_vnode hook stores the result unchecked, read hook passes it to file_cache_read() -> panic on NULL), exfat (both
+  Inode constructors, ReadAt() the same), nfs4 (Inode::CreateInode()), btrfs (constructors). bfs_create_symlink is bfs-reset's.

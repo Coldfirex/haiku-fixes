@@ -781,4 +781,4 @@ sync_clusters(). file_cache_create() returns NULL without memory; _dosfs_read_vn
 _dosfs_fsync() takes a NULL cache to mean "directory". dosfs_create() also ignores the status of publish_vnode().
 Same code on main, Haiku, air/OS and R5OS; no PR for it. Not #2056 code (that one is about vn_fsync_buf()).
 Siblings that also store the result unchecked: btrfs, exfat, nfs4, iso9660, bfs_create_symlink() and the bfs Inode constructor
-(bfs checks later in one place) - to be read one by one, not claimed yet.
+(bfs: only bfs_create_symlink, bfs-reset has it). iso9660, exfat, nfs4 and btrfs: perf-scaling, after the FAT change.
