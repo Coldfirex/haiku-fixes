@@ -15,7 +15,7 @@ Only the report is wrong. The repair itself does the right thing on `main`, and 
 - The syslog has both numbers, for example `bfs: used_blocks is 654, but 782 blocks are in use`.
 - The condition for the repair compares `used_blocks` with the counted blocks directly. Until now, a repair without missing blocks ran only because the wrong number was not 0, so fixing the test alone would have stopped `checkfs` from repairing `used_blocks`. The new condition gives the same answer as the old one in all cases: with missing blocks, both are true; without, the old number was exactly the difference that is compared now.
 
-The change is +32 −5 lines. Haiku has the same bug.
+The change is +33 −5 lines. Haiku has the same bug.
 
 It does not depend on another PR. #2049 and #2090 add a member to `CheckVisitor` in the same place, so whichever is merged later needs a trivial rebase (keep both members).
 
@@ -35,8 +35,8 @@ Change class: file system, repair path. Tested in VMs only, on x86_64 and x86_gc
 | Both are deleted | 18446744073709551488 | 0, and "too low" |
 | Two of three are deleted | 18446744073709551360 | 0, and "too low" |
 
-The results were the same in all nine trials on both architectures. "Too low" was printed in every check where the count was wrong, and in no other. After a repair, the next `checkfs` found nothing, with `main` and with this change, and the remaining files were intact.
+The results were the same in all nine trials on both architectures. "Too low" was printed in every check where the count was wrong, and in no other. If the missing blocks explain the difference, `checkfs` reports those, as before, and the new line is not printed. After a repair, the next `checkfs` found nothing, with `main` and with this change, and the remaining files were intact.
 
-`bfs_shell` was run on 32-bit: both files were deleted in it, then `checkfs -c` said "is too low", `checkfs` "was too low", and the next `checkfs -c` neither. It builds without warnings on both architectures, as do `bfs` and the disk system add-on.
+`bfs_shell` was run on 32-bit: both files were deleted in it, then `checkfs -c` said "is too low", `checkfs` "was too low", and the next `checkfs -c` neither. It builds without warnings on both architectures, as do `bfs` and the disk system add-on. After these runs, only a comment and the line break inside a string were changed.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
