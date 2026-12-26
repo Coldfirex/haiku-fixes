@@ -128,3 +128,15 @@ F3 Bugs: none found; reservation and unreservation now equal on every path (crea
    (24 KiB per 8 MiB area) up front -> a DONT_WAIT creation can fail marginally earlier. Untested: the failure path.
 F4 Bugs: none; NULL already keeps the old table. Risk: a shrink skipped under pressure keeps a larger table (harmless).
 Tests: t430 on VM 110 (stock+probes vs F1-F4+probes, slabstress); 32-bit VM 109 still to do (booked by perf-scaling).
+
+## Reviews of F1-F4 (2026-12-25)
+renkuos-code-reviewer agent: no blockers. F1 none; F3 none (every path balances incl. keep-as-free-area, PerformMaintenance,
+  early areas unchanged); F4 nit (message "every free ... got here" -> "could get here", fixed). F2: should-fix - retries
+  unthrottled when a resize fails at once (quota, kernel address space) -> 100 ms snooze added; nit "next allocation" only
+  for slab-path allocations (message fixed). Already on main: converted early area deletion may credit ~8 MiB (= M4); F3's
+  PR text must not claim to cover it. PR texts must say how each bug was reproduced/checked (REVIEW.md 1.4).
+/code-review high (per branch): F1, F3, F4 no findings. F2: (a) retry storm (= above, fixed by the snooze); (b) a resize
+  requested during a failed attempt was wiped by `maintenance_resize = false` -> removed: after the snooze the loop serves a
+  request made meanwhile, else clears the flags. Valid, fixed.
+Heads now: F1 aab0f10a5b, F2 c1e99c2061, F3 03d6b2e49c, F4 7bb133c503 (F2/F4 force-pushed with lease; perf-scaling told,
+  their draft #2180 stacks on these). t430 (running) tests the first F2 (ff86d6f9b9); the final F2 is in the 32-bit run.
