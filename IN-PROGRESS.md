@@ -770,7 +770,8 @@ wrong-type files with checkfs, run checkfs again (frees their blocks), fill the 
 Fix (local 147dcfab91, +48 -6): _EmptyLog() before the bitmap is written, only when there is something to repair, and stop when the log cannot be written. Two small text conflicts with #2049 + #2090 (keep both sides).
 Tests queued on VM 108 + 109 (jwt9.sh). Cost: one more write-back of the log and all changed blocks per check that repairs something.
 RESULT VM 109 (32-bit) 2026-12-26 05:39, submitted/bfs-check-wrong-type-leak/evidence/vm109-empty-log-2026-12-26, fix + #2073 r5 (er) against r5 alone, same kernel: cr2.sh 0 of 6 trials with changed files with the fix, 2 of 6 without (5 of 6 in the run at 04:19, so the failure rate varies);
-cr.sh 0 of 6; shr.sh and rt.sh as on main, checks clean. 6 trials are few: use at least 20 per variant in the retest after the rebase. VM 108 queued.
+cr.sh 0 of 6; shr.sh and rt.sh as on main, checks clean. 6 trials are few: use at least 20 per variant in the retest after the rebase.
+RESULT VM 108 (x86_64) 2026-12-26 05:41, submitted/bfs-check-wrong-type-leak/evidence/vm108-empty-log-2026-12-26: cr2.sh 0 of 6 with the fix, 4 of 6 without; the rest as on VM 109. Over all runs: 0 of 12 with it, 15 of 24 without.
 Rebase after #2049 + #2090 (agreed with alan-a1): call _EmptyLog() after _ApplyChangedRuns() and the count, before SuperBlock().used_blocks is set and before _WriteCheckBitmap(), so that an early return changes nothing.
 2026-12-26 05:25 #2049 (a4dddacb60) and #2090 (c9d6055560) are pushed. Merge check: #2073 r5 and bfs-symlink-null-cache clean; bfs-check-pending-frees v5 trivial (both add a CheckVisitor member, keep both); bfs-check-empty-log needs its rebase.
 Now 416941ee21 (commit message corrected, same code). Review 2026-12-26 (code-reviewer): no blockers; locking, stale count and error returns checked. Its one correction: a failed first log write undoes nothing on main, the message said it can.
