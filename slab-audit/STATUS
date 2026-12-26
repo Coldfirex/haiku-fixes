@@ -249,3 +249,21 @@ Draft PR #2233 (5af2f05595d on main c639abb951, 2026-12-26): with CACHE_DONT_LOC
   REPRODUCED on main: one thread refills a cache until it needs an area, another holds the kernel address space write lock and allocates from the same
   cache (CACHE_DONT_WAIT_FOR_MEMORY | CACHE_DONT_LOCK_KERNEL_SPACE): deadlock in round 0, the VM stops answering. Old version: 6 of 6 rounds pass,
   32000 kernel areas created and deleted by 8 threads, 0 failed; slabstress 0 unexpected errors. 0 PANIC. The new version is tested in t459.
+- 2026-12-26 t459 (VM 110 x86_64, base 3596; kernels 11e0d0b9 = af3d10f931c + self test, cf323842 = main + self test; stock restored): with the fix
+  10 of 10 rounds without a deadlock, also with lock holders that don't pass the flag and with two caches; 32000 kernel areas created and deleted by
+  8 threads, 0 failed; slabstress 16/64 threads twice, 0 unexpected errors. Main: deadlock in round 0, the VM stops answering. 0 PANIC.
+- 2026-12-26 renkuos-code-reviewer on af3d10f931c: write lock holders all covered; 1 blocker: callers with only a READ lock on the kernel address space
+  that allocate without the flag (vm_clone_area() of a device area, vm_set_area_memory_type(), vm_set_area_protection()). Second commit, first version
+  ac78eb5c1c. Review of that: 1 more blocker (vm_copy_area()/AddAreaCacheAndLock(), reached by fork() if a kernel area shares the cache), and the clone
+  waited for pages with the kernel space write-locked. Reworked: 4ab8a53d25. Third review: no blockers in the change.
+  Left, on main as well: arch_vm.cpp allocates and frees with sMemoryTypeLock held (another deadlock, with a different trigger; needs its own fix);
+  error path of clone_commpage_area(); _ResizeIfNeeded() can realloc() with a cache locked (not traced to a hang).
+- 2026-12-26 /code-review high on af3d10f931c + 4ab8a53d25: 2 points on the change, both stated in the PR as side effects: (1) callers with the flag
+  that only lock a user address space don't wait any more either, so creating an area can fail if no slab area is free (147000 creations under load in
+  t460: 0 failed); (2) the memory type range is allocated with the kernel space write-locked, as vm_map_physical_memory() already does.
+- 2026-12-26 t460 (VM 110, base 4281, first version ac78eb5c1c): self test passes, 146949 clones of 3 kernel areas and as many protection changes with
+  slabstress running, 0 failed. The current version runs in t461 (x86_64, plus fork()) and t462 (32-bit).
+- 2026-12-26 small findings, one local commit each on main c206f3bf17, not pushed, not compiled yet: M5 REAL, reachable, minor (slab-small-e 7c4b93b46e,
+  worth a PR after #2233); S8 real, no caller in the tree (slab-small-c 5f498f4ab4; B_BAD_VALUE is EINVAL in the kernel, so that part was no bug);
+  S5 real, latent (slab-small-b 0387623385); S9 real, not reachable today (slab-small-d c00ea7c276). S6 latent, no fix. M4: the accounting error is
+  real, whether it ever happens is not shown. No fix in Haiku, air/OS or an open PR; all merge cleanly with #2180-#2184, #2223, #2224, #2233.
