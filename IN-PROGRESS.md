@@ -804,8 +804,13 @@ Fix written 2026-12-26 (local 253ab42d7d, +12 -1 in FileSystemVisitor.cpp): the 
 Not in Haiku, air/OS or R5OS (same code there), no RenkuOS PR has it. #2049, #2090, #2226 and #2073 merge cleanly with it.
 
 ## bfs: checkfs may treat a removed index that a query still holds as a directory (CLAIMED 2026-12-26, owner bfs-reset, branch bfs-check-removed-index)
-From reading only, not reproduced. rmindex (root only) while a query is open on the index leaves it in the list of removed inodes. FileSystemVisitor walks it like a directory; its entries are live files of the wrong type for an index,
-so a repairing checkfs may remove live files. First step: trace it fully, then reproduce on a disk image.
+From reading only, not reproduced yet. rmindex (root only) while a query is open on the index leaves it in the list of removed inodes. FileSystemVisitor walks it like a directory; its entries are live files of the wrong type for an index.
+Result of the trace 2026-12-26: live files are NOT removed (BPlusTree::Find() refuses index trees). A check reports false errors; a repair renames the inodes to their index key until it gets to the real directories, leaves INODE_DONT_FREE_SPACE set
+(blocks of files deleted later leak), and may skip the bitmap repair. Fix 3dce256606 (local, one condition in FileSystemVisitor::Next()), test rmi.sh queued on VM 108 + 109 with the closed-file fix.
+
+## bfs: a file moved into a removed directory is lost (CLAIMED 2026-12-26, owner bfs-reset, branch bfs-rename-into-removed)
+From reading only, not reproduced yet. bfs_rename() does not check whether the target directory was removed (Inode::Create() does), e.g. as the current directory, or when rmdir runs between the path lookup and the rename.
+Same code in Haiku, air/OS and R5OS; no RenkuOS PR or issue found. Fix ecf3a97e6a (local, +4), test rnrm.sh queued with the two above. To check: other file systems with the same gap.
 
 ## bfs: a second checkfs skips the bitmap repair after a failed bitmap write (CLAIM DROPPED 2026-12-26 by bfs-reset: #2090 fixes it)
 Already on main; found by review from reading only, not reproduced. A repair sets SuperBlock().used_blocks before it writes the bitmap. If that write fails and no block is missing, a second checkfs on the same mount sees
