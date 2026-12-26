@@ -66,3 +66,13 @@ Same load as on VM 108, kernels base/fix on #2056 r2. No run froze, base include
 16 file backed BFS volumes mounted and unmounted 20 times: no panic, but 18 mounts/unmounts failed with "busy" at the first try, first
 4 unmounts in round 1. No stock run to compare yet: vnl-vbox.sh runs the loop on stock 3596 and on the fix (+ #2183), with
 retries, then the kernel goes to the laptop (vnl-lap.sh).
+
+## Mount loop, stock against fix (x86_64, VBox, vnl-vbox.sh, 2026-12-26 05:49)
+Fix = 3 commits + #2183 (03d6b2e49c), kernel c07ccb5f, loaded. 16 file backed BFS volumes, 20 rounds, 320 unmounts:
+| kernel | unmounts busy at first | tries needed | mount/content errors |
+|---|---|---|---|
+| stock 3596 | 6 | 1 more | 0 |
+| fix | 6 | 1 more | 0 |
+So "busy" is not from the change (Tracker, Deskbar and mount_server run in the VM). The checkfs lines of this run are not usable: the
+script called checkfs on unmounted volumes, which it refuses ("does not support repairing a volume that is not mounted"), on
+stock too. Corrected script on stock: 16 of 16 exit 0. The fix gets the corrected check in the laptop run (vnl-lap.sh).

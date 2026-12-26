@@ -207,3 +207,8 @@ x86_64, r2 (dgr-108 fix1): 5 of 8 parts (0, 0, and three counting patterns).
   with the node write locked.
 - Next: fst-108.sh (after vnt-108.sh): files with unique stamps on a zeroed disk, stop at the first bad one, unmount, then
   fsck and a raw search for the missing stamp from the host. Tells apart: written elsewhere / never written / stale entry.
+
+## Unique stamp test 1 (fst-108, x86_64, VM 108, 2026-12-26 03:16-05:27)
+One hour without and one with air/OS 498fe31b93: no bad file in either, no panic. Weak: with sync() next to the load each checker
+got one round of 2048 files per 5 min part (about 18,000 files an hour), so it says nothing about that commit. Next: fst2-108.sh,
+four checkers with 256 files (two without sync) plus stress-ng dentry --verify, 90 min, without the commit only.
