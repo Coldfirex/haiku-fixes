@@ -57,3 +57,15 @@ New fix: the low resource manager no longer frees vnodes itself. It wakes the vn
 case, and BFS stays as it is. The old branch is kept for comparison only.
 The undertaker came from Haiku in 2026-08 (bc46fb3e9a).
 Next: A/B with the test-only trigger and 1 GB (jdk-108.sh, jdk-109.sh), then reviews of the new commit, a soak, and the laptop.
+
+## 2026-12-26 14:00: the undertaker version was not good enough either, now a thread of its own (branch vnode-free-thread)
+vnode-low-memory-undertaker was reviewed twice and never built or run. Findings, all avoided by the new version:
+- removed nodes had to wait behind a whole low memory pass (disk space back late, unmount says busy)
+- waiting 1 s at most let the OOM killer run while a slow disk was still freeing vnodes
+- the undertaker asked for the current level again, which could reset the level a waiting thread had just forced
+- a notification of an earlier pass ended the wait too early
+New version: thread "unused vnode freer" does the pass with the level it is given. The low resource manager waits for its own request as long
+as vnodes are being freed, and goes on after 5 s without any. It does not wait again for the same stuck vnode.
+Tests: jdm-108.sh and jdm-109.sh (1 GB, test-only trigger) instead of jdk-*. Both reviews run on this version.
+Follow-up found by reading (on main, not reproduced): block_cache::_LowMemoryHandler() waits for the cache lock, whose holder can wait for
+pages in NewBlock(): the same kind of freeze with another trigger.
