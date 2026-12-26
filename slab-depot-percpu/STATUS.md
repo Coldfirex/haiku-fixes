@@ -59,3 +59,10 @@ decay daemon) not taken (separate feature).
 - VBox run 4 (2026-12-25): both kernels booted (md5 checked) and ran sdpbench without a panic. The low-memory mix there is
   INCONCLUSIVE: the base kernel did not answer after it, but VirtualBox has no AMD-V on that host (Hyper-V active, NEM
   fallback) and the guest clock lags by minutes. The low-memory soak must run on a Proxmox VM. Laptop A/B started 23:09.
+- Laptop A/B (2026-12-25, 8 CPUs, stock, base, port, port, base; one boot each, md5 checked, no panic, checkfs 0 before and
+  after, stock restored). Medians of 5 runs, M calls/s, base/base vs port/port:
+  poll(4 fds) 1 proc 0.053/0.053 vs 0.054/0.054; 2: 0.087/0.087 vs 0.099/0.098 (+13 %); 4: 0.146/0.145 vs 0.172/0.172 (+18 %);
+  8: 0.220/0.220 vs 0.260/0.261 (+18 %); 16: 0.220/0.220 vs 0.261/0.262 (+19 %). stress-ng poll 8: 401/402 k vs 432/436 k (+8 %).
+  open+close /dev/null: no change (8 procs 0.171 both), still falls from 0.60 to 0.17 when a 2nd process joins: another lock.
+  fork and pipe: within noise. OPEN: stress-ng sock 8 -t 20 ended after 26.6/31.8 s (base) but 37.6/42.0 s (port), same bogo
+  ops; checked with 8 runs per boot (sdk-lap.sh, running).
