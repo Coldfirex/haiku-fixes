@@ -1,8 +1,10 @@
 # fat-null-file-cache
 
 Panic when a file's cache can't be created. Branch fat-null-file-cache (local), on main c639abb951:
-c912b1908f fat: fail when a file cache can't be created
-e546550653 fat: report why an existing file can't be opened
+5ea520f18a fat: fail when a file cache can't be created
+3e7f371f11 fat: report why an existing file can't be opened
+b9d8729db2 fat: don't allocate memory to move an entry of the inode map
+d6e85f5cd2 fat: check for missing memory when a node is set up
 
 ## Seen
 VM 108, 2026-12-26, vm 85% + revio/hdd/dentry on FAT: ASSERT FAILED support.cpp:1374 (v_type == VDIR), low resource manager,
@@ -25,3 +27,16 @@ free_vnode() -> _dosfs_fsync() -> sync_clusters().
 - siblings, read 2026-12-26, own small changes after this one (from reading only, not reproduced):
   iso9660 (get_vnode hook stores the result unchecked, read hook passes it to file_cache_read() -> panic on NULL), exfat (both
   Inode constructors, ReadAt() the same), nfs4 (Inode::CreateInode()), btrfs (constructors). bfs_create_symlink is bfs-reset's.
+
+## Reviews (2026-12-26)
+The tables above are from the first two commits only (then c912b1908f, e546550653).
+- /code-review medium: one finding, right: the cleanup in dosfs_create() calls vcache_set_entry(), which frees the entry and allocates a
+  new one; without memory the entry was lost. unlink, rename and rmdir use it too (rename ignores the result). Third commit: relink
+  the entry, no allocation.
+- code-reviewer agent: no blockers; one path after createde() (pcbmap() error) still left the entry: fixed in the first commit. Also
+  deget() used its calloc() unchecked: fourth commit. Seen, not changed: getblkx() in vfs_bio.c uses malloc(sizeof(struct buf)) unchecked
+  (that file is changed by #2056 and #2079, follow-up after those); deget() leaks the node when readep() fails.
+- Ponytail audit (mine): Bugs: none left. Risk: inode map relinking is used by every rename and unlink, so the test now moves 200 files 40
+  times, overwrites and removes them. Scale: moving is one list walk instead of four plus an allocation. Untested: publish_vnode() and
+  assign_inode() failing. Slow: nothing. Lean: net fewer lines in vcache.cpp.
+- Next: all four commits again with the longer test: x86_64 (fnc-vbox3.sh), 32-bit + soak (fnc-109.sh); x86_64 soak; real hardware (USB stick).
