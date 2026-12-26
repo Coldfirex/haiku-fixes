@@ -697,10 +697,11 @@ debug.cpp:875 sCPUsTrapped count; invoke_smp_msg() with haltCPU NULL; x2APIC ICR
 CLAIMED 2026-12-25 by nvmm-audit (alan-be). Correctness audit of src/system/kernel/slab (object caches, depot, MemoryManager,
 malloc front end). Plan and findings: slab-audit/STATUS. Performance/scaling of slab (TODO) stays separate.
 Fixes CLAIMED 2026-12-25 by nvmm-audit (branches in my worktrees, drafts once code exists):
-- F1 slab-maintenance-init (draft #2181): maintenance queue re-constructed after vm_init queued the page mapping caches (Slab.cpp).
-- F2 slab-maintainer-flags (draft #2182): failed resize leaves cache flags set; low-memory handler deletes under sMaintenanceLock.
-- F3 slab-area-commit (draft #2183): _MapChunk/_FreeArea commit accounting (page count added to bytes, KDEBUG assert).
-- F4 slab-hash-shrink-nowait (draft #2184): hashed cache table shrink waits for memory on the free path.
+- F1 slab-maintenance-init (READY #2181): maintenance queue re-constructed after vm_init queued the page mapping caches (Slab.cpp).
+- F2 slab-maintainer-flags (READY #2182): failed resize leaves cache flags set; low-memory handler deletes under sMaintenanceLock.
+- F3 slab-area-commit (READY #2183): _MapChunk/_FreeArea commit accounting (page count added to bytes, KDEBUG assert).
+- F4 slab-hash-shrink-nowait (READY #2184): hashed cache table shrink waits for memory on the free path.
+- F5 slab-lowmem-loop (CLAIMED 2026-12-26, local): object_cache_low_memory() never ends when the cache it uses as end marker is deleted during the pass (= S1; e.g. a block cache at unmount). Haiku and air/OS have the same loop. S11 not included.
 - Depot full/empty counts: user chose to port air/OS ea7797773e (perf-scaling, see "Port air/OS ea7797773e" below).
 
 ## Port air/OS ea7797773e: slab per-CPU depot stores + slab area bitmap (user decision 2026-12-25)
