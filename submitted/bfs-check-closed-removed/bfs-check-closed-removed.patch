@@ -1,0 +1,78 @@
+From 965b61744d47197af2eb2c9d8a85ab6a98ac48dd Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 26 Dec 2026 15:26:40 -0600
+Subject: [PATCH] bfs: do not free a deleted file while it is being checked
+
+A deleted file that is still open is visited by a check, too, and the
+check takes a reference to it when it starts. If the file was closed
+between that and its visit, the check had the last reference, and
+released it right after the visit. This freed the file's blocks while
+the check went on, but its own bitmap already had them in use: checkfs
+printed a huge number of blocks that could be freed, and a repair wrote
+the blocks back as used, although no file owned them anymore. They
+stayed in use until the next repair. The same goes for deleted
+directories and attribute directories.
+
+Keep the references to all removed nodes until the traversal has ended.
+Nodes that were closed in the meantime are then deleted when the check
+is done with the bitmap, as if they had been closed later. This needs
+the size of a block_run for each removed node.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/file_systems/bfs/FileSystemVisitor.cpp   | 13 ++++++++++++-
+ .../kernel/file_systems/bfs/FileSystemVisitor.h     |  3 +++
+ 2 files changed, 15 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
+index 9e0b01339a..178bf29286 100644
+--- a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
+@@ -242,10 +242,16 @@ FileSystemVisitor::Start(uint32 flags)
+ 		while (Inode* inode = iterator.Next()) {
+ 			Vnode vnode(fVolume, inode->ID());
+ 			if (vnode.InitCheck() == B_OK) {
+-				status_t status = _Push(inode->BlockRun(), true);
++				// Stop() releases this reference: the node may be closed during
++				// the traversal, and the last reference frees its blocks.
++				status_t status = fRemoved.Push(inode->BlockRun());
+ 				if (status != B_OK)
+ 					return status;
+ 				vnode.Keep();
++
++				status = _Push(inode->BlockRun(), false);
++				if (status != B_OK)
++					return status;
+ 				continue;
+ 			}
+ 
+@@ -289,6 +295,11 @@ FileSystemVisitor::Stop()
+ 			put_vnode(fVolume->FSVolume(), fVolume->ToVnode(node.run));
+ 	}
+ 
++	// removed nodes that were closed in the meantime are deleted here
++	block_run run;
++	while (fRemoved.Pop(&run))
++		put_vnode(fVolume->FSVolume(), fVolume->ToVnode(run));
++
+ 	free(fPushed);
+ 	fPushed = NULL;
+ 	fPushedSlots = 0;
+diff --git a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.h b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.h
+index 00b63d80d7..ea3139fdca 100644
+--- a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.h
++++ b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.h
+@@ -73,6 +73,9 @@ private:
+ 			Stack<stack_node>	fStack;
+ 			TreeIterator*		fIterator;
+ 
++			// the removed nodes, whose references we keep until Stop()
++			Stack<block_run>	fRemoved;
++
+ 			// the directories pushed so far, an open addressing hash set of
+ 			// their block numbers + 1 (0 marks an unused slot)
+ 			off_t*				fPushed;
+-- 
+2.56.1.windows.2
+

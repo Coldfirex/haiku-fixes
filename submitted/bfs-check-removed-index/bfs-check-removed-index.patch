@@ -1,0 +1,50 @@
+From 2faec11f1a5445778525e236fc70718d8d0f01b0 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 26 Dec 2026 15:38:23 -0600
+Subject: [PATCH] bfs: do not go into a removed index when checking
+
+An index that is removed while a query still uses it stays in the list
+of removed inodes until the query is closed. A check visits these, and
+went into the index as if it were a directory. Every file with an entry
+in it was then reported to have the wrong type, blocks that are already
+set, and, for most indices, a wrong name.
+
+A repair also acted on that: it renamed each inode to its key in the
+index (for an index of numbers, their bytes), and tried to remove it.
+Removing failed, since BPlusTree::Find() does not work on a tree with
+duplicates, but it left INODE_DONT_FREE_SPACE set, so that the blocks of
+the file were not freed when it was deleted later. The names were only
+repaired when the check got to the actual directories; if it was stopped
+before, they stayed wrong. An entry of a file deleted after the index
+was removed made the check incomplete, so that the bitmap was not
+repaired at all.
+
+Only visit the index itself. Its blocks are still counted as used, and
+its B+tree is still validated. Other removed directories are visited as
+before.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
+index 9e0b01339a..b4411d5a96 100644
+--- a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
+@@ -81,7 +81,10 @@ FileSystemVisitor::Next()
+ 					NULL, NULL, NULL);
+ 			}
+ 
+-			if (inode->IsContainer()) {
++			// An index only gets here if it was removed but is still in use,
++			// for example by a query. The nodes in it are not its children:
++			// do not go into it, only visit the index itself.
++			if (inode->IsContainer() && !inode->IsIndex()) {
+ 				// open directory
+ 				BPlusTree* tree = inode->Tree();
+ 				if (tree == NULL) {
+-- 
+2.56.1.windows.2
+

@@ -1,0 +1,38 @@
+From 8166705000ee5904a0fa6af298091b9563e1bc41 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 26 Dec 2026 15:47:11 -0600
+Subject: [PATCH] bfs: do not move a file into a removed directory
+
+bfs_rename() did not check whether the target directory was removed. It
+can still get one, for example as the current directory of a shell, or
+when the directory is removed between the lookup of the path and the
+rename. The rename then succeeded, but the new entry was in a directory
+that no path leads to anymore, and that is deleted when it is closed:
+the file was gone, and its blocks stayed in use.
+
+Return B_ENTRY_NOT_FOUND, as Inode::Create() does already for new files.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index e3f089e093..26f570a349 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -1371,6 +1371,10 @@ bfs_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 	if (oldDirectory != newDirectory)
+ 		newDirectory->WriteLockInTransaction(transaction);
+ 
++	// don't move anything into a removed directory, it would be lost
++	if (newDirectory->IsDeleted())
++		return B_ENTRY_NOT_FOUND;
++
+ 	// are we allowed to do what we've been told?
+ 	status_t status = oldDirectory->CheckPermissions(W_OK);
+ 	if (status == B_OK)
+-- 
+2.56.1.windows.2
+
