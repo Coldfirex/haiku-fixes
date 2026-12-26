@@ -19,3 +19,7 @@ Branch vnode-table-no-wait (4892487ed9 + 30e64d77ad, local), owner perf-scaling.
 - Duplicate check: main, Haiku, air/OS and R5OS have the same typedef; no open RenkuOS PR touches it (pr-watch, 2026-12-25).
 - Tests queued: vnt-108.sh (x86_64) and vnt-109.sh (32-bit): #2056 r2 without/with the fix, 2 runs each, 25 rounds of vnode
   churn + memory filling + BFS and FAT writers; on a freeze KDL records the lock holder.
+
+## vnt-108 run (x86_64, 2026-12-26): base1 is not comparable
+base1 stopped after 22 polls, but not from this deadlock: it was the FAT panic of fat-null-file-cache (762428 pages free). The load
+of the later runs (fix1, base2, fix2) is BFS only with vm 95% (was: + FAT writers, vm 85%). Compare base2 with fix1/fix2 only.
