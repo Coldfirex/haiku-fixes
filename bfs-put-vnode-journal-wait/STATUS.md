@@ -98,3 +98,10 @@ renkuos-pr-review, ponytail audit, REVIEW.md pass, CI.
 - A permanent hang also needs no clean pages, no usable swap and modified pages that can't be written.
 - Not fixed in Haiku, air/OS or R5OS; no RenkuOS PR covers it.
 - Separate: unmounting can free a cache while its low memory handler still runs. air/OS fixed that in 12119712fd; port or own fix: ask the user.
+
+## 2026-12-26: #2249 is now 5977ed638d (own thread, progress = nodes the thread itself went through)
+- A request that nobody waits for any more is withdrawn if the thread has not started it. sStuck is gone.
+- Reviews: code reviewer (3 rounds) no blockers; /code-review findings fixed or listed as a known limit; another session read 81889e5556 and the
+  change to 5977ed638d: no findings. dupcheck: no duplicate.
+- The results in the table above are from the version before this one. The freeze tests are repeated with this one (jdn-108.sh, jdn-109.sh) after
+  the soaks (sfk-108.sh, sfk-109.sh). Queued, not run yet.
