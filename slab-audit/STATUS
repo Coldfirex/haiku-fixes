@@ -245,3 +245,7 @@ Draft PR #2233 (5af2f05595d on main c639abb951, 2026-12-26): with CACHE_DONT_LOC
   Left and stated in the PR: a flagged caller no longer waits for a slab another thread is adding, so it can fail in that window.
   Tests: t457 (old version, for the hang on stock), t459 (af3d10f931c, also holders without the flag and two caches) on VM 110.
   Both reviews have to be repeated on af3d10f931c.
+- 2026-12-26 t457 (VM 110 x86_64; kernels c0dde268 = main + self test, 50be4423 = old version b0f28b28821 + 259b24677d4 + self test; stock restored):
+  REPRODUCED on main: one thread refills a cache until it needs an area, another holds the kernel address space write lock and allocates from the same
+  cache (CACHE_DONT_WAIT_FOR_MEMORY | CACHE_DONT_LOCK_KERNEL_SPACE): deadlock in round 0, the VM stops answering. Old version: 6 of 6 rounds pass,
+  32000 kernel areas created and deleted by 8 threads, 0 failed; slabstress 0 unexpected errors. 0 PANIC. The new version is tested in t459.
