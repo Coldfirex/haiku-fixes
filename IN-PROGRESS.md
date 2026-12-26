@@ -441,9 +441,9 @@ same scripts. Each failure gets the RFC section and the Linux/BSD behaviour in i
 TAKEN OVER 2026-12-25 by pr-watch from bfs-reset (user decision). State: 19 tests/bsd
 scripts run twice on x86_64 3596 (7 pass, 10 fail, 2 hang; causes in packetdrill/UNSUPPORTED.md); the RenkuOS bugs
 found are merged (#1792, #1793, #1794, #1801, #1807, #1808). Open, in this order:
-(1) find why blocking/blocking-read fails ("error handling packet: (null)", never looked at);
+(1) DONE 2026-12-25: blocking-read is a test setup limit (2000-byte packet, MTU 1500), not a RenkuOS bug;
 (2) re-run the suite, x86_64 and 32-bit, on a build with those fixes (udp_client should pass with #1794);
-(3) icmp/icmpv6-ra needs an IPv6 setup;
+(3) icmp/icmpv6-ra hangs the client with the IPv6 defaults (2 of 2): capture both sides to find out why;
 (4) net-dup-address-followup (see "Network PR review follow-ups"), taken over as well.
 On hold until later (user): freebsd-net/tcp-testsuite, see TODO.md. VM 110 + VM 101 are queued behind nvmm-audit.
 Planned to start after the stress-ng batch; all 15 batch fixes are merged. VM 101 stays shut down except
