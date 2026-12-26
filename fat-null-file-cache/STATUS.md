@@ -40,3 +40,12 @@ The tables above are from the first two commits only (then c912b1908f, e54655065
   times, overwrites and removes them. Scale: moving is one list walk instead of four plus an allocation. Untested: publish_vnode() and
   assign_inode() failing. Slow: nothing. Lean: net fewer lines in vcache.cpp.
 - Next: all four commits again with the longer test: x86_64 (fnc-vbox3.sh), 32-bit + soak (fnc-109.sh); x86_64 soak; real hardware (USB stick).
+
+## All four commits, x86_64 (VBox, fnc-vbox4.sh, 2026-12-26 04:41-05:14)
+Kernel 8fc83708 (main + injection), fat ea526f60, loaded. The "errors"/"bad" counts are wrong results, not failed calls.
+- create phase: 600 creates without a cache or map all fail with ENOMEM, no entry left, 400 created again: 0 wrong.
+- open phase after a new mount: 400 opens fail with ENOMEM, then open and have the right content: 0 wrong.
+- moves: 200 files renamed between two directories 40 times (same inode number, old name gone, content read each time), 200 renames over
+  existing files, 100 removed: 0 wrong. Unmount fine both times, fsck.fat -n exit 0 (105 files).
+- An earlier try (fnc-vbox3, 03:03) gave no result: the build was cut off when the VM closed the ssh connection.
+- FAT16-sized 128 MB volume, files in a subdirectory only. Still open: 32-bit + soak (fnc-109.sh), x86_64 soak, root directory and FAT32, USB.
