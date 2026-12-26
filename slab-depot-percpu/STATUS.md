@@ -66,3 +66,7 @@ decay daemon) not taken (separate feature).
   open+close /dev/null: no change (8 procs 0.171 both), still falls from 0.60 to 0.17 when a 2nd process joins: another lock.
   fork and pipe: within noise. OPEN: stress-ng sock 8 -t 20 ended after 26.6/31.8 s (base) but 37.6/42.0 s (port), same bogo
   ops; checked with 8 runs per boot (sdk-lap.sh, running).
+- sock question closed (laptop sdk-lap.sh, 2026-12-25/26 night, 8 runs of stress-ng sock 8 -t 20 per boot: stock, port, base, port, base):
+  the slow ending is in every kernel at random, stock and base too (20 to 36 s), port 20 to 50 s; the two slowest runs (50 s) were on the
+  port, 16 runs are too few to call that a difference. Bogo ops per run about 12150 (base) vs 12550 (port), +3 %.
+  The slow socket teardown is a separate, older problem (on the list).
