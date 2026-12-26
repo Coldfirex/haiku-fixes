@@ -76,3 +76,10 @@ Fix = 3 commits + #2183 (03d6b2e49c), kernel c07ccb5f, loaded. 16 file backed BF
 So "busy" is not from the change (Tracker, Deskbar and mount_server run in the VM). The checkfs lines of this run are not usable: the
 script called checkfs on unmounted volumes, which it refuses ("does not support repairing a volume that is not mounted"), on
 stock too. Corrected script on stock: 16 of 16 exit 0. The fix gets the corrected check in the laptop run (vnl-lap.sh).
+
+## Laptop run 1 (x86_64, 8 CPUs, 32 GB, NVMe, vnl-lap.sh, 2026-12-26 05:58-06:24)
+Kernel c07ccb5f (3 commits + #2183), loaded. 20 of 20 rounds of 60 s (24,000 files listed, 4 hdd + 2 dentry on BFS, vm 97%), no panic.
+Mount loop: 320 unmounts, 10 busy at first, 1 more try each; checkfs -c 16 of 16 exit 0. Boot disk checkfs exit 0 before and after,
+same "could be freed" (4881356). Stock 3596 restored.
+Thin on low memory: vm 97% leaves 3% of 32 GB (about 850 MB), and the kernel logged no low memory. Only an extra 760 MB from round 15
+gave one "low resource pages: critical". Run 2 (vnl-lap2.sh, queued) takes all but 80 MB twice a round and counts those lines.
