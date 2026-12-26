@@ -158,3 +158,11 @@ t432 (running), final heads, probe kernel (stock + dprintf) with a 90% hog: the 
 all 4 "page mappings" caches in both => F1's low-memory half shown on stock. The fixed kernel (b7f4f967) boots, 11 maintainer
 runs per page-mapping cache at boot; its low-memory result is pending.
 Before ready: t432 + t433 (32-bit) results into the PR texts, renkuos-pr-review skill on each.
+
+## t432 done, VM 110 x86_64 (final heads; fixed kernel b7f4f967), rolled back clean
+Both kernels: 150 s/32 threads/90%, 300 s/64/80%, 120 s/16/0%: 0 unexpected errors, 0 PANIC/ASSERT, 0 resizer failures, slab
+areas created/deleted 14/0.
+Low-memory handler: ran on the probe kernel only (2 passes, all 4 "page mappings" caches skipped with pending 1 inprogress 0).
+On the fixed kernel no low resource change was logged, so its 0 skips prove NOTHING. t434 (VM 110) and t435 (VM 109, 32-bit;
+replaces t433, never started) repeat it with 64 threads + 90% hog, the load that reached low memory dozens of times in t429.
+Still never run in any test: a failed resize (F2), a cache delete during a low-memory pass (F2), an area deletion (F3).
