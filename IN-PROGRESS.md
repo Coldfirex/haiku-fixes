@@ -693,4 +693,10 @@ Fixes CLAIMED 2026-12-25 by nvmm-audit (branches in my worktrees, drafts once co
 - F2 slab-maintainer-flags: failed resize leaves cache flags set; low-memory handler deletes under sMaintenanceLock.
 - F3 slab-area-commit: _MapChunk/_FreeArea commit accounting (page count added to bytes, KDEBUG assert).
 - F4 slab-hash-shrink-nowait: hashed cache table shrink waits for memory on the free path.
-- Not claimed: depot full/empty counts (fixed in air/OS ea7797773e; awaiting user decision).
+- Depot full/empty counts: user chose to port air/OS ea7797773e (perf-scaling, see "Port air/OS ea7797773e" below).
+
+## Port air/OS ea7797773e: slab per-CPU depot stores + slab area bitmap (user decision 2026-12-25)
+CLAIMED 2026-12-25 by perf-scaling (4b00da), branch slab-depot-percpu (port of airos-works/haiku ea7797773e,
+jmgasper, 2026-12-24). Includes the depot full/empty count reset found by slab-audit. Touches slab/MemoryManager.cpp/.h
+and ObjectDepot.cpp/.h. Stacks on / rebases onto nvmm-audit's slab-audit F1-F4 (they land first). Status:
+slab-depot-percpu/STATUS (to come).
