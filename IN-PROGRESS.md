@@ -766,7 +766,9 @@ Tests queued on VM 108 + 109 (jwt9.sh). Cost: one more write-back of the log and
 Rebase after #2049 + #2090 (agreed with alan-a1): call _EmptyLog() after _ApplyChangedRuns() and the count, before SuperBlock().used_blocks is set and before _WriteCheckBitmap(), so that an early return changes nothing.
 Now 416941ee21 (commit message corrected, same code). Review 2026-12-26 (code-reviewer): no blockers; locking, stale count and error returns checked. Its one correction: a failed first log write undoes nothing on main, the message said it can.
 Noted, already on main, not in this fix: _FlushLog() overwrites a failed log write's status with FlushDevice()'s (affects Sync(), MoveLog(), Grow()); a possible deadlock when an image file mounted from the volume grows during the flush (not confirmed).
-Not in Haiku, air/OS or R5OS, no RenkuOS PR has it. Still to do: VM tests, /code-review, ponytail. VM 108 run waits for perf-scaling (booked 03:07, about 3 h).
+Not in Haiku, air/OS or R5OS, no RenkuOS PR has it. See the next lines for the other reviews. VM 108 run waits for perf-scaling (booked 03:07, about 3 h).
+2026-12-26 /code-review (high): nothing in the change. It reported main's removed-inodes list bug on its own, with the same fix as #2073 r5. Ponytail: Bugs/Risk none; Slow: one write-back per repair; Lean: the retry
+loop is much like the one in Volume::Grow() (Volume.cpp:960), kept separate so that this fix does not touch Grow(). Left before its PR: VM tests on 108 + 109, rebase after #2049 + #2090.
 
 ## bfs: checkfs repair leaks a deleted file that is closed during the check (CLAIMED 2026-12-25, owner bfs-reset, branch bfs-check-closed-removed, starts after #2073)
 Already on main; found by review from reading only, not reproduced. A file is deleted but still open when checkfs starts, and is closed during the check. FileSystemVisitor then
