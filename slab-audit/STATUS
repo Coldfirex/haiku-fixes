@@ -183,3 +183,12 @@ Still never run in any test: a failed resize (F2), a cache delete during a low-m
 - ORDER: perf-scaling's vnode-table-no-wait must be merged after #2183 (it adds no-wait callers that can reach the assert #2183 fixes). Tell them if #2183 changes or is dropped.
 - 2026-12-26 t445 (laptop, Dell XPS 15 9560, 32 GB; kernel 06a63257 = main f26aa04d2a + the four final commits + self test; 1 boot, 31 min): self test as on the VMs (F2 recovers, F4 0 of 99 could wait, F3 -148 KiB of 32 GB over 12 rounds, F1 no page mapping cache skipped). Load 16/64 threads, then 32 and 16 threads with an 85/90% memory hog: 331 M operations, 0 unexpected errors, 0 panics, no low memory state reached. Stock restored. (The script's own closing counters read 0 because the syslog had rotated; counted again over all log files.)
 - 2026-12-26 #2181-#2184 marked READY for review.
+
+## F5 slab-lowmem-loop = S1 (draft PR #2223, 8dd25f08dd on main c639abb951)
+object_cache_low_memory(): counts the caches at the start instead of using the list head as end marker. Haiku, air/OS and R5OS have the
+same loop, no fix anywhere (checked 2026-12-26). Merges cleanly with #2181 and #2182. S11 is not covered.
+- 2026-12-26 t447 (VM 110 x86_64, main +- the fix, both with a TEST ONLY self test; kernels ea1b5a16 without, 534321ff with): the head
+  cache deleted during a pass, 74 caches, 3 rounds: without, still going after 20000 visits 3 of 3 (the test stops it); with, ended after
+  74 visits 3 of 3. 3000 passes with 3 threads creating and deleting caches: end on both kernels, 0 caches left (the bug was not hit by
+  chance). slabstress: 0 unexpected errors, no slowdown seen. 0 PANIC. Rolled back clean.
+- Queued: t448 (VM 109, 32-bit), t449 + t450 (laptop kernel build, laptop run). Reviews running.
