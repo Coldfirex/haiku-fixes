@@ -6,6 +6,15 @@ merged/ or submitted/README.md).
 CLAIM BEFORE CODING (user, 2026-12-22): before any fix or investigation, search this file and TODO.md, then add or update
 the entry here with the owner session and branch, push, and SendMessage every session. A claimed item: message its owner.
 
+## Three small fixes: loader symlinks, JSON writer, file copy (user request, 2026-12-26)
+Owner pr-watch. Started, code being written; draft PRs once it builds. Checked first: no open RenkuOS PR does these.
+- `runtime-loader-link-length`: runtime_loader try_open_executable(), length of symlink targets. air/OS fixed it on
+  2026-12-06 (9abe7bbba43); port with credit. haiku/haiku and R5OS have the old code.
+- `json-writer-surrogates`: BJsonTextWriter writes characters above U+FFFF as surrogate pairs. Not in haiku, air/OS or
+  R5OS. Suggested in the review of #2029 (parser side, idumych), which doesn't touch the writer.
+- `copyengine-create-mode`: BCopyEngine creates files with their final access from the start. #2096 (idumych) changes the
+  same function; whichever merges second needs a small rebase.
+
 ## Fuzzing: BMessage, BArchivable, .hpkg/.hpkr readers and BFS images (started 2026-12-12)
 Targets 1 to 3 of the fuzzing plan (plan and the targets not started: TODO.md). All BMessage, BArchivable and hpkg fixes
 merged. BFS images #1495, #1496, #1504, #1512 and bad inode ids #1737 MERGED 2026-12-23 (merged/ folders).
