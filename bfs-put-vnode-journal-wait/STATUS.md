@@ -44,3 +44,16 @@ With 128 MB instead of 512 MB both builds got through: without the fix by freein
 with it after 77 s through the OOM killer.
 Open: the write waits long with the fix too (77 and 78 s until the OOM killer ran). x86_64 without the fix recovered at 512 MB (16 to 74 s).
 Running: both architectures with 1 GB (jdh-108.sh, jdh-109.sh).
+
+## 2026-12-26 13:50: a simpler fix replaces the three commits (branch vnode-low-memory-undertaker, one commit, vfs.cpp only)
+/code-review and the code reviewer agreed that the freeze is closed by the three commits, but found side effects:
+- bfs_put_vnode() skips the trim whenever the journal is busy or memory is low, also at unmount, so blocks stay allocated on disk
+- a file that is only open for reading keeps what truncate() preallocated
+- is_memory_low() can change right after it was asked, and leaves out low address space
+- already on main: the low resource manager can also wait for an inode lock in WriteModified() -> bfs_io(), whose holder waits for pages
+  (attribute creation; found by reading, not reproduced)
+New fix: the low resource manager no longer frees vnodes itself. It wakes the vnode undertaker with the level it wants and waits for it for
+1 s at most. If the undertaker gets stuck, the other handlers and the OOM killer still run. This covers every file system and the inode lock
+case, and BFS stays as it is. The old branch is kept for comparison only.
+The undertaker came from Haiku in 2026-08 (bc46fb3e9a).
+Next: A/B with the test-only trigger and 1 GB (jdk-108.sh, jdk-109.sh), then reviews of the new commit, a soak, and the laptop.
