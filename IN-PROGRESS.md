@@ -717,3 +717,8 @@ neighboring entries go back to an old state. air/OS fixed that in 498fe31b93 (20
 back). Testing that commit on #2056 r2 first; port-or-own is the user's decision. Related air/OS 2f0ac0b02c (sync()
 hang): check whether RenkuOS 94730af46f already covers it. Files: fat/bsd/kern/vfs_bio.c, bsd/sys/buf.h,
 kernel_interface.cpp (dev_bsd_node_uninit).
+
+## h2generic: attach checks (pr-watch, claimed 2026-12-25, branch h2generic-attach-checks)
+Three small fixes in device_added(): use the endpoints the USB stack parsed, skip interfaces without a setting, and
+return an error when the needed endpoints are missing. Not in upstream Haiku, air/OS or any open RenkuOS PR (checked
+#1775, #1938, #1981, #1987; #1938/#1981 change nearby lines). Needs an emulated USB device for the test (VM 110).
