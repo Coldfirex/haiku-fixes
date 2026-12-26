@@ -767,3 +767,12 @@ waits for pages (133 free, 388251 modified). Both scsi notifiers wait for sVnode
 and of BFS), so no write finishes and no page is freed. Same code on main, Haiku, air/OS and R5OS; no PR for it. Not caused by
 #2056. Fix: give the table an allocator that does not wait (a failed resize is already harmless). Siblings to check: swap hash
 table (VMAnonymousCache.cpp), block cache tables, publish_vnode()/create_new_vnode_and_lock() -> Insert().
+
+## FAT: panic when a file's cache can't be created under low memory (found 2026-12-26, owner perf-scaling, branch fat-null-file-cache)
+VM 108 (x86_64), main bac79fed01 + #2056 r2, stress-ng vm 85% + revio/hdd/dentry on FAT:
+`ASSERT FAILED fat/support.cpp:1374: bsdNode->v_type == VDIR`, low resource manager in free_vnode() -> _dosfs_fsync() ->
+sync_clusters(). file_cache_create() returns NULL without memory; _dosfs_read_vnode() and dosfs_create() don't check it, and
+_dosfs_fsync() takes a NULL cache to mean "directory". dosfs_create() also ignores the status of publish_vnode().
+Same code on main, Haiku, air/OS and R5OS; no PR for it. Not #2056 code (that one is about vn_fsync_buf()).
+Siblings that also store the result unchecked: btrfs, exfat, nfs4, iso9660, bfs_create_symlink() and the bfs Inode constructor
+(bfs checks later in one place) - to be read one by one, not claimed yet.
