@@ -45,3 +45,8 @@ decay daemon) not taken (separate feature).
 - NOTE (2026-12-25): nvmm-audit is changing F2 slab-maintainer-flags (snooze(100 ms) after a failed resize, Slab.cpp)
   and rewording F4. The VBox build and laptop A/B use the old F2 in both base and port (fair); the final soaks must
   re-pick F2/F4 from the fork first.
+- VBox run 1 (2026-12-25): both kernels built (base f6e1b7a1, port 8d70a449); NOTHING TESTED. VirtualBox 7.2.24 itself
+  crashed (0xc0000005 in VBoxVMM.dll) in the BIOS stage of the guest's shutdown -r, before the base kernel loaded.
+  VM restored to stock 3596. Next: sdp-vbox2.sh (same packages, power off + start instead of guest reset).
+- Order after that: laptop A/B (8 CPUs; Seagate is an empty BFS disk now, so reboots are safe), then sdp-stack2
+  (62b860c7c6 = F1, new F2 c1e99c2061, F3, F4 7bb133c503 + port) on VM 109 32-bit and a soak; a KDEBUG_LEVEL < 2 build.
