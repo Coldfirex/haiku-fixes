@@ -153,3 +153,19 @@ from a new file had the wrong value); the r2 run did not (one run). Also seen on
 (kernel with the truncate fix + #2056 r1). So it is in FAT, not in the truncate fix; whether #2056 causes or only
 exposes it is unknown (FAT without #2056 panics under this load). Next: FAT without #2056 at a pressure below the
 panic path; with #1772 (zero-fill old data) applied; dgc-108.sh repro running.
+
+## Graycode follow-up (2026-12-25)
+Same FAT load (revio 2 + hdd + fallocate + dentry --verify) 4 x 6 min, err: lines kept:
+| run | FAT module | vm pressure | graycode failures (read back vs expected) |
+|---|---|---|---|
+| dgc-108 x86_64 base | #2056 r1 | 60% | 1 (0 vs 7e4) |
+| dgc-108 x86_64 fix (+truncate fix) | #2056 r1 | 60% | 1 (0 vs 6bb) |
+| dgl-109 32-bit base | stock main | 30% | 0 |
+| dgl-109 32-bit fix | #2056 r2 | 30% | 1 (8786858483828180 vs 674) |
+Total so far: 6 sightings, all with #2056 (r1 5, r2 1); 0 in 4 parts of stock FAT (lower pressure only: stock
+panics at 60%). Mostly a new 8-byte file reads back as zeros; once as bytes 0x80..0x87 (another file's data?).
+=> #2056 converted to DRAFT on 2026-12-25 (user OK) with a hold comment; r2 not pushed.
+Running: dgn-108 / dgn-109, TEST ONLY FAT with vn_fsync_buf() a no-op (f82c7101bb, no write back at all; no panic
+possible) vs #2056 r2, 60% pressure, 8 x 6 min each. If the no-op has failures too, the bug is older FAT code
+exposed by surviving the load; if only #2056 does, the write back itself corrupts (look at file_cache_sync vs
+v_resizing / the new-cluster anonymous buffers).
