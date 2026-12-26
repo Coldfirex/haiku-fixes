@@ -1,4 +1,4 @@
-# vfs: don't wait for memory to resize the vnode table
+# vfs: don't wait for memory to resize the vnode and mount tables
 
 ## Summary
 
@@ -8,11 +8,15 @@ The low resource manager frees unused vnodes. `free_vnode()` removes each one fr
 
 The vnode table now gets its memory with `HEAP_DONT_WAIT_FOR_MEMORY`. If there is none, the table keeps its old size and is resized at a later insert or removal. `Insert()` and `Remove()` already ignored a failed resize, so no caller changes.
 
+The mount table gets the same allocator in the third commit. It is resized with `sMountLock` write locked, and `create_new_vnode_and_lock()` waits for that lock while it holds `sVnodeLock`, so a waiting resize there could end the same way. That one is much less likely, as the table only grows with the 13th mounted volume. I found it by reading the code and have not seen it happen.
+
+Please merge #2183 first. It fixes the memory accounting for a new slab area when pages run out. Without it, an allocation that doesn't wait can hit an assertion in a KDEBUG kernel, and this change adds such allocations.
+
 The first commit is needed to build the second: `BOpenHashTable`'s `HashTable` typedef left out the allocator, so the iterator of a table with its own allocator did not compile. Tables with the default allocator are not affected.
 
 ## Revert plan
 
-Revert both commits, the vnode table one first. Nothing on disk and no public interface changes.
+Revert the commits in reverse order. Nothing on disk and no public interface changes.
 
 ## How this was tested
 

@@ -37,3 +37,17 @@ checkfs "could be freed": 241836 after base1 and fix1, 335631 after base2 and fi
 runs added none.
 Duplicates (2026-12-26): no open PR touches the table; air/OS and Haiku have the old code.
 Reviews: code-reviewer agent and /code-review running. 32-bit (vnt-109) running.
+
+## Reviews (2026-12-26)
+- /code-review medium: no important findings.
+- code-reviewer agent: no blockers, two points, both checked in the source and right:
+  1. merge order: the no-wait allocation can reach the slab accounting bug of draft #2183 (page count passed as bytes, assert with
+     KDEBUG). #2183 has to go in first; said in PR.md.
+  2. the mount table is resized with a waiting malloc() under sMountLock, which create_new_vnode_and_lock() waits for with sVnodeLock
+     held: same deadlock, from the 13th mount on. Fixed in a third commit.
+- Ponytail audit (mine): Bugs: none left. Risk: a table that can't shrink or grow for a while has longer chains or stays bigger, tried again
+  at the next insert/remove. Scale: no new work per call. Untested: the mount table under low memory (reading only), a failed resize was
+  not counted. Slow: nothing. Lean: one allocator for both tables, no wrapper needed.
+- Not found by review but open: high risk path (kernel), so a real hardware run (laptop) is needed.
+Branch now: 4892487ed9, 858147db1f, 562aaad969 (vnode part the same code as tested on VM 108 as 30e64d77ad, allocator renamed).
+Next: vnm-vbox.sh (16 volumes mounted and unmounted 20 times), 32-bit result, laptop.
