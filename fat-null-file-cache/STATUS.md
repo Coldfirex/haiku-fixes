@@ -58,3 +58,7 @@ Kernel 4421b475 (#2056 r2 + 3 vnode commits + injection) for both; fat 7f245bfd 
 | 600 forced create failures | creates "succeed", entries stay, unmount FAILS | 600 of 600 ENOMEM, none left, unmount 0 |
 | 400 forced open failures + moves | not reached cleanly | 0 wrong, moves bad 0, unmount 0 |
 fsck.fat -n of the volume with the fix: exit 0. checkfs -c /boot after: exit 0. The soak alone does not show the bug on 32-bit.
+
+## 32-bit without the fix (VM 109): PANIC on open
+Creates "succeed" without a file cache, the unmount fails, and the first open after the next mount panics (page fault at 0x0,
+ip 0x80056aec). With the fix: 0 wrong, fsck.fat clean.

@@ -223,3 +223,11 @@ the unique stamp checkers found nothing. They never get a signal; dentry does, w
   growth). None of the failing builds above had #1772.
 - Test: gq-108.sh, #2056 r2 + 3 vnode commits without / with #1772, 25 x 60 s each, dentry --verify plus sigw.c (writes hit by a
   timer signal every 7 ms, read back). If it holds, air/OS 498fe31b93 is not needed for this bug.
+
+## Wrong data in dentry --verify: explained, and #1772 fixes it (gq-108.sh, VM 108 x86_64, 2026-12-26)
+Not caused by #2056. A signal ends the quota wait in do_cache_io() before anything is written; dosfs_write() on main drops the error and
+returns the full count. Base = main bac79fed01 + #2056 r2 + vnode table commits, fix = + #1772's two commits (5c448d2468). 25 parts of 50 s,
+sigw (8 byte writes under a 7 ms timer, read back) next to vm/revio/hdd/fallocate/dentry --verify:
+base: 30674 files, 27940 signals, 27613 writes returned 8 with other data in the file, 0 errors; dentry wrong data in 17 of 25 parts.
+fix: 70865 files, 68053 signals, 67752 writes failed with the file left empty, 0 lost; dentry wrong data in 0 of 25 parts.
+Posted on #1772 (description and comment). 32-bit run of this test: still to do.
