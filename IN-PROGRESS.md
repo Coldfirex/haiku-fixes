@@ -884,3 +884,8 @@ CLAIMED 2026-12-26 by nvmm-audit (alan-be), found by reading, NOT reproduced yet
 Shrinking only cuts the new cache; growing again shows the old pages of the shared one while the other team lives. malloc's PagesAllocator takes grown
 memory as cleared. Old data of the same program only. Haiku and air/OS: same code; no PR found. Local draft f08ed662e5 (refuses to grow; sbrk() would
 then fail in that case, so clearing the pages may be better: undecided until reproduced). Test: regrow_after_fork_test.c, first run on VM 110.
+
+## devfs: port Haiku's permission checks for device nodes (owner nvmm-audit, branch devfs-permissions)
+CLAIMED 2026-12-26 by nvmm-audit (alan-be), user OK. Haiku 92a19ad7bf + fa3c1f61f4 + e15fd48f3b. The weekly import left the first two out (public issue
+#1771): they depend on dc9fe551ff, which has a bug of its own, and 0644 locked non-root programs out of /dev/null, which e15fd48f3b fixes. Only the
+permission part is ported, without dc9fe551ff. Draft PR to follow.
