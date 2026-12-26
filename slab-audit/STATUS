@@ -271,3 +271,8 @@ Draft PR #2233 (5af2f05595d on main c639abb951, 2026-12-26): with CACHE_DONT_LOC
   (32-bit), both with the final 4ab8a53d25: self test 10/10 rounds without deadlock, 32000 areas 0 failed, 3000 forks 0 bad, 166353 / 145179 clones and
   protection changes 0 failed, memory load 0 unexpected errors, 0 panics. Unmodified main: deadlock in round 0 every time, VM stops answering. All rolled
   back clean. Still open for #2233: real hardware (laptop), ponytail audit and self-review of the final version, new approvals.
+- 2026-12-26 #2233 final self-review (renkuos-pr-review up to date + ponytail audit, all 9 changed files read; dupcheck: shared files, no duplicate seen):
+  no regression found, CI green, no conflict with main 215231864f. PR text corrected: commit 2's bugs were found by reading, never seen to hang; how often
+  the changed functions ran was not counted; cloning a user device area makes that team's page faults wait; fork() locks once more per area with page
+  protections. sMemoryTypeLock (above): fix being written, meant as its own PR. Unflagged free when the commit fails in vm_set_area_protection(): being
+  checked. Overlap to watch: #1956, #2140, #2092. Still needed: real hardware, 2 approvals on the final head (0 now).
