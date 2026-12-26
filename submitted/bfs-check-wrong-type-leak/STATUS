@@ -98,3 +98,13 @@ PUSHED r2 with lease (93b97d266b -> be95dad957), title + body updated, reply iss
   - cr.sh, 6 trials each: r4 0 of 6 with changed files, g4 0 of 6; test only without the emptied log: r4n 4 of 6 (3,3,3,3,0,0), g4n 5 of 6 (3,3,3,3,3,0). Original images: 0 changed in every trial.
   - Both arches together: r4 0 of 12, r4n 9 of 12; g4 0 of 12, g4n 9 of 12.
   NOT YET on real hardware for r4 (r3 was). /code-review of c8b3ea5a7a running; push, body and re-review requests after it.
+2026-12-26 01:20 /code-review medium on r4 c8b3ea5a7a: 4 "important", all confirmed by reading (none reproduced). r4 is NOT PUSHED; r3 13dd837f59 (the PR head) has the same problems.
+  (1)+(4) An aborted transaction reloads the inode (Inode::TransactionDone(false) -> UpdateNodeFromDisk()), which drops INODE_DONT_FREE_SPACE. When a second removal, or the removal of a child, fails, an inode that
+      is still open is no longer recognized by the loop in WriteBackCheckBitmap(): its blocks are freed while in use, and again when it is closed.
+  (2) A directory with a damaged entry and a valid one elsewhere: DuplicateDirectoryFound() leaves the valid entry, but the directory's blocks are freed. main keeps them until the next check, which cannot open
+      the deleted inode and can remove that entry then (as far as I can read it; also not run).
+  (3) Attribute index entries of the removed inode stay (older than this PR), but its block can be reused right away.
+  (5, own) Transactions are batched: a failed log write later in the check undoes a removal that had succeeded. The inode is back in its directory, and its blocks are left out of the check bitmap.
+  Common cause: the space is freed in the same run. main leaves it to the next checkfs, which is safe.
+  PROPOSAL r5 = 3451ceb90e (local, branch bfs-check-wrong-type-r5, +5, kernel_interface.cpp only): keep only the fix for the list of removed inodes (reads freed memory, kernel panic), drop freeing the space in the
+  same run. This changes what the approvers approved: ask Alan before pushing. Tests queued on VM 108 + 109 (jwt8.sh: rt.sh, and cr2.sh = crash replay with a second repairing checkfs, to see if main + r5 needs the emptied log).
