@@ -18,8 +18,10 @@ free_vnode() -> _dosfs_fsync() -> sync_clusters().
 | fsck.fat -n of the volume | clean | not checked |
 
 ## Open
-- rerun with the second commit (fnc-vbox2.sh, running)
-- 32-bit (VM 109), low memory soak on FAT on both, the four reviews, dupcheck, PR.md with revert plan
+- done 2026-12-26 02:26: rerun with both commits (fnc-vbox2.sh): 600 of 600 creates and 400 of 400 opens fail with ENOMEM, everything works
+  after, contents right, unmount ok, fsck.fat -n clean
+- 32-bit (VM 109, fnc-109.sh, queued): low memory soak on FAT + forced failures, fix and base
+- reviews running (code-reviewer agent, /code-review); then low memory soak on x86_64, dupcheck, PR.md with revert plan
 - siblings, read 2026-12-26, own small changes after this one (from reading only, not reproduced):
   iso9660 (get_vnode hook stores the result unchecked, read hook passes it to file_cache_read() -> panic on NULL), exfat (both
   Inode constructors, ReadAt() the same), nfs4 (Inode::CreateInode()), btrfs (constructors). bfs_create_symlink is bfs-reset's.
