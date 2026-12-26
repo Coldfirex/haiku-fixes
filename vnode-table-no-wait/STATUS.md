@@ -89,3 +89,8 @@ gave one "low resource pages: critical". Run 2 (vnl-lap2.sh, queued) takes all b
 hardware. Then the laptop stopped (ping yes, ssh no). KDL: BFS journal lock deadlock, see IN-PROGRESS "bfs-put-vnode-journal-wait"; no
 thread was in the vnode or mount table code. Stock restored, no panic. No more low memory runs on the laptop until the user is back.
 In rounds 2, 4 and 5 ls got "General system error" for a file or directory under low memory: not looked at yet.
+
+## Draft PR #2232 (2026-12-26 08:15), final review
+Merges cleanly with main c639abb951. Dupcheck: #2076, #1916, #1770 share vfs.cpp; #1916 and #1770 read, other code. renkuos-pr-review 2232:
+no blockers; 25 lines, trailers, revert plan and testing there; every resize caller keeps the old table on failure, Init() still reports
+it. Ready once CI is green. Needs 2 approvals (high risk path). Merge after #2183.
