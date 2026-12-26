@@ -231,3 +231,15 @@ sigw (8 byte writes under a 7 ms timer, read back) next to vm/revio/hdd/fallocat
 base: 30674 files, 27940 signals, 27613 writes returned 8 with other data in the file, 0 errors; dentry wrong data in 17 of 25 parts.
 fix: 70865 files, 68053 signals, 67752 writes failed with the file left empty, 0 lost; dentry wrong data in 0 of 25 parts.
 Posted on #1772 (description and comment). 32-bit run of this test: still to do.
+
+## r2 pushed to #2056, reviews of both commits (head 451b8e5654, 2026-12-26)
+The two reasons for the draft are settled: the wrong data is an older bug fixed by #1772 (17 of 25 parts on x86_64, 16 of 25 on 32-bit
+without it, 0 with it), and the x86_64 hang was the vnode table deadlock (#2232; it also stopped r1).
+- renkuos-code-reviewer: no blockers. v_resizing is set for every growth of a regular file, the new clusters add no modified pages to the
+  file cache, directories are not affected. Older bugs it noted: the undo of a failed write racing with a truncate (fixed by #1772), and
+  getblk() unchecked in extendfile() (#2079). Still nobody's: unchecked malloc() in getblkx() (vfs_bio.c).
+- renkuos-pr-review: no blockers. /code-review medium: no important findings. Ponytail: nothing to remove, no scale problem left (one walk
+  over the file's pages per call instead of one per cluster).
+- Duplicates: #2079 and #1772 touch the same file or function, other bugs; both merge cleanly with this branch.
+STILL DRAFT. Missing: a laptop run with BOTH commits under 90% memory (it ran r1 only), waits until the user is back (no memory exhaustion
+on the laptop while away). Then: mark ready, ask KevinAdams05 and DruSatori to approve again.

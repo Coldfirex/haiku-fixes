@@ -21,3 +21,8 @@ jdl-108.sh (VM 108, x86_64): base = main + vnode-table-no-wait + #2183, fix = + 
 This shows no harm from the fix, but does not prove it: the build without the fix did not freeze either. The only freeze so far is
 the one on the laptop (seen in KDL). Second pair running. Next: jdf-108.sh, the same A/B with a test-only change in both builds that
 makes a growing write hold the journal under low memory until bfs_put_vnode() wants to trim a node.
+
+## Second pair on VM 108 (x86_64, 2026-12-26 09:50 to 11:07): again no freeze
+40 rounds each, both builds: no freeze, 0 failed disk I/O, lowest free memory 4 MB (without the fix) and 10 MB (with it), about 280,000
+files grown with truncate() per build with 0 errors and 0 wrong sizes, checkfs exit 0 with 0/0. Forced timing runs: jdf-108.sh (x86_64)
+and jdf-109.sh (32-bit).
