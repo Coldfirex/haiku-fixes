@@ -760,10 +760,11 @@ the write; the error path after it is the one a failed write already takes. The 
 Upstream Haiku, air/OS and R5OS (r5-operating-system/Source) have the same unchecked code, 2026-12-26. Fix written: 953794f0cb (local, +8 -3). NOT TESTED: forced-failure test on 64 and 32-bit is next.
 RESULT VM 108 (x86_64) 2026-12-26 03:06 (submitted/bfs-check-wrong-type-leak/evidence/vm108-r5-symlink-2026-12-26/slt-*), kernel with perf-scaling's TEST ONLY patch (fcinj.patch): main PANICS at the first
 long symlink without a file cache (page fault at 0x2c in file_cache_write(), from bfs_create_symlink()). Fixed: "Out of memory", link absent, 400 forced failures, checkfs clean before and after a remount. VM 109 queued.
+RESULT VM 109 (32-bit) 2026-12-26 04:38 (evidence/vm109-r5-symlink-2026-12-26/slt-*): same: main PANICS (page fault at 0x24 in file_cache_write(), from bfs_create_symlink()), fixed version passes. Left: reviews of the final commit, then its PR.
 
 ## bfs: a checkfs repair frees blocks the log still has old copies of (CLAIMED 2026-12-26, owner bfs-reset, branch bfs-check-empty-log)
 The bitmap repair does not go through BlockAllocator::Free(), so blocks it frees are not kept from file data until the log has no old copy of them (#1718). REPRODUCED on x86_64, main + the 5-line #2073 r5: remove 24
-wrong-type files with checkfs, run checkfs again (frees their blocks), fill the volume, fsync, copy the image (power cut), replay: 4 of 6 trials with 3 changed fsynced files (cr2-r5.txt). Damaged volumes only.
+wrong-type files with checkfs, run checkfs again (frees their blocks), fill the volume, fsync, copy the image (power cut), replay: 4 of 6 trials with 3 changed fsynced files (cr2-r5.txt). On 32-bit: 5 of 6. Damaged volumes only.
 Fix (local 147dcfab91, +48 -6): _EmptyLog() before the bitmap is written, only when there is something to repair, and stop when the log cannot be written. Two small text conflicts with #2049 + #2090 (keep both sides).
 Tests queued on VM 108 + 109 (jwt9.sh). Cost: one more write-back of the log and all changed blocks per check that repairs something.
 Rebase after #2049 + #2090 (agreed with alan-a1): call _EmptyLog() after _ApplyChangedRuns() and the count, before SuperBlock().used_blocks is set and before _WriteCheckBitmap(), so that an early return changes nothing.
