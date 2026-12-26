@@ -203,3 +203,15 @@ device_removed() only marks the adapter as disconnected; kill_device() runs in d
 opened keeps its memory and its slot. The table has 16 slots (MAX_BT_GENERIC_USB_DEVICES): after 16 such unplugs no new
 adapter should be accepted until the driver is unloaded. Seen in the test logs as "still present?" at unload; the full table was not tried.
 A fix must not race with an adapter that is open or being opened. Check #1775, #1938, #1981 and upstream first.
+
+## ext2: truncating can fail, and some volumes no longer mount (found 2026-12-26 with #2169, reading only)
+On main 0d8af98018, src/add-ons/kernel/file_systems/ext2:
+- _ShrinkDataStream() returns the result of Shrink() since a5d5642a6c. DataStream::Shrink() with exactly 12 blocks before and
+  after skips the direct part and still goes to _RemoveFromIndirectBlock(), which marks the unused indirect pointer (block 0)
+  for freeing. BlockAllocator::Free() refuses block 0, so ftruncate() of a 48 KiB file to 47 KiB (4 KiB blocks, no extents)
+  should fail with B_BAD_DATA. Files with holes should hit the same check.
+- Volume::Mount() refuses a volume whose last block is cut off by the end of the partition since bf49a7c854. The one-block
+  tolerance had been added on purpose in 732f5f0f87.
+- To check: after an aborted transaction, are the free block count and the group descriptors in memory still right? Nothing
+  registers the Volume as a transaction listener.
+Reproduce first, then check open PRs by janos-szenfner and upstream.
