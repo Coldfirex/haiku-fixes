@@ -856,3 +856,10 @@ HEAP_DONT_WAIT_FOR_MEMORY at normal priority; with few free pages that fails, an
 disk driver (IOSchedulerSimple, nvme, IOCache, scsi), so block cache and BFS log writes can fail this way too. Not in this run: seen for
 reads only. Same code in Haiku, air/OS and R5OS; no PR found. Idea: VIP priority for that allocation, maybe a reserve. To check: what a
 failed log write does to the volume. Separate, small: BPlusTree::_SeekDown() returns B_ERROR for any failed block read.
+
+## File systems: file_cache_create() result not checked (iso9660, exfat, nfs4, udf; ntfs frees a published node) (claimed 2026-12-26 by perf-scaling, started, branch fs-null-file-cache)
+Same bug as fat-null-file-cache, one commit per file system. exfat: coordinate with #1309. Details: fat-null-file-cache/STATUS.md.
+
+## block_cache: resize the hash tables without waiting for memory (claimed 2026-12-26 by perf-scaling, started, branch block-cache-hash-no-wait)
+The low resource manager waits for memory under cache->lock when it shrinks the block hash table. Uses the allocator idea of #2232; goes after
+#2183 and #2232. Details: bfs-put-vnode-journal-wait/STATUS.md.

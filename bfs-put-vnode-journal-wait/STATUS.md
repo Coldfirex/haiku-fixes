@@ -91,3 +91,10 @@ renkuos-pr-review, ponytail audit, REVIEW.md pass, CI.
 - Left as is: sStuck and the local "done" could be folded into the counters. Same behaviour, and the soak runs with this code.
 - Soak without the trigger, base vs fix, 40 rounds + 6 x a 1.5 GB new file right before memory runs short, OOM kills counted: 32-bit running
   (sfk-109.sh, base 4281), 64-bit next (sfk-108.sh).
+
+## Block cache follow-up, read in detail 2026-12-26 (nothing run, never seen in practice)
+- Allocate() and NewBlock() allocate with flags 0 under cache->lock and can wait for pages; _LowMemoryHandler() waits for that lock.
+- The handler also shrinks the block hash table with malloc() under the lock: the same pattern as the vnode table in #2232.
+- A permanent hang also needs no clean pages, no usable swap and modified pages that can't be written.
+- Not fixed in Haiku, air/OS or R5OS; no RenkuOS PR covers it.
+- Separate: unmounting can free a cache while its low memory handler still runs. air/OS fixed that in 12119712fd; port or own fix: ask the user.

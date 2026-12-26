@@ -72,3 +72,18 @@ directory while every third file cache or file map fails on purpose, then again 
 | FAT16, 128 MB | 80 (80) | 20 (20) | 0 | exit 0 |
 | FAT12, 8 MB | 80 (80) | 20 (20) | 0 | exit 0 |
 All unmounts worked, no panic. Still open: x86_64 low memory soak (fso-108.sh, queued), USB stick on the laptop (when the user is back).
+
+## 2026-12-26 15:00: x86_64 soak, first try: panic that #2056 fixes, not from this branch
+The soak build (fso-fix) did not contain #2056. After a few minutes: vm_page_fault at 0x0 in file_cache_disable(), called by
+vn_fsync_buf() <- extendfile() <- createde() <- dosfs_create(). A directory has no file cache, and vn_fsync_buf() on main does not check.
+#2056 adds that check. checkfs -c /boot after the reset: exit 0, 0 not allocated, 0 already set.
+Rerun queued with #2056 in the build (fsp-108.sh, base 4281). The two branches merge without conflict. Test this branch only on top of #2056.
+
+## Completeness review 2026-12-26 (incl. REVIEW.md pass and ponytail audit): no blockers
+Merges cleanly with main c206f3bf17, #1772, #2056 and #2079. No duplicate PR; not fixed in Haiku, air/OS or R5OS.
+Never exercised: failing publish_vnode(), assign_inode(), pcbmap() and the deget() allocation. Still missing: x86_64 soak, USB stick on the laptop.
+Siblings checked again (by reading, not reproduced):
+- a NULL reaches a crash: iso9660 kernel_interface.cpp:413, exfat Inode.cpp:46 and 77 (#1309 adds a check in ReadAt(), coordinate),
+  nfs4 Inode.cpp:144, udf Icb.cpp:173 (only with SMAP)
+- ntfs kernel_interface.cpp:387: checked, but on create the node is freed after publish_vnode(): use after free
+- not affected: btrfs (read errors only, wrongly listed before), ext2, squashfs, packagefs, ufs2, userlandfs, write_overlay

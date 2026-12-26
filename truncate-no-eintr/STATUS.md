@@ -80,3 +80,8 @@ OPEN: part 4 FAT dentry logged "1 files did not contain the expected graycode ch
 new file had the wrong value) although the stressor counted as passed. First sighting in hf (many FAT dentry --verify
 runs before were clean). Not obviously this fix (dentry files are written with a buffer). Repro A/B queued on VM 108
 (dgc-108.sh): main + #2056 vs main + #2056 + truncate-no-eintr, 4 x 6 min of the same FAT load each, err: lines kept.
+
+## 2026-12-26: ON HOLD until #1772 is merged
+Review: my own open PR #1772 changes the same quota wait in do_cache_io() and already fixes the EINTR. "RenkuOS PRs: none" above was wrong.
+Only the check for fatal signals (Ctrl-C) is new here. It runs only after a wait timed out (100 ms), so a fill made of short waits can still
+miss Ctrl-C; it has to run after B_OK too. After #1772: measure Ctrl-C with it, and send the check as a small follow-up only if it is needed.

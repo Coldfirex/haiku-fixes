@@ -243,3 +243,8 @@ without it, 0 with it), and the x86_64 hang was the vnode table deadlock (#2232;
 - Duplicates: #2079 and #1772 touch the same file or function, other bugs; both merge cleanly with this branch.
 STILL DRAFT. Missing: a laptop run with BOTH commits under 90% memory (it ran r1 only), waits until the user is back (no memory exhaustion
 on the laptop while away). Then: mark ready, ask KevinAdams05 and DruSatori to approve again.
+
+## 2026-12-26: the panic seen again on x86_64 without this PR
+VM 108, stress-ng revio + hdd + dentry on FAT with memory filled, a build without #2056: vm_page_fault at 0x0 in file_cache_disable(),
+vn_fsync_buf() <- extendfile() <- createde() <- dosfs_create() (a new file in a directory that has to grow). The NULL check of this PR
+covers it. The rerun with this PR in the build is queued.
