@@ -36,3 +36,6 @@ To measure: A6 splits large PIO transfers, and each round may wait up to 1 s for
   RenkuOS PRs (bodies and files searched), Haiku, air/OS (R5OS query returned nothing). The failing 2-sector DMA read does not come from them (by reading, an older problem in the
   SCSI layer, looked at separately). The 72 s CD read is the cost of PIO in the VM; the later passes came from the CD driver's cache. After #2267 lands,
   ATA_CHECK_DEVICE_FAULT in #2269 has no reader any more. Left for all four with #2258: 32-bit (t465), reviews of the final heads, no real ATA hardware.
+- 2026-12-26 t465 (VM 109 x86_gcc2h, base 4281, same builds and tests as t464): same results. main: interrupt 14 switched off, 10 s per read; #2258: at most
+  2 ms. Forced device faults, PIO errors and 64 / 128 KiB CD transfers wrong on main, right on the fixed build, DMA and PIO. 1001 files equal, checkfs
+  clean, 0 panics. The unforced 1 KiB DMA read failure of t464 did not happen. In the PRs. Left: reviews of the final heads; no real ATA hardware.
