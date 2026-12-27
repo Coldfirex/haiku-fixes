@@ -14,7 +14,7 @@ A file that grows by small writes does not get such an extent at once, and was f
 
 The mask is removed. `Length()` already handles this value. No caller passes a larger one: `Enlarge()` checks the maximum before it joins two extents, and a block group does not have more than 0x8000 blocks with the supported block sizes. There is no cost.
 
-Files that already have an extent with length 0 are not repaired. On volumes with 1 KB or 2 KB blocks, `BlockAllocator::Free()` has a different bug: it can leave the last block group of a long extent marked as used when the file is removed. There will be a separate pull request for that.
+Files that already have an extent with length 0 are not repaired. On volumes with 1 KB or 2 KB blocks, `BlockAllocator::Free()` has a different bug: it can leave the last block group of a long extent marked as used when the file is removed. #2341 fixes that.
 
 ## Revert plan
 
