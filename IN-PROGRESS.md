@@ -895,3 +895,9 @@ permission part is ported, without dc9fe551ff. Draft PR #2260 (5b671eb8f7), not 
 ## block_cache prefetch: a block can be recycled into the same prefetch (claimed 2026-12-26 by perf-scaling, starting now, branch block-cache-prefetch-busy)
 BlockPrefetcher::Allocate() puts each new block on the unused list before it is marked busy. When memory is low, the next NewBlock() can take it back, so two disk
 blocks share one buffer; if the read fails, the block is removed and freed twice. Only FAT prefetches. Found by reading, not reproduced yet. Haiku has the same code.
+
+## Entry cache: the hash table is rebuilt for every new name since #1534 (claimed 2026-12-26 by perf-scaling, started, branch atomics-hash-resize-bytes)
+AtomicsHashTable::ResizeIfNeeded() passes bytes from ResizeNeeded() to _Resize(), which wants slots. The table gets 8 times too large (4 times on 32-bit), looks too
+large at the next insert, and is resized again. Since #1534 every EntryCache::Add() checks, so every new name rehashes the whole table under the write lock.
+Laptop (4281, long uptime): 26 ms CPU per new name, /bin/true 0.12 s next to a find. Before #1534 only at a generation change or a removal. Haiku has the same line;
+air/OS has it fixed. Every benchmark on a base with #1534 (from 2026-12-23) that opens or creates many files is affected.
