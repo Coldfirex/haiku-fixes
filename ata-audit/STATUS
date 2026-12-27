@@ -52,3 +52,5 @@ To measure: A6 splits large PIO transfers, and each round may wait up to 1 s for
   registers are read first, then the sector is discarded. Tests: t494 (x86_64), t482 (32-bit), with the error gone once data is read.
 - 2026-12-27 t494 (VM 110 x86_64): #2269 be41968493 pushed. The test patch now clears the error once data is read: the read still ends as a medium error,
   the following reads work. All other cases as before, 1001 files equal, checkfs clean, 0 panics. Left: 32-bit (t482), then both ready.
+- 2026-12-27, found, not started: AHCIPort::ScsiInquiry() (ahci_port.cpp) fails with SCSI_DATA_RUN_ERR if the buffer is smaller than scsi_res_inquiry (96 bytes).
+  A standard 36-byte INQUIRY to an AHCI disk returns an error instead of the first 36 bytes. Ordinary bug, small fix: copy min(data_length, allocation length).
