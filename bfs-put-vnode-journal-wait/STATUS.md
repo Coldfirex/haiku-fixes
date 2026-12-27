@@ -118,3 +118,10 @@ One run per build, 40 rounds of about 1 min, then six 1.5 GB files written right
 - No freeze or panic in any run, base included, so this shows no harm but doesn't prove the fix. The trigger runs (jdn-*) do that, still to run.
 - Not a speed claim: one run each, always in the same order.
 - The large file at low memory didn't cause extra OOM kills on these disks. A slower disk (laptop USB) is still untested.
+
+## 2026-12-26: freeze test repeated with the current version (jdn-108, x86_64, bfs 72843a4c, same trigger)
+- With the fix, 2 of 2 runs finished (10 min each). Run 1: shortages of 140 s and 255 s; the second ended when the OOM killer stopped a stress-ng process.
+  checkfs -c /boot after: exit 0, 0 not allocated, 0 already set.
+- Without the fix: frozen in its only run so far. KDL: BFS journal held by the thread that waits in reserve_pages(), low resource thread waits for it in
+  Transaction::Start() <- bfs_put_vnode() <- free_vnode(). Same as before.
+- x86_gcc2h (jdn-109): running.

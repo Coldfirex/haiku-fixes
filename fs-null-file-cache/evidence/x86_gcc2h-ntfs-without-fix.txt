@@ -1,0 +1,33 @@
+# x86_gcc2h, VM, 2026-12-26, without the fixes: ntfs
+PASS ntfs: image
+PASS ntfs: mount
+PASS ntfs: off: checksums
+PASS ntfs: unmount
+PASS ntfs: mount 2
+FAIL ntfs: cache: open fails: got 'NO_INIT', want 'ENOMEM'
+FAIL ntfs: cache: read fails: got 'NO_INIT', want 'ENOMEM'
+PASS ntfs: cache: open with O_CREAT fails: EEXIST
+FAIL ntfs: cache: link to a file not in memory: got 'NO_INIT', want 'ENOMEM'
+PASS ntfs: listing unchanged
+PASS ntfs: off again: checksums
+PASS ntfs: cache: a file already in memory still works: OK
+FAIL ntfs: cache: create fails: got 'NO_INIT', want 'ENOMEM'
+FAIL ntfs: listing after failed create: got 'a.bin b.bin c.bin new.bin ', want 'a.bin b.bin c.bin '
+FAIL ntfs: off: the new file is absent: got 'error 0x8000700c (Seek not allowed on file descriptor)', want 'ENOENT'
+FAIL ntfs: off: create works: got 'EEXIST', want 'OK'
+PASS ntfs: off: create again is EEXIST: EEXIST
+FAIL ntfs: content of the new file: got ' ', want '2fd3baf077c99ca63e7b7a04e636e83d  - '
+FAIL ntfs: cache: 200 failed creates (wrong results): got '200 ', want '0 '
+FAIL ntfs: listing after 200 failed creates: got 'a.bin b.bin c.bin many1 many10 many100 many101 many102 many103 many104 many105 many106 many107 many108 many109 many11 many110 many111 many112 many113 many114 many115 many116 many117 many118 many119 many12 many120 many121 many122 many123 many124 many125 many126 many127 many128 many129 many13 many130 many131 many132 many133 many134 many135 many136 ma
+PASS ntfs: cache: mkdir works: OK
+FAIL ntfs: cache: create in the new directory fails: got 'NO_INIT', want 'ENOMEM'
+FAIL ntfs: off: that file is absent: got 'error 0x8000700c (Seek not allowed on file descriptor)', want 'ENOENT'
+FAIL ntfs: off: create in the new directory works: got 'EEXIST', want 'OK'
+PASS ntfs: cache: symlink: UNSUPPORTED
+PASS ntfs: off: symlink: UNSUPPORTED
+PASS ntfs: cache: link: EROFS
+PASS ntfs: off: link: EROFS
+FAIL ntfs: listing at the end: got 'a.bin b.bin c.bin dir many1 many10 many100 many101 many102 many103 many104 many105 many106 many107 many108 many109 many11 many110 many111 many112 many113 many114 many115 many116 many117 many118 many119 many12 many120 many121 many122 many123 many124 many125 many126 many127 many128 many129 many13 many130 many131 many132 many133 many134 many135 many136 many137 many
+PASS ntfs: checksums at the end
+FAIL ntfs: unmount 2 (still busy)
+FAIL ntfs: volume is still mounted, stopping

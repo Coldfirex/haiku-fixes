@@ -36,3 +36,8 @@ install took 5 s in the rerun, so a slow install is unlikely.
 - ntfs: remove_vnode() + put_vnode() run with the volume lock held. The hook gets reenter = true from put_vnode() and doesn't lock again.
 - Not tested: iso9660 file with several extents, a failing cookie allocation in ntfs.
 - To do before ready: 32-bit (fst-109.sh, queued), CI builds and boots.
+
+## 2026-12-26: 32-bit (x86_gcc2h, VM 109), same code as the PR heads
+- iso9660: without the fix the same panic (page fault at 0x0 in file_cache_read()); with it 13 of 13 checks passed.
+- ntfs: without the fix 16 checks failed (files stay after a failed create, volume can't be unmounted); with it 36 of 36 passed.
+- Before ready: a stress run with memory short (iso9660, ntfs; REVIEW.md section 3), and real hardware for ntfs (write path, section 4). CI: all 7 pass on both.
