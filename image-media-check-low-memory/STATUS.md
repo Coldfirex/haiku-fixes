@@ -19,3 +19,18 @@ images made again with an old name and leaves the check as it is. #1916 (open) c
   twice for writing, and a new image with the old name got the device of the renamed one. By reading, not reproduced. Also: a directory with the old name still unmounted it.
   Second version: devices are looked up by volume and node, and the check doesn't call stat() any more. Being tested, with these cases added; to be reviewed again.
   R5OS #6180 also looks devices up by node; this was written without its code.
+
+## Second version, x86_gcc2h VM (2026-12-27, evidence/v2-x86_gcc2h-*), 215231864f with and without the fix
+| Case | without | with |
+|---|---|---|
+| failed checks forced | unmounted | nothing to force, no stat() any more; stayed mounted |
+| image renamed while mounted | unmounted by force | stays mounted |
+| image deleted | unmounted | unmounted |
+| new image with the name of a deleted one | does not mount | mounts |
+| renamed image mounted a second time | mounted | refused, first one still mounted |
+| registered image renamed, new image with the old name | does not mount, and the RENAMED IMAGE WAS CHANGED | right image mounted, renamed one unchanged |
+| image replaced by another file at once | old one still mounted | unmounted |
+| 14 rounds with almost no free memory | mounted in all | mounted in all |
+
+- The low memory rounds did not hit the bug on 32-bit without the fix, so they only show that the fix does no harm there.
+- Not tested with the fix: a directory with the old name. The run without the fix had left its files in the same folder. Test script corrected; the laptop run includes it.
