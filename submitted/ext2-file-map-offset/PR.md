@@ -31,6 +31,8 @@ The test writes 8192 bytes to each of 20 files, reads them, truncates each file 
 
 `e2fsck -fn` found no errors in the images after this.
 
+`main` without this change (7be645aa65, x86_64) was tested, too: 16 of 20 files were right after the next mount.
+
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_01WbGmTTD39mAaXuRWPWRojm
