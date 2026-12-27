@@ -379,3 +379,5 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | json-writer-surrogates | [2228](https://github.com/RenkuOS/Source/pull/2228) | `81e24efe` | JsonTextWriter: write characters above U+FFFF as surrogate pairs |
 | copyengine-create-mode | [2229](https://github.com/RenkuOS/Source/pull/2229) | `a455222c` | BCopyEngine: create files only readable by their owner |
 | tunnel-uninit-delete-sem | [2047](https://github.com/RenkuOS/Source/pull/2047) | `eb7551a8` | tunnel: delete the send queue semaphore when the device goes away |
+| runtime-loader-link-length | [2227](https://github.com/RenkuOS/Source/pull/2227) | `4f8e9546` | runtime_loader: check the length of symlinks to libraries |
+| net-route-source-followup | [2048](https://github.com/RenkuOS/Source/pull/2048) | `c398ca9d` | net: skip 0.0.0.0 for route sources, check the gateway on delete |
