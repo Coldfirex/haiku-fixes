@@ -39,3 +39,7 @@ To measure: A6 splits large PIO transfers, and each round may wait up to 1 s for
 - 2026-12-26 t465 (VM 109 x86_gcc2h, base 4281, same builds and tests as t464): same results. main: interrupt 14 switched off, 10 s per read; #2258: at most
   2 ms. Forced device faults, PIO errors and 64 / 128 KiB CD transfers wrong on main, right on the fixed build, DMA and PIO. 1001 files equal, checkfs
   clean, 0 panics. The unforced 1 KiB DMA read failure of t464 did not happen. In the PRs. Left: reviews of the final heads; no real ATA hardware.
+- 2026-12-26 final-head review (renkuos-code-reviewer) of #2258 6de58dcf2a, #2267 a63e2cede5, #2268 dd824ebecf, #2269 12f4b123bc: no blockers; every pair
+  of them and #2145 merges. Changed after it, local until tested: #2267 3377fed20d (a fault is also reported as a hardware error if the device isn't ready),
+  #2269 c962c5d5e7 (reads out the sector a disk still offers together with the error, or it takes no further command). #2268: PR text only.
+  Tests with two new injection cases: t481 (VM 110), t482 (VM 109). Then the other reviews of the new heads.
