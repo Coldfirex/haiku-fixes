@@ -28,5 +28,7 @@ State 2026-12-26: written, not run yet, no PR. On top of #2232 (vnode-table-no-w
   mkdir, which failed in that first round, did not fail in any of the later runs.
   The "volume can't be unmounted" of the first run was probably only slow: the log shows the unmount getting further and the image being released soon after the test gave
   up. Why mkdir failed and which files differed was not recorded; failed reads and writes without memory happen without the change too. Not proven harmless.
-- Running: six more runs without the change to catch the freeze (memory image tried, works). Queued: 32-bit (VM 109).
+- Running: six more runs without the change to catch the freeze (memory image tried, works).
 - #2183, #2184, #2232 are approved, not merged yet; this one needs them first.
+- 2026-12-27, x86_gcc2h (VM 109), 8 rounds with 0 to 3 MB free: passed without and with the change, checkfs clean, no panic or crash. With it, 885 of 1,180 table allocations
+  were made to fail (test only) and 295 resizes worked, 114 of them in the low resource manager. One run each.
