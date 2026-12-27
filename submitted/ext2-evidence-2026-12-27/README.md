@@ -19,3 +19,9 @@ Gaps: no real hardware, no long stress run. A 400 MB file written 1 MB at a time
 ## Second round, 05:36 to 06:07
 - all-fixes-10.diff = the eight fixes with a new version of ext2-sync-journal, and ext2-write-hole. VM 109: 246 of 246 right (vm109-fixed-10.txt), including a 400 MB file that is resized first, and writes into a hole; e2fsck -fn of all 27 images: clean. VM 108: also 246 of 246 right (vm108-fixed-10.txt), all 27 images clean.
 - Forced write errors (scripts/e2inj.sh, forced-errors-test-build.diff has the test-only code that fails some writes and ends every transaction at once), VM 108: with block-cache-discard-write-error, 4567 errors forced, 6 of 6 right (e2fsck -fn reports errors in the images of this test, see "count of unused inodes" in IN-PROGRESS.md: another bug, not from the write errors); without it, panic in block_cache_discard(): "ASSERT FAILED block->previous_transaction == __null". One run each, x86_64 only.
+
+## Third round
+- vm109-fixed-13.txt: 13 fixes, x86_gcc2h: 254 of 254 right, e2fsck found nothing in 33 images. Without the file map fix.
+- vm108-fixed-14.txt: 14 fixes, x86_64: 256 of 256 right, 34 images clean. With the file map fix, and the hole fix before its last review changes.
+- stock-cut-append.txt: files truncated inside a block and appended to on stock 4281: 16 of 20 right after a remount.
+- Still to run: x86_gcc2h with the file map fix, and both VMs with the final hole fix.
