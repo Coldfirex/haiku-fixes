@@ -32,3 +32,7 @@ To measure: A6 splits large PIO transfers, and each round may wait up to 1 s for
   device fault, and CD reads of 64 KiB and more return nothing with DMA off; with the fixes all are right, with DMA on and off. 0 panics.
   Open: one 2-sector DMA read fails with sense 4/08 only on the fixed version, not explained yet, so no PRs for those three. CD reads of 32 KiB with
   DMA off take 70 ms each on both versions, not explained. 32-bit (t465) still to come.
+- 2026-12-26 drafts opened after t464: #2267 ata-device-fault a63e2cede5, #2268 atapi-byte-count dd824ebecf, #2269 ata-pio-errors 12f4b123bc. No duplicate in
+  RenkuOS PRs (bodies and files searched), Haiku, air/OS (R5OS query returned nothing). The failing 2-sector DMA read does not come from them (by reading, an older problem in the
+  SCSI layer, looked at separately). The 72 s CD read is the cost of PIO in the VM; the later passes came from the CD driver's cache. After #2267 lands,
+  ATA_CHECK_DEVICE_FAULT in #2269 has no reader any more. Left for all four with #2258: 32-bit (t465), reviews of the final heads, no real ATA hardware.
