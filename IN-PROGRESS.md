@@ -904,5 +904,5 @@ blocks share one buffer; if the read fails, the block is removed and freed twice
 AtomicsHashTable::ResizeIfNeeded() passes bytes from ResizeNeeded() to _Resize(), which wants slots. The table gets 8 times too large (4 times on 32-bit), looks too
 large at the next insert, and is resized again. Since #1534 every EntryCache::Add() checks, so new names rehash the whole table under the write lock,
 until several removals in a row have halved it to a sensible size; it starts again when the table has to grow. Laptop (4281, up 4 h): 25.5 ms CPU per created
-file; /bin/true 0.12 s next to a find that keeps adding names, 1.7 ms without it. Draft #2273. Before #1534 only at a generation change or a removal. Haiku has the same line;
+file; /bin/true 0.12 s next to a find that keeps adding names, 1.7 ms without it. Open #2273 (fixes #2225). Before #1534 only at a generation change or a removal. Haiku has the same line;
 air/OS has it fixed. Every benchmark on a base with #1534 (from 2026-12-23) that opens or creates many files is affected.

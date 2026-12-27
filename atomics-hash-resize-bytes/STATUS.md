@@ -1,4 +1,4 @@
-# AtomicsHashTable: resize to slots, not bytes (branch atomics-hash-resize-bytes, DRAFT #2273)
+# AtomicsHashTable: resize to slots, not bytes (branch atomics-hash-resize-bytes, OPEN #2273, ready for review since 2026-12-26)
 
 - Fixes issue #2225 (ilfelice, 2026-12-26 12:59Z, same cause and same change suggested, before this branch). I had missed it: dupcheck looks at PRs, not issues.
 - Bug: ResizeNeeded() returns bytes, _Resize() wants slots. Since #1534 new names in the entry cache can each rebuild the table.
@@ -10,6 +10,6 @@
 - Dupcheck: only #2232 (own) shares a function name, merges cleanly. CI: all 7 pass.
 - Self-review against REVIEW.md 276548e0d9 (2026-12-26): no blockers. Trailers, size (3 lines), revert plan, CI, merge with main fc1869d04a are fine. The only user is
   the kernel VFS, so the high-risk row applies: 2 approvals, real hardware, stress run (four threads, done in the VMs).
-- Still to do: real hardware (laptop, FIRST in its queue, needs a test kernel, waits for the user). Then ready.
+- Still to do: real hardware (laptop, FIRST in its queue, needs a test kernel, waits for the user). The user decided on 2026-12-26 to ask for review before this run; add the result to the PR.
 - Follow-ups, by reading only: resize outside the lock; generation rollover removes up to 8192 entries under the lock; every hit writes to the entry; slots of
   removed entries are not reused; Add() copies the name before looking for it.
