@@ -935,3 +935,6 @@ REPRODUCED 2026-12-27 (VM 108): SetExtentChecksum() also writes a checksum after
 
 ## ext2: changes of extent index blocks can be lost (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-extent-index-writable)
 BY READING, not reproduced yet: ExtentStream::Enlarge() opens an index block read-only and then adds an entry to it, so the change is not in the transaction. With a tree of 2 or more levels it also writes path[-1] when the root in the inode still has room. Needs a very fragmented file (337 extents or more with 1 KB blocks). Haiku, air/OS and R5OS have the same code; no RenkuOS PR or issue. Test in a laptop guest running.
+
+## ext2: changes after a sync are not written by the next sync or unmount (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-sync-journal)
+PANIC SEEN 2026-12-27 on stock 4281 (laptop guest): an ext4 volume was unmounted right after sync, more writes, sync: "block_cache::FreeBlock()" panic in block_cache_delete(). Cause by reading: Volume::Sync() calls Journal::Uninit(), which marks the log as not started, so the next sync or unmount does nothing until a transaction was written. Main has the same code, so do Haiku, air/OS and R5OS; no RenkuOS PR or issue. Direct test and fix written, not run yet.
