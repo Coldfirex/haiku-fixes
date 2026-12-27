@@ -270,7 +270,7 @@ build has only just written many small files at that time.
   CLAIMED 2026-12-24 by nvmm-audit (alan-be), branch bfs-repair-growing-files (PR #2049, ready for review): first reproduce on main (scratch
   volume, a file growing during a repairing checkfs, then checkfs -c); fix only if it still happens.
 
-- BFS: checkfs wrong-type removal, two questions from the #2010 audit (pre-existing, CheckVisitor.cpp): (a) after a SUBMITTED as #2073 (r2 be95dad957 after 12akakor review: open-inode marking + RemovedInodes stale-entry fix)
+- BFS: checkfs wrong-type removal, two questions from the #2010 audit (pre-existing, CheckVisitor.cpp): (a) after a SUBMITTED as #2073 (r2 be95dad957 after 12akakor review: open-inode marking + RemovedInodes stale-entry fix)
   successful removal VisitInode() still visits the removed inode, so its blocks may stay marked used although
   INODE_DONT_FREE_SPACE leaves them to the repair (space leak?); (b) _RemoveInvalidNode() sets INODE_DONT_FREE_SPACE
   in memory before the transaction, so a failed Remove() may leave it set. CLAIMED 2026-12-24 by bfs-reset, branch bfs-check-wrong-type-leak (both confirmed: 129-134 blocks leak per removal;
@@ -898,6 +898,7 @@ blocks share one buffer; if the read fails, the block is removed and freed twice
 
 ## Entry cache: the hash table is rebuilt for every new name since #1534 (claimed 2026-12-26 by perf-scaling, started, branch atomics-hash-resize-bytes)
 AtomicsHashTable::ResizeIfNeeded() passes bytes from ResizeNeeded() to _Resize(), which wants slots. The table gets 8 times too large (4 times on 32-bit), looks too
-large at the next insert, and is resized again. Since #1534 every EntryCache::Add() checks, so every new name rehashes the whole table under the write lock.
-Laptop (4281, long uptime): 26 ms CPU per new name, /bin/true 0.12 s next to a find. Before #1534 only at a generation change or a removal. Haiku has the same line;
+large at the next insert, and is resized again. Since #1534 every EntryCache::Add() checks, so new names rehash the whole table under the write lock,
+until several removals in a row have halved it to a sensible size; it starts again when the table has to grow. Laptop (4281, up 4 h): 25.5 ms CPU per created
+file; /bin/true 0.12 s next to a find that keeps adding names, 1.7 ms without it. Draft #2273. Before #1534 only at a generation change or a removal. Haiku has the same line;
 air/OS has it fixed. Every benchmark on a base with #1534 (from 2026-12-23) that opens or creates many files is affected.
