@@ -1,0 +1,63 @@
+== base1: start 21:09:47
+base1: hang after 11 polls, 6 missed
+== capture 21:22:39 after 5 missed polls
+Reply from <vm>: bytes=32 time=11ms TTL=254
+Reply from <vm>: bytes=32 time=2ms TTL=254
+qm> info registers -a
+CPU#0
+RSI=0000000468ecc000 RDI=000000042edcc000 RBP=00007fde831a42e0 RSP=00007fde831a42d0
+RIP=0000025000e063e2 RFL=00000287 [--S--PC] CPL=3 II=0 A20=1 SMM=0 HLT=0
+CPU#1
+RSI=ffffffff80251520 RDI=ffffffff80251520 RBP=ffffffff811b0ef0 RSP=ffffffff811b0ee0
+RIP=ffffffff800813a6 RFL=00000046 [---Z-P-] CPL=0 II=0 A20=1 SMM=0 HLT=0
+qm> qm> info registers -a
+qm> CPU#0
+RSI=00007f77b4e1cab0 RDI=00000044fbd55180 RBP=00007f77b4e1c800 RSP=00007f77b4e1c7e8
+RIP=0000005128dbb815 RFL=00000246 [---Z-P-] CPL=3 II=0 A20=1 SMM=0 HLT=0
+CPU#1
+RSI=0000001711e99000 RDI=00000016d7d99000 RBP=00007fde831a42e0 RSP=00007fde831a42d0
+RIP=0000025000e063bf RFL=00000287 [--S--PC] CPL=3 II=0 A20=1 SMM=0 HLT=0
+qm> info registers -a
+qm> CPU#0
+RSI=0000000468ecc000 RDI=000000042edcc000 RBP=00007fde831a42e0 RSP=00007fde831a42d0
+RIP=0000025000e0637e RFL=00000287 [--S--PC] CPL=3 II=0 A20=1 SMM=0 HLT=0
+CPU#1
+RSI=0000000743420000 RDI=0000000709320000 RBP=00007fde831a42e0 RSP=00007fde831a42d0
+RIP=0000025000e06356 RFL=00000287 [--S--PC] CPL=3 II=0 A20=1 SMM=0 HLT=0
+== KDL: lock mutex 0xffffffff820a09a8 holder 460
+  name:              QEMU NVMe Ctrl
+  name:              QEMU HARDDISK
+  name:              QEMU HARDDISK
+ 5 ffffffff811bada0 (+  32) ffffffff815a5008   <bfs> Transaction::Start(Volume*, long) + 0x38
+ 6 ffffffff811bae30 (+ 144) ffffffff815b2284   <bfs> bfs_put_vnode(fs_volume*, fs_vnode*, bool) + 0xa4
+ 7 ffffffff811bae80 (+  80) ffffffff8011a2d7   <kernel_x86_64> free_vnode(vnode*, bool) + 0x117
+mutex 0xffffffff820a09a8:
+  name:            bfs journal
+  holder:          460
+ 3 ffffffff81c81d90 (+ 224) ffffffff8015ee15   <kernel_x86_64> reserve_pages(unsigned int, int, bool, bool) + 0x2c5
+ 4 ffffffff81c81e30 (+ 160) ffffffff8159f773   <bfs> Inode::WriteAt[clone .localalias] (Transaction&, long, unsigned cha
+bfs 72843a4c start 03:09:47
+-rwxr-xr-x 1 user root 7632 Dec 27 02:19 /boot/home/nf/tgrow
+before:   Free Blocks:   50.6 GiB (26539901 blocks)
+minute 1 03:11:08 free MB 916
+minute 2 03:12:10 free MB 680
+minute 3 03:13:15 free MB 505
+minute 4 03:14:20 free MB 373
+minute 5 03:15:23 free MB 271
+minute 6 03:16:27 free MB 184
+== base1: checkfs -c /boot after
+        563880 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	242832 blocks could be freed
+
+	files		514169
+	directories	37548
+	attributes	8096
+	attr. dirs	4020
+	indices		47
+
+	direct block runs		552495 (21.81 GiB)
+	indirect block runs		2027 (in 28 array blocks, 6.49 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
