@@ -47,3 +47,6 @@ To measure: A6 splits large PIO transfers, and each round may wait up to 1 s for
   ready: main sequence failure without sense, fixed 4/44. Error while the sector still waits (PIO): on main the disk then takes no command, all later
   reads fail; fixed: medium error, later reads work. 1001 files equal, checkfs clean, 0 panics. The unforced 1 KiB DMA read failure happened on main this
   time, so it isn't caused by these PRs. Left: 32-bit (t482), the other reviews of the final heads.
+- 2026-12-27 second review of the new heads (renkuos-code-reviewer): #2267 3377fed20d ready apart from 32-bit. #2269 c962c5d5e7 not ready: after the
+  discard, the registers were read without a wait, so a disk that clears its error bit then could make a failed read look good. Changed locally: the
+  registers are read first, then the sector is discarded. Tests: t494 (x86_64), t482 (32-bit), with the error gone once data is read.
