@@ -1,0 +1,12 @@
+# AtomicsHashTable: resize to slots, not bytes (branch atomics-hash-resize-bytes, DRAFT #2273)
+
+- Bug: ResizeNeeded() returns bytes, _Resize() wants slots. Since #1534 new names in the entry cache can each rebuild the table.
+- Tested on x86_64 (VBox) and x86_gcc2h (VM 109), base and fix on main 215231864f, 2026-12-26: tables in the PR, output in evidence/. Tested commit 5c0e9fea83; the
+  PR head has the same code, only the commit text changed.
+- Open question: four threads in one x86_64 round were about 12% faster without the fix (102,777 against about 92,000 rounds). One boot each, cause unknown.
+- Reviews: code reviewer: no blockers, wording corrected; /code-review: no findings. Ponytail audit: Bugs none; Risk low; Scale: cost per new name no longer grows with
+  the cache; Slow: chains slightly longer, not visible in cached stat(); Lean: one line.
+- Dupcheck: only #2232 (own) shares a function name, merges cleanly. CI: all 7 pass.
+- Still to do: real hardware (laptop, needs a test kernel, waits for the user), renkuos-pr-review self-review, REVIEW.md pass.
+- Follow-ups, by reading only: resize outside the lock; generation rollover removes up to 8192 entries under the lock; every hit writes to the entry; slots of
+  removed entries are not reused; Add() copies the name before looking for it.
