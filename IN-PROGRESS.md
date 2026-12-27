@@ -962,3 +962,6 @@ REPRODUCED 2026-12-27 on stock 4281 (ext4 file with a hole, made with e2fsprogs:
 
 ## ext2: the last block group is not freed if a range ends at its end (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-free-last-group)
 BY READING (code review): BlockAllocator::Free() frees "(end + 1) % blocks per group" blocks of the last group, 0 if the range ends with the group. The blocks stay marked as used, and the counts no longer match, so the volume is read-only at the next mount.
+
+## ext2: appended data goes to the wrong place after a truncate inside a block (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-file-map-offset)
+Port of airos-works/haiku f93b28676f (jmgasper, 2026-12-25): ext2_get_file_map() ignores the offset inside a block. main has the bug; Haiku and R5OS have the same code. Test on stock (scripts/e2map.sh) is running. ext2-write-hole needs it first.
