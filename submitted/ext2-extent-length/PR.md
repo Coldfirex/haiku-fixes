@@ -16,6 +16,8 @@ The mask is removed. `Length()` already handles this value. No caller passes a l
 
 Files that already have an extent with length 0 are not repaired. On volumes with 1 KB or 2 KB blocks, `BlockAllocator::Free()` has a different bug: it can leave the last block group of a long extent marked as used when the file is removed. #2341 fixes that.
 
+Merge #2334 before this or together with it: without it, changing a file overwrites its generation number on volumes with metadata checksums (`metadata_csum`). The checksums of extent blocks depend on that number, so a file that has such blocks cannot be read after the next mount.
+
 ## Revert plan
 
 Revert the commit. Files written with it stay valid, and nothing else depends on it.

@@ -16,6 +16,8 @@ There is one more comparison for each level of the tree, and one after the searc
 
 Copies that were made with the bug are not repaired. The files on the ext4 volume are fine.
 
+Merge #2334 before this or together with it: without it, changing a file overwrites its generation number on volumes with metadata checksums (`metadata_csum`). The checksums of extent blocks depend on that number, so a file that has such blocks cannot be read after the next mount.
+
 ## Revert plan
 
 Revert the commit. Nothing on the disk depends on it.
