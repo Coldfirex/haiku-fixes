@@ -1,0 +1,58 @@
+commit cb8afeca94031f30f46da17aea958f6716bb2368
+Author: Alan Shearer <sakison@gmail.com>
+Date:   Sun Dec 27 11:19:29 2026 -0600
+
+    TEST ONLY: log and force failed image checks
+
+diff --git a/src/system/kernel/disk_device_manager/KFileDiskDevice.cpp b/src/system/kernel/disk_device_manager/KFileDiskDevice.cpp
+index bf7340cb3b..36b9d71e83 100644
+--- a/src/system/kernel/disk_device_manager/KFileDiskDevice.cpp
++++ b/src/system/kernel/disk_device_manager/KFileDiskDevice.cpp
+@@ -9,6 +9,7 @@
+ #include <errno.h>
+ #include <stdio.h>
+ #include <stdlib.h>
++#include <string.h>
+ #include <unistd.h>
+ 
+ #include <devfs.h>
+@@ -124,12 +125,38 @@ KFileDiskDevice::FilePath() const
+ }
+ 
+ 
++// TEST ONLY: log failed checks, and fail them while a certain file exists.
++static int
++test_stat(const char* path, struct stat* st)
++{
++	struct stat flag;
++	static int32 sCalls = 0, sFailed = 0;
++	sCalls++;
++	errno = 0;
++	int result = stat(path, st);
++	int error = errno;
++	bool forced = false;
++	if (result == 0 && stat("/boot/home/bcx/failstat", &flag) == 0) {
++		forced = true;
++		result = -1;
++		error = B_ENTRY_NOT_FOUND;
++	}
++	if (result != 0) {
++		sFailed++;
++		dprintf("IMCTEST check %d failed (%d so far)%s: %s, %s\n", (int)sCalls,
++			(int)sFailed, forced ? " forced" : "", strerror(error), path);
++	}
++	errno = error;
++	return result;
++}
++
++
+ status_t
+ KFileDiskDevice::GetMediaStatus(status_t* mediaStatus)
+ {
+ 	// check the file
+ 	struct stat st;
+-	if (stat(fFilePath, &st) == 0 && S_ISREG(st.st_mode))
++	if (test_stat(fFilePath, &st) == 0 && S_ISREG(st.st_mode))
+ 		*mediaStatus = B_OK;
+ 	else
+ 		*mediaStatus = B_DEV_NO_MEDIA;

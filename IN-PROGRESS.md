@@ -982,11 +982,11 @@ REPRODUCED 2026-12-27 on stock 4281 (evidence: submitted/ext2-evidence-2026-12-2
 ## ext2: names after one with 255 bytes are not found (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-long-names)
 REPRODUCED 2026-12-27 on stock 4281 (submitted/ext2-evidence-2026-12-27/stock-long-name.txt): DirectoryIterator::FindEntry() passes a size that is one too small, so the search ends at a name with 255 bytes. This name and the ones after it cannot be opened, renamed or removed, and creating one again makes a second entry. Haiku, air/OS and R5OS have the same code. Fix: one line. Runs on VMs 108 and 109 are queued.
 
-## A mounted disk image is unmounted by force when memory runs short (found 2026-12-27, CLAIMED by perf-scaling (4b00da), branch image-media-check-low-memory)
+## A mounted disk image is unmounted by force when memory runs short (found 2026-12-27, CLAIMED by perf-scaling (4b00da), branch image-media-check-low-memory, draft PR #2351)
 KFileDiskDevice::GetMediaStatus() calls stat() on the image's path every second and takes every error for "media removed". The media checker then unmounts the volume by
 force, also while files are written. When memory is out, the lookup of the path can fail; bfs_lookup() returns B_ENTRY_NOT_FOUND for any failure to load the inode, so
 checking the error code is not enough. Seen twice in low memory tests (once on main without other fixes): fs_unmount() waits for the open files, then "Media removed from
-/dev/disk/virtual/files/4/raw", and all 8,000 files are gone from the mount point. Next: log the error to prove it, then ask the open file itself whether it was deleted.
+/dev/disk/virtual/files/4/raw", and all 8,000 files are gone from the mount point. Proven 2026-12-27 (3 of 14 low memory rounds unmounted without the fix, 0 with it): image-media-check-low-memory/STATUS.md.
 Haiku has the same code. Not the media checker panic (bfs-reset, 2026-12-22), and #1916 changes other functions.
 Checked 2026-12-27 (forks only after the first draft of the fix): no fix in Haiku, air/OS (master 2026-12-27, same function), R5OS (its #6180 says the check every second is unchanged),
 or RenkuOS PRs and issues (pr-watch searched too). A dry run on stock 4281 also shows: renaming a mounted image unmounts it by force; a new image with the name of a deleted

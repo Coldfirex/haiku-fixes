@@ -36,3 +36,4 @@ State 2026-12-26: written, not run yet, no PR. On top of #2232 (vnode-table-no-w
   That is the sum of an empty file list: the volume had been unmounted by force during the round, all 8,000 files were gone from the mount point. So the failure is
   not caused by this change. Likely cause: a separate bug in the check of disk images (IN-PROGRESS.md, image-media-check-low-memory), being proven.
   The runner counted this run as "stopped" only because its own check for the end of the log matched twice. No freeze in these four runs.
+- The cause of the failed rounds is proven: image-media-check-low-memory. This change is cleared. Before a PR: #2183, #2184, #2232 merged, reviews, real hardware.
