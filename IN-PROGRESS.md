@@ -913,3 +913,8 @@ REPRODUCED 2026-12-26 on stock 4281 (x86_64 guest, images from mke2fs, ext2 and 
 ext2_remove_dir() never checks that the directory is empty, and ext2_rename() doesn't check it either before it replaces an existing directory. Haiku, air/OS and R5OS have no check either.
 Same branch: ext2_rename() moves a file into a removed directory; Inode::Create() has the check (get_vnode_removed()).
 First two fixes passed on VM 108 (68 of 68, main 16 of 68). renkuos-code-reviewer then found more ways to the same loss: unlink() and remove() of a full directory, rmdir() on a file (frees its directory), link counts after a replaced directory, a directory moved into itself, errors ignored in ext2_rename(). All fixed in one series of 5 commits (03a9cc7ce6, local); new VM runs queued on 108 and 109.
+
+## ext2: a new file can get the contents of an old directory block (CLAIMED 2026-12-26, owner bfs-reset, branch ext2-discard-blocks)
+Found by the test of ext2-directory-removal on VM 109: on ext4 images, the last small file written after a directory with 1500 files was removed had 00 00 00 00 f4 0f.. (an empty directory block) after the remount, in 2 of 2 images; e2fsck is clean.
+Cause (by reading): ext2 never calls block_cache_discard(), so dirty blocks of a removed directory are written later, over the new data. BFS and FAT call it. Haiku, air/OS and R5OS have the same code.
+Fix: discard in Volume::AllocateBlocks() (local). Test on main and with the fix queued on VMs 108 and 109.
