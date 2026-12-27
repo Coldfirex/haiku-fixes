@@ -42,3 +42,9 @@ images made again with an old name and leaves the check as it is. #1916 (open) c
 - The path is now looked up before the manager is locked, and the unregister call normalizes its path like the others.
 - Left as on main: `diskimage unregister` with the new name of a renamed image doesn't find it (by ID it works).
 - The third version is not tested yet. The x86_gcc2h results above are from the second one.
+
+## Second version, x86_64 VM (2026-12-27, evidence/v2-x86_64-*), 215231864f with and without the fix
+- 14 rounds with almost no free memory: unmounted by force in 2 without the fix, in none with it. With the fix, the old check would have failed 3 times for lack of memory.
+- The other cases gave the same results as on x86_gcc2h, with one difference: without the fix, the registered image that was renamed was NOT changed here. On x86_gcc2h it was, once.
+  So that damage on main was seen in 1 of 2 runs. The likely reason is timing (mkfs using the old device before the media checker removes it); not proven.
+- The directory case is untested here too, for the same reason as on x86_gcc2h.
