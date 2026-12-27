@@ -52,3 +52,8 @@ install took 5 s in the rerun, so a slow install is unlikely.
   Writes per round, enough memory: 974, 895, 1045 without, 846, 830, 1049 with. 1 to 2 MB free: 735, 1137, 168 without, 545, 397, 310 with. One run each, not conclusive.
   Round 5 without the fix is not comparable: `wc` of the listing program crashed (its code could not be read, out of memory) and hung on the crash dialog
   until I ended it, so the writer had less competition. Two refused writes with the fix, reason not logged. Repeat (isn4: fix, base, base, fix; logs both) queued.
+- isn4, 2026-12-27 05:49-06:49, repeat in the order fix, base, base, fix (evidence/ntfs-low-memory-repeat.txt): all contents right in all 24 rounds, no panic, no crash.
+  Writes, enough memory: 2,641 and 2,680 with, 2,498 and 2,972 without. 1 to 2 MB free: 2,185 and 1,414 with, 2,693 and 2,416 without.
+  Over all three runs per build with little memory: about a third fewer writes on average with the fix. Not explained by the code (on success only the order of one
+  small allocation changes) and the readers slowed down too in the slowest rounds, but not ruled out. To settle it: swap the add-on within one boot, many rounds.
+  One more refused write with the fix, cp gave no error on the second try, reason unknown. To do before ready: real hardware.
