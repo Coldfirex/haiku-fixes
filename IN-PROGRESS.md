@@ -991,3 +991,6 @@ Haiku has the same code. Not the media checker panic (bfs-reset, 2026-12-22), an
 Checked 2026-12-27 (forks only after the first draft of the fix): no fix in Haiku, air/OS (master 2026-12-27, same function), R5OS (its #6180 says the check every second is unchanged),
 or RenkuOS PRs and issues (pr-watch searched too). A dry run on stock 4281 also shows: renaming a mounted image unmounts it by force; a new image with the name of a deleted
 one can't be mounted (R5OS #6180 fixes that, not part of this).
+
+## ext2: symbolic links with a target of 60 bytes cannot be read (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-symlink-60)
+By reading, not reproduced yet: ext2_read_link() (kernel_interface.cpp:1299) takes a target of exactly 60 bytes from the inode, but ext2_create_symlink(), ext2_remove_vnode() and Inode.cpp (and Linux) keep it in a data block. So the link returns the block map or extent header instead of its path. Fix: `>=`. Same in Haiku, air/OS and R5OS; no open PR.
