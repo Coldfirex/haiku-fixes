@@ -968,3 +968,6 @@ Port of airos-works/haiku f93b28676f (jmgasper, 2026-12-25): ext2_get_file_map()
 
 ## ext2: data appended after a hole lands in the hole (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-extent-join)
 ExtentStream::Enlarge() joins extents that are only adjacent on the disk, not in the file. Split from ext2-shrink-holes, as ext2-write-hole needs it. Haiku and air/OS have the same code. Order: ext2-file-map-offset, ext2-extent-join, ext2-write-hole, then ext2-shrink-holes (also needs #2337).
+
+## ext4: data after a hole at the end of an extent block reads as zeros (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-hole-length)
+ExtentStream::FindBlock() takes a hole after the last extent of a leaf as the rest of the file. Only for files with more extents than fit into one block (340 with 4 KB) and holes, as Linux makes them. Haiku, air/OS and R5OS have the same code. ext2-write-hole needs it first.
