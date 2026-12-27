@@ -994,3 +994,4 @@ one can't be mounted (R5OS #6180 fixes that, not part of this).
 
 ## ext2: symbolic links with a target of 60 bytes cannot be read (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-symlink-60)
 By reading, not reproduced yet: ext2_read_link() (kernel_interface.cpp:1299) takes a target of exactly 60 bytes from the inode, but ext2_create_symlink(), ext2_remove_vnode() and Inode.cpp (and Linux) keep it in a data block. So the link returns the block map or extent header instead of its path. Fix: `>=`. Same in Haiku, air/OS and R5OS; no open PR.
+REPRODUCED 2026-12-27 on stock 4281 (submitted/ext2-evidence-2026-12-27/stock-link-60.txt, images made on Linux): links with 59 and 61 bytes are right, 60 is wrong on ext2 and ext4. Fix 4236963b158, in the 19-fix build that runs on VM 108 and 109.
