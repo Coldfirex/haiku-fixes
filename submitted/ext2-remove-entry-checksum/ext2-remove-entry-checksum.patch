@@ -1,0 +1,32 @@
+From 2256ae19c7987f628359df47f00ae78f406c5cc6 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 27 Dec 2026 10:06:34 -0600
+Subject: [PATCH] ext2: update the checksum when a directory block gets empty
+
+RemoveEntry() returned without updating the checksum of the block if the
+removed entry was the only one in it. After all files of a large
+directory were removed on a volume with metadata checksums, e2fsck
+reported all of its blocks but the first one: "directory passes checks
+but fails checksum".
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/ext2/DirectoryIterator.cpp | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/src/add-ons/kernel/file_systems/ext2/DirectoryIterator.cpp b/src/add-ons/kernel/file_systems/ext2/DirectoryIterator.cpp
+index df2a1bcbdac..ae2fa218e5e 100644
+--- a/src/add-ons/kernel/file_systems/ext2/DirectoryIterator.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/DirectoryIterator.cpp
+@@ -380,6 +380,7 @@ DirectoryIterator::RemoveEntry(Transaction& transaction)
+ 
+ 		if (fDisplacement == maxSize) {
+ 			previousEntry->SetInodeID(0);
++			fDirectory->SetDirEntryChecksum(block);
+ 			fDisplacement = 0;
+ 			return B_OK;
+ 		} else if (fDisplacement > maxSize) {
+-- 
+2.56.1.windows.2
+
