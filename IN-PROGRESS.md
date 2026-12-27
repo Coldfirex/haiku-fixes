@@ -896,6 +896,7 @@ permission test fails on the nightly, passes with the port (188, and 203 checks 
 t475: mkfs as another user wipes a USB disk on the nightly, is refused with the port; ssh login as another user works, disks refused.
 t468 (32-bit x86_gcc2h): same results, 143 and 158 checks pass, 0 panics.
 Left: desktop checks, real hardware.
+  2026-12-27 t501/t502 (x86_64, desktop): DriveSetup, Terminal, su and a CD work; disks refused to other users. Left: real hardware.
 
 ## block_cache prefetch: a block can be recycled into the same prefetch (claimed 2026-12-26 by perf-scaling, starting now, branch block-cache-prefetch-busy)
 BlockPrefetcher::Allocate() puts each new block on the unused list before it is marked busy. When memory is low, the next NewBlock() can take it back, so two disk
