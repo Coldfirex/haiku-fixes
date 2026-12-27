@@ -1,0 +1,38 @@
+From 34a0455ce8ee05d2f4b8b371a9a0a6cd78d6d28c Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 27 Dec 2026 03:47:54 -0600
+Subject: [PATCH] ext2: store the length of the longest extents correctly
+
+An extent can have up to 0x8000 blocks, and ExtentStream::Enlarge() does
+create such extents, but SetLength() cut this length to 0. With a block
+size of 4 KB, 128 MB of the file looked like a hole then: they read as
+zeros, and the kernel panicked with "sparse write attempt" when data was
+written there, as after setting the size of a large file first.
+
+Shrink() also relies on the lengths, and did not come to an end when it
+removed such a file.
+
+Length() already handles this value, and no caller passes a larger one.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/ext2/ext2.h | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/file_systems/ext2/ext2.h b/src/add-ons/kernel/file_systems/ext2/ext2.h
+index b82ab8d5991..6b88a98f661 100644
+--- a/src/add-ons/kernel/file_systems/ext2/ext2.h
++++ b/src/add-ons/kernel/file_systems/ext2/ext2.h
+@@ -422,7 +422,7 @@ struct ext2_extent_entry {
+ 	void SetLogicalBlock(uint32 block) {
+ 		logical_block = B_HOST_TO_LENDIAN_INT32(block); }
+ 	void SetLength(uint16 _length) {
+-		length = B_HOST_TO_LENDIAN_INT16(_length) & 0x7fff; }
++		length = B_HOST_TO_LENDIAN_INT16(_length); }
+ 	void SetPhysicalBlock(uint64 block) {
+ 		physical_block = B_HOST_TO_LENDIAN_INT32(block & 0xffffffff);
+ 		physical_block_high = B_HOST_TO_LENDIAN_INT16((block >> 32) & 0xffff); }
+-- 
+2.56.1.windows.2
+

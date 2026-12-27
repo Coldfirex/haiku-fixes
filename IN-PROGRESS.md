@@ -953,3 +953,18 @@ PARKED 2026-12-27 after a code review (all by reading): the one-line change alon
 
 ## ext2: writing into a hole of a sparse file panics (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-write-hole)
 REPRODUCED 2026-12-27 on stock 4281 (laptop guest): 7 bytes written into a hole of an ext4 file made with e2fsprogs, then sync: "PANIC: sparse write attempt" (vfs.cpp, common_file_io_vec_pages(), from ext2_write_pages()). ext2 cannot fill holes. main has the same code; Haiku, air/OS and R5OS have no check either; no RenkuOS PR or issue found. Plan: refuse such writes with an error. Filling holes would be a separate feature.
+
+## ext2: the count of unused inodes is never updated for an empty block group (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-unused-inodes)
+FOUND 2026-12-27 with e2fsck on images of a test with 4100 inodes (VM 108, main + my ext2 fixes; the code is the same on main, Haiku, air/OS and R5OS): in InodeAllocator::_AllocateInGroup() "InodesPerGroup() - UnusedInodes() - 1" underflows if all inodes of the group are unused, so the count stays. e2fsck reports the files of such groups as "in the unused inodes area"; e2fsck -p corrects it, no file was lost. By reading Linux code from memory, not tested: if Linux has not finished its lazy initialization of the inode tables, it could zero inodes that are in use. Also: _InitGroup() doesn't set the padding bits of the inode bitmap, and its errors are ignored.
+
+## ext2: removing or shortening an extent file with a hole never ends (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-shrink-holes)
+REPRODUCED 2026-12-27 on stock 4281 (ext4 file with a hole, made with e2fsprogs: truncate() did not end within 30 s, rm not within 40 s, and creating another file on the volume was blocked): ExtentStream::Shrink() counts down by the lengths of the extents only. With a hole, no entries are left while blocks still seem to be there, and the loop never ends, with the transaction open. Also for files with an extent of length 0 (see ext2-extent-length). Enlarge() also joins a new extent with the last one if only the physical blocks are adjacent, though there can be a hole between them. Needs ext2-write-hole and ext2-extent-length first. Not covered: appending to a file with blocks preallocated past its end can add an overlapping extent (by reading, older bug).
+
+## ext2: the last block group is not freed if a range ends at its end (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-free-last-group)
+BY READING (code review): BlockAllocator::Free() frees "(end + 1) % blocks per group" blocks of the last group, 0 if the range ends with the group. The blocks stay marked as used, and the counts no longer match, so the volume is read-only at the next mount.
+
+## ext2: appended data goes to the wrong place after a truncate inside a block (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-file-map-offset)
+Port of airos-works/haiku f93b28676f (jmgasper, 2026-12-25): ext2_get_file_map() ignores the offset inside a block. main has the bug; Haiku and R5OS have the same code. Test on stock (scripts/e2map.sh) is running. ext2-write-hole needs it first.
+
+## ext2: data appended after a hole lands in the hole (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-extent-join)
+ExtentStream::Enlarge() joins extents that are only adjacent on the disk, not in the file. Split from ext2-shrink-holes, as ext2-write-hole needs it. Haiku and air/OS have the same code. Order: ext2-file-map-offset, ext2-extent-join, ext2-write-hole, then ext2-shrink-holes (also needs #2337).
