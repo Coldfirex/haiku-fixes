@@ -16,4 +16,4 @@ State 2026-12-26: written, not run yet, no PR. On top of #2232 (vnode-table-no-w
 - 2026-12-27, memory really low (2 to 3 MB free): rounds 1 to 3 passed and the low resource manager shrank tables (59 times). Round 4 FAILED: mkdir failed, files
   differed or could not be read (not recorded which), and the volume could not be unmounted ("inode is still referenced"). The log has block reads and a log write that
   failed with "out of memory", and before that BFS index errors on the test volume after an index node could not be read. Not known yet if this
-  happens without the change too: comparison running (bhb-vbox.sh, two runs each). NOT ready.
+  happens without the change too: comparison queued (bhb-vbox.sh, two runs each). NOT ready.

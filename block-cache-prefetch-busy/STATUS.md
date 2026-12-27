@@ -13,3 +13,5 @@
 - An earlier try (21:00, 2026-12-26) filled memory with stress-ng, which was too slow on this VM: memory never got low. Two of its three runs (one without this change,
   one with the hash table change) stopped answering with the screen clock standing still. Not seen again in the later runs, cause unknown, no debugger output.
 - To do: x86_gcc2h, real hardware (USB stick), a failing read.
+- x86_gcc2h (VM 109, 2026-12-27 02:46-03:13), same test: without the fix 3,584 bad prefetches in 514,563 calls, with it 0 in 491,351; all files right in both. The early end ran at least 256 times.
+  To do: real hardware (USB stick, needs the user), a failing read.
