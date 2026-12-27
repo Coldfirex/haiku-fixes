@@ -1,0 +1,243 @@
+From b4c5e7540051a035e53976fc5e6a572a27c6655b Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 27 Dec 2026 05:13:57 -0600
+Subject: [PATCH] ext2: refuse to write into a hole of a file
+
+A write into the existing part of a file never allocates blocks. If the
+file had a hole there, which Linux makes for example, the data went into
+the file cache, and the kernel panicked when the page was written back:
+"sparse write attempt".
+
+Return B_NOT_SUPPORTED for such a write instead. This checks whole
+blocks, or whole pages if the file cache is used, as they are written
+back as a whole. Also check the last block or page before the size of a
+file is increased, as the rest of it is filled with zeros.
+
+Pages that were changed through a mapping can still be in a hole. Drop
+these changes with a message in the syslog, and write the other parts.
+If ext2_write_pages() returned an error, the pages would stay modified,
+and be tried forever. The next fsync() returns the error instead,
+but msync() does not.
+Swap, and volumes in a mounted image file, do get the error directly.
+
+Also return an error if the device wrote only a part of the data. This
+was ignored before.
+
+The check fills the file map, so this needs "ext2: fix the file map for
+an offset in the middle of a block". It also needs "ext2: only join
+extents that are adjacent in the file": the blocks for data appended
+after a hole could be in the hole otherwise. And it needs "ext2: fix the
+length of holes in fragmented files", as allocated blocks could look
+like a hole.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/file_systems/ext2/Inode.cpp        | 51 ++++++++++++++++-
+ src/add-ons/kernel/file_systems/ext2/Inode.h  |  5 ++
+ .../file_systems/ext2/kernel_interface.cpp    | 57 ++++++++++++++++---
+ 3 files changed, 104 insertions(+), 9 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/ext2/Inode.cpp b/src/add-ons/kernel/file_systems/ext2/Inode.cpp
+index d5b9b9235e0..9271243dc0d 100644
+--- a/src/add-ons/kernel/file_systems/ext2/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/Inode.cpp
+@@ -43,6 +43,7 @@ Inode::Inode(Volume* volume, ino_t id)
+ 	fCache(NULL),
+ 	fMap(NULL),
+ 	fUnlinked(false),
++	fChangesLost(0),
+ 	fHasExtraAttributes(false)
+ {
+ 	rw_lock_init(&fLock, "ext2 inode");
+@@ -77,6 +78,7 @@ Inode::Inode(Volume* volume)
+ 	fCache(NULL),
+ 	fMap(NULL),
+ 	fUnlinked(false),
++	fChangesLost(0),
+ 	fInitStatus(B_NO_INIT)
+ {
+ 	rw_lock_init(&fLock, "ext2 inode");
+@@ -279,6 +281,13 @@ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
+ 	off_t end = pos + (off_t)length;
+ 	off_t oldSize = Size();
+ 
++	status_t holeStatus = CheckForHoles(min_c(pos, oldSize), end);
++	if (holeStatus != B_OK) {
++		*_length = 0;
++		WriteLockInTransaction(transaction);
++		return holeStatus;
++	}
++
+ 	TRACE("Inode::WriteAt(): Old size: %" B_PRIdOFF ":%" B_PRIdOFF
+ 		", new size: %" B_PRIdOFF ":%" B_PRIdOFF "\n",
+ 		oldSize >> 32, oldSize & 0xFFFFFFFF,
+@@ -788,10 +797,14 @@ Inode::DisableFileCache()
+ status_t
+ Inode::Sync()
+ {
++	status_t status = B_OK;
+ 	if (HasFileCache())
+-		return file_cache_sync(fCache);
++		status = file_cache_sync(fCache);
+ 
+-	return B_OK;
++	if (atomic_get_and_set(&fChangesLost, 0) != 0 && status == B_OK)
++		status = B_NOT_SUPPORTED;
++
++	return status;
+ }
+ 
+ 
+@@ -816,6 +829,40 @@ Inode::RemovedFromTransaction()
+ }
+ 
+ 
++/*!	Returns an error if the file has a hole in the given range, as a write
++	cannot allocate the blocks for it. This includes the rest of the first and
++	last block, or page, as the file cache writes whole pages.
++*/
++status_t
++Inode::CheckForHoles(off_t start, off_t end)
++{
++	off_t alignment = file_cache_is_enabled(FileCache())
++		? B_PAGE_SIZE : fVolume->BlockSize();
++	start = ROUNDDOWN(start, alignment);
++	end = min_c(ROUNDUP(end, alignment), Size());
++
++	while (start < end) {
++		file_io_vec vecs[8];
++		size_t count = 8;
++		status_t status = file_map_translate(Map(), start, end - start, vecs,
++			&count, 0);
++		if (status != B_OK && status != B_BUFFER_OVERFLOW)
++			return status;
++
++		for (size_t i = 0; i < count; i++) {
++			if (vecs[i].offset == -1)
++				return B_NOT_SUPPORTED;
++			start += vecs[i].length;
++		}
++
++		if (status == B_OK || count == 0)
++			break;
++	}
++
++	return B_OK;
++}
++
++
+ status_t
+ Inode::_EnlargeDataStream(Transaction& transaction, off_t size)
+ {
+diff --git a/src/add-ons/kernel/file_systems/ext2/Inode.h b/src/add-ons/kernel/file_systems/ext2/Inode.h
+index 0a40efceea3..c8ee6c5e0f7 100644
+--- a/src/add-ons/kernel/file_systems/ext2/Inode.h
++++ b/src/add-ons/kernel/file_systems/ext2/Inode.h
+@@ -91,6 +91,9 @@ public:
+ 			status_t	WriteAt(Transaction& transaction, off_t pos,
+ 							const uint8* buffer, size_t* length);
+ 			status_t	FillGapWithZeros(off_t start, off_t end);
++			status_t	CheckForHoles(off_t start, off_t end);
++			void		SetChangesLost()
++							{ atomic_set(&fChangesLost, 1); }
+ 
+ 			status_t	Resize(Transaction& transaction, off_t size);
+ 
+@@ -160,6 +163,8 @@ private:
+ 			void*		fCache;
+ 			void*		fMap;
+ 			bool		fUnlinked;
++			int32		fChangesLost;
++				// changes in a hole, not reported by Sync() yet
+ 			bool		fHasExtraAttributes;
+ 			ext2_inode	fNode;
+ 			uint32		fNodeSize;
+diff --git a/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp b/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
+index 146cacb45fc..361278c2099 100644
+--- a/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
+@@ -332,6 +332,21 @@ ext2_read_pages(fs_volume* _volume, fs_vnode* _node, void* _cookie,
+ }
+ 
+ 
++static void
++skip_iovecs(const iovec* vecs, uint32& index, size_t& offset, size_t length)
++{
++	while (length > 0) {
++		size_t bytes = min_c(vecs[index].iov_len - offset, length);
++		offset += bytes;
++		length -= bytes;
++		if (offset == vecs[index].iov_len) {
++			index++;
++			offset = 0;
++		}
++	}
++}
++
++
+ static status_t
+ ext2_write_pages(fs_volume* _volume, fs_vnode* _node, void* _cookie,
+ 	off_t pos, const iovec* vecs, size_t count, size_t* _numBytes)
+@@ -362,15 +377,38 @@ ext2_write_pages(fs_volume* _volume, fs_vnode* _node, void* _cookie,
+ 			break;
+ 
+ 		bool bufferOverflow = status == B_BUFFER_OVERFLOW;
++		status = fileVecCount == 0 ? B_BAD_VALUE : B_OK;
++
++		// We cannot fill holes, but a mapped file can still have changes there.
++		// Drop them: after an error the pages would stay modified forever, and
++		// finally block all writes to the device. With a cookie, this is not
++		// our file cache, but swap or a volume in a mounted image file. These
++		// must get the error.
++		for (size_t i = 0; i < fileVecCount && status == B_OK; i++) {
++			size_t length = min_c(fileVecs[i].length, (off_t)bytesLeft);
++			if (fileVecs[i].offset == -1) {
++				if (_cookie != NULL) {
++					status = B_NOT_SUPPORTED;
++					break;
++				}
++				ERROR("ext2_write_pages: inode %" B_PRIdINO ": changes in a "
++					"hole at %" B_PRIdOFF " are lost\n", inode->ID(), pos);
++				inode->SetChangesLost();
++				skip_iovecs(vecs, vecIndex, vecOffset, length);
++			} else {
++				size_t bytes = length;
++				status = write_file_io_vec_pages(volume->Device(),
++					&fileVecs[i], 1, vecs, count, &vecIndex, &vecOffset,
++					&bytes);
++				if (status == B_OK && bytes != length)
++					status = B_IO_ERROR;
++			}
+ 
+-		size_t bytes = bytesLeft;
+-		status = write_file_io_vec_pages(volume->Device(), fileVecs,
+-			fileVecCount, vecs, count, &vecIndex, &vecOffset, &bytes);
++			pos += length;
++			bytesLeft -= length;
++		}
+ 		if (status != B_OK || !bufferOverflow)
+ 			break;
+-
+-		pos += bytes;
+-		bytesLeft -= bytes;
+ 	}
+ 
+ 	rw_lock_read_unlock(inode->Lock());
+@@ -637,7 +675,12 @@ ext2_write_stat(fs_volume* _volume, fs_vnode* _node, const struct stat* stat,
+ 
+ 		off_t oldSize = inode->Size();
+ 
+-		status_t status = inode->Resize(transaction, stat->st_size);
++		// The rest of the last block or page will be filled with zeros
++		status_t status = B_OK;
++		if (stat->st_size > oldSize)
++			status = inode->CheckForHoles(oldSize, oldSize);
++		if (status == B_OK)
++			status = inode->Resize(transaction, stat->st_size);
+ 		if (status != B_OK)
+ 			return status;
+ 
+-- 
+2.56.1.windows.2
+

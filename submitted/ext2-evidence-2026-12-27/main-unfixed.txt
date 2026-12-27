@@ -1,0 +1,26 @@
+--- map
+RESULT u right files, same mount: got 20, expected 20: CORRECT
+m5: size 6096, first wrong byte 4096
+m10: size 7096, first wrong byte 4096
+m15: size 8096, first wrong byte 4096
+m20: size 9096, first wrong byte 4096
+RESULT u right files after remount: got 16, expected 20: WRONG
+SUMMARY-e2map u: correct 1, wrong 1
+--- inodes
+RESULT u files after remount: got 5000, expected 5000: CORRECT
+RESULT u files left: got 2500, expected 2500: CORRECT
+SUMMARY-e2ino u: correct 2, wrong 0
+--- groups
+RESULT u right MBs: got 45, expected 45: CORRECT
+RESULT u writable after the next mount: got yes, expected yes: CORRECT
+RESULT u free blocks: got 61400, expected 61400: CORRECT
+--- extent that ends with a group
+touch: cannot touch '/boot/home/e2/mnt/new': Read-only file system
+RESULT u writable after removing the Linux file: got no, expected yes: WRONG
+RESULT u free blocks after it: got 61151, expected 61151: CORRECT
+SUMMARY-e2grp u: correct 4, wrong 1
+--- shorten
+RESULT u all files shortened: got yes, expected yes: CORRECT
+wrong blocks: 3 in 20 files 4 in 20 files
+RESULT u right files after remount: got 0, expected 20: WRONG
+SUMMARY-e2shr u: correct 1, wrong 1

@@ -29,6 +29,8 @@ The test creates 5000 files on a new volume, mounts it again, and removes half o
 | Files found after the next mount | 5000 of 5000 | 5000 of 5000 | 5000 of 5000 |
 | `e2fsck -fn` after creating the files | "invalid unused inodes count" and other errors | no errors | no errors |
 
+`main` without this change (7be645aa65, x86_64) was tested, too, with the same result as hrev60072+4281.
+
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_01WbGmTTD39mAaXuRWPWRojm
