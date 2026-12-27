@@ -41,3 +41,10 @@ install took 5 s in the rerun, so a slow install is unlikely.
 - iso9660: without the fix the same panic (page fault at 0x0 in file_cache_read()); with it 13 of 13 checks passed.
 - ntfs: without the fix 16 checks failed (files stay after a failed create, volume can't be unmounted); with it 36 of 36 passed.
 - Before ready: a stress run with memory short (iso9660, ntfs; REVIEW.md section 3), and real hardware for ntfs (write path, section 4). CI: all 7 pass on both.
+
+## 2026-12-27: stress run with 1 to 2 MB of memory free (x86_64, VBox, no test-only change; evidence/stress-low-memory*)
+- iso9660 and ntfs, six rounds each, new mount per round, three readers that compare 1,806 files, a lister, for ntfs a writer too. With the fixes and on the
+  stock nightly 4281: all contents right, all unmounts fine, no panic. #2271 (iso9660) marked ready for review.
+- Open for ntfs: the writer got 35 writes done with the fix and 607 on the nightly. Different kernels and base, and heavy swapping. Comparison of the same
+  source with and without the fix, with normal and low memory, queued (isn3). #2272 stays a draft until then; real hardware also missing.
+- mkfs -t ntfs failed once with "Bad data" on a new 700 MB image, not again with the same size. Cause not known.
