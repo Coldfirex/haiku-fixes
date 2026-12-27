@@ -276,3 +276,8 @@ Draft PR #2233 (5af2f05595d on main c639abb951, 2026-12-26): with CACHE_DONT_LOC
   the changed functions ran was not counted; cloning a user device area makes that team's page faults wait; fork() locks once more per area with page
   protections. sMemoryTypeLock (above): fix being written, meant as its own PR. Unflagged free when the commit fails in vm_set_area_protection(): being
   checked. Overlap to watch: #1956, #2140, #2092. Still needed: real hardware, 2 approvals on the final head (0 now).
+- 2026-12-26 #2182, second commit (local, slab-maintainer-requeue 300a7eee33) for atomozero's point: after a failed resize the cache goes to the end of the
+  queue, MemoryManager maintenance runs before each cache. Reviewed, no blockers. t472 (VM 110 x86_64, base 4281; self test, resize of one cache fails for
+  5 s): another cache served after 100 ms (first commit only: 5003 ms), maintenance after 100 ms (5002 ms), 75 of 75 caches deleted while failing freed,
+  idle maintainer sleeps, load without panic. Pushed only after the 32-bit run (t473), as a push drops the approval. #2233: third commit (failed commit
+  frees without the flag) and F8 (sMemoryTypeLock) written and reviewed, VM runs t470 / t471 queued.
