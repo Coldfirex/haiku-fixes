@@ -907,9 +907,9 @@ until several removals in a row have halved it to a sensible size; it starts aga
 file; /bin/true 0.12 s next to a find that keeps adding names, 1.7 ms without it. Open #2273 (fixes #2225). Before #1534 only at a generation change or a removal. Haiku has the same line;
 air/OS has it fixed. Every benchmark on a base with #1534 (from 2026-12-23) that opens or creates many files is affected.
 
-## ext2: rmdir deletes a directory that still has files in it (CLAIMED 2026-12-26, owner bfs-reset, branch ext2-remove-non-empty)
+## ext2: rmdir deletes a directory that still has files in it (CLAIMED 2026-12-26, owner bfs-reset, branch ext2-directory-removal)
 REPRODUCED 2026-12-26 on stock 4281 (x86_64 guest, images from mke2fs, ext2 and ext4): rmdir and rename over a directory with files succeed, the files are gone; 36 of 44 results wrong, all controls right.
 ext2_remove_dir() never checks that the directory is empty, and ext2_rename() doesn't check it either before it replaces an existing directory. Haiku, air/OS and R5OS have no check either.
-Same owner, separate change: ext2_rename() moves a file into a removed directory (branch ext2-rename-into-removed); Inode::Create() has the check (get_vnode_removed()).
+Same branch: ext2_rename() moves a file into a removed directory; Inode::Create() has the check (get_vnode_removed()).
 Fixes written (4c0b0bd62c and 77aece4f51, local), VM runs queued on 108 and 109.
 Lead, not checked further: e2fsck finds the link count of the parent one too high after a directory was moved over another one (ext2_rename() does not count the replaced directory).
