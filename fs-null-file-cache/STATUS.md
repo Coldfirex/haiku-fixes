@@ -29,3 +29,10 @@ Every check passed with the fixes, and none of the steps left a volume busy. Fil
 The unfixed ntfs build did not panic here; the use after free of the published node showed only as the busy volume.
 First try: the build without the fixes was not installed after the one with them (loaded files checked, runs not counted). Cause not known; the
 install took 5 s in the rerun, so a slow install is unlikely.
+
+## 2026-12-26: self-review of drafts #2271 and #2272 (both current heads, incl. REVIEW.md): no blockers
+- Size 11 and 27 lines, trailers complete, merge with main clean. dupcheck: only shared function names in BFS PRs, no duplicate.
+- #2243 and #1898 (nfs4, others' PRs) fix other things; the nfs4 commit merges cleanly with both.
+- ntfs: remove_vnode() + put_vnode() run with the volume lock held. The hook gets reenter = true from put_vnode() and doesn't lock again.
+- Not tested: iso9660 file with several extents, a failing cookie allocation in ntfs.
+- To do before ready: 32-bit (fst-109.sh, queued), CI builds and boots.
