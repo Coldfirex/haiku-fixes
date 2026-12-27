@@ -911,5 +911,4 @@ air/OS has it fixed. Every benchmark on a base with #1534 (from 2026-12-23) that
 REPRODUCED 2026-12-26 on stock 4281 (x86_64 guest, images from mke2fs, ext2 and ext4): rmdir and rename over a directory with files succeed, the files are gone; 36 of 44 results wrong, all controls right.
 ext2_remove_dir() never checks that the directory is empty, and ext2_rename() doesn't check it either before it replaces an existing directory. Haiku, air/OS and R5OS have no check either.
 Same branch: ext2_rename() moves a file into a removed directory; Inode::Create() has the check (get_vnode_removed()).
-Fixes written (4c0b0bd62c and 77aece4f51, local), VM runs queued on 108 and 109.
-Lead, not checked further: e2fsck finds the link count of the parent one too high after a directory was moved over another one (ext2_rename() does not count the replaced directory).
+First two fixes passed on VM 108 (68 of 68, main 16 of 68). renkuos-code-reviewer then found more ways to the same loss: unlink() and remove() of a full directory, rmdir() on a file (frees its directory), link counts after a replaced directory, a directory moved into itself, errors ignored in ext2_rename(). All fixed in one series of 5 commits (03a9cc7ce6, local); new VM runs queued on 108 and 109.
