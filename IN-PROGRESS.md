@@ -918,3 +918,7 @@ First two fixes passed on VM 108 (68 of 68, main 16 of 68). renkuos-code-reviewe
 Found by the test of ext2-directory-removal on VM 109: on ext4 images, the last small file written after a directory with 1500 files was removed had 00 00 00 00 f4 0f.. (an empty directory block) after the remount, in 2 of 2 images; e2fsck is clean.
 Cause (by reading): ext2 never calls block_cache_discard(), so dirty blocks of a removed directory are written later, over the new data. BFS and FAT call it. Haiku, air/OS and R5OS have the same code.
 Fix: discard in Volume::AllocateBlocks() (local). Test on main and with the fix queued on VMs 108 and 109.
+
+## ext2: first use of an uninitialized ext4 block group marks its metadata free (CLAIMED 2026-12-27, owner bfs-reset, no branch yet)
+By reading, NOT reproduced yet: AllocationBlockGroup::_InitGroup() marks the reserved blocks and then unmarks the whole group, and Allocate() ignores its error. In groups with BLOCK_UNINIT that hold their own bitmaps and inode table (ext4 without flex_bg), files could be written over them. The mke2fs default (flex_bg) has no metadata in these groups. Haiku, air/OS and R5OS have the same lines; no RenkuOS PR or issue.
+Test on stock in a laptop guest running (images with and without flex_bg). ext2-discard-blocks may have to wait for this fix, since block_cache_discard() can panic when such a block is allocated.

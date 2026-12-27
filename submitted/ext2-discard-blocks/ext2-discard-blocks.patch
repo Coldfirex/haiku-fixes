@@ -1,0 +1,37 @@
+From 6b2050776db779680225bfde2d1b130cfddf8428 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 26 Dec 2026 23:50:52 -0600
+Subject: [PATCH] ext2: discard cached blocks when they are allocated again
+
+The blocks of a removed directory stayed in the block cache, and could
+still be dirty. If a new file got one of them, its data was written by
+the file cache, and later the block cache wrote the old directory block
+over it: the file had the wrong contents after the volume was mounted
+again. e2fsck does not notice this.
+
+Discard the blocks when they are allocated, as BFS does.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/ext2/Volume.cpp | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/src/add-ons/kernel/file_systems/ext2/Volume.cpp b/src/add-ons/kernel/file_systems/ext2/Volume.cpp
+index 73cde52be6c..8e6e0b6637f 100644
+--- a/src/add-ons/kernel/file_systems/ext2/Volume.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/Volume.cpp
+@@ -686,6 +686,10 @@ Volume::AllocateBlocks(Transaction& transaction, uint32 minimum, uint32 maximum,
+ 
+ 	fFreeBlocks -= length;
+ 
++	// Blocks of a removed directory can still be in the block cache. They must not
++	// be written back over the data of a file that uses them now.
++	block_cache_discard(fBlockCache, start, length);
++
+ 	return WriteSuperBlock(transaction);
+ }
+ 
+-- 
+2.56.1.windows.2
+
