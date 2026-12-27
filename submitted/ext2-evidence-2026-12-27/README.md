@@ -25,4 +25,4 @@ Gaps: no real hardware, no long stress run. A 400 MB file written 1 MB at a time
 - vm108-fixed-14.txt: 14 fixes, x86_64: 256 of 256 right, 34 images clean. With the file map fix, and the hole fix before its last review changes.
 - stock-cut-append.txt: files truncated inside a block and appended to on stock 4281: 16 of 20 right after a remount.
 - Still to run: x86_gcc2h with the file map fix, and both VMs with the final hole fix.
-- stock-fragmented-holes.txt: a file with 1000 extents and holes on stock 4281: 339 of 1000 data blocks right, then a panic after overwriting one. (stock-fragmented.txt is about another bug, #2335.)
+- stock-fragmented-holes.txt: a file with 1000 extents and holes on stock 4281: 339 of 1000 data blocks right, then a panic after overwriting one. (stock-fragmented.txt is about another bug, #2334.)
