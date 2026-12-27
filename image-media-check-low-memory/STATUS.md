@@ -34,3 +34,11 @@ images made again with an old name and leaves the check as it is. #1916 (open) c
 
 - The low memory rounds did not hit the bug on 32-bit without the fix, so they only show that the fix does no harm there.
 - Not tested with the fix: a directory with the old name. The run without the fix had left its files in the same folder. Test script corrected; the laptop run includes it.
+
+## Review of the second version (77796335620d, code reviewer, 2026-12-27), all by reading
+- Blocker: the path was looked up several times while a device was made. If it led to another file in between, or one lookup failed for lack of memory, an image could still get a second device.
+  Third version (6c05387c6a): the device is only added if it opened the file that was looked up, checked again after the devfs has opened it.
+- `diskimage unregister A` could unmount a renamed image when a new A exists. Third version: the old path isn't returned any more when it belongs to another file.
+- The path is now looked up before the manager is locked, and the unregister call normalizes its path like the others.
+- Left as on main: `diskimage unregister` with the new name of a renamed image doesn't find it (by ID it works).
+- The third version is not tested yet. The x86_gcc2h results above are from the second one.
