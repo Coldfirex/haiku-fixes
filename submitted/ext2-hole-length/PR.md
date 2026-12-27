@@ -31,7 +31,7 @@ The first file has 1000 blocks of data with a hole after each, in three blocks o
 | | hrev60072+4281, x86_64 | Fixed, x86_64 | Fixed, x86_gcc2h |
 |---|---|---|---|
 | Right data blocks, first file | 339 of 1000 | 1000 of 1000 | 1000 of 1000 |
-| Right data blocks, second file | not run | 20 of 20 | 20 of 20 |
+| Right data blocks, second file | 19 of 20 (the first one was wrong) | 20 of 20 | 20 of 20 |
 | Overwrite a block of the first file | panic: sparse write attempt | right after the next mount | right after the next mount |
 
 `e2fsck -fn` found no errors in the image after this.
