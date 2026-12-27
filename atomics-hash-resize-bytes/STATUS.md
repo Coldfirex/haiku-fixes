@@ -13,3 +13,8 @@
 - Still to do: real hardware (laptop, FIRST in its queue, needs a test kernel, waits for the user). The user decided on 2026-12-26 to ask for review before this run; add the result to the PR.
 - Follow-ups, by reading only: resize outside the lock; generation rollover removes up to 8192 entries under the lock; every hit writes to the entry; slots of
   removed entries are not reused; Add() copies the name before looking for it.
+
+## 2026-12-27: tested on real hardware by ilfelice (reporter of #2225)
+- https://github.com/RenkuOS/Source/pull/2273#issuecomment-8122910908: i9-12900H, BFS on NVMe, +4281 kernel with only this line changed (not a build of the branch).
+  First mail sync after a reboot 76 s without, 7 s with, one reboot each. No stress run, no 32-bit, no longer use. Added to the PR description.
+- Still to do: our own run on the laptop, as the stress run on real hardware.
