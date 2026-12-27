@@ -48,3 +48,7 @@ install took 5 s in the rerun, so a slow install is unlikely.
 - Open for ntfs: the writer got 35 writes done with the fix and 607 on the nightly. Different kernels and base, and heavy swapping. Comparison of the same
   source with and without the fix, with normal and low memory, queued (isn3). #2272 stays a draft until then; real hardware also missing.
 - mkfs -t ntfs failed once with "Bad data" on a new 700 MB image, not again with the same size. Cause not known.
+- isn3, 2026-12-27 02:23-03:29, ntfs, same source without and with the fix (evidence/ntfs-low-memory-*): all contents right in all rounds, unmounts fine, no panic.
+  Writes per round, enough memory: 974, 895, 1045 without, 846, 830, 1049 with. 1 to 2 MB free: 735, 1137, 168 without, 545, 397, 310 with. One run each, not conclusive.
+  Round 5 without the fix is not comparable: `wc` of the listing program crashed (its code could not be read, out of memory) and hung on the crash dialog
+  until I ended it, so the writer had less competition. Two refused writes with the fix, reason not logged. Repeat (isn4: fix, base, base, fix; logs both) queued.
