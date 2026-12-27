@@ -23,3 +23,10 @@ State 2026-12-26: written, not run yet, no PR. On top of #2232 (vnode-table-no-w
   - Without, run 3: stopped after the mount of round 5. The screen clock stood still for about 4 min, both CPUs still ran, no panic. Looks like a real freeze. Cause unknown.
   - The unchanged build also logs failed block reads, "inode tree corrupt", and a failed superblock write when memory is out, so such errors don't come from this change.
     Whether the failed files of the first run do is still open. Repeat (bhc) queued, with a restart of sshd and a memory image of a frozen machine.
+- 2026-12-27 06:52-08:41, repeat (bhc), 8 rounds each: without the change 2 of 2 runs passed, with it 2 of 2 passed. checkfs clean in all four. All logs: evidence/bfs-low-memory-*.
+  Totals of all low memory runs: with the change 3 full runs (24 rounds) passed, 1 lost its connection, 1 failed in round 4 (the first one). Without: 3 full runs passed, 1 froze.
+  mkdir, which failed in that first round, did not fail in any of the later runs.
+  The "volume can't be unmounted" of the first run was probably only slow: the log shows the unmount getting further and the image being released soon after the test gave
+  up. Why mkdir failed and which files differed was not recorded; failed reads and writes without memory happen without the change too. Not proven harmless.
+- Running: six more runs without the change to catch the freeze (memory image tried, works). Queued: 32-bit (VM 109).
+- #2183, #2184, #2232 are approved, not merged yet; this one needs them first.
