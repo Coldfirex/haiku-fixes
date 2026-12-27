@@ -1,0 +1,11 @@
+RenkuOS PR #2347, opened as a draft and marked ready 2026-12-27 (branch ext2-shrink-holes, b2877d1bc68, base fc1869d04a). Needs #2337, #2340 and #2344 first.
+
+Tests: ../ext2-evidence-2026-12-27: 16 ext2 fixes together on VMs 108 and 109 (vm108-fixed-16.txt, vm109-fixed-16.txt), 292 of 292 each, not tested alone. Stock 4281: stock-shorten-hole-data-loss.txt, stock-remove-hole.txt, stock-extent-without-length.txt; main without the fixes: main-unfixed.txt (0 of 20 shortened files right).
+Reviews, 2026-12-27:
+- /code-review high: an extent stored with length 0 was dropped although the file should keep a part of it: now an error, the extent is kept
+- renkuos-code-reviewer, final version: no blockers. Optional nit, not changed: after an extent with length 0 was dropped, fNumBlocks is not moved, so a cut exactly between two such extents is refused; main refuses it, too, nothing is lost
+- ponytail audit: 25 lines added, 6 removed; no extra block reads; untested: alone, hardware, stress, trees with several levels and extents of length 0
+- renkuos-pr-review, full read: nothing blocks; high-risk path: needs 2 approvals, a stress run and a hardware run
+- duplicates: none
+Related: after an error in the middle, the free counts are not restored (also on main): branch ext2-restore-counts-on-abort.
+Open: real hardware run (laptop, when the user is back), stress run.

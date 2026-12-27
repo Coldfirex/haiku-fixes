@@ -1,0 +1,97 @@
+From b2877d1bc6869dfb6d8f2e68faf94c4f99c3938a Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 27 Dec 2026 08:17:46 -0600
+Subject: [PATCH] ext2: fix shrinking files with holes
+
+Shrink() only counted the blocks of the extents it removed, and did not
+look at their position in the file. If the file had a hole, it removed
+too much: a file with 10 blocks, a hole of 2, and 18 blocks only had 3
+blocks left after it was shortened to 5, and no error was returned.
+Removing a file with a hole never ended, with the transaction still
+open, and blocked the volume. This also happened with extents
+that were stored with a length of 0.
+
+Use the logical position of the extents instead, and return the number
+of blocks that were really freed. Extents without a length are
+dropped, but their blocks are not freed; this is logged, and e2fsck can
+do it. If the file should keep a part of such an extent, return an error
+and keep the extent.
+
+A file can end in a hole after it was shortened. Appending to it needs
+"ext2: refuse to write into a hole of a file" to not panic, and "ext2:
+only join extents that are adjacent in the file".
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/file_systems/ext2/ExtentStream.cpp | 31 +++++++++++++++----
+ 1 file changed, 25 insertions(+), 6 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp b/src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp
+index cd771c4cd1d..43a82649513 100644
+--- a/src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp
+@@ -401,7 +401,7 @@ ExtentStream::Shrink(Transaction& transaction, off_t& numBlocks)
+ 		B_PRIdOFF "\n", fNumBlocks, numBlocks);
+ 
+ 	off_t targetBlocks = numBlocks;
+-	numBlocks = fNumBlocks - targetBlocks;
++	numBlocks = 0;
+ 
+ 	while (targetBlocks < fNumBlocks) {
+ 		ext2_extent_stream *stream = fStream;
+@@ -431,18 +431,35 @@ ExtentStream::Shrink(Transaction& transaction, off_t& numBlocks)
+ 		status_t status = B_OK;
+ 		while (index >= 0 && targetBlocks < fNumBlocks) {
+ 			ext2_extent_entry &last = stream->extent_entries[index];
+-			if (last.LogicalBlock() + last.Length() < targetBlocks) {
+-				status = B_BAD_DATA;
++			if (last.Length() == 0) {
++				if (last.LogicalBlock() < targetBlocks) {
++					// Keep it: it is the only record of where the data is, and
++					// e2fsck would remove it.
++					status = B_BAD_DATA;
++					break;
++				}
++				// Older versions stored this for extents of 0x8000 blocks. Do
++				// not trust it enough to free them.
++				ERROR("Shrink(): extent without length at block %" B_PRIu64
++					", run e2fsck\n", last.PhysicalBlock());
++				index--;
++				continue;
++			}
++			off_t end = (off_t)last.LogicalBlock() + last.Length();
++			if (end <= targetBlocks) {
++				// there is only a hole after the new end
++				fNumBlocks = targetBlocks;
+ 				break;
+ 			}
+-			uint16 length = min_c(last.Length(), fNumBlocks - targetBlocks);
++			uint16 length = min_c(last.Length(), end - targetBlocks);
+ 			fsblock_t block = last.PhysicalBlock() + last.Length() - length;
+ 			TRACE("Shrink() free block %" B_PRIu64 " length %d\n", block,
+ 				length); 
+ 			status = fVolume->FreeBlocks(transaction, block, length);
+ 			if (status != B_OK)
+ 				break;
+-			fNumBlocks -= length;
++			numBlocks += length;
++			fNumBlocks = end - length;
+ 			stream->extent_entries[index].SetLength(last.Length() - length);
+ 			TRACE("Shrink() new length for %" B_PRId32 ": %d\n", index, last.Length());
+ 			if (last.Length() != 0)
+@@ -485,8 +502,10 @@ ExtentStream::Shrink(Transaction& transaction, off_t& numBlocks)
+ 			fInode->SetExtentChecksum(stream);
+ 			TRACE("Shrink() new entry count: %d\n", index);
+ 		}
+-		if (stream == fStream && stream->extent_header.NumEntries() == 0)
++		if (stream == fStream && stream->extent_header.NumEntries() == 0) {
+ 			stream->extent_header.SetDepth(0);
++			fNumBlocks = targetBlocks;
++		}
+ 
+ 		ASSERT(Check());
+ 	}
+-- 
+2.56.1.windows.2
+

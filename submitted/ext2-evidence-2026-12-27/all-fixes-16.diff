@@ -247,7 +247,7 @@ index ca49cbfa25a..14058f250bb 100644
  
  
 diff --git a/src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp b/src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp
-index cd771c4cd1d..3d068b0d608 100644
+index cd771c4cd1d..b5e4d986fd7 100644
 --- a/src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp
 +++ b/src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp
 @@ -64,6 +64,10 @@ ExtentStream::FindBlock(off_t offset, fsblock_t& block, uint32 *_count)
@@ -337,13 +337,19 @@ index cd771c4cd1d..3d068b0d608 100644
  
  	while (targetBlocks < fNumBlocks) {
  		ext2_extent_stream *stream = fStream;
-@@ -431,18 +444,29 @@ ExtentStream::Shrink(Transaction& transaction, off_t& numBlocks)
+@@ -431,18 +444,35 @@ ExtentStream::Shrink(Transaction& transaction, off_t& numBlocks)
  		status_t status = B_OK;
  		while (index >= 0 && targetBlocks < fNumBlocks) {
  			ext2_extent_entry &last = stream->extent_entries[index];
 -			if (last.LogicalBlock() + last.Length() < targetBlocks) {
 -				status = B_BAD_DATA;
 +			if (last.Length() == 0) {
++				if (last.LogicalBlock() < targetBlocks) {
++					// Keep it: it is the only record of where the data is, and
++					// e2fsck would remove it.
++					status = B_BAD_DATA;
++					break;
++				}
 +				// Older versions stored this for extents of 0x8000 blocks. Do
 +				// not trust it enough to free them.
 +				ERROR("Shrink(): extent without length at block %" B_PRIu64
@@ -371,7 +377,7 @@ index cd771c4cd1d..3d068b0d608 100644
  			stream->extent_entries[index].SetLength(last.Length() - length);
  			TRACE("Shrink() new length for %" B_PRId32 ": %d\n", index, last.Length());
  			if (last.Length() != 0)
-@@ -485,8 +509,10 @@ ExtentStream::Shrink(Transaction& transaction, off_t& numBlocks)
+@@ -485,8 +515,10 @@ ExtentStream::Shrink(Transaction& transaction, off_t& numBlocks)
  			fInode->SetExtentChecksum(stream);
  			TRACE("Shrink() new entry count: %d\n", index);
  		}
@@ -900,7 +906,7 @@ index b82ab8d5991..6b88a98f661 100644
  		physical_block = B_HOST_TO_LENDIAN_INT32(block & 0xffffffff);
  		physical_block_high = B_HOST_TO_LENDIAN_INT16((block >> 32) & 0xffff); }
 diff --git a/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp b/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
-index 146cacb45fc..b2e35401be3 100644
+index 146cacb45fc..e406ed80db1 100644
 --- a/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
 +++ b/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
 @@ -178,14 +178,16 @@ ext2_write_fs_info(fs_volume* _volume, const struct fs_info* info, uint32 mask)
