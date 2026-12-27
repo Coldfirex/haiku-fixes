@@ -20,16 +20,14 @@ Revert the commit. Nothing on disk changes, and nothing else depends on it.
 
 Change class: file system. Tested in VMs only so far, on file system images; there was no run on real hardware.
 
-The tested build had three independent BFS fixes in it: this one, and the ones for deleted files that are closed during a check, removed indices in a check, and renames into a removed directory. It was compared with `main` (7be645aa65) on the same VM, and the checksums of the loaded files were compared with the build before each run.
+The tested build had three independent BFS fixes in it: this one, and the ones for deleted files that are closed during a check, removed indices in a check, and renames into a removed directory. It was compared with `main` (7be645aa65) on the same VMs (x86_64 and x86_gcc2h), and the checksums of the loaded files were compared with the build before each run.
 
 A test program deletes files, directories, attributes, and attribute directories that it holds open, and closes them before, during, or after a check or a repair. It also closes them while the real `checkfs` runs.
 
-| x86_64 | `main` | This change |
+| The same on x86_64 and x86_gcc2h | `main` | This change |
 |---|---|---|
 | Closed during the check or repair, 29 cases | 29 wrong | 0 wrong |
 | Closed before or after it, 48 controls | 0 wrong | 0 wrong |
-
-TODO-32BIT
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

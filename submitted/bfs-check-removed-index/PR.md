@@ -26,16 +26,14 @@ Revert the commit. Nothing on disk changes, and nothing else depends on it.
 
 Change class: file system. Tested in VMs only so far, on file system images; there was no run on real hardware.
 
-The tested build had three independent BFS fixes in it: this one, and the ones for deleted files that are closed during a check, removed indices in a check, and renames into a removed directory. It was compared with `main` (7be645aa65) on the same VM, and the checksums of the loaded files were compared with the build before each run.
+The tested build had three independent BFS fixes in it: this one, and the ones for deleted files that are closed during a check, removed indices in a check, and renames into a removed directory. It was compared with `main` (7be645aa65) on the same VMs (x86_64 and x86_gcc2h), and the checksums of the loaded files were compared with the build before each run.
 
 The test holds an index of each type (string, int32, int64, float, double, and the size index) with a query, removes it, and runs a check and a repair. The controls do the same without the query, and with other removed directories.
 
-| x86_64, 405 results | `main` | This change |
+| The same on x86_64 and x86_gcc2h, 405 results each | `main` | This change |
 |---|---|---|
 | Wrong with a removed index in use | 52 | 0 |
 | Wrong controls | 0 | 0 |
-
-TODO-32BIT
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
