@@ -87,3 +87,13 @@ Siblings checked again (by reading, not reproduced):
   nfs4 Inode.cpp:144, udf Icb.cpp:173 (only with SMAP)
 - ntfs kernel_interface.cpp:387: checked, but on create the node is freed after publish_vnode(): use after free
 - not affected: btrfs (read errors only, wrongly listed before), ext2, squashfs, packagefs, ufs2, userlandfs, write_overlay
+
+## x86_64 low memory soak on top of #2056 (VM 108, fsp-108.sh, 2026-12-26 19:51-20:15)
+Kernel b39e12e9, fat ff0c8c8b (this branch + #2056), loaded files checked. Only this build ran, there is no run without the fix to compare with.
+- 25 of 25 rounds, no panic, FAT unmount 0. The panic of the first try (needs #2056) did not come back.
+- checkfs -c /boot after: exit 0, 0 not allocated, 0 already set, 104,935 could be freed (the same number as in every earlier run on this disk, with and
+  without fixes).
+- Memory did get critical. Logged: FAT block 5308 could not be read 8 times (out of memory), _dosfs_fsync() out of memory twice, one page writer pass
+  failed to write 84 pages (out of memory), 3 writes interrupted at the end of a round.
+- NOT checked: contents of the FAT files, and fsck.fat of the volume. So this run shows no panic, not that no data was lost when memory ran out.
+- Still open: USB stick on the laptop, a content check under low memory (bcx-remote.sh pft does one on an image, queued on VBox).
