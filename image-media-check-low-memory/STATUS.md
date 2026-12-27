@@ -48,3 +48,9 @@ images made again with an old name and leaves the check as it is. #1916 (open) c
 - The other cases gave the same results as on x86_gcc2h, with one difference: without the fix, the registered image that was renamed was NOT changed here. On x86_gcc2h it was, once.
   So that damage on main was seen in 1 of 2 runs. The likely reason is timing (mkfs using the old device before the media checker removes it); not proven.
 - The directory case is untested here too, for the same reason as on x86_gcc2h.
+
+## Review of the third version (6c05387c6abf, code reviewer, 2026-12-27): no blockers, by reading
+- Closed: the second device (a swap and swap back within the check remains, much narrower than on main) and the wrong image being unregistered.
+- Fixed in a4eb23e992: the path is no longer looked up with the device locked when a program asks for it, the size is read from the open file, and a failed lookup returns its real error.
+- Left: unregistering by path when the image's folder is gone too (by ID it works); `diskimage list` shows "???" for a renamed image whose old path belongs to another file.
+- To do: tests of a4eb23e992 on both VMs and the laptop, /code-review, renkuos-pr-review.
