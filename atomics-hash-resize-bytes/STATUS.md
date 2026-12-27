@@ -7,6 +7,8 @@
 - Reviews: code reviewer: no blockers, wording corrected; /code-review: no findings. Ponytail audit: Bugs none; Risk low; Scale: cost per new name no longer grows with
   the cache; Slow: chains slightly longer, not visible in cached stat(); Lean: one line.
 - Dupcheck: only #2232 (own) shares a function name, merges cleanly. CI: all 7 pass.
-- Still to do: real hardware (laptop, needs a test kernel, waits for the user), renkuos-pr-review self-review, REVIEW.md pass.
+- Self-review against REVIEW.md 276548e0d9 (2026-12-26): no blockers. Trailers, size (3 lines), revert plan, CI, merge with main fc1869d04a are fine. The only user is
+  the kernel VFS, so the high-risk row applies: 2 approvals, real hardware, stress run (four threads, done in the VMs).
+- Still to do: real hardware (laptop, needs a test kernel, waits for the user). Then ready.
 - Follow-ups, by reading only: resize outside the lock; generation rollover removes up to 8192 entries under the lock; every hit writes to the entry; slots of
   removed entries are not reused; Add() copies the name before looking for it.
