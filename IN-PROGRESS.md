@@ -979,9 +979,6 @@ FOUND 2026-12-27 with e2fsck on images of a test (VM 108, main + my ext2 fixes, 
 ## ext2: names with equal hashes in large directories (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-equal-hashes)
 REPRODUCED 2026-12-27 on stock 4281 (evidence: submitted/ext2-evidence-2026-12-27/stock-equal-hashes.txt): a new file was gone after its block was split, and a file from Linux was listed, but could not be opened. When a full directory block is split, DirectoryIterator::_SplitIndexedBlock() keeps names with the same hash as the last one in the first block, but copies them after the last entry's length and the checksum were set, so they should not be found any more. Also, names with equal hashes that continue in the next block are not followed: HTreeEntryIterator never reads the mark in the entry of the root node. Haiku, air/OS and R5OS have the same code; no issue or PR in RenkuOS. Fix written (c46c7e789ca), runs on VMs 108 and 109 are queued.
 
-## ext2: names after one with 255 bytes are not found (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-long-names)
-REPRODUCED 2026-12-27 on stock 4281 (submitted/ext2-evidence-2026-12-27/stock-long-name.txt): DirectoryIterator::FindEntry() passes a size that is one too small, so the search ends at a name with 255 bytes. This name and the ones after it cannot be opened, renamed or removed, and creating one again makes a second entry. Haiku, air/OS and R5OS have the same code. Fix: one line. Runs on VMs 108 and 109 are queued.
-
 ## A mounted disk image is unmounted by force when memory runs short (found 2026-12-27, CLAIMED by perf-scaling (4b00da), branch image-media-check-low-memory)
 KFileDiskDevice::GetMediaStatus() calls stat() on the image's path every second and takes every error for "media removed". The media checker then unmounts the volume by
 force, also while files are written. When memory is out, the lookup of the path can fail; bfs_lookup() returns B_ENTRY_NOT_FOUND for any failure to load the inode, so
@@ -991,7 +988,3 @@ Haiku has the same code. Not the media checker panic (bfs-reset, 2026-12-22), an
 Checked 2026-12-27 (forks only after the first draft of the fix): no fix in Haiku, air/OS (master 2026-12-27, same function), R5OS (its #6180 says the check every second is unchanged),
 or RenkuOS PRs and issues (pr-watch searched too). A dry run on stock 4281 also shows: renaming a mounted image unmounts it by force; a new image with the name of a deleted
 one can't be mounted (R5OS #6180 fixes that, not part of this).
-
-## ext2: symbolic links with a target of 60 bytes cannot be read (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-symlink-60)
-By reading, not reproduced yet: ext2_read_link() (kernel_interface.cpp:1299) takes a target of exactly 60 bytes from the inode, but ext2_create_symlink(), ext2_remove_vnode() and Inode.cpp (and Linux) keep it in a data block. So the link returns the block map or extent header instead of its path. Fix: `>=`. Same in Haiku, air/OS and R5OS; no open PR.
-REPRODUCED 2026-12-27 on stock 4281 (submitted/ext2-evidence-2026-12-27/stock-link-60.txt, images made on Linux): links with 59 and 61 bytes are right, 60 is wrong on ext2 and ext4. Fix 4236963b158, in the 19-fix build that runs on VM 108 and 109.
