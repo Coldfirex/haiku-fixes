@@ -1,0 +1,9 @@
+RenkuOS PR #2344, opened 2026-12-27 (branch ext2-write-hole, b4c5e75400, base fc1869d04a). Needs #2338, #2339 and #2340 first.
+
+Tests: ../ext2-evidence-2026-12-27: 16 ext2 fixes together on VMs 108 and 109 (vm108-fixed-16.txt, vm109-fixed-16.txt), 286 of 286 each, not tested alone. Stock 4281: panic (write, mapping, stock-mounted-image.txt).
+Reviews, 2026-12-27:
+- /code-review high: a short write of the device was reported as B_PARTIAL_WRITE, which the page writer does not count as an error: B_IO_ERROR now, tested again after it (but no test makes a short write). msync() does not report lost changes: stated in the commit message and PR.
+- renkuos-code-reviewer: earlier versions, findings fixed; not run again for the last one-word change
+- ponytail audit: refusing is smaller than allocating blocks for holes; one file map lookup for each write to the existing part, speed not measured; untested: alone, hardware, stress, short writes
+- renkuos-pr-review: high-risk path, needs 2 approvals, a stress run and a hardware run
+Open: real hardware run (laptop, when the user is back), stress run, write speed.

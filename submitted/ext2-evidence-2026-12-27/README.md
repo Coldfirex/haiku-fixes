@@ -28,7 +28,7 @@ Gaps: no real hardware, no long stress run. A 400 MB file written 1 MB at a time
 - stock-fragmented-holes.txt: a file with 1000 extents and holes on stock 4281: 339 of 1000 data blocks right, then a panic after overwriting one. (stock-fragmented.txt is about another bug, #2334.)
 
 ## Fourth round, final versions (all-fixes-16.diff)
-- vm109-fixed-16.txt: x86_gcc2h: 284 of 284 right, e2fsck found nothing in 39 images.
+- vm109-fixed-16.txt: x86_gcc2h: 286 of 286 right, 40 images clean (same tests as on vm108).
 - vm108-fixed-16.txt: x86_64: 286 of 286 right, 40 images clean, with one more test (scripts/e2shr.sh: shorten files with a hole).
 - Stock 4281: stock-append-after-hole.txt (panic), stock-last-group.txt (volume read-only after removing a file), stock-unused-inodes.txt (files right, but e2fsck reports wrong unused inode counts), stock-mounted-image.txt (panic).
 - PRs: #2338 file map offset, #2339 hole length, #2340 extent join, #2341 last group, #2342 unused inodes.
