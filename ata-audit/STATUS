@@ -50,3 +50,5 @@ To measure: A6 splits large PIO transfers, and each round may wait up to 1 s for
 - 2026-12-27 second review of the new heads (renkuos-code-reviewer): #2267 3377fed20d ready apart from 32-bit. #2269 c962c5d5e7 not ready: after the
   discard, the registers were read without a wait, so a disk that clears its error bit then could make a failed read look good. Changed locally: the
   registers are read first, then the sector is discarded. Tests: t494 (x86_64), t482 (32-bit), with the error gone once data is read.
+- 2026-12-27 t494 (VM 110 x86_64): #2269 be41968493 pushed. The test patch now clears the error once data is read: the read still ends as a medium error,
+  the following reads work. All other cases as before, 1001 files equal, checkfs clean, 0 panics. Left: 32-bit (t482), then both ready.
