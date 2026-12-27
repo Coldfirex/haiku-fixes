@@ -795,7 +795,7 @@ Not in Haiku, air/OS or R5OS, no RenkuOS PR has it. See the next lines for the o
 2026-12-26 /code-review (high): nothing in the change. It reported main's removed-inodes list bug on its own, with the same fix as #2073 r5. Ponytail: Bugs/Risk none; Slow: one write-back per repair; Lean: the retry
 loop is much like the one in Volume::Grow() (Volume.cpp:960), kept separate so that this fix does not touch Grow(). Left before its PR: VM tests on 108 + 109, rebase after #2049 + #2090.
 
-## bfs: checkfs repair leaks a deleted file that is closed during the check (CLAIMED 2026-12-25, owner bfs-reset, branch bfs-check-closed-removed, starts after #2073)
+## bfs: checkfs repair leaks a deleted file that is closed during the check (PR #2279, merge after #2073, owner bfs-reset)
 Already on main; found by review from reading only, not reproduced. A file is deleted but still open when checkfs starts, and is closed during the check. FileSystemVisitor then
 holds the last reference, so bfs_remove_vnode() runs in the checking thread (which owns the journal and allocator locks) and frees blocks already marked in the check bitmap.
 Effect: a check-only run counts wrong; a repair writes the blocks back as used, so they leak until the next repair. No lost data. #2049 does not cover it (tracks allocations only).
@@ -804,12 +804,12 @@ First step: reproduce it (close the file while checkfs visits a large volume).
 Fix written 2026-12-26 (local 965b61744d, +12 -1 in FileSystemVisitor.cpp): the check keeps its references to deleted nodes until it has ended. Test crm.sh closes the nodes right after the check has started; runs queued on VM 108 + 109 (main against the fix).
 Not in Haiku, air/OS or R5OS (same code there), no RenkuOS PR has it. #2049, #2090, #2226 and #2073 merge cleanly with it.
 
-## bfs: checkfs may treat a removed index that a query still holds as a directory (CLAIMED 2026-12-26, owner bfs-reset, branch bfs-check-removed-index)
+## bfs: checkfs may treat a removed index that a query still holds as a directory (PR #2280, owner bfs-reset)
 From reading only, not reproduced yet. rmindex (root only) while a query is open on the index leaves it in the list of removed inodes. FileSystemVisitor walks it like a directory; its entries are live files of the wrong type for an index.
 Result of the trace 2026-12-26: live files are NOT removed (BPlusTree::Find() refuses index trees). A check reports false errors; a repair renames the inodes to their index key until it gets to the real directories, leaves INODE_DONT_FREE_SPACE set
 (blocks of files deleted later leak), and may skip the bitmap repair. Fix 2faec11f1a (local, one condition in FileSystemVisitor::Next()), test rmi.sh queued on VM 108 + 109 with the closed-file fix.
 
-## bfs: a file moved into a removed directory is lost (CLAIMED 2026-12-26, owner bfs-reset, branch bfs-rename-into-removed)
+## bfs: a file moved into a removed directory is lost (PR #2281, owner bfs-reset)
 From reading only, not reproduced yet. bfs_rename() does not check whether the target directory was removed (Inode::Create() does), e.g. as the current directory, or when rmdir runs between the path lookup and the rename.
 Same code in Haiku, air/OS and R5OS; no RenkuOS PR or issue found. Fix 8166705000 (local, +4), test rnrm.sh queued with the two above.
 Other file systems (by reading, renkuos-code-reviewer 2026-12-26): ext2_rename() has the same gap (its create path checks); ramfs and fat check it; btrfs has no rename; nfs4 and userlandfs pass it on. ext2: a separate change by bfs-reset after this one (CLAIMED).

@@ -1,4 +1,4 @@
-From 965b61744d47197af2eb2c9d8a85ab6a98ac48dd Mon Sep 17 00:00:00 2001
+From cb4e03bc22109c7bc379afa8deb49ed8fd67cd2d Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sat, 26 Dec 2026 15:26:40 -0600
 Subject: [PATCH] bfs: do not free a deleted file while it is being checked
@@ -26,7 +26,7 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  2 files changed, 15 insertions(+), 1 deletion(-)
 
 diff --git a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
-index 9e0b01339a..178bf29286 100644
+index 9e0b01339a2..178bf29286a 100644
 --- a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
 +++ b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.cpp
 @@ -242,10 +242,16 @@ FileSystemVisitor::Start(uint32 flags)
@@ -60,7 +60,7 @@ index 9e0b01339a..178bf29286 100644
  	fPushed = NULL;
  	fPushedSlots = 0;
 diff --git a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.h b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.h
-index 00b63d80d7..ea3139fdca 100644
+index 00b63d80d7a..ea3139fdcad 100644
 --- a/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.h
 +++ b/src/add-ons/kernel/file_systems/bfs/FileSystemVisitor.h
 @@ -73,6 +73,9 @@ private:

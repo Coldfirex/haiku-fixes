@@ -18,17 +18,15 @@ Revert the commit. Nothing on disk changes, and nothing else depends on it.
 
 Change class: file system. Tested in VMs only so far, on file system images; there was no run on real hardware.
 
-The tested build had three independent BFS fixes in it: this one, and the ones for deleted files that are closed during a check, removed indices in a check, and renames into a removed directory. It was compared with `main` (7be645aa65) on the same VM, and the checksums of the loaded files were compared with the build before each run.
+The tested build had three independent BFS fixes in it: this one, and the ones for deleted files that are closed during a check, removed indices in a check, and renames into a removed directory. It was compared with `main` (7be645aa65) on the same VMs (x86_64 and x86_gcc2h), and the checksums of the loaded files were compared with the build before each run.
 
 The test moves a file into a removed directory that is still in use. Then, for 20 s, one process removes and creates a directory while another moves files into it. Each was done three times.
 
-| x86_64 | `main` | This change |
-|---|---|---|
-| Moved into a removed directory | lost in 3 of 3 | refused in 3 of 3, file still there |
-| Files lost in 20 s of the race | 5756, 3780, 3340 | 0, 0, 0 |
-| Blocks `checkfs` could free after it | 13561, 9609, 8729 | 0, 0, 0 |
-
-TODO-32BIT
+| | x86_64 `main` | x86_gcc2h `main` | This change, both |
+|---|---|---|---|
+| Moved into a removed directory | lost in 3 of 3 | lost in 3 of 3 | refused in 3 of 3, file still there |
+| Files lost in 20 s of the race | 5756, 3780, 3340 | 8322, 9006, 11140 | 0 in all six runs |
+| Blocks `checkfs` could free after it | 13561, 9609, 8729 | 18695, 20061, 24331 | 0 in all six runs |
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
