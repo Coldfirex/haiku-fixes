@@ -974,3 +974,6 @@ ExtentStream::FindBlock() takes a hole after the last extent of a leaf as the re
 
 ## ext4: wrong checksum of a directory block after its last entry was removed (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-remove-entry-checksum)
 FOUND 2026-12-27 with e2fsck on images of a test (VM 108, main + my ext2 fixes, 64-bit): 1500 files created in an ext4 directory and all removed: "directory passes checks but fails checksum" for 16 blocks. DirectoryIterator::RemoveEntry() returns before SetDirEntryChecksum() if the entry was the only one in its block. Same code on main, Haiku, air/OS and R5OS; no open PR.
+
+## ext2: names with equal hashes in large directories (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-equal-hashes)
+FOUND 2026-12-27 by reading, not reproduced yet. When a full directory block is split, DirectoryIterator::_SplitIndexedBlock() keeps names with the same hash as the last one in the first block, but copies them after the last entry's length and the checksum were set, so they should not be found any more. Also, names with equal hashes that continue in the next block are not followed: HTreeEntryIterator never reads the mark in the entry of the root node. Haiku, air/OS and R5OS have the same code; no issue or PR in RenkuOS. Next: a test with names that have equal hashes on stock.
