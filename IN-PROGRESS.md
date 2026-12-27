@@ -456,10 +456,10 @@ Planned to start after the stress-ng batch; all 15 batch fixes are merged. VM 10
 while it is used (setup script vm101.sh).
 
 
-## Media checker panic on diskimage unregister of a mounted image (bfs-reset, 2026-12-22)
+## Media checker panic on diskimage unregister of a mounted image (bfs-reset, 2026-12-22; CLAIMED 2026-12-27 by perf-scaling (4b00da), handed over by bfs-reset, after image-media-check-low-memory)
 - VM 110 x86_64, main kernel 4e920a21cf (+ #1656 test bfs): `diskimage unregister` and `rm` of an image whose BFS volume was still mounted (unmount had failed "busy") -> KDL in thread "media checker": NULL deref at `KPartition::UninitializeContents+0xc3` <- `KDiskDevice::UninitializeMedia` <- `KDiskDeviceManager::_CheckMediaStatus`.
 - Not fixed by #1656 (merged 2026-12-22, that was only the test bfs). Not checked on stock yet; needs a crash-capable VM. Check RenkuOS/Haiku PRs and tickets first.
-- 2026-12-27 (perf-scaling, by reading): air/OS 1d1d53625e (2026-12-25, KPartition.cpp, 5 lines) looks like the fix for this: the forced unmount also removes the file device, which uninitializes the partition a second time. Related: air/OS fa1c2985aa (device list used without the manager's lock). Neither is on RenkuOS main (fadd87fefa). Not claimed, port to be decided.
+- 2026-12-27 (perf-scaling, by reading): air/OS 1d1d53625e (2026-12-25, KPartition.cpp, 5 lines) looks like the fix for this: the forced unmount also removes the file device, which uninitializes the partition a second time. Related: air/OS fa1c2985aa (device list used without the manager's lock). Neither is on RenkuOS main (fadd87fefa). First: reproduce on stock. Port or own fix: asked the user.
 
 ## BFS InodeAllocator::Keep(): publish_vnode() failure leaks the Inode (bfs-reset, 2026-12-22)
 - 2026-12-25 nvmm-audit: NOT fixed on RenkuOS main, Haiku or air/OS. R5OS FIXED it in PR #5975 (merged 2026-12-25, 46982ad9db, a bundle with attribute fixes): Keep() returns before clearing on failure, plus Inode::fVnodeGone so RemovedFromTransaction() skips put_vnode() when publish_vnode() already freed the vnode (FIFO sub-node failure). Port vs own: asked the user.
