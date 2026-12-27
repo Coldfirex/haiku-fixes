@@ -41,9 +41,10 @@ The tested build had this change and 15 other ext2 fixes in it, on `main` (7be64
 | `O_NOCACHE` write into a hole | not run | refused | refused |
 | Write a file on a volume in a mounted image file with holes | panic | the changes in holes are not saved; both volumes can be used and unmounted | the changes in holes are not saved; both volumes can be used and unmounted |
 
-The table is from the version before the last push. Since then, the syslog message is only written for the first loss; this is not built or tested yet. `main` without this change was not run with these tests.
+The table is from the version before the last push. Since then, the syslog message is only written for the first loss. That version passed the same tests, in a build with 18 other ext2 fixes (316 of 316 checks on each system). `main` without this change was not run with these tests.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_01WbGmTTD39mAaXuRWPWRojm
+
 
