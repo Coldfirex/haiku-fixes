@@ -906,3 +906,8 @@ large at the next insert, and is resized again. Since #1534 every EntryCache::Ad
 until several removals in a row have halved it to a sensible size; it starts again when the table has to grow. Laptop (4281, up 4 h): 25.5 ms CPU per created
 file; /bin/true 0.12 s next to a find that keeps adding names, 1.7 ms without it. Open #2273 (fixes #2225). Before #1534 only at a generation change or a removal. Haiku has the same line;
 air/OS has it fixed. Every benchmark on a base with #1534 (from 2026-12-23) that opens or creates many files is affected.
+
+## ext2: rmdir may delete a directory that still has files in it (CLAIMED 2026-12-26, owner bfs-reset, branch ext2-remove-non-empty)
+By reading, not reproduced yet: ext2_remove_dir() never checks that the directory is empty, and ext2_rename() doesn't check it either before it replaces an existing directory. Haiku, air/OS and R5OS have no check either.
+Same owner, separate change: ext2_rename() moves a file into a removed directory (branch ext2-rename-into-removed); Inode::Create() has the check (get_vnode_removed()).
+Next: reproduce on stock 4281, then fix.
