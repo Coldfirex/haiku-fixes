@@ -965,3 +965,6 @@ BY READING (code review): BlockAllocator::Free() frees "(end + 1) % blocks per g
 
 ## ext2: appended data goes to the wrong place after a truncate inside a block (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-file-map-offset)
 Port of airos-works/haiku f93b28676f (jmgasper, 2026-12-25): ext2_get_file_map() ignores the offset inside a block. main has the bug; Haiku and R5OS have the same code. Test on stock (scripts/e2map.sh) is running. ext2-write-hole needs it first.
+
+## ext2: data appended after a hole lands in the hole (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-extent-join)
+ExtentStream::Enlarge() joins extents that are only adjacent on the disk, not in the file. Split from ext2-shrink-holes, as ext2-write-hole needs it. Haiku and air/OS have the same code. Order: ext2-file-map-offset, ext2-extent-join, ext2-write-hole, then ext2-shrink-holes (also needs #2337).
