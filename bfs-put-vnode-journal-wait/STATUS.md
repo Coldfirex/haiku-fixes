@@ -124,4 +124,6 @@ One run per build, 40 rounds of about 1 min, then six 1.5 GB files written right
   checkfs -c /boot after both: exit 0, 0 not allocated, 0 already set. No wrong or failed file (tgrow).
 - Without the fix: frozen in its only run, at the second shortage. KDL: BFS journal held by the thread that waits in reserve_pages(), low resource thread waits for it in
   Transaction::Start() <- bfs_put_vnode() <- free_vnode(). Same as before.
-- x86_gcc2h (jdn-109): waiting for VM 109. Output: evidence/jdn-x86_64.
+- x86_gcc2h (jdn-109, bfs 81c342d8): without the fix frozen at the first shortage, same lock and same two threads. With it 2 of 2 runs finished: one shortage each, 142 and
+  291 s, ended with OOM kills. checkfs -c /boot after all three: exit 0, 0 not allocated, 0 already set. Output: evidence/jdn-x86_64, evidence/jdn-x86_gcc2h.
+- Before ready: a very large modified file on a slow USB disk, and a laptop run (both need the user).
