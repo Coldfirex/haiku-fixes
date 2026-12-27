@@ -22,7 +22,7 @@ State 2026-12-26: written, not run yet, no PR. On top of #2232 (vnode-table-no-w
   - With, run 2: lost the connection after round 3, not a freeze: sshd crashed (memory short) and my setting closed it; the screen clock was still right.
   - Without, run 3: stopped after the mount of round 5. The screen clock stood still for about 4 min, both CPUs still ran, no panic. Looks like a real freeze. Cause unknown.
   - The unchanged build also logs failed block reads, "inode tree corrupt", and a failed superblock write when memory is out, so such errors don't come from this change.
-    Whether the failed files of the first run do is still open. Repeat (bhc) queued, with a restart of sshd and a memory image of a frozen machine.
+    Whether the failed files of the first run do was open then, see the last entry. Repeat (bhc) queued, with a restart of sshd and a memory image of a frozen machine.
 - 2026-12-27 06:52-08:41, repeat (bhc), 8 rounds each: without the change 2 of 2 runs passed, with it 2 of 2 passed. checkfs clean in all four. All logs: evidence/bfs-low-memory-*.
   Totals of all low memory runs: with the change 3 full runs (24 rounds) passed, 1 lost its connection, 1 failed in round 4 (the first one). Without: 3 full runs passed, 1 froze.
   mkdir, which failed in that first round, did not fail in any of the later runs.
@@ -32,3 +32,7 @@ State 2026-12-26: written, not run yet, no PR. On top of #2232 (vnode-table-no-w
 - #2183, #2184, #2232 are approved, not merged yet; this one needs them first.
 - 2026-12-27, x86_gcc2h (VM 109), 8 rounds with 0 to 3 MB free: passed without and with the change, checkfs clean, no panic or crash. With it, 885 of 1,180 table allocations
   were made to fail (test only) and 295 resizes worked, 114 of them in the low resource manager. One run each.
+- 2026-12-27 09:08-11:14, four more runs WITHOUT the change: 3 passed, the 4th failed in round 5 exactly like the first run with the change, with the same wrong sum 886f4202.
+  That is the sum of an empty file list: the volume had been unmounted by force during the round, all 8,000 files were gone from the mount point. So the failure is
+  not caused by this change. Likely cause: a separate bug in the check of disk images (IN-PROGRESS.md, image-media-check-low-memory), being proven.
+  The runner counted this run as "stopped" only because its own check for the end of the log matched twice. No freeze in these four runs.
