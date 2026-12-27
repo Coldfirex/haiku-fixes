@@ -1,0 +1,40 @@
+From c838a41e9de086a8506d276604bbaac894f34a99 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 27 Dec 2026 06:26:23 -0600
+Subject: [PATCH] ext2: fix the file map for an offset in the middle of a block
+
+ext2_get_file_map() returned the disk offset of the start of the block,
+and the length of whole blocks, for an offset inside of a block. After a
+file was truncated to a size that is no multiple of the block size, the
+file map asks for such an offset, if it had cached the blocks after it.
+Data that was appended then was written to the start of the block. It
+replaced the data that was there, and was missing at its own place.
+
+Ported-from: airos-works/haiku f93b28676f3b90c2c49dac73262a4ef52aa96b98 src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
+Ported-from-license: MIT
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp b/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
+index 146cacb45fc..1bafa2f2268 100644
+--- a/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
+@@ -403,8 +403,10 @@ ext2_get_file_map(fs_volume* _volume, fs_vnode* _node, off_t offset,
+ 			return B_BAD_DATA;
+ 		}
+ 
+-		off_t blockOffset = block << volume->BlockShift();
+-		uint32 blockLength = volume->BlockSize() * count;
++		// "offset" can be in the middle of the first block
++		const uint32 inBlock = offset & (volume->BlockSize() - 1);
++		off_t blockOffset = (block << volume->BlockShift()) + inBlock;
++		uint32 blockLength = volume->BlockSize() * count - inBlock;
+ 
+ 		if (index > 0 && (vecs[index - 1].offset
+ 				== blockOffset - vecs[index - 1].length
+-- 
+2.56.1.windows.2
+

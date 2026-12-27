@@ -1,0 +1,69 @@
+From 9e439f39d2137f0c052cf4f08ab68b44168038e3 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 27 Dec 2026 07:03:36 -0600
+Subject: [PATCH] ext2: fix the length of holes in fragmented files
+
+FindBlock() returned a wrong length for two kinds of holes. The file map
+kept this length, so data after the hole was read as zeros:
+
+* For a hole after the last extent of a block of the extent tree, it
+  returned the rest of the file. This is only right for the last one of
+  these blocks. Use the start of the next block of the tree.
+* The binary search, which is used for more than 7 extents, never
+  checked the first one. A hole before it ended at the second extent.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/file_systems/ext2/ExtentStream.cpp      | 14 ++++++++++----
+ 1 file changed, 10 insertions(+), 4 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp b/src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp
+index cd771c4cd1d..42d72e1de0d 100644
+--- a/src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp
+@@ -64,6 +64,10 @@ ExtentStream::FindBlock(off_t offset, fsblock_t& block, uint32 *_count)
+ 		return B_BAD_DATA;
+ 	}
+ 
++	// the end of a hole after the last extent of the block we will find
++	fileblock_t logicalEndIndex
++		= (fSize + fVolume->BlockSize() - 1) >> fVolume->BlockShift();
++
+ 	CachedBlock cached(fVolume);
+ 	while (stream->extent_header.Depth() != 0) {
+ 		TRACE("FindBlock() depth %d\n",
+@@ -74,6 +78,9 @@ ExtentStream::FindBlock(off_t offset, fsblock_t& block, uint32 *_count)
+ 			&& stream->extent_index[i].LogicalBlock() <= index) {
+ 			i++;
+ 		}
++		if (i < stream->extent_header.NumEntries())
++			logicalEndIndex = stream->extent_index[i].LogicalBlock();
++
+ 		TRACE("FindBlock() getting index %" B_PRId32 " at %" B_PRIu64 "\n",
+ 			i - 1, stream->extent_index[i - 1].PhysicalBlock());
+ 		stream = (ext2_extent_stream *)cached.SetTo(
+@@ -104,7 +111,9 @@ ExtentStream::FindBlock(off_t offset, fsblock_t& block, uint32 *_count)
+ 				low = middle;
+ 		}
+ 
+-		extentIndex = low + 1;
++		// all extents can be after the block, too
++		extentIndex = stream->extent_entries[low].LogicalBlock() > index
++			? low : low + 1;
+ 	} else {
+ 		extentIndex = stream->extent_header.NumEntries();
+ 		for (int32 i = 0; i < stream->extent_header.NumEntries(); i++) {
+@@ -115,9 +124,6 @@ ExtentStream::FindBlock(off_t offset, fsblock_t& block, uint32 *_count)
+ 		}
+ 	}
+ 
+-	fileblock_t logicalEndIndex
+-		= (fSize + fVolume->BlockSize() - 1) >> fVolume->BlockShift();
+-
+ 	if (extentIndex == 0) {
+ 		// sparse block at the beginning of the stream
+ 		block = 0;
+-- 
+2.56.1.windows.2
+

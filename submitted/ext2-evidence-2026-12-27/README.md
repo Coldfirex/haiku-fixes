@@ -25,3 +25,11 @@ Gaps: no real hardware, no long stress run. A 400 MB file written 1 MB at a time
 - vm108-fixed-14.txt: 14 fixes, x86_64: 256 of 256 right, 34 images clean. With the file map fix, and the hole fix before its last review changes.
 - stock-cut-append.txt: files truncated inside a block and appended to on stock 4281: 16 of 20 right after a remount.
 - Still to run: x86_gcc2h with the file map fix, and both VMs with the final hole fix.
+- stock-fragmented-holes.txt: a file with 1000 extents and holes on stock 4281: 339 of 1000 data blocks right, then a panic after overwriting one. (stock-fragmented.txt is about another bug, #2334.)
+
+## Fourth round, final versions (all-fixes-16.diff)
+- vm109-fixed-16.txt: x86_gcc2h: 284 of 284 right, e2fsck found nothing in 39 images.
+- vm108-fixed-16.txt: x86_64: 286 of 286 right, 40 images clean, with one more test (scripts/e2shr.sh: shorten files with a hole).
+- Stock 4281: stock-append-after-hole.txt (panic), stock-last-group.txt (volume read-only after removing a file), stock-unused-inodes.txt (files right, but e2fsck reports wrong unused inode counts), stock-mounted-image.txt (panic).
+- PRs: #2338 file map offset, #2339 hole length, #2340 extent join, #2341 last group, #2342 unused inodes.
+- stock-fragmented-holes.txt: run again with a second file that starts with a hole (19 of 20 right). stock-shorten-hole-data-loss.txt (scripts/e2shr.sh): files with blocks 0-9, a hole of 2 blocks, and blocks 12-29, shortened to 5 blocks: only 3 blocks are left, without an error (0 of 20 files right).
