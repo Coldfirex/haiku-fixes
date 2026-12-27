@@ -32,4 +32,4 @@ Gaps: no real hardware, no long stress run. A 400 MB file written 1 MB at a time
 - vm108-fixed-16.txt: x86_64: 286 of 286 right, 40 images clean, with one more test (scripts/e2shr.sh: shorten files with a hole).
 - Stock 4281: stock-append-after-hole.txt (panic), stock-last-group.txt (volume read-only after removing a file), stock-unused-inodes.txt (files right, but e2fsck reports wrong unused inode counts), stock-mounted-image.txt (panic).
 - PRs: #2338 file map offset, #2339 hole length, #2340 extent join, #2341 last group, #2342 unused inodes.
-- stock-fragmented-holes.txt: run again with a second file that starts with a hole (19 of 20 right). stock-shorten-hole.txt (scripts/e2shr.sh): files with blocks 0-9, a hole of 2 blocks, and blocks 12-29, shortened to 5 blocks: only 3 blocks are left, without an error (0 of 20 files right).
+- stock-fragmented-holes.txt: run again with a second file that starts with a hole (19 of 20 right). stock-shorten-hole-data-loss.txt (scripts/e2shr.sh): files with blocks 0-9, a hole of 2 blocks, and blocks 12-29, shortened to 5 blocks: only 3 blocks are left, without an error (0 of 20 files right).
