@@ -14,4 +14,8 @@
 
 e2fsck -fn of all 26 images left by the fixed version on VM 108, and of all 26 from VM 109: clean.
 
-Gaps: no real hardware, no long stress run, no write errors. A 400 MB file written 1 MB at a time was right on stock; resized first, stock panics (stock-e2big-panic.txt), and the fixed version is still to be tested that way.
+Gaps: no real hardware, no long stress run. A 400 MB file written 1 MB at a time was right on stock; resized first, stock panics (stock-e2big-panic.txt), and the fixed version is still to be tested that way.
+
+## Second round, 05:36 to 06:07
+- all-fixes-10.diff = the eight fixes with a new version of ext2-sync-journal, and ext2-write-hole. VM 109: 246 of 246 right (vm109-fixed-10.txt), including a 400 MB file that is resized first, and writes into a hole; e2fsck -fn of all 27 images: clean. VM 108: not run yet.
+- Forced write errors (scripts/e2inj.sh, forced-errors-test-build.diff has the test-only code that fails some writes and ends every transaction at once), VM 108: with block-cache-discard-write-error, 4567 errors forced, 6 of 6 right; without it, panic in block_cache_discard(): "ASSERT FAILED block->previous_transaction == __null". One run each, x86_64 only.
