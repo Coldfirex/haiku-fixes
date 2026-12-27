@@ -26,3 +26,9 @@ Not covered: hot removal and driver unload in detail, big-endian, real hardware.
 All four merge with each other and with #2145. Independent review running. Tests queued: t464 (VM 110) and t465 (VM 109), an added PIIX IDE controller with
 two disks and a CD image; main, #2258 alone, and main / all fixes with a test-only status injection, in DMA and PIO mode.
 To measure: A6 splits large PIO transfers, and each round may wait up to 1 s for DRQ to clear.
+- 2026-12-26 t464 (VM 110 x86_64, base 4281, PIIX3 IDE disks and CD, only the ata bus manager replaced): #2258 confirmed. main: 25000 flushes, then
+  "Disabling unhandled io interrupt 14" and 10 s per read; 6de58dcf2a: interrupt stays on, reads under 1 ms; 1001 files equal after a remount, checkfs clean.
+  Other local fixes (device fault, ATAPI byte count, PIO errors) with forced failures: main reports success for a read, write and flush that end with a
+  device fault, and CD reads of 64 KiB and more return nothing with DMA off; with the fixes all are right, with DMA on and off. 0 panics.
+  Open: one 2-sector DMA read fails with sense 4/08 only on the fixed version, not explained yet, so no PRs for those three. CD reads of 32 KiB with
+  DMA off take 70 ms each on both versions, not explained. 32-bit (t465) still to come.
