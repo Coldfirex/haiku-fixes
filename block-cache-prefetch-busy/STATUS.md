@@ -7,3 +7,9 @@
 - Dupcheck: no open PR touches the prefetcher; #2054 changes the same file elsewhere. Haiku has the same code.
 - To do: memory really low (bcy-vbox.sh, queued), x86_gcc2h, a failing read, REVIEW.md pass, CI.
 - Separate, seen by reading: mmc_disk refuses I/O without finishing the request (#1892 covers usb_disk); the prefetcher leaks if IORequest::Init() fails.
+
+## 2026-12-27: with memory really low (x86_64, VBox, 1 to 2 MB free, six rounds; evidence/low-memory-*)
+- Without the fix 718 bad prefetches, with it 0. All 2,404 files right after every mount in both builds. The early end ran at least 512 times, only after memory was low.
+- An earlier try (21:00, 2026-12-26) filled memory with stress-ng, which was too slow on this VM: memory never got low. Two of its three runs (one without this change,
+  one with the hash table change) stopped answering with the screen clock standing still. Not seen again in the later runs, cause unknown, no debugger output.
+- To do: x86_gcc2h, real hardware (USB stick), a failing read.

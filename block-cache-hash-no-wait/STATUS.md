@@ -13,3 +13,7 @@ State 2026-12-26: written, not run yet, no PR. On top of #2232 (vnode-table-no-w
 - Part 2, not started: the handler's other work under cache->lock, in a thread of its own as in #2249.
 - 2026-12-26, x86_64 (VBox), with #2183 and #2184, 3 of 4 resizes made to fail: 148 calls, 111 forced failures, no real one; 8,000 files the same after five
   mounts, checkfs exit 0. Memory did NOT get low and the low resource manager never resized a table, so shrinking is not tested. Repeated in bcy-vbox.sh (queued).
+- 2026-12-27, memory really low (2 to 3 MB free): rounds 1 to 3 passed and the low resource manager shrank tables (59 times). Round 4 FAILED: mkdir failed, files
+  differed or could not be read (not recorded which), and the volume could not be unmounted ("inode is still referenced"). The log has block reads and a log write that
+  failed with "out of memory", and before that BFS index errors on the test volume after an index node could not be read. Not known yet if this
+  happens without the change too: comparison running (bhb-vbox.sh, two runs each). NOT ready.
