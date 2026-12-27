@@ -12,6 +12,6 @@
 | main, VM 108 | panic in rename (cause not traced) | not reached | not reached | not reached | not reached |
 | stock guest | not run | not run | whole files unreadable after a remount, then panic | files lost after the 2nd sync, panic at unmount | see below |
 
-e2fsck -fn of all 26 images left by the fixed version on VM 108: clean.
+e2fsck -fn of all 26 images left by the fixed version on VM 108, and of all 26 from VM 109: clean.
 
-Gaps: no real hardware, no long stress run, no write errors. The 400 MB file test was not run on main or stock yet, so the bug fixed by ext2-extent-length is not reproduced. VM 109 images: not checked with e2fsck yet.
+Gaps: no real hardware, no long stress run, no write errors. A 400 MB file written 1 MB at a time was right on stock; resized first is still to be tested, so the bug fixed by ext2-extent-length is not reproduced.

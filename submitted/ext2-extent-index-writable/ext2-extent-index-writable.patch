@@ -1,0 +1,55 @@
+From 4c7f1b23311854ab68f4c549796966b3ebad8f4d Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 27 Dec 2026 02:44:34 -0600
+Subject: [PATCH] ext2: do not lose changes of extent index blocks
+
+When ExtentStream::Enlarge() added an entry to an existing index block,
+it had opened the block read-only. The change was not part of the
+transaction, and it could be lost, unless the block was changed in the
+same transaction before.
+
+It also stored the new index block one level too high in the path. When
+an entry was added to the root of a tree with two or more levels, this
+wrote before the start of the array.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp | 10 ++++++++--
+ 1 file changed, 8 insertions(+), 2 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp b/src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp
+index cd771c4cd1d..82feeb34db0 100644
+--- a/src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp
+@@ -286,11 +286,17 @@ ExtentStream::Enlarge(Transaction& transaction, off_t& numBlocks)
+ 
+ 			if (level < 0)
+ 				stream = fStream;
++			else {
++				stream = (ext2_extent_stream *)cached.SetToWritable(
++					transaction, path[level]);
++				if (stream == NULL)
++					return B_IO_ERROR;
++			}
+ 
+ 			uint16 depth = stream->extent_header.Depth();
+ 			while (depth > 1) {
+ 				TRACE("Enlarge() adding an index block at depth %d\n", depth);
+-				fsblock_t newBlock = path[level];
++				fsblock_t newBlock = path[level + 1];
+ 				uint32 _allocated;
+ 				status_t status = fVolume->AllocateBlocks(transaction, 1, 1,
+ 					blockGroup, newBlock, _allocated);
+@@ -305,7 +311,7 @@ ExtentStream::Enlarge(Transaction& transaction, off_t& numBlocks)
+ 				stream->extent_index[index].SetPhysicalBlock(newBlock);
+ 				stream->extent_header.SetNumEntries(index + 1);
+ 				fInode->SetExtentChecksum(stream);
+-				path[level++] = newBlock;
++				path[++level] = newBlock;
+ 
+ 				depth = stream->extent_header.Depth() - 1;
+ 				TRACE("Enlarge() init index block %" B_PRIu64 " at depth %d\n",
+-- 
+2.56.1.windows.2
+

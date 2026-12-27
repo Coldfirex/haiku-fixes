@@ -935,6 +935,7 @@ REPRODUCED 2026-12-27 on main (VMs 108 and 109): after a write that failed with 
 REPRODUCED 2026-12-27 (VM 108): SetExtentChecksum() also writes a checksum after the extents in the inode, where i_generation is. The root directory's generation changed from 0 in all metadata_csum images, and e2fsck reports "directory passes checks but fails checksum" for 5 blocks in one of them. metadata_csum is the default of mke2fs. Haiku, air/OS and R5OS have the same code; no RenkuOS PR or issue. Also REPRODUCED 2026-12-27 on stock: a file of 300 extents could not be read at all after a remount ("Bad data"). PR #2334.
 
 ## ext2: changes of extent index blocks can be lost (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-extent-index-writable)
+PR #2335.
 REPRODUCED 2026-12-27 (panic in Enlarge() on stock 4281 and on main, VM 109; fixed version passes): ExtentStream::Enlarge() opens an index block read-only and then adds an entry to it, so the change is not in the transaction. With a tree of 2 or more levels it also writes path[-1] when the root in the inode still has room. Needs a very fragmented file (337 extents or more with 1 KB blocks). Haiku, air/OS and R5OS have the same code; no RenkuOS PR or issue. Fix 4c7f1b2331, results in submitted/ext2-evidence-2026-12-27.
 
 ## ext2: changes after a sync are not written by the next sync or unmount (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-sync-journal)
