@@ -893,7 +893,8 @@ CLAIMED 2026-12-26 by nvmm-audit (alan-be), user OK. Haiku 92a19ad7bf + fa3c1f61
 #1771): they depend on dc9fe551ff, which has a bug of its own, and 0644 locked non-root programs out of /dev/null, which e15fd48f3b fixes. Only the
 permission part is ported, without dc9fe551ff. Draft PR #2260 (b024614bb2). 2026-12-26 t474 (x86_64):
 permission test fails on the nightly, passes with the port (188, and 203 checks with a USB disk plugged in), terminal and USB replug stress 0 failed, 0 panics.
-Left: mkfs and ssh login as another user (repeat queued, t475), 32-bit (t468), desktop checks, real hardware.
+t475: mkfs as another user wipes a USB disk on the nightly, is refused with the port; ssh login as another user works, disks refused.
+Left: 32-bit (t468), desktop checks, real hardware.
 
 ## block_cache prefetch: a block can be recycled into the same prefetch (claimed 2026-12-26 by perf-scaling, starting now, branch block-cache-prefetch-busy)
 BlockPrefetcher::Allocate() puts each new block on the unused list before it is marked busy. When memory is low, the next NewBlock() can take it back, so two disk
