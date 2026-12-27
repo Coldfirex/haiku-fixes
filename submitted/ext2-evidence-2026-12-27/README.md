@@ -38,3 +38,4 @@ Gaps: no real hardware, no long stress run. A 400 MB file written 1 MB at a time
 - stock-equal-hashes.txt: x86_64, stock 4281, scripts/e2eqh.sh: ext4 directories with two names that have the same hash; names made with scripts/eqh.pl. 3 right, 4 wrong.
 - stock-emptied-directories.txt: x86_64, stock 4281, scripts/e2emp.sh: directories whose blocks get empty.
 - vm108-fixed-17.txt, vm109-fixed-17.txt, all-fixes-17.diff: the 16 fixes and the directory checksum fix (#2348): 295 of 295 right on both; 42 of 43 images clean, the image of e2zlen.sh keeps its damaged extent on purpose.
+- stock-long-name.txt: x86_64, stock 4281, scripts/e2ln.sh: names after one with 255 bytes: 2 right, 5 wrong.
