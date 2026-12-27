@@ -1,0 +1,43 @@
+From dd9f38d27ae4bfbbbd1447773d5680bab777f8c3 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 27 Dec 2026 02:29:38 -0600
+Subject: [PATCH] ext2: do not overwrite the generation of an inode with a
+ checksum
+
+SetExtentChecksum() writes the checksum after the last extent. This is
+right for a block, but the extents in the inode have no checksum: the
+generation of the inode is stored there. It was overwritten whenever
+these extents changed, on volumes with metadata_csum, the default of
+mke2fs.
+
+The checksums of directory blocks and extent blocks include the
+generation, so those that were not updated later were wrong. A file with
+more than one block of extents could not be read anymore after the
+volume was mounted again. For directories, e2fsck reports "directory
+passes checks but fails checksum".
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/ext2/Inode.cpp | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/src/add-ons/kernel/file_systems/ext2/Inode.cpp b/src/add-ons/kernel/file_systems/ext2/Inode.cpp
+index d5b9b9235e0..ed0fd923006 100644
+--- a/src/add-ons/kernel/file_systems/ext2/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/Inode.cpp
+@@ -1059,6 +1059,11 @@ Inode::_ExtentChecksum(ext2_extent_stream* stream) const
+ void
+ Inode::SetExtentChecksum(ext2_extent_stream* stream)
+ {
++	// The root in the inode has no checksum of its own. After it comes the
++	// generation of the inode, which is part of the other checksums.
++	if (stream == &fNode.extent_stream)
++		return;
++
+ 	if (fVolume->HasMetaGroupChecksumFeature()) {
+ 		uint32 checksum = _ExtentChecksum(stream);
+ 		struct ext2_extent_tail *tail = (struct ext2_extent_tail *)
+-- 
+2.56.1.windows.2
+
