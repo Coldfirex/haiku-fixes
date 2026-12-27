@@ -11,3 +11,5 @@ State 2026-12-26: written, not run yet, no PR. On top of #2232 (vnode-table-no-w
 - The PR must only claim the resize: NewBlock(), BlockWriter::Add() and others still wait with the lock held (part 2).
 - Nits: comment says both tables are resized by the low memory handler, only the block table is; failed resizes are retried at every insert or remove.
 - Part 2, not started: the handler's other work under cache->lock, in a thread of its own as in #2249.
+- 2026-12-26, x86_64 (VBox), with #2183 and #2184, 3 of 4 resizes made to fail: 148 calls, 111 forced failures, no real one; 8,000 files the same after five
+  mounts, checkfs exit 0. Memory did NOT get low and the low resource manager never resized a table, so shrinking is not tested. Repeated in bcy-vbox.sh (queued).

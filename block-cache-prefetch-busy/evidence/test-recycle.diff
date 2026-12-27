@@ -1,0 +1,42 @@
+commit 125fa450346ea674d9411634e1188eb457b0fe6f
+Author: Alan Shearer <...>
+Date:   Sat Dec 26 19:00:32 2026 -0600
+
+    TEST ONLY: force recycling in 512 byte block caches
+
+diff --git a/src/system/kernel/cache/block_cache.cpp b/src/system/kernel/cache/block_cache.cpp
+index c2f29c7a93..dc59d7a1e8 100644
+--- a/src/system/kernel/cache/block_cache.cpp
++++ b/src/system/kernel/cache/block_cache.cpp
+@@ -1543,6 +1543,22 @@ BlockPrefetcher::Allocate()
+ 
+ 	fNumAllocated = finalNumBlocks;
+ 
++	// TEST ONLY
++	static int32 sTestPrefetches, sTestShared;
++	size_t shared = 0;
++	for (size_t i = 1; i < finalNumBlocks; i++) {
++		if (fBlocks[i] == fBlocks[i - 1])
++			shared++;
++	}
++	int32 testCount = ++sTestPrefetches;
++	if (shared > 0)
++		sTestShared++;
++	if (finalNumBlocks > 0 && (shared > 0 || testCount % 50 == 1)) {
++		dprintf("PFTEST prefetch %" B_PRId32 ": %" B_PRIuSIZE " blocks, %" B_PRIuSIZE
++			" share the buffer of another one, %" B_PRId32 " bad prefetches\n",
++			testCount, finalNumBlocks, shared, sTestShared);
++	}
++
+ 	return B_OK;
+ }
+ 
+@@ -1761,7 +1777,7 @@ block_cache::NewBlock(off_t blockNumber)
+ 	cached_block* block = NULL;
+ 
+ 	if (low_resource_state(B_KERNEL_RESOURCE_PAGES | B_KERNEL_RESOURCE_MEMORY
+-			| B_KERNEL_RESOURCE_ADDRESS_SPACE) != B_NO_LOW_RESOURCE) {
++			| B_KERNEL_RESOURCE_ADDRESS_SPACE) != B_NO_LOW_RESOURCE /* TEST ONLY */ || block_size == 512) {
+ 		// recycle existing instead of allocating a new one
+ 		block = _GetUnusedBlock();
+ 	}

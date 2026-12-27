@@ -896,7 +896,7 @@ Left: mkfs and ssh login as another user (repeat queued, t475), 32-bit (t468), d
 
 ## block_cache prefetch: a block can be recycled into the same prefetch (claimed 2026-12-26 by perf-scaling, starting now, branch block-cache-prefetch-busy)
 BlockPrefetcher::Allocate() puts each new block on the unused list before it is marked busy. When memory is low, the next NewBlock() can take it back, so two disk
-blocks share one buffer; if the read fails, the block is removed and freed twice. Only FAT prefetches. Found by reading, not reproduced yet. Haiku has the same code.
+blocks share one buffer; if the read fails, the block is removed and freed twice. Only FAT prefetches. Shown with a test kernel, draft #2287. Haiku has the same code.
 
 ## Entry cache: the hash table is rebuilt for every new name since #1534 (claimed 2026-12-26 by perf-scaling, started, branch atomics-hash-resize-bytes)
 AtomicsHashTable::ResizeIfNeeded() passes bytes from ResizeNeeded() to _Resize(), which wants slots. The table gets 8 times too large (4 times on 32-bit), looks too
