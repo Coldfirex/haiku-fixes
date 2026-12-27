@@ -35,3 +35,5 @@ Gaps: no real hardware, no long stress run. A 400 MB file written 1 MB at a time
 - stock-fragmented-holes.txt: run again with a second file that starts with a hole (19 of 20 right). stock-shorten-hole-data-loss.txt (scripts/e2shr.sh): files with blocks 0-9, a hole of 2 blocks, and blocks 12-29, shortened to 5 blocks: only 3 blocks are left, without an error (0 of 20 files right).
 - main-unfixed.txt: `main` 7be645aa65 without the fixes, x86_64: same failures as stock 4281 for cut and append (16 of 20), last block group (read-only), shortened files (0 of 20), and unused inodes (e2fsck). Files with fragmented holes were not run on it.
 - stock-extent-without-length.txt (scripts/e2zlen.sh): stock 4281 changes the size to one inside an extent stored with a length of 0, and does not end if the size is before it.
+- stock-equal-hashes.txt: x86_64, stock 4281, scripts/e2eqh.sh: ext4 directories with two names that have the same hash; names made with scripts/eqh.pl. 3 right, 4 wrong.
+- stock-emptied-directories.txt: x86_64, stock 4281, scripts/e2emp.sh: directories whose blocks get empty.
