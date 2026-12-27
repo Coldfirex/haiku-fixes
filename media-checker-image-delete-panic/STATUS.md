@@ -8,4 +8,6 @@ Owner perf-scaling (4b00da), taken over from bfs-reset on 2026-12-27. No code ye
 - The later tries of that run did not mount anything and don't count.
 - Existing fix: air/OS 1d1d53625e (jmgasper, 2026-12-25, KPartition.cpp, 5 lines). Its explanation fits the trace: the forced unmount also removes the file device,
   which uninitializes the partition a second time. Not tested here. Port with credit or own fix: asked the user.
-- RenkuOS PRs: none found; #1916 (open) unmounts the volumes before the device is removed or uninitialized, to be checked whether that covers this case.
+- RenkuOS #1916 (DruSatori, open, changes requested) covers this case, by reading (65511f885b), NOT tested yet: _CheckMediaStatus() unmounts the volumes with the device
+  unlocked, that unmount removes the file device, and the media checker then skips the obsolete device instead of uninitializing it again.
+  So no fix of our own and no port of the air/OS commit for now. Next: run the same test with #1916.
