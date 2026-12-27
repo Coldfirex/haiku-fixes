@@ -459,6 +459,7 @@ while it is used (setup script vm101.sh).
 ## Media checker panic on diskimage unregister of a mounted image (bfs-reset, 2026-12-22)
 - VM 110 x86_64, main kernel 4e920a21cf (+ #1656 test bfs): `diskimage unregister` and `rm` of an image whose BFS volume was still mounted (unmount had failed "busy") -> KDL in thread "media checker": NULL deref at `KPartition::UninitializeContents+0xc3` <- `KDiskDevice::UninitializeMedia` <- `KDiskDeviceManager::_CheckMediaStatus`.
 - Not fixed by #1656 (merged 2026-12-22, that was only the test bfs). Not checked on stock yet; needs a crash-capable VM. Check RenkuOS/Haiku PRs and tickets first.
+- 2026-12-27 (perf-scaling, by reading): air/OS 1d1d53625e (2026-12-25, KPartition.cpp, 5 lines) looks like the fix for this: the forced unmount also removes the file device, which uninitializes the partition a second time. Related: air/OS fa1c2985aa (device list used without the manager's lock). Neither is on RenkuOS main (fadd87fefa). Not claimed, port to be decided.
 
 ## BFS InodeAllocator::Keep(): publish_vnode() failure leaks the Inode (bfs-reset, 2026-12-22)
 - 2026-12-25 nvmm-audit: NOT fixed on RenkuOS main, Haiku or air/OS. R5OS FIXED it in PR #5975 (merged 2026-12-25, 46982ad9db, a bundle with attribute fixes): Keep() returns before clearing on failure, plus Inode::fVnodeGone so RemovedFromTransaction() skips put_vnode() when publish_vnode() already freed the vnode (FIFO sub-node failure). Port vs own: asked the user.
@@ -987,3 +988,6 @@ force, also while files are written. When memory is out, the lookup of the path 
 checking the error code is not enough. Seen twice in low memory tests (once on main without other fixes): fs_unmount() waits for the open files, then "Media removed from
 /dev/disk/virtual/files/4/raw", and all 8,000 files are gone from the mount point. Next: log the error to prove it, then ask the open file itself whether it was deleted.
 Haiku has the same code. Not the media checker panic (bfs-reset, 2026-12-22), and #1916 changes other functions.
+Checked 2026-12-27 (forks only after the first draft of the fix): no fix in Haiku, air/OS (master 2026-12-27, same function), R5OS (its #6180 says the check every second is unchanged),
+or RenkuOS PRs and issues (pr-watch searched too). A dry run on stock 4281 also shows: renaming a mounted image unmounts it by force; a new image with the name of a deleted
+one can't be mounted (R5OS #6180 fixes that, not part of this).
