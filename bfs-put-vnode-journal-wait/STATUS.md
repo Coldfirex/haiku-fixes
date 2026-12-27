@@ -105,3 +105,16 @@ renkuos-pr-review, ponytail audit, REVIEW.md pass, CI.
   change to 5977ed638d: no findings. dupcheck: no duplicate.
 - The results in the table above are from the version before this one. The freeze tests are repeated with this one (jdn-108.sh, jdn-109.sh) after
   the soaks (sfk-108.sh, sfk-109.sh). Queued, not run yet.
+
+## 2026-12-26: soak without the trigger, both architectures: no harm found
+Same patch as #2249 at 5977ed638d (built as 55b5a44c83 on the older base, identical patch id). Base = main + #2232 + #2183, fix = the same + #2249.
+One run per build, 40 rounds of about 1 min, then six 1.5 GB files written right before memory runs short. Fix ran second each time.
+| arch | build | rounds | rounds under 50 MB free | lowest free | files grown, errors / wrong size | 6 large files | OOM kills | failed I/O | checkfs -c /boot |
+|---|---|---|---|---|---|---|---|---|---|
+| x86_64 (VM 108, SSD) | base cad4a1ac | 40 | 24 | 2 MB | 137,512, 0 / 0 | 125 to 130 s | 0 | 0 | exit 0, 0 / 0 |
+| x86_64 | fix 545ac040 | 40 | 33 | 7 MB | 245,856, 0 / 0 | 112 to 121 s | 0 | 0 | exit 0, 0 / 0 |
+| x86_gcc2h (VM 109, hard disk) | base 43b5499e | 40 | 30 | 0 MB | 100,788, 0 / 0 | 136 to 151 s | 0 | 0 | exit 0, 0 / 0 |
+| x86_gcc2h | fix 12e28066 | 40 | 30 | 2 MB | 113,484, 0 / 0 | 128 to 142 s | 0 | 0 | exit 0, 0 / 0 |
+- No freeze or panic in any run, base included, so this shows no harm but doesn't prove the fix. The trigger runs (jdn-*) do that, still to run.
+- Not a speed claim: one run each, always in the same order.
+- The large file at low memory didn't cause extra OOM kills on these disks. A slower disk (laptop USB) is still untested.
