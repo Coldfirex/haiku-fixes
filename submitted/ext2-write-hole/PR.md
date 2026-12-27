@@ -1,6 +1,6 @@
-Writing into a hole of a file on an ext2, ext3 or ext4 volume panicked the kernel. Such a write is refused now with `B_NOT_SUPPORTED`.
+Writing into a hole of a file on an ext2, ext3 or ext4 volume could panic the kernel. Such a write is refused now on ext4 with `B_NOT_SUPPORTED`.
 
-Needs #2338, #2339 and #2340 first.
+Needs #2337, #2338, #2339 and #2340 first. This is a draft until they are merged: without #2337, the data of a very long extent would be taken for a hole and dropped.
 
 ## What is wrong
 
@@ -9,7 +9,7 @@ The driver never allocates blocks for the existing part of a file. If there is a
 ## What changes
 
 - `write()` into a hole returns an error, and so does growing a file with `ftruncate()` if its last block is in a hole. The blocks around the hole can be written.
-- Pages that were changed through a mapping cannot be refused this way. These changes are dropped with a message in the syslog, and the next `fsync()` of the file returns an error. If the file system returned an error for the page itself, it would stay modified, be tried forever, and could finally block the writes to other files on the device.
+- Pages that were changed through a mapping cannot be refused this way. These changes are dropped with one message in the syslog until the next `fsync()`, and the next `fsync()` of the file returns an error. If the file system returned an error for the page itself, it would stay modified, be tried forever, and could finally block the writes to other files on the device.
 - Swap, and volumes in a mounted image file, get the error directly.
 - If the device writes less than asked for, an error is returned.
 
@@ -17,6 +17,7 @@ Allocating blocks for holes would be better, but is a much larger change.
 
 ## Limits
 
+- Only files on ext4 volumes were tested.
 - On volumes with 1 KB or 2 KB blocks, a write next to a hole is refused, too, if both are in the same 4 KB page. Changes through a mapping in such a page can be reported as lost though they were saved.
 - `msync()` does not return the error. If the file was closed and is not in memory anymore, a later `fsync()` does not, either.
 
@@ -28,7 +29,7 @@ Revert the commit. Nothing on the disk depends on it.
 
 ## How this was tested
 
-Change class: file system. Tested in VMs only so far, on file system images; there was no run on real hardware and no long stress run.
+Change class: high-risk path (file system, write path). It needs two approvals, a run on real hardware and a stress run. It was tested in VMs only so far, on file system images; the hardware and stress runs are still open.
 
 The tested build had this change and 15 other ext2 fixes in it, on `main` (7be645aa65). This change was not tested alone. The checksums of the loaded files were compared with the build before each run. No test made a device write less than asked for; that part was only checked by reading.
 
@@ -40,6 +41,9 @@ The tested build had this change and 15 other ext2 fixes in it, on `main` (7be64
 | `O_NOCACHE` write into a hole | not run | refused | refused |
 | Write a file on a volume in a mounted image file with holes | panic | the changes in holes are not saved; both volumes can be used and unmounted | the changes in holes are not saved; both volumes can be used and unmounted |
 
+The table is from the version before the last push. Since then, the syslog message is only written for the first loss; this is not built or tested yet. `main` without this change was not run with these tests.
+
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_01WbGmTTD39mAaXuRWPWRojm
+

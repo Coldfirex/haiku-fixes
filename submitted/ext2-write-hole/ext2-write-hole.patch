@@ -1,4 +1,4 @@
-From b4c5e7540051a035e53976fc5e6a572a27c6655b Mon Sep 17 00:00:00 2001
+From 0da684b0d244872199673d2d223b082d1076eabe Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sun, 27 Dec 2026 05:13:57 -0600
 Subject: [PATCH] ext2: refuse to write into a hole of a file
@@ -14,10 +14,10 @@ back as a whole. Also check the last block or page before the size of a
 file is increased, as the rest of it is filled with zeros.
 
 Pages that were changed through a mapping can still be in a hole. Drop
-these changes with a message in the syslog, and write the other parts.
-If ext2_write_pages() returned an error, the pages would stay modified,
-and be tried forever. The next fsync() returns the error instead,
-but msync() does not.
+these changes and write the other parts. A message in the syslog reports
+the first loss, until the next fsync(). If ext2_write_pages() returned
+an error, the pages would stay modified, and be tried forever. The next
+fsync() returns the error instead, but msync() does not.
 Swap, and volumes in a mounted image file, do get the error directly.
 
 Also return an error if the device wrote only a part of the data. This
@@ -27,16 +27,16 @@ The check fills the file map, so this needs "ext2: fix the file map for
 an offset in the middle of a block". It also needs "ext2: only join
 extents that are adjacent in the file": the blocks for data appended
 after a hole could be in the hole otherwise. And it needs "ext2: fix the
-length of holes in fragmented files", as allocated blocks could look
-like a hole.
+length of holes in fragmented files" and "ext2: store the length of the
+longest extents correctly", as allocated blocks could look like a hole.
 
 Assisted-by: Claude Opus 5.6
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- .../kernel/file_systems/ext2/Inode.cpp        | 51 ++++++++++++++++-
- src/add-ons/kernel/file_systems/ext2/Inode.h  |  5 ++
- .../file_systems/ext2/kernel_interface.cpp    | 57 ++++++++++++++++---
- 3 files changed, 104 insertions(+), 9 deletions(-)
+ .../kernel/file_systems/ext2/Inode.cpp        | 51 +++++++++++++++-
+ src/add-ons/kernel/file_systems/ext2/Inode.h  |  6 ++
+ .../file_systems/ext2/kernel_interface.cpp    | 59 ++++++++++++++++---
+ 3 files changed, 107 insertions(+), 9 deletions(-)
 
 diff --git a/src/add-ons/kernel/file_systems/ext2/Inode.cpp b/src/add-ons/kernel/file_systems/ext2/Inode.cpp
 index d5b9b9235e0..9271243dc0d 100644
@@ -131,20 +131,21 @@ index d5b9b9235e0..9271243dc0d 100644
  Inode::_EnlargeDataStream(Transaction& transaction, off_t size)
  {
 diff --git a/src/add-ons/kernel/file_systems/ext2/Inode.h b/src/add-ons/kernel/file_systems/ext2/Inode.h
-index 0a40efceea3..c8ee6c5e0f7 100644
+index 0a40efceea3..80fdd1abc40 100644
 --- a/src/add-ons/kernel/file_systems/ext2/Inode.h
 +++ b/src/add-ons/kernel/file_systems/ext2/Inode.h
-@@ -91,6 +91,9 @@ public:
+@@ -91,6 +91,10 @@ public:
  			status_t	WriteAt(Transaction& transaction, off_t pos,
  							const uint8* buffer, size_t* length);
  			status_t	FillGapWithZeros(off_t start, off_t end);
 +			status_t	CheckForHoles(off_t start, off_t end);
-+			void		SetChangesLost()
-+							{ atomic_set(&fChangesLost, 1); }
++			bool		SetChangesLost()
++							{ return atomic_get_and_set(&fChangesLost, 1)
++								== 0; }
  
  			status_t	Resize(Transaction& transaction, off_t size);
  
-@@ -160,6 +163,8 @@ private:
+@@ -160,6 +164,8 @@ private:
  			void*		fCache;
  			void*		fMap;
  			bool		fUnlinked;
@@ -154,7 +155,7 @@ index 0a40efceea3..c8ee6c5e0f7 100644
  			ext2_inode	fNode;
  			uint32		fNodeSize;
 diff --git a/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp b/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
-index 146cacb45fc..361278c2099 100644
+index 146cacb45fc..d17ae36080f 100644
 --- a/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
 +++ b/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
 @@ -332,6 +332,21 @@ ext2_read_pages(fs_volume* _volume, fs_vnode* _node, void* _cookie,
@@ -179,7 +180,7 @@ index 146cacb45fc..361278c2099 100644
  static status_t
  ext2_write_pages(fs_volume* _volume, fs_vnode* _node, void* _cookie,
  	off_t pos, const iovec* vecs, size_t count, size_t* _numBytes)
-@@ -362,15 +377,38 @@ ext2_write_pages(fs_volume* _volume, fs_vnode* _node, void* _cookie,
+@@ -362,15 +377,40 @@ ext2_write_pages(fs_volume* _volume, fs_vnode* _node, void* _cookie,
  			break;
  
  		bool bufferOverflow = status == B_BUFFER_OVERFLOW;
@@ -197,9 +198,11 @@ index 146cacb45fc..361278c2099 100644
 +					status = B_NOT_SUPPORTED;
 +					break;
 +				}
-+				ERROR("ext2_write_pages: inode %" B_PRIdINO ": changes in a "
-+					"hole at %" B_PRIdOFF " are lost\n", inode->ID(), pos);
-+				inode->SetChangesLost();
++				if (inode->SetChangesLost()) {
++					ERROR("ext2_write_pages: inode %" B_PRIdINO ": changes in "
++						"a hole at %" B_PRIdOFF " are lost\n", inode->ID(),
++						pos);
++				}
 +				skip_iovecs(vecs, vecIndex, vecOffset, length);
 +			} else {
 +				size_t bytes = length;
@@ -224,7 +227,7 @@ index 146cacb45fc..361278c2099 100644
  	}
  
  	rw_lock_read_unlock(inode->Lock());
-@@ -637,7 +675,12 @@ ext2_write_stat(fs_volume* _volume, fs_vnode* _node, const struct stat* stat,
+@@ -637,7 +677,12 @@ ext2_write_stat(fs_volume* _volume, fs_vnode* _node, const struct stat* stat,
  
  		off_t oldSize = inode->Size();
  

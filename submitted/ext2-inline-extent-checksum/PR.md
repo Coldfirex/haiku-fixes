@@ -21,7 +21,7 @@ Revert the commit. Nothing else depends on it.
 
 ## How this was tested
 
-Change class: file system. Tested in VMs only so far, on file system images; there was no run on real hardware and no long stress run.
+Change class: high-risk path (file system, write path). It needs two approvals, a run on real hardware and a stress run. It was tested in VMs only so far, on file system images; the hardware and stress runs are still open.
 
 The tested build had this change and seven other independent ext2 fixes in it, on `main` (7be645aa65). This change was not tested alone. The checksums of the loaded files were compared with the build before each run.
 
@@ -38,3 +38,4 @@ The test lets two files grow in turn by 1 KB each on a volume with 1 KB blocks, 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_01WbGmTTD39mAaXuRWPWRojm
+
