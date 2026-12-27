@@ -1,0 +1,1250 @@
+diff --git a/src/add-ons/kernel/file_systems/ext2/Attribute.cpp b/src/add-ons/kernel/file_systems/ext2/Attribute.cpp
+index d79c7a0747c..d43995432a9 100644
+--- a/src/add-ons/kernel/file_systems/ext2/Attribute.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/Attribute.cpp
+@@ -387,16 +387,29 @@ Attribute::_FindAttribute(const uint8* start, const uint8* end, const char* name
+ status_t
+ Attribute::_PrefixedName(ext2_xattr_entry* entry, char* _name, size_t* _nameLength)
+ {
+-	const char *indexNames[] = { "0", "user" };
++	// indexes follow the Linux on-disk numbering: 1 user, 2/3 the POSIX
++	// ACLs, 4 trusted; higher indexes print numerically
++	const char *indexNames[] = {
++		"0", "user", "system.posix_acl_access", "system.posix_acl_default",
++		"trusted"
++	};
+ 	size_t l = 0;
+-	
++
++	char prefix[64];
+ 	if (entry->NameIndex() < ((sizeof(indexNames) / sizeof(indexNames[0]))))
+-		l = snprintf(_name, *_nameLength, "%s.%s.%.*s",
+-			"linux", indexNames[entry->NameIndex()], entry->NameLength(),
+-			entry->name);
++		snprintf(prefix, sizeof(prefix), "linux.%s",
++			indexNames[entry->NameIndex()]);
+ 	else
+-		l = snprintf(_name, *_nameLength, "%s.%d.%.*s",
+-			"linux", entry->NameIndex(), entry->NameLength(), entry->name);
++		snprintf(prefix, sizeof(prefix), "linux.%d", entry->NameIndex());
++
++	if (entry->NameLength() > 0) {
++		l = snprintf(_name, *_nameLength, "%s.%.*s", prefix,
++			entry->NameLength(), entry->name);
++	} else {
++		// empty-name entries (the POSIX ACLs) are complete with the
++		// prefix alone -- no trailing dot
++		l = snprintf(_name, *_nameLength, "%s", prefix);
++	}
+ 	// the name and its terminating null byte must fit into the buffer
+ 	if (l < 1 || l + 1 > *_nameLength)
+ 		return ENOBUFS;
+diff --git a/src/add-ons/kernel/file_systems/ext2/BlockAllocator.cpp b/src/add-ons/kernel/file_systems/ext2/BlockAllocator.cpp
+index ca49cbfa25a..14058f250bb 100644
+--- a/src/add-ons/kernel/file_systems/ext2/BlockAllocator.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/BlockAllocator.cpp
+@@ -28,6 +28,10 @@
+ #define ERROR(x...) dprintf("\33[34mext2:\33[0m " x)
+ 
+ 
++// block bitmap, inode bitmap, and inode table
++static const uint32 kNumMetadataRanges = 3;
++
++
+ class AllocationBlockGroup : public TransactionListener {
+ public:
+ 						AllocationBlockGroup();
+@@ -61,8 +65,8 @@ private:
+ 			void		_AddFreeRange(uint32 start, uint32 length);
+ 			void		_LockInTransaction(Transaction& transaction);
+ 			status_t	_InitGroup(Transaction& transaction);
+-			bool		_IsSparse();
+-			uint32		_FirstFreeBlock();
++			uint32		_GetMetadataRange(uint32 index, uint32& _start) const;
++			void		_SaveState();
+ 			void		_SetBlockBitmapChecksum(BitmapBlock& block);
+ 			bool		_VerifyBlockBitmapChecksum(BitmapBlock& block);
+ 
+@@ -141,10 +145,32 @@ AllocationBlockGroup::Initialize(Volume* volume, uint32 blockGroup,
+ 	}
+ 
+ 	if (fGroupDescriptor->Flags() & EXT2_BLOCK_GROUP_BLOCK_UNINIT) {
+-		fFreeBits = fGroupDescriptor->FreeBlocks(fVolume->Has64bitFeature());
+-		fLargestLength = fFreeBits;
+-		fLargestStart = _FirstFreeBlock();
++		// The bitmap is only valid after _InitGroup(). Until then, use the
++		// blocks after the metadata.
+ 		TRACE("Group %" B_PRIu32 " is uninit\n", fBlockGroup);
++		fFreeBits = fGroupDescriptor->FreeBlocks(fVolume->Has64bitFeature());
++
++		uint32 metadataBlocks = 0;
++		uint32 start = 0;
++		for (uint32 i = 0; i < kNumMetadataRanges; i++) {
++			uint32 rangeStart = 0;
++			uint32 length = _GetMetadataRange(i, rangeStart);
++			metadataBlocks += length;
++			start = max_c(start, rangeStart + length);
++		}
++
++		if (fFreeBits + metadataBlocks == fNumBits) {
++			fFirstFree = start;
++			fLargestStart = start;
++			fLargestLength = fNumBits - start;
++		} else {
++			// There is something else in this group, don't allocate from it
++			ERROR("AllocationBlockGroup(%" B_PRIu32 ")::Initialize(): %" B_PRIu32
++				" free blocks in uninitialized group, but %" B_PRIu32
++				" metadata blocks\n", fBlockGroup, fFreeBits, metadataBlocks);
++		}
++
++		_SaveState();
+ 		return B_OK;
+ 	}
+ 	
+@@ -162,11 +188,7 @@ AllocationBlockGroup::Initialize(Volume* volume, uint32 blockGroup,
+ 		return B_BAD_DATA;
+ 	}
+ 
+-	fPreviousFreeBits = fFreeBits;
+-	fPreviousFirstFree = fFirstFree;
+-	fPreviousLargestStart = fLargestStart;
+-	fPreviousLargestLength = fLargestLength;
+-	
++	_SaveState();
+ 	return status;
+ }
+ 
+@@ -230,7 +252,9 @@ AllocationBlockGroup::Allocate(Transaction& transaction, fsblock_t _start,
+ 		return B_BAD_VALUE;
+ 
+ 	_LockInTransaction(transaction);
+-	_InitGroup(transaction);
++	status_t status = _InitGroup(transaction);
++	if (status != B_OK)
++		return status;
+ 
+ 	BitmapBlock block(fVolume, fNumBits);
+ 
+@@ -453,9 +477,14 @@ AllocationBlockGroup::_InitGroup(Transaction& transaction)
+ 	if (!blockBitmap.SetToWritable(transaction, fBitmapBlock))
+ 		return B_ERROR;
+ 
+-	blockBitmap.Mark(0, _FirstFreeBlock(), true);
+ 	blockBitmap.Unmark(0, fNumBits, true);
+-	
++	for (uint32 i = 0; i < kNumMetadataRanges; i++) {
++		uint32 start = 0;
++		uint32 length = _GetMetadataRange(i, start);
++		if (length > 0)
++			blockBitmap.Mark(start, length, true);
++	}
++
+ 	fGroupDescriptor->SetFlags(flags & ~EXT2_BLOCK_GROUP_BLOCK_UNINIT);
+ 	_SetBlockBitmapChecksum(blockBitmap);
+ 	fVolume->WriteBlockGroup(transaction, fBlockGroup);
+@@ -480,47 +509,46 @@ AllocationBlockGroup::_InitGroup(Transaction& transaction)
+ }
+ 
+ 
+-bool
+-AllocationBlockGroup::_IsSparse()
++/*!	Returns the length of a range of blocks in this group that its own
++	metadata uses, 0 if there is none: with flex_bg, it can be in another group.
++*/
++uint32
++AllocationBlockGroup::_GetMetadataRange(uint32 index, uint32& _start) const
+ {
+-	if (fBlockGroup <= 1)
+-		return true;
+-	if (fBlockGroup & 0x1)
+-		return false;
+-
+-	uint32 i = fBlockGroup;
+-	while (i % 7 == 0)
+-		i /= 7;
+-	if (i == 1)
+-		return true;
+-
+-	i = fBlockGroup;
+-	while (i % 5 == 0)
+-		i /= 5;
+-	if (i == 1)
+-		return true;
+-
+-	i = fBlockGroup;
+-	while (i % 3 == 0)
+-		i /= 3;
+-	if (i == 1)
+-		return true;
+-
+-	return false;
++	bool has64bit = fVolume->Has64bitFeature();
++	fsblock_t block;
++	uint32 length = 1;
++
++	switch (index) {
++		case 0:
++			block = fBitmapBlock;
++			break;
++		case 1:
++			block = fGroupDescriptor->InodeBitmap(has64bit);
++			break;
++		default:
++			block = fGroupDescriptor->InodeTable(has64bit);
++			length = ((uint64)fVolume->InodesPerGroup() * fVolume->InodeSize()
++				+ fVolume->BlockSize() - 1) / fVolume->BlockSize();
++			break;
++	}
++
++	if (block < fStart || block >= fStart + fNumBits)
++		return 0;
++
++	_start = block - fStart;
++	return min_c(length, fNumBits - _start);
+ }
+ 
+ 
+-uint32
+-AllocationBlockGroup::_FirstFreeBlock()
++/*!	Remembers the state to go back to if a transaction fails. */
++void
++AllocationBlockGroup::_SaveState()
+ {
+-	uint32 first = 1;
+-	if (_IsSparse())
+-		first = 0;
+-	else if (!fVolume->HasMetaGroupFeature()) {
+-		first += fVolume->SuperBlock().ReservedGDTBlocks();
+-		first += fVolume->NumGroups();
+-	}
+-	return first;
++	fPreviousFreeBits = fFreeBits;
++	fPreviousFirstFree = fFirstFree;
++	fPreviousLargestStart = fLargestStart;
++	fPreviousLargestLength = fLargestLength;
+ }
+ 
+ 
+@@ -560,10 +588,7 @@ AllocationBlockGroup::TransactionDone(bool success)
+ 	if (success) {
+ 		TRACE("AllocationBlockGroup::TransactionDone(): The transaction "
+ 			"succeeded, discarding previous state\n");
+-		fPreviousFreeBits = fFreeBits;
+-		fPreviousFirstFree = fFirstFree;
+-		fPreviousLargestStart = fLargestStart;
+-		fPreviousLargestLength = fLargestLength;
++		_SaveState();
+ 	} else {
+ 		TRACE("AllocationBlockGroup::TransactionDone(): The transaction "
+ 			"failed, restoring to previous state\n");
+@@ -862,7 +887,7 @@ BlockAllocator::Free(Transaction& transaction, fsblock_t start, uint32 length)
+ 
+ 	TRACE("BlockAllocator::Free(): Freeing from group %" B_PRIu32 ": 0-%"
+ 		B_PRIu64 " \n", group, end % fBlocksPerGroup);
+-	return fGroups[group].Free(transaction, 0, (end + 1) % fBlocksPerGroup);
++	return fGroups[group].Free(transaction, 0, end % fBlocksPerGroup + 1);
+ }
+ 
+ 
+diff --git a/src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp b/src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp
+index cd771c4cd1d..3d068b0d608 100644
+--- a/src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp
+@@ -64,6 +64,10 @@ ExtentStream::FindBlock(off_t offset, fsblock_t& block, uint32 *_count)
+ 		return B_BAD_DATA;
+ 	}
+ 
++	// the end of a hole after the last extent of the block we will find
++	fileblock_t logicalEndIndex
++		= (fSize + fVolume->BlockSize() - 1) >> fVolume->BlockShift();
++
+ 	CachedBlock cached(fVolume);
+ 	while (stream->extent_header.Depth() != 0) {
+ 		TRACE("FindBlock() depth %d\n",
+@@ -74,6 +78,9 @@ ExtentStream::FindBlock(off_t offset, fsblock_t& block, uint32 *_count)
+ 			&& stream->extent_index[i].LogicalBlock() <= index) {
+ 			i++;
+ 		}
++		if (i < stream->extent_header.NumEntries())
++			logicalEndIndex = stream->extent_index[i].LogicalBlock();
++
+ 		TRACE("FindBlock() getting index %" B_PRId32 " at %" B_PRIu64 "\n",
+ 			i - 1, stream->extent_index[i - 1].PhysicalBlock());
+ 		stream = (ext2_extent_stream *)cached.SetTo(
+@@ -104,7 +111,9 @@ ExtentStream::FindBlock(off_t offset, fsblock_t& block, uint32 *_count)
+ 				low = middle;
+ 		}
+ 
+-		extentIndex = low + 1;
++		// all extents can be after the block, too
++		extentIndex = stream->extent_entries[low].LogicalBlock() > index
++			? low : low + 1;
+ 	} else {
+ 		extentIndex = stream->extent_header.NumEntries();
+ 		for (int32 i = 0; i < stream->extent_header.NumEntries(); i++) {
+@@ -115,9 +124,6 @@ ExtentStream::FindBlock(off_t offset, fsblock_t& block, uint32 *_count)
+ 		}
+ 	}
+ 
+-	fileblock_t logicalEndIndex
+-		= (fSize + fVolume->BlockSize() - 1) >> fVolume->BlockShift();
+-
+ 	if (extentIndex == 0) {
+ 		// sparse block at the beginning of the stream
+ 		block = 0;
+@@ -214,6 +220,7 @@ ExtentStream::Enlarge(Transaction& transaction, off_t& numBlocks)
+ 			TRACE("Enlarge() last %" B_PRIu64 " allocatedPos %" B_PRIu64 "\n",
+ 				last.PhysicalBlock() + last.Length(), fAllocatedPos);
+ 			if (last.PhysicalBlock() + last.Length() == fAllocatedPos
++				&& (off_t)last.LogicalBlock() + last.Length() >= fNumBlocks
+ 				&& (last.Length() + allocated) <= EXT2_EXTENT_MAX_LENGTH) {
+ 				if (stream != fStream) {
+ 					stream = (ext2_extent_stream *)cached.SetToWritable(
+@@ -286,11 +293,17 @@ ExtentStream::Enlarge(Transaction& transaction, off_t& numBlocks)
+ 
+ 			if (level < 0)
+ 				stream = fStream;
++			else {
++				stream = (ext2_extent_stream *)cached.SetToWritable(
++					transaction, path[level]);
++				if (stream == NULL)
++					return B_IO_ERROR;
++			}
+ 
+ 			uint16 depth = stream->extent_header.Depth();
+ 			while (depth > 1) {
+ 				TRACE("Enlarge() adding an index block at depth %d\n", depth);
+-				fsblock_t newBlock = path[level];
++				fsblock_t newBlock = path[level + 1];
+ 				uint32 _allocated;
+ 				status_t status = fVolume->AllocateBlocks(transaction, 1, 1,
+ 					blockGroup, newBlock, _allocated);
+@@ -305,7 +318,7 @@ ExtentStream::Enlarge(Transaction& transaction, off_t& numBlocks)
+ 				stream->extent_index[index].SetPhysicalBlock(newBlock);
+ 				stream->extent_header.SetNumEntries(index + 1);
+ 				fInode->SetExtentChecksum(stream);
+-				path[level++] = newBlock;
++				path[++level] = newBlock;
+ 
+ 				depth = stream->extent_header.Depth() - 1;
+ 				TRACE("Enlarge() init index block %" B_PRIu64 " at depth %d\n",
+@@ -401,7 +414,7 @@ ExtentStream::Shrink(Transaction& transaction, off_t& numBlocks)
+ 		B_PRIdOFF "\n", fNumBlocks, numBlocks);
+ 
+ 	off_t targetBlocks = numBlocks;
+-	numBlocks = fNumBlocks - targetBlocks;
++	numBlocks = 0;
+ 
+ 	while (targetBlocks < fNumBlocks) {
+ 		ext2_extent_stream *stream = fStream;
+@@ -431,18 +444,29 @@ ExtentStream::Shrink(Transaction& transaction, off_t& numBlocks)
+ 		status_t status = B_OK;
+ 		while (index >= 0 && targetBlocks < fNumBlocks) {
+ 			ext2_extent_entry &last = stream->extent_entries[index];
+-			if (last.LogicalBlock() + last.Length() < targetBlocks) {
+-				status = B_BAD_DATA;
++			if (last.Length() == 0) {
++				// Older versions stored this for extents of 0x8000 blocks. Do
++				// not trust it enough to free them.
++				ERROR("Shrink(): extent without length at block %" B_PRIu64
++					", run e2fsck\n", last.PhysicalBlock());
++				index--;
++				continue;
++			}
++			off_t end = (off_t)last.LogicalBlock() + last.Length();
++			if (end <= targetBlocks) {
++				// there is only a hole after the new end
++				fNumBlocks = targetBlocks;
+ 				break;
+ 			}
+-			uint16 length = min_c(last.Length(), fNumBlocks - targetBlocks);
++			uint16 length = min_c(last.Length(), end - targetBlocks);
+ 			fsblock_t block = last.PhysicalBlock() + last.Length() - length;
+ 			TRACE("Shrink() free block %" B_PRIu64 " length %d\n", block,
+ 				length); 
+ 			status = fVolume->FreeBlocks(transaction, block, length);
+ 			if (status != B_OK)
+ 				break;
+-			fNumBlocks -= length;
++			numBlocks += length;
++			fNumBlocks = end - length;
+ 			stream->extent_entries[index].SetLength(last.Length() - length);
+ 			TRACE("Shrink() new length for %" B_PRId32 ": %d\n", index, last.Length());
+ 			if (last.Length() != 0)
+@@ -485,8 +509,10 @@ ExtentStream::Shrink(Transaction& transaction, off_t& numBlocks)
+ 			fInode->SetExtentChecksum(stream);
+ 			TRACE("Shrink() new entry count: %d\n", index);
+ 		}
+-		if (stream == fStream && stream->extent_header.NumEntries() == 0)
++		if (stream == fStream && stream->extent_header.NumEntries() == 0) {
+ 			stream->extent_header.SetDepth(0);
++			fNumBlocks = targetBlocks;
++		}
+ 
+ 		ASSERT(Check());
+ 	}
+diff --git a/src/add-ons/kernel/file_systems/ext2/Inode.cpp b/src/add-ons/kernel/file_systems/ext2/Inode.cpp
+index d5b9b9235e0..de7758b0587 100644
+--- a/src/add-ons/kernel/file_systems/ext2/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/Inode.cpp
+@@ -43,6 +43,7 @@ Inode::Inode(Volume* volume, ino_t id)
+ 	fCache(NULL),
+ 	fMap(NULL),
+ 	fUnlinked(false),
++	fChangesLost(0),
+ 	fHasExtraAttributes(false)
+ {
+ 	rw_lock_init(&fLock, "ext2 inode");
+@@ -77,6 +78,7 @@ Inode::Inode(Volume* volume)
+ 	fCache(NULL),
+ 	fMap(NULL),
+ 	fUnlinked(false),
++	fChangesLost(0),
+ 	fInitStatus(B_NO_INIT)
+ {
+ 	rw_lock_init(&fLock, "ext2 inode");
+@@ -204,8 +206,8 @@ Inode::UpdateNodeFromDisk()
+ 		}
+ 	}
+ 
+-	uint32 numLinks = fNode.NumLinks();
+-	fUnlinked = numLinks == 0 || (IsDirectory() && numLinks == 1);
++	// A directory with too many subdirectories to count has a link count of 1.
++	fUnlinked = fNode.NumLinks() == 0;
+ 
+ 	return B_OK;
+ }
+@@ -279,6 +281,13 @@ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
+ 	off_t end = pos + (off_t)length;
+ 	off_t oldSize = Size();
+ 
++	status_t holeStatus = CheckForHoles(min_c(pos, oldSize), end);
++	if (holeStatus != B_OK) {
++		*_length = 0;
++		WriteLockInTransaction(transaction);
++		return holeStatus;
++	}
++
+ 	TRACE("Inode::WriteAt(): Old size: %" B_PRIdOFF ":%" B_PRIdOFF
+ 		", new size: %" B_PRIdOFF ":%" B_PRIdOFF "\n",
+ 		oldSize >> 32, oldSize & 0xFFFFFFFF,
+@@ -461,6 +470,39 @@ Inode::InitDirectory(Transaction& transaction, Inode* parent)
+ }
+ 
+ 
++/*!	Returns B_OK if the directory has no entries besides "." and "..", and
++	B_DIRECTORY_NOT_EMPTY if it has. The inode must be locked.
++*/
++status_t
++Inode::CheckEmpty()
++{
++	DirectoryIterator iterator(this);
++	status_t status = iterator.InitCheck();
++
++	while (status == B_OK) {
++		char name[EXT2_NAME_LENGTH + 1];
++		size_t length = sizeof(name);
++		ino_t id;
++
++		status = iterator.GetNext(name, &length, &id);
++		if (status != B_OK)
++			break;
++
++		bool isDot = length == 1 && name[0] == '.';
++		bool isDotDot = length == 2 && name[0] == '.' && name[1] == '.';
++		if (!isDot && !isDotDot)
++			return B_DIRECTORY_NOT_EMPTY;
++
++		status = iterator.Next();
++	}
++
++	return status == B_ENTRY_NOT_FOUND ? B_OK : status;
++}
++
++
++/*!	Should be the last change of a transaction: if the transaction fails after
++	this, the caller has to call unremove_vnode().
++*/
+ status_t
+ Inode::Unlink(Transaction& transaction)
+ {
+@@ -472,17 +514,20 @@ Inode::Unlink(Transaction& transaction)
+ 		return B_BAD_VALUE;
+ 	}
+ 
+-	if ((IsDirectory() && numLinks == 2) || (numLinks == 1))  {
++	// A directory only has one entry, the other links are "." and the ".." of
++	// its subdirectories.
++	if (IsDirectory() || numLinks == 1) {
+ 		fUnlinked = true;
+-
+ 		fNode.num_links = 0;
+ 
+-		status_t status = remove_vnode(fVolume->FSVolume(), fID);
++		status_t status = WriteBack(transaction);
+ 		if (status != B_OK)
+ 			return status;
+-	} else if (!IsDirectory() || numLinks > 2)
+-		fNode.SetNumLinks(--numLinks);
+ 
++		return remove_vnode(fVolume->FSVolume(), fID);
++	}
++
++	fNode.SetNumLinks(--numLinks);
+ 	return WriteBack(transaction);
+ }
+ 
+@@ -788,10 +833,14 @@ Inode::DisableFileCache()
+ status_t
+ Inode::Sync()
+ {
++	status_t status = B_OK;
+ 	if (HasFileCache())
+-		return file_cache_sync(fCache);
++		status = file_cache_sync(fCache);
+ 
+-	return B_OK;
++	if (atomic_get_and_set(&fChangesLost, 0) != 0 && status == B_OK)
++		status = B_NOT_SUPPORTED;
++
++	return status;
+ }
+ 
+ 
+@@ -816,6 +865,40 @@ Inode::RemovedFromTransaction()
+ }
+ 
+ 
++/*!	Returns an error if the file has a hole in the given range, as a write
++	cannot allocate the blocks for it. This includes the rest of the first and
++	last block, or page, as the file cache writes whole pages.
++*/
++status_t
++Inode::CheckForHoles(off_t start, off_t end)
++{
++	off_t alignment = file_cache_is_enabled(FileCache())
++		? B_PAGE_SIZE : fVolume->BlockSize();
++	start = ROUNDDOWN(start, alignment);
++	end = min_c(ROUNDUP(end, alignment), Size());
++
++	while (start < end) {
++		file_io_vec vecs[8];
++		size_t count = 8;
++		status_t status = file_map_translate(Map(), start, end - start, vecs,
++			&count, 0);
++		if (status != B_OK && status != B_BUFFER_OVERFLOW)
++			return status;
++
++		for (size_t i = 0; i < count; i++) {
++			if (vecs[i].offset == -1)
++				return B_NOT_SUPPORTED;
++			start += vecs[i].length;
++		}
++
++		if (status == B_OK || count == 0)
++			break;
++	}
++
++	return B_OK;
++}
++
++
+ status_t
+ Inode::_EnlargeDataStream(Transaction& transaction, off_t size)
+ {
+@@ -960,6 +1043,19 @@ Inode::IncrementNumLinks(Transaction& transaction)
+ }
+ 
+ 
++/*!	To be called when a subdirectory was removed or moved away. A link count of
++	1 means that there were too many to count, it stays like that.
++*/
++status_t
++Inode::DecrementNumLinks(Transaction& transaction)
++{
++	if (fNode.NumLinks() > 2)
++		fNode.SetNumLinks(fNode.NumLinks() - 1);
++
++	return WriteBack(transaction);
++}
++
++
+ uint32
+ Inode::_InodeChecksum(ext2_inode* inode)
+ {
+@@ -1059,6 +1155,11 @@ Inode::_ExtentChecksum(ext2_extent_stream* stream) const
+ void
+ Inode::SetExtentChecksum(ext2_extent_stream* stream)
+ {
++	// The root in the inode has no checksum of its own. After it comes the
++	// generation of the inode, which is part of the other checksums.
++	if (stream == &fNode.extent_stream)
++		return;
++
+ 	if (fVolume->HasMetaGroupChecksumFeature()) {
+ 		uint32 checksum = _ExtentChecksum(stream);
+ 		struct ext2_extent_tail *tail = (struct ext2_extent_tail *)
+diff --git a/src/add-ons/kernel/file_systems/ext2/Inode.h b/src/add-ons/kernel/file_systems/ext2/Inode.h
+index 0a40efceea3..85daf3d3a8b 100644
+--- a/src/add-ons/kernel/file_systems/ext2/Inode.h
++++ b/src/add-ons/kernel/file_systems/ext2/Inode.h
+@@ -81,6 +81,7 @@ public:
+ 			void		SetAccessTime(const struct timespec *timespec)
+ 						{ fNode.SetAccessTime(timespec, fHasExtraAttributes); }
+ 			void		IncrementNumLinks(Transaction& transaction);
++			status_t	DecrementNumLinks(Transaction& transaction);
+ 
+ 			//::Volume* _Volume() const { return fVolume; }
+ 			Volume*		GetVolume() const { return fVolume; }
+@@ -91,12 +92,16 @@ public:
+ 			status_t	WriteAt(Transaction& transaction, off_t pos,
+ 							const uint8* buffer, size_t* length);
+ 			status_t	FillGapWithZeros(off_t start, off_t end);
++			status_t	CheckForHoles(off_t start, off_t end);
++			void		SetChangesLost()
++							{ atomic_set(&fChangesLost, 1); }
+ 
+ 			status_t	Resize(Transaction& transaction, off_t size);
+ 
+ 			ext2_inode&	Node() { return fNode; }
+ 
+ 			status_t	InitDirectory(Transaction& transaction, Inode* parent);
++			status_t	CheckEmpty();
+ 
+ 			status_t	Unlink(Transaction& transaction);
+ 
+@@ -160,6 +165,8 @@ private:
+ 			void*		fCache;
+ 			void*		fMap;
+ 			bool		fUnlinked;
++			int32		fChangesLost;
++				// changes in a hole, not reported by Sync() yet
+ 			bool		fHasExtraAttributes;
+ 			ext2_inode	fNode;
+ 			uint32		fNodeSize;
+diff --git a/src/add-ons/kernel/file_systems/ext2/InodeAllocator.cpp b/src/add-ons/kernel/file_systems/ext2/InodeAllocator.cpp
+index 806ab10d6a6..3b4c22f7205 100644
+--- a/src/add-ons/kernel/file_systems/ext2/InodeAllocator.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/InodeAllocator.cpp
+@@ -143,7 +143,9 @@ InodeAllocator::_AllocateInGroup(Transaction& transaction, uint32 blockGroup,
+ 		return B_BAD_VALUE;
+ 	}
+ 
+-	_InitGroup(transaction, group, block, fVolume->InodesPerGroup());
++	status = _InitGroup(transaction, group, block, fVolume->InodesPerGroup());
++	if (status != B_OK)
++		return status;
+ 	uint32 freeInodes = group->FreeInodes(fVolume->Has64bitFeature());
+ 	if (freeInodes == 0)
+ 		return B_DEVICE_FULL;
+@@ -164,8 +166,8 @@ InodeAllocator::_AllocateInGroup(Transaction& transaction, uint32 blockGroup,
+ 		return status;
+ 
+ 	if ((fVolume->HasChecksumFeature() || fVolume->HasMetaGroupChecksumFeature())
+-		&& pos > (fVolume->InodesPerGroup()
+-			- group->UnusedInodes(fVolume->Has64bitFeature()) - 1)) {
++		&& pos >= fVolume->InodesPerGroup()
++			- group->UnusedInodes(fVolume->Has64bitFeature())) {
+ 		group->SetUnusedInodes(fVolume->InodesPerGroup() - pos - 1,
+ 			fVolume->Has64bitFeature());
+ 	}
+@@ -249,10 +251,15 @@ InodeAllocator::_InitGroup(Transaction& transaction, ext2_block_group* group,
+ 		return B_OK;
+ 
+ 	TRACE("InodeAllocator::_InitGroup() initing group\n");
+-	BitmapBlock inodeBitmap(fVolume, numInodes);
++	uint32 numBits = fVolume->BlockSize() * 8;
++	BitmapBlock inodeBitmap(fVolume, numBits);
+ 	if (!inodeBitmap.SetToWritable(transaction, bitmapBlock))
+ 		return B_ERROR;
+-	inodeBitmap.Unmark(0, numInodes, true);
++	if (!inodeBitmap.Unmark(0, numInodes, true)
++		|| (numInodes < numBits
++			&& !inodeBitmap.Mark(numInodes, numBits - numInodes, true))) {
++		return B_ERROR;
++	}
+ 	group->SetFlags(flags & ~EXT2_BLOCK_GROUP_INODE_UNINIT);
+ 
+ 	return B_OK;
+diff --git a/src/add-ons/kernel/file_systems/ext2/Journal.cpp b/src/add-ons/kernel/file_systems/ext2/Journal.cpp
+index 4d24bc7f102..d0066d5f481 100644
+--- a/src/add-ons/kernel/file_systems/ext2/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/Journal.cpp
+@@ -283,10 +283,16 @@ Journal::Unlock(Transaction* owner, bool success)
+ 		if (owner != NULL) {
+ 			TRACE("Journal::Unlock(): Calling _TransactionDone\n");
+ 			status_t status = _TransactionDone(success);
+-			if (status != B_OK)
++			if (status != B_OK) {
++				// The owner will abort the transaction, and that can undo
++				// earlier ones that were not written yet, too.
++				fFilesystemVolume->SetReloadOnAbort();
+ 				return status;
++			}
+ 
+ 			TRACE("Journal::Unlock(): Returned from _TransactionDone\n");
++			fFilesystemVolume->TransactionDone(success);
++
+ 			bool separateSubTransactions = fSeparateSubTransactions;
+ 			fSeparateSubTransactions = true;
+ 			TRACE("Journal::Unlock(): Notifying listeners for: %p\n", owner);
+@@ -1206,6 +1212,15 @@ Journal::_FlushLog(bool canWait, bool flushBlocks)
+ 		status = fFilesystemVolume->FlushDevice();
+ 		if (status == B_OK)
+ 			TRACE("Journal::_FlushLog(): Flushed file system volume\n");
++
++		if (status == B_OK && fIsStarted && fLogEntries.IsEmpty()) {
++			// Everything was written, so the log on disk is clean until the next
++			// transaction is written to it.
++			uint32 logStart = fLogStart;
++			fLogStart = 0;
++			status = _SaveSuperBlock();
++			fLogStart = logStart;
++		}
+ 	}
+ 
+ 	TRACE("Journal::_FlushLog(): Finished. Releasing lock\n");
+diff --git a/src/add-ons/kernel/file_systems/ext2/Volume.cpp b/src/add-ons/kernel/file_systems/ext2/Volume.cpp
+index 73cde52be6c..ff62a8010c1 100644
+--- a/src/add-ons/kernel/file_systems/ext2/Volume.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/Volume.cpp
+@@ -84,6 +84,7 @@ Volume::Volume(fs_volume* volume)
+ 	fInodeAllocator(this),
+ 	fJournal(NULL),
+ 	fJournalInode(NULL),
++	fSyncFailed(false),
+ 	fFlags(0),
+ 	fBlockSize(0),
+ 	fBlockShift(0),
+@@ -94,6 +95,7 @@ Volume::Volume(fs_volume* volume)
+ 	fFreeInodes(0),
+ 	fGroupsPerBlock(1),
+ 	fGroupBlocks(NULL),
++	fReloadOnAbort(false),
+ 	fInodesPerBlock(0),
+ 	fGroupDescriptorSize(0),
+ 	fBlockCache(NULL),
+@@ -643,6 +645,7 @@ status_t
+ Volume::AllocateInode(Transaction& transaction, Inode* parent, int32 mode,
+ 	ino_t& id)
+ {
++	fReloadOnAbort = true;
+ 	status_t status = fInodeAllocator.New(transaction, parent, mode, id);
+ 	if (status != B_OK)
+ 		return status;
+@@ -656,6 +659,7 @@ Volume::AllocateInode(Transaction& transaction, Inode* parent, int32 mode,
+ status_t
+ Volume::FreeInode(Transaction& transaction, ino_t id, bool isDirectory)
+ {
++	fReloadOnAbort = true;
+ 	status_t status = fInodeAllocator.Free(transaction, id, isDirectory);
+ 	if (status != B_OK)
+ 		return status;
+@@ -676,6 +680,7 @@ Volume::AllocateBlocks(Transaction& transaction, uint32 minimum, uint32 maximum,
+ 
+ 	TRACE("Volume::AllocateBlocks(): Calling the block allocator\n");
+ 
++	fReloadOnAbort = true;
+ 	status_t status = fBlockAllocator->AllocateBlocks(transaction, minimum,
+ 		maximum, blockGroup, start, length);
+ 	if (status != B_OK)
+@@ -686,6 +691,11 @@ Volume::AllocateBlocks(Transaction& transaction, uint32 minimum, uint32 maximum,
+ 
+ 	fFreeBlocks -= length;
+ 
++	// Freed directory, indirect, and extent blocks can still be in the block
++	// cache. They must not be written over the data of a file that uses the
++	// blocks now.
++	block_cache_discard(fBlockCache, start, length);
++
+ 	return WriteSuperBlock(transaction);
+ }
+ 
+@@ -697,6 +707,7 @@ Volume::FreeBlocks(Transaction& transaction, fsblock_t start, uint32 length)
+ 	if (IsReadOnly())
+ 		return B_READ_ONLY_DEVICE;
+ 
++	fReloadOnAbort = true;
+ 	status_t status = fBlockAllocator->Free(transaction, start, length);
+ 	if (status != B_OK)
+ 		return status;
+@@ -736,6 +747,7 @@ status_t
+ Volume::WriteSuperBlock(Transaction& transaction)
+ {
+ 	TRACE("Volume::WriteSuperBlock()\n");
++	fReloadOnAbort = true;
+ 	fSuperBlock.SetFreeBlocks(fFreeBlocks, Has64bitFeature());
+ 	fSuperBlock.SetFreeInodes(fFreeInodes);
+ 	// TODO: Rest of fields that can be modified
+@@ -806,7 +818,20 @@ status_t
+ Volume::Sync()
+ {
+ 	TRACE("Volume::Sync()\n");
+-	return fJournal->Uninit();
++	status_t status = fJournal->FlushLogAndBlocks();
++
++	// fs_unmount() stops if this fails, even if the unmount is forced. Only
++	// report the first failure in a row, or a volume whose device is gone could
++	// never be unmounted.
++	bool failedBefore = fSyncFailed;
++	fSyncFailed = status != B_OK;
++	if (status != B_OK) {
++		FATAL("Volume::Sync(): failed: %s\n", strerror(status));
++		if (failedBefore)
++			return B_OK;
++	}
++
++	return status;
+ }
+ 
+ 
+@@ -835,19 +860,36 @@ Volume::Identify(int fd, ext2_super_block* superBlock)
+ }
+ 
+ 
++/*!	Called by the journal at the end of every transaction. If it failed, its
++	changes were already undone in the block cache: read the copies of the super
++	block and the group descriptors again, unless nothing was changed there.
++*/
+ void
+ Volume::TransactionDone(bool success)
+ {
+-	if (!success) {
+-		status_t status = LoadSuperBlock();
+-		if (status != B_OK)
+-			panic("Failed to reload ext2 superblock.\n");
+-	}
+-}
++	bool reload = !success && fReloadOnAbort;
++	fReloadOnAbort = false;
++	if (!reload)
++		return;
+ 
++	MutexLocker _(fLock);
+ 
+-void
+-Volume::RemovedFromTransaction()
+-{
+-	// TODO: Does it make a difference?
++	if (LoadSuperBlock() != B_OK)
++		FATAL("Failed to reload the super block\n");
++
++	// An error can leave a descriptor changed without WriteBlockGroup() having
++	// been called, so all of them are read again.
++	uint32 blockCount = ((uint64)fNumGroups + fGroupsPerBlock - 1)
++		/ fGroupsPerBlock;
++	for (uint32 i = 0; i < blockCount; i++) {
++		if (fGroupBlocks[i] == NULL)
++			continue;
++
++		CachedBlock cached(this);
++		const uint8* block = cached.SetTo(_GroupDescriptorBlock(i));
++		if (block != NULL)
++			memcpy(fGroupBlocks[i], block, fBlockSize);
++		else
++			FATAL("Failed to reload group descriptors\n");
++	}
+ }
+diff --git a/src/add-ons/kernel/file_systems/ext2/Volume.h b/src/add-ons/kernel/file_systems/ext2/Volume.h
+index f4174814bd9..f685f48505b 100644
+--- a/src/add-ons/kernel/file_systems/ext2/Volume.h
++++ b/src/add-ons/kernel/file_systems/ext2/Volume.h
+@@ -23,7 +23,7 @@ enum volume_flags {
+ };
+ 
+ 
+-class Volume : public TransactionListener {
++class Volume {
+ public:
+ 								Volume(fs_volume* volume);
+ 								~Volume();
+@@ -141,9 +141,9 @@ public:
+ 
+ 	static	status_t			Identify(int fd, ext2_super_block* superBlock);
+ 
+-			// TransactionListener functions
+ 			void				TransactionDone(bool success);
+-			void				RemovedFromTransaction();
++			void				SetReloadOnAbort()
++									{ fReloadOnAbort = true; }
+ 
+ private:
+ 	static	uint32				_UnsupportedIncompatibleFeatures(
+@@ -166,6 +166,7 @@ private:
+ 			InodeAllocator		fInodeAllocator;
+ 			Journal*			fJournal;
+ 			Inode*				fJournalInode;
++			bool				fSyncFailed;
+ 
+ 			uint32				fFlags;
+ 			uint32				fBlockSize;
+@@ -178,6 +179,7 @@ private:
+ 			uint32				fFreeInodes;
+ 			uint32				fGroupsPerBlock;
+ 			uint8**				fGroupBlocks;
++			bool				fReloadOnAbort;
+ 			uint32				fInodesPerBlock;
+ 			uint16				fGroupDescriptorSize;
+ 
+diff --git a/src/add-ons/kernel/file_systems/ext2/ext2.h b/src/add-ons/kernel/file_systems/ext2/ext2.h
+index b82ab8d5991..6b88a98f661 100644
+--- a/src/add-ons/kernel/file_systems/ext2/ext2.h
++++ b/src/add-ons/kernel/file_systems/ext2/ext2.h
+@@ -422,7 +422,7 @@ struct ext2_extent_entry {
+ 	void SetLogicalBlock(uint32 block) {
+ 		logical_block = B_HOST_TO_LENDIAN_INT32(block); }
+ 	void SetLength(uint16 _length) {
+-		length = B_HOST_TO_LENDIAN_INT16(_length) & 0x7fff; }
++		length = B_HOST_TO_LENDIAN_INT16(_length); }
+ 	void SetPhysicalBlock(uint64 block) {
+ 		physical_block = B_HOST_TO_LENDIAN_INT32(block & 0xffffffff);
+ 		physical_block_high = B_HOST_TO_LENDIAN_INT16((block >> 32) & 0xffff); }
+diff --git a/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp b/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
+index 146cacb45fc..b2e35401be3 100644
+--- a/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
+@@ -178,14 +178,16 @@ ext2_write_fs_info(fs_volume* _volume, const struct fs_info* info, uint32 mask)
+ 	if (volume->IsReadOnly())
+ 		return B_READ_ONLY_DEVICE;
+ 
+-	MutexLocker locker(volume->Lock());
+-
+ 	status_t status = B_BAD_VALUE;
+ 
+ 	if (mask & FS_WRITE_FSINFO_NAME) {
+ 		Transaction transaction(volume->GetJournal());
++		MutexLocker locker(volume->Lock());
++
+ 		volume->SetName(info->volume_name);
+ 		status = volume->WriteSuperBlock(transaction);
++		locker.Unlock();
++
+ 		transaction.Done();
+ 	}
+ 	return status;
+@@ -332,6 +334,21 @@ ext2_read_pages(fs_volume* _volume, fs_vnode* _node, void* _cookie,
+ }
+ 
+ 
++static void
++skip_iovecs(const iovec* vecs, uint32& index, size_t& offset, size_t length)
++{
++	while (length > 0) {
++		size_t bytes = min_c(vecs[index].iov_len - offset, length);
++		offset += bytes;
++		length -= bytes;
++		if (offset == vecs[index].iov_len) {
++			index++;
++			offset = 0;
++		}
++	}
++}
++
++
+ static status_t
+ ext2_write_pages(fs_volume* _volume, fs_vnode* _node, void* _cookie,
+ 	off_t pos, const iovec* vecs, size_t count, size_t* _numBytes)
+@@ -362,15 +379,38 @@ ext2_write_pages(fs_volume* _volume, fs_vnode* _node, void* _cookie,
+ 			break;
+ 
+ 		bool bufferOverflow = status == B_BUFFER_OVERFLOW;
++		status = fileVecCount == 0 ? B_BAD_VALUE : B_OK;
++
++		// We cannot fill holes, but a mapped file can still have changes there.
++		// Drop them: after an error the pages would stay modified forever, and
++		// finally block all writes to the device. With a cookie, this is not
++		// our file cache, but swap or a volume in a mounted image file. These
++		// must get the error.
++		for (size_t i = 0; i < fileVecCount && status == B_OK; i++) {
++			size_t length = min_c(fileVecs[i].length, (off_t)bytesLeft);
++			if (fileVecs[i].offset == -1) {
++				if (_cookie != NULL) {
++					status = B_NOT_SUPPORTED;
++					break;
++				}
++				ERROR("ext2_write_pages: inode %" B_PRIdINO ": changes in a "
++					"hole at %" B_PRIdOFF " are lost\n", inode->ID(), pos);
++				inode->SetChangesLost();
++				skip_iovecs(vecs, vecIndex, vecOffset, length);
++			} else {
++				size_t bytes = length;
++				status = write_file_io_vec_pages(volume->Device(),
++					&fileVecs[i], 1, vecs, count, &vecIndex, &vecOffset,
++					&bytes);
++				if (status == B_OK && bytes != length)
++					status = B_PARTIAL_WRITE;
++			}
+ 
+-		size_t bytes = bytesLeft;
+-		status = write_file_io_vec_pages(volume->Device(), fileVecs,
+-			fileVecCount, vecs, count, &vecIndex, &vecOffset, &bytes);
++			pos += length;
++			bytesLeft -= length;
++		}
+ 		if (status != B_OK || !bufferOverflow)
+ 			break;
+-
+-		pos += bytes;
+-		bytesLeft -= bytes;
+ 	}
+ 
+ 	rw_lock_read_unlock(inode->Lock());
+@@ -403,8 +443,10 @@ ext2_get_file_map(fs_volume* _volume, fs_vnode* _node, off_t offset,
+ 			return B_BAD_DATA;
+ 		}
+ 
+-		off_t blockOffset = block << volume->BlockShift();
+-		uint32 blockLength = volume->BlockSize() * count;
++		// "offset" can be in the middle of the first block
++		const uint32 inBlock = offset & (volume->BlockSize() - 1);
++		off_t blockOffset = (block << volume->BlockShift()) + inBlock;
++		uint32 blockLength = volume->BlockSize() * count - inBlock;
+ 
+ 		if (index > 0 && (vecs[index - 1].offset
+ 				== blockOffset - vecs[index - 1].length
+@@ -637,7 +679,12 @@ ext2_write_stat(fs_volume* _volume, fs_vnode* _node, const struct stat* stat,
+ 
+ 		off_t oldSize = inode->Size();
+ 
+-		status_t status = inode->Resize(transaction, stat->st_size);
++		// The rest of the last block or page will be filled with zeros
++		status_t status = B_OK;
++		if (stat->st_size > oldSize)
++			status = inode->CheckForHoles(oldSize, oldSize);
++		if (status == B_OK)
++			status = inode->Resize(transaction, stat->st_size);
+ 		if (status != B_OK)
+ 			return status;
+ 
+@@ -877,6 +924,8 @@ ext2_unlink(fs_volume* _volume, fs_vnode* _directory, const char* name)
+ 	if (status != B_OK)
+ 		return status;
+ 
++	ObjectDeleter<DirectoryIterator> iteratorDeleter(directoryIterator);
++
+ 	ino_t id;
+ 	status = directoryIterator->FindEntry(name, &id);
+ 	if (status != B_OK)
+@@ -889,22 +938,27 @@ ext2_unlink(fs_volume* _volume, fs_vnode* _directory, const char* name)
+ 		if (status != B_OK)
+ 			return status;
+ 
++		// remove() relies on this error for directories
++		if (inode->IsDirectory())
++			return B_IS_A_DIRECTORY;
++
+ 		inode->WriteLockInTransaction(transaction);
+ 
+-		status = inode->Unlink(transaction);
++		status = directoryIterator->RemoveEntry(transaction);
+ 		if (status != B_OK)
+ 			return status;
+ 
+-		status = directoryIterator->RemoveEntry(transaction);
++		status = inode->Unlink(transaction);
+ 		if (status != B_OK)
+ 			return status;
+ 	}
+ 	entry_cache_remove(volume->ID(), directory->ID(), name);
+ 
+ 	status = transaction.Done();
+-	if (status != B_OK)
++	if (status != B_OK) {
++		unremove_vnode(volume->FSVolume(), id);
+ 		entry_cache_add(volume->ID(), directory->ID(), name, id);
+-	else
++	} else
+ 		notify_entry_removed(volume->ID(), directory->ID(), name, id);
+ 
+ 	return status;
+@@ -930,6 +984,13 @@ ext2_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 	if (oldDirectory != newDirectory)
+ 		newDirectory->WriteLockInTransaction(transaction);
+ 
++	// don't move anything into a removed directory, it would be lost
++	bool removed;
++	if (get_vnode_removed(volume->FSVolume(), newDirectory->ID(), &removed)
++			== B_OK && removed) {
++		return B_ENTRY_NOT_FOUND;
++	}
++
+ 	status_t status = oldDirectory->CheckPermissions(W_OK);
+ 	if (status == B_OK)
+ 		status = newDirectory->CheckPermissions(W_OK);
+@@ -952,6 +1013,10 @@ ext2_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 
+ 	TRACE("ext2_rename(): found entry to rename\n");
+ 
++	// a directory cannot be moved into itself
++	if (newDirectory->ID() == oldID)
++		return B_BAD_VALUE;
++
+ 	if (oldDirectory != newDirectory) {
+ 		TRACE("ext2_rename(): Different parent directories\n");
+ 		CachedBlock cached(volume);
+@@ -1011,6 +1076,8 @@ ext2_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 
+ 	// Add entry in destination directory
+ 	ino_t existentID;
++	Vnode vnodeExistent;
++	Inode* existent = NULL;
+ 	status = newIterator->FindEntry(newName, &existentID);
+ 	if (status == B_OK) {
+ 		TRACE("ext2_rename(): found existing new entry\n");
+@@ -1020,9 +1087,7 @@ ext2_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 			return B_BAD_VALUE;
+ 		}
+ 
+-		Vnode vnodeExistent(volume, existentID);
+-		Inode* existent;
+-
++		vnodeExistent.SetTo(volume, existentID);
+ 		if (vnodeExistent.Get(&existent) != B_OK)
+ 			return B_NAME_IN_USE;
+ 
+@@ -1031,19 +1096,26 @@ ext2_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 				: B_NOT_A_DIRECTORY;
+ 		}
+ 
++		// the directories are already locked
++		if (existent != oldDirectory && existent != newDirectory)
++			existent->WriteLockInTransaction(transaction);
++
++		if (existent->IsDirectory()) {
++			status = existent->CheckEmpty();
++			if (status != B_OK)
++				return status;
++		}
++
+ 		// TODO: Perhaps we have to revert this in case of error?
+ 		status = newIterator->ChangeEntry(transaction, oldID, fileType);
+ 		if (status != B_OK)
+ 			return status;
+ 
+-		status = existent->Unlink(transaction);
+-		if (status != B_OK)
+-			ERROR("Error while unlinking existing destination\n");
+-
+-		entry_cache_remove(volume->ID(), newDirectory->ID(), newName);
+-
+-		notify_entry_removed(volume->ID(), newDirectory->ID(), newName,
+-			existentID);
++		if (existent->IsDirectory()) {
++			status = newDirectory->DecrementNumLinks(transaction);
++			if (status != B_OK)
++				return status;
++		}
+ 	} else if (status == B_ENTRY_NOT_FOUND) {
+ 		newIterator->Restart();
+ 
+@@ -1084,34 +1156,56 @@ ext2_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 		} else if (status != B_OK)
+ 			return status;
+ 
+-		inodeIterator.ChangeEntry(transaction, newDirectory->ID(),
++		status = inodeIterator.ChangeEntry(transaction, newDirectory->ID(),
+ 			(uint8)EXT2_TYPE_DIRECTORY);
++		if (status != B_OK)
++			return status;
++
+ 		// Decrement hardlink count on the source folder
+-		status = oldDirectory->Unlink(transaction);
++		status = oldDirectory->DecrementNumLinks(transaction);
+ 		if (status != B_OK)
+-			ERROR("Error while decrementing hardlink count on the source folder\n");
++			return status;
++
+ 		// Increment hardlink count on the destination folder
+ 		newDirectory->IncrementNumLinks(transaction);
+ 		status = newDirectory->WriteBack(transaction);
+ 		if (status != B_OK)
+-			ERROR("Error while writing back the destination folder inode\n");
++			return status;
+ 	}
+ 
+ 	status = inode->WriteBack(transaction);
+ 	if (status != B_OK)
+ 		return status;
+ 
++	if (existent != NULL) {
++		status = existent->Unlink(transaction);
++		if (status != B_OK)
++			return status;
++	}
++
+ 	entry_cache_remove(volume->ID(), oldDirectory->ID(), oldName);
++	entry_cache_remove(volume->ID(), newDirectory->ID(), newName);
+ 	entry_cache_add(volume->ID(), newDirectory->ID(), newName, oldID);
++	if (inode->IsDirectory())
++		entry_cache_add(volume->ID(), oldID, "..", newDirectory->ID());
+ 
+ 	status = transaction.Done();
+ 	if (status != B_OK) {
+-		entry_cache_remove(volume->ID(), oldDirectory->ID(), newName);
+-		entry_cache_add(volume->ID(), newDirectory->ID(), oldName, oldID);
++		if (existent != NULL)
++			unremove_vnode(volume->FSVolume(), existentID);
++
++		entry_cache_remove(volume->ID(), newDirectory->ID(), newName);
++		entry_cache_add(volume->ID(), oldDirectory->ID(), oldName, oldID);
++		if (inode->IsDirectory())
++			entry_cache_add(volume->ID(), oldID, "..", oldDirectory->ID());
+ 
+ 		return status;
+ 	}
+ 
++	if (existent != NULL) {
++		notify_entry_removed(volume->ID(), newDirectory->ID(), newName,
++			existentID);
++	}
+ 	notify_entry_moved(volume->ID(), oldDirectory->ID(), oldName,
+ 		newDirectory->ID(), newName, oldID);
+ 
+@@ -1384,6 +1478,8 @@ ext2_remove_dir(fs_volume* _volume, fs_vnode* _directory, const char* name)
+ 	if (status != B_OK)
+ 		return status;
+ 
++	ObjectDeleter<DirectoryIterator> iteratorDeleter(directoryIterator);
++
+ 	ino_t id;
+ 	status = directoryIterator->FindEntry(name, &id);
+ 	if (status != B_OK)
+@@ -1395,13 +1491,16 @@ ext2_remove_dir(fs_volume* _volume, fs_vnode* _directory, const char* name)
+ 	if (status != B_OK)
+ 		return status;
+ 
++	if (!inode->IsDirectory())
++		return B_NOT_A_DIRECTORY;
++
+ 	inode->WriteLockInTransaction(transaction);
+ 
+-	status = inode->Unlink(transaction);
++	status = inode->CheckEmpty();
+ 	if (status != B_OK)
+ 		return status;
+ 
+-	status = directory->Unlink(transaction);
++	status = directory->DecrementNumLinks(transaction);
+ 	if (status != B_OK)
+ 		return status;
+ 
+@@ -1409,13 +1508,18 @@ ext2_remove_dir(fs_volume* _volume, fs_vnode* _directory, const char* name)
+ 	if (status != B_OK)
+ 		return status;
+ 
++	status = inode->Unlink(transaction);
++	if (status != B_OK)
++		return status;
++
+ 	entry_cache_remove(volume->ID(), directory->ID(), name);
+ 	entry_cache_remove(volume->ID(), id, "..");
+ 
+ 	status = transaction.Done();
+ 	if (status != B_OK) {
++		unremove_vnode(volume->FSVolume(), id);
+ 		entry_cache_add(volume->ID(), directory->ID(), name, id);
+-		entry_cache_add(volume->ID(), id, "..", id);
++		entry_cache_add(volume->ID(), id, "..", directory->ID());
+ 	} else
+ 		notify_entry_removed(volume->ID(), directory->ID(), name, id);
+ 

@@ -1,0 +1,34 @@
+After files were created on an ext4 volume, `e2fsck` could report them as "found in group's unused inodes area". The files were not damaged.
+
+## What is wrong
+
+The descriptor of a block group has the number of inodes at its end that were never used. When the first inode of an empty group was allocated, the comparison with this number underflowed, so the number was never changed for this group.
+
+## What changes
+
+- The comparison does not underflow anymore.
+- When the inode bitmap of a group is initialized, the bits after the last inode are set, as `e2fsck` expects it.
+- Errors of this initialization are returned. The allocator then tries another group.
+
+Volumes that already have a wrong number are not repaired; `e2fsck -p` did this in a test. The cost is one more bitmap update when a group is used for the first time.
+
+## Revert plan
+
+Revert the commit. Nothing on the disk depends on it.
+
+## How this was tested
+
+Change class: file system. Tested in VMs only so far, on file system images; there was no run on real hardware and no long stress run.
+
+The tested build had this change and 15 other ext2 fixes in it, on `main` (7be645aa65). This change was not tested alone. The checksums of the loaded files were compared with the build before each run.
+
+The test creates 5000 files on a new volume, mounts it again, and removes half of them.
+
+| | hrev60072+4281, x86_64 | Fixed, x86_64 | Fixed, x86_gcc2h |
+|---|---|---|---|
+| Files found after the next mount | 5000 of 5000 | 5000 of 5000 | 5000 of 5000 |
+| `e2fsck -fn` after creating the files | "invalid unused inodes count" and other errors | no errors | no errors |
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_01WbGmTTD39mAaXuRWPWRojm

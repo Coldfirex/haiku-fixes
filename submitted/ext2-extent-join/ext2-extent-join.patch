@@ -1,0 +1,31 @@
+From 93dd838f7338be47ca3f7b9eab40c93efca71be5 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 27 Dec 2026 06:49:58 -0600
+Subject: [PATCH] ext2: only join extents that are adjacent in the file
+
+Enlarge() joined a new extent with the last one if the physical blocks
+were adjacent, even if there was a hole between them in the file. The
+new blocks then were in the hole, and not at the end of the file, where
+the data was to be written. Check the logical position, too.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp b/src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp
+index cd771c4cd1d..5a14902fa0d 100644
+--- a/src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp
+@@ -214,6 +214,7 @@ ExtentStream::Enlarge(Transaction& transaction, off_t& numBlocks)
+ 			TRACE("Enlarge() last %" B_PRIu64 " allocatedPos %" B_PRIu64 "\n",
+ 				last.PhysicalBlock() + last.Length(), fAllocatedPos);
+ 			if (last.PhysicalBlock() + last.Length() == fAllocatedPos
++				&& (off_t)last.LogicalBlock() + last.Length() >= fNumBlocks
+ 				&& (last.Length() + allocated) <= EXT2_EXTENT_MAX_LENGTH) {
+ 				if (stream != fStream) {
+ 					stream = (ext2_extent_stream *)cached.SetToWritable(
+-- 
+2.56.1.windows.2
+
