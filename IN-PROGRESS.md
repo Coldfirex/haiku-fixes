@@ -885,7 +885,8 @@ CLAIMED 2026-12-26 by nvmm-audit (alan-be), REPRODUCED 2026-12-26 on x86_64 (t46
 not empty (with malloc's cache of large blocks turned off). After fork() a writable area gets a new cache on top of the shared one.
 Shrinking only cuts the new cache; growing again shows the old pages of the shared one while the other team lives. malloc's PagesAllocator takes grown
 memory as cleared. Old data of the same program only. Haiku and air/OS: same code; no PR found. Second draft hides the old pages
-instead of refusing to grow (refusing would make sbrk() fail); in rework after a review, no PR yet. Test: regrow_after_fork_test.c.
+instead of refusing to grow (refusing would make sbrk() fail); reviewed, builds next (VM runs queued), no PR yet. Test: regrow_after_fork_test.c.
+Public issue: #2007 by KevinAdams05 (2026-12-24), same cause, seen on x86_64, x86_gcc2h and arm64, in the child and in the parent. The PR will say "Fixes #2007".
 
 ## devfs: port Haiku's permission checks for device nodes (owner nvmm-audit, branch devfs-permissions)
 CLAIMED 2026-12-26 by nvmm-audit (alan-be), user OK. Haiku 92a19ad7bf + fa3c1f61f4 + e15fd48f3b. The weekly import left the first two out (public issue
