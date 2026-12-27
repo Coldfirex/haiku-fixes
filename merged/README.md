@@ -378,3 +378,4 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | bfs-no-early-block-reuse | [1718](https://github.com/RenkuOS/Source/pull/1718) | `f0ec26a8` | bfs: make fsync() durable, and don't reuse freed blocks too early |
 | json-writer-surrogates | [2228](https://github.com/RenkuOS/Source/pull/2228) | `81e24efe` | JsonTextWriter: write characters above U+FFFF as surrogate pairs |
 | copyengine-create-mode | [2229](https://github.com/RenkuOS/Source/pull/2229) | `a455222c` | BCopyEngine: create files only readable by their owner |
+| tunnel-uninit-delete-sem | [2047](https://github.com/RenkuOS/Source/pull/2047) | `eb7551a8` | tunnel: delete the send queue semaphore when the device goes away |
