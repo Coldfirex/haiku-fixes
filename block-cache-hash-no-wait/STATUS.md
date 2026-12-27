@@ -17,3 +17,9 @@ State 2026-12-26: written, not run yet, no PR. On top of #2232 (vnode-table-no-w
   differed or could not be read (not recorded which), and the volume could not be unmounted ("inode is still referenced"). The log has block reads and a log write that
   failed with "out of memory", and before that BFS index errors on the test volume after an index node could not be read. Not known yet if this
   happens without the change too: comparison queued (bhb-vbox.sh, two runs each). NOT ready.
+- 2026-12-27 03:31-05:24, same test, 8 rounds, 1 to 4 MB free, two runs each of the same source without and with the change. The failed round did not come back:
+  - Without, run 1: all 8 rounds passed, checkfs clean. With, run 4: all 8 rounds passed, checkfs clean.
+  - With, run 2: lost the connection after round 3, not a freeze: sshd crashed (memory short) and my setting closed it; the screen clock was still right.
+  - Without, run 3: stopped after the mount of round 5. The screen clock stood still for about 4 min, both CPUs still ran, no panic. Looks like a real freeze. Cause unknown.
+  - The unchanged build also logs failed block reads, "inode tree corrupt", and a failed superblock write when memory is out, so such errors don't come from this change.
+    Whether the failed files of the first run do is still open. Repeat (bhc) queued, with a restart of sshd and a memory image of a frozen machine.
