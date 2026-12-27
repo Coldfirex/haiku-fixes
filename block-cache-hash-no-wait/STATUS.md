@@ -5,5 +5,9 @@ State 2026-12-26: written, not run yet, no PR. On top of #2232 (vnode-table-no-w
 - The low memory handler shrinks the block hash table under cache->lock. Its malloc() could wait for memory that only this handler can free.
 - The allocator now uses HEAP_DONT_WAIT_FOR_MEMORY. The first table of a new cache may still wait.
 - /code-review medium: no important findings.
-- Compiles on x86_64. Missing: tests on both architectures, the other reviews.
+- Compiles on x86_64. Missing: tests on both architectures, with counters for grown, shrunk and failed resizes.
+- Code reviewer, 2026-12-26: code correct. Merge order: also needs #2184 (freeing a buffer can shrink a slab hash table and wait, same lock), and #2183
+  (a failed no-wait allocation can panic without it; #2183 is NOT in this branch, only in the test builds). Checked in the code.
+- The PR must only claim the resize: NewBlock(), BlockWriter::Add() and others still wait with the lock held (part 2).
+- Nits: comment says both tables are resized by the low memory handler, only the block table is; failed resizes are retried at every insert or remove.
 - Part 2, not started: the handler's other work under cache->lock, in a thread of its own as in #2249.

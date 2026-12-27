@@ -891,3 +891,7 @@ instead of refusing to grow (refusing would make sbrk() fail); in rework after a
 CLAIMED 2026-12-26 by nvmm-audit (alan-be), user OK. Haiku 92a19ad7bf + fa3c1f61f4 + e15fd48f3b. The weekly import left the first two out (public issue
 #1771): they depend on dc9fe551ff, which has a bug of its own, and 0644 locked non-root programs out of /dev/null, which e15fd48f3b fixes. Only the
 permission part is ported, without dc9fe551ff. Draft PR #2260 (5b671eb8f7), not built or run yet.
+
+## block_cache prefetch: a block can be recycled into the same prefetch (claimed 2026-12-26 by perf-scaling, starting now, branch block-cache-prefetch-busy)
+BlockPrefetcher::Allocate() puts each new block on the unused list before it is marked busy. When memory is low, the next NewBlock() can take it back, so two disk
+blocks share one buffer; if the read fails, the block is removed and freed twice. Only FAT prefetches. Found by reading, not reproduced yet. Haiku has the same code.
