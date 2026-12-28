@@ -50,3 +50,13 @@ stock boot count (one per mode set), 1->2->1 switch 0 sets, 2048x1152 set path O
 answer, stock too, checked), restore + workspaces md5 ee0b2c7a + screenshot; VM 109 x86_gcc2 Ports.o/mode.o/Screen.o
 JAM_EXIT=0, no warnings in these files, tree back at a44e5870. Completeness: every ScaledTiming() override and caller
 updated (4 declarations, 4 definitions, 3 SetDisplayMode callers pass false, use_panel_refresh passes true); 80 cols.
+
+2026-12-28 rebase onto main 115aa032d6 (#1930 and #1453 merged; #1453 conflicted in mode.cpp). Head 320b825ffd: commits
+cba84c87f0, b8e071dd90, d322c060fe, 320b825ffd; pushed with a lease over c47ba0e402, approvals asked again.
+Changes besides the rebase: only_display() became only_internal_panel(): NULL when has_hotpluggable_port() (Haswell HDMI,
+#1453), because the mode list and current mode stay when a monitor is plugged in and it would then be sent the panel's
+refresh rate; Screen::SetMode() keeps the remembered request when the current mode is set again after a resume (#1746).
+Review (agent on the rebase): no blockers, two minor findings, both the changes above.
+Builds, tree 07c2508128: VBox x86_64 app_server + intel_extreme.accelerant JAM_EXIT=0 (linked; app_server eccf4987,
+accelerant 6b9305d4); VM 109 x86_gcc2 Ports.o, mode.o, servers/app Screen.o JAM_EXIT=0. No warnings in the changed files.
+Not tested: this head was only compiled, not run. Haswell exception and resume case checked by reading only.
