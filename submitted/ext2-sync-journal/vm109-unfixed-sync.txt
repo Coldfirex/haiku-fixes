@@ -1,0 +1,16 @@
+--- ua, 1 files after the sync
+Read from remote host <test VM>: Connection reset by peer
+client_loop: send disconnect: Connection reset by peer
+--- kernel debugger output
+PANIC: block_cache::FreeBlock(): 1, original 0xeeb08c00, parent 0xeeb0a000
+ 0 811a0cb0 (+  32) 8017b0ff   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 811a0cbc (+  12) 80168132   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 811a0cec (+  48) 800b8370   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 811a0d3c (+  80) 800b9947   <kernel_x86> kernel_debugger_loop(char const*: [34m0x0[0m [31m"<NULL>"[0m, char const*: [34m0x801fe7c0[0m [36m"åÅ|åÅ"[0m, char*: [34m0x811a0d8c[0m, int32: [34m-2146722410[0m) + 0x1a7
+ 4 811a0d8c (+  80) 800b9c8f   <kernel_x86> kernel_debugger_internal(char const*: [34m0x0[0m [31m"<NULL>"[0m, char const*: [34m0x801d3028[0m [36m"±ÄÄ"[0m, char*: [34m0x811a0dac[0m, int32: [34m-2146721792[0m) + 0x5f
+ 5 811a0dac (+  32) 800ba014   <kernel_x86> panic + 0x34
+ 6 811a0ddc (+  48) 8004ad61   <kernel_x86> _GLOBAL__N_1::block_cache<[32m0xea82c858[0m>::FreeBlock(_GLOBAL__N_1::cached_block*: NULL) + 0x41
+ 7 811a0e2c (+  80) 80051bb3   <kernel_x86> block_cache_delete + 0x213
+10 811a0efc (+ 112) 801154f3   <kernel_x86> fs_unmount(char*: NULL, int32: [34m1979151748[0m, uint32: [34m0x400[0m ([34m1024[0m), [34mfalse[0m) + 0x353
+11 811a0f4c (+  80) 8011bdc9   <kernel_x86> _user_unmount + 0xb9
+12 811a0fa8 (+  92) 8016be45   <kernel_x86> handle_syscall + 0xd2

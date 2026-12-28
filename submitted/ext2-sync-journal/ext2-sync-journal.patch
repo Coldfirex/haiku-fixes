@@ -1,0 +1,191 @@
+From e72aea57f981cd541e9fb78a63074d973103526d Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 27 Dec 2026 03:38:04 -0600
+Subject: [PATCH] ext2: write changes made after a sync
+
+Volume::Sync() called Journal::Uninit(), which also marks the log as not
+started. It is started again when the next transaction is written, but
+until then, another sync or the unmount returned right away, and wrote
+nothing. When the volume was unmounted soon after a sync and some more
+changes, these changes were lost, or the kernel panicked in
+block_cache_delete(), as the transaction was still open.
+
+Sync() also changed the state of the log without holding its lock.
+
+Only flush the log and the blocks when syncing. If no transaction is
+left in the log then, mark it as clean on disk, unless it already is.
+For volumes without a journal, for which Uninit() did nothing, this
+writes the block cache.
+
+In _FlushLog(), return the error if the transaction cannot be written
+to the log instead of calling panic(). When continuing from there, the
+error was overwritten by the result of the flush that followed. If this
+happens when unmounting, abort the transaction, as block_cache_delete()
+panics if it is still open. The changes in it are lost then.
+
+Sync() now returns write errors for volumes without a journal, too. As
+fs_unmount() stops if the sync fails, only the first failure in a row is
+returned, or a volume on a removed device could never be unmounted.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/file_systems/ext2/Journal.cpp      | 39 ++++++++++++++++++-
+ .../kernel/file_systems/ext2/Journal.h        |  1 +
+ .../kernel/file_systems/ext2/Volume.cpp       | 16 +++++++-
+ src/add-ons/kernel/file_systems/ext2/Volume.h |  1 +
+ 4 files changed, 54 insertions(+), 3 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/ext2/Journal.cpp b/src/add-ons/kernel/file_systems/ext2/Journal.cpp
+index 4d24bc7f102..b94da7f9a7c 100644
+--- a/src/add-ons/kernel/file_systems/ext2/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/Journal.cpp
+@@ -15,6 +15,7 @@
+ #include <unistd.h>
+ 
+ #include <fs_cache.h>
++#include <util/AutoLock.h>
+ 
+ #include "CachedBlock.h"
+ #include "CRCTable.h"
+@@ -95,6 +96,7 @@ Journal::Journal(Volume* fsVolume, Volume* jVolume)
+ 	fFirstLogBlock(1),
+ 	fLogSize(0),
+ 	fVersion(0),
++	fMarkedClean(false),
+ 	fLogStart(0),
+ 	fLogEnd(0),
+ 	fFreeBlocks(0),
+@@ -143,6 +145,7 @@ Journal::Journal()
+ 	fLogSize(0),
+ 	fVersion(0),
+ 	fIsStarted(false),
++	fMarkedClean(false),
+ 	fLogStart(0),
+ 	fLogEnd(0),
+ 	fFreeBlocks(0),
+@@ -189,6 +192,19 @@ Journal::Uninit()
+ 
+ 	status_t status = FlushLogAndBlocks();
+ 
++	recursive_lock_lock(&fLock);
++	if (fUnwrittenTransactions != 0) {
++		// The block cache cannot be deleted while the transaction is open.
++		if (status != B_OK)
++			ERROR("Journal::Uninit(): The last changes are lost!\n");
++		// Starting a sub transaction removes the listeners of the inodes, which
++		// are gone already. The abort still reverts the whole transaction.
++		cache_start_sub_transaction(fFilesystemBlockCache, fTransactionID);
++		cache_abort_transaction(fFilesystemBlockCache, fTransactionID);
++		fUnwrittenTransactions = 0;
++	}
++	recursive_lock_unlock(&fLock);
++
+ 	if (status == B_OK) {
+ 		// Mark journal as clean
+ 		fLogStart = 0;
+@@ -700,6 +716,8 @@ Journal::_SaveSuperBlock()
+ 	if (bytesWritten != sizeof(superblock))
+ 		return B_IO_ERROR;
+ 
++	fMarkedClean = fLogStart == 0;
++
+ 	TRACE("Journal::_SaveSuperBlock(): Done\n");
+ 
+ 	return B_OK;
+@@ -1184,8 +1202,14 @@ Journal::_FlushLog(bool canWait, bool flushBlocks)
+ 
+ 	if (fUnwrittenTransactions != 0 && _FullTransactionSize() != 0) {
+ 		status = _WriteTransactionToLog();
+-		if (status < B_OK)
+-			panic("Failed flushing transaction: %s\n", strerror(status));
++		if (status != B_OK) {
++			// The transaction is still open, so the log must not be marked as
++			// clean below.
++			ERROR("Journal::_FlushLog(): Failed to write the transaction: %s\n",
++				strerror(status));
++			recursive_lock_unlock(&fLock);
++			return status;
++		}
+ 	}
+ 
+ 	TRACE("Journal::_FlushLog(): Attempting to flush journal volume at %p\n",
+@@ -1206,6 +1230,17 @@ Journal::_FlushLog(bool canWait, bool flushBlocks)
+ 		status = fFilesystemVolume->FlushDevice();
+ 		if (status == B_OK)
+ 			TRACE("Journal::_FlushLog(): Flushed file system volume\n");
++
++		MutexLocker entriesLocker(fLogEntriesLock);
++		if (status == B_OK && fIsStarted && !fMarkedClean
++			&& fLogEntries.IsEmpty()) {
++			// Everything was written, so the log on disk is clean until the
++			// next transaction is written to it.
++			uint32 logStart = fLogStart;
++			fLogStart = 0;
++			status = _SaveSuperBlock();
++			fLogStart = logStart;
++		}
+ 	}
+ 
+ 	TRACE("Journal::_FlushLog(): Finished. Releasing lock\n");
+diff --git a/src/add-ons/kernel/file_systems/ext2/Journal.h b/src/add-ons/kernel/file_systems/ext2/Journal.h
+index 9214971f8c9..751e21cb0f8 100644
+--- a/src/add-ons/kernel/file_systems/ext2/Journal.h
++++ b/src/add-ons/kernel/file_systems/ext2/Journal.h
+@@ -282,6 +282,7 @@ protected:
+ 			uint32				fVersion;
+ 			
+ 			bool				fIsStarted;
++			bool				fMarkedClean;
+ 			uint32				fLogStart;
+ 			uint32				fLogEnd;
+ 			uint32				fFreeBlocks;
+diff --git a/src/add-ons/kernel/file_systems/ext2/Volume.cpp b/src/add-ons/kernel/file_systems/ext2/Volume.cpp
+index 73cde52be6c..42b4883f2ba 100644
+--- a/src/add-ons/kernel/file_systems/ext2/Volume.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/Volume.cpp
+@@ -84,6 +84,7 @@ Volume::Volume(fs_volume* volume)
+ 	fInodeAllocator(this),
+ 	fJournal(NULL),
+ 	fJournalInode(NULL),
++	fSyncFailed(false),
+ 	fFlags(0),
+ 	fBlockSize(0),
+ 	fBlockShift(0),
+@@ -806,7 +807,20 @@ status_t
+ Volume::Sync()
+ {
+ 	TRACE("Volume::Sync()\n");
+-	return fJournal->Uninit();
++	status_t status = fJournal->FlushLogAndBlocks();
++
++	// fs_unmount() stops if this fails, even if the unmount is forced. Only
++	// report the first failure in a row, or a volume whose device is gone could
++	// never be unmounted.
++	bool failedBefore = fSyncFailed;
++	fSyncFailed = status != B_OK;
++	if (status != B_OK) {
++		FATAL("Volume::Sync(): failed: %s\n", strerror(status));
++		if (failedBefore)
++			return B_OK;
++	}
++
++	return status;
+ }
+ 
+ 
+diff --git a/src/add-ons/kernel/file_systems/ext2/Volume.h b/src/add-ons/kernel/file_systems/ext2/Volume.h
+index f4174814bd9..5da456b14f1 100644
+--- a/src/add-ons/kernel/file_systems/ext2/Volume.h
++++ b/src/add-ons/kernel/file_systems/ext2/Volume.h
+@@ -166,6 +166,7 @@ private:
+ 			InodeAllocator		fInodeAllocator;
+ 			Journal*			fJournal;
+ 			Inode*				fJournalInode;
++			bool				fSyncFailed;
+ 
+ 			uint32				fFlags;
+ 			uint32				fBlockSize;
+-- 
+2.56.1.windows.2
+

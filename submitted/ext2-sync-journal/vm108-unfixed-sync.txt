@@ -1,0 +1,15 @@
+--- ua, 1 files after the sync
+Read from remote host <test VM>: Connection reset by peer
+client_loop: send disconnect: Connection reset by peer
+--- kernel debugger output
+PANIC: block_cache::FreeBlock(): 1, original 0xffffffffaec08c00, parent 0xffffffffaec0a000
+ 0 ffffffff8afd6ba0 (+  32) ffffffff80172a9b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff8afd6bf0 (+  80) ffffffff800c0ad0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff8afd6c50 (+  96) ffffffff800c2359   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff8afd6cb0 (+  96) ffffffff800c26ee   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x6e
+ 4 ffffffff8afd6da0 (+ 240) ffffffff800c2aea   <kernel_x86_64> panic + 0xba
+ 5 ffffffff8afd6dc0 (+  32) ffffffff800527c3   <kernel_x86_64> _GLOBAL__N_1::block_cache::FreeBlock(_GLOBAL__N_1::cached_block*) + 0x43
+ 6 ffffffff8afd6e20 (+  96) ffffffff80059cdf   <kernel_x86_64> block_cache_delete + 0x22f
+ 9 ffffffff8afd6ed0 (+ 112) ffffffff8011eb54   <kernel_x86_64> fs_unmount(char*, int, unsigned int, bool) + 0x3c4
+10 ffffffff8afd6f20 (+  80) ffffffff8012580b   <kernel_x86_64> _user_unmount + 0xcb
+11 ffffffff8afd6f30 (+  16) ffffffff80174908   <kernel_x86_64> x86_64_syscall_entry + 0x10a

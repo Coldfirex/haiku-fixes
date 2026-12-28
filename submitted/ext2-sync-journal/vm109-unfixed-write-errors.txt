@@ -1,0 +1,19 @@
+--- ua, direct
+RESULT stock ua direct: writing to the image fails: got 1, expected 1: CORRECT
+files or folders made: 20
+RESULT stock ua direct: some changes are pending: got 1, expected 1: CORRECT
+Read from remote host <test VM>: Connection reset by peer
+client_loop: send disconnect: Connection reset by peer
+--- kernel debugger output
+PANIC: block_cache::FreeBlock(): 1, original 0xe02ce400, parent 0xe02f3c00
+ 0 81935cb0 (+  32) 8017b0ff   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 81935cbc (+  12) 80168132   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 81935cec (+  48) 800b8370   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 81935d3c (+  80) 800b9947   <kernel_x86> kernel_debugger_loop(char const*: [34m0x0[0m [31m"<NULL>"[0m, char const*: [34m0x801fe7c0[0m [36m"å]ìÅ|åÅ"[0m, char*: [34m0x81935d8c[0m, int32: [34m-2146722410[0m) + 0x1a7
+ 4 81935d8c (+  80) 800b9c8f   <kernel_x86> kernel_debugger_internal(char const*: [34m0x0[0m [31m"<NULL>"[0m, char const*: [34m0x801d3028[0m [36m"±ÄÄ"[0m, char*: [34m0x81935dac[0m, int32: [34m-2146721792[0m) + 0x5f
+ 5 81935dac (+  32) 800ba014   <kernel_x86> panic + 0x34
+ 6 81935ddc (+  48) 8004ad61   <kernel_x86> _GLOBAL__N_1::block_cache<[32m0xdf87ce48[0m>::FreeBlock(_GLOBAL__N_1::cached_block*: NULL) + 0x41
+ 7 81935e2c (+  80) 80051bb3   <kernel_x86> block_cache_delete + 0x213
+10 81935efc (+ 112) 801154f3   <kernel_x86> fs_unmount(char*: NULL, int32: [34m1971549572[0m, uint32: [34m0x400[0m ([34m1024[0m), [34mfalse[0m) + 0x353
+11 81935f4c (+  80) 8011bdc9   <kernel_x86> _user_unmount + 0xb9
+12 81935fa8 (+  92) 8016be45   <kernel_x86> handle_syscall + 0xd2

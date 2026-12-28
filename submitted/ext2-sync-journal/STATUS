@@ -1,0 +1,7 @@
+RenkuOS PR #2375, opened as a DRAFT 2026-12-28 (branch ext2-sync-journal, e72aea57f9, on main 115aa032d6). Independent of the other ext2 PRs. Same code in Haiku; air/OS (a965857447a, 77a205fa5f5) and R5OS flush the log in Sync() already; no RenkuOS PR or issue.
+
+Tests (2026-12-28, main 7be645aa65 with only this change, unless noted; scripts e2sync.sh and e2err.sh):
+- e2sync.sh: unfixed hrev60072+4281 panics at the first unmount on VMs 108 and 109 (vm10?-unfixed-sync.txt); fixed 27 of 27 right on both (vm10?-fixed-sync.txt). e2fsck -fn of the images afterwards: exit 0, all three on both.
+- e2err.sh (writes to the image start to fail): unfixed panics on VM 109, fixed 31 of 31 right there. On VM 108 only a combined build with four other ext2 fixes was run: 31 of 31 right (vm108-combined-build-write-errors.txt).
+Reviews: renkuos-code-reviewer (opus) on earlier versions, its blockers are fixed in e72aea57f9; the last three changed lines are not reviewed yet.
+Open before it is marked ready: e2err.sh on x86_64 unfixed (queued) and with only this change, /code-review on the final version, volumes without a journal, external journal, hardware run with a USB disk that is pulled, stress run.

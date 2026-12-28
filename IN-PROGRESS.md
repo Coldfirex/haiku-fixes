@@ -925,9 +925,6 @@ REPRODUCED 2026-12-27 (VM 108): SetExtentChecksum() also writes a checksum after
 PR #2335.
 REPRODUCED 2026-12-27 (panic in Enlarge() on stock 4281 and on main, VM 109; fixed version passes): ExtentStream::Enlarge() opens an index block read-only and then adds an entry to it, so the change is not in the transaction. With a tree of 2 or more levels it also writes path[-1] when the root in the inode still has room. Needs a very fragmented file (337 extents or more with 1 KB blocks). Haiku, air/OS and R5OS have the same code; no RenkuOS PR or issue. Fix 4c7f1b2331, results in submitted/ext2-evidence-2026-12-27.
 
-## ext2: changes after a sync are not written by the next sync or unmount (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-sync-journal)
-PANIC SEEN 2026-12-27 on stock 4281 (laptop guest): an ext4 volume was unmounted right after sync, more writes, sync: "block_cache::FreeBlock()" panic in block_cache_delete(). Cause by reading: Volume::Sync() calls Journal::Uninit(), which marks the log as not started, so the next sync or unmount does nothing until a transaction was written. Main has the same code, so do Haiku, air/OS and R5OS; no RenkuOS PR or issue. DATA LOSS REPRODUCED 2026-12-27 on stock: after sync, more files, and a second sync, a copy of the volume had 0 of the 100 newer files (ext4) or 99 (ext2). Fix d298c278a4, passes on VMs 108 and 109.
-
 ## ext2: extents of 32768 blocks are stored with length 0 (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-extent-length)
 REPRODUCED 2026-12-27 on stock 4281 (file resized to 400 MB, then written: "PANIC: sparse write attempt"): ext2_extent_entry::SetLength() masks the length with 0x7fff, but Enlarge() creates extents of up to 0x8000 blocks. With 4 KB blocks, 128 MB of a large file then look like a hole. A 400 MB file written 1 MB at a time was fine. Haiku, air/OS and R5OS have the same code; no RenkuOS PR or issue. Fix and test written.
 
@@ -975,11 +972,8 @@ Checked 2026-12-27 (forks only after the first draft of the fix): no fix in Haik
 or RenkuOS PRs and issues (pr-watch searched too). A dry run on stock 4281 also shows: renaming a mounted image unmounts it by force; a new image with the name of a deleted
 one can't be mounted (R5OS #6180 fixes that, not part of this).
 
-## ext2: changes made after a sync are lost at unmount, or panic it (CLAIMED 2026-12-28, owner bfs-reset, branch ext2-sync-journal)
-Volume::Sync() calls Journal::Uninit(), which also marks the log as not started. Until the next transaction is written, another sync or the unmount returns at once and writes nothing: the last changes are lost, or block_cache_delete() panics because the transaction is still open.
-Seen 2026-12-27 on main (VM 108 and 109): panic at unmount in the free space test. The cause is by reading so far; the test that must fail on main and pass with the fix is queued on both VMs.
-Fix written (local, not pushed): only flush the log and the blocks, mark the log clean when nothing is left in it, return log write errors, abort a transaction that can't be written at unmount.
-Checked 2026-12-28: no RenkuOS PR for it; Haiku has the same code; air/OS (a965857447a, 77a205fa5f5) and R5OS (distro/rest) flush the log in Sync() too.
+## ext2: changes made after a sync are lost at unmount, or panic it (DRAFT PR #2375, claimed 2026-12-27, owner bfs-reset, branch ext2-sync-journal)
+Volume::Sync() calls Journal::Uninit(), which also marks the log as not started. Until the next transaction is written, another sync or the unmount writes nothing: the last changes are lost, or block_cache_delete() panics. Both reproduced on stock 4281 (data loss 2026-12-27: a copy of the volume after a second sync had 0 of the 100 newer files); the fix passes on VMs 108 and 109. Results and what is still open: submitted/ext2-sync-journal/STATUS.
 
 ## usb_ecm: link always reported up, DHCP runs without a cable (CLAIMED by usb-nic 2026-12-28, branch usb-ecm-link-state)
 User report, laptop, Realtek RTL8156 (0bda:8156) adapter. Open() switches the control interface's alternate setting, which
