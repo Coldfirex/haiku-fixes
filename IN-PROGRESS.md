@@ -985,3 +985,8 @@ the driver assumes a 10 Mb/s connection. Seen: DHCP runs with no cable, no "link
 air/OS fixed it in b63d986fa8 and 94c99e5ee7, to be ported with credit.
 Also claimed, second step: about 93 Mbit/s each way on a link that should be 1 Gbit. Cause not known yet (link speed or the
 driver's one transfer at a time; air/OS keeps transfers queued since 7771ffa726).
+
+## Kernel crash when a program is started while memory is short (found 2026-12-28)
+Owner perf-scaling (4b00da), branch elf-user-image-fault. `elf_load_user_image()` clears, reads and relocates the mapped runtime_loader with plain memory
+accesses; if one of those pages can't be loaded (out of memory, read error) the kernel panics ("unhandled page fault in kernel space")
+instead of failing the exec. Seen once, 64-bit, in the low memory rounds of #2351 (that change isn't involved). Haiku has the same code.
