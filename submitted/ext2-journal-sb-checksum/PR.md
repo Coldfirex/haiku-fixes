@@ -11,7 +11,9 @@ So the checksum was wrong while the volume was mounted, which is what a crash or
 
 ## What changes
 
-`_SaveSuperBlock()` updates the checksum if the journal uses version 3, and `SetChecksum()` stores it in the right field. A checksum that is already wrong becomes right again the next time the volume is mounted for writing. How the log itself is read and written does not change. By reading the code, Linux would still not replay a log that RenkuOS wrote, because of a separate problem with its sequence numbers; that is the same on volumes without journal checksums.
+`_SaveSuperBlock()` updates the checksum if the journal uses version 3, and `SetChecksum()` stores it in the right field. A checksum that is already wrong becomes right again the next time the volume is mounted for writing. How the log itself is read and written does not change. By reading the code, Linux would still not replay a log that RenkuOS wrote, because of a separate problem with its sequence numbers; that is the same on volumes without journal checksums. What does change is that `e2fsck` no longer stops at such a volume after a crash because of the wrong checksum, and Linux should not either (not tested). They treat it like a volume without journal checksums. After a power cut in the middle of writing metadata, a full `e2fsck -f` is therefore still a good idea, as it is for those volumes today.
+
+The driver also does not verify this checksum when it mounts a volume, on `main` and with this change. That needs a decision about volumes whose checksum is only wrong because an older build wrote them, so it is left for a separate change.
 
 The cost is one CRC-32C over 1 KiB for each write of the journal super block, only on journals with version 3. Other volumes are not affected.
 
@@ -32,11 +34,13 @@ Change class: high-risk path (file system, write path). It needs two approvals, 
 | `e2fsck -fn` on copies of the image while mounted (like after a power cut) | 3 of 4 corrupt journal super block | 4 of 4 clean |
 | `e2fsck -fn` after unmounting, five changes | 3 of 4 corrupt journal super block | 4 of 4 clean |
 | Image that had a wrong checksum before, after mounting and unmounting | still corrupt | clean |
+| `e2fsck -y` on the copies made while mounted, only replaying the log or as a full repair (x86_64 images) | 3 of 4 need the journal repaired, clean afterwards | nothing to repair, clean afterwards |
 
-The image that is right on `main` is the one without journal checksums. All files had the right content after the next mount.
+The image that is right on `main` is the one without journal checksums. All files had the right content after the next mount. The repaired copies from `main` and from the fixed build listed the same files. The copies were made after the metadata had been written, so they do not show a power cut in the middle of that.
 
 The images were not mounted on Linux.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_01WbGmTTD39mAaXuRWPWRojm
+
