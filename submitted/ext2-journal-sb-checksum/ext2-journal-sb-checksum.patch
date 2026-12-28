@@ -1,0 +1,51 @@
+From 3d2769f750274f5bff7d1d3582cebfc8016b8cc6 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 27 Dec 2026 17:03:02 -0600
+Subject: [PATCH] ext2: update the checksum of the journal super block
+
+If an ext4 volume has metadata checksums, its journal normally uses
+checksum version 3. The super block of the journal then has a checksum,
+too, but it was never updated: the check for the feature asked for
+versions 2 and 3 at the same time, which is not possible. While such a
+volume was mounted for writing, and also after it was unmounted if the
+log had been written a few times, e2fsck reported a corrupt journal
+super block.
+
+JournalSuperBlock::SetChecksum() also stored the checksum in log_start.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/ext2/Journal.cpp | 2 +-
+ src/add-ons/kernel/file_systems/ext2/Journal.h   | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/ext2/Journal.cpp b/src/add-ons/kernel/file_systems/ext2/Journal.cpp
+index 4d24bc7f10..6576a4c626 100644
+--- a/src/add-ons/kernel/file_systems/ext2/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/Journal.cpp
+@@ -689,7 +689,7 @@ Journal::_SaveSuperBlock()
+ 	superblock.SetFirstCommitID(fFirstCommitID);
+ 	superblock.SetLogStart(fLogStart);
+ 
+-	if (fChecksumEnabled)
++	if (fChecksumV3Enabled)
+ 		superblock.SetChecksum(_Checksum(&superblock));
+ 
+ 	TRACE("Journal::SaveSuperBlock(): Write to %" B_PRIdOFF "\n",
+diff --git a/src/add-ons/kernel/file_systems/ext2/Journal.h b/src/add-ons/kernel/file_systems/ext2/Journal.h
+index 9214971f8c..79ee48eff4 100644
+--- a/src/add-ons/kernel/file_systems/ext2/Journal.h
++++ b/src/add-ons/kernel/file_systems/ext2/Journal.h
+@@ -212,7 +212,7 @@ struct JournalSuperBlock {
+ 	void			SetFirstCommitID(uint32 firstCommitID)
+ 		{ first_commit_id = B_HOST_TO_BENDIAN_INT32(firstCommitID); }
+ 	void			SetChecksum(uint32 checksum)
+-		{ log_start = B_HOST_TO_BENDIAN_INT32(checksum); }
++		{ this->checksum = B_HOST_TO_BENDIAN_INT32(checksum); }
+ 
+ 
+ } _PACKED;
+-- 
+2.56.1.windows.2
+
