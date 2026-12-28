@@ -70,3 +70,10 @@ images made again with an old name and leaves the check as it is. #1916 (open) c
 ## Laptop run (2026-12-27), result in the PR
 - XPS 15 9560, main 215231864f with #2249, #2271, #2272, #2273, #2287, #2351: all passed, no panics, `checkfs -c /boot` clean. No test-only change in the kernel and no run without the fixes,
   so it only shows no harm. Left: the last reviews.
+
+## /code-review of a4eb23e992 (2026-12-27): five findings, all right, all by reading. New head 1e915f2dd6, being tested
+- Unregistering a deleted image by name failed when its folder was gone too (worked on main): fixed, new test case GONE with a small program, as `diskimage` unregisters by ID.
+- A failed delete could still unmount the image, as BFS marks the node first and takes it back: a deletion counts only when two checks in a row see it.
+- The node of a deleted file could be reused for another image between the lookup and the manager's lock: the path is checked again when a device is found.
+- Replacing an image unmounts its volume now: intended (the old file is deleted), said in the commit and the PR.
+- btrfs never marks nodes as removed, NFS not when another machine deletes the image: such a volume stays mounted. Known limit, in the commit and the PR.
