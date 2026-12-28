@@ -719,7 +719,7 @@ CLAIMED 2026-12-25 by perf-scaling (4b00da), branch fat-dirbuf-test (TEST ONLY s
 revio/hdd/fallocate at vm 60%: wrong 8 bytes in 3 to 5 of 8 parts, with and without #2056 (fat-extendfile-flush-deadlock/
 STATUS). Suspect: vfs_bio.c gives each thread its own copy of a directory cluster and writes the whole copy back, so
 neighboring entries go back to an old state. air/OS fixed that in 498fe31b93 (2026-12-25, only changed bytes written
-back). 2026-12-26: more likely a signal during write(), which open #1772 handles (test gq-108.sh running; see STATUS). Related air/OS 2f0ac0b02c (sync()
+back). 2026-12-26: more likely a signal during write(), which #1772 (merged 2026-12-28) handles (test gq-108.sh running; see STATUS). Related air/OS 2f0ac0b02c (sync()
 hang): check whether RenkuOS 94730af46f already covers it. Files: fat/bsd/kern/vfs_bio.c, bsd/sys/buf.h,
 kernel_interface.cpp (dev_bsd_node_uninit).
 
@@ -797,18 +797,12 @@ Effect: a check-only run counts wrong; a repair writes the blocks back as used, 
 Careful: a freed run can also belong to another visited file on a damaged volume, so its bits cannot simply be cleared. Idea: keep the reference until the check ends.
 First step: reproduce it (close the file while checkfs visits a large volume).
 Fix written 2026-12-26 (local 965b61744d, +12 -1 in FileSystemVisitor.cpp): the check keeps its references to deleted nodes until it has ended. Test crm.sh closes the nodes right after the check has started; runs queued on VM 108 + 109 (main against the fix).
-Not in Haiku, air/OS or R5OS (same code there), no RenkuOS PR has it. #2049, #2090, #2226 and #2073 merge cleanly with it.
+Not in Haiku, air/OS or R5OS (same code there), no RenkuOS PR has it. #2049, #2090, #2226 and #2073 merge cleanly with it. It must merge after #2073.
 
 ## bfs: checkfs may treat a removed index that a query still holds as a directory (PR #2280, owner bfs-reset)
 From reading only, not reproduced yet. rmindex (root only) while a query is open on the index leaves it in the list of removed inodes. FileSystemVisitor walks it like a directory; its entries are live files of the wrong type for an index.
 Result of the trace 2026-12-26: live files are NOT removed (BPlusTree::Find() refuses index trees). A check reports false errors; a repair renames the inodes to their index key until it gets to the real directories, leaves INODE_DONT_FREE_SPACE set
 (blocks of files deleted later leak), and may skip the bitmap repair. Fix 2faec11f1a (local, one condition in FileSystemVisitor::Next()), test rmi.sh queued on VM 108 + 109 with the closed-file fix.
-
-## bfs: a file moved into a removed directory is lost (PR #2281, owner bfs-reset)
-From reading only, not reproduced yet. bfs_rename() does not check whether the target directory was removed (Inode::Create() does), e.g. as the current directory, or when rmdir runs between the path lookup and the rename.
-Same code in Haiku, air/OS and R5OS; no RenkuOS PR or issue found. Fix 8166705000 (local, +4), test rnrm.sh queued with the two above.
-Other file systems (by reading, renkuos-code-reviewer 2026-12-26): ext2_rename() has the same gap (its create path checks); ramfs and fat check it; btrfs has no rename; nfs4 and userlandfs pass it on. ext2: a separate change by bfs-reset after this one (CLAIMED).
-Reviews of the three changes 2026-12-26 (renkuos-code-reviewer): no blockers. 965b61744d must merge after #2073.
 
 ## bfs: a second checkfs skips the bitmap repair after a failed bitmap write (CLAIM DROPPED 2026-12-26 by bfs-reset: #2090 fixes it)
 Already on main; found by review from reading only, not reproduced. A repair sets SuperBlock().used_blocks before it writes the bitmap. If that write fails and no block is missing, a second checkfs on the same mount sees
@@ -816,13 +810,8 @@ matching counts and does not repair the bitmap. Related: #2049, #2090, #2226 (sa
 Result 2026-12-26 (by reading, not run): real on main, but #2090 (c9d6055560) already covers it: BlockAllocator::RebuildGroups() counts used_blocks anew from the bitmap after the write, also when that failed. No separate PR.
 A small fix for main alone (+5 -3, set used_blocks after the write loop) and a test script are kept locally, only for the case that #2090 is not merged.
 
-## vfs: low memory deadlock, the vnode table is resized with a waiting malloc() under sVnodeLock (found 2026-12-25, owner perf-scaling, branch vnode-table-no-wait)
-VM 108 (x86_64) froze for good under stress-ng vm 60% + FAT revio/hdd/dentry, main bac79fed01 + #2056 r1. KDL: the low resource
-manager (12) holds sVnodeLock (write) in free_vnode() -> sVnodeTable->Remove() -> BOpenHashTable::_Resize() -> malloc(), which
-waits for pages (133 free, 388251 modified). Both scsi notifiers wait for sVnodeLock in put_vnode_async() (I/O completion of FAT
-and of BFS), so no write finishes and no page is freed. Same code on main, Haiku, air/OS and R5OS; no PR for it. Not caused by
-#2056. Fix: give the table an allocator that does not wait (a failed resize is already harmless). Siblings to check: swap hash
-table (VMAnonymousCache.cpp), block cache tables, publish_vnode()/create_new_vnode_and_lock() -> Insert().
+## Hash tables resized with a waiting malloc() under a lock: siblings of the vnode table (#2232, merged 2026-12-28)
+Block cache tables: see block-cache-hash-no-wait/STATUS.md. Swap hash table (VMAnonymousCache.cpp): still to be checked.
 
 ## FAT: panic when a file's cache can't be created under low memory (found 2026-12-26, owner perf-scaling, branch fat-null-file-cache)
 VM 108 (x86_64), main bac79fed01 + #2056 r2, stress-ng vm 85% + revio/hdd/dentry on FAT:
@@ -873,7 +862,7 @@ One commit per file system; exfat waits for #1309. Written, tests next. Details:
 
 ## block_cache: resize the hash tables without waiting for memory (claimed 2026-12-26 by perf-scaling, started, branch block-cache-hash-no-wait)
 The low resource manager waits for memory under cache->lock when it shrinks the block hash table. Uses the allocator idea of #2232; goes after
-#2183 and #2232. Written, compiles on x86_64. Details: block-cache-hash-no-wait/STATUS.md.
+#2183 (#2232 merged 2026-12-28 before it; #2183 is still open). Written, compiles on x86_64. Details: block-cache-hash-no-wait/STATUS.md.
 
 ## VM: old data instead of zeros after fork(), shrink and regrow of an area; calloc() can be affected (owner nvmm-audit, branch vm-regrow-after-fork)
 CLAIMED 2026-12-26 by nvmm-audit (alan-be), REPRODUCED 2026-12-26 on x86_64 (t463, main): 16384 of 16384 regrown bytes not 0, 16 of 16 calloc() blocks

@@ -1,3 +1,5 @@
+state: merged (RenkuOS PR 1772, merge 115aa032, 2026-12-28 UTC)
+
 # fat: a file whose growth failed keeps old disk data (ftruncate EINTR, write past the end)
 
 Status: found and reproduced on stock (2026-12-20); fix written (branch fat-zero-fill-undo, 89010b35f3 on main
