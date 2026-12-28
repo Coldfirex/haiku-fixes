@@ -979,3 +979,11 @@ Volume::Sync() calls Journal::Uninit(), which also marks the log as not started.
 Seen 2026-12-27 on main (VM 108 and 109): panic at unmount in the free space test. The cause is by reading so far; the test that must fail on main and pass with the fix is queued on both VMs.
 Fix written (local, not pushed): only flush the log and the blocks, mark the log clean when nothing is left in it, return log write errors, abort a transaction that can't be written at unmount.
 Checked 2026-12-28: no RenkuOS PR for it; Haiku has the same code; air/OS (a965857447a, 77a205fa5f5) and R5OS (distro/rest) flush the log in Sync() too.
+
+## usb_ecm: link always reported up, DHCP runs without a cable (CLAIMED by usb-nic 2026-12-28, branch usb-ecm-link-state)
+User report, laptop, Realtek RTL8156 (0bda:8156) adapter. Open() switches the control interface's alternate setting, which
+replaces its pipes, but keeps the notification endpoint from _SetupDevice(). By reading: queueing on the old handle fails and
+the driver assumes a 10 Mb/s connection. Seen: DHCP runs with no cable, no "link down"/"link up" lines. Same code in Haiku;
+air/OS fixed it in b63d986fa8 and 94c99e5ee7, to be ported with credit.
+Also claimed, second step: about 93 Mbit/s each way on a link that should be 1 Gbit. Cause not known yet (link speed or the
+driver's one transfer at a time; air/OS keeps transfers queued since 7771ffa726).
