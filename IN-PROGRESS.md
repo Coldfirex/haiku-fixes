@@ -705,7 +705,7 @@ Fixes CLAIMED 2026-12-25 by nvmm-audit (branches in my worktrees, drafts once co
 - F5 slab-lowmem-loop (READY #2223, nvmm-audit): object_cache_low_memory() never ends when the cache it uses as end marker is deleted during the pass (= S1; e.g. a block cache at unmount). Haiku and air/OS have the same loop. S11 not included.
 - F6 slab-lowmem-wakeup (draft #2224, nvmm-audit): object_cache_low_memory() queues a cache whose reserve was asked for during the pass, but does not wake the maintainer. Haiku, air/OS, R5OS: same.
 - F7 slab-resize-kernel-lock (draft #2233, nvmm-audit): deadlock between a thread that adds slabs to a cache and needs a new slab area (kernel address space lock) and a thread that holds that lock and waits for the first one in object_cache_reserve_internal() (= Q5). Haiku, air/OS, R5OS: same code.
-- F8 memory-type-lock-alloc (nvmm-audit): x86 arch_vm.cpp allocates and frees with sMemoryTypeLock held, which can deadlock with a thread that has the kernel address space locked and sets a memory type. Draft PR #2305 (37f4c5a4c1). 2026-12-26 t470 (x86_64): forced deadlock on the kernel without it, none with it. Left: 32-bit (t471), real hardware. Haiku and air/OS: same.
+- F8 memory-type-lock-alloc (nvmm-audit): x86 arch_vm.cpp allocates and frees with sMemoryTypeLock held, which can deadlock with a thread that has the kernel address space locked and sets a memory type. PR #2305 (96301950f3), ready for review since 2026-12-28; #2233 has to be merged first. t470 (x86_64), t471 (32-bit), t512 (laptop): forced deadlock on the kernel without it (VMs), none with it. t530 (x86_64) and t529 (32-bit): forced race for the arrays, 6 x 1800 rounds each, 0 failed. An earlier version of that test failed in 2 of 6 runs on 32-bit, because it waited for a thread that had already ended (mistake in the test). Left: approvals. Haiku and air/OS: same.
 - Depot full/empty counts: user chose to port air/OS ea7797773e (perf-scaling, see "Port air/OS ea7797773e" below).
 
 ## Port air/OS ea7797773e: slab per-CPU depot stores + slab area bitmap (user decision 2026-12-25)
@@ -882,7 +882,10 @@ t468 (32-bit x86_gcc2h): same results, 143 and 158 checks pass, 0 panics.
 Left: real hardware.
   2026-12-27 t501/t502 (x86_64, desktop): DriveSetup, Terminal, su and a CD work; disks refused to other users.
   2026-12-27 t515 (laptop i7-7700HQ, NVMe + USB hard disk, port only): all checks pass, mkfs/mount of the USB disk refused to other users, ssh logins and 16 users with
-  145000 terminal rounds each fine, 0 panics, stock restored. Left: final review of the head, then a reply to DruSatori (user OK needed) and ready.
+  145000 terminal rounds each fine, 0 panics, stock restored.
+  2026-12-28: four commits for terminals added (owner set when the master is opened, checked again under the lock; master busy while an old slave is open; /dev/tty only for
+  its session), pushed as 5bd50194eb. Review of the code: no open findings. t531 (x86_64): the new checks fail without them and pass with them, all earlier tests pass, 0 panics.
+  Left: t532 (32-bit), t535 (laptop), then ready.
 
 ## block_cache prefetch: a block can be recycled into the same prefetch (claimed 2026-12-26 by perf-scaling, starting now, branch block-cache-prefetch-busy)
 BlockPrefetcher::Allocate() puts each new block on the unused list before it is marked busy. When memory is low, the next NewBlock() can take it back, so two disk
