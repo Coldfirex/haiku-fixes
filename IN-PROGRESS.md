@@ -885,7 +885,10 @@ Left: real hardware.
   145000 terminal rounds each fine, 0 panics, stock restored.
   2026-12-28: four commits for terminals added (owner set when the master is opened, checked again under the lock; master busy while an old slave is open; /dev/tty only for
   its session), pushed as 5bd50194eb. Review of the code: no open findings. t531 (x86_64): the new checks fail without them and pass with them, all earlier tests pass, 0 panics.
-  Left: t532 (32-bit), t535 (laptop), then ready.
+  2026-12-28 t535 (laptop, built from 5bd50194eb): all checks pass, interactive shell and su fine, 30553 race rounds and 16 users with 119000 terminal rounds each, 0 failed,
+  0 panics, stock restored. USB disk not connected in this run.
+  2026-12-28 t532 (32-bit x86_gcc2h): 143 and 158 checks pass, 20942 race rounds with 0 failures (8893 of 8976 without the second check), USB replug 5 of 5, 0 panics.
+  Marked ready for review 2026-12-28.
 
 ## block_cache prefetch: a block can be recycled into the same prefetch (claimed 2026-12-26 by perf-scaling, starting now, branch block-cache-prefetch-busy)
 BlockPrefetcher::Allocate() puts each new block on the unused list before it is marked busy. When memory is low, the next NewBlock() can take it back, so two disk
