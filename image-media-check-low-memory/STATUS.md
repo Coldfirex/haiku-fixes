@@ -54,3 +54,15 @@ images made again with an old name and leaves the check as it is. #1916 (open) c
 - Fixed in a4eb23e992: the path is no longer looked up with the device locked when a program asks for it, the size is read from the open file, and a failed lookup returns its real error.
 - Left: unregistering by path when the image's folder is gone too (by ID it works); `diskimage list` shows "???" for a renamed image whose old path belongs to another file.
 - To do: tests of a4eb23e992 on both VMs and the laptop, /code-review, renkuos-pr-review.
+
+## a4eb23e992 (current PR head) on both VMs (2026-12-27, evidence/v3-*), 215231864f with and without the fix
+- x86_64 and x86_gcc2h: 0 failures with the fix. Without it, the same cases go wrong on both: a check made to fail, a rename, and a directory with the old name unmount the volume;
+  a renamed image can be mounted a second time, and its first mount is then gone; a new image under a deleted or renamed name doesn't mount; an image replaced
+  by another file stays mounted; unregistering a new image unmounts the renamed one.
+- The directory case is now tested with the fix: stays mounted.
+- 14 rounds with almost no free memory: no volume was unmounted in either build this time (earlier x86_64 runs without the fix: 3 of 14 and 2 of 14).
+  On x86_64 without the fix, the image could be mounted a second time in 2 of these rounds; with the fix in none. 3 checks with the fix would have failed the old way.
+- The renamed image was not damaged without the fix in either run, so that stays at 1 of 4 runs without the fix.
+- The two x86_64 builds ran in separate sessions: the first attempt at the build without the fix stopped after an empty ssh answer.
+- CI on a4eb23e992: x86_gcc2h failed because LICENCE.sof could not be downloaded, not because of the change; the rest passed. Needs a new run.
+- To do: laptop run, /code-review, renkuos-pr-review, ponytail audit.
