@@ -1,4 +1,4 @@
-# AtomicsHashTable: resize to slots, not bytes (branch atomics-hash-resize-bytes, OPEN #2273, ready for review since 2026-12-26)
+# AtomicsHashTable: resize to slots, not bytes (branch atomics-hash-resize-bytes, #2273, MERGED 2026-12-27 as 8edd2787)
 
 - Fixes issue #2225 (ilfelice, 2026-12-26 12:59Z, same cause and same change suggested, before this branch). I had missed it: dupcheck looks at PRs, not issues.
 - Bug: ResizeNeeded() returns bytes, _Resize() wants slots. Since #1534 new names in the entry cache can each rebuild the table.
@@ -18,3 +18,10 @@
 - https://github.com/RenkuOS/Source/pull/2273#issuecomment-8122910908: i9-12900H, BFS on NVMe, +4281 kernel with only this line changed (not a build of the branch).
   First mail sync after a reboot 76 s without, 7 s with, one reboot each. No stress run, no 32-bit, no longer use. Added to the PR description.
 - Still to do: our own run on the laptop, as the stress run on real hardware.
+
+## 2026-12-27: MERGED (8edd2787e3), and our laptop run
+- Dell XPS 15 9560 (8 CPUs, 32 GB, NVMe), main 215231864f with and without this change, evidence/x86_64-laptop.txt, posted on the PR after the merge.
+  Create a file 8.3 to 15.9 ms without, 0.08 to 0.10 ms with; worst new name 15.7 ms / 0.0019 ms; no errors, no panics.
+- The four threads were not slower with the change here (about 214,000 rounds in both, and 22,482 in the first round without it), so the 12% from the VM was not seen again.
+- Benchmarks: a base from 2026-12-23 up to this merge (4281 included) that opens or creates many files is affected by the bug.
+- The follow-ups above are still open.

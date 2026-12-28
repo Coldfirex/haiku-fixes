@@ -11,3 +11,8 @@ Owner perf-scaling (4b00da), taken over from bfs-reset on 2026-12-27. No code ye
 - RenkuOS #1916 (DruSatori, open, changes requested) covers this case, by reading (65511f885b), NOT tested yet: _CheckMediaStatus() unmounts the volumes with the device
   unlocked, that unmount removes the file device, and the media checker then skips the obsolete device instead of uninitializing it again.
   So no fix of our own and no port of the air/OS commit for now. Next: run the same test with #1916.
+
+## 2026-12-27: #1916 fixes it
+- Same test (make an image, restart, mount, delete the image), x86_64 VM, one boot per try: stock 4281 panicked in 3 of 3 tries; with #1916 (65511f885b) 0 of 5,
+  and the volume was unmounted as it should be. Output: evidence/pr1916-vs-stock.txt.
+- So no fix of our own. Left: tell #1916 about this result, and check again when it is merged. Not tested on 32-bit.
