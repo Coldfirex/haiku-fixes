@@ -382,3 +382,6 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | atomics-hash-resize-bytes | [2273](https://github.com/RenkuOS/Source/pull/2273) | `8edd2787` | AtomicsHashTable: resize to the number of slots, not of bytes |
 | runtime-loader-link-length | [2227](https://github.com/RenkuOS/Source/pull/2227) | `4f8e9546` | runtime_loader: check the length of symlinks to libraries |
 | net-route-source-followup | [2048](https://github.com/RenkuOS/Source/pull/2048) | `c398ca9d` | net: skip 0.0.0.0 for route sources, check the gateway on delete |
+| fat-zero-fill-old-data | [1772](https://github.com/RenkuOS/Source/pull/1772) | `115aa032` | file_cache, fat: don't leave old disk data in a file that grows |
+| vnode-table-no-wait | [2232](https://github.com/RenkuOS/Source/pull/2232) | `68ad8f57` | vfs: don't wait for memory to resize the vnode and mount tables |
+| bfs-rename-into-removed | [2281](https://github.com/RenkuOS/Source/pull/2281) | `0b41e8ca` | bfs: do not move a file into a removed directory |

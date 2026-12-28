@@ -1,3 +1,5 @@
+state: merged (RenkuOS PR 2232, merge 68ad8f57, 2026-12-28 UTC)
+
 # vfs: the vnode table is resized with a waiting malloc() under sVnodeLock
 
 Branch vnode-table-no-wait (4892487ed9 + 30e64d77ad, local), owner perf-scaling. Not tested yet.
