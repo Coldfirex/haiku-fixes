@@ -20,7 +20,9 @@ One file created after a `sync`, followed by an unmount, is enough. `Sync()` als
 `Sync()` can now return an error where it was hidden before, and `fs_unmount()` stops if the sync fails, even for a forced unmount. So only the first failure in a row is returned. Two effects of this:
 
 - If the device of a volume is gone and there are unwritten changes, the first unmount fails with an error and the next one works.
-- Any `sync` that failed before uses up this one error, so the unmount after it succeeds. The syslog still has a line for each failure.
+- Any `sync` that failed before uses up this one error. The unmount after it then reports success, even if it is not forced, although the last changes are lost. Only the syslog says so, with a line for each failure.
+
+The better solution is to return every error here, and to let `fs_unmount()` continue after a failed sync if the unmount is forced. That changes the VFS for all file systems and touches the same code as #1916, so it is left for a separate change after that one.
 
 This change does not touch how the log is replayed.
 
