@@ -970,3 +970,9 @@ Haiku has the same code. Not the media checker panic (bfs-reset, 2026-12-22), an
 Checked 2026-12-27 (forks only after the first draft of the fix): no fix in Haiku, air/OS (master 2026-12-27, same function), R5OS (its #6180 says the check every second is unchanged),
 or RenkuOS PRs and issues (pr-watch searched too). A dry run on stock 4281 also shows: renaming a mounted image unmounts it by force; a new image with the name of a deleted
 one can't be mounted (R5OS #6180 fixes that, not part of this).
+
+## ext2: changes made after a sync are lost at unmount, or panic it (CLAIMED 2026-12-28, owner bfs-reset, branch ext2-sync-journal)
+Volume::Sync() calls Journal::Uninit(), which also marks the log as not started. Until the next transaction is written, another sync or the unmount returns at once and writes nothing: the last changes are lost, or block_cache_delete() panics because the transaction is still open.
+Seen 2026-12-27 on main (VM 108 and 109): panic at unmount in the free space test. The cause is by reading so far; the test that must fail on main and pass with the fix is queued on both VMs.
+Fix written (local, not pushed): only flush the log and the blocks, mark the log clean when nothing is left in it, return log write errors, abort a transaction that can't be written at unmount.
+Checked 2026-12-28: no RenkuOS PR for it; Haiku has the same code; air/OS (a965857447a, 77a205fa5f5) and R5OS (distro/rest) flush the log in Sync() too.
