@@ -6,12 +6,6 @@ merged/ or submitted/README.md).
 CLAIM BEFORE CODING (user, 2026-12-22): before any fix or investigation, search this file and TODO.md, then add or update
 the entry here with the owner session and branch, push, and SendMessage every session. A claimed item: message its owner.
 
-## runtime_loader: long symlinks (user request, 2026-12-26)
-Owner pr-watch. Tested on x86_64 and 32-bit, reviews done (submitted/<branch>/STATUS.md). #2227 also passed on real hardware (laptop, 2026-12-27) and is ready for review.
-- #2227 `runtime-loader-link-length`: runtime_loader try_open_executable(), length of symlink targets. air/OS fixed it on
-  2026-12-06 (9abe7bbba43); port with credit. haiku/haiku and R5OS have the old code.
-
-
 ## Fuzzing: BMessage, BArchivable, .hpkg/.hpkr readers and BFS images (started 2026-12-12)
 Targets 1 to 3 of the fuzzing plan (plan and the targets not started: TODO.md). All BMessage, BArchivable and hpkg fixes
 merged. BFS images #1495, #1496, #1504, #1512 and bad inode ids #1737 MERGED 2026-12-23 (merged/ folders).
@@ -463,7 +457,7 @@ while it is used (setup script vm101.sh).
 
 ## BFS InodeAllocator::Keep(): publish_vnode() failure leaks the Inode (bfs-reset, 2026-12-22)
 - 2026-12-25 nvmm-audit: NOT fixed on RenkuOS main, Haiku or air/OS. R5OS FIXED it in PR #5975 (merged 2026-12-25, 46982ad9db, a bundle with attribute fixes): Keep() returns before clearing on failure, plus Inode::fVnodeGone so RemovedFromTransaction() skips put_vnode() when publish_vnode() already freed the vnode (FIFO sub-node failure). Port vs own: asked the user.
-- 2026-12-25 CLAIMED by nvmm-audit, branch bfs-keep-publish-failure: user chose to PORT the R5OS Keep() part only (Keep() returns on failure, Inode::fVnodeGone, RemovedFromTransaction() in Inode and BPlusTree skip put_vnode()), credited Ported-from R5OS 46982ad9db. Main already checks Keep()'s result in Inode::Create(). PR #2134 READY (4e7bea9e71) after the race fix; retested t410 x86_64, t411 32-bit, t412 laptop; four-tool review done twice; CI green; STATUS nvmm-audit/bfs-keep-publish-failure/STATUS.
+- 2026-12-25 CLAIMED by nvmm-audit, MERGED 2026-12-27 as #2134. branch bfs-keep-publish-failure: user chose to PORT the R5OS Keep() part only (Keep() returns on failure, Inode::fVnodeGone, RemovedFromTransaction() in Inode and BPlusTree skip put_vnode()), credited Ported-from R5OS 46982ad9db. Main already checks Keep()'s result in Inode::Create(). PR #2134 READY (4e7bea9e71) after the race fix; retested t410 x86_64, t411 32-bit, t412 laptop; four-tool review done twice; CI green; STATUS nvmm-audit/bfs-keep-publish-failure/STATUS.
 - Found by alan-be in review of the mkfs fail_io sweep (t248). In `Keep()`, after `publish_vnode()` fails, `fTransaction` and `fInode` are still set to NULL, so `~InodeAllocator()` neither frees the inode's block in the transaction nor deletes the `Inode`; the VFS frees only its own vnode. Possible fix: return before clearing the members when `publish_vnode()` fails, so the destructor cleans up (check that `remove_vnode()` on an unpublished ID is harmless, and the listener removal).
 - When it happens: `publish_vnode()` fails on low memory or "vnode already exists" (a leaked removed vnode, the case #1656 fixes). Not fixed by #1656 or #1767 (both merged 2026-12-22). Now unblocked: a separate PR on main; first check whether main already has alan-be's `Inode::Create()` check of `Keep()`'s result (0578470d77).
 - Haiku has the same code. Needs a fault injection (publish_vnode forced to fail) for the A/B.
@@ -656,7 +650,7 @@ Tell perf-scaling before touching src/system/kernel/fs/fd.cpp, locks/lock.cpp or
 ## Network PR review follow-ups (claimed 2026-12-24 by bfs-reset; replies posted on each PR)
 (#1792, #1793, #1794, #1807 MERGED 2026-12-24; the follow-ups below can start.) From 12akakor's approvals of #1792/#1793/#1794/#1807/#1808 (all verified in the code). Descriptions updated; no pushes to the approved PRs.
 - tunnel-uninit-delete-sem (after #1792 merges) — MERGED 2026-12-27 as #2047 (merged/tunnel-uninit-delete-sem).
-- net-route-source-followup (after #1794 merges) — SUBMITTED 2026-12-24 as #2048 (submitted/net-route-source-followup); first-lookup gateway check left as a stated known limit.
+- net-route-source-followup (after #1794 merges) — MERGED 2026-12-27 as #2048 (merged/net-route-source-followup); first-lookup gateway check left as a stated known limit.
 - net-dup-address-followup (#1808 MERGED 2026-12-25; TAKEN OVER 2026-12-25 by pr-watch, not started): datalink_control() no notify_interface_changed() when add_interface_address() failed; DHCPv6Client treats B_FILE_EXISTS from AddAddress() as success (as SLAACClient).
 - #1793 test on a non-tun driver: interface deletes during a download, emulated Ethernet NIC on a VM, then the laptop's own interface (needs a local re-add script: ssh runs over it). Results as a comment on #1793.
 
@@ -667,7 +661,7 @@ Each starts after its PR merges, so the open PR keeps its approval. Queue: after
 - #1817 follow-up, branch virtio-scsi-busy-abort: ExecuteRequest() Abort()s and still returns B_BUSY when queue_request_v() has too few descriptors, so scsi_io() requeues a finished request (panic "Unsent ccb was request to requeue"); return an error that doesn't requeue. Issue for the race in scsi_requeue_request(): OPENED 2026-12-24 as #1984. 12akakor's notes. 12akakor's hints (issuecomment-8041778202): only the case where Abort() already finished the request returns something other than B_BUSY; the B_BUSY from VirtioSCSIRequest::Start() (another request still running) stays, so scsi_io() requeues it. Test: a TEST ONLY build where queue_request_v() returns B_BUSY once under load (before: ccb finished and requeued; after: finished once with an error, I/O goes on). Mention in #1984 that other SIMs reporting a queue depth above one can hit the requeue issue too. Done 2026-12-24 (issuecomment-8042741490): virtio_scsi until #1817 merges, and Hyper-V (2 slots; B_BUSY only when both are taken, so only if both finish in the window). Needs 2 approvals (§4 path).
 
 ## kernel: a signal whose action is ignore (SIGCHLD by default) interrupts blocking syscalls with EINTR (found 2026-12-24, nvmm-audit)
-CLAIMED 2026-12-24 by nvmm-audit (alan-be), branch signal-ignored-no-eintr (PR #2076 READY 2026-12-25; NARROWED 2026-12-24 on the user's "whatever is recommended" to the SA_RESTART restart of open(), ignored signals left to #1868; rebased dc856e36bb on main e2d39e62de; t393 queued on VM 110: alone + with #1868), after fifo-reader-no-early-hup. A child's exit
+CLAIMED 2026-12-24 by nvmm-audit (alan-be), branch signal-ignored-no-eintr (PR #2076 MERGED 2026-12-27; NARROWED 2026-12-24 on the user's "whatever is recommended" to the SA_RESTART restart of open(), ignored signals left to #1868; rebased dc856e36bb on main e2d39e62de; t393 queued on VM 110: alone + with #1868), after fifo-reader-no-early-hup. A child's exit
 makes the parent's blocking open() of a FIFO fail with EINTR while SIGCHLD has its default action (proof:
 nvmm-audit/stress-ng-early-exit/fifoeintr.c check 1). send_signal_to_thread_locked() interrupts any B_CAN_INTERRUPT wait
 for a pending signal that is not blocked, and for SIGCHLD even when blocked; only syscalls that call
@@ -923,8 +917,11 @@ DAMAGE SHOWN 2026-12-27 on main (VM 108 and 109): 798 of 800 files right after a
 By reading, NOT reproduced yet: block_cache_discard() ignores the error of its write, then ASSERTs that the block has no previous transaction. BFS calls it for every allocation, and ext2 will with ext2-discard-blocks, which waits for this. Same code in Haiku, air/OS and R5OS; no RenkuOS PR or issue. No overlap with #2054 and #2287 (other functions).
 Fix written (7ee894bb80, local): the block leaves its previous transaction without being written. Test with forced write errors queued on VM 108, main and fixed.
 
+## ext2: the checksum of the journal super block is not updated (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-journal-sb-checksum)
+Found 2026-12-27: on an ext4 volume with metadata checksums (journal checksum version 3, set by Linux), the checksum of the journal super block is wrong as soon as the volume is mounted for writing, so after a crash or power cut e2fsck says "Journal superblock is corrupt". After a clean unmount it was right again in the first test; a second test with more log writes is running. Same code in Haiku, air/OS and R5. No PR or issue found. Two-line fix written, first test passed on VMs 108 and 109 (35 of 35, main 7 of 35 wrong).
+
 ## ext2: free counts are wrong after a failed transaction (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-restore-counts-on-abort)
-REPRODUCED 2026-12-27 on main (VMs 108 and 109): after a write that failed with "No space left on device", the super block has a negative number of free blocks, and the volume can only be mounted read-only. Volume::TransactionDone() would reload it, but nothing calls it; group descriptors are not restored at all. Fix written (local, not built yet).
+REPRODUCED 2026-12-27 on main (VMs 108 and 109): after a write that failed with "No space left on device", the super block has a negative number of free blocks, and the volume can only be mounted read-only. Volume::TransactionDone() would reload it, but nothing calls it; group descriptors are not restored at all. Fix tested on VMs 108 and 109 (18 of 18 right, main 6 of 18 wrong; e2fsck: 12 of 12 images clean, main 0 of 12). Reviews next, then the draft PR.
 
 ## ext2: the checksum of the extents in the inode overwrites its generation (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-inline-extent-checksum)
 REPRODUCED 2026-12-27 (VM 108): SetExtentChecksum() also writes a checksum after the extents in the inode, where i_generation is. The root directory's generation changed from 0 in all metadata_csum images, and e2fsck reports "directory passes checks but fails checksum" for 5 blocks in one of them. metadata_csum is the default of mke2fs. Haiku, air/OS and R5OS have the same code; no RenkuOS PR or issue. Also REPRODUCED 2026-12-27 on stock: a file of 300 extents could not be read at all after a remount ("Bad data"). PR #2334.

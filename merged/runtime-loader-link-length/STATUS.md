@@ -1,4 +1,5 @@
 # runtime_loader: length of symlink targets
+state: merged (RenkuOS PR 2227, merge 4f8e9546, 2026-12-27 UTC)
 PR #2227, branch runtime-loader-link-length = 41acc702db. Owner pr-watch. Ready for review since 2026-12-27, approved, waiting for the merge.
 Ported from air/OS 9abe7bbba4 (MIT), without its change of empty search path entries. haiku/haiku and R5OS have the old code.
 Tests (VM 110, hrev60072+3596): old loader crashes with links of 497 and 1000 bytes on 32-bit, 1000 bytes on x86_64; new loader (installed, restarted, md5 checked) passes all 10 cases on both. evidence/.
