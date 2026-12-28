@@ -19,3 +19,9 @@
 ## Laptop run (2026-12-27), result in the PR
 - XPS 15 9560, main 215231864f with #2249, #2271, #2272, #2273, #2287, #2351: all passed, no panics, `checkfs -c /boot` clean. No test-only change in the kernel and no run without the fixes,
   so it only shows no harm. Left: the last reviews.
+
+## 2026-12-28: agent review (Opus) of 0a9708a855: no blockers
+- The early end also stops the reads of a whole cluster in getblkx() while memory is low: the same blocks are then read one by one. Not measured; said in the PR text.
+- evidence/test-count-early-end.diff is the second test-only change, it was in the low memory runs with the fix (it prints "PFTEST stopped early").
+- "None ended early before memory was low" was taken out of the PR text: the published logs do not show it.
+- Checked by reading only: the way out when NewBlock() fails, and a failing read.

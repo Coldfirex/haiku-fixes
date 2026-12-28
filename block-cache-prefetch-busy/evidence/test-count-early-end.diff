@@ -1,0 +1,23 @@
+commit cb58b6d68bcd269c915f616e74c09b9b23231cf8
+Author: Alan Shearer <...>
+Date:   Sat Dec 26 21:26:51 2026 -0600
+
+    TEST ONLY: count prefetches that stop early
+
+diff --git a/src/system/kernel/cache/block_cache.cpp b/src/system/kernel/cache/block_cache.cpp
+index 02a9345930..4ca73dbbd4 100644
+--- a/src/system/kernel/cache/block_cache.cpp
++++ b/src/system/kernel/cache/block_cache.cpp
+@@ -1530,6 +1530,12 @@ BlockPrefetcher::Allocate()
+ 		// Prefetching is optional: don't use up memory that is short already.
+ 		if (low_resource_state(B_KERNEL_RESOURCE_PAGES | B_KERNEL_RESOURCE_MEMORY
+ 				| B_KERNEL_RESOURCE_ADDRESS_SPACE) != B_NO_LOW_RESOURCE) {
++			static int32 sTestStopped;	// TEST ONLY
++			int32 stopped = ++sTestStopped;
++			if ((stopped & (stopped - 1)) == 0) {
++				dprintf("PFTEST stopped early %" B_PRId32 " times, now after %" B_PRIuSIZE
++					" of %" B_PRIuSIZE " blocks\n", stopped, i, finalNumBlocks);
++			}
+ 			finalNumBlocks = i;
+ 			break;
+ 		}
