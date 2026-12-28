@@ -304,3 +304,9 @@ Draft PR #2233 (5af2f05595d on main c639abb951, 2026-12-26): with CACHE_DONT_LOC
   (29 min, 16-64 threads, two with a memory hog), 0 unexpected errors, 0 panics. Memory never got low during the loads, so only the self test ran the changed code. Marked ready.
 - 2026-12-27 #2305 pushed as fe50087d32: only a comment changed (why the MTRR count is set with the lock held at boot), asked for in review.
 - 2026-12-27 t511 (kernel builds, VM 110) and t512 (laptop: #2233 and #2305 on real hardware) queued.
+- 2026-12-27 t512 (laptop i7-7700HQ, 4 cores/8 threads, stock 4281 packages, stock restored after), kernels main c639abb951 + PR + test code, 0 panics:
+  #2233 b49e285581: self test 10 of 10 rounds without deadlock, 32000 areas 0 failed, 331292 clones and protection changes 0 failed, 3000 forks 0 bad, loads
+  of 7, 5 and 10 min (16, 64, 32 threads; the last with a memory hog) 0 unexpected errors. #2305 (code of fe50087d32, only a comment differs): with PAT and with
+  MTRRs (disable_pat, 10 MTRRs), 25600 clones 0 allocations with the memory type lock held, forced failures, forced deadlock cases: all pass.
+- 2026-12-27 left for #2305: DruSatori's point that the race for the arrays was only read, not run: t524 (x86_64) and t525 (32-bit) force it in a test kernel.
+  Left for both: final review of the current heads (running).
