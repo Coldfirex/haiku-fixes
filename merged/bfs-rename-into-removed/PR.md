@@ -29,5 +29,3 @@ The test moves a file into a removed directory that is still in use. Then, for 2
 | Blocks `checkfs` could free after it | 13561, 9609, 8729 | 18695, 20061, 24331 | 0 in all six runs |
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-https://claude.ai/code/session_01WbGmTTD39mAaXuRWPWRojm

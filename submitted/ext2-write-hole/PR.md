@@ -45,6 +45,4 @@ The table is from the version before the last push. Since then, the syslog messa
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
-https://claude.ai/code/session_01WbGmTTD39mAaXuRWPWRojm
-
 

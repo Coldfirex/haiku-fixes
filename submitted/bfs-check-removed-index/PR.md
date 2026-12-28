@@ -36,5 +36,3 @@ The test holds an index of each type (string, int32, int64, float, double, and t
 | Wrong controls | 0 | 0 |
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-https://claude.ai/code/session_01WbGmTTD39mAaXuRWPWRojm

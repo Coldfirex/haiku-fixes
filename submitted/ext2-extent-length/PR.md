@@ -39,5 +39,3 @@ The test sets the size of a file to 400 MB on a 1 GB volume with 4 KB blocks, wr
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
-https://claude.ai/code/session_01WbGmTTD39mAaXuRWPWRojm
-

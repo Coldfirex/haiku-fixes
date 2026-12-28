@@ -33,5 +33,3 @@ The test creates 5000 files on a new volume, mounts it again, and removes half o
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
-https://claude.ai/code/session_01WbGmTTD39mAaXuRWPWRojm
-

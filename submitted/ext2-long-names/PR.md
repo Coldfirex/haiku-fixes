@@ -37,5 +37,3 @@ All other tests of that build passed on both systems: 316 of 316 checks each. `e
 `main` without this change was not run with this test.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-https://claude.ai/code/session_01WbGmTTD39mAaXuRWPWRojm

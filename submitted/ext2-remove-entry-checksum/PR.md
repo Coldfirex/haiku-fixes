@@ -31,5 +31,3 @@ The test creates 600 files in each of two directories, removes all of them from 
 `main` (7be645aa65, x86_64) with other ext2 fixes, but without this one, had the same errors after 1500 files were removed from a directory.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-https://claude.ai/code/session_01WbGmTTD39mAaXuRWPWRojm

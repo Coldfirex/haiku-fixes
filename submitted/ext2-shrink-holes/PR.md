@@ -41,5 +41,3 @@ The tested build had this change and 15 other ext2 fixes in it, on `main` (7be64
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
-https://claude.ai/code/session_01WbGmTTD39mAaXuRWPWRojm
-

@@ -32,5 +32,3 @@ The test appends 4 KB to each of 20 files that have one block of data and end in
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
-https://claude.ai/code/session_01WbGmTTD39mAaXuRWPWRojm
-

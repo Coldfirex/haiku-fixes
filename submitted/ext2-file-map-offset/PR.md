@@ -35,5 +35,3 @@ The test writes 8192 bytes to each of 20 files, reads them, truncates each file 
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
-https://claude.ai/code/session_01WbGmTTD39mAaXuRWPWRojm
-

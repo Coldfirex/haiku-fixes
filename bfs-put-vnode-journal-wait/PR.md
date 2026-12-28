@@ -41,5 +41,3 @@ These runs used the version before the last push. That push only changed what ha
 Still to do before this is ready: a longer soak without the test-only change, a very large modified file on a slow disk while memory is short, and a run on the laptop.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-https://claude.ai/code/session_01WbGmTUA5qDJqu2ns2WLZnP

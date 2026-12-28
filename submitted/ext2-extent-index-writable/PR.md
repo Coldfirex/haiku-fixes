@@ -34,5 +34,3 @@ The test lets two files grow in turn by 1 KB each on a volume with 1 KB blocks, 
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
-https://claude.ai/code/session_01WbGmTTD39mAaXuRWPWRojm
-

@@ -42,5 +42,3 @@ The first file has 1000 blocks of data with a hole after each, in three blocks o
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
-https://claude.ai/code/session_01WbGmTTD39mAaXuRWPWRojm
-

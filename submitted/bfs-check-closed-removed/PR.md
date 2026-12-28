@@ -30,5 +30,3 @@ A test program deletes files, directories, attributes, and attribute directories
 | Closed before or after it, 48 controls | 0 wrong | 0 wrong |
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-https://claude.ai/code/session_01WbGmTTD39mAaXuRWPWRojm

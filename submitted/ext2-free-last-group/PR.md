@@ -31,5 +31,3 @@ The test removes a file of 20192 blocks on a volume with 1 KB blocks, made with 
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
-https://claude.ai/code/session_01WbGmTTD39mAaXuRWPWRojm
-
