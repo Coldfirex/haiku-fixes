@@ -66,3 +66,7 @@ images made again with an old name and leaves the check as it is. #1916 (open) c
 - The two x86_64 builds ran in separate sessions: the first attempt at the build without the fix stopped after an empty ssh answer.
 - CI on a4eb23e992: x86_gcc2h failed because LICENCE.sof could not be downloaded, not because of the change; the rest passed. Needs a new run.
 - To do: laptop run, /code-review, renkuos-pr-review, ponytail audit.
+
+## Laptop run (2026-12-27), result in the PR
+- XPS 15 9560, main 215231864f with #2249, #2271, #2272, #2273, #2287, #2351: all passed, no panics, `checkfs -c /boot` clean. No test-only change in the kernel and no run without the fixes,
+  so it only shows no harm. Left: the last reviews.

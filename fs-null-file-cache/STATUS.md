@@ -57,3 +57,7 @@ install took 5 s in the rerun, so a slow install is unlikely.
   Over all three runs per build with little memory: about a third fewer writes on average with the fix. Not explained by the code (on success only the order of one
   small allocation changes) and the readers slowed down too in the slowest rounds, but not ruled out. To settle it: swap the add-on within one boot, many rounds.
   One more refused write with the fix, cp gave no error on the second try, reason unknown. To do before ready: real hardware.
+
+## Laptop run (2026-12-27), result in the PR
+- XPS 15 9560, main 215231864f with #2249, #2271, #2272, #2273, #2287, #2351: all passed, no panics, `checkfs -c /boot` clean. No test-only change in the kernel and no run without the fixes,
+  so it only shows no harm. Left: the last reviews.

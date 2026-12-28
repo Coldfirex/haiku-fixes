@@ -127,3 +127,9 @@ One run per build, 40 rounds of about 1 min, then six 1.5 GB files written right
 - x86_gcc2h (jdn-109, bfs 81c342d8): without the fix frozen at the first shortage, same lock and same two threads. With it 2 of 2 runs finished: one shortage each, 142 and
   291 s, ended with OOM kills. checkfs -c /boot after all three: exit 0, 0 not allocated, 0 already set. Output: evidence/jdn-x86_64, evidence/jdn-x86_gcc2h.
 - Before ready: a very large modified file on a slow USB disk, and a laptop run (both need the user).
+
+## Laptop run (2026-12-27), result in PR #2249
+- XPS 15 9560, main 215231864f with #2249 (5977ed638d), #2271, #2272, #2273, #2287, #2351: files on /boot grown 399,804 times with 0 to 15 MB free, none failed; no freeze, no panic, checkfs clean.
+  No test-only change in the kernel and no run without the fix, so it only shows no harm.
+- A first laptop run the same day had the superseded branch bfs-put-vnode-journal-wait instead of the PR's commit. It says nothing about #2249 and is not used.
+- DruSatori (2026-12-27): code sound; wants the slow disk run and the hardware run. Left: large modified file on a slow disk with memory short; spawn/resume errors of the new thread checked like those of the vnode undertaker.

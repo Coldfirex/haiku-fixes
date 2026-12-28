@@ -15,3 +15,7 @@
 - To do: x86_gcc2h, real hardware (USB stick), a failing read.
 - x86_gcc2h (VM 109, 2026-12-27 02:46-03:13), same test: without the fix 3,584 bad prefetches in 514,563 calls, with it 0 in 491,351; all files right in both. The early end ran at least 256 times.
   To do: real hardware (USB stick, needs the user), a failing read.
+
+## Laptop run (2026-12-27), result in the PR
+- XPS 15 9560, main 215231864f with #2249, #2271, #2272, #2273, #2287, #2351: all passed, no panics, `checkfs -c /boot` clean. No test-only change in the kernel and no run without the fixes,
+  so it only shows no harm. Left: the last reviews.
