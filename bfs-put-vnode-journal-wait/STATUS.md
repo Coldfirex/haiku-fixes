@@ -149,3 +149,7 @@ memory is taken for 200 s. Order: without, with, with, without the fix; 3 rounds
 ## 2026-12-29: laptop went down, cause unknown, PR stays a draft
 x86_64 laptop, main bec45c8f90 with #2272, #2383, #2249, #2382, #2351, #2287, #1853 and a log line for tests. About 5 minutes into the ntfs low memory test (image file on the NVMe disk), it stopped answering on the
 network. Not known: which change, an older bug, or the disk. Next: the log and the kernel debugger output, when somebody is at the machine.
+
+## 2026-12-29: laptop crash was not this change; PR ready for review
+The panic was an old ntfs bug (SMAP violation in ntfs_attr_pwrite() when memory is low), reproduced on the unmodified nightly in a VM. More in IN-PROGRESS.md, branch ntfs-user-buffer-io.
+#2249 (5fbe0f4353) was marked ready and DruSatori asked to look again. 5fbe0f4353 only splits the check for spawn and resume errors compared with 5977ed638d, which ran on the laptop. dupcheck: no duplicate.

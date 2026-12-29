@@ -34,3 +34,6 @@ Threads write, replace, move, remove, read, and list the same files (evidence/st
 - The failed read doesn't go through the code changed here. While a thread waits for a busy node with the volume lock held (up to 10 s), others on the volume can run into the same limit. main holds the lock in the same places. Possible follow-up, not started.
 - The same kernel files that were loaded when the laptop stopped, on the VM: rounds 1 and low1 to low12, 52 passed, 1 failed (evidence/x86_64-low-memory-stress-laptop-build.txt). The failure is the same kind: one read returned "busy" after 11.6 s. No hang, no panic, so the laptop outage did not repeat there. Its cause is still not known.
 - Left: real hardware (see the laptop note above).
+
+## 2026-12-29: cause of the laptop crash found
+Not #2383 or #2272: an old ntfs bug (SMAP violation in ntfs_attr_pwrite() when memory is low), reproduced on the unmodified nightly in a VM. Fix: branch ntfs-user-buffer-io, see IN-PROGRESS.md. The low memory rounds on real hardware are repeated with that fix.

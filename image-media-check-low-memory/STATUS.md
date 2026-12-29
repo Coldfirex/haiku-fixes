@@ -92,3 +92,6 @@ images made again with an old name and leaves the check as it is. #1916 (open) c
 
 ## 2026-12-29: laptop run stopped, no result
 The x86_64 laptop went down about 5 minutes into the ntfs low memory test, with one test kernel that contains #2272, #2383, #2249, #2382, #2351, #2287, and #1853. Cause not known yet. The PR stays a draft until it is (more in bfs-put-vnode-journal-wait/STATUS.md).
+
+## 2026-12-29: cause of the laptop crash found
+An old ntfs bug (SMAP violation in ntfs_attr_pwrite() when memory is low), not this change. Reproduced on the unmodified nightly in a VM. Fix: branch ntfs-user-buffer-io, see IN-PROGRESS.md.

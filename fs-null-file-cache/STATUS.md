@@ -74,3 +74,6 @@ The x86_64 laptop went down about 5 minutes into the ntfs low memory test, with 
 
 ## 2026-12-29: Haiku took the second commit
 Haiku 66f5757a7f (2026-12-28, "Problem discovered via RenkuOS") allocates the cookie before the file is created, the same as our second commit. The first and third commit are not in Haiku. PR kept as it is; its text says so.
+
+## 2026-12-29: cause of the laptop crash found
+An old ntfs bug (SMAP violation in ntfs_attr_pwrite() when memory is low), not this change. Reproduced on the unmodified nightly in a VM. Fix: branch ntfs-user-buffer-io, see IN-PROGRESS.md.
