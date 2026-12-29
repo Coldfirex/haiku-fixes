@@ -1,0 +1,55 @@
+TEST ONLY: time the low resource handlers
+
+diff --git a/src/system/kernel/fs/vfs.cpp b/src/system/kernel/fs/vfs.cpp
+index 16477e02ac..5558059d51 100644
+--- a/src/system/kernel/fs/vfs.cpp
++++ b/src/system/kernel/fs/vfs.cpp
+@@ -1488,8 +1488,14 @@ free_unused_vnodes(int32 level, int32* _count = NULL)
+ 		nodeLocker.Unlock();
+ 		vnodesReadLocker.Unlock();
+ 
++		const uint32 testPages = vnode->cache != NULL ? vnode->cache->page_count : 0;
++		const bigtime_t testStart = system_time();
++		if (testPages > 20000)
++			dprintf("lrtest: writing back node %" B_PRIdINO " with %" B_PRIu32 " pages, level %" B_PRId32 "\n", vnode->id, testPages, level);
+ 		if (vnode->cache != NULL)
+ 			vnode->cache->WriteModified();
++		if (testPages > 20000)
++			dprintf("lrtest: written back after %" B_PRId64 " ms\n", (system_time() - testStart) / 1000);
+ 
+ 		dec_vnode_ref_count(vnode, true, false);
+ 			// this should free the vnode when it's still unused
+diff --git a/src/system/kernel/low_resource_manager.cpp b/src/system/kernel/low_resource_manager.cpp
+index ce3be76a38..2721f9e3a2 100644
+--- a/src/system/kernel/low_resource_manager.cpp
++++ b/src/system/kernel/low_resource_manager.cpp
+@@ -137,8 +137,11 @@ call_handlers(uint32 lowResources)
+ 		int32 resources = handler->resources & lowResources;
+ 		if (resources != 0) {
+ 			recursive_lock_unlock(&sLowResourceLock);
++			const bigtime_t testStart = system_time();
+ 			handler->function(handler->data, resources,
+ 				low_resource_state_no_update(resources));
++			if (system_time() - testStart > 1000000)
++				dprintf("lrtest: handler with priority %" B_PRId32 " (%p) took %" B_PRId64 " ms, level %" B_PRId32 "\n", handler->priority, (void*)handler->function, (system_time() - testStart) / 1000, low_resource_state(resources));
+ 			recursive_lock_lock(&sLowResourceLock);
+ 		}
+ 	}
+TEST ONLY: the page writer leaves very large files alone
+
+diff --git a/src/system/kernel/vm/vm_page_writer.cpp b/src/system/kernel/vm/vm_page_writer.cpp
+index a81bdaffc1..cb4a7e0c99 100644
+--- a/src/system/kernel/vm/vm_page_writer.cpp
++++ b/src/system/kernel/vm/vm_page_writer.cpp
+@@ -734,7 +734,11 @@ ModifiedPageQueue::_PageWriter()
+ 			// vnode writes the page or drops it. That can take as long as a
+ 			// file system lock is waited for, so such pages are counted (and
+ 			// their vnode is asked for once only in a row of them).
++			// TEST ONLY: leave a very large file to whoever frees its vnode
++			const bool testSkip = cache->type == CACHE_TYPE_VNODE
++				&& cache->page_count > 100000;
+ 			if (cache == unwritableCache
++				|| testSkip
+ 				|| cache->AcquireUnreferencedStoreRef() != B_OK) {
+ 				DEBUG_PAGE_ACCESS_END(page);
+ 				unwritableCache = cache;

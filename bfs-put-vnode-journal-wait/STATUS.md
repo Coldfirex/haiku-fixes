@@ -133,3 +133,14 @@ One run per build, 40 rounds of about 1 min, then six 1.5 GB files written right
   No test-only change in the kernel and no run without the fix, so it only shows no harm.
 - A first laptop run the same day had the superseded branch bfs-put-vnode-journal-wait instead of the PR's commit. It says nothing about #2249 and is not used.
 - DruSatori (2026-12-27): code sound; wants the slow disk run and the hardware run. Left: large modified file on a slow disk with memory short; spawn/resume errors of the new thread checked like those of the vnode undertaker.
+
+## 2026-12-28: very large modified file on a slow disk, x86_64 (evidence/slow-disk)
+Virtual disk limited to 5 MB/s of writes, after a burst at 200 MB/s. A 600 MB file is written and closed during the burst, so nearly all of it is still in memory. Then nearly all
+memory is taken for 200 s. Order: without, with, with, without the fix; 3 rounds each.
+- Test-only: the page writer leaves files above 100,000 pages alone. Otherwise it writes the file back first and the VFS never gets the case. An earlier run without that didn't reach
+  the case and is not used. A round only counts when the log shows the VFS writing back the file with all 153,600 pages; all 12 did.
+- Without: the VFS handler blocked the low resource manager for 94 to 102 s (6 of 6). With: it went on after 10 s (6 of 6), while the write went on for 92 to 98 s.
+- OOM kills 0, contents right, failed I/O 0, checkfs -c /boot exit 0 and 0 / 0 in all runs.
+- Not better with the fix: other commands (true, ls, mkdir, rmdir) waited up to 93 to 98 s in 5 of 6 rounds (16 s in one), without it 94 to 102 s. What they wait for is not known yet.
+- "CASE REACHED ... (N times)" in round 1 also counts the log lines of the boots before; it was once per round.
+- To do: x86_gcc2h.
