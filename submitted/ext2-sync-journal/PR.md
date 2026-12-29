@@ -19,10 +19,10 @@ One file created after a `sync`, followed by an unmount, is enough. `Sync()` als
 
 `Sync()` can now return an error where it was hidden before, and `fs_unmount()` stops if the sync fails, even for a forced unmount. So only the first failure in a row is returned. Two effects of this:
 
-- If the device of a volume is gone and there are unwritten changes, the first unmount fails with an error and the next one works.
+- If writing to the device fails and there are unwritten changes, the first unmount fails with an error and the next one works. This is different for a USB disk that is pulled: the system then tries to unmount the volume itself, once. If that attempt gets the error, the volume stays mounted, and every later unmount fails with "General system error". The unchanged system gets into the same state (see the tests).
 - Any `sync` that failed before uses up this one error. The unmount after it then reports success, even if it is not forced, although the last changes are lost. Only the syslog says so, with a line for each failure.
 
-The better solution is to return every error here, and to let `fs_unmount()` continue after a failed sync if the unmount is forced. That changes the VFS for all file systems and touches the same code as #1916, so it is left for a separate change after that one.
+The better solution is to return every error here, and to let `fs_unmount()` continue after a failed sync if the unmount is forced. In a test build with that change, 10 of 14 volumes of a pulled USB disk were unmounted and none got into this state; in the other 4 rounds `unmount` did not return, which also happens without that change. That changes the VFS for all file systems and touches the same code as #1916, so it is left for a separate change after that one.
 
 This change does not touch how the log is replayed.
 
@@ -36,7 +36,7 @@ Revert the commit. The format on disk does not change.
 
 ## How this was tested
 
-Change class: high-risk path (file system, write path). It needs two approvals, a run on real hardware and a stress run. **This is a draft:** it was tested on file system images, in VMs and on a laptop. The test with a USB disk that is pulled while mounted is still open.
+Change class: high-risk path (file system, write path). It needs two approvals, a run on real hardware and a stress run. **This is a draft:** it was tested on file system images and an emulated USB disk, in VMs, and on a laptop. The test with a real USB disk that is pulled while mounted is still open.
 
 "Unfixed" is the unchanged system hrev60072+4281. "Fixed" is `main` at 7be645aa65 with only this change. Both were run on x86_64 and x86_gcc2h, and the checksums of the loaded files were compared with the build before the tests. Unless noted, the images are three ext4 volumes of 64 MB with 1 KiB blocks and a 4 MB journal, with and without `flex_bg` and `metadata_csum`.
 
@@ -52,6 +52,20 @@ Change class: high-risk path (file system, write path). It needs two approvals, 
 In the second test, the syslog line about lost changes was there in all six rounds on each system, so the new code for a failed unmount did run.
 
 Run on real hardware (laptop, x86_64): the first test was repeated, all 27 checks were right, and `e2fsck -fn` was clean on the three images. The second test was repeated, too: all 31 checks were right. Stress run there: `stress-ng` with `filerace` (3 times), `dir`, `rename`, `metamix` and `hdd`, 60 seconds each, on an ext4 and an ext3 volume of 1 GiB: all 14 runs and all 42 checks of the volume passed, without a panic, and `e2fsck -fn` found no errors on either volume. The build was `main` (7be645aa65) with this change, the other open ext2 changes and fixes that are not submitted yet, so this change was not tested alone there. The checksums of the loaded files were compared with the build before the run. The volumes were image files on the laptop's internal drive.
+
+USB disk pulled while mounted: an emulated USB disk (QEMU) with one of two ext4 images was removed from the running VM, then plugged in again. There were seven rounds on each of the two systems: nothing to write; 120 new files, then an unmount; 120 new files, then a sync and an unmount; a forced unmount after the pull with 120 new files. The last three were done with and without `flex_bg`.
+
+| Result of the 14 rounds | Unfixed | Fixed |
+|---|---|---|
+| Kernel panic | 8 | 0 |
+| Volume could not be unmounted any more | 4 | 9 |
+| `unmount` did not return within 90 seconds | 2 | 2 |
+| Unmounted | 0 | 3 |
+| `e2fsck -fn` of the disk afterwards | errors in 4 of 4 | clean in 12 of 12 |
+
+The disk was only checked and plugged in again in rounds without a panic or a hanging `unmount`. In all of those, the files written before the last successful sync were intact. The 120 new files had not been synced before the disk was pulled, and were lost with both builds.
+
+More volumes stay mounted with this change because the unfixed system panicked in most of those rounds. The `unmount` that did not return was the round with nothing to write, on both systems and with both builds. Its cause is not known yet.
 
 Not tested: an external journal device.
 

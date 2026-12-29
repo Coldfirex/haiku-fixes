@@ -1,0 +1,264 @@
+--- ok-flex4-idle 14:09:34
+-rw-r--r-- 1 root root 67108864 Dec 29 14:09 img
+start image exit 0
+keep: 4012114088 325750
+PREP-OK
+files made: 0
+2026-12-29 20:08:28 KERN: usb hub 22: port 0: device removed
+2026-12-29 20:09:39 KERN: usb hub 37: port 2: device removed
+ALREADY UNMOUNTED by the system
+tries: 0
+RESULT ok-flex4-idle unmounted: got yes, expected yes: CORRECT
+RESULT ok-flex4-idle at most two tries: got 1, expected 1: CORRECT
+log lines about lost changes: 0
+2026-12-29 20:09:39 KERN: usb hub 37: port 2: device removed
+mounts:
+AFTER-OK
+== e2fsck before plugging in again (log not replayed)
+e2fsck 1.47.2 (1-Jan-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+img: 53/16384 files (0.0% non-contiguous), 9885/65536 blocks
+exit 0
+rc 0 after 1 s: mount -t ext2 /dev/disk/usb/1/0/raw /boot/home/e2p/again-ok-flex4-idle
+RESULT ok-flex4-idle mounted after plugging in again: got 0, expected 0: CORRECT
+RESULT ok-flex4-idle synced files: got 4012114088 325750, expected 4012114088 325750: CORRECT
+new files on the disk: 0
+rc 0 after 1 s: sync
+rc 0 after 1 s: unmount /boot/home/e2p/again-ok-flex4-idle
+RESULT ok-flex4-idle unmounted after plugging in again: got 0, expected 0: CORRECT
+AGAIN-OK
+== e2fsck at the end
+e2fsck 1.47.2 (1-Jan-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+img: 54/16384 files (0.0% non-contiguous), 9886/65536 blocks
+exit 0
+--- ok-flex4-direct 14:10:09
+-rw-r--r-- 1 root root 67108864 Dec 29 14:10 img
+start image exit 0
+keep: 4012114088 325750
+PREP-OK
+files made: 120
+2026-12-29 20:09:59 KERN: usb hub 37: port 3: device removed
+2026-12-29 20:10:26 KERN: usb hub 37: port 4: device removed
+still mounted after the pull
+files made at the end: 120
+HUNG: unmount /boot/home/e2p/mnt-ok-flex4-direct
+RESULT ok-flex4-direct unmount ended: got no, expected yes: WRONG
+DID NOT FINISH
+
+--- ok-flex4-sync 14:20:27
+-rw-r--r-- 1 root root 67108864 Dec 29 14:20 img
+start image exit 0
+keep: 4012114088 325750
+PREP-OK
+files made: 120
+2026-12-29 20:19:16 KERN: usb hub 22: port 0: device removed
+2026-12-29 20:20:43 KERN: usb hub 37: port 5: device removed
+still mounted after the pull
+files made at the end: 120
+rc 0 after 12 s: sync
+tries: 0
+RESULT ok-flex4-sync unmounted: got yes, expected yes: CORRECT
+RESULT ok-flex4-sync at most two tries: got 1, expected 1: CORRECT
+log lines about lost changes: 0
+2026-12-29 20:20:43 KERN: usb hub 37: port 5: device removed
+2026-12-29 20:21:00 KERN: ext2: Volume::Sync(): failed: Bad file descriptor
+2026-12-29 20:21:00 KERN: Media removed from /dev/disk/usb/0/0/raw
+mounts:
+AFTER-OK
+== e2fsck before plugging in again (log not replayed)
+e2fsck 1.47.2 (1-Jan-2025)
+Superblock needs_recovery flag is clear, but journal has data.
+Run journal anyway? no
+
+Clear journal? no
+
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+img: 53/16384 files (0.0% non-contiguous), 9885/65536 blocks
+exit 0
+rc 0 after 1 s: mount -t ext2 /dev/disk/usb/1/0/raw /boot/home/e2p/again-ok-flex4-sync
+RESULT ok-flex4-sync mounted after plugging in again: got 0, expected 0: CORRECT
+RESULT ok-flex4-sync synced files: got 4012114088 325750, expected 4012114088 325750: CORRECT
+new files on the disk: 0
+rc 0 after 1 s: sync
+rc 0 after 1 s: unmount /boot/home/e2p/again-ok-flex4-sync
+RESULT ok-flex4-sync unmounted after plugging in again: got 0, expected 0: CORRECT
+AGAIN-OK
+== e2fsck at the end
+e2fsck 1.47.2 (1-Jan-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+img: 54/16384 files (0.0% non-contiguous), 9886/65536 blocks
+exit 0
+--- ok-flex4-busy 14:21:26
+-rw-r--r-- 1 root root 67108864 Dec 29 14:21 img
+start image exit 0
+keep: 4012114088 325750
+PREP-OK
+files made: 120
+2026-12-29 20:21:15 KERN: usb hub 37: port 1: device removed
+2026-12-29 20:21:42 KERN: usb hub 37: port 2: device removed
+ALREADY UNMOUNTED by the system
+tries: 0
+RESULT ok-flex4-busy unmounted: got yes, expected yes: CORRECT
+RESULT ok-flex4-busy at most two tries: got 1, expected 1: CORRECT
+log lines about lost changes: 1
+2026-12-29 20:21:42 KERN: usb hub 37: port 2: device removed
+2026-12-29 20:21:42 KERN: ext2: Journal::_FlushLog(): Failed to write the transaction: I/O error
+2026-12-29 20:21:42 KERN: ext2: Volume::Sync(): failed: I/O error
+2026-12-29 20:21:42 KERN: ext2: Journal::_FlushLog(): Failed to write the transaction: I/O error
+2026-12-29 20:21:42 KERN: ext2: Journal::Uninit(): The last changes are lost!
+mounts:
+AFTER-OK
+== e2fsck before plugging in again (log not replayed)
+e2fsck 1.47.2 (1-Jan-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+img: 53/16384 files (0.0% non-contiguous), 9885/65536 blocks
+exit 0
+rc 0 after 1 s: mount -t ext2 /dev/disk/usb/3/0/raw /boot/home/e2p/again-ok-flex4-busy
+RESULT ok-flex4-busy mounted after plugging in again: got 0, expected 0: CORRECT
+RESULT ok-flex4-busy synced files: got 4012114088 325750, expected 4012114088 325750: CORRECT
+new files on the disk: 0
+rc 0 after 1 s: sync
+rc 0 after 1 s: unmount /boot/home/e2p/again-ok-flex4-busy
+RESULT ok-flex4-busy unmounted after plugging in again: got 0, expected 0: CORRECT
+AGAIN-OK
+== e2fsck at the end
+e2fsck 1.47.2 (1-Jan-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+img: 54/16384 files (0.0% non-contiguous), 9886/65536 blocks
+exit 0
+--- ok-noflex-direct 14:22:10
+-rw-r--r-- 1 root root 67108864 Dec 29 14:22 img
+start image exit 0
+keep: 4012114088 325750
+PREP-OK
+files made: 120
+2026-12-29 20:22:00 KERN: usb hub 37: port 3: device removed
+2026-12-29 20:22:25 KERN: usb hub 37: port 4: device removed
+ALREADY UNMOUNTED by the system
+files made at the end: 120
+tries: 0
+RESULT ok-noflex-direct unmounted: got yes, expected yes: CORRECT
+RESULT ok-noflex-direct at most two tries: got 1, expected 1: CORRECT
+log lines about lost changes: 1
+2026-12-29 20:22:25 KERN: usb hub 37: port 4: device removed
+2026-12-29 20:22:25 KERN: ext2: Journal::_FlushLog(): Failed to write the transaction: I/O error
+2026-12-29 20:22:25 KERN: ext2: Volume::Sync(): failed: I/O error
+2026-12-29 20:22:25 KERN: ext2: Journal::_FlushLog(): Failed to write the transaction: I/O error
+2026-12-29 20:22:25 KERN: ext2: Journal::Uninit(): The last changes are lost!
+mounts:
+AFTER-OK
+== e2fsck before plugging in again (log not replayed)
+e2fsck 1.47.2 (1-Jan-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+img: 53/16384 files (0.0% non-contiguous), 9885/65536 blocks
+exit 0
+rc 0 after 1 s: mount -t ext2 /dev/disk/usb/5/0/raw /boot/home/e2p/again-ok-noflex-direct
+RESULT ok-noflex-direct mounted after plugging in again: got 0, expected 0: CORRECT
+RESULT ok-noflex-direct synced files: got 4012114088 325750, expected 4012114088 325750: CORRECT
+new files on the disk: 0
+rc 0 after 1 s: sync
+rc 0 after 1 s: unmount /boot/home/e2p/again-ok-noflex-direct
+RESULT ok-noflex-direct unmounted after plugging in again: got 0, expected 0: CORRECT
+AGAIN-OK
+== e2fsck at the end
+e2fsck 1.47.2 (1-Jan-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+img: 54/16384 files (0.0% non-contiguous), 9886/65536 blocks
+exit 0
+--- ok-noflex-sync 14:22:57
+-rw-r--r-- 1 root root 67108864 Dec 29 14:22 img
+start image exit 0
+keep: 4012114088 325750
+PREP-OK
+files made: 120
+2026-12-29 20:22:46 KERN: usb hub 37: port 5: device removed
+2026-12-29 20:23:12 KERN: usb hub 37: port 1: device removed
+ALREADY UNMOUNTED by the system
+files made at the end: 120
+rc 0 after 1 s: sync
+tries: 0
+RESULT ok-noflex-sync unmounted: got yes, expected yes: CORRECT
+RESULT ok-noflex-sync at most two tries: got 1, expected 1: CORRECT
+log lines about lost changes: 1
+2026-12-29 20:23:12 KERN: usb hub 37: port 1: device removed
+2026-12-29 20:23:12 KERN: ext2: Journal::_FlushLog(): Failed to write the transaction: I/O error
+2026-12-29 20:23:12 KERN: ext2: Volume::Sync(): failed: I/O error
+2026-12-29 20:23:12 KERN: ext2: Journal::_FlushLog(): Failed to write the transaction: I/O error
+2026-12-29 20:23:12 KERN: ext2: Journal::Uninit(): The last changes are lost!
+mounts:
+AFTER-OK
+== e2fsck before plugging in again (log not replayed)
+e2fsck 1.47.2 (1-Jan-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+img: 53/16384 files (0.0% non-contiguous), 9885/65536 blocks
+exit 0
+rc 0 after 1 s: mount -t ext2 /dev/disk/usb/7/0/raw /boot/home/e2p/again-ok-noflex-sync
+RESULT ok-noflex-sync mounted after plugging in again: got 0, expected 0: CORRECT
+RESULT ok-noflex-sync synced files: got 4012114088 325750, expected 4012114088 325750: CORRECT
+new files on the disk: 0
+rc 0 after 1 s: sync
+rc 0 after 1 s: unmount /boot/home/e2p/again-ok-noflex-sync
+RESULT ok-noflex-sync unmounted after plugging in again: got 0, expected 0: CORRECT
+AGAIN-OK
+== e2fsck at the end
+e2fsck 1.47.2 (1-Jan-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+img: 54/16384 files (0.0% non-contiguous), 9886/65536 blocks
+exit 0
+--- ok-noflex-busy 14:23:44
+-rw-r--r-- 1 root root 67108864 Dec 29 14:23 img
+start image exit 0
+keep: 4012114088 325750
+PREP-OK
+files made: 120
+2026-12-29 20:23:33 KERN: usb hub 37: port 2: device removed
+2026-12-29 20:24:10 KERN: usb hub 37: port 3: device removed
+still mounted after the pull
+HUNG: unmount -f /boot/home/e2p/mnt-ok-noflex-busy
+RESULT ok-noflex-busy unmount ended: got no, expected yes: WRONG
+DID NOT FINISH
+
+PANIC lines: 0
+SUMMARY g: correct 25, wrong 2
+CKU2-END
