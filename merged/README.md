@@ -386,3 +386,4 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | vnode-table-no-wait | [2232](https://github.com/RenkuOS/Source/pull/2232) | `68ad8f57` | vfs: don't wait for memory to resize the vnode and mount tables |
 | bfs-rename-into-removed | [2281](https://github.com/RenkuOS/Source/pull/2281) | `0b41e8ca` | bfs: do not move a file into a removed directory |
 | intel-panel-real-refresh | [1945](https://github.com/RenkuOS/Source/pull/1945) | `e4da59ee` | intel_extreme: report the refresh rate a scaling panel really runs at |
+| h2generic-attach-checks | [2212](https://github.com/RenkuOS/Source/pull/2212) | `367bcdc3` | h2generic: check what an adapter describes before using it |
