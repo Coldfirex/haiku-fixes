@@ -98,6 +98,17 @@ FreeBSD (TBD; both share the same leading fields). Adds a struct + constant to h
   the login timed out (looked like a hung VM). Check whether 0.0.0.0 (and other unusable addresses) should
   be refused too, and why a lookup against it hangs instead of failing at once.
 
+## WiFi: cherry-pick Haiku's iaxwifi200 and net80211 updates (user request, 2026-12-29)
+Our iaxwifi200 is OpenBSD if_iwx.c 1.198 (2026-02-17), Haiku's is 1.230 (2026-09-19). idualwifi7260 is already current.
+- Haiku commits: ba3547aace (net80211), fedd18fec6 (iaxwifi200, needs symbols from ba3547aace), 9b8a2c8356
+  (PCI ID 0x4d40, needs both).
+- All three were in the weekly import #2365, closed unmerged by KevinAdams05 on 2026-12-28 without a comment. Ask there
+  whether the import comes back in another PR before starting, and check for a newer import PR.
+- Known from #2365: ieee80211_sae.c has no SPDX line, so the policy check fails until one (ISC) is added.
+- Open PRs #598 and #599 (michaelspanier, roaming) change the same net80211 functions: repeat their roaming checks.
+- net80211 is shared: test connect, roam and suspend on an iaxwifi200 card, plus one other OpenBSD WiFi card.
+- Keep the fix from branch wifi-rx-buffer-low-memory (see IN-PROGRESS.md): 1.230 still has that panic.
+
 ## Network: many long-lived connections at once, torrent-like load (user request, 2026-12-24)
 Not tested yet. Our network tests so far are either many short connections (tcpchurn, listenstress,
 stress-ng sock/sockmany) or a few fast streams (iperf3), almost all over loopback. A torrent client
