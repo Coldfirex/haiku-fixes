@@ -1,0 +1,34 @@
+diff --git a/src/system/kernel/vm/vm.cpp b/src/system/kernel/vm/vm.cpp
+index 4118c7f2bd..283a00b5fb 100644
+--- a/src/system/kernel/vm/vm.cpp
++++ b/src/system/kernel/vm/vm.cpp
+@@ -4518,6 +4518,29 @@ vm_soft_fault(VMAddressSpace* addressSpace, addr_t originalAddress,
+ 		"isWrite %d, isUser %d\n", thread_get_current_thread_id(),
+ 		originalAddress, isWrite, isUser));
+ 
++	// TEST ONLY: a program named elffail-<n> gets no memory for its fault n
++	if (IS_USER_ADDRESS(originalAddress)) {
++		Thread* testThread = thread_get_current_thread();
++		if (testThread != NULL
++			&& strncmp(testThread->name, "elffail-", 8) == 0) {
++			static thread_id sTestThread = -1;
++			static int32 sTestCount = 0;
++			if (sTestThread != testThread->id) {
++				sTestThread = testThread->id;
++				sTestCount = 0;
++			}
++			int32 count = ++sTestCount;
++			int32 wanted = atoi(testThread->name + 8);
++			if (count == wanted || (wanted == 0 && count <= 200)) {
++				dprintf("ELFTEST %s fault %" B_PRId32 " address %#" B_PRIxADDR
++					" write %d user %d wire %d\n", testThread->name, count,
++					originalAddress, isWrite, isUser, wirePage != NULL);
++			}
++			if (count == wanted)
++				return B_NO_MEMORY;
++		}
++	}
++
+ 	PageFaultContext context(addressSpace, isWrite);
+ 
+ 	addr_t address = ROUNDDOWN(originalAddress, B_PAGE_SIZE);

@@ -1,0 +1,32 @@
+ELFTEST elffail-2 fault 2 address 0x218ef2bd000 write 1 user 0 wire 0
+vm_page_fault: vm_soft_fault returned error 'Out of memory' on fault at 0x218ef2bdd80, ip 0xffffffff801a56e0, write 1, kernel, exec 0, thread 480
+PANIC: vm_page_fault: unhandled page fault in kernel space at 0x218ef2bdd80, ip 0xffffffff801a56e0
+
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 480 "elffail-2" running on CPU 0
+stack trace for thread 480 "elffail-2"
+    kernel stack: 0xffffffff88f4a000 to 0xffffffff88f4f000
+      user stack: 0x00007fcb37b1e000 to 0x00007fcb3bb1e000
+frame                       caller             <image>:function + offset
+ 0 ffffffff88f4e5b0 (+  32) ffffffff80178c7b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff88f4e600 (+  80) ffffffff800c2490   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff88f4e660 (+  96) ffffffff800c3d19   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff88f4e6c0 (+  96) ffffffff800c40a6   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff88f4e7b0 (+ 240) ffffffff800c4494   <kernel_x86_64> panic + 0xb4
+ 5 ffffffff88f4e8a0 (+ 240) ffffffff80159af8   <kernel_x86_64> vm_page_fault(unsigned long, unsigned long, bool, bool, bool, unsigned long*) + 0x2a8
+ 6 ffffffff88f4e8f0 (+  80) ffffffff8018960e   <kernel_x86_64> x86_page_fault_exception + 0x13e
+ 7 ffffffff88f4ec58 (+ 872) ffffffff8017a953   <kernel_x86_64> intr_bottom + 0x80
+kernel iframe at 0xffffffff88f4ec58 (end = 0xffffffff88f4ed20)
+ rax 0x218ef2bdd80         rbx 0xffffffff8215c7b8    rcx 0x280
+ rdx 0x218ef2bdd80         rsi 0x218ef2be000         rdi 0xa
+ rbp 0xffffffff88f4ef00     r8 0x218ef2bdd80          r9 0x218ef2bdff0
+ r10 0xd80                 r11 0x1000                r12 0x218ef2bd000
+ r13 0x1                   r14 0x1                   r15 0xffffffff8ba16e08
+ rip 0xffffffff801a56e0    rsp 0xffffffff88f4ed28 rflags 0x10206
+ vector: 0xe, error code: 0x2
+ 8 ffffffff88f4ef00 (+ 680) ffffffff801a56e0   <kernel_x86_64> memset + 0x120
+ 9 ffffffff88f4ef80 (+ 128) ffffffff80087892   <kernel_x86_64> team_create_thread_start(void*) + 0x3a2
+10 ffffffff88f4efa0 (+  32) ffffffff800990d8   <kernel_x86_64> common_thread_entry(void*) + 0x38
+11 0000000000000000 (+   0) ffffffff88f4efb0   
+kdebug> 

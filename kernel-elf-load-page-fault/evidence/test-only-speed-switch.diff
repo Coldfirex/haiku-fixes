@@ -1,0 +1,18 @@
+diff --git a/src/system/kernel/elf.cpp b/src/system/kernel/elf.cpp
+index 36466f9c40..2ef0c09c46 100644
+--- a/src/system/kernel/elf.cpp
++++ b/src/system/kernel/elf.cpp
+@@ -2240,7 +2240,12 @@ elf_load_user_image(const char *path, Team *team, uint32 flags, addr_t *entry)
+ 
+ 	// The segments are accessed directly here. A page that can't be loaded
+ 	// (because there is no memory left, for example) must only be an error.
+-	if (!user_access([=, &status] {
++	// TEST ONLY: the old way for a program named elfold
++	if (strcmp(thread_get_current_thread()->name, "elfold") == 0) {
++		status = elf_parse_dynamic_section(image);
++		if (status == B_OK)
++			status = elf_relocate(image, image);
++	} else if (!user_access([=, &status] {
+ 			status = elf_parse_dynamic_section(image);
+ 			if (status == B_OK)
+ 				status = elf_relocate(image, image);

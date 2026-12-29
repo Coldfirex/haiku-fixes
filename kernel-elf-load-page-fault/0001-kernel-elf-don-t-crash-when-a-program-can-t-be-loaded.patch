@@ -1,0 +1,68 @@
+From 41552a906613cff48f33dcbfc19e76bd343c4ae2 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 28 Dec 2026 16:35:38 -0600
+Subject: [PATCH] kernel/elf: don't crash when a program can't be loaded
+
+elf_load_user_image() maps the runtime_loader into the new program and
+then clears its bss, reads its dynamic section and relocates it with plain
+memory accesses. When one of these pages could not be loaded, because
+there was no memory left or the file could not be read, that was an
+unhandled page fault in the kernel, and the kernel panicked. It should
+only have failed to start the program.
+
+Do these accesses with user_memset() and user_access(), which return an
+error in that case.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/elf.cpp | 19 +++++++++++++------
+ 1 file changed, 13 insertions(+), 6 deletions(-)
+
+diff --git a/src/system/kernel/elf.cpp b/src/system/kernel/elf.cpp
+index f3a431c63b..36466f9c40 100644
+--- a/src/system/kernel/elf.cpp
++++ b/src/system/kernel/elf.cpp
+@@ -46,6 +46,7 @@
+ 
+ #include <arch/cpu.h>
+ #include <arch/elf.h>
++#include <arch/generic/user_memory.h>
+ #include <elf_priv.h>
+ #include <boot/elf.h>
+ 
+@@ -2196,7 +2197,9 @@ elf_load_user_image(const char *path, Team *team, uint32 flags, addr_t *entry)
+ 			// at least parts of it are the bss and have to be zeroed)
+ 			addr_t start = (addr_t)regionAddress + fileEnd;
+ 			size_t amount = memUpperBound - fileEnd;
+-			memset((void *)start, 0, amount);
++			status = user_memset((void *)start, 0, amount);
++			if (status != B_OK)
++				return status;
+ 		} else {
+ 			// assume ro/text segment
+ 			snprintf(regionName, B_OS_NAME_LENGTH, "%s_seg%drx", baseName, i);
+@@ -2235,11 +2238,15 @@ elf_load_user_image(const char *path, Team *team, uint32 flags, addr_t *entry)
+ 	// modify the dynamic ptr by the delta of the regions
+ 	image->dynamic_section += image->text_region.delta;
+ 
+-	status = elf_parse_dynamic_section(image);
+-	if (status != B_OK)
+-		return status;
+-
+-	status = elf_relocate(image, image);
++	// The segments are accessed directly here. A page that can't be loaded
++	// (because there is no memory left, for example) must only be an error.
++	if (!user_access([=, &status] {
++			status = elf_parse_dynamic_section(image);
++			if (status == B_OK)
++				status = elf_relocate(image, image);
++		})) {
++		return B_BAD_ADDRESS;
++	}
+ 	if (status != B_OK)
+ 		return status;
+ 
+-- 
+2.56.1.windows.2
+
