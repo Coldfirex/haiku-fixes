@@ -81,10 +81,11 @@ images made again with an old name and leaves the check as it is. #1916 (open) c
 ## Current version ea3046699b (2026-12-28 and 29, evidence/v4-*), 215231864f with and without the fix
 - The tested code differs from ea3046699b only in one comment. Versions since 1e915f2dd6: dfc51ba566 (a deleted image can be unregistered by its name), 728456309c (only by a full path), ea3046699b (comment).
 - The test script counts an error in the GONE case as a failure now, and has a new case REL (a relative name that only fits from the kernel's current directory). It fails on the older versions, on both
-  architectures: a4eb23e992 fails GONE, dfc51ba566 fails REL (evidence/v4-older-version-*). ea3046699b passes both.
+  architectures: 1e915f2dd6 fails GONE, dfc51ba566 fails REL (evidence/v4-older-version-*). ea3046699b passes both.
 - x86_64, 14 rounds with almost no free memory: unmounted by force in 4 without the fix, in none with it. With the fix, the old check would have failed 2 times for lack of memory.
 - x86_gcc2h: in none of the 14 rounds with either build, so there the low memory rounds only show that the fix does no harm.
 - The first x86_64 low memory run with the fix ended in a kernel panic in the program loader. That is a separate bug (#2382, see kernel-elf-load-page-fault).
   The runs with the fix, and the x86_gcc2h run without it, had #2382 in them. The x86_64 run without the fix did not.
 - Code review of the changes: no blockers.
 - To do: the laptop with the current version.
+- Without the fix, the renamed image was damaged in the x86_gcc2h run when a new image got its old name, and not in the x86_64 run.
