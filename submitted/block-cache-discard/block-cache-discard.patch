@@ -1,0 +1,602 @@
+From 7a9f18ed8085bf859b19c93842bb07766db79590 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 29 Dec 2026 05:40:05 -0600
+Subject: [PATCH 1/2] block_cache: count the blocks of detached transactions
+ correctly
+
+When a sub transaction was detached, the counters of the transaction
+were used as they were. They could be wrong: a block that was discarded,
+and then used again, was counted for both transactions. As the count of
+the old one never reached zero, it was never reported as written, and
+its space in the log was never freed. A block that was changed and
+discarded in the sub transaction was counted for the new transaction,
+and missing in the old one.
+
+Blocks that were empty before the transaction have no original data. If
+they were changed in the sub transaction only, they were lost for the
+new transaction, and an ASSERT() failed if they were changed in the main
+transaction.
+
+Look at where the block has been changed instead, and count the blocks
+that really go to each transaction.
+
+A transaction that had no blocks left when it was detached or ended was
+never reported as written, either, and stayed in the cache until the
+volume was unmounted. Report it as written at once, and delete it.
+
+This does not change that a block that was changed in the main
+transaction, and discarded in the sub transaction, is never written: if
+the system crashes before the sub transaction is in the log, this change
+can be lost.
+
+Also do not leak the listener if there is no hook.
+
+air/OS has fixed the counts, and the transaction without blocks, in its
+commit 636cf4a76034 as part of a larger change.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/cache/block_cache.cpp       |  48 ++++--
+ .../system/kernel/cache/block_cache_test.cpp  | 144 ++++++++++++++++++
+ 2 files changed, 182 insertions(+), 10 deletions(-)
+
+diff --git a/src/system/kernel/cache/block_cache.cpp b/src/system/kernel/cache/block_cache.cpp
+index c2f29c7a932..90eb9976a14 100644
+--- a/src/system/kernel/cache/block_cache.cpp
++++ b/src/system/kernel/cache/block_cache.cpp
+@@ -3281,6 +3281,14 @@ cache_end_transaction(void* _cache, int32 id,
+ 	}
+ 
+ 	transaction->open = false;
++
++	if (transaction->num_blocks == 0) {
++		// There is nothing to write
++		notify_transaction_listeners(cache, transaction, TRANSACTION_WRITTEN);
++		cache->transaction_hash.Remove(transaction);
++		delete_transaction(cache, transaction);
++	}
++
+ 	return B_OK;
+ }
+ 
+@@ -3370,12 +3378,18 @@ cache_detach_sub_transaction(void* _cache, int32 id,
+ 
+ 	notify_transaction_listeners(cache, transaction, TRANSACTION_ENDED);
+ 
+-	if (add_transaction_listener(cache, transaction, TRANSACTION_WRITTEN, hook,
+-			data) != B_OK) {
++	if (hook != NULL
++		&& add_transaction_listener(cache, transaction, TRANSACTION_WRITTEN,
++			hook, data) != B_OK) {
+ 		delete newTransaction;
+ 		return B_NO_MEMORY;
+ 	}
+ 
++	// Count the blocks here, since main_num_blocks and sub_num_blocks can also
++	// include discarded blocks, and blocks that were used again after that.
++	int32 mainBlocks = 0;
++	int32 subBlocks = 0;
++
+ 	cached_block* last = NULL;
+ 	cached_block* next;
+ 	for (cached_block* block = transaction->first_block; block != NULL;
+@@ -3385,17 +3399,19 @@ cache_detach_sub_transaction(void* _cache, int32 id,
+ 
+ 		if (block->discard) {
+ 			cache->DiscardBlock(block);
+-			transaction->main_num_blocks--;
+ 			continue;
+ 		}
+ 
++		bool changedInSub = block->parent_data != block->current_data;
++
+ 		if (block->parent_data != NULL) {
+ 			// The block changed in the parent - free the original data, since
+-			// they will be replaced by what is in current.
+-			ASSERT(block->original_data != NULL);
+-			cache->Free(block->original_data);
++			// they will be replaced by what is in current. There are none if
++			// the block was empty.
++			if (block->original_data != NULL)
++				cache->Free(block->original_data);
+ 
+-			if (block->parent_data != block->current_data) {
++			if (changedInSub) {
+ 				// The block had been changed in both transactions
+ 				block->original_data = block->parent_data;
+ 			} else {
+@@ -3407,12 +3423,14 @@ cache_detach_sub_transaction(void* _cache, int32 id,
+ 			// move the block to the previous transaction list
+ 			transaction->blocks.Add(block);
+ 			block->previous_transaction = transaction;
++			mainBlocks++;
+ 		}
+ 
+-		if (block->original_data != NULL) {
++		if (changedInSub) {
+ 			// This block had been changed in the current sub transaction,
+ 			// we need to move this block over to the new transaction.
+ 			ASSERT(block->parent_data == NULL);
++			subBlocks++;
+ 
+ 			if (last == NULL)
+ 				newTransaction->first_block = block;
+@@ -3427,16 +3445,26 @@ cache_detach_sub_transaction(void* _cache, int32 id,
+ 		block->transaction_next = NULL;
+ 	}
+ 
+-	newTransaction->num_blocks = transaction->sub_num_blocks;
++	newTransaction->num_blocks = subBlocks;
+ 
+ 	transaction->open = false;
+ 	transaction->has_sub_transaction = false;
+-	transaction->num_blocks = transaction->main_num_blocks;
++	transaction->num_blocks = mainBlocks;
++	transaction->main_num_blocks = mainBlocks;
+ 	transaction->sub_num_blocks = 0;
+ 
+ 	cache->transaction_hash.Insert(newTransaction);
+ 	cache->last_transaction = newTransaction;
+ 
++	if (mainBlocks == 0) {
++		// All blocks have been discarded, there is nothing left to write.
++		// If the sub transaction discarded them, and the system crashes before
++		// it is in the log, all changes of this transaction are lost.
++		notify_transaction_listeners(cache, transaction, TRANSACTION_WRITTEN);
++		cache->transaction_hash.Remove(transaction);
++		delete_transaction(cache, transaction);
++	}
++
+ 	return newTransaction->id;
+ }
+ 
+diff --git a/src/tests/system/kernel/cache/block_cache_test.cpp b/src/tests/system/kernel/cache/block_cache_test.cpp
+index e4cb818aaea..3697595c342 100644
+--- a/src/tests/system/kernel/cache/block_cache_test.cpp
++++ b/src/tests/system/kernel/cache/block_cache_test.cpp
+@@ -278,6 +278,7 @@ stop_test(void)
+ 
+ //	dump_cache();
+ 	block_cache_delete(gCache, true);
++	gCache = NULL;
+ }
+ 
+ 
+@@ -675,6 +676,148 @@ test_block_cache_discard()
+ }
+ 
+ 
++bool
++transaction_exists(int32 id)
++{
++	WriteLocker locker(&gCache->lock);
++	return lookup_transaction(gCache, id) != NULL;
++}
++
++
++void
++count_written(int32 id, int32 event, void* data)
++{
++	if (event == TRANSACTION_WRITTEN)
++		(*(int32*)data)++;
++}
++
++
++void
++change_block(int32 id, int32 index, int32 value, bool empty)
++{
++	gBlocks[index].present = true;
++	gBlocks[index].read = !empty;
++	gBlocks[index].write = true;
++	gBlocks[index].current |= value;
++
++	void* block;
++	if (empty) {
++		block = block_cache_get_empty(gCache, index, id);
++		reset_block(block, index);
++	} else
++		block = block_cache_get_writable(gCache, index, id);
++	or_block(block, value);
++	block_cache_put(gCache, index);
++}
++
++
++/*!	Detaches the sub transaction, and makes sure that both transactions have the
++	right number of blocks, and are gone when their blocks have been written.
++*/
++void
++detach_and_finish(int32 id, int32 mainBlocks, int32 subBlocks)
++{
++	int32 newID = cache_detach_sub_transaction(gCache, id, NULL, NULL);
++	TEST_TRANSACTION(id, mainBlocks, mainBlocks, 0);
++	TEST_TRANSACTION(newID, subBlocks, 0, 0);
++
++	cache_end_transaction(gCache, newID, NULL, NULL);
++	cache_sync_transaction(gCache, newID);
++	TEST_ASSERT(!transaction_exists(id));
++	TEST_ASSERT(!transaction_exists(newID));
++}
++
++
++void
++test_detach_sub_transaction()
++{
++	start_test("Detach sub, empty block in main");
++
++	int32 id = cache_start_transaction(gCache);
++	change_block(id, 1, BLOCK_CHANGED_IN_MAIN, false);
++	change_block(id, 2, BLOCK_CHANGED_IN_MAIN, true);
++	cache_start_sub_transaction(gCache, id);
++	change_block(id, 0, BLOCK_CHANGED_IN_SUB, false);
++	detach_and_finish(id, 2, 1);
++
++	start_test("Detach sub, empty block in main, changed in sub");
++
++	id = cache_start_transaction(gCache);
++	change_block(id, 1, BLOCK_CHANGED_IN_MAIN, false);
++	change_block(id, 2, BLOCK_CHANGED_IN_MAIN, true);
++	cache_start_sub_transaction(gCache, id);
++	change_block(id, 2, BLOCK_CHANGED_IN_SUB, false);
++	detach_and_finish(id, 2, 1);
++
++	start_test("Detach sub, empty block in sub");
++
++	id = cache_start_transaction(gCache);
++	change_block(id, 1, BLOCK_CHANGED_IN_MAIN, false);
++	cache_start_sub_transaction(gCache, id);
++	change_block(id, 0, BLOCK_CHANGED_IN_SUB, false);
++	change_block(id, 2, BLOCK_CHANGED_IN_SUB, true);
++	detach_and_finish(id, 1, 2);
++
++	start_test("Detach sub, block changed and discarded in sub");
++
++	id = cache_start_transaction(gCache);
++	change_block(id, 1, BLOCK_CHANGED_IN_MAIN, false);
++	cache_start_sub_transaction(gCache, id);
++	change_block(id, 0, BLOCK_CHANGED_IN_SUB, false);
++	change_block(id, 2, BLOCK_CHANGED_IN_SUB, false);
++	block_cache_discard(gCache, 2, 1);
++	gBlocks[2].present = false;
++	gBlocks[2].write = false;
++	detach_and_finish(id, 1, 1);
++
++	start_test("Detach sub, block discarded in main, changed in sub");
++
++	id = cache_start_transaction(gCache);
++	change_block(id, 1, BLOCK_CHANGED_IN_MAIN, false);
++	change_block(id, 2, BLOCK_CHANGED_IN_MAIN, false);
++	cache_start_sub_transaction(gCache, id);
++	block_cache_discard(gCache, 2, 1);
++	gBlocks[2].current &= ~BLOCK_CHANGED_IN_MAIN;
++	cache_start_sub_transaction(gCache, id);
++	change_block(id, 2, BLOCK_CHANGED_IN_SUB, false);
++	detach_and_finish(id, 1, 1);
++
++	start_test("End transaction, all blocks discarded");
++
++	id = cache_start_transaction(gCache);
++	change_block(id, 1, BLOCK_CHANGED_IN_MAIN, false);
++	block_cache_discard(gCache, 1, 1);
++	gBlocks[1].present = false;
++	gBlocks[1].write = false;
++	int32 ended = 0;
++	cache_end_transaction(gCache, id, &count_written, &ended);
++	TEST_ASSERT(!transaction_exists(id));
++	cache_sync_transaction(gCache, id);
++	TEST_ASSERT(ended == 1);
++
++	start_test("Detach sub, all blocks of main discarded");
++
++	id = cache_start_transaction(gCache);
++	change_block(id, 1, BLOCK_CHANGED_IN_MAIN, false);
++	cache_start_sub_transaction(gCache, id);
++	change_block(id, 0, BLOCK_CHANGED_IN_SUB, false);
++	block_cache_discard(gCache, 1, 1);
++	gBlocks[1].present = false;
++	gBlocks[1].write = false;
++	int32 written = 0;
++	int32 newID = cache_detach_sub_transaction(gCache, id, &count_written,
++		&written);
++	TEST_ASSERT(!transaction_exists(id));
++	TEST_TRANSACTION(newID, 1, 0, 0);
++	cache_end_transaction(gCache, newID, NULL, NULL);
++	cache_sync_transaction(gCache, newID);
++	TEST_ASSERT(!transaction_exists(newID));
++	TEST_ASSERT(written == 1);
++
++	stop_test();
++}
++
++
+ // #pragma mark -
+ 
+ 
+@@ -688,5 +831,6 @@ main(int argc, char** argv)
+ 	test_abort_transaction();
+ 	test_abort_sub_transaction();
+ 	test_block_cache_discard();
++	test_detach_sub_transaction();
+ 	return 0;
+ }
+-- 
+2.56.1.windows.2
+
+
+From d9966e0a84f5678b4f7da1a9b1ee3e5da89043df Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 29 Dec 2026 06:48:50 -0600
+Subject: [PATCH 2/2] block_cache: return an error if a block cannot be
+ discarded
+
+block_cache_discard() writes blocks that are still part of a previous
+transaction first, but ignored errors. A block that could not be written
+kept its previous transaction, and the ASSERT for it panicked. BFS calls
+this function when it allocates blocks, so an error for a single write
+could stop the system.
+
+The kernel also panicked if a block had been changed in the current sub
+transaction, and in its parent. This can happen if the block bitmap of a
+volume is damaged, and a block that is still used is allocated again.
+
+Return an error in both cases, so that the file system can abort the
+transaction, and let BFS do so. A block that could not be written stays
+in its previous transaction, and in the log, and is written later.
+
+The cache is unlocked during the write. If it fails, another thread may
+try to write the block, too: wait for it before looking at the block.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ headers/os/drivers/fs_cache.h                 |  2 +-
+ headers/private/fs_shell/fssh_fs_cache.h      |  2 +-
+ .../file_systems/bfs/BlockAllocator.cpp       |  6 ++-
+ src/system/kernel/cache/block_cache.cpp       | 39 +++++++++++----
+ .../system/kernel/cache/block_cache_test.cpp  | 47 +++++++++++++++++++
+ src/tools/fs_shell/block_cache.cpp            | 17 +++++--
+ 6 files changed, 95 insertions(+), 18 deletions(-)
+
+diff --git a/headers/os/drivers/fs_cache.h b/headers/os/drivers/fs_cache.h
+index 1347d22d28a..1a5734a0d0e 100644
+--- a/headers/os/drivers/fs_cache.h
++++ b/headers/os/drivers/fs_cache.h
+@@ -63,7 +63,7 @@ extern status_t block_cache_set_num_blocks(void *cache, off_t numBlocks);
+ extern status_t block_cache_sync(void *cache);
+ extern status_t block_cache_sync_etc(void *cache, off_t blockNumber,
+ 					size_t numBlocks);
+-extern void block_cache_discard(void *cache, off_t blockNumber,
++extern status_t block_cache_discard(void *cache, off_t blockNumber,
+ 					size_t numBlocks);
+ extern status_t block_cache_make_writable(void *cache, off_t blockNumber,
+ 					int32 transaction);
+diff --git a/headers/private/fs_shell/fssh_fs_cache.h b/headers/private/fs_shell/fssh_fs_cache.h
+index 240c66706f6..093c69182e9 100644
+--- a/headers/private/fs_shell/fssh_fs_cache.h
++++ b/headers/private/fs_shell/fssh_fs_cache.h
+@@ -74,7 +74,7 @@ extern fssh_status_t	fssh_block_cache_set_num_blocks(void *_cache,
+ extern fssh_status_t	fssh_block_cache_sync(void *_cache);
+ extern fssh_status_t	fssh_block_cache_sync_etc(void *_cache,
+ 							fssh_off_t blockNumber, fssh_size_t numBlocks);
+-extern void				fssh_block_cache_discard(void *_cache,
++extern fssh_status_t	fssh_block_cache_discard(void *_cache,
+ 							fssh_off_t blockNumber, fssh_size_t numBlocks);
+ extern fssh_status_t	fssh_block_cache_make_writable(void *_cache,
+ 							fssh_off_t blockNumber, int32_t transaction);
+diff --git a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
+index 12c7c859011..68125d352a5 100644
+--- a/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/BlockAllocator.cpp
+@@ -1287,8 +1287,10 @@ BlockAllocator::_AllocateBlocks(Transaction& transaction, int32 groupIndex,
+ 
+ 	// We need to flush any remaining blocks in the new allocation to make sure
+ 	// they won't interfere with the file cache.
+-	block_cache_discard(fVolume->BlockCache(), fVolume->ToBlock(run),
+-		run.Length());
++	status_t status = block_cache_discard(fVolume->BlockCache(),
++		fVolume->ToBlock(run), run.Length());
++	if (status != B_OK)
++		RETURN_ERROR(status);
+ 
+ 	T(Allocate(run));
+ 	return B_OK;
+diff --git a/src/system/kernel/cache/block_cache.cpp b/src/system/kernel/cache/block_cache.cpp
+index 90eb9976a14..95fb4683788 100644
+--- a/src/system/kernel/cache/block_cache.cpp
++++ b/src/system/kernel/cache/block_cache.cpp
+@@ -3924,8 +3924,13 @@ block_cache_sync_etc(void* _cache, off_t blockNumber, size_t numBlocks)
+ 	You have to call this function when you no longer use a block, ie. when it
+ 	might be reclaimed by the file cache in order to make sure they won't
+ 	interfere.
++	Returns B_IO_ERROR if a block still belongs to a previous transaction, and
++	could not be written. Returns B_BAD_DATA if a block has been changed in the
++	current sub transaction and in its parent. This usually means that the block
++	is still in use, and the volume damaged.
++	In both cases, the caller must abort the transaction.
+ */
+-void
++status_t
+ block_cache_discard(void* _cache, off_t blockNumber, size_t numBlocks)
+ {
+ 	// TODO: this could be a nice place to issue the ATA trim command
+@@ -3933,18 +3938,31 @@ block_cache_discard(void* _cache, off_t blockNumber, size_t numBlocks)
+ 	TransactionLocker locker(cache);
+ 
+ 	BlockWriter writer(cache);
++	bool check = false;
+ 
+-	for (size_t i = 0; i < numBlocks; i++, blockNumber++) {
+-		cached_block* block = cache->hash.Lookup(blockNumber);
+-		if (block != NULL && block->previous_transaction != NULL)
++	for (size_t i = 0; i < numBlocks; i++) {
++		cached_block* block = cache->hash.Lookup(blockNumber + i);
++		if (block != NULL && block->previous_transaction != NULL) {
+ 			writer.Add(block);
++			check = true;
++		}
+ 	}
+ 
+ 	writer.Write();
+-		// TODO: this can fail, too!
+ 
+-	blockNumber -= numBlocks;
+-		// reset blockNumber to its original value
++	// Make sure that all blocks have been written before changing any of them.
++	// If the transaction is aborted later, the previous contents are needed.
++	for (size_t i = 0; check && i < numBlocks; i++) {
++		cached_block* block = cache->hash.Lookup(blockNumber + i);
++		if (block != NULL && block->busy_writing) {
++			// The cache was unlocked during the write, and another thread is
++			// writing this block now. No block is busy when this returns.
++			wait_for_busy_writing_blocks(cache);
++			block = cache->hash.Lookup(blockNumber + i);
++		}
++		if (block != NULL && block->previous_transaction != NULL)
++			return B_IO_ERROR;
++	}
+ 
+ 	for (size_t i = 0; i < numBlocks; i++, blockNumber++) {
+ 		cached_block* block = cache->hash.Lookup(blockNumber);
+@@ -3960,14 +3978,17 @@ block_cache_discard(void* _cache, off_t blockNumber, size_t numBlocks)
+ 		} else {
+ 			if (block->transaction != NULL && block->parent_data != NULL
+ 				&& block->parent_data != block->current_data) {
+-				panic("Discarded block %" B_PRIdOFF " has already been changed in this "
+-					"transaction!", blockNumber);
++				TRACE_ALWAYS("block_cache_discard(): block %" B_PRIdOFF " has "
++					"already been changed in this transaction!\n", blockNumber);
++				return B_BAD_DATA;
+ 			}
+ 
+ 			// mark it as discarded (in the current transaction only, if any)
+ 			block->discard = true;
+ 		}
+ 	}
++
++	return B_OK;
+ }
+ 
+ 
+diff --git a/src/tests/system/kernel/cache/block_cache_test.cpp b/src/tests/system/kernel/cache/block_cache_test.cpp
+index 3697595c342..0ab00015dd8 100644
+--- a/src/tests/system/kernel/cache/block_cache_test.cpp
++++ b/src/tests/system/kernel/cache/block_cache_test.cpp
+@@ -92,6 +92,7 @@ size_t gBlockSize;
+ int32 gTest;
+ int32 gSubTest;
+ const char* gTestName;
++bool gFailWrites;
+ 
+ 
+ void
+@@ -181,6 +182,11 @@ ssize_t
+ block_cache_writev_pos(int fd, off_t offset, const struct iovec* vecs,
+ 	int count)
+ {
++	if (gFailWrites) {
++		errno = B_DEVICE_FULL;
++		return -1;
++	}
++
+ 	// BlockWriter writes runs of blocks at once: check them block by block
+ 	ssize_t total = 0;
+ 	for (int i = 0; i < count; i++) {
+@@ -814,6 +820,47 @@ test_detach_sub_transaction()
+ 	TEST_ASSERT(!transaction_exists(newID));
+ 	TEST_ASSERT(written == 1);
+ 
++	start_test("Discard in sub, changed in main and sub");
++
++	id = cache_start_transaction(gCache);
++	change_block(id, 1, BLOCK_CHANGED_IN_MAIN, false);
++	change_block(id, 2, BLOCK_CHANGED_IN_MAIN, false);
++	cache_start_sub_transaction(gCache, id);
++	change_block(id, 2, BLOCK_CHANGED_IN_SUB, false);
++	TEST_ASSERT(block_cache_discard(gCache, 2, 1) == B_BAD_DATA);
++	gBlocks[2].current &= ~BLOCK_CHANGED_IN_SUB;
++	cache_abort_sub_transaction(gCache, id);
++	TEST_TRANSACTION(id, 2, 2, 0);
++	cache_end_transaction(gCache, id, NULL, NULL);
++	cache_sync_transaction(gCache, id);
++
++	start_test("Discard fails, block cannot be written");
++
++	id = cache_start_transaction(gCache);
++	change_block(id, 1, BLOCK_CHANGED_IN_MAIN, false);
++	int32 notified = 0;
++	gFailWrites = true;
++	cache_end_transaction(gCache, id, &count_written, &notified);
++
++	int32 nextID = cache_start_transaction(gCache);
++	change_block(nextID, 2, BLOCK_CHANGED_IN_MAIN, false);
++	TEST_ASSERT(block_cache_discard(gCache, 0, 3) == B_IO_ERROR);
++	TEST_ASSERT(transaction_exists(id));
++	TEST_ASSERT(notified == 0);
++
++	// no block may have been discarded, both must still be written
++	cache_end_transaction(gCache, nextID, NULL, NULL);
++	gBlocks[1].written = false;
++	gBlocks[2].written = false;
++	gFailWrites = false;
++	cache_sync_transaction(gCache, nextID);
++	TEST_ASSERT(gBlocks[1].written);
++	TEST_ASSERT(gBlocks[2].written);
++	TEST_ASSERT(!transaction_exists(id));
++	TEST_ASSERT(!transaction_exists(nextID));
++	wait_for_notifications(gCache);
++	TEST_ASSERT(notified == 1);
++
+ 	stop_test();
+ }
+ 
+diff --git a/src/tools/fs_shell/block_cache.cpp b/src/tools/fs_shell/block_cache.cpp
+index 6fc8ae2ad41..93c98bf323c 100644
+--- a/src/tools/fs_shell/block_cache.cpp
++++ b/src/tools/fs_shell/block_cache.cpp
+@@ -1609,7 +1609,7 @@ fssh_block_cache_sync_etc(void* _cache, fssh_off_t blockNumber,
+ }
+ 
+ 
+-void
++fssh_status_t
+ fssh_block_cache_discard(void* _cache, fssh_off_t blockNumber,
+ 	fssh_size_t numBlocks)
+ {
+@@ -1622,8 +1622,11 @@ fssh_block_cache_discard(void* _cache, fssh_off_t blockNumber,
+ 		if (block == NULL)
+ 			continue;
+ 
+-		if (block->previous_transaction != NULL)
+-			write_cached_block(cache, block);
++		if (block->previous_transaction != NULL) {
++			fssh_status_t status = write_cached_block(cache, block);
++			if (status != FSSH_B_OK)
++				return status;
++		}
+ 
+ 		if (block->unused) {
+ 			cache->unused_blocks.Remove(block);
+@@ -1631,14 +1634,18 @@ fssh_block_cache_discard(void* _cache, fssh_off_t blockNumber,
+ 		} else {
+ 			if (block->transaction != NULL && block->parent_data != NULL
+ 				&& block->parent_data != block->current_data) {
+-				fssh_panic("Discarded block %" FSSH_B_PRIdOFF " has already "
+-					"been changed in this transaction!", blockNumber);
++				fssh_dprintf("block_cache_discard(): block %" FSSH_B_PRIdOFF
++					" has already been changed in this transaction!\n",
++					blockNumber);
++				return FSSH_B_BAD_DATA;
+ 			}
+ 
+ 			// mark it as discarded (in the current transaction only, if any)
+ 			block->discard = true;
+ 		}
+ 	}
++
++	return FSSH_B_OK;
+ }
+ 
+ 
+-- 
+2.56.1.windows.2
+
