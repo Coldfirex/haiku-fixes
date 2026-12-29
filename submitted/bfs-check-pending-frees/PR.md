@@ -17,7 +17,7 @@ Only the report is wrong. The repair itself does the right thing on `main`, and 
 
 The change is +33 −5 lines. Haiku has the same bug.
 
-It does not depend on another PR. #2049 and #2090 add a member to `CheckVisitor` in the same place, so whichever is merged later needs a trivial rebase (keep both members).
+It does not depend on another PR. It is rebased on `main` with #2049, and merges cleanly with #2090, which changes the same function.
 
 ## Revert plan
 
@@ -27,7 +27,7 @@ Revert the commit. Nothing on disk changes, and the new flag is only used by `ch
 
 Change class: file system, repair path. Tested in VMs only, on x86_64 and x86_gcc2h, on file system images; there was no run on real hardware. The change does no disk I/O of its own.
 
-`main` (c639abb951) and this change were built and run on the same VMs. The checksums of the loaded files were compared with the build before each run. Files that share blocks were made by editing an image. Three cases, three trials each, with the volume staying mounted:
+`main` (48a0fe4852, with #2049) and this change were built and run on the same VMs. The checksums of the loaded files were compared with the build before each run. Files that share blocks were made by editing an image. Three cases, three trials each, with the volume staying mounted:
 
 | Case | `main`, could be freed | This change |
 |---|---|---|
@@ -37,6 +37,7 @@ Change class: file system, repair path. Tested in VMs only, on x86_64 and x86_gc
 
 The results were the same in all nine trials on both architectures. "Too low" was printed in every check where the count was wrong, and in no other. If the missing blocks explain the difference, `checkfs` reports those, as before, and the new line is not printed. After a repair, the next `checkfs` found nothing, with `main` and with this change, and the remaining files were intact.
 
-`bfs_shell` was run on 32-bit: both files were deleted in it, then `checkfs -c` said "is too low", `checkfs` "was too low", and the next `checkfs -c` neither. It builds without warnings on both architectures, as do `bfs` and the disk system add-on. After these runs, only a comment and the line break inside a string were changed.
+`bfs_shell` was run on both architectures: both files were deleted in it, then `checkfs -c` said "is too low", `checkfs` "was too low", and the next `checkfs -c` neither. It builds without warnings on both architectures, as do `bfs` and the disk system add-on.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
