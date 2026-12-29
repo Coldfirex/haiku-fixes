@@ -1011,7 +1011,7 @@ Checked 2026-12-27 (forks only after the first draft of the fix): no fix in Haik
 or RenkuOS PRs and issues (pr-watch searched too). A dry run on stock 4281 also shows: renaming a mounted image unmounts it by force; a new image with the name of a deleted
 one can't be mounted (R5OS #6180 fixes that, not part of this).
 
-## ext2: changes made after a sync are lost at unmount, or panic it (DRAFT PR #2375, claimed 2026-12-27, owner bfs-reset, branch ext2-sync-journal)
+## ext2: changes made after a sync are lost at unmount, or panic it (PR #2375, READY 2026-12-29, claimed 2026-12-27, owner bfs-reset, branch ext2-sync-journal)
 Volume::Sync() calls Journal::Uninit(), which also marks the log as not started. Until the next transaction is written, another sync or the unmount writes nothing: the last changes are lost, or block_cache_delete() panics. Both reproduced on stock 4281 (data loss 2026-12-27: a copy of the volume after a second sync had 0 of the 100 newer files); the fix passes on VMs 108 and 109. Results and what is still open: submitted/ext2-sync-journal/STATUS.
 
 ## usb_ecm: link always reported up, DHCP runs without a cable, slow at gigabit (PR #2393, READY 2026-12-29, claimed 2026-12-28, owner usb-nic, branch usb-ecm-link-state)
