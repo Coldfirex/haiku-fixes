@@ -19,7 +19,7 @@ Revert both commits. Nothing on the disk depends on it.
 
 ## How this was tested
 
-Change class: high-risk path (file system, write path). It needs two approvals, a run on real hardware and a stress run. It was tested in VMs only so far, on file system images; the hardware and stress runs are still open.
+Change class: high-risk path (file system, write path). It needs two approvals, a run on real hardware and a stress run. It was tested in VMs only so far, on file system images, including a stress run (below); the hardware run is still open.
 
 The tested build had this change and 15 other ext2 fixes in it, on `main` (7be645aa65). This change was not tested alone. The checksums of the loaded files were compared with the build before each run.
 
@@ -39,6 +39,8 @@ The second commit was added after the first approval. Its test uses all inodes o
 | `main` with #2375 | 116 of 116 | "invalid unused inodes count" and other errors |
 | With the first commit | 4 of 116 | no errors |
 | With both commits | 116 of 116 | no errors |
+
+Stress run, both commits, in VMs on both architectures: `stress-ng` with `filerace` (3 times), `dir`, `rename`, `metamix` and `hdd`, 60 seconds each, on ext4 and ext3 volumes that were mounted again after each test. The build was `main` (7be645aa65) with this change, #2375, #2341 and other ext2 fixes that are not submitted yet. All 14 `stress-ng` runs and all 42 checks of the volume passed on each architecture, and `e2fsck -fn` found no errors on the volumes. This needs the other fixes: with only #2375 on `main`, the same run leaves damaged directories, and some tests fail because the volume runs out of space. This change does not fix that.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

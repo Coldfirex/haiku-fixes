@@ -1,0 +1,316 @@
+ext2 stress run (stress-ng), 2026-12-28, two VMs, base hrev60072+4281, 1 GiB image files with 4 KiB blocks, one run per build
+m  = main 7be645aa65 + #2375
+hp = m + #2342 (both commits) + #2341 + ext2 fixes that are not submitted yet (among them directories, free counts, discarded blocks)
+A third build without the count fixes went read-only after the first filerace run on both VMs (wrong free counts after the volume was full).
+
+##### x86_64, m
+--- ext4 filerace 04:37:15
+stress-ng: info:  [579] failed: 0
+stress-ng: info:  [579] successful run completed in 1 min
+RESULT m ext4 filerace removed: got yes, expected yes: CORRECT
+RESULT m ext4 filerace writable: got yes, expected yes: CORRECT
+RESULT m ext4 filerace kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext4 filerace 04:38:22
+stress-ng: info:  [644] failed: 3: filerace (3)
+stress-ng: info:  [644] unsuccessful run completed in 1 min
+RESULT m ext4 filerace removed: got yes, expected yes: CORRECT
+RESULT m ext4 filerace writable: got yes, expected yes: CORRECT
+RESULT m ext4 filerace kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext4 filerace 04:39:23
+stress-ng: info:  [677] failed: 3: filerace (3)
+stress-ng: info:  [677] unsuccessful run completed in 1 min
+RESULT m ext4 filerace removed: got yes, expected yes: CORRECT
+RESULT m ext4 filerace writable: got yes, expected yes: CORRECT
+RESULT m ext4 filerace kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext4 dir 04:40:23
+stress-ng: info:  [710] failed: 1: dir (1)
+stress-ng: info:  [710] unsuccessful run completed in 0 secs
+RESULT m ext4 dir removed: got yes, expected yes: CORRECT
+RESULT m ext4 dir writable: got yes, expected yes: CORRECT
+RESULT m ext4 dir kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext4 rename 04:40:24
+stress-ng: info:  [736] failed: 1: rename (1)
+stress-ng: info:  [736] unsuccessful run completed in 0 secs
+RESULT m ext4 rename removed: got yes, expected yes: CORRECT
+RESULT m ext4 rename writable: got yes, expected yes: CORRECT
+RESULT m ext4 rename kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext4 metamix 04:40:24
+RESULT m ext4 metamix removed: got yes, expected yes: CORRECT
+RESULT m ext4 metamix writable: got yes, expected yes: CORRECT
+RESULT m ext4 metamix kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext4 hdd 04:40:24
+stress-ng: info:  [814] failed: 1: hdd (1)
+stress-ng: info:  [814] unsuccessful run completed in 1 min
+RESULT m ext4 hdd removed: got yes, expected yes: CORRECT
+RESULT m ext4 hdd writable: got yes, expected yes: CORRECT
+RESULT m ext4 hdd kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext3 filerace 04:41:35
+stress-ng: info:  [854] failed: 0
+stress-ng: info:  [854] successful run completed in 1 min
+RESULT m ext3 filerace removed: got yes, expected yes: CORRECT
+RESULT m ext3 filerace writable: got yes, expected yes: CORRECT
+RESULT m ext3 filerace kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext3 filerace 04:42:37
+RESULT m ext3 filerace test folder created: got no, expected yes: WRONG
+SUMMARY m: correct 24, wrong 1
+e2fsck -fn:
+  e2after-soak-ext3.gz: exit 4, 344 lines of output
+  e2after-soak-ext4.gz: exit 4, 709 lines of output
+
+##### x86_64, hp
+--- ext4 filerace 04:49:38
+stress-ng: info:  [577] failed: 0
+stress-ng: info:  [577] successful run completed in 1 min
+RESULT hp ext4 filerace removed: got yes, expected yes: CORRECT
+RESULT hp ext4 filerace writable: got yes, expected yes: CORRECT
+RESULT hp ext4 filerace kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext4 filerace 04:50:46
+stress-ng: info:  [634] failed: 0
+stress-ng: info:  [634] successful run completed in 1 min
+RESULT hp ext4 filerace removed: got yes, expected yes: CORRECT
+RESULT hp ext4 filerace writable: got yes, expected yes: CORRECT
+RESULT hp ext4 filerace kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext4 filerace 04:51:50
+stress-ng: info:  [690] failed: 0
+stress-ng: info:  [690] successful run completed in 1 min
+RESULT hp ext4 filerace removed: got yes, expected yes: CORRECT
+RESULT hp ext4 filerace writable: got yes, expected yes: CORRECT
+RESULT hp ext4 filerace kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext4 dir 04:52:54
+stress-ng: info:  [747] failed: 0
+stress-ng: info:  [747] successful run completed in 1 min
+RESULT hp ext4 dir removed: got yes, expected yes: CORRECT
+RESULT hp ext4 dir writable: got yes, expected yes: CORRECT
+RESULT hp ext4 dir kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext4 rename 04:53:54
+stress-ng: info:  [773] failed: 0
+stress-ng: info:  [773] successful run completed in 1 min
+RESULT hp ext4 rename removed: got yes, expected yes: CORRECT
+RESULT hp ext4 rename writable: got yes, expected yes: CORRECT
+RESULT hp ext4 rename kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext4 metamix 04:54:55
+stress-ng: info:  [797] failed: 0
+stress-ng: info:  [797] successful run completed in 1 min 1.17 sec
+RESULT hp ext4 metamix removed: got yes, expected yes: CORRECT
+RESULT hp ext4 metamix writable: got yes, expected yes: CORRECT
+RESULT hp ext4 metamix kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext4 hdd 04:55:56
+stress-ng: info:  [851] failed: 0
+stress-ng: info:  [851] successful run completed in 1 min
+RESULT hp ext4 hdd removed: got yes, expected yes: CORRECT
+RESULT hp ext4 hdd writable: got yes, expected yes: CORRECT
+RESULT hp ext4 hdd kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext3 filerace 04:57:10
+stress-ng: info:  [891] failed: 0
+stress-ng: info:  [891] successful run completed in 1 min 1.17 sec
+RESULT hp ext3 filerace removed: got yes, expected yes: CORRECT
+RESULT hp ext3 filerace writable: got yes, expected yes: CORRECT
+RESULT hp ext3 filerace kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext3 filerace 04:58:16
+stress-ng: info:  [947] failed: 0
+stress-ng: info:  [947] successful run completed in 1 min
+RESULT hp ext3 filerace removed: got yes, expected yes: CORRECT
+RESULT hp ext3 filerace writable: got yes, expected yes: CORRECT
+RESULT hp ext3 filerace kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext3 filerace 04:59:20
+stress-ng: info:  [1003] failed: 0
+stress-ng: info:  [1003] successful run completed in 1 min
+RESULT hp ext3 filerace removed: got yes, expected yes: CORRECT
+RESULT hp ext3 filerace writable: got yes, expected yes: CORRECT
+RESULT hp ext3 filerace kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext3 dir 05:00:24
+stress-ng: info:  [1059] failed: 0
+stress-ng: info:  [1059] successful run completed in 1 min
+RESULT hp ext3 dir removed: got yes, expected yes: CORRECT
+RESULT hp ext3 dir writable: got yes, expected yes: CORRECT
+RESULT hp ext3 dir kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext3 rename 05:01:25
+stress-ng: info:  [1085] failed: 0
+stress-ng: info:  [1085] successful run completed in 1 min
+RESULT hp ext3 rename removed: got yes, expected yes: CORRECT
+RESULT hp ext3 rename writable: got yes, expected yes: CORRECT
+RESULT hp ext3 rename kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext3 metamix 05:02:25
+stress-ng: info:  [1109] failed: 0
+stress-ng: info:  [1109] successful run completed in 1 min
+RESULT hp ext3 metamix removed: got yes, expected yes: CORRECT
+RESULT hp ext3 metamix writable: got yes, expected yes: CORRECT
+RESULT hp ext3 metamix kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext3 hdd 05:03:26
+stress-ng: info:  [1163] failed: 0
+stress-ng: info:  [1163] successful run completed in 1 min
+RESULT hp ext3 hdd removed: got yes, expected yes: CORRECT
+RESULT hp ext3 hdd writable: got yes, expected yes: CORRECT
+RESULT hp ext3 hdd kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+SUMMARY hp: correct 42, wrong 0
+e2fsck -fn:
+  e2after-soak-ext3.gz: exit 0, 8 lines of output
+  e2after-soak-ext4.gz: exit 0, 8 lines of output
+
+##### x86_gcc2h, m
+--- ext4 filerace 21:27:19
+stress-ng: info:  [535] failed: 0
+stress-ng: info:  [535] successful run completed in 1 min
+RESULT m ext4 filerace removed: got yes, expected yes: CORRECT
+RESULT m ext4 filerace writable: got yes, expected yes: CORRECT
+RESULT m ext4 filerace kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext4 filerace 21:28:24
+stress-ng: info:  [588] failed: 0
+stress-ng: info:  [588] successful run completed in 1 min
+RESULT m ext4 filerace removed: got yes, expected yes: CORRECT
+RESULT m ext4 filerace writable: got yes, expected yes: CORRECT
+RESULT m ext4 filerace kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext4 filerace 21:29:24
+stress-ng: info:  [649] failed: 0
+stress-ng: info:  [649] successful run completed in 1 min
+RESULT m ext4 filerace removed: got yes, expected yes: CORRECT
+RESULT m ext4 filerace writable: got yes, expected yes: CORRECT
+RESULT m ext4 filerace kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext4 dir 21:30:25
+RESULT m ext4 dir removed: got yes, expected yes: CORRECT
+RESULT m ext4 dir writable: got yes, expected yes: CORRECT
+RESULT m ext4 dir kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext4 rename 21:30:25
+RESULT m ext4 rename removed: got yes, expected yes: CORRECT
+RESULT m ext4 rename writable: got yes, expected yes: CORRECT
+RESULT m ext4 rename kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext4 metamix 21:30:26
+RESULT m ext4 metamix removed: got yes, expected yes: CORRECT
+RESULT m ext4 metamix writable: got yes, expected yes: CORRECT
+RESULT m ext4 metamix kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext4 hdd 21:30:26
+stress-ng: info:  [813] failed: 2: hdd (2)
+stress-ng: info:  [813] unsuccessful run completed in 0 secs
+RESULT m ext4 hdd removed: got yes, expected yes: CORRECT
+RESULT m ext4 hdd writable: got yes, expected yes: CORRECT
+RESULT m ext4 hdd kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext3 filerace 21:30:35
+stress-ng: info:  [852] failed: 0
+stress-ng: info:  [852] successful run completed in 1 min
+RESULT m ext3 filerace removed: got yes, expected yes: CORRECT
+RESULT m ext3 filerace writable: got yes, expected yes: CORRECT
+RESULT m ext3 filerace kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext3 filerace 21:31:37
+stress-ng: info:  [920] failed: 0
+stress-ng: info:  [920] successful run completed in 1 min
+RESULT m ext3 filerace removed: got yes, expected yes: CORRECT
+RESULT m ext3 filerace writable: got yes, expected yes: CORRECT
+RESULT m ext3 filerace kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext3 filerace 21:32:38
+stress-ng: info:  [973] failed: 4: filerace (4)
+stress-ng: info:  [973] unsuccessful run completed in 0 secs
+RESULT m ext3 filerace removed: got yes, expected yes: CORRECT
+RESULT m ext3 filerace writable: got yes, expected yes: CORRECT
+RESULT m ext3 filerace kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext3 dir 21:32:38
+RESULT m ext3 dir removed: got yes, expected yes: CORRECT
+RESULT m ext3 dir writable: got yes, expected yes: CORRECT
+RESULT m ext3 dir kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext3 rename 21:32:39
+RESULT m ext3 rename removed: got yes, expected yes: CORRECT
+RESULT m ext3 rename writable: got yes, expected yes: CORRECT
+RESULT m ext3 rename kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext3 metamix 21:32:39
+RESULT m ext3 metamix removed: got yes, expected yes: CORRECT
+RESULT m ext3 metamix writable: got yes, expected yes: CORRECT
+RESULT m ext3 metamix kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext3 hdd 21:32:39
+stress-ng: info:  [1099] failed: 2: hdd (2)
+stress-ng: info:  [1099] unsuccessful run completed in 0 secs
+RESULT m ext3 hdd removed: got yes, expected yes: CORRECT
+RESULT m ext3 hdd writable: got yes, expected yes: CORRECT
+RESULT m ext3 hdd kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+SUMMARY m: correct 42, wrong 0
+e2fsck -fn:
+  e2after-soak-ext3.gz: exit 4, 805 lines of output
+  e2after-soak-ext4.gz: exit 4, 990 lines of output
+
+##### x86_gcc2h, hp
+--- ext4 filerace 22:30:11
+stress-ng: info:  [533] failed: 0
+stress-ng: info:  [533] successful run completed in 1 min
+RESULT hp ext4 filerace removed: got yes, expected yes: CORRECT
+RESULT hp ext4 filerace writable: got yes, expected yes: CORRECT
+RESULT hp ext4 filerace kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext4 filerace 22:31:13
+stress-ng: info:  [587] failed: 0
+stress-ng: info:  [587] successful run completed in 1 min
+RESULT hp ext4 filerace removed: got yes, expected yes: CORRECT
+RESULT hp ext4 filerace writable: got yes, expected yes: CORRECT
+RESULT hp ext4 filerace kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext4 filerace 22:32:17
+stress-ng: info:  [643] failed: 0
+stress-ng: info:  [643] successful run completed in 1 min
+RESULT hp ext4 filerace removed: got yes, expected yes: CORRECT
+RESULT hp ext4 filerace writable: got yes, expected yes: CORRECT
+RESULT hp ext4 filerace kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext4 dir 22:33:21
+stress-ng: info:  [699] failed: 0
+stress-ng: info:  [699] successful run completed in 1 min
+RESULT hp ext4 dir removed: got yes, expected yes: CORRECT
+RESULT hp ext4 dir writable: got yes, expected yes: CORRECT
+RESULT hp ext4 dir kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext4 rename 22:34:22
+stress-ng: info:  [725] failed: 0
+stress-ng: info:  [725] successful run completed in 1 min
+RESULT hp ext4 rename removed: got yes, expected yes: CORRECT
+RESULT hp ext4 rename writable: got yes, expected yes: CORRECT
+RESULT hp ext4 rename kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext4 metamix 22:35:22
+stress-ng: info:  [749] failed: 0
+stress-ng: info:  [749] successful run completed in 1 min
+RESULT hp ext4 metamix removed: got yes, expected yes: CORRECT
+RESULT hp ext4 metamix writable: got yes, expected yes: CORRECT
+RESULT hp ext4 metamix kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext4 hdd 22:36:24
+stress-ng: info:  [803] failed: 0
+stress-ng: info:  [803] successful run completed in 1 min
+RESULT hp ext4 hdd removed: got yes, expected yes: CORRECT
+RESULT hp ext4 hdd writable: got yes, expected yes: CORRECT
+RESULT hp ext4 hdd kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext3 filerace 22:37:35
+stress-ng: info:  [843] failed: 0
+stress-ng: info:  [843] successful run completed in 1 min 1.43 sec
+RESULT hp ext3 filerace removed: got yes, expected yes: CORRECT
+RESULT hp ext3 filerace writable: got yes, expected yes: CORRECT
+RESULT hp ext3 filerace kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext3 filerace 22:38:38
+stress-ng: info:  [897] failed: 0
+stress-ng: info:  [897] successful run completed in 1 min
+RESULT hp ext3 filerace removed: got yes, expected yes: CORRECT
+RESULT hp ext3 filerace writable: got yes, expected yes: CORRECT
+RESULT hp ext3 filerace kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext3 filerace 22:39:39
+stress-ng: info:  [951] failed: 0
+stress-ng: info:  [951] successful run completed in 1 min
+RESULT hp ext3 filerace removed: got yes, expected yes: CORRECT
+RESULT hp ext3 filerace writable: got yes, expected yes: CORRECT
+RESULT hp ext3 filerace kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext3 dir 22:40:41
+stress-ng: info:  [1005] failed: 0
+stress-ng: info:  [1005] successful run completed in 1 min
+RESULT hp ext3 dir removed: got yes, expected yes: CORRECT
+RESULT hp ext3 dir writable: got yes, expected yes: CORRECT
+RESULT hp ext3 dir kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext3 rename 22:41:42
+stress-ng: info:  [1031] failed: 0
+stress-ng: info:  [1031] successful run completed in 1 min
+RESULT hp ext3 rename removed: got yes, expected yes: CORRECT
+RESULT hp ext3 rename writable: got yes, expected yes: CORRECT
+RESULT hp ext3 rename kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext3 metamix 22:42:43
+stress-ng: info:  [1055] failed: 0
+stress-ng: info:  [1055] successful run completed in 1 min
+RESULT hp ext3 metamix removed: got yes, expected yes: CORRECT
+RESULT hp ext3 metamix writable: got yes, expected yes: CORRECT
+RESULT hp ext3 metamix kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+--- ext3 hdd 22:43:45
+stress-ng: info:  [1109] failed: 0
+stress-ng: info:  [1109] successful run completed in 1 min
+RESULT hp ext3 hdd removed: got yes, expected yes: CORRECT
+RESULT hp ext3 hdd writable: got yes, expected yes: CORRECT
+RESULT hp ext3 hdd kept files: got 1139514537 8795250, expected 1139514537 8795250: CORRECT
+SUMMARY hp: correct 42, wrong 0
+e2fsck -fn:
+  e2after-soak-ext3.gz: exit 0, 8 lines of output
+  e2after-soak-ext4.gz: exit 0, 8 lines of output
