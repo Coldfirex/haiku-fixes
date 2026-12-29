@@ -13,7 +13,7 @@ air/OS has already fixed the counts and the transaction without blocks in its co
 
 ## What to know for the review
 
-- `block_cache_discard()` now returns a `status_t` instead of nothing. FAT ignores the result, as before.
+- `block_cache_discard()` now returns a `status_t` instead of nothing. FAT ignores the result, as before, and so does BFS when it resizes a volume.
 - The error is always `B_IO_ERROR` if the write failed, because `B_DEVICE_FULL` has a special meaning when BFS allocates blocks.
 - Not changed: if a block was changed in the main transaction and discarded in the sub transaction, the change is never written. If the system crashes before the sub transaction is in the log, it can be lost.
 - The block cache of the fs_shell also returns the errors, but still counts the blocks in the old way.
