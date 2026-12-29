@@ -9,12 +9,13 @@ The descriptor of a block group has the number of inodes at its end that were ne
 - The comparison does not underflow anymore.
 - When the inode bitmap of a group is initialized, the bits after the last inode are set, as `e2fsck` expects it.
 - Errors of this initialization are returned. The allocator then tries another group.
+- `BitmapBlock::_Update()` respects `force` for ranges inside one 32 bit word, too. Without this, the initialization fails in groups with less than 32 inodes, and as its errors are returned now, the allocator would skip all unused groups.
 
 Volumes that already have a wrong number are not repaired; `e2fsck -p` did this in a test. The cost is one more bitmap update when a group is used for the first time.
 
 ## Revert plan
 
-Revert the commit. Nothing on the disk depends on it.
+Revert both commits. Nothing on the disk depends on it.
 
 ## How this was tested
 
@@ -30,6 +31,14 @@ The test creates 5000 files on a new volume, mounts it again, and removes half o
 | `e2fsck -fn` after creating the files | "invalid unused inodes count" and other errors | no errors | no errors |
 
 `main` without this change (7be645aa65, x86_64) was tested, too, with the same result as hrev60072+4281.
+
+The second commit was added after the first approval. Its test uses all inodes of a new volume with 16 inodes per group, on both architectures, with the same results. These builds were `main` (7be645aa65) with #2375, #2341, this change and other ext2 fixes that are not submitted yet.
+
+| | Files created | `e2fsck -fn` |
+|---|---|---|
+| `main` with #2375 | 116 of 116 | "invalid unused inodes count" and other errors |
+| First commit only | 4 of 116 | no errors |
+| Both commits | 116 of 116 | no errors |
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
