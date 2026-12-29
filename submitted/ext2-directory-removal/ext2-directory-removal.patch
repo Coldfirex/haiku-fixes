@@ -1,7 +1,7 @@
-From 73c6546c634021b06c74c96e061b7d92da2f68ee Mon Sep 17 00:00:00 2001
+From 1b14eff8ef960e0c72d957cd9b72c3890510d67d Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sat, 26 Dec 2026 23:07:46 -0600
-Subject: [PATCH 1/5] ext2: do not remove directories that are not empty
+Subject: [PATCH 1/8] ext2: do not remove directories that are not empty
 
 ext2_remove_dir() did not check whether the directory was empty: rmdir()
 on a directory with files in it succeeded, and the files were gone.
@@ -133,10 +133,10 @@ index 146cacb45fc..afe061ce234 100644
 2.56.1.windows.2
 
 
-From bbb6af05fb3ee406178b3119731fb0e55e6947bf Mon Sep 17 00:00:00 2001
+From 2cf781527a2448cab1bbed29b1a4de0bb3bc55b4 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sat, 26 Dec 2026 23:07:48 -0600
-Subject: [PATCH 2/5] ext2: fix the link count when directories are removed or
+Subject: [PATCH 2/8] ext2: fix the link count when directories are removed or
  replaced
 
 Inode::Unlink() was also used to take the link of a subdirectory from
@@ -255,14 +255,16 @@ index afe061ce234..7c8b06254be 100644
 2.56.1.windows.2
 
 
-From f77aa10c87a03e164094082b38a4ca6f618ac375 Mon Sep 17 00:00:00 2001
+From 1d529988cd17ea9285c60ef0d30a34cd573b2d62 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sat, 26 Dec 2026 23:07:49 -0600
-Subject: [PATCH 3/5] ext2: fix error handling in ext2_rename()
+Subject: [PATCH 3/8] ext2: fix error handling in ext2_rename()
 
 - If the existing entry could not be unlinked, the error was ignored and
   the rename committed. A directory that is a mount point lost its entry
   like this, since remove_vnode() returns B_BUSY for it.
+- Errors were also ignored when the ".." entry and the link counts of
+  the parents were changed for a directory that moves to another one.
 - The removal of the existing entry was reported before the transaction
   was done, so also for a rename that failed.
 - When the transaction failed, the names in the entry cache were put
@@ -271,11 +273,11 @@ Subject: [PATCH 3/5] ext2: fix error handling in ext2_rename()
 Assisted-by: Claude Opus 5.6
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- .../file_systems/ext2/kernel_interface.cpp       | 16 +++++++++-------
- 1 file changed, 9 insertions(+), 7 deletions(-)
+ .../file_systems/ext2/kernel_interface.cpp    | 27 ++++++++++++-------
+ 1 file changed, 17 insertions(+), 10 deletions(-)
 
 diff --git a/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp b/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
-index 7c8b06254be..7bc83e7fb7f 100644
+index 7c8b06254be..e69818e9f37 100644
 --- a/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
 +++ b/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
 @@ -1015,6 +1015,7 @@ ext2_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
@@ -307,7 +309,37 @@ index 7c8b06254be..7bc83e7fb7f 100644
  	} else if (status == B_ENTRY_NOT_FOUND) {
  		newIterator->Restart();
  
-@@ -1126,12 +1124,16 @@ ext2_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+@@ -1104,17 +1102,21 @@ ext2_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 		} else if (status != B_OK)
+ 			return status;
+ 
+-		inodeIterator.ChangeEntry(transaction, newDirectory->ID(),
++		status = inodeIterator.ChangeEntry(transaction, newDirectory->ID(),
+ 			(uint8)EXT2_TYPE_DIRECTORY);
++		if (status != B_OK)
++			return status;
++
+ 		// Decrement hardlink count on the source folder
+ 		status = oldDirectory->DecrementNumLinks(transaction);
+ 		if (status != B_OK)
+-			ERROR("Error while decrementing hardlink count on the source folder\n");
++			return status;
++
+ 		// Increment hardlink count on the destination folder
+ 		newDirectory->IncrementNumLinks(transaction);
+ 		status = newDirectory->WriteBack(transaction);
+ 		if (status != B_OK)
+-			ERROR("Error while writing back the destination folder inode\n");
++			return status;
+ 	}
+ 
+ 	status = inode->WriteBack(transaction);
+@@ -1122,16 +1124,21 @@ ext2_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 		return status;
+ 
+ 	entry_cache_remove(volume->ID(), oldDirectory->ID(), oldName);
++	entry_cache_remove(volume->ID(), newDirectory->ID(), newName);
+ 	entry_cache_add(volume->ID(), newDirectory->ID(), newName, oldID);
  
  	status = transaction.Done();
  	if (status != B_OK) {
@@ -330,10 +362,10 @@ index 7c8b06254be..7bc83e7fb7f 100644
 2.56.1.windows.2
 
 
-From 827337b31dc39fe0f936259f86f56fadfd76dafb Mon Sep 17 00:00:00 2001
+From 99a4cff34a86a4369e43d239f8d49c2ef648bad5 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sat, 26 Dec 2026 23:07:52 -0600
-Subject: [PATCH 4/5] ext2: do not move files where they are lost
+Subject: [PATCH 4/8] ext2: do not move files where they are lost
 
 ext2_rename() did not check whether the target directory was removed. It
 can still get one, for example as the current directory of a shell, or
@@ -342,18 +374,14 @@ rename. The rename then succeeded, but no path leads to the new entry
 anymore. Return B_ENTRY_NOT_FOUND, with the same check that
 Inode::Create() has for new files.
 
-A directory could also be moved into itself: the loop that looks for it
-only starts with the parent of the target directory. All files in it
-were lost. Return B_BAD_VALUE, as for its subdirectories.
-
 Assisted-by: Claude Opus 5.6
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- .../kernel/file_systems/ext2/kernel_interface.cpp     | 11 +++++++++++
- 1 file changed, 11 insertions(+)
+ src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp | 7 +++++++
+ 1 file changed, 7 insertions(+)
 
 diff --git a/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp b/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
-index 7bc83e7fb7f..26ae91fdaf2 100644
+index e69818e9f37..c3e43b98c47 100644
 --- a/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
 +++ b/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
 @@ -934,6 +934,13 @@ ext2_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
@@ -370,25 +398,14 @@ index 7bc83e7fb7f..26ae91fdaf2 100644
  	status_t status = oldDirectory->CheckPermissions(W_OK);
  	if (status == B_OK)
  		status = newDirectory->CheckPermissions(W_OK);
-@@ -956,6 +963,10 @@ ext2_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
- 
- 	TRACE("ext2_rename(): found entry to rename\n");
- 
-+	// a directory cannot be moved into itself
-+	if (newDirectory->ID() == oldID)
-+		return B_BAD_VALUE;
-+
- 	if (oldDirectory != newDirectory) {
- 		TRACE("ext2_rename(): Different parent directories\n");
- 		CachedBlock cached(volume);
 -- 
 2.56.1.windows.2
 
 
-From 03a9cc7ce67414e755f9f9430d4f67df0c8c00fa Mon Sep 17 00:00:00 2001
+From 50171689b5948b923526b13d3e21f5ee73c874b7 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sat, 26 Dec 2026 23:07:53 -0600
-Subject: [PATCH 5/5] ext2: free the directory iterator in unlink() and rmdir()
+Subject: [PATCH 5/8] ext2: free the directory iterator in unlink() and rmdir()
 
 HTree::Lookup() allocates it for the caller. ext2_rename() deletes it
 already, ext2_unlink() and ext2_remove_dir() never did.
@@ -400,7 +417,7 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  1 file changed, 4 insertions(+)
 
 diff --git a/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp b/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
-index 26ae91fdaf2..82bb87a425b 100644
+index c3e43b98c47..ae79d6588d1 100644
 --- a/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
 +++ b/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
 @@ -877,6 +877,8 @@ ext2_unlink(fs_volume* _volume, fs_vnode* _directory, const char* name)
@@ -412,7 +429,7 @@ index 26ae91fdaf2..82bb87a425b 100644
  	ino_t id;
  	status = directoryIterator->FindEntry(name, &id);
  	if (status != B_OK)
-@@ -1417,6 +1419,8 @@ ext2_remove_dir(fs_volume* _volume, fs_vnode* _directory, const char* name)
+@@ -1418,6 +1420,8 @@ ext2_remove_dir(fs_volume* _volume, fs_vnode* _directory, const char* name)
  	if (status != B_OK)
  		return status;
  
@@ -421,6 +438,306 @@ index 26ae91fdaf2..82bb87a425b 100644
  	ino_t id;
  	status = directoryIterator->FindEntry(name, &id);
  	if (status != B_OK)
+-- 
+2.56.1.windows.2
+
+
+From f3e32f1202e9846ae4bcdd1836e2d9de86fb167e Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 27 Dec 2026 00:45:25 -0600
+Subject: [PATCH 6/8] ext2: keep files that could not be removed
+
+When unlink(), rmdir(), or rename() failed after Inode::Unlink(), the
+transaction was undone, but the vnode stayed marked as removed: data of
+the file that was not written yet was dropped, and no files could be
+created in the directory until it was closed.
+
+Mark the vnode as the last step, and undo this if the transaction fails.
+
+Also, after a failed transaction, a directory with a link count of 1 was
+taken for a removed one, and its inode was freed. This is the valid
+count of a directory with too many subdirectories to count.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/file_systems/ext2/Inode.cpp        | 16 +++++---
+ .../file_systems/ext2/kernel_interface.cpp    | 40 ++++++++++---------
+ 2 files changed, 32 insertions(+), 24 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/ext2/Inode.cpp b/src/add-ons/kernel/file_systems/ext2/Inode.cpp
+index ff1a3a2c9ac..f483ba9f42d 100644
+--- a/src/add-ons/kernel/file_systems/ext2/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/Inode.cpp
+@@ -204,8 +204,8 @@ Inode::UpdateNodeFromDisk()
+ 		}
+ 	}
+ 
+-	uint32 numLinks = fNode.NumLinks();
+-	fUnlinked = numLinks == 0 || (IsDirectory() && numLinks == 1);
++	// A directory with too many subdirectories to count has a link count of 1.
++	fUnlinked = fNode.NumLinks() == 0;
+ 
+ 	return B_OK;
+ }
+@@ -491,6 +491,9 @@ Inode::CheckEmpty()
+ }
+ 
+ 
++/*!	Should be the last change of a transaction: if the transaction fails after
++	this, the caller has to call unremove_vnode().
++*/
+ status_t
+ Inode::Unlink(Transaction& transaction)
+ {
+@@ -506,15 +509,16 @@ Inode::Unlink(Transaction& transaction)
+ 	// its subdirectories.
+ 	if (IsDirectory() || numLinks == 1) {
+ 		fUnlinked = true;
+-
+ 		fNode.num_links = 0;
+ 
+-		status_t status = remove_vnode(fVolume->FSVolume(), fID);
++		status_t status = WriteBack(transaction);
+ 		if (status != B_OK)
+ 			return status;
+-	} else
+-		fNode.SetNumLinks(--numLinks);
+ 
++		return remove_vnode(fVolume->FSVolume(), fID);
++	}
++
++	fNode.SetNumLinks(--numLinks);
+ 	return WriteBack(transaction);
+ }
+ 
+diff --git a/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp b/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
+index ae79d6588d1..e6c0f399450 100644
+--- a/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
+@@ -897,20 +897,21 @@ ext2_unlink(fs_volume* _volume, fs_vnode* _directory, const char* name)
+ 
+ 		inode->WriteLockInTransaction(transaction);
+ 
+-		status = inode->Unlink(transaction);
++		status = directoryIterator->RemoveEntry(transaction);
+ 		if (status != B_OK)
+ 			return status;
+ 
+-		status = directoryIterator->RemoveEntry(transaction);
++		status = inode->Unlink(transaction);
+ 		if (status != B_OK)
+ 			return status;
+ 	}
+ 	entry_cache_remove(volume->ID(), directory->ID(), name);
+ 
+ 	status = transaction.Done();
+-	if (status != B_OK)
++	if (status != B_OK) {
++		unremove_vnode(volume->FSVolume(), id);
+ 		entry_cache_add(volume->ID(), directory->ID(), name, id);
+-	else
++	} else
+ 		notify_entry_removed(volume->ID(), directory->ID(), name, id);
+ 
+ 	return status;
+@@ -1024,7 +1025,8 @@ ext2_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 
+ 	// Add entry in destination directory
+ 	ino_t existentID;
+-	bool replaced = false;
++	Vnode vnodeExistent;
++	Inode* existent = NULL;
+ 	status = newIterator->FindEntry(newName, &existentID);
+ 	if (status == B_OK) {
+ 		TRACE("ext2_rename(): found existing new entry\n");
+@@ -1034,9 +1036,7 @@ ext2_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 			return B_BAD_VALUE;
+ 		}
+ 
+-		Vnode vnodeExistent(volume, existentID);
+-		Inode* existent;
+-
++		vnodeExistent.SetTo(volume, existentID);
+ 		if (vnodeExistent.Get(&existent) != B_OK)
+ 			return B_NAME_IN_USE;
+ 
+@@ -1060,17 +1060,11 @@ ext2_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 		if (status != B_OK)
+ 			return status;
+ 
+-		status = existent->Unlink(transaction);
+-		if (status != B_OK)
+-			return status;
+-
+ 		if (existent->IsDirectory()) {
+ 			status = newDirectory->DecrementNumLinks(transaction);
+ 			if (status != B_OK)
+ 				return status;
+ 		}
+-
+-		replaced = true;
+ 	} else if (status == B_ENTRY_NOT_FOUND) {
+ 		newIterator->Restart();
+ 
+@@ -1132,19 +1126,28 @@ ext2_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 	if (status != B_OK)
+ 		return status;
+ 
++	if (existent != NULL) {
++		status = existent->Unlink(transaction);
++		if (status != B_OK)
++			return status;
++	}
++
+ 	entry_cache_remove(volume->ID(), oldDirectory->ID(), oldName);
+ 	entry_cache_remove(volume->ID(), newDirectory->ID(), newName);
+ 	entry_cache_add(volume->ID(), newDirectory->ID(), newName, oldID);
+ 
+ 	status = transaction.Done();
+ 	if (status != B_OK) {
++		if (existent != NULL)
++			unremove_vnode(volume->FSVolume(), existentID);
++
+ 		entry_cache_remove(volume->ID(), newDirectory->ID(), newName);
+ 		entry_cache_add(volume->ID(), oldDirectory->ID(), oldName, oldID);
+ 
+ 		return status;
+ 	}
+ 
+-	if (replaced) {
++	if (existent != NULL) {
+ 		notify_entry_removed(volume->ID(), newDirectory->ID(), newName,
+ 			existentID);
+ 	}
+@@ -1442,15 +1445,15 @@ ext2_remove_dir(fs_volume* _volume, fs_vnode* _directory, const char* name)
+ 	if (status != B_OK)
+ 		return status;
+ 
+-	status = inode->Unlink(transaction);
++	status = directory->DecrementNumLinks(transaction);
+ 	if (status != B_OK)
+ 		return status;
+ 
+-	status = directory->DecrementNumLinks(transaction);
++	status = directoryIterator->RemoveEntry(transaction);
+ 	if (status != B_OK)
+ 		return status;
+ 
+-	status = directoryIterator->RemoveEntry(transaction);
++	status = inode->Unlink(transaction);
+ 	if (status != B_OK)
+ 		return status;
+ 
+@@ -1459,6 +1462,7 @@ ext2_remove_dir(fs_volume* _volume, fs_vnode* _directory, const char* name)
+ 
+ 	status = transaction.Done();
+ 	if (status != B_OK) {
++		unremove_vnode(volume->FSVolume(), id);
+ 		entry_cache_add(volume->ID(), directory->ID(), name, id);
+ 		entry_cache_add(volume->ID(), id, "..", id);
+ 	} else
+-- 
+2.56.1.windows.2
+
+
+From b17e60cb11da1a1b2f429097478b93b25d9ab647 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sun, 27 Dec 2026 00:45:26 -0600
+Subject: [PATCH 7/8] ext2: update ".." in the entry cache when a directory is
+ moved
+
+After "ls a/x/..; mv a/x b/x", b/x/.. still led to a, since
+ext2_lookup() finds ".." in the entry cache first. A file could be
+created in or removed from the wrong directory like this. Set the new
+parent, as BFS does.
+
+When rmdir() failed, ".." was set to the directory itself.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp b/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
+index e6c0f399450..958557d9451 100644
+--- a/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
+@@ -1135,6 +1135,8 @@ ext2_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 	entry_cache_remove(volume->ID(), oldDirectory->ID(), oldName);
+ 	entry_cache_remove(volume->ID(), newDirectory->ID(), newName);
+ 	entry_cache_add(volume->ID(), newDirectory->ID(), newName, oldID);
++	if (inode->IsDirectory())
++		entry_cache_add(volume->ID(), oldID, "..", newDirectory->ID());
+ 
+ 	status = transaction.Done();
+ 	if (status != B_OK) {
+@@ -1143,6 +1145,8 @@ ext2_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 
+ 		entry_cache_remove(volume->ID(), newDirectory->ID(), newName);
+ 		entry_cache_add(volume->ID(), oldDirectory->ID(), oldName, oldID);
++		if (inode->IsDirectory())
++			entry_cache_add(volume->ID(), oldID, "..", oldDirectory->ID());
+ 
+ 		return status;
+ 	}
+@@ -1464,7 +1468,7 @@ ext2_remove_dir(fs_volume* _volume, fs_vnode* _directory, const char* name)
+ 	if (status != B_OK) {
+ 		unremove_vnode(volume->FSVolume(), id);
+ 		entry_cache_add(volume->ID(), directory->ID(), name, id);
+-		entry_cache_add(volume->ID(), id, "..", id);
++		entry_cache_add(volume->ID(), id, "..", directory->ID());
+ 	} else
+ 		notify_entry_removed(volume->ID(), directory->ID(), name, id);
+ 
+-- 
+2.56.1.windows.2
+
+
+From 691f70793068643f36172d46d1512d295bdb45d1 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 28 Dec 2026 23:16:00 -0600
+Subject: [PATCH 8/8] ext2: remove ".." of freed directories from the entry
+ cache
+
+When rename() replaced a directory, or when ".." was looked up in a
+directory that was already removed, its ".." stayed in the entry cache.
+A new directory with the same inode number then got this old parent.
+Remove it when the inode is freed, nobody can look it up after that.
+
+Also remove an outdated comment in ext2_rename(): all errors there
+abort the transaction now.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp b/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
+index 958557d9451..73abf50dea2 100644
+--- a/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
+@@ -270,6 +270,10 @@ ext2_remove_vnode(fs_volume* _volume, fs_vnode* _node, bool reenter)
+ 	if (status != B_OK)
+ 		return status;
+ 
++	// a new directory may get the same ID
++	if (inode->IsDirectory())
++		entry_cache_remove(volume->ID(), inode->ID(), "..");
++
+ 	TRACE("ext2_remove_vnode(): Freeing inode\n");
+ 	status = volume->FreeInode(transaction, inode->ID(), inode->IsDirectory());
+ 
+@@ -1055,7 +1059,6 @@ ext2_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 				return status;
+ 		}
+ 
+-		// TODO: Perhaps we have to revert this in case of error?
+ 		status = newIterator->ChangeEntry(transaction, oldID, fileType);
+ 		if (status != B_OK)
+ 			return status;
 -- 
 2.56.1.windows.2
 
