@@ -1,0 +1,118 @@
+From cb475672f74184dfb4cb88605cce3fbf0afda1e3 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 29 Dec 2026 10:39:16 -0600
+Subject: [PATCH] iaxwifi200, idualwifi7260: don't panic when a receive buffer
+ can't be mapped
+
+The drivers only use receive buffers below 4 GiB. A new buffer above that
+needs a bounce buffer, and when memory was too short to allocate one, the
+drivers panicked with "could not load RX mbuf".
+
+Drop the packet instead and keep the old buffer in the ring, as is already
+done when no new buffer can be allocated. Mapping the old buffer again
+needs no memory: either it needs no bounce buffer, or the map has one.
+
+Seen on a laptop with an AX200 and almost no free pages.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../network/wlan/iaxwifi200/dev/pci/if_iwx.c  | 21 ++++++++++++-------
+ .../wlan/idualwifi7260/dev/pci/if_iwm.c       | 21 ++++++++++++-------
+ 2 files changed, 28 insertions(+), 14 deletions(-)
+
+diff --git a/src/add-ons/kernel/drivers/network/wlan/iaxwifi200/dev/pci/if_iwx.c b/src/add-ons/kernel/drivers/network/wlan/iaxwifi200/dev/pci/if_iwx.c
+index 79f85c5875..7300214609 100644
+--- a/src/add-ons/kernel/drivers/network/wlan/iaxwifi200/dev/pci/if_iwx.c
++++ b/src/add-ons/kernel/drivers/network/wlan/iaxwifi200/dev/pci/if_iwx.c
+@@ -4532,7 +4532,6 @@ iwx_rx_addbuf(struct iwx_softc *sc, int size, int idx)
+ 	struct iwx_rx_data *data = &ring->data[idx];
+ 	struct mbuf *m;
+ 	int err;
+-	int fatal = 0;
+ 
+ 	m = m_gethdr(M_DONTWAIT, MT_DATA);
+ 	if (m == NULL)
+@@ -4548,19 +4547,27 @@ iwx_rx_addbuf(struct iwx_softc *sc, int size, int idx)
+ 		return ENOBUFS;
+ 	}
+ 
+-	if (data->m != NULL) {
++	if (data->m != NULL)
+ 		bus_dmamap_unload(sc->sc_dmat, data->map);
+-		fatal = 1;
+-	}
+ 
+ 	m->m_len = m->m_pkthdr.len = m->m_ext.ext_size;
+ 	err = bus_dmamap_load_mbuf(sc->sc_dmat, data->map, m,
+ 	    BUS_DMA_READ|BUS_DMA_NOWAIT);
+ 	if (err) {
+-		/* XXX */
+-		if (fatal)
+-			panic("%s: could not load RX mbuf", DEVNAME(sc));
+ 		m_freem(m);
++
++		/*
++		 * There was no memory for a bounce buffer. Keep the old mbuf
++		 * in the ring. Loading it again needs no memory: either it
++		 * needs no bounce buffer, or the map already has one.
++		 */
++		if (data->m != NULL) {
++			if (bus_dmamap_load_mbuf(sc->sc_dmat, data->map, data->m,
++			    BUS_DMA_READ|BUS_DMA_NOWAIT) != 0)
++				panic("%s: could not reload RX mbuf", DEVNAME(sc));
++			bus_dmamap_sync(sc->sc_dmat, data->map, 0, size,
++			    BUS_DMASYNC_PREREAD);
++		}
+ 		return err;
+ 	}
+ 	data->m = m;
+diff --git a/src/add-ons/kernel/drivers/network/wlan/idualwifi7260/dev/pci/if_iwm.c b/src/add-ons/kernel/drivers/network/wlan/idualwifi7260/dev/pci/if_iwm.c
+index a474dd850a..e861373ba9 100644
+--- a/src/add-ons/kernel/drivers/network/wlan/idualwifi7260/dev/pci/if_iwm.c
++++ b/src/add-ons/kernel/drivers/network/wlan/idualwifi7260/dev/pci/if_iwm.c
+@@ -4568,7 +4568,6 @@ iwm_rx_addbuf(struct iwm_softc *sc, int size, int idx)
+ 	struct iwm_rx_data *data = &ring->data[idx];
+ 	struct mbuf *m;
+ 	int err;
+-	int fatal = 0;
+ 
+ 	m = m_gethdr(M_DONTWAIT, MT_DATA);
+ 	if (m == NULL)
+@@ -4584,19 +4583,27 @@ iwm_rx_addbuf(struct iwm_softc *sc, int size, int idx)
+ 		return ENOBUFS;
+ 	}
+ 
+-	if (data->m != NULL) {
++	if (data->m != NULL)
+ 		bus_dmamap_unload(sc->sc_dmat, data->map);
+-		fatal = 1;
+-	}
+ 
+ 	m->m_len = m->m_pkthdr.len = m->m_ext.ext_size;
+ 	err = bus_dmamap_load_mbuf(sc->sc_dmat, data->map, m,
+ 	    BUS_DMA_READ|BUS_DMA_NOWAIT);
+ 	if (err) {
+-		/* XXX */
+-		if (fatal)
+-			panic("iwm: could not load RX mbuf");
+ 		m_freem(m);
++
++		/*
++		 * There was no memory for a bounce buffer. Keep the old mbuf
++		 * in the ring. Loading it again needs no memory: either it
++		 * needs no bounce buffer, or the map already has one.
++		 */
++		if (data->m != NULL) {
++			if (bus_dmamap_load_mbuf(sc->sc_dmat, data->map, data->m,
++			    BUS_DMA_READ|BUS_DMA_NOWAIT) != 0)
++				panic("%s: could not reload RX mbuf", DEVNAME(sc));
++			bus_dmamap_sync(sc->sc_dmat, data->map, 0, size,
++			    BUS_DMASYNC_PREREAD);
++		}
+ 		return err;
+ 	}
+ 	data->m = m;
+-- 
+2.56.1.windows.2
+
