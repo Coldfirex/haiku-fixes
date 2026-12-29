@@ -12,7 +12,7 @@ RenkuOS: #899/#900 fixed the same panic for removing folders, nothing for files.
 ## Tests
 - x86_64 VM, 2026-12-28 (evidence/): without the fix 3 panics and 10 failed checks (3 + 7), with it 39 of 39 passed. Together with #2272: also 39 of 39, and #2272's own tests passed.
 - Without the fix, removing a file that was being evicted also made another file in the folder disappear. How is not known.
-- To do: x86_gcc2h.
+- x86_gcc2h VM, 2026-12-28: the same. Without the fix 3 panics and 9 failed checks (3 + 6), with it 39 of 39 passed, also together with #2272.
 
 ## Limits
 - About 10 s with the volume lock held while a vnode is evicted or loaded, as before; then it waits without the lock.
