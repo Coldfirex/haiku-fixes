@@ -985,11 +985,12 @@ one can't be mounted (R5OS #6180 fixes that, not part of this).
 ## ext2: changes made after a sync are lost at unmount, or panic it (DRAFT PR #2375, claimed 2026-12-27, owner bfs-reset, branch ext2-sync-journal)
 Volume::Sync() calls Journal::Uninit(), which also marks the log as not started. Until the next transaction is written, another sync or the unmount writes nothing: the last changes are lost, or block_cache_delete() panics. Both reproduced on stock 4281 (data loss 2026-12-27: a copy of the volume after a second sync had 0 of the 100 newer files); the fix passes on VMs 108 and 109. Results and what is still open: submitted/ext2-sync-journal/STATUS.
 
-## usb_ecm: link always reported up, DHCP runs without a cable, slow at gigabit (DRAFT PR #2393, claimed 2026-12-28, owner usb-nic, branch usb-ecm-link-state)
-User report, laptop, Realtek RTL8156 (0bda:8156) adapter. Six commits: notification buffer overrun, real link state, multicast
-groups, xhci cancel against halt recovery, 15 transfers per xhci endpoint, several transfers queued in usb_ecm. Speed went from
-93/92 to about 940/800-916 Mbit/s (send/receive). VM runs (32 and 64-bit) and the unattended laptop runs passed. Still open: cable and
-unplug checks by hand, USB-C, the last review. Details: submitted/usb-ecm-link-state/STATUS.md.
+## usb_ecm: link always reported up, DHCP runs without a cable, slow at gigabit (PR #2393, READY 2026-12-29, claimed 2026-12-28, owner usb-nic, branch usb-ecm-link-state)
+User report, laptop, Realtek RTL8156 (0bda:8156) adapter. Eight commits in usb_ecm and xhci. Speed went from
+93/92 to 897-944/763-841 Mbit/s (send/receive). All VM, laptop and hands-on tests passed; waiting for reviews. Details:
+submitted/usb-ecm-link-state/STATUS.md.
+Seen on the way, not claimed, cause not known: on the USB-C port of the Dell XPS 15 9560, an adapter plugged in while running is not
+noticed (the port's USB controller is missing until a restart), and it receives only 365-392 Mbit/s there.
 Seen on the way, not claimed: DHCP needs about 80 s after link up on the laptop, because the first requests get no answer and
 DHCPClient.cpp then waits 60 s; why they get no answer is not known.
 
