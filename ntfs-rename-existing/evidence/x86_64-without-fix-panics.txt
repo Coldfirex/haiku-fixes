@@ -1,0 +1,65 @@
+=== over
+RUN  over: rename a file over one that was just written
+PANIC: ntfs_inode_close: 67 already in cache!
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 399 "nmop" running on CPU 0
+stack trace for thread 399 "nmop"
+    kernel stack: 0xffffffff88fca000 to 0xffffffff88fcf000
+      user stack: 0x00007f4bb5872000 to 0x00007f4bb9872000
+frame                       caller             <image>:function + offset
+ 0 ffffffff88fce830 (+  32) ffffffff801785bb   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff88fce880 (+  80) ffffffff800c23d0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff88fce8e0 (+  96) ffffffff800c3c59   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff88fce940 (+  96) ffffffff800c3fe6   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff88fcea30 (+ 240) ffffffff800c43d4   <kernel_x86_64> panic + 0xb4
+ 5 ffffffff88fcea90 (+  96) ffffffff8a03d4ba   </boot/system/add-ons/kernel/file_systems/ntfs> ntfs_inode_close + 0xca
+ 6 ffffffff88fceb50 (+ 192) ffffffff8a01bc1f   </boot/system/add-ons/kernel/file_systems/ntfs> ntfs_fuse_rm.localalias + 0x3af
+ 7 ffffffff88fcebc0 (+ 112) ffffffff8a01c2f8   </boot/system/add-ons/kernel/file_systems/ntfs> ntfs_fuse_rename + 0x308
+ 8 ffffffff88fcec40 (+ 128) ffffffff8a01a443   </boot/system/add-ons/kernel/file_systems/ntfs> fs_rename(fs_volume*, fs_vnode*, char const*, fs_vnode*, char const*) + 0x173
+ 9 ffffffff88fcee90 (+ 592) ffffffff8012403a   <kernel_x86_64> common_rename(int, char*, int, char*, bool) + 0x19a
+10 ffffffff88fcef20 (+ 144) ffffffff8012b7c8   <kernel_x86_64> _user_rename + 0xf8
+=== target
+PASS unmount: yes
+RUN  target: rename over a file that isn't in memory
+PANIC: ntfs_inode_close: 68 already in cache!
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 406 "nmop" running on CPU 1
+stack trace for thread 406 "nmop"
+    kernel stack: 0xffffffff88f24000 to 0xffffffff88f29000
+      user stack: 0x00007fb7a65a1000 to 0x00007fb7aa5a1000
+frame                       caller             <image>:function + offset
+ 0 ffffffff88f28830 (+  32) ffffffff801785bb   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff88f28880 (+  80) ffffffff800c23d0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff88f288e0 (+  96) ffffffff800c3c59   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff88f28940 (+  96) ffffffff800c3fe6   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff88f28a30 (+ 240) ffffffff800c43d4   <kernel_x86_64> panic + 0xb4
+ 5 ffffffff88f28a90 (+  96) ffffffff8a02b4ba   </boot/system/add-ons/kernel/file_systems/ntfs> ntfs_inode_close + 0xca
+ 6 ffffffff88f28b50 (+ 192) ffffffff8a009c1f   </boot/system/add-ons/kernel/file_systems/ntfs> ntfs_fuse_rm.localalias + 0x3af
+ 7 ffffffff88f28bc0 (+ 112) ffffffff8a00a21c   </boot/system/add-ons/kernel/file_systems/ntfs> ntfs_fuse_rename + 0x22c
+ 8 ffffffff88f28c40 (+ 128) ffffffff8a008443   </boot/system/add-ons/kernel/file_systems/ntfs> fs_rename(fs_volume*, fs_vnode*, char const*, fs_vnode*, char const*) + 0x173
+ 9 ffffffff88f28e90 (+ 592) ffffffff8012403a   <kernel_x86_64> common_rename(int, char*, int, char*, bool) + 0x19a
+10 ffffffff88f28f20 (+ 144) ffffffff8012b7c8   <kernel_x86_64> _user_rename + 0xf8
+=== unlink
+PASS unmount: yes
+RUN  unlink: remove a file that isn't in memory
+PANIC: ntfs_inode_close: 66 already in cache!
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 411 "nmop" running on CPU 1
+stack trace for thread 411 "nmop"
+    kernel stack: 0xffffffff897a7000 to 0xffffffff897ac000
+      user stack: 0x00007f8b524ea000 to 0x00007f8b564ea000
+frame                       caller             <image>:function + offset
+ 0 ffffffff897aba30 (+  32) ffffffff801785bb   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff897aba80 (+  80) ffffffff800c23d0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff897abae0 (+  96) ffffffff800c3c59   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff897abb40 (+  96) ffffffff800c3fe6   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff897abc30 (+ 240) ffffffff800c43d4   <kernel_x86_64> panic + 0xb4
+ 5 ffffffff897abc90 (+  96) ffffffff818764ba   </boot/system/add-ons/kernel/file_systems/ntfs> ntfs_inode_close + 0xca
+ 6 ffffffff897abd50 (+ 192) ffffffff81854c1f   </boot/system/add-ons/kernel/file_systems/ntfs> ntfs_fuse_rm.localalias + 0x3af
+ 7 ffffffff897abd90 (+  64) ffffffff818523da   </boot/system/add-ons/kernel/file_systems/ntfs> fs_unlink(fs_volume*, fs_vnode*, char const*) + 0x8a
+ 8 ffffffff897abed0 (+ 320) ffffffff801240bd   <kernel_x86_64> common_unlink(int, char*, bool) + 0x5d
+ 9 ffffffff897abf20 (+  80) ffffffff8012b68c   <kernel_x86_64> _user_unlink + 0x7c
+10 ffffffff897abf30 (+  16) ffffffff8017a5b8   <kernel_x86_64> x86_64_syscall_entry + 0x10a

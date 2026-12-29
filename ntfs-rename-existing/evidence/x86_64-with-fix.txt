@@ -1,0 +1,64 @@
+RUN  over: rename a file over one that was just written
+PASS over: rename: OK A b 
+PASS unmount: yes
+RUN  target: rename over a file that isn't in memory
+PASS target: rename: OK A b 
+PASS unmount: yes
+RUN  unlink: remove a file that isn't in memory
+PASS unlink: remove: OK b d 
+PASS unmount: yes
+RUN  unlink: remove a folder that isn't in memory
+PASS unlink: remove a folder: OK b 
+RUN  a file that is open is replaced
+PASS open: rename: OK old new
+PASS open: nothing left after closing: b 
+RUN  the same, file loaded by the rename's own lookup
+PASS unmount: yes
+PASS open 2: rename: OK old2 new2
+PASS open 2: nothing left after closing: b c 
+RUN  open file replaced from another folder
+PASS open 3: rename: OK old3 new3
+PASS open 3: nothing left after closing: b 
+PASS unmount: yes
+RUN  old hidden names: remove one
+PASS hidden: remove the first: OK G2 .ghost-ntfs-3g-00000000000000000002 x 
+PASS hidden: remove another file: OK G2 .ghost-ntfs-3g-00000000000000000002 
+PASS hidden: files can be created: n1 n2 n3 
+RUN  evict: remove a file whose node is being evicted
+PASS evict: remove: OK b c 
+TIME evict: remove 16167 ms
+RUN  evict: the name can be used again
+PASS evict: same name again: A2 a b c 
+RUN  evict: rename over a file whose node is being evicted
+PASS evict: rename: OK B a c 
+TIME evict: rename 15573 ms
+RUN  slow: remove a file whose node takes 60 s to evict
+PASS slow: remove: OK a c 
+TIME slow: remove 59702 ms
+RUN  load: remove a file whose node is being loaded
+PASS load: remove: OK a c 
+TIME load: remove 14081 ms
+PASS load: waited for the lock once, 5 to 15 s: yes
+PASS load: the node was loaded meanwhile: yes
+PASS evict: nodes were evicted: yes
+PASS unmount: yes
+PASS evict: same after mounting again: a c A2 B 
+RUN  open empty folder is replaced
+PASS open folder replaced: OK x 
+RUN  an open file is removed
+PASS removed while open: OK gone
+PASS nothing left after closing: b c 
+RUN  folder over an empty folder
+PASS folder over folder: OK x /boot/home/fstest/mnt/e/f2
+RUN  folder over a folder that isn't empty
+PASS refused: 0 x 
+RUN  300 renames over the same file
+PASS 300 renames: 300 b c n 
+RUN  missing file
+PASS missing: No such file or directory
+PASS unmount: yes
+PASS same files after mounting again: . ./e ./e/f2 ./e/f2/x ./e/f3 ./e/g ./e/g/.ghost-ntfs-3g-00000000000000000002 ./e/g/n1 ./e/g/n2 ./e/g/n3 ./e/g2 ./e/g2/x ./e/o ./e/o/b ./e/p ./e/p/b ./e/p/c ./e/p/n ./e/q ./e/q2 ./e/q2/b ./e/t ./e/t2 ./e/t2/b ./e/u ./e/u/b ./e/v ./e/v/a ./e/v/c 
+PASS contents: new new2 300 in 
+PASS last unmount: yes
+passed 39 failed 0
+FSTEST-END

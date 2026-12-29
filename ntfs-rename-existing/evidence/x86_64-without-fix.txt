@@ -1,0 +1,42 @@
+=== open
+RUN  a file that is open is replaced
+PASS open: rename: OK old new
+FAIL open: nothing left after closing: got '.ghost-ntfs-3g-00000000000000000001 b ', want 'b '
+RUN  the same, file loaded by the rename's own lookup
+PASS unmount: yes
+PASS open 2: rename: OK old2 new2
+FAIL open 2: nothing left after closing: got '.ghost-ntfs-3g-00000000000000000001 b c ', want 'b c '
+RUN  open file replaced from another folder
+PASS open 3: rename: OK old3 new3
+FAIL open 3: nothing left after closing: got '.ghost-ntfs-3g-00000000000000000002 b ', want 'b '
+PASS last unmount: yes
+passed 5 failed 3
+FSTEST-END
+=== evict
+PASS unmount: yes
+RUN  old hidden names: remove one
+FAIL hidden: remove the first: got 'No such file or directory G2 .ghost-ntfs-3g-00000000000000000002 x ', want 'OK G2 .ghost-ntfs-3g-00000000000000000002 x '
+FAIL hidden: remove another file: got 'OK  ', want 'OK G2 .ghost-ntfs-3g-00000000000000000002 '
+PASS hidden: files can be created: n1 n2 n3 
+RUN  evict: remove a file whose node is being evicted
+FAIL evict: remove: got 'OK c ', want 'OK b c '
+TIME evict: remove 12637 ms
+RUN  evict: the name can be used again
+FAIL evict: same name again: got 'A2 a c ', want 'A2 a b c '
+RUN  evict: rename over a file whose node is being evicted
+FAIL evict: rename: got 'No such file or directory C a c ', want 'OK B a c '
+TIME evict: rename 0 ms
+RUN  slow: remove a file whose node takes 60 s to evict
+PASS slow: remove: OK a c 
+TIME slow: remove 15479 ms
+RUN  load: remove a file whose node is being loaded
+PASS load: remove: OK a c 
+TIME load: remove 16913 ms
+FAIL load: waited for the lock once, 5 to 15 s: got 'no', want 'yes'
+PASS load: the node was loaded meanwhile: yes
+PASS evict: nodes were evicted: yes
+PASS unmount: yes
+FAIL evict: same after mounting again: got 'a c A2 C ', want 'a c A2 B '
+PASS last unmount: yes
+passed 8 failed 7
+FSTEST-END
