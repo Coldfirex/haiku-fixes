@@ -1,0 +1,696 @@
+From 41b98c45cb7d0741e56d84f7cd4e92eb6d21bcd2 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 28 Dec 2026 14:10:52 -0600
+Subject: [PATCH 1/2] ext2: do not use the metadata of uninitialized block
+ groups
+
+mke2fs doesn't write the block bitmap of an ext4 group that only has its
+own metadata in use, it only sets a flag. On the first allocation in
+such a group, _InitGroup() marked the metadata as used, and then
+unmarked the entire group. The next files were written over the block
+bitmap, the inode bitmap, and the inode table. The free blocks no longer
+matched the group descriptor, but Allocate() ignored that error. The
+first allocation could also start inside of the inode table, since
+_FirstFreeBlock() did not know about it.
+
+This happens without the flex_bg feature. With it, which is the default
+of mke2fs, these groups usually have no metadata.
+
+Mark the bitmaps and the inode table after the entire group is unmarked,
+allocate the first blocks after them, and return the error. Don't
+allocate from the group if its number of free blocks shows that there is
+something else in it, like a copy of the super block. mke2fs does not
+set the flag for those, but resize2fs can.
+
+The state of such a group was not remembered when it was set up. After a
+failed transaction the group counted as full, and its space could not be
+used until the next mount. Remember it there, too.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../file_systems/ext2/BlockAllocator.cpp      | 132 +++++++++++-------
+ 1 file changed, 79 insertions(+), 53 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/ext2/BlockAllocator.cpp b/src/add-ons/kernel/file_systems/ext2/BlockAllocator.cpp
+index ca49cbfa25a..c46119be8c8 100644
+--- a/src/add-ons/kernel/file_systems/ext2/BlockAllocator.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/BlockAllocator.cpp
+@@ -28,6 +28,10 @@
+ #define ERROR(x...) dprintf("\33[34mext2:\33[0m " x)
+ 
+ 
++// block bitmap, inode bitmap, and inode table
++static const uint32 kNumMetadataRanges = 3;
++
++
+ class AllocationBlockGroup : public TransactionListener {
+ public:
+ 						AllocationBlockGroup();
+@@ -61,8 +65,8 @@ private:
+ 			void		_AddFreeRange(uint32 start, uint32 length);
+ 			void		_LockInTransaction(Transaction& transaction);
+ 			status_t	_InitGroup(Transaction& transaction);
+-			bool		_IsSparse();
+-			uint32		_FirstFreeBlock();
++			uint32		_GetMetadataRange(uint32 index, uint32& _start) const;
++			void		_SaveState();
+ 			void		_SetBlockBitmapChecksum(BitmapBlock& block);
+ 			bool		_VerifyBlockBitmapChecksum(BitmapBlock& block);
+ 
+@@ -141,10 +145,33 @@ AllocationBlockGroup::Initialize(Volume* volume, uint32 blockGroup,
+ 	}
+ 
+ 	if (fGroupDescriptor->Flags() & EXT2_BLOCK_GROUP_BLOCK_UNINIT) {
+-		fFreeBits = fGroupDescriptor->FreeBlocks(fVolume->Has64bitFeature());
+-		fLargestLength = fFreeBits;
+-		fLargestStart = _FirstFreeBlock();
++		// The bitmap is only valid after _InitGroup(). Until then, use the
++		// blocks after the metadata.
+ 		TRACE("Group %" B_PRIu32 " is uninit\n", fBlockGroup);
++		fFreeBits = fGroupDescriptor->FreeBlocks(fVolume->Has64bitFeature());
++
++		uint32 metadataBlocks = 0;
++		uint32 start = 0;
++		for (uint32 i = 0; i < kNumMetadataRanges; i++) {
++			uint32 rangeStart = 0;
++			uint32 length = _GetMetadataRange(i, rangeStart);
++			metadataBlocks += length;
++			start = max_c(start, rangeStart + length);
++		}
++
++		if (fFreeBits + metadataBlocks == fNumBits) {
++			fFirstFree = start;
++			fLargestStart = start;
++			fLargestLength = fNumBits - start;
++		} else {
++			// There is something else in this group, don't allocate from it
++			ERROR("AllocationBlockGroup(%" B_PRIu32 ")::Initialize(): "
++				"%" B_PRIu32 " free blocks in uninitialized group, but %"
++				B_PRIu32 " metadata blocks\n", fBlockGroup, fFreeBits,
++				metadataBlocks);
++		}
++
++		_SaveState();
+ 		return B_OK;
+ 	}
+ 	
+@@ -162,11 +189,7 @@ AllocationBlockGroup::Initialize(Volume* volume, uint32 blockGroup,
+ 		return B_BAD_DATA;
+ 	}
+ 
+-	fPreviousFreeBits = fFreeBits;
+-	fPreviousFirstFree = fFirstFree;
+-	fPreviousLargestStart = fLargestStart;
+-	fPreviousLargestLength = fLargestLength;
+-	
++	_SaveState();
+ 	return status;
+ }
+ 
+@@ -230,7 +253,9 @@ AllocationBlockGroup::Allocate(Transaction& transaction, fsblock_t _start,
+ 		return B_BAD_VALUE;
+ 
+ 	_LockInTransaction(transaction);
+-	_InitGroup(transaction);
++	status_t status = _InitGroup(transaction);
++	if (status != B_OK)
++		return status;
+ 
+ 	BitmapBlock block(fVolume, fNumBits);
+ 
+@@ -453,9 +478,14 @@ AllocationBlockGroup::_InitGroup(Transaction& transaction)
+ 	if (!blockBitmap.SetToWritable(transaction, fBitmapBlock))
+ 		return B_ERROR;
+ 
+-	blockBitmap.Mark(0, _FirstFreeBlock(), true);
+ 	blockBitmap.Unmark(0, fNumBits, true);
+-	
++	for (uint32 i = 0; i < kNumMetadataRanges; i++) {
++		uint32 start = 0;
++		uint32 length = _GetMetadataRange(i, start);
++		if (length > 0)
++			blockBitmap.Mark(start, length, true);
++	}
++
+ 	fGroupDescriptor->SetFlags(flags & ~EXT2_BLOCK_GROUP_BLOCK_UNINIT);
+ 	_SetBlockBitmapChecksum(blockBitmap);
+ 	fVolume->WriteBlockGroup(transaction, fBlockGroup);
+@@ -480,47 +510,46 @@ AllocationBlockGroup::_InitGroup(Transaction& transaction)
+ }
+ 
+ 
+-bool
+-AllocationBlockGroup::_IsSparse()
++/*!	Returns the length of a range of blocks in this group that its own
++	metadata uses, 0 if there is none: with flex_bg, it can be in another group.
++*/
++uint32
++AllocationBlockGroup::_GetMetadataRange(uint32 index, uint32& _start) const
+ {
+-	if (fBlockGroup <= 1)
+-		return true;
+-	if (fBlockGroup & 0x1)
+-		return false;
+-
+-	uint32 i = fBlockGroup;
+-	while (i % 7 == 0)
+-		i /= 7;
+-	if (i == 1)
+-		return true;
+-
+-	i = fBlockGroup;
+-	while (i % 5 == 0)
+-		i /= 5;
+-	if (i == 1)
+-		return true;
+-
+-	i = fBlockGroup;
+-	while (i % 3 == 0)
+-		i /= 3;
+-	if (i == 1)
+-		return true;
+-
+-	return false;
++	bool has64bit = fVolume->Has64bitFeature();
++	fsblock_t block;
++	uint32 length = 1;
++
++	switch (index) {
++		case 0:
++			block = fBitmapBlock;
++			break;
++		case 1:
++			block = fGroupDescriptor->InodeBitmap(has64bit);
++			break;
++		default:
++			block = fGroupDescriptor->InodeTable(has64bit);
++			length = ((uint64)fVolume->InodesPerGroup() * fVolume->InodeSize()
++				+ fVolume->BlockSize() - 1) / fVolume->BlockSize();
++			break;
++	}
++
++	if (block < fStart || block >= fStart + fNumBits)
++		return 0;
++
++	_start = block - fStart;
++	return min_c(length, fNumBits - _start);
+ }
+ 
+ 
+-uint32
+-AllocationBlockGroup::_FirstFreeBlock()
++/*!	Remembers the state to go back to if a transaction fails. */
++void
++AllocationBlockGroup::_SaveState()
+ {
+-	uint32 first = 1;
+-	if (_IsSparse())
+-		first = 0;
+-	else if (!fVolume->HasMetaGroupFeature()) {
+-		first += fVolume->SuperBlock().ReservedGDTBlocks();
+-		first += fVolume->NumGroups();
+-	}
+-	return first;
++	fPreviousFreeBits = fFreeBits;
++	fPreviousFirstFree = fFirstFree;
++	fPreviousLargestStart = fLargestStart;
++	fPreviousLargestLength = fLargestLength;
+ }
+ 
+ 
+@@ -560,10 +589,7 @@ AllocationBlockGroup::TransactionDone(bool success)
+ 	if (success) {
+ 		TRACE("AllocationBlockGroup::TransactionDone(): The transaction "
+ 			"succeeded, discarding previous state\n");
+-		fPreviousFreeBits = fFreeBits;
+-		fPreviousFirstFree = fFirstFree;
+-		fPreviousLargestStart = fLargestStart;
+-		fPreviousLargestLength = fLargestLength;
++		_SaveState();
+ 	} else {
+ 		TRACE("AllocationBlockGroup::TransactionDone(): The transaction "
+ 			"failed, restoring to previous state\n");
+-- 
+2.56.1.windows.2
+
+
+From 09ab07f750bc4c20e3f12ddf7608a60542627ac6 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Mon, 28 Dec 2026 14:10:52 -0600
+Subject: [PATCH 2/2] ext2: restore the free counts if a transaction fails
+
+Volume::TransactionDone() reads the super block again after a failed
+transaction, but nothing called it, and the group descriptors were not
+restored at all. The numbers of free blocks and inodes, the group flags,
+and the bitmap checksums from the failed transaction stayed in memory,
+and were written to disk with the next change.
+
+After a write that failed since the volume was full, the free blocks in
+the super block could even be negative. The volume could then only be
+mounted read-only, as the counts did not match the bitmaps.
+
+Call it from the journal at the end of each transaction, and also read
+the group descriptors again, if the transaction could have changed them.
+Only take the fields of the super block that can change. The volume does
+not need to be a transaction listener for this.
+
+If they cannot be read, try it again when the next transaction starts,
+and refuse to change them until it works. File data that was written
+already still goes to the disk.
+
+If writing the log failed, the journal had already forgotten that there
+was a sub transaction, and also aborted the earlier transactions that
+were not written yet. The block groups only went back to the state
+before the last one. Only forget it when the log is written, so that
+just the last transaction is aborted.
+
+Also return the errors of WriteBlockGroup(), which were ignored: the
+transaction could succeed with the bitmap changed, but not the group
+descriptor. For the same reason, only change the counts of a group after
+an inode was found in it, as the next group is tried if that fails.
+
+ext2_write_fs_info() held the volume lock while it ended its
+transaction, and took it before the journal lock, unlike everything
+else. Take it inside the transaction only, as aborting needs it now.
+Also return the error if the new name could not be written.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../file_systems/ext2/BlockAllocator.cpp      | 13 ++-
+ .../file_systems/ext2/InodeAllocator.cpp      | 27 +++---
+ .../kernel/file_systems/ext2/Journal.cpp      |  9 +-
+ .../kernel/file_systems/ext2/Volume.cpp       | 91 ++++++++++++++++---
+ src/add-ons/kernel/file_systems/ext2/Volume.h | 10 +-
+ .../file_systems/ext2/kernel_interface.cpp    |  9 +-
+ 6 files changed, 120 insertions(+), 39 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/ext2/BlockAllocator.cpp b/src/add-ons/kernel/file_systems/ext2/BlockAllocator.cpp
+index c46119be8c8..c35739d8957 100644
+--- a/src/add-ons/kernel/file_systems/ext2/BlockAllocator.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/BlockAllocator.cpp
+@@ -275,7 +275,9 @@ AllocationBlockGroup::Allocate(Transaction& transaction, fsblock_t _start,
+ 	fFreeBits -= length;
+ 	fGroupDescriptor->SetFreeBlocks(fFreeBits, fVolume->Has64bitFeature());
+ 	_SetBlockBitmapChecksum(block);
+-	fVolume->WriteBlockGroup(transaction, fBlockGroup);
++	status = fVolume->WriteBlockGroup(transaction, fBlockGroup);
++	if (status != B_OK)
++		return status;
+ 
+ 	if (start == fLargestStart) {
+ 		if (fFirstFree == fLargestStart)
+@@ -381,9 +383,8 @@ AllocationBlockGroup::Free(Transaction& transaction, uint32 start,
+ 	fFreeBits += length;
+ 	fGroupDescriptor->SetFreeBlocks(fFreeBits, fVolume->Has64bitFeature());
+ 	_SetBlockBitmapChecksum(block);
+-	fVolume->WriteBlockGroup(transaction, fBlockGroup);
+ 
+-	return B_OK;
++	return fVolume->WriteBlockGroup(transaction, fBlockGroup);
+ }
+ 
+ 
+@@ -488,9 +489,11 @@ AllocationBlockGroup::_InitGroup(Transaction& transaction)
+ 
+ 	fGroupDescriptor->SetFlags(flags & ~EXT2_BLOCK_GROUP_BLOCK_UNINIT);
+ 	_SetBlockBitmapChecksum(blockBitmap);
+-	fVolume->WriteBlockGroup(transaction, fBlockGroup);
++	status_t status = fVolume->WriteBlockGroup(transaction, fBlockGroup);
++	if (status != B_OK)
++		return status;
+ 
+-	status_t status = _ScanFreeRanges();
++	status = _ScanFreeRanges();
+ 	if (status != B_OK)
+ 		return status;
+ 
+diff --git a/src/add-ons/kernel/file_systems/ext2/InodeAllocator.cpp b/src/add-ons/kernel/file_systems/ext2/InodeAllocator.cpp
+index 806ab10d6a6..b3f3120b167 100644
+--- a/src/add-ons/kernel/file_systems/ext2/InodeAllocator.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/InodeAllocator.cpp
+@@ -105,16 +105,18 @@ InodeAllocator::_Allocate(Transaction& transaction, uint32 preferredBlockGroup,
+ 	uint32 lastBlockGroup = fVolume->NumGroups() - 1;
+ 
+ 	for (int i = 0; i < 2; ++i) {
++		// The counts of a group that fails are not changed, so the next one can
++		// be tried. An error of WriteBlockGroup() has to abort the transaction.
+ 		for (; blockGroup < lastBlockGroup; ++blockGroup) {
+ 			if (_AllocateInGroup(transaction, blockGroup,
+ 				isDirectory, id, fVolume->InodesPerGroup()) == B_OK)
+-				return B_OK;
++				return fVolume->WriteBlockGroup(transaction, blockGroup);
+ 		}
+ 
+ 		if (i == 0 && _AllocateInGroup(transaction, blockGroup,
+ 			isDirectory, id, fVolume->NumInodes() - blockGroup
+ 				* fVolume->InodesPerGroup()) == B_OK)
+-			return B_OK;
++			return fVolume->WriteBlockGroup(transaction, blockGroup);
+ 
+ 		blockGroup = 0;
+ 		lastBlockGroup = preferredBlockGroup;
+@@ -125,6 +127,8 @@ InodeAllocator::_Allocate(Transaction& transaction, uint32 preferredBlockGroup,
+ }
+ 
+ 
++/*!	Allocates an inode in the group, but does not write the group descriptor.
++*/
+ status_t
+ InodeAllocator::_AllocateInGroup(Transaction& transaction, uint32 blockGroup,
+ 	bool isDirectory, ino_t& id, uint32 numInodes)
+@@ -149,13 +153,7 @@ InodeAllocator::_AllocateInGroup(Transaction& transaction, uint32 blockGroup,
+ 		return B_DEVICE_FULL;
+ 	TRACE("InodeAllocator::_Allocate() freeInodes %" B_PRId32 "\n",
+ 		freeInodes);
+-	group->SetFreeInodes(freeInodes - 1, fVolume->Has64bitFeature());
+-	if (isDirectory) {
+-		group->SetUsedDirectories(group->UsedDirectories(
+-			fVolume->Has64bitFeature()) + 1,
+-			fVolume->Has64bitFeature());
+-	}
+-	
++
+ 	uint32 pos = 0;
+ 	uint32 checksum = 0;
+ 	status = _MarkInBitmap(transaction, block, blockGroup, 
+@@ -169,14 +167,17 @@ InodeAllocator::_AllocateInGroup(Transaction& transaction, uint32 blockGroup,
+ 		group->SetUnusedInodes(fVolume->InodesPerGroup() - pos - 1,
+ 			fVolume->Has64bitFeature());
+ 	}
++	group->SetFreeInodes(freeInodes - 1, fVolume->Has64bitFeature());
++	if (isDirectory) {
++		group->SetUsedDirectories(group->UsedDirectories(
++			fVolume->Has64bitFeature()) + 1,
++			fVolume->Has64bitFeature());
++	}
+ 	_SetInodeBitmapChecksum(group, checksum);
+-	status = fVolume->WriteBlockGroup(transaction, blockGroup);
+-	if (status != B_OK)
+-		return status;
+ 
+ 	id = pos + blockGroup * fVolume->InodesPerGroup() + 1;
+ 
+-	return status;
++	return B_OK;
+ }
+ 
+ 
+diff --git a/src/add-ons/kernel/file_systems/ext2/Journal.cpp b/src/add-ons/kernel/file_systems/ext2/Journal.cpp
+index 4d24bc7f102..1da127ce436 100644
+--- a/src/add-ons/kernel/file_systems/ext2/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/Journal.cpp
+@@ -266,6 +266,8 @@ Journal::Lock(Transaction* owner, bool separateSubTransactions)
+ 
+ 		cache_add_transaction_listener(fFilesystemBlockCache, fTransactionID,
+ 			TRANSACTION_IDLE, _TransactionIdle, this);
++
++		fFilesystemVolume->TransactionStarted();
+ 	}
+ 
+ 	return B_OK;
+@@ -287,6 +289,8 @@ Journal::Unlock(Transaction* owner, bool success)
+ 				return status;
+ 
+ 			TRACE("Journal::Unlock(): Returned from _TransactionDone\n");
++			fFilesystemVolume->TransactionDone(success);
++
+ 			bool separateSubTransactions = fSeparateSubTransactions;
+ 			fSeparateSubTransactions = true;
+ 			TRACE("Journal::Unlock(): Notifying listeners for: %p\n", owner);
+@@ -513,7 +517,6 @@ Journal::_WriteTransactionToLog()
+ 	TRACE("Journal::_WriteTransactionToLog(): finished managing space for "
+ 		"the transaction\n");
+ 
+-	fHasSubTransaction = false;
+ 	if (!fIsStarted)
+ 		StartLog();
+ 
+@@ -558,6 +561,7 @@ Journal::_WriteTransactionToLog()
+ 	if (status != B_OK) {
+ 		TRACE("Journal::_WriteTransactionToLog(): Transaction has no blocks to "
+ 			"write\n");
++		fHasSubTransaction = false;
+ 		return B_OK;
+ 	}
+ 
+@@ -646,6 +650,9 @@ Journal::_WriteTransactionToLog()
+ 	fLogEntries.Add(logEntry);
+ 	mutex_unlock(&fLogEntriesLock);
+ 
++	// Only now: if writing the log fails, just the sub transaction is aborted.
++	fHasSubTransaction = false;
++
+ 	if (detached) {
+ 		fTransactionID = cache_detach_sub_transaction(fFilesystemBlockCache,
+ 			fTransactionID, _TransactionWritten, logEntry);
+diff --git a/src/add-ons/kernel/file_systems/ext2/Volume.cpp b/src/add-ons/kernel/file_systems/ext2/Volume.cpp
+index 73cde52be6c..99941ed6a20 100644
+--- a/src/add-ons/kernel/file_systems/ext2/Volume.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/Volume.cpp
+@@ -94,6 +94,8 @@ Volume::Volume(fs_volume* volume)
+ 	fFreeInodes(0),
+ 	fGroupsPerBlock(1),
+ 	fGroupBlocks(NULL),
++	fReloadOnAbort(false),
++	fCountsInvalid(false),
+ 	fInodesPerBlock(0),
+ 	fGroupDescriptorSize(0),
+ 	fBlockCache(NULL),
+@@ -643,6 +645,10 @@ status_t
+ Volume::AllocateInode(Transaction& transaction, Inode* parent, int32 mode,
+ 	ino_t& id)
+ {
++	if (fCountsInvalid)
++		return B_IO_ERROR;
++
++	fReloadOnAbort = true;
+ 	status_t status = fInodeAllocator.New(transaction, parent, mode, id);
+ 	if (status != B_OK)
+ 		return status;
+@@ -656,6 +662,10 @@ Volume::AllocateInode(Transaction& transaction, Inode* parent, int32 mode,
+ status_t
+ Volume::FreeInode(Transaction& transaction, ino_t id, bool isDirectory)
+ {
++	if (fCountsInvalid)
++		return B_IO_ERROR;
++
++	fReloadOnAbort = true;
+ 	status_t status = fInodeAllocator.Free(transaction, id, isDirectory);
+ 	if (status != B_OK)
+ 		return status;
+@@ -673,9 +683,12 @@ Volume::AllocateBlocks(Transaction& transaction, uint32 minimum, uint32 maximum,
+ 	TRACE("Volume::AllocateBlocks()\n");
+ 	if (IsReadOnly())
+ 		return B_READ_ONLY_DEVICE;
++	if (fCountsInvalid)
++		return B_IO_ERROR;
+ 
+ 	TRACE("Volume::AllocateBlocks(): Calling the block allocator\n");
+ 
++	fReloadOnAbort = true;
+ 	status_t status = fBlockAllocator->AllocateBlocks(transaction, minimum,
+ 		maximum, blockGroup, start, length);
+ 	if (status != B_OK)
+@@ -696,7 +709,10 @@ Volume::FreeBlocks(Transaction& transaction, fsblock_t start, uint32 length)
+ 	TRACE("Volume::FreeBlocks(%" B_PRIu64 ", %" B_PRIu32 ")\n", start, length);
+ 	if (IsReadOnly())
+ 		return B_READ_ONLY_DEVICE;
++	if (fCountsInvalid)
++		return B_IO_ERROR;
+ 
++	fReloadOnAbort = true;
+ 	status_t status = fBlockAllocator->Free(transaction, start, length);
+ 	if (status != B_OK)
+ 		return status;
+@@ -712,7 +728,7 @@ Volume::FreeBlocks(Transaction& transaction, fsblock_t start, uint32 length)
+ 
+ 
+ status_t
+-Volume::LoadSuperBlock()
++Volume::_ReloadSuperBlock()
+ {
+ 	CachedBlock cached(this);
+ 	const uint8* block = cached.SetTo(fFirstDataBlock);
+@@ -720,10 +736,16 @@ Volume::LoadSuperBlock()
+ 	if (block == NULL)
+ 		return B_IO_ERROR;
+ 
+-	if (fFirstDataBlock == 0)
+-		memcpy(&fSuperBlock, block + 1024, sizeof(fSuperBlock));
+-	else
+-		memcpy(&fSuperBlock, block, sizeof(fSuperBlock));
++	const ext2_super_block* superBlock = (const ext2_super_block*)
++		(fFirstDataBlock == 0 ? block + 1024 : block);
++
++	// Only these fields are changed while the volume is mounted, apart from the
++	// checksum, which is calculated again before each write.
++	fSuperBlock.free_blocks = superBlock->free_blocks;
++	fSuperBlock.free_blocks_high = superBlock->free_blocks_high;
++	fSuperBlock.free_inodes = superBlock->free_inodes;
++	fSuperBlock.read_only_features = superBlock->read_only_features;
++	memcpy(fSuperBlock.name, superBlock->name, sizeof(fSuperBlock.name));
+ 
+ 	fFreeBlocks = fSuperBlock.FreeBlocks(Has64bitFeature());
+ 	fFreeInodes = fSuperBlock.FreeInodes();
+@@ -732,10 +754,45 @@ Volume::LoadSuperBlock()
+ }
+ 
+ 
++void
++Volume::_ReloadCounts()
++{
++	MutexLocker locker(fLock);
++
++	status_t status = _ReloadSuperBlock();
++
++	// An error can leave a descriptor changed without WriteBlockGroup() having
++	// been called, so all of them are read again.
++	uint32 blockCount = ((uint64)fNumGroups + fGroupsPerBlock - 1)
++		/ fGroupsPerBlock;
++	for (uint32 i = 0; i < blockCount; i++) {
++		if (fGroupBlocks[i] == NULL)
++			continue;
++
++		CachedBlock cached(this);
++		const uint8* block = cached.SetTo(_GroupDescriptorBlock(i));
++		if (block != NULL)
++			memcpy(fGroupBlocks[i], block, fBlockSize);
++		else
++			status = B_IO_ERROR;
++	}
++
++	// If this failed, the counts in memory are wrong and must not be written.
++	// The next transaction tries this again.
++	if (status != B_OK && !fCountsInvalid)
++		FATAL("Failed to reload the free counts, refusing to change them!\n");
++	fCountsInvalid = status != B_OK;
++}
++
++
+ status_t
+ Volume::WriteSuperBlock(Transaction& transaction)
+ {
+ 	TRACE("Volume::WriteSuperBlock()\n");
++	if (fCountsInvalid)
++		return B_IO_ERROR;
++
++	fReloadOnAbort = true;
+ 	fSuperBlock.SetFreeBlocks(fFreeBlocks, Has64bitFeature());
+ 	fSuperBlock.SetFreeInodes(fFreeInodes);
+ 	// TODO: Rest of fields that can be modified
+@@ -835,19 +892,27 @@ Volume::Identify(int fd, ext2_super_block* superBlock)
+ }
+ 
+ 
++/*!	Called by the journal at the start of every transaction. If the counts could
++	not be read after an earlier one failed, try that again.
++*/
+ void
+-Volume::TransactionDone(bool success)
++Volume::TransactionStarted()
+ {
+-	if (!success) {
+-		status_t status = LoadSuperBlock();
+-		if (status != B_OK)
+-			panic("Failed to reload ext2 superblock.\n");
+-	}
++	if (fCountsInvalid)
++		_ReloadCounts();
+ }
+ 
+ 
++/*!	Called by the journal at the end of every transaction. If it failed, its
++	changes were already undone in the block cache: read the copies of the super
++	block and the group descriptors again, unless nothing was changed there.
++*/
+ void
+-Volume::RemovedFromTransaction()
++Volume::TransactionDone(bool success)
+ {
+-	// TODO: Does it make a difference?
++	bool reload = !success && (fReloadOnAbort || fCountsInvalid);
++	fReloadOnAbort = false;
++
++	if (reload)
++		_ReloadCounts();
+ }
+diff --git a/src/add-ons/kernel/file_systems/ext2/Volume.h b/src/add-ons/kernel/file_systems/ext2/Volume.h
+index f4174814bd9..b03e9a0e6e7 100644
+--- a/src/add-ons/kernel/file_systems/ext2/Volume.h
++++ b/src/add-ons/kernel/file_systems/ext2/Volume.h
+@@ -23,7 +23,7 @@ enum volume_flags {
+ };
+ 
+ 
+-class Volume : public TransactionListener {
++class Volume {
+ public:
+ 								Volume(fs_volume* volume);
+ 								~Volume();
+@@ -125,7 +125,6 @@ public:
+ 			status_t			FreeBlocks(Transaction& transaction,
+ 									fsblock_t start, uint32 length);
+ 
+-			status_t			LoadSuperBlock();
+ 			status_t			WriteSuperBlock(Transaction& transaction);
+ 
+ 			// cache access
+@@ -141,15 +140,16 @@ public:
+ 
+ 	static	status_t			Identify(int fd, ext2_super_block* superBlock);
+ 
+-			// TransactionListener functions
++			void				TransactionStarted();
+ 			void				TransactionDone(bool success);
+-			void				RemovedFromTransaction();
+ 
+ private:
+ 	static	uint32				_UnsupportedIncompatibleFeatures(
+ 									ext2_super_block& superBlock);
+ 	static	uint32				_UnsupportedReadOnlyFeatures(
+ 									ext2_super_block& superBlock);
++			status_t			_ReloadSuperBlock();
++			void				_ReloadCounts();
+ 			uint32				_GroupDescriptorBlock(uint32 blockIndex);
+ 			uint16				_GroupCheckSum(ext2_block_group *group,
+ 									int32 index);
+@@ -178,6 +178,8 @@ private:
+ 			uint32				fFreeInodes;
+ 			uint32				fGroupsPerBlock;
+ 			uint8**				fGroupBlocks;
++			bool				fReloadOnAbort;
++			bool				fCountsInvalid;
+ 			uint32				fInodesPerBlock;
+ 			uint16				fGroupDescriptorSize;
+ 
+diff --git a/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp b/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
+index 146cacb45fc..fc271780904 100644
+--- a/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
+@@ -178,15 +178,18 @@ ext2_write_fs_info(fs_volume* _volume, const struct fs_info* info, uint32 mask)
+ 	if (volume->IsReadOnly())
+ 		return B_READ_ONLY_DEVICE;
+ 
+-	MutexLocker locker(volume->Lock());
+-
+ 	status_t status = B_BAD_VALUE;
+ 
+ 	if (mask & FS_WRITE_FSINFO_NAME) {
+ 		Transaction transaction(volume->GetJournal());
++		MutexLocker locker(volume->Lock());
++
+ 		volume->SetName(info->volume_name);
+ 		status = volume->WriteSuperBlock(transaction);
+-		transaction.Done();
++		locker.Unlock();
++
++		if (status == B_OK)
++			status = transaction.Done();
+ 	}
+ 	return status;
+ }
+-- 
+2.56.1.windows.2
+

@@ -906,6 +906,7 @@ Cause (by reading): ext2 never calls block_cache_discard(), so dirty blocks of a
 Fix: discard in Volume::AllocateBlocks() (local). Test on main and with the fix queued on VMs 108 and 109.
 
 ## ext2: first use of an uninitialized ext4 block group marks its metadata free (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-abort-counts-block-groups)
+DRAFT PR #2396 since 2026-12-29 (submitted/ext2-abort-counts-block-groups). Open: final /code-review, hardware run, stress run.
 REPRODUCED 2026-12-27 on stock 4281 (x86_64 guest): on images without flex_bg, groups 4 and 6 have 8192 blocks counted free, 7678 in the descriptor ("_InitGroup(): Mismatch"). AllocationBlockGroup::_InitGroup() marks the reserved blocks and then unmarks the whole group, and Allocate() ignores its error, so files can be written over the bitmaps and the inode table. Damage to files not shown yet. The mke2fs default (flex_bg) has no metadata in these groups. Haiku, air/OS and R5OS have the same lines; no RenkuOS PR or issue.
 DAMAGE SHOWN 2026-12-27 on main (VM 108 and 109): 798 of 800 files right after a remount, e2fsck finds blocks used by two files; fixed: 800 of 800, clean. Fix 8b6070ddab (local). Side result: on 4281 a full ext4 volume panics the kernel ("sparse write attempt"); fixed on main by a5d5642a6c (tested: "No space left on device", no panic). ext2-discard-blocks may have to wait for this fix, since block_cache_discard() can panic when such a block is allocated.
 
@@ -917,6 +918,7 @@ Fix written (7ee894bb80, local): the block leaves its previous transaction witho
 Found 2026-12-27: on an ext4 volume with metadata checksums (journal checksum version 3, set by Linux), the checksum of the journal super block is wrong as soon as the volume is mounted for writing, so after a crash or power cut e2fsck says "Journal superblock is corrupt". After a clean unmount it is wrong too, once the log was written a few times. Same code in Haiku, air/OS and R5. No PR or issue found. Two-line fix, tests passed on VMs 108 and 109. DRAFT PR #2354, reviews still open. Split off from "journal recovery replays nothing that RenkuOS wrote" below.
 
 ## ext2: free counts are wrong after a failed transaction (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-abort-counts-block-groups)
+DRAFT PR #2396 since 2026-12-29, same branch as the uninitialized block groups.
 BOTH fixes are one branch since 2026-12-28 (two commits), as they change the same code. In review; tests with a failed log write and with small block groups are queued.
 REPRODUCED 2026-12-27 on main (VMs 108 and 109): after a write that failed with "No space left on device", the super block has a negative number of free blocks, and the volume can only be mounted read-only. Volume::TransactionDone() would reload it, but nothing calls it; group descriptors are not restored at all. Fix tested on VMs 108 and 109 (18 of 18 right, main 6 of 18 wrong; e2fsck: 12 of 12 images clean, main 0 of 12). Reviews next, then the draft PR.
 

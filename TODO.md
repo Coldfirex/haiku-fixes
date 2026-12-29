@@ -212,7 +212,5 @@ On main 0d8af98018, src/add-ons/kernel/file_systems/ext2:
   should fail with B_BAD_DATA. Files with holes should hit the same check.
 - Volume::Mount() refuses a volume whose last block is cut off by the end of the partition since bf49a7c854. The one-block
   tolerance had been added on purpose in 732f5f0f87.
-- To check: after an aborted transaction, are the free block count and the group descriptors in memory still right? Nothing
-  registers the Volume as a transaction listener.
 Reproduce first, then check open PRs by janos-szenfner and upstream.
 - ext4: volumes with more than 2^32 blocks (16 TB with 4 KB blocks): `blockGroup * BlocksPerGroup()` in BlockAllocator.cpp:130 is a 32-bit multiplication, so allocations return wrong block numbers. Found by reading 2026-12-27 (bfs-reset), not tested.

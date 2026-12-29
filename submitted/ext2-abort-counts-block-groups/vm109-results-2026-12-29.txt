@@ -1,0 +1,452 @@
+##### e2cnt, build u
+--- ua
+refused: Invalid Argument
+refused: Invalid Argument
+refused: Invalid Argument
+RESULT u ua resize refused: got refused, expected refused: CORRECT
+RESULT u ua 45 MB written: got yes, expected yes: CORRECT
+RESULT u ua writable after the next mount: got yes, expected yes: CORRECT
+RESULT u ua right MB: got 45, expected 45: CORRECT
+--- ub
+refused: General system error
+refused: No space left on device
+refused: No space left on device
+RESULT u ub resize refused: got refused, expected refused: CORRECT
+write 40: No space left on device
+RESULT u ub 45 MB written: got no, expected yes: WRONG
+touch: cannot touch 'E2/mnt/new': Read-only file system
+RESULT u ub writable after the next mount: got no, expected yes: WRONG
+RESULT u ub right MB: got 39, expected 45: WRONG
+--- uc
+refused: General system error
+refused: No space left on device
+refused: No space left on device
+RESULT u uc resize refused: got refused, expected refused: CORRECT
+write 40: No space left on device
+RESULT u uc 45 MB written: got no, expected yes: WRONG
+touch: cannot touch 'E2/mnt/new': Read-only file system
+RESULT u uc writable after the next mount: got no, expected yes: WRONG
+RESULT u uc right MB: got 39, expected 45: WRONG
+PANIC lines: 0
+SUMMARY u: correct 6, wrong 6
+END
+##### e2cnt, build a
+--- ua
+refused: No space left on device
+refused: No space left on device
+refused: No space left on device
+RESULT a ua resize refused: got refused, expected refused: CORRECT
+RESULT a ua 45 MB written: got yes, expected yes: CORRECT
+RESULT a ua writable after the next mount: got yes, expected yes: CORRECT
+RESULT a ua right MB: got 45, expected 45: CORRECT
+--- ub
+refused: No space left on device
+refused: No space left on device
+refused: No space left on device
+RESULT a ub resize refused: got refused, expected refused: CORRECT
+RESULT a ub 45 MB written: got yes, expected yes: CORRECT
+RESULT a ub writable after the next mount: got yes, expected yes: CORRECT
+RESULT a ub right MB: got 45, expected 45: CORRECT
+--- uc
+refused: No space left on device
+refused: No space left on device
+refused: No space left on device
+RESULT a uc resize refused: got refused, expected refused: CORRECT
+RESULT a uc 45 MB written: got yes, expected yes: CORRECT
+RESULT a uc writable after the next mount: got yes, expected yes: CORRECT
+RESULT a uc right MB: got 45, expected 45: CORRECT
+PANIC lines: 0
+SUMMARY a: correct 12, wrong 0
+END
+##### e2cnt, build b
+--- ua
+refused: No space left on device
+refused: No space left on device
+refused: No space left on device
+RESULT b ua resize refused: got refused, expected refused: CORRECT
+RESULT b ua 45 MB written: got yes, expected yes: CORRECT
+RESULT b ua writable after the next mount: got yes, expected yes: CORRECT
+RESULT b ua right MB: got 45, expected 45: CORRECT
+--- ub
+refused: No space left on device
+refused: No space left on device
+refused: No space left on device
+RESULT b ub resize refused: got refused, expected refused: CORRECT
+RESULT b ub 45 MB written: got yes, expected yes: CORRECT
+RESULT b ub writable after the next mount: got yes, expected yes: CORRECT
+RESULT b ub right MB: got 45, expected 45: CORRECT
+--- uc
+refused: No space left on device
+refused: No space left on device
+refused: No space left on device
+RESULT b uc resize refused: got refused, expected refused: CORRECT
+RESULT b uc 45 MB written: got yes, expected yes: CORRECT
+RESULT b uc writable after the next mount: got yes, expected yes: CORRECT
+RESULT b uc right MB: got 45, expected 45: CORRECT
+PANIC lines: 0
+SUMMARY b: correct 12, wrong 0
+END
+##### e2many8, build u
+--- n1
+ Total Blocks:   64.0 MiB (65536 blocks)
+  Used Blocks:    5.3 MiB (5418 blocks)
+  Free Blocks:   58.7 MiB (60118 blocks)
+      Usage %:    8.3 %
+  Total Nodes: 0
+   Used Nodes: 0
+   Free Nodes: 0
+   Root Inode: 2
+round 1: 962 pieces of 64 KB, 40 writes refused, 0 wrong sizes after that
+round 2: 962 pieces of 64 KB, 80 writes refused, 0 wrong sizes after that
+RESULT u n1 filled twice, sizes right: got yes, expected yes: CORRECT
+  Free Blocks:   -5785600 (-5650 blocks)
+   Free Nodes: 0
+40 of 40
+RESULT u n1 contents: got 40 of 40, expected 40 of 40: CORRECT
+renamed 400 times
+wrote 400 times
+RESULT u n1 rename during writes: got yes, expected yes: CORRECT
+39 of 39
+RESULT u n1 contents after the next mount: got 39 of 39, expected 39 of 39: CORRECT
+touch: cannot touch 'E2/mnt/ra': Read-only file system
+RESULT u n1 writable after the next mount: got no, expected yes: WRONG
+--- j1
+ Total Blocks:   64.0 MiB (65536 blocks)
+  Used Blocks:    9.3 MiB (9546 blocks)
+  Free Blocks:   54.7 MiB (55990 blocks)
+      Usage %:   14.6 %
+  Total Nodes: 0
+   Used Nodes: 0
+   Free Nodes: 0
+   Root Inode: 2
+round 1: 890 pieces of 64 KB, 40 writes refused, 0 wrong sizes after that
+round 2: 890 pieces of 64 KB, 80 writes refused, 0 wrong sizes after that
+RESULT u j1 filled twice, sizes right: got yes, expected yes: CORRECT
+  Free Blocks:   -2508800 (-2450 blocks)
+   Free Nodes: 0
+40 of 40
+RESULT u j1 contents: got 40 of 40, expected 40 of 40: CORRECT
+renamed 400 times
+wrote 400 times
+RESULT u j1 rename during writes: got yes, expected yes: CORRECT
+f5 wrong
+38 of 39
+RESULT u j1 contents after the next mount: got 38 of 39, expected 39 of 39: WRONG
+touch: cannot touch 'E2/mnt/ra': Read-only file system
+RESULT u j1 writable after the next mount: got no, expected yes: WRONG
+--- gr
+ Total Blocks:   64.0 MiB (65536 blocks)
+  Used Blocks:    9.3 MiB (9541 blocks)
+  Free Blocks:   54.7 MiB (55995 blocks)
+      Usage %:   14.6 %
+  Total Nodes: 0
+   Used Nodes: 0
+   Free Nodes: 0
+   Root Inode: 2
+round 1: 890 pieces of 64 KB, 40 writes refused, 0 wrong sizes after that
+round 2: 890 pieces of 64 KB, 80 writes refused, 0 wrong sizes after that
+RESULT u gr filled twice, sizes right: got yes, expected yes: CORRECT
+  Free Blocks:   -2913280 (-2845 blocks)
+   Free Nodes: 0
+40 of 40
+RESULT u gr contents: got 40 of 40, expected 40 of 40: CORRECT
+renamed 400 times
+wrote 400 times
+RESULT u gr rename during writes: got yes, expected yes: CORRECT
+39 of 39
+RESULT u gr contents after the next mount: got 39 of 39, expected 39 of 39: CORRECT
+touch: cannot touch 'E2/mnt/ra': Read-only file system
+RESULT u gr writable after the next mount: got no, expected yes: WRONG
+--- j3
+ Total Blocks:   64.0 MiB (65536 blocks)
+  Used Blocks:    9.3 MiB (9526 blocks)
+  Free Blocks:   54.7 MiB (56010 blocks)
+      Usage %:   14.5 %
+  Total Nodes: 0
+   Used Nodes: 0
+   Free Nodes: 0
+   Root Inode: 2
+round 1: 870 pieces of 64 KB, 40 writes refused, 0 wrong sizes after that
+round 2: 870 pieces of 64 KB, 80 writes refused, 0 wrong sizes after that
+RESULT u j3 filled twice, sizes right: got yes, expected yes: CORRECT
+  Free Blocks:   -4244480 (-4145 blocks)
+   Free Nodes: 0
+40 of 40
+RESULT u j3 contents: got 40 of 40, expected 40 of 40: CORRECT
+renamed 400 times
+wrote 400 times
+RESULT u j3 rename during writes: got yes, expected yes: CORRECT
+f37 wrong
+f38 wrong
+f39 wrong
+f40 wrong
+9 of 39
+RESULT u j3 contents after the next mount: got 9 of 39, expected 39 of 39: WRONG
+touch: cannot touch 'E2/mnt/ra': Read-only file system
+RESULT u j3 writable after the next mount: got no, expected yes: WRONG
+--- n4
+ Total Blocks:  400.0 MiB (102400 blocks)
+  Used Blocks:   25.7 MiB (6568 blocks)
+  Free Blocks:  374.3 MiB (95832 blocks)
+      Usage %:    6.4 %
+  Total Nodes: 0
+   Used Nodes: 0
+   Free Nodes: 0
+   Root Inode: 2
+round 1: 6087 pieces of 64 KB, 40 writes refused, 0 wrong sizes after that
+round 2: 6087 pieces of 64 KB, 80 writes refused, 0 wrong sizes after that
+RESULT u n4 filled twice, sizes right: got yes, expected yes: CORRECT
+  Free Blocks:   -7208960 (-1760 blocks)
+   Free Nodes: 0
+40 of 40
+RESULT u n4 contents: got 40 of 40, expected 40 of 40: CORRECT
+renamed 400 times
+wrote 400 times
+RESULT u n4 rename during writes: got yes, expected yes: CORRECT
+39 of 39
+RESULT u n4 contents after the next mount: got 39 of 39, expected 39 of 39: CORRECT
+touch: cannot touch 'E2/mnt/ra': Read-only file system
+RESULT u n4 writable after the next mount: got no, expected yes: WRONG
+PANIC lines: 0
+SUMMARY u: correct 18, wrong 7
+END
+##### e2many8, build a
+--- n1
+ Total Blocks:   64.0 MiB (65536 blocks)
+  Used Blocks:    5.3 MiB (5418 blocks)
+  Free Blocks:   58.7 MiB (60118 blocks)
+      Usage %:    8.3 %
+  Total Nodes: 0
+   Used Nodes: 0
+   Free Nodes: 0
+   Root Inode: 2
+round 1: 938 pieces of 64 KB, 40 writes refused, 0 wrong sizes after that
+round 2: 938 pieces of 64 KB, 80 writes refused, 0 wrong sizes after that
+RESULT a n1 filled twice, sizes right: got yes, expected yes: CORRECT
+  Free Blocks:   46.0 KiB (46 blocks)
+   Free Nodes: 0
+40 of 40
+RESULT a n1 contents: got 40 of 40, expected 40 of 40: CORRECT
+renamed 400 times
+wrote 400 times
+RESULT a n1 rename during writes: got yes, expected yes: CORRECT
+39 of 39
+RESULT a n1 contents after the next mount: got 39 of 39, expected 39 of 39: CORRECT
+RESULT a n1 writable after the next mount: got yes, expected yes: CORRECT
+--- j1
+ Total Blocks:   64.0 MiB (65536 blocks)
+  Used Blocks:    9.3 MiB (9546 blocks)
+  Free Blocks:   54.7 MiB (55990 blocks)
+      Usage %:   14.6 %
+  Total Nodes: 0
+   Used Nodes: 0
+   Free Nodes: 0
+   Root Inode: 2
+round 1: 874 pieces of 64 KB, 40 writes refused, 0 wrong sizes after that
+round 2: 874 pieces of 64 KB, 80 writes refused, 0 wrong sizes after that
+RESULT a j1 filled twice, sizes right: got yes, expected yes: CORRECT
+  Free Blocks:   14.0 KiB (14 blocks)
+   Free Nodes: 0
+40 of 40
+RESULT a j1 contents: got 40 of 40, expected 40 of 40: CORRECT
+renamed 400 times
+wrote 400 times
+RESULT a j1 rename during writes: got yes, expected yes: CORRECT
+f37 wrong
+38 of 39
+RESULT a j1 contents after the next mount: got 38 of 39, expected 39 of 39: WRONG
+RESULT a j1 writable after the next mount: got yes, expected yes: CORRECT
+--- gr
+ Total Blocks:   64.0 MiB (65536 blocks)
+  Used Blocks:    9.3 MiB (9541 blocks)
+  Free Blocks:   54.7 MiB (55995 blocks)
+      Usage %:   14.6 %
+  Total Nodes: 0
+   Used Nodes: 0
+   Free Nodes: 0
+   Root Inode: 2
+round 1: 874 pieces of 64 KB, 40 writes refused, 0 wrong sizes after that
+round 2: 874 pieces of 64 KB, 80 writes refused, 0 wrong sizes after that
+RESULT a gr filled twice, sizes right: got yes, expected yes: CORRECT
+  Free Blocks:   19.0 KiB (19 blocks)
+   Free Nodes: 0
+40 of 40
+RESULT a gr contents: got 40 of 40, expected 40 of 40: CORRECT
+renamed 400 times
+wrote 400 times
+RESULT a gr rename during writes: got yes, expected yes: CORRECT
+f37 wrong
+38 of 39
+RESULT a gr contents after the next mount: got 38 of 39, expected 39 of 39: WRONG
+RESULT a gr writable after the next mount: got yes, expected yes: CORRECT
+--- j3
+ Total Blocks:   64.0 MiB (65536 blocks)
+  Used Blocks:    9.3 MiB (9526 blocks)
+  Free Blocks:   54.7 MiB (56010 blocks)
+      Usage %:   14.5 %
+  Total Nodes: 0
+   Used Nodes: 0
+   Free Nodes: 0
+   Root Inode: 2
+round 1: 870 pieces of 64 KB, 40 writes refused, 0 wrong sizes after that
+round 2: 870 pieces of 64 KB, 80 writes refused, 0 wrong sizes after that
+RESULT a j3 filled twice, sizes right: got yes, expected yes: CORRECT
+  Free Blocks:   55.0 KiB (55 blocks)
+   Free Nodes: 0
+40 of 40
+RESULT a j3 contents: got 40 of 40, expected 40 of 40: CORRECT
+renamed 400 times
+wrote 400 times
+RESULT a j3 rename during writes: got yes, expected yes: CORRECT
+f37 wrong
+f38 wrong
+f39 wrong
+f40 wrong
+9 of 39
+RESULT a j3 contents after the next mount: got 9 of 39, expected 39 of 39: WRONG
+RESULT a j3 writable after the next mount: got yes, expected yes: CORRECT
+--- n4
+ Total Blocks:  400.0 MiB (102400 blocks)
+  Used Blocks:   25.7 MiB (6568 blocks)
+  Free Blocks:  374.3 MiB (95832 blocks)
+      Usage %:    6.4 %
+  Total Nodes: 0
+   Used Nodes: 0
+   Free Nodes: 0
+   Root Inode: 2
+round 1: 5987 pieces of 64 KB, 40 writes refused, 0 wrong sizes after that
+round 2: 5987 pieces of 64 KB, 80 writes refused, 0 wrong sizes after that
+RESULT a n4 filled twice, sizes right: got yes, expected yes: CORRECT
+  Free Blocks:          0 (0 blocks)
+   Free Nodes: 0
+40 of 40
+RESULT a n4 contents: got 40 of 40, expected 40 of 40: CORRECT
+renamed 400 times
+wrote 400 times
+RESULT a n4 rename during writes: got yes, expected yes: CORRECT
+39 of 39
+RESULT a n4 contents after the next mount: got 39 of 39, expected 39 of 39: CORRECT
+RESULT a n4 writable after the next mount: got yes, expected yes: CORRECT
+PANIC lines: 0
+SUMMARY a: correct 22, wrong 3
+END
+##### e2many8, build b
+--- n1
+ Total Blocks:   64.0 MiB (65536 blocks)
+  Used Blocks:    5.3 MiB (5418 blocks)
+  Free Blocks:   58.7 MiB (60118 blocks)
+      Usage %:    8.3 %
+  Total Nodes: 0
+   Used Nodes: 0
+   Free Nodes: 0
+   Root Inode: 2
+round 1: 938 pieces of 64 KB, 40 writes refused, 0 wrong sizes after that
+round 2: 938 pieces of 64 KB, 80 writes refused, 0 wrong sizes after that
+RESULT b n1 filled twice, sizes right: got yes, expected yes: CORRECT
+  Free Blocks:   46.0 KiB (46 blocks)
+   Free Nodes: 0
+40 of 40
+RESULT b n1 contents: got 40 of 40, expected 40 of 40: CORRECT
+renamed 400 times
+wrote 400 times
+RESULT b n1 rename during writes: got yes, expected yes: CORRECT
+39 of 39
+RESULT b n1 contents after the next mount: got 39 of 39, expected 39 of 39: CORRECT
+RESULT b n1 writable after the next mount: got yes, expected yes: CORRECT
+--- j1
+ Total Blocks:   64.0 MiB (65536 blocks)
+  Used Blocks:    9.3 MiB (9546 blocks)
+  Free Blocks:   54.7 MiB (55990 blocks)
+      Usage %:   14.6 %
+  Total Nodes: 0
+   Used Nodes: 0
+   Free Nodes: 0
+   Root Inode: 2
+round 1: 874 pieces of 64 KB, 40 writes refused, 0 wrong sizes after that
+round 2: 874 pieces of 64 KB, 80 writes refused, 0 wrong sizes after that
+RESULT b j1 filled twice, sizes right: got yes, expected yes: CORRECT
+  Free Blocks:   14.0 KiB (14 blocks)
+   Free Nodes: 0
+40 of 40
+RESULT b j1 contents: got 40 of 40, expected 40 of 40: CORRECT
+renamed 400 times
+wrote 400 times
+RESULT b j1 rename during writes: got yes, expected yes: CORRECT
+f37 wrong
+38 of 39
+RESULT b j1 contents after the next mount: got 38 of 39, expected 39 of 39: WRONG
+RESULT b j1 writable after the next mount: got yes, expected yes: CORRECT
+--- gr
+ Total Blocks:   64.0 MiB (65536 blocks)
+  Used Blocks:    9.3 MiB (9541 blocks)
+  Free Blocks:   54.7 MiB (55995 blocks)
+      Usage %:   14.6 %
+  Total Nodes: 0
+   Used Nodes: 0
+   Free Nodes: 0
+   Root Inode: 2
+round 1: 874 pieces of 64 KB, 40 writes refused, 0 wrong sizes after that
+round 2: 874 pieces of 64 KB, 80 writes refused, 0 wrong sizes after that
+RESULT b gr filled twice, sizes right: got yes, expected yes: CORRECT
+  Free Blocks:   19.0 KiB (19 blocks)
+   Free Nodes: 0
+40 of 40
+RESULT b gr contents: got 40 of 40, expected 40 of 40: CORRECT
+renamed 400 times
+wrote 400 times
+RESULT b gr rename during writes: got yes, expected yes: CORRECT
+f37 wrong
+38 of 39
+RESULT b gr contents after the next mount: got 38 of 39, expected 39 of 39: WRONG
+RESULT b gr writable after the next mount: got yes, expected yes: CORRECT
+--- j3
+ Total Blocks:   64.0 MiB (65536 blocks)
+  Used Blocks:    9.3 MiB (9526 blocks)
+  Free Blocks:   54.7 MiB (56010 blocks)
+      Usage %:   14.5 %
+  Total Nodes: 0
+   Used Nodes: 0
+   Free Nodes: 0
+   Root Inode: 2
+round 1: 870 pieces of 64 KB, 40 writes refused, 0 wrong sizes after that
+round 2: 870 pieces of 64 KB, 80 writes refused, 0 wrong sizes after that
+RESULT b j3 filled twice, sizes right: got yes, expected yes: CORRECT
+  Free Blocks:   55.0 KiB (55 blocks)
+   Free Nodes: 0
+40 of 40
+RESULT b j3 contents: got 40 of 40, expected 40 of 40: CORRECT
+renamed 400 times
+wrote 400 times
+RESULT b j3 rename during writes: got yes, expected yes: CORRECT
+f37 wrong
+f38 wrong
+f39 wrong
+f40 wrong
+9 of 39
+RESULT b j3 contents after the next mount: got 9 of 39, expected 39 of 39: WRONG
+RESULT b j3 writable after the next mount: got yes, expected yes: CORRECT
+--- n4
+ Total Blocks:  400.0 MiB (102400 blocks)
+  Used Blocks:   25.7 MiB (6568 blocks)
+  Free Blocks:  374.3 MiB (95832 blocks)
+      Usage %:    6.4 %
+  Total Nodes: 0
+   Used Nodes: 0
+   Free Nodes: 0
+   Root Inode: 2
+round 1: 5987 pieces of 64 KB, 40 writes refused, 0 wrong sizes after that
+round 2: 5987 pieces of 64 KB, 80 writes refused, 0 wrong sizes after that
+RESULT b n4 filled twice, sizes right: got yes, expected yes: CORRECT
+  Free Blocks:          0 (0 blocks)
+   Free Nodes: 0
+40 of 40
+RESULT b n4 contents: got 40 of 40, expected 40 of 40: CORRECT
+renamed 400 times
+wrote 400 times
+RESULT b n4 rename during writes: got yes, expected yes: CORRECT
+39 of 39
+RESULT b n4 contents after the next mount: got 39 of 39, expected 39 of 39: CORRECT
+RESULT b n4 writable after the next mount: got yes, expected yes: CORRECT
+PANIC lines: 0
+SUMMARY b: correct 22, wrong 3
+END

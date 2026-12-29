@@ -1,0 +1,8 @@
+ext2-abort-counts-block-groups (owner bfs-reset): DRAFT PR #2396 (2026-12-29). Two commits on main 115aa032d68, head 09ab07f750b.
+Duplicate check 2026-12-29: no RenkuOS PR or issue (open or merged). Haiku has the same code.
+Builds in the result files: u = main (7be645aa65) with #2375, a = u and this change, b = a and #2342.
+2026-12-29 VMs 108 (x86_64) and 109 (x86_gcc2h), hrev60072+4281 with kernel, ext2 and bfs replaced, checksums of the loaded files checked: same numbers on both. e2cnt.sh: u 6 of 12 right, a and b 12 of 12. e2many8.sh: u 18 of 25, a and b 22 of 25. e2fsck -fn: u 2 of 8 images clean, a and b 8 of 8.
+The 3 wrong checks of a and b are files with wrong contents after a remount: the ext2-discard-blocks bug (25 of 25 with its fix, 2026-12-28).
+Without #2375, main and this change panic at the unmount in both tests.
+Reviews: renkuos-code-reviewer, no blockers on fa6cff7fa66; after that only a comment was changed. /code-review ran on an earlier version.
+To do: /code-review on the final version, run on real hardware, 2 approvals.
