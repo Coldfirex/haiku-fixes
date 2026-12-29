@@ -1010,6 +1010,11 @@ noticed (the port's USB controller is missing until a restart), and it receives 
 Seen on the way, not claimed: DHCP needs about 80 s after link up on the laptop, because the first requests get no answer and
 DHCPClient.cpp then waits 60 s; why they get no answer is not known.
 
+## net_server: DHCP waits 60 s after a few unanswered requests (claimed 2026-12-29, owner usb-nic, branch dhcp-retry-backoff)
+After six DISCOVERs in 16 s, DHCPClient.cpp waits 60 s before the next one, also when it has no address yet. RFC 2131 asks for
+doubling waits there (4.1); the 60 s minimum is for renewing (4.4.5). Fix written, not built or tested. Haiku and air/OS have the
+same code; no RenkuOS PR or issue found. Why the first requests get no answer on the laptop is still not known.
+
 ## Kernel crash when a program is started while memory is short (found 2026-12-28)
 Owner perf-scaling (4b00da), branch elf-user-image-fault, PR #2382, ready for review since 2026-12-29, kernel-elf-load-page-fault/STATUS.md. `elf_load_user_image()` clears, reads and relocates the mapped runtime_loader with plain memory
 accesses; if one of those pages can't be loaded (out of memory, read error) the kernel panics ("unhandled page fault in kernel space")
