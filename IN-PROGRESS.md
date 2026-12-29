@@ -978,13 +978,13 @@ one can't be mounted (R5OS #6180 fixes that, not part of this).
 ## ext2: changes made after a sync are lost at unmount, or panic it (DRAFT PR #2375, claimed 2026-12-27, owner bfs-reset, branch ext2-sync-journal)
 Volume::Sync() calls Journal::Uninit(), which also marks the log as not started. Until the next transaction is written, another sync or the unmount writes nothing: the last changes are lost, or block_cache_delete() panics. Both reproduced on stock 4281 (data loss 2026-12-27: a copy of the volume after a second sync had 0 of the 100 newer files); the fix passes on VMs 108 and 109. Results and what is still open: submitted/ext2-sync-journal/STATUS.
 
-## usb_ecm: link always reported up, DHCP runs without a cable (CLAIMED by usb-nic 2026-12-28, branch usb-ecm-link-state)
-User report, laptop, Realtek RTL8156 (0bda:8156) adapter. Open() switches the control interface's alternate setting, which
-replaces its pipes, but keeps the notification endpoint from _SetupDevice(). By reading: queueing on the old handle fails and
-the driver assumes a 10 Mb/s connection. Seen: DHCP runs with no cable, no "link down"/"link up" lines. Same code in Haiku;
-air/OS fixed it in b63d986fa8 and 94c99e5ee7, to be ported with credit.
-Also claimed, second step: about 93 Mbit/s each way on a link that should be 1 Gbit. Cause not known yet (link speed or the
-driver's one transfer at a time; air/OS keeps transfers queued since 7771ffa726).
+## usb_ecm: link always reported up, DHCP runs without a cable, slow at gigabit (DRAFT PR #2393, claimed 2026-12-28, owner usb-nic, branch usb-ecm-link-state)
+User report, laptop, Realtek RTL8156 (0bda:8156) adapter. Six commits: notification buffer overrun, real link state, multicast
+groups, xhci cancel against halt recovery, 15 transfers per xhci endpoint, several transfers queued in usb_ecm. Speed went from
+93/92 to about 940/800-916 Mbit/s (send/receive). VM runs (32 and 64-bit) and the unattended laptop runs passed. Still open: cable and
+unplug checks by hand, USB-C, the last review. Details: submitted/usb-ecm-link-state/STATUS.md.
+Seen on the way, not claimed: DHCP needs about 80 s after link up on the laptop, because the first requests get no answer and
+DHCPClient.cpp then waits 60 s; why they get no answer is not known.
 
 ## Kernel crash when a program is started while memory is short (found 2026-12-28)
 Owner perf-scaling (4b00da), branch elf-user-image-fault, draft PR #2382, kernel-elf-load-page-fault/STATUS.md. `elf_load_user_image()` clears, reads and relocates the mapped runtime_loader with plain memory

@@ -1,0 +1,65 @@
+--- a/ECMDevice.cpp
++++ b/ECMDevice.cpp
+@@ -18,6 +18,7 @@
+ static const uint32 kNotifyBufferSize = 64;
+ // how long a device may take to report its link before one is assumed
+ static const bigtime_t kLinkReportTimeout = 5000000;
++static int32 sHalts[3], sHaltFails[3], sNotifyRestarts, sReadErrors, sWriteErrors, sNotifyErrors, sRound;
+ 
+ 
+ // SetEthernetPacketFilter bits (USB CDC ECM 1.2, table 8)
+@@ -361,6 +362,7 @@
+ 			continue;
+ 		}
+ 
++		sReadErrors++;
+ 		TRACE_ALWAYS("read error: %s\n", strerror(slot.status));
+ 		// Clearing the halt restarts the endpoint, so the other transfers have
+ 		// to be off it by then. The next Read() queues them again.
+@@ -397,6 +399,7 @@
+ 		result = fRemoved ? B_DEVICE_NOT_FOUND : B_CANCELED;
+ 	else if (atomic_get_and_set(&fWriteFailed, 0) != 0) {
+ 		// the frames queued after the failed one are lost, too
++		sWriteErrors++;
+ 		gUSBModule->cancel_queued_transfers(fWriteEndpoint);
+ 		result = gUSBModule->clear_feature(fWriteEndpoint,
+ 			USB_FEATURE_ENDPOINT_HALT);
+@@ -688,11 +691,29 @@
+ {
+ 	// Removed() waits for this as for the callback
+ 	atomic_add(&fInsideNotify, 1);
++	if (fOpen && !fRemoved && ++sRound % 5 == 0) {
++		int32 k = (sRound / 5) % 3;
++		usb_pipe pipe = k == 0 ? fNotifyEndpoint : k == 1 ? fReadEndpoint : fWriteEndpoint;
++		if (gUSBModule->set_feature(pipe, USB_FEATURE_ENDPOINT_HALT) == B_OK)
++			sHalts[k]++;
++		else {
++			sHaltFails[k]++;
++			// as the driver itself does it
++			if (k == 0)
++				gUSBModule->cancel_queued_transfers(pipe);
++			else {
++				MutexLocker locker(k == 1 ? fReadLock : fWriteLock);
++				gUSBModule->cancel_queued_transfers(pipe);
++			}
++		}
++		dprintf("FAULT halts n%d r%d w%d, refused n%d r%d w%d, restarts %d, errors n%d r%d w%d\n", (int)sHalts[0], (int)sHalts[1], (int)sHalts[2], (int)sHaltFails[0], (int)sHaltFails[1], (int)sHaltFails[2], (int)sNotifyRestarts, (int)sNotifyErrors, (int)sReadErrors, (int)sWriteErrors);
++	}
+ 
+ 	if (fOpen && !fRemoved
+ 		&& atomic_test_and_set(&fNotifyQueued, 1, 0) == 0) {
+ 		// resets the endpoint, should it still be halted
+ 		gUSBModule->cancel_queued_transfers(fNotifyEndpoint);
++		sNotifyRestarts++;
+ 		if (gUSBModule->clear_feature(fNotifyEndpoint,
+ 				USB_FEATURE_ENDPOINT_HALT) != B_OK)
+ 			TRACE_ALWAYS("failed to clear the halt of the notifications\n");
+@@ -953,6 +974,8 @@
+ 	}
+ 
+ 	if (status != B_OK)
++		sNotifyErrors++;
++	if (status != B_OK)
+ 		TRACE_ALWAYS("notification error: %s\n", strerror(status));
+ 
+ 	// Schedule the next notification buffer. After an error the halt has to be
