@@ -7,5 +7,5 @@ Follow-up to #1772 (truncate-no-eintr). Owner: perf-scaling (4b00da). Branch `fi
 - Duplicate check 2026-12-29: no RenkuOS PR or issue for it. Upstream Haiku and air/OS still have the interruptible wait.
 - **Kernel panic in the test series, cause unknown:** five times, a read lock (rw_lock) was released too often during large BFS fills: twice without this change, three times with it. 70 fills with extra checks and 40 on hrev60072+4281 did not bring it back. Whether hrev60072+4281 can panic like this is not known.
 
-Still to do: FAT results on both architectures (running/queued), large attributes, Ctrl-C with O_NOCACHE, real hardware. /code-review of head 7b46cec682 (2026-12-29): no problems in the change.
+Still to do: FAT results on x86_gcc2h (queued; x86_64 done 2026-12-29, see evidence/fat-*), large attributes, Ctrl-C with O_NOCACHE, real hardware. /code-review of head 7b46cec682 (2026-12-29): no problems in the change.
 Review 2026-12-29 (own agent, does not count as an approval): no blockers in the code; its corrections to figures and texts are applied.

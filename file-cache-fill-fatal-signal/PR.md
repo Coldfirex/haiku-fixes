@@ -1,4 +1,4 @@
-Draft: the FAT tests are still running. Still to do: those results on both architectures, a check on real hardware, and the final review.
+Draft. Still to do: the FAT results on x86_gcc2h, the cases listed at the end as not measured, and a check on real hardware.
 
 ## What
 
@@ -37,6 +37,19 @@ The test grows a file to 8 GiB on BFS while another program writes, and sends th
 So `kill -9` already worked in a normal fill. It gains with `O_NOCACHE`: there, on x86_64, it took 79 to 86 s on hrev60072+4281. With this change and extra checks in the kernel, it took 0.02 to 0.07 s, and once 7.74 s; the cause of that one is not known.
 
 Whole fills without a signal, and with only the caught timer, still finish with the right size and contents. The full output and the test programs are in [haiku-fixes](https://github.com/Coldfirex/haiku-fixes/tree/main/file-cache-fill-fatal-signal/evidence).
+
+On FAT (x86_64, a file growing to 3.5 GB), Ctrl-C ended the program after 0.33 and 0.62 s, or 0.46 s with the caught timer, and `kill -9` after 0.07 s. Other programs used the file during the fill:
+
+| | without the FAT lock | with |
+|---|---|---|
+| Ctrl-C while another program appends 4 KiB, 3 runs | file keeps the new size, with 641 to 1076 MB of old disk contents | only the 4 KiB are left, 3 of 3 |
+| Another program writes 4 KiB into the new part | overwritten with zeros | kept |
+| Growing and appending at random, then a kill, 40 rounds | 1 round with old disk contents | 0 |
+| 200000 appends of 100 bytes, 3 runs | 0.46 to 0.76 s | 0.44 to 0.46 s |
+
+The comparison build had an earlier version of the file cache commit. `checkfs` found no errors on either.
+
+On BFS, a SIGINT that a debugger dropped did not end the fill, and the file was complete.
 
 **A kernel panic came up in these tests, and its cause is not known yet.** The VMs panicked five times in long series of large fills, with a read lock released too often: twice without this change and three times with it. 70 more fills on a kernel with this change and extra checks, and 40 on hrev60072+4281, did not bring it back. Because of these panics, some cases are not measured yet: large attributes, Ctrl-C with `O_NOCACHE`, and all of `O_NOCACHE` with this change on x86_gcc2h.
 
