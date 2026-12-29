@@ -2,6 +2,7 @@ RenkuOS PR #2375, opened as a DRAFT 2026-12-28 (branch ext2-sync-journal, e72aea
 
 Tests (2026-12-28, main 7be645aa65 with only this change, unless noted; scripts e2sync.sh and e2err.sh):
 - e2sync.sh: unfixed hrev60072+4281 panics at the first unmount on VMs 108 and 109 (vm10?-unfixed-sync.txt); fixed 27 of 27 right on both (vm10?-fixed-sync.txt). e2fsck -fn of the images afterwards: exit 0, all three on both.
-- e2err.sh (writes to the image start to fail): unfixed panics on VM 109, fixed 31 of 31 right there. On VM 108 only a combined build with four other ext2 fixes was run: 31 of 31 right (vm108-combined-build-write-errors.txt).
+- e2err.sh (writes to the image start to fail): unfixed panics on VM 109, fixed 31 of 31 right there. On VM 108, too: 31 of 31 right with only this change (2026-12-29, vm108-fixed-write-errors.txt; an earlier run was with a combined build, vm108-combined-build-write-errors.txt).
+- e2nj.sh (no journal, 1 KiB and 4 KiB blocks), only this change: 18 of 18 right on both VMs (vm10?-fixed-no-journal.txt). Unfixed not run. e2fsck -fn on VM 108: all five images of e2sync.sh and e2nj.sh exit 0 (vm108-fixed-e2fsck.txt).
 Reviews: renkuos-code-reviewer (opus) on earlier versions, its blockers are fixed in e72aea57f9. /code-review medium on e72aea57f9 (2026-12-28): one finding, an unmount after a failed sync reports success although the last changes are lost. Known limit, kept: the real fix is in fs_unmount() (see "vfs: a forced unmount gives up" in IN-PROGRESS.md, after #1916). Said in the PR.
-Open before it is marked ready: e2err.sh on x86_64 unfixed (queued) and with only this change, volumes without a journal, external journal, hardware run with a USB disk that is pulled, stress run.
+Open before it is marked ready: external journal, hardware run with a USB disk that is pulled, stress run. e2err.sh was not run unfixed on x86_64.

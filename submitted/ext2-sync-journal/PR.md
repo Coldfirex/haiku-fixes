@@ -38,18 +38,20 @@ Revert the commit. The format on disk does not change.
 
 Change class: high-risk path (file system, write path). It needs two approvals, a run on real hardware and a stress run. **This is a draft:** it was only tested in VMs so far, on file system images. The hardware run (including a USB disk that is pulled while mounted) and the stress run are still open.
 
-"Unfixed" is the unchanged system hrev60072+4281. "Fixed" is `main` at 7be645aa65 with only this change. Both were run on x86_64 and x86_gcc2h, and the checksums of the loaded files were compared with the build before the tests. The images are three ext4 volumes of 64 MB with 1 KiB blocks and a 4 MB journal, with and without `flex_bg` and `metadata_csum`.
+"Unfixed" is the unchanged system hrev60072+4281. "Fixed" is `main` at 7be645aa65 with only this change. Both were run on x86_64 and x86_gcc2h, and the checksums of the loaded files were compared with the build before the tests. Unless noted, the images are three ext4 volumes of 64 MB with 1 KiB blocks and a 4 MB journal, with and without `flex_bg` and `metadata_csum`.
 
 | Test | Unfixed | Fixed |
 |---|---|---|
 | 1, 20 or 183 files created after a sync, then unmounted and mounted again; two syncs with changes in between; idle syncs must not write to the image | panic at the first unmount, on both systems | 27 of 27 checks right on both |
-| Writing to the image starts to fail while there are unwritten changes, then sync and unmount (two of the images) | panic at the first unmount on x86_gcc2h; not run on x86_64 | 31 of 31 checks right on both (x86_64: see below) |
+| Writing to the image starts to fail while there are unwritten changes, then sync and unmount (two of the images) | panic at the first unmount on x86_gcc2h; not run on x86_64 | 31 of 31 checks right on both |
+| Volumes without a journal (1 KiB and 4 KiB blocks): 1, 20 or 183 files created after a sync, then unmounted and mounted again; idle syncs must not write to the image | not run | 18 of 18 checks right on both |
 | `e2fsck -fn` after 20 files created after a sync | not reached | clean, all three images on both |
 
-On x86_64, the second test did not run with only this change, but with a build that also has four other ext2 fixes (free counts after a failed transaction, uninitialized block groups, #2341 and #2342). It still has to be repeated there with this change alone.
+`e2fsck -fn` is also clean for the two images without a journal (checked on x86_64).
 
 In the second test, the syslog line about lost changes was there in all six rounds on each system, so the new code for a failed unmount did run.
 
-Not tested yet: volumes without a journal, and an external journal device.
+Not tested: an external journal device.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
