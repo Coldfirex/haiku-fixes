@@ -387,3 +387,9 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | bfs-rename-into-removed | [2281](https://github.com/RenkuOS/Source/pull/2281) | `0b41e8ca` | bfs: do not move a file into a removed directory |
 | intel-panel-real-refresh | [1945](https://github.com/RenkuOS/Source/pull/1945) | `e4da59ee` | intel_extreme: report the refresh rate a scaling panel really runs at |
 | h2generic-attach-checks | [2212](https://github.com/RenkuOS/Source/pull/2212) | `367bcdc3` | h2generic: check what an adapter describes before using it |
+| scsi-autosense-lun | [2136](https://github.com/RenkuOS/Source/pull/2136) | `921b02c0` | scsi: keep the LUN out of REQUEST SENSE for SCSI-3 devices |
+| scsi-zero-length-sg | [2145](https://github.com/RenkuOS/Source/pull/2145) | `e3bde29a` | scsi, ata: handle requests without data safely |
+| ../ata-audit | [2258](https://github.com/RenkuOS/Source/pull/2258) | `81ad3fc0` | ata: don't enable the interrupt for a cache flush |
+| ../ata-audit | [2267](https://github.com/RenkuOS/Source/pull/2267) | `1fb6d24e` | ata: report a device fault as an error |
+| ../ata-audit | [2268](https://github.com/RenkuOS/Source/pull/2268) | `e982484a` | ata: fix the byte count limit of large ATAPI PIO transfers |
+| bfs-repair-growing-files | [2049](https://github.com/RenkuOS/Source/pull/2049) | `48a0fe48` | bfs: keep blocks the checking thread allocates during a check |

@@ -113,7 +113,7 @@ REPRODUCED 2026-12-21 (stock: 7 of 20 crash rounds on both archs, checkfs clean)
 
 ## BFS: allocation groups not rebuilt after checkfs writes its bitmap back
 
-CLAIMED 2026-12-24 by nvmm-audit (alan-be), branch bfs-check-refresh-groups: DRAFT PR #2090, READY (2026-12-25), STACKED on #2049 (rebased 2026-12-24: 82393ec42e on 82945d7802, main e2d39e62de; before: 155fe37300 on 899f07d69d; v1 on main kept as bfsgr-v1-main = a22e3d8cc0), testing.
+CLAIMED 2026-12-24 by nvmm-audit (alan-be), branch bfs-check-refresh-groups: DRAFT PR #2090, READY (2026-12-25), STACKED on #2049 (MERGED 2026-12-29, 48a0fe48; #2090 still merges cleanly and needs one more approval; rebased 2026-12-24: 82393ec42e on 82945d7802, main e2d39e62de; before: 155fe37300 on 899f07d69d; v1 on main kept as bfsgr-v1-main = a22e3d8cc0), testing.
 CheckVisitor::WriteBackCheckBitmap() writes the check bitmap over the volume's ("TODO: update the
 allocation groups used blocks info"), but the in-memory AllocationGroup info (fFirstFree, fFreeBits,
 largest range) is not rebuilt; BlockAllocator::Reinitialize() is only used by resize. After a repair
@@ -165,7 +165,6 @@ Reference: Linux 7.5 faster builds, https://www.phoronix.com/news/Linux-7.5-Fast
 #1613 merged 2026-12-22 (hf merged/scsi-lun-nonzero); the virtio_scsi hang fix #1817 MERGED 2026-12-25. Left, promised on #1613:
 an autosense LUN follow-up PR, and one boot on a real SATA machine (needs the user). Hot-add rescan on a virtio-scsi
 event not started.
-- 2026-12-25 nvmm-audit (alan-be): PR #2136 READY (db0fd7a084, consistency fix, user kept it), branch scsi-autosense-lun; x86_64 data test passed, raw-sense reruns t418 (VM 110) and t419 (VM 109) queued (t414/t415 hit the #2145 panic instead); STATUS in nvmm-audit/scsi-autosense-lun. Was: scsi_create_autosense_request() (devices.cpp) puts the LUN into the REQUEST SENSE CDB for every device; #1613 made scsi_io.cpp copy it only for ansi_version <= 2. Manual autosense is used by virtio_scsi (noAutoSense = true) and AHCI ATAPI. Checked: no RenkuOS PR; Haiku, R5OS, air/OS have the same line (unfixed).
 
 ## One disk timeout: all later I/O fails, freed memory is overwritten (AHCI, VM 109)
 Owner nvmm-audit (alan-be) since 2026-12-19. Full history: nvmm-audit/ahci-timeout/STATUS.md. Seen once (2026-12-16,
@@ -264,9 +263,6 @@ BFS image-file deadlock (fix: #1666, MERGED 2026-12-23): seen again 2026-12-16 1
 free, 3.8 GB memory free, nothing from BFS in the syslog (bfs 3e9b26ac); three repeats were fine. The
 build has only just written many small files at that time.
 
-- BFS: a repairing checkfs can leave blocks of files that grow meanwhile marked as free (fuzz/bfs/repair-misses-growing-files)
-  CLAIMED 2026-12-24 by nvmm-audit (alan-be), branch bfs-repair-growing-files (PR #2049, ready for review): first reproduce on main (scratch
-  volume, a file growing during a repairing checkfs, then checkfs -c); fix only if it still happens.
 
 - BFS: checkfs wrong-type removal, two questions from the #2010 audit (pre-existing, CheckVisitor.cpp): (a) after a SUBMITTED as #2073 (r2 be95dad957 after 12akakor review: open-inode marking + RemovedInodes stale-entry fix)
   successful removal VisitInode() still visits the removed inode, so its blocks may stay marked used although
@@ -691,8 +687,7 @@ Found by KevinAdams05 reviewing #1772 (2026-12-24). dosfs_write() copies without
 ### block_cache: bound the dirty-block walk in _GetUnusedBlock() (RELEASED by perf-scaling 2026-12-25: measured, not worth a change)
 Under low resources every NewBlock() walks the unused list past all dirty (non-journal, e.g. FAT) blocks with the cache lock held; on 32-bit VM 109 a FAT churn run did 13-35 M skips and up to 14033 full walks that found nothing (details: abandoned/block-cache-unused-followup/STATUS.md). The skip was added by #1933 (mine). Timing runs queued (bf3-108 x86_64, ff3-109 32-bit). Fix will go into #2054 (branch block-cache-unused-followup) or its own branch block-cache-dirty-walk if it grows; nothing coded yet. 2026-12-25: timing done: 32-bit worst case 0.3 s cache-lock time per 24-min run (longest call 4.7 ms), x86_64 under 10 ms; not worth a change, claim released, nothing coded.
 - Debugger TEAM_DELETED lost under strace -t -T: CLAIMED 2026-12-25 by nvmm-audit (alan-be), branch debugger-team-deleted-lost, PR #2130 READY 2026-12-25 (record: nvmm-audit/debugger-team-deleted-lost/STATUS). Checked: Haiku, air/OS, R5OS have the same zero-timeout write; no RenkuOS PR touches it: user_debug_team_deleted() (and thread_deleted) in src/system/kernel/debug/user_debugger.cpp write to the debugger port with a zero timeout; under strace -t -T the 10-slot port is often full, the message is dropped and strace waits forever. Stock 3596: 9/10 hangs with stress-ng --fifo 4 --pipe 4 -t 20 under strace -t -T (t398). Evidence: nvmm-audit/stress-ng-early-exit/STATUS. Haiku has the same code.
-- 2026-12-25 nvmm-audit (alan-be) found, not claimed: bus_managers/scsi/device_scan.cpp:80 puts the LUN into the scan INQUIRY CDB for every device (same class as #2136, reserved bits for SCSI-3+ at LUN > 0 when the device is already registered). Separate follow-up after #2136.
-- 2026-12-25 nvmm-audit (alan-be): PR #2145 READY (5962b27b53, ata guard + sg_count, CI green; tests t418/t419/t420), branch scsi-zero-length-sg; panic reproduced on x86_64 too (t415); tests t418 (VM 110) + t419 (VM 109) queued, together with the #2136 rerun. Bug: a SCSI request with a direction but no data (data_length 0) reaches the SIM with sg_list NULL and a stale sg_count: scsi_async_io() builds the S/G list only for data_length > 0, scsi_alloc_ccb() resets sg_list but not sg_count. virtio_scsi FillRequest() then memcpy()s sg_count entries from NULL: kernel panic (KDEBUG 32-bit, t414 2026-12-25: raw B_RAW_DEVICE_COMMAND, DATA_IN, no buffer, on a virtio-scsi disk; stack periph_ioctl > scsi_sync_io > scsi_async_io > virtio_scsi ExecuteRequest > memcpy, sg_count 0xcccc...). Unfixed in RenkuOS (no PR), Haiku, R5OS, air/OS. Found while testing #2136.
+- 2026-12-25 nvmm-audit (alan-be) found, not claimed: bus_managers/scsi/device_scan.cpp:80 puts the LUN into the scan INQUIRY CDB for every device (same class as #2136, reserved bits for SCSI-3+ at LUN > 0 when the device is already registered). Separate follow-up; #2136 merged 2026-12-29 (921b02c0).
 - 2026-12-25 nvmm-audit (alan-be) PR #2174 MERGED 2026-12-26 (511e7b2c8f, branch ahci-rw-length, air/OS 9287b70490 port, VM only by user choice): AHCI ahci_port.cpp:995 ASSERT(request->data_length == sectorCount * 512) panics a KDEBUG kernel on a raw READ(10) whose buffer is shorter than the transfer (t418, x86_64, stock 3596: AHCIPort::ScsiReadWrite < scsi_sync_io < periph_ioctl). Fix idea: fail with SCSI_DATA_RUN_ERR like the #2145 ata guard. Follow-up after #2145.
 
 ## Audit of the scheduler subsystems (user request, 2026-12-25)
