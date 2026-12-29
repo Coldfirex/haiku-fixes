@@ -20,4 +20,4 @@ RenkuOS: #899/#900 fixed the same panic for removing folders, nothing for files.
 - Whichever of this and #2272 is merged second needs a small change in fs_rename().
 
 ## Reviews
-- Code reviewer: no open findings on bb03b89d71; b5f76c6eb2 only rewords one comment. Final /code-review: to do.
+- Code reviewer: no open findings on bb03b89d71; b5f76c6eb2 only rewords one comment. /code-review high on b5f76c6eb2: no important findings.
