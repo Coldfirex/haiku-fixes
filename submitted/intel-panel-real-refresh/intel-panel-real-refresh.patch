@@ -659,7 +659,7 @@ index 4c862748a4..0d2152f5d1 100644
 2.56.1.windows.2
 
 
-From 320b825ffdc88f6b0b87899ed55349840112842a Mon Sep 17 00:00:00 2001
+From e3740199f10822f8a85b129aabc87d0f039fe537 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <EMAIL>
 Date: Wed, 23 Dec 2026 17:29:05 -0600
 Subject: [PATCH 4/4] intel_extreme: no trace for every listed mode, return the
@@ -674,15 +674,16 @@ intel_set_display_mode() computed the panel's pixel clock for the totals
 of target, which intel_propose_display_mode() may have changed, but wrote
 only the pixel clock back to the caller's mode, which still had the
 requested totals. The refresh rate app_server derived from it could then
-be off. The whole timing is written back now.
+be off. The whole timing is written back now, also when the pixel clock is
+already the panel's and only the totals changed.
 
 Assisted-by: Claude Opus 5.6
 Signed-off-by: Alan Shearer <EMAIL>
 ---
  .../accelerants/intel_extreme/Ports.cpp       | 37 +++++++++++--------
  src/add-ons/accelerants/intel_extreme/Ports.h | 11 +++---
- .../accelerants/intel_extreme/mode.cpp        |  9 +++--
- 3 files changed, 33 insertions(+), 24 deletions(-)
+ .../accelerants/intel_extreme/mode.cpp        | 22 +++++------
+ 3 files changed, 38 insertions(+), 32 deletions(-)
 
 diff --git a/src/add-ons/accelerants/intel_extreme/Ports.cpp b/src/add-ons/accelerants/intel_extreme/Ports.cpp
 index 0cab2bb035..50d2e68cd0 100644
@@ -847,10 +848,18 @@ index 3a791a8207..fd80a1f6f6 100644
  virtual	uint32						MaxPixelClock();
  virtual	bool						SupportsPixelClock(uint32 pixelClock);
 diff --git a/src/add-ons/accelerants/intel_extreme/mode.cpp b/src/add-ons/accelerants/intel_extreme/mode.cpp
-index ac3c7009e5..f3fba077d6 100644
+index ac3c7009e5..df57ddac33 100644
 --- a/src/add-ons/accelerants/intel_extreme/mode.cpp
 +++ b/src/add-ons/accelerants/intel_extreme/mode.cpp
-@@ -401,7 +401,7 @@ static bool
+@@ -395,26 +395,21 @@ only_internal_panel()
+ 
+ /*!	Gives \a mode the refresh rate of the timing \a panel really sends for
+ 	it: a panel that scales a mode runs at its own timing. Only the pixel
+-	clock changes. Returns whether it changed.
++	clock changes.
+ */
+-static bool
++static void
  use_panel_refresh(Port* panel, display_mode& mode)
  {
  	display_timing hardware;
@@ -859,7 +868,22 @@ index ac3c7009e5..f3fba077d6 100644
  
  	const uint64 hardwareTotal = (uint64)hardware.h_total * hardware.v_total;
  	if (hardwareTotal == 0)
-@@ -932,10 +932,11 @@ intel_set_display_mode(display_mode* mode)
+-		return false;
++		return;
+ 
+-	const uint32 pixelClock = ((uint64)hardware.pixel_clock
++	mode.timing.pixel_clock = ((uint64)hardware.pixel_clock
+ 		* mode.timing.h_total * mode.timing.v_total + hardwareTotal / 2)
+ 		/ hardwareTotal;
+-	if (pixelClock == mode.timing.pixel_clock)
+-		return false;
+-
+-	mode.timing.pixel_clock = pixelClock;
+-	return true;
+ }
+ 
+ 
+@@ -932,9 +927,12 @@ intel_set_display_mode(display_mode* mode)
  
  	// A panel that scales the mode runs at its own timing: report the refresh
  	// rate it really has, also to the caller (app_server keeps this mode).
@@ -868,12 +892,12 @@ index ac3c7009e5..f3fba077d6 100644
  	Port* panel = only_internal_panel();
 -	if (panel != NULL && use_panel_refresh(panel, target)) {
 -		mode->timing.pixel_clock = target.timing.pixel_clock;
--	}
-+	if (panel != NULL && use_panel_refresh(panel, target))
++	if (panel != NULL) {
++		use_panel_refresh(panel, target);
 +		mode->timing = target.timing;
+ 	}
  
  	// Valleyview: the panel has pipe A without a port of its own; it shows
- 	// nothing while a monitor runs on another pipe. Its backlight stays on:
 -- 
 2.56.1.windows.2
 
