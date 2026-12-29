@@ -582,7 +582,13 @@ Audit 2026-12-24 (mps, pr-watch, user request): mps.cpp read in full (2240 lines
 USER 2026-12-29: no plans to run the Dell R210 II for a while; keep the driver lessons from the DL380 G6 here for it.
 Lessons for the R210 II (none of this has run on it):
 - Network: same driver (BCM5716 is in broadcom_bce's own ID table, #2053), so every bce fix applies without a port. Check which PHY
-  driver attaches: ukphy instead of brgphy is the net-phy-probe-order bug. The G6 linked at 10 Mb/s with ukphy (cause not proven).
+  driver attaches: ukphy instead of brgphy is the net-phy-probe-order bug. It is not what made the G6 link at 10 Mb/s once: with
+  ukphy it also links at 1000 Mb/s, after a warm and a cold start (2026-12-29). That one boot had an older bce build and the cable
+  plugged in while running; not reproduced, not explained. Same speed with both PHY drivers (81-87 MB/s in, 93-107 MB/s out).
+  Transmit "dropped" 2-4 % at full speed with both: by reading, the software send queue being full; not proven.
+- Storage, DL380 G6 disk speed (2026-12-29, ciss #2052): writes 7-13 MB/s, raw reads about 180 MB/s. Counted in the driver: 256 KB per
+  write, one at a time, about 18 ms each. The P410i startup screen says why: "1794 Array Accelerator Battery is charging", battery 1
+  "failed and should be replaced", so its write cache is off (RAID 5). Not a driver bug. All logged cache flushes complete without error.
 - Storage, mps (#2051): it had the same cache flush bug as ciss (sg_count is unset on requests without data, so every flush was
   refused, "periph_check_error: Invalid request"). Fixed in d7e10231a1, not run on hardware.
 - Install: the drivers must be in the haiku package, with a link in add-ons/kernel/boot for storage; a system update replaces them.
@@ -1029,5 +1035,5 @@ Same bug as in ntfs above: `squashfs_read_pages()` can get the caller's buffer, 
 Owner HP iLO session, branch net-phy-probe-order. __haiku_probe_drivers() (freebsd_network/device.c) keeps the highest probe
 result since 368d09fdac (2025-09-09), but compat/sys/bus.h numbers them lowest = best, so ukphy beats the chip's own PHY
 driver in every glue.c that lists both. Seen on a DL380 G6 (BCM5709C, bce PR #2053): all 4 ports attach ukphy instead of brgphy.
-The port links at 10 Mb/s; not proven yet that this is the cause. LOW_PRIORITY (10) must also move after DEFAULT (20).
+The port once linked at 10 Mb/s, but this bug is not the cause: a control run with ukphy links at 1000 Mb/s. LOW_PRIORITY (10) must also move after DEFAULT (20).
 Same code in haiku/haiku master. Found by reading and the boot log; fix not written yet.
