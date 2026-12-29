@@ -1,5 +1,5 @@
 # file_cache: let a fatal signal end a zero fill again (draft PR #2434)
-Follow-up to #1772 (truncate-no-eintr). Owner: perf-scaling (4b00da). Branch `file-cache-fill-fatal-signal`, head 4cdd900d90, on main 2b1ab1a2f1.
+Follow-up to #1772 (truncate-no-eintr). Owner: perf-scaling (4b00da). Branch `file-cache-fill-fatal-signal`, head 7b46cec682, on main 2b1ab1a2f1.
 
 - Two commits: a lock per FAT file against size changes during a fill, and the check for a fatal signal before each chunk.
 - The tested version (older main) differs in one wrapped line, one comment and an early return in _dosfs_undo_grow() that became an ASSERT.

@@ -1,4 +1,4 @@
-From 4cdd900d90f5c10c1b9826d127c5ad8ffe72d9b6 Mon Sep 17 00:00:00 2001
+From 7b46cec6827ca7b478525ef9127406439dba5bbb Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Tue, 29 Dec 2026 14:54:45 -0600
 Subject: [PATCH 2/2] file_cache: let a fatal signal end a zero fill again
@@ -104,7 +104,7 @@ index 3c72b4b4af..adb01e16fa 100644
  					uint32 waitFlags = B_CAN_INTERRUPT;
  					bigtime_t timeout = 0;
 diff --git a/src/system/kernel/signal.cpp b/src/system/kernel/signal.cpp
-index cb22354d07..b5ba15d898 100644
+index cb22354d07..36b986a8f0 100644
 --- a/src/system/kernel/signal.cpp
 +++ b/src/system/kernel/signal.cpp
 @@ -1392,6 +1392,56 @@ is_stop_signal_pending(Thread* thread)
@@ -112,9 +112,9 @@ index cb22354d07..b5ba15d898 100644
  
  
 +/*!	Checks whether a signal is pending for the current thread that will end
-+	it, and usually its team: a kill signal, or a signal it doesn't block whose action is the
-+	default one and whose default action ends the team (what handle_signals()
-+	does with it).
++	it, and usually its team: a kill signal, or a signal it doesn't block whose
++	action is the default one and whose default action ends the team (what
++	handle_signals() does with it).
 +	If a debugger wants to see the signals of the team, only a kill signal
 +	counts, since the debugger may drop any other.
 +	The team can still survive the signal if another thread fetches it with
