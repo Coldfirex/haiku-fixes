@@ -996,3 +996,6 @@ instead of failing the exec. Seen once, 64-bit, in the low memory rounds of #235
 Owner perf-scaling (4b00da), branch ntfs-rename-existing, draft PR #2383, ntfs-rename-existing/STATUS.md. `ntfs_fuse_rm()` gets the file's node from the VFS while it has the file and its folder
 open in the library. If the node isn't in memory, loading it opens both a second time: "ntfs_inode_close: N already in cache!". Seen on 32-bit with
 unchanged rename code. By reading, a rename over a file always gets there, because the node was freed before the temporary name is removed.
+
+## ntfs: kernel panic (SMAP violation) when a file is read or written while memory is low (CLAIMED 2026-12-29 by perf-scaling (4b00da), RenkuOS fix, branch ntfs-user-buffer-io)
+Seen on real hardware (x86_64 laptop, CPU with SMAP) in the low-memory NTFS test: panic in ntfs_attr_pwrite() below write_to_file(). When pages are low the file cache is bypassed and the caller's buffer goes unchanged to fs_read_pages()/fs_write_pages(), which copy with plain memcpy() while holding the volume lock. Same code on main a6a425ae06, upstream Haiku, R5OS and AirOS; no open PR. #1893 (janos-szenfner) covers the nfs4 O_NOCACHE path only. squashfs_read_pages() may have the same problem, to be checked.
