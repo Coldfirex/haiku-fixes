@@ -3,5 +3,7 @@ Duplicate check 2026-12-29: no RenkuOS PR or issue.
 Builds in evidence/: u = main 7be645aa65 + #2375 + #2396; d = u + #2401 + discard; k = d + check at mount.
 2026-12-29 VM 108 (x86_64) and VM 109 (x86_gcc2h), same numbers: e2many8 u 22 of 25, d and k 25 of 25; e2bmp u and d 30 of 33, k 29 of 29. No panic. e2fsck -fn finds no errors on the images of build k from these two tests.
 Known in the same run, not part of this change: #2341 and #2342 are not in the builds.
-To do: stress run, laptop, mount time on a large volume, renkuos-code-reviewer and /code-review of the final version, then mark ready after #2401 and #2396.
+Stress run 2026-12-29 (e2sk3.sh; p and q ran an older version of it that also counts rounds without new files as correct): q = u + counter: new files wrong in 4 of 8 (x86_64) and 5 of 8 (x86_gcc2h) rounds. p = k + counter: 0 of 8 and 0 of 9. w = p + #2394: 0 of 10 on both. No panic. e2fsck: errors (directories without parent) on the images of p and q, none on those of w. The rounds after "dir" where no new files could be created (Invalid Argument, separate bug) are not counted. No TESTCOUNT line in the output: it was not shown that these runs use cache_detach_sub_transaction().
+Mount time, 512 groups: no clear difference (evidence/stress-*.txt). CI green.
+To do: laptop (queued), rebase after #2401 and #2396 are merged, final review, then mark ready.
 The results of the version of 2026-12-27 were removed, as the change is different now.
