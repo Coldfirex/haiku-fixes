@@ -1,4 +1,4 @@
-Draft. Still to do: the FAT results on x86_gcc2h, the cases listed at the end as not measured, and a check on real hardware.
+Draft. Still to do: large BFS attributes, and `O_NOCACHE` on x86_gcc2h.
 
 ## What
 
@@ -47,12 +47,21 @@ On FAT (x86_64, a file growing to 3.5 GB), Ctrl-C ended the program after 0.33 a
 | Growing and appending at random, then a kill, 40 rounds | 1 round with old disk contents | 0 |
 | 200000 appends of 100 bytes, 3 runs | 0.46 to 0.76 s | 0.44 to 0.46 s |
 
-The comparison build had an earlier version of the file cache commit. `checkfs` found no errors on either.
+The comparison build had an earlier version of the file cache commit. `checkfs` found no errors on the BFS volume that holds the FAT image; it can't check FAT itself.
+
+[On x86_gcc2h](https://github.com/Coldfirex/haiku-fixes/blob/main/file-cache-fill-fatal-signal/evidence/fat-x86_gcc2h-with.txt), with this change on current main (2b1ab1a2f1), all of these FAT cases passed as well: Ctrl-C ended the program after 0.38 and 0.49 s, or 0.86 s with the caught timer, and `kill -9` after 0.24 s. Only the 4 KiB were left in 3 of 3 runs, the write into the new part was kept, and 0 of 40 random rounds had old disk contents. 200000 appends took 0.84 to 0.86 s. I didn't run the build without the FAT lock there.
 
 On BFS, a SIGINT that a debugger dropped did not end the fill, and the file was complete.
 
-**A kernel panic came up in these tests, and its cause is not known yet.** The VMs panicked five times in long series of large fills, with a read lock released too often: twice without this change and three times with it. 70 more fills on a kernel with this change and extra checks, and 40 on hrev60072+4281, did not bring it back. Because of these panics, some cases are not measured yet: large attributes, Ctrl-C with `O_NOCACHE`, and all of `O_NOCACHE` with this change on x86_gcc2h.
+**Real hardware:** Dell XPS 15 9560 (8 CPUs, 32 GB, NVMe, x86_64), with this change and #2427 on current main ([output](https://github.com/Coldfirex/haiku-fixes/blob/main/file-cache-fill-fatal-signal/evidence/x86_64-laptop-with.txt)).
 
-The runs used an older main as the base. Since then, one line was wrapped, a comment was reworded, and a check in the FAT code that cannot fail became an assertion.
+- BFS, growing to 100 GiB: Ctrl-C ended the program after 0.26 to 1.72 s, or 0.34 and 0.70 s with the caught timer, SIGTERM after 0.50 s, and `kill -9` after 0.38 s.
+- BFS with `O_NOCACHE`, growing to 32 GiB: Ctrl-C and `kill -9` each took 0.02 s, two runs each.
+- FAT, growing to 3.5 GB: Ctrl-C took 0.52 and 0.64 s. The cases with a second program gave the same results as in the table, with 0 of 40 random rounds bad.
+- [10 minutes of stress-ng](https://github.com/Coldfirex/haiku-fixes/blob/main/file-cache-fill-fatal-signal/evidence/x86_64-laptop-stress-ng.txt) (hdd, iomix, io, vm) passed. Nothing panicked, and `checkfs` found no errors on the BFS volume.
+
+**A kernel panic came up in these tests, and its cause is not known yet.** The VMs panicked five times in long series of large fills, with a read lock released too often: twice without this change and three times with it. 70 more fills on a kernel with this change and extra checks, and 40 on hrev60072+4281, did not bring it back. The fills on the laptop didn't panic either. Because of these panics, some cases are not measured yet: large attributes, and `O_NOCACHE` with this change on x86_gcc2h.
+
+Except for the laptop and FAT on x86_gcc2h, the runs used an older main as the base. Since then, one line was wrapped, a comment was reworded, and a check in the FAT code that cannot fail became an assertion.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
