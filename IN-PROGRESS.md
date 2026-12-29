@@ -914,6 +914,11 @@ DAMAGE SHOWN 2026-12-27 on main (VM 108 and 109): 798 of 800 files right after a
 By reading, NOT reproduced yet: block_cache_discard() ignores the error of its write, then ASSERTs that the block has no previous transaction. BFS calls it for every allocation, and ext2 will with ext2-discard-blocks, which waits for this. Same code in Haiku, air/OS and R5OS; no RenkuOS PR or issue. No overlap with #2054 and #2287 (other functions).
 Fix written (7ee894bb80, local): the block leaves its previous transaction without being written. Test with forced write errors queued on VM 108, main and fixed.
 
+## block_cache: wrong block counts after cache_detach_sub_transaction() (CLAIMED 2026-12-29, owner bfs-reset, branch block-cache-discard-v2)
+By reading, NOT reproduced yet: a block that is discarded and used again in the sub transaction is counted for both transactions, so the old one is never reported as written and its log space is not freed. Blocks that were empty before the transaction get lost for the new transaction, or fail an ASSERT().
+Existing fixes: air/OS 636cf4a760 (2026-12-24) corrects the counts as part of a larger change that makes starting a sub transaction faster. Haiku has the old code; R5OS was not checked, its file was not found at the usual path. No RenkuOS PR or issue found.
+A small fix with new block_cache_test cases exists locally. Port of the air/OS commit or the own fix: to be decided by the user. The test cases run on VM 108 first, old and new code.
+
 ## ext2: the checksum of the journal super block is not updated (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-journal-sb-checksum)
 Found 2026-12-27: on an ext4 volume with metadata checksums (journal checksum version 3, set by Linux), the checksum of the journal super block is wrong as soon as the volume is mounted for writing, so after a crash or power cut e2fsck says "Journal superblock is corrupt". After a clean unmount it is wrong too, once the log was written a few times. Same code in Haiku, air/OS and R5. No PR or issue found. Two-line fix, tests passed on VMs 108 and 109. DRAFT PR #2354, reviews still open. Split off from "journal recovery replays nothing that RenkuOS wrote" below.
 
