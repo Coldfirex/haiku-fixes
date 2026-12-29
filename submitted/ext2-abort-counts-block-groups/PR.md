@@ -1,6 +1,6 @@
 When a write to an ext2/3/4 volume failed because the volume was full, the number of free blocks could become wrong, even negative. The volume could then only be mounted read-only. On some ext4 volumes, new files could also be written over the file system's own bitmaps and inode tables.
 
-This is a draft: it still needs a run on real hardware and a final review. It is best reviewed after #2375 (see the tests).
+It is best reviewed after #2375 (see the tests).
 
 ## What is wrong
 
@@ -33,7 +33,7 @@ Revert both commits. The format on the disk does not change, and nothing depends
 
 ## How this was tested
 
-Change class: high-risk path (file system, write path). It needs two approvals, a run on real hardware and a stress run. So far it was only tested in VMs, on file system images.
+Change class: high-risk path (file system, write path). It needs two approvals, a run on real hardware and a stress run. It was tested on file system images, in VMs and on a laptop.
 
 All three builds were `main` (7be645aa65) with #2375. Without #2375, these tests panic at the unmount, with this change and without it, so the counts cannot be compared. The checksums of the loaded files were compared with the build before each run.
 
@@ -55,6 +55,7 @@ All three builds were `main` (7be645aa65) with #2375. Without #2375, these tests
 
 Stress run, on both architectures: `stress-ng` with `filerace` (3 times), `dir`, `rename`, `metamix` and `hdd`, 60 seconds each, on ext4 and ext3 volumes. All 14 runs and all 42 checks of the volumes passed, but only in a build that had all open ext2 pull requests and fixes that are not submitted yet in it. There is no passing stress run with only this change on `main` yet.
 
-Not tested: real hardware.
+Run on real hardware (laptop, x86_64): the same stress run, with a build that also had the other open ext2 changes and fixes that are not submitted yet in it. All 14 runs and all 42 checks passed, without a panic. Allocating blocks failed at least 27 times on the ext3 volume because it was full (syslog), so the code for failed transactions did run. `e2fsck -fn` found no errors on either volume afterwards. The tests for failed writes (31 checks) and for sync (27 checks) passed there, too. The tests with the full volume and the small block groups were not repeated on the laptop.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
