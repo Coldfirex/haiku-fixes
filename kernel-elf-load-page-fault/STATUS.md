@@ -1,6 +1,6 @@
 # kernel-elf-load-page-fault (kernel/elf: don't crash when a program can't be loaded)
 
-Owner perf-scaling (4b00da), branch elf-user-image-fault. Found 2026-12-28: a low memory run of image-media-check-low-memory (#2351) panicked here. That change isn't involved.
+Owner perf-scaling (4b00da), branch elf-user-image-fault, draft PR #2382. Found 2026-12-28: a low memory run of image-media-check-low-memory (#2351) panicked here. That change isn't involved.
 
 ## Bug
 elf_load_user_image() clears the bss of the mapped runtime_loader, reads its dynamic section and relocates it with plain memory accesses. A page that can't be loaded is
