@@ -134,7 +134,7 @@ One run per build, 40 rounds of about 1 min, then six 1.5 GB files written right
 - A first laptop run the same day had the superseded branch bfs-put-vnode-journal-wait instead of the PR's commit. It says nothing about #2249 and is not used.
 - DruSatori (2026-12-27): code sound; wants the slow disk run and the hardware run. Left: large modified file on a slow disk with memory short; spawn/resume errors of the new thread checked like those of the vnode undertaker.
 
-## 2026-12-28: very large modified file on a slow disk, x86_64 (evidence/slow-disk)
+## 2026-12-28 and 29: very large modified file on a slow disk, both architectures (evidence/slow-disk)
 Virtual disk limited to 5 MB/s of writes, after a burst at 200 MB/s. A 600 MB file is written and closed during the burst, so nearly all of it is still in memory. Then nearly all
 memory is taken for 200 s. Order: without, with, with, without the fix; 3 rounds each.
 - Test-only: the page writer leaves files above 100,000 pages alone. Otherwise it writes the file back first and the VFS never gets the case. An earlier run without that didn't reach
@@ -143,4 +143,9 @@ memory is taken for 200 s. Order: without, with, with, without the fix; 3 rounds
 - OOM kills 0, contents right, failed I/O 0, checkfs -c /boot exit 0 and 0 / 0 in all runs.
 - Not better with the fix: other commands (true, ls, mkdir, rmdir) waited up to 93 to 98 s in 5 of 6 rounds (16 s in one), without it 94 to 102 s. What they wait for is not known yet.
 - "CASE REACHED ... (N times)" in round 1 also counts the log lines of the boots before; it was once per round.
-- To do: x86_gcc2h.
+- x86_gcc2h (2026-12-29, same order and script, 12 of 12 rounds reached): without, the handler blocked for 91 to 102 s (6 of 6); with, it went on after 10 s (6 of 6), the write for 90 to 109 s.
+  Longest wait of other commands: without 91 to 102 s (8 s in one round), with 91 to 109 s. OOM kills 0, contents right, failed I/O 0, checkfs clean.
+
+## 2026-12-29: laptop went down, cause unknown, PR stays a draft
+x86_64 laptop, main bec45c8f90 with #2272, #2383, #2249, #2382, #2351, #2287, #1853 and a log line for tests. About 5 minutes into the ntfs low memory test (image file on the NVMe disk), it stopped answering on the
+network. Not known: which change, an older bug, or the disk. Next: the log and the kernel debugger output, when somebody is at the machine.

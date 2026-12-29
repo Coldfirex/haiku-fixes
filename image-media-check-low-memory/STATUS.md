@@ -89,3 +89,6 @@ images made again with an old name and leaves the check as it is. #1916 (open) c
 - Code review of the changes: no blockers.
 - To do: the laptop with the current version.
 - Without the fix, the renamed image was damaged in the x86_gcc2h run when a new image got its old name, and not in the x86_64 run.
+
+## 2026-12-29: laptop run stopped, no result
+The x86_64 laptop went down about 5 minutes into the ntfs low memory test, with one test kernel that contains #2272, #2383, #2249, #2382, #2351, #2287, and #1853. Cause not known yet. The PR stays a draft until it is (more in bfs-put-vnode-journal-wait/STATUS.md).

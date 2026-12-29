@@ -23,3 +23,6 @@ vm_soft_fault() itself can still panic when it can't reserve a mapping object. N
 
 ## Reviews
 - Code reviewer (41552a9066): no blockers. /code-review high on the same commit: no important findings.
+
+## 2026-12-29: laptop run stopped, no result
+The x86_64 laptop went down about 5 minutes into the ntfs low memory test, with one test kernel that contains #2272, #2383, #2249, #2382, #2351, #2287, and #1853. Cause not known yet. The PR stays a draft until it is (more in bfs-put-vnode-journal-wait/STATUS.md).

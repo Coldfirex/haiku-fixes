@@ -21,3 +21,6 @@ RenkuOS: #899/#900 fixed the same panic for removing folders, nothing for files.
 
 ## Reviews
 - Code reviewer: no open findings on bb03b89d71; b5f76c6eb2 only rewords one comment. /code-review high on b5f76c6eb2: no important findings.
+
+## 2026-12-29: laptop run stopped, no result
+The x86_64 laptop went down about 5 minutes into the ntfs low memory test, with one test kernel that contains #2272, #2383, #2249, #2382, #2351, #2287, and #1853. Cause not known yet. The PR stays a draft until it is (more in bfs-put-vnode-journal-wait/STATUS.md).

@@ -68,3 +68,6 @@ install took 5 s in the rerun, so a slow install is unlikely.
 - All builds contained #2383, because a rename over an existing file panics without it. Whichever of the two is merged second needs a small change in fs_rename().
 - The low memory and laptop runs are from before the third commit.
 - /code-review high on 34588da076: no findings in this change.
+
+## 2026-12-29: laptop run stopped, no result
+The x86_64 laptop went down about 5 minutes into the ntfs low memory test, with one test kernel that contains #2272, #2383, #2249, #2382, #2351, #2287, and #1853. Cause not known yet. The PR stays a draft until it is (more in bfs-put-vnode-journal-wait/STATUS.md).
