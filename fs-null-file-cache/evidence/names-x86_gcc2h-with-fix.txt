@@ -1,0 +1,57 @@
+RUN  setup
+PASS off: create: OK
+PASS off: rename: OK
+RUN  fail: create
+PASS fail: create: ENOMEM
+PASS listing after it: dir1 file1 n2 
+RUN  fail: mkdir
+PASS fail: mkdir: ENOMEM
+PASS listing after it: dir1 file1 n2 
+RUN  fail: 200 creates
+PASS 200 creates refused: 200
+PASS listing after it: dir1 file1 n2 
+RUN  fail: rename a file
+PASS fail: rename a file: ENOMEM
+PASS listing after it: dir1 file1 n2 
+INFO the driver was refused memory for a name 203 times
+PASS the failure was forced: yes
+RUN  fail: rename a folder, then getcwd() in it
+INFO rename: ENOMEM
+PASS getcwd() in the folder: /boot/home/fstest/mnt/dir1
+PASS fail: rename a folder: ENOMEM
+PASS listing after it: dir1 file1 n2 
+RUN  off: everything works again
+PASS off: rename a folder: OK
+PASS getcwd() after it: /boot/home/fstest/mnt/dir2
+PASS off: create: OK
+PASS unmount: yes
+PASS listing after mounting again: bad dir2 file1 n2 
+PASS contents: three one two 
+PASS unmount 2: yes
+RUN  init: rename a file that isn't in memory
+PASS init: rename a file that isn't in memory: OK
+PASS listing after it: bad dir2 file3 n2 
+PASS new name can be opened: yes
+INFO refused 1 times
+PASS it was refused memory: yes
+RUN  off: renames that work
+PASS over an existing file, other folder: OK A sub 
+PASS folder to another folder: OK /boot/home/fstest/mnt/b/sub2 in f sub2 
+PASS folder into itself: 0 f sub2 
+PASS over a file that is open: OK old new
+PASS a file that is open: OK keep keep
+PASS unmount for the long path: yes
+PASS rename to a path that is still too long: OK x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+PASS shorten a path of 360 bytes: OK deep
+INFO hidden leftovers: 
+PASS missing file: No such file or directory
+PASS unmount 3: yes
+PASS listing after mounting again: 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 a b bad dir2 file3 n2 o1 p2 short 
+PASS contents after mounting again: A in new keep 
+INFO hidden leftovers after mounting again: 
+RUN  fail: rename a folder that a program is in, then getcwd()
+INFO refused 1 times, answer: ENOMEM /boot/home/fstest/mnt/held
+PASS getcwd() in the folder in use: ENOMEM /boot/home/fstest/mnt/held
+PASS unmount 4: yes
+passed 39 failed 0
+FSTEST-END

@@ -1,0 +1,57 @@
+RUN  setup
+PASS off: create: OK
+PASS off: rename: OK
+RUN  fail: create
+FAIL fail: create: got 'OK', want 'ENOMEM'
+FAIL listing after it: got 'bad dir1 file1 n2 ', want 'dir1 file1 n2 '
+RUN  fail: mkdir
+FAIL fail: mkdir: got 'OK', want 'ENOMEM'
+FAIL listing after it: got 'bad badd dir1 file1 n2 ', want 'dir1 file1 n2 '
+RUN  fail: 200 creates
+FAIL 200 creates refused: got '0', want '200'
+FAIL listing after it: got 'b1 b10 b100 b101 b102 b103 b104 b105 b106 b107 b108 b109 b11 b110 b111 b112 b113 b114 b115 b116 b117 b118 b119 b12 b120 b121 b122 b123 b124 b125 b126 b127 b128 b129 b13 b130 b131 b132 b133 b134 b135 b136 b137 b138 b139 b14 b140 b141 b142 b143 b144 b145 b146 b147 b148 b149 b15 b150 b151 b152 b153 b154 b155 b156 b157 b158 b159 b16 b160 b161 b162 b163 b164 b165 b166 b167 b168 b169 b17 b170 b171 b172 b173 b174 b175 b176 b177 b178 b179 b18 b180 b181 b182 b183 b184 b185 b186 b187 b188 b189 b19 b190 b191 b192 b193 b194 b195 b196 b197 b198 b199 b2 b20 b200 b21 b22 b23 b24 b25 b26 b27 b28 b29 b3 b30 b31 b32 b33 b34 b35 b36 b37 b38 b39 b4 b40 b41 b42 b43 b44 b45 b46 b47 b48 b49 b5 b50 b51 b52 b53 b54 b55 b56 b57 b58 b59 b6 b60 b61 b62 b63 b64 b65 b66 b67 b68 b69 b7 b70 b71 b72 b73 b74 b75 b76 b77 b78 b79 b8 b80 b81 b82 b83 b84 b85 b86 b87 b88 b89 b9 b90 b91 b92 b93 b94 b95 b96 b97 b98 b99 bad badd dir1 file1 n2 ', want 'dir1 file1 n2 '
+RUN  fail: rename a file
+FAIL fail: rename a file: got 'OK', want 'ENOMEM'
+FAIL listing after it: got 'b1 b10 b100 b101 b102 b103 b104 b105 b106 b107 b108 b109 b11 b110 b111 b112 b113 b114 b115 b116 b117 b118 b119 b12 b120 b121 b122 b123 b124 b125 b126 b127 b128 b129 b13 b130 b131 b132 b133 b134 b135 b136 b137 b138 b139 b14 b140 b141 b142 b143 b144 b145 b146 b147 b148 b149 b15 b150 b151 b152 b153 b154 b155 b156 b157 b158 b159 b16 b160 b161 b162 b163 b164 b165 b166 b167 b168 b169 b17 b170 b171 b172 b173 b174 b175 b176 b177 b178 b179 b18 b180 b181 b182 b183 b184 b185 b186 b187 b188 b189 b19 b190 b191 b192 b193 b194 b195 b196 b197 b198 b199 b2 b20 b200 b21 b22 b23 b24 b25 b26 b27 b28 b29 b3 b30 b31 b32 b33 b34 b35 b36 b37 b38 b39 b4 b40 b41 b42 b43 b44 b45 b46 b47 b48 b49 b5 b50 b51 b52 b53 b54 b55 b56 b57 b58 b59 b6 b60 b61 b62 b63 b64 b65 b66 b67 b68 b69 b7 b70 b71 b72 b73 b74 b75 b76 b77 b78 b79 b8 b80 b81 b82 b83 b84 b85 b86 b87 b88 b89 b9 b90 b91 b92 b93 b94 b95 b96 b97 b98 b99 bad badd dir1 file2 n2 ', want 'dir1 file1 n2 '
+INFO the driver was refused memory for a name 203 times
+PASS the failure was forced: yes
+RUN  fail: rename a folder, then getcwd() in it
+INFO rename: OK
+FAIL getcwd() in the folder: got '/boot/home/fstest/mnt/dir2', want '/boot/home/fstest/mnt/dir1'
+FAIL fail: rename a folder: got 'OK', want 'ENOMEM'
+FAIL listing after it: got 'b1 b10 b100 b101 b102 b103 b104 b105 b106 b107 b108 b109 b11 b110 b111 b112 b113 b114 b115 b116 b117 b118 b119 b12 b120 b121 b122 b123 b124 b125 b126 b127 b128 b129 b13 b130 b131 b132 b133 b134 b135 b136 b137 b138 b139 b14 b140 b141 b142 b143 b144 b145 b146 b147 b148 b149 b15 b150 b151 b152 b153 b154 b155 b156 b157 b158 b159 b16 b160 b161 b162 b163 b164 b165 b166 b167 b168 b169 b17 b170 b171 b172 b173 b174 b175 b176 b177 b178 b179 b18 b180 b181 b182 b183 b184 b185 b186 b187 b188 b189 b19 b190 b191 b192 b193 b194 b195 b196 b197 b198 b199 b2 b20 b200 b21 b22 b23 b24 b25 b26 b27 b28 b29 b3 b30 b31 b32 b33 b34 b35 b36 b37 b38 b39 b4 b40 b41 b42 b43 b44 b45 b46 b47 b48 b49 b5 b50 b51 b52 b53 b54 b55 b56 b57 b58 b59 b6 b60 b61 b62 b63 b64 b65 b66 b67 b68 b69 b7 b70 b71 b72 b73 b74 b75 b76 b77 b78 b79 b8 b80 b81 b82 b83 b84 b85 b86 b87 b88 b89 b9 b90 b91 b92 b93 b94 b95 b96 b97 b98 b99 bad badd dir2 file2 n2 ', want 'dir1 file1 n2 '
+RUN  off: everything works again
+FAIL off: rename a folder: got 'No such file or directory', want 'OK'
+PASS getcwd() after it: /boot/home/fstest/mnt/dir2
+FAIL off: create: got 'File or Directory already exists', want 'OK'
+PASS unmount: yes
+FAIL listing after mounting again: got 'b1 b10 b100 b101 b102 b103 b104 b105 b106 b107 b108 b109 b11 b110 b111 b112 b113 b114 b115 b116 b117 b118 b119 b12 b120 b121 b122 b123 b124 b125 b126 b127 b128 b129 b13 b130 b131 b132 b133 b134 b135 b136 b137 b138 b139 b14 b140 b141 b142 b143 b144 b145 b146 b147 b148 b149 b15 b150 b151 b152 b153 b154 b155 b156 b157 b158 b159 b16 b160 b161 b162 b163 b164 b165 b166 b167 b168 b169 b17 b170 b171 b172 b173 b174 b175 b176 b177 b178 b179 b18 b180 b181 b182 b183 b184 b185 b186 b187 b188 b189 b19 b190 b191 b192 b193 b194 b195 b196 b197 b198 b199 b2 b20 b200 b21 b22 b23 b24 b25 b26 b27 b28 b29 b3 b30 b31 b32 b33 b34 b35 b36 b37 b38 b39 b4 b40 b41 b42 b43 b44 b45 b46 b47 b48 b49 b5 b50 b51 b52 b53 b54 b55 b56 b57 b58 b59 b6 b60 b61 b62 b63 b64 b65 b66 b67 b68 b69 b7 b70 b71 b72 b73 b74 b75 b76 b77 b78 b79 b8 b80 b81 b82 b83 b84 b85 b86 b87 b88 b89 b9 b90 b91 b92 b93 b94 b95 b96 b97 b98 b99 bad badd dir2 file2 n2 ', want 'bad dir2 file1 n2 '
+FAIL contents: got 'three one ', want 'three one two '
+PASS unmount 2: yes
+RUN  init: rename a file that isn't in memory
+FAIL init: rename a file that isn't in memory: got 'No such file or directory', want 'OK'
+PASS listing after it: b1 b10 b100 b101 b102 b103 b104 b105 b106 b107 b108 b109 b11 b110 b111 b112 b113 b114 b115 b116 b117 b118 b119 b12 b120 b121 b122 b123 b124 b125 b126 b127 b128 b129 b13 b130 b131 b132 b133 b134 b135 b136 b137 b138 b139 b14 b140 b141 b142 b143 b144 b145 b146 b147 b148 b149 b15 b150 b151 b152 b153 b154 b155 b156 b157 b158 b159 b16 b160 b161 b162 b163 b164 b165 b166 b167 b168 b169 b17 b170 b171 b172 b173 b174 b175 b176 b177 b178 b179 b18 b180 b181 b182 b183 b184 b185 b186 b187 b188 b189 b19 b190 b191 b192 b193 b194 b195 b196 b197 b198 b199 b2 b20 b200 b21 b22 b23 b24 b25 b26 b27 b28 b29 b3 b30 b31 b32 b33 b34 b35 b36 b37 b38 b39 b4 b40 b41 b42 b43 b44 b45 b46 b47 b48 b49 b5 b50 b51 b52 b53 b54 b55 b56 b57 b58 b59 b6 b60 b61 b62 b63 b64 b65 b66 b67 b68 b69 b7 b70 b71 b72 b73 b74 b75 b76 b77 b78 b79 b8 b80 b81 b82 b83 b84 b85 b86 b87 b88 b89 b9 b90 b91 b92 b93 b94 b95 b96 b97 b98 b99 bad badd dir2 file2 n2 
+FAIL new name can be opened: got '', want 'yes'
+INFO refused 0 times
+FAIL it was refused memory: got '', want 'yes'
+RUN  off: renames that work
+PASS over an existing file, other folder: OK A sub 
+PASS folder to another folder: OK /boot/home/fstest/mnt/b/sub2 in f sub2 
+PASS folder into itself: 0 f sub2 
+PASS over a file that is open: OK old new
+PASS a file that is open: OK keep keep
+PASS unmount for the long path: yes
+FAIL rename to a path that is still too long: got 'ENOMEM x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000', want 'OK x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000'
+PASS shorten a path of 360 bytes: OK deep
+INFO hidden leftovers: 
+PASS missing file: No such file or directory
+PASS unmount 3: yes
+PASS listing after mounting again: 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 a b b1 b10 b100 b101 b102 b103 b104 b105 b106 b107 b108 b109 b11 b110 b111 b112 b113 b114 b115 b116 b117 b118 b119 b12 b120 b121 b122 b123 b124 b125 b126 b127 b128 b129 b13 b130 b131 b132 b133 b134 b135 b136 b137 b138 b139 b14 b140 b141 b142 b143 b144 b145 b146 b147 b148 b149 b15 b150 b151 b152 b153 b154 b155 b156 b157 b158 b159 b16 b160 b161 b162 b163 b164 b165 b166 b167 b168 b169 b17 b170 b171 b172 b173 b174 b175 b176 b177 b178 b179 b18 b180 b181 b182 b183 b184 b185 b186 b187 b188 b189 b19 b190 b191 b192 b193 b194 b195 b196 b197 b198 b199 b2 b20 b200 b21 b22 b23 b24 b25 b26 b27 b28 b29 b3 b30 b31 b32 b33 b34 b35 b36 b37 b38 b39 b4 b40 b41 b42 b43 b44 b45 b46 b47 b48 b49 b5 b50 b51 b52 b53 b54 b55 b56 b57 b58 b59 b6 b60 b61 b62 b63 b64 b65 b66 b67 b68 b69 b7 b70 b71 b72 b73 b74 b75 b76 b77 b78 b79 b8 b80 b81 b82 b83 b84 b85 b86 b87 b88 b89 b9 b90 b91 b92 b93 b94 b95 b96 b97 b98 b99 bad badd dir2 file2 n2 o1 p2 short 
+PASS contents after mounting again: A in new keep 
+INFO hidden leftovers after mounting again: 
+RUN  fail: rename a folder that a program is in, then getcwd()
+INFO refused 1 times, answer: OK /boot/home/fstest/mnt/held2
+FAIL getcwd() in the folder in use: got 'OK /boot/home/fstest/mnt/held2', want 'ENOMEM /boot/home/fstest/mnt/held'
+PASS unmount 4: yes
+passed 19 failed 20
+FSTEST-END

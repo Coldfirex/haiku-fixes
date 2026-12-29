@@ -61,3 +61,10 @@ install took 5 s in the rerun, so a slow install is unlikely.
 ## Laptop run (2026-12-27), result in the PR
 - XPS 15 9560, main 215231864f with #2249, #2271, #2272, #2273, #2287, #2351: all passed, no panics, `checkfs -c /boot` clean. No test-only change in the kernel and no run without the fixes,
   so it only shows no harm. Left: the last reviews.
+
+## 2026-12-28: third commit of #2272 (a node without a name when memory is short), now at 34588da076
+- evidence/names-*: names-nmop.c is built as nmop. Same results on x86_64 (VBox) and x86_gcc2h (VM 109): 39 of 39 with all three commits, 19 of 39 with the first two. The earlier
+  ntfs test again: 37 of 37. The tests of #2383: 39 of 39.
+- All builds contained #2383, because a rename over an existing file panics without it. Whichever of the two is merged second needs a small change in fs_rename().
+- The low memory and laptop runs are from before the third commit.
+- /code-review high on 34588da076: no findings in this change.
