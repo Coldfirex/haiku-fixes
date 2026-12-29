@@ -1,33 +1,44 @@
-From 6b2050776db779680225bfde2d1b130cfddf8428 Mon Sep 17 00:00:00 2001
+From 8992433876e5323e1e0dc54c5d1bcafb5dd5bc7f Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
-Date: Sat, 26 Dec 2026 23:50:52 -0600
+Date: Tue, 29 Dec 2026 05:40:27 -0600
 Subject: [PATCH] ext2: discard cached blocks when they are allocated again
 
 The blocks of a removed directory stayed in the block cache, and could
 still be dirty. If a new file got one of them, its data was written by
 the file cache, and later the block cache wrote the old directory block
 over it: the file had the wrong contents after the volume was mounted
-again. e2fsck does not notice this.
+again. e2fsck does not notice this. Indirect and extent blocks can be
+freed and used again in the same way.
 
-Discard the blocks when they are allocated, as BFS does.
+This was seen on ext4. ext2 volumes are not affected in practice, as the
+block cache is written back before every transaction there.
+
+Discard the blocks when they are allocated, as BFS does. After a crash,
+replaying the journal can still write old blocks over new data, as no
+revoke records are written; this change does not affect that.
 
 Assisted-by: Claude Opus 5.6
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- src/add-ons/kernel/file_systems/ext2/Volume.cpp | 4 ++++
- 1 file changed, 4 insertions(+)
+ src/add-ons/kernel/file_systems/ext2/Volume.cpp | 9 +++++++++
+ 1 file changed, 9 insertions(+)
 
 diff --git a/src/add-ons/kernel/file_systems/ext2/Volume.cpp b/src/add-ons/kernel/file_systems/ext2/Volume.cpp
-index 73cde52be6c..8e6e0b6637f 100644
+index 99941ed6a20..f9ca90040e8 100644
 --- a/src/add-ons/kernel/file_systems/ext2/Volume.cpp
 +++ b/src/add-ons/kernel/file_systems/ext2/Volume.cpp
-@@ -686,6 +686,10 @@ Volume::AllocateBlocks(Transaction& transaction, uint32 minimum, uint32 maximum,
+@@ -699,6 +699,15 @@ Volume::AllocateBlocks(Transaction& transaction, uint32 minimum, uint32 maximum,
  
  	fFreeBlocks -= length;
  
-+	// Blocks of a removed directory can still be in the block cache. They must not
-+	// be written back over the data of a file that uses them now.
-+	block_cache_discard(fBlockCache, start, length);
++	// Freed directory, indirect, and extent blocks can still be in the block
++	// cache. They must not be written over the data of a file that uses the
++	// blocks now.
++	// This can fail if the previous contents of a block cannot be written, or
++	// if the volume is damaged, and a block still in use.
++	status = block_cache_discard(fBlockCache, start, length);
++	if (status != B_OK)
++		return status;
 +
  	return WriteSuperBlock(transaction);
  }

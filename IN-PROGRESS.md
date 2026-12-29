@@ -901,6 +901,7 @@ Same branch: ext2_rename() moves a file into a removed directory; Inode::Create(
 First two fixes passed on VM 108 (68 of 68, main 16 of 68). renkuos-code-reviewer then found more ways to the same loss: unlink() and remove() of a full directory, rmdir() on a file (frees its directory), link counts after a replaced directory, errors ignored in ext2_rename(), old ".." in the entry cache. All fixed in one series of 8 commits (691f7079306), DRAFT PR #2394 since 2026-12-29. Tested on VM 108 and 109, see submitted/ext2-directory-removal; the laptop run is open.
 
 ## ext2: a new file can get the contents of an old directory block (CLAIMED 2026-12-26, owner bfs-reset, branch ext2-discard-blocks)
+Now draft PR #2402 (2026-12-29), see submitted/ext2-discard-blocks/STATUS. The text below is from the first version.
 Found by the test of ext2-directory-removal on VM 109: on ext4 images, the last small file written after a directory with 1500 files was removed had 00 00 00 00 f4 0f.. (an empty directory block) after the remount, in 2 of 2 images; e2fsck is clean.
 Cause (by reading): ext2 never calls block_cache_discard(), so dirty blocks of a removed directory are written later, over the new data. BFS and FAT call it. Haiku, air/OS and R5OS have the same code.
 Fix: discard in Volume::AllocateBlocks() (local). Test on main and with the fix queued on VMs 108 and 109.
