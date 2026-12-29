@@ -1,0 +1,36 @@
+From 7172d022b0d708ea6aa43ded60869392f86a4071 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 29 Dec 2026 07:18:54 -0600
+Subject: [PATCH 2/2] ntfs: fix reading and writing files larger than 4 GiB on
+ 32 bit
+
+The number of bytes between the position and the end of the file was
+converted to size_t before it was compared with the length of the request.
+On 32 bit, this dropped its upper half: with a file of 4 GiB + 100 bytes, a
+read of 128 KiB at the start of the file only returned 100 bytes, and the
+file cache filled the rest with zeros. Writes were cut short the same way.
+
+Compare the two as off_t instead.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp
+index d37c24d1fb..5e14f9eee3 100644
+--- a/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp
+@@ -519,7 +519,7 @@ transfer_data(fs_volume* _volume, fs_vnode* _node, off_t pos, char* buffer,
+ 	if (pos >= ni->data_size)
+ 		return B_OK;
+ 
+-	const size_t ioSize = min_c(length, size_t(ni->data_size - pos));
++	const size_t ioSize = min_c((off_t)length, ni->data_size - pos);
+ 	const int transferred = write
+ 		? ntfs_fuse_write(&volume->lowntfs, ni, buffer, ioSize, pos)
+ 		: ntfs_fuse_read(ni, pos, buffer, ioSize);
+-- 
+2.56.1.windows.2
+

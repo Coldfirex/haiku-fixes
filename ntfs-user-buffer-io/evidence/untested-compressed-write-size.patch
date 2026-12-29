@@ -1,0 +1,33 @@
+From a60afd3a50e728ec28a0d53909604f5b0310c5f9 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 29 Dec 2026 07:40:52 -0600
+Subject: [PATCH] TEMP compressed files: writes stop at the size of the vnode
+
+---
+ src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp | 8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp
+index 5e14f9eee3..11a478086f 100644
+--- a/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp
+@@ -516,10 +516,14 @@ transfer_data(fs_volume* _volume, fs_vnode* _node, off_t pos, char* buffer,
+ 
+ 	if (pos < 0)
+ 		return B_BAD_VALUE;
+-	if (pos >= ni->data_size)
++
++	// In a compressed file, writing sets data_size to the end of the data written
++	// so far, although fs_write() has made the file larger already.
++	const off_t size = write ? node->size : ni->data_size;
++	if (pos >= size)
+ 		return B_OK;
+ 
+-	const size_t ioSize = min_c((off_t)length, ni->data_size - pos);
++	const size_t ioSize = min_c((off_t)length, size - pos);
+ 	const int transferred = write
+ 		? ntfs_fuse_write(&volume->lowntfs, ni, buffer, ioSize, pos)
+ 		: ntfs_fuse_read(ni, pos, buffer, ioSize);
+-- 
+2.56.1.windows.2
+
