@@ -18,14 +18,16 @@ It only covers resizing these tables. Other allocations with the cache locked ca
 
 ## Revert plan
 
-Revert the commit. It only touches `block_cache.cpp`, with no setting, API or on-disk format involved, so there is nothing to clean up. After a revert, the low memory handler can wait for memory again.
+Revert the commit. It only touches `block_cache.cpp`, with no setting, API or on-disk format involved, so there is nothing to clean up. After a revert, the low memory handler can wait for memory again when it resizes the table.
 
 ## How this was tested
 
 All runs used BFS on a disk image, with 8,000 files written and compared in each of 8 rounds while a program kept nearly all memory in use (0 to 4 MB free).
 
-- x86_64 (VirtualBox): three full runs with the change passed, with clean `checkfs` results. A fourth lost its ssh connection after round 3, when sshd crashed because memory was short.
-- One earlier run with the change failed in round 4, because the test volume was unmounted by force during the round. The same failure, with the same wrong checksum, also came [without the change](https://github.com/Coldfirex/haiku-fixes/blob/main/block-cache-hash-no-wait/evidence/bfs-low-memory-10-without-same-failure.txt). #2351 fixes the cause.
-- x86_gcc2h (Proxmox): one run each without and with the change passed, with clean `checkfs` results. For the test, 885 of 1,180 table allocations were made to fail. 295 resizes worked, 114 of them in the low memory handler ([output](https://github.com/Coldfirex/haiku-fixes/blob/main/block-cache-hash-no-wait/evidence/bfs-low-memory-x86_gcc2h-fix.txt)).
+- x86_64 (VirtualBox): three full runs with the change passed, with clean `checkfs` results. A fourth lost its ssh connection after round 3, when sshd crashed because memory was short. Here too, about three of four table allocations were made to fail.
+- One earlier run with the change failed in round 4, because the test volume was unmounted by force during the round. The same failure, with the same wrong checksum, also came [without the change](https://github.com/Coldfirex/haiku-fixes/blob/main/block-cache-hash-no-wait/evidence/bfs-low-memory-10-without-same-failure.txt). #2351 (still open) fixes the cause.
+- x86_gcc2h (Proxmox): one run each without and with the change passed, with clean `checkfs` results. For the test, 885 of 1,180 table allocations were made to fail. 295 resizes worked, 114 of them in the low resource manager's thread ([output](https://github.com/Coldfirex/haiku-fixes/blob/main/block-cache-hash-no-wait/evidence/bfs-low-memory-x86_gcc2h-fix.txt)).
+
+Only forced failures were seen: no table allocation failed by itself in these runs.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
