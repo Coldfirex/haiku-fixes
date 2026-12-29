@@ -594,6 +594,9 @@ Lessons for the R210 II (none of this has run on it):
   (single runs; the cache takes short bursts, sustained speed not measured). So the slow writes were the write cache being off.
   The cache was turned on without a working battery (Smart Array setup, Cache Settings, "Write-Cache Battery Override"): a power cut
   can lose data, only for a test machine.
+  Four single-disk RAID 0 volumes next to the boot volume (5 logical drives): scattered pattern written to all four at once and read back,
+  15 minutes of parallel writes with md5 compare on all five (14244 rounds), remount and checkfs: no errors. With logical drive 2 deleted (a gap in the
+  numbers) the others keep their own target number and data. The boot volume was never moved or deleted.
 - Storage, mps (#2051): it had the same cache flush bug as ciss (sg_count is unset on requests without data, so every flush was
   refused, "periph_check_error: Invalid request"). Fixed in d7e10231a1, not run on hardware.
 - Install: the drivers must be in the haiku package, with a link in add-ons/kernel/boot for storage; a system update replaces them.
