@@ -393,3 +393,8 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | ../ata-audit | [2267](https://github.com/RenkuOS/Source/pull/2267) | `1fb6d24e` | ata: report a device fault as an error |
 | ../ata-audit | [2268](https://github.com/RenkuOS/Source/pull/2268) | `e982484a` | ata: fix the byte count limit of large ATAPI PIO transfers |
 | bfs-repair-growing-files | [2049](https://github.com/RenkuOS/Source/pull/2049) | `48a0fe48` | bfs: keep blocks the checking thread allocates during a check |
+| ../slab-audit | [2181](https://github.com/RenkuOS/Source/pull/2181) | `09f63219` | kernel/slab: set up the maintenance queue before vm_init() uses it |
+| ../slab-audit | [2184](https://github.com/RenkuOS/Source/pull/2184) | `a59ce1e1` | kernel/slab: don't wait for memory to shrink a hash table on free |
+| ../slab-audit | [2183](https://github.com/RenkuOS/Source/pull/2183) | `a6a425ae` | kernel/slab: balance the memory a slab area reserves and unreserves |
+| ../slab-audit | [2223](https://github.com/RenkuOS/Source/pull/2223) | `321a23f6` | kernel/slab: end the low memory pass when a cache is deleted |
+| ../slab-audit | [2224](https://github.com/RenkuOS/Source/pull/2224) | `fd164f6b` | kernel/slab: wake the maintainer for a cache the low memory pass queues |

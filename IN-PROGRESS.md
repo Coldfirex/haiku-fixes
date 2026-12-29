@@ -713,13 +713,13 @@ debug.cpp:875 sCPUsTrapped count; invoke_smp_msg() with haltCPU NULL; x2APIC ICR
 CLAIMED 2026-12-25 by nvmm-audit (alan-be). Correctness audit of src/system/kernel/slab (object caches, depot, MemoryManager,
 malloc front end). Plan and findings: slab-audit/STATUS. Performance/scaling of slab (TODO) stays separate.
 Fixes CLAIMED 2026-12-25 by nvmm-audit (branches in my worktrees, drafts once code exists):
-- F1 slab-maintenance-init (READY #2181): maintenance queue re-constructed after vm_init queued the page mapping caches (Slab.cpp).
+- F1 slab-maintenance-init (MERGED #2181, 09f63219, 2026-12-29): maintenance queue re-constructed after vm_init queued the page mapping caches (Slab.cpp).
 - F2 slab-maintainer-flags (READY #2182): failed resize leaves cache flags set; low-memory handler deletes under sMaintenanceLock.
 - F3 slab-area-commit (MERGED #2183, a6a425ae, 2026-12-29): _MapChunk/_FreeArea commit accounting (page count added to bytes, KDEBUG assert).
-- F4 slab-hash-shrink-nowait (READY #2184): hashed cache table shrink waits for memory on the free path.
-- F5 slab-lowmem-loop (READY #2223, nvmm-audit): object_cache_low_memory() never ends when the cache it uses as end marker is deleted during the pass (= S1; e.g. a block cache at unmount). Haiku and air/OS have the same loop. S11 not included.
-- F6 slab-lowmem-wakeup (draft #2224, nvmm-audit): object_cache_low_memory() queues a cache whose reserve was asked for during the pass, but does not wake the maintainer. Haiku, air/OS, R5OS: same.
-- F7 slab-resize-kernel-lock (draft #2233, nvmm-audit): deadlock between a thread that adds slabs to a cache and needs a new slab area (kernel address space lock) and a thread that holds that lock and waits for the first one in object_cache_reserve_internal() (= Q5). Haiku, air/OS, R5OS: same code.
+- F4 slab-hash-shrink-nowait (MERGED #2184, a59ce1e1, 2026-12-29): hashed cache table shrink waits for memory on the free path.
+- F5 slab-lowmem-loop (MERGED #2223, 321a23f6, 2026-12-29, nvmm-audit): object_cache_low_memory() never ends when the cache it uses as end marker is deleted during the pass (= S1; e.g. a block cache at unmount). Haiku and air/OS have the same loop. S11 not included.
+- F6 slab-lowmem-wakeup (MERGED #2224, fd164f6b, 2026-12-29, nvmm-audit): object_cache_low_memory() queues a cache whose reserve was asked for during the pass, but does not wake the maintainer. Haiku, air/OS, R5OS: same.
+- F7 slab-resize-kernel-lock (READY #2233, nvmm-audit; 2026-12-29: new version on current main (88234b86) in testing on both VMs, not pushed yet): deadlock between a thread that adds slabs to a cache and needs a new slab area (kernel address space lock) and a thread that holds that lock and waits for the first one in object_cache_reserve_internal() (= Q5). Haiku, air/OS, R5OS: same code.
 - F8 memory-type-lock-alloc (nvmm-audit): x86 arch_vm.cpp allocates and frees with sMemoryTypeLock held, which can deadlock with a thread that has the kernel address space locked and sets a memory type. PR #2305 (96301950f3), ready for review since 2026-12-28; #2233 has to be merged first. t470 (x86_64), t471 (32-bit), t512 (laptop): forced deadlock on the kernel without it (VMs), none with it. t530 (x86_64) and t529 (32-bit): forced race for the arrays, 6 x 1800 rounds each, 0 failed. An earlier version of that test failed in 2 of 6 runs on 32-bit, because it waited for a thread that had already ended (mistake in the test). Left: approvals. Haiku and air/OS: same.
 - Depot full/empty counts: user chose to port air/OS ea7797773e (perf-scaling, see "Port air/OS ea7797773e" below).
 
