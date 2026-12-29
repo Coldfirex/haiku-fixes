@@ -1016,3 +1016,10 @@ The same branch also gets a second commit: on 32 bit, reads and writes in files 
 ## squashfs: file data is copied straight to the buffer of a program while memory is low (CLAIMED 2026-12-29 by perf-scaling (4b00da), RenkuOS fix, branch squashfs-user-buffer)
 **Draft PR #2404 since 2026-12-29, real hardware still to be tested, see squashfs-user-buffer/STATUS.md.**
 Same bug as in ntfs above: `squashfs_read_pages()` can get the caller's buffer, and `Inode::ReadAt()`/`Volume::ReadData()` write to it with plain memset()/memcpy(), the latter with the volume locked. Second commit: `Inode::ReadAt()` converts the number of bytes left to `size_t`, so files larger than 4 GiB are cut short on 32 bit. Found by reading on main f8d514a376, both reproduced since. No PR or issue found; upstream Haiku has no squashfs.
+
+## FreeBSD network layer: generic PHY driver always wins (claimed 2026-12-29)
+Owner HP iLO session, branch net-phy-probe-order. __haiku_probe_drivers() (freebsd_network/device.c) keeps the highest probe
+result since 368d09fdac (2025-09-09), but compat/sys/bus.h numbers them lowest = best, so ukphy beats the chip's own PHY
+driver in every glue.c that lists both. Seen on a DL380 G6 (BCM5709C, bce PR #2053): all 4 ports attach ukphy instead of brgphy.
+The port links at 10 Mb/s; not proven yet that this is the cause. LOW_PRIORITY (10) must also move after DEFAULT (20).
+Same code in haiku/haiku master. Found by reading and the boot log; fix not written yet.
