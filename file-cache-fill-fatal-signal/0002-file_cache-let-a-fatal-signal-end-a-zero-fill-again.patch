@@ -1,6 +1,6 @@
-From a42956abee6e7e330f0ef26bd1c11b6ce93cd934 Mon Sep 17 00:00:00 2001
+From 4cdd900d90f5c10c1b9826d127c5ad8ffe72d9b6 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
-Date: Tue, 29 Dec 2026 14:45:15 -0600
+Date: Tue, 29 Dec 2026 14:54:45 -0600
 Subject: [PATCH 2/2] file_cache: let a fatal signal end a zero fill again
 
 Since 35a06c6e72, only a kill ends the wait of a zero fill for the
@@ -8,9 +8,9 @@ modified page quota, and after a second, the fill goes on without
 waiting. A signal whose default action ends the team, such as SIGINT from
 Ctrl-C or SIGTERM, isn't a kill signal while it is pending: the team ends
 only when the thread handles it on its way back to userland. So Ctrl-C
-had no effect on a large ftruncate() until all zeros were written: 23 to
-38 s for 8 GiB on a VM, instead of less than 0.1 s before. Once the fill
-no longer waits, SIGKILL doesn't end it either.
+had no effect on a large ftruncate() until all zeros were written: 27 to
+38 s for 8 GiB on an x86_64 VM, instead of less than half a second
+before. SIGKILL is only noticed when the fill waits for the quota again.
 
 Fills that never wait for the quota have the same problem without that
 change: those of a file opened with O_NOCACHE and, since b2f8836523,
@@ -104,7 +104,7 @@ index 3c72b4b4af..adb01e16fa 100644
  					uint32 waitFlags = B_CAN_INTERRUPT;
  					bigtime_t timeout = 0;
 diff --git a/src/system/kernel/signal.cpp b/src/system/kernel/signal.cpp
-index cb22354d07..0195bb3345 100644
+index cb22354d07..b5ba15d898 100644
 --- a/src/system/kernel/signal.cpp
 +++ b/src/system/kernel/signal.cpp
 @@ -1392,6 +1392,56 @@ is_stop_signal_pending(Thread* thread)
@@ -112,7 +112,7 @@ index cb22354d07..0195bb3345 100644
  
  
 +/*!	Checks whether a signal is pending for the current thread that will end
-+	its team: a kill signal, or a signal it doesn't block whose action is the
++	it, and usually its team: a kill signal, or a signal it doesn't block whose action is the
 +	default one and whose default action ends the team (what handle_signals()
 +	does with it).
 +	If a debugger wants to see the signals of the team, only a kill signal
