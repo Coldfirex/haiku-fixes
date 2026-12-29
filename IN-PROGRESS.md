@@ -906,7 +906,7 @@ Cause (by reading): ext2 never calls block_cache_discard(), so dirty blocks of a
 Fix: discard in Volume::AllocateBlocks() (local). Test on main and with the fix queued on VMs 108 and 109.
 
 ## ext2: first use of an uninitialized ext4 block group marks its metadata free (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-abort-counts-block-groups)
-DRAFT PR #2396 since 2026-12-29 (submitted/ext2-abort-counts-block-groups). Open: final /code-review, hardware run, stress run.
+DRAFT PR #2396 since 2026-12-29 (submitted/ext2-abort-counts-block-groups). Open: hardware run, stress run.
 REPRODUCED 2026-12-27 on stock 4281 (x86_64 guest): on images without flex_bg, groups 4 and 6 have 8192 blocks counted free, 7678 in the descriptor ("_InitGroup(): Mismatch"). AllocationBlockGroup::_InitGroup() marks the reserved blocks and then unmarks the whole group, and Allocate() ignores its error, so files can be written over the bitmaps and the inode table. Damage to files not shown yet. The mke2fs default (flex_bg) has no metadata in these groups. Haiku, air/OS and R5OS have the same lines; no RenkuOS PR or issue.
 DAMAGE SHOWN 2026-12-27 on main (VM 108 and 109): 798 of 800 files right after a remount, e2fsck finds blocks used by two files; fixed: 800 of 800, clean. Fix 8b6070ddab (local). Side result: on 4281 a full ext4 volume panics the kernel ("sparse write attempt"); fixed on main by a5d5642a6c (tested: "No space left on device", no panic). ext2-discard-blocks may have to wait for this fix, since block_cache_discard() can panic when such a block is allocated.
 
