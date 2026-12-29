@@ -316,3 +316,14 @@ Draft PR #2233 (5af2f05595d on main c639abb951, 2026-12-26): with CACHE_DONT_LOC
 - 2026-12-27 #2233 b49e285581: /code-review high read the final files, no findings. All four review tools, VM (64/32-bit) and laptop tests done: marked ready. Needs 2 approvals; #2305 after it.
 - 2026-12-29: #2183 MERGED (a6a425ae), approved by DruSatori and 12akakor.
 2026-12-29 nvmm-audit: #2181, #2183, #2184, #2223 and #2224 checked on GitHub, merged ones are in merged/README.md. #2233: new version on main 88234b86, tests t560 (x86_64) and t561 (32-bit) queued, not pushed yet.
+- 2026-12-29 #2233 new version pushed: d923ae34b9 on main 88234b867e (3 commits; the slab change, no allocation with a read lock on the kernel address space, failed
+  copy-on-write caches freed with the flag). Replaces the entry above: t560 and t561 were withdrawn and never ran. Base of all runs: nightly 4281, md5 of the loaded kernel checked.
+  Test kernels count allocations and frees made with a read lock and without the flag ("BAD").
+  t563 (x86_64): main BAD 10998 in the kernel clone test, 28502 in total; the fix's only BAD entries were frees of NULL, which the test hook counted by mistake.
+  t564 (x86_64, hook corrected): BAD 0, self test 10 of 10 rounds without deadlock, 32000 areas and 241960 clones with 0 failed, 3000 forks 0 bad, load without panic.
+  t562 (32-bit): main BAD 10497 / 24750; fix BAD 0, the same tests pass, 149901 clones 0 failed.
+  t565 (laptop, real hardware): BAD 0; with the kernel of the pushed head 15 min of load with about 1.9 million forks, 241847 clones, stress-ng fork and vm 5 min: 0 failed,
+  0 panics. Not a test with very little memory: at least 2.2 GB stayed free. Stock restored.
+  Changes-only review of the same code (renkuos-code-reviewer): no blockers. Needs new approvals; #2305 after it.
+- 2026-12-29 noted, not started: mmap_cut_tests.cpp map_cut_fork_test() writes a 24-character name plus the team ID into char name[24]. On 32-bit the test crashes with and
+  without #2233; with a 64-byte buffer it passes. Test bug only, on main as of 2026-12-29.
