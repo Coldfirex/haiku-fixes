@@ -1,0 +1,10 @@
+# file_cache: let a fatal signal end a zero fill again (draft PR #2434)
+Follow-up to #1772 (truncate-no-eintr). Owner: perf-scaling (4b00da). Branch `file-cache-fill-fatal-signal`, head a42956abee, on main 2b1ab1a2f1.
+
+- Two commits: a lock per FAT file against size changes during a fill, and the check for a fatal signal before each chunk.
+- The tested version (older main) differs only in one wrapped line.
+- Measured with BFS on x86_64 and x86_gcc2h, see PR.md and evidence/.
+- Duplicate check 2026-12-29: no RenkuOS PR or issue for it. Upstream Haiku and air/OS still have the interruptible wait.
+- **Kernel panic in the test series, cause unknown:** five times, a read lock (rw_lock) was released too often during large BFS fills: twice without this change, three times with it. 70 fills with extra checks and 40 on hrev60072+4281 did not bring it back. Whether hrev60072+4281 can panic like this is not known.
+
+Still to do: FAT results on both architectures (running/queued), large attributes, Ctrl-C with O_NOCACHE, real hardware, final review.

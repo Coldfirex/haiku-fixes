@@ -1,0 +1,84 @@
+== fix1: start 06:07:42
+fix1: hang after 16 polls, 12 missed
+== capture 06:26:48 after 12 missed polls
+Request timed out.
+Reply from (address removed): Destination host unreachable.
+tf-109.sh: connect: Connection timed out
+qm> info registers -a
+qm> CPU#0
+ESI=0233e8dc EDI=cd510f9c EBP=8189a1d8 ESP=8189a1c0
+EIP=8017defa EFL=00200097 [--S-APC] CPL=0 II=0 A20=1 SMM=0 HLT=0
+CPU#1
+ESI=801fcb40 EDI=81eaed38 EBP=81eaecb4 ESP=81eaeca8
+EIP=8017e41d EFL=00000046 [---Z-P-] CPL=0 II=0 A20=1 SMM=0 HLT=0
+qm> info registers -a
+qm> CPU#0
+ESI=0233e8dc EDI=cd510f9c EBP=8189a1d8 ESP=8189a1c0
+EIP=8017defc EFL=00200097 [--S-APC] CPL=0 II=0 A20=1 SMM=0 HLT=0
+CPU#1
+ESI=0119f46e EDI=81eaed38 EBP=81eaec94 ESP=81eaec7c
+EIP=8017defa EFL=00000097 [--S-APC] CPL=0 II=0 A20=1 SMM=0 HLT=0
+qm> info registers -a
+qm> CPU#0
+ESI=0233e8dc EDI=cd510f9c EBP=8189a1d8 ESP=8189a1c0
+EIP=8017defa EFL=00200097 [--S-APC] CPL=0 II=0 A20=1 SMM=0 HLT=0
+CPU#1
+ESI=801fcb40 EDI=81eaed38 EBP=81eaecb4 ESP=81eaeca8
+EIP=8017e41d EFL=00000046 [---Z-P-] CPL=0 II=0 A20=1 SMM=0 HLT=0
+== KDL: lock none holder none
+  name:              QEMU HARDDISK
+  name:              QEMU HARDDISK
+free: 36139
+kernel 64713900
+   Root Inode: 524288
+variant new
+== bfs: whole fill, no signal
+CHECK size 8589934592, not zero 0, last read 0
+TRUNCSIG cached 8192 MiB timer 0 signal 0: ended after 19.06 s, exit 0
+== bfs: whole fill with a caught 500 us timer
+CHECK size 8589934592, not zero 0, last read 0
+TRUNCSIG cached 8192 MiB timer 1 signal 0: ended after 14.97 s, exit 0
+== bfs: Ctrl-C after 3 s, run 1
+CHECK size 0, not zero 0, last read 0
+TRUNCSIG cached 8192 MiB timer 0 signal 2: ended after 0.24 s, signal 2
+== bfs: Ctrl-C after 3 s, run 2
+CHECK size 0, not zero 0, last read 0
+TRUNCSIG cached 8192 MiB timer 0 signal 2: ended after 0.43 s, signal 2
+== bfs: Ctrl-C after 3 s, run 3
+CHECK size 0, not zero 0, last read 0
+TRUNCSIG cached 8192 MiB timer 0 signal 2: ended after 0.24 s, signal 2
+== bfs: Ctrl-C after 3 s, with a caught 500 us timer, run 1
+CHECK size 0, not zero 0, last read 0
+TRUNCSIG cached 8192 MiB timer 1 signal 2: ended after 0.20 s, signal 2
+== bfs: Ctrl-C after 3 s, with a caught 500 us timer, run 2
+CHECK size 0, not zero 0, last read 0
+TRUNCSIG cached 8192 MiB timer 1 signal 2: ended after 0.30 s, signal 2
+== bfs: SIGTERM after 3 s
+CHECK size 0, not zero 0, last read 0
+TRUNCSIG cached 8192 MiB timer 0 signal 15: ended after 1.14 s, signal 15
+== bfs: kill -9 after 3 s, run 1
+CHECK size 0, not zero 0, last read 0
+TRUNCSIG cached 8192 MiB timer 0 signal 9: ended after 0.18 s, signal 9
+== bfs: kill -9 after 3 s, run 2
+CHECK size 0, not zero 0, last read 0
+TRUNCSIG cached 8192 MiB timer 0 signal 9: ended after 0.24 s, signal 9
+== nocache: O_NOCACHE, whole fill, no signal
+CHECK size 8589934592, not zero 0, last read 0
+TRUNCSIG nocache 8192 MiB timer 0 signal 0: ended after 20.93 s, exit 0
+== nocache: O_NOCACHE, whole fill with a caught 500 us timer
+== fix1: checkfs -c /boot after
+        332549 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1060454 blocks could be freed
+
+	files		301205
+	directories	28599
+	attributes	1672
+	attr. dirs	1026
+	indices		47
+
+	direct block runs		327452 (14.00 GiB)
+	indirect block runs		878 (in 82 array blocks, 13.13 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
