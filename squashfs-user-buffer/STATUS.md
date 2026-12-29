@@ -17,3 +17,7 @@ Same kind of bugs as in ntfs-user-buffer-io. Upstream Haiku and R5OS have no squ
 - Code reviewer (merged agent): no blockers. Its note that the second commit message understated the bug is fixed.
 - /code-review high: no important findings; its log shows that it read the diff.
 - After the reviews only the commit messages changed.
+
+## 2026-12-29: laptop run passed, #2404 ready for review
+XPS 15 9560, x86_64: the test passed with enough memory and in 12 rounds with 2 MB free (evidence/x86_64-laptop-with-fix.txt).
+Build: fs-null-file-cache/evidence/laptop-2026-12-29-build.txt. Duplicate check clean, CI green, reviews done.

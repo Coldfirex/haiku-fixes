@@ -983,7 +983,7 @@ FOUND 2026-12-27 with e2fsck on images of a test (VM 108, main + my ext2 fixes, 
 ## ext2: names with equal hashes in large directories (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-equal-hashes)
 REPRODUCED 2026-12-27 on stock 4281 (evidence: submitted/ext2-evidence-2026-12-27/stock-equal-hashes.txt): a new file was gone after its block was split, and a file from Linux was listed, but could not be opened. When a full directory block is split, DirectoryIterator::_SplitIndexedBlock() keeps names with the same hash as the last one in the first block, but copies them after the last entry's length and the checksum were set, so they should not be found any more. Also, names with equal hashes that continue in the next block are not followed: HTreeEntryIterator never reads the mark in the entry of the root node. Haiku, air/OS and R5OS have the same code; no issue or PR in RenkuOS. Fix written (c46c7e789ca), runs on VMs 108 and 109 are queued.
 
-## A mounted disk image is unmounted by force when memory runs short (found 2026-12-27, CLAIMED by perf-scaling (4b00da), branch image-media-check-low-memory, draft PR #2351)
+## A mounted disk image is unmounted by force when memory runs short (found 2026-12-27, CLAIMED by perf-scaling (4b00da), branch image-media-check-low-memory, PR #2351, ready for review since 2026-12-29)
 KFileDiskDevice::GetMediaStatus() calls stat() on the image's path every second and takes every error for "media removed". The media checker then unmounts the volume by
 force, also while files are written. When memory is out, the lookup of the path can fail; bfs_lookup() returns B_ENTRY_NOT_FOUND for any failure to load the inode, so
 checking the error code is not enough. Seen twice in low memory tests (once on main without other fixes): fs_unmount() waits for the open files, then "Media removed from
@@ -1006,23 +1006,23 @@ Seen on the way, not claimed: DHCP needs about 80 s after link up on the laptop,
 DHCPClient.cpp then waits 60 s; why they get no answer is not known.
 
 ## Kernel crash when a program is started while memory is short (found 2026-12-28)
-Owner perf-scaling (4b00da), branch elf-user-image-fault, draft PR #2382, kernel-elf-load-page-fault/STATUS.md. `elf_load_user_image()` clears, reads and relocates the mapped runtime_loader with plain memory
+Owner perf-scaling (4b00da), branch elf-user-image-fault, PR #2382, ready for review since 2026-12-29, kernel-elf-load-page-fault/STATUS.md. `elf_load_user_image()` clears, reads and relocates the mapped runtime_loader with plain memory
 accesses; if one of those pages can't be loaded (out of memory, read error) the kernel panics ("unhandled page fault in kernel space")
 instead of failing the exec. Seen once, 64-bit, in the low memory rounds of #2351 (that change isn't involved). Haiku has the same code.
 
 ## NTFS: kernel panic when a file is renamed over another one (found 2026-12-28)
-Owner perf-scaling (4b00da), branch ntfs-rename-existing, draft PR #2383, ntfs-rename-existing/STATUS.md. `ntfs_fuse_rm()` gets the file's node from the VFS while it has the file and its folder
+Owner perf-scaling (4b00da), branch ntfs-rename-existing, PR #2383, ready for review since 2026-12-29, ntfs-rename-existing/STATUS.md. `ntfs_fuse_rm()` gets the file's node from the VFS while it has the file and its folder
 open in the library. If the node isn't in memory, loading it opens both a second time: "ntfs_inode_close: N already in cache!". Seen on 32-bit with
 unchanged rename code. By reading, a rename over a file always gets there, because the node was freed before the temporary name is removed.
 
 ## ntfs: kernel panic (SMAP violation) when a file is read or written while memory is low (CLAIMED 2026-12-29 by perf-scaling (4b00da), RenkuOS fix, branch ntfs-user-buffer-io)
-**Draft PR #2403 since 2026-12-29, real hardware still to be tested. Patches, results, and an open bug with compressed folders (writes over 64 KiB are lost, on main, not fixed there) are in ntfs-user-buffer-io/STATUS.md.**
+**PR #2403, ready for review since 2026-12-29. Patches, results, and an open bug with compressed folders (writes over 64 KiB are lost, on main, not fixed there) are in ntfs-user-buffer-io/STATUS.md.**
 Seen on real hardware (x86_64 laptop, CPU with SMAP) in the low-memory NTFS test: panic in ntfs_attr_pwrite() below write_to_file(). When pages are low the file cache is bypassed and the caller's buffer goes unchanged to fs_read_pages()/fs_write_pages(), which copy with plain memcpy() while holding the volume lock. Same code on main a6a425ae06, upstream Haiku, R5OS and AirOS; no open PR. #1893 (janos-szenfner) covers the nfs4 O_NOCACHE path only. squashfs has the same problem by reading, see the next entry.
 
 The same branch also gets a second commit: on 32 bit, reads and writes in files larger than 4 GiB are cut short, because the number of bytes left in the file is converted to `size_t` before it is compared (`read_pages`/`write_pages` in ntfs `kernel_interface.cpp`). Found by reading on 2026-12-29, tested, see STATUS. Haiku, R5OS and AirOS have the same line; no PR or issue found.
 
 ## squashfs: file data is copied straight to the buffer of a program while memory is low (CLAIMED 2026-12-29 by perf-scaling (4b00da), RenkuOS fix, branch squashfs-user-buffer)
-**Draft PR #2404 since 2026-12-29, real hardware still to be tested, see squashfs-user-buffer/STATUS.md.**
+**PR #2404, ready for review since 2026-12-29, see squashfs-user-buffer/STATUS.md.**
 Same bug as in ntfs above: `squashfs_read_pages()` can get the caller's buffer, and `Inode::ReadAt()`/`Volume::ReadData()` write to it with plain memset()/memcpy(), the latter with the volume locked. Second commit: `Inode::ReadAt()` converts the number of bytes left to `size_t`, so files larger than 4 GiB are cut short on 32 bit. Found by reading on main f8d514a376, both reproduced since. No PR or issue found; upstream Haiku has no squashfs.
 
 ## FreeBSD network layer: generic PHY driver always wins (claimed 2026-12-29)

@@ -27,3 +27,7 @@ Single writes to a new file (compressed-writes.c, run with the two fixes and the
 Memory isn't low in these cases, and neither fix changes it.
 
 Cause, by reading: ntfs_attr_truncate() on a compressed file only grows it to the end of the current 64 KiB compression block, whatever size was asked for ("do not request upsizing of compressed files unless being able to face the consequences"). fs_write() uses it to grow the file and then takes na->data_size as the new size, so the file cache cuts off or rejects the write. Files that already exist and are compressed are probably hit too when they grow; not tested. The test sets the flag on the root folder directly in the MFT, as we have no tool for it. Not checked against a volume made by Windows, and not checked in Haiku.
+
+## 2026-12-29: laptop run passed, #2403 ready for review
+XPS 15 9560, x86_64: 12 low memory rounds, 0 failed; 10 of 10 files around 4 GiB right (evidence/x86_64-laptop-with-fix.txt). Needs 2 approvals (write path).
+Build: fs-null-file-cache/evidence/laptop-2026-12-29-build.txt. Duplicate check clean, CI green, reviews done.

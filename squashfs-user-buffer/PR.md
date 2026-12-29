@@ -1,5 +1,3 @@
-Draft: still to be tested on real hardware.
-
 ## What this fixes
 
 Two bugs in how squashfs reads file data.
@@ -22,7 +20,7 @@ Revert the two commits; they can also be reverted one at a time, in any order. s
 
 ## How this was tested
 
-All on a virtual machine, comparing the modules of main and of this branch on build hrev60072+4281 (built 2026-12-25), with a volume made by mksquashfs (gzip, 128 KiB blocks).
+On a virtual machine, comparing the modules of main and of this branch on build hrev60072+4281 (built 2026-12-25), with a volume made by mksquashfs (gzip, 128 KiB blocks).
 
 | Test | main | with the change |
 |---|---|---|
@@ -33,5 +31,7 @@ All on a virtual machine, comparing the modules of main and of this branch on bu
 | The same, x86_64 | not recorded | passed |
 
 Not tested: x86_64 without SMAP, and volumes with other compressors.
+
+On real hardware: Dell XPS 15 9560 (8 CPUs, 32 GB, BFS on NVMe, x86_64), with this change and other fixes of mine ([build](https://github.com/Coldfirex/haiku-fixes/blob/main/fs-null-file-cache/evidence/laptop-2026-12-29-build.txt)). The same test passed twice, once with enough memory and once with 12 rounds while only 2 MB were free ([output](https://github.com/Coldfirex/haiku-fixes/blob/main/squashfs-user-buffer/evidence/x86_64-laptop-with-fix.txt)). main was not run there.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

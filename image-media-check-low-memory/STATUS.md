@@ -95,3 +95,7 @@ The x86_64 laptop went down about 5 minutes into the ntfs low memory test, with 
 
 ## 2026-12-29: cause of the laptop crash found
 An old ntfs bug (SMAP violation in ntfs_attr_pwrite() when memory is low), not this change. Reproduced on the unmodified nightly in a VM. Fix: branch ntfs-user-buffer-io, see IN-PROGRESS.md.
+
+## 2026-12-29: laptop run passed, #2351 ready for review
+XPS 15 9560, x86_64, ea3046699b: all cases passed, still mounted in six rounds with 2 to 4 MB free (evidence/v4-laptop-with-fix.txt). The approval was for 6c05387c6a; asked for a new look.
+Build: fs-null-file-cache/evidence/laptop-2026-12-29-build.txt. Duplicate check clean, CI green, reviews done.

@@ -77,3 +77,7 @@ Haiku 66f5757a7f (2026-12-28, "Problem discovered via RenkuOS") allocates the co
 
 ## 2026-12-29: cause of the laptop crash found
 An old ntfs bug (SMAP violation in ntfs_attr_pwrite() when memory is low), not this change. Reproduced on the unmodified nightly in a VM. Fix: branch ntfs-user-buffer-io, see IN-PROGRESS.md.
+
+## 2026-12-29: laptop run passed, #2272 ready for review
+XPS 15 9560, x86_64, all three commits with #2383: 41 checks passed, 0 failed (ntfs-rename-existing/evidence/x86_64-laptop-stress-with-fix.txt). The approval was for the first two commits; asked for a new look.
+Build: fs-null-file-cache/evidence/laptop-2026-12-29-build.txt. Duplicate check clean, CI green, reviews done.

@@ -1,5 +1,3 @@
-Draft: still to be tested on real hardware.
-
 ## What this fixes
 
 Two bugs in how ntfs reads and writes file data. Both are also in Haiku.
@@ -24,7 +22,7 @@ Revert the two commits; they can also be reverted one at a time, the second one 
 
 ## How this was tested
 
-All on virtual machines, comparing the modules of main and of this branch on build hrev60072+4281 (built 2026-12-25).
+On virtual machines, comparing the modules of main and of this branch on build hrev60072+4281 (built 2026-12-25).
 
 | Test | main | with the change |
 |---|---|---|
@@ -39,7 +37,6 @@ All on virtual machines, comparing the modules of main and of this branch on bui
 
 **Known and not changed here:** files in a folder with the NTFS compression flag can't be written properly on main either: writes that make such a file larger than 64 KiB return 0. That is a separate bug. As it comes first, how this change behaves with growing compressed files could not be tested. By reading, once that bug is fixed, such a write could lose its end while memory is low, so the two need to be looked at together then.
 
-
-Not tested yet on real hardware, so this stays a draft until that is done. The panic was first seen on an x86_64 laptop.
+On real hardware: Dell XPS 15 9560 (8 CPUs, 32 GB, BFS on NVMe, x86_64), with both commits and other fixes of mine ([build](https://github.com/Coldfirex/haiku-fixes/blob/main/fs-null-file-cache/evidence/laptop-2026-12-29-build.txt)). The low memory test passed, with 12 rounds while about 3 MB were free, and 10 of 10 files around 4 GiB were right ([output](https://github.com/Coldfirex/haiku-fixes/blob/main/ntfs-user-buffer-io/evidence/x86_64-laptop-with-fix.txt)). This is the laptop on which the panic was first seen. main was not run there this time.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

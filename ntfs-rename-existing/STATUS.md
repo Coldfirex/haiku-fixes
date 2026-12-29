@@ -37,3 +37,7 @@ Threads write, replace, move, remove, read, and list the same files (evidence/st
 
 ## 2026-12-29: cause of the laptop crash found
 Not #2383 or #2272: an old ntfs bug (SMAP violation in ntfs_attr_pwrite() when memory is low), reproduced on the unmodified nightly in a VM. Fix: branch ntfs-user-buffer-io, see IN-PROGRESS.md. The low memory rounds on real hardware are repeated with that fix.
+
+## 2026-12-29: laptop run passed, #2383 ready for review
+XPS 15 9560, x86_64, with #2272: 41 checks passed, 0 failed, 6 rounds with 1 to 4 MB free (evidence/x86_64-laptop-stress-with-fix.txt). Needs 2 approvals (write path).
+Build: fs-null-file-cache/evidence/laptop-2026-12-29-build.txt. Duplicate check clean, CI green, reviews done.

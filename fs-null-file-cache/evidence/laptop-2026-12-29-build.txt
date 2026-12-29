@@ -1,0 +1,26 @@
+Kernel and modules of the laptop run on 2026-12-29 (Dell XPS 15 9560, x86_64).
+main c206f3bf17 plus these commits, newest first:
+
+squashfs: fix reading files larger than 4 GiB on 32 bit
+squashfs: don't access the buffer of a program directly
+ntfs: fix reading and writing files larger than 4 GiB on 32 bit
+ntfs: don't access the buffer of a program directly
+file_cache: let a fatal signal end a zero fill again
+fat: keep other size changes out while a growing file is filled
+fat: do not leave old disk data in a file whose growth failed
+file_cache: let only a kill end a zero fill, and bound its quota wait
+x86_64: save only x87 and SSE state for interrupts in kernel mode
+build: forbid AVX in x86_64 kernel code and check the objects
+TEST ONLY: count the waits for a busy node
+block_cache: don't recycle a block of the same prefetch
+disk_device_manager: don't unmount an image when its path can't be read
+kernel/elf: don't crash when a program can't be loaded
+vfs: free vnodes in a thread of its own when memory is low
+ntfs: don't open a file twice when it is removed
+ntfs: check that there was memory for a node's name
+ntfs: allocate the cookie before a file is created
+ntfs: don't free a published node without a file cache
+
+They belong to #2272, #2383, #2249, #2382, #2351, #2287, #1853, #1772, #2403 and #2404.
+Not in a PR: the two fat/file_cache commits (keep other size changes out; let a fatal signal end a zero fill) and the TEST ONLY one, which adds a log line.
+checkfs -c on the BFS boot volume after the run: exit 0, 0 blocks not allocated, 0 already set, 6567259 could be freed (an earlier run had already shown 4881290; cause not known).
