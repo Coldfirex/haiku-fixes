@@ -1,0 +1,117 @@
+From 32bf4413c83ef0da02f19582415bb54a832b5ddd Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 29 Dec 2026 14:35:23 -0600
+Subject: [PATCH] net_server: don't pause DHCP for a minute without an address
+
+After seven unanswered requests, DHCPClient waits half of the time
+remaining in its current state, but at least 60 seconds. RFC 2131,
+section 4.4.5 asks for that only when renewing or rebinding a lease. It
+was also used while looking for a first address: requests went out within
+the first 16 seconds, then nothing was sent for a whole minute. A network
+that starts to answer in that minute was not noticed until it was over.
+
+Without an address, keep doubling the time as section 4.1 describes, but
+don't wait past the 64 seconds the state has.
+
+When that time was up, the client went on to REBINDING, which asks to
+extend a lease it doesn't have. After an offer that was never confirmed,
+it could stay there with the same long waits. Only go from RENEWING to
+REBINDING, and start over with a DISCOVER otherwise.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/servers/net/AutoconfigPolicy.h            |  5 ++---
+ src/servers/net/DHCPClient.cpp                | 21 ++++++++++++++-----
+ .../servers/net/AutoconfigPolicyTest.cpp      |  6 ++++++
+ 3 files changed, 24 insertions(+), 8 deletions(-)
+
+diff --git a/src/servers/net/AutoconfigPolicy.h b/src/servers/net/AutoconfigPolicy.h
+index 3afdea0025..9dd887269f 100644
+--- a/src/servers/net/AutoconfigPolicy.h
++++ b/src/servers/net/AutoconfigPolicy.h
+@@ -204,9 +204,8 @@ dhcp_state_max_time(DhcpPolicyState state, int64_t requestTime,
+ inline DhcpPolicyState
+ dhcp_rebooting_timed_out_next_state(DhcpPolicyState state)
+ {
+-	if (state == kDhcpStateRebooting || state == kDhcpStateRebinding)
+-		return kDhcpStateInit;
+-	return kDhcpStateRebinding;
++	// Only a client that is renewing its lease has an address to rebind.
++	return state == kDhcpStateRenewing ? kDhcpStateRebinding : kDhcpStateInit;
+ }
+ 
+ 
+diff --git a/src/servers/net/DHCPClient.cpp b/src/servers/net/DHCPClient.cpp
+index 3724096f64..6974c63d57 100644
+--- a/src/servers/net/DHCPClient.cpp
++++ b/src/servers/net/DHCPClient.cpp
+@@ -169,7 +169,8 @@ struct socket_timeout {
+ 	bigtime_t timeout; // in micro secs
+ 	uint8 tries;
+ 
+-	bool Shift(int socket, bigtime_t stateMaxTime, const char* device);
++	bool Shift(int socket, bigtime_t stateMaxTime, bool renewing,
++		const char* device);
+ 	void UpdateSocket(int socket) const;
+ };
+ 
+@@ -536,7 +537,8 @@ socket_timeout::UpdateSocket(int socket) const
+ 
+ 
+ bool
+-socket_timeout::Shift(int socket, bigtime_t stateMaxTime, const char* device)
++socket_timeout::Shift(int socket, bigtime_t stateMaxTime, bool renewing,
++	const char* device)
+ {
+ 	if (tries == UINT8_MAX)
+ 		return false;
+@@ -547,8 +549,16 @@ socket_timeout::Shift(int socket, bigtime_t stateMaxTime, const char* device)
+ 		bigtime_t now = system_time();
+ 		if (stateMaxTime == -1 || stateMaxTime < now)
+ 			return false;
+-		bigtime_t remaining = (stateMaxTime - now) / 2 + 1;
+-		timeout = std::max(remaining, bigtime_t(AS_USECS(60)));
++		bigtime_t remaining = stateMaxTime - now;
++		if (renewing) {
++			// We still have an address: RFC 2131, section 4.4.5 asks for half
++			// of the remaining time, but at least 60 seconds.
++			timeout = std::max(remaining / 2 + 1, bigtime_t(AS_USECS(60)));
++		} else {
++			// Keep doubling (section 4.1), but start over when the time for
++			// this state is up.
++			timeout = std::min(timeout * 2, remaining + 1);
++		}
+ 	} else
+ 		timeout += timeout;
+ 
+@@ -1238,7 +1248,8 @@ DHCPClient::_TimeoutShift(int socket, dhcp_state& state,
+ 		return false;
+ 	}
+ 
+-	return timeout.Shift(socket, stateMaxTime, Device());
++	return timeout.Shift(socket, stateMaxTime,
++		state == RENEWING || state == REBINDING, Device());
+ }
+ 
+ 
+diff --git a/src/tests/servers/net/AutoconfigPolicyTest.cpp b/src/tests/servers/net/AutoconfigPolicyTest.cpp
+index d19f5f9d20..0cf288aaae 100644
+--- a/src/tests/servers/net/AutoconfigPolicyTest.cpp
++++ b/src/tests/servers/net/AutoconfigPolicyTest.cpp
+@@ -263,6 +263,12 @@ test_dhcp_rebooting_timeout_policy()
+ 		== kDhcpStateInit);
+ 	CHECK(dhcp_rebooting_timed_out_next_state(kDhcpStateRenewing)
+ 		== kDhcpStateRebinding);
++
++	// SELECTING and REQUESTING have no address yet, so they start over.
++	CHECK(dhcp_rebooting_timed_out_next_state(kDhcpStateSelecting)
++		== kDhcpStateInit);
++	CHECK(dhcp_rebooting_timed_out_next_state(kDhcpStateRequesting)
++		== kDhcpStateInit);
+ }
+ 
+ 
+-- 
+2.56.1.windows.2
+

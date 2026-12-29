@@ -1024,12 +1024,11 @@ submitted/usb-ecm-link-state/STATUS.md.
 Seen on the way, not claimed, cause not known: on the USB-C port of the Dell XPS 15 9560, an adapter plugged in while running is not
 noticed (the port's USB controller is missing until a restart), and it receives only 365-392 Mbit/s there.
 Seen on the way, not claimed: DHCP needs about 80 s after link up on the laptop, because the first requests get no answer and
-DHCPClient.cpp then waits 60 s; why they get no answer is not known.
+DHCPClient.cpp then waits 60 s (fixed by #2441); why they get no answer is not known.
 
-## net_server: DHCP waits 60 s after a few unanswered requests (claimed 2026-12-29, owner usb-nic, branch dhcp-retry-backoff)
-After six DISCOVERs in 16 s, DHCPClient.cpp waits 60 s before the next one, also when it has no address yet. RFC 2131 asks for
-doubling waits there (4.1); the 60 s minimum is for renewing (4.4.5). Fix written, not built or tested. Haiku and air/OS have the
-same code; no RenkuOS PR or issue found. Why the first requests get no answer on the laptop is still not known.
+## net_server: DHCP waits 60 s after a few unanswered requests (PR #2441, READY 2026-12-29, claimed 2026-12-29, owner usb-nic, branch dhcp-retry-backoff)
+Tested in QEMU on both architectures, waiting for reviews. Details: submitted/dhcp-retry-backoff/STATUS.md. Why the first requests get no
+answer on the laptop is still not known.
 
 ## Kernel crash when a program is started while memory is short (found 2026-12-28)
 Owner perf-scaling (4b00da), branch elf-user-image-fault, PR #2382, ready for review since 2026-12-29, kernel-elf-load-page-fault/STATUS.md. `elf_load_user_image()` clears, reads and relocates the mapped runtime_loader with plain memory
