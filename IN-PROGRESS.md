@@ -826,7 +826,8 @@ Result 2026-12-26 (by reading, not run): real on main, but #2090 (c9d6055560) al
 A small fix for main alone (+5 -3, set used_blocks after the write loop) and a test script are kept locally, only for the case that #2090 is not merged.
 
 ## Hash tables resized with a waiting malloc() under a lock: siblings of the vnode table (#2232, merged 2026-12-28)
-Block cache tables: see block-cache-hash-no-wait/STATUS.md. Swap hash table (VMAnonymousCache.cpp): still to be checked.
+Block cache tables: see block-cache-hash-no-wait/STATUS.md. Swap hash table (VMAnonymousCache.cpp): checked 2026-12-29 by reading, no change needed. swap_hash_resizer() allocates without sSwapHashLock and only
+swaps the tables under it, and all swap block allocations under the lock use CACHE_DONT_WAIT_FOR_MEMORY.
 
 ## FAT: panic when a file's cache can't be created under low memory (found 2026-12-26, owner perf-scaling, branch fat-null-file-cache)
 VM 108 (x86_64), main bac79fed01 + #2056 r2, stress-ng vm 85% + revio/hdd/dentry on FAT:
