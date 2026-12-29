@@ -1,6 +1,6 @@
 # ntfs-user-buffer-io (two ntfs fixes, and one open bug with compressed files)
 
-Owner perf-scaling (4b00da), local branch ntfs-user-buffer-io (7172d022b0, on a6a425ae06). **Parked 2026-12-29: no new ntfs PRs for now. No PR is open and the branch is not pushed; the patches here are complete.**
+Owner perf-scaling (4b00da), branch ntfs-user-buffer-io (7c9f9124b6, on main f8d514a376), draft PR #2403, opened 2026-12-29 as an exception that the maintainer of this repository agreed to. Real hardware is still to be tested before it is marked ready. The bug with compressed folders below is not part of it.
 
 ## Bugs with a fix
 1. Kernel panic while memory is low. The file cache is bypassed then, and the buffer of the program goes to fs_read_pages()/fs_write_pages() as it is; libntfs uses plain memcpy() on it with the volume locked. "SMAP violation" on a CPU with SMAP, "_mutex_lock(): double lock" without. First seen on a laptop.
