@@ -85,3 +85,19 @@ runs before were clean). Not obviously this fix (dentry files are written with a
 Review: my own open PR #1772 changes the same quota wait in do_cache_io() and already fixes the EINTR. "RenkuOS PRs: none" above was wrong.
 Only the check for fatal signals (Ctrl-C) is new here. It runs only after a wait timed out (100 ms), so a fill made of short waits can still
 miss Ctrl-C; it has to run after B_OK too. After #1772: measure Ctrl-C with it, and send the check as a small follow-up only if it is needed.
+
+## 2026-12-29: follow-up to #1772 is needed (hold lifted, branch file-cache-fill-fatal-signal)
+Measured on a VirtualBox VM (x86_64), ftruncate() to 8 GiB on BFS while another program writes, SIGINT (default action) after 3 s, time until
+the program ended:
+
+| kernel | whole fill | Ctrl-C | Ctrl-C with a caught 500 us timer |
+|---|---|---|---|
+| hrev60072+4281 (before #1772) | 59 s | 0.05-0.09 s (4 runs) | not reached, ftruncate() failed with EINTR first (2 of 2) |
+| the same + #1772 | 32.5 s | 22.75, 22.84, 25.87, 24.40 s | 26.35, 35.66 s |
+
+So #1772 fixed the EINTR, but a large fill no longer ends on Ctrl-C. Cause: a pending SIGINT isn't a kill signal, so the kill-only quota wait
+ignores it, and after the first second the fill doesn't wait at all.
+Fix: do_cache_io() checks is_fatal_signal_pending() before each 128 KiB chunk of a fill without a buffer, not only after a timed out wait.
+The older "main" numbers for truncsigint above mostly measured the EINTR, not Ctrl-C; the test program now says "NOT REACHED" in that case.
+Duplicate check 2026-12-29: no open RenkuOS PR or issue; upstream Haiku and air/OS still have the interruptible wait (Ctrl-C works there).
+Running: #1772 alone against #1772 + fix, x86_64, BFS and FAT, SIGINT, SIGTERM and kill -9. Then 32-bit, reviews, draft PR.
