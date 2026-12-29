@@ -174,6 +174,12 @@ ASSERTs in "block cache buffers". Not reproduced in four tries on 2732/3092 (VM 
 KDL held 180 s and 300 s on a scratch disk): I/O recovers every time. Low priority; the only untried case is the same
 KDL hold on /boot of a 2732 image. Not planned unless it is seen again.
 
+## iaxwifi200, idualwifi7260: panic "could not load RX mbuf" when memory is short (CLAIMED by perf-scaling (4b00da) 2026-12-29, branch wifi-rx-buffer-low-memory)
+Seen on real hardware (AX200) during a low-memory test, stock driver of build 4281. The driver only takes buffers below 4 GiB; a new
+buffer above that needs a bounce buffer, and when that cannot be allocated the driver panics. syslog: "bus_dmamem_alloc: failed to allocate
+with lowaddr 0xffffffff". Planned fix: drop the packet and keep the old buffer. Haiku, R5OS and AirOS have the same panic (iaxwifi200
+checked); no RenkuOS PR or issue found 2026-12-29.
+
 ## uptime prints "up ???? days ??:??" with the Renku repository's coreutils 9.11-2 (user request, 2026-12-18)
 Seen on a fresh x86_64 install (nightly hrev60072+3092, built 2026-12-17; a VirtualBox VM), right after a reboot:
 `uptime` prints "up ???? days ??:??". The kernel's boot time is right: get_system_info() boot_time was 182 s before
