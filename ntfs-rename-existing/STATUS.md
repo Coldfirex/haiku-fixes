@@ -24,3 +24,12 @@ RenkuOS: #899/#900 fixed the same panic for removing folders, nothing for files.
 
 ## 2026-12-29: laptop run stopped, no result
 The x86_64 laptop went down about 5 minutes into the ntfs low memory test, with one test kernel that contains #2272, #2383, #2249, #2382, #2351, #2287, and #1853. Cause not known yet. The PR stays a draft until it is (more in bfs-put-vnode-journal-wait/STATUS.md).
+
+## 2026-12-29: stress run with memory short, x86_64 VM
+Threads write, replace, move, remove, read, and list the same files (evidence/stress.c, stress.sh). In the low memory rounds 0 to 3 MB are free. The builds also had #2272, #2382, #1853, and log lines for tests.
+- main panicked in the first round, with enough memory: "ntfs_inode_close: 71 already in cache!".
+- #2383 with only the first two commits of #2272: 25 checks passed, 4 failed: 5 moves returned "busy". By the code and the times in the log, the rename was done on disk and only the lookup of the node after it failed. The third commit of #2272 no longer returns that as an error.
+- #2383 with all of #2272, 14 low memory rounds (evidence/x86_64-low-memory-stress-with-fix.txt): 60 passed, 1 failed: opening one file for reading returned "busy" after 11 s. No move failed. Of 46 logged waits for a busy node, 1 was a second retry; the limit was not reached. All contents were right, every unmount worked, no panic.
+- An earlier run of the same code had one move that returned "busy". It had no log lines for that, so its cause isn't known.
+- The failed read doesn't go through the code changed here. While a thread waits for a busy node with the volume lock held (up to 10 s), others on the volume can run into the same limit. main holds the lock in the same places. Possible follow-up, not started.
+- Left: real hardware (see the laptop note above).
