@@ -1,5 +1,3 @@
-Draft: still to be tested on real hardware (AX210) with this change.
-
 ## What this fixes
 
 The Intel WiFi drivers can panic when memory is short: "PANIC: iaxwifi200: could not load RX mbuf".
@@ -21,7 +19,8 @@ Revert the commit. It only changes the receive path of the two drivers, with no 
 
 - Both drivers compile for x86_64 and x86_gcc2h.
 - Without the change: the panic above, on build hrev60072+4281 (built 2026-12-25), on the laptop with the AX210.
-- With the change: the same test on the same laptop is still to be done.
+- With the change, on the same laptop: the failure depends on where new buffers happen to lie, and it didn't come up by itself in two low memory runs. So a [test-only change](https://github.com/Coldfirex/haiku-fixes/blob/main/wifi-rx-buffer-low-memory/evidence/test-only.diff) made mapping a new receive buffer fail up to three times for each place in the ring. The old buffer was kept 72 times during a 100 MB transfer over WiFi: no panic, and the checksum was right ([output](https://github.com/Coldfirex/haiku-fixes/blob/main/wifi-rx-buffer-low-memory/evidence/x86_64-laptop-with-fix.txt)).
+- In the same run, with only 2 MB of memory free, the laptop answered all 231 pings. One ssh login timed out during that, so there was no transfer while memory was short. None of the forced failures fell into that time.
 
 Not tested, as we have no such cards: `idualwifi7260` on real hardware, and part 2 of the change. The AX210 only puts one packet in each receive buffer, so nothing can follow the frame there.
 

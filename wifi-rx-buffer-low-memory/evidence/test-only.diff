@@ -1,0 +1,41 @@
+diff --git a/src/add-ons/kernel/drivers/network/wlan/iaxwifi200/dev/pci/if_iwx.c b/src/add-ons/kernel/drivers/network/wlan/iaxwifi200/dev/pci/if_iwx.c
+index 9f37170cc5..d7d357e37a 100644
+--- a/src/add-ons/kernel/drivers/network/wlan/iaxwifi200/dev/pci/if_iwx.c
++++ b/src/add-ons/kernel/drivers/network/wlan/iaxwifi200/dev/pci/if_iwx.c
+@@ -4562,6 +4562,7 @@ iwx_rx_addbuf(struct iwx_softc *sc, int size, int idx)
+ 		 * was loaded without one and can be loaded like that again.
+ 		 */
+ 		if (data->m != NULL) {
++			printf("TEST: iaxwifi200 kept the old RX mbuf %d\n", idx);
+ 			if (bus_dmamap_load_mbuf(sc->sc_dmat, data->map,
+ 			    data->m, BUS_DMA_READ|BUS_DMA_NOWAIT) != 0)
+ 				panic("%s: could not reload RX mbuf",
+diff --git a/src/libs/compat/freebsd_network/bus_dma.cpp b/src/libs/compat/freebsd_network/bus_dma.cpp
+index d4b5909d1b..2db091b813 100644
+--- a/src/libs/compat/freebsd_network/bus_dma.cpp
++++ b/src/libs/compat/freebsd_network/bus_dma.cpp
+@@ -50,6 +50,8 @@ struct bus_dmamap {
+ 
+ 	void*		bounce_buffer;
+ 	bus_size_t	bounce_buffer_size;
++	int			test_direct;
++	int			test_fails;
+ 
+ 	enum {
+ 		BUFFER_NONE = 0,
+@@ -462,7 +464,15 @@ bus_dmamap_load_mbuf_sg(bus_dma_tag_t dmat, bus_dmamap_t map, struct mbuf* mb,
+ 		first = false;
+ 	}
+ 
++	if (error == 0)
++		map->test_direct = 1;
+ 	if (error != 0) {
++		// TEST ONLY: no memory, for a receive slot that was mapped directly
++		if ((flags & BUS_DMA_NOWRITE) != 0 && map->test_direct
++			&& map->bounce_buffer == NULL && map->test_fails < 3) {
++			map->test_fails++;
++			return ENOMEM;
++		}
+ 		// Try again using a bounce buffer.
+ 		error = _prepare_bounce_buffer(map, mb->m_pkthdr.len, flags);
+ 		if (error != 0)
