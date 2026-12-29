@@ -1,0 +1,32 @@
+ELFTEST elffail-1 fault 1 address 0x7655d000 write 1 user 0 wire 0
+vm_page_fault: vm_soft_fault returned error 'Out of memory' on fault at 0x7655d120, ip 0x8016aa8a, write 1, kernel, exec 0, thread 497
+ELFTEST elffail-2 fault 2 address 0x1be5000 write 1 user 0 wire 0
+vm_page_fault: vm_soft_fault returned error 'Out of memory' on fault at 0x1be55e0, ip 0x8005ec37, write 1, kernel, exec 0, thread 500
+PANIC: vm_page_fault: unhandled page fault in kernel space at 0x1be55e0, ip 0x8005ec37
+
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 500 "elffail-2" running on CPU 1
+stack trace for thread 500 "elffail-2"
+    kernel stack: 0x819fb000 to 0x819ff000
+      user stack: 0x7122d000 to 0x7522d000
+frame               caller     <image>:function + offset
+ 0 819feb64 (+  32) 8017dd8f   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 819feb70 (+  12) 8016aad2   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 819feba0 (+  48) 800b89d0   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 819febf0 (+  80) 800b9ff7   <kernel_x86> kernel_debugger_loop(char const*: 0x1 "<???>", char const*: 0x80201804 "@???", char*: 0x819fec40, int32: -2146720698) + 0x1a7
+ 4 819fec40 (+  80) 800ba33f   <kernel_x86> kernel_debugger_internal(char const*: 0x1 "<???>", char const*: 0x1be5000 "G?N
+?A?A?A????G??F
+?A?A?A????G?", char*: 0x819fec60, int32: -2146720090) + 0x5f
+ 5 819fec60 (+  32) 800ba6ba   <kernel_x86> panic + 0x2a
+ 6 819fed10 (+ 176) 8014b113   <kernel_x86> vm_page_fault(uint32: 0x1be55e0, uint32: 0x8005ec37, true, false, false, unsigned long*: 0x819fed54) + 0x303
+ 7 819fed70 (+  96) 8017f5b6   <kernel_x86> x86_page_fault_exception + 0x126
+ 8 819fed7c (+  12) 8016e60c   <kernel_x86> intr_bottom + 0x3c
+kernel iframe at 0x819fed7c (end = 0x819fedcc)
+ eax 0x0           ebx 0xdfbe9c80     ecx 0x288       edx 0x1be55e0
+ esi 0x1           edi 0x1be55e0      ebp 0x819fef24  esp 0x819fedb0
+ eip 0x8005ec37 eflags 0x10246   
+ vector: 0xe, error code: 0x2
+ 9 819fef24 (+ 424) 8005ec37   <kernel_x86> elf_load_user_image + 0x5e7
+10 819fefa4 (+ 128) 8007f661   <kernel_x86> team_create_thread_start(void*: 0xdfcb8308) + 0x3a1
+11 819fefc4 (+  32) 800909c6   <kernel_x86> common_thread_entry(void*: 0x819fefd0) + 0x36

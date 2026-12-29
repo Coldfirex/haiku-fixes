@@ -14,7 +14,9 @@ RenkuOS main, PRs and issues: none. Haiku, R5OS and air/OS have the same code.
   at the 2nd (clearing the bss). With the fix each of the 77 was made to fail, no panic, and 600 more failed starts used about 28 KB of memory.
 - Speed, same boot, 12 blocks: median of the differences +19 us of about 2.2 ms per start (0.9 %), 4 of 12 blocks were faster with the fix. Both sides had user_memset(), so only the
   relocation part is compared.
-- To do: x86_gcc2h.
+- x86_gcc2h VM, 2026-12-29 (evidence/x86_gcc2h-*): 74 or 75 page faults. Without the fix the kernel panics at the 2nd (clearing the bss). With the fix each of the 74 was made to
+  fail, no panic, no memory lost after 600 more failed starts. Speed: median of the differences +19 us of about 1.6 ms per start (1.2 %), 3 of 12 blocks were faster with the fix.
+- To do: real hardware (x86_64 laptop).
 
 ## Limits
 vm_soft_fault() itself can still panic when it can't reserve a mapping object. Not part of this change.
