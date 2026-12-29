@@ -20,7 +20,7 @@ One file created after a `sync`, followed by an unmount, is enough. `Sync()` als
 `Sync()` can now return an error where it was hidden before, and `fs_unmount()` stops if the sync fails, even for a forced unmount. So only the first failure in a row is returned. Two effects of this:
 
 - If writing to the device fails and there are unwritten changes, the first unmount fails with an error and the next one works. This is different for a USB disk that is pulled: the system then tries to unmount the volume itself, once. If that attempt gets the error, the volume stays mounted, and every later unmount fails with "General system error". The unchanged system gets into the same state (see the tests).
-- Any `sync` that failed before uses up this one error. The unmount after it then reports success, even if it is not forced, although the last changes are lost. Only the syslog says so, with a line for each failure.
+- Any `sync` that failed before uses up this one error. The unmount after it then reports success, even if it is not forced, although the last changes are lost. Only the syslog says so, with a line for each failure. If the block cache is just writing the blocks when the disk is pulled, the sync does not wait for them and succeeds; then only the block cache logs the failed writes ("could not write back").
 
 The better solution is to return every error here, and to let `fs_unmount()` continue after a failed sync if the unmount is forced. In a test build with that change, 10 of 14 volumes of a pulled USB disk were unmounted and none got into this state; in the other 4 rounds `unmount` did not return, which also happens without that change. That changes the VFS for all file systems and touches the same code as #1916, so it is left for a separate change after that one.
 
@@ -36,7 +36,7 @@ Revert the commit. The format on disk does not change.
 
 ## How this was tested
 
-Change class: high-risk path (file system, write path). It needs two approvals, a run on real hardware and a stress run. **This is a draft:** it was tested on file system images and an emulated USB disk, in VMs, and on a laptop. The test with a real USB disk that is pulled while mounted is still open.
+Change class: high-risk path (file system, write path). It needs two approvals, a run on real hardware and a stress run. It was tested on file system images and an emulated USB disk, in VMs, and on a laptop, there also with a real USB stick that was pulled while mounted.
 
 "Unfixed" is the unchanged system hrev60072+4281. "Fixed" is `main` at 7be645aa65 with only this change. Both were run on x86_64 and x86_gcc2h, and the checksums of the loaded files were compared with the build before the tests. Unless noted, the images are three ext4 volumes of 64 MB with 1 KiB blocks and a 4 MB journal, with and without `flex_bg` and `metadata_csum`.
 
@@ -67,9 +67,18 @@ The disk was only checked and plugged in again in rounds without a panic or a ha
 
 More volumes stay mounted with this change because the unfixed system panicked in most of those rounds. The `unmount` that did not return was the round with nothing to write, on both systems and with both builds. Its cause is not known yet.
 
+Real USB stick (USB 3) pulled by hand on the laptop, one round each, with the same two images and test script. The build was `main` (7be645aa65) with this change, #2396, #2401 and #2402; the checksums of the loaded files were compared with the build before. The unfixed system was not run there.
+
+| Round | Volume after the pull | New files on the stick |
+|---|---|---|
+| `flex_bg`, 120 new files, then an unmount | unmounted by the system | 0 of 120 |
+| `flex_bg`, 120 new files, then a sync and an unmount | unmounted by the system | 0 of 120 |
+| `flex_bg`, nothing to write | unmounted by the system | - |
+| no `flex_bg`, 120 new files, then an unmount | could not be unmounted any more | 120 of 120 |
+| no `flex_bg`, 120 new files, then a sync and an unmount | could not be unmounted any more | 120 of 120 |
+
+There was no panic, and no `unmount` hung. In all five rounds, the stick could be mounted again after plugging it in, the files written before the last successful sync were intact, and `e2fsck -fn` exited with 0, both before and after that mount. In the four rounds with new files, `e2fsck` also said that the journal still had data before that mount, as the disk was pulled before the log could be marked as clean. The two volumes that stayed mounted are the known limit described above. In the rounds that lost the new files, the block cache logged the failed writes.
+
 Not tested: an external journal device.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-
-

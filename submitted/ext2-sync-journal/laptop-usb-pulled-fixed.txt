@@ -1,0 +1,316 @@
+Laptop (real hardware, x86_64), real USB stick (USB 3) pulled by hand while mounted, 2026-12-29. Build: main 7be645aa65 with #2375, #2396, #2401 and #2402. Script: e2pull2.sh. 'usbc' in a heading is what was planned, all rounds used USB-A.
+
+--- ok-flex4-direct usba 15:56:42
+WRITE-OK /dev/disk/usb/0/0/raw
+keep: 4012114088 325750
+PREP-OK
+files made: 120
+2026-12-29 08:12:06 KERN: usb hub 2: port 17: device removed
+2026-12-29 15:57:03 KERN: usb hub 2: port 17: device removed
+ALREADY UNMOUNTED by the system
+files made at the end: 120
+tries: 0
+RESULT ok-flex4-direct unmounted: got yes, expected yes: CORRECT
+RESULT ok-flex4-direct at most two tries: got 1, expected 1: CORRECT
+log lines about lost changes: 0
+2026-12-29 15:57:03 KERN: usb hub 2: port 17: device removed
+mounts:
+AFTER-OK
+READ-OK 67108864
+rc 0 after 1 s: mount -t ext2 /dev/disk/usb/1/0/raw /boot/home/e2p/again-ok-flex4-direct
+RESULT ok-flex4-direct mounted after plugging in again: got 0, expected 0: CORRECT
+RESULT ok-flex4-direct synced files: got 4012114088 325750, expected 4012114088 325750: CORRECT
+new files on the disk: 0
+rc 0 after 1 s: sync
+rc 0 after 1 s: unmount /boot/home/e2p/again-ok-flex4-direct
+RESULT ok-flex4-direct unmounted after plugging in again: got 0, expected 0: CORRECT
+AGAIN-OK
+READ-OK 67108864
+
+--- ok-flex4-sync usba 15:57:29
+WRITE-OK /dev/disk/usb/1/0/raw
+keep: 4012114088 325750
+PREP-OK
+files made: 120
+2026-12-29 15:57:03 KERN: usb hub 2: port 17: device removed
+2026-12-29 15:57:49 KERN: usb hub 2: port 17: device removed
+ALREADY UNMOUNTED by the system
+files made at the end: 120
+rc 0 after 1 s: sync
+tries: 0
+RESULT ok-flex4-sync unmounted: got yes, expected yes: CORRECT
+RESULT ok-flex4-sync at most two tries: got 1, expected 1: CORRECT
+log lines about lost changes: 0
+2026-12-29 15:57:49 KERN: usb hub 2: port 17: device removed
+2026-12-29 15:57:51 KERN: Media removed from /dev/disk/usb/1/0/raw
+mounts:
+AFTER-OK
+READ-OK 67108864
+rc 0 after 1 s: mount -t ext2 /dev/disk/usb/2/0/raw /boot/home/e2p/again-ok-flex4-sync
+RESULT ok-flex4-sync mounted after plugging in again: got 0, expected 0: CORRECT
+RESULT ok-flex4-sync synced files: got 4012114088 325750, expected 4012114088 325750: CORRECT
+new files on the disk: 0
+rc 0 after 1 s: sync
+rc 0 after 1 s: unmount /boot/home/e2p/again-ok-flex4-sync
+RESULT ok-flex4-sync unmounted after plugging in again: got 0, expected 0: CORRECT
+AGAIN-OK
+READ-OK 67108864
+
+--- ok-noflex-direct usbc 15:59:21
+WRITE-OK /dev/disk/usb/2/0/raw
+keep: 4012114088 325750
+PREP-OK
+files made: 120
+2026-12-29 15:59:45 KERN: usb hub 2: 2026-12-29 15:59:45 KERN: port 17: device removed
+2026-12-29 15:59:45 KERN: KPartition::UninitializeContents(): Failed to unmount device 11: I/O error
+still mounted after the pull
+files made at the end: 120
+unmount: unmounting failed: General system error
+rc 1 after 1 s: unmount /boot/home/e2p/mnt-ok-noflex-direct
+unmount: unmounting failed: General system error
+rc 1 after 1 s: unmount -f /boot/home/e2p/mnt-ok-noflex-direct
+unmount: unmounting failed: General system error
+rc 1 after 1 s: unmount -f /boot/home/e2p/mnt-ok-noflex-direct
+unmount: unmounting failed: General system error
+rc 1 after 1 s: unmount -f /boot/home/e2p/mnt-ok-noflex-direct
+tries: 4
+RESULT ok-noflex-direct unmounted: got no, expected yes: WRONG
+RESULT ok-noflex-direct at most two tries: got 0, expected 1: WRONG
+log lines about lost changes: 0
+2026-12-29 15:59:45 KERN: usb hub 2: 2026-12-29 15:59:45 KERN: port 17: device removed
+2026-12-29 15:59:45 KERN: [34mext2:[0m Volume::Sync(): failed: I/O error
+2026-12-29 15:59:45 KERN: KPartition::UninitializeContents(): Failed to unmount device 11: I/O error
+2026-12-29 15:59:50 KERN: [34mext2:[0m Volume::Sync(): failed: I/O error
+2026-12-29 15:59:54 KERN: [34mext2:[0m Volume::Sync(): failed: I/O error
+2026-12-29 15:59:57 KERN: [34mext2:[0m Volume::Sync(): failed: I/O error
+mounts:
+/boot/home/e2p/mnt-ok-noflex-direct 
+       ext2   64.0 MiB  54.2 MiB -A--P-W    15% /dev/disk/usb/2/0/raw   
+STUCK
+AFTER-OK
+READ-OK 67108864
+rc 0 after 1 s: mount -t ext2 /dev/disk/usb/3/0/raw /boot/home/e2p/again-ok-noflex-direct
+RESULT ok-noflex-direct mounted after plugging in again: got 0, expected 0: CORRECT
+RESULT ok-noflex-direct synced files: got 4012114088 325750, expected 4012114088 325750: CORRECT
+new files on the disk: 120
+rc 0 after 1 s: sync
+rc 0 after 1 s: unmount /boot/home/e2p/again-ok-noflex-direct
+RESULT ok-noflex-direct unmounted after plugging in again: got 0, expected 0: CORRECT
+AGAIN-OK
+READ-OK 67108864
+
+--- ok-noflex-sync usbc 16:00:20
+WRITE-OK /dev/disk/usb/3/0/raw
+keep: 4012114088 325750
+PREP-OK
+files made: 120
+2026-12-29 16:00:43 KERN: usb hub 2: port 17: device removed
+2026-12-29 16:00:44 KERN: KPartition::UninitializeContents(): Failed to unmount device 13: I/O error
+still mounted after the pull
+files made at the end: 120
+rc 0 after 1 s: sync
+unmount: unmounting failed: General system error
+rc 1 after 1 s: unmount /boot/home/e2p/mnt-ok-noflex-sync
+unmount: unmounting failed: General system error
+rc 1 after 1 s: unmount -f /boot/home/e2p/mnt-ok-noflex-sync
+unmount: unmounting failed: General system error
+rc 1 after 1 s: unmount -f /boot/home/e2p/mnt-ok-noflex-sync
+unmount: unmounting failed: General system error
+rc 1 after 1 s: unmount -f /boot/home/e2p/mnt-ok-noflex-sync
+tries: 4
+RESULT ok-noflex-sync unmounted: got no, expected yes: WRONG
+RESULT ok-noflex-sync at most two tries: got 0, expected 1: WRONG
+log lines about lost changes: 0
+2026-12-29 16:00:43 KERN: usb hub 2: port 17: device removed
+2026-12-29 16:00:44 KERN: [34mext2:[0m Volume::Sync(): failed: I/O error
+2026-12-29 16:00:44 KERN: KPartition::UninitializeContents(): Failed to unmount device 13: I/O error
+2026-12-29 16:00:44 KERN: usb xhci 0: Media removed from /dev/disk/usb/3/0/raw
+2026-12-29 16:00:48 KERN: [34mext2:[0m Volume::Sync(): failed: I/O error
+2026-12-29 16:00:52 KERN: [34mext2:[0m Volume::Sync(): failed: I/O error
+mounts:
+/boot/home/e2p/mnt-ok-noflex-direct 
+       ext2   64.0 MiB  54.2 MiB -A--P-W    15% /dev/disk/usb/2/0/raw   
+/boot/home/e2p/mnt-ok-noflex-sync 
+       ext2   64.0 MiB  54.2 MiB -A--P-W    15% /dev/disk/usb/3/0/raw   
+STUCK
+AFTER-OK
+READ-OK 67108864
+rc 0 after 1 s: mount -t ext2 /dev/disk/usb/4/0/raw /boot/home/e2p/again-ok-noflex-sync
+RESULT ok-noflex-sync mounted after plugging in again: got 0, expected 0: CORRECT
+RESULT ok-noflex-sync synced files: got 4012114088 325750, expected 4012114088 325750: CORRECT
+new files on the disk: 120
+rc 0 after 1 s: sync
+rc 0 after 1 s: unmount /boot/home/e2p/again-ok-noflex-sync
+RESULT ok-noflex-sync unmounted after plugging in again: got 0, expected 0: CORRECT
+AGAIN-OK
+READ-OK 67108864
+
+--- ok-flex4-idle usba 16:01:16
+WRITE-OK /dev/disk/usb/4/0/raw
+keep: 4012114088 325750
+PREP-OK
+files made: 0
+2026-12-29 16:00:44 KERN: KPartition::UninitializeContents(): Failed to unmount device 13: I/O error
+2026-12-29 16:01:26 KERN: usb hub 2: port 17: device removed
+ALREADY UNMOUNTED by the system
+tries: 0
+RESULT ok-flex4-idle unmounted: got yes, expected yes: CORRECT
+RESULT ok-flex4-idle at most two tries: got 1, expected 1: CORRECT
+log lines about lost changes: 0
+2026-12-29 16:01:20 KERN: [34mext2:[0m Volume::Sync(): failed: I/O error
+2026-12-29 16:01:26 KERN: usb hub 2: port 17: device removed
+2026-12-29 16:01:28 KERN: Media removed from /dev/disk/usb/4/0/raw
+mounts:
+/boot/home/e2p/mnt-ok-noflex-direct 
+       ext2   64.0 MiB  54.2 MiB -A--P-W    15% /dev/disk/usb/2/0/raw   
+/boot/home/e2p/mnt-ok-noflex-sync 
+       ext2   64.0 MiB  54.2 MiB -A--P-W    15% /dev/disk/usb/3/0/raw   
+AFTER-OK
+READ-OK 67108864
+rc 0 after 1 s: mount -t ext2 /dev/disk/usb/5/0/raw /boot/home/e2p/again-ok-flex4-idle
+RESULT ok-flex4-idle mounted after plugging in again: got 0, expected 0: CORRECT
+RESULT ok-flex4-idle synced files: got 4012114088 325750, expected 4012114088 325750: CORRECT
+new files on the disk: 0
+rc 0 after 1 s: sync
+rc 0 after 1 s: unmount /boot/home/e2p/again-ok-flex4-idle
+RESULT ok-flex4-idle unmounted after plugging in again: got 0, expected 0: CORRECT
+AGAIN-OK
+READ-OK 67108864
+
+=== e2fsck -fn of the stick images: 'pulled' = as plugged in again, 'end' = after mounting it once more
+== ok-flex4-direct-end.gz
+e2fsck 1.47.2 (1-Jan-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+img: 54/16384 files (0.0% non-contiguous), 9886/65536 blocks
+exit 0
+== ok-flex4-direct-pulled.gz
+e2fsck 1.47.2 (1-Jan-2025)
+Superblock needs_recovery flag is clear, but journal has data.
+Run journal anyway? no
+
+Clear journal? no
+
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+img: 53/16384 files (0.0% non-contiguous), 9885/65536 blocks
+exit 0
+== ok-flex4-idle-end.gz
+e2fsck 1.47.2 (1-Jan-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+img: 54/16384 files (0.0% non-contiguous), 9886/65536 blocks
+exit 0
+== ok-flex4-idle-pulled.gz
+e2fsck 1.47.2 (1-Jan-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+img: 53/16384 files (0.0% non-contiguous), 9885/65536 blocks
+exit 0
+== ok-flex4-sync-end.gz
+e2fsck 1.47.2 (1-Jan-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+img: 54/16384 files (0.0% non-contiguous), 9886/65536 blocks
+exit 0
+== ok-flex4-sync-pulled.gz
+e2fsck 1.47.2 (1-Jan-2025)
+Superblock needs_recovery flag is clear, but journal has data.
+Run journal anyway? no
+
+Clear journal? no
+
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+img: 53/16384 files (0.0% non-contiguous), 9885/65536 blocks
+exit 0
+== ok-noflex-direct-end.gz
+e2fsck 1.47.2 (1-Jan-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+img: 174/16384 files (0.6% non-contiguous), 10008/65536 blocks
+exit 0
+== ok-noflex-direct-pulled.gz
+e2fsck 1.47.2 (1-Jan-2025)
+Superblock needs_recovery flag is clear, but journal has data.
+Run journal anyway? no
+
+Clear journal? no
+
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+img: 173/16384 files (0.6% non-contiguous), 10007/65536 blocks
+exit 0
+== ok-noflex-sync-end.gz
+e2fsck 1.47.2 (1-Jan-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+img: 174/16384 files (0.6% non-contiguous), 10008/65536 blocks
+exit 0
+== ok-noflex-sync-pulled.gz
+e2fsck 1.47.2 (1-Jan-2025)
+Superblock needs_recovery flag is clear, but journal has data.
+Run journal anyway? no
+
+Clear journal? no
+
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+img: 173/16384 files (0.6% non-contiguous), 10007/65536 blocks
+exit 0
+
+=== block cache messages of the first round
+2026-12-29 15:57:03 KERN: could not write back 1 blocks (start block 259): Bad file descriptor
+2026-12-29 15:57:03 KERN: usb xhci 0: 2026-12-29 15:57:03 KERN: could not write back 1 blocks (start block 263): Bad file descriptor
+2026-12-29 15:57:03 KERN: could not write back 1 blocks (start block 267): Bad file descriptor
+2026-12-29 15:57:03 KERN: usb xhci 0: could not write back 31 blocks (start block 280): Bad file descriptor
+2026-12-29 15:57:03 KERN: could not write back 1 blocks (start block 2315): Bad file descriptor
+2026-12-29 15:57:03 KERN: usb error xhci 0: could not write back 2 blocks (start block 2780): Bad file descriptor
+2026-12-29 15:57:03 KERN: could not write back 1 blocks (start block 259): Bad file descriptor
+2026-12-29 15:57:03 KERN: usb xhci 0: could not write back 1 blocks (start block 263): Bad file descriptor
+2026-12-29 15:57:03 KERN: could not write back 1 blocks (start block 267): Bad file descriptor
+2026-12-29 15:57:03 KERN: could not write back 31 blocks (start block 280): Bad file descriptor
+2026-12-29 15:57:03 KERN: could not write back 1 blocks (start block 2315): Bad file descriptor
+2026-12-29 15:57:03 KERN: could not write back 2 blocks (start block 2780): Bad file descriptor
+2026-12-29 15:57:03 KERN: could not write back 1 blocks (start block 259): Bad file descriptor
+2026-12-29 15:57:03 KERN: could not write back 1 blocks (start block 263): Bad file descriptor
+2026-12-29 15:57:03 KERN: could not write back 1 blocks (start block 267): Bad file descriptor
+2026-12-29 15:57:03 KERN: could not write back 31 blocks (start block 280): Bad file descriptor
+2026-12-29 15:57:03 KERN: could not write back 1 blocks (start block 2315): Bad file descriptor
+2026-12-29 15:57:03 KERN: could not write back 2 blocks (start block 2780): Bad file descriptor
+2026-12-29 15:57:03 KERN: could not write back 1 blocks (start block 259): Bad file descriptor
+2026-12-29 15:57:03 KERN: could not write back 1 blocks (start block 263): Bad file descriptor
+2026-12-29 15:57:03 KERN: could not write back 1 blocks (start block 267): Bad file descriptor
+2026-12-29 15:57:03 KERN: could not write back 31 blocks (start block 280): Bad file descriptor
+2026-12-29 15:57:03 KERN: could not write back 1 blocks (start block 2315): Bad file descriptor
+2026-12-29 15:57:03 KERN: could not write back 2 blocks (start block 2780): Bad file descriptor
