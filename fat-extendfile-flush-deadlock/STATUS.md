@@ -104,7 +104,7 @@ Evidence: evidence/laptop-x86_64-run1.txt.
 
 ## 2026-12-25: 32-bit (x86_gcc2) A/B on VM 109, first run: low-memory path NOT reached
 Same branches as ff-108 (ff-base / ff-fix 0c1855e4f0), built in ~/perf32/tree: kernel 40594e09, bfs 048366fa for both, fat d8ce6654 (base) vs b9fa4e67 (fix). 4 runs, all ended; churn passed in all 4; no panic, including the base, because free memory stayed near 2 GB (one 32-bit stress-ng vm process cannot take 45% of 4 GiB), so extendfile() never called vn_fsync_buf(). Not valid as a fix test. Rerun queued (ff3-109: vm 4 x 22%, plus TEST ONLY block cache walk timing).
-cp copies in the hang phase: base 337 / 345, fix 26 / 323. The fix1 outlier is not explained by the FAT change (its path did not run); it coincides with a block cache walk storm (369787 get calls, 21 M dirty blocks skipped, 11879 walks that found nothing), see submitted/block-cache-unused-followup/STATUS.md.
+cp copies in the hang phase: base 337 / 345, fix 26 / 323. The fix1 outlier is not explained by the FAT change (its path did not run); it coincides with a block cache walk storm (369787 get calls, 21 M dirty blocks skipped, 11879 walks that found nothing), see abandoned/block-cache-unused-followup/STATUS.md.
 Evidence: evidence/ff-109-x86_gcc2-run1.txt.
 
 ## 2026-12-25: laptop run 2 still without memory pressure; my mistake in the stress-ng size

@@ -50,3 +50,6 @@ Evidence: evidence/bf3-108-x86_64-timing.txt.
 (base runs panicked in FAT within a minute, see fat-extendfile STATUS, so no counters.)
 Reading: even on 32-bit, with 14-18 M skips per run, the walk holds the cache lock about 0.3 s in total per 24-minute run (~0.02%), longest single call 4.7 ms. Not worth a change: the claim to bound the walk is RELEASED (IN-PROGRESS). The cp outlier of ff-109 fix1 (26 copies) did not repeat (847 / 1264 here).
 For #2054 itself: the same-pass free is correct and harmless but has no measurable effect on these workloads. Decision on whether to keep the PR open goes with its reviews; next for it: 32-bit build check, soak, reviews.
+
+## 2026-12-29: CLOSED, not merged (decided by the author)
+#2054 was closed with a comment: the change is correct as far as known, but no benefit could be measured (0-136 unused blocks written per 20-minute run on x86_64, same results with and without it). The branch block-cache-unused-followup stays, so it can be reopened if a workload shows the problem.
