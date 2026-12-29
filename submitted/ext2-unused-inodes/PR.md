@@ -19,9 +19,9 @@ Revert both commits. Nothing on the disk depends on it.
 
 ## How this was tested
 
-Change class: high-risk path (file system, write path). It needs two approvals, a run on real hardware and a stress run. It was tested in VMs only so far, on file system images, including a stress run (below); the hardware run is still open.
+Change class: high-risk path (file system, write path). It needs two approvals, a run on real hardware and a stress run. It was tested on file system images, in VMs and on a laptop, including stress runs (below).
 
-The tested build had this change and 15 other ext2 fixes in it, on `main` (7be645aa65). This change was not tested alone. The checksums of the loaded files were compared with the build before each run.
+The build for the first test had this change and 15 other ext2 fixes in it, on `main` (7be645aa65). This change was not tested alone. The checksums of the loaded files were compared with the build before each run.
 
 The test creates 5000 files on a new volume, mounts it again, and removes half of them.
 
@@ -42,5 +42,9 @@ The second commit was added after the first approval. Its test uses all inodes o
 
 Stress run, both commits, in VMs on both architectures: `stress-ng` with `filerace` (3 times), `dir`, `rename`, `metamix` and `hdd`, 60 seconds each, on ext4 and ext3 volumes that were mounted again after each test. The build was `main` (7be645aa65) with this change, #2375, #2341 and other ext2 fixes that are not submitted yet. All 14 `stress-ng` runs and all 42 checks of the volume passed on each architecture, and `e2fsck -fn` found no errors on the volumes. This needs the other fixes: with only #2375 on `main`, the same run leaves damaged directories, and some tests fail because the volume runs out of space. This change does not fix that.
 
+Run on real hardware (laptop, x86_64), both commits: the test with 16 inodes per group created 116 of 116 files and found all of them after the next mount, and `e2fsck -fn` found no errors. The same stress run was done there, too: `stress-ng` with `filerace` (3 times), `dir`, `rename`, `metamix` and `hdd`, 60 seconds each, on an ext4 and an ext3 volume of 1 GiB: all 14 runs and all 42 checks of the volume passed, without a panic, and `e2fsck -fn` found no errors on either volume. The build was `main` (7be645aa65) with this change, the other open ext2 changes and fixes that are not submitted yet, so this change was not tested alone there. The checksums of the loaded files were compared with the build before the run. The volumes were image files on the laptop's internal drive.
+
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+
 

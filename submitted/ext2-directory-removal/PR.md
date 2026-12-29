@@ -25,7 +25,7 @@ Revert the merge. The format on disk does not change. Volumes that were damaged 
 
 ## How this was tested
 
-Change class: high-risk path (file system, write path). It needs two approvals, a run on real hardware and a stress run. **This is a draft:** it was only tested in VMs so far, on file system images. The hardware run is still open.
+Change class: high-risk path (file system, write path). It needs two approvals, a run on real hardware and a stress run. It was tested on file system images, in VMs and on a laptop.
 
 Both builds are hrev60072+4281 with the ext2 add-on and kernel of `main` at 7be645aa65 plus #2375, so that changes made after a `sync` are not lost, which is a separate bug. "Fixed" also has this change. Both were run on x86_64 and x86_gcc2h, and the checksums of the loaded files were compared with the build before the tests. The images are ext2 and ext4 (`metadata_csum`, `flex_bg`), 64 MB with 4 KiB blocks. The results were the same on both systems:
 
@@ -41,7 +41,10 @@ The unfixed build runs fewer checks, because some of them depend on a directory 
 
 Stress run in VMs, with a build that also has #2341, #2342 and three other ext2 fixes that are not submitted yet: 14 runs of stress-ng on ext4 and ext3 images of 1 GiB (`filerace`, `dir`, `rename`, `metamix`, `hdd`, one minute each, remounted after each run). There was no panic, the files that were there before kept their contents, and `e2fsck -fn` is clean on all images. 12 of 14 runs passed on x86_64 and 13 of 14 on x86_gcc2h. The others were the `dir` test, where `mkdir()` returned "Invalid Argument". That is a separate bug: with the fix for it added, all 14 runs passed on x86_64. That fix is not submitted yet either. There was no complete stress run with only this change.
 
+Run on real hardware (laptop, x86_64): all 196 checks of the directory test were right, and `e2fsck -fn` was clean on all 10 images. Stress run there: `stress-ng` with `filerace` (3 times), `dir`, `rename`, `metamix` and `hdd`, 60 seconds each, on an ext4 and an ext3 volume of 1 GiB: all 14 runs and all 42 checks of the volume passed, without a panic, and `e2fsck -fn` found no errors on either volume. The build was `main` (7be645aa65) with this change, the other open ext2 changes and fixes that are not submitted yet, so this change was not tested alone there. The checksums of the loaded files were compared with the build before the run. The volumes were image files on the laptop's internal drive. The fixes that are not submitted yet include the ones for the two other bugs above.
 
 Not tested: the error paths of a transaction that fails in the middle of a `rename()`.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+

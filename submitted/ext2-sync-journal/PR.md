@@ -36,7 +36,7 @@ Revert the commit. The format on disk does not change.
 
 ## How this was tested
 
-Change class: high-risk path (file system, write path). It needs two approvals, a run on real hardware and a stress run. **This is a draft:** it was only tested in VMs so far, on file system images. The hardware run (including a USB disk that is pulled while mounted) and the stress run are still open.
+Change class: high-risk path (file system, write path). It needs two approvals, a run on real hardware and a stress run. **This is a draft:** it was tested on file system images, in VMs and on a laptop. The test with a USB disk that is pulled while mounted is still open.
 
 "Unfixed" is the unchanged system hrev60072+4281. "Fixed" is `main` at 7be645aa65 with only this change. Both were run on x86_64 and x86_gcc2h, and the checksums of the loaded files were compared with the build before the tests. Unless noted, the images are three ext4 volumes of 64 MB with 1 KiB blocks and a 4 MB journal, with and without `flex_bg` and `metadata_csum`.
 
@@ -51,7 +51,11 @@ Change class: high-risk path (file system, write path). It needs two approvals, 
 
 In the second test, the syslog line about lost changes was there in all six rounds on each system, so the new code for a failed unmount did run.
 
+Run on real hardware (laptop, x86_64): the first test was repeated, all 27 checks were right, and `e2fsck -fn` was clean on the three images. The second test was repeated, too: all 31 checks were right. Stress run there: `stress-ng` with `filerace` (3 times), `dir`, `rename`, `metamix` and `hdd`, 60 seconds each, on an ext4 and an ext3 volume of 1 GiB: all 14 runs and all 42 checks of the volume passed, without a panic, and `e2fsck -fn` found no errors on either volume. The build was `main` (7be645aa65) with this change, the other open ext2 changes and fixes that are not submitted yet, so this change was not tested alone there. The checksums of the loaded files were compared with the build before the run. The volumes were image files on the laptop's internal drive.
+
 Not tested: an external journal device.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+
 

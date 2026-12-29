@@ -23,7 +23,7 @@ Revert the commit. Volumes written with it stay valid.
 
 ## How this was tested
 
-Change class: high-risk path (file system, write path). It needs two approvals, a run on real hardware and a stress run. It was tested in VMs only so far, on file system images; the hardware and stress runs are still open.
+Change class: high-risk path (file system, write path). It needs two approvals, a run on real hardware and a stress run. It was tested on file system images, in VMs and on a laptop.
 
 `main` (7be645aa65) without and with only this change was built and run on x86_64 and x86_gcc2h. The checksums of the loaded files were compared with the build before each run. The images were made on Linux with `mke2fs` and `debugfs`: 4 KiB blocks with and without the 64-bit feature, 1 KiB blocks, one journal without checksums, and one with a wrong checksum on purpose. The test calculates the checksum itself, on the mounted and on the unmounted image. The results were the same on both systems:
 
@@ -38,7 +38,10 @@ Change class: high-risk path (file system, write path). It needs two approvals, 
 
 The image that is right on `main` is the one without journal checksums. All files had the right content after the next mount. The repaired copies from `main` and from the fixed build listed the same files. The copies were made after the metadata had been written, so they do not show a power cut in the middle of that.
 
+Run on real hardware (laptop, x86_64): the checksum tests above were not repeated there, only a stress run. `stress-ng` with `filerace` (3 times), `dir`, `rename`, `metamix` and `hdd`, 60 seconds each, on an ext4 and an ext3 volume of 1 GiB: all 14 runs and all 42 checks of the volume passed, without a panic, and `e2fsck -fn` found no errors on either volume. The build was `main` (7be645aa65) with this change, the other open ext2 changes and fixes that are not submitted yet, so this change was not tested alone there. The checksums of the loaded files were compared with the build before the run. The volumes were image files on the laptop's internal drive.
+
 The images were not mounted on Linux.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
 
