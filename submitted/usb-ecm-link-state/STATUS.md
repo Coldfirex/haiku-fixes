@@ -1,6 +1,6 @@
 # usb_ecm: real link state and gigabit speed
 
-Draft PR: https://github.com/RenkuOS/Source/pull/2393, branch usb-ecm-link-state, head 6f16d45232, base 115aa032d6.
+PR: https://github.com/RenkuOS/Source/pull/2393 (ready for review since 2026-12-29), branch usb-ecm-link-state, head dcc6dc8c45, base 115aa032d6.
 
 ## Checked for duplicates (2026-12-28)
 
@@ -21,9 +21,9 @@ Test builds on hrev60072+4281 (built 2026-12-25), only xhci and usb_ecm replaced
 - Laptop, RTL8156, x86_64: sends 937-944, receives 805-869 Mbit/s with the final code (803-916 with an earlier build), 0 errors.
 - Laptop, 106 real endpoint halts during 147 checksummed 100 MB copies each way: all right, also after down/up.
 
-## Results of the current version (6f16d45232, 2026-12-29)
+## Results of 6f16d45232 (2026-12-29; dcc6dc8c45 differs by one condition in Read() and Write())
 
-The review found four faults, all fixed. VM only so far, the laptop run has to be repeated.
+The review found four faults, all fixed. The laptop run was repeated with it, see below.
 
 - Full test, x86_64 and x86_gcc2h, on xHCI, UHCI and OHCI: passed.
 - Forced cancels, both architectures: all checksums right, 1 or 2 ping sizes without an answer, as before the four fixes. 150 rounds
@@ -35,10 +35,35 @@ The review found four faults, all fixed. VM only so far, the laptop run has to b
   - unplugged after the alternate interface was switched: adapter never came back and the VM lost its network (why is not known), now
     the driver leaks the device and the adapter works after a replug
 
-## Not tested yet
+## Laptop, Dell XPS 15 9560, RTL8156 (2026-12-29)
 
-The current version on the laptop. Cable out and in, start without a cable, adapter pulled during a transfer, USB-C port (all need hands on the machine). EHCI and
-2.5 Gbit/s can't be tested here at the moment.
+With 6f16d45232:
+
+- 8 runs of 10 s each way on USB-A: sends 897-944, receives 763-831 Mbit/s, no errors or dropped packets.
+- 356 forced halts during 193 checksummed 100 MB copies each way: all right, also after down/up.
+- Cable out and in: reported within a second. Plugged in without a cable: link down, DHCP waits for the cable.
+- Pulled during a two-way transfer: no crash, but the removal took 18 s (three 5 s request timeouts). Works after a replug.
+
+With dcc6dc8c45 (Read() and Write() start no new clear_feature() once Removed() was called):
+
+- 4 runs on USB-A: sends 920-942, receives 810-841 Mbit/s, no errors or dropped packets.
+- Pulled during a two-way transfer: under 1 s, no timeouts. One try only. By reading, up to 15 s is still possible if requests are
+  already waiting when Removed() is called.
+- USB-C port: receives 365-392, sends 935-945 Mbit/s, with one run at 41. Cause not known.
+
+VM, x86_64 and x86_gcc2h, loaded files proven by checksum (2026-12-29):
+
+- Full test on xHCI, UHCI and OHCI passed on both: all checksums right, all 1473 ping sizes answered, 6 of 6 replugs during traffic, no
+  crash. Two programs reading at once: 3 of 3 on xHCI and on OHCI.
+- "join ff02::1 failed: Not a tty" in the syslog comes from boots with the stock driver only; it is the multicast fault fixed here.
+
+EHCI and 2.5 Gbit/s can't be tested here at the moment.
+
+## Separate, not in this PR, not claimed
+
+- USB-C port of the laptop: an adapter plugged in while running is not noticed, the port's USB controller is missing from the PCI
+  devices. It is there after a restart with the adapter plugged in.
+- After the link comes up, the address takes about 75 s: the first DHCP requests get no answer, then a 60 s wait. Cause not known.
 
 ## Notes
 
