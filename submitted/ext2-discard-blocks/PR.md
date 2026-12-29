@@ -56,6 +56,8 @@ After the stress run, `e2fsck -fn` finds directories that lost their parent, wit
 
 **Mount time:** a valid 4 GiB volume with 512 block groups, mounted six times. The first mount took 0.34 to 0.51 seconds without and 0.40 to 0.50 seconds with this change, and most later ones 0.10 to 0.21 seconds in both cases. There is no clear difference. Larger volumes were not measured.
 
-Still to do before this is ready: real hardware, a rebase after #2401 and #2396 are merged, and a final review.
+**Real hardware** (laptop, x86_64, image files on the internal drive): the file content test (25 of 25 checks) and the test of the check at mount (29 of 29) passed. In the same stress run, no new files changed in 11 of 11 rounds, and one round after `dir` could not be counted. There was no panic. `e2fsck -fn` finds no errors on 14 of the 16 images. The other two are from the stress run, without #2394, and have the errors described above. The first mount of the volume with 512 block groups took 0.25 seconds, the others 0.07 seconds.
+
+Still to do before this is ready: a rebase after #2401 and #2396 are merged, and a final review.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

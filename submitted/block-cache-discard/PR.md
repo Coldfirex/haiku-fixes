@@ -36,9 +36,18 @@ Revert both commits. The on-disk format does not change. #2402 has to be reverte
 
 The old code has no return value to test in cases 8 and 9, so its two panics were found by reading and not reproduced.
 
-This test is not built for x86_gcc2h. On both architectures, the change also ran in VMs as part of the build for #2402, with its ext2 tests and without a panic.
+This test is not built for x86_gcc2h.
 
-Still to do before this is ready: a BFS stress run with this change on both architectures, and real hardware.
+**BFS with forced detaching:** a normal stress run never reached the code that detaches sub transactions. For this test, both builds (`main` at 7be645aa65) have [a small patch](https://github.com/Coldfirex/haiku-fixes/blob/main/submitted/block-cache-discard/bfs-forced-detach.diff) that makes BFS detach a sub transaction as soon as a transaction has 24 blocks, and that counts how often the old counts would be wrong. `stress-ng` ran 16 times on BFS volumes of 40 MB and 1 GB (`filerace`, `dir`, `rename`, `dentry`, `metamix`, 50 seconds each). After each run the volume was mounted again, 200 files were compared, and `checkfs -c` ran.
+
+| BFS with forced detaching | x86_64 | x86_gcc2h |
+|---|---|---|
+| Without this change | panic in the first run, "no space in log after sync" | the same |
+| With this change | 48 of 48 checks right, no panic | 48 of 48, no panic |
+
+In the runs with this change, the old counts would have been wrong for about two thirds of the first 32768 detached sub transactions (21437 on x86_64, 22301 on x86_gcc2h).
+
+**BFS and ext2 without forced detaching:** the same BFS stress run, with the build for #2402 (`main` at 7be645aa65 with this change, #2375, #2396 and #2402): 48 of 48 checks right on x86_64 and x86_gcc2h in VMs, and on a laptop (x86_64, real hardware). The ext2 tests of #2402 also ran with this build on all three. There was no panic. All volumes were image files. The checksums of the loaded files were compared with the build before each run.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

@@ -1,0 +1,85 @@
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+index 7e8b655..e84fab1 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+@@ -427,6 +427,7 @@ Journal::Journal(Volume* volume)
+ 	fUsed(0),
+ 	fUnwrittenTransactions(0),
+ 	fHasSubtransaction(false),
++	fForceDetach(false),
+ 	fSeparateSubTransactions(false),
+ 	fPendingFreesAtStart(0),
+ 	fPendingFreesAtBatchStart(0),
+@@ -896,7 +897,9 @@ Journal::_WriteLogEntry(bool* _flushed, bool* _moreFrees)
+ 
+ 	bool detached = false;
+ 
+-	if (_TransactionSize() >= fLogSize) {
++	bool force = fForceDetach;
++	fForceDetach = false;
++	if (force || _TransactionSize() >= fLogSize) {
+ 		// The current transaction won't fit into the log anymore (an entry
+ 		// must leave at least one block free, see below), try to
+ 		// detach the current sub-transaction
+@@ -1416,7 +1419,9 @@ Journal::_TransactionDone(bool success)
+ 	// Up to a maximum size, we will just batch several
+ 	// transactions together to improve speed
+ 	uint32 size = _TransactionSize();
+-	if (size < fMaxTransactionSize) {
++	fForceDetach = _HasSubTransaction() && size >= 24
++		&& strcmp(fVolume->Name(), "bsk") == 0;
++	if (size < fMaxTransactionSize && !fForceDetach) {
+ 		// Flush the log from time to time, so that we have enough space
+ 		// for this transaction
+ 		if (size >= FreeLogBlocks()) {
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.h b/src/add-ons/kernel/file_systems/bfs/Journal.h
+index 11e6172..4e8a878 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.h
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.h
+@@ -97,6 +97,7 @@ private:
+ 			bigtime_t		fTimestamp;
+ 			int32			fTransactionID;
+ 			bool			fHasSubtransaction;
++			bool			fForceDetach;
+ 			bool			fSeparateSubTransactions;
+ 			int32			fPendingFreesAtStart;
+ 				// pending block allocator frees when the current
+diff --git a/src/system/kernel/cache/block_cache.cpp b/src/system/kernel/cache/block_cache.cpp
+index c2f29c7..0b88ece 100644
+--- a/src/system/kernel/cache/block_cache.cpp
++++ b/src/system/kernel/cache/block_cache.cpp
+@@ -3376,6 +3376,34 @@ cache_detach_sub_transaction(void* _cache, int32 id,
+ 		return B_NO_MEMORY;
+ 	}
+ 
++	{
++		// TEST ONLY
++		static int32 sDetached, sWrong, sEmpty;
++		int32 m = 0, s = 0, d = 0;
++		for (cached_block* b = transaction->first_block; b != NULL;
++				b = b->transaction_next) {
++			if (b->discard) {
++				d++;
++				continue;
++			}
++			if (b->parent_data != NULL)
++				m++;
++			if (b->parent_data != b->current_data)
++				s++;
++		}
++		if (m != transaction->main_num_blocks - d
++			|| s != transaction->sub_num_blocks)
++			atomic_add(&sWrong, 1);
++		if (m == 0)
++			atomic_add(&sEmpty, 1);
++		int32 n = atomic_add(&sDetached, 1) + 1;
++		if ((n & (n - 1)) == 0 || n % 65536 == 0) {
++			dprintf("TESTCOUNT detached %" B_PRId32 ", old count wrong %"
++				B_PRId32 ", no main blocks %" B_PRId32 "\n", n,
++				atomic_get(&sWrong), atomic_get(&sEmpty));
++		}
++	}
++
+ 	cached_block* last = NULL;
+ 	cached_block* next;
+ 	for (cached_block* block = transaction->first_block; block != NULL;

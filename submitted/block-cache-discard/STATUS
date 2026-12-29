@@ -2,5 +2,7 @@ block-cache-discard (owner bfs-reset). Branch block-cache-discard-v2, head d9966
 Duplicate check 2026-12-29: no RenkuOS PR or issue. air/OS 636cf4a76034 has the same count fix in a larger change (credited). Decided by the user 2026-12-29: this small fix now, the faster sub transactions as a separate port later.
 block_cache_test on VM 108 (x86_64), 5 runs each: with the change all pass; old code: all and case 1 hang, case 2 passes, cases 3 to 7 fail, 8 and 9 not run. Not built for x86_gcc2h.
 renkuos-code-reviewer: no blockers; two later corrections (always B_IO_ERROR, commit message) not reviewed again.
-To do: ext2 run on VM 108, BFS stress on both VMs, laptop, /code-review of the final version, then mark ready.
+Final version: /code-review (high) no findings, covers the two later corrections.
+2026-12-29 forced BFS detaching (bfs-forced-detach.diff, test only; volumes named bsk): without the change panic in the first run on VM 108 and VM 109 ("no space in log after sync"), with it 48 of 48 on both. bsk.sh without forcing (build p of ext2-discard-blocks): 48 of 48 on both VMs and on the laptop, no panic. Normal stress never reaches cache_detach_sub_transaction().
+CI green. Marked READY 2026-12-29. Left: 2 approvals. #2402 needs this change.
 Follow-ups: BlockWriter::Write() calls _UnmarkWriting() for failed blocks without the cache lock.
