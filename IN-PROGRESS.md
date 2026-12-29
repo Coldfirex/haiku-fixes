@@ -538,8 +538,6 @@ Tested: x86_64 build on VBox (-Werror clean, imports identical to stock); laptop
 1080p/2160p/720p and brightness OK; then back to the stock driver. x86_gcc2 compile of both on VM 109 clean (2026-12-23). Still to do: completeness + REVIEW.md
 checks, PR text. Notes: the DP AUX "IO Error" lines on DDI B/C repeat on every port probe (each mode list/set), not only at
 boot. The boot-time 2560x1600 is not in the driver's mode list, so screenmode cannot set it again (laptop left at 2560x1440).
-- intel-panel-real-refresh: OPENED 2026-12-23 as #1945 (submitted/intel-panel-real-refresh; rebased 2026-12-28, head e3740199f1, laptop run with display suspend+resume and sleep PASSED 2026-12-28, waits for approvals; #1930 MERGED 2026-12-23, was: rebase onto main
-  done; laptop A/B + stress, x86_gcc2 compile). Was: the claim from the user request "we should not have it show non-real data".
 ## Servers: HP ProLiant DL380 G6 and Dell PowerEdge R210 II, boot and run RenkuOS (pr-watch, claimed 2026-12-22)
 User request 2026-12-22: the machines arrive soon. Will they boot and run RenkuOS? If not, port or write the drivers needed to boot
 and for basic use. Desk check on main b2f4bd0324 (hardware from the usual specs; confirm with listdev once the machines are here):
