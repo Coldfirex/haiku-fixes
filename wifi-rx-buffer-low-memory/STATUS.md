@@ -1,13 +1,13 @@
 # iaxwifi200, idualwifi7260: panic "could not load RX mbuf" when memory is short
 
-Draft PR #2413, branch wifi-rx-buffer-low-memory, head 3a32003845. Owner: perf-scaling (4b00da).
+Draft PR #2413, branch wifi-rx-buffer-low-memory, head 8534285cd7. Owner: perf-scaling (4b00da).
 
 - Cause: a new receive buffer above 4 GiB needs a bounce buffer below 4 GiB; when that allocation fails, iwx_rx_addbuf() and
   iwm_rx_addbuf() panic if the ring slot already had a buffer. Seen 2026-12-29 on a laptop with an AX210, stock driver of build
   hrev60072+4281, during a low-memory test (469 free pages).
 - Fix: keep the old buffer and skip that frame; packets after it in the same buffer are still handled.
 - Review 2026-12-29 (review agent, first version cb475672f7): no blocker. Its note that the rest of the buffer was dropped as well
-  is fixed in 3a32003845; the change still needs a re-review.
+  is fixed in 3a32003845. Re-reviewed the same day: no code findings; 8534285cd7 only corrects the commit message.
 - The laptop's card is an AX210 (8086:2725), first noted as AX200 by mistake. It has one packet per buffer, so the "skip only
   this frame" part cannot be tested on it.
 - By reading: with a lasting shortage every received frame repeats the failed allocation and logs two lines. Watch the syslog rate.

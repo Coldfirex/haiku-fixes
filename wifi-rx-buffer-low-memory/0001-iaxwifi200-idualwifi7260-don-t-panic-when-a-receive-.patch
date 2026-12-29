@@ -1,4 +1,4 @@
-From 3a32003845711e0909fa2bed77db9374ea362190 Mon Sep 17 00:00:00 2001
+From 8534285cd77dc66c573467595455c6956e5149c0 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Tue, 29 Dec 2026 10:39:16 -0600
 Subject: [PATCH] iaxwifi200, idualwifi7260: don't panic when a receive buffer
@@ -12,9 +12,9 @@ Drop the frame instead and keep the old buffer in the ring. The old buffer
 was loaded without a bounce buffer, so it can be loaded like that again
 without allocating anything.
 
-When no new buffer could be allocated or loaded, everything after the
-frame in the same receive buffer was skipped too, which could be the reply
-to a command or a transmit status. Skip only the frame.
+When no new buffer could be allocated, everything after the frame in the
+same receive buffer was skipped too, which could be the reply to a command
+or a transmit status. Skip only the frame in both cases.
 
 Assisted-by: Claude Opus 5.6
 Signed-off-by: Alan Shearer <sakison@gmail.com>
