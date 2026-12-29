@@ -1,6 +1,6 @@
 # block_cache: resize the hash tables without waiting for memory (branch block-cache-hash-no-wait, c2c9f2a21f)
 
-State 2026-12-29: draft PR #2427, one commit on main 2b1ab1a2f1 (same change as the tested 8d6f43fd96). #2183, #2184 and #2232 are merged. To do: check on current main, real hardware, review by the Opus agent and /code-review of this version.
+State 2026-12-29: draft PR #2427, one commit on main 2b1ab1a2f1 (same change as the tested 8d6f43fd96). #2183, #2184 and #2232 are merged. To do: check on current main, real hardware. Reviews of this version are done.
 
 - The low memory handler shrinks the block hash table under cache->lock. Its malloc() could wait for memory that only this handler can free.
 - The allocator now uses HEAP_DONT_WAIT_FOR_MEMORY. The first table of a new cache may still wait.
@@ -37,4 +37,4 @@ State 2026-12-29: draft PR #2427, one commit on main 2b1ab1a2f1 (same change as 
   The runner counted this run as "stopped" only because its own check for the end of the log matched twice. No freeze in these four runs.
 - The cause of the failed rounds is proven: image-media-check-low-memory. This change is cleared. Before a PR: #2183, #2184, #2232 merged, reviews, real hardware.
 - Duplicate check 2026-12-29: no RenkuOS PR or issue for it, Haiku and R5OS have plain malloc() here, AirOS has non-waiting allocations in this file but not for these tables.
-- Review 2026-12-29 (Opus agent, f04857d5f5): no blocker. A code comment and the PR text were made more exact, no code change. Still to do: low memory runs on current main, real hardware, /code-review.
+- Review 2026-12-29 (Opus agent, f04857d5f5): no blocker. A code comment and the PR text were made more exact, no code change. Still to do: low memory runs on current main, real hardware. /code-review of head c2c9f2a21f (2026-12-29): no important findings.
