@@ -1,0 +1,129 @@
+From f04857d5f55bc9a04b96dc80375d0e31f23c47e5 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 26 Dec 2026 15:30:55 -0600
+Subject: [PATCH] block_cache: don't wait for memory to resize the hash tables
+
+The block and the transaction table of a block cache grow and shrink
+inside Insert() and Remove(), which are called with the cache's lock
+write locked. Their allocator was plain malloc(), which waits for free
+pages.
+
+The low memory handler removes unused blocks, so it can shrink the block
+table, and then waits for memory itself, in the thread of the low
+resource manager and with the cache locked. While it waits, no other
+handler runs, and the OOM killer is one of those. If nothing else frees
+enough pages, the system stops for good.
+
+Allocate the tables without waiting instead, as the vnode table does.
+BOpenHashTable already copes with a failed resize: it keeps the old
+table and tries again at a later insertion or removal. Only the first
+allocation may still wait: the cache is not in use yet then, and
+creating it should not fail just because pages are short at that moment.
+
+This does not cover the other allocations made with the lock held.
+
+Found by reading the code, not seen in practice.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/cache/block_cache.cpp | 46 ++++++++++++++++++++++---
+ 1 file changed, 42 insertions(+), 4 deletions(-)
+
+diff --git a/src/system/kernel/cache/block_cache.cpp b/src/system/kernel/cache/block_cache.cpp
+index c2f29c7a93..da5ac2586a 100644
+--- a/src/system/kernel/cache/block_cache.cpp
++++ b/src/system/kernel/cache/block_cache.cpp
+@@ -16,6 +16,7 @@
+ #include <fs_cache.h>
+ 
+ #include <condition_variable.h>
++#include <heap.h>
+ #include <lock.h>
+ #include <low_resource_manager.h>
+ #include <slab/Slab.h>
+@@ -170,6 +171,24 @@ cache_notification::operator delete(void* block)
+ }
+ 
+ 
++/*!	Allocates the hash tables without waiting for memory. They are resized with
++	the cache's lock write locked. The low memory handler can shrink the block
++	table, and must not wait for the memory it is there to free.
++	A failed resize only leaves the table at its old size.
++*/
++struct BlockCacheTableAllocator {
++	void* Allocate(size_t size) const
++	{
++		return malloc_etc(size, HEAP_DONT_WAIT_FOR_MEMORY);
++	}
++
++	void Free(void* memory) const
++	{
++		free(memory);
++	}
++};
++
++
+ struct BlockHash {
+ 	typedef off_t			KeyType;
+ 	typedef	cached_block	ValueType;
+@@ -195,7 +214,8 @@ struct BlockHash {
+ 	}
+ };
+ 
+-typedef BOpenHashTable<BlockHash> BlockTable;
++typedef BOpenHashTable<BlockHash, true, false, BlockCacheTableAllocator>
++	BlockTable;
+ 
+ 
+ struct TransactionHash {
+@@ -212,7 +232,8 @@ struct TransactionHash {
+ 	ValueType*& GetLink(ValueType* value) const;
+ };
+ 
+-typedef BOpenHashTable<TransactionHash> TransactionTable;
++typedef BOpenHashTable<TransactionHash, true, false, BlockCacheTableAllocator>
++	TransactionTable;
+ 
+ 
+ struct block_cache : DoublyLinkedListLinkImpl<block_cache> {
+@@ -1687,6 +1708,23 @@ block_cache::~block_cache()
+ }
+ 
+ 
++/*!	Gives the empty \a table its first \a slotCount slots. Unlike a later
++	resize, this may wait for memory: nobody else uses the cache yet.
++*/
++template<typename Table>
++static status_t
++init_hash_table(Table& table, size_t slotCount)
++{
++	const size_t size = slotCount * sizeof(void*);
++	void* slots = malloc(size);
++	if (slots == NULL)
++		return B_NO_MEMORY;
++
++	table.Resize(slots, size, true);
++	return B_OK;
++}
++
++
+ status_t
+ block_cache::Init()
+ {
+@@ -1702,10 +1740,10 @@ block_cache::Init()
+ 	if (buffer_cache == NULL)
+ 		return B_NO_MEMORY;
+ 
+-	if (hash.Init(1024) != B_OK)
++	if (init_hash_table(hash, 1024) != B_OK)
+ 		return B_NO_MEMORY;
+ 
+-	if (transaction_hash.Init(16) != B_OK)
++	if (init_hash_table(transaction_hash, 16) != B_OK)
+ 		return B_NO_MEMORY;
+ 
+ 	return register_low_resource_handler(&_LowMemoryHandler, this,
+-- 
+2.56.1.windows.2
+

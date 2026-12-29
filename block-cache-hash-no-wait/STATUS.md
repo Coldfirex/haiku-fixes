@@ -1,6 +1,6 @@
-# block_cache: resize the hash tables without waiting for memory (branch block-cache-hash-no-wait, d21730778e)
+# block_cache: resize the hash tables without waiting for memory (branch block-cache-hash-no-wait, f04857d5f5)
 
-State 2026-12-26: written, not run yet, no PR. On top of #2232 (vnode-table-no-wait) and #2183; both have to be merged first.
+State 2026-12-29: draft PR #2427, one commit on main 2b1ab1a2f1 (same change as the tested 8d6f43fd96). #2183, #2184 and #2232 are merged. To do: check on current main, real hardware, review by the Opus agent and /code-review of this version.
 
 - The low memory handler shrinks the block hash table under cache->lock. Its malloc() could wait for memory that only this handler can free.
 - The allocator now uses HEAP_DONT_WAIT_FOR_MEMORY. The first table of a new cache may still wait.
@@ -29,7 +29,6 @@ State 2026-12-26: written, not run yet, no PR. On top of #2232 (vnode-table-no-w
   The "volume can't be unmounted" of the first run was probably only slow: the log shows the unmount getting further and the image being released soon after the test gave
   up. Why mkdir failed and which files differed was not recorded; failed reads and writes without memory happen without the change too. Not proven harmless.
 - Running: six more runs without the change to catch the freeze (memory image tried, works).
-- #2183 and #2232 are merged (2026-12-29); #2184 is approved but still open, this one needs it first.
 - 2026-12-27, x86_gcc2h (VM 109), 8 rounds with 0 to 3 MB free: passed without and with the change, checkfs clean, no panic or crash. With it, 885 of 1,180 table allocations
   were made to fail (test only) and 295 resizes worked, 114 of them in the low resource manager. One run each.
 - 2026-12-27 09:08-11:14, four more runs WITHOUT the change: 3 passed, the 4th failed in round 5 exactly like the first run with the change, with the same wrong sum 886f4202.
@@ -37,3 +36,4 @@ State 2026-12-26: written, not run yet, no PR. On top of #2232 (vnode-table-no-w
   not caused by this change. Likely cause: a separate bug in the check of disk images (IN-PROGRESS.md, image-media-check-low-memory), being proven.
   The runner counted this run as "stopped" only because its own check for the end of the log matched twice. No freeze in these four runs.
 - The cause of the failed rounds is proven: image-media-check-low-memory. This change is cleared. Before a PR: #2183, #2184, #2232 merged, reviews, real hardware.
+- Duplicate check 2026-12-29: no RenkuOS PR or issue for it, Haiku and R5OS have plain malloc() here, AirOS has non-waiting allocations in this file but not for these tables.
