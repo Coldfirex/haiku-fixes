@@ -38,3 +38,7 @@ State 2026-12-29: draft PR #2427, one commit on main 2b1ab1a2f1 (same change as 
 - The cause of the failed rounds is proven: image-media-check-low-memory. This change is cleared. Before a PR: #2183, #2184, #2232 merged, reviews, real hardware.
 - Duplicate check 2026-12-29: no RenkuOS PR or issue for it, Haiku and R5OS have plain malloc() here, AirOS has non-waiting allocations in this file but not for these tables.
 - Review 2026-12-29 (Opus agent, f04857d5f5): no blocker. A code comment and the PR text were made more exact, no code change. Still to do: low memory runs on current main, real hardware. /code-review of head c2c9f2a21f (2026-12-29): no important findings.
+- 2026-12-29, real hardware (Intel laptop, main 2b1ab1a2f1 with this change and #2434), 2 to 12 MB free: 8 of 8 rounds with the same contents, checkfs clean, no panic. The same again with 1,299 of 1,732 table
+  allocations made to fail: 433 resizes worked, 158 in the low resource manager. ls failed a few times with "General system error" while memory was used up (3 and 1 times); not compared without the change.
+- 2026-12-29, x86_gcc2h (VM 109), main 2b1ab1a2f1, 0 to 3 MB free: 8 of 8 rounds with and without the change, checkfs clean, no panic. With it, 870 of 1,160 allocations were made to fail; 290 resizes worked, 111 in the low resource manager.
+- Still running: the same test on x86_64 (VirtualBox) on current main. Then ready for review.
