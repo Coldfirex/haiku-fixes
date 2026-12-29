@@ -589,6 +589,11 @@ Lessons for the R210 II (none of this has run on it):
   write, one at a time, about 18 ms each. The P410i startup screen says why: "1794 Array Accelerator Battery is charging", battery 1
   "failed and should be replaced", so its write cache is off (RAID 5). Not a driver bug. All logged cache flushes complete without error.
   25-minute stress run (6 writers with md5 compare, raw reads of both logical drives): no errors.
+  Second volume, 4x300 GB SAS, write test with md5 compare, 15 minutes, remount and checkfs, no errors in any of the three:
+  RAID 5 316 rounds, RAID 1+0 456, RAID 1+0 with write cache 7528. 1 GB raw write 48 s, 25 s, 2.5 s; 2000 small files 14.5, 13.4, 1.4 s
+  (single runs; the cache takes short bursts, sustained speed not measured). So the slow writes were the write cache being off.
+  The cache was turned on without a working battery (Smart Array setup, Cache Settings, "Write-Cache Battery Override"): a power cut
+  can lose data, only for a test machine.
 - Storage, mps (#2051): it had the same cache flush bug as ciss (sg_count is unset on requests without data, so every flush was
   refused, "periph_check_error: Invalid request"). Fixed in d7e10231a1, not run on hardware.
 - Install: the drivers must be in the haiku package, with a link in add-ons/kernel/boot for storage; a system update replaces them.
@@ -1048,4 +1053,7 @@ The port once linked at 10 Mb/s, but this bug is not the cause: a control run wi
 Same code in haiku/haiku, AirOS and R5OS (checked 2026-12-29).
 **Draft PR #2426 since 2026-12-29.** Lowest result wins again, LOW_PRIORITY is 40. DL380 G6: with it all 4 ports attach brgphy. Only
 PHY choices change; the 3C905C gets xlphy (before 368d09fdac: bmtphy), as in FreeBSD. Reviewed, no blockers.
-Left: 32-bit build and test on VM 109 (queued), with QEMU's pcnet and tulip cards.
+32 bit (2026-12-29, emulated machine, x86_gcc2h): QEMU's tulip PHY (OUI 0x782000) is in no specific driver's list, so ukphy is right there.
+With a test-only edit that lets acphy take it, main still picks ukphy and the fix picks acphy. pcnet (le) passes before and after.
+QEMU's tulip card has transmit watchdog timeouts with and without the fix, so not caused by this bug; not looked into.
+**#2426 ready for review since 2026-12-29** (/code-review: nothing found).
