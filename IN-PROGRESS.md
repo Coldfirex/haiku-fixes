@@ -992,6 +992,6 @@ accesses; if one of those pages can't be loaded (out of memory, read error) the 
 instead of failing the exec. Seen once, 64-bit, in the low memory rounds of #2351 (that change isn't involved). Haiku has the same code.
 
 ## NTFS: kernel panic when a file is renamed over another one (found 2026-12-28)
-Owner perf-scaling (4b00da), branch ntfs-rename-existing. `ntfs_fuse_rm()` gets the file's node from the VFS while it has the file and its folder
+Owner perf-scaling (4b00da), branch ntfs-rename-existing, draft PR #2383, ntfs-rename-existing/STATUS.md. `ntfs_fuse_rm()` gets the file's node from the VFS while it has the file and its folder
 open in the library. If the node isn't in memory, loading it opens both a second time: "ntfs_inode_close: N already in cache!". Seen on 32-bit with
 unchanged rename code. By reading, a rename over a file always gets there, because the node was freed before the temporary name is removed.

@@ -1,6 +1,6 @@
 # ntfs-rename-existing (ntfs: don't open a file twice when it is removed)
 
-Owner perf-scaling (4b00da), branch ntfs-rename-existing (b5f76c6eb2), draft PR #PRNUM. Found 2026-12-28 while testing #2272.
+Owner perf-scaling (4b00da), branch ntfs-rename-existing (b5f76c6eb2), draft PR #2383. Found 2026-12-28 while testing #2272.
 
 ## Bug
 ntfs_fuse_rm() has the file and its folder open when it asks the VFS for the file's vnode. If the vnode has to be loaded, both are opened a second time:
