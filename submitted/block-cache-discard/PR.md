@@ -7,7 +7,7 @@ Two related problems in the block cache, one commit each:
 - **Wrong block counts after `cache_detach_sub_transaction()`.** Its counters could be wrong if blocks had been discarded or were empty before the transaction. If the count of the old transaction was too high, it never reached zero: the transaction was never reported as written, and its space in the log was never freed. A transaction without any blocks left was never reported either. The blocks that really go to each transaction are now counted, and a transaction without blocks is reported as written at once.
 - **`block_cache_discard()` could not fail.** It writes blocks of a previous transaction first, but ignored errors, so a block that could not be written ran into an `ASSERT`. BFS calls it for every allocation, so one failing write could stop the system. It also panicked if a block had been changed both in the current sub transaction and in its parent, which can happen on a volume with a damaged block bitmap. It now returns an error in both cases, before it discards the block, and BFS aborts the transaction. A block that could not be written stays in its previous transaction and is written later.
 
-An ext2 fix that calls `block_cache_discard()` for each allocation will follow and needs this change.
+#2402 calls `block_cache_discard()` for each allocation in ext2, and needs this change.
 
 air/OS has already fixed the counts and the transaction without blocks in its commit 636cf4a76034, as part of a larger change that also makes sub transactions faster. This is a separate, smaller fix; I plan to port the faster sub transactions in another pull request.
 
@@ -20,7 +20,7 @@ air/OS has already fixed the counts and the transaction without blocks in its co
 
 ## Revert plan
 
-Revert both commits. The on-disk format does not change. The ext2 change that will follow has to be reverted first.
+Revert both commits. The on-disk format does not change. #2402 has to be reverted first, if it is merged.
 
 ## How this was tested
 
@@ -36,8 +36,9 @@ Revert both commits. The on-disk format does not change. The ext2 change that wi
 
 The old code has no return value to test in cases 8 and 9, so its two panics were found by reading and not reproduced.
 
-This test is not built for x86_gcc2h. There, the change ran on a VM as part of a build with the ext2 changes that need it.
+This test is not built for x86_gcc2h. On both architectures, the change also ran in VMs as part of the build for #2402, with its ext2 tests and without a panic.
 
-Still to do before this is ready: the same ext2 run on x86_64, a BFS stress run with this change on both architectures, and real hardware.
+Still to do before this is ready: a BFS stress run with this change on both architectures, and real hardware.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
