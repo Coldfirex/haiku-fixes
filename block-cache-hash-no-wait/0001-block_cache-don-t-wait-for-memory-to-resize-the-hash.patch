@@ -1,4 +1,4 @@
-From f04857d5f55bc9a04b96dc80375d0e31f23c47e5 Mon Sep 17 00:00:00 2001
+From c2c9f2a21f3b09246d49bc5467a33b0121bfcb2c Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sat, 26 Dec 2026 15:30:55 -0600
 Subject: [PATCH] block_cache: don't wait for memory to resize the hash tables
@@ -31,7 +31,7 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  1 file changed, 42 insertions(+), 4 deletions(-)
 
 diff --git a/src/system/kernel/cache/block_cache.cpp b/src/system/kernel/cache/block_cache.cpp
-index c2f29c7a93..da5ac2586a 100644
+index c2f29c7a93..a102fb8d77 100644
 --- a/src/system/kernel/cache/block_cache.cpp
 +++ b/src/system/kernel/cache/block_cache.cpp
 @@ -16,6 +16,7 @@
@@ -46,9 +46,9 @@ index c2f29c7a93..da5ac2586a 100644
  }
  
  
-+/*!	Allocates the hash tables without waiting for memory. They are resized with
-+	the cache's lock write locked. The low memory handler can shrink the block
-+	table, and must not wait for the memory it is there to free.
++/*!	Allocates the hash tables without waiting for memory when they are resized,
++	which happens with the cache's lock write locked. The low memory handler can
++	shrink the block table, and must not wait for the memory it is there to free.
 +	A failed resize only leaves the table at its old size.
 +*/
 +struct BlockCacheTableAllocator {
