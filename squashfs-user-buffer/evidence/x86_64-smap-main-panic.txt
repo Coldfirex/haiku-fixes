@@ -1,0 +1,33 @@
+PANIC: SMAP violation user-mapped address 0x000000c325829000 touched from kernel 0xffffffff8019d994
+
+Welcome to Kernel Debugging Land...
+revision: hrev60072+4281
+Thread 532 "sqio" running on CPU 1
+stack trace for thread 532 "sqio"
+    kernel stack: 0xffffffff8055d000 to 0xffffffff80562000
+      user stack: 0x00007f7d8e092000 to 0x00007f7d92092000
+frame                       caller             <image>:function + offset
+ 0 ffffffff80561270 (+  32) ffffffff80172a9b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff805612c0 (+  80) ffffffff800c0ad0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff80561320 (+  96) ffffffff800c2359   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff80561380 (+  96) ffffffff800c26ee   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x6e
+ 4 ffffffff80561470 (+ 240) ffffffff800c2aea   <kernel_x86_64> panic + 0xba
+ 5 ffffffff805614b0 (+  64) ffffffff80183178   <kernel_x86_64> x86_page_fault_exception + 0x298
+ 6 ffffffff80561828 (+ 888) ffffffff801745e3   <kernel_x86_64> intr_bottom + 0x80
+kernel iframe at 0xffffffff80561828 (end = 0xffffffff805618f0)
+ rax 0xc386c89000          rbx 0x20000               rcx 0x20000
+ rdx 0x20000               rsi 0xffffffff9eba0000    rdi 0xc325829000
+ rbp 0xffffffff80561910     r8 0x1ffffffff3cb         r9 0xffffffff805618c8
+ r10 0x0                   r11 0x0                   r12 0xffffffff9eba0000
+ r13 0xc325829000          r14 0x2a9                 r15 0xffffffff9eaf3248
+ rip 0xffffffff8019d994    rsp 0xffffffff805618f0 rflags 0x10246
+ vector: 0xe, error code: 0x3
+ 7 ffffffff80561910 (+ 232) ffffffff8019d994   <kernel_x86_64> memcpy + 0x44
+ 8 ffffffff80561980 (+ 112) ffffffff80637e49   </boot/system/non-packaged/add-ons/kernel/file_systems/squashfs> Volume::ReadData(unsigned long, unsigned int, unsigned int, void*, unsigned long) + 0xd9
+ 9 ffffffff80561a00 (+ 128) ffffffff8063640b   </boot/system/non-packaged/add-ons/kernel/file_systems/squashfs> Inode::ReadAt(long, unsigned char*, unsigned long*) + 0x11b
+10 ffffffff80561a70 (+ 112) ffffffff806347d8   </boot/system/non-packaged/add-ons/kernel/file_systems/squashfs> squashfs_read_pages(fs_volume*, fs_vnode*, void*, long, iovec const*, unsigned long, unsigned long*) + 0x68
+11 ffffffff80561aa0 (+  48) ffffffff8012bec7   <kernel_x86_64> VnodeIO::IO(long, void*, unsigned long*) + 0x57
+12 ffffffff80561b10 (+ 112) ffffffff80113a27   <kernel_x86_64> synchronous_io(IORequest*, DoIO&) + 0x67
+13 ffffffff80561b60 (+  80) ffffffff80128c98   <kernel_x86_64> vfs_vnode_io + 0x78
+14 ffffffff80561cd0 (+ 368) ffffffff80129766   <kernel_x86_64> vfs_read_pages + 0xa6
+15 ffffffff80561d50 (+ 128) ffffffff8005b8d4   <kernel_x86_64> read_from_file(file_cache_ref*, void*, long, int, unsigned long, unsigned long, bool, vm_page_reservation*, unsigned long) + 0xd4

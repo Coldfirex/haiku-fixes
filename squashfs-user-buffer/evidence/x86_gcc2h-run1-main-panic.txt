@@ -1,0 +1,33 @@
+PANIC: _mutex_lock(): double lock of 0xe303bad0 by thread 430
+Welcome to Kernel Debugging Land...
+revision: hrev60072+4281
+Thread 430 "sqio" running on CPU 0
+stack trace for thread 430 "sqio"
+    kernel stack: 0x81201000 to 0x81205000
+      user stack: 0x7250a000 to 0x7650a000
+frame               caller     <image>:function + offset
+ 0 81204204 (+  32) 8017b0ff   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 81204210 (+  12) 80168132   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 81204240 (+  48) 800b8370   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 81204290 (+  80) 800b9947   <kernel_x86> kernel_debugger_loop(char const*: 0x0 "<NULL>", char const*: 0x801fe7c0 "B ", char*: 0x812042e0, int32: -2146722410) + 0x1a7
+ 4 812042e0 (+  80) 800b9c8f   <kernel_x86> kernel_debugger_internal(char const*: 0x0 "<NULL>", char const*: 0x8120432c "", char*: 0x81204300, int32: -2146721792) + 0x5f
+ 5 81204300 (+  32) 800ba014   <kernel_x86> panic + 0x34
+ 6 81204350 (+  80) 8009d54d   <kernel_x86> _mutex_lock(mutex*: 0xe303bad0, void*: NULL) + 0x23d
+ 7 812043b0 (+  96) ddf96464   </boot/system/non-packaged/add-ons/kernel/file_systems/squashfs> Volume<0xe303b940>::ReadData(int64: 527108, uint32: 0x2a9 (681), uint32: 0x0 (0), void*: 0x81cae000, uint32: 0x1000 (4096)) + 0x84
+ 8 81204440 (+ 144) ddf945e8   </boot/system/non-packaged/add-ons/kernel/file_systems/squashfs> Inode<0xdf991180>::ReadAt(int64: 0, unsigned char*: 0x81cae000, unsigned long*: 0x81204494) + 0x198
+ 9 812044b0 (+ 112) ddf92684   </boot/system/non-packaged/add-ons/kernel/file_systems/squashfs> squashfs_read_pages(fs_volume*: 0xdf8148b8, fs_vnode*: 0xe3017c60, void*: NULL, int64: 0, iovec const*: 0x812044f0, uint32: 0x1 (1), unsigned long*: 0x8120455c) + 0x74
+10 81204510 (+  96) 80121ded   <kernel_x86> VnodeIO<0x81204588>::IO(int64: 0, void*: 0x81cae000, unsigned long*: 0x8120455c) + 0x4d
+11 81204580 (+ 112) 8010a8fa   <kernel_x86> synchronous_io(IORequest*: 0x801cf0ac, DoIO&: NULL) + 0x7a
+12 812045b0 (+  48) 8011eaad   <kernel_x86> vfs_vnode_io + 0x5d
+13 812046a0 (+ 240) 8011f6af   <kernel_x86> vfs_read_pages + 0x7f
+14 81204710 (+ 112) 8005818d   <kernel_x86> VMVnodeCache<0xe086fcc0>::Read(int64: 0, generic_io_vec const*: 0x812047a4, uint32: 0x1 (1), uint32: 0x1 (1), unsigned long long*: 0x81204768) + 0x3d
+15 81204800 (+ 240) 8013c410   <kernel_x86> vm_soft_fault(VMAddressSpace*: 0x82160850, uint32: 0x437f9000, true, false, false, vm_page**: NULL) + 0xad0
+16 812048c0 (+ 192) 801487f8   <kernel_x86> vm_page_fault(uint32: 0x437f9000, uint32: 0x801939b8, true, false, false, unsigned long*: 0x81204904) + 0x128
+17 81204920 (+  96) 8017c92f   <kernel_x86> x86_page_fault_exception + 0x13f
+18 8120492c (+  12) 8016bc4c   <kernel_x86> intr_bottom + 0x3c
+kernel iframe at 0x8120492c (end = 0x8120497c)
+ eax 0x20000       ebx 0xddfb717c     ecx 0x8000      edx 0x0
+ esi 0xe3e00000    edi 0x437f9000     ebp 0x812049dc  esp 0x81204960
+ eip 0x801939b8 eflags 0x210206  
+ vector: 0xe, error code: 0x2
+19 812049dc (+ 176) 801939b8   <kernel_x86> memcpy + 0x14

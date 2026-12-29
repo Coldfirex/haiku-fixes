@@ -1,0 +1,35 @@
+From afdabb8a8e4fcfe12c24fad4f50a985a65ac1098 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 29 Dec 2026 08:47:11 -0600
+Subject: [PATCH 2/2] squashfs: fix reading files larger than 4 GiB on 32 bit
+
+The number of bytes between the position and the end of the file was
+converted to size_t before it was compared with the length of the request.
+On 32 bit, this dropped its upper half. Where the remaining lower half was
+smaller than the request, the read stopped early without an error, and the
+file cache filled the rest with zeros.
+
+Compare the two as off_t instead.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/squashfs/Inode.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/file_systems/squashfs/Inode.cpp b/src/add-ons/kernel/file_systems/squashfs/Inode.cpp
+index bc378d6170..3fd19be08f 100644
+--- a/src/add-ons/kernel/file_systems/squashfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/squashfs/Inode.cpp
+@@ -278,7 +278,7 @@ Inode::ReadAt(off_t pos, uint8* buffer, size_t* _length)
+ 	if (status != B_OK)
+ 		return status;
+ 
+-	size_t length = min_c(*_length, (size_t)(fSize - pos));
++	size_t length = min_c((off_t)*_length, fSize - pos);
+ 	uint32 blockSize = fVolume->BlockSize();
+ 	size_t done = 0;
+ 
+-- 
+2.56.1.windows.2
+
