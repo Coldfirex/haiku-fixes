@@ -9,7 +9,7 @@ The descriptor of a block group has the number of inodes at its end that were ne
 - The comparison does not underflow anymore.
 - When the inode bitmap of a group is initialized, the bits after the last inode are set, as `e2fsck` expects it.
 - Errors of this initialization are returned. The allocator then tries another group.
-- `BitmapBlock::_Update()` respects `force` for ranges inside one 32 bit word, too. Without this, the initialization fails in groups with less than 32 inodes, and as its errors are returned now, the allocator would skip all unused groups.
+- `BitmapBlock::_Update()` respects `force` for ranges inside one 32 bit word, too. Without this, the initialization fails in groups with fewer than 32 inodes, and as its errors are returned now, the allocator would skip all unused groups.
 
 Volumes that already have a wrong number are not repaired; `e2fsck -p` did this in a test. The cost is one more bitmap update when a group is used for the first time.
 
@@ -32,13 +32,13 @@ The test creates 5000 files on a new volume, mounts it again, and removes half o
 
 `main` without this change (7be645aa65, x86_64) was tested, too, with the same result as hrev60072+4281.
 
-The second commit was added after the first approval. Its test uses all inodes of a new volume with 16 inodes per group, on both architectures, with the same results. These builds were `main` (7be645aa65) with #2375, #2341, this change and other ext2 fixes that are not submitted yet.
+The second commit was added after the first approval. Its test uses all inodes of a new volume with 16 inodes per group, on both architectures, with the same results. All builds were `main` (7be645aa65) with #2375. The second and third also had #2341 and a fix for the free counts that is not submitted yet. The third also had two fixes for discarded blocks that are not submitted yet, so the second commit was not tested alone.
 
 | | Files created | `e2fsck -fn` |
 |---|---|---|
 | `main` with #2375 | 116 of 116 | "invalid unused inodes count" and other errors |
-| First commit only | 4 of 116 | no errors |
-| Both commits | 116 of 116 | no errors |
+| With the first commit | 4 of 116 | no errors |
+| With both commits | 116 of 116 | no errors |
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
