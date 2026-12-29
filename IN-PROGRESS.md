@@ -1004,3 +1004,5 @@ unchanged rename code. By reading, a rename over a file always gets there, becau
 
 ## ntfs: kernel panic (SMAP violation) when a file is read or written while memory is low (CLAIMED 2026-12-29 by perf-scaling (4b00da), RenkuOS fix, branch ntfs-user-buffer-io)
 Seen on real hardware (x86_64 laptop, CPU with SMAP) in the low-memory NTFS test: panic in ntfs_attr_pwrite() below write_to_file(). When pages are low the file cache is bypassed and the caller's buffer goes unchanged to fs_read_pages()/fs_write_pages(), which copy with plain memcpy() while holding the volume lock. Same code on main a6a425ae06, upstream Haiku, R5OS and AirOS; no open PR. #1893 (janos-szenfner) covers the nfs4 O_NOCACHE path only. squashfs_read_pages() may have the same problem, to be checked.
+
+The same branch also gets a second commit: on 32 bit, reads and writes in files larger than 4 GiB are cut short, because the number of bytes left in the file is converted to `size_t` before it is compared (`read_pages`/`write_pages` in ntfs `kernel_interface.cpp`). Found by reading on 2026-12-29, test being run. Haiku, R5OS and AirOS have the same line; no PR or issue found.
