@@ -1,4 +1,4 @@
-# block_cache: a block recycled into the same prefetch (branch block-cache-prefetch-busy, DRAFT #2287)
+# block_cache: a block recycled into the same prefetch (branch block-cache-prefetch-busy, #2287, MERGED 2026-12-30 as 4fea8cae95)
 
 - Fix: blocks are marked busy in Allocate(); the prefetch ends early when memory is low.
 - x86_64 (VBox), test kernel that always recycles 512-byte blocks: 512 bad prefetches without the fix, 0 with it, 309,651 calls each (evidence/). Only the busy

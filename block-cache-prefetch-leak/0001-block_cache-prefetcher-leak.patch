@@ -1,0 +1,47 @@
+From 2cbe5d72205169ec9714d873c31674125c79d6d7 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 30 Dec 2026 07:39:22 -0600
+Subject: [PATCH] block_cache: don't leak the prefetcher when a request can't
+ be set up
+
+The BlockPrefetcher deletes itself when its I/O request has finished.
+When IORequest::Init() failed in ReadAsync(), there was no request that
+could finish, and block_cache_prefetch() doesn't delete it after calling
+ReadAsync(). The object and its two arrays were lost.
+
+Delete it on this path, too, so that ReadAsync() always takes over the
+object. Init() only fails when there is no memory for the request.
+
+Noted by 12akakor in the review of #2287.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/cache/block_cache.cpp | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/src/system/kernel/cache/block_cache.cpp b/src/system/kernel/cache/block_cache.cpp
+index df3f2ff2c3..d77ac34b9f 100644
+--- a/src/system/kernel/cache/block_cache.cpp
++++ b/src/system/kernel/cache/block_cache.cpp
+@@ -1558,7 +1558,8 @@ BlockPrefetcher::Allocate()
+ 
+ 
+ /*!	Schedules reads from disk to cache.
+-	\post The calling object will eventually be deleted by IOFinishedCallback.
++	\post The object is deleted, also on an error: by _IOFinishedCallback(), or here if
++	the request could not be set up. The caller must not use it anymore.
+ */
+ status_t
+ BlockPrefetcher::ReadAsync(WriteLocker& cacheLocker)
+@@ -1583,6 +1584,7 @@ BlockPrefetcher::ReadAsync(WriteLocker& cacheLocker)
+ 
+ 		_RemoveAllocated(fNumAllocated, fNumAllocated);
+ 		delete request;
++		delete this;
+ 		return status;
+ 	}
+ 
+-- 
+2.56.1.windows.2
+
