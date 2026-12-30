@@ -1060,7 +1060,7 @@ With a test-only edit that lets acphy take it, main still picks ukphy and the fi
 QEMU's tulip card has transmit watchdog timeouts with and without the fix, so not caused by this bug; not looked into.
 **#2426 ready for review since 2026-12-29** (/code-review: nothing found).
 
-## Network preferences: Revert, hostname panel, services (from the audit of 2026-12-29; NOT CLAIMED, no code yet)
+## Network preferences: Revert, hostname panel, services (from the audit of 2026-12-29; CLAIMED 2026-12-30 by "Network preferences audit", branch network-prefs-revert)
 By reading, not reproduced. The other groups of the audit are PRs #2466, #2479 and #2486. In #2486, typed text does not enable Revert.
 
 ## net_server: `disabled` and `network` in the interfaces file (found 2026-12-29 reviewing #2486; NOT CLAIMED, no code yet)
