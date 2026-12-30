@@ -585,6 +585,11 @@ Lessons for the R210 II (none of this has run on it):
   Down/up 25 times without and 8 times with receive traffic, MTU 1400/1500 under load: passed. Packets arrive only 34-36 s after an up:
   the LAN runs spanning tree with a 15 s forwarding delay, so most likely the switch. Wait for received packets, not for the link, before
   a test counts as "under load". One receive error per down is the reader thread being interrupted (by reading), not a lost packet.
+- Network, cable tests on the DL380 G6 (2026-12-29/30, bce #2053 + #2426): PASS. Cable out for about 13 s and about 75 s, then moved through all 4 ports
+  and back: every link down/up seen, 1000 Mb/s each time, 0 errors, no hang. Each port got its own DHCP address and answered pings; ports 0-2 had only
+  light traffic (pings), port 3 had the load tests. For the Dell: traffic starts about 30 s after link up. The switch sends spanning tree (802.1w)
+  frames and a held-back port explains the wait, so it is most likely not the driver (not proven with a direct cable). A port with no old lease took about 75 s
+  to get an address, because the DHCP client waits 60 s after its first tries fail. Not tested: driver unload.
 - Storage, DL380 G6 disk speed (2026-12-29, ciss #2052): writes 7-13 MB/s, raw reads about 180 MB/s. Counted in the driver: 256 KB per
   write, one at a time, about 18 ms each. The P410i startup screen says why: "1794 Array Accelerator Battery is charging", battery 1
   "failed and should be replaced", so its write cache is off (RAID 5). Not a driver bug. All logged cache flushes complete without error.
