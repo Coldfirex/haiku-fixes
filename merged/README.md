@@ -401,3 +401,6 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | bfs-check-wrong-type-leak | [2073](https://github.com/RenkuOS/Source/pull/2073) | `f57a972c` | bfs: take inodes checkfs removed out of the list when they are deleted |
 | ext2-sync-journal | [2375](https://github.com/RenkuOS/Source/pull/2375) | `204dfb91` | ext2: write changes made after a sync |
 | ext2-abort-counts-block-groups | [2396](https://github.com/RenkuOS/Source/pull/2396) | `5945644c` | ext2: fix free counts after failed writes and the first use of block groups |
+| ext2-inline-extent-checksum | [2334](https://github.com/RenkuOS/Source/pull/2334) | `7d5f9c4e` | ext2: do not overwrite the generation of an inode with a checksum |
+| ext2-extent-index-writable | [2335](https://github.com/RenkuOS/Source/pull/2335) | `97583cfd` | ext2: do not lose changes of extent index blocks |
+| ext2-extent-length | [2337](https://github.com/RenkuOS/Source/pull/2337) | `0147d5ea` | ext2: store the length of the longest extents correctly |
