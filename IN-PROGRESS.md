@@ -842,11 +842,6 @@ First step: reproduce it (close the file while checkfs visits a large volume).
 Fix written 2026-12-26 (local 965b61744d, +12 -1 in FileSystemVisitor.cpp): the check keeps its references to deleted nodes until it has ended. Test crm.sh closes the nodes right after the check has started; runs queued on VM 108 + 109 (main against the fix).
 Not in Haiku, air/OS or R5OS (same code there), no RenkuOS PR has it. #2049, #2090, #2226 and #2073 merge cleanly with it. It must merge after #2073.
 
-## bfs: checkfs may treat a removed index that a query still holds as a directory (PR #2280, owner bfs-reset)
-From reading only, not reproduced yet. rmindex (root only) while a query is open on the index leaves it in the list of removed inodes. FileSystemVisitor walks it like a directory; its entries are live files of the wrong type for an index.
-Result of the trace 2026-12-26: live files are NOT removed (BPlusTree::Find() refuses index trees). A check reports false errors; a repair renames the inodes to their index key until it gets to the real directories, leaves INODE_DONT_FREE_SPACE set
-(blocks of files deleted later leak), and may skip the bitmap repair. Fix 2faec11f1a (local, one condition in FileSystemVisitor::Next()), test rmi.sh queued on VM 108 + 109 with the closed-file fix.
-
 ## bfs: a second checkfs skips the bitmap repair after a failed bitmap write (CLAIM DROPPED 2026-12-26 by bfs-reset: #2090 fixes it)
 Already on main; found by review from reading only, not reproduced. A repair sets SuperBlock().used_blocks before it writes the bitmap. If that write fails and no block is missing, a second checkfs on the same mount sees
 matching counts and does not repair the bitmap. Related: #2049, #2090, #2226 (same function; whichever merges later is rebased).

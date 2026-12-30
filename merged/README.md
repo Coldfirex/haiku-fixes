@@ -404,3 +404,4 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | ext2-inline-extent-checksum | [2334](https://github.com/RenkuOS/Source/pull/2334) | `7d5f9c4e` | ext2: do not overwrite the generation of an inode with a checksum |
 | ext2-extent-index-writable | [2335](https://github.com/RenkuOS/Source/pull/2335) | `97583cfd` | ext2: do not lose changes of extent index blocks |
 | ext2-extent-length | [2337](https://github.com/RenkuOS/Source/pull/2337) | `0147d5ea` | ext2: store the length of the longest extents correctly |
+| bfs-check-removed-index | [2280](https://github.com/RenkuOS/Source/pull/2280) | `71602b96` | bfs: do not go into a removed index when checking |
