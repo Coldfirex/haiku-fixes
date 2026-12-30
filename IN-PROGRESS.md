@@ -1102,5 +1102,7 @@ Owner usb-nic (Alan's laptop work) since 2026-12-29, branch `xhci-direct-trb`. E
 TD's own memory and a Link TRB back, so the controller makes extra fetches over the bus for each one. Laptop, RTL8156B on the
 USB-C port (controller behind a Thunderbolt chip), all in one boot, switched while running: jumping 233-329 Mbit/s received by
 TCP, directly on the ring 730-862. At fixed rates: 7-8 % of full-size frames missed at 940 Mbit/s against 0-0.1 %. A longer
-read queue (60) and a shorter interrupt delay alone made no difference. Test build only so far; USB-A still to be measured.
-Evidence: submitted/usb-ecm-link-state/evidence/laptop-usb-c-direct.txt
+read queue (60) and a shorter interrupt delay alone made no difference. On USB-A (chipset controller) no clear difference: 791-874 jumping, 765-899 direct,
+at most 0.1 % of full-size frames missed either way at fixed rates. So it is the USB-C port behind Thunderbolt that gains.
+Open: the real change (all bulk and interrupt transfers of one TRB, both directions), VM tests 64 and 32-bit, laptop.
+Evidence: submitted/usb-ecm-link-state/evidence/laptop-usb-c-direct.txt and laptop-usb-a-direct.txt
