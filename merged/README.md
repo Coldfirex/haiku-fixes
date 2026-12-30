@@ -407,3 +407,14 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | bfs-check-removed-index | [2280](https://github.com/RenkuOS/Source/pull/2280) | `71602b96` | bfs: do not go into a removed index when checking |
 | block-cache-prefetch-busy | [2287](https://github.com/RenkuOS/Source/pull/2287) | `4fea8cae` | block_cache: don't recycle a block of the same prefetch |
 | network-prefs-interface | [2486](https://github.com/RenkuOS/Source/pull/2486) | `0c44339f` | Network preferences: don't lose interface settings and edits |
+| dhcp-retry-backoff | [2441](https://github.com/RenkuOS/Source/pull/2441) | `00f624be` | net_server: don't pause DHCP for a minute without an address |
+| net-phy-probe-order | [2426](https://github.com/RenkuOS/Source/pull/2426) | `9975f30e` | freebsd_network: let the best probe result win again |
+| bfs-check-refresh-groups | [2090](https://github.com/RenkuOS/Source/pull/2090) | `c3dbe154` | bfs: rebuild the allocation groups after checkfs repairs the bitmap |
+| ext2-journal-sb-checksum | [2354](https://github.com/RenkuOS/Source/pull/2354) | `00092bb1` | ext2: update the checksum of the journal super block |
+| ext2-symlink-60 | [2350](https://github.com/RenkuOS/Source/pull/2350) | `d7cf39bd` | ext2: fix reading symbolic links with 60 bytes |
+| ext2-long-names | [2349](https://github.com/RenkuOS/Source/pull/2349) | `0f73e0d4` | ext2: find names that are stored after one with 255 bytes |
+| ext2-remove-entry-checksum | [2348](https://github.com/RenkuOS/Source/pull/2348) | `7571c957` | ext2: update the checksum when a directory block gets empty |
+| ext2-free-last-group | [2341](https://github.com/RenkuOS/Source/pull/2341) | `8c819055` | ext2: free the last block group of a range completely |
+| ext2-extent-join | [2340](https://github.com/RenkuOS/Source/pull/2340) | `e223a573` | ext2: only join extents that are adjacent in the file |
+| ext2-hole-length | [2339](https://github.com/RenkuOS/Source/pull/2339) | `8cfde6f8` | ext2: fix the length of holes in fragmented files |
+| ext2-file-map-offset | [2338](https://github.com/RenkuOS/Source/pull/2338) | `fd9e6265` | ext2: fix the file map for an offset in the middle of a block |

@@ -111,35 +111,6 @@ logged; it does not order new data before the allocating transaction.
 The reuse itself was confirmed byte for byte on 2026-12-15: see upstream-notes/bfs-crash-reused-freed-blocks.md.
 REPRODUCED 2026-12-21 (stock: 7 of 20 crash rounds on both archs, checkfs clean). PARKED 2026-12-21: two fixes were written and tested (ext4-style ordered data, XFS-style size-follows-data); both stop it, both cost too much (fix A: rewrite/delete load -44 %; option B: small-file create/copy +31 % on a USB hard disk). Likely needs a larger redesign (delayed allocation). All in bfs-stale-data-crash/STATUS. Owner: bfs-reset.
 
-## BFS: allocation groups not rebuilt after checkfs writes its bitmap back
-
-CLAIMED 2026-12-24 by nvmm-audit (alan-be), branch bfs-check-refresh-groups: DRAFT PR #2090, READY (2026-12-25), STACKED on #2049 (MERGED 2026-12-29, 48a0fe48; #2090 still merges cleanly and needs one more approval; rebased 2026-12-24: 82393ec42e on 82945d7802, main e2d39e62de; before: 155fe37300 on 899f07d69d; v1 on main kept as bfsgr-v1-main = a22e3d8cc0), testing.
-CheckVisitor::WriteBackCheckBitmap() writes the check bitmap over the volume's ("TODO: update the
-allocation groups used blocks info"), but the in-memory AllocationGroup info (fFirstFree, fFreeBits,
-largest range) is not rebuilt; BlockAllocator::Reinitialize() is only used by resize. After a repair
-that marks missing blocks in use, the next allocation can be given them: cross-linked files on release
-builds, KDEBUG "PANIC: blocks already set!" in AllocationGroup::Allocate (VM 109 32-bit, 2026-12-24,
-checkfs's own printf after the repair; serial log kept). Found by the #2049 review test (tt341 case R).
-Pre-existing check in progress: t383 (VM 110, main + test-only injection). Checked: bfs-reset's #1718 r9,
-#2010 r2, #2073 r2 don't touch it; no RenkuOS PR (open or merged) found. Same TODO, no rebuild, in Haiku master,
-R5OS (haiku/ subdir) and AirOS. Meets #1718 (group rebuild after the last chunk, must not count pending frees as free).
-Merge rule agreed with bfs-reset 2026-12-24: no extra skip needed (each #1718 chunk marks pending frees in fCheckBitmap
-before writing, RebuildGroups() reads it after the loop; edge case is lost space, never double allocation). Whoever
-merges second adds a comment at the call that it relies on that marking. Tests: t383 (pre-existing check), t384 (x86_64).
-t384 (VM 110 x86_64, kernel 769b739f): grinj (e9ece307) case R PASSES (repair exit 0, victim md5 intact, checkfs -c 0/0/0;
-A1 clean); main (5f05b68e) case R: 9 blocks cross-linked, victim overwritten. Plain gr (b647afbe): one-off PANIC ASSERT
-AllocationGroup::Free (BlockAllocator.cpp:545) in rm -> bfs_unlink -> _ShrinkStream right after the test image was
-mounted, BEFORE any checkfs (RebuildGroups never ran; only the moved _AddFreeRanges() scan at mount). t386 repeats it
-(gr on 2 boots + main, all cases, serial log). Serial: lapn/b384/serial-t384-gr.txt.
-t386: the ASSERT repeats on 3 of 3 boots with #2090 alone (case A1, rm of the checkfs output after the repair), 0 with main.
-Cause: without #2049 the check bitmap marks the growing checkfs output free; the stale groups used to hide that until
-remount, rebuilt groups expose it at once. => #2090 restacked on #2049 (comment + commit message say why). t387
-(VM 110: stack, all cases + injection A1/R) running; 32-bit after.
-t387 (VM 110 x86_64, kernel 45e9a7a4, bfs.st 8a041046 = #2049 v3.2 + #2090): A1 A2 B D H X F G clean, 0 PANIC; stinj
-(1d5c3478) A1 clean and case R PASSES (victim intact, checkfs -c 0/0/0, injection fired). Plain st case R: 8 blocks
-cross-linked as on main -- the output takes the victim's on-disk-free blocks DURING the pass and keeps them (known
-limit of writing to a volume being repaired, not fixable here). Next: 32-bit stack (VM 109), laptop v3.2 + stack.
-
 ## BFS: kernel panic when a large new attribute is written while memory is low (CLAIMED by perf-scaling (4b00da) 2026-12-29, branch bfs-attr-write-lock, PR #2458, ready 2026-12-30)
 Stock hrev60072+4281, x86_64 and x86_gcc2h, on the first try with a 4000 MiB attribute: the disk interrupt thread panics in _rw_lock_read_unlock() (iterative_io_finished_hook). By reading: a new attribute stays write locked in the transaction, and the same thread writes its pages back when memory is low. air/OS has a guard for it (aaa0b23f2d25); Haiku and R5OS have no fix. Fix here: Inode::WriteAt() gives the lock up around the data write, like write_stat().
 
@@ -954,9 +925,6 @@ By reading, NOT reproduced yet: a block that is discarded and used again in the 
 Existing fixes: air/OS 636cf4a760 (2026-12-24) corrects the counts as part of a larger change that makes starting a sub transaction faster. Haiku has the old code; R5OS was not checked, its file was not found at the usual path. No RenkuOS PR or issue found.
 A small fix with new block_cache_test cases exists locally. Decided by the user 2026-12-29: the small fix now, with credit to air/OS; its faster sub transactions as a separate PR later. REPRODUCED 2026-12-29 on VM 108 with block_cache_test and the old code: the old transaction has 0 blocks instead of 1 after a block was changed and discarded in the sub transaction. The fix passes there. DRAFT PR #2401, see submitted/block-cache-discard/STATUS.
 
-## ext2: the checksum of the journal super block is not updated (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-journal-sb-checksum)
-Found 2026-12-27: on an ext4 volume with metadata checksums (journal checksum version 3, set by Linux), the checksum of the journal super block is wrong as soon as the volume is mounted for writing, so after a crash or power cut e2fsck says "Journal superblock is corrupt". After a clean unmount it is wrong too, once the log was written a few times. Same code in Haiku, air/OS and R5. No PR or issue found. Two-line fix, tests passed on VMs 108 and 109. DRAFT PR #2354, reviews still open. Split off from "journal recovery replays nothing that RenkuOS wrote" below.
-
 ## block_cache_sync() returns B_OK while blocks are still being written (noted 2026-12-29, bfs-reset, nobody works on it)
 BY READING, fits a laptop log: block_cache_sync() skips blocks for which CanBeWritten() is false, also those that the block writer is writing right now (busy_writing), and does not wait for them. If that write then fails, the sync has already returned B_OK. Seen when a real USB stick with ext4 was pulled during the write back (2 of 5 rounds, merged/ext2-sync-journal/laptop-usb-pulled-fixed.txt): the block cache logged "could not write back", but the sync of the unmount reported no error. All file systems with a block cache are concerned. Possible fix: wait for the busy blocks before returning, and return their error. Not checked yet: other systems, open PRs.
 
@@ -980,21 +948,6 @@ FOUND 2026-12-27 with e2fsck on images of a test with 4100 inodes (VM 108, main 
 ## ext2: removing or shortening an extent file with a hole never ends (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-shrink-holes)
 REPRODUCED 2026-12-27 on stock 4281 (ext4 file with a hole, made with e2fsprogs: truncate() did not end within 30 s, rm not within 40 s, and creating another file on the volume was blocked): ExtentStream::Shrink() counts down by the lengths of the extents only. With a hole, no entries are left while blocks still seem to be there, and the loop never ends, with the transaction open. Also for files with an extent of length 0 (see ext2-extent-length). Enlarge() also joins a new extent with the last one if only the physical blocks are adjacent, though there can be a hole between them. Needs ext2-write-hole and ext2-extent-length first. Not covered: appending to a file with blocks preallocated past its end can add an overlapping extent (by reading, older bug).
 
-## ext2: the last block group is not freed if a range ends at its end (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-free-last-group)
-BY READING (code review): BlockAllocator::Free() frees "(end + 1) % blocks per group" blocks of the last group, 0 if the range ends with the group. The blocks stay marked as used, and the counts no longer match, so the volume is read-only at the next mount.
-
-## ext2: appended data goes to the wrong place after a truncate inside a block (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-file-map-offset)
-Port of airos-works/haiku f93b28676f (jmgasper, 2026-12-25): ext2_get_file_map() ignores the offset inside a block. main has the bug; Haiku and R5OS have the same code. Test on stock (scripts/e2map.sh) is running. ext2-write-hole needs it first.
-
-## ext2: data appended after a hole lands in the hole (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-extent-join)
-ExtentStream::Enlarge() joins extents that are only adjacent on the disk, not in the file. Split from ext2-shrink-holes, as ext2-write-hole needs it. Haiku and air/OS have the same code. Order: ext2-file-map-offset, ext2-extent-join, ext2-write-hole, then ext2-shrink-holes (also needs #2337, merged 2026-12-30).
-
-## ext4: data after a hole at the end of an extent block reads as zeros (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-hole-length)
-ExtentStream::FindBlock() takes a hole after the last extent of a leaf as the rest of the file. Only for files with more extents than fit into one block (340 with 4 KB) and holes, as Linux makes them. Haiku, air/OS and R5OS have the same code. ext2-write-hole needs it first.
-
-## ext4: wrong checksum of a directory block after its last entry was removed (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-remove-entry-checksum)
-FOUND 2026-12-27 with e2fsck on images of a test (VM 108, main + my ext2 fixes, 64-bit): 1500 files created in an ext4 directory and all removed: "directory passes checks but fails checksum" for 16 blocks. DirectoryIterator::RemoveEntry() returns before SetDirEntryChecksum() if the entry was the only one in its block. Same code on main, Haiku, air/OS and R5OS; no open PR.
-
 ## ext2: names with equal hashes in large directories (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-equal-hashes)
 REPRODUCED 2026-12-27 on stock 4281 (evidence: submitted/ext2-evidence-2026-12-27/stock-equal-hashes.txt): a new file was gone after its block was split, and a file from Linux was listed, but could not be opened. When a full directory block is split, DirectoryIterator::_SplitIndexedBlock() keeps names with the same hash as the last one in the first block, but copies them after the last entry's length and the checksum were set, so they should not be found any more. Also, names with equal hashes that continue in the next block are not followed: HTreeEntryIterator never reads the mark in the entry of the root node. Haiku, air/OS and R5OS have the same code; no issue or PR in RenkuOS. Fix written (c46c7e789ca), runs on VMs 108 and 109 are queued.
 
@@ -1017,10 +970,6 @@ noticed (the port's USB controller is missing until a restart), and it receives 
 Seen on the way, not claimed: DHCP needs about 80 s after link up on the laptop, because the first requests get no answer and
 DHCPClient.cpp then waits 60 s (fixed by #2441); why they get no answer is not known.
 
-## net_server: DHCP waits 60 s after a few unanswered requests (PR #2441, READY 2026-12-29, claimed 2026-12-29, owner usb-nic, branch dhcp-retry-backoff)
-Tested in QEMU on both architectures, waiting for reviews. Details: submitted/dhcp-retry-backoff/STATUS.md. Why the first requests get no
-answer on the laptop is still not known.
-
 ## Kernel crash when a program is started while memory is short (found 2026-12-28)
 Owner perf-scaling (4b00da), branch elf-user-image-fault, PR #2382, ready for review since 2026-12-29, kernel-elf-load-page-fault/STATUS.md. `elf_load_user_image()` clears, reads and relocates the mapped runtime_loader with plain memory
 accesses; if one of those pages can't be loaded (out of memory, read error) the kernel panics ("unhandled page fault in kernel space")
@@ -1040,19 +989,6 @@ The same branch also gets a second commit: on 32 bit, reads and writes in files 
 ## squashfs: file data is copied straight to the buffer of a program while memory is low (CLAIMED 2026-12-29 by perf-scaling (4b00da), RenkuOS fix, branch squashfs-user-buffer)
 **PR #2404, ready for review since 2026-12-29, see squashfs-user-buffer/STATUS.md.**
 Same bug as in ntfs above: `squashfs_read_pages()` can get the caller's buffer, and `Inode::ReadAt()`/`Volume::ReadData()` write to it with plain memset()/memcpy(), the latter with the volume locked. Second commit: `Inode::ReadAt()` converts the number of bytes left to `size_t`, so files larger than 4 GiB are cut short on 32 bit. Found by reading on main f8d514a376, both reproduced since. No PR or issue found; upstream Haiku has no squashfs.
-
-## FreeBSD network layer: generic PHY driver always wins (claimed 2026-12-29)
-Owner HP iLO session, branch net-phy-probe-order. __haiku_probe_drivers() (freebsd_network/device.c) keeps the highest probe
-result since 368d09fdac (2025-09-09), but compat/sys/bus.h numbers them lowest = best, so ukphy beats the chip's own PHY
-driver in every glue.c that lists both. Seen on a DL380 G6 (BCM5709C, bce PR #2053): all 4 ports attach ukphy instead of brgphy.
-The port once linked at 10 Mb/s, but this bug is not the cause: a control run with ukphy links at 1000 Mb/s. LOW_PRIORITY (10) must also move after DEFAULT (20).
-Same code in haiku/haiku, AirOS and R5OS (checked 2026-12-29).
-**Draft PR #2426 since 2026-12-29.** Lowest result wins again, LOW_PRIORITY is 40. DL380 G6: with it all 4 ports attach brgphy. Only
-PHY choices change; the 3C905C gets xlphy (before 368d09fdac: bmtphy), as in FreeBSD. Reviewed, no blockers.
-32 bit (2026-12-29, emulated machine, x86_gcc2h): QEMU's tulip PHY (OUI 0x782000) is in no specific driver's list, so ukphy is right there.
-With a test-only edit that lets acphy take it, main still picks ukphy and the fix picks acphy. pcnet (le) passes before and after.
-QEMU's tulip card has transmit watchdog timeouts with and without the fix, so not caused by this bug; not looked into.
-**#2426 ready for review since 2026-12-29** (/code-review: nothing found).
 
 ## Network preferences: Revert in the IPv4 and IPv6 panels (from the audit of 2026-12-29; NOT CLAIMED, no code yet)
 By reading, not reproduced: Revert does nothing for an interface without saved settings, and the IPv4 and IPv6 panels of one interface undo each other. Typed text does not enable Revert. It was left out of PR #2529 because #2486 changed the same files; that one is merged now.

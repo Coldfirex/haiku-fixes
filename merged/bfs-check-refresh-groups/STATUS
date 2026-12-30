@@ -1,3 +1,4 @@
+state: merged (RenkuOS PR 2090, merge c3dbe154, 2026-12-30 UTC)
 # BFS: allocation groups not rebuilt after checkfs writes its bitmap back (#2090, branch bfs-check-refresh-groups)
 
 Head 155fe37300, stacked on #2049 v3.2 (899f07d69d). v1 on main: a22e3d8cc0 (unsafe alone, see t386).
@@ -72,3 +73,34 @@ body: revert this commit; #2049 doesn't depend on it). Size small (+61 -22, 3 fi
 - 2026-12-26 t446 (VM 110, new case K: a program starts a check, visits 100 nodes, closes the file without a stop, then writes a 12345 byte file from the same thread): PREVIOUS build 568b90a0: file NOT in the size index; v32 09ffb92e and st f505316b: in the index. The aborted-check finding was real (main has it too, by reading: only STOP reset the thread). Next repair clean on all. 0 PANIC, rolled back clean.
 - 2026-12-26 t444 (VM 109, 32-bit gcc2h, FINAL heads a4dddacb60 + c9d6055560; kernel_x86 e82428da, st de2104a9, stinj 955ee38e, pfnew 33d32ad6): 0 PANIC, rolled back clean. st: A1 A2 B D H X F G K N exit 0 + checkfs -c 0/0/0 (K: aborted 1, file in the size index; N: 548864 bytes of output); plain R 8 already set (known limit). stinj: A1 clean, R victim intact. pfnew: exit 1, victim intact, next checkfs -c 0/0/0. #2049 alone was not run on 32-bit with the final code.
 - 2026-12-26 PUSHED: #2049 a4dddacb60, #2090 c9d6055560 (main c639abb951), descriptions updated, both mergeable. Final reviews on this code: ponytail audit no blockers (note: _IsFreePending() walks the pending list once per block; without a repair the log is not flushed first, so a check-only run with many pending frees and many changed runs is slower, not wrong); renkuos-pr-review self-review: intake complete, 158 and 164 own lines, no blockers, CI pending. Needs 2 fresh approvals each (section 4 path). Comments asking for a fresh look are drafted, not posted.
+Notes moved from IN-PROGRESS.md:
+
+## BFS: allocation groups not rebuilt after checkfs writes its bitmap back
+
+CLAIMED 2026-12-24 by nvmm-audit (alan-be), branch bfs-check-refresh-groups: DRAFT PR #2090, READY (2026-12-25), STACKED on #2049 (MERGED 2026-12-29, 48a0fe48; #2090 still merges cleanly and needs one more approval; rebased 2026-12-24: 82393ec42e on 82945d7802, main e2d39e62de; before: 155fe37300 on 899f07d69d; v1 on main kept as bfsgr-v1-main = a22e3d8cc0), testing.
+CheckVisitor::WriteBackCheckBitmap() writes the check bitmap over the volume's ("TODO: update the
+allocation groups used blocks info"), but the in-memory AllocationGroup info (fFirstFree, fFreeBits,
+largest range) is not rebuilt; BlockAllocator::Reinitialize() is only used by resize. After a repair
+that marks missing blocks in use, the next allocation can be given them: cross-linked files on release
+builds, KDEBUG "PANIC: blocks already set!" in AllocationGroup::Allocate (VM 109 32-bit, 2026-12-24,
+checkfs's own printf after the repair; serial log kept). Found by the #2049 review test (tt341 case R).
+Pre-existing check in progress: t383 (VM 110, main + test-only injection). Checked: bfs-reset's #1718 r9,
+#2010 r2, #2073 r2 don't touch it; no RenkuOS PR (open or merged) found. Same TODO, no rebuild, in Haiku master,
+R5OS (haiku/ subdir) and AirOS. Meets #1718 (group rebuild after the last chunk, must not count pending frees as free).
+Merge rule agreed with bfs-reset 2026-12-24: no extra skip needed (each #1718 chunk marks pending frees in fCheckBitmap
+before writing, RebuildGroups() reads it after the loop; edge case is lost space, never double allocation). Whoever
+merges second adds a comment at the call that it relies on that marking. Tests: t383 (pre-existing check), t384 (x86_64).
+t384 (VM 110 x86_64, kernel 769b739f): grinj (e9ece307) case R PASSES (repair exit 0, victim md5 intact, checkfs -c 0/0/0;
+A1 clean); main (5f05b68e) case R: 9 blocks cross-linked, victim overwritten. Plain gr (b647afbe): one-off PANIC ASSERT
+AllocationGroup::Free (BlockAllocator.cpp:545) in rm -> bfs_unlink -> _ShrinkStream right after the test image was
+mounted, BEFORE any checkfs (RebuildGroups never ran; only the moved _AddFreeRanges() scan at mount). t386 repeats it
+(gr on 2 boots + main, all cases, serial log). Serial: lapn/b384/serial-t384-gr.txt.
+t386: the ASSERT repeats on 3 of 3 boots with #2090 alone (case A1, rm of the checkfs output after the repair), 0 with main.
+Cause: without #2049 the check bitmap marks the growing checkfs output free; the stale groups used to hide that until
+remount, rebuilt groups expose it at once. => #2090 restacked on #2049 (comment + commit message say why). t387
+(VM 110: stack, all cases + injection A1/R) running; 32-bit after.
+t387 (VM 110 x86_64, kernel 45e9a7a4, bfs.st 8a041046 = #2049 v3.2 + #2090): A1 A2 B D H X F G clean, 0 PANIC; stinj
+(1d5c3478) A1 clean and case R PASSES (victim intact, checkfs -c 0/0/0, injection fired). Plain st case R: 8 blocks
+cross-linked as on main -- the output takes the victim's on-disk-free blocks DURING the pass and keeps them (known
+limit of writing to a volume being repaired, not fixable here). Next: 32-bit stack (VM 109), laptop v3.2 + stack.
+

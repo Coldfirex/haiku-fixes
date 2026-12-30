@@ -1,3 +1,5 @@
+state: merged (RenkuOS PR 2441, merge 00f624be, 2026-12-30 UTC)
+
 # net_server: no 60 s pause while looking for an address
 
 PR: https://github.com/RenkuOS/Source/pull/2441 (ready for review since 2026-12-29), branch dhcp-retry-backoff, head 32bf4413c8, base 2b1ab1a2f1, owner usb-nic.
