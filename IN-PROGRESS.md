@@ -1103,5 +1103,5 @@ Both on hrev60072+4281, x86_64, test bfs-attr-write-lock/evidence/attrgrow.c:
 air/OS has a fix in the same function (keeps the old data if the position isn't 0). Haiku and R5OS have the same code (read). No RenkuOS PR or issue found.
 
 ## mmap_cut_tests: name buffer too small (claimed 2026-12-30)
-Owner kernel-slab-disk (alan-be), branch mmap-cut-test-name. map_cut_fork_test() writes a 24-character prefix plus the
+Owner kernel-slab-disk (alan-be), branch mmap-cut-test-name. PR #2526 open, waiting for review. map_cut_fork_test() writes a 24-character prefix plus the
 team ID into char name[24]. Test-only fix. No other PR or issue found; upstream Haiku has the same code.

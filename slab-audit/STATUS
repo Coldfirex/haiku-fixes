@@ -335,3 +335,6 @@ Draft PR #2233 (5af2f05595d on main c639abb951, 2026-12-26): with CACHE_DONT_LOC
   /code-review high on the final version: one finding, flagged allocations no longer wait for another thread's slab and may fail. Already listed as a side effect; not seen in t567 or t568.
 - 2026-12-29 noted, not started: mmap_cut_tests.cpp map_cut_fork_test() writes a 24-character name plus the team ID into char name[24]. On 32-bit the test crashes with and
   without #2233; with a 64-byte buffer it passes. Test bug only, on main as of 2026-12-29.
+- 2026-12-30 mmap_cut_tests name buffer: PR #2526 (branch mmap-cut-test-name). 64-byte buffer and snprintf(). 5 runs each, old and new in turns, stock 4281:
+  32-bit gcc2 old hung until killed 5 of 5, new passed 5 of 5; 32-bit newer gcc and x86_64 passed with both. 0 panics.
+  renkuos-code-reviewer: no blockers; one wording fix in the commit message taken.
