@@ -1,0 +1,281 @@
+x86_gcc2h, G6VM 11 (NVMM guest, 2 CPUs, 1.5 GB), build hrev60072+4859, 2026-12-30
+Same load as on G6VM 1, FAT32 image file of 600 MB.
+
+== 1. fat driver from main (6367c030): deadlock in the first low-memory round
+The workers stood still for 28 minutes, with 1.4 GB free again. The test's watchdog then entered the kernel debugger by itself: no panic.
+
+23:03:17
+page writer: default                      9     wait   11        0     1298 
+page writer: /dev/disk/scsi/0/0          27     wait   11        0     1740 
+page writer: /dev/disk/virtual/        3773     wait   11        0      109 
+page writer: /dev/disk/virtual/        4106     wait   11        0       79 
+page writer: /dev/disk/virtual/        4738     wait   11        0        1 
+/boot/home/at/fatstress /boot/home/at/mnt 300 6 l1  4759        1    0    0 
+fatstress                              4759     wait   10        0      100 
+/boot/home/at/fatstress /boot/home/at/mnt 300 6 l1  4760        1    0    0 
+fatstress                              4760     wait   10        0       30 
+/boot/home/at/fatstress /boot/home/at/mnt 300 6 l1  4761        1    0    0 
+fatstress                              4761     wait   10        0       21 
+/boot/home/at/fatstress /boot/home/at/mnt 300 6 l1  4762        1    0    0 
+fatstress                              4762     wait   10        5       26 
+/boot/home/at/fatstress /boot/home/at/mnt 300 6 l1  4763        1    0    0 
+fatstress                              4763     wait   10        0       13 
+/boot/home/at/fatstress /boot/home/at/mnt 300 6 l1  4764        1    0    0 
+fatstress                              4764     wait   10        0       24 
+/boot/home/at/fatstress /boot/home/at/mnt 300 6 l1  4765        1    0    0 
+fatstress                              4765     wait   10        5       13 
+/bin/bash -c date +%T; ps -a | grep -E "fatstress|page writer";  5714        1    0    0 
+/boot/system/bin/grep -E fatstress|page writer      5717        1    0    0 
+1487048704 bytes free      (used/max  122380288 / 1609428992)
+                           (cached    185036800)
+0000122   F   A   T   3   2            
+mount 0
+== low memory 1 22:34:52
+
+USER: PANIC (watchdog): the FAT test hung
+Welcome to Kernel Debugging Land...
+revision: hrev60072+4859
+Thread 5741 "kernel_debugger" running on CPU 0
+stack trace for thread 5741 "kernel_debugger"
+    kernel stack: 0xddf47000 to 0xddf4b000
+      user stack: 0x7153d000 to 0x7553d000
+frame               caller     <image>:function + offset
+ 0 ddf4a830 (+  32) 8017b3ef   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 ddf4a83c (+  12) 80168422   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 ddf4a86c (+  48) 800b8630   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 ddf4a8bc (+  80) 800b9c07   <kernel_x86> kernel_debugger_loop(char const*: 0x0 "<NULL>", char const*: 0x801fe7c0 "©τέ|”", char*: 0xddf4a90c, int32: -2146721706) + 0x1a7
+ 4 ddf4a90c (+  80) 800b9f4f   <kernel_x86> kernel_debugger_internal(char const*: 0x0 "<NULL>", char const*: 0xddf4a930 "γ¥€Ε€D«τέ", char*: NULL, int32: -2146720835) + 0x5f
+ 5 ddf4a92c (+  32) 800ba3d1   <kernel_x86> kernel_debugger_with_message[clone .constprop.0] (char const*: 0x8019c519 "USER: ", char const*: 0xddf4ab44 "PANIC (watchdog): the FAT test hung", ...: 0x0) + 0x21
+ 6 ddf4af4c (+1568) 800ba5e3   <kernel_x86> _user_kernel_debugger + 0xa3
+ 7 ddf4afa8 (+  92) 8016c135   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0xddf4afa8 (end = 0xddf4b000)
+ eax 0xeb          ebx 0x1d6daf0      ecx 0x7553c45c  edx 0x7c9f3114
+ esi 0x7553d58d    edi 0x1d6c92c      ebp 0x7553c488  esp 0xddf4afdc
+ eip 0x7c9f3114 eflags 0x202     user esp 0x7553c45c
+ vector: 0x63, error code: 0x0
+ 8 7553c488 (+   0) 7c9f3114   <commpage> commpage_syscall + 0x04
+ 9 7553c4b8 (+  48) 01d6c7c7   </boot/system/bin/kernel_debugge> _start + 0x5b
+10 7553c4f8 (+  64) 009734dc   </boot/system/runtime_loader> runtime_loader + 0x134
+11 00000000 (+   0) 7c9f3258   <commpage> commpage_thread_exit + 0x00
+kdebug> sc 4760
+stack trace for thread 4760 "fatstress"
+    kernel stack: 0xddf43000 to 0xddf47000
+      user stack: 0x71912000 to 0x75912000
+frame               caller     <image>:function + offset
+ 0 ddf46a7c (+  64) 8008d5a6   <kernel_x86> thread_block + 0xf6
+ 1 ddf46aac (+  48) 8009d528   <kernel_x86> rw_lock_wait(rw_lock*: 0x850f434c, true, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: 0xf4240) + 0x78
+ 2 ddf46aec (+  64) 8009e1b1   <kernel_x86> rw_lock_write_lock + 0x81
+ 3 ddf46c1c (+ 304) ddf7c7d2   </boot/system/add-ons/kernel/file_systems/fat> dosfs_create(fs_volume*: 0xeba99488, fs_vnode*: 0x82d268e8, char const*: 0xddf46de4 "a-long-file-name-that-needs-some-entries-id3-size62910-.dat", int32: 769, int32: 420, void**: 0xddf46c7c, long long*: 0xddf46c84) + 0x302
+ 4 ddf46dac (+ 400) 80112e33   <kernel_x86> file_create_vnode(vnode*: 0x1a4, char const*: 0x0 "<NULL>", int32: 2, int32: 2, true) + 0x223
+ 5 ddf46efc (+ 336) 80116370   <kernel_x86> file_create(int32: 420, char*: NULL, int32: 86, int32: 86, true) + 0x60
+ 6 ddf46f4c (+  80) 8011c6cd   <kernel_x86> _user_open + 0xbd
+ 7 ddf46fa8 (+  92) 8016c135   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0xddf46fa8 (end = 0xddf47000)
+ eax 0x72          ebx 0x55abb4       ecx 0x759112e0  edx 0x7cbef114
+ esi 0x75911380    edi 0x75911510     ebp 0x7591130c  esp 0xddf46fdc
+ eip 0x7cbef114 eflags 0x202     user esp 0x759112e0
+ vector: 0x63, error code: 0x0
+ 8 7591130c (+   0) 7cbef114   <commpage> commpage_syscall + 0x04
+ 9 7591163c (+ 816) 003134d7   254371:fatstress_seg0rx@0x00312000 + 0x14d7
+10 75911688 (+  76) 0031398c   254371:fatstress_seg0rx@0x00312000 + 0x198c
+11 759116b8 (+  48) 00312d5b   254371:fatstress_seg0rx@0x00312000 + 0xd5b
+12 759116f8 (+  64) 017aa4dc   </boot/system/runtime_loader> runtime_loader + 0x134
+13 00000000 (+   0) 7cbef258   <commpage> commpage_thread_exit + 0x00
+kdebug> sc 4761
+stack trace for thread 4761 "fatstress"
+    kernel stack: 0xddf1f000 to 0xddf23000
+      user stack: 0x71912000 to 0x75912000
+frame               caller     <image>:function + offset
+ 0 ddf22dec (+  64) 8008d5a6   <kernel_x86> thread_block + 0xf6
+ 1 ddf22e1c (+  48) 8009d528   <kernel_x86> rw_lock_wait(rw_lock*: 0x74, true, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: 0xddf22e4c) + 0x78
+ 2 ddf22e5c (+  64) 8009e1b1   <kernel_x86> rw_lock_write_lock + 0x81
+ 3 ddf22ebc (+  96) ddf78c5c   </boot/system/add-ons/kernel/file_systems/fat> dosfs_write(fs_volume*: 0xeba99488, fs_vnode*: 0x82d25a48, void*: 0xde4bd800, int64: 0, void const*: 0x1982000, unsigned long*: 0xddf22f58) + 0x16c
+ 4 ddf22efc (+  64) 801097dd   <kernel_x86> file_write(file_descriptor*: 0xdf36de78, int64: 0, void const*: 0x1982000, unsigned long*: 0xddf22f58) + 0x5d
+ 5 ddf22f4c (+  80) 800fcfdd   <kernel_x86> common_user_io(int32: 26746880, int64: 4294974921, void*: 0x1982000, uint32: 0x1dc9 (7625), false) + 0x12d
+ 6 ddf22fa8 (+  92) 8016c135   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0xddf22fa8 (end = 0xddf23000)
+ eax 0x97          ebx 0x55abb4       ecx 0x759112c0  edx 0x7cbef114
+ esi 0x1dc9        edi 0x75911510     ebp 0x759112fc  esp 0xddf22fdc
+ eip 0x7cbef114 eflags 0x202     user esp 0x759112c0
+ vector: 0x63, error code: 0x0
+ 7 759112fc (+   0) 7cbef114   <commpage> commpage_syscall + 0x04
+ 8 7591163c (+ 832) 00313610   254385:fatstress_seg0rx@0x00312000 + 0x1610
+ 9 75911688 (+  76) 0031398c   254385:fatstress_seg0rx@0x00312000 + 0x198c
+10 759116b8 (+  48) 00312d5b   254385:fatstress_seg0rx@0x00312000 + 0xd5b
+11 759116f8 (+  64) 017aa4dc   </boot/system/runtime_loader> runtime_loader + 0x134
+12 00000000 (+   0) 7cbef258   <commpage> commpage_thread_exit + 0x00
+kdebug> sc 4762
+stack trace for thread 4762 "fatstress"
+    kernel stack: 0xddf17000 to 0xddf1b000
+      user stack: 0x71912000 to 0x75912000
+frame               caller     <image>:function + offset
+ 0 ddf1a65c (+  64) 8008d5a6   <kernel_x86> thread_block + 0xf6
+ 1 ddf1a68c (+  48) 8009d528   <kernel_x86> rw_lock_wait(rw_lock*: 0xe3c607d8, true, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: 0xddf1a6bc) + 0x78
+ 2 ddf1a6bc (+  48) 8009dd43   <kernel_x86> _rw_lock_read_lock + 0x73
+ 3 ddf1a71c (+  96) ddf81a42   </boot/system/add-ons/kernel/file_systems/fat> get_nth_fat_entry[clone .localalias] (msdosfsmount*: 0xe3c60710, uint32: 0x17 (23), uint32: 0x1 (1)) + 0x122
+ 4 ddf1a75c (+  64) ddf81d2b   </boot/system/add-ons/kernel/file_systems/fat> iter_csi(csi*: 0xddf1a7d8, int32: 1) + 0x7b
+ 5 ddf1a7fc (+ 160) ddf753d5   </boot/system/add-ons/kernel/file_systems/fat> dosfs_get_file_map(fs_volume*: 0xeba99488, fs_vnode*: 0x82d2a368, int64: 0, uint32: 0xf8000 (1015808), file_io_vec*: 0xddf1a874, unsigned long*: 0xddf1a868) + 0x1a5
+ 6 ddf1a82c (+  48) 80118ff0   <kernel_x86> vfs_get_file_map + 0x30
+ 7 ddf1a90c (+ 224) 80057a57   <kernel_x86> FileMap<0xeb033190>::_Cache(int64: 0, int64: 131072) + 0xd7
+ 8 ddf1a97c (+ 112) 80057cca   <kernel_x86> FileMap<0xeb033190>::Translate(int64: 0, uint32: 0x20000 (131072), file_io_vec*: 0xddf1aa14, unsigned long*: 0xddf1aa0c, uint32: 0x1000 (4096)) + 0xda
+ 9 ddf1a9ac (+  48) ddf75642   </boot/system/add-ons/kernel/file_systems/fat> iterative_io_get_vecs_hook(void*: 0xe1bca010, IORequest*: 0xddf1abb0, int64: 0, uint32: 0x20000 (131072), file_io_vec*: 0xddf1aa14, unsigned long*: 0xddf1aa0c) + 0x42
+10 ddf1aaac (+ 256) 8011ee27   <kernel_x86> do_iterative_fd_io_iterate(void*: 0xea04f010, IORequest*: 0xddf1abb0, bool*: 0xddf1aadf) + 0xa7
+11 ddf1aafc (+  80) 8011f74d   <kernel_x86> do_iterative_fd_io + 0x14d
+12 ddf1ab4c (+  80) ddf76189   </boot/system/add-ons/kernel/file_systems/fat> dosfs_io(fs_volume*: 0xeba99488, fs_vnode*: 0x82d2a368, void*: 0xde4bd248, IORequest*: 0xddf1abb0) + 0xf9
+13 ddf1ab8c (+  64) 8011ed38   <kernel_x86> vfs_vnode_io + 0x28
+14 ddf1ac7c (+ 240) 8011fa1f   <kernel_x86> vfs_write_pages + 0x7f
+15 ddf1ad0c (+ 144) 80053922   <kernel_x86> write_to_file(file_cache_ref*: 0xeb2473a8, void*: 0xde4bd248, int64: 0, int32: 0, uint32: 0x1982000, uint32: 0x20000 (131072), true, vm_page_reservation*: 0xddf1adc0, uint32: 0x20 (32)) + 0x152
+16 ddf1addc (+ 208) 8005558e   <kernel_x86> do_cache_io(void*: NULL, void*: NULL, int64: -2453987529421479936, uint32: 0x1 (1), unsigned long*: 0x8016bf3c, true) + 0x4fe
+17 ddf1ae4c (+ 112) 80055d0e   <kernel_x86> cache_io(void*: NULL, void*: NULL, int64: -2453987529421479936, uint32: 0x1 (1), unsigned long*: 0xddf1af58, false) + 0x5e
+18 ddf1aebc (+ 112) ddf78d6d   </boot/system/add-ons/kernel/file_systems/fat> dosfs_write(fs_volume*: 0xeba99488, fs_vnode*: 0x82d2a368, void*: 0xde4bd248, int64: 0, void const*: 0x1982000, unsigned long*: 0xddf1af58) + 0x27d
+19 ddf1aefc (+  64) 801097dd   <kernel_x86> file_write(file_descriptor*: 0xe72503d0, int64: 0, void const*: 0x1982000, unsigned long*: 0xddf1af58) + 0x5d
+20 ddf1af4c (+  80) 800fcfdd   <kernel_x86> common_user_io(int32: 26746880, int64: 4296015872, void*: 0x1982000, uint32: 0x100000, true) + 0x12d
+21 ddf1afa8 (+  92) 8016c135   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0xddf1afa8 (end = 0xddf1b000)
+ eax 0x97          ebx 0x55abb4       ecx 0x759112c0  edx 0x7cbef114
+ esi 0x100000      edi 0x75911510     ebp 0x759112fc  esp 0xddf1afdc
+ eip 0x7cbef114 eflags 0x202     user esp 0x759112c0
+ vector: 0x63, error code: 0x0
+22 759112fc (+   0) 7cbef114   <commpage> commpage_syscall + 0x04
+23 7591163c (+ 832) 00313610   254399:fatstress_seg0rx@0x00312000 + 0x1610
+24 75911688 (+  76) 0031398c   254399:fatstress_seg0rx@0x00312000 + 0x198c
+25 759116b8 (+  48) 00312d5b   254399:fatstress_seg0rx@0x00312000 + 0xd5b
+26 759116f8 (+  64) 017aa4dc   </boot/system/runtime_loader> runtime_loader + 0x134
+27 00000000 (+   0) 7cbef258   <commpage> commpage_thread_exit + 0x00
+kdebug> sc 4763
+stack trace for thread 4763 "fatstress"
+    kernel stack: 0x811e8000 to 0x811ec000
+      user stack: 0x71912000 to 0x75912000
+frame               caller     <image>:function + offset
+ 0 811ebcec (+  64) 8008d5a6   <kernel_x86> thread_block + 0xf6
+ 1 811ebd2c (+  64) 801615a2   <kernel_x86> VMCache<0x80911998>::FlushAndRemoveAllPages() + 0xe2
+ 2 811ebd6c (+  64) 800569cb   <kernel_x86> file_cache_disable + 0x9b
+ 3 811ebd9c (+  48) ddf73850   </boot/system/add-ons/kernel/file_systems/fat> vn_fsync_buf + 0x50
+ 4 811ebdfc (+  96) ddf6ff93   </boot/system/add-ons/kernel/file_systems/fat> extendfile + 0x283
+ 5 811ebe5c (+  96) ddf6df18   </boot/system/add-ons/kernel/file_systems/fat> deextend.localalias + 0x88
+ 6 811ebebc (+  96) ddf78c78   </boot/system/add-ons/kernel/file_systems/fat> dosfs_write(fs_volume*: 0xeba99488, fs_vnode*: 0x82d25bf8, void*: 0xde4bd980, int64: 24895, void const*: 0x1982000, unsigned long*: 0x811ebf58) + 0x188
+ 7 811ebefc (+  64) 801097dd   <kernel_x86> file_write(file_descriptor*: 0xdf578048, int64: 24895, void const*: 0x1982000, unsigned long*: 0x811ebf58) + 0x5d
+ 8 811ebf4c (+  80) 800fcfdd   <kernel_x86> common_user_io(int32: 26746880, int64: 4294978483, void*: 0x1982000, uint32: 0x2bb3 (11187), false) + 0x12d
+ 9 811ebfa8 (+  92) 8016c135   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x811ebfa8 (end = 0x811ec000)
+ eax 0x97          ebx 0x55abb4       ecx 0x759112c0  edx 0x7cbef114
+ esi 0x2bb3        edi 0x1e87         ebp 0x759112fc  esp 0x811ebfdc
+ eip 0x7cbef114 eflags 0x202     user esp 0x759112c0
+ vector: 0x63, error code: 0x0
+10 759112fc (+   0) 7cbef114   <commpage> commpage_syscall + 0x04
+11 7591163c (+ 832) 00313610   254413:fatstress_seg0rx@0x00312000 + 0x1610
+12 75911688 (+  76) 0031398c   254413:fatstress_seg0rx@0x00312000 + 0x198c
+13 759116b8 (+  48) 00312d5b   254413:fatstress_seg0rx@0x00312000 + 0xd5b
+14 759116f8 (+  64) 017aa4dc   </boot/system/runtime_loader> runtime_loader + 0x134
+15 00000000 (+   0) 7cbef258   <commpage> commpage_thread_exit + 0x00
+kdebug> sc 4764
+stack trace for thread 4764 "fatstress"
+    kernel stack: 0x818dd000 to 0x818e1000
+      user stack: 0x71912000 to 0x75912000
+frame               caller     <image>:function + offset
+ 0 818e0dec (+  64) 8008d5a6   <kernel_x86> thread_block + 0xf6
+ 1 818e0e1c (+  48) 8009d528   <kernel_x86> rw_lock_wait(rw_lock*: 0x8091193c, false, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: NULL) + 0x78
+ 2 818e0e5c (+  64) 8009e1b1   <kernel_x86> rw_lock_write_lock + 0x81
+ 3 818e0ebc (+  96) ddf78c5c   </boot/system/add-ons/kernel/file_systems/fat> dosfs_write(fs_volume*: 0xeba99488, fs_vnode*: 0x82d25b68, void*: 0xde4bd8f0, int64: 17054, void const*: 0x1982000, unsigned long*: 0x818e0f58) + 0x16c
+ 4 818e0efc (+  64) 801097dd   <kernel_x86> file_write(file_descriptor*: 0xdf5787f0, int64: 17054, void const*: 0x1982000, unsigned long*: 0x818e0f58) + 0x5d
+ 5 818e0f4c (+  80) 800fcfdd   <kernel_x86> common_user_io(int32: 26746880, int64: 4294978806, void*: 0x1982000, uint32: 0x2cf6 (11510), true) + 0x12d
+ 6 818e0fa8 (+  92) 8016c135   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x818e0fa8 (end = 0x818e1000)
+ eax 0x97          ebx 0x55abb4       ecx 0x759112c0  edx 0x7cbef114
+ esi 0x2cf6        edi 0x404b         ebp 0x759112fc  esp 0x818e0fdc
+ eip 0x7cbef114 eflags 0x202     user esp 0x759112c0
+ vector: 0x63, error code: 0x0
+ 7 759112fc (+   0) 7cbef114   <commpage> commpage_syscall + 0x04
+ 8 7591163c (+ 832) 00313610   254427:fatstress_seg0rx@0x00312000 + 0x1610
+ 9 75911688 (+  76) 0031398c   254427:fatstress_seg0rx@0x00312000 + 0x198c
+10 759116b8 (+  48) 00312d5b   254427:fatstress_seg0rx@0x00312000 + 0xd5b
+11 759116f8 (+  64) 017aa4dc   </boot/system/runtime_loader> runtime_loader + 0x134
+12 00000000 (+   0) 7cbef258   <commpage> commpage_thread_exit + 0x00
+kdebug> sc 4765
+stack trace for thread 4765 "fatstress"
+    kernel stack: 0x81c51000 to 0x81c55000
+      user stack: 0x71912000 to 0x75912000
+frame               caller     <image>:function + offset
+ 0 81c54dec (+  64) 8008d5a6   <kernel_x86> thread_block + 0xf6
+ 1 81c54e1c (+  48) 8009d528   <kernel_x86> rw_lock_wait(rw_lock*: 0xffffffff, false, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: 0xcd5f8fa4) + 0x78
+ 2 81c54e5c (+  64) 8009e1b1   <kernel_x86> rw_lock_write_lock + 0x81
+ 3 81c54ebc (+  96) ddf78c5c   </boot/system/add-ons/kernel/file_systems/fat> dosfs_write(fs_volume*: 0xeba99488, fs_vnode*: 0x82d29a20, void*: 0xe7606be8, int64: 0, void const*: 0x1982000, unsigned long*: 0x81c54f58) + 0x16c
+ 4 81c54efc (+  64) 801097dd   <kernel_x86> file_write(file_descriptor*: 0xe72505c8, int64: 0, void const*: 0x1982000, unsigned long*: 0x81c54f58) + 0x5d
+ 5 81c54f4c (+  80) 800fcfdd   <kernel_x86> common_user_io(int32: 26746880, int64: 4295714817, void*: 0x1982000, uint32: 0xb6801 (747521), true) + 0x12d
+ 6 81c54fa8 (+  92) 8016c135   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x81c54fa8 (end = 0x81c55000)
+ eax 0x97          ebx 0x55abb4       ecx 0x759112c0  edx 0x7cbef114
+ esi 0xb6801       edi 0x75911510     ebp 0x759112fc  esp 0x81c54fdc
+ eip 0x7cbef114 eflags 0x202     user esp 0x759112c0
+ vector: 0x63, error code: 0x0
+ 7 759112fc (+   0) 7cbef114   <commpage> commpage_syscall + 0x04
+ 8 7591163c (+ 832) 00313610   254441:fatstress_seg0rx@0x00312000 + 0x1610
+ 9 75911688 (+  76) 0031398c   254441:fatstress_seg0rx@0x00312000 + 0x198c
+10 759116b8 (+  48) 00312d5b   254441:fatstress_seg0rx@0x00312000 + 0xd5b
+11 759116f8 (+  64) 017aa4dc   </boot/system/runtime_loader> runtime_loader + 0x134
+12 00000000 (+   0) 7cbef258   <commpage> commpage_thread_exit + 0x00
+kdebug> sc 4738
+stack trace for thread 4738 "page writer: /dev/disk/virtual/"
+    kernel stack: 0x811e0000 to 0x811e4000
+frame               caller     <image>:function + offset
+ 0 811e3ce4 (+  64) 8008d5a6   <kernel_x86> thread_block + 0xf6
+ 1 811e3d14 (+  48) 8009d528   <kernel_x86> rw_lock_wait(rw_lock*: NULL, false, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: 0x3000) + 0x78
+ 2 811e3d44 (+  48) 8009dd43   <kernel_x86> _rw_lock_read_lock + 0x73
+ 3 811e3d84 (+  64) ddf761a4   </boot/system/add-ons/kernel/file_systems/fat> dosfs_io(fs_volume*: 0xeba99488, fs_vnode*: 0x82d25bf8, void*: NULL, IORequest*: 0x828bab00) + 0x114
+ 4 811e3dc4 (+  64) 8011ed38   <kernel_x86> vfs_vnode_io + 0x28
+ 5 811e3e04 (+  64) 800583e7   <kernel_x86> VMVnodeCache<0x80911998>::WriteAsync(int64: 16384, generic_io_vec const*: 0xec004694, uint32: 0x3 (3), int64: 12288, uint32: 0x3 (3), AsyncIOCallback*: 0xec004670) + 0x37
+ 6 811e3e74 (+ 112) 80152e88   <kernel_x86> PageWriteTransfer<0xec004670>::Schedule(uint32: 0x2 (2)) + 0x68
+ 7 811e3ed4 (+  96) 801532a6   <kernel_x86> PageWriterRun<0x811e3f78>::Go(unsigned int&: 0x811e3f60, int&: 0x811e3f64) + 0x66
+ 8 811e3fc4 (+ 240) 80153daf   <kernel_x86> ModifiedPageQueue<0xe73a4c80>::_PageWriter() + 0x36f
+ 9 811e3fe4 (+  32) 80090356   <kernel_x86> common_thread_entry(void*: 0x811e3ff0) + 0x36
+kdebug> 
+== 2. main + both commits of this PR (3bccc612)
+
+fix: kernel 52fc2bfd fat 3bccc612
+fix: 0000122   F   A   T   3   2            
+fix: mount 0
+fix: == normal memory 23:08:29
+fix: worker 5: files 166 (over 64 KB 14), directories 1, refused 0, kept 130, bad 0
+fix: worker 4: files 146 (over 64 KB 12), directories 1, refused 0, kept 110, bad 0
+fix: worker 3: files 147 (over 64 KB 14), directories 1, refused 0, kept 122, bad 0
+fix: worker 0: files 162 (over 64 KB 21), directories 1, refused 0, kept 126, bad 0
+fix: worker 2: files 147 (over 64 KB 14), directories 1, refused 0, kept 118, bad 0
+fix: worker 1: files 135 (over 64 KB 15), directories 1, refused 0, kept 108, bad 0
+fix: FATSTRESS workers 6 failed 0
+fix: == low memory 1 23:13:33
+fix: worker 4: files 192 (over 64 KB 18), directories 1, refused 0, kept 140, bad 0
+fix: worker 5: files 199 (over 64 KB 17), directories 1, refused 0, kept 136, bad 0
+fix: worker 3: files 206 (over 64 KB 20), directories 1, refused 0, kept 144, bad 0
+fix: worker 2: files 295 (over 64 KB 30), directories 1, refused 0, kept 189, bad 0
+fix: worker 1: files 243 (over 64 KB 30), directories 1, refused 0, kept 165, bad 0
+fix: worker 0: files 193 (over 64 KB 25), directories 1, refused 0, kept 133, bad 0
+fix: FATSTRESS workers 6 failed 0
+fix: memhog: lowest free MB 0, took 1481 MB, refused 6001 times
+fix: == low memory 2 23:23:59
+fix: worker 5: files 206 (over 64 KB 19), directories 1, refused 0, kept 137, bad 0
+fix: worker 3: files 209 (over 64 KB 21), directories 1, refused 0, kept 146, bad 0
+fix: worker 4: files 233 (over 64 KB 21), directories 1, refused 0, kept 161, bad 0
+fix: worker 2: files 218 (over 64 KB 20), directories 1, refused 0, kept 154, bad 0
+fix: worker 0: files 286 (over 64 KB 36), directories 1, refused 0, kept 176, bad 0
+fix: worker 1: files 266 (over 64 KB 32), directories 1, refused 0, kept 175, bad 0
+fix: FATSTRESS workers 6 failed 0
+fix: memhog: lowest free MB 2, took 1463 MB, refused 6099 times
+fix: == 23:34:25 all files, still mounted
+fix: VERIFY files 2570 bad 0
+fix: unmount 0
+fix: mount 0
+fix: == 23:34:41 all files after mounting again
+fix: VERIFY files 2570 bad 0
+fix:      I/O Size:   64.0 KiB (65536 byte)
+fix:    Block Size:    4.0 KiB (4096 byte)
+fix:   Used Blocks:  317.7 MiB (81332 blocks)
+fix:   Free Blocks:  281.1 MiB (71964 blocks)
+fix:    Used Nodes: 0
+fix:    Free Nodes: 9223372036854775807
+fix: unmount 0
+fix: -rw-r--r-- 1 user root 84319192 Dec 30 23:35 /boot/home/at/fat.img.gz
+fix: AT-END
+fix: finished yes, panics on the serial line 0, sshd killed 0
+fix: image c2ef7cf7 c2ef7cf7
+
+fsck.fat 4.2 -n on that image: 2591 files, 81332/153296 clusters, no complaints, exit 0

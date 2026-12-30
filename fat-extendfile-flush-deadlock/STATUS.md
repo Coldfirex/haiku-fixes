@@ -241,7 +241,7 @@ without it, 0 with it), and the x86_64 hang was the vnode table deadlock (#2232;
 - renkuos-pr-review: no blockers. /code-review medium: no important findings. Ponytail: nothing to remove, no scale problem left (one walk
   over the file's pages per call instead of one per cluster).
 - Duplicates: #2079 and #1772 touch the same file or function, other bugs; both merge cleanly with this branch.
-STILL DRAFT. Missing: a laptop run with BOTH commits under 90% memory (it ran r1 only), waits until the user is back (no memory exhaustion
+(Done 2026-12-30, see below.) STILL DRAFT. Missing: a laptop run with BOTH commits under 90% memory (it ran r1 only), waits until the user is back (no memory exhaustion
 on the laptop while away). Then: mark ready, ask KevinAdams05 and DruSatori to approve again.
 
 ## 2026-12-26: the panic seen again on x86_64 without this PR
@@ -259,4 +259,8 @@ Load: a 600 MB FAT16 image file, 6 workers (create, write, read back, remove), t
   file_cache_disable() waits for busy pages with the FAT lock held; two writers in write_to_file() and the page writer wait for that lock.
   Same VM with both commits: 300 s normal and 2 x 600 s with 1 MB free at the lowest point, 0 bad, 2373 files correct before and after
   mounting again, fsck.fat -n without complaints. evidence/fsb-g6vm1-x86_64-base-deadlock-fix.txt
-Still running: the same on 32-bit (G6VM 11, FAT32). Then: PR text, ready, ask KevinAdams05 and DruSatori to approve again.
+- G6VM 11, x86_gcc2h, build 4859, FAT32: driver from main: the same deadlock, same stacks. With both commits: 300 s normal and 2 x 600 s
+  with 0 to 2 MB free at the lowest point, 0 bad, 2570 files correct before and after mounting again, fsck.fat -n without complaints.
+  evidence/fsb-g6vm11-x86_gcc2h-base-deadlock-fix.txt
+- Duplicates: #2450 also changes extendfile(), another bug (end of a long FAT32 file); the two merge cleanly.
+READY since 2026-12-30, head 451b8e5654. KevinAdams05 and DruSatori approved only the first commit (6c04ab423b); asked both again.
