@@ -990,9 +990,6 @@ The same branch also gets a second commit: on 32 bit, reads and writes in files 
 **PR #2404, ready for review since 2026-12-29, see squashfs-user-buffer/STATUS.md.**
 Same bug as in ntfs above: `squashfs_read_pages()` can get the caller's buffer, and `Inode::ReadAt()`/`Volume::ReadData()` write to it with plain memset()/memcpy(), the latter with the volume locked. Second commit: `Inode::ReadAt()` converts the number of bytes left to `size_t`, so files larger than 4 GiB are cut short on 32 bit. Found by reading on main f8d514a376, both reproduced since. No PR or issue found; upstream Haiku has no squashfs.
 
-## Network preferences: Revert in the IPv4 and IPv6 panels (from the audit of 2026-12-29; CLAIMED 2026-12-30 by "Network preferences audit", branch network-prefs-ifrevert)
-By reading, not reproduced: Revert does nothing for an interface without saved settings, and the IPv4 and IPv6 panels of one interface undo each other. Typed text does not enable Revert. It was left out of PR #2529 because #2486 changed the same files; that one is merged now.
-
 ## net_server: `disabled` and `network` in the interfaces file (found 2026-12-29 reviewing #2486; NOT CLAIMED, no code yet)
 By reading, not reproduced, on main 7d5f9c4e8d, NetServer.cpp:
 - An interface with `disabled` is not added to the list of configured devices, so _ConfigureDevices() may bring it up with DHCP at boot.

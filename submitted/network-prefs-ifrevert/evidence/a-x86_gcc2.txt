@@ -1,0 +1,207 @@
+interfaces file at the start: ot 84 Dec 23 20:16 /boot/system/settings/network/interfaces
+######## old
+Signature in rsrc doesn't match constructor arg. (application/x-vnd.revtest, application/x-vnd.Haiku-Network)
+A. nothing saved, IPv4 set to a static address, Revert
+  opened                             IPv4 shows auto "10.77.0.15" gateway "10.77.0.2", Revert grey
+    live: inet addr: 10.77.0.15, Bcast: 10.77.0.255, Mask: 255.255.255.0, auto-configured
+    live: inet6 addr: fec0::5054:ff:fe12:3456, Bcast: --, Prefix Length: 64, auto-configured
+  loaded: /IPv4Interface
+  loaded: /IPv6Interface
+  applied                            IPv4 shows static "10.77.0.50" gateway "10.77.0.2", Revert active
+    file: interface /dev/net/ipro1000/0 { address inet6 { auto_config true } address inet { address 10.77.0.50 mask 255.255.255.0 gateway 10.77.0.2 } }
+    live: inet addr: 10.77.0.50, Bcast: 10.77.0.255, Mask: 255.255.255.0
+    live: inet6 addr: fec0::5054:ff:fe12:3456, Bcast: --, Prefix Length: 64, auto-configured
+  -- Revert clicked
+  reverted                           IPv4 shows static "10.77.0.50" gateway "10.77.0.2", Revert active
+    file: interface /dev/net/ipro1000/0 { address inet6 { auto_config true } address inet { address 10.77.0.50 mask 255.255.255.0 gateway 10.77.0.2 } }
+    live: inet addr: 10.77.0.50, Bcast: 10.77.0.255, Mask: 255.255.255.0
+    live: inet6 addr: fec0::5054:ff:fe12:3456, Bcast: --, Prefix Length: 64, auto-configured
+B. IPv4 changed, then IPv6 opened and disabled, Revert
+  opened                             IPv4 shows auto "10.77.0.15" gateway "10.77.0.2", Revert grey
+  changed                            IPv4 shows static "10.77.0.51" gateway "10.77.0.2", Revert active
+  changed                            IPv6 shows disabled "" gateway "", Revert active
+    file: interface /dev/net/ipro1000/0 { address inet { address 10.77.0.51 mask 255.255.255.0 gateway 10.77.0.2 } address inet6 }
+  -- Revert clicked
+  reverted                           IPv4 shows static "10.77.0.51" gateway "10.77.0.2", Revert active
+  reverted                           IPv6 shows auto "::" gateway "fe80::2", Revert active
+    file: interface /dev/net/ipro1000/0 { address inet { address 10.77.0.51 mask 255.255.255.0 gateway 10.77.0.2 } address inet6 { auto_config true } }
+    live: inet addr: 10.77.0.51, Bcast: 10.77.0.255, Mask: 255.255.255.0
+    live: inet6 addr: --, Bcast: --, Prefix Length: 128
+    live: inet6 addr: fec0::5054:ff:fe12:3456, Bcast: --, Prefix Length: 64, auto-configured
+C. IPv6 disabled, then IPv4 opened and changed, Revert
+    file: interface /dev/net/ipro1000/0 { address inet { address 10.77.0.52 mask 255.255.255.0 gateway 10.77.0.2 } address inet6 }
+  -- Revert clicked
+  reverted                           IPv4 shows auto "10.77.0.15" gateway "10.77.0.2", Revert active
+  reverted                           IPv6 shows auto "::" gateway "fe80::2", Revert active
+    file: interface /dev/net/ipro1000/0 { address inet { auto_config true } address inet6 { auto_config true } }
+    live: inet addr: 10.77.0.15, Bcast: 10.77.0.255, Mask: 255.255.255.0, auto-configured
+    live: inet6 addr: --, Bcast: --, Prefix Length: 128
+    live: inet6 addr: fec0::5054:ff:fe12:3456, Bcast: --, Prefix Length: 64, auto-configured
+D. static address set to automatic, Revert
+  opened                             IPv4 shows static "10.77.0.40" gateway "10.77.0.2", Revert grey
+  changed                            IPv4 shows auto "10.77.0.15" gateway "10.77.0.2", Revert active
+    file: interface /dev/net/ipro1000/0 { address inet { auto_config true } address inet6 { auto_config true } }
+  -- Revert clicked
+  reverted                           IPv4 shows static "10.77.0.40" gateway "10.77.0.2", Revert grey
+    file: interface /dev/net/ipro1000/0 { address inet { address 10.77.0.40 mask 255.255.255.0 gateway 10.77.0.2 } address inet6 { auto_config true } }
+    live: inet addr: 10.77.0.40, Bcast: 10.77.0.255, Mask: 255.255.255.0
+    live: inet6 addr: --, Bcast: --, Prefix Length: 128
+    live: inet6 addr: fec0::5054:ff:fe12:3456, Bcast: --, Prefix Length: 64, auto-configured
+  -- Revert is grey, nothing happens
+E. the MTU is changed in the file while the window is open, then IPv4, Revert
+  opened                             IPv4 shows auto "10.77.0.15" gateway "10.77.0.2", Revert grey
+  mtu saved by someone else          IPv4 shows auto "10.77.0.15" gateway "10.77.0.2", Revert active
+    file: interface /dev/net/ipro1000/0 { mtu 1400 address inet { address 10.77.0.54 mask 255.255.255.0 gateway 10.77.0.2 } address inet6 { auto_config true } }
+  -- Revert clicked
+  reverted                           IPv4 shows auto "10.77.0.15" gateway "10.77.0.2", Revert grey
+    file: interface /dev/net/ipro1000/0 { address inet { auto_config true } address inet6 { auto_config true } }
+F. only IPv4 saved, Revert after both changed
+  opened                             IPv4 shows static "10.77.0.40" gateway "10.77.0.2", Revert grey
+    file: interface /dev/net/ipro1000/0 { address inet { address 10.77.0.55 mask 255.255.255.0 gateway 10.77.0.2 } address inet6 }
+  -- Revert clicked
+  reverted                           IPv4 shows static "10.77.0.40" gateway "10.77.0.2", Revert grey
+  reverted                           IPv6 shows auto "::" gateway "fe80::2", Revert grey
+    file: interface /dev/net/ipro1000/0 { address inet { address 10.77.0.40 mask 255.255.255.0 gateway 10.77.0.2 } }
+    live: inet addr: 10.77.0.40, Bcast: 10.77.0.255, Mask: 255.255.255.0
+    live: inet6 addr: --, Bcast: --, Prefix Length: 128
+    live: inet6 addr: fec0::5054:ff:fe12:3456, Bcast: --, Prefix Length: 64, auto-configured
+G. tunnel with only IPv6 saved, IPv4 set to a static address, Revert
+    tun/0	Hardware type: unknown, Address: none
+    	inet addr: --, Mask: --
+    	MTU: 1514, Metric: 0, up link
+    	Receive: 0 packets, 0 errors, 0 bytes, 0 mcasts, 0 dropped
+  opened                             IPv4 shows disabled "" gateway "", Revert grey
+    live: inet addr: --, Mask: --
+  applied                            IPv4 shows static "10.99.0.50" gateway "10.77.0.2", Revert active
+    file: interface tun/0 { address inet6 { auto_config true } address inet { address 10.99.0.50 mask 255.255.255.0 gateway 10.77.0.2 } }
+    live: inet addr: 10.99.0.50, Mask: 255.255.255.0
+  -- Revert clicked
+  reverted                           IPv4 shows static "10.99.0.50" gateway "10.77.0.2", Revert grey
+    file: interface tun/0 { address inet6 { auto_config true } }
+    live: inet addr: 10.99.0.50, Mask: 255.255.255.0
+    	MTU: 1514, Metric: 0, up link
+H. tunnel with nothing saved, IPv4 set to a static address, Revert
+  opened                             IPv4 shows auto "" gateway "", Revert grey
+    live: inet addr: --, Mask: --
+  applied                            IPv4 shows static "10.99.0.51" gateway "10.77.0.2", Revert active
+    file: interface tun/0 { address inet6 { auto_config true } address inet { address 10.99.0.51 mask 255.255.255.0 gateway 10.77.0.2 } }
+  -- Revert clicked
+  reverted                           IPv4 shows static "10.99.0.51" gateway "10.77.0.2", Revert active
+    file: interface tun/0 { address inet6 { auto_config true } address inet { address 10.99.0.51 mask 255.255.255.0 gateway 10.77.0.2 } }
+    live: inet addr: 10.99.0.51, Mask: 255.255.255.0
+I. tunnel with nothing saved and an IPv4 address from ifconfig, only IPv6 disabled, Revert
+    live: inet addr: 10.99.0.60, Mask: 255.255.255.0
+    file: interface tun/0 { address inet { auto_config true } address inet6 }
+    live: inet addr: 10.99.0.60, Mask: 255.255.255.0
+  -- Revert clicked
+  reverted                           IPv6 shows disabled "" gateway "", Revert active
+  reverted                           IPv4 shows static "10.99.0.60" gateway "", Revert active
+    file: interface tun/0 { address inet { auto_config true } address inet6 }
+    live: inet addr: 10.99.0.60, Mask: 255.255.255.0
+TEST END
+exit 0
+######## new
+Signature in rsrc doesn't match constructor arg. (application/x-vnd.revtest, application/x-vnd.Haiku-Network)
+A. nothing saved, IPv4 set to a static address, Revert
+  opened                             IPv4 shows auto "10.77.0.15" gateway "10.77.0.2", Revert grey
+    live: inet addr: 10.77.0.15, Bcast: 10.77.0.255, Mask: 255.255.255.0, auto-configured
+    live: inet6 addr: --, Bcast: --, Prefix Length: 128
+    live: inet6 addr: fec0::5054:ff:fe12:3456, Bcast: --, Prefix Length: 64, auto-configured
+  loaded: /IPv4Interface
+  loaded: /IPv6Interface
+  applied                            IPv4 shows static "10.77.0.50" gateway "10.77.0.2", Revert active
+    file: interface /dev/net/ipro1000/0 { address inet6 { auto_config true } address inet { address 10.77.0.50 mask 255.255.255.0 gateway 10.77.0.2 } }
+    live: inet addr: 10.77.0.50, Bcast: 10.77.0.255, Mask: 255.255.255.0
+    live: inet6 addr: --, Bcast: --, Prefix Length: 128
+    live: inet6 addr: fec0::5054:ff:fe12:3456, Bcast: --, Prefix Length: 64, auto-configured
+  -- Revert clicked
+  reverted                           IPv4 shows auto "10.77.0.15" gateway "10.77.0.2", Revert grey
+    file: interface /dev/net/ipro1000/0 { address inet6 { auto_config true } address inet { auto_config true } }
+    live: inet addr: 10.77.0.15, Bcast: 10.77.0.255, Mask: 255.255.255.0, auto-configured
+    live: inet6 addr: --, Bcast: --, Prefix Length: 128
+    live: inet6 addr: fec0::5054:ff:fe12:3456, Bcast: --, Prefix Length: 64, auto-configured
+B. IPv4 changed, then IPv6 opened and disabled, Revert
+  opened                             IPv4 shows auto "10.77.0.15" gateway "10.77.0.2", Revert grey
+  changed                            IPv4 shows static "10.77.0.51" gateway "10.77.0.2", Revert active
+  changed                            IPv6 shows disabled "" gateway "", Revert active
+    file: interface /dev/net/ipro1000/0 { address inet { address 10.77.0.51 mask 255.255.255.0 gateway 10.77.0.2 } address inet6 }
+  -- Revert clicked
+  reverted                           IPv4 shows auto "10.77.0.15" gateway "10.77.0.2", Revert grey
+  reverted                           IPv6 shows auto "::" gateway "fe80::2", Revert grey
+    file: interface /dev/net/ipro1000/0 { address inet { auto_config true } address inet6 { auto_config true } }
+    live: inet addr: 10.77.0.15, Bcast: 10.77.0.255, Mask: 255.255.255.0, auto-configured
+    live: inet6 addr: --, Bcast: --, Prefix Length: 128
+    live: inet6 addr: fec0::5054:ff:fe12:3456, Bcast: --, Prefix Length: 64, auto-configured
+C. IPv6 disabled, then IPv4 opened and changed, Revert
+    file: interface /dev/net/ipro1000/0 { address inet { address 10.77.0.52 mask 255.255.255.0 gateway 10.77.0.2 } address inet6 }
+  -- Revert clicked
+  reverted                           IPv4 shows auto "10.77.0.15" gateway "10.77.0.2", Revert grey
+  reverted                           IPv6 shows auto "::" gateway "fe80::2", Revert grey
+    file: interface /dev/net/ipro1000/0 { address inet { auto_config true } address inet6 { auto_config true } }
+    live: inet addr: 10.77.0.15, Bcast: 10.77.0.255, Mask: 255.255.255.0, auto-configured
+    live: inet6 addr: --, Bcast: --, Prefix Length: 128
+    live: inet6 addr: fec0::5054:ff:fe12:3456, Bcast: --, Prefix Length: 64, auto-configured
+D. static address set to automatic, Revert
+  opened                             IPv4 shows static "10.77.0.40" gateway "10.77.0.2", Revert grey
+  changed                            IPv4 shows auto "10.77.0.15" gateway "10.77.0.2", Revert active
+    file: interface /dev/net/ipro1000/0 { address inet { auto_config true } address inet6 { auto_config true } }
+  -- Revert clicked
+  reverted                           IPv4 shows static "10.77.0.40" gateway "10.77.0.2", Revert grey
+    file: interface /dev/net/ipro1000/0 { address inet { address 10.77.0.40 mask 255.255.255.0 gateway 10.77.0.2 } address inet6 { auto_config true } }
+    live: inet addr: 10.77.0.40, Bcast: 10.77.0.255, Mask: 255.255.255.0
+    live: inet6 addr: --, Bcast: --, Prefix Length: 128
+    live: inet6 addr: fec0::5054:ff:fe12:3456, Bcast: --, Prefix Length: 64, auto-configured
+  -- Revert is grey, nothing happens
+E. the MTU is changed in the file while the window is open, then IPv4, Revert
+  opened                             IPv4 shows auto "10.77.0.15" gateway "10.77.0.2", Revert grey
+  mtu saved by someone else          IPv4 shows auto "10.77.0.15" gateway "10.77.0.2", Revert grey
+    file: interface /dev/net/ipro1000/0 { mtu 1400 address inet { address 10.77.0.54 mask 255.255.255.0 gateway 10.77.0.2 } address inet6 { auto_config true } }
+  -- Revert clicked
+  reverted                           IPv4 shows auto "10.77.0.15" gateway "10.77.0.2", Revert grey
+    file: interface /dev/net/ipro1000/0 { mtu 1400 address inet { auto_config true } address inet6 { auto_config true } }
+F. only IPv4 saved, Revert after both changed
+  opened                             IPv4 shows static "10.77.0.40" gateway "10.77.0.2", Revert grey
+    file: interface /dev/net/ipro1000/0 { address inet { address 10.77.0.55 mask 255.255.255.0 gateway 10.77.0.2 } address inet6 }
+  -- Revert clicked
+  reverted                           IPv4 shows static "10.77.0.40" gateway "10.77.0.2", Revert grey
+  reverted                           IPv6 shows auto "::" gateway "fe80::2", Revert grey
+    file: interface /dev/net/ipro1000/0 { address inet { address 10.77.0.40 mask 255.255.255.0 gateway 10.77.0.2 } address inet6 { auto_config true } }
+    live: inet addr: 10.77.0.40, Bcast: 10.77.0.255, Mask: 255.255.255.0
+    live: inet6 addr: --, Bcast: --, Prefix Length: 128
+    live: inet6 addr: fec0::5054:ff:fe12:3456, Bcast: --, Prefix Length: 64, auto-configured
+G. tunnel with only IPv6 saved, IPv4 set to a static address, Revert
+    tun/0	Hardware type: unknown, Address: none
+    	inet addr: --, Mask: --
+    	MTU: 1514, Metric: 0, up link
+    	Receive: 0 packets, 0 errors, 0 bytes, 0 mcasts, 0 dropped
+  opened                             IPv4 shows disabled "" gateway "", Revert grey
+    live: inet addr: --, Mask: --
+  applied                            IPv4 shows static "10.99.0.50" gateway "10.77.0.2", Revert active
+    file: interface tun/0 { address inet6 { auto_config true } address inet { address 10.99.0.50 mask 255.255.255.0 gateway 10.77.0.2 } }
+    live: inet addr: 10.99.0.50, Mask: 255.255.255.0
+  -- Revert clicked
+  reverted                           IPv4 shows disabled "" gateway "", Revert grey
+    file: interface tun/0 { address inet6 { auto_config true } address inet }
+    live: inet addr: --, Mask: 255.0.0.0
+    	MTU: 1514, Metric: 0, up link
+H. tunnel with nothing saved, IPv4 set to a static address, Revert
+  opened                             IPv4 shows auto "" gateway "", Revert grey
+    live: inet addr: --, Mask: --
+  applied                            IPv4 shows static "10.99.0.51" gateway "10.77.0.2", Revert active
+    file: interface tun/0 { address inet6 { auto_config true } address inet { address 10.99.0.51 mask 255.255.255.0 gateway 10.77.0.2 } }
+  -- Revert clicked
+  reverted                           IPv4 shows disabled "" gateway "", Revert grey
+    file: interface tun/0 { address inet6 { auto_config true } address inet }
+    live: inet addr: --, Mask: 255.0.0.0
+I. tunnel with nothing saved and an IPv4 address from ifconfig, only IPv6 disabled, Revert
+    live: inet addr: 10.99.0.60, Mask: 255.255.255.0
+    file: interface tun/0 { address inet6 }
+    live: inet addr: 10.99.0.60, Mask: 255.255.255.0
+  -- Revert clicked
+  reverted                           IPv6 shows auto "" gateway "", Revert grey
+  reverted                           IPv4 shows static "10.99.0.60" gateway "", Revert grey
+    file: interface tun/0 { address inet6 { auto_config true } }
+    live: inet addr: 10.99.0.60, Mask: 255.255.255.0
+TEST END
+exit 0
+APP END

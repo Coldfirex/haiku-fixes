@@ -7,6 +7,7 @@ Not yet submitted: repo root. On hold: `../hold/`.
 
 | Folder | RenkuOS PR | Subject | Notes |
 |---|---|---|---|
+| network-prefs-ifrevert | [2538](https://github.com/RenkuOS/Source/pull/2538) | Network preferences: fix Revert for IPv4 and IPv6 | Revert did nothing without saved settings, could keep the changed address of the other panel, and removed settings like the MTU that were changed meanwhile |
 | network-prefs-revert | [2529](https://github.com/RenkuOS/Source/pull/2529) | Network preferences: keep the settings of services that are turned off | turning a service off and on, or Revert, replaced its port and arguments by the defaults, and invalid hostnames were saved |
 | network-prefs-names | [2479](https://github.com/RenkuOS/Source/pull/2479) | Network preferences: keep copies of names that are freed | the VPN entries had garbled names, and an interface added while the application is open showed no address |
 | network-prefs-dns | [2466](https://github.com/RenkuOS/Source/pull/2466) | Network preferences: check, load and save DNS servers correctly | any text was accepted as a DNS server, IPv6 servers became 0.0.0.0, Revert did nothing, and net_server replaced servers entered by hand |
