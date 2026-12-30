@@ -1,0 +1,47 @@
+bfs 010ee352
+== normal memory
+kernel ad0af6c6
+== whole fill, no signal
+PANIC: rw_lock_read_unlock(): lock 0xffffffff97a4e818 not read-locked
+Welcome to Kernel Debugging Land...
+revision: hrev60072+4281
+Thread 29 "scsi notifier 1" running on CPU 0
+stack trace for thread 29 "scsi notifier 1"
+    kernel stack: 0xffffffff8130b000 to 0xffffffff81310000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8130fbb0 (+  32) ffffffff80172a9b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff8130fc00 (+  80) ffffffff800c0ad0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff8130fc60 (+  96) ffffffff800c2359   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff8130fcc0 (+  96) ffffffff800c26ee   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x6e
+ 4 ffffffff8130fdb0 (+ 240) ffffffff800c2aea   <kernel_x86_64> panic + 0xba
+ 5 ffffffff8130fde0 (+  48) ffffffff800a59a1   <kernel_x86_64> _rw_lock_read_unlock + 0xf1
+ 6 ffffffff8130fe00 (+  32) ffffffff81822029   <bfs> iterative_io_finished_hook(void*, IORequest*, int, bool, unsigned long) + 0x49
+ 7 ffffffff8130fe40 (+  64) ffffffff80114b62   <kernel_x86_64> do_iterative_fd_io_finish(void*, IORequest*, int, bool, unsigned long) + 0x32
+ 8 ffffffff8130fec0 (+ 128) ffffffff800ee050   <kernel_x86_64> IORequest::NotifyFinished() + 0x150
+ 9 ffffffff8130ff40 (+ 128) ffffffff800ee070   <kernel_x86_64> IORequest::NotifyFinished() + 0x170
+10 ffffffff8130ffb0 (+ 112) ffffffff800f2244   <kernel_x86_64> IOSchedulerSimple::_RequestNotifier() + 0xa4
+11 ffffffff8130ffd0 (+  32) ffffffff80097cb7   <kernel_x86_64> common_thread_entry(void*) + 0x37
+12 0000000000000000 (+   0) ffffffff8130ffe0   178:scsi notifier 1_29_kstack@0xffffffff8130b000 + 0x4fe0
+kdebug> r
+--
+PANIC: rw_lock_read_unlock(): lock 0xffffffff8d818418 not read-locked
+Welcome to Kernel Debugging Land...
+revision: hrev60072+4281
+Thread 29 "scsi notifier 1" running on CPU 0
+stack trace for thread 29 "scsi notifier 1"
+    kernel stack: 0xffffffff8130b000 to 0xffffffff81310000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8130fbb0 (+  32) ffffffff80172a9b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff8130fc00 (+  80) ffffffff800c0ad0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff8130fc60 (+  96) ffffffff800c2359   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff8130fcc0 (+  96) ffffffff800c26ee   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x6e
+ 4 ffffffff8130fdb0 (+ 240) ffffffff800c2aea   <kernel_x86_64> panic + 0xba
+ 5 ffffffff8130fde0 (+  48) ffffffff800a59a1   <kernel_x86_64> _rw_lock_read_unlock + 0xf1
+ 6 ffffffff8130fe00 (+  32) ffffffff81822029   <bfs> iterative_io_finished_hook(void*, IORequest*, int, bool, unsigned long) + 0x49
+ 7 ffffffff8130fe40 (+  64) ffffffff80114b62   <kernel_x86_64> do_iterative_fd_io_finish(void*, IORequest*, int, bool, unsigned long) + 0x32
+ 8 ffffffff8130fec0 (+ 128) ffffffff800ee050   <kernel_x86_64> IORequest::NotifyFinished() + 0x150
+ 9 ffffffff8130ff40 (+ 128) ffffffff800ee070   <kernel_x86_64> IORequest::NotifyFinished() + 0x170
+10 ffffffff8130ffb0 (+ 112) ffffffff800f2244   <kernel_x86_64> IOSchedulerSimple::_RequestNotifier() + 0xa4
+11 ffffffff8130ffd0 (+  32) ffffffff80097cb7   <kernel_x86_64> common_thread_entry(void*) + 0x37
+12 0000000000000000 (+   0) ffffffff8130ffe0   178:scsi notifier 1_29_kstack@0xffffffff8130b000 + 0x4fe0
+kdebug> r

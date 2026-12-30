@@ -29,6 +29,7 @@ int main(int argc, char** argv)
 			made++;
 			while (pos < want) {
 				n = 1 + rand() % (long)sizeof(buf);
+				if (pos == 0 && n < 4096) n = 4096;	/* a first part that fits into the inode is lost later: another bug */
 				if (n > want - pos) n = want - pos;
 				for (i = 0; i < n; i++) buf[i] = pat(f, pos + i);
 				errno = 0;

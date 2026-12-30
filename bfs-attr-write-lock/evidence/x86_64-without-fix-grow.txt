@@ -1,0 +1,200 @@
+bfs 010ee352
+== change
+change at 100: wrote 8192 + 10, size 10, read 10, first byte 0x00, changed byte 0x78
+change at 6000: wrote 8192 + 10, size 8192, read 8192, first byte 0x41, changed byte 0x42
+exit 1
+== grow
+PANIC: rw_lock_read_unlock(): lock 0xffffffff8d850c18 not read-locked
+kdebug> rwlock 0xffffffff8d850c18
+rw lock 0xffffffff8d850c18:
+  name:            bfs inode
+  holder:          627
+  count:           0x10000
+  active readers   -1
+  pending readers  0
+  owner count:     0x10001
+  flags:           0x0
+  waiting threads:
+kdebug> rwlock 0xffffffff8d850c18
+rw lock 0xffffffff8d850c18:
+  name:            bfs inode
+  holder:          627
+  count:           0x10000
+  active readers   -1
+  pending readers  0
+  owner count:     0x10001
+  flags:           0x0
+  waiting threads:
+kdebug> thread 627
+THREAD: 0xffffffff8c63a180
+id:                 627 (0x273)
+serial_number:      627
+name:               "attrgrow"
+hash_next:          0x0000000000000000
+team_next:          0x0000000000000000
+priority:           10 (I/O: -1)
+state:              ready
+cpu:                0x0000000000000000 
+cpumask:            0x0
+pinned_to_cpu:      0x0
+sig_pending:        0x0 (blocked: 0x0, before sigsuspend(): 0x0)
+in_kernel:          1
+fault_handler:      0x0000000000000000
+team:               0xffffffff8bcb1e08, "attrgrow"
+  exit.sem:         6012
+  exit.status:      0x0 (No error)
+  exit.waiters:
+kernel_stack_area:  9406
+kernel_stack_base:  0xffffffff88ed9000
+user_stack_area:    24900
+user_stack_base:    0x00007fdb1dc81000
+user_local_storage: 0x00007fdb21c81000
+user_thread:        0x00007fa7d7e52000
+kernel_errno:       0x0 (No error)
+kernel_time:        784
+user_time:          614
+flags:              0x800
+architecture dependant section:
+	rsp: 0xffffffff88edd058
+	syscall_rsp: 0xffffffff88ede000
+	user_rsp: 0x00007fdb21c80c58
+	user_fpu_state at 0xffffffff8c63a500
+scheduler data:
+	priority_penalty:	0
+	additional_penalty:	2 (2)
+	effective_priority:	8
+	time_used:		1323 us (quantum: 2500 us)
+	burst:			0 us (history: 977 us)
+	stolen_time:		0 us
+	quantum_start:		71799777 us
+	needed_load:		39%
+	went_sleep:		71799850
+	went_sleep_active:	14140962
+	core:			0
+kdebug> bt 627
+stack trace for thread 627 "attrgrow"
+    kernel stack: 0xffffffff88ed9000 to 0xffffffff88ede000
+      user stack: 0x00007fdb1dc81000 to 0x00007fdb21c81000
+frame                       caller             <image>:function + offset
+ 0 ffffffff88edd130 (+ 144) ffffffff800ab200   <kernel_x86_64> reschedule(int) + 0x690
+ 1 ffffffff88edd160 (+  48) ffffffff80095116   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff88edd1d0 (+ 112) ffffffff80060a5d   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0xcd
+ 3 ffffffff88edd250 (+ 128) ffffffff800edbec   <kernel_x86_64> IORequest::Wait(unsigned int, long) + 0x6c
+ 4 ffffffff88edd3c0 (+ 368) ffffffff80129788   <kernel_x86_64> vfs_read_pages + 0xc8
+ 5 ffffffff88edd780 (+ 960) ffffffff8005bfc9   <kernel_x86_64> write_to_cache(file_cache_ref*, void*, long, int, unsigned long, unsigned long, bool, vm_page_reservation*, unsigned long) + 0x2c9
+ 6 ffffffff88edd870 (+ 240) ffffffff8005d69b   <kernel_x86_64> do_cache_io(void*, void*, long, unsigned long, unsigned long*, bool) + 0xacb
+ 7 ffffffff88edd8f0 (+ 128) ffffffff8005d869   <kernel_x86_64> cache_io(void*, void*, long, unsigned long, unsigned long*, bool) + 0x49
+ 8 ffffffff88edd940 (+  80) ffffffff81812107   <bfs> Inode::FillGapWithZeros[clone .localalias] (long, long) + 0x67
+ 9 ffffffff88edd9c0 (+ 128) ffffffff81813de3   <bfs> Inode::WriteAt[clone .localalias] (Transaction&, long, unsigned char const*, unsigned long*) + 0x173
+10 ffffffff88eddc80 (+ 704) ffffffff81817db0   <bfs> Inode::WriteAttribute(Transaction&, char const*, int, long, unsigned char const*, unsigned long*, bool*) + 0x6f0
+11 ffffffff88eddca0 (+  32) ffffffff81809a61   <bfs> Attribute::Write(Transaction&, attr_cookie*, long, unsigned char const*, unsigned long*, bool*) + 0x31
+12 ffffffff88eddd80 (+ 224) ffffffff8182307f   <bfs> bfs_write_attr(fs_volume*, fs_vnode*, void*, long, void const*, unsigned long*) + 0xaf
+13 ffffffff88eddde0 (+  96) ffffffff80105d86   <kernel_x86_64> common_user_io(int, long, void*, unsigned long, bool) + 0x146
+14 ffffffff88eddf20 (+ 320) ffffffff80127cd8   <kernel_x86_64> _user_write_attr + 0xa8
+15 ffffffff88eddf30 (+  16) ffffffff80174908   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff88eddf30 (end = 0xffffffff88eddff8)
+ rax 0x89                  rbx 0x3                   rcx 0x4ad177408c
+ rdx 0x52415754            rsi 0x132b50fbcd0         rdi 0x3
+ rbp 0x7fdb21c80c70         r8 0x132b50fe2a1          r9 0x1fff
+ r10 0x1                   r11 0x206                 r12 0x3
+ r13 0x132b50fbd90         r14 0x7fdb21c81648        r15 0x132b50fc2a0
+ rip 0x4ad177408c          rsp 0x7fdb21c80c58     rflags 0x206
+ vector: 0x63, error code: 0x0
+16 00007fdb21c80c70 (+   0) 0000004ad177408c   </boot/system/lib/libroot.so> _kern_write_attr + 0x0c
+17 00007fdb21c80cf0 (+ 128) 00000132b50fba17   </boot/home/at/attrgrow> main + 0xd7
+18 00007fdb21c80d20 (+  48) 00000132b50fb91e   </boot/home/at/attrgrow> _start + 0x3e
+19 00007fdb21c80d50 (+  48) 000000d56b17ef45   </boot/system/runtime_loader> runtime_loader + 0x115
+20 0000000000000000 (+   0) 00007fffffdc1258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 627
+stack trace for thread 627 "attrgrow"
+    kernel stack: 0xffffffff88ed9000 to 0xffffffff88ede000
+      user stack: 0x00007fdb1dc81000 to 0x00007fdb21c81000
+frame                       caller             <image>:function + offset
+ 0 ffffffff88edd130 (+ 144) ffffffff800ab200   <kernel_x86_64> reschedule(int) + 0x690
+ 1 ffffffff88edd160 (+  48) ffffffff80095116   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff88edd1d0 (+ 112) ffffffff80060a5d   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0xcd
+ 3 ffffffff88edd250 (+ 128) ffffffff800edbec   <kernel_x86_64> IORequest::Wait(unsigned int, long) + 0x6c
+ 4 ffffffff88edd3c0 (+ 368) ffffffff80129788   <kernel_x86_64> vfs_read_pages + 0xc8
+ 5 ffffffff88edd780 (+ 960) ffffffff8005bfc9   <kernel_x86_64> write_to_cache(file_cache_ref*, void*, long, int, unsigned long, unsigned long, bool, vm_page_reservation*, unsigned long) + 0x2c9
+ 6 ffffffff88edd870 (+ 240) ffffffff8005d69b   <kernel_x86_64> do_cache_io(void*, void*, long, unsigned long, unsigned long*, bool) + 0xacb
+ 7 ffffffff88edd8f0 (+ 128) ffffffff8005d869   <kernel_x86_64> cache_io(void*, void*, long, unsigned long, unsigned long*, bool) + 0x49
+ 8 ffffffff88edd940 (+  80) ffffffff81812107   <bfs> Inode::FillGapWithZeros[clone .localalias] (long, long) + 0x67
+ 9 ffffffff88edd9c0 (+ 128) ffffffff81813de3   <bfs> Inode::WriteAt[clone .localalias] (Transaction&, long, unsigned char const*, unsigned long*) + 0x173
+10 ffffffff88eddc80 (+ 704) ffffffff81817db0   <bfs> Inode::WriteAttribute(Transaction&, char const*, int, long, unsigned char const*, unsigned long*, bool*) + 0x6f0
+11 ffffffff88eddca0 (+  32) ffffffff81809a61   <bfs> Attribute::Write(Transaction&, attr_cookie*, long, unsigned char const*, unsigned long*, bool*) + 0x31
+12 ffffffff88eddd80 (+ 224) ffffffff8182307f   <bfs> bfs_write_attr(fs_volume*, fs_vnode*, void*, long, void const*, unsigned long*) + 0xaf
+13 ffffffff88eddde0 (+  96) ffffffff80105d86   <kernel_x86_64> common_user_io(int, long, void*, unsigned long, bool) + 0x146
+14 ffffffff88eddf20 (+ 320) ffffffff80127cd8   <kernel_x86_64> _user_write_attr + 0xa8
+15 ffffffff88eddf30 (+  16) ffffffff80174908   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff88eddf30 (end = 0xffffffff88eddff8)
+ rax 0x89                  rbx 0x3                   rcx 0x4ad177408c
+ rdx 0x52415754            rsi 0x132b50fbcd0         rdi 0x3
+ rbp 0x7fdb21c80c70         r8 0x132b50fe2a1          r9 0x1fff
+ r10 0x1                   r11 0x206                 r12 0x3
+ r13 0x132b50fbd90         r14 0x7fdb21c81648        r15 0x132b50fc2a0
+ rip 0x4ad177408c          rsp 0x7fdb21c80c58     rflags 0x206
+ vector: 0x63, error code: 0x0
+16 00007fdb21c80c70 (+   0) 0000004ad177408c   </boot/system/lib/libroot.so> _kern_write_attr + 0x0c
+17 00007fdb21c80cf0 (+ 128) 00000132b50fba17   </boot/home/at/attrgrow> main + 0xd7
+18 00007fdb21c80d20 (+  48) 00000132b50fb91e   </boot/home/at/attrgrow> _start + 0x3e
+19 00007fdb21c80d50 (+  48) 000000d56b17ef45   </boot/system/runtime_loader> runtime_loader + 0x115
+20 0000000000000000 (+   0) 00007fffffdc1258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 627
+stack trace for thread 627 "attrgrow"
+    kernel stack: 0xffffffff88ed9000 to 0xffffffff88ede000
+      user stack: 0x00007fdb1dc81000 to 0x00007fdb21c81000
+frame                       caller             <image>:function + offset
+ 0 ffffffff88edd130 (+ 144) ffffffff800ab200   <kernel_x86_64> reschedule(int) + 0x690
+ 1 ffffffff88edd160 (+  48) ffffffff80095116   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff88edd1d0 (+ 112) ffffffff80060a5d   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0xcd
+ 3 ffffffff88edd250 (+ 128) ffffffff800edbec   <kernel_x86_64> IORequest::Wait(unsigned int, long) + 0x6c
+ 4 ffffffff88edd3c0 (+ 368) ffffffff80129788   <kernel_x86_64> vfs_read_pages + 0xc8
+ 5 ffffffff88edd780 (+ 960) ffffffff8005bfc9   <kernel_x86_64> write_to_cache(file_cache_ref*, void*, long, int, unsigned long, unsigned long, bool, vm_page_reservation*, unsigned long) + 0x2c9
+ 6 ffffffff88edd870 (+ 240) ffffffff8005d69b   <kernel_x86_64> do_cache_io(void*, void*, long, unsigned long, unsigned long*, bool) + 0xacb
+ 7 ffffffff88edd8f0 (+ 128) ffffffff8005d869   <kernel_x86_64> cache_io(void*, void*, long, unsigned long, unsigned long*, bool) + 0x49
+ 8 ffffffff88edd940 (+  80) ffffffff81812107   <bfs> Inode::FillGapWithZeros[clone .localalias] (long, long) + 0x67
+ 9 ffffffff88edd9c0 (+ 128) ffffffff81813de3   <bfs> Inode::WriteAt[clone .localalias] (Transaction&, long, unsigned char const*, unsigned long*) + 0x173
+10 ffffffff88eddc80 (+ 704) ffffffff81817db0   <bfs> Inode::WriteAttribute(Transaction&, char const*, int, long, unsigned char const*, unsigned long*, bool*) + 0x6f0
+11 ffffffff88eddca0 (+  32) ffffffff81809a61   <bfs> Attribute::Write(Transaction&, attr_cookie*, long, unsigned char const*, unsigned long*, bool*) + 0x31
+12 ffffffff88eddd80 (+ 224) ffffffff8182307f   <bfs> bfs_write_attr(fs_volume*, fs_vnode*, void*, long, void const*, unsigned long*) + 0xaf
+13 ffffffff88eddde0 (+  96) ffffffff80105d86   <kernel_x86_64> common_user_io(int, long, void*, unsigned long, bool) + 0x146
+14 ffffffff88eddf20 (+ 320) ffffffff80127cd8   <kernel_x86_64> _user_write_attr + 0xa8
+15 ffffffff88eddf30 (+  16) ffffffff80174908   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff88eddf30 (end = 0xffffffff88eddff8)
+ rax 0x89                  rbx 0x3                   rcx 0x4ad177408c
+ rdx 0x52415754            rsi 0x132b50fbcd0         rdi 0x3
+ rbp 0x7fdb21c80c70         r8 0x132b50fe2a1          r9 0x1fff
+ r10 0x1                   r11 0x206                 r12 0x3
+ r13 0x132b50fbd90         r14 0x7fdb21c81648        r15 0x132b50fc2a0
+ rip 0x4ad177408c          rsp 0x7fdb21c80c58     rflags 0x206
+ vector: 0x63, error code: 0x0
+16 00007fdb21c80c70 (+   0) 0000004ad177408c   </boot/system/lib/libroot.so> _kern_write_attr + 0x0c
+17 00007fdb21c80cf0 (+ 128) 00000132b50fba17   </boot/home/at/attrgrow> main + 0xd7
+18 00007fdb21c80d20 (+  48) 00000132b50fb91e   </boot/home/at/attrgrow> _start + 0x3e
+19 00007fdb21c80d50 (+  48) 000000d56b17ef45   </boot/system/runtime_loader> runtime_loader + 0x115
+20 0000000000000000 (+   0) 00007fffffdc1258   <commpage> commpage_thread_exit + 0x00
+kdebug> bt
+stack trace for thread 29 "scsi notifier 1"
+    kernel stack: 0xffffffff8130b000 to 0xffffffff81310000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8130f930 (+  32) ffffffff800c3b89   <kernel_x86_64> invoke_command_trampoline(void*) + 0x19
+ 1 ffffffff8130f950 (+  32) ffffffff80172a9b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 2 ffffffff8130f9a0 (+  80) ffffffff800c0ad0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 3 ffffffff8130fa00 (+  96) ffffffff800c3de8   <kernel_x86_64> invoke_debugger_command + 0xf8
+ 4 ffffffff8130fa40 (+  64) ffffffff800c3f96   <kernel_x86_64> invoke_pipe_segment(debugger_command_pipe*, int, char*) + 0x116
+ 5 ffffffff8130fa90 (+  80) ffffffff800c40bc   <kernel_x86_64> invoke_debugger_command_pipe + 0x9c
+ 6 ffffffff8130fad0 (+  64) ffffffff800c6326   <kernel_x86_64> ExpressionParser::_ParseCommandPipe(int&) + 0x1e6
+ 7 ffffffff8130fb10 (+  64) ffffffff800c788d   <kernel_x86_64> ExpressionParser::EvaluateCommand(char const*, int&) + 0x43d
+ 8 ffffffff8130fc00 (+ 240) ffffffff800c7ebf   <kernel_x86_64> evaluate_debug_command + 0x12f
+ 9 ffffffff8130fc60 (+  96) ffffffff800c2408   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x278
+10 ffffffff8130fcc0 (+  96) ffffffff800c26ee   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x6e
+11 ffffffff8130fdb0 (+ 240) ffffffff800c2aea   <kernel_x86_64> panic + 0xba
+12 ffffffff8130fde0 (+  48) ffffffff800a59a1   <kernel_x86_64> _rw_lock_read_unlock + 0xf1
+13 ffffffff8130fe00 (+  32) ffffffff81822029   <bfs> iterative_io_finished_hook(void*, IORequest*, int, bool, unsigned long) + 0x49
+14 ffffffff8130fe40 (+  64) ffffffff80114b62   <kernel_x86_64> do_iterative_fd_io_finish(void*, IORequest*, int, bool, unsigned long) + 0x32
+15 ffffffff8130fec0 (+ 128) ffffffff800ee050   <kernel_x86_64> IORequest::NotifyFinished() + 0x150
+16 ffffffff8130ff40 (+ 128) ffffffff800ee070   <kernel_x86_64> IORequest::NotifyFinished() + 0x170
+17 ffffffff8130ffb0 (+ 112) ffffffff800f2244   <kernel_x86_64> IOSchedulerSimple::_RequestNotifier() + 0xa4
+18 ffffffff8130ffd0 (+  32) ffffffff80097cb7   <kernel_x86_64> common_thread_entry(void*) + 0x37
+19 0000000000000000 (+   0) ffffffff8130ffe0   178:scsi notifier 1_29_kstack@0xffffffff8130b000 + 0x4fe0
+kdebug> 

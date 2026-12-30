@@ -1,0 +1,48 @@
+bfs 8a599272
+== normal memory
+/boot/home/at/attr.sh: line 4: /boot/system/kernel_x86_64: No such file or directory
+kernel 
+== whole fill, no signal
+PANIC: rw_lock_read_unlock(): lock 0xdfc0b904 not read-locked
+Welcome to Kernel Debugging Land...
+revision: hrev60072+4281
+Thread 54 "scsi notifier 2" running on CPU 0
+stack trace for thread 54 "scsi notifier 2"
+    kernel stack: 0x81eab000 to 0x81eaf000
+frame               caller     <image>:function + offset
+ 0 81eaecc8 (+  32) 8017b0ff   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 81eaecd4 (+  12) 80168132   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 81eaed04 (+  48) 800b8370   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 81eaed54 (+  80) 800b9947   <kernel_x86> kernel_debugger_loop(char const*: [34m0x0[0m [31m"<NULL>"[0m, char const*: [34m0x801fe7c0[0m [36m"§ÌÍÅ|û}Å"[0m, char*: [34m0x81eaeda4[0m, int32: [34m-2146722410[0m) + 0x1a7
+ 4 81eaeda4 (+  80) 800b9c8f   <kernel_x86> kernel_debugger_internal(char const*: [34m0x0[0m [31m"<NULL>"[0m, char const*: [34m0xdfcbcffc[0m [36m""[0m, char*: [34m0x81eaedc4[0m, int32: [34m-2146721792[0m) + 0x5f
+ 5 81eaedc4 (+  32) 800ba014   <kernel_x86> panic + 0x34
+ 6 81eaedf4 (+  48) 8009de45   <kernel_x86> _rw_lock_read_unlock + 0xc5
+ 7 81eaee14 (+  32) 817be4bc   <bfs> iterative_io_finished_hook(void*: [34m0xdfc0b8f8[0m, IORequest*: [34m0x81ac6430[0m, int32: [34m0[0m, [34mfalse[0m, uint32: [34m0x1000[0m ([34m4096[0m)) + 0x4c
+ 8 81eaee64 (+  80) 8010baa1   <kernel_x86> do_iterative_fd_io_finish(void*: [34m0xdfe0ac80[0m, IORequest*: [34m0x81ac6430[0m, int32: [34m0[0m, [34mfalse[0m, int64: [34m4096[0m) + 0x41
+ 9 81eaeee4 (+ 128) 800e5448   <kernel_x86> IORequest<[32m0x81ac6430[0m>::NotifyFinished() + 0x128
+10 81eaef64 (+ 128) 800e5473   <kernel_x86> IORequest<[32m0x820b9300[0m>::NotifyFinished() + 0x153
+11 81eaefc4 (+  96) 800e978c   <kernel_x86> IOSchedulerSimple<[32m0x82082300[0m>::_RequestNotifier() + 0x7c
+12 81eaefe4 (+  32) 80090096   <kernel_x86> common_thread_entry(void*: [34m0x81eaeff0[0m) + 0x36
+kdebug> 
+--
+PANIC: rw_lock_read_unlock(): lock 0xdfba5ab4 not read-locked
+Welcome to Kernel Debugging Land...
+revision: hrev60072+4281
+Thread 54 "scsi notifier 2" running on CPU 0
+stack trace for thread 54 "scsi notifier 2"
+    kernel stack: 0x81eab000 to 0x81eaf000
+frame               caller     <image>:function + offset
+ 0 81eaecc8 (+  32) 8017b0ff   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 81eaecd4 (+  12) 80168132   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 81eaed04 (+  48) 800b8370   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 81eaed54 (+  80) 800b9947   <kernel_x86> kernel_debugger_loop(char const*: [34m0x0[0m [31m"<NULL>"[0m, char const*: [34m0x801fe7c0[0m [36m"§ÌÍÅ‘k‡Å"[0m, char*: [34m0x81eaeda4[0m, int32: [34m-2146722410[0m) + 0x1a7
+ 4 81eaeda4 (+  80) 800b9c8f   <kernel_x86> kernel_debugger_internal(char const*: [34m0x0[0m [31m"<NULL>"[0m, char const*: [34m0xdfc3e1fc[0m [36m""[0m, char*: [34m0x81eaedc4[0m, int32: [34m-2146721792[0m) + 0x5f
+ 5 81eaedc4 (+  32) 800ba014   <kernel_x86> panic + 0x34
+ 6 81eaedf4 (+  48) 8009de45   <kernel_x86> _rw_lock_read_unlock + 0xc5
+ 7 81eaee14 (+  32) 817be4bc   <bfs> iterative_io_finished_hook(void*: [34m0xdfba5aa8[0m, IORequest*: [34m0x8128f650[0m, int32: [34m0[0m, [34mfalse[0m, uint32: [34m0x20000[0m ([34m131072[0m)) + 0x4c
+ 8 81eaee64 (+  80) 8010baa1   <kernel_x86> do_iterative_fd_io_finish(void*: [34m0xdfd091e0[0m, IORequest*: [34m0x8128f650[0m, int32: [34m0[0m, [34mfalse[0m, int64: [34m131072[0m) + 0x41
+ 9 81eaeee4 (+ 128) 800e5448   <kernel_x86> IORequest<[32m0x8128f650[0m>::NotifyFinished() + 0x128
+10 81eaef64 (+ 128) 800e5473   <kernel_x86> IORequest<[32m0x820ba200[0m>::NotifyFinished() + 0x153
+11 81eaefc4 (+  96) 800e978c   <kernel_x86> IOSchedulerSimple<[32m0x82082300[0m>::_RequestNotifier() + 0x7c
+12 81eaefe4 (+  32) 80090096   <kernel_x86> common_thread_entry(void*: [34m0x81eaeff0[0m) + 0x36
+kdebug> 

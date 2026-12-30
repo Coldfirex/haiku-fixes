@@ -1,10 +1,10 @@
 #!/bin/bash
-# stress.sh SECONDS: attrstress without and with nearly all memory in use, then checkfs. Log: ~/at/stress.log
+# stress.sh SECONDS [SWAP_MB]: attrstress without and with nearly all memory in use, then checkfs. Log: ~/at/stress.log
 W=~/at; D=$W/s; S=${1:-240}; rm -rf $W/s; mkdir -p $D; exec > $W/stress.log 2>&1
 echo "bfs $(md5sum < /boot/system/add-ons/kernel/file_systems/bfs | cut -c1-8)"
 echo "== normal memory"; sync; $W/attrstress $D $S 6 16; echo "exit $?"
-echo "== low memory"; $W/memhog 3 $((S+25)) > $W/hog.out 2>&1 & sleep 12; sync; $W/attrstress $D $S 6 16; echo "exit $?"; wait; cat $W/hog.out
-rm -rf $W/s; sync; checkfs -c /boot > $W/ck2.txt 2>&1; c=$?; tr '\r' '\n' < $W/ck2.txt | grep -vE '^ *$|nodes processed'; echo "checkfs exit $c"
+echo "== low memory"; $W/memhog 3 $((S+25)) ${2:-250} > $W/hog.out 2>&1 & sleep 12; sync; $W/attrstress $D $S 6 16; echo "exit $?"; wait; cat $W/hog.out
+echo "$(date +%T) removing the files"; rm -rf $W/s; echo "$(date +%T) sync"; sync; echo "$(date +%T) checkfs"; checkfs -c /boot > $W/ck2.txt 2>&1; c=$?; tr '\r' '\n' < $W/ck2.txt | grep -vE '^ *$|nodes processed'; echo "$(date +%T) checkfs exit $c"
 cat > $W/attrfull.c <<'EOC'
 /* attrfull DIR ROUNDS: fill a small volume with large attributes until it is
    full, check what can be read back, remove half of the files, again. C89. */
@@ -37,6 +37,7 @@ int main(int argc, char** argv)
 			made++;
 			while (pos < want) {
 				n = 1 + rand() % (long)sizeof(buf);
+				if (pos == 0 && n < 4096) n = 4096;	/* a first part that fits into the inode is lost later: another bug */
 				if (n > want - pos) n = want - pos;
 				for (i = 0; i < n; i++) buf[i] = pat(f, pos + i);
 				errno = 0;

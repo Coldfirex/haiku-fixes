@@ -1,16 +1,16 @@
-Draft. Still to do: tests with the fix on x86_64, x86_gcc2h and real hardware.
+Draft. Still to do: x86_gcc2h with low memory and a full volume, and real hardware.
 
 ## What
 
-Writing a large new attribute on BFS can crash the kernel when memory is short: `PANIC: rw_lock_read_unlock(): lock ... not read-locked`. This lets the inode go while its data is written, so it can't happen anymore.
+Writing an attribute on BFS can crash the kernel: `PANIC: rw_lock_read_unlock(): lock ... not read-locked`. This lets the inode go while its data is written, so it can't happen anymore.
 
-It happens on hrev60072+4281 too. Growing one attribute to 4000 MiB on a VM with 4 GiB of memory is enough.
+Two calls are enough on hrev60072+4281, with plenty of free memory: `fs_write_attr()` of 100 bytes at position 0, and then of 8092 bytes at position 100. A large new attribute (4000 MiB on a VM with 4 GiB of memory) does it as well.
 
 ## Why
 
 A new attribute's inode stays write locked by the transaction that creates it. `Inode::WriteAt()` released only its own lock before it wrote the data, so the data was written with the inode still locked by the same thread.
 
-When memory is short, the file cache lets that thread write modified pages back itself. `bfs_io()` then takes the inode's read lock, which only nests in the write lock the thread already holds. The disk driver's thread finishes the request and unlocks a read lock that doesn't exist, and the kernel panics.
+The write can need I/O of its own. When it changes only a part of a page, that page is read first, as in the example above: the second write moves the attribute out of the inode and into a new one. When memory is short, the file cache also lets the thread write modified pages back itself. Either way, `bfs_io()` takes the inode's read lock, which only nests in the write lock the thread already holds. The disk driver's thread finishes the request and unlocks a read lock that doesn't exist, and the kernel panics.
 
 `WriteAt()` now gives up the transaction's lock while the data is written, and takes it again before it changes the inode. `write_stat()` already does the same when it zeroes the new part of a file. The transaction itself keeps other threads from changing the inode meanwhile. New long symbolic links take the same path. The data of regular files is not affected: it is written outside of a transaction.
 
@@ -22,6 +22,23 @@ Revert the commit. It changes no on-disk format, setting or public API, so there
 
 ## How this was tested
 
-The panic was seen on x86_64 with hrev60072+4281, and on x86_64 and x86_gcc2h with #2434, always with a 4000 MiB attribute.
+On hrev60072+4281, with only the bfs add-on replaced by one with this change. The checksums of the loaded kernel and add-on were compared before each run.
+
+| | Without this change | With this change |
+|---|---|---|
+| x86_64 VM, attribute written in two parts, 8 KiB | panic | no panic |
+| x86_64 VM, 4000 MiB attribute: written whole, and stopped by Ctrl-C, SIGTERM and `kill -9` | panic | no panic, `checkfs -c` clean |
+| x86_64 VM, 6 programs writing attributes and reading them back, with normal memory and with 0 MB free | panic | no panic, no wrong data, `checkfs -c` clean |
+| x86_64 VM, small volume filled with attributes 20 times | not run | no panic, `checkfs -c` clean, 8 files with wrong data (see below) |
+| x86_gcc2h VM, 4000 MiB attribute, as above | panic | no panic, `checkfs -c` clean |
+| x86_gcc2h VM, 6 programs, 2 GB free or more | panic | no panic, no wrong data, `checkfs -c` clean |
+
+"Clean" means no missing blocks and no blocks used twice. Both VMs had blocks before that no file owns, and their number didn't change on x86_gcc2h; on x86_64 it was the same after both runs with the change.
+
+The [tests and their output](https://github.com/Coldfirex/haiku-fixes/tree/main/bfs-attr-write-lock/evidence) are in haiku-fixes.
+
+## Another bug this uncovers
+
+Without this change, the second write in the example panics. With it, the write succeeds, but the first 100 bytes of the attribute read as zeros: `WriteAttribute()` removes the small attribute from the inode without copying what it held. That is most likely what the 8 files with wrong data are; the test is being repeated without such small first writes. In the same way, a small write into an existing larger attribute, 10 bytes at position 100 of 8192, leaves an attribute of only 10 bytes; that happens without this change, too. This change doesn't touch that code. air/OS has fixed the first case.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

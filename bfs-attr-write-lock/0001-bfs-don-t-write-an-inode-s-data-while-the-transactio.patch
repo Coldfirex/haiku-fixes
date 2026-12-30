@@ -1,4 +1,4 @@
-From c57ee3005e94e74b81319d9d741f7e6a31265ba6 Mon Sep 17 00:00:00 2001
+From 3a14e0c2cfb80e632986caf0c1d3a436032cadf9 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Tue, 29 Dec 2026 18:50:56 -0600
 Subject: [PATCH] bfs: don't write an inode's data while the transaction has it
@@ -9,13 +9,16 @@ the transaction ends. Inode::WriteAt() releases only its own lock before it
 writes the data, so the data of a new attribute was written with the inode
 still locked by the writing thread.
 
-When memory is low, the file cache lets the same thread write back modified
-pages of this file. bfs_io() then takes the inode's read lock, which only
-nests in the write lock the thread already has. The request is finished in
-another thread, usually the disk driver's, which unlocks the read lock it
-believes to own, and the kernel panics in _rw_lock_read_unlock().
-Writing an attribute of 4000 MiB on a machine with 4 GiB of memory is
-enough.
+Such a write can need I/O of its own: it reads a page it writes only a
+part of, and writes back modified pages when memory is low. bfs_io() then
+takes the inode's read lock, which only nests in the write lock the thread
+already has. The request is finished in another thread, usually the disk
+driver's, which unlocks the read lock it believes to own, and the kernel
+panics in _rw_lock_read_unlock().
+
+Two writes are enough for that: 100 bytes at 0, and 8092 bytes at 100. The
+second one moves the attribute out of the inode and into a new one, and has
+to read its first page.
 
 Release the transaction's lock while the data is written, as write_stat()
 already does when it zeroes the new part of a file. This also keeps the page
@@ -31,7 +34,7 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  1 file changed, 19 insertions(+), 5 deletions(-)
 
 diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
-index 9c60e5cc91..5f09efbce4 100644
+index 9c60e5cc91..6b65b27391 100644
 --- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
 +++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
 @@ -560,11 +560,11 @@ Inode::SetFileCache(void* cache)
@@ -56,11 +59,11 @@ index 9c60e5cc91..5f09efbce4 100644
  		writeLocker.Unlock();
  
 +	// An inode that was created in this transaction is still locked by it, and
-+	// must not be while its data is written: when memory is low, this thread
-+	// writes pages back itself, and bfs_io() hands its read lock over to the
-+	// thread that finishes the I/O, which cannot be done with a read lock that
-+	// is nested in our write lock. As the transaction is started, no other
-+	// thread can have set the flag.
++	// must not be while its data is written: this thread may have to read a
++	// page it writes only a part of, or write pages back when memory is low.
++	// bfs_io() hands its read lock over to the thread that finishes the I/O,
++	// which cannot be done with a read lock that is nested in our write lock.
++	// As the transaction is started, no other thread can have set the flag.
 +	const bool lockedInTransaction = transaction.IsStarted()
 +		&& (Flags() & INODE_IN_TRANSACTION) != 0;
 +	if (lockedInTransaction)
