@@ -1,0 +1,84 @@
+From c57ee3005e94e74b81319d9d741f7e6a31265ba6 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 29 Dec 2026 18:50:56 -0600
+Subject: [PATCH] bfs: don't write an inode's data while the transaction has it
+ locked
+
+An inode that is created in a transaction stays write locked by it until
+the transaction ends. Inode::WriteAt() releases only its own lock before it
+writes the data, so the data of a new attribute was written with the inode
+still locked by the writing thread.
+
+When memory is low, the file cache lets the same thread write back modified
+pages of this file. bfs_io() then takes the inode's read lock, which only
+nests in the write lock the thread already has. The request is finished in
+another thread, usually the disk driver's, which unlocks the read lock it
+believes to own, and the kernel panics in _rw_lock_read_unlock().
+Writing an attribute of 4000 MiB on a machine with 4 GiB of memory is
+enough.
+
+Release the transaction's lock while the data is written, as write_stat()
+already does when it zeroes the new part of a file. This also keeps the page
+writer from waiting for this inode for the whole write.
+
+air/OS found the same panic and keeps bfs_io() from using asynchronous I/O
+in this case (their commit aaa0b23f2d25).
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/file_systems/bfs/Inode.cpp | 24 +++++++++++++++----
+ 1 file changed, 19 insertions(+), 5 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index 9c60e5cc91..5f09efbce4 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -560,11 +560,11 @@ Inode::SetFileCache(void* cache)
+ 	// have write locked inodes with modified pages: the file the attribute
+ 	// belongs to (when its attribute directory is created, or by a rename
+ 	// that moves an attribute out of the small_data section), a file the
+-	// rename replaces, and the attribute itself when it is new. The page
+-	// writer needs the read lock of an inode to write its pages (see
+-	// bfs_io()), so the write must not wait for it to get the device under
+-	// its modified page quota. A regular file's data is written before its
+-	// inode is locked in the transaction (see WriteAt()).
++	// rename replaces. The page writer needs the read lock of an inode to
++	// write its pages (see bfs_io()), so the write must not wait for it to
++	// get the device under its modified page quota. A regular file's data is
++	// written before its inode is locked in the transaction, and the inode
++	// that is written is never locked by it meanwhile (see WriteAt()).
+ 	if (cache != NULL && IsAttribute())
+ 		file_cache_set_write_throttled(cache, false);
+ }
+@@ -1843,6 +1843,17 @@ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
+ 	} else
+ 		writeLocker.Unlock();
+ 
++	// An inode that was created in this transaction is still locked by it, and
++	// must not be while its data is written: when memory is low, this thread
++	// writes pages back itself, and bfs_io() hands its read lock over to the
++	// thread that finishes the I/O, which cannot be done with a read lock that
++	// is nested in our write lock. As the transaction is started, no other
++	// thread can have set the flag.
++	const bool lockedInTransaction = transaction.IsStarted()
++		&& (Flags() & INODE_IN_TRANSACTION) != 0;
++	if (lockedInTransaction)
++		rw_lock_write_unlock(&fLock);
++
+ 	if (status == B_OK) {
+ 		if (oldSize < pos && gapLockedExclusively)
+ 			status = FillGapWithZeros(oldSize, pos);
+@@ -1853,6 +1864,9 @@ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
+ 			status = file_cache_write(FileCache(), NULL, pos, buffer, _length);
+ 	}
+ 
++	if (lockedInTransaction)
++		rw_lock_write_lock(&fLock);
++
+ 	// A growing write that did not get all its data into the file must not
+ 	// keep the new size: the part it did not write would read what its new
+ 	// blocks held before, data of deleted files, for example. Take the size
+-- 
+2.56.1.windows.2
+

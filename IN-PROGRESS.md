@@ -140,7 +140,7 @@ t387 (VM 110 x86_64, kernel 45e9a7a4, bfs.st 8a041046 = #2049 v3.2 + #2090): A1 
 cross-linked as on main -- the output takes the victim's on-disk-free blocks DURING the pass and keeps them (known
 limit of writing to a volume being repaired, not fixable here). Next: 32-bit stack (VM 109), laptop v3.2 + stack.
 
-## BFS: kernel panic when a large new attribute is written while memory is low (CLAIMED by perf-scaling (4b00da) 2026-12-29, branch bfs-attr-write-lock)
+## BFS: kernel panic when a large new attribute is written while memory is low (CLAIMED by perf-scaling (4b00da) 2026-12-29, branch bfs-attr-write-lock, draft PR #2458)
 Stock hrev60072+4281, x86_64 and x86_gcc2h, on the first try with a 4000 MiB attribute: the disk interrupt thread panics in _rw_lock_read_unlock() (iterative_io_finished_hook). By reading: a new attribute stays write locked in the transaction, and the same thread writes its pages back when memory is low. air/OS has a guard for it (aaa0b23f2d25); Haiku and R5OS have no fix. Fix here: Inode::WriteAt() gives the lock up around the data write, like write_stat().
 
 ## BFS: used-blocks count drifts after aborted transactions
