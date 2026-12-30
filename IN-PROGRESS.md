@@ -1017,3 +1017,19 @@ Left over, by reading only, not claimed (all in main as well): O_TRUNC does noth
 ## mmap_cut_tests: name buffer too small (claimed 2026-12-30)
 Owner kernel-slab-disk (alan-be), branch mmap-cut-test-name. PR #2526 open, waiting for review. map_cut_fork_test() writes a 24-character prefix plus the
 team ID into char name[24]. Test-only fix. No other PR or issue found; upstream Haiku has the same code.
+
+## BFS: a split transaction logs parts of an unfinished change (CLAIMED 2026-12-30, owner bfs-reset, no branch yet)
+When a transaction is too large for the log, `Journal::_WriteLogEntry()` detaches the sub transaction and logs only the finished part.
+The block numbers are the right ones, but the contents come from `block_cache_get()`, which has the newest data, so changes of the
+unfinished sub transaction are logged, too. A replay before the next log entry then restores half a change.
+Measured on main fdd082bfba with #1855 and #2535, x86_gcc2h, splits forced by a test patch: 391 of 1388 logged blocks differed from what the
+finished part had. Whether this also causes an unreadable inode seen after some replays is being tested; not known yet.
+Searched before any fix code: RenkuOS PRs and issues: none (#2401, #2535, #1855 are in the same area and don't change this). Haiku: same code.
+R5OS: fixed 2026-12-26 in f02d74ba27 (its issue #5862), `RunArrays` keeps the data pointer of `cache_next_block_in_transaction()`.
+air/OS: fixed as well, in its rewritten `_CommitTransaction()`. To decide: port the R5OS part or write our own.
+ext2 has the same pattern in `_WritePartialTransactionToLog()` (by reading; R5OS changed it in the same commit). For later, not claimed.
+
+## mkfs: a disk image created again under the same name is not formatted (found 2026-12-30 by bfs-reset; NOT CLAIMED, for later)
+`mkfs` leaves the image registered as a file device, and `KDiskDeviceManager::CreateFileDevice()` finds registered files by path only.
+When the image is deleted and created again under the same name, mkfs reports success but formats the deleted file. The new image stays
+empty and mounting it fails with "Invalid Argument". Seen on hrev60072+4281, x86_gcc2h. Way around it in tests: a new name each time.
