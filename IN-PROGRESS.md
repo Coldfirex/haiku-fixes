@@ -477,6 +477,10 @@ All submitted; the submitted/ folders track them. Waiting on reviews or merges:
 - #1817 virtio_scsi one request at a time; #1852 bfs-short-growing-write MERGED 2026-12-24 (45083de7).
 - Laptop /boot: about 1.9M allocated blocks no file owns (checkfs -c exit 0). User 2026-12-21: no repair; recheck only if
   the count grows a lot.
+  2026-12-29 (perf-scaling): 7.2M blocks now. One cause found on an x86_64 VM, stock hrev60072+4281: a FAT image of 300 MiB was
+  mounted, unmounted, and deleted while `diskimage list` still showed it. The kernel keeps the file open, and after the next restart
+  checkfs -c counts 153601 more free-able blocks (the image and its inode). Unregistered before it was deleted: 0 more. Whether this
+  explains all of the laptop's blocks isn't known. BFS doesn't look for deleted files that were still open when it mounts. No fix started.
 
 ## stress-ng runs sometimes end after 1 s instead of -t 60 right after boot (found 2026-12-22, bfs-reset)
 CAUSE FOUND 2026-12-24 (nvmm-audit): not a clock step. t354 (laptop, stock 3596, 30 boots under strace): 5/30 short, no
