@@ -55,6 +55,26 @@ nothing in it adds or removes a device later.
   numbers 6 to 62 and memory windows for this port.
 - Related, merged: #1043 (xhci with a controller that left the bus), #1013 and #1021 (bridge bus
   numbers and windows).
+- Plan for later (user decision 2026-12-30: port the PCI and network parts from air/OS, leave its USB4
+  driver out; not started, not claimed). air/OS is airos-works/haiku, author jmgasper, MIT license:
+  - e029b90633 (2026-11-04): only the pci bus manager parts and headers/private/drivers/pci_hotplug.h.
+    The rest of that commit is the USB4 driver.
+  - c12e6f6975 (2026-11-04): only pci_hotplug.cpp (prefetchable bridge windows kept apart).
+  - e6cc474e67 (2026-12-16): a thread that watches the hot-plug ports, for machines where the firmware
+    runs Thunderbolt; freebsd_network lets removed cards go and attaches new ones; devfs/legacy_drivers.
+  - 3bebb2cb08 (2026-12-17): bridge windows are given back after a removal, faster return of a card.
+  Tested by its author with an e1000e in QEMU (q35) and a ThinkPad X12 with a Thunderbolt dock.
+- Searched 2026-12-30: nobody works on this in RenkuOS (PRs, issues, main) or, as far as found, in Haiku
+  (open: ticket #12889, unfinished change 6773 from 2023). R5OS only uses the window code at boot (its
+  PR #5276). Search again before starting.
+- First steps: (1) does the root port 0:29.6 of the Dell report a hot-plug capable slot? The air/OS code
+  ignores ports that don't. Read only. (2) Compare the air/OS pci.cpp/pci.h with main: ours has its own
+  suspend code (a65167ed43) and bridge repairs (#1013, #1021). main has no devfs_probe_new_hardware().
+  (3) QEMU q35: plug and pull an e1000e, x86_64 and x86_gcc2h, then the Dell.
+- Not covered by the port as far as known: pulling NVMe drives or graphics cards. Needs its own tests.
+- Open PRs in the same files: #2410 (pci.cpp, pci.h), #2260 (devfs.cpp), #2053 (freebsd_network
+  device.c), #1553 (device_hooks.c).
+- Ported commits keep their author and need the Ported-from + Ported-from-license trailers.
 
 ## MediaPlayer: follow a change of video size (Haiku #20456, user request, 2026-12-13)
 When the video size changes (another video track, a cover image, or a stream that changes size
