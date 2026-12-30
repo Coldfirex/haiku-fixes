@@ -325,5 +325,13 @@ Draft PR #2233 (5af2f05595d on main c639abb951, 2026-12-26): with CACHE_DONT_LOC
   t565 (laptop, real hardware): BAD 0; with the kernel of the pushed head 15 min of load with about 1.9 million forks, 241847 clones, stress-ng fork and vm 5 min: 0 failed,
   0 panics. Not a test with very little memory: at least 2.2 GB stayed free. Stock restored.
   Changes-only review of the same code (renkuos-code-reviewer): no blockers. Needs new approvals; #2305 after it.
+- 2026-12-30 #2233, speed and allocation failures, main 88234b867e against d923ae34b9, same build, eight boots in turns:
+  t566 (VM 110, stock nightly against the PR, different bases): 0 unexpected failures, but only 1 slab area created, so weak evidence. Replaced by t567.
+  t567 (VM 110): 11 to 16 slab areas per boot, 0 failures other than "Too many open files" (provoked), 0 panics. Speed inconclusive because of other VMs' load.
+  t568 (laptop, real hardware): 12 slab areas per boot, same result, 0 panics. Memory load: 64 threads 11.307 (main) and 11.305 million operations in 60 s,
+  32 threads 11.592 and 11.597 million: no difference. fork and exit in a team with 200 areas with page protections: 1373 us (1362-1382) and 1449 us (1441-1458),
+  5.6 % slower with the PR, about 0.4 us per such area. Fits the extra unlock and lock in vm_copy_area(), not confirmed; a team without such areas was not measured.
+  Description corrected and a comment posted. Stock restored.
+  /code-review high on the final version: one finding, flagged allocations no longer wait for another thread's slab and may fail. Already listed as a side effect; not seen in t567 or t568.
 - 2026-12-29 noted, not started: mmap_cut_tests.cpp map_cut_fork_test() writes a 24-character name plus the team ID into char name[24]. On 32-bit the test crashes with and
   without #2233; with a 64-byte buffer it passes. Test bug only, on main as of 2026-12-29.
