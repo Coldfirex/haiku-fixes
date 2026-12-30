@@ -1,6 +1,6 @@
 # fat-null-file-cache
 
-Panic when a file's cache can't be created. Branch fat-null-file-cache (local), on main c639abb951:
+Panic when a file's cache can't be created. Branch fat-null-file-cache, head d6e85f5cd2, on main c639abb951. Draft PR #2563 since 2026-12-30:
 5ea520f18a fat: fail when a file cache can't be created
 3e7f371f11 fat: report why an existing file can't be opened
 b9d8729db2 fat: don't allocate memory to move an entry of the inode map
@@ -97,3 +97,11 @@ Kernel b39e12e9, fat ff0c8c8b (this branch + #2056), loaded files checked. Only 
   failed to write 84 pages (out of memory), 3 writes interrupted at the end of a round.
 - NOT checked: contents of the FAT files, and fsck.fat of the volume. So this run shows no panic, not that no data was lost when memory ran out.
 - Still open: USB stick on the laptop, a content check under low memory (bcx-remote.sh pft does one on an image, queued on VBox).
+
+## 2026-12-30: content check under low memory, on top of #2056, build 4859; draft PR #2563 opened
+G6VM 1, x86_64, FAT16 image file of 600 MB, 6 workers (create, write, read back, remove), memhog holds nearly all memory and swap:
+60 s normal and 2 x 600 s with 1 MB free at the lowest point: no hang, no panic, 0 bad, 1860 files correct before and after mounting
+again, fsck.fat -n without complaints. evidence/fsb-g6vm1-x86_64-with-2056.txt. This is the content check that was missing.
+Same on G6VM 11 (x86_gcc2h, FAT32): running.
+Duplicates checked again: no RenkuOS PR or issue; Haiku, R5OS and air/OS still store both results unchecked.
+Merges cleanly with main, #2056 and #2434. Still open: USB stick on real hardware (laptop, needs a stick that may be erased).
