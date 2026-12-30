@@ -1,6 +1,6 @@
 # ntfs-rename-existing (ntfs: don't open a file twice when it is removed)
 
-Owner perf-scaling (4b00da), branch ntfs-rename-existing (b5f76c6eb2), draft PR #2383. Found 2026-12-28 while testing #2272.
+Owner perf-scaling (4b00da), branch ntfs-rename-existing (9c4b4c5fd9), PR #2383. Found 2026-12-28 while testing #2272.
 
 ## Bug
 ntfs_fuse_rm() has the file and its folder open when it asks the VFS for the file's vnode. If the vnode has to be loaded, both are opened a second time:
@@ -41,3 +41,10 @@ Not #2383 or #2272: an old ntfs bug (SMAP violation in ntfs_attr_pwrite() when m
 ## 2026-12-29: laptop run passed, #2383 ready for review
 XPS 15 9560, x86_64, with #2272: 41 checks passed, 0 failed, 6 rounds with 1 to 4 MB free (evidence/x86_64-laptop-stress-with-fix.txt). Needs 2 approvals (write path).
 Build: fs-null-file-cache/evidence/laptop-2026-12-29-build.txt. Duplicate check clean, CI green, reviews done.
+
+## 2026-12-29 evening: second version, 9c4b4c5fd9
+- New: the vnode of the renamed file is fetched before the rename (DruSatori's note), renaming to a hard link of the same file does nothing, short and long names are forgotten together, a failed removal isn't reported as done.
+- x86_64 (VM 108) and x86_gcc2h (VM 109), without #2272: 103 of 103 checks and 29 of 29 stress checks each, no panic (evidence/v2-*). In the x86_gcc2h stress run memory was never short (2.3 GB free). The tested commit differs only in the commit message and the test-only hooks.
+- The version before the name change fails 4 of the 38 name checks on both. A first x86_gcc2h run had 1 of 103 failed: the test hook made a removal fail without setting errno; corrected, run again.
+- Own reviews (no approvals): review agent on the last two changes, no blockers; /code-review had two findings, both corrected.
+- Not run on real hardware in this version.

@@ -1,41 +1,8 @@
-# TEST ONLY: fail file caches and names for threads with a certain name
-
 diff --git a/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp
-index e7b47c4c2c..9d7601d1c5 100644
+index 50e34f4efc..c8f724b06f 100644
 --- a/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp
 +++ b/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp
-@@ -51,11 +51,12 @@ static status_t fs_access(fs_volume* _volume, fs_vnode* _node, int accessMode);
- 
- // TEST ONLY
- static char*
--test_strdup(const char* string)
-+test_strdup(const char* string, bool init = false)
- {
- 	thread_info info;
- 	if (get_thread_info(find_thread(NULL), &info) == B_OK
--		&& strncmp(info.name, "nmfail", 6) == 0) {
-+		&& (strncmp(info.name, "nmfail", 6) == 0
-+			|| (init && strncmp(info.name, "nminit", 6) == 0))) {
- 		dprintf("ntfs: TEST: no memory for name \"%s\"\n", string);
- 		return NULL;
- 	}
-@@ -389,7 +390,7 @@ fs_init_vnode(fs_volume* _volume, ino_t parent, ino_t nid, vnode** _vnode, bool
- 	char path[B_FILE_NAME_LENGTH];
- 	if (utils_inode_get_name(ni, path, sizeof(path)) == 0)
- 		return B_NO_MEMORY;
--	node->name = test_strdup(strrchr(path, '/') + 1);
-+	node->name = test_strdup(strrchr(path, '/') + 1, true);
- 
- 	if (publish) {
- 		status_t status = publish_vnode(_volume, node->inode, node, &gNtfsVnodeOps, node->mode, 0);
-
-# TEST ONLY: evict and load a node at a chosen time
-
-diff --git a/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp
-index 6cdd98af96..def0d45333 100644
---- a/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp
-+++ b/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp
-@@ -431,6 +431,13 @@ fs_get_vnode(fs_volume* _volume, ino_t nid, fs_vnode* _node, int* _type,
+@@ -409,6 +409,13 @@ fs_get_vnode(fs_volume* _volume, ino_t nid, fs_vnode* _node, int* _type,
  	uint32* _flags, bool reenter)
  {
  	TRACE("get_vnode %" B_PRIdINO "\n", nid);
@@ -49,7 +16,7 @@ index 6cdd98af96..def0d45333 100644
  	volume* volume = (struct volume*)_volume->private_volume;
  	MutexLocker lock(reenter ? NULL : &volume->lock);
  
-@@ -452,6 +459,14 @@ static status_t
+@@ -430,6 +437,14 @@ static status_t
  fs_put_vnode(fs_volume* _volume, fs_vnode* _node, bool reenter)
  {
  	CALLED();
@@ -64,11 +31,105 @@ index 6cdd98af96..def0d45333 100644
  	volume* volume = (struct volume*)_volume->private_volume;
  	MutexLocker lock(reenter ? NULL : &volume->lock);
  	vnode* node = (vnode*)_node->private_node;
+@@ -486,6 +501,19 @@ ntfs_haiku_get_close_state(struct lowntfs_context *ctx, u64 ino)
+ }
+ 
+ 
++// TEST ONLY: let a removal fail
++extern "C" int
++ntfs_test_fail_removal(void)
++{
++	thread_info testInfo;
++	if (get_thread_info(find_thread(NULL), &testInfo) != B_OK
++		|| strcmp(testInfo.name, "nmfailrm") != 0)
++		return 0;
++	dprintf("ntfs: TEST: removal fails\n");
++	return 1;
++}
++
++
+ void
+ ntfs_haiku_put_close_state(struct lowntfs_context *ctx, u64 parent,
+ 	const char* name, const char* dosName, u64 ghost, int removed)
+@@ -1206,6 +1234,11 @@ rename_locked(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ }
+ 
+ 
++// TEST ONLY
++extern "C" int ntfs_fuse_newlink(struct lowntfs_context* ctx, ino_t ino,
++	ino_t newparent, const char* newname, struct fuse_entry_param* e);
++
++
+ static status_t
+ fs_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 	fs_vnode* _newDir, const char* newName)
+@@ -1214,6 +1247,35 @@ fs_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 	volume* volume = (struct volume*)_volume->private_volume;
+ 	MutexLocker lock(volume->lock);
+ 
++	// TEST ONLY: make a hard link instead
++	thread_info testInfo;
++	if (get_thread_info(find_thread(NULL), &testInfo) == B_OK
++		&& strcmp(testInfo.name, "nmlink") == 0) {
++		ino_t from = ((vnode*)_oldDir->private_node)->inode;
++		ino_t to = ((vnode*)_newDir->private_node)->inode;
++		u64 id = ntfs_fuse_inode_lookup(&volume->lowntfs, from, oldName);
++		if (id == (u64)-1 || ntfs_fuse_newlink(&volume->lowntfs, id, to, newName,
++				NULL) != 0)
++			return B_ERROR;
++		entry_cache_remove(_volume->id, to, newName);
++		dprintf("ntfs: TEST: linked %s\n", newName);
++		return B_OK;
++	}
++
++	// TEST ONLY: give the file a short name
++	if (strcmp(testInfo.name, "nmdos") == 0) {
++		ino_t dir = ((vnode*)_oldDir->private_node)->inode;
++		u64 id = ntfs_fuse_inode_lookup(&volume->lowntfs, dir, oldName);
++		ntfs_inode* ni = id == (u64)-1 ? NULL : ntfs_inode_open(volume->ntfs, id);
++		ntfs_inode* dirNi = ni == NULL ? NULL : ntfs_inode_open(volume->ntfs, dir);
++		if (dirNi == NULL || ntfs_set_ntfs_dos_name(ni, dirNi, newName,
++				strlen(newName), 0) != 0)
++			return B_ERROR;
++		entry_cache_remove(_volume->id, dir, newName);
++		dprintf("ntfs: TEST: short name %s\n", newName);
++		return B_OK;
++	}
++
+ 	// The source, the target, and parent directories may all be busy.
+ 	int32 retries = 4;
+ 	status_t status;
+diff --git a/src/add-ons/kernel/file_systems/ntfs/lowntfs.c b/src/add-ons/kernel/file_systems/ntfs/lowntfs.c
+index c67a38d4e4..0520b3078c 100644
+--- a/src/add-ons/kernel/file_systems/ntfs/lowntfs.c
++++ b/src/add-ons/kernel/file_systems/ntfs/lowntfs.c
+@@ -819,7 +819,7 @@ exit:
+ 	return res;
+ }
+ 
+-static int ntfs_fuse_newlink(struct lowntfs_context *ctx,
++int ntfs_fuse_newlink(struct lowntfs_context *ctx,
+ 		ino_t ino, ino_t newparent,
+ 		const char *newname, struct fuse_entry_param *e)
+ {
+@@ -1195,6 +1195,12 @@ ntfs_fuse_rm(struct lowntfs_context *ctx, ino_t parent, const char *name,
+ 		res = -errno;
+ #endif /* DISABLE_PLUGINS */
+ 	} else {
++		extern int ntfs_test_fail_removal(void);
++		if (ntfs_test_fail_removal()) {
++			errno = EIO;
++			res = -errno;
++			goto exit;
++		}
+ 		if (ntfs_delete(ctx->vol, (char*)NULL, ni, dir_ni,
+ 					 uname, uname_len))
+ 			res = -errno;
 diff --git a/src/system/kernel/fs/vfs.cpp b/src/system/kernel/fs/vfs.cpp
-index 5d4965003e..385ee86349 100644
+index c4fdb225a1..acc9ac75db 100644
 --- a/src/system/kernel/fs/vfs.cpp
 +++ b/src/system/kernel/fs/vfs.cpp
-@@ -1124,6 +1124,10 @@ dec_vnode_ref_count(struct vnode* vnode, bool alwaysFree, bool reenter)
+@@ -1142,6 +1142,10 @@ dec_vnode_ref_count(struct vnode* vnode, bool alwaysFree, bool reenter)
  		refCount = previous;
  	}
  

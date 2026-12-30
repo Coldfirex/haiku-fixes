@@ -1,0 +1,47 @@
+PASS names: make a short name: OK
+PASS unmount: yes
+RUN  names: remove a file by its short name
+PASS names: both work: short short 
+FAIL names: removed by the short name: got 'OK  removed:LONGFI~1.TXT end ', want 'OK  removed:LongFileName.txt end '
+FAIL names: neither name finds a new file: got '0 1', want '1 1'
+PASS names: make a short name: OK
+PASS unmount: yes
+RUN  names: remove a file by its long name
+PASS names: both work: long long 
+PASS names: removed by the long name: OK  removed:LongFileName.txt end 
+PASS names: neither name finds a new file: 1 1
+PASS names: make B: OK
+PASS names: make C: OK
+PASS unmount: yes
+RUN  names: a removal that fails
+PASS names: remove A while open: OK  removed:A end 
+FAIL names: removing B fails: got 'ERROR  removed:B end  L', want 'ERROR  end  L'
+PASS names: remove B: OK  removed:B end 
+PASS names: make a short name again: OK
+PASS unmount: yes
+RUN  names: remove an open file by its short name
+FAIL names: open, removed by the short name: got 'OK  removed:LONGFI~1.TXT end  short 1', want 'OK  removed:LongFileName.txt end  short 2'
+PASS names: nothing left of it: C 
+PASS names: make a short name again: OK
+PASS unmount: yes
+RUN  names: remove an open file by its long name
+PASS names: open, removed by the long name: OK  removed:LongFileName.txt end  long 2
+PASS names: nothing left of it: C 
+PASS names: make a short name to replace: OK
+PASS unmount: yes
+RUN  names: rename over a file by its short name
+PASS names: replaced by the short name: OK N 1
+PASS unmount: yes
+PASS names: replaced, after mounting again: N 1
+PASS names: make a short name to replace: OK
+PASS unmount: yes
+RUN  names: rename over a file by its long name
+PASS names: replaced by the long name: OK N 1
+PASS unmount: yes
+PASS names: replaced, after mounting again: N 1
+PASS names: folder: C 
+PASS unmount: yes
+PASS names: same after mounting again: C L
+PASS last unmount: yes
+passed 34 failed 4
+FSTEST-END

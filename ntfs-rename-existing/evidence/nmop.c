@@ -1,5 +1,5 @@
 /*
- * nmop fail|init|off|evict|slow|load create|mkdir|unlink|rmdir|rename <path> [<path2>]
+ * nmop fail|init|off|evict|slow|load|source|sourceload|link|dos|failrm create|mkdir|unlink|rmdir|rename <path> [<path2>]
  *
  * Runs one operation while the ntfs driver gets no memory for a node's name.
  * Needs the test-only change that looks at the name of the calling thread.
@@ -7,7 +7,12 @@
  * thread closes it, evicts its node and takes a second for that, while this
  * one runs the operation. With "load" the node is evicted first, and the other
  * thread is loading it again meanwhile. The time in ms is written to the file "ms".
+ * "source" and "sourceload" do the same with the first path, the file that is
+ * renamed.
  * "slow" is like "evict", but evicting takes 60 seconds.
+ * "link" with "rename" makes a hard link instead.
+ * "dos" with "rename" gives the file a second, short name instead.
+ * "failrm" with "unlink": the driver doesn't remove the name, and returns EIO.
  * Prints OK or the error.
  */
 #include <errno.h>
@@ -51,19 +56,29 @@ main(int argc, char** argv)
 	int fd;
 	bigtime_t start = 0;
 	thread_id evicter = -1;
+	const char* busy = argv[argc - 1];
 
 	if (argc < 4) {
-		fprintf(stderr, "usage: nmop fail|init|off|evict|slow|load create|mkdir|unlink|rmdir|rename path [path2]\n");
+		fprintf(stderr, "usage: nmop fail|init|off|evict|slow|load|source|sourceload|link|dos|failrm create|mkdir|unlink|rmdir|rename path [path2]\n");
 		return 2;
 	}
 	if (strcmp(argv[1], "fail") == 0)
 		rename_thread(find_thread(NULL), "nmfail");
 	if (strcmp(argv[1], "init") == 0)
 		rename_thread(find_thread(NULL), "nminit");
+	if (strcmp(argv[1], "link") == 0)
+		rename_thread(find_thread(NULL), "nmlink");
+	if (strcmp(argv[1], "dos") == 0)
+		rename_thread(find_thread(NULL), "nmdos");
+	if (strcmp(argv[1], "failrm") == 0)
+		rename_thread(find_thread(NULL), "nmfailrm");
 
 	if (strcmp(argv[1], "evict") == 0 || strcmp(argv[1], "load") == 0
-		|| strcmp(argv[1], "slow") == 0) {
-		sFile = open(argv[argc - 1], O_RDONLY);
+		|| strcmp(argv[1], "slow") == 0
+		|| strncmp(argv[1], "source", 6) == 0) {
+		if (strncmp(argv[1], "source", 6) == 0)
+			busy = argv[3];
+		sFile = open(busy, O_RDONLY);
 		if (sFile < 0) {
 			printf("cannot open\n");
 			return 2;
@@ -72,11 +87,11 @@ main(int argc, char** argv)
 			strcmp(argv[1], "slow") == 0 ? "nmevictL" : "nmevict",
 			B_NORMAL_PRIORITY, NULL);
 		resume_thread(evicter);
-		if (strcmp(argv[1], "load") == 0) {
+		if (strstr(argv[1], "load") != NULL) {
 			status_t status;
 			wait_for_thread(evicter, &status);
 			evicter = spawn_thread(load, "nmload", B_NORMAL_PRIORITY,
-				argv[argc - 1]);
+				(void*)busy);
 			resume_thread(evicter);
 		}
 		snooze(300000);

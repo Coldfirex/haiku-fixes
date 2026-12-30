@@ -1,6 +1,6 @@
-From b5f76c6eb2d7008288dd2e32ef6f880b72d38383 Mon Sep 17 00:00:00 2001
+From 9c4b4c5fd9f7ba40b72f8f677a14c325e1c4df12 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
-Date: Mon, 28 Dec 2026 16:52:00 -0600
+Date: Tue, 29 Dec 2026 22:54:37 -0600
 Subject: [PATCH] ntfs: don't open a file twice when it is removed
 
 ntfs_fuse_rm() opened the file and its parent directory, and then asked the
@@ -18,6 +18,16 @@ gives up after 10 seconds. Before, the file was then removed without telling
 the VFS. Now let go of the lock, wait until the vnode is gone or loaded, and
 try again.
 
+A rename asked for the vnode of the renamed file only after the names were
+changed on the disk. If that failed, the caller got an error for a rename
+that was done, and the entry cache kept the old name. Get that vnode first,
+and wait for it and for the parent directories in the same way.
+Keep it until the node monitor was told: that gets the vnode, too, and
+loading it again would wait for the volume lock, which is held.
+
+Renaming a file to another hard link of itself does nothing now, as POSIX
+wants. Before, one of the two names was removed.
+
 Also return the first error of a rename that fails, and not whatever
 cleaning up left in errno. For that, set_fuse_error() has to store errors
 with the same sign as everything else does.
@@ -32,7 +42,11 @@ was removed. Keep the number, and remember the directory the hidden name is
 in, which doesn't have to be the one the file was opened in. Mark the file
 only when the hidden name exists. When an open file is removed, the entry
 cache and the node monitor are now told the name that was removed, not the
-one the vnode has.
+one the vnode has. If removing it fails, the node monitor is not told,
+unless the hidden name was already made, as before.
+Removing a short (8.3) name also removes the long one, and the other way
+around: the entry cache now forgets both, and the node monitor reports the
+long one.
 
 The hidden name now is one that does not exist yet. Before, a file that had
 the name was deleted. After a crash that could be the file to be removed.
@@ -41,14 +55,14 @@ Hidden files left by a crash now stay until someone removes them.
 Assisted-by: Claude Opus 5.6
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- .../file_systems/ntfs/kernel_interface.cpp    | 121 ++++++++++++++++--
- .../kernel/file_systems/ntfs/lowntfs.c        |  82 ++++++------
+ .../file_systems/ntfs/kernel_interface.cpp    | 185 +++++++++++++++---
+ .../kernel/file_systems/ntfs/lowntfs.c        | 156 +++++++++++----
  .../kernel/file_systems/ntfs/lowntfs.h        |   4 +-
- src/add-ons/kernel/file_systems/ntfs/ntfs.h   |   9 ++
- 4 files changed, 166 insertions(+), 50 deletions(-)
+ src/add-ons/kernel/file_systems/ntfs/ntfs.h   |   9 +
+ 4 files changed, 284 insertions(+), 70 deletions(-)
 
 diff --git a/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp
-index 111a9c330b..ed5ebbc6e3 100644
+index 111a9c330b..50e34f4efc 100644
 --- a/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp
 +++ b/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp
 @@ -235,6 +235,7 @@ fs_mount(fs_volume* _volume, const char* device, uint32 flags,
@@ -85,7 +99,7 @@ index 111a9c330b..ed5ebbc6e3 100644
  		return errno;
  
  	file_cache_delete(node->file_cache);
-@@ -456,27 +465,45 @@ ntfs_haiku_get_close_state(struct lowntfs_context *ctx, u64 ino)
+@@ -456,27 +465,51 @@ ntfs_haiku_get_close_state(struct lowntfs_context *ctx, u64 ino)
  		panic("NTFS current_close_state_vnode should be NULL!");
  
  	vnode* node = NULL;
@@ -114,21 +128,29 @@ index 111a9c330b..ed5ebbc6e3 100644
  void
 -ntfs_haiku_put_close_state(struct lowntfs_context *ctx, u64 ino, u64 ghost)
 +ntfs_haiku_put_close_state(struct lowntfs_context *ctx, u64 parent,
-+	const char* name, u64 ghost)
++	const char* name, const char* dosName, u64 ghost, int removed)
  {
  	vnode* node = (vnode*)ctx->current_close_state_vnode;
  	if (node == NULL)
  		return;
  
 -	node->lowntfs_ghost = ghost;
+-	if ((node->lowntfs_close_state & (CLOSE_GHOST | CLOSE_UNLINKED)) != 0) {
+-		fs_volume* _volume = (fs_volume*)ctx->haiku_fs_volume;
+-		entry_cache_remove(_volume->id, node->parent_inode, node->name);
 +	if (ghost != (u64)-1) {
 +		node->lowntfs_ghost = ghost;
 +		node->lowntfs_ghost_parent = parent;
 +	}
- 	if ((node->lowntfs_close_state & (CLOSE_GHOST | CLOSE_UNLINKED)) != 0) {
- 		fs_volume* _volume = (fs_volume*)ctx->haiku_fs_volume;
--		entry_cache_remove(_volume->id, node->parent_inode, node->name);
-+		entry_cache_remove(_volume->id, parent, name);
++
++	// A removal that failed may have been done in part, so look the names up
++	// again in any case.
++	fs_volume* _volume = (fs_volume*)ctx->haiku_fs_volume;
++	entry_cache_remove(_volume->id, parent, name);
++	if (dosName != NULL)
++		entry_cache_remove(_volume->id, parent, dosName);
++	if (removed
++		&& (node->lowntfs_close_state & (CLOSE_GHOST | CLOSE_UNLINKED)) != 0) {
  		if ((node->mode & S_IFDIR) != 0)
  			entry_cache_remove(_volume->id, node->inode, "..");
 -		notify_entry_removed(_volume->id, node->parent_inode, node->name, node->inode);
@@ -136,7 +158,7 @@ index 111a9c330b..ed5ebbc6e3 100644
  		remove_vnode(_volume, node->inode);
  	}
  
-@@ -1002,11 +1029,47 @@ fs_free_cookie(fs_volume* _volume, fs_vnode* _node, void* _cookie)
+@@ -1002,11 +1035,47 @@ fs_free_cookie(fs_volume* _volume, fs_vnode* _node, void* _cookie)
  }
  
  
@@ -186,7 +208,7 @@ index 111a9c330b..ed5ebbc6e3 100644
  	vnode* directory = (vnode*)_directory->private_node;
  
  	status_t status = fs_access(_volume, _directory, W_OK);
-@@ -1021,6 +1084,23 @@ fs_generic_unlink(fs_volume* _volume, fs_vnode* _directory, const char* name, RM
+@@ -1021,6 +1090,23 @@ fs_generic_unlink(fs_volume* _volume, fs_vnode* _directory, const char* name, RM
  }
  
  
@@ -210,7 +232,7 @@ index 111a9c330b..ed5ebbc6e3 100644
  static status_t
  fs_unlink(fs_volume* _volume, fs_vnode* _directory, const char* name)
  {
-@@ -1030,12 +1110,11 @@ fs_unlink(fs_volume* _volume, fs_vnode* _directory, const char* name)
+@@ -1030,12 +1116,11 @@ fs_unlink(fs_volume* _volume, fs_vnode* _directory, const char* name)
  
  
  static status_t
@@ -225,7 +247,96 @@ index 111a9c330b..ed5ebbc6e3 100644
  
  	vnode* old_directory = (vnode*)_oldDir->private_node;
  	vnode* new_directory = (vnode*)_newDir->private_node;
-@@ -1104,6 +1183,24 @@ fs_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+@@ -1049,42 +1134,57 @@ fs_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 	if (status != B_OK)
+ 		return status;
+ 
++	const u64 ino = ntfs_fuse_inode_lookup(&volume->lowntfs,
++		old_directory->inode, oldName);
++	if (ino == (u64)-1)
++		return errno;
++
++	// Two names of the same file: there is nothing to do.
++	if (ntfs_fuse_inode_lookup(&volume->lowntfs, new_directory->inode, newName)
++			== ino) {
++		return B_OK;
++	}
++
+ 	// Prevent moving a directory into one of its own children.
+ 	if (old_directory != new_directory) {
+-		u64 oldIno = ntfs_fuse_inode_lookup(&volume->lowntfs, old_directory->inode, oldName);
+-		if (oldIno == (u64)-1)
+-			return B_ENTRY_NOT_FOUND;
+-
+ 		ino_t parent = new_directory->inode;
+ 		const ino_t root = FILE_root;
+ 
+ 		while (true) {
+-			if (parent == oldIno)
++			if (parent == ino)
+ 				return B_BAD_VALUE;
+ 			else if (parent == root || parent == old_directory->inode)
+ 				break;
+ 
+ 			vnode* parentNode;
+-			if (get_vnode(_volume, parent, (void**)&parentNode) != B_OK)
+-				return B_ERROR;
++			status = get_vnode(_volume, parent, (void**)&parentNode);
++			if (status != B_OK) {
++				if (status == B_BUSY)
++					volume->lowntfs.busy_vnode = parent;
++				return status;
++			}
+ 
+ 			parent = parentNode->parent_inode;
+ 			put_vnode(_volume, parentNode->inode);
+ 		}
+ 	}
+ 
+-	if (ntfs_fuse_rename(&volume->lowntfs, old_directory->inode, oldName,
+-			new_directory->inode, newName) != 0)
+-		return errno;
+-
+-	u64 ino = ntfs_fuse_inode_lookup(&volume->lowntfs, new_directory->inode, newName);
+-	if (ino == (u64)-1)
+-		return B_ENTRY_NOT_FOUND;
+-
++	// Get the vnode before anything is changed: if it is busy, the rename is
++	// tried again, see wait_for_busy_vnode().
+ 	vnode* node;
+ 	status = get_vnode(_volume, ino, (void**)&node);
+-	if (status != B_OK)
++	if (status != B_OK) {
++		if (status == B_BUSY)
++			volume->lowntfs.busy_vnode = ino;
+ 		return status;
++	}
++
++	if (ntfs_fuse_rename(&volume->lowntfs, old_directory->inode, oldName,
++			new_directory->inode, newName) != 0) {
++		status = errno;
++		put_vnode(_volume, ino);
++		return status;
++	}
+ 
+ 	free(node->name);
+ 	node->name = strdup(newName);
+@@ -1093,17 +1193,38 @@ fs_rename(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 	if ((node->mode & S_IFDIR) != 0)
+ 		entry_cache_add(_volume->id, ino, "..", new_directory->inode);
+ 
+-	put_vnode(_volume, ino);
+-
+ 	entry_cache_remove(_volume->id, old_directory->inode, oldName);
+ 	entry_cache_add(_volume->id, new_directory->inode, newName, ino);
+ 	notify_entry_moved(_volume->id, old_directory->inode, oldName,
+ 		new_directory->inode, newName, ino);
+ 
++	// The node monitor gets the vnode as well. With the lock held, it must not
++	// have to load it again, so keep it until here.
++	put_vnode(_volume, ino);
++
+ 	return B_OK;
  }
  
  
@@ -237,7 +348,8 @@ index 111a9c330b..ed5ebbc6e3 100644
 +	volume* volume = (struct volume*)_volume->private_volume;
 +	MutexLocker lock(volume->lock);
 +
-+	int32 retries = 2;
++	// The source, the target, and parent directories may all be busy.
++	int32 retries = 4;
 +	status_t status;
 +	do {
 +		status = rename_locked(_volume, _oldDir, oldName, _newDir, newName);
@@ -251,7 +363,7 @@ index 111a9c330b..ed5ebbc6e3 100644
  fs_access(fs_volume* _volume, fs_vnode* _node, int accessMode)
  {
 diff --git a/src/add-ons/kernel/file_systems/ntfs/lowntfs.c b/src/add-ons/kernel/file_systems/ntfs/lowntfs.c
-index 85f21cb391..099d29cc14 100644
+index 85f21cb391..c67a38d4e4 100644
 --- a/src/add-ons/kernel/file_systems/ntfs/lowntfs.c
 +++ b/src/add-ons/kernel/file_systems/ntfs/lowntfs.c
 @@ -52,7 +52,7 @@ static void
@@ -263,7 +375,73 @@ index 85f21cb391..099d29cc14 100644
  }
  
  static void
-@@ -918,14 +918,11 @@ ntfs_fuse_rm(struct lowntfs_context *ctx, ino_t parent, const char *name,
+@@ -913,20 +913,79 @@ exit:
+ }
+ 
+ 
++#ifdef __HAIKU__
++/*
++ * A file can have a long and a short (DOS) name in the same directory, and
++ * removing either of them removes both. If the name to be removed is one of
++ * such a pair, this returns both. The caller has to free them.
++ */
++static int ntfs_fuse_get_name_pair(ntfs_inode *ni, u64 parent,
++		const ntfschar *uname, int uname_len, char **long_name,
++		char **dos_name)
++{
++	ntfs_attr_search_ctx *actx;
++	FILE_NAME_ATTR *fn;
++	char *name;
++	char **out;
++	int found = 0;
++
++	*long_name = *dos_name = NULL;
++	actx = ntfs_attr_get_search_ctx(ni, NULL);
++	if (!actx)
++		return -errno;
++
++	while (!ntfs_attr_lookup(AT_FILE_NAME, AT_UNNAMED, 0, CASE_SENSITIVE,
++			0, NULL, 0, actx)) {
++		fn = (FILE_NAME_ATTR*)((u8*)actx->attr
++			+ le16_to_cpu(actx->attr->value_offset));
++		if (MREF_LE(fn->parent_directory) != parent)
++			continue;
++		if (fn->file_name_type == FILE_NAME_WIN32)
++			out = long_name;
++		else if (fn->file_name_type == FILE_NAME_DOS)
++			out = dos_name;
++		else
++			continue;
++
++		if (fn->file_name_length == uname_len
++			&& !memcmp(fn->file_name, uname,
++				uname_len * sizeof(ntfschar))) {
++			found = 1;
++		} else if (*out)
++			continue;
++
++		/* a name that can't be converted can't have been used, either */
++		name = NULL;
++		if (ntfs_ucstombs(fn->file_name, fn->file_name_length, &name, 0)
++				>= 0) {
++			free(*out);
++			*out = name;
++		}
++	}
++	ntfs_attr_put_search_ctx(actx);
++
++	if (!found || !*long_name || !*dos_name) {
++		free(*long_name);
++		free(*dos_name);
++		*long_name = *dos_name = NULL;
++	}
++	return 0;
++}
++#endif
++
++
+ int
+ ntfs_fuse_rm(struct lowntfs_context *ctx, ino_t parent, const char *name,
  	enum RM_TYPES rm_type)
  {
  	ntfschar *uname = NULL;
@@ -276,9 +454,11 @@ index 85f21cb391..099d29cc14 100644
  	int* close_state = NULL;
 -	u64 close_ghost = (u64)-1;
  	int is_directory = 0;
++	char *long_name = NULL, *dos_name = NULL;
  	char ghostname[GHOSTLTH];
  #if !KERNELPERMS | (POSIXACLS & !KERNELACLS)
-@@ -942,6 +939,25 @@ ntfs_fuse_rm(struct lowntfs_context *ctx, ino_t parent, const char *name,
+ 	struct SECURITY_CONTEXT security;
+@@ -942,6 +1001,25 @@ ntfs_fuse_rm(struct lowntfs_context *ctx, ino_t parent, const char *name,
  		res = -EPERM;
  		goto exit;
  	}
@@ -304,7 +484,22 @@ index 85f21cb391..099d29cc14 100644
  	/* Open parent directory. */
  	dir_ni = ntfs_inode_open(ctx->vol, INODE(parent));
  	if (!dir_ni) {
-@@ -1035,15 +1051,13 @@ ntfs_fuse_rm(struct lowntfs_context *ctx, ino_t parent, const char *name,
+@@ -974,6 +1052,14 @@ ntfs_fuse_rm(struct lowntfs_context *ctx, ino_t parent, const char *name,
+ 		goto exit;
+ 	}
+ 	is_directory = (ni->mrec->flags & MFT_RECORD_IS_DIRECTORY) != 0;
++#ifdef __HAIKU__
++	if (close_state) {
++		res = ntfs_fuse_get_name_pair(ni, INODE(parent), uname, uname_len,
++			&long_name, &dos_name);
++		if (res)
++			goto exit;
++	}
++#endif
+ 
+ #if defined(__sun) && defined (__SVR4)
+ 	/* on Solaris : deny unlinking directories */
+@@ -1035,15 +1121,13 @@ ntfs_fuse_rm(struct lowntfs_context *ctx, ino_t parent, const char *name,
  		if ((of->ino == ino) && !(of->state & CLOSE_GHOST)) {
  #else
  	if (!no_check_open) {
@@ -321,7 +516,7 @@ index 85f21cb391..099d29cc14 100644
  
  			/* ni has to be closed for linking ghost */
  			if (ni) {
-@@ -1053,34 +1067,21 @@ ntfs_fuse_rm(struct lowntfs_context *ctx, ino_t parent, const char *name,
+@@ -1053,34 +1137,21 @@ ntfs_fuse_rm(struct lowntfs_context *ctx, ino_t parent, const char *name,
  				}
  				ni = (ntfs_inode*)NULL;
  			}
@@ -368,26 +563,32 @@ index 85f21cb391..099d29cc14 100644
  			res = ntfs_fuse_newlink(ctx, ino, parent, ghostname,
  					(struct fuse_entry_param*)NULL);
  			if (res)
-@@ -1088,7 +1089,8 @@ ntfs_fuse_rm(struct lowntfs_context *ctx, ino_t parent, const char *name,
+@@ -1088,7 +1159,9 @@ ntfs_fuse_rm(struct lowntfs_context *ctx, ino_t parent, const char *name,
  
  #ifdef __HAIKU__
  			// We have to do this before the parent directory is reopened.
 -			ntfs_haiku_put_close_state(ctx, ino, ghost);
 +			*close_state |= CLOSE_GHOST;
-+			ntfs_haiku_put_close_state(ctx, parent, name, ghost);
++			ntfs_haiku_put_close_state(ctx, parent,
++				long_name ? long_name : name, dos_name, ghost, 1);
  			close_state = NULL;
  #endif
  
-@@ -1138,7 +1140,7 @@ out :
+@@ -1138,9 +1211,12 @@ out :
  	if (close_state) {
  		if (res == 0 && is_directory)
  			*close_state |= CLOSE_UNLINKED;
 -		ntfs_haiku_put_close_state(ctx, ino, close_ghost);
-+		ntfs_haiku_put_close_state(ctx, parent, name, (u64)-1);
++		ntfs_haiku_put_close_state(ctx, parent,
++			long_name ? long_name : name, dos_name, (u64)-1, res == 0);
  	}
  #endif
++	free(long_name);
++	free(dos_name);
  	free(uname);
-@@ -1251,7 +1253,8 @@ static int ntfs_fuse_safe_rename(struct lowntfs_context *ctx, ino_t ino,
+ 	return res;
+ }
+@@ -1251,7 +1327,8 @@ static int ntfs_fuse_safe_rename(struct lowntfs_context *ctx, ino_t ino,
  
  		ret = ntfs_fuse_rm(ctx, parent, name, RM_ANY | RM_NO_CHECK_OPEN);
  		if (ret) {
@@ -397,7 +598,7 @@ index 85f21cb391..099d29cc14 100644
  				goto err;
  			goto restore;
  		}
-@@ -1272,7 +1275,7 @@ cleanup:
+@@ -1272,7 +1349,7 @@ cleanup:
  		 * fail (unless concurrent access to directories when fuse
  		 * is multithreaded)
  		 */
@@ -406,7 +607,7 @@ index 85f21cb391..099d29cc14 100644
  			ntfs_log_perror("Rename failed. Existing file '%s' still present "
  				"as '%s'", newname, tmp);
  	}
-@@ -1396,7 +1399,7 @@ int ntfs_fuse_rename(struct lowntfs_context *ctx, ino_t parent,
+@@ -1396,7 +1473,7 @@ int ntfs_fuse_rename(struct lowntfs_context *ctx, ino_t parent,
  
  		ret = ntfs_fuse_rm(ctx, parent, name, RM_ANY | RM_NO_CHECK_OPEN);
  		if (ret)
@@ -415,7 +616,7 @@ index 85f21cb391..099d29cc14 100644
  	}
  out:
  #ifndef __HAIKU__
-@@ -1404,6 +1407,11 @@ out:
+@@ -1404,6 +1481,11 @@ out:
  		fuse_reply_err(req, -ret);
  	else
  		fuse_reply_err(req, 0);
@@ -428,7 +629,7 @@ index 85f21cb391..099d29cc14 100644
  	return ret;
  }
 diff --git a/src/add-ons/kernel/file_systems/ntfs/lowntfs.h b/src/add-ons/kernel/file_systems/ntfs/lowntfs.h
-index 16a0ec93ad..2268f909d0 100644
+index 16a0ec93ad..a4de74d0e9 100644
 --- a/src/add-ons/kernel/file_systems/ntfs/lowntfs.h
 +++ b/src/add-ons/kernel/file_systems/ntfs/lowntfs.h
 @@ -13,6 +13,7 @@
@@ -445,7 +646,7 @@ index 16a0ec93ad..2268f909d0 100644
  int* ntfs_haiku_get_close_state(struct lowntfs_context *ctx, u64 ino);
 -void ntfs_haiku_put_close_state(struct lowntfs_context *ctx, u64 ino, u64 ghost);
 +void ntfs_haiku_put_close_state(struct lowntfs_context *ctx, u64 parent,
-+	const char* name, u64 ghost);
++	const char* name, const char* dosName, u64 ghost, int removed);
  
  enum {
  	CLOSE_GHOST = 1,
