@@ -1082,3 +1082,13 @@ From the user reports of 2026-12-23 (moved here from TODO.md) and an audit on 20
 
 Haiku and AirOS have the same load and save code; R5OS not checked yet. No open RenkuOS PR touches the panel. #2395 (resolver rereads resolv.conf) is related.
 Also open from the report: why lookups against 0.0.0.0 stall instead of failing at once.
+
+## SCSI bus manager: panic after a device reports QUEUE FULL (found 2026-12-29 by pr-watch, reviewing #2052; NOT CLAIMED, no code yet)
+By reading, not reproduced; on main d99ace2bc2. `scsi_device_queue_overflow()` (bus_managers/scsi/scsi_io.cpp) lowers `total_slots` and
+`left_slots` to the reported number of requests without blocking the device when `left_slots` gets to 0 or below. A later
+`left_slots++ == 0` then calls `scsi_unblock_device_noresume()` for a device that was never blocked, which panics.
+Idea for the fix: only ever lower `total_slots`; block the device when `left_slots` goes from above 0 to 0 or less; count the block for
+"no slots left" and the block for an ordered request separately (they share one `if` at 2 block and 3 unblock places); don't leave the device or
+bus overflow set when nothing is in flight, which would also cover our open issue #1984.
+ciss (#2052) and mps (#2051) don't depend on it: they report QUEUE FULL as SCSI_BUSY, which scsi_periph retries after 1 s, up to 3 times.
+After the fix, both can report QUEUE FULL to the bus manager again. Searched: no RenkuOS PR or issue found for this panic, only #1984.
