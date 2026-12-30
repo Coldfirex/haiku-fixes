@@ -884,8 +884,8 @@ Left: real hardware.
   2026-12-28 t532 (32-bit x86_gcc2h): 143 and 158 checks pass, 20942 race rounds with 0 failures (8893 of 8976 without the second check), USB replug 5 of 5, 0 panics.
   Marked ready for review 2026-12-28.
 
-## block_cache prefetch: the prefetcher leaks when its request can't be set up (CLAIMED 2026-12-30 by perf-scaling, branch block-cache-prefetch-leak, draft PR #2528)
-Follow-up to #2287 (merged 2026-12-30, merged/block-cache-prefetch-busy), noted there by 12akakor. One line in BlockPrefetcher::ReadAsync(), see block-cache-prefetch-leak/STATUS.md. Tests on VM 108 and 109 passed; left: real hardware (laptop).
+## block_cache prefetch: the prefetcher leaks when its request can't be set up (CLAIMED 2026-12-30 by perf-scaling, branch block-cache-prefetch-leak, PR #2528, ready for review)
+Follow-up to #2287 (merged 2026-12-30, merged/block-cache-prefetch-busy), noted there by 12akakor. One line in BlockPrefetcher::ReadAsync(), see block-cache-prefetch-leak/STATUS.md. Tests on VM 108, VM 109 and the laptop passed; waits for 2 approvals.
 
 
 ## ext2: rmdir deletes a directory that still has files in it (PR #2394, ready, owner bfs-reset, branch ext2-directory-removal)

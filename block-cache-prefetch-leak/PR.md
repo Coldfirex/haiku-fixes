@@ -1,5 +1,3 @@
-Draft. Still to do: the test on real hardware.
-
 ## What
 
 `block_cache_prefetch()` loses a small amount of kernel memory each time the I/O request for the read can't be set up.
@@ -31,5 +29,7 @@ Test kernels where every third request of a prefetch fails to set up and the liv
 | Kernel panics | 0 | 0 | 0 | 0 |
 
 The one that is left is the prefetcher that is just being counted. The test kernels are hrev60072 (main at bec45c8f90) with #2287.
+
+**Real hardware:** Dell XPS 15 9560 (8 CPUs, 32 GB, NVMe, x86_64), the same test with this change only ([output](https://github.com/Coldfirex/haiku-fixes/blob/main/block-cache-prefetch-leak/evidence/x86_64-laptop-with-fix.txt)). 1 live prefetcher (432 bytes) was left after 200 mounts with 2933 of 8800 requests failed, and still 1 after 389 more mounts with 1 to 3 MB of free memory. No file was read back wrong and nothing panicked. `checkfs` found no errors on the boot volume.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
