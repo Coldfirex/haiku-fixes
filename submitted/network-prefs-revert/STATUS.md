@@ -12,7 +12,7 @@ No bugs found. Done the same day, without any change to the code:
 - The hostname panel (HostnameView) is taken out. It has its own PR now, #2561.
 - The guards in the destructors are a commit of their own (6a1edf490b).
 
-The results below are from 2d8d5c3811, with the hostname part in it. A build and test of the two branches separately is running.
+The results below are from 2d8d5c3811, with the hostname part in it. 6a1edf490b was then built and tested without it on both architectures, with the same results: parts A to H and SSH (evidence/separate-*), and the start of the application (evidence/start-*; "still running: 0" there is a wrong search pattern in start.sh, the window count and exit code are what counts). The missing sshd user and the 40 clicks were not repeated.
 
 ## Results
 

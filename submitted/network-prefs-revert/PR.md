@@ -22,12 +22,12 @@ Revert commits 6a1edf490b and b5c206c86a. Nothing else depends on it. The format
 
 ## How this was tested
 
-On hrev60072+4281 (built 2026-12-25) in QEMU, x86_64 and x86_gcc2h. A test program showed the real window with the four add-ons, built without and with this change, and worked with the running net_server. The results were the same on both architectures. These tests ran before the changes to the hostname panel were taken out of this pull request. The code that is left has not changed since, but was not built again without them.
+On hrev60072+4281 (built 2026-12-25) in QEMU, x86_64 and x86_gcc2h. A test program showed the real window with the four add-ons, built without and with this change, and worked with the running net_server. The results were the same on both architectures. They ran before the changes to the hostname panel were taken out of this pull request. This branch was then built without them, and the tests marked "(repeated)" were repeated, with the same results.
 
-- **Services:** FTP with its own port and arguments was turned off and on, reverted, and reverted from another panel, and the services file was read after each step. Also with no entry, with a disabled entry, and with an entry without a command. SSH answered on port 2222 again after being turned off and on; without the change, the connection was refused.
-- **Errors:** the services file was replaced by a directory, and creating the `sshd` user was made to fail.
+- **Services (repeated):** FTP with its own port and arguments was turned off and on, reverted, and reverted from another panel, and the services file was read after each step. Also with no entry, with a disabled entry, and with an entry without a command. SSH answered on port 2222 again after being turned off and on; without the change, the connection was refused.
+- **Errors:** the services file was replaced by a directory (repeated), and creating the `sshd` user was made to fail.
 - **State in the list:** 40 clicks per build, half of them with the processors busy. The list always matched net_server 1.5 seconds later.
-- **The application itself** started with the add-ons built from this branch.
+- **The application itself** (repeated), with the add-ons built from this branch, opened its window and quit normally.
 
 ## Known limits
 

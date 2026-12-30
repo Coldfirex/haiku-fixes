@@ -1,0 +1,67 @@
+######## svc services
+bd2d943a4706365a397f508fb90f196f
+bd2d943a4706365a397f508fb90f196f
+Signature in rsrc doesn't match constructor arg. (application/x-vnd.svctest, application/x-vnd.Haiku-Network)
+A. FTP with its own port and arguments: turn it off and on again
+  opened                                 list=on button=Disable Revert=grey net_server=on
+    file: service ftp { launch /boot/system/bin/ftpd -l port 2121 } #service telnet { # launch telnetd #} #service ftp { # launch ftpd #} service ssh { launch /boot/system/bin/sshd -D stand_alone } 
+  clicked, 0.1 s later                   list=off button=Enable Revert=active net_server=off
+  3 s later                              list=off button=Enable Revert=active net_server=off
+    file: service ssh { launch /boot/system/bin/sshd -D stand_alone true } service ftp { launch /boot/system/bin/ftpd -l port 2121 disabled true }
+  clicked again, 3 s later               list=on button=Disable Revert=grey net_server=on
+    file: service ssh { launch /boot/system/bin/sshd -D stand_alone true } service ftp { launch /boot/system/bin/ftpd -l port 2121 }
+B. turn it off, then Revert
+  clicked                                list=off button=Enable Revert=active net_server=off
+  Revert                                 list=on button=Disable Revert=grey net_server=on
+    file: service ssh { launch /boot/system/bin/sshd -D stand_alone true } service ftp { launch /boot/system/bin/ftpd -l port 2121 }
+C. another panel right after the click, then back
+  back on FTP                            list=off button=Enable Revert=active net_server=off
+  clicked                                list=on button=Disable Revert=grey net_server=on
+D. Revert while another panel is shown
+  back on FTP                            list=on button=Disable Revert=grey net_server=on
+    file: service ssh { launch /boot/system/bin/sshd -D stand_alone true } service ftp { launch /boot/system/bin/ftpd -l port 2121 }
+E. no entry; a disabled one; one without launch
+  none, opened                           list=off button=Enable Revert=grey net_server=off
+  clicked                                list=on button=Disable Revert=active net_server=on
+    file: service ssh { launch /boot/system/bin/sshd -D stand_alone true } service ftp { launch ftpd }
+  Revert                                 list=off button=Enable Revert=grey net_server=off
+    file: service ssh { launch /boot/system/bin/sshd -D stand_alone true } service ftp { launch ftpd disabled true }
+  disabled, opened                       list=off button=Enable Revert=grey net_server=off
+  clicked                                list=on button=Disable Revert=active net_server=on
+    file: service ssh { launch /boot/system/bin/sshd -D stand_alone true } service ftp { launch /boot/system/bin/ftpd port 2121 }
+  no launch, opened                      list=off button=Enable Revert=grey net_server=off
+  clicked                                list=on button=Disable Revert=active net_server=on
+    file: service ssh { launch /boot/system/bin/sshd -D stand_alone true } service ftp { launch ftpd }
+F. the file is changed by something else
+  opened                                 list=on button=Disable Revert=grey net_server=on
+  entry removed, 3 s later               list=off button=Enable Revert=active net_server=off
+  entry added, 3 s later                 list=on button=Disable Revert=grey net_server=on
+G. the file can't be written
+  clicked                                list=on button=Disable Revert=grey net_server=off
+    alert: "Could not change the service settings: Is a directory"
+H. the port is taken
+  bind to port 21: 0
+  clicked                                list=off button=Disable Revert=active net_server=off
+  clicked again                          list=off button=Enable Revert=grey net_server=off
+END
+exit 0
+######## svc ssh
+bd2d943a4706365a397f508fb90f196f
+bd2d943a4706365a397f508fb90f196f
+Signature in rsrc doesn't match constructor arg. (application/x-vnd.svctest, application/x-vnd.Haiku-Network)
+S. SSH, custom port argument
+  opened                                 list=on button=Disable Revert=grey net_server=on
+  clicked                                list=off button=Enable Revert=active net_server=off
+    file: service ssh { launch /boot/system/bin/sshd -D -p 2222 stand_alone true disabled true }
+  clicked again                          list=on button=Disable Revert=grey net_server=on
+    file: service ssh { launch /boot/system/bin/sshd -D -p 2222 stand_alone true }
+    port 2222: 22 bytes: SSH-2.0-OpenSSH_10.6
+S2. no entry, no sshd user
+0
+  opened                                 list=off button=Enable Revert=grey net_server=off
+  clicked                                list=on button=Disable Revert=active net_server=on
+    file: service ssh { stand_alone true launch /bin/sshd -D }
+    no alert
+sshd:x:1000:100::/boot/home:/bin/sh
+END
+exit 0

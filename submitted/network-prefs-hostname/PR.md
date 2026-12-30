@@ -22,7 +22,7 @@ On hrev60072+4281 (built 2026-12-25) in QEMU, x86_64 and x86_gcc2h. A test progr
 - **Valid names:** 5 names, among them ones with a part of 63 characters, 253 characters in total, and spaces around the name.
 - **Revert** restored the original name.
 - **Errors:** the hostname file was replaced by a directory. The alert said "Could not save the hostname: Is a directory".
-- **The application itself** started with the add-on built from this branch.
+- **The application itself**, with the add-on built from this branch, opened its window and quit normally.
 
 ## Known limits
 
