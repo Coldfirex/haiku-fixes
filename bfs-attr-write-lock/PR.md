@@ -1,4 +1,4 @@
-Draft. Still to do: x86_gcc2h with low memory and a full volume, and real hardware.
+Draft. Still to do: real hardware.
 
 ## What
 
@@ -30,8 +30,10 @@ On hrev60072+4281, with only the bfs add-on replaced by one with this change. Th
 | x86_64 VM, 4000 MiB attribute: written whole, and stopped by Ctrl-C, SIGTERM and `kill -9` | panic | no panic, `checkfs -c` clean |
 | x86_64 VM, 6 programs writing attributes and reading them back, with normal memory and with 0 MB free | panic | no panic, no wrong data, `checkfs -c` clean |
 | x86_64 VM, small volume filled with attributes 20 times | not run | no panic, `checkfs -c` clean, 8 files with wrong data (see below) |
+| x86_gcc2h VM, attribute written in two parts, 8 KiB | panic | no panic |
 | x86_gcc2h VM, 4000 MiB attribute, as above | panic | no panic, `checkfs -c` clean |
-| x86_gcc2h VM, 6 programs, 2 GB free or more | panic | no panic, no wrong data, `checkfs -c` clean |
+| x86_gcc2h VM, 6 programs, with normal memory and with 2 MB free | panic | no panic, no wrong data, `checkfs -c` clean |
+| x86_gcc2h VM, small volume filled with attributes 20 times | not run | no panic, no wrong data, `checkfs -c` clean |
 
 "Clean" means no missing blocks and no blocks used twice. Both VMs had blocks before that no file owns, and their number didn't change on x86_gcc2h; on x86_64 it was the same after both runs with the change.
 
@@ -39,6 +41,6 @@ The [tests and their output](https://github.com/Coldfirex/haiku-fixes/tree/main/
 
 ## Another bug this uncovers
 
-Without this change, the second write in the example panics. With it, the write succeeds, but the first 100 bytes of the attribute read as zeros: `WriteAttribute()` removes the small attribute from the inode without copying what it held. That is most likely what the 8 files with wrong data are; the test is being repeated without such small first writes. In the same way, a small write into an existing larger attribute, 10 bytes at position 100 of 8192, leaves an attribute of only 10 bytes; that happens without this change, too. This change doesn't touch that code. air/OS has fixed the first case.
+Without this change, the second write in the example panics. With it, the write succeeds, but the first 100 bytes of the attribute read as zeros: `WriteAttribute()` removes the small attribute from the inode without copying what it held. That is most likely what the 8 files with wrong data are: that run began with writes of 1 byte and up. On x86_gcc2h the first write was at least 4 KiB, which avoids this bug, and no file was wrong. In the same way, a small write into an existing larger attribute, 10 bytes at position 100 of 8192, leaves an attribute of only 10 bytes; that happens without this change, too. This change doesn't touch that code. air/OS has fixed the first of the two.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

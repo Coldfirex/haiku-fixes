@@ -1,0 +1,27 @@
+bfs 8a599272
+== change
+change at 100: wrote 8192 + 10, size 10, read 10, first byte 0x00, changed byte 0x78
+change at 6000: wrote 8192 + 10, size 8192, read 8192, first byte 0x41, changed byte 0x42
+exit 1
+== grow
+PANIC: rw_lock_read_unlock(): lock 0xdfa1d03c not read-locked
+Welcome to Kernel Debugging Land...
+revision: hrev60072+4281
+Thread 54 "scsi notifier 2" running on CPU 1
+stack trace for thread 54 "scsi notifier 2"
+    kernel stack: 0x81eab000 to 0x81eaf000
+frame               caller     <image>:function + offset
+ 0 81eaecc8 (+  32) 8017b0ff   <kernel_x86> arch_debug_stack_trace + 0x0f
+ 1 81eaecd4 (+  12) 80168132   <kernel_x86> arch_debug_call_with_fault_handler + 0x1b
+ 2 81eaed04 (+  48) 800b8370   <kernel_x86> debug_call_with_fault_handler + 0x60
+ 3 81eaed54 (+  80) 800b9947   <kernel_x86> kernel_debugger_loop(char const*: [34m0x1[0m [31m"<???>"[0m, char const*: [34m0x801fe7c4[0m [36m"§ÌÍÅ"[0m, char*: [34m0x81eaeda4[0m, int32: [34m-2146722410[0m) + 0x1a7
+ 4 81eaeda4 (+  80) 800b9c8f   <kernel_x86> kernel_debugger_internal(char const*: [34m0x1[0m [31m"<???>"[0m, char const*: [34m0xdfcacb7c[0m [36m""[0m, char*: [34m0x81eaedc4[0m, int32: [34m-2146721792[0m) + 0x5f
+ 5 81eaedc4 (+  32) 800ba014   <kernel_x86> panic + 0x34
+ 6 81eaedf4 (+  48) 8009de45   <kernel_x86> _rw_lock_read_unlock + 0xc5
+ 7 81eaee14 (+  32) 817be4bc   <bfs> iterative_io_finished_hook(void*: [34m0xdfa1d030[0m, IORequest*: [34m0x8113e430[0m, int32: [34m0[0m, [34mfalse[0m, uint32: [34m0x1000[0m ([34m4096[0m)) + 0x4c
+ 8 81eaee64 (+  80) 8010baa1   <kernel_x86> do_iterative_fd_io_finish(void*: [34m0xdfe14c80[0m, IORequest*: [34m0x8113e430[0m, int32: [34m0[0m, [34mfalse[0m, int64: [34m4096[0m) + 0x41
+ 9 81eaeee4 (+ 128) 800e5448   <kernel_x86> IORequest<[32m0x8113e430[0m>::NotifyFinished() + 0x128
+10 81eaef64 (+ 128) 800e5473   <kernel_x86> IORequest<[32m0x820b2f40[0m>::NotifyFinished() + 0x153
+11 81eaefc4 (+  96) 800e978c   <kernel_x86> IOSchedulerSimple<[32m0x82082300[0m>::_RequestNotifier() + 0x7c
+12 81eaefe4 (+  32) 80090096   <kernel_x86> common_thread_entry(void*: [34m0x81eaeff0[0m) + 0x36
+kdebug> 
