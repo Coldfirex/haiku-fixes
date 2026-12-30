@@ -1054,8 +1054,8 @@ With a test-only edit that lets acphy take it, main still picks ukphy and the fi
 QEMU's tulip card has transmit watchdog timeouts with and without the fix, so not caused by this bug; not looked into.
 **#2426 ready for review since 2026-12-29** (/code-review: nothing found).
 
-## Network preferences: Revert, hostname panel, services (from the audit of 2026-12-29; CLAIMED 2026-12-30 by "Network preferences audit", branch network-prefs-revert)
-By reading, not reproduced. The other groups of the audit are PRs #2466, #2479 and #2486. In #2486, typed text does not enable Revert.
+## Network preferences: Revert in the IPv4 and IPv6 panels (from the audit of 2026-12-29; NOT CLAIMED, no code yet)
+By reading, not reproduced: Revert does nothing for an interface without saved settings, and the IPv4 and IPv6 panels of one interface undo each other. Typed text does not enable Revert. It was left out of PR #2529 because #2486 changed the same files; that one is merged now.
 
 ## net_server: `disabled` and `network` in the interfaces file (found 2026-12-29 reviewing #2486; NOT CLAIMED, no code yet)
 By reading, not reproduced, on main 7d5f9c4e8d, NetServer.cpp:

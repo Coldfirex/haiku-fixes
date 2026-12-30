@@ -1,0 +1,613 @@
+From 2d8d5c3811cdea9ba3ea70f81cc1cd7e613c1f50 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Wed, 30 Dec 2026 06:59:22 -0600
+Subject: [PATCH] Network: keep the settings of a service that is turned off
+
+Turning a service off in the Network preferences removed its entry from
+the services file, and turning it on again wrote a new one with the
+default values. A port, address, or argument the user had set was lost
+that way, also when only using Revert: an SSH server on port 2222 came
+back on port 22.
+
+Mark the entry as disabled instead, which the net_server already
+understands, and only use the default values if there is no usable
+entry.
+
+Also:
+* Take the state of the button from the settings instead of from the
+  net_server, which needs a moment to follow them. The button no longer
+  has to be disabled for half a second, after which it stayed disabled
+  if another panel had been selected meanwhile.
+* Report when the settings could not be saved, and don't enable the SSH
+  server if its user could not be created.
+* Hostname: refuse names that RFC 952 and RFC 1123 don't allow, report
+  errors, and support Revert.
+* Update the Revert button after it has been used.
+* Guard the destructors of the items against a view that was never
+  created.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../network_settings/ftpd/FTPServiceAddOn.cpp |   2 +-
+ .../hostname/HostnameAddOn.cpp                |   2 +-
+ .../hostname/HostnameView.cpp                 | 119 +++++++++++++-----
+ .../network_settings/hostname/HostnameView.h  |   8 +-
+ .../network_settings/sshd/SSHServiceAddOn.cpp |  76 +++++------
+ .../telnetd/TelnetServiceAddOn.cpp            |   2 +-
+ src/preferences/network/NetworkWindow.cpp     |   1 +
+ src/preferences/network/ServiceView.cpp       |  93 ++++++++++----
+ src/preferences/network/ServiceView.h         |   8 +-
+ 9 files changed, 211 insertions(+), 100 deletions(-)
+
+diff --git a/src/add-ons/network_settings/ftpd/FTPServiceAddOn.cpp b/src/add-ons/network_settings/ftpd/FTPServiceAddOn.cpp
+index 4476e9ef65..349a03832d 100644
+--- a/src/add-ons/network_settings/ftpd/FTPServiceAddOn.cpp
++++ b/src/add-ons/network_settings/ftpd/FTPServiceAddOn.cpp
+@@ -70,7 +70,7 @@ FTPServiceItem::FTPServiceItem(BNetworkSettings& settings)
+ 
+ FTPServiceItem::~FTPServiceItem()
+ {
+-	if (fView->Parent() == NULL)
++	if (fView != NULL && fView->Parent() == NULL)
+ 		delete fView;
+ 
+ 	delete fItem;
+diff --git a/src/add-ons/network_settings/hostname/HostnameAddOn.cpp b/src/add-ons/network_settings/hostname/HostnameAddOn.cpp
+index 88408159d4..2b7138f681 100644
+--- a/src/add-ons/network_settings/hostname/HostnameAddOn.cpp
++++ b/src/add-ons/network_settings/hostname/HostnameAddOn.cpp
+@@ -70,7 +70,7 @@ HostnameItem::HostnameItem(BNetworkSettings& settings)
+ 
+ HostnameItem::~HostnameItem()
+ {
+-	if (fView->Parent() == NULL)
++	if (fView != NULL && fView->Parent() == NULL)
+ 		delete fView;
+ 
+ 	delete fItem;
+diff --git a/src/add-ons/network_settings/hostname/HostnameView.cpp b/src/add-ons/network_settings/hostname/HostnameView.cpp
+index 0a879129b5..23d536d511 100644
+--- a/src/add-ons/network_settings/hostname/HostnameView.cpp
++++ b/src/add-ons/network_settings/hostname/HostnameView.cpp
+@@ -10,20 +10,24 @@
+ 
+ #include "HostnameView.h"
+ 
+-#include <stdio.h>
++#include <errno.h>
+ #include <string.h>
++#include <unistd.h>
+ 
+-#include <Box.h>
++#include <Alert.h>
+ #include <Button.h>
+ #include <Catalog.h>
+-#include <ControlLook.h>
+ #include <LayoutBuilder.h>
+-#include <SeparatorView.h>
+ #include <StringView.h>
++#include <TextControl.h>
+ 
+ 
+ static const int32 kMsgApply = 'aply';
+ 
++// The limits of RFC 1035 for a name in its textual form
++static const int32 kMaxHostnameLength = 253;
++static const int32 kMaxLabelLength = 63;
++
+ 
+ #undef B_TRANSLATION_CONTEXT
+ #define B_TRANSLATION_CONTEXT "HostnameView"
+@@ -51,6 +55,7 @@ HostnameView::HostnameView(BNetworkSettingsItem* item)
+ 			.Add(fApplyButton);
+ 
+ 	_LoadHostname();
++	fOriginalHostname = fSavedHostname;
+ }
+ 
+ 
+@@ -58,16 +63,26 @@ HostnameView::~HostnameView()
+ {
+ }
+ 
++
+ status_t
+ HostnameView::Revert()
+ {
+-	return B_OK;
++	status_t status = B_OK;
++	if (IsRevertable())
++		status = _SaveHostname(fOriginalHostname);
++
++	// Give up what has been entered, but not saved
++	fHostname->SetText(fSavedHostname);
++	fHostname->MarkAsInvalid(false);
++	return status;
+ }
+ 
++
+ bool
+ HostnameView::IsRevertable() const
+ {
+-	return false;
++	// If there was no hostname, there is nothing to go back to
++	return !fOriginalHostname.IsEmpty() && fSavedHostname != fOriginalHostname;
+ }
+ 
+ 
+@@ -83,8 +98,7 @@ HostnameView::MessageReceived(BMessage* message)
+ {
+ 	switch (message->what) {
+ 		case kMsgApply:
+-			if (_SaveHostname() == B_OK)
+-				fItem->NotifySettingsUpdated();
++			_Apply();
+ 			break;
+ 
+ 		default:
+@@ -97,40 +111,87 @@ HostnameView::MessageReceived(BMessage* message)
+ status_t
+ HostnameView::_LoadHostname()
+ {
+-	BString fHostnameString;
+ 	char hostname[MAXHOSTNAMELEN];
++	if (gethostname(hostname, sizeof(hostname)) != 0)
++		return errno;
+ 
+-	if (gethostname(hostname, MAXHOSTNAMELEN) == 0) {
++	fSavedHostname = hostname;
++	fHostname->SetText(fSavedHostname);
++	return B_OK;
++}
+ 
+-		fHostnameString.SetTo(hostname, MAXHOSTNAMELEN);
+-		fHostname->SetText(fHostnameString);
+ 
+-		return B_OK;
++status_t
++HostnameView::_SaveHostname(const BString& hostname)
++{
++	if (sethostname(hostname.String(), hostname.Length()) != 0) {
++		status_t status = errno;
++
++		BString text;
++		text.SetToFormat(B_TRANSLATE("Could not save the hostname: %s"),
++			strerror(status));
++		BAlert* alert = new BAlert(B_TRANSLATE("Hostname error"),
++			text.String(), B_TRANSLATE("OK"));
++		alert->Go(NULL);
++		return status;
+ 	}
+ 
+-	return B_ERROR;
++	fSavedHostname = hostname;
++	return B_OK;
+ }
+ 
+ 
+-status_t
+-HostnameView::_SaveHostname()
++void
++HostnameView::_Apply()
+ {
+-	BString hostnamestring("");
+-
+-	size_t hostnamelen(strlen(fHostname->Text()));
++	BString hostname(fHostname->Text());
++	hostname.Trim();
++
++	bool valid = _IsValidHostname(hostname);
++	fHostname->MarkAsInvalid(!valid);
++	if (!valid) {
++		BAlert* alert = new BAlert(B_TRANSLATE("Invalid hostname"),
++			B_TRANSLATE("A hostname can have up to 253 characters, and can "
++				"only contain the letters A to Z, digits, and hyphens. Dots "
++				"can separate several parts of up to 63 characters each, and "
++				"no part can start or end with a hyphen."), B_TRANSLATE("OK"));
++		alert->Go(NULL);
++		return;
++	}
+ 
+-	if (hostnamelen == 0)
+-		return B_ERROR;
++	if (_SaveHostname(hostname) != B_OK)
++		return;
+ 
+-	if (hostnamelen > MAXHOSTNAMELEN) {
+-		hostnamestring.Truncate(MAXHOSTNAMELEN);
+-		hostnamelen = MAXHOSTNAMELEN;
+-	}
++	fHostname->SetText(hostname);
++	fItem->NotifySettingsUpdated();
++}
+ 
+-	hostnamestring << fHostname->Text();
+ 
+-	if (sethostname(hostnamestring, hostnamelen) == 0)
+-		return B_OK;
++/*!	Checks the name against the rules of RFC 952, and RFC 1123 section 2.1. */
++/*static*/ bool
++HostnameView::_IsValidHostname(const BString& hostname)
++{
++	if (hostname.IsEmpty() || hostname.Length() > kMaxHostnameLength)
++		return false;
++
++	int32 labelLength = 0;
++	for (int32 i = 0; i <= hostname.Length(); i++) {
++		// The terminating null byte ends the last label
++		char c = hostname.String()[i];
++		if (c == '.' || c == '\0') {
++			if (labelLength == 0 || labelLength > kMaxLabelLength
++				|| hostname[i - 1] == '-')
++				return false;
++			labelLength = 0;
++			continue;
++		}
++
++		bool alphanumeric = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
++			|| (c >= '0' && c <= '9');
++		if (!alphanumeric && (c != '-' || labelLength == 0))
++			return false;
++		labelLength++;
++	}
+ 
+-	return B_ERROR;
++	return true;
+ }
+diff --git a/src/add-ons/network_settings/hostname/HostnameView.h b/src/add-ons/network_settings/hostname/HostnameView.h
+index 5abe304c02..c2e26aa42d 100644
+--- a/src/add-ons/network_settings/hostname/HostnameView.h
++++ b/src/add-ons/network_settings/hostname/HostnameView.h
+@@ -11,7 +11,7 @@
+ 
+ 
+ #include <NetworkSettingsAddOn.h>
+-#include <StringList.h>
++#include <String.h>
+ #include <View.h>
+ 
+ 
+@@ -34,12 +34,16 @@ public:
+ 
+ private:
+ 			status_t			_LoadHostname();
+-			status_t			_SaveHostname();
++			status_t			_SaveHostname(const BString& hostname);
++			void				_Apply();
++	static	bool				_IsValidHostname(const BString& hostname);
+ 
+ private:
+ 			BNetworkSettingsItem*
+ 								fItem;
+ 			BTextControl*		fHostname;
++			BString				fOriginalHostname;
++			BString				fSavedHostname;
+ 
+ 			BButton*			fApplyButton;
+ };
+diff --git a/src/add-ons/network_settings/sshd/SSHServiceAddOn.cpp b/src/add-ons/network_settings/sshd/SSHServiceAddOn.cpp
+index 6c2429a0d2..c156ef6957 100644
+--- a/src/add-ons/network_settings/sshd/SSHServiceAddOn.cpp
++++ b/src/add-ons/network_settings/sshd/SSHServiceAddOn.cpp
+@@ -34,9 +34,6 @@ using namespace BNetworkKit;
+ #define B_TRANSLATION_CONTEXT "SSHServiceAddOn"
+ 
+ 
+-static const uint32 kMsgToggleService = 'tgls';
+-
+-
+ class SSHServiceAddOn : public BNetworkSettingsAddOn {
+ public:
+ 								SSHServiceAddOn(image_id image,
+@@ -54,7 +51,9 @@ public:
+ 	virtual						~SSHServiceView();
+ 
+ protected:
+-	virtual	void				Enable();
++	virtual	status_t			Enable();
++	virtual	void				GetDefaults(
++									BNetworkServiceSettings& settings) const;
+ };
+ 
+ 
+@@ -99,7 +98,7 @@ SSHServiceView::~SSHServiceView()
+ }
+ 
+ 
+-void
++status_t
+ SSHServiceView::Enable()
+ {
+ 	if (getpwnam("sshd") == NULL) {
+@@ -125,43 +124,46 @@ SSHServiceView::Enable()
+ 
+ 		// prepare request for the registrar
+ 		KMessage message(BPrivate::B_REG_UPDATE_USER);
+-		if (message.AddInt32("uid", userID) == B_OK
+-			&& message.AddInt32("gid", groupID) == B_OK
+-			&& message.AddString("name", "sshd") == B_OK
+-			&& message.AddString("password", "x") == B_OK
+-			&& message.AddString("home", home) == B_OK
+-			&& message.AddString("shell", shell) == B_OK
+-			&& message.AddString("real name", realName) == B_OK
+-			&& message.AddString("shadow password", "!") == B_OK
+-			&& message.AddInt32("last changed", time(NULL)) == B_OK
+-			&& message.AddInt32("min", min) == B_OK
+-			&& message.AddInt32("max", max) == B_OK
+-			&& message.AddInt32("warn", warn) == B_OK
+-			&& message.AddInt32("inactive", inactive) == B_OK
+-			&& message.AddInt32("expiration", expiration) == B_OK
+-			&& message.AddInt32("flags", 0) == B_OK
+-			&& message.AddBool("add user", true) == B_OK) {
+-			// send the request
+-			KMessage reply;
+-			status_t error = send_authentication_request_to_registrar(message,
+-				reply);
+-			if (error != B_OK) {
+-				fprintf(stderr, "Error: Failed to create user: %s\n",
+-					strerror(error));
+-			}
++		if (message.AddInt32("uid", userID) != B_OK
++			|| message.AddInt32("gid", groupID) != B_OK
++			|| message.AddString("name", "sshd") != B_OK
++			|| message.AddString("password", "x") != B_OK
++			|| message.AddString("home", home) != B_OK
++			|| message.AddString("shell", shell) != B_OK
++			|| message.AddString("real name", realName) != B_OK
++			|| message.AddString("shadow password", "!") != B_OK
++			|| message.AddInt32("last changed", time(NULL)) != B_OK
++			|| message.AddInt32("min", min) != B_OK
++			|| message.AddInt32("max", max) != B_OK
++			|| message.AddInt32("warn", warn) != B_OK
++			|| message.AddInt32("inactive", inactive) != B_OK
++			|| message.AddInt32("expiration", expiration) != B_OK
++			|| message.AddInt32("flags", 0) != B_OK
++			|| message.AddBool("add user", true) != B_OK) {
++			return B_NO_MEMORY;
++		}
++
++		// send the request
++		KMessage reply;
++		status_t error = send_authentication_request_to_registrar(message,
++			reply);
++		if (error != B_OK) {
++			fprintf(stderr, "Error: Failed to create user: %s\n",
++				strerror(error));
++			return error;
+ 		}
+ 	}
+ 
+-	BNetworkServiceSettings settings;
+-	settings.SetName("ssh");
+-	settings.SetStandAlone(true);
++	return ServiceView::Enable();
++}
++
+ 
++void
++SSHServiceView::GetDefaults(BNetworkServiceSettings& settings) const
++{
++	settings.SetStandAlone(true);
+ 	settings.AddArgument("/bin/sshd");
+ 	settings.AddArgument("-D");
+-
+-	BMessage service;
+-	if (settings.GetMessage(service) == B_OK)
+-		fSettings.AddService(service);
+ }
+ 
+ 
+@@ -179,7 +181,7 @@ SSHServiceItem::SSHServiceItem(BNetworkSettings& settings)
+ 
+ SSHServiceItem::~SSHServiceItem()
+ {
+-	if (fView->Parent() == NULL)
++	if (fView != NULL && fView->Parent() == NULL)
+ 		delete fView;
+ 
+ 	delete fItem;
+diff --git a/src/add-ons/network_settings/telnetd/TelnetServiceAddOn.cpp b/src/add-ons/network_settings/telnetd/TelnetServiceAddOn.cpp
+index f3de11eb71..4c1661d234 100644
+--- a/src/add-ons/network_settings/telnetd/TelnetServiceAddOn.cpp
++++ b/src/add-ons/network_settings/telnetd/TelnetServiceAddOn.cpp
+@@ -71,7 +71,7 @@ TelnetServiceItem::TelnetServiceItem(BNetworkSettings& settings)
+ 
+ TelnetServiceItem::~TelnetServiceItem()
+ {
+-	if (fView->Parent() == NULL)
++	if (fView != NULL && fView->Parent() == NULL)
+ 		delete fView;
+ 
+ 	delete fItem;
+diff --git a/src/preferences/network/NetworkWindow.cpp b/src/preferences/network/NetworkWindow.cpp
+index cf01244e64..8ad68c70b7 100644
+--- a/src/preferences/network/NetworkWindow.cpp
++++ b/src/preferences/network/NetworkWindow.cpp
+@@ -234,6 +234,7 @@ NetworkWindow::MessageReceived(BMessage* message)
+ 			SettingsMap::const_iterator iterator = fSettingsMap.begin();
+ 			for (; iterator != fSettingsMap.end(); iterator++)
+ 				iterator->second->Revert();
++			_UpdateRevertButton();
+ 			break;
+ 		}
+ 
+diff --git a/src/preferences/network/ServiceView.cpp b/src/preferences/network/ServiceView.cpp
+index 01c78db4d0..42d0557f89 100644
+--- a/src/preferences/network/ServiceView.cpp
++++ b/src/preferences/network/ServiceView.cpp
+@@ -9,18 +9,17 @@
+ 
+ #include "ServiceView.h"
+ 
++#include <string.h>
++
++#include <Alert.h>
+ #include <Button.h>
+ #include <Catalog.h>
+ #include <LayoutBuilder.h>
+-#include <MessageRunner.h>
+ #include <StringView.h>
+ #include <TextView.h>
+ 
+ 
+ static const uint32 kMsgToggleService = 'tgls';
+-static const uint32 kMsgEnableToggleButton = 'entg';
+-
+-static const bigtime_t kDisableDuration = 500000;
+ 
+ 
+ #undef B_TRANSLATION_CONTEXT
+@@ -78,7 +77,7 @@ status_t
+ ServiceView::Revert()
+ {
+ 	if (IsRevertable())
+-		_Toggle();
++		return _Toggle();
+ 
+ 	return B_OK;
+ }
+@@ -107,11 +106,6 @@ ServiceView::MessageReceived(BMessage* message)
+ 			_Toggle();
+ 			break;
+ 
+-		case kMsgEnableToggleButton:
+-			fEnableButton->SetEnabled(true);
+-			_UpdateEnableButton();
+-			break;
+-
+ 		default:
+ 			BView::MessageReceived(message);
+ 			break;
+@@ -119,44 +113,91 @@ ServiceView::MessageReceived(BMessage* message)
+ }
+ 
+ 
++/*!	Returns whether the service is enabled in the settings. The net_server
++	only starts or stops it some time after they have been changed.
++*/
+ bool
+ ServiceView::IsEnabled() const
+ {
+-	return fSettings.Service(fName).IsRunning();
++	return fSettings.Service(fName).IsEnabled();
+ }
+ 
+ 
+-void
++/*!	Enables the service with the settings it already has, or with the default
++	ones, if there are none that could be used.
++*/
++status_t
+ ServiceView::Enable()
+ {
++	BMessage service;
++	if (fSettings.GetService(fName, service) == B_OK) {
++		service.RemoveName("disabled");
++		if (BNetworkServiceSettings(service).InitCheck() == B_OK)
++			return fSettings.AddService(service);
++	}
++
+ 	BNetworkServiceSettings settings;
+ 	settings.SetName(fName);
+-	settings.AddArgument(fExecutable);
++	GetDefaults(settings);
+ 
+-	BMessage service;
+-	if (settings.GetMessage(service) == B_OK)
+-		fSettings.AddService(service);
++	service.MakeEmpty();
++	status_t status = settings.GetMessage(service);
++	if (status != B_OK)
++		return status;
++
++	return fSettings.AddService(service);
+ }
+ 
+ 
+-void
++/*!	Only marks the service as disabled, so that its other settings are still
++	there when it is enabled again.
++*/
++status_t
+ ServiceView::Disable()
+ {
+-	fSettings.RemoveService(fName);
++	BMessage service;
++	status_t status = fSettings.GetService(fName, service);
++	if (status == B_OK)
++		status = service.SetBool("disabled", true);
++	if (status != B_OK)
++		return status;
++
++	return fSettings.AddService(service);
+ }
+ 
+ 
+ void
++ServiceView::GetDefaults(BNetworkServiceSettings& settings) const
++{
++	settings.AddArgument(fExecutable);
++}
++
++
++status_t
+ ServiceView::_Toggle()
+ {
+-	if (IsEnabled())
+-		Disable();
+-	else
+-		Enable();
+-
+-	fEnableButton->SetEnabled(false);
+-	BMessage reenable(kMsgEnableToggleButton);
+-	BMessageRunner::StartSending(this, &reenable, kDisableDuration, 1);
++	BMessage previous;
++	bool hadSettings = fSettings.GetService(fName, previous) == B_OK;
++
++	status_t status = IsEnabled() ? Disable() : Enable();
++	if (status != B_OK) {
++		// Don't pretend that the change has been made
++		if (hadSettings)
++			fSettings.AddService(previous);
++		else
++			fSettings.RemoveService(fName);
++
++		BString text;
++		text.SetToFormat(
++			B_TRANSLATE("Could not change the service settings: %s"),
++			strerror(status));
++		BAlert* alert = new BAlert(B_TRANSLATE("Service settings error"),
++			text.String(), B_TRANSLATE("OK"));
++		alert->Go(NULL);
++	}
++
++	_UpdateEnableButton();
++	return status;
+ }
+ 
+ 
+diff --git a/src/preferences/network/ServiceView.h b/src/preferences/network/ServiceView.h
+index 93adceb0d6..7848dafdda 100644
+--- a/src/preferences/network/ServiceView.h
++++ b/src/preferences/network/ServiceView.h
+@@ -36,11 +36,13 @@ public:
+ 
+ protected:
+ 	virtual	bool				IsEnabled() const;
+-	virtual	void				Enable();
+-	virtual	void				Disable();
++	virtual	status_t			Enable();
++	virtual	status_t			Disable();
++	virtual	void				GetDefaults(
++									BNetworkServiceSettings& settings) const;
+ 
+ private:
+-			void				_Toggle();
++			status_t			_Toggle();
+ 			void				_UpdateEnableButton();
+ 
+ protected:
+-- 
+2.56.1.windows.2
+

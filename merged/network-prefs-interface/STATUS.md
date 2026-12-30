@@ -1,6 +1,6 @@
 # Network preferences: interface settings and typed edits
 
-PR: https://github.com/RenkuOS/Source/pull/2486 (opened ready for review 2026-12-29), branch network-prefs-interface, head d6182a489e, base 7d5f9c4e8d, owner "Network preferences audit" session.
+PR: https://github.com/RenkuOS/Source/pull/2486 (merged 2026-12-30 as 0c44339f5f), branch network-prefs-interface, head d6182a489e, base 7d5f9c4e8d, owner "Network preferences audit" session.
 
 ## Checked for duplicates (2026-12-29)
 
