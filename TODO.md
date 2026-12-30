@@ -178,6 +178,13 @@ SCSI hot-plug in the bus manager.
    - IPv6 bugs (the laptop's repository failure; net-slaac-deadlock).
    - Not shown to scale to thousands of connections or 10 GbE (see the torrent-like load item).
    - No VLANs, link bonding or failover; TCP_INFO (item above).
+   - No network bridge (user request 2026-12-30): virtual machines can't get their own address on the
+     LAN, only NAT with forwarded ports. RenkuOS has tap interfaces (network/devices/tunnel) and
+     cards can be set to promiscuous mode, but nothing joins a tap interface to a physical card.
+     Checked by reading 2026-12-30: not in main, haiku/haiku or air/OS, and no PR or issue found in
+     RenkuOS. Needed: a bridge device (address learning, broadcast and multicast to all ports), ways
+     to configure it (ifconfig), and working tap support in QEMU (8.2.2 lists the tap backend, not
+     tested here). Look also at whether a small userland bridge would do for test machines.
 5. Remote operation:
    - Headless boot works (#1362, #1433); still missing: login on the serial console, a service
      manager that restarts crashed services (launch_daemon has weak restart/health handling),
