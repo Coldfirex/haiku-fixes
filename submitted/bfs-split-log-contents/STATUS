@@ -1,4 +1,4 @@
-state: draft PR #2543 (opened 2026-12-30), branch bfs-split-log-contents, commit 25ebbaa686
+state: PR #2543, ready for review since 2026-12-30, branch bfs-split-log-contents, commit 25ebbaa686
 Owner: bfs-reset session.
 
 Port of a part of R5OS commit f02d74ba27 (their issue 5862), with R5OS as
@@ -11,12 +11,13 @@ is only not logged yet), R5OS copyright line. The code is unchanged.
 Conflicts with #1855 and #2535 in the loop that writes the log; none with
 #2401. Whichever is merged later has to be rebased.
 
-Tests still to do (x86_64 and x86_gcc2h running since 2026-12-30):
-- main + #2401 against the same with this change, splits forced, with a
-  counter that compares each logged block with the main part's contents:
-  main must have differences, the change none; stress and checkfs
-- with #1855 and #2535: 40 rounds in which the log fails, then replay
-- then real hardware, /code-review
+Tests done 2026-12-30, results in PR.md, output in evidence/: stress and
+40 rounds with a failing log on x86_64 and x86_gcc2h VMs, without and with
+the change, and the stress run on the laptop. The 40 rounds on x86_gcc2h
+without the change are in ../bfs-log-space-no-panic/evidence/.
+/code-review (high) on the final commit: no findings.
+Not tested: a real power loss, and the replay on the laptop.
+Open: two approvals.
 
 Seen while comparing with R5OS, by reading, not reproduced, for later:
 - a discarded block is still logged if there is no sub-transaction; a

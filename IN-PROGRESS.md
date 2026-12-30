@@ -915,7 +915,7 @@ BY READING, fits a laptop log: block_cache_sync() skips blocks for which CanBeWr
 ## unmount can hang after a USB disk was pulled (noted 2026-12-29, bfs-reset, nobody works on it)
 SEEN 2026-12-29 with an emulated USB disk (ext4, VMs 108 and 109): unmount does not return within 90 s. On stock 4281 and with #2375 in the round with nothing to write (2 of 14 rounds each), with the fs_unmount() test change in 4 of 14. The syslog of all these rounds has "usb_disk: sending the command block wrapper failed: Operation canceled" and control pipe timeouts, but some rounds that did not hang have them, too. CAUSE NOT KNOWN: no stack traces were taken. Next step: repeat it and get the stack traces of unmount and the USB explore thread. Not tried with BFS.
 
-## ext2: journal recovery replays nothing that RenkuOS wrote (CLAIMED 2026-12-27, owner bfs-reset, draft PR #2543, branch bfs-split-log-contents)
+## ext2: journal recovery replays nothing that RenkuOS wrote (CLAIMED 2026-12-27, owner bfs-reset, no branch yet)
 BY READING, not reproduced yet: the commit block gets the sequence number after the one of its descriptor block, so the scan stops before the first commit. Linux and e2fsck would stop there as well. SHOWN on stock 2026-12-27: with checksums in the journal (which Linux turns on when it mounts a metadata_csum volume), the journal superblock is "corrupt" for e2fsck after five transactions and a NORMAL unmount, and in copies of the mounted volume; e2fsck can repair it; fChecksumEnabled is never true, so the checksum is not updated. Also: _CountTags() uses a wrong tag size, and with several descriptor blocks the first commit block is written over the second descriptor.
 
 ## vfs: a forced unmount gives up when the sync at its start fails (CLAIMED 2026-12-27, owner bfs-reset, branch vfs-force-unmount-sync-error)
@@ -1018,12 +1018,12 @@ Left over, by reading only, not claimed (all in main as well): O_TRUNC does noth
 Owner kernel-slab-disk (alan-be), branch mmap-cut-test-name. PR #2526 open, waiting for review. map_cut_fork_test() writes a 24-character prefix plus the
 team ID into char name[24]. Test-only fix. No other PR or issue found; upstream Haiku has the same code.
 
-## BFS: a split transaction logs parts of an unfinished change (CLAIMED 2026-12-30, owner bfs-reset, no branch yet)
+## BFS: a split transaction logs changes that belong to the next entry (CLAIMED 2026-12-30, owner bfs-reset, PR #2543 ready for review, branch bfs-split-log-contents)
 When a transaction is too large for the log, `Journal::_WriteLogEntry()` detaches the sub transaction and logs only the finished part.
 The block numbers are the right ones, but the contents come from `block_cache_get()`, which has the newest data, so changes of the
 unfinished sub transaction are logged, too. A replay before the next log entry then restores half a change.
 Measured on main fdd082bfba with #1855 and #2535, x86_gcc2h, splits forced by a test patch: 391 of 1388 logged blocks differed from what the
-finished part had. Whether this also causes an unreadable inode seen after some replays is being tested; not known yet.
+finished part had. It also causes the unreadable inodes seen after some replays: 24 of 40 rounds (x86_64) and 26 of 38 (x86_gcc2h) without the fix, 0 of 40 with it on both.
 Searched before any fix code: RenkuOS PRs and issues: none (#2401, #2535, #1855 are in the same area and don't change this). Haiku: same code.
 R5OS: fixed 2026-12-26 in f02d74ba27 (its issue #5862), `RunArrays` keeps the data pointer of `cache_next_block_in_transaction()`.
 air/OS: fixed as well, in its rewritten `_CommitTransaction()`. Decided (user, 2026-12-30): port the R5OS part, see submitted/bfs-split-log-contents.

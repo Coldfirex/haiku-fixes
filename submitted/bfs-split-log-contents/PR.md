@@ -1,5 +1,3 @@
-# bfs: keep later changes out of a split log entry
-
 **High-risk change:** BFS journal.
 
 ## Summary
@@ -25,8 +23,28 @@ Revert the commit. The on-disk format does not change, and nothing else depends 
 
 ## How this was tested
 
-Not finished yet, so this is a draft. The tests are running on x86_64 and x86_gcc2h, and I will add the results here. A normal stress run rarely splits a transaction, so the test builds have a small patch that forces it, and a counter that compares what is logged with the contents of the main part.
+On 2026-12-30, on x86_64 and x86_gcc2h VMs and on a laptop (x86_64). The checksums of the loaded kernel and `bfs` were compared with the build before each run. A normal stress run rarely splits a transaction, so all test builds have a small patch that forces it on the test volumes, and a counter that compares each logged block with the contents of the main part. BFS was on image files.
 
-An earlier test build without this change, on x86_gcc2h, logged 1388 blocks of split transactions, and 391 of them had changes that belong to the next entry.
+**Stress run** (`stress-ng` filerace, dir, rename, dentry and metamix on volumes with a small and a large log; after each run unmount, mount, compare 200 older files, `checkfs`). The builds are `main` (710fed69985) with #2401, without and with this change:
+
+| | without this change | with this change |
+|---|---|---|
+| x86_64 VM: blocks in split entries with contents of the next entry | 76859 of 942921 | 0 of 1001782 |
+| x86_gcc2h VM: the same | 81645 of 998442 | 0 of 1106694 |
+| Laptop: the same | not run | 0 of 1654603 |
+| Checks right | 48 of 48 on both VMs | 48 of 48 on both VMs and the laptop |
+
+There were no panics. The checks also pass without this change, because the wrong contents only matter when the log is replayed.
+
+**Log failure and replay:** 40 short rounds in which the log runs out of space, so the volume becomes read-only; then unmount, mount (which replays the log) and `checkfs`. These builds have #1855 and #2535, without which this case panics:
+
+| Rounds in which `checkfs` stopped with an error | without this change | with this change |
+|---|---|---|
+| x86_64 VM | 24 of 40 | 0 of 40 |
+| x86_gcc2h VM | 26 of 38 | 0 of 40 |
+
+In most of the damaged rounds, `checkfs` could not open an inode. The older files were right in all rounds. With this change, `checkfs` only found blocks that could be freed. The x86_gcc2h run without this change was on a slightly older `main` (fdd082bfba9), and ended in round 39 with the ASSERT in `cache_detach_sub_transaction()` that #2401 is about; #2401 was not in these builds.
+
+**Not tested:** a real power loss, and the replay on the laptop.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
