@@ -1,15 +1,19 @@
-From 014d5af3bcf9bd007fd4d1d8966f24e899cbb325 Mon Sep 17 00:00:00 2001
+From 50a3dcfd1006aadbf08360b3628e633a111e7919 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Wed, 23 Dec 2026 19:05:04 -0600
 Subject: [PATCH] bfs: fail the journal when a sync frees no log space
 
 When the log has no room for a transaction, _WriteLogEntry() syncs the
-earlier transactions to free their log space. If their blocks cannot be
-written back, for example because the disk was unplugged, the space
-stays in use, and BFS panicked with "no space in log after sync".
+earlier transactions to free their log space. If the space stays in use,
+BFS panicked with "no space in log after sync". Usually the blocks could
+not be written back, for example because the disk was unplugged. It also
+happens on a working disk if the block cache never reports a transaction
+as written, because its block count is wrong.
 
 Fail the journal instead, like after other log write errors (_Fail()):
-the transaction is aborted, and the volume becomes read-only.
+the volume becomes read-only, and all changes since the last log write
+are lost, also those of calls that already succeeded. The message has
+the result of the sync now, which tells the two cases apart.
 
 Seen while testing RenkuOS issue #1448: removing a USB disk while files
 were copied to it panicked in rm -> bfs_unlink -> Journal::Unlock.
@@ -17,14 +21,14 @@ were copied to it panicked in rm -> bfs_unlink -> Journal::Unlock.
 Assisted-by: Claude Opus 5.6
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- src/add-ons/kernel/file_systems/bfs/Journal.cpp | 11 ++++++++---
- 1 file changed, 8 insertions(+), 3 deletions(-)
+ src/add-ons/kernel/file_systems/bfs/Journal.cpp | 12 +++++++++---
+ 1 file changed, 9 insertions(+), 3 deletions(-)
 
 diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
-index 23396d46de9..23a57303c0e 100644
+index 23396d46de9..ea03d59f83c 100644
 --- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
 +++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
-@@ -991,11 +991,16 @@ Journal::_WriteLogEntry(bool* _flushed, bool* _moreFrees)
+@@ -991,11 +991,17 @@ Journal::_WriteLogEntry(bool* _flushed, bool* _moreFrees)
  	// would then equal the log start, which means "empty", so a crash would
  	// replay nothing, and later entries would overwrite pending ones.
  	if (runArrays.LogEntryLength() >= FreeLogBlocks()) {
@@ -35,11 +39,12 @@ index 23396d46de9..23a57303c0e 100644
  		if (runArrays.LogEntryLength() >= FreeLogBlocks()) {
 -			panic("no space in log after sync (%ld for %ld blocks)!",
 -				(long)FreeLogBlocks(), (long)runArrays.LogEntryLength());
-+			// The blocks of the earlier transactions could not be written
-+			// back (the device failed or is gone), so their log space is
-+			// still in use.
-+			FATAL(("no space in log after sync (%ld for %ld blocks)\n",
-+				(long)FreeLogBlocks(), (long)runArrays.LogEntryLength()));
++			// Earlier transactions still use the log. Usually the device failed
++			// or is gone, so their blocks could not be written back. If the
++			// sync succeeded, the cause is a bug, not the device.
++			FATAL(("no space in log after sync (%ld for %ld blocks): %s\n",
++				(long)FreeLogBlocks(), (long)runArrays.LogEntryLength(),
++				strerror(syncStatus)));
 +			return _Fail(syncStatus != B_OK ? syncStatus : B_IO_ERROR);
  		}
  	}

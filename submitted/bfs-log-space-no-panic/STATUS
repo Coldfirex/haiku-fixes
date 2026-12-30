@@ -1,14 +1,23 @@
-state: draft PR #2535 (opened 2026-12-30), branch bfs-log-space-no-panic, commit 014d5af3bcf
+state: draft PR #2535 (opened 2026-12-30), branch bfs-log-space-no-panic, commit 50a3dcfd100
 Owner: bfs-reset session.
 
 Split off from #1962 (commit 6aa15ce099e there), as KevinAdams05 asked on
-#1962. Waits for #1855, which has _Fail(). The branch is on #1855's head
-81aeb14752; rebase onto main once #1855 is merged. #1962 keeps its other
-commits and drops this one at its next rebase.
+#1962. Waits for #1855, which has _Fail(); #2401 should be merged before
+or with it. The branch is on #1855's head 81aeb14752; rebase onto main
+once #1855 is merged. #1962 keeps its other commits and drops this one at
+its next rebase.
 
-Still to do:
-- review (renkuos-code-reviewer), above all the new error return inside
-  #1855's loop over several log entries
-- tests on x86_64 and x86_gcc2h: the build without this commit must panic
-  with "no space in log after sync" first
-- a run on real hardware
+Review (renkuos-code-reviewer, Opus, 2026-12-30, by reading): no problem in
+the code. The text named only a failed disk as the cause; a wrong block
+count (#2401) does the same on a working disk. Corrected in the commit
+message, comment and PR text, and the syslog message has the result of the
+sync now.
+
+Tests still to do, on x86_64 and x86_gcc2h; #1855 alone must panic first:
+- A: disk that fails the writes of one block (blkdebug), which keeps the
+  log start where it is; then fsync()ed changes until the log is full
+- B: working disk with bfs-forced-detach.diff (block-cache-discard/),
+  without the fix of #2401: read-only instead of the panic
+- C: USB stick pulled during cp -r, together with #2401
+- then real hardware. A run counts only with "no space in log after sync"
+  in the syslog.
