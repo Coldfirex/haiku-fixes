@@ -1083,10 +1083,11 @@ With a test-only edit that lets acphy take it, main still picks ukphy and the fi
 QEMU's tulip card has transmit watchdog timeouts with and without the fix, so not caused by this bug; not looked into.
 **#2426 ready for review since 2026-12-29** (/code-review: nothing found).
 
-## Network preferences: garbled VPN entries (found 2026-12-29 by the "Network preferences audit" session; NOT CLAIMED, no code yet)
+## Network preferences: names kept after they are freed (CLAIMED 2026-12-29, owner "Network preferences audit" session, branch network-prefs-names)
 On hrev60072+4281, x86_64 and x86_gcc2h, the three VPN entries in the list have no readable name. Seen with the stock files.
 By reading: ServiceListItem keeps the label pointer it is given, and the VPN add-on gives it the text of a temporary BString.
-#1279 added the OpenVPN entry; its commit is on main, although the PR still shows as open. The DNS panel is done: submitted/network-prefs-dns (#2466).
+#1279 added the OpenVPN entry; its commit is on main, although the PR still shows as open.
+Second bug, same kind (by reading, since #945): the IPv4 and IPv6 rows of an interface added while the application runs keep a pointer into the network monitor message. The DNS panel is done: submitted/network-prefs-dns (#2466).
 
 ## SCSI bus manager: panic after a device reports QUEUE FULL (found 2026-12-29 by pr-watch, reviewing #2052; NOT CLAIMED, no code yet)
 By reading, not reproduced; on main d99ace2bc2. `scsi_device_queue_overflow()` (bus_managers/scsi/scsi_io.cpp) lowers `total_slots` and
