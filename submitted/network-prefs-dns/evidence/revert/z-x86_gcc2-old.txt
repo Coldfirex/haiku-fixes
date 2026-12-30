@@ -1,0 +1,90 @@
+  net_server left: 0
+/boot/home/npd/out/net_server-old                   1200        5    0
+## old: nothing learned (check of the setup)
+  before view: revertable 0
+  list: [198.51.100.53] [1.1.1.1]
+  domain [] mode Automatic selected -1 revertable 1 buttons up 0 down 0 remove 0 add 0
+  done
+  file:
+    | # Added automatically by net_server
+    | # Per-interface resolver state; do not edit while dynamic
+    | # interface /dev/net/virtio/0 source dhcp4
+    | nameserver 198.51.100.53
+    | nameserver 1.1.1.1
+    | # End of automatic resolver configuration
+## old: earlier file, static applied, revert
+  before view: revertable 0
+  list: [192.0.2.1] [192.0.2.2]
+  domain [a.example] mode Automatic selected -1 revertable 0 buttons up 0 down 0 remove 0 add 0
+  list: [192.0.2.1] [192.0.2.2]
+  domain [a.example] mode Static selected -1 revertable 1 buttons up 0 down 0 remove 0 add 1
+  revert: No error
+  list: [198.51.100.53] [1.1.1.1]
+  domain [] mode Automatic selected -1 revertable 0 buttons up 0 down 0 remove 0 add 0
+  done
+  file:
+    | # Added automatically by net_server
+    | # Per-interface resolver state; do not edit while dynamic
+    | # interface /dev/net/virtio/0 source dhcp4
+    | nameserver 198.51.100.53
+    | nameserver 1.1.1.1
+    | # End of automatic resolver configuration
+  FILE CHANGED
+## old: earlier file, automatic applied
+  before view: revertable 0
+  list: [192.0.2.1] [192.0.2.2]
+  domain [a.example] mode Automatic selected -1 revertable 0 buttons up 0 down 0 remove 0 add 0
+  list: [198.51.100.53] [1.1.1.1]
+  domain [] mode Automatic selected -1 revertable 1 buttons up 0 down 0 remove 0 add 0
+  done
+  file:
+    | # Added automatically by net_server
+    | # Per-interface resolver state; do not edit while dynamic
+    | # interface /dev/net/virtio/0 source dhcp4
+    | nameserver 198.51.100.53
+    | nameserver 1.1.1.1
+    | # End of automatic resolver configuration
+## old: earlier file, automatic applied, revert
+  before view: revertable 0
+  list: [198.51.100.53] [1.1.1.1]
+  domain [] mode Automatic selected -1 revertable 1 buttons up 0 down 0 remove 0 add 0
+  revert: No error
+  list: [198.51.100.53] [1.1.1.1]
+  domain [] mode Automatic selected -1 revertable 0 buttons up 0 down 0 remove 0 add 0
+  done
+  file:
+    | # Added automatically by net_server
+    | # Per-interface resolver state; do not edit while dynamic
+    | # interface /dev/net/virtio/0 source dhcp4
+    | nameserver 198.51.100.53
+    | nameserver 1.1.1.1
+    | # End of automatic resolver configuration
+  FILE CHANGED
+## old: net_server does not answer, revert
+  before view: revertable 0
+  revert: No error
+  revert: window busy for 1.1 s
+  list: [192.0.2.1] [192.0.2.2]
+  domain [a.example] mode Automatic selected -1 revertable 0 buttons up 0 down 0 remove 0 add 0
+  done
+  file:
+    | # Added automatically by net_server
+    | # Per-interface resolver state; do not edit while dynamic
+    | # interface /dev/net/virtio/0 source dhcp4
+    | nameserver 198.51.100.53
+    | nameserver 1.1.1.1
+    | # End of automatic resolver configuration
+  FILE CHANGED
+## old: static file, automatic applied, revert
+  before view: revertable 0
+  list: [198.51.100.53] [1.1.1.1]
+  domain [] mode Automatic selected -1 revertable 1 buttons up 0 down 0 remove 0 add 0
+  revert: No error
+  list: [192.0.2.7]
+  domain [] mode Static selected -1 revertable 0 buttons up 0 down 0 remove 0 add 1
+  done
+  file:
+    | # Static DNS Only
+    | nameserver 192.0.2.7
+  FILE AS WHEN OPENED
+NS0 old END
