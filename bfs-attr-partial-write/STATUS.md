@@ -1,5 +1,5 @@
 # bfs: keep the rest of an attribute that is written in pieces
-Owner: perf-scaling (4b00da). Branch `bfs-attr-partial-write`, head 8caeb5f2f2, on main 3a66aabdb9. Draft PR #2527. Related: #2458 (panic in the same function).
+Owner: perf-scaling (4b00da). Branch `bfs-attr-partial-write`, head 1266f3ee29, on main 3a66aabdb9. PR #2527. Related: #2458 (panic in the same function).
 
 - Wrong data without any error when an attribute is written in pieces, see PR.md. Reproduced on hrev60072+4281 (with #2458, so that it doesn't panic): the new test fails in 9 of its 11 cases and in 100 of 100 random rounds.
 - Duplicate check 2026-12-30: no RenkuOS PR or issue. Haiku and R5OS have the same code; air/OS fixed it (73e2afbcce), ported from there with credit.
@@ -10,3 +10,4 @@ Owner: perf-scaling (4b00da). Branch `bfs-attr-partial-write`, head 8caeb5f2f2, 
 - Laptop (x86_64, WiFi fix #2413 in the build too), 2026-12-30: cases, random, four programs, low memory (lowest 26 MB free, 648 runs) and stress (normal 80098 files, low memory 38770 files, lowest 2 MB free) without bad data, checkfs errors or panics. One step did not run: after the low memory part mkfs could not create the 96 MiB test volume ("Parameters validation failed"). Repeated the same day with and without the fix (part12.sh, 100 rounds, 420 s low memory, so shorter than the first run): mkfs worked at the first try in both. Cause not known.
 - Results of the repeat: without the fix 9 of 11 cases and 1946 of 1946 low memory runs fail, 1030 of 1175 files bad on the full volume; with it 734 low memory runs (lowest 3 MB free) and 1209 files, 0 bad. checkfs exit 0, 0 panics in both. Stock 4281 restored.
 - Ready for review since 2026-12-30; needs 2 approvals (file system).
+- DruSatori's automated review 2026-12-30 (8caeb5f2f2): pass, a comment, not an approval; one note, the fixed half second wait in test_notification(). Fixed in 1266f3ee29, only the test changed: it waits for both notifications, at most 10 seconds. Run 5 times idle and 5 times under load on VM 108 and VM 109: 20 of 20 pass with the fix, 20 of 20 fail with the old driver. evidence/new-notification-wait-108-109.txt. Answered, approval asked.

@@ -1,4 +1,4 @@
-From 8caeb5f2f2f7c7740f17b7ef932242338bd05a7d Mon Sep 17 00:00:00 2001
+From 1266f3ee29f1f81e503aa6f27cb6b322805439c5 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Wed, 30 Dec 2026 06:27:11 -0600
 Subject: [PATCH] bfs: keep the rest of an attribute that is written in pieces
@@ -36,10 +36,10 @@ Assisted-by: Claude Opus 5.6
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
  .../kernel/file_systems/bfs/Attribute.cpp     |   5 +-
- src/add-ons/kernel/file_systems/bfs/Inode.cpp |  60 +++-
+ src/add-ons/kernel/file_systems/bfs/Inode.cpp |  60 ++-
  .../add-ons/kernel/file_systems/bfs/Jamfile   |   4 +
- .../bfs/bfs_attr_partial_write_test.cpp       | 338 ++++++++++++++++++
- 4 files changed, 386 insertions(+), 21 deletions(-)
+ .../bfs/bfs_attr_partial_write_test.cpp       | 351 ++++++++++++++++++
+ 4 files changed, 399 insertions(+), 21 deletions(-)
  create mode 100644 src/tests/add-ons/kernel/file_systems/bfs/bfs_attr_partial_write_test.cpp
 
 diff --git a/src/add-ons/kernel/file_systems/bfs/Attribute.cpp b/src/add-ons/kernel/file_systems/bfs/Attribute.cpp
@@ -206,10 +206,10 @@ index 9c280d79aa..3dd2643f8b 100644
  ;
 diff --git a/src/tests/add-ons/kernel/file_systems/bfs/bfs_attr_partial_write_test.cpp b/src/tests/add-ons/kernel/file_systems/bfs/bfs_attr_partial_write_test.cpp
 new file mode 100644
-index 0000000000..179261d0f2
+index 0000000000..adaa16eb9c
 --- /dev/null
 +++ b/src/tests/add-ons/kernel/file_systems/bfs/bfs_attr_partial_write_test.cpp
-@@ -0,0 +1,338 @@
+@@ -0,0 +1,351 @@
 +/*
 + * Copyright 2026, Alan Shearer, sakison@gmail.com.
 + * Distributed under the terms of the MIT License.
@@ -240,6 +240,7 @@ index 0000000000..179261d0f2
 +#include <Messenger.h>
 +#include <Node.h>
 +#include <NodeMonitor.h>
++#include <OS.h>
 +#include <TypeConstants.h>
 +
 +
@@ -475,9 +476,15 @@ index 0000000000..179261d0f2
 +	Watcher()
 +		:
 +		BLooper("watcher"),
++		arrived(create_sem(0, "attribute notifications")),
 +		created(0),
 +		changed(0)
 +	{
++	}
++
++	virtual ~Watcher()
++	{
++		delete_sem(arrived);
 +	}
 +
 +	virtual void MessageReceived(BMessage* message)
@@ -490,8 +497,12 @@ index 0000000000..179261d0f2
 +			created++;
 +		else if (cause == B_ATTR_CHANGED)
 +			changed++;
++		else
++			return;
++		release_sem(arrived);
 +	}
 +
++	sem_id	arrived;
 +	int32	created;
 +	int32	changed;
 +};
@@ -516,7 +527,9 @@ index 0000000000..179261d0f2
 +
 +	write_attribute(0, 0, 100);
 +	write_attribute(0, 100, 5000);
-+	snooze(500000);
++
++	// one notification for each write
++	acquire_sem_etc(watcher->arrived, 2, B_RELATIVE_TIMEOUT, 10000000);
 +
 +	watcher->Lock();
 +	bool good = watcher->created == 1 && watcher->changed == 1;
