@@ -29,9 +29,21 @@ Revert the last commit. The format on the disk does not change.
 
 Change class: high-risk path (file system, journal). It needs two approvals and a run on real hardware.
 
-**This branch was not built or tested yet.** Tests on x86_64 and x86_gcc2h are still to come, and this stays a draft until they are done.
+Tested on 2026-12-30 on x86_64 and x86_gcc2h VMs, on `main` (fdd082bfba9) with #1855. The checksums of the loaded kernel and `bfs` were compared with the build before each run. A run counts only if "no space in log after sync" was reached. **Still open, so this stays a draft:** a USB stick pulled during `cp -r` with this version, and real hardware.
 
-@KevinAdams05 tested commit 6aa15ce099e from #1962, which differs from this one only in the text of the message and a comment, by pulling a USB stick during `cp -r` in QEMU (x86_64, `main` 76ed459aa5c with #1855 and #1916, eight boots per image with up to five pulls each):
+| | #1855 only | with this change | with this change and #2401 |
+|---|---|---|---|
+| USB disk (QEMU) that fails the writes to one block, `fsync()`ed files until the log is full | panic, 2 of 2 on each system | read-only, no panic, 2 of 2 on each system; all synced files right after the next mount | the same, 1 of 1 on each system |
+| Working disk, the log fills up because of the wrong counts | panic on both systems | read-only, no panic on both systems, older files right | the log does not fill up: 48 of 48 checks of a stress run right on each system |
+
+For the second row, a test change makes BFS split its transactions much more often than normal, to reach the case quickly.
+
+**What this does not solve:** on x86_gcc2h, the second case was repeated in 40 short rounds. The log failed in all of the 38 rounds that finished, and the volume became read-only each time. After the next mount and log replay, the older files were right in all 38, but in 26 of them `checkfs` found an inode that it could not open. The log had contents in it that belong to a later transaction; that is a separate bug, also on `main`, and #2543 is about it. With a trial version of that fix added, `checkfs` found no such inode in 40 of 40 rounds (only blocks that could be freed, in 38 of them).
+
+Round 39 without that fix panicked in `cache_detach_sub_transaction()` (`ASSERT(block->original_data != NULL)`). #2401 is about this ASSERT, too; it was not in this build.
+
+Earlier test: @KevinAdams05 tested
+ commit 6aa15ce099e from #1962, which differs from this one only in the text of the message and a comment, by pulling a USB stick during `cp -r` in QEMU (x86_64, `main` 76ed459aa5c with #1855 and #1916, eight boots per image with up to five pulls each):
 
 | Added to #1855 and #1916 | Boots that panicked |
 |---|---|
