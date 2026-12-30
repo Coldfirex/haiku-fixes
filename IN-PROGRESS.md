@@ -1101,3 +1101,7 @@ Both on hrev60072+4281, x86_64, test bfs-attr-write-lock/evidence/attrgrow.c:
 (a) 8192 bytes, then 10 bytes at position 100: the attribute is only 10 bytes long afterwards. `WriteAttribute()` puts it into the inode if the new part fits, and removes the file. Unchanged bfs add-on.
 (b) 100 bytes, then 8092 bytes at position 100: the first 100 bytes read as zeros. The small attribute is removed without copying it. Seen with #2458, without it the second write panics.
 air/OS has a fix in the same function (keeps the old data if the position isn't 0). Haiku and R5OS have the same code (read). No RenkuOS PR or issue found.
+
+## mmap_cut_tests: name buffer too small (claimed 2026-12-30)
+Owner kernel-slab-disk (alan-be), branch mmap-cut-test-name. map_cut_fork_test() writes a 24-character prefix plus the
+team ID into char name[24]. Test-only fix. No other PR or issue found; upstream Haiku has the same code.
