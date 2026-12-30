@@ -481,6 +481,9 @@ All submitted; the submitted/ folders track them. Waiting on reviews or merges:
   mounted, unmounted, and deleted while `diskimage list` still showed it. The kernel keeps the file open, and after the next restart
   checkfs -c counts 153601 more free-able blocks (the image and its inode). Unregistered before it was deleted: 0 more. Whether this
   explains all of the laptop's blocks isn't known. BFS doesn't look for deleted files that were still open when it mounts. No fix started.
+  2026-12-29: a repairing checkfs on the same VM gave the blocks back (258568 to 0), 17065 of 17065 file checksums right after it, after a
+  3 GiB fill and after a restart. Its output went to a file on the checked volume, and that file shared 26 blocks with others afterwards:
+  the problem #2049 fixes (merged 2026-12-29, not in 4281). On older builds, don't write the output of a repair to the same volume.
 
 ## stress-ng runs sometimes end after 1 s instead of -t 60 right after boot (found 2026-12-22, bfs-reset)
 CAUSE FOUND 2026-12-24 (nvmm-audit): not a clock step. t354 (laptop, stock 3596, 30 boots under strace): 5/30 short, no
