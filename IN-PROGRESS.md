@@ -1096,7 +1096,7 @@ at most 0.1 % of full-size frames missed either way at fixed rates. So it is the
 Open: the real change (all bulk and interrupt transfers of one TRB, both directions), VM tests 64 and 32-bit, laptop.
 Evidence: submitted/usb-ecm-link-state/evidence/laptop-usb-c-direct.txt and laptop-usb-a-direct.txt
 
-## BFS: parts of an attribute lost when it changes between the inode and a file of its own (found 2026-12-29, perf-scaling, no fix started)
+## BFS: parts of an attribute lost when it changes between the inode and a file of its own (claimed by perf-scaling 2026-12-30, branch bfs-attr-partial-write, separate draft PR)
 Both on hrev60072+4281, x86_64, test bfs-attr-write-lock/evidence/attrgrow.c:
 (a) 8192 bytes, then 10 bytes at position 100: the attribute is only 10 bytes long afterwards. `WriteAttribute()` puts it into the inode if the new part fits, and removes the file. Unchanged bfs add-on.
 (b) 100 bytes, then 8092 bytes at position 100: the first 100 bytes read as zeros. The small attribute is removed without copying it. Seen with #2458, without it the second write panics.
