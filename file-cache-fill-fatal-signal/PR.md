@@ -64,7 +64,7 @@ On BFS, a SIGINT that a debugger dropped did not end the fill, and the file was 
 
 **A kernel panic came up in these tests, and its cause is not known yet.** The VMs panicked five times in long series of large fills, with a read lock released too often: twice without this change and three times with it. 70 more fills on a kernel with this change and extra checks, and 40 on hrev60072+4281, did not bring it back. The fills on the laptop didn't panic either.
 
-**Large BFS attributes are not measured yet.** Writing a 4000 MiB attribute panics the kernel with the same message, and hrev60072+4281 does that as well. That is a separate BFS bug, and a fix for it is being tested. It needs an attribute, so it doesn't explain the five panics above, which came in fills of plain files.
+**Large BFS attributes are not measured yet.** Writing a 4000 MiB attribute panics the kernel with the same message, and hrev60072+4281 does that as well. That is a separate BFS bug, and a fix for it is being tested. It may or may not be behind the five panics above: those came in fills of plain files, but another program that writes a new attribute while memory is short could trigger it as well. I haven't confirmed that.
 
 Except for the laptop, the runs used an older main as the base. Since then, one line was wrapped, a comment was reworded, and a check in the FAT code that cannot fail became an assertion.
 
