@@ -1,0 +1,95 @@
+#### debug old
+/boot/home/npd/out/old/Network
+VPNInterface
+libroot_debug.so
+deleted: 0
+ifconfig: Could not add interface: General system error
+ifconfig: Could not add interface: General system error
+ifconfig: Could not add interface: General system error
+total 0
+crw-r--r-- 1 user root      0 Dec 30 02:54 0
+/boot/system/servers/net_server                       83        7    0    0 
+/boot/system/servers/net_server                      704        7    0    0 
+added by net_server restart
+  	inet addr: 10.77.0.15, Bcast: 10.77.0.255, Mask: 255.255.255.0, auto-configured
+  	inet6 addr: fe80::5054:ff:fe12:3456, Bcast: --, Prefix Length: 64, auto-configured
+running before quit: 1
+running after quit: 0, new crash reports: 0
+#### debug new
+/boot/home/npd/out/new/Network
+VPNInterface
+libroot_debug.so
+deleted: 0
+ifconfig: Could not add interface: General system error
+ifconfig: Could not add interface: General system error
+ifconfig: Could not add interface: General system error
+total 0
+crw-r--r-- 1 user root      0 Dec 30 02:54 0
+/boot/system/servers/net_server                      704        7    0    0 
+/boot/system/servers/net_server                      816        7    0    0 
+added by net_server restart
+  	inet addr: 10.77.0.15, Bcast: 10.77.0.255, Mask: 255.255.255.0, auto-configured
+  	inet6 addr: fe80::5054:ff:fe12:3456, Bcast: --, Prefix Length: 64, auto-configured
+running before quit: 1
+running after quit: 0, new crash reports: 0
+#### guard old
+libroot-addon-icu.so
+libroot.so
+deleted: 0
+ifconfig: Could not add interface: General system error
+ifconfig: Could not add interface: General system error
+ifconfig: Could not add interface: General system error
+total 0
+crw-r--r-- 1 user root      0 Dec 30 02:54 0
+/boot/system/servers/net_server                      816        7    0    0 
+/boot/system/servers/net_server                      934        7    0    0 
+added by net_server restart
+  	inet addr: 10.77.0.15, Bcast: 10.77.0.255, Mask: 255.255.255.0, auto-configured
+  	inet6 addr: fe80::5054:ff:fe12:3456, Bcast: --, Prefix Length: 64, auto-configured
+running before quit: 0
+running after quit: 0, new crash reports: 1
+#### guard new
+/boot/home/npd/out/new/Network
+VPNInterface
+libroot_debug.so
+deleted: 0
+ifconfig: Could not add interface: General system error
+ifconfig: Could not add interface: General system error
+ifconfig: Could not add interface: General system error
+total 0
+crw-r--r-- 1 user root      0 Dec 30 02:54 0
+/boot/system/servers/net_server                      934        7    0    0 
+/boot/system/servers/net_server                     1045        7    0    0 
+added by net_server restart
+  	inet addr: 10.77.0.15, Bcast: 10.77.0.255, Mask: 255.255.255.0, auto-configured
+  	inet6 addr: fe80::5054:ff:fe12:3456, Bcast: --, Prefix Length: 64, auto-configured
+running before quit: 1
+running after quit: 0, new crash reports: 0
+== /boot/home/Desktop/Network-883-debug-30-12-2026-08-56-16.report
+Active Threads:
+	thread 889: team 883 debug task 
+	thread 883: Network (main)
+		state: Call (thread 883 tried accessing address 0x61edfe8 which is not allocated (base: 0x61edfe8, size: 24, alignment: 8, allocated by thread: 883, freed by thread: 883))
+
+		Frame		IP			Function Name
+		-----------------------------------------------
+		00000000	0x79ed4112	commpage_syscall + 0x2 
+			Disassembly:
+				commpage_syscall:
+				0x79ed4110:             89e1  mov %esp, %ecx
+				0x79ed4112:             0f34  sysenter <--
+
+		0x75669e18	0xc6c65d	debugger + 0x39 
+		0x7566a248	0xd04fdc	panic(char*, ) + 0x40 
+		0x7566a288	0xd0662c	dump_guarded_heap_page(void*, bool) + 0x158 
+		0x7566a2b8	0xd050b9	guarded_heap_segfault_handler__FiP11(int16, int32, , int32, , float, , ) + 0x41 
+		0x7566a2d8	0x79ed41c6	commpage_signal_handler + 0x26 
+		0x7566a5c8	0x121aa46	BFont::StringWidth(BFont, char*) + 0x3e 
+		0x7566a630	0x2413609	ServiceListItem::Update(BView*, const BFont*) + 0x10d (/boot/home/npd/old/src/preferences/network/ServiceListItem.cpp:106)
+			Variables:
+			this: No such file or directory
+			owner: No such file or directory
+			font: 0x7566a688 {
+				fFamilyID: 0
+				fStyleID: 0
+APP END

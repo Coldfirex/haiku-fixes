@@ -1,0 +1,72 @@
+From c7e53d44bd5dcdb30a2447b7974768b37219bd93 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 29 Dec 2026 20:39:26 -0600
+Subject: [PATCH] Network preferences: keep copies of names that are freed
+
+The list items of the Network preferences kept pointers to strings
+that don't live as long as the items:
+
+- The VPN add-on passes the text of a temporary BString as the label.
+  The three VPN entries were therefore shown with garbled or empty
+  names.
+- For an interface that is added while the application is running, the
+  name comes from the network monitor's message, which is freed after
+  it has been handled. The IPv4 and IPv6 items used the name later, to
+  update their state and to create their view.
+
+Store them as BString instead. A BString is as large as a pointer, so
+the layout of the classes that add-ons use doesn't change.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ headers/os/add-ons/network_settings/NetworkSettingsAddOn.h | 4 ++--
+ src/preferences/network/ServiceListItem.h                  | 3 ++-
+ 2 files changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/headers/os/add-ons/network_settings/NetworkSettingsAddOn.h b/headers/os/add-ons/network_settings/NetworkSettingsAddOn.h
+index ebcc331e40..b6e9ea8c39 100644
+--- a/headers/os/add-ons/network_settings/NetworkSettingsAddOn.h
++++ b/headers/os/add-ons/network_settings/NetworkSettingsAddOn.h
+@@ -86,7 +86,7 @@ public:
+ 			const char*			Interface() const;
+ 
+ private:
+-			const char*			fInterface;
++			BString				fInterface;
+ };
+ 
+ 
+@@ -113,7 +113,7 @@ private:
+ private:
+ 			BNetworkSettings&	fSettings;
+ 			int					fFamily;
+-			const char*			fInterface;
++			BString				fInterface;
+ 			const char*			fLabel;
+ 			BString				fAddress;
+ 			bool				fDisabled;
+diff --git a/src/preferences/network/ServiceListItem.h b/src/preferences/network/ServiceListItem.h
+index 34bde09eba..6fefc9e211 100644
+--- a/src/preferences/network/ServiceListItem.h
++++ b/src/preferences/network/ServiceListItem.h
+@@ -12,6 +12,7 @@
+ #include <ListItem.h>
+ #include <NetworkSettings.h>
+ #include <NetworkSettingsAddOn.h>
++#include <String.h>
+ 
+ 
+ using namespace BNetworkKit;
+@@ -40,7 +41,7 @@ protected:
+ 
+ private:
+ 			const char*			fName;
+-			const char*			fLabel;
++			BString				fLabel;
+ 			const BNetworkSettings&
+ 								fSettings;
+ 
+-- 
+2.56.1.windows.2
+

@@ -1,0 +1,95 @@
+#### debug old
+/boot/home/npd/out/old/Network
+VPNInterface
+libroot_debug.so
+deleted: 0
+ifconfig: Could not add interface: General system error
+ifconfig: Could not add interface: General system error
+ifconfig: Could not add interface: General system error
+total 0
+crw-r--r-- 1 user root      0 Dec 30 02:49 0
+/boot/system/servers/net_server                       79        6    0    0 
+/boot/system/servers/net_server                      767        6    0    0 
+added by net_server restart
+  	inet addr: 10.77.0.15, Bcast: 10.77.0.255, Mask: 255.255.255.0, auto-configured
+  	inet6 addr: fe80::5054:ff:fe12:3456, Bcast: --, Prefix Length: 64, auto-configured
+running before quit: 1
+running after quit: 0, new crash reports: 0
+#### debug new
+/boot/home/npd/out/new/Network
+VPNInterface
+libroot_debug.so
+deleted: 0
+ifconfig: Could not add interface: General system error
+ifconfig: Could not add interface: General system error
+ifconfig: Could not add interface: General system error
+total 0
+crw-r--r-- 1 user root      0 Dec 30 02:49 0
+/boot/system/servers/net_server                      767        6    0    0 
+/boot/system/servers/net_server                      882        6    0    0 
+added by net_server restart
+  	inet addr: 10.77.0.15, Bcast: 10.77.0.255, Mask: 255.255.255.0, auto-configured
+  	inet6 addr: fe80::5054:ff:fe12:3456, Bcast: --, Prefix Length: 64, auto-configured
+running before quit: 1
+running after quit: 0, new crash reports: 0
+#### guard old
+libroot-addon-icu.so
+libroot.so
+deleted: 0
+ifconfig: Could not add interface: General system error
+ifconfig: Could not add interface: General system error
+ifconfig: Could not add interface: General system error
+total 0
+crw-r--r-- 1 user root      0 Dec 30 02:49 0
+/boot/system/servers/net_server                      882        6    0    0 
+/boot/system/servers/net_server                      997        6    0    0 
+added by net_server restart
+  	inet addr: 10.77.0.15, Bcast: 10.77.0.255, Mask: 255.255.255.0, auto-configured
+  	inet6 addr: fe80::5054:ff:fe12:3456, Bcast: --, Prefix Length: 64, auto-configured
+running before quit: 0
+running after quit: 0, new crash reports: 1
+#### guard new
+/boot/home/npd/out/new/Network
+VPNInterface
+libroot_debug.so
+deleted: 0
+ifconfig: Could not add interface: General system error
+ifconfig: Could not add interface: General system error
+ifconfig: Could not add interface: General system error
+total 0
+crw-r--r-- 1 user root      0 Dec 30 02:49 0
+/boot/system/servers/net_server                      997        6    0    0 
+/boot/system/servers/net_server                     1107        6    0    0 
+added by net_server restart
+  	inet addr: 10.77.0.15, Bcast: 10.77.0.255, Mask: 255.255.255.0, auto-configured
+  	inet6 addr: fe80::5054:ff:fe12:3456, Bcast: --, Prefix Length: 64, auto-configured
+running before quit: 1
+running after quit: 0, new crash reports: 0
+== /boot/home/Desktop/Network-947-debug-30-12-2026-08-51-50.report
+Active Threads:
+	thread 953: team 947 debug task 
+	thread 947: Network (main)
+		state: Call (thread 947 tried accessing address 0x80e8d88fe8 which is not allocated (base: 0x80e8d88fe0, size: 24, alignment: 16, allocated by thread: 947, freed by thread: 947))
+
+		Frame		IP			Function Name
+		-----------------------------------------------
+		00000000	0x159405ff107	_kern_debugger + 0x7 
+			Disassembly:
+				_kern_debugger:
+				0x00000159405ff100:   48c7c0ed000000  mov $0xed, %rax
+				0x00000159405ff107:             0f05  syscall <--
+
+		0x7fe4f1f003c0	0x1594068c53d	panic(char const*, ...) + 0xad 
+		0x7fe4f1f00420	0x1594068cc69	guarded_heap_segfault_handler(int, __siginfo_t*, void*) + 0x149 
+		0x7fe4f1f00430	0x7ffffe2cd23c	commpage_signal_handler + 0x2c 
+		0x7fe4f1f00980	0x15940629e28	strlen + 0x28 
+		0x7fe4f1f00a40	0x19cd05b28fb	ServiceListItem::Update(BView*, BFont const*) + 0x16b 
+		0x7fe4f1f00ac0	0x1ed3d3b478e	BListView::AddItem(BListItem*, int) + 0xbe 
+		0x7fe4f1f00b40	0x1ed3d3cf050	BOutlineListView::AddItem(BListItem*, int) + 0xd0 
+		0x7fe4f1f00d20	0x19cd05b095c	NetworkWindow::_ScanAddOns() + 0x72c 
+		0x7fe4f1f00db0	0x19cd05b0f70	NetworkWindow::NetworkWindow() + 0x4b0 
+		0x7fe4f1f00dd0	0x19cd05ad077	Application::ReadyToRun() + 0x17 
+		0x7fe4f1f01030	0x1ed3d35294a	BApplication::DispatchMessage(BMessage*, BHandler*) + 0x48a 
+		0x7fe4f1f01080	0x1ed3d35adbe	BLooper::task_looper() + 0x28e 
+		0x7fe4f1f010a0	0x1ed3d34f5bc	BApplication::Run() + 0x1c 
+APP END
