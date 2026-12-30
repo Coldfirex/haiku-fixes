@@ -1,3 +1,5 @@
+# block_cache: count detached transactions correctly, and let block_cache_discard() fail
+
 **High-risk change:** block cache and BFS allocation.
 
 ## Summary
@@ -14,6 +16,7 @@ air/OS has already fixed the counts and the transaction without blocks in its co
 ## What to know for the review
 
 - `block_cache_discard()` now returns a `status_t` instead of nothing. FAT ignores the result, as before, and so does BFS when it resizes a volume.
+- ABI: only the return value is new; the name and the arguments stay the same. Add-ons that were built before keep working, because they ignore the result. The new `bfs` add-on needs the kernel from the same build, because an older kernel returns no value for it to check.
 - The error is always `B_IO_ERROR` if the write failed, because `B_DEVICE_FULL` has a special meaning when BFS allocates blocks.
 - Not changed: if a block was changed in the main transaction and discarded in the sub transaction, the change is never written. If the system crashes before the sub transaction is in the log, it can be lost.
 - The block cache of the fs_shell also returns the errors, but still counts the blocks in the old way.
@@ -50,4 +53,5 @@ In the runs with this change, the old counts would have been wrong for about two
 **BFS and ext2 without forced detaching:** the same BFS stress run, with the build for #2402 (`main` at 7be645aa65 with this change, #2375, #2396 and #2402): 48 of 48 checks right on x86_64 and x86_gcc2h in VMs, and on a laptop (x86_64, real hardware). The ext2 tests of #2402 also ran with this build on all three. There was no panic. All volumes were image files. The checksums of the loaded files were compared with the build before each run.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
 
