@@ -1,6 +1,8 @@
+# ext2: fix free counts after failed writes and the first use of block groups
+
 When a write to an ext2/3/4 volume failed because the volume was full, the number of free blocks could become wrong, even negative. The volume could then only be mounted read-only. On some ext4 volumes, new files could also be written over the file system's own bitmaps and inode tables.
 
-It is best reviewed after #2375 (see the tests).
+Please merge it after #2375 (see the tests) and the approved ext2 fixes #2334, #2335, #2337 to #2341, #2348 to #2350 and #2354.
 
 ## What is wrong
 
@@ -23,6 +25,7 @@ Second commit:
 
 ## Known limits
 
+- An uninitialized group that has a backup of the super block in it is never used, but its blocks still count as free, so a volume can be full while it shows free space. KevinAdams05 measured how much that is on fresh volumes: 39 % of the free blocks at 1 GiB, 22 % at 4 GiB, 8 % at 16 GiB and 0.2 % at 1,000 GiB. `main` uses these groups and overwrites the backups.
 - Volumes that already have wrong counts are not repaired. `e2fsck` can do that.
 - If writing the log fails while a file grows, the file can keep its larger size in memory until the next mount. `main` does this, too.
 - If replacing a file with `rename()` fails while the old file is removed, the change is not undone completely. #2394 fixes that.
@@ -58,4 +61,6 @@ Stress run, on both architectures: `stress-ng` with `filerace` (3 times), `dir`,
 Run on real hardware (laptop, x86_64): the same stress run, with a build that also had the other open ext2 changes and fixes that are not submitted yet in it. All 14 runs and all 42 checks passed, without a panic. Allocating blocks failed at least 27 times on the ext3 volume because it was full (syslog), so the code for failed transactions did run. `e2fsck -fn` found no errors on either volume afterwards. The tests for failed writes (31 checks) and for sync (27 checks) passed there, too. The tests with the full volume and the small block groups were not repeated on the laptop.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+
 

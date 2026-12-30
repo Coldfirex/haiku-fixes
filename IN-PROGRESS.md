@@ -822,7 +822,7 @@ Not in Haiku, air/OS or R5OS, no RenkuOS PR has it. See the next lines for the o
 2026-12-26 /code-review (high): nothing in the change. It reported main's removed-inodes list bug on its own, with the same fix as #2073 r5. Ponytail: Bugs/Risk none; Slow: one write-back per repair; Lean: the retry
 loop is much like the one in Volume::Grow() (Volume.cpp:960), kept separate so that this fix does not touch Grow(). Left before its PR: VM tests on 108 + 109, rebase after #2049 + #2090.
 
-## bfs: checkfs repair leaks a deleted file that is closed during the check (PR #2279, #2073 merged 2026-12-29: can go on now, owner bfs-reset)
+## bfs: checkfs repair leaks a deleted file that is closed during the check (PR #2279, #2073 merged 2026-12-29: rebased, tests on current main queued, owner bfs-reset)
 Already on main; found by review from reading only, not reproduced. A file is deleted but still open when checkfs starts, and is closed during the check. FileSystemVisitor then
 holds the last reference, so bfs_remove_vnode() runs in the checking thread (which owns the journal and allocator locks) and frees blocks already marked in the check bitmap.
 Effect: a check-only run counts wrong; a repair writes the blocks back as used, so they leak until the next repair. No lost data. #2049 does not cover it (tracks allocations only).
@@ -928,7 +928,7 @@ BlockPrefetcher::Allocate() puts each new block on the unused list before it is 
 blocks share one buffer; if the read fails, the block is removed and freed twice. Only FAT prefetches. Shown with a test kernel, draft #2287. Haiku has the same code.
 
 
-## ext2: rmdir deletes a directory that still has files in it (DRAFT PR #2394, owner bfs-reset, branch ext2-directory-removal)
+## ext2: rmdir deletes a directory that still has files in it (PR #2394, ready, owner bfs-reset, branch ext2-directory-removal)
 REPRODUCED 2026-12-26 on stock 4281 (x86_64 guest, images from mke2fs, ext2 and ext4): rmdir and rename over a directory with files succeed, the files are gone; 36 of 44 results wrong, all controls right.
 ext2_remove_dir() never checks that the directory is empty, and ext2_rename() doesn't check it either before it replaces an existing directory. Haiku, air/OS and R5OS have no check either.
 Same branch: ext2_rename() moves a file into a removed directory; Inode::Create() has the check (get_vnode_removed()).
@@ -941,13 +941,13 @@ Cause (by reading): ext2 never calls block_cache_discard(), so dirty blocks of a
 Fix: discard in Volume::AllocateBlocks() (local). Test on main and with the fix queued on VMs 108 and 109.
 
 ## ext2: first use of an uninitialized ext4 block group marks its metadata free (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-abort-counts-block-groups)
-DRAFT PR #2396 since 2026-12-29 (submitted/ext2-abort-counts-block-groups). Open: hardware run, stress run.
+PR #2396, ready, 1 of 2 approvals 2026-12-29, waits for #2375 and the ext2 series (submitted/ext2-abort-counts-block-groups).
 REPRODUCED 2026-12-27 on stock 4281 (x86_64 guest): on images without flex_bg, groups 4 and 6 have 8192 blocks counted free, 7678 in the descriptor ("_InitGroup(): Mismatch"). AllocationBlockGroup::_InitGroup() marks the reserved blocks and then unmarks the whole group, and Allocate() ignores its error, so files can be written over the bitmaps and the inode table. Damage to files not shown yet. The mke2fs default (flex_bg) has no metadata in these groups. Haiku, air/OS and R5OS have the same lines; no RenkuOS PR or issue.
 DAMAGE SHOWN 2026-12-27 on main (VM 108 and 109): 798 of 800 files right after a remount, e2fsck finds blocks used by two files; fixed: 800 of 800, clean. Fix 8b6070ddab (local). Side result: on 4281 a full ext4 volume panics the kernel ("sparse write attempt"); fixed on main by a5d5642a6c (tested: "No space left on device", no panic). ext2-discard-blocks may have to wait for this fix, since block_cache_discard() can panic when such a block is allocated.
 
 ## block_cache: a failed write in block_cache_discard() panics (CLAIMED 2026-12-27, owner bfs-reset, branch block-cache-discard-write-error)
 By reading, NOT reproduced yet: block_cache_discard() ignores the error of its write, then ASSERTs that the block has no previous transaction. BFS calls it for every allocation, and ext2 will with ext2-discard-blocks, which waits for this. Same code in Haiku, air/OS and R5OS; no RenkuOS PR or issue. No overlap with #2054 and #2287 (other functions).
-Now part of draft PR #2401: the function returns an error, and the file system aborts the transaction. See submitted/block-cache-discard/STATUS.
+Now part of PR #2401 (ready): the function returns an error, and the file system aborts the transaction. See submitted/block-cache-discard/STATUS.
 
 ## block_cache: wrong block counts after cache_detach_sub_transaction() (CLAIMED 2026-12-29, owner bfs-reset, branch block-cache-discard-v2)
 By reading, NOT reproduced yet: a block that is discarded and used again in the sub transaction is counted for both transactions, so the old one is never reported as written and its log space is not freed. Blocks that were empty before the transaction get lost for the new transaction, or fail an ASSERT().
@@ -958,7 +958,7 @@ A small fix with new block_cache_test cases exists locally. Decided by the user 
 Found 2026-12-27: on an ext4 volume with metadata checksums (journal checksum version 3, set by Linux), the checksum of the journal super block is wrong as soon as the volume is mounted for writing, so after a crash or power cut e2fsck says "Journal superblock is corrupt". After a clean unmount it is wrong too, once the log was written a few times. Same code in Haiku, air/OS and R5. No PR or issue found. Two-line fix, tests passed on VMs 108 and 109. DRAFT PR #2354, reviews still open. Split off from "journal recovery replays nothing that RenkuOS wrote" below.
 
 ## ext2: free counts are wrong after a failed transaction (CLAIMED 2026-12-27, owner bfs-reset, branch ext2-abort-counts-block-groups)
-DRAFT PR #2396 since 2026-12-29, same branch as the uninitialized block groups.
+PR #2396 (ready), same branch as the uninitialized block groups.
 BOTH fixes are one branch since 2026-12-28 (two commits), as they change the same code. In review; tests with a failed log write and with small block groups are queued.
 REPRODUCED 2026-12-27 on main (VMs 108 and 109): after a write that failed with "No space left on device", the super block has a negative number of free blocks, and the volume can only be mounted read-only. Volume::TransactionDone() would reload it, but nothing calls it; group descriptors are not restored at all. Fix tested on VMs 108 and 109 (18 of 18 right, main 6 of 18 wrong; e2fsck: 12 of 12 images clean, main 0 of 12). Reviews next, then the draft PR.
 
@@ -979,7 +979,7 @@ REPRODUCED 2026-12-27 (panic in Enlarge() on stock 4281 and on main, VM 109; fix
 REPRODUCED 2026-12-27 on stock 4281 (file resized to 400 MB, then written: "PANIC: sparse write attempt"): ext2_extent_entry::SetLength() masks the length with 0x7fff, but Enlarge() creates extents of up to 0x8000 blocks. With 4 KB blocks, 128 MB of a large file then look like a hole. A 400 MB file written 1 MB at a time was fine. Haiku, air/OS and R5OS have the same code; no RenkuOS PR or issue. Fix and test written.
 
 ## ext2: journal recovery replays nothing that RenkuOS wrote (CLAIMED 2026-12-27, owner bfs-reset, no branch yet)
-BY READING, not reproduced yet: the commit block gets the sequence number after the one of its descriptor block, so the scan stops before the first commit. Linux and e2fsck would stop there as well. SHOWN on stock 2026-12-27: with checksums in the journal (which Linux turns on when it mounts a metadata_csum volume), the journal superblock is "corrupt" for e2fsck after five transactions and a NORMAL unmount, and in copies of the mounted volume; e2fsck can repair it; fChecksumEnabled is never true, so the checksum is not updated. Also: _CountTags() uses a wrong tag size and end, and with several descriptor blocks the first commit block is written over the second descriptor.
+BY READING, not reproduced yet: the commit block gets the sequence number after the one of its descriptor block, so the scan stops before the first commit. Linux and e2fsck would stop there as well. SHOWN on stock 2026-12-27: with checksums in the journal (which Linux turns on when it mounts a metadata_csum volume), the journal superblock is "corrupt" for e2fsck after five transactions and a NORMAL unmount, and in copies of the mounted volume; e2fsck can repair it; fChecksumEnabled is never true, so the checksum is not updated. Also: _CountTags() uses a wrong tag size, and with several descriptor blocks the first commit block is written over the second descriptor.
 
 ## vfs: a forced unmount gives up when the sync at its start fails (CLAIMED 2026-12-27, owner bfs-reset, branch vfs-force-unmount-sync-error)
 REPRODUCED 2026-12-29 with an emulated USB disk that is pulled (ext4, VMs 108 and 109, submitted/ext2-sync-journal/vm10?-usb-pulled-*.txt): the volume stays mounted for good, later unmounts fail with "General system error", 4 of 14 rounds on stock 4281, 9 of 14 with #2375 (stock panicked in 8). Also with a real USB stick on the laptop (2 of 5 rounds, build with #2375, 2026-12-29). With the one-line change below as a test: 0 of 14. Still parked, see below.
