@@ -26,7 +26,7 @@ Two small things in the same function: an attribute that only moves to its own f
 
 air/OS found and fixed the same problems in [73e2afbcce](https://github.com/airos-works/haiku/commit/73e2afbcce); the fixes are taken from there. Haiku has the same code.
 
-#2458 fixes a kernel panic in the same function (`rw_lock_read_unlock(): lock ... not read-locked`). The two changes don't depend on each other and can be merged in any order, but the new test can run into that panic on a kernel without #2458, for example in its case "a gap that moves the attribute".
+#2458 fixes a kernel panic in the same function (`rw_lock_read_unlock(): lock ... not read-locked`). The two changes don't depend on each other and can be merged in any order, but the new test can run into that panic, or into a hang with the same cause, on a kernel without #2458, for example in its case "a gap that moves the attribute".
 
 ## Not changed
 
