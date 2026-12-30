@@ -18,7 +18,7 @@ Revert the commit. Nothing on disk changes, and nothing else depends on it.
 
 ## How this was tested
 
-Change class: file system. Tested in VMs only so far, on file system images; there was no run on real hardware.
+Change class: file system. Tested in VMs on x86_64 and x86_gcc2h, and on a laptop (x86_64). All tests used file system images, no disk was written directly.
 
 `main` (d99ace2bc2, with #2073) was compared with the same commit plus this change, on x86_64 and x86_gcc2h. Kernel and file systems were built from the same source each time, and the checksums of the loaded files were compared with the build before each run.
 
@@ -29,5 +29,10 @@ A test program deletes files, directories, attributes, and attribute directories
 | Closed during the check or repair, 29 cases | 29 wrong | 0 wrong |
 | Closed before or after it, 48 controls | 0 wrong | 0 wrong |
 
+The laptop ran the same test on the stock build (hrev60072+4281) and then on `main` (d99ace2bc2) with this change, with the same numbers: 29 wrong and 0 wrong, and no wrong controls on either.
+
+The laptop also ran stress-ng (filerace, dir, rename, dentry, metamix) with this change on a 40 MB and a 1 GB BFS image, 16 runs of 50 seconds. After each run the image was mounted again: `checkfs` found nothing wrong, and 200 files written before were unchanged. There was no panic.
+
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
 
