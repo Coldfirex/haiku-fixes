@@ -1,6 +1,6 @@
 # Network preferences: DNS panel
 
-PR: https://github.com/RenkuOS/Source/pull/2466 (opened ready for review 2026-12-29), branch network-prefs-dns, head 72b804fc31, base d99ace2bc2, owner "Network preferences audit" session.
+PR: https://github.com/RenkuOS/Source/pull/2466 (merged 2026-12-30 as f16262f7fa), branch network-prefs-dns, head 72b804fc31, base d99ace2bc2, owner "Network preferences audit" session.
 
 ## Checked for duplicates (2026-12-29)
 
