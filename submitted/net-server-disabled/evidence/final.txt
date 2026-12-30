@@ -1,0 +1,145 @@
+######## x86_64
+hrev60072+4281 Dec 25 2026 11:5
+copied
+_ConfigureSavedInterface in: old 0 new 2
+old: NSFAIL 0
+new: NSFAIL 0
+prevf: NSFAIL 1
+newf: NSFAIL 1
+44c190fd27ce206340f9f68518c8a1f4  out/new/net_server
+fc9e984d9a6a80e998a2a5a1bc4bc4d7  out/newf/net_server
+c4ac017e9d7bd524b0d17eeb199765b5  out/old/net_server
+cdd7d243c4c22bd4e30ddf8b66679163  out/prevf/net_server
+BUILD OK
+test interface: /dev/net/ipro1000/0
+#### old, one missing card, two cards without settings
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/0 /dev/net/virtio/0 
+  running: /boot/home/nsd/out/old/net_server
+  RESULT old-two-card: exists, up, IPv4: 10.77.0.60, Bcast: 10.77.0.255, Mask: 255.255.255.0
+  RESULT old-two-usb: exists, up, IPv4: 10.78.0.15, Bcast: 10.78.0.255, Mask: 255.255.255.0, auto-configured
+#### new, one missing card, two cards without settings
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/0 /dev/net/virtio/0 
+  running: /boot/home/nsd/out/new/net_server
+  RESULT new-two-card: exists, up, IPv4: 10.77.0.60, Bcast: 10.77.0.255, Mask: 255.255.255.0
+  RESULT new-two-usb: exists, up, IPv4: 10.78.0.15, Bcast: 10.78.0.255, Mask: 255.255.255.0, auto-configured
+#### prevf, lending fails
+  running: /boot/home/nsd/out/prevf/net_server
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/0 /dev/net/virtio/0 
+  running: /boot/home/nsd/out/prevf/net_server
+  RESULT prevf-faillend-card: exists, up, IPv4: 10.77.0.15, Bcast: 10.77.0.255, Mask: 255.255.255.0, auto-configured
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/1 /dev/net/virtio/0 
+  RESULT prevf-faillend-usb: exists, up, IPv4: 10.78.0.15, Bcast: 10.78.0.255, Mask: 255.255.255.0, auto-configured
+#### newf, lending fails
+  running: /boot/home/nsd/out/newf/net_server
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/0 /dev/net/virtio/0 
+  running: /boot/home/nsd/out/newf/net_server
+  RESULT newf-faillend-card: exists, up, IPv4: 10.77.0.15, Bcast: 10.77.0.255, Mask: 255.255.255.0, auto-configured
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/1 /dev/net/virtio/0 
+  RESULT newf-faillend-usb: exists, up, IPv4: 10.77.0.60, Bcast: 10.77.0.255, Mask: 255.255.255.0
+#### new, lent settings
+  running: /boot/home/nsd/out/new/net_server
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/0 /dev/net/virtio/0 
+  running: /boot/home/nsd/out/new/net_server
+  RESULT new-borrow-before: exists, up, IPv4: 10.77.0.60, Bcast: 10.77.0.255, Mask: 255.255.255.0
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/1 /dev/net/virtio/0 
+  RESULT new-borrow-card: exists, up, IPv4: 10.77.0.60, Bcast: 10.77.0.255, Mask: 255.255.255.0
+  RESULT new-borrow-usb: exists, up, IPv4: 10.78.0.15, Bcast: 10.78.0.255, Mask: 255.255.255.0, auto-configured
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/2 /dev/net/virtio/0 
+  RESULT new-borrow-next: exists, up, IPv4: 10.78.0.60, Bcast: 10.78.0.255, Mask: 255.255.255.0
+#### new, plugged in
+  running: /boot/home/nsd/out/new/net_server
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/0 /dev/net/virtio/0 
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/1 /dev/net/virtio/0 
+  RESULT new-plug-disabled: exists, down, IPv4: --, Bcast: --, Mask: --
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/2 /dev/net/virtio/0 
+  RESULT new-plug-static: exists, up, IPv4: 10.78.0.60, Bcast: 10.78.0.255, Mask: 255.255.255.0
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/3 /dev/net/virtio/0 
+  RESULT new-plug-none: exists, up, IPv4: 10.78.0.15, Bcast: 10.78.0.255, Mask: 255.255.255.0, auto-configured
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/4 /dev/net/virtio/0 
+  RESULT new-plug-mtuonly: exists, up, IPv4: 10.78.0.15, Bcast: 10.78.0.255, Mask: 255.255.255.0, auto-configured
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/5 /dev/net/virtio/0 
+  RESULT new-plug-badmask: exists, up, IPv4: 10.78.0.60, Bcast: 10.255.255.255, Mask: 255.0.0.0
+#### disabled at the start, then enabled
+  running: /boot/home/nsd/out/new/net_server
+  RESULT new-start-disabled: exists, down, IPv4: --, Bcast: --, Mask: --
+  RESULT new-ifconfig-up: exists, up, IPv4: --, Bcast: --, Mask: --
+  RESULT new-saved-again: exists, down, IPv4: --, Bcast: --, Mask: --
+  RESULT new-enabled-in-file: exists, up, IPv4: 10.77.0.60, Bcast: 10.77.0.255, Mask: 255.255.255.0
+#### real restarts
+/boot/home/nsd/out/new/net_server                     83    
+  RESULT new-reboot-disabled: exists, down, IPv4: --, Bcast: --, Mask: --
+/boot/home/nsd/out/new/net_server                     83    
+  RESULT new-reboot-static: exists, up, IPv4: 10.77.0.60, Bcast: 10.77.0.255, Mask: 255.255.255.0
+######## x86_gcc2
+hrev60072+4281 Dec 25 2026 11:5
+copied
+_ConfigureSavedInterface in: old 0 new 1
+old: NSFAIL 0
+new: NSFAIL 0
+prevf: NSFAIL 1
+newf: NSFAIL 1
+73179463e51396c91a788a8398d67d18  out/new/net_server
+6091315d256e56bb821425ae5eca0fcc  out/newf/net_server
+c7af9bc620bfc3ea78746c6fae0d4525  out/old/net_server
+94ef1db16a98c4f3a50d312d2f7126dd  out/prevf/net_server
+BUILD OK
+test interface: /dev/net/ipro1000/0
+#### old, one missing card, two cards without settings
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/0 /dev/net/virtio/0 
+  running: /boot/home/nsd/out/old/net_server
+  RESULT old-two-card: exists, up, IPv4: 10.77.0.60, Bcast: 10.77.0.255, Mask: 255.255.255.0
+  RESULT old-two-usb: exists, up, IPv4: 10.78.0.15, Bcast: 10.78.0.255, Mask: 255.255.255.0, auto-configured
+#### new, one missing card, two cards without settings
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/0 /dev/net/virtio/0 
+  running: /boot/home/nsd/out/new/net_server
+  RESULT new-two-card: exists, up, IPv4: 10.77.0.60, Bcast: 10.77.0.255, Mask: 255.255.255.0
+  RESULT new-two-usb: exists, up, IPv4: 10.78.0.15, Bcast: 10.78.0.255, Mask: 255.255.255.0, auto-configured
+#### prevf, lending fails
+  running: /boot/home/nsd/out/prevf/net_server
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/0 /dev/net/virtio/0 
+  running: /boot/home/nsd/out/prevf/net_server
+  RESULT prevf-faillend-card: exists, up, IPv4: 10.77.0.15, Bcast: 10.77.0.255, Mask: 255.255.255.0, auto-configured
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/1 /dev/net/virtio/0 
+  RESULT prevf-faillend-usb: exists, up, IPv4: 10.78.0.15, Bcast: 10.78.0.255, Mask: 255.255.255.0, auto-configured
+#### newf, lending fails
+  running: /boot/home/nsd/out/newf/net_server
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/0 /dev/net/virtio/0 
+  running: /boot/home/nsd/out/newf/net_server
+  RESULT newf-faillend-card: exists, up, IPv4: 10.77.0.15, Bcast: 10.77.0.255, Mask: 255.255.255.0, auto-configured
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/1 /dev/net/virtio/0 
+  RESULT newf-faillend-usb: exists, up, IPv4: 10.77.0.60, Bcast: 10.77.0.255, Mask: 255.255.255.0
+#### new, lent settings
+  running: /boot/home/nsd/out/new/net_server
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/0 /dev/net/virtio/0 
+  running: /boot/home/nsd/out/new/net_server
+  RESULT new-borrow-before: exists, up, IPv4: 10.77.0.60, Bcast: 10.77.0.255, Mask: 255.255.255.0
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/1 /dev/net/virtio/0 
+  RESULT new-borrow-card: exists, up, IPv4: 10.77.0.60, Bcast: 10.77.0.255, Mask: 255.255.255.0
+  RESULT new-borrow-usb: exists, up, IPv4: 10.78.0.15, Bcast: 10.78.0.255, Mask: 255.255.255.0, auto-configured
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/2 /dev/net/virtio/0 
+  RESULT new-borrow-next: exists, up, IPv4: 10.78.0.60, Bcast: 10.78.0.255, Mask: 255.255.255.0
+#### new, plugged in
+  running: /boot/home/nsd/out/new/net_server
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/0 /dev/net/virtio/0 
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/1 /dev/net/virtio/0 
+  RESULT new-plug-disabled: exists, down, IPv4: --, Bcast: --, Mask: --
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/2 /dev/net/virtio/0 
+  RESULT new-plug-static: exists, up, IPv4: 10.78.0.60, Bcast: 10.78.0.255, Mask: 255.255.255.0
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/3 /dev/net/virtio/0 
+  RESULT new-plug-none: exists, up, IPv4: 10.78.0.15, Bcast: 10.78.0.255, Mask: 255.255.255.0, auto-configured
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/4 /dev/net/virtio/0 
+  RESULT new-plug-mtuonly: exists, up, IPv4: 10.78.0.15, Bcast: 10.78.0.255, Mask: 255.255.255.0, auto-configured
+  there now: /dev/net/ipro1000/0 /dev/net/usb_ecm/5 /dev/net/virtio/0 
+  RESULT new-plug-badmask: exists, up, IPv4: 10.78.0.60, Bcast: 10.255.255.255, Mask: 255.0.0.0
+#### disabled at the start, then enabled
+  running: /boot/home/nsd/out/new/net_server
+  RESULT new-start-disabled: exists, down, IPv4: --, Bcast: --, Mask: --
+  RESULT new-ifconfig-up: exists, up, IPv4: --, Bcast: --, Mask: --
+  RESULT new-saved-again: exists, down, IPv4: --, Bcast: --, Mask: --
+  RESULT new-enabled-in-file: exists, up, IPv4: 10.77.0.60, Bcast: 10.77.0.255, Mask: 255.255.255.0
+#### real restarts
+/boot/home/nsd/out/new/net_server                     86    
+  RESULT new-reboot-disabled: exists, down, IPv4: --, Bcast: --, Mask: --
+/boot/home/nsd/out/new/net_server                     86    
+  RESULT new-reboot-static: exists, up, IPv4: 10.77.0.60, Bcast: 10.77.0.255, Mask: 255.255.255.0
+ALLDONE
