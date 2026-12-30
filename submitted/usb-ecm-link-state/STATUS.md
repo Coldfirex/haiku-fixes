@@ -69,11 +69,11 @@ EHCI and 2.5 Gbit/s can't be tested here at the moment.
 - Laptop, build with extra log lines: 0 refused commands over plugging in and five times down and up; the four earlier logs
   of this branch have 3 to 19 each. evidence/laptop-usb-a.txt
 - Repeated packets: lost in the adapter. evidence/tally.cpp reads its own counters. USB-A, four runs: 14158 to 17277 frames
-  missed of about 750000; what it accepted reached the driver to within 4. The driver's queue of 15 reads was empty for less
-  than 0.1 % of the time. Another RenkuOS machine (broadcom_bce) on the same switch: 723 to 768 Mbit/s, 30 to 222 repeats.
-- USB-C: receives 283 to 466, sends 891 to 943 Mbit/s, 0.6 to 1 % missed in the adapter, queue almost never empty. Cause of
-  the slower draining not known. evidence/laptop-usb-c.txt
-- Sending several frames per transfer needs Realtek's own protocol (r8152 in Linux, ure in the BSDs): not in this PR.
+  missed of about 750000; what it accepted reached the driver to within 4. Correction: the "queue empty" figures
+  say little, the driver only hears of a finished read after the interrupt delay. The queue ran down to 0 in 76 of 85 samples. Another RenkuOS machine (broadcom_bce) on the same switch: 723 to 768 Mbit/s, 30 to 222 repeats.
+- USB-C: receives 283 to 466, sends 891 to 943 Mbit/s, 0.6 to 1 % missed in the adapter. Cause found the same
+  evening: the link TRBs of xhci, see "xhci: a jump per transfer" in IN-PROGRESS.md. evidence/laptop-usb-c.txt
+- A driver for Realtek's own protocol is not needed for this.
 
 ## Separate, not in this PR, not claimed
 

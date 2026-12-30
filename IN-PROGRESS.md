@@ -1092,3 +1092,11 @@ Idea for the fix: only ever lower `total_slots`; block the device when `left_slo
 bus overflow set when nothing is in flight, which would also cover our open issue #1984.
 ciss (#2052) and mps (#2051) don't depend on it: they report QUEUE FULL as SCSI_BUSY, which scsi_periph retries after 1 s, up to 3 times.
 After the fix, both can report QUEUE FULL to the bus manager again. Searched: no RenkuOS PR or issue found for this panic, only #1984.
+
+## xhci: a jump per transfer limits small transfers (receiving on USB network adapters)
+Owner usb-nic (Alan's laptop work) since 2026-12-29, branch `xhci-direct-trb`. Every transfer is a Link TRB on the ring to the
+TD's own memory and a Link TRB back, so the controller makes extra fetches over the bus for each one. Laptop, RTL8156B on the
+USB-C port (controller behind a Thunderbolt chip), all in one boot, switched while running: jumping 233-329 Mbit/s received by
+TCP, directly on the ring 730-862. At fixed rates: 7-8 % of full-size frames missed at 940 Mbit/s against 0-0.1 %. A longer
+read queue (60) and a shorter interrupt delay alone made no difference. Test build only so far; USB-A still to be measured.
+Evidence: submitted/usb-ecm-link-state/evidence/laptop-usb-c-direct.txt
