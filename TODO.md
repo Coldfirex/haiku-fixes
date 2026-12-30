@@ -201,6 +201,33 @@ SCSI hot-plug in the bus manager.
    (as for #1718), fuzzing of the network and file system entry points (fuzzing item above).
 Before coding any of these: check RenkuOS PRs, Haiku, and the forks for existing work.
 
+## Automatic crash reports (user request, 2026-12-30)
+
+First two steps for "unattended panic" under general server readiness (item 1 there). Goal: no
+photos of the screen and no serial recording for most kernel crashes. The crash path writes nothing
+to a disk.
+
+What main has (read 2026-12-30, 48171a5997): a panic's message and stack trace go into the 1 MB debug
+syslog, which stays in memory over a warm restart; the boot loader recovers it (BIOS and EFI) and the
+kernel writes it to /var/log/previous_syslog. On by default when KDEBUG_LEVEL_1 is set.
+
+1. Automatic report, then restart:
+   - On a panic, run a fixed set of KDL commands: stack traces of all CPUs, threads, held locks,
+     memory, end of the syslog. Each one under the fault handler, with a limit on the output so that
+     the 1 MB ring buffer does not lose the panic message.
+   - Then restart (warm) after a set delay; any key stops the countdown and stays in KDL.
+   - A setting in the kernel settings file: on for servers and test machines, off by default.
+   - A second panic during the report has to go straight to the restart. Avoid endless restarts when
+     the system panics on every boot.
+2. Keep the reports and announce them:
+   - previous_syslog is overwritten each time: write dated files to a crash folder, keep the last 10.
+   - Only when the last session ended in a panic, not after each normal restart.
+   - Notification after login; without a desktop, a line in the syslog.
+
+Check first: PRs and issues again, haiku/haiku, R5OS and air/OS (only RenkuOS PRs and issues were
+searched, briefly). Test that the memory survives a warm restart on the laptop, the DL380 G6 and the
+VMs, 64-bit and 32-bit. A power cut or a hang that never reaches KDL is not covered.
+
 ## Data point: critical code with little churn in 10 years (user request, 2026-12-25)
 Audit candidates: core components that nearly every boot, disk access or window uses, yet that barely
 changed. Measured on RenkuOS main 501792db59 (2026-12-25), git history since 2016-12-25 (full history,
