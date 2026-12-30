@@ -20,6 +20,10 @@ A first x86_64 run was void: the application had been linked without its soname,
 
 Reviews: merged agent on Opus (no blockers; the ABI note in the PR was its request), then /code-review (no findings).
 
+dcbeckman confirmed the garbled names and the guarded heap crash, and the fix, on real hardware (2026-12-30, x86_64). They also found that the temporary label came with a27a1adffe (#1734), not 6e39a3c973; checked and corrected in the PR.
+
 ## Open
+
+- The VPN entries are top-level items: `NetworkWindow::_ListItemFor()` has no case for `B_NETWORK_SETTINGS_TYPE_VPN`. dcbeckman offered to file an issue, and was asked to.
 
 - The guarded heap shows only the VPN fault on the old build, as it stops there; the interface fault was shown with libroot_debug.

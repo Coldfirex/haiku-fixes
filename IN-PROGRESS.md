@@ -1033,3 +1033,12 @@ ext2 has the same pattern in `_WritePartialTransactionToLog()` (by reading; R5OS
 `mkfs` leaves the image registered as a file device, and `KDiskDeviceManager::CreateFileDevice()` finds registered files by path only.
 When the image is deleted and created again under the same name, mkfs reports success but formats the deleted file. The new image stays
 empty and mounting it fails with "Invalid Argument". Seen on hrev60072+4281, x86_gcc2h. Way around it in tests: a new name each time.
+
+## usb_ecm: an unplugged adapter can stay in the interface list, then all networking locks up (found 2026-12-30 by "Network preferences audit"; NOT CLAIMED, no code yet)
+Seen on hrev60072+4281 (built 2026-12-25) in QEMU (usb-net on qemu-xhci), with the stock net_server as well as with a changed one, so not caused by
+net-server-disabled. In 7 of 145 rounds the log has `/dev/net/usb_ecm/N: link down` right after `device removed`; the other rounds do not have it. After two of the 7 the
+interface stayed in the list, and after three others the VM had no network at all (kernel still running, no panic): twice with the changed net_server,
+once with the stock one. What followed the last two was not checked. A changed net_server then did 30 of 30 rounds without it. In at least one bad
+round a bulk pipe still had a transfer queued (`cancel queued transfers (1)` instead of `(0)`).
+Cause not known. Idea to check, by reading only: `ECMDevice::Read()` checks fRemoved and then queues a transfer, which can happen after Removed() has
+cancelled the pipe. Not tried with #2393, which changes this driver.
