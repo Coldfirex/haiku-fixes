@@ -931,7 +931,8 @@ Left: real hardware.
 
 ## block_cache prefetch: a block can be recycled into the same prefetch (claimed 2026-12-26 by perf-scaling, starting now, branch block-cache-prefetch-busy)
 BlockPrefetcher::Allocate() puts each new block on the unused list before it is marked busy. When memory is low, the next NewBlock() can take it back, so two disk
-blocks share one buffer; if the read fails, the block is removed and freed twice. Only FAT prefetches. Shown with a test kernel, draft #2287. Haiku has the same code.
+blocks share one buffer; if the read fails, the block is removed and freed twice. Only FAT prefetches. Shown with a test kernel, #2287 (ready, 2 approvals 2026-12-30). Haiku has the same code.
+Follow-up once #2287 is merged (noted by 12akakor in the review, confirmed by reading): when IORequest::Init() fails in ReadAsync(), the BlockPrefetcher and its two arrays leak. Nobody deletes it, as _IOFinished() never runs. Fix: delete it in block_cache_prefetch() or ReadAsync() on that path only (do_fd_io() errors end in _IOFinished(), which deletes it). Own small PR; don't push to #2287 for it.
 
 
 ## ext2: rmdir deletes a directory that still has files in it (PR #2394, ready, owner bfs-reset, branch ext2-directory-removal)
