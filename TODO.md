@@ -131,7 +131,7 @@ Our iaxwifi200 is OpenBSD if_iwx.c 1.198 (2026-02-17), Haiku's is 1.230 (2026-09
 - Known from #2365: ieee80211_sae.c has no SPDX line, so the policy check fails until one (ISC) is added.
 - Open PRs #598 and #599 (michaelspanier, roaming) change the same net80211 functions: repeat their roaming checks.
 - net80211 is shared: test connect, roam and suspend on an iaxwifi200 card, plus one other OpenBSD WiFi card.
-- Keep the fix from branch wifi-rx-buffer-low-memory (see IN-PROGRESS.md): 1.230 still has that panic.
+- Keep the fix from branch wifi-rx-buffer-low-memory (#2413, merged 2026-12-30): 1.230 still has that panic.
 
 ## Network: many long-lived connections at once, torrent-like load (user request, 2026-12-24)
 Not tested yet. Our network tests so far are either many short connections (tcpchurn, listenstress,

@@ -1,6 +1,6 @@
 # iaxwifi200, idualwifi7260: panic "could not load RX mbuf" when memory is short
 
-PR #2413 (ready for review since 2026-12-29), branch wifi-rx-buffer-low-memory, head 8534285cd7. Owner: perf-scaling (4b00da).
+state: merged (RenkuOS PR 2413, merge 0520ce68, 2026-12-30 UTC), branch wifi-rx-buffer-low-memory, head 8534285cd7. Owner: perf-scaling (4b00da).
 
 - Cause: a new receive buffer above 4 GiB needs a bounce buffer below 4 GiB; when that allocation fails, iwx_rx_addbuf() and
   iwm_rx_addbuf() panic if the ring slot already had a buffer. Seen 2026-12-29 on a laptop with an AX210, stock driver of build

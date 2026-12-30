@@ -147,9 +147,6 @@ ASSERTs in "block cache buffers". Not reproduced in four tries on 2732/3092 (VM 
 KDL held 180 s and 300 s on a scratch disk): I/O recovers every time. Low priority; the only untried case is the same
 KDL hold on /boot of a 2732 image. Not planned unless it is seen again.
 
-## iaxwifi200, idualwifi7260: panic "could not load RX mbuf" when memory is short (CLAIMED by perf-scaling (4b00da) 2026-12-29, branch wifi-rx-buffer-low-memory)
-PR #2413, ready for review since 2026-12-29, see wifi-rx-buffer-low-memory/STATUS.md.
-
 ## uptime prints "up ???? days ??:??" with the Renku repository's coreutils 9.11-2 (user request, 2026-12-18)
 Seen on a fresh x86_64 install (nightly hrev60072+3092, built 2026-12-17; a VirtualBox VM), right after a reboot:
 `uptime` prints "up ???? days ??:??". The kernel's boot time is right: get_system_info() boot_time was 182 s before
@@ -774,19 +771,6 @@ N, but M blocks are in use" in the syslog. Repair as on main: 15731 free blocks 
 flag BFS_USED_BLOCKS_TOO_LOW, returned by BFS_IOCTL_STOP_CHECKING (size of check_control unchanged), and checkfs + bfs_shell print that the stored number of used blocks is/was too low. NOT TESTED yet: queued on VM 108 + 109 (jwt10.sh).
 2026-12-26 05:57 v5 PASSED ON VM 108 (x86_64), merged/bfs-check-wrong-type-leak/evidence/vm108-freed-count-v5-2026-12-26: "too low" line printed exactly in the checks where the count is wrong, in all 9 trials; repairs as before. bfs_shell compiles with v5 and with #2073 r5, the symlink fix and
 bfs-check-empty-log (no warnings), but its new line was not seen: BFS corrects used_blocks at mount. The 32-bit run deletes the files in bfs_shell itself. /code-review on v5: nothing. Build note: two zstd packages are gone from the server (404), copied from /system/packages.
-
-## bfs: panic when a long symlink is created without memory for its file cache (CLAIMED 2026-12-26, owner bfs-reset, branch bfs-symlink-null-cache)
-2026-12-26 OPENED as #2230 (v2, fc6c6153a4). See submitted/bfs-symlink-null-cache/STATUS. The text below is the history.
-Seen by perf-scaling next to their FAT fix (fat-null-file-cache), confirmed by reading, not reproduced. bfs_create_symlink() gives a link with a long target (SHORT_SYMLINK_NAME_LENGTH and up) a file cache and a file map
-and checks neither. When file_cache_create() returns NULL, WriteAt() -> file_cache_write(NULL) reads ref->disabled_count: kernel panic. Fix: B_NO_MEMORY when either is NULL, before
-the write; the error path after it is the one a failed write already takes. The other callers are fine: Inode::Create() checks, and InitCheck() covers the Inode constructor.
-Upstream Haiku, air/OS and R5OS (r5-operating-system/Source) have the same unchecked code, 2026-12-26. Fix written: 953794f0cb (local, +8 -3). NOT TESTED: forced-failure test on 64 and 32-bit is next.
-RESULT VM 108 (x86_64) 2026-12-26 03:06 (merged/bfs-check-wrong-type-leak/evidence/vm108-r5-symlink-2026-12-26/slt-*), kernel with perf-scaling's TEST ONLY patch (fcinj.patch): main PANICS at the first
-long symlink without a file cache (page fault at 0x2c in file_cache_write(), from bfs_create_symlink()). Fixed: "Out of memory", link absent, 400 forced failures, checkfs clean before and after a remount. VM 109 queued.
-RESULT VM 109 (32-bit) 2026-12-26 04:38 (evidence/vm109-r5-symlink-2026-12-26/slt-*): same: main PANICS (page fault at 0x24 in file_cache_write(), from bfs_create_symlink()), fixed version passes. Left: reviews of the final commit, then its PR.
-2026-12-26 04:45 v2 (local fc6c6153a4, +15 -3): /code-review found that a lookup with an ID from an old entry could reach the inode while it is published without a file cache, and bfs_read_link() would panic. Found by reading, not reproduced; bfs_read_link()
-now fails there. Symlink tests repeated on VM 108 + 109 (queued, jwt11.sh); code-reviewer on v1: none; /code-review on v2: nothing in the change.
-RESULT v2 VM 108 (x86_64) 2026-12-26 06:06, merged/bfs-check-wrong-type-leak/evidence/vm108-symlink-v2-2026-12-26: passed, same as v1. VM 109 queued, then its PR.
 
 ## bfs: a checkfs repair frees blocks the log still has old copies of (CLAIMED 2026-12-26, owner bfs-reset, branch bfs-check-empty-log)
 The bitmap repair does not go through BlockAllocator::Free(), so blocks it frees are not kept from file data until the log has no old copy of them (#1718). REPRODUCED on x86_64, main + the 5-line #2073 r5: remove 24
