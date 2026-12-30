@@ -1071,3 +1071,14 @@ PHY choices change; the 3C905C gets xlphy (before 368d09fdac: bmtphy), as in Fre
 With a test-only edit that lets acphy take it, main still picks ukphy and the fix picks acphy. pcnet (le) passes before and after.
 QEMU's tulip card has transmit watchdog timeouts with and without the fix, so not caused by this bug; not looked into.
 **#2426 ready for review since 2026-12-29** (/code-review: nothing found).
+
+## Network preferences: DNS panel (CLAIMED 2026-12-29, owner "Network preferences audit" session, branch network-prefs-dns)
+From the user reports of 2026-12-23 (moved here from TODO.md) and an audit on 2026-12-29. By reading on main d99ace2bc2, not reproduced yet:
+- Add takes any text ("1.1.1.1.", 0.0.0.0, duplicates), and Apply does not check either.
+- An IPv6 server, or a file without a usable server, is shown as 0.0.0.0, and Apply then saves that.
+- The file is marked so that net_server replaces the entered servers at its next write.
+- Apply drops servers after the third, options, sortlist and further search domains; it also takes every successful save for a failure.
+- Revert does nothing.
+
+Haiku and AirOS have the same load and save code; R5OS not checked yet. No open RenkuOS PR touches the panel. #2395 (resolver rereads resolv.conf) is related.
+Also open from the report: why lookups against 0.0.0.0 stall instead of failing at once.

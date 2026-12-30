@@ -101,14 +101,6 @@ and sequence numbers; GetOption() only answers TCP_NODELAY and TCP_MAXSEG. OPEN:
 FreeBSD (TBD; both share the same leading fields). Adds a struct + constant to headers/posix/netinet/tcp.h
 (public ABI, REVIEW.md high-risk: ABI note, two approvals). Before coding: check RenkuOS PRs, Haiku, forks.
 
-## Network preferences: DNS server field accepts invalid addresses (user report, 2026-12-23)
-- The DNS settings accept "1.1.1.1." (trailing dot) as a server address; it should be refused like any
-  other malformed IPv4/IPv6 address before it is saved. Not looked at yet: check which add-on of
-  src/preferences/network writes the resolver settings, what it saves for such input, and whether the
-  resolver then ignores the entry. Before coding: check RenkuOS PRs, Haiku, forks.
-- Related, 2026-12-23 (pr-watch): VM 110 had DNS server 0.0.0.0; sshd's reverse lookups then stalled until
-  the login timed out (looked like a hung VM). Check whether 0.0.0.0 (and other unusable addresses) should
-  be refused too, and why a lookup against it hangs instead of failing at once.
 
 ## WiFi: cherry-pick Haiku's iaxwifi200 and net80211 updates (user request, 2026-12-29)
 Our iaxwifi200 is OpenBSD if_iwx.c 1.198 (2026-02-17), Haiku's is 1.230 (2026-09-19). idualwifi7260 is already current.
