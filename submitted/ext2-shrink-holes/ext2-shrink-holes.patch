@@ -1,4 +1,4 @@
-From b2877d1bc6869dfb6d8f2e68faf94c4f99c3938a Mon Sep 17 00:00:00 2001
+From 82ba51f4a7f3f9d23f120f0cd5df8a97193f0f38 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sun, 27 Dec 2026 08:17:46 -0600
 Subject: [PATCH] ext2: fix shrinking files with holes
@@ -28,10 +28,10 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  1 file changed, 25 insertions(+), 6 deletions(-)
 
 diff --git a/src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp b/src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp
-index cd771c4cd1d..43a82649513 100644
+index 0859f210127..b5e4d986fd7 100644
 --- a/src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp
 +++ b/src/add-ons/kernel/file_systems/ext2/ExtentStream.cpp
-@@ -401,7 +401,7 @@ ExtentStream::Shrink(Transaction& transaction, off_t& numBlocks)
+@@ -414,7 +414,7 @@ ExtentStream::Shrink(Transaction& transaction, off_t& numBlocks)
  		B_PRIdOFF "\n", fNumBlocks, numBlocks);
  
  	off_t targetBlocks = numBlocks;
@@ -40,7 +40,7 @@ index cd771c4cd1d..43a82649513 100644
  
  	while (targetBlocks < fNumBlocks) {
  		ext2_extent_stream *stream = fStream;
-@@ -431,18 +431,35 @@ ExtentStream::Shrink(Transaction& transaction, off_t& numBlocks)
+@@ -444,18 +444,35 @@ ExtentStream::Shrink(Transaction& transaction, off_t& numBlocks)
  		status_t status = B_OK;
  		while (index >= 0 && targetBlocks < fNumBlocks) {
  			ext2_extent_entry &last = stream->extent_entries[index];
@@ -80,7 +80,7 @@ index cd771c4cd1d..43a82649513 100644
  			stream->extent_entries[index].SetLength(last.Length() - length);
  			TRACE("Shrink() new length for %" B_PRId32 ": %d\n", index, last.Length());
  			if (last.Length() != 0)
-@@ -485,8 +502,10 @@ ExtentStream::Shrink(Transaction& transaction, off_t& numBlocks)
+@@ -498,8 +515,10 @@ ExtentStream::Shrink(Transaction& transaction, off_t& numBlocks)
  			fInode->SetExtentChecksum(stream);
  			TRACE("Shrink() new entry count: %d\n", index);
  		}

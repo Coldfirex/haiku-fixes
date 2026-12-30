@@ -1,4 +1,4 @@
-From 0da684b0d244872199673d2d223b082d1076eabe Mon Sep 17 00:00:00 2001
+From b59e7dfb93a4915d9c779c67918de3e73aa084ef Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Sun, 27 Dec 2026 05:13:57 -0600
 Subject: [PATCH] ext2: refuse to write into a hole of a file
@@ -11,13 +11,15 @@ the file cache, and the kernel panicked when the page was written back:
 Return B_NOT_SUPPORTED for such a write instead. This checks whole
 blocks, or whole pages if the file cache is used, as they are written
 back as a whole. Also check the last block or page before the size of a
-file is increased, as the rest of it is filled with zeros.
+file is increased, as the rest of it is filled with zeros. Appending to
+a file that ends in a hole is refused for this reason, too.
 
 Pages that were changed through a mapping can still be in a hole. Drop
 these changes and write the other parts. A message in the syslog reports
 the first loss, until the next fsync(). If ext2_write_pages() returned
 an error, the pages would stay modified, and be tried forever. The next
-fsync() returns the error instead, but msync() does not.
+fsync() returns the error instead, but msync() does not. If two fsync()
+run at the same time, only one of them returns it.
 Swap, and volumes in a mounted image file, do get the error directly.
 
 Also return an error if the device wrote only a part of the data. This
@@ -39,7 +41,7 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  3 files changed, 107 insertions(+), 9 deletions(-)
 
 diff --git a/src/add-ons/kernel/file_systems/ext2/Inode.cpp b/src/add-ons/kernel/file_systems/ext2/Inode.cpp
-index d5b9b9235e0..9271243dc0d 100644
+index ed0fd923006..8bc661cfb9c 100644
 --- a/src/add-ons/kernel/file_systems/ext2/Inode.cpp
 +++ b/src/add-ons/kernel/file_systems/ext2/Inode.cpp
 @@ -43,6 +43,7 @@ Inode::Inode(Volume* volume, ino_t id)
@@ -155,10 +157,10 @@ index 0a40efceea3..80fdd1abc40 100644
  			ext2_inode	fNode;
  			uint32		fNodeSize;
 diff --git a/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp b/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
-index 146cacb45fc..d17ae36080f 100644
+index af74d22700e..bd27dea19de 100644
 --- a/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
 +++ b/src/add-ons/kernel/file_systems/ext2/kernel_interface.cpp
-@@ -332,6 +332,21 @@ ext2_read_pages(fs_volume* _volume, fs_vnode* _node, void* _cookie,
+@@ -335,6 +335,21 @@ ext2_read_pages(fs_volume* _volume, fs_vnode* _node, void* _cookie,
  }
  
  
@@ -180,7 +182,7 @@ index 146cacb45fc..d17ae36080f 100644
  static status_t
  ext2_write_pages(fs_volume* _volume, fs_vnode* _node, void* _cookie,
  	off_t pos, const iovec* vecs, size_t count, size_t* _numBytes)
-@@ -362,15 +377,40 @@ ext2_write_pages(fs_volume* _volume, fs_vnode* _node, void* _cookie,
+@@ -365,15 +380,40 @@ ext2_write_pages(fs_volume* _volume, fs_vnode* _node, void* _cookie,
  			break;
  
  		bool bufferOverflow = status == B_BUFFER_OVERFLOW;
@@ -227,7 +229,7 @@ index 146cacb45fc..d17ae36080f 100644
  	}
  
  	rw_lock_read_unlock(inode->Lock());
-@@ -637,7 +677,12 @@ ext2_write_stat(fs_volume* _volume, fs_vnode* _node, const struct stat* stat,
+@@ -642,7 +682,12 @@ ext2_write_stat(fs_volume* _volume, fs_vnode* _node, const struct stat* stat,
  
  		off_t oldSize = inode->Size();
  
