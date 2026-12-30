@@ -14,7 +14,7 @@ When memory is short, the file cache lets that thread write modified pages back 
 
 `WriteAt()` now gives up the transaction's lock while the data is written, and takes it again before it changes the inode. `write_stat()` already does the same when it zeroes the new part of a file. The transaction itself keeps other threads from changing the inode meanwhile. New long symbolic links take the same path. The data of regular files is not affected: it is written outside of a transaction.
 
-air/OS found the same panic and fixed it differently ([aaa0b23f2d25](https://github.com/airos-works/haiku/commit/aaa0b23f2d2512c913eae08aa72abbf1d7c0453b)): there, `bfs_io()` doesn't use asynchronous I/O in this case. Haiku has the same code as RenkuOS.
+air/OS found the same panic and fixed it differently ([aaa0b23f2d25](https://github.com/airos-works/haiku/commit/aaa0b23f2d2512c913eae08aa72abbf1d7c0453b)): there, `bfs_io()` doesn't use asynchronous I/O in this case. Haiku's `WriteAt()` also writes the data with the transaction's lock held, so it should have the same bug; I read that code but didn't test it.
 
 ## Revert plan
 
