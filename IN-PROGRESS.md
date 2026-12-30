@@ -589,7 +589,8 @@ Lessons for the R210 II (none of this has run on it):
   and back: every link down/up seen, 1000 Mb/s each time, 0 errors, no hang. Each port got its own DHCP address and answered pings; ports 0-2 had only
   light traffic (pings), port 3 had the load tests. For the Dell: traffic starts about 30 s after link up. The switch sends spanning tree (802.1w)
   frames and a held-back port explains the wait, so it is most likely not the driver (not proven with a direct cable). A port with no old lease took about 75 s
-  to get an address, because the DHCP client waits 60 s after its first tries fail. Not tested: driver unload.
+  to get an address, because the DHCP client waits 60 s after its first tries fail. Not tested: driver unload, load on ports 0-2 (user 2026-12-29: one port is enough).
+  Interface down while sending at about 85,000 packets/s, 5 cycles: PASS, link back each time, no panic, no watchdog timeout.
 - Storage, DL380 G6 disk speed (2026-12-29, ciss #2052): writes 7-13 MB/s, raw reads about 180 MB/s. Counted in the driver: 256 KB per
   write, one at a time, about 18 ms each. The P410i startup screen says why: "1794 Array Accelerator Battery is charging", battery 1
   "failed and should be replaced", so its write cache is off (RAID 5). Not a driver bug. All logged cache flushes complete without error.
