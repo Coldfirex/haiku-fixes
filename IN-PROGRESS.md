@@ -598,6 +598,10 @@ Lessons for the R210 II (none of this has run on it):
   frames and a held-back port explains the wait, so it is most likely not the driver (not proven with a direct cable). A port with no old lease took about 75 s
   to get an address, because the DHCP client waits 60 s after its first tries fail. Not tested: driver unload, load on ports 0-2 (user 2026-12-29: one port is enough).
   Interface down while sending at about 85,000 packets/s, 5 cycles: PASS, link back each time, no panic, no watchdog timeout.
+- 2026-12-29, retest on the DL380 G6 (pr-watch): ciss #2052 (7698677119) passed 15 min of load on two logical drives (2867 write rounds
+  and 408 raw read rounds, no mismatch), a remount, 10 min idle and a restart right after writing (10 files, same md5). bce #2053
+  (e301d80ccd, with the fix for a reset after a fatal chip error) ran one boot: DHCP, SSH, 496 MB twice each way, md5 equal. Both PRs are
+  ready for review; both need the `oversize-approved` label. mps #2051 stays a draft until it ran on hardware.
 - Storage, DL380 G6 disk speed (2026-12-29, ciss #2052): writes 7-13 MB/s, raw reads about 180 MB/s. Counted in the driver: 256 KB per
   write, one at a time, about 18 ms each. The P410i startup screen says why: "1794 Array Accelerator Battery is charging", battery 1
   "failed and should be replaced", so its write cache is off (RAID 5). Not a driver bug. All logged cache flushes complete without error.
@@ -1096,6 +1100,8 @@ Idea for the fix: only ever lower `total_slots`; block the device when `left_slo
 bus overflow set when nothing is in flight, which would also cover our open issue #1984.
 ciss (#2052) and mps (#2051) don't depend on it: they report QUEUE FULL as SCSI_BUSY, which scsi_periph retries after 1 s, up to 3 times.
 After the fix, both can report QUEUE FULL to the bus manager again. Searched: no RenkuOS PR or issue found for this panic, only #1984.
+Same area, by reading: `synchronize_cache()` / `periph_synchronize_cache()` in scsi_periph send a cache flush once and ignore the request to
+retry, so a flush refused as busy is lost. Fix it together with this. Known limit in the text of #2051 and #2052.
 
 ## xhci: a jump per transfer limits small transfers (receiving on USB network adapters)
 Owner usb-nic (Alan's laptop work) since 2026-12-29, branch `xhci-direct-trb`. Every transfer is a Link TRB on the ring to the
