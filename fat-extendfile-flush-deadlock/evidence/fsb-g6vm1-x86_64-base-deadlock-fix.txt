@@ -1,0 +1,287 @@
+x86_64, G6VM 1 (NVMM guest, 4 CPUs, 2 GB), build hrev60072+4859, 2026-12-30
+FAT16 image file of 600 MB, 6 workers (create, write, read back, remove), memhog holds nearly all memory and swap.
+
+== 1. fat driver from main (ff752232): deadlock in the first low-memory round
+The 6 workers stood still for about 46 minutes, with 1.8 GB free again and the VM idle. Stacks taken in the kernel debugger,
+which was entered by hand with kernel_debugger: there was no panic.
+
+
+Last message repeated 2 times.
+USER: User command requested kernel debugger.
+Welcome to Kernel Debugging Land...
+revision: hrev60072+4859
+Thread 5861 "kernel_debugger" running on CPU 3
+stack trace for thread 5861 "kernel_debugger"
+    kernel stack: 0xffffffff81523000 to 0xffffffff81528000
+      user stack: 0x00007f8e468ef000 to 0x00007f8e4a8ef000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81527700 (+  32) ffffffff80172d9b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff81527750 (+  80) ffffffff800c0cf0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff815277b0 (+  96) ffffffff800c2579   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff81527810 (+  96) ffffffff800c290e   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x6e
+ 4 ffffffff81527900 (+ 240) ffffffff800c2e02   <kernel_x86_64> kernel_debugger_with_message[clone .constprop.0] (char const*, char const*, ...) + 0xa2
+ 5 ffffffff81527f20 (+1568) ffffffff800c3196   <kernel_x86_64> _user_kernel_debugger + 0xc6
+ 6 ffffffff81527f30 (+  16) ffffffff80174c08   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81527f30 (end = 0xffffffff81527ff8)
+ rax 0xeb                  rbx 0x186e720b9f0         rcx 0x57356bf6e9
+ rdx 0x7f8e4a8ef658        rsi 0x7f8e4a8ef648        rdi 0x186e720b9f0
+ rbp 0x7f8e4a8ee050         r8 0x7f8e4a8edf90         r9 0x9f1aa296c0
+ r10 0x3                   r11 0x246                 r12 0x1
+ r13 0x7f8e4a8ef658        r14 0x0                   r15 0x0
+ rip 0x57356bf6e9          rsp 0x7f8e4a8ee038     rflags 0x246
+ vector: 0x63, error code: 0x0
+ 7 00007f8e4a8ee050 (+   0) 00000057356bf6e9   </boot/system/lib/libroot.so> _kern_kernel_debugger + 0x09
+ 8 00007f8e4a8ee080 (+  48) 00000186e720b97e   </boot/system/bin/kernel_debugge> _start + 0x3e
+ 9 00007f8e4a8ee0b0 (+  48) 000000e8745f5f25   </boot/system/runtime_loader> runtime_loader + 0x115
+10 0000000000000000 (+   0) 00007fffffd63258   <commpage> commpage_thread_exit + 0x00
+kdebug> sc 4538
+stack trace for thread 4538 "fatstress"
+    kernel stack: 0xffffffff85d21000 to 0xffffffff85d26000
+      user stack: 0x00007f5bf0364000 to 0x00007f5bf4364000
+frame                       caller             <image>:function + offset
+ 0 ffffffff85d25d70 (+ 144) ffffffff800ab420   <kernel_x86_64> reschedule(int) + 0x690
+ 1 ffffffff85d25da0 (+  48) ffffffff80095336   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff85d25df0 (+  80) ffffffff800a4e88   <kernel_x86_64> rw_lock_wait(rw_lock*, bool, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&) + 0x88
+ 3 ffffffff85d25e40 (+  80) ffffffff800a5c59   <kernel_x86_64> rw_lock_write_lock + 0x89
+ 4 ffffffff85d25ec0 (+ 128) ffffffff85fa497f   </boot/system/add-ons/kernel/file_systems/fat> dosfs_write(fs_volume*, fs_vnode*, void*, long, void const*, unsigned long*) + 0x1df
+ 5 ffffffff85d25f20 (+  96) ffffffff80105f76   <kernel_x86_64> common_user_io(int, long, void*, unsigned long, bool) + 0x146
+ 6 ffffffff85d25f30 (+  16) ffffffff80174c08   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff85d25f30 (end = 0xffffffff85d25ff8)
+ rax 0x97                  rbx 0x315b                rcx 0x1b38717c1ac
+ rdx 0x10339d06000         rsi 0xffffffffffffffff    rdi 0x3
+ rbp 0x7f5bf43636d0         r8 0x54f8                 r9 0x0
+ r10 0x239d                r11 0x206                 r12 0x3
+ r13 0xa5a5a5be            r14 0x700a                r15 0x239d
+ rip 0x1b38717c1ac         rsp 0x7f5bf43636b8     rflags 0x206
+ vector: 0x63, error code: 0x0
+ 7 00007f5bf43636d0 (+   0) 000001b38717c1ac   </boot/system/lib/libroot.so> _kern_write + 0x0c
+ 8 00007f5bf4363a30 (+ 864) 00000193d2b7ea4a   259735:fatstress_seg0rx@0x00000193d2b7d000 + 0x1a4a
+ 9 00007f5bf4363a70 (+  64) 00000193d2b7e131   259735:fatstress_seg0rx@0x00000193d2b7d000 + 0x1131
+10 00007f5bf4363aa0 (+  48) 00000193d2b7e25e   259735:fatstress_seg0rx@0x00000193d2b7d000 + 0x125e
+11 00007f5bf4363ad0 (+  48) 000001d4f5c60f25   </boot/system/runtime_loader> runtime_loader + 0x115
+12 0000000000000000 (+   0) 00007fffffdf7258   <commpage> commpage_thread_exit + 0x00
+kdebug>  sc 4539
+stack trace for thread 4539 "fatstress"
+    kernel stack: 0xffffffff814e4000 to 0xffffffff814e9000
+      user stack: 0x00007f5bf0364000 to 0x00007f5bf4364000
+frame                       caller             <image>:function + offset
+ 0 ffffffff814e8c50 (+ 144) ffffffff800ab420   <kernel_x86_64> reschedule(int) + 0x690
+ 1 ffffffff814e8c80 (+  48) ffffffff80095336   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff814e8cd0 (+  80) ffffffff8016b881   <kernel_x86_64> VMCache::FlushAndRemoveAllPages() + 0x101
+ 3 ffffffff814e8d10 (+  64) ffffffff8005e4d0   <kernel_x86_64> file_cache_disable + 0xa0
+ 4 ffffffff814e8d40 (+  48) ffffffff85f9fd9c   </boot/system/add-ons/kernel/file_systems/fat> vn_fsync_buf + 0x3c
+ 5 ffffffff814e8de0 (+ 160) ffffffff85f9ca03   </boot/system/add-ons/kernel/file_systems/fat> extendfile + 0x2a3
+ 6 ffffffff814e8e40 (+  96) ffffffff85f9a8dc   </boot/system/add-ons/kernel/file_systems/fat> deextend.localalias + 0x9c
+ 7 ffffffff814e8ec0 (+ 128) ffffffff85fa4994   </boot/system/add-ons/kernel/file_systems/fat> dosfs_write(fs_volume*, fs_vnode*, void*, long, void const*, unsigned long*) + 0x1f4
+ 8 ffffffff814e8f20 (+  96) ffffffff80105f76   <kernel_x86_64> common_user_io(int, long, void*, unsigned long, bool) + 0x146
+ 9 ffffffff814e8f30 (+  16) ffffffff80174c08   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff814e8f30 (end = 0xffffffff814e8ff8)
+ rax 0x97                  rbx 0x21cc                rcx 0x1b38717c1ac
+ rdx 0x10339d06000         rsi 0xffffffffffffffff    rdi 0x3
+ rbp 0x7f5bf43636d0         r8 0x4131                 r9 0x0
+ r10 0x1f65                r11 0x206                 r12 0x3
+ r13 0xa53d332b            r14 0xe9b7                r15 0x1f65
+ rip 0x1b38717c1ac         rsp 0x7f5bf43636b8     rflags 0x206
+ vector: 0x63, error code: 0x0
+10 00007f5bf43636d0 (+   0) 000001b38717c1ac   </boot/system/lib/libroot.so> _kern_write + 0x0c
+11 00007f5bf4363a30 (+ 864) 00000193d2b7ea4a   259751:fatstress_seg0rx@0x00000193d2b7d000 + 0x1a4a
+12 00007f5bf4363a70 (+  64) 00000193d2b7e131   259751:fatstress_seg0rx@0x00000193d2b7d000 + 0x1131
+13 00007f5bf4363aa0 (+  48) 00000193d2b7e25e   259751:fatstress_seg0rx@0x00000193d2b7d000 + 0x125e
+14 00007f5bf4363ad0 (+  48) 000001d4f5c60f25   </boot/system/runtime_loader> runtime_loader + 0x115
+15 0000000000000000 (+   0) 00007fffffdf7258   <commpage> commpage_thread_exit + 0x00
+kdebug>  sc 4540
+stack trace for thread 4540 "fatstress"
+    kernel stack: 0xffffffff81541000 to 0xffffffff81546000
+      user stack: 0x00007f5bf0364000 to 0x00007f5bf4364000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81545920 (+ 144) ffffffff800ab420   <kernel_x86_64> reschedule(int) + 0x690
+ 1 ffffffff81545950 (+  48) ffffffff80095336   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff815459a0 (+  80) ffffffff800a4e88   <kernel_x86_64> rw_lock_wait(rw_lock*, bool, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&) + 0x88
+ 3 ffffffff815459f0 (+  80) ffffffff800a5c59   <kernel_x86_64> rw_lock_write_lock + 0x89
+ 4 ffffffff81545bc0 (+ 464) ffffffff85fa8034   </boot/system/add-ons/kernel/file_systems/fat> dosfs_create(fs_volume*, fs_vnode*, char const*, int, int, void**, long*) + 0x2f4
+ 5 ffffffff81545d70 (+ 432) ffffffff8011c321   <kernel_x86_64> file_create_vnode(vnode*, char const*, int, int, bool) + 0x271
+ 6 ffffffff81545ec0 (+ 336) ffffffff8011f9b2   <kernel_x86_64> file_create(int, char*, int, int, bool) + 0x62
+ 7 ffffffff81545f20 (+  96) ffffffff8012621b   <kernel_x86_64> _user_open + 0xdb
+ 8 ffffffff81545f30 (+  16) ffffffff80174c08   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81545f30 (end = 0xffffffff81545ff8)
+ rax 0x72                  rbx 0x7f5bf4363870        rcx 0x1b38717bf5c
+ rdx 0x301                 rsi 0x7f5bf4363870        rdi 0xffffff9c
+ rbp 0x7f5bf43636d0         r8 0x2525252525252525     r9 0x8080808080808080
+ r10 0x1a4                 r11 0x202                 r12 0x7f5bf4363740
+ r13 0x193d2b8cab0         r14 0x36ce                r15 0x1312d0a
+ rip 0x1b38717bf5c         rsp 0x7f5bf4363668     rflags 0x202
+ vector: 0x63, error code: 0x0
+ 9 00007f5bf43636d0 (+   0) 000001b38717bf5c   </boot/system/lib/libroot.so> _kern_open + 0x0c
+10 00007f5bf4363a30 (+ 864) 00000193d2b7e983   259767:fatstress_seg0rx@0x00000193d2b7d000 + 0x1983
+11 00007f5bf4363a70 (+  64) 00000193d2b7e131   259767:fatstress_seg0rx@0x00000193d2b7d000 + 0x1131
+12 00007f5bf4363aa0 (+  48) 00000193d2b7e25e   259767:fatstress_seg0rx@0x00000193d2b7d000 + 0x125e
+13 00007f5bf4363ad0 (+  48) 000001d4f5c60f25   </boot/system/runtime_loader> runtime_loader + 0x115
+14 0000000000000000 (+   0) 00007fffffdf7258   <commpage> commpage_thread_exit + 0x00
+kdebug>  sc 4541
+stack trace for thread 4541 "fatstress"
+    kernel stack: 0xffffffff85d26000 to 0xffffffff85d2b000
+      user stack: 0x00007f5bf0364000 to 0x00007f5bf4364000
+frame                       caller             <image>:function + offset
+ 0 ffffffff85d2a920 (+ 144) ffffffff800ab420   <kernel_x86_64> reschedule(int) + 0x690
+ 1 ffffffff85d2a950 (+  48) ffffffff80095336   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff85d2a9a0 (+  80) ffffffff800a4e88   <kernel_x86_64> rw_lock_wait(rw_lock*, bool, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&) + 0x88
+ 3 ffffffff85d2a9f0 (+  80) ffffffff800a5c59   <kernel_x86_64> rw_lock_write_lock + 0x89
+ 4 ffffffff85d2abc0 (+ 464) ffffffff85fa8034   </boot/system/add-ons/kernel/file_systems/fat> dosfs_create(fs_volume*, fs_vnode*, char const*, int, int, void**, long*) + 0x2f4
+ 5 ffffffff85d2ad70 (+ 432) ffffffff8011c321   <kernel_x86_64> file_create_vnode(vnode*, char const*, int, int, bool) + 0x271
+ 6 ffffffff85d2aec0 (+ 336) ffffffff8011f9b2   <kernel_x86_64> file_create(int, char*, int, int, bool) + 0x62
+ 7 ffffffff85d2af20 (+  96) ffffffff8012621b   <kernel_x86_64> _user_open + 0xdb
+ 8 ffffffff85d2af30 (+  16) ffffffff80174c08   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff85d2af30 (end = 0xffffffff85d2aff8)
+ rax 0x72                  rbx 0x7f5bf4363870        rcx 0x1b38717bf5c
+ rdx 0x301                 rsi 0x7f5bf4363870        rdi 0xffffff9c
+ rbp 0x7f5bf43636d0         r8 0x2525252525252525     r9 0x8080808080808080
+ r10 0x1a4                 r11 0x202                 r12 0x7f5bf4363740
+ r13 0x193d2b86e80         r14 0x72e0                r15 0x1c9c38e
+ rip 0x1b38717bf5c         rsp 0x7f5bf4363668     rflags 0x202
+ vector: 0x63, error code: 0x0
+ 9 00007f5bf43636d0 (+   0) 000001b38717bf5c   </boot/system/lib/libroot.so> _kern_open + 0x0c
+10 00007f5bf4363a30 (+ 864) 00000193d2b7e983   259783:fatstress_seg0rx@0x00000193d2b7d000 + 0x1983
+11 00007f5bf4363a70 (+  64) 00000193d2b7e131   259783:fatstress_seg0rx@0x00000193d2b7d000 + 0x1131
+12 00007f5bf4363aa0 (+  48) 00000193d2b7e25e   259783:fatstress_seg0rx@0x00000193d2b7d000 + 0x125e
+13 00007f5bf4363ad0 (+  48) 000001d4f5c60f25   </boot/system/runtime_loader> runtime_loader + 0x115
+14 0000000000000000 (+   0) 00007fffffdf7258   <commpage> commpage_thread_exit + 0x00
+kdebug>  sc 4542
+stack trace for thread 4542 "fatstress"
+    kernel stack: 0xffffffff85d08000 to 0xffffffff85d0d000
+      user stack: 0x00007f5bf0364000 to 0x00007f5bf4364000
+frame                       caller             <image>:function + offset
+ 0 ffffffff85d0c5d0 (+ 144) ffffffff800ab420   <kernel_x86_64> reschedule(int) + 0x690
+ 1 ffffffff85d0c600 (+  48) ffffffff80095336   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff85d0c650 (+  80) ffffffff800a4e88   <kernel_x86_64> rw_lock_wait(rw_lock*, bool, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&) + 0x88
+ 3 ffffffff85d0c690 (+  64) ffffffff800a57ae   <kernel_x86_64> _rw_lock_read_lock + 0x7e
+ 4 ffffffff85d0c700 (+ 112) ffffffff85fac98d   </boot/system/add-ons/kernel/file_systems/fat> get_nth_fat_entry[clone .localalias] (msdosfsmount*, unsigned int, unsigned int) + 0x15d
+ 5 ffffffff85d0c720 (+  32) ffffffff85facc02   </boot/system/add-ons/kernel/file_systems/fat> iter_csi(csi*, int) + 0x92
+ 6 ffffffff85d0c7d0 (+ 176) ffffffff85fa16be   </boot/system/add-ons/kernel/file_systems/fat> dosfs_get_file_map(fs_volume*, fs_vnode*, long, unsigned long, file_io_vec*, unsigned long*) + 0x16e
+ 7 ffffffff85d0c880 (+ 176) ffffffff8005f312   <kernel_x86_64> FileMap::_Cache(long, long) + 0xc2
+ 8 ffffffff85d0c900 (+ 128) ffffffff8005f4ac   <kernel_x86_64> FileMap::Translate(long, unsigned long, file_io_vec*, unsigned long*, unsigned long) + 0x7c
+ 9 ffffffff85d0ca10 (+ 272) ffffffff8012902e   <kernel_x86_64> do_iterative_fd_io_iterate(void*, IORequest*, bool*) + 0xae
+10 ffffffff85d0ca70 (+  96) ffffffff80129833   <kernel_x86_64> do_iterative_fd_io + 0x153
+11 ffffffff85d0cac0 (+  80) ffffffff80128f26   <kernel_x86_64> vfs_vnode_io + 0x36
+12 ffffffff85d0cc30 (+ 368) ffffffff80129b06   <kernel_x86_64> vfs_write_pages + 0xa6
+13 ffffffff85d0ccc0 (+ 144) ffffffff8005b812   <kernel_x86_64> write_to_file(file_cache_ref*, void*, long, int, unsigned long, unsigned long, bool, vm_page_reservation*, unsigned long) + 0x102
+14 ffffffff85d0cdc0 (+ 256) ffffffff8005d128   <kernel_x86_64> do_cache_io(void*, void*, long, unsigned long, unsigned long*, bool) + 0x4f8
+15 ffffffff85d0ce40 (+ 128) ffffffff8005d939   <kernel_x86_64> cache_io(void*, void*, long, unsigned long, unsigned long*, bool) + 0x49
+16 ffffffff85d0cec0 (+ 128) ffffffff85fa48fb   </boot/system/add-ons/kernel/file_systems/fat> dosfs_write(fs_volume*, fs_vnode*, void*, long, void const*, unsigned long*) + 0x15b
+17 ffffffff85d0cf20 (+  96) ffffffff80105f76   <kernel_x86_64> common_user_io(int, long, void*, unsigned long, bool) + 0x146
+18 ffffffff85d0cf30 (+  16) ffffffff80174c08   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff85d0cf30 (end = 0xffffffff85d0cff8)
+ rax 0x97                  rbx 0x100000              rcx 0x1b38717c1ac
+ rdx 0x10339d06000         rsi 0xffffffffffffffff    rdi 0x3
+ rbp 0x7f5bf43636d0         r8 0x123001               r9 0x0
+ r10 0x23001               r11 0x206                 r12 0x3
+ r13 0xa7c7ffa2            r14 0x123001              r15 0x23001
+ rip 0x1b38717c1ac         rsp 0x7f5bf43636b8     rflags 0x206
+ vector: 0x63, error code: 0x0
+19 00007f5bf43636d0 (+   0) 000001b38717c1ac   </boot/system/lib/libroot.so> _kern_write + 0x0c
+20 00007f5bf4363a30 (+ 864) 00000193d2b7ea4a   259799:fatstress_seg0rx@0x00000193d2b7d000 + 0x1a4a
+21 00007f5bf4363a70 (+  64) 00000193d2b7e131   259799:fatstress_seg0rx@0x00000193d2b7d000 + 0x1131
+22 00007f5bf4363aa0 (+  48) 00000193d2b7e25e   259799:fatstress_seg0rx@0x00000193d2b7d000 + 0x125e
+23 00007f5bf4363ad0 (+  48) 000001d4f5c60f25   </boot/system/runtime_loader> runtime_loader + 0x115
+24 0000000000000000 (+   0) 00007fffffdf7258   <commpage> commpage_thread_exit + 0x00
+kdebug>  sc 4543
+stack trace for thread 4543 "fatstress"
+    kernel stack: 0xffffffff814c1000 to 0xffffffff814c6000
+      user stack: 0x00007f5bf0364000 to 0x00007f5bf4364000
+frame                       caller             <image>:function + offset
+ 0 ffffffff814c55d0 (+ 144) ffffffff800ab420   <kernel_x86_64> reschedule(int) + 0x690
+ 1 ffffffff814c5600 (+  48) ffffffff80095336   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff814c5650 (+  80) ffffffff800a4e88   <kernel_x86_64> rw_lock_wait(rw_lock*, bool, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&) + 0x88
+ 3 ffffffff814c5690 (+  64) ffffffff800a57ae   <kernel_x86_64> _rw_lock_read_lock + 0x7e
+ 4 ffffffff814c5700 (+ 112) ffffffff85fac98d   </boot/system/add-ons/kernel/file_systems/fat> get_nth_fat_entry[clone .localalias] (msdosfsmount*, unsigned int, unsigned int) + 0x15d
+ 5 ffffffff814c5720 (+  32) ffffffff85facc02   </boot/system/add-ons/kernel/file_systems/fat> iter_csi(csi*, int) + 0x92
+ 6 ffffffff814c57d0 (+ 176) ffffffff85fa16be   </boot/system/add-ons/kernel/file_systems/fat> dosfs_get_file_map(fs_volume*, fs_vnode*, long, unsigned long, file_io_vec*, unsigned long*) + 0x16e
+ 7 ffffffff814c5880 (+ 176) ffffffff8005f312   <kernel_x86_64> FileMap::_Cache(long, long) + 0xc2
+ 8 ffffffff814c5900 (+ 128) ffffffff8005f4ac   <kernel_x86_64> FileMap::Translate(long, unsigned long, file_io_vec*, unsigned long*, unsigned long) + 0x7c
+ 9 ffffffff814c5a10 (+ 272) ffffffff8012902e   <kernel_x86_64> do_iterative_fd_io_iterate(void*, IORequest*, bool*) + 0xae
+10 ffffffff814c5a70 (+  96) ffffffff80129833   <kernel_x86_64> do_iterative_fd_io + 0x153
+11 ffffffff814c5ac0 (+  80) ffffffff80128f26   <kernel_x86_64> vfs_vnode_io + 0x36
+12 ffffffff814c5c30 (+ 368) ffffffff80129b06   <kernel_x86_64> vfs_write_pages + 0xa6
+13 ffffffff814c5cc0 (+ 144) ffffffff8005b812   <kernel_x86_64> write_to_file(file_cache_ref*, void*, long, int, unsigned long, unsigned long, bool, vm_page_reservation*, unsigned long) + 0x102
+14 ffffffff814c5dc0 (+ 256) ffffffff8005d128   <kernel_x86_64> do_cache_io(void*, void*, long, unsigned long, unsigned long*, bool) + 0x4f8
+15 ffffffff814c5e40 (+ 128) ffffffff8005d939   <kernel_x86_64> cache_io(void*, void*, long, unsigned long, unsigned long*, bool) + 0x49
+16 ffffffff814c5ec0 (+ 128) ffffffff85fa48fb   </boot/system/add-ons/kernel/file_systems/fat> dosfs_write(fs_volume*, fs_vnode*, void*, long, void const*, unsigned long*) + 0x15b
+17 ffffffff814c5f20 (+  96) ffffffff80105f76   <kernel_x86_64> common_user_io(int, long, void*, unsigned long, bool) + 0x146
+18 ffffffff814c5f30 (+  16) ffffffff80174c08   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff814c5f30 (end = 0xffffffff814c5ff8)
+ rax 0x97                  rbx 0x0                   rcx 0x1b38717c1ac
+ rdx 0x10339d06000         rsi 0xffffffffffffffff    rdi 0x3
+ rbp 0x7f5bf43636d0         r8 0xff801                r9 0x0
+ r10 0xff801               r11 0x206                 r12 0x3
+ r13 0xa75f552d            r14 0xff801               r15 0xff801
+ rip 0x1b38717c1ac         rsp 0x7f5bf43636b8     rflags 0x206
+ vector: 0x63, error code: 0x0
+19 00007f5bf43636d0 (+   0) 000001b38717c1ac   </boot/system/lib/libroot.so> _kern_write + 0x0c
+20 00007f5bf4363a30 (+ 864) 00000193d2b7ea4a   259815:fatstress_seg0rx@0x00000193d2b7d000 + 0x1a4a
+21 00007f5bf4363a70 (+  64) 00000193d2b7e131   259815:fatstress_seg0rx@0x00000193d2b7d000 + 0x1131
+22 00007f5bf4363aa0 (+  48) 00000193d2b7e25e   259815:fatstress_seg0rx@0x00000193d2b7d000 + 0x125e
+23 00007f5bf4363ad0 (+  48) 000001d4f5c60f25   </boot/system/runtime_loader> runtime_loader + 0x115
+24 0000000000000000 (+   0) 00007fffffdf7258   <commpage> commpage_thread_exit + 0x00
+kdebug>  sc 4328
+stack trace for thread 4328 "page writer: /dev/disk/virtual/"
+    kernel stack: 0xffffffff8116c000 to 0xffffffff81171000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81170c10 (+ 144) ffffffff800ab420   <kernel_x86_64> reschedule(int) + 0x690
+ 1 ffffffff81170c40 (+  48) ffffffff80095336   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff81170c90 (+  80) ffffffff800a4e88   <kernel_x86_64> rw_lock_wait(rw_lock*, bool, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&) + 0x88
+ 3 ffffffff81170cd0 (+  64) ffffffff800a57ae   <kernel_x86_64> _rw_lock_read_lock + 0x7e
+ 4 ffffffff81170d20 (+  80) ffffffff85fa2341   </boot/system/add-ons/kernel/file_systems/fat> dosfs_io(fs_volume*, fs_vnode*, void*, IORequest*) + 0xe1
+ 5 ffffffff81170d70 (+  80) ffffffff80128f26   <kernel_x86_64> vfs_vnode_io + 0x36
+ 6 ffffffff81170d90 (+  32) ffffffff8005fa53   <kernel_x86_64> VMVnodeCache::WriteAsync(long, generic_io_vec const*, unsigned long, unsigned long, unsigned int, AsyncIOCallback*) + 0x23
+ 7 ffffffff81170dd0 (+  64) ffffffff8015e6a6   <kernel_x86_64> PageWriteTransfer::Schedule(unsigned int) + 0x46
+ 8 ffffffff81170e70 (+ 160) ffffffff8015eb1a   <kernel_x86_64> PageWriterRun::Go(unsigned int&, int&) + 0x6a
+ 9 ffffffff81170fb0 (+ 320) ffffffff80160303   <kernel_x86_64> ModifiedPageQueue::_PageWriter() + 0x3c3
+10 ffffffff81170fd0 (+  32) ffffffff80097ed7   <kernel_x86_64> common_thread_entry(void*) + 0x37
+11 0000000000000000 (+   0) ffffffff81170fe0   7216:page writer: /dev/disk/virtual/@0xffffffff8116c000 + 0x4fe0
+kdebug>  
+== 2. main + both commits of this PR (a46ae3bc)
+
+kernel ae7f12d1 fat a46ae3bc
+mount 0
+== normal memory 22:09:50
+worker 5: files 99 (over 64 KB 12), directories 1, refused 0, kept 86, bad 0
+worker 4: files 352 (over 64 KB 31), directories 1, refused 0, kept 200, bad 0
+worker 2: files 134 (over 64 KB 13), directories 1, refused 0, kept 110, bad 0
+worker 1: files 110 (over 64 KB 14), directories 1, refused 0, kept 89, bad 0
+worker 0: files 90 (over 64 KB 10), directories 1, refused 0, kept 79, bad 0
+worker 3: files 116 (over 64 KB 11), directories 1, refused 0, kept 98, bad 0
+FATSTRESS workers 6 failed 0
+== low memory 1 22:14:52
+worker 0: files 272 (over 64 KB 34), directories 1, refused 0, kept 169, bad 0
+worker 2: files 141 (over 64 KB 15), directories 1, refused 0, kept 118, bad 0
+worker 5: files 169 (over 64 KB 14), directories 1, refused 0, kept 120, bad 0
+worker 3: files 141 (over 64 KB 12), directories 1, refused 0, kept 106, bad 0
+worker 1: files 578 (over 64 KB 62), directories 2, refused 0, kept 259, bad 0
+worker 4: files 141 (over 64 KB 12), directories 1, refused 0, kept 114, bad 0
+FATSTRESS workers 6 failed 0
+memhog: lowest free MB 1, took 2089 MB, refused 0 times
+== low memory 2 22:25:18
+worker 5: files 293 (over 64 KB 29), directories 1, refused 0, kept 183, bad 0
+worker 2: files 147 (over 64 KB 16), directories 1, refused 0, kept 121, bad 0
+worker 3: files 189 (over 64 KB 18), directories 1, refused 0, kept 134, bad 0
+worker 0: files 156 (over 64 KB 20), directories 1, refused 0, kept 118, bad 0
+worker 4: files 232 (over 64 KB 21), directories 1, refused 0, kept 160, bad 0
+worker 1: files 130 (over 64 KB 19), directories 1, refused 0, kept 109, bad 0
+FATSTRESS workers 6 failed 0
+memhog: lowest free MB 1, took 2128 MB, refused 0 times
+== 22:35:44 all files, still mounted
+VERIFY files 2373 bad 0
+unmount 0
+mount 0
+== 22:35:57 all files after mounting again
+VERIFY files 2373 bad 0
+     I/O Size:   64.0 KiB (65536 byte)
+   Block Size:   16.0 KiB (16384 byte)
+  Used Blocks:  320.9 MiB (20535 blocks)
+  Free Blocks:  279.0 MiB (17854 blocks)
+   Used Nodes: 0
+   Free Nodes: 9223372036854775807
+unmount 0
+-rw-r--r-- 1 user root 78629197 Dec 30 22:36 /boot/home/at/fat.img.gz
+AT-END
+
+fsck.fat 4.2 -n on that image: 2395 files, 20535/38389 clusters, no complaints, exit 0

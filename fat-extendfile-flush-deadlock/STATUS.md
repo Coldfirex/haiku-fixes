@@ -248,3 +248,15 @@ on the laptop while away). Then: mark ready, ask KevinAdams05 and DruSatori to a
 VM 108, stress-ng revio + hdd + dentry on FAT with memory filled, a build without #2056: vm_page_fault at 0x0 in file_cache_disable(),
 vn_fsync_buf() <- extendfile() <- createde() <- dosfs_create() (a new file in a directory that has to grow). The NULL check of this PR
 covers it. The rerun with this PR in the build is queued.
+
+## 2026-12-30: laptop run with both commits, and new VM runs on a current build (still draft)
+Load: a 600 MB FAT16 image file, 6 workers (create, write, read back, remove), then nearly all memory and swap taken by memhog.
+- Laptop, x86_64, NVMe, both commits on build 4281 with main's FAT driver, #1772 and a WiFi driver fix: 300 s with normal memory and
+  3 x 600 s with 0 to 4 MB free at the lowest point. No panic, no hang, 0 bad files, 5413 files correct before and after mounting again,
+  fsck.fat -n without complaints. The volume was nearly full in round 3. This was the run that was missing.
+  evidence/fsb-laptop-x86_64-both-commits.txt
+- G6VM 1, x86_64, build 4859, driver from main: deadlock in the first low-memory round, no panic. extendfile() -> vn_fsync_buf() ->
+  file_cache_disable() waits for busy pages with the FAT lock held; two writers in write_to_file() and the page writer wait for that lock.
+  Same VM with both commits: 300 s normal and 2 x 600 s with 1 MB free at the lowest point, 0 bad, 2373 files correct before and after
+  mounting again, fsck.fat -n without complaints. evidence/fsb-g6vm1-x86_64-base-deadlock-fix.txt
+Still running: the same on 32-bit (G6VM 11, FAT32). Then: PR text, ready, ask KevinAdams05 and DruSatori to approve again.
