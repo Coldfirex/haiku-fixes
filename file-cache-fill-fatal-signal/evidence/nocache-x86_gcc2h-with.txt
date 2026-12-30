@@ -1,0 +1,52 @@
+x86_gcc2h (VM 109), O_NOCACHE on BFS, 8 GiB, with this change on an older main
+
+kernel 64713900, bfs 98675cbe
+   Root Inode: 524288
+RUN O_NOCACHE, whole fill, no signal 18:25:17
+== bfs O_NOCACHE, whole fill, no signal
+CHECK size 8589934592, not zero 0, last read 0
+TRUNCSIG nocache 8192 MiB timer 0 signal 0: ended after 27.12 s, exit 0
+RUN O_NOCACHE, whole fill with a caught 500 us timer 18:26:30
+== bfs O_NOCACHE, whole fill with a caught 500 us timer
+CHECK size 8589934592, not zero 0, last read 0
+TRUNCSIG nocache 8192 MiB timer 1 signal 0: ended after 33.34 s, exit 0
+RUN O_NOCACHE, Ctrl-C after 3 s, run 1 18:28:28
+== bfs O_NOCACHE, Ctrl-C after 3 s, run 1
+CHECK size 0, not zero 0, last read 0
+TRUNCSIG nocache 8192 MiB timer 0 signal 2: ended after 0.02 s, signal 2
+RUN O_NOCACHE, Ctrl-C after 3 s, run 2 18:28:34
+== bfs O_NOCACHE, Ctrl-C after 3 s, run 2
+CHECK size 0, not zero 0, last read 0
+TRUNCSIG nocache 8192 MiB timer 0 signal 2: ended after 0.02 s, signal 2
+RUN O_NOCACHE, Ctrl-C after 3 s, with a caught 500 us timer 18:28:39
+== bfs O_NOCACHE, Ctrl-C after 3 s, with a caught 500 us timer
+CHECK size 0, not zero 0, last read 0
+TRUNCSIG nocache 8192 MiB timer 1 signal 2: ended after 0.02 s, signal 2
+RUN O_NOCACHE, kill -9 after 3 s, run 1 18:28:44
+== bfs O_NOCACHE, kill -9 after 3 s, run 1
+CHECK size 0, not zero 0, last read 0
+TRUNCSIG nocache 8192 MiB timer 0 signal 9: ended after 0.02 s, signal 9
+RUN O_NOCACHE, kill -9 after 3 s, run 2 18:28:50
+== bfs O_NOCACHE, kill -9 after 3 s, run 2
+CHECK size 0, not zero 0, last read 0
+TRUNCSIG nocache 8192 MiB timer 0 signal 9: ended after 0.02 s, signal 9
+        332267 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1060486 blocks could be freed
+
+	files		300959
+	directories	28569
+	attributes	1669
+	attr. dirs	1023
+	indices		47
+
+	direct block runs		327107 (12.15 GiB)
+	indirect block runs		833 (in 80 array blocks, 6.64 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs bfs exit 0
+BCX-END nocache
+
+Nothing panicked in these cases. The next case of the same series, a 4000 MiB attribute, did panic: a separate BFS bug that hrev60072+4281 has too.
+
+Blocks that could be freed: the disk of this VM had 1060454 of them in the run without the change too (bfs-x86_gcc2h-without.txt), so they are not from this change.

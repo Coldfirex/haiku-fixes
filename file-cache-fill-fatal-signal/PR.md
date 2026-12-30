@@ -1,4 +1,4 @@
-Draft. Still to do: large BFS attributes, and `O_NOCACHE` on x86_gcc2h.
+Draft. Still to do: large BFS attributes.
 
 ## What
 
@@ -51,6 +51,8 @@ The comparison build had an earlier version of the file cache commit. `checkfs` 
 
 [On x86_gcc2h](https://github.com/Coldfirex/haiku-fixes/blob/main/file-cache-fill-fatal-signal/evidence/fat-x86_gcc2h-with.txt), with this change on an older main, all of these FAT cases passed as well: Ctrl-C ended the program after 0.38 and 0.49 s, or 0.86 s with the caught timer, and `kill -9` after 0.24 s. Only the 4 KiB were left in 3 of 3 runs, the write into the new part was kept, and 0 of 40 random rounds had old disk contents. 200000 appends took 0.84 to 0.86 s. I didn't run the build without the FAT lock there.
 
+[With `O_NOCACHE` on x86_gcc2h](https://github.com/Coldfirex/haiku-fixes/blob/main/file-cache-fill-fatal-signal/evidence/nocache-x86_gcc2h-with.txt), growing to 8 GiB with this change on an older main, Ctrl-C and `kill -9` each took 0.02 s in two runs each, and Ctrl-C with the caught timer 0.02 s. The whole fill took 27.12 s, or 33.34 s with the timer. `checkfs` found no errors. It counted 1060486 blocks as allocated but unused; the disk of this VM had 1060454 of them in the run without the change too.
+
 On BFS, a SIGINT that a debugger dropped did not end the fill, and the file was complete.
 
 **Real hardware:** Dell XPS 15 9560 (8 CPUs, 32 GB, NVMe, x86_64), with this change and #2427 on current main ([output](https://github.com/Coldfirex/haiku-fixes/blob/main/file-cache-fill-fatal-signal/evidence/x86_64-laptop-with.txt)).
@@ -60,7 +62,9 @@ On BFS, a SIGINT that a debugger dropped did not end the fill, and the file was 
 - FAT, growing to 3.5 GB: Ctrl-C took 0.52 and 0.64 s. The cases with a second program gave the same results as in the table, with 0 of 40 random rounds bad.
 - [10 minutes of stress-ng](https://github.com/Coldfirex/haiku-fixes/blob/main/file-cache-fill-fatal-signal/evidence/x86_64-laptop-stress-ng.txt) (hdd, iomix, io, vm) passed. Nothing panicked, and `checkfs` found no errors on the BFS volume.
 
-**A kernel panic came up in these tests, and its cause is not known yet.** The VMs panicked five times in long series of large fills, with a read lock released too often: twice without this change and three times with it. 70 more fills on a kernel with this change and extra checks, and 40 on hrev60072+4281, did not bring it back. The fills on the laptop didn't panic either. Because of these panics, some cases are not measured yet: large attributes, and `O_NOCACHE` with this change on x86_gcc2h.
+**A kernel panic came up in these tests, and its cause is not known yet.** The VMs panicked five times in long series of large fills, with a read lock released too often: twice without this change and three times with it. 70 more fills on a kernel with this change and extra checks, and 40 on hrev60072+4281, did not bring it back. The fills on the laptop didn't panic either.
+
+**Large BFS attributes are not measured yet.** Writing a 4000 MiB attribute panics the kernel with the same message, and hrev60072+4281 does that as well. That is a separate BFS bug, and a fix for it is being tested. It needs an attribute, so it doesn't explain the five panics above, which came in fills of plain files.
 
 Except for the laptop, the runs used an older main as the base. Since then, one line was wrapped, a comment was reworded, and a check in the FAT code that cannot fail became an assertion.
 
