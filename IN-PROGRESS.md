@@ -826,7 +826,7 @@ Not in Haiku, air/OS or R5OS, no RenkuOS PR has it. See the next lines for the o
 2026-12-26 /code-review (high): nothing in the change. It reported main's removed-inodes list bug on its own, with the same fix as #2073 r5. Ponytail: Bugs/Risk none; Slow: one write-back per repair; Lean: the retry
 loop is much like the one in Volume::Grow() (Volume.cpp:960), kept separate so that this fix does not touch Grow(). Left before its PR: VM tests on 108 + 109, rebase after #2049 + #2090.
 
-## bfs: checkfs repair leaks a deleted file that is closed during the check (PR #2279, #2073 merged 2026-12-29: rebased, tests on current main queued, owner bfs-reset)
+## bfs: checkfs repair leaks a deleted file that is closed during the check (PR #2279, #2073 merged 2026-12-29: rebased, VM tests on current main passed, laptop run queued, owner bfs-reset)
 Already on main; found by review from reading only, not reproduced. A file is deleted but still open when checkfs starts, and is closed during the check. FileSystemVisitor then
 holds the last reference, so bfs_remove_vnode() runs in the checking thread (which owns the journal and allocator locks) and frees blocks already marked in the check bitmap.
 Effect: a check-only run counts wrong; a repair writes the blocks back as used, so they leak until the next repair. No lost data. #2049 does not cover it (tracks allocations only).

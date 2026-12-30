@@ -2,7 +2,7 @@
 
 If a deleted file that is still open is closed while `checkfs` runs, `checkfs` reports a huge number of blocks that could be freed, and a repair leaks the blocks of the file until the next repair. This fixes both.
 
-**This must be merged after #2073.** Without #2073, a repair can leave a stale entry in the list of removed inodes, and the nodes that this change frees at the end of the check could run into it.
+#2073, which had to go in first, is merged, and this is rebased onto it.
 
 ## What is wrong
 
@@ -20,7 +20,7 @@ Revert the commit. Nothing on disk changes, and nothing else depends on it.
 
 Change class: file system. Tested in VMs only so far, on file system images; there was no run on real hardware.
 
-The tested build had three independent BFS fixes in it: this one, and the ones for deleted files that are closed during a check, removed indices in a check, and renames into a removed directory. It was compared with `main` (7be645aa65) on the same VMs (x86_64 and x86_gcc2h), and the checksums of the loaded files were compared with the build before each run.
+`main` (d99ace2bc2, with #2073) was compared with the same commit plus this change, on x86_64 and x86_gcc2h. Kernel and file systems were built from the same source each time, and the checksums of the loaded files were compared with the build before each run.
 
 A test program deletes files, directories, attributes, and attribute directories that it holds open, and closes them before, during, or after a check or a repair. It also closes them while the real `checkfs` runs.
 
@@ -30,3 +30,4 @@ A test program deletes files, directories, attributes, and attribute directories
 | Closed before or after it, 48 controls | 0 wrong | 0 wrong |
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
