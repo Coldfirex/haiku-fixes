@@ -74,5 +74,5 @@ int main(int argc, char** argv)
 EOC
 echo "== full volume"; sync; [ -x $W/attrfull ] || gcc -O2 -o $W/attrfull $W/attrfull.c 2>&1 || gcc-x86 -O2 -o $W/attrfull $W/attrfull.c 2>&1
 rm -f $W/full.img; dd if=/dev/zero of=$W/full.img bs=1048576 count=96 2>/dev/null; mkfs -q -t bfs $W/full.img attrfull 2>&1 | tail -n 2; mkdir -p $W/mnt; mount -t bfs $W/full.img $W/mnt; echo "mount $?"
-if df $W/mnt | grep -q full.img; then $W/attrfull $W/mnt 20; echo "exit $?"; df $W/mnt | tail -n 9; sync; checkfs -c $W/mnt > $W/ck3.txt 2>&1; c=$?; tr "\r" "\n" < $W/ck3.txt | grep -vE "^ *$|nodes processed"; echo "checkfs full volume exit $c"; unmount $W/mnt; else echo "FULL NOT MOUNTED"; fi; rm -f $W/full.img
+if df $W/mnt | grep -q full.img; then $W/attrfull $W/mnt 20; echo "exit $?"; df $W/mnt | tail -n 9; sync; checkfs -c $W/mnt > $W/ck3.txt 2>&1; c=$?; tr "\r" "\n" < $W/ck3.txt | grep -vE "^ *$|nodes processed"; echo "checkfs full volume exit $c"; unmount $W/mnt; : > $W/full.img; sync; else echo "FULL NOT MOUNTED"; fi; rm -f $W/full.img
 echo AT-END

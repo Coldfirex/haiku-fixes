@@ -1,4 +1,4 @@
-Draft. Still to do: tests with this change (x86_64, x86_gcc2h, real hardware).
+Draft. Still to do: the test on real hardware.
 
 ## What
 
@@ -41,5 +41,20 @@ Revert the commit. It changes no on-disk format, setting or public API, so there
 ## How this was tested
 
 `bfs_attr_partial_write_test` is new. It writes attributes in pieces and compares all of them with a copy in memory after each change. It is most of the added lines, which is why this is over 400.
+
+All builds below are hrev60072+4281 with #2458, without and with this change. "Four programs" run the random test at the same time, each on its own files. "Full volume" fills a 96 MiB volume with large attributes, checks them and removes half, 20 times. In the low memory runs another program takes nearly all memory and swap. In the stress run, 6 programs write, check and remove attributes for 400 s with normal and 400 s with low memory.
+
+| | Without | With, x86_64 (VM) | With, x86_gcc2h (VM) |
+|---|---|---|---|
+| Fixed cases | 9 of 11 fail | all pass | all pass |
+| Random changes | 100 of 100 rounds fail | 600 rounds, 24000 changes, no failure | the same |
+| Four programs | all fail | no failure | no failure |
+| Full volume | 1041 bad of 1217 files | 0 bad of 1212 | 0 bad of 1212 |
+| Four programs, low memory (lowest: 2 MB free) | not run | 317 runs, 0 bad | 222 runs, 0 bad |
+| Stress, normal memory | not run | 26001 files, 0 bad | 22691 files, 0 bad |
+| Stress, low memory (lowest: 0 MB free) | not run | 2396 files, 0 bad | 11843 files, 0 bad |
+| `checkfs -c` after each part | no errors | no errors | no errors |
+
+The results without the change are the same on both. There were no panics in these runs. With this change but without #2458, the new test ran into the panic described above on x86_64.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
