@@ -1,5 +1,3 @@
-Draft. Still to do: real hardware.
-
 ## What
 
 Writing an attribute on BFS can crash the kernel: `PANIC: rw_lock_read_unlock(): lock ... not read-locked`. This lets the inode go while its data is written, so it can't happen anymore.
@@ -34,13 +32,16 @@ On hrev60072+4281, with only the bfs add-on replaced by one with this change. Th
 | x86_gcc2h VM, 4000 MiB attribute, as above | panic | no panic, `checkfs -c` clean |
 | x86_gcc2h VM, 6 programs, with normal memory and with 2 MB free | panic | no panic, no wrong data, `checkfs -c` clean |
 | x86_gcc2h VM, small volume filled with attributes 20 times | not run | no panic, no wrong data, `checkfs -c` clean |
+| Laptop with an NVMe drive, x86_64, 32 GiB of memory: all of the above, with normal memory and with 2 to 18 MB free | not run | no panic, no wrong data in the 6 programs and the small volume, `checkfs -c` clean |
 
-"Clean" means no missing blocks and no blocks used twice. Both VMs had blocks before that no file owns, and their number didn't change on x86_gcc2h; on x86_64 it was the same after both runs with the change.
+"Clean" means no missing blocks and no blocks used twice. Both VMs had blocks before that no file owns, and their number didn't change on x86_gcc2h; on x86_64 it was the same after both runs with the change. On the laptop it didn't change either.
+
+On the laptop, the WiFi driver also had the change from #2413: an earlier run there ended in the panic which that one fixes. One `checkfs -c` ran while almost no memory was free, and stopped with "Out of memory"; the ones after it, with normal memory, are clean. With so little memory, a signal took 16 to 135 seconds to end the 4000 MiB write; this change doesn't try to make that faster.
 
 The [tests and their output](https://github.com/Coldfirex/haiku-fixes/tree/main/bfs-attr-write-lock/evidence) are in haiku-fixes.
 
 ## Another bug this uncovers
 
-Without this change, the second write in the example panics. With it, the write succeeds, but the first 100 bytes of the attribute read as zeros: `WriteAttribute()` removes the small attribute from the inode without copying what it held. That is most likely what the 8 files with wrong data are: that run began with writes of 1 byte and up. On x86_gcc2h the first write was at least 4 KiB, which avoids this bug, and no file was wrong. In the same way, a small write into an existing larger attribute, 10 bytes at position 100 of 8192, leaves an attribute of only 10 bytes; that happens without this change, too. This change doesn't touch that code. air/OS has fixed the first of the two.
+Without this change, the second write in the example panics. With it, the write succeeds, but the first 100 bytes of the attribute read as zeros: `WriteAttribute()` removes the small attribute from the inode without copying what it held. That is most likely what the 8 files with wrong data are: that run began with writes of 1 byte and up. On x86_gcc2h the first write was at least 4 KiB, which avoids this bug, and no file was wrong. In the same way, a small write into an existing larger attribute, 10 bytes at position 100 of 8192, leaves an attribute of only 10 bytes; that happens without this change, too. This change doesn't touch that code. Both get their own PR; air/OS has fixed them as well.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
