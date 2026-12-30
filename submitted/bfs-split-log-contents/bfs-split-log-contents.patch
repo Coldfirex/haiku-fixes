@@ -1,0 +1,214 @@
+From 25ebbaa686894ac8c278774c55e0d29a95e30024 Mon Sep 17 00:00:00 2001
+From: R5 Operating System
+ <232583956+r5-operating-system@users.noreply.github.com>
+Date: Wed, 30 Dec 2026 13:18:11 -0600
+Subject: [PATCH] bfs: keep later changes out of a split log entry
+
+A transaction that is too large for the log is split: the main part is
+logged, and the last sub-transaction is kept for the next log entry. The
+list of blocks was right, but their contents came from
+block_cache_get(), which returns the newest ones. For a block that both
+parts changed, that included the changes of the sub-transaction.
+
+After a crash before the next log entry, replaying the log restored only
+a part of the changes of the sub-transaction. For example, blocks could
+be marked as used without the file that uses them.
+
+Take the contents from cache_next_block_in_transaction(), which returns
+those of the main part when the transaction is split. RunArrays keeps
+them in the order of the runs.
+
+Only this part of the commit in R5OS was ported.
+
+Ported-from: r5-operating-system/r5os f02d74ba273b369b45bd28ad5f6cf8088ea7282e distro/kernel/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+Ported-from-license: MIT
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/file_systems/bfs/Journal.cpp       | 96 +++++++++++--------
+ 1 file changed, 56 insertions(+), 40 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+index 6b661fac9fc..6321ae38fa8 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
+@@ -1,5 +1,6 @@
+ /*
+  * Copyright 2001-2026, Axel Dörfler, axeld@pinc-software.de.
++ * Copyright 2026, R5 Operating System Contributors.
+  * This file may be used under the terms of the MIT License.
+  */
+ 
+@@ -44,9 +45,11 @@ public:
+ 							RunArrays(Journal* journal);
+ 							~RunArrays();
+ 
+-			status_t		Insert(off_t blockNumber);
++			status_t		Insert(off_t blockNumber, const void* data);
+ 
+ 			run_array*		ArrayAt(int32 i) { return fArrays.Array()[i]; }
++			const void**	DataAt(int32 i) { return fData.Array()[i]; }
++				// the contents to log for each run of the array
+ 			int32			CountArrays() const { return fArrays.CountItems(); }
+ 
+ 			uint32			CountBlocks() const { return fBlockCount; }
+@@ -63,6 +66,7 @@ private:
+ 			Journal*		fJournal;
+ 			uint32			fBlockCount;
+ 			Stack<run_array*> fArrays;
++			Stack<const void**> fData;
+ 			run_array*		fLastArray;
+ };
+ 
+@@ -316,6 +320,10 @@ RunArrays::~RunArrays()
+ 	run_array* array;
+ 	while (fArrays.Pop(&array))
+ 		free(array);
++
++	const void** data;
++	while (fData.Pop(&data))
++		free(data);
+ }
+ 
+ 
+@@ -371,7 +379,16 @@ RunArrays::_AddArray()
+ 	if (array == NULL)
+ 		return B_NO_MEMORY;
+ 
++	const void** data = (const void**)malloc(
++		run_array::MaxRuns(blockSize) * sizeof(void*));
++	if (data == NULL || fData.Push(data) != B_OK) {
++		free(data);
++		free(array);
++		return B_NO_MEMORY;
++	}
++
+ 	if (fArrays.Push(array) != B_OK) {
++		// the destructor frees data
+ 		free(array);
+ 		return B_NO_MEMORY;
+ 	}
+@@ -382,8 +399,11 @@ RunArrays::_AddArray()
+ }
+ 
+ 
++/*!	Adds a block to the log entry. \a data is what the log gets for it, and must
++	stay valid as long as this object is used.
++*/
+ status_t
+-RunArrays::Insert(off_t blockNumber)
++RunArrays::Insert(off_t blockNumber, const void* data)
+ {
+ 	Volume* volume = fJournal->GetVolume();
+ 	block_run run = volume->ToBlockRun(blockNumber);
+@@ -402,6 +422,16 @@ RunArrays::Insert(off_t blockNumber)
+ 			return B_NO_MEMORY;
+ 	}
+ 
++	// The runs of an array are sorted, and their data is in the same order
++	int32 index = 0;
++	while (!(fLastArray->RunAt(index) == run))
++		index++;
++
++	const void** lastData = DataAt(CountArrays() - 1);
++	memmove(&lastData[index + 1], &lastData[index],
++		(fLastArray->CountRuns() - 1 - index) * sizeof(void*));
++	lastData[index] = data;
++
+ 	return B_OK;
+ }
+ 
+@@ -986,12 +1016,18 @@ Journal::_WriteLogEntry(bool* _flushed, bool* _moreFrees)
+ 
+ 	RunArrays runArrays(this);
+ 
++	// The contents come from the transaction and not from block_cache_get(),
++	// which returns the newest ones. When the sub-transaction is detached,
++	// those include its changes, which belong to the next entry.
++	// The blocks stay in the cache as long as the transaction is open, and
++	// nobody else changes them while the journal is locked.
+ 	off_t blockNumber;
++	void* data;
+ 	long cookie = 0;
+ 	while (cache_next_block_in_transaction(fVolume->BlockCache(),
+-			fTransactionID, detached, &cookie, &blockNumber, NULL,
++			fTransactionID, detached, &cookie, &blockNumber, &data,
+ 			NULL) == B_OK) {
+-		status = runArrays.Insert(blockNumber);
++		status = runArrays.Insert(blockNumber, data);
+ 		if (status < B_OK) {
+ 			FATAL(("filling log entry failed!"));
+ 			return status;
+@@ -1044,36 +1080,26 @@ Journal::_WriteLogEntry(bool* _flushed, bool* _moreFrees)
+ 
+ 		add_to_iovec(vecs, index, maxVecs, (void*)array, fVolume->BlockSize());
+ 
+-		// add block runs
++		// add block runs (they all have a length of 1, see _AddRun())
+ 
+ 		for (int32 i = 0; i < array->CountRuns(); i++) {
+-			const block_run& run = array->RunAt(i);
+-			off_t blockNumber = fVolume->ToBlock(run);
+-
+-			for (int32 j = 0; j < run.Length(); j++) {
+-				if (count >= wrap) {
+-					// We need to write back the first half of the entry
+-					// directly as the log wraps around
+-					if (writev_pos(fVolume->Device(), logOffset
+-						+ (logStart << blockShift), vecs, index) < 0)
+-						FATAL(("could not write log area!\n"));
+-
+-					logPosition = logStart + count;
+-					logStart = 0;
+-					wrap = fLogSize;
+-					count = 0;
+-					index = 0;
+-				}
+-
+-				// make blocks available in the cache
+-				const void* data = block_cache_get(fVolume->BlockCache(),
+-					blockNumber + j);
+-				if (data == NULL)
+-					return B_IO_ERROR;
++			if (count >= wrap) {
++				// We need to write back the first half of the entry
++				// directly as the log wraps around
++				if (writev_pos(fVolume->Device(), logOffset
++					+ (logStart << blockShift), vecs, index) < 0)
++					FATAL(("could not write log area!\n"));
+ 
+-				add_to_iovec(vecs, index, maxVecs, data, fVolume->BlockSize());
+-				count++;
++				logPosition = logStart + count;
++				logStart = 0;
++				wrap = fLogSize;
++				count = 0;
++				index = 0;
+ 			}
++
++			add_to_iovec(vecs, index, maxVecs, runArrays.DataAt(k)[i],
++				fVolume->BlockSize());
++			count++;
+ 		}
+ 
+ 		// write back the rest of the log entry
+@@ -1084,16 +1110,6 @@ Journal::_WriteLogEntry(bool* _flushed, bool* _moreFrees)
+ 				FATAL(("could not write log area: %s!\n", strerror(errno)));
+ 		}
+ 
+-		// release blocks again
+-		for (int32 i = 0; i < array->CountRuns(); i++) {
+-			const block_run& run = array->RunAt(i);
+-			off_t blockNumber = fVolume->ToBlock(run);
+-
+-			for (int32 j = 0; j < run.Length(); j++) {
+-				block_cache_put(fVolume->BlockCache(), blockNumber + j);
+-			}
+-		}
+-
+ 		logStart = logPosition % fLogSize;
+ 	}
+ 
+-- 
+2.56.1.windows.2
+

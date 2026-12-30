@@ -1,0 +1,26 @@
+state: draft PR #2543 (opened 2026-12-30), branch bfs-split-log-contents, commit 25ebbaa686
+Owner: bfs-reset session.
+
+Port of a part of R5OS commit f02d74ba27 (their issue 5862), with R5OS as
+the author. Not ported from it: the flushes, the block cache and ext2.
+
+Review (renkuos-code-reviewer, Opus, 2026-12-30, by reading): no blockers.
+Fixed after it: wording (the sub-transaction that is kept has finished, it
+is only not logged yet), R5OS copyright line. The code is unchanged.
+
+Conflicts with #1855 and #2535 in the loop that writes the log; none with
+#2401. Whichever is merged later has to be rebased.
+
+Tests still to do (x86_64 and x86_gcc2h running since 2026-12-30):
+- main + #2401 against the same with this change, splits forced, with a
+  counter that compares each logged block with the main part's contents:
+  main must have differences, the change none; stress and checkfs
+- with #1855 and #2535: 40 rounds in which the log fails, then replay
+- then real hardware, /code-review
+
+Seen while comparing with R5OS, by reading, not reproduced, for later:
+- a discarded block is still logged if there is no sub-transaction; a
+  replay could write its old contents over newer ones. R5OS skips it in
+  cache_next_block_in_transaction().
+- get_writable_cached_block(): if allocating parent_data fails, the cache
+  forgets that the main part changed the block.
