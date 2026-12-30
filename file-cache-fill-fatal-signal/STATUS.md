@@ -1,4 +1,4 @@
-# file_cache: let a fatal signal end a zero fill again (draft PR #2434)
+# file_cache: let a fatal signal end a zero fill again (PR #2434, ready for review since 2026-12-30, needs 2 approvals)
 Follow-up to #1772 (truncate-no-eintr). Owner: perf-scaling (4b00da). Branch `file-cache-fill-fatal-signal`, head 7b46cec682, on main 2b1ab1a2f1.
 
 - Two commits: a lock per FAT file against size changes during a fill, and the check for a fatal signal before each chunk.
@@ -12,5 +12,5 @@ O_NOCACHE on x86_gcc2h: done 2026-12-29, passed (evidence/nocache-x86_gcc2h-with
 
 - **Large attributes panic, also on hrev60072+4281:** a 4000 MiB attribute gives "rw_lock_read_unlock(): lock not read-locked" on x86_64 and x86_gcc2h. Separate BFS bug, see bfs-attr-write-lock in IN-PROGRESS.md. Not known if it is behind the five panics above: they came in fills of plain files, but any program that writes a new attribute outside of the inode while pages are low could trigger it (by reading, not confirmed).
 
-Still to do: large attributes, on a build with that fix. /code-review of head 7b46cec682 (2026-12-29): no problems in the change.
+Large attributes: done 2026-12-30 on hrev60072+4859 with #2458 on x86_64 and x86_gcc2h, passed (evidence/bfs-attr-*). Signals end the fill in 0.05 to 7.41 s instead of 21 to 123 s. /code-review of head 7b46cec682 (2026-12-29): no problems in the change.
 Review 2026-12-29 (own agent, does not count as an approval): no blockers in the code; its corrections to figures and texts are applied.

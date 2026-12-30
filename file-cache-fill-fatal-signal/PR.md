@@ -1,5 +1,3 @@
-Draft. Still to do: large BFS attributes.
-
 ## What
 
 Since #1772, Ctrl-C no longer ends a program that is growing a large file with `ftruncate()`. The program only stops once all the zeros are written: 27 to 30 s for 8 GiB on an x86_64 VM, instead of less than half a second before. This makes it end at once again.
@@ -62,10 +60,21 @@ On BFS, a SIGINT that a debugger dropped did not end the fill, and the file was 
 - FAT, growing to 3.5 GB: Ctrl-C took 0.52 and 0.64 s. The cases with a second program gave the same results as in the table, with 0 of 40 random rounds bad.
 - [10 minutes of stress-ng](https://github.com/Coldfirex/haiku-fixes/blob/main/file-cache-fill-fatal-signal/evidence/x86_64-laptop-stress-ng.txt) (hdd, iomix, io, vm) passed. Nothing panicked, and `checkfs` found no errors on the BFS volume.
 
-**A kernel panic came up in these tests, and its cause is not known yet.** The VMs panicked five times in long series of large fills, with a read lock released too often: twice without this change and three times with it. 70 more fills on a kernel with this change and extra checks, and 40 on hrev60072+4281, did not bring it back. The fills on the laptop didn't panic either.
+**A kernel panic came up in these tests, and its cause is not known yet.** The VMs panicked five times in long series of large fills, with a read lock released too often: twice without this change and three times with it. 70 more fills on a kernel with this change and extra checks, and 40 on hrev60072+4281, did not bring it back. The fills on the laptop didn't panic either. A separate BFS bug gives the same message when a large attribute is written; #2458 fixes it. It may or may not be behind these five: they came in fills of plain files, but another program that writes a new attribute while memory is short could trigger it as well. I haven't confirmed that.
 
-**Large BFS attributes are not measured yet.** Writing a 4000 MiB attribute panics the kernel with the same message, and hrev60072+4281 does that as well. That is a separate BFS bug, and a fix for it is being tested. It may or may not be behind the five panics above: those came in fills of plain files, but another program that writes a new attribute while memory is short could trigger it as well. I haven't confirmed that.
+**Large BFS attributes:** the test writes only the last byte of a 4000 MiB attribute while another program writes to the disk. BFS then fills everything before that byte with zeros, and the signal comes after 0.2 or 0.7 s. It then reads the whole attribute back. Both builds are hrev60072+4859 with #2458, because the kernel can panic in this test without it. Time from the signal to the end of the program, on VMs:
 
-Except for the laptop, the runs used an older main as the base. Since then, one line was wrapped, a comment was reworded, and a check in the FAT code that cannot fail became an assertion.
+| | x86_64, without | x86_64, with | x86_gcc2h, without | x86_gcc2h, with |
+|---|---|---|---|---|
+| Ctrl-C | 20.92 to 70.82 s | 0.05 to 2.56 s | 92.50 to 122.94 s | 0.05 to 1.21 s, once 7.41 s |
+| Ctrl-C, with a caught 500 us timer | 55.50 s | 0.28 s | 34.66 s | 0.16 and 0.28 s |
+| SIGTERM | 63.88 s | 0.13 s | 27.29 s | 0.22 and 0.24 s |
+| `kill -9` | 72.16 and 76.24 s | 0.26 and 0.61 s | 27.77 and 77.70 s | 0.14 to 0.29 s |
+
+Without this change, the attribute always had its full size afterwards, so no signal stopped the fill. With it, a new attribute was gone, and one that had 100000 bytes before still had them, with the right contents. The cause of the 7.41 s is not known. Whole fills still finish, with and without the caught timer. Six programs that write, check and remove attributes for 300 s with normal and 300 s with low memory found no bad data in 4274 files on x86_64 and 7442 on x86_gcc2h. Nothing panicked, and `checkfs` found no errors.
+
+On these VMs the OOM killer sometimes ended `sshd` or `screen_blanker` during the large attribute tests, without this change too. Two x86_gcc2h runs were cut off by that, and their missing cases were run again.
+
+Except for the laptop and the attribute tests, the runs used an older main as the base. Since then, one line was wrapped, a comment was reworded, and a check in the FAT code that cannot fail became an assertion.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

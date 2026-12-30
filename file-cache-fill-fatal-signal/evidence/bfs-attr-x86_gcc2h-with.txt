@@ -1,0 +1,177 @@
+G6VM (NVMM guest, 2 CPUs, 1.5 GB), hrev60072+4859 with #2458 and this change, 2026-12-30. First run cut off before its last check: the OOM killer ended sshd and the VM was restarted. The full volume step did not run: its test program could not be compiled.
+
+##### ftwa-11-fix-sig.log
+kernel e1833c99 bfs eda9e9c3
+== whole fill, no signal
+ended after 40.52 s, exit 0
+attribute size 4194304000
+RESULT ok
+== Ctrl-C after 0.7 s, run 1
+ended after 0.21 s, signal 2
+attribute gone
+RESULT ok
+== Ctrl-C after 0.7 s, run 2
+ended after 0.17 s, signal 2
+attribute gone
+RESULT ok
+== Ctrl-C after 0.7 s, run 3
+ended after 0.13 s, signal 2
+attribute gone
+RESULT ok
+== Ctrl-C after 0.2 s, run 1
+ended after 0.05 s, signal 2
+attribute gone
+RESULT ok
+== Ctrl-C after 0.2 s, run 2
+ended after 7.41 s, signal 2
+attribute gone
+RESULT ok
+== Ctrl-C after 0.7 s, attribute had 100000 bytes, run 1
+ended after 0.15 s, signal 2
+attribute size 100000
+RESULT ok
+== Ctrl-C after 0.7 s, attribute had 100000 bytes, run 2
+ended after 0.18 s, signal 2
+attribute size 100000
+RESULT ok
+== Ctrl-C after 0.7 s, attribute had 100000 bytes, run 3
+ended after 0.09 s, signal 2
+attribute size 100000
+RESULT ok
+== Ctrl-C after 0.7 s, caught 500 us timer
+ended after 0.16 s, signal 2
+attribute gone
+RESULT ok
+== SIGTERM after 0.7 s
+ended after 0.22 s, signal 15
+attribute gone
+RESULT ok
+== kill -9 after 0.7 s, run 1
+ended after 0.14 s, signal 9
+attribute gone
+RESULT ok
+== kill -9 after 0.7 s, run 2
+ended after 0.29 s, signal 9
+attribute gone
+RESULT ok
+== whole fill, caught 500 us timer, attribute had 100000 bytes
+ended after 112.15 s, exit 0
+attribute size 4194304000
+
+##### ftwac-11-fix-sig2.log
+kernel e1833c99 bfs eda9e9c3
+== Ctrl-C after 0.7 s, attribute had 100000 bytes, run 4
+ended after 1.21 s, signal 2
+attribute size 100000
+RESULT ok
+== Ctrl-C after 0.7 s, caught 500 us timer
+ended after 0.28 s, signal 2
+attribute gone
+RESULT ok
+== SIGTERM after 0.7 s
+ended after 0.24 s, signal 15
+attribute gone
+RESULT ok
+== kill -9 after 0.7 s, run 1
+ended after 0.16 s, signal 9
+attribute gone
+RESULT ok
+== kill -9 after 0.7 s, run 2
+ended after 0.17 s, signal 9
+attribute gone
+RESULT ok
+== whole fill, caught 500 us timer, attribute had 100000 bytes
+ended after 90.84 s, exit 0
+attribute size 4194304000
+RESULT ok
+        33164 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	32 blocks could be freed
+	files		29822
+	directories	3120
+	attributes	128
+	attr. dirs	86
+	indices		8
+	direct block runs		32867 (2.71 GiB)
+	indirect block runs		36 (in 3 array blocks, 2.38 MiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+AT-END
+
+##### ftwac-11-fix-stress.log
+bfs eda9e9c3
+== normal memory
+worker 2: 681 files, 6843 MiB of attributes, bad 0
+worker 4: 676 files, 6996 MiB of attributes, bad 0
+worker 5: 692 files, 6701 MiB of attributes, bad 0
+worker 1: 676 files, 6989 MiB of attributes, bad 0
+worker 3: 679 files, 6615 MiB of attributes, bad 0
+worker 0: 669 files, 6944 MiB of attributes, bad 0
+ATTRSTRESS workers 6 failed 0
+exit 0
+== low memory
+worker 0: 555 files, 5758 MiB of attributes, bad 0
+worker 2: 563 files, 5711 MiB of attributes, bad 0
+worker 4: 551 files, 5717 MiB of attributes, bad 0
+worker 1: 553 files, 5632 MiB of attributes, bad 0
+worker 3: 567 files, 5581 MiB of attributes, bad 0
+worker 5: 580 files, 5605 MiB of attributes, bad 0
+ATTRSTRESS workers 6 failed 0
+exit 0
+memhog: lowest free MB 0, took 1490 MB, refused 3048 times
+20:06:18 removing the files
+20:06:19 sync
+20:06:20 checkfs
+        33161 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	32 blocks could be freed
+	files		29817
+	directories	3120
+	attributes	129
+	attr. dirs	87
+	indices		8
+	direct block runs		32873 (3.99 GiB)
+	indirect block runs		57 (in 4 array blocks, 2.53 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+20:07:01 checkfs exit 0
+== full volume
+/boot/home/at/attrfull.c:3: errno.h: No such file or directory
+/boot/home/at/attrfull.c:4: fcntl.h: No such file or directory
+/boot/home/at/attrfull.c:5: stdio.h: No such file or directory
+/boot/home/at/attrfull.c:6: stdlib.h: No such file or directory
+/boot/home/at/attrfull.c:7: string.h: No such file or directory
+/boot/home/at/attrfull.c:8: unistd.h: No such file or directory
+/boot/home/at/attrfull.c:9: fs_attr.h: No such file or directory
+/boot/home/at/attrfull.c:10: TypeConstants.h: No such file or directory
+/boot/home/at/attrfull.c:3:10: fatal error: errno.h: No such file or directory
+    3 | #include <errno.h>
+      |          ^~~~~~~~~
+compilation terminated.
+mount 0
+/boot/home/at/stress.sh: line 77: /boot/home/at/attrfull: No such file or directory
+exit 127
+   Block Size:    2.0 KiB (2048 byte)
+ Total Blocks:   96.0 MiB (49152 blocks)
+  Used Blocks:    4.3 MiB (2190 blocks)
+  Free Blocks:   91.7 MiB (46962 blocks)
+      Usage %:    4.5 %
+  Total Nodes: 0
+   Used Nodes: 0
+   Free Nodes: 0
+   Root Inode: 32768
+        7 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		0
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		7 (268.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs full volume exit 0
+AT-END

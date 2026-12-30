@@ -1,0 +1,80 @@
+G6VM (NVMM guest, 2 CPUs, 1.5 GB), hrev60072+4859 with #2458, WITHOUT this change, 2026-12-30. First run cut off: the OOM killer ended sshd and the VM was restarted. Missing cases in the second.
+
+##### ftwa-11-base-sig.log
+kernel dc61930f bfs eda9e9c3
+== whole fill, no signal
+ended after 140.95 s, exit 0
+attribute size 4194304000
+RESULT ok
+== Ctrl-C after 0.7 s, run 1
+ended after 92.50 s, signal 2
+attribute size 4194304000
+RESULT ok
+== Ctrl-C after 0.7 s, run 2
+ended after 113.01 s, signal 2
+attribute size 4194304000
+RESULT ok
+== Ctrl-C after 0.7 s, run 3
+ended after 102.08 s, signal 2
+attribute size 4194304000
+RESULT ok
+== Ctrl-C after 0.2 s, run 1
+ended after 114.00 s, signal 2
+attribute size 4194304000
+RESULT ok
+== Ctrl-C after 0.2 s, run 2
+ended after 118.99 s, signal 2
+attribute size 4194304000
+RESULT ok
+== Ctrl-C after 0.7 s, attribute had 100000 bytes, run 1
+ended after 109.21 s, signal 2
+attribute size 4194304000
+RESULT ok
+== Ctrl-C after 0.7 s, attribute had 100000 bytes, run 2
+ended after 114.87 s, signal 2
+attribute size 4194304000
+RESULT ok
+== Ctrl-C after 0.7 s, attribute had 100000 bytes, run 3
+ended after 122.94 s, signal 2
+attribute size 4194304000
+
+##### ftwac-11-base-sig2.log
+kernel dc61930f bfs eda9e9c3
+== Ctrl-C after 0.7 s, attribute had 100000 bytes, run 4
+ended after 94.42 s, signal 2
+attribute size 4194304000
+RESULT ok
+== Ctrl-C after 0.7 s, caught 500 us timer
+ended after 34.66 s, signal 2
+attribute size 4194304000
+RESULT ok
+== SIGTERM after 0.7 s
+ended after 27.29 s, signal 15
+attribute size 4194304000
+RESULT ok
+== kill -9 after 0.7 s, run 1
+ended after 27.77 s, signal 9
+attribute size 4194304000
+RESULT ok
+== kill -9 after 0.7 s, run 2
+ended after 77.70 s, signal 9
+attribute size 4194304000
+RESULT ok
+== whole fill, caught 500 us timer, attribute had 100000 bytes
+ended after 91.36 s, exit 0
+attribute size 4194304000
+RESULT ok
+        33166 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	49185 blocks could be freed
+	files		29823
+	directories	3121
+	attributes	128
+	attr. dirs	86
+	indices		8
+	direct block runs		32867 (2.65 GiB)
+	indirect block runs		36 (in 3 array blocks, 2.38 MiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+AT-END

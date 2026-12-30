@@ -1,0 +1,144 @@
+G6VM (NVMM guest, 4 CPUs, 2 GB), hrev60072+4859 with #2458 and this change, 2026-12-30. The full volume step did not run: its test program could not be compiled.
+
+##### ftwa-1-fix-sig.log
+kernel 66a4b81f bfs 0b3787bf
+== whole fill, no signal
+ended after 73.50 s, exit 0
+attribute size 4194304000
+RESULT ok
+== Ctrl-C after 0.7 s, run 1
+ended after 0.05 s, signal 2
+attribute gone
+RESULT ok
+== Ctrl-C after 0.7 s, run 2
+ended after 2.56 s, signal 2
+attribute gone
+RESULT ok
+== Ctrl-C after 0.7 s, run 3
+ended after 0.19 s, signal 2
+attribute gone
+RESULT ok
+== Ctrl-C after 0.2 s, run 1
+ended after 0.06 s, signal 2
+attribute gone
+RESULT ok
+== Ctrl-C after 0.2 s, run 2
+ended after 0.06 s, signal 2
+attribute gone
+RESULT ok
+== Ctrl-C after 0.7 s, attribute had 100000 bytes, run 1
+ended after 0.21 s, signal 2
+attribute size 100000
+RESULT ok
+== Ctrl-C after 0.7 s, attribute had 100000 bytes, run 2
+ended after 1.75 s, signal 2
+attribute size 100000
+RESULT ok
+== Ctrl-C after 0.7 s, attribute had 100000 bytes, run 3
+ended after 0.25 s, signal 2
+attribute size 100000
+RESULT ok
+== Ctrl-C after 0.7 s, caught 500 us timer
+ended after 0.28 s, signal 2
+attribute gone
+RESULT ok
+== SIGTERM after 0.7 s
+ended after 0.13 s, signal 15
+attribute gone
+RESULT ok
+== kill -9 after 0.7 s, run 1
+ended after 0.26 s, signal 9
+attribute gone
+RESULT ok
+== kill -9 after 0.7 s, run 2
+ended after 0.61 s, signal 9
+attribute gone
+RESULT ok
+== whole fill, caught 500 us timer, attribute had 100000 bytes
+ended after 52.60 s, exit 0
+attribute size 4194304000
+RESULT ok
+        33097 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1968 blocks could be freed
+	files		29759
+	directories	3112
+	attributes	131
+	attr. dirs	87
+	indices		8
+	direct block runs		32808 (2.60 GiB)
+	indirect block runs		41 (in 4 array blocks, 513.27 MiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+AT-END
+
+##### ftwa-1-fix-stress.log
+bfs 0b3787bf
+== normal memory
+worker 3: 587 files, 5723 MiB of attributes, bad 0
+worker 4: 574 files, 5942 MiB of attributes, bad 0
+worker 0: 587 files, 6121 MiB of attributes, bad 0
+worker 1: 575 files, 5868 MiB of attributes, bad 0
+worker 2: 581 files, 5864 MiB of attributes, bad 0
+worker 5: 588 files, 5676 MiB of attributes, bad 0
+ATTRSTRESS workers 6 failed 0
+exit 0
+== low memory
+worker 2: 125 files, 1214 MiB of attributes, bad 0
+worker 1: 136 files, 1379 MiB of attributes, bad 0
+worker 0: 132 files, 1383 MiB of attributes, bad 0
+worker 5: 127 files, 1219 MiB of attributes, bad 0
+worker 3: 136 files, 1377 MiB of attributes, bad 0
+worker 4: 126 files, 1411 MiB of attributes, bad 0
+ATTRSTRESS workers 6 failed 0
+exit 0
+memhog: lowest free MB 0, took 2661 MB, refused 0 times
+20:16:01 removing the files
+20:16:02 sync
+20:16:02 checkfs
+        33100 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1968 blocks could be freed
+	files		29762
+	directories	3112
+	attributes	131
+	attr. dirs	87
+	indices		8
+	direct block runs		32811 (2.59 GiB)
+	indirect block runs		41 (in 4 array blocks, 513.27 MiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+20:16:37 checkfs exit 0
+== full volume
+/boot/home/at/attrfull.c:3:10: fatal error: errno.h: No such file or directory
+    3 | #include <errno.h>
+      |          ^~~~~~~~~
+compilation terminated.
+/boot/home/at/stress.sh: line 75: gcc-x86: command not found
+mount 0
+/boot/home/at/stress.sh: line 77: /boot/home/at/attrfull: No such file or directory
+exit 127
+   Block Size:    2.0 KiB (2048 byte)
+ Total Blocks:   96.0 MiB (49152 blocks)
+  Used Blocks:    4.3 MiB (2190 blocks)
+  Free Blocks:   91.7 MiB (46962 blocks)
+      Usage %:    4.5 %
+  Total Nodes: 0
+   Used Nodes: 0
+   Free Nodes: 0
+   Root Inode: 32768
+        7 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		0
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+	direct block runs		7 (268.00 KiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs full volume exit 0
+AT-END
