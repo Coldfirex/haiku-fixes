@@ -1,8 +1,6 @@
 Shortening a file with a hole on an ext4 volume could remove blocks that the file should keep, without an error. Removing such a file never ended, and blocked the volume.
 
-Needs #2337, #2340 and #2344 first.
-
-This is a draft until these are merged.
+Needs #2344 first, and is a draft until that is merged. #2337 and #2340, which it also needed, are merged now, and this branch is rebased on them without other changes.
 
 ## What is wrong
 
@@ -26,7 +24,7 @@ Revert the commit. Nothing on the disk depends on it.
 
 ## How this was tested
 
-Change class: high-risk path (file system, write path). It needs two approvals, a run on real hardware and a stress run. It was tested in VMs only so far, on file system images; the hardware and stress runs are still open.
+Change class: high-risk path (file system, write path). It needs two approvals, a run on real hardware and a stress run. It was tested in VMs and on a laptop, on file system images. The stress run on the laptop had wrong files, see below.
 
 The tested build had this change and 15 other ext2 fixes in it, on `main` (7be645aa65). This change was not tested alone. The checksums of the loaded files were compared with the build before each run.
 
@@ -39,5 +37,8 @@ The tested build had this change and 15 other ext2 fixes in it, on `main` (7be64
 
 `main` without this change (7be645aa65, x86_64) was tested with the first case, too: 0 of 20 files were right.
 
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
+Laptop (x86_64, real hardware, 2026-12-30): both #2344 and #2347 on `main` (fd9e626584), together with other ext2 fixes that are not submitted yet. The checksums of the loaded files were compared with the build. Files were shortened to a size inside a hole and to the end of a block in a hole, and data was appended after it; the files were right after the next mount (these are part of 15 checks of files with holes, all right). The cases of the table were not repeated there. `e2fsck` found no errors on the images of these tests.
 
+Stress run on the same laptop, with ext3 and ext4 images: `stress-ng` with the `dir`, `rename`, `metamix` and `hdd` tests, no panic. 41 checks were right and 5 were wrong: after `hdd` and `metamix`, new files had other contents after the next mount. The same happens in this test without #2402, which was not in this build, and did not happen in an earlier laptop run with it. That is the likely cause; the files themselves were not examined. `e2fsck` found unconnected directories on the two stress images, which #2394 is about. In the `dir` rounds, `mkdir()` failed with "Invalid Argument"; they are not counted above. That is a separate bug, its fix is not submitted yet. The stress run has to be repeated with #2402 and #2394.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
