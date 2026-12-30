@@ -1,6 +1,6 @@
 # block_cache: resize the hash tables without waiting for memory (branch block-cache-hash-no-wait, c2c9f2a21f)
 
-State 2026-12-29: draft PR #2427, one commit on main 2b1ab1a2f1 (same change as the tested 8d6f43fd96). #2183, #2184 and #2232 are merged. To do: check on current main, real hardware. Reviews of this version are done.
+State 2026-12-29: PR #2427 ready for review (needs 2 approvals), one commit on main 2b1ab1a2f1. All testing and reviews are done.
 
 - The low memory handler shrinks the block hash table under cache->lock. Its malloc() could wait for memory that only this handler can free.
 - The allocator now uses HEAP_DONT_WAIT_FOR_MEMORY. The first table of a new cache may still wait.
@@ -42,3 +42,4 @@ State 2026-12-29: draft PR #2427, one commit on main 2b1ab1a2f1 (same change as 
   allocations made to fail: 433 resizes worked, 158 in the low resource manager. ls failed a few times with "General system error" while memory was used up (3 and 1 times); not compared without the change.
 - 2026-12-29, x86_gcc2h (VM 109), main 2b1ab1a2f1, 0 to 3 MB free: 8 of 8 rounds with and without the change, checkfs clean, no panic. With it, 870 of 1,160 allocations were made to fail; 290 resizes worked, 111 in the low resource manager.
 - Still running: the same test on x86_64 (VirtualBox) on current main. Then ready for review.
+- 2026-12-29, x86_64 (VirtualBox) on current main: 8 of 8 rounds in three runs with the change and one without, 0 to 4 MB free, checkfs exit 0, no panic. After the third run with the change the shutdown did not finish within 3 minutes; no log of it, cause unknown. Laptop and x86_gcc2h runs on current main passed too, see PR.md.
