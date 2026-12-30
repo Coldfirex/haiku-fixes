@@ -1,0 +1,180 @@
+interfaces file at the start: t 138 Dec 23 19:41 /boot/system/settings/network/interfaces
+######## old
+A. apply an address: other settings of the interface
+  file: interface /dev/net/ipro1000/0 { address inet { auto_config true } address inet6 { auto_config true } disabled true mtu 1400 network TestNet { mac 00:11:22:33:44:55 } } 
+  file: interface /dev/net/ipro1000/0 { mtu 1400 address inet { address 10.77.0.50 mask 255.255.255.0 gateway 10.77.0.2 } address inet6 { auto_config true } }
+  	inet addr: 10.77.0.50, Bcast: 10.77.0.255, Mask: 255.255.255.0
+  	MTU: 1400, Metric: 0, up broadcast link
+A2. the same, after the interface has been enabled
+  file: interface /dev/net/ipro1000/0 { address inet { address 10.77.0.53 mask 255.255.255.0 gateway 10.77.0.2 } address inet6 { auto_config true } }
+  	inet addr: 10.77.0.53, Bcast: 10.77.0.255, Mask: 255.255.255.0
+  	MTU: 1500, Metric: 0, up broadcast link
+B. events while typing
+  opened                             mode=static address="10.77.0.40" mask="255.255.255.0" gateway="10.77.0.2" focus=none
+  focus put in gateway               mode=static address="10.77.0.40" mask="255.255.255.0" gateway="10.77.0.2" focus=gateway
+  (real events seen: 2)
+  events, nothing typed              mode=static address="10.77.0.40" mask="255.255.255.0" gateway="10.77.0.2" focus=address
+  typed part of an address           mode=static address="10.77.0.6" mask="255.255.255.0" gateway="10.77.0.2" focus=gateway
+  (real events seen: 2)
+  events after typing                mode=static address="10.77.0.40" mask="255.255.255.0" gateway="10.77.0.2" focus=address
+  opened, auto                       mode=auto address="10.77.0.15" mask="255.255.255.0" gateway="10.77.0.2" focus=none
+  Static chosen                      mode=static address="10.77.0.15" mask="255.255.255.0" gateway="10.77.0.2" focus=address
+  (real events seen: 2)
+  events after typing                mode=auto address="10.77.0.15" mask="255.255.255.0" gateway="" focus=address
+  applied                            mode=auto address="10.77.0.15" mask="255.255.255.0" gateway="" focus=address
+  6 s after applying                 mode=auto address="10.77.0.15" mask="255.255.255.0" gateway="10.77.0.2" focus=address
+  file: interface /dev/net/ipro1000/0 { address inet { auto_config true } address inet6 { auto_config true } }
+  typed, then Revert                 mode=auto address="10.77.0.15" mask="255.255.255.0" gateway="10.77.0.2" focus=address
+  file: interface /dev/net/ipro1000/0 { address inet { auto_config true } address inet6 { auto_config true } }
+C. IPv6 disabled, opened again
+  opened                             mode=auto address="fe80::5054:ff:fe12:3456" mask="ffff:ffff:ffff:ffff::" gateway="fe80::2" focus=none
+  Disabled chosen                    mode=disabled address="" mask="" gateway="" focus=none
+  	inet6 addr: --, Bcast: --, Prefix Length: 128
+  	inet6 addr: fe80::5054:ff:fe12:3456, Bcast: ffff:ffff:ffff:ffff::, Prefix Length: 64
+  8 s later                          mode=disabled address="" mask="" gateway="" focus=none
+  opened again                       mode=disabled address="" mask="" gateway="" focus=none
+  (real events seen: 2)
+  after events                       mode=disabled address="" mask="" gateway="" focus=none
+  file: interface /dev/net/ipro1000/0 { address inet { auto_config true } address inet6 }
+  static fd00::51 applied            mode=static address="fd00::51" mask="ffff:ffff:ffff:ffff::" gateway="" focus=address
+  opened again                       mode=static address="fd00::51" mask="ffff:ffff:ffff:ffff::" gateway="" focus=none
+  	inet6 addr: fd00::51, Bcast: --, Prefix Length: 64
+  	inet6 addr: fe80::5054:ff:fe12:3456, Bcast: ffff:ffff:ffff:ffff::, Prefix Length: 64
+  file: interface /dev/net/ipro1000/0 { address inet { auto_config true } address inet6 { address fd00::51 mask ffff:ffff:ffff:ffff:: } }
+D. addresses
+ >10.77.0.51:80<
+  file: interface /dev/net/ipro1000/0 { address inet { address 10.77.0.51:80 mask 255.255.255.0 } address inet6 { auto_config true } }
+  alerts closed: 0
+ >0.0.0.0:80<
+  file: interface /dev/net/ipro1000/0 { address inet { address 0.0.0.0:80 mask 255.255.255.0 } address inet6 { auto_config true } }
+  alerts closed: 0
+ >0.0.0.0<
+  file: interface /dev/net/ipro1000/0 { address inet { auto_config true } address inet6 { auto_config true } } 
+  alerts closed: 1
+ >1.1<
+  file: interface /dev/net/ipro1000/0 { address inet { address 1.0.0.1 mask 255.255.255.0 } address inet6 { auto_config true } }
+  alerts closed: 0
+ >0x0a.77.0.51<
+  file: interface /dev/net/ipro1000/0 { address inet { address 10.77.0.51 mask 255.255.255.0 } address inet6 { auto_config true } }
+  alerts closed: 0
+ >10.77.0.051<
+  file: interface /dev/net/ipro1000/0 { address inet { address 10.77.0.41 mask 255.255.255.0 } address inet6 { auto_config true } }
+  alerts closed: 0
+ > 10.77.0.51 <
+  file: interface /dev/net/ipro1000/0 { address inet { address 10.77.0.51 mask 255.255.255.0 } address inet6 { auto_config true } }
+  alerts closed: 0
+ >10.77.0.52<
+  file: interface /dev/net/ipro1000/0 { address inet { address 10.77.0.52 mask 255.255.255.0 } address inet6 { auto_config true } }
+  alerts closed: 0
+ >[fd00::51]:80<
+  file: interface /dev/net/ipro1000/0 { address inet { auto_config true } address inet6 { address [fd00::51]:80 mask ffff:ffff:ffff:ffff:: } }
+  alerts closed: 0
+ >fd00::52<
+  file: interface /dev/net/ipro1000/0 { address inet { auto_config true } address inet6 { address fd00::52 mask ffff:ffff:ffff:ffff:: } }
+  alerts closed: 0
+E. what the control accepts as a DNS server
+  1.1.1.1        valid
+  1.1.1.1.       invalid
+  1.1            valid
+  8.8.8.8:53     valid
+  8.8.8.8%x      invalid
+  fd00::1        valid
+  fe80::1%zone   invalid
+  fe80::1%       invalid
+  [fd00::1]:53   valid
+END
+exit 0
+######## new
+A. apply an address: other settings of the interface
+  file: interface /dev/net/ipro1000/0 { address inet { auto_config true } address inet6 { auto_config true } disabled true mtu 1400 network TestNet { mac 00:11:22:33:44:55 } } 
+  file: interface /dev/net/ipro1000/0 { disabled true mtu 1400 network TestNet { mac 00:11:22:33:44:55 } address inet { address 10.77.0.50 mask 255.255.255.0 gateway 10.77.0.2 } address inet6 { auto_config true } }
+  	inet addr: 10.77.0.15, Bcast: 10.77.0.255, Mask: 255.255.255.0, auto-configured
+  	MTU: 1500, Metric: 0, broadcast link
+A2. the same, after the interface has been enabled
+  file: interface /dev/net/ipro1000/0 { network TestNet { mac 00:11:22:33:44:55 } address inet { address 10.77.0.53 mask 255.255.255.0 gateway 10.77.0.2 } address inet6 { auto_config true } }
+  	inet addr: 10.77.0.53, Bcast: 10.77.0.255, Mask: 255.255.255.0
+  	MTU: 1500, Metric: 0, up broadcast link
+B. events while typing
+  opened                             mode=static address="10.77.0.40" mask="255.255.255.0" gateway="10.77.0.2" focus=none
+  focus put in gateway               mode=static address="10.77.0.40" mask="255.255.255.0" gateway="10.77.0.2" focus=gateway
+  (real events seen: 2)
+  events, nothing typed              mode=static address="10.77.0.40" mask="255.255.255.0" gateway="10.77.0.2" focus=gateway
+  typed part of an address           mode=static address="10.77.0.6" mask="255.255.255.0" gateway="10.77.0.2" focus=gateway
+  (real events seen: 2)
+  events after typing                mode=static address="10.77.0.6" mask="255.255.255.0" gateway="10.77.0.2" focus=gateway
+  opened, auto                       mode=auto address="10.77.0.15" mask="255.255.255.0" gateway="10.77.0.2" focus=none
+  Static chosen                      mode=static address="10.77.0.15" mask="255.255.255.0" gateway="10.77.0.2" focus=address
+  (real events seen: 2)
+  events after typing                mode=static address="10.77.0.60" mask="255.255.255.0" gateway="10.77.0.2" focus=address
+  applied                            mode=static address="10.77.0.60" mask="255.255.255.0" gateway="10.77.0.2" focus=address
+  6 s after applying                 mode=static address="10.77.0.60" mask="255.255.255.0" gateway="10.77.0.2" focus=address
+  file: interface /dev/net/ipro1000/0 { address inet { address 10.77.0.60 mask 255.255.255.0 gateway 10.77.0.2 } address inet6 { auto_config true } }
+  typed, then Revert                 mode=auto address="10.77.0.15" mask="255.255.255.0" gateway="10.77.0.2" focus=address
+  file: interface /dev/net/ipro1000/0 { address inet { auto_config true } address inet6 { auto_config true } }
+C. IPv6 disabled, opened again
+  opened                             mode=auto address="fd00::52" mask="ffff:ffff:ffff:ffff::" gateway="fe80::2" focus=none
+  Disabled chosen                    mode=disabled address="" mask="" gateway="" focus=none
+  	inet6 addr: --, Bcast: --, Prefix Length: 128
+  	inet6 addr: fe80::5054:ff:fe12:3456, Bcast: ffff:ffff:ffff:ffff::, Prefix Length: 64
+  8 s later                          mode=disabled address="" mask="" gateway="" focus=none
+  opened again                       mode=disabled address="" mask="" gateway="" focus=none
+  (real events seen: 2)
+  after events                       mode=disabled address="" mask="" gateway="" focus=none
+  file: interface /dev/net/ipro1000/0 { address inet { auto_config true } address inet6 }
+  static fd00::51 applied            mode=static address="fd00::51" mask="ffff:ffff:ffff:ffff::" gateway="" focus=address
+  opened again                       mode=static address="fd00::51" mask="ffff:ffff:ffff:ffff::" gateway="" focus=none
+  	inet6 addr: fd00::51, Bcast: --, Prefix Length: 64
+  	inet6 addr: fe80::5054:ff:fe12:3456, Bcast: ffff:ffff:ffff:ffff::, Prefix Length: 64
+  file: interface /dev/net/ipro1000/0 { address inet { auto_config true } address inet6 { address fd00::51 mask ffff:ffff:ffff:ffff:: } }
+D. addresses
+ >10.77.0.51:80<
+  file: interface /dev/net/ipro1000/0 { address inet { auto_config true } address inet6 { auto_config true } } 
+  alerts closed: 1
+ >0.0.0.0:80<
+  file: interface /dev/net/ipro1000/0 { address inet { auto_config true } address inet6 { auto_config true } } 
+  alerts closed: 1
+ >0.0.0.0<
+  file: interface /dev/net/ipro1000/0 { address inet { auto_config true } address inet6 { auto_config true } } 
+  alerts closed: 1
+ >1.1<
+  file: interface /dev/net/ipro1000/0 { address inet { auto_config true } address inet6 { auto_config true } } 
+  alerts closed: 1
+ >0x0a.77.0.51<
+  file: interface /dev/net/ipro1000/0 { address inet { auto_config true } address inet6 { auto_config true } } 
+  alerts closed: 1
+ >10.77.0.051<
+  file: interface /dev/net/ipro1000/0 { address inet { auto_config true } address inet6 { auto_config true } } 
+  alerts closed: 1
+ > 10.77.0.51 <
+  file: interface /dev/net/ipro1000/0 { address inet { address 10.77.0.51 mask 255.255.255.0 } address inet6 { auto_config true } }
+  alerts closed: 0
+ >10.77.0.52<
+  file: interface /dev/net/ipro1000/0 { address inet { address 10.77.0.52 mask 255.255.255.0 } address inet6 { auto_config true } }
+  alerts closed: 0
+ >[fd00::51]:80<
+  file: interface /dev/net/ipro1000/0 { address inet { auto_config true } address inet6 { auto_config true } } 
+  alerts closed: 1
+ >fd00::52<
+  file: interface /dev/net/ipro1000/0 { address inet { auto_config true } address inet6 { address fd00::52 mask ffff:ffff:ffff:ffff:: } }
+  alerts closed: 0
+E. what the control accepts as a DNS server
+  1.1.1.1        valid
+  1.1.1.1.       invalid
+  1.1            invalid
+  8.8.8.8:53     invalid
+  8.8.8.8%x      invalid
+  fd00::1        valid
+  fe80::1%zone   valid
+  fe80::1%       invalid
+  [fd00::1]:53   invalid
+END
+exit 0
+######## real application, IPv6 disabled in the settings
+	inet addr: 10.77.0.15, Bcast: 10.77.0.255, Mask: 255.255.255.0, auto-configured
+	inet6 addr: --, Bcast: --, Prefix Length: 128
+	inet6 addr: fe80::5054:ff:fe12:3456, Bcast: ffff:ffff:ffff:ffff::, Prefix Length: 64
+old loads /boot/home/config/non-packaged/add-ons/Network Settings/IPv4Interface
+old loads /boot/home/config/non-packaged/add-ons/Network Settings/IPv6Interface
+new loads /boot/home/config/non-packaged/add-ons/Network Settings/IPv4Interface
+new loads /boot/home/config/non-packaged/add-ons/Network Settings/IPv6Interface
+APP END

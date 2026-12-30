@@ -1072,13 +1072,13 @@ With a test-only edit that lets acphy take it, main still picks ukphy and the fi
 QEMU's tulip card has transmit watchdog timeouts with and without the fix, so not caused by this bug; not looked into.
 **#2426 ready for review since 2026-12-29** (/code-review: nothing found).
 
-## Network preferences: interface settings lost, typed edits wiped (CLAIMED 2026-12-29, owner "Network preferences audit" session, branch network-prefs-interface)
-By reading, not reproduced yet; no code yet. In the IPv4/IPv6 panels and BNetworkInterfaceSettings:
-- Changing an address saves the interface again without `disabled` and the saved Wi-Fi `network` entries.
-- Any network event for the interface fills in the panel's fields again while the user is typing.
-- "Disabled" for IPv6 may open again as Static with the link-local address.
-- An address with a port ("192.168.1.5:80") is accepted and saved with it.
-Not part of it (later, not claimed): Revert, the hostname panel, the services.
+## Network preferences: Revert, hostname panel, services (from the audit of 2026-12-29; NOT CLAIMED, no code yet)
+By reading, not reproduced. The other groups of the audit are PRs #2466, #2479 and #2486. In #2486, typed text does not enable Revert.
+
+## net_server: `disabled` and `network` in the interfaces file (found 2026-12-29 reviewing #2486; NOT CLAIMED, no code yet)
+By reading, not reproduced, on main 7d5f9c4e8d, NetServer.cpp:
+- An interface with `disabled` is not added to the list of configured devices, so _ConfigureDevices() may bring it up with DHCP at boot.
+- The loop that joins the saved networks reads `name` and `mac` from the interface message instead of the network message.
 
 ## ifconfig cannot add an interface again after deleting it (found 2026-12-29 by "Network preferences audit"; NOT CLAIMED, cause not known)
 On hrev60072+4281, x86_64 and x86_gcc2h, ipro1000 in QEMU: after `ifconfig --delete /dev/net/ipro1000/0`, the command

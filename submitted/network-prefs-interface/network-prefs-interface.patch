@@ -1,0 +1,291 @@
+From d6182a489ee0453d3dc412bea12908cd6de00036 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 29 Dec 2026 21:09:07 -0600
+Subject: [PATCH] Network preferences: don't lose interface settings and edits
+
+When an address was applied, the saved settings of the interface were
+replaced by what BNetworkInterfaceSettings knows. The "disabled" setting
+and the networks to join were lost. Only replace the addresses instead.
+"disabled" is still removed when the interface has been enabled since, or
+the net_server would take it down again.
+
+Every change of the interface that the network monitor reported filled in
+the fields again, even while an address was being entered, and moved the
+focus to the address. Keep what has been entered until it is saved or
+reverted, and only move the focus when "Static" has been chosen.
+
+Also, only accept complete addresses. A port, as in "192.168.1.5:80",
+was accepted and saved, and "1.1" was used as 1.0.0.1.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/preferences/network/IPAddressControl.cpp  | 38 ++++++++++--
+ src/preferences/network/IPAddressControl.h    |  2 +
+ .../network/InterfaceAddressView.cpp          | 58 ++++++++++++++++---
+ .../network/InterfaceAddressView.h            |  9 +++
+ src/preferences/network/Jamfile               |  2 +-
+ 5 files changed, 95 insertions(+), 14 deletions(-)
+
+diff --git a/src/preferences/network/IPAddressControl.cpp b/src/preferences/network/IPAddressControl.cpp
+index 11619a6d4e..6d1c377bab 100644
+--- a/src/preferences/network/IPAddressControl.cpp
++++ b/src/preferences/network/IPAddressControl.cpp
+@@ -9,7 +9,10 @@
+ 
+ #include "IPAddressControl.h"
+ 
+-#include <NetworkAddress.h>
++#include <arpa/inet.h>
++#include <netinet/in.h>
++
++#include <String.h>
+ 
+ 
+ static const uint32 kMsgModified = 'txmd';
+@@ -45,6 +48,33 @@ IPAddressControl::SetAllowEmpty(bool empty)
+ }
+ 
+ 
++/*!	Returns whether \a text is a complete numeric address of the \a family, or
++	of either family for AF_UNSPEC. Unlike BNetworkAddress, this accepts neither
++	a port, nor a short form like "1.1". The zone of an IPv6 address, as in
++	"fe80::1%zone", is only accepted for AF_UNSPEC, as used for DNS servers.
++*/
++/*static*/ bool
++IPAddressControl::IsValidAddress(int family, const char* text)
++{
++	BString address(text);
++	address.Trim();
++
++	in6_addr buffer;
++	if (family != AF_INET6 && inet_pton(AF_INET, address, &buffer) == 1)
++		return true;
++	if (family == AF_INET)
++		return false;
++
++	if (family == AF_UNSPEC) {
++		int32 zone = address.FindFirst('%');
++		if (zone >= 0 && zone < address.Length() - 1)
++			address.Truncate(zone);
++	}
++
++	return inet_pton(AF_INET6, address, &buffer) == 1;
++}
++
++
+ void
+ IPAddressControl::AttachedToWindow()
+ {
+@@ -77,9 +107,5 @@ IPAddressControl::_UpdateMark()
+ 		return;
+ 	}
+ 
+-	BNetworkAddress address;
+-	bool success = address.SetTo(fFamily, Text(), (char*)NULL,
+-		B_NO_ADDRESS_RESOLUTION) == B_OK;
+-
+-	MarkAsInvalid(!success);
++	MarkAsInvalid(!IsValidAddress(fFamily, Text()));
+ }
+diff --git a/src/preferences/network/IPAddressControl.h b/src/preferences/network/IPAddressControl.h
+index ec1fc0caad..a1ba11ca6b 100644
+--- a/src/preferences/network/IPAddressControl.h
++++ b/src/preferences/network/IPAddressControl.h
+@@ -21,6 +21,8 @@ public:
+ 			bool				AllowEmpty() const;
+ 			void				SetAllowEmpty(bool empty);
+ 
++	static	bool				IsValidAddress(int family, const char* text);
++
+ 	virtual	void				AttachedToWindow();
+ 	virtual	void				MessageReceived(BMessage* message);
+ 
+diff --git a/src/preferences/network/InterfaceAddressView.cpp b/src/preferences/network/InterfaceAddressView.cpp
+index 1afa30bb7d..9a87e9b72a 100644
+--- a/src/preferences/network/InterfaceAddressView.cpp
++++ b/src/preferences/network/InterfaceAddressView.cpp
+@@ -13,6 +13,7 @@
+ #include <stdio.h>
+ 
+ #include <arpa/inet.h>
++#include <net/if.h>
+ 
+ #include <Alert.h>
+ #include <Button.h>
+@@ -49,7 +50,8 @@ valid_address_text(int family, const char* text, BNetworkAddress* result)
+ 		return false;
+ 
+ 	BNetworkAddress address;
+-	if (address.SetTo(family, string.String(), (char*)NULL,
++	if (!IPAddressControl::IsValidAddress(family, string.String())
++		|| address.SetTo(family, string.String(), (char*)NULL,
+ 			B_NO_ADDRESS_RESOLUTION) != B_OK || address.IsEmpty())
+ 		return false;
+ 
+@@ -199,7 +201,9 @@ InterfaceAddressView::MessageReceived(BMessage* message)
+ 				break;
+ 
+ 			_SetModeField(message->what);
+-			if (message->what != kModeStatic)
++			if (message->what == kModeStatic)
++				fAddressField->MakeFocus(true);
++			else
+ 				_UpdateSettings();
+ 			break;
+ 
+@@ -219,7 +223,11 @@ InterfaceAddressView::MessageReceived(BMessage* message)
+ status_t
+ InterfaceAddressView::Revert()
+ {
+-	return fSettings.AddInterface(fOriginalSettings);
++	status_t status = fSettings.AddInterface(fOriginalSettings);
++
++	// Give up what has been entered, but not saved
++	_UpdateFields();
++	return status;
+ }
+ 
+ 
+@@ -240,7 +248,8 @@ InterfaceAddressView::ConfigurationUpdated(const BMessage& message)
+ 	if (interface == NULL || strcmp(interface, fInterface.Name()) != 0)
+ 		return;
+ 
+-	_UpdateFields();
++	if (!_HasUnsavedEdits())
++		_UpdateFields();
+ }
+ 
+ 
+@@ -284,6 +293,7 @@ InterfaceAddressView::_UpdateFields()
+ 	if (!autoConfigure && (index < 0 || status != B_OK
+ 			|| address.Address().IsEmpty())) {
+ 		_SetModeField(kModeDisabled);
++		_RememberFields();
+ 		return;
+ 	}
+ 
+@@ -310,6 +320,8 @@ InterfaceAddressView::_UpdateFields()
+ 		} else
+ 			fGatewayField->SetText(NULL);
+ 	}
++
++	_RememberFields();
+ }
+ 
+ 
+@@ -326,13 +338,36 @@ InterfaceAddressView::_SetModeField(uint32 mode)
+ 		fAddressField->SetText(NULL);
+ 		fNetmaskField->SetText(NULL);
+ 		fGatewayField->SetText(NULL);
+-	} else if (mode == kModeStatic)
+-		fAddressField->MakeFocus(true);
++	}
+ 
+ 	fLastMode = mode;
+ }
+ 
+ 
++/*!	Returns whether the user has entered something that hasn't been saved yet.
++	This is only possible in static mode, as the other modes are saved at once.
++*/
++bool
++InterfaceAddressView::_HasUnsavedEdits() const
++{
++	return fLastMode == kModeStatic
++		&& (fKnownMode != kModeStatic
++			|| fKnownAddress != fAddressField->Text()
++			|| fKnownNetmask != fNetmaskField->Text()
++			|| fKnownGateway != fGatewayField->Text());
++}
++
++
++void
++InterfaceAddressView::_RememberFields()
++{
++	fKnownMode = fLastMode;
++	fKnownAddress = fAddressField->Text();
++	fKnownNetmask = fNetmaskField->Text();
++	fKnownGateway = fGatewayField->Text();
++}
++
++
+ /*!	Updates the current settings from the controls. */
+ void
+ InterfaceAddressView::_UpdateSettings()
+@@ -376,7 +411,13 @@ InterfaceAddressView::_UpdateSettings()
+ 		settings.AddAddress(address);
+ 	}
+ 
+-	interface.MakeEmpty();
++	// Only replace the addresses, as BNetworkInterfaceSettings does not know
++	// everything that can be saved for an interface.
++	interface.RemoveName("address");
++
++	// An interface that has been enabled again must not be taken down by this
++	if ((fInterface.Flags() & IFF_UP) != 0)
++		interface.RemoveName("disabled");
+ 
+ 	status_t status = settings.GetMessage(interface);
+ 	if (status == B_OK)
+@@ -389,7 +430,10 @@ InterfaceAddressView::_UpdateSettings()
+ 		BAlert* alert = new BAlert(B_TRANSLATE("Network settings error"),
+ 			text.String(), B_TRANSLATE("OK"));
+ 		alert->Go(NULL);
++		return;
+ 	}
++
++	_RememberFields();
+ }
+ 
+ 
+diff --git a/src/preferences/network/InterfaceAddressView.h b/src/preferences/network/InterfaceAddressView.h
+index e261c0df5e..842ebbf979 100644
+--- a/src/preferences/network/InterfaceAddressView.h
++++ b/src/preferences/network/InterfaceAddressView.h
+@@ -14,6 +14,7 @@
+ #include <NetworkInterface.h>
+ #include <NetworkSettings.h>
+ #include <NetworkSettingsAddOn.h>
++#include <String.h>
+ 
+ 
+ class BButton;
+@@ -47,6 +48,8 @@ private:
+ 			void				_EnableFields(bool enable);
+ 			void				_UpdateFields();
+ 			void				_SetModeField(uint32 mode);
++			bool				_HasUnsavedEdits() const;
++			void				_RememberFields();
+ 			void				_UpdateSettings();
+ 			uint32				_Mode() const;
+ 			bool				_ValidateStaticFields();
+@@ -62,6 +65,12 @@ private:
+ 			BNetworkSettings&	fSettings;
+ 			uint32				fLastMode;
+ 
++			// What the fields contained when they were last filled in or saved
++			uint32				fKnownMode;
++			BString				fKnownAddress;
++			BString				fKnownNetmask;
++			BString				fKnownGateway;
++
+ 			BMessage			fOriginalSettings;
+ 
+ 			BPopUpMenu*			fModePopUpMenu;
+diff --git a/src/preferences/network/Jamfile b/src/preferences/network/Jamfile
+index 6d1dc6bca3..55e087432e 100644
+--- a/src/preferences/network/Jamfile
++++ b/src/preferences/network/Jamfile
+@@ -25,7 +25,7 @@ Application Network :
+ 	WirelessNetworkMenuItem.cpp
+ 
+ 	: <src!bin!network!ifconfig>MediaTypes.o
+-	be bnetapi shared [ TargetLibstdc++ ] localestub
++	be bnetapi $(TARGET_NETWORK_LIBS) shared [ TargetLibstdc++ ] localestub
+ 	: Network.rdef InterfaceIcons.rdef
+ ;
+ 
+-- 
+2.56.1.windows.2
+
