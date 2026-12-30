@@ -1,0 +1,1010 @@
+From 1ebb6897b6ac396c44404f60b9f3821851401407 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Tue, 29 Dec 2026 19:03:32 -0600
+Subject: [PATCH] Network preferences: check, load and save DNS servers
+ correctly
+
+The DNS panel took any text as a server, such as "1.1.1.1." or 0.0.0.0,
+and Apply saved it. It also showed an IPv6 server, or a file without a
+server, as 0.0.0.0, and the next Apply saved that, too.
+
+Servers entered by hand did not last: the panel marked the file as
+written by net_server, which replaced them the next time it wrote the
+file. Apply dropped all options, comments and all but the first search
+domain, and Revert did nothing.
+
+Accept only complete IPv4 and IPv6 addresses of a single host, once each,
+and check the domain. Read the file as text, instead of taking the
+resolver's view of it, and keep the lines not shown in the panel. Write a
+new file and rename it, so that a failure leaves the old one, and show
+the error. Revert restores the file the panel was opened with.
+
+A new menu selects who owns the file: in the automatic mode, net_server
+fills in the servers it learns, and in the static mode it leaves the file
+alone. When the automatic mode is applied, the panel asks net_server to
+fill in the servers at once.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ headers/private/net/NetServer.h               |   1 +
+ .../dnsclient/DNSClientServiceAddOn.cpp       |   6 +-
+ .../dnsclient/DNSSettingsView.cpp             | 320 ++++++++++++-----
+ .../dnsclient/DNSSettingsView.h               |  21 +-
+ .../network_settings/dnsclient/Jamfile        |   1 +
+ .../dnsclient/ResolverFile.cpp                | 324 ++++++++++++++++++
+ .../network_settings/dnsclient/ResolverFile.h |  51 +++
+ src/servers/net/NetServer.cpp                 |   9 +
+ 8 files changed, 635 insertions(+), 98 deletions(-)
+ create mode 100644 src/add-ons/network_settings/dnsclient/ResolverFile.cpp
+ create mode 100644 src/add-ons/network_settings/dnsclient/ResolverFile.h
+
+diff --git a/headers/private/net/NetServer.h b/headers/private/net/NetServer.h
+index d25a7af99b..736d43fe83 100644
+--- a/headers/private/net/NetServer.h
++++ b/headers/private/net/NetServer.h
+@@ -23,6 +23,7 @@
+ #define kMsgLeaveNetwork			'LVnw'
+ #define kMsgAutoJoinNetwork			'AJnw'
+ #define kMsgIsServiceRunning		'IRsv'
++#define kMsgUpdateResolver			'UPrs'
+ 
+ /* Resolver configuration ownership. */
+ #define kResolverFieldSource		"resolver_source"
+diff --git a/src/add-ons/network_settings/dnsclient/DNSClientServiceAddOn.cpp b/src/add-ons/network_settings/dnsclient/DNSClientServiceAddOn.cpp
+index 2cbfec40c5..46b5a73cbe 100644
+--- a/src/add-ons/network_settings/dnsclient/DNSClientServiceAddOn.cpp
++++ b/src/add-ons/network_settings/dnsclient/DNSClientServiceAddOn.cpp
+@@ -69,7 +69,7 @@ DNSClientServiceItem::DNSClientServiceItem(BNetworkSettings& settings)
+ 
+ DNSClientServiceItem::~DNSClientServiceItem()
+ {
+-	if (fView->Parent() == NULL)
++	if (fView != NULL && fView->Parent() == NULL)
+ 		delete fView;
+ 
+ 	delete fItem;
+@@ -103,14 +103,14 @@ DNSClientServiceItem::View()
+ status_t
+ DNSClientServiceItem::Revert()
+ {
+-	return B_OK;
++	return fView != NULL ? fView->Revert() : B_OK;
+ }
+ 
+ 
+ bool
+ DNSClientServiceItem::IsRevertable()
+ {
+-	return false;
++	return fView != NULL && fView->IsRevertable();
+ }
+ 
+ 
+diff --git a/src/add-ons/network_settings/dnsclient/DNSSettingsView.cpp b/src/add-ons/network_settings/dnsclient/DNSSettingsView.cpp
+index 559754b52e..01cb898495 100644
+--- a/src/add-ons/network_settings/dnsclient/DNSSettingsView.cpp
++++ b/src/add-ons/network_settings/dnsclient/DNSSettingsView.cpp
+@@ -9,27 +9,28 @@
+ 
+ #include "DNSSettingsView.h"
+ 
+-#include <arpa/inet.h>
+-#include <netinet/in.h>
+-#include <resolv.h>
+-#include <stdio.h>
+ #include <string.h>
+ #include <sys/socket.h>
+ 
+-#include <Box.h>
++#include <Alert.h>
+ #include <Button.h>
+ #include <Catalog.h>
+ #include <ControlLook.h>
+-#include <File.h>
+-#include <FindDirectory.h>
+ #include <LayoutBuilder.h>
+ #include <ListView.h>
+-#include <Path.h>
++#include <MenuField.h>
++#include <MenuItem.h>
++#include <Messenger.h>
++#include <PopUpMenu.h>
+ #include <SeparatorView.h>
+ #include <ScrollView.h>
+ #include <StringView.h>
++#include <TextControl.h>
++
++#include <NetServer.h>
+ 
+ #include "IPAddressControl.h"
++#include "ResolverFile.h"
+ 
+ 
+ static const int32 kMsgAddServer = 'adds';
+@@ -38,6 +39,9 @@ static const int32 kMsgSelectServer = 'sels';
+ static const int32 kMsgMoveUp = 'mvup';
+ static const int32 kMsgMoveDown = 'mvdn';
+ static const int32 kMsgApply = 'aply';
++static const int32 kMsgSetMode = 'smod';
++
++static const bigtime_t kNetServerTimeout = 1000000;
+ 
+ 
+ #undef B_TRANSLATION_CONTEXT
+@@ -47,13 +51,24 @@ static const int32 kMsgApply = 'aply';
+ DNSSettingsView::DNSSettingsView(BNetworkSettingsItem* item)
+ 	:
+ 	BView("dns", 0),
+-	fItem(item)
++	fItem(item),
++	fApplied(false)
+ {
+ 	BStringView* titleView = new BStringView("title",
+ 		B_TRANSLATE("DNS settings"));
+ 	titleView->SetFont(be_bold_font);
+ 	titleView->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
+ 
++	fModePopUpMenu = new BPopUpMenu("modes");
++	fModePopUpMenu->AddItem(new BMenuItem(B_TRANSLATE("Automatic"),
++		new BMessage(kMsgSetMode)));
++	fModePopUpMenu->AddItem(new BMenuItem(B_TRANSLATE("Static"),
++		new BMessage(kMsgSetMode)));
++	BMenuField* modeField = new BMenuField(B_TRANSLATE("Mode:"),
++		fModePopUpMenu);
++	modeField->SetToolTip(B_TRANSLATE("Whether the network provides the DNS "
++		"servers, or only the ones entered here are used"));
++
+ 	fServerListView = new BListView("nameservers");
+ 	fServerListView->SetSelectionMessage(new BMessage(kMsgSelectServer));
+ 	const char* serverLabel = B_TRANSLATE("Server:");
+@@ -92,6 +107,10 @@ DNSSettingsView::DNSSettingsView(BNetworkSettingsItem* item)
+ 
+ 	BLayoutBuilder::Group<>(this, B_VERTICAL)
+ 		.Add(titleView)
++		.AddGroup(B_HORIZONTAL)
++			.Add(modeField)
++			.AddGlue()
++		.End()
+ 		.Add(serviceGridView)
+ 		.Add(new BSeparatorView(B_HORIZONTAL))
+ 		.Add(fDomain)
+@@ -100,7 +119,10 @@ DNSSettingsView::DNSSettingsView(BNetworkSettingsItem* item)
+ 			.AddGlue()
+ 			.Add(fApplyButton);
+ 
+-	_LoadDNSConfiguration();
++	BString path;
++	if (ResolverFile::GetPath(path) == B_OK)
++		ResolverFile::Read(path, fOriginalText);
++	_Load();
+ }
+ 
+ 
+@@ -112,46 +134,42 @@ DNSSettingsView::~DNSSettingsView()
+ status_t
+ DNSSettingsView::Revert()
+ {
+-	int i;
+-	for (i = 0; i < fRevertList.CountStrings(); i++) {
+-		BStringItem* item = static_cast<BStringItem*>(
+-			fServerListView->ItemAt(i));
+-		if (item == NULL) {
+-			item = new BStringItem("");
+-			fServerListView->AddItem(item);
+-		}
+-
+-		item->SetText(fRevertList.StringAt(i));
+-	}
+-
+-	// Now remove any extra item
+-	for (; i < fServerListView->CountItems(); i++)
+-		delete fServerListView->RemoveItem(i);
+-
+-	return B_OK;
++	if (!fApplied)
++		return B_OK;
++
++	ResolverFile file;
++	file.SetTo(fOriginalText);
++
++	status_t status = _Write(fOriginalText);
++	if (status == B_OK && !file.IsStatic())
++		status = _UpdateResolver();
++	_Load();
++
++	if (status == B_OK) {
++		fApplied = false;
++		fItem->NotifySettingsUpdated();
++	} else
++		_ShowSaveError(status);
++	return status;
+ }
+ 
+ 
+ bool
+ DNSSettingsView::IsRevertable() const
+ {
+-	// TODO
+-	return false;
++	return fApplied;
+ }
+ 
+ 
+ void
+ DNSSettingsView::AttachedToWindow()
+ {
++	fModePopUpMenu->SetTargetForItems(this);
++	fServerListView->SetTarget(this);
+ 	fAddButton->SetTarget(this);
+-	fRemoveButton->SetTarget(this);
+ 	fUpButton->SetTarget(this);
+ 	fDownButton->SetTarget(this);
+-
+-	fServerListView->SetTarget(this);
+-
+-	fTextControl->SetTarget(this);
+-
++	fRemoveButton->SetTarget(this);
+ 	fApplyButton->SetTarget(this);
+ }
+ 
+@@ -160,15 +178,19 @@ void
+ DNSSettingsView::MessageReceived(BMessage* message)
+ {
+ 	switch (message->what) {
++		case kMsgSetMode:
++		case kMsgSelectServer:
++			_UpdateControls();
++			break;
++
+ 		case kMsgAddServer:
+-		{
+-			const char* address = fTextControl->Text();
+-			fServerListView->AddItem(new BStringItem(address));
++			_AddServer();
+ 			break;
+-		}
++
+ 		case kMsgDeleteServer:
+ 			delete fServerListView->RemoveItem(
+ 				fServerListView->CurrentSelection());
++			_UpdateControls();
+ 			break;
+ 
+ 		case kMsgMoveUp:
+@@ -176,29 +198,19 @@ DNSSettingsView::MessageReceived(BMessage* message)
+ 			int index = fServerListView->CurrentSelection();
+ 			if (index > 0)
+ 				fServerListView->SwapItems(index, index - 1);
++			_UpdateControls();
+ 			break;
+ 		}
+ 		case kMsgMoveDown:
+ 		{
+ 			int index = fServerListView->CurrentSelection();
+-			if (index < fServerListView->CountItems() - 1)
++			if (index >= 0 && index < fServerListView->CountItems() - 1)
+ 				fServerListView->SwapItems(index, index + 1);
+-			break;
+-		}
+-		case kMsgSelectServer:
+-		{
+-			bool enabled = false;
+-			if (fServerListView->CurrentSelection() > -1)
+-				enabled = true;
+-
+-			fUpButton->SetEnabled(enabled);
+-			fDownButton->SetEnabled(enabled);
+-			fRemoveButton->SetEnabled(enabled);
++			_UpdateControls();
+ 			break;
+ 		}
+ 		case kMsgApply:
+-			if (_SaveDNSConfiguration() == B_OK)
+-				fItem->NotifySettingsUpdated();
++			_Apply();
+ 			break;
+ 
+ 		default:
+@@ -208,61 +220,189 @@ DNSSettingsView::MessageReceived(BMessage* message)
+ }
+ 
+ 
+-status_t
+-DNSSettingsView::_LoadDNSConfiguration()
++/*!	Shows the current contents of the resolver file. */
++void
++DNSSettingsView::_Load()
+ {
+-	if (res_init() != 0)
+-		return B_ERROR;
++	BString path;
++	BString text;
++	if (ResolverFile::GetPath(path) == B_OK)
++		ResolverFile::Read(path, text);
++			// without a file, the list is empty and the mode automatic
++
++	ResolverFile file;
++	file.SetTo(text);
++
++	while (!fServerListView->IsEmpty())
++		delete fServerListView->RemoveItem(fServerListView->CountItems() - 1);
++	for (int32 i = 0; i < file.Servers().CountStrings(); i++) {
++		fServerListView->AddItem(
++			new BStringItem(file.Servers().StringAt(i)));
++	}
+ 
+-	struct __res_state state;
+-	memset(&state, 0, sizeof(struct __res_state));
++	fDomain->SetText(file.Domain());
++	fModePopUpMenu->ItemAt(file.IsStatic() ? 1 : 0)->SetMarked(true);
+ 
+-	if (res_ninit(&state) != 0)
+-		return B_ERROR;
++	_UpdateControls();
++}
+ 
+-	for (int i = 0; i < state.nscount; i++) {
+-		char* address = inet_ntoa(state.nsaddr_list[i].sin_addr);
+-		fServerListView->AddItem(new BStringItem(address));
+-		fRevertList.Add(address);
++
++/*!	Writes the settings to the resolver file, unless they are invalid. */
++void
++DNSSettingsView::_Apply()
++{
++	bool isStatic = _IsStatic();
++	if (isStatic && fServerListView->IsEmpty()) {
++		_ShowError(B_TRANSLATE("Please add at least one server, or choose the "
++			"automatic mode."));
++		return;
++	}
++	if (isStatic && !ResolverFile::IsValidDomain(fDomain->Text())) {
++		_ShowError(B_TRANSLATE("The domain is invalid."));
++		fDomain->MakeFocus(true);
++		return;
+ 	}
+ 
+-	fDomain->SetText(state.dnsrch[0]);
++	BString path;
++	BString text;
++	status_t status = ResolverFile::GetPath(path);
++	if (status == B_OK) {
++		status = ResolverFile::Read(path, text);
++		if (status == B_ENTRY_NOT_FOUND)
++			status = B_OK;
++	}
+ 
+-	res_nclose(&state);
+-	return B_OK;
++	if (status == B_OK) {
++		// Start with the current file to keep the lines not shown here
++		ResolverFile file;
++		file.SetTo(text);
++		file.SetStatic(isStatic);
++
++		BStringList servers;
++		for (int32 i = 0; i < fServerListView->CountItems(); i++) {
++			servers.Add(static_cast<BStringItem*>(
++				fServerListView->ItemAt(i))->Text());
++		}
++		file.SetServers(servers);
++		file.SetDomain(fDomain->Text());
++
++		status = _Write(file.ToString());
++	}
++
++	if (status != B_OK) {
++		_ShowSaveError(status);
++		return;
++	}
++
++	// From here on, the file has changed, even if net_server reports an error
++	fApplied = true;
++	if (!isStatic)
++		status = _UpdateResolver();
++	_Load();
++	fItem->NotifySettingsUpdated();
++
++	if (status != B_OK)
++		_ShowSaveError(status);
+ }
+ 
+ 
+ status_t
+-DNSSettingsView::_SaveDNSConfiguration()
++DNSSettingsView::_Write(const BString& text)
+ {
+-	BPath path;
+-	status_t status;
+-	status = find_directory(B_SYSTEM_SETTINGS_DIRECTORY, &path);
+-	if (status != B_OK)
+-		return status;
++	BString path;
++	status_t status = ResolverFile::GetPath(path);
++	if (status == B_OK)
++		status = ResolverFile::Write(path, text);
++	return status;
++}
+ 
+-	path.Append("network/resolv.conf");
+ 
+-	BFile file(path.Path(), B_CREATE_FILE | B_ERASE_FILE | B_WRITE_ONLY);
+-	if (file.InitCheck() != B_OK) {
+-		fprintf(stderr, "failed to open %s for writing: %s\n", path.Path(),
+-			strerror(file.InitCheck()));
+-		return file.InitCheck();
+-	}
++/*!	Lets net_server fill in the servers it knows. If it is not running, or too
++	busy, it does that when it next writes the file.
++*/
++status_t
++DNSSettingsView::_UpdateResolver()
++{
++	BMessage update(kMsgUpdateResolver);
++	BMessage reply;
++	BMessenger netServer(kNetServerSignature);
++	status_t status = netServer.SendMessage(&update, &reply,
++		kNetServerTimeout, kNetServerTimeout);
++
++	int32 result;
++	if (status == B_OK && reply.FindInt32("status", &result) == B_OK)
++		return result;
++	return B_OK;
++}
+ 
+-	BString content("# Static DNS entries\n# Generated by Network preferences\n");
+ 
+-	for (int i = 0; i < fServerListView->CountItems(); i++) {
+-		BString item = ((BStringItem*)fServerListView->ItemAt(i))->Text();
+-		if (item.Length() > 0)
+-			content << "nameserver\t" << item.String() << "\n";
++void
++DNSSettingsView::_AddServer()
++{
++	BString server(fTextControl->Text());
++	server.Trim();
++
++	if (!ResolverFile::IsValidServer(server)) {
++		fTextControl->MarkAsInvalid(true);
++		_ShowError(B_TRANSLATE("This is not the address of a DNS server. "
++			"Please enter a complete IPv4 or IPv6 address."));
++		fTextControl->MakeFocus(true);
++		return;
+ 	}
+ 
+-	if (strlen(fDomain->Text()) > 0)
+-		content << "domain\t" << fDomain->Text() << "\n";
++	for (int32 i = 0; i < fServerListView->CountItems(); i++) {
++		BStringItem* item
++			= static_cast<BStringItem*>(fServerListView->ItemAt(i));
++		if (server.ICompare(item->Text()) == 0) {
++			// It is already there
++			fServerListView->Select(i);
++			return;
++		}
++	}
++
++	fServerListView->AddItem(new BStringItem(server));
++	fTextControl->SetText("");
++	_UpdateControls();
++}
++
++
++bool
++DNSSettingsView::_IsStatic() const
++{
++	return fModePopUpMenu->ItemAt(1)->IsMarked();
++}
+ 
+-	content << "# Dynamic DNS entries\n# may be altered by DHCP\n";
+ 
+-	return file.Write(content.String(), content.Length());
++void
++DNSSettingsView::_UpdateControls()
++{
++	bool isStatic = _IsStatic();
++	int32 index = fServerListView->CurrentSelection();
++
++	fTextControl->SetEnabled(isStatic);
++	fAddButton->SetEnabled(isStatic);
++	fDomain->SetEnabled(isStatic);
++	fRemoveButton->SetEnabled(isStatic && index >= 0);
++	fUpButton->SetEnabled(isStatic && index > 0);
++	fDownButton->SetEnabled(isStatic && index >= 0
++		&& index < fServerListView->CountItems() - 1);
++}
++
++
++void
++DNSSettingsView::_ShowError(const char* text)
++{
++	BAlert* alert = new BAlert(B_TRANSLATE("DNS settings error"), text,
++		B_TRANSLATE("OK"));
++	alert->Go(NULL);
++}
++
++
++void
++DNSSettingsView::_ShowSaveError(status_t status)
++{
++	BString error;
++	error.SetToFormat(B_TRANSLATE("Could not save the DNS settings: %s"),
++		strerror(status));
++	_ShowError(error);
+ }
+diff --git a/src/add-ons/network_settings/dnsclient/DNSSettingsView.h b/src/add-ons/network_settings/dnsclient/DNSSettingsView.h
+index f43a68c984..88be98f1d6 100644
+--- a/src/add-ons/network_settings/dnsclient/DNSSettingsView.h
++++ b/src/add-ons/network_settings/dnsclient/DNSSettingsView.h
+@@ -10,7 +10,7 @@
+ 
+ 
+ #include <NetworkSettingsAddOn.h>
+-#include <StringList.h>
++#include <String.h>
+ #include <View.h>
+ 
+ 
+@@ -18,7 +18,9 @@ using namespace BNetworkKit;
+ 
+ class BButton;
+ class BListView;
++class BPopUpMenu;
+ class BTextControl;
++class IPAddressControl;
+ 
+ 
+ class DNSSettingsView : public BView {
+@@ -33,15 +35,24 @@ public:
+ 	virtual	void				MessageReceived(BMessage* message);
+ 
+ private:
+-			status_t			_LoadDNSConfiguration();
+-			status_t			_SaveDNSConfiguration();
++			void				_Load();
++			void				_Apply();
++			status_t			_Write(const BString& text);
++			status_t			_UpdateResolver();
++			void				_AddServer();
++			bool				_IsStatic() const;
++			void				_UpdateControls();
++			void				_ShowError(const char* text);
++			void				_ShowSaveError(status_t status);
+ 
+ private:
+ 			BNetworkSettingsItem*
+ 								fItem;
++			BPopUpMenu*			fModePopUpMenu;
+ 			BListView*			fServerListView;
+-			BStringList			fRevertList;
+-			BTextControl*		fTextControl;
++			BString				fOriginalText;
++			bool				fApplied;
++			IPAddressControl*	fTextControl;
+ 			BTextControl*		fDomain;
+ 
+ 			BButton*			fAddButton;
+diff --git a/src/add-ons/network_settings/dnsclient/Jamfile b/src/add-ons/network_settings/dnsclient/Jamfile
+index 226fc9435c..8bb3961be1 100644
+--- a/src/add-ons/network_settings/dnsclient/Jamfile
++++ b/src/add-ons/network_settings/dnsclient/Jamfile
+@@ -9,6 +9,7 @@ AddResources DNSClientService : DNSClientService.rdef ;
+ Addon DNSClientService :
+ 	DNSClientServiceAddOn.cpp
+ 	DNSSettingsView.cpp
++	ResolverFile.cpp
+ 
+ 	: be network bnetapi <nogrist>Network [ TargetLibsupc++ ]
+ 		[ TargetLibstdc++ ] localestub
+diff --git a/src/add-ons/network_settings/dnsclient/ResolverFile.cpp b/src/add-ons/network_settings/dnsclient/ResolverFile.cpp
+new file mode 100644
+index 0000000000..7f0b931d05
+--- /dev/null
++++ b/src/add-ons/network_settings/dnsclient/ResolverFile.cpp
+@@ -0,0 +1,324 @@
++/*
++ * Copyright 2026, Alan Shearer, sakison@gmail.com.
++ * SPDX-License-Identifier: MIT
++ */
++
++
++#include "ResolverFile.h"
++
++#include <errno.h>
++#include <stdio.h>
++#include <string.h>
++#include <unistd.h>
++
++#include <arpa/inet.h>
++#include <netinet/in.h>
++
++#include <Directory.h>
++#include <File.h>
++#include <FindDirectory.h>
++#include <Path.h>
++
++
++// net_server leaves a file with this line alone, and replaces a file with the
++// dynamic one (see resolver_file_manually_owned() there).
++static const char* const kStaticMarker = "# Static DNS Only";
++static const char* const kDynamicMarker = "# Dynamic DNS entries";
++
++// The lines that make net_server treat the file as its own
++static const char* const kAutomaticLines[] = {
++	kDynamicMarker,
++	"# Added automatically",
++	"# interface",
++	"# End of automatic"
++};
++
++// The other comments written by net_server or by these settings
++static const char* const kGeneratedLines[] = {
++	"# Static DNS entries",
++	"# Generated by Network preferences",
++	"# may be altered by DHCP",
++	"# Per-interface resolver state"
++};
++
++static const int32 kMaxDomainLength = 253;
++	// The resolver keeps the whole search list in 256 bytes.
++
++
++static bool
++starts_with(const BString& line, const char* prefix)
++{
++	return line.Compare(prefix, strlen(prefix)) == 0;
++}
++
++
++static bool
++starts_with_any(const BString& line, const char* const* prefixes, size_t count)
++{
++	for (size_t i = 0; i < count; i++) {
++		if (starts_with(line, prefixes[i]))
++			return true;
++	}
++	return false;
++}
++
++
++/*!	Returns whether \a line sets \a keyword, using the rules of the resolver,
++	and stores the rest of the line in \a value.
++*/
++static bool
++match_keyword(const BString& line, const char* keyword, BString& value)
++{
++	int32 length = strlen(keyword);
++	if (!starts_with(line, keyword)
++		|| (line.ByteAt(length) != ' ' && line.ByteAt(length) != '\t'))
++		return false;
++
++	line.CopyInto(value, length, line.Length() - length);
++	value.Trim();
++	return true;
++}
++
++
++// #pragma mark - ResolverFile
++
++
++ResolverFile::ResolverFile()
++	:
++	fStatic(false),
++	fIsSearch(false)
++{
++}
++
++
++void
++ResolverFile::SetTo(const char* text)
++{
++	fStatic = false;
++	fIsSearch = false;
++	fServers.MakeEmpty();
++	fDomain = "";
++	fOtherLines.MakeEmpty();
++
++	bool isStatic = false;
++	bool isGenerated = false;
++	bool hasRecords = false;
++
++	BStringList lines;
++	BString(text).Split("\n", true, lines);
++
++	for (int32 i = 0; i < lines.CountStrings(); i++) {
++		BString line = lines.StringAt(i);
++		line.RemoveAll("\r");
++
++		BString value;
++		if (match_keyword(line, "nameserver", value)) {
++			hasRecords = true;
++			value.Truncate(strcspn(value.String(), ";# \t"));
++			// The resolver ignores malformed addresses as well
++			if (IsValidServer(value) && !fServers.HasString(value))
++				fServers.Add(value);
++			continue;
++		}
++		if (match_keyword(line, "domain", value)) {
++			hasRecords = true;
++			value.Truncate(strcspn(value.String(), " \t"));
++			if (!value.IsEmpty()) {
++				fDomain = value;
++				fIsSearch = false;
++			}
++			continue;
++		}
++		if (match_keyword(line, "search", value)) {
++			// The last one of "domain" and "search" is used
++			if (!value.IsEmpty()) {
++				fDomain = value;
++				fIsSearch = true;
++			}
++			continue;
++		}
++
++		// Like net_server, accept blanks in front of the markers
++		BString comment(line);
++		comment.Trim();
++		if (starts_with(comment, kStaticMarker))
++			isStatic = true;
++		else if (starts_with_any(comment, kAutomaticLines,
++				B_COUNT_OF(kAutomaticLines))) {
++			isGenerated = true;
++		} else if (!comment.IsEmpty()
++			&& !starts_with_any(comment, kGeneratedLines,
++				B_COUNT_OF(kGeneratedLines))) {
++			fOtherLines.Add(line);
++		}
++	}
++
++	// net_server decides by the same markers. This makes a file of earlier
++	// versions of these settings automatic, as they wrote the dynamic line,
++	// too.
++	fStatic = isStatic || (hasRecords && !isGenerated);
++}
++
++
++BString
++ResolverFile::ToString() const
++{
++	BString text;
++	if (fStatic) {
++		text << kStaticMarker << "\n# Generated by Network preferences\n";
++
++		for (int32 i = 0; i < fServers.CountStrings(); i++)
++			text << "nameserver " << fServers.StringAt(i) << "\n";
++
++		if (!fDomain.IsEmpty()) {
++			bool isList = fIsSearch || fDomain.FindFirst(' ') >= 0
++				|| fDomain.FindFirst('\t') >= 0;
++			text << (isList ? "search " : "domain ") << fDomain << "\n";
++		}
++	} else
++		text << kDynamicMarker << "\n";
++
++	for (int32 i = 0; i < fOtherLines.CountStrings(); i++)
++		text << fOtherLines.StringAt(i) << "\n";
++
++	return text;
++}
++
++
++void
++ResolverFile::SetDomain(const char* domain)
++{
++	BString newDomain(domain);
++	newDomain.Trim();
++	if (newDomain == fDomain)
++		return;
++
++	fDomain = newDomain;
++	fIsSearch = false;
++}
++
++
++/*!	Returns whether \a server is the complete address of a single host.
++	Unlike BNetworkAddress, this accepts neither a port nor a shortened IPv4
++	address.
++*/
++/*static*/ bool
++ResolverFile::IsValidServer(const char* server)
++{
++	in_addr ipv4;
++	if (inet_pton(AF_INET, server, &ipv4) == 1) {
++		uint32 address = ntohl(ipv4.s_addr);
++		return address != INADDR_ANY && address < 0xe0000000;
++			// not a multicast, reserved, or broadcast address
++	}
++
++	BString address(server);
++	int32 zoneStart = address.FindFirst('%');
++	bool hasZone = zoneStart >= 0;
++	if (hasZone) {
++		const char* zone = server + zoneStart + 1;
++		if (zone[0] == '\0' || strpbrk(zone, "%;# \t\r\n") != NULL)
++			return false;
++		address.Truncate(zoneStart);
++	}
++
++	in6_addr ipv6;
++	if (inet_pton(AF_INET6, address, &ipv6) != 1
++		|| IN6_IS_ADDR_UNSPECIFIED(&ipv6) || IN6_IS_ADDR_MULTICAST(&ipv6))
++		return false;
++
++	// A link-local address can only be reached through a known interface
++	return hasZone == (IN6_IS_ADDR_LINKLOCAL(&ipv6) != 0);
++}
++
++
++/*!	Returns whether \a domain is empty, a domain, or a list of domains that
++	are separated by blanks.
++*/
++/*static*/ bool
++ResolverFile::IsValidDomain(const char* domain)
++{
++	if (strlen(domain) > (size_t)kMaxDomainLength)
++		return false;
++
++	for (; *domain != '\0'; domain++) {
++		unsigned char c = *domain;
++		if ((c < ' ' && c != '\t') || c == 0x7f || c == '#' || c == ';')
++			return false;
++	}
++	return true;
++}
++
++
++/*static*/ status_t
++ResolverFile::GetPath(BString& _path)
++{
++	BPath path;
++	status_t status = find_directory(B_SYSTEM_SETTINGS_DIRECTORY, &path);
++	if (status == B_OK)
++		status = path.Append("network/resolv.conf");
++	if (status == B_OK)
++		_path = path.Path();
++	return status;
++}
++
++
++/*static*/ status_t
++ResolverFile::Read(const char* path, BString& text)
++{
++	text = "";
++
++	BFile file(path, B_READ_ONLY);
++	status_t status = file.InitCheck();
++	if (status != B_OK)
++		return status;
++
++	off_t size;
++	status = file.GetSize(&size);
++	if (status != B_OK)
++		return status;
++	if (size > 64 * 1024)
++		return B_FILE_TOO_LARGE;
++
++	char* buffer = text.LockBuffer(size);
++	if (buffer == NULL)
++		return B_NO_MEMORY;
++	ssize_t bytesRead = file.ReadAt(0, buffer, size);
++	text.UnlockBuffer(bytesRead > 0 ? bytesRead : 0);
++
++	return bytesRead < 0 ? (status_t)bytesRead : B_OK;
++}
++
++
++/*!	Replaces the file in one step, so that a failure leaves the old one
++	intact, and no program can see half of it.
++*/
++/*static*/ status_t
++ResolverFile::Write(const char* path, const BString& text)
++{
++	BPath parent;
++	status_t status = BPath(path).GetParent(&parent);
++	if (status == B_OK)
++		status = create_directory(parent.Path(), 0755);
++	if (status != B_OK)
++		return status;
++
++	BString temporary(path);
++	temporary << ".preferences";
++
++	BFile file(temporary, B_CREATE_FILE | B_ERASE_FILE | B_WRITE_ONLY);
++	status = file.InitCheck();
++	if (status != B_OK)
++		return status;
++
++	status = file.WriteExactly(text.String(), text.Length());
++	if (status == B_OK)
++		status = file.Sync();
++	file.Unset();
++
++	if (status == B_OK && rename(temporary, path) != 0)
++		status = errno;
++	if (status != B_OK)
++		unlink(temporary);
++	return status;
++}
+diff --git a/src/add-ons/network_settings/dnsclient/ResolverFile.h b/src/add-ons/network_settings/dnsclient/ResolverFile.h
+new file mode 100644
+index 0000000000..36b470b94d
+--- /dev/null
++++ b/src/add-ons/network_settings/dnsclient/ResolverFile.h
+@@ -0,0 +1,51 @@
++/*
++ * Copyright 2026, Alan Shearer, sakison@gmail.com.
++ * SPDX-License-Identifier: MIT
++ */
++#ifndef RESOLVER_FILE_H
++#define RESOLVER_FILE_H
++
++
++#include <String.h>
++#include <StringList.h>
++
++
++/*!	The contents of resolv.conf, as far as the DNS settings edit them. Lines
++	they do not know, such as "options", are kept in a static file. net_server
++	removes them from an automatic one.
++*/
++class ResolverFile {
++public:
++								ResolverFile();
++
++			void				SetTo(const char* text);
++			BString				ToString() const;
++
++			bool				IsStatic() const { return fStatic; }
++			void				SetStatic(bool isStatic)
++									{ fStatic = isStatic; }
++
++			const BStringList&	Servers() const { return fServers; }
++			void				SetServers(const BStringList& servers)
++									{ fServers = servers; }
++
++			const BString&		Domain() const { return fDomain; }
++			void				SetDomain(const char* domain);
++
++	static	bool				IsValidServer(const char* server);
++	static	bool				IsValidDomain(const char* domain);
++
++	static	status_t			GetPath(BString& path);
++	static	status_t			Read(const char* path, BString& text);
++	static	status_t			Write(const char* path, const BString& text);
++
++private:
++			bool				fStatic;
++			bool				fIsSearch;
++			BStringList			fServers;
++			BString				fDomain;
++			BStringList			fOtherLines;
++};
++
++
++#endif // RESOLVER_FILE_H
+diff --git a/src/servers/net/NetServer.cpp b/src/servers/net/NetServer.cpp
+index cd3845991d..fa97ce047d 100644
+--- a/src/servers/net/NetServer.cpp
++++ b/src/servers/net/NetServer.cpp
+@@ -517,6 +517,15 @@ NetServer::MessageReceived(BMessage* message)
+ 			break;
+ 		}
+ 
++		case kMsgUpdateResolver:
++		{
++			// The DNS settings changed resolv.conf to the automatic mode
++			BMessage reply(B_REPLY);
++			reply.AddInt32("status", _WriteResolverConfiguration());
++			message->SendReply(&reply);
++			break;
++		}
++
+ 		case kMsgJoinNetwork:
+ 		{
+ 			const char* device = message->GetString("device", NULL);
+-- 
+2.56.1.windows.2
+

@@ -1080,16 +1080,10 @@ With a test-only edit that lets acphy take it, main still picks ukphy and the fi
 QEMU's tulip card has transmit watchdog timeouts with and without the fix, so not caused by this bug; not looked into.
 **#2426 ready for review since 2026-12-29** (/code-review: nothing found).
 
-## Network preferences: DNS panel (CLAIMED 2026-12-29, owner "Network preferences audit" session, branch network-prefs-dns)
-From the user reports of 2026-12-23 (moved here from TODO.md) and an audit on 2026-12-29. By reading on main d99ace2bc2, not reproduced yet:
-- Add takes any text ("1.1.1.1.", 0.0.0.0, duplicates), and Apply does not check either.
-- An IPv6 server, or a file without a usable server, is shown as 0.0.0.0, and Apply then saves that.
-- The file is marked so that net_server replaces the entered servers at its next write.
-- Apply drops servers after the third, options, sortlist and further search domains; it also takes every successful save for a failure.
-- Revert does nothing.
-
-Haiku and AirOS have the same load and save code; R5OS not checked yet. No open RenkuOS PR touches the panel. #2395 (resolver rereads resolv.conf) is related.
-Also open from the report: why lookups against 0.0.0.0 stall instead of failing at once.
+## Network preferences: garbled VPN entries (found 2026-12-29 by the "Network preferences audit" session; NOT CLAIMED, no code yet)
+On hrev60072+4281, x86_64 and x86_gcc2h, the three VPN entries in the list have no readable name. Seen with the stock files.
+By reading: ServiceListItem keeps the label pointer it is given, and the VPN add-on gives it the text of a temporary BString.
+#1279 added the OpenVPN entry; its commit is on main, although the PR still shows as open. The DNS panel is done: submitted/network-prefs-dns (#2466).
 
 ## SCSI bus manager: panic after a device reports QUEUE FULL (found 2026-12-29 by pr-watch, reviewing #2052; NOT CLAIMED, no code yet)
 By reading, not reproduced; on main d99ace2bc2. `scsi_device_queue_overflow()` (bus_managers/scsi/scsi_io.cpp) lowers `total_slots` and
