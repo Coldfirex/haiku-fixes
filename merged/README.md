@@ -398,3 +398,4 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | ../slab-audit | [2183](https://github.com/RenkuOS/Source/pull/2183) | `a6a425ae` | kernel/slab: balance the memory a slab area reserves and unreserves |
 | ../slab-audit | [2223](https://github.com/RenkuOS/Source/pull/2223) | `321a23f6` | kernel/slab: end the low memory pass when a cache is deleted |
 | ../slab-audit | [2224](https://github.com/RenkuOS/Source/pull/2224) | `fd164f6b` | kernel/slab: wake the maintainer for a cache the low memory pass queues |
+| bfs-check-wrong-type-leak | [2073](https://github.com/RenkuOS/Source/pull/2073) | `f57a972c` | bfs: take inodes checkfs removed out of the list when they are deleted |

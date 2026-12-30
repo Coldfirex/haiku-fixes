@@ -264,7 +264,7 @@ free, 3.8 GB memory free, nothing from BFS in the syslog (bfs 3e9b26ac); three r
 build has only just written many small files at that time.
 
 
-- BFS: checkfs wrong-type removal, two questions from the #2010 audit (pre-existing, CheckVisitor.cpp): (a) after a SUBMITTED as #2073 (r2 be95dad957 after 12akakor review: open-inode marking + RemovedInodes stale-entry fix)
+- BFS: checkfs wrong-type removal, two questions from the #2010 audit (pre-existing, CheckVisitor.cpp): (a) after a MERGED as #2073 (f57a972c, 2026-12-29) (r2 be95dad957 after 12akakor review: open-inode marking + RemovedInodes stale-entry fix)
   successful removal VisitInode() still visits the removed inode, so its blocks may stay marked used although
   INODE_DONT_FREE_SPACE leaves them to the repair (space leak?); (b) _RemoveInvalidNode() sets INODE_DONT_FREE_SPACE
   in memory before the transaction, so a failed Remove() may leave it set. CLAIMED 2026-12-24 by bfs-reset, branch bfs-check-wrong-type-leak (both confirmed: 129-134 blocks leak per removal;
@@ -762,7 +762,7 @@ huge number, the repair condition is true, and B's blocks are written back as us
 Do NOT make the clamp signed without this fix: that alone would skip the repair and leave B's blocks free.
 Fix (local 3834bb06e7): write the log in StartBitmapPass() before the first inode. Test (shr.sh) on main and fix queued on VM 108 + 109,
 not run yet; compare the checkfs output, not only "xl_b intact". Own PR.
-RESULT VM 108 (x86_64) 2026-12-25 23:35, 3 trials each (submitted/bfs-check-wrong-type-leak/evidence/vm108-r4-2026-12-25/shr-*.txt): on main the check right after the
+RESULT VM 108 (x86_64) 2026-12-25 23:35, 3 trials each (merged/bfs-check-wrong-type-leak/evidence/vm108-r4-2026-12-25/shr-*.txt): on main the check right after the
 delete says 0 not allocated and 18446744073709551488 could be freed, but repairs B: file intact after filling the volume, next check clean.
 With the fix it says 128 not allocated, 0 could be freed; intact and clean too. So a wrong report only, no lost data. VM 109 still queued.
 2026-12-25 23:45 renkuos-code-reviewer on 3834bb06e7: flush, locks and error paths fine; but deleting BOTH files that share blocks still gives the huge number (used_blocks is
@@ -771,7 +771,7 @@ as main does today. NOT TESTED YET: shr.sh got a both-deleted case; in the queue
 Also found, already on main, from reading only, NOT part of this fix and not reproduced: a deleted but still open file that is closed during the check is freed by the checking
 thread (FileSystemVisitor holds the last reference -> bfs_remove_vnode()) after its blocks were marked; a repair then leaks them until the next repair. #2049 does not cover it: claimed below.
 2026-12-26 00:10 v3 = 905bc5fcaa (local): v2 plus a syslog line with both counts when the number is negative, wording from the re-check (no blockers; the repair condition is equivalent to main's).
-PASSED ON VM 108 (x86_64), submitted/bfs-check-wrong-type-leak/evidence/vm108-freed-count-v3-2026-12-26: 3 trials each of one of two, both, and two of three sharing files deleted. main: 18446744073709551488 or
+PASSED ON VM 108 (x86_64), merged/bfs-check-wrong-type-leak/evidence/vm108-freed-count-v3-2026-12-26: 3 trials each of one of two, both, and two of three sharing files deleted. main: 18446744073709551488 or
 ...551360 "could be freed" in all 9 trials, nothing missing. v3: 128 / 0 / 128 not allocated, 0 could be freed. Same repair in both: free blocks after it 15731, next check clean, files intact.
 The syslog lines in shr-m.txt are from the v3 run before it (same times). VM 109 (32-bit) running since 00:08 with v3. NEXT: /code-review, ponytail, then the PR after VM 109 passes.
 2026-12-26 00:15 v4 = a4328f7b58 (local, +11 -4) REPLACES v1-v3: the early log write is DROPPED. /code-review medium on v3, 1 important, confirmed by reading: the write clears the bits of
@@ -782,12 +782,12 @@ Open, already on main and REPRODUCED by nvmm-audit (tt341 case R; t436 with #204
 the repair marks them used. In case R the output file of checkfs, on the same full volume, got 8 blocks of a file: its contents changed, next check "8 blocks already set". Known limit of #2049
 and #2090, which only cover allocations after the repair. Not reproduced: the same through SetName() in the check itself. Any volume with missing blocks, not only shared ones. Possible fix:
 no allocation by the checking thread until the bitmap is written back, or only from blocks known to be free. Not claimed.
-2026-12-26 02:32 v4 PASSED ON VM 108 (x86_64), submitted/bfs-check-wrong-type-leak/evidence/vm108-freed-count-v4-2026-12-26: 9 trials (3 cases x 3). main: huge number in all 9. v4: 0 not allocated / 0 could be freed, and "used_blocks is
+2026-12-26 02:32 v4 PASSED ON VM 108 (x86_64), merged/bfs-check-wrong-type-leak/evidence/vm108-freed-count-v4-2026-12-26: 9 trials (3 cases x 3). main: huge number in all 9. v4: 0 not allocated / 0 could be freed, and "used_blocks is
 N, but M blocks are in use" in the syslog. Repair as on main: 15731 free blocks after it, next check clean, remaining files intact. 
-2026-12-26 03:56 v4 PASSED ON VM 109 (32-bit) as well, submitted/bfs-check-wrong-type-leak/evidence/vm109-freed-count-v4-2026-12-26: same as on VM 108 in all 9 trials. Next: one more review of the final diff, then its PR.
+2026-12-26 03:56 v4 PASSED ON VM 109 (32-bit) as well, merged/bfs-check-wrong-type-leak/evidence/vm109-freed-count-v4-2026-12-26: same as on VM 108 in all 9 trials. Next: one more review of the final diff, then its PR.
 2026-12-26 04:00 v5 (local aa24de48d2, +32 -5) replaces v4, which was reviewed again and is NOT to be sent: with the number set to 0, checkfs -c could print only zeros and succeed on a volume that needs a repair (/code-review). v5 adds the error
 flag BFS_USED_BLOCKS_TOO_LOW, returned by BFS_IOCTL_STOP_CHECKING (size of check_control unchanged), and checkfs + bfs_shell print that the stored number of used blocks is/was too low. NOT TESTED yet: queued on VM 108 + 109 (jwt10.sh).
-2026-12-26 05:57 v5 PASSED ON VM 108 (x86_64), submitted/bfs-check-wrong-type-leak/evidence/vm108-freed-count-v5-2026-12-26: "too low" line printed exactly in the checks where the count is wrong, in all 9 trials; repairs as before. bfs_shell compiles with v5 and with #2073 r5, the symlink fix and
+2026-12-26 05:57 v5 PASSED ON VM 108 (x86_64), merged/bfs-check-wrong-type-leak/evidence/vm108-freed-count-v5-2026-12-26: "too low" line printed exactly in the checks where the count is wrong, in all 9 trials; repairs as before. bfs_shell compiles with v5 and with #2073 r5, the symlink fix and
 bfs-check-empty-log (no warnings), but its new line was not seen: BFS corrects used_blocks at mount. The 32-bit run deletes the files in bfs_shell itself. /code-review on v5: nothing. Build note: two zstd packages are gone from the server (404), copied from /system/packages.
 
 ## bfs: panic when a long symlink is created without memory for its file cache (CLAIMED 2026-12-26, owner bfs-reset, branch bfs-symlink-null-cache)
@@ -796,21 +796,21 @@ Seen by perf-scaling next to their FAT fix (fat-null-file-cache), confirmed by r
 and checks neither. When file_cache_create() returns NULL, WriteAt() -> file_cache_write(NULL) reads ref->disabled_count: kernel panic. Fix: B_NO_MEMORY when either is NULL, before
 the write; the error path after it is the one a failed write already takes. The other callers are fine: Inode::Create() checks, and InitCheck() covers the Inode constructor.
 Upstream Haiku, air/OS and R5OS (r5-operating-system/Source) have the same unchecked code, 2026-12-26. Fix written: 953794f0cb (local, +8 -3). NOT TESTED: forced-failure test on 64 and 32-bit is next.
-RESULT VM 108 (x86_64) 2026-12-26 03:06 (submitted/bfs-check-wrong-type-leak/evidence/vm108-r5-symlink-2026-12-26/slt-*), kernel with perf-scaling's TEST ONLY patch (fcinj.patch): main PANICS at the first
+RESULT VM 108 (x86_64) 2026-12-26 03:06 (merged/bfs-check-wrong-type-leak/evidence/vm108-r5-symlink-2026-12-26/slt-*), kernel with perf-scaling's TEST ONLY patch (fcinj.patch): main PANICS at the first
 long symlink without a file cache (page fault at 0x2c in file_cache_write(), from bfs_create_symlink()). Fixed: "Out of memory", link absent, 400 forced failures, checkfs clean before and after a remount. VM 109 queued.
 RESULT VM 109 (32-bit) 2026-12-26 04:38 (evidence/vm109-r5-symlink-2026-12-26/slt-*): same: main PANICS (page fault at 0x24 in file_cache_write(), from bfs_create_symlink()), fixed version passes. Left: reviews of the final commit, then its PR.
 2026-12-26 04:45 v2 (local fc6c6153a4, +15 -3): /code-review found that a lookup with an ID from an old entry could reach the inode while it is published without a file cache, and bfs_read_link() would panic. Found by reading, not reproduced; bfs_read_link()
 now fails there. Symlink tests repeated on VM 108 + 109 (queued, jwt11.sh); code-reviewer on v1: none; /code-review on v2: nothing in the change.
-RESULT v2 VM 108 (x86_64) 2026-12-26 06:06, submitted/bfs-check-wrong-type-leak/evidence/vm108-symlink-v2-2026-12-26: passed, same as v1. VM 109 queued, then its PR.
+RESULT v2 VM 108 (x86_64) 2026-12-26 06:06, merged/bfs-check-wrong-type-leak/evidence/vm108-symlink-v2-2026-12-26: passed, same as v1. VM 109 queued, then its PR.
 
 ## bfs: a checkfs repair frees blocks the log still has old copies of (CLAIMED 2026-12-26, owner bfs-reset, branch bfs-check-empty-log)
 The bitmap repair does not go through BlockAllocator::Free(), so blocks it frees are not kept from file data until the log has no old copy of them (#1718). REPRODUCED on x86_64, main + the 5-line #2073 r5: remove 24
 wrong-type files with checkfs, run checkfs again (frees their blocks), fill the volume, fsync, copy the image (power cut), replay: 4 of 6 trials with 3 changed fsynced files (cr2-r5.txt). On 32-bit: 5 of 6. Damaged volumes only.
 Fix (local 147dcfab91, +48 -6): _EmptyLog() before the bitmap is written, only when there is something to repair, and stop when the log cannot be written. Two small text conflicts with #2049 + #2090 (keep both sides).
 Tests queued on VM 108 + 109 (jwt9.sh). Cost: one more write-back of the log and all changed blocks per check that repairs something.
-RESULT VM 109 (32-bit) 2026-12-26 05:39, submitted/bfs-check-wrong-type-leak/evidence/vm109-empty-log-2026-12-26, fix + #2073 r5 (er) against r5 alone, same kernel: cr2.sh 0 of 6 trials with changed files with the fix, 2 of 6 without (5 of 6 in the run at 04:19, so the failure rate varies);
+RESULT VM 109 (32-bit) 2026-12-26 05:39, merged/bfs-check-wrong-type-leak/evidence/vm109-empty-log-2026-12-26, fix + #2073 r5 (er) against r5 alone, same kernel: cr2.sh 0 of 6 trials with changed files with the fix, 2 of 6 without (5 of 6 in the run at 04:19, so the failure rate varies);
 cr.sh 0 of 6; shr.sh and rt.sh as on main, checks clean. 6 trials are few: use at least 20 per variant in the retest after the rebase.
-RESULT VM 108 (x86_64) 2026-12-26 05:41, submitted/bfs-check-wrong-type-leak/evidence/vm108-empty-log-2026-12-26: cr2.sh 0 of 6 with the fix, 4 of 6 without; the rest as on VM 109. Over all runs: 0 of 12 with it, 15 of 24 without.
+RESULT VM 108 (x86_64) 2026-12-26 05:41, merged/bfs-check-wrong-type-leak/evidence/vm108-empty-log-2026-12-26: cr2.sh 0 of 6 with the fix, 4 of 6 without; the rest as on VM 109. Over all runs: 0 of 12 with it, 15 of 24 without.
 Rebase after #2049 + #2090 (agreed with alan-a1): call _EmptyLog() after _ApplyChangedRuns() and the count, before SuperBlock().used_blocks is set and before _WriteCheckBitmap(), so that an early return changes nothing.
 2026-12-26 05:25 #2049 (a4dddacb60) and #2090 (c9d6055560) are pushed. Merge check: #2073 r5 and bfs-symlink-null-cache clean; bfs-check-pending-frees v5 trivial (both add a CheckVisitor member, keep both); bfs-check-empty-log needs its rebase.
 Now 416941ee21 (commit message corrected, same code). Review 2026-12-26 (code-reviewer): no blockers; locking, stale count and error returns checked. Its one correction: a failed first log write undoes nothing on main, the message said it can.
@@ -819,7 +819,7 @@ Not in Haiku, air/OS or R5OS, no RenkuOS PR has it. See the next lines for the o
 2026-12-26 /code-review (high): nothing in the change. It reported main's removed-inodes list bug on its own, with the same fix as #2073 r5. Ponytail: Bugs/Risk none; Slow: one write-back per repair; Lean: the retry
 loop is much like the one in Volume::Grow() (Volume.cpp:960), kept separate so that this fix does not touch Grow(). Left before its PR: VM tests on 108 + 109, rebase after #2049 + #2090.
 
-## bfs: checkfs repair leaks a deleted file that is closed during the check (PR #2279, merge after #2073, owner bfs-reset)
+## bfs: checkfs repair leaks a deleted file that is closed during the check (PR #2279, #2073 merged 2026-12-29: can go on now, owner bfs-reset)
 Already on main; found by review from reading only, not reproduced. A file is deleted but still open when checkfs starts, and is closed during the check. FileSystemVisitor then
 holds the last reference, so bfs_remove_vnode() runs in the checking thread (which owns the journal and allocator locks) and frees blocks already marked in the check bitmap.
 Effect: a check-only run counts wrong; a repair writes the blocks back as used, so they leak until the next repair. No lost data. #2049 does not cover it (tracks allocations only).
