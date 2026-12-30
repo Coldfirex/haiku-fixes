@@ -929,10 +929,8 @@ Left: real hardware.
   2026-12-28 t532 (32-bit x86_gcc2h): 143 and 158 checks pass, 20942 race rounds with 0 failures (8893 of 8976 without the second check), USB replug 5 of 5, 0 panics.
   Marked ready for review 2026-12-28.
 
-## block_cache prefetch: a block can be recycled into the same prefetch (claimed 2026-12-26 by perf-scaling, starting now, branch block-cache-prefetch-busy)
-BlockPrefetcher::Allocate() puts each new block on the unused list before it is marked busy. When memory is low, the next NewBlock() can take it back, so two disk
-blocks share one buffer; if the read fails, the block is removed and freed twice. Only FAT prefetches. Shown with a test kernel, #2287 (ready, 2 approvals 2026-12-30). Haiku has the same code.
-Follow-up once #2287 is merged (noted by 12akakor in the review, confirmed by reading): when IORequest::Init() fails in ReadAsync(), the BlockPrefetcher and its two arrays leak. Nobody deletes it, as _IOFinished() never runs. Fix: delete it in block_cache_prefetch() or ReadAsync() on that path only (do_fd_io() errors end in _IOFinished(), which deletes it). Own small PR; don't push to #2287 for it.
+## block_cache prefetch: the prefetcher leaks when its request can't be set up (CLAIMED 2026-12-30 by perf-scaling, branch block-cache-prefetch-leak, draft PR #2528)
+Follow-up to #2287 (merged 2026-12-30, merged/block-cache-prefetch-busy), noted there by 12akakor. One line in BlockPrefetcher::ReadAsync(), see block-cache-prefetch-leak/STATUS.md. Tests on VM 108 and 109 running.
 
 
 ## ext2: rmdir deletes a directory that still has files in it (PR #2394, ready, owner bfs-reset, branch ext2-directory-removal)
