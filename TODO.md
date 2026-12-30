@@ -160,6 +160,10 @@ SCSI hot-plug in the bus manager.
    - Machine-check / ECC error reporting (unchecked): log memory and CPU errors.
    - Out of memory: the system stalls instead of failing cleanly (memory-runaway-slow-disk); no
      OOM policy and no per-process limit (RLIMIT_AS in feature-gaps.md).
+     Update 2026-12-30: main has an OOM killer since #1107, #1117 and #1754. Seen on hrev60072+4859 (VMs with
+     1.5 and 2 GB): when the system thrashes it can end small programs, such as sshd (2.2 MB) and
+     screen_blanker (3.5 to 4 MB), which frees next to nothing. It also reported
+     1.4 to 1.9 GB left at that time. Not looked into; from the serial logs only (perf-scaling).
 2. Storage beyond one disk:
    - No software RAID or volume manager (mirroring, LVM-like); only hardware RAID (ciss, mps).
    - BFS journals metadata only; stale data after a crash (bfs-stale-data-crash, parked: needs a
