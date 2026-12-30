@@ -1072,6 +1072,14 @@ With a test-only edit that lets acphy take it, main still picks ukphy and the fi
 QEMU's tulip card has transmit watchdog timeouts with and without the fix, so not caused by this bug; not looked into.
 **#2426 ready for review since 2026-12-29** (/code-review: nothing found).
 
+## Network preferences: interface settings lost, typed edits wiped (CLAIMED 2026-12-29, owner "Network preferences audit" session, branch network-prefs-interface)
+By reading, not reproduced yet; no code yet. In the IPv4/IPv6 panels and BNetworkInterfaceSettings:
+- Changing an address saves the interface again without `disabled` and the saved Wi-Fi `network` entries.
+- Any network event for the interface fills in the panel's fields again while the user is typing.
+- "Disabled" for IPv6 may open again as Static with the link-local address.
+- An address with a port ("192.168.1.5:80") is accepted and saved with it.
+Not part of it (later, not claimed): Revert, the hostname panel, the services.
+
 ## ifconfig cannot add an interface again after deleting it (found 2026-12-29 by "Network preferences audit"; NOT CLAIMED, cause not known)
 On hrev60072+4281, x86_64 and x86_gcc2h, ipro1000 in QEMU: after `ifconfig --delete /dev/net/ipro1000/0`, the command
 `ifconfig /dev/net/ipro1000/0 inet 10.77.0.15 255.255.255.0 up` fails with "Could not add interface: General system error". The device is
