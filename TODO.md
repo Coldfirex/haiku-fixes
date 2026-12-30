@@ -44,6 +44,18 @@ Today a command-line-only boot needs a user_launch override file (notes: memory 
 - hey, clipboard, version and setvolume need the app_server (plain BApplication): make them work
   without it.
 
+## PCIe hotplug: devices added while running (user request, 2026-12-29)
+PCI devices are only found at boot. The pci bus manager knows the hot-plug capability by name, but
+nothing in it adds or removes a device later.
+- Seen on a Dell XPS 15 9560: the USB-C port sits behind a Thunderbolt chip (bridges 8086:1576, USB
+  controller 8086:15b5, under root port 0:29.6). The chip is only on the PCI bus if something is
+  plugged into the port when the laptop starts. An adapter plugged in later is not noticed at all.
+- Not looked at: how the chip shows up (PCIe slot interrupts or ACPI notifications), and what is
+  needed for bus numbers, bridge windows, driver attach and removal. The firmware already leaves bus
+  numbers 6 to 62 and memory windows for this port.
+- Related, merged: #1043 (xhci with a controller that left the bus), #1013 and #1021 (bridge bus
+  numbers and windows).
+
 ## MediaPlayer: follow a change of video size (Haiku #20456, user request, 2026-12-13)
 When the video size changes (another video track, a cover image, or a stream that changes size
 mid-file), reallocate the buffers at the new size and resize the window instead of showing a clipped
