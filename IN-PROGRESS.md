@@ -851,7 +851,7 @@ disk driver (IOSchedulerSimple, nvme, IOCache, scsi), so block cache and BFS log
 reads only. Same code in Haiku, air/OS and R5OS; no PR found. Idea: VIP priority for that allocation, maybe a reserve. To check: what a
 failed log write does to the volume. Separate, small: BPlusTree::_SeekDown() returns B_ERROR for any failed block read.
 
-## File systems: file_cache_create() result not checked (iso9660, nfs4; ntfs frees a published node) (claimed 2026-12-26 by perf-scaling, started, branch fs-null-file-cache)
+## File systems: file_cache_create() result not checked (iso9660, nfs4; ntfs frees a published node) (claimed 2026-12-26 by perf-scaling, started, branch fs-null-file-cache; iso9660 #2271 merged 2026-12-30, ntfs #2272 open)
 One commit per file system; exfat waits for #1309. Written, tests next. Details: fs-null-file-cache/STATUS.md.
 
 ## block_cache: resize the hash tables without waiting for memory (claimed 2026-12-26 by perf-scaling, started, branch block-cache-hash-no-wait)

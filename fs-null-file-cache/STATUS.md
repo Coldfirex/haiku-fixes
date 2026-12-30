@@ -1,5 +1,7 @@
 # File systems: a file cache that can't be created (branch fs-null-file-cache, on main c206f3bf17)
 
+**#2271 (iso9660) merged 2026-12-30 as 48171a5997.** #2272 (ntfs) is open, so this folder stays here until it merges.
+
 State 2026-12-26: tested on x86_64, reviews done. 32-bit and nfs4 not run yet. DRAFT PRs, one per file system: #2271 iso9660 (615dbe4e88), #2272 ntfs (0672ab4368, same code as below). nfs4: no PR until run against a server.
 
 | commit | change |
