@@ -1,0 +1,99 @@
+Laptop, x86_64, hrev60072+4281 with #2458, #2413 and this change, repeat of the low memory part, 2026-12-30.
+NOTE: the 20 lines between 'memhog: lowest free' and '== index' are NOT from this run. The script prints bad*.out,
+and those files were left over from the run without the change (same lines there). The workers of this run had 0 bad.
+
+bfs 17be473a
+== cases, one program
+ok: 1 bytes, and then the rest
+ok: 100 bytes, and then the rest
+ok: 1000 bytes, and then the rest
+ok: 1500 bytes, and then the rest
+ok: 4000 bytes, and then the rest
+ok: a part of a large attribute
+ok: a part of a small attribute
+ok: a new attribute that starts with a gap
+ok: a gap that moves the attribute
+ok: replaced by a shorter one
+ok: notifications: created 1 times, changed 1 times
+ok: 4000 random changes in 100 rounds, 0 rounds failed
+0 failures
+exit 0
+== four programs
+ok: 4000 random changes in 100 rounds, 0 rounds failed;0 failures;exit 0;
+ok: 4000 random changes in 100 rounds, 0 rounds failed;0 failures;exit 0;
+ok: 4000 random changes in 100 rounds, 0 rounds failed;0 failures;exit 0;
+ok: 4000 random changes in 100 rounds, 0 rounds failed;0 failures;exit 0;
+== four programs, low memory
+worker 1: 184 runs, 0 bad
+worker 2: 182 runs, 0 bad
+worker 4: 183 runs, 0 bad
+worker 3: 185 runs, 0 bad
+memhog: lowest free MB 3, took 32567 MB, refused 0 times
+FAILED: 1 bytes, and then the rest: attribute 0 of 8192 bytes differs at 0: 0x00 instead of 0xf4
+FAILED: 100 bytes, and then the rest: attribute 0 of 8192 bytes differs at 0: 0x00 instead of 0x89
+FAILED: 1000 bytes, and then the rest: attribute 0 of 8192 bytes differs at 0: 0x00 instead of 0x18
+FAILED: 1500 bytes, and then the rest: attribute 0 of 8192 bytes differs at 0: 0x00 instead of 0x15
+ok: 4000 bytes, and then the rest
+FAILED: a part of a large attribute: attribute 0 has 10 bytes instead of 8192
+FAILED: a part of a small attribute: attribute 0 has 30 bytes instead of 100
+FAILED: a new attribute that starts with a gap: attribute 1 has 10 bytes instead of 40
+FAILED: a gap that moves the attribute: attribute 0 of 5010 bytes differs at 0: 0x00 instead of 0x63
+ok: replaced by a shorter one
+FAILED: notifications: created 2 times, changed 0 times
+FAILED: round 0, step 6, attribute 1, 856 bytes at 896: attribute 1 of 1752 bytes differs at 0: 0x00 instead of 0x07
+FAILED: round 1, step 4, attribute 4, 37 bytes at 559: attribute 4 has 596 bytes instead of 706
+FAILED: round 2, step 1, attribute 5, 4216 bytes at 376: attribute 5 of 4592 bytes differs at 0: 0x00 instead of 0x83
+FAILED: round 3, step 4, attribute 1, 378 bytes at 854: attribute 1 of 1232 bytes differs at 0: 0x00 instead of 0x65
+FAILED: round 4, step 2, attribute 5, 69 bytes at 28: attribute 5 has 97 bytes instead of 629
+FAILED: round 5, step 3, attribute 3, 66 bytes at 497: attribute 3 has 563 bytes instead of 688
+FAILED: round 6, step 4, attribute 3, 2127 bytes at 602: attribute 3 of 2729 bytes differs at 0: 0x00 instead of 0x8e
+FAILED: round 7, step 2, attribute 2, 302 bytes at 39: attribute 2 has 341 bytes instead of 780
+FAILED: round 8, step 3, attribute 5, 7580 bytes at 816: attribute 5 of 8396 bytes differs at 0: 0x00 instead of 0x96
+== index
+long: 1 (1)
+old key: 0 (0), new key: 1 (1)
+removed: 0 (0)
+== full volume, small first parts
+96+0 records in
+96+0 records out
+100663296 bytes (101 MB, 96 MiB) copied, 0.01917 s, 5.3 GB/s
+dd 0
+-rw-r--r-- 1 user root 100663296 Dec 30 13:55 /boot/home/at/full.img
+  Free Blocks:  825.6 GiB (432833092 blocks)
+   Free Nodes: 0
+mkfs try 1 13:55:05
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+mkfs exit 0
+mount 0
+ATTRFULL rounds 20 files 1209 full 240 short 0 bad 0
+exit 0
+ok: notifications: created 1 times, changed 1 times
+ok: 4000 random changes in 100 rounds, 0 rounds failed
+0 failures
+        179 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	0 blocks could be freed
+	files		62
+	directories	3
+	attributes	55
+	attr. dirs	55
+	indices		4
+	direct block runs		251 (46.29 MiB)
+	indirect block runs		19 (in 1 array blocks, 192.00 KiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs full volume exit 0
+        629337 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	10331534 blocks could be freed
+	files		565445
+	directories	53959
+	attributes	6269
+	attr. dirs	3617
+	indices		47
+	direct block runs		623440 (54.51 GiB)
+	indirect block runs		2125 (in 118 array blocks, 52.73 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs /boot exit 0
+AT-END

@@ -1,5 +1,3 @@
-Draft. Still to do: the test on real hardware.
-
 ## What
 
 A program that writes an attribute in pieces can lose data on BFS. `fs_write_attr()` at position 0 replaces the attribute, and at any other position it changes a part of it. The rest has to stay, and in these cases it didn't:
@@ -42,19 +40,23 @@ Revert the commit. It changes no on-disk format, setting or public API, so there
 
 `bfs_attr_partial_write_test` is new. It writes attributes in pieces and compares all of them with a copy in memory after each change. It is most of the added lines, which is why this is over 400.
 
-All builds below are hrev60072+4281 with #2458, without and with this change. "Four programs" run the random test at the same time, each on its own files. "Full volume" fills a 96 MiB volume with large attributes, checks them and removes half, 20 times. In the low memory runs another program takes nearly all memory and swap. In the stress run, 6 programs write, check and remove attributes for 400 s with normal and 400 s with low memory.
+All builds below are hrev60072+4281 with #2458, without and with this change. "Four programs" run the random test at the same time, each on its own files. "Full volume" fills a 96 MiB volume with large attributes, checks them and removes half, 20 times. In the low memory runs another program takes nearly all memory and swap. In the stress run, 6 programs write, check and remove attributes for 400 s with normal and 400 s with low memory (600 s each on the laptop).
 
-| | Without | With, x86_64 (VM) | With, x86_gcc2h (VM) |
-|---|---|---|---|
-| Fixed cases | 9 of 11 fail | all pass | all pass |
-| Random changes | 100 of 100 rounds fail | 600 rounds, 24000 changes, no failure | the same |
-| Four programs | all fail | no failure | no failure |
-| Full volume | 1041 bad of 1217 files | 0 bad of 1212 | 0 bad of 1212 |
-| Four programs, low memory (lowest: 2 MB free) | not run | 317 runs, 0 bad | 222 runs, 0 bad |
-| Stress, normal memory | not run | 26001 files, 0 bad | 22691 files, 0 bad |
-| Stress, low memory (lowest: 0 MB free) | not run | 2396 files, 0 bad | 11843 files, 0 bad |
-| `checkfs -c` after each part | no errors | no errors | no errors |
+| | Without | With, x86_64 (VM) | With, x86_gcc2h (VM) | With, x86_64 (laptop, NVMe) |
+|---|---|---|---|---|
+| Fixed cases | 9 of 11 fail | all pass | all pass | all pass |
+| Random changes | 100 of 100 rounds fail | 600 rounds, 24000 changes, no failure | the same | the same |
+| Four programs | all fail | no failure | no failure | no failure |
+| Full volume | 1041 bad of 1217 files | 0 bad of 1212 | 0 bad of 1212 | 0 bad of 1209 |
+| Four programs, low memory (lowest: 1 to 3 MB free) | all 1946 runs fail (laptop) | 317 runs, 0 bad | 222 runs, 0 bad | 734 runs, 0 bad |
+| Stress, normal memory | not run | 26001 files, 0 bad | 22691 files, 0 bad | 80098 files, 0 bad |
+| Stress, low memory (lowest: 0 MB free) | not run | 2396 files, 0 bad | 11843 files, 0 bad | 38770 files, 0 bad |
+| `checkfs -c` after each part | no errors | no errors | no errors | no errors |
 
-The results without the change are the same on both. There were no panics in these runs. With this change but without #2458, the new test ran into the panic described above on x86_64.
+The results without the change are the same on both VMs and on the laptop, apart from the number of files on the full volume (1030 bad of 1175 on the laptop). There were no panics in these runs. The laptop builds also had #2413, a fix for its WiFi driver.
+
+In the first laptop run, `mkfs` once refused to create the volume for the "Full volume" test after the low memory part ("Parameters validation failed"). The cause is not known. It didn't happen again when that part was repeated with a shorter run, without and with this change; the laptop's "Full volume" and "Four programs, low memory" results are from the repeat.
+
+With this change but without #2458, the new test ran into the panic described above on both x86_64 and x86_gcc2h (VMs).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
