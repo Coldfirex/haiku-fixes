@@ -9,7 +9,7 @@ dupcheck.ps1 lists nothing. #1279 touches only the vpn add-on. #1310 (merged) ad
 ## Review by DruSatori (2026-12-30, on 2d8d5c3811): changes requested, scope only
 
 No bugs found. Done the same day, without any change to the code:
-- The hostname panel (HostnameView) is taken out. It gets its own PR from the branch network-prefs-hostname, once that branch has been tested separately.
+- The hostname panel (HostnameView) is taken out. It has its own PR now, #2561.
 - The guards in the destructors are a commit of their own (6a1edf490b).
 
 The results below are from 2d8d5c3811, with the hostname part in it. A build and test of the two branches separately is running.
