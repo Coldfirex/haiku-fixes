@@ -24,4 +24,4 @@ Review by the merged agent: no blockers. It found that the first version still w
 
 ## Open
 
-Not tested on real network cards. Why the first requests on the laptop's network get no answer is not known.
+Not tested on real network cards. The first requests on the laptop's network get no answer because the switch passes normal traffic only about 30 s after link up (evidence/frames-after-link-up.txt).

@@ -34,7 +34,8 @@ On hrev60072+4281 (built 2026-12-25) in QEMU, x86_64 and x86_gcc2h, with only ne
 
 ## Known limits
 
-- I don't know why the first requests on the laptop's network get no answer. This change only makes the client notice sooner when they do.
+- On the laptop's network, the first requests get no answer because of the switch: for about 30 seconds after the cable is plugged in, only the switch's own frames (spanning tree and discovery protocols) arrive, and normal traffic starts after that. This change can't shorten that. It makes the client ask again soon after it.
 - Not tested: real network cards and arm64.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+

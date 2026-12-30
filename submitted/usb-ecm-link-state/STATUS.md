@@ -59,6 +59,22 @@ VM, x86_64 and x86_gcc2h, loaded files proven by checksum (2026-12-29):
 
 EHCI and 2.5 Gbit/s can't be tested here at the moment.
 
+## Review and last commit (2026-12-29, head 69eac6eb5c, nine commits)
+
+- Kevin Adams approved dcc6dc8c45 (1/2). Their note about "unsuccessful command 13, error Parameter (17)" was right: the
+  flags of the last removal were still set. Fixed in 69eac6eb5c, which dismissed the approval; asked for another look.
+- One receive error per interface down: a canceled read. Left as it is.
+- renkuos-code-reviewer on the new commit only: no faults in the code.
+- VM 110, x86_64 and x86_gcc2h: full run passed. QEMU accepted the command before too.
+- Laptop, build with extra log lines: 0 refused commands over plugging in and five times down and up; the four earlier logs
+  of this branch have 3 to 19 each. evidence/laptop-usb-a.txt
+- Repeated packets: lost in the adapter. evidence/tally.cpp reads its own counters. USB-A, four runs: 14158 to 17277 frames
+  missed of about 750000; what it accepted reached the driver to within 4. The driver's queue of 15 reads was empty for less
+  than 0.1 % of the time. Another RenkuOS machine (broadcom_bce) on the same switch: 723 to 768 Mbit/s, 30 to 222 repeats.
+- USB-C: receives 283 to 466, sends 891 to 943 Mbit/s, 0.6 to 1 % missed in the adapter, queue almost never empty. Cause of
+  the slower draining not known. evidence/laptop-usb-c.txt
+- Sending several frames per transfer needs Realtek's own protocol (r8152 in Linux, ure in the BSDs): not in this PR.
+
 ## Separate, not in this PR, not claimed
 
 - USB-C port of the laptop: an adapter plugged in while running is not noticed, the port's USB controller is missing from the PCI
