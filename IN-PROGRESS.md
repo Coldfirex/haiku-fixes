@@ -901,7 +901,7 @@ Left: real hardware.
   Marked ready for review 2026-12-28.
 
 ## block_cache prefetch: the prefetcher leaks when its request can't be set up (CLAIMED 2026-12-30 by perf-scaling, branch block-cache-prefetch-leak, draft PR #2528)
-Follow-up to #2287 (merged 2026-12-30, merged/block-cache-prefetch-busy), noted there by 12akakor. One line in BlockPrefetcher::ReadAsync(), see block-cache-prefetch-leak/STATUS.md. Tests on VM 108 and 109 running.
+Follow-up to #2287 (merged 2026-12-30, merged/block-cache-prefetch-busy), noted there by 12akakor. One line in BlockPrefetcher::ReadAsync(), see block-cache-prefetch-leak/STATUS.md. Tests on VM 108 and 109 passed; left: real hardware (laptop).
 
 
 ## ext2: rmdir deletes a directory that still has files in it (PR #2394, ready, owner bfs-reset, branch ext2-directory-removal)
