@@ -1056,3 +1056,19 @@ Fixed, see submitted/fs-test-scripts-device. The block size in fat_test.sh is st
 - ext2: e2fsck finds wrong i_blocks counts after extents_test.sh with the real fsx, x86_64 and gcc2. Not checked whether the open ext2 PRs (2342, 2344, 2347, 2394, 2402) cover it.
 - HaikuPorts e2fsprogs: mkfs.ext3 does not start, the installed libuuid lacks the versioned uuid_generate. Works with the libuuid of util_linux.
 - Shared Kit suite: 3 tests fail on main (x86_64). Support Kit suite: stops in debugger() in ArchivableTest::Instantiate_PlainArchivable_ReturnsNull. Neither compiles with gcc2 (support: DateTimeTest.cpp:83 and 95, UrlTest.cpp:793).
+
+## Network: many long-lived connections at once, torrent-like load (user request, 2026-12-24; CLAIMED 2026-12-31 by "Network Testing - Torrent-like", record: net-torrent-load/, no fix branch yet)
+Our network tests so far are either many short connections (tcpchurn, listenstress,
+stress-ng sock/sockmany) or a few fast streams (iperf3), almost all over loopback. A torrent client
+instead keeps hundreds of slow two-way connections open for hours on a real NIC, runs UDP (DHT, uTP)
+to many peers beside them, waits on all those sockets with poll/select, and writes pieces in random
+order into large sparse files (BFS + file cache under network load; see ticket 15585 stalls).
+1. Synthetic test first: one program on RenkuOS keeps 300-500 TCP connections to a peer for 1 h+,
+   each sending and receiving at a slow, uneven rate, data checked on both ends; a UDP flood to many
+   ports beside it; received data written at random offsets into a file on BFS. VMs and laptop,
+   x86_64 and 32-bit. Peer: Ubuntu VM 101 (stays off until stress-ng is done or paused).
+2. Then a real client (e.g. Transmission from HaikuDepot) downloading a large public Linux ISO on
+   the laptop's real NIC; compare the published checksum, run checkfs after.
+Before coding: check RenkuOS PRs, Haiku, forks for an existing test.
+Checked 2026-12-31: RenkuOS PRs and issues, and the tests on main (3f9a96ad18): no such test. The nearest are
+src/tests/system/network/tcp_parallel_upload_test.c and select_test_big.c. Haiku and the forks not searched yet.
