@@ -1,5 +1,3 @@
-Draft: the run on real hardware is still going.
-
 Writing to an existing BFS attribute can destroy its type.
 
 `Attribute::Open()` makes the cookie for an attribute that is opened without `O_CREAT`, but never sets its type. The first write then stores whatever was in that memory as the type of the attribute. A program that looks at the type doesn't recognize the attribute any more.
@@ -27,14 +25,13 @@ A test program writes an attribute, opens it again without `O_CREAT`, writes to 
 - a 20,000-byte attribute, stored as a file of its own, then a write of 3 bytes, which moves it into the inode
 - a 20,000-byte attribute, then a write of 5,000 bytes, so it stays in its own file
 
-| VM | without the fix (hrev60072+4859) | with the fix |
+| | without the fix (VMs: hrev60072+4859) | with the fix |
 |---|---|---|
 | x86_64 | type wrong 600 of 600 times | right 600 of 600 times |
 | x86_gcc2h | type wrong 600 of 600 times | right 600 of 600 times |
+| laptop, x86_64, NVMe | type wrong 600 of 600 times (hrev60072+4281) | right 600 of 600 times |
 
-With the fix, a 60 second load that writes a string and an int32 attribute to a file and reads the string back found nothing wrong on either VM (1,171 and 1,414 rounds). `checkfs -c` on the boot volume found no errors after it. `/code-review` found nothing.
-
-**Still missing:** a run on real hardware (laptop, NVMe), started 2026-12-30.
+With the fix, a 60 second load that writes a string and an int32 attribute to a file and reads the string back found nothing wrong on either VM (1,171 and 1,414 rounds), nor did 5 minutes of it on the laptop (10,388 rounds). `checkfs -c` on the boot volume found no errors after it on any of the three. The laptop build also had the FAT driver from main with #2056 and #2563, and the file cache change of #1772; BFS had only this change. `/code-review` found nothing.
 
 Assisted-by: Claude Opus 5.6
 
