@@ -4,7 +4,7 @@ Haiku master (06e850ff9e) has none of these fixed. No open RenkuOS PR found for 
 A1  HIGH   CONFIRMED  a cache flush after a DMA transfer is sent with interrupts enabled, but polled: unhandled interrupts, after ~10000 the IRQ is
     switched off (KDEBUG) and every transfer waits for its time limit. ATARequest::Start() never resets fUseDMA. air/OS fixed it: 9e4f841d6b (4 lines,
     reproduced there in a VM).
-A2  HIGH   CONFIRMED  command/packet is written before the wait is armed and DMA started: an interrupt that comes at once is dropped, the thread sleeps CLAIMED by kernel-slab-disk 2026-12-31, branch ata-early-interrupt: not fixed in Haiku, air/OS or R5OS (checked 2026-12-31). Plan: check for an error status before sleeping, in the bus manager only.
+A2  HIGH   CONFIRMED  command/packet is written before the wait is armed and DMA started: an interrupt that comes at once is dropped, the thread sleeps PR #2593 (open, ready, 48d45a1cd7, 2026-12-31): looks at the device status before sleeping, waits at most 100 ms if the device is done; ata_adapter reports early interrupts as handled and ignores a removed controller (0xff). Not fixed in Haiku, air/OS or R5OS (checked 2026-12-31). Tested on G6 VMs 3 (x86_64) and 11 (32-bit), emulated IDE only; reviews done. Open: silicon_image_3112 has its own handler that still reports early interrupts as unhandled (by reading, no hardware)
     the whole timeout (10 s). Also silicon_image_3112. No branch yet.
 A3  HIGH   CONFIRMED  no recovery after a timeout: Reset() is only called from ScanBus(), DEVICE RESET is never sent. Largest item, not started.
 A4  HIGH   CONFIRMED, needs a failing drive  device fault without ERR is reported as success for reads, writes and flushes. Branch ata-device-fault.
