@@ -1014,3 +1014,18 @@ Not fixed on main 1c39f8ddef, Haiku a1f50dbbec, air/OS or R5OS; no RenkuOS PR or
 ## Copyright year 2027 in packages, boot menu, libbe and DriveSetup (CLAIMED 2026-12-31 by "Network preferences audit", PR #2613 ready for review 2026-12-31, branch copyright-2027)
 20 files, one line each: 17 package_infos, text_menu.cpp, libbe_version.rdef, DriveSetup.rdef. About this system needs no change: its Haiku line takes the year from the clock, the RenkuOS line says "2026-present" (#1814).
 No RenkuOS PR or issue for it (checked 2026-12-31). Source file headers are left alone.
+
+## libposix_error_mapper: a program can hang while it starts (found 2026-12-31, cause proven, fix not started)
+Owner HP iLO session. Seen as QEMU 8.2.2 hanging at its start on hrev60072+4859, x86_64 (two VM starts; then 1 hang in about
+3,700 starts of `qemu-system-x86_64 -machine none -accel tcg`, no NVMM). Stacks of the hung process:
+- Main thread: in runtime_loader init_dependencies() (holds the loader's recursive lock), QEMU constructor rcu_init_complete()
+  -> rcu_register_thread() -> the static wrapper pthread_mutex_lock() -> __cxa_guard_acquire(), waits for the second thread.
+- Second thread (call_rcu_thread): the same wrapper, inside the guarded initialisation, dlsym() -> get_library_symbol(),
+  waits for the loader's lock.
+Cause: GET_REAL_FUNCTION in src/libs/posix_error_mapper/posix_error_mapper.h is `static ... = dlsym(...)`, which GCC guards
+with a lock. A thread started by a constructor and the constructor itself can then wait for each other.
+Proof: a small program with the same pattern hung 3 of 3 with a delay that lines the two threads up; with a plain static
+pointer without the guard it finished 150 of 150.
+Fix idea: plain static pointer, looked up again if NULL (harmless if two threads do it). It is a static library, so programs
+such as QEMU need a rebuild to get the fix. haiku/haiku has the macro too, last checked by its commit list (no change since
+2026-04-27). GitHub search found no report or PR; Haiku's bug tracker not searched yet. Other packages using it: not checked.
