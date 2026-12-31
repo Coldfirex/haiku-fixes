@@ -1,6 +1,6 @@
 # squashfs-user-buffer (two squashfs fixes)
 
-Owner perf-scaling (4b00da), branch squashfs-user-buffer (afdabb8a8e, on main f8d514a376), draft PR #2404, opened 2026-12-29.
+Owner perf-scaling (4b00da), branch squashfs-user-buffer (afdabb8a8e, on main f8d514a376), PR #2404, MERGED 2026-12-31 (ea433a0515, by KevinAdams05).
 
 ## Bugs
 1. While memory is low, the file cache is bypassed and squashfs_read_pages() gets the buffer of the program. squashfs used plain memcpy()/memset() on it: "SMAP violation" on x86_64 with SMAP, "_mutex_lock(): double lock" without.

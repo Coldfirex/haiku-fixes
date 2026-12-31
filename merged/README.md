@@ -430,3 +430,6 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 
 | bfs-check-pending-frees | [2226](https://github.com/RenkuOS/Source/pull/2226) | `3cb3fa6f` | bfs: fix the number of blocks checkfs says could be freed |
 | net-server-disabled | [2562](https://github.com/RenkuOS/Source/pull/2562) | `121518c8` | net_server: leave disabled interfaces down |
+| ntfs-user-buffer-io | [2403](https://github.com/RenkuOS/Source/pull/2403) | `074bc62e` | ntfs: fix a panic with low memory and lost data over 4 GiB on 32 bit |
+| squashfs-user-buffer | [2404](https://github.com/RenkuOS/Source/pull/2404) | `ea433a05` | squashfs: fix a panic with low memory and wrong data over 4 GiB on 32 bit |
+| fat-null-file-cache | [2563](https://github.com/RenkuOS/Source/pull/2563) | `4c0121a7` | fat: no panic when a file cache can't be created |

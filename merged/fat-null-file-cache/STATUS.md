@@ -1,6 +1,6 @@
 # fat-null-file-cache
 
-Panic when a file's cache can't be created. Branch fat-null-file-cache, head d6e85f5cd2, on main c639abb951. PR #2563, ready 2026-12-30:
+Panic when a file's cache can't be created. Branch fat-null-file-cache, head d6e85f5cd2, on main c639abb951. PR #2563, MERGED 2026-12-31 (4c0121a717, by KevinAdams05):
 5ea520f18a fat: fail when a file cache can't be created
 3e7f371f11 fat: report why an existing file can't be opened
 b9d8729db2 fat: don't allocate memory to move an entry of the inode map

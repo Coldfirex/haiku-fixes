@@ -804,14 +804,8 @@ A small fix for main alone (+5 -3, set used_blocks after the write loop) and a t
 Block cache tables: see block-cache-hash-no-wait/STATUS.md. Swap hash table (VMAnonymousCache.cpp): checked 2026-12-29 by reading, no change needed. swap_hash_resizer() allocates without sSwapHashLock and only
 swaps the tables under it, and all swap block allocations under the lock use CACHE_DONT_WAIT_FOR_MEMORY.
 
-## FAT: panic when a file's cache can't be created under low memory (found 2026-12-26, owner perf-scaling, branch fat-null-file-cache)
-VM 108 (x86_64), main bac79fed01 + #2056 r2, stress-ng vm 85% + revio/hdd/dentry on FAT:
-`ASSERT FAILED fat/support.cpp:1374: bsdNode->v_type == VDIR`, low resource manager in free_vnode() -> _dosfs_fsync() ->
-sync_clusters(). file_cache_create() returns NULL without memory; _dosfs_read_vnode() and dosfs_create() don't check it, and
-_dosfs_fsync() takes a NULL cache to mean "directory". dosfs_create() also ignores the status of publish_vnode().
-Same code on main, Haiku, air/OS and R5OS; no PR for it. Not #2056 code (that one is about vn_fsync_buf()).
-Siblings that also store the result unchecked: btrfs, exfat, nfs4, iso9660, bfs_create_symlink() and the bfs Inode constructor
-(bfs: only bfs_create_symlink, bfs-reset has it). iso9660, exfat, nfs4 and btrfs: perf-scaling, after the FAT change.
+## btrfs, exfat, nfs4: file_cache_create() result stored unchecked (NOT DONE, noted by perf-scaling)
+The FAT part is merged as #2563, see merged/fat-null-file-cache. By reading, these three have the same pattern. iso9660 is merged as #2271; ntfs is PR #2272 (open). An nfs4 patch is in fs-null-file-cache, not yet run against a server; exfat got write support with #1309 (merged), so check it again on current main.
 
 ## ATA subsystem: full audit (user request, 2026-12-26)
 CLAIMED 2026-12-26 by nvmm-audit (alan-be), STARTED 2026-12-26: findings in ata-audit/STATUS, fixes being drafted (branches ata-*, atapi-byte-count, local).
@@ -840,7 +834,7 @@ reads only. Same code in Haiku, air/OS and R5OS; no PR found. Idea: VIP priority
 failed log write does to the volume. Separate, small: BPlusTree::_SeekDown() returns B_ERROR for any failed block read.
 
 ## File systems: file_cache_create() result not checked (iso9660, nfs4; ntfs frees a published node) (claimed 2026-12-26 by perf-scaling, started, branch fs-null-file-cache; iso9660 #2271 merged 2026-12-30, ntfs #2272 open)
-One commit per file system; exfat waits for #1309. Written, tests next. Details: fs-null-file-cache/STATUS.md.
+One commit per file system; exfat got write support with #1309 (merged), so check it again on current main. Written, tests next. Details: fs-null-file-cache/STATUS.md.
 
 ## block_cache: resize the hash tables without waiting for memory (claimed 2026-12-26 by perf-scaling, started, branch block-cache-hash-no-wait)
 The low resource manager waits for memory under cache->lock when it shrinks the block hash table. Uses the allocator idea of #2232; goes after
@@ -935,15 +929,8 @@ Owner perf-scaling (4b00da), branch ntfs-rename-existing, PR #2383, ready for re
 open in the library. If the node isn't in memory, loading it opens both a second time: "ntfs_inode_close: N already in cache!". Seen on 32-bit with
 unchanged rename code. By reading, a rename over a file always gets there, because the node was freed before the temporary name is removed.
 
-## ntfs: kernel panic (SMAP violation) when a file is read or written while memory is low (CLAIMED 2026-12-29 by perf-scaling (4b00da), RenkuOS fix, branch ntfs-user-buffer-io)
-**PR #2403, ready for review since 2026-12-29. Patches, results, and an open bug with compressed folders (writes over 64 KiB are lost, on main, not fixed there) are in ntfs-user-buffer-io/STATUS.md.**
-Seen on real hardware (x86_64 laptop, CPU with SMAP) in the low-memory NTFS test: panic in ntfs_attr_pwrite() below write_to_file(). When pages are low the file cache is bypassed and the caller's buffer goes unchanged to fs_read_pages()/fs_write_pages(), which copy with plain memcpy() while holding the volume lock. Same code on main a6a425ae06, upstream Haiku, R5OS and AirOS; no open PR. #1893 (janos-szenfner) covers the nfs4 O_NOCACHE path only. squashfs has the same problem by reading, see the next entry.
-
-The same branch also gets a second commit: on 32 bit, reads and writes in files larger than 4 GiB are cut short, because the number of bytes left in the file is converted to `size_t` before it is compared (`read_pages`/`write_pages` in ntfs `kernel_interface.cpp`). Found by reading on 2026-12-29, tested, see STATUS. Haiku, R5OS and AirOS have the same line; no PR or issue found.
-
-## squashfs: file data is copied straight to the buffer of a program while memory is low (CLAIMED 2026-12-29 by perf-scaling (4b00da), RenkuOS fix, branch squashfs-user-buffer)
-**PR #2404, ready for review since 2026-12-29, see squashfs-user-buffer/STATUS.md.**
-Same bug as in ntfs above: `squashfs_read_pages()` can get the caller's buffer, and `Inode::ReadAt()`/`Volume::ReadData()` write to it with plain memset()/memcpy(), the latter with the volume locked. Second commit: `Inode::ReadAt()` converts the number of bytes left to `size_t`, so files larger than 4 GiB are cut short on 32 bit. Found by reading on main f8d514a376, both reproduced since. No PR or issue found; upstream Haiku has no squashfs.
+## ntfs: files in a compressed folder can't be written properly (NOT FIXED, found 2026-12-29)
+Writes over 64 KiB to a new file lose data, on main too. Not part of #2403 (merged). Cause by reading and test results: merged/ntfs-user-buffer-io/STATUS.md.
 
 ## ifconfig cannot add an interface again after deleting it (found 2026-12-29 by "Network preferences audit"; NOT CLAIMED, cause not known)
 On hrev60072+4281, x86_64 and x86_gcc2h, ipro1000 in QEMU: after `ifconfig --delete /dev/net/ipro1000/0`, the command
