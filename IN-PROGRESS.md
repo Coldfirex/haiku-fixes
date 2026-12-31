@@ -1006,3 +1006,7 @@ No RenkuOS PR or issue found, Haiku has the same code. Draft #2351 changes the s
 PR #2567 (225c7bdb13), tests done (t576 on G6VM 3 and 11, t577 on the laptop). Forks: R5OS has the same check with the same error code since 2026-12-26 (55569f232c, found only after coding, credited in the PR); air/OS and Haiku do not.
 Results: main deletes mounted partitions, the fixed kernel answers B_BUSY; mount/delete race never both on the fixed kernel (200 rounds on each VM, 1000 on the laptop; main 137 and 128 of 200 on the VMs), 0 panics. Laptop: no run without the fix (test script mistake); 26 "still referenced" unmount messages in the first 6 s of the race, cause not known. Not tested: GPT.
 Reviews of 225c7bdb13: renkuos-code-reviewer (opus) no blockers, /code-review high no findings in the change, dupcheck only own draft #2351 (other functions). Own commit kept with credit to R5OS (user, 2026-12-30), ready for review since then.
+
+## AHCI: a 36-byte INQUIRY returns an error (CLAIMED 2026-12-31, owner kernel-slab-disk (alan-be), branch ahci-short-inquiry)
+AHCIPort::ScsiInquiry() accepts buffers from 36 bytes on, but always copies its whole 96-byte answer, so a shorter request ends with a data overrun error, and the allocation length of the command is ignored. By reading, not reproduced yet.
+Not fixed on main 1c39f8ddef, Haiku a1f50dbbec, air/OS or R5OS; no RenkuOS PR or issue (checked 2026-12-31). Open #2409 touches the driver elsewhere.
