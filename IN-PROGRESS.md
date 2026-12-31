@@ -1016,3 +1016,4 @@ REPRODUCED 2026-12-30 on stock 4859 (x86_64, disk image, t575): deleting a prima
 logical one works while a program writes to the volume. The volume is unmounted by force, the writes fail with "Bad file descriptor", the partition is gone.
 _user_delete_child_partition() never checks for mounted volumes. DriveSetup only looks at the selected partition, so it allows this for an extended partition.
 No RenkuOS PR or issue found, Haiku has the same code. Draft #2351 changes the same file elsewhere.
+Draft PR #2567 (225c7bdb13), tests t576 running on G6VM 3 and 11. Forks: R5OS has the same check with the same error code since 2026-12-26 (55569f232c, found only after coding, credited in the PR); air/OS and Haiku do not.
