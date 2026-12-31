@@ -4,13 +4,13 @@ When an Intel AX210 (PCI 8086:2725) is switched off and on again quickly, its fi
 
 - **Tell the firmware before the reset:** all failures seen came when the card was started a few milliseconds after it was stopped. The driver reset it without warning the running firmware. Now it asks the firmware to get ready first and waits for the answer, up to 200 ms. Linux does the same. It is only done if the firmware file says that the firmware supports it, on the AX210 family with MSI-X, and not after a firmware or hardware error.
 - **Start again if it still fails:** the driver resets the card and starts the firmware up to three times instead of once, like Linux.
-- **Firmware errors during a start** no longer schedule a restart of the interface, as that would interrupt a connection that the second start has just made possible. If all three starts fail, the interface stays down until it is brought up again. Before, such an error made the driver try again without limit.
+- **Firmware errors before the firmware has reported back** no longer schedule a restart of the interface, as that would interrupt a connection that the second start has just made possible. If all three starts time out, the interface stays down until it is brought up again. Before, such an error made the driver try again without limit.
 
 Why the firmware fails without the warning is not known; its error log only shows an assert (0x2000031D).
 
 ## Revert plan
 
-Revert the two commits, a2088eab7f first. The first one, 12f320ca05, also works alone. Nothing else depends on them, and no settings are changed.
+Revert the two commits, 1712ec179c first. The first one, 12f320ca05, also works alone. Nothing else depends on them, and no settings are changed.
 
 ## How this was tested
 
@@ -24,6 +24,7 @@ On a laptop with an AX210, x86_64, hrev60072+4281 (built 2026-12-25), with only 
 
 - **The answer of the firmware** took 1.5 to 1.8 ms in all 408 stops of the logging build, without a timeout.
 - **The version before the last review change** also got an address in 60 of 60 rounds, without a failed start.
+- **After these runs** the same check for firmware errors was added to the interrupt handler for MSI. The laptop uses MSI-X, so that code was only built, not run.
 - **Builds:** x86_64 and x86_gcc2h. The x86_gcc2h driver was only built, as there is no such card in a 32-bit test machine.
 
 ## Known limits
@@ -33,3 +34,4 @@ On a laptop with an AX210, x86_64, hrev60072+4281 (built 2026-12-25), with only 
 - If the firmware is already dead without having reported an error, stopping the card takes up to 200 ms longer.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+

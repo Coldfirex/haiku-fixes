@@ -103,7 +103,7 @@ index 9f37170cc5..37bb12a70e 100644
 2.56.1.windows.2
 
 
-From a2088eab7f0a4d9a2009a74d85ae73b4ac067a87 Mon Sep 17 00:00:00 2001
+From 1712ec179c037bbf9d7c13c0af60d65382d2e07e Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Thu, 31 Dec 2026 01:13:29 -0600
 Subject: [PATCH 2/2] iaxwifi200: start the firmware again when it doesn't come
@@ -116,19 +116,20 @@ Reset the device and start the firmware again, up to three times in all.
 Linux does the same. For this, iwx_load_firmware() now returns the
 timeout instead of EINVAL.
 
-An error interrupt during the start no longer schedules a restart of the
-interface, as that would take it down again after a successful retry. If
-all three starts fail, the interface stays down until it is brought up
-again. Before, such an interrupt made the driver try again without limit.
+A firmware error before the firmware reports back no longer schedules a
+restart of the interface, as that would take it down again after a
+successful retry. If all three starts time out, the interface stays down
+until it is brought up again. Before, such an error made the driver try
+again without limit.
 
 Assisted-by: Claude Opus 5.6
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- .../network/wlan/iaxwifi200/dev/pci/if_iwx.c  | 36 ++++++++++++++-----
- 1 file changed, 28 insertions(+), 8 deletions(-)
+ .../network/wlan/iaxwifi200/dev/pci/if_iwx.c  | 41 +++++++++++++++----
+ 1 file changed, 32 insertions(+), 9 deletions(-)
 
 diff --git a/src/add-ons/kernel/drivers/network/wlan/iaxwifi200/dev/pci/if_iwx.c b/src/add-ons/kernel/drivers/network/wlan/iaxwifi200/dev/pci/if_iwx.c
-index 37bb12a70e..9767028211 100644
+index 37bb12a70e..83ea5f17ec 100644
 --- a/src/add-ons/kernel/drivers/network/wlan/iaxwifi200/dev/pci/if_iwx.c
 +++ b/src/add-ons/kernel/drivers/network/wlan/iaxwifi200/dev/pci/if_iwx.c
 @@ -139,6 +139,9 @@
@@ -195,7 +196,20 @@ index 37bb12a70e..9767028211 100644
  	if (err)
  		return err;
  
-@@ -11055,9 +11073,11 @@ iwx_intr_msix(void *arg)
+@@ -10957,8 +10975,11 @@ iwx_intr(void *arg)
+ 			iwx_dump_driver_status(sc);
+ 		}
+ 		printf("%s: fatal firmware error\n", DEVNAME(sc));
+-		if ((sc->sc_flags & IWX_FLAG_SHUTDOWN) == 0)
++		/* iwx_load_ucode_wait_alive() handles failed starts. */
++		if (sc->sc_uc.uc_ok &&
++		    (sc->sc_flags & IWX_FLAG_SHUTDOWN) == 0)
+ 			task_add(systq, &sc->init_task);
++		sc->sc_uc.uc_ok = 0;
+ 		rv = 1;
+ 		goto out;
+ 
+@@ -11055,9 +11076,11 @@ iwx_intr_msix(void *arg)
  			iwx_dump_driver_status(sc);
  		}
  		printf("%s: fatal firmware error\n", DEVNAME(sc));
