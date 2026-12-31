@@ -29,7 +29,7 @@ Revert the last commit. The format on the disk does not change.
 
 Change class: high-risk path (file system, journal). It needs two approvals and a run on real hardware.
 
-Tested on 2026-12-30 on x86_64 and x86_gcc2h VMs, on `main` (fdd082bfba9) with #1855. The checksums of the loaded kernel and `bfs` were compared with the build before each run. A run counts only if "no space in log after sync" was reached. **Still open, so this stays a draft:** real hardware.
+Tested on 2026-12-30 on x86_64 and x86_gcc2h VMs, on `main` (fdd082bfba9) with #1855. The checksums of the loaded kernel and `bfs` were compared with the build before each run. A run counts only if "no space in log after sync" was reached. The run on real hardware is at the end of this section.
 
 | | #1855 only | with this change | with this change and #2401 |
 |---|---|---|---|
@@ -60,6 +60,14 @@ Every disk that was plugged in again could be mounted and written to, its synced
 
 In the three hanging rounds, the requests that never ended were exactly the refused ones. With the driver of `main`, no round had a hanging unmount, and all 28 disks could be used after they were plugged in again (synced files right, `checkfs` exited with 0). In 1 of the 14 and 3 of the 28 rounds the test's ssh login after the pull got no answer for 150 s; the volume was already unmounted then and no page writer was waiting. Why the login stalls is not known.
 
+**Real hardware** (laptop, x86_64, 2026-12-30; BFS image files on its internal drive, no USB disk; `main` 710fed69985, the loaded kernel, `bfs` and `usb_disk` compared with the build before each run; both builds have the test change that makes BFS split its transactions more often):
+
+| Build | Test | Result |
+|---|---|---|
+| #1855, this change and #2543 | 20 short rounds in which the log fills up because of the wrong counts | "no space in log after sync" and read-only in 20 of 20, no panic; after the next mount and log replay the older files were right and `checkfs` exited with 0 in all 20, with only blocks that could be freed |
+| #1855, #1916, this change and #2401 | stress-ng (filerace, dir, rename, dentry, metamix) with a small and a large log, 16 runs of 50 s | 48 of 48 checks right, no panic, the log did not fill up |
+
+A build without this change was not run on the laptop; the panic was shown on the VMs only.
 
 **What this does not solve:** on x86_gcc2h, the second case was repeated in 40 short rounds. The log failed in all of the 38 rounds that finished, and the volume became read-only each time. After the next mount and log replay, the older files were right in all 38, but in 26 of them `checkfs` found an inode that it could not open. The log had contents in it that belong to a later transaction; that is a separate bug, also on `main`, and #2543 is about it. With a trial version of that fix added, `checkfs` found no such inode in 40 of 40 rounds (only blocks that could be freed, in 38 of them).
 
