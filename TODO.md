@@ -228,6 +228,36 @@ Check first: PRs and issues again, haiku/haiku, R5OS and air/OS (only RenkuOS PR
 searched, briefly). Test that the memory survives a warm restart on the laptop, the DL380 G6 and the
 VMs, 64-bit and 32-bit. A power cut or a hang that never reaches KDL is not covered.
 
+## NVMM: stress test on the DL380 G6 (user request, 2026-12-30)
+
+Is RenkuOS stable enough as a virtualization host? So far the server ran five test VMs for 7 hours with a
+light load and no errors; that is not a soak. The tools exist (nvmm-audit/README.md, nvmm-audit/test), but
+none of them ran on this server yet. In this order:
+1. kvm-unit-tests (test/kut.sh), compared with the laptop results in the README. The Westmere CPUs are much
+   older than the laptop's (no XSAVE), so differences are expected and need an explanation each.
+2. nvstress and soak.sh for a few hours, with memory use before and after.
+3. All five VMs busy for 24 hours or more (stress-ng, kernel builds), 64-bit and 32-bit guests, logging the
+   server's free memory, syslog and every VM restart.
+Steps 1 and 2 can crash or hang the whole server: ask every VM holder first, shut the VMs down properly
+and record the serial console. Never kill -9 QEMU.
+
+## NVMM: snapshots of a running VM (user request, 2026-12-30)
+
+Snapshots work with the VM off (qemu-img, disk only). A snapshot with memory (savevm), saving a VM to
+resume it later, and live migration are refused: "NVMM: Migration not supported".
+Checked by reading, 2026-12-30:
+- The refusal is in upstream QEMU, target/i386/nvmm/nvmm-all.c (8.2.2 and master), so it is not specific to
+  the RenkuOS port. NetBSD and DragonFlyBSD use the same QEMU file.
+- NVMM can already read and set a stopped vCPU's state (nvmm_vcpu_getstate/setstate).
+- NVMM has no tracking of the guest pages that changed (no "dirty" anything in the driver or libnvmm). Live
+  migration needs it; a snapshot that pauses the VM should not.
+- The FPU state QEMU exchanges with NVMM is x87 and SSE only: check what happens to AVX registers.
+Smallest first step: allow savevm/loadvm with the VM paused, in QEMU. Check that all state survives (MSRs,
+TSC and timers, pending interrupts, AVX), with 64-bit and 32-bit guests and several vCPUs. This is QEMU
+work: check upstream QEMU, NetBSD, DragonFlyBSD and HaikuPorts for existing patches first.
+Also to try, no code needed: a disk-only snapshot of a running VM from the QEMU monitor. Restoring one is
+like starting after a power cut.
+
 ## Data point: critical code with little churn in 10 years (user request, 2026-12-25)
 Audit candidates: core components that nearly every boot, disk access or window uses, yet that barely
 changed. Measured on RenkuOS main 501792db59 (2026-12-25), git history since 2016-12-25 (full history,
