@@ -1017,7 +1017,7 @@ PR #2567 (225c7bdb13), tests done (t576 on G6VM 3 and 11, t577 on the laptop). F
 Results: main deletes mounted partitions, the fixed kernel answers B_BUSY; mount/delete race never both on the fixed kernel (200 rounds on each VM, 1000 on the laptop; main 137 and 128 of 200 on the VMs), 0 panics. Laptop: no run without the fix (test script mistake); 26 "still referenced" unmount messages in the first 6 s of the race, cause not known. Not tested: GPT.
 Reviews of 225c7bdb13: renkuos-code-reviewer (opus) no blockers, /code-review high no findings in the change, dupcheck only own draft #2351 (other functions). Own commit kept with credit to R5OS (user, 2026-12-30), ready for review since then.
 
-## iaxwifi200: firmware sometimes doesn't start when the card is switched off and on quickly (CLAIMED 2026-12-31 by "Network preferences audit", no code yet)
-Laptop with an AX210, stock driver of hrev60072+4281: "could not load firmware" (timeout after 1 s), the interface then stays without a link. Seen 3 times.
-Cause not known. By reading: the driver tries once and waits 1 s; Linux waits 2 s and tries up to 3 times. OpenBSD 1.230 (in Haiku) has no retry either.
-Next: a test driver that logs what the card reports at that point. Separate from the driver update in TODO.md.
+## iaxwifi200: firmware sometimes doesn't start when the card is switched off and on quickly (CLAIMED 2026-12-31 by "Network preferences audit", branch iwx-firmware-retry, not pushed yet)
+Laptop with an AX210, stock driver of hrev60072+4281: "could not load firmware" (timeout after 1 s), the interface then stays without a link. With a logging test driver: about 2-3 % of the starts, not only when switched quickly.
+The card reports a firmware software error (SW_ERR) during startup, which the driver does not look at; it waits 1 s and tries once. Waiting longer did not help in 4 of 4 cases, a reset and a second start worked in 4 of 4. Why the firmware fails is not known yet. Linux tries up to 3 times; OpenBSD 1.230 (in Haiku) has no retry.
+Fix: up to 3 starts. Next: read the error log of the card, then a laptop run with the fix. Separate from the driver update in TODO.md.

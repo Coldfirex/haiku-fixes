@@ -1,8 +1,8 @@
 # Network preferences: hostname panel
 
-PR: https://github.com/RenkuOS/Source/pull/2561 (opened ready for review 2026-12-30), branch network-prefs-hostname, head d7368aaaf8, base 48171a5997, owner "Network preferences audit" session.
+PR: https://github.com/RenkuOS/Source/pull/2561 (opened ready for review 2026-12-30), branch network-prefs-hostname, head 1efdc5aa9f, base 48171a5997, owner "Network preferences audit" session.
 
-Split out of #2529 as DruSatori asked in the review there. The code is the same as in 2d8d5c3811, without the guard in the destructor, which stayed in #2529.
+Split out of #2529 as DruSatori asked in the review there. The first version (d7368aaaf8) was the same code as in 2d8d5c3811, without the guard in the destructor, which stayed in #2529.
 
 ## Checked for duplicates (2026-12-30)
 
@@ -16,4 +16,10 @@ Review: merged agent, as part of #2529, no blockers. DruSatori found no bugs in 
 
 ## Open
 
-- Known limits are in the PR. The Revert button staying active is gone once #2529 is merged as well.
+- Known limits are in the PR.
+
+## Review notes, 2026-12-31
+
+Automated review of d7368aaaf8: pass, two small notes, both done in 1efdc5aa9f. Revert() calls NotifySettingsUpdated() after saving, so the Revert button is greyed out; the alert text takes 253 and 63 from the constants. Reviewed by the merged agent (changes only), no blockers; works with #2529 in either order.
+
+Tested on hrev60072+4859 (built 2026-12-29), x86_64 and x86_gcc2h, old and new add-on: evidence/review-*. The only difference is Revert=active (old) and Revert=grey (new) after Revert.

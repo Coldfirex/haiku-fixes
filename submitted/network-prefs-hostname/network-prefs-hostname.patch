@@ -1,4 +1,4 @@
-From d7368aaaf837067631e93ea1bb73f12e5ba4d919 Mon Sep 17 00:00:00 2001
+From 1efdc5aa9f2ff4b39702ac5cc0313141b4350a93 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Wed, 30 Dec 2026 15:57:50 -0600
 Subject: [PATCH] Network: check the hostname, and support Revert
@@ -12,12 +12,12 @@ let Revert restore the name from when the panel was created.
 Assisted-by: Claude Opus 5.6
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- .../hostname/HostnameView.cpp                 | 119 +++++++++++++-----
+ .../hostname/HostnameView.cpp                 | 125 ++++++++++++++----
  .../network_settings/hostname/HostnameView.h  |   8 +-
- 2 files changed, 96 insertions(+), 31 deletions(-)
+ 2 files changed, 102 insertions(+), 31 deletions(-)
 
 diff --git a/src/add-ons/network_settings/hostname/HostnameView.cpp b/src/add-ons/network_settings/hostname/HostnameView.cpp
-index 0a879129b5..23d536d511 100644
+index 0a879129b5..00f9c8bfc2 100644
 --- a/src/add-ons/network_settings/hostname/HostnameView.cpp
 +++ b/src/add-ons/network_settings/hostname/HostnameView.cpp
 @@ -10,20 +10,24 @@
@@ -43,8 +43,8 @@ index 0a879129b5..23d536d511 100644
  static const int32 kMsgApply = 'aply';
  
 +// The limits of RFC 1035 for a name in its textual form
-+static const int32 kMaxHostnameLength = 253;
-+static const int32 kMaxLabelLength = 63;
++static const int kMaxHostnameLength = 253;
++static const int kMaxLabelLength = 63;
 +
  
  #undef B_TRANSLATION_CONTEXT
@@ -57,7 +57,7 @@ index 0a879129b5..23d536d511 100644
  }
  
  
-@@ -58,16 +63,26 @@ HostnameView::~HostnameView()
+@@ -58,16 +63,29 @@ HostnameView::~HostnameView()
  {
  }
  
@@ -67,8 +67,11 @@ index 0a879129b5..23d536d511 100644
  {
 -	return B_OK;
 +	status_t status = B_OK;
-+	if (IsRevertable())
++	if (IsRevertable()) {
 +		status = _SaveHostname(fOriginalHostname);
++		if (status == B_OK)
++			fItem->NotifySettingsUpdated();
++	}
 +
 +	// Give up what has been entered, but not saved
 +	fHostname->SetText(fSavedHostname);
@@ -86,7 +89,7 @@ index 0a879129b5..23d536d511 100644
  }
  
  
-@@ -83,8 +98,7 @@ HostnameView::MessageReceived(BMessage* message)
+@@ -83,8 +101,7 @@ HostnameView::MessageReceived(BMessage* message)
  {
  	switch (message->what) {
  		case kMsgApply:
@@ -96,7 +99,7 @@ index 0a879129b5..23d536d511 100644
  			break;
  
  		default:
-@@ -97,40 +111,87 @@ HostnameView::MessageReceived(BMessage* message)
+@@ -97,40 +114,90 @@ HostnameView::MessageReceived(BMessage* message)
  status_t
  HostnameView::_LoadHostname()
  {
@@ -150,11 +153,14 @@ index 0a879129b5..23d536d511 100644
 +	bool valid = _IsValidHostname(hostname);
 +	fHostname->MarkAsInvalid(!valid);
 +	if (!valid) {
++		BString text;
++		text.SetToFormat(B_TRANSLATE("A hostname can have up to %d "
++			"characters, and can only contain the letters A to Z, digits, and "
++			"hyphens. Dots can separate several parts of up to %d characters "
++			"each, and no part can start or end with a hyphen."),
++			kMaxHostnameLength, kMaxLabelLength);
 +		BAlert* alert = new BAlert(B_TRANSLATE("Invalid hostname"),
-+			B_TRANSLATE("A hostname can have up to 253 characters, and can "
-+				"only contain the letters A to Z, digits, and hyphens. Dots "
-+				"can separate several parts of up to 63 characters each, and "
-+				"no part can start or end with a hyphen."), B_TRANSLATE("OK"));
++			text.String(), B_TRANSLATE("OK"));
 +		alert->Go(NULL);
 +		return;
 +	}
