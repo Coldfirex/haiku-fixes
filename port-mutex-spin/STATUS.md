@@ -236,8 +236,12 @@ investigate the wiredFull heuristic (kills with 3.8 GB free) separately.
 
 ## 2026-12-30: rebased, mutex_destroy() fix, last test round
 - The level-2 A/B above is done; the PR text still says it is running (to correct before ready).
-- Local branch port-mutex-spin-v2 = both ported commits on main 6550b3eb7a (range-diff identical) plus 7001ad0203: mutex_destroy()
+- Local branch port-mutex-spin-v2 = both ported commits on main 6550b3eb7a (range-diff identical) plus 6ae5266f14 (7001ad0203 with a corrected message and comment): mutex_destroy()
   sleeps 100 us after every 1024 rounds of waiting for woken waiters (finding 1 of the 2026-12-25 review). Not pushed to the PR yet.
 - Running on G6VM 1 (x86_64) and 12 (x86_gcc2h), full haiku.hpkg at KDEBUG_LEVEL 1: a test driver (evidence/mtxdtest.cpp) keeps a
   real-time destroyer and its woken low-priority waiter on one CPU, first without the fix (expected to starve), then with it, then 4 x 15 min
   of a lock-heavy stress-ng mix and checkfs. After that: the same soak on the laptop, which DruSatori asked for before this leaves draft.
+- Review of the third commit (renkuos-code-reviewer, 2026-12-30): no blockers. The commit message said more than the code does
+  (it sleeps only with interrupts enabled; "normally over long before that" was not measured): corrected, code unchanged.
+  Not taken: marking the holder as not running before the wait, so waiters stop spinning sooner (optional, untested).
+- The first two test rounds on the G6 VMs tested nothing: the test driver, then the package, did not build (test setup errors).
