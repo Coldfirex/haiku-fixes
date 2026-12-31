@@ -7,7 +7,8 @@
 #include <unistd.h>
 
 static int
-test(int file, const char* what, size_t size, int rounds)
+test(int file, const char* what, size_t size, size_t writeSize,
+	int rounds)
 {
 	int i, wrong = 0, failed = 0, shown = 0;
 	char* data = (char*)malloc(size);
@@ -24,7 +25,8 @@ test(int file, const char* what, size_t size, int rounds)
 			continue;
 		}
 		fd = fs_fopen_attr(file, name, 0x54455354, O_WRONLY);
-		if (fd < 0 || write(fd, "new", 3) != 3)
+		if (fd < 0 || write(fd, data, writeSize)
+				!= (ssize_t)writeSize)
 			failed++;
 		if (fd >= 0)
 			close(fd);
@@ -52,8 +54,10 @@ main(void)
 		perror("open");
 		return 2;
 	}
-	bad = test(file, "small", 20, 200);
-	bad += test(file, "large", 20000, 200);
+	bad = test(file, "small", 20, 3, 200);
+	bad += test(file, "large", 20000, 3, 200);
+	/* too big for the inode: the attribute stays in its own file */
+	bad += test(file, "kept", 20000, 5000, 200);
 	close(file);
 	unlink("attrtype.tmp");
 	printf("%s\n", bad ? "FAIL" : "PASS");

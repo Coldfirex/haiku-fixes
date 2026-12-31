@@ -2,9 +2,9 @@ Draft: the runs with the fix are still going.
 
 Writing to an existing BFS attribute can destroy its type.
 
-`Attribute::Open()` makes the cookie for an attribute that is opened without `O_CREAT`, but never sets its type. The first write then stores whatever was in that memory as the type of the attribute. The data itself is written correctly, but a program that looks at the type doesn't recognize the attribute any more.
+`Attribute::Open()` makes the cookie for an attribute that is opened without `O_CREAT`, but never sets its type. The first write then stores whatever was in that memory as the type of the attribute. A program that looks at the type doesn't recognize the attribute any more.
 
-`Open()` now puts the attribute's own type into the cookie. `Attribute::Create()` always did that with the type it's given, so the usual way to write an attribute, `fs_write_attr()`, isn't affected. Neither is opening one with `O_CREAT`.
+`Open()` now puts the attribute's own type into the cookie. `Attribute::Create()` always did that with the type it's given, so the usual way to write an attribute, `fs_write_attr()`, isn't affected. Neither is opening one with `O_CREAT`. `setxattr()` with `XATTR_REPLACE` is: it opens the attribute without `O_CREAT`. Queries can miss such a file too, because they compare a value by its type.
 
 To see it: write an attribute, open it again with `fs_fopen_attr(fd, name, type, O_WRONLY)`, write a few bytes, and read its type with `fs_stat_attr()`.
 
@@ -13,6 +13,7 @@ Haiku, R5OS and air/OS have the same code. No RenkuOS PR or issue covers this. #
 ## Known limits
 
 - An attribute that already has a wrong type keeps it until it's written with the right one. `checkfs` can't know what the type was.
+- The type is taken when the attribute is opened. If another program changes the type before the write, the write puts the old one back. An attribute opened with `O_CREAT` works the same way.
 
 ## Revert plan
 
@@ -20,12 +21,16 @@ One commit with one added line, in the BFS add-on. `git revert` brings back the 
 
 ## How this was tested
 
-A test program writes an attribute, opens it again without `O_CREAT`, writes 3 bytes and checks the type: 200 times with a 20-byte attribute (stored in the inode) and 200 times with a 20,000-byte one (stored as a file of its own).
+A test program writes an attribute, opens it again without `O_CREAT`, writes to it and checks the type, 200 times each:
+
+- a 20-byte attribute, stored in the inode, then a write of 3 bytes
+- a 20,000-byte attribute, stored as a file of its own, then a write of 3 bytes, which moves it into the inode
+- a 20,000-byte attribute, then a write of 5,000 bytes, so it stays in its own file
 
 | VM | without the fix (hrev60072+4859) | with the fix |
 |---|---|---|
-| x86_64 | type wrong 400 of 400 times | running |
-| x86_gcc2h | type wrong 400 of 400 times | running |
+| x86_64 | type wrong 600 of 600 times | running |
+| x86_gcc2h | type wrong 600 of 600 times | running |
 
 **Still missing:** the runs with the fix, a short load that writes and reads attributes, `checkfs`, and a run on real hardware.
 
