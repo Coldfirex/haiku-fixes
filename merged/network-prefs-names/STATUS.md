@@ -1,6 +1,6 @@
 # Network preferences: names kept after they are freed
 
-PR: https://github.com/RenkuOS/Source/pull/2479 (opened ready for review 2026-12-29), branch network-prefs-names, head c7e53d44bd, base 204dfb9126, owner "Network preferences audit" session.
+PR: https://github.com/RenkuOS/Source/pull/2479 (merged 2026-12-31 as 6da37a27fd), branch network-prefs-names, head c7e53d44bd, base 204dfb9126, owner "Network preferences audit" session.
 
 ## Checked for duplicates (2026-12-29)
 

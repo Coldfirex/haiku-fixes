@@ -424,6 +424,7 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | bfs-put-vnode-journal-wait | [2249](https://github.com/RenkuOS/Source/pull/2249) | `5abe5693` | vfs: free vnodes in a thread of its own when memory is low |
 | bfs-attr-write-lock | [2458](https://github.com/RenkuOS/Source/pull/2458) | `a4f22add` | bfs: don't write an inode's data while the transaction has it locked |
 | network-prefs-ifrevert | [2538](https://github.com/RenkuOS/Source/pull/2538) | `a7ddfa37` | Network preferences: fix Revert for IPv4 and IPv6 |
+| network-prefs-names | [2479](https://github.com/RenkuOS/Source/pull/2479) | `6da37a27` | Network preferences: keep copies of names that are freed |
 | stress-ng-early-exit | [2050](https://github.com/RenkuOS/Source/pull/2050) | `8eda168d` | kernel/fifo: don't report a hang-up to a reader before any writer came |
 | debugger-team-deleted-lost | [2130](https://github.com/RenkuOS/Source/pull/2130) | `ed13035c` | kernel/debug: don't drop a team's deleted message on a full port |
 

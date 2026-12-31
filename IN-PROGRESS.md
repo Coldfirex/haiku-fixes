@@ -949,7 +949,7 @@ Same bug as in ntfs above: `squashfs_read_pages()` can get the caller's buffer, 
 On hrev60072+4281, x86_64 and x86_gcc2h, ipro1000 in QEMU: after `ifconfig --delete /dev/net/ipro1000/0`, the command
 `ifconfig /dev/net/ipro1000/0 inet 10.77.0.15 255.255.255.0 up` fails with "Could not add interface: General system error". The device is
 still in /dev/net, and restarting net_server brings the interface back. Seen in all 8 rounds, three tries each, always with the Network
-application open. Not looked into. Log: submitted/network-prefs-names/evidence. RenkuOS issue #1753 describes this, too.
+application open. Not looked into. Log: merged/network-prefs-names/evidence. RenkuOS issue #1753 describes this, too.
 
 ## SCSI bus manager: panic after a device reports QUEUE FULL (found 2026-12-29 by pr-watch, reviewing #2052; NOT CLAIMED, no code yet)
 By reading, not reproduced; on main d99ace2bc2. `scsi_device_queue_overflow()` (bus_managers/scsi/scsi_io.cpp) lowers `total_slots` and
