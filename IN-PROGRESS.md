@@ -1015,8 +1015,8 @@ Not fixed on main 1c39f8ddef, Haiku a1f50dbbec, air/OS or R5OS; no RenkuOS PR or
 20 files, one line each: 17 package_infos, text_menu.cpp, libbe_version.rdef, DriveSetup.rdef. About this system needs no change: its Haiku line takes the year from the clock, the RenkuOS line says "2026-present" (#1814).
 No RenkuOS PR or issue for it (checked 2026-12-31). Source file headers are left alone.
 
-## libposix_error_mapper: a program can hang while it starts (found 2026-12-31, cause proven, fix not started)
-Owner HP iLO session. Seen as QEMU 8.2.2 hanging at its start on hrev60072+4859, x86_64 (two VM starts; then 1 hang in about
+## libposix_error_mapper: a program can hang while it starts (found 2026-12-31, cause proven, fix started)
+Owner HP iLO session, branch error-mapper-dlsym-deadlock (Coldfirex fork). Seen as QEMU 8.2.2 hanging at its start on hrev60072+4859, x86_64 (two VM starts; then 1 hang in about
 3,700 starts of `qemu-system-x86_64 -machine none -accel tcg`, no NVMM). Stacks of the hung process:
 - Main thread: in runtime_loader init_dependencies() (holds the loader's recursive lock), QEMU constructor rcu_init_complete()
   -> rcu_register_thread() -> the static wrapper pthread_mutex_lock() -> __cxa_guard_acquire(), waits for the second thread.
