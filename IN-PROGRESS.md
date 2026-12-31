@@ -1082,7 +1082,7 @@ timer send it. Same code in Haiku and air/OS. RenkuOS #124 (rainygirl) proposed 
 same day, no comments. Fix: src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp only.
 
 ## Pulse: empty CPU bars and audit fixes (user request, 2026-12-31)
-Owner pulse-audit (session "Audit - Pulse"), RenkuOS branch pulse-audit-fixes, draft PR #2666. Scope: bars stay empty below 5 % load;
+Owner pulse-audit (session "Audit - Pulse"), RenkuOS branch pulse-audit-fixes, PR #2666. Scope: bars stay empty below 5 % load;
 --deskbar does not add the Deskbar item; Deskbar mode leaves the window open and reopens it later; "About" from the
 Deskbar item also opens the main window; processor picture cut off with 2 CPUs; Deskbar item overwrites newer settings;
 unset values when settings or CPU data cannot be read.
@@ -1090,7 +1090,7 @@ Not in scope: window flags (#1770), scaling (#1242, draft, same files).
 Checked and not a bug: settings window use after free on quit (the app waits for the window's lock first).
 Tested before/after on x86_64 and x86_gcc2h (final version), the laptop and VirtualBox (first version) 2026-12-31.
 Two reviews found that starting Pulse did nothing while only About or the settings of the item were open, and that a
-running Pulse overwrote the mode chosen in the item; both reproduced and fixed. Waiting for CI, then ready for review.
+running Pulse overwrote the mode chosen in the item; both reproduced and fixed. CI passed, ready for review since 2026-12-31.
 
 ## Time preferences: clock set wrong by Revert, Feb 29 and the minute hand (user request, 2026-12-31)
 CLAIMED 2026-12-31 by "Audit - Time Preferences", RenkuOS branch time-prefs-clock-fixes (first of three small PRs).
