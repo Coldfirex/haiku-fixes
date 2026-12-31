@@ -24,7 +24,7 @@ Revert the commit. Nothing on the disk depends on it.
 
 ## How this was tested
 
-Change class: high-risk path (file system, write path). It needs two approvals, a run on real hardware and a stress run. It was tested in VMs and on a laptop, on file system images. The stress run on the laptop had wrong files, see below.
+Change class: high-risk path (file system, write path). It needs two approvals, a run on real hardware and a stress run. It was tested in VMs and on a laptop, on file system images. The stress run on the laptop, which was without #2402, had wrong files, see below.
 
 The tested build had this change and 15 other ext2 fixes in it, on `main` (7be645aa65). This change was not tested alone. The checksums of the loaded files were compared with the build before each run.
 
@@ -39,6 +39,18 @@ The tested build had this change and 15 other ext2 fixes in it, on `main` (7be64
 
 Laptop (x86_64, real hardware, 2026-12-30): both #2344 and #2347 on `main` (fd9e626584), together with other ext2 fixes that are not submitted yet. The checksums of the loaded files were compared with the build. Files were shortened to a size inside a hole and to the end of a block in a hole, and data was appended after it; the files were right after the next mount (these are part of 15 checks of files with holes, all right). The cases of the table were not repeated there. `e2fsck` found no errors on the images of these tests.
 
-Stress run on the same laptop, with ext3 and ext4 images: `stress-ng` with the `dir`, `rename`, `metamix` and `hdd` tests, no panic. 41 checks were right and 5 were wrong: after `hdd` and `metamix`, new files had other contents after the next mount. The same happens in this test without #2402, which was not in this build, and did not happen in an earlier laptop run with it. That is the likely cause; the files themselves were not examined. `e2fsck` found unconnected directories on the two stress images, which #2394 is about. In the `dir` rounds, `mkdir()` failed with "Invalid Argument"; they are not counted above. That is a separate bug, its fix is not submitted yet. The stress run has to be repeated with #2402 and #2394.
+Stress run on the same laptop, with ext3 and ext4 images: `stress-ng` with the `dir`, `rename`, `metamix` and `hdd` tests, no panic. 41 checks were right and 5 were wrong: after `hdd` and `metamix`, new files had other contents after the next mount. The same happens in this test without #2402, which was not in this build, and did not happen in an earlier laptop run with it. That is the likely cause; the files themselves were not examined. `e2fsck` found unconnected directories on the two stress images, which #2394 is about. In the `dir` rounds, `mkdir()` failed with "Invalid Argument"; they are not counted above. That is a separate bug, its fix is not submitted yet.
+
+The stress run was repeated on x86_64 and x86_gcc2h VMs with and without #2402 and #2394 (2026-12-30, `main` 710fed69985). Both builds had #2344, #2347 and other ext2 fixes that are not submitted yet, so this does not show what this change does alone. The checksums of the loaded files were compared with the build before each run. No run in the table had a panic.
+
+| | without #2402 and #2394 | with #2402 and #2394 |
+|---|---|---|
+| x86_64 | 42 checks right, 4 wrong, 3 not counted | 47 right, 0 wrong, 2 not counted |
+| x86_gcc2h | 43 right, 3 wrong, 3 not counted | 47 right, 0 wrong, 2 not counted |
+| `e2fsck` on the ext3 and the ext4 image | unconnected directories on both, on each system | no errors, on each system |
+
+All wrong checks were new files after `hdd` or `metamix`, as on the laptop. The checks that are not counted are `dir` rounds in which `mkdir()` or creating the new files failed. The tests of files with holes, mappings and fragmented files passed on both systems with #2402 and #2394 (33 of 33 checks each).
+
+Still open: the stress run on the laptop with #2402 and #2394.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
