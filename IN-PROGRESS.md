@@ -1003,7 +1003,10 @@ interface stayed in the list, and after three others the VM had no network at al
 once with the stock one. What followed the last two was not checked. A changed net_server then did 30 of 30 rounds without it. In at least one bad
 round a bulk pipe still had a transfer queued (`cancel queued transfers (1)` instead of `(0)`).
 Cause not known. Idea to check, by reading only: `ECMDevice::Read()` checks fRemoved and then queues a transfer, which can happen after Removed() has
-cancelled the pipe. Not tried with #2393, which changes this driver. usb-nic will compare stock and #2393 after the USB-C work.
+cancelled the pipe.
+**Compared 2026-12-31 (usb-nic), x86_gcc2:** stock went wrong in 14 of 249 rounds where the adapter came up (9 times all networking stopped answering, already
+while the adapter was still plugged in; 5 times the interface stayed), #2393 in 0 of 209. So #2393 should take care of this; the cause is still not traced.
+Separate and on both builds: after about 48 rounds in one boot the adapter no longer comes up (not looked into). submitted/usb-ecm-link-state/evidence/unplug-32bit.txt
 
 ## BFS: an attribute opened for writing without O_CREAT loses its type (claimed 2026-12-30 by perf-scaling, started, branch bfs-attr-open-type)
 Attribute::Open() never sets the type in the cookie, the first write stores garbage as the type. Details: bfs-attr-open-type/STATUS.md.

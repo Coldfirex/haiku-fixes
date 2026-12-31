@@ -80,6 +80,7 @@ EHCI and 2.5 Gbit/s can't be tested here at the moment.
 - VM, x86_64 and x86_gcc2h: full run and forced recoveries passed.
 - Laptop, USB-A, four runs: sends 936-942, receives 818-848 Mbit/s. No refused commands, no halted endpoints.
 - Checksums, unplugging and USB-C were not repeated on the laptop.
+- VM, x86_gcc2, idle adapter plugged in and unplugged: stock went wrong in 14 of 249 rounds, this version in 0 of 209. evidence/unplug-32bit.txt
 
 ## Separate, not in this PR, not claimed
 
