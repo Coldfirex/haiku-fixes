@@ -1,6 +1,6 @@
 # Network preferences: hostname panel
 
-PR: https://github.com/RenkuOS/Source/pull/2561 (opened ready for review 2026-12-30), branch network-prefs-hostname, head 1efdc5aa9f, base 48171a5997, owner "Network preferences audit" session.
+PR: https://github.com/RenkuOS/Source/pull/2561 (opened ready for review 2026-12-30), branch network-prefs-hostname, head 1efdc5aa9f, base 48171a5997, owner "Network preferences audit" session. MERGED 2026-12-31 (1c39f8dd).
 
 Split out of #2529 as DruSatori asked in the review there. The first version (d7368aaaf8) was the same code as in 2d8d5c3811, without the guard in the destructor, which stayed in #2529.
 

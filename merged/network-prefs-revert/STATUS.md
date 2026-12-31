@@ -1,6 +1,6 @@
 # Network preferences: services panels
 
-PR: https://github.com/RenkuOS/Source/pull/2529 (opened ready for review 2026-12-30), branch network-prefs-revert, head 6a1edf490b (two commits), base 71602b966f, owner "Network preferences audit" session.
+PR: https://github.com/RenkuOS/Source/pull/2529 (opened ready for review 2026-12-30), branch network-prefs-revert, head 6a1edf490b (two commits), base 71602b966f, owner "Network preferences audit" session. MERGED 2026-12-31 (72fde7bc).
 
 ## Checked for duplicates (2026-12-30)
 
