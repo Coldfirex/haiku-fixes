@@ -63,3 +63,8 @@ Separate bug seen by that review, by reading only, not reproduced, not part of t
 first FAT sector as pm_fatblk / pm_BytesPerSec, but pm_fatblk is a block number, not a byte offset. The flushed range
 starts near sector 0 and misses the last sectors of the last FAT copy (as many as there are reserved sectors). Should
 be BLOCK_TO_SECTOR(). Duplicate check and test still to do.
+
+## 2026-12-31: test changed
+growrace alone cannot judge this fix: it also cuts files, and main does not finish it for other reasons. The test for
+this fix is now syncrace (tests/syncrace.c): 6 programs only write and fsync the same 4 files. Same three steps: main
+must hang with the lock state above, main + fix must finish 900 s, #2434 + fix must finish the full #2434 test.
