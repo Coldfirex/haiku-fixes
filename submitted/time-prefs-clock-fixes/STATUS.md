@@ -1,6 +1,6 @@
 # Time: clock set wrong by Revert, February 29 and the minute hand
 
-PR: https://github.com/RenkuOS/Source/pull/2667 (draft since 2026-12-31, ready once CI has passed), branch time-prefs-clock-fixes, head d349254a5b, three commits on main a9d43d758f. Owner "Audit - Time Preferences".
+PR: https://github.com/RenkuOS/Source/pull/2667 (ready for review since 2026-12-31, all CI checks passed), branch time-prefs-clock-fixes, head d349254a5b, three commits on main a9d43d758f. Owner "Audit - Time Preferences".
 
 ## Checked for duplicates (2026-12-31)
 
@@ -14,7 +14,7 @@ No RenkuOS PR or issue, open or closed. haiku/haiku and AirOS don't have these f
 
 ## Open
 
-- CI, then mark it ready.
+- Reviews.
 - Not tested: arm64, riscv64.
 - By reading only: dragging the hour hand to exactly 12 may give hour 24 (older than this change, unlikely with whole pixels).
 - Next, separate PRs: the Time zone tab, then network time.

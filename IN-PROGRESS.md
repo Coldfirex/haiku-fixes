@@ -1084,7 +1084,7 @@ Tested before/after on x86_64, x86_gcc2h, the laptop and VirtualBox 2026-12-31; 
 
 ## Time preferences: clock set wrong by Revert, Feb 29 and the minute hand (user request, 2026-12-31)
 CLAIMED 2026-12-31 by "Audit - Time Preferences", RenkuOS branch time-prefs-clock-fixes (first of three small PRs).
-PR #2667, tested and reviewed, draft until CI has passed: submitted/time-prefs-clock-fixes/STATUS.md.
+PR #2667, ready for review since 2026-12-31: submitted/time-prefs-clock-fixes/STATUS.md.
 Reproduced on stock hrev60072+4859, x86_64: Revert after a GMT/local or zone change leaves the clock off by the zone
 offset (or the difference of the two), and Revert of anything resets the clock to launch time + uptime. Also on 32-bit:
 changing the year on Feb 29 sets 1970, dragging the minute hand to just left of 12 adds an hour (23:30 becomes 00:00 of
