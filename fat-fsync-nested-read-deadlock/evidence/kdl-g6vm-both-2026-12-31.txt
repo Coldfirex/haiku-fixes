@@ -1,0 +1,498 @@
+Two G6 VMs (build 4859 + #2434's FAT files), 2026-12-31: growrace (6 programs write, resize and fsync the same 4 files) stuck within seconds
+=== x86_64: the lock
+
+kdebug> 
+## rwlock 0xffffffff986b3c28
+rwlock 0xffffffff986b3c28
+rw lock 0xffffffff986b3c28:
+  name:            fat vnode
+  holder:          -1
+  count:           0x10007
+  active readers   1
+  pending readers  0
+  owner count:     0x0
+  flags:           0x0
+  waiting threads: 516/w 518/r 435/r 519/r 513/r 521/r 515/r
+kdebug> 
+=== x86_64: stacks
+
+kdebug> 
+## threads 511
+threads 511
+thread                 id  state     wait for  object              cpu pri  stack              team  name
+0xffffffff991edb00    511  waiting   cvar:team 0xffffffff98ec5b50    -  10  0xffffffff85d33000  511  growrace
+kdebug> 
+## bt 511
+bt 511
+stack trace for thread 511 "growrace"
+    kernel stack: 0xffffffff85d33000 to 0xffffffff85d38000
+      user stack: 0x00007f838d953000 to 0x00007f8391953000
+frame                       caller             <image>:function + offset
+ 0 ffffffff85d37d70 (+ 144) ffffffff800ad45d   <kernel_x86_64> reschedule(int) + 0x69d
+ 1 ffffffff85d37da0 (+  48) ffffffff80096636   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff85d37e00 (+  96) ffffffff800610b9   <kernel_x86_64> ConditionVariableEntry::Wait(unsigned int, long) + 0xc9
+ 3 ffffffff85d37f20 (+ 288) ffffffff8008e3ff   <kernel_x86_64> _user_wait_for_child + 0x67f
+ 4 ffffffff85d37f30 (+  16) ffffffff8017a8f8   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff85d37f30 (end = 0xffffffff85d37ff8)
+ rax 0x2d                  rbx 0x2                   rcx 0x172068c8b0c
+ rdx 0x7f8391951e70        rsi 0x8                   rdi 0x206
+ rbp 0x7f8391951ed0         r8 0x20                   r9 0x5d51ed78c0
+ r10 0x0                   r11 0x202                 r12 0x0
+ r13 0x7f8391951fbc        r14 0x206                 r15 0x2
+ rip 0x172068c8b0c         rsp 0x7f8391951e68     rflags 0x202
+ vector: 0x63, error code: 0x0
+ 5 00007f8391951ed0 (+   0) 00000172068c8b0c   </boot/system/lib/libroot.so> _kern_wait_for_child + 0x0c
+ 6 00007f8391952240 (+ 880) 00000056d9382cd3   </boot/home/at/growrace> main + 0x153
+ 7 00007f8391952270 (+  48) 00000056d93836ee   </boot/home/at/growrace> _start + 0x3e
+ 8 00007f83919522a0 (+  48) 0000005e5ae56f25   </boot/system/runtime_loader> runtime_loader + 0x115
+ 9 0000000000000000 (+   0) 00007fffffdf2258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## bt 513
+bt 513
+stack trace for thread 513 "growrace"
+    kernel stack: 0xffffffff85d1f000 to 0xffffffff85d24000
+      user stack: 0x00007f838d953000 to 0x00007f8391953000
+frame                       caller             <image>:function + offset
+ 0 ffffffff85d23a40 (+ 144) ffffffff800ad45d   <kernel_x86_64> reschedule(int) + 0x69d
+ 1 ffffffff85d23a70 (+  48) ffffffff80096636   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff85d23ad0 (+  96) ffffffff800a6aa6   <kernel_x86_64> rw_lock_wait(rw_lock*, bool, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&) + 0x86
+ 3 ffffffff85d23b10 (+  64) ffffffff800a72fa   <kernel_x86_64> _rw_lock_read_lock + 0x7a
+ 4 ffffffff85d23b90 (+ 128) ffffffff85d582ef   </boot/system/add-ons/kernel/file_systems/fat> dosfs_open(fs_volume*, fs_vnode*, int, void**) + 0x51f
+ 5 ffffffff85d23bd0 (+  64) ffffffff80119f6f   <kernel_x86_64> open_vnode[clone .part.0] (vnode*, int, bool) + 0x3f
+ 6 ffffffff85d23d70 (+ 416) ffffffff801209e3   <kernel_x86_64> file_create_vnode(vnode*, char const*, int, int, bool) + 0x4e3
+ 7 ffffffff85d23ec0 (+ 336) ffffffff80123fe2   <kernel_x86_64> file_create(int, char*, int, int, bool) + 0x62
+ 8 ffffffff85d23f20 (+  96) ffffffff8012aab4   <kernel_x86_64> _user_open + 0xe4
+ 9 ffffffff85d23f30 (+  16) ffffffff8017a8f8   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff85d23f30 (end = 0xffffffff85d23ff8)
+ rax 0x72                  rbx 0x383cc               rcx 0x172068c8f5c
+ rdx 0x202                 rsi 0x7f8391951d10        rdi 0xffffff9c
+ rbp 0x7f8391951cf0         r8 0x7f8391951658         r9 0x2
+ r10 0x1a4                 r11 0x202                 r12 0x6
+ r13 0x1606b4e             r14 0x3                   r15 0x41
+ rip 0x172068c8f5c         rsp 0x7f8391951c88     rflags 0x202
+ vector: 0x63, error code: 0x0
+10 00007f8391951cf0 (+   0) 00000172068c8f5c   </boot/system/lib/libroot.so> _kern_open + 0x0c
+11 00007f8391951ed0 (+ 480) 00000056d938383b   </boot/home/at/growrace> _start (nearest) + 0x18b
+12 00007f8391952240 (+ 880) 00000056d93835cc   </boot/home/at/growrace> main (nearest) + 0xa4c
+13 00007f8391952270 (+  48) 00000056d93836ee   </boot/home/at/growrace> _start + 0x3e
+14 00007f83919522a0 (+  48) 0000005e5ae56f25   </boot/system/runtime_loader> runtime_loader + 0x115
+15 0000000000000000 (+   0) 00007fffffdf2258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## bt 515
+bt 515
+stack trace for thread 515 "growrace"
+    kernel stack: 0xffffffff85d3d000 to 0xffffffff85d42000
+      user stack: 0x00007f838d953000 to 0x00007f8391953000
+frame                       caller             <image>:function + offset
+ 0 ffffffff85d41a40 (+ 144) ffffffff800ad45d   <kernel_x86_64> reschedule(int) + 0x69d
+ 1 ffffffff85d41a70 (+  48) ffffffff80096636   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff85d41ad0 (+  96) ffffffff800a6aa6   <kernel_x86_64> rw_lock_wait(rw_lock*, bool, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&) + 0x86
+ 3 ffffffff85d41b10 (+  64) ffffffff800a72fa   <kernel_x86_64> _rw_lock_read_lock + 0x7a
+ 4 ffffffff85d41b90 (+ 128) ffffffff85d582ef   </boot/system/add-ons/kernel/file_systems/fat> dosfs_open(fs_volume*, fs_vnode*, int, void**) + 0x51f
+ 5 ffffffff85d41bd0 (+  64) ffffffff80119f6f   <kernel_x86_64> open_vnode[clone .part.0] (vnode*, int, bool) + 0x3f
+ 6 ffffffff85d41d70 (+ 416) ffffffff801209e3   <kernel_x86_64> file_create_vnode(vnode*, char const*, int, int, bool) + 0x4e3
+ 7 ffffffff85d41ec0 (+ 336) ffffffff80123fe2   <kernel_x86_64> file_create(int, char*, int, int, bool) + 0x62
+ 8 ffffffff85d41f20 (+  96) ffffffff8012aab4   <kernel_x86_64> _user_open + 0xe4
+ 9 ffffffff85d41f30 (+  16) ffffffff8017a8f8   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff85d41f30 (end = 0xffffffff85d41ff8)
+ rax 0x72                  rbx 0x1660c               rcx 0x172068c8f5c
+ rdx 0x202                 rsi 0x7f8391951d10        rdi 0xffffff9c
+ rbp 0x7f8391951cf0         r8 0x7f8391951658         r9 0x2
+ r10 0x1a4                 r11 0x202                 r12 0x6
+ r13 0x2274e80             r14 0x3                   r15 0x4e
+ rip 0x172068c8f5c         rsp 0x7f8391951c88     rflags 0x202
+ vector: 0x63, error code: 0x0
+10 00007f8391951cf0 (+   0) 00000172068c8f5c   </boot/system/lib/libroot.so> _kern_open + 0x0c
+11 00007f8391951ed0 (+ 480) 00000056d938383b   </boot/home/at/growrace> _start (nearest) + 0x18b
+12 00007f8391952240 (+ 880) 00000056d93835cc   </boot/home/at/growrace> main (nearest) + 0xa4c
+13 00007f8391952270 (+  48) 00000056d93836ee   </boot/home/at/growrace> _start + 0x3e
+14 00007f83919522a0 (+  48) 0000005e5ae56f25   </boot/system/runtime_loader> runtime_loader + 0x115
+15 0000000000000000 (+   0) 00007fffffdf2258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## bt 516
+bt 516
+stack trace for thread 516 "growrace"
+    kernel stack: 0xffffffff85d38000 to 0xffffffff85d3d000
+      user stack: 0x00007f838d953000 to 0x00007f8391953000
+frame                       caller             <image>:function + offset
+ 0 ffffffff85d3cd60 (+ 144) ffffffff800ad45d   <kernel_x86_64> reschedule(int) + 0x69d
+ 1 ffffffff85d3cd90 (+  48) ffffffff80096636   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff85d3cdf0 (+  96) ffffffff800a6aa6   <kernel_x86_64> rw_lock_wait(rw_lock*, bool, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&) + 0x86
+ 3 ffffffff85d3ce30 (+  64) ffffffff800a77a8   <kernel_x86_64> rw_lock_write_lock + 0x88
+ 4 ffffffff85d3cec0 (+ 144) ffffffff85d54b3d   </boot/system/add-ons/kernel/file_systems/fat> dosfs_write(fs_volume*, fs_vnode*, void*, long, void const*, unsigned long*) + 0x13d
+ 5 ffffffff85d3cf20 (+  96) ffffffff80109279   <kernel_x86_64> common_user_io(int, long, void*, unsigned long, bool) + 0x2e9
+ 6 ffffffff85d3cf30 (+  16) ffffffff8017a8f8   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff85d3cf30 (end = 0xffffffff85d3cff8)
+ rax 0x97                  rbx 0x232e3               rcx 0x172068c91ac
+ rdx 0x56d9384e40          rsi 0x1591d3              rdi 0x3
+ rbp 0x7f8391951cf0         r8 0x7f8391951658         r9 0x2
+ r10 0x232e3               r11 0x202                 r12 0x6
+ r13 0x1591d3              r14 0x3                   r15 0x1d
+ rip 0x172068c91ac         rsp 0x7f8391951cd8     rflags 0x202
+ vector: 0x63, error code: 0x0
+ 7 00007f8391951cf0 (+   0) 00000172068c91ac   </boot/system/lib/libroot.so> _kern_write + 0x0c
+ 8 00007f8391951ed0 (+ 480) 00000056d9383817   </boot/home/at/growrace> _start (nearest) + 0x167
+ 9 00007f8391952240 (+ 880) 00000056d93835cc   </boot/home/at/growrace> main (nearest) + 0xa4c
+10 00007f8391952270 (+  48) 00000056d93836ee   </boot/home/at/growrace> _start + 0x3e
+11 00007f83919522a0 (+  48) 0000005e5ae56f25   </boot/system/runtime_loader> runtime_loader + 0x115
+12 0000000000000000 (+   0) 00007fffffdf2258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## bt 518
+bt 518
+stack trace for thread 518 "growrace"
+    kernel stack: 0xffffffff85d10000 to 0xffffffff85d15000
+      user stack: 0x00007f838d953000 to 0x00007f8391953000
+frame                       caller             <image>:function + offset
+ 0 ffffffff85d14810 (+ 144) ffffffff800ad45d   <kernel_x86_64> reschedule(int) + 0x69d
+ 1 ffffffff85d14840 (+  48) ffffffff80096636   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff85d148a0 (+  96) ffffffff800a6aa6   <kernel_x86_64> rw_lock_wait(rw_lock*, bool, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&) + 0x86
+ 3 ffffffff85d148e0 (+  64) ffffffff800a72fa   <kernel_x86_64> _rw_lock_read_lock + 0x7a
+ 4 ffffffff85d14930 (+  80) ffffffff85d525a1   </boot/system/add-ons/kernel/file_systems/fat> dosfs_io(fs_volume*, fs_vnode*, void*, IORequest*) + 0xe1
+ 5 ffffffff85d14980 (+  80) ffffffff8012d8a6   <kernel_x86_64> vfs_vnode_io + 0x36
+ 6 ffffffff85d14af0 (+ 368) ffffffff8012e4f6   <kernel_x86_64> vfs_write_pages + 0xa6
+ 7 ffffffff85d14b10 (+  32) ffffffff8005ff74   <kernel_x86_64> VMVnodeCache::Write(long, generic_io_vec const*, unsigned long, unsigned int, unsigned long*) + 0x24
+ 8 ffffffff85d14b40 (+  48) ffffffff801638cf   <kernel_x86_64> PageWriteTransfer::Schedule(unsigned int) + 0x5f
+ 9 ffffffff85d14e60 (+ 800) ffffffff80164436   <kernel_x86_64> vm_page_write_modified_page_range + 0x4f6
+10 ffffffff85d14e90 (+  48) ffffffff80171150   <kernel_x86_64> VMCache::WriteModified() + 0x30
+11 ffffffff85d14ef0 (+  96) ffffffff85d53507   </boot/system/add-ons/kernel/file_systems/fat> _dosfs_fsync(vnode*) + 0x67
+12 ffffffff85d14f20 (+  48) ffffffff8011822f   <kernel_x86_64> common_sync(int, bool, bool) + 0x3f
+13 ffffffff85d14f30 (+  16) ffffffff8017a8f8   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff85d14f30 (end = 0xffffffff85d14ff8)
+ rax 0x77                  rbx 0x33593               rcx 0x172068c8fac
+ rdx 0x172069a71c0         rsi 0x0                   rdi 0x3
+ rbp 0x7f8391951cf0         r8 0x7f8391951658         r9 0x2
+ r10 0x172068c8f5c         r11 0x202                 r12 0x6b367f1a
+ r13 0x2ebd31f             r14 0x3                   r15 0x63
+ rip 0x172068c8fac         rsp 0x7f8391951cd8     rflags 0x202
+ vector: 0x63, error code: 0x0
+14 00007f8391951cf0 (+   0) 00000172068c8fac   </boot/system/lib/libroot.so> _kern_fsync + 0x0c
+15 00007f8391951ed0 (+ 480) 00000056d93838a7   </boot/home/at/growrace> _start (nearest) + 0x1f7
+16 00007f8391952240 (+ 880) 00000056d93835b8   </boot/home/at/growrace> main + 0xa38
+17 00007f8391952270 (+  48) 00000056d93836ee   </boot/home/at/growrace> _start + 0x3e
+18 00007f83919522a0 (+  48) 0000005e5ae56f25   </boot/system/runtime_loader> runtime_loader + 0x115
+19 0000000000000000 (+   0) 00007fffffdf2258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## bt 519
+bt 519
+stack trace for thread 519 "growrace"
+    kernel stack: 0xffffffff8151a000 to 0xffffffff8151f000
+      user stack: 0x00007f838d953000 to 0x00007f8391953000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8151ea40 (+ 144) ffffffff800ad45d   <kernel_x86_64> reschedule(int) + 0x69d
+ 1 ffffffff8151ea70 (+  48) ffffffff80096636   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff8151ead0 (+  96) ffffffff800a6aa6   <kernel_x86_64> rw_lock_wait(rw_lock*, bool, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&) + 0x86
+ 3 ffffffff8151eb10 (+  64) ffffffff800a72fa   <kernel_x86_64> _rw_lock_read_lock + 0x7a
+ 4 ffffffff8151eb90 (+ 128) ffffffff85d582ef   </boot/system/add-ons/kernel/file_systems/fat> dosfs_open(fs_volume*, fs_vnode*, int, void**) + 0x51f
+ 5 ffffffff8151ebd0 (+  64) ffffffff80119f6f   <kernel_x86_64> open_vnode[clone .part.0] (vnode*, int, bool) + 0x3f
+ 6 ffffffff8151ed70 (+ 416) ffffffff801209e3   <kernel_x86_64> file_create_vnode(vnode*, char const*, int, int, bool) + 0x4e3
+ 7 ffffffff8151eec0 (+ 336) ffffffff80123fe2   <kernel_x86_64> file_create(int, char*, int, int, bool) + 0x62
+ 8 ffffffff8151ef20 (+  96) ffffffff8012aab4   <kernel_x86_64> _user_open + 0xe4
+ 9 ffffffff8151ef30 (+  16) ffffffff8017a8f8   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff8151ef30 (end = 0xffffffff8151eff8)
+ rax 0x72                  rbx 0x19eca               rcx 0x172068c8f5c
+ rdx 0x202                 rsi 0x7f8391951d10        rdi 0xffffff9c
+ rbp 0x7f8391951cf0         r8 0x7f8391951658         r9 0x2
+ r10 0x1a4                 r11 0x202                 r12 0x6b367f1a
+ r13 0x2ea1b73             r14 0x3                   r15 0x31
+ rip 0x172068c8f5c         rsp 0x7f8391951c88     rflags 0x202
+ vector: 0x63, error code: 0x0
+10 00007f8391951cf0 (+   0) 00000172068c8f5c   </boot/system/lib/libroot.so> _kern_open + 0x0c
+11 00007f8391951ed0 (+ 480) 00000056d938383b   </boot/home/at/growrace> _start (nearest) + 0x18b
+12 00007f8391952240 (+ 880) 00000056d93835b8   </boot/home/at/growrace> main + 0xa38
+13 00007f8391952270 (+  48) 00000056d93836ee   </boot/home/at/growrace> _start + 0x3e
+14 00007f83919522a0 (+  48) 0000005e5ae56f25   </boot/system/runtime_loader> runtime_loader + 0x115
+15 0000000000000000 (+   0) 00007fffffdf2258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## bt 521
+bt 521
+stack trace for thread 521 "growrace"
+    kernel stack: 0xffffffff81524000 to 0xffffffff81529000
+      user stack: 0x00007f838d953000 to 0x00007f8391953000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81528a40 (+ 144) ffffffff800ad45d   <kernel_x86_64> reschedule(int) + 0x69d
+ 1 ffffffff81528a70 (+  48) ffffffff80096636   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff81528ad0 (+  96) ffffffff800a6aa6   <kernel_x86_64> rw_lock_wait(rw_lock*, bool, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&) + 0x86
+ 3 ffffffff81528b10 (+  64) ffffffff800a72fa   <kernel_x86_64> _rw_lock_read_lock + 0x7a
+ 4 ffffffff81528b90 (+ 128) ffffffff85d582ef   </boot/system/add-ons/kernel/file_systems/fat> dosfs_open(fs_volume*, fs_vnode*, int, void**) + 0x51f
+ 5 ffffffff81528bd0 (+  64) ffffffff80119f6f   <kernel_x86_64> open_vnode[clone .part.0] (vnode*, int, bool) + 0x3f
+ 6 ffffffff81528d70 (+ 416) ffffffff801209e3   <kernel_x86_64> file_create_vnode(vnode*, char const*, int, int, bool) + 0x4e3
+ 7 ffffffff81528ec0 (+ 336) ffffffff80123fe2   <kernel_x86_64> file_create(int, char*, int, int, bool) + 0x62
+ 8 ffffffff81528f20 (+  96) ffffffff8012aab4   <kernel_x86_64> _user_open + 0xe4
+ 9 ffffffff81528f30 (+  16) ffffffff8017a8f8   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81528f30 (end = 0xffffffff81528ff8)
+ rax 0x72                  rbx 0x2b48f               rcx 0x172068c8f5c
+ rdx 0x202                 rsi 0x7f8391951d10        rdi 0xffffff9c
+ rbp 0x7f8391951cf0         r8 0x7f8391951658         r9 0x2
+ r10 0x1a4                 r11 0x202                 r12 0x6b367f1c
+ r13 0x1e5aee9             r14 0x3                   r15 0x5d
+ rip 0x172068c8f5c         rsp 0x7f8391951c88     rflags 0x202
+ vector: 0x63, error code: 0x0
+10 00007f8391951cf0 (+   0) 00000172068c8f5c   </boot/system/lib/libroot.so> _kern_open + 0x0c
+11 00007f8391951ed0 (+ 480) 00000056d938383b   </boot/home/at/growrace> _start (nearest) + 0x18b
+12 00007f8391952240 (+ 880) 00000056d93835b8   </boot/home/at/growrace> main + 0xa38
+13 00007f8391952270 (+  48) 00000056d93836ee   </boot/home/at/growrace> _start + 0x3e
+14 00007f83919522a0 (+  48) 0000005e5ae56f25   </boot/system/runtime_loader> runtime_loader + 0x115
+15 0000000000000000 (+   0) 00007fffffdf2258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+=== x86_gcc2: the locks
+
+kdebug> 
+## rwlock 0x828b0254
+rwlock 0x828b0254
+rw lock 0x828b0254:
+  name:            fat vnode
+  holder:          -1
+  count:           0x10004
+  active readers   1
+  pending readers  0
+  owner count:     0x0
+  flags:           0x0
+  waiting threads: 444/w 416/r 445/r 2326/r
+kdebug> 
+## rwlock 0x828b02cc
+rwlock 0x828b02cc
+rw lock 0x828b02cc:
+  name:            fat vnode size
+  holder:          -1
+  count:           0x20002
+  active readers   1
+  pending readers  0
+  owner count:     0x0
+  flags:           0x0
+  waiting threads: 440/w 439/w 443/r
+kdebug> 
+## cvar 0x8020e158
+cvar 0x8020e158
+condition variable 0x8020e158
+  object:  0x8020e0a0 (pguq)
+  threads: 442
+kdebug> 
+## threads
+threads
+thread         id  state     wait for  object      cpu pri  stack      team  name
+0x801ea640      1  running   -                       0   0  0x81001000    1  idle thread 1
+0x801eaaa0      2  running   -                       1   0  0x81946000    1  idle thread 2
+0x82bc0000      3  waiting   cvar:unde 0x801ea5d4    -  15  0x81105000    1  thread undertaker
+0x82bc0480      4  waiting   sem       9             -   5  0x81209000    1  kernel daemon
+0x82bc0900      5  waiting   sem       13            -   5  0x8194e000    1  resource resizer
+0x82bc0d80      6  waiting   sem       17            -  21  0x81c11000    1  acpi_task
+0x82bc1200      7  waiting   sem       21            -  21  0x8120d000    1  acpi_notify
+=== x86_gcc2: stacks
+
+kdebug> 
+## threads 438
+threads 438
+thread         id  state     wait for  object      cpu pri  stack      team  name
+0xdf5bcf40    438  waiting   cvar:team 0x8292c6bc    -  10  0x81766000  438  growrace
+kdebug> 
+## bt 438
+bt 438
+stack trace for thread 438 "growrace"
+    kernel stack: 0x81766000 to 0x8176a000
+      user stack: 0x7220e000 to 0x7620e000
+frame               caller     <image>:function + offset
+ 0 81769e4c (+  80) 8008dcf1   <kernel_x86> thread_block + 0x101
+ 1 81769e8c (+  64) 8005964d   <kernel_x86> ConditionVariableEntry<0x81769ed8>::Wait(uint32: 0x1 (1), int64: 0) + 0xcd
+ 2 81769f4c (+ 192) 80085c30   <kernel_x86> _user_wait_for_child + 0x650
+ 3 81769fa8 (+  92) 8016e415   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x81769fa8 (end = 0x8176a000)
+ eax 0x2d          ebx 0x95bbb4       ecx 0x7620d5dc  edx 0x7a82a114
+ esi 0x7620d8d8    edi 0x0            ebp 0x7620d628  esp 0x81769fdc
+ eip 0x7a82a114 eflags 0x202     user esp 0x7620d5dc
+ vector: 0x63, error code: 0x0
+ 4 7620d628 (+   0) 7a82a114   <commpage> commpage_syscall + 0x04
+ 5 7620d658 (+  48) 0092b21a   </boot/system/lib/libroot.so> waitpid + 0x26
+ 6 7620d918 (+ 704) 00c5ff58   </boot/home/at/growrace> main + 0x1c8
+ 7 7620d948 (+  48) 00c5fb33   </boot/home/at/growrace> _start + 0x5b
+ 8 7620d988 (+  64) 01a3c4dc   </boot/system/runtime_loader> runtime_loader + 0x134
+ 9 00000000 (+   0) 7a82a258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## threads 439
+threads 439
+thread         id  state     wait for  object      cpu pri  stack      team  name
+0xdf7f6c80    439  waiting   rwlock    0x828b02cc    -  10  0x8177a000  439  growrace
+kdebug> 
+## bt 439
+bt 439
+stack trace for thread 439 "growrace"
+    kernel stack: 0x8177a000 to 0x8177e000
+      user stack: 0x7220e000 to 0x7620e000
+frame               caller     <image>:function + offset
+ 0 8177dd8c (+  80) 8008dcf1   <kernel_x86> thread_block + 0x101
+ 1 8177ddbc (+  48) 8009e3d8   <kernel_x86> rw_lock_wait(rw_lock*: 0x8177ddf4, false, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: 0x8177df0c) + 0x78
+ 2 8177ddfc (+  64) 8009ef71   <kernel_x86> rw_lock_write_lock + 0x81
+ 3 8177de7c (+ 128) ddf7c19a   </boot/system/add-ons/kernel/file_systems/fat> dosfs_wstat(fs_volume*: 0xdfaa5db8, fs_vnode*: 0x82d2c138, stat const*: 0x8177dedc, uint32: 0x8 (8)) + 0x3ba
+ 4 8177de9c (+  32) 8010b353   <kernel_x86> common_write_stat(file_descriptor*: 0x82f86700, stat const*: 0x8177dedc, int32: 8) + 0x33
+ 5 8177df4c (+ 176) 8011fcf8   <kernel_x86> _user_write_stat + 0xe8
+ 6 8177dfa8 (+  92) 8016e415   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x8177dfa8 (end = 0x8177e000)
+ eax 0x9d          ebx 0x95bbb4       ecx 0x7620d3fc  edx 0x7a82a114
+ esi 0x41          edi 0x3            ebp 0x7620d488  esp 0x8177dfdc
+ eip 0x7a82a114 eflags 0x202     user esp 0x7620d3fc
+ vector: 0x63, error code: 0x0
+ 7 7620d488 (+   0) 7a82a114   <commpage> commpage_syscall + 0x04
+ 8 7620d668 (+ 480) 00c5fd6c   </boot/home/at/growrace> _start (nearest) + 0x294
+ 9 7620d918 (+ 688) 00c5fea1   </boot/home/at/growrace> main + 0x111
+10 7620d948 (+  48) 00c5fb33   </boot/home/at/growrace> _start + 0x5b
+11 7620d988 (+  64) 01a3c4dc   </boot/system/runtime_loader> runtime_loader + 0x134
+12 00000000 (+   0) 7a82a258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## threads 440
+threads 440
+thread         id  state     wait for  object      cpu pri  stack      team  name
+0xdf7f9080    440  waiting   rwlock    0x828b02cc    -  10  0x8111c000  440  growrace
+kdebug> 
+## bt 440
+bt 440
+stack trace for thread 440 "growrace"
+    kernel stack: 0x8111c000 to 0x81120000
+      user stack: 0x7220e000 to 0x7620e000
+frame               caller     <image>:function + offset
+ 0 8111fd8c (+  80) 8008dcf1   <kernel_x86> thread_block + 0x101
+ 1 8111fdbc (+  48) 8009e3d8   <kernel_x86> rw_lock_wait(rw_lock*: 0x8111fdf4, false, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: 0x8111ff0c) + 0x78
+ 2 8111fdfc (+  64) 8009ef71   <kernel_x86> rw_lock_write_lock + 0x81
+ 3 8111fe7c (+ 128) ddf7c19a   </boot/system/add-ons/kernel/file_systems/fat> dosfs_wstat(fs_volume*: 0xdfaa5db8, fs_vnode*: 0x82d2c138, stat const*: 0x8111fedc, uint32: 0x8 (8)) + 0x3ba
+ 4 8111fe9c (+  32) 8010b353   <kernel_x86> common_write_stat(file_descriptor*: 0xdf0ceaf8, stat const*: 0x8111fedc, int32: 8) + 0x33
+ 5 8111ff4c (+ 176) 8011fcf8   <kernel_x86> _user_write_stat + 0xe8
+ 6 8111ffa8 (+  92) 8016e415   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x8111ffa8 (end = 0x81120000)
+ eax 0x9d          ebx 0x95bbb4       ecx 0x7620d3fc  edx 0x7a82a114
+ esi 0x41          edi 0x3            ebp 0x7620d488  esp 0x8111ffdc
+ eip 0x7a82a114 eflags 0x202     user esp 0x7620d3fc
+ vector: 0x63, error code: 0x0
+ 7 7620d488 (+   0) 7a82a114   <commpage> commpage_syscall + 0x04
+ 8 7620d668 (+ 480) 00c5fd6c   </boot/home/at/growrace> _start (nearest) + 0x294
+ 9 7620d918 (+ 688) 00c5fea1   </boot/home/at/growrace> main + 0x111
+10 7620d948 (+  48) 00c5fb33   </boot/home/at/growrace> _start + 0x5b
+11 7620d988 (+  64) 01a3c4dc   </boot/system/runtime_loader> runtime_loader + 0x134
+12 00000000 (+   0) 7a82a258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## threads 442
+threads 442
+thread         id  state     wait for  object      cpu pri  stack      team  name
+0xdf7f8c00    442  waiting   cvar:pguq 0x8020e158    -  10  0x811d8000  442  growrace
+kdebug> 
+## bt 442
+bt 442
+stack trace for thread 442 "growrace"
+    kernel stack: 0x811d8000 to 0x811dc000
+      user stack: 0x7220e000 to 0x7620e000
+frame               caller     <image>:function + offset
+ 0 811dbc6c (+  80) 8008dcf1   <kernel_x86> thread_block + 0x101
+ 1 811dbcac (+  64) 8005964d   <kernel_x86> ConditionVariableEntry<0x811dbcf0>::Wait(uint32: 0x1 (1), int64: 0) + 0xcd
+ 2 811dbd1c (+ 112) 80156ae6   <kernel_x86> ModifiedPageQueue<0xdf5cbe80>::WaitIfOverQuota(int64: 19, int64: 0, uint32: 0x1 (1)) + 0xd6
+ 3 811dbddc (+ 192) 80055acd   <kernel_x86> do_cache_io(void*: 0x21cdc1d, void*: NULL, int64: -9142941283801229920, uint32: 0x1 (1), unsigned long*: NULL, false) + 0xadd
+ 4 811dbe4c (+ 112) 80055d31   <kernel_x86> cache_io(void*: 0x21cdc1d, void*: NULL, int64: -9142941283801229920, uint32: 0x1 (1), unsigned long*: 0x811dbf58, true) + 0x61
+ 5 811dbecc (+ 128) ddf78fd1   </boot/system/add-ons/kernel/file_systems/fat> dosfs_write(fs_volume*: 0xdfaa5db8, fs_vnode*: 0x82d2c0a8, void*: 0xdf4a6fc0, int64: 35445789, void const*: 0xc615a0, unsigned long*: 0x811dbf58) + 0x421
+ 6 811dbefc (+  48) 8010b229   <kernel_x86> file_write(file_descriptor*: 0xdf0cecb8, int64: 35445789, void const*: 0xc615a0, unsigned long*: 0x811dbf58) + 0x59
+ 7 811dbf4c (+  80) 800fe270   <kernel_x86> common_user_io(int32: 12981664, int64: 4295046493, void*: 0xc615a0, uint32: 0x1355d (79197), false) + 0x2c0
+ 8 811dbfa8 (+  92) 8016e415   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x811dbfa8 (end = 0x811dc000)
+ eax 0x97          ebx 0x95bbb4       ecx 0x7620d43c  edx 0x7a82a114
+ esi 0xc615a0      edi 0x3            ebp 0x7620d478  esp 0x811dbfdc
+ eip 0x7a82a114 eflags 0x202     user esp 0x7620d43c
+ vector: 0x63, error code: 0x0
+ 9 7620d478 (+   0) 7a82a114   <commpage> commpage_syscall + 0x04
+10 7620d668 (+ 496) 00c5fcef   </boot/home/at/growrace> _start (nearest) + 0x217
+11 7620d918 (+ 688) 00c5fea1   </boot/home/at/growrace> main + 0x111
+12 7620d948 (+  48) 00c5fb33   </boot/home/at/growrace> _start + 0x5b
+13 7620d988 (+  64) 01a3c4dc   </boot/system/runtime_loader> runtime_loader + 0x134
+14 00000000 (+   0) 7a82a258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## threads 443
+threads 443
+thread         id  state     wait for  object      cpu pri  stack      team  name
+0xdf5b2d40    443  waiting   rwlock    0x828b02cc    -  10  0x811e4000  443  growrace
+kdebug> 
+## bt 443
+bt 443
+stack trace for thread 443 "growrace"
+    kernel stack: 0x811e4000 to 0x811e8000
+      user stack: 0x7220e000 to 0x7620e000
+frame               caller     <image>:function + offset
+ 0 811e7dfc (+  80) 8008dcf1   <kernel_x86> thread_block + 0x101
+ 1 811e7e2c (+  48) 8009e3d8   <kernel_x86> rw_lock_wait(rw_lock*: 0xdfac71b8, false, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: 0x811e7eac) + 0x78
+ 2 811e7e5c (+  48) 8009eb33   <kernel_x86> _rw_lock_read_lock + 0x73
+ 3 811e7ecc (+ 112) ddf79234   </boot/system/add-ons/kernel/file_systems/fat> dosfs_write(fs_volume*: 0xdfaa5db8, fs_vnode*: 0x82d2c138, void*: 0xdfac7368, int64: 1413587, void const*: 0xc615a0, unsigned long*: 0x811e7f58) + 0x684
+ 4 811e7efc (+  48) 8010b229   <kernel_x86> file_write(file_descriptor*: 0xdf4b6278, int64: 1413587, void const*: 0xc615a0, unsigned long*: 0x811e7f58) + 0x59
+ 5 811e7f4c (+  80) 800fe270   <kernel_x86> common_user_io(int32: 12981664, int64: 4295111395, void*: 0xc615a0, uint32: 0x232e3 (144099), true) + 0x2c0
+ 6 811e7fa8 (+  92) 8016e415   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x811e7fa8 (end = 0x811e8000)
+ eax 0x97          ebx 0x95bbb4       ecx 0x7620d43c  edx 0x7a82a114
+ esi 0xc615a0      edi 0x3            ebp 0x7620d478  esp 0x811e7fdc
+ eip 0x7a82a114 eflags 0x202     user esp 0x7620d43c
+ vector: 0x63, error code: 0x0
+ 7 7620d478 (+   0) 7a82a114   <commpage> commpage_syscall + 0x04
+ 8 7620d668 (+ 496) 00c5fcef   </boot/home/at/growrace> _start (nearest) + 0x217
+ 9 7620d918 (+ 688) 00c5fea1   </boot/home/at/growrace> main + 0x111
+10 7620d948 (+  48) 00c5fb33   </boot/home/at/growrace> _start + 0x5b
+11 7620d988 (+  64) 01a3c4dc   </boot/system/runtime_loader> runtime_loader + 0x134
+12 00000000 (+   0) 7a82a258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## threads 444
+threads 444
+thread         id  state     wait for  object      cpu pri  stack      team  name
+0xdf7f4400    444  waiting   rwlock    0x828b0254    -  10  0x811d4000  444  growrace
+kdebug> 
+## bt 444
+bt 444
+stack trace for thread 444 "growrace"
+    kernel stack: 0x811d4000 to 0x811d8000
+      user stack: 0x7220e000 to 0x7620e000
+frame               caller     <image>:function + offset
+ 0 811d7dec (+  80) 8008dcf1   <kernel_x86> thread_block + 0x101
+ 1 811d7e1c (+  48) 8009e3d8   <kernel_x86> rw_lock_wait(rw_lock*: 0x828b02d4, true, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: 0x811d7e5c) + 0x78
+ 2 811d7e5c (+  64) 8009ef71   <kernel_x86> rw_lock_write_lock + 0x81
+ 3 811d7ecc (+ 112) ddf78cef   </boot/system/add-ons/kernel/file_systems/fat> dosfs_write(fs_volume*: 0xdfaa5db8, fs_vnode*: 0x82d2c138, void*: 0xdf4bfee8, int64: 21321356, void const*: 0xc615a0, unsigned long*: 0x811d7f58) + 0x13f
+ 4 811d7efc (+  48) 8010b229   <kernel_x86> file_write(file_descriptor*: 0xdf4b64e0, int64: 21321356, void const*: 0xc615a0, unsigned long*: 0x811d7f58) + 0x59
+ 5 811d7f4c (+  80) 800fe270   <kernel_x86> common_user_io(int32: 12981664, int64: 4295121898, void*: 0xc615a0, uint32: 0x25bea (154602), true) + 0x2c0
+ 6 811d7fa8 (+  92) 8016e415   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x811d7fa8 (end = 0x811d8000)
+ eax 0x97          ebx 0x95bbb4       ecx 0x7620d43c  edx 0x7a82a114
+ esi 0xc615a0      edi 0x3            ebp 0x7620d478  esp 0x811d7fdc
+ eip 0x7a82a114 eflags 0x202     user esp 0x7620d43c
+ vector: 0x63, error code: 0x0
+ 7 7620d478 (+   0) 7a82a114   <commpage> commpage_syscall + 0x04
+ 8 7620d668 (+ 496) 00c5fcef   </boot/home/at/growrace> _start (nearest) + 0x217
+ 9 7620d918 (+ 688) 00c5fea1   </boot/home/at/growrace> main + 0x111
+10 7620d948 (+  48) 00c5fb33   </boot/home/at/growrace> _start + 0x5b
+11 7620d988 (+  64) 01a3c4dc   </boot/system/runtime_loader> runtime_loader + 0x134
+12 00000000 (+   0) 7a82a258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## threads 445
+threads 445
+thread         id  state     wait for  object      cpu pri  stack      team  name
+0xdf7f7e80    445  waiting   rwlock    0x828b0254    -  10  0x811c0000  445  growrace
+kdebug> 
+## bt 445
+bt 445
+stack trace for thread 445 "growrace"
+    kernel stack: 0x811c0000 to 0x811c4000
+      user stack: 0x7220e000 to 0x7620e000
+frame               caller     <image>:function + offset
+ 0 811c394c (+  80) 8008dcf1   <kernel_x86> thread_block + 0x101
+ 1 811c397c (+  48) 8009e3d8   <kernel_x86> rw_lock_wait(rw_lock*: 0x811c3a50, false, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: 0x811c39fc) + 0x78
+ 2 811c39ac (+  48) 8009eb33   <kernel_x86> _rw_lock_read_lock + 0x73
+ 3 811c39ec (+  64) ddf76314   </boot/system/add-ons/kernel/file_systems/fat> dosfs_io(fs_volume*: 0xdfaa5db8, fs_vnode*: 0x82d2c138, void*: NULL, IORequest*: 0x811c3a50) + 0x114
+ 4 811c3a2c (+  64) 80120da6   <kernel_x86> vfs_vnode_io + 0x26
+ 5 811c3b1c (+ 240) 80121a8f   <kernel_x86> vfs_write_pages + 0x7f
+ 6 811c3b4c (+  48) 800584af   <kernel_x86> VMVnodeCache<0xdf84a2d8>::Write(int64: 4038656, generic_io_vec const*: 0x811c3c54, uint32: 0x1 (1), uint32: 0x1 (1), unsigned long long*: 0x811c3b8c) + 0x2f
+ 7 811c3bac (+  96) 80154fad   <kernel_x86> PageWriteTransfer<0x811c3c30>::Schedule(uint32: 0x0 (0)) + 0x8d
+ 8 811c3e6c (+ 704) 80156f06   <kernel_x86> vm_page_write_modified_page_range + 0x396
+ 9 811c3e8c (+  32) 801574a6   <kernel_x86> vm_page_write_modified_pages + 0x26
+10 811c3ebc (+  48) 80163806   <kernel_x86> VMCache<0xdf84a2d8>::WriteModified() + 0x26
+11 811c3f0c (+  80) ddf7745b   </boot/system/add-ons/kernel/file_systems/fat> _dosfs_fsync(vnode*: 0xdfaa5db8) + 0x6b
+12 811c3f4c (+  64) 8010cb3d   <kernel_x86> common_sync(int32: 3, false, true) + 0x3d
+13 811c3fa8 (+  92) 8016e415   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x811c3fa8 (end = 0x811c4000)
+ eax 0x77          ebx 0x95bbb4       ecx 0x7620d45c  edx 0x7a82a114
+ esi 0x63          edi 0x3            ebp 0x7620d488  esp 0x811c3fdc
+ eip 0x7a82a114 eflags 0x202     user esp 0x7620d45c
+ vector: 0x63, error code: 0x0
+14 7620d488 (+   0) 7a82a114   <commpage> commpage_syscall + 0x04
+15 7620d668 (+ 480) 00c5fd79   </boot/home/at/growrace> _start (nearest) + 0x2a1
+16 7620d918 (+ 688) 00c5ffc5   </boot/home/at/growrace> main + 0x235
+17 7620d948 (+  48) 00c5fb33   </boot/home/at/growrace> _start + 0x5b
+18 7620d988 (+  64) 01a3c4dc   </boot/system/runtime_loader> runtime_loader + 0x134
+19 00000000 (+   0) 7a82a258   <commpage> commpage_thread_exit + 0x00
+kdebug> 

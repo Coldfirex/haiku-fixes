@@ -1,6 +1,6 @@
 # fat: fsync deadlocks on a nested read lock of the node
 
-Status: fix written (branch fat-fsync-no-nested-read, 9e7cf15944 on main 76688df9fd); not built or tested yet.
+Status: UNPARKED 2026-12-31 by perf-scaling. Fix rebased (branch fat-fsync-no-nested-read, 5c42933d89 on main ecae931f92); tests running on two G6 VMs.
 
 ## Found
 2026-12-18 16:17, VM 109 (x86_gcc2, spinning disk), light FAT soak, control build (main 1bc93cc89c + #1615 +
@@ -45,3 +45,14 @@ Both runs hung in the filerace phase, rwlock dump of the node: "fat vnode", 1 ac
 No fsync hang, but every light-soak run ended early in the FAT double-free panic (base 3 min, fix 6 min, laptop
 about 2 min), so this is not yet evidence. Rerun with the double-free fix stacked. See
 ../submitted/block-cache-unused-write-assert/STATUS.md.
+
+## 2026-12-31: seen again on x86_64 and x86_gcc2, now with a quick test
+The retest of #2434 used a new test, growrace: 6 programs write, resize, truncate and fsync the same 4 files on a FAT32
+image and are killed at random. On both architectures everything on the volume stopped within seconds of the start, no
+panic. Evidence: evidence/kdl-g6vm-both-2026-12-31.txt.
+- x86_64: node lock with 1 active reader, waiting 516/w 518/r and five more readers. 518 is in fsync() ->
+  _dosfs_fsync() -> WriteModified() -> dosfs_io() -> read lock; 516 is dosfs_write() asking for the write lock.
+- x86_gcc2: same shape (444/w, 445/r = the fsync); a writer to another file waits for the page writer, which waits for
+  the same node lock.
+That build had #2434's FAT files; its change does not touch _dosfs_fsync() or dosfs_io(). Whether main alone hangs with
+growrace is the first step of the running test: main must hang, main + fix must pass, #2434 + fix must pass.

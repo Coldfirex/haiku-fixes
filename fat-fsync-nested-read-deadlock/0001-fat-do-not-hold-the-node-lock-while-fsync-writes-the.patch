@@ -1,35 +1,36 @@
-From 9e7cf159449e6519c758bc49ba77e79bdcc30f2c Mon Sep 17 00:00:00 2001
+From 5c42933d8940ff4db67764ac87fd8b878fca9438 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
-Date: Fri, 18 Dec 2026 17:11:31 -0600
+Date: Thu, 31 Dec 2026 11:40:28 -0600
 Subject: [PATCH] fat: do not hold the node lock while fsync writes the file
  cache
 
 _dosfs_fsync() read-locked the node and then wrote the file cache back
 with file_cache_sync(). Each write goes through dosfs_io(), which
-read-locks the node again. If another thread waits for the node's write
-lock in between (dosfs_wstat(), dosfs_unlink(), dosfs_rename(), ...),
-the second read lock waits behind it, and the writer waits for the
-first one: the fsync, the writer and the page writer for that node hang,
-and every lookup that needs the node blocks behind them. The kernel's
-rw_lock code warns about this case. Seen on x86_gcc2 with stress-ng
---filerace on a FAT volume: fsync() in rw_lock_wait() from dosfs_io(),
-two dosfs_wstat() calls waiting for the write lock.
+read-locks the node again. If another thread asks for the node's write
+lock in between (dosfs_write(), dosfs_wstat(), dosfs_unlink(), ...), the
+second read lock waits behind it, and the writer waits for the first
+one: the fsync, the writer and the page writer hang, and everything else
+that needs the node queues up behind them. The kernel's rw_lock code
+warns about this case.
+
+Seen with several programs that write, resize and fsync the same files
+on a FAT volume, and with stress-ng --filerace, on x86_64 and x86_gcc2.
 
 Write the file cache back before taking the lock; dosfs_io() locks the
 node for each write itself. The callers that hold the node lock hold the
 write lock, which they can read-lock again.
 
-Assisted-by: Claude Opus 5.5
+Assisted-by: Claude Opus 5.6
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
  .../kernel/file_systems/fat/kernel_interface.cpp     | 12 ++++++++----
  1 file changed, 8 insertions(+), 4 deletions(-)
 
 diff --git a/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp b/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp
-index 9407cd50cb..b5add3a6cc 100644
+index 385f62cb0f..0ea08981cb 100644
 --- a/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp
 +++ b/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp
-@@ -1308,16 +1308,20 @@ _dosfs_fsync(struct vnode* bsdNode)
+@@ -1344,16 +1344,20 @@ _dosfs_fsync(struct vnode* bsdNode)
  	msdosfsmount* fatVolume = reinterpret_cast<msdosfsmount*>(bsdVolume->mnt_data);
  	denode* fatNode = reinterpret_cast<denode*>(bsdNode->v_data);
  
@@ -37,9 +38,9 @@ index 9407cd50cb..b5add3a6cc 100644
 -
  	status_t status = B_OK;
  	if (bsdNode->v_cache != NULL) {
-+		// Not with the node lock held: dosfs_io() read-locks the node for each write. A second
-+		// read lock by the same thread waits behind a thread waiting for the write lock, which
-+		// waits for our first one. (A caller holding the write lock may read-lock it again.)
++		// Do not hold the node lock here: writing the pages read-locks the node
++		// (see dosfs_io() and dosfs_write_pages()). Read-locking it twice would
++		// deadlock when another thread asks for the write lock in between.
  		PRINT("fsync:  file_cache_sync\n");
  		status = file_cache_sync(bsdNode->v_cache);
 -	} else {
