@@ -1,5 +1,3 @@
-Draft: still being tested. A run with a USB stick on real hardware is missing.
-
 When memory runs out, the FAT driver can keep a regular file in memory without a file cache, and the kernel panics later.
 
 `file_cache_create()` and `file_map_create()` return NULL when there is no memory. `_dosfs_read_vnode()` and `dosfs_create()` stored the result without a check. The rest of the driver takes a node without a file cache for a directory, so when the low resource manager frees such a file, `_dosfs_fsync()` calls `sync_clusters()`, which panics (`ASSERT FAILED ... v_type == VDIR`). Opening such a file panics too, with a page fault at 0x0.
@@ -42,7 +40,7 @@ This was run on x86_64 and on 32-bit (x86_gcc2h). With this PR, 200 files were a
 - x86_64 VM, FAT16 volume, 6 programs that create, write, read back and remove files: 1 minute with normal memory, then 2 rounds of 10 minutes with 1 MB free at the lowest point. No hang and no wrong data. All 1860 files were correct before and after mounting again, and `fsck.fat` found nothing.
 - The same on a 32-bit VM with FAT32, 1 to 2 MB free at the lowest point: no hang and no wrong data, all 2234 files correct before and after mounting again, and `fsck.fat` found nothing.
 
-**Still missing:** the run on real hardware with a USB stick.
+**Real hardware, with #2056 in the build:** laptop (x86_64, 32 GB), 57.6 GB USB stick with FAT32. The same 6 programs ran for 5 minutes with normal memory, then 3 rounds of 10 minutes with 2 to 5 MB free at the lowest point. No panic, no hang and no wrong data, all 7077 files correct before and after mounting again, and `fsck.fat` found nothing. This run checks that nothing else broke; no file cache was seen to fail in it. The failures themselves are covered by the forced ones above.
 
 Assisted-by: Claude Opus 5.6
 

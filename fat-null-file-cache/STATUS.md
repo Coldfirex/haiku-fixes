@@ -1,6 +1,6 @@
 # fat-null-file-cache
 
-Panic when a file's cache can't be created. Branch fat-null-file-cache, head d6e85f5cd2, on main c639abb951. Draft PR #2563 since 2026-12-30:
+Panic when a file's cache can't be created. Branch fat-null-file-cache, head d6e85f5cd2, on main c639abb951. PR #2563, ready 2026-12-30:
 5ea520f18a fat: fail when a file cache can't be created
 3e7f371f11 fat: report why an existing file can't be opened
 b9d8729db2 fat: don't allocate memory to move an entry of the inode map
@@ -106,3 +106,11 @@ Same on G6VM 11 (x86_gcc2h, FAT32), 1 to 2 MB free: 0 bad, 2234 files correct be
 complaints. evidence/fsb-g6vm11-x86_gcc2h-with-2056.txt
 Duplicates checked again: no RenkuOS PR or issue; Haiku, R5OS and air/OS still store both results unchecked.
 Merges cleanly with main, #2056 and #2434. Still open: USB stick on real hardware (laptop, needs a stick that may be erased).
+
+## 2026-12-30: laptop with a USB stick, final review, #2563 ready
+5 minutes normal, 3 x 10 minutes with 2 to 5 MB free: 0 bad, no panic, no hang, 7077 files correct before and after mounting again.
+evidence/fsb-laptop-usb-with-2056.txt. No file cache was seen to fail in this run; that case is covered by the forced failures.
+fsck.fat -n: the first try reported two directories without "." and ".." and 735 unused clusters, because the copy ended at 4 GiB and
+both directories lie after that. With the rest of the used clusters copied from the unchanged stick: exit 0, nothing found.
+/code-review on all four commits: no findings. Dupcheck clean (#2450 changes the same file for another bug). CI green.
+If #2434 merges first, the new free(bsdNode) places must also destroy its lock. Next: approvals (file system: 2).
