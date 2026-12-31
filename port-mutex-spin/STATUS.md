@@ -233,3 +233,11 @@ Likely cause: with faster mutex hand-off the pthread stressors create and keep m
 wires its kernel stack, so the pageable share falls below 1/16 of RAM sooner (oom_killer.cpp wiredFull). Not a port
 bug, but a visible behaviour change under thread exhaustion: goes into Known limits. Open question for the user:
 investigate the wiredFull heuristic (kills with 3.8 GB free) separately.
+
+## 2026-12-30: rebased, mutex_destroy() fix, last test round
+- The level-2 A/B above is done; the PR text still says it is running (to correct before ready).
+- Local branch port-mutex-spin-v2 = both ported commits on main 6550b3eb7a (range-diff identical) plus 7001ad0203: mutex_destroy()
+  sleeps 100 us after every 1024 rounds of waiting for woken waiters (finding 1 of the 2026-12-25 review). Not pushed to the PR yet.
+- Running on G6VM 1 (x86_64) and 12 (x86_gcc2h), full haiku.hpkg at KDEBUG_LEVEL 1: a test driver (evidence/mtxdtest.cpp) keeps a
+  real-time destroyer and its woken low-priority waiter on one CPU, first without the fix (expected to starve), then with it, then 4 x 15 min
+  of a lock-heavy stress-ng mix and checkfs. After that: the same soak on the laptop, which DruSatori asked for before this leaves draft.
