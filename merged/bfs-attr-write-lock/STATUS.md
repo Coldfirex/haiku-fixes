@@ -1,5 +1,5 @@
 # bfs: don't write an inode's data while the transaction has it locked
-Owner: perf-scaling (4b00da). Branch `bfs-attr-write-lock`, head 3a14e0c2cf, on main d99ace2bc2. PR #2458, ready 2026-12-30.
+Owner: perf-scaling (4b00da). Branch `bfs-attr-write-lock`, head 3a14e0c2cf, on main d99ace2bc2. PR #2458, MERGED 2026-12-30 (a4f22adde5, by KevinAdams05).
 
 - Panic "rw_lock_read_unlock(): lock not read-locked" when an attribute is written. Two small writes are enough (100 bytes at 0, 8092 at 100), with plenty of free memory: seen on hrev60072+4281, x86_64 (evidence/x86_64-without-fix-grow.txt, with the backtrace of the writing thread). A 4000 MiB attribute does it as well, on x86_64 and x86_gcc2h.
 - Duplicate check 2026-12-29: no RenkuOS PR or issue for it. Upstream Haiku writes the data with that lock held as well (read, not tested). air/OS has another fix (aaa0b23f2d25, in bfs_io()), credited.

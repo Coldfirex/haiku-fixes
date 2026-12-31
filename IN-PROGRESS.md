@@ -111,9 +111,6 @@ logged; it does not order new data before the allocating transaction.
 The reuse itself was confirmed byte for byte on 2026-12-15: see upstream-notes/bfs-crash-reused-freed-blocks.md.
 REPRODUCED 2026-12-21 (stock: 7 of 20 crash rounds on both archs, checkfs clean). PARKED 2026-12-21: two fixes were written and tested (ext4-style ordered data, XFS-style size-follows-data); both stop it, both cost too much (fix A: rewrite/delete load -44 %; option B: small-file create/copy +31 % on a USB hard disk). Likely needs a larger redesign (delayed allocation). All in bfs-stale-data-crash/STATUS. Owner: bfs-reset.
 
-## BFS: kernel panic when a large new attribute is written while memory is low (CLAIMED by perf-scaling (4b00da) 2026-12-29, branch bfs-attr-write-lock, PR #2458, ready 2026-12-30)
-Stock hrev60072+4281, x86_64 and x86_gcc2h, on the first try with a 4000 MiB attribute: the disk interrupt thread panics in _rw_lock_read_unlock() (iterative_io_finished_hook). By reading: a new attribute stays write locked in the transaction, and the same thread writes its pages back when memory is low. air/OS has a guard for it (aaa0b23f2d25); Haiku and R5OS have no fix. Fix here: Inode::WriteAt() gives the lock up around the data write, like write_stat().
-
 ## BFS: used-blocks count drifts after aborted transactions
 
 Seen in full-disk soaks, stock included: mount reports "volume reports N

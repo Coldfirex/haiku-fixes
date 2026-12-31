@@ -421,4 +421,5 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | bfs-symlink-null-cache | [2230](https://github.com/RenkuOS/Source/pull/2230) | `d10a7949` | bfs: don't panic when a long symlink gets no file cache |
 | wifi-rx-buffer-low-memory | [2413](https://github.com/RenkuOS/Source/pull/2413) | `0520ce68` | iaxwifi200, idualwifi7260: don't panic when a receive buffer can't be mapped |
 | bfs-put-vnode-journal-wait | [2249](https://github.com/RenkuOS/Source/pull/2249) | `5abe5693` | vfs: free vnodes in a thread of its own when memory is low |
+| bfs-attr-write-lock | [2458](https://github.com/RenkuOS/Source/pull/2458) | `a4f22add` | bfs: don't write an inode's data while the transaction has it locked |
 
