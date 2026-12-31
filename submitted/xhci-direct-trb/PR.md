@@ -4,7 +4,7 @@ This speeds up receiving with USB network adapters on controllers that are slow 
 
 This is a draft: the speed of this exact version on the network adapter still has to be measured. The numbers below come from an earlier test build.
 
-It builds on #2393 and has to go in after it. Until then, the commits of that PR show up here as well. Only the last two belong to this one:
+It builds on #2393 and has to go in after it. Until then, the commits of that PR show up here as well, and together they are over the 1000 line limit of the policy check. This change alone is about 200 lines. Only the last two belong to this one:
 
 - **xhci: keep the ring empty until its dequeue pointer is set.** When transfers are cancelled, the driver empties the ring and then moves the controller's dequeue pointer to its start, without holding the endpoint's lock. An endpoint that was still starting may only really stop during that command. Until then it could report an event for an old transfer, which then ended a new one that had not run, or it could run a new transfer that was about to be cancelled. New transfers now stay off the ring until the pointer is set, and events are ignored. They are cancelled with the others, as was already the case for those queued while the endpoint is being stopped.
 - **xhci: put transfers of a single TRB directly on the ring.** Each transfer was a Link TRB on the ring to a separate piece of memory, and a Link TRB back. The controller has to fetch both for every transfer. A bulk or interrupt transfer with only one TRB now takes the place of the Link TRB on the ring. The Event Data TRB after it stays the same.
